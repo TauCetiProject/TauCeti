@@ -13,8 +13,8 @@ public import Mathlib.CategoryTheory.CommSq
 If the cospan `X ⟶ Z ⟵ Y` of a commutative square lies over a base object `S`, then the two
 projections out of the apex induce the same morphism to `S`.
 The boundary of two vertically stacked squares also commutes when their composite sides
-are given by equal morphisms. Conversely, the top square commutes when the boundary does and the
-vertical sides of the bottom square are isomorphisms.
+are given by equal morphisms. Conversely, the top square commutes when the bottom square and the
+boundary do and the vertical sides of the bottom square are isomorphisms.
 
 Let `P` and `Q` be objects over `U`, lying over `X` and `Y` over `M`, compatibly with a morphism
 `U ⟶ M`, and let `P ⟶ X` be an epimorphism. A morphism `P ⟶ Q` over `U` whose composite to `Y`
@@ -28,7 +28,7 @@ namespace CategoryTheory.CommSq
 
 variable {C : Type*} [Category* C]
 
-/-- The boundary equation of two stacked squares with prescribed composite sides. -/
+/-- The boundary equation of two stacked commutative squares with prescribed composite sides. -/
 theorem vert_comp_w_of_eq {W W' Y Y' Z Z' : C}
     {r : W' ⟶ W} {t : Y' ⟶ Y} {s : Z' ⟶ Z}
     {a : W ⟶ Y} {d : Y ⟶ Z} {q : W ⟶ Z}
@@ -38,8 +38,9 @@ theorem vert_comp_w_of_eq {W W' Y Y' Z Z' : C}
   rw [← ha, ← ha']
   exact ((CommSq.mk wa).vert_comp (CommSq.mk wd)).w
 
-/-- The top square of two stacked squares commutes when the boundary does and the vertical sides
-`d'` and `d` of the bottom square are isomorphisms, with prescribed composite sides. -/
+/-- The top square of two stacked squares commutes when the bottom square and the boundary do and
+the vertical sides `d'` and `d` of the bottom square are isomorphisms, with prescribed composite
+sides. The hypothesis `wd` is the commutativity of the bottom square, solved for `s`. -/
 theorem w_of_vert_comp_w_of_iso {W W' Y Y' Z Z' : C}
     {r : W' ⟶ W} {t : Y' ⟶ Y} {s : Z' ⟶ Z}
     {a : W ⟶ Y} (d : Y ≅ Z) {q : W ⟶ Z}
