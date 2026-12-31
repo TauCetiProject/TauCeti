@@ -64,6 +64,21 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x)
 
+private theorem rpow_sub_primeGain_le_ite (loss : Nat.Primes → ℝ) (ι : PrimePadicIso)
+    (hloss_out : ι.primeIndex ∉ D.normalizationPrimes → loss ι.primeIndex ≤ 0) :
+    (ι.prime : ℝ) ^ (loss ι.primeIndex - D.primeGain ι.primeIndex) ≤
+      if ι.primeIndex ∈ D.normalizationPrimes then
+        (ι.prime : ℝ) ^ (loss ι.primeIndex - D.primeGain ι.primeIndex)
+      else 1 := by
+  split_ifs with hp
+  · exact le_rfl
+  · have hns : ι.primeIndex ∉ smallNonsplitPrimes P.d D.x₁ :=
+      fun h ↦ hp (D.mem_normalizationPrimes.mpr (Or.inr h))
+    have hgain0 : D.primeGain ι.primeIndex = 0 :=
+      D.primeGain_eq_zero_of_notMem_smallNonsplitPrimes hns
+    have hp_one : (1 : ℝ) ≤ ι.prime := by exact_mod_cast ι.fact_prime.out.one_le
+    exact Real.rpow_le_one_of_one_le_of_nonpos hp_one (by linarith only [hgain0, hloss_out hp])
+
 local notation "E" => P.hostField (22 * D.e)
 local notation "Φ" => P.hostCMType (22 * D.e)
 local notation "Twists" => MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) (2 ^ D.e)
@@ -134,22 +149,11 @@ theorem inverseGainFactor_smul_mem_integralVectors_integralChainTargetLattice
     (X).levelClassNormedAddCommGroup ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
   let _ : ∀ ξ : Twists, InnerProductSpace ℂ Forms[ξ] := fun ξ ↦
     (X).levelClassInnerProductSpace ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
-  have hP : insert (⟨D.N, D.prime_N⟩ : Nat.Primes) (smallNonsplitPrimes P.d D.x₁) =
-      D.normalizationPrimes := D.normalizationPrimes_def.symm
-  rw [D.inverseGainFactor_def, hP]
+  rw [D.inverseGainFactor_eq]
   refine (Φ).inverseGainFactor_smul_mem_integralVectors_twistedLatticeOfIntegralForms μ e
     (D.chainLevel blocks) (D.chainLevelChar blocks) Θ (fun ξ ℓ ↦ ξ.AllowedAt ℓ) ι
-    D.normalizationPrimes D.primeGain loss fun ξ hξ g ↦ ?_
-  have hg := hgauge ξ hξ g
-  split_ifs with hp
-  · exact hg
-  · have hns : ι.primeIndex ∉ smallNonsplitPrimes P.d D.x₁ :=
-      fun h ↦ hp (D.mem_normalizationPrimes.mpr (Or.inr h))
-    have hgain0 : D.primeGain ι.primeIndex = 0 :=
-      D.primeGain_eq_zero_of_notMem_smallNonsplitPrimes hns
-    have hp_one : (1 : ℝ) ≤ ι.prime := by exact_mod_cast ι.fact_prime.out.one_le
-    exact hg.trans (Real.rpow_le_one_of_one_le_of_nonpos hp_one
-      (by linarith only [hgain0, hloss_out hp]))
+    D.normalizationPrimes D.primeGain loss fun ξ hξ g ↦
+    (hgauge ξ hξ g).trans (D.rpow_sub_primeGain_le_ite loss ι hloss_out)
 
 /-- **Index bound for gain-normalized images in the gauge target lattice.** Let `f s` (`s ∈ t`) be
 linear maps from `D.ramifiedSourceForms` to `U`, and let `loss : ℕ → ℝ≥0` be a local divisibility
@@ -219,21 +223,12 @@ theorem indexLe_of_mem_image_inverseGainFactor_integralChainTargetLattice
       _ = (finrank ℂ D.ramifiedSourceForms : ℝ) * (2 * uE) := by ring
   · obtain ⟨M, S, j, hM, hj, hcol, hgauge⟩ := hlocal s hs ι
     refine ⟨M, S, j, hM, by simpa only [NNReal.coe_mul, NNReal.coe_natCast] using hj, hcol,
-      fun φ hφ ξ hξ g ↦ ?_⟩
-    have hg := hgauge φ hφ ξ hξ g
-    split_ifs with hp
-    · simpa only [PrimePadicIso.coe_primeIndex] using hg
-    · have hns : ι.primeIndex ∉ smallNonsplitPrimes P.d D.x₁ :=
-        fun h ↦ hp (D.mem_normalizationPrimes.mpr (Or.inr h))
-      have hgain0 : D.primeGain ι.primeIndex = 0 :=
-        D.primeGain_eq_zero_of_notMem_smallNonsplitPrimes hns
-      have hloss0 : loss ι.prime = 0 := by
-        simpa only [PrimePadicIso.coe_primeIndex] using hloss_out ι.primeIndex hp
-      simpa only [hloss0, NNReal.coe_zero, hgain0, sub_zero, Real.rpow_zero] using hg
+      fun φ hφ ξ hξ g ↦ by
+        refine le_trans ?_ (D.rpow_sub_primeGain_le_ite (fun p ↦ (loss p.val : ℝ)) ι
+          fun hp ↦ by simp only [hloss_out ι.primeIndex hp, NNReal.coe_zero, le_rfl])
+        simpa only [PrimePadicIso.coe_primeIndex] using hgauge φ hφ ξ hξ g⟩
   · obtain ⟨s, hs, h⟩ := hy i
-    have hP : insert (⟨D.N, D.prime_N⟩ : Nat.Primes) (smallNonsplitPrimes P.d D.x₁) =
-        D.normalizationPrimes := D.normalizationPrimes_def.symm
-    rw [D.inverseGainFactor_def, hP] at h
+    rw [D.inverseGainFactor_eq] at h
     exact Set.mem_iUnion₂.mpr ⟨s, hs, h⟩
 
 end TargetLattice

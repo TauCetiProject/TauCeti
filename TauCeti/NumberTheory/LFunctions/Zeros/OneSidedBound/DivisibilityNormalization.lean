@@ -117,6 +117,11 @@ as well as below the second cutoff. -/
 noncomputable def inverseGainFactor (loss : Nat.Primes → ℝ) : ℚ :=
   D.normalizationPrimes.inverseGainFactor D.primeGain loss
 
+/-- Express the inverse gain factor directly in terms of `D.normalizationPrimes`. -/
+theorem inverseGainFactor_eq (loss : Nat.Primes → ℝ) :
+    D.inverseGainFactor loss = D.normalizationPrimes.inverseGainFactor D.primeGain loss :=
+  (rfl)
+
 /-- The inverse gain factor uses only the small nonsplit primes and the level prime. -/
 theorem inverseGainFactor_def (loss : Nat.Primes → ℝ) :
     D.inverseGainFactor loss =
