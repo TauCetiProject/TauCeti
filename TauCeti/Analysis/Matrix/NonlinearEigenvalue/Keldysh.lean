@@ -105,7 +105,8 @@ private theorem IsCompleteJordanSystem.nonempty_jordanFactorization
   have hord (r c) : m c ≤ analyticOrderAt (fun z ↦ (F z * V z) r c) a := by
     by_cases hc : c ∈ Set.range σ
     · obtain ⟨j, rfl⟩ := hc
-      exact hmσ j ▸ (h.chain j).le_analyticOrderAt_mul_apply hF (hVσ j) r
+      exact hmσ j ▸ (h.chain j).le_analyticOrderAt_mul_apply hF
+        (Eventually.of_forall (hVσ j)) r
     · simp [hm0 c hc]
   choose Φ hΦ hFV using fun r c ↦
     (natCast_le_analyticOrderAt (AnalyticAt.matrix_mul_apply hF hV r c)).mp (hord r c)
