@@ -12,6 +12,7 @@ import TauCeti.Geometry.RealAlgebraic.Semialgebraic.OMinimal
 import TauCeti.ModelTheory.Algebra.Ring.Definability
 import TauCeti.ModelTheory.OMinimal.Connected
 import TauCeti.ModelTheory.OMinimal.OneVariable
+import TauCeti.ModelTheory.OMinimal.PathConnected
 import TauCeti.Topology.Order.Frontier
 
 /-!
@@ -68,6 +69,9 @@ and the ordered field `ℝ`; every countable definable subset of `ℝ` is finite
   `FirstOrder.Language.IsOMinimalExpansion.exists_ncard_image_connectedComponentIn_fiber_le`,
   `FirstOrder.Language.IsOMinimalExpansion.exists_natCard_connectedComponents_fiber_le`:
   connected components and uniform fibre bounds for o-minimal expansions of `ℝ`.
+* `FirstOrder.Language.IsOMinimalExpansion.exists_definableMap_Icc_of_isPreconnected`,
+  `FirstOrder.Language.IsOMinimalExpansion.isPathConnected_of_isConnected`: definable path
+  connectedness and path connectedness for o-minimal expansions of `ℝ`.
 * `FirstOrder.Language.isOMinimalExpansion_withConstants_iff`: invariance under adding real
   constants.
 * `TauCeti.isOMinimalExpansion_ring`, `TauCeti.isOMinimalExpansion_ring_sum_order`: the real field
@@ -78,8 +82,10 @@ and the ordered field `ℝ`; every countable definable subset of `ℝ` is finite
 
 ## References
 
-L. van den Dries and C. Miller, *Geometric categories and o-minimal structures*, Duke Math. J. 84
-(1996), 497–540, §2.
+* L. van den Dries and C. Miller, *Geometric categories and o-minimal structures*, Duke Math. J. 84
+  (1996), 497–540, §§2, 4.3, 4.4, 4.6.
+* L. van den Dries, *Tame Topology and o-minimal Structures*, London Mathematical Society Lecture
+  Note Series 248, Cambridge University Press, 1998, Chapter 3 and Chapter 6.
 -/
 
 public section
@@ -235,6 +241,50 @@ theorem exists_natCard_connectedComponents_fiber_le (hL : L.IsOMinimalExpansion)
     ∃ N : ℕ, ∀ x : Fin m → ℝ,
       Nat.card (ConnectedComponents {y : Fin n → ℝ | Fin.append x y ∈ A}) ≤ N :=
   (hL.definable_toOMinimalStructure_iff.2 hA).exists_natCard_connectedComponents_fiber_le
+
+/-- **Connected definable sets are definably path connected** in any o-minimal expansion of `ℝ`:
+any two points of a connected definable set `X ⊆ ℝⁿ` are joined by a continuous path `[0, 1] → X`
+extending to a map definable with real parameters in `L`. -/
+theorem exists_definableMap_Icc_of_isPreconnected (hL : L.IsOMinimalExpansion) {n : ℕ}
+    {X : Set (Fin n → ℝ)} (hX : (univ : Set ℝ).Definable L X) (hXc : IsPreconnected X)
+    {a b : Fin n → ℝ} (ha : a ∈ X) (hb : b ∈ X) :
+    ∃ γ : ℝ → Fin n → ℝ,
+      (univ : Set ℝ).DefinableMap L (fun t : Fin 1 → ℝ => γ (t 0)) ∧
+        ContinuousOn γ (Icc 0 1) ∧ MapsTo γ (Icc 0 1) X ∧ γ 0 = a ∧ γ 1 = b := by
+  let S := hL.toOMinimalStructure
+  have hsmul (s : ℝ) : S.DefinableFunOn (fun x : Fin 1 → ℝ => s * x 0) {t | t 0 ∈ Icc 0 1} :=
+    ((OMinimalStructure.definableFunOn_const (S.definable_univ 1) s).mul
+      hL.definable_mul_toOMinimalStructure
+      (OMinimalStructure.definableFunOn_apply (S.definable_univ 1) 0)).mono
+      (S.definable_setOf_mem_Icc 0 0 1) (subset_univ _)
+  have hXdc : ∀ U, S.Definable n U → IsClopen (Subtype.val ⁻¹' U : Set X) →
+      (X ∩ U).Nonempty → X ⊆ U := by
+    intro U _ hUcl hne
+    let : PreconnectedSpace X := isPreconnected_iff_preconnectedSpace.1 hXc
+    have h := hUcl.eq_univ (Subtype.preimage_coe_nonempty.mpr hne)
+    rwa [preimage_eq_univ_iff, Subtype.range_coe] at h
+  obtain ⟨γ, hγ⟩ :=
+    OMinimalStructure.Definable.exists_isDefinablePath
+      hL.definable_add_toOMinimalStructure hsmul
+      (hL.definable_toOMinimalStructure_iff.2 hX) hXdc ha hb
+  have hex : ∀ i : Fin n, ∃ g : ℝ → ℝ, S.DefinableFunOn (fun t : Fin 1 → ℝ => g (t 0)) univ ∧
+      EqOn g (fun t => γ t i) (Icc 0 1) := fun i =>
+    (hγ.definableMapOn.definableFunOn_apply i).exists_eqOn_univ_one
+  choose g hgdef hgeq using hex
+  have hγ' : S.IsDefinablePath X a b (fun t i => g i t) :=
+    hγ.congr fun t ht => funext fun i => (hgeq i ht).symm
+  exact ⟨fun t i => g i t, fun i => hL.definableFunOn_univ_toOMinimalStructure_iff.mp (hgdef i),
+    hγ'.continuousOn, hγ'.mapsTo, hγ'.apply_zero, hγ'.apply_one⟩
+
+/-- Every connected definable subset of `ℝⁿ` in an o-minimal expansion of `ℝ` is path connected. -/
+theorem isPathConnected_of_isConnected (hL : L.IsOMinimalExpansion) {n : ℕ}
+    {X : Set (Fin n → ℝ)} (hX : (univ : Set ℝ).Definable L X) (hXc : IsConnected X) :
+    IsPathConnected X := by
+  obtain ⟨a, ha⟩ := hXc.nonempty
+  refine ⟨a, ha, fun {b} hb => ?_⟩
+  obtain ⟨γ, -, hγcont, hγmaps, hγ0, hγ1⟩ :=
+    hL.exists_definableMap_Icc_of_isPreconnected hX hXc.isPreconnected ha hb
+  exact JoinedIn.ofLine hγcont hγ0 hγ1 hγmaps.image_subset
 
 end IsOMinimalExpansion
 
