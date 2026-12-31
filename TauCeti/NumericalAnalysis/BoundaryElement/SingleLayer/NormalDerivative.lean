@@ -445,7 +445,7 @@ theorem exists_abs_adjointDoubleLayer_add_doubleLayerPotential_sub_le (hΩ : Ω.
   exact abs_integral_add_sub_le
     (integrable_doubleLayerKernel_const_of_notMem_frontier hΩ hc hz (Ω.outerUnitNormal x))
     (hΩ.integrable_doubleLayerKernel hc _)
-    (hΩ.integrable_doubleLayerKernel_left hc hx)
+    (hΩ.integrable_doubleLayerKernel_left hc x)
     (hΩ.integrable_doubleLayerKernel hc x) hφ (by positivity)
     (hC x hx t (ht.trans (min_le_left _ _)))
 

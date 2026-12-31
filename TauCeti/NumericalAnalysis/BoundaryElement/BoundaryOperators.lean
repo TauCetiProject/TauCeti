@@ -30,8 +30,8 @@ are compact operators on the continuous functions on `Γ`, and they are adjoint 
 * `Set.IsC2Domain.exists_abs_doubleLayerKernel_outerUnitNormal_le`: the bound
   `|k(x, y)| ≤ M |x - y|^(1 - m)` on the boundary.
 * `Set.IsC2Domain.integrable_doubleLayerKernel_left`,
-  `Set.IsC2Domain.integrable_doubleLayerKernel_left_mul`: at a boundary point `x` the kernel
-  `k(y, x)` of `K'`, and its product with an essentially bounded density, are integrable in `y`.
+  `Set.IsC2Domain.integrable_doubleLayerKernel_left_mul`: the kernel `k(y, x)` of `K'`,
+  and its product with an essentially bounded density, are integrable in `y` for every `x`.
 * `TauCeti.exists_boundaryOperators`: `K` and `K'` are compact integral operators, adjoint for the
   pairing `∫ φ ψ dσ`.
 
@@ -81,11 +81,14 @@ theorem Set.IsC2Domain.exists_abs_doubleLayerKernel_outerUnitNormal_le (hΩ : Ω
 
 /-- **The adjoint double-layer kernel of a `C²` boundary is integrable**: on a `C²` domain with
 compact boundary the kernel `∂Φ(x - y)/∂ν(x)` of the adjoint double-layer operator is integrable in
-`y` against the surface measure, for every boundary point `x`. For the double-layer kernel itself
-see `Set.IsC2Domain.integrable_doubleLayerKernel`. -/
+`y` against the surface measure, for every point `x`; off the boundary `ν(x) = 0` and the kernel
+vanishes. For the double-layer kernel itself see `Set.IsC2Domain.integrable_doubleLayerKernel`. -/
 theorem Set.IsC2Domain.integrable_doubleLayerKernel_left (hΩ : Ω.IsC2Domain)
-    (hc : IsCompact (frontier Ω)) {x : WithLp 2 (ℝ × E)} (hx : x ∈ frontier Ω) :
+    (hc : IsCompact (frontier Ω)) (x : WithLp 2 (ℝ × E)) :
     Integrable (fun y ↦ doubleLayerKernel Ω.outerUnitNormal y x) (boundaryMeasure Ω) := by
+  by_cases hx : x ∈ frontier Ω
+  swap
+  · simp [doubleLayerKernel_def, outerUnitNormal_eq_zero_of_notMem_frontier hx]
   obtain ⟨M, hM⟩ := hΩ.exists_abs_doubleLayerKernel_outerUnitNormal_le hc
   obtain ⟨C, hC⟩ := (hΩ.isLipschitzDomainWith one_pos)
     |>.exists_forall_mem_frontier_lintegral_rpow_sub_le hc one_pos
@@ -99,13 +102,13 @@ theorem Set.IsC2Domain.integrable_doubleLayerKernel_left (hΩ : Ω.IsC2Domain)
   exact hM y hy x hx
 
 /-- On a `C²` domain with compact boundary the integrand of the adjoint double-layer operator
-`TauCeti.adjointDoubleLayer` of an essentially bounded density is integrable at every boundary
+`TauCeti.adjointDoubleLayer` of an essentially bounded density is integrable at every
 point `x`. -/
 theorem Set.IsC2Domain.integrable_doubleLayerKernel_left_mul (hΩ : Ω.IsC2Domain)
     (hc : IsCompact (frontier Ω)) {φ : WithLp 2 (ℝ × E) → ℝ} (hφ : MemLp φ ∞ (boundaryMeasure Ω))
-    {x : WithLp 2 (ℝ × E)} (hx : x ∈ frontier Ω) :
+    (x : WithLp 2 (ℝ × E)) :
     Integrable (fun y ↦ doubleLayerKernel Ω.outerUnitNormal y x * φ y) (boundaryMeasure Ω) :=
-  (hΩ.integrable_doubleLayerKernel_left hc hx).mul_of_top_left hφ
+  (hΩ.integrable_doubleLayerKernel_left hc x).mul_of_top_left hφ
 
 namespace TauCeti
 
