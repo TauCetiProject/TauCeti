@@ -37,6 +37,9 @@ and limits in distribution are unique.
   disjoint windows in a measurable exhaustion determine the law of a random measure.
 * `MeasureTheory.Measure.map_eq_of_forall_map_eval_eq_of_isCompact_closure`: the joint mass laws
   on disjoint relatively compact windows determine the law of a random measure.
+* `MeasureTheory.Measure.map_eq_of_forall_measure_eval_eq_natCast`: for a random measure with
+  natural masses on relatively compact windows, the probabilities of the finite mass vectors on
+  disjoint such windows determine the law.
 
 ## References
 
@@ -159,5 +162,55 @@ theorem map_eq_of_forall_map_eval_eq_of_isCompact_closure {P : Measure Ω} {P' :
   obtain ⟨m, hm⟩ := hsub
   exact h n A (fun i ↦ ⟨hA i, (isCompact_compactCovering S m).closure.of_isClosed_subset
     isClosed_closure (closure_minimal (hm i) isClosed_closure)⟩) hd
+
+/-- **Probabilities of finite counts determine the law of a random measure.** Let two almost
+everywhere measurable random measures on a σ-compact R₁ space whose open sets are measurable assign
+the same probability to every event prescribing natural numbers as the masses of finitely many
+pairwise disjoint measurable windows with compact closure. If the first one almost surely gives
+such windows natural masses, then the two have the same law. Only the first sample measure is
+assumed finite, and the second random measure then also has natural masses almost surely. -/
+theorem map_eq_of_forall_measure_eval_eq_natCast {P : Measure Ω} {P' : Measure Ω'}
+    [IsFiniteMeasure P] {N : Ω → Measure S} {N' : Ω' → Measure S}
+    (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
+    (hint : ∀ A : Set S, MeasurableSet A → IsCompact (closure A) → ∀ᵐ ω ∂P, ∃ k : ℕ, N ω A = k)
+    (h : ∀ (n : ℕ) (A : Fin n → Set S) (k : Fin n → ℕ),
+      (∀ i, MeasurableSet (A i) ∧ IsCompact (closure (A i))) → Pairwise (Disjoint on A) →
+        P {ω | ∀ i, N ω (A i) = k i} = P' {ω | ∀ i, N' ω (A i) = k i}) :
+    P.map N = P'.map N' := by
+  -- The empty family of windows gives `P' univ = P univ`.
+  have huniv : P univ = P' univ := by
+    simpa [ofPred_true] using h 0 Fin.elim0 Fin.elim0 (fun i ↦ i.elim0) fun i ↦ i.elim0
+  refine map_eq_of_forall_map_eval_eq_of_isCompact_closure hN hN' fun n A hA hd ↦ ?_
+  have hev : Measurable fun (μ : Measure S) i ↦ μ (A i) :=
+    Measurable.of_eval fun i ↦ measurable_coe (hA i).1
+  have hNA : AEMeasurable (fun ω i ↦ N ω (A i)) P := hev.comp_aemeasurable hN
+  have hNA' : AEMeasurable (fun ω i ↦ N' ω (A i)) P' := hev.comp_aemeasurable hN'
+  -- Both joint laws give the same masses to the points of the countable set `R` of natural
+  -- vectors, and the first one is carried by `R`; hence so is the second.
+  let c : (Fin n → ℕ) → Fin n → ℝ≥0∞ := fun k i ↦ k i
+  have hR : MeasurableSet (⋃ k, {c k}) := .iUnion fun k ↦ measurableSet_singleton _
+  have hres : (P.map fun ω i ↦ N ω (A i)).restrict (⋃ k, {c k}) =
+      (P'.map fun ω i ↦ N' ω (A i)).restrict (⋃ k, {c k}) := by
+    refine restrict_iUnion_congr.2 fun k ↦ ?_
+    have hk := h n A k hA hd
+    rw [restrict_singleton, restrict_singleton,
+      map_apply_of_aemeasurable hNA (measurableSet_singleton _),
+      map_apply_of_aemeasurable hNA' (measurableSet_singleton _)]
+    simpa only [preimage, mem_singleton_iff, funext_iff, c] using
+      congrArg (fun a ↦ a • dirac (c k)) hk
+  have hmem : ∀ᵐ v ∂P.map fun ω i ↦ N ω (A i), v ∈ ⋃ k, {c k} := by
+    refine (ae_map_iff hNA hR).2 ?_
+    filter_upwards [ae_all_iff.2 fun i ↦ hint (A i) (hA i).1 (hA i).2] with ω hω
+    choose k hk using hω
+    exact mem_iUnion.2 ⟨k, funext hk⟩
+  have : IsFiniteMeasure P' := ⟨huniv ▸ measure_lt_top P univ⟩
+  have hmem' : ∀ᵐ v ∂P'.map fun ω i ↦ N' ω (A i), v ∈ ⋃ k, {c k} := by
+    refine (ae_iff_measure_eq (p := (· ∈ ⋃ k, {c k})) hR.nullMeasurableSet).2 ?_
+    have hRR := congrArg (fun Q ↦ Q univ) hres
+    simp only [restrict_apply_univ] at hRR
+    rw [ofPred_mem_eq, ← hRR, ← restrict_apply_univ, restrict_eq_self_of_ae_mem hmem,
+      map_apply_of_aemeasurable hNA .univ, map_apply_of_aemeasurable hNA' .univ]
+    exact huniv
+  rw [← restrict_eq_self_of_ae_mem hmem, hres, restrict_eq_self_of_ae_mem hmem']
 
 end MeasureTheory.Measure
