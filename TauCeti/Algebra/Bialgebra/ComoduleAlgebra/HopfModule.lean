@@ -58,6 +58,8 @@ equalizer of the maps `A ⊗[B] N ⇉ A ⊗[B] (N ⊗[R] H)` induced by the coac
 
 * `TauCeti.IsRelativeHopfModule.tensor`: the tensor product of a relative Hopf module with a
   comodule is a relative Hopf module.
+* `TauCeti.IsRelativeHopfModule.of_coact_algebraMap`: a comodule algebra `B` over `A` is a relative
+  Hopf module over `A` if `algebraMap A B` commutes with the coactions.
 * `TauCeti.IsRelativeHopfModule.isRelativeHopfModule_restrictScalars`: restriction of scalars
   along a comodule algebra `B` with a compatible action of `A`.
 * `TauCeti.IsRelativeHopfModule.galoisMap_bijective`: the Galois map of a relative Hopf module
@@ -195,6 +197,25 @@ theorem of_surjective {P : Type*} [AddCommMonoid P] [Module R P] [Module A P] [I
     induction Comodule.coact (R := R) (C := H) x using TensorProduct.inductionOn with
     | add s t hs ht => simp only [map_add, hs, ht]
     | tmul y l => simp
+
+/-- **An equivariant algebra map gives a relative Hopf module.** Let the comodule algebra `B` be an
+algebra over the comodule algebra `A`. If `algebraMap A B` commutes with the coactions, then `B` is
+a relative Hopf module over `A`. -/
+theorem of_coact_algebraMap {R H A B : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+    [CommSemiring A] [Algebra R A] [ComoduleAlgebra R H A] [Semiring B] [Algebra R B]
+    [ComoduleAlgebra R H B] [Algebra A B] [IsScalarTower R A B]
+    (h : ∀ a, Comodule.coact (R := R) (C := H) (algebraMap A B a) =
+      ((Algebra.linearMap A B).restrictScalars R).rTensor H (Comodule.coact a)) :
+    IsRelativeHopfModule R H A B where
+  coact_smul a b := by
+    rw [Algebra.smul_def, ComoduleAlgebra.coact_mul, h, Comodule.tensorCoact_tmul,
+      rTensor_lsmul_tensorCombine_tmul]
+    induction Comodule.coact (R := R) (C := H) a with
+    | add x y hx hy => simp only [map_add, add_mul, LinearMap.add_apply, hx, hy]
+    | tmul a c =>
+      induction Comodule.coact (R := R) (C := H) b with
+      | add x y hx hy => simp only [map_add, mul_add, hx, hy]
+      | tmul b d => simp [Algebra.smul_def]
 
 /-- **Restriction of scalars.** Let `B` be a comodule algebra with an action of `A` for which `B` is
 a relative Hopf module over `A`. Then a relative Hopf module over `B` is a relative Hopf module

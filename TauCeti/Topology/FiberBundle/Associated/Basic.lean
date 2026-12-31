@@ -166,6 +166,26 @@ theorem baseSet_trivializationAt (b : B) :
     (trivializationAt F (AssociatedBundle G P F) b).baseSet = (trivializationAt G P b).baseSet := by
   rw [trivializationAt_eq_localTriv, associatedBundleCore_localTriv_baseSet]
 
+/-- **The charts of the associated bundle act by the group.** The preferred chart at `b` sends the
+point of the fibre over `x` with preferred coordinate `v` to `(x, g • v)`, where `g` is the
+coordinate change of `P` from its chart at `x` to its chart at `b`. For the class `[p, v]` of an
+arbitrary representative, see `TauCeti.AssociatedBundle.trivializationAt_mk`. -/
+theorem trivializationAt_apply (b x : B) (v : F) :
+    trivializationAt F (AssociatedBundle G P F) b ⟨x, v⟩ =
+      (x, (trivializationAt G P x).coordChange (trivializationAt G P b) x 1 • v) := by
+  rw [trivializationAt_eq_localTriv, FiberBundleCore.localTriv_apply, associatedBundleCore_indexAt]
+  exact Prod.ext rfl (associatedBundleCore_coordChange x b x v)
+
+/-- The inverse of the preferred chart at `b` sends `(x, v)` to the point of the fibre over `x`
+with preferred coordinate `g • v`, where `g` is the coordinate change of `P` from its chart at `b`
+to its chart at `x`. -/
+theorem trivializationAt_symm_apply (b : B) (q : B × F) :
+    (trivializationAt F (AssociatedBundle G P F) b).toOpenPartialHomeomorph.symm q =
+      ⟨q.1, (trivializationAt G P b).coordChange (trivializationAt G P q.1) q.1 1 • q.2⟩ := by
+  rw [trivializationAt_eq_localTriv, FiberBundleCore.localTriv_symm_apply,
+    associatedBundleCore_indexAt]
+  exact congrArg (TotalSpace.mk q.1) (associatedBundleCore_coordChange b q.1 q.1 q.2)
+
 /-- On overlaps of preferred charts, the coordinate change of the associated bundle acts on `F` by
 the transition function of `P`. -/
 theorem coordChange_trivializationAt {b b' x : B} (hb : x ∈ (trivializationAt G P b).baseSet)

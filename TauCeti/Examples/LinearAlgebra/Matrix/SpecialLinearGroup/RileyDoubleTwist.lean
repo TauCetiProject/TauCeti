@@ -34,9 +34,6 @@ namespace TauCeti.RileyDoubleTwistExamples
 private theorem phi_neg_one : doubleTwistPhi ℤ (-1) = 1 := by
   simpa using doubleTwistPhi_two_mul_add_one (R := ℤ) (-1)
 
-private theorem phi_zero : doubleTwistPhi ℤ 0 = 0 := by
-  simpa using doubleTwistPhi_two_mul (R := ℤ) 0
-
 private theorem phi_one : doubleTwistPhi ℤ 1 = 1 := by
   simpa using doubleTwistPhi_two_mul_add_one (R := ℤ) 0
 
@@ -94,7 +91,8 @@ theorem doubleTwistRileyPolynomial_four_one :
 
 /-- Riley's polynomial of the unknot `J(1, 2)` is `1`. -/
 theorem doubleTwistRileyPolynomial_one_one : doubleTwistRileyPolynomial 1 1 = 1 := by
-  rw [doubleTwistRileyPolynomial_one, doubleTwistRileyScalar_def, phi_neg_one, sub_self, phi_zero]
+  rw [doubleTwistRileyPolynomial_one, doubleTwistRileyScalar_def, phi_neg_one, sub_self,
+    doubleTwistPhi_zero]
   simp
 
 /-- In a representation of the group `⟨a, b | a (a b) = (a b) b⟩` of the unknot `J(1, 2)` in `SL₂`

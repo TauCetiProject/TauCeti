@@ -353,7 +353,7 @@ noncomputable def positiveParahoricLeviHeckeAlgEquiv :
           leviHeckeLinearEquiv_positiveParahoricLeviHeckeElem,
           leviHeckeLinearEquiv_positiveParahoricLeviHeckeElem,
           leviHeckeLinearEquiv_positiveParahoricLeviHeckeElem,
-          positiveParahoricHeckeElem_mul R ϖ hK (IsFractionRing.injective O L) hϖ ha₁ ha₂])
+          positiveParahoricHeckeElem_mul R ϖ hK hϖ ha₁ ha₂])
 
 /-- The Levi Hecke isomorphism sends `c [(M ∩ 𝒬) g (M ∩ 𝒬)]` to `c [𝒬 g 𝒬]`. -/
 @[simp]

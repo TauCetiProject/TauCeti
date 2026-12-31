@@ -18,6 +18,11 @@ in a compact time interval, as needed in Taylor remainder estimates for Itô's f
 
 On the whole space, the oscillation `sup {‖f x - f y‖ₑ | dist x y < r}` of a uniformly continuous
 function tends to `0` as `r → 0+` (`UniformContinuous.tendsto_iSup_enorm_sub`).
+
+A uniformly continuous function with bounded image, for instance a continuous function on a compact
+set, has for every `ε > 0` a modulus of continuity of the form `t ↦ ε + A t`
+(`UniformContinuousOn.exists_dist_le_add_mul_dist`). Integrating this bound controls the mean
+distance of two compositions by the mean distance of the inner functions.
 -/
 
 public section
@@ -45,6 +50,23 @@ theorem tendsto_norm_sub_of_dist_le {X E ι : Type*} [PseudoMetricSpace X]
   apply (pi_norm_le_iff_of_nonneg (half_pos hε).le).2
   intro i
   simpa only [dist_eq_norm] using (hosc _ (hyk i) _ (hxk i) ((hxyk i).trans_lt hk)).le
+
+/-- **Affine modulus of continuity.** If `f` is uniformly continuous on `s` with bounded image, then
+for every `ε > 0` there is an `A ≥ 0` with `dist (f a) (f b) ≤ ε + A * dist a b` on `s`. -/
+theorem exists_dist_le_add_mul_dist {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+    {s : Set X} {f : X → Y} (hf : UniformContinuousOn f s) (hb : Bornology.IsBounded (f '' s))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ a ∈ s, ∀ b ∈ s, dist (f a) (f b) ≤ ε + A * dist a b := by
+  obtain ⟨δ, hδ, hfδ⟩ := Metric.uniformContinuousOn_iff.1 hf ε hε
+  refine ⟨Metric.diam (f '' s) / δ, by positivity, fun a ha b hb' ↦ ?_⟩
+  rcases lt_or_ge (dist a b) δ with hab | hab
+  · exact (hfδ a ha b hb' hab).le.trans (le_add_of_nonneg_right (by positivity))
+  · refine le_trans ?_ (le_add_of_nonneg_left hε.le)
+    calc dist (f a) (f b) ≤ Metric.diam (f '' s) :=
+          Metric.dist_le_diam_of_mem hb (mem_image_of_mem f ha) (mem_image_of_mem f hb')
+      _ ≤ Metric.diam (f '' s) / δ * dist a b := by
+        rw [div_mul_eq_mul_div, le_div_iff₀ hδ]
+        gcongr
 
 end UniformContinuousOn
 

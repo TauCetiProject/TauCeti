@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Flat
 public import Mathlib.Geometry.Manifold.BumpFunction
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Geometry.Symplectic.AlmostComplex.AntilinearPart
 
 /-!
 # Localized variations of smooth almost complex structures at injective points
@@ -65,16 +66,17 @@ where `w ≠ 0`.
 
 The variation is `Y = ρ • (A + J A J) / 2` for a smooth bump function `ρ` at `u z₀` and a smooth
 section `A` of `End(TM)` whose value at `u z₀` is a tangent vector at `J (u z₀)` with
-`η z₀ (A (w z₀)) > 0`. Averaging with the conjugate by `J` makes the section anticommute with `J`
-everywhere (`AlmostComplexStructure.add_mul_mul_mem_tangentSpace`), without changing its value at
-`u z₀`. On a manifold there are no constant endomorphism fields: `A` is obtained from a section
-with prescribed value at `u z₀` (`ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset`).
+`η z₀ (A (w z₀)) > 0`. The antilinear part `(A + J A J) / 2` (`ContinuousLinearMap.antilinearPart`)
+anticommutes with `J` everywhere (`ContinuousLinearMap.antilinearPart_mem_tangentSpace`) and has the
+same value at `u z₀` (`ContinuousLinearMap.antilinearPart_eq_self`). On a manifold there are no
+constant endomorphism fields: `A` is obtained from a section with prescribed value at `u z₀`
+(`ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset`).
 For the compatible version this section `C` is first replaced by its `σ`-skew part
 `(σ♭)⁻¹ ∘ (β + βᵀ) / 2`, where `β = σ(C ·, ·)` and `σ♭` is the flat map of `σ`
 (`SmoothTwoForm.IsNondegenerate.skewPart`): skew-adjointness
 is a pointwise condition for the varying form `σ_x`, so a section with a skew-adjoint value at one
-point need not be skew-adjoint elsewhere. Averaging with `J` then preserves skew-adjointness
-(`SymplecticForm.Invariant.add_mul_mul_mem_compatibleTangentSpace_of_skew`).
+point need not be skew-adjoint elsewhere. Taking the antilinear part then preserves
+skew-adjointness (`SymplecticForm.Invariant.antilinearPart_mem_compatibleTangentSpace`).
 
 These are the manifold forms of
 `AlmostComplexStructure.exists_contDiff_mem_tangentSpace_integral_pos` and
@@ -104,62 +106,59 @@ variable {S : Type*} [TopologicalSpace S] [T2Space S] [LocallyCompactSpace S] [M
   {J : SmoothAlmostComplexStructure I M} {u : S → M} {w : (z : S) → TangentSpace I (u z)}
   {η : (z : S) → TangentSpace I (u z) →L[ℝ] ℝ} {z₀ : S}
 
-/-- The average `(A + J A J) / 2` of a section `A` of `End(TM)` with its conjugate by `J`. -/
-private noncomputable def average (J : SmoothAlmostComplexStructure I M)
+/-- The antilinear part `(A + J A J) / 2` of a section `A` of `End(TM)`, as a smooth section. -/
+private noncomputable def antilinearSection (J : SmoothAlmostComplexStructure I M)
     (A : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯) :
     Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯ :=
   (2⁻¹ : ℝ) • (A + J.toEndomorphism.clmComp (A.clmComp J.toEndomorphism))
 
 omit [T2Space S] [FiniteDimensional ℝ E] [T2Space M] in
-private theorem coe_average_apply
+private theorem antilinearSection_apply
     (A : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯) (x : M) :
-    (average J A x : Module.End ℝ (TangentSpace I x)) =
-      (2⁻¹ : ℝ) • ((A x : Module.End ℝ (TangentSpace I x)) +
-        (J.almostComplexStructureAt x).toLinearMap * A x *
-          (J.almostComplexStructureAt x).toLinearMap) := by
+    antilinearSection J A x = (J.toEndomorphism x).antilinearPart (J.toEndomorphism x) (A x) := by
   ext v
-  simp [average]
+  simp [antilinearSection, ContinuousLinearMap.antilinearPart_apply]
 
 omit [T2Space S] [FiniteDimensional ℝ E] [T2Space M] in
-/-- The average of a section with its conjugate by `J` anticommutes with `J` at every point. -/
-private theorem average_mem_tangentSpace
+/-- The antilinear part of a section anticommutes with `J` at every point. -/
+private theorem antilinearSection_mem_tangentSpace
     (A : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯) (x : M) :
-    (average J A x : Module.End ℝ (TangentSpace I x)) ∈
+    (antilinearSection J A x : Module.End ℝ (TangentSpace I x)) ∈
       (J.almostComplexStructureAt x).tangentSpace := by
-  rw [coe_average_apply]
-  exact Submodule.smul_mem _ _ ((J.almostComplexStructureAt x).add_mul_mul_mem_tangentSpace _)
+  rw [antilinearSection_apply]
+  exact ContinuousLinearMap.antilinearPart_mem_tangentSpace
+    (J.almostComplexStructureAt_toLinearMap x).symm _
 
 omit [T2Space S] [FiniteDimensional ℝ E] [T2Space M] in
-/-- At a point where `A` anticommutes with `J`, its average with its conjugate by `J` is `A`. -/
-private theorem average_apply_of_mem_tangentSpace
+/-- At a point where `A` anticommutes with `J`, its antilinear part is `A`. -/
+private theorem antilinearSection_apply_of_mem_tangentSpace
     (A : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯) {x : M}
     (hA : (A x : Module.End ℝ (TangentSpace I x)) ∈ (J.almostComplexStructureAt x).tangentSpace) :
-    average J A x = A x := by
-  refine ContinuousLinearMap.coe_injective ?_
-  rw [coe_average_apply, AlmostComplexStructure.mul_mul_eq_of_mem_tangentSpace hA, ← two_smul ℝ,
-    smul_smul, inv_mul_cancel₀ (two_ne_zero' ℝ), one_smul]
+    antilinearSection J A x = A x := by
+  rw [antilinearSection_apply, ContinuousLinearMap.antilinearPart_eq_self
+    (J.almostComplexStructureAt_toLinearMap x).symm hA]
 
-/-- Cutting off the average of a section `A` by a bump function at `u z₀`. Let `P z` be linear
-pairings on the endomorphisms of `T_{u z} M`. If `A (u z₀)` anticommutes with `J (u z₀)` and pairs
-positively with `P z₀`, and the pairing `P z (average J A (u z))` is continuous near `z₀`, a
-suitable cutoff gives a compactly supported section in `W` whose pairing along `u` has positive
-integral. The cutoff is supported in a neighbourhood of `u z₀` whose preimage lies in a compact
-neighbourhood of `z₀` on which the uncut pairing is positive. -/
+/-- Cutting off the antilinear part of a section `A` by a bump function at `u z₀`. Let `P z` be
+linear pairings on the endomorphisms of `T_{u z} M`. If `A (u z₀)` anticommutes with `J (u z₀)` and
+pairs positively with `P z₀`, and the pairing `P z (antilinearSection J A (u z))` is continuous near
+`z₀`, a suitable cutoff gives a compactly supported section in `W` whose pairing along `u` has
+positive integral. The cutoff is supported in a neighbourhood of `u z₀` whose preimage lies in a
+compact neighbourhood of `z₀` on which the uncut pairing is positive. -/
 private theorem exists_localizedVariation
     (P : (z : S) → (TangentSpace I (u z) →L[ℝ] TangentSpace I (u z)) →ₗ[ℝ] ℝ)
     (hu : ∀ᶠ z in 𝓝 z₀, ContinuousAt u z) (hinj : (𝓝 (u z₀)).comap u ≤ 𝓝 z₀)
     {A : Cₛ^∞⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯}
     (hA : (A (u z₀) : Module.End ℝ (TangentSpace I (u z₀))) ∈
       (J.almostComplexStructureAt (u z₀)).tangentSpace)
-    (hG : ∀ᶠ z in 𝓝 z₀, ContinuousAt (fun z ↦ P z (average J A (u z))) z)
+    (hG : ∀ᶠ z in 𝓝 z₀, ContinuousAt (fun z ↦ P z (antilinearSection J A (u z))) z)
     (hpos : 0 < P z₀ (A (u z₀))) {W : Set M} (hW : W ∈ 𝓝 (u z₀)) :
-    ∃ ρ : C^∞⟮I, M; ℝ⟯, IsCompact (ρ • average J A).tsupport ∧
-      (ρ • average J A).tsupport ⊆ W ∧
-      0 < ∫ z, P z ((ρ • average J A) (u z)) ∂μ := by
+    ∃ ρ : C^∞⟮I, M; ℝ⟯, IsCompact (ρ • antilinearSection J A).tsupport ∧
+      (ρ • antilinearSection J A).tsupport ⊆ W ∧
+      0 < ∫ z, P z ((ρ • antilinearSection J A) (u z)) ∂μ := by
   -- The pairing before the cutoff, and its value `P z₀ (A (u z₀))` at `z₀`.
-  set G : S → ℝ := fun z ↦ P z (average J A (u z))
+  set G : S → ℝ := fun z ↦ P z (antilinearSection J A (u z))
   have hG₀ : G z₀ = P z₀ (A (u z₀)) := by
-    simp only [G, average_apply_of_mem_tangentSpace A hA]
+    simp only [G, antilinearSection_apply_of_mem_tangentSpace A hA]
   -- A compact neighbourhood `K` of `z₀` on which `u` and `G` are continuous and `G` is positive,
   -- and a neighbourhood `W₀` of `u z₀` whose preimage lies in `K`.
   have hev : ∀ᶠ z in 𝓝 z₀, (ContinuousAt u z ∧ ContinuousAt G z) ∧ 0 < G z :=
@@ -169,11 +168,11 @@ private theorem exists_localizedVariation
   obtain ⟨ρ, -, hρ⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := I) (u z₀)).mem_iff.1
     (inter_mem hW₀ hW)
   let ρ' : C^∞⟮I, M; ℝ⟯ := ⟨ρ, ρ.contMDiff⟩
-  have hsupp : (ρ' • average J A).tsupport ⊆ tsupport ρ :=
+  have hsupp : (ρ' • antilinearSection J A).tsupport ⊆ tsupport ρ :=
     (ContMDiffSection.tsupport_smul_function_subset _ _).trans inter_subset_left
   refine ⟨ρ', ρ.hasCompactSupport.isCompact.of_isClosed_subset
     (ContMDiffSection.isClosed_tsupport _) hsupp, hsupp.trans (hρ.trans inter_subset_right), ?_⟩
-  have hF : (fun z ↦ P z ((ρ' • average J A) (u z))) = fun z ↦ ρ (u z) * G z := by
+  have hF : (fun z ↦ P z ((ρ' • antilinearSection J A) (u z))) = fun z ↦ ρ (u z) * G z := by
     funext z
     rw [ContMDiffSection.smul_apply, map_smul, smul_eq_mul]
     -- `ρ'` is `ρ` as a smooth map, and the second factor is `G z` unfolded.
@@ -230,10 +229,11 @@ theorem exists_contMDiffSection_mem_tangentSpace_integral_pairing_pos
     (I := I) (F := E →L[ℝ] E) (V := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (u z₀)
     A₀ univ_mem
   obtain ⟨ρ, hYc, hYW, hpos⟩ := exists_localizedVariation (μ := μ) (J := J) P hu hinj (A := A)
-    (by simpa [hA] using hA₀) (hP _ (average_mem_tangentSpace A)) (by simpa [hA] using hpos) hW
+    (by simpa [hA] using hA₀) (hP _ (antilinearSection_mem_tangentSpace A))
+    (by simpa [hA] using hpos) hW
   refine ⟨_, hYc, hYW, fun x ↦ ?_, hpos⟩
   rw [ContMDiffSection.smul_apply, ContinuousLinearMap.toLinearMap_smul]
-  exact Submodule.smul_mem _ _ (average_mem_tangentSpace A x)
+  exact Submodule.smul_mem _ _ (antilinearSection_mem_tangentSpace A x)
 
 /-- **Variations of almost complex structures detect cokernel elements at injective points.**
 Let `J` be a smooth almost complex structure on `M` and let `z₀` be an injective point of
@@ -326,19 +326,20 @@ theorem IsNondegenerate.exists_contMDiffSection_mem_compatibleTangentSpace_integ
   have hA : hσ.skewPart C (u z₀) = A₀ := by
     rw [hσ.skewPart_apply_of_skew C (by
       simpa [hC] using (SymplecticForm.mem_compatibleTangentSpace.1 hA₀).2), hC]
-  -- The average of the `σ`-skew part of `C` with its conjugate by `J` is compatible everywhere.
-  have havg (x : M) : (average J (hσ.skewPart C) x : Module.End ℝ (TangentSpace I x)) ∈
+  -- The antilinear part of the `σ`-skew part of `C` is compatible everywhere.
+  have hanti (x : M) : (antilinearSection J (hσ.skewPart C) x : Module.End ℝ (TangentSpace I x)) ∈
       (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x) := by
-    rw [coe_average_apply]
-    exact Submodule.smul_mem _ _
-      ((hJσ' x).add_mul_mul_mem_compatibleTangentSpace_of_skew (hσ.skewPart_skew C x))
+    rw [antilinearSection_apply]
+    exact (hJσ' x).antilinearPart_mem_compatibleTangentSpace
+      (J.almostComplexStructureAt_toLinearMap x).symm
+      (SymplecticForm.mem_skewEndomorphisms.2 (hσ.skewPart_skew C x))
   obtain ⟨ρ, hYc, hYW, hpos⟩ := exists_localizedVariation (μ := μ) (J := J) P hu hinj
     (A := hσ.skewPart C)
     (by simpa [hA] using SymplecticForm.compatibleTangentSpace_le_tangentSpace hA₀)
-    (hP _ havg) (by simpa [hA] using hpos) hW
+    (hP _ hanti) (by simpa [hA] using hpos) hW
   refine ⟨_, hYc, hYW, fun x ↦ ?_, hpos⟩
   rw [ContMDiffSection.smul_apply, ContinuousLinearMap.toLinearMap_smul]
-  exact Submodule.smul_mem _ _ (havg x)
+  exact Submodule.smul_mem _ _ (hanti x)
 
 /-- **Compatible variations of almost complex structures detect cokernel elements at injective
 points.** Let `σ` be a nondegenerate two-form on `M`, let `J` be a smooth almost complex

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Pseudocharacter.Substitution
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.RelativePseudocharacter.Universal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ExcursionFamily.Basic
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.PointInvariants
 
@@ -34,6 +35,8 @@ families with the pseudocharacters.
   pseudocharacters.
 * `TauCeti.HopfAlgebra.Pseudocharacter.universal`: the universal pseudocharacter.
 * `TauCeti.HopfAlgebra.Pseudocharacter.wordAlgebraHomEquiv`: the representing bijection.
+* `TauCeti.HopfAlgebra.Pseudocharacter.universalAlgebraEquivWordAlgebra`: the isomorphism with the
+  universal algebra of the relative pseudocharacters for the identity of `H`.
 
 ## Main results
 
@@ -254,6 +257,38 @@ theorem wordAlgebraHomEquiv_symm_comap (g : Γ →* Γ') (Θ : Pseudocharacter O
   rw [Equiv.symm_apply_eq, wordAlgebraHomEquiv_comp_invariantWordAlgebraMap, Equiv.apply_symm_apply]
 
 end HomEquiv
+
+section UniversalAlgebra
+
+variable (O C Γ) in
+/-- The universal algebra of the relative pseudocharacters for the identity of `H` is isomorphic to
+the word algebra, because both represent the pseudocharacters of `Γ`. -/
+def universalAlgebraEquivWordAlgebra :
+    RelativePseudocharacter.UniversalAlgebra (BialgHom.id O C) Γ ≃ₐ[O] WordAlgebra O C Γ :=
+  .ofAlgHom (RelativePseudocharacter.homEquiv.symm (universal O C Γ))
+    (wordAlgebraHomEquiv.symm (RelativePseudocharacter.universal (BialgHom.id O C) Γ))
+    (wordAlgebraHomEquiv.injective <| RelativePseudocharacter.ext_apply fun _ f γ ↦ by simp)
+    (RelativePseudocharacter.UniversalAlgebra.algHom_ext fun _ f γ ↦ by simp)
+
+/-- The isomorphism sends the values of one universal pseudocharacter to those of the other one. -/
+@[simp]
+theorem universalAlgebraEquivWordAlgebra_universal (f : tupleInvariants O C (Fin n))
+    (γ : Fin n → Γ) :
+    universalAlgebraEquivWordAlgebra O C Γ
+        ((RelativePseudocharacter.universal (BialgHom.id O C) Γ).toAlgHom n f γ) =
+      (universal O C Γ).toAlgHom n f γ :=
+  RelativePseudocharacter.homEquiv_symm_universal _ f γ
+
+/-- The inverse isomorphism sends the values of the universal pseudocharacter of the word algebra to
+those of the universal relative pseudocharacter. -/
+@[simp]
+theorem universalAlgebraEquivWordAlgebra_symm_universal (f : tupleInvariants O C (Fin n))
+    (γ : Fin n → Γ) :
+    (universalAlgebraEquivWordAlgebra O C Γ).symm ((universal O C Γ).toAlgHom n f γ) =
+      (RelativePseudocharacter.universal (BialgHom.id O C) Γ).toAlgHom n f γ :=
+  wordAlgebraHomEquiv_symm_universal _ f γ
+
+end UniversalAlgebra
 
 section FreeGroup
 

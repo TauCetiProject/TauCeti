@@ -161,6 +161,13 @@ theorem typeAABoxAct_def (N : TypeDStructure dA ι X) (Mm : UngradedAInfinityBim
     (i : ℕ) : N.typeAABoxAct Mm i = (Mm.matrix X).twistedLeftAct N.coeff i :=
   (rfl)
 
+/-- The operations on all row vectors are unchanged by assigning unit idempotents. -/
+@[simp]
+theorem typeAABoxAct_withUnitIdem (N : TypeDStructure dA ι X)
+    (Mm : UngradedAInfinityBimodule dB dA M) (i : ℕ) :
+    N.withUnitIdem.typeAABoxAct Mm i = N.typeAABoxAct Mm i := by
+  rw [typeAABoxAct_def, typeAABoxAct_def, withUnitIdem_coeff]
+
 /-- **The operations of `M ⊠ N` as sums over paths.** When the operations
 `m_{i,1,n}(b, ·, δ, …, δ)` of the matrix bimodule vanish for `n ≥ K`, the `z`-component of
 `m_{i+1}(b, φ)` is the sum, over the paths `x₀ → ⋯ → xₙ = z` of length `n < K`, of

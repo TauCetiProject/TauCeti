@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.ContractibleOrbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Index
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
+import TauCeti.Geometry.Manifold.ContMDiff.Family
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Monotone.Family.SmallIndex
 
 /-!
@@ -119,7 +120,7 @@ private theorem contMDiffAt_const_family (p : ℝ) (_ : p ∈ univ) (z : ℝ × 
     (hz : z ∈ thricePuncturedSphereReal) (x : M) (v : ℂ) :
     ContMDiffAt ((𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
       (fun r : (ℝ × (ℝ × ℝ)) × M ↦ K (equivRealProdCLM.symm r.1.2) r.2 v) ((p, z), x) :=
-  (hK z hz x v).comp ((p, z), x) (contMDiff_fst.snd.prodMk contMDiff_snd).contMDiffAt
+  (hK z hz x v).contMDiffAt_prod_prod_const
 
 omit [I.Boundaryless] [CompactSpace M] [T2Space M] in
 include hJ in
