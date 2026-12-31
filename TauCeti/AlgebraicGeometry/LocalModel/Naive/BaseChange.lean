@@ -36,6 +36,8 @@ the generic fibre of the naive local model and its base changes by linear algebr
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.NaiveModelDatum.homEquiv_comp_baseChangeBaseChangeIso_inv`: the
+  effect of `baseChangeBaseChangeIso` on points.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.isPoint_baseChange_iff`: a family over a `K`-algebra is
   a point for `D.baseChange K` exactly when it is one for `D`.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.isPullback_baseChangeHom`: the naive local model of the
@@ -221,5 +223,27 @@ theorem baseChangeBaseChangeIso_hom_left_baseChangeHom (L : Type u) [CommRing L]
     (D.baseChangeBaseChangeIso K L).hom.left ≫ D.baseChangeHom L =
       (D.baseChange K).baseChangeHom L ≫ D.baseChangeHom K := by
   simp [baseChangeBaseChangeIso]
+
+/-- **The isomorphism `baseChangeBaseChangeIso` on points.** For a morphism from `Spec A` to the
+naive local model of `D.baseChange L`, the submodules of `A ⊗[L] (L ⊗[K] (K ⊗[R] M))` which its
+composite with the inverse gives have the same images in `A ⊗[R] M` as those of
+`A ⊗[L] (L ⊗[R] M)` which it gives itself. -/
+theorem homEquiv_comp_baseChangeBaseChangeIso_inv {L A : Type u} [CommRing L]
+    [Algebra R L] [Algebra K L] [IsScalarTower R K L] [CommRing A] [Algebra L A] [Algebra K A]
+    [Algebra R A] [IsScalarTower R K A] [IsScalarTower K L A] [IsScalarTower R L A]
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap L A))) ⟶ (D.baseChange L).scheme)
+    (i : Fin n) :
+    baseChangeEquiv K
+        (baseChangeEquiv L ((homEquiv (g ≫ (D.baseChangeBaseChangeIso K L).inv)).val i)) =
+      baseChangeEquiv L ((homEquiv g).val i) := by
+  refine toSchemeHom_injective ?_
+  have h : (D.baseChangeBaseChangeIso K L).inv.left ≫ (D.baseChange K).baseChangeHom L ≫
+      D.baseChangeHom K = D.baseChangeHom L := by
+    rw [← baseChangeBaseChangeIso_hom_left_baseChangeHom, ← Category.assoc, ← Over.comp_left,
+      Iso.inv_hom_id, Over.id_left, Category.id_comp]
+  simp only [← toSchemeHom_comp_baseChangeHom, toSchemeHom_homEquiv_apply, Over.comp_left,
+    Category.assoc, ← baseChangeHom_schemeπ]
+  rw [← h]
+  simp only [Category.assoc]
 
 end TauCeti.AlgebraicGeometry.NaiveModelDatum

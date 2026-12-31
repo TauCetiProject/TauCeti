@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.IsAdjoinRoot
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Ideal.Quotient.Pi
 
 /-!
 # Splitting `AdjoinRoot` over a finite product
@@ -40,30 +41,44 @@ section Pi
 variable (R : Type*) {ι : Type*} [CommRing R] [Finite ι] {S : ι → Type*} [∀ i, CommRing (S i)]
   [∀ i, Algebra R (S i)]
 
+omit [∀ i, Algebra R (S i)] in
+variable {R} in
+private theorem piEquiv_apply (f : (∀ i, S i)[X]) :
+    piEquiv S f = fun i ↦ f.map (Pi.evalRingHom S i) :=
+  -- by definition, `Polynomial.piEquiv` is the product of the maps on coefficients
+  rfl
+
+private theorem span_eq_map_piEquiv (p : (∀ i, S i)[X]) :
+    Ideal.span {fun i ↦ p.map (Pi.evalRingHom S i)} =
+      (Ideal.span {p}).map (piEquiv S : (∀ i, S i)[X] →+* ∀ i, (S i)[X]) := by
+  rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe, piEquiv_apply]
+
+-- by definition, `AdjoinRoot p` is the quotient by `Ideal.span {p}`
+private noncomputable def piRingEquiv (p : (∀ i, S i)[X]) :
+    AdjoinRoot p ≃+* ∀ i, AdjoinRoot (p.map (Pi.evalRingHom S i)) :=
+  (Ideal.quotientEquiv _ _ (piEquiv S) (span_eq_map_piEquiv p)).trans
+    (Ideal.quotientSpanSingletonPiEquiv fun i ↦ p.map (Pi.evalRingHom S i))
+
+private theorem piRingEquiv_mk (p f : (∀ i, S i)[X]) (i : ι) :
+    piRingEquiv p (mk p f) i = mk _ (f.map (Pi.evalRingHom S i)) :=
+  -- by definition, `mk p` is the quotient map
+  congr_fun ((congrArg _ (Ideal.quotientEquiv_mk _ _ _ (span_eq_map_piEquiv p) f)).trans
+    (Ideal.quotientSpanSingletonPiEquiv_mk _ _)) i
+
 /-- **`AdjoinRoot` over a finite product of rings.** For a polynomial `p` over a finite product of
 rings `S i` with components `p i`, the ring `(∏ S i)[X] ⧸ (p)` is the product of the rings
 `(S i)[X] ⧸ (p i)`. -/
 noncomputable def piAlgEquiv (p : (∀ i, S i)[X]) :
     AdjoinRoot p ≃ₐ[R] ∀ i, AdjoinRoot (p.map (Pi.evalRingHom S i)) :=
-  .ofBijective (AlgHom.pi fun i ↦ mapAlgHom (Pi.evalAlgHom R S i) p _ dvd_rfl) <| by
-    have hmk (f : (∀ i, S i)[X]) (i : ι) :
-        (AlgHom.pi fun i ↦ mapAlgHom (Pi.evalAlgHom R S i) p (p.map (Pi.evalRingHom S i)) dvd_rfl)
-          (mk p f) i = mk _ (piEquiv S f i) := map_mk (f := Pi.evalRingHom S i) dvd_rfl f
-    refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
-    · obtain ⟨f, rfl⟩ := mk_surjective x
-      choose c hc using fun i ↦ mk_eq_zero.1 ((hmk f i).symm.trans (congr_fun hx i))
-      refine mk_eq_zero.2 ⟨(piEquiv S).symm c, (piEquiv S).injective ?_⟩
-      rw [map_mul, RingEquiv.apply_symm_apply]
-      exact funext hc
-    · choose f hf using fun i ↦ mk_surjective (y i)
-      refine ⟨mk p ((piEquiv S).symm f), funext fun i ↦ ?_⟩
-      rw [hmk, RingEquiv.apply_symm_apply, hf]
+  .ofCommutes (piRingEquiv p) fun r ↦ by
+    ext i
+    simp [AdjoinRoot.algebraMap_eq', ← mk_C, piRingEquiv_mk, -algebraMap_smul]
 
 /-- `AdjoinRoot.piAlgEquiv` sends the class of `f` to the classes of its components. -/
 @[simp]
 theorem piAlgEquiv_mk (p f : (∀ i, S i)[X]) (i : ι) :
     piAlgEquiv R p (mk p f) i = mk _ (f.map (Pi.evalRingHom S i)) :=
-  map_mk (f := Pi.evalRingHom S i) dvd_rfl f
+  piRingEquiv_mk p f i
 
 /-- `AdjoinRoot.piAlgEquiv` sends a constant to the family of its components. -/
 @[simp]

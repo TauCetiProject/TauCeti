@@ -9,8 +9,10 @@ public import TauCeti.AlgebraicGeometry.LocalModel.Drinfeld.Eisenstein
 public import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Component
 public import TauCeti.RingTheory.AdjoinRoot.Pi
 public import TauCeti.RingTheory.TensorProduct.Generators
+public import TauCeti.RingTheory.TensorProduct.MulLeftAlgebra
 
 import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Polynomial
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.AdjoinRoot.QuotientSpan
 
 /-!
@@ -44,18 +46,18 @@ extend `ψ i` and at which the rank function has the value `n`. Its value at `φ
 
 ## The moduli problem
 
-Over an `R`-algebra `A` a point (`TauCeti.AlgebraicGeometry.IsRapoportZinkPoint`) is a submodule `N`
-of `A ⊗[Z] D` stable under left multiplication by `D`, whose quotient `L` is finite projective of
-rank `n + n ^ 2 * ∑ᶠ i, deg (a i)`, such that the elements of `B'` have a prescribed determinant
+Over an `R`-algebra `A` a point (`TauCeti.AlgebraicGeometry.IsRapoportZinkDetPoint`) is a submodule
+`N` of `A ⊗[Z] D` stable under left multiplication by `D`, whose quotient `L` is finite projective
+of rank `n + n ^ 2 * ∑ᶠ i, deg (a i)`, such that the elements of `B'` have a prescribed determinant
 polynomial on `L`, and such that, for the submodules `L i` of `L` on which `W` acts through `ψ i`,
 
 * `a i (ϖ)` is zero on `L i` for `i ≠ i₀`;
 * `(a i₀ * (X - φ₀(ϖ))) (ϖ)` is zero on `L i₀`;
 * `⋀ ^ (n + 1) (a i₀ (ϖ))` is zero on `L i₀`.
 
-The last three are the Eisenstein conditions of Rapoport and Zink. Their rank condition, on the ranks
-of the summands of `L` for the embeddings of the maximal unramified subring of `B'`, is replaced by
-the determinant condition; the equivalence of the two is not proved here. The determinant polynomial
+The last three are the Eisenstein conditions of Rapoport and Zink. Their rank condition, on the
+ranks of the summands of `L` for the embeddings of the maximal unramified subring of `B'`, is replaced
+by the determinant condition; the equivalence of the two is not proved here. The determinant polynomial
 is `TauCeti.AlgebraicGeometry.rapoportZinkDetPoly`, which is defined by the determinants on the
 quotients of `D` and `B'` that the polynomials `a i` and `φ₀` give. No formula for it as a product
 over the embeddings is proved here.
@@ -72,18 +74,20 @@ hypotheses stated there.
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.IsRapoportZinkPoint`: the moduli problem with the determinant
+* `TauCeti.AlgebraicGeometry.IsRapoportZinkDetPoint`: the moduli problem with the determinant
   condition.
 * `TauCeti.AlgebraicGeometry.rapoportZinkDetPoly`: the determinant polynomial in it.
-* `TauCeti.AlgebraicGeometry.rapoportZinkHomEquiv`: the `A`-points of the base change to `R` of the
-  Drinfeld local model are the points of the moduli problem over `A`.
+* `TauCeti.AlgebraicGeometry.rapoportZinkDetHomEquiv`: the `A`-points of the base change to `R` of
+  the Drinfeld local model are the points of the moduli problem over `A`.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.isEisensteinPair_tensorProduct`: the Eisenstein pair in `B ⊗[Z] R`.
-* `TauCeti.AlgebraicGeometry.isEisensteinPoint_iff_isRapoportZinkPoint`: comparison of the moduli
+* `TauCeti.AlgebraicGeometry.isEisensteinPoint_iff_isRapoportZinkDetPoint`: comparison of the moduli
   problem with that of the Eisenstein points.
-* `TauCeti.AlgebraicGeometry.rapoportZinkHomEquiv_apply_of_comp`: naturality in `A`.
+* `TauCeti.AlgebraicGeometry.isEisensteinPoint_tensorProduct_iff`: the case of `B ⊗[Z] R`.
+* `TauCeti.AlgebraicGeometry.IsRapoportZinkDetPoint.map`: the points are stable under base change.
+* `TauCeti.AlgebraicGeometry.rapoportZinkDetHomEquiv_apply_of_comp`: naturality in `A`.
 
 ## References
 
@@ -123,7 +127,7 @@ proved here that the two are equivalent, for any `P`.
 The last condition is stated for `a i₀ (ϖ)` as a map from the component to `L`. If the maps `ψ i`
 split `W` over `R`, then the component is a direct summand which is stable under `ϖ`, so this is
 the same as the condition for the induced endomorphism of the component. -/
-structure IsRapoportZinkPoint (N : G(d, A ⊗[Z] D; A)) : Prop where
+structure IsRapoportZinkDetPoint (N : G(d, A ⊗[Z] D; A)) : Prop where
   /-- `N` is stable under left multiplication by `D`. -/
   mem_invtSubmodule (x : D) :
     N.toSubmodule ∈ Module.End.invtSubmodule ((mulLeft Z x).baseChange A)
@@ -133,20 +137,24 @@ structure IsRapoportZinkPoint (N : G(d, A ⊗[Z] D; A)) : Prop where
       MvPolynomial.map (algebraMap R A) P
   /-- `a i (ϖ)` is zero on the component of `ψ i` for `i ≠ i₀`. -/
   aeval_eq_zero (i : ι) (hi : i ≠ i₀) (l : (A ⊗[Z] D) ⧸ N.toSubmodule)
-    (hl : l ∈ embeddingComponent (fun w : W ↦ N.toSubmodule.quotientLmul mem_invtSubmodule
-      (algebraMap B D (algebraMap W B w))) (ψ i)) :
+    (hl : l ∈ RingHom.actionEigenspace
+      ((N.toSubmodule.quotientLmul mem_invtSubmodule : D →+* Module.End A _).comp
+        ((algebraMap B D).comp (algebraMap W B))) ((algebraMap R A).comp (ψ i : W →+* R))) :
     aeval (N.toSubmodule.quotientLmul mem_invtSubmodule (algebraMap B D ϖ)) (a i) l = 0
   /-- `(a i₀ * (X - φ₀(ϖ))) (ϖ)` is zero on the component of `ψ i₀`. -/
   aeval_mul_eq_zero (l : (A ⊗[Z] D) ⧸ N.toSubmodule)
-    (hl : l ∈ embeddingComponent (fun w : W ↦ N.toSubmodule.quotientLmul mem_invtSubmodule
-      (algebraMap B D (algebraMap W B w))) (ψ i₀)) :
+    (hl : l ∈ RingHom.actionEigenspace
+      ((N.toSubmodule.quotientLmul mem_invtSubmodule : D →+* Module.End A _).comp
+        ((algebraMap B D).comp (algebraMap W B))) ((algebraMap R A).comp (ψ i₀ : W →+* R))) :
     aeval (N.toSubmodule.quotientLmul mem_invtSubmodule (algebraMap B D ϖ))
       (a i₀ * (X - C (algebraMap B R ϖ))) l = 0
   /-- `⋀ ^ (n + 1)` of `a i₀ (ϖ)` is zero on the component of `ψ i₀`. -/
   exteriorPower_map_eq_zero : exteriorPower.map (n + 1)
     (aeval (N.toSubmodule.quotientLmul mem_invtSubmodule (algebraMap B D ϖ)) (a i₀) ∘ₗ
-      (embeddingComponent (fun w : W ↦ N.toSubmodule.quotientLmul mem_invtSubmodule
-        (algebraMap B D (algebraMap W B w))) (ψ i₀)).subtype) = 0
+      (RingHom.actionEigenspace
+        ((N.toSubmodule.quotientLmul mem_invtSubmodule : D →+* Module.End A _).comp
+          ((algebraMap B D).comp (algebraMap W B)))
+        ((algebraMap R A).comp (ψ i₀ : W →+* R))).subtype) = 0
 
 end Definition
 
@@ -169,7 +177,7 @@ of the rings `R[X] ⧸ (ψ i Q)`, let `u` have the components `a i`, and let `v`
 `X - φ₀(ϖ)` at `i₀` and `1` elsewhere. For a stable submodule of `A ⊗[R] (O ⊗[B] D)`, the two
 conditions on `u` and `v` in the definition of an Eisenstein point are equivalent to the Eisenstein
 conditions of Rapoport and Zink on the corresponding submodule of `A ⊗[Z] D`. -/
-theorem range_le_and_exteriorPower_map_eq_zero_iff_embeddingComponent
+theorem range_le_and_exteriorPower_map_eq_zero_iff_actionEigenspace
     (hψ : Function.Surjective (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId R (ι → R))
       (AlgHom.pi ψ)))
     (E : O ≃ₐ[R] ∀ i, AdjoinRoot (Q.map (ψ i : W →+* R)))
@@ -185,17 +193,18 @@ theorem range_le_and_exteriorPower_map_eq_zero_iff_embeddingComponent
         ((Algebra.lsmul R R (O ⊗[B] D) u).baseChange A)
         ((Module.End.mem_invtSubmodule _).1
           (N.mem_invtSubmodule_baseChange_lsmul_iff u |>.2 (hN _)))) = 0) ↔
-    (∀ i ≠ i₀, ∀ l ∈ embeddingComponent (fun w : W ↦ N'.quotientLmul hN'
-        (algebraMap B D (algebraMap W B w))) (ψ i),
+    (∀ i ≠ i₀, ∀ l ∈ RingHom.actionEigenspace ((N'.quotientLmul hN' : D →+* Module.End A _).comp
+        ((algebraMap B D).comp (algebraMap W B))) ((algebraMap R A).comp (ψ i : W →+* R)),
       aeval (N'.quotientLmul hN' (algebraMap B D hB.root)) (a i) l = 0) ∧
-    (∀ l ∈ embeddingComponent (fun w : W ↦ N'.quotientLmul hN'
-        (algebraMap B D (algebraMap W B w))) (ψ i₀),
+    (∀ l ∈ RingHom.actionEigenspace ((N'.quotientLmul hN' : D →+* Module.End A _).comp
+        ((algebraMap B D).comp (algebraMap W B))) ((algebraMap R A).comp (ψ i₀ : W →+* R)),
       aeval (N'.quotientLmul hN' (algebraMap B D hB.root))
         (a i₀ * (X - C (algebraMap B R hB.root))) l = 0) ∧
     exteriorPower.map k
       (aeval (N'.quotientLmul hN' (algebraMap B D hB.root)) (a i₀) ∘ₗ
-        (embeddingComponent (fun w : W ↦ N'.quotientLmul hN'
-          (algebraMap B D (algebraMap W B w))) (ψ i₀)).subtype) = 0 := by
+        (RingHom.actionEigenspace ((N'.quotientLmul hN' : D →+* Module.End A _).comp
+        ((algebraMap B D).comp (algebraMap W B)))
+          ((algebraMap R A).comp (ψ i₀ : W →+* R))).subtype) = 0 := by
   classical
   -- the action of `O` on the quotient by `N'`
   let ρ : O →ₐ[R] Module.End A ((A ⊗[Z] D) ⧸ N') :=
@@ -215,13 +224,14 @@ theorem range_le_and_exteriorPower_map_eq_zero_iff_embeddingComponent
       exteriorPower.map k (N.mapQ N _ hy) = 0 ↔ exteriorPower.map k (ρ y) = 0 := by
     simp only [hlsmul]
     rw [← N.quotientLmul_apply hN]
-    exact ((isBaseChange_includeRight Z R B O D).exteriorPower_map_quotientLmul_eq_zero_iff
-      hNN' hN _ k).symm
+    rw [AlgHom.comp_apply, (isBaseChange_includeRight Z R B O D).quotientLmul_apply hNN' hN,
+      exteriorPower.map_conj, LinearEquiv.map_eq_zero_iff]
+    rfl
   let ρ' := ρ.comp E.symm.toAlgHom
   have hρ' (y : O) : ρ y = ρ' (E y) := (congrArg ρ (E.symm_apply_apply y)).symm
-  have hW (w : W) : ρ' (fun i ↦ .of _ (ψ i w)) =
-      N'.quotientLmul hN' (algebraMap B D (algebraMap W B w)) := by
-    rw [← hρ, hρ', halg]
+  have hW (w : W) : ((N'.quotientLmul hN' : D →+* Module.End A _).comp
+      ((algebraMap B D).comp (algebraMap W B))) w = ρ' fun i ↦ .of _ (ψ i w) := by
+    rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, ← hρ, hρ', halg]
     congr 1
     ext i
     simp
@@ -231,10 +241,10 @@ theorem range_le_and_exteriorPower_map_eq_zero_iff_embeddingComponent
     congr 1
     ext i
     simp
-  rw [← funext hW, ← hroot, hρ₁, hρ₂, hρ', hρ', map_mul,
-    apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single ρ' _ hv]
-  simp only [hu, hv₀, ← map_mul, apply_single_mk_eq_zero_iff ρ' hψ,
-    exteriorPower_map_apply_single_mk_eq_zero_iff ρ' hψ]
+  rw [← hroot, hρ₁, hρ₂, hρ', hρ', map_mul,
+    ρ'.apply_mul_eq_zero_and_exteriorPower_map_eq_zero_iff_single _ hv]
+  simp only [hu, hv₀, ← map_mul, ρ'.apply_single_mk_eq_zero_iff hW hψ,
+    ρ'.exteriorPower_map_apply_single_mk_eq_zero_iff hW hψ]
 
 /-- **Comparison with the Eisenstein points.** Let `O` be the pushout of `R` and
 `B = W[X] ⧸ (Q)` over `Z`, identified by `E` with the product of the rings `R[X] ⧸ (ψ i Q)`, and let
@@ -242,7 +252,7 @@ theorem range_le_and_exteriorPower_map_eq_zero_iff_embeddingComponent
 for `i ≠ i₀`. Then a submodule of `A ⊗[R] (O ⊗[B] D)` is an Eisenstein point if and only if the
 corresponding submodule of `A ⊗[Z] D` is a point of the Rapoport–Zink moduli problem with the
 determinant condition for the polynomial `TauCeti.AlgebraicGeometry.eisensteinDetPoly`. -/
-theorem isEisensteinPoint_iff_isRapoportZinkPoint [Algebra O R]
+theorem isEisensteinPoint_iff_isRapoportZinkDetPoint [Algebra O R]
     (hψ : Function.Surjective (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId R (ι → R))
       (AlgHom.pi ψ)))
     (E : O ≃ₐ[R] ∀ i, AdjoinRoot (Q.map (ψ i : W →+* R)))
@@ -251,32 +261,45 @@ theorem isEisensteinPoint_iff_isRapoportZinkPoint [Algebra O R]
     (hv₀ : E v i₀ = AdjoinRoot.mk _ (X - C (algebraMap B R hB.root))) (hv : ∀ i ≠ i₀, E v i = 1)
     (N : G(n + r, A ⊗[R] (O ⊗[B] D); A)) :
     IsEisensteinPoint hE (h.baseChange O) (fun k ↦ 1 ⊗ₜ b k) N ↔
-      IsRapoportZinkPoint h b hB.root ψ i₀ a (eisensteinDetPoly hE (h.baseChange O)
+      IsRapoportZinkDetPoint h b hB.root ψ i₀ a (eisensteinDetPoly hE (h.baseChange O)
         fun k ↦ 1 ⊗ₜ b k) ((isBaseChange_includeRight Z R B O D).grassmannianEquiv A N) := by
   set N' := (isBaseChange_includeRight Z R B O D).grassmannianEquiv A N
   have hNN' := ((isBaseChange_includeRight Z R B O D).toSubmodule_grassmannianEquiv N).symm
   have hstab := (isBaseChange_includeRight Z R B O D)
     |>.forall_map_cancelBaseChange_mem_invtSubmodule_iff N.toSubmodule
   rw [hNN'] at hstab
-  have key hN hN' := range_le_and_exteriorPower_map_eq_zero_iff_embeddingComponent hB a hψ E halg
+  have key hN hN' := range_le_and_exteriorPower_map_eq_zero_iff_actionEigenspace hB a hψ E halg
     hu hv₀ hv hNN' hN hN' (n + 1)
   have hdet hN hN' := (isBaseChange_includeRight Z R B O D).quotientDetPoly_grassmannianEquiv N
-    (fun k ↦ h.ι (b k)) hN hN'
+    (φ := fun k ↦ mulLeft Z (h.ι (b k))) (φ' := fun k ↦ mulLeft R (1 ⊗ₜ h.ι (b k)))
+    (fun k ↦ by ext; simp) hN hN'
   constructor
   · intro H
     have hN' := hstab.2 H.mem_invtSubmodule
     obtain ⟨h₁, h₂, h₃⟩ :=
       (key H.mem_invtSubmodule hN').1 ⟨H.range_le, H.exteriorPower_map_eq_zero⟩
     refine ⟨hN', ?_, h₁, h₂, h₃⟩
-    rw [hdet H.mem_invtSubmodule hN', ← H.quotientDetPoly_eq]
+    rw [hdet (fun _ ↦ H.mem_invtSubmodule _) (fun _ ↦ hN' _), ← H.quotientDetPoly_eq]
     simp
   · intro H
     have hN := hstab.1 H.mem_invtSubmodule
     obtain ⟨h₁, h₂⟩ := (key hN H.mem_invtSubmodule).2
       ⟨H.aeval_eq_zero, H.aeval_mul_eq_zero, H.exteriorPower_map_eq_zero⟩
     refine ⟨hN, ?_, h₁, h₂⟩
-    rw [← H.quotientDetPoly_eq, hdet hN H.mem_invtSubmodule]
+    rw [← H.quotientDetPoly_eq, hdet (fun _ ↦ hN _) (fun _ ↦ H.mem_invtSubmodule _)]
     simp
+
+omit [Algebra W B] [IsScalarTower Z W B] [Algebra Z W] [CommRing W] [Module.Finite B B']
+  [Module.Projective B B'] [Algebra.IsPushout Z R B O] [Fintype κ] [Finite ι] [Algebra B R] in
+/-- If `1` is a combination of the elements `b k` in `D`, then it is one in the base change. -/
+theorem one_mem_span_range_baseChange_ι
+    (hb₁ : 1 ∈ Submodule.span Z (Set.range fun k ↦ h.ι (b k))) :
+    1 ∈ Submodule.span R (Set.range fun k ↦ (h.baseChange O).ι (1 ⊗ₜ b k)) := by
+  have := Submodule.mem_map_of_mem (f := ((Algebra.TensorProduct.includeRight :
+    D →ₐ[B] O ⊗[B] D).restrictScalars Z).toLinearMap) hb₁
+  rw [Submodule.map_span, ← Set.range_comp] at this
+  simpa [Function.comp_def, Algebra.TensorProduct.one_def] using
+    Submodule.span_le_restrictScalars Z R _ this
 
 end Pushout
 
@@ -297,34 +320,9 @@ variable {Z W B B' D R : Type u} [CommRing Z] [CommRing W] [CommRing B] [CommRin
   {a : ι → R[X]} (ha : ∀ i, (a i).Monic) (hdvd : ∀ i ≠ i₀, a i ∣ Q.map (ψ i : W →+* R))
   (hdvd₀ : a i₀ * (X - C (algebraMap B R hB.root)) ∣ Q.map (ψ i₀ : W →+* R))
 
-variable (Z B R) in
-/-- The algebra structure of `R` over `B ⊗[Z] R` given by `x ⊗ r ↦ x r`, for a `B`-algebra `R`. -/
-@[instance_reducible]
-noncomputable def algebraTensorSelf : Algebra (B ⊗[Z] R) R :=
-  (Algebra.TensorProduct.lift (Algebra.ofId B R) (.id Z R) fun _ _ ↦ .all ..).toAlgebra
-
-attribute [local instance] algebraTensorSelf
-
-/-- The structure map of `TauCeti.AlgebraicGeometry.algebraTensorSelf` is `x ⊗ r ↦ x r`. -/
-@[simp]
-theorem algebraMap_algebraTensorSelf_tmul (x : B) (r : R) :
-    algebraMap (B ⊗[Z] R) R (x ⊗ₜ r) = algebraMap B R x * r := by
-  simp [RingHom.algebraMap_toAlgebra, Algebra.ofId_apply]
-
-/-- The composite `R → B ⊗[Z] R → R` is the identity. -/
-theorem isScalarTower_algebraTensorSelf_right : IsScalarTower R (B ⊗[Z] R) R :=
-  .of_algebraMap_eq fun r ↦ by
-    rw [Algebra.TensorProduct.right_algebraMap_apply, algebraMap_algebraTensorSelf_tmul, map_one,
-      one_mul, Algebra.algebraMap_self_apply]
-
-/-- The composite `B → B ⊗[Z] R → R` is the structure map of the `B`-algebra `R`. -/
-theorem isScalarTower_algebraTensorSelf_left : IsScalarTower B (B ⊗[Z] R) R :=
-  .of_algebraMap_eq fun x ↦ by
-    rw [Algebra.TensorProduct.algebraMap_apply, algebraMap_algebraTensorSelf_tmul, mul_one,
-      Algebra.algebraMap_self_apply]
-
-attribute [local instance] isScalarTower_algebraTensorSelf_right
-  isScalarTower_algebraTensorSelf_left
+attribute [local instance] Algebra.TensorProduct.mulLeftAlgebra
+  Algebra.TensorProduct.isScalarTower_mulLeftAlgebra_left
+  Algebra.TensorProduct.isScalarTower_mulLeftAlgebra_right
 
 /-- The isomorphism of `B ⊗[Z] R` with the product of the rings `R[X] ⧸ (ψ i Q)`, for
 `B = W[X] ⧸ (Q)` and maps `ψ i` which split `W` over `R`. -/
@@ -352,7 +350,7 @@ omit [DecidableEq ι] in
 include hi₀ in
 /-- Under `TauCeti.AlgebraicGeometry.rapoportZinkSplitting`, the structure map `B ⊗[Z] R → R` is the
 evaluation of the component at `i₀` at the image `φ₀(ϖ)` of the root. -/
-theorem algebraMap_algebraTensorSelf_eq_eval {y : B ⊗[Z] R} {f : R[X]}
+theorem algebraMap_tensorProduct_eq_eval {y : B ⊗[Z] R} {f : R[X]}
     (hy : rapoportZinkSplitting hB hψ y i₀ = AdjoinRoot.mk _ f) :
     algebraMap (B ⊗[Z] R) R y = f.eval (algebraMap B R hB.root) := by
   have hmap (g : W[X]) : (g.map (ψ i₀ : W →+* R)).eval (algebraMap B R hB.root) =
@@ -375,8 +373,8 @@ theorem algebraMap_algebraTensorSelf_eq_eval {y : B ⊗[Z] R} {f : R[X]}
     have h : rapoportZinkSplitting hB hψ (hB.map g ⊗ₜ r) i₀ =
         AdjoinRoot.mk _ (C r * g.map (ψ i₀ : W →+* R)) := by
       simp [Algebra.smul_def]
-    rw [h, hθ, Polynomial.eval_mul, Polynomial.eval_C, hmap, algebraMap_algebraTensorSelf_tmul,
-      mul_comm]
+    rw [h, hθ, Polynomial.eval_mul, Polynomial.eval_C, hmap,
+      Algebra.TensorProduct.algebraMap_mulLeftAlgebra_tmul, mul_comm]
 
 include hi₀ ha hdvd hdvd₀ in
 /-- **The Eisenstein pair of a rank function.** Let the monic polynomials `a i` be such that `a i`
@@ -407,7 +405,7 @@ theorem isEisensteinPair_tensorProduct :
   · rw [hq] at this
     exact this.of_algEquiv E.symm hE
   · rw [← hE]
-    exact algebraMap_algebraTensorSelf_eq_eval hB hψ hi₀ (by simp [E])
+    exact algebraMap_tensorProduct_eq_eval hB hψ hi₀ (by simp [E])
 
 omit [Algebra B R] [IsScalarTower Z B R] [DecidableEq ι] in
 include ha in
@@ -472,25 +470,34 @@ theorem rapoportZinkDetPoly_def :
         (h.baseChange (B ⊗[Z] R)) fun k ↦ 1 ⊗ₜ b k :=
   (rfl)
 
-variable (Z R) in
-/-- The base changes to `R` along `B ⊗[Z] R → R` of the Drinfeld local model of `(B ⊗[Z] R) ⊗[B] D`
-and along `B → R` of the Drinfeld local model of `D` are isomorphic. -/
-noncomputable def eisensteinModelIso :
-    eisensteinModel R (h.baseChange (B ⊗[Z] R)) (fun k ↦ 1 ⊗ₜ b k) ≅ eisensteinModel R h b :=
-  eqToIso (by rw [eisensteinModel, ← baseChange_drinfeldDatum]) ≪≫
-    (drinfeldDatum h b).baseChangeBaseChangeIso (B ⊗[Z] R) R
+/-- The Eisenstein points of the pair in `B ⊗[Z] R` which the family `a` defines are the points of
+the Rapoport–Zink moduli problem with the determinant condition for
+`TauCeti.AlgebraicGeometry.rapoportZinkDetPoly`. -/
+theorem isEisensteinPoint_tensorProduct_iff {r : ℕ} {A : Type u} [CommRing A] [Algebra R A]
+    [Algebra Z A] [IsScalarTower Z R A] (N : G(n + r, A ⊗[R] ((B ⊗[Z] R) ⊗[B] D); A)) :
+    IsEisensteinPoint (isEisensteinPair_tensorProduct hB hψ hi₀ ha hdvd hdvd₀)
+        (h.baseChange (B ⊗[Z] R)) (fun k ↦ 1 ⊗ₜ b k) N ↔
+      IsRapoportZinkDetPoint h b hB.root ψ i₀ a (rapoportZinkDetPoly h b hB hψ hi₀ ha hdvd hdvd₀)
+        ((Algebra.IsPushout.isBaseChange_includeRight Z R B (B ⊗[Z] R) D).grassmannianEquiv
+          A N) := by
+  rw [rapoportZinkDetPoly_def]
+  exact isEisensteinPoint_iff_isRapoportZinkDetPoint h b hB a hψ.surjective
+    (rapoportZinkSplitting hB hψ) (rapoportZinkSplitting_algebraMap hB hψ) _ (by simp) (by simp)
+    (fun i hi ↦ by simp [hi]) N
 
-omit [Module.Finite B B'] [Module.Projective B B'] [Fintype κ] [Algebra B R]
-  [IsScalarTower Z B R] in
-/-- If `1` is a combination of the elements `b k` in `D`, then it is one in the base change. -/
-theorem one_mem_span_range_baseChange_ι
-    (hb₁ : 1 ∈ Submodule.span Z (Set.range fun k ↦ h.ι (b k))) :
-    1 ∈ Submodule.span R (Set.range fun k ↦ (h.baseChange (B ⊗[Z] R)).ι (1 ⊗ₜ b k)) := by
-  have := Submodule.mem_map_of_mem (f := ((Algebra.TensorProduct.includeRight :
-    D →ₐ[B] (B ⊗[Z] R) ⊗[B] D).restrictScalars Z).toLinearMap) hb₁
-  rw [Submodule.map_span, ← Set.range_comp] at this
-  simpa [Function.comp_def, Algebra.TensorProduct.one_def] using
-    Submodule.span_le_restrictScalars Z R _ this
+/-- **Base change of points.** The base change of a point over `A` along a homomorphism `A → A'` is
+a point over `A'`. -/
+theorem IsRapoportZinkDetPoint.map {r : ℕ} {A A' : Type u} [CommRing A] [Algebra R A] [Algebra Z A]
+    [IsScalarTower Z R A] [CommRing A'] [Algebra R A'] [Algebra Z A'] [IsScalarTower Z R A']
+    {N : G(n + r, A ⊗[Z] D; A)} (hN : IsRapoportZinkDetPoint h b hB.root ψ i₀ a
+      (rapoportZinkDetPoly h b hB hψ hi₀ ha hdvd hdvd₀) N) (f : A →ₐ[R] A') :
+    IsRapoportZinkDetPoint h b hB.root ψ i₀ a (rapoportZinkDetPoly h b hB hψ hi₀ ha hdvd hdvd₀)
+      (Module.Grassmannian.map (f.restrictScalars Z) N) := by
+  obtain ⟨N, rfl⟩ := ((Algebra.IsPushout.isBaseChange_includeRight Z R B (B ⊗[Z] R)
+    D).grassmannianEquiv A).surjective N
+  rw [← isEisensteinPoint_tensorProduct_iff] at hN
+  rw [← IsBaseChange.grassmannianEquiv_map, ← isEisensteinPoint_tensorProduct_iff]
+  exact hN.map _ _ _ f
 
 variable (hn : ∀ q, Module.rankAtStalk (R := B) B' q = n) (hb : Algebra.adjoin B (Set.range b) = ⊤)
   (hb₁ : 1 ∈ Submodule.span Z (Set.range fun k ↦ h.ι (b k)))
@@ -501,14 +508,14 @@ the submodules of `A ⊗[Z] D` which satisfy the Eisenstein conditions of Rapopo
 place of their rank condition, the determinant condition for
 `TauCeti.AlgebraicGeometry.rapoportZinkDetPoly`. It is not proved here that the two conditions are
 equivalent. The bijection is natural in `A`
-(`TauCeti.AlgebraicGeometry.rapoportZinkHomEquiv_apply_of_comp`). -/
-noncomputable def rapoportZinkHomEquiv {A : Type u} [CommRing A] [Algebra R A] [Algebra Z A]
+(`TauCeti.AlgebraicGeometry.rapoportZinkDetHomEquiv_apply_of_comp`). -/
+noncomputable def rapoportZinkDetHomEquiv {A : Type u} [CommRing A] [Algebra R A] [Algebra Z A]
     [IsScalarTower Z R A] :
     (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ eisensteinModel R h b) ≃
       {N : G(n + n ^ 2 * ∑ᶠ i, (a i).natDegree, A ⊗[Z] D; A) //
-        IsRapoportZinkPoint h b hB.root ψ i₀ a
+        IsRapoportZinkDetPoint h b hB.root ψ i₀ a
           (rapoportZinkDetPoly h b hB hψ hi₀ ha hdvd hdvd₀) N} :=
-  (eisensteinModelIso Z R h b).symm.homToEquiv.trans <|
+  (eisensteinModelBaseChangeIso h b (B ⊗[Z] R) R).symm.homToEquiv.trans <|
     (eisensteinHomEquiv (isEisensteinPair_tensorProduct hB hψ hi₀ ha hdvd hdvd₀)
       (h.baseChange (B ⊗[Z] R)) (fun k ↦ 1 ⊗ₜ b k)
       (rankAtStalk_tensorProduct_quotient_range_lsmul h hB hψ hi₀ ha hdvd hdvd₀ hn)
@@ -516,36 +523,36 @@ noncomputable def rapoportZinkHomEquiv {A : Type u} [CommRing A] [Algebra R A] [
         Function.surjective_id hb)
       (one_mem_span_range_baseChange_ι h b hb₁)).trans <|
     ((Algebra.IsPushout.isBaseChange_includeRight Z R B (B ⊗[Z] R) D).grassmannianEquiv
-      A).subtypeEquiv fun N ↦ isEisensteinPoint_iff_isRapoportZinkPoint h b hB a hψ.surjective
-        (rapoportZinkSplitting hB hψ) (rapoportZinkSplitting_algebraMap hB hψ) _ (by simp)
-        (by simp) (fun i hi ↦ by simp [hi]) N
+      A).subtypeEquiv <|
+        isEisensteinPoint_tensorProduct_iff h b hB hψ hi₀ ha hdvd hdvd₀
 
 /-- The submodule of `A ⊗[Z] D` of a morphism `g : Spec A → eisensteinModel R h b` is the image of
 the Eisenstein point of `g` under `A ⊗[R] ((B ⊗[Z] R) ⊗[B] D) ≃ A ⊗[Z] D`. -/
-theorem rapoportZinkHomEquiv_apply_val {A : Type u} [CommRing A] [Algebra R A] [Algebra Z A]
+theorem rapoportZinkDetHomEquiv_apply_val {A : Type u} [CommRing A] [Algebra R A] [Algebra Z A]
     [IsScalarTower Z R A]
     (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ eisensteinModel R h b) :
-    (rapoportZinkHomEquiv h b hB hψ hi₀ ha hdvd hdvd₀ hn hb hb₁ g).val =
+    (rapoportZinkDetHomEquiv h b hB hψ hi₀ ha hdvd hdvd₀ hn hb hb₁ g).val =
       (Algebra.IsPushout.isBaseChange_includeRight Z R B (B ⊗[Z] R) D).grassmannianEquiv A
         (eisensteinHomEquiv (isEisensteinPair_tensorProduct hB hψ hi₀ ha hdvd hdvd₀)
           (h.baseChange (B ⊗[Z] R)) (fun k ↦ 1 ⊗ₜ b k)
           (rankAtStalk_tensorProduct_quotient_range_lsmul h hB hψ hi₀ ha hdvd hdvd₀ hn)
           (Algebra.TensorProduct.adjoin_range_map_one_tmul_eq_top (f := AlgHom.id _ _)
             Function.surjective_id hb)
-          (one_mem_span_range_baseChange_ι h b hb₁) (g ≫ (eisensteinModelIso Z R h b).inv)).val :=
+          (one_mem_span_range_baseChange_ι h b hb₁)
+          (g ≫ (eisensteinModelBaseChangeIso h b (B ⊗[Z] R) R).inv)).val :=
   (rfl)
 
-/-- The bijection `TauCeti.AlgebraicGeometry.rapoportZinkHomEquiv` is natural in `A`. -/
-theorem rapoportZinkHomEquiv_apply_of_comp {A A' : Type u} [CommRing A] [Algebra R A] [Algebra Z A]
-    [IsScalarTower Z R A] [CommRing A'] [Algebra R A'] [Algebra Z A'] [IsScalarTower Z R A']
-    (f : A →ₐ[R] A')
+/-- The bijection `TauCeti.AlgebraicGeometry.rapoportZinkDetHomEquiv` is natural in `A`. -/
+theorem rapoportZinkDetHomEquiv_apply_of_comp {A A' : Type u} [CommRing A] [Algebra R A]
+    [Algebra Z A] [IsScalarTower Z R A] [CommRing A'] [Algebra R A'] [Algebra Z A']
+    [IsScalarTower Z R A'] (f : A →ₐ[R] A')
     (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ eisensteinModel R h b)
     (g' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A'))) ⟶ eisensteinModel R h b)
     (hg : Spec.map (CommRingCat.ofHom (f : A →+* A')) ≫ g.left = g'.left) :
-    (rapoportZinkHomEquiv h b hB hψ hi₀ ha hdvd hdvd₀ hn hb hb₁ g').val =
+    (rapoportZinkDetHomEquiv h b hB hψ hi₀ ha hdvd hdvd₀ hn hb hb₁ g').val =
       map (f.restrictScalars Z)
-        (rapoportZinkHomEquiv h b hB hψ hi₀ ha hdvd hdvd₀ hn hb hb₁ g).val := by
-  rw [rapoportZinkHomEquiv_apply_val, rapoportZinkHomEquiv_apply_val,
+        (rapoportZinkDetHomEquiv h b hB hψ hi₀ ha hdvd hdvd₀ hn hb hb₁ g).val := by
+  rw [rapoportZinkDetHomEquiv_apply_val, rapoportZinkDetHomEquiv_apply_val,
     ← IsBaseChange.grassmannianEquiv_map]
   congr 1
   refine eisensteinHomEquiv_apply_of_comp _ _ _ _ _ _ f _ _ ?_

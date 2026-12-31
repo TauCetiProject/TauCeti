@@ -339,10 +339,10 @@ end BaseChangeEquiv
 /-- Let `S'` be the pushout of `S` and `R'` over `R`, and let `D` be an `R'`-algebra, not
 necessarily commutative. Then `D → S' ⊗[R'] D`, `d ↦ 1 ⊗ d`, exhibits `S' ⊗[R'] D` as the base
 change of `D` along `R → S`. -/
-theorem isBaseChange_includeRight (R S R' S' D : Type*) [CommSemiring R] [CommSemiring S] [CommRing R']
-    [CommRing S'] [Algebra R S] [Algebra R R'] [Algebra R' S'] [Algebra R S'] [Algebra S S']
-    [IsScalarTower R R' S'] [IsScalarTower R S S'] [IsPushout R S R' S'] [Ring D] [Algebra R' D]
-    [Algebra R D] [IsScalarTower R R' D] :
+theorem isBaseChange_includeRight (R S R' S' D : Type*) [CommSemiring R] [CommSemiring S]
+    [CommRing R'] [CommRing S'] [Algebra R S] [Algebra R R'] [Algebra R' S'] [Algebra R S']
+    [Algebra S S'] [IsScalarTower R R' S'] [IsScalarTower R S S'] [IsPushout R S R' S'] [Ring D]
+    [Algebra R' D] [Algebra R D] [IsScalarTower R R' D] :
     IsBaseChange S ((Algebra.TensorProduct.includeRight : D →ₐ[R'] S' ⊗[R'] D).restrictScalars
       R).toLinearMap :=
   .of_equiv (cancelBaseChange R S R' S' D).symm fun x ↦ by simp

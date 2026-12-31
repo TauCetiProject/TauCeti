@@ -801,6 +801,13 @@ theorem exteriorPower_trans (e : M ≃ₗ[R] N) (e' : N ≃ₗ[R] P) (n : ℕ) :
   toLinearMap_injective <| by
     simp only [coe_trans, exteriorPower_toLinearMap, _root_.exteriorPower.map_comp]
 
+/-- The exterior power of a conjugate endomorphism is the conjugate of its exterior power. -/
+theorem _root_.exteriorPower.map_conj (e : M ≃ₗ[R] N) (f : Module.End R M) (n : ℕ) :
+    _root_.exteriorPower.map n (e.conj f) =
+      (e.exteriorPower n).conj (_root_.exteriorPower.map n f) := by
+  rw [conj_apply, conj_apply, _root_.exteriorPower.map_comp, _root_.exteriorPower.map_comp,
+    exteriorPower_toLinearMap, exteriorPower_symm, exteriorPower_toLinearMap]
+
 /-- The induced equivalence of exterior powers acts by the exterior-algebra map. -/
 @[simp]
 theorem coe_exteriorPower_apply {R : Type u} [CommRing R]

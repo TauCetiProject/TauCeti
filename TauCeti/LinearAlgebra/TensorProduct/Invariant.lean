@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Module.Submodule.Invariant
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
-public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
@@ -103,6 +102,19 @@ theorem Submodule.quotientLmul_eq_zero_iff {R A D : Type*} [CommSemiring R] [Rin
 
 namespace IsBaseChange
 
+/-- Let `f : M → M'` be a base change along `R → R'`, and let `φ` and `φ'` be endomorphisms of `M`
+and `M'` with `φ' ∘ f = f ∘ φ`. Then the scalar extension of `φ'` on `A ⊗[R'] M'` is that of `φ` on
+`A ⊗[R] M`. -/
+theorem conj_cancelBaseChange_baseChange {R R' M M' : Type*} [CommSemiring R] [CommSemiring R']
+    [Algebra R R'] [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M'] [Module R' M']
+    [IsScalarTower R R' M'] {f : M →ₗ[R] M'} (hf : IsBaseChange R' f) (A : Type*) [CommSemiring A]
+    [Algebra R A] [Algebra R' A] [IsScalarTower R R' A] {φ : Module.End R M}
+    {φ' : Module.End R' M'} (hφ : φ'.restrictScalars R ∘ₗ f = f ∘ₗ φ) :
+    (hf.cancelBaseChange A A).conj (φ'.baseChange A) = φ.baseChange A := by
+  ext x
+  have hx : φ' (f x) = f (φ x) := LinearMap.congr_fun hφ x
+  simp [LinearEquiv.conj_apply, hx]
+
 variable {R R' : Type*} [CommSemiring R] [CommSemiring R'] [Algebra R R'] {D : Type*} {D' : Type*}
   [Semiring D] [Algebra R D] [Semiring D'] [Algebra R' D'] [Algebra R D'] [IsScalarTower R R' D']
   {f : D →ₐ[R] D'} (hf : IsBaseChange R' f.toLinearMap)
@@ -112,12 +124,8 @@ variable {R R' : Type*} [CommSemiring R] [CommSemiring R'] [Algebra R R'] {D : T
 multiplication by `f d` on `A ⊗[R'] D'` is left multiplication by `d` on `A ⊗[R] D`. -/
 theorem conj_cancelBaseChange_baseChange_mulLeft (d : D) :
     (hf.cancelBaseChange A A).conj ((mulLeft R' (f d)).baseChange A) =
-      (mulLeft R d).baseChange A := by
-  ext x
-  simp only [LinearEquiv.conj_apply, AlgebraTensorModule.curry_apply, curry_apply,
-    LinearMap.coe_restrictScalars, coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-    baseChange_tmul, mulLeft_apply, cancelBaseChange_symm_tmul]
-  rw [AlgHom.toLinearMap_apply, ← map_mul, ← AlgHom.toLinearMap_apply f, cancelBaseChange_tmul]
+      (mulLeft R d).baseChange A :=
+  hf.conj_cancelBaseChange_baseChange A <| by ext; simp
 
 variable {A}
 
@@ -178,9 +186,9 @@ variable {N : Submodule A (A ⊗[R'] D')} {N' : Submodule A (A ⊗[R] D)}
 isomorphism of the quotients. -/
 theorem quotientLmul_apply (y : D') :
     hf.quotientLmul h hN y =
-      (Submodule.Quotient.equiv N N' (hf.cancelBaseChange A A) h).conjAlgEquiv R'
-        (N.quotientLmul hN y) := by
-  rw [quotientLmul, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+      (Submodule.Quotient.equiv N N' (hf.cancelBaseChange A A) h).conj (N.quotientLmul hN y) := by
+  rw [quotientLmul, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, LinearEquiv.conjAlgEquiv_apply,
+    LinearEquiv.conj_apply, LinearMap.comp_assoc]
 
 /-- On the class of `x : A ⊗[R'] D'`, an element `y` acts by left multiplication. -/
 @[simp]
@@ -190,7 +198,7 @@ theorem quotientLmul_mk_cancelBaseChange (y : D') (x : A ⊗[R'] D') :
   have hx : Submodule.Quotient.mk (hf.cancelBaseChange A A x) =
       Submodule.Quotient.equiv N N' (hf.cancelBaseChange A A) h (Submodule.Quotient.mk x) := by
     simp
-  rw [quotientLmul_apply, LinearEquiv.conjAlgEquiv_apply, hx]
+  rw [quotientLmul_apply, hx, LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
   simp
 
 /-- The action `IsBaseChange.quotientLmul` of `D'` extends the action of `D`. -/
@@ -199,30 +207,14 @@ theorem quotientLmul_map (hN' : ∀ d, N' ∈ Module.End.invtSubmodule ((mulLeft
     (d : D) : hf.quotientLmul h hN (f d) = N'.quotientLmul hN' d := by
   refine LinearMap.ext fun l ↦ ?_
   obtain ⟨l, rfl⟩ := (Submodule.Quotient.equiv N N' (hf.cancelBaseChange A A) h).surjective l
-  rw [← hf.quotientEquiv_quotientLmul h hN hN', quotientLmul_apply, LinearEquiv.conjAlgEquiv_apply]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+  rw [← hf.quotientEquiv_quotientLmul h hN hN', quotientLmul_apply, LinearEquiv.conj_apply_apply,
+    LinearEquiv.symm_apply_apply]
 
 /-- An element `y` acts as zero on the quotient by `N'` if and only if left multiplication by `y`
 maps into `N`. -/
 theorem quotientLmul_eq_zero_iff (y : D') :
     hf.quotientLmul h hN y = 0 ↔ range ((mulLeft R' y).baseChange A) ≤ N := by
   rw [quotientLmul_apply, EmbeddingLike.map_eq_zero_iff, N.quotientLmul_eq_zero_iff]
-
-/-- The exterior power `⋀ ^ k` of the action of `y` is zero on the quotient by `N'` if and only if
-it is zero on the quotient by `N`. -/
-theorem exteriorPower_map_quotientLmul_eq_zero_iff (y : D') (k : ℕ) :
-    exteriorPower.map k (hf.quotientLmul h hN y) = 0 ↔
-      exteriorPower.map k (N.quotientLmul hN y) = 0 := by
-  let e := Submodule.Quotient.equiv N N' (hf.cancelBaseChange A A) h
-  have he : hf.quotientLmul h hN y =
-      e.toLinearMap ∘ₗ N.quotientLmul hN y ∘ₗ e.symm.toLinearMap := by
-    rw [quotientLmul_apply, LinearEquiv.conjAlgEquiv_apply]
-  have he' : N.quotientLmul hN y =
-      e.symm.toLinearMap ∘ₗ hf.quotientLmul h hN y ∘ₗ e.toLinearMap := by
-    ext; simp [he]
-  constructor <;> intro H
-  · rw [he', exteriorPower.map_comp, exteriorPower.map_comp, H, zero_comp, comp_zero]
-  · rw [he, exteriorPower.map_comp, exteriorPower.map_comp, H, zero_comp, comp_zero]
 
 end QuotientLmul
 
