@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.RootsOfUnity
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Center
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
 
 /-!
 # Central cocharacters and their restrictions to the roots of unity
@@ -28,21 +27,15 @@ The method is to evaluate at the universal points of `𝔾ₘ` and `μ_n`, which
 second has order `n`. The results on the centre are proved over a field, for a connected group,
 where the central points of the torus are known.
 
-If the group has the dual root datum `P.flip`, the cocharacters of its torus are the weights of `P`.
-For an action of a group `W` that lifts the dual of an action on the based root datum `P`, the last
-section computes the action on these cocharacters.
-
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_cocharacter_iff` and
   `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_restrictToRootsOfUnityGroup_cocharacter_iff`:
   the criteria for a cocharacter and its restriction to `μ_n` to be central.
 * `TauCeti.SplitMaximalTorus.RootModel.restrictToRootsOfUnityGroup_cocharacter_eq_iff`: the
-  criterion for two cocharacters to have the same restriction to `μ_n`.
-* `TauCeti.SplitMaximalTorus.RootModel.cocharacter_injective`: an element of the lattice is
-  determined by its cocharacter.
-* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.cocharacter_comp_coordinate`: a lift of the dual
-  action acts on the cocharacters of the dual torus as on the weights.
+  criterion for two cocharacters to have the same restriction to `μ_n`. The case where one of them
+  is trivial is
+  `restrictToRootsOfUnityGroup_cocharacter_eq_unitBialgHom_comp_counitBialgHom_iff`.
 -/
 
 public section
@@ -62,14 +55,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [CommRi
   [Module.Projective k (Bialgebra.CotangentSpace k H)] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
   (M : T.RootModel B b)
-
-/-- The cocharacter of `y`, as a point of the group with values in `k[T, T⁻¹]`, is its value at the
-unit `T`. -/
-theorem toConv_cocharacter (y : Y) :
-    toConv (M.cocharacter y).toAlgHom =
-      M.cocharacterPoints y (LaurentPolynomial.genericUnit k) := by
-  rw [← M.pointsHom_cocharacter, ← Cocharacter.genericPoint_eq_pointsHom,
-    BialgHom.genericPoint_self]
 
 /-- Two cocharacters of the maximal torus have the same restriction to `μ_n` exactly when they are
 congruent modulo `n`. -/
@@ -94,12 +79,19 @@ theorem restrictToRootsOfUnityGroup_cocharacter_eq_iff {n : ℕ} {y y' : Y} :
   ext i
   simp [← hc]
 
-/-- Distinct elements of the cocharacter lattice give distinct cocharacters of the group. -/
-theorem cocharacter_injective : Function.Injective M.cocharacter := fun y y' h ↦ by
-  -- For `n = 0` the group `μ_n` is `𝔾ₘ`, and congruence modulo `n` is equality.
-  obtain ⟨z, hz⟩ := (M.restrictToRootsOfUnityGroup_cocharacter_eq_iff (n := 0)).mp <|
-    congrArg (BialgHom.restrictToRootsOfUnityGroup 0) h
-  rwa [zero_smul, sub_eq_zero] at hz
+/-- The restriction to `μ_n` of the cocharacter of `y` is trivial exactly when `y` is divisible by
+`n`. -/
+theorem restrictToRootsOfUnityGroup_cocharacter_eq_unitBialgHom_comp_counitBialgHom_iff {n : ℕ}
+    {y : Y} : (M.cocharacter y).restrictToRootsOfUnityGroup n =
+      (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H) ↔ ∃ z, y = n • z := by
+  have h : (M.cocharacter 0).restrictToRootsOfUnityGroup n =
+      (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H) := by
+    refine BialgHom.coe_toAlgHom_injective <| toConv_injective ?_
+    rw [BialgHom.toConv_restrictToRootsOfUnityGroup, pointsHom_cocharacter, cocharacterPoints_apply,
+      RootPairing.cocharacterHom_zero]
+    ext h
+    simp [one_apply]
+  rw [← h, restrictToRootsOfUnityGroup_cocharacter_eq_iff, sub_zero]
 
 end CommRing
 
@@ -124,8 +116,9 @@ theorem isCentralPoint_cocharacter_iff {y : Y} :
   rw [toConv_cocharacter, isCentralPoint_cocharacterPoints_iff]
   refine forall_congr' fun i ↦ ⟨fun h ↦ ?_, fun h ↦ by rw [h, zpow_zero]⟩
   have h := congrArg Units.val h
-  rw [LaurentPolynomial.genericUnit_zpow_val, Units.val_one, ← LaurentPolynomial.T_zero] at h
-  exact (AddMonoidAlgebra.of_injective (R := k)).eq_iff.mp h
+  rw [LaurentPolynomial.genericUnit_zpow_val, Units.val_one, ← LaurentPolynomial.T_zero,
+    LaurentPolynomial.T, LaurentPolynomial.T] at h
+  exact (AddMonoidAlgebra.single_left_inj one_ne_zero).mp h
 
 /-- **The restriction of a cocharacter of the maximal torus to `μ_n` is central exactly when its
 pairings with the roots are divisible by `n`.** -/
@@ -137,27 +130,5 @@ theorem isCentralPoint_restrictToRootsOfUnityGroup_cocharacter_iff {n : ℕ} {y 
   simp only [← orderOf_dvd_iff_zpow_eq_one, orderOf_toHomUnits_generator]
 
 end Field
-
-section PinnedAction
-
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [CommRing k]
-  [ConnectedSpace (PrimeSpectrum k)] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  [Algebra.Smooth k H] {r : ℕ} {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r}
-  {N : p.torus.RootModel p.borel b.flip} {W : Type*} [Group W] {a : W →* b.basedAut}
-
-/-- Composing the cocharacter of the dual torus given by a weight `x` with `L.coordinate w` gives
-the cocharacter of the weight `(a w)⁻¹ • x`. The inverse appears because `L.coordinate w` is the
-coordinate map of the action of `w⁻¹` on `G'`. -/
-@[simp]
-theorem PinnedAction.cocharacter_comp_coordinate (L : N.PinnedAction (b.dualGaloisAction a))
-    (w : W) (x : X) : (N.cocharacter x).comp (L.coordinate w).asIso.hom.hom =
-      N.cocharacter ((a w : P.Aut)⁻¹ • x) := by
-  have h := L.pointsAction_cocharacterPoints w⁻¹ x (LaurentPolynomial.genericUnit k)
-  rw [← toConv_cocharacter, ← toConv_cocharacter, CommHopfAlgCat.pointsAction_apply] at h
-  refine BialgHom.coe_toAlgHom_injective <| toConv_injective <| Eq.trans ?_ (h.trans ?_)
-  · simp [BialgHom.mapDomain_apply]
-  · simp [RootPairing.weightRepresentation_apply]
-
-end PinnedAction
 
 end TauCeti.SplitMaximalTorus.RootModel

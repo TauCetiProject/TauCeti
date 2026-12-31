@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.CentralCocharacter
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.TwistingElement
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
@@ -93,8 +94,8 @@ theorem mapDomain_twoWeylSign {A : Type*} [CommRing A] [Algebra k A] (ζ : roots
 congruent modulo `2`. -/
 theorem restrictToRootsOfUnityGroup_cocharacter_eq_twoWeylSign_iff {x : X} :
     (N.cocharacter x).restrictToRootsOfUnityGroup 2 = N.twoWeylSign ↔
-      ∃ z, x - twoWeylVector P b = 2 • z :=
-  N.restrictToRootsOfUnityGroup_cocharacter_eq_iff
+      ∃ z, x - twoWeylVector P b = 2 • z := by
+  rw [twoWeylSign_def, restrictToRootsOfUnityGroup_cocharacter_eq_iff]
 
 /-- **The homomorphism `ε` is unchanged when `2ρ` is replaced by `w (2ρ)`**, for `w` in the Weyl
 group. -/
@@ -115,14 +116,8 @@ lattice, that is, when the half sum `ρ` of the positive roots is a character. -
 theorem twoWeylSign_eq_unitBialgHom_comp_counitBialgHom_iff :
     N.twoWeylSign = (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H) ↔
       ∃ z, twoWeylVector P b = 2 • z := by
-  have h : (N.cocharacter 0).restrictToRootsOfUnityGroup 2 =
-      (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H) := by
-    refine BialgHom.coe_toAlgHom_injective <| toConv_injective ?_
-    rw [BialgHom.toConv_restrictToRootsOfUnityGroup, pointsHom_cocharacter, cocharacterPoints_apply,
-      RootPairing.cocharacterHom_zero]
-    ext h
-    simp [one_apply]
-  rw [← h, twoWeylSign_def, restrictToRootsOfUnityGroup_cocharacter_eq_iff, sub_zero]
+  rw [twoWeylSign_def,
+    restrictToRootsOfUnityGroup_cocharacter_eq_unitBialgHom_comp_counitBialgHom_iff]
 
 end CommRing
 

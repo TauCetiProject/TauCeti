@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.RootSystem.DualAction.Cocharacter
 
 A lift of the dual based action to the pinned dual group recovers the original
 action on the weight lattice. More precisely, `PinnedAction.pointsAction_cocharacterPoints`
-computes this action on the points of every cocharacter of the dual torus.
+computes this action on the points of every cocharacter of the dual torus, and
+`PinnedAction.cocharacter_comp_coordinate` computes it on the cocharacters themselves.
 For a trivial based action, `trivialLift` supplies the identity lift.
 An isomorphism of based root data transports a lift, without changing the action
 on the group (`PinnedAction.map`).
@@ -38,6 +39,8 @@ This explains the inverse in `dualCotangentMap_simpleRootVector`.
 public section
 
 noncomputable section
+
+open WithConv
 
 namespace TauCeti.SplitMaximalTorus.RootModel
 
@@ -228,6 +231,21 @@ theorem PinnedAction.pointsAction_cocharacterPoints
     RootPairing.weightRepresentation_apply, RootPairing.dualGaloisRepresentation_apply,
     RootPairing.Base.dualGaloisAction_apply, RootPairing.dualGaloisAction_apply,
     ← map_inv, Subgroup.subtype_apply, RootPairing.Base.coe_basedAutFlip_apply]
+
+variable {N} in
+/-- Composing the cocharacter of the dual torus given by a weight `x` with `L.coordinate w` gives
+the cocharacter of the weight `(a w)⁻¹ • x`. The inverse appears because `L.coordinate w` is the
+coordinate map of the action of `w⁻¹` on the group. -/
+@[simp]
+theorem PinnedAction.cocharacter_comp_coordinate {W : Type*} [Group W] {a : W →* b.basedAut}
+    (L : N.PinnedAction (b.dualGaloisAction a)) (w : W) (x : X) :
+    (N.cocharacter x).comp (L.coordinate w).asIso.hom.hom =
+      N.cocharacter ((a w : P.Aut)⁻¹ • x) := by
+  have h := L.pointsAction_cocharacterPoints w⁻¹ x (LaurentPolynomial.genericUnit k)
+  rw [← toConv_cocharacter, ← toConv_cocharacter, CommHopfAlgCat.pointsAction_apply] at h
+  refine BialgHom.coe_toAlgHom_injective <| toConv_injective <| Eq.trans ?_ (h.trans ?_)
+  · simp [BialgHom.mapDomain_apply]
+  · simp [RootPairing.weightRepresentation_apply]
 
 end Dual
 

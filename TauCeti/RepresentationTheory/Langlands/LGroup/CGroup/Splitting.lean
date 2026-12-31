@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.RootsOfUnity
 public import TauCeti.RepresentationTheory.Langlands.LGroup.CGroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Splitting
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Topology
+import TauCeti.Algebra.Group.Subgroup.SplitKernel
 import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
@@ -267,24 +268,17 @@ theorem commute_ofCocharacter (x : CGroup hε σ hσ K) (u : Kˣ) :
 /-- **The C-group is the product of the L-group and `Kˣ`** if the homomorphism `μ₂ → G` extends to a
 central cocharacter `f` that is fixed by `W`. The isomorphism sends `(x, z²)` to `x [(f z, z)]`. -/
 def prodMulEquiv : LGroup σ K × Kˣ ≃* CGroup hε σ hσ K :=
-  .ofBijective ((ofLGroup hε σ hσ K).noncommCoprod (ofCocharacter hε σ hσ hf K)
-    fun _ _ ↦ commute_ofCocharacter hε σ hσ hf K hf₁ hf₂ _ _) <| by
-      refine ⟨(injective_iff_map_eq_one _).mpr fun ⟨x, u⟩ h ↦ ?_, fun x ↦ ?_⟩
-      · rw [MonoidHom.noncommCoprod_apply] at h
-        obtain rfl : u = 1 := by simpa using congrArg (d hε σ hσ K) h
-        rw [map_one, mul_one, map_eq_one_iff _ (ofLGroup_injective hε σ hσ K)] at h
-        exact Prod.ext h rfl
-      · obtain ⟨y, hy⟩ : x * (ofCocharacter hε σ hσ hf K (d hε σ hσ K x))⁻¹ ∈
-            (ofLGroup hε σ hσ K).range := by
-          rw [range_ofLGroup, MonoidHom.mem_ker, map_mul, map_inv, d_ofCocharacter, mul_inv_cancel]
-        exact ⟨(y, d hε σ hσ K x), by
-          rw [MonoidHom.noncommCoprod_apply, hy, inv_mul_cancel_right]⟩
+  (((MonoidHom.ofInjective (ofLGroup_injective hε σ hσ K)).trans
+    (MulEquiv.subgroupCongr (range_ofLGroup hε σ hσ K))).prodCongr (.refl _)).trans
+      ((d hε σ hσ K).mulEquivKerProdOfRightInverse (ofCocharacter hε σ hσ hf K)
+        (d_ofCocharacter hε σ hσ hf K) fun x u ↦
+          (commute_ofCocharacter hε σ hσ hf K hf₁ hf₂ x u).symm).symm
 
 @[simp]
 theorem prodMulEquiv_apply (x : LGroup σ K × Kˣ) :
     prodMulEquiv hε σ hσ hf K hf₁ hf₂ x =
-      ofLGroup hε σ hσ K x.1 * ofCocharacter hε σ hσ hf K x.2 :=
-  (rfl)
+      ofLGroup hε σ hσ K x.1 * ofCocharacter hε σ hσ hf K x.2 := by
+  simp [prodMulEquiv, MonoidHom.ofInjective_apply]
 
 /-- The second component of the inverse isomorphism is `d`. -/
 @[simp]

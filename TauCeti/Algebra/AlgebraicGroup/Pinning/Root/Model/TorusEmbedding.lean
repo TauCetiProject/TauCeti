@@ -13,7 +13,8 @@ public import TauCeti.LinearAlgebra.RootSystem.Cocharacter
 
 This gives the torus maps used both to compare Galois actions and
 to evaluate cocharacters of the dual group in Buzzard–Gee §2.1.
-Each coweight gives an algebraic cocharacter over the original base ring.
+Each coweight gives an algebraic cocharacter over the original base ring, and distinct coweights
+give distinct cocharacters (`SplitMaximalTorus.RootModel.cocharacter_injective`).
 The torus embedding is compatible with transport of the root model along an
 isomorphism of based root data (`SplitMaximalTorus.RootModel.map_torusPoints`).
 
@@ -26,6 +27,8 @@ isomorphism of based root data (`SplitMaximalTorus.RootModel.map_torusPoints`).
 public section
 
 noncomputable section
+
+open WithConv
 
 namespace TauCeti
 
@@ -146,6 +149,17 @@ theorem cocharacter_def (y : Y) :
       T.coordinateMap.hom.cocharacter (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative :=
   (rfl)
 
+/-- Distinct elements of the cocharacter lattice give distinct cocharacters of the group. -/
+theorem cocharacter_injective : Function.Injective M.cocharacter := fun y y' h ↦ by
+  have : Nontrivial k := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  rw [cocharacter_def, cocharacter_def] at h
+  -- The type ascription spells the character group of the split torus as a lattice.
+  have h : (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative =
+      (M.cocharacterEquiv y').toAddMonoidHom.toMultiplicative :=
+    BialgHom.cocharacter_injective T.surjective h
+  exact M.cocharacterEquiv.injective <| LinearMap.toAddMonoidHom_injective <|
+    AddMonoidHom.toMultiplicative.injective h
+
 /-- Evaluation of the algebraic cocharacter is the lattice formula on points. -/
 @[simp]
 theorem pointsHom_cocharacter {A : Type*} [CommRing A] [Algebra k A] (y : Y) (u : Aˣ) :
@@ -162,6 +176,14 @@ theorem pointsHom_cocharacter {A : Type*} [CommRing A] [Algebra k A] (y : Y) (u 
   rw [RootPairing.cocharacterHom_apply] at h
   -- The tags `ofAdd` and `toAdd` cancel on the split character and its lattice coordinate.
   exact h.symm
+
+/-- The cocharacter of `y`, as a point of the group with values in `k[T, T⁻¹]`, is its value at the
+unit `T`. -/
+theorem toConv_cocharacter (y : Y) :
+    toConv (M.cocharacter y).toAlgHom =
+      M.cocharacterPoints y (LaurentPolynomial.genericUnit k) := by
+  rw [← M.pointsHom_cocharacter, ← Cocharacter.genericPoint_eq_pointsHom,
+    BialgHom.genericPoint_self]
 
 end SplitMaximalTorus.RootModel
 

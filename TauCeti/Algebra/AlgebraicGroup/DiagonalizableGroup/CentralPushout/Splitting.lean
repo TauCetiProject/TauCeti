@@ -95,8 +95,9 @@ private theorem graph_ι_mem_range (q : centralPushout hε hp) :
       (by rw [← BialgHom.comp_toCoalgHom, mapDomainBialgHom_comp_graph f hf])
       ((mem_range_ι_iff hε hp).mp ⟨q, rfl⟩)
   rw [weightSpace_mapDomainBialgHom, MonoidAlgebra.mem_supported] at hq
-  exact ⟨MonoidAlgebra.comapDomain j hj (graph f (ι hε hp q)),
-    MonoidAlgebra.mapDomain_comapDomain (hq.trans fun y hy ↦ hjp (by simpa using hy)) hj⟩
+  refine AlgHom.mem_range _ |>.mpr ⟨MonoidAlgebra.comapDomain j hj (graph f (ι hε hp q)), ?_⟩
+  rw [BialgHom.coe_toAlgHom, MonoidAlgebra.coe_mapDomainBialgHom, BialgHom.comp_apply]
+  exact MonoidAlgebra.mapDomain_comapDomain (hq.trans fun y hy ↦ hjp (by simpa using hy)) hj
 
 /-- **The splitting given by an extension of the inverse of `D(X) → G` to `D(Y)`.** If
 `f : D(Y) → G` restricts to the inverse of `D(X) → G`, this is the coordinate map of the
