@@ -12,8 +12,9 @@ import TauCeti.Probability.Distributions.Gaussian.Cdf
 # Small-time tails of a pre-Brownian motion
 
 For a pre-Brownian motion `B` and `ε > 0`, `B t` has the law `N(0, t)`, so the polynomial Gaussian
-tail bound gives `P(|B t| ≥ ε) ≤ 8 t² / ε⁴`. Hence `t⁻¹ P(|B t| ≥ ε) → 0` as `t ↓ 0`: Brownian
-motion has no jumps. No measurability of the coordinates is needed.
+tail bound gives `P(|B t| ≥ ε) ≤ 8 t² / ε⁴`. Hence `t⁻¹ P(|B t| ≥ ε) → 0` as `t ↓ 0`, consistent
+with the Lévy measure of Brownian motion being `0`. This concerns only the law of each `B t`, not
+the paths. No measurability of the coordinates is needed.
 
 ## Main results
 
