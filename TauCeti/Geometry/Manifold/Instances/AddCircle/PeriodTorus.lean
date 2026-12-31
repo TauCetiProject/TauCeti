@@ -10,11 +10,11 @@ public import TauCeti.Geometry.Manifold.Instances.AddCircle.Prod
 public import Mathlib.Geometry.Manifold.ContMDiffMap
 
 /-!
-# The torus of two periods in a quotient by a discrete subgroup
+# The torus of two periods in a quotient by a discrete submodule
 
-Let `L` be a discrete subgroup of a finite-dimensional real vector space `E`, for instance a
-lattice. Two elements `a, b` of `L` define a smooth map of the oriented torus `ℝ² / ℤ²` into
-`E / L`,
+Let `L` be a discrete submodule, over any ring, of a finite-dimensional real vector space `E`, for
+instance a lattice. Two elements `a, b` of `L` define a smooth map of the oriented torus `ℝ² / ℤ²`
+into `E / L`,
 
 `(s, t) ↦ s a + t b`
 
@@ -42,7 +42,8 @@ open scoped ContDiff Manifold
 
 namespace Submodule
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (L : Submodule ℤ E)
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {R : Type*} [Ring R] [Module R E] (L : Submodule R E)
 
 /-- The map `s ↦ s a` of the line into `E / L`, for a period `a ∈ L`, has period one. -/
 private theorem periodic_mk_smul (a : L) :
@@ -63,7 +64,7 @@ private theorem lift_add_lift_comp_prodMap (a b : L) :
 
 variable [LocallyCompactSpace E] [DiscreteTopology L]
 
-/-- **The torus of two periods.** For `a, b` in the discrete subgroup `L`, the smooth map
+/-- **The torus of two periods.** For `a, b` in the discrete submodule `L`, the smooth map
 `(s, t) ↦ s a + t b` of the torus `ℝ / ℤ × ℝ / ℤ` into `E / L`
 (`Submodule.orbitRelQuotientPeriodTorus_coe`). -/
 def orbitRelQuotientPeriodTorus (a b : L) :

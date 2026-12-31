@@ -107,10 +107,9 @@ theorem
   have hcx : oN.toHomologicalOrientation Complex.finrank_real_complex =
       complexHomologicalOrientation (ℂ ⧸ rectangularLattice p q) :=
     complexHomologicalOrientation_def.symm
-  have htorus := congrArg (ContinuousMap.singularHomologyMap ℤ 2 (ContinuousMap.ofClass g))
-    (singularHomologyMap_rectangularLatticeQuotientDiffeomorph_intFundamentalClass p q ∞)
-  have htorus' := (ContinuousMap.singularHomologyMap_comp _ _ _).trans htorus
-  rw [hcx, ← htorus', hGc, ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
+  have htorus := singularHomologyMap_comp_rectangularLatticeQuotientDiffeomorph_intFundamentalClass
+    p q (ContinuousMap.ofClass g) ∞
+  rw [hcx, ← htorus, hGc, ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
     TopCat.uliftIntegralCohomologyEquiv_apply]
   -- Evaluating with unit coefficients on `G_*[N]` is evaluating the class itself.
   refine Eq.trans ?_

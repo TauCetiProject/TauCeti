@@ -93,7 +93,7 @@ def automorphyMetric [ContMDiffVectorBundle n F (hp.automorphyCore J hJ).Fiber I
     refine TauCeti.Manifold.contMDiffAt_bilinearField_of_apply₂
       (V := (hp.automorphyCore J hJ).Fiber) fun U W hU hW ↦ ?_
     rw [← (hpd y).contMDiffAt_comp_iff le_rfl]
-    rw [hp.contMDiffAt_section_automorphyCore_iff_real J hJ (hpd y)] at hU hW
+    rw [hp.contMDiffAt_section_automorphyCore_iff_restrictScalars J hJ (hpd y) le_rfl] at hU hW
     refine (((hh y).clm_apply hU).clm_apply hW).congr_of_eventuallyEq (.of_forall fun z ↦ ?_)
     simp only [Function.comp_apply, automorphySectionEquiv_apply_coe]
     exact hp.apply_surjInv_eq J hJ h hinv z (U (p z)) (W (p z))

@@ -37,7 +37,8 @@ metric is the constant form `f = 2π E`
 (`TauCeti.AppellHumbertData.lineCurvatureForm_lineBundleConnection_apply`), its integral over the
 torus is `2π E(a, b)`, and the integral of `f` over a torus is `-2π` times the value of `c₁`.
 
-The spaces are in `Type`, as for the integral first Chern class of a line bundle.
+The value of the first Chern class is stated for `V` in `Type`, as is the integral first Chern class
+of a line bundle.
 
 ## Main results
 
@@ -63,7 +64,9 @@ open scoped ContDiff Manifold Real TauCeti.ComplexManifold
 
 namespace TauCeti.AppellHumbertData
 
-variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+section CurvatureIntegral
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {L : Submodule ℤ V} [DiscreteTopology L] (D : AppellHumbertData L)
 
 /-- **The curvature integral over the torus of two periods.** The integral of the real curvature
@@ -101,6 +104,13 @@ theorem integralTopForm_mpullback_lineCurvatureForm_lineBundleConnection (a b : 
         MeasureTheory.measureReal_prod_prod]
       simp
 
+end CurvatureIntegral
+
+section FirstChernClass
+
+variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {L : Submodule ℤ V} [DiscreteTopology L] (D : AppellHumbertData L)
+
 /- Cohomology with unit coefficients, the target of `TopCat.uliftIntegralCohomologyEquiv`, is taken
 with the `ℤ`-linear structure `ModuleCat.instLinear` of a category of modules. -/
 attribute [local instance 1100] ModuleCat.instLinear in
@@ -130,5 +140,7 @@ theorem singularKronecker_lineFirstChernClass_lineBundle (a b : L) :
   rw [lineFirstChernClass_def, complexEulerClass_def]
   refine mul_left_cancel₀ Real.two_pi_pos.ne' ?_
   rw [mul_neg, h, neg_neg]
+
+end FirstChernClass
 
 end TauCeti.AppellHumbertData

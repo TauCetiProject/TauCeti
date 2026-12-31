@@ -18,6 +18,7 @@ import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Algebra.GroupAction.TypeTags
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
 /-!
 # The Hermitian line bundle of an Appell–Humbert datum
@@ -33,9 +34,10 @@ Hermitian metric `exp (-Re B (z, z)) |w|²`, which is `exp (-π H (z, z)) |w|²`
 
 The sections of `L(H, χ)` are the functions `f` on `V` with `f (z + l) = e_l (z) f (z)`
 (`TauCeti.AppellHumbertData.lineBundleSectionEquiv`), with the same regularity
-(`TauCeti.AppellHumbertData.contMDiffAt_lineBundle_iff`). So the holomorphic sections are the theta
-functions of `D` (`TauCeti.AppellHumbertData.contMDiff_lineBundle_iff_mem_thetaSpace`). The length
-of a section `σ` with function `f` is
+(`TauCeti.AppellHumbertData.contMDiffAt_lineBundle_iff` and
+`TauCeti.AppellHumbertData.contMDiffAt_lineBundle_iff_real`). So the holomorphic sections are the
+theta functions of `D` (`TauCeti.AppellHumbertData.contMDiff_lineBundle_iff_mem_thetaSpace`). The
+length of a section `σ` with function `f` is
 
 `‖σ (z mod L)‖² = exp (-Re B (z, z)) |f z|²`
 
@@ -106,6 +108,7 @@ def fiberMetric (z : V) : ℂ →L[ℝ] ℂ →L[ℝ] ℝ :=
   Real.exp (-(D.form z z).re) • (innerSL ℝ : ℂ →L[ℝ] ℂ →L[ℝ] ℝ)
 
 /-- The metric `exp (-Re B (z, z)) Re (conj v w)` on the trivial line bundle, evaluated. -/
+@[simp]
 theorem fiberMetric_apply (z : V) (v w : ℂ) :
     D.fiberMetric z v w = Real.exp (-(D.form z z).re) * inner ℝ v w := by
   simp only [fiberMetric, smul_apply, smul_eq_mul]
@@ -121,7 +124,7 @@ theorem contDiff_fiberMetric : ContDiff ℝ ∞ D.fiberMetric := by
   exact (reCLM.contDiff.comp h).neg.exp.mul contDiff_const
 
 /-- The metric is invariant under the factor of automorphy. -/
-theorem fiberMetric_add_apply (l : L) (z : V) (v w : ℂ) :
+theorem fiberMetric_add_factor_mul_factor_mul (l : L) (z : V) (v w : ℂ) :
     D.fiberMetric (z + l) (D.factor l z * v) (D.factor l z * w) = D.fiberMetric z v w := by
   have h : inner ℝ (D.factor l z * v) (D.factor l z * w) = ‖D.factor l z‖ ^ 2 * inner ℝ v w := by
     simp only [Complex.inner, map_mul]
@@ -140,6 +143,14 @@ def lineBundleCore : VectorBundleCore ℂ (AddAction.orbitRel.Quotient L V) ℂ 
   L.isQuotientCoveringMap_orbitRelQuotient_mk.automorphyCore D.linearFactor
     fun g ↦ (D.contDiff_linearFactor g (n := 0)).continuous
 
+omit [FiniteDimensional ℂ V] in
+/-- The core of the line bundle of an Appell–Humbert datum is that of the automorphy bundle of its
+linear factor of automorphy, for the covering `V → V ⧸ L`. -/
+theorem lineBundleCore_def : D.lineBundleCore =
+    L.isQuotientCoveringMap_orbitRelQuotient_mk.automorphyCore D.linearFactor
+      fun g ↦ (D.contDiff_linearFactor g (n := 0)).continuous :=
+  (rfl)
+
 /-- The transition functions of the line bundle of an Appell–Humbert datum are holomorphic. -/
 instance isContMDiff_lineBundleCore {n : ℕ∞ω} : D.lineBundleCore.IsContMDiff 𝓘(ℂ, V) n :=
   L.isQuotientCoveringMap_orbitRelQuotient_mk.isContMDiff_automorphyCore _ _
@@ -147,8 +158,14 @@ instance isContMDiff_lineBundleCore {n : ℕ∞ω} : D.lineBundleCore.IsContMDif
     fun g ↦ (D.contDiff_linearFactor g).contMDiff
 
 /-- **The line bundle `L(H, χ)`** of an Appell–Humbert datum on the complex torus `V ⧸ L`. -/
+@[expose]
 def LineBundle (x : AddAction.orbitRel.Quotient L V) : Type :=
   D.lineBundleCore.Fiber x
+
+omit [FiniteDimensional ℂ V] in
+/-- The fibres of `L(H, χ)` are those of its core. -/
+theorem lineBundle_def : D.LineBundle = D.lineBundleCore.Fiber :=
+  rfl
 
 section Instances
 
@@ -208,6 +225,14 @@ def lineBundleSectionEquiv : (∀ x, D.LineBundle x) ≃ₗ[ℂ] D.linearFactor.
     fun g ↦ (D.contDiff_linearFactor g (n := 0)).continuous
 
 omit [FiniteDimensional ℂ V] in
+/-- The function on `V` of a section `σ` of `L(H, χ)` gives at `z` the coordinate of `σ (z mod L)`
+in the chart through `z`. -/
+theorem lineBundleSectionEquiv_apply (σ : ∀ x, D.LineBundle x) (z : V) :
+    (D.lineBundleSectionEquiv σ : V → ℂ) z =
+      (D.lineBundleCore.localTriv z ⟨_root_.Quotient.mk (AddAction.orbitRel L V) z, σ _⟩).2 :=
+  L.isQuotientCoveringMap_orbitRelQuotient_mk.automorphySectionEquiv_apply_coe _ _ σ z
+
+omit [FiniteDimensional ℂ V] in
 /-- The function on `V` of a section of `L(H, χ)` is multiplied by `e_l (z)` when `z` is translated
 by `l`. -/
 theorem lineBundleSectionEquiv_apply_add (σ : ∀ x, D.LineBundle x) (l : L) (z : V) :
@@ -251,22 +276,34 @@ theorem contMDiff_lineBundle_iff_mem_thetaSpace {σ : ∀ x, D.LineBundle x} :
     _root_.Quotient.mk_surjective.forall.2 fun z ↦
       D.contMDiffAt_lineBundle_iff.2 h.contDiff_of_finiteDimensional.contDiffAt⟩
 
-/-! ### The Hermitian metric -/
+section Real
 
-section Metric
-
--- The real structure of the fibres of the core, used to state the descent of the metric, is the
--- restriction of their complex structure. It must be found before `Module.complexToReal`.
+-- The real structure of the fibres of the core, used to state the real regularity of sections and
+-- the descent of the metric, is the restriction of their complex structure. It must be found before
+-- `Module.complexToReal`.
 attribute [local instance 1100] VectorBundleCore.moduleFiberRestrictScalars
   VectorBundleCore.vectorBundleRestrictScalars VectorBundleCore.scalarTowerFiberRestrictScalars
 
 /-- The real smooth structure of `L(H, χ)`, on the fibres of its core. The results on automorphy
 bundles are stated for the fibres of `IsQuotientCoveringMap.automorphyCore`, and instance search
 does not unfold `LineBundle` and `lineBundleCore` to recognise them. -/
-private instance contMDiffVectorBundle_real_automorphyCore :
-    ContMDiffVectorBundle ∞ ℂ (L.isQuotientCoveringMap_orbitRelQuotient_mk.automorphyCore
+private instance contMDiffVectorBundle_real_automorphyCore {n : ℕ∞ω} :
+    ContMDiffVectorBundle n ℂ (L.isQuotientCoveringMap_orbitRelQuotient_mk.automorphyCore
       D.linearFactor fun g ↦ (D.contDiff_linearFactor g (n := 0)).continuous).Fiber 𝓘(ℝ, V) :=
-  inferInstanceAs (ContMDiffVectorBundle ∞ ℂ D.LineBundle 𝓘(ℝ, V))
+  inferInstanceAs (ContMDiffVectorBundle n ℂ D.LineBundle 𝓘(ℝ, V))
+
+/-- A section of `L(H, χ)` is real `C^n` at `z mod L` exactly when its function is real `C^n` at
+`z`. -/
+theorem contMDiffAt_lineBundle_iff_real {n : ℕ∞ω} {σ : ∀ x, D.LineBundle x} {z : V} :
+    ContMDiffAt 𝓘(ℝ, V) (𝓘(ℝ, V).prod 𝓘(ℝ, ℂ)) n (fun x ↦ TotalSpace.mk' ℂ x (σ x))
+        (_root_.Quotient.mk (AddAction.orbitRel L V) z) ↔
+      ContDiffAt ℝ n (D.lineBundleSectionEquiv σ : V → ℂ) z := by
+  rw [← contMDiffAt_iff_contDiffAt]
+  exact L.isQuotientCoveringMap_orbitRelQuotient_mk
+    |>.contMDiffAt_section_automorphyCore_iff_restrictScalars D.linearFactor _
+      (isLocalDiffeomorph_addQuotientMk (I := 𝓘(ℝ, V)) z) le_rfl
+
+/-! ### The Hermitian metric -/
 
 /-- **The Hermitian metric of `L(H, χ)`**: the descent of the invariant metric
 `exp (-Re B (z, z)) |w|²` of the trivial line bundle on `V`, given by its real part. -/
@@ -276,7 +313,7 @@ def lineBundleMetric : ContMDiffRiemannianMetric 𝓘(ℝ, V) ∞ ℂ D.LineBund
     (hpd := isLocalDiffeomorph_addQuotientMk (I := 𝓘(ℝ, V)))
     (hinv := fun g z v w ↦ by
       rw [coe_linearFactor_apply, coe_linearFactor_apply, Submodule.multiplicative_smul_eq_add,
-        add_comm, fiberMetric_add_apply])
+        add_comm, fiberMetric_add_factor_mul_factor_mul])
     (hsymm := fun z v w ↦ by rw [fiberMetric_apply, fiberMetric_apply, real_inner_comm])
     (hpos := fun z v hv ↦ by
       rw [fiberMetric_apply]
@@ -291,7 +328,7 @@ theorem lineBundleMetric_inner_section (σ τ : ∀ x, D.LineBundle x) (z : V) :
         ((D.lineBundleSectionEquiv τ : V → ℂ) z) :=
   L.isQuotientCoveringMap_orbitRelQuotient_mk.automorphyMetric_inner_section _ _ _ _ _ _ _ _ σ τ z
 
-end Metric
+end Real
 
 /-- The fibres of `L(H, χ)` carry the norms and inner products of the metric
 `TauCeti.AppellHumbertData.lineBundleMetric`. -/
@@ -313,7 +350,8 @@ theorem inner_lineBundle (σ τ : ∀ x, D.LineBundle x) (z : V) :
     inner ℝ (σ (_root_.Quotient.mk (AddAction.orbitRel L V) z)) (τ _) =
       Real.exp (-(D.form z z).re) * inner ℝ ((D.lineBundleSectionEquiv σ : V → ℂ) z)
         ((D.lineBundleSectionEquiv τ : V → ℂ) z) :=
-  (D.lineBundleMetric_inner_section σ τ z).trans (D.fiberMetric_apply z _ _)
+  (D.lineBundleMetric.inner_eq _ _ _).trans <|
+    (D.lineBundleMetric_inner_section σ τ z).trans (D.fiberMetric_apply z _ _)
 
 /-- **The length of a section of `L(H, χ)`** with function `f` on `V`:
 `‖σ (z mod L)‖² = exp (-Re B (z, z)) |f z|²`. -/

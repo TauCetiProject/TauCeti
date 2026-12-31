@@ -9,7 +9,8 @@ public import TauCeti.Geometry.Manifold.Complex.DdbarForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.ChernConnection
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.TwistedDifferential
-import TauCeti.Analysis.InnerProductSpace.Complex.SmulI
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Complex.DdbarForm.Twisted
 import TauCeti.Geometry.Manifold.ContMDiff.Log
@@ -76,8 +77,8 @@ theorem phaseForm_chernConnection [IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 F 
   have hσ' := hσ.restrictScalars_section_modelWithCornersSelf ℝ
   have h := (isChernConnection_chernConnection hI).inner_apply hI
     (hσ'.const_smul_section Complex.I) hσ' v
-  have h₀ : (fun y ↦ inner ℝ ((Complex.I • σ) y) (σ y)) = fun _ ↦ (0 : ℝ) := funext fun y ↦ by
-    rw [Pi.smul_apply, real_inner_comm, real_inner_self_I_smul_eq_zero (hI y)]
+  have h₀ : (fun y ↦ inner ℝ ((Complex.I • σ) y) (σ y)) = fun _ ↦ (0 : ℝ) := funext fun y ↦
+    inner_apply_self_eq_zero_of_skew (real_inner_I_smul_left (hI y)) (σ y)
   have h₁ : (fun y ↦ inner ℝ (Complex.I • (Complex.I • σ) y) (σ y)) = -fun y ↦ ‖σ y‖ ^ 2 :=
     funext fun y ↦ by simp [Complex.I_smul_I_smul]
   have h₂ : dbarSection E F (Complex.I • σ) x = 0 :=
@@ -100,10 +101,9 @@ theorem phaseForm_chernConnection_inv_norm_smul [IsContMDiffRiemannianBundle �
   have hqd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (fun z ↦ ‖σ z‖ ^ 2) x :=
     ((contMDiff_norm_sq_bundle 𝓘(ℝ, E) 1 F V).mdifferentiable one_ne_zero _).comp x hσd
   have hn : ‖σ x‖ ≠ 0 := norm_ne_zero_iff.2 hx
-  have hgd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (fun z ↦ ‖σ z‖⁻¹) x := by
-    have h := (((Real.hasDerivAt_sqrt (pow_ne_zero 2 hn)).differentiableAt.inv
-      (Real.sqrt_ne_zero'.2 (by positivity))).mdifferentiableAt).comp x hqd
-    simpa only [Function.comp_def, Pi.inv_apply, Real.sqrt_sq (norm_nonneg _)] using h
+  have hgd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (fun z ↦ ‖σ z‖⁻¹) x :=
+    MDifferentiableAt.comp (g := fun z : TotalSpace F V ↦ ‖z.snd‖⁻¹) x
+      (((contMDiffAt_norm_bundle hx).inv₀ hn).mdifferentiableAt one_ne_zero) hσd
   have hphase := DFunLike.congr_fun ((chernConnection E F V hI).phaseForm_smul
     (fun y ↦ (Complex.smulIEquiv (V y)).toContinuousLinearMap) σ
     (fun a b ↦ by simpa using real_inner_I_smul_left (hI x) a b) hgd hσd) v

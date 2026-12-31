@@ -228,13 +228,13 @@ theorem exists_automorphySectionEquiv_eventuallyEq (f : E → F) (y : E) :
   set s := hp.isLocalHomeomorph.localInverseAt y
   refine ⟨fun x ↦ ((hp.automorphyCore J hJ).localTriv y).symm x (f (s x)), ?_⟩
   refine (hp.eventuallyEq_localTriv_automorphySectionEquiv J hJ _ y).symm.trans ?_
-  filter_upwards [s.open_target.mem_nhds hp.isLocalHomeomorph.self_mem_localInverseAt_target]
-    with z hz
-  have hsource := s.map_target hz
-  have hinv := s.right_inv hz
-  rw [hp.isLocalHomeomorph.localInverseAt_symm] at hsource hinv
+  filter_upwards [s.open_target.mem_nhds hp.isLocalHomeomorph.self_mem_localInverseAt_target,
+    hp.isLocalHomeomorph.localInverseAt_comp_eventuallyEq continuousAt_id
+      hp.isLocalHomeomorph.self_mem_localInverseAt_target .rfl] with z hz hinv
+  have hsource := hp.isLocalHomeomorph.apply_mem_localInverseAt_source_of_mem_target hz
   rw [Function.comp_apply, Trivialization.apply_mk_symm _ (by
-    rwa [automorphyCore_localTriv_baseSet]), hinv]
+    rwa [automorphyCore_localTriv_baseSet])]
+  exact congrArg f hinv
 
 /-- The section attached to an equivariant function `f` reads as `x ↦ f (localInverseAt y x)` in
 the chart through `y`. -/

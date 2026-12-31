@@ -7,15 +7,16 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.LinearAlgebra.Complex.Orientation
-import TauCeti.Analysis.InnerProductSpace.Complex.SmulI
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 
 /-!
 # The positive orthonormal basis `(e, i e)` of a Hermitian line
 
 Let `W` be a complex line with a real inner product for which multiplication by `i` is an isometry,
-that is, a Hermitian line with the real part of its Hermitian metric. For a unit vector `e` the pair
-`(e, i e)` is an orthonormal basis of the real plane `W`, and it is positive for the orientation
-underlying the complex structure
+that is, a Hermitian line with the real part of its Hermitian metric. The real plane `W` has an
+orthonormal basis of the form `(e, i e)` which is positive for the orientation underlying its
+complex structure
 (`TauCeti.exists_orthonormalBasis_orientation_eq_complexOrientation`).
 
 ## References
@@ -45,12 +46,9 @@ theorem exists_orthonormalBasis_orientation_eq_complexOrientation {W : Type*}
   have : Nontrivial W := Module.nontrivial_of_finrank_pos (R := ℂ) (by omega)
   obtain ⟨e, he⟩ := exists_norm_eq W zero_le_one
   have he₀ : e ≠ 0 := norm_ne_zero_iff.1 (he ▸ one_ne_zero)
-  have heI : ⟪e, Complex.I • e⟫ = 0 := real_inner_self_I_smul_eq_zero hI e
-  have hnI : ‖Complex.I • e‖ = 1 := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one, ← real_inner_self_eq_norm_sq, hI,
-      real_inner_self_eq_norm_sq, he]
-  have hon : Orthonormal ℝ ![e, Complex.I • e] := by
-    simp [Orthonormal, Fin.forall_fin_two, Pairwise, he, hnI, heI, real_inner_comm]
+  have hon : Orthonormal ℝ ![e, Complex.I • e] :=
+    orthonormal_self_apply_of_skew_of_sq_neg_id (real_inner_I_smul_left hI)
+      Complex.I_smul_I_smul he
   have hc : finrank ℝ W = Fintype.card (Fin 2) := by
     rw [finrank_real_eq_two_mul_finrank_complex, h, Fintype.card_fin]
   obtain ⟨b, hb⟩ := Orthonormal.exists_orthonormalBasis_extension_of_card_eq hc

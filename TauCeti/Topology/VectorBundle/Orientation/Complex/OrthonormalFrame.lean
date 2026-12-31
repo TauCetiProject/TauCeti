@@ -13,8 +13,8 @@ import TauCeti.Analysis.InnerProductSpace.Complex.Orientation
 # Positive orthonormal frames of a Hermitian line bundle
 
 Let `E` be a complex line bundle whose fibres have real inner products for which multiplication by
-`i` is an isometry. The complex orientation of `E`, whose Euler class is the first Chern class, has
-the orthonormal frames `(e, i e)`, for the unit vectors `e` of the fibres
+`i` is an isometry. Every fibre has an orthonormal basis of the form `(e, i e)` which is positive
+for the complex orientation of `E`, whose Euler class is the first Chern class
 (`TauCeti.VectorBundleOrientation.exists_orthonormalBasis_orientation_eq_complex`). This is
 `TauCeti.exists_orthonormalBasis_orientation_eq_complexOrientation` in each fibre.
 
@@ -31,7 +31,7 @@ open scoped RealInnerProductSpace
 
 namespace TauCeti
 
-/-- **The complex orientation of a Hermitian line bundle has the orthonormal frames `(e, i e)`.**
+/-- **The fibres of a Hermitian line bundle have positive orthonormal bases `(e, i e)`.**
 Let `E` be a complex line bundle whose fibres have real inner products for which multiplication by
 `i` is an isometry. Then every fibre has an orthonormal basis `(e, i e)`, positive for the
 orientation underlying the complex structure of `E`. -/
