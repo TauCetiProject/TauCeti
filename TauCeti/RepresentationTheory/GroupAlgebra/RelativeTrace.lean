@@ -91,6 +91,8 @@ are described through them.
 * `TauCeti.conjInvariantsEquiv_relTrace`: `g Tr_Q^P(a) g⁻¹ = Tr_{gQg⁻¹}^{gPg⁻¹}(g a g⁻¹)`.
 * `TauCeti.mem_relTraceIdeal_conj`: a central element that is a trace from `P` is a trace from
   every conjugate `gPg⁻¹`.
+* `TauCeti.mapDomainRingHom_mem_conjInvariants_map`: a homomorphism `f` carries `R[H]^D` into
+  `R[G]^{f(D)}`.
 * `TauCeti.mapDomainRingHom_subtype_relTrace_top`: for `D ≤ N ≤ G`, pushing the trace
   `Tr_{D ∩ N}^N(a)` of `R[N]` forward to `R[G]` gives the trace `Tr_D^N` computed in `R[G]`.
 * `TauCeti.inclusion_relTrace_eq_sum_relTrace_conj`,
@@ -681,17 +683,23 @@ theorem mapDomainRingHom_conjRepresentation (f : H →* G) (h : H) (x : MonoidAl
   rw [conjRepresentation_apply_eq_mul, conjRepresentation_apply_eq_mul, map_mul, map_mul]
   simp
 
+/-- Pushing forward along a group homomorphism `f : H →* G` carries `R[H]^D` into
+`R[G]^{f(D)}`. -/
+theorem mapDomainRingHom_mem_conjInvariants_map (f : H →* G) {D : Subgroup H}
+    {x : MonoidAlgebra R H} (hx : x ∈ conjInvariants R D) :
+    mapDomainRingHom R f x ∈ conjInvariants R (D.map f) := by
+  rw [mem_conjInvariants_iff] at hx ⊢
+  rintro _ ⟨d, hd, rfl⟩
+  rw [← mapDomainRingHom_conjRepresentation, hx d hd]
+
 variable {N : Subgroup G}
 
 /-- Pushing forward along `N ≤ G` carries `R[N]^{D ∩ N}` into `R[G]^D` for `D ≤ N`. -/
 theorem mapDomainRingHom_subtype_mem_conjInvariants {D : Subgroup G} (hDN : D ≤ N)
     {x : MonoidAlgebra R N} (hx : x ∈ conjInvariants R (D.subgroupOf N)) :
     mapDomainRingHom R N.subtype x ∈ conjInvariants R D := by
-  rw [mem_conjInvariants_iff] at hx ⊢
-  intro g hg
-  have := mapDomainRingHom_conjRepresentation (R := R) N.subtype ⟨g, hDN hg⟩ x
-  rw [hx _ (Subgroup.mem_subgroupOf.2 hg)] at this
-  exact this.symm
+  simpa only [Subgroup.map_subgroupOf_eq_of_le hDN] using
+    mapDomainRingHom_mem_conjInvariants_map N.subtype hx
 
 /-- Elements of `R[C_G(P)]`, read in `R[G]`, are fixed by conjugation by `P`. -/
 theorem mapDomainRingHom_centralizer_subtype_mem_conjInvariants {P : Subgroup G}

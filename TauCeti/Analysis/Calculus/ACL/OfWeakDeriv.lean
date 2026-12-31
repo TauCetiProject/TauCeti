@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.ACL.Fubini
 import TauCeti.Analysis.Calculus.ACL.Measurable
 import TauCeti.Analysis.Calculus.ACL.PartialDeriv
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
@@ -89,15 +90,6 @@ private theorem hasCompactSupport_of_tsupport_subset_Ioo {ψ : ℝ → ℝ} {α 
     (h : tsupport ψ ⊆ Ioo α β) : HasCompactSupport ψ :=
   isCompact_Icc.of_isClosed_subset (isClosed_tsupport ψ) (h.trans Ioo_subset_Icc_self)
 
-/-- The shifted normalized bump `t ↦ ρ_k(c - t)` is continuous with compact support. -/
-private theorem continuous_hasCompactSupport_shrinking_normed_sub (k : ℕ) (c : ℝ) :
-    Continuous (fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t)) ∧
-      HasCompactSupport fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t) :=
-  ⟨(shrinking (c := (0 : ℝ)) one_pos k).continuous_normed.comp
-      (continuous_const.sub continuous_id),
-    (shrinking (c := (0 : ℝ)) one_pos k).hasCompactSupport_normed.comp_homeomorph
-      (Homeomorph.subLeft c)⟩
-
 /-- The difference `t ↦ ρ_k(s - t) - ρ_k(s' - t)` of the normalized bumps
 `ρ_k = ContDiffBump.shrinking one_pos k` of radius `1 / (k + 1)` centred at `s` and `s'`: a smooth
 function of integral `0`. -/
@@ -106,15 +98,13 @@ private def bumpDiff (k : ℕ) (s s' t : ℝ) : ℝ :=
     (shrinking (c := (0 : ℝ)) one_pos k).normed volume (s' - t)
 
 private theorem contDiff_bumpDiff (k : ℕ) (s s' : ℝ) : ContDiff ℝ ∞ (bumpDiff k s s') :=
-  ((shrinking (c := (0 : ℝ)) one_pos k).contDiff_normed.comp
-    (contDiff_const.sub contDiff_id)).sub
-    ((shrinking (c := (0 : ℝ)) one_pos k).contDiff_normed.comp (contDiff_const.sub contDiff_id))
+  ((shrinking one_pos k).contDiff_normed_sub volume s).sub
+    ((shrinking one_pos k).contDiff_normed_sub volume s')
 
 private theorem integral_bumpDiff (k : ℕ) (s s' : ℝ) : ∫ t, bumpDiff k s s' t = 0 := by
   have hi (c : ℝ) :
       Integrable fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t) :=
-    (continuous_hasCompactSupport_shrinking_normed_sub k c).1.integrable_of_hasCompactSupport
-      (continuous_hasCompactSupport_shrinking_normed_sub k c).2
+    (shrinking (c := (0 : ℝ)) one_pos k).integrable_normed.comp_sub_left c
   simp only [bumpDiff]
   rw [integral_sub (hi s) (hi s'), integral_sub_left_eq_self, integral_sub_left_eq_self, sub_self]
 
@@ -164,8 +154,8 @@ private theorem eq_of_forall_integral_bumpDiff_smul_eq_zero [CompleteSpace F] {�
     have hint (c : ℝ) (k : ℕ) :
         Integrable fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t) • w t :=
       hwi.integrable_smul_left_of_hasCompactSupport
-        (continuous_hasCompactSupport_shrinking_normed_sub k c).1
-        (continuous_hasCompactSupport_shrinking_normed_sub k c).2
+        ((shrinking one_pos k).contDiff_normed_sub (n := 0) volume c).continuous
+        ((shrinking one_pos k).hasCompactSupport_normed_sub volume c)
     rw [← sub_eq_zero]
     refine tendsto_nhds_unique ((hc s hs).sub (hc s' hs')) (tendsto_const_nhds.congr' ?_)
     filter_upwards [h s s' hs hs'] with k hk

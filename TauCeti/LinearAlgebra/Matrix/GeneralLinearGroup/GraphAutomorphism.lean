@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Rev
+public import TauCeti.GroupTheory.GroupAction.Involution
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
@@ -38,6 +39,7 @@ carrier.
 * `Matrix.GeneralLinearGroup.inverseTranspose`: the automorphism `g ↦ (g⁻¹)ᵀ`.
 * `TauCeti.typeAGraphConjugator`: the signed reversal matrix `Q`.
 * `TauCeti.typeAGraphAutomorphism`: the pinned graph automorphism `g ↦ Q (g⁻¹)ᵀ Q⁻¹`.
+* `TauCeti.typeAGraphMulAut`: the action of `{1, -1}` in which `-1` acts by this automorphism.
 
 ## Main results
 
@@ -444,6 +446,17 @@ theorem typeAGraphAutomorphism_mul_self (r : ℕ) :
   intro g
   exact typeAGraphAutomorphism_typeAGraphAutomorphism r g
 
+/-- **The action of `{1, -1}` on `GL_{r+1}(A)`** in which `-1` acts by the pinned type-`A` graph
+automorphism. -/
+def typeAGraphMulAut (r : ℕ) (A : Type u) [CommRing A] : ℤˣ →* MulAut (GL (Fin (r + 1)) A) :=
+  intUnitsHomOfMulSelfEqOne (typeAGraphAutomorphism r A) (typeAGraphAutomorphism_mul_self r)
+
+/-- The sign `-1` acts by the graph automorphism. The sign `1` acts trivially by `map_one`. -/
+@[simp]
+theorem typeAGraphMulAut_neg_one (r : ℕ) :
+    typeAGraphMulAut r A (-1) = typeAGraphAutomorphism r A :=
+  intUnitsHomOfMulSelfEqOne_neg_one _ _
+
 private theorem typeAGraphAutomorphism_transvectionUnit_aux (r : ℕ)
     {i j : Fin (r + 1)} (hij : i ≠ j) (c : A) :
     typeAGraphAutomorphism r A (transvectionUnit hij c) =
@@ -532,6 +545,21 @@ theorem typeAGraphAutomorphism_diagGL (r : ℕ) (d : Fin (r + 1) → Aˣ) :
       GeneralLinearGroup.diagonal (fun i => (d i.rev)⁻¹) := by
   rw [typeAGraphAutomorphism_apply, inverseTranspose_diagGL,
     typeAGraphConjugator_mul_diagGL_mul_inv]
+
+/-- The pinned graph automorphism inverts the scalar matrices. -/
+@[simp]
+theorem typeAGraphAutomorphism_scalar (r : ℕ) (u : Aˣ) :
+    typeAGraphAutomorphism r A (GeneralLinearGroup.scalar (Fin (r + 1)) u) =
+      GeneralLinearGroup.scalar (Fin (r + 1)) u⁻¹ := by
+  rw [← diagGL_const, ← diagGL_const, typeAGraphAutomorphism_diagGL]
+
+/-- On `GL_1`, the pinned graph automorphism is the inverse. -/
+theorem typeAGraphAutomorphism_zero (g : GL (Fin 1) A) : typeAGraphAutomorphism 0 A g = g⁻¹ := by
+  apply Units.ext
+  ext i j
+  obtain rfl := Fin.fin_one_eq_zero i
+  obtain rfl := Fin.fin_one_eq_zero j
+  simp
 
 /-- The pinned type-`A` graph automorphism is natural in the coefficient ring. -/
 @[simp]

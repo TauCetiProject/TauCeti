@@ -393,6 +393,15 @@ theorem mul_leftTransversalRep_inv_mem (s : U.LeftTransversal) (x : G) :
   simpa [leftTransversalRep_apply, IsComplement.toLeftFun] using
     s.property.inv_mul_toLeftFun_mem x⁻¹
 
+/-- The inverses of the representatives of the left cosets represent the right cosets: every element
+of the group is `u * r⁻¹` for exactly one `u` in the subgroup and one representative `r`. -/
+theorem bijective_mul_leftTransversalRep_inv (s : U.LeftTransversal) :
+    Function.Bijective fun p : U × (G ⧸ U) ↦ (p.1 : G) * (leftTransversalRep U s p.2)⁻¹ := by
+  refine ⟨fun p q h ↦ ?_, fun g ↦
+    ⟨⟨⟨_, mul_leftTransversalRep_inv_mem U s g⟩, (g⁻¹ : G)⟩, mul_inv_cancel_right _ _⟩⟩
+  have h2 : p.2 = q.2 := by simpa using congrArg (fun g : G ↦ ((g⁻¹ : G) : G ⧸ U)) h
+  exact Prod.ext (Subtype.ext (by simpa [h2] using h)) h2
+
 /-- Packaging a section as a left transversal recovers the original representative map. -/
 @[simp] theorem leftTransversalRep_range
     (ht : ∀ u : G ⧸ U, (QuotientGroup.mk (t u) : G ⧸ U) = u) :

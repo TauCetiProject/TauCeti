@@ -29,6 +29,7 @@ An odd integer is also nonzero, hence either negative or positive.
 * `Int.twentyFour_dvd_sq_sub_one_of_isCoprime`: for `c` prime to `6`, `24 ∣ c² - 1`.
 * `Nat.sq_modEq_one_of_coprime_six`: for `ℓ` prime to `6`, `ℓ ^ 2 ≡ 1 [MOD 24]`.
 * `Int.lt_or_gt_of_odd`: an odd integer is negative or positive.
+* `Int.odd_of_eq_one_or_eq_neg_one`: the signs `1` and `-1` are odd.
 -/
 
 public section
@@ -59,6 +60,10 @@ theorem twentyFour_dvd_sq_sub_one_of_isCoprime {c : ℤ} (hc : IsCoprime c 6) :
 /-- An odd integer is negative or positive. -/
 theorem lt_or_gt_of_odd {d : ℤ} (hd : Odd d) : d < 0 ∨ 0 < d :=
   lt_or_gt_of_ne (by rintro rfl; simp at hd)
+
+/-- The signs `1` and `-1` are odd. -/
+theorem odd_of_eq_one_or_eq_neg_one {ε : ℤ} (hε : ε = 1 ∨ ε = -1) : Odd ε := by
+  rcases hε with rfl | rfl <;> decide
 
 end Int
 
