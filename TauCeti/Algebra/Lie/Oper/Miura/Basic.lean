@@ -390,7 +390,7 @@ theorem miura_add_smul_one_tmul_coroot (i : b.support) (u : B ⊗[K] H) {s : B}
   obtain ⟨x, hx, hxf⟩ := t.exists_mem_rootSpace_lie_eq_coroot i
   have hlie (y : H) : ⁅(y : 𝔤), x⁆ = (rootSystem H).root i y • x := by
     simpa using lie_eq_smul_of_mem_rootSpace hx y
-  have hx2 := mem_ofEigenspaceAd_twoWeylVector_flip_layer_two_of_mem_rootSpace b
+  have hx2 := b.mem_ofEigenspaceAd_twoWeylVector_flip_layer_two_of_mem_rootSpace
     (support_subset_posRoots _ b i.property) hx
   rw [← hxf]
   refine t.miura_add_smul_one_tmul_lie δ hx2 ?_ ?_ (H.baseChange_subtype_lie_one_tmul hlie u) hs

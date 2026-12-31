@@ -65,7 +65,7 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 
 ## Main results
 
-* `Derivation.ofDerivation_sliceConnection`: a derivation of the coefficients acts on the
+* `Lie.Derivation.ofDerivation_sliceConnection`: a derivation of the coefficients acts on the
   connections `f + ∑ j, q j ⊗ p j` through the coefficients `q`.
 * `IsSl2Triple.ker_ad_e_le_layer_zero`: the centralizer of `e` has nonnegative weights.
 * `IsSl2Triple.sliceConnection_sub_mem_layer_zero`: a connection `δ + a` in the slice has `a - f` of
@@ -107,8 +107,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
   differential algebra.
 * `TauCeti.baseChange_incl_mem_ofEigenspaceAd_twoWeylVector_flip_layer_zero`: for the principal
   grading, `B ⊗ H` has nonnegative weights.
-* `TauCeti.mem_ofEigenspaceAd_twoWeylVector_flip_layer_two_of_mem_rootSpace`: for the principal
-  grading, the root vectors of the positive roots have weight at least `2`.
+* `RootPairing.Base.mem_ofEigenspaceAd_twoWeylVector_flip_layer_two_of_mem_rootSpace`: for the
+  principal grading, the root vectors of the positive roots have weight at least `2`.
 * `TauCeti.existsUnique_mem_positiveNilradical_expGauge_sub_mem_ker_ad_e`: the Drinfeld–Sokolov
   normal form.
 * `TauCeti.normalFormGauge_mem_positiveNilradical`,
@@ -161,8 +161,8 @@ theorem map_sliceConnection (g : B →ₐ[K] B') (f : 𝔤) (p : ν → 𝔤) (q
 
 /-- A derivation of the coefficients acts on the connections in the slice through the
 coordinates. -/
-theorem _root_.Derivation.ofDerivation_sliceConnection (D : Derivation K B B) (f : 𝔤) (p : ν → 𝔤)
-    (q : ν → B) :
+theorem _root_.Lie.Derivation.ofDerivation_sliceConnection (D : Derivation K B B) (f : 𝔤)
+    (p : ν → 𝔤) (q : ν → B) :
     Lie.Derivation.ofDerivation 𝔤 D (sliceConnection f p q) = ∑ j, D (q j) ⊗ₜ p j := by
   simp [sliceConnection, Lie.Derivation.ofDerivation_apply]
 
@@ -735,8 +735,9 @@ theorem ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical :
   · exact LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer _ (by omega)
 
 /-- For the principal grading, the root vectors of the positive roots have weight at least `2`. -/
-theorem mem_ofEigenspaceAd_twoWeylVector_flip_layer_two_of_mem_rootSpace {α : H.root}
-    (hα : α ∈ posRoots (rootSystem H) b) {x : 𝔤} (hx : x ∈ LieAlgebra.rootSpace H (α : H → K)) :
+theorem _root_.RootPairing.Base.mem_ofEigenspaceAd_twoWeylVector_flip_layer_two_of_mem_rootSpace
+    {α : H.root} (hα : α ∈ posRoots (rootSystem H) b) {x : 𝔤}
+    (hx : x ∈ LieAlgebra.rootSpace H (α : H → K)) :
     x ∈ (LieFiltration.ofEigenspaceAd K
       ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 2 := by
   rw [ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical]

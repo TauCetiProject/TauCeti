@@ -184,9 +184,9 @@ private theorem existsUnique_isGauge
   obtain ⟨g, hg, hgu⟩ := Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange a hx'
   obtain ⟨D, hD, hDu⟩ := existsUnique_mapCoeffsPowerSeries_formalTaylor_eq g
   refine ⟨D, ⟨x, hx, hx0, ?_⟩, fun D' ⟨y, hy, hy0, hyD⟩ ↦ hDu D' fun j ↦ ?_⟩
-  · rw [hg, genericMiuraConnection_def, Derivation.ofDerivation_sliceConnection]
+  · rw [hg, genericMiuraConnection_def, Lie.Derivation.ofDerivation_sliceConnection]
     simp only [hD]
-  · rw [genericMiuraConnection_def, Derivation.ofDerivation_sliceConnection,
+  · rw [genericMiuraConnection_def, Lie.Derivation.ofDerivation_sliceConnection,
       ← genericMiuraConnection_def] at hyD
     have hyx : y = x := hxu y ⟨hy, hy0, by
       rw [← sliceConnection_def, ← genericMiuraConnection_def, ← hyD]
@@ -297,12 +297,14 @@ private theorem exists_derivative_add_lie_eq
       ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R⟦X⟧ :=
     ExtendScalars.map_mem_baseChange _ le_rfl hx
   refine ⟨_, hφx, ?_, ?_⟩
-  · rw [ExtendScalars.map_map, PowerSeries.constantCoeffAlgHom_comp_mapAlgHom,
-      ← ExtendScalars.map_map, hx0]
+  · have hcomp : (PowerSeries.constantCoeffAlgHom K).comp (PowerSeries.mapAlgHom φ) =
+        φ.comp (PowerSeries.constantCoeffAlgHom K) :=
+      AlgHom.ext fun F ↦ by simp [PowerSeries.mapAlgHom_apply]
+    rw [ExtendScalars.map_map, hcomp, ← ExtendScalars.map_map, hx0]
     simp
   · rw [← map_genericMiuraConnection f _ y, ← LieHom.map_lie, Lie.Derivation.ofDerivation_map _
       (PowerSeries.derivative_restrictScalars_mapAlgHom φ), ← map_add, ← hxD,
-      genericMiuraConnection_def, Derivation.ofDerivation_sliceConnection, map_sum]
+      genericMiuraConnection_def, Lie.Derivation.ofDerivation_sliceConnection, map_sum]
     simp only [ExtendScalars.map_apply_tmul, LieHom.id_apply, φ]
 
 /-- **The chain rule for the infinitesimal gauge action.** Let `∂` be a derivation of `R` and let
@@ -342,7 +344,7 @@ theorem apply_constantCoeff_lift_eq_sum_gaugeDerivation {y : μ → R⟦X⟧} (E
         Submodule.tmul_mem_baseChange_of_mem _
           ((LieFiltration.mem_layerLieSubalgebra_iff _ _ _).1 (z i).property))).unique
       ⟨hξ, hξ0, ?_⟩ ⟨sum_mem fun i _ ↦ Submodule.smul_mem _ _ (hx i), ?_, ?_⟩
-    · rw [← hω, ← hE, Derivation.ofDerivation_sliceConnection]
+    · rw [← hω, ← hE, Lie.Derivation.ofDerivation_sliceConnection]
       exact Submodule.sum_tmul_mem_baseChange (fun j ↦ (a j).property) _
     · simp [ExtendScalars.map_smulₛₗ, hx0, TensorProduct.smul_tmul']
     · rw [← hω, hsum]
@@ -350,7 +352,7 @@ theorem apply_constantCoeff_lift_eq_sum_gaugeDerivation {y : μ → R⟦X⟧} (E
       rw [hxD]
       exact Submodule.sum_tmul_mem_baseChange (fun j ↦ (a j).property) _
   refine E.apply_constantCoeff_lift_eq_sum s c _ (fun j ↦ ?_) P
-  rw [Derivation.ofDerivation_sliceConnection, hξx, hsum] at hE
+  rw [Lie.Derivation.ofDerivation_sliceConnection, hξx, hsum] at hE
   simp only [ω, δ, hxD, Finset.smul_sum, TensorProduct.smul_tmul'] at hE
   rw [Finset.sum_comm] at hE
   simp only [← TensorProduct.sum_tmul] at hE

@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Algebra.Lie.Oper.Miura.Basic
 public import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.Algebra.Lie.Derivation.Gauge.Horizontal
-import TauCeti.RingTheory.PowerSeries.Derivation.MapCoeffs
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -212,8 +211,10 @@ theorem map_miuraFiberEquiv (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥) {S : Type*} 
   rw [hu]
   refine congrArg Subtype.val ((t.miuraFiberEquiv_eq_iff h1 hq' (u := ⟨_, hgu⟩)).2
     ⟨_, hgx, ?_, ?_⟩).symm
-  · rw [ExtendScalars.map_map, PowerSeries.constantCoeffAlgHom_comp_mapAlgHom,
-      ← ExtendScalars.map_map, hx0, hx₀]
+  · have hcomp : (PowerSeries.constantCoeffAlgHom K).comp (PowerSeries.mapAlgHom g) =
+        g.comp (PowerSeries.constantCoeffAlgHom K) :=
+      AlgHom.ext fun F ↦ by simp [PowerSeries.mapAlgHom_apply]
+    rw [ExtendScalars.map_map, hcomp, ← ExtendScalars.map_map, hx0, hx₀]
   · have h := congrArg (ExtendScalars.map (PowerSeries.mapAlgHom g) LieHom.id) hxu
     rw [Derivation.map_expGauge_of_isNilpotent _ hg
       (t.isNilpotent_ad_of_mem_baseChange_layer two_pos hx), map_add, map_add, hqq'] at h

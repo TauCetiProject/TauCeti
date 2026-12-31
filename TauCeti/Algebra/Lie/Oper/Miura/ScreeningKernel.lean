@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Oper.Miura.DifferentialPolynomial
 public import TauCeti.Algebra.Lie.Oper.Miura.GaugeAction
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
+public import TauCeti.RingTheory.DifferentialPolynomial.Screening
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Oper.Miura.Regular
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -147,7 +148,7 @@ theorem range_miuraPullback_eq_iInf_gaugeDerivation :
   let g := t.miuraPullback p fun j ↦ (a j : 𝔤)
   have hcc (F : (DifferentialPolynomial K ν)⟦X⟧) : g (PowerSeries.constantCoeff F) =
       PowerSeries.constantCoeff (PowerSeries.mapAlgHom g F) := by
-    simpa using (DFunLike.congr_fun (PowerSeries.constantCoeffAlgHom_comp_mapAlgHom g) F).symm
+    simp [PowerSeries.mapAlgHom_apply]
   have hg := PowerSeries.derivative_restrictScalars_mapAlgHom g
   refine (hcc _).trans ?_
   rw [map_lift _ (PowerSeries.mapAlgHom g) fun F ↦ (hg F).symm,
@@ -237,7 +238,7 @@ theorem gaugeDerivation_eq_screening (i : b.support)
     have h12 := (LieFiltration.ofEigenspaceAd K
       ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).antitone one_le_two
     rwa [t.eq_of_lie_f_eq (h12 hz2)
-      (h12 (mem_ofEigenspaceAd_twoWeylVector_flip_layer_two_of_mem_rootSpace b
+      (h12 (b.mem_ofEigenspaceAd_twoWeylVector_flip_layer_two_of_mem_rootSpace
         (support_subset_posRoots _ b i.property) hx)) (hzf.trans hxf.symm)]
   -- The solution of `s' = yᵢ s` with `s(0) = 1`.
   obtain ⟨s, hs, hs0⟩ : ∃ s : (DifferentialPolynomial K b.support)⟦X⟧,
@@ -258,7 +259,7 @@ theorem gaugeDerivation_eq_screening (i : b.support)
   have hcoroot : ⁅f, (z : 𝔤)⁆ = ∑ j, (b.cartanMatrix j i : K) • (a j : 𝔤) := by
     rw [← lie_skew, hzf, b.coroot_eq_sum_cartanMatrix_smul_fundamentalCoweightBasis i]
     simp [ha]
-  rw [genericMiuraConnection_def, Derivation.ofDerivation_sliceConnection, sliceConnection_def]
+  rw [genericMiuraConnection_def, Lie.Derivation.ofDerivation_sliceConnection, sliceConnection_def]
   have hL (j : b.support) : (screening (b.cartanMatrix.map ((↑) : ℤ → K)) i).mapCoeffsPowerSeries
       ((deriv K b.support).formalTaylor (MvPolynomial.X (j, 0))) ⊗ₜ[K] (a j : 𝔤) =
         s ⊗ₜ ((b.cartanMatrix j i : K) • (a j : 𝔤)) := by
@@ -299,7 +300,7 @@ theorem range_miuraPullback :
   let z (i : b.support) : (LieFiltration.ofEigenspaceAd K
       ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layerLieSubalgebra 2 zero_le_two :=
     ⟨x i, (LieFiltration.mem_layerLieSubalgebra_iff _ _ _).2 <|
-      mem_ofEigenspaceAd_twoWeylVector_flip_layer_two_of_mem_rootSpace b
+      b.mem_ofEigenspaceAd_twoWeylVector_flip_layer_two_of_mem_rootSpace
         (support_subset_posRoots _ b i.property) (hx i)⟩
   have hz (i : b.support) := t.gaugeDerivation_eq_screening a ha i (z i) (hxf i)
   have hx0 (i : b.support) : x i ≠ 0 := fun h0 ↦ by
