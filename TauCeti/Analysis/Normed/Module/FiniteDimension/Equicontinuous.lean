@@ -37,17 +37,20 @@ linearly to functions on `X` with values in a finite-dimensional space `F`. Supp
 functions `T v` are continuous on the compact set `K`, that `v = 0` if `T v` vanishes on `K`, and
 that the functions `T v` bounded by `1` on `K` are equicontinuous on `K`. Then `V` is
 finite-dimensional. -/
-theorem finiteDimensional_of_equicontinuousOn {𝕜 X V F : Type*} [RCLike 𝕜] [TopologicalSpace X]
-    [AddCommGroup V] [Module 𝕜 V] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+theorem finiteDimensional_of_equicontinuousOn {𝕜 X V F : Type*} [NontriviallyNormedField 𝕜]
+    [TopologicalSpace X] [AddCommGroup V] [Module 𝕜 V] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
     {K : Set X} (hK : IsCompact K) (T : V →ₗ[𝕜] X → F) (hc : ∀ v, ContinuousOn (T v) K)
     (h0 : ∀ v, (∀ x ∈ K, T v x = 0) → v = 0)
     (hT : EquicontinuousOn (fun v : {v // ∀ x ∈ K, ‖T v x‖ ≤ 1} ↦ T v) K) :
     FiniteDimensional 𝕜 V := by
+  obtain ⟨c, hc1⟩ := NormedField.exists_one_lt_norm 𝕜
+  have hc0 : 0 < 1 / ‖c‖ := one_div_pos.2 (one_pos.trans hc1)
   -- Finitely many points `a ∈ t` of `K` such that every `T v` bounded by `1` on `K` varies by less
-  -- than `1` near them.
+  -- than `1 / ‖c‖` near them.
   obtain ⟨t, ht⟩ := hK.elim_nhdsWithin_subcover'
-    (fun a _ ↦ {x | ∀ v : {v // ∀ x ∈ K, ‖T v x‖ ≤ 1}, dist (T v a) (T v x) < 1})
-    fun a ha ↦ hT a ha _ (Metric.dist_mem_uniformity one_pos)
+    (fun a _ ↦ {x | ∀ v : {v // ∀ x ∈ K, ‖T v x‖ ≤ 1}, dist (T v a) (T v x) < 1 / ‖c‖})
+    fun a ha ↦ hT a ha _ (Metric.dist_mem_uniformity hc0)
   -- Evaluation at these points is injective.
   let ev : V →ₗ[𝕜] t → F := LinearMap.pi fun a ↦ LinearMap.proj (a : X) ∘ₗ T
   refine .of_injective ev (LinearMap.ker_eq_bot.1 (LinearMap.ker_eq_bot'.2 fun v hv ↦ ?_))
@@ -56,13 +59,17 @@ theorem finiteDimensional_of_equicontinuousOn {𝕜 X V F : Type*} [RCLike 𝕜]
     by_contra! h
     exact hne (h0 v h)
   obtain ⟨x, hxK, hx⟩ := hK.exists_isMaxOn ⟨y, hyK⟩ (hc v).norm
-  have hpos : 0 < ‖T v x‖ := (norm_pos_iff.2 hy).trans_le (hx hyK)
-  let w : {v // ∀ x ∈ K, ‖T v x‖ ≤ 1} := ⟨((‖T v x‖⁻¹ : ℝ) : 𝕜) • v, fun z hz ↦ by
-    rw [map_smul, Pi.smul_apply, norm_smul, RCLike.norm_ofReal, abs_inv, abs_norm]
-    exact inv_mul_le_one_of_le₀ (hx hz) (norm_nonneg _)⟩
+  -- A multiple of `v` is bounded by `1` on `K`, and has norm at least `1 / ‖c‖` at `x`.
+  obtain ⟨d, -, hd1, hd, -⟩ :=
+    rescale_to_shell hc1 one_pos (norm_pos_iff.1 ((norm_pos_iff.2 hy).trans_le (hx hyK)))
+  let w : {v // ∀ x ∈ K, ‖T v x‖ ≤ 1} := ⟨d • v, fun z hz ↦ by
+    rw [map_smul, Pi.smul_apply, norm_smul]
+    rw [norm_smul] at hd1
+    exact (mul_le_mul_of_nonneg_left (hx hz) (norm_nonneg d)).trans hd1.le⟩
   obtain ⟨a, ha, hax⟩ := mem_iUnion₂.1 (ht hxK)
   have hva : T v a = 0 := congrFun hv ⟨a, ha⟩
   have := hax w
-  simp [w, hva, norm_smul, hpos.ne'] at this
+  simp only [w, map_smul, Pi.smul_apply, hva, smul_zero, dist_zero_left] at this
+  exact hd.not_gt this
 
 end TauCeti

@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Finiteness.Cofinite
 public import TauCeti.RepresentationTheory.GFinite
 public import TauCeti.RepresentationTheory.Isotypic
+import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.LinearAlgebra.Span.Range
 import TauCeti.RepresentationTheory.Intertwining.Transport
-import TauCeti.RingTheory.Finiteness.Cofinite
 
 /-!
 # Uniformly `G`-finite subspaces
@@ -33,6 +34,8 @@ representation `σ`, irreducible or not: the sum of the images of all intertwini
 
 * `Representation.isUniformlyGFiniteOn_iff_exists_fin`: the characterization by finitely many
   elements.
+* `Representation.IsUniformlyGFiniteOn.sup` and `Representation.IsUniformlyGFiniteOn.comp`: sums of
+  uniformly finite subspaces, and pullback along a monoid homomorphism.
 * `Representation.isUniformlyGFiniteOn_isotypicComponent`: the isotypic component of a
   finite-dimensional representation is uniformly `G`-finite.
 * `Representation.isGFinite_iff_exists_mem_isotypicComponent`: a vector is `G`-finite if and only if
@@ -70,21 +73,8 @@ that every `ρ g` agrees on `P` with a linear combination of the `ρ (s i)`. -/
 theorem isUniformlyGFiniteOn_iff_exists_fin :
     ρ.IsUniformlyGFiniteOn P ↔ ∃ (n : ℕ) (s : Fin n → G), ∀ g, ∃ c : Fin n → k, ∀ v ∈ P,
       ρ g v = ∑ i, c i • ρ (s i) v := by
-  refine ⟨fun h ↦ ?_, fun ⟨n, s, h⟩ ↦ ?_⟩
-  · rw [isUniformlyGFiniteOn_iff] at h
-    obtain ⟨f, hf, hspan, -⟩ := exists_fun_fin_finrank_span_eq k
-      (Set.range fun g ↦ (ρ g).domRestrict P)
-    choose s hs using hf
-    refine ⟨_, s, fun g ↦ ?_⟩
-    obtain ⟨c, hc⟩ := (mem_span_range_iff_exists_fun k).1
-      (hspan ▸ subset_span (Set.mem_range_self g))
-    refine ⟨c, fun v hv ↦ ?_⟩
-    simpa [← hs] using congr($hc.symm ⟨v, hv⟩)
-  · have := FiniteDimensional.span_of_finite k (Set.finite_range fun i ↦ (ρ (s i)).domRestrict P)
-    refine .of_forall_domRestrict_mem (S := span k (Set.range fun i ↦ (ρ (s i)).domRestrict P))
-      fun g ↦ (mem_span_range_iff_exists_fun k).2 ?_
-    obtain ⟨c, hc⟩ := h g
-    exact ⟨c, LinearMap.ext fun v ↦ by simp [hc v v.property]⟩
+  refine isUniformlyGFiniteOn_iff.trans (finite_span_range_iff_exists_fin.trans ?_)
+  simp [LinearMap.ext_iff]
 
 /-- A subspace of a uniformly `G`-finite subspace is uniformly `G`-finite. -/
 theorem IsUniformlyGFiniteOn.mono (h : ρ.IsUniformlyGFiniteOn P) (hQ : Q ≤ P) :
@@ -97,44 +87,73 @@ theorem IsUniformlyGFiniteOn.mono (h : ρ.IsUniformlyGFiniteOn P) (hQ : Q ≤ P)
 theorem IsUniformlyGFiniteOn.isGFinite (h : ρ.IsUniformlyGFiniteOn P) {v : V} (hv : v ∈ P) :
     ρ.IsGFinite v := by
   obtain ⟨n, s, hs⟩ := isUniformlyGFiniteOn_iff_exists_fin.1 h
-  have := FiniteDimensional.span_of_finite k (Set.finite_range fun i ↦ ρ (s i) v)
-  refine .of_forall_apply_mem (W := span k (Set.range fun i ↦ ρ (s i) v)) fun g ↦ ?_
-  obtain ⟨c, hc⟩ := hs g
-  rw [hc v hv]
-  exact sum_mem fun i _ ↦ smul_mem _ _ (subset_span ⟨i, rfl⟩)
+  exact (ρ.isGFinite_iff v).2 <| finite_span_range_iff_exists_fin.2
+    ⟨n, s, fun g ↦ (hs g).imp fun _ hc ↦ hc v hv⟩
+
+/-- A uniformly `G`-finite subspace is uniformly finite after pullback along a monoid homomorphism.
+-/
+theorem IsUniformlyGFiniteOn.comp {H : Type*} [Monoid H] (p : H →* G)
+    (h : ρ.IsUniformlyGFiniteOn P) : IsUniformlyGFiniteOn (ρ.comp p) P := by
+  have := isUniformlyGFiniteOn_iff.1 h
+  exact .of_forall_domRestrict_mem (S := span k (Set.range fun g ↦ (ρ g).domRestrict P))
+    fun g ↦ subset_span ⟨p g, rfl⟩
+
+/-- The sum of two uniformly `G`-finite subspaces is uniformly `G`-finite. -/
+theorem IsUniformlyGFiniteOn.sup (hP : ρ.IsUniformlyGFiniteOn P) (hQ : ρ.IsUniformlyGFiniteOn Q) :
+    ρ.IsUniformlyGFiniteOn (P ⊔ Q) := by
+  rw [isUniformlyGFiniteOn_iff, FiniteDimensional, Module.Finite.iff_fg] at hP hQ
+  -- A linear map on `P ⊔ Q` is determined by its restrictions to `P` and `Q`.
+  let r : (↥(P ⊔ Q) →ₗ[k] V) →ₗ[k] (P →ₗ[k] V) × (Q →ₗ[k] V) :=
+    (LinearMap.lcomp k V (inclusion le_sup_left)).prod
+      (LinearMap.lcomp k V (inclusion le_sup_right))
+  have hr : Function.Injective r := by
+    refine fun φ ψ h ↦ LinearMap.ext fun ⟨x, hx⟩ ↦ ?_
+    obtain ⟨p, hp, q, hq, rfl⟩ := mem_sup.1 hx
+    have h₁ := congr($h.1 ⟨p, hp⟩)
+    have h₂ := congr($h.2 ⟨q, hq⟩)
+    have hpq : (⟨p + q, hx⟩ : ↥(P ⊔ Q)) =
+        inclusion le_sup_left ⟨p, hp⟩ + inclusion le_sup_right ⟨q, hq⟩ := by ext; simp
+    rw [hpq, map_add, map_add]
+    exact congr($h₁ + $h₂)
+  let S := (span k (Set.range fun g ↦ (ρ g).domRestrict P)).prod
+    (span k (Set.range fun g ↦ (ρ g).domRestrict Q))
+  have : FiniteDimensional k S := Module.Finite.iff_fg.2 (_root_.Submodule.FG.prod hP hQ)
+  have : FiniteDimensional k (S.comap r) :=
+    .of_injective (r.restrict (p := S.comap r) (q := S) fun _ h ↦ h)
+      fun _ _ h ↦ Subtype.ext (hr congr(($h).val))
+  have hrg (g : G) : r ((ρ g).domRestrict (P ⊔ Q)) =
+      ((ρ g).domRestrict P, (ρ g).domRestrict Q) := by
+    ext <;> simp [r]
+  refine .of_forall_domRestrict_mem (S := S.comap r) fun g ↦ ?_
+  rw [mem_comap, hrg, mem_prod]
+  exact ⟨subset_span ⟨g, rfl⟩, subset_span ⟨g, rfl⟩⟩
 
 /-- The line through a vector is uniformly `G`-finite if and only if the vector is `G`-finite. -/
 @[simp]
 theorem isUniformlyGFiniteOn_span_singleton_iff {v : V} :
     ρ.IsUniformlyGFiniteOn (k ∙ v) ↔ ρ.IsGFinite v := by
   refine ⟨fun h ↦ h.isGFinite (mem_span_singleton_self v), fun h ↦ ?_⟩
-  rw [isGFinite_iff] at h
-  obtain ⟨f, hf, hspan, -⟩ := exists_fun_fin_finrank_span_eq k (Set.range fun g ↦ ρ g v)
-  choose s hs using hf
-  refine isUniformlyGFiniteOn_iff_exists_fin.2 ⟨_, s, fun g ↦ ?_⟩
-  obtain ⟨c, hc⟩ := (mem_span_range_iff_exists_fun k).1
-    (hspan ▸ subset_span (Set.mem_range_self g))
-  refine ⟨c, fun w hw ↦ ?_⟩
+  obtain ⟨n, s, hs⟩ := finite_span_range_iff_exists_fin.1 ((ρ.isGFinite_iff v).1 h)
+  refine isUniformlyGFiniteOn_iff_exists_fin.2 ⟨n, s, fun g ↦ (hs g).imp fun c hc w hw ↦ ?_⟩
   obtain ⟨a, rfl⟩ := mem_span_singleton.1 hw
-  simp only [map_smul, hs, smul_comm _ a, ← Finset.smul_sum, hc]
+  simp only [map_smul, hc, Finset.smul_sum, smul_comm a]
 
 /-- Every subspace of a finite-dimensional representation is uniformly `G`-finite. -/
 theorem IsUniformlyGFiniteOn.of_finiteDimensional [FiniteDimensional k V] :
     ρ.IsUniformlyGFiniteOn P :=
   isUniformlyGFiniteOn_iff.2 inferInstance
 
-/-- Let a commutative algebra `A` act on `V`, and let an ideal of finite codimension in `A` kill the
-subspace `P`. If every `ρ g` agrees on `P` with the action of an element of `A`, then `P` is
-uniformly `G`-finite. -/
-theorem IsUniformlyGFiniteOn.of_forall_exists_algHom_apply_eq {A : Type*} [CommRing A] [Algebra k A]
-    (Φ : A →ₐ[k] End k V) {𝔞 : Ideal A} (h𝔞 : Module.Finite k (A ⧸ 𝔞))
-    (hP : ∀ v ∈ P, ∀ a ∈ 𝔞, Φ a v = 0) (h : ∀ g, ∃ a, ∀ v ∈ P, ρ g v = Φ a v) :
+/-- Let `Φ` be a linear family of operators on `V`, indexed by a vector space `M`, that vanish on
+the subspace `P` for indices in a subspace `N` of finite codimension. If every `ρ g` agrees on `P`
+with a member of the family, then `P` is uniformly `G`-finite. -/
+theorem IsUniformlyGFiniteOn.of_forall_exists_linearMap_apply_eq {M : Type*} [AddCommGroup M]
+    [Module k M] (Φ : M →ₗ[k] End k V) {N : Submodule k M} (hN : N.CoFG)
+    (hP : ∀ v ∈ P, ∀ a ∈ N, Φ a v = 0) (h : ∀ g, ∃ a, ∀ v ∈ P, ρ g v = Φ a v) :
     ρ.IsUniformlyGFiniteOn P := by
-  let Ψ : A →ₗ[k] P →ₗ[k] V := LinearMap.lcomp k V P.subtype ∘ₗ Φ.toLinearMap
+  let Ψ : M →ₗ[k] P →ₗ[k] V := LinearMap.lcomp k V P.subtype ∘ₗ Φ
   have : FiniteDimensional k (LinearMap.range Ψ) :=
     Module.Finite.iff_fg.2 <| range_fg_iff_ker_cofg.2 <|
-      ((cofg_restrictScalars_iff_finite_quotient k 𝔞).2 h𝔞).of_le fun a ha ↦
-        LinearMap.ext fun v ↦ hP v v.property a ha
+      hN.of_le fun a ha ↦ LinearMap.ext fun v ↦ hP v v.property a ha
   refine .of_forall_domRestrict_mem (S := LinearMap.range Ψ) fun g ↦ ?_
   obtain ⟨a, ha⟩ := h g
   exact ⟨a, LinearMap.ext fun v ↦ (ha v v.property).symm⟩

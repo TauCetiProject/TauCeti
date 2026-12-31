@@ -151,8 +151,8 @@ omit [LieGroup I ∞ G] [FiniteDimensional ℝ E] in
 /-- Suppose that the translates of `Ω` by `Γ A` cover `G × D` with their interiors, and that left
 translation by an element of `Γ A` changes the translates of `f` by a factor bounded independently
 of `f`. Then bounds on `Ω` give bounds on every compact set. -/
-private theorem exists_forall_norm_translates_le [ContinuousConstSMul (G × D) (G × D)]
-    {N : Subgroup (G × D)} {Ω : Set (G × D)} (hΩ : ∀ x, ∃ δ : N, δ • x ∈ interior Ω)
+private theorem exists_forall_norm_translates_le [SeparatelyContinuousMul (G × D)]
+    {N : Subgroup (G × D)} {Ω : Set (G × D)} (hΩ : ∀ x, ∃ δ ∈ N, δ * x ∈ interior Ω)
     (hN : ∀ δ ∈ N, ∃ M : ℝ, 0 ≤ M ∧ ∀ (f : P) (x : G × D),
       ‖translates P s f (δ * x)‖ ≤ M * ‖translates P s f x‖) {S : Set (G × D)} (hS : IsCompact S) :
     ∃ M : ℝ, ∀ f : P, (∀ x ∈ Ω, ‖translates P s f x‖ ≤ 1) → ∀ x ∈ S, ‖translates P s f x‖ ≤ M := by
@@ -163,12 +163,12 @@ private theorem exists_forall_norm_translates_le [ContinuousConstSMul (G × D) (
     refine ⟨max M M', fun f hf x hx ↦ hx.elim (fun h ↦ ?_) fun h ↦ ?_⟩
     · exact (hM f hf x h).trans (le_max_left _ _)
     · exact (hM' f hf x h).trans (le_max_right _ _)
-  · obtain ⟨δ, hxδ⟩ := hΩ x
-    obtain ⟨M, hM₀, hM⟩ := hN _ (inv_mem δ.property)
-    refine ⟨((δ : G × D) • ·) ⁻¹' interior Ω, mem_nhdsWithin_of_mem_nhds ?_, M, fun f hf y hy ↦ ?_⟩
-    · exact (isOpen_interior.preimage (continuous_const_smul (δ : G × D))).mem_nhds hxδ
-    · simpa using (hM f ((δ : G × D) * y)).trans
-        (mul_le_of_le_one_right hM₀ (hf _ (interior_subset hy)))
+  · obtain ⟨δ, hδ, hxδ⟩ := hΩ x
+    obtain ⟨M, hM₀, hM⟩ := hN _ (inv_mem hδ)
+    refine ⟨(δ * ·) ⁻¹' interior Ω, mem_nhdsWithin_of_mem_nhds ?_, M, fun f hf y hy ↦ ?_⟩
+    · exact (isOpen_interior.preimage (continuous_const_mul δ)).mem_nhds hxδ
+    · simpa using (hM f (δ * y)).trans
+        (mul_le_of_le_one_right hM₀ (hf _ (interior_subset (mem_preimage.1 hy))))
 
 end Family
 
@@ -201,7 +201,6 @@ theorem finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace {Γ : Subgroup
   replace hs (a : A) : ∃ c : Fin n → ℂ, ∀ f ∈ P, ∀ x : G × D,
       f.val (x.1 * a, x.2) = ∑ i, c i * f.val (x.1 * s i, x.2) :=
     (hs a).imp fun c hc f hf x ↦ by simpa using congr($(hc f hf).val x)
-  let T := translates P s
   have hT (δ) (hδ : δ ∈ Γ ⊔ A.prod ⊥) := exists_norm_translates_mul_le hA
     (fun f hf ↦ (mem_leftInvariantLevel_iff.1 (hP hf)).1) hs hδ
   -- A compact set whose interior meets every orbit of `Γ A`.
@@ -210,23 +209,25 @@ theorem finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace {Γ : Subgroup
   obtain ⟨Ω₀, hΩ₀, hcov₀⟩ :=
     (MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact (G := ↥(Γ ⊔ A.prod ⊥))).1 ‹_›
   obtain ⟨Ω, hΩ, hΩ₀Ω⟩ := exists_compact_superset hΩ₀
-  have hcov x := (hcov₀ x).imp fun δ h ↦ hΩ₀Ω h
-  refine finiteDimensional_of_equicontinuousOn hΩ T (fun f ↦ (continuous_translates f).continuousOn)
-    (fun f hf ↦ ?_) fun p _ ↦ ?_
+  have hcov (x : G × D) : ∃ δ ∈ Γ ⊔ A.prod ⊥, δ * x ∈ interior Ω := by
+    obtain ⟨δ, h⟩ := hcov₀ x
+    exact ⟨δ, δ.property, hΩ₀Ω (by simpa only [Subgroup.smul_def, smul_eq_mul] using h)⟩
+  refine finiteDimensional_of_equicontinuousOn hΩ (translates P s)
+    (fun f ↦ (continuous_translates f).continuousOn) (fun f hf ↦ ?_) fun p _ ↦ ?_
   · -- A function whose translates vanish on `Ω` vanishes everywhere.
     refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
-    obtain ⟨δ, hx⟩ := hcov x
-    obtain ⟨M, -, hM⟩ := hT _ (inv_mem δ.property)
-    have h0 : T f x = 0 := norm_le_zero_iff.1 <| by
-      simpa [show translates P s f (δ * x) = 0 from hf _ (interior_subset hx)] using hM f (δ * x)
+    obtain ⟨δ, hδ, hx⟩ := hcov x
+    obtain ⟨M, -, hM⟩ := hT _ (inv_mem hδ)
+    have h0 : translates P s f x = 0 := norm_le_zero_iff.1 <| by
+      simpa [hf _ (interior_subset hx)] using hM f (δ * x)
     obtain ⟨c, hc⟩ := hs 1
     have h := hc f f.property x
     simp only [← translates_apply] at h
-    simpa [T] using h.trans (by simp [show translates P s f x = 0 from h0])
-  · -- The components of the functions `T f` are right translates of functions in `P`.
-    let F (j : {f // ∀ x ∈ Ω, ‖T f x‖ ≤ 1} × Fin n) : adelicSmoothFunctions I G D :=
+    simpa using h.trans (by simp [h0])
+  · -- The components of the functions `translates P s f` are right translates of functions in `P`.
+    let F (j : {f // ∀ x ∈ Ω, ‖translates P s f x‖ ≤ 1} × Fin n) : adelicSmoothFunctions I G D :=
       rightTranslate I G D (s j.2, 1) j.1.val.val
-    have hF j x : (F j).val x = T j.1 x j.2 := by simp [F, T, translates_apply]
+    have hF j x : (F j).val x = translates P s j.1 x j.2 := by simp [F, translates_apply]
     have h : Equicontinuous fun j ↦ (F j).val := by
       refine equicontinuous_of_integral_mul_eq (J := J) (μ := μ) (α := α) (fun j ↦ ?_)
         (fun j x t ↦ ?_) fun K hK ↦ ?_

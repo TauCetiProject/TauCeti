@@ -45,7 +45,7 @@ public section
 noncomputable section
 
 open NumberField IsDedekindDomain
-open scoped NumberField ContDiff Manifold TensorProduct
+open scoped NumberField ContDiff Manifold Pointwise TensorProduct
 open scoped NumberField.InfinitePlace.Completion
 
 namespace TauCeti.AdelicPoints.AutomorphicData
@@ -83,6 +83,8 @@ theorem automorphicFormsOfType_def {J : Subgroup (FiniteAdelicPoints (𝓞 K) K 
 
 variable {d} {f : smoothFunctions K H} {σ : Representation ℂ d.compactSubgroupAtInfinity W}
 
+-- This is not a `simp` lemma, unlike its generic counterpart: instance synthesis for the enveloping
+-- algebra of the infinite adelic points times out when `simp` visits the left-hand side.
 theorem mem_automorphicFormsOfType {J : Subgroup (FiniteAdelicPoints (𝓞 K) K H)}
     {𝔞 : Ideal (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ]
       GroupLieAlgebra (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w))))} :
@@ -96,6 +98,39 @@ theorem mem_automorphicFormsOfType {J : Subgroup (FiniteAdelicPoints (𝓞 K) K 
               ((MonoidHom.inl _ _).comp d.compactSubgroupAtInfinity.subtype)) σ := by
   rw [automorphicFormsOfType_def, adelicSmoothFunctions.mem_automorphicFormsOfType,
     mem_automorphicForms]
+
+theorem automorphicFormsOfType_le_automorphicForms
+    {J : Subgroup (FiniteAdelicPoints (𝓞 K) K H)}
+    {𝔞 : Ideal (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ]
+      GroupLieAlgebra (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w))))} :
+    d.automorphicFormsOfType J 𝔞 σ ≤ d.automorphicForms := fun _ hf ↦
+  (mem_automorphicFormsOfType.1 hf).1
+
+/-- Shrinking the level or the ideal, or replacing the type by one of which it is a quotient,
+enlarges the space of forms. -/
+theorem automorphicFormsOfType_anti {J J' : Subgroup (FiniteAdelicPoints (𝓞 K) K H)}
+    {𝔞 𝔞' : Ideal (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ]
+      GroupLieAlgebra (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w))))}
+    {W' : Type*} [AddCommGroup W'] [Module ℂ W']
+    {σ' : Representation ℂ d.compactSubgroupAtInfinity W'} (hJ : J' ≤ J) (h𝔞 : 𝔞' ≤ 𝔞)
+    (π : Representation.IntertwiningMap σ' σ) (hπ : Function.Surjective π) :
+    d.automorphicFormsOfType J 𝔞 σ ≤ d.automorphicFormsOfType J' 𝔞' σ' := by
+  rw [automorphicFormsOfType_def, automorphicFormsOfType_def]
+  exact adelicSmoothFunctions.automorphicFormsOfType_anti hJ h𝔞 π hπ
+
+/-- Right translation by a finite adelic point `t` takes forms of level `J` to forms of level
+`t J t⁻¹`, for the same ideal and the same type. -/
+theorem finiteRightTranslate_mem_automorphicFormsOfType
+    {J : Subgroup (FiniteAdelicPoints (𝓞 K) K H)}
+    {𝔞 : Ideal (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ]
+      GroupLieAlgebra (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w))))}
+    (hf : f ∈ d.automorphicFormsOfType J 𝔞 σ) (t : FiniteAdelicPoints (𝓞 K) K H) :
+    adelicSmoothFunctions.finiteRightTranslate (infinitePointsModel K H)
+        (∀ w, InfiniteLocalPoints K H w) (FiniteAdelicPoints (𝓞 K) K H) t f ∈
+      d.automorphicFormsOfType (MulAut.conj t • J) 𝔞 σ := by
+  rw [automorphicFormsOfType_def] at hf ⊢
+  exact adelicSmoothFunctions.finiteRightTranslate_mem_automorphicFormsOfType hf t
+    (d.hasModerateGrowth_height_mul_right (1, t))
 
 /-- **Every automorphic form has a type**: it lies in the space of forms for some open level, some
 ideal of finite codimension and some finite-dimensional representation of `K_∞`. -/

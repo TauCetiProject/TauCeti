@@ -18,6 +18,7 @@ import TauCeti.Geometry.Lie.RealReductive.Polar
 import TauCeti.Geometry.Lie.TestFunction.Convolution.Deriv
 import TauCeti.Geometry.Lie.TestFunction.MeanValue
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.Span.Range
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
 
@@ -249,14 +250,10 @@ private theorem exists_lieTestFunction_forall_integral_mul_eq_of_discrete
   obtain ⟨n, k, hk⟩ := Representation.isUniformlyGFiniteOn_iff_exists_fin.1 hK
   have hFK : Representation.IsGFinite ((rightTranslate I G S).comp
       ((MonoidHom.inl G S).comp C.fixedSubgroup.subtype)) F := by
-    have := FiniteDimensional.span_of_finite ℂ
-      (Set.finite_range fun i ↦ rightTranslate I G S (k i, 1) F)
-    refine .of_forall_apply_mem
-      (W := Submodule.span ℂ (Set.range fun i ↦ rightTranslate I G S (k i, 1) F)) fun g ↦
-        (Submodule.mem_span_range_iff_exists_fun ℂ).2 ?_
-    obtain ⟨c, hc⟩ := hk g
-    refine ⟨c, Subtype.ext (funext fun ⟨x, s⟩ ↦ ?_)⟩
-    simpa [hFx] using (congr($(hc _ (φ s).property).val (x, t s))).symm
+    refine (Representation.isGFinite_iff _ _).2 <| Submodule.finite_span_range_iff_exists_fin.2
+      ⟨n, k, fun g ↦ (hk g).imp fun c hc ↦ ?_⟩
+    refine Subtype.ext (funext fun ⟨x, s⟩ ↦ ?_)
+    simpa [hFx] using congr($(hc _ (φ s).property).val (x, t s))
   have hFZ : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) F := by
     refine isCenterFinite_iff.2 ⟨𝔞, h𝔞, fun z hz ↦ adelicSmoothFunctions.ext fun s ↦ ?_⟩
     rw [centralAction_apply, slice_representation, hF, ← slice_representation,

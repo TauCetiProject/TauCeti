@@ -32,7 +32,7 @@ public section
 
 noncomputable section
 
-open scoped ContDiff Manifold TensorProduct
+open scoped ContDiff Manifold Pointwise TensorProduct
 
 namespace TauCeti.adelicSmoothFunctions
 
@@ -91,6 +91,30 @@ theorem automorphicFormsOfType_anti {J' : Subgroup D} {𝔞 𝔞' : Ideal Z} {W'
   rw [mem_automorphicFormsOfType] at hf ⊢
   exact ⟨hf.1, level_antitone hJ hf.2.1, fun z hz ↦ hf.2.2.1 z (h𝔞 hz),
     Representation.isotypicComponent_le_of_surjective π hπ hf.2.2.2⟩
+
+/-- Right translation by `t : D` takes forms of level `J` to forms of level `t J t⁻¹`, for the same
+ideal and the same type, if it changes the height moderately. -/
+theorem finiteRightTranslate_mem_automorphicFormsOfType {𝔞 : Ideal Z}
+    (hf : f ∈ automorphicFormsOfType I Γ K h J 𝔞 σ) (t : D)
+    (ht : HasModerateGrowth height fun x ↦ height (x * (1, t))) :
+    finiteRightTranslate I G D t f ∈ automorphicFormsOfType I Γ K h (MulAut.conj t • J) 𝔞 σ := by
+  obtain ⟨hf, hJ, h𝔞, hσ⟩ := mem_automorphicFormsOfType.1 hf
+  refine mem_automorphicFormsOfType.2 ⟨?_, ?_, fun z hz ↦ ?_, ?_⟩
+  · simpa using hf.rightTranslate_mk (fun x ↦ zero_le_one.trans (h x)) 1 t (by simpa using ht)
+  · simpa using rightTranslate_mem_level hJ (1, t)
+  · let τ : adelicSmoothFunctions I G D →ₗ⁅ℂ, L⁆ adelicSmoothFunctions I G D :=
+      { finiteRightTranslate I G D t with map_lie' := finiteRightTranslate_lie t _ _ }
+    have hτ (w : adelicSmoothFunctions I G D) : τ w = finiteRightTranslate I G D t w :=
+      congrFun (LieModuleHom.coe_mk ..) w
+    rw [← hτ, ← map_centralAction, h𝔞 z hz, map_zero]
+  · -- Translations by `D` and by `K` commute.
+    let ρ := (R).comp ((MonoidHom.inl G D).comp K.subtype)
+    let τ : Representation.IntertwiningMap ρ ρ := ⟨finiteRightTranslate I G D t, fun k ↦ by
+      simp only [← rightTranslate_one_mk, ρ, MonoidHom.comp_apply, ← Module.End.mul_eq_comp,
+        ← map_mul]
+      simp⟩
+    have hτ : τ f = finiteRightTranslate I G D t f := by simp [τ]
+    exact hτ ▸ τ.map_mem_isotypicComponent σ hσ
 
 /-- **Every automorphic form has a type**: it lies in the space of forms for some open level, some
 ideal of finite codimension and some finite-dimensional representation of `K`. -/

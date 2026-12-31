@@ -25,8 +25,15 @@ projection to `D` has finite index modulo every open subgroup, as for the princi
 number field, by the finiteness of the class group. Then every function in `S` that is left
 invariant under `Γ` is finite under translation by `D`.
 
+The linear system is solved by one general statement: for an endomorphism `u` of a vector space `M`
+and linear maps `Φ` from `M` to the smooth functions that intertwine `u` with differentiation along
+`X` and vanish on a fixed subspace of finite codimension, translation of `Φ m` by `exp X` is `Φ z`,
+with `z` independent of `Φ`.
+
 ## Main results
 
+* `TauCeti.adelicSmoothFunctions.exists_forall_rightTranslate_mulInvariantExp_eq`: the general
+  statement on translation by `exp X`.
 * `TauCeti.adelicSmoothFunctions.rightTranslate_mem_of_derivedAction_mem`: a finite-dimensional
   space of functions stable under `𝔤` and `K` is stable under `G`.
 * `TauCeti.adelicSmoothFunctions.isGFinite_finiteRightTranslate_of_mem_leftInvariant`: for
@@ -51,10 +58,37 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   {D : Type*} [Group D] [TopologicalSpace D] [ContinuousConstSMul (ConjAct D) D]
-  [LieGroup I ∞ G] {S : Submodule ℂ (adelicSmoothFunctions I G D)} [FiniteDimensional ℂ S]
+  [LieGroup I ∞ G] {S : Submodule ℂ (adelicSmoothFunctions I G D)}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] instLieGroupOne ContMDiffMul.boundarylessManifold
+
+/-- **Integration of right differentiation along `X`.** Let `u` be an endomorphism of a vector space
+`M`, let `N` be a subspace of finite codimension, and let `m : M`. Then there is `z : M` such that
+`R(exp X) (Φ m) = Φ z` for every linear map `Φ` from `M` to the smooth functions that vanishes on
+`N` and intertwines `u` with right differentiation along `X`. The same `z` serves for all `Φ`. -/
+theorem exists_forall_rightTranslate_mulInvariantExp_eq [CompleteSpace E] (X : GroupLieAlgebra I G)
+    {M : Type*} [AddCommGroup M] [Module ℂ M] {N : Submodule ℂ M} (hN : N.CoFG)
+    (u : Module.End ℂ M) (m : M) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    ∃ z : M, ∀ Φ : M →ₗ[ℂ] adelicSmoothFunctions I G D, (∀ a ∈ N, Φ a = 0) →
+      (∀ a, derivedAction I G D (1 ⊗ₜ[ℝ] X) (Φ a) = Φ (u a)) →
+        rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) (Φ m) = Φ z := by
+  intro _
+  obtain ⟨z, hz⟩ := hN.exists_forall_apply_eq_of_hasDerivWithinAt u zero_le_one m
+  refine ⟨z, fun Φ hΦ hu ↦ Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)⟩
+  -- The value of `Φ a` at `x exp(s X)`, as a linear functional of `a`.
+  let φ (s : ℝ) : M →ₗ[ℂ] ℂ :=
+    LinearMap.proj (x * mulInvariantExp (I := I) (G := G) (s • X), t) ∘ₗ
+      (adelicSmoothFunctions I G D).val.toLinearMap ∘ₗ Φ
+  have hφ (s : ℝ) (a : M) : φ s a = (Φ a).val
+      (x * mulInvariantExp (I := I) (G := G) (s • X), t) := by simp [φ]
+  have h := hz φ (fun s _ a ha ↦ by simp [hφ, hΦ a ha]) fun s _ a ↦ by
+    simpa only [hφ, hu] using
+      (hasDerivAt_apply_mul_mulInvariantExp_smul X (Φ a) x t s).hasDerivWithinAt
+  simpa [hφ, mulInvariantExp_zero] using h
+
+variable [FiniteDimensional ℂ S]
 
 /-- **Integration of a finite-dimensional space of functions.** If `S` is finite-dimensional and
 stable under right differentiation along `X`, then it is stable under right translation by
@@ -65,21 +99,11 @@ theorem rightTranslate_mulInvariantExp_mem [CompleteSpace E] {X : GroupLieAlgebr
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
     rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) f ∈ S := by
   intro _
-  obtain ⟨z, hz⟩ := (Submodule.CoFG.of_finite (S := ⊥)).exists_forall_apply_eq_of_hasDerivWithinAt
-    ((derivedAction I G D (1 ⊗ₜ[ℝ] X)).restrict hS) zero_le_one ⟨f, hf⟩
-  suffices rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) f = z by
-    rw [this]
-    exact z.property
-  refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
-  -- The value of `g` at `x exp(s X)`, as a linear functional of `g ∈ S`.
-  let φ (s : ℝ) : S →ₗ[ℂ] ℂ :=
-    LinearMap.proj (x * mulInvariantExp (I := I) (G := G) (s • X), t) ∘ₗ
-      (adelicSmoothFunctions I G D).val.toLinearMap ∘ₗ S.subtype
-  have hφ (s : ℝ) (g : S) : φ s g = g.val.val
-      (x * mulInvariantExp (I := I) (G := G) (s • X), t) := by simp [φ]
-  have h := hz φ (by simp) fun s _ g ↦
-    (hasDerivAt_apply_mul_mulInvariantExp_smul X g.val x t s).hasDerivWithinAt
-  simpa [hφ, mulInvariantExp_zero] using h
+  obtain ⟨z, hz⟩ := exists_forall_rightTranslate_mulInvariantExp_eq (D := D) X
+    (Submodule.CoFG.of_finite (S := ⊥)) ((derivedAction I G D (1 ⊗ₜ[ℝ] X)).restrict hS) ⟨f, hf⟩
+  have h := hz S.subtype (by simp) (by simp)
+  rw [Submodule.subtype_apply, Submodule.subtype_apply] at h
+  exact h ▸ z.property
 
 /-- **A finite-dimensional space of functions stable under `𝔤` and `K` is stable under `G`**, if
 `K` meets every connected component of `G`. -/
