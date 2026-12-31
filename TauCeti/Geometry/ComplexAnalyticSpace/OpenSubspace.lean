@@ -22,20 +22,21 @@ schemes, is built.
 
 The key point is that an open subset `O` of a local model `V(J) ⊆ U` is a local model
 (`TauCeti.closedAnalyticSubspace.exists_isOpenImmersion_toOver_range_eq`): it is `V(J) ∩ U'` for
-an open subset `U' ⊆ U` of `ℂⁿ`, and the inclusion `U' → U` induces an open immersion onto `O` of
-the local model cut out by the restriction of `J` to `U'`
-(`TauCeti.closedAnalyticSubspace.isOpenImmersion_map`). The local-model condition, read through
-open immersions (`TauCeti.isComplexAnalyticSpace_iff_exists_isOpenImmersion`), then passes to the
-source of an open immersion. Nilpotents are kept: the structure sheaf of the open subspace is the
-restriction of that of `X`, not its reduction.
+an open subset `U' ⊆ U` of `ℂⁿ`
+(`TauCeti.closedAnalyticSubspace.exists_range_inclusion_eq_and_range_mapOver_base`), and the
+inclusion `U' → U` induces an open immersion onto `O` of the local model cut out by the restriction
+of `J` to `U'` (`TauCeti.closedAnalyticSubspace.isOpenImmersion_mapOver`). The local-model
+condition, read through open immersions
+(`TauCeti.isComplexAnalyticSpace_iff_exists_isOpenImmersion`), then passes to the source of an open
+immersion. Nilpotents are kept: the structure sheaf of the open subspace is the restriction of that
+of `X`, not its reduction.
 
 ## Main definitions
 
 * `TauCeti.ComplexAnalyticSpace.ofOpenImmersion o`: the source of an open immersion `o` of locally
   ringed spaces into a complex analytic space, as a complex analytic space, with the morphism
   `TauCeti.ComplexAnalyticSpace.ofOpenImmersionHom o` of complex analytic spaces given by `o`.
-  Every open immersion of complex analytic spaces is a monomorphism
-  (`TauCeti.ComplexAnalyticSpace.mono_of_isOpenImmersion`).
+  It is a monomorphism by `TauCeti.ComplexAnalyticSpace.mono_of_mono_hom_left`.
 * `TauCeti.ComplexAnalyticSpace.restrict X V`: the open subspace of `X` on an open subset `V`.
 * `TauCeti.ComplexAnalyticSpace.ofRestrict X V`: its inclusion into `X`, an open immersion
   (`TauCeti.ComplexAnalyticSpace.isOpenImmersion_ofRestrict`) with image `V`
@@ -76,6 +77,22 @@ namespace closedAnalyticSubspace
 variable {n : ℕ} {U : Opens (Fin n → ℂ)}
   (J : Ideal ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) U).presheaf.obj (op ⊤)))
 
+/-- **Shrinking a local model.** An open subset `S` of `U` is the open subset `U' ⊆ U` of `ℂⁿ`
+with the same points, and the morphism of local models induced by the inclusion `U' → U` has as
+image the points of `V(J)` in `S`. -/
+theorem exists_range_inclusion_eq_and_range_mapOver_base {S : Set U} (hS : IsOpen S) :
+    ∃ (U' : Opens (Fin n → ℂ)) (hU' : U' ≤ U), Set.range (Opens.inclusion hU') = S ∧
+      Set.range (mapOver.{u} (J := J) (contMDiff_inclusion hU') le_rfl).left.base =
+        {w | w.down.val ∈ S} := by
+  let U' : Opens (Fin n → ℂ) := ⟨Subtype.val '' S, U.isOpen.isOpenMap_subtypeVal S hS⟩
+  have hU' : U' ≤ U := by
+    rintro _ ⟨y, -, rfl⟩
+    exact y.property
+  have hrange : Set.range (Opens.inclusion hU') = S :=
+    (Set.range_inclusion hU').trans (Subtype.val_injective.preimage_image S)
+  refine ⟨U', hU', hrange, (range_mapOver_base rfl).trans ?_⟩
+  rw [hrange]
+
 /-- **Open subsets of local models are local models.** Every open subset `O` of the local model
 cut out by a finitely generated ideal `J` on `U ⊆ ℂⁿ` is the image of an open immersion over
 `Spec (ULift ℂ)` of the local model cut out by some finitely generated ideal `K` on some open
@@ -89,36 +106,9 @@ theorem exists_isOpenImmersion_toOver_range_eq (hJ : J.FG) (O : Opens (toOver.{u
   -- the open subset `U' ⊆ U`. Then `K` is the restriction of `J` to `U'`, and `O = V(J) ∩ U'`.
   obtain ⟨S, hS, hSO⟩ := isOpen_induced_iff.mp
     (O.isOpen.preimage (continuous_uliftUp : Continuous (ULift.up.{u} : zeroLocus J → _)))
-  let U' : Opens (Fin n → ℂ) := ⟨Subtype.val '' S, U.isOpen.isOpenMap_subtypeVal S hS⟩
-  have hU' : U' ≤ U := by
-    rintro _ ⟨y, -, rfl⟩
-    exact y.property
-  have hrange : Set.range (Opens.inclusion hU') = S :=
-    (Set.range_inclusion hU').trans (Subtype.val_injective.preimage_image S)
-  refine ⟨U', J.map (holomorphicStructureSheaf.precompTop _ _ _ (contMDiff_inclusion hU')),
-    hJ.map _, mapOver (contMDiff_inclusion hU') le_rfl, ?_, ?_⟩
-  · have : LocallyRingedSpace.IsOpenImmersion (map (J := J) (contMDiff_inclusion hU') le_rfl) :=
-      isOpenImmersion_map rfl
-    rw [mapOver_left]
-    -- The local models are only definitionally the universe lifts of the closed subspaces.
-    exact inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
-      (LocallyRingedSpace.uliftMap.{u} (map (J := J) (contMDiff_inclusion hU') le_rfl)))
-  · rw [mapOver_left]
-    ext w
-    refine ⟨?_, fun hw ↦ ?_⟩
-    · rintro ⟨w', rfl⟩
-      have hmem : ((map _ le_rfl).base w'.down).val ∈ Set.range (Opens.inclusion hU') :=
-        ⟨w'.down.val, rfl⟩
-      rw [hrange] at hmem
-      -- On points, the universe lift is `ULift.map`.
-      exact (LocallyRingedSpace.uliftMap_base_apply (map _ le_rfl) w'.down).symm ▸
-        (Set.ext_iff.mp hSO ((map _ le_rfl).base w'.down)).mp hmem
-    · have hw' : w.down.val ∈ Set.range (Opens.inclusion hU') := by
-        rw [hrange]
-        exact (Set.ext_iff.mp hSO w.down).mpr hw
-      obtain ⟨z, hz⟩ := (range_map_base (hf := contMDiff_inclusion hU') rfl).ge hw'
-      exact ⟨ULift.up z,
-        (LocallyRingedSpace.uliftMap_base_apply (map _ le_rfl) z).trans (congrArg ULift.up hz)⟩
+  obtain ⟨U', hU', -, hm⟩ := exists_range_inclusion_eq_and_range_mapOver_base.{u} J hS
+  exact ⟨U', _, hJ.map _, mapOver (contMDiff_inclusion hU') le_rfl, isOpenImmersion_mapOver rfl,
+    hm.trans (Set.ext fun w ↦ Set.ext_iff.mp hSO w.down)⟩
 
 end closedAnalyticSubspace
 
@@ -208,12 +198,6 @@ instance isOpenImmersion_ofOpenImmersionHom :
   inferInstanceAs (LocallyRingedSpace.IsOpenImmersion o)
 
 end OfOpenImmersion
-
-/-- An open immersion of complex analytic spaces is a monomorphism. -/
-instance mono_of_isOpenImmersion {X Y : ComplexAnalyticSpace.{u}} {f : Y ⟶ X}
-    [LocallyRingedSpace.IsOpenImmersion f.hom.left] : Mono f :=
-  (IsComplexAnalyticSpace.ι ⋙ Over.forget _).mono_of_mono_map
-    (inferInstanceAs (Mono f.hom.left))
 
 variable (X : ComplexAnalyticSpace.{u}) (V : Opens X.obj.left)
 

@@ -18,7 +18,8 @@ presheafed-space criterion `AlgebraicGeometry.PresheafedSpace.epi_of_base_surjec
 We also record left/right cancellation of global-section maps of an isomorphism
 (`iso_inv_c_app_top_comp_hom`, `iso_hom_c_app_top_comp_inv`) and stalk locality inherited from a
 factorization by its second factor (`isLocalHom_stalkMap_of_comp_eq`), and by its first factor when
-the second is surjective on stalks (`isLocalHom_stalkMap_of_comp_eq_of_surjective`). If the stalk
+the second is surjective on stalks (`isLocalHom_stalkMap_of_comp_eq_of_surjective`). The stalk map
+of a composite is computed on germs by `stalkMap_comp_apply`. If the stalk
 map of `g` at `f x` is surjective, that of `f ≫ g` at `x` is surjective and every germ killed by the
 latter is killed by the former, then the stalk map of `f` at `x` is bijective
 (`stalkMap_bijective_of_comp`). In a commutative square `l ≫ f = g ≫ j` in which the stalk maps of
@@ -120,6 +121,14 @@ theorem isLocalHom_stalkMap_of_comp_eq_of_surjective {X Y Z : LocallyRingedSpace
   obtain ⟨b, rfl⟩ := hg a
   exact (hloc.map_nonunit b ha).map _
 
+/-- The stalk map of a composite `f ≫ g`, applied to a germ, is the stalk map of `g` followed by
+that of `f`. -/
+theorem stalkMap_comp_apply {X Y Z : LocallyRingedSpace.{_}} (f : X ⟶ Y) (g : Y ⟶ Z) (x : X)
+    (b : Z.presheaf.stalk ((f ≫ g).base x)) :
+    (f ≫ g).stalkMap x b = f.stalkMap x (g.stalkMap (f.base x) b) := by
+  rw [stalkMap_comp]
+  exact CommRingCat.comp_apply _ _ b
+
 /-- Let `f : X ⟶ Y` and `g : Y ⟶ Z` be morphisms of locally ringed spaces and `x` a point of `X`.
 If the stalk map of `g` at `f x` is surjective, the stalk map of `f ≫ g` at `x` is surjective,
 and every germ killed by the stalk map of `f ≫ g` at `x` is killed by that of `g` at `f x`, then
@@ -129,9 +138,8 @@ theorem stalkMap_bijective_of_comp {X Y Z : LocallyRingedSpace.{_}} (f : X ⟶ Y
     (hfg : Function.Surjective ((f ≫ g).stalkMap x))
     (hker : ∀ b, (f ≫ g).stalkMap x b = 0 → g.stalkMap (f.base x) b = 0) :
     Function.Bijective (f.stalkMap x) := by
-  have e (b) : f.stalkMap x (g.stalkMap (f.base x) b) = (f ≫ g).stalkMap x b := by
-    rw [stalkMap_comp]
-    exact (CommRingCat.comp_apply _ _ b).symm
+  have e (b) : f.stalkMap x (g.stalkMap (f.base x) b) = (f ≫ g).stalkMap x b :=
+    (stalkMap_comp_apply f g x b).symm
   refine ⟨(injective_iff_map_eq_zero (f.stalkMap x).hom).mpr fun a ha ↦ ?_, fun c ↦ ?_⟩
   · -- a germ killed by `f` comes from a germ killed by `f ≫ g`, hence killed by `g`
     obtain ⟨b, rfl⟩ := hg a
