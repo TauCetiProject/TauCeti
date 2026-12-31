@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
+import TauCeti.LinearAlgebra.RootSystem.Basic
 
 /-!
 # Weight spaces of a system of root groups
@@ -83,20 +84,12 @@ private theorem adjointWeightSpace_option_elim (k : Option ι) :
         fun i ↦ LinearMap.range (Derivation.dualCotangentMap (D.rootHom i).hom) := by
   -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
   let := Classical.decEq (SplitTorus.characterGroup (ULift.{u} (Fin r)))
-  have hinj : Function.Injective fun k : Option ι ↦
-      k.elim (1 : SplitTorus.characterGroup (ULift.{u} (Fin r))) fun i ↦ .ofAdd (P.root i) :=
-    Option.injective_iff.mpr ⟨Multiplicative.ofAdd.injective.comp P.root.injective, by
-      rintro ⟨i, hi⟩
-      exact P.ne_zero i (Multiplicative.ofAdd.injective hi)⟩
   have hind := (Derivation.isInternal_adjointWeightSpace T.coordinateMap.hom).submodule_iSupIndep
-  have hone : LinearMap.range (Derivation.dualCotangentMap T.coordinateMap.hom) ≤
-      Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
-    simpa only [BialgHom.id_comp] using
-      T.coordinateMap.hom.range_dualCotangentMap_le_adjointWeightSpace_one (.id R _)
   have htop := (iSup_option_elim _ _).trans D.range_sup_iSup_range_eq_top
-  refine (congrFun (((hind.comp hinj).le_iff_eq_of_iSup_eq_top htop).mp ?_) k).symm
+  refine (congrFun (((hind.comp P.option_elim_ofAdd_root_injective).le_iff_eq_of_iSup_eq_top
+    htop).mp ?_) k).symm
   rintro (_ | i)
-  · exact hone
+  · exact T.coordinateMap.hom.range_dualCotangentMap_self_le_adjointWeightSpace_one
   · exact (D.hasConjugationWeight i).range_dualCotangentMap_le
 
 /-- **The root space of `α_i` is the image of the differential of the root group `x_i`.** -/
