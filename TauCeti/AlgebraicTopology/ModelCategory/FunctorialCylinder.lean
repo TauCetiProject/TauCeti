@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.PullbackObjObj
 public import Mathlib.CategoryTheory.Quotient
 public import TauCeti.CategoryTheory.Presentable.AdjointFunctorTheorems
 
+import TauCeti.CategoryTheory.Functor.Basic
+
 /-!
 # Exact functorial cylinders and their homotopy categories
 
@@ -38,6 +40,13 @@ universe w v u
 
 open CategoryTheory CategoryTheory.Limits
 
+/-- The boundary of a cylinder consists of two copies of the input object. -/
+@[simps]
+noncomputable abbrev TauCeti.boundaryFunctor (C : Type u) [Category.{v} C] [HasBinaryCoproducts C] :
+    C ⥤ C where
+  obj X := X ⨿ X
+  map f := coprod.map f f
+
 namespace HomotopicalAlgebra.Precylinder
 
 variable {C : Type u} [Category.{v} C] (P : Precylinder (𝟭 C))
@@ -47,19 +56,20 @@ variable {C : Type u} [Category.{v} C] (P : Precylinder (𝟭 C))
 abbrev app (X : C) : Precylinder X :=
   P.map ((evaluation C C).obj X)
 
+@[reassoc (attr := simp)]
+theorem i₀_app_π_app (X : C) : P.i₀.app X ≫ P.π.app X = 𝟙 X :=
+  (P.app X).i₀_π
+
+@[reassoc (attr := simp)]
+theorem i₁_app_π_app (X : C) : P.i₁.app X ≫ P.π.app X = 𝟙 X :=
+  (P.app X).i₁_π
+
 section Exact
 
 variable [HasBinaryCoproducts C]
 
-/-- The boundary of a cylinder consists of two copies of the input object. -/
-@[simps]
-noncomputable abbrev boundaryFunctor (C : Type u) [Category.{v} C] [HasBinaryCoproducts C] :
-    C ⥤ C where
-  obj X := X ⨿ X
-  map f := coprod.map f f
-
 /-- The two endpoints together as a natural transformation. -/
-noncomputable def boundary : boundaryFunctor C ⟶ P.I where
+noncomputable def boundary : TauCeti.boundaryFunctor C ⟶ P.I where
   app X := (P.app X).i
   naturality X Y f := by
     apply coprod.hom_ext
@@ -106,6 +116,10 @@ variable {X Y : C}
 theorem homotopyRel_iff (f g : X ⟶ Y) :
     P.homotopyRel f g ↔ Nonempty ((P.app X).LeftHomotopy f g) := Iff.rfl
 
+@[simp]
+theorem homotopyRel_refl (f : X ⟶ Y) : P.homotopyRel f f :=
+  (P.homotopyRel_iff f f).2 ⟨LeftHomotopy.refl (P.app X) f⟩
+
 instance : P.homotopyRel.IsStableUnderPostcomp where
   comp_right k h := h.map fun H => H.postcomp k
 
@@ -138,13 +152,7 @@ theorem homotopyEquivalences_iff_exists_inverse (f : X ⟶ Y) :
     P.homotopyEquivalences f ↔ ∃ g : Y ⟶ X,
       Relation.EqvGen (fun a b : X ⟶ X => P.homotopyRel a b) (f ≫ g) (𝟙 X) ∧
       Relation.EqvGen (fun a b : Y ⟶ Y => P.homotopyRel a b) (g ≫ f) (𝟙 Y) := by
-  simp only [homotopyEquivalences_iff, ← homotopyClass_eq_iff, Functor.map_comp, (Q).map_id]
-  constructor
-  · intro h
-    obtain ⟨g, hg⟩ := (Q).map_surjective (inv ((Q).map f))
-    exact ⟨g, by rw [hg, IsIso.hom_inv_id], by rw [hg, IsIso.inv_hom_id]⟩
-  · rintro ⟨g, hfg, hgf⟩
-    exact ⟨⟨(Q).map g, hfg, hgf⟩⟩
+  simp only [homotopyEquivalences_iff, Functor.isIso_map_iff_exists_inverse, homotopyClass_eq_iff]
 
 -- A quotient object is the single-field wrapper around its underlying object.
 -- Thus applying the quotient functor to W.as recovers W by structure eta.
