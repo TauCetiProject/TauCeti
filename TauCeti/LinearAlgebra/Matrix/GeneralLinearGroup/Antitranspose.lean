@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.Antitranspose
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Reversal
 
 /-!
 # The antitranspose on the general linear group
 
 The antitranspose of a square matrix, its reflection in the antidiagonal (`Matrix.antitranspose`),
 reverses products, so over a commutative semiring `R` it preserves invertibility and restricts to
-an anti-involution of `GLₘ(R)`. If `R` is a ring, then on the upper-unitriangular group it is the
-inverse followed by the reversal `TauCeti.UpperUnitriangularGroup.reversal`.
+an anti-involution of `GLₘ(R)`. Its values on the upper-unitriangular group are given by
+`TauCeti.UpperUnitriangularGroup.antitranspose_coe`.
 
 ## Main definitions
 
@@ -25,13 +25,9 @@ inverse followed by the reversal `TauCeti.UpperUnitriangularGroup.reversal`.
 * `Matrix.GeneralLinearGroup.antitranspose_antitranspose`: it is an involution.
 * `Matrix.GeneralLinearGroup.antitranspose_mul`: it reverses products.
 * `Matrix.GeneralLinearGroup.antitranspose_inv`: it commutes with inversion.
-* `Matrix.GeneralLinearGroup.antitranspose_coe_upperUnitriangularGroup`: its values on the
-  upper-unitriangular group.
 -/
 
 public section
-
-open TauCeti
 
 namespace Matrix.GeneralLinearGroup
 
@@ -70,11 +66,5 @@ theorem antitranspose_one : antitranspose (1 : GL (Fin m) R) = 1 :=
 @[simp]
 theorem antitranspose_inv (g : GL (Fin m) R) : antitranspose g⁻¹ = (antitranspose g)⁻¹ :=
   eq_inv_of_mul_eq_one_right <| by rw [← antitranspose_mul, inv_mul_cancel, antitranspose_one]
-
-/-- On an upper-unitriangular matrix `u` the antitranspose is the reversal of `u⁻¹`. -/
-theorem antitranspose_coe_upperUnitriangularGroup {R : Type*} [CommRing R]
-    (u : upperUnitriangularGroup (Fin m) R) :
-    antitranspose (u : GL (Fin m) R) = UpperUnitriangularGroup.reversal R m u⁻¹ :=
-  Units.ext (by rw [UpperUnitriangularGroup.coe_reversal_eq_antitranspose]; simp)
 
 end Matrix.GeneralLinearGroup

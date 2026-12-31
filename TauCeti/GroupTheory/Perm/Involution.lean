@@ -26,8 +26,8 @@ It also shows that a permutation `p` of `Fin m` is an involution if `p (i + 1) =
   the identity, a transposition, a double transposition or a triple transposition.
 * `Equiv.Perm.apply_apply_eq_of_forall_lt_or_add_one_eq`: a permutation of `Fin m` whose descents
   are descents by one is an involution.
-* `Equiv.Perm.apply_eq_of_forall_lt_or_add_one_eq`: a tuple which is constant along the descents
-  of such a permutation is invariant under it.
+* `Equiv.Perm.apply_apply_eq_apply_of_forall_lt_or_add_one_eq`: a tuple which is constant
+  along the descents of such a permutation is invariant under it.
 -/
 
 public section
@@ -140,7 +140,7 @@ theorem apply_apply_eq_of_forall_lt_or_add_one_eq
 
 /-- Let `p` be a permutation of `Fin m` each of whose steps is an ascent or a descent by one. If a
 tuple is constant along the descents of `p`, then it is invariant under `p`. -/
-theorem apply_eq_of_forall_lt_or_add_one_eq
+theorem apply_apply_eq_apply_of_forall_lt_or_add_one_eq
     (h : ∀ i j : Fin m, (i : ℕ) + 1 = j → p i < p j ∨ (p j : ℕ) + 1 = p i)
     (hc : ∀ i j : Fin m, (i : ℕ) + 1 = j → (p j : ℕ) + 1 = p i → c j = c i) (i : Fin m) :
     c (p i) = c i :=

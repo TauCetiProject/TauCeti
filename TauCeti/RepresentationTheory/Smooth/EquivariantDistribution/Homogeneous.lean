@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Basic
 public import Mathlib.Topology.Algebra.Group.OpenMapping
 import TauCeti.RepresentationTheory.RelativeNorm
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # Equivariant distributions on a homogeneous space
@@ -72,7 +73,8 @@ section Indicator
 
 variable (k : Type*) {X : Type*} [CommRing k] [TopologicalSpace X] [T2Space X]
 
-/-- The indicator function of a compact open set, as a test function. -/
+/-- Shorthand for `LocallyConstant.compactOpenIndicator C 1` as a test function, in the form used by
+`TauCeti.compactlySupportedRep_apply_compactOpenIndicator`. -/
 private noncomputable def openIndicator (C : CompactOpens X) : compactlySupported k X k :=
   ⟨compactOpenIndicator C 1, compactOpenIndicator_mem_compactlySupported C 1⟩
 
@@ -93,14 +95,14 @@ section Indicator
 
 /-- The compact open set `K • x`, for a compact open subgroup `K`. -/
 private def orbitOpens (K : OpenSubgroup H) (hK : IsCompact (K : Set H)) (x : X) :
-    CompactOpens X where
-  carrier := (· • x) '' (K : Set H)
-  isCompact' := hK.image (continuous_id.smul continuous_const)
-  isOpen' := isOpenMap_smul_of_sigmaCompact x _ K.isOpen
+    CompactOpens X :=
+  (K.toCompactOpens hK).map (· • x) (continuous_id.smul continuous_const)
+    (isOpenMap_smul_of_sigmaCompact x)
 
 private theorem mem_orbitOpens {K : OpenSubgroup H} {hK : IsCompact (K : Set H)} {x y : X} :
-    y ∈ orbitOpens K hK x ↔ ∃ h ∈ K, h • x = y :=
-  Iff.rfl
+    y ∈ orbitOpens K hK x ↔ ∃ h ∈ K, h • x = y := by
+  rw [orbitOpens, ← SetLike.mem_coe, CompactOpens.coe_map, OpenSubgroup.coe_toCompactOpens]
+  exact mem_image _ _ _
 
 private theorem self_mem_orbitOpens (K : OpenSubgroup H) (hK : IsCompact (K : Set H)) (x : X) :
     x ∈ orbitOpens K hK x :=
@@ -209,12 +211,14 @@ private theorem orbitIndicator_mem_span_sup [CharZero k] {K₁ K₂ : OpenSubgro
   have hD : eigendistributionKer X χ ≤ M := le_sup_right
   have h₁ : orbitIndicator k (K₂ ⊓ K₃) hK x ∈ M := by
     obtain ⟨a, b, ha, -, h'⟩ := exists_smul_orbitIndicator_sub_mem hK₂ hχ₂
-      (C := orbitOpens _ hK x) (self_mem_orbitOpens _ hK x) fun y ⟨g, hg, h'⟩ ↦ ⟨g, hg.1, h'⟩
+      (C := orbitOpens _ hK x) (self_mem_orbitOpens _ hK x) fun y hy ↦
+        (mem_orbitOpens.1 hy).imp fun g ⟨hg, h'⟩ ↦ ⟨hg.1, h'⟩
     refine (M.smul_mem_iff ha).1 ((M.sub_mem_iff_right (M.smul_mem b ?_)).1 (hD h'))
     exact Submodule.mem_sup_left (Submodule.mem_span_singleton_self _)
   have h₂ : orbitIndicator k K₃ hK₃ x ∈ M := by
     obtain ⟨a, b, -, hb, h'⟩ := exists_smul_orbitIndicator_sub_mem hK₃ hχ₃
-      (C := orbitOpens _ hK x) (self_mem_orbitOpens _ hK x) fun y ⟨g, hg, h'⟩ ↦ ⟨g, hg.2, h'⟩
+      (C := orbitOpens _ hK x) (self_mem_orbitOpens _ hK x) fun y hy ↦
+        (mem_orbitOpens.1 hy).imp fun g ⟨hg, h'⟩ ↦ ⟨hg.2, h'⟩
     exact (M.smul_mem_iff hb).1 ((M.sub_mem_iff_left (M.smul_mem a h₁)).1 (hD h'))
   have h₃ : compactlySupportedRep k H X k h (orbitIndicator k K₃ hK₃ x) =
       orbitIndicator k K₁ hK₁ (h • x) :=
@@ -252,15 +256,11 @@ private theorem mem_span_orbitIndicator_sup (hχ : IsSmoothCharacter χ) {K : Op
   let o : X → O := Quotient.mk _
   have ho {y z : X} : o y = o z ↔ ∃ h ∈ L, h • z = y :=
     Quotient.eq.trans ⟨fun ⟨h, h'⟩ ↦ ⟨h, h.property, h'⟩, fun ⟨h, hh, h'⟩ ↦ ⟨⟨h, hh⟩, h'⟩⟩
-  have hfin : (o '' tsupport f.val).Finite := by
-    refine (mem_compactlySupported.1 f.property).isCompact.induction_on
-      (p := fun s ↦ (o '' s).Finite) (by simp) (fun s t hst ht ↦ ht.subset (image_mono hst))
-      (fun s t hs ht ↦ by rw [image_union]; exact hs.union ht) fun y _ ↦ ?_
-    refine ⟨orbitOpens L hL y, mem_nhdsWithin_of_mem_nhds
-      ((orbitOpens L hL y).isOpen.mem_nhds (self_mem_orbitOpens L hL y)), ?_⟩
-    refine (finite_singleton (o y)).subset ?_
-    rintro _ ⟨z, hz, rfl⟩
-    exact ho.2 hz
+  have hoc : IsLocallyConstant o := (IsLocallyConstant.iff_exists_open o).2 fun y ↦
+    ⟨orbitOpens L hL y, (orbitOpens L hL y).isOpen, self_mem_orbitOpens L hL y,
+      fun _ hz ↦ ho.2 (mem_orbitOpens.1 hz)⟩
+  have hfin : (o '' tsupport f.val).Finite :=
+    hoc.finite_image_of_isCompact (mem_compactlySupported.1 f.property).isCompact
   have hf : f = ∑ q ∈ hfin.toFinset, f.val q.out • orbitIndicator k L hL q.out := by
     refine compactlySupported.ext fun y ↦ ?_
     have hy (q : O) : (∃ h ∈ L, h • q.out = y) ↔ o y = q := by
@@ -354,7 +354,7 @@ theorem sub_congrLeftₗ_mem_eigendistributionKer_of_isPretransitive {τ : X ≃
       rw [hC, hC, hττ, and_comm]
     simp only [compactlySupported.congrLeftₗ_apply, hz, e, openIndicator_apply, hzC]
   obtain ⟨a, b, -, hb, h⟩ := exists_smul_orbitIndicator_sub_mem hK (fun h hh ↦ hKχ hh) (C := C)
-    ((hC x).2 ⟨hxO, by rwa [hx]⟩) fun y hy ↦ hy.1
+    ((hC x).2 ⟨hxO, by rwa [hx]⟩) fun y hy ↦ mem_orbitOpens.1 hy.1
   -- the functions `f` with `f - f ∘ τ` in the kernel form a subspace containing `e` and the kernel
   let S : Submodule k (compactlySupported k X k) := (eigendistributionKer X χ).comap
     (LinearMap.id - (compactlySupported.congrLeftₗ k k τ).toLinearMap)

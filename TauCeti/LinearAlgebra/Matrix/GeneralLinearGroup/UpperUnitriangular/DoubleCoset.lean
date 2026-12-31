@@ -29,21 +29,23 @@ So the corner ranks of `g` and these minors together separate the double cosets 
 
 ## Main definitions
 
-* `TauCeti.bruhatPerm g`: the permutation `w` with `g ∈ N P_w D N`.
+* `Matrix.GeneralLinearGroup.bruhatPerm g`: the permutation `w` with `g ∈ N P_w D N`.
 
 ## Main results
 
-* `TauCeti.exists_eq_mul_permutationGL_mul_diagGL_mul`: the normal form `g = u P_w D u'`.
+* `Matrix.GeneralLinearGroup.exists_eq_mul_permutationGL_mul_diagGL_mul`: the normal form
+  `g = u P_w D u'`.
 * `TauCeti.principalMinor_permutationGL_inv_mul`: the leading principal minors of
   `P_w⁻¹ (u P_w D u')` are the products of the leading entries of `D`.
-* `TauCeti.bruhatPerm_eq_iff`: `bruhatPerm g = w` if and only if `g` lies in the Bruhat double coset
-  of `P_w`.
-* `TauCeti.bruhatPerm_eq_of_cornerRank_eq`: the corner ranks determine `w`.
-* `TauCeti.bruhatPerm_mul_mul`: `bruhatPerm` is constant on the double cosets of the group of
-  invertible upper triangular matrices.
-* `TauCeti.bruhatPerm_mul_permutationGL_mul_diagGL_mul`: its value on a normal form.
-* `TauCeti.exists_eq_mul_mul_of_cornerRank_eq_of_principalMinor_eq`: corner ranks and leading
-  principal minors separate the double cosets of `N`.
+* `Matrix.GeneralLinearGroup.bruhatPerm_eq_iff`: `bruhatPerm g = w` if and only if `g` lies
+  in the Bruhat double coset of `P_w`.
+* `Matrix.GeneralLinearGroup.bruhatPerm_eq_of_cornerRank_eq`: the corner ranks determine `w`.
+* `Matrix.GeneralLinearGroup.bruhatPerm_mul_mul`: `bruhatPerm` is constant on the double
+  cosets of the group of invertible upper triangular matrices.
+* `Matrix.GeneralLinearGroup.bruhatPerm_mul_permutationGL_mul_diagGL_mul`: its value on a normal
+  form.
+* `Matrix.GeneralLinearGroup.exists_eq_mul_mul_of_cornerRank_eq_of_principalMinor_eq`: corner
+  ranks and leading principal minors separate the double cosets of `N`.
 -/
 
 public section
@@ -106,6 +108,12 @@ theorem principalMinor_permutationGL_inv_mul [LocallyFiniteOrderBot ι] (w : Equ
 
 end CommRing
 
+end TauCeti
+
+namespace Matrix.GeneralLinearGroup
+
+open TauCeti
+
 section Field
 
 variable {k : Type*} [Field k] {n : ℕ}
@@ -127,7 +135,7 @@ theorem exists_eq_mul_permutationGL_mul_diagGL_mul (g : GL (Fin n) k) :
   simpa [mul_assoc] using this
 
 /-- The permutation `w` in the Bruhat normal form `g = u P_w D u'`. It is unique; see
-`TauCeti.bruhatPerm_eq_iff`. -/
+`Matrix.GeneralLinearGroup.bruhatPerm_eq_iff`. -/
 noncomputable def bruhatPerm (g : GL (Fin n) k) : Equiv.Perm (Fin n) :=
   (exists_eq_mul_permutationGL_mul_diagGL_mul g).choose
 
@@ -231,4 +239,4 @@ theorem exists_eq_mul_mul_of_cornerRank_eq_of_principalMinor_eq {g h : GL (Fin n
 
 end Field
 
-end TauCeti
+end Matrix.GeneralLinearGroup

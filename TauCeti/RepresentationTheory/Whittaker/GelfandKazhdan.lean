@@ -14,6 +14,7 @@ import TauCeti.GroupTheory.Perm.Involution
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.CornerRank
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DoubleCoset
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Reversal
 import TauCeti.LinearAlgebra.Matrix.Rank.Continuous
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Involution
@@ -67,7 +68,7 @@ The proof applies the criterion `TauCeti.sub_congrLeftₗ_mem_eigendistributionK
 
 public section
 
-open Finset Matrix MulAction Representation ValuativeRel
+open Finset Matrix Matrix.GeneralLinearGroup MulAction Representation ValuativeRel
 
 namespace TauCeti
 
@@ -155,7 +156,8 @@ private theorem antitranspose_monomial_eq (hψ : ψ ≠ 1) {w : Equiv.Perm (Fin 
       omega
     · exact .inl (by rwa [hpv, hpv, Fin.rev_lt_rev])
   have hp := Equiv.Perm.apply_apply_eq_of_forall_lt_or_add_one_eq hstep
-  have hd := Equiv.Perm.apply_eq_of_forall_lt_or_add_one_eq (c := fun i ↦ d (w.symm i)) hstep
+  have hd := Equiv.Perm.apply_apply_eq_apply_of_forall_lt_or_add_one_eq
+    (c := fun i ↦ d (w.symm i)) hstep
     fun i j hij h' ↦ (symm_add_one_eq_of_lt hψ h i j hij <| Fin.lt_def.2 <| by
       simp only [hpv, Fin.val_rev] at h'
       omega).2
@@ -260,8 +262,7 @@ private theorem antitranspose_smul (p : N × N) (g : GL (Fin (n + 1)) F) :
       prodReversal p • GeneralLinearGroup.antitranspose g := by
   simp only [prod_smul_def, prodReversal, GeneralLinearGroup.antitranspose_mul,
     GeneralLinearGroup.antitranspose_inv,
-    GeneralLinearGroup.antitranspose_coe_upperUnitriangularGroup, map_inv, Subgroup.coe_inv,
-    inv_inv, mul_assoc]
+    UpperUnitriangularGroup.antitranspose_coe, map_inv, Subgroup.coe_inv, inv_inv, mul_assoc]
 
 private theorem rankSum_antitranspose (g : GL (Fin (n + 1)) F) :
     rankSum (GeneralLinearGroup.antitranspose g) = rankSum g := by
