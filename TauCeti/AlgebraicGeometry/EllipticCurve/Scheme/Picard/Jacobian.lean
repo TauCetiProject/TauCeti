@@ -471,7 +471,7 @@ private theorem jacobianPointOfPicZero_jacobianPointPicZero
 /-- **`K`-points of the Jacobian of an elliptic curve are `Pic⁰` of the projective model.** For an
 elliptic Weierstrass curve `W` over `K`, this sends a `K`-point of the Jacobian to its line-bundle
 class; addition of points becomes tensor product of line bundles. -/
-@[expose] noncomputable def jacobianPointsPicZeroAddEquiv :
+noncomputable def jacobianPointsPicZeroAddEquiv :
     (jacobian (W.projModel ↘ Spec (.of K))).Points K ≃+
       LineBundleClass.picZero K W.projModel where
   toFun P := W.jacobianPointPicZero (pointsAsOverMkId P)
