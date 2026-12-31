@@ -37,6 +37,8 @@ The quadratic bound for eventwise close measures is adapted from B. Braams, `lea
   integral of `InformationTheory.klFun ∘ h`.
 * `MeasureTheory.Measure.klDiv_le_ofReal_sq_mul_measure_univ_of_abs_measureReal_sub_le`: finite
   measures with `|μ A - ν A| ≤ δ ν A` for all measurable `A` have `klDiv μ ν ≤ δ² ν univ`.
+* `TauCeti.absolutelyContinuous_of_mul_klDiv_add_mul_klDiv_ne_top`: if a combination of `klDiv μ ν`
+  and `klDiv μ ρ` with nonzero coefficients is finite, then `μ ≪ ν` and `μ ≪ ρ`.
 * `TauCeti.integrable_llr_of_ae_le`: for finite measures `μ ≪ ν`, the log-likelihood ratio
   `llr μ ν` is `μ`-integrable as soon as it is bounded above by a `μ`-integrable function.
 * `TauCeti.klDiv_ne_top_of_le_smul`: for finite measures with `μ ≤ c • ν`, the relative entropy
@@ -162,6 +164,14 @@ namespace TauCeti
 open Real
 
 variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {g : α → ℝ}
+
+/-- If a combination of the relative entropies of `μ` with respect to `ν` and `ρ` with nonzero
+coefficients is finite, then `μ` is absolutely continuous with respect to both. -/
+theorem absolutelyContinuous_of_mul_klDiv_add_mul_klDiv_ne_top {ρ : Measure α} {c d : ℝ≥0∞}
+    (hc : c ≠ 0) (hd : d ≠ 0) (h : c * klDiv μ ν + d * klDiv μ ρ ≠ ∞) : μ ≪ ν ∧ μ ≪ ρ := by
+  obtain ⟨h₁, h₂⟩ := ENNReal.add_ne_top.mp h
+  refine ⟨not_not.mp fun hac ↦ h₁ ?_, not_not.mp fun hac ↦ h₂ ?_⟩ <;>
+    rw [klDiv_of_not_ac hac, ENNReal.mul_top ‹_›]
 
 /-- For finite measures `μ ≪ ν`, an integrable upper bound on the log-likelihood ratio
 `llr μ ν` makes it integrable. Its negative part needs no hypothesis: `log t ≥ 1 - t⁻¹` bounds it

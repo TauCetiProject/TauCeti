@@ -8,6 +8,7 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.InformationTheory.RenyiDivergence.RenyiMeasure
+import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
@@ -34,10 +35,12 @@ attained. If they are mutually singular, every term is `∞`.
 * `TauCeti.mul_llr_add_mul_llr_ae_eq`: the compensation identity for log-likelihood ratios.
 * `TauCeti.mul_klDiv_add_mul_klDiv`: the compensation identity.
 * `TauCeti.mul_renyiDiv_eq_iInf_klDiv`: the variational formula.
-* `TauCeti.mul_klDiv_renyiMeasure_add_mul_klDiv_renyiMeasure`: the infimum is attained at the Rényi
-  measure. `TauCeti.klDiv_renyiMeasure_left_ne_top` and `TauCeti.klDiv_renyiMeasure_right_ne_top`
-  say that both relative entropies are finite there.
-* `TauCeti.mul_klDiv_add_mul_klDiv_eq_mul_renyiDiv_iff`: it is attained nowhere else.
+* `TauCeti.mul_klDiv_renyiMeasure_add_mul_klDiv_renyiMeasure`: if `D_a(μ ‖ ν) ≠ ∞`, the infimum is
+  attained at the Rényi measure. Under the same hypothesis,
+  `TauCeti.klDiv_renyiMeasure_left_ne_top` and `TauCeti.klDiv_renyiMeasure_right_ne_top` say that
+  both relative entropies are finite there.
+* `TauCeti.mul_klDiv_add_mul_klDiv_eq_mul_renyiDiv_iff`: if `D_a(μ ‖ ν) ≠ ∞`, it is attained
+  nowhere else.
 * `TauCeti.measure_true_mul_renyiDiv_eq_iInf_klDiv`: the variational formula for the joint law of a
   random hypothesis with prior `π` on `Bool` and an observation.
 
@@ -66,13 +69,13 @@ variable {X : Type*} [MeasurableSpace X] {μ ν ξ : Measure X} {a : ℝ}
 
 /-- **Compensation identity for log-likelihood ratios.** If `ξ` is absolutely continuous with
 respect to both `μ` and `ν`, the weighted sum of its log-likelihood ratios is the log-likelihood
-ratio with respect to the Rényi measure, up to the constant `(1 - a) D_a(μ' ‖ ν')`, where
-`μ' = (μ univ)⁻¹ • μ` and `ν' = (ν univ)⁻¹ • ν` are the normalizations of `μ` and `ν`. -/
+ratio with respect to the Rényi measure, up to the constant `renyiMeasureExponent a μ ν`. This is
+`(1 - a) D_a(μ' ‖ ν')`, where `μ' = (μ univ)⁻¹ • μ` and `ν' = (ν univ)⁻¹ • ν` are the normalizations
+of `μ` and `ν`. -/
 theorem mul_llr_add_mul_llr_ae_eq [SigmaFinite μ] [SigmaFinite ν] [SigmaFinite ξ] (ha₀ : 0 ≤ a)
     (ha₁ : a ≤ 1) (hξμ : ξ ≪ μ) (hξν : ξ ≪ ν) :
     (fun x ↦ a * llr ξ μ x + (1 - a) * llr ξ ν x) =ᵐ[ξ]
-      fun x ↦ llr ξ (renyiMeasure a μ ν) x +
-        (1 - a) * (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal := by
+      fun x ↦ llr ξ (renyiMeasure a μ ν) x + renyiMeasureExponent a μ ν := by
   have := sigmaFinite_renyiMeasure (μ := μ) (ν := ν) ha₀ ha₁
   have hμ := Measure.absolutelyContinuous_self_add μ ν
   have hν := Measure.absolutelyContinuous_add_self μ ν
@@ -80,11 +83,10 @@ theorem mul_llr_add_mul_llr_ae_eq [SigmaFinite μ] [SigmaFinite ν] [SigmaFinite
   -- The density of the Rényi measure relative to `μ + ν` gives its log-likelihood ratio.
   have hρ : ∀ᵐ x ∂ξ, llr (renyiMeasure a μ ν) (μ + ν) x =
       a * llr μ (μ + ν) x + (1 - a) * llr ν (μ + ν) x +
-        (1 - a) * (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal := by
+        renyiMeasureExponent a μ ν := by
     have hd := Measure.rnDeriv_withDensity (μ + ν) (f := fun x ↦
       μ.rnDeriv (μ + ν) x ^ a * ν.rnDeriv (μ + ν) x ^ (1 - a) *
-        ENNReal.ofReal (Real.exp ((1 - a) *
-          (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal))) (by fun_prop)
+        ENNReal.ofReal (Real.exp (renyiMeasureExponent a μ ν))) (by fun_prop)
     rw [← renyiMeasure_def] at hd
     filter_upwards [hξ.ae_le hd, hξμ.ae_le (Measure.toReal_rnDeriv_pos hμ),
       hξν.ae_le (Measure.toReal_rnDeriv_pos hν)] with x hx hp₀ hq₀
@@ -96,15 +98,6 @@ theorem mul_llr_add_mul_llr_ae_eq [SigmaFinite μ] [SigmaFinite ν] [SigmaFinite
     llr_add_llr (absolutelyContinuous_renyiMeasure a hξμ hξν) hξ] with x hx h₁ h₂ h₃
   simp only [Pi.add_apply] at h₁ h₂ h₃
   linear_combination a * h₁ + (1 - a) * h₂ - h₃ + hx
-
-/-- If a positive combination of the relative entropies of `ξ` with respect to `μ` and `ν` is
-finite, then `ξ` is absolutely continuous with respect to both. -/
-private lemma absolutelyContinuous_of_mul_klDiv_add_mul_klDiv_ne_top (ha₀ : 0 < a) (ha₁ : a < 1)
-    (h : ENNReal.ofReal a * klDiv ξ μ + ENNReal.ofReal (1 - a) * klDiv ξ ν ≠ ∞) :
-    ξ ≪ μ ∧ ξ ≪ ν := by
-  obtain ⟨h₁, h₂⟩ := ENNReal.add_ne_top.mp h
-  refine ⟨not_not.mp fun hac ↦ h₁ ?_, not_not.mp fun hac ↦ h₂ ?_⟩ <;>
-    rw [klDiv_of_not_ac hac, ENNReal.mul_top (by simpa)]
 
 variable [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
 
@@ -124,7 +117,7 @@ theorem mul_klDiv_add_mul_klDiv [IsProbabilityMeasure ξ] (ha₀ : 0 < a) (ha₁
   have := isProbabilityMeasure_renyiMeasure ha₀ hR
   have hξρ := absolutelyContinuous_renyiMeasure a hξμ hξν
   have hllr := mul_llr_add_mul_llr_ae_eq ha₀.le ha₁.le hξμ hξν
-  rw [inv_measure_univ_smul_eq_self, inv_measure_univ_smul_eq_self] at hllr
+  rw [renyiMeasureExponent_eq_mul_toReal_renyiDiv ha₀.ne'] at hllr
   -- The left side is finite exactly when the right side is.
   have hiff : Integrable (llr ξ (renyiMeasure a μ ν)) ξ ↔
       Integrable (llr ξ μ) ξ ∧ Integrable (llr ξ ν) ξ := by
@@ -186,7 +179,8 @@ theorem mul_renyiDiv_le_mul_klDiv_add_mul_klDiv [IsProbabilityMeasure ξ] (ha₀
       ENNReal.ofReal a * klDiv ξ μ + ENNReal.ofReal (1 - a) * klDiv ξ ν := by
   by_cases h : ENNReal.ofReal a * klDiv ξ μ + ENNReal.ofReal (1 - a) * klDiv ξ ν = ∞
   · exact h ▸ le_top
-  obtain ⟨hξμ, hξν⟩ := absolutelyContinuous_of_mul_klDiv_add_mul_klDiv_ne_top ha₀ ha₁ h
+  obtain ⟨hξμ, hξν⟩ := absolutelyContinuous_of_mul_klDiv_add_mul_klDiv_ne_top
+    (ENNReal.ofReal_ne_zero_iff.mpr ha₀) (ENNReal.ofReal_ne_zero_iff.mpr (sub_pos.mpr ha₁)) h
   rw [mul_klDiv_add_mul_klDiv ha₀ ha₁ hξμ hξν]
   exact le_add_self
 
@@ -214,8 +208,9 @@ theorem mul_klDiv_add_mul_klDiv_eq_mul_renyiDiv_iff [IsProbabilityMeasure ξ] (h
   have hρ := isProbabilityMeasure_renyiMeasure ha₀ h
   refine ⟨fun heq ↦ ?_, fun heq ↦ ?_⟩
   · have hfin := ENNReal.mul_ne_top (ENNReal.ofReal_ne_top (r := 1 - a)) h
-    obtain ⟨hξμ, hξν⟩ :=
-      absolutelyContinuous_of_mul_klDiv_add_mul_klDiv_ne_top ha₀ ha₁ (heq ▸ hfin)
+    obtain ⟨hξμ, hξν⟩ := absolutelyContinuous_of_mul_klDiv_add_mul_klDiv_ne_top
+      (ENNReal.ofReal_ne_zero_iff.mpr ha₀) (ENNReal.ofReal_ne_zero_iff.mpr (sub_pos.mpr ha₁))
+      (heq ▸ hfin)
     rw [mul_klDiv_add_mul_klDiv ha₀ ha₁ hξμ hξν] at heq
     exact klDiv_eq_zero_iff.mp
       ((ENNReal.add_left_inj hfin).mp (heq.trans (zero_add _).symm))
