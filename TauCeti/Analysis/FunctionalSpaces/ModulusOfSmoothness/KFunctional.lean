@@ -9,19 +9,34 @@ public import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness.Sobolev
 public import TauCeti.Analysis.Sobolev.GraphStep.Couple
 public import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 public import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness.Marchaud
+import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness.SobolevApproximation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Restrict
 
 /-!
-# The modulus of smoothness as a lower bound for the Sobolev `K`-functional
+# The Sobolev `K`-functional and the modulus of smoothness
 
-For `1 ≤ p ≤ ∞` and `t ≥ 0` on a finite-dimensional real normed space with Haar measure,
+For `1 ≤ p ≤ ∞` on a finite-dimensional real normed space with Haar measure, the `K`-functional of
+`(Lᵖ, W^{r,p})` is equivalent to the modulus of smoothness of order `r` (Johnen–Scherer): there is
+a constant `C`, independent of `f` and `t`, with
 
-`ωᵣ(f, t)ₚ + min(1, t^r) ‖f‖ₚ ≤ (2^r + 1) K(t^r, f; Lᵖ, W^{r,p})`.
+`ωᵣ(f, t)ₚ + min(1, t^r) ‖f‖ₚ ≤ (2^r + 1) K(t^r, f; Lᵖ, W^{r,p})` for `t ≥ 0`, and
+`K(t^r, f; Lᵖ, W^{r,p}) ≤ C (ωᵣ(f, t)ₚ + min(1, t^r) ‖f‖ₚ)` for `t > 0`.
 
-This is one direction of the Johnen–Scherer comparison. The additional term, `t^r ‖f‖ₚ` for
-`t ≤ 1`, accounts for the use of the full Sobolev norm rather than the seminorm of the highest
-derivative. We use `TauCeti.CompatibleCouple.lpSobolevGraph` at `Ω = ⊤`, transporting the
-input to `Lᵖ(μ.restrict ⊤)` by `TauCeti.castLpₗᵢ`. The bounds apply to Banach-valued functions.
+The additional term, `t^r ‖f‖ₚ` for `t ≤ 1`, accounts for the use of the full Sobolev norm rather
+than the seminorm of the highest derivative. We use `TauCeti.CompatibleCouple.lpSobolevGraph` at
+`Ω = ⊤`, transporting the input to `Lᵖ(μ.restrict ⊤)` by `TauCeti.castLpₗᵢ`. The bounds apply to
+Banach-valued functions.
+
+The upper bound at `t = 0` would say that every `f ∈ Lᵖ` is a limit in `Lᵖ` of Sobolev functions,
+which fails for `p = ∞`.
+
+## Main results
+
+* `TauCeti.CompatibleCouple.modulusOfSmoothness_add_mul_eNorm_le_kFunctional_lpSobolevGraph`: the
+  lower bound.
+* `TauCeti.CompatibleCouple.exists_kFunctional_lpSobolevGraph_le_modulusOfSmoothness_add_mul_eNorm`:
+  the upper bound.
 
 ## References
 
@@ -32,7 +47,7 @@ input to `Lᵖ(μ.restrict ⊤)` by `TauCeti.castLpₗᵢ`. The bounds apply to 
 public section
 
 open MeasureTheory TopologicalSpace
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.CompatibleCouple
 
@@ -87,5 +102,88 @@ theorem modulusOfSmoothness_add_mul_eNorm_le_kFunctional_lpSobolevGraph_of_le_on
           (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm f))) := by
   simpa only [min_eq_right (pow_le_one₀ (n := r) bot_le (ENNReal.ofReal_le_one.2 ht₁))] using
     modulusOfSmoothness_add_mul_eNorm_le_kFunctional_lpSobolevGraph r ht f
+
+private theorem ofReal_kFunctional_lpSobolevGraph_le (r : ℕ) (ht : 0 ≤ t) (f : Lp F p μ)
+    (u : (sobolevGraph μ ⊤ p F r).Carrier) :
+    ENNReal.ofReal ((lpSobolevGraph F μ ⊤ p r).kFunctional (t ^ r)
+        ((lpSobolevGraph F μ ⊤ p r).fstToSum
+          (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm f))) ≤
+      eLpNorm (⇑f - ⇑((sobolevGraph μ ⊤ p F r).value u)) p μ + ENNReal.ofReal t ^ r * ‖u‖ₑ := by
+  have hf : ⇑(castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm f) = f :=
+    funext (coeFn_castLpₗᵢ _ f)
+  rw [kFunctional_lpSobolevGraph_fstToSum r (pow_nonneg ht r), ENNReal.ofReal_iInf]
+  refine (iInf_le _ u).trans_eq ?_
+  rw [ENNReal.ofReal_add (norm_nonneg _) (by positivity), ENNReal.ofReal_mul (pow_nonneg ht r),
+    ENNReal.ofReal_pow ht, ofReal_norm, ofReal_norm, Lp.eNorm_def,
+    eLpNorm_congr_ae (Lp.coeFn_sub _ _), eLpNorm_restrict_coe_opens_top, hf]
+
+variable (F p μ) in
+/-- **Johnen–Scherer upper bound on the whole space.** For `0 < t ≤ 1`, the Sobolev
+`K`-functional is at most a constant multiple of `ωᵣ(f, t)ₚ + t^r ‖f‖ₚ`. The constant does not
+depend on `f` or `t`. -/
+theorem exists_kFunctional_lpSobolevGraph_le_modulusOfSmoothness_add_mul_eNorm_of_le_one (r : ℕ) :
+    ∃ C : ℝ≥0, ∀ (f : Lp F p μ) {t : ℝ}, 0 < t → t ≤ 1 →
+      ENNReal.ofReal ((lpSobolevGraph F μ ⊤ p r).kFunctional (t ^ r)
+        ((lpSobolevGraph F μ ⊤ p r).fstToSum
+          (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm f))) ≤
+      C * (μ.modulusOfSmoothness p r f t + ENNReal.ofReal t ^ r * ‖f‖ₑ) := by
+  obtain ⟨C, hC⟩ := exists_sobolevGraph_eLpNorm_sub_le_modulusOfSmoothness F μ p r
+  refine ⟨C * (1 + ∑ n ∈ Finset.range (r + 1), (2 ^ (r + 1)) ^ (r - n) * 2 ^ n),
+    fun f t ht ht₁ ↦ ?_⟩
+  obtain ⟨u, hfu, hu⟩ := hC f ht
+  set X := μ.modulusOfSmoothness p r f t + ENNReal.ofReal t ^ r * ‖f‖ₑ with hX
+  have hterm {n : ℕ} (hn : n ∈ Finset.range (r + 1)) :
+      ENNReal.ofReal t ^ r * (ENNReal.ofReal t⁻¹ ^ n * μ.modulusOfSmoothness p n f t) ≤
+        (2 ^ (r + 1)) ^ (r - n) * 2 ^ n * X := by
+    have hn' : n ≤ r := Finset.mem_range_succ_iff.1 hn
+    have hpow : ENNReal.ofReal t ^ r * ENNReal.ofReal t⁻¹ ^ n = ENNReal.ofReal t ^ (r - n) := by
+      rw [← Nat.sub_add_cancel hn', pow_add, mul_assoc, ← mul_pow, ← ENNReal.ofReal_mul ht.le,
+        mul_inv_cancel₀ ht.ne', ENNReal.ofReal_one, one_pow, mul_one, Nat.add_sub_cancel]
+    rw [← mul_assoc, hpow]
+    obtain rfl | hlt := hn'.eq_or_lt
+    · simpa using le_mul_of_one_le_of_le (one_le_pow₀ one_le_two) (le_self_add (b := _))
+    · refine (Measure.ofReal_pow_mul_modulusOfSmoothness_le (f : E → F) Fact.out hlt ht
+        ht₁).trans ?_
+      rw [mul_assoc, ← Lp.eNorm_def, hX, mul_add (2 ^ n)]
+      gcongr
+      exact le_mul_of_one_le_left' (one_le_pow₀ one_le_two)
+  calc _ ≤ _ := ofReal_kFunctional_lpSobolevGraph_le r ht.le f u
+    _ ≤ C * X + ENNReal.ofReal t ^ r * (C * ∑ n ∈ Finset.range (r + 1),
+        ENNReal.ofReal t⁻¹ ^ n * μ.modulusOfSmoothness p n f t) := by
+      gcongr
+      exact hfu.trans (by gcongr; exact le_self_add)
+    _ ≤ C * X + C * ∑ n ∈ Finset.range (r + 1), (2 ^ (r + 1)) ^ (r - n) * 2 ^ n * X := by
+      rw [mul_left_comm, Finset.mul_sum]
+      gcongr _ + _ * ?_
+      exact Finset.sum_le_sum fun n hn ↦ hterm hn
+    _ = _ := by
+      rw [← Finset.sum_mul]
+      push_cast
+      ring
+
+variable (F p μ) in
+/-- **Upper bound for the Sobolev `K`-functional at every positive scale.** For `t > 0` the
+functional is at most a constant multiple of `ωᵣ(f, t)ₚ + min(1, t^r) ‖f‖ₚ`. The constant does not
+depend on `f` or `t`. -/
+theorem exists_kFunctional_lpSobolevGraph_le_modulusOfSmoothness_add_mul_eNorm (r : ℕ) :
+    ∃ C : ℝ≥0, ∀ (f : Lp F p μ) {t : ℝ}, 0 < t →
+      ENNReal.ofReal ((lpSobolevGraph F μ ⊤ p r).kFunctional (t ^ r)
+        ((lpSobolevGraph F μ ⊤ p r).fstToSum
+          (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm f))) ≤
+      C * (μ.modulusOfSmoothness p r f t + min 1 (ENNReal.ofReal t ^ r) * ‖f‖ₑ) := by
+  obtain ⟨C, hC⟩ :=
+    exists_kFunctional_lpSobolevGraph_le_modulusOfSmoothness_add_mul_eNorm_of_le_one F μ p r
+  refine ⟨max C 1, fun f t ht ↦ ?_⟩
+  obtain ht₁ | ht₁ := le_total t 1
+  · rw [min_eq_right (pow_le_one₀ bot_le (ENNReal.ofReal_le_one.2 ht₁))]
+    exact (hC f ht ht₁).trans (by gcongr; exact le_max_left _ _)
+  · rw [min_eq_left (one_le_pow₀ (ENNReal.one_le_ofReal.2 ht₁)), one_mul]
+    calc _ ≤ _ := ofReal_kFunctional_lpSobolevGraph_le r ht.le f 0
+      _ = ‖f‖ₑ := by
+        rw [map_zero, eNorm_zero, mul_zero, add_zero, Lp.eNorm_def f]
+        exact eLpNorm_congr_ae (.of_forall fun x ↦ by simp)
+      _ ≤ (max C 1 : ℝ≥0) * ‖f‖ₑ :=
+        le_mul_of_one_le_left' (by exact_mod_cast le_max_right C 1)
+      _ ≤ _ := by gcongr; exact le_add_self
 
 end TauCeti.CompatibleCouple
