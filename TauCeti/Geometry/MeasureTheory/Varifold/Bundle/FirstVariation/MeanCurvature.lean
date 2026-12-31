@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.MeasureTheory.OuterMeasure.AE
+import TauCeti.Topology.FiberBundle.LocallyCompact
 
 /-!
 # The generalized mean curvature and boundary measure on a Riemannian manifold
@@ -124,6 +125,14 @@ theorem mutuallySingular_generalizedBoundaryMeasure (V : Measure (G k)) :
   rw [generalizedBoundaryMeasure_def]
   exact Measure.mutuallySingular_singularPart _ _
 
+/-- **The generalized boundary.** The generalized boundary measure is the restriction of the total
+variation measure to a measurable set `Z` of zero weight: `σ_V = ‖δV‖⌞Z`. -/
+theorem exists_generalizedBoundaryMeasure_eq_restrict (V : Measure (G k)) :
+    ∃ Z : Set M, MeasurableSet Z ∧ weight V Z = 0 ∧
+      generalizedBoundaryMeasure I V = (firstVariationMeasure I V).restrict Z := by
+  rw [generalizedBoundaryMeasure_def]
+  exact Measure.exists_singularPart_eq_restrict _ _
+
 /-- The generalized boundary measure is at most the total variation measure: `σ_V ≤ ‖δV‖`. -/
 theorem generalizedBoundaryMeasure_le (V : Measure (G k)) :
     generalizedBoundaryMeasure I V ≤ firstVariationMeasure I V := by
@@ -187,18 +196,6 @@ theorem firstVariationMeasure_eq_withDensity_add {V : Measure (G k)}
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   rw [withDensity_congr_ae ae_enorm_generalizedMeanCurvature_eq_rnDeriv,
     generalizedBoundaryMeasure_def, Measure.rnDeriv_add_singularPart]
-
-omit [T2Space M] [BorelSpace M] in
-/-- **The generalized boundary.** The generalized boundary measure is the restriction of the total
-variation measure to a measurable set `Z` of zero weight: `σ_V = ‖δV‖⌞Z`. -/
-theorem exists_generalizedBoundaryMeasure_eq_restrict (V : Measure (G k)) :
-    ∃ Z : Set M, MeasurableSet Z ∧ weight V Z = 0 ∧
-      generalizedBoundaryMeasure I V = (firstVariationMeasure I V).restrict Z := by
-  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  have h := (mutuallySingular_generalizedBoundaryMeasure I V).symm
-  rw [generalizedBoundaryMeasure_def] at h ⊢
-  exact ⟨h.nullSet, h.measurableSet_nullSet, h.measure_nullSet,
-    Measure.singularPart_eq_restrict h.measure_compl_nullSet h.measure_nullSet⟩
 
 omit [T2Space M] in
 /-- The generalized mean curvature is a measurable section of the tangent bundle. -/
@@ -285,12 +282,14 @@ theorem exists_firstVariation_eq_riesz {V : Measure (G k)} [IsFiniteMeasureOnCom
       ∀ U : Set M, IsOpen U → firstVariationMass I V U =
         ∫⁻ x in U, ‖H' x‖ₑ ∂weight V + σ U := by
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  have := Manifold.metrizableSpace I M
+  have : TopologicalSpace.MetrizableSpace (TotalSpace E (TangentSpace I : M → Type _)) :=
+    Manifold.metrizableSpace (I.prod 𝓘(ℝ, E)) _
   exact ⟨generalizedMeanCurvature I V, generalizedBoundaryMeasure I V, firstVariationVector I V,
     inferInstance, mutuallySingular_generalizedBoundaryMeasure I V,
-    aestronglyMeasurableSection_generalizedMeanCurvature.aestronglyMeasurable_totalSpaceMk,
-    aestronglyMeasurableSection_firstVariationVector_generalizedBoundaryMeasure
-      |>.aestronglyMeasurable_totalSpaceMk,
+    (aestronglyMeasurableSection_iff_aestronglyMeasurable_totalSpaceMk (𝕜 := ℝ)).1
+      aestronglyMeasurableSection_generalizedMeanCurvature,
+    (aestronglyMeasurableSection_iff_aestronglyMeasurable_totalSpaceMk (𝕜 := ℝ)).1
+      aestronglyMeasurableSection_firstVariationVector_generalizedBoundaryMeasure,
     ae_norm_firstVariationVector_eq_one_generalizedBoundaryMeasure,
     fun _ hK ↦ setLIntegral_enorm_generalizedMeanCurvature_lt_top hK,
     fun _ hX hXc ↦ firstVariation_eq_neg_integral_add_integral hV hX hXc,
@@ -385,9 +384,11 @@ private theorem firstVariationMeasure_eq_and_ae_eq_of_eq {V : Measure (G k)}
     rw [withDensity_apply _ hK.measurableSet]
     exact hi K hK⟩
   have hζm : AEStronglyMeasurableSection ℝ E (μ.withDensity (fun x ↦ ‖h' x‖ₑ) + σ) ζ :=
-    (((hm.smul hm.aestronglyMeasurable_norm.aemeasurable.inv.aestronglyMeasurable).neg.congr
-      ((ae_piecewise_eq_of_measure_compl_eq_zero hμZ).mono fun x hx ↦ hx.symm)).mono_ac
-        (withDensity_absolutelyContinuous _ _)).add_measure
+    .add_measure (.mk fun e _ ↦
+      ((hm.smul hm.aestronglyMeasurable_norm.aemeasurable.inv.aestronglyMeasurable).neg.congr
+        ((ae_piecewise_eq_of_measure_compl_eq_zero hμZ).mono fun x hx ↦ hx.symm)
+        |>.aestronglyMeasurable_continuousLinearMapAt e).mono_ac
+          ((withDensity_absolutelyContinuous _ _).restrict _))
       (hηm.congr ((ae_piecewise_eq_of_measure_eq_zero hσZ).mono fun x hx ↦ hx.symm))
   have hζ1 := ae_norm_piecewise_withDensity_add_eq_one hσZ hμZ hf hη1
   refine firstVariationMeasure_eq_and_ae_eq_firstVariationVector hζm hζ1 fun X hX hXc ↦ ?_

@@ -251,7 +251,12 @@ theorem IsStationary.firstVariationMeasure_eq_zero {V : Measure (G k)}
     [IsFiniteMeasureOnCompacts V] (h : IsStationary I V) : firstVariationMeasure I V = 0 :=
   (firstVariationMeasure_eq_zero_iff h.hasLocallyBoundedFirstVariation).2 h
 
-/-! ### Support, domination, sums, multiples and restrictions -/
+/-- The zero varifold has total variation measure `0`. -/
+@[simp]
+theorem firstVariationMeasure_zero : firstVariationMeasure I (0 : Measure (G k)) = 0 :=
+  (isStationary_zero I).firstVariationMeasure_eq_zero
+
+/-! ### Support, domination, sums and multiples -/
 
 /-- **The support of `‖δV‖` lies in the support of the weight**: `spt ‖δV‖ ⊆ spt ‖V‖`. -/
 theorem support_firstVariationMeasure_subset {V : Measure (G k)} [IsFiniteMeasureOnCompacts V] :
@@ -262,16 +267,6 @@ theorem support_firstVariationMeasure_subset {V : Measure (G k)} [IsFiniteMeasur
       firstVariationMass_compl_support_weight]
   · simp [hV]
 
-variable (I) in
-omit [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [I.Boundaryless] in
-include I in
-/-- A measure finite on compact sets on a second-countable manifold is outer regular. -/
-private theorem outerRegular (μ : Measure M) [IsFiniteMeasureOnCompacts μ] : μ.OuterRegular := by
-  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  have := Manifold.metrizableSpace I M
-  infer_instance
-
 /-- **Domination of the total variation measure.** If `|δV(X)| ≤ ∫ |X| dμ` for every compactly
 supported `C¹` vector field `X`, for a measure `μ` finite on compact sets, then `‖δV‖ ≤ μ`. -/
 theorem firstVariationMeasure_le {V : Measure (G k)} [IsFiniteMeasureOnCompacts V]
@@ -280,10 +275,11 @@ theorem firstVariationMeasure_le {V : Measure (G k)} [IsFiniteMeasureOnCompacts 
       ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) →
         HasCompactSupport (β := E) X → ‖firstVariation I V X‖ₑ ≤ ∫⁻ x, ‖X x‖ₑ ∂μ) :
     firstVariationMeasure I V ≤ μ := by
-  have := outerRegular I μ
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  have := Manifold.metrizableSpace I M
   refine Measure.OuterRegular.le_of_isOpen fun U hU ↦ ?_
   rw [firstVariationMeasure_apply (hasLocallyBoundedFirstVariation_of_eNorm_firstVariation_le h) hU]
-  exact firstVariationMass_le_measure h U
+  exact firstVariationMass_le_measure fun X hX hXc _ ↦ h X hX hXc
 
 /-- **Subadditivity in the varifold.** `‖δ(V₁ + V₂)‖ ≤ ‖δV₁‖ + ‖δV₂‖`. -/
 theorem firstVariationMeasure_add_le {V₁ V₂ : Measure (G k)} [IsFiniteMeasureOnCompacts V₁]
@@ -293,7 +289,8 @@ theorem firstVariationMeasure_add_le {V₁ V₂ : Measure (G k)} [IsFiniteMeasur
       firstVariationMeasure I V₁ + firstVariationMeasure I V₂ := by
   have : IsFiniteMeasureOnCompacts (firstVariationMeasure I V₁ + firstVariationMeasure I V₂) :=
     isFiniteMeasureOnCompacts_add_iff.2 ⟨inferInstance, inferInstance⟩
-  have := outerRegular I (firstVariationMeasure I V₁ + firstVariationMeasure I V₂)
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  have := Manifold.metrizableSpace I M
   refine Measure.OuterRegular.le_of_isOpen fun U hU ↦ ?_
   rw [add_apply, firstVariationMeasure_apply (h₁.add h₂) hU, firstVariationMeasure_apply h₁ hU,
     firstVariationMeasure_apply h₂ hU]
@@ -303,10 +300,10 @@ theorem firstVariationMeasure_add_le {V₁ V₂ : Measure (G k)} [IsFiniteMeasur
 theorem firstVariationMeasure_smul (c : ℝ≥0) (V : Measure (G k)) [IsFiniteMeasureOnCompacts V] :
     firstVariationMeasure I (c • V) = c • firstVariationMeasure I V := by
   rcases eq_or_ne c 0 with rfl | hc
-  · rw [zero_smul, zero_smul, (isStationary_zero I).firstVariationMeasure_eq_zero]
+  · simp
   by_cases hV : HasLocallyBoundedFirstVariation I V
-  · have := outerRegular I (firstVariationMeasure I (c • V))
-    have := outerRegular I (c • firstVariationMeasure I V)
+  · have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+    have := Manifold.metrizableSpace I M
     refine Measure.OuterRegular.ext_isOpen fun U hU ↦ ?_
     rw [firstVariationMeasure_apply (hV.smul c) hU, smul_apply, firstVariationMeasure_apply hV hU,
       firstVariationMass_smul, ENNReal.smul_def, smul_eq_mul]
