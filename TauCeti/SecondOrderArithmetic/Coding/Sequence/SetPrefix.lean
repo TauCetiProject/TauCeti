@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Coding.Sequence.Formula
-import TauCeti.SecondOrderArithmetic.Subsystems.BoundedComprehension
+import TauCeti.SecondOrderArithmetic.Coding.Sequence.Construction
 import TauCeti.ModelTheory.Semantics
 
 /-!
@@ -33,47 +33,6 @@ namespace TauCeti.SecondOrder.CodedSet
 
 variable {N : Type w} [L2.Structure N] {M : Model N}
 
--- Code just the bounded graph. This avoids a comprehension assumption for the
--- characteristic function on the whole carrier.
-private theorem exists_bit_graph (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
-    (X : CodedSet M) [DecidablePred (· ∈ X)] (m : N) :
-    ∃ c : N, L2.IsSeqCode c m ∧ ∀ i j : N, L2.lt i m →
-      (L2.SeqAt c i j ↔ j = if i ∈ X then L2.one else L2.zero) := by
-  have hI0 := hI.mono (sigma0kInd_mono zero_le_one)
-  let φ : BareFormula L2 2 1 :=
-    L2.exPairFormula (&1) (L2.ltFormula (&2) (&0) ⊓
-      ((.bdMem (&2) 0 ⊓ (&3 =' 1)) ⊔ (∼(.bdMem (&2) 0) ⊓ (&3 =' 0))))
-  let bound := L2.pair m (L2.add L2.one L2.one)
-  obtain ⟨c, hc, -⟩ := existsUnique_codesFiniteSet_bounded_sigma01 hB hI φ
-    (.of_isSigma00 (by simp [φ])) ![m] ![X] bound
-  obtain ⟨k, a, b, hc, hmem⟩ := L2.codesFiniteSet_iff_exists_isCanonBeta.mp hc
-  have bits (p : N) : L2.BetaMem k a b p ↔
-      ∃ i, L2.lt i m ∧ p = L2.pair i (if i ∈ X then L2.one else L2.zero) := by
-    rw [← hmem]
-    simp only [Set.mem_ofPred_eq, φ, BareFormula.Realize, L2.realize_exPairFormula hB hI0,
-      BoundedFormula.realize_inf, BoundedFormula.realize_sup, BoundedFormula.realize_not,
-      L2.realize_ltFormula, BoundedFormula.realize_bdMem, BoundedFormula.realize_equal,
-      FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr, L2.realize_one,
-      L2.realize_zero, Matrix.Fin.snoc_vecCons, Matrix.Fin.snoc_vecEmpty, Matrix.cons_val]
-    constructor
-    · rintro ⟨-, i, j, rfl, hi, ⟨hx, rfl⟩ | ⟨hx, rfl⟩⟩ <;> exact ⟨i, hi, by simp [hx]⟩
-    · rintro ⟨i, hi, rfl⟩
-      refine ⟨L2.pair_lt_pair_of_lt hB hI0 hi ((L2.lt_add_one_iff hB).mpr ?_),
-        i, _, rfl, hi, ?_⟩
-      · split
-        · exact L2.le_refl _
-        · exact L2.zero_le hB hI0 _
-      · by_cases hx : i ∈ X <;> simp [hx]
-  have hval (i j : N) (hi : L2.lt i m) :
-      L2.BetaMem k a b (L2.pair i j) ↔ j = if i ∈ X then L2.one else L2.zero := by
-    simp [bits, L2.pair_inj hB hI0, hi, and_left_comm]
-  refine ⟨c, (L2.isSeqCode_def _ _).mpr ⟨k, a, b, hc, ?_, ?_⟩, ?_⟩
-  · intro p hp
-    obtain ⟨i, hi, rfl⟩ := (bits p).mp hp
-    exact ⟨i, _, hi, rfl⟩
-  · exact fun i hi => (existsUnique_congr fun j => hval i j hi).mpr existsUnique_eq
-  · exact fun i j hi => (L2.seqAt_iff_betaMem_of_isCanonBeta hB hI0 hc).trans (hval i j hi)
-
 /-- The first `m` bits of `X` have a unique canonical binary sequence code. -/
 theorem existsUnique_binaryPrefix (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
     (X : CodedSet M) (m : N) :
@@ -81,7 +40,13 @@ theorem existsUnique_binaryPrefix (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kIn
       ∀ i : N, L2.lt i m → (L2.SeqAt c i L2.one ↔ i ∈ X) := by
   classical
   have hI0 := hI.mono (sigma0kInd_mono zero_le_one)
-  obtain ⟨c, hc, hval⟩ := exists_bit_graph hB hI X m
+  let φ : BareFormula L2 2 1 :=
+    (.bdMem (&0) 0 ⊓ (&1 =' 1)) ⊔ (∼(.bdMem (&0) 0) ⊓ (&1 =' 0))
+  obtain ⟨c, ⟨hc, hval⟩, -⟩ := L2.existsUnique_isSeqCode_of_isSigma01 hB hI φ
+    (.of_isSigma00 (by simp [φ])) Fin.elim0 ![X] (l := m)
+    (R := fun i j => j = if i ∈ X then L2.one else L2.zero)
+    (fun i j _ => by by_cases h : i ∈ X <;> simp [φ, BareFormula.Realize, Fin.snoc, h])
+    (fun _ _ => existsUnique_eq)
   refine ⟨c, ⟨(L2.isBinarySeqCode_def _ _).mpr ⟨hc, ?_⟩, ?_⟩, ?_⟩
   · intro i j hi hj
     rw [(hval i j hi).mp hj]

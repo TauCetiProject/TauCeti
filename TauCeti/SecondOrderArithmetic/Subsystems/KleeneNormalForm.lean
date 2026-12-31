@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Coding.Sequence.SetPrefix
-import Mathlib.Algebra.Order.Ring.Canonical
 import TauCeti.ModelTheory.Semantics
 
 /-!
@@ -37,43 +36,6 @@ open scoped FirstOrder TauCeti.SecondOrder
 namespace TauCeti.SecondOrder.BoundedFormula
 
 variable {α : Type u} {β : Type v} {n s : ℕ}
-
--- A bound for all queries below a bounded quantifier, independent of its bound variable.
-private theorem exists_uniform_bound (t : L2.Term (α ⊕ Fin n)) (u : L2.Term (α ⊕ Fin (n + 1))) :
-    ∃ b : L2.Term (α ⊕ Fin n), ∀ {N : Type w} [L2.Structure N] {M : Model N},
-      M ⊨ basicAxioms → M ⊨ sigma0kInd 0 → ∀ (v : α → N) (xs : Fin n → N) (x : N),
-      L2.le x (t.realize (Sum.elim v xs)) →
-      L2.le (u.realize (Sum.elim v (Fin.snoc xs x))) (b.realize (Sum.elim v xs)) := by
-  let σ : Fin (n + 1) → L2.Term (α ⊕ Fin n) := Fin.snoc (fun i => &i) t
-  refine ⟨u.subst (Sum.elim (Term.var ∘ Sum.inl) σ), ?_⟩
-  intro N _ M hB hI v xs x hx
-  let := L2.commSemiring hB hI
-  let := L2.linearOrder hB hI
-  have := L2.canonicallyOrderedAdd hB hI
-  let : L2.CompatibleArith N := L2.compatibleArithOfStructure (N := N)
-  rw [Term.realize_subst, Term.realize_sumElim_var_inl, L2.le_iff]
-  refine u.monotone_realize_l2 ?_
-  rintro (a | i)
-  · exact le_rfl
-  · induction i using Fin.lastCases with
-    | last => simpa [σ] using (L2.le_iff _ _).mp hx
-    | cast i => simp [σ]
-
--- The innermost number variable is the code. Move it past the variable introduced
--- by a quantifier, leaving all parameters in place.
-private def swapLast (φ : BoundedFormula L2 α β (n + 2) s) :
-    BoundedFormula L2 α β (n + 2) s :=
-  φ.substBoundN
-    (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc)) (&(Fin.last (n + 1))))
-      (&(Fin.last n).castSucc))
-
-private theorem realize_swapLast {N : Type w} [L2.Structure N] {M : Model N}
-    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
-    {x y : N} (φ : BoundedFormula L2 α β (n + 2) s) :
-    (swapLast φ).Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs ↔
-      φ.Realize M v (Fin.snoc (Fin.snoc xs y) x) V Xs := by
-  simp only [swapLast, realize_substBoundN_snoc_snoc, Term.realize_var, Function.comp_apply,
-    Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc]
 
 -- A variable mapped to none is read from the code. Keeping the other variables
 -- explicit allows induction over arbitrary set contexts.
@@ -116,8 +78,8 @@ private theorem exists_prefix_test_aux {φ : BoundedFormula L2 α β n s} (hφ :
       (he' hB hI v xs V Xs Ys c m ha (L2.lt_of_le_of_lt hB hI (L2.le_add_left hB hI _ _) hu))
   | @allLtN n _ t _ _ ih =>
     obtain ⟨u, ψ, hψ, he⟩ := ih σ
-    obtain ⟨b, hb⟩ := exists_uniform_bound.{u, w} t u
-    refine ⟨b, L2.allLtN (t.liftAt 1 n) (swapLast ψ), .allLtN _ (hψ.substBoundN _), ?_⟩
+    obtain ⟨b, hb⟩ := Term.exists_uniform_bound_l2.{u, w} t u
+    refine ⟨b, L2.allLtN (t.liftAt 1 n) ψ.swapLast, .allLtN _ hψ.swapLast, ?_⟩
     intro N _ M hB hI v xs V Xs Ys c m ha hu
     rw [L2.realize_allLtN, L2.realize_allLtN, Term.realize_liftAt_one_snoc]
     refine forall_congr' fun x => imp_congr_right fun hx => ?_
@@ -161,8 +123,8 @@ private theorem exists_guarded_test (u : L2.Term (α ⊕ Fin (n + 1)))
     L2.exLtN (&(Fin.last (n + 1))) (L2.seqAtFormula (&(Fin.last (n + 1)).castSucc)
       ((i.liftAt 1 (n + 1)).liftAt 1 (n + 2)) (&(Fin.last (n + 2))))
   have hg : guard.IsSigma00 := by simp [guard]
-  refine ⟨L2.exLtN (&(Fin.last n)) (swapLast (guard ⊓ ψ)),
-    .exLtN _ ((hg.inf hψ).substBoundN _), ?_⟩
+  refine ⟨L2.exLtN (&(Fin.last n)) (guard ⊓ ψ).swapLast,
+    .exLtN _ (hg.inf hψ).swapLast, ?_⟩
   intro N _ M hB hI v xs V Xs c m hc
   simp only [L2.realize_exLtN, realize_swapLast, realize_inf, guard, L2.realize_seqAtFormula hB hI,
     Term.realize_liftAt_one_snoc, i, L2.realize_add, Function.comp_apply, Term.realize_var,
@@ -178,7 +140,7 @@ private theorem exists_guarded_test (u : L2.Term (α ⊕ Fin (n + 1)))
 /-- **Formalized Kleene normal form**, with arbitrary parameters. A `Σ⁰₁` formula holds
 exactly when some finite prefix of the last set argument passes a fixed bounded test.
 Only basic arithmetic and `Σ⁰₁` induction are needed. -/
-theorem IsArithLevel.exists_isSigma00_prefix_iff {φ : BoundedFormula L2 α β n (s + 1)}
+theorem IsArithLevel.exists_isSigma00_prefix_test {φ : BoundedFormula L2 α β n (s + 1)}
     (hφ : φ.IsSigma0 1) :
     ∃ θ : BoundedFormula L2 α β (n + 1) s, θ.IsSigma00 ∧
       ∀ {N : Type w} [L2.Structure N] {M : Model N},
@@ -221,7 +183,7 @@ theorem kleene_normal_form {n s : ℕ} {φ : BareFormula L2 n (s + 1)} (hφ : φ
       RCA0.Entails (BoundedFormula.alls (∀ˢ (φ ⇔ ∃ⁿ (∃ⁿ
         (L2.isSetPrefixFormula (&(Fin.last n).castSucc) (&(Fin.last (n + 1))) (.inr (Fin.last s)) ⊓
           θ.liftS.liftN))))) := by
-  obtain ⟨θ, hθ, he⟩ := BoundedFormula.IsArithLevel.exists_isSigma00_prefix_iff.{0, 0, 0} hφ
+  obtain ⟨θ, hθ, he⟩ := BoundedFormula.IsArithLevel.exists_isSigma00_prefix_test.{0, 0, 0} hφ
   refine ⟨θ, hθ, Theory.entails_def.mpr ?_⟩
   intro N _ M hM
   obtain ⟨hB, hI, -⟩ := models_RCA0_iff.mp hM

@@ -302,6 +302,15 @@ theorem realize_substBoundN_snoc_snoc {m n s : ℕ} {v : α → N} {xs : Fin n �
   exact iff_of_eq (congrArg (fun ys => φ.Realize M v (Fin.snoc ys _) V Xs)
     (Fin.comp_snoc (Term.realize (Sum.elim v xs)) σ t₁))
 
+/-- Exchanging the last two bound number variables exchanges their assigned values. -/
+@[simp] theorem realize_swapLast {n s : ℕ} {v : α → N} {xs : Fin n → N}
+    {V : β → CodedSet M} {Xs : Fin s → CodedSet M} {x y : N}
+    (φ : BoundedFormula L α β (n + 2) s) :
+    φ.swapLast.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs ↔
+      φ.Realize M v (Fin.snoc (Fin.snoc xs y) x) V Xs := by
+  simp only [swapLast_def, realize_substBoundN_snoc_snoc, Term.realize_var, Function.comp_apply,
+    Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc]
+
 /-- Realizing `φ.substLast t` evaluates `φ` with `t.realize (Sum.elim v xs)` appended at the
 last bound number position. -/
 @[simp] theorem realize_substLast {n s : ℕ} {v : α → N} {xs : Fin n → N}

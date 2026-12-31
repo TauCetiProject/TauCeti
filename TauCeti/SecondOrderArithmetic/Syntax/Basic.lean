@@ -642,6 +642,19 @@ theorem relabel_substBoundN {m n s : ℕ} (f : α → α') (g : β → β')
 
 end SubstBoundNSimp
 
+/-- Exchange the last two bound number variables, leaving all earlier variables in place. -/
+def swapLast {n s : ℕ} (φ : BoundedFormula L α β (n + 2) s) :
+    BoundedFormula L α β (n + 2) s :=
+  φ.substBoundN
+    (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc)) (&(Fin.last (n + 1))))
+      (&(Fin.last n).castSucc))
+
+theorem swapLast_def {n s : ℕ} (φ : BoundedFormula L α β (n + 2) s) :
+    φ.swapLast = φ.substBoundN
+      (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc)) (&(Fin.last (n + 1))))
+        (&(Fin.last n).castSucc)) :=
+  (rfl)
+
 /-- Substitute `t` for the most recently bound number variable (`Fin.last n`). -/
 def substLast {n s : ℕ} (t : L.Term (α ⊕ Fin n)) (φ : BoundedFormula L α β (n + 1) s) :
     BoundedFormula L α β n s :=

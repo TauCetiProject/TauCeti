@@ -7,6 +7,7 @@ module
 
 public import TauCeti.SecondOrderArithmetic.Subsystems.Basic
 import Mathlib.Algebra.Order.Monoid.Canonical.Basic
+import Mathlib.Algebra.Order.Ring.Canonical
 import TauCeti.ModelTheory.Semantics
 
 /-!
@@ -713,6 +714,36 @@ theorem lt_or_exists_add_of_lt_add {i a b : N} (h : lt i (add a b)) :
 end Instances
 
 end TauCeti.SecondOrderArithmetic.L2
+
+namespace FirstOrder.Language.Term
+
+open TauCeti.SecondOrderArithmetic
+open scoped FirstOrder TauCeti.SecondOrder
+
+/-- An arithmetic term whose last variable ranges up to `t` admits a term bound independent
+of that variable, uniform over all models of basic arithmetic and bounded induction. -/
+theorem exists_uniform_bound_l2 {α : Type u'} {n : ℕ}
+    (t : L2.Term (α ⊕ Fin n)) (u : L2.Term (α ⊕ Fin (n + 1))) :
+    ∃ b : L2.Term (α ⊕ Fin n), ∀ {N : Type w} [L2.Structure N] {M : TauCeti.SecondOrder.Model N},
+      M ⊨ basicAxioms → M ⊨ sigma0kInd 0 → ∀ (v : α → N) (xs : Fin n → N) (x : N),
+      L2.le x (t.realize (Sum.elim v xs)) →
+      L2.le (u.realize (Sum.elim v (Fin.snoc xs x))) (b.realize (Sum.elim v xs)) := by
+  let σ : Fin (n + 1) → L2.Term (α ⊕ Fin n) := Fin.snoc (fun i => &i) t
+  refine ⟨u.subst (Sum.elim (Term.var ∘ Sum.inl) σ), ?_⟩
+  intro N _ M hB hI v xs x hx
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  have := L2.canonicallyOrderedAdd hB hI
+  let : L2.CompatibleArith N := L2.compatibleArithOfStructure (N := N)
+  rw [Term.realize_subst, Term.realize_sumElim_var_inl, L2.le_iff]
+  refine u.monotone_realize_l2 ?_
+  rintro (a | i)
+  · exact le_rfl
+  · induction i using Fin.lastCases with
+    | last => simpa [σ] using (L2.le_iff _ _).mp hx
+    | cast i => simp [σ]
+
+end FirstOrder.Language.Term
 
 namespace TauCeti.SecondOrderArithmetic
 
