@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
-public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable
 
@@ -24,6 +23,8 @@ together with compatibility with adjoints, operator norm, and the Loewner / spec
 
 * `TauCeti.AdjointableMap.equivContinuousLinearMapComplex`: isometric `ℂ`-linear equivalence
   `AdjointableMap ℂ H F ≃ₗᵢ[ℂ] (H →L[ℂ] F)`.
+* `TauCeti.AdjointableMap.adjoint_toContinuousLinearMap`: the Hilbert space adjoint of the
+  underlying operator of `T` is the underlying operator of `T.adjoint`.
 * `TauCeti.AdjointableMap.starAlgEquivContinuousLinearMapComplex`: `⋆`-algebra isomorphism
   `AdjointableMap ℂ H H ≃⋆ₐ[ℂ] (H →L[ℂ] H)`, isometric via
   `norm_starAlgEquivContinuousLinearMapComplex` and order-preserving via
@@ -49,6 +50,13 @@ open scoped WithCStarModule
 
 variable {H F : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
+
+/-- The Hilbert space adjoint of the bounded operator underlying an adjointable operator `T` is the
+bounded operator underlying the module adjoint of `T`. -/
+@[simp]
+theorem adjoint_toContinuousLinearMap (T : AdjointableMap ℂ H F) :
+    ContinuousLinearMap.adjoint T.toContinuousLinearMap = T.adjoint.toContinuousLinearMap :=
+  ((ContinuousLinearMap.eq_adjoint_iff _ _).mpr fun x y ↦ T.adjoint_inner_left y x).symm
 
 /-- On complex Hilbert spaces (viewed as `CStarModule ℂ` via
 `WithCStarModule.instCStarModuleComplex`), every continuous linear map is adjointable, giving an
