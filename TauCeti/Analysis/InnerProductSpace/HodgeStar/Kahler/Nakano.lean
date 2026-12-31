@@ -61,7 +61,7 @@ and its companions) reduce it to
 
   `[v ∧ J v, Λ] u = 2 e_{v^(1,0)} i_{v^(1,0)} u`
 
-(`TauCeti.AlmostComplexStructure.baseChange_curvatureCommutator_ιMulti_two_apply_of_eq_zero`), so
+(`baseChange_curvatureCommutator_ιMulti_two_self_apply_of_complexWedgeLeft_eq_zero`), so
 `⟨[v ∧ J v, Λ] u, u⟩ = 2 |i_{v^(1,0)} u|² ≥ 0`. A complexified multivector `u` of type `(q,n)`
 satisfies `e_{v^(0,1)} u = 0`, because `e_{v^(0,1)} u` has type `(q, n + 1)` and there are no
 nonzero multivectors of type `(q, n + 1)` in dimension `2n`
@@ -82,7 +82,7 @@ In the namespace `TauCeti.AlmostComplexStructure`, for an orthogonal `J`:
 * `curvatureCommutator_kahlerForm`: `[L, Λ] = (k + 2 - dim V / 2) Id` on `⋀ᵏ⁺² V`.
 * `curvatureCommutator_ιMulti_two`: `[u ∧ w, Λ] = -(ε_u ι_{J w} + ι_{J u} ε_w)`.
 * `curvatureCommutator_ιMulti_two_self`: `[v ∧ J v, Λ] = ε_v ι_v - ι_{J v} ε_{J v}`.
-* `baseChange_curvatureCommutator_ιMulti_two_apply_of_eq_zero`:
+* `baseChange_curvatureCommutator_ιMulti_two_self_apply_of_complexWedgeLeft_eq_zero`:
   `[v ∧ J v, Λ] u = 2 e_{v^(1,0)} i_{v^(1,0)} u` when `e_{v^(0,1)} u = 0`.
 * `mul_sesqComplexification_le_baseChange_curvatureCommutator`: the curvature lower bound
   `⟨[γ, Λ] u, u⟩ ≥ q a |u|²` on forms of type `(n,q)` when `γ ≥ a ω`.
@@ -184,8 +184,9 @@ theorem curvatureCommutator_ιMulti_two_self (k : ℕ) (v : V) :
 orthogonal `J`, a vector `v` and a complexified multivector `x` with `v^(0,1) ∧ x = 0`, the
 complexified commutator is `[v ∧ J v, Λ] x = 2 e_{v^(1,0)} i_{v^(1,0)} x`, where `e_θ` is exterior
 multiplication and `i_θ` contraction by a complex vector. -/
-theorem baseChange_curvatureCommutator_ιMulti_two_apply_of_eq_zero (k : ℕ) (v : V)
-    {x : ℂ ⊗[ℝ] ⋀[ℝ]^(k + 2) V} (hx : complexWedgeLeft (k + 2) (J.antiholomorphicPart v) x = 0) :
+theorem baseChange_curvatureCommutator_ιMulti_two_self_apply_of_complexWedgeLeft_eq_zero
+    (k : ℕ) (v : V) {x : ℂ ⊗[ℝ] ⋀[ℝ]^(k + 2) V}
+    (hx : complexWedgeLeft (k + 2) (J.antiholomorphicPart v) x = 0) :
     (J.curvatureCommutator k (ιMulti ℝ 2 ![v, J v])).baseChange ℂ x =
       (2 : ℂ) • complexWedgeLeft (k + 1) (J.holomorphicPart v)
         (complexContraction (k + 1) (J.holomorphicPart v) x) := by
@@ -266,7 +267,8 @@ theorem mul_sesqComplexification_le_baseChange_curvatureCommutator {γ : ⋀[ℝ
     have hk' : (q : ℝ) + n = k + 2 := by exact_mod_cast hk
     rw [hn, Nat.cast_mul, Nat.cast_ofNat]
     linarith
-  have hline (i) := baseChange_curvatureCommutator_ιMulti_two_apply_of_eq_zero hJ k (b i)
+  have hline (i) :=
+    baseChange_curvatureCommutator_ιMulti_two_self_apply_of_complexWedgeLeft_eq_zero hJ k (b i)
     (complexWedgeLeft_antiholomorphicPart_eq_zero_of_mem_typeSubmodule hn.le (b i) hx)
   have hr (r : ℝ) (y : ℂ ⊗[ℝ] ⋀[ℝ]^(k + 2) V) : (r : ℂ) • y = r • y := algebraMap_smul ℂ r y
   have hexp : (J.curvatureCommutator k γ).baseChange ℂ x =
