@@ -85,7 +85,7 @@ theorem HasSphericalCharacter.of_forall_intertwiningMap {ι : Sort*}
   refine ⟨hπ, fun f v hv ↦ hΦ _ _ fun i ↦ ?_⟩
   have hv' : Φ i v ∈ weightSpace (σ.comp K.subtype) 1 := by
     rw [mem_weightSpace_comp_subgroup_subtype_one_iff] at hv ⊢
-    exact fun k hk ↦ (Φ i).stabilizer_le v (hv k hk)
+    exact fun k hk ↦ mem_stabilizer.1 ((Φ i).stabilizer_le v (mem_stabilizer.2 (hv k hk)))
   have heq := heckeOperator_apply_map (ρ := π) (ρ' := σ) f.isHeckeFunction.finite_support
     (Φ i).toLinearMap (fun g _ ↦ (Φ i).isIntertwining _ _ g) v
   rwa [π.heckeOperator_apply_eq_heckeOp f.isHeckeFunction.finite_support,
@@ -96,24 +96,14 @@ theorem HasSphericalCharacter.of_forall_intertwiningMap {ι : Sort*}
 /-- Transport the character through an equivalence of representations. -/
 theorem HasSphericalCharacter.map (h : π.HasSphericalCharacter K χ)
     (e : π.Equiv σ) : σ.HasSphericalCharacter K χ := by
-  rw [hasSphericalCharacter_iff] at h ⊢
-  have he (v : V) : e v ∈ weightSpace (σ.comp K.subtype) 1 ↔
-      v ∈ weightSpace (π.comp K.subtype) 1 := by
-    simpa only [Equiv.res_apply] using
-      (e.res K.subtype).apply_mem_weightSpace_iff (v := v) (c := 1)
-  rw [Submodule.nontrivial_iff_ne_bot, Submodule.ne_bot_iff] at h ⊢
-  obtain ⟨⟨v, hv, hv'⟩, hc⟩ := h
-  refine ⟨⟨e v, (he _).mpr hv, (map_ne_zero_iff e (EquivLike.injective e)).mpr hv'⟩, ?_⟩
-  intro f w hw
-  obtain ⟨x, rfl⟩ := EquivLike.surjective e w
-  have heq := heckeOperator_apply_map (ρ := π) (ρ' := σ)
-    f.isHeckeFunction.finite_support e.toIntertwiningMap.toLinearMap
-    (fun g _ ↦ IntertwiningMap.isIntertwining π σ e.toIntertwiningMap g) x
-  rw [π.heckeOperator_apply_eq_heckeOp f.isHeckeFunction.finite_support,
-    σ.heckeOperator_apply_eq_heckeOp f.isHeckeFunction.finite_support,
-    hc f x ((he x).mp hw), map_smul] at heq
-  simp only [IntertwiningMap.toLinearMap_apply, Equiv.coe_toIntertwiningMap] at heq
-  exact heq.symm
+  refine h.of_forall_intertwiningMap (fun _ : Unit ↦ e.symm.toIntertwiningMap)
+    (fun v w hvw ↦ EquivLike.injective e.symm (by simpa using hvw)) ?_
+  have hπ := h.nontrivial
+  rw [Submodule.nontrivial_iff_ne_bot, Submodule.ne_bot_iff] at hπ ⊢
+  obtain ⟨v, hv, hv0⟩ := hπ
+  refine ⟨e v, ?_, (map_ne_zero_iff e (EquivLike.injective e)).2 hv0⟩
+  simpa only [Equiv.res_apply] using
+    ((e.res K.subtype).apply_mem_weightSpace_iff (v := v) (c := 1)).2 hv
 
 /-- Isomorphic representations have the same characters of the spherical Hecke algebra. -/
 theorem Equiv.hasSphericalCharacter_iff (e : π.Equiv σ) :

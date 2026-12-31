@@ -334,7 +334,9 @@ variable {n : ℕ}
 /-- The morphism of coordinate Hopf algebras `O(GLₙ) ⟶ S` of a family of `n` group-like elements of
 a commutative Hopf algebra `S`: it sends the generic matrix to the diagonal matrix with these
 entries. Contravariantly, this is the homomorphism to the diagonal torus of `GLₙ` given by `n`
-characters of an affine group. -/
+characters of an affine group. For the coordinate morphism of a diagonal representation of a
+diagonalizable group, with respect to any basis, see
+`TauCeti.DiagonalizableGroup.diagonalCoordinateMap`. -/
 noncomputable def coordinateBialgHomOfDiagonal (g : Fin n → _root_.GroupLike R S) :
     coordinateHopfAlgebra R n →ₐc[R] S :=
   coordinateBialgHomOfMultiplicative R n (Matrix.diagonal fun i ↦ (g i : S))

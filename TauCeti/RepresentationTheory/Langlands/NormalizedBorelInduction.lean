@@ -13,8 +13,7 @@ public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdele
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.Analysis.Complex.Sqrt
-import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
-import TauCeti.NumberTheory.NumberField.FinitePlace.AbsNorm
+import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FinitePart
 import TauCeti.RepresentationTheory.Langlands.SatakeParameter.Coinduced
@@ -22,7 +21,6 @@ import TauCeti.RepresentationTheory.Smooth.Character
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Iwasawa
-import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 /-!
@@ -59,13 +57,15 @@ smooth category, because Satake parameters and weak lifts are defined for repres
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.isSmoothCharacter_normalizedBorelCharacter`: the
   inducing character is smooth.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.normalizedBorelInductionSpace_apply_mul`: the
+  transformation law of the functions in the induced representation.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.isSmooth_normalizedBorelInduction` and
   `TauCeti.GlobalNumberFields.HeckeCharacter.isAdmissible_normalizedBorelInduction`: the induced
   representation is smooth and admissible.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.normalizedBorelInduction_scalar_apply`: its central
   character.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.normalizedBorelCharacter_ofAdicCompletionGL`: the
-  component of the inducing character at a finite place.
+* `HeckeCharacter.normalizedBorelCharacter_ofAdicCompletionUpperTriangular`: the component of the
+  inducing character at a finite place.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.hasSatakeParameterAt_normalizedBorelInduction`: its
   Satake parameters for `n = 2`.
 
@@ -138,6 +138,14 @@ abbrev normalizedBorelInductionSpace (χ : ι → HeckeCharacter K) :
   ((ofLinearCharacter (normalizedBorelCharacter χ)).coind
     (upperTriangularGroup ι (FiniteAdeleRing (𝓞 K) K)).subtype).smoothVectors.toSubmodule
 
+/-- **The transformation law** `f(b g) = δ(b) ^ (1/2) (∏ i, χ i (b i i)) f(g)` of the functions in
+the space of the normalized induction, for upper triangular `b`. -/
+theorem normalizedBorelInductionSpace_apply_mul {χ : ι → HeckeCharacter K}
+    (f : normalizedBorelInductionSpace χ) (b : upperTriangularGroup ι (FiniteAdeleRing (𝓞 K) K))
+    (g : GL ι (FiniteAdeleRing (𝓞 K) K)) :
+    f.val.val (b * g) = (normalizedBorelCharacter χ b : ℂ) * f.val.val g := by
+  simpa only [ofLinearCharacter_apply, Subgroup.subtype_apply] using f.val.property b g
+
 /-- **Normalized induction from the Borel subgroup.** For a family `χ` of Hecke characters of `K`,
 the representation of `GL_ι(𝔸ᶠ)` by right translation on the smooth functions `f` with
 `f(b g) = δ(b) ^ (1/2) (∏ i, χ i (b i i)) f(g)` for upper triangular `b`. -/
@@ -184,14 +192,14 @@ theorem normalizedBorelInduction_scalar_apply (χ : ι → HeckeCharacter K)
     normalizedBorelInduction χ (GeneralLinearGroup.scalar ι z) f =
       ((∏ i, (χ i).finitePart z : ℂˣ) : ℂ) • f := by
   refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
-  have hz : GeneralLinearGroup.scalar ι z ∈ upperTriangularGroup ι (FiniteAdeleRing (𝓞 K) K) :=
-    diagGL_mem_upperTriangularGroup fun _ ↦ z
-  have h := f.val.property ⟨_, hz⟩ x
-  rw [ofLinearCharacter_apply, normalizedBorelCharacter_eq_prod_of_forall_diag_eq χ (z := z)
-    fun i ↦ Units.ext (by simp)] at h
-  rw [normalizedBorelInduction_apply_val_val, ← GeneralLinearGroup.scalar_commute z x]
-  -- both sides of `h` are the evaluations at `x`, by the definition of the scalar multiplication
-  exact h
+  let d : upperTriangularGroup ι (FiniteAdeleRing (𝓞 K) K) :=
+    UpperTriangularGroup.diagonalHom fun _ ↦ z
+  have hz : GeneralLinearGroup.scalar ι z = d := by
+    rw [UpperTriangularGroup.coe_diagonalHom, diagGL_const]
+  rw [normalizedBorelInduction_apply_val_val, ← GeneralLinearGroup.scalar_commute z x, hz,
+    normalizedBorelInductionSpace_apply_mul,
+    normalizedBorelCharacter_eq_prod_of_forall_diag_eq χ (z := z) (by simp [d])]
+  simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul]
 
 section FinitePlace
 
@@ -199,11 +207,9 @@ variable {v : HeightOneSpectrum (𝓞 K)}
 
 /-- The component of the inducing character at a finite place `v` is
 `b ↦ δ_v(b) ^ (1/2) ∏ i, χ_{i, v} (b i i)`. -/
-theorem normalizedBorelCharacter_ofAdicCompletionGL (χ : ι → HeckeCharacter K)
-    (b : upperTriangularGroup ι (v.adicCompletion K))
-    (h : FiniteAdeleRing.ofAdicCompletionGL K v b ∈
-      upperTriangularGroup ι (FiniteAdeleRing (𝓞 K) K)) :
-    normalizedBorelCharacter χ ⟨FiniteAdeleRing.ofAdicCompletionGL K v b, h⟩ =
+theorem normalizedBorelCharacter_ofAdicCompletionUpperTriangular (χ : ι → HeckeCharacter K)
+    (b : upperTriangularGroup ι (v.adicCompletion K)) :
+    normalizedBorelCharacter χ (FiniteAdeleRing.ofAdicCompletionUpperTriangular K v b) =
       borelModulusChar ((normPow K 2⁻¹).finiteComponent v : (v.adicCompletion K)ˣ →* ℂˣ)
         (UpperTriangularGroup.diag b) *
         ∏ i, (χ i).finiteComponent v (UpperTriangularGroup.diag b i) := by
@@ -223,15 +229,13 @@ theorem finiteComponent_diag_eq_one_of_mem_integralGL {ψ : HeckeCharacter K}
 
 /-- If all characters are unramified at `v`, then the component of the inducing character at `v` is
 trivial on the integral matrices. -/
-theorem normalizedBorelCharacter_ofAdicCompletionGL_eq_one_of_mem_integralGL
+theorem normalizedBorelCharacter_ofAdicCompletionUpperTriangular_eq_one_of_mem_integralGL
     {χ : ι → HeckeCharacter K} (hχ : ∀ i, (χ i).conductorExponent v = 0)
     {b : upperTriangularGroup ι (v.adicCompletion K)}
     (hb : (b : GL ι (v.adicCompletion K)) ∈
-      integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι)
-    (h : FiniteAdeleRing.ofAdicCompletionGL K v b ∈
-      upperTriangularGroup ι (FiniteAdeleRing (𝓞 K) K)) :
-    normalizedBorelCharacter χ ⟨FiniteAdeleRing.ofAdicCompletionGL K v b, h⟩ = 1 := by
-  rw [normalizedBorelCharacter_ofAdicCompletionGL, borelModulusChar_apply]
+      integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι) :
+    normalizedBorelCharacter χ (FiniteAdeleRing.ofAdicCompletionUpperTriangular K v b) = 1 := by
+  rw [normalizedBorelCharacter_ofAdicCompletionUpperTriangular, borelModulusChar_apply]
   simp [finiteComponent_diag_eq_one_of_mem_integralGL (hχ _) hb, -finiteComponent_apply,
     finiteComponent_diag_eq_one_of_mem_integralGL (conductorExponent_normPow _ v) hb]
 
@@ -248,19 +252,6 @@ theorem hasSatakeParameterAt_normalizedBorelInduction {χ : Fin 2 → HeckeChara
     hπ ▸ v.valued_algebraMap_eq_exp_neg_one_of_irreducible hϖ
   have : (ofLinearCharacter (normalizedBorelCharacter χ)).IsSmooth :=
     isSmooth_ofLinearCharacter_iff.2 (isSmoothCharacter_normalizedBorelCharacter χ)
-  let j : upperTriangularGroup (Fin 2) (v.adicCompletion K) →*
-      upperTriangularGroup (Fin 2) (FiniteAdeleRing (𝓞 K) K) :=
-    ((FiniteAdeleRing.ofAdicCompletionGL K v).comp (Subgroup.subtype _)).codRestrict _
-      fun b ↦ (FiniteAdeleRing.ofAdicCompletionGL_mem_upperTriangularGroup_iff v).2 b.property
-  have hj (b : upperTriangularGroup (Fin 2) (v.adicCompletion K)) :
-      normalizedBorelCharacter χ (j b) =
-        borelModulusChar ((normPow K 2⁻¹).finiteComponent v : (v.adicCompletion K)ˣ →* ℂˣ)
-          (UpperTriangularGroup.diag b) *
-          ∏ i, (χ i).finiteComponent v (UpperTriangularGroup.diag b i) :=
-    normalizedBorelCharacter_ofAdicCompletionGL χ b (j b).property
-  have hdiag (t : Fin 2 → (v.adicCompletion K)ˣ) :
-      UpperTriangularGroup.diag ⟨_, diagGL_mem_upperTriangularGroup t⟩ = t :=
-    funext fun i ↦ Units.ext (by simp)
   -- the square root of the modulus at a uniformizer
   have hν : ((normPow K 2⁻¹).finiteComponent v π : ℂ) =
       (√(Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K))) : ℂ)⁻¹ := by
@@ -268,19 +259,27 @@ theorem hasSatakeParameterAt_normalizedBorelInduction {χ : Fin 2 → HeckeChara
       v.natCard_residueField_adicCompletionIntegers_eq_absNorm (K := K), Complex.cpow_neg,
       ← Complex.natCast_cpow_one_half, one_div]
   have h := hasSatakeParameter_coind_diagonal hϖ hπ
-    (σ := (ofLinearCharacter (normalizedBorelCharacter χ)).comp j) (z := fun i ↦
-      (χ i).finiteComponent v π) (fun b hb ↦ ?_) ?_ ?_
+    (σ := (ofLinearCharacter (normalizedBorelCharacter χ)).comp
+      (FiniteAdeleRing.ofAdicCompletionUpperTriangular K v))
+    (z := fun i ↦ (χ i).finiteComponent v π) (fun b hb ↦ ?_) ?_ ?_
   · rw [normalizedBorelInduction_def]
-    refine h.hasSatakeParameterAt_smoothVectors_coind (fun b hb ↦ (j ⟨b, hb⟩).property)
-      (fun b hb ↦ ?_) fun _ ↦ rfl
+    refine h.hasSatakeParameterAt_smoothVectors_coind
+      (fun b hb ↦ (FiniteAdeleRing.ofAdicCompletionGL_mem_upperTriangularGroup_iff v).2 hb)
+      (fun b hb ↦ ?_) fun b ↦ by
+        rw [MonoidHom.comp_apply]
+        exact congrArg _ (Subtype.ext (FiniteAdeleRing.coe_ofAdicCompletionUpperTriangular v b))
     rw [Subgroup.mem_comap, ← UpperTriangularGroup.coe_map _ ⟨b, hb⟩]
     exact Subtype.property _
   · ext
-    simp [ofLinearCharacter_apply, j,
-      normalizedBorelCharacter_ofAdicCompletionGL_eq_one_of_mem_integralGL hχ hb]
-  · rw [MonoidHom.comp_apply, ofLinearCharacter_apply, hj, borelModulusChar_eq_prod_zpow_fin, hdiag]
+    simp [ofLinearCharacter_apply,
+      normalizedBorelCharacter_ofAdicCompletionUpperTriangular_eq_one_of_mem_integralGL hχ hb]
+  · rw [MonoidHom.comp_apply, ofLinearCharacter_apply,
+      normalizedBorelCharacter_ofAdicCompletionUpperTriangular, borelModulusChar_eq_prod_zpow_fin,
+      UpperTriangularGroup.diag_diagonalHom]
     simp [hν, -finiteComponent_apply]
-  · rw [MonoidHom.comp_apply, ofLinearCharacter_apply, hj, borelModulusChar_eq_prod_zpow_fin, hdiag]
+  · rw [MonoidHom.comp_apply, ofLinearCharacter_apply,
+      normalizedBorelCharacter_ofAdicCompletionUpperTriangular, borelModulusChar_eq_prod_zpow_fin,
+      UpperTriangularGroup.diag_diagonalHom]
     simp [hν, -finiteComponent_apply]
 
 end FinitePlace

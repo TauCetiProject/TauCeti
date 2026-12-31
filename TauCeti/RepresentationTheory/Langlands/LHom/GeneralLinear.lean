@@ -336,7 +336,7 @@ theorem generalLinearHom_diagonalZPow_one_apply (x : GL (Fin 1) E × W) :
 
 omit [IsTopologicalRing E] in
 /-- For `n = 1` the L-homomorphism `diagonalZPow` is a power map of `GL₁`. -/
-@[simp]
+-- Not a simp lemma: it would keep `generalLinearHom_diagonalZPow_apply` from applying for `n = 1`.
 theorem diagonalZPow_fin_one (k : Fin 1 → ℤ) :
     diagonalZPow E W k = determinantZPow E W 1 (k 0) :=
   LHom.ext (by

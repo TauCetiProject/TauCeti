@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Coinduced.Precomp
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.Algebra.Group.Subgroup.SplitKernel
 import TauCeti.RepresentationTheory.Coinduced.Spherical
 
 /-!
@@ -22,20 +23,17 @@ component at `v`. Let `B ≤ G` be a subgroup that corresponds to `C ≤ L`, in 
 
 For `h` in the kernel of `p`, a function `f` in the coinduction of `σ` gives the function
 `l ↦ f (j l * h)` in the coinduction of `τ`. These maps are equivariant for `L`, and together they
-are injective. Conversely, every value of a function in the coinduction of `τ` that is fixed by an
+are injective (`Representation.coindRestrictFactor`, `Representation.coindRestrictFactor_ext`).
+Conversely, suppose that `G` is nonarchimedean, that `j` and `p` are continuous and
+that `σ` is smooth. Then every value of a function in the coinduction of `τ` that is fixed by an
 open subgroup `K ≤ L` is the value of a smooth vector in the coinduction of `σ` fixed by `K`. Hence,
-if the Hecke algebra of `K` acts through a character `χ` on the `K`-fixed vectors of the coinduction
-of `τ` from `C` to `L`, it acts through `χ` on those of the smooth coinduction of `σ` from `B` to
-`G`. This computes the local spherical characters of an adelically induced representation from the
-representations induced at one place.
-
-## Main definitions
-
-* `Representation.coindRestrictFactor`: the map that sends `f` to `l ↦ f (j l * h)`.
+if the Hecke algebra of `K` acts through a character `χ` on the nonzero space of `K`-fixed vectors
+of the coinduction of `τ` from `C` to `L`, it acts through `χ` on the nonzero space of `K`-fixed
+vectors of the smooth coinduction of `σ` from `B` to `G`. This computes the local spherical
+characters of an adelically induced representation from the representations induced at one place.
 
 ## Main results
 
-* `Representation.coindRestrictFactor_ext`: these maps are jointly injective.
 * `Representation.exists_mem_smoothVectors_coind_val_eq`: smooth vectors with a given value.
 * `Representation.HasSphericalCharacter.smoothVectors_coind`: the character of the Hecke algebra.
 
@@ -56,37 +54,6 @@ variable {A G L W : Type*} [Semiring A] [Group G] [Group L] [AddCommMonoid W] [M
   {B : Subgroup G} {C : Subgroup L} {j : L →* G} {p : G →* L}
   {σ : Representation A B W} {τ : Representation A C W}
 
-/-- **Restriction of a coinduced function to a translate of a factor.** If `h : G` commutes with the
-image of `j : L → G`, then `f ↦ (l ↦ f (j l * h))` is an `L`-equivariant map from the coinduction of
-`σ` from `B` to `G` to the coinduction of `τ` from `C` to `L`. Here `j` maps `C` to `B`, and `τ`
-acts through `σ`. -/
-def coindRestrictFactor (hj : C ≤ B.comap j) (hτ : ∀ x : C, τ x = σ ⟨j x, hj x.property⟩) {h : G}
-    (hh : ∀ l, Commute h (j l)) :
-    IntertwiningMap ((σ.coind B.subtype).comp j) (τ.coind C.subtype) :=
-  (coindPrecomp (φ := B.subtype) (ψ := C.subtype) (β := j)
-      (α := (j.subgroupComap B).comp (Subgroup.inclusion hj))
-      (MonoidHom.ext fun _ ↦ (j.subgroupComap_apply_coe B _).symm) hτ).comp
-    ⟨σ.coind B.subtype h, fun l ↦ ((hh l).map (σ.coind B.subtype)).eq⟩
-
-/-- The value of `coindRestrictFactor` at `l` is `f (j l * h)`. -/
-@[simp]
-theorem coindRestrictFactor_apply_val (hj : C ≤ B.comap j)
-    (hτ : ∀ x : C, τ x = σ ⟨j x, hj x.property⟩) {h : G} (hh : ∀ l, Commute h (j l))
-    (f : σ.coindV B.subtype) (l : L) :
-    (coindRestrictFactor hj hτ hh f).val l = f.val (j l * h) :=
-  coindPrecomp_apply _ hτ (σ.coind B.subtype h f) l
-
-/-- If `p : G → L` is a retraction of `j` whose kernel commutes with the image of `j`, then a
-coinduced function `f` on `G` is determined by the functions `l ↦ f (j l * h)` for `h ∈ ker p`. -/
-theorem coindRestrictFactor_ext (hj : C ≤ B.comap j) (hτ : ∀ x : C, τ x = σ ⟨j x, hj x.property⟩)
-    (hpj : ∀ l, p (j l) = l) (hcomm : ∀ h ∈ p.ker, ∀ l, Commute h (j l))
-    {f f' : σ.coindV B.subtype}
-    (hf : ∀ h : p.ker, coindRestrictFactor hj hτ (hcomm h h.property) f =
-      coindRestrictFactor hj hτ (hcomm h h.property) f') : f = f' := by
-  refine Subtype.ext (funext fun g ↦ ?_)
-  have hg : (j (p g))⁻¹ * g ∈ p.ker := by simp [MonoidHom.mem_ker, hpj]
-  simpa using congrArg (fun F : τ.coindV C.subtype ↦ F.val (p g)) (hf ⟨_, hg⟩)
-
 variable [TopologicalSpace G] [NonarchimedeanGroup G] [TopologicalSpace L]
 
 /-- **Smooth coinduced vectors with a given value.** Let `p : G → L` be a retraction of `j` whose
@@ -102,13 +69,11 @@ theorem exists_mem_smoothVectors_coind_val_eq (hj : C ≤ B.comap j)
       K.map j ≤ (σ.coind B.subtype).stabilizer f ∧ f.val (j l) = w := by
   obtain ⟨U, hU, hUw⟩ := exists_mem_nhds_one_forall_apply_eq hw 1
   obtain ⟨J, hJU⟩ := NonarchimedeanGroup.is_nonarchimedean U hU
-  have hker (g : G) : g * (j (p g))⁻¹ ∈ p.ker := by simp [MonoidHom.mem_ker, hpj]
   -- `c g = g * j (p g)⁻¹` is the part of `g` in the kernel of `p`
-  let c : G →* G := .mk' (fun g ↦ g * (j (p g))⁻¹) fun g h ↦ by
-    have := (hcomm _ (hker h) (p g)⁻¹).eq
-    simp only [map_inv, map_mul, mul_inv_rev, mul_assoc] at this ⊢
-    rw [this]
-  have hc (g : G) : c g = g * (j (p g))⁻¹ := rfl
+  let c : G →* G := p.ker.subtype.comp <| (MonoidHom.fst _ _).comp
+    (p.mulEquivKerProdOfRightInverse j hpj fun x l ↦ (hcomm x x.property l).symm).toMonoidHom
+  have hc (g : G) : c g = g * (j (p g))⁻¹ :=
+    p.coe_mulEquivKerProdOfRightInverse_fst j hpj (fun x l ↦ (hcomm x x.property l).symm) g
   have hcj (l : L) : c (j l) = 1 := by simp [hc, hpj]
   let K' : Subgroup G := K.comap p ⊓ (J : Subgroup G).comap c
   have hK' : IsOpen (K' : Set G) := (hK.preimage hpc).inter
@@ -171,10 +136,12 @@ theorem HasSphericalCharacter.smoothVectors_coind [σ.IsSmooth]
       simp only [coe_coind_apply] at h1
       rw [← h2, ← h1]
       simp [mul_assoc]
-  refine ⟨⟨⟨f, hf⟩, mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun k hk ↦
-    Subtype.ext (hfK ⟨k, hk, rfl⟩)⟩, 0, fun h0 ↦ hl ?_⟩
+  refine ⟨⟨⟨f, hf⟩, mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun k hk ↦ Subtype.ext ?_⟩, 0,
+    fun h0 ↦ hl ?_⟩
+  · rw [MonoidHom.comp_apply, Subrepresentation.coe_toRepresentation_apply]
+    exact mem_stabilizer.1 (hfK ⟨k, hk, rfl⟩)
   rw [← hfl]
-  exact congrArg (fun F ↦ F.val.val.val (j l)) h0
+  simpa using congrArg (fun F ↦ F.val.val.val (j l)) h0
 
 end CommSemiring
 

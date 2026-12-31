@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdeleRing
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Data.Fintype.Fin
 import TauCeti.NumberTheory.HeckeRing.GL2.CoinducedCharacter
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
@@ -70,9 +71,9 @@ theorem hasSatakeParameter_coind_diagonal (hϖ : Irreducible ϖ) (hπ : algebraM
     (hσ : ∀ b : upperTriangularGroup (Fin 2) K,
       (b : GL (Fin 2) K) ∈ integralGL R K (Fin 2) → σ b = 1)
     {z : Fin 2 → ℂˣ}
-    (h₁ : σ ⟨_, diagGL_mem_upperTriangularGroup ![π, 1]⟩ 1 =
+    (h₁ : σ (UpperTriangularGroup.diagonalHom ![π, 1]) 1 =
       (√(Nat.card (ResidueField R)) : ℂ)⁻¹ * z 0)
-    (h₂ : σ ⟨_, diagGL_mem_upperTriangularGroup ![1, π]⟩ 1 =
+    (h₂ : σ (UpperTriangularGroup.diagonalHom ![1, π]) 1 =
       (√(Nat.card (ResidueField R)) : ℂ) * z 1) :
     (σ.coind (upperTriangularGroup (Fin 2) K).subtype).HasSatakeParameter R
       (GeneralLinearGroup.diagonal z) := by
@@ -85,8 +86,8 @@ theorem hasSatakeParameter_coind_diagonal (hϖ : Irreducible ϖ) (hπ : algebraM
     Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 Nat.card_pos)
   refine (hasSatakeParameter_diagonal_iff hϖ hπ z).2
     ⟨_, σ.hasSphericalCharacter_coind hBK hσ, fun i ↦ ?_⟩
-  -- `Finset.univ : Finset (Fin 2)` evaluates to the list `[0, 1]`
-  rw [show Finset.univ.val.map (fun j ↦ (z j : ℂ)) = {(z 0 : ℂ), (z 1 : ℂ)} from rfl]
+  rw [show Finset.univ.val.map (fun j ↦ (z j : ℂ)) = {(z 0 : ℂ), (z 1 : ℂ)} from
+    Fin.univ_val_map_eq_pair_iff.2 (.inl (by simp [funext_iff, Fin.forall_fin_two]))]
   fin_cases i
   · simp
   · -- the double coset of `diag(ϖ, 1)`
@@ -97,23 +98,27 @@ theorem hasSatakeParameter_coind_diagonal (hϖ : Irreducible ϖ) (hπ : algebraM
       congr 1
       ext i
       fin_cases i <;> simp
+    have hdiag (t : Fin 2 → Kˣ) : (⟨_, diagGL_mem_upperTriangularGroup t⟩ :
+        upperTriangularGroup (Fin 2) K) = UpperTriangularGroup.diagonalHom t :=
+      Subtype.ext (UpperTriangularGroup.coe_diagonalHom t).symm
     have h := σ.coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq hBK hσ hπ
       (Units.mk0 _ hq) (z 0) (z 1)
       -- the residue field of `R` is by definition the quotient by the maximal ideal
       (by rw [hmax, Units.val_mk0, Complex.sq_ofReal_sqrt (Nat.cast_nonneg _),
         Complex.ofReal_natCast]; rfl)
-      (by simpa using h₁) (by simpa using h₂)
+      (by simpa [hdiag] using h₁) (by simpa [hdiag] using h₂)
     simpa [hη] using h
   · -- the central double coset of the scalar matrix `ϖ`
-    let b₁ : upperTriangularGroup (Fin 2) K := ⟨_, diagGL_mem_upperTriangularGroup ![π, 1]⟩
-    let b₂ : upperTriangularGroup (Fin 2) K := ⟨_, diagGL_mem_upperTriangularGroup ![1, π]⟩
+    let b₁ : upperTriangularGroup (Fin 2) K := UpperTriangularGroup.diagonalHom ![π, 1]
+    let b₂ : upperTriangularGroup (Fin 2) K := UpperTriangularGroup.diagonalHom ![1, π]
     have hs : minusculeDiag π 2 2 = (b₁ * b₂ : upperTriangularGroup (Fin 2) K) := by
       rw [minusculeDiag_of_le π le_rfl]
       ext i j
       fin_cases i <;> fin_cases j <;> simp [b₁, b₂, Matrix.mul_apply]
     have hb : σ (b₁ * b₂) 1 = z 0 * z 1 := by
-      rw [map_mul, mul_apply_eq_comp, h₂, ← mul_one (_ * _ : ℂ), ← smul_eq_mul, map_smul, h₁,
-        smul_eq_mul]
+      have h := map_smul (σ b₁) (σ b₂ 1) 1
+      rw [smul_eq_mul, mul_one, smul_eq_mul, h₁] at h
+      rw [map_mul, mul_apply_eq_comp, h, h₂]
       field_simp
     have h := σ.coindHeckeCharacter_indicatorDoubleCoset_of_mem_normalizer hBK hσ (b := b₁ * b₂)
       (Subgroup.center_le_normalizer _ (hs ▸ minusculeDiag_self_mem_center π 2))
