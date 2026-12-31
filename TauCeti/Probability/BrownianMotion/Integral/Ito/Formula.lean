@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Probability.BrownianMotion.Integral.Ito.RiemannSum
 import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.BrownianMotion.Taylor.Basic
@@ -151,10 +152,8 @@ theorem ae_integral_comp_eq (hW : IsFilteredPreBrownianReal ℱ W P)
   have hG' : deriv G = f := funext fun x ↦ hf.deriv_integral f c x
   have hF' : deriv F = G := funext fun x ↦ hG.deriv_integral G 0 x
   have hF : ContDiff ℝ 2 F := by
-    rw [show (2 : WithTop ℕ∞) = 1 + 1 from one_add_one_eq_two.symm, contDiff_succ_iff_deriv]
-    refine ⟨fun x ↦ (hG.integral_hasStrictDerivAt 0 x).hasDerivAt.differentiableAt, by simp, ?_⟩
-    rw [hF', contDiff_one_iff_deriv, hG']
-    exact ⟨fun x ↦ (hf.integral_hasStrictDerivAt c x).hasDerivAt.differentiableAt, hf⟩
+    simpa [one_add_one_eq_two] using
+      (hf.contDiff_one_primitive c).contDiff_add_one_integral (k := 1) 0
   have hF2 : iteratedDeriv 2 F = f := by rw [iteratedDeriv_succ, iteratedDeriv_one, hF', hG']
   have hF0 : F 0 = 0 := intervalIntegral.integral_same
   filter_upwards [ito_formula hW hcont hF (I := I) (by simpa only [hF'] using hI)] with ω hω t

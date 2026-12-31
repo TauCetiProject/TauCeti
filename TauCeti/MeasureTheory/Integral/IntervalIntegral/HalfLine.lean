@@ -8,33 +8,39 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 
 /-!
 # Primitives as averages of half-line indicators
 
-Let `f` be a function on the line that vanishes outside `[c, d]`. Its primitive from `c` averages
-the indicators of the half-lines `(a, ∞)` with weight `f a`,
+Let `μ` be a measure on the line without point masses, for instance Lebesgue measure, and let `f` be
+a function on the line that vanishes outside `[c, d]`. Its primitive from `c` averages the
+indicators of the half-lines `(a, ∞)` with weight `f a`,
 
-`∫ y in c..x, f y = ∫ a in [c, d], 1_{x > a} • f a`,
+`∫ y in c..x, f y ∂μ = ∫ a in [c, d], 1_{x > a} • f a ∂μ`.
 
-and its second primitive averages the ramps `max x a` in the same way,
+If `f` is also `μ`-integrable on `[c, d]`, its second primitive, with the outer integral relative to
+Lebesgue measure, averages the ramps `max x a` in the same way,
 
-`∫ x in b..w, ∫ y in c..x, f y = ∫ a in [c, d], (max w a - max b a) • f a`.
+`∫ x in b..w, ∫ y in c..x, f y ∂μ = ∫ a in [c, d], (max w a - max b a) • f a ∂μ`.
 
 ## Main declarations
 
 * `TauCeti.intervalIntegral.integral_indicator_Ioi_const`: the integral of a constant restricted to
   `(c, ∞)` is the difference of the endpoints clipped below at `c`, times the constant.
 * `TauCeti.intervalIntegral.integral_eq_setIntegral_indicator_Ioi_smul`: the first identity.
-* `TauCeti.intervalIntegral.norm_integral_le_mul_measureReal_Icc`: the primitive of a function
-  bounded by `C` is bounded by `C` times the measure of `[c, d]`.
+* `TauCeti.intervalIntegral.norm_integral_le_mul_measureReal_Icc`: for a locally finite measure, the
+  primitive of a function bounded by `C` is bounded by `C` times the measure of `[c, d]`.
 * `TauCeti.intervalIntegral.integral_integral_eq_setIntegral_max_sub_max_smul`: the second identity.
+* `TauCeti.intervalIntegral.tendsto_integral_indicator_Ioi_smul`: averages of half-line indicators
+  converge pointwise when their levels converge almost everywhere.
 -/
 
 public section
 
-open MeasureTheory Set
+open Filter MeasureTheory Set
+open scoped Topology
 
 namespace TauCeti.intervalIntegral
 
@@ -51,8 +57,8 @@ theorem integral_indicator_Ioi_const [CompleteSpace E] (a b c : ℝ) (z : E) :
   refine _root_.intervalIntegral.integral_congr fun t _ ↦ ?_
   by_cases ht : c < t <;> simp [ht]
 
-/-- For a function `f` vanishing outside `[c, d]`, the primitive of `f` from `c` averages the
-indicators of the half-lines above the levels `a` with weight `f a`. -/
+/-- For a measure without point masses and a function `f` vanishing outside `[c, d]`, the primitive
+of `f` from `c` averages the indicators of the half-lines above the levels `a` with weight `f a`. -/
 theorem integral_eq_setIntegral_indicator_Ioi_smul [NullSingletonClass μ]
     (hz : ∀ x ∉ Icc c d, f x = 0) (x : ℝ) :
     ∫ y in c..x, f y ∂μ = ∫ a in Icc c d, (Ioi a).indicator (1 : ℝ → ℝ) x • f a ∂μ := by
@@ -71,8 +77,8 @@ theorem integral_eq_setIntegral_indicator_Ioi_smul [NullSingletonClass μ]
       integral_Ioc_eq_integral_Ioo, setIntegral_eq_zero_of_forall_eq_zero, neg_zero]
     exact fun a ha ↦ hz a fun h ↦ ha.2.not_ge h.1
 
-/-- The primitive from `c` of a function bounded by `C` and vanishing outside `[c, d]` is bounded by
-`C` times the measure of `[c, d]`. -/
+/-- For a locally finite measure, the primitive from `c` of a function bounded by `C` on `[c, d]`
+and vanishing outside is bounded by `C` times the measure of `[c, d]`. -/
 theorem norm_integral_le_mul_measureReal_Icc [IsLocallyFiniteMeasure μ] {C : ℝ}
     (hC : ∀ x ∈ Icc c d, ‖f x‖ ≤ C) (hz : ∀ x ∉ Icc c d, f x = 0) (x : ℝ) :
     ‖∫ y in c..x, f y ∂μ‖ ≤ C * μ.real (Icc c d) := by
@@ -87,8 +93,9 @@ theorem norm_integral_le_mul_measureReal_Icc [IsLocallyFiniteMeasure μ] {C : �
   · exact mul_le_mul_of_nonneg_left (measureReal_mono inter_subset_right hfin.ne)
       ((norm_nonneg _).trans (hC a ha))
 
-/-- For a function `f` integrable on `[c, d]` and vanishing outside, the second primitive of `f`
-averages the increments of the ramps `max x a` with weight `f a`. -/
+/-- For a measure without point masses and a function `f` integrable on `[c, d]` and vanishing
+outside, the second primitive of `f` averages the increments of the ramps `max x a` with weight
+`f a`. -/
 theorem integral_integral_eq_setIntegral_max_sub_max_smul [NullSingletonClass μ]
     (hf : IntegrableOn f (Icc c d) μ) (hz : ∀ x ∉ Icc c d, f x = 0) (b w : ℝ) :
     ∫ x in b..w, ∫ y in c..x, f y ∂μ = ∫ a in Icc c d, (max w a - max b a) • f a ∂μ := by
@@ -120,5 +127,27 @@ theorem integral_integral_eq_setIntegral_max_sub_max_smul [NullSingletonClass μ
     refine (hf'.comp_snd _).mono (hm.aestronglyMeasurable.smul
       (hf'.comp_snd _).aestronglyMeasurable) (ae_of_all _ fun z ↦ ?_)
     by_cases h : z.2 < z.1 <;> simp [Function.uncurry, h]
+
+/-- Let `μ` be a measure without point masses and let `f` be integrable. If the levels `φ i a`
+converge to `a` for almost every `a`, then the averages, with weight `f a`, of the indicators of the
+half-lines above `φ i a` converge pointwise to the average of the indicators of the half-lines above
+`a`. -/
+theorem tendsto_integral_indicator_Ioi_smul [NullSingletonClass μ] {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] (hf : Integrable f μ) {φ : ι → ℝ → ℝ}
+    (hφm : ∀ᶠ i in l, AEMeasurable (φ i) μ)
+    (hφ : ∀ᵐ a ∂μ, Tendsto (fun i ↦ φ i a) l (𝓝 a)) (x : ℝ) :
+    Tendsto (fun i ↦ ∫ a, (Ioi (φ i a)).indicator (1 : ℝ → ℝ) x • f a ∂μ) l
+      (𝓝 (∫ a, (Ioi a).indicator (1 : ℝ → ℝ) x • f a ∂μ)) := by
+  have hind (a : ℝ) : (Ioi a).indicator (1 : ℝ → ℝ) x = (Iio x).indicator 1 a := by
+    by_cases h : a < x <;> simp [h]
+  simp only [hind]
+  refine tendsto_integral_smul_of_tendsto_ae
+    (c := fun i a ↦ (Iio x).indicator (1 : ℝ → ℝ) (φ i a)) (K := 1) hf
+    (hφm.mono fun i hi ↦ ((measurable_one.indicator measurableSet_Iio).comp_aemeasurable
+      hi).aestronglyMeasurable)
+    (.of_forall fun i ↦ ae_of_all _ fun a ↦ by by_cases h : φ i a < x <;> simp [h]) ?_
+  filter_upwards [hφ, Measure.ae_ne μ x] with a ha hax
+  refine Tendsto.comp (ContinuousAt.tendsto ?_) ha
+  exact continuous_one.continuousOn.continuousAt_indicator (by simpa using hax)
 
 end TauCeti.intervalIntegral

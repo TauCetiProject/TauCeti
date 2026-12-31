@@ -12,7 +12,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.Independence.Basic
-import TauCeti.Topology.Order.Compact.LowerRay
+import TauCeti.Topology.Order.Interval.Compact
 import TauCeti.Topology.Semicontinuity.CompactInfimum
 
 /-!

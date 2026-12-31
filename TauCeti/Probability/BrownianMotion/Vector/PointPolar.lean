@@ -12,7 +12,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.ClosureRange
 import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.BrownianMotion.Vector.Law
 import TauCeti.Probability.Distributions.Gaussian.NullSets
-import TauCeti.Topology.Order.Compact.LowerRay
+import TauCeti.Topology.Order.Interval.Compact
 import TauCeti.Topology.Semicontinuity.CompactInfimum
 import TauCeti.Topology.Separation.Hausdorff
 

@@ -20,7 +20,9 @@ import TauCeti.Topology.MetricSpace.ThickenedIndicator
 With respect to a σ-finite reference measure that is positive on every nonempty open set, a
 nonnegative continuous density is determined at every point, not only almost everywhere, by the
 measure it defines. This file records the order form of this fact,
-`MeasureTheory.le_of_withDensity_ofReal_le`; the equality form is
+`MeasureTheory.withDensity_le_withDensity_iff_of_continuous`, and its version for real densities,
+`MeasureTheory.le_of_withDensity_ofReal_le`. The equality forms are
+`MeasureTheory.withDensity_eq_iff_of_continuous` and
 `MeasureTheory.continuous_eq_of_withDensity_ofReal_eq`.
 
 It also contains two criteria which recognize a density from its integrals.
@@ -41,6 +43,17 @@ open scoped ENNReal Topology
 
 namespace MeasureTheory
 
+/-- Let the reference measure `μ` be σ-finite and positive on every nonempty open set. For
+continuous densities with values in `[0, ∞]`, the measures with densities `f` and `g` are ordered
+exactly when `f ≤ g` at every point. -/
+theorem withDensity_le_withDensity_iff_of_continuous {X : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [SigmaFinite μ]
+    [μ.IsOpenPosMeasure] {f g : X → ℝ≥0∞} (hf : Continuous f) (hg : Continuous g) :
+    μ.withDensity f ≤ μ.withDensity g ↔ f ≤ g := by
+  rw [withDensity_le_withDensity_iff
+    (hf.measurable.stronglyMeasurable.finStronglyMeasurable μ).aefinStronglyMeasurable,
+    hf.ae_le_iff_le μ hg]
+
 /-- Let the reference measure `μ` be σ-finite and positive on every nonempty open set. If the
 measure with continuous density `f` is at most the measure with continuous density `g ≥ 0`, then
 `f ≤ g` at every point. -/
@@ -48,11 +61,9 @@ theorem le_of_withDensity_ofReal_le {X : Type*} [TopologicalSpace X] [Measurable
     [OpensMeasurableSpace X] {μ : Measure X} [SigmaFinite μ] [μ.IsOpenPosMeasure] {f g : X → ℝ}
     (hf : Continuous f) (hg : Continuous g) (hg0 : ∀ x, 0 ≤ g x)
     (h : μ.withDensity (fun x ↦ ENNReal.ofReal (f x)) ≤
-      μ.withDensity fun x ↦ ENNReal.ofReal (g x)) (x : X) : f x ≤ g x := by
-  have hfm := hf.measurable.ennreal_ofReal.stronglyMeasurable.finStronglyMeasurable μ
-  have hae := (withDensity_le_withDensity_iff hfm.aefinStronglyMeasurable).1 h
-  exact (ENNReal.ofReal_le_ofReal_iff (hg0 x)).1 <| (Continuous.ae_le_iff_le μ
-    (ENNReal.continuous_ofReal.comp hf) (ENNReal.continuous_ofReal.comp hg)).1 hae x
+      μ.withDensity fun x ↦ ENNReal.ofReal (g x)) (x : X) : f x ≤ g x :=
+  (ENNReal.ofReal_le_ofReal_iff (hg0 x)).1 <| (withDensity_le_withDensity_iff_of_continuous
+    (ENNReal.continuous_ofReal.comp hf) (ENNReal.continuous_ofReal.comp hg)).1 h x
 
 /-- **A continuous density is recognized on rational intervals.** If the real mass of every interval
 `[p, q]` with rational endpoints under a locally finite measure `μ` on the line is the integral of a
@@ -104,20 +115,12 @@ theorem measureReal_eq_setIntegral_of_thickenedIndicator {X : Type*} [PseudoEMet
     (h : ∀ n, ∫ x, (thickenedIndicator (hδ n) F x : ℝ) ∂μ =
       ∫ x in K, (thickenedIndicator (hδ n) F x : ℝ) * ℓ x ∂ν) :
     μ.real F = ∫ x in F, ℓ x ∂ν := by
-  have hlim (x : X) : Tendsto (fun n ↦ (thickenedIndicator (hδ n) F x : ℝ)) atTop
-      (𝓝 (F.indicator 1 x)) := by
-    have h := tendsto_pi_nhds.1 (thickenedIndicator_tendsto_indicator_closure hδ hδ0 F) x
-    rw [hF.closure_eq] at h
-    have hx : NNReal.toReal (F.indicator (fun _ ↦ 1) x) = F.indicator 1 x := by
-      by_cases hx : x ∈ F <;> simp [hx]
-    rw [← hx]
-    exact (NNReal.continuous_coe.tendsto _).comp h
   have hright := TauCeti.tendsto_integral_smul_of_tendsto_ae
     (c := fun n x ↦ (thickenedIndicator (hδ n) F x : ℝ)) hℓ
     (.of_forall fun n ↦ (NNReal.continuous_coe.comp
       (thickenedIndicator (hδ n) F).continuous).aestronglyMeasurable)
     (.of_forall fun n ↦ ae_of_all _ (TauCeti.norm_coe_thickenedIndicator_le (hδ n) F))
-    (ae_of_all _ hlim)
+    (ae_of_all _ (TauCeti.tendsto_coe_thickenedIndicator hδ hδ0 hF))
   have heq : (fun x ↦ F.indicator (1 : X → ℝ) x • ℓ x) = F.indicator ℓ := by
     ext x
     by_cases hx : x ∈ F <;> simp [hx]

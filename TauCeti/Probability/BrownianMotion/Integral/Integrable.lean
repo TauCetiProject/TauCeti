@@ -39,9 +39,7 @@ left-measurable heights
 belong to `BrownianIntegrable` for finite `P` (`TauCeti.BrownianIntegrable.simpleHolding_of_bdd`).
 For finite `P` every bounded predictable process belongs to `BrownianIntegrable`
 (`MeasureTheory.IsStronglyPredictable.brownianIntegrable_of_bound`), and so does a bounded Borel
-function of a predictable process. A locally bounded Borel function of a predictable process with
-almost surely continuous paths belongs to the pathwise domain
-(`MeasureTheory.IsStronglyPredictable.locallyBrownianIntegrable_comp`).
+function of a predictable process.
 The pathwise domain transfers to an absolutely continuous measure and is unchanged under
 an equivalent measure on the same filtration. This does not assert preservation of expected
 square energy or that the original driver remains Brownian.
@@ -446,22 +444,5 @@ theorem _root_.MeasureTheory.IsStronglyPredictable.brownianIntegrable_comp [IsFi
     (hC : ∀ x, ‖g x‖ ≤ C) : BrownianIntegrable ℱ P fun t ω ↦ g (H t ω) :=
   IsStronglyPredictable.brownianIntegrable_of_bound (hg.comp hH.measurable).stronglyMeasurable C
     fun _ _ ↦ hC _
-
-/-- A locally bounded Borel function of a predictable process with almost surely continuous paths
-has finite pathwise square energy on every finite horizon. -/
-theorem _root_.MeasureTheory.IsStronglyPredictable.locallyBrownianIntegrable_comp
-    (hH : IsStronglyPredictable ℱ H) (hc : ∀ᵐ ω ∂P, Continuous (H · ω)) {g : ℝ → ℝ}
-    (hg : Measurable g) (hgb : ∀ R : ℝ, ∃ C : ℝ, ∀ x, |x| ≤ R → |g x| ≤ C) :
-    LocallyBrownianIntegrable ℱ P fun t ω ↦ g (H t ω) where
-  isStronglyPredictable := (hg.comp hH.measurable).stronglyMeasurable
-  ae_memLp := by
-    filter_upwards [hc] with ω hω T
-    obtain ⟨R, hR⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).exists_bound_of_continuousOn
-      hω.continuousOn
-    obtain ⟨C, hC⟩ := hgb R
-    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← Probability.timeMeasure_def]
-    refine .of_bound (hg.comp hω.measurable).aestronglyMeasurable C ?_
-    filter_upwards [Probability.ae_mem_Ioc_timeMeasure T] with t ht
-    exact hC _ (hR t ⟨bot_le, ht.2⟩)
 
 end TauCeti

@@ -12,10 +12,13 @@ public import Mathlib.Topology.Order.OrderClosed
 /-!
 # Gluing continuous families of functions on the lower rays
 
-Let `V N`, `N : ℕ`, be continuous families of continuous functions on the lower rays `(-∞, N]` of a
-topological ordered semiring `T`, for instance on the intervals `[0, N]` of `[0, ∞)`. If any two of
-them agree wherever both are defined, then they glue to a function that is jointly continuous in the
-parameter and in the point of `T`.
+Let `T` be a linearly ordered semiring with a floor function and a locally compact, order-closed
+topology, for instance `[0, ∞)`; the operations need not be continuous or compatible with the order.
+Let `V N`, `N : ℕ`, be continuous families of continuous functions on the lower rays `(-∞, N]` of
+`T`, which are the intervals `[0, N]` for `T = [0, ∞)`. If any two of them agree wherever both are
+defined, then they glue to a function that is jointly continuous in the parameter and in the point
+of `T`. Local compactness of `T` is needed for the joint continuity, through the continuity of the
+evaluation of a continuous function at a point.
 
 ## Main declarations
 
@@ -28,9 +31,11 @@ open Set
 
 namespace ContinuousMap
 
-/-- **Gluing consistent families along lower rays.** Let `V N` be a continuous family of continuous
-functions on `Iic N` for every `N : ℕ`, such that `V N a t = V K a t` whenever `t ≤ N` and `t ≤ K`.
-Then the common value at `(a, t)`, read off from the horizon `⌈t⌉₊`, is jointly continuous. -/
+/-- **Gluing consistent families along lower rays.** Let `T` be a linearly ordered semiring with a
+floor function and a locally compact, order-closed topology. Let `V N` be a continuous family of
+continuous functions on `Iic (N : T)` for every `N : ℕ`, such that `V N a t = V K a t` whenever
+`t ≤ N` and `t ≤ K`. Then the common value at `(a, t)`, read off from the horizon `⌈t⌉₊`, is jointly
+continuous; this needs the local compactness of `T`. -/
 theorem continuous_uncurry_of_eq_on_Iic {A T E : Type*} [TopologicalSpace A] [TopologicalSpace E]
     [Semiring T] [LinearOrder T] [FloorSemiring T] [TopologicalSpace T]
     [OrderClosedTopology T] [LocallyCompactSpace T] {V : ∀ N : ℕ, A → C(Iic (N : T), E)}

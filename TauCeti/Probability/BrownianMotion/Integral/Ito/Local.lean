@@ -10,6 +10,7 @@ public import TauCeti.Probability.BrownianMotion.Integral.Energy.Localization
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.L2
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Stopping
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Probability.BrownianMotion.Integral.Continuous
 import TauCeti.Probability.BrownianMotion.Integral.Progressive
 import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.Martingale.Local.Congruence
@@ -295,7 +296,12 @@ theorem Probability.IsFilteredPreBrownianReal.exists_isItoIntegral_comp {B : ℝ
         Function.uncurry fun s ω ↦ g (B s ω) := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   obtain ⟨W, hp, hWB, hW, hWeq⟩ := hB.exists_isStronglyPredictable_isBrownianReal_indist hc
-  obtain ⟨I, hI, -⟩ := (hp.locallyBrownianIntegrable_comp hWB.cont hg hgb).exists_isItoIntegral hW
+  have hb : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, ∃ R : ℝ, ∀ t ≤ T, ‖W t ω‖ ≤ R := by
+    filter_upwards [hWB.cont] with ω hω T
+    obtain ⟨R, hR⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).exists_bound_of_continuousOn
+      hω.continuousOn
+    exact ⟨R, fun t ht ↦ hR t ⟨bot_le, ht⟩⟩
+  obtain ⟨I, hI, -⟩ := (hp.locallyBrownianIntegrable_comp hb hg hgb).exists_isItoIntegral hW
   exact ⟨_, I, hI.congr_integrator hWeq.ae_eq_eval, fun T ↦
     (ProbabilityTheory.Indistinguishable.uncurry_ae_eq_prod hWeq
       (Probability.timeMeasure T)).fun_comp g⟩

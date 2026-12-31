@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.ThickenedIndicator
 public import Mathlib.Analysis.Normed.MulAction
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Real thickened indicators
@@ -17,7 +18,9 @@ pseudometric space it moves by at most `dist x y / δ`. In a seminormed group, m
 function by it keeps translation increments under control, up to `‖h‖ / δ` times the function.
 Multiplying it by its radius gives a `1`-Lipschitz real function whose norm is bounded by that
 radius. These functions let bounded Lipschitz test functions determine finite Borel measures by
-approximation of closed-set indicators.
+approximation of closed-set indicators: as real functions, the thickened indicators of a closed set
+converge pointwise to its indicator when their radii tend to zero
+(`TauCeti.tendsto_coe_thickenedIndicator`).
 
 In a proper space, the thickened indicator of a compact set `K` at radius `η` is an
 `η⁻¹`-Lipschitz cutoff for `K`: equal to one on `K`, with values in `[0, 1]` and compact support
@@ -25,6 +28,9 @@ in the closed `η`-neighbourhood of `K` (`IsCompact.exists_lipschitzWith_cutoff`
 -/
 
 public section
+
+open Filter
+open scoped Topology
 
 namespace TauCeti
 
@@ -58,6 +64,28 @@ theorem coe_thickenedIndicator_eq_one (hδ : 0 < δ) (F : Set X) {x : X} (hx : x
 theorem coe_thickenedIndicator_eq_zero (hδ : 0 < δ) (F : Set X) {x : X}
     (hx : x ∉ Metric.thickening δ F) : (thickenedIndicator hδ F x : ℝ) = 0 := by
   rw [thickenedIndicator_zero hδ F hx, NNReal.coe_zero]
+
+/-- The thickened indicator of radius `δ` of a real interval `[a, b]` vanishes outside
+`[a - δ, b + δ]`, as a real function. -/
+theorem coe_thickenedIndicator_Icc_eq_zero {a b x : ℝ} (hδ : 0 < δ)
+    (hx : x ∉ Set.Icc (a - δ) (b + δ)) : (thickenedIndicator hδ (Set.Icc a b) x : ℝ) = 0 := by
+  refine coe_thickenedIndicator_eq_zero hδ _ ?_
+  rcases le_or_gt a b with hab | hab
+  · rw [Real.thickening_Icc hδ hab]
+    exact fun h ↦ hx (Set.Ioo_subset_Icc_self h)
+  · simp [Set.Icc_eq_empty_of_lt hab]
+
+/-- As real functions, the thickened indicators of a closed set converge pointwise to its indicator
+when their radii tend to zero. -/
+theorem tendsto_coe_thickenedIndicator {δ : ℕ → ℝ} (hδ : ∀ n, 0 < δ n)
+    (hδ0 : Tendsto δ atTop (𝓝 0)) {F : Set X} (hF : IsClosed F) (x : X) :
+    Tendsto (fun n ↦ (thickenedIndicator (hδ n) F x : ℝ)) atTop (𝓝 (F.indicator 1 x)) := by
+  have h := tendsto_pi_nhds.1 (thickenedIndicator_tendsto_indicator_closure hδ hδ0 F) x
+  rw [hF.closure_eq] at h
+  have hx : ((F.indicator (fun _ ↦ 1) x : NNReal) : ℝ) = F.indicator 1 x := by
+    by_cases hx : x ∈ F <;> simp [hx]
+  rw [← hx]
+  exact (NNReal.continuous_coe.tendsto _).comp h
 
 /-- A thickened indicator multiplied by its radius is `1`-Lipschitz as a real function. -/
 theorem lipschitzWith_one_mul_thickenedIndicator (hδ : 0 < δ) (F : Set X) :

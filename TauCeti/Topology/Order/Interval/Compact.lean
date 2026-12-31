@@ -16,6 +16,8 @@ the lower ray `Iic a` is the closed interval `[⊥, a]`, hence compact.
 ## Main declarations
 
 * `TauCeti.isCompact_Iic`: the lower rays `Iic a` are compact.
+* `TauCeti.compactSpace_Iic`: the instance form, for the subtype `Iic a`. It makes the continuous
+  functions on `[0, a]` a metric space.
 -/
 
 public section
@@ -29,5 +31,11 @@ compact, being the closed interval `[⊥, a]`. -/
 theorem isCompact_Iic {X : Type*} [Preorder X] [OrderBot X] [TopologicalSpace X]
     [CompactIccSpace X] {a : X} : IsCompact (Iic a) :=
   Icc_bot (a := a) ▸ isCompact_Icc
+
+/-- In a preorder with a least element and compact closed intervals, the lower ray `Iic a` is a
+compact space. -/
+instance compactSpace_Iic {X : Type*} [Preorder X] [OrderBot X] [TopologicalSpace X]
+    [CompactIccSpace X] (a : X) : CompactSpace (Iic a) :=
+  isCompact_iff_compactSpace.1 isCompact_Iic
 
 end TauCeti

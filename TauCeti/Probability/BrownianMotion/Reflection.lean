@@ -21,7 +21,7 @@ import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Process.DyadicGrid.Continuous
 import TauCeti.Probability.Process.HittingTime
-import TauCeti.Topology.Order.Compact.LowerRay
+import TauCeti.Topology.Order.Interval.Compact
 
 /-!
 # The reflection principle and running extrema of Brownian motion

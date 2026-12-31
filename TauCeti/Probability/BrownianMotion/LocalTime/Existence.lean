@@ -20,7 +20,6 @@ import TauCeti.Probability.Process.ContinuousAE
 import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Probability.Process.Kolmogorov.Parameter
 import TauCeti.Topology.MetricSpace.ThickenedIndicator
-import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Existence of Brownian local time
@@ -32,6 +31,9 @@ for the positive part (`TauCeti.Probability.IsBrownianLocalTime.ae_posPart_sub_e
 level `a`, almost surely for all times `t`,
 
 `(B t - a)⁺ = (B 0 - a)⁺ + ∫₀ᵗ 1_{B > a} dB + L t a / 2`.
+
+Since `B` itself need not be predictable, the stochastic integral is that of any predictable process
+agreeing with `1_{B > a}` almost everywhere on every finite horizon.
 
 The exceptional event of the formula may depend on the level, and the continuity of `L` holds
 outside one event of probability zero, not on every path. Tanaka's formula for `|B - a|` and for the
@@ -75,20 +77,12 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} 
 
 /-! ### Joint continuity in the level and the time -/
 
-/-- The thickened indicator of `[p, q]` with thickness `δ` vanishes outside `[p - δ, q + δ]`. -/
-private theorem coe_thickenedIndicator_Icc_eq_zero {p q δ : ℝ} (hδ : 0 < δ) (hpq : p ≤ q) {x : ℝ}
-    (hx : x ∉ Icc (p - δ) (q + δ)) : (thickenedIndicator hδ (Icc p q) x : ℝ) = 0 := by
-  refine coe_thickenedIndicator_eq_zero hδ _ ?_
-  rw [Real.thickening_Icc hδ hpq]
-  exact fun h ↦ hx (Ioo_subset_Icc_self h)
-
-/-- The fourth power of the root, in extended nonnegative reals. -/
-private theorem ofReal_sqrt_rpow_four {x : ℝ} (hx : 0 ≤ x) :
+/-- The fourth power of the root, in extended nonnegative reals. Both sides vanish for `x < 0`. -/
+private theorem ofReal_sqrt_rpow_four (x : ℝ) :
     ENNReal.ofReal √x ^ (4 : ℝ) = ENNReal.ofReal x ^ 2 := by
-  have h : √x ^ 4 = x ^ 2 := by
-    calc √x ^ 4 = (√x ^ 2) ^ 2 := by ring
-      _ = x ^ 2 := by rw [Real.sq_sqrt hx]
-  rw [ENNReal.rpow_ofNat, ← ENNReal.ofReal_pow (Real.sqrt_nonneg _), h, ENNReal.ofReal_pow hx]
+  rw [ENNReal.rpow_ofNat, show 4 = 2 * 2 from rfl, pow_mul,
+    ← ENNReal.ofReal_pow (Real.sqrt_nonneg x), Real.sq_sqrt', ENNReal.ofReal_max]
+  simp
 
 /-- The squared difference of the indicators of the half-lines above `a ≤ b` is dominated by every
 nonnegative function that is one on `[a, b]`. -/
@@ -128,7 +122,7 @@ private theorem lintegral_iSup_edist_rpow_le (hW : IsFilteredPreBrownianReal ℱ
   have hK (x : ℝ) : |∫ y in (a - (b - a))..x, f y| ≤ 3 * (b - a) := by
     refine (TauCeti.intervalIntegral.norm_integral_le_mul_measureReal_Icc (μ := volume)
       (d := b + (b - a)) (fun y _ ↦ norm_coe_thickenedIndicator_le hδ (Icc a b) y)
-      (fun y hy ↦ coe_thickenedIndicator_Icc_eq_zero hδ hab.le hy) x).trans_eq ?_
+      (fun y hy ↦ coe_thickenedIndicator_Icc_eq_zero hδ hy) x).trans_eq ?_
     rw [Real.volume_real_Icc_of_le (by linarith)]
     ring
   -- The difference of the integrals, in a predictable version, and its bracket.
@@ -147,7 +141,7 @@ private theorem lintegral_iSup_edist_rpow_le (hW : IsFilteredPreBrownianReal ℱ
   have hbracket : ∀ᵐ ω ∂P, ENNReal.ofReal √(A T ω) ^ (4 : ℝ) ≤
       ‖∫ s, f (W s ω) ∂timeMeasure T‖ₑ ^ 2 := by
     filter_upwards [hc] with ω hω
-    rw [ofReal_sqrt_rpow_four (integral_nonneg fun _ ↦ sq_nonneg _)]
+    rw [ofReal_sqrt_rpow_four]
     refine pow_le_pow_left₀ zero_le
       ((ENNReal.ofReal_le_ofReal ?_).trans (Real.ofReal_le_eNorm _)) 2
     refine integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _)
@@ -194,26 +188,6 @@ private theorem exists_continuous_isItoIntegral_indicator (hW : IsFilteredPreBro
   exact ⟨Y, hY, fun a ↦ (hJ a).congr (hYJ a).symm⟩
 
 /-! ### The stochastic Fubini theorem -/
-
-/-- If the levels `φ n a` converge to `a` for almost every `a`, then the weighted averages of the
-indicators of the half-lines above `φ n a` converge pointwise to the average of the indicators of
-the half-lines above `a`. -/
-private theorem tendsto_integral_indicator_Ioi_mul {μ : Measure ℝ} [NullSingletonClass μ]
-    {f : ℝ → ℝ} (hf : Integrable f μ) {φ : ℕ → SimpleFunc ℝ ℝ}
-    (hφ : ∀ᵐ a ∂μ, Tendsto (fun n ↦ φ n a) atTop (𝓝 a)) (x : ℝ) :
-    Tendsto (fun n ↦ ∫ a, (Ioi (φ n a)).indicator 1 x * f a ∂μ) atTop
-      (𝓝 (∫ a, (Ioi a).indicator 1 x * f a ∂μ)) := by
-  have hind (a : ℝ) : (Ioi a).indicator (1 : ℝ → ℝ) x = (Iio x).indicator 1 a := by
-    by_cases h : a < x <;> simp [h]
-  simp only [hind]
-  refine tendsto_integral_smul_of_tendsto_ae
-    (c := fun n a ↦ (Iio x).indicator (1 : ℝ → ℝ) (φ n a)) (K := 1) hf
-    (.of_forall fun n ↦ ((measurable_one.indicator measurableSet_Iio).comp
-      (φ n).measurable).aestronglyMeasurable)
-    (.of_forall fun n ↦ ae_of_all _ fun a ↦ by by_cases h : φ n a < x <;> simp [h]) ?_
-  filter_upwards [hφ, Measure.ae_ne μ x] with a ha hax
-  refine Tendsto.comp (ContinuousAt.tendsto ?_) ha
-  exact continuous_one.continuousOn.continuousAt_indicator (by simpa using hax)
 
 /-- **Stochastic Fubini theorem for the half-line indicators.** The stochastic integral of a
 weighted average of the indicators of `(a, ∞)`, `a ∈ [c, d]`, is the weighted average of their
@@ -268,7 +242,8 @@ private theorem ae_eq_setIntegral_of_isItoIntegral (hW : IsFilteredPreBrownianRe
   exact tendstoInMeasure_ae_unique
     (tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero (hI.tendsto_eLpNorm_sub_of_bound hW hS
       (fun n ↦ ae_of_all _ fun _ ↦ hbound _ n) (ae_of_all _ fun _ ↦
-        tendsto_integral_indicator_Ioi_mul hfμ hφ _)))
+        TauCeti.intervalIntegral.tendsto_integral_indicator_Ioi_smul hfμ
+          (.of_forall fun n ↦ (φ n).measurable.aemeasurable) hφ _)))
     (tendstoInMeasure_of_tendsto_ae (fun n ↦ (hS n).aestronglyMeasurable hW.adapted t) hlim)
 
 /-! ### The occupation formula -/
@@ -340,7 +315,7 @@ private theorem ae_map_timeMeasure_eq_withDensity (hW : IsFilteredPreBrownianRea
     have hpq' : (p : ℝ) ≤ q := Rat.cast_le.2 hpq
     have hz (x : ℝ) (hx : x ∉ Icc (p - 1 : ℝ) (q + 1)) :
         (thickenedIndicator (hδ n) (Icc (p : ℝ) q) x : ℝ) = 0 := by
-      exact coe_thickenedIndicator_Icc_eq_zero (hδ n) hpq' fun h ↦ hx
+      exact coe_thickenedIndicator_Icc_eq_zero (hδ n) fun h ↦ hx
         ⟨by linarith [h.1, hδ1 n], by linarith [h.2, hδ1 n]⟩
     have hcd : (p - 1 : ℝ) ≤ q + 1 := by linarith
     exact ae_integral_comp_eq_setIntegral hW hp hc hYc hY
@@ -362,25 +337,10 @@ private theorem isBrownianLocalTime_of_continuous (hW : IsFilteredPreBrownianRea
     (hYc : ∀ᵐ ω ∂P, Continuous fun x : ℝ × ℝ≥0 ↦ Y x.1 x.2 ω)
     (hY : ∀ a, IsItoIntegral ℱ P W (fun s ω ↦ (Ioi a).indicator 1 (W s ω)) (Y a)) :
     IsBrownianLocalTime P W fun t a ω ↦ 2 * ((W t ω - a)⁺ - (0 - a)⁺ - Y a t ω) := by
-  have hLc := ae_continuous_density hc hYc
   have hdens := ae_map_timeMeasure_eq_withDensity hW hp hc hYc hY
-  refine ⟨hLc, ?_, ?_, ?_⟩
-  · filter_upwards [hc, hLc, hdens] with ω hωc hωL hω a s t hst
-    refine le_of_withDensity_ofReal_le (μ := volume) (hωL.comp (Continuous.prodMk_right s))
-      (hωL.comp (Continuous.prodMk_right t)) (hω t).1 ?_ a
-    simp only [Function.comp_apply, ← (hω _).2]
-    exact Measure.map_mono (timeMeasure_mono hst) hωc.measurable
-  · filter_upwards [hLc, hdens] with ω hωL hω a
-    refine ((hω 0).1 a).antisymm' ?_
-    refine le_of_withDensity_ofReal_le (μ := volume) (hωL.comp (Continuous.prodMk_right 0))
-      (continuous_const (y := (0 : ℝ))) (fun _ ↦ le_rfl) ?_ a
-    simp only [Function.comp_apply, ← (hω _).2]
-    simp
-  · filter_upwards [hc, hLc, hdens] with ω hω hωL hωd t f hf
-    have hm : Measurable fun a ↦ ENNReal.ofReal (2 * ((W t ω - a)⁺ - (0 - a)⁺ - Y a t ω)) :=
-      (hωL.comp (Continuous.prodMk_right t)).measurable.ennreal_ofReal
-    rw [← lintegral_map hf hω.measurable, (hωd t).2, lintegral_withDensity_eq_lintegral_mul _ hm hf]
-    simp only [Pi.mul_apply, mul_comm]
+  exact .of_map_timeMeasure_eq_withDensity (ae_continuous_density hc hYc)
+    (hdens.mono fun _ hω t ↦ (hω t).1) (hc.mono fun _ hω _ ↦ hω.aemeasurable)
+    (hdens.mono fun _ hω t ↦ (hω t).2)
 
 /-! ### The local time -/
 
@@ -418,7 +378,11 @@ namespace IsBrownianLocalTime
 
 /-- **Tanaka's formula for the positive part.** For every local time `L` of a Brownian motion `B`
 and every level `a`, almost surely for all times `t`,
-`(B t - a)⁺ = (B 0 - a)⁺ + ∫₀ᵗ 1_{B > a} dB + L t a / 2`. -/
+`(B t - a)⁺ = (B 0 - a)⁺ + ∫₀ᵗ 1_{B > a} dB + L t a / 2`.
+
+Here `I` stands for the stochastic integral. It is an Itô integral of any predictable process `H`
+that equals `1_{B > a}` almost everywhere on every finite horizon, because `B` itself need not be
+predictable. -/
 theorem ae_posPart_sub_eq (hL : IsBrownianLocalTime P B L) (hB : IsFilteredPreBrownianReal ℱ B P)
     (hc : ∀ᵐ ω ∂P, Continuous (B · ω)) (hI : IsItoIntegral ℱ P B H I)
     (hH : ∀ T, Function.uncurry H =ᵐ[(timeMeasure T).prod P]

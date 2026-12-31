@@ -506,13 +506,7 @@ theorem IsAEKolmogorovProcess.exists_continuous_modification
       (∀ (ω : Ω) (γ : ℝ≥0), (γ : ℝ) < (q - 1) / p → ∀ T : ℝ≥0,
         ∃ C : ℝ≥0, HolderOnWith C γ (Y · ω) (Iic T)) :=
   TauCeti.exists_continuous_modification_of_local_isAEKolmogorovProcess (M := fun _ ↦ M) hq
-    fun _ ↦
-      ⟨fun t ↦ hX.mk X t.val,
-        { measurablePair := fun s t ↦ hX.IsKolmogorovProcess_mk.measurablePair s.val t.val
-          kolmogorovCondition := fun s t ↦ hX.IsKolmogorovProcess_mk.kolmogorovCondition s.val t.val
-          p_pos := hX.p_pos
-          q_pos := hX.q_pos },
-        fun t ↦ hX.ae_eq_mk t.val⟩
+    fun _ ↦ hX.comp_isometry isometry_subtypeVal
 
 /-- **One-dimensional Kolmogorov–Chentsov theorem** for `IsKolmogorovProcess` on `ℝ≥0`. -/
 theorem IsKolmogorovProcess.exists_continuous_modification

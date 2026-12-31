@@ -13,7 +13,7 @@ import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.Probability.Process.Kolmogorov.Chentsov
 import TauCeti.Probability.Process.Version
 import TauCeti.Topology.ContinuousMap.Glue.LowerRays
-import TauCeti.Topology.Order.Compact.LowerRay
+import TauCeti.Topology.Order.Interval.Compact
 
 /-!
 # Kolmogorov–Chentsov for families of continuous processes
