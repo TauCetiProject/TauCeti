@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
+public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 import Mathlib.NumberTheory.Padics.ProperSpace

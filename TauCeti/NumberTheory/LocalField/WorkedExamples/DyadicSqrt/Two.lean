@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.LocalField.Squares
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.Kummer.Extension
+import TauCeti.NumberTheory.LocalField.Padic
 
 /-!
 # Ramification of `ℚ₂(√2)`
