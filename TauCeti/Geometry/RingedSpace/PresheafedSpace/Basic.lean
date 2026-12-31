@@ -45,6 +45,8 @@ Mathlib's `AlgebraicGeometry.SheafedSpace.epi_of_base_surjective_of_stalk_mono`,
 * `AlgebraicGeometry.PresheafedSpace.id_c_comp_pushforwardEq_hom`,
   `AlgebraicGeometry.PresheafedSpace.comp_c_eq_comp_pushforwardComp_inv`: the coefficient
   morphisms of `𝟙 X` and of `α ≫ β` through Mathlib's identifications of direct images.
+* `AlgebraicGeometry.PresheafedSpace.comp_id_base`: composition with a first map over the
+  identity preserves the second base map and needs no transport on presheaves.
 * `AlgebraicGeometry.PresheafedSpace.c_app_comp_appLE_eq_of_comp_eq`: if `f ≫ q = g ≫ q`, then `f`
   and `g` agree on the sections pulled back along `q`.
 * `CategoryTheory.Aut.coe_base_zpow`: on points, the integer powers of an automorphism of a
@@ -104,6 +106,14 @@ theorem comp_c_eq_comp_pushforwardComp_inv {Z : PresheafedSpace.{_, _, w} C} (α
       (TopCat.Presheaf.Pushforward.comp α.base β.base X.presheaf).inv := by
   ext U
   simp
+
+/-- Composition over the identity leaves the second base map unchanged by definition,
+so its pushforward needs no transport in the presheaf component. -/
+theorem comp_id_base {T : TopCat.{w}} {F G : T.Presheaf C}
+    {Z : PresheafedSpace.{_, _, w} C} (φ : G ⟶ F)
+    (g : PresheafedSpace.Hom ⟨T, G⟩ Z) :
+    PresheafedSpace.comp (X := ⟨T, F⟩) ⟨𝟙 T, φ⟩ g =
+      ⟨g.base, g.c ≫ (TopCat.Presheaf.pushforward _ g.base).map φ⟩ := rfl
 
 end
 

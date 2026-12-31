@@ -37,14 +37,6 @@ namespace TauCeti.FormalScheme
 
 variable {X Y : FormalScheme.{u}} {𝒥 : X.IdealSheafData} (h : 𝒥.IsIdealOfDefinition)
 
-/-- Composition over the identity leaves the second base map unchanged by definition,
-so its pushforward needs no transport in the presheaf component. -/
-private theorem comp_id_base {T : TopCat.{u}} {F G : T.Presheaf CommRingCat.{u}}
-    {Z : PresheafedSpace CommRingCat.{u}} (φ : G ⟶ F)
-    (g : PresheafedSpace.Hom ⟨T, G⟩ Z) :
-    PresheafedSpace.comp (X := ⟨T, F⟩) ⟨𝟙 T, φ⟩ g =
-      ⟨g.base, g.c ≫ (TopCat.Presheaf.pushforward _ g.base).map φ⟩ := rfl
-
 private theorem thickening_cocone_comp (s : Cocone (thickeningDiagram h ⋙ ofScheme))
     {m n : ℕ} (hmn : m ≤ n) :
     PresheafedSpace.comp (X := (thickening h m).toPresheafedSpace)
@@ -56,7 +48,7 @@ private theorem thickening_cocone_comp (s : Cocone (thickeningDiagram h ⋙ ofSc
   exact congrArg (fun f ↦ f.hom.toHom) (s.w (homOfLE hmn))
 
 -- The uses of erw below unfold the presheafed space of each thickening to the pair
--- consisting of X.carrier and the quotient presheaf, as required by comp_id_base.
+-- consisting of X.carrier and the quotient presheaf, as required by PresheafedSpace.comp_id_base.
 private theorem exists_thickening_maps (s : Cocone (thickeningDiagram h ⋙ ofScheme)) :
     ∃ (b : X.carrier ⟶ s.pt.carrier)
       (c : ∀ n : ℕ, s.pt.presheaf ⟶ b _* (𝒥 ^ (n + 1)).quotient.obj),
@@ -69,7 +61,7 @@ private theorem exists_thickening_maps (s : Cocone (thickeningDiagram h ⋙ ofSc
   intro n
   have e : (s.ι.app n).hom.base = b := by
     have w := thickening_cocone_comp h s (Nat.zero_le n)
-    erw [comp_id_base] at w
+    erw [PresheafedSpace.comp_id_base] at w
     exact congrArg PresheafedSpace.Hom.base w
   rw [← e]
   exact ⟨(s.ι.app n).hom.c, rfl⟩
@@ -90,7 +82,7 @@ private theorem existsUnique_thickening_desc (s : Cocone (thickeningDiagram h �
       c n ≫ (TopCat.Presheaf.pushforward _ b).map (thickeningSheafTransition 𝒥 hmn).hom =
         c m := by
     have w := thickening_cocone_comp h s hmn
-    erw [hc, hc, comp_id_base] at w
+    erw [hc, hc, PresheafedSpace.comp_id_base] at w
     exact eq_of_heq (PresheafedSpace.Hom.mk.inj w).2
   let t : Cone (thickeningSheafDiagram 𝒥 ⋙ P) :=
     { pt := s.pt.presheaf
@@ -107,7 +99,7 @@ def isColimitThickeningCocone : IsColimit (thickeningCocone h) := by
   let g : X.toPresheafedSpace ⟶ s.pt.toPresheafedSpace := ⟨b, d⟩
   have fac (n : ℕ) : PresheafedSpace.comp (thickeningι h n).hom.toHom g =
       (s.ι.app n).hom.toHom := by
-    erw [thickeningι_toHom, hc, comp_id_base, hd n]
+    erw [thickeningι_toHom, hc, PresheafedSpace.comp_id_base, hd n]
     rfl
   let f : X ⟶ s.pt := InducedCategory.homMk ⟨g, fun x ↦
     LocallyRingedSpace.isLocalHom_stalkMap_of_comp_eq (thickeningι h 0).hom g
@@ -126,7 +118,7 @@ def isColimitThickeningCocone : IsColimit (thickeningCocone h) := by
         (d' ≫ (TopCat.Presheaf.pushforward _ b').map (𝒥 ^ (n + 1)).toQuotient.hom) =
           ⟨b, c n⟩ := by
       have e := w n
-      erw [thickeningι_toHom, hc, comp_id_base] at e
+      erw [thickeningι_toHom, hc, PresheafedSpace.comp_id_base] at e
       exact e
     have eb : b' = b := congrArg PresheafedSpace.Hom.base (eq_mk 0)
     subst b'
