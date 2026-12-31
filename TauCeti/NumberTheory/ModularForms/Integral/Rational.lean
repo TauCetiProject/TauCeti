@@ -143,19 +143,23 @@ theorem qExpansionCoeffDefinedOverₗ_zero (f : definedOver K N k) :
   simpa only [coe_qExpansionCoeffDefinedOverₗ_apply, ZeroMemClass.coe_zero] using
     CuspFormClass.qExpansion_coeff_zero f.val one_pos (one_mem_strictPeriods_Gamma1_map N)
 
-/-- The Fourier coefficients at infinity determine a cusp form defined over the coefficient
-field. -/
+/-- The positive Fourier coefficients at infinity determine a cusp form defined over the
+coefficient field. -/
 theorem definedOver_ext {f g : definedOver K N k}
-    (h : ∀ n, qExpansionCoeffDefinedOverₗ n f = qExpansionCoeffDefinedOverₗ n g) : f = g := by
+    (h : ∀ n : ℕ, 0 < n → qExpansionCoeffDefinedOverₗ n f = qExpansionCoeffDefinedOverₗ n g) :
+    f = g := by
   apply Subtype.ext
-  exact CuspForm.qExpansion_injective one_pos (one_mem_strictPeriods_Gamma1_map N) <|
-    PowerSeries.ext fun n ↦ by simpa using congrArg ((↑) : K → ℂ) (h n)
+  refine CuspForm.qExpansion_injective one_pos (one_mem_strictPeriods_Gamma1_map N) <|
+    PowerSeries.ext fun n ↦ ?_
+  obtain rfl | hn := n.eq_zero_or_pos
+  · simp [CuspFormClass.qExpansion_coeff_zero]
+  · simpa only [coe_qExpansionCoeffDefinedOverₗ_apply] using congrArg ((↑) : K → ℂ) (h n hn)
 
 /-- If the coefficient field is the fraction field of `R`, one nonzero scalar in `R`
 clears the denominators of all Fourier coefficients of a form defined over that field. -/
-theorem exists_ne_zero_smul_qExpansionCoeffDefinedOverₗ_mem [NeZero N]
-    (R : Subring K) [IsFractionRing R K] (f : definedOver K N k) :
-    ∃ r : R, r ≠ 0 ∧ ∀ n, r • qExpansionCoeffDefinedOverₗ n f ∈ R := by
+theorem exists_ne_zero_smul_qExpansionCoeffDefinedOverₗ_isInteger [NeZero N]
+    (R : Type*) [CommRing R] [Algebra R K] [IsFractionRing R K] (f : definedOver K N k) :
+    ∃ r : R, r ≠ 0 ∧ ∀ n, IsLocalization.IsInteger R (r • qExpansionCoeffDefinedOverₗ n f) := by
   let a := fun n : ℕ ↦ qExpansionCoeffDefinedOverₗ n f
   let j := (Algebra.linearMap K ℂ).restrictScalars ℤ
   have hfg : (Submodule.span ℤ (Set.range a)).FG := by
@@ -165,9 +169,9 @@ theorem exists_ne_zero_smul_qExpansionCoeffDefinedOverₗ_mem [NeZero N]
   have hfgR : (Submodule.span R (Set.range a)).FG := by
     simpa only [Submodule.span_span_of_tower] using hfg.span (A := R)
   obtain ⟨b, hb, hclear⟩ := FractionalIdeal.isFractional_of_fg (S := nonZeroDivisors R) hfgR
-  refine ⟨b, nonZeroDivisors.ne_zero hb, fun n ↦ ?_⟩
-  obtain ⟨r, hr⟩ := hclear (a n) (Submodule.subset_span (Set.mem_range_self n))
-  exact hr ▸ r.property
+  let := (algebraMap R K).domain_nontrivial
+  exact ⟨b, nonZeroDivisors.ne_zero hb, fun n ↦
+    hclear (a n) (Submodule.subset_span (Set.mem_range_self n))⟩
 
 /-- A form defined over `K` is defined over every larger field. -/
 theorem mem_definedOver_of_le {L : IntermediateField ℚ ℂ} (h : K ≤ L)

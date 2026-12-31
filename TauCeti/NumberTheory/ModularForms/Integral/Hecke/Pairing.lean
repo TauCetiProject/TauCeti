@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.Pairing
 public import TauCeti.NumberTheory.ModularForms.Integral.CharDefinedOver
 import TauCeti.LinearAlgebra.PerfectPairing.EndSubalgebra
-import TauCeti.NumberTheory.ModularForms.QExpansion.Positive
 
 /-!
 # The first-coefficient Hecke pairing over a subfield of `ℂ`
@@ -166,11 +165,10 @@ theorem eq_zero_of_forall_firstCoefficient_heckeTCharDefinedOver_eq_zero
     {f : charDefinedOver K k χ}
     (hf : ∀ n : ℕ+, qExpansionCoeffCharDefinedOverₗ 1 (heckeTCharDefinedOver K k χ n f) = 0) :
     f = 0 := by
-  refine Subtype.ext <| CuspForm.eq_zero_of_forall_pos_qExpansion_coeff_eq_zero one_pos
-    (one_mem_strictPeriods_Gamma1_map N) fun n hn ↦ ?_
-  have h := (firstCoefficientHeckePairingDefinedOver_heckeTCharDefinedOver K k χ hn.ne' f).symm
-    |>.trans (hf ⟨n, hn⟩)
-  simpa using congrArg ((↑) : K → ℂ) h
+  refine charDefinedOver_ext fun n hn ↦ ?_
+  rw [map_zero, ← firstCoefficientHeckePairingDefinedOver_heckeTCharDefinedOver K k χ hn.ne' f,
+    firstCoefficientHeckePairingDefinedOver_apply]
+  exact hf ⟨n, hn⟩
 
 /-- **The first-coefficient pairing is perfect over `K`.** The Hecke algebra over `K` and the space
 of forms of character `χ` defined over `K` are dual to each other under `(T, f) ↦ a₁(T f)`. -/

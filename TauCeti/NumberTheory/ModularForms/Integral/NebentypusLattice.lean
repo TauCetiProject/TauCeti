@@ -34,7 +34,7 @@ particular to the residue field of a discrete valuation ring.
 
 public noncomputable section
 
-open HeckeRing.GL2 CongruenceSubgroup Matrix.SpecialLinearGroup
+open HeckeRing.GL2 CongruenceSubgroup Matrix.SpecialLinearGroup UpperHalfPlane
 open scoped MatrixGroups Pointwise TensorProduct
 
 namespace TauCeti.CuspForm
@@ -42,11 +42,14 @@ namespace TauCeti.CuspForm
 variable {N : ℕ} {K : IntermediateField ℚ ℂ} {k : ℤ} {χ : (ZMod N)ˣ →* ℂˣ}
 variable (O : Subring ℂ)
 
-/-- The integral Fourier coefficients at infinity determine an integral cusp form. -/
+/-- The positive integral Fourier coefficients at infinity determine an integral cusp form. -/
 theorem charIntegral_ext {f g : charIntegral O k χ}
-    (h : ∀ n, (qExpansionCharIntegralₗ O k χ f).coeff n =
-      (qExpansionCharIntegralₗ O k χ g).coeff n) : f = g :=
-  qExpansionCharIntegralₗ_injective (PowerSeries.ext h)
+    (h : ∀ n : ℕ, 0 < n → (qExpansionCharIntegralₗ O k χ f).coeff n =
+      (qExpansionCharIntegralₗ O k χ g).coeff n) : f = g := by
+  refine qExpansionCharIntegralₗ_injective (PowerSeries.ext fun n ↦ ?_)
+  obtain rfl | hn := n.eq_zero_or_pos
+  · simp only [PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_qExpansionCharIntegralₗ]
+  · exact h n hn
 
 section FractionField
 
@@ -81,6 +84,18 @@ theorem charIntegralToCharDefinedOverₗ_injective :
   unfold charIntegralToCharDefinedOverₗ
   exact Submodule.inclusion_injective _
 
+/-- A coefficient-rational form is in the image of the integral lattice exactly when its
+Fourier coefficients lie in `O`. -/
+theorem mem_range_charIntegralToCharDefinedOverₗ_iff (f : charDefinedOver K k χ) :
+    f ∈ (charIntegralToCharDefinedOverₗ O).range ↔ ∀ n, (qExpansion 1 f.val).coeff n ∈ O := by
+  constructor
+  · rintro ⟨g, rfl⟩
+    rw [coe_charIntegralToCharDefinedOverₗ_apply]
+    exact (mem_charIntegral_iff.mp g.property).2
+  · intro hf
+    refine ⟨⟨f.val, mem_charIntegral_iff.mpr ⟨(mem_charDefinedOver_iff.mp f.property).2, hf⟩⟩, ?_⟩
+    exact Subtype.ext (coe_charIntegralToCharDefinedOverₗ_apply O _)
+
 /-- Including an integral form in the complex character space through the rational space
 agrees with the direct inclusion. -/
 @[simp]
@@ -108,19 +123,17 @@ theorem span_range_charIntegralToCharDefinedOverₗ [NeZero N] [IsFractionRing O
         Set (charDefinedOver K k χ)) = ⊤ := by
   refine (Submodule.span_eq_top_iff_forall_exists_smul_mem (F := K)
     (nonZeroDivisors O)).mpr fun f ↦ ?_
-  have hK (z : ℂ) (hz : z ∈ K) : ∃ d ∈ O, d ≠ 0 ∧ d * z ∈ O := by
-    obtain ⟨⟨a, d⟩, e⟩ := IsLocalization.surj (nonZeroDivisors O) (⟨z, hz⟩ : K)
-    have he : z * algebraMap O ℂ d.val = algebraMap O ℂ a := by
-      have hm := congrArg (algebraMap K ℂ) e
-      rw [map_mul, ← IsScalarTower.algebraMap_apply O K ℂ,
-        ← IsScalarTower.algebraMap_apply O K ℂ, IntermediateField.algebraMap_apply] at hm
-      exact hm
-    refine ⟨d, d.val.property, fun hd ↦ nonZeroDivisors.ne_zero d.property (Subtype.ext hd), ?_⟩
-    rw [← Algebra.algebraMap_ofSubsemiring_apply O d.val, mul_comm, he,
-      Algebra.algebraMap_ofSubsemiring_apply]
-    exact a.property
-  obtain ⟨d, hd, hf⟩ := exists_smul_mem_charIntegral (O := O) hK f.property
-  exact ⟨d, mem_nonZeroDivisors_iff_ne_zero.mpr hd, ⟨⟨_, hf⟩, rfl⟩⟩
+  obtain ⟨d, hd, hclear⟩ := exists_ne_zero_smul_qExpansionCoeffDefinedOverₗ_isInteger O
+    (Submodule.inclusion charDefinedOver_le_definedOver f)
+  refine ⟨d, mem_nonZeroDivisors_iff_ne_zero.mpr hd,
+    (mem_range_charIntegralToCharDefinedOverₗ_iff O _).mpr fun n ↦ ?_⟩
+  have hn : IsLocalization.IsInteger O (qExpansionCoeffCharDefinedOverₗ n (d • f)) := by
+    rw [LinearMap.map_smul_of_tower, ← qExpansionCoeffDefinedOverₗ_inclusion_apply]
+    exact hclear n
+  obtain ⟨r, hr⟩ := hn
+  rw [← coe_qExpansionCoeffCharDefinedOverₗ_apply, ← hr, ← IntermediateField.algebraMap_apply,
+    ← IsScalarTower.algebraMap_apply O K ℂ, Algebra.algebraMap_ofSubsemiring_apply]
+  exact r.property
 
 /-- A finitely generated integral cusp lattice has full image in the coefficient-rational
 cusp space over the fraction field. -/
@@ -183,6 +196,15 @@ def qExpansionCharBaseChangeₗ (A : Type*) [CommSemiring A] [Algebra O A] :
   (MvPowerSeries.baseChange Unit O A).toLinearMap.comp
     ((qExpansionCharIntegralₗ O k χ).baseChange A)
 
+/-- The expansion of a pure tensor is the coefficient-changed integral expansion scaled by
+the tensor's scalar. -/
+theorem qExpansionCharBaseChangeₗ_tmul {A : Type*} [CommSemiring A] [Algebra O A]
+    (a : A) (f : charIntegral O k χ) :
+    qExpansionCharBaseChangeₗ O A (a ⊗ₜ[O] f) =
+      a • PowerSeries.map (algebraMap O A) (qExpansionCharIntegralₗ O k χ f) := by
+  rw [qExpansionCharBaseChangeₗ, LinearMap.comp_apply, LinearMap.baseChange_tmul,
+    AlgHom.toLinearMap_apply, MvPowerSeries.baseChange_tmul, PowerSeries.map]
+
 /-- The coefficients of a pure tensor are the images of the integral coefficients multiplied
 by the tensor's scalar. -/
 @[simp]
@@ -190,10 +212,7 @@ theorem coeff_qExpansionCharBaseChangeₗ_tmul {A : Type*} [CommSemiring A] [Alg
     (a : A) (f : charIntegral O k χ) (n : ℕ) :
     (qExpansionCharBaseChangeₗ O A (a ⊗ₜ[O] f)).coeff n =
       a * algebraMap O A ((qExpansionCharIntegralₗ O k χ f).coeff n) := by
-  rw [qExpansionCharBaseChangeₗ, LinearMap.comp_apply, LinearMap.baseChange_tmul,
-    AlgHom.toLinearMap_apply, ← PowerSeries.coeff_coeToMvPowerSeries,
-    MvPowerSeries.coeff_baseChange_tmul]
-  rfl
+  rw [qExpansionCharBaseChangeₗ_tmul, PowerSeries.coeff_smul, PowerSeries.coeff_map, smul_eq_mul]
 
 /-- The Fourier series of a base-changed integral cusp form has zero constant coefficient. -/
 @[simp]
@@ -203,12 +222,7 @@ theorem constantCoeff_qExpansionCharBaseChangeₗ {A : Type*} [CommSemiring A] [
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy, add_zero]
-  | tmul a f =>
-    have hzero : (qExpansionCharIntegralₗ O k χ f).coeff 0 = 0 := by
-      apply Subtype.ext
-      simpa only [coe_coeff_qExpansionCharIntegralₗ_apply, ZeroMemClass.coe_zero] using
-        CuspFormClass.qExpansion_coeff_zero f.val zero_lt_one (one_mem_strictPeriods_Gamma1_map N)
-    simp [hzero]
+  | tmul a f => simp [PowerSeries.coeff_zero_eq_constantCoeff_apply]
 
 /-- Extending scalars on the cusp lattice maps its Fourier series coefficientwise. -/
 theorem map_qExpansionCharBaseChangeₗ {A B : Type*} [CommSemiring A] [CommSemiring B]

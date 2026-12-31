@@ -154,6 +154,15 @@ theorem coe_coeff_qExpansionCharIntegralₗ_apply (f : charIntegral O k χ) (n :
     ((qExpansionCharIntegralₗ O k χ f).coeff n : ℂ) = (qExpansion 1 f.val).coeff n :=
   PowerSeries.coeff_toSubring _ _ _
 
+/-- The integral Fourier expansion of a cusp form has zero constant coefficient. -/
+@[simp]
+theorem constantCoeff_qExpansionCharIntegralₗ (f : charIntegral O k χ) :
+    PowerSeries.constantCoeff (qExpansionCharIntegralₗ O k χ f) = 0 := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+  apply Subtype.ext
+  simpa only [coe_coeff_qExpansionCharIntegralₗ_apply, ZeroMemClass.coe_zero] using
+    CuspFormClass.qExpansion_coeff_zero f.val one_pos (one_mem_strictPeriods_Gamma1_map N)
+
 /-- Mapped to `ℂ`, `qExpansionCharIntegralₗ O k χ f` is the `q`-expansion of `f`. -/
 @[simp]
 theorem map_qExpansionCharIntegralₗ_apply (f : charIntegral O k χ) :
