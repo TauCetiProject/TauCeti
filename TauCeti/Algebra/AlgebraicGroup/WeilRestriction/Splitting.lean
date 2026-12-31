@@ -32,14 +32,16 @@ in terms of `PiTensorProduct`, is `TauCeti.Algebra.WeilRestriction.baseChangeSpl
 ## Main definitions
 
 * `TauCeti.CommHopfAlgCat.conjugate`: the conjugate of an affine group along an embedding.
+* `TauCeti.CommHopfAlgCat.conjugateInclude`: the inclusion of the coordinate algebra of a group into
+  that of its conjugate.
 * `TauCeti.CommHopfAlgCat.baseChangeWeilRestrictionIso`: the splitting of a Weil restriction.
 
 ## Main results
 
-* `TauCeti.CommHopfAlgCat.baseChangeWeilRestrictionIso_inv_includeFactor_tmul`: the projections to
-  the conjugates in terms of the universal point.
-* `TauCeti.CommHopfAlgCat.pointsMulEquiv_mapDomain_baseChangeWeilRestrictionIso_inv`: the splitting
-  on points.
+* `TauCeti.CommHopfAlgCat.baseChangeWeilRestrictionIso_inv_includeFactor_conjugateInclude`: the
+  projections to the conjugates in terms of the universal point.
+* `iteratedTensorProductPointsMulEquiv_mapDomain_baseChangeWeilRestrictionIso_inv`, in the same
+  namespace: the splitting on points.
 
 ## References
 
@@ -59,13 +61,48 @@ universe u v w x
 
 namespace TauCeti.CommHopfAlgCat
 
+section Conjugate
+
+variable {K : Type u} {B : Type w} {Ω : Type x} [CommRing K] [CommRing B] [CommRing Ω]
+  [Algebra K B] [Algebra K Ω]
+
 /-- The coordinate Hopf algebra `Ω ⊗[B] H` of the **conjugate** of an affine group over `B` along a
 homomorphism `τ : B → Ω`: its base change to `Ω`, where `Ω` is a `B`-algebra through `τ`. -/
-noncomputable abbrev conjugate {K : Type u} {B : Type w} {Ω : Type x} [CommRing K] [CommRing B]
-    [CommRing Ω] [Algebra K B] [Algebra K Ω] (τ : B →ₐ[K] Ω) (H : _root_.CommHopfAlgCat.{v} B) :
+noncomputable abbrev conjugate (τ : B →ₐ[K] Ω) (H : _root_.CommHopfAlgCat.{v} B) :
     _root_.CommHopfAlgCat.{max x v} Ω :=
   letI := (τ : B →+* Ω).toAlgebra
   baseChange (K := Ω) H
+
+/-- The inclusion `H → Ω ⊗[B] H`, `h ↦ 1 ⊗ h`, of the coordinate algebra of an affine group into
+that of its conjugate along `τ`. It is semilinear along `τ`. -/
+noncomputable def conjugateInclude (τ : B →ₐ[K] Ω) (H : _root_.CommHopfAlgCat.{v} B) :
+    H →+* conjugate τ H :=
+  letI := (τ : B →+* Ω).toAlgebra
+  (Algebra.TensorProduct.includeRight : H →ₐ[B] Ω ⊗[B] H).toRingHom
+
+/-- The inclusion into the conjugate in terms of the tensor product. -/
+theorem conjugateInclude_apply (τ : B →ₐ[K] Ω) (H : _root_.CommHopfAlgCat.{v} B) (h : H) :
+    letI := (τ : B →+* Ω).toAlgebra
+    conjugateInclude τ H h = (1 : Ω) ⊗ₜ[B] h :=
+  (rfl)
+
+/-- The inclusion into the conjugate sends a scalar `b` to the scalar `τ b`. -/
+@[simp]
+theorem conjugateInclude_algebraMap (τ : B →ₐ[K] Ω) (H : _root_.CommHopfAlgCat.{v} B) (b : B) :
+    conjugateInclude τ H (algebraMap B H b) = algebraMap Ω (conjugate τ H) (τ b) :=
+  letI := (τ : B →+* Ω).toAlgebra
+  (Algebra.TensorProduct.includeRight : H →ₐ[B] Ω ⊗[B] H).commutes b
+
+/-- Two algebra maps out of a conjugate are equal if they agree on the image of `H`. -/
+theorem conjugate_algHom_ext {τ : B →ₐ[K] Ω} {H : _root_.CommHopfAlgCat.{v} B} {T : Type*}
+    [Semiring T] [Algebra Ω T] {f g : conjugate τ H →ₐ[Ω] T}
+    (h : ∀ x, f (conjugateInclude τ H x) = g (conjugateInclude τ H x)) : f = g := by
+  let _ := (τ : B →+* Ω).toAlgebra
+  let _ : Algebra B T := Algebra.compHom T (algebraMap B Ω)
+  have : IsScalarTower B Ω T := .of_algebraMap_eq' rfl
+  exact Algebra.TensorProduct.ext_ring (AlgHom.ext h)
+
+end Conjugate
 
 variable (K : Type u) (B : Type w) (Ω : Type u) [CommRing K] [CommRing B]
   [Algebra K B] [Module.Finite K B] [Module.Projective K B] [Field Ω] [Algebra K Ω]
@@ -83,17 +120,14 @@ private noncomputable def conjugateProjection (τ : B →ₐ[K] Ω) :
       (_root_.Bialgebra.TensorProduct.map (.id Ω Ω)
         (Algebra.WeilRestriction.universalPointBialgHom K B H))
 
-private theorem conjugateProjection_tmul (τ : B →ₐ[K] Ω) (ω : Ω) (h : H) :
-    letI := (τ : B →+* Ω).toAlgebra
-    (conjugateProjection K B Ω H τ).hom (ω ⊗ₜ[B] h) = ω •
+private theorem conjugateProjection_conjugateInclude (τ : B →ₐ[K] Ω) (h : H) :
+    (conjugateProjection K B Ω H τ).hom (conjugateInclude τ H h) =
       Algebra.TensorProduct.map τ (.id K _) (Algebra.WeilRestriction.universalPoint K B H h) := by
   let _ := (τ : B →+* Ω).toAlgebra
   have : IsScalarTower K B Ω := .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
   have hτ : IsScalarTower.toAlgHom K B Ω = τ := AlgHom.ext fun _ ↦ rfl
-  have h1 : (conjugateProjection K B Ω H τ).hom ((1 : Ω) ⊗ₜ[B] h) =
-      Algebra.TensorProduct.map τ (.id K _) (Algebra.WeilRestriction.universalPoint K B H h) := by
-    simp [conjugateProjection, hτ]
-  rw [← h1, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  rw [conjugateInclude_apply]
+  simp [conjugateProjection, hτ]
 
 variable [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] B)]
 
@@ -105,13 +139,12 @@ private noncomputable def splittingHom :
   haveI := Algebra.IsFiniteSplit.finite_algHom K Ω B
   iteratedTensorProductDesc Ω _ (conjugateProjection K B Ω H)
 
-private theorem pointsMulEquiv_mapDomain_splittingHom {T : Type v} [CommRing T] [Algebra K T]
-    [Algebra Ω T] [IsScalarTower K Ω T]
+private theorem iteratedTensorProductPointsMulEquiv_mapDomain_splittingHom {T : Type v}
+    [CommRing T] [Algebra K T] [Algebra Ω T] [IsScalarTower K Ω T]
     (p : WithConv (Ω ⊗[K] Algebra.WeilRestriction K B H →ₐ[Ω] T)) (τ : B →ₐ[K] Ω) (h : H) :
     haveI := Algebra.IsFiniteSplit.finite_algHom K Ω B
-    letI := (τ : B →+* Ω).toAlgebra
     (iteratedTensorProductPointsMulEquiv Ω (.of Ω T) (fun τ : B →ₐ[K] Ω ↦ conjugate τ H)
-        (BialgHom.mapDomain (splittingHom K B Ω H).hom p) τ).ofConv ((1 : Ω) ⊗ₜ[B] h) =
+        (BialgHom.mapDomain (splittingHom K B Ω H).hom p) τ).ofConv (conjugateInclude τ H h) =
       (Algebra.IsFiniteSplit.algHomTensorProductEquivPi K Ω B H T
         (Algebra.WeilRestriction.homEquiv K B H T
           ((p.ofConv.restrictScalars K).comp Algebra.TensorProduct.includeRight)) τ : H →+* T)
@@ -122,7 +155,7 @@ private theorem pointsMulEquiv_mapDomain_splittingHom {T : Type v} [CommRing T] 
     CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductDesc
       Ω (.of Ω T) _ (conjugateProjection K B Ω H) p τ) _).trans <|
     (BialgHom.mapDomain_apply_apply (conjugateProjection K B Ω H τ).hom p _).trans ?_
-  rw [conjugateProjection_tmul, one_smul, Algebra.IsFiniteSplit.algHomTensorProductEquivPi_apply,
+  rw [conjugateProjection_conjugateInclude, Algebra.IsFiniteSplit.algHomTensorProductEquivPi_apply,
     Algebra.WeilRestriction.homEquiv_apply, AlgHom.comp_apply]
   induction Algebra.WeilRestriction.universalPoint K B H h with
   | add x y hx hy => simp only [map_add, hx, hy]
@@ -136,7 +169,7 @@ private theorem bijective_mapDomain_splittingHom (A : CommAlgCat.{u} Ω) :
   refine (e.bijective.of_comp_iff' _).mp ?_
   let _ : Algebra K A := Algebra.compHom A (algebraMap K Ω)
   have : IsScalarTower K Ω A := .of_algebraMap_eq' rfl
-  have he := pointsMulEquiv_mapDomain_splittingHom K B Ω H (T := A)
+  have he := iteratedTensorProductPointsMulEquiv_mapDomain_splittingHom K B Ω H (T := A)
   let E := Algebra.IsFiniteSplit.algHomTensorProductEquivPi K Ω B H A
   refine ⟨fun p q hpq ↦ ?_, fun g ↦ ?_⟩
   · -- A point of the extended Weil restriction is determined by its restriction to the Weil
@@ -149,16 +182,12 @@ private theorem bijective_mapDomain_splittingHom (A : CommAlgCat.{u} Ω) :
   · -- Restrict every component to a ring homomorphism on `H` and assemble the family.
     let c (τ : B →ₐ[K] Ω) :
         {c : H →+* A // c.comp (algebraMap B H) = (algebraMap Ω A).comp τ} :=
-      letI := (τ : B →+* Ω).toAlgebra
-      let i : H →ₐ[B] Ω ⊗[B] H := Algebra.TensorProduct.includeRight
-      ⟨(g τ).ofConv.toRingHom.comp i.toRingHom, RingHom.ext fun b ↦
-        (congrArg (g τ).ofConv (i.commutes b)).trans ((g τ).ofConv.commutes (τ b))⟩
+      ⟨(g τ).ofConv.toRingHom.comp (conjugateInclude τ H), RingHom.ext fun b ↦
+        (congrArg (g τ).ofConv (conjugateInclude_algebraMap τ H b)).trans
+          ((g τ).ofConv.commutes (τ b))⟩
     let r := (Algebra.WeilRestriction.homEquiv K B H A).symm (E.symm c)
     refine ⟨toConv (AlgHom.liftEquiv K Ω _ A r), funext fun τ ↦ ?_⟩
-    let _ := (τ : B →+* Ω).toAlgebra
-    let _ : Algebra B A := Algebra.compHom A (algebraMap B Ω)
-    have : IsScalarTower B Ω A := .of_algebraMap_eq' rfl
-    refine WithConv.ext (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ (he _ τ h).trans ?_))
+    refine WithConv.ext (conjugate_algHom_ext fun h ↦ (he _ τ h).trans ?_)
     have hr : ((AlgHom.liftEquiv K Ω _ A r).restrictScalars K).comp
         Algebra.TensorProduct.includeRight = r := (AlgHom.liftEquiv K Ω _ A).symm_apply_apply r
     rw [ofConv_toConv, hr, Equiv.apply_symm_apply]
@@ -181,32 +210,32 @@ noncomputable def baseChangeWeilRestrictionIso :
 
 /-- The projection of `(Res_{B/K} G)_Ω` to the conjugate `G_τ` sends a function `h` on `G` to the
 image of its value `universalPoint K B H h` under `τ`. -/
-theorem baseChangeWeilRestrictionIso_inv_includeFactor_tmul (τ : B →ₐ[K] Ω) (ω : Ω) (h : H) :
+@[simp↓]
+theorem baseChangeWeilRestrictionIso_inv_includeFactor_conjugateInclude (τ : B →ₐ[K] Ω) (h : H) :
     haveI := Algebra.IsFiniteSplit.finite_algHom K Ω B
-    letI := (τ : B →+* Ω).toAlgebra
     (baseChangeWeilRestrictionIso K B Ω H).inv.hom
-        ((includeFactor Ω (fun τ : B →ₐ[K] Ω ↦ conjugate τ H) τ).hom (ω ⊗ₜ[B] h)) =
-      ω • Algebra.TensorProduct.map τ (.id K _)
+        ((includeFactor Ω (fun τ : B →ₐ[K] Ω ↦ conjugate τ H) τ).hom (conjugateInclude τ H h)) =
+      Algebra.TensorProduct.map τ (.id K _)
         (Algebra.WeilRestriction.universalPoint K B H h) := by
   have := Algebra.IsFiniteSplit.finite_algHom K Ω B
-  rw [← conjugateProjection_tmul]
+  rw [← conjugateProjection_conjugateInclude]
   exact congr($(CommHopfAlgCat.includeFactor_iteratedTensorProductDesc Ω _
     (conjugateProjection K B Ω H) τ).hom _)
 
 /-- **The splitting on points.** Let `T` be an algebra over `Ω`. A `T`-valued point `p` of
 `Res_{B/K} G` is a map `H → B ⊗[K] T`. The component of `p` at `τ` is the composite of this map
 with `B ⊗[K] T → T`, `b ⊗ t ↦ τ b * t`. -/
-theorem pointsMulEquiv_mapDomain_baseChangeWeilRestrictionIso_inv {T : Type v} [CommRing T]
-    [Algebra K T] [Algebra Ω T] [IsScalarTower K Ω T]
+@[simp↓]
+theorem iteratedTensorProductPointsMulEquiv_mapDomain_baseChangeWeilRestrictionIso_inv {T : Type v}
+    [CommRing T] [Algebra K T] [Algebra Ω T] [IsScalarTower K Ω T]
     (p : WithConv (Ω ⊗[K] Algebra.WeilRestriction K B H →ₐ[Ω] T)) (τ : B →ₐ[K] Ω) (h : H) :
     haveI := Algebra.IsFiniteSplit.finite_algHom K Ω B
-    letI := (τ : B →+* Ω).toAlgebra
     (iteratedTensorProductPointsMulEquiv Ω (.of Ω T) (fun τ : B →ₐ[K] Ω ↦ conjugate τ H)
         (BialgHom.mapDomain (baseChangeWeilRestrictionIso K B Ω H).inv.hom p) τ).ofConv
-          ((1 : Ω) ⊗ₜ[B] h) =
+          (conjugateInclude τ H h) =
       (Algebra.IsFiniteSplit.algHomTensorProductEquivPi K Ω B H T
         (Algebra.WeilRestriction.homEquiv K B H T
           ((p.ofConv.restrictScalars K).comp Algebra.TensorProduct.includeRight)) τ : H →+* T) h :=
-  pointsMulEquiv_mapDomain_splittingHom K B Ω H p τ h
+  iteratedTensorProductPointsMulEquiv_mapDomain_splittingHom K B Ω H p τ h
 
 end TauCeti.CommHopfAlgCat

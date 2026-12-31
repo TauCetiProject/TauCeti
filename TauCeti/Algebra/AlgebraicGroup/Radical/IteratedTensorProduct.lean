@@ -26,8 +26,6 @@ group, which has the property `Q` for every `P`.
 
 ## Main results
 
-* `TauCeti.geometricNormalSubgroupFreeCommHopfAlgProperty.of_algEquiv`: the trivial group has the
-  property.
 * `TauCeti.geometricNormalSubgroupFreeCommHopfAlgProperty.of_iteratedTensorProduct`: the factors of
   a product with the property have it.
 * `TauCeti.geometricNormalSubgroupFreeCommHopfAlgProperty.iteratedTensorProduct_iff`: the criterion
@@ -47,27 +45,6 @@ variable {k : Type u} [Field k]
   {P : ObjectProperty (FiniteTypeCommHopfAlgCat.{u, u} (AlgebraicClosure k))}
 
 namespace geometricNormalSubgroupFreeCommHopfAlgProperty
-
-/-- The trivial group has every geometric normal-subgroup-freeness property. -/
-theorem of_algEquiv {H : FiniteTypeCommHopfAlgCat.{u, u} k} (e : H ≃ₐ[k] k) :
-    geometricNormalSubgroupFreeCommHopfAlgProperty k P H := by
-  rw [geometricNormalSubgroupFreeCommHopfAlgProperty_iff]
-  refine ⟨?_, (geometricallyConnectedCommHopfAlgProperty_iff k H.obj).2 fun K _ _ ↦ ?_,
-    fun I _ _ _ ↦ HopfIdeal.ext fun x ↦ ?_⟩
-  · let _ : Algebra.Smooth k k := ⟨inferInstance, inferInstance⟩
-    exact Algebra.Smooth.of_equiv e.symm
-  · let eK := (Algebra.TensorProduct.congr e AlgEquiv.refl).trans (Algebra.TensorProduct.lid k K)
-    exact (PrimeSpectrum.homeomorphOfRingEquiv eK.toRingEquiv).connectedSpace_iff.mpr inferInstance
-  · rw [HopfIdeal.mem_augmentation]
-    refine ⟨fun hx ↦ I.counit_eq_zero hx, fun hx ↦ ?_⟩
-    let eK := (Algebra.TensorProduct.congr (AlgEquiv.refl (R := AlgebraicClosure k)
-      (A₁ := AlgebraicClosure k)) e).trans
-      (Algebra.TensorProduct.rid k (AlgebraicClosure k) (AlgebraicClosure k))
-    obtain ⟨c, rfl⟩ : ∃ c, algebraMap (AlgebraicClosure k) _ c = x :=
-      ⟨eK x, eK.injective (eK.commutes _)⟩
-    rw [Bialgebra.counit_algebraMap] at hx
-    rw [hx, map_zero]
-    exact zero_mem I
 
 variable [P.IsClosedUnderIsomorphisms] {ι : Type*} [Finite ι]
   {H : ι → FiniteTypeCommHopfAlgCat.{u, u} k}
@@ -127,7 +104,7 @@ theorem iteratedTensorProduct_iff
   obtain ⟨h, hP⟩ := CommHopfAlgCat.iteratedTensorProduct_induction k (fun i ↦ (H i).obj)
     (P := fun X ↦ ∃ h, geometricNormalSubgroupFreeCommHopfAlgProperty k P ⟨X, h⟩)
     (fun X e ↦ ⟨(finiteTypeCommHopfAlgProperty_iff X).2 (.equiv inferInstance e.symm),
-      of_algEquiv e⟩)
+      of_algEquiv_base e⟩)
     (fun X Y ⟨hX, hPX⟩ ⟨hY, hPY⟩ ↦ ⟨_, htensor ⟨X, hX⟩ ⟨Y, hY⟩ hPX hPY⟩)
     fun i ↦ ⟨(H i).property, hH i⟩
   rwa [show FiniteTypeCommHopfAlgCat.iteratedTensorProduct k H = ⟨_, h⟩ from

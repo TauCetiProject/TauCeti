@@ -17,9 +17,8 @@ of a factor `G i` is also a normal closed subgroup of the product, because a poi
 acts on `G i` through its coordinate `i`. For the whole factor, the ideal is that of the kernel of
 `CommHopfAlgCat.projectFactor`.
 
-## Main results
+## Main result
 
-* `CommHopfAlgCat.projectFactor_surjective`: the embedding of a factor is a closed immersion.
 * `TauCeti.HopfIdeal.IsNormal.comapOfSurjective_projectFactor`: a normal subgroup of a factor is
   normal in the product.
 -/
@@ -30,15 +29,8 @@ open CategoryTheory TauCeti CommHopfAlgCat
 
 universe u w
 
-variable (R : Type u) [CommRing R] {ι : Type*} [Finite ι] (H : ι → CommHopfAlgCat.{max u w} R)
+variable {R : Type u} [CommRing R] {ι : Type*} [Finite ι] {H : ι → CommHopfAlgCat.{max u w} R}
 
-/-- The embedding of a factor in a finite product of affine groups is a closed immersion: its
-coordinate map is surjective. -/
-theorem CommHopfAlgCat.projectFactor_surjective (i : ι) :
-    Function.Surjective (projectFactor R H i).hom :=
-  fun x ↦ ⟨(includeFactor R H i).hom x, congr($(includeFactor_projectFactor_self R H i).hom x)⟩
-
-variable {R H} in
 /-- **A normal closed subgroup of a factor of a finite product of affine groups is normal in the
 product.** -/
 theorem TauCeti.HopfIdeal.IsNormal.comapOfSurjective_projectFactor {i : ι}

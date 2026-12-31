@@ -186,19 +186,13 @@ theorem tensorProduct (H K : FiniteTypeCommHopfAlgCat.{u, u} k)
     CoalgHomClass.counit_comp_apply] using h
 
 /-- **A finite product of affine groups of finite type is reductive if and only if every factor
-is.** This holds in every characteristic, because a normal subgroup of a factor is normal in the
-product. -/
+is**, over any field. -/
 theorem iteratedTensorProduct_iff {ι : Type*} [Finite ι]
     {H : ι → FiniteTypeCommHopfAlgCat.{u, u} k} :
     reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.iteratedTensorProduct k H) ↔
       ∀ i, reductiveCommHopfAlgProperty k (H i) := by
-  have h : reductiveCommHopfAlgProperty k = geometricNormalSubgroupFreeCommHopfAlgProperty k
-      (smoothUnipotentCommHopfAlgProperty (AlgebraicClosure k)) := by
-    ext X
-    exact (reductiveCommHopfAlgProperty_iff k X).trans
-      (geometricNormalSubgroupFreeCommHopfAlgProperty_iff k _ X).symm
   have htensor := tensorProduct (k := k)
-  rw [h] at htensor ⊢
+  rw [reductiveCommHopfAlgProperty_def] at htensor ⊢
   exact geometricNormalSubgroupFreeCommHopfAlgProperty.iteratedTensorProduct_iff htensor
 
 end reductiveCommHopfAlgProperty

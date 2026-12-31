@@ -65,21 +65,13 @@ theorem tensorProduct (H K : FiniteTypeCommHopfAlgCat.{u, u} k)
     exact HopfIdeal.comapOfSurjective_augmentation _ _
 
 /-- **A finite product of affine groups of finite type is semisimple if and only if every factor
-is.** This holds in every characteristic, because a normal subgroup of a factor is normal in the
-product. -/
+is**, over any field. -/
 theorem iteratedTensorProduct_iff {ι : Type*} [Finite ι]
     {H : ι → FiniteTypeCommHopfAlgCat.{u, u} k} :
     semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.iteratedTensorProduct k H) ↔
       ∀ i, semisimpleCommHopfAlgProperty k (H i) := by
-  have h : semisimpleCommHopfAlgProperty k = geometricNormalSubgroupFreeCommHopfAlgProperty k
-      ((smoothCommHopfAlgProperty (AlgebraicClosure k) ⊓
-        geometricallySolvablePointsCommHopfAlgProperty (AlgebraicClosure k)).inverseImage
-          (forget₂ (FiniteTypeCommHopfAlgCat.{u, u} (AlgebraicClosure k))
-            (CommHopfAlgCat.{u} (AlgebraicClosure k)))) := by
-    ext X
-    simp
   have htensor := tensorProduct (k := k)
-  rw [h] at htensor ⊢
+  rw [semisimpleCommHopfAlgProperty_def] at htensor ⊢
   exact geometricNormalSubgroupFreeCommHopfAlgProperty.iteratedTensorProduct_iff htensor
 
 end TauCeti.semisimpleCommHopfAlgProperty
