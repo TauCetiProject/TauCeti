@@ -19,8 +19,14 @@ tuple of points of `H`, with the component `s` in `Q`. It has values in the coor
 `H^ι`. Each tuple with the component `s` is its image under exactly one morphism. Hence a natural
 function on tuples is determined by its values at the generic tuples.
 
+If the coefficient algebras are in the universe of the coordinate algebra of `H^ι`, then the value
+of a natural function at a tuple is the evaluation of its value at the universal tuple of points.
+
 ## Main declarations
 
+* `TauCeti.InvariantWordAlgebra.points_map_mk`: a morphism acts on the component in `H`.
+* `TauCeti.InvariantWordAlgebra.tupleEval_apply_univTuple`: a natural function on tuples is the
+  evaluation of its value at the universal tuple.
 * `TauCeti.InvariantWordAlgebra.genericTuple`: the generic tuple.
 * `TauCeti.InvariantWordAlgebra.exists_map_genericTuple_eq` and
   `TauCeti.InvariantWordAlgebra.hom_ext_genericTuple`: its universal property.
@@ -48,6 +54,13 @@ variable {φ : ∀ R : CommAlgCat.{a} k, Q →* MulAut ((pointsFunctor (H := H))
 variable {hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (f : R ⟶ T) (q : Q)
   (x : (pointsFunctor (H := H)).obj R),
   (pointsFunctor (H := H)).map f (φ R q x) = φ T q ((pointsFunctor (H := H)).map f x)}
+
+/-- A homomorphism of coefficient algebras acts on the component in `H`. -/
+theorem points_map_mk {R T : CommAlgCat.{a} k} (f : R ⟶ T) (x : WithConv (H →ₐ[k] R)) (s : Q) :
+    (points (pointsFunctor (H := H)) φ hφ).map f (SemidirectProduct.mk x s) =
+      SemidirectProduct.mk (AlgHom.mapValue f.hom x) s :=
+  SemidirectProduct.ext ((points_map_left ..).trans (pointsFunctor_map_eq_mapValue f x))
+    (points_map_right ..)
 
 variable {ι : Type b} [Finite ι] [DecidableEq ι] [Small.{a} (⨂[k] _ : ι, H)]
 
@@ -80,15 +93,10 @@ theorem exists_map_genericTuple_eq {R : CommAlgCat.{a} k} {s : ι → Q}
   have := Fintype.ofFinite ι
   let f : .of k (Shrink.{a} (⨂[k] _ : ι, H)) ⟶ R :=
     CommAlgCat.ofHom ((tupleEval fun i ↦ (x i).left).comp (Shrink.algEquiv k _).toAlgHom)
-  have hr (i : ι) :
-      ((points (pointsFunctor (H := H)) φ hφ).map f (genericTuple φ hφ s i)).right = (x i).right :=
-    (points_map_right _ _ _ f _).trans ((genericTuple_right s i).trans (hx i).symm)
-  refine ⟨f, funext fun i ↦ SemidirectProduct.ext ?_ (hr i)⟩
-  refine (points_map_left _ _ _ _ _).trans <|
-    (HopfAlgebra.pointsFunctor_map_eq_mapValue _ _).trans <|
-      (AlgHom.mapValue_mapValue _ _ _).trans ?_
+  refine ⟨f, funext fun i ↦ (points_map_mk f _ (s i)).trans <| SemidirectProduct.ext ?_ (hx i).symm⟩
   dsimp only [f]
-  rw [CommAlgCat.hom_ofHom, AlgHom.comp_assoc, AlgEquiv.comp_symm, AlgHom.comp_id]
+  rw [AlgHom.mapValue_mapValue, CommAlgCat.hom_ofHom, AlgHom.comp_assoc, AlgEquiv.comp_symm,
+    AlgHom.comp_id]
   exact mapValue_tupleEval_univTuple _ i
 
 /-- A morphism out of the coordinate algebra of `H^ι` is determined by the image of the generic
@@ -134,6 +142,33 @@ theorem invariants_ext_genericTuple {n : ℕ} [Small.{a} (⨂[k] _ : Fin n, H)]
   Subtype.ext <| funext fun _ ↦ funext fun x ↦
     eq_of_genericTuple_eq (mem_invariants.mp f.property).1 (mem_invariants.mp h.property).1
       (e fun i ↦ (x i).right) fun _ ↦ rfl
+
+end InvariantWordAlgebra
+
+/-! ### The universal tuple -/
+
+namespace InvariantWordAlgebra
+
+variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [HopfAlgebra k H]
+variable {Q : Type w} [Group Q] {ι : Type b} [Fintype ι] [DecidableEq ι]
+variable {φ : ∀ R : CommAlgCat.{max b u v} k, Q →* MulAut ((pointsFunctor (H := H)).obj R)}
+variable {hφ : ∀ ⦃R T : CommAlgCat.{max b u v} k⦄ (f : R ⟶ T) (q : Q)
+  (x : (pointsFunctor (H := H)).obj R),
+  (pointsFunctor (H := H)).map f (φ R q x) = φ T q ((pointsFunctor (H := H)).map f x)}
+
+/-- The value of a natural function at a tuple with the components `x` in `H` and `s` in `Q` is the
+evaluation at `x` of its value at the universal tuple of points of `H` with the components `s`. The
+function does not have to be invariant. -/
+theorem tupleEval_apply_univTuple
+    {f : ∀ R : CommAlgCat.{max b u v} k, (ι → (points (pointsFunctor (H := H)) φ hφ).obj R) → R}
+    (hf : ∀ {R S : CommAlgCat.{max b u v} k} (g : R ⟶ S) x,
+      g.hom (f R x) = f S ((points (pointsFunctor (H := H)) φ hφ).map g ∘ x))
+    (R : CommAlgCat.{max b u v} k) (x : ι → WithConv (H →ₐ[k] R)) (s : ι → Q) :
+    tupleEval x (f (.of k (⨂[k] _ : ι, H)) fun i ↦ SemidirectProduct.mk (univTuple k H ι i) (s i)) =
+      f R fun i ↦ SemidirectProduct.mk (x i) (s i) :=
+  (hf (CommAlgCat.ofHom (tupleEval x)) _).trans <| congrArg (f R) <| funext fun i ↦
+    (points_map_mk _ _ _).trans <|
+      congrArg (SemidirectProduct.mk · (s i)) (mapValue_tupleEval_univTuple x i)
 
 end InvariantWordAlgebra
 

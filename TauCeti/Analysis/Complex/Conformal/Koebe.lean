@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Moebius
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
@@ -173,10 +174,8 @@ theorem hasDerivAt_koebeMap_zero {b : ℂ} (hb : ‖b‖ < 1) :
 /-- The derivative of the Koebe map at the origin has norm `2 * ‖b‖ / (1 + ‖b‖ ^ 2)`. -/
 theorem norm_deriv_koebeMap_zero {b : ℂ} (hb : ‖b‖ < 1) :
     ‖deriv (koebeMap b) 0‖ = 2 * ‖b‖ / (1 + ‖b‖ ^ 2) := by
-  have h : ‖1 + (‖b‖ : ℂ) ^ 2‖ = 1 + ‖b‖ ^ 2 := by
-    norm_cast
-    exact abs_of_pos (by positivity)
-  rw [(hasDerivAt_koebeMap_zero hb).deriv, norm_div, norm_mul, h, Complex.norm_two]
+  rw [(hasDerivAt_koebeMap_zero hb).deriv, norm_div, norm_mul, add_comm (1 : ℂ),
+    Complex.norm_ofReal_sq_add_one, Complex.norm_two]
 
 /-- **Holomorphic lifting through the Koebe map.** Let `W` have holomorphic square roots, and let
 `f` be a holomorphic map of `W` into the unit disc omitting the branch value `-b ^ 2`. Then `f`

@@ -47,7 +47,9 @@ In the namespace `TauCeti.ThricePuncturedSphere`:
   `isCompact_puncturedSphereTruncation` and `ne_of_mem_puncturedSphereTruncation`. It increases
   with `R` (`puncturedSphereTruncation_mono`), exhausts the sphere minus its punctures
   (`iUnion_puncturedSphereTruncation`), and specializes to the truncation of the thrice-punctured
-  sphere (`puncturedSphereTruncation_eq_truncation`).
+  sphere (`puncturedSphereTruncation_eq_truncation`). For `R < R'` the truncation `Σ_R` lies in the
+  interior of `Σ_R'` (`puncturedSphereTruncation_subset_interior`) and in the `Σ_R'` of all spheres
+  with nearby centers and scales (`eventually_puncturedSphereTruncation_subset`).
 * `hasDerivAt_add_mul_cylindricalEndLift`: the complex derivative of the end lift of an input end.
 * `det_fderiv_realChart_add_mul_cylindricalEndLift`: its Jacobian in real coordinates is
   `4π² |w - c|²` at the point `w` it reaches.
@@ -77,10 +79,11 @@ In the namespace `TauCeti.ThricePuncturedSphere`:
 * `isCompact_setOf_mem_preimage_puncturedSphereTruncation`: the truncations at a fixed height of
   the spheres of a compact family form a compact set of pairs of a parameter and a point.
 * `iUnion_preimage_puncturedSphereTruncation`: in real coordinates the `Σ_R` exhaust the sphere
-  minus its punctures, and `tendsto_setLIntegral_puncturedSphereTruncation`,
-  `tendsto_setIntegral_puncturedSphereTruncation`: so the lower Lebesgue integrals, and the
-  Bochner integrals of an integrable function, over them converge to the integral over the sphere
-  minus its punctures.
+  minus its punctures, as do their interiors
+  (`iUnion_interior_preimage_puncturedSphereTruncation`), and
+  `tendsto_setLIntegral_puncturedSphereTruncation`, `tendsto_setIntegral_puncturedSphereTruncation`:
+  so the lower Lebesgue integrals, and the Bochner integrals of an integrable function, over them
+  converge to the integral over the sphere minus its punctures.
 -/
 
 public section
@@ -138,6 +141,42 @@ theorem isCompact_puncturedSphereTruncation (c a : ι → ℂ) (R : ℝ) :
 /-- The truncations of a sphere with moving input ends increase with the cutoff. -/
 theorem puncturedSphereTruncation_mono : Monotone (puncturedSphereTruncation c a) :=
   fun R R' hRR' w hw ↦ ⟨fun i ↦ le_trans (by gcongr) (hw.1 i), hw.2.trans (by gcongr)⟩
+
+/-- For finitely many input ends with nonzero scales and `R < R'`, the truncation `Σ_R` lies in the
+interior of `Σ_R'`. -/
+theorem puncturedSphereTruncation_subset_interior [Finite ι] (ha : ∀ i, a i ≠ 0) {R R' : ℝ}
+    (hR : R < R') :
+    puncturedSphereTruncation c a R ⊆ interior (puncturedSphereTruncation c a R') := by
+  set U : Set ℂ := {w | (∀ i, ‖a i‖ * Real.exp (-(2 * π * R')) / 2 < ‖w - c i‖) ∧
+    ‖w‖ < 2 * Real.exp (2 * π * R')}
+  have hU : IsOpen U := by
+    simp only [U, ofPred_and, ofPred_forall]
+    exact (isOpen_iInter_of_finite fun i ↦ isOpen_lt continuous_const (by fun_prop)).inter
+      (isOpen_lt (by fun_prop) continuous_const)
+  have hUR : U ⊆ puncturedSphereTruncation c a R' := fun w hw ↦ ⟨fun i ↦ (hw.1 i).le, hw.2.le⟩
+  refine fun w hw ↦ interior_maximal hUR hU
+    ⟨fun i ↦ lt_of_lt_of_le ?_ (hw.1 i), hw.2.trans_lt (by gcongr)⟩
+  have := norm_pos_iff.2 (ha i)
+  gcongr
+
+/-- **The truncations of nearby spheres contain each other.** Let the centers `c' x` and the scales
+`a' x` of finitely many input ends tend to `c` and to nonzero scales `a`. Then, for `R < R'`, the
+truncation `Σ_R` of the limit sphere is eventually contained in the truncations `Σ_R'` of the
+spheres with centers `c' x` and scales `a' x`. -/
+theorem eventually_puncturedSphereTruncation_subset [Finite ι] (ha : ∀ i, a i ≠ 0) {α : Type*}
+    {l : Filter α} {c' a' : α → ι → ℂ} (hc' : Tendsto c' l (𝓝 c)) (ha' : Tendsto a' l (𝓝 a))
+    {R R' : ℝ} (hR : R < R') :
+    ∀ᶠ x in l, puncturedSphereTruncation c a R ⊆ puncturedSphereTruncation (c' x) (a' x) R' := by
+  have h (i : ι) : ∀ᶠ x in l, ‖a' x i‖ * Real.exp (-(2 * π * R')) / 2 + ‖c' x i - c i‖ <
+      ‖a i‖ * Real.exp (-(2 * π * R)) / 2 := by
+    refine ((((tendsto_pi_nhds.1 ha' i).norm.mul_const _).div_const 2).add
+      ((tendsto_pi_nhds.1 hc' i).sub_const (c i)).norm).eventually_lt_const ?_
+    rw [sub_self, norm_zero, add_zero]
+    have := norm_pos_iff.2 (ha i)
+    gcongr
+  filter_upwards [eventually_all.2 h] with x hx w hw
+  refine ⟨fun i ↦ ?_, hw.2.trans (by gcongr)⟩
+  linarith [hw.1 i, hx i, norm_sub_le_norm_sub_add_norm_sub w (c' x i) (c i)]
 
 /-- For the centers `0, 1` and the scales `1, -1`, the truncation of a sphere with moving input
 ends is the truncation `S_R` of the thrice-punctured sphere. -/
@@ -495,6 +534,17 @@ theorem iUnion_preimage_puncturedSphereTruncation [Finite ι] (ha : ∀ i, a i �
     ⋃ R : ℝ, Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R =
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
   rw [← preimage_iUnion, iUnion_puncturedSphereTruncation ha, preimage_ofPred_eq]
+
+/-- For finitely many input ends with nonzero scales, the interiors of the truncations `Σ_R`, read
+in real coordinates, already exhaust the sphere minus its punctures. -/
+theorem iUnion_interior_preimage_puncturedSphereTruncation [Finite ι] (ha : ∀ i, a i ≠ 0) :
+    ⋃ R : ℝ, interior (Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R) =
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
+  rw [← iUnion_preimage_puncturedSphereTruncation ha]
+  refine (iUnion_mono fun R ↦ interior_subset).antisymm (iUnion_subset fun R z hz ↦ ?_)
+  exact mem_iUnion.2 ⟨R + 1, preimage_interior_subset_interior_preimage
+    Complex.equivRealProdCLM.symm.continuous
+    (puncturedSphereTruncation_subset_interior ha (lt_add_one R) hz)⟩
 
 /-- **Integrals over the truncations of a sphere with moving input ends.** In the real coordinates,
 for finitely many input ends with nonzero scales and any measure `μ`, the lower Lebesgue integrals

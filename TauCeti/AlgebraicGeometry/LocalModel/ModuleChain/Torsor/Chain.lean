@@ -23,7 +23,8 @@ site of `R` between the Zariski and the fpqc topology. For a chain of modules `M
 `R`, the isomorphisms `A ⊗ (R ⊗ Λ) ≃ A ⊗ M_Λ` form a `𝒢`-torsor on the site, because `M` is locally
 on `Spec R` isomorphic to the standard chain. This file constructs the torsor and proves that it
 determines the chain: the isomorphisms between two chains are the morphisms between their torsors,
-compatibly with composition.
+compatibly with composition. Every `𝒢`-torsor is the torsor of a chain; this is proved in
+`TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Torsor.Descent`.
 
 The group `𝒢` is the full automorphism group scheme of the standard chain.
 

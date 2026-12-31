@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.Algebra.DualNumber.Basic
 public import TauCeti.Algebra.DualNumber.Map
+public import TauCeti.Algebra.DualNumber.TensorProduct
+public import TauCeti.RingTheory.Derivation.BaseChange
+public import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Infinitesimal automorphisms and derivations
@@ -47,6 +50,7 @@ infinitesimal gauge action of an affine group on connections.
 public section
 
 open TrivSqZeroExt DualNumber
+open scoped TensorProduct
 
 namespace TauCeti.derivationLieAlgebra
 
@@ -188,6 +192,12 @@ theorem dualNumberMap_comp_toDualNumberAut_eq_iff {B : Type*} [CommRing B] [Alge
   simpa [AlgEquiv.aut_one] using
     (toDualNumberAut_comp_iff d (0 : Derivation R B B) f)
 
+end Derivation
+
+namespace Derivation
+
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+
 /-- A derivation `d` of `A` acting coefficientwise on the dual numbers `A[ε]`:
 `a + b ε ↦ d a + (d b) ε`. It is the derivation of the trivial first-order deformation of `A`
 that kills `ε`, and the inclusion `A → A[ε]` intertwines it with `d`. -/
@@ -242,6 +252,22 @@ theorem sndHom_comp_mapCoeffsToDualNumber_comp {M : Type*} [AddCommMonoid M] [Mo
   ext a
   simp
 
+/-- The coefficientwise derivation is scalar extension along `R → R[ε]`, transported
+through the tensor-dual-number equivalence. -/
+theorem mapCoeffsToDualNumber_eq_baseChange (d : Derivation R A A) :
+    d.mapCoeffsToDualNumber =
+      ((d.baseChange R[ε]).restrictScalars R).conjAlgEquiv
+        (TauCeti.tensorDualNumberAlgEquiv (R := R) (A := A)) := by
+  let e : R[ε] ⊗[R] A ≃ₐ[R] A[ε] := TauCeti.tensorDualNumberAlgEquiv
+  apply Derivation.ext
+  intro z
+  obtain ⟨x, rfl⟩ := e.surjective z
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul z a =>
+    simp only [conjAlgEquiv_apply, coe_restrictScalars]
+    ext <;> simp [e, Derivation.leibniz]
+
 /-- The zero derivation induces the zero coefficientwise derivation on `A[ε]`. -/
 @[simp]
 theorem mapCoeffsToDualNumber_zero :
@@ -252,12 +278,6 @@ theorem mapCoeffsToDualNumber_zero :
 @[simp]
 theorem mapCoeffsToDualNumber_add (d e : Derivation R A A) :
     (d + e).mapCoeffsToDualNumber = d.mapCoeffsToDualNumber + e.mapCoeffsToDualNumber := by
-  ext z <;> simp
-
-/-- `mapCoeffsToDualNumber` preserves negation of derivations. -/
-@[simp]
-theorem mapCoeffsToDualNumber_neg (d : Derivation R A A) :
-    (-d).mapCoeffsToDualNumber = -d.mapCoeffsToDualNumber := by
   ext z <;> simp
 
 /-- `mapCoeffsToDualNumber` is equivariant for scalar multiplication by `A` via `inl`. -/
@@ -280,6 +300,18 @@ equal. -/
 theorem mapCoeffsToDualNumber_inj {d e : Derivation R A A} :
     d.mapCoeffsToDualNumber = e.mapCoeffsToDualNumber ↔ d = e :=
   mapCoeffsToDualNumber_injective.eq_iff
+
+end Derivation
+
+namespace Derivation
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+
+/-- `mapCoeffsToDualNumber` preserves negation of derivations. -/
+@[simp]
+theorem mapCoeffsToDualNumber_neg (d : Derivation R A A) :
+    (-d).mapCoeffsToDualNumber = -d.mapCoeffsToDualNumber := by
+  ext z <;> simp
 
 end Derivation
 

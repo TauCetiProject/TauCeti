@@ -29,8 +29,10 @@ to infinity, such that every point of `T (φ n)` lies within a fixed distance `D
 bound: the least point of `T k` either stays within bounded distance of the least height of the
 others, or drifts away from it and becomes a new height. Heights drifting apart in this way are
 eventually in order (`TauCeti.eventually_forall_le_of_tendsto_sub_atTop`), and the distance of any
-two of them tends to infinity (`TauCeti.tendsto_abs_sub_atTop_of_ne`). Any finitely many heights can
-be moved to the positive end by a common shift (`TauCeti.exists_forall_tendsto_sub_atTop`).
+two of them tends to infinity (`TauCeti.tendsto_abs_sub_atTop_of_ne`), also for heights spread over
+several ends, at the same end (`TauCeti.tendsto_abs_sub_atTop_of_sigma_ne`). Any finitely many
+heights can be moved to the positive end by a common shift
+(`TauCeti.exists_forall_tendsto_sub_atTop`).
 -/
 
 public section
@@ -52,6 +54,20 @@ theorem tendsto_abs_sub_atTop_of_ne [LinearOrder ι] {σ : ι → α → G}
   · simp only [abs_sub_comm (σ i _)]
     exact tendsto_abs_atTop_atTop.comp (hσ i j h)
   · exact tendsto_abs_atTop_atTop.comp (hσ j i h)
+
+/-- **The distances of drifting heights at the same end tend to infinity.** Let the heights
+`σ b i n` be indexed by an end `b` and an index `i` in a linear order depending on `b`. If
+`σ b j n - σ b i n → ∞` for all `b` and all `i < j`, then any two different heights at the same end
+have distance tending to infinity. -/
+theorem tendsto_abs_sub_atTop_of_sigma_ne {β : Type*} {κ : β → Type*} [∀ b, LinearOrder (κ b)]
+    {σ : ∀ b, κ b → α → G}
+    (hσ : ∀ b i j, i < j → Tendsto (fun n ↦ σ b j n - σ b i n) l atTop) {i j : Σ b, κ b}
+    (hij : i ≠ j) (h : i.1 = j.1) :
+    Tendsto (fun n ↦ |σ i.1 i.2 n - σ j.1 j.2 n|) l atTop := by
+  obtain ⟨b, i⟩ := i
+  obtain ⟨b', j⟩ := j
+  obtain rfl : b = b' := h
+  exact tendsto_abs_sub_atTop_of_ne (hσ b) fun h ↦ hij (congrArg (Sigma.mk b) h)
 
 /-- **Finitely many heights can be moved to the positive end.** For finitely many families of
 heights `σ i n` there are shifts `c n` with `σ i n - c n → ∞` for all `i`, along every filter along

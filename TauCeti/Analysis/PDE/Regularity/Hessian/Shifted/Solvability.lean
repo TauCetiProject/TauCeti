@@ -32,7 +32,9 @@ a priori estimate
 
 `μ ‖u‖_{Lᵖ} + √μ ‖∇u‖_{Lᵖ} + ‖D²u‖_{Lᵖ} ≤ C ‖f‖_{Lᵖ}`,
 
-this is Krylov's whole-space theorem for `1 < p < ∞`: for `μ` above both thresholds,
+this is the case without lower-order terms of Krylov's whole-space theorem for `1 < p < ∞` (his
+Theorem 2.6 also allows bounded measurable `b` and `c` in `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + b · ∇u + c u`): for `μ`
+above both thresholds,
 `u ↦ ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u` is a bijection from `W^{2,p}(ℝ^{n+1})` onto `Lᵖ(ℝ^{n+1})` whose inverse
 obeys the estimate.
 

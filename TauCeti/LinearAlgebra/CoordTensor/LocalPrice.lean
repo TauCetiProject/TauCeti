@@ -226,14 +226,14 @@ theorem cutPrice_mul (T U : CoordTensor K S) :
     flatRank_eq_zero_iff
   have hmul := flatRank_mul (univ.filter fun s : S => (s : X) ∈ A) T U
   by_cases hT : T.coeff = 0
-  · have hTU : (T * U).coeff = 0 := by rw [← hz, hmul, (hz T).2 hT, zero_mul]
-    rw [cutPrice_of_coeff_eq_zero hTU, cutPrice_of_coeff_eq_zero hT, WithBot.bot_add]
+  · rw [cutPrice_of_coeff_eq_zero (coeff_mul_eq_zero_iff.2 (.inl hT)), cutPrice_of_coeff_eq_zero hT,
+      WithBot.bot_add]
   by_cases hU : U.coeff = 0
-  · have hTU : (T * U).coeff = 0 := by rw [← hz, hmul, (hz U).2 hU, mul_zero]
-    rw [cutPrice_of_coeff_eq_zero hTU, cutPrice_of_coeff_eq_zero hU, WithBot.add_bot]
+  · rw [cutPrice_of_coeff_eq_zero (coeff_mul_eq_zero_iff.2 (.inr hU)), cutPrice_of_coeff_eq_zero hU,
+      WithBot.add_bot]
   have hT' := mt (hz T).1 hT
   have hU' := mt (hz U).1 hU
-  have hTU : (T * U).coeff ≠ 0 := fun h => mul_ne_zero hT' hU' (hmul ▸ (hz _).2 h)
+  have hTU : (T * U).coeff ≠ 0 := coeff_mul_eq_zero_iff.not.2 (not_or.2 ⟨hT, hU⟩)
   rw [cutPrice_of_coeff_ne_zero hTU, cutPrice_of_coeff_ne_zero hT, cutPrice_of_coeff_ne_zero hU,
     hmul, Nat.cast_mul, Real.logb_mul (Nat.cast_ne_zero.2 hT') (Nat.cast_ne_zero.2 hU'), mul_add,
     WithBot.coe_add]
@@ -265,9 +265,8 @@ theorem cutPrice_le_of_restrictLE (hg : 0 ≤ g) {U T : CoordTensor K S} (h : U.
   have hle := h.flatRank_le (univ.filter fun s : S => (s : X) ∈ A)
   have hU' := Nat.pos_of_ne_zero (mt (flatRank_eq_zero_iff (S := univ.filter
     fun s : S => (s : X) ∈ A)).1 hU)
-  have hT : T.coeff ≠ 0 := mt (flatRank_eq_zero_iff (S := univ.filter
-    fun s : S => (s : X) ∈ A)).2 (hU'.trans_le hle).ne'
-  rw [cutPrice_of_coeff_ne_zero hU, cutPrice_of_coeff_ne_zero hT, WithBot.coe_le_coe]
+  rw [cutPrice_of_coeff_ne_zero hU, cutPrice_of_coeff_ne_zero (h.coeff_ne_zero hU),
+    WithBot.coe_le_coe]
   exact mul_le_mul_of_nonneg_left (Real.logb_le_logb_of_le one_lt_two (Nat.cast_pos.2 hU')
     (Nat.cast_le.2 hle)) hg
 

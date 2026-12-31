@@ -334,6 +334,12 @@ theorem norm_eq_integral (hp0 : p ≠ 0) (hp : p ≠ ∞) :
   conv_lhs => rw [← mk_coeFn f]
   exact norm_mk_eq_integral hp0 hp _ _
 
+/-- For finite `p ≠ 0`, the `p`-th power of the norm in `Lᵖ(E, μ)` is `∫ ‖f x‖ ^ p ∂μ`. -/
+theorem norm_rpow_eq_integral (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    ‖f‖ ^ p.toReal = ∫ x, ‖f x‖ ^ p.toReal ∂μ := by
+  rw [norm_eq_integral f hp0 hp,
+    Real.rpow_inv_rpow (integral_nonneg fun _ ↦ by positivity) (ENNReal.toReal_ne_zero.2 ⟨hp0, hp⟩)]
+
 /-- For a finite measure, a class whose fibre norm is almost everywhere at most `C` has norm at
 most `μ(univ) ^ (1 / p) * C`. -/
 theorem norm_le_of_ae_bound [IsFiniteMeasure μ] {C : ℝ} (hC : 0 ≤ C)

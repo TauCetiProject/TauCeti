@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.ContinuousStopping
+public import TauCeti.Probability.Martingale.Local.Basic
 public import TauCeti.Probability.Process.LocalProperty
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.Process.LocalProperty.Path
@@ -18,7 +19,9 @@ and its paths are almost surely right-continuous. Bare martingales are not stabl
 progressivity, random-time sampling need not even preserve literal adaptation. This file states the
 stability of several classes of regular martingales under indicator-stopping, in the sense of
 `ProbabilityTheory.IsStable`, and deduces that local martingales can be stopped and localized
-again. Local martingales are the processes `X` with `Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P`.
+again. Here a local martingale is a process `X` with `Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P`,
+without a condition on the paths. The predicate `ProbabilityTheory.IsLocalMartingale` is stronger:
+the localized martingales must also have càdlàg paths.
 
 The time index is a linear order with a least element and a second-countable order topology. It need
 be neither densely ordered nor without a greatest element, so `ℕ`, `ℝ≥0` and compact intervals are
@@ -32,6 +35,11 @@ covered.
   continuous, or continuous without jumps between consecutive times.
 * `MeasureTheory.Filtration.isStable_martingale_isCadlag`: the martingales whose paths are all
   càdlàg form a stable class.
+* `ProbabilityTheory.IsLocalMartingale.add`, `ProbabilityTheory.IsLocalMartingale.sub`: sums and
+  differences of processes which are locally càdlàg martingales, in the sense of
+  `ProbabilityTheory.IsLocalMartingale`, are again of this kind.
+* `ProbabilityTheory.IsLocalMartingale.stopIndicator`: if `X` is of this kind and `τ` is a stopping
+  time, then `1_{τ > ⊥} X^τ` is of this kind.
 * `MeasureTheory.IsStronglyProgressive.locally_martingale_stopIndicator` and
   `MeasureTheory.IsStronglyProgressive.locally_martingale_stoppedProcess`: a strongly progressive
   local martingale with almost surely right-continuous paths, stopped at any stopping time, is a
@@ -42,7 +50,8 @@ covered.
   local martingale, and being locally a local martingale is being a local martingale. Here the index
   is conditionally complete.
 
-No completeness of the filtration or integrability of the initial value is required.
+No completeness of the filtration or integrability of the initial value is required. The measure may
+be infinite, provided that it is σ-finite on the initial σ-algebra.
 
 The proofs use the raw-filtration optional sampling theorem in
 `TauCeti.Probability.Martingale.ContinuousStopping` and Mathlib's `ProbabilityTheory.IsStable`
@@ -62,7 +71,8 @@ namespace MeasureTheory.Filtration
 
 variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-  [IsFiniteMeasure P] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  (ℱ : Filtration ι mΩ) [SigmaFiniteFiltration P ℱ]
 
 section Progressive
 
@@ -70,8 +80,7 @@ variable [MeasurableSpace ι] [BorelSpace ι]
 
 /-- Let `q` be a stable class of processes whose paths are almost surely right-continuous. The
 strongly progressive martingales in `q` are stable under indicator-stopping, on a raw filtration. -/
-theorem isStable_martingale_isStronglyProgressive_and (ℱ : Filtration ι mΩ)
-    {q : (ι → Ω → E) → Prop} (hq : IsStable ℱ q)
+theorem isStable_martingale_isStronglyProgressive_and {q : (ι → Ω → E) → Prop} (hq : IsStable ℱ q)
     (hc : ∀ X, q X → ∀ᵐ ω ∂P, _root_.IsRightContinuous (X · ω)) :
     IsStable ℱ (fun X ↦ Martingale X ℱ P ∧ IsStronglyProgressive ℱ X ∧ q X) := by
   refine isStable_iff_stopIndicator.mpr fun X ⟨hM, hX⟩ τ hτ ↦ ?_
@@ -80,7 +89,7 @@ theorem isStable_martingale_isStronglyProgressive_and (ℱ : Filtration ι mΩ)
 
 /-- Strongly progressive, almost-surely right-continuous martingales are stable under native
 indicator-stopping on a raw filtration. -/
-theorem isStable_martingale_isStronglyProgressive_ae_isRightContinuous (ℱ : Filtration ι mΩ) :
+theorem isStable_martingale_isStronglyProgressive_ae_isRightContinuous :
     IsStable ℱ (fun X : ι → Ω → E ↦ Martingale X ℱ P ∧
       IsStronglyProgressive ℱ X ∧ ∀ᵐ ω ∂P, _root_.IsRightContinuous (X · ω)) :=
   ℱ.isStable_martingale_isStronglyProgressive_and (ℱ.isStable_ae_isRightContinuous P) fun _ ↦ id
@@ -88,7 +97,7 @@ theorem isStable_martingale_isStronglyProgressive_ae_isRightContinuous (ℱ : Fi
 /-- Strongly progressive, almost-surely continuous martingales are stable under native
 indicator-stopping on a raw filtration. Almost-sure continuity refers to one common event
 for the whole path. -/
-theorem isStable_martingale_isStronglyProgressive_ae_continuous (ℱ : Filtration ι mΩ) :
+theorem isStable_martingale_isStronglyProgressive_ae_continuous :
     IsStable ℱ (fun X : ι → Ω → E ↦ Martingale X ℱ P ∧
       IsStronglyProgressive ℱ X ∧ ∀ᵐ ω ∂P, Continuous (X · ω)) :=
   ℱ.isStable_martingale_isStronglyProgressive_and (ℱ.isStable_ae_continuous P)
@@ -98,7 +107,7 @@ theorem isStable_martingale_isStronglyProgressive_ae_continuous (ℱ : Filtratio
 indicator-stopping on a raw filtration. A path without jumps is continuous and takes the same value
 at two consecutive times `s ⋖ t`. The second condition is void on a densely ordered index, and on
 `ℕ` it says that the path is constant. -/
-theorem isStable_martingale_isStronglyProgressive_ae_continuous_and_covBy (ℱ : Filtration ι mΩ) :
+theorem isStable_martingale_isStronglyProgressive_ae_continuous_and_covBy :
     IsStable ℱ (fun X : ι → Ω → E ↦ Martingale X ℱ P ∧ IsStronglyProgressive ℱ X ∧
       ∀ᵐ ω ∂P, Continuous (X · ω) ∧ ∀ s t, s ⋖ t → X t ω = X s ω) := by
   refine ℱ.isStable_martingale_isStronglyProgressive_and
@@ -114,7 +123,7 @@ end Progressive
 
 /-- The martingales whose every path is càdlàg are stable under indicator-stopping, on a raw
 filtration. They are strongly progressive, since they are adapted and right-continuous. -/
-theorem isStable_martingale_isCadlag (ℱ : Filtration ι mΩ) :
+theorem isStable_martingale_isCadlag :
     IsStable ℱ (fun X : ι → Ω → E ↦ Martingale X ℱ P ∧ ∀ ω, IsCadlag (X · ω)) := by
   borelize ι
   refine isStable_iff_stopIndicator.mpr fun X ⟨hM, hc⟩ τ hτ ↦ ?_
@@ -125,16 +134,46 @@ theorem isStable_martingale_isCadlag (ℱ : Filtration ι mΩ) :
 
 end MeasureTheory.Filtration
 
+namespace ProbabilityTheory.IsLocalMartingale
+
+variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {ℱ : Filtration ι mΩ}
+  [SigmaFiniteFiltration P ℱ] {X Y : ι → Ω → E}
+
+/-- The sum of two processes which are locally càdlàg martingales is locally a càdlàg martingale.
+No usual conditions are needed. -/
+protected theorem add (hX : IsLocalMartingale X ℱ P) (hY : IsLocalMartingale Y ℱ P) :
+    IsLocalMartingale (X + Y) ℱ P :=
+  isLocalMartingale_iff.2 <| Locally.map₂ ℱ.isStable_martingale_isCadlag
+    ℱ.isStable_martingale_isCadlag (isLocalMartingale_iff.1 hX) (isLocalMartingale_iff.1 hY)
+    (· + ·) (add_zero 0) fun _ _ h h' ↦ ⟨h.1.add h'.1, fun ω ↦ (h.2 ω).add (h'.2 ω)⟩
+
+/-- The difference of two processes which are locally càdlàg martingales is locally a càdlàg
+martingale. No usual conditions are needed. -/
+protected theorem sub (hX : IsLocalMartingale X ℱ P) (hY : IsLocalMartingale Y ℱ P) :
+    IsLocalMartingale (X - Y) ℱ P := by
+  simpa only [sub_eq_add_neg] using hX.add hY.neg
+
+/-- If `X` is locally a càdlàg martingale and `τ` is a stopping time, then `1_{τ > ⊥} X^τ` is
+locally a càdlàg martingale. No usual conditions are needed. -/
+protected theorem stopIndicator (hX : IsLocalMartingale X ℱ P) {τ : Ω → WithTop ι}
+    (hτ : IsStoppingTime ℱ τ) : IsLocalMartingale (stopIndicator τ X) ℱ P :=
+  isLocalMartingale_iff.2 <| isStable_iff_stopIndicator.1
+    ℱ.isStable_martingale_isCadlag.locally X (isLocalMartingale_iff.1 hX) τ hτ
+
+end ProbabilityTheory.IsLocalMartingale
+
 namespace MeasureTheory.IsStronglyProgressive
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-  [IsFiniteMeasure P] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
 section LinearOrder
 
 variable {ι : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
-  {ℱ : Filtration ι mΩ} {X : ι → Ω → E}
+  {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration P ℱ] {X : ι → Ω → E}
 
 /-- Indicator-stopping preserves local martingality for a strongly progressive process with
 almost-surely right-continuous paths. The stopping time may be infinite or have arbitrary range;
@@ -163,7 +202,7 @@ theorem locally_martingale_stoppedProcess (hp : IsStronglyProgressive ℱ X)
   rw [stoppedProcess_indicator_comm', stoppedProcess_stoppedProcess, inf_comm,
     ← stoppedProcess_stoppedProcess, ← stoppedProcess_indicator_comm',
     ← stoppedProcess_indicator_comm']
-  exact hn.1.stoppedProcess hn.2.1 hn.2.2 hτ
+  exact hn.1.stoppedProcess_of_sigmaFiniteFiltration hn.2.1 hn.2.2 hτ
 
 end LinearOrder
 
@@ -171,7 +210,7 @@ section ConditionallyComplete
 
 variable {ι : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
-  {ℱ : Filtration ι mΩ} {X : ι → Ω → E}
+  {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration P ℱ] {X : ι → Ω → E}
 
 /-- On a right-continuous filtration, a pre-localizing sequence of martingale stages suffices
 for a strongly progressive process with almost-surely right-continuous paths to be local. -/
@@ -195,6 +234,7 @@ theorem locally_locally_martingale_iff [ℱ.IsRightContinuous]
     (hp : IsStronglyProgressive ℱ X) (hc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) :
     Locally (fun Y ↦ Locally (fun Z ↦ Martingale Z ℱ P) ℱ Y P) ℱ X P ↔
       Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P := by
+  have : SigmaFinite P := .of_trim (ℱ.le ⊥)
   constructor
   · intro hM
     have hreg := (hp.locally_iff_locally_isStronglyProgressive_ae_isRightContinuous hc _).1 hM
