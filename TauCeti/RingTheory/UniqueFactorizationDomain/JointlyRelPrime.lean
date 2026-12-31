@@ -30,6 +30,8 @@ exist and be unique up to a unit.
 * `TauCeti.isJointlyRelPrime_pair_iff`: for two elements this is `IsRelPrime`.
 * `TauCeti.IsJointlyRelPrime.dvd_of_forall_dvd_mul`: if `a` divides `b * f i` for all `i`, then `a`
   divides `b`.
+* `TauCeti.IsJointlyRelPrime.isUnit_of_forall_dvd_pow`: an element dividing a power of each member
+  is a unit.
 * `TauCeti.IsJointlyRelPrime.exists_eq_mul_of_mul_eq_mul`: a family `g` proportional to `f` is a
   multiple of `f`.
 * `TauCeti.exists_isJointlyRelPrime_eq_mul`: a nonempty family is a multiple of a jointly
@@ -105,6 +107,21 @@ theorem IsJointlyRelPrime.dvd_of_forall_dvd_mul (hf : IsJointlyRelPrime f) {a b 
       exact hp.not_isUnit (hf fun i ↦ (hp.dvd_or_dvd (hc i)).resolve_left hpc)
     rw [mul_comm]
     exact mul_dvd_mul_left a this
+
+/-- If the members of `f` have no common factor and `d` divides a power of each `f i`, then `d` is a
+unit. -/
+theorem IsJointlyRelPrime.isUnit_of_forall_dvd_pow (hf : IsJointlyRelPrime f) {d : M}
+    (h : ∀ i, ∃ n, d ∣ f i ^ n) : IsUnit d := by
+  cases subsingleton_or_nontrivial M
+  · exact isUnit_of_subsingleton d
+  by_contra hu
+  obtain ⟨i, hi⟩ := hf.exists_ne_zero
+  obtain ⟨n, hn⟩ := h i
+  obtain ⟨p, hp, hpd⟩ := WfDvdMonoid.exists_irreducible_factor hu
+    (ne_zero_of_dvd_ne_zero (pow_ne_zero n hi) hn)
+  refine hp.not_isUnit (hf.isUnit_of_forall_dvd fun j ↦ ?_)
+  obtain ⟨m, hm⟩ := h j
+  exact hp.prime.dvd_of_dvd_pow (hpd.trans hm)
 
 /-- If the members of `f` have no common factor, a family `g` proportional to `f`, in the sense
 that `f i * g j = f j * g i` for all `i` and `j`, is a multiple of `f`. -/

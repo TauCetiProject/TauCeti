@@ -7,9 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-public import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Basic
-public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
+import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Fiber
 
 /-!
 # Line bundles on the fibres of a tower of field extensions
@@ -68,21 +67,18 @@ theorem exists_finiteSubextension_pullback_eq_pullback [Algebra.IsAlgebraic k K]
       LineBundleClass.pullback (pullback.snd (Spec.algebraMap k F ≫ g) f) a =
         LineBundleClass.pullback (pullback.snd (Spec.algebraMap k F ≫ g) f) b := by
   let i := op (⟨⊥, inferInstance⟩ : FiniteSubextension k K)
-  have : IsConnected (FiniteSubextension k K)ᵒᵖ := IsCofiltered.isConnected _
-  let hX := isLimitOfPreserves (Over.pullback f ⋙ Over.forget X)
-    (isLimitFiniteSubextensionSpecOverCone k K g)
   let π := ((Over.pullback f).obj ((finiteSubextensionSpecOverDiagram k K g).obj i)).hom
-  obtain ⟨⟨F⟩, _, ht⟩ := hX.exists_lineBundleClass_pullback_eq_pullback
+  -- Descend the equality to a stage and transport it to the fibre `X_F` over `F`.
+  obtain ⟨⟨F⟩, _, ht⟩ := (isLimitFiberCone f g K).exists_lineBundleClass_pullback_eq_pullback
     (i := i) (a := LineBundleClass.pullback π a) (b := LineBundleClass.pullback π b)
     (by
-      -- The cone point is definitionally the base change to K.
+      -- The cone point is definitionally the base change to `K`.
       simpa only [π, Functor.mapCone_π_app, Functor.comp_map, Over.forget_map,
         LineBundleClass.pullback_comp, Over.w] using! hab)
-  let e := finiteSubextensionSpecOverDiagramObjIso k K g F
   refine ⟨F.val, F.property, ?_⟩
-  have h := congrArg (LineBundleClass.pullback ((Over.pullback f).map e.inv).left) ht
+  have h := congrArg (LineBundleClass.pullback (fiberDiagramObjIso f g K F).inv) ht
   simp only [π, Functor.comp_map, Over.forget_map, LineBundleClass.pullback_comp, Over.w] at h
-  simpa only [Over.pullback_obj_hom, Over.mk_hom] using h
+  simpa using h
 
 /-- **Line-bundle classes on `X_K` descend to a finite subextension.** Let `f : X ⟶ S` have
 quasi-compact and quasi-separated fibre over `g : Spec k ⟶ S`, and let `K / k` be algebraic. Then
@@ -95,22 +91,11 @@ theorem exists_pullback_fiberTowerMap_eq [Algebra.IsAlgebraic k K]
     ∃ (F : IntermediateField k K) (_ : FiniteDimensional k F)
       (c : LineBundleClass (pullback (Spec.algebraMap k F ≫ g) f)),
       LineBundleClass.pullback (fiberTowerMap f g F K) c = b := by
-  let I := (FiniteSubextension k K)ᵒᵖ
-  -- Base change along `f` preserves the limit, since `I` is connected.
-  have : IsConnected I := IsCofiltered.isConnected I
-  let hX := isLimitOfPreserves (Over.pullback f ⋙ Over.forget X)
-    (isLimitFiniteSubextensionSpecOverCone k K g)
-  -- Descend the class to a stage `i` and transport it to the fibre `X_F` over `F = i`.
-  obtain ⟨⟨F⟩, c, hc⟩ := hX.exists_lineBundleClass_pullback_eq (op ⟨⊥, inferInstance⟩) b
-  let e := finiteSubextensionSpecOverDiagramObjIso k K g F
-  refine ⟨F.val, F.property, LineBundleClass.pullback ((Over.pullback f).map e.inv).left c, ?_⟩
-  -- Up to `e`, the morphism `Spec K ⟶ Spec F` over `S` is the limit projection.
-  have key : specTowerOverHom g F.val K ≫ e.inv =
-      (finiteSubextensionSpecOverCone k K g).π.app (op F) := by
-    ext
-    simp [e]
-  rw [LineBundleClass.pullback_comp, ← pullback_map_specTowerOverHom_left, ← Over.comp_left,
-    ← Functor.map_comp, key]
+  -- Descend the class to a stage and transport it to the fibre `X_F` over `F`.
+  obtain ⟨⟨F⟩, c, hc⟩ :=
+    (isLimitFiberCone f g K).exists_lineBundleClass_pullback_eq (op ⟨⊥, inferInstance⟩) b
+  refine ⟨F.val, F.property, LineBundleClass.pullback (fiberDiagramObjIso f g K F).inv c, ?_⟩
+  rw [LineBundleClass.pullback_comp, fiberTowerMap_comp_fiberDiagramObjIso_inv]
   exact hc
 
 end Limit

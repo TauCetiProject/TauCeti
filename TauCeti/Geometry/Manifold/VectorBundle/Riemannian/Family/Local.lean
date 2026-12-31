@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Family
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
-import TauCeti.Analysis.Calculus.ContDiff.TimeReparametrization
+import TauCeti.Analysis.Calculus.BumpFunction.Basic
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 
 /-!
 # Smooth metric families near an interior time
@@ -39,7 +40,8 @@ theorem IsSmoothMetricFamilyOn.exists_nondegenerateMetricFamily_eventuallyEq {s 
     ∃ (r' : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
       (g : ContMDiffNondegenerateMetricFamily I M 𝓘(ℝ) ℝ),
       r' =ᶠ[𝓝 t] r ∧ ∀ q, g.metric q = (r' q).toNondegenerateMetric := by
-  obtain ⟨f, hfs, hmem, hnear⟩ := exists_contDiff_timeMap_of_mem_interior ht
+  obtain ⟨f, hfs, hmem, hnear⟩ :=
+    exists_contDiff_forall_mem_eventuallyEq_id (mem_interior_iff_mem_nhds.1 ht)
   obtain ⟨g, hg⟩ := ContMDiffNondegenerateMetricFamily.exists_metric_eq_toNondegenerateMetric
     (r ∘ f) (contMDiff_inner_comp_time r hr.contMDiffOn hfs.contMDiff hmem)
   exact ⟨r ∘ f, g, hnear.mono (fun _ hq ↦ congrArg r hq), hg⟩

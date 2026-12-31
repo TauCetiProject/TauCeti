@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 public import TauCeti.Data.Matrix.Mul
 public import TauCeti.NumberTheory.FrobeniusNumber
@@ -132,6 +133,20 @@ theorem period_pos_iff : 0 < A.period i ↔ (A.returnLengths i).Nonempty := by
 /-- An index with a positive diagonal entry has period one. -/
 theorem period_eq_one_of_pos (h : 0 < A i i) : A.period i = 1 :=
   Nat.dvd_one.mp (period_dvd_of_mem_returnLengths ⟨Nat.one_pos, by rwa [pow_one]⟩)
+
+variable {m : Type*} [Fintype m] [DecidableEq m] (A) (B : Matrix m m R)
+
+/-- In a block diagonal matrix, an index in the left block has the same period as in that block. -/
+@[simp]
+theorem period_fromBlocks_zero_zero_inl (i : n) :
+    (fromBlocks A 0 0 B).period (.inl i) = A.period i := by
+  simp [period_def, returnLengths, fromBlocks_diagonal_pow]
+
+/-- In a block diagonal matrix, an index in the right block has the same period as in that block. -/
+@[simp]
+theorem period_fromBlocks_zero_zero_inr (j : m) :
+    (fromBlocks A 0 0 B).period (.inr j) = B.period j := by
+  simp [period_def, returnLengths, fromBlocks_diagonal_pow]
 
 end Defs
 

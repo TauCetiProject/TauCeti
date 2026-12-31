@@ -8,9 +8,12 @@ module
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.RepresentationTheory.Continuous.Basic
+public import TauCeti.Geometry.Lie.Adjoint.Basic
 
+import Mathlib.Analysis.Normed.Algebra.GelfandMazur
 import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.Geometry.Lie.AutomaticSmoothness
+import TauCeti.Geometry.Lie.Tangent.Commutator
 import TauCeti.RepresentationTheory.Continuous.Hom
 
 /-!
@@ -29,6 +32,10 @@ Lie-group homomorphisms (`TauCeti.Lie.contMDiff_of_continuous_monoidHom`) yields
   finite-dimensional real Lie group is smooth as an operator-valued map.
 * `ContRepresentation.contMDiff_apply`: the joint action `(g, v) ↦ π g v` of a continuous
   finite-dimensional representation of a finite-dimensional real Lie group is smooth.
+* `ContRepresentation.mvfderiv_lie`: the differential of such a representation at the identity
+  carries the Lie bracket to the commutator of operators.
+* `ContRepresentation.mvfderiv_adjointContinuousLinearMap`: it carries the adjoint action to
+  conjugation.
 * `ContinuousSMul.contMDiffSMul`: every continuous linear action of a finite-dimensional real Lie
   group on a finite-dimensional real vector space is smooth.
 -/
@@ -76,6 +83,42 @@ theorem contMDiff_apply (π : ContRepresentation 𝕜 G V) (hπ : Continuous π)
   have hR : ContMDiff I 𝓘(ℝ, V →L[ℝ] V) ∞ (fun g : G ↦ R (π g)) :=
     R.contDiff.contMDiff.comp (π.contMDiff hπ)
   exact (hR.comp contMDiff_fst).clm_apply contMDiff_snd
+
+open Manifold in
+omit [FiniteDimensional ℝ 𝕜] in
+/-- **The differential of a finite-dimensional representation is a representation of the Lie
+algebra**: at the identity it carries the Lie bracket to the commutator of operators. Both sides
+vanish if `π` is not continuous, since it is then not differentiable at the identity. -/
+theorem mvfderiv_lie (π : ContRepresentation 𝕜 G V) (X Y : GroupLieAlgebra I G) :
+    mvfderiv I π 1 ⁅X, Y⁆ =
+      mvfderiv I π 1 X * mvfderiv I π 1 Y - mvfderiv I π 1 Y * mvfderiv I π 1 X := by
+  by_cases h : MDifferentiableAt I 𝓘(ℝ, V →L[𝕜] V) π 1
+  swap
+  · simp [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt h]
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : FiniteDimensional ℝ 𝕜 := by
+    obtain ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩ := NormedAlgebra.Real.nonempty_algEquiv_or 𝕜
+    all_goals exact e.symm.toLinearEquiv.finiteDimensional
+  have hπ : Continuous π := continuous_of_continuousAt_one π h.continuousAt
+  let _ : FiniteDimensional ℝ V := Module.Finite.trans 𝕜 V
+  let _ : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
+  let _ : NormedAlgebra ℝ (V →L[𝕜] V) :=
+    { ContinuousLinearMap.toNormedSpace, ContinuousLinearMap.algebra with }
+  rw [← LieRing.of_associative_ring_bracket]
+  exact π.toMonoidHom.mvfderiv_lie ((π.contMDiff hπ).of_le (by simp)) X Y
+
+open Manifold in
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ 𝕜] [FiniteDimensional 𝕜 V] in
+/-- **The differential of a normed representation is covariant** for the adjoint action: at the
+identity it carries `Ad g X` to `π g * dπ X * π g⁻¹`. Both sides vanish if `π` is not differentiable
+at the identity. -/
+theorem mvfderiv_adjointContinuousLinearMap (π : ContRepresentation 𝕜 G V) (g : G)
+    (X : GroupLieAlgebra I G) :
+    mvfderiv I π 1 (TauCeti.Lie.adjointContinuousLinearMap (I := I) g X) =
+      π g * mvfderiv I π 1 X * π g⁻¹ := by
+  let _ : NormedAlgebra ℝ (V →L[𝕜] V) :=
+    { ContinuousLinearMap.toNormedSpace, ContinuousLinearMap.algebra with }
+  exact π.toMonoidHom.mvfderiv_adjointContinuousLinearMap g X
 
 end ContRepresentation
 

@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.Grothendiec
 public import TauCeti.Algebra.Category.CommAlgCat.CutsOutLocus
 public import TauCeti.Algebra.Category.CommAlgCat.HodgePair.UnivPoint
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
-import TauCeti.RingTheory.Etale.Coordinates
+import TauCeti.RingTheory.Etale.Coordinates.Basic
 
 /-!
 # Grothendieck's symbol only depends on the ideal

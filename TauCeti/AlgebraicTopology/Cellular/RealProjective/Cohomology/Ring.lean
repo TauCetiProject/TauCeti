@@ -42,22 +42,23 @@ square `a ⌣ a` is nonzero (`TauCeti.RealProjectiveSpace.singularCup_self_eq_ze
 inputs determine the products.
 
 * **Restriction.** The inclusion `RPⁿ → RPⁿ⁺¹` is injective on `Hᵐ` for `m ≤ n`
-  (`TauCeti.RealProjectiveSpace.mono_singularCohomologyMap_inclusion`). In degree one it carries
-  the nonzero class to the nonzero class, so a nonzero power of the class of `RPⁿ` makes the same
-  power of the class of `RPⁿ⁺¹` nonzero, and conversely in degrees at most `n`.
+  (`TauCeti.RealProjectiveSpace.mono_singularCohomologyMap_inclusion`). For `n ≥ 1` it carries, in
+  degree one, the nonzero class to the nonzero class, so a nonzero power of the class of `RPⁿ` makes
+  the same power of the class of `RPⁿ⁺¹` nonzero, and conversely in degrees at most `n`.
 * **Poincaré duality for odd `N`.** For odd `N` the manifold `RPᴺ` is orientable
   (`TauCeti.RealProjectiveSpace.nonempty_homologicalOrientation_projectivization_iff`), so the cup
   pairing `Hᵖ(RPᴺ; 𝔽₂) × H^q(RPᴺ; 𝔽₂) → 𝔽₂` against its fundamental class is nondegenerate for
   `p + q = N`
-  (`TauCeti.HomologicalOrientation.nondegenerate_singularCupPairing_fundamentalClassOver`): a
-  nonzero class of degree `N - 2` has a nonzero cup product with some class of degree two, which
-  is a multiple of `a²`.
-* **Induction over odd `N`.** If `a^(N - 2) ≠ 0` on `RPᴺ⁻²`, restriction gives `a^(N - 2) ≠ 0` on
-  `RPᴺ`, and duality gives `a^(N - 2) ⌣ a² = aᴺ ≠ 0`. For even `N`, the top power `aᴺ` is nonzero on
-  `RPᴺ⁺¹`, and restriction to `RPᴺ` is injective in degree `N`.
+  (`TauCeti.HomologicalOrientation.nondegenerate_singularCupPairing_fundamentalClassOver`): for
+  `N ≥ 3`, a nonzero class of degree `N - 2` has a nonzero cup product with some class of degree
+  two, which is a multiple of `a²`.
+* **Induction over odd `N`.** For `N = 1` the top power is `a ≠ 0`. For odd `N ≥ 3`, if
+  `a^(N - 2) ≠ 0` on `RPᴺ⁻²`, restriction gives `a^(N - 2) ≠ 0` on `RPᴺ`, and duality gives
+  `a^(N - 2) ⌣ a² = aᴺ ≠ 0`. For even `N ≥ 2`, the top power `aᴺ` is nonzero on `RPᴺ⁺¹`, and
+  restriction to `RPᴺ` is injective in degree `N`.
 
 Duality is used only for odd `N`, where the integral orientation provides the fundamental class.
-For even `N` the manifold `RPᴺ` is not orientable and its top power is detected from `RPᴺ⁺¹`.
+For even `N ≥ 2` the manifold `RPᴺ` is not orientable and its top power is detected from `RPᴺ⁺¹`.
 For `N = 0` the only power is `a⁰ = 1`, which is nonzero because pulling back along a constant map
 `RP¹ → RP⁰` is a ring map to the nonzero cohomology ring of `RP¹`.
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Groupoid
+public import Mathlib.CategoryTheory.Widesubcategory
 public import Mathlib.SetTheory.Cardinal.NatCard
 
 import Mathlib.CategoryTheory.HomCongr
@@ -21,6 +22,9 @@ an automorphism group of its target.
 Two parallel arrows `a` and `b` give the loop `a ≫ b⁻¹` in the endomorphism group of their source,
 and exchanging the arrows inverts the loop.
 
+A class of arrows of a groupoid which contains the identities and is closed under composition and
+inverses is a groupoid with the same objects.
+
 ## Main results
 
 * `CategoryTheory.Groupoid.natCard_hom_eq_natCard_aut`: if there is an arrow `a ⟶ b`, there are
@@ -29,6 +33,8 @@ and exchanging the arrows inverts the loop.
   hom-set is finite.
 * `CategoryTheory.Groupoid.inv_endOf_comp_inv`: the inverse of the loop `a ≫ b⁻¹` is `b ≫ a⁻¹`.
 * `CategoryTheory.Groupoid.autMulEquivEnd`: in a groupoid, automorphisms and endomorphisms agree.
+* `CategoryTheory.MorphismProperty.StableUnderInverse.isGroupoid_wideSubcategory`: a wide
+  subcategory of a groupoid which is closed under inverses is a groupoid.
 -/
 
 public section
@@ -77,3 +83,10 @@ theorem autMulEquivEnd_symm_apply_hom {x : C} (f : End x) :
 end IsGroupoid
 
 end CategoryTheory.Groupoid
+
+/-- A wide subcategory of a groupoid whose arrows are closed under inverses is a groupoid. -/
+theorem CategoryTheory.MorphismProperty.StableUnderInverse.isGroupoid_wideSubcategory
+    {C : Type*} [Category* C] [IsGroupoid C] {P : MorphismProperty C} [P.IsMultiplicative]
+    (hP : P.StableUnderInverse) : IsGroupoid (WideSubcategory P) where
+  all_isIso f := (WideSubcategory.isoMk (asIso f.hom) f.property
+    (hP (asIso f.hom) f.property)).isIso_hom

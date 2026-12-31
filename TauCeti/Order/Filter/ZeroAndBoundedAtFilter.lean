@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.ZeroAndBoundedAtFilter
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 
 /-!
 # Gaps in Mathlib's `ZeroAtFilter` / `BoundedAtFilter` API
@@ -38,6 +39,8 @@ inverses independently of any scalar ring.
 * `Filter.zeroAtFilterAddSubgroup`: the additive subgroup of functions vanishing along a filter.
 * `Filter.ZeroAtFilter.sum`: a finite sum of functions vanishing along `l` vanishes along `l`.
 * `Filter.BoundedAtFilter.sum`: a finite sum of functions bounded along `l` is bounded along `l`.
+* `Filter.BoundedAtFilter.aeval`: polynomial evaluation preserves boundedness along any filter,
+  with coefficients in any commutative semiring and values in any seminormed ring.
 * `Filter.boundedAtFilter_top_iff`: a function is bounded along `⊤` exactly when it is uniformly
   bounded.
 * `Filter.ZeroAtFilter.comp`: a function vanishing along `l`, composed with a zero-preserving map
@@ -92,6 +95,17 @@ theorem BoundedAtFilter.sum [SeminormedAddCommGroup β]
     (h : ∀ i ∈ s, BoundedAtFilter l (f i)) : BoundedAtFilter l (∑ i ∈ s, f i) :=
   Finset.sum_induction f (BoundedAtFilter l) (fun _ _ ↦ BoundedAtFilter.add)
     (const_boundedAtFilter l 0) h
+
+open Polynomial in
+/-- Evaluating a polynomial in a function bounded along a filter gives another bounded function.
+The value ring need not be commutative or complete, and no continuity of the function is needed. -/
+theorem BoundedAtFilter.aeval {R K : Type*} [CommSemiring R] [SeminormedRing K]
+    [Algebra R K] {g : α → K} (hg : BoundedAtFilter l g) (P : R[X]) :
+    BoundedAtFilter l (Polynomial.aeval (R := R) g P) := by
+  induction P using Polynomial.induction_on with
+  | C a => exact Polynomial.aeval_C g a ▸ const_boundedAtFilter l (algebraMap R K a)
+  | add p q hp hq => simpa using hp.add hq
+  | monomial n a h => simpa [pow_succ, ← mul_assoc] using h.mul hg
 
 @[simp]
 theorem mem_boundedFilterSubmodule {𝕜 : Type*} [SeminormedRing 𝕜] [SeminormedAddCommGroup β]

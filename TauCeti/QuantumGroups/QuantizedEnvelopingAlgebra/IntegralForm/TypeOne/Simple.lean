@@ -43,6 +43,8 @@ from `Δ(λ)` to the dual Weyl module is not proved here either.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsHighestWeightVector.existsUnique_linearEquiv_simpleModule`:
   a simple type-1 module with a highest-weight vector `m` of dominant weight `λ` is isomorphic to
   `L(λ)`, by exactly one isomorphism that maps `m` to the image of `1 ⊗ v_λ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.primitiveVectors_simpleModule_le_span`: every primitive vector
+  of `L(λ)` is a multiple of the image of `1 ⊗ v_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.nonempty_simpleModule_linearEquiv_iff`: `L(λ) ≅ L(μ)` if and
   only if `λ = μ`, for `λ` dominant.
 * `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.simple_simpleObject`: a finite-dimensional
@@ -232,6 +234,19 @@ theorem IsHighestWeightVector.existsUnique_linearEquiv_simpleModule {M : Type*} 
   have := isSimpleModule_simpleModule k hlam
   hm.existsUnique_linearEquiv (isHighestWeightVector_simpleModuleHighestVector k hlam) h
     satisfiesWeightLaws_simpleModule
+
+variable (k) in
+/-- **Every primitive vector of `L(λ)`** is a multiple of the image of `1 ⊗ v_λ`. For `λ` not
+dominant, `L(λ) = 0`. -/
+theorem primitiveVectors_simpleModule_le_span (lam mu : X) :
+    primitiveVectors D (simpleModuleGrading D k lam) mu ≤
+      Submodule.span k {simpleModuleHighestVector D k lam} := by
+  by_cases hlam : D.IsDominant lam
+  · have := isSimpleModule_simpleModule k hlam
+    exact (isHighestWeightVector_simpleModuleHighestVector k hlam).primitiveVectors_le_span
+      satisfiesWeightLaws_simpleModule mu
+  · have := subsingleton_simpleModule_of_not_isDominant (k := k) hlam
+    exact fun m _ => Subsingleton.elim 0 m ▸ zero_mem _
 
 omit [DecidableEq X] in
 variable (k) in

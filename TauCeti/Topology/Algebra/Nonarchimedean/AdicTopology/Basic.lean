@@ -26,12 +26,13 @@ across that equation — the openness, the complementary closedness, and the top
 nilpotence of the elements of `I` — so that a ring satisfying `IsAdic I` may be used directly.
 
 Closedness is the form these are wanted in: an infinite sum all of whose terms lie in `I ^ n`
-again lies in `I ^ n`, because `I ^ n` is closed and `tsum_mem` applies. That is how a power
-series evaluated at arguments of `I ^ n` is confined to `I ^ n`, in
-`TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic`.
+again lies in `I ^ n`, because `I ^ n` is closed and `tsum_mem` applies. That is how the value of a
+power series at arguments of `I ^ n` is confined to `I ^ n`, provided the coefficient map sends its
+constant coefficient into `I ^ n`, in `TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic`.
 
 ## Main results
 
+* `WithIdeal.isAdic` : the topology of a ring with a registered ideal is the adic one.
 * `IsAdic.comap` : an adic topology transports along an inducing ring equivalence, without
   separate assumptions that either ring has continuous operations.
 * `IsAdic.isOpen_pow` : in a ring whose topology is `I`-adic, every power of `I` is open.
@@ -92,6 +93,10 @@ no. 6.
 -/
 
 public section
+
+/-- The topology which `WithIdeal` puts on a ring is the adic topology of the registered ideal. -/
+theorem WithIdeal.isAdic (R : Type*) [CommRing R] [WithIdeal R] : IsAdic (WithIdeal.i : Ideal R) :=
+  rfl
 
 namespace IsAdic
 
