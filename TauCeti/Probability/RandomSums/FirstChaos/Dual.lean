@@ -80,46 +80,6 @@ open scoped ENNReal NNReal ComplexConjugate ZeroAtInfty
 
 namespace TauCeti
 
-/-! ### Operators into a dual space
-
-These facts are stated for abstract normed spaces `E` and `F` and applied to closed subspaces of
-Bochner spaces. For a subspace `V` of `Lᵖ(μ; X)` instance search does not find the norm of operators
-on the dual of `V`, so general results about bounded operators do not apply to the dual of `V`
-directly. -/
-
-section Operator
-
-variable {𝕜 E F ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {T : E →L[𝕜] StrongDual 𝕜 F}
-  {S : ι → StrongDual 𝕜 F →L[𝕜] E}
-
-/-- If the series `∑ i, S i φ` converges for every functional `φ`, then its partial sums are bounded
-by a common multiple of `‖φ‖`. This is `ContinuousLinearMap.exists_norm_sum_le_of_forall_summable`,
-stated for a dual space because its instance arguments are not found when it is applied to the dual
-of a closed span. -/
-private theorem exists_forall_norm_sum_apply_le (hS : ∀ φ, Summable fun i ↦ S i φ) :
-    ∃ K, ∀ (t : Finset ι) (φ : StrongDual 𝕜 F), ‖∑ i ∈ t, S i φ‖ ≤ K * ‖φ‖ :=
-  (exists_norm_sum_le_of_forall_summable hS).imp fun _ hK t φ ↦ by
-    simpa only [sum_apply] using le_of_opNorm_le _ (hK t) φ
-
-/-- An operator into a dual space that is bounded below is injective. This is
-`ContinuousLinearMap.injective_of_forall_norm_le`, stated for a dual space because its instance
-arguments are not found when it is applied to the dual of a closed span. -/
-private theorem injective_of_norm_le_mul_norm {K : ℝ} (hK : ∀ x, ‖x‖ ≤ K * ‖T x‖) :
-    Function.Injective T :=
-  injective_of_forall_norm_le hK
-
-/-- A bijective operator from a Banach space to a dual space is an isomorphism. -/
-private def equivOfBijective [CompleteSpace E] (hT : Function.Bijective T) :
-    E ≃L[𝕜] StrongDual 𝕜 F :=
-  .ofBijective T (LinearMap.ker_eq_bot.2 hT.1) (LinearMap.range_eq_top.2 hT.2)
-
-private theorem coe_equivOfBijective [CompleteSpace E] (hT : Function.Bijective T) :
-    (equivOfBijective hT : E →L[𝕜] StrongDual 𝕜 F) = T :=
-  ContinuousLinearEquiv.coe_ofBijective _ _ _
-
-end Operator
-
 /-! ### The integral pairing of two spans -/
 
 namespace firstChaos
@@ -135,13 +95,13 @@ variable (X) in
 `Lᵖ(μ; X)`, for Hölder conjugate exponents. It is the restriction of `TauCeti.bochnerDualMap` to the
 two spans. -/
 def dualMap : firstChaos c (StrongDual 𝕜 X) →L[𝕜] StrongDual 𝕜 (firstChaos a X) :=
-  ((firstChaos a X).subtypeL.precomp 𝕜).comp
-    ((bochnerDualMap 𝕜 X μ p q).comp (firstChaos c (StrongDual 𝕜 X)).subtypeL)
+  (bochnerDualMap 𝕜 X μ p q).bilinearComp (firstChaos c (StrongDual 𝕜 X)).subtypeL
+    (firstChaos a X).subtypeL
 
 /-- The pairing of two spans is the restriction of the pairing of the Bochner spaces. -/
 theorem dualMap_apply_eq_bochnerDualMap (G : firstChaos c (StrongDual 𝕜 X)) (F : firstChaos a X) :
     dualMap X a c G F = bochnerDualMap 𝕜 X μ p q G F := by
-  simp only [dualMap, comp_apply, precomp_apply, Submodule.subtypeL_apply]
+  simp only [dualMap, bilinearComp_apply, Submodule.subtypeL_apply]
 
 /-- The integral formula for the pairing of two spans. -/
 @[simp low]
@@ -275,16 +235,26 @@ include hs in
 common multiple of the norm of the functional. -/
 theorem exists_forall_norm_sum_dualTerm_le :
     ∃ K, ∀ (t : Finset ι) (φ : StrongDual 𝕜 (firstChaos h.coord X)),
-      ‖∑ i ∈ t, h.dualTerm q i φ‖ ≤ K * ‖φ‖ :=
-  exists_forall_norm_sum_apply_le hs
+      ‖∑ i ∈ t, h.dualTerm q i φ‖ ≤ K * ‖φ‖ := by
+  -- Specialize to a dual space before instantiating the closed spans. Comparing the
+  -- operator norm instances directly on these subtypes exceeds the elaboration budget.
+  have bound {V : Type _} {W : Type _} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+      [NormedAddCommGroup W] [NormedSpace 𝕜 W] {T : ι → StrongDual 𝕜 V →L[𝕜] W}
+      (hT : ∀ φ, Summable fun i ↦ T i φ) :
+      ∃ K, ∀ (t : Finset ι) (φ : StrongDual 𝕜 V), ‖∑ i ∈ t, T i φ‖ ≤ K * ‖φ‖ :=
+    exists_norm_sum_apply_le_of_forall_summable hT
+  exact bound hs
 
 /-- A uniform bound on a cofinal family of partial sums of the coefficient series ensures that
 the pairing with the span in `Lᵖ(μ; X)` determines each element of the span of conjugated tests. -/
 theorem dualMap_injective {K : ℝ}
     (hK : ∃ᶠ t in atTop, ∀ φ : StrongDual 𝕜 (firstChaos h.coord X),
       ‖∑ i ∈ t, h.dualTerm q i φ‖ ≤ K * ‖φ‖) :
-    Function.Injective (firstChaos.dualMap X h.coord (h.conj_symm q).coord) :=
-  injective_of_norm_le_mul_norm (h.norm_le_mul_norm_dualMap_of_norm_sum_dualTerm_le hK)
+    Function.Injective (firstChaos.dualMap X h.coord (h.conj_symm q).coord) := by
+  have inj {V : Type _} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+      (T : firstChaos (h.conj_symm q).coord (StrongDual 𝕜 X) →L[𝕜] StrongDual 𝕜 V) :=
+    injective_of_forall_norm_le (f := T) (M := K)
+  exact inj _ (h.norm_le_mul_norm_dualMap_of_norm_sum_dualTerm_le hK)
 
 include hs in
 /-- If the coefficient series of every functional converges, then integration represents every
@@ -298,15 +268,22 @@ converges, then integration identifies the closed span of the conjugated tests i
 the dual of the closed span of the coordinates in `Lᵖ(μ; X)`. -/
 def dualEquiv : firstChaos (h.conj_symm q).coord (StrongDual 𝕜 X) ≃L[𝕜]
     StrongDual 𝕜 (firstChaos h.coord X) :=
-  equivOfBijective ⟨(h.exists_forall_norm_sum_dualTerm_le hs).elim fun _ hK ↦
-    h.dualMap_injective (.of_forall hK), h.dualMap_surjective hs⟩
+  ContinuousLinearEquiv.ofBijective (𝕜 := 𝕜) (𝕜' := 𝕜) (σ := RingHom.id 𝕜)
+    (E := firstChaos (h.conj_symm q).coord (StrongDual 𝕜 X))
+    (F := StrongDual 𝕜 (firstChaos h.coord X))
+    (firstChaos.dualMap X h.coord (h.conj_symm q).coord)
+    (LinearMap.ker_eq_bot.2 ((h.exists_forall_norm_sum_dualTerm_le hs).elim fun _ hK ↦
+      h.dualMap_injective (.of_forall hK)))
+    (LinearMap.range_eq_top.2 (h.dualMap_surjective hs))
 
 /-- The isomorphism with the dual is given by integration. -/
 @[simp]
 theorem coe_dualEquiv : (h.dualEquiv hs : firstChaos (h.conj_symm q).coord (StrongDual 𝕜 X)
     →L[𝕜] StrongDual 𝕜 (firstChaos h.coord X)) =
       firstChaos.dualMap X h.coord (h.conj_symm q).coord :=
-  coe_equivOfBijective _
+  ContinuousLinearEquiv.coe_ofBijective (𝕜 := 𝕜) (𝕜' := 𝕜) (σ := RingHom.id 𝕜)
+    (E := firstChaos (h.conj_symm q).coord (StrongDual 𝕜 X))
+    (F := StrongDual 𝕜 (firstChaos h.coord X)) _ _ _
 
 /-- The value of the isomorphism with the dual is the integral pairing. -/
 @[simp]

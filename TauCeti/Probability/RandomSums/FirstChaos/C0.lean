@@ -9,6 +9,7 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.Duality
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Module.Normalize.Measurable
 import TauCeti.MeasureTheory.Function.Lp.LowerBound
 import TauCeti.MeasureTheory.Integral.Normalize
@@ -107,10 +108,7 @@ theorem _root_.MeasureTheory.Measure.IsUnitLaw.sqrt_card_le_mul_one_add_norm_tru
       exact NormedSpace.norm_normalize_le_one _)
   have hlow : ∀ᵐ ω ∂μ, √t.card / (8 * Real.exp 1) - 1 ≤
       ‖(h.truncation C₀(ℕ, 𝕜) t f : Lp C₀(ℕ, 𝕜) p μ) ω‖ := by
-    rw [h.coe_truncation_apply]
-    filter_upwards [Lp.coeFn_sum_toSpanSingleton_compLp t h.coord
-      (fun i ↦ ∫ ω, conj (ξ i ω) • f ω ∂μ), t.eventually_all.2 fun i _ ↦ h.coeFn_coord i,
-      t.eventually_all.2 fun i _ ↦ hnorm i] with ω hω hc hn
+    filter_upwards [h.coeFn_truncation t f, t.eventually_all.2 fun i _ ↦ hnorm i] with ω hω hn
     obtain ⟨k, hk, hkt⟩ := hnet (fun i ↦ ξ i ω) fun i hi ↦ mem_sphere_zero_iff_norm.2 (hn i hi)
     let m (i : ι) : 𝕜 := (∫ ω, conj (ξ i ω) • f ω ∂μ) k
     have hsum : √t.card / (8 * Real.exp 1) ≤ ‖∑ i ∈ t, y k i * m i‖ := by
@@ -119,22 +117,18 @@ theorem _root_.MeasureTheory.Measure.IsUnitLaw.sqrt_card_le_mul_one_add_norm_tru
         RCLike.norm_ofReal, abs_of_nonneg (by positivity), div_le_iff₀' (by positivity)]
       simpa [fun i ↦ mem_sphere_zero_iff_norm.1 (hy k i)] using
         hν.sqrt_sum_norm_sq_le_mul_integral_norm_sum_smul hi hξ t fun i ↦ conj (y k i)
-    have hdiff : ‖∑ i ∈ t, y k i * m i - ∑ i ∈ t, ξ i ω * m i‖ ≤ 1 := by
-      rw [← Finset.sum_sub_distrib]
-      calc ‖∑ i ∈ t, (y k i * m i - ξ i ω * m i)‖ ≤ ∑ i ∈ t, (t.card + 1 : ℝ)⁻¹ := by
-            refine norm_sum_le_of_le t fun i hi ↦ ?_
-            rw [← sub_mul, norm_mul, norm_sub_rev, ← dist_eq_norm]
-            exact mul_le_of_le_one_right (by positivity) (hcoef hk i) |>.trans (hkt i hi).le
-        _ ≤ 1 := by
-            rw [Finset.sum_const, nsmul_eq_mul, ← div_eq_mul_inv, div_le_one (by positivity)]
-            linarith
-    have heval : ∑ i ∈ t, ξ i ω * m i = (∑ i ∈ t, h.coord i ω • ∫ ω, conj (ξ i ω) • f ω ∂μ) k := by
-      rw [← evalCLM_apply (𝕜 := 𝕜) k, map_sum]
-      exact Finset.sum_congr rfl fun i hi ↦ by simp [m, hc i hi]
+    have hpert := norm_sum_smul_le_add_of_norm_sub_le (s := t) (u := y k)
+      (θ := fun i ↦ ξ i ω) (r := (t.card + 1 : ℝ)⁻¹)
+      (fun i hi ↦ by rw [norm_sub_rev, ← dist_eq_norm]; exact (hkt i hi).le) m
+    have hm : ∑ i ∈ t, ‖m i‖ ≤ (t.card : ℝ) := by
+      simpa using Finset.sum_le_sum (s := t) (fun i _ ↦ hcoef hk i)
     rw [hω]
     refine le_trans ?_ (norm_coe_le_norm _ k)
-    rw [← heval]
-    linarith [norm_sub_norm_le (∑ i ∈ t, y k i * m i) (∑ i ∈ t, ξ i ω * m i)]
+    rw [← evalCLM_apply (𝕜 := 𝕜) k, map_sum, sub_le_iff_le_add]
+    simp only [map_smul, evalCLM_apply, smul_eq_mul] at hpert ⊢
+    refine hsum.trans (hpert.trans (add_le_add le_rfl ?_))
+    rw [inv_mul_le_iff₀ (by positivity), mul_one]
+    exact hm.trans (le_add_of_nonneg_right zero_le_one)
   have hle : √t.card / (8 * Real.exp 1) - 1 ≤ ‖h.truncation C₀(ℕ, 𝕜) t‖ := by
     simpa [measureUnivNNReal] using
       (Lp.le_norm_of_ae_le_norm (one_pos.trans_le (Fact.out : 1 ≤ p)).ne' hlow).trans

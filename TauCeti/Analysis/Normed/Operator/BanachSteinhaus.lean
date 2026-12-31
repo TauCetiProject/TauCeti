@@ -16,7 +16,9 @@ import TauCeti.Analysis.Normed.Group.InfiniteSum
 Let `T i` be bounded operators on a Banach space such that the series `∑ i, T i x` converges
 unconditionally for every vector `x`. By the Banach–Steinhaus theorem the finite partial sums of the
 operators `T i` are uniformly bounded in operator norm
-(`ContinuousLinearMap.exists_norm_sum_le_of_forall_summable`).
+(`ContinuousLinearMap.exists_norm_sum_le_of_forall_summable`). Equivalently, the norms of the
+partial sums at each `x` are bounded by a common multiple of `‖x‖`
+(`ContinuousLinearMap.exists_norm_sum_apply_le_of_forall_summable`).
 -/
 
 public section
@@ -36,5 +38,13 @@ theorem exists_norm_sum_le_of_forall_summable {T : ι → E →SL[σ] F}
     classical
     have hx : CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, T i x := (hT x).hasSum.cauchySeq
     simpa only [sum_apply] using hx.exists_norm_sum_le
+
+/-- If the series `∑ i, T i x` converges for every `x`, its finite partial sums are bounded by
+a constant times `‖x‖`, uniformly in both the finite set and the vector. -/
+theorem exists_norm_sum_apply_le_of_forall_summable {T : ι → E →SL[σ] F}
+    (hT : ∀ x, Summable fun i ↦ T i x) :
+    ∃ C, ∀ (s : Finset ι) (x : E), ‖∑ i ∈ s, T i x‖ ≤ C * ‖x‖ :=
+  (exists_norm_sum_le_of_forall_summable hT).imp fun _ hC s x ↦ by
+    simpa only [sum_apply] using le_of_opNorm_le _ (hC s) x
 
 end ContinuousLinearMap
