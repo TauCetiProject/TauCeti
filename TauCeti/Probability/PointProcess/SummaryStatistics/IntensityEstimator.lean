@@ -146,7 +146,8 @@ private theorem variance_intensityEstimator_of_cover [IsProbabilityMeasure P]
   have hσ : ∀ᵐ ω ∂P, SigmaFinite (N ω : Measure S) :=
     hw.mono fun _ h ↦ ⟨⟨⟨B, fun _ ↦ trivial, h, hu⟩⟩⟩
   have hp := aemeasurable_factorialMeasure_two hN' hi hm hu hw
-  have hmem := hN'.memLp_two_toReal_of_factorialMomentMeasure_ne_top hσ hp hW hfin₂
+  have hmem := hN'.memLp_two_toReal_of_factorialMomentMeasure_ne_top
+    (hσ.mono fun _ _ ↦ inferInstance) hp hW hfin₂
   have hsq := hN'.integral_toReal_sq_eq_factorialMomentMeasure_add_intensity hi hσ hp hW hfin₂
   have hfin := hN'.intensity_ne_top_of_factorialMomentMeasure_ne_top hσ hp hW hfin₂
   simp_rw [intensityEstimator_eq_toReal_div, div_eq_mul_inv _ (μ W).toReal]

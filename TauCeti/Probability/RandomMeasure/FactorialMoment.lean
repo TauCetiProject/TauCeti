@@ -44,10 +44,10 @@ law `Q`, `αₙ` is `k.descFactorial n • Qⁿ`, giving the constant product de
 For `n = 2` no topology is needed. If `N` is almost everywhere measurable and almost surely
 integer-valued and finite on each set of a common countable measurable cover, its second
 factorial power is almost everywhere measurable. On a finite source measure space, for almost
-surely σ-finite samples with almost everywhere measurable second factorial power, finiteness
-of the second factorial moment on a measurable box `A × A` implies finite intensity on `A`
-and square integrability of its real mass. For integer-valued samples the second moment
-is `α₂(A × A) + Λ(A)` in this case.
+surely s-finite samples with almost everywhere measurable second factorial power, finiteness
+of the second factorial moment on a measurable box `A × A` implies square integrability of the
+real mass of `A`. For almost surely σ-finite samples the intensity on `A` is also finite,
+and if the samples are almost surely integer-valued the second moment is `α₂(A × A) + Λ(A)`.
 
 For a point process `N : Ω → TauCeti.PointMeasure S` on a σ-compact standard Borel R₁ space with
 measurable open sets, the factorial powers are automatically measurable, so `αₙ` evaluates on
@@ -475,23 +475,37 @@ theorem _root_.AEMeasurable.intensity_ne_top_of_factorialMomentMeasure_ne_top
 /-- Finite second factorial moment on a window gives square integrability of its real mass. -/
 theorem _root_.AEMeasurable.memLp_two_toReal_of_factorialMomentMeasure_ne_top
     (hZ : AEMeasurable Z Q)
-    (hσ : ∀ᵐ a ∂Q, SigmaFinite (Z a)) (hp : AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q)
+    (hσ : ∀ᵐ a ∂Q, SFinite (Z a)) (hp : AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q)
     (hA : MeasurableSet A)
     (hfin₂ : Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A) ≠ ∞) :
     MemLp (fun a ↦ (Z a A).toReal) 2 Q := by
-  have hfin := hZ.intensity_ne_top_of_factorialMomentMeasure_ne_top hσ hp hA hfin₂
-  have hx := hZ.integrable_toReal_of_intensity_ne_top hA hfin
-  apply (memLp_two_iff_integrable_sq hx.aestronglyMeasurable).2
-  have hmA : AEMeasurable (fun a ↦ Z a A ^ 2) Q :=
-    ((Measure.measurable_coe hA).comp_aemeasurable hZ).pow_const _
-  simp_rw [← ENNReal.toReal_pow]
-  apply integrable_toReal_of_lintegral_ne_top hmA
-  refine ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨hfin₂, hfin⟩) ?_
+  have hm : AEMeasurable (fun a ↦ (Z a A).toReal) Q :=
+    ((Measure.measurable_coe hA).comp_aemeasurable hZ).ennreal_toReal
+  apply (memLp_two_iff_integrable_sq hm.aestronglyMeasurable).2
+  apply (lintegral_ofReal_ne_top_iff_integrable (hm.pow_const 2).aestronglyMeasurable
+    (.of_forall fun _ ↦ sq_nonneg _)).1
   have hbox : MeasurableSet (univ.pi fun _ : Fin 2 ↦ A) := .univ_pi fun _ ↦ hA
-  have hm : AEMeasurable (fun a ↦ Z a A) Q := (Measure.measurable_coe hA).comp_aemeasurable hZ
-  rw [factorialMomentMeasure_def, bind_apply hbox hp, intensity_apply hZ hA,
-    ← lintegral_add_right' _ hm]
-  exact lintegral_mono_ae (hσ.mono fun a ha ↦ (Z a).sq_le_factorialMeasure_two_add A)
+  rw [factorialMomentMeasure_def, bind_apply hbox hp] at hfin₂
+  refine ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr
+    ⟨show (∫⁻ _ : α, (2 : ℝ≥0∞) ^ 2 ∂Q) ≠ ∞ by
+      rw [lintegral_const]
+      exact ENNReal.mul_ne_top (by simp) (measure_ne_top _ _),
+      ENNReal.mul_ne_top (show (2 : ℝ≥0∞) ≠ ∞ by simp) hfin₂⟩) ?_
+  rw [← lintegral_const_mul' _ _ (by simp), ← lintegral_add_left measurable_const]
+  refine lintegral_mono_ae ?_
+  filter_upwards [hσ] with a ha
+  by_cases hf : Z a A = ∞
+  · simp [hf]
+  rw [ENNReal.ofReal_pow ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hf]
+  rcases le_total (Z a A) 2 with h | h
+  · exact (pow_le_pow_left₀ zero_le h 2).trans le_self_add
+  have hs := (Z a).sq_le_factorialMeasure_two_add A
+  refine le_add_left (hs.trans ?_)
+  rw [two_mul]
+  refine add_le_add le_rfl (ENNReal.le_of_add_le_add_right hf ?_)
+  rw [← two_mul]
+  rw [sq] at hs
+  exact (mul_le_mul_left h _).trans hs
 
 /-- The second moment of the real count equals the second factorial moment plus the intensity. -/
 theorem _root_.AEMeasurable.integral_toReal_sq_eq_factorialMomentMeasure_add_intensity
