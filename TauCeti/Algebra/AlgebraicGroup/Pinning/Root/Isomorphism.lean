@@ -131,7 +131,8 @@ private theorem exists_unit_dualCotangentMap_rootVector {i : ι}
         (p.baseChange S).rootVector ⟨P.root i, (p.isSimpleRoot_baseChange_iff S _).mpr hi⟩ :=
     congrArg _ (Subtype.ext (e.weightEquiv_symm_root i))
   rw [hp, hc, hc', map_smul] at h
-  rw [Units.val_mul, map_mul, mul_smul, ← h, smul_smul, ← map_mul, Units.inv_mul, map_one, one_smul]
+  refine (c'.isUnit.map (algebraMap R S)).smul_left_cancel.mp (h.trans ?_)
+  rw [smul_smul, ← map_mul, ← Units.val_mul, mul_inv_cancel_left]
 
 /-- The restriction to the torus of an isomorphism of pinned groups over `S`. -/
 private theorem coordinateMap_comp_eq

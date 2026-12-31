@@ -44,9 +44,10 @@ coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`. The image
 * `TauCeti.SplitMaximalTorus.cocharacter_baseChange` and
   `TauCeti.SplitMaximalTorus.baseChangePointsMulEquiv_corootPoints`: the cocharacter of a fixed
   coweight of `P` commutes with base change of `T`, and so does each coroot.
-* `RootPairing.Equiv.cocharacter_comp` and `RootPairing.Equiv.cocharacter_coroot_comp`: a
-  homomorphism which restricts on the tori to the isomorphism given by an equivalence `e` of root
-  data matches the cocharacters of coweights, and in particular the coroots, along `e`.
+* `TauCeti.SplitMaximalTorus.cocharacter_comp_of_comp_eq_reindex` and
+  `TauCeti.SplitMaximalTorus.cocharacter_coroot_comp_of_comp_eq_reindex`: a homomorphism which
+  restricts on the tori to the isomorphism given by an equivalence `e` of root data matches the
+  cocharacters of coweights, and in particular the coroots, along `e`.
 * `TauCeti.SplitMaximalTorus.corootPoints_dualNumberUnit`: the differential of a coroot on
   dual-number points, `α_i^∨(1 + ε a) = 1 + ε a H_i`.
 * `TauCeti.SplitMaximalTorus.adDerivation_mapDomain_mapValue_corootVector`: the torus `T` acts
@@ -207,22 +208,24 @@ include hT
 /-- Let `φ : G' → G` be a homomorphism which restricts on split maximal tori to the isomorphism
 `T' ≅ T` given by an equivalence `e` of root data. Then `φ` sends the cocharacter of a coweight `y`
 to the cocharacter of the corresponding coweight `e.coweightEquiv y`. -/
-theorem _root_.RootPairing.Equiv.cocharacter_comp (y : Y') :
+theorem cocharacter_comp_of_comp_eq_reindex (y : Y') :
     (T'.cocharacter Q y).comp f = T.cocharacter P (e.coweightEquiv y) := by
   rw [hom_reindex_coordinateMap] at hT
   rw [cocharacter_def, cocharacter_def, BialgHom.cocharacter_comp_of_comp_eq _ hT]
   congr 1
   refine MonoidHom.ext fun x ↦ ?_
   rw [MonoidHom.comp_apply, LinearMap.coweightCocharacter_apply,
-    LinearMap.coweightCocharacter_apply]
+    LinearMap.coweightCocharacter_apply, MulEquiv.coe_toMonoidHom,
+    AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd, LinearEquiv.coe_toAddEquiv,
+    AddEquiv.coe_toAddEquiv]
   exact congrArg Multiplicative.ofAdd (e.toLinearMap_weightEquiv x.toAdd y)
 
 /-- Let `φ : G' → G` be a homomorphism which restricts on split maximal tori to the isomorphism
 `T' ≅ T` given by an equivalence `e` of root data. Then `φ` sends the coroot of `e(i)` to the coroot
 of `i`. -/
-theorem _root_.RootPairing.Equiv.cocharacter_coroot_comp (i : ι) :
+theorem cocharacter_coroot_comp_of_comp_eq_reindex (i : ι) :
     (T'.cocharacter Q (Q.coroot (e.indexEquiv i))).comp f = T.cocharacter P (P.coroot i) := by
-  rw [e.cocharacter_comp hT]
+  rw [cocharacter_comp_of_comp_eq_reindex e hT]
   simp [RootPairing.Hom.coroot_coweightMap_apply]
 
 end Equiv

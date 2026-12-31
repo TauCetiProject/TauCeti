@@ -16,7 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.SchematicDensity
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.SimpleRoots
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
-import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Reindex
 import TauCeti.Algebra.Bialgebra.Equiv
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -97,7 +97,11 @@ theorem rootHom_comp_eq_gaScale_comp [Module.Projective R (Bialgebra.CotangentSp
     simp [RootPairing.Hom.root_weightMap_apply]
   refine (hT ▸ (D'.hasConjugationWeight _).comp f).eq_of_coeff_one
     (α := Multiplicative.ofAdd (Q.root (e.indexEquiv i))) ?_ (fun n hn ↦ ?_) fun a ↦ ?_
-  · rw [T.hom_reindex_coordinateMap, ← hroot]
+  · have hα : (AddEquiv.toMultiplicative e.weightEquiv.toAddEquiv).toMonoidHom
+        (Multiplicative.ofAdd (P.root i)) = Multiplicative.ofAdd (Q.root (e.indexEquiv i)) := by
+      rw [MulEquiv.coe_toMonoidHom, AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd,
+        LinearEquiv.coe_toAddEquiv, AddEquiv.coe_toAddEquiv, hroot]
+    rw [T.hom_reindex_coordinateMap, ← hα]
     exact ((D.hasConjugationWeight i).gaScale_comp c).mapDomainBialgHom_comp _
   · have hn' : e.weightEquiv.toAddEquiv.symm (n • Q.root (e.indexEquiv i)) = n • P.root i := by
       rw [← hroot, ← map_nsmul]
@@ -121,7 +125,7 @@ theorem rootHom_reflectionPerm_comp_eq_gaScale_comp {i : ι} {c : Rˣ}
       (gaScale (↑c⁻¹ : R)).comp (D.rootHom (P.reflectionPerm i i)).hom := by
   have h₁ := (D'.hasOppositeRootRelation (e.indexEquiv i) (LaurentPolynomial R)).comp f
   have h₂ := (D.hasOppositeRootRelation i (LaurentPolynomial R)).gaScale_comp c
-  rw [h, e.cocharacter_coroot_comp hT] at h₁
+  rw [h, cocharacter_coroot_comp_of_comp_eq_reindex e hT] at h₁
   exact BialgHom.HasOppositeRootRelation.right_unique (a := 1) (by simpa using h₁)
     (by simpa using h₂)
 

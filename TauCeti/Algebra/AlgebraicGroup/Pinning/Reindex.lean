@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Rescale
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Reindex
 
 /-!
 # Reindexing a pinning by an automorphism of the character lattice
