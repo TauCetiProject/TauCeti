@@ -27,6 +27,8 @@ of these two localizations.
 ## Main results
 
 * `TauCeti.NodeAlgebra.isDomain`: over a domain, the algebra of `xy = a` with `a ≠ 0` is a domain.
+* `TauCeti.NodeAlgebra.isIntegrallyClosed_of_isLocalizationAway_coord`: over an integrally closed
+  domain, the localization at a coordinate is integrally closed, for every `a`.
 * `TauCeti.NodeAlgebra.isIntegrallyClosed`: over an integrally closed domain, it is integrally
   closed.
 
@@ -55,13 +57,15 @@ theorem isDomain (ha : a ≠ 0) : IsDomain (NodeAlgebra R a) := by
     (coord_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero ha) 0))).isDomain (algebraMap _ _)
 
 /-- Over an integrally closed domain, the localization of the nodal algebra at a coordinate is
-integrally closed, being a Laurent polynomial ring. -/
-private theorem isIntegrallyClosed_localizationAway_coord [IsIntegrallyClosed R] (a : R)
-    (i : Fin 2) : IsIntegrallyClosed (Localization.Away (coord a i)) := by
+integrally closed, being a Laurent polynomial ring. This includes the split node `a = 0`. -/
+theorem isIntegrallyClosed_of_isLocalizationAway_coord [IsIntegrallyClosed R] (a : R) (i : Fin 2)
+    (S : Type*) [CommRing S] [Algebra (NodeAlgebra R a) S] [IsLocalization.Away (coord a i) S] :
+    IsIntegrallyClosed S := by
   have : IsIntegrallyClosed (Localization.Away (X : R[X])) :=
     isIntegrallyClosed_of_isLocalization (R := R[X]) _ (.powers X)
       (Submonoid.powers_le.mpr monic_X.mem_nonZeroDivisors)
-  let e := (localizationAwayCoordEquiv a i).symm.toRingEquiv
+  let e := (localizationAwayCoordEquiv a i).symm.toRingEquiv.trans
+    (IsLocalization.algEquiv (.powers (coord a i)) _ S).toRingEquiv
   exact .of_equiv e
 
 /-- **The algebra of `xy = a` is normal.** Over an integrally closed domain, the algebra of
@@ -69,7 +73,8 @@ private theorem isIntegrallyClosed_localizationAway_coord [IsIntegrallyClosed R]
 theorem isIntegrallyClosed [IsIntegrallyClosed R] (ha : a ≠ 0) :
     IsIntegrallyClosed (NodeAlgebra R a) := by
   have := isDomain ha
-  have := isIntegrallyClosed_localizationAway_coord a
+  have (i : Fin 2) := isIntegrallyClosed_of_isLocalizationAway_coord a i
+    (Localization.Away (coord a i))
   exact .of_localizationAway_of_forall_dvd (y := coord a 1) (S := Localization.Away (coord a 0))
     (T := Localization.Away (coord a 1))
     (isRegular_iff_mem_nonZeroDivisors.mpr

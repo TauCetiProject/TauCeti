@@ -33,6 +33,7 @@ not factorial.
 * `TauCeti.NodeRing k`: the ring `k[x, y, z, w] ⧸ (xy - zw)`, with coordinates
   `TauCeti.NodeRing.coord k i`, quotient map `TauCeti.NodeRing.mk` and universal property
   `TauCeti.NodeRing.lift`.
+* `TauCeti.NodeRing.mapRingHom`: the map induced by a homomorphism of base rings.
 * `TauCeti.NodeRing.equivNodeAlgebra`: its identification with the algebra of `xy = a` over
   `k[z, w]` for `a = zw`.
 * `TauCeti.NodeRing.planeIdeal k j`: the ideal `(x, z)` for `j = 2` and `(x, w)` for `j = 3`.
@@ -40,6 +41,8 @@ not factorial.
 ## Main results
 
 * The instances that `NodeRing k` is a domain, and integrally closed, when `k` is.
+* `TauCeti.NodeRing.isLocalization_mapRingHom`: a localization of the base ring induces a
+  localization of the coordinate ring.
 * `TauCeti.NodeRing.isIntegrallyClosed_of_isLocalization_atPrime`: normality of the local rings at
   the primes meeting `k` in `0`.
 * `TauCeti.NodeRing.isPrime_span_coord_image`,
@@ -165,7 +168,87 @@ theorem algHom_ext {B : Type*} [Semiring B] [Algebra k B] {f g : NodeRing k →�
     (h : ∀ i, f (coord k i) = g (coord k i)) : f = g :=
   (AlgHom.cancel_right (mk_surjective k)).mp (MvPolynomial.algHom_ext h)
 
+/-- Ring homomorphisms out of the coordinate ring of the threefold node are determined by the
+constants and the four coordinates. -/
+theorem ringHom_ext {B : Type*} [Semiring B] {f g : NodeRing k →+* B}
+    (hC : ∀ c : k, f (algebraMap k (NodeRing k) c) = g (algebraMap k (NodeRing k) c))
+    (h : ∀ i, f (coord k i) = g (coord k i)) : f = g :=
+  (RingHom.cancel_right (mk_surjective k)).mp (MvPolynomial.ringHom_ext
+    (fun c ↦ by simpa [← MvPolynomial.algebraMap_eq] using hC c) (by simpa using h))
+
 end UniversalProperty
+
+section Map
+
+variable {k k' : Type*} [CommRing k] [CommRing k']
+
+/-- The map between the coordinate rings of the threefold nodes over `k` and `k'` induced by a ring
+homomorphism `k →+* k'`. -/
+def mapRingHom (φ : k →+* k') : NodeRing k →+* NodeRing k' :=
+  letI := φ.toAlgebra
+  (lift (k := k) (coord k' 0) (coord k' 1) (coord k' 2) (coord k' 3)
+    (coord_zero_mul_coord_one k')).toRingHom
+
+/-- `mapRingHom φ` acts on the constants as `φ`. -/
+@[simp]
+theorem mapRingHom_algebraMap (φ : k →+* k') (c : k) :
+    mapRingHom φ (algebraMap k (NodeRing k) c) = algebraMap k' (NodeRing k') (φ c) := by
+  let := φ.toAlgebra
+  exact (AlgHom.commutes _ c).trans (IsScalarTower.algebraMap_apply k k' (NodeRing k') c)
+
+/-- `mapRingHom φ` preserves the four coordinates. -/
+@[simp]
+theorem mapRingHom_coord (φ : k →+* k') (i : Fin 4) :
+    mapRingHom φ (coord k i) = coord k' i := by
+  let := φ.toAlgebra
+  refine (lift_coord _ _ _ _ (coord_zero_mul_coord_one k') i).trans ?_
+  fin_cases i <;> simp
+
+/-- On the class of a polynomial, `mapRingHom φ` applies `φ` to the coefficients. -/
+@[simp]
+theorem mapRingHom_mk (φ : k →+* k') (p : MvPolynomial (Fin 4) k) :
+    mapRingHom φ (mk k p) = mk k' (p.map φ) := by
+  refine RingHom.congr_fun (f := (mapRingHom φ).comp (mk k : _ →+* NodeRing k))
+    (g := (mk k' : _ →+* NodeRing k').comp (MvPolynomial.map φ))
+    (MvPolynomial.ringHom_ext (fun c ↦ ?_) (by simp)) p
+  simp [← MvPolynomial.algebraMap_eq]
+
+/-- `mapRingHom` along the identity is the identity. -/
+@[simp]
+theorem mapRingHom_id : mapRingHom (RingHom.id k) = RingHom.id (NodeRing k) :=
+  ringHom_ext (by simp) (by simp)
+
+/-- `mapRingHom` is compatible with composition. -/
+theorem mapRingHom_comp {k'' : Type*} [CommRing k''] (ψ : k' →+* k'') (φ : k →+* k') :
+    (mapRingHom ψ).comp (mapRingHom φ) = mapRingHom (ψ.comp φ) :=
+  ringHom_ext (by simp) (by simp)
+
+attribute [local instance] MvPolynomial.algebraMvPolynomial in
+/-- **The threefold node commutes with localization of the base.** If `k'` is the localization of
+`k` at a submonoid `M`, then the coordinate ring over `k'` is the localization of the coordinate
+ring over `k` at the constants in `M`. For the nonzerodivisors `M` of a domain `k`, this describes
+the generic fibre of the threefold node over `k`. -/
+theorem isLocalization_mapRingHom (M : Submonoid k) [Algebra k k'] [IsLocalization M k'] :
+    letI := (mapRingHom (algebraMap k k')).toAlgebra
+    IsLocalization (Algebra.algebraMapSubmonoid (NodeRing k) M) (NodeRing k') := by
+  let := (mapRingHom (algebraMap k k')).toAlgebra
+  have : IsLocalization (Algebra.algebraMapSubmonoid (MvPolynomial (Fin 4) k) M)
+      (MvPolynomial (Fin 4) k') := MvPolynomial.isLocalization M k'
+  have hM : (Algebra.algebraMapSubmonoid (MvPolynomial (Fin 4) k) M).map
+      (mk k : _ →+* NodeRing k) = Algebra.algebraMapSubmonoid (NodeRing k) M := by
+    ext
+    simp only [← Algebra.algebraMapSubmonoid_map_eq M (mk k), Submonoid.mem_map, RingHom.coe_coe]
+  rw [← hM]
+  refine IsLocalization.of_surjective (Algebra.algebraMapSubmonoid (MvPolynomial (Fin 4) k) M)
+    (MvPolynomial (Fin 4) k') (mk k : MvPolynomial (Fin 4) k →+* NodeRing k) (mk_surjective k)
+    (mk k' : MvPolynomial (Fin 4) k' →+* NodeRing k') (mk_surjective k')
+    (RingHom.ext fun p ↦ ?_) ?_
+  · rw [MvPolynomial.algebraMap_def]
+    simp [RingHom.algebraMap_toAlgebra]
+  · simp only [ker_mk, Ideal.map_span, Set.image_singleton, MvPolynomial.algebraMap_def, map_sub,
+      map_mul, map_X, le_refl]
+
+end Map
 
 section NodeAlgebra
 
@@ -240,43 +323,6 @@ section GenericFibre
 
 variable (k : Type u) [CommRing k]
 
-/-- The map from the coordinate ring over `k` to the one over the fraction field of `k`. -/
-private def genericFibre : NodeRing k →ₐ[k] NodeRing (FractionRing k) :=
-  lift (coord _ 0) (coord _ 1) (coord _ 2) (coord _ 3) (coord_zero_mul_coord_one _)
-
-/-- The nonzero constants in the coordinate ring of the threefold node. -/
-private abbrev constants : Submonoid (NodeRing k) :=
-  ((nonZeroDivisors k).map (C (σ := Fin 4))).map (mk k).toRingHom
-
-attribute [local instance] MvPolynomial.algebraMvPolynomial in
-/-- The coordinate ring over the fraction field of `k` is the localization of the coordinate ring
-over `k` at the nonzero constants. -/
-private theorem isLocalization_genericFibre :
-    letI := (genericFibre k).toRingHom.toAlgebra
-    IsLocalization (constants k) (NodeRing (FractionRing k)) := by
-  let := (genericFibre k).toRingHom.toAlgebra
-  refine IsLocalization.of_surjective ((nonZeroDivisors k).map (C (σ := Fin 4)))
-    (MvPolynomial (Fin 4) (FractionRing k)) (mk k).toRingHom (mk_surjective k)
-    (mk (FractionRing k)).toRingHom (mk_surjective _) ?_ ?_
-  · refine MvPolynomial.ringHom_ext (fun c ↦ ?_) fun i ↦ ?_
-    · rw [RingHom.comp_apply, MvPolynomial.algebraMap_def, map_C, RingHom.comp_apply,
-        RingHom.algebraMap_toAlgebra, ← MvPolynomial.algebraMap_eq, ← MvPolynomial.algebraMap_eq]
-      simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes,
-        ← IsScalarTower.algebraMap_apply]
-      exact ((mk (FractionRing k)).restrictScalars k).commutes c
-    · fin_cases i <;> simp [RingHom.algebraMap_toAlgebra, genericFibre]
-  · simp only [AlgHom.toRingHom_eq_coe, ker_mk, Ideal.map_span, Set.image_singleton,
-      MvPolynomial.algebraMap_def, map_sub, map_mul, map_X, le_refl]
-
-variable {k} in
-private theorem disjoint_constants [Nontrivial k] {Q : Ideal (NodeRing k)}
-    (hQ : ∀ c : k, algebraMap k (NodeRing k) c ∈ Q → c = 0) :
-    Disjoint (constants k : Set (NodeRing k)) Q := by
-  rw [Set.disjoint_left]
-  rintro _ ⟨_, ⟨c, hc, rfl⟩, rfl⟩ h
-  rw [← MvPolynomial.algebraMap_eq, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes] at h
-  exact nonZeroDivisors.ne_zero hc (hQ c h)
-
 /-- The local rings of the threefold node over `k` at the primes containing no nonzero constant
 are integrally closed, even if `k` is not: they are local rings of the threefold node over the
 fraction field of `k`. -/
@@ -287,10 +333,11 @@ theorem isIntegrallyClosed_of_isLocalization_atPrime (Q : Ideal (NodeRing k)) [Q
   have : IsDomain k := ((RingHom.injective_iff_ker_eq_bot _).mpr <|
     (RingHom.ker_eq_bot_iff_eq_zero ((Ideal.Quotient.mk Q).comp (algebraMap k (NodeRing k)))).mpr
       fun c hc ↦ hQ c (Ideal.Quotient.eq_zero_iff_mem.mp hc)).isDomain _
-  let := (genericFibre k).toRingHom.toAlgebra
-  have := isLocalization_genericFibre k
-  obtain ⟨P, _, -, ⟨e⟩⟩ := IsLocalization.exists_ringEquiv_localization_atPrime (constants k)
-    (NodeRing (FractionRing k)) Q (disjoint_constants hQ)
+  let := (mapRingHom (algebraMap k (FractionRing k))).toAlgebra
+  have := isLocalization_mapRingHom (k' := FractionRing k) (nonZeroDivisors k)
+  obtain ⟨P, _, -, ⟨e⟩⟩ := IsLocalization.exists_ringEquiv_localization_atPrime
+    (Algebra.algebraMapSubmonoid (NodeRing k) (nonZeroDivisors k)) (NodeRing (FractionRing k)) Q
+    (Set.disjoint_left.mpr fun _ ⟨c, hc, hcQ⟩ h ↦ nonZeroDivisors.ne_zero hc (hQ c (hcQ ▸ h)))
   let f := e.symm.trans (IsLocalization.algEquiv Q.primeCompl _ S).toRingEquiv
   exact .of_equiv f
 
