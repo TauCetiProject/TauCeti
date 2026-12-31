@@ -420,6 +420,28 @@ omit [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B]
   [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
   [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
   [ContMDiffFiberBundle ∞ SpinC s.P IB IC] in
+/-- The complex structure of the variations is the direct sum of `j₁` and of multiplication by
+`i`. -/
+theorem variationComplexStructure_def (j : SmoothAlmostComplexStructure IB B) :
+    s.variationComplexStructure (o := o) (hQ := hQ) (b := b) ρ hρ j =
+      ContMDiffSection.prodAlmostComplexStructure j.covectorSectionComplexStructure
+        (.ofComplexModule Γ(W⁺)) :=
+  (rfl)
+
+omit [SigmaCompactSpace B] in
+/-- The complex structure of the target is the direct sum of `J_S` and of multiplication by `i`. -/
+theorem gaugeFixedTargetComplexStructure_def :
+    s.gaugeFixedTargetComplexStructure (ρ := ρ) (hρ := hρ) hs hso hjo =
+      ContMDiffSection.prodAlmostComplexStructure
+        (s.abelianDeformationTargetComplexStructure o hQ b hs hso hjo)
+        (.ofComplexModule Cₛ^∞⟮IB; S⁻, SpinCStructure.halfSpinorBundle o hQ b ρ hρ (-1) s⟯) :=
+  (rfl)
+
+omit [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
+  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
+  [ContMDiffFiberBundle ∞ SpinC s.P IB IC] in
 /-- The value of `(θ, φ) ↦ (j₁ θ, i φ)` at a point. -/
 @[simp]
 theorem variationComplexStructure_apply_apply (σ : Γ(Λ¹⊕W⁺)) (x : B) :

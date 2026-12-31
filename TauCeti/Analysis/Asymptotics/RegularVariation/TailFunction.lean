@@ -12,7 +12,10 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import TauCeti.Analysis.Asymptotics.RegularVariation.Karamata
 import TauCeti.Analysis.Asymptotics.RegularVariation.Laplace
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Measure.NNReal
 
 /-!
 # The Abelian estimate and truncated moments for a regularly varying tail
@@ -30,6 +33,9 @@ threshold by the tail there, uniformly in the threshold. The tails at the propor
 at most a constant multiple of `y ^ t F((y, ∞))`. Both bounds enter the Fuk–Nagaev inequality for
 sums with a truncated maximum.
 
+Conversely, for a measurable `A`, regularly varying with positive index, the file constructs a
+finite measure on `ℝ≥0` with an explicit density and with tail asymptotic to `1 / A`.
+
 ## Main results
 
 * `TauCeti.IsRegularlyVarying.measure_singleton_zero_lt_one`: a probability measure with a
@@ -45,6 +51,9 @@ sums with a truncated maximum.
   and `t > α`, the truncated moments are dominated by the tail,
   `∫_{u ≤ y} u ^ t dF ≤ K y ^ t F((y, ∞))` for all `y > 0` (by the layer-cake formula and
   Karamata's theorem).
+* `TauCeti.IsRegularlyVarying.exists_measure_map_coe_eq_withDensity`: for `A` measurable and
+  regularly varying with index `α > 0`, the measure with density `α / (t * A t)` on some `(x₀, ∞)`
+  is finite and has tail asymptotic to `1 / A`.
 
 ## References
 
@@ -52,6 +61,9 @@ sums with a truncated maximum.
   Mathematics and its Applications 27, Cambridge University Press, 1987, §8.1.
 * W. Feller, *An Introduction to Probability Theory and Its Applications*, volume II,
   second edition, Wiley, 1971, §XIII.5.
+* F. Caravenna and R. Doney, *Local large deviations and the strong renewal theorem*, Electron.
+  J. Probab. 24 (2019), paper no. 72, Remark 10.1 and Lemma 10.2 (there for a law on
+  the integers and increasing `A`; the density `α / (t * A t)` used here is a continuous analogue).
 -/
 
 public section
@@ -142,29 +154,47 @@ theorem exists_tailFn_mul_le_mul_tailFn (F : Measure ℝ≥0) [IsFiniteMeasure F
           · exact le_max_right _ _
           · exact hanti hxx₀.le
 
-/-- Potter's bound for the squared inverse of a regularly varying tail, uniform over
-thresholds `1 ≤ y ≤ z` for every exponent strictly above `2 * α`. -/
-theorem exists_inv_tailFn_sq_le_mul_rpow {F : Measure ℝ≥0} [IsFiniteMeasure F] {α : ℝ}
-    (hF : IsRegularlyVarying (-α) (tailFn F)) {β : ℝ} (hβ : 2 * α < β) :
-    ∃ C > 0, ∀ y z : ℝ, 1 ≤ y → y ≤ z →
-      (tailFn F z)⁻¹ ^ 2 ≤ C * (z / y) ^ β * (tailFn F y)⁻¹ ^ 2 := by
-  let U := fun y ↦ (tailFn F y)⁻¹ ^ 2
+/-- For a tail of index `-α` with `α * n < 1`, integrating its inverse `n`th power against
+`dz / z²` from `y` to any upper endpoint costs at most a constant times its value at `y`
+divided by `y`, uniformly above any fixed positive threshold. -/
+theorem exists_setIntegral_inv_tailFn_pow_div_sq_le {F : Measure ℝ≥0} [IsFiniteMeasure F]
+    {α x₁ : ℝ} (hF : IsRegularlyVarying (-α) (tailFn F)) (n : ℕ) (hα : α * n < 1)
+    (hx₁ : 0 < x₁) :
+    ∃ K > 0, ∀ y b : ℝ, x₁ ≤ y →
+      (∫ z in Ioc y b, (tailFn F z)⁻¹ ^ n / z ^ 2) ≤ K * ((tailFn F y)⁻¹ ^ n / y) := by
+  obtain ⟨β, hlo, hhi⟩ := exists_between hα
   have hT := hF.pos_of_antitone (antitone_tailFn F)
-  have hU : IsRegularlyVarying (2 * α) U := by
-    simpa only [U, neg_neg, Real.rpow_two, mul_comm α] using hF.inv.rpow 2
-  have hpos (y : ℝ) : 0 < U y := pow_pos (inv_pos.mpr (hT y)) _
-  have hb (M : ℝ) : ∃ B, ∀ y ∈ Icc 1 M, |Real.log (U y)| ≤ B := by
-    refine ⟨max (-Real.log (U 1)) (Real.log (U M)), fun y hy ↦ abs_le.mpr ⟨?_, ?_⟩⟩
-    · rw [neg_le]
-      exact (neg_le_neg (Real.log_le_log (hpos 1) (inv_tailFn_sq_le (hT _) hy.1))).trans
-        (le_max_left _ _)
-    · exact (Real.log_le_log (hpos y) (inv_tailFn_sq_le (hT _) hy.2)).trans (le_max_right _ _)
-  obtain ⟨C, hC, h⟩ := hU.potter_bound_of_abs_log_le (by unfold U; fun_prop)
-    zero_lt_one hb (sub_pos.mpr hβ)
-  refine ⟨C, hC, fun y z hy hz ↦ (div_le_iff₀ (hpos y)).mp ?_⟩
-  have hzy := (one_le_div (zero_lt_one.trans_le hy)).mpr hz
-  have hh := (le_abs_self _).trans (h y z hy (hy.trans hz))
-  rwa [max_eq_left (Real.rpow_le_rpow_of_exponent_le hzy (by linarith)), add_sub_cancel] at hh
+  have hU : IsRegularlyVarying (α * n) (fun y ↦ (tailFn F y)⁻¹ ^ n) := by
+    simpa only [neg_neg, Real.rpow_natCast] using hF.inv.rpow n
+  have hmono : Monotone (fun y ↦ (tailFn F y)⁻¹ ^ n) :=
+    fun a b hab ↦ pow_le_pow_left₀ (inv_pos.mpr (hT a)).le (inv_tailFn_le (hT b) hab) n
+  obtain ⟨C, hC, h⟩ := hU.exists_forall_le_mul_rpow_mul_of_monotone hmono hx₁
+    (pow_pos (inv_pos.mpr (hT x₁)) n) hlo
+  refine ⟨C / (1 - β), div_pos hC (sub_pos.mpr hhi), fun y b hy ↦ ?_⟩
+  have hy' := hx₁.trans_le hy
+  have hr : β - 2 < -1 := by linarith
+  have hn (z : ℝ) := (pow_pos (inv_pos.mpr (hT z)) n).le
+  let A := C * (tailFn F y)⁻¹ ^ n / y ^ β
+  have hA : 0 ≤ A := div_nonneg (mul_nonneg hC.le (hn y)) (by positivity)
+  rcases le_or_gt y b with hab | hab
+  · rw [← intervalIntegral.integral_of_le hab]
+    refine (Real.le_norm_self _).trans <|
+      (TauCeti.intervalIntegral.norm_integral_le_of_norm_le_mul_rpow_of_lt_neg_one
+        hr hy' hab hA ?_).trans_eq ?_
+    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+      rw [Real.norm_of_nonneg (div_nonneg (hn z) (sq_nonneg _))]
+      have hz' := hy'.trans hz.1
+      refine (div_le_div_of_nonneg_right (h y z hy hz.1.le) (sq_nonneg z)).trans_eq ?_
+      rw [Real.div_rpow hz'.le hy'.le, Real.rpow_sub hz' β 2, Real.rpow_two]
+      unfold A
+      ring
+    · rw [show β - 2 + 1 = β - 1 by ring, Real.rpow_sub_one hy'.ne']
+      unfold A
+      have hne := sub_ne_zero.mpr hhi.ne
+      field_simp
+      ring
+  · rw [Ioc_eq_empty_of_le hab.le, setIntegral_empty]
+    exact mul_nonneg (div_pos hC (sub_pos.mpr hhi)).le (div_nonneg (hn y) hy'.le)
 
 /-! ### Truncated moments -/
 
@@ -236,5 +266,51 @@ theorem exists_setIntegral_rpow_le_mul_tailFn (F : Measure ℝ≥0) [IsFiniteMea
           · exact (hpos _).le
           · exact le_max_right _ _
           · exact hanti hyy₀.le
+
+/-! ### A density with a prescribed tail -/
+
+/-- **A density with a prescribed regularly varying tail.** Let `A` be measurable and regularly
+varying with index `α > 0`. For some `x₀ ≥ 0` the measure on `(x₀, ∞)` with density `α / (t * A t)`
+is finite and its tail is asymptotic to `1 / A`. It is given here as a measure on `ℝ≥0`, whose
+pushforward to `ℝ` is described by the density. -/
+theorem IsRegularlyVarying.exists_measure_map_coe_eq_withDensity {α : ℝ} {A : ℝ → ℝ}
+    (hA : IsRegularlyVarying α A) (hAm : Measurable A) (hα : 0 < α) :
+    ∃ μ : Measure ℝ≥0, IsFiniteMeasure μ ∧ Tendsto (fun x ↦ A x * tailFn μ x) atTop (𝓝 1) ∧
+      ∃ x₀ : ℝ, 0 ≤ x₀ ∧ μ.map ((↑) : ℝ≥0 → ℝ) =
+        (volume.restrict (Ioi x₀)).withDensity fun t ↦ ENNReal.ofReal (α / (t * A t)) := by
+  -- The density `g t = α / (t A t)` has index `-1 - α`.
+  set g : ℝ → ℝ := fun t ↦ α / (t * A t) with hg
+  have hgm : Measurable g := measurable_const.div (measurable_id.mul hAm)
+  have hgv : IsRegularlyVarying (-(1 + α)) g := by
+    simpa only [Real.rpow_one, ← div_eq_mul_inv] using
+      ((isRegularlyVarying_rpow 1).mul hA).inv.const_mul hα
+  have hρ : -(1 + α) < -1 := by linarith
+  obtain ⟨x₀, hx₀, hgpos, hint⟩ := (eventually_ge_atTop 0).and ((eventually_forall_ge_atTop.2
+    hgv.eventually_pos).and (hgv.eventually_integrableOn_Ioi hgm hρ)) |>.exists
+  let ν : Measure ℝ := (volume.restrict (Ioi x₀)).withDensity fun t ↦ ENNReal.ofReal (g t)
+  have hν : IsFiniteMeasure ν := isFiniteMeasure_withDensity_ofReal hint.2
+  -- The measure `ν` is carried by `(x₀, ∞)`, so it is the pushforward of a measure on `ℝ≥0`.
+  have hmap : (ν.map Real.toNNReal).map ((↑) : ℝ≥0 → ℝ) = ν :=
+    Measure.map_coe_map_toNNReal_of_ae_nonneg <| (withDensity_absolutelyContinuous _ _).ae_le <|
+      ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ hx₀.trans (mem_Ioi.1 ht).le
+  refine ⟨ν.map Real.toNNReal, inferInstance, ?_, x₀, hx₀, hmap⟩
+  -- The tail of this measure is the integral of `g`, and Karamata's theorem applies.
+  have htail (x : ℝ) (hx : x₀ ≤ x) : tailFn (ν.map Real.toNNReal) x = ∫ t in Ioi x, g t := by
+    have hrestrict : (volume.restrict (Ioi x₀)).restrict (Ioi x) = volume.restrict (Ioi x) :=
+      Measure.restrict_restrict_of_subset (Ioi_subset_Ioi hx)
+    rw [tailFn_eq_map_real_Ioi, hmap, TauCeti.MeasureTheory.measureReal_withDensity_ofReal ?_
+      measurableSet_Ioi.nullMeasurableSet hgm.aemeasurable, hrestrict]
+    rw [hrestrict]
+    exact ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦
+      (hgpos t (hx.trans (mem_Ioi.1 ht).le)).le
+  have hlim := ((hgv.tendsto_mul_div_integral_Ioi hgm hρ.le).inv₀ (by linarith)).const_mul α
+  rw [show α * (-(-(1 + α) + 1))⁻¹ = 1 by rw [show -(-(1 + α) + 1) = α by ring,
+    mul_inv_cancel₀ hα.ne']] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_ge_atTop x₀, hA.eventually_pos, eventually_gt_atTop 0]
+    with x hx hAx hx0
+  rw [htail x hx]
+  simp only [hg]
+  field_simp
 
 end TauCeti

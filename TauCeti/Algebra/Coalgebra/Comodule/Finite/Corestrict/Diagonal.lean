@@ -19,6 +19,9 @@ the internal tensor product, naturally in both factors. For coordinate Hopf alge
 this is restriction along the diagonal of the affine group, the representation-side
 fusion identification used in Hecke data.
 
+More generally, `CoalgHom.pairFusion` is the restriction of an external tensor product along a pair
+of homomorphisms to two groups.
+
 See Fargues–Scholze, *Geometrization of the local Langlands correspondence*, §VIII.4, pp. 290–291.
 -/
 
@@ -127,3 +130,76 @@ theorem diagonalFusionIso_inv_app (P : FGComoduleCat.{u, v, x} R H × FGComodule
   (rfl)
 
 end TauCeti.FGComoduleCat
+
+namespace CoalgHom
+
+open CategoryTheory TauCeti TauCeti.FGComoduleCat
+
+universe u v v₁ v₂ x
+
+variable {R : Type u} [CommSemiring R] {H : Type v} [Semiring H] [Bialgebra R H]
+  {B : Type v₁} {C : Type v₂} [AddCommMonoid B] [Module R B] [Coalgebra R B]
+  [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  (f : B →ₗc[R] H) (g : C →ₗc[R] H)
+  (M : FGComoduleCat.{u, v₁, x} R B) (N : FGComoduleCat.{u, v₂, x} R C)
+
+attribute [local instance] Comodule.tensor Comodule.externalTensor
+
+/-- Let `f : B → H` and `g : C → H` be coalgebra maps to a bialgebra. Corestricting the external
+tensor product `M ⊠ N` along `b ⊗ c ↦ f b * g c` gives the tensor product of the corestrictions of
+`M` and `N`. For homomorphisms `f' : G → G₁` and `g' : G → G₂` of affine groups this is the
+restriction of `M ⊠ N` along `(f', g') : G → G₁ × G₂`. -/
+noncomputable def pairFusion :
+    (corestrict ((Bialgebra.mulCoalgHom R H).comp (Coalgebra.TensorProduct.map f g))).obj
+        (externalTensor R B C M N) ≅
+      tensor R H ((corestrict f).obj M) ((corestrict g).obj N) :=
+  ((Coalgebra.TensorProduct.map f g).corestrictCompIso (Bialgebra.mulCoalgHom R H)).app _ ≪≫
+    (corestrict (Bialgebra.mulCoalgHom R H)).mapIso (f.corestrictExternalTensorIso g M N) ≪≫
+      diagonalFusion R H _ _
+
+/-- The comparison `pairFusion` is the identity on the underlying module. -/
+@[simp]
+theorem pairFusion_hom_toLinearMap :
+    (f.pairFusion g M N).hom.hom.toLinearMap = LinearMap.id := by
+  simp only [pairFusion, Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom, toLinearMap_comp,
+    corestrictCompIso_hom_app_toLinearMap, corestrict_map_toLinearMap,
+    corestrictExternalTensorIso_hom_toLinearMap, diagonalFusion_hom_toLinearMap]
+  -- All carriers are `M ⊗[R] N` by definition, and both sides are the identity of this module.
+  rfl
+
+/-- The inverse of `pairFusion` is the identity on the underlying module. -/
+@[simp]
+theorem pairFusion_inv_toLinearMap :
+    (f.pairFusion g M N).inv.hom.toLinearMap = LinearMap.id := by
+  simp only [pairFusion, Iso.trans_inv, Iso.app_inv, Functor.mapIso_inv, toLinearMap_comp,
+    corestrictCompIso_inv_app_toLinearMap, corestrict_map_toLinearMap,
+    corestrictExternalTensorIso_inv_toLinearMap, diagonalFusion_inv_toLinearMap]
+  -- All carriers are `M ⊗[R] N` by definition, and both sides are the identity of this module.
+  rfl
+
+/-- The comparison `pairFusion` fixes every element. -/
+@[simp↓]
+theorem pairFusion_hom_apply (x : M ⊗[R] N) : (f.pairFusion g M N).hom x = x :=
+  LinearMap.congr_fun (f.pairFusion_hom_toLinearMap g M N) x
+
+/-- The inverse of `pairFusion` fixes every element. -/
+@[simp↓]
+theorem pairFusion_inv_apply (x : M ⊗[R] N) : (f.pairFusion g M N).inv x = x :=
+  LinearMap.congr_fun (f.pairFusion_inv_toLinearMap g M N) x
+
+variable {M N}
+
+/-- The comparison `pairFusion` is natural in both comodules. -/
+@[reassoc]
+theorem pairFusion_hom_naturality {M' : FGComoduleCat.{u, v₁, x} R B}
+    {N' : FGComoduleCat.{u, v₂, x} R C} (a : M ⟶ M') (b : N ⟶ N') :
+    (corestrict ((Bialgebra.mulCoalgHom R H).comp (Coalgebra.TensorProduct.map f g))).map
+        (externalTensorMap a b) ≫ (f.pairFusion g M' N').hom =
+      (f.pairFusion g M N).hom ≫ tensorMap ((corestrict f).map a) ((corestrict g).map b) := by
+  apply hom_ext_toLinearMap
+  refine (toLinearMap_comp _ _).trans (.trans ?_ (toLinearMap_comp _ _).symm)
+  rw [pairFusion_hom_toLinearMap, pairFusion_hom_toLinearMap, tensorMap_toLinearMap]
+  -- Corestriction preserves linear maps, so both composites are `a ⊗ b` composed with an identity.
+  exact congrArg (LinearMap.id ∘ₗ ·) (Comodule.Hom.externalTensorMap_toLinearMap a.hom b.hom)
+
+end CoalgHom

@@ -16,15 +16,10 @@ equivariant lifts over Artinian coefficients are defined under the hypothesis th
 coefficients in every local Artinian algebra fix the center of the completed enveloping algebra.
 This file shows that `SLₙ` over a field of characteristic zero satisfies it, by
 `baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero`.
-It also gives the twisting action of loops with coefficients in an algebra `S`, if they fix the
-center, on the fiber of each `S`-valued character of the center. For finite-dimensional `S`, the
-loops of `SLₙ` fix the center.
-
-## Main definitions
-
-* `TauCeti.CurrentAlgebra.relativeDiscreteCentralCharacterMonoidalLeftActionLoop`: the twisting
-  action of loops with coefficients in `S` which fix the center on the fiber of an `S`-valued
-  character of the center.
+For every finite-dimensional commutative algebra `S`, the loops of `SLₙ` with coefficients in `S`
+also satisfy the hypothesis under which they act by twisting on the fiber of each `S`-valued
+character of the center
+(`TauCeti.CurrentAlgebra.relativeDiscreteCentralCharacterMonoidalLeftActionLoop`).
 
 ## Main results
 
@@ -41,7 +36,7 @@ public section
 
 noncomputable section
 
-open TauCeti.Deformation TauCeti.UniversalEnvelopingAlgebra
+open TauCeti.Deformation
 open scoped LaurentSeries TensorProduct
 
 -- The coefficientwise algebra structure matches the module used by the tensor product, and is the
@@ -86,32 +81,5 @@ theorem baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center {
       (1 ⊗ₜ (z : CompletedEnveloping Φ hΦ hΦs a)) = 1 ⊗ₜ (z : CompletedEnveloping Φ hΦ hΦs a) :=
   baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
     hΦ hΦs a g 1 z.property
-
-open CategoryTheory MonoidalCategory in
-/-- **The twisting action of loops which fix the center.** Let `Û` be the completed enveloping
-algebra and `χ : Z → S` a character of its center `Z`. If the loops with coefficients in `S` fix
-`1 ⊗ z` for all `z : Z`, they act on the category `C(χ)` of modules over `S ⊗[K] Û` which are
-discrete over `Û` and have the strict central character `χ`. For the loops of `SLₙ` the hypothesis
-is `baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center`, at every level. -/
--- This is stated for all Hopf algebras `H`. In an abbreviation for `SLₙ` alone, the proofs in the
--- instances on its coordinate algebra become auxiliary lemmas, and comparing the types of the
--- twists with those built from the action of the loops exceeds the default recursion depth.
-abbrev relativeDiscreteCentralCharacterMonoidalLeftActionLoop {K H : Type*} [CommRing K]
-    [CommRing H] [HopfAlgebra K H] [Module.Finite K (Bialgebra.CotangentSpace K H)]
-    [Module.Projective K (Bialgebra.CotangentSpace K H)] {S : Type*} [CommRing S] [Algebra K S]
-    [Module.Finite K S] [Module.Projective K S]
-    {Φ : LinearMap.BilinForm K (Module.Dual K (Bialgebra.CotangentSpace K H))}
-    {hΦ : Φ.lieInvariant (Module.Dual K (Bialgebra.CotangentSpace K H))}
-    {hΦs : Φ.IsSymm} {a : K} (χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] S)
-    (hz : ∀ (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ)
-      (z : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)),
-      baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a g
-        (1 ⊗ₜ (z : CompletedEnveloping Φ hΦ hΦs a)) = 1 ⊗ₜ (z : CompletedEnveloping Φ hΦ hΦs a)) :
-    MonoidalLeftAction (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ))
-      (relativeDiscreteCentralCharacterModules.{v} χ).FullSubcategory :=
-  (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs
-    a).relativeDiscreteCentralCharacterMonoidalLeftAction.{v} χ
-      isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingRingAut_symm
-      baseChangeLoopCompletedEnvelopingRingAut_algebraMap hz
 
 end TauCeti.CurrentAlgebra

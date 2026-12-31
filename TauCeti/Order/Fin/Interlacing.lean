@@ -38,6 +38,7 @@ passes to and from products with a common factor.
 
 * `TauCeti.Interlaces η θ`: `η` interlaces `θ`.
 * `TauCeti.IsTightInterlacing η θ`: `η` interlaces `θ` tightly.
+* `TauCeti.strictInterlacingPairs α n`: the pairs `(η, θ)` with `θᵢ₊₁ < ηᵢ < θᵢ` for every `i < n`.
 
 ## Main results
 
@@ -123,6 +124,18 @@ theorem Interlaces.antitone (h : Interlaces η θ) : Antitone η := by
   | succ _ =>
     exact Fin.antitone_iff_succ_le.mpr fun i =>
       (h.le_castSucc i.succ).trans (by simpa using h.succ_le i.castSucc)
+
+/-- The pairs `(η, θ)` such that `η₀, …, ηₙ₋₁` strictly interlaces `θ₀, …, θₙ`: `θᵢ₊₁ < ηᵢ < θᵢ` for
+every `i`. For the order dual of `α` this is `θᵢ < ηᵢ < θᵢ₊₁`, strict interlacing in increasing
+order. -/
+def strictInterlacingPairs (α : Type*) [Preorder α] (n : ℕ) :
+    Set ((Fin n → α) × (Fin (n + 1) → α)) :=
+  {z | ∀ i, z.2 i.succ < z.1 i ∧ z.1 i < z.2 i.castSucc}
+
+@[simp]
+theorem mem_strictInterlacingPairs_iff {z : (Fin n → α) × (Fin (n + 1) → α)} :
+    z ∈ strictInterlacingPairs α n ↔ ∀ i, z.2 i.succ < z.1 i ∧ z.1 i < z.2 i.castSucc :=
+  Iff.rfl
 
 /-- If `η` strictly interlaces `θ`, `θᵢ₊₁ < ηᵢ < θᵢ` for every `i`, then `θ` is strictly
 decreasing. -/

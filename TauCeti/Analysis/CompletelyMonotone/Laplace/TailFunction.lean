@@ -32,6 +32,7 @@ the Abelian estimate `TauCeti.tendsto_one_sub_laplaceTransform_div_tailFn` in
 ## Main results
 
 * `TauCeti.massFunction_add_tailFn`: `massFunction μ x + tailFn μ x = μ.real univ` for finite `μ`.
+* `TauCeti.tailFn_map_natCast`: the tail function of a measure carried by the natural numbers.
 * `TauCeti.antitone_tailFn`, `TauCeti.continuousWithinAt_tailFn`: the tail of a finite measure
   is nonincreasing and right-continuous.
 * `TauCeti.measurable_tailFn`, `TauCeti.tendsto_tailFn_atTop`: every tail function is measurable
@@ -82,6 +83,16 @@ theorem tailFn_of_neg (μ : Measure ℝ≥0) {x : ℝ} (hx : x < 0) : tailFn μ 
   have he : {p : ℝ≥0 | x < p} = univ := eq_univ_of_forall fun p ↦ hx.trans_le p.coe_nonneg
   rw [tailFn_def, he]
 
+/-- The tail function of a measure carried by the natural numbers is the mass of the integers
+beyond the integer part of the threshold. -/
+theorem tailFn_map_natCast (μ : Measure ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    tailFn (μ.map (Nat.cast : ℕ → ℝ≥0)) x = μ.real (Ioi ⌊x⌋₊) := by
+  rw [tailFn_def, map_measureReal_apply (measurable_of_countable _)
+    (measurableSet_lt measurable_const measurable_coe_nnreal_real)]
+  congr 1
+  ext n
+  simp [Nat.floor_lt hx]
+
 /-- The tail function is nonnegative. -/
 theorem tailFn_nonneg (μ : Measure ℝ≥0) (x : ℝ) : 0 ≤ tailFn μ x :=
   measureReal_nonneg
@@ -124,14 +135,14 @@ theorem antitone_tailFn (μ : Measure ℝ≥0) [IsFiniteMeasure μ] : Antitone (
   simp only [tailFn_eq_sub_massFunction]
   exact sub_le_sub_left (monotone_massFunction μ hxy) _
 
-/-- The squared inverse tail is nondecreasing up to any threshold with positive tail.
+/-- The inverse tail is nondecreasing up to any threshold with positive tail.
 If the lower tail mass is infinite, its real value is zero. -/
-theorem inv_tailFn_sq_le {F : Measure ℝ≥0} {a b : ℝ} (hb : 0 < tailFn F b) (hab : a ≤ b) :
-    (tailFn F a)⁻¹ ^ 2 ≤ (tailFn F b)⁻¹ ^ 2 := by
+theorem inv_tailFn_le {F : Measure ℝ≥0} {a b : ℝ} (hb : 0 < tailFn F b) (hab : a ≤ b) :
+    (tailFn F a)⁻¹ ≤ (tailFn F b)⁻¹ := by
   by_cases ha : F {p : ℝ≥0 | a < p} = ⊤
-  · simp [tailFn_def, measureReal_def, ha]
-  exact pow_le_pow_left₀ (inv_nonneg.mpr (tailFn_nonneg F a))
-    (inv_anti₀ hb (measureReal_mono (fun _ hp ↦ hab.trans_lt hp) ha)) 2
+  · rw [tailFn_def, measureReal_def, ha, ENNReal.toReal_top, inv_zero]
+    exact (inv_pos.mpr hb).le
+  exact inv_anti₀ hb (measureReal_mono (fun _ hp ↦ hab.trans_lt hp) ha)
 
 /-- Every tail function is measurable, even when infinite masses are replaced by zero by the
 real-mass convention. -/
@@ -161,6 +172,52 @@ to `ℝ` does. -/
 theorem tendsto_tailFn_atTop (μ : Measure ℝ≥0) : Tendsto (tailFn μ) atTop (𝓝 0) :=
   (μ.map ((↑) : ℝ≥0 → ℝ)).tendsto_measureReal_Ioi_atTop.congr fun x ↦
     (tailFn_eq_map_real_Ioi μ x).symm
+
+/-- An inverse power of the tail divided by the squared threshold is integrable on a bounded
+interval away from zero if the tail is positive at the right endpoint. -/
+theorem integrableOn_inv_tailFn_pow_div_sq {F : Measure ℝ≥0} (n : ℕ) {y b : ℝ}
+    (hy : 0 < y) (hT : 0 < tailFn F b) :
+    IntegrableOn (fun z ↦ (tailFn F z)⁻¹ ^ n / z ^ 2) (Ioc y b) := by
+  refine Measure.integrableOn_of_bounded measure_Ioc_lt_top.ne
+    (by apply Measurable.aestronglyMeasurable; fun_prop)
+    (M := (tailFn F b)⁻¹ ^ n / y ^ 2) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+  have hn := inv_nonneg.mpr (tailFn_nonneg F z)
+  rw [Real.norm_of_nonneg (div_nonneg (pow_nonneg hn _) (sq_nonneg _))]
+  exact div_le_div₀ (pow_nonneg (inv_pos.mpr hT).le _)
+    (pow_le_pow_left₀ hn (inv_tailFn_le hT hz.2) n)
+    (by positivity) (pow_le_pow_left₀ hy.le hz.1.le 2)
+
+/-- Integrating the inverse-tail weight from `y` to at least `2 * y` captures at least a
+quarter of the inverse tail power at `y` divided by `y`. -/
+theorem inv_tailFn_pow_div_le_four_mul_setIntegral {F : Measure ℝ≥0} (n : ℕ) {y b : ℝ}
+    (hT : 0 < tailFn F b) (hy : 0 < y) (hb : 2 * y ≤ b) :
+    (tailFn F y)⁻¹ ^ n / y ≤
+      4 * ∫ z in Ioc y b, (tailFn F z)⁻¹ ^ n / z ^ 2 := by
+  have hi := integrableOn_inv_tailFn_pow_div_sq n hy hT
+  have hn (z : ℝ) := pow_nonneg (inv_nonneg.mpr (tailFn_nonneg F z)) n
+  calc
+    _ = 4 * ((tailFn F y)⁻¹ ^ n / (2 * y) ^ 2 * volume.real (Ioc y (2 * y))) := by
+      rw [Real.volume_real_Ioc_of_le (by linarith)]
+      field_simp
+      ring
+    _ ≤ 4 * ∫ z in Ioc y (2 * y), (tailFn F z)⁻¹ ^ n / z ^ 2 := by
+      apply mul_le_mul_of_nonneg_left _ (by norm_num)
+      refine setIntegral_ge_of_const_le_real measurableSet_Ioc measure_Ioc_lt_top.ne
+        (fun z hz ↦ ?_) (hi.mono_set (Ioc_subset_Ioc_right hb))
+      have hz' := hy.trans hz.1
+      refine div_le_div₀ (hn z) (pow_le_pow_left₀ (inv_nonneg.mpr (tailFn_nonneg F y)) ?_ n)
+        (by positivity) (pow_le_pow_left₀ hz'.le hz.2 2)
+      by_cases ha : F {p : ℝ≥0 | y < p} = ⊤
+      · rw [tailFn_def, measureReal_def, ha, ENNReal.toReal_top, inv_zero]
+        exact inv_nonneg.mpr (tailFn_nonneg F z)
+      have hzfin : F {p : ℝ≥0 | z < p} ≠ ⊤ := measure_ne_top_of_subset (fun _ hp ↦ hz.1.trans hp) ha
+      exact inv_tailFn_le (hT.trans_le (measureReal_mono
+        (fun _ hp ↦ (hz.2.trans hb).trans_lt hp) hzfin)) hz.1.le
+    _ ≤ _ := by
+      apply mul_le_mul_of_nonneg_left _ (by norm_num)
+      exact setIntegral_mono_set hi (Eventually.of_forall fun z ↦
+        div_nonneg (hn z) (sq_nonneg _)) (Eventually.of_forall (Ioc_subset_Ioc_right hb))
 
 /-- **The Laplace transform in terms of the tail.** For a finite measure `μ` and `t > 0`,
 `μ̂(t) = μ(ℝ≥0) - t ∫₀^∞ μ((v, ∞)) e^{-tv} dv`. -/

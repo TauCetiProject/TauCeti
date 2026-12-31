@@ -85,3 +85,13 @@ instance : e.mapDerivedCategory.inverse.IsTriangulated :=
 instance : e.mapDerivedCategory.IsTriangulated where
 
 end CategoryTheory.Equivalence
+
+/-- An additive equivalence induces an equivalence on unbounded derived categories. -/
+instance CategoryTheory.Functor.isEquivalence_mapDerivedCategory
+    {A : Type u₁} [Category.{v₁} A] [Abelian A] [HasDerivedCategory.{w₁} A]
+    {B : Type u₂} [Category.{v₂} B] [Abelian B] [HasDerivedCategory.{w₂} B]
+    (F : A ⥤ B) [F.Additive] [F.IsEquivalence] : F.mapDerivedCategory.IsEquivalence := by
+  have : F.asEquivalence.functor.Additive := by
+    rw [Functor.asEquivalence_functor]
+    infer_instance
+  exact F.asEquivalence.mapDerivedCategory.isEquivalence_functor

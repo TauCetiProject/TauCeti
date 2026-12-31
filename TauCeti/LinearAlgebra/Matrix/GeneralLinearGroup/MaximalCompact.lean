@@ -19,6 +19,7 @@ public import TauCeti.Topology.Algebra.UnitaryGroup
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Topology.Algebra.Group.Subgroup.MaximalCompact
 
 /-!
 # The maximal compact subgroups of the real and complex general linear groups
