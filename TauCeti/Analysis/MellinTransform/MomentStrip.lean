@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Basic
-public import TauCeti.Analysis.MellinTransform.Convolution
+public import TauCeti.Analysis.MellinTransform.Convolution.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.MellinTransform.Analytic
