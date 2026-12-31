@@ -68,7 +68,7 @@ theorem fiberProductFrobenius_app (T : Over S.left) :
 
 /-- The endomorphisms `Frob_T × id_X` of `T ×_S (S ×_k X)` lie over `X`. -/
 @[reassoc]
-theorem fiberProductFrobenius_app_comp_fiberProductSnd (T : Over S.left) :
+theorem fiberProductFrobenius_app_comp_fiberProductSnd_comp_snd (T : Over S.left) :
     (fiberProductFrobenius f S ha).app T ≫
         Over.fiberProductSnd (Over.mk (pullback.fst S.hom f)) T ≫ pullback.snd S.hom f =
       Over.fiberProductSnd (Over.mk (pullback.fst S.hom f)) T ≫ pullback.snd S.hom f := by
@@ -81,7 +81,7 @@ abbrev fiberProductOverFrobenius :
     Over.fiberProductOver (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f) ⟶
       Over.fiberProductOver (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f) :=
   Over.fiberProductOverHom (fiberProductFrobenius f S ha)
-    (fiberProductFrobenius_app_comp_fiberProductSnd f S ha)
+    (fiberProductFrobenius_app_comp_fiberProductSnd_comp_snd f S ha)
 
 variable {S} in
 /-- Under the identification of `T ×_S (S ×_k X)` with `T ×_k X`, the component of

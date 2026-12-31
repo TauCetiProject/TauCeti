@@ -549,6 +549,10 @@ lemma IsMapCompCompatible.isMapCompatible_mapNatTrans {x : ∀ U : Λ, F.obj (.m
     (hm : F.IsMapCompCompatible x m) {K K' : Γ ⥤ Λ} (β : K' ⟶ K) :
     IsMapCompatible (F.mapNatTrans (NatTrans.op β)) (fun T ↦ x (K.obj T)) (fun T ↦ x (K'.obj T))
       (fun g ↦ m (K.map g)) (fun g ↦ m (K'.map g)) (fun T ↦ m (β.app T)) :=
+  -- The general lemma is the goal by definition: the component of `F.mapNatTrans (NatTrans.op β)`
+  -- at `T` is `F.map (β.app T).op.toLoc` (`mapNatTrans_app`), the pullback functors of
+  -- `K.op.toPseudofunctor.comp F` are those of `F` along `K.map g`, and passing to the opposite
+  -- category and back changes neither objects nor morphisms.
   ⟨fun _ _ g ↦ map_app_map_comp_eq_mapNatTrans_naturality_comp (F := F)
     (x := fun U ↦ x U.unop) (m := fun U V a ↦ (m (U := U.unop) (V := V.unop) a.unop).hom)
     (fun _ _ _ a b ab h ↦

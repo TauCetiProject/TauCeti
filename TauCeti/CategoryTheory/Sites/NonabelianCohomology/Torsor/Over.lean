@@ -506,6 +506,8 @@ lemma torsorPseudofunctor_mapComp'_hom_app_trivial_comp {U V W : C} (a : V ⟶ U
       (Torsor.overMapPullbackCompSymm G a b ab h).hom.app (Torsor.trivial (G.over U)) :=
     Torsor.hom_ext ((torsorPseudofunctor_mapComp'_hom_app_hom G _ _ _ _ _).trans
       (Torsor.overMapPullbackCompSymm_hom_app_hom a b ab h _).symm)
+  -- In `hc` and here, the pullback functors of `torsorPseudofunctor G` are written as the functors
+  -- `Torsor.overMapPullback`, which they are by definition (`torsorPseudofunctor_map_toFunctor`).
   refine (congrArg (· ≫ _) hc).trans (Torsor.hom_ext ?_)
   ext T p
   -- All the morphisms are the identity on sections. The equations are composed as terms, because
@@ -530,6 +532,11 @@ lemma isMapCompCompatible_torsorPseudofunctor_transport {P : C → Type*} [∀ U
       (fun {U V} a ↦ (e V).functor.mapIso
         ((Torsor.overMapPullback a).mapIso ((e U).unitIso.app _).symm ≪≫
           Torsor.restrictTrivialIso (J.over V) (Over.map a) (G.over U))) :=
+  -- The objects and isomorphisms are those of the general lemma on `Pseudofunctor.transport`, by
+  -- definition: its equivalences `Pseudofunctor.transport.equivalence` are the `e U`, the pullback
+  -- functors of `torsorPseudofunctor G` are the functors `Torsor.overMapPullback a`
+  -- (`torsorPseudofunctor_map_toFunctor`), and the morphism underlying the image of a composite of
+  -- isomorphisms is the image of the composite morphism (`Functor.mapIso_hom`, `Iso.trans_hom`).
   ⟨fun _ _ _ a b ab h ↦ Pseudofunctor.transport_mapComp'_hom_toNatTrans_app_comp_map_comp
     _ _ _ _ _ _ _ (torsorPseudofunctor_mapComp'_hom_app_trivial_comp a b ab
       (Quiver.Hom.op_inj (congrArg Discrete.as h)))⟩
