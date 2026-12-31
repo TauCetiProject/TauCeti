@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Semigroups.CauchyProblem.InverseEvolution
 public import TauCeti.Analysis.Semigroups.Multiplication.Lp.Derivatives
 public import Mathlib.Analysis.InnerProductSpace.Positive
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 /-!
@@ -20,8 +21,9 @@ the evolution acts on the coefficients by the multiplication semigroup with mult
 where `μ` is the eigenvalue of `T` (`HilbertBasis.repr_eq_ofLpMultiplication`).
 
 When the initial value lies in the range of `T`, say `x(0) = T g`, one derivative is gained: the
-`(n + 1)`st derivative is bounded by `n! t⁻ⁿ ‖g‖`. For the heat equation this is the smoothing of
-initial data `v` with `Δv` square integrable, used for the smooth-data Galerkin error estimate.
+`(n + 1)`st derivative is bounded by `n! t⁻ⁿ ‖g‖`. For the heat equation with zero Dirichlet
+boundary values this is the smoothing of initial data `v ∈ H¹₀(Ω)` with `Δv ∈ L²(Ω)`, used for the
+smooth-data Galerkin error estimate.
 
 ## References
 
@@ -71,9 +73,7 @@ private theorem eqOn_iteratedDeriv_repr_symm {ι : Type*} (b : HilbertBasis ι �
     simp only [Function.comp_apply, L, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
     rw [← h r hr, LinearIsometryEquiv.symm_apply_apply]
   intro r hr
-  rw [horbit.iteratedDeriv_of_isOpen isOpen_Ioi n hr]
-  simp only [Function.comp_apply, iteratedDeriv_eq_iteratedFDeriv, L.iteratedFDeriv_comp_left,
-    ContinuousLinearMap.compContinuousMultilinearMap_coe, ContinuousLinearEquiv.coe_coe]
+  rw [horbit.iteratedDeriv_of_isOpen isOpen_Ioi n hr, L.iteratedDeriv_comp_left]
   simp only [L, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
 
 /-- Positive-time smoothing for a continuous curve on nonnegative times solving
@@ -111,9 +111,9 @@ theorem differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero [C
 nonnegative times solving `T x' + x = 0` at positive times, for a symmetric positive semidefinite
 compact `T`, and let `x 0 = T g`. At every positive time the `(n + 1)`st derivative has norm at
 most `n! / t^n` times `‖g‖`; in particular `‖x'(t)‖ ≤ ‖g‖` and `‖x''(t)‖ ≤ ‖g‖ / t`. For the heat
-equation, where `T` is the inverse of the Dirichlet Laplacian, this bounds the `(n + 1)`st time
-derivative of a solution with initial value `v` by `n! t⁻ⁿ ‖Δv‖`; in particular
-`‖u'(t)‖ ≤ ‖Δv‖`. -/
+equation, where `T` is the inverse of the negative Dirichlet Laplacian, let the solution have
+initial value `v = T g`, that is, `v ∈ H¹₀(Ω)` with `-Δv = g ∈ L²(Ω)`. Then its `(n + 1)`st time
+derivative is bounded by `n! t⁻ⁿ ‖Δv‖`; in particular `‖u'(t)‖ ≤ ‖Δv‖`. -/
 theorem norm_iteratedDeriv_succ_le_of_apply_deriv_add_eq_zero_of_eq_apply [CompleteSpace H]
     (hTc : IsCompactOperator T) (hT : T.IsPositive) (hc : ContinuousOn x (Ici 0))
     (hx : ∀ s > 0, DifferentiableAt ℝ x s) (he : ∀ s > 0, T (deriv x s) + x s = 0)
