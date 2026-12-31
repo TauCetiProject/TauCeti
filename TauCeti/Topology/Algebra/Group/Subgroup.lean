@@ -873,49 +873,6 @@ theorem isOpenQuotientMap_prodTopSnd : IsOpenQuotientMap (K.prodTopSnd J) := by
   exact (Homeomorph.isOpenQuotientMap _).comp
     (isOpenQuotientMap_snd.comp (Homeomorph.isOpenQuotientMap _))
 
-variable {K} in
-/-- For a subgroup `K` of `G`, the homomorphism `K × J → Γ × J` given by a homomorphism
-`q : K → Γ` and the identity of `J`. -/
-@[to_additive /-- For an additive subgroup `K` of `G`, the homomorphism `K × J → Γ × J` given by a
-homomorphism `q : K → Γ` and the identity of `J`. -/]
-def prodTopMap {Γ : Type*} [Group Γ] [TopologicalSpace Γ] (q : K →ₜ* Γ) :
-    K.prod (⊤ : Subgroup J) →ₜ* Γ × J :=
-  (q.prodMap (topContinuousMulEquiv (G := J)).toContinuousMonoidHom).comp
-    (K.prodContinuousMulEquiv ⊤).toContinuousMonoidHom
-
-variable {K J} in
-/-- The homomorphism `K × J → Γ × J` sends `(k, j)` to `(q k, j)`. -/
-@[to_additive (attr := simp) /-- The homomorphism `K × J → Γ × J` sends `(k, j)` to `(q k, j)`. -/]
-theorem prodTopMap_apply {Γ : Type*} [Group Γ] [TopologicalSpace Γ] (q : K →ₜ* Γ)
-    (x : K.prod (⊤ : Subgroup J)) :
-    prodTopMap J q x = (q ⟨(x : G × J).1, x.property.1⟩, (x : G × J).2) :=
-  (rfl)
-
-variable {K} in
-/-- If `q : K → Γ` is an open quotient map, then so is `K × J → Γ × J`. -/
-@[to_additive /-- If `q : K → Γ` is an open quotient map, then so is `K × J → Γ × J`. -/]
-theorem isOpenQuotientMap_prodTopMap {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {q : K →ₜ* Γ}
-    (hq : IsOpenQuotientMap q) : IsOpenQuotientMap (prodTopMap J q) :=
-  (hq.prodMap (topContinuousMulEquiv (G := J)).toHomeomorph.isOpenQuotientMap).comp
-    (K.prodContinuousMulEquiv ⊤).toHomeomorph.isOpenQuotientMap
-
-/-- For subgroups `K` and `N` of `G`, the projection `K × J → J` restricts to an open quotient map
-on the subgroup `(N ∩ K) × J`. -/
-@[to_additive /-- For additive subgroups `K` and `N` of `G`, the projection `K × J → J` restricts to
-an open quotient map on the additive subgroup `(N ∩ K) × J`. -/]
-theorem isOpenQuotientMap_prodTopSnd_comp_subtype (N : Subgroup G) :
-    IsOpenQuotientMap ((K.prodTopSnd J).comp
-      (⟨((N.prod (⊤ : Subgroup J)).subgroupOf (K.prod ⊤)).subtype, continuous_subtypeVal⟩ :
-        (N.prod (⊤ : Subgroup J)).subgroupOf (K.prod ⊤) →ₜ* K.prod (⊤ : Subgroup J))) := by
-  have h : (N.prod (⊤ : Subgroup J)).subgroupOf (K.prod ⊤) =
-      ((N ⊓ K).prod ⊤).subgroupOf (K.prod ⊤) := by
-    rw [← inf_subgroupOf_right, prod_inf_prod, inf_idem]
-  rw [h]
-  let e := subgroupOfContinuousMulEquivOfLe
-    (prod_mono (inf_le_right : N ⊓ K ≤ K) (le_refl (⊤ : Subgroup J)))
-  convert ((N ⊓ K).isOpenQuotientMap_prodTopSnd J).comp e.toHomeomorph.isOpenQuotientMap using 1
-  exact funext fun x ↦ by simp [e, TauCeti.ContinuousMonoidHom.mk_subtype_eq_subgroupSubtype]
-
 /-- The kernel of the projection `K × J → J` is `K`: this is `Subgroup.kerSndEquiv` with continuity
 in both directions. -/
 @[to_additive /-- The kernel of the projection `K × J → J` is `K`: this is

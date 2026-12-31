@@ -93,7 +93,8 @@ private theorem prop_kerInvariantsFunctor_obj_res_ind [SeparatelyContinuousMul Q
     P ((kerInvariantsFunctor A _ hφH).obj ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
       ((indFunctor.{u, v, u} A H).obj W))) := by
   -- The latter embed into a finite product of copies of the former, by evaluation at
-  -- representatives of `G ⧸ H` in `ker φ`. As `φ` maps `H` onto `Q`, the kernel of `φ` meets every coset of `H`.
+  -- representatives of `G ⧸ H` in `ker φ`. As `φ` maps `H` onto `Q`, the kernel of `φ` meets every
+  -- coset of `H`.
   have hγ (c : G ⧸ H) : ∃ γ : (φ : G →* Q).ker, ((γ : G) : G ⧸ H) = c := by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
     obtain ⟨h, hh⟩ := hφH.surjective (φ g)

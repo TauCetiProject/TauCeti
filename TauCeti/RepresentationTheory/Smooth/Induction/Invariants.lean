@@ -376,6 +376,8 @@ theorem coe_indFunctorCompKerInvariantsFunctorIso_hom_app_hom_hom_apply
       (resIndAdjunction.{u, v, w} A H) W)
   rw [hc] at h
   replace h := ((resKerInvariantsAdjunction A _ hφH).homEquiv_counit _ _ _).trans h
+  -- The lemmas on values are composed as terms: `indFunctor`, `resFunctor` and
+  -- `kerInvariantsFunctor` in the types of the vectors block `rw`.
   refine (resKerInvariantsAdjunction_homEquiv_symm_apply_hom_hom_apply A _ hφH _ f).symm.trans
     (congr(($h).hom.hom f).trans ((comp_hom_hom_apply _ _ _).trans
       ((comp_hom_hom_apply _ _ _).trans ?_)))
@@ -436,6 +438,8 @@ private theorem kerInvariantsFunctor_obj_indFunctor_apply_mul (W : SmoothRep.{ma
     f.val.val.val (g * m) = f.val.val.val g :=
   have hm' : (φ.comp ⟨H.subtype, continuous_subtypeVal⟩ : H →* Q) m = 1 := by
     simpa [TauCeti.ContinuousMonoidHom.mk_subtype_eq_subgroupSubtype] using hm
+  -- `rw` cannot use the lemma on the action on a value of `resFunctor`: the action on the induced
+  -- representation has another form in the goal.
   (indFunctor_obj_ρ_apply_val_val W (m : G) f.val g).symm.trans <|
     congr(($(resFunctor_obj_obj_ρ_apply ⟨H.subtype, continuous_subtypeVal⟩
       ((indFunctor.{u, v, w} A H).obj W) m) f.val).val.val g).symm.trans
@@ -475,7 +479,8 @@ private theorem res_kerInvariantsFunctor_obj_indFunctor_ρ_apply (W : SmoothRep.
       W.obj.ρ h (f.val.val.val γ) := by
   let i : H →ₜ* G := ⟨H.subtype, continuous_subtypeVal⟩
   let V := (indFunctor.{u, v, w} A H).obj W
-  -- The action through `Q` is right translation by `h`.
+  -- The action through `Q` is right translation by `h`. The lemmas on the action are composed as
+  -- terms: `resFunctor` and `kerInvariantsFunctor` in the types of the vectors block `rw`.
   refine congr(($(resFunctor_obj_obj_ρ_apply (φ.comp i)
     ((kerInvariantsFunctor A _ hφH).obj ((resFunctor A i).obj V)) h) f).val.val.val γ).trans ?_
   refine congr(($(Rep.coe_kerInvariants_ρ_apply _ hφH.surjective
@@ -523,7 +528,8 @@ noncomputable def indKerInvariantsEval (γ : (φ : G →* Q).ker)
     let i : H →ₜ* G := ⟨H.subtype, continuous_subtypeVal⟩
     let gInd := (indFunctor.{u, v, w} A H).map g
     rw [comp_hom_hom_apply, comp_hom_hom_apply]
-    -- Both sides are `g (f γ)`.
+    -- Both sides are `g (f γ)`. The restriction to `H` in the types blocks `rw` with the lemmas on
+    -- values.
     refine Subtype.ext ((coe_indKerInvariantsEvalApp_hom_hom_apply hφH γ hγH W'
       (((kerInvariantsFunctor A _ hφH).map ((resFunctor A i).map gInd)).hom.hom f)).trans ?_)
     refine congr(($(coe_kerInvariantsFunctor_map_hom_hom_apply A _ hφH ((resFunctor A i).map gInd)

@@ -25,8 +25,8 @@ the composite `χ : U' → S → R`, as representations of `R`.
 If `U` is open in `G`, the same holds for the derived functors, for complexes of smooth
 representations without a bound: the functor `V ↦ V^{ker φ}` then has an exact left adjoint, so it
 preserves K-injective complexes. For a normal subgroup `N` of `U`, the quotient map `φ : U → U ⧸ N`
-and `S = Q`, this is the isomorphism `RΓ(U, L) ≅ RΓ(U ⧸ N, RΓ(N, L))` behind the Hochschild–Serre
-spectral sequence.
+`S = Q` and `R` the trivial group, this is the isomorphism `RΓ(U, L) ≅ RΓ(U ⧸ N, RΓ(N, L))` behind
+the Hochschild–Serre spectral sequence.
 
 ## Main definitions
 
@@ -83,6 +83,7 @@ private theorem levelInvariantsSubtype_comp_ρ_apply (V : SmoothRep.{w} A G) (x 
       V.obj.ρ x ((levelInvariantsSubtype A φ hφ V ∘ₗ levelInvariantsSubtype A ψ hψ _) v) := by
   obtain ⟨hx, hχx⟩ := h x
   rw [hχx]
+  -- `rw` cannot use the lemmas on values: the composites of functors in the types block it.
   refine (levelInvariantsSubtype_comp_apply hφ hψ V _).trans (Eq.trans ?_
     (congrArg (V.obj.ρ (x : G)) (levelInvariantsSubtype_comp_apply hφ hψ V v)).symm)
   exact (congrArg Subtype.val (coe_smoothLevelInvariantsFunctor_obj_ρ_apply A ψ hψ _
@@ -107,8 +108,8 @@ private theorem coe_smoothLevelInvariantsCompMap_hom_hom_apply (V : SmoothRep.{w
       (levelInvariantsSubtype_comp_apply hφ hψ V v)
 
 include hS in
-/-- The map `smoothLevelInvariantsCompMap` is an isomorphism: a vector fixed by the kernel of `χ` is
-fixed by the kernel of `φ`, which `U'` contains, and then by the kernel of `ψ`. -/
+/-- The map `smoothLevelInvariantsCompMap` is an isomorphism if `U'` contains the preimage of `S`
+in `U`. -/
 private theorem isIso_smoothLevelInvariantsCompMap (V : SmoothRep.{w} A G) :
     IsIso (smoothLevelInvariantsCompMap hφ hψ hχ hU h V) := by
   have key := coe_smoothLevelInvariantsCompMap_hom_hom_apply hφ hψ hχ hU h V
@@ -116,13 +117,17 @@ private theorem isIso_smoothLevelInvariantsCompMap (V : SmoothRep.{w} A G) :
     ⟨fun v v' hv ↦ ?_, fun x ↦ ?_⟩
   · exact Subtype.ext <| Subtype.ext <|
       (key v).symm.trans ((congrArg Subtype.val hv).trans (key v'))
-  · -- The vector `x` of `V` is fixed by every element of `U` that `φ` sends into the kernel of `ψ`.
+  · -- The vector `x` of `V` is fixed by every element of `U` that `φ` sends into the kernel of `ψ`,
+    -- so by the kernel of `φ`, and then as a vector of `V^{ker φ}` by the kernel of `ψ`. A vector of
+    -- a value of `smoothLevelInvariantsFunctor` is by definition a vector of `invariants _`, that is
+    -- a vector with a proof that every element of the kernel fixes it. The proofs `x.property` and
+    -- `fun y ↦ _`, `fun s ↦ _` below are used in this form.
     have hx (y : U) (hy : φ y ∈ S) (hy' : ψ ⟨φ y, hy⟩ = 1) :
         V.obj.ρ (y : G) x.val = x.val := by
       obtain ⟨_, hz⟩ := h ⟨y, hS y hy⟩
       exact x.property ⟨⟨y, hS y hy⟩, MonoidHom.mem_ker.2 (hz.trans hy')⟩
     let w : ((smoothLevelInvariantsFunctor A φ hφ).obj V).obj := ⟨x.val, fun y ↦ by
-      have hy : φ (y : U) = 1 := y.property
+      have hy : φ (y : U) = 1 := MonoidHom.mem_ker.1 y.property
       exact hx y (hy ▸ S.one_mem) ((congrArg ψ (Subtype.ext hy)).trans (map_one ψ))⟩
     refine ⟨⟨w, fun s ↦ ?_⟩, Subtype.ext (key _)⟩
     obtain ⟨y, hy⟩ := hφ.surjective (s : S)
@@ -130,7 +135,7 @@ private theorem isIso_smoothLevelInvariantsCompMap (V : SmoothRep.{w} A G) :
     refine Subtype.ext ((congrArg (fun q ↦ Subtype.val
       (((smoothLevelInvariantsFunctor A φ hφ).obj V).obj.ρ q w)) hy.symm).trans ?_)
     exact (coe_smoothLevelInvariantsFunctor_obj_ρ_apply A φ hφ V y w).trans
-      (hx y hyS ((congrArg ψ (Subtype.ext hy)).trans s.property))
+      (hx y hyS ((congrArg ψ (Subtype.ext hy)).trans (MonoidHom.mem_ker.1 s.property)))
 
 /-- **Invariants in two steps.** Let `φ : U → Q` be an open quotient map on a subgroup `U` of `G`,
 let `U'` be the preimage in `U` of a subgroup `S` of `Q`, and let `ψ : S → R` be an open quotient
@@ -144,7 +149,8 @@ noncomputable def smoothLevelInvariantsFunctorCompIso :
   NatIso.ofComponents (fun V ↦ asIso (smoothLevelInvariantsCompMap hφ hψ hχ hU h V))
     fun {V W} f ↦ smoothLevelInvariantsFunctor_hom_ext fun v ↦ by
       rw [comp_hom_hom_apply, comp_hom_hom_apply]
-      -- Both sides are `f v`, for the vector of `V` given by `v`.
+      -- Both sides are `f v`, for the vector of `V` given by `v`. The value lemmas are composed as
+      -- terms because `rw` does not see through `smoothLevelInvariantsFunctor` in the types.
       exact (coe_smoothLevelInvariantsCompMap_hom_hom_apply hφ hψ hχ hU h W _).trans <|
         ((congrArg Subtype.val
           (coe_smoothLevelInvariantsFunctor_map_hom_hom_apply A ψ hψ _ v)).trans

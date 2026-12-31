@@ -237,6 +237,8 @@ theorem coe_kerInvariantsFunctorToRes_app_hom_hom_apply (h : φ.comp i = φ') (V
     (resKerInvariantsAdjunction A φ' hφ') α V
   rw [← ht, hα] at hm
   replace hm := ((resKerInvariantsAdjunction A φ' hφ').homEquiv_counit _ _ _).trans hm
+  -- `rw` cannot use the lemmas on values: `resFunctor` and `kerInvariantsFunctor` in the types of
+  -- the vectors block it.
   refine (resKerInvariantsAdjunction_homEquiv_symm_apply_hom_hom_apply A φ' hφ'
     (M := (kerInvariantsFunctor A φ hφ).obj V) (V := (resFunctor A i).obj V)
       ((kerInvariantsFunctorToRes A φ hφ hφ' i h).app V) v).symm.trans
@@ -289,7 +291,8 @@ theorem kerInvariantsFunctorToRes_comp_app {G'' : Type*} [Group G''] [Topologica
   refine hom_ext_apply fun v ↦ ?_
   rw [comp_hom_hom_apply, comp_hom_hom_apply]
   refine Subtype.ext ?_
-  -- Both sides are the vector `v` of `V`.
+  -- Both sides are the vector `v` of `V`. The lemmas on values are composed as terms because the
+  -- composite `resFunctor A i ⋙ kerInvariantsFunctor A φ' hφ'` in the types blocks `rw`.
   refine (coe_kerInvariantsFunctorToRes_app_hom_hom_apply A φ' hφ' hφ'' i' h'
     ((resFunctor A i).obj V) _).trans <|
       (coe_kerInvariantsFunctorToRes_app_hom_hom_apply A φ hφ hφ' i h V v).trans ?_

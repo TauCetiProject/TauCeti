@@ -113,7 +113,10 @@ theorem coe_smoothLevelInvariantsFunctor_obj_ρ_apply (V : SmoothRep.{w} A G) (x
     (v : ((smoothLevelInvariantsFunctor A φ hφ).obj V).obj) :
     Subtype.val (((smoothLevelInvariantsFunctor A φ hφ).obj V).obj.ρ (φ x) v) =
       V.obj.ρ (x : G) (Subtype.val v) :=
-  Rep.coe_kerInvariants_ρ_apply (φ : U →* Q) hφ.surjective _ x v
+  -- By definition the functor is `Rep.kerInvariants` of the restriction of `V` to `U`, on which `x`
+  -- acts as `(x : G)` acts on `V`.
+  (Rep.coe_kerInvariants_ρ_apply (φ : U →* Q) hφ.surjective _ x v).trans
+    congr($(resFunctor_obj_obj_ρ_apply ⟨U.subtype, continuous_subtypeVal⟩ V x) (Subtype.val v))
 
 /-- Taking invariants under the kernel, as smooth representations, is additive. -/
 instance additive_smoothLevelInvariantsFunctor :
@@ -499,6 +502,8 @@ theorem coe_smoothLevelInvariantsAdjunction_homEquiv_apply_hom_hom_apply
       (resKerInvariantsAdjunction A φ hφ).homEquiv M _ ((cIndResAdjunction hU).homEquiv _ V f) :=
     DFunLike.congr_fun (congrFun (congrFun (Adjunction.comp_homEquiv
       (resKerInvariantsAdjunction.{max v w} A φ hφ) (cIndResAdjunction.{u, v, w} hU)) M) V) f
+  -- `rw` cannot use `h` and the lemmas on values: it does not see through the composite functor
+  -- `smoothLevelInvariantsFunctor` in the types.
   refine (congrArg (fun g : M ⟶ (smoothLevelInvariantsFunctor A φ hφ).obj V ↦
     Subtype.val (g.hom.hom m)) h).trans ?_
   refine (coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply A φ hφ _ m).trans ?_

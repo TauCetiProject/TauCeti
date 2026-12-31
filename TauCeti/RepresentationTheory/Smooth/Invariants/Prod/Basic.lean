@@ -291,25 +291,15 @@ instance isIso_prodInvariantsInclusion_bot_app (V : SmoothRep.{w} A (G × J)) :
   rw [Subgroup.mem_bot.1 hk, ← Prod.one_eq_mk, map_one]
   exact one_apply_eq_self _
 
-/-- If `K` is compact and has invertible pro-order in `A`, then the invariants under the kernel of
-the projection `K × J → J` are right exact on smooth representations of `K × J`. -/
-theorem preservesFiniteColimits_kerInvariantsFunctor_prodTopSnd [SeparatelyContinuousMul G]
-    [SeparatelyContinuousMul J] [CompactSpace K] (hK : HasUnitProOrder A K) :
-    PreservesFiniteColimits
-      (kerInvariantsFunctor.{w} A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J)) :=
-  have : CompactSpace (K.prodTopSnd J : K.prod (⊤ : Subgroup J) →* J).ker :=
-    (K.kerProdTopSndContinuousMulEquiv J).toHomeomorph.symm.compactSpace
-  preservesFiniteColimits_kerInvariantsFunctor _
-    (hK.of_equiv (K.kerProdTopSndContinuousMulEquiv J).symm)
-
 /-- **Invariants of a compact subgroup of invertible pro-order in the first factor are right
 exact.** They are always left exact, by `preservesFiniteLimits_prodInvariantsFunctor`. -/
 theorem preservesFiniteColimits_prodInvariantsFunctor [SeparatelyContinuousMul G]
     [SeparatelyContinuousMul J] [CompactSpace K] (hK : HasUnitProOrder A K) :
     PreservesFiniteColimits (prodInvariantsFunctor.{w} A K J) :=
-  have := preservesFiniteColimits_kerInvariantsFunctor_prodTopSnd.{w} (J := J) hK
-  -- By definition the functor is a restriction followed by `kerInvariantsFunctor`.
-  inferInstanceAs (PreservesFiniteColimits (resFunctor A _ ⋙ kerInvariantsFunctor A _ _))
+  have : CompactSpace (K.prodTopSnd J : K.prod (⊤ : Subgroup J) →* J).ker :=
+    (K.kerProdTopSndContinuousMulEquiv J).toHomeomorph.symm.compactSpace
+  preservesFiniteColimits_smoothLevelInvariantsFunctor _
+    (hK.of_equiv (K.kerProdTopSndContinuousMulEquiv J).symm)
 
 /-- Taking invariants of a subgroup of the first factor is left exact. -/
 instance preservesFiniteLimits_prodInvariantsFunctor :
