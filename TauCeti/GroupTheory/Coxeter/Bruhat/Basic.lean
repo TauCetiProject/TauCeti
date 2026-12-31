@@ -90,6 +90,10 @@ comparisons change when both endpoints are multiplied by the same simple reflect
   `CoxeterSystem.BruhatLE.simple_mul_simple_mul_of_isLeftDescent` and
   `CoxeterSystem.BruhatLE.bruhatLE_simple_mul`: the left-multiplication forms of the lifting
   property.
+* `CoxeterSystem.BruhatLE.bruhatLE_or_simple_mul_mul_simple_of_length_eq` and
+  `CoxeterSystem.BruhatLE.bruhatLE_or_simple_mul_mul_simple_of_length_lt`: if `u ≤ w` and `s`, `t`
+  are simple reflections, one of `u` and `s * u * t` lies below `s * w * t` when this has the length
+  of `w`, and below `s * w` when `s * w * t` is shorter than `w`.
 * `CoxeterSystem.IsMinimalCosetRep.bruhatLE_mul` and
   `CoxeterSystem.isMinimalCosetRep_iff_forall_bruhatLE_mul`: a minimal representative of a left
   coset of a standard parabolic subgroup is the Bruhat-least element of that coset.
@@ -724,6 +728,69 @@ theorem BruhatLE.mul_simple_mul_simple_of_isRightDescent (h : cs.BruhatLE u w) {
     (hu : cs.IsRightDescent u i) : cs.BruhatLE (u * cs.simple i) (w * cs.simple i) := by
   simpa only [mul_inv_rev, cs.inv_simple, inv_inv] using
     (h.inv.simple_mul_simple_mul_of_isLeftDescent (cs.isLeftDescent_inv_iff.mpr hu)).inv
+
+/-! ### Two-sided multiplication by simple reflections -/
+
+/-- Let `s` and `t` be simple reflections, and let `a * t ≤ v` for all `a ≤ s * w`. If `u ≤ w`, then
+`u ≤ v`, or `s * u * t` is not longer than `u` and `s * u * t ≤ v`. -/
+private theorem BruhatLE.bruhatLE_or_simple_mul_mul_simple (h : cs.BruhatLE u w) {i j : B}
+    (hj : ∀ a, cs.BruhatLE a (cs.simple i * w) → cs.BruhatLE (a * cs.simple j) v) :
+    cs.BruhatLE u v ∨ ℓ (cs.simple i * u * cs.simple j) ≤ ℓ u ∧
+      cs.BruhatLE (cs.simple i * u * cs.simple j) v := by
+  -- The hypothesis for `a = s w` or for `a = s w t` gives `s w ≤ v`.
+  have hv : cs.BruhatLE (cs.simple i * w) v := by
+    have hr := cs.bruhatLE_refl (cs.simple i * w)
+    by_cases hd : cs.IsRightDescent (cs.simple i * w) j
+    · simpa using hj _ (hr.mul_simple_of_isRightDescent j hd)
+    · exact (hr.bruhatLE_mul_simple hd).trans (hj _ hr)
+  by_cases hu : cs.IsLeftDescent u i
+  · refine .inr ⟨?_, hj _ (h.simple_mul_simple_mul_of_isLeftDescent hu)⟩
+    have := cs.length_mul_simple (cs.simple i * u) j
+    have := cs.isLeftDescent_iff.mp hu
+    omega
+  · exact .inl ((h.bruhatLE_simple_mul hu).trans hv)
+
+/-- **Two-sided lifting, for a product of the same length.** Let `s` and `t` be simple reflections
+with `ℓ (s * w * t) = ℓ w`. If `u ≤ w`, then `u ≤ s * w * t`, or `s * u * t` is not longer than `u`
+and `s * u * t ≤ s * w * t`. -/
+theorem BruhatLE.bruhatLE_or_simple_mul_mul_simple_of_length_eq (h : cs.BruhatLE u w) {i j : B}
+    (hw : ℓ (cs.simple i * w * cs.simple j) = ℓ w) :
+    cs.BruhatLE u (cs.simple i * w * cs.simple j) ∨
+      ℓ (cs.simple i * u * cs.simple j) ≤ ℓ u ∧
+      cs.BruhatLE (cs.simple i * u * cs.simple j) (cs.simple i * w * cs.simple j) := by
+  by_cases hi : cs.IsLeftDescent w i
+  · -- `s` shortens `w`, and `t` lengthens `s w`.
+    have hj : ¬cs.IsRightDescent (cs.simple i * w) j := by
+      rw [cs.not_isRightDescent_iff, hw, cs.isLeftDescent_iff.mp hi]
+    exact h.bruhatLE_or_simple_mul_mul_simple fun a ha ↦ ha.mul_simple_of_not_isRightDescent j hj
+  by_cases hj : cs.IsRightDescent w j
+  · -- `t` shortens `w`, and `s` lengthens `w t`.
+    have hi' : ¬cs.IsLeftDescent (w * cs.simple j) i := by
+      rw [cs.not_isLeftDescent_iff, ← mul_assoc, hw, cs.isRightDescent_iff.mp hj]
+    rw [mul_assoc _ w, mul_assoc _ u]
+    by_cases hu : cs.IsRightDescent u j
+    · refine .inr ⟨?_,
+        (h.mul_simple_mul_simple_of_isRightDescent hu).simple_mul_of_not_isLeftDescent i hi'⟩
+      have := cs.length_simple_mul (u * cs.simple j) i
+      have := cs.isRightDescent_iff.mp hu
+      omega
+    · exact .inl ((h.bruhatLE_mul_simple hu).trans ((cs.bruhatLE_refl _).bruhatLE_simple_mul hi'))
+  · -- Both `s` and `t` lengthen `w`, so `w ≤ s w t`.
+    exact .inl (h.trans (((cs.bruhatLE_refl w).bruhatLE_simple_mul hi).bruhatLE_mul_simple hj))
+
+/-- **Two-sided lifting, for a shorter product.** Let `s` and `t` be simple reflections with
+`ℓ (s * w * t) < ℓ w`. If `u ≤ w`, then `u ≤ s * w`, or `s * u * t` is not longer than `u` and
+`s * u * t ≤ s * w`. -/
+theorem BruhatLE.bruhatLE_or_simple_mul_mul_simple_of_length_lt (h : cs.BruhatLE u w) {i j : B}
+    (hw : ℓ (cs.simple i * w * cs.simple j) < ℓ w) :
+    cs.BruhatLE u (cs.simple i * w) ∨
+      ℓ (cs.simple i * u * cs.simple j) ≤ ℓ u ∧
+      cs.BruhatLE (cs.simple i * u * cs.simple j) (cs.simple i * w) := by
+  refine h.bruhatLE_or_simple_mul_mul_simple fun a ha ↦ ha.mul_simple_of_isRightDescent j ?_
+  have := cs.length_simple_mul w i
+  have := cs.length_mul_simple (cs.simple i * w) j
+  rw [cs.isRightDescent_iff]
+  omega
 
 end
 

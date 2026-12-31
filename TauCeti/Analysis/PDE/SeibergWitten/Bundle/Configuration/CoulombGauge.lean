@@ -211,15 +211,8 @@ theorem exists_forall_isSolution_exists_smul_codifferential_eq_zero_and_norm_toL
   rw [hδ, map_zero, map_zero, norm_zero, add_zero] at h
   refine ⟨u, θ, hθ, hδ, hper, h.trans (mul_le_mul_of_nonneg_left (add_le_add ?_ ?_) hC)⟩
   · -- `dθ = F_A - F_{A₀}`, and the curvature is gauge invariant.
-    have hcurv {A : SmoothForm _ _ _ 1} (hA : IsConnectionForm A) (h : A = A₀.val +
-        SmoothForm.mpullback _
-          (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ 𝓘(ℝ, CoordinateSpace n) (𝓡 1))
-          (SmoothForm.mapCoeff realToCircleLieAlgebra θ)) :
-        hA.circleCurvature = A₀.isConnectionForm.circleCurvature +
-          mextDerivₗ 𝓘(ℝ, CoordinateSpace n) 1 θ := by
-      subst h
-      exact A₀.isConnectionForm.circleCurvature_add_mpullback_proj_mapCoeff θ hA
-    have h := hcurv (u • c).connection.isConnectionForm hθ
+    have h := A₀.isConnectionForm.circleCurvature_eq_add_mextDerivₗ
+      (u • c).connection.isConnectionForm hθ
     rw [circleCurvature_connection_smul] at h
     rw [eq_sub_of_add_eq' h.symm, compactlySupportedForms.toL2Form_ofCompactSpace_sub]
     exact (norm_sub_le _ _).trans (add_le_add_left (hR η hη c hc) _)

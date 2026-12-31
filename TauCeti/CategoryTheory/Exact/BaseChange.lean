@@ -36,6 +36,8 @@ extension-closed subcategories inherit axiom E1.
   `TauCeti.ExactStructure.conflation_baseChange`: base and cobase change of a conflation along an
   arbitrary morphism is a conflation; the inflation or deflation in the original conflation is
   the admissible morphism being pushed out or pulled back.
+* `TauCeti.ExactStructure.exists_conflation_of_common_target`: the pullback of the deflations of
+  two conflations with the same third term is the middle term of two conflations.
 * `TauCeti.ExactStructure.conflation_comp_of_isPushout` and
   `TauCeti.ExactStructure.conflation_comp_of_isPullback`: the cokernel of a composite of
   inflations, and the kernel of a composite of deflations, computed as a pushout resp. pullback.
@@ -193,6 +195,22 @@ theorem conflation_baseChange {S : ShortComplex C} (hS : E.Conflation S) {Z' Q :
   letI : Mono (baseChange S sq).f := hmono
   exact KernelFork.IsLimit.ofι' _ _ fun {A} k hk =>
     ⟨(key A k hk).choose, (key A k hk).choose_spec⟩
+
+/-- **Two conflations with the same third term have a common pullback.** Given conflations
+`K ↪ A ↠ Z` and `K' ↪ B ↠ Z`, the pullback `W` of the two deflations is the middle term of
+conflations `K ↪ W ↠ B` and `K' ↪ W ↠ A`. -/
+theorem exists_conflation_of_common_target {K A Z K' B : C} {i : K ⟶ A} {p : A ⟶ Z}
+    {w : i ≫ p = 0} (h : E.Conflation (ShortComplex.mk i p w)) {i' : K' ⟶ B} {p' : B ⟶ Z}
+    {w' : i' ≫ p' = 0} (h' : E.Conflation (ShortComplex.mk i' p' w')) :
+    ∃ (W : C) (a : W ⟶ A) (b : W ⟶ B) (j : K ⟶ W) (j' : K' ⟶ W) (hj : j ≫ b = 0)
+      (hj' : j' ≫ a = 0), IsPullback a b p p' ∧ E.Conflation (ShortComplex.mk j b hj) ∧
+        E.Conflation (ShortComplex.mk j' a hj') := by
+  have : HasPullback p p' := E.hasPullbacks_deflations.hasPullback p' (E.isDeflation_g h)
+  have sq := IsPullback.of_hasPullback p p'
+  have h₁ := E.conflation_baseChange h sq
+  have h₂ := E.conflation_baseChange h' sq.flip
+  rw [baseChange_def] at h₁ h₂
+  exact ⟨_, _, _, _, _, _, _, sq, h₁, h₂⟩
 
 /-- **The cokernel of a composite of inflations.** If `X ⟶ Y ⟶ Z` and `Y ⟶ W ⟶ V` are
 conflations, then the pushout `Q` of the inflation `Y ⟶ W` along the deflation `Y ⟶ Z` is a

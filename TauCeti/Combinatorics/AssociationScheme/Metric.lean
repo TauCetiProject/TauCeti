@@ -9,10 +9,8 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.Combinatorics.AssociationScheme.ClassGraph
 public import TauCeti.Combinatorics.SimpleGraph.Metric
 
-import Mathlib.Algebra.Polynomial.BigOperators
-import Mathlib.Algebra.Polynomial.Degree.Domain
-import Mathlib.Algebra.Polynomial.Degree.Lemmas
-import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Algebra.Polynomial.MultiplicationRecurrence
+import TauCeti.Algebra.Polynomial.Sequence
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -127,45 +125,7 @@ theorem metric_iff_intersectionNumber (h : IsAssocScheme rel) :
 
 /-! ### `P`-polynomial schemes -/
 
-/-- If `p^k_1j = 0` for `k > j + 1`, then `A_1 A_j = ∑_(l ≤ j) p^l_1j A_l + p^(j+1)_1j A_(j+1)`. -/
-private theorem adjMat_one_mul_adjMat (h : IsAssocScheme rel)
-    (hA : ∀ j k : Fin (d + 1), (j : ℕ) + 1 < k → intersectionNumber rel 1 j k = 0)
-    (j k : Fin (d + 1)) (hjk : (k : ℕ) = j + 1) :
-    adjMat rel 1 * adjMat rel j =
-      ∑ l ∈ univ.filter (fun l : Fin (d + 1) => (l : ℕ) ≤ j),
-          intersectionNumber rel 1 j l • adjMat rel l +
-        intersectionNumber rel 1 j k • adjMat rel k := by
-  ext x y
-  simp only [h.adjMat_mul_adjMat_apply, Matrix.add_apply, Matrix.sum_apply, Matrix.smul_apply,
-    adjMat_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, sum_ite_eq, mem_filter, mem_univ,
-    true_and]
-  rcases lt_trichotomy (rel x y : ℕ) (j + 1) with hlt | heq | hgt
-  · have hk : rel x y ≠ k := fun hk => by rw [hk] at hlt; omega
-    simp [hk, show (rel x y : ℕ) ≤ j by omega]
-  · have hk : rel x y = k := Fin.ext (by omega)
-    simp [hk, show ¬k ≤ j by rw [Fin.le_def]; omega]
-  · have hk : rel x y ≠ k := fun hk => by rw [hk] at hgt; omega
-    simp [hk, show ¬(rel x y : ℕ) ≤ j by omega, hA j _ hgt]
-
 variable [DecidableEq X]
-
-/-- If `f_k(A_1) = A_k` with `deg f_k = k` for every class `k`, a polynomial of degree at most `n`
-in `A_1` vanishes on every pair of class larger than `n`. -/
-private theorem aeval_apply_eq_zero (h : IsAssocScheme rel) {f : Fin (d + 1) → ℝ[X]}
-    (hf : ∀ k, (f k).natDegree = k ∧ aeval (adjMat rel 1) (f k) = adjMat rel k) :
-    ∀ (n : ℕ) (q : ℝ[X]), q.natDegree ≤ n → ∀ x y, n < (rel x y : ℕ) →
-      aeval (adjMat rel 1) q x y = 0
-  | 0, q, hq, x, y, hxy => by
-    have hne : x ≠ y := fun hxy' => by simp [hxy', h.rel_self] at hxy
-    rw [eq_C_of_natDegree_le_zero hq, aeval_C, Algebra.algebraMap_eq_smul_one, Matrix.smul_apply,
-      Matrix.one_apply_ne hne, smul_zero]
-  | n + 1, q, hq, x, y, hxy => by
-    have hn : n + 1 < d + 1 := by have := (rel x y).isLt; omega
-    set K : Fin (d + 1) := ⟨n + 1, hn⟩
-    have hr := aeval_apply_eq_zero h hf n _ (natDegree_sub_smul_le hq (hf K).1) x y (by omega)
-    have hK : rel x y ≠ K := fun h' => by rw [h'] at hxy; simp [K] at hxy
-    rw [map_sub, map_smul, (hf K).2, Matrix.sub_apply, Matrix.smul_apply, adjMat_apply] at hr
-    simpa [hK] using hr
 
 /-- A `P`-polynomial scheme satisfies the conditions on `p^k_1j` of
 `TauCeti.IsAssocScheme.metric_iff_intersectionNumber`. -/
@@ -182,73 +142,24 @@ private theorem intersectionNumber_of_pPolynomial (h : IsAssocScheme rel)
     h.adjMat_ne_zero j (by rw [← (hf j).2, h0, map_zero])
   have hdeg : ∀ j : Fin (d + 1), (Polynomial.X * f j).natDegree = (j : ℕ) + 1 := fun j => by
     rw [natDegree_X_mul (hfj j), (hf j).1]
-  refine ⟨fun j k hjk => ?_, fun j k hjk => ?_⟩
-  · obtain ⟨x, y, rfl⟩ := h.exists_rel_eq k
-    rw [← h.adjMat_mul_adjMat_apply, ← hmul]
-    exact h.aeval_apply_eq_zero hf (j + 1) _ (hdeg j).le x y hjk
-  · -- `X f_j - c f_(j+1)` has degree at most `j`, for `c` the ratio of leading coefficients.
+  have hzero (j k : Fin (d + 1)) (hle : (j : ℕ) + 1 ≤ k) :
+      intersectionNumber rel 1 j k = 0 ↔ (j : ℕ) + 1 < k := by
     obtain ⟨x, y, rfl⟩ := h.exists_rel_eq k
-    have hr := h.aeval_apply_eq_zero hf j _
-      (natDegree_sub_smul_le (hdeg j).le ((hf (rel x y)).1.trans hjk)) x y (by omega)
-    rw [map_sub, map_smul, hmul, (hf _).2, Matrix.sub_apply, Matrix.smul_apply] at hr
-    simp only [adjMat_apply, ↓reduceIte, smul_eq_mul, mul_one, sub_eq_zero,
-      h.adjMat_mul_adjMat_apply] at hr
-    rw [hr, coeff_X_mul, ← (hf j).1, coeff_natDegree]
-    exact div_ne_zero (leadingCoeff_ne_zero.2 (hfj j)) (leadingCoeff_ne_zero.2 (hfj _))
-
-/-- If `p^k_1j = 0` for `k > j + 1` and `p^(j+1)_1j ≠ 0`, then for every `n` there are polynomials
-`f_l` with `deg f_l = l` and `f_l(A_1) = A_l` for the classes `l ≤ n`. -/
-private theorem exists_pPolynomial_le (h : IsAssocScheme rel)
-    (hA : ∀ j k : Fin (d + 1), (j : ℕ) + 1 < k → intersectionNumber rel 1 j k = 0)
-    (hB : ∀ j k : Fin (d + 1), (k : ℕ) = j + 1 → intersectionNumber rel 1 j k ≠ 0) :
-    ∀ n : ℕ, ∃ f : Fin (d + 1) → ℝ[X], ∀ l : Fin (d + 1), (l : ℕ) ≤ n →
-      (f l).natDegree = l ∧ aeval (adjMat rel 1) (f l) = adjMat rel l
-  | 0 => by
-    classical
-    refine ⟨fun _ => 1, fun l hl => ?_⟩
-    obtain rfl : l = 0 := Fin.ext (by rw [Fin.val_zero]; omega)
-    rw [natDegree_one, map_one, h.adjMat_zero, Fin.val_zero]
-    exact ⟨rfl, rfl⟩
-  | n + 1 => by
-    obtain ⟨f, hf⟩ := exists_pPolynomial_le h hA hB n
-    by_cases hn : n + 1 ≤ d
-    swap
-    · exact ⟨f, fun l hl => hf l (by have := l.isLt; omega)⟩
-    set J : Fin (d + 1) := ⟨n, by omega⟩
-    set K : Fin (d + 1) := ⟨n + 1, by omega⟩
-    set c := intersectionNumber rel 1 J K
-    have hc : c ≠ 0 := hB J K rfl
-    -- `q (A_1) = c A_(n+1)`, where `q = X f_n - ∑_(l ≤ n) p^l_1n f_l` has degree `n + 1`.
-    set q : ℝ[X] := Polynomial.X * f J - ∑ l ∈ univ.filter (fun l : Fin (d + 1) => (l : ℕ) ≤ J),
-      intersectionNumber rel 1 J l • f l
-    have hfJ : f J ≠ 0 := fun h0 => h.adjMat_ne_zero J (by rw [← (hf J le_rfl).2, h0, map_zero])
-    have hfJdeg : (f J).natDegree = n := (hf J le_rfl).1
-    have hq : q.natDegree = n + 1 := by
-      have hsum : (∑ l ∈ univ.filter (fun l : Fin (d + 1) => (l : ℕ) ≤ J),
-          intersectionNumber rel 1 J l • f l).natDegree ≤ n :=
-        natDegree_sum_le_of_forall_le _ _ fun l hl =>
-          (natDegree_smul_le _ _).trans ((hf l (mem_filter.1 hl).2).1.le.trans (mem_filter.1 hl).2)
-      rw [natDegree_sub_eq_left_of_natDegree_lt, natDegree_X_mul hfJ, hfJdeg]
-      rw [natDegree_X_mul hfJ, hfJdeg]
-      omega
-    have haeval : aeval (adjMat rel 1) q = c • adjMat rel K := by
-      have hsum : aeval (adjMat rel 1) (∑ l ∈ univ.filter (fun l : Fin (d + 1) => (l : ℕ) ≤ J),
-          intersectionNumber rel 1 J l • f l) =
-          ∑ l ∈ univ.filter (fun l : Fin (d + 1) => (l : ℕ) ≤ J),
-            intersectionNumber rel 1 J l • adjMat rel l := by
-        rw [map_sum]
-        exact sum_congr rfl fun l hl => by rw [map_smul, (hf l (mem_filter.1 hl).2).2]
-      rw [map_sub, map_mul, aeval_X, (hf J le_rfl).2, h.adjMat_one_mul_adjMat hA J K rfl, hsum,
-        add_sub_cancel_left]
-    refine ⟨fun l => if (l : ℕ) ≤ n then f l else c⁻¹ • q, fun l hl => ?_⟩
-    rcases Nat.lt_or_ge n l with hl' | hl'
-    · obtain rfl : l = K := Fin.ext (by simp only [K]; omega)
-      simp only [K, show ¬n + 1 ≤ n by omega, ↓reduceIte]
-      rw [natDegree_smul _ (inv_ne_zero hc), hq, map_smul, haeval, smul_smul,
-        inv_mul_cancel₀ hc, one_smul]
-      exact ⟨rfl, rfl⟩
-    · simp only [hl', ↓reduceIte]
-      exact hf l hl'
+    let L := Matrix.entryLinearMap ℝ ℝ x y ∘ₗ (aeval (adjMat rel 1)).toLinearMap
+    have hL (i) : L (f i) = if rel x y = i then 1 else 0 := by
+      simp only [L, LinearMap.comp_apply, Matrix.entryLinearMap_apply, AlgHom.toLinearMap_apply,
+        (hf i).2, adjMat_apply]
+    have hp := (degree_eq_natDegree (mul_ne_zero X_ne_zero (hfj j))).trans
+      (congrArg (fun n : ℕ => (n : WithBot ℕ)) (hdeg j))
+    have hz := L.apply_eq_zero_iff_degree_lt (k := rel x y)
+      (fun i _ => by rw [degree_eq_natDegree (hfj i), (hf i).1])
+      (fun i hi => by rw [hL, ite_eq_right hi.ne'])
+      (by rw [hL, ite_eq_left rfl]; exact one_ne_zero)
+      (hp.le.trans (WithBot.coe_le_coe.mpr hle))
+    simpa only [L, LinearMap.comp_apply, Matrix.entryLinearMap_apply, AlgHom.toLinearMap_apply,
+      hmul, h.adjMat_mul_adjMat_apply, hp, Nat.cast_lt] using hz
+  exact ⟨fun j k hjk => (hzero j k hjk.le).2 hjk,
+    fun j k hjk => mt (hzero j k hjk.ge).1 (not_lt_of_ge hjk.le)⟩
 
 /-- **`P`-polynomial schemes.** A scheme has polynomials `f_k` with `deg f_k = k` and
 `f_k(A_1) = A_k` for every class `k` exactly when the intersection numbers `p^k_1j` vanish for
@@ -259,8 +170,7 @@ theorem pPolynomial_iff_intersectionNumber (h : IsAssocScheme rel) :
       (∀ j k : Fin (d + 1), (j : ℕ) + 1 < k → intersectionNumber rel 1 j k = 0) ∧
         ∀ j k : Fin (d + 1), (k : ℕ) = j + 1 → intersectionNumber rel 1 j k ≠ 0 := by
   refine ⟨fun ⟨f, hf⟩ => h.intersectionNumber_of_pPolynomial hf, fun ⟨hA, hB⟩ => ?_⟩
-  obtain ⟨f, hf⟩ := h.exists_pPolynomial_le hA hB d
-  exact ⟨f, fun k => hf k (by have := k.isLt; omega)⟩
+  exact exists_aeval_of_mul_recurrence h.adjMat_zero (fun j _ => h.adjMat_mul_adjMat 1 j) hA hB
 
 /-- **Metric and `P`-polynomial schemes** (Brouwer–Haemers, Theorem 11.6.1). The class of every
 pair of a scheme is its distance in the class graph of class `1` exactly when there are real

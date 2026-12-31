@@ -163,6 +163,22 @@ theorem stripMeasure_Icc_prod_Icc (a b : ℝ) :
     Real.volume_Icc, Real.volume_Icc]
   simp
 
+/-- A function in `Lᵖ` on the strip lies in `L^q` on `{|s| < R}` for `q ≤ p`, since this set has
+finite measure. -/
+theorem memLp_indicator_abs_fst_lt {E : Type*} [NormedAddCommGroup E] {p q : ℝ≥0∞}
+    (hqp : q ≤ p) {f : ℝ × ℝ → E} (hf : MemLp f p stripMeasure) (R : ℝ) :
+    MemLp ({z : ℝ × ℝ | R ≤ |z.1|}ᶜ.indicator f) q stripMeasure := by
+  have hA : MeasurableSet {z : ℝ × ℝ | R ≤ |z.1|}ᶜ := (measurableSet_le measurable_const
+    (continuous_abs.measurable.comp measurable_fst)).compl
+  have hA_fin : stripMeasure {z : ℝ × ℝ | R ≤ |z.1|}ᶜ ≠ ∞ := by
+    rw [Measure.restrict_apply hA]
+    refine ((measure_mono (t := Icc (-R) R ×ˢ Icc (0 : ℝ) 1) fun z hz ↦ ?_).trans_lt
+      (isCompact_Icc.prod isCompact_Icc).measure_lt_top).ne
+    have h : |z.1| < R := not_le.1 hz.1
+    exact ⟨abs_le.1 h.le, hz.2.2⟩
+  exact (hf.indicator hA.nullMeasurableSet).mono_exponent_of_measure_support_ne_top
+    (fun z hz ↦ indicator_of_notMem hz _) hA_fin hqp
+
 /-- **A function supported in a window of width `2` has `Lᵖ` norm at most `2 c`.** If `f` vanishes
 almost everywhere on the strip outside the window `[a - 1, a + 1] × [0, 1]`, of area `2`, and is
 bounded by `c` almost everywhere, then its `Lᵖ` norm on the strip is at most `2 c` for every

@@ -326,7 +326,6 @@ theorem
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ LG) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight)
         →L[ℝ] W1p V thricePuncturedSphereReal cylindricalWeight p,
@@ -424,7 +423,7 @@ theorem
     (hux.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _))
     (hvx.mono fun s hs t ht ↦ hval (hs t ht) (norm_nonneg _))
     (hvx.mono fun s hs t ht ↦ hder (hs t ht) (norm_nonneg _))
-    huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ hR
+    huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ hR
     (fun k ↦ (hw k).of_le (by norm_num)) hwF hwj hwlim
 
 /-- **Floer pairs of pants converging to a broken pair of pants are glued solutions, for regular
@@ -522,7 +521,6 @@ theorem
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ LG) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {Qu : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
       W1p V thricePuncturedSphereReal cylindricalWeight p}
@@ -633,7 +631,7 @@ theorem
         isWeight_cylindricalWeight.pos
         (ω.contDiffOn_uncurry_floerZerothOrder isOpen_thricePuncturedSphereReal hJ₁ hKs₂
           hKt₂).continuousOn)
-      hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ hR hw hwF hwK hAwxp hAwy hwu hdwu hwv
+      hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ hR hw hwF hwK hAwxp hAwy hwu hdwu hwv
       hdwv⟩
 
 end TauCeti.SymplecticForm

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.Conformal.Decay
 import TauCeti.Analysis.Sobolev.Conformal.WeakJet
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.SobolevConvergence
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.Plane.Truncation
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
@@ -189,9 +190,10 @@ theorem exists_hasStrictFDerivAt_eventually_eq_zero_iff (hp : 2 < p) (hpt : p �
       ∀ᶠ ξ in 𝓝 0, S ξ = 0 ↔ ω.IsFloerPlane K J B x
         (fun z ↦ w z + continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) := by
-    simpa only [hJeq (T₀, t) le_rfl] using hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
-  obtain ⟨E, hE⟩ := exists_forall_mem_floerPlanes hKH hH hB hJt hJeq hL hnd hKs hKt hJ
+  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) :=
+    ω.tames_endStructure_of_eq (fun z ↦ hJt z x hx) hJeq t
+  obtain ⟨E, hE⟩ := exists_forall_mem_floerPlanes hKH hH hB hJt hJeq
+    (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
   obtain ⟨C₀, hC₀⟩ :=
     exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPlanes hKH hH hB hJet
       hJeq hL hnd hKs hKt hJ (hE x w (hw.mono (subset_of_mem_nhdsSet hB₀B)))
@@ -325,16 +327,18 @@ theorem eventually_nhds_floerPlaneSpace_exists_eq_add_continuousValue (hp : 2 < 
         ∀ z, u.val z = w.val z +
           continuousValue p hasBoundedGeometry_cylindricalWeight ξ z := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) := by
-    simpa only [hJeq (T₀, t) le_rfl] using hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
-  obtain ⟨E, hE⟩ := IsFloerPlane.exists_forall_mem_floerPlanes hKH hH hB hJt hJeq hL hnd hKs hKt hJ
+  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) :=
+    ω.tames_endStructure_of_eq (fun z ↦ hJt z x hx) hJeq t
+  obtain ⟨E, hE⟩ := IsFloerPlane.exists_forall_mem_floerPlanes hKH hH hB hJt hJeq
+    (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
   have hconv : TendstoLocallyUniformly (fun u : ω.floerPlaneSpace K J B x ↦ ⇑u.val) w.val (𝓝 w) :=
     ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 (continuous_subtypeVal.tendsto w)
   have hdconv := IsFloerPlane.tendstoLocallyUniformly_fderiv hKH hH hB hJt hJeq hKs hKt hJ
-    isFloerPlane_val (isFloerPlane_val w).contDiff fun z ↦ hconv.tendsto_at z
-  have hsob := eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlanes hKH hH hB
-    hJet hJeq hL hnd hKs hKt hJ (hE x _ (isFloerPlane_val w))
-    (fun u ↦ hE x _ (isFloerPlane_val u)) hconv hdconv p hpt
+    isFloerPlane_val fun z ↦ hconv.tendsto_at z
+  have hsob := eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlanes
+    (K := fun _ : Unit ↦ K) (J := fun _ ↦ J) (fun _ ↦ hKH) hH hB hJet (fun _ ↦ hJeq) hL hnd
+    (fun _ ↦ hKs) (fun _ ↦ hKt) (fun _ ↦ hJ) (c₀ := ()) (hE x _ (isFloerPlane_val w))
+    (c := fun _ ↦ ()) (fun u ↦ hE x _ (isFloerPlane_val u)) hconv hdconv p hpt
   have hsm (u : ω.floerPlaneSpace K J B x) : ContDiff ℝ 2 u.val :=
     ((isFloerPlane_val u).contDiff_of_contDiff (hKs.of_le (by simp)) (hKt.of_le (by simp))
       hJ).of_le (hle (n := 2))
