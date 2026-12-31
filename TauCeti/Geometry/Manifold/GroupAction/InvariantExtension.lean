@@ -149,15 +149,15 @@ theorem exists_contMDiff_smul_invariant_comp_eq {i : S → M} (hi : IsSmoothEmbe
   -- Average against a right Haar measure `ν`.
   set ν : Measure G := (Measure.haar : Measure G).inv
   set D : M → ℝ := fun x ↦ ∫ a, β (a • x) ∂ν
-  have hD : ContMDiff J 𝓘(ℝ) k D :=
-    (TauCeti.contMDiff_integral_smul (IG := IG) ν hβs hβK).of_le (mod_cast le_top)
+  have hβk : ContMDiff J 𝓘(ℝ) k β := hβs.of_le (mod_cast le_top)
+  have hD : ContMDiff J 𝓘(ℝ) k D := TauCeti.contMDiff_integral_smul (IG := IG) ν hβk hβK
   have hDpos (x : M) : 0 < D x := by
     obtain ⟨z, hz, hβz⟩ := hβpos x
     obtain ⟨a, rfl⟩ : z ∈ orbit G x := Quotient.exact hz
     exact TauCeti.integral_smul_pos ν hβs.continuous hβ0 hβK hβz
   refine ⟨fun x ↦ (D x)⁻¹ • ∫ a, β (a • x) • F₀ (a • x) ∂ν,
     (hD.inv₀ fun x ↦ (hDpos x).ne').smul
-      (TauCeti.contMDiff_integral_smul_smul (IG := IG) ν hβs hβK hF₀),
+      (TauCeti.contMDiff_integral_smul_smul (IG := IG) ν hβk hβK hF₀),
     fun b x ↦ ?_, funext fun s ↦ ?_⟩
   · -- Right invariance of the Haar measure `ν`.
     simp only [D, TauCeti.integral_smul_smul_eq ν β b x,

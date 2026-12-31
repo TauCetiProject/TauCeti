@@ -35,8 +35,8 @@ vector space, such a cutoff around `0` keeps a linear image `χ v • A v` in a 
 
 The cutoffs come from averages `x ↦ ∫ β (a • x) da` along the orbits, against a right-invariant
 measure on `G`, of a smooth function `β` whose support meets the preimage of every compact set of
-orbits in a compact set. Such averages are smooth (`TauCeti.contMDiff_integral_smul`, and
-`TauCeti.contMDiff_integral_smul_smul` for averages of vector-valued maps weighted by `β`),
+orbits in a compact set. Such averages are `C^k` if `β` is (`TauCeti.contMDiff_integral_smul`, and
+`TauCeti.contMDiff_integral_smul_smul` for averages of `C^k` vector-valued maps weighted by `β`),
 invariant (`TauCeti.integral_smul_smul_eq`), and, for `β ≥ 0`, positive at the points whose orbit
 meets the set where `β` is nonzero (`TauCeti.integral_smul_pos`).
 
@@ -74,9 +74,9 @@ variable {E' EG V H' HG M G : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] 
 
 include IG in
 /-- **Bruhat-weighted orbit averages are smooth.** For a smooth proper action, an average
-`x ↦ ∫ β (a • x) • φ (a • x) da` of a `C^k` map `φ` along the orbits, weighted by a smooth `β` whose
+`x ↦ ∫ β (a • x) • φ (a • x) da` of a `C^k` map `φ` along the orbits, weighted by a `C^k` `β` whose
 support meets the preimage of every compact set of orbits in a compact set, is `C^k`. -/
-theorem contMDiff_integral_smul_smul {β : M → ℝ} (hβs : ContMDiff J 𝓘(ℝ) ∞ β)
+theorem contMDiff_integral_smul_smul {β : M → ℝ} (hβs : ContMDiff J 𝓘(ℝ) k β)
     (hβ : ∀ ⦃L : Set (orbitRel.Quotient G M)⦄, IsCompact L →
       IsCompact (tsupport β ∩ Quotient.mk (orbitRel G M) ⁻¹' L))
     {φ : M → V} (hφ : ContMDiff J 𝓘(ℝ, V) k φ) :
@@ -90,19 +90,19 @@ theorem contMDiff_integral_smul_smul {β : M → ℝ} (hβs : ContMDiff J 𝓘(�
   intro x₀
   obtain ⟨K, hK, hKx⟩ := ProperSMul.exists_isCompact_eventually_forall_notMem_eq_zero hβ x₀
   refine hK.contMDiffAt_parametric_integral hK.measure_lt_top.ne
-    (fun a _ ↦ (((hβs.comp hsmul).of_le hk).smul (hφ.comp (hsmul.of_le hk))).contMDiffAt) ?_
+    (fun a _ ↦ ((hβs.comp (hsmul.of_le hk)).smul (hφ.comp (hsmul.of_le hk))).contMDiffAt) ?_
   filter_upwards [hKx] with x hx a ha
   simp [hx a ha]
 
 include IG in
 /-- **Orbit averages are smooth.** For a smooth proper action, the average `x ↦ ∫ β (a • x) da`
-along the orbits of a smooth function `β` whose support meets the preimage of every compact set of
-orbits in a compact set is smooth. -/
-theorem contMDiff_integral_smul {β : M → ℝ} (hβs : ContMDiff J 𝓘(ℝ) ∞ β)
+along the orbits of a `C^k` function `β` whose support meets the preimage of every compact set of
+orbits in a compact set is `C^k`. -/
+theorem contMDiff_integral_smul {β : M → ℝ} (hβs : ContMDiff J 𝓘(ℝ) k β)
     (hβ : ∀ ⦃L : Set (orbitRel.Quotient G M)⦄, IsCompact L →
       IsCompact (tsupport β ∩ Quotient.mk (orbitRel G M) ⁻¹' L)) :
-    ContMDiff J 𝓘(ℝ) ∞ fun x ↦ ∫ a, β (a • x) ∂ν := by
-  simpa using contMDiff_integral_smul_smul (IG := IG) (k := ⊤) ν hβs hβ
+    ContMDiff J 𝓘(ℝ) k fun x ↦ ∫ a, β (a • x) ∂ν := by
+  simpa using contMDiff_integral_smul_smul (IG := IG) ν hβs hβ
     (contMDiff_const (c := (1 : ℝ)))
 
 end ProperAction
@@ -141,7 +141,7 @@ private theorem exists_contMDiff_smul_invariant_pos {C W : Set M} (hC : IsCompac
       IsCompact (tsupport ρ ∩ Quotient.mk (orbitRel G M) ⁻¹' L) :=
     hρc.isCompact.inter_right (hL.isClosed.preimage continuous_quotient_mk')
   set ν : Measure G := (Measure.haar : Measure G).inv
-  refine ⟨fun x ↦ ∫ a, ρ (a • x) ∂ν, contMDiff_integral_smul (IG := IG) ν hρs hρL,
+  refine ⟨fun x ↦ ∫ a, ρ (a • x) ∂ν, contMDiff_integral_smul (IG := IG) (k := ⊤) ν hρs hρL,
     integral_smul_smul_eq ν ρ, fun x hx ↦ integral_smul_pos ν hρs.continuous (fun x ↦ (hρI x).1)
       hρL (a := 1) (by simp [hρ1.self_of_nhdsSet x hx]), fun x hx ↦ ?_⟩
   -- Where the average is not zero, `ρ` is not zero at some translate, which lies in `W`.
