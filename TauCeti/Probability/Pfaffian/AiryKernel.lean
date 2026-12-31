@@ -164,6 +164,6 @@ theorem measurable_goeAiryKernel (σ τ : Fin 2) :
     Measurable fun p : ℝ × ℝ ↦ goeAiryKernel p.1 p.2 σ τ := by
   rw [goeAiryKernel_eq_tailSkewKernel]
   have h := Real.differentiable_airyAi.continuous.measurable
-  exact measurable_tailSkewKernel h h 1 σ τ
+  exact h.tailSkewKernel h 1 σ τ
 
 end TauCeti

@@ -11,7 +11,6 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.MeanPrimitive
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Joint
@@ -55,7 +54,7 @@ one; in the limit `f = g = Ai` and `γ = 1`, which gives the matrix Airy kernel
   in the first variable.
 * `TauCeti.tailSkewKernel_transpose`: the kernel is skew, for differentiable `f` and `g` which decay
   superexponentially together with their derivatives.
-* `TauCeti.measurable_tailSkewKernel`: for measurable `f` and `g` the entries are measurable.
+* `Measurable.tailSkewKernel`: for measurable `f` and `g` the entries are measurable.
 * `TauCeti.tendstoLocallyUniformly_tailSkewKernel_of_ne`: if `F n → f` and `G n → g`, each with a
   common exponential tail of positive rate, and `γ n → γ`, then the entries of the kernels other
   than the upper left one converge locally uniformly. The two rates may be different.
@@ -248,16 +247,10 @@ end Entries
 
 /-- For measurable `f` and `g` the entries of the matrix kernel are measurable. Neither decay of
 `f` and `g` nor regularity of their derivatives is needed. -/
-theorem measurable_tailSkewKernel (hf : Measurable f) (hg : Measurable g) (γ : ℝ) (σ τ : Fin 2) :
-    Measurable fun p : ℝ × ℝ ↦ tailSkewKernel f g γ p.1 p.2 σ τ := by
-  have hT {u : ℝ → ℝ} (hu : Measurable u) : Measurable fun s ↦ ∫ t in Ioi s, u t := by
-    have h (s : ℝ) : ∫ t in Ioi s, u t = ∫ x in Ioi 0, u (x + s) := by
-      rw [integral_comp_add_right_Ioi u, zero_add]
-    simp only [h]
-    exact (StronglyMeasurable.integral_prod_right' (f := fun p : ℝ × ℝ ↦ u (p.2 + p.1))
-      (Measurable.stronglyMeasurable (by fun_prop))).measurable
-  have hF := hT hf
-  have hG := hT hg
+protected theorem _root_.Measurable.tailSkewKernel (hf : Measurable f) (hg : Measurable g) (γ : ℝ)
+    (σ τ : Fin 2) : Measurable fun p : ℝ × ℝ ↦ tailSkewKernel f g γ p.1 p.2 σ τ := by
+  have hF := (hf.stronglyMeasurable.integral_Ioi (μ := volume)).measurable
+  have hG := (hg.stronglyMeasurable.integral_Ioi (μ := volume)).measurable
   have h01 : Measurable fun p : ℝ × ℝ ↦ tailSkewKernel f g γ p.1 p.2 0 1 := by
     simp only [tailSkewKernel_apply_zero_one]
     exact (((hg.inner_tailTranslate_tailTranslate hf).add
