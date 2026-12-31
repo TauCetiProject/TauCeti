@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.GaussianSum.Basic
 import TauCeti.Analysis.Normed.Module.GaussianSum.WeakTwo
 import TauCeti.Probability.Distributions.Gaussian.Contraction
 import TauCeti.MeasureTheory.Function.LpSeminorm.TailComparison
+import TauCeti.MeasureTheory.Measure.Tail
 
 /-!
 # Gaussian covariance comparison for symmetric convex sets

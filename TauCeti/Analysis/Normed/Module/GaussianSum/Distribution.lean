@@ -11,6 +11,7 @@ import TauCeti.Analysis.Normed.Module.GaussianSum.WeakTwo
 import TauCeti.Probability.IdentDistrib.Dual
 import TauCeti.Probability.RandomSums.Norm.Orthogonal
 import TauCeti.MeasureTheory.Function.LpSeminorm.TailComparison
+import TauCeti.MeasureTheory.Measure.Tail
 
 /-!
 # Scalar projections and the laws of Gaussian sums
