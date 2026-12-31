@@ -73,14 +73,14 @@ private theorem surjective_pi_comp_mfderiv {y : M'} {α : Fin r → TangentSpace
     (hlin : LinearIndependent 𝕜 α) (hα : ∀ v, v ∈ D (f y) ↔ ∀ j, α j v = 0)
     (htr : (mfderiv I' I f y).range ⊔ D (f y) = ⊤) :
     Surjective (ContinuousLinearMap.pi fun j ↦ (α j).comp (mfderiv I' I f y)) := by
-  -- The independent covectors are jointly surjective, and they vanish on `D (f y)`, so they
-  -- already map the image of `df_y` onto `𝕜ʳ`.
-  intro c
-  obtain ⟨w, rfl⟩ := hlin.continuousLinearMap_pi_surjective c
-  have hw : w ∈ (mfderiv I' I f y).range ⊔ D (f y) := htr ▸ Submodule.mem_top
-  obtain ⟨_, ⟨v, rfl⟩, d, hd, rfl⟩ := Submodule.mem_sup.1 hw
-  refine ⟨v, funext fun j ↦ ?_⟩
-  simp [(hα d).1 hd j]
+  -- The independent covectors are jointly surjective with kernel `D (f y)`, so they map a subspace
+  -- onto `𝕜ʳ` as soon as it spans together with `D (f y)`.
+  have hker : (ContinuousLinearMap.pi α).ker = D (f y) := by
+    ext v
+    simp [hα, funext_iff]
+  have hmap := (LinearMap.map_eq_top_iff (LinearMap.range_eq_top.2
+    hlin.continuousLinearMap_pi_surjective)).2 (hker.symm ▸ htr)
+  exact LinearMap.range_eq_top.1 ((LinearMap.range_comp _ _).trans hmap)
 
 variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 E'] [IsManifold I 1 M]
   [IsManifold I' 1 M'] [IsManifold I (n + 1) M] [IsManifold I' (n + 1) M']

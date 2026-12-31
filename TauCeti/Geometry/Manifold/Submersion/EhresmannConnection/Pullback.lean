@@ -169,14 +169,15 @@ theorem isCompl_pullback_ker_mfderiv_fst :
   have hn0 : n ≠ 0 := ne_of_gt (zero_lt_one.trans_le hn)
   have hi := isSmoothEmbedding_coe_transverseFiberProduct hn hu hπ htrans
   intro p
-  refine ⟨Submodule.disjoint_def.2 fun ξ hξ hξ₀ ↦ ?_, Submodule.codisjoint_iff_exists_add_eq.2
-    fun ξ ↦ ?_⟩
+  refine ⟨Submodule.disjoint_def.2 fun ξ hξ hξ₀ ↦ ?_, Submodule.map_eq_range_iff.1
+    (LinearMap.map_le_range.antisymm ?_)⟩
   · -- A horizontal vector with vertical second component has both components zero.
     have hw := (hD.isEhresmannConnectionHom_pullback hn hu hπ).mfderiv_mem_ker
       ((contMDiff_fst.comp hi.contMDiff).mdifferentiable hn0 p) (hD.mdifferentiable _) hξ₀
     exact eq_zero_of_mfderiv_transverseFiberProduct hn hu hπ htrans p ξ
       hξ₀ (Submodule.disjoint_def.1 (hD.isCompl_ker p.val.2).disjoint _ hξ hw)
-  · -- Lift the first component horizontally and subtract.
+  · -- The horizontal lift of the first component of `ξ` has the same first component as `ξ`.
+    rintro _ ⟨ξ, rfl⟩
     obtain ⟨η, hη₁, hη₂⟩ := exists_mfderiv_eq_of_transverseFiberProduct hn hu hπ htrans p
       (mfderiv 𝓘(ℝ, Fin (finrank ℝ F' + finrank ℝ E - finrank ℝ F) → ℝ) J'
         (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.1) p ξ)
@@ -185,10 +186,9 @@ theorem isCompl_pullback_ker_mfderiv_fst :
           (fun q : {p : B' × P // u p.1 = π p.2} ↦ q.val.1) p ξ))))
       (by rw [hD.mfderiv_horizontalLift, tangentSpaceCast_trans p.prop p.prop.symm,
         tangentSpaceCast_self])
-    refine ⟨η, ξ - η, ?_, ?_, add_sub_cancel η ξ⟩
-    · rw [mem_pullback_iff, hη₂]
-      exact Subtype.prop _
-    · exact LinearMap.mem_ker.2 ((map_sub _ ξ η).trans (sub_eq_zero.2 hη₁.symm))
+    refine ⟨η, ?_, hη₁⟩
+    rw [SetLike.mem_coe, mem_pullback_iff, hη₂]
+    exact Subtype.prop _
 
 /-- **The pullback connection.** If `D` is a `C^m` Ehresmann connection on `π : P → B`, and `u`
 and `π` are `C^n` with `m + 1 ≤ n`, then the pullback connection `u^* D` is a `C^m` Ehresmann
@@ -225,11 +225,9 @@ theorem isEhresmannConnection_pullback (hmn : m + 1 ≤ n) :
         (finrank ℝ E - finrank ℝ F) = finrank ℝ F' by omega] at h
     -- The image of the differential of the second projection contains the vertical space.
     refine eq_top_iff.2 (((hD.isCompl_ker q.val.2).sup_eq_top.symm.trans_le
-      (sup_le_sup_left (fun w hw ↦ ?_) _)).trans_eq (sup_comm _ _))
+      (sup_le_sup_left ?_ _)).trans_eq (sup_comm _ _))
     rw [range_mfderiv_snd_transverseFiberProduct hn hu hπ htrans q]
-    refine Submodule.mem_comap.2 ⟨0, ?_⟩
-    have hw₀ : mfderiv I J π q.val.2 w = 0 := LinearMap.mem_ker.1 hw
-    rw [map_zero, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, hw₀, map_zero]
+    exact (LinearMap.ker_le_ker_comp _ _).trans (LinearMap.ker_le_comap _)
 
 section UniversalProperty
 
