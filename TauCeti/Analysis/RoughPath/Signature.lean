@@ -45,8 +45,8 @@ smallest one.
 * `TauCeti.RoughPath.hasPartitionLimit_sigCoord_cons_control`: convergence of the defining Young
   integral over partitions.
 * `TauCeti.RoughPath.sigCoord_chen_control`: Chen's identity.
-* `TauCeti.RoughPath.sigCoord_eq_iteratedIntegral`: the signature of a path with continuous
-  derivative.
+* `TauCeti.RoughPath.sigCoord_eq_iteratedIntegral`: the signature for a word whose coordinates
+  have continuous derivatives.
 
 ## References
 
@@ -235,33 +235,37 @@ theorem sigCoord_chen_control (hα : 1 / 2 < α)
 
 end Control
 
-/-- **The signature of a path with continuous derivative.** Let the coordinates of `X` be
-continuous on `[s, t]` with derivatives `κ i` on `(s, t)`, where `κ i` is continuous on `[s, t]`.
-Then the signature coordinates of `X` over `[s, t]` are the iterated Riemann integrals of the `κ i`.
+/-- For each letter `i` in `w`, suppose the coordinate `X · i` is continuous on `[s, t]` with
+derivative `κ i` on `(s, t)`, where `κ i` is continuous on `[s, t]`. Then the signature coordinate
+for `w` over `[s, t]` is the iterated Riemann integral of these derivatives.
 Since `iteratedIntegral` attaches the first letter to the variable farthest from its first
 endpoint, the word is integrated from `t` to `s`, which gives one sign for each letter. -/
 theorem sigCoord_eq_iteratedIntegral {X : ℝ → Vec d} {κ : Fin d → ℝ → ℝ} {s t : ℝ} (hst : s ≤ t)
-    (hXc : ∀ i, ContinuousOn (fun r ↦ X r i) (Icc s t))
-    (hX : ∀ i, ∀ r ∈ Ioo s t, HasDerivAt (fun r ↦ X r i) (κ i r) r)
-    (hκ : ∀ i, ContinuousOn (κ i) (Icc s t)) (w : List (Fin d)) :
+    (w : List (Fin d))
+    (hXc : ∀ i ∈ w, ContinuousOn (fun r ↦ X r i) (Icc s t))
+    (hX : ∀ i ∈ w, ∀ r ∈ Ioo s t, HasDerivAt (fun r ↦ X r i) (κ i r) r)
+    (hκ : ∀ i ∈ w, ContinuousOn (κ i) (Icc s t)) :
     sigCoord X w s t = (-1) ^ w.length * iteratedIntegral κ t s w := by
   induction w generalizing s with
   | nil => simp
   | cons i w ih =>
+    obtain ⟨hXci, hXcw⟩ := List.forall_mem_cons.mp hXc
+    obtain ⟨hXi, hXw⟩ := List.forall_mem_cons.mp hX
+    obtain ⟨hκi, hκw⟩ := List.forall_mem_cons.mp hκ
     have hw : EqOn (fun r ↦ sigCoord X w r t)
         (fun r ↦ (-1) ^ w.length * iteratedIntegral κ t r w) (Icc s t) := fun r hr ↦
-      ih hr.2 (fun i ↦ (hXc i).mono (Icc_subset_Icc_left hr.1))
-        (fun i q hq ↦ hX i q ⟨hr.1.trans_lt hq.1, hq.2⟩)
-        (fun i ↦ (hκ i).mono (Icc_subset_Icc_left hr.1))
+      ih hr.2 (fun j hj ↦ (hXcw j hj).mono (Icc_subset_Icc_left hr.1))
+        (fun j hj q hq ↦ hXw j hj q ⟨hr.1.trans_lt hq.1, hq.2⟩)
+        (fun j hj ↦ (hκw j hj).mono (Icc_subset_Icc_left hr.1))
     have hI : ContinuousOn (fun r ↦ iteratedIntegral κ t r w) (Icc s t) :=
-      continuousOn_iteratedIntegral ordConnected_Icc
-        (fun j ↦ (hκ j).locallyIntegrableOn measurableSet_Icc) w
+      continuousOn_iteratedIntegral ordConnected_Icc w
+        (fun j hj ↦ (hκw j hj).locallyIntegrableOn measurableSet_Icc)
     have hY : ContinuousOn (fun r ↦ sigCoord X w r t • ContinuousLinearMap.id ℝ ℝ) (Icc s t) :=
       ((continuousOn_const.mul hI).congr hw).smul continuousOn_const
     rw [sigCoord_cons]
     calc
       _ = ∫ r in s..t, (sigCoord X w r t • ContinuousLinearMap.id ℝ ℝ) (κ i r) :=
-        youngIntegral_eq_intervalIntegral_of_hasDerivAt hst (hXc i) (hX i) (hκ i) hY
+        youngIntegral_eq_intervalIntegral_of_hasDerivAt hst hXci hXi hκi hY
       _ = (-1) ^ w.length * ∫ r in s..t, κ i r * iteratedIntegral κ t r w := by
         rw [← intervalIntegral.integral_const_mul]
         refine intervalIntegral.integral_congr fun r hr ↦ ?_
