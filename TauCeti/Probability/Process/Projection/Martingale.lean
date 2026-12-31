@@ -20,13 +20,16 @@ at a predictable time `τ` is best predicted, just before `τ`, by its left valu
 of projections: for every time `t`, the predictable projection of `M 1_{[⊥, t]}` is `M₋ 1_{[⊥, t]}`,
 where `M₋` is the left-limit process (`MeasureTheory.leftLimProcess`). The predictable projection of
 `M` itself is `M₋` if the variables `M_τ 1_{τ < ∞}` are integrable at the predictable times `τ`,
-and in particular if time has a largest element. The optional projection of an adapted càdlàg
-process is the process itself, so the two projections of a martingale differ by its jumps.
+and in particular if time has a largest element. The process `M 1_{[⊥, t]}` is optional and its
+values at the stopping times are integrable, so it is its own optional projection. Hence the two
+projections of `M 1_{[⊥, t]}` differ by the jumps of `M` on `[⊥, t]`.
 
-If `M` is predictable, then it is its own predictable projection. By uniqueness of the projection,
-`M = M₋` up to indistinguishability: a predictable càdlàg martingale has no jumps. This is why the
-martingale part of a decomposition into a martingale and a predictable process is unique up to a
-martingale without jumps.
+If `M` is predictable, then `M 1_{[⊥, t]}` is its own predictable projection, for every time `t`. By
+uniqueness of the projection, `M = M₋` on every interval `[⊥, t]`, hence at all times, up to
+indistinguishability: a predictable càdlàg martingale has no jumps. This is why the martingale part
+of a decomposition into a martingale and a predictable process is unique up to a martingale without
+jumps. The restriction to `[⊥, t]` matters: the variables `M_τ 1_{τ < ∞}` need not be integrable,
+and `M` itself need not be its own projection.
 
 The filtration is arbitrary: it need be neither right-continuous nor complete. Time is a
 conditionally complete linear order with a least element and a second-countable order topology. It
@@ -143,7 +146,7 @@ theorem indist_leftLimProcess_of_isStronglyPredictable (hM : Martingale M 𝓕 P
     (hpred : IsStronglyPredictable 𝓕 M) (hc : ∀ ω, IsCadlag (M · ω)) :
     M ≡ᵐ[P] leftLimProcess M := by
   borelize ι
-  -- on `[⊥, t]`, both processes are predictable projections of `M`
+  -- on `[⊥, t]`, both processes are predictable projections of `M 1_{[⊥, t]}`
   have key (t : ι) : (Iic t).indicator M ≡ᵐ[P] (Iic t).indicator (leftLimProcess M) :=
     IsPredictableProjection.indist
       ((ProjectionSetting.isCompatible_predictable 𝓕).isProjection_self (fun _ _ ↦ inferInstance)
