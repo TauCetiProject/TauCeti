@@ -254,6 +254,25 @@ theorem rowLen_lt_of_rimHookRows_eq_Icc (hab : μ.rimHookRows ν = Finset.Icc a 
     (hai : a ≤ i) (hib : i ≤ b) : ν.rowLen i < μ.rowLen i :=
   mem_rimHookRows.mp (by rw [hab]; exact Finset.mem_Icc.mpr ⟨hai, hib⟩)
 
+/-- **A rim hook from its rows.**  A sub-diagram `ν ≤ μ` whose skew shape meets exactly the
+nonempty interval of rows `a, …, b`, and in which row `i + 1` of `μ` ends one column past row `i`
+of `ν` for `a ≤ i < b`, makes `μ / ν` a rim hook. -/
+theorem IsRimHook.of_rimHookRows_eq_Icc (hle : ν ≤ μ) (hab : μ.rimHookRows ν = Finset.Icc a b)
+    (hab' : a ≤ b) (hstep : ∀ i, a ≤ i → i < b → μ.rowLen (i + 1) = ν.rowLen i + 1) :
+    IsRimHook μ ν where
+  le := hle
+  ne h := (rowLen_lt_of_rimHookRows_eq_Icc hab le_rfl hab').ne (by rw [h])
+  ordConnected := by
+    have hset : {i | ν.rowLen i < μ.rowLen i} = Set.Icc a b := by
+      ext i
+      simp only [Set.mem_ofPred_eq, ← mem_rimHookRows, hab, Finset.mem_Icc, Set.mem_Icc]
+    rw [hset]
+    exact Set.ordConnected_Icc
+  rowLen_succ i hi hi' := by
+    have hiI := Finset.mem_Icc.mp (hab ▸ mem_rimHookRows.mpr hi)
+    have hiI' := Finset.mem_Icc.mp (hab ▸ mem_rimHookRows.mpr hi')
+    exact hstep i hiI.1 (by omega)
+
 /-! ### The number of cells of a rim hook -/
 
 /-- The telescoping computation behind `YoungDiagram.IsRimHook.card_add_rowLen`, isolated from
@@ -670,20 +689,8 @@ theorem exists_isRimHook_rimHookRows_eq_Icc {s : ℕ} (hν : ν.colLen 0 ≤ r) 
     ext i
     rw [mem_rimHookRows, hμ, (hrows i).1, Finset.mem_Icc]
   have hrim : IsRimHook μ ν :=
-    { le := le_of_forall_rowLen_le fun i => (hμ i).symm ▸ (hrows i).2
-      ne := fun h => by
-        have := (hrows a).1.mpr ⟨le_rfl, haj⟩
-        rw [← hμ, ← h] at this
-        exact lt_irrefl _ this
-      ordConnected := by
-        have hset : {i | ν.rowLen i < μ.rowLen i} = Set.Icc a j := by
-          ext i
-          simp only [Set.mem_ofPred_eq, hμ, (hrows _).1, Set.mem_Icc]
-        rw [hset]
-        exact Set.ordConnected_Icc
-      rowLen_succ := fun i hi hi' => by
-        rw [hμ, (hrows _).1] at hi hi'
-        rw [hμ, hg_mid _ (by omega) hi'.2, Nat.add_sub_cancel] }
+    .of_rimHookRows_eq_Icc (le_of_forall_rowLen_le fun i => (hμ i).symm ▸ (hrows i).2) hμrows haj
+      fun i _ hij => by rw [hμ, hg_mid _ (by omega) (by omega : i + 1 ≤ j), Nat.add_sub_cancel]
   refine ⟨μ, hrim, colLen_zero_ofRowLensFin_le _ _, ?_, a, hμrows⟩
   have hcard := hrim.card_add_betaNumber hμrows hjr
   rw [betaNumber_def, hμ, hg_a] at hcard
@@ -866,19 +873,8 @@ private theorem isRimHook_of_constructed_rowLen (hk : 0 < k) (hℓ : ∀ t, 0 < 
     split_ifs with hi
     · rw [Nat.sub_eq_zero_of_le hi.le]
     · exact rowLen_le_of_le (reversedComposition hℓ).ribbonInner_le_ribbonOuter _
-  refine ⟨⟨hle, fun h => ?_, ?_, fun i hi hi' => ?_⟩, hrows, fun t => ?_⟩
-  · have := rowLen_lt_of_rimHookRows_eq_Icc (i := i0) hrows le_rfl (by omega)
-    rw [h] at this
-    exact lt_irrefl _ this
-  · have hset : {i | ν.rowLen i < μ.rowLen i} = Set.Icc i0 (i0 + k - 1) := by
-      ext i
-      simp only [Set.mem_ofPred_eq, ← mem_rimHookRows, hrows, Finset.mem_Icc, Set.mem_Icc]
-    rw [hset]
-    exact Set.ordConnected_Icc
-  · have hiI : i ∈ Finset.Icc i0 (i0 + k - 1) := hrows ▸ mem_rimHookRows.mpr hi
-    have hiI' : i + 1 ∈ Finset.Icc i0 (i0 + k - 1) := hrows ▸ mem_rimHookRows.mpr hi'
-    rw [Finset.mem_Icc] at hiI hiI'
-    have hidx : i + 1 - i0 = i - i0 + 1 := by omega
+  refine ⟨.of_rimHookRows_eq_Icc hle hrows (by omega) fun i hi hib => ?_, hrows, fun t => ?_⟩
+  · have hidx : i + 1 - i0 = i - i0 + 1 := by omega
     rw [hμ, hν, ite_eq_right (by omega : ¬ i < i0), hidx]
     exact (rowLen_ribbon_reversedComposition hℓ (t := i - i0) (by omega)).2 (by omega)
   · rw [hμ, hν, ite_eq_right (by omega : ¬ i0 + (t : ℕ) < i0), Nat.add_sub_cancel_left,
