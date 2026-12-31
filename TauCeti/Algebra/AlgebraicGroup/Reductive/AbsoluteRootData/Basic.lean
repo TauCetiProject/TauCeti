@@ -73,6 +73,8 @@ its finite Galois group (`TauCeti.AbsoluteRootData.galoisAction_factor`).
   Borel subgroup over `k` containing the torus.
 * `TauCeti.AbsoluteRootData.galoisAction_factor`: the action factors through the Galois group of the
   splitting field.
+* `TauCeti.AbsoluteRootData.continuous_restrictSplittingField`: the restriction to the splitting
+  field is continuous for the Krull topology.
 * `TauCeti.AbsoluteRootData.torusGaloisAction_eq_one_of_split_self`,
   `TauCeti.AbsoluteRootData.galoisAction_eq_one_of_split` and
   `TauCeti.AbsoluteRootData.splittingAction_eq_one_of_split`: the actions are trivial if the torus
@@ -535,6 +537,13 @@ theorem restrictSplittingField_surjective : Function.Surjective D.restrictSplitt
   (AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure k)).comp
     Field.absoluteGaloisGroup.toAlgEquiv.surjective
 
+/-- The restriction to the splitting field is continuous for the Krull topology. -/
+theorem continuous_restrictSplittingField : Continuous D.restrictSplittingField :=
+  -- By definition, the absolute Galois group carries the Krull topology of the automorphisms of the
+  -- algebraic closure, so `toAlgEquiv` is the identity map of one topological space.
+  have hid : Continuous (Field.absoluteGaloisGroup.toAlgEquiv (k := k)) := continuous_id
+  (InfiniteGalois.restrictNormalHom_continuous D.splittingField.toIntermediateField).comp hid
+
 /-- **The absolute Galois automorphisms fixing the splitting field act trivially** on the root datum
 of the torus. -/
 theorem ker_restrictSplittingField_le_ker_torusGaloisAction :
@@ -584,13 +593,8 @@ instance finite_range_galoisAction : Finite D.galoisAction.range :=
 /-- The Galois action on the based root datum has open kernel. -/
 theorem isOpen_ker_galoisAction :
     IsOpen (D.galoisAction.ker : Set (Field.absoluteGaloisGroup k)) := by
-  -- By definition, the absolute Galois group carries the Krull topology of the automorphisms of the
-  -- algebraic closure, so `toAlgEquiv` is the identity map of one topological space.
-  have hid : Continuous (Field.absoluteGaloisGroup.toAlgEquiv (k := k)) := continuous_id
-  have hcont : Continuous D.restrictSplittingField :=
-    (InfiniteGalois.restrictNormalHom_continuous D.splittingField.toIntermediateField).comp hid
   rw [D.galoisAction_factor, ← MonoidHom.comap_ker]
-  exact (isOpen_discrete _).preimage hcont
+  exact (isOpen_discrete _).preimage D.continuous_restrictSplittingField
 
 /-! ### The dual action -/
 
