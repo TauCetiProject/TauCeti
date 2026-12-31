@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Opposite.Mon
-public import TauCeti.CategoryTheory.Monoidal.Opposite.Linear
+public import TauCeti.CategoryTheory.Monoidal.Opposite.Transfer
 public import TauCeti.CategoryTheory.Monoidal.Action.Colimits
 
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import Mathlib.CategoryTheory.Limits.Creates
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 
 /-!
 # Colimits of internal module objects
@@ -414,8 +415,7 @@ instance forgetRightCreatesColimitsOfShape (A : C) [MonObj A]
     [PreservesColimitsOfShape J (tensorRight A)] :
     CreatesColimitsOfShape J
       (Mod.forget (D := Cᴹᵒᵖ) (mop A) ⋙ unmopFunctor C) := by
-  let : PreservesColimitsOfShape J (tensorLeft (mop A)) :=
-    preservesColimitsOfShape_of_natIso (tensorLeftMopIso A).symm
+  have := MonoidalOpposite.preservesColimitsOfShape_tensorLeft (J := J) (mop A)
   infer_instance
 
 /-- Native right modules inherit ambient colimits of shape `J` when tensoring

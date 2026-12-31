@@ -16,7 +16,8 @@ public import Mathlib.CategoryTheory.Monoidal.Closed.Basic
 A supplied right adjoint to the fixed-object action functor represents internal Homs.
 Its counit is evaluation, natural in the target. Evaluation detects equality of
 morphisms into an internal Hom. The transpose of the action unitor is the internal
-endomorphism unit. No rigidity, braiding or semisimplicity is required.
+endomorphism unit, which detects equality of morphisms out of the representing object.
+No rigidity, braiding or semisimplicity is required.
 
 A closed object `A` of a monoidal category `C` gives such an adjunction for the action of `Cᴹᵒᵖ` on
 `C`: `CategoryTheory.MonoidalClosed.actionRightAdjunction`.
@@ -77,6 +78,15 @@ noncomputable def internalEndOne : 𝟙_ C ⟶ R.obj m :=
 @[simp] theorem internalEndOne_eval :
     internalEndOne adj ⊵ₗ m ≫ internalHomEval adj m = (λₗ m).hom := by
   exact (adj.homEquiv _ _).symm_apply_apply _
+
+/-- Morphisms out of the representing object agree when they agree on the unit `𝟙_ C ⟶ R.obj m`. -/
+theorem _root_.CategoryTheory.Adjunction.hom_ext_of_internalEndOne_comp {n : M} {f g : m ⟶ n}
+    (h : internalEndOne adj ≫ R.map f = internalEndOne adj ≫ R.map g) : f = g := by
+  have key (f : m ⟶ n) : (λₗ[C] m).hom ≫ f =
+      (internalEndOne adj ≫ R.map f) ⊵ₗ m ≫ internalHomEval adj n := by
+    rw [comp_actionHomLeft, Category.assoc, internalHomEval_naturality,
+      reassoc_of% internalEndOne_eval adj]
+  rw [← cancel_epi (λₗ[C] m).hom, key, key, h]
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction
 

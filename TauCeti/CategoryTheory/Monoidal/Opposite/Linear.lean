@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Transfer
 public import Mathlib.CategoryTheory.Monoidal.Linear
-public import Mathlib.CategoryTheory.Monoidal.Opposite
+public import TauCeti.CategoryTheory.Monoidal.Opposite.Transfer
 public import TauCeti.CategoryTheory.Semisimple.Basic
 public import TauCeti.CategoryTheory.Simple.Classes
 
@@ -232,14 +232,6 @@ instance monoidalLinear (R : Type w) [Semiring R] [Linear R C] [MonoidalLinear R
 end Monoidal
 
 section Equivalence
-
-/-- The functor `mopFunctor C : C ⥤ Cᴹᵒᵖ` is an equivalence. -/
-instance : (mopFunctor C).IsEquivalence :=
-  (mopEquiv C).isEquivalence_functor
-
-/-- The functor `unmopFunctor C : Cᴹᵒᵖ ⥤ C` is an equivalence. -/
-instance : (unmopFunctor C).IsEquivalence :=
-  (mopEquiv C).isEquivalence_inverse
 
 /-- The monoidal opposite of a category with finite products has finite products. -/
 instance [HasFiniteProducts C] : HasFiniteProducts Cᴹᵒᵖ :=
