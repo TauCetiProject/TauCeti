@@ -106,7 +106,7 @@ theorem evenContraction_s_get?_succ (g : GenContFract K) (k : ℕ) :
 theorem evenContraction_s_get?_zero_of_get? {p₀ p₁ : Pair K} (h₀ : g.s.get? 0 = some p₀)
     (h₁ : g.s.get? 1 = some p₁) :
     g.evenContraction.s.get? 0 = some ⟨p₀.a * p₁.b, p₀.b * p₁.b + p₁.a⟩ := by
-  simp [paddedPair_def, h₀, h₁]
+  simp [paddedPair_of_get?_eq_some h₀, paddedPair_of_get?_eq_some h₁]
 
 /-- The pair of index `k + 1` of the even contraction. -/
 theorem evenContraction_s_get?_succ_of_get? {k : ℕ} {p₁ p₂ p₃ : Pair K}
@@ -114,7 +114,8 @@ theorem evenContraction_s_get?_succ_of_get? {k : ℕ} {p₁ p₂ p₃ : Pair K}
     (h₃ : g.s.get? (2 * k + 3) = some p₃) :
     g.evenContraction.s.get? (k + 1) =
       some ⟨-(p₁.a * p₂.a * p₃.b / p₁.b), p₂.b * p₃.b + p₃.a + p₂.a * p₃.b / p₁.b⟩ := by
-  simp [paddedPair_def, h₁, h₂, h₃]
+  simp [paddedPair_of_get?_eq_some h₁, paddedPair_of_get?_eq_some h₂,
+    paddedPair_of_get?_eq_some h₃]
 
 /-- The even contraction never terminates. -/
 @[simp]
@@ -131,8 +132,8 @@ theorem conts_evenContraction {n : ℕ}
     g.evenContraction.conts n = g.conts (2 * n) := by
   have hb' (k : ℕ) (hk : k + 1 < n) : (g.paddedPair (2 * k + 1)).b ≠ 0 := by
     rcases h : g.s.get? (2 * k + 1) with _ | p
-    · simp [paddedPair_def, h]
-    · simpa [paddedPair_def, h] using hb k p.b hk (partDen_eq_s_b h)
+    · simp [paddedPair_of_terminatedAt (terminatedAt_iff_s_none.2 h)]
+    · simpa [paddedPair_of_get?_eq_some h] using hb k p.b hk (partDen_eq_s_b h)
   clear hb
   induction n using Nat.twoStepInduction with
   | zero => simp [zeroth_cont_eq_h_one]

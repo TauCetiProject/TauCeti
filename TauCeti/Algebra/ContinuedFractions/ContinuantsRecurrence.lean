@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.ContinuedFractions.ContinuantsRecurrence
+public import TauCeti.Algebra.ContinuedFractions.ReductionOfOrder
 import Mathlib.Algebra.ContinuedFractions.TerminatedStable
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -26,9 +27,19 @@ variable {K : Type*}
 /-- The pairs of a continued fraction, continued by `(0, 1)` if it terminates. -/
 def paddedPair [Zero K] [One K] (g : GenContFract K) (n : ℕ) : Pair K := (g.s.get? n).getD ⟨0, 1⟩
 
-/-- A missing pair contributes zero times the older continuant and one times the latest. -/
+/-- The padded pair at index `n` is the stream entry if present and `(0, 1)` otherwise. -/
 theorem paddedPair_def [Zero K] [One K] (g : GenContFract K) (n : ℕ) :
     g.paddedPair n = (g.s.get? n).getD ⟨0, 1⟩ := (rfl)
+
+/-- Padding leaves a present pair unchanged. -/
+theorem paddedPair_of_get?_eq_some [Zero K] [One K] {g : GenContFract K} {n : ℕ} {p : Pair K}
+    (h : g.s.get? n = some p) : g.paddedPair n = p := by
+  simp [paddedPair_def, h]
+
+/-- At a terminated index the padded pair is `(0, 1)`. -/
+theorem paddedPair_of_terminatedAt [Zero K] [One K] {g : GenContFract K} {n : ℕ}
+    (h : g.TerminatedAt n) : g.paddedPair n = ⟨0, 1⟩ := by
+  simp [paddedPair_def, terminatedAt_iff_s_none.1 h]
 
 /-- The recurrence of the continuants, with the pairs continued by `(0, 1)`, holds at every
 index. -/
@@ -38,9 +49,9 @@ theorem contsAux_add_two [DivisionRing K] (g : GenContFract K) (n : ℕ) :
         (g.paddedPair n).b * (g.contsAux (n + 1)).b + (g.paddedPair n).a * (g.contsAux n).b⟩ := by
   rcases h : g.s.get? n with _ | p
   · rw [contsAux_stable_step_of_terminated (terminatedAt_iff_s_none.2 h)]
-    simp [paddedPair, h]
+    simp [paddedPair_of_terminatedAt (terminatedAt_iff_s_none.2 h)]
   · rw [contsAux_recurrence h rfl rfl]
-    simp [paddedPair, h]
+    rw [paddedPair_of_get?_eq_some h]
 
 /-- Scaling the continuants by `s n`, with an extra factor `c` for numerators.
 For an equivalence transformation with level factors `r k`, take `c = r 0` and
@@ -69,4 +80,24 @@ theorem nums_and_dens_eq_mul_of_scale [Field K] {f g : GenContFract K} (c : K) (
     · linear_combination c * (g.contsAux (k + 1)).a * ha + c * (g.contsAux (k + 2)).a * hb
     · linear_combination (g.contsAux (k + 1)).b * ha + (g.contsAux (k + 2)).b * hb
 
+/-- A nonzero common scale preserves denominator nonvanishing and cancels in the
+convergent, leaving only the extra numerator factor `c`. -/
+theorem convs_eq_mul_and_dens_ne_zero_iff_of_scale [Field K] {f g : GenContFract K} {n : ℕ}
+    {c s : K} (h : f.nums n = c * s * g.nums n ∧ f.dens n = s * g.dens n) (hs : s ≠ 0) :
+    f.convs n = c * g.convs n ∧ (f.dens n ≠ 0 ↔ g.dens n ≠ 0) := by
+  constructor
+  · rw [conv_eq_num_div_den, conv_eq_num_div_den, h.1, h.2, mul_assoc, mul_div_assoc,
+      mul_div_mul_left _ _ hs]
+  · simp [h.2, hs]
+
 end GenContFract
+
+namespace TauCeti
+
+/-- The infinite stream of `contFrac` always supplies its one-indexed coefficients. -/
+@[simp]
+theorem contFrac_paddedPair {K : Type*} [Zero K] [One K] (a b : ℕ → K) (n : ℕ) :
+    (contFrac a b).paddedPair n = ⟨a (n + 1), b (n + 1)⟩ :=
+  GenContFract.paddedPair_of_get?_eq_some (contFrac_s_get? a b n)
+
+end TauCeti

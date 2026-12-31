@@ -78,19 +78,18 @@ private theorem upperIncompleteGammaContFracPartNum_half_add_two (w : ℂ) (n : 
 `w = εz²` to the partial denominators. -/
 private theorem nums_and_dens_eq_legendre {ε z : ℂ} (hε : ε ^ 2 = 1) (hz : z ≠ 0) (n : ℕ) :
     (contFrac (fun n ↦ if n = 1 then 1 else ε * ((n - 1) / 2)) fun _ ↦ z).nums n =
-        ε * z ^ (n + 1) *
+        ε * z * z ^ n *
           (contFrac (upperIncompleteGammaContFracPartNum (1 / 2) (ε * z ^ 2)) fun _ ↦ 1).nums n ∧
       (contFrac (fun n ↦ if n = 1 then 1 else ε * ((n - 1) / 2)) fun _ ↦ z).dens n =
         z ^ n *
           (contFrac (upperIncompleteGammaContFracPartNum (1 / 2) (ε * z ^ 2)) fun _ ↦ 1).dens
             n := by
   have hε₀ : ε ≠ 0 := fun h ↦ by simp [h] at hε
-  simp_rw [pow_succ z n, show ∀ x : ℂ, ε * (x * z) = ε * z * x by intro x; ring]
   refine GenContFract.nums_and_dens_eq_mul_of_scale (ε * z) (z ^ ·) (pow_zero _) (by simp)
     ?_ (fun k ↦ ?_) n
-  · simp [GenContFract.paddedPair_def, upperIncompleteGammaContFracPartNum_one]
+  · simp [upperIncompleteGammaContFracPartNum_one]
     field_simp
-  · simp only [GenContFract.paddedPair_def, contFrac_s_get?, Option.getD_some, add_assoc,
+  · simp only [contFrac_paddedPair, add_assoc,
       Nat.reduceAdd, upperIncompleteGammaContFracPartNum_half_add_two,
       show k + 2 ≠ 1 by omega, ite_false]
     push_cast
@@ -112,13 +111,11 @@ private theorem tendsto_convs_of_sq_eq_one {ε z : ℂ} (hε : ε ^ 2 = 1) (hz :
   have ha (m : ℕ) : (1 / 2 : ℂ) ≠ m + 1 := by
     simpa using intCast_add_one_half_ne_intCast (K := ℂ) 0 ((m : ℤ) + 1)
   obtain ⟨hd, hc⟩ := tendsto_convs_upperIncompleteGamma ha hz
+  have hscale (n : ℕ) := GenContFract.convs_eq_mul_and_dens_ne_zero_iff_of_scale
+    (nums_and_dens_eq_legendre hε hz₀ n) (pow_ne_zero n hz₀)
   refine ⟨hd.mono fun n hn ↦ ?_, (hc.const_mul (ε * z)).congr fun n ↦ ?_⟩
-  · rw [(nums_and_dens_eq_legendre hε hz₀ n).2]
-    exact mul_ne_zero (pow_ne_zero n hz₀) hn
-  · rw [GenContFract.conv_eq_num_div_den, GenContFract.conv_eq_num_div_den,
-      (nums_and_dens_eq_legendre hε hz₀ n).1, (nums_and_dens_eq_legendre hε hz₀ n).2,
-      show ε * z ^ (n + 1) = z ^ n * (ε * z) by ring, mul_assoc (z ^ n),
-      mul_div_mul_left _ _ (pow_ne_zero n hz₀), mul_div_assoc]
+  · exact (hscale n).2.mpr hn
+  · exact (hscale n).1.symm
 
 /-- `z (z²)^{-1/2} e^{z²} Γ(1/2, z²) = √π e^{z²} erfc z` for `Re z > 0`. -/
 private theorem mul_cpow_mul_upperIncompleteGamma_half {z : ℂ} (hz : 0 < z.re) :
@@ -146,18 +143,18 @@ theorem tendsto_convs_erfc_laplace {z : ℂ} (hz : 0 < z.re) :
 private theorem nums_and_dens_eq_laplace (z : ℂ) (n : ℕ) :
     (contFrac (fun n ↦ if n = 1 then z else ((n : ℂ) - 1) / 2)
         fun n ↦ if Even n then 1 else z ^ 2).nums n =
-        z ^ (n % 2) * (contFrac (fun n ↦ if n = 1 then 1 else ((n : ℂ) - 1) / 2) fun _ ↦ z).nums n ∧
+        1 * z ^ (n % 2) *
+          (contFrac (fun n ↦ if n = 1 then 1 else ((n : ℂ) - 1) / 2) fun _ ↦ z).nums n ∧
       (contFrac (fun n ↦ if n = 1 then z else ((n : ℂ) - 1) / 2)
         fun n ↦ if Even n then 1 else z ^ 2).dens n =
         z ^ (n % 2) *
           (contFrac (fun n ↦ if n = 1 then 1 else ((n : ℂ) - 1) / 2) fun _ ↦ z).dens n := by
-  conv => lhs; rhs; lhs; rw [← one_mul (z ^ (n % 2))]
   refine GenContFract.nums_and_dens_eq_mul_of_scale 1 (fun k ↦ z ^ (k % 2)) (by simp) (by simp)
-    (by simp [GenContFract.paddedPair_def, pow_two]) (fun k ↦ ?_) n
+    (by simp [pow_two]) (fun k ↦ ?_) n
   rcases Nat.even_or_odd k with hk | hk
-  · simp [GenContFract.paddedPair_def, Nat.even_iff.1 hk, Nat.odd_iff.1 hk.add_one,
+  · simp [Nat.even_iff.1 hk, Nat.odd_iff.1 hk.add_one,
       hk.add_one.add_one, pow_two]
-  · simp [GenContFract.paddedPair_def, Nat.odd_iff.1 hk, Nat.even_iff.1 hk.add_one,
+  · simp [Nat.odd_iff.1 hk, Nat.even_iff.1 hk.add_one,
       Nat.not_even_iff_odd.2 hk.add_one.add_one, pow_two, mul_comm]
 
 /-- **DLMF 7.9.1**: for `Re z > 0`,
@@ -171,33 +168,32 @@ theorem tendsto_convs_erfc {z : ℂ} (hz : 0 < z.re) :
         (𝓝 (√π * cexp (z ^ 2) * Complex.erfc z)) := by
   have hz₀ : z ≠ 0 := ne_zero_of_re_pos hz
   obtain ⟨hd, hc⟩ := tendsto_convs_erfc_laplace hz
+  have hscale (n : ℕ) := GenContFract.convs_eq_mul_and_dens_ne_zero_iff_of_scale
+    (nums_and_dens_eq_laplace z n) (pow_ne_zero (n % 2) hz₀)
   refine ⟨hd.mono fun n hn ↦ ?_, hc.congr fun n ↦ ?_⟩
-  · rw [(nums_and_dens_eq_laplace z n).2]
-    exact mul_ne_zero (pow_ne_zero _ hz₀) hn
-  · rw [GenContFract.conv_eq_num_div_den, GenContFract.conv_eq_num_div_den,
-      (nums_and_dens_eq_laplace z n).1, (nums_and_dens_eq_laplace z n).2,
-      mul_div_mul_left _ _ (pow_ne_zero _ hz₀)]
+  · exact (hscale n).2.mpr hn
+  · simpa only [one_mul] using (hscale n).1.symm
 
 /-- The continuants of DLMF 7.9.2 are `2ⁿ` times those of the even contraction of DLMF 7.9.1. -/
 private theorem nums_and_dens_eq_evenContraction (z : ℂ) (n : ℕ) :
     (contFrac (fun n ↦ if n = 1 then 2 * z else -((2 * (n : ℂ) - 3) * (2 * n - 2)))
         fun n ↦ 2 * z ^ 2 + 4 * n - 3).nums n =
-        2 ^ n * (contFrac (fun n ↦ if n = 1 then z else ((n : ℂ) - 1) / 2)
+        1 * 2 ^ n * (contFrac (fun n ↦ if n = 1 then z else ((n : ℂ) - 1) / 2)
           fun n ↦ if Even n then 1 else z ^ 2).evenContraction.nums n ∧
       (contFrac (fun n ↦ if n = 1 then 2 * z else -((2 * (n : ℂ) - 3) * (2 * n - 2)))
         fun n ↦ 2 * z ^ 2 + 4 * n - 3).dens n =
         2 ^ n * (contFrac (fun n ↦ if n = 1 then z else ((n : ℂ) - 1) / 2)
           fun n ↦ if Even n then 1 else z ^ 2).evenContraction.dens n := by
-  conv => lhs; rhs; lhs; rw [← one_mul ((2 : ℂ) ^ n)]
   refine GenContFract.nums_and_dens_eq_mul_of_scale 1 (fun k ↦ 2 ^ k) (by simp) (by simp)
     ?_ (fun n ↦ ?_) n
-  · norm_num [GenContFract.paddedPair_def]
+  · norm_num [GenContFract.paddedPair_of_get?_eq_some (GenContFract.evenContraction_s_get?_zero _)]
     ring
   · have he₂ : Even (2 * n + 1 + 1) := ⟨n + 1, by ring⟩
     have he₃ : ¬Even (2 * n + 2 + 1) := Nat.not_even_iff_odd.2 ⟨n + 1, by ring⟩
     have he₄ : Even (2 * n + 3 + 1) := ⟨n + 2, by ring⟩
-    simp only [GenContFract.paddedPair_def, GenContFract.evenContraction_s_get?_succ,
-      contFrac_s_get?, Option.getD_some, he₂, he₃, he₄, ite_true, ite_false,
+    simp only [GenContFract.paddedPair_of_get?_eq_some
+      (GenContFract.evenContraction_s_get?_succ _ n), contFrac_paddedPair,
+      he₂, he₃, he₄, ite_true, ite_false,
       show 2 * n + 1 + 1 ≠ 1 by omega, show 2 * n + 2 + 1 ≠ 1 by omega,
       show 2 * n + 3 + 1 ≠ 1 by omega, show n + 1 + 1 ≠ 1 by omega]
     push_cast
@@ -219,15 +215,14 @@ theorem tendsto_convs_erfc_evenContraction {z : ℂ} (hz : 0 < z.re) :
       fun n ↦ if Even n then 1 else z ^ 2).partDens.get? (2 * k + 1) = some b) : b ≠ 0 := by
     rw [contFrac_partDens_get?, ite_eq_left ⟨k + 1, by ring⟩, Option.some.injEq] at h
     exact h ▸ one_ne_zero
+  have hscale (n : ℕ) := GenContFract.convs_eq_mul_and_dens_ne_zero_iff_of_scale
+    (nums_and_dens_eq_evenContraction z n) (pow_ne_zero n two_ne_zero)
   refine ⟨(h2.eventually hd).mono fun n hn ↦ ?_, (hc.comp h2).congr fun n ↦ ?_⟩
-  · rw [(nums_and_dens_eq_evenContraction z n).2, GenContFract.dens_evenContraction (hb n)]
-    exact mul_ne_zero (pow_ne_zero n two_ne_zero) hn
+  · rw [(hscale n).2, GenContFract.dens_evenContraction (hb n)]
+    exact hn
   · -- Matching composition requires unfolding Stream' to a function type.
     erw [Function.comp_apply]
-    rw [← GenContFract.convs_evenContraction (hb n),
-      GenContFract.conv_eq_num_div_den, GenContFract.conv_eq_num_div_den,
-      (nums_and_dens_eq_evenContraction z n).1, (nums_and_dens_eq_evenContraction z n).2,
-      mul_div_mul_left _ _ (pow_ne_zero n two_ne_zero)]
+    rw [(hscale n).1, one_mul, GenContFract.convs_evenContraction (hb n)]
 
 /-- **DLMF 7.9.3**: for `Im z > 0` the Faddeeva function `w(z) = e^{-z²} erfc(-iz)` is
 `w(z) = (i/√π) · 1/(z - (1/2)/(z - 1/(z - (3/2)/(z - 2/(z - ⋯)))))`, and the denominators of the
