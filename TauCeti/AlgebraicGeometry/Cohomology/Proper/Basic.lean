@@ -38,7 +38,7 @@ comparisons for Noetherian induction.
   module on a proper scheme over a Noetherian ring is finite over that ring.
 * `AlgebraicGeometry.Scheme.Modules.finite_cohomology_trivial_of_isProper`: the instance form
   for the structure sheaf, so that over a field the cohomology `Hⁿ(X, 𝒪_X)` is found to be
-  finite-dimensional, and the arithmetic genus `X.genus K = dim_K H¹(X, 𝒪_X)` is defined.
+  finite-dimensional, in particular for `n = 1`, whose dimension is `X.genus K`.
 * `AlgebraicGeometry.Scheme.Modules.finite_baseRingToGlobalSections_of_isProper`: in degree zero,
   the ring of global functions of such a scheme is finite over the base ring.
 * `AlgebraicGeometry.Scheme.Modules.moduleFinite_hom_of_isProper`: the morphisms between two
@@ -115,8 +115,9 @@ theorem finite_cohomology_of_isProper (M : X.Modules) [M.IsFinitePresentation]
   exact exists_finite_cohomology_comparison R F
 
 /-- The cohomology of the structure sheaf of a proper scheme over a Noetherian ring is finite over
-that ring in every degree. Over a field `K` this makes `Hⁿ(X, 𝒪_X)` finite-dimensional, so that the
-arithmetic genus `X.genus K = dim_K H¹(X, 𝒪_X)` is defined. -/
+that ring in every degree. Over a field `K` this makes `Hⁿ(X, 𝒪_X)` finite-dimensional, so that
+`X.genus K = dim_K H¹(X, 𝒪_X)` is the dimension of a finite-dimensional space. For `X` of dimension
+one with `H⁰(X, 𝒪_X) = K` this is the arithmetic genus `1 - χ(X, 𝒪_X)`. -/
 instance finite_cohomology_trivial_of_isProper (n : ℕ) :
     Module.Finite R (Cohomology (InvertibleSheaf.trivial X).obj n) :=
   finite_cohomology_of_isProper R _ n
