@@ -632,7 +632,7 @@ omit [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b
 every `x ∈ D¹(𝔸_{F,f})` is a product `γ d u` with `γ ∈ D¹(F)`, `d ∈ D¹(F_v)` and an element `u ∈ U`
 with component `1` at `v`. So for an open subgroup `U^v` of the group of finite adelic points away
 from `v`, one gets `D¹(𝔸_{F,f}) = D¹(F) D¹(F_v) U^v` by taking for `U` the preimage of `U^v`. The
-first two factors are the finite parts of the adelic ones. -/
+three factors are given as the finite parts of adelic ones. -/
 theorem exists_eq_finitePart_mul
     {v : HeightOneSpectrum (𝓞 F)} (hv : ¬IsRamifiedAt a b v)
     {U : Set ℍ[FiniteAdeleRing (𝓞 F) F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ}
@@ -643,13 +643,10 @@ theorem exists_eq_finitePart_mul
     ∃ γ : ℍ[F,(a : F),(b : F)]ˣ, normForm _ 0 _ (γ : ℍ[F,(a : F),(b : F)]) = 1 ∧
       ∃ d : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ,
         normForm _ 0 _ d.val = 1 ∧
-        ∃ u ∈ U, map _ 0 _
-          (FiniteAdeleRing.proj F v : FiniteAdeleRing (𝓞 F) F →+* v.adicCompletion F)
-          (by rw [RingHom.coe_coe, AlgHomClass.commutes]) (map_zero _)
-          (by rw [RingHom.coe_coe, AlgHomClass.commutes]) u.val =
-            (1 : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]) ∧
+        ∃ u : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ,
+          Units.map (finitePart a b : _ →* _) u ∈ U ∧ evalFinitePlace a b v u = 1 ∧
           x = Units.map (finitePart a b : _ →* _)
-            (adelicUnitEmbedding a b γ * Units.map (finitePlaceEmbedding a b v) d) * u := by
+            (adelicUnitEmbedding a b γ * Units.map (finitePlaceEmbedding a b v) d * u) := by
   let : TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b] := moduleTopology 𝔸[F] _
   have : IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b] := ⟨rfl⟩
   obtain ⟨x, rfl, hx'⟩ := exists_unitsMap_finitePart_eq hx
@@ -666,8 +663,7 @@ theorem exists_eq_finitePart_mul
       (mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hy, Prod.snd_one]
   obtain ⟨γ, hγ, d, hd, u, hu, huv, rfl⟩ :=
     exists_eq_adelicUnitEmbedding_mul_finitePlaceEmbedding_mul hv (hπ hU) hx'
-  refine ⟨γ, hγ, d, hd, _, hu, ?_, map_mul ..⟩
-  rw [coe_unitsMap_finitePart, map_proj_finitePart, huv]
+  exact ⟨γ, hγ, d, hd, u, hu, huv, rfl⟩
 
 end StrongApproximation
 

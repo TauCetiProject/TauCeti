@@ -120,8 +120,7 @@ theorem image_reducedTrace_mem_nhds {x : ℍ[K,a,b]} (hx : normForm a 0 b x = 1)
     · simpa using (hasStrictDerivAt_pow 2 (1 : K)).map_nhds_eq (by simpa using h2)
   -- scale the pure part of `x`
   let f : K × K → ℍ[K,a,b] := fun p ↦ ⟨p.1, p.2 * x.imI, p.2 * x.imJ, p.2 * x.imK⟩
-  have hf : ContinuousAt f (x.re, 1) :=
-    continuousAt_mk _ _ _ (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop)
+  have hf : ContinuousAt f (x.re, 1) := by fun_prop
   have hf1 : f (x.re, 1) = x := by ext <;> simp [f]
   obtain ⟨P, hP, L, hL, hPL⟩ := mem_nhds_prod_iff.1 (hf.preimage_mem_nhds (by rwa [hf1]))
   rw [show reducedTrace a 0 b x = 2 * x.re by simp [reducedTrace_apply]]

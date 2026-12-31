@@ -589,20 +589,6 @@ theorem unitsMap_finitePart_infinitePlaceEmbedding (w : InfinitePlace F)
   ext1
   simp
 
-/-- The component at `v` of the finite part of a unit is the component of the unit. -/
-@[simp]
-theorem unitsMap_map_proj_finitePart (v : HeightOneSpectrum (𝓞 F))
-    (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) :
-    Units.map (map _ 0 _ (FiniteAdeleRing.proj F v : FiniteAdeleRing (𝓞 F) F →+* v.adicCompletion F)
-      (by rw [RingHom.coe_coe, AlgHomClass.commutes]) (map_zero _)
-      (by rw [RingHom.coe_coe, AlgHomClass.commutes])).toMonoidHom
-        (Units.map (finitePart a b : _ →*
-          ℍ[FiniteAdeleRing (𝓞 F) F,algebraMap F _ (a : F),algebraMap F _ (b : F)]) x) =
-      Units.map (evalFinitePlace a b v : _ →*
-        ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]) x := by
-  ext1
-  simp
-
 /-- Embedding the component at `v` of a unit gives its cut along the idempotent at `v`. -/
 theorem unitsMap_finitePlaceEmbedding_evalFinitePlace (v : HeightOneSpectrum (𝓞 F))
     (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) :
@@ -675,8 +661,14 @@ norm at `v` and `1` at every other place. -/
 theorem normForm_finitePlaceEmbedding (v : HeightOneSpectrum (𝓞 F))
     (x : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]) :
     normForm _ 0 _ (finitePlaceEmbedding a b v x) =
-      AdeleRing.single F v (normForm _ 0 _ x) + (1 - AdeleRing.single F v 1) :=
-  normForm_extendByOne ..
+      AdeleRing.ofAdicCompletion (𝓞 F) F v (normForm _ 0 _ x) := by
+  refine AdeleRing.ext (fun w ↦ ?_) fun u ↦ ?_
+  · rw [← normForm_evalInfinitePlace, evalInfinitePlace_finitePlaceEmbedding]
+    simp
+  · rw [← normForm_evalFinitePlace]
+    obtain rfl | h := eq_or_ne u v
+    · simp
+    · simp [h]
 
 /-- The reduced norm of the embedding at an infinite place `w` is the adele with component the
 reduced norm at `w` and `1` at every other place. -/
@@ -684,8 +676,14 @@ reduced norm at `w` and `1` at every other place. -/
 theorem normForm_infinitePlaceEmbedding (w : InfinitePlace F)
     (x : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]) :
     normForm _ 0 _ (infinitePlaceEmbedding a b w x) =
-      AdeleRing.infiniteSingle F w (normForm _ 0 _ x) + (1 - AdeleRing.infiniteSingle F w 1) :=
-  normForm_extendByOne ..
+      AdeleRing.ofCompletion (𝓞 F) F w (normForm _ 0 _ x) := by
+  refine AdeleRing.ext (fun u ↦ ?_) fun v ↦ ?_
+  · rw [← normForm_evalInfinitePlace]
+    obtain rfl | h := eq_or_ne u w
+    · simp
+    · simp [h]
+  · rw [← normForm_evalFinitePlace, evalFinitePlace_infinitePlaceEmbedding]
+    simp
 
 /-- The reduced trace of the embedding at a finite place `v` is the adele with component the reduced
 trace at `v` and `2` at every other place. -/
@@ -710,13 +708,13 @@ theorem reducedTrace_infinitePlaceEmbedding (w : InfinitePlace F)
 theorem normForm_finitePlaceEmbedding_eq_one {v : HeightOneSpectrum (𝓞 F)}
     {x : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]}
     (hx : normForm _ 0 _ x = 1) : normForm _ 0 _ (finitePlaceEmbedding a b v x) = 1 := by
-  rw [normForm_finitePlaceEmbedding, hx, add_sub_cancel]
+  rw [normForm_finitePlaceEmbedding, hx, map_one]
 
 /-- The embedding at an infinite place preserves reduced norm `1`. -/
 theorem normForm_infinitePlaceEmbedding_eq_one {w : InfinitePlace F}
     {x : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]}
     (hx : normForm _ 0 _ x = 1) : normForm _ 0 _ (infinitePlaceEmbedding a b w x) = 1 := by
-  rw [normForm_infinitePlaceEmbedding, hx, add_sub_cancel]
+  rw [normForm_infinitePlaceEmbedding, hx, map_one]
 
 variable [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
   [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]

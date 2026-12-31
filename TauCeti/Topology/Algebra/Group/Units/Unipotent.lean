@@ -49,6 +49,7 @@ theorem Units.joined_one_of_isNilpotent_sub_one {R : Type*} [Ring R] [Topologica
 
 /-- For an element `n` of square zero, the homomorphism `t ↦ 1 + t n` to the units is
 continuous. -/
+@[fun_prop]
 theorem Units.continuous_oneAddSMul {R A : Type*} [Semiring R] [TopologicalSpace R] [Ring A]
     [TopologicalSpace A] [ContinuousAdd A] [Module R A] [IsScalarTower R A A]
     [SMulCommClass R A A] [ContinuousSMul R A] {n : A} (hn : n * n = 0) :

@@ -139,6 +139,7 @@ theorem isEmbedding_units_val_ker_normFormMonoidHom :
   rw [self_mul_star, hx, coe_one]
 
 /-- A map to a quaternion algebra is continuous at a point if its four coordinates are. -/
+@[fun_prop]
 theorem continuousAt_mk {X : Type*} [TopologicalSpace X] {f₀ f₁ f₂ f₃ : X → R} {x : X}
     (h₀ : ContinuousAt f₀ x) (h₁ : ContinuousAt f₁ x) (h₂ : ContinuousAt f₂ x)
     (h₃ : ContinuousAt f₃ x) :
