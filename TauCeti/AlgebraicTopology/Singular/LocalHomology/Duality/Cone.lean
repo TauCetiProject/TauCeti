@@ -39,9 +39,10 @@ That `N` lies in `∂M` determines the coefficients. The stalks of `𝓗` are
 * `Hₙ(M, M ∖ x)` at an interior point `x` of `M`, or more generally at `x ∉ N`
   (`TauCeti.isIso_localHomologyToCone_of_disjoint`);
 * `Hₙ₋₁(N, N ∖ x)` at a point `x ∈ N` of `∂M`
-  (`TauCeti.isIso_coneToLocalHomology_singleton_of_mem_source_halfSpace`);
-* zero at the points of `∂M ∖ N` (`TauCeti.acyclic_localChainCone_singleton_of_notMem_range`) and of
-  `∂N` (`TauCeti.acyclic_localChainCone_singleton_apply`).
+  (`TauCeti.isIso_coneToLocalHomology_singleton_of_mem_source_halfSpace_of_eq_zero`);
+* zero at the points of `∂M ∖ N`
+  (`TauCeti.acyclic_localChainCone_singleton_of_mem_source_halfSpace_of_eq_zero_of_notMem_range`)
+  and of `∂N` (`TauCeti.acyclic_localChainCone_singleton_apply_of_mem_source_halfSpace_of_eq_zero`).
 
 These are the stalks of the extension by zero of the orientation sheaf of `M` from the open subset
 `(M ∖ ∂M) ∪ (N ∖ ∂N)`, the coefficients in Pardon's statement; the identification of `𝓗` with
@@ -182,6 +183,34 @@ variable {E E' : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] {f : StrongDual ℝ E}
   {f' : StrongDual ℝ E'} [T2Space M] [T2Space N] {n : ℕ} [ChartedSpace ↥{x : E | 0 ≤ f x} M]
 
+/-- On an `n`-manifold with boundary, the local homology at a point vanishes outside degree `n`. -/
+private lemma isZero_localHomology_singleton_of_chartedSpace_halfSpace (hf : f ≠ 0)
+    (hn : finrank ℝ E = n) (x : M) {k : ℕ} (hk : k ≠ n) : IsZero (localHomology P {x} k) :=
+  isZero_localHomology_singleton_of_mem_source_halfSpace P _ hf hn (mem_chart_source _ x) hk
+
+omit [T2Space M] in
+variable {j} in
+/-- On an `(n - 1)`-manifold `N` charted on `E'`, the local homology along the preimage of a point
+under an injective map vanishes outside degree `n - 1`. -/
+private lemma isZero_localHomology_preimage_singleton_of_chartedSpace [ChartedSpace E' N]
+    (hj : Function.Injective j) (hn' : finrank ℝ E' + 1 = n) (x : M) {l : ℕ} (hl : l + 1 ≠ n) :
+    IsZero (localHomology P (j ⁻¹' {x}) l) :=
+  isZero_localHomology_preimage_singleton P hj
+    (fun y ↦ isZero_singularHomology_complSingleton_of_ne P (chartAt E' y)
+      (mem_chart_source E' y) rfl (by omega)) x
+
+omit [T2Space M] in
+variable {j} in
+/-- On an `(n - 1)`-manifold `N` with boundary, charted on a half-space of `E'`, the local homology
+along the preimage of a point under an injective map vanishes outside degree `n - 1`. -/
+private lemma isZero_localHomology_preimage_singleton_of_chartedSpace_halfSpace
+    [ChartedSpace ↥{x : E' | 0 ≤ f' x} N] (hj : Function.Injective j) (hf' : f' ≠ 0)
+    (hn' : finrank ℝ E' + 1 = n) (x : M) {l : ℕ} (hl : l + 1 ≠ n) :
+    IsZero (localHomology P (j ⁻¹' {x}) l) :=
+  isZero_localHomology_preimage_singleton P hj
+    (fun y ↦ isZero_localHomology_singleton_of_mem_source_halfSpace P _ hf' rfl
+      (mem_chart_source _ y) (by omega)) x
+
 variable {j} in
 /-- **Purity on a manifold with boundary, relative to a submanifold without boundary.** Let `M` be
 an `n`-manifold with boundary, charted on the half-space `{x | 0 ≤ f x}` of a real normed space `E`
@@ -195,11 +224,8 @@ theorem isPure_localChainConeKPresheaf_coe [ChartedSpace E' N] (hj : Function.In
   have := ChartedSpace.locallyCompactSpace ↥{x : E | 0 ≤ f x} M
   have := ChartedSpace.locallyCompactSpace E' N
   isPure_localChainConeKPresheaf_coe_of_isZero j P
-    (fun x _ hk ↦ isZero_localHomology_singleton_of_mem_source_halfSpace P _ hf hn
-      (mem_chart_source _ x) hk)
-    (fun x _ hl ↦ isZero_localHomology_preimage_singleton P hj
-      (fun y ↦ isZero_singularHomology_complSingleton_of_ne P (chartAt E' y)
-        (mem_chart_source E' y) rfl (by omega)) x)
+    (isZero_localHomology_singleton_of_chartedSpace_halfSpace P hf hn)
+    (isZero_localHomology_preimage_singleton_of_chartedSpace P hj hn')
     (fun _ hK _ hk ↦ isZero_localHomology_of_isCompact_halfSpace P hf hn hK hk)
     fun _ hK _ hl ↦ isZero_localHomology_of_isCompact P (rfl : finrank ℝ E' = _) hK hl
 
@@ -218,11 +244,8 @@ theorem isPure_localChainConeKPresheaf_coe_halfSpace [ChartedSpace ↥{x : E' | 
   have := ChartedSpace.locallyCompactSpace ↥{x : E | 0 ≤ f x} M
   have := ChartedSpace.locallyCompactSpace ↥{x : E' | 0 ≤ f' x} N
   isPure_localChainConeKPresheaf_coe_of_isZero j P
-    (fun x _ hk ↦ isZero_localHomology_singleton_of_mem_source_halfSpace P _ hf hn
-      (mem_chart_source _ x) hk)
-    (fun x _ hl ↦ isZero_localHomology_preimage_singleton P hj
-      (fun y ↦ isZero_localHomology_singleton_of_mem_source_halfSpace P _ hf' rfl
-        (mem_chart_source _ y) (by omega)) x)
+    (isZero_localHomology_singleton_of_chartedSpace_halfSpace P hf hn)
+    (isZero_localHomology_preimage_singleton_of_chartedSpace_halfSpace P hj hf' hn')
     (fun _ hK _ hk ↦ isZero_localHomology_of_isCompact_halfSpace P hf hn hK hk)
     fun _ hK _ hl ↦ isZero_localHomology_of_isCompact_halfSpace P hf' rfl hK hl
 
@@ -238,11 +261,8 @@ theorem isPure_localChainConeKPresheaf_onePointPreimage [WeaklyLocallyCompactSpa
   have := ChartedSpace.locallyCompactSpace ↥{x : E | 0 ≤ f x} M
   have := ChartedSpace.locallyCompactSpace E' N
   isPure_localChainConeKPresheaf_onePointPreimage_of_isZero j P hZ
-    (fun x _ _ hk ↦ isZero_localHomology_singleton_of_mem_source_halfSpace P _ hf hn
-      (mem_chart_source _ x) hk)
-    (fun x _ _ hl ↦ isZero_localHomology_preimage_singleton P hj
-      (fun y ↦ isZero_singularHomology_complSingleton_of_ne P (chartAt E' y)
-        (mem_chart_source E' y) rfl (by omega)) x)
+    (fun x _ ↦ isZero_localHomology_singleton_of_chartedSpace_halfSpace P hf hn x)
+    (fun x _ ↦ isZero_localHomology_preimage_singleton_of_chartedSpace P hj hn' x)
     (fun _ hK _ hk ↦ isZero_localHomology_of_isCompact_halfSpace P hf hn hK hk)
     fun _ hK _ hl ↦ isZero_localHomology_of_isCompact P (rfl : finrank ℝ E' = _) hK hl
 
@@ -259,11 +279,8 @@ theorem isPure_localChainConeKPresheaf_onePointPreimage_halfSpace [WeaklyLocally
   have := ChartedSpace.locallyCompactSpace ↥{x : E | 0 ≤ f x} M
   have := ChartedSpace.locallyCompactSpace ↥{x : E' | 0 ≤ f' x} N
   isPure_localChainConeKPresheaf_onePointPreimage_of_isZero j P hZ
-    (fun x _ _ hk ↦ isZero_localHomology_singleton_of_mem_source_halfSpace P _ hf hn
-      (mem_chart_source _ x) hk)
-    (fun x _ _ hl ↦ isZero_localHomology_preimage_singleton P hj
-      (fun y ↦ isZero_localHomology_singleton_of_mem_source_halfSpace P _ hf' rfl
-        (mem_chart_source _ y) (by omega)) x)
+    (fun x _ ↦ isZero_localHomology_singleton_of_chartedSpace_halfSpace P hf hn x)
+    (fun x _ ↦ isZero_localHomology_preimage_singleton_of_chartedSpace_halfSpace P hj hf' hn' x)
     (fun _ hK _ hk ↦ isZero_localHomology_of_isCompact_halfSpace P hf hn hK hk)
     fun _ hK _ hl ↦ isZero_localHomology_of_isCompact_halfSpace P hf' rfl hK hl
 
@@ -280,31 +297,33 @@ variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A)
 
 /-- At a boundary point `x` of `M`, the cohomology of the cone of local chains is the local homology
 of `N` along the preimage of `x`. -/
-theorem isIso_coneToLocalHomology_singleton_of_mem_source_halfSpace (hf : f ≠ 0) {x : M}
-    (hx : x ∈ φ.source) (hfx : f (φ x) = 0) {p i : ℤ} {k l : ℕ} (hk : p - k = i)
-    (hl : p - l = i + 1) : IsIso (coneToLocalHomology R j {x} p hl) :=
-  isIso_coneToLocalHomology R j hk hl
-    (isZero_localHomology_singleton_of_mem_source_halfSpace_of_eq_zero R φ hf hx hfx k)
+theorem isIso_coneToLocalHomology_singleton_of_mem_source_halfSpace_of_eq_zero (hf : f ≠ 0)
+    {x : M} (hx : x ∈ φ.source) (hfx : f (φ x) = 0) {p i : ℤ} {l : ℕ} (hl : p - l = i + 1) :
+    IsIso (coneToLocalHomology R j {x} p hl) :=
+  isIso_coneToLocalHomology R j hl
+    (isZero_localHomology_singleton_of_mem_source_halfSpace_of_eq_zero R φ hf hx hfx (l + 1))
     (isZero_localHomology_singleton_of_mem_source_halfSpace_of_eq_zero R φ hf hx hfx l)
 
 /-- The cone of local chains at a boundary point of `M` outside the image of `N` is acyclic. -/
-theorem acyclic_localChainCone_singleton_of_notMem_range (hf : f ≠ 0) {x : M}
+theorem acyclic_localChainCone_singleton_of_mem_source_halfSpace_of_eq_zero_of_notMem_range
+    (hf : f ≠ 0) {x : M}
     (hx : x ∈ φ.source) (hfx : f (φ x) = 0) (hxj : x ∉ range j) (p : ℤ) :
     (localChainCone R j {x} p).Acyclic := fun _ ↦ by
   have h : j ⁻¹' {x} = ∅ := preimage_singleton_eq_empty.2 hxj
-  exact localChainCone_exactAt R j
+  exact exactAt_localChainCone R j
     (fun k _ ↦ isZero_localHomology_singleton_of_mem_source_halfSpace_of_eq_zero R φ hf hx hfx k)
     fun l _ ↦ h ▸ isZero_localHomology_empty R l
 
 variable {j} in
 /-- The cone of local chains at the image in `∂M` of a boundary point of `N` is acyclic, for an
 injective map `j : N → M`. -/
-theorem acyclic_localChainCone_singleton_apply [T2Space N] (hj : Function.Injective j)
+theorem acyclic_localChainCone_singleton_apply_of_mem_source_halfSpace_of_eq_zero [T2Space N]
+    (hj : Function.Injective j)
     (hf : f ≠ 0) (hf' : f' ≠ 0) (ψ : OpenPartialHomeomorph N ↥{x : E' | 0 ≤ f' x}) {y : N}
     (hx : j y ∈ φ.source) (hfx : f (φ (j y)) = 0) (hy : y ∈ ψ.source) (hfy : f' (ψ y) = 0)
     (p : ℤ) : (localChainCone R j {j y} p).Acyclic := fun _ ↦ by
   have h : j ⁻¹' {j y} = {y} := by rw [← image_singleton, hj.preimage_image]
-  exact localChainCone_exactAt R j
+  exact exactAt_localChainCone R j
     (fun k _ ↦ isZero_localHomology_singleton_of_mem_source_halfSpace_of_eq_zero R φ hf hx hfx k)
     fun l _ ↦ h ▸ isZero_localHomology_singleton_of_mem_source_halfSpace_of_eq_zero R ψ hf' hy hfy l
 
@@ -319,7 +338,7 @@ variable {Λ : Type w} [Ring Λ] (P : ModuleCat.{w} Λ)
 /-- The cones of local chains on `Z⁺`, along the traces `K ∩ Z`, and on `M` have the same pullback
 to `Z`. -/
 private lemma pullback_onePointCoe_localChainConeKPresheaf (Z : Set M) (p : ℤ) :
-    (TopCat.KPresheaf.pullback (TopCat.KPresheaf.onePointCoe Z)).obj
+    (TopCat.KPresheaf.pullback (onePointCoe Z)).obj
         (localChainConeKPresheaf P j (X := TopCat.of (OnePoint Z)) (onePointPreimage Z) p) =
       (TopCat.KPresheaf.pullback (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
         TopCat.of Z ⟶ TopCat.of M)).obj
@@ -328,6 +347,21 @@ private lemma pullback_onePointCoe_localChainConeKPresheaf (Z : Set M) (p : ℤ)
   congr 1
   ext K : 2
   exact onePointPreimage_map_coe K
+
+/-- The pullback to `Z` of the K-presheaf `K ↦ H^0` of the cones of local chains along the traces
+`K ∩ Z` on `Z⁺` is the pullback to `Z` of the K-presheaf
+`𝓗 : K ↦ H^0[C_(n - 1 - •)(N, N ∖ j⁻¹K) ⟶ C_(n - •)(M, M ∖ K)]` on `M`. -/
+private def pullbackOnePointCoeConeHomologyIso (Z : Set M) (n : ℕ) :
+    (TopCat.KPresheaf.pullback (onePointCoe Z)).obj
+        (localChainConeKPresheaf P j (X := TopCat.of (OnePoint Z)) (onePointPreimage Z) n ⋙
+          homologyFunctor _ _ 0) ≅
+      (TopCat.KPresheaf.pullback (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
+        TopCat.of Z ⟶ TopCat.of M)).obj
+          (localChainConeKPresheaf P j (Compacts.coeOrderHom (TopCat.of M)) n ⋙
+            homologyFunctor _ _ 0) :=
+  -- the pullback of a composite with `H⁰` is by definition the composite of the pullback with `H⁰`
+  eqToIso (congrArg (· ⋙ homologyFunctor _ _ 0)
+    (pullback_onePointCoe_localChainConeKPresheaf j P Z n))
 
 /-- **Closed-subset duality relative to a submanifold of the boundary** (Pardon, Lemma A.6.4). Let
 `j : N → M` be a continuous map and `Z ⊆ M` a locally compact Hausdorff subset such that the cones
@@ -354,14 +388,12 @@ def homologyLocalChainConeIsoCompactSupportCechCohomology [T2Space Z] [WeaklyLoc
     hF.homologyIsoCompactCoverCechCohomology q ≪≫
     hF.isKSheaf_homology_zero.compactCoverCechCohomologyIsoCompactSupport
       -- the cone vanishes at the point `∞`, whose trace in `M` is empty
-      ((exactAt_iff_isZero_homology _ _).1 (localChainCone_exactAt P j
+      ((exactAt_iff_isZero_homology _ _).1 (exactAt_localChainCone P j
         (fun k _ ↦ onePointPreimage_singleton_infty (Z := Z) ▸ isZero_localHomology_empty P k)
         (fun l _ ↦ onePointPreimage_singleton_infty (Z := Z) ▸ isZero_localHomology_empty P l)))
       q ≪≫
     (Topology.compactSupportCechCohomology _ _ q).mapIso
-      (TopCat.KPresheaf.toPresheafFunctor.mapIso (eqToIso
-        (congrArg (· ⋙ homologyFunctor _ _ 0)
-          (pullback_onePointCoe_localChainConeKPresheaf j P Z n))))
+      (TopCat.KPresheaf.toPresheafFunctor.mapIso (pullbackOnePointCoeConeHomologyIso j P Z n))
 
 end Duality
 

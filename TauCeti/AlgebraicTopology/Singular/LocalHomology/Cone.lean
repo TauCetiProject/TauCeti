@@ -43,10 +43,9 @@ relative to `N`: it glues the local chains of the `n`-manifold `M` to those of t
 
 ## Main definitions
 
-* `TauCeti.localChainMap`: the map of local chains induced by a continuous map, with its version
-  for K-presheaves `TauCeti.localChainKPresheafMap`.
 * `TauCeti.localChainCone`: the cone of local chains along a set.
 * `TauCeti.localHomologyToCone`, `TauCeti.coneToLocalHomology`: the maps of its homology sequence.
+* `TauCeti.localChainConeRestriction`: its restriction maps along `S ⊆ S'`.
 * `TauCeti.localChainConeKPresheaf`: the K-presheaf of cones of local chains.
 
 ## Main results
@@ -54,6 +53,8 @@ relative to `N`: it glues the local chains of the `n`-manifold `M` to those of t
 * `TauCeti.exact_localHomologyMap_localHomologyToCone`,
   `TauCeti.exact_localHomologyToCone_coneToLocalHomology`,
   `TauCeti.exact_coneToLocalHomology_localHomologyMap`: the homology sequence is exact.
+* `TauCeti.localHomologyRestriction_comp_localHomologyToCone`,
+  `TauCeti.homologyMap_localChainConeRestriction_comp_coneToLocalHomology`: it is natural in `S`.
 * `TauCeti.isIso_localHomologyToCone`, `TauCeti.isIso_coneToLocalHomology`: its cohomology is
   local homology of `M`, or of `N`, where that of the other space vanishes.
 * `TauCeti.isHomotopyKSheaf_localChainConeKPresheaf`: cones of local chains form a homotopy K-sheaf.
@@ -77,78 +78,69 @@ universe w v u
 
 namespace TauCeti
 
-/-! ### The map of local chains induced by a continuous map -/
+/-! ### The homology sequence of a mapping cone -/
 
-section Map
+section MappingCone
 
-variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A)
-  {M N : Type w} [TopologicalSpace M] [TopologicalSpace N] (j : C(N, M))
+variable {A : Type u} [Category.{v} A] [Abelian A] {F G : CochainComplex A ℤ} (φ : F ⟶ G) (i : ℤ)
 
-/-- For a continuous map `j : N → M` and sets `T ⊆ N`, `S ⊆ M` with `j ⁻¹' S ⊆ T`, the chain map
-`C(N, N ∖ T) ⟶ C(M, M ∖ S)` of relative singular chains induced by the map of pairs
-`j : (N, N ∖ T) ⟶ (M, M ∖ S)`. -/
-def localChainMap {T : Set N} {S : Set M} (h : j ⁻¹' S ⊆ T) :
-    localChainComplex R T ⟶ localChainComplex R S :=
-  TopPair.singularChainComplexMap
-    (TopPair.ofSubsetMap (X := TopCat.of N) (Y := TopCat.of M) (B := Tᶜ) (B' := Sᶜ)
-      (TopCat.ofHom j) ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 h))) R
+-- `CochainComplex.mappingCone φ` and `CochainComplex.mappingCone.inr φ` are by definition
+-- `HomologicalComplex.homotopyCofiber φ` and `HomologicalComplex.homotopyCofiber.inr φ`, for which
+-- the homology sequence is proved. The declarations of this section cross these definitions once,
+-- by unfolding them; the rest of the file uses them by name.
 
-lemma localChainMap_def {T : Set N} {S : Set M} (h : j ⁻¹' S ⊆ T) :
-    localChainMap R j h = TopPair.singularChainComplexMap
-      (TopPair.ofSubsetMap (X := TopCat.of N) (Y := TopCat.of M) (B := Tᶜ) (B' := Sᶜ)
-        (TopCat.ofHom j) ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 h))) R :=
-  (rfl)
+/-- The connecting map `H^i(mappingCone φ) ⟶ H^(i + 1)(F)` of the homology sequence of a mapping
+cone. -/
+private def mappingConeHomologyδ :
+    (CochainComplex.mappingCone φ).homology i ⟶ F.homology (i + 1) :=
+  homotopyCofiber.homologyδ φ (fun a ↦ ⟨a - 1, by simp⟩) i (i + 1) rfl
 
-/-- On homology, the map of local chains is the map of local homology. -/
-@[simp]
-lemma homologyMap_localChainMap {T : Set N} {S : Set M} (h : j ⁻¹' S ⊆ T) (k : ℕ) :
-    homologyMap (localChainMap R j h) k = localHomologyMap R j h k := by
-  rw [localHomologyMap_def, localChainMap_def]
+@[reassoc]
+private lemma homologyMap_comp_homologyMap_mappingConeInr :
+    homologyMap φ i ≫ homologyMap (CochainComplex.mappingCone.inr φ) i = 0 :=
+  homotopyCofiber.homologyMap_comp_homologyMap_inr φ (fun a ↦ ⟨a - 1, by simp⟩) i
 
-/-- Restricting before the map of local chains is the map from the larger set. -/
-@[reassoc (attr := simp)]
-lemma localChainRestriction_comp_localChainMap {T T' : Set N} {S : Set M} (hT : T ⊆ T')
-    (h : j ⁻¹' S ⊆ T) :
-    localChainRestriction R hT ≫ localChainMap R j h = localChainMap R j (h.trans hT) := by
-  rw [localChainRestriction_def, localChainMap, localChainMap,
-    ← TopPair.singularChainComplexMap_comp]
-  exact congrArg (TopPair.singularChainComplexMap · R)
-    (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (Category.id_comp _))
+@[reassoc]
+private lemma homologyMap_mappingConeInr_comp_mappingConeHomologyδ :
+    homologyMap (CochainComplex.mappingCone.inr φ) i ≫ mappingConeHomologyδ φ i = 0 :=
+  homotopyCofiber.homologyMap_inr_comp_homologyδ φ _ i (i + 1) rfl
 
-/-- Restricting after the map of local chains is the map to the smaller set. -/
-@[reassoc (attr := simp)]
-lemma localChainMap_comp_localChainRestriction {T : Set N} {S S' : Set M} (hS : S ⊆ S')
-    (h : j ⁻¹' S' ⊆ T) :
-    localChainMap R j h ≫ localChainRestriction R hS =
-      localChainMap R j ((preimage_mono hS).trans h) := by
-  rw [localChainRestriction_def, localChainMap, localChainMap,
-    ← TopPair.singularChainComplexMap_comp]
-  exact congrArg (TopPair.singularChainComplexMap · R)
-    (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (Category.comp_id _))
+@[reassoc]
+private lemma mappingConeHomologyδ_comp_homologyMap :
+    mappingConeHomologyδ φ i ≫ homologyMap φ (i + 1) = 0 :=
+  homotopyCofiber.homologyδ_comp_homologyMap φ _ i (i + 1) rfl
 
-variable {X : TopCat.{w}}
+private lemma exact_homologyMap_homologyMap_mappingConeInr :
+    (ShortComplex.mk _ _ (homologyMap_comp_homologyMap_mappingConeInr φ i)).Exact :=
+  homotopyCofiber.exact_homologyMap_homologyMap_inr φ (fun a ↦ ⟨a - 1, by simp⟩) i
 
--- The body is exposed so that the components, and with them the mapping cones formed from them, are
--- definitionally those of `localChainMap`.
-/-- The map of K-presheaves of local chains `C_(p - •)(N, N ∖ Z' K) ⟶ C_(p - •)(M, M ∖ Z K)`
-induced by a continuous map `j : N → M`, for monotone assignments `Z'` and `Z` of subsets of `N`
-and of `M` to the compact subsets `K` of `X` with `j ⁻¹' Z K ⊆ Z' K`. -/
-@[expose]
-def localChainKPresheafMap {Z' : Compacts X →o Set N} {Z : Compacts X →o Set M}
-    (h : ∀ K, j ⁻¹' Z K ⊆ Z' K) (p : ℤ) :
-    localChainKPresheaf R Z' p ⟶ localChainKPresheaf R Z p where
-  app K := extendMap (localChainMap R j (h K.unop)) _
-  naturality _ _ _ := by
-    refine (extendMap_comp _ _ _).symm.trans (Eq.trans ?_ (extendMap_comp _ _ _))
-    rw [localChainRestriction_comp_localChainMap, localChainMap_comp_localChainRestriction]
+private lemma exact_homologyMap_mappingConeInr_mappingConeHomologyδ :
+    (ShortComplex.mk _ _ (homologyMap_mappingConeInr_comp_mappingConeHomologyδ φ i)).Exact :=
+  homotopyCofiber.exact_homologyMap_inr_homologyδ φ _ i (i + 1) rfl
 
-@[simp]
-lemma localChainKPresheafMap_app {Z' : Compacts X →o Set N} {Z : Compacts X →o Set M}
-    (h : ∀ K, j ⁻¹' Z K ⊆ Z' K) (p : ℤ) (K : (Compacts X)ᵒᵖ) :
-    (localChainKPresheafMap R j h p).app K = extendMap (localChainMap R j (h K.unop)) _ :=
-  (rfl)
+private lemma exact_mappingConeHomologyδ_homologyMap :
+    (ShortComplex.mk _ _ (mappingConeHomologyδ_comp_homologyMap φ i)).Exact :=
+  homotopyCofiber.exact_homologyδ_homologyMap φ _ i (i + 1) rfl
 
-end Map
+variable {F' G' : CochainComplex A ℤ} (φ' : F' ⟶ G') (a : F ⟶ F') (b : G ⟶ G')
+  (comm : φ ≫ b = a ≫ φ')
+
+@[reassoc]
+private lemma homologyMap_mappingConeInr_comp_homologyMap_map :
+    homologyMap (CochainComplex.mappingCone.inr φ) i ≫
+        homologyMap (CochainComplex.mappingCone.map φ φ' a b comm) i =
+      homologyMap b i ≫ homologyMap (CochainComplex.mappingCone.inr φ') i := by
+  rw [← homologyMap_comp, ← homologyMap_comp, CochainComplex.mappingCone.map_eq_mapOfHomotopy,
+    CochainComplex.mappingCone.triangleMapOfHomotopy_comm₂]
+
+@[reassoc]
+private lemma homologyMap_map_comp_mappingConeHomologyδ :
+    homologyMap (CochainComplex.mappingCone.map φ φ' a b comm) i ≫ mappingConeHomologyδ φ' i =
+      mappingConeHomologyδ φ i ≫ homologyMap a (i + 1) := by
+  rw [← CochainComplex.mappingCone.mapArrowHom_eq_map]
+  exact homotopyCofiber.homologyMap_mapArrowHom_comp_homologyδ φ _ φ' _ i (i + 1) rfl
+
+end MappingCone
 
 /-! ### The cone of local chains -/
 
@@ -176,7 +168,7 @@ def localHomologyToCone (S : Set M) (p : ℤ) {k : ℕ} {i : ℤ} (hk : p - k = 
 degree `i = p - (l + 1)`. -/
 def coneToLocalHomology (S : Set M) (p : ℤ) {l : ℕ} {i : ℤ} (hl : p - l = i + 1) :
     (localChainCone R j S p).homology i ⟶ localHomology R (j ⁻¹' S) l :=
-  homotopyCofiber.homologyδ _ (fun a ↦ ⟨a - 1, by simp⟩) i (i + 1) rfl ≫
+  mappingConeHomologyδ _ i ≫
     ((localChainComplex R (j ⁻¹' S)).extendHomologyIso (ComplexShape.embeddingUpIntLE p) hl).hom
 
 variable (S : Set M) (p : ℤ)
@@ -198,35 +190,28 @@ lemma localHomologyMap_comp_localHomologyToCone {k : ℕ} {i : ℤ} (hk : p - k 
   rw [← cancel_epi ((localChainComplex R (j ⁻¹' S)).extendHomologyIso
     (ComplexShape.embeddingUpIntLE p) hk).hom, localHomologyToCone,
     ← reassoc_of% homologyMap_extendMap_localChainMap R j S p hk, Iso.hom_inv_id_assoc, comp_zero]
-  exact homotopyCofiber.homologyMap_comp_homologyMap_inr _ (fun a ↦ ⟨a - 1, by simp⟩) i
+  exact homologyMap_comp_homologyMap_mappingConeInr _ i
 
 @[reassoc (attr := simp)]
 lemma localHomologyToCone_comp_coneToLocalHomology {k l : ℕ} {i : ℤ} (hk : p - k = i)
     (hl : p - l = i + 1) :
     localHomologyToCone R j S p hk ≫ coneToLocalHomology R j S p hl = 0 := by
-  have h := homotopyCofiber.homologyMap_inr_comp_homologyδ
-    (extendMap (localChainMap R j (S := S) subset_rfl) (ComplexShape.embeddingUpIntLE p))
-    (fun a ↦ ⟨a - 1, by simp⟩) i (i + 1) rfl
-  rw [localHomologyToCone, coneToLocalHomology, Category.assoc]
-  exact ((_ ≫= ((Category.assoc _ _ _).symm.trans ((h =≫ _).trans zero_comp))).trans comp_zero)
+  rw [localHomologyToCone, coneToLocalHomology, Category.assoc,
+    homologyMap_mappingConeInr_comp_mappingConeHomologyδ_assoc, zero_comp, comp_zero]
 
 @[reassoc (attr := simp)]
 lemma coneToLocalHomology_comp_localHomologyMap {l : ℕ} {i : ℤ} (hl : p - l = i + 1) :
     coneToLocalHomology R j S p hl ≫ localHomologyMap R j (S := j ⁻¹' S) (T := S) subset_rfl l =
       0 := by
-  have h := homotopyCofiber.homologyδ_comp_homologyMap
-    (extendMap (localChainMap R j (S := S) subset_rfl) (ComplexShape.embeddingUpIntLE p))
-    (fun a ↦ ⟨a - 1, by simp⟩) i (i + 1) rfl
-  exact (Category.assoc _ _ _).trans ((_ ≫= (homologyMap_extendMap_localChainMap R j S p hl).symm
-    ).trans ((Category.assoc _ _ _).symm.trans ((h =≫ _).trans zero_comp)))
+  rw [coneToLocalHomology, Category.assoc, ← homologyMap_extendMap_localChainMap R j S p hl,
+    mappingConeHomologyδ_comp_homologyMap_assoc, zero_comp]
 
 /-- **The homology sequence of the cone of local chains** is exact at `Hₖ(M, M ∖ S)`. -/
 theorem exact_localHomologyMap_localHomologyToCone {k : ℕ} {i : ℤ} (hk : p - k = i) :
     (ShortComplex.mk _ _ (localHomologyMap_comp_localHomologyToCone R j S p hk)).Exact := by
   refine ShortComplex.exact_of_iso ?_
-    (homotopyCofiber.exact_homologyMap_homologyMap_inr
-      (extendMap (localChainMap R j (S := S) subset_rfl) (ComplexShape.embeddingUpIntLE p))
-      (fun a ↦ ⟨a - 1, by simp⟩) i)
+    (exact_homologyMap_homologyMap_mappingConeInr
+      (extendMap (localChainMap R j (S := S) subset_rfl) (ComplexShape.embeddingUpIntLE p)) i)
   exact ShortComplex.isoMk
     ((localChainComplex R (j ⁻¹' S)).extendHomologyIso (ComplexShape.embeddingUpIntLE p) hk)
     ((localChainComplex R S).extendHomologyIso (ComplexShape.embeddingUpIntLE p) hk) (Iso.refl _)
@@ -239,9 +224,8 @@ theorem exact_localHomologyToCone_coneToLocalHomology {k l : ℕ} {i : ℤ} (hk 
     (hl : p - l = i + 1) :
     (ShortComplex.mk _ _ (localHomologyToCone_comp_coneToLocalHomology R j S p hk hl)).Exact := by
   refine ShortComplex.exact_of_iso ?_
-    (homotopyCofiber.exact_homologyMap_inr_homologyδ
-      (extendMap (localChainMap R j (S := S) subset_rfl) (ComplexShape.embeddingUpIntLE p))
-      (fun a ↦ ⟨a - 1, by simp⟩) i (i + 1) rfl)
+    (exact_homologyMap_mappingConeInr_mappingConeHomologyδ
+      (extendMap (localChainMap R j (S := S) subset_rfl) (ComplexShape.embeddingUpIntLE p)) i)
   exact ShortComplex.isoMk
     ((localChainComplex R S).extendHomologyIso (ComplexShape.embeddingUpIntLE p) hk) (Iso.refl _)
     ((localChainComplex R (j ⁻¹' S)).extendHomologyIso (ComplexShape.embeddingUpIntLE p) hl)
@@ -251,9 +235,8 @@ theorem exact_localHomologyToCone_coneToLocalHomology {k l : ℕ} {i : ℤ} (hk 
 theorem exact_coneToLocalHomology_localHomologyMap {l : ℕ} {i : ℤ} (hl : p - l = i + 1) :
     (ShortComplex.mk _ _ (coneToLocalHomology_comp_localHomologyMap R j S p hl)).Exact := by
   refine ShortComplex.exact_of_iso ?_
-    (homotopyCofiber.exact_homologyδ_homologyMap
-      (extendMap (localChainMap R j (S := S) subset_rfl) (ComplexShape.embeddingUpIntLE p))
-      (fun a ↦ ⟨a - 1, by simp⟩) i (i + 1) rfl)
+    (exact_mappingConeHomologyδ_homologyMap
+      (extendMap (localChainMap R j (S := S) subset_rfl) (ComplexShape.embeddingUpIntLE p)) i)
   exact ShortComplex.isoMk (Iso.refl _)
     ((localChainComplex R (j ⁻¹' S)).extendHomologyIso (ComplexShape.embeddingUpIntLE p) hl)
     ((localChainComplex R S).extendHomologyIso (ComplexShape.embeddingUpIntLE p) hl)
@@ -261,30 +244,39 @@ theorem exact_coneToLocalHomology_localHomologyMap {l : ℕ} {i : ℤ} (hl : p -
 
 variable {S p}
 
-/-- If the local homology `Hₖ(N, N ∖ j⁻¹S)` and `Hₗ(N, N ∖ j⁻¹S)`, for `k = l + 1`, vanishes, the
-cohomology of the cone of local chains in degree `p - k` is `Hₖ(M, M ∖ S)`. -/
-theorem isIso_localHomologyToCone {k l : ℕ} {i : ℤ} (hk : p - k = i) (hl : p - l = i + 1)
-    (h₁ : IsZero (localHomology R (j ⁻¹' S) k)) (h₂ : IsZero (localHomology R (j ⁻¹' S) l)) :
+/-- If the local homology of `N` along `j⁻¹S` vanishes in degree `k` and in the degree `l` with
+`p - l = i + 1`, if any, the cohomology of the cone of local chains in degree `i = p - k` is
+`Hₖ(M, M ∖ S)`. -/
+theorem isIso_localHomologyToCone {k : ℕ} {i : ℤ} (hk : p - k = i)
+    (h₁ : IsZero (localHomology R (j ⁻¹' S) k))
+    (h₂ : ∀ l : ℕ, p - l = i + 1 → IsZero (localHomology R (j ⁻¹' S) l)) :
     IsIso (localHomologyToCone R j S p hk) := by
   have : Mono (localHomologyToCone R j S p hk) :=
     (exact_localHomologyMap_localHomologyToCone R j S p hk).mono_g (h₁.eq_of_src _ _)
-  have : Epi (localHomologyToCone R j S p hk) :=
-    (exact_localHomologyToCone_coneToLocalHomology R j S p hk hl).epi_f (h₂.eq_of_tgt _ _)
+  -- the next term `H^(i + 1)` of the extended chains of `N` vanishes
+  have : Epi (homologyMap (CochainComplex.mappingCone.inr
+      (extendMap (localChainMap R j (S := S) subset_rfl) (ComplexShape.embeddingUpIntLE p))) i) :=
+    (exact_homologyMap_mappingConeInr_mappingConeHomologyδ _ i).epi_f
+      (((localChainComplex_extend_exactAt_iff R _ p (i + 1)).2 h₂).isZero_homology.eq_of_tgt _ _)
+  have : Epi (localHomologyToCone R j S p hk) := by
+    rw [localHomologyToCone]
+    infer_instance
   exact isIso_of_mono_of_epi _
 
 /-- Along a set `S` which misses the image of `j`, the cohomology of the cone of local chains in
-degree `p - k`, for `k = l + 1`, is `Hₖ(M, M ∖ S)`. -/
-theorem isIso_localHomologyToCone_of_disjoint {k l : ℕ} {i : ℤ} (hk : p - k = i)
-    (hl : p - l = i + 1) (hS : Disjoint S (range j)) : IsIso (localHomologyToCone R j S p hk) := by
+degree `p - k` is `Hₖ(M, M ∖ S)`. -/
+theorem isIso_localHomologyToCone_of_disjoint {k : ℕ} {i : ℤ} (hk : p - k = i)
+    (hS : Disjoint S (range j)) : IsIso (localHomologyToCone R j S p hk) := by
   have hS' : j ⁻¹' S = ∅ := preimage_eq_empty hS
-  exact isIso_localHomologyToCone R j hk hl (hS' ▸ isZero_localHomology_empty R k)
-    (hS' ▸ isZero_localHomology_empty R l)
+  exact isIso_localHomologyToCone R j hk (hS' ▸ isZero_localHomology_empty R k)
+    fun l _ ↦ hS' ▸ isZero_localHomology_empty R l
 
-/-- If the local homology `Hₖ(M, M ∖ S)` and `Hₗ(M, M ∖ S)`, for `k = l + 1`, vanishes, the
-cohomology of the cone of local chains in degree `p - k` is `Hₗ(N, N ∖ j⁻¹S)`. -/
-theorem isIso_coneToLocalHomology {k l : ℕ} {i : ℤ} (hk : p - k = i) (hl : p - l = i + 1)
-    (h₁ : IsZero (localHomology R S k)) (h₂ : IsZero (localHomology R S l)) :
+/-- If the local homology `Hₗ₊₁(M, M ∖ S)` and `Hₗ(M, M ∖ S)` vanishes, the cohomology of the cone
+of local chains in degree `p - (l + 1)` is `Hₗ(N, N ∖ j⁻¹S)`. -/
+theorem isIso_coneToLocalHomology {l : ℕ} {i : ℤ} (hl : p - l = i + 1)
+    (h₁ : IsZero (localHomology R S (l + 1))) (h₂ : IsZero (localHomology R S l)) :
     IsIso (coneToLocalHomology R j S p hl) := by
+  have hk : p - ((l + 1 : ℕ) : ℤ) = i := by push_cast; omega
   have : Mono (coneToLocalHomology R j S p hl) :=
     (exact_localHomologyToCone_coneToLocalHomology R j S p hk hl).mono_g (h₁.eq_of_src _ _)
   have : Epi (coneToLocalHomology R j S p hl) :=
@@ -293,11 +285,57 @@ theorem isIso_coneToLocalHomology {k l : ℕ} {i : ℤ} (hk : p - k = i) (hl : p
 
 /-- The cone of local chains is exact in degree `i` if `Hₖ(M, M ∖ S)` vanishes for `p - k = i` and
 `Hₗ(N, N ∖ j⁻¹S)` vanishes for `p - l = i + 1`. -/
-theorem localChainCone_exactAt {i : ℤ} (hM : ∀ k : ℕ, p - k = i → IsZero (localHomology R S k))
+theorem exactAt_localChainCone {i : ℤ} (hM : ∀ k : ℕ, p - k = i → IsZero (localHomology R S k))
     (hN : ∀ l : ℕ, p - l = i + 1 → IsZero (localHomology R (j ⁻¹' S) l)) :
     (localChainCone R j S p).ExactAt i :=
   CochainComplex.exactAt_mappingCone _ rfl ((localChainComplex_extend_exactAt_iff R S p i).2 hM)
     ((localChainComplex_extend_exactAt_iff R _ p (i + 1)).2 hN)
+
+/-! ### Restriction of the cone of local chains -/
+
+variable {S' : Set M}
+
+/-- For `S ⊆ S'`, the restriction map of cones of local chains
+`[C(N, N ∖ j⁻¹S') ⟶ C(M, M ∖ S')] ⟶ [C(N, N ∖ j⁻¹S) ⟶ C(M, M ∖ S)]`, induced by the restriction
+maps of the local chains of `N` and of `M`. -/
+def localChainConeRestriction (hS : S ⊆ S') (p : ℤ) :
+    localChainCone R j S' p ⟶ localChainCone R j S p :=
+  CochainComplex.mappingCone.map _ _ (extendMap (localChainRestriction R (preimage_mono hS)) _)
+    (extendMap (localChainRestriction R hS) _)
+    (by rw [← extendMap_comp, ← extendMap_comp, localChainMap_comp_localChainRestriction,
+      localChainRestriction_comp_localChainMap])
+
+lemma localChainConeRestriction_def (hS : S ⊆ S') (p : ℤ) :
+    localChainConeRestriction R j hS p =
+      CochainComplex.mappingCone.map _ _ (extendMap (localChainRestriction R (preimage_mono hS)) _)
+        (extendMap (localChainRestriction R hS) _)
+        (by rw [← extendMap_comp, ← extendMap_comp, localChainMap_comp_localChainRestriction,
+          localChainRestriction_comp_localChainMap]) :=
+  (rfl)
+
+/-- **Naturality of the homology sequence** at `Hₖ(M, M ∖ S)`: the map to the cohomology of the
+cone commutes with the restriction maps along `S ⊆ S'`. -/
+@[reassoc]
+lemma localHomologyRestriction_comp_localHomologyToCone (hS : S ⊆ S') {k : ℕ} {i : ℤ}
+    (hk : p - k = i) :
+    localHomologyRestriction R hS k ≫ localHomologyToCone R j S p hk =
+      localHomologyToCone R j S' p hk ≫ homologyMap (localChainConeRestriction R j hS p) i := by
+  rw [localHomologyToCone, localHomologyToCone, localChainConeRestriction, Category.assoc,
+    homologyMap_mappingConeInr_comp_homologyMap_map, ← Category.assoc, ← Category.assoc]
+  congr 1
+  rw [Iso.eq_inv_comp, ← Category.assoc, Iso.comp_inv_eq, extendHomologyIso_hom_naturality,
+    homologyMap_localChainRestriction]
+
+/-- **Naturality of the homology sequence** at the cohomology of the cone: the connecting map to
+`Hₗ(N, N ∖ j⁻¹S)` commutes with the restriction maps along `S ⊆ S'` and `j⁻¹S ⊆ j⁻¹S'`. -/
+@[reassoc]
+lemma homologyMap_localChainConeRestriction_comp_coneToLocalHomology (hS : S ⊆ S') {l : ℕ}
+    {i : ℤ} (hl : p - l = i + 1) :
+    homologyMap (localChainConeRestriction R j hS p) i ≫ coneToLocalHomology R j S p hl =
+      coneToLocalHomology R j S' p hl ≫ localHomologyRestriction R (preimage_mono hS) l := by
+  rw [coneToLocalHomology, coneToLocalHomology, localChainConeRestriction,
+    homologyMap_map_comp_mappingConeHomologyδ_assoc, extendHomologyIso_hom_naturality,
+    homologyMap_localChainRestriction, Category.assoc]
 
 end Cone
 
@@ -330,9 +368,7 @@ lemma localChainConeKPresheaf_obj (K : (Compacts X)ᵒᵖ) :
 `N` and of `M`. -/
 lemma localChainConeKPresheaf_map {K L : (Compacts X)ᵒᵖ} (g : K ⟶ L) :
     (localChainConeKPresheaf R j Z p).map g =
-      CochainComplex.mappingCone.map _ _ ((localChainKPresheaf R _ p).map g)
-        ((localChainKPresheaf R Z p).map g)
-        ((localChainKPresheafMap R j (fun _ ↦ subset_rfl) p).naturality g).symm :=
+      localChainConeRestriction R j (Z.monotone (leOfHom g.unop)) p :=
   NatTrans.mappingConeFunctor_map _ g
 
 /-- The pullback along `g : Y → X` of the K-presheaf of cones of local chains along `K ↦ Z K` is
@@ -383,11 +419,11 @@ theorem isPure_localChainConeKPresheaf_of_isZero {Λ : Type*} [Ring Λ] (P : Mod
     (hKN : ∀ K : Set N, IsCompact K → ∀ l, m' < l → IsZero (localHomology P K l)) :
     (localChainConeKPresheaf P j Z n).IsPure where
   toIsHomotopyKSheaf := hF
-  exactAt_singleton x _ hi := localChainCone_exactAt P j
+  exactAt_singleton x _ hi := exactAt_localChainCone P j
     (fun _ hk ↦ hM x fun h ↦ hi (by omega)) (fun _ hl ↦ hN x fun h ↦ hi (by omega))
   locallyBoundedBelow := TopCat.KPresheaf.locallyBoundedBelow_iff.2 fun _ ↦
     -- local homology along the closed sets `Z K` and `j⁻¹(Z K)` vanishes above `m + 1` and `m' + 1`
-    ⟨univ, Filter.univ_mem, (n : ℤ) - m - m' - 3, fun K _ _ hi ↦ localChainCone_exactAt P j
+    ⟨univ, Filter.univ_mem, (n : ℤ) - m - m' - 3, fun K _ _ hi ↦ exactAt_localChainCone P j
       (fun _ hk ↦ isZero_localHomology_of_isClosed P hKM (hclosed K) (by omega))
       (fun _ hl ↦ isZero_localHomology_of_isClosed P hKN ((hclosed K).preimage j.continuous)
         (by omega))⟩

@@ -49,6 +49,9 @@ of chain complexes and for an arbitrary space `M`:
 
 * `TauCeti.localChainComplex R S`: the relative singular chains `C(M, M ∖ S)`.
 * `TauCeti.localChainRestriction R h`: the restriction `C(M, M ∖ T) ⟶ C(M, M ∖ S)` for `S ⊆ T`.
+* `TauCeti.localChainMap R j h`: the map `C(N, N ∖ T) ⟶ C(M, M ∖ S)` induced by a continuous map
+  `j : N → M` with `j ⁻¹' S ⊆ T`; for `j` the identity it is the restriction map
+  (`TauCeti.localChainMap_id`), and it is functorial (`TauCeti.localChainMap_comp`).
 * `TauCeti.localChainMayerVietorisToBiprod R S T`,
   `TauCeti.localChainMayerVietorisFromBiprod R S T`: the maps
   `C(M, M ∖ (S ∪ T)) ⟶ C(M, M ∖ S) ⊞ C(M, M ∖ T) ⟶ C(M, M ∖ (S ∩ T))`.
@@ -118,6 +121,71 @@ lemma homologyMap_localChainRestriction {S T : Set M} (h : S ⊆ T) (k : ℕ) :
     HomologicalComplex.homologyMap (localChainRestriction R h) k =
       localHomologyRestriction R h k := by
   rw [localHomologyRestriction_def, localChainRestriction_def]
+
+section Map
+
+variable {N P : Type w} [TopologicalSpace N] [TopologicalSpace P] (j : C(N, M))
+
+/-- For a continuous map `j : N → M` and sets `T ⊆ N`, `S ⊆ M` with `j ⁻¹' S ⊆ T`, the chain map
+`C(N, N ∖ T) ⟶ C(M, M ∖ S)` of relative singular chains induced by the map of pairs
+`j : (N, N ∖ T) ⟶ (M, M ∖ S)`. -/
+def localChainMap {T : Set N} {S : Set M} (h : j ⁻¹' S ⊆ T) :
+    localChainComplex R T ⟶ localChainComplex R S :=
+  TopPair.singularChainComplexMap
+    (TopPair.ofSubsetMap (X := TopCat.of N) (Y := TopCat.of M) (B := Tᶜ) (B' := Sᶜ)
+      (TopCat.ofHom j) ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 h))) R
+
+lemma localChainMap_def {T : Set N} {S : Set M} (h : j ⁻¹' S ⊆ T) :
+    localChainMap R j h = TopPair.singularChainComplexMap
+      (TopPair.ofSubsetMap (X := TopCat.of N) (Y := TopCat.of M) (B := Tᶜ) (B' := Sᶜ)
+        (TopCat.ofHom j) ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 h))) R :=
+  (rfl)
+
+/-- On homology, the map of local chains is the map of local homology. -/
+@[simp]
+lemma homologyMap_localChainMap {T : Set N} {S : Set M} (h : j ⁻¹' S ⊆ T) (k : ℕ) :
+    HomologicalComplex.homologyMap (localChainMap R j h) k = localHomologyMap R j h k := by
+  rw [localHomologyMap_def, localChainMap_def]
+
+/-- The map of local chains induced by the identity is the restriction map. -/
+@[simp]
+lemma localChainMap_id {S T : Set M} (h : ContinuousMap.id M ⁻¹' S ⊆ T) :
+    localChainMap R (ContinuousMap.id M) h = localChainRestriction R h := by
+  rw [localChainMap, localChainRestriction_def]
+  exact congrArg (TopPair.singularChainComplexMap · R) (TopPair.hom_ext_of_fst _ (rfl))
+
+/-- The maps of local chains are functorial. -/
+@[reassoc (attr := simp)]
+lemma localChainMap_comp (j' : C(M, P)) {T : Set N} {S : Set M} {W : Set P} (h : j ⁻¹' S ⊆ T)
+    (h' : j' ⁻¹' W ⊆ S) :
+    localChainMap R j h ≫ localChainMap R j' h' =
+      localChainMap R (j'.comp j) ((preimage_mono h').trans h) := by
+  rw [localChainMap, localChainMap, localChainMap, ← TopPair.singularChainComplexMap_comp]
+  exact congrArg (TopPair.singularChainComplexMap · R)
+    (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (rfl))
+
+/-- Restricting before the map of local chains is the map from the larger set. -/
+@[reassoc (attr := simp)]
+lemma localChainRestriction_comp_localChainMap {T T' : Set N} {S : Set M} (hT : T ⊆ T')
+    (h : j ⁻¹' S ⊆ T) :
+    localChainRestriction R hT ≫ localChainMap R j h = localChainMap R j (h.trans hT) := by
+  rw [localChainRestriction_def, localChainMap, localChainMap,
+    ← TopPair.singularChainComplexMap_comp]
+  exact congrArg (TopPair.singularChainComplexMap · R)
+    (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (Category.id_comp _))
+
+/-- Restricting after the map of local chains is the map to the smaller set. -/
+@[reassoc (attr := simp)]
+lemma localChainMap_comp_localChainRestriction {T : Set N} {S S' : Set M} (hS : S ⊆ S')
+    (h : j ⁻¹' S' ⊆ T) :
+    localChainMap R j h ≫ localChainRestriction R hS =
+      localChainMap R j ((preimage_mono hS).trans h) := by
+  rw [localChainRestriction_def, localChainMap, localChainMap,
+    ← TopPair.singularChainComplexMap_comp]
+  exact congrArg (TopPair.singularChainComplexMap · R)
+    (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (Category.comp_id _))
+
+end Map
 
 /-! ### The empty set -/
 

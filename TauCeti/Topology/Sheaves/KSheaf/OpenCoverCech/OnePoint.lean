@@ -47,13 +47,19 @@ open TauCeti CategoryTheory Limits Opposite Set Topology TopologicalSpace
 
 universe w
 
-namespace TopCat.KPresheaf
+namespace TauCeti
 
 variable (Y : Type w) [TopologicalSpace Y]
 
 /-- The inclusion `Y ⟶ Y⁺` of a space into its one-point compactification. -/
 abbrev onePointCoe : TopCat.of Y ⟶ TopCat.of (OnePoint Y) :=
   TopCat.ofHom ⟨(↑), OnePoint.continuous_coe⟩
+
+end TauCeti
+
+namespace TopCat.KPresheaf
+
+variable (Y : Type w) [TopologicalSpace Y]
 
 /-- The open copy of `Y` in its one-point compactification `Y⁺`, the range of `Y → Y⁺`. -/
 private def onePointRange : Opens (TopCat.of (OnePoint Y)) :=

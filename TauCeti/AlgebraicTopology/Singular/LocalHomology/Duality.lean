@@ -226,13 +226,13 @@ variable (Z) {Λ : Type w} [Ring Λ] (N : ModuleCat.{w} Λ)
 /-- Local chains along the traces in `M` of the images of the compact subsets of `Z` in `Z⁺` are
 local chains along their images in `M`: both traces are the image of the compact set in `M`. -/
 private theorem comp_localChainKPresheaf_onePointPreimage (p : ℤ) :
-    (TopCat.KPresheaf.pullback (TopCat.KPresheaf.onePointCoe Z)).obj
+    (TopCat.KPresheaf.pullback (onePointCoe Z)).obj
         (localChainKPresheaf N (X := TopCat.of (OnePoint Z)) (onePointPreimage Z) p) =
       (TopCat.KPresheaf.pullback (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
         TopCat.of Z ⟶ TopCat.of M)).obj (localChainKPresheaf N (Compacts.coeOrderHom _) p) := by
   -- both pullbacks are by definition local chains along a composite assignment of sets
   change localChainKPresheaf N ((onePointPreimage Z).comp
-      ⟨Compacts.map _ (TopCat.KPresheaf.onePointCoe Z).hom.continuous, Compacts.map_mono _ _⟩) p =
+      ⟨Compacts.map _ (onePointCoe Z).hom.continuous, Compacts.map_mono _ _⟩) p =
     localChainKPresheaf N ((Compacts.coeOrderHom _).comp
       ⟨Compacts.map _ continuous_subtypeVal, Compacts.map_mono _ _⟩) p
   congr 1
@@ -242,14 +242,14 @@ private theorem comp_localChainKPresheaf_onePointPreimage (p : ℤ) :
 /-- The pullback to `Z` of the K-presheaf `K ↦ Hₙ(M, M ∖ (K ∩ Z))` on `Z⁺` is the pullback to
 `Z` of the local homology K-presheaf `K ↦ Hₙ(M, M ∖ K)` of `M`. -/
 private noncomputable def pullbackOnePointCoeHomologyIso (n : ℕ) :
-    (TopCat.KPresheaf.pullback (TopCat.KPresheaf.onePointCoe Z)).obj
+    (TopCat.KPresheaf.pullback (onePointCoe Z)).obj
         (localChainKPresheaf N (X := TopCat.of (OnePoint Z)) (onePointPreimage Z) n ⋙
           homologyFunctor _ _ 0) ≅
       (TopCat.KPresheaf.pullback (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
         TopCat.of Z ⟶ TopCat.of M)).obj (localHomologyKPresheaf N M n) :=
   -- the pullback of a composite with `H⁰` is the composite of the pullback with `H⁰`
   eqToIso (congrArg (· ⋙ homologyFunctor _ _ 0) (comp_localChainKPresheaf_onePointPreimage Z N n) :
-      (TopCat.KPresheaf.pullback (TopCat.KPresheaf.onePointCoe Z)).obj
+      (TopCat.KPresheaf.pullback (onePointCoe Z)).obj
           (localChainKPresheaf N (X := TopCat.of (OnePoint Z)) (onePointPreimage Z) n ⋙
             homologyFunctor _ _ 0) =
         (TopCat.KPresheaf.pullback (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
