@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.SemistrictMonoidal.Co
 public import TauCeti.CategoryTheory.Bicategory.SemistrictMonoidal.Tensor.Basic
-import TauCeti.Basic.Opposite
 import TauCeti.CategoryTheory.EqToHom
 
 /-!
@@ -164,11 +163,11 @@ removing opposites. -/
 theorem unop_tensorMapComp_inv {a b c d e h : Co B} (f₁ : a ⟶ b) (f₂ : b ⟶ c)
     (g₁ : d ⟶ e) (g₂ : e ⟶ h) :
     (tensorMapComp f₁ f₂ g₁ g₂).inv.unop =
-      (tensorMapComp (unop f₁) (unop f₂) (unop g₁) (unop g₂)).hom := by
-  rw [tensorMapComp_inv, tensorMapComp_hom]
-  simp
-  -- As in `unop_tensorHomFunctor_map`, the associator arguments differ by the `rfl` lemmas
-  -- `unop_tensorLeftMap` and `unop_tensorRightMap`, whose endpoints agree only definitionally.
-  rfl
+      (tensorMapComp (unop f₁) (unop f₂) (unop g₁) (unop g₂)).hom :=
+  -- Reuse the forward calculation: two isomorphisms with equal `hom` have equal `inv`, and
+  -- `Iso.unop` exchanges the two directions.
+  (Iso.inv_eq_inv (tensorMapComp f₁ f₂ g₁ g₂).unop
+    (tensorMapComp (unop f₁) (unop f₂) (unop g₁) (unop g₂)).symm).2
+    (unop_tensorMapComp_hom f₁ f₂ g₁ g₂)
 
 end TauCeti.SemistrictMonoidal
