@@ -224,8 +224,9 @@ end Chain
 
 section Differential
 
--- The properties of `J_e` follow from those of `J`, but the Floer differential takes them as
--- arguments.
+-- The properties of `J_e` follow from those of `J`
+-- (`IsNondegenerate.contDiffOn_and_tames_and_periodic_endStructure_of_apply_eq`),
+-- but the Floer differential takes them as arguments.
 variable
   (hJₑ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α Jₑ)
     (univ ×ˢ (extChartAt I α).target))
@@ -242,17 +243,8 @@ private theorem finite_setOf_nonempty_brokenPlaneSpace
     {p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t) |
       (rigidFloerTrajectorySpace hσ hc hHs Jₑ p₀.2 p₁.2 0).Nonempty ∧
         (rigidFloerPlaneSpace hσ hc hHs .negative K J p₁.2).Nonempty}.Finite := by
-  -- The properties of `J_e` follow from those of `J`, read through the reflection of the end.
-  obtain ⟨-, hs, ht, hp⟩ :=
-    hσ.isNondegenerate.apply_eq_and_contDiffOn_and_tames_and_periodic_endStructure hJ hJt hJe
-  simp only [endSign_negative, neg_one_mul] at hs ht hp
-  have hJₑ (α : M) : ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α Jₑ)
-      (univ ×ˢ (extChartAt I α).target) := by
-    simpa using contDiffOn_almostComplexInChartAt_comp (f := Neg.neg)
-      (S := univ ×ˢ (extChartAt I α).target) (hs α) contDiff_neg fun _ hq ↦ ⟨mem_univ _, hq.2⟩
-  have hJₑper : Periodic Jₑ 1 := fun t ↦ by simpa [add_comm] using (hp (-t - 1)).symm
-  have hJₑt (t : ℝ) (x : M) : (hσ.isNondegenerate.symplecticFormAt x).Tames (Jₑ t x) := by
-    simpa using ht (-t) x
+  obtain ⟨hJₑ, hJₑt, hJₑper⟩ :=
+    hσ.isNondegenerate.contDiffOn_and_tames_and_periodic_endStructure_of_apply_eq hJ hJt hJe
   refine (finite_setOf_nonempty_rigidFloerPlaneSpace_negative_and_le_hamiltonianAction hσ ha hc hK
     hKH hH hHs hJ hJt hJe hnd (CappedOrbit.hamiltonianAction hσ ha hHs p₀)).subset
       fun p₁ ⟨hw, hu⟩ ↦ ⟨hu, ?_⟩
@@ -324,7 +316,9 @@ theorem floerDifferential_planeUnitChain_eq_zero_iff
   simp_rw [← ZMod.natCast_eq_zero_iff_even]
   have hcount (p₀) := floerDifferential_planeUnitChain_apply_val hσ ha hc hK hKH hH hHs hJ hJt hJe
     hnd hJₑ hJₑper hJₑt hplane (htraj p₀)
-  refine ⟨fun h p₀ _ ↦ by rw [← hcount, h]; rfl, fun h ↦ Subtype.ext (funext fun p₀ ↦ ?_)⟩
+  refine ⟨fun h p₀ _ ↦ by rw [← hcount, h, ZeroMemClass.coe_zero, Pi.zero_apply],
+    fun h ↦ Subtype.ext (funext fun p₀ ↦ ?_)⟩
+  rw [ZeroMemClass.coe_zero, Pi.zero_apply]
   by_cases hp₀ : CappedOrbit.hamiltonianGrading hσ hc hHs p₀ = (Module.finrank ℝ E / 2 : ℕ) - 1
   · exact (hcount p₀).trans (h p₀ hp₀)
   · -- The unit chain has cochain degree `0`, so its differential has cochain degree `1`.
