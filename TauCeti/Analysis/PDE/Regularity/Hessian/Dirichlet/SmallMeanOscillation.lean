@@ -268,7 +268,7 @@ private theorem exists_norm_value_le_add_mul_norm_of_vmoModulus_le (hp : 1 < p) 
       hAm.restrict hÃm.restrict (ae_of_all _ hÃΛ) hb hbβ hc hcκ heq (he0 δ)
       (hAe δ hAm (ae_of_all _ hAΛ) hAη)
   have hÃell (y : E) := φ.mul_norm_sq_le_inner_normed_convolution (μ := volume) hAloc
-    MeasurableSet.univ (fun y _ => hell y) (subset_univ (ball y φ.rOut))
+    (fun y _ => hell y) (subset_univ (ball y φ.rOut))
   have h2 := (hCs hÃm (ae_of_all _ hÃΛ) (ae_of_all _ hÃell) (hηA hAm (ae_of_all _ hAΛ)) hb hbβ hc
     hcκ hc0 _ g (firstOrder_ofExponentLEL_mem_w1p0Submodule hsp hu0) hg).trans
     (mul_le_mul_of_nonneg_right (le_max_left Cs 0) (norm_nonneg _))
@@ -392,7 +392,8 @@ theorem
   refine ⟨δ, hδ, C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
   obtain ⟨hAΛ', hell'⟩ := eventually_inv_smul_principal_of_le_mul hlam hAΛ hell
   have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
-  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ
+    (Lp.coeFn_smul lam⁻¹ f) heq
   exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
     (hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x) (hAm.const_smul _)
       hAΛ' hell' hη' (hb.const_smul _) hbβ' (hc.const_mul _) hcκ'

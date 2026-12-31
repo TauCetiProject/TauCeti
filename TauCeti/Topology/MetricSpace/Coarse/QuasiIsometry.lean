@@ -37,6 +37,8 @@ embedding with `D`-dense image, `D ≥ 0`, is an `(L, L(2D + C))`-quasi-isometry
   `Metric.QuasiIsometricEmbeddingWith.quasiIsometryWith`: the two forms of a quasi-isometry.
 * `Metric.quasiIsometricEmbeddingWith_one_zero_iff`: the `(1, 0)`-quasi-isometric embeddings are
   exactly the isometric embeddings.
+* `LipschitzWith.quasiIsometricEmbeddingWith`: bi-Lipschitz maps are quasi-isometric embeddings
+  without additive error.
 * `Metric.QuasiIsometryWith.comp`, `Metric.QuasiIsometryWith.of_closeWith` and
   `Metric.QuasiIsometric.trans`: quasi-isometries compose, maps close to quasi-isometries are
   quasi-isometries, and being quasi-isometric is an equivalence relation.
@@ -115,6 +117,14 @@ theorem _root_.Isometry.quasiIsometricEmbeddingWith {f : X → Y} (hf : Isometry
     QuasiIsometricEmbeddingWith 1 0 f :=
   ⟨⟨le_rfl, le_rfl, fun x y ↦ by rw [hf.dist_eq, one_mul, add_zero]⟩, fun x y ↦ by
     rw [hf.dist_eq, inv_one, one_mul, sub_zero]⟩
+
+/-- A bi-Lipschitz map is a quasi-isometric embedding without additive error. -/
+theorem _root_.LipschitzWith.quasiIsometricEmbeddingWith {f : X → Y} {K K' : NNReal}
+    (hf : LipschitzWith K f) (hf' : AntilipschitzWith K' f) :
+    QuasiIsometricEmbeddingWith (max (max 1 K) K') 0 f :=
+  (hf.coarseLipschitzWith.weaken (le_max_left _ _) le_rfl).quasiIsometricEmbeddingWith fun x y ↦ by
+    rw [add_zero]
+    exact (hf'.le_mul_dist x y).trans (by gcongr; exact le_max_right _ _)
 
 /-- The `(1, 0)`-quasi-isometric embeddings are exactly the isometric embeddings. -/
 @[simp]

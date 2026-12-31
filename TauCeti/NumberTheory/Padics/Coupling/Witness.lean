@@ -100,13 +100,12 @@ theorem hasCoeffNormProductGE_couplingDegree (hp : 1 < p) (hpK : ‖(p : K)‖ <
     rw [Real.toNNReal_le_iff_le_coe, coe_nnNorm]
     exact div_le_of_le_mul₀ (by positivity) (norm_nonneg _)
       (le_of_eq (by rw [← h_main]; simp only [fac]; ring))
-  have hn : (univ : Finset (Fin n)).Nonempty := ⟨c₀, mem_univ _⟩
-  obtain ⟨α, hα, hr⟩ := exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_copySubst
-    (fun _ : Fin n ↦ Θ) hn (couplingSubst δ c₀)
-    (fun c _ k ↦ nnNorm_couplingSubst_le_one (by simpa [← NNReal.coe_le_coe] using hδ c)
-      (by simp) c₀ k) h_le
-  refine hasCoeffNormProductGE_iff.mpr ⟨fun _ ↦ ⟨1, hT⟩, α, by rw [hα, hγν], ?_⟩
-  simpa only [one_mul] using hr
+  have hcopy := HasCoeffNormProductGE.of_le_nnNorm_coeff_prod_copySubst (Θ := Θ) (γ := γ)
+    (Nat.zero_lt_of_lt c₀.isLt) (fun _ ↦ (⟨1, hT⟩ : T)) (couplingSubst δ c₀)
+    (fun c k ↦ nnNorm_couplingSubst_le_one (by simpa [← NNReal.coe_le_coe] using hδ c)
+      (by simp) c₀ k)
+    (by simpa only [Subtype.coe_mk, one_mul] using h_le)
+  simpa only [hγν] using hcopy
 
 section Inert
 

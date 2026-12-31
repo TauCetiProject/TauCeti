@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.QuasiIso
+public import Mathlib.CategoryTheory.Retract
 
 /-!
 # Mixed complexes
@@ -32,6 +33,11 @@ instance a single object in degree `0`, or in a negative degree, which a mixed c
 * `TauCeti.MixedComplex.quasiIso`: the quasi-isomorphisms, those morphisms whose underlying chain
   map is a quasi-isomorphism.
 * `TauCeti.MixedComplex.ofComplex`: a chain complex with `B = 0`, functorially.
+* `TauCeti.MixedComplex.ofRetract`: the mixed complex on a retract `K` of the `b`-complex of `M`
+  such that `B` descends along the projection `M ⟶ K`, as for the quotient of the mixed complex of a
+  cyclic object by the degenerate chains.
+* `TauCeti.MixedComplex.descOfSection`: descent of a morphism along a projection of mixed complexes
+  whose underlying chain map has a section.
 
 ## References
 
@@ -272,6 +278,78 @@ instance [HasZeroObject C] : HasZeroObject (MixedComplex C) :=
   ((ofComplex C).map_isZero (isZero_zero _)).hasZeroObject
 
 end OfComplex
+
+section DescOfSection
+
+variable {M N Q : MixedComplex C} (π : M ⟶ Q) (s : Q.complex ⟶ M.complex) (hs : s ≫ π.hom = 𝟙 _)
+  (f : M ⟶ N) (hf : π.hom ≫ s ≫ f.hom = f.hom)
+
+/-- Let `π : M ⟶ Q` be a morphism of mixed complexes and `s` a section of the underlying chain map,
+which need not commute with `B`. A morphism `f` out of `M` whose underlying chain map factors
+through that of `π` descends to a morphism of mixed complexes out of `Q`. -/
+@[simps]
+def descOfSection : Q ⟶ N where
+  hom := s ≫ f.hom
+  comm_B i j := by
+    have hs' : s.f i ≫ π.hom.f i = 𝟙 _ := by simpa using congr($(hs).f i)
+    have hf' : π.hom.f j ≫ s.f j ≫ f.hom.f j = f.hom.f j := by simpa using congr($(hf).f j)
+    rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, Category.assoc, f.comm_B, ← hf',
+      ← π.comm_B_assoc, reassoc_of% hs', hf']
+
+@[reassoc (attr := simp)]
+lemma comp_descOfSection : π ≫ descOfSection π s hs f hf = f :=
+  hom_ext (by rw [comp_hom, descOfSection_hom, hf])
+
+end DescOfSection
+
+section OfRetract
+
+variable (M : MixedComplex C) {K : ChainComplex C ℤ} (r : Retract K M.complex)
+  (h : ∀ i j, r.r.f i ≫ r.i.f i ≫ M.B i j ≫ r.r.f j = M.B i j ≫ r.r.f j)
+
+/-- Let `K` be a retract of the `b`-complex of a mixed complex `M`, with inclusion `r.i` and
+projection `r.r`, such that `B` followed by the projection only depends on the projection. Then `B`
+descends along the projection to an operator on `K`, which makes `K` a mixed complex. -/
+@[simps]
+def ofRetract : MixedComplex C where
+  complex := K
+  B i j := r.i.f i ≫ M.B i j ≫ r.r.f j
+  shape_B i j hij := by rw [M.shape_B i j hij, zero_comp, comp_zero]
+  B_B i j l := by simp only [Category.assoc, h, B_B_assoc, zero_comp, comp_zero]
+  d_B_add_B_d i := by
+    simpa [Preadditive.comp_add, Preadditive.add_comp] using
+      congr(r.i.f i ≫ $(M.d_B_add_B_d i) ≫ r.r.f i)
+
+-- In this section, the complex underlying `M.ofRetract r h` is identified with `K`.
+attribute [local implicit_reducible] ofRetract
+
+/-- The projection of `M` onto the mixed complex `M.ofRetract r h`. -/
+@[simps]
+def toOfRetract : M ⟶ M.ofRetract r h where
+  hom := r.r
+  comm_B i j := by rw [ofRetract_B, h]
+
+instance : Epi (M.toOfRetract r h) :=
+  -- The chain map underlying the projection is `r.r` by definition (`toOfRetract_hom`).
+  (forget C).epi_of_epi_map r.splitEpi.epi
+
+variable {M} {N : MixedComplex C}
+
+/-- A morphism out of `M` whose underlying chain map factors through the projection onto `K`
+descends to `M.ofRetract r h`. -/
+def ofRetractDesc (f : M ⟶ N) (hf : r.r ≫ r.i ≫ f.hom = f.hom) : M.ofRetract r h ⟶ N :=
+  descOfSection (M.toOfRetract r h) r.i r.retract f hf
+
+@[simp]
+lemma ofRetractDesc_hom (f : M ⟶ N) (hf : r.r ≫ r.i ≫ f.hom = f.hom) :
+    (ofRetractDesc r h f hf).hom = r.i ≫ f.hom := rfl
+
+@[reassoc (attr := simp)]
+lemma toOfRetract_ofRetractDesc (f : M ⟶ N) (hf : r.r ≫ r.i ≫ f.hom = f.hom) :
+    M.toOfRetract r h ≫ ofRetractDesc r h f hf = f :=
+  comp_descOfSection ..
+
+end OfRetract
 
 end MixedComplex
 

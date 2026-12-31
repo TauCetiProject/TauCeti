@@ -30,6 +30,8 @@ For a closed immersion `i`:
 * `AlgebraicGeometry.Scheme.Hom.isIso_unit_app_iff_tensorSheafι_eq_zero`: `M ⟶ i_* i^* M` is an
   isomorphism if and only if `M ⊗ J ⟶ M` is zero.
 * `AlgebraicGeometry.Scheme.Hom.exact_tensorSheafι_unit_app`: `M ⊗ J ⟶ M ⟶ i_* i^* M` is exact.
+* `AlgebraicGeometry.Scheme.Hom.exists_comp_tensorSheafι_eq_iff`: if `N ⊗ J ⟶ N` is mono, a morphism
+  `A ⟶ N` factors through it exactly when its pullback along `i` is zero.
 * `AlgebraicGeometry.Scheme.Hom.shortExact_tensorKerSequence`: this sequence is short exact
   when its first arrow is mono.
 * `AlgebraicGeometry.Scheme.Hom.isIso_tensorPushforwardHom_of_isClosedImmersion`: the projection
@@ -96,6 +98,34 @@ theorem exact_tensorSheafι_unit_app (M : S.Modules) :
   refine (ShortComplex.exact_iff_kernel_ι_comp_cokernel_π_zero _).2 ?_
   exact (congrArg (kernel.ι (η.app M) ≫ ·) hr).symm.trans
     ((kernel.condition_assoc (η.app M) r).trans zero_comp)
+
+/-- **Morphisms vanishing along a closed subscheme.** Let `i` be a closed immersion with ideal sheaf
+`J` such that `N ⊗ J ⟶ N` is a monomorphism, for instance because `N` is a vector bundle. A morphism
+`u : A ⟶ N` factors through `N ⊗ J` exactly when its pullback along `i` is zero. -/
+theorem exists_comp_tensorSheafι_eq_iff {A N : S.Modules} [Mono (i.ker.tensorSheafι N)]
+    (u : A ⟶ N) : (∃ v : A ⟶ N ⊗ i.ker.sheaf, v ≫ i.ker.tensorSheafι N = u) ↔
+      (Modules.pullback i).map u = 0 := by
+  let adj := pullbackPushforwardAdjunction i
+  have h : (Modules.pullback i).map u = 0 ↔ u ≫ adj.unit.app N = 0 := by
+    rw [← (adj.homEquiv _ _).injective.eq_iff, adj.homEquiv_unit, ← adj.unit_naturality,
+      adj.homEquiv_unit, Functor.map_zero, comp_zero]
+  rw [h]
+  refine ⟨?_, fun hu ↦ ?_⟩
+  · rintro ⟨v, rfl⟩
+    rw [Category.assoc, i.tensorSheafι_comp_unit_app_eq_zero, comp_zero]
+  · exact ⟨(i.exact_tensorSheafι_unit_app N).lift u hu,
+      (i.exact_tensorSheafι_unit_app N).lift_f _ _⟩
+
+omit [IsClosedImmersion i] in
+/-- If `N ⊗ J ⟶ N` is a monomorphism, a morphism `u : A ⟶ N` factors through `N ⊗ J` exactly when
+its restriction to the closed subscheme `V(J)` is zero. -/
+theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.exists_comp_tensorSheafι_eq_iff
+    (J : S.IdealSheafData) {A N : S.Modules} [Mono (J.tensorSheafι N)] (u : A ⟶ N) :
+    (∃ v : A ⟶ N ⊗ J.sheaf, v ≫ J.tensorSheafι N = u) ↔
+      (Modules.pullback J.subschemeι).map u = 0 := by
+  have : Mono (J.subschemeι.ker.tensorSheafι N) := by rwa [J.ker_subschemeι]
+  have h := J.subschemeι.exists_comp_tensorSheafι_eq_iff u
+  rwa [J.ker_subschemeι] at h
 
 -- The types of the three map component lemmas below require the objects to reduce.
 /-- The sequence `E ⊗ J ⟶ E ⟶ i_* i^* E` for a morphism `i` with kernel ideal `J`. -/

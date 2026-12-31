@@ -12,7 +12,8 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 # Tensor products under restriction along open immersions
 
 Restriction along an open immersion `j : U ⟶ Y` is lax monoidal with invertible tensor map
-(`Scheme.Modules.restrictFunctorLaxMonoidal`, `Scheme.Modules.isIso_restrictFunctor_μ`).
+(`Scheme.Modules.restrictFunctorLaxMonoidal`, `Scheme.Modules.isIso_restrictFunctor_μ`). Hence
+`(M ⊗ N)|_U ≅ M|_U ⊗ N|_U`, naturally in `M` (`Scheme.Modules.tensorRightRestrictIso`).
 The restriction--pullback isomorphism identifies this tensor map with the inverse of the
 canonical pullback comparison (`Scheme.Modules.restrictFunctorIsoPullback_inv_app_tensor`).
 
@@ -75,6 +76,23 @@ map `M|_U ⊗ N|_U ⟶ (M ⊗ N)|_U` is an isomorphism. -/
 instance isIso_restrictFunctor_μ (M N : Y.Modules) : IsIso (μ (restrictFunctor j) M N) :=
   (restrictAdjunction j).isIso_μ_of_unit_of_counit (restrictAdjunction_unit_app_tensor j)
     (restrictAdjunction_counit_app_tensor j) M N
+
+/-- Restriction of modules along an open immersion commutes with tensoring with `N`: the
+isomorphism `(M ⊗ N)|_U ≅ M|_U ⊗ N|_U`, natural in `M`. -/
+def tensorRightRestrictIso (N : Y.Modules) :
+    tensorRight N ⋙ restrictFunctor j ≅ restrictFunctor j ⋙ tensorRight (N.restrict j) :=
+  NatIso.ofComponents (fun M ↦ (asIso (μ (restrictFunctor j) M N)).symm) fun φ ↦ by
+    dsimp
+    rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp]
+    exact (μ_natural_left (restrictFunctor j) φ N).symm
+
+@[simp]
+lemma tensorRightRestrictIso_hom_app (N M : Y.Modules) :
+    (tensorRightRestrictIso j N).hom.app M = inv (μ (restrictFunctor j) M N) := (rfl)
+
+@[simp]
+lemma tensorRightRestrictIso_inv_app (N M : Y.Modules) :
+    (tensorRightRestrictIso j N).inv.app M = μ (restrictFunctor j) M N := (rfl)
 
 /-- The restriction--pullback isomorphism identifies the oplax tensor comparison of pullback
 with the inverse tensor map of restriction. -/
