@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Analysis.Convex.SimplicialComplex.Glue
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Algebra.Order.Floor.BigOperators
 import TauCeti.Analysis.Convex.StdSimplex.Combination
 import TauCeti.Data.Fin.Tuple.Spacing
+import TauCeti.Logic.Function.Extend
 
 /-!
 # The Kuhn cells triangulate the scaled simplex
@@ -37,12 +40,21 @@ with `bⱼ = v₀ + ⋯ + vⱼ`, the simplex with base `v` and step order `σ` i
   staircase simplex.
 * `TauCeti.TopologicalCombinatorics.convexHull_inter_convexHull_kuhnSimplex_subset`: two
   staircase simplices meet in the simplex on their common vertices.
-* `TauCeti.TopologicalCombinatorics.exists_mem_kuhnCells_mem_convexHull`: every point of the scaled
-  simplex lies in the simplex of a cell.
+* `TauCeti.TopologicalCombinatorics.exists_mem_kuhnCells_mem_convexHull`: for `0 < N`, every point
+  of the scaled simplex lies in the simplex of a cell.
 * `TauCeti.TopologicalCombinatorics.space_kuhnComplex`,
   `TauCeti.TopologicalCombinatorics.facets_kuhnComplex`,
-  `TauCeti.TopologicalCombinatorics.vertices_kuhnComplex`: the Kuhn triangulation covers the scaled
-  simplex, its facets are the simplices of the cells and its vertices are the grid points.
+  `TauCeti.TopologicalCombinatorics.vertices_kuhnComplex`: for `0 < N`, the Kuhn triangulation
+  covers the scaled simplex, its facets are the simplices of the cells and its vertices are the grid
+  points.
+* `TauCeti.TopologicalCombinatorics.exists_mem_kuhnCells_subset_kuhnCellVertices_iff`: for `0 < N`,
+  a set of grid points lies in a cell exactly when, for any two of its points, all partial sums of
+  one exceed those of the other by `0` or `1`.
+* `TauCeti.TopologicalCombinatorics.isExtreme_space_kuhnComplex_setOf_support_subset`: the points of
+  the Kuhn triangulation with support in a set of coordinates form an extreme subset of its
+  underlying space.
+* `TauCeti.TopologicalCombinatorics.image_extend_mem_kuhnComplex_faces_iff`: for `0 < N`, the Kuhn
+  triangulation restricts to the Kuhn triangulation of each face of the scaled simplex.
 
 ## Implementation notes
 
@@ -350,6 +362,93 @@ theorem exists_mem_kuhnCells_mem_convexHull (hN : 0 < N) {x : Fin (n + 1) → �
   · simpa [hv] using ⟨hal j, hau j⟩
   · simpa [hv, σ, u, z] using Tuple.monotone_sort u (Fin.rev_le_rev.2 hkl)
 
+/-- If the average of `s` lies in the simplex of a cell, then a point `y` of `s` whose partial sums
+differ from those of every point of `s` as they do for two vertices of a chain is a vertex of that
+cell. -/
+private lemma mem_kuhnCellVertices_of_mem_convexHull_average
+    {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} (hc : c ∈ kuhnCells n N)
+    {s : Finset (Fin (n + 1) → ℤ)}
+    (hx : (fun i ↦ (∑ y ∈ s, (y i : ℚ)) / #s) ∈ convexHull ℚ (kuhnSimplex ℚ c : Set (_ → ℚ)))
+    {y : Fin (n + 1) → ℤ} (hyN : ∑ i, y i = N) (hy : y ∈ s) (hs : ∀ z ∈ s,
+      (∀ j, ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, z i ∧ ∑ i ∈ Iic j, z i ≤ ∑ i ∈ Iic j, y i + 1) ∨
+      ∀ j, ∑ i ∈ Iic j, z i ≤ ∑ i ∈ Iic j, y i ∧ ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, z i + 1) :
+    y ∈ kuhnCellVertices c := by
+  classical
+  have hpos : (0 : ℚ) < #s := by exact_mod_cast card_pos.2 ⟨y, hy⟩
+  obtain ⟨w, hw, hw1, hwx⟩ := mem_convexHull_kuhnSimplex.1 hx
+  -- the points of `s` before `y` in the chain
+  let A := {z ∈ s | ¬ ∀ j, ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, z i}
+  have hA : #A < #s := card_lt_card
+    ⟨filter_subset _ _, fun h ↦ (mem_filter.1 (h hy)).2 fun _ ↦ le_rfl⟩
+  obtain ⟨t, hl, hu⟩ := exists_sum_Iio_le_and_lt_sum_Iic (w := w) (s := (#A / #s : ℚ))
+    (by positivity) (by rw [hw1, div_lt_one hpos]; exact_mod_cast hA)
+  refine mem_kuhnCellVertices.2 ⟨t, eq_of_sum_eq_of_forall_prefixSum_eq ?_ fun j ↦ ?_⟩
+  · rw [sum_kuhnVertex, hyN]
+    exact (mem_kuhnCells.1 hc).2
+  · have h := prefixSum_kuhnVertex_le_and_lt hw hw1 hwx (by positivity) hl hu j
+    -- shifted by the weight of the earlier points, the average has the partial sums of `y` as
+    -- integer parts
+    have key (z) (hz : z ∈ s) : prefixSum (j.val + 1) y ≤
+        prefixSum (j.val + 1) z + (if z ∈ A then 1 else 0) ∧
+        prefixSum (j.val + 1) z + (if z ∈ A then 1 else 0) ≤ prefixSum (j.val + 1) y + 1 := by
+      have hj (z : Fin (n + 1) → ℤ) : prefixSum (j.val + 1) z = ∑ i ∈ Iic j.castSucc, z i := by
+        rw [← prefixSum_val_add_one_eq_sum_Iic, Fin.val_castSucc]
+      simp only [hj, A, mem_filter, hz, true_and]
+      by_cases hle : ∀ j, ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, z i
+      · have h1 := hle j.castSucc
+        obtain h2 | h2 := hs z hz <;> have h2 := h2 j.castSucc <;> simp only [hle] <;> grind
+      · obtain h2 | h2 := hs z hz
+        · exact absurd (fun j ↦ (h2 j).1) hle
+        · have h2 := h2 j.castSucc
+          simp only [hle]
+          grind
+    have hsum : prefixSum (j.val + 1) (fun i ↦ (∑ y ∈ s, (y i : ℚ)) / #s) + #A / #s =
+        (∑ z ∈ s, ((prefixSum (j.val + 1) z + if z ∈ A then 1 else 0 : ℤ) : ℚ)) / #s := by
+      have hcard : ∑ z ∈ s, (if z ∈ A then 1 else 0 : ℚ) = #A := by
+        rw [sum_ite_mem, inter_eq_right.2 (filter_subset _ _), sum_const, nsmul_one]
+      push_cast
+      rw [sum_add_distrib, hcard, add_div]
+      simp only [prefixSum_def, ← sum_div]
+      rw [sum_comm]
+    rw [hsum, ← Int.floor_eq_iff, Int.floor_sum_div_card_eq (fun z hz ↦ mod_cast key z hz)
+      ⟨y, hy, by simp [A]⟩] at h
+    exact h.symm
+
+/-- **Faces of cells by partial sums.** At a positive scale, a set of grid points lies in the vertex
+set of a cell exactly when, for any two of its points, all partial sums of one of them exceed those
+of the other by `0` or `1`. -/
+theorem exists_mem_kuhnCells_subset_kuhnCellVertices_iff (hN : 0 < N)
+    {s : Finset (Fin (n + 1) → ℤ)} :
+    (∃ c ∈ kuhnCells n N, s ⊆ kuhnCellVertices c) ↔ s ⊆ simplexGrid n N ∧ ∀ x ∈ s, ∀ y ∈ s,
+      (∀ j, ∑ i ∈ Iic j, x i ≤ ∑ i ∈ Iic j, y i ∧ ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, x i + 1) ∨
+      ∀ j, ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, x i ∧ ∑ i ∈ Iic j, x i ≤ ∑ i ∈ Iic j, y i + 1 := by
+  constructor
+  · rintro ⟨c, hc, hsc⟩
+    refine ⟨hsc.trans (mem_kuhnCells_iff_kuhnCellVertices_subset.1 hc), fun x hx y hy ↦ ?_⟩
+    obtain ⟨a, rfl⟩ := mem_kuhnCellVertices.1 (hsc hx)
+    obtain ⟨b, rfl⟩ := mem_kuhnCellVertices.1 (hsc hy)
+    refine (le_total a b).imp (fun hab j ↦ ?_) fun hba j ↦ ?_
+    · have := mem_Icc.1 (sum_Iic_kuhnVertex_sub_mem_Icc c.1 c.2 hab j)
+      omega
+    · have := mem_Icc.1 (sum_Iic_kuhnVertex_sub_mem_Icc c.1 c.2 hba j)
+      omega
+  · rintro ⟨hgrid, hs⟩
+    obtain rfl | hne := s.eq_empty_or_nonempty
+    · obtain ⟨c, hc, -⟩ := exists_mem_kuhnCells_mem_convexHull (𝕜 := ℚ) (n := n) hN
+        (x := Pi.single 0 (N : ℚ)) (fun i ↦ by rw [Pi.single_apply]; positivity) (by simp)
+      exact ⟨c, hc, empty_subset _⟩
+    -- the barycenter of `s` lies in the simplex of a cell, and the points of `s` are vertices of
+    -- that cell
+    have hpos : (0 : ℚ) < #s := by exact_mod_cast hne.card_pos
+    obtain ⟨c, hc, hx⟩ := exists_mem_kuhnCells_mem_convexHull (𝕜 := ℚ) (n := n) hN
+      (x := fun i ↦ (∑ y ∈ s, (y i : ℚ)) / #s)
+      (fun i ↦ div_nonneg (sum_nonneg fun y hy ↦
+        Int.cast_nonneg ((mem_simplexGrid.1 (hgrid hy)).1 i)) hpos.le) (by
+        rw [← sum_div, sum_comm, div_eq_iff hpos.ne', mul_comm, ← nsmul_eq_mul]
+        exact sum_eq_card_nsmul fun y hy ↦ mod_cast (mem_simplexGrid.1 (hgrid hy)).2)
+    exact ⟨c, hc, fun y hy ↦ mem_kuhnCellVertices_of_mem_convexHull_average hc hx
+      (mem_simplexGrid.1 (hgrid hy)).2 hy (hs y hy)⟩
+
 variable (𝕜) in
 /-- **The Kuhn triangulation of the scaled simplex**: the simplicial complex of the staircase
 simplices of the cells `kuhnCells n N` and their faces. -/
@@ -383,15 +482,14 @@ theorem finite_faces_kuhnComplex : (kuhnComplex 𝕜 n N).faces.Finite :=
     obtain ⟨-, d, -, htd⟩ := mem_kuhnComplex_faces.1 ht
     simpa using card_le_card htd
 
-/-- **The Kuhn cells triangulate the scaled simplex**: for `N > 0`, the underlying space of the
-Kuhn triangulation is the set of points with nonnegative coordinates and coordinate sum `N`. -/
-@[simp] theorem space_kuhnComplex (hN : 0 < N) :
-    (kuhnComplex 𝕜 n N).space = {x : Fin (n + 1) → 𝕜 | (∀ i, 0 ≤ x i) ∧ ∑ i, x i = (N : 𝕜)} := by
-  ext x
+/-- The points of the Kuhn triangulation have nonnegative coordinates and coordinate sum `N`, at
+every scale `N`. -/
+theorem space_kuhnComplex_subset :
+    (kuhnComplex 𝕜 n N).space ⊆ {x : Fin (n + 1) → 𝕜 | (∀ i, 0 ≤ x i) ∧ ∑ i, x i = (N : 𝕜)} := by
+  intro x hx
   simp only [kuhnComplex, SimplicialComplex.space_ofSimplices, Set.mem_iUnion, Subtype.exists,
-    exists_prop, Set.mem_ofPred_eq]
-  refine ⟨?_, fun hx ↦ exists_mem_kuhnCells_mem_convexHull hN hx.1 hx.2⟩
-  rintro ⟨c, hc, hx⟩
+    exists_prop] at hx
+  obtain ⟨c, hc, hx⟩ := hx
   have hsum' := (mem_convexHull_kuhnSimplex_iff.1 hx).1
   obtain ⟨w, hw, -, rfl⟩ := mem_convexHull_kuhnSimplex.1 hx
   obtain ⟨hpos, hsum⟩ := mem_kuhnCells.1 hc
@@ -401,7 +499,105 @@ Kuhn triangulation is the set of points with nonnegative coordinates and coordin
   · rw [hsum']
     exact_mod_cast hsum
 
-/-- The vertices of the Kuhn triangulation are all the grid points. -/
+/-- **The Kuhn cells triangulate the scaled simplex**: for `N > 0`, the underlying space of the
+Kuhn triangulation is the set of points with nonnegative coordinates and coordinate sum `N`. -/
+@[simp] theorem space_kuhnComplex (hN : 0 < N) :
+    (kuhnComplex 𝕜 n N).space = {x : Fin (n + 1) → 𝕜 | (∀ i, 0 ≤ x i) ∧ ∑ i, x i = (N : 𝕜)} := by
+  refine space_kuhnComplex_subset.antisymm fun x hx ↦ ?_
+  simpa only [kuhnComplex, SimplicialComplex.space_ofSimplices, Set.mem_iUnion, Subtype.exists,
+    exists_prop] using exists_mem_kuhnCells_mem_convexHull hN hx.1 hx.2
+
+/-! ### Faces of the scaled simplex -/
+
+/-- **Faces of the scaled simplex are extreme**: the points of the Kuhn triangulation with support
+in a set `I` of coordinates form an extreme subset of its underlying space. -/
+theorem isExtreme_space_kuhnComplex_setOf_support_subset (I : Set (Fin (n + 1))) :
+    IsExtreme 𝕜 (kuhnComplex 𝕜 n N).space
+      {x ∈ (kuhnComplex 𝕜 n N).space | ∀ i, x i ≠ 0 → i ∈ I} := by
+  refine ⟨fun x hx ↦ hx.1, ?_⟩
+  rintro x hx y hy _ ⟨-, h⟩ ⟨a, b, ha, hb, -, rfl⟩
+  refine ⟨hx, fun i hi ↦ h i ?_⟩
+  have hx0 := (space_kuhnComplex_subset hx).1 i
+  have hy0 := (space_kuhnComplex_subset hy).1 i
+  exact (add_pos_of_pos_of_nonneg (mul_pos ha (hx0.lt_of_ne' hi)) (mul_nonneg hb.le hy0)).ne'
+
+/-- At a positive scale, extending the points by zero along an increasing map `e` of the coordinates
+identifies the sets of vertices of the cells of a smaller simplex with those of a face of the larger
+one. -/
+theorem exists_mem_kuhnCells_image_extend_subset_iff {k : ℕ} (hN : 0 < N)
+    (e : Fin (k + 1) ↪o Fin (n + 1)) {s : Finset (Fin (k + 1) → ℤ)} :
+    (∃ c ∈ kuhnCells n N, s.image (Function.extend e · 0) ⊆ kuhnCellVertices c) ↔
+      ∃ c ∈ kuhnCells k N, s ⊆ kuhnCellVertices c := by
+  have hsum (T : Finset (Fin (n + 1))) (x : Fin (k + 1) → ℤ) :
+      ∑ i ∈ T, Function.extend e x 0 i = ∑ i with e i ∈ T, x i := by
+    refine sum_extend_zero (e.injective.factorsThrough x) ?_
+    rw [← Set.image_preimage_eq_inter_range, coe_filter_univ]
+    exact e.injective.injOn.bijOn_image
+  -- a partial sum of an extended point is zero or a partial sum of the point
+  have hIic (j : Fin (n + 1)) : ({i | e i ∈ Iic j} : Finset (Fin (k + 1))) = ∅ ∨
+      ∃ m, ({i | e i ∈ Iic j} : Finset (Fin (k + 1))) = Iic m := by
+    refine (eq_empty_or_nonempty _).imp_right fun h ↦ ⟨max' _ h, ?_⟩
+    ext i
+    refine ⟨fun hi ↦ mem_Iic.2 (le_max' _ i hi), fun hi ↦ ?_⟩
+    have hm := max'_mem _ h
+    simp only [mem_filter, mem_univ, true_and, mem_Iic] at hm hi ⊢
+    exact (e.monotone hi).trans hm
+  rw [exists_mem_kuhnCells_subset_kuhnCellVertices_iff hN,
+    exists_mem_kuhnCells_subset_kuhnCellVertices_iff hN]
+  simp only [forall_mem_image, image_subset_iff, mem_simplexGrid, hsum]
+  refine and_congr ⟨fun h x hx ↦ ?_, fun h x hx ↦ ?_⟩
+    (forall₂_congr fun x _ ↦ forall₂_congr fun y _ ↦ or_congr ?_ ?_)
+  · obtain ⟨h0, h1⟩ := h x hx
+    exact mem_simplexGrid.2 ⟨fun i ↦ by simpa [e.injective.extend_apply] using h0 (e i),
+      by simpa using h1⟩
+  · obtain ⟨h0, h1⟩ := mem_simplexGrid.1 (h hx)
+    exact ⟨fun i ↦ Set.mem_Ici.1 (Function.extend_mem e (v := 0) (S := fun _ ↦ Set.Ici 0)
+      (fun a ↦ Set.mem_Ici.2 (h0 a)) (fun _ ↦ Set.mem_Ici.2 le_rfl) i), by simpa using h1⟩
+  all_goals
+    refine ⟨fun h m ↦ ?_, fun h j ↦ ?_⟩
+    · simpa only [mem_Iic, e.le_iff_le, filter_ge_eq_Iic] using h (e m)
+    · obtain hj | ⟨m, hj⟩ := hIic j
+      · simp only [hj, sum_empty, le_refl, zero_add, zero_le_one, and_self]
+      · simpa only [hj] using h m
+
+/-- **The Kuhn triangulation restricts to the faces of the simplex.** At a positive scale, for an
+increasing map `e` of the coordinates, extending by zero carries the faces of the Kuhn triangulation
+of a smaller simplex to those faces of the larger one whose points have support in the range of
+`e`. -/
+@[simp high] theorem image_extend_mem_kuhnComplex_faces_iff {k : ℕ} (hN : 0 < N)
+    (e : Fin (k + 1) ↪o Fin (n + 1)) {s : Finset (Fin (k + 1) → 𝕜)} :
+    s.image (Function.extend e · 0) ∈ (kuhnComplex 𝕜 n N).faces ↔
+      s ∈ (kuhnComplex 𝕜 k N).faces := by
+  have hcast (x : Fin (k + 1) → ℤ) : Function.extend e (Int.cast ∘ x : Fin (k + 1) → 𝕜) 0 =
+      Int.cast ∘ Function.extend e x 0 :=
+    (Function.comp_extend_zero (Int.cast : ℤ → 𝕜) Int.cast_zero e x).symm
+  -- it suffices to treat sets of integer points
+  have key (s : Finset (Fin (k + 1) → ℤ)) :
+      (s.image fun x ↦ (Int.cast ∘ x : Fin (k + 1) → 𝕜)).image (Function.extend e · 0) ∈
+          (kuhnComplex 𝕜 n N).faces ↔
+        s.image (fun x ↦ (Int.cast ∘ x : Fin (k + 1) → 𝕜)) ∈ (kuhnComplex 𝕜 k N).faces := by
+    simp only [mem_kuhnComplex_faces, image_nonempty, image_subset_iff, forall_mem_image, hcast,
+      intCast_comp_mem_kuhnSimplex_iff]
+    have := exists_mem_kuhnCells_image_extend_subset_iff hN e (s := s)
+    simp only [image_subset_iff] at this
+    exact and_congr_right fun _ ↦ this
+  constructor
+  · intro h
+    obtain ⟨s', rfl⟩ := Finset.subset_range_iff
+        (f := fun y : Fin (k + 1) → ℤ ↦ (Int.cast ∘ y : _ → 𝕜)).1 fun x hx ↦ by
+      obtain ⟨-, c, -, hsc⟩ := mem_kuhnComplex_faces.1 h
+      obtain ⟨y, -, hy⟩ := mem_kuhnSimplex.1 (hsc (mem_image_of_mem _ hx))
+      exact ⟨y ∘ e, (congrArg (· ∘ e) hy).trans (Function.extend_comp e.injective _ _)⟩
+    exact (key s').1 h
+  · intro h
+    obtain ⟨s', rfl⟩ := Finset.subset_range_iff
+        (f := fun y : Fin (k + 1) → ℤ ↦ (Int.cast ∘ y : _ → 𝕜)).1 fun x hx ↦ by
+      obtain ⟨-, c, -, hsc⟩ := mem_kuhnComplex_faces.1 h
+      obtain ⟨y, -, hy⟩ := mem_kuhnSimplex.1 (hsc hx)
+      exact ⟨y, hy⟩
+    exact (key s').2 h
+
+/-- At a positive scale, the vertices of the Kuhn triangulation are all the grid points. -/
 @[simp] theorem vertices_kuhnComplex (hN : 0 < N) :
     (kuhnComplex 𝕜 n N).vertices = (Int.cast ∘ ·) '' (simplexGrid n N : Set (Fin (n + 1) → ℤ)) := by
   ext x
