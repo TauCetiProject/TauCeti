@@ -199,6 +199,16 @@ theorem _root_.ContinuousMonoidHom.coe_mk {A B : Type*} [Monoid A] [TopologicalS
     [TopologicalSpace B] (f : A →* B) (hf : Continuous f) : ⇑(⟨f, hf⟩ : A →ₜ* B) = f :=
   rfl
 
+/-- The inclusion of a subgroup, as a continuous homomorphism, does not change elements. This is
+separate from `ContinuousMonoidHom.coe_mk`, which `simp` cannot apply when `hf` is stated for
+`Subtype.val`, as `continuous_subtypeVal` is, and not for the coercion of `H.subtype`. -/
+@[to_additive (attr := simp) /-- The inclusion of an additive subgroup, as a continuous additive
+homomorphism, does not change elements. -/]
+theorem _root_.ContinuousMonoidHom.mk_subtype_apply {G : Type*} [Group G] [TopologicalSpace G]
+    (H : Subgroup G) (hf : Continuous (Subtype.val : H → G)) (h : H) :
+    (⟨H.subtype, hf⟩ : H →ₜ* G) h = h :=
+  rfl
+
 /-- Precomposing the trivial continuous homomorphism with any continuous homomorphism gives the
 trivial continuous homomorphism. -/
 @[to_additive (attr := simp) /-- Precomposing the zero continuous additive homomorphism with any

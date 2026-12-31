@@ -13,6 +13,7 @@ import TauCeti.RepresentationTheory.Smooth.Induction.Exact
 import TauCeti.RepresentationTheory.Smooth.Noetherian.Cohomology
 import TauCeti.RepresentationTheory.Smooth.Noetherian.Object
 import TauCeti.RepresentationTheory.Smooth.Projective
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -99,14 +100,12 @@ private noncomputable def kerInvariantsFunctorSubgroupOfIso (hNK : N ≤ K) :
         kerInvariantsFunctor A (N.prodTopSnd J) (N.isOpenQuotientMap_prodTopSnd J) :=
   have : IsIso (kerInvariantsFunctorToRes.{max u v} A _
       (K.isOpenQuotientMap_prodTopSnd_comp_subtype J N) (N.isOpenQuotientMap_prodTopSnd J)
-      (prodTopToSubgroupOf hNK) (ContinuousMonoidHom.ext fun x ↦
-        (K.prodTopSnd_apply (prodTopToSubgroupOf hNK x).val).trans
-          ((congrArg Prod.snd (coe_prodTopToSubgroupOf_apply hNK x)).trans
-            (N.prodTopSnd_apply x).symm))) := by
+      (prodTopToSubgroupOf hNK) (ContinuousMonoidHom.ext fun x ↦ by
+        simp [coe_prodTopToSubgroupOf_apply])) := by
     refine isIso_kerInvariantsFunctorToRes A _ _ _ _ _ fun x hx ↦ ?_
     -- The element `y` of `N × J` and its image `x` are the same element of `G × J`.
     let y : N.prod (⊤ : Subgroup J) := ⟨x.val.val, x.property⟩
-    exact ⟨y, (N.prodTopSnd_apply y).trans ((K.prodTopSnd_apply x.val).symm.trans hx),
+    exact ⟨y, MonoidHom.mem_ker.2 (by simpa [y] using MonoidHom.mem_ker.1 hx),
       Subtype.ext (Subtype.ext (coe_prodTopToSubgroupOf_apply hNK y))⟩
   asIso (kerInvariantsFunctorToRes.{max u v} A _ _ _ _ _)
 
@@ -130,7 +129,8 @@ theorem prop_rightDerived_prodInvariantsFunctor_obj (hNK : N ≤ K) (hN : IsOpen
   let ιH : H →ₜ* K.prod (⊤ : Subgroup J) := ⟨H.subtype, continuous_subtypeVal⟩
   let i : N.prod (⊤ : Subgroup J) →ₜ* H := prodTopToSubgroupOf hNK
   have hιi : ιK.comp (ιH.comp i) = ιN :=
-    ContinuousMonoidHom.ext (coe_prodTopToSubgroupOf_apply hNK)
+    ContinuousMonoidHom.ext fun x ↦ by
+      simpa [ιK, ιH, ιN, i] using coe_prodTopToSubgroupOf_apply hNK x
   let e := kerInvariantsFunctorSubgroupOfIso.{u, v} (A := A) (J := J) hNK
   have : CompactSpace N :=
     Subgroup.compactSpace_of_le_of_isOpen_subgroupOf hNK (K.subgroupOf_isOpen N hN)

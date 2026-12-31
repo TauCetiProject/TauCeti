@@ -105,8 +105,9 @@ noncomputable def prodInvariantsInclusion :
           (coe_levelInvariantsFunctor_obj_ρ_apply A (K.prodTopSnd J) _ V x v).trans
             congr($(resFunctor_obj_obj_ρ_apply (.inr G J) V j) v.val).symm⟩
   -- Both composites apply the underlying map of the morphism to a vector.
-  naturality _ _ f := hom_ext_apply fun v ↦
-    (coe_kerInvariantsFunctor_map_hom_hom_apply A (K.prodTopSnd J)
+  naturality _ _ f := hom_ext_apply fun v ↦ by
+    rw [comp_hom_hom_apply, comp_hom_hom_apply]
+    exact (coe_kerInvariantsFunctor_map_hom_hom_apply A (K.prodTopSnd J)
       (K.isOpenQuotientMap_prodTopSnd J) ((resFunctor A _).map f) v).trans <|
         (resFunctor_map_hom_hom_apply
           ⟨(K.prod (⊤ : Subgroup J)).subtype, continuous_subtypeVal⟩ f v.val).trans
@@ -149,8 +150,9 @@ theorem prodInvariantsInclusion_app_map_apply {V W : SmoothRep.{w} A (G × J)} (
     ((prodInvariantsInclusion A K J).app W).hom.hom
         (((prodInvariantsFunctor A K J).map f).hom.hom v) =
       f.hom.hom (((prodInvariantsInclusion A K J).app V).hom.hom v) :=
-  congr(($((prodInvariantsInclusion A K J).naturality f)).hom.hom v).trans
-    (resFunctor_map_hom_hom_apply (.inr G J) f _)
+  (comp_hom_hom_apply _ _ v).symm.trans <|
+    congr(($((prodInvariantsInclusion A K J).naturality f)).hom.hom v).trans <|
+      (comp_hom_hom_apply _ _ v).trans (resFunctor_map_hom_hom_apply (.inr G J) f _)
 
 /-- The element `j` of `J` acts on `V^K` as `(1, j)` acts on `V`. -/
 @[simp↓]
@@ -171,7 +173,7 @@ theorem ρ_prodInvariantsInclusion_app_apply (V : SmoothRep.{w} A (G × J)) {k :
   let x : K.prod (⊤ : Subgroup J) := ⟨(k, 1), ⟨hk, Subgroup.mem_top 1⟩⟩
   -- By definition `v` is an invariant vector of `V`, and the inclusion sends it to `v.val`.
   congr($(resFunctor_obj_obj_ρ_apply _ V x) v.val).symm.trans
-    (v.property ⟨x, K.prodTopSnd_apply x⟩)
+    ((mem_invariants _ _).1 v.property ⟨x, MonoidHom.mem_ker.2 (by simp [x])⟩)
 
 /-- The image of `V^K` in `V` consists of the vectors fixed by `K × 1`. -/
 theorem mem_range_prodInvariantsInclusion_app_iff (V : SmoothRep.{w} A (G × J)) (v : V.obj) :
@@ -184,7 +186,7 @@ theorem mem_range_prodInvariantsInclusion_app_iff (V : SmoothRep.{w} A (G × J))
   · refine congr($(resFunctor_obj_obj_ρ_apply _ V x.val) v).trans <| Eq.trans ?_
       (h _ x.val.property.1)
     have hx : x.val.val = (x.val.val.1, 1) :=
-      Prod.ext rfl ((Subgroup.prodTopSnd_apply x.val).symm.trans x.property)
+      Prod.ext rfl (by simpa using MonoidHom.mem_ker.1 x.property)
     exact congr(V.obj.ρ $hx v)
 
 /-- **The universal property of the invariants of a subgroup of the first factor.** A morphism `f`
@@ -223,7 +225,8 @@ theorem prodInvariantsLift_comp_prodInvariantsInclusion_app {M : SmoothRep.{w} A
     {V : SmoothRep.{w} A (G × J)} (f : M ⟶ (resFunctor A (.inr G J)).obj V)
     (hf : ∀ k ∈ K, ∀ m, V.obj.ρ (k, 1) (f.hom.hom m) = f.hom.hom m) :
     prodInvariantsLift f hf ≫ (prodInvariantsInclusion A K J).app V = f :=
-  hom_ext_apply (prodInvariantsInclusion_app_prodInvariantsLift_apply f hf)
+  hom_ext_apply fun m ↦ (comp_hom_hom_apply _ _ m).trans
+    (prodInvariantsInclusion_app_prodInvariantsLift_apply f hf m)
 
 /-- If `K` is compact and has invertible pro-order in `A`, then the invariants under the kernel of
 the projection `K × J → J` are right exact on smooth representations of `K × J`. -/

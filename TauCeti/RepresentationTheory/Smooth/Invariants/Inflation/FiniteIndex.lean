@@ -97,9 +97,7 @@ private theorem prop_kerInvariantsFunctor_obj_res_ind [SeparatelyContinuousMul Q
   have hγ (c : G ⧸ H) : ∃ γ : (φ : G →* Q).ker, ((γ : G) : G ⧸ H) = c := by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
     obtain ⟨h, hh⟩ := hφH.surjective (φ g)
-    replace hh : φ (h : G) = φ g :=
-      (congrArg φ (congrFun (ContinuousMonoidHom.coe_mk H.subtype continuous_subtypeVal)
-        h)).symm.trans ((congrFun (ContinuousMonoidHom.coe_comp φ _) h).symm.trans hh)
+    replace hh : φ (h : G) = φ g := by simpa using hh
     exact ⟨⟨g * (h : G)⁻¹, by simp [MonoidHom.mem_ker, hh]⟩, by simp⟩
   choose γ hγ using hγ
   have hγH (c : G ⧸ H) : ∀ h ∈ H, (γ c : G)⁻¹ * h * γ c ∈ H :=
@@ -115,7 +113,7 @@ private theorem prop_kerInvariantsFunctor_obj_res_ind [SeparatelyContinuousMul Q
       Subgroup.Normal.mem_comm ‹_› (QuotientGroup.eq.1 (hγ g))
     let h : H := ⟨g * (γ g : G)⁻¹, hg⟩
     have hev : (ev g).hom.hom f = (ev g).hom.hom f' := by
-      rw [← Pi.lift_comp_π ev g]
+      rw [← Pi.lift_comp_π ev g, comp_hom_hom_apply, comp_hom_hom_apply]
       exact congrArg (Pi.π (fun _ : G ⧸ H ↦ (kerInvariantsFunctor A _ hφH).obj W) g).hom.hom hff'
     have hval : f.val.val.val (γ g) = f'.val.val.val (γ g) :=
       (coe_indKerInvariantsEval_app_hom_hom_apply hφH (γ g) (hγH g) W f).symm.trans <|

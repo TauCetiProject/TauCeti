@@ -868,8 +868,7 @@ theorem isOpenQuotientMap_prodTopSnd : IsOpenQuotientMap (K.prodTopSnd J) := by
   have h : ⇑(K.prodTopSnd J) =
       (topContinuousMulEquiv (G := J)).toHomeomorph ∘ Prod.snd ∘
         (K.prodContinuousMulEquiv ⊤).toHomeomorph :=
-    funext fun x ↦ (prodTopSnd_apply x).trans ((topContinuousMulEquiv_apply _).trans
-      (coe_prodContinuousMulEquiv_apply_snd x)).symm
+    funext fun x ↦ by simp
   rw [h]
   exact (Homeomorph.isOpenQuotientMap _).comp
     (isOpenQuotientMap_snd.comp (Homeomorph.isOpenQuotientMap _))
@@ -889,9 +888,7 @@ theorem isOpenQuotientMap_prodTopSnd_comp_subtype (N : Subgroup G) :
   let e := subgroupOfContinuousMulEquivOfLe
     (prod_mono (inf_le_right : N ⊓ K ≤ K) (le_refl (⊤ : Subgroup J)))
   convert ((N ⊓ K).isOpenQuotientMap_prodTopSnd J).comp e.toHomeomorph.isOpenQuotientMap using 1
-  have he (x) : (e x : G × J) = x.val := by simp [e]
-  exact funext fun x ↦ (prodTopSnd_apply x.val).trans
-    ((congrArg Prod.snd (he x)).symm.trans (prodTopSnd_apply (e x)).symm)
+  exact funext fun x ↦ by simp [e]
 
 /-- The kernel of the projection `K × J → J` is `K`: this is `Subgroup.kerSndEquiv` with continuity
 in both directions. -/

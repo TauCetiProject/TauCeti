@@ -113,6 +113,18 @@ theorem hom_ext_apply {V W : SmoothRep.{w} A G} {f g : V ⟶ W}
     (h : ∀ v, f.hom.hom v = g.hom.hom v) : f = g :=
   ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext h
 
+/-- The identity of a smooth representation fixes every vector. Not a simp lemma, since `simp`
+already simplifies the left side; it is the rewrite to use for the values of an identity. -/
+theorem id_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.obj) : (𝟙 V : V ⟶ V).hom.hom v = v :=
+  rfl
+
+/-- A composite of morphisms of smooth representations applies them one after the other. Not a simp
+lemma, since `simp` already simplifies the left side; it is the rewrite to use for the values of a
+composite. -/
+theorem comp_hom_hom_apply {U V W : SmoothRep.{w} A G} (f : U ⟶ V) (g : V ⟶ W) (u : U.obj) :
+    (f ≫ g).hom.hom u = g.hom.hom (f.hom.hom u) :=
+  rfl
+
 /-- The isomorphism of smooth representations given by a linear equivalence of the underlying
 modules that intertwines the actions. -/
 def mkIso {V W : SmoothRep.{w} A G} (e : V.obj.V ≃ₗ[A] W.obj.V)

@@ -240,13 +240,14 @@ theorem coe_kerInvariantsFunctorToRes_app_hom_hom_apply (h : φ.comp i = φ') (V
   refine (resKerInvariantsAdjunction_homEquiv_symm_apply_hom_hom_apply A φ' hφ'
     (M := (kerInvariantsFunctor A φ hφ).obj V) (V := (resFunctor A i).obj V)
       ((kerInvariantsFunctorToRes A φ hφ hφ' i h).app V) v).symm.trans
-        (congr(($hm).hom.hom v).trans ?_)
+        (congr(($hm).hom.hom v).trans ((comp_hom_hom_apply _ _ _).trans ?_))
   refine (resFunctor_map_hom_hom_apply i ((resKerInvariantsAdjunction A φ hφ).counit.app V)
     _).trans ?_
   refine (congrArg ((resKerInvariantsAdjunction A φ hφ).counit.app V).hom.hom ?_).trans
     (resKerInvariantsAdjunction_counit_app_hom_hom_apply A φ hφ V v)
-  exact (resFunctorCompIso_inv_app_hom_hom_apply A φ i W _).trans
-    (resFunctorCongr_inv_app_hom_hom_apply A h W v)
+  exact (comp_hom_hom_apply _ _ _).trans <|
+    (resFunctorCompIso_inv_app_hom_hom_apply A φ i W _).trans
+      (resFunctorCongr_inv_app_hom_hom_apply A h W v)
 
 /-- The map `kerInvariantsFunctorToRes` is injective. -/
 theorem kerInvariantsFunctorToRes_app_hom_hom_injective (h : φ.comp i = φ')
@@ -267,10 +268,12 @@ isomorphism of the restriction along the identity with the identity functor. -/
 theorem kerInvariantsFunctorToRes_id_app (V : SmoothRep.{w} A G) :
     (kerInvariantsFunctorToRes A φ hφ hφ (.id G) (ContinuousMonoidHom.ext fun _ ↦ rfl)).app V ≫
       (kerInvariantsFunctor A φ hφ).map ((resFunctorIdIso A G).hom.app V) = 𝟙 _ :=
-  hom_ext_apply fun v ↦ Subtype.ext <|
+  -- `rw` cannot use `comp_hom_hom_apply` here: the functor objects in the types block it.
+  hom_ext_apply fun v ↦ (comp_hom_hom_apply _ _ v).trans <| Subtype.ext <|
     (coe_kerInvariantsFunctor_map_hom_hom_apply A φ hφ _ _).trans <|
       (resFunctorIdIso_hom_app_hom_hom_apply A V _).trans <|
-        coe_kerInvariantsFunctorToRes_app_hom_hom_apply A φ hφ hφ (.id G) _ V v
+        (coe_kerInvariantsFunctorToRes_app_hom_hom_apply A φ hφ hφ (.id G) _ V v).trans
+          (congrArg Subtype.val (id_hom_hom_apply _ v)).symm
 
 /-- For homomorphisms `i' : G'' → G'` and `i : G' → G` over `Q`, the composite of the maps
 `kerInvariantsFunctorToRes` for `i` and for `i'` is the map for `i ∘ i'`, up to the isomorphism of
@@ -283,7 +286,9 @@ theorem kerInvariantsFunctorToRes_comp_app {G'' : Type*} [Group G''] [Topologica
         (kerInvariantsFunctorToRes A φ' hφ' hφ'' i' h').app ((resFunctor A i).obj V) =
       (kerInvariantsFunctorToRes A φ hφ hφ'' (i.comp i') (h' ▸ h ▸ rfl)).app V ≫
         (kerInvariantsFunctor A φ'' hφ'').map ((resFunctorCompIso A i i').inv.app V) := by
-  refine hom_ext_apply fun v ↦ Subtype.ext ?_
+  refine hom_ext_apply fun v ↦ ?_
+  rw [comp_hom_hom_apply, comp_hom_hom_apply]
+  refine Subtype.ext ?_
   -- Both sides are the vector `v` of `V`.
   refine (coe_kerInvariantsFunctorToRes_app_hom_hom_apply A φ' hφ' hφ'' i' h'
     ((resFunctor A i).obj V) _).trans <|
@@ -300,11 +305,12 @@ theorem isIso_kerInvariantsFunctorToRes (h : φ.comp i = φ')
   have (V : SmoothRep.{w} A G) : IsIso ((kerInvariantsFunctorToRes A φ hφ hφ' i h).app V) := by
     refine (isIso_iff_of_reflects_iso _ (ι A Q)).1 <| (ConcreteCategory.isIso_iff_bijective _).2
       ⟨kerInvariantsFunctorToRes_app_hom_hom_injective A φ hφ hφ' i h V, fun v ↦
-        ⟨⟨v.val, fun u ↦ ?_⟩, Subtype.ext
+        ⟨⟨v.val, (mem_invariants _ _).2 fun u ↦ ?_⟩, Subtype.ext
           (coe_kerInvariantsFunctorToRes_app_hom_hom_apply A φ hφ hφ' i h V _)⟩⟩
     obtain ⟨k, hk, hku⟩ := hker u.property
     exact congr(V.obj.ρ $hku.symm v.val).trans <|
-      congr($(resFunctor_obj_obj_ρ_apply i V k) v.val).symm.trans (v.property ⟨k, hk⟩)
+      congr($(resFunctor_obj_obj_ρ_apply i V k) v.val).symm.trans
+        ((mem_invariants _ _).1 v.property ⟨k, hk⟩)
   exact NatIso.isIso_of_isIso_app _
 
 end Res
