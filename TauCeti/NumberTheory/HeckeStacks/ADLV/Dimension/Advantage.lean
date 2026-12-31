@@ -47,9 +47,9 @@ subtracted.
 * `TauCeti.ADLV.hasDimensionAdvantage_of_twistedReduces`: **if `w` reduces to `v` by conjugations
   with adjacent transpositions that do not increase the length, and `ℓ(η(w)) ≤ ℓ(η(v))`, then
   `w ⇒ v`.** The case of one conjugation is
-  `TauCeti.ADLV.hasDimensionAdvantage_swap_mul_mul_swap`.
-* `TauCeti.ADLV.hasDimensionAdvantage_swap_mul`: if `ℓ(s w s) < ℓ(w)` for an adjacent transposition
-  `s`, and `ℓ(η(w)) ≤ ℓ(η(s w)) + 1`, then `w ⇒ s w`.
+  `TauCeti.ADLV.hasDimensionAdvantage_swap_mul_mul_swap_right`.
+* `TauCeti.ADLV.hasDimensionAdvantage_swap_mul_right`: if `ℓ(s w s) < ℓ(w)` for an adjacent
+  transposition `s`, and `ℓ(η(w)) ≤ ℓ(η(s w)) + 1`, then `w ⇒ s w`.
 * `TauCeti.ADLV.hasDimensionAdvantage_inr_mul_inl_mul_inr`: `x t_a y` and `y x t_a` have advantage
   over each other, if `a` is decreasing, no inversion of `y⁻¹` is orthogonal to `a`, and
   `ℓ(y x) + ℓ(y) = ℓ(x)`.
@@ -277,15 +277,15 @@ local notation "s" => (inr (swap j.castSucc j.succ) :
 
 /-- **Advantage over `s w`**: if `ℓ(s w s) < ℓ(w)` for the transposition `s` of two adjacent
 indices, and `ℓ(η(w)) ≤ ℓ(η(s w)) + 1`, then `w ⇒ s w`. -/
-theorem hasDimensionAdvantage_swap_mul (hw : ℓ(s * w * s) < ℓ(w)) (hη : ℓη(w) ≤ ℓη(s * w) + 1) :
-    HasDimensionAdvantage p r k w (s * w) := by
+theorem hasDimensionAdvantage_swap_mul_right (hw : ℓ(s * w * s) < ℓ(w))
+    (hη : ℓη(w) ≤ ℓη(s * w) + 1) : HasDimensionAdvantage p r k w (s * w) := by
   have hℓ := iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_swap_mul_eq_or.{0} j w
   exact hasDimensionAdvantage_iff_forall_exists_natCast_le.2 fun b d hd ↦
     ⟨d + 1, natCast_add_one_le_dimension_wittIwahoriLocus_of_lt hw (.inl hd), by omega⟩
 
 /-- **Advantage over `s w s`**: if `ℓ(s w s) ≤ ℓ(w)` for the transposition `s` of two adjacent
 indices, and `ℓ(η(w)) ≤ ℓ(η(s w s))`, then `w ⇒ s w s`. -/
-theorem hasDimensionAdvantage_swap_mul_mul_swap (hw : ℓ(s * w * s) ≤ ℓ(w))
+theorem hasDimensionAdvantage_swap_mul_mul_swap_right (hw : ℓ(s * w * s) ≤ ℓ(w))
     (hη : ℓη(w) ≤ ℓη(s * w * s)) : HasDimensionAdvantage p r k w (s * w * s) :=
   hasDimensionAdvantage_of_twistedReduces ((MonoidHom.TwistedReduces.refl w).conj_of_mul_self_eq_one
     (k := j) (by rw [← map_mul, Equiv.swap_mul_self, map_one]) hw) hη
@@ -357,9 +357,8 @@ theorem hasDimensionAdvantage_inr_swap_mul_mul_inl {j : Fin n} (hj : a j.castSuc
     rw [← BraidGroup.transposition_eq_swap_castSucc_succ, ← permCoxeterSystem_simple,
       CoxeterSystem.length_simple]
   have h₁ := iwahoriWeylLength_inr_mul_inl_mul_inr_add_length.{0} ha x hinv
-  have h₂ := iwahoriWeylLength_inr_mul_inl.{0} ha
-    (swap j.castSucc j.succ * x)
-  have h := hasDimensionAdvantage_swap_mul (p := p) (r := r) (k := k) (j := j)
+  have h₂ := iwahoriWeylLength_inr_mul_inl.{0} ha (swap j.castSucc j.succ * x)
+  have h := hasDimensionAdvantage_swap_mul_right (p := p) (r := r) (k := k) (j := j)
     (w := inr (swap j.castSucc j.succ * x) * inl a)
   rw [hmul,
     ncard_inversions_finiteFactor_inr_mul_inl ha,
