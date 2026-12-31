@@ -159,16 +159,10 @@ private theorem exists_radius (c : ℂ) :
       z ∉ P.toFoxH.leftPoles ∪ P.toFoxH.rightPoles := by
   have h : ∀ᶠ z in 𝓝 c, ∀ a ∈ P.aTop ++ P.bTop, ∀ k : ℤ, z + a = k → z = c := by
     refine (eventually_all_finite (List.finite_toSet _)).2 fun a _ => ?_
-    have hc := Complex.isClosedEmbedding_intCast.isClosedMap _
-      (isClosed_discrete {k : ℤ | (k : ℂ) ≠ c + a})
-    have hn : c + a ∈ ((Int.cast : ℤ → ℂ) '' {k : ℤ | (k : ℂ) ≠ c + a})ᶜ := by
-      rintro ⟨k, hk, he⟩
-      exact hk he
-    filter_upwards [(continuousAt_id.add_const a).eventually (hc.isOpen_compl.mem_nhds hn)]
-      with z hz
-    intro k hk
-    by_contra hzc
-    exact hz ⟨k, fun he => hzc (add_right_cancel (hk.trans he)), hk.symm⟩
+    have hf := Complex.isClosedEmbedding_intCast.isClosedMap.eventually_nhds_fiber
+      (p := fun k : ℤ => (k : ℂ) = c + a) (c + a) (fun _ hk => mem_nhds_discrete.mpr hk)
+    filter_upwards [(continuousAt_id.add_const a).eventually hf] with z hz k hk
+    exact add_right_cancel (hk.trans (hz k hk.symm))
   obtain ⟨ρ, hρ, hball⟩ := nhds_basis_closedBall.eventually_iff.mp h
   refine ⟨ρ, hρ, fun n z hz hp => ?_⟩
   have hd : z + n ∈ closedBall c ρ := by
@@ -202,22 +196,21 @@ private theorem summable_residue_sub_natCast (c : ℂ)
   obtain ⟨C, hC⟩ := (isCompact_sphere _ _).exists_bound_of_continuousOn hcont
   have hbound (n : ℕ) : ∀ z ∈ sphere (c - ↑(n + N)) ρ,
       ‖P.toFoxH.foxHIntegrand w z‖ ≤ r ^ n * C := by
-    induction n with
-    | zero => simpa using hC
-    | succ n ih =>
-      intro z hz
-      have hz' : z + 1 ∈ sphere (c - ↑(n + N)) ρ := by
-        rw [mem_sphere, dist_eq_norm] at hz ⊢
-        convert hz using 2
-        push_cast
-        ring
-      have hmem : z + 1 + ↑(n + N) ∈ sphere c ρ := by
-        rw [mem_sphere, dist_eq_norm, ← sub_sub_eq_add_sub, ← dist_eq_norm]
-        exact mem_sphere.mp hz'
-      have h := hN (n + N) (Nat.le_add_left _ _) _ hmem
-      simp only [add_sub_cancel_right] at h
-      rw [pow_succ', mul_assoc]
-      exact h.trans (mul_le_mul_of_nonneg_left (ih _ hz') hr.le)
+    have hgeom (y : ℂ) (hy : y ∈ sphere c ρ) :
+        ‖P.toFoxH.foxHIntegrand w (y - ↑(n + N))‖ ≤ r ^ n * C := by
+      refine (le_geom (u := fun k => ‖P.toFoxH.foxHIntegrand w (y - ↑(k + N))‖)
+        hr.le n ?_).trans (mul_le_mul_of_nonneg_left ?_ (pow_nonneg hr.le n))
+      · intro k _
+        rw [Nat.succ_add, Nat.cast_succ, ← sub_sub]
+        exact hN (k + N) (Nat.le_add_left _ _) y hy
+      · rw [zero_add]
+        apply hC
+        simpa only [mem_sphere, dist_sub_right] using hy
+    intro z hz
+    have hy : z + ↑(n + N) ∈ sphere c ρ := by
+      rw [mem_sphere, dist_eq_norm, ← sub_sub_eq_add_sub, ← dist_eq_norm]
+      exact mem_sphere.mp hz
+    simpa only [add_sub_cancel_right] using hgeom _ hy
   refine (summable_nat_add_iff N).mp (Summable.of_norm_bounded
     (((summable_geometric_of_lt_one hr.le hr').mul_right C).mul_left ρ) fun n => ?_)
   rw [Contour.residue_eq_circleIntegral hρ

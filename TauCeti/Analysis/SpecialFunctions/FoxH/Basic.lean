@@ -50,7 +50,8 @@ separating-contour integral defining the Fox `H`-function.
 ## Main results
 
 * `TauCeti.FoxHParams.foxHKernel_inv`, `TauCeti.FoxHParams.foxHIntegrand_inv`: reflection
-  exchanges the pole families and negates the integration variable.
+  exchanges the pole families. The reflected integrand at `(w, s)` equals the original
+  integrand at `(-w, -s)`, negating both the logarithmic argument and the integration variable.
 
 * `TauCeti.FoxHParams.analyticOnNhd_foxHKernel`, `TauCeti.FoxHParams.analyticOnNhd_foxHIntegrand`:
   the kernel and the integrand are holomorphic off `leftPoles ∪ rightPoles`.
@@ -500,6 +501,17 @@ def inv : FoxHParams where
 @[simp] theorem inv_inv : P.inv.inv = P := by
   ext <;> simp [Function.comp_def]
 
+@[simp] theorem delta_inv : P.inv.delta = P.delta := by
+  simp only [delta_def, inv_aTop, inv_aBot, inv_bTop, inv_bBot, List.map_map,
+    Function.comp_def]
+  ring
+
+@[simp] theorem kappa_inv : P.inv.kappa = -P.kappa := by
+  simp [kappa_def, List.map_map, Function.comp_def]
+
+@[simp] theorem radius_inv : P.inv.radius = P.radius⁻¹ := by
+  simp [radius_def, List.map_map, Function.comp_def, inv_div]
+
 /-- Reflection sends left poles to right poles, including coincidences. -/
 @[simp high] theorem mem_leftPoles_inv_iff {s : ℂ} :
     s ∈ P.inv.leftPoles ↔ -s ∈ P.rightPoles := by
@@ -516,12 +528,22 @@ def inv : FoxHParams where
   exact ⟨fun h s hl hr => h (by simpa using hr : -(-s) ∈ P.rightPoles)
     (by simpa using hl), fun h _ hr hl => h hl hr⟩
 
+@[simp] theorem lineAvoidsPoles_inv_iff {c : ℝ} :
+    P.inv.LineAvoidsPoles c ↔ P.LineAvoidsPoles (-c) := by
+  simp only [lineAvoidsPoles_iff, mem_union, mem_leftPoles_inv_iff, mem_rightPoles_inv_iff]
+  constructor
+  · intro h s hs he
+    exact h (-s) (by simpa only [neg_neg] using hs.symm) (by simp [he])
+  · intro h s hs he
+    exact h (-s) hs.symm (by simp [he])
+
 /-- The reflected Gamma product evaluates the original kernel at the opposite point. -/
 @[simp] theorem foxHKernel_inv (s : ℂ) :
     P.inv.foxHKernel s = P.foxHKernel (-s) := by
   simp [foxHKernel_def, Function.comp_def, sub_eq_add_neg]
   ring
 
+/-- Reflection negates both the logarithmic argument `w` and the integration variable `s`. -/
 @[simp] theorem foxHIntegrand_inv (w s : ℂ) :
     P.inv.foxHIntegrand w s = P.foxHIntegrand (-w) (-s) := by
   simp [foxHIntegrand_def]

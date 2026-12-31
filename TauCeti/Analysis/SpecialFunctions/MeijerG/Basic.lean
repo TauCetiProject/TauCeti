@@ -134,7 +134,7 @@ outside the sector of convergence. For unequal orders the domain is the whole pl
 def domain : Set ℂ :=
   {w | P.p ≠ P.q ∨ w.re ≠ 0 ∨ |w.im| < Real.pi * ((P.m + P.n : ℝ) - P.p)}
 
-theorem mem_domain_iff {w : ℂ} :
+@[simp] theorem mem_domain_iff {w : ℂ} :
     w ∈ P.domain ↔ P.p ≠ P.q ∨ w.re ≠ 0 ∨ |w.im| < Real.pi * ((P.m + P.n : ℝ) - P.p) :=
   Iff.rfl
 
