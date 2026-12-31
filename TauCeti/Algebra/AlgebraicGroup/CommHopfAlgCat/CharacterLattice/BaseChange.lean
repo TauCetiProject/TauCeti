@@ -83,6 +83,7 @@ theorem val_geometricCharacterBaseChangeEquiv (χ : geometricCharacterGroup H) :
 /-- **Extension of characters along `φ` is Galois equivariant**: an element `σ` of the absolute
 Galois group of `K` acts on the characters of `G_K` as its restriction along `φ` acts on those
 of `G`. -/
+@[simp]
 theorem geometricCharacterBaseChangeEquiv_smul (σ : Field.absoluteGaloisGroup K)
     (χ : geometricCharacterGroup H) :
     geometricCharacterBaseChangeEquiv hH φ (Field.absoluteGaloisGroup.mapOfProlongation φ σ • χ) =

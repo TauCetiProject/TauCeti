@@ -122,14 +122,18 @@ noncomputable def baseChange :
     (MulEquiv.toAdditive (D.torus.characterBaseChangeEquiv
       (D.isTorus.multiplicativeType k _) φ)).toIntLinearEquiv
   image_range_root := by
-    refine (Set.image_comp (MulEquiv.toAdditive (D.torus.characterBaseChangeEquiv
-      (D.isTorus.multiplicativeType k _) φ)) D.characterEquiv _).trans ?_
-    rw [D.image_range_root]
+    let e := MulEquiv.toAdditive
+      (D.torus.characterBaseChangeEquiv (D.isTorus.multiplicativeType k _) φ)
+    refine (Set.image_congr (g := fun x ↦ e (D.characterEquiv x)) fun x _ ↦ by
+      rw [LinearEquiv.trans_apply, AddEquiv.coe_toIntLinearEquiv]).trans ?_
+    rw [← Set.image_image, D.image_range_root]
     ext χ
-    obtain ⟨χ, rfl⟩ := (MulEquiv.toAdditive
-      (D.torus.characterBaseChangeEquiv (D.isTorus.multiplicativeType k _) φ)).surjective χ
-    exact (MulEquiv.toAdditive _).injective.mem_set_image.trans
-      (D.torus.characterBaseChangeEquiv_mem_absoluteRoots_iff D.isTorus φ (χ := χ.toMul)).symm
+    obtain ⟨χ, rfl⟩ := e.surjective χ
+    have hχ : e χ = Additive.ofMul (D.torus.characterBaseChangeEquiv
+        (D.isTorus.multiplicativeType k _) φ χ.toMul) := by
+      simp [e]
+    rw [e.injective.mem_set_image, hχ, HopfIdeal.characterBaseChangeEquiv_mem_absoluteRoots_iff,
+      ofMul_toMul]
   exists_reflection i := by
     obtain ⟨w, hw, h⟩ := D.exists_reflection i
     refine ⟨_, D.torus.conj_characterBaseChangeEquiv_mem_absoluteWeylGroup D.isTorus φ hw,
@@ -166,13 +170,17 @@ action on that of the torus of `G`.** -/
 theorem torusGaloisAction_baseChange :
     (D.baseChange φ).torusGaloisAction =
       D.torusGaloisAction.comp (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom := by
-  refine MonoidHom.ext fun σ ↦ RootPairing.Equiv.weightHom_injective _ (LinearEquiv.ext fun x ↦ ?_)
-  refine (D.baseChange φ).characterEquiv.injective (Additive.toMul.injective ?_)
-  refine (congrArg _ ((D.baseChange φ).characterEquiv_torusGaloisAction_smul σ x)).trans ?_
-  rw [CommHopfAlgCat.toMul_smul, toMul_characterEquiv_baseChange,
-    ← HopfIdeal.characterBaseChangeEquiv_smul, ← CommHopfAlgCat.toMul_smul,
-    ← characterEquiv_torusGaloisAction_smul]
-  rfl
+  refine MonoidHom.ext fun σ ↦ RootPairing.Equiv.weightHom_injective _ <|
+    (D.baseChange φ).characterMulEquiv_injective (D.baseChange φ) ?_
+  rw [RootPairing.Equiv.weightHom_apply, RootPairing.Equiv.weightHom_apply,
+    characterMulEquiv_torusGaloisAction]
+  refine ((characterMulEquiv_eq_iff _ _).mpr fun x ↦ ?_).symm
+  rw [toMul_characterEquiv_baseChange, toMul_characterEquiv_baseChange, MonoidHom.comp_apply,
+    ← D.characterMulEquiv_apply D, characterMulEquiv_torusGaloisAction,
+    MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulAut_apply,
+    MulDistribMulAction.toMulEquiv_apply, MulDistribMulAction.toMulEquiv_apply,
+    ← HopfIdeal.characterBaseChangeEquiv_smul, ContinuousMonoidHom.coe_toMonoidHom,
+    MonoidHom.coe_ofClass]
 
 /-- **The Galois action on the based root datum of `G_K` is the restriction along `φ` of the action
 on that of `G`.** -/
@@ -182,8 +190,10 @@ theorem galoisAction_baseChange :
       D.galoisAction.comp (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom := by
   have := D.finite_index
   refine MonoidHom.ext fun σ ↦ ((D.baseChange φ).galoisAction_apply σ).trans ?_
-  rw [torusGaloisAction_baseChange]
-  exact (D.galoisAction_apply _).symm
+  rw [torusGaloisAction_baseChange, MonoidHom.comp_apply, MonoidHom.comp_apply,
+    D.galoisAction_apply]
+  -- The root datum and the base of `D.baseChange φ` are those of `D` by definition.
+  rfl
 
 /-- The Galois action on the based root datum of `G_K`, with values in the based automorphisms, is
 the restriction along `φ` of the action for `G`. -/
@@ -192,16 +202,17 @@ theorem basedGaloisAction_baseChange :
     (D.baseChange φ).basedGaloisAction =
       D.basedGaloisAction.comp (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom :=
   MonoidHom.ext fun σ ↦ Subtype.ext <| by
-    rw [coe_basedGaloisAction_apply, galoisAction_baseChange]
-    exact (D.coe_basedGaloisAction_apply _).symm
+    rw [coe_basedGaloisAction_apply, galoisAction_baseChange, MonoidHom.comp_apply,
+      MonoidHom.comp_apply, D.coe_basedGaloisAction_apply]
 
 /-- **The dual Galois action for `G_K` is the restriction along `φ` of that for `G`.** -/
 theorem dualGaloisAction_baseChange :
     (D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction =
       (D.base.dualGaloisAction D.basedGaloisAction).comp
         (Field.absoluteGaloisGroup.mapOfProlongation φ).toMonoidHom := by
-  rw [basedGaloisAction_baseChange]
-  exact D.base.dualGaloisAction_comp _ _
+  rw [basedGaloisAction_baseChange, RootPairing.Base.dualGaloisAction_comp]
+  -- The root datum and the base of `D.baseChange φ` are those of `D` by definition.
+  rfl
 
 section Embedding
 
@@ -220,9 +231,9 @@ theorem isConjugation_baseChange_comp_toAlgEquiv :
       (D.baseChange φ) (D.torusGaloisAction γ).weightEquiv = .refl _ := by
     refine (characterMulEquiv_eq_iff _ _).mpr fun x ↦ ?_
     rw [MulEquiv.refl_apply, toMul_characterEquiv_baseChange, toMul_characterEquiv_baseChange,
-      HopfIdeal.characterBaseChangeEquiv_comp_toAlgEquiv, ← CommHopfAlgCat.toMul_smul,
-      ← characterEquiv_torusGaloisAction_smul]
-    rfl
+      HopfIdeal.characterBaseChangeEquiv_comp_toAlgEquiv, ← D.characterMulEquiv_apply D,
+      characterMulEquiv_torusGaloisAction, MulDistribMulAction.toMulAut_apply,
+      MulDistribMulAction.toMulEquiv_apply]
   rw [h]
   exact HopfIdeal.isCharacterConjugation_refl (D.baseChange φ).isTorus
 

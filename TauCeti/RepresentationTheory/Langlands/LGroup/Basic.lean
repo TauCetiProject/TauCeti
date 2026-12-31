@@ -70,6 +70,10 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
   on `K`-points and `W → W'` are surjective.
 * `TauCeti.Langlands.LGroup.map_id_left_surjective`: restriction of the action along a surjection
   `W → W'` gives a surjection of L-groups.
+* `TauCeti.Langlands.LGroup.existsUnique_map_eq`: if `G(K) → G'(K)` is bijective, then the L-group
+  of `G` is the pullback of that of `G'` along `W → W'`.
+* `TauCeti.Langlands.LGroup.map_congr_eq_conj`: for conjugate homomorphisms `W → W'`, the
+  homomorphisms of L-groups differ by conjugation.
 * `TauCeti.Langlands.LGroup.ker_map`: for a closed immersion of affine groups, the kernel of the
   homomorphism of L-groups is the kernel on `W`.
 * `TauCeti.Langlands.LGroup.commute_inl_inr_of_mem_ker`: an element of `W` that acts trivially on
@@ -296,6 +300,16 @@ theorem exists_map_comp_eq_iff {M : Type*} [Monoid M]
   exact ⟨by rintro ⟨θ, rfl⟩ x; exact ⟨θ x, rfl⟩, fun hρ ↦
     ((ρ.existsUnique_comp_eq_iff_of_injective _ (map_injective φ f h K hφ hf)).mpr hρ).exists⟩
 
+/-- **Pullback of L-groups.** If the homomorphism `G(K) → G'(K)` is bijective, for example for the
+identity of `G`, then the L-group of `G` is the pullback of the L-group of `G'` along `f`. -/
+theorem existsUnique_map_eq (hφ : Function.Bijective (BialgHom.mapDomain (A := K) φ.hom))
+    {x : LGroup σ' K} {w : W} (hx : x.right = f w) :
+    ∃! y : LGroup σ K, map φ f h K y = x ∧ y.right = w := by
+  obtain ⟨g, hg⟩ := hφ.surjective x.left
+  refine ⟨⟨g, w⟩, ⟨SemidirectProduct.ext (by simp [hg]) (by simp [hx]), rfl⟩, ?_⟩
+  rintro y ⟨rfl, rfl⟩
+  exact SemidirectProduct.ext (hφ.injective (by simp [hg])) rfl
+
 /-- The homomorphism of L-groups sends the kernel `G(K)` of the projection to `W` to the kernel
 `G'(K)` of the projection to `W'`. This is its restriction to these subgroups. -/
 def mapKer : (rightHom : LGroup σ K →* W).ker →* (rightHom : LGroup σ' K →* W').ker :=
@@ -399,6 +413,24 @@ inverse is continuous if `f.symm` is. -/
 theorem continuous_congr [TopologicalSpace K] [TopologicalSpace W] [TopologicalSpace W']
     (hf : Continuous f) : Continuous (congr e f h K) :=
   (continuous_map e.inv f.toMonoidHom _ K hf).congr fun x ↦ (congr_apply e f h K x).symm
+
+/-- **Conjugate homomorphisms of the acting groups.** Let `W'` act on `G`, and let `W` act through
+`f₂` and through its conjugate `f₁ = γ⁻¹ f₂ γ` for an element `γ` of `W'`. The action of `γ` on `G`
+gives an isomorphism of the two L-groups for `W`. In the L-group for `W'` it becomes conjugation
+by `γ`. -/
+theorem map_congr_eq_conj {σ₁ σ₂ : W →* Aut H} {τ : W' →* Aut H} {f₁ f₂ : W →* W'}
+    (h₁ : ∀ w, (τ (f₁ w)).asIso.hom ≫ 𝟙 H = 𝟙 H ≫ (σ₁ w).asIso.hom)
+    (h₂ : ∀ w, (τ (f₂ w)).asIso.hom ≫ 𝟙 H = 𝟙 H ≫ (σ₂ w).asIso.hom) {γ : W'}
+    (hf : ∀ w, f₁ w = γ⁻¹ * f₂ w * γ) (x : LGroup σ₁ K) :
+    map (𝟙 H) f₂ h₂ K (congr (τ γ).asIso (.refl W) (fun w ↦ by
+        have h₁ := h₁ w
+        have h₂ := h₂ w
+        rw [Category.comp_id, Category.id_comp] at h₁ h₂
+        simp [← h₁, ← h₂, hf, mul_assoc]) K x) =
+      inr γ * map (𝟙 H) f₁ h₁ K x * (inr γ)⁻¹ := by
+  have hγ : pointsAction τ K γ x.left = BialgHom.mapDomain (τ γ).asIso.inv.hom x.left := by
+    rw [pointsAction_apply, Aut.inv_asIso, Iso.symm_hom]
+  exact SemidirectProduct.ext (by simp [hγ]) (by simp [hf, mul_assoc])
 
 end Congr
 

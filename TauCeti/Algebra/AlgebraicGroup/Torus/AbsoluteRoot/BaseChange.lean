@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
@@ -18,20 +17,13 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 Let `T` be a torus in an affine group `G` of finite type over a field `k`, and let `K / k` be a
 field extension. An embedding `φ` over `k` of the algebraic closure of `k` in that of `K` identifies
 the characters of `T` with those of `T_K` (`TauCeti.HopfIdeal.characterBaseChangeEquiv`). This file
-shows that this identification is Galois equivariant, matches the absolute roots, and carries the
-absolute Weyl group of `T` in `G` into that of `T_K` in `G_K`. The identification of the characters
-and its equivariance hold for every closed subgroup `T` of multiplicative type.
-
-## Main definitions
-
-* `TauCeti.HopfIdeal.characterBaseChangeEquiv`: the isomorphism between the characters of `T` and of
-  `T_K` given by `φ`.
+shows that this identification matches the absolute roots, and carries the absolute Weyl group of
+`T` in `G` into that of `T_K` in `G_K`.
 
 ## Main results
 
-* `TauCeti.HopfIdeal.characterBaseChangeEquiv_smul`: it is Galois equivariant.
-* `TauCeti.HopfIdeal.characterBaseChangeEquiv_comp_toAlgEquiv`: its dependence on `φ`.
-* `TauCeti.HopfIdeal.characterBaseChangeEquiv_mem_absoluteRoots_iff`: it matches the absolute roots.
+* `TauCeti.HopfIdeal.characterBaseChangeEquiv_mem_absoluteRoots_iff`: the identification of the
+  characters matches the absolute roots.
 * `TauCeti.HopfIdeal.conj_characterBaseChangeEquiv_mem_absoluteWeylGroup`: it carries the absolute
   Weyl group into the absolute Weyl group.
 
@@ -51,58 +43,6 @@ universe u
 
 variable {k K : Type u} [Field k] [Field K] [Algebra k K] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
   (T : HopfIdeal k H.obj)
-
-section Characters
-
-variable (hT : multiplicativeTypeCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H T))
-  (φ : AlgebraicClosure k →ₐ[k] AlgebraicClosure K)
-
-/-- **The characters of `T` and of `T_K` are the same**, for a closed subgroup `T` of multiplicative
-type, through extension of coefficients along an embedding `φ` of the algebraic closures. -/
-noncomputable def characterBaseChangeEquiv :
-    CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T) ≃*
-      CommHopfAlgCat.geometricCharacterGroup
-        (CommHopfAlgCat.quotient (CommHopfAlgCat.baseChange (K := K) H.obj)
-          (CommHopfAlgCat.baseChangeHopfIdeal (K := K) T)) :=
-  (CommHopfAlgCat.geometricCharacterBaseChangeEquiv
-    hT.span_groupLike_algebraicClosure_eq_top φ).trans
-    (MulEquiv.toAdditive.symm (CommHopfAlgCat.additiveCharacterLinearEquiv
-      (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).symm).toAddEquiv)
-
-/-- The isomorphism between the characters of `T` and of `T_K` is that between the characters of `T`
-and of the base change of `T`, up to the identification of the base change of `T` with the closed
-subgroup `T_K` of `G_K`. -/
-theorem characterBaseChangeEquiv_apply
-    (χ : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T)) :
-    T.characterBaseChangeEquiv hT φ χ =
-      CommHopfAlgCat.geometricCharacterMap (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).inv
-        (CommHopfAlgCat.geometricCharacterBaseChangeEquiv
-          hT.span_groupLike_algebraicClosure_eq_top φ χ) := by
-  rw [characterBaseChangeEquiv, MulEquiv.trans_apply]
-  simp [MulEquiv.toAdditive]
-
-/-- **The identification of the characters of `T` and of `T_K` is Galois equivariant**: an element
-`σ` of the absolute Galois group of `K` acts on the characters of `T_K` as its restriction along `φ`
-acts on those of `T`. -/
-theorem characterBaseChangeEquiv_smul (σ : Field.absoluteGaloisGroup K)
-    (χ : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T)) :
-    T.characterBaseChangeEquiv hT φ (Field.absoluteGaloisGroup.mapOfProlongation φ σ • χ) =
-      σ • T.characterBaseChangeEquiv hT φ χ := by
-  rw [characterBaseChangeEquiv_apply, characterBaseChangeEquiv_apply,
-    CommHopfAlgCat.geometricCharacterBaseChangeEquiv_smul,
-    CommHopfAlgCat.geometricCharacterMap_smul]
-
-/-- **Dependence on the embedding of algebraic closures**: precomposing `φ` with an element `γ` of
-the absolute Galois group of `k` amounts to acting by `γ` first. -/
-theorem characterBaseChangeEquiv_comp_toAlgEquiv (γ : Field.absoluteGaloisGroup k)
-    (χ : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T)) :
-    T.characterBaseChangeEquiv (K := K) hT
-        (φ.comp (Field.absoluteGaloisGroup.toAlgEquiv γ).toAlgHom) χ =
-      T.characterBaseChangeEquiv hT φ (γ • χ) := by
-  rw [characterBaseChangeEquiv_apply, characterBaseChangeEquiv_apply,
-    CommHopfAlgCat.geometricCharacterBaseChangeEquiv_comp_toAlgEquiv]
-
-end Characters
 
 section Tower
 
@@ -140,6 +80,12 @@ private theorem characterRestriction_towerEquiv_one_tmul
   let b := (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K
       (CommHopfAlgCat.quotient H.obj T) (AlgebraicClosure K)).symm.trans
     (CommHopfAlgCat.ofIso (CommHopfAlgCat.baseChangeFunctor (K := AlgebraicClosure K) |>.mapIso ι))
+  have hb_apply (y : AlgebraicClosure K ⊗[k] CommHopfAlgCat.quotient H.obj T) :
+      b y = (CommHopfAlgCat.baseChangeMap ι.hom).hom
+        ((Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K (CommHopfAlgCat.quotient H.obj T)
+          (AlgebraicClosure K)).symm y) := by
+    rw [BialgEquiv.trans_apply, CommHopfAlgCat.ofIso_apply, Functor.mapIso_hom,
+      CommHopfAlgCat.baseChangeFunctor_map]
   have hspan := hT.span_groupLike_algebraicClosure_eq_top
   have hb : T.characterBaseChangeEquiv hT
       (IsScalarTower.toAlgHom k (AlgebraicClosure k) (AlgebraicClosure K)) =
@@ -147,8 +93,7 @@ private theorem characterRestriction_towerEquiv_one_tmul
     ext χ
     rw [characterBaseChangeEquiv_apply, CommHopfAlgCat.val_geometricCharacterMap,
       CommHopfAlgCat.val_geometricCharacterBaseChangeEquiv, MulEquiv.trans_apply,
-      BialgEquiv.val_mapGroupLike, val_groupLikeScalarTowerEquiv]
-    rfl
+      BialgEquiv.val_mapGroupLike, val_groupLikeScalarTowerEquiv, hb_apply, Iso.symm_hom]
   -- Restriction to the torus over the algebraic closure of `K` does not depend on whether `G` is
   -- extended through `K`.
   have h (y : AlgebraicClosure K ⊗[k] H.obj) :
@@ -170,8 +115,8 @@ private theorem characterRestriction_towerEquiv_one_tmul
         simpa [ι] using h'
       rw [Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul,
         Bialgebra.TensorProduct.map_tmul, Bialgebra.TensorProduct.map_tmul, hq,
-        BialgEquiv.trans_apply, Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul]
-      exact (CommHopfAlgCat.baseChangeMap_apply_tmul ι.hom a _).symm
+        hb_apply, Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul,
+        CommHopfAlgCat.baseChangeMap_apply_tmul]
   rw [BialgEquiv.trans_apply, TensorProduct.baseChangeTowerBialgEquiv_one_tmul]
   refine (BialgHom.characterRestriction_apply_of_comp_eq
     (span_groupLike_eq_top_of_scalarTower hspan) _

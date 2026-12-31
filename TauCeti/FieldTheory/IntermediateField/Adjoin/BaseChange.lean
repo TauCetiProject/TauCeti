@@ -595,6 +595,7 @@ noncomputable def baseChange (E : FiniteGaloisIntermediateField k Ω) (φ : Ω �
   isGalois := (finiteDimensional_and_isGalois_adjoin_map E.toIntermediateField φ).2
 
 /-- The compositum is generated over `K` by the image of `E`. -/
+@[simp]
 theorem toIntermediateField_baseChange (E : FiniteGaloisIntermediateField k Ω) (φ : Ω →ₐ[k] Ω') :
     (E.baseChange K φ).toIntermediateField =
       IntermediateField.adjoin K (E.toIntermediateField.map φ : Set Ω') :=
@@ -605,5 +606,12 @@ variable (K) in
 theorem apply_mem_baseChange (E : FiniteGaloisIntermediateField k Ω) (φ : Ω →ₐ[k] Ω') {x : Ω}
     (hx : x ∈ E.toIntermediateField) : φ x ∈ (E.baseChange K φ).toIntermediateField :=
   IntermediateField.subset_adjoin K _ ⟨x, hx, rfl⟩
+
+/-- The compositum is the smallest finite Galois subextension of `Ω' / K` which contains the image
+of `E`. -/
+theorem baseChange_le_iff {E : FiniteGaloisIntermediateField k Ω} {φ : Ω →ₐ[k] Ω'}
+    {M : FiniteGaloisIntermediateField K Ω'} :
+    E.baseChange K φ ≤ M ↔ ∀ x ∈ E.toIntermediateField, φ x ∈ M.toIntermediateField := by
+  simp [le_iff, IntermediateField.adjoin_le_iff, Set.subset_def]
 
 end FiniteGaloisIntermediateField
