@@ -61,7 +61,7 @@ since `GL_n(𝒪)` is transitive on the flag varieties.
   of `GL_n` of a nonarchimedean local field.
 * `Representation.rank_spherical_le_one_of_uncountable`: over an uncountable field, the bound
   without admissibility.
-* `Representation.invariants_integralGL_generalizedSteinberg_eq_bot`: over a commutative ring in
+* `TauCeti.invariants_integralGL_generalizedSteinberg_eq_bot`: over a commutative ring in
   which `GL_n(𝒪)` has invertible pro-order, the generalized Steinberg representation of a set of
   simple reflections, not all of them, has no nonzero `GL_n(𝒪)`-invariants.
 
@@ -140,11 +140,16 @@ theorem rank_spherical_le_one_of_uncountable [Uncountable k] [IsSmooth ρ] :
   rank_invariants_integralGL_le_one_of_uncountable
     (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal (hasUnitProOrder_of_algebra ℚ)
 
+end Representation
+
+namespace TauCeti
+
 /-- **Generalized Steinberg representations have no spherical vector.** Let `M` be a module over a
 commutative ring `R` in which `GL_{n+1}(𝒪[F])` has invertible pro-order. For a proper subset `J` of
 the simple reflections of `GL_{n+1}(F)`, the representation `Sp_J(M)` has no nonzero
 `GL_{n+1}(𝒪[F])`-fixed vector. -/
-theorem invariants_integralGL_generalizedSteinberg_eq_bot {R M : Type*} [CommRing R]
+theorem invariants_integralGL_generalizedSteinberg_eq_bot {F : Type*} [Field F]
+    [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] {R M : Type*} [CommRing R]
     [AddCommGroup M] [Module R M] {n : ℕ} {J : Set (glTitsSystem F n).simple} (hJ : J ≠ Set.univ)
     (hK : HasUnitProOrder R (integralGL 𝒪[F] F (Fin (n + 1)))) :
     invariants (((glTitsSystem F n).generalizedSteinberg R M J).comp
@@ -156,4 +161,4 @@ theorem invariants_integralGL_generalizedSteinberg_eq_bot {R M : Type*} [CommRin
     ← glTitsSystem_subgroupB] at hp
   exact Set.mul_mem_mul ha ((glTitsSystem F n).subgroupB_le_standardParabolic J hp)
 
-end Representation
+end TauCeti

@@ -124,7 +124,7 @@ theorem uOperator_mem_of_atkinLehnerUnitGL_mem (hϖ : IsUniformizer F ϖ)
   have ht (n : ℕ) : ∀ v ∈ N,
       ρ.uOperator 𝓘 hI (GeneralLinearGroup.diagonal ![ϖ, 1] ^ n) v ∈ N := by
     have hpow := ρ.invariantsUOperator_pow 𝓘 hI
-      (fun c hc ↦ exists_eq_mul_diagGL_conj_mem_map_iwahori hπϖ.symm hc) n
+      (fun c hc ↦ exists_eq_mul_diagGL_vec2_one_conj_mem_map_iwahori hπϖ.symm hc) n
     intro v hv
     rw [← ρ.coe_invariantsUOperator_apply 𝓘 hI _ ⟨v, hN hv⟩, ← hpow]
     clear hpow
@@ -147,7 +147,7 @@ private theorem relIndex_sub_one_smul_uOperator_swap (hI : HasUnitProOrder k �
     (((𝓘).relIndex 𝓚 : k) - 1) • ρ.uOperator 𝓘 hI (permutationGL (Equiv.swap 0 1)) v =
       ((𝓘).relIndex 𝓚 : k) • smoothAverage (ρ.comp (𝓚).subtype) hK v - v := by
   have h := relIndex_smul_smoothAverage_add_uOperator ρ 𝓘 hI hK (Subgroup.map_le_range _ _)
-    (fun _ ↦ mem_map_iwahori_or_mem_doubleCoset) hv
+    (fun _ ↦ mem_map_iwahori_fin_two_or_mem_doubleCoset) hv
   rw [sub_smul, one_smul, Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul,
     sub_eq_sub_iff_add_eq_add, h, add_comm]
 

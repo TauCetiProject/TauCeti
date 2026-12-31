@@ -34,7 +34,7 @@ element of a uniformizer `ϖ`.
 The group `I` has two orbits on `GL₂(F) ⧸ B`, which `w` exchanges. So the class of the
 characteristic function of one of them is an `I`-fixed vector `v` of the Steinberg representation
 with `w v = -v`. The group `K` is transitive, so there is no nonzero `K`-fixed vector
-(`Representation.invariants_integralGL_generalizedSteinberg_eq_bot`). The representation is
+(`TauCeti.invariants_integralGL_generalizedSteinberg_eq_bot`). The representation is
 irreducible: a nonconstant function generates, together with the constants, the characteristic
 function of an `I`-orbit, and this function generates all locally constant functions. These
 properties determine the Steinberg representation among the irreducible representations.
@@ -241,8 +241,9 @@ private theorem eq_const_add_smul_orbitFun (hB : ∀ g, g ∈ B ↔ g 1 0 = 0)
       have h1 : transvectionUnit Fin.zero_ne_one.symm (g 1 0 / g 0 0) ∈ 𝓘 := by
         rw [(valuation F).mem_map_iwahori_integer_fin_two_iff]
         simpa [transvection, div_lt_one₀ (pos_of_gt h)] using h
-      rw [GL2Borel.quotientMk_eq_quotientMk_transvectionUnit h0, ← mul_one (transvectionUnit _ _),
-        hf' _ h1]
+      rw [GL2Borel.quotientMk_eq_quotientMk_transvectionUnit (u := .mk0 _ h0) rfl,
+        ← mul_one (transvectionUnit _ _), Units.val_inv_eq_inv_val, Units.val_mk0,
+        ← div_eq_mul_inv, hf' _ h1]
       simp
     · have h0 : g 1 0 ≠ 0 := fun h0 ↦ by
         rw [h0, map_zero, not_lt, nonpos_iff_eq_zero, map_eq_zero] at h
@@ -251,7 +252,8 @@ private theorem eq_const_add_smul_orbitFun (hB : ∀ g, g ∈ B ↔ g 1 0 = 0)
         have h2 : 0 < valuation F (g 1 0) := pos_iff_ne_zero.2 (by simpa using h0)
         rw [(valuation F).mem_map_iwahori_integer_fin_two_iff]
         simpa [transvection, div_le_one₀ h2] using h
-      rw [GL2Borel.quotientMk_eq_quotientMk_transvectionUnit_mul_weyl h0, hf' _ h1]
+      rw [GL2Borel.quotientMk_eq_quotientMk_transvectionUnit_mul_weyl (u := .mk0 _ h0) rfl,
+        Units.val_inv_eq_inv_val, Units.val_mk0, ← div_eq_mul_inv, hf' _ h1]
       simp
 
 omit [CommRing k] in
@@ -288,8 +290,9 @@ private theorem apply_mk_mul_eq_of_valuation_lt (hB : ∀ g, g ∈ B ↔ g 1 0 =
   obtain rfl := eq_gl2Borel hB
   have hy0 : 0 < valuation F (y 0 0) := pos_iff_ne_zero.2 fun h ↦ by simp [h] at hy
   have h := congrArg (b • ·) (GL2Borel.quotientMk_eq_quotientMk_transvectionUnit (g := y)
-    (by simpa using hy0.ne'))
-  simp only [MulAction.Quotient.smul_mk, smul_eq_mul] at h
+    (u := .mk0 _ (by simpa using hy0.ne')) rfl)
+  simp only [MulAction.Quotient.smul_mk, smul_eq_mul, Units.val_inv_eq_inv_val, Units.val_mk0,
+    ← div_eq_mul_inv] at h
   rw [h]
   exact hf _ (by rw [map_div₀, div_le_iff₀ hy0]; exact hy.le) b hb
 

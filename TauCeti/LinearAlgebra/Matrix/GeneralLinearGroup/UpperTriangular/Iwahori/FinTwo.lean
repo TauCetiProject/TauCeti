@@ -36,9 +36,9 @@ a nonarchimedean local field rests on.
 
 * `Valuation.mem_map_iwahori_integer_fin_two_iff`: membership in `I` through the valuations of the
   entries, for the ring of integers of a valuation.
-* `TauCeti.mem_map_iwahori_or_mem_doubleCoset`: `𝒦 = I ∪ I s I`.
-* `TauCeti.exists_eq_mul_diagGL_conj_mem_map_iwahori`: every element of `I` is a product `a b`
-  with `t a t⁻¹ ∈ I` and `t⁻ⁿ b tⁿ ∈ I` for all `n`.
+* `TauCeti.mem_map_iwahori_fin_two_or_mem_doubleCoset`: `𝒦 = I ∪ I s I`.
+* `TauCeti.exists_eq_mul_diagGL_vec2_one_conj_mem_map_iwahori`: every element of `I` is a product
+  `a b` with `t a t⁻¹ ∈ I` and `t⁻ⁿ b tⁿ ∈ I` for all `n`.
 * `TauCeti.atkinLehnerUnitGL_mem_normalizer_map_iwahori`: `w` normalizes `I`, if `ϖ` generates the
   maximal ideal.
 * `TauCeti.exists_eq_mul_atkinLehnerUnitGL_zpow_mul_mem_map_iwahori`: if `R` is a discrete valuation
@@ -126,7 +126,7 @@ private theorem mem_map_iwahori_of_map_eq {M : Matrix (Fin 2) (Fin 2) R} (h0 : I
 
 /-- **The Bruhat decomposition of `GL₂(R)` modulo the Iwahori subgroup**: `GL₂(R) = I ∪ I s I`, for
 the permutation matrix `s = (0 1; 1 0)`, as subsets of `GL₂(K)`. -/
-theorem mem_map_iwahori_or_mem_doubleCoset {k : GL (Fin 2) K}
+theorem mem_map_iwahori_fin_two_or_mem_doubleCoset {k : GL (Fin 2) K}
     (hk : k ∈ (GeneralLinearGroup.map (n := Fin 2) (algebraMap R K)).range) :
     k ∈ 𝓘 ∨
       k ∈ DoubleCoset.doubleCoset (permutationGL (Equiv.swap 0 1)) (𝓘 : Set (GL (Fin 2) K)) 𝓘 := by
@@ -147,7 +147,7 @@ theorem mem_map_iwahori_or_mem_doubleCoset {k : GL (Fin 2) K}
 /-- **The Iwahori factorization along `diag(u, 1)`**, for `u ∈ Kˣ` the image of an element of `R`:
 every `c ∈ I` is a product `a b` such that `diag(u, 1) a diag(u, 1)⁻¹` and all
 `diag(u, 1)⁻ⁿ b diag(u, 1)ⁿ` lie in `I`. -/
-theorem exists_eq_mul_diagGL_conj_mem_map_iwahori {r : R} {u : Kˣ}
+theorem exists_eq_mul_diagGL_vec2_one_conj_mem_map_iwahori {r : R} {u : Kˣ}
     (hu : (u : K) = algebraMap R K r) {c : GL (Fin 2) K} (hc : c ∈ 𝓘) :
     ∃ a b, c = a * b ∧
       GeneralLinearGroup.diagonal ![u, 1] * a * (GeneralLinearGroup.diagonal ![u, 1])⁻¹ ∈ 𝓘 ∧

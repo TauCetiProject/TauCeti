@@ -70,10 +70,10 @@ the Weyl element.
 * `TauCeti.GL2Borel.torusHom_mul_weyl`: the same fact, without the inverse of the Weyl element.
 * `TauCeti.GL2Borel.isUnit_apply_one_zero_of_apply_zero_zero_eq_zero`: if the upper-left entry of an
   element of `GL₂` vanishes, then its lower-left entry is a unit.
-* `TauCeti.GL2Borel.quotientMk_eq_quotientMk_transvectionUnit`: over a field, a matrix with nonzero
-  upper-left entry has the class of a lower unitriangular matrix in `GL₂ ⧸ B`, and
-  `TauCeti.GL2Borel.quotientMk_eq_quotientMk_transvectionUnit_mul_weyl`: one with nonzero
-  lower-left entry has the class of `u w`, for an upper unitriangular `u`.
+* `TauCeti.GL2Borel.quotientMk_eq_quotientMk_transvectionUnit`: a matrix whose upper-left entry
+  is a unit has the class of a lower unitriangular matrix in `GL₂ ⧸ B`, and
+  `TauCeti.GL2Borel.quotientMk_eq_quotientMk_transvectionUnit_mul_weyl`: one whose
+  lower-left entry is a unit has the class of `n w`, for an upper unitriangular `n`.
 * `TauCeti.GL2Borel.mem_doubleCoset_weyl_iff`: an element of `GL₂` lies in the big cell `B w B`
   exactly when its lower-left entry is a unit, and `TauCeti.GL2Borel.doubleCoset_one_eq`: the
   other cell, the identity double coset, is `B` itself.
@@ -277,6 +277,25 @@ theorem doubleCosetMk_weyl_ne_one [Nontrivial R] :
   rw [Ne, doubleCosetMk_eq_mk_one_iff_mem]
   exact gl2WeylElement_notMem_gl2Borel
 
+/-- A matrix `g` whose upper-left entry is a unit `u` has the class of the lower unitriangular matrix
+`!![1, 0; g 1 0 * u⁻¹, 1]` in `GL₂ ⧸ B`. -/
+theorem quotientMk_eq_quotientMk_transvectionUnit {g : GL (Fin 2) R} {u : Rˣ} (hu : g 0 0 = u) :
+    (g : GL (Fin 2) R ⧸ GL2Borel R) =
+      (transvectionUnit Fin.zero_ne_one.symm (g 1 0 * ↑u⁻¹) : GL (Fin 2) R) := by
+  refine (QuotientGroup.eq.2 (mem_iff.2 ?_)).symm
+  rw [transvectionUnit_inv]
+  simp [Matrix.mul_apply, transvection, hu]
+
+/-- A matrix `g` whose lower-left entry is a unit `u` has the class of the product of the upper
+unitriangular matrix `!![1, g 0 0 * u⁻¹; 0, 1]` and the Weyl element in `GL₂ ⧸ B`. -/
+theorem quotientMk_eq_quotientMk_transvectionUnit_mul_weyl {g : GL (Fin 2) R} {u : Rˣ}
+    (hu : g 1 0 = u) :
+    (g : GL (Fin 2) R ⧸ GL2Borel R) =
+      (transvectionUnit Fin.zero_ne_one (g 0 0 * ↑u⁻¹) * GL2WeylElement R : GL (Fin 2) R) := by
+  refine (QuotientGroup.eq.2 (mem_iff.2 ?_)).symm
+  rw [_root_.mul_inv_rev, transvectionUnit_inv, gl2WeylElement_inv, mul_assoc]
+  simp [Matrix.mul_apply, transvection, hu]
+
 end GL2Borel
 
 end CommRing
@@ -312,24 +331,6 @@ theorem disjoint_doubleCoset_weyl :
   exact (mem_doubleCoset_weyl_iff.mp hg').ne_zero hg
 
 variable {F}
-
-/-- A matrix `g` with nonzero upper-left entry has the class of the lower unitriangular matrix
-`!![1, 0; g 1 0 / g 0 0, 1]` in `GL₂ ⧸ B`. -/
-theorem quotientMk_eq_quotientMk_transvectionUnit {g : GL (Fin 2) F} (hg : g 0 0 ≠ 0) :
-    (g : GL (Fin 2) F ⧸ GL2Borel F) =
-      (transvectionUnit Fin.zero_ne_one.symm (g 1 0 / g 0 0) : GL (Fin 2) F) := by
-  refine (QuotientGroup.eq.2 (mem_iff.2 ?_)).symm
-  rw [transvectionUnit_inv]
-  simp [Matrix.mul_apply, transvection, hg]
-
-/-- A matrix `g` with nonzero lower-left entry has the class of the product of the upper
-unitriangular matrix `!![1, g 0 0 / g 1 0; 0, 1]` and the Weyl element in `GL₂ ⧸ B`. -/
-theorem quotientMk_eq_quotientMk_transvectionUnit_mul_weyl {g : GL (Fin 2) F} (hg : g 1 0 ≠ 0) :
-    (g : GL (Fin 2) F ⧸ GL2Borel F) =
-      (transvectionUnit Fin.zero_ne_one (g 0 0 / g 1 0) * GL2WeylElement F : GL (Fin 2) F) := by
-  refine (QuotientGroup.eq.2 (mem_iff.2 ?_)).symm
-  rw [_root_.mul_inv_rev, transvectionUnit_inv, gl2WeylElement_inv, mul_assoc]
-  simp [Matrix.mul_apply, transvection, hg]
 
 /-- An element of `GL₂` outside the Borel subgroup lies in the big cell. -/
 theorem mem_doubleCoset_weyl_of_notMem {g : GL (Fin 2) F} (hg : g ∉ GL2Borel F) :
