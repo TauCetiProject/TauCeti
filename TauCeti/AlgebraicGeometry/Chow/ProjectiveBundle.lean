@@ -97,9 +97,6 @@ private noncomputable abbrev coords :
       projectiveBundle (Spec (.of κ)) E.obj.obj :=
   fiberToTotalSpace κ E.obj (𝟙 (Spec (.of κ))) (E.rank_apply _)
 
-private instance isIso_coords : IsIso (coords κ E) :=
-  (isPullback_fiberToTotalSpace κ E.obj _ _).isIso_fst_of_isIso
-
 private instance isOver_coords [(projectiveBundle (Spec (.of κ)) E.obj.obj).Over (Spec (.of κ))]
     [(projection (Spec (.of κ)) E.obj.obj).IsOver (Spec (.of κ))] :
     (coords κ E).IsOver (Spec (.of κ)) where
@@ -108,59 +105,11 @@ private instance isOver_coords [(projectiveBundle (Spec (.of κ)) E.obj.obj).Ove
       fiberToTotalSpace_projection_assoc]
     simp
 
-private instance isIntegral_projectiveBundle :
-    IsIntegral (projectiveBundle (Spec (.of κ)) E.obj.obj) :=
-  IsIntegral.of_isIso (coords κ E)
-
-private theorem topologicalKrullDim_projectiveBundle :
-    topologicalKrullDim (projectiveBundle (Spec (.of κ)) E.obj.obj) = e :=
-  (IsHomeomorph.topologicalKrullDim_eq _ (Scheme.homeoOfIso (asIso (coords κ E))).isHomeomorph
-    ).symm.trans (TauCeti.SymmetricAlgebra.topologicalKrullDim_proj_eq_of_finrank_eq_succ (by simp))
-
 private theorem genericPoint_mem_pointsOfDimension :
     genericPoint (projectiveBundle (Spec (.of κ)) E.obj.obj) ∈
       pointsOfDimension (projectiveBundle (Spec (.of κ)) E.obj.obj) (0 + e : ℤ) := by
   rw [zero_add]
-  exact genericPoint_mem_pointsOfDimension_iff.mpr (topologicalKrullDim_projectiveBundle κ E)
-
-private instance isProper_spec_over : IsProper (Spec (.of κ) ↘ Spec (.of κ)) := by
-  rw [specOverSpec_over]
-  infer_instance
-
-/-- The class `[pt] ∈ CH_0(Spec κ)` of the point, a rational point of `Spec κ`. -/
-private noncomputable def pointClass : ChowGroup (Spec (.of κ)) 0 :=
-  cycleClass ⟨_, single_mem_cyclesOfDimension_zero
-    (TauCeti.AlgebraicGeometry.isClosed_singleton_of_section (f := 𝟙 (Spec (.of κ)))
-      (s := 𝟙 _) (Category.comp_id (𝟙 (Spec (.of κ))))) 1⟩
-
-private theorem degree_pointClass : ChowGroup.degree κ (Spec (.of κ)) (pointClass κ) = 1 :=
-  ChowGroup.degree_cycleClass_single_of_section κ
-    (by rw [specOverSpec_over, Spec.map_algebraMap_self, Category.comp_id]) 1
-
-/-- Every zero-cycle class on `Spec κ` is its degree times the class of the point. -/
-private theorem eq_degree_smul_pointClass (α : ChowGroup (Spec (.of κ)) 0) :
-    α = ChowGroup.degree κ (Spec (.of κ)) α • pointClass κ := by
-  have h (β : ChowGroup (Spec (.of κ)) 0) :
-      β = ChowGroup.equivIntOfUnique (Spec (.of κ)) β • pointClass κ := by
-    refine (ChowGroup.equivIntOfUnique (Spec (.of κ))).injective ?_
-    rw [map_zsmul, pointClass, ChowGroup.equivIntOfUnique_cycleClass]
-    simp [Function.locallyFinsuppWithin.single_apply, Subsingleton.elim _ (default : Spec (.of κ))]
-  conv_rhs => rw [h α, map_zsmul, degree_pointClass, smul_eq_mul, mul_one]
-  exact h α
-
-/-- On `Spec κ` there are no classes of dimension `k ≠ 0`. -/
-private theorem eq_zero_of_ne_zero {k : ℤ} (hk : k ≠ 0) (α : ChowGroup (Spec (.of κ)) k) :
-    α = 0 := by
-  obtain ⟨β, rfl⟩ := cycleClass_surjective α
-  have hempty : pointsOfDimension (Spec (.of κ)) k = ∅ :=
-    Set.eq_empty_iff_forall_notMem.mpr fun x hx ↦ by
-      obtain ⟨n, hn, hnk⟩ := mem_pointsOfDimension.mp hx
-      rw [Order.height_eq_zero.mpr fun y _ ↦ (Subsingleton.elim x y).le] at hn
-      exact hk (by rw [← hnk]; exact_mod_cast hn.symm)
-  have hβ := β.property
-  rw [mem_cyclesOfDimension_iff, hempty, Set.subset_empty_iff, Function.support_eq_empty_iff]
-    at hβ
-  rw [show β = 0 from Subtype.ext (DFunLike.coe_injective hβ), map_zero]
+  exact genericPoint_mem_pointsOfDimension_iff.mpr (topologicalKrullDim_of_field κ E)
 
 variable [(projectiveBundle (Spec (.of κ)) E.obj.obj).Over (Spec (.of κ))]
   [LocallyOfFiniteType (projectiveBundle (Spec (.of κ)) E.obj.obj ↘ Spec (.of κ))]
@@ -173,10 +122,10 @@ private instance isProper_over :
 
 /-- The flat pullback of the point is the fundamental class `[P(E)]`. -/
 private theorem flatPullback_pointClass :
-    ChowGroup.flatPullback κ (projection (Spec (.of κ)) E.obj.obj) e (pointClass κ) =
+    ChowGroup.flatPullback κ (projection (Spec (.of κ)) E.obj.obj) e (ChowGroup.pointClass κ) =
       fundamentalClass (genericPoint_mem_pointsOfDimension κ E) := by
   classical
-  rw [pointClass, ChowGroup.flatPullback_cycleClass, fundamentalClass_def]
+  rw [ChowGroup.pointClass_def, ChowGroup.flatPullback_cycleClass, fundamentalClass_def]
   congr 1
   ext1
   rw [coe_cyclesPullback]
@@ -208,16 +157,17 @@ theorem properPushforward_c1Pow_twistingSheaf_flatPullback_eq_self_of_field {k :
           (ChowGroup.flatPullback κ (projection (Spec (.of κ)) E.obj.obj) e α)) =
       ChowGroup.congr (add_sub_cancel_right k e).symm α := by
   obtain hk | rfl := ne_or_eq k 0
-  · rw [eq_zero_of_ne_zero κ hk α]
+  · have := ChowGroup.subsingleton_of_ne_zero (Spec (.of κ)) hk
+    rw [Subsingleton.elim α 0]
     simp
-  rw [eq_degree_smul_pointClass κ α]
+  rw [ChowGroup.eq_degree_smul_pointClass κ α]
   simp only [map_zsmul]
   congr 1
   rw [flatPullback_pointClass,
     ← (ChowGroup.congr (show (0 : ℤ) + e - e = 0 by simp)).injective.eq_iff,
     ChowGroup.congr_congr, ChowGroup.congr_refl, AddEquiv.refl_apply,
     ← ChowGroup.properPushforward_congr,
-    eq_degree_smul_pointClass κ (ChowGroup.properPushforward _ _ _),
+    ChowGroup.eq_degree_smul_pointClass κ (ChowGroup.properPushforward _ _ _),
     ChowGroup.degree_properPushforward, degree_c1Pow_fundamentalClass, one_smul]
 
 end Field
