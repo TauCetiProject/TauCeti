@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.FieldTheory.Separable.AlgHom
 
 /-!
 # Separably closed fields
@@ -213,8 +214,7 @@ theorem AlgHom.exists_comp_eq_of_isSepClosed_of_isSeparable {k Ω Kbar M : Type*
     ∃ j : M →ₐ[k] Kbar, ι.comp j = κ :=
   (AlgHom.range_comp_left_of_injective ι ι.injective).ge fun x ↦
     ι.separableClosure_le_fieldRange <| mem_separableClosure_iff.2 <|
-      (Algebra.IsSeparable.isSeparable k x).of_dvd <| minpoly.dvd k _ <| by
-        rw [Polynomial.aeval_algHom_apply, minpoly.aeval, map_zero]
+      (Algebra.IsSeparable.isSeparable k x).algHom κ
 
 namespace TauCeti
 
