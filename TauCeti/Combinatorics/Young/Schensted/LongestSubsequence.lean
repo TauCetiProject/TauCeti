@@ -177,7 +177,8 @@ theorem card_perm_descentSet_pair_longest (n p q : ℕ) (S T : Finset ℕ) :
     · refine sum_congr rfl fun μ hμ => ?_
       congr 1
       ext σ
-      grind [Finset.mem_filter]
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      grind
     · intro σ hσ
       exact Finset.mem_filter.2 ⟨mem_univ _, (Finset.mem_filter.1 hσ).2.2.2⟩
   rw [hfiber]
