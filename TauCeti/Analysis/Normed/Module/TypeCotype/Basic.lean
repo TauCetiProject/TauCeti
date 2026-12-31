@@ -170,6 +170,16 @@ theorem _root_.MeasureTheory.MemLp.ofReal_norm_toLp_le_cot_mul [IsProbabilityMea
     ENNReal.ofReal ‖WithLp.toLp q x‖ ≤ cot E ν q s * lawNorm ν s x :=
   (hν.cot_le_iff hC).mp le_rfl n x
 
+/-- To bound `T` by a multiple of the uniform cotype constant, it suffices to prove the bound for
+every finite number above that constant, if the other factors are nonzero. The cotype constant may
+be infinite. -/
+theorem le_mul_cot_mul_of_forall {k T U : ℝ≥0∞} (hk : k ≠ 0) (hU : U ≠ 0)
+    (h : ∀ C : ℝ≥0, cot E ν q s ≤ C → T ≤ k * C * U) : T ≤ k * cot E ν q s * U := by
+  rcases eq_or_ne (cot E ν q s) ∞ with hC | hC
+  · rw [hC, ENNReal.mul_top hk, ENNReal.top_mul hU]
+    exact le_top
+  · simpa only [ENNReal.coe_toNNReal hC] using h _ (ENNReal.coe_toNNReal hC).ge
+
 /-- All fixed-length type constants vanish on the zero space. -/
 @[simp]
 theorem typeAt_of_subsingleton [Subsingleton E] : typeAt E ν p s n = 0 := by

@@ -144,11 +144,19 @@ theorem modulus_eq_zero_iff {z : Z} : L.modulus z = 0 ↔ z = 0 := by
 @[simp]
 theorem modulus_zero : L.modulus 0 = 0 := L.modulus_eq_zero_iff.mpr rfl
 
-/-- The norm of the lattice `ℓᵖ` sum of the moduli vanishes only for the zero family. -/
+/-- The moduli of a family vanish only for the zero family. -/
+@[simp]
+theorem modulus_comp_eq_zero_iff {ι : Type*} {x : ι → Z} :
+    (fun i ↦ L.modulus (x i)) = 0 ↔ x = 0 := by
+  simp [funext_iff]
+
+/-- The norm of the lattice `ℓᵖ` sum of the moduli vanishes only for the zero family. The
+simplifier proves this in two steps, by `latticePowerENorm_eq_zero_iff` and
+`modulus_comp_eq_zero_iff`. -/
 theorem latticePowerENorm_modulus_eq_zero_iff [IsOrderedAddMonoid E] [HasSolidNorm E]
     [IsOrderedModule ℝ E] [CompleteSpace E] {ι : Type*} [Fintype ι] {p : ℝ≥0∞} {x : ι → Z} :
     latticePowerENorm p (fun i ↦ L.modulus (x i)) = 0 ↔ x = 0 := by
-  simp [funext_iff]
+  simp
 
 /-- The modulus is the least upper bound of the real parts of the multiples by scalars in the
 closed unit disc. -/

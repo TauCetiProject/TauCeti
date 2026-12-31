@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Order.Lattice
 public import Mathlib.Topology.ContinuousMap.Lattice
 public import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Topology.ContinuousMap.Algebra
-import TauCeti.Algebra.Order.BigOperators.Group.Abs
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.Module.Lattice
 import TauCeti.Basic.Real.ConjExponents
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
@@ -127,6 +127,24 @@ theorem latticePower_neg_iff [AddCommGroup E] [Module ℝ E] [PartialOrder E] {p
     (Equiv.neg _).forall_congr fun {b} ↦ by simp
   simp only [latticePower_iff, h]
 
+/-- Scaling a finite family by a real number scales its lattice `ℓᵖ` sum by the absolute value. The
+order need not be a lattice order. -/
+theorem LatticePower.const_smul [AddCommGroup E] [Module ℝ E] [PartialOrder E] [PosSMulMono ℝ E]
+    {p : ℝ≥0∞} {x : ι → E} {y : E} (h : LatticePower p x y) (c : ℝ) :
+    LatticePower p (c • x) (|c| • y) := by
+  have hpos {a : ℝ} (ha : 0 < a) : LatticePower p (a • x) (a • y) := by
+    have hsum (b : ι → ℝ) : a • ∑ i, b i • x i = ∑ i, b i • (a • x) i := by
+      simp only [Pi.smul_apply, smul_comm _ a, Finset.smul_sum]
+    rw [LatticePower] at h ⊢
+    simpa only [Set.image_image, OrderIso.smulRight_apply, hsum] using
+      (OrderIso.smulRight (β := E) ha).isLUB_image'.2 h
+  rcases lt_trichotomy c 0 with hc | rfl | hc
+  · rw [abs_of_neg hc, ← latticePower_neg_iff, ← neg_smul]
+    exact hpos (neg_pos.2 hc)
+  · exact latticePower_iff.2 ⟨fun b _ ↦ by simp, fun u hu ↦ by simpa using hu 0 (by simp)⟩
+  · rw [abs_of_pos hc]
+    exact hpos hc
+
 section Abs
 
 variable [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [Module ℝ E] [PosSMulMono ℝ E]
@@ -160,26 +178,6 @@ theorem LatticePower.le_of_forall_abs_le (h : LatticePower p x y) (h' : LatticeP
         Finset.sum_le_sum fun i _ ↦ smul_le_smul_of_nonneg_left (hx i) (abs_nonneg _)
       _ ≤ y' := (latticePower_abs_iff.2 h').sum_smul_le <| by
         rwa [PiLp.norm_eq_of_forall_norm_eq (y := WithLp.toLp p.conjExponent b) fun i ↦ by simp]
-
-/-- Scaling a finite family by a real number scales its lattice `ℓᵖ` sum by the absolute value. -/
-theorem LatticePower.const_smul (h : LatticePower p x y) (c : ℝ) :
-    LatticePower p (c • x) (|c| • y) := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · exact latticePower_iff.2 ⟨fun b _ ↦ by simp, fun u hu ↦ by simpa using hu 0 (by simp)⟩
-  have hc' : 0 < |c| := abs_pos.2 hc
-  have habs : (fun i ↦ |(c • x) i|) = fun i ↦ |(|c| • x) i| := by
-    ext i
-    simp [TauCeti.abs_smul]
-  rw [← latticePower_abs_iff, habs, latticePower_abs_iff]
-  have hsum (b : ι → ℝ) : ∑ i, b i • (|c| • x) i = |c| • ∑ i, b i • x i := by
-    simp only [Pi.smul_apply, smul_comm _ |c|, Finset.smul_sum]
-  refine latticePower_iff.2 ⟨fun b hb ↦ ?_, fun u hu ↦ ?_⟩
-  · rw [hsum]
-    exact smul_le_smul_of_nonneg_left (h.sum_smul_le hb) hc'.le
-  · have hy : y ≤ |c|⁻¹ • u := h.le_of_forall_sum_smul_le fun b hb ↦ by
-      have hb' := smul_le_smul_of_nonneg_left (hu b hb) (inv_nonneg.2 hc'.le)
-      rwa [hsum, inv_smul_smul₀ hc'.ne'] at hb'
-    simpa only [smul_inv_smul₀ hc'.ne'] using smul_le_smul_of_nonneg_left hy hc'.le
 
 end Abs
 
@@ -280,9 +278,13 @@ end ContinuousMap
 
 /-- For `1 ≤ p`, the lattice `ℓᵖ` sum of finitely many real numbers is their `ℓᵖ` norm. -/
 theorem latticePower_norm_toLp {p : ℝ≥0∞} (hp : 1 ≤ p) (x : ι → ℝ) :
-    LatticePower p x ‖WithLp.toLp p x‖ :=
+    LatticePower p x ‖WithLp.toLp p x‖ := by
   -- This is the case of functions on one point.
-  continuousMap_latticePower hp (ContinuousMap.evalCLM ℝ ()).toLinearMap (fun _ ↦ rfl)
-    (fun i ↦ .const Unit (x i)) (.const Unit ‖WithLp.toLp p x‖) fun _ ↦ rfl
+  simpa only [ContinuousLinearMap.coe_coe, ContinuousMap.evalCLM_apply, ContinuousMap.const_apply]
+    using continuousMap_latticePower hp (ContinuousMap.evalCLM ℝ ()).toLinearMap
+      (fun f ↦ by simp only [ContinuousLinearMap.coe_coe, ContinuousMap.evalCLM_apply,
+        ContinuousMap.abs_apply])
+      (fun i ↦ .const Unit (x i)) (.const Unit ‖WithLp.toLp p x‖)
+      fun _ ↦ by simp only [ContinuousMap.const_apply]
 
 end TauCeti

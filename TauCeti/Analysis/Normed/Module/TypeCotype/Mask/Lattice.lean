@@ -119,13 +119,11 @@ private theorem le_mul_cot_of_forall {ν : Measure 𝕜} {p : ℝ} (hp : 1 ≤ p
         .ofReal q * C) :
     T ≤ 6 * ((bestSignConstant 2 1 * bestSignConstant p (2 * q) : ℝ≥0) : ℝ≥0∞) ^ 2 * .ofReal q *
       cot E ν (.ofReal q) (.ofReal q) := by
-  rcases eq_or_ne (cot E ν (.ofReal q) (.ofReal q)) ∞ with hC | hC
-  · have h₀ : 0 < bestSignConstant 2 1 * bestSignConstant p (2 * q) :=
-      mul_pos (zero_lt_one.trans_le (one_le_bestSignConstant one_pos two_pos))
-        (zero_lt_one.trans_le (one_le_bestSignConstant (by linarith) (by linarith)))
-    rw [hC, ENNReal.mul_top (by positivity)]
-    exact le_top
-  · simpa only [ENNReal.coe_toNNReal hC] using h _ (ENNReal.coe_toNNReal hC).ge
+  have h₀ : 0 < bestSignConstant 2 1 * bestSignConstant p (2 * q) :=
+    mul_pos (zero_lt_one.trans_le (one_le_bestSignConstant one_pos two_pos))
+      (zero_lt_one.trans_le (one_le_bestSignConstant (by linarith) (by linarith)))
+  simpa only [mul_one] using
+    le_mul_cot_mul_of_forall (U := 1) (by positivity) one_ne_zero (by simpa only [mul_one] using h)
 
 /-- A finite cotype constant at an extended exponent is one at a real exponent at least one. -/
 private theorem exists_cot_ofReal_lt_top {ν : Measure 𝕜}

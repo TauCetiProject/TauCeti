@@ -21,8 +21,9 @@ lattice sum, which cannot happen in a Banach lattice, the value is zero.
 
 In a Banach lattice it is a norm on the space of families, for every `p` with this convention below
 one: it is finite, vanishes only at zero, is homogeneous and satisfies the triangle inequality. It
-depends only on the absolute values of the vectors and is monotone in them. On the real line it is
-the `ℓᵖ` norm, for `1 ≤ p`.
+depends only on the absolute values of the vectors and is monotone in them. Homogeneity holds in
+every seminormed space with a partial order that is compatible with nonnegative real factors. On the
+real line it is the `ℓᵖ` norm, for `1 ≤ p`.
 
 ## References
 
@@ -88,6 +89,23 @@ theorem latticePowerENorm_abs [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E
     latticePowerENorm p (fun i ↦ |x i|) = latticePowerENorm p x := by
   simp only [latticePowerENorm_def, latticePower_abs_iff]
 
+/-- The norm of the lattice `ℓᵖ` sum is homogeneous. The order need not be a lattice order, and the
+family need not have a lattice sum. -/
+@[simp]
+theorem latticePowerENorm_const_smul [SeminormedAddCommGroup E] [NormedSpace ℝ E] [PartialOrder E]
+    [PosSMulMono ℝ E] (c : ℝ) (x : ι → E) :
+    latticePowerENorm p (c • x) = ‖c‖ₑ * latticePowerENorm p x := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  by_cases h : ∃ y, LatticePower p x y
+  · obtain ⟨y, hy⟩ := h
+    rw [(hy.const_smul c).latticePowerENorm_eq, hy.latticePowerENorm_eq, eNorm_smul]
+    simp
+  · -- A lattice sum of `c • x` would give one of `x`, by the factor `c⁻¹`.
+    have h' : ¬∃ y, LatticePower p (c • x) y := fun ⟨y, hy⟩ ↦
+      h ⟨_, by simpa only [inv_smul_smul₀ hc] using hy.const_smul c⁻¹⟩
+    simp [latticePowerENorm_def, not_exists.1 h, not_exists.1 h']
+
 /-- For `1 ≤ p`, the norm of the lattice `ℓᵖ` sum of real numbers is their `ℓᵖ` norm. -/
 theorem latticePowerENorm_eq_ofReal_norm_toLp (hp : 1 ≤ p) (x : ι → ℝ) :
     latticePowerENorm p x = ENNReal.ofReal ‖WithLp.toLp p x‖ := by
@@ -119,14 +137,6 @@ theorem latticePowerENorm_mono {x x' : ι → E} (h : ∀ i, |x i| ≤ |x' i|) :
   rw [hy.latticePowerENorm_eq, hy'.latticePowerENorm_eq]
   exact eNorm_le_iff_norm_le.2
     (norm_le_norm_of_le_of_nonneg (hy.le_of_forall_abs_le hy' h) hy.nonneg)
-
-/-- In a Banach lattice, the norm of the lattice `ℓᵖ` sum is homogeneous. -/
-@[simp]
-theorem latticePowerENorm_const_smul (c : ℝ) (x : ι → E) :
-    latticePowerENorm p (c • x) = ‖c‖ₑ * latticePowerENorm p x := by
-  obtain ⟨y, hy, -⟩ := existsUnique_latticePower p x
-  rw [(hy.const_smul c).latticePowerENorm_eq, hy.latticePowerENorm_eq, eNorm_smul]
-  simp
 
 /-- **Minkowski's inequality.** In a Banach lattice, the norm of the lattice `ℓᵖ` sum satisfies
 the triangle inequality, for every exponent `p`. For `p < 1` this is the triangle inequality for the
