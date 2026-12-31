@@ -555,6 +555,6 @@ theorem exists_functor_map_asHom_eq {Y : Type*} [TopologicalSpace Y]
   -- The two endpoints of `g.asHom` are the basepoint, written once as `b` and once as `mk y`.
   change τ b h₀ ≫ g.asHom ≫ inv (τ (FundamentalGroupoid.mk y) _) = g.asHom
   -- The target endpoint of `g.asHom` is also the basepoint `b`.
-  rw [hτ h₀, hτ, IsIso.inv_id, Category.id_comp, Category.comp_id]
+  rw [hτ h₀, IsIso.inv_id, Category.id_comp, Category.comp_id]
 
 end TauCeti
