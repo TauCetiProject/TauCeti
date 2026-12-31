@@ -366,7 +366,7 @@ private theorem mul_terminatingSum_term_eq_squareTerm [CharZero K] {a b c : K}
   have hD : (ascPochhammer K j).eval (3 / 2 - (n : K) - c) ≠ 0 := fun h0 => by
     rw [h0, mul_zero, eq_comm, mul_eq_zero] at hrefl
     exact hrefl.elim (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)) hC
-  have hneg := ascPochhammer_eval_neg_half_mul_factorial (K := K) j m
+  have hneg := j.ascPochhammer_eval_neg_half_mul_factorial (K := K) m
   have hhalf := ascPochhammer_eval_one_half_mul_four_pow_mul_factorial (K := K) j
   have h4 : (4 : K) ^ j ≠ 0 := pow_ne_zero _ (by norm_num)
   have hN : (n ! : K) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
@@ -430,7 +430,7 @@ theorem mk_ordinaryHypergeometricCoefficient_sq_eq_mk_terminatingSum [CharZero K
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hj
     rw [squareKernel_two_mul_add, hcancel, mul_terminatingSum_term_eq_squareTerm hc₂ ha hb rfl]
   · -- one of the first two upper parameters has a vanishing rising factorial
-    have h := ascPochhammer_eval_neg_half_mul (K := K) n j
+    have h := n.ascPochhammer_eval_neg_half_mul (K := K) j
     rw [ascPochhammer_eval_neg_natCast_of_lt hj,
       mul_eq_zero_iff_left (pow_ne_zero _ (by norm_num))] at h
     rw [squareKernel_eq_zero a b c hj, ← mul_assoc ((ascPochhammer K j).eval (-(n : K) / 2)), h]

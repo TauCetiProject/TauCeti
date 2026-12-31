@@ -886,7 +886,7 @@ theorem ascPochhammer_eval_neg_natCast [Ring R] (n k : ℕ) :
     Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_assoc]
 
 /-- Duplication at a negative half-integer, including the terminating range `n < 2j`. -/
-theorem ascPochhammer_eval_neg_half_mul {K : Type*} [Field K] (n j : ℕ) :
+theorem _root_.Nat.ascPochhammer_eval_neg_half_mul {K : Type*} [Field K] (n j : ℕ) :
     4 ^ j * ((ascPochhammer K j).eval (-(n : K) / 2) *
       (ascPochhammer K j).eval ((1 - (n : K)) / 2)) =
         (ascPochhammer K (2 * j)).eval (-(n : K)) := by
@@ -903,13 +903,13 @@ theorem ascPochhammer_eval_neg_half_mul {K : Type*} [Field K] (n j : ℕ) :
     ← ascPochhammer_eval_two_mul, mul_div_cancel₀ _ h]
 
 /-- The factorial form of negative half-integer duplication for `n = 2j + m`. -/
-theorem ascPochhammer_eval_neg_half_mul_factorial {K : Type*} [Field K] (j m : ℕ) :
+theorem _root_.Nat.ascPochhammer_eval_neg_half_mul_factorial {K : Type*} [Field K] (j m : ℕ) :
     (ascPochhammer K j).eval (-((2 * j + m : ℕ) : K) / 2) *
         (ascPochhammer K j).eval ((1 - ((2 * j + m : ℕ) : K)) / 2) *
           (4 ^ j * m.factorial) = (2 * j + m).factorial := by
   have h := Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right (2 * j) m)
   rw [Nat.add_sub_cancel_left] at h
-  rw [← mul_assoc, mul_comm _ (4 ^ j), ascPochhammer_eval_neg_half_mul]
+  rw [← mul_assoc, mul_comm _ (4 ^ j), Nat.ascPochhammer_eval_neg_half_mul]
   rw [ascPochhammer_eval_neg_natCast, (even_two_mul j).neg_one_pow, one_mul,
     mul_comm (↑(2 * j).factorial : K)]
   exact_mod_cast congrArg (Nat.cast : ℕ → K) h
