@@ -29,14 +29,14 @@ partial sum over `Finset.Icc 1 ⌊x⌋₊`), the conversion between a norm-trunc
 finite product over `normLE`, the convergence of `summatory` to the sum of the series as the cutoff
 grows (`HasSum.tendsto_summatory`), and the `HasSum` equivalence identifying the tail of a series
 above a cutoff with the total sum minus `summatory`. In addition, unshifted natural cutoffs
-`(N i : R) ≤ x` select finitely many indices in any ordered archimedean additive monoid with one of
-characteristic zero (`finite_setOf_natCast_le`), and shifted cutoffs `(N i : R) + c ≤ x` do so in
-any ordered archimedean additive group with one in which `1 ≠ 0` (`finite_setOf_natCast_add_le`).
-No multiplication on `R` is needed. For any Northcott function `f` into a linearly
-ordered topological space with closed upper rays (`ClosedIciTopology`), the sublevel sets
-`{i | f i ≤ t}` are eventually constant as `t → r⁺` (`Northcott.eventuallyEq_setOf_le_nhdsGE`),
-and the values of a Northcott function into a linear order without maximum leave a gap above every
-point (`Northcott.exists_gt_forall_lt_imp_le`).
+`(N i : R) ≤ x` select finitely many indices in any ordered archimedean additive commutative monoid
+with one that has `0 ≤ 1` and characteristic zero (`finite_setOf_natCast_le`), and shifted cutoffs
+`(N i : R) + c ≤ x` do so in any ordered archimedean additive commutative group with one that has
+`0 ≤ 1` and `1 ≠ 0` (`finite_setOf_natCast_add_le`). No multiplication on `R` is needed. For any
+Northcott function `f` into a linearly ordered topological space with closed upper rays
+(`ClosedIciTopology`), the sublevel sets `{i | f i ≤ t}` are eventually constant as `t → r⁺`
+(`Northcott.eventuallyEq_setOf_le_nhdsGE`), and the values of a Northcott function into a linear
+order without maximum leave a gap above every point (`Northcott.exists_gt_forall_lt_imp_le`).
 -/
 
 public section
@@ -64,8 +64,8 @@ instance instNorthcottId' {α : Type*} [Preorder α] [LocallyFiniteOrderBot α] 
 variable {ι : Type*} (N : ι → ℕ) [Northcott N]
 
 /-- Only finitely many indices have `N`-value at most a fixed bound in an ordered archimedean
-additive monoid with one of characteristic zero, for instance in an ordered archimedean semiring of
-characteristic zero. -/
+additive commutative monoid with one that has `0 ≤ 1` and characteristic zero, for instance in an
+ordered archimedean semiring of characteristic zero. -/
 theorem finite_setOf_natCast_le {R : Type*} [AddCommMonoidWithOne R] [PartialOrder R]
     [AddLeftMono R] [ZeroLEOneClass R] [CharZero R] [Archimedean R] (x : R) :
     {i : ι | (N i : R) ≤ x}.Finite := by
@@ -74,8 +74,8 @@ theorem finite_setOf_natCast_le {R : Type*} [AddCommMonoidWithOne R] [PartialOrd
   exact (Northcott.finite_le (h := N) n).subset fun _ hi ↦ Nat.cast_le.1 (hi.trans hn)
 
 /-- Only finitely many indices have shifted `N`-value `(N i : R) + c` at most a fixed bound `x` in
-an ordered archimedean additive group with one in which `1 ≠ 0`, for instance in a nontrivial
-ordered archimedean ring. -/
+an ordered archimedean additive commutative group with one that has `0 ≤ 1` and `1 ≠ 0`, for
+instance in a nontrivial ordered archimedean ring. -/
 theorem finite_setOf_natCast_add_le {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]
     [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] [Archimedean R] (c x : R) :
     {i : ι | (N i : R) + c ≤ x}.Finite :=
