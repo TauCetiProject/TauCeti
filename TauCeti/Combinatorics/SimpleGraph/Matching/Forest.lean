@@ -37,6 +37,9 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
   the adjacency spectrum, stated as `count 0 + 2ν = n` in `ℕ∞`.
 - `SimpleGraph.IsAcyclic.det_adjMatrix`: for a forest, `det A = (-1)^(n/2)` if it has a perfect
   matching and `det A = 0` otherwise, over every commutative ring.
+- `SimpleGraph.IsAcyclic.isUnit_adjMatrix_iff`, `SimpleGraph.IsAcyclic.det_adjMatrix_ne_zero_iff`:
+  over a nontrivial commutative ring, the adjacency matrix of a forest is invertible, and its
+  determinant is nonzero, exactly when the forest has a perfect matching.
 - `SimpleGraph.IsAcyclic.norm_le_of_isRoot_matchingPolynomial`: if every vertex of a forest has
   degree at most `d` and `d ≥ 2`, every root `x` of its matching polynomial, in any normed field,
   satisfies `‖x‖ ≤ 2 √(d - 1)`.
@@ -149,6 +152,25 @@ theorem IsAcyclic.det_adjMatrix {R : Type*} [CommRing R] (hG : G.IsAcyclic) :
       rw [h0, Set.ncard_empty, Nat.cast_zero, mul_zero, mul_zero]
   rw [← G.adjMatrix_map (Int.castRingHom R), ← RingHom.mapMatrix_apply, ← RingHom.map_det, hZ]
   split_ifs <;> simp
+
+/-- **Nonsingular forests.** Over a nontrivial commutative ring, the adjacency matrix of a forest
+is invertible if and only if the forest has a perfect matching. In particular a tree has a
+nonsingular adjacency matrix exactly when it has a perfect matching. -/
+theorem IsAcyclic.isUnit_adjMatrix_iff {R : Type*} [CommRing R] [Nontrivial R]
+    (hG : G.IsAcyclic) : IsUnit (G.adjMatrix R) ↔ ∃ M : G.Subgraph, M.IsPerfectMatching := by
+  rw [Matrix.isUnit_iff_isUnit_det, hG.det_adjMatrix]
+  split_ifs with h
+  · exact iff_of_true (isUnit_neg_one.pow _) h
+  · exact iff_of_false not_isUnit_zero h
+
+/-- Over a nontrivial commutative ring, the determinant of the adjacency matrix of a forest is
+nonzero if and only if the forest has a perfect matching. -/
+theorem IsAcyclic.det_adjMatrix_ne_zero_iff {R : Type*} [CommRing R] [Nontrivial R]
+    (hG : G.IsAcyclic) : (G.adjMatrix R).det ≠ 0 ↔ ∃ M : G.Subgraph, M.IsPerfectMatching := by
+  rw [hG.det_adjMatrix]
+  split_ifs with h
+  · exact iff_of_true (isUnit_neg_one.pow _).ne_zero h
+  · exact iff_of_false (not_not.2 rfl) h
 
 /-- The adjacency characteristic polynomial of a finite forest over any commutative ring is the
 image of its matching polynomial. -/

@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.Data.Matrix.LineSum.Component
 public import TauCeti.Data.Matrix.TotalSupport
-import TauCeti.Combinatorics.Enumerative.MagicSquare
+import TauCeti.Combinatorics.Enumerative.MagicSquare.Basic
 import TauCeti.GroupTheory.Perm.Basic
 
 /-!

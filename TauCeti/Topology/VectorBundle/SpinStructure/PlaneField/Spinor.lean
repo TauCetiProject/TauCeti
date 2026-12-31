@@ -9,6 +9,7 @@ public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.SpinC.ThreeSpinor
 public import TauCeti.Topology.FiberBundle.Associated.Section
 public import TauCeti.Topology.VectorBundle.Associated.Basic
 public import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Turaev
+public import TauCeti.Topology.VectorBundle.Section.Homotopy
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Nonvanishing.Extension
 import TauCeti.Topology.VectorBundle.Smul
@@ -21,7 +22,8 @@ Let `𝔱` be a `Spinᶜ` structure of an oriented rank-three real vector bundle
 products, such as the tangent bundle of an oriented Riemannian three-manifold, and let `P` be its
 principal `Spinᶜ(3)`-bundle. A section `ψ` of the spinor bundle `P ×_{Spinᶜ(3)} ℍ` determines a
 section `V` of `E` (`TauCeti.SpinCStructure.vectorField`) with `‖V‖ = ‖ψ‖²`, by applying the
-equivariant map `TauCeti.ThreeSpinor.toVector` in each fibre.
+equivariant map `TauCeti.ThreeSpinor.toVector` in each fibre
+(`TauCeti.SpinCStructure.spinorVector`).
 
 If `ψ` is continuous and has no zeros, then `𝔱` is equivalent to the `Spinᶜ` structure `𝔰(V)`
 (`TauCeti.SpinCStructure.nonempty_vectorFieldSpinCStructure_vectorField_equiv`). Indeed the points
@@ -30,7 +32,7 @@ stabilizer of `1`, the circle of rotations about the first axis, and the frames 
 `e₀` to the direction of `V`. So `𝔱` is the `Spinᶜ` structure of the plane field `V^⊥`
 (`TauCeti.SpinCStructure.exists_planeFieldSpinCStructure_equiv_of_reduction`).
 Conversely, every `Spinᶜ` structure equivalent to `𝔰(V)` has a continuous spinor field with vector
-field `V` (`TauCeti.SpinCStructure.nonempty_vectorFieldSpinCStructure_equiv_iff`): the spinor field
+field `V` (`TauCeti.SpinCStructure.exists_vectorField_eq_of_equiv`): the spinor field
 which is `√‖V‖` in the points `[p, 1]`, for the oriented frames `p` whose first vector is the
 direction of `V`.
 
@@ -46,6 +48,7 @@ the isomorphism classes of `Spinᶜ` structures, is onto the classes inducing th
 
 * `TauCeti.SpinCStructure.ThreeSpinorBundle`: the spinor bundle of a `Spinᶜ` structure of rank
   three.
+* `TauCeti.SpinCStructure.spinorVector`: the vector of an element of the spinor bundle.
 * `TauCeti.SpinCStructure.vectorField`: the vector field of a spinor field.
 
 ## Main results
@@ -57,8 +60,12 @@ the isomorphism classes of `Spinᶜ` structures, is onto the classes inducing th
   field.
 * `TauCeti.SpinCStructure.nonempty_vectorFieldSpinCStructure_vectorField_equiv`: a `Spinᶜ` structure
   with a nowhere-zero spinor field is that of its vector field.
+* `TauCeti.SpinCStructure.exists_vectorField_eq_of_equiv`: a nowhere vanishing section is the vector
+  field of a spinor field of every `Spinᶜ` structure equivalent to its own.
 * `TauCeti.SpinCStructure.nonempty_vectorFieldSpinCStructure_equiv_iff`: a `Spinᶜ` structure is that
   of a vector field `V` exactly when `V` is the vector field of one of its spinor fields.
+* `TauCeti.NonvanishingHomotopicOn.vectorField`: homotopies of spinor fields without zeros give
+  homotopies of their vector fields.
 * `TauCeti.VectorFieldClass.range_toSpinCIsoClass`: the `Spinᶜ` structures of nowhere vanishing
   vector fields are all the `Spinᶜ` structures inducing the given orientation.
 
@@ -102,31 +109,64 @@ abbrev ThreeSpinorBundle : X → Type := AssociatedBundle Spinᶜ₃ t.P ThreeSp
 
 variable {t}
 
-/-- **The vector field of a spinor field** `ψ`. At `x` it is the image, under the frame of a point
-`p` of the principal bundle over `x`, of the vector `TauCeti.ThreeSpinor.toVector` of the spinor
-`ψ x` read in `p`. It does not depend on `p` (`TauCeti.SpinCStructure.vectorField_eq`). -/
+/-- **The vector of an element of the spinor bundle.** It is the image, under the frame of a point
+`p` of the principal bundle, of the vector `TauCeti.ThreeSpinor.toVector` of the element read in
+`p`. It does not depend on `p` (`TauCeti.SpinCStructure.spinorVector_mk`). -/
+def spinorVector {x : X} (v : t.ThreeSpinorBundle x) : E x :=
+  t.frameAt (Classical.arbitrary (t.P x)) ((Equiv.ofBijective _
+    (AssociatedBundle.mk_bijective (G := Spinᶜ₃) (F := ThreeSpinor)
+      (Classical.arbitrary (t.P x)))).symm v).toVector
+
+/-- The vector of the element `[p, v]` of the spinor bundle is the image under the frame of `p` of
+the vector of `v`. -/
+@[simp]
+theorem spinorVector_mk {x : X} (p : t.P x) (v : ThreeSpinor) :
+    spinorVector (AssociatedBundle.mk Spinᶜ₃ p v) = t.frameAt p v.toVector := by
+  have key (q : t.P x) (w : ThreeSpinor)
+      (hw : AssociatedBundle.mk Spinᶜ₃ q w = AssociatedBundle.mk Spinᶜ₃ p v) :
+      t.frameAt q w.toVector = t.frameAt p v.toVector := by
+    obtain ⟨g, rfl⟩ : ∃ g : Spinᶜ₃, op g • q = p := ⟨_, PrincipalBundle.smul_division q p⟩
+    rw [AssociatedBundle.mk_smul] at hw
+    have h := t.frameAt_smul q g (WithLp.ofLp v.toVector)
+    rw [WithLp.toLp_ofLp] at h
+    rw [h, MonoidHom.comp_apply, Subgroup.coe_subtype, ← ThreeSpinor.toVector_spinC_smul,
+      (AssociatedBundle.mk_bijective q).injective hw]
+  exact key _ _ (Equiv.apply_symm_apply (Equiv.ofBijective _ _) _)
+
+/-- An element of the spinor bundle is zero exactly when its vector is. -/
+@[simp]
+theorem spinorVector_eq_zero_iff {x : X} {v : t.ThreeSpinorBundle x} :
+    spinorVector v = 0 ↔ v = 0 := by
+  obtain ⟨p, w, rfl⟩ := AssociatedBundle.exists_mk v
+  rw [spinorVector_mk, LinearIsometryEquiv.map_eq_zero_iff, ThreeSpinor.toVector_eq_zero_iff,
+    AssociatedBundle.mk_eq_zero_iff]
+
+/-- The vector of an element of the spinor bundle depends quadratically on the element. -/
+@[simp]
+theorem spinorVector_smul {x : X} (r : ℝ) (v : t.ThreeSpinorBundle x) :
+    spinorVector (r • v) = r ^ 2 • spinorVector v := by
+  obtain ⟨p, w, rfl⟩ := AssociatedBundle.exists_mk v
+  rw [AssociatedBundle.smul_mk, spinorVector_mk, spinorVector_mk, ThreeSpinor.toVector_smul,
+    map_smul]
+
+/-- **The vector field of a spinor field** `ψ`: at `x` it is the vector
+`TauCeti.SpinCStructure.spinorVector` of `ψ x`. -/
 def vectorField (ψ : ∀ x, t.ThreeSpinorBundle x) (x : X) : E x :=
-  t.frameAt (Classical.arbitrary (t.P x))
-    (AssociatedBundle.sectionFunction ψ ⟨x, Classical.arbitrary (t.P x)⟩).toVector
+  spinorVector (ψ x)
+
+/-- The vector field of a spinor field at `x` is the vector of its value at `x`. -/
+theorem vectorField_apply (ψ : ∀ x, t.ThreeSpinorBundle x) (x : X) :
+    vectorField ψ x = spinorVector (ψ x) := (rfl)
 
 /-- The vector field of a spinor field can be computed in any point of the principal bundle. -/
 theorem vectorField_eq (ψ : ∀ x, t.ThreeSpinorBundle x) {x : X} (p : t.P x) :
     vectorField ψ x = t.frameAt p (AssociatedBundle.sectionFunction ψ ⟨x, p⟩).toVector := by
-  rw [vectorField]
-  generalize Classical.arbitrary (t.P x) = q
-  obtain ⟨g, rfl⟩ : ∃ g : Spinᶜ₃, op g • q = p := ⟨_, PrincipalBundle.smul_division q p⟩
-  have h := t.frameAt_smul q g
-    (WithLp.ofLp (AssociatedBundle.sectionFunction ψ ⟨x, op g • q⟩).toVector)
-  rw [WithLp.toLp_ofLp] at h
-  rw [h, MonoidHom.comp_apply, Subgroup.coe_subtype, ← ThreeSpinor.toVector_spinC_smul,
-    AssociatedBundle.sectionFunction_smul, smul_inv_smul]
+  rw [vectorField_apply, ← AssociatedBundle.mk_sectionFunction ψ p, spinorVector_mk]
 
 /-- The value of the vector field at a point depends only on the value of the spinor field there. -/
 theorem vectorField_congr {ψ ψ' : ∀ x, t.ThreeSpinorBundle x} {x : X} (h : ψ x = ψ' x) :
     vectorField ψ x = vectorField ψ' x := by
-  let p := Classical.arbitrary (t.P x)
-  rw [vectorField_eq ψ p, vectorField_eq ψ' p, (AssociatedBundle.sectionFunction_eq_iff ψ p _).2
-    ((AssociatedBundle.mk_sectionFunction ψ' p).trans h.symm)]
+  rw [vectorField_apply, vectorField_apply, h]
 
 /-- The length of the vector field of a spinor field is the square of the length of the spinor
 field, read in any point of the principal bundle. -/
@@ -137,21 +177,14 @@ theorem norm_vectorField (ψ : ∀ x, t.ThreeSpinorBundle x) {x : X} (p : t.P x)
 /-- The vector field vanishes exactly where the spinor field does. -/
 @[simp]
 theorem vectorField_eq_zero_iff {ψ : ∀ x, t.ThreeSpinorBundle x} {x : X} :
-    vectorField ψ x = 0 ↔ ψ x = 0 := by
-  let p := Classical.arbitrary (t.P x)
-  rw [← norm_eq_zero, norm_vectorField ψ p, sq_eq_zero_iff, norm_eq_zero,
-    AssociatedBundle.sectionFunction_eq_iff, AssociatedBundle.mk_zero, eq_comm]
+    vectorField ψ x = 0 ↔ ψ x = 0 :=
+  spinorVector_eq_zero_iff
 
 /-- The vector field of a spinor field depends quadratically on the spinor field. -/
 @[simp]
 theorem vectorField_smul (r : X → ℝ) (ψ : ∀ x, t.ThreeSpinorBundle x) (x : X) :
-    vectorField (fun y ↦ r y • ψ y) x = r x ^ 2 • vectorField ψ x := by
-  let p := Classical.arbitrary (t.P x)
-  have h : AssociatedBundle.sectionFunction (fun y ↦ r y • ψ y) ⟨x, p⟩ =
-      r x • AssociatedBundle.sectionFunction ψ ⟨x, p⟩ := by
-    rw [AssociatedBundle.sectionFunction_eq_iff, AssociatedBundle.mk_smul_scalar,
-      AssociatedBundle.mk_sectionFunction]
-  rw [vectorField_eq _ p, h, ThreeSpinor.toVector_smul, map_smul, vectorField_eq ψ p]
+    vectorField (fun y ↦ r y • ψ y) x = r x ^ 2 • vectorField ψ x :=
+  spinorVector_smul (r x) (ψ x)
 
 variable (t) in
 /-- **Nowhere-zero spinor fields exist in dimension at most three.** Over a compact Hausdorff
@@ -168,15 +201,31 @@ theorem exists_continuous_threeSpinorBundle_ne_zero [T2Space X] [CompactSpace X]
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E]
 
+variable (t) in
+/-- The vector of an element of the spinor bundle depends continuously on the element. -/
+theorem continuous_spinorVector :
+    Continuous fun v : TotalSpace ThreeSpinor t.ThreeSpinorBundle ↦
+      (⟨v.proj, spinorVector v.snd⟩ : TotalSpace F E) := by
+  refine (AssociatedBundle.isOpenQuotientMap_totalSpaceMk_mk Spinᶜ₃ t.P
+    ThreeSpinor).continuous_comp_iff.1 ?_
+  refine (OrthonormalFrameBundle.continuous_totalSpaceMk_frame_apply.comp
+    ((t.continuous_toFrame.comp continuous_fst).prodMk
+      (ThreeSpinor.continuous_toVector.comp continuous_snd))).congr fun ⟨⟨x, p⟩, v⟩ ↦ ?_
+  simp only [Function.comp_apply, spinorVector_mk, t.toFrame_mk]
+
 /-- The vector field of a continuous spinor field is continuous. -/
 theorem continuous_vectorField {ψ : ∀ x, t.ThreeSpinorBundle x}
     (hψ : Continuous fun x ↦ (⟨x, ψ x⟩ : TotalSpace ThreeSpinor t.ThreeSpinorBundle)) :
-    Continuous fun x ↦ (⟨x, vectorField ψ x⟩ : TotalSpace F E) := by
-  refine (FiberBundle.isQuotientMap_proj (F := Spinᶜ₃) (E := t.P)).continuous_iff.2 ?_
-  refine (OrthonormalFrameBundle.continuous_totalSpaceMk_frame_apply.comp
-    (t.continuous_toFrame.prodMk (ThreeSpinor.continuous_toVector.comp
-      (AssociatedBundle.continuous_sectionFunction ψ hψ)))).congr fun ⟨x, p⟩ ↦ ?_
-  simp only [Function.comp_apply, vectorField_eq ψ p, t.toFrame_mk]
+    Continuous fun x ↦ (⟨x, vectorField ψ x⟩ : TotalSpace F E) :=
+  (continuous_spinorVector t).comp hψ
+
+/-- Spinor fields which are homotopic through spinor fields without zeros have vector fields which
+are homotopic through vector fields without zeros. -/
+theorem _root_.TauCeti.NonvanishingHomotopicOn.vectorField {A : Set X}
+    {ψ φ : ∀ x, t.ThreeSpinorBundle x} (h : NonvanishingHomotopicOn ThreeSpinor A ψ φ) :
+    NonvanishingHomotopicOn F A (vectorField ψ) (vectorField φ) :=
+  h.map (φ := fun _ ↦ spinorVector) (continuous_spinorVector t)
+    fun _ _ _ ↦ spinorVector_eq_zero_iff.not.2
 
 end VectorField
 
@@ -320,9 +369,29 @@ private theorem exists_vectorField_eq_of_planeFieldSpinCStructure_equiv {R : ∀
     ((hqc.totalSpaceMk_associatedBundleMk continuous_const).congr fun f ↦
       congrArg (TotalSpace.mk f.proj) (hψ f.proj f.snd).symm), funext fun x ↦ ?_⟩
   let f := Classical.arbitrary (L.P x)
-  rw [vectorField_eq ψ (q f), (AssociatedBundle.sectionFunction_eq_iff ψ (q f) 1).2 (hψ x f).symm,
-    ThreeSpinor.toVector_one, OrthonormalFrameLift.Equiv.frameAt_toEquiv,
+  rw [vectorField_apply, hψ x f, spinorVector_mk, ThreeSpinor.toVector_one,
+    OrthonormalFrameLift.Equiv.frameAt_toEquiv,
     OrthonormalFrameBundle.frameAt_planeFieldSpinCStructureInl_apply_single_zero]
+
+/-- **A vector field is the vector field of a spinor field of its `Spinᶜ` structure.** If `t` is
+equivalent to the `Spinᶜ` structure of a nowhere vanishing section `V`, then `V` is the vector field
+of a continuous spinor field of `t`. That spinor field has no zeros, by
+`TauCeti.SpinCStructure.vectorField_eq_zero_iff`. The converse, for `t` inducing the given
+orientation, is part of `TauCeti.SpinCStructure.nonempty_vectorFieldSpinCStructure_equiv_iff`. -/
+theorem exists_vectorField_eq_of_equiv (s : VectorBundleOrientation F E (Fin 3))
+    (o : Orientation ℝ ℝ³ (Fin 3)) {V : ∀ x, E x}
+    (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0)
+    (hF : finrank ℝ F = 3)
+    (h : Nonempty ((OrthonormalFrameBundle.vectorFieldSpinCStructure s o hV hV₀ hF).Equiv t)) :
+    ∃ ψ : ∀ x, t.ThreeSpinorBundle x,
+      Continuous (fun x ↦ (⟨x, ψ x⟩ : TotalSpace ThreeSpinor t.ThreeSpinorBundle)) ∧
+        vectorField ψ = V := by
+  rw [OrthonormalFrameBundle.vectorFieldSpinCStructure_eq] at h
+  obtain ⟨φ, hφ, hφV⟩ := exists_vectorField_eq_of_planeFieldSpinCStructure_equiv h.some
+  -- Rescale: the vector field is quadratic in the spinor field.
+  refine ⟨fun x ↦ √‖V x‖ • φ x, Continuous.smul_totalSpace
+    (Real.continuous_sqrt.comp hV.norm_bundle_of_continuousFiberNorm) hφ, funext fun x ↦ ?_⟩
+  rw [vectorField_smul, hφV, Real.sq_sqrt (norm_nonneg _), NormedSpace.norm_smul_normalize]
 
 /-- **The `Spinᶜ` structures of a vector field are those with a spinor field for it.** A `Spinᶜ`
 structure `𝔱` of rank three inducing the given orientation is equivalent to the `Spinᶜ` structure of
@@ -335,17 +404,10 @@ theorem nonempty_vectorFieldSpinCStructure_equiv_iff {V : ∀ x, E x}
       ∃ ψ : ∀ x, t.ThreeSpinorBundle x,
         Continuous (fun x ↦ (⟨x, ψ x⟩ : TotalSpace ThreeSpinor t.ThreeSpinorBundle)) ∧
           vectorField ψ = V := by
-  constructor
-  · rintro ⟨e⟩
-    rw [OrthonormalFrameBundle.vectorFieldSpinCStructure_eq] at e
-    obtain ⟨ψ, hψ, h⟩ := exists_vectorField_eq_of_planeFieldSpinCStructure_equiv e
-    -- Scale the spinor field of the direction of `V` by the square root of the length of `V`.
-    refine ⟨fun x ↦ √‖V x‖ • ψ x, (VectorBundle.continuous_smul ℝ _ _).comp
-      (hV.norm_bundle_of_continuousFiberNorm.sqrt.prodMk hψ), funext fun x ↦ ?_⟩
-    rw [vectorField_smul, Real.sq_sqrt (norm_nonneg _), h, NormedSpace.norm_smul_normalize]
-  · rintro ⟨ψ, hψ, rfl⟩
-    exact nonempty_vectorFieldSpinCStructure_vectorField_equiv s o hψ
-      (fun x ↦ vectorField_eq_zero_iff.not.1 (hV₀ x)) hF hs
+  refine ⟨exists_vectorField_eq_of_equiv s o hV hV₀ hF, ?_⟩
+  rintro ⟨ψ, hψ, rfl⟩
+  exact nonempty_vectorFieldSpinCStructure_vectorField_equiv s o hψ
+    (fun x ↦ vectorField_eq_zero_iff.not.1 (hV₀ x)) hF hs
 
 end OfVectorField
 

@@ -378,6 +378,18 @@ theorem IsRecurrent.ae_hittingAfter_ne_top_of_reaches (hx : κ.IsRecurrent x)
   by_contra hy
   exact hn.ne' (measure_mono_null (Set.singleton_subset_iff.mpr hy) (ae_iff.mp hrows))
 
+/-- From a state reachable from a recurrent state `x`, the chain visits `x` at a positive time
+almost surely. -/
+theorem IsRecurrent.ae_hittingAfter_one_ne_top_of_reaches (hx : κ.IsRecurrent x)
+    (hxy : κ.Reaches x y) :
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac y) κ, Function.hittingAfter ω {x} 1 ≠ ⊤ := by
+  rcases eq_or_ne y x with rfl | hyx
+  · exact hx.ae_hittingAfter_one_ne_top
+  · filter_upwards [hx.ae_hittingAfter_ne_top_of_reaches hxy,
+      markovChainLaw_dirac_ae_apply_zero κ y] with ω hω h0
+    rwa [hittingAfter_succ_of_notMem (u := fun n (ω : ℕ → S) => ω n) (s := {x}) (m := 0)
+      (h0.trans_ne hyx)]
+
 /-- Every state reachable from a recurrent state can reach it back. -/
 theorem IsRecurrent.reaches_of_reaches (hx : κ.IsRecurrent x) (hxy : κ.Reaches x y) :
     κ.Reaches y x := by

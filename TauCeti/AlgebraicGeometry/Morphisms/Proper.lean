@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.Topology.KrullDimension
 import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
+import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.RingTheory.KrullDimension.Integral
@@ -60,7 +61,8 @@ An open subscheme whose inclusion is a closed immersion is proper over every bas
 the ambient scheme is proper (`AlgebraicGeometry.Scheme.Opens.isProper_over`). More generally,
 a scheme with a proper morphism over `S` to a scheme proper over `S` is proper over `S`
 (`AlgebraicGeometry.Scheme.Hom.isProper_over`). A morphism over `S` from a scheme proper over `S`
-to one separated over `S` is proper (`AlgebraicGeometry.Scheme.Hom.isProper_of_isOver`).
+to one separated over `S` is proper (`AlgebraicGeometry.Scheme.Hom.isProper_of_isOver`), and it is a
+closed immersion if it is a monomorphism (`CategoryTheory.Over.Hom.isClosedImmersion_left`).
 -/
 
 public section
@@ -242,5 +244,11 @@ theorem _root_.CategoryTheory.Over.Hom.isProper_left {S : Scheme.{u}} {X Y : Ove
     [IsProper X.hom] [IsSeparated Y.hom] (f : X ⟶ Y) : IsProper f.left := by
   have : IsProper (f.left ≫ Y.hom) := by rw [Over.w]; infer_instance
   exact .of_comp _ Y.hom
+
+/-- A monomorphism from a proper object to a separated object of the slice over `S` is a closed
+immersion of schemes. -/
+theorem _root_.CategoryTheory.Over.Hom.isClosedImmersion_left {S : Scheme.{u}} {X Y : Over S}
+    [IsProper X.hom] [IsSeparated Y.hom] (f : X ⟶ Y) [Mono f] : IsClosedImmersion f.left :=
+  (IsClosedImmersion.iff_isProper_and_mono _).mpr ⟨f.isProper_left, inferInstance⟩
 
 end AlgebraicGeometry

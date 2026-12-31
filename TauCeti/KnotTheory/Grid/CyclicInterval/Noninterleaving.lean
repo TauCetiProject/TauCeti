@@ -44,8 +44,9 @@ variable {n : ℕ}
 
 /-- Two oriented cyclic intervals have non-interleaving endpoint pairs.
 
-The endpoints `a₀`, `a₁` lie on the same side of the pair `b₀`, `b₁`, and conversely. This
-two-sided formulation handles shared-endpoint cases uniformly. -/
+The endpoints `a₀`, `a₁` lie on the same side of the pair `b₀`, `b₁`, and conversely. The arcs are
+open and oriented, so a shared endpoint `a₁ = b₀` is accepted only when `a₀` is not in the arc from
+`b₀` to `b₁`, which depends on the orientation. -/
 @[expose] def Noninterleaving (a₀ a₁ b₀ b₁ : Fin n) : Prop :=
   (a₀ ∈ cIoo b₀ b₁ ↔ a₁ ∈ cIoo b₀ b₁) ∧
     (b₀ ∈ cIoo a₀ a₁ ↔ b₁ ∈ cIoo a₀ a₁)

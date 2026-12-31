@@ -18,8 +18,7 @@ Let `H` be an open subgroup of a topological group `Γ` and `σ` a continuous re
 on `U`. Since `H` is open, every `H`-equivariant function `Γ → U` is continuous, so forgetting
 continuity identifies the induced module `indV H σ` with Mathlib's coinduced module of all
 equivariant functions, compatibly with the actions of `Γ`. Through the left-coset coordinates of
-the coinduced module, for `H` of finite index the induced module is free, respectively finite,
-whenever `U` is.
+the coinduced module, for `H` of finite index the induced module is free whenever `U` is.
 
 ## Main definitions
 
@@ -30,8 +29,8 @@ whenever `U` is.
 
 * `TauCeti.ContinuousRep.indVLinearEquivCoindV_conj_ind`: through this identification the induced
   continuous representation is Mathlib's coinduced representation.
-* `TauCeti.ContinuousRep.free_indV`, `TauCeti.ContinuousRep.finite_indV`: for `H` open of finite
-  index, the induced module is free, respectively finite, when `U` is.
+* `TauCeti.ContinuousRep.free_indV`: for `H` open of finite index, the induced module is free when
+  `U` is.
 -/
 
 public section
@@ -71,13 +70,6 @@ theorem free_indV (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ)) [H.Finit
     [Module.Free A U] : Module.Free A (indV H σ) :=
   have := H.fintypeQuotientOfFiniteIndex
   Module.Free.of_equiv ((indVLinearEquivCoindV σ hH).trans
-    (Representation.coindVEquivPi H σ.toRepresentation)).symm
-
-/-- For `H` open of finite index and `U` finite, the induced module is finite. -/
-theorem finite_indV (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ)) [H.FiniteIndex]
-    [Module.Finite A U] : Module.Finite A (indV H σ) :=
-  have := H.fintypeQuotientOfFiniteIndex
-  Module.Finite.equiv ((indVLinearEquivCoindV σ hH).trans
     (Representation.coindVEquivPi H σ.toRepresentation)).symm
 
 variable [LocallyCompactSpace Γ]

@@ -13,7 +13,9 @@ public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.MetricSpace.Polish
+import Mathlib.Data.ENat.BigOperators
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Data.List.Forall2
 import TauCeti.Data.Set.Card
 import TauCeti.Order.KonigLemma
 import TauCeti.Topology.Algebra.InfiniteSum.List
@@ -56,6 +58,9 @@ vertices that are actually reached, is a random locally finite tree.
   subtree `u.foldl child T` at the address `u`.
 * `TauCeti.LocallyFiniteTree.exists_eq_append_singleton_iff`: a vertex `y` other than the root is a
   child of its parent `y.dropLast` and of no other vertex.
+* `TauCeti.LocallyFiniteTree.rootDegree_eq_and_forall_child_mem_iff`: the root has `r` children
+  with subtrees in given sets exactly when the list of these subtrees is entrywise in the list of
+  the sets.
 * `TauCeti.LocallyFiniteTree.finsum_ite_exists_eq_append_singleton` and
   `TauCeti.LocallyFiniteTree.tsum_tsum_ite_exists_eq_append_singleton`: sums over the children of
   one vertex, and over all pairs of a vertex and a child.
@@ -374,6 +379,20 @@ theorem measurable_rootDegree : Measurable rootDegree := by
 @[simp] theorem rootDegree_child (j : ℕ) : (T.child j).rootDegree = T.val [j] := by
   rw [rootDegree_eq, val_child_apply]
 
+/-- The root of `T` has `r` children whose subtrees lie in the sets `S 0, …, S (r - 1)` exactly when
+the list of these subtrees is entrywise in the list of the sets. -/
+theorem rootDegree_eq_and_forall_child_mem_iff {r : ℕ} {S : Fin r → Set LocallyFiniteTree} :
+    (T.rootDegree = r ∧ ∀ l : Fin r, T.child ((l : ℕ) + 1) ∈ S l) ↔
+      List.Forall₂ (· ∈ ·) (List.ofFn fun l : Fin T.rootDegree ↦ T.child ((l : ℕ) + 1))
+        (List.ofFn S) := by
+  constructor
+  · rintro ⟨rfl, h⟩
+    exact List.forall₂_ofFn_left_iff.2 ⟨S, h, rfl⟩
+  · intro h
+    obtain rfl : T.rootDegree = r := by simpa using h.length_eq
+    obtain ⟨g, hg, hSg⟩ := List.forall₂_ofFn_left_iff.1 h
+    exact ⟨rfl, List.ofFn_injective hSg ▸ hg⟩
+
 /-- The subtree at `[j]` is a continuous function of the tree, for the local topology on both sides.
 When `[j]` is not a vertex, it is the one-vertex tree. -/
 @[continuity, fun_prop]
@@ -481,6 +500,13 @@ theorem isVertex_append_iff_foldl_child {u v : List ℕ} :
     T.IsVertex (u ++ v) ↔ T.IsVertex u ∧ (u.foldl child T).IsVertex v := by
   have h : (u.foldl child T).val = fun w ↦ T.val (u ++ w) := funext (val_foldl_child_apply T u)
   rw [isVertex_iff, isVertex_iff, isVertex_iff, isAddress_append, h]
+
+/-- A word has infinitely many descendants in `T` exactly when it is a vertex of `T` and the subtree
+at this vertex is infinite. -/
+theorem infinite_setOf_isVertex_append_iff {x : List ℕ} :
+    {y | T.IsVertex (x ++ y)}.Infinite ↔ T.IsVertex x ∧ ¬(x.foldl child T).IsFinite := by
+  rw [isFinite_iff, Set.not_finite]
+  by_cases hx : T.IsVertex x <;> simp [isVertex_append_iff_foldl_child, hx]
 
 /-- The subtree of `prune d` at an address `u` of `d` is the pruning of the degree function of the
 subtree of `d` at `u`. -/
@@ -829,6 +855,13 @@ theorem IsFinite.child (hT : T.IsFinite) (j : ℕ) : (T.child j).IsFinite := by
     exact (hT.preimage List.cons_injective.injOn).subset fun u hu ↦
       isVertex_cons.2 ⟨hj.1, hj.2, hu⟩
   · simpa using isFinite_foldl_child_of_not_isVertex hj
+
+/-- A tree is finite exactly when the subtrees at all the children of its root are finite. -/
+theorem isFinite_iff_forall_child :
+    T.IsFinite ↔ ∀ j ∈ Finset.Icc 1 T.rootDegree, (T.child j).IsFinite := by
+  simp only [← vertexCount_ne_top_iff]
+  rw [vertexCount_eq_one_add_sum, ← ENat.sum_ne_top]
+  simp
 
 end LocallyFiniteTree
 

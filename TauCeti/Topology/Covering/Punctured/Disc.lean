@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroup.PuncturedStarConvex
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Cyclic
 public import TauCeti.AlgebraicTopology.UniversalCover.Deck.Quotient.ActingGroup
+public import TauCeti.Analysis.Normed.Ring.Basic
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.RootsOfUnity.Complex
@@ -20,6 +21,7 @@ import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.RingTheory.RootsOfUnity.PowFiber
 import TauCeti.Topology.Covering.Clopen
+import TauCeti.Topology.Homotopy.Monodromy.PreimageComponents
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 import TauCeti.Analysis.Normed.Module.Connected
@@ -44,6 +46,8 @@ unique, but only unique up to the rotations of `𝔻*` by `e`-th roots of unity.
 * `TauCeti.pow_mem_ball_zero_one_diff_singleton_iff`: for `e ≠ 0`, `z ^ e` lies in the punctured
   unit ball exactly when `z` does.
 * `TauCeti.puncturedDiscPow`: the map `z ↦ z ^ e` from `𝔻*` to itself, for `e ≠ 0`.
+* `TauCeti.exists_path_pow_mem`: a point of `𝔻*` whose `e`-th power lies in a path-connected
+  subset `S` of `𝔻*` is joined over `S` to an `e`-th root of a given point of `S`.
 * `TauCeti.puncturedDiscPow_mul`: the power maps compose, `z ^ (e * f) = (z ^ f) ^ e`.
 * `TauCeti.isCoveringMap_puncturedDiscPow`: it is a covering map.
 * `TauCeti.isQuotientCoveringMap_puncturedDiscPow`: it is the quotient covering by the rotations
@@ -146,13 +150,9 @@ theorem zpowers_puncturedDiscCircle_eq_top :
 noncomputable instance puncturedDiscSMul [NeZero e] :
     SMul (rootsOfUnity e ℂ) ↥(ball (0 : ℂ) 1 \ {0}) where
   smul ζ z := ⟨ζ • (z : ℂ), by
-    rcases z.property with ⟨hz, hz0⟩
-    refine ⟨?_, ?_⟩
-    · rw [mem_ball_zero_iff] at hz ⊢
-      rwa [rootsOfUnity.smul_eq_mul, norm_mul,
-        Complex.norm_eq_one_of_mem_rootsOfUnity ζ.property, one_mul]
-    · rw [mem_singleton_iff, rootsOfUnity.smul_eq_mul]
-      exact mul_ne_zero (ζ : ℂˣ).ne_zero hz0⟩
+    rw [rootsOfUnity.smul_eq_mul]
+    exact mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one
+      (Complex.norm_eq_one_of_mem_rootsOfUnity ζ.property) z⟩
 
 /-- The action of the `e`-th roots of unity on the punctured disc is rotation. -/
 noncomputable instance puncturedDiscMulAction [NeZero e] :
@@ -441,5 +441,25 @@ theorem _root_.IsCoveringMap.existsUnique_homeomorph_puncturedDiscPow_comp_eq
   apply Homeomorph.ext
   exact fun x => congr_fun ((isCoveringMap_puncturedDiscPow he).eq_of_comp_eq h.continuous
     k.continuous (hcomp.trans kcomp.symm) y₀ (by rw [hy, ky])) x |>.symm
+
+/-- **Path lifting into a path-connected part of the punctured disc.** Let `S` be a path-connected
+subset of the punctured unit disc. If `w` in `𝔻*` has its `e`-th power in `S`, and `c` is a point
+of `S`, then `w` is joined to an `e`-th root of `c` by a path of `𝔻*` along which the `e`-th power
+stays in `S`. -/
+theorem exists_path_pow_mem {e : ℕ} {S : Set ℂ} (hS : IsPathConnected S)
+    (hS0 : S ⊆ ball 0 1 \ {0}) (w : ↥(ball (0 : ℂ) 1 \ {0})) (hw : (w : ℂ) ^ e ∈ S)
+    {c : ℂ} (hc : c ∈ S) :
+    ∃ (v : ↥(ball (0 : ℂ) 1 \ {0})) (_ : (v : ℂ) ^ e = c) (γ : Path w v),
+      ∀ t, ((γ t : ↥(ball (0 : ℂ) 1 \ {0})) : ℂ) ^ e ∈ S := by
+  have he : e ≠ 0 := by
+    rintro rfl
+    simpa using hS0 hw
+  -- Lift a path in `S` from `w ^ e` to `c` along the covering map `z ↦ z ^ e`.
+  have hwS : (puncturedDiscPow he w : ℂ) ∈ S := by rwa [coe_puncturedDiscPow_apply]
+  obtain ⟨⟨v, hv⟩, hjoin⟩ := (isCoveringMap_puncturedDiscPow he).exists_joinedIn_preimage
+    (hS.preimage_coe hS0) (v := ⟨c, hS0 hc⟩) hc hwS
+  refine ⟨v, ?_, hjoin.somePath, fun t ↦ ?_⟩
+  · simpa only [coe_puncturedDiscPow_apply] using congrArg Subtype.val hv
+  · simpa only [mem_preimage, coe_puncturedDiscPow_apply] using hjoin.somePath_mem t
 
 end TauCeti

@@ -39,6 +39,7 @@ permutations of products and powers of automorphisms is recorded.
 
 ## Main results
 
+* `RootPairing.Equiv.weightEquiv_symm_root`: the inverse of the weight-space equivalence on roots.
 * `RootPairing.Equiv.self_comp_symm` and `RootPairing.Equiv.symm_comp_self`: an equivalence
   composes with its inverse to the identity, in both orders.
 * `RootPairing.Equiv.symm_symm`: inverting an equivalence twice gives it back.
@@ -46,6 +47,8 @@ permutations of products and powers of automorphisms is recorded.
   the reverse order.
 * `RootPairing.Equiv.weightEquiv_comp` and `RootPairing.Equiv.coweightEquiv_comp`: the weight- and
   coweight-space equivalences of a composite.
+* `RootPairing.Equiv.weightEquiv_symm` and `RootPairing.Equiv.coweightEquiv_symm`: the weight- and
+  coweight-space equivalences of an inverse.
 * `RootPairing.Equiv.weightEquiv_autCongr_apply`,
   `RootPairing.Equiv.coweightEquiv_autCongr_apply` and
   `RootPairing.Equiv.indexEquiv_autCongr_apply`: the weight-space map, the coweight-space map and
@@ -88,6 +91,13 @@ variable {ι ι₂ ι₃ R M N M₂ N₂ M₃ N₃ : Type*} [CommRing R]
   [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃] [Module R N₃]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃}
 
+/-- The inverse of the weight-space equivalence sends the root with the image index to the original
+root. -/
+@[simp]
+theorem weightEquiv_symm_root (e : P.Equiv Q) (i : ι) :
+    e.weightEquiv.symm (Q.root (e.indexEquiv i)) = P.root i := by
+  rw [← Hom.root_weightMap_apply P Q i e.toHom, weightEquiv_symm_weightMap]
+
 /-- An equivalence of root pairings composed with its inverse is the identity of the target. -/
 @[simp]
 theorem self_comp_symm (e : P.Equiv Q) :
@@ -122,6 +132,21 @@ theorem coweightEquiv_comp (e : P.Equiv Q) (f : Q.Equiv S) :
       f.coweightEquiv ≪≫ₗ e.coweightEquiv :=
   LinearEquiv.ext fun _ ↦ rfl
 
+/-- The weight-space equivalence of an inverse is the inverse of the weight-space equivalence. -/
+@[simp]
+theorem weightEquiv_symm (e : P.Equiv Q) :
+    (RootPairing.Equiv.symm P Q e).weightEquiv = e.weightEquiv.symm := by
+  ext x
+  simp
+
+/-- The coweight-space equivalence of an inverse is the inverse of the coweight-space
+equivalence. -/
+@[simp]
+theorem coweightEquiv_symm (e : P.Equiv Q) :
+    (RootPairing.Equiv.symm P Q e).coweightEquiv = e.coweightEquiv.symm := by
+  ext x
+  simp
+
 /-- The inverse of a composite of equivalences is the composite of the inverses, in the reverse
 order. -/
 @[simp]
@@ -151,6 +176,10 @@ def autCongr (e : P.Equiv Q) : Aut P ≃* Aut Q where
 
 theorem autCongr_apply (e : P.Equiv Q) (g : Aut P) :
     e.autCongr g = .comp e (.comp g (.symm P Q e)) :=
+  (rfl)
+
+/-- The unit of the automorphism group is the identity equivalence. -/
+theorem one_eq_id : (1 : Aut P) = RootPairing.Equiv.id P :=
   (rfl)
 
 /-- The inverse in the automorphism group is the inverse equivalence. -/

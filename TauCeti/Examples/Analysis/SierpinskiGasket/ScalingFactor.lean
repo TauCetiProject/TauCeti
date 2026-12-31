@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Analysis.SierpinskiGasket.LaplacianOne
-import TauCeti.Examples.Analysis.SierpinskiGasket.SampledRightHandSide
+import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 
 /-!
 # The factor `5^m` in the Laplacian on the Sierpiński gasket
@@ -47,8 +47,6 @@ public section
 namespace TauCeti.Examples.SierpinskiGasketScalingFactor
 
 open TauCeti SierpinskiGasket SierpinskiGasketLaplacianOne Set Filter
-open SierpinskiGasketSampledRightHandSide (sideMidpoint_mem_vertices
-  sideMidpoint_notMem_vertices_zero)
 
 variable {a b c : ℝ} {m n k : ℕ} {g h : Plane → ℝ}
 

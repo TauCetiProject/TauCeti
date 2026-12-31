@@ -26,7 +26,7 @@ restarted at `s`. The three formulas are càdlàg for all inputs, so no junk val
 path is the concatenation of its stopped path and its shift (`TauCeti.Cadlag.concat_stop_shift`).
 A concatenation is continuous at its cut time `s` exactly when `x` tends to `y 0` from the left
 at `s` (`TauCeti.Cadlag.continuousAt_coe_concat_iff`), so freezing `x` at its left limit at `s`
-removes the jump there. For a state space with a continuous subtraction,
+removes the jump there (`TauCeti.Cadlag.freeze`). For a state space with a continuous subtraction,
 `TauCeti.Cadlag.restart s x` is the path `x (s + ·) - x s` of the increments of `x` after `s`.
 
 The three maps are Borel measurable for a second-countable state space, since each evaluation of an
@@ -61,12 +61,14 @@ on paths stopped at arbitrarily large times (`TauCeti.Cadlag.tendsto_of_frequent
 * `TauCeti.Cadlag.continuousAt_coe_concat_iff`: continuity of a concatenated path at the cut time.
 * `TauCeti.Cadlag.continuousAt_coe_concat_iff_of_lt`,
   `TauCeti.Cadlag.continuousAt_coe_concat_iff_of_gt`: its continuity before and after the cut time.
+* `TauCeti.Cadlag.freeze`: the path that stays at its left limit at `t` from time `t` on, which is
+  continuous at `t`.
 * `TauCeti.Cadlag.jumpSize_concat_of_lt`, `TauCeti.Cadlag.jumpSize_concat_of_tendsto`,
   `TauCeti.Cadlag.jumpSize_concat_of_gt`: the jumps of a concatenation before, at and after the cut
   time.
 * `TauCeti.Cadlag.leftLim_shift`: the left limits of a shifted path.
 * `TauCeti.Cadlag.measurable_shift`, `TauCeti.Cadlag.measurable_stop`,
-  `TauCeti.Cadlag.measurable_concat`: Borel measurability.
+  `TauCeti.Cadlag.measurable_concat`, `TauCeti.Cadlag.measurable_freeze`: Borel measurability.
 * `TauCeti.Cadlag.measurable_shift₂`, `TauCeti.Cadlag.measurable_restart₂`: joint Borel
   measurability of the shift and of the restarted path in the time and the path.
 * `TauCeti.Cadlag.continuousAt_shift`, `TauCeti.Cadlag.continuousAt_stop`,
@@ -251,6 +253,17 @@ theorem continuousAt_coe_shift (hx : ContinuousAt x (s + t)) : ContinuousAt (shi
   rw [continuousAt_coe_concat_iff, const_apply]
   exact x.isCadlag.tendsto_nhdsLT_leftLim s
 
+/-- The path `x` frozen at its left limit at `t`: it follows `x` before time `t` and stays at the
+left limit of `x` at `t` from then on. This removes the jump at `t`, so it is an element of the
+subtype of the paths continuous at `t`. For `t = 0` it is the constant path at `x 0`. -/
+noncomputable def freeze (t : ℝ≥0) (x : Cadlag E) : {y : Cadlag E // ContinuousAt y t} :=
+  ⟨concat t x (const (Function.leftLim x t)), continuousAt_coe_concat_const_leftLim t x⟩
+
+/-- The frozen path is the concatenation at `t` of the path and of the constant path at its left
+limit. -/
+@[simp] theorem coe_freeze (t : ℝ≥0) (x : Cadlag E) :
+    (freeze t x : Cadlag E) = concat t x (const (Function.leftLim x t)) := (rfl)
+
 /-- Continuing a path by the constant path at its value at `s` stops it at `s`. -/
 theorem concat_const_eq_stop (s : ℝ≥0) (x : Cadlag E) : concat s x (const (x s)) = stop s x := by
   ext t
@@ -332,6 +345,15 @@ theorem measurable_shift₂ : Measurable fun p : ℝ≥0 × Cadlag E ↦ shift p
     measurable_eval₂.comp (measurable_snd.prodMk (measurable_fst.add_const t))
 
 omit [MeasurableSpace E] [BorelSpace E] in
+/-- A path shifted by a time, both depending measurably on a parameter, depends measurably on the
+parameter. -/
+@[fun_prop]
+theorem _root_.Measurable.cadlagShift {α : Type*} [MeasurableSpace α] {f : α → ℝ≥0}
+    {g : α → Cadlag E} (hf : Measurable f) (hg : Measurable g) :
+    Measurable fun a ↦ shift (f a) (g a) :=
+  measurable_shift₂.comp (hf.prodMk hg)
+
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- The restarted path is jointly Borel measurable in the time and the path. -/
 theorem measurable_restart₂ [Sub E] [ContinuousSub E] :
     Measurable fun p : ℝ≥0 × Cadlag E ↦ restart p.1 p.2 := by
@@ -353,6 +375,16 @@ theorem measurable_concat (s : ℝ≥0) :
     exact (measurable_eval t).comp measurable_fst
   · simp only [concat_apply_of_le h]
     exact (measurable_eval (t - s)).comp measurable_snd
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- For a second-countable state space, freezing at the left limit at `t` is Borel measurable on
+half-line càdlàg paths. -/
+theorem measurable_freeze (t : ℝ≥0) : Measurable (freeze (E := E) t) := by
+  borelize E
+  have hlim : Measurable fun x : Cadlag E ↦ const (Function.leftLim x t) :=
+    measurable_iff_eval.2 fun _ ↦ by simpa using measurable_leftLim t
+  exact measurable_comap_iff.2 <| by
+    simpa [Function.comp_def] using (measurable_concat t).comp (measurable_id.prodMk hlim)
 
 end Measurable
 
