@@ -57,6 +57,9 @@ theorem ratContinuousAlgEquiv_apply (x : InfiniteAdeleRing ℚ) :
     ratContinuousAlgEquiv x =
       InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace
         (x Rat.infinitePlace) :=
+  -- By definition the left side is the inverse of `realContinuousAlgEquiv` at the value of `x` at the
+  -- default place, and this place is `Rat.infinitePlace` by definition. After unfolding, `rw` with
+  -- `ContinuousAlgEquiv.coe_mk` fails: the term is not type-correct at the transparency `rw` uses.
   InfinitePlace.Completion.realContinuousAlgEquiv_symm_apply _ _ _
 
 /-- The inverse of `ℚ_∞ ≃ ℝ` sends a real number to its image in the completion of `ℚ` at the
@@ -84,8 +87,9 @@ def ratRealComponent : AdeleRing R ℚ →+* ℝ :=
 theorem ratRealComponent_apply (a : AdeleRing R ℚ) :
     ratRealComponent a =
       InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace
-        (a.1 Rat.infinitePlace) :=
-  InfiniteAdeleRing.ratContinuousAlgEquiv_apply a.1
+        (a.1 Rat.infinitePlace) := by
+  rw [ratRealComponent, RingHom.comp_apply, RingHom.coe_fst]
+  exact InfiniteAdeleRing.ratContinuousAlgEquiv_apply a.1
 
 /-- The adele ring of `ℚ` is `ℝ × 𝔸_f`, by the real component and the finite part: the only infinite
 place of `ℚ` is real. -/
@@ -93,16 +97,26 @@ def ratEquiv : AdeleRing R ℚ ≃+* ℝ × FiniteAdeleRing R ℚ :=
   RingEquiv.prodCongr
     InfiniteAdeleRing.ratContinuousAlgEquiv.toAlgEquiv.toRingEquiv (RingEquiv.refl _)
 
+/-- The isomorphism `𝔸 ≃ ℝ × 𝔸_f` is the product of `ℚ_∞ ≃ ℝ` and the identity of `𝔸_f`. -/
+theorem coe_ratEquiv :
+    ⇑(ratEquiv (R := R)) = Prod.map InfiniteAdeleRing.ratContinuousAlgEquiv id :=
+  (rfl)
+
+/-- The inverse of `𝔸 ≃ ℝ × 𝔸_f` is the product of `ℝ ≃ ℚ_∞` and the identity of `𝔸_f`. -/
+theorem coe_ratEquiv_symm :
+    ⇑(ratEquiv (R := R)).symm = Prod.map InfiniteAdeleRing.ratContinuousAlgEquiv.symm id :=
+  (rfl)
+
 /-- The first coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the real component. -/
 @[simp]
 theorem ratEquiv_fst (x : AdeleRing R ℚ) : (ratEquiv x).1 = ratRealComponent x := by
-  rw [ratEquiv, RingEquiv.coe_prodCongr, Prod.map_fst, ratRealComponent_apply]
-  exact InfiniteAdeleRing.ratContinuousAlgEquiv_apply x.1
+  rw [coe_ratEquiv, Prod.map_fst, InfiniteAdeleRing.ratContinuousAlgEquiv_apply,
+    ratRealComponent_apply]
 
 /-- The second coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the finite part. -/
 @[simp]
 theorem ratEquiv_snd (x : AdeleRing R ℚ) : (ratEquiv x).2 = x.2 := by
-  rw [ratEquiv, RingEquiv.coe_prodCongr, Prod.map_snd, RingEquiv.refl_apply]
+  rw [coe_ratEquiv, Prod.map_snd, id]
 
 /-- The isomorphism `𝔸 ≃ ℝ × 𝔸_f` is diagonal on `ℚ`. -/
 @[simp]
@@ -118,28 +132,33 @@ identification of the completion of `ℚ` at its infinite place with `ℝ`. -/
 theorem ratEquiv_symm_fst (p : ℝ × FiniteAdeleRing R ℚ) :
     (ratEquiv.symm p).1 Rat.infinitePlace =
       (InfinitePlace.Completion.isometryEquivRealOfIsReal Rat.isReal_infinitePlace).symm p.1 := by
-  rw [IsometryEquiv.eq_symm_apply]
-  exact (InfiniteAdeleRing.ratContinuousAlgEquiv_apply _).symm.trans
-    (InfiniteAdeleRing.ratContinuousAlgEquiv.apply_symm_apply p.1)
+  rw [coe_ratEquiv_symm, Prod.map_fst, InfiniteAdeleRing.ratContinuousAlgEquiv_symm_apply,
+    IsometryEquiv.eq_symm_apply]
+  -- The map of `isometryEquivRealOfIsReal` is `extensionEmbeddingOfIsReal` by definition; Mathlib
+  -- has no lemma for this.
+  exact InfinitePlace.Completion.extensionEmbeddingOfIsReal_ofReal _ _
 
 /-- The finite part of the adele with coordinates `(r, a)` is `a`. -/
 @[simp]
 theorem ratEquiv_symm_snd (p : ℝ × FiniteAdeleRing R ℚ) : (ratEquiv.symm p).2 = p.2 := by
-  rw [← ratEquiv_snd, RingEquiv.apply_symm_apply]
+  rw [coe_ratEquiv_symm, Prod.map_snd, id]
 
 /-- The real component of a rational adele is continuous. -/
 @[fun_prop]
 theorem continuous_ratRealComponent : Continuous (ratRealComponent (R := R)) :=
-  InfiniteAdeleRing.ratContinuousAlgEquiv.continuous.comp continuous_fst
+  (InfiniteAdeleRing.ratContinuousAlgEquiv.continuous.comp continuous_fst).congr fun a ↦ by
+    rw [Function.comp_apply, InfiniteAdeleRing.ratContinuousAlgEquiv_apply, ratRealComponent_apply]
 
 /-- The isomorphism `𝔸 ≃ ℝ × 𝔸_f` is continuous. -/
 @[fun_prop]
-theorem continuous_ratEquiv : Continuous (ratEquiv (R := R)) :=
-  InfiniteAdeleRing.ratContinuousAlgEquiv.continuous.prodMap continuous_id
+theorem continuous_ratEquiv : Continuous (ratEquiv (R := R)) := by
+  rw [coe_ratEquiv]
+  exact InfiniteAdeleRing.ratContinuousAlgEquiv.continuous.prodMap continuous_id
 
 /-- The inverse of the isomorphism `𝔸 ≃ ℝ × 𝔸_f` is continuous. -/
 @[fun_prop]
-theorem continuous_ratEquiv_symm : Continuous (ratEquiv (R := R)).symm :=
-  InfiniteAdeleRing.ratContinuousAlgEquiv.symm.continuous.prodMap continuous_id
+theorem continuous_ratEquiv_symm : Continuous (ratEquiv (R := R)).symm := by
+  rw [coe_ratEquiv_symm]
+  exact InfiniteAdeleRing.ratContinuousAlgEquiv.symm.continuous.prodMap continuous_id
 
 end NumberField.AdeleRing
