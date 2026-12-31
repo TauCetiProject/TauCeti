@@ -156,14 +156,13 @@ theorem presentedForm_apply_single (p : RegularFormPresentation K) (i : Fin p.1)
 /-- In characteristic two, a presented form is additive. -/
 theorem presentedForm_add_of_two_eq_zero (h2 : (2 : K) = 0) (p : RegularFormPresentation K)
     (u v : Fin p.1 → K) : presentedForm p (u + v) = presentedForm p u + presentedForm p v := by
-  rw [QuadraticMap.map_add (presentedForm p), polar_presentedForm, add_eq_left]
-  exact Finset.sum_eq_zero fun i _ ↦ by rw [h2, zero_mul, zero_mul, zero_mul]
+  rw [presentedForm, weightedSumSquares_add_of_two_eq_zero h2]
 
 /-- In characteristic two, the value of a presented form at `u - v` is the sum of its values at
 `u` and at `v`. -/
 theorem presentedForm_sub_of_two_eq_zero (h2 : (2 : K) = 0) (p : RegularFormPresentation K)
     (u v : Fin p.1 → K) : presentedForm p (u - v) = presentedForm p u + presentedForm p v := by
-  rw [sub_eq_add_neg, presentedForm_add_of_two_eq_zero h2, QuadraticMap.map_neg]
+  rw [presentedForm, weightedSumSquares_sub_of_two_eq_zero h2]
 
 /-- The form presented by `(n, w)` is the orthogonal sum of the forms `w i • sq` on `K`, where
 `sq x = x * x`. -/

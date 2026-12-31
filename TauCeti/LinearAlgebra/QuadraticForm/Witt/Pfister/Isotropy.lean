@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Quadratic
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Round
+import TauCeti.LinearAlgebra.QuadraticForm.Witt.Round
 
 /-!
 # Isotropy of quadratic Pfister forms and the values of the pure subform
@@ -41,19 +42,21 @@ the square turns the criterion into the statement that `β` represents `1 - 4 d`
 
 If `x ^ 2 + x + β'(v, v) = -d`, then `β ⊗ [1, d]` vanishes at `(x e₀ + v, e₀)`. Conversely, write
 an isotropic vector of `β ⊗ [1, d]` as a pair `(x, y)` of vectors of `β`, so that
-`β(x, x) + β(x, y) + d β(y, y) = 0`. If `β` is anisotropic, then `β(y, y) ≠ 0`.
+`β(x, x) + β(x, y) + d β(y, y) = 0`.
 
 In characteristic two, the coordinates of `β` are those of the commutative algebra
 `A = K[t₁, …, tₘ]/(t₁² + a₁, …, tₘ² + aₘ)`, the weight of a set of slots being the square of the
 corresponding monomial. In `A` every square `z ^ 2 = β(z, z)` lies in `K`, so `β(z, z)` is
-multiplicative, and `β(y, z)` is the coefficient of `1` in `y z`. Then `z = y⁻¹ x` satisfies
-`β(z, z) + β(z, 1) = -d`. Only these two identities of the multiplication of `A` are needed, and
-they are proved by induction on the fold. If `β` is isotropic, a nonzero `z` with `z ^ 2 = 0`
-gives an element `u` of the pure part with `u ^ 2 = 1`, so `β'` represents every square.
+multiplicative, and `β(y, z)` is the coefficient of `1` in `y z`. If `β` is anisotropic, then
+`β(y, y) ≠ 0`, and `z = y⁻¹ x` satisfies `β(z, z) + β(z, 1) = -d`. Only these two identities of
+the multiplication of `A` are needed, and they are proved by induction on the fold. If `β` is
+isotropic, a nonzero `z` with `z ^ 2 = 0` gives an element `u` of the pure part with `u ^ 2 = 1`,
+so `β'` represents every square.
 
 When `2` is invertible, completing the square gives `β(u, u) = (1 / 4 - d) β(y, y)` for
-`u = x + y / 2`, and roundness of `β` turns `β(u, u) / β(y, y)` into a value of `β`. If `β` is
-isotropic, it is universal.
+`u = x + y / 2`. Since `β` is nondegenerate and `(x, y) ≠ 0`, one of `y` and `u` is nonzero, so
+roundness of `β` turns `1 / 4 - d` into a value of `β` (`TauCeti.represents_of_apply_eq_apply_mul`),
+whether or not `β(y, y)` vanishes.
 
 ## References
 
@@ -235,22 +238,24 @@ private theorem exists_sq_add_add_eq_neg_of_apply_eq (h2 : (2 : K) ≠ 0) {n : �
   field_simp
   linear_combination (-4 : K) * hsplit + mul_inv_cancel₀ h4
 
-/-- When `2` is invertible, an isotropic vector `(x, y)` of `β ⊗ [1, d]` with `β(y, y) ≠ 0` gives,
-through roundness of `β`, a vector `w` with `β(w, w) = 1 / 4 - d`: complete the square
-`β(x + y / 2, x + y / 2) = (1 / 4 - d) β(y, y)` and divide by the similarity factor `β(y, y)`. -/
+/-- When `2` is invertible, an isotropic vector `(x, y) ≠ 0` of `β ⊗ [1, d]` gives, through
+roundness of `β`, a vector `w` with `β(w, w) = 1 / 4 - d`: complete the square
+`β(x + y / 2, x + y / 2) = (1 / 4 - d) β(y, y)` and apply
+`TauCeti.represents_of_apply_eq_apply_mul`, as `β` is nondegenerate. -/
 private theorem exists_sq_add_add_eq_neg_of_two_ne_zero (h2 : (2 : K) ≠ 0) {n : ℕ}
     (a : Fin n → Kˣ) {d : K} {x y : Fin (2 ^ n) → K}
     (hq : presentedForm ⟨2 ^ n, pfisterForm a⟩ x + ∑ k, (pfisterForm a k : K) * x k * y k +
       d * presentedForm ⟨2 ^ n, pfisterForm a⟩ y = 0)
-    (hy : presentedForm ⟨2 ^ n, pfisterForm a⟩ y ≠ 0) :
+    (hxy : x ≠ 0 ∨ y ≠ 0) :
     ∃ (x : K) (v : Fin (2 ^ n) → K),
       v 0 = 0 ∧ x ^ 2 + x + presentedForm ⟨2 ^ n, pfisterForm a⟩ v = -d := by
+  have : Invertible (2 : K) := invertibleOfNonzero h2
   set B := presentedForm ⟨2 ^ n, pfisterForm a⟩
   have h4 : (4 : K) ≠ 0 := by
     rw [show (4 : K) = 2 * 2 by norm_num]
     exact mul_ne_zero h2 h2
   -- completing the square: `β(u, u) = (1 / 4 - d) β(y, y)` at `u = x + y / 2`
-  have hu : B (x + (2 : K)⁻¹ • y) = (4⁻¹ - d) * B y := by
+  have hu : B (x + (2 : K)⁻¹ • y) = B y * (4⁻¹ - d) := by
     have hP : polar B x y = 2 * ∑ k, (pfisterForm a k : K) * x k * y k := by
       rw [polar_presentedForm ⟨2 ^ n, pfisterForm a⟩ x y, Finset.mul_sum]
       exact Finset.sum_congr rfl fun k _ ↦ by ring
@@ -258,15 +263,19 @@ private theorem exists_sq_add_add_eq_neg_of_two_ne_zero (h2 : (2 : K) ≠ 0) {n 
       smul_eq_mul]
     field_simp
     linear_combination 16 * hq
-  -- `β(y, y)⁻¹` is a value of `β`, hence a similarity factor of `β`
-  have hc : B.Represents ((Units.mk0 _ (inv_ne_zero hy) : Kˣ) : K) :=
-    (represents_iff _ _).mpr ⟨(B y)⁻¹ • y, by
-      rw [Units.val_mk0, QuadraticMap.map_smul, smul_eq_mul]
-      field_simp⟩
-  obtain ⟨g⟩ := presentedForm_pfisterForm_smul_equivalent_of_represents a hc
-  refine exists_sq_add_add_eq_neg_of_apply_eq h2 a (w := g (x + (2 : K)⁻¹ • y)) ?_
-  rw [g.map_app, smul_apply, hu, Units.val_mk0, smul_eq_mul]
-  field_simp
+  -- `β` is nondegenerate, so `y` or `x + y / 2` lies outside its radical
+  have hrad : ∀ z, z ∈ B.radical → z = 0 := fun z hz ↦ by
+    rwa [(nondegenerate_presentedForm _).radical_eq_bot, Submodule.mem_bot] at hz
+  have hvw : y ∉ B.radical ∨ x + (2 : K)⁻¹ • y ∉ B.radical := by
+    by_cases hy : y = 0
+    · refine .inr fun h ↦ ?_
+      have hx := hrad _ h
+      rw [hy, smul_zero, add_zero] at hx
+      exact hxy.elim (· hx) (· hy)
+    · exact .inl fun h ↦ hy (hrad _ h)
+  obtain ⟨w, hw⟩ := (represents_iff _ _).mp (represents_of_apply_eq_apply_mul
+    (fun _ hc ↦ presentedForm_pfisterForm_smul_equivalent_of_represents a hc) hvw hu)
+  exact exists_sq_add_add_eq_neg_of_apply_eq h2 a hw
 
 /-! ### The isotropy criterion -/
 
@@ -319,21 +328,19 @@ theorem not_anisotropic_quadraticPfister_iff (a : Fin m → Kˣ) (d : K) :
         v 0 = 0 ∧ x ^ 2 + x + presentedForm ⟨2 ^ m, pfisterForm a⟩ v = -d := by
   refine ⟨fun h ↦ ?_, fun ⟨x, v, hv, h⟩ ↦ not_anisotropic_quadraticPfister_of_sq_add_add_eq_neg
     a hv h⟩
-  by_cases ha : (presentedForm ⟨2 ^ m, pfisterForm a⟩).Anisotropic
-  · obtain ⟨z, hz, hq⟩ := (not_anisotropic_iff_exists _).mp h
-    have hy := presentedForm_pfisterForm_snd_ne_zero ha hz hq
-    rw [quadraticPfister_apply_eq_add] at hq
-    by_cases h2 : (2 : K) = 0
-    · exact exists_sq_add_add_eq_neg_of_two_eq_zero h2 a hq hy
-    · exact exists_sq_add_add_eq_neg_of_two_ne_zero h2 a hq hy
-  · by_cases h2 : (2 : K) = 0
+  obtain ⟨z, hz, hq⟩ := (not_anisotropic_iff_exists _).mp h
+  by_cases h2 : (2 : K) = 0
+  · by_cases ha : (presentedForm ⟨2 ^ m, pfisterForm a⟩).Anisotropic
+    · have hy := presentedForm_pfisterForm_snd_ne_zero ha hz hq
+      rw [quadraticPfister_apply_eq_add] at hq
+      exact exists_sq_add_add_eq_neg_of_two_eq_zero h2 a hq hy
     · exact exists_sq_add_add_eq_neg_of_two_eq_zero_of_not_anisotropic h2 a ha d
-    -- with `2` invertible, the isotropic nondegenerate form `β` represents `1 / 4 - d`
-    have : Invertible (2 : K) := invertibleOfNonzero h2
-    obtain ⟨w, hw⟩ := (represents_iff _ _).mp
-      (represents_of_nondegenerate_of_not_anisotropic _ (nondegenerate_presentedForm _) ha
-        (4⁻¹ - d))
-    exact exists_sq_add_add_eq_neg_of_apply_eq h2 a hw
+  · rw [quadraticPfister_apply_eq_add] at hq
+    refine exists_sq_add_add_eq_neg_of_two_ne_zero h2 a hq ?_
+    obtain ⟨⟨k, j⟩, hk⟩ := Function.ne_iff.mp hz
+    fin_cases j
+    · exact .inl fun h ↦ hk (congrFun h k)
+    · exact .inr fun h ↦ hk (congrFun h k)
 
 /-- **Hyperbolicity of quadratic Pfister forms** (Elman--Karpenko--Merkurjev, Lemma 9.11, there in
 characteristic two and for anisotropic `β`). If `1 - 4 d ≠ 0`, which always holds in
