@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Second
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Data.Int.Log
-import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant

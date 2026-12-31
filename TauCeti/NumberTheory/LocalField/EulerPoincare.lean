@@ -31,10 +31,10 @@ of lattices in `F²`, and an oriented edge `(v, w)` of the tree defines the Eule
 computes its orbital integral at an elliptic element `γ`, that is, one with irreducible
 characteristic polynomial. With `T` the centralizer of `γ` and `Γ` the group of powers of a scalar
 uniformizer,
-`∫ ζ(x⁻¹ γ x) dx = -vol(Γ \ S) / vol(Γ \ T)`, the integral being over `T \ GL₂(F)`,
+`∫ ζ(x⁻¹ γ x) dx = vol(Γ \ S) / vol(Γ \ T)`, the integral being over `T \ GL₂(F)`,
 where `S` is the stabilizer of the oriented edge. The numerator does not depend on `γ`, so up to a
-constant the orbital integral is minus the inverse of the volume of `T` modulo the centre. The sign
-is that of the character of the Steinberg representation at elliptic elements.
+constant the orbital integral is the inverse of the volume of `T` modulo the centre. The sign is
+opposite to that of the character of the Steinberg representation at elliptic elements.
 
 The input from the geometry of the tree is that `γ` preserves a finite set of vertices, an orbit of
 its centralizer. This follows from the compactness of `T` modulo the centre
@@ -50,7 +50,7 @@ The conjugacy class of `γ` is closed, so its orbital measure is finite on compa
   stabilizer of an oriented edge modulo the powers of a scalar uniformizer is positive and finite.
 * `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_of_irreducible`: the orbital integral of
   the Euler–Poincaré function at an elliptic element.
-* `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_neg_of_irreducible`: it is negative.
+* `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_pos_of_irreducible`: it is positive.
 
 ## References
 
@@ -203,7 +203,7 @@ private theorem integral_orbitalMeasure_count_eulerPoincareFunction_of_irreducib
     (hvw : (graph 𝒪[F] F (Fin 2 → F)).Adj v w) :
     ∫ g, eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w g
         ∂μ.orbitalMeasure count (zpowers_scalar_le_centralizer ϖ {γ}) =
-      -((Subgroup.zpowers (scalar (Fin 2) ϖ)).cutoffMeasure μ).real
+      ((Subgroup.zpowers (scalar (Fin 2) ϖ)).cutoffMeasure μ).real
         {x | glToGraphIso 𝒪[F] F (Fin 2) x v = v ∧ glToGraphIso 𝒪[F] F (Fin 2) x w = w} := by
   have : μ.IsMulRightInvariant := isMulRightInvariant_of_modularCharacter_eq_one μ
     (DFunLike.congr_fun Matrix.GeneralLinearGroup.modularCharacter_eq_one)
@@ -232,7 +232,7 @@ private theorem integral_orbitalMeasure_count_eulerPoincareFunction_of_irreducib
 /-- **The orbital integral of the Euler–Poincaré function at an elliptic element.** Let `γ` be an
 element of `GL₂(F)` with irreducible characteristic polynomial and centralizer `T`, let `v` and `w`
 be adjacent lattice classes, and let `Γ` be the group of powers of a scalar uniformizer. The orbital
-integral at `γ` is `-vol(Γ \ S) / vol(Γ \ T)`, where `S` is the stabilizer of the oriented edge
+integral at `γ` is `vol(Γ \ S) / vol(Γ \ T)`, where `S` is the stabilizer of the oriented edge
 `(v, w)`; the numerator does not depend on `γ`. Both volumes are finite
 (`cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top`,
 `isFiniteMeasure_cutoffMeasure_centralizer`) and nonzero
@@ -242,10 +242,10 @@ theorem integral_orbitalMeasure_eulerPoincareFunction_of_irreducible
     (ν : Measure (Subgroup.centralizer {γ})) [ν.IsHaarMeasure]
     (hvw : (graph 𝒪[F] F (Fin 2 → F)).Adj v w) :
     ∫ g, eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w g ∂μ.orbitalMeasure ν le_rfl =
-      -(((Subgroup.zpowers (scalar (Fin 2) ϖ)).cutoffMeasure μ).real
+      ((Subgroup.zpowers (scalar (Fin 2) ϖ)).cutoffMeasure μ).real
           {x | glToGraphIso 𝒪[F] F (Fin 2) x v = v ∧ glToGraphIso 𝒪[F] F (Fin 2) x w = w} /
         (((Subgroup.zpowers (scalar (Fin 2) ϖ)).subgroupOf
-          (Subgroup.centralizer {γ})).cutoffMeasure ν).real univ) := by
+          (Subgroup.centralizer {γ})).cutoffMeasure ν).real univ := by
   have := discreteTopology_zpowers_scalar (Fin 2) hϖ
   have hcl : IsClosed (Subgroup.centralizer {γ} : Set (GL (Fin 2) F)) := isClosed_centralizer _
   have := hcl.locallyCompactSpace
@@ -260,14 +260,14 @@ theorem integral_orbitalMeasure_eulerPoincareFunction_of_irreducible
   have key := integral_orbitalMeasure_count_eulerPoincareFunction_of_irreducible μ hγ hϖ hvw
   rw [orbitalMeasure_count_eq_smul μ ν le_rfl (zpowers_scalar_le_centralizer ϖ _),
     integral_smul_measure, smul_eq_mul, ← measureReal_def] at key
-  rw [← neg_div, eq_div_iff measureReal_univ_ne_zero, mul_comm, key]
+  rw [eq_div_iff measureReal_univ_ne_zero, mul_comm, key]
 
-/-- The orbital integral of the Euler–Poincaré function at an elliptic element is negative. -/
-theorem integral_orbitalMeasure_eulerPoincareFunction_neg_of_irreducible
+/-- The orbital integral of the Euler–Poincaré function at an elliptic element is positive. -/
+theorem integral_orbitalMeasure_eulerPoincareFunction_pos_of_irreducible
     (hγ : Irreducible γ.val.charpoly) (ν : Measure (Subgroup.centralizer {γ})) [ν.IsHaarMeasure]
     (hvw : (graph 𝒪[F] F (Fin 2 → F)).Adj v w) :
-    ∫ g, eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w g
-      ∂μ.orbitalMeasure ν le_rfl < 0 := by
+    0 < ∫ g, eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w g
+      ∂μ.orbitalMeasure ν le_rfl := by
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
   have := discreteTopology_zpowers_scalar (Fin 2) hϖ
   have hcl : IsClosed (Subgroup.centralizer {γ} : Set (GL (Fin 2) F)) := isClosed_centralizer _
@@ -275,7 +275,7 @@ theorem integral_orbitalMeasure_eulerPoincareFunction_neg_of_irreducible
   have := Subgroup.discreteTopology_subgroupOf (Subgroup.zpowers (scalar (Fin 2) ϖ))
     (Subgroup.centralizer {γ})
   have := isFiniteMeasure_cutoffMeasure_centralizer hγ hϖ ν
-  rw [integral_orbitalMeasure_eulerPoincareFunction_of_irreducible μ hγ hϖ ν hvw, neg_lt_zero]
+  rw [integral_orbitalMeasure_eulerPoincareFunction_of_irreducible μ hγ hϖ ν hvw]
   exact div_pos (ENNReal.toReal_pos
     (cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos μ hϖ).ne'
     (cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top μ hϖ).ne) measureReal_univ_pos

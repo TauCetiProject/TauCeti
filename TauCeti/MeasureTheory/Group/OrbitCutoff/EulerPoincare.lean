@@ -18,12 +18,12 @@ import TauCeti.Topology.LocallyConstant.Lindelof
 
 Let `G` act on a graph `X` through `ρ : G →* (X ≃g X)`, and let `v`, `w` be adjacent vertices. The
 **Euler–Poincaré function** of the action at `(v, w)` is
-`ζ(g) = ½ (1[g fixes v and w] - 1[g swaps v and w]) - N⁻¹ 1[g fixes v]`,
+`ζ(g) = N⁻¹ 1[g fixes v] - ½ (1[g fixes v and w] - 1[g swaps v and w])`,
 with `N` the number of neighbours of `v`. For `PGL₂` over a local field acting on its tree,
 Kottwitz's Euler–Poincaré function `f_EP` weights the stabilizer of a vertex by its inverse volume
 and that of an edge by minus its inverse volume, with an additional sign at the elements inverting
-the edge. There `ζ = -vol(S) f_EP`, where `S` is the stabilizer of the oriented edge `(v, w)`: the
-normalization is different and the sign is opposite.
+the edge. There `ζ = vol(S) f_EP`, where `S` is the stabilizer of the oriented edge `(v, w)`. This
+normalization needs no measure on `G`.
 
 Throughout, `G` is a second countable topological group whose orbit maps on the vertices are locally
 constant, `H` is a subgroup of the centralizer of `γ`, the measure `μ` on `G` is right invariant and
@@ -31,9 +31,9 @@ invariant under `H`, and the measure `ν` on `H` is invariant under inversion an
 on `G`, so that integrals over `H \ G` are defined.
 
 Suppose that `G` is transitive on the oriented edges of `X`. The orbital integral of `ζ` at `γ`
-counts, with the volumes of their orbits, the edges and the vertices which `γ` stabilizes, edges
-positively and vertices negatively, so up to a volume factor it is minus an Euler characteristic of
-the fixed points of `γ`. The count is organized by a relation `P`, with `P a b` read as "`b` is the
+counts, with the volumes of their orbits, the vertices and the edges which `γ` stabilizes, vertices
+positively and edges negatively, so up to a volume factor it is an Euler characteristic of the fixed
+points of `γ`. The count is organized by a relation `P`, with `P a b` read as "`b` is the
 parent of `a`", for which every edge joins a vertex to its parent. Suppose that `P` is invariant
 under `γ` and `H`, and that the stabilizer of `v` has finite orbital measure. If every vertex has
 exactly one parent, the edges and vertices stabilized by `γ` match, and the orbital integral
@@ -42,7 +42,7 @@ in `O` remain.
 
 When `X` is a tree and `γ` preserves a nonempty finite set of vertices, it fixes a vertex, which
 serves as the root, or it inverts exactly one edge. In both cases the orbital integral, for a
-subgroup `H` acting trivially on `X`, is minus the volume of the set of `x ∈ H \ G` that fix `v` and
+subgroup `H` acting trivially on `X`, is the volume of the set of `x ∈ H \ G` that fix `v` and
 `w`, if `v` has finitely many neighbours and the orbital measures of the sets of elements which fix
 `v` and which swap `v` and `w` are finite.
 
@@ -78,19 +78,19 @@ namespace TauCeti
 variable {V G : Type*} {X : SimpleGraph V} [Group G] {ρ : G →* (X ≃g X)} {v w : V}
 
 /-- The **Euler–Poincaré function** of an action `ρ` of `G` on a graph `X` at the vertices `v` and
-`w`: half the difference of the indicator functions of the elements fixing `v` and `w` and of those
-swapping them, minus the indicator function of the stabilizer of `v` divided by the number of
-neighbours of `v`. For `PGL₂` over a local field acting on its tree this is `-vol(S)` times the
+`w`: the indicator function of the stabilizer of `v` divided by the number of neighbours of `v`,
+minus half the difference of the indicator functions of the elements fixing `v` and `w` and of those
+swapping them. For `PGL₂` over a local field acting on its tree this is `vol(S)` times the
 Euler–Poincaré function of Kottwitz, with `S` the stabilizer of the oriented edge `(v, w)`. -/
 noncomputable def eulerPoincareFunction (ρ : G →* (X ≃g X)) (v w : V) (g : G) : ℝ :=
-  2⁻¹ * ({g | ρ g v = v ∧ ρ g w = w}.indicator 1 g - {g | ρ g v = w ∧ ρ g w = v}.indicator 1 g) -
-    (Nat.card (X.neighborSet v) : ℝ)⁻¹ * {g | ρ g v = v}.indicator 1 g
+  (Nat.card (X.neighborSet v) : ℝ)⁻¹ * {g | ρ g v = v}.indicator 1 g -
+    2⁻¹ * ({g | ρ g v = v ∧ ρ g w = w}.indicator 1 g - {g | ρ g v = w ∧ ρ g w = v}.indicator 1 g)
 
 theorem eulerPoincareFunction_def (ρ : G →* (X ≃g X)) (v w : V) (g : G) :
     eulerPoincareFunction ρ v w g =
-      2⁻¹ * ({g | ρ g v = v ∧ ρ g w = w}.indicator 1 g -
-        {g | ρ g v = w ∧ ρ g w = v}.indicator 1 g) -
-      (Nat.card (X.neighborSet v) : ℝ)⁻¹ * {g | ρ g v = v}.indicator 1 g :=
+      (Nat.card (X.neighborSet v) : ℝ)⁻¹ * {g | ρ g v = v}.indicator 1 g -
+        2⁻¹ * ({g | ρ g v = v ∧ ρ g w = w}.indicator 1 g -
+          {g | ρ g v = w ∧ ρ g w = v}.indicator 1 g) :=
   (rfl)
 
 /-- The Euler–Poincaré function vanishes at an element which moves `v` neither to `v` nor to `w`. -/
@@ -132,8 +132,8 @@ theorem isLocallyConstant_eulerPoincareFunction (hρ : ∀ x, IsLocallyConstant 
     (v w : V) : IsLocallyConstant (eulerPoincareFunction ρ v w) := by
   classical
   convert ((hρ v).prodMk (hρ w)).comp fun p : V × V ↦
-    2⁻¹ * ((if p.1 = v ∧ p.2 = w then (1 : ℝ) else 0) - if p.1 = w ∧ p.2 = v then 1 else 0) -
-      (Nat.card (X.neighborSet v) : ℝ)⁻¹ * if p.1 = v then 1 else 0 using 1
+    (Nat.card (X.neighborSet v) : ℝ)⁻¹ * (if p.1 = v then 1 else 0) -
+      2⁻¹ * ((if p.1 = v ∧ p.2 = w then 1 else 0) - if p.1 = w ∧ p.2 = v then 1 else 0) using 1
   ext g
   simp [eulerPoincareFunction_def, indicator]
 
@@ -144,8 +144,8 @@ and the set of elements swapping `v` and `w` have finite volume. -/
 theorem integral_eulerPoincareFunction (hρ : ∀ x, IsLocallyConstant fun g ↦ ρ g x) (κ : Measure G)
     (hv : κ {g | ρ g v = v} ≠ ⊤) (hw : κ {g | ρ g v = w ∧ ρ g w = v} ≠ ⊤) :
     ∫ g, eulerPoincareFunction ρ v w g ∂κ =
-      2⁻¹ * (κ.real {g | ρ g v = v ∧ ρ g w = w} - κ.real {g | ρ g v = w ∧ ρ g w = v}) -
-        (Nat.card (X.neighborSet v) : ℝ)⁻¹ * κ.real {g | ρ g v = v} := by
+      (Nat.card (X.neighborSet v) : ℝ)⁻¹ * κ.real {g | ρ g v = v} -
+        2⁻¹ * (κ.real {g | ρ g v = v ∧ ρ g w = w} - κ.real {g | ρ g v = w ∧ ρ g w = v}) := by
   have h1 : MeasurableSet {g | ρ g v = v ∧ ρ g w = w} :=
     (isOpen_setOf_apply_apply hρ v w fun a b ↦ a = v ∧ b = w).measurableSet
   have h2 : MeasurableSet {g | ρ g v = w ∧ ρ g w = v} :=
@@ -160,7 +160,7 @@ theorem integral_eulerPoincareFunction (hρ : ∀ x, IsLocallyConstant fun g ↦
   have i3 : Integrable ({g | ρ g v = v}.indicator (1 : G → ℝ)) κ :=
     (integrable_indicator_iff h3).2 <| integrableOn_const hv (C := (1 : ℝ))
   simp only [eulerPoincareFunction_def, ← Pi.sub_apply (G := fun _ : G ↦ ℝ)]
-  rw [integral_sub ((i1.sub i2).const_mul _) (i3.const_mul _), integral_const_mul,
+  rw [integral_sub (i3.const_mul _) ((i1.sub i2).const_mul _), integral_const_mul,
     integral_const_mul, integral_sub' i1 i2, integral_indicator_one h1, integral_indicator_one h2,
     integral_indicator_one h3]
 
@@ -268,7 +268,7 @@ private theorem integral_orbitalMeasure_eulerPoincareFunction_of_count
     (hB : ν.cutoffMeasure μ {x | ρ γ (ρ x v) = ρ x v ∧ ρ γ (ρ x w) = ρ x w} = 2 * c)
     (hB' : {x | ρ γ (ρ x v) = ρ x w ∧ ρ γ (ρ x w) = ρ x v} = ∅) :
     ∫ g, eulerPoincareFunction ρ v w g ∂μ.orbitalMeasure ν hH =
-      -((Nat.card (X.neighborSet v) : ℝ)⁻¹ * o.toReal) := by
+      (Nat.card (X.neighborSet v) : ℝ)⁻¹ * o.toReal := by
   have hA' := orbitalMeasure_setOf_apply_eq (μ := μ) (ν := ν) hH hρ v v
   rw [hA', hA, ENNReal.add_ne_top] at hfin
   rw [integral_eulerPoincareFunction hρ _ (by rw [hA', hA]; exact ENNReal.add_ne_top.2 hfin)
@@ -294,8 +294,8 @@ variable {P : V → V → Prop} {O : Set V}
 on `X`, transitively on oriented edges. Let `P` be a relation, read "`b` is the parent of
 `a`", such that every edge joins a vertex to its parent in exactly one way, the vertices of `O` have
 no parent and all others have exactly one. If `P` is invariant under `γ` and `H`, and the stabilizer
-of `v` has finite orbital measure, the orbital integral at `γ` is minus the volume of the set of `x`
-for which `x v` is fixed by `γ` and lies in `O`, divided by the number of neighbours of `v`. -/
+of `v` has finite orbital measure, the orbital integral at `γ` is the volume of the set of `x` for
+which `x v` is fixed by `γ` and lies in `O`, divided by the number of neighbours of `v`. -/
 theorem integral_orbitalMeasure_eulerPoincareFunction_of_parent
     (hρ : ∀ x, IsLocallyConstant fun g ↦ ρ g x) (hvw : X.Adj v w)
     (htrans : ∀ a b, X.Adj a b → ∃ g, ρ g v = a ∧ ρ g w = b)
@@ -304,8 +304,8 @@ theorem integral_orbitalMeasure_eulerPoincareFunction_of_parent
     (hPγ : ∀ a b, P a b → P (ρ γ a) (ρ γ b)) (hPH : ∀ h ∈ H, ∀ a b, P (ρ h a) (ρ h b) ↔ P a b)
     (hfin : μ.orbitalMeasure ν hH {g | ρ g v = v} ≠ ⊤) :
     ∫ g, eulerPoincareFunction ρ v w g ∂μ.orbitalMeasure ν hH =
-      -((Nat.card (X.neighborSet v) : ℝ)⁻¹ *
-        (ν.cutoffMeasure μ).real {x | ρ γ (ρ x v) = ρ x v ∧ ρ x v ∈ O}) := by
+      (Nat.card (X.neighborSet v) : ℝ)⁻¹ *
+        (ν.cutoffMeasure μ).real {x | ρ γ (ρ x v) = ρ x v ∧ ρ x v ∈ O} := by
   have hγ (h : G) (hh : h ∈ H) (a : V) : ρ γ (ρ h a) = ρ h (ρ γ a) := by
     have : h * γ = γ * h := Subgroup.mem_centralizer_singleton_iff.1 (hH hh)
     rw [← RelIso.mul_apply, ← RelIso.mul_apply, ← map_mul, ← map_mul, this]
@@ -349,9 +349,11 @@ theorem integral_orbitalMeasure_eulerPoincareFunction_of_parent
     · exact hP _ _ h (by simpa only [hx, hx'] using hPγ _ _ h)
   exact integral_orbitalMeasure_eulerPoincareFunction_of_count hH hρ hvw hfin hA hB hB'
 
-/-- **Vanishing of the orbital integral of the Euler–Poincaré function.** If every vertex has
-exactly one parent, for a parent relation invariant under `γ` and `H`, and the stabilizer of `v` has
-finite orbital measure, the orbital integral at `γ` is zero. On a tree, if `γ` and `H` fix an end,
+/-- **Vanishing of the orbital integral of the Euler–Poincaré function.** Let `G` act on `X`,
+transitively on oriented edges. Let `P` be a relation, read "`b` is the parent of `a`", such that
+every edge joins a vertex to its parent in exactly one way and every vertex has exactly one parent.
+If `P` is invariant under `γ` and `H`, and the stabilizer of `v` has finite orbital measure, the
+orbital integral at `γ` is zero. On a tree, if `γ` and `H` fix an end,
 taking the parent of a vertex to be its neighbour in the direction of that end gives such a
 relation. -/
 theorem integral_orbitalMeasure_eulerPoincareFunction_eq_zero
@@ -417,7 +419,7 @@ private theorem integral_orbitalMeasure_eulerPoincareFunction_of_apply_eq (hX : 
     (hH1 : ∀ h ∈ H, ρ h = 1)
     {o : V} (ho : ρ γ o = o) (hv : μ.orbitalMeasure ν hH {g | ρ g v = v} ≠ ⊤) :
     ∫ g, eulerPoincareFunction ρ v w g ∂μ.orbitalMeasure ν hH =
-      -(ν.cutoffMeasure μ).real {x | ρ x v = v ∧ ρ x w = w} := by
+      (ν.cutoffMeasure μ).real {x | ρ x v = v ∧ ρ x w = w} := by
   -- `γ` fixes `o`: the parent of a vertex is its neighbour closer to `o`.
   have hdist (a : V) : X.dist o (ρ γ a) = X.dist o a := by
     conv_lhs => rw [← ho, (ρ γ).dist_eq]
@@ -459,7 +461,7 @@ private theorem integral_orbitalMeasure_eulerPoincareFunction_of_adj_swap (hX : 
     (hv : μ.orbitalMeasure ν hH {g | ρ g v = v} ≠ ⊤)
     (hw : μ.orbitalMeasure ν hH {g | ρ g v = w ∧ ρ g w = v} ≠ ⊤) :
     ∫ g, eulerPoincareFunction ρ v w g ∂μ.orbitalMeasure ν hH =
-      -(ν.cutoffMeasure μ).real {x | ρ x v = v ∧ ρ x w = w} := by
+      (ν.cutoffMeasure μ).real {x | ρ x v = v ∧ ρ x w = w} := by
   -- `γ` inverts the edge `{a, b}` and stabilizes no other edge and no vertex.
   have hedge {a b : V} (hab : X.Adj a b) : ν.cutoffMeasure μ {x | ρ x v = a ∧ ρ x w = b} =
       ν.cutoffMeasure μ {x | ρ x v = v ∧ ρ x w = w} :=
@@ -490,7 +492,7 @@ private theorem integral_orbitalMeasure_eulerPoincareFunction_of_adj_swap (hX : 
 tree `X`, transitively on oriented edges, and let the subgroup `H` act trivially on `X`. Suppose
 that `v` has finitely many neighbours, and that the stabilizer of `v` and the set of elements
 swapping `v` and `w` have finite orbital measure. If `γ` preserves a nonempty finite set of
-vertices, the orbital integral at `γ` is minus the volume in `H \ G` of the set of the `x` which fix
+vertices, the orbital integral at `γ` is the volume in `H \ G` of the set of the `x` which fix
 `v` and `w`. -/
 theorem integral_orbitalMeasure_eulerPoincareFunction_of_finite (hX : X.IsTree)
     (hρ : ∀ x, IsLocallyConstant fun g ↦ ρ g x) [Finite (X.neighborSet v)] (hvw : X.Adj v w)
@@ -500,7 +502,7 @@ theorem integral_orbitalMeasure_eulerPoincareFunction_of_finite (hX : X.IsTree)
     (hv : μ.orbitalMeasure ν hH {g | ρ g v = v} ≠ ⊤)
     (hw : μ.orbitalMeasure ν hH {g | ρ g v = w ∧ ρ g w = v} ≠ ⊤) :
     ∫ g, eulerPoincareFunction ρ v w g ∂μ.orbitalMeasure ν hH =
-      -(ν.cutoffMeasure μ).real {x | ρ x v = v ∧ ρ x w = w} := by
+      (ν.cutoffMeasure μ).real {x | ρ x v = v ∧ ρ x w = w} := by
   rcases hX.exists_apply_eq_or_exists_adj_swap (ρ γ) hS hS₀ hγS with ⟨o, ho⟩ | ⟨a, b, hab, ha, hb⟩
   · exact integral_orbitalMeasure_eulerPoincareFunction_of_apply_eq hH hX hρ hvw htrans hH1 ho hv
   · exact integral_orbitalMeasure_eulerPoincareFunction_of_adj_swap hH hX hρ hvw htrans hH1

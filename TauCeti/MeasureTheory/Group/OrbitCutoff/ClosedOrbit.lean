@@ -46,8 +46,8 @@ variable {γ : G} (μ : Measure G)
 
 /-- **Orbital integrals over a closed conjugacy class converge.** If the conjugacy class of `γ` is
 closed and `H` is a closed unimodular cocompact subgroup of the centralizer of `γ`, the orbital
-measure of `H \ G` is finite on compact sets. The measure on `G` need only be invariant under
-`H`. -/
+measure of `H \ G` is finite on compact sets. The measure on `G` need only be finite
+on compact sets and invariant under `H`. -/
 theorem isFiniteMeasureOnCompacts_orbitalMeasure {H : Subgroup G} [IsClosed (H : Set G)]
     [IsFiniteMeasureOnCompacts μ] [SMulInvariantMeasure H G μ]
     (ν : Measure H) [ν.IsHaarMeasure] [ν.IsMulRightInvariant]
