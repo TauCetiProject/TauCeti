@@ -26,7 +26,7 @@ its square integrability is proved, as in the closed span of a family of random 
   everywhere.
 * `TauCeti.toL2_congr_ae`: almost everywhere equal functions have the same class.
 * `MeasureTheory.Lp.toL2_coeFn`: `toL2 P` of a representative of a class is that class.
-* `TauCeti.toL2_inner_const_eq`: taking a real inner product with a fixed vector on `L²`.
+* `TauCeti.toL2_inner_const_eq`: taking an inner product with a fixed vector on `L²`.
 * `TauCeti.toL2_zero`, `TauCeti.toL2_neg`, `TauCeti.toL2_smul`: compatibility with zero,
   negation and scalar multiplication, including outside `L²`.
 * `MeasureTheory.MemLp.toL2_add`, `MeasureTheory.MemLp.toL2_sub`, `TauCeti.toL2_finsetSum`: sums,
@@ -169,17 +169,16 @@ end MeasureTheory.Lp
 
 namespace TauCeti
 
-open scoped RealInnerProductSpace
+open scoped InnerProductSpace
 
 variable {Ω H : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCommGroup H]
 
-/-- The class of `⟪Y, h⟫` is the image of `Y` under the continuous linear map of `L²` spaces induced
-by `⟪h, ·⟫`. -/
-theorem toL2_inner_const_eq [InnerProductSpace ℝ H] (Y : Lp H 2 P) (h : H) :
-    toL2 P (fun ω ↦ ⟪Y ω, h⟫) = (innerSL ℝ h).compLpL 2 P Y := by
-  rw [← Lp.toL2_coeFn ((innerSL ℝ h).compLpL 2 P Y)]
-  refine toL2_congr_ae ?_
-  filter_upwards [(innerSL ℝ h).coeFn_compLpL Y] with ω hω
-  rw [hω, innerSL_apply_apply, real_inner_comm]
+/-- The class of `⟪Y, h⟫` is the image of `Y` under the continuous conjugate-linear map of
+`L²` spaces induced by `⟪·, h⟫`. -/
+theorem toL2_inner_const_eq {𝕜 : Type*} [RCLike 𝕜] [InnerProductSpace 𝕜 H]
+    (Y : Lp H 2 P) (h : H) :
+    toL2 P (fun ω ↦ ⟪Y ω, h⟫_𝕜) = (innerSLFlip 𝕜 h).compLpL 2 P Y := by
+  rw [← Lp.toL2_coeFn ((innerSLFlip 𝕜 h).compLpL 2 P Y)]
+  exact toL2_congr_ae ((innerSLFlip 𝕜 h).coeFn_compLpL Y).symm
 
 end TauCeti

@@ -88,12 +88,6 @@ private theorem wickPower_ae_eq_eval_proj_wVec (hW : IsIsonormal W P) (n : ℕ) 
       (hermiteHeat n (‖h‖ ^ 2)).eval (EuclideanSpace.proj (0 : Fin 1) (wVec W ![h] ω)) :=
   (hW.wickPower_ae_eq_eval_hermiteHeat n h).mono fun ω hω ↦ by simp [hω, wVec_apply]
 
-/-- The `H`-valued functional `n :W(h)ⁿ⁻¹: h` belongs to every finite `Lᵖ` space. -/
-theorem memLp_smul_wickPower (hW : IsIsonormal W P) (n : ℕ) (h : H) {p : ℝ≥0∞} (hp : p ≠ ∞) :
-    MemLp (fun ω ↦ ((n : ℝ) * wickPower W (n - 1) h ω) • h) p P :=
-  have := hW.isProbabilityMeasure
-  ((hW.memLp_wickPower (n - 1) h hp).const_mul _).smul (memLp_top_const h)
-
 /-- **The derivative of a Wick power.** For an isonormal process, `(:W(h)ⁿ:, n :W(h)ⁿ⁻¹: h)` lies
 in the graph of the Malliavin derivative. -/
 theorem mk_toL2_wickPower_mem_malliavinGraph (hW : IsIsonormal W P) (n : ℕ) (h : H) :
@@ -329,7 +323,7 @@ theorem toL2_inner_malliavinDeriv_mem_wienerChaos (hW : IsIsonormal W P) {n : �
     refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
     rw [mul_pow, Real.sq_sqrt n.cast_nonneg]
     exact (hW.norm_malliavinDeriv_sq_of_mem_wienerChaos X.property).le
-  let T := ((innerSL ℝ h).compLpL 2 P).comp D
+  let T := ((innerSLFlip ℝ h).compLpL 2 P).comp D
   have hT (X : wienerChaos W P n) : T X = toL2 P (fun ω ↦ ⟪malliavinDeriv W P X ω, h⟫) :=
     (toL2_inner_const_eq _ h).symm
   let K := ((wienerChaos W P (n - 1)).comap T.toLinearMap).map (wienerChaos W P n).subtype
@@ -363,7 +357,7 @@ theorem toL2_inner_malliavinDeriv_mem_wienerChaos (hW : IsIsonormal W P) {n : �
   have hmem (m : ℕ) : toL2 P (fun ω ↦ ⟪malliavinDeriv W P (chaosProj W P m F) ω, h⟫) ∈
       wienerChaos W P (m - 1) :=
     hW.toL2_inner_malliavinDeriv_mem_wienerChaos (chaosProj_apply_mem W P m F) h
-  have hs := ((hW.hasSum_malliavinDeriv_chaosProj hF).mapL ((innerSL ℝ h).compLpL 2 P)).mapL
+  have hs := ((hW.hasSum_malliavinDeriv_chaosProj hF).mapL ((innerSLFlip ℝ h).compLpL 2 P)).mapL
     (chaosProj W P n)
   simp only [← toL2_inner_const_eq] at hs
   rw [← chaosProj_eq_self_iff.2 (hmem (n + 1)), Nat.add_sub_cancel]

@@ -214,6 +214,12 @@ theorem memLp_wickPower (hW : IsIsonormal W P) (n : ℕ) (h : H) {p : ℝ≥0∞
     MemLp (wickPower W n h) p P :=
   (hW.memLp_eval _ h hp).ae_eq (hW.wickPower_ae_eq_eval_hermiteHeat n h).symm
 
+/-- The `H`-valued functional `n :W(h)ⁿ⁻¹: h` belongs to every finite `Lᵖ` space. -/
+theorem memLp_smul_wickPower (hW : IsIsonormal W P) (n : ℕ) (h : H) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun ω ↦ ((n : ℝ) * wickPower W (n - 1) h ω) • h) p P :=
+  have := hW.isProbabilityMeasure
+  ((hW.memLp_wickPower (n - 1) h hp).const_mul _).smul (memLp_top_const h)
+
 /-- The orthogonality relation for the Hermite polynomials with variance parameter `‖h‖²`
 along `W h`, which has law `N(0, ‖h‖²)`. -/
 private theorem integral_eval_hermiteHeat_mul (hW : IsIsonormal W P) (m n : ℕ) (h : H) :
