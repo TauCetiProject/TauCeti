@@ -13,7 +13,6 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Sub
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Covering.HausdorffDensity
 import TauCeti.MeasureTheory.Integral.DistRpow
-import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 
 /-!
 # Energy of a measure and Hausdorff measure
@@ -41,7 +40,6 @@ finiteness of energies to the growth of `μ` on balls, and hence to Hausdorff me
 
 ## Main results
 
-* `TauCeti.lowerSemicontinuous_lintegral_edist_rpow_neg`: the potential is lower semicontinuous.
 * `TauCeti.hausdorffMeasure_eq_top_of_energy_ne_top`: the energy criterion.
 * `TauCeti.le_dimH_of_energy_ne_top`: its consequence `ENNReal.ofReal s ≤ dimH A`.
 * `TauCeti.lintegral_edist_rpow_neg_le`: the potential bound from a power bound on small balls;
@@ -63,26 +61,6 @@ open Filter Function MeasureTheory Metric Set
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti
-
-section PseudoEMetricSpace
-
-variable {X : Type*} [PseudoEMetricSpace X]
-
-/-- The kernel `y ↦ edist x y ^ (-s)` is continuous. -/
-private lemma continuous_edist_rpow_neg (x : X) (s : ℝ) : Continuous fun y => edist x y ^ (-s) :=
-  ENNReal.continuous_rpow_const.comp (continuous_const.edist continuous_id)
-
-variable [MeasurableSpace X] [OpensMeasurableSpace X]
-
-/-- The `s`-potential `x ↦ ∫⁻ y, edist x y ^ (-s) ∂μ` of any measure is lower semicontinuous. -/
-theorem lowerSemicontinuous_lintegral_edist_rpow_neg {μ : Measure X} {s : ℝ} :
-    LowerSemicontinuous fun x => ∫⁻ y, edist x y ^ (-s) ∂μ := fun _ =>
-  lowerSemicontinuousAt_lintegral (fun x => (continuous_edist_rpow_neg x s).measurable.aemeasurable)
-    (Eventually.of_forall fun y => by
-      simpa only [edist_comm] using
-        (continuous_edist_rpow_neg y s).continuousAt.lowerSemicontinuousAt)
-
-end PseudoEMetricSpace
 
 section EMetricSpace
 
@@ -126,7 +104,7 @@ private lemma exists_setLIntegral_closedBall_lt [OpensMeasurableSpace X] {s : �
     {x : X} (hx : ∫⁻ y, edist x y ^ (-s) ∂μ ≠ ∞) {η : ℝ≥0∞} (hη : 0 < η) :
     ∃ n : ℕ, ∫⁻ y in closedEBall x ((n : ℝ≥0∞) + 1)⁻¹, edist x y ^ (-s) ∂μ < η := by
   set k : X → ℝ≥0∞ := fun y => edist x y ^ (-s)
-  have hk : Measurable k := (continuous_edist_rpow_neg x s).measurable
+  have hk : Measurable k := by fun_prop
   set f : ℕ → X → ℝ≥0∞ := fun n => (closedEBall x ((n : ℝ≥0∞) + 1)⁻¹).indicator k
   have hf_anti : Antitone f := fun m n hmn =>
     indicator_le_indicator_of_subset (closedEBall_subset_closedEBall

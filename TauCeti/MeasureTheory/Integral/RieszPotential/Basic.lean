@@ -107,7 +107,9 @@ Hardy–Littlewood–Sobolev inequality when `p > 1`. The strong-type bound fail
   a set of finite measure.
 * `TauCeti.rieszPotential`: the Riesz potential `I_α f` of order `α` on the whole space.
 * `TauCeti.rieszPotential_eq_rieszPotential_withDensity`: `I_α f` is the potential of the measure
-  with density `‖f‖`.
+  with density `‖f‖ₑ`.
+* `TauCeti.setLAverage_rieszPotential`: a mean of a potential is the integral of the means of its
+  kernel.
 * `TauCeti.rieszPotential_zero`, `TauCeti.rieszPotential_add_le`,
   `TauCeti.rieszPotential_const_smul`: `I_α` is sublinear.
 * `TauCeti.exists_rieszPotential_le_mul_maximalFunction_rpow_mul_eLpNorm_rpow`: Hedberg's
@@ -474,6 +476,21 @@ theorem rieszPotential_eq_rieszPotential_withDensity [OpensMeasurableSpace E] (�
     ENNReal.continuous_rpow_const.comp (continuous_const.sub continuous_id).eNorm
   rw [lintegral_withDensity_eq_lintegral_mul₀ hf hk.measurable.aemeasurable]
   exact lintegral_congr fun y ↦ mul_comm _ _
+
+/-- **Means of a Riesz potential.** If the measure `‖f‖ₑ μ` with density `‖f‖ₑ` is s-finite, the
+mean over any set `s`, with respect to any measure `ν`, of the Riesz potential of `f` with respect
+to `μ` is the integral against `‖f‖ₑ μ` of the means of its kernel. -/
+theorem setLAverage_rieszPotential [SecondCountableTopology E] [OpensMeasurableSpace E]
+    {ν : Measure E} (μ : Measure E) (α : ℝ) {f : E → F} (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ)
+    [SFinite (μ.withDensity fun y ↦ ‖f y‖ₑ)] (s : Set E) :
+    ⨍⁻ y in s, rieszPotential μ α f y ∂ν =
+      ∫⁻ z, ⨍⁻ y in s, ‖y - z‖ₑ ^ (α - finrank ℝ E) ∂ν ∂(μ.withDensity fun y ↦ ‖f y‖ₑ) := by
+  have hm : Measurable (Function.uncurry fun y z : E ↦ ‖y - z‖ₑ ^ (α - finrank ℝ E)) := by
+    simpa only [Function.uncurry_def, eDist_eq_eNorm_sub] using
+      (measurable_edist : Measurable fun p : E × E ↦ edist p.1 p.2).pow_const (α - finrank ℝ E)
+  rw [rieszPotential_eq_rieszPotential_withDensity μ α hf]
+  simp only [rieszPotential_def, eNorm_one, mul_one, laverage]
+  exact lintegral_lintegral_swap hm.aemeasurable
 
 end Definition
 
