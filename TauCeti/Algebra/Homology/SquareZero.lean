@@ -1188,13 +1188,18 @@ theorem sub_eq_of_mappingCone_diagonal_homotopy :
     F - G = mappingCone d' e' g ∘ₗ ((-u).prodMap v) +
       ((-u).prodMap v) ∘ₗ mappingCone d e f := by
   refine LinearMap.ext fun x ↦ ?_
-  erw [LinearMap.sub_apply, LinearMap.add_apply]
+  have hsub : (F - G) x = F x - G x := LinearMap.sub_apply F G x
+  have hadd :
+      (mappingCone d' e' g ∘ₗ ((-u).prodMap v) +
+        ((-u).prodMap v) ∘ₗ mappingCone d e f) x =
+      (mappingCone d' e' g ∘ₗ ((-u).prodMap v)) x +
+        (((-u).prodMap v) ∘ₗ mappingCone d e f) x := LinearMap.add_apply _ _ x
+  have hu (m : M) : (-u) m = -u m := LinearMap.neg_apply u m
+  rw [hsub, hadd]
   simp only [LinearMap.comp_apply, mappingCone_apply, prodMap_apply]
   refine Prod.ext ?_ ?_
-  · simp only [Prod.fst_sub, h₁, Prod.fst_add]
-    erw [LinearMap.neg_apply, LinearMap.neg_apply, map_neg, map_neg, neg_neg, neg_neg]
-  · simp only [Prod.snd_sub, h₂, map_add, Prod.snd_add]
-    erw [LinearMap.neg_apply, map_neg]
+  · simp only [Prod.fst_sub, h₁, Prod.fst_add, hu, map_neg, neg_neg]
+  · simp only [Prod.snd_sub, h₂, map_add, Prod.snd_add, hu, map_neg]
     abel
 
 end DiagonalGeneral

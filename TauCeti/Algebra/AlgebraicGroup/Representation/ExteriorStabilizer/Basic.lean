@@ -13,19 +13,24 @@ public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.BaseChange
 /-!
 # Exterior-line detection of closed subgroups
 
-A finite-dimensional regular subcomodule containing generators of a closed subgroup's
-ideal realizes that subgroup as a subspace stabilizer. Over every commutative value algebra `A`,
-the top-exterior-line criterion in the exterior algebra over `A` of `A ⊗ V`, together with
-compatibility of the exterior point action with scalar extension, turns this into the stabilizer
-of a line in the finite-dimensional exterior-power comodule `⋀ᵈ V`, where `d` is the dimension of
-the defining subspace. This works for nonreduced value algebras and subgroup schemes. The
-existence of a stabilizing line, together with its unique subgroup character, is proved in
-`TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Character`.
+A finite regular subcomodule `V` containing generators of a closed subgroup's ideal realizes that
+subgroup as the stabilizer of a submodule `W` of `V`, over flat value algebras, and over all value
+algebras if the subgroup is flat over the base, as is automatic over a field. Suppose that `W` is
+finite free with free quotient, as is automatic over a field, and let `d` be its rank. Over every
+commutative value algebra `A`, the top-exterior-line criterion in the exterior algebra over `A` of
+`A ⊗ V`, together with compatibility of the exterior point action with scalar extension, turns the
+stabilizer of `W` into the stabilizer of a line in the exterior-power comodule `⋀ᵈ V`. This works
+for nonreduced value algebras and subgroup schemes. The existence of a stabilizing line is proved
+over a field, together with its unique subgroup character, in
+`TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Character`, and over a principal
+ideal domain in
+`TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.PrincipalIdealRing`.
 
 ## Main statements
 
 * `TauCeti.Comodule.map_endOfPoint_baseChange_range_exteriorPowerMap_finrank_eq_iff`: a point
-  stabilizes the top exterior line of a subspace exactly when it stabilizes the subspace.
+  stabilizes the top exterior line of a subspace exactly when it stabilizes the subspace. This holds
+  for a finite free submodule with free quotient over a commutative ring.
 
 ## References
 
@@ -41,20 +46,22 @@ universe u v w
 
 namespace TauCeti.Comodule
 
-variable {k : Type u} [Field k] {H : Type v} [CommSemiring H] [HopfAlgebra k H]
-  {V : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V] [Comodule k H V]
+variable {R : Type u} [CommRing R] {H : Type v} [CommSemiring H] [HopfAlgebra R H]
+  {V : Type*} [AddCommGroup V] [Module R V] [Comodule R H V]
 
 attribute [local instance] exteriorPower
 
-/-- Over a field, a point stabilizes the scalar extension of the top exterior line of a subspace
-`W` of a finite-dimensional representation `V` exactly when it stabilizes the scalar extension of
-`W`. The line is the image of `⋀ᵈ W` in the representation `⋀ᵈ V`, where `d = dim W`. This holds
-over every commutative value algebra, including nonreduced ones. -/
-theorem map_endOfPoint_baseChange_range_exteriorPowerMap_finrank_eq_iff (W : Submodule k V)
-    (A : Type*) [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
-    ((LinearMap.range (_root_.exteriorPower.map (Module.finrank k W) W.subtype)).baseChange A).map
-        (endOfPoint (⋀[k]^(Module.finrank k W) V) g.ofConv) =
-      (LinearMap.range (_root_.exteriorPower.map (Module.finrank k W) W.subtype)).baseChange A ↔
+/-- Let `W` be a finite free submodule with free quotient of a representation `V`, for
+example a subspace of a finite-dimensional representation over a field. A point stabilizes the
+scalar extension of the top exterior line of `W` exactly when it stabilizes the scalar extension of
+`W`. The line is the image of `⋀ᵈ W` in the representation `⋀ᵈ V`, where `d` is the rank of `W`.
+This holds over every commutative value algebra, including nonreduced ones. -/
+theorem map_endOfPoint_baseChange_range_exteriorPowerMap_finrank_eq_iff (W : Submodule R V)
+    [Module.Free R W] [Module.Finite R W] [Module.Free R (V ⧸ W)]
+    (A : Type*) [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] A)) :
+    ((LinearMap.range (_root_.exteriorPower.map (Module.finrank R W) W.subtype)).baseChange A).map
+        (endOfPoint (⋀[R]^(Module.finrank R W) V) g.ofConv) =
+      (LinearMap.range (_root_.exteriorPower.map (Module.finrank R W) W.subtype)).baseChange A ↔
     (W.baseChange A).map (endOfPoint V g.ofConv) = W.baseChange A := by
   rw [map_endOfPoint_baseChange_range_exteriorPowerMap_eq_iff, ← pointsAction_toLinearMap,
     Submodule.map_topExteriorLine_baseChange_eq_iff]

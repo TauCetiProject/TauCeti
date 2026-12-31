@@ -32,6 +32,8 @@ of the level set, with derivative equal to the kernel inclusion.
 * `HasStrictFDerivAt.exists_hasDerivAt_eventually_mem_preimage_singleton`: every vector of the
   kernel is the velocity at `0` of a curve through the base point which stays in the fiber near
   `0`.
+* `HasStrictFDerivAt.exists_hasDerivAt_eventually_mem_preimage_singleton_of_ne_zero`: the same for a
+  scalar function with nonzero derivative, on a normed space which need not be complete.
 * `HasStrictFDerivAt.tangentConeAt_preimage_singleton`: the tangent cone of a regular fiber is
   the derivative's kernel.
 * `HasStrictFDerivAt.span_tangentConeAt_preimage_singleton`: the corresponding tangent-space
@@ -70,6 +72,33 @@ theorem exists_hasDerivAt_eventually_mem_preimage_singleton (hg : HasStrictFDeri
       tendsto_const_nhds.prodMk_nhds
         ((continuous_id.smul continuous_const).tendsto' 0 0 (zero_smul 𝕜 _))
     exact ht.eventually (hg.map_implicitFunctionOfComplemented_eq hg' hker)
+
+omit [CompleteSpace E] in
+/-- Every vector `v` of the kernel of a nonzero strict derivative of a scalar function `f` is the
+velocity at `0` of a curve through the base point which stays in the level set near `0`. The space
+need not be complete: the curve lies in the plane spanned by `v` and a transverse vector. -/
+theorem exists_hasDerivAt_eventually_mem_preimage_singleton_of_ne_zero [CompleteSpace 𝕜]
+    {f : E → 𝕜} {f' : E →L[𝕜] 𝕜} (hf : HasStrictFDerivAt f f' y) (h₀ : f' ≠ 0) {v : E}
+    (hv : f' v = 0) :
+    ∃ c : 𝕜 → E, c 0 = y ∧ HasDerivAt c v 0 ∧ ∀ᶠ t in 𝓝 0, c t ∈ f ⁻¹' {f y} := by
+  obtain ⟨u, hu⟩ := ContinuousLinearMap.exists_ne_zero h₀
+  -- Restrict `f` to the plane through `y` spanned by `v` and a transverse vector `u`.
+  let p : 𝕜 × 𝕜 →L[𝕜] E :=
+    (ContinuousLinearMap.fst 𝕜 𝕜 𝕜).smulRight v + (ContinuousLinearMap.snd 𝕜 𝕜 𝕜).smulRight u
+  have hp (q : 𝕜 × 𝕜) : p q = q.1 • v + q.2 • u := rfl
+  have hp0 : y + p 0 = y := by rw [map_zero, add_zero]
+  have hfp : HasStrictFDerivAt (fun q ↦ f (y + p q)) (f'.comp p) 0 := by
+    rw [← hp0] at hf
+    exact hf.comp (0 : 𝕜 × 𝕜) (p.hasStrictFDerivAt.const_add y)
+  have hne : f'.comp p ≠ 0 := fun h ↦ hu (by simpa [hp] using DFunLike.congr_fun h (0, 1))
+  obtain ⟨δ, hδ0, hδ, hmem⟩ := hfp.exists_hasDerivAt_eventually_mem_preimage_singleton
+    (v := (1, 0)) (Module.Dual.range_eq_top_of_ne_zero (ContinuousLinearMap.coe_injective.ne hne))
+    (ContinuousLinearMap.ker_closedComplemented_of_finiteDimensional_range _)
+    (LinearMap.mem_ker.2 (by simp [hp, hv]))
+  have hpδ : HasDerivAt (fun t ↦ p (δ t)) v 0 :=
+    (p.hasFDerivAt.comp_hasDerivAt (0 : 𝕜) hδ).congr_deriv (by simp [hp])
+  refine ⟨fun t ↦ y + p (δ t), by simp only [hδ0, hp0], hpδ.const_add y, ?_⟩
+  simpa only [mem_preimage, hp0] using hmem
 
 /-- The tangent cone of a regular level set is the kernel of its surjective strict derivative,
 provided that the kernel is complemented. -/

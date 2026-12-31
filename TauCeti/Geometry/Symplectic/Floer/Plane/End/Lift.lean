@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Dynamics.Flow.Translation
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 import TauCeti.Analysis.Calculus.FDeriv.Comp
@@ -67,6 +68,10 @@ the cylinder is also stated for a map into a manifold with a smooth two-form.
   `s`.
 * `TauCeti.Floer.PSSPlane.realEndLift`: the end lift `ψ` as a continuous map, which reads continuous
   maps of the plane on the end.
+* `TauCeti.Floer.PSSPlane.translationFlow_comp_realEndLift_negative`: the translates of a map read
+  on the end of the negative plane are the reflected translates of the map read on the end of the
+  positive plane, and `TauCeti.Floer.PSSPlane.tendstoLocallyUniformly_comp_realChart_positive`
+  converts limits of such translates.
 * `TauCeti.Floer.PSSPlane.contDiff_uncurry_of_forall_eq_smul_endAngularForm`: the Hamiltonian `H`
   is as smooth as `𝔎`, since `H(t)` is the `dt` component of the pullback of `𝔎` along `ψ`.
 * `isComplexLinearMap_perturbedFDeriv_comp_realChart_of_floerOperator_eq_zero`, in the namespace
@@ -494,6 +499,35 @@ noncomputable def realEndLift (p : PSSPlane) : C(ℝ × ℝ, ℝ × ℝ) where
 @[simp]
 theorem coe_realEndLift (p : PSSPlane) : ⇑p.realEndLift = realChart p.cylindricalEndLift :=
   (rfl)
+
+/-- **The two readings of the end.** A map on the plane, read in the end lift of the negative plane
+and translated by `σ`, is the reflection of the map read in the end lift of the positive plane and
+translated by `-σ`. -/
+theorem translationFlow_comp_realEndLift_negative {X : Type*} [TopologicalSpace X] (σ : ℝ)
+    (w : C(ℝ × ℝ, X)) :
+    translationFlow ((1, 0) : ℝ × ℝ) σ (w.comp negative.realEndLift) =
+      (translationFlow ((1, 0) : ℝ × ℝ) (-σ) (w.comp positive.realEndLift)).comp
+        (-ContinuousMap.id (ℝ × ℝ)) := by
+  ext z
+  have h := congrFun (comp_realChart_negative_cylindricalEndLift w) (z + σ • (1, 0))
+  simp only [comp_apply] at h
+  simp only [translationFlow_apply, ContinuousMap.comp_apply, coe_realEndLift, h,
+    neg_apply, ContinuousMap.id_apply]
+  congr 2
+  rw [neg_add, neg_smul]
+
+/-- **The two readings of a limit at the end.** If maps `w_i`, read in the end lift of the negative
+plane and translated by `σ_i`, converge to `f` on compact sets, then, read in the end lift of the
+positive plane and translated by `-σ_i`, they converge to `z ↦ f(-z)`. -/
+theorem tendstoLocallyUniformly_comp_realChart_positive {X ι : Type*} [UniformSpace X]
+    {l : Filter ι} {w : ι → C(ℝ × ℝ, X)} {σ : ι → ℝ} {f : C(ℝ × ℝ, X)}
+    (h : Tendsto (fun i ↦ translationFlow ((1, 0) : ℝ × ℝ) (σ i)
+      ((w i).comp negative.realEndLift)) l (𝓝 f)) :
+    TendstoLocallyUniformly
+      (fun i z ↦ (w i ∘ realChart positive.cylindricalEndLift) (z + (-σ i, 0)))
+      (fun z ↦ f (-z)) l :=
+  ((ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 h).comp _ continuous_neg).congr
+    fun i z ↦ by simp [translationFlow_comp_realEndLift_negative]
 
 open scoped Real
 

@@ -54,7 +54,8 @@ We define the valuation spectrum `Spv A` following Wedhorn, *Adic Spaces*
   point whose basic open neighbourhoods all contain it.
 * `TauCeti.ValuationSpectrum.vle_of_specializes` and
   `TauCeti.ValuationSpectrum.vlt_of_specializes` : comparisons `w(f) ≤ w(s) ≠ 0` at a
-  specialization `w` of `v` hold at `v`, and strict comparisons at `v` persist at `w`.
+  specialization `w` of `v` hold at `v`, and strict comparisons `v(s) < v(f)` persist at `w` unless
+  `w(f) = w(s) = 0`.
 * `TauCeti.ValuationSpectrum.valuation_le_one_of_specializes` : a generization of a point bounded
   by `1` is bounded by `1`.
 * `TauCeti.ValuationSpectrum.quotientLift 𝔞 h` : Lift the implicitly inferred point `v` with

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.TrivSqZeroExt
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # First-order thickenings of commutative algebras
@@ -24,6 +25,8 @@ ideal has square zero, but no generator is chosen.
 ## Main results
 
 * `CommAlgCat.isFirstOrderThickening_dualNumberFst`: the dual numbers.
+* `CommAlgCat.IsFirstOrderThickening.exists_eq_add_mul`: if `f` has a section `s`, every element of
+  `R` has the form `s a + e * s b`, with `a` its reduction.
 -/
 
 public section
@@ -57,5 +60,17 @@ theorem isFirstOrderThickening_dualNumberFst {k : Type u} [CommRing k] (A : Comm
 theorem IsFirstOrderThickening.map_eq_zero {k : Type w} [CommRing k] {R S : CommAlgCat.{u} k}
     {f : R ⟶ S} {e : R} (h : IsFirstOrderThickening f e) : f.hom e = 0 :=
   (h.map_eq_zero_iff e).2 dvd_rfl
+
+/-- If a first-order thickening `f` with parameter `e` has a section `s`, every element `r` has the
+form `s a + e * s b`, where `a = f r` is its reduction. -/
+theorem IsFirstOrderThickening.exists_eq_add_mul {k : Type w} [CommRing k] {R S : CommAlgCat.{u} k}
+    {f : R ⟶ S} {e : R} (h : IsFirstOrderThickening f e) {s : S ⟶ R} (hs : s ≫ f = 𝟙 S) (r : R) :
+    ∃ b : S, r = s.hom (f.hom r) + e * s.hom b := by
+  have hdvd (r : R) : e ∣ r - s.hom (f.hom r) := by
+    rw [← h.map_eq_zero_iff, map_sub, sub_eq_zero]
+    exact (ConcreteCategory.congr_hom hs (f.hom r)).symm
+  obtain ⟨r', hr⟩ := hdvd r
+  obtain ⟨r'', hr'⟩ := hdvd r'
+  exact ⟨f.hom r', by linear_combination hr + e * hr' + r'' * h.mul_self⟩
 
 end CommAlgCat
