@@ -18,7 +18,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Immersion.Euclidean
 
 The first variation of a `C²` submanifold is `δ[Σ](X) = -k ∫ ⟪H, X⟫`, with `H` the average of the
 second fundamental form
-(`TauCeti.grassmannBundle.firstVariation_immersionMeasure_eq_integral_inner_meanCurvature`),
+(`TauCeti.grassmannBundle.firstVariation_immersionMeasure_eq_neg_integral_inner_meanCurvature`),
 and a closed embedded submanifold is stationary exactly when it is minimal
 (`TauCeti.grassmannBundle.isStationary_immersionMeasure_iff_isMinimalImmersion`). This file
 evaluates both statements on spheres.
@@ -70,7 +70,7 @@ theorem firstVariation_sphere (m : ℕ) {X : E → E} (hX : ContDiff ℝ 1 X) :
     firstVariation 𝓘(ℝ, E) (immersionMeasure (𝓡 n) 𝓘(ℝ, E) injSE
       (riemannianVolume (𝓡 n) SE) m) X =
       m * n * ∫ x : SE, ⟪(x : E), X x⟫_ℝ ∂riemannianVolume (𝓡 n) SE := by
-  rw [firstVariation_immersionMeasure_eq_integral_inner_meanCurvature
+  rw [firstVariation_immersionMeasure_eq_neg_integral_inner_meanCurvature
     injSE contMDiff_coe_sphere
     (fun x v w ↦ (inner_tangentSpace_sphere x v w).symm)
     (contMDiff_vectorSpace_iff_contDiff.2 hX) (.of_compactSpace _), finrank_euclideanSpace_fin,

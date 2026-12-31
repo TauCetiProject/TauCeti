@@ -43,7 +43,7 @@ the mass bounds ask for a smooth structure on `N`, as the regularity of `H` does
   `div_Σ X = div_M (df^* X) - k ⟪H, X⟫`.
 * `TauCeti.continuous_inner_immersionMeanCurvatureVector`: `⟪H, X ∘ f⟫` is continuous for a `C¹`
   field `X`.
-* `TauCeti.grassmannBundle.firstVariation_immersionMeasure_eq_integral_inner_meanCurvature`:
+* `TauCeti.grassmannBundle.firstVariation_immersionMeasure_eq_neg_integral_inner_meanCurvature`:
   **the first variation of a `C²` submanifold is `-m k ∫ ⟪H, X ∘ f⟫`**.
 * `TauCeti.IsMinimalImmersion.isStationary_immersionMeasure`: a proper minimal immersion is
   stationary.
@@ -145,7 +145,7 @@ variable [I.Boundaryless] [T2Space M] [LindelofSpace M] [MeasurableSpace M] [Bor
 manifold without boundary, the varifold `[Σ]` of `m` sheets of `f` satisfies
 `δ[Σ](X) = -m k ∫_M ⟪H, X ∘ f⟫ dvol_M`, where `H` is the averaged mean curvature vector and
 `k = dim M`, for every `C¹` field `X` of `N` for which `X ∘ f` has compact support. -/
-theorem firstVariation_immersionMeasure_eq_integral_inner_meanCurvature
+theorem firstVariation_immersionMeasure_eq_neg_integral_inner_meanCurvature
     (hi : ∀ x, Injective (mfderiv I J f x)) (hf : ContMDiff I J 2 f)
     (hg : ∀ x (v w : TangentSpace I x), ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ)
     (hX : ContMDiff J J.tangent 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle J N)))
@@ -183,7 +183,7 @@ theorem _root_.TauCeti.IsMinimalImmersion.isStationary_immersionMeasure
     (hf : IsMinimalImmersion I ∇N f) (hp : IsProperMap f) (m : ℕ) :
     IsStationary J (immersionMeasure I J hf.mfderiv_injective (riemannianVolume I M) m) := by
   refine (isStationary_iff J _).2 fun X hX hXc ↦ ?_
-  rw [firstVariation_immersionMeasure_eq_integral_inner_meanCurvature _ hf.contMDiff
+  rw [firstVariation_immersionMeasure_eq_neg_integral_inner_meanCurvature _ hf.contMDiff
     hf.inner_mfderiv hX (hXc.comp_isProperMap (M := F) hp)]
   simp [hf.meanCurvatureVector_eq_zero]
 
@@ -209,7 +209,7 @@ private theorem eNorm_firstVariation_immersionMeasure_le
       hX.continuous.norm_bundle_of_continuousFiberNorm.measurable.ennreal_ofReal
   have hd : Measurable fun x ↦ ((m * finrank ℝ E : ℕ) : ℝ≥0∞) * ‖Hf x‖ₑ := hH.const_mul _
   have hXf : Measurable fun x ↦ ‖X (f x)‖ₑ := hXm.comp hf.continuous.measurable
-  rw [firstVariation_immersionMeasure_eq_integral_inner_meanCurvature hi hf hg hX
+  rw [firstVariation_immersionMeasure_eq_neg_integral_inner_meanCurvature hi hf hg hX
       (hXc.comp_isProperMap (M := F) hp), eNorm_neg, eNorm_mul,
     lintegral_map hXm hf.continuous.measurable,
     lintegral_withDensity_eq_lintegral_mul _ hd hXf]
@@ -295,7 +295,7 @@ theorem immersionMeanCurvatureVector_eq_zero_of_isStationary
   have hint := (isStationary_iff J _).1 hs (fun y ↦ χ y • Y y)
     (hχ₁.smul_section hY)
     (.intro (β := F) χ.hasCompactSupport fun y hy ↦ hχY hy)
-  rw [firstVariation_immersionMeasure_eq_integral_inner_meanCurvature
+  rw [firstVariation_immersionMeasure_eq_neg_integral_inner_meanCurvature
     (X := fun y ↦ χ y • Y y) hi hf hg (hχ₁.smul_section hY) hXc,
     neg_eq_zero, mul_eq_zero,
     or_iff_right (by positivity)] at hint
