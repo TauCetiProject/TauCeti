@@ -27,8 +27,6 @@ public noncomputable section
 
 namespace TauCeti.Examples.StabilityPlanes
 
-attribute [local instance] instIsContinuousRiemannianBundleInnerProductSpace
-
 local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 local notation "ℝ⁴" => EuclideanSpace ℝ (Fin 4)
 

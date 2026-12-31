@@ -42,8 +42,6 @@ example {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDime
     [MeasurableSpace V] [BorelSpace V] {m : ℕ} [Fact (finrank ℝ V = m)] {f : V → ℝ}
     (hf : Continuous f) (hc : HasCompactSupport f) :
     integralDensity (fun x ↦ f x • riemannianDensity 𝓘(ℝ, V) V m x) = ∫ x, f x := by
-  have : IsContinuousRiemannianBundle V (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, V)) (n := ∞)
   rw [← integral_riemannianVolume_eq_integralDensity hf hc, riemannianVolume_eq_volume]
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]

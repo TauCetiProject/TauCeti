@@ -43,7 +43,8 @@ lattice, which orient the flat torus.
   the descended orientation pulls back to `o`, and descent commutes with negation.
 * `TauCeti.Manifold.Orientation.forall_isOrientationPreservingAt_smul_iff_exists`: `o` descends to
   `M ⧸ G` exactly when every element of `G` preserves it.
-* `TauCeti.Manifold.Orientation.orientable_quotient_iff_forall_isOrientationPreservingAt`: for
+* `TauCeti.Manifold.Orientation.nonempty_orientation_quotient_iff`,
+  `TauCeti.Manifold.Orientation.orientable_quotient_iff_forall_isOrientationPreservingAt`: for
   connected `M`, the orbit space is orientable exactly when every element of `G` preserves `o`.
 
 Over a connected orbit space the only orientations are then the descended one and its negative,
@@ -238,19 +239,35 @@ theorem orientable_quotient_iff :
 
 omit ho in
 /-- For a preconnected manifold `M` with an orientation `o`, the orbit space of a free, properly
-discontinuous action is orientable exactly when every element of the group preserves `o`.
+discontinuous action carries an orientation exactly when every element of the group preserves `o`.
 Connectedness is needed: if `ℤ/2` exchanges two copies of an oriented manifold by an
 orientation-reversing diffeomorphism, the orbit space is one copy, which is orientable. -/
+@[to_additive nonempty_orientation_addQuotient_iff /-- For a preconnected manifold `M` with an
+orientation `o`, the orbit space of a free, properly discontinuous additive action carries an
+orientation exactly when every element of the group preserves `o`. -/]
+theorem nonempty_orientation_quotient_iff [PreconnectedSpace M] (o : Orientation I M ι) :
+    Nonempty (Orientation I (MulAction.orbitRel.Quotient G M) ι) ↔
+      ∀ (g : G) x, IsOrientationPreservingAt o o (g • ·) x := by
+  refine ⟨fun ⟨o'⟩ ↦ ?_, fun h ↦ ⟨o.quotient h⟩⟩
+  have hπ : IsLocalDiffeomorph I I 1 π := isLocalDiffeomorph_quotientMk
+  obtain h | h := forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt
+    hπ.contMDiff (hπ.isInvertible_mfderiv one_ne_zero) o o'
+  · exact isOrientationPreservingAt_smul_of_quotientMk o h
+  · simpa using isOrientationPreservingAt_smul_of_quotientMk (-o) (o' := o') (by simpa using h)
+
+omit ho in
+/-- For a preconnected manifold `M` with an orientation `o`, the orbit space of a free, properly
+discontinuous action is orientable exactly when every element of the group preserves `o`. This is
+`TauCeti.Manifold.Orientation.nonempty_orientation_quotient_iff` for the index type in the
+definition of orientability. -/
 @[to_additive orientable_addQuotient_iff_forall_isOrientationPreservingAt /-- For a preconnected
 manifold `M` with an orientation `o`, the orbit space of a free, properly discontinuous additive
 action is orientable exactly when every element of the group preserves `o`. -/]
 theorem orientable_quotient_iff_forall_isOrientationPreservingAt [PreconnectedSpace M]
     (o : Orientation I M (Fin (finrank ℝ E))) :
     Orientable I (MulAction.orbitRel.Quotient G M) ↔
-      ∀ (g : G) x, IsOrientationPreservingAt o o (g • ·) x := by
-  refine orientable_quotient_iff.trans ⟨fun ⟨o₁, h⟩ ↦ ?_, fun h ↦ ⟨o, h⟩⟩
-  obtain rfl | rfl := o₁.eq_or_eq_neg o
-  · exact h
-  · simpa using h
+      ∀ (g : G) x, IsOrientationPreservingAt o o (g • ·) x :=
+  ⟨fun h ↦ (nonempty_orientation_quotient_iff o).1 h.nonempty_orientation,
+    fun h ↦ ⟨(nonempty_orientation_quotient_iff o).2 h⟩⟩
 
 end TauCeti.Manifold.Orientation
