@@ -125,6 +125,7 @@ theorem comp_subtypeVal_interior [FiniteDimensional ℝ E'] (hL : g.IsNormalOn J
   ne_zero y hy := hL.ne_zero y hy
   apply_mfderiv y hy v := by
     rw [J.mfderiv_comp_subtypeVal_interior]
+    -- The tangent spaces of the interior and of `S` at `y` are both `E'` by definition.
     exact hL.apply_mfderiv y hy v
 
 end IsNormalOn

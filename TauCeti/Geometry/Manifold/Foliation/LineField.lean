@@ -87,13 +87,15 @@ theorem exists_isFoliationChart_mfderiv_eq (F : Foliation I n M 1) {m : ℕ∞} 
     exact ⟨e.trans A, hA⟩
   let Ψ := Φ₀.trans (L.toPartialDiffeomorph (n := m))
   have hΨs : Ψ.source = Φ₀.source := by simp [Ψ]
+  have hLd (w : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ × Q) (L.toPartialDiffeomorph (n := m)) w =
+      (L : E →L[ℝ] ℝ × Q) := by
+    rw [ContinuousLinearEquiv.coe_toPartialDiffeomorph, mfderiv_eq_fderiv]
+    exact L.fderiv
   have hΨv (y : M) (hy : y ∈ Ψ.source) :
       mfderiv I 𝓘(ℝ, ℝ × Q) Ψ y (v y) = ((1, 0) : ℝ × Q) := by
-    refine (DFunLike.congr_fun (Φ₀.mfderiv_trans (L.toPartialDiffeomorph (n := m)) hm0 hy)
-      (v y)).trans ((congrArg (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ × Q) (L.toPartialDiffeomorph (n := m)) (Φ₀ y))
-        (hΦ₀ y (hΨs ▸ hy))).trans ?_)
-    rw [ContinuousLinearEquiv.coe_toPartialDiffeomorph, mfderiv_eq_fderiv, L.fderiv]
-    exact hL
+    rw [Φ₀.mfderiv_trans _ hm0 hy, hLd]
+    -- The tangent spaces of `E` and of `ℝ × Q` are `E` and `ℝ × Q` by definition.
+    exact (congrArg L (hΦ₀ y (hΨs ▸ hy))).trans hL
   -- Restrict to the interior of `U`, where `v` is tangent to `F`.
   let Φ := Ψ.restrOpen (interior U) isOpen_interior
   have hΦs : Φ.source = Ψ.source ∩ interior U := Ψ.restrOpen_source _
@@ -106,9 +108,11 @@ theorem exists_isFoliationChart_mfderiv_eq (F : Foliation I n M 1) {m : ℕ∞} 
     have hv0 : v y ≠ 0 := fun h ↦ by
       have h0 := hΦv y hy
       rw [h, map_zero] at h0
+      -- The tangent space of `ℝ × Q` is `ℝ × Q` by definition, so `h0` says `0 = (1, 0)`.
       exact zero_ne_one (congrArg Prod.fst h0)
     have himage : (mfderiv I 𝓘(ℝ, ℝ × Q) Φ y).toLinearMap '' {v y} = {((1, 0) : ℝ × Q)} := by
       rw [image_singleton]
+      -- The tangent space of `ℝ × Q` is `ℝ × Q` by definition.
       exact congrArg _ (hΦv y hy)
     rw [distribution_eq_span_singleton (hvF y (interior_subset (hΦs ▸ hy).2)) hv0,
       Submodule.map_span, himage]

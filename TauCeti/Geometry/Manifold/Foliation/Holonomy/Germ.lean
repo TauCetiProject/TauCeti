@@ -15,8 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 The holonomy germ `F.holonomyGerm ι₀ ι₁ γ z₀ z₁` of a path `γ` from a point `ι₀ z₀` to a point
 `ι₁ z₁` is the germ at `z₀` of the endpoint map of a sliding of `γ` from `ι₀` to `ι₁` sending `z₀`
 to `z₁` (`TauCeti.Foliation.IsSliding`); its value at `z₀` is `z₁`
-(`TauCeti.Foliation.holonomyGerm_value`). On a manifold modelled on a finite-dimensional space
-without boundary, every sliding of `γ` to a transversal `ι₁` has this germ
+(`TauCeti.Foliation.holonomyGerm_value`). On a manifold without boundary modelled on a
+finite-dimensional space, every sliding of `γ` to a transversal `ι₁` has this germ
 (`TauCeti.Foliation.IsSliding.holonomyGerm_eq`), and every leafwise path from `ι₀ z₀`, for a map
 `ι₀` continuous near `z₀`, to an interior point `ι₁ z₁` of a transversal has a sliding
 (`TauCeti.Foliation.exists_isSliding_holonomyGerm_eq`).
@@ -84,9 +84,9 @@ omit [TopologicalSpace N₁] in
 variable (F) in
 /-- The holonomy germ of a path `γ` from `ι₀` to `ι₁`, based at `z₀` and ending at `z₁`: the germ
 at `z₀` of the endpoint map of a sliding of `γ` from `ι₀` to `ι₁` that sends `z₀` to `z₁`, if there
-is one, and the germ of the constant map at `z₁` otherwise. On a manifold modelled on a
-finite-dimensional space without boundary, it does not depend on the sliding when
-`ι₁` is a transversal (`TauCeti.Foliation.IsSliding.holonomyGerm_eq`). -/
+is one, and the germ of the constant map at `z₁` otherwise. On a manifold without boundary modelled
+on a finite-dimensional space, it does not depend on the sliding when `ι₁` is a transversal
+(`TauCeti.Foliation.IsSliding.holonomyGerm_eq`). -/
 def holonomyGerm (ι₀ : N₀ → M) (ι₁ : N₁ → M) (γ : ℝ → M) (z₀ : N₀) (z₁ : N₁) :
     Germ (𝓝 z₀) N₁ :=
   open Classical in
@@ -103,9 +103,9 @@ theorem holonomyGerm_value : (F.holonomyGerm ι₀ ι₁ γ z₀ z₁).value = z
   split_ifs with hs <;> rw [Germ.value_ofFun]
   exact hs.choose_spec.1
 
-/-- **The holonomy germ is the germ of any sliding.** On a manifold modelled on a
-finite-dimensional space without boundary, the endpoint map of a sliding of a path to a
-transversal has the holonomy germ of the path as its germ at the base point. -/
+/-- **The holonomy germ is the germ of any sliding.** On a manifold without boundary modelled on a
+finite-dimensional space, the endpoint map of a sliding of a path to a transversal has the holonomy
+germ of the path as its germ at the base point. -/
 theorem IsSliding.holonomyGerm_eq [FiniteDimensional ℝ E] [BoundarylessManifold I M] {U : Set N₀}
     {Γ : N₀ → ℝ → M} {h : N₀ → N₁} (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) {m : ℕ∞ω}
     (hι₁ : F.IsTransversal J₁ m ι₁) (hm : m ≠ 0) :
@@ -116,10 +116,10 @@ theorem IsSliding.holonomyGerm_eq [FiniteDimensional ℝ E] [BoundarylessManifol
   obtain ⟨-, _, _, hs'⟩ := hex.choose_spec
   exact hs'.germ_eq_of_isSliding hs hι₁ hm
 
-/-- **Existence of holonomy germs.** On a manifold modelled on a finite-dimensional space without
-boundary, a leafwise path from a point `ι₀ z₀` of a map `ι₀` continuous near `z₀` to an interior
-point `ι₁ z₁` of a transversal has a sliding from `ι₀` to `ι₁` sending `z₀` to `z₁`, whose endpoint
-map represents the holonomy germ of the path. -/
+/-- **Existence of holonomy germs.** On a manifold without boundary modelled on a finite-dimensional
+space, a leafwise path from a point `ι₀ z₀` of a map `ι₀` continuous near `z₀` to an interior point
+`ι₁ z₁` of a transversal has a sliding from `ι₀` to `ι₁` sending `z₀` to `z₁`, whose endpoint map
+represents the holonomy germ of the path. -/
 theorem exists_isSliding_holonomyGerm_eq [FiniteDimensional ℝ E] [BoundarylessManifold I M]
     (hγ : F.IsLeafwisePath γ)
     (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z) (hγ₀ : γ 0 = ι₀ z₀) (hι₁ : F.IsTransversal J₁ 1 ι₁)
@@ -150,18 +150,17 @@ theorem holonomyGerm_congr_path {γ' : ℝ → M} (hγ : EqOn γ γ' (Icc 0 1)) 
     exact propext ⟨fun hs ↦ hs.congr_path hγ, fun hs ↦ hs.congr_path hγ.symm⟩
   rw [holonomyGerm, holonomyGerm, heq]
 
-/-- **The holonomy of a constant path is the identity.** On a manifold modelled on a
-finite-dimensional space without boundary, the constant path at a point `ι z` of a transversal `ι`
-has the identity germ as its holonomy germ from `ι` to itself. -/
+/-- **The holonomy of a constant path is the identity.** On a manifold without boundary modelled on
+a finite-dimensional space, the constant path at a point `ι z` of a transversal `ι` has the identity
+germ as its holonomy germ from `ι` to itself. -/
 theorem holonomyGerm_const [FiniteDimensional ℝ E] [BoundarylessManifold I M] {m : ℕ∞ω}
     (hι : F.IsTransversal J₁ m ι₁) (hm : m ≠ 0) (z : N₁) :
     F.holonomyGerm ι₁ ι₁ (fun _ ↦ ι₁ z) z z = (id : N₁ → N₁) :=
   (isSliding_const F hι.continuous z).holonomyGerm_eq hι hm
 
-/-- **Leafwise homotopy invariance of holonomy germs.** On a manifold modelled on a
-finite-dimensional space without boundary, leafwise homotopic paths from a point `ι₀ z₀` of a map
-`ι₀` continuous near `z₀` to an interior point `ι₁ z₁` of a transversal have the same holonomy
-germ. -/
+/-- **Leafwise homotopy invariance of holonomy germs.** On a manifold without boundary modelled on a
+finite-dimensional space, leafwise homotopic paths from a point `ι₀ z₀` of a map `ι₀` continuous
+near `z₀` to an interior point `ι₁ z₁` of a transversal have the same holonomy germ. -/
 theorem holonomyGerm_eq_of_isLeafwiseHomotopy [FiniteDimensional ℝ E] [BoundarylessManifold I M]
     {Ψ : ℝ → ℝ → M} {γ' : ℝ → M}
     (hΨ : F.IsLeafwiseHomotopy Ψ γ γ') (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z)
@@ -175,11 +174,10 @@ theorem holonomyGerm_eq_of_isLeafwiseHomotopy [FiniteDimensional ℝ E] [Boundar
   rw [he, he']
   exact hs.germ_eq_of_isLeafwiseHomotopy hΨ hs' hι₁ one_ne_zero hz₁
 
-/-- **Reparametrization invariance of holonomy germs.** On a manifold modelled on a
-finite-dimensional space without boundary, let `γ` be a leafwise path from a point `ι₀ z₀` of a map
-`ι₀` continuous near `z₀` to an interior point `ι₁ z₁` of a transversal, and let `φ` be `C¹` on
-`[0, 1]`, map `[0, 1]` into itself and fix `0` and `1`. Then `γ ∘ φ` has the holonomy germ of
-`γ`. -/
+/-- **Reparametrization invariance of holonomy germs.** On a manifold without boundary modelled on a
+finite-dimensional space, let `γ` be a leafwise path from a point `ι₀ z₀` of a map `ι₀` continuous
+near `z₀` to an interior point `ι₁ z₁` of a transversal, and let `φ` be `C¹` on `[0, 1]`, map
+`[0, 1]` into itself and fix `0` and `1`. Then `γ ∘ φ` has the holonomy germ of `γ`. -/
 theorem holonomyGerm_comp [FiniteDimensional ℝ E] [BoundarylessManifold I M]
     (hγ : F.IsLeafwisePath γ) (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z)
     (hγ₀ : γ 0 = ι₀ z₀) (hι₁ : F.IsTransversal J₁ 1 ι₁) (hγ₁ : γ 1 = ι₁ z₁)
@@ -223,9 +221,9 @@ variable {G₂ : Type*} [NormedAddCommGroup G₂] [NormedSpace ℝ G₂]
   {G₀ : Type*} [NormedAddCommGroup G₀] [NormedSpace ℝ G₀]
   {H₀ : Type*} [TopologicalSpace H₀] {J₀ : ModelWithCorners ℝ G₀ H₀} [ChartedSpace H₀ N₀]
 
-/-- **Functoriality of holonomy germs.** On a manifold modelled on a finite-dimensional space
-without boundary, let `γ₁` be a leafwise path from a point `ι₀ z₀` of a map `ι₀` continuous near
-`z₀` to an interior point `ι₁ z₁` of a transversal, and `γ₂` a leafwise path from `ι₁ z₁` to an
+/-- **Functoriality of holonomy germs.** On a manifold without boundary modelled on a
+finite-dimensional space, let `γ₁` be a leafwise path from a point `ι₀ z₀` of a map `ι₀` continuous
+near `z₀` to an interior point `ι₁ z₁` of a transversal, and `γ₂` a leafwise path from `ι₁ z₁` to an
 interior point `ι₂ z₂` of a transversal. Then the concatenation `γ₂ · γ₁` of `γ₁` and `γ₂`, running
 through `γ₁` first, has the composite holonomy germ, `hol(γ₂ · γ₁) = hol(γ₂) ∘ hol(γ₁)`. -/
 theorem holonomyGerm_curveConcatIcc [FiniteDimensional ℝ E]
@@ -246,11 +244,11 @@ theorem holonomyGerm_curveConcatIcc [FiniteDimensional ℝ E]
   simp only [he₁, he₂, Germ.coe_compTendsto', Germ.map_coe]
   exact hs.holonomyGerm_eq hι₂ one_ne_zero
 
-/-- **Change of the starting transversal.** On a manifold modelled on a finite-dimensional space
-without boundary, let `γ` be a leafwise path from `x = ι₀ z₀ = ι₂ z₂` to an interior point `ι₁ z₁`
-of a transversal, where `ι₀` is a transversal with `z₀` an interior point and `ι₂` is continuous
-near `z₂`. Then the holonomy germ of `γ` from `ι₂` is that from `ι₀` composed with the holonomy germ
-of the constant path at `x` from `ι₂` to `ι₀`, the plaque projection
+/-- **Change of the starting transversal.** On a manifold without boundary modelled on a
+finite-dimensional space, let `γ` be a leafwise path from `x = ι₀ z₀ = ι₂ z₂` to an interior point
+`ι₁ z₁` of a transversal, where `ι₀` is a transversal with `z₀` an interior point and `ι₂` is
+continuous near `z₂`. Then the holonomy germ of `γ` from `ι₂` is that from `ι₀` composed with the
+holonomy germ of the constant path at `x` from `ι₂` to `ι₀`, the plaque projection
 (`TauCeti.Foliation.holonomyGerm_const_eq_of_snd_eq`). -/
 theorem holonomyGerm_eq_compTendsto'_holonomyGerm_const [FiniteDimensional ℝ E]
     [BoundarylessManifold I M]
@@ -263,11 +261,11 @@ theorem holonomyGerm_eq_compTendsto'_holonomyGerm_const [FiniteDimensional ℝ E
   rw [← holonomyGerm_curveConcatIcc (isLeafwisePath_const F _) hγ h₂ hγ₂ hι₀ hγ₀ hz₀ hι₁ hγ₀ hγ₁
     hz₁, holonomyGerm_curveConcatIcc_const_left hγ h₂ hγ₂ hι₁ hγ₁ hz₁]
 
-/-- **Change of the ending transversal.** On a manifold modelled on a finite-dimensional space
-without boundary, let `γ` be a leafwise path from a point `ι₀ z₀` of a map `ι₀` continuous near
-`z₀` to `y = ι₁ z₁ = ι₂ z₂`, where `z₁` and `z₂` are interior points of transversals `ι₁` and `ι₂`.
-Then the holonomy germ of `γ` to `ι₂` is that to `ι₁` followed by the holonomy germ of the constant
-path at `y` from `ι₁` to `ι₂`, the plaque projection
+/-- **Change of the ending transversal.** On a manifold without boundary modelled on a
+finite-dimensional space, let `γ` be a leafwise path from a point `ι₀ z₀` of a map `ι₀` continuous
+near `z₀` to `y = ι₁ z₁ = ι₂ z₂`, where `z₁` and `z₂` are interior points of transversals `ι₁` and
+`ι₂`. Then the holonomy germ of `γ` to `ι₂` is that to `ι₁` followed by the holonomy germ of the
+constant path at `y` from `ι₁` to `ι₂`, the plaque projection
 (`TauCeti.Foliation.holonomyGerm_const_eq_of_snd_eq`). -/
 theorem holonomyGerm_eq_holonomyGerm_const_compTendsto' [FiniteDimensional ℝ E]
     [BoundarylessManifold I M] (hγ : F.IsLeafwisePath γ)
@@ -292,10 +290,10 @@ private theorem IsSliding.germ_comp_eq_id [FiniteDimensional ℝ E] [Boundaryles
   (hs.trans hs' (hs.continuousOn hι₁)).germ_eq_of_isSliding hs.curveConcatIcc_reverse hι₀
     one_ne_zero
 
-/-- **Holonomy of the reverse path, first composite.** On a manifold modelled on a
-finite-dimensional space without boundary, let `γ` be a leafwise path from an interior point
-`ι₀ z₀` of a transversal to an interior point `ι₁ z₁` of a transversal. Then the holonomy germ of
-the reverse of `γ` composed after that of `γ` is the identity germ at `z₀`. -/
+/-- **Holonomy of the reverse path, first composite.** On a manifold without boundary modelled on a
+finite-dimensional space, let `γ` be a leafwise path from an interior point `ι₀ z₀` of a transversal
+to an interior point `ι₁ z₁` of a transversal. Then the holonomy germ of the reverse of `γ` composed
+after that of `γ` is the identity germ at `z₀`. -/
 theorem holonomyGerm_reverse_compTendsto'_holonomyGerm [FiniteDimensional ℝ E]
     [BoundarylessManifold I M] (hγ : F.IsLeafwisePath γ)
     (hι₀ : F.IsTransversal J₀ 1 ι₀) (hγ₀ : γ 0 = ι₀ z₀) (hz₀ : J₀.IsInteriorPoint z₀)
@@ -311,10 +309,10 @@ theorem holonomyGerm_reverse_compTendsto'_holonomyGerm [FiniteDimensional ℝ E]
   simp only [he, he', Germ.coe_compTendsto', Germ.map_coe]
   exact hs.germ_comp_eq_id hs' hι₀ hι₁.isSmoothEmbedding.isEmbedding.isInducing
 
-/-- **Holonomy of the reverse path, second composite.** On a manifold modelled on a
-finite-dimensional space without boundary, let `γ` be a leafwise path from an interior point
-`ι₀ z₀` of a transversal to an interior point `ι₁ z₁` of a transversal. Then the holonomy germ of
-`γ` composed after that of the reverse of `γ` is the identity germ at `z₁`. -/
+/-- **Holonomy of the reverse path, second composite.** On a manifold without boundary modelled on a
+finite-dimensional space, let `γ` be a leafwise path from an interior point `ι₀ z₀` of a transversal
+to an interior point `ι₁ z₁` of a transversal. Then the holonomy germ of `γ` composed after that of
+the reverse of `γ` is the identity germ at `z₁`. -/
 theorem holonomyGerm_compTendsto'_holonomyGerm_reverse [FiniteDimensional ℝ E]
     [BoundarylessManifold I M] (hγ : F.IsLeafwisePath γ)
     (hι₀ : F.IsTransversal J₀ 1 ι₀) (hγ₀ : γ 0 = ι₀ z₀) (hz₀ : J₀.IsInteriorPoint z₀)
@@ -335,7 +333,7 @@ theorem holonomyGerm_compTendsto'_holonomyGerm_reverse [FiniteDimensional ℝ E]
   exact hs'.germ_comp_eq_id hs'' hι₁ hι₀.isSmoothEmbedding.isEmbedding.isInducing
 
 /-- **Holonomy of a constant path between two transversals is a plaque projection.** On a manifold
-modelled on a finite-dimensional space without boundary, let `x = ι₀ z₀ = ι₁ z₁` lie in a foliation
+without boundary modelled on a finite-dimensional space, let `x = ι₀ z₀ = ι₁ z₁` lie in a foliation
 chart `φ`, with `ι₀` continuous near `z₀` and `z₁` an interior point of a transversal `ι₁`. If a map
 `p`, continuous at `z₀` with `p z₀ = z₁`, sends every point `z` near `z₀` to a point `ι₁ (p z)` in
 the plaque of `φ` through `ι₀ z`, then `p` represents the holonomy germ of the constant path at `x`

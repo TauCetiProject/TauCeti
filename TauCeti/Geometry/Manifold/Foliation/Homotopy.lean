@@ -13,9 +13,9 @@ import Mathlib.Topology.LocallyConstant.Basic
 /-!
 # Leafwise homotopy invariance of holonomy germs
 
-For a foliation of class at least one on a manifold modelled on a finite-dimensional real space
-without boundary, leafwise homotopic paths (`TauCeti.Foliation.IsLeafwiseHomotopy`) ending at an
-interior point of a transversal have the same holonomy germ
+For a foliation of class at least one on a manifold without boundary modelled on a
+finite-dimensional real space, leafwise homotopic paths (`TauCeti.Foliation.IsLeafwiseHomotopy`)
+ending at an interior point of a transversal have the same holonomy germ
 (`TauCeti.Foliation.IsSliding.germ_eq_of_isLeafwiseHomotopy`), so under these conditions the
 holonomy germ of a leafwise path depends only on its leafwise homotopy class.
 
@@ -129,12 +129,12 @@ private theorem IsLeafwiseHomotopy.eventually_germ_eq [FiniteDimensional ℝ E]
     hsl.eventually_apply_mem t (W.property.1.mem_nhds hW')] with z hz hz'
   exact (W.property.2.2 _ hz _ hz').1
 
-/-- **Leafwise homotopy invariance of holonomy germs.** On a manifold modelled on a
-finite-dimensional real space without boundary, let `Γ` and `Δ` slide the leafwise paths `γ`
-and `γ'` of a foliation of class at least one from `ι₀` to a transversal `ι₁`, with endpoint maps
-`h` and `g`, and let `γ` end at an interior point `ι₁ (h z₀)` of `ι₁`. If `γ` and `γ'` are leafwise
-homotopic with fixed ends, then `h` and `g` have the same germ at `z₀`: the holonomy germ of a
-leafwise path depends only on its leafwise homotopy class. -/
+/-- **Leafwise homotopy invariance of holonomy germs.** On a manifold without boundary modelled on a
+finite-dimensional real space, let `Γ` and `Δ` slide the leafwise paths `γ` and `γ'` of a foliation
+of class at least one from `ι₀` to a transversal `ι₁`, with endpoint maps `h` and `g`, and let `γ`
+end at an interior point `ι₁ (h z₀)` of `ι₁`. If `γ` and `γ'` are leafwise homotopic with fixed
+ends, then `h` and `g` have the same germ at `z₀`: the holonomy germ of a leafwise path depends only
+on its leafwise homotopy class. -/
 theorem IsSliding.germ_eq_of_isLeafwiseHomotopy [FiniteDimensional ℝ E] [BoundarylessManifold I M]
     {Ψ : ℝ → ℝ → M} (hΨ : F.IsLeafwiseHomotopy Ψ γ γ')
     (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) (hs' : F.IsSliding ι₀ ι₁ γ' z₀ V Δ g) {m : ℕ∞ω}

@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Distribution
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
-import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.Distribution.ConstantRank
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.ConstantRank
 
 /-!
 # The form induced by a nondegenerate metric along a map
@@ -91,16 +90,8 @@ theorem isContMDiffDistribution_ker_inducedForm [FiniteDimensional ℝ E'] {n : 
     ext v
     rw [mem_ker_inducedForm_iff]
     simp [φ, ContinuousLinearMap.ext_iff]
-  have hsum (y : S) : finrank ℝ (φ y).range + r = finrank ℝ E' := by
-    rw [← hr y, ← hker y, LinearMap.finrank_range_add_finrank_ker, finrank_tangentSpace]
-  have hframes := hasLocalContMDiffSubbundleFrames_ker (n := n) (r := finrank ℝ E' - r) (φ := φ)
+  simpa only [hker] using isContMDiffDistribution_ker (φ := φ)
     (fun y ↦ Bundle.contMDiffAt_bilinearForm_pullback ((g.contMDiff.of_le hn) (F y)) (hF y))
-    fun y ↦ by have := hsum y; omega
-  refine isContMDiffDistribution_iff.mpr fun y ↦ ?_
-  have hy := hasLocalContMDiffSubbundleFrames_iff.mp hframes y
-  rw [show finrank ℝ E' - (finrank ℝ E' - r) = r by have := hsum y; omega] at hy
-  obtain ⟨U, hU, hyU, X, hX, hXn⟩ := hy
-  exact ⟨U, hU, hyU, X, hXn, fun hz ↦ hX.linearIndependent hz,
-    fun {z} hz ↦ (hX.span_eq hz).trans (hker z)⟩
+    fun y ↦ by rw [hker, hr]
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

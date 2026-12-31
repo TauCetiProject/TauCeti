@@ -100,6 +100,7 @@ theorem leaf_generatorFoliation_inner_add_const_prodMk {n : ℕ∞ω} (hn : 1 �
   have hX (y : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, ℝ × E) (fun x : E ↦ (⟪e, x⟫_ℝ + c, x)) y e =
       -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ⟪e, q.2⟫_ℝ) (⟪e, y⟫_ℝ + c, y) := by
     rw [neg_gradient_fst_sub_inner, (hd y).hasMFDerivAt.mfderiv]
+    -- The tangent spaces of `E` and of `ℝ × E` are `E` and `ℝ × E` by definition.
     exact he1
   refine (Foliation.leaf_eq_image_flowOf (v := fun _ : E ↦ e)
     (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const) (fun y ↦ ?_)

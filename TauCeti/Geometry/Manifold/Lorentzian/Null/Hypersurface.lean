@@ -120,6 +120,7 @@ theorem IsNullHypersurface.comp_subtypeVal_interior [FiniteDimensional ℝ E']
   finrank_add_one := hF.finrank_add_one
   not_nondegenerate y := by
     rw [J.mfderiv_comp_subtypeVal_interior]
+    -- The tangent spaces of the interior and of `S` at `y` are both `E'` by definition.
     exact hF.not_nondegenerate y
 
 section FiniteDimensional

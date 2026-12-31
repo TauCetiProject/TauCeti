@@ -15,7 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Step
 
 Every leafwise path `γ` from a point `ι₀ z₀` to an interior point `ι₁ z₁` of a transversal
 `ι₁ : N₁ → M` has a sliding from `ι₀` to `ι₁` (`TauCeti.Foliation.exists_isSliding`), as soon as
-`ι₀` is continuous near `z₀` and `M` is modelled on a finite-dimensional space without boundary.
+`ι₀` is continuous near `z₀` and `M` is a manifold without boundary modelled on a
+finite-dimensional space.
 Together with the uniqueness of the endpoint germ
 (`TauCeti.Foliation.IsSliding.germ_eq_of_isSliding`), this attaches a holonomy germ to every such
 leafwise path ending at an interior point of a transversal.
@@ -555,12 +556,12 @@ private theorem exists_isSliding_of_isAdaptedChart
     ← hφ.apply_symm_eq hz.2]
   exact φ.left_inv (hφ.mem_source_iff.1 (σ.map_target hz.2))
 
-/-- **Existence of slidings.** On a manifold modelled on a finite-dimensional real space without
-boundary, let `γ` be a leafwise path of a foliation of class at least one, running from a point
-`ι₀ z₀` of a map `ι₀` continuous near `z₀` to an interior point `ι₁ z₁` of a transversal `ι₁`.
-Then `γ` slides from `ι₀` to `ι₁`: there is a family `Γ` of leafwise paths over an open
-neighbourhood `U` of `z₀`, jointly continuous, with `Γ z₀ = γ` on `[0, 1]`, running from `ι₀ z` to
-`ι₁ (h z)`, and `h z₀ = z₁`. The endpoint germ of such a sliding is the holonomy germ of `γ`
+/-- **Existence of slidings.** On a manifold without boundary modelled on a finite-dimensional real
+space, let `γ` be a leafwise path of a foliation of class at least one, running from a point `ι₀ z₀`
+of a map `ι₀` continuous near `z₀` to an interior point `ι₁ z₁` of a transversal `ι₁`. Then `γ`
+slides from `ι₀` to `ι₁`: there is a family `Γ` of leafwise paths over an open neighbourhood `U` of
+`z₀`, jointly continuous, with `Γ z₀ = γ` on `[0, 1]`, running from `ι₀ z` to `ι₁ (h z)`, and
+`h z₀ = z₁`. The endpoint germ of such a sliding is the holonomy germ of `γ`
 (`TauCeti.Foliation.IsSliding.germ_eq_of_isSliding`). -/
 theorem exists_isSliding [FiniteDimensional ℝ E] [BoundarylessManifold I M]
     (hγ : F.IsLeafwisePath γ) (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z)
@@ -590,8 +591,8 @@ theorem exists_isSliding [FiniteDimensional ℝ E] [BoundarylessManifold I M]
     (by linarith) (by linarith) hγφ hsl heq
   exact ⟨U, Γ, h, hs, hs.apply_eq_of_injective hι₁.injective hγ₁⟩
 
-/-- **Holonomy germs are germs of diffeomorphisms.** On a Hausdorff σ-compact manifold modelled on
-a finite-dimensional real space without boundary, let `γ` be a leafwise path of a foliation of
+/-- **Holonomy germs are germs of diffeomorphisms.** On a Hausdorff σ-compact manifold without
+boundary modelled on a finite-dimensional real space, let `γ` be a leafwise path of a foliation of
 class at least `m ≥ 1` from `ι₀ z₀` to `ι₁ z₁`, between two boundaryless `C^m` transversals `ι₀` and
 `ι₁`. Then `γ` has a sliding from `ι₀` to `ι₁` whose endpoint map sends `z₀` to `z₁` and is a `C^m`
 local diffeomorphism on its parameter set. -/
