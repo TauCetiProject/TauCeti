@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+import TauCeti.Probability.Distributions.BetaBinomial.Complement
 import TauCeti.Probability.RandomWalk.ArcsineLaw
 
 /-!
@@ -62,16 +63,9 @@ example (h : IsSimpleRandomWalk P ξ) :
 
 /-- Neither the last zero nor the time spent positive up to time `4` is odd. -/
 example (h : IsSimpleRandomWalk P ξ) (j : ℕ) :
-    P {ω | lastZero ξ 4 ω = 2 * j + 1} = 0 ∧ P {ω | timePositive ξ 4 ω = 2 * j + 1} = 0 := by
-  -- Both laws are images of a law on `ℕ` under doubling, which misses the odd numbers.
-  have hodd : (2 * · : ℕ → ℕ) ⁻¹' {2 * j + 1} = ∅ := by ext; simp; omega
-  constructor
-  · rw [(h.hasLaw_lastZero 2).measure_eq (p := (· = 2 * j + 1)) .of_discrete,
-      Measure.map_apply (measurable_const_mul 2) .of_discrete]
-    simp [hodd]
-  · rw [(h.hasLaw_timePositive 2).measure_eq (p := (· = 2 * j + 1)) .of_discrete,
-      Measure.map_apply (measurable_const_mul 2) .of_discrete]
-    simp [hodd]
+    P {ω | lastZero ξ 4 ω = 2 * j + 1} = 0 ∧ P {ω | timePositive ξ 4 ω = 2 * j + 1} = 0 :=
+  ⟨measure_mono_null (fun ω hω ↦ by simp_all) (ae_iff.1 (h.ae_even_lastZero 4)),
+    measure_mono_null (fun ω hω ↦ by simp_all) (ae_iff.1 (h.ae_even_timePositive 2))⟩
 
 /-- The last zero up to time `14` is at most `7` with probability exactly `1 / 2`. -/
 example (h : IsSimpleRandomWalk P ξ) : P {ω | lastZero ξ 14 ω ≤ 7} = 1 / 2 := by
@@ -109,6 +103,36 @@ example (h : IsSimpleRandomWalk P ξ) : P {ω | lastZero ξ 14 ω ≤ 7} = 1 / 2
   rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
   repeat rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
   norm_num [ENNReal.toReal_mul, ENNReal.toReal_div]
+
+/-- The value `1 / 2` also follows without computing any mass, from the symmetry of the discrete
+arcsine law about `7`. -/
+example (h : IsSimpleRandomWalk P ξ) :
+    P {ω | lastZero ξ 14 ω ≤ 7} = 1 / 2 := by
+  let μ := betaBinomialMeasure 7 (1 / 2) (1 / 2)
+  have : IsProbabilityMeasure μ :=
+    isProbabilityMeasure_betaBinomialMeasure (by norm_num) (by norm_num) 7
+  have hlaw : P {ω | lastZero ξ 14 ω ≤ 7} = μ (Set.Iic 3) := by
+    have hmeas := (h.hasLaw_lastZero 7).measure_eq (p := fun j ↦ j ≤ 7) (MeasurableSet.of_discrete)
+    rw [show 2 * 7 = 14 by norm_num] at hmeas
+    rw [hmeas, Measure.map_apply (measurable_const_mul 2) MeasurableSet.of_discrete]
+    congr 1
+    ext k
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_Iic]
+    omega
+  have hsymm : μ (Set.Iic 3) = μ (Set.Ioi 3) := by
+    have hmap : μ.map (fun k ↦ 7 - k) = μ := map_sub_betaBinomialMeasure 7 (1 / 2) (1 / 2)
+    refine (Measure.measure_preimage_of_map_eq_self hmap Measurable.of_discrete.aemeasurable
+      MeasurableSet.of_discrete.nullMeasurableSet).symm.trans ?_
+    congr 1
+    ext k
+    simp only [Set.mem_preimage, Set.mem_Iic, Set.mem_Ioi]
+    omega
+  have htwo : 2 * μ (Set.Iic 3) = 1 := by
+    have htot := prob_add_prob_compl (μ := μ) (s := Set.Iic 3) MeasurableSet.of_discrete
+    rw [Set.compl_Iic, ← hsymm, ← two_mul] at htot
+    exact htot
+  rw [hlaw]
+  exact (ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top).2 htwo
 
 /-- In the limit, the last zero is in the first half of the time interval with probability `1/2`. -/
 example (h : IsSimpleRandomWalk P ξ) :
