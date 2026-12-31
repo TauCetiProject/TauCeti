@@ -105,7 +105,9 @@ variable {p : ℕ} [Fact p.Prime] (K : Type*) [Field K] [ValuativeRel K] [Topolo
 
 section Smooth
 
-variable (E : Type*) [Field E]
+section CommRing
+
+variable (E : Type*) [CommRing E]
 
 /-- The normalized valuation `v_K : Kˣ → ℤ`, with values in `E`, as an additive character. -/
 def valuationAddHom : Additive Kˣ →+ E :=
@@ -125,7 +127,7 @@ theorem valuationAddHom_apply_of_isUniformizer {ϖ : Kˣ} (hϖ : IsUniformizer K
 
 variable (K E) in
 /-- The normalized valuation is a nonzero character. -/
-theorem valuationAddHom_ne_zero : valuationAddHom K E ≠ 0 := fun h ↦ by
+theorem valuationAddHom_ne_zero [Nontrivial E] : valuationAddHom K E ≠ 0 := fun h ↦ by
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer K
   simpa [valuationAddHom_apply_of_isUniformizer hϖ] using
     DFunLike.congr_fun h (Additive.ofMul ϖ)
@@ -153,7 +155,9 @@ theorem eq_smul_valuationAddHom {ψ : Additive Kˣ →+ E}
   rw [AddMonoidHom.smul_apply, ← ofMul_toMul x, valuationAddHom_apply, smul_eq_mul]
   simpa [zsmul_eq_mul, mul_comm] using congrArg Multiplicative.toAdd h
 
-variable [CharZero E]
+end CommRing
+
+variable {K} {E : Type*} [Field E] [CharZero E]
 
 /-- A smooth character vanishes on the compact group `U(K,0)`: its values there form a finite
 additive subgroup of `E`, which is trivial in characteristic zero. -/
@@ -398,12 +402,14 @@ variable [FinitePadicExtension K p] (E : Type*) [CommRing E] [Nontrivial E] [Alg
 
 variable (p) in
 include p in
-/-- Not every continuous character of `Kˣ` is smooth: since the smooth line is a proper subspace of
-the `(1 + [K : ℚ_p])`-dimensional space of continuous `ℚ_p`-valued characters, some continuous
-`ℚ_p`-valued character is not locally constant, and composing it with the injection `ℚ_p → E`
-keeps it so. -/
+/-- **Not every continuous character of `Kˣ` is smooth.** For every nontrivial commutative
+`ℚ_p`-algebra `E` with continuous `ℚ_p`-scalar multiplication, some continuous additive character
+`Kˣ → E` is not smooth, that is, not locally constant. -/
 theorem exists_continuous_not_isLocallyConstant_units :
     ∃ ψ : Additive Kˣ →+ E, Continuous ψ ∧ ¬IsLocallyConstant ψ := by
+  -- The smooth line is a proper subspace of the `(1 + [K : ℚ_p])`-dimensional space of continuous
+  -- `ℚ_p`-valued characters, so some continuous `ℚ_p`-valued character is not locally constant;
+  -- composing it with the injection `ℚ_p → E` keeps it so.
   have hlt : locallyConstantAddHom (Additive Kˣ) ℚ_[p] ℚ_[p] <
       continuousAddHom (Additive Kˣ) ℚ_[p] ℚ_[p] := by
     refine lt_of_le_of_ne (locallyConstantAddHom_le_continuousAddHom _ _ _) fun h ↦ ?_

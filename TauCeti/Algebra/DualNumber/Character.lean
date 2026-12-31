@@ -23,7 +23,9 @@ that reduces to `δ` modulo `ε`. For an additive character `ψ : G → R`, the 
 form for a unique `ψ` (`MonoidHom.dualNumberDeformationEquiv`). So the first-order deformations
 of `δ` are parametrized by the additive characters `Hom(G, R)`, the tangent space of the
 deformation problem of `δ`. Products of deformations add the parameters
-(`MonoidHom.dualNumberDeformation_mul_dualNumberDeformation`), and the coefficient change
+(`MonoidHom.dualNumberDeformation_mul_dualNumberDeformation`), inverses negate them
+(`MonoidHom.inv_dualNumberDeformation`), restriction along `H →* G` restricts them
+(`MonoidHom.dualNumberDeformation_comp`), and the coefficient change
 `ε ↦ c ε` multiplies them by `c` (`MonoidHom.unitsMap_map_comp_dualNumberDeformation`).
 Restricting `ψ` and the deformation by matching conditions gives
 `MonoidHom.dualNumberDeformationSubtypeEquiv`.
@@ -124,16 +126,51 @@ theorem dualNumberDeformation_mul_dualNumberDeformation (δ δ' : G →* Rˣ)
     (ψ ψ' : Additive G →+ R) :
     δ.dualNumberDeformation ψ * δ'.dualNumberDeformation ψ' =
       (δ * δ').dualNumberDeformation (ψ + ψ') := by
-  rw [dualNumberDeformation, dualNumberDeformation, dualNumberDeformation, ← MonoidHom.comp_mul]
-  congr 1
+  -- Under the splitting of `R[ε]ˣ`, both sides are the pair `(δ δ', ψ + ψ')`.
+  ext g : 1
+  apply (dualNumberUnitsMulEquiv R).injective
+  simp only [mul_apply, map_mul, dualNumberUnitsMulEquiv_dualNumberDeformation_apply,
+    Prod.mk_mul_mk, add_apply, ofAdd_add]
 
 /-- The trivial deformation of a scalar unit character, multiplied by `δ (1 + ε ψ)`, gives the
 deformation of the product in the same direction. -/
+@[simp]
 theorem unitsMap_algebraMap_comp_mul_dualNumberDeformation (χ δ : G →* Rˣ)
     (ψ : Additive G →+ R) :
     (Units.map (algebraMap R (DualNumber R) : R →* DualNumber R)).comp χ *
         δ.dualNumberDeformation ψ = (χ * δ).dualNumberDeformation ψ := by
   rw [← dualNumberDeformation_zero, dualNumberDeformation_mul_dualNumberDeformation, zero_add]
+
+/-- `δ (1 + ε ψ)`, multiplied by the trivial deformation of a scalar unit character, gives the
+deformation of the product in the same direction. -/
+@[simp]
+theorem dualNumberDeformation_mul_unitsMap_algebraMap_comp (δ χ : G →* Rˣ)
+    (ψ : Additive G →+ R) :
+    δ.dualNumberDeformation ψ *
+        (Units.map (algebraMap R (DualNumber R) : R →* DualNumber R)).comp χ =
+      (δ * χ).dualNumberDeformation ψ := by
+  rw [← dualNumberDeformation_zero, dualNumberDeformation_mul_dualNumberDeformation, add_zero]
+
+/-- The inverse of `δ (1 + ε ψ)` is `δ⁻¹ (1 - ε ψ)`. -/
+@[simp]
+theorem inv_dualNumberDeformation (δ : G →* Rˣ) (ψ : Additive G →+ R) :
+    (δ.dualNumberDeformation ψ)⁻¹ = δ⁻¹.dualNumberDeformation (-ψ) := by
+  -- Under the splitting of `R[ε]ˣ`, both sides are the pair `(δ⁻¹, -ψ)`.
+  ext g : 1
+  apply (dualNumberUnitsMulEquiv R).injective
+  simp only [inv_apply, map_inv, dualNumberUnitsMulEquiv_dualNumberDeformation_apply,
+    Prod.inv_mk, neg_apply, ofAdd_neg]
+
+/-- Restricting `δ (1 + ε ψ)` along a homomorphism `f : H →* G` gives the deformation of the
+restricted character in the restricted direction. -/
+@[simp]
+theorem dualNumberDeformation_comp {H : Type*} [MulOneClass H] (δ : G →* Rˣ)
+    (ψ : Additive G →+ R) (f : H →* G) :
+    (δ.dualNumberDeformation ψ).comp f =
+      (δ.comp f).dualNumberDeformation (ψ.comp (MonoidHom.toAdditive f)) := by
+  ext h : 1
+  apply (dualNumberUnitsMulEquiv R).injective
+  simp
 
 /-- The coefficient change `R[ε] → R[ε]` induced by an `R`-linear map `f : R → R` (for instance
 `ε ↦ c ε`) carries `δ (1 + ε ψ)` to `δ (1 + ε f(ψ))`. -/
@@ -163,10 +200,12 @@ theorem exists_dualNumberDeformation_eq (δ' : G →* (DualNumber R)ˣ) :
 @[simp]
 theorem dualNumberDeformation_inj {δ δ' : G →* Rˣ} {ψ ψ' : Additive G →+ R} :
     δ.dualNumberDeformation ψ = δ'.dualNumberDeformation ψ' ↔ δ = δ' ∧ ψ = ψ' := by
-  rw [dualNumberDeformation, dualNumberDeformation,
-    MonoidHom.cancel_left (dualNumberUnitsMulEquiv R).symm.injective,
-    ← DFunLike.coe_fn_eq (f := δ.prod _), MonoidHom.coe_prod, MonoidHom.coe_prod, Function.prod_inj,
-    DFunLike.coe_fn_eq, DFunLike.coe_fn_eq, AddMonoidHom.toMultiplicativeRight.injective.eq_iff]
+  refine ⟨fun h ↦ ?_, fun ⟨hδ, hψ⟩ ↦ hδ ▸ hψ ▸ rfl⟩
+  -- The splitting of `R[ε]ˣ` sends `δ (1 + ε ψ)` to the pair `(δ, ψ)`.
+  have h' (g : G) := congrArg (dualNumberUnitsMulEquiv R) (DFunLike.congr_fun h g)
+  simp only [dualNumberUnitsMulEquiv_dualNumberDeformation_apply, Prod.mk.injEq,
+    EmbeddingLike.apply_eq_iff_eq] at h'
+  exact ⟨MonoidHom.ext fun g ↦ (h' g).1, AddMonoidHom.ext fun x ↦ (h' x.toMul).2⟩
 
 /-- For fixed `δ`, the deformation `δ (1 + ε ψ)` determines `ψ`. -/
 theorem dualNumberDeformation_injective (δ : G →* Rˣ) :

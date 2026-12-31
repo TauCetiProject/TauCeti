@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Instances.TrivSqZeroExt
 public import TauCeti.Algebra.DualNumber.Character
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Submodule
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+public import TauCeti.Topology.Instances.TrivSqZeroExt
 
 /-!
 # Continuous and smooth first-order deformations of characters
@@ -102,9 +102,8 @@ theorem continuous_dualNumberDeformation_iff [ContinuousMul R] {δ : G →* Rˣ}
     have hψ' : Continuous fun g : G ↦ ψ (Additive.ofMul g) := hψ.comp continuous_ofMul
     have hδinv : Continuous fun g ↦ (((δ g)⁻¹ : Rˣ) : R) := Units.continuous_coe_inv.comp hδ
     -- Both `δ (1 + ε ψ) = (δ, δ ψ)` and its inverse `(δ⁻¹, -δ⁻¹ ψ)` are continuous coordinatewise.
-    refine Units.continuous_iff.2 ⟨continuous_inf_rng.2 ⟨continuous_induced_rng.2 ?_,
-      continuous_induced_rng.2 ?_⟩, continuous_inf_rng.2 ⟨continuous_induced_rng.2 ?_,
-      continuous_induced_rng.2 ?_⟩⟩
+    refine Units.continuous_iff.2 ⟨TrivSqZeroExt.continuous_iff.2 ⟨?_, ?_⟩,
+      TrivSqZeroExt.continuous_iff.2 ⟨?_, ?_⟩⟩
     · simpa [Function.comp_def] using Units.continuous_val.comp hδ
     · exact ((Units.continuous_val.comp hδ).mul hψ').congr fun g ↦ by simp
     · simpa [Function.comp_def, dualNumberDeformation_apply, algebraMap_eq_inl] using hδinv
