@@ -47,8 +47,8 @@ topology.
   R. Taylor and J. Thorne, *Potential automorphy over CM fields*, Ann. of Math. 197 (2023),
   §2.1.9, for the monoid of positive elements of a Levi subgroup.
 * A. Caraiani and J. Newton, *On the modularity of elliptic curves over imaginary quadratic
-  fields*, Lemma 2.1.15 (3), for the product formula on the positive parahoric monoid of `GLₙ`. This
-  file generalizes the double coset argument of its formalization in
+  fields*, Lemma 2.1.15 (3), for the product formula on the positive parahoric monoid of `GLₙ`. The
+  argument here is the one for that lemma, and the case of `GLₙ` is deduced from this file in
   `TauCeti.NumberTheory.HeckeRing.GLn.PositiveParahoric`.
 -/
 
@@ -92,8 +92,8 @@ theorem mem_contractingSubmonoid_iff :
 theorem inf_normalizer_le_contractingSubmonoid :
     (K ⊓ normalizer (N : Set G)).toSubmonoid ≤ contractingSubmonoid K N := by
   rintro t ⟨htK : t ∈ K, htN⟩
-  exact ⟨htN, fun _ hu ↦ mul_mem (mul_mem htK hu.1) (inv_mem htK), fun _ hk ↦
-    ⟨1, one_mem _, by simpa using mul_mem (mul_mem (inv_mem htK) hk) htK⟩⟩
+  exact mem_contractingSubmonoid_iff.mpr ⟨htN, fun _ hu ↦ mul_mem (mul_mem htK hu.1) (inv_mem htK),
+    fun _ hk ↦ ⟨1, one_mem _, by simpa using mul_mem (mul_mem (inv_mem htK) hk) htK⟩⟩
 
 /-- For `N = 1`, the contracting elements are the `t` with `t⁻¹ K t ⊆ K`. -/
 @[simp]
@@ -127,7 +127,7 @@ open Subgroup
 theorem exists_eq_mul_mul_of_mem_contractingSubmonoid (ht : t ∈ contractingSubmonoid K N) {y : G}
     (hy : y ∈ doubleCoset t K K) : ∃ u ∈ K ⊓ N, ∃ k ∈ K, y = u * t * k := by
   obtain ⟨k₁, hk₁, k₂, hk₂, rfl⟩ := mem_doubleCoset.mp hy
-  obtain ⟨u, hu, h⟩ := ht.2.2 k₁ hk₁
+  obtain ⟨u, hu, h⟩ := (mem_contractingSubmonoid_iff.mp ht).2.2 k₁ hk₁
   exact ⟨u, hu, t⁻¹ * (u⁻¹ * k₁) * t * k₂, mul_mem h hk₂, by group⟩
 
 /-- **The product of the double cosets of contracting elements is exact.** If `s` and `t` are
@@ -140,14 +140,17 @@ theorem IsExactMul.of_mem_contractingSubmonoid (hs : s ∈ contractingSubmonoid 
     obtain ⟨k₁, hk₁, k₂, hk₂, rfl⟩ := mem_doubleCoset.mp hy
     obtain ⟨u, hu, k, hk, h⟩ :=
       exists_eq_mul_mul_of_mem_contractingSubmonoid ht ((mul_mem_doubleCoset_iff hk₂).mpr hz)
-    refine mem_doubleCoset.mpr ⟨k₁ * (s * u * s⁻¹), mul_mem hk₁ (hs.2.1 u hu), k, hk, ?_⟩
+    refine mem_doubleCoset.mpr ⟨k₁ * (s * u * s⁻¹), mul_mem hk₁
+      ((mem_contractingSubmonoid_iff.mp hs).2.1 u hu), k, hk, ?_⟩
     calc k₁ * s * k₂ * z = k₁ * s * (k₂ * z) := by group
       _ = _ := by rw [h]; group
   conj_mem x hx hxt := by
+    obtain ⟨hsN, -, hsK⟩ := mem_contractingSubmonoid_iff.mp hs
+    obtain ⟨htN, htK, -⟩ := mem_contractingSubmonoid_iff.mp ht
     -- Write `x = u k` with `u ∈ K ∩ N` and `s⁻¹ k s ∈ K`. It remains to show `n = s⁻¹ u s ∈ K`.
-    obtain ⟨u, hu, hk⟩ := hs.2.2 x hx
+    obtain ⟨u, hu, hk⟩ := hsK x hx
     set n := s⁻¹ * u * s with hn
-    have hnN : n ∈ N := (mem_normalizer_iff''.mp hs.1 u).mp hu.2
+    have hnN : n ∈ N := (mem_normalizer_iff''.mp hsN u).mp hu.2
     suffices hnK : n ∈ K by
       convert mul_mem hnK hk using 1
       rw [hn]
@@ -165,7 +168,7 @@ theorem IsExactMul.of_mem_contractingSubmonoid (hs : s ∈ contractingSubmonoid 
     have hr'' : r' = t⁻¹ * (w'⁻¹ * n * w) * t := by
       calc r' = t⁻¹ * w'⁻¹ * (w' * t * r') := by group
         _ = _ := by rw [← hwr']; group
-    have hK := ht.2.1 r' ⟨hr', hr'' ▸ (mem_normalizer_iff''.mp ht.1 _).mp
+    have hK := htK r' ⟨hr', hr'' ▸ (mem_normalizer_iff''.mp htN _).mp
       (mul_mem (mul_mem (inv_mem hw'.2) hnN) hw.2)⟩
     convert mul_mem (mul_mem (mem_inf.mp hw').1 hK) (inv_mem (mem_inf.mp hw).1) using 1
     rw [hr'']

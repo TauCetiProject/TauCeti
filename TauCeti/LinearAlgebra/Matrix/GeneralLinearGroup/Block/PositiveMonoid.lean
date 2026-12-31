@@ -269,14 +269,14 @@ theorem mem_positiveCocharacterSubmonoid_iff {g : GL I L} :
 cocharacters. -/
 theorem blockCocharacter_mem_positiveCocharacterSubmonoid (ϖ : Lˣ) {a : β → ℤ} (ha : Antitone a) :
     blockCocharacter b ϖ a ∈ positiveCocharacterSubmonoid b ϖ :=
-  ⟨a, ha, rfl⟩
+  mem_positiveCocharacterSubmonoid_iff.mpr ⟨a, ha, rfl⟩
 
 /-- The values of positive cocharacters commute. -/
 theorem commute_of_mem_positiveCocharacterSubmonoid {g h : GL I L}
     (hg : g ∈ positiveCocharacterSubmonoid b ϖ) (hh : h ∈ positiveCocharacterSubmonoid b ϖ) :
     Commute g h := by
-  obtain ⟨a, -, rfl⟩ := hg
-  obtain ⟨a', -, rfl⟩ := hh
+  obtain ⟨a, -, rfl⟩ := mem_positiveCocharacterSubmonoid_iff.mp hg
+  obtain ⟨a', -, rfl⟩ := mem_positiveCocharacterSubmonoid_iff.mp hh
   exact commute_blockCocharacter (blockCocharacter_mem_leviSubgroup ϖ a') ϖ a
 
 variable (b ϖ) in

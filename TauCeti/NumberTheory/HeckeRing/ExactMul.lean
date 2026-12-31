@@ -42,8 +42,8 @@ This applies to the elements contracting for `K` and an auxiliary subgroup `N`
 * [G. Shimura, *Introduction to the arithmetic theory of automorphic functions*][shimura1971],
   §3.1, for the multiplicities.
 * A. Caraiani and J. Newton, *On the modularity of elliptic curves over imaginary quadratic
-  fields*, Lemma 2.1.15 (3), for the product formula on the positive parahoric monoid of `GLₙ`. This
-  file generalizes the multiplicity one argument of its formalization in
+  fields*, Lemma 2.1.15 (3), for the product formula on the positive parahoric monoid of `GLₙ`. The
+  argument here is the one for that lemma, and the case of `GLₙ` is deduced from this file in
   `TauCeti.NumberTheory.HeckeRing.GLn.PositiveParahoric`.
 -/
 
