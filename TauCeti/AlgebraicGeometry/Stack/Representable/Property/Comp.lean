@@ -29,6 +29,8 @@ algebraic spaces.
   tested on the base changes to schemes.
 * `StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace`:
   for a morphism of algebraic spaces, the representable property `P` is `P`.
+* `StackInGroupoids.representableProperty_locallyOfFiniteTypeSpace_ofSheafMap_yoneda_map_iff`:
+  a morphism of schemes is locally of finite type exactly when it is so as a morphism of stacks.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.comp`: stability under composition.
 
 ## References
@@ -38,7 +40,7 @@ algebraic spaces.
 
 public section
 
-open CategoryTheory Bicategory
+open CategoryTheory Bicategory MorphismProperty
 open scoped Pseudofunctor.StrongTrans
 
 namespace TauCeti.AlgebraicGeometry
@@ -60,16 +62,8 @@ theorem representableProperty_iff_forall_fst {f : X ⟶ Y} :
     ⟨(isRepresentableBySpaces_iff _).2 fun T y ↦
       (h y).isRepresentableBySpaces.isRepresentableBySpace (isRepresentableBySpace_ofScheme T),
     fun T y F φ α hφ hα ↦ ?_⟩⟩
-  -- A presentation `φ` of `T ×_Y X` gives the presentation `s` of its base change along `𝟙 T`,
-  -- with the same projection to `T`.
-  let q := twoFiberProduct.fst.{u + 1, u} y f
-  let s := twoFiberProduct.lift.{u + 1, u} (𝟙 _) q (φ ≫ q) φ (ρ_ _)
-  have hs (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (s.app S).toFunctor.IsEquivalence :=
-    Pseudofunctor.StrongTrans.isEquivalence_app_of_comp_iso s (twoFiberProduct.snd.{u + 1, u} _ q)
-      (twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _) S
-  -- Isomorphic morphisms to the stack of a scheme are equal, since its fibres are discrete.
-  exact (h y).prop (𝟙 _) s α (hα ▸ Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
-    (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _))
+  exact StackInGroupoids.prop_hom_of_representableProperty_ofSheafMap
+    ((representableProperty_iff_of_sourceEquiv φ (eqToIso hα.symm)).2 (h y))
 
 section Comp
 
@@ -85,6 +79,16 @@ theorem StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpac
   rw [representableProperty_ofSheafMap_iff, Spaces.IsTestedOnSchemes.iff_forall_pullback_snd P _ hG]
   exact ⟨fun h _ t ↦ (h t).2, fun h T t ↦ ⟨Spaces.isAlgebraicSpace_pullback hF (.yoneda_obj T)
     hG.isSheaf hG.representableDiagonal _ _, h t⟩⟩
+
+/-- A morphism of schemes is locally of finite type exactly when the morphism of stacks it induces
+is. -/
+@[simp]
+theorem StackInGroupoids.representableProperty_locallyOfFiniteTypeSpace_ofSheafMap_yoneda_map_iff
+    {U V : Scheme.{u}} (g : V ⟶ U) :
+    RepresentableProperty Spaces.LocallyOfFiniteTypeSpace
+      (ofSheafMap (Scheme.fppfTopology.yoneda.map g)) ↔ LocallyOfFiniteType g :=
+  (representableProperty_ofSheafMap_iff_of_isAlgebraicSpace (.yoneda_obj V) (.yoneda_obj U) _).trans
+    Spaces.LocallyOfFiniteTypeSpace.yoneda_map_iff
 
 variable [P.IsStableUnderComposition]
 

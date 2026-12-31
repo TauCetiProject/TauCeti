@@ -35,7 +35,7 @@ We transport `TauCeti.NonabelianH1.Cocycle.ofTwistEquiv` and
 
 * `TauCeti.PureInnerTwist.h1Equiv_mk`: the bijection on the class of a cocycle.
 * `TauCeti.PureInnerTwist.h1Equiv_one`: the base point goes to the class of the pure inner twist.
-* `TauCeti.PureInnerTwist.Hom.h1Equiv_map`: compatibility with isomorphisms of pure inner twists.
+* `TauCeti.RigidInnerTwist.Hom.h1Equiv_map`: compatibility with isomorphisms of pure inner twists.
 
 ## References
 
@@ -151,7 +151,7 @@ variable {P} {Q : PureInnerTwist H L}
 
 /-- An isomorphism `(f, g)` of pure inner twists carries the twist bijection of the source to the
 one of the target: it is `f` on `H¹(Gal(L/k), G'(L))`. -/
-theorem Hom.h1Equiv_map (a : Hom P Q)
+theorem _root_.TauCeti.RigidInnerTwist.Hom.h1Equiv_map (a : RigidInnerTwist.Hom P Q)
     (c : NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k P.form L)) :
     Q.h1Equiv (NonabelianH1.map (.id _) (GaloisPoints.map L a.iso.hom.hom)
       (fun σ x ↦ GaloisPoints.map_smul _ σ x) c) = P.h1Equiv c := by

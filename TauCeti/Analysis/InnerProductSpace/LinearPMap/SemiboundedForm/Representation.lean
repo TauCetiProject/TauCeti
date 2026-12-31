@@ -43,7 +43,7 @@ operator is not closed and represents the same operator.
 * T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapter VI, §2.1,
   Theorems 2.1 and 2.7.
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3,
-  Theorem 2.13.
+  Theorem 2.14.
 -/
 
 public section

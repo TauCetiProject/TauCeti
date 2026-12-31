@@ -60,10 +60,7 @@ theorem exists_mem_inertiaSubgroup_cyclotomicCharacter_eq
     ∃ σ ∈ (A.inertiaSubgroup ℚ).map (A.decompositionSubgroup ℚ).subtype,
       cyclotomicCharacter (AlgebraicClosure ℚ) ℓ σ.toRingEquiv = u := by
   -- `A` lies over the prime `v` of `ℚ` containing `ℓ`, and is pulled back along some `e`
-  obtain ⟨v, hv⟩ := A.exists_liesOver (K := ℚ)
-    ⟨(ℓ : ℚ), Nat.cast_ne_zero.2 hℓ.out.ne_zero, by rwa [map_natCast]⟩
-  have hℓv : (ℓ : 𝓞 ℚ) ∈ v.asIdeal :=
-    (A.liesOver_iff.1 hv _).1 (by rw [map_natCast]; exact A.mem_nonunits_iff.2 hA)
+  obtain ⟨v, hv, hℓv⟩ := A.exists_liesOver_of_valuation_natCast_lt_one (K := ℚ) hℓ.out.ne_zero hA
   obtain ⟨e, rfl⟩ := hv.exists_comap_integerValuationSubring_eq ℓ hℓv
   -- The local statement. It is about `Field.absoluteGaloisGroup ℚ_[ℓ]`, which is the automorphism
   -- group `PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ` only by unfolding its definition. This type

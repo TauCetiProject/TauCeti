@@ -104,10 +104,7 @@ theorem apply_ofMatrix_one (hF : IsLocalPrice v W F) {a b : X} (hab : a ≠ b) {
     (hq : q ≠ 0) :
     F {a, b} (ofMatrix hab (1 : Matrix (Fin q) (Fin q) K)) =
       ((W {a, b} * Real.logb 2 q : ℝ) : WithBot ℝ) := by
-  have hd : (ofMatrix hab (1 : Matrix (Fin q) (Fin q) K)).dim = fun _ => q :=
-    funext fun s => by simp [dim_ofMatrix]
-  rw [ofMatrix_eq_diagonal hab (Matrix.isRectDiag_iff_isDiag.2 Matrix.isDiag_one), hd,
-    Matrix.rectDiag_eq_diag, Matrix.diag_one]
+  rw [← Matrix.diagonal_one, ofMatrix_diagonal]
   exact hF.apply_diagonal_one (Finset.insert_nonempty _ _) hq
 
 /-- **Moving a leg.** Let `a` and `b` be sites of `S`. Moving a leg of dimension `q` of a tensor

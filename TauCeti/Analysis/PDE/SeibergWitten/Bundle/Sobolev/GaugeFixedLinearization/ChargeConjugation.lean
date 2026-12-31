@@ -61,6 +61,8 @@ Seiberg–Witten invariants. For connected `X` it is `(-1) ^ ((1 - b₁ + b₂�
   conjugation of deformations of direct sums.
 * `TauCeti.SpinCStructure.neg_one_pow_smul_map_gaugeFixedLinearizationOrientation`: the conjugation
   sign.
+* `TauCeti.SpinCStructure.detLineSign_gaugeFixedLinearizationOrientation_chargeConj`: the
+  conjugation sign for determinant signs.
 
 ## References
 
@@ -451,6 +453,35 @@ theorem neg_one_pow_smul_map_gaugeFixedLinearizationOrientation (ψ : Γ(W⁺))
   · exact s.finrank_ker_sobolevAbelianDeformationL hs P₁ P₃ om hom h.le
   · exact s.finrank_quotient_range_sobolevAbelianDeformationL hs P₁ P₃ om hom h
   · exact hk
+
+include hom in
+/-- **The conjugation sign for determinant signs.** Let `x ≠ 0` be an element of the determinant
+line of `T θ = (2 div θ♯, d⁺θ)`. At `(Ā, Θ ψ)`, for the charge conjugate structure and the image of
+`x`, the determinant sign of the gauge-fixed linearization is `(-1) ^ ((b₀ - b₁ + b₂⁺) / 2)` times
+its determinant sign at `(A, ψ)` for `x`. Both signs are `0` when the linearization is not
+invertible. -/
+theorem detLineSign_gaugeFixedLinearizationOrientation_chargeConj (ψ : Γ(W⁺))
+    (h : t + (1 : ℕ) = r)
+    {x : (s.sobolevAbelianDeformationL hs P₁ P₃ h.le).detLine} (hx : x ≠ 0) :
+    ((s.chargeConj.gaugeFixedLinearizationOrientation
+        (s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs) P₁ P₂' P₃' P₄'
+        (s.isConnectionForm_conjDetConnection hA')
+        (s.halfSpinorSectionChargeConjEquiv I₀ hρ hρ' j hj (map_one _) ψ) h
+        (x := s.abelianDeformationDetLineChargeConjEquiv P₁ P₃ P₃' hs h.le x)
+        ((LinearEquiv.map_ne_zero_iff _).2 hx)).detLineSign : ℤ) =
+      ((finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) X 0) -
+          finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) X 1) +
+          finrank ℝ ((harmonicForms om (show 2 + 2 = 2 + 2 from rfl)).comap
+            (SmoothForm.selfDualForms om).subtype) : ℤ) / 2).negOnePow *
+        (s.gaugeFixedLinearizationOrientation hs P₁ P₂ P₃ P₄ hA' ψ h hx).detLineSign := by
+  rw [abelianDeformationDetLineChargeConjEquiv_def, gaugeFixedLinearizationOrientation_def,
+    gaugeFixedLinearizationOrientation_def, sub_add_eq_add_sub, ← Nat.cast_add]
+  -- The conclusion is unified first, which identifies the instances on the Sobolev spaces.
+  apply SeibergWitten.detLineSign_splitDetLineOrientation_eq_negOnePow_mul
+  · exact s.isConjugateIntertwiner_sobolevDiracL j hj P₂ P₂' P₄ P₄' hs hA' (by exact_mod_cast h.le)
+  · exact s.isConjugation_sobolevGaugeFixedLinearizationL j hj P₁ P₂ P₂' P₃ P₃' P₄ P₄' hs hA' ψ h.le
+  · exact s.finrank_ker_sobolevAbelianDeformationL hs P₁ P₃ om hom h.le
+  · exact s.finrank_quotient_range_sobolevAbelianDeformationL hs P₁ P₃ om hom h
 
 include hom in
 /-- **The conjugation sign of the determinant line on a connected four-manifold** is

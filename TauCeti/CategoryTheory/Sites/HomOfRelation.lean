@@ -7,13 +7,12 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Sites.Canonical
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 import TauCeti.CategoryTheory.Sites.Canonical
 
 /-!
 # Homomorphisms of group objects from locally total relations
 
-Let `A`, `B`, `W` be group objects of a cartesian monoidal category with a subcanonical topology,
+Let `A`, `W` be groups and `B` a monoid in a cartesian monoidal category with subcanonical topology,
 and `f : W ⟶ B` a homomorphism. A relation `R` between the points of `W` and of `A`, stable under
 pull-back and quotients, whose only points related to `1` are killed by `f`, defines a homomorphism
 `F : A ⟶ B` with `y ≫ F = x ≫ f` whenever `R x y`, as soon as every member of a covering sieve of
@@ -40,10 +39,10 @@ universe v u
 namespace CategoryTheory.GrothendieckTopology
 
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] {J : GrothendieckTopology C}
-  [J.Subcanonical] {A B W : C} [GrpObj A] [GrpObj B] [GrpObj W]
+  [J.Subcanonical] {A B W : C} [GrpObj A] [MonObj B] [GrpObj W]
 
-/-- **Homomorphisms from a locally total relation.** Let `f : W ⟶ B` be a homomorphism of group
-objects, and `R` a relation between the points of `W` and of `A` with values in the same object,
+/-- **Homomorphisms from a locally total relation.** Let `f : W ⟶ B` be a monoid homomorphism,
+and `R` a relation between the points of `W` and of `A` with values in the same object,
 stable under pull-back and under quotients, such that `x ≫ f = 1` whenever `x` is related to `1`. If
 every member of a covering sieve of `A`, for a subcanonical topology, is related to some point of
 `W`, then there is a homomorphism `F : A ⟶ B` with `y ≫ F = x ≫ f` whenever `x` is related to
@@ -67,7 +66,9 @@ theorem exists_isMonHom_of_rel (f : W ⟶ B) [IsMonHom f]
   have same_value {T : C} (x x' : T ⟶ W) (y : T ⟶ A) (hx : R x y) (hx' : R x' y) :
       x ≫ f = x' ≫ f := by
     have h_one : R (x / x') 1 := by simpa using h_div hx hx'
-    rw [← div_eq_one, ← GrpObj.div_comp, h_ker _ h_one]
+    calc x ≫ f
+      _ = (x / x' * x') ≫ f := by rw [div_mul_cancel]
+      _ = x' ≫ f := by rw [mul_comp, h_ker _ h_one, _root_.one_mul]
   -- The values `hy.choose ≫ f` form a compatible family on `D`.
   let values : Presieve.FamilyOfElements (CategoryTheory.yoneda.obj B) D.arrows :=
     fun _ _ hy ↦ hy.choose ≫ f
@@ -81,7 +82,12 @@ theorem exists_isMonHom_of_rel (f : W ⟶ B) [IsMonHom f]
   have hF_spec (T : C) (x : T ⟶ W) (y : T ⟶ A) (hxy : R x y) : y ≫ F = x ≫ f := by
     have hy : ∃ x, R x y := ⟨x, hxy⟩
     exact (hF T y hy).trans (same_value _ x y hy.choose_spec hxy)
-  refine ⟨F, (isMonHom_iff_mul_hom F).2 ?_, hF_spec⟩
+  have hunit : η[A] ≫ F = η[B] := by
+    apply hom_ext_of_mem (J.pullback_stable η[A] hD)
+    rintro T a ⟨x, hx⟩
+    rw [← Category.assoc, hF_spec T x _ hx, MonObj.one_eq_one B, comp_one]
+    exact h_ker x (by simpa only [MonObj.one_eq_one A, comp_one] using hx)
+  refine ⟨F, ⟨hunit, ?_⟩, hF_spec⟩
   rw [MonObj.mul_eq_mul, MonObj.mul_eq_mul, MonObj.comp_mul, tensorHom_fst, tensorHom_snd]
   -- Multiplicativity on the projections `p`, `q` is local on `A ⊗ A`: test it on the points at
   -- which `p * q` is related to some `x` and `q` to some `x'`; there `p` is related to `x / x'`.
@@ -91,7 +97,7 @@ theorem exists_isMonHom_of_rel (f : W ⟶ B) [IsMonHom f]
   have h_quot : R (x / x') (a ≫ fst A A) := by simpa [comp_mul] using h_div hx hx'
   calc a ≫ (fst A A * snd A A) ≫ F
     _ = x ≫ f := by rw [← Category.assoc, hF_spec T x _ hx]
-    _ = (x / x') ≫ f * x' ≫ f := by rw [GrpObj.div_comp, div_mul_cancel]
+    _ = (x / x') ≫ f * x' ≫ f := by rw [← MonObj.mul_comp, div_mul_cancel]
     _ = a ≫ (fst A A ≫ F * snd A A ≫ F) := by
       rw [← hF_spec T _ _ h_quot, ← hF_spec T _ _ hx', comp_mul, Category.assoc, Category.assoc]
 
