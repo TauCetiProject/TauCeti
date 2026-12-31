@@ -25,8 +25,9 @@ infinite for every `α` otherwise.
 ## Main results
 
 * `MeasureTheory.Measure.tendsto_radiusTail_atTop`: the tail moment tends to `0` when the moment is
-  finite; `MeasureTheory.Measure.exists_mul_radiusTail_le`: every finite multiple of it is then
-  small at some threshold.
+  finite; `MeasureTheory.Measure.tendsto_radiusTail_atTop_of_ne_top`: finiteness of the tail moment
+  at some threshold is enough; `MeasureTheory.Measure.exists_mul_radiusTail_le`: when the moment is
+  finite, every finite multiple of the tail moment is small at some threshold.
 * `MeasureTheory.Measure.radiusTail_eq_top`: the tail moment is infinite at every threshold when the
   moment of a finite radius law is infinite.
 -/
@@ -55,6 +56,14 @@ theorem tendsto_radiusTail_atTop {ν : Measure ℝ} {d : ℕ}
     (h : ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν ≠ ∞) : Tendsto (ν.radiusTail d) atTop (𝓝 0) := by
   simp only [funext (radiusTail_def ν d)]
   exact TauCeti.tendsto_setLIntegral_Ici_atTop h
+
+/-- The tail moment tends to `0` as the threshold grows, when it is finite at some threshold. -/
+theorem tendsto_radiusTail_atTop_of_ne_top {ν : Measure ℝ} {d : ℕ} {a : ℝ}
+    (h : ν.radiusTail d a ≠ ∞) : Tendsto (ν.radiusTail d) atTop (𝓝 0) := by
+  refine (tendsto_radiusTail_atTop (ν := ν.restrict (Ici a)) (d := d) h).congr' ?_
+  filter_upwards [eventually_ge_atTop a] with α hα
+  rw [radiusTail_def, radiusTail_def, Measure.restrict_restrict measurableSet_Ici,
+    inter_eq_left.2 (Ici_subset_Ici.2 hα)]
 
 /-- When the whole moment is finite, every finite multiple of the tail moment is at most a given
 `δ ≠ 0` at some threshold, and so at every larger one by `radiusTail_antitone`. -/

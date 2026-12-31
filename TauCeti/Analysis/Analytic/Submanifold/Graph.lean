@@ -182,7 +182,7 @@ theorem IsAnalyticSubmanifold.graph (hS : IsAnalyticSubmanifold d S)
     -- The permutation's inverse acts by precomposition; unfold it to read the coordinates.
     change (∀ i : Fin (n + 1), d ≤ i.val →
       q w (Equiv.swap 0 ⟨d, by omega⟩ i) = 0) ↔ _
-    rw [hformula, forall_cons_swap_eq_zero_iff hS.le, sub_eq_zero, ← he.mem_iff hw']
+    rw [hformula, forall_cons_swap_iff (P := (· = 0)) hS.le, sub_eq_zero, ← he.mem_iff hw']
     have hfg' (hx : Fin.tail w ∈ S) : f (Fin.tail w) = g (Fin.tail w) :=
       hfg ⟨hx, hw'.2⟩
     constructor

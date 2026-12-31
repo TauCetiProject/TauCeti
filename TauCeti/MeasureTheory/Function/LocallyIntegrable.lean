@@ -215,6 +215,8 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
 * `Continuous.integrable_inner_of_hasCompactSupport_left` and
   `Continuous.integrable_inner_of_hasCompactSupport_right`: the pairing of two continuous
   functions, one of them compactly supported, is integrable.
+* `MeasureTheory.LocallyIntegrableOn.integrable_inner_left_of_memLp_top`: the pairing of a locally
+  integrable field on `s` with an essentially bounded one compactly supported in `s` is integrable.
 * `Continuous.integrable_mul_of_continuousOn`: a continuous function compactly supported in
   a set `U`, times a function continuous on `U`, is integrable.
 * `Continuous.integrable_smul_of_continuousOn`: the same for a scalar multiple of a continuous
@@ -1219,6 +1221,22 @@ theorem integrable_inner_left_of_hasCompactSupport {f g : X → E}
     (hf.integrableOn_compact_subset hgs h'g).continuousOn_clm_apply_of_ae_mem
       ((innerSL 𝕜).continuous.comp_continuousOn hg) h'g.isCompact
       (ae_restrict_mem (isClosed_tsupport g).measurableSet)
+
+omit [OpensMeasurableSpace X] in
+/-- If `f` is locally integrable on `s` and `g` is essentially bounded with compact support
+contained in `s`, then `⟪g, f⟫` is integrable. In contrast to
+`MeasureTheory.LocallyIntegrableOn.integrable_inner_left_of_hasCompactSupport`, the field `g` need
+not be continuous. -/
+theorem integrable_inner_left_of_memLp_top {f g : X → E} (hf : LocallyIntegrableOn f s μ)
+    (hg : MemLp g ⊤ μ) (h'g : HasCompactSupport g) (hgs : tsupport g ⊆ s) :
+    Integrable (fun x ↦ ⟪g x, f x⟫_𝕜) μ := by
+  refine IntegrableOn.integrable_of_forall_notMem_eq_zero (s := tsupport g) ?_
+    fun x hx ↦ by simp [image_eq_zero_of_notMem_tsupport hx]
+  have hfK := hf.integrableOn_compact_subset hgs h'g
+  have hgK := hg.restrict (tsupport g)
+  exact (hgK.norm.integrable_mul (memLp_one_iff_integrable.2 hfK.norm)).mono'
+    (hgK.aestronglyMeasurable.inner hfK.aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ norm_inner_le_norm (g x) (f x))
 
 end MeasureTheory.LocallyIntegrableOn
 

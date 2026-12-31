@@ -7,6 +7,8 @@ module
 
 public import TauCeti.ModelTheory.BackAndForth.AtomicType
 public import TauCeti.ModelTheory.Infinitary.CodedConnectives
+public import Mathlib.ModelTheory.Complexity
+import TauCeti.ModelTheory.Complexity
 
 /-!
 # Atomic diagrams of finite tuples
@@ -57,6 +59,13 @@ theorem AtomicIdx.realize_toFormula (i : AtomicIdx L n) (a : Fin n → M) :
     i.toFormula.Realize Empty.elim a ↔ i.Holds a := by
   cases i <;> simp [BoundedFormula.Realize, Function.comp_def]
 
+/-- The formula for an atomic test is quantifier-free. -/
+@[simp]
+theorem AtomicIdx.isQF_toFormula (i : AtomicIdx L n) : i.toFormula.IsQF := by
+  cases i with
+  | eq i j => exact BoundedFormula.IsAtomic.isQF (.equal _ _)
+  | rel r f => exact BoundedFormula.IsAtomic.isQF (.rel r _)
+
 section FirstOrder
 
 variable [Finite (Σ k, L.Relations k)]
@@ -90,6 +99,16 @@ theorem realize_firstOrderAtomicDiagram_iff_sameAtomicType [L.IsRelational]
   apply forall_congr'
   intro i
   by_cases h : i.Holds a <;> simp [h]
+
+/-- Over a finite relation language, the first-order atomic diagram is quantifier-free. -/
+@[simp]
+theorem isQF_firstOrderAtomicDiagram (a : Fin n → M) :
+    (firstOrderAtomicDiagram (L := L) a).IsQF := by
+  classical
+  rw [firstOrderAtomicDiagram_def]
+  refine BoundedFormula.IsQF.iInf fun i => ?_
+  have hi := i.isQF_toFormula
+  by_cases h : i.Holds a <;> simp [h, hi, hi.not]
 
 end FirstOrder
 

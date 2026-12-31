@@ -106,17 +106,10 @@ theorem IsStraightFiniteParabolic.rootConeLE_dominantNewtonVector
   have := P.finite_weylGroup
   have := P.flip.finite_weylGroup
   have := hx.finite
-  obtain ⟨n₁, y₁, h₁⟩ :=
-    exists_isNormTranslation (P.mem_periodicPts_conjExtendedAffineWeylGroup δ v)
-  obtain ⟨n₂, y₂, h₂⟩ :=
-    exists_isNormTranslation (P.mem_periodicPts_conjExtendedAffineWeylGroup δ x)
   -- For a common exponent `n` the twisted norms are the translations by some `y` and `z`.
-  obtain ⟨n, y, z, h₁, h₂⟩ : ∃ n y z,
-      P.extendedAffineWeylGroup.subtype.IsNormTranslation
-        (P.conjExtendedAffineWeylGroup δ).toMonoidHom v n y ∧
-      P.extendedAffineWeylGroup.subtype.IsNormTranslation
-        (P.conjExtendedAffineWeylGroup δ).toMonoidHom x n z :=
-    ⟨_, _, _, h₁.mul_right h₂.ne_zero, mul_comm n₂ n₁ ▸ h₂.mul_right h₁.ne_zero⟩
+  obtain ⟨n, y, z, h₁, h₂⟩ := MonoidHom.exists_isNormTranslation_and
+    (exists_isNormTranslation (P.mem_periodicPts_conjExtendedAffineWeylGroup δ v))
+    (exists_isNormTranslation (P.mem_periodicPts_conjExtendedAffineWeylGroup δ x))
   rw [dominantNewtonVector_eq h₁, dominantNewtonVector_eq h₂]
   refine P.flip.rootConeLE_smul b.flip (by positivity)
     ((rootConeLE_dominantRepresentative_iff b.flip).mpr ?_)
