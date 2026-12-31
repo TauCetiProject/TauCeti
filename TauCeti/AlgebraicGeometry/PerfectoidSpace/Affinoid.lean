@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Analytic
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyTate
 public import TauCeti.RingTheory.Perfectoid.Basic
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Hom.Basic
 import TauCeti.AlgebraicGeometry.PerfectoidSpace.RationalLocalization
@@ -18,12 +19,14 @@ A pre-adic space is *affinoid perfectoid* if it is isomorphic, in `𝒱^pre`, to
 `Spa(A, A⁺)` (with its presentation-limit structure presheaf) of a Huber pair `(A, A⁺)` in which
 `A` is a complete Hausdorff perfectoid Tate ring. No perfectoid base field is fixed, `p` may be
 zero, invertible or neither in `A`, and the zero ring is allowed, so the empty adic space is
-affinoid perfectoid. The predicate asks for a presentation by a perfectoid ring; it is not the
-conjunction of being affinoid and being a perfectoid space.
+affinoid perfectoid. The predicate asks for a presentation by a perfectoid ring. It is not defined
+as being affinoid and a perfectoid space: an affinoid perfectoid space has both properties, and the
+converse is not asserted here.
 
 The predicate is the isomorphism closure of the property of being such a spectrum, as for
 `TauCeti.PreAdicSpace.isAffinoid`, so it is closed under isomorphisms by construction. An affinoid
-perfectoid space is affinoid, and it is an adic space because perfectoid Tate rings are sheafy
+perfectoid space is a Tate affinoid, hence affinoid with every point analytic, and it is an adic
+space because perfectoid Tate rings are sheafy
 (`TauCeti.Perfectoid.IsPerfectoidTateRing.isSheafyRing`). The global sections of `Spa(A, A⁺)` are
 `A` as a topological ring, so an isomorphism of spectra of complete Hausdorff pairs identifies
 their coefficient rings; hence the spectrum of a complete Hausdorff Tate pair is affinoid
@@ -38,15 +41,18 @@ topology.
   complete Hausdorff perfectoid Tate rings.
 * `TauCeti.PerfectoidSpace.isAffinoidPerfectoid`: its isomorphism closure, the affinoid perfectoid
   pre-adic spaces.
+* `TauCeti.PreAdicSpace.affinoidPerfectoidOpens`: the opens of a pre-adic space on which it is
+  affinoid perfectoid.
 
 ## Main results
 
 * `TauCeti.PerfectoidSpace.isAffinoidPerfectoid_presentationLimitPreAdicSpace`: `Spa(A, A⁺)` of a
   perfectoid Tate pair is affinoid perfectoid.
-* `TauCeti.PerfectoidSpace.isAffinoidPerfectoid_le_isAffinoid`,
+* `TauCeti.PerfectoidSpace.isAffinoidPerfectoid_le_isTateAffinoid`,
+  `TauCeti.PerfectoidSpace.isAffinoidPerfectoid_le_isAffinoid`,
   `TauCeti.PerfectoidSpace.isAffinoidPerfectoid_le_isAdic`: affinoid perfectoid spaces are
-  affinoid adic spaces.
-* `TauCeti.PerfectoidSpace.analyticPoints_eq_univ_of_isAffinoidPerfectoid`: every point of an
+  Tate affinoid adic spaces.
+* `TauCeti.PerfectoidSpace.isAffinoidPerfectoid.analyticPoints_eq_univ`: every point of an
   affinoid perfectoid space is analytic.
 * `TauCeti.PerfectoidSpace.isPerfectoidTateRing_of_isAffinoidPerfectoid`: if the spectrum of a
   complete Hausdorff Tate pair is affinoid perfectoid, its ring is perfectoid.
@@ -55,7 +61,7 @@ topology.
   when its ring is perfectoid.
 * `TauCeti.PerfectoidSpace.spaBasicOpen_mem_affinoidPerfectoidOpens`: rational subsets of
   `Spa(A, A⁺)` for perfectoid `A` are affinoid perfectoid.
-* `TauCeti.PerfectoidSpace.isBasis_affinoidPerfectoidOpens_of_isAffinoidPerfectoid`: the affinoid
+* `TauCeti.PerfectoidSpace.isAffinoidPerfectoid.isBasis_affinoidPerfectoidOpens`: the affinoid
   perfectoid opens of an affinoid perfectoid space form a basis of its topology.
 
 ## References
@@ -98,6 +104,27 @@ closure under isomorphisms, apply to it. -/
 abbrev isAffinoidPerfectoid : ObjectProperty PreAdicSpace.{u} :=
   (isAffinoidPerfectoidModel p).isoClosure
 
+end TauCeti.PerfectoidSpace
+
+namespace TauCeti.PreAdicSpace
+
+universe u
+
+/-- The *affinoid perfectoid opens* of a pre-adic space `X`: the opens `U` such that `X`
+restricted to `U` is affinoid perfectoid. -/
+abbrev affinoidPerfectoidOpens (p : ℕ) (X : PreAdicSpace.{u}) : Set (Opens X) :=
+  X.propOpens (PerfectoidSpace.isAffinoidPerfectoid p)
+
+end TauCeti.PreAdicSpace
+
+namespace TauCeti.PerfectoidSpace
+
+open Huber Perfectoid PreAdicSpace ValuationSpectrum
+
+universe u
+
+variable (p : ℕ)
+
 /-- Characterisation of an affinoid perfectoid space by a perfectoid presentation and an
 isomorphism in `𝒱^pre`. -/
 theorem isAffinoidPerfectoid_iff (X : PreAdicSpace.{u}) : isAffinoidPerfectoid p X ↔
@@ -126,11 +153,17 @@ theorem isAffinoidPerfectoid_presentationLimitPreAdicSpace {A : Type u} [CommRin
     ⟨A, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
       inferInstance, inferInstance, S, P, hP, rfl⟩
 
-/-- **Affinoid perfectoid spaces are affinoid.** -/
-theorem isAffinoidPerfectoid_le_isAffinoid : isAffinoidPerfectoid.{u} p ≤ isAffinoid := by
+/-- **Affinoid perfectoid spaces are Tate affinoids**, since perfectoid Tate rings are Tate
+rings. -/
+theorem isAffinoidPerfectoid_le_isTateAffinoid :
+    isAffinoidPerfectoid.{u} p ≤ isTateAffinoid := by
   rw [isAffinoidPerfectoid, ObjectProperty.isoClosure_le_iff]
   rintro _ ⟨A, _, _, _, _, _, _, _, _, S, P, hP, rfl⟩
-  exact isAffinoid_presentationLimitPreAdicSpace S P hP
+  exact isTateAffinoid_presentationLimitPreAdicSpace S P hP
+
+/-- **Affinoid perfectoid spaces are affinoid.** -/
+theorem isAffinoidPerfectoid_le_isAffinoid : isAffinoidPerfectoid.{u} p ≤ isAffinoid :=
+  fun X hX ↦ (isAffinoidPerfectoid_le_isTateAffinoid p X hX).isAffinoid
 
 /-- **Affinoid perfectoid spaces are adic spaces**: perfectoid Tate rings are sheafy. -/
 theorem isAffinoidPerfectoid_le_isAdic [Fact p.Prime] : isAffinoidPerfectoid.{u} p ≤ isAdic := by
@@ -139,13 +172,11 @@ theorem isAffinoidPerfectoid_le_isAdic [Fact p.Prime] : isAffinoidPerfectoid.{u}
   exact isAdic_presentationLimitPreAdicSpace_of_isSheafyRing P S.isRingOfIntegralElements hP
     (IsPerfectoidTateRing.isSheafyRing p)
 
-/-- **Every point of an affinoid perfectoid space is analytic**, since perfectoid Tate rings are
-Tate rings. -/
-theorem analyticPoints_eq_univ_of_isAffinoidPerfectoid {X : PreAdicSpace.{u}}
-    (hX : isAffinoidPerfectoid p X) : X.analyticPoints = Set.univ := by
-  obtain ⟨A, _, _, _, _, _, _, _, _, S, P, hP, ⟨e⟩⟩ := (isAffinoidPerfectoid_iff p X).mp hX
-  rw [← preimage_analyticPoints_of_isOpenImmersion e.hom,
-    analyticPoints_presentationLimitPreAdicSpace_of_isTateRing, Set.preimage_univ]
+variable {p} in
+/-- **Every point of an affinoid perfectoid space is analytic**, since it is a Tate affinoid. -/
+theorem isAffinoidPerfectoid.analyticPoints_eq_univ {X : PreAdicSpace.{u}}
+    (hX : isAffinoidPerfectoid p X) : X.analyticPoints = Set.univ :=
+  (isAffinoidPerfectoid_le_isTateAffinoid p X hX).analyticPoints_eq_univ
 
 /-- **The ring of an affinoid perfectoid spectrum is perfectoid.** If the adic spectrum
 `Spa(A, A⁺)` of a complete Hausdorff Tate ring `A` is affinoid perfectoid, then `A` is a perfectoid
@@ -158,20 +189,14 @@ theorem isPerfectoidTateRing_of_isAffinoidPerfectoid {A : Type u} [CommRing A] [
     (h : isAffinoidPerfectoid p (presentationLimitPreAdicSpace P Aplus hAplus hP)) :
     IsPerfectoidTateRing p A := by
   obtain ⟨B, _, _, _, _, _, _, _, _, S, Q, hQ, ⟨e⟩⟩ := (isAffinoidPerfectoid_iff p _).mp h
-  let hB := S.isRingOfIntegralElements.isPowerBounded_of_mem
-  -- Pulling back global sections along `e.hom` and `e.inv` gives mutually inverse continuous
-  -- ring maps between `B` and `A`.
-  let f := presentationLimitHomRingHom Q S.plus hB hQ P Aplus hAplus hP e.hom
-  let g := presentationLimitHomRingHom P Aplus hAplus hP Q S.plus hB hQ e.inv
-  have hfg : f.comp g = RingHom.id A := by
-    rw [← presentationLimitHomRingHom_comp, e.hom_inv_id, presentationLimitHomRingHom_id]
-  have hgf : g.comp f = RingHom.id B := by
-    rw [← presentationLimitHomRingHom_comp, e.inv_hom_id, presentationLimitHomRingHom_id]
-  exact IsPerfectoidTateRing.of_ringEquiv (p := p) (RingEquiv.ofRingHom f g hfg hgf)
-    (continuous_presentationLimitHomRingHom ..) (continuous_presentationLimitHomRingHom ..)
+  exact IsPerfectoidTateRing.of_ringEquiv (p := p)
+    (presentationLimitRingEquivOfIso Q S.plus _ hQ P Aplus hAplus hP e)
+    (continuous_presentationLimitRingEquivOfIso ..)
+    (continuous_presentationLimitRingEquivOfIso_symm ..)
 
 /-- **The spectrum of a complete Hausdorff Tate pair is affinoid perfectoid exactly when its ring
 is perfectoid.** -/
+@[simp]
 theorem isAffinoidPerfectoid_presentationLimitPreAdicSpace_iff {A : Type u} [CommRing A]
     [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A] [IsTateRing A] [CompleteSpace A]
     [T2Space A] (S : Pair A) (P : PairOfDefinition A) (hP : P.ringOfDefinition ≤ S.plus) :
@@ -184,6 +209,7 @@ theorem isAffinoidPerfectoid_presentationLimitPreAdicSpace_iff {A : Type u} [Com
 
 /-- **The adic spectrum `AdicSpace.ofPair` of a sheafy complete Hausdorff Tate pair is affinoid
 perfectoid exactly when its ring is perfectoid.** -/
+@[simp]
 theorem isAffinoidPerfectoid_ofPair_iff {A : Type u} [CommRing A] [UniformSpace A]
     [IsUniformAddGroup A] [IsTopologicalRing A] [IsTateRing A] [CompleteSpace A] [T2Space A]
     (S : Pair A) (hS : IsSheafyForEveryPresentation S.plus) :
@@ -204,7 +230,7 @@ theorem spaBasicOpen_mem_affinoidPerfectoidOpens [Fact p.Prime] {A : Type u} [Co
     (hT : IsOpen (Ideal.span (T : Set A) : Set A)) :
     spaBasicOpen S.plus T s ∈
       (presentationLimitPreAdicSpace P S.plus S.isRingOfIntegralElements.isPowerBounded_of_mem
-        hP).propOpens (isAffinoidPerfectoid p) := by
+        hP).affinoidPerfectoidOpens p := by
   refine spaBasicOpen_mem_propOpens P S.plus _ hP (isAffinoidPerfectoid p) hT ?_
   intro _ _ _
   have := P.isTateRing_completion_locTopology_of_isTateRing T s (Localization.Away s)
@@ -213,11 +239,12 @@ theorem spaBasicOpen_mem_affinoidPerfectoidOpens [Fact p.Prime] {A : Type u} [Co
     (P.hasDenominatorPower_of_isOpen_span T s _ hT)
   exact isAffinoidPerfectoid_presentationLimitPreAdicSpace p _ _ _
 
+variable {p} in
 /-- **The affinoid perfectoid opens of an affinoid perfectoid space form a basis of its
 topology**, since the rational subsets of `Spa(A, A⁺)` do. -/
-theorem isBasis_affinoidPerfectoidOpens_of_isAffinoidPerfectoid [Fact p.Prime]
+theorem isAffinoidPerfectoid.isBasis_affinoidPerfectoidOpens [Fact p.Prime]
     {X : PreAdicSpace.{u}} (hX : isAffinoidPerfectoid p X) :
-    Opens.IsBasis (X.propOpens (isAffinoidPerfectoid p)) := by
+    Opens.IsBasis (X.affinoidPerfectoidOpens p) := by
   obtain ⟨A, _, _, _, _, _, _, _, _, S, P, hP, ⟨e⟩⟩ := (isAffinoidPerfectoid_iff p X).mp hX
   exact isBasis_propOpens_of_iso _ e (isBasis_propOpens_presentationLimitPreAdicSpace P S.plus _ hP
     _ fun hT ↦ spaBasicOpen_mem_affinoidPerfectoidOpens p S P hP hT)

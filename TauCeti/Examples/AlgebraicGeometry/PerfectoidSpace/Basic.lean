@@ -8,8 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.PerfectoidSpace.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.NormedField
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Emptiness
-public import TauCeti.NumberTheory.Padics.Complex.Basic
-public import TauCeti.RingTheory.Huber.ModuleTopology.Pair
+public import TauCeti.RingTheory.Huber.ModuleTopology.FiniteAlgebra
 public import TauCeti.RingTheory.Huber.NoetherianType.Tate
 public import TauCeti.RingTheory.Perfectoid.Padic
 
@@ -59,7 +58,7 @@ example : ¬ isAffinoidPerfectoid p (AdicSpace.ofNormedField ℚ_[p]).obj :=
 -- space.
 example : ¬ isPerfectoidSpace p (AdicSpace.ofNormedField ℚ_[p]).obj := by
   intro h
-  obtain ⟨U, hU, hx⟩ := h.exists_mem_propOpens default
+  obtain ⟨U, hU, hx⟩ := h.exists_mem_affinoidPerfectoidOpens default
   obtain rfl : U = ⊤ := eq_top_iff.mpr fun y _ ↦ Subsingleton.elim y default ▸ hx
   exact not_isPerfectoidTateRing_padic p
     ((isAffinoidPerfectoid_ofPair_iff p _ _).mp ((top_mem_propOpens_iff _ _).mp hU))

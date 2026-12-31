@@ -66,11 +66,11 @@ variable (p : ℕ)
 /-- A *perfectoid space* is a sheafy pre-adic space in which every point has an open
 neighbourhood `U` whose open subspace `X|_U` is affinoid perfectoid. -/
 def isPerfectoidSpace : ObjectProperty PreAdicSpace.{u} := fun X ↦
-  isSheafy X ∧ ∀ x : X, ∃ U ∈ X.propOpens (isAffinoidPerfectoid p), x ∈ U
+  isSheafy X ∧ ∀ x : X, ∃ U ∈ X.affinoidPerfectoidOpens p, x ∈ U
 
 /-- Unfolding lemma for `TauCeti.PerfectoidSpace.isPerfectoidSpace`. -/
 theorem isPerfectoidSpace_iff (X : PreAdicSpace.{u}) : isPerfectoidSpace p X ↔
-    isSheafy X ∧ ∀ x : X, ∃ U ∈ X.propOpens (isAffinoidPerfectoid p), x ∈ U :=
+    isSheafy X ∧ ∀ x : X, ∃ U ∈ X.affinoidPerfectoidOpens p, x ∈ U :=
   Iff.rfl
 
 variable {p} in
@@ -81,8 +81,8 @@ theorem isPerfectoidSpace.isSheafy {X : PreAdicSpace.{u}} (hX : isPerfectoidSpac
 
 variable {p} in
 /-- Every point of a perfectoid space has an affinoid perfectoid open neighbourhood. -/
-theorem isPerfectoidSpace.exists_mem_propOpens {X : PreAdicSpace.{u}} (hX : isPerfectoidSpace p X)
-    (x : X) : ∃ U ∈ X.propOpens (isAffinoidPerfectoid p), x ∈ U :=
+theorem isPerfectoidSpace.exists_mem_affinoidPerfectoidOpens {X : PreAdicSpace.{u}}
+    (hX : isPerfectoidSpace p X) (x : X) : ∃ U ∈ X.affinoidPerfectoidOpens p, x ∈ U :=
   hX.2 x
 
 /-- Being a perfectoid space is invariant under isomorphisms of pre-adic spaces. -/
@@ -98,6 +98,7 @@ abbrev Perfd : Type (u + 1) :=
 
 /-- An empty pre-adic space is a perfectoid space exactly when it is sheafy: the chart condition
 is vacuous. -/
+@[simp]
 theorem isPerfectoidSpace_iff_isSheafy_of_isEmpty (X : PreAdicSpace.{u}) [IsEmpty X] :
     isPerfectoidSpace p X ↔ isSheafy X :=
   ⟨isPerfectoidSpace.isSheafy, fun hX ↦ ⟨hX, isEmptyElim⟩⟩
@@ -105,7 +106,7 @@ theorem isPerfectoidSpace_iff_isSheafy_of_isEmpty (X : PreAdicSpace.{u}) [IsEmpt
 /-- **Perfectoid spaces are adic spaces**: their affinoid perfectoid charts are affinoid. -/
 theorem isPerfectoidSpace_le_isAdic : isPerfectoidSpace.{u} p ≤ isAdic := fun _ hX ↦
   PreAdicSpace.isAdic_iff.mpr ⟨hX.isSheafy, fun x ↦
-    let ⟨U, hU, hxU⟩ := hX.exists_mem_propOpens x
+    let ⟨U, hU, hxU⟩ := hX.exists_mem_affinoidPerfectoidOpens x
     ⟨U, (mem_propOpens_iff _).mpr
       (isAffinoidPerfectoid_le_isAffinoid p _ ((mem_propOpens_iff _).mp hU)), hxU⟩⟩
 
@@ -116,10 +117,9 @@ space is. In particular every morphism of adic spaces into a perfectoid space is
 theorem isPerfectoidSpace.analyticPoints_eq_univ {X : PreAdicSpace.{u}}
     (hX : isPerfectoidSpace p X) : X.analyticPoints = Set.univ := by
   refine Set.eq_univ_of_forall fun x ↦ ?_
-  obtain ⟨U, hU, hxU⟩ := hX.exists_mem_propOpens x
-  have h := analyticPoints_eq_univ_of_isAffinoidPerfectoid p ((mem_propOpens_iff _).mp hU)
-  rw [analyticPoints_restrict] at h
-  exact Set.eq_univ_iff_forall.mp h ⟨x, hxU⟩
+  obtain ⟨U, hU, hxU⟩ := hX.exists_mem_affinoidPerfectoidOpens x
+  exact subset_analyticPoints_of_mem_tateAffinoidOpens ((mem_propOpens_iff _).mpr
+    (isAffinoidPerfectoid_le_isTateAffinoid p _ ((mem_propOpens_iff _).mp hU))) hxU
 
 variable [Fact p.Prime]
 
@@ -132,9 +132,9 @@ theorem isAffinoidPerfectoid_le_isPerfectoidSpace :
 
 /-- **The affinoid perfectoid opens of a perfectoid space form a basis of its topology.** -/
 theorem isBasis_affinoidPerfectoidOpens {X : PreAdicSpace.{u}} (hX : isPerfectoidSpace p X) :
-    Opens.IsBasis (X.propOpens (isAffinoidPerfectoid p)) :=
-  isBasis_propOpens _ (fun _ ↦ isBasis_affinoidPerfectoidOpens_of_isAffinoidPerfectoid p)
-    hX.exists_mem_propOpens
+    Opens.IsBasis (X.affinoidPerfectoidOpens p) :=
+  isBasis_propOpens _ (fun _ ↦ isAffinoidPerfectoid.isBasis_affinoidPerfectoidOpens)
+    hX.exists_mem_affinoidPerfectoidOpens
 
 /-- **Open subspaces of perfectoid spaces are perfectoid.** The restriction of a perfectoid space
 along an open embedding is sheafy, and it is covered by the affinoid perfectoid opens of `X` inside
