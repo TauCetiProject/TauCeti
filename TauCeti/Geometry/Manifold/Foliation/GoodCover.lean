@@ -84,12 +84,13 @@ private theorem exists_mem_nhds_forall_snd_eq_iff
   let j' : J := ⟨j, hy.1.1 (subset_closure hy.2)⟩
   exact he j' y (mem_iInter.mp hy.1.2 j') z (mem_iInter.mp hz.1.2 j')
 
-/-- A Hausdorff σ-compact manifold with boundaryless finite-dimensional model admits a
-countable good cover for any foliation of class at least one. Its charts can be chosen with
+/-- A Hausdorff σ-compact manifold without boundary, modelled on a finite-dimensional space,
+admits a countable good cover for any foliation of class at least one. Its charts can be chosen with
 compact domain closures and of any finite or smooth regularity from one up to that of the
 foliation. -/
 theorem exists_isGoodFoliationCover [T2Space M] [SigmaCompactSpace M]
-    [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q]
+    [FiniteDimensional ℝ E] [BoundarylessManifold I M]
+    [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q]
     (F : Foliation I n M k) {m : ℕ∞} (hm : 1 ≤ m) (hmn : (m : ℕ∞ω) ≤ n)
     (hP : finrank ℝ P = k) (hPQ : finrank ℝ P + finrank ℝ Q = finrank ℝ E) :
     ∃ (α : Type u) (_ : Countable α) (φ : α → PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m),

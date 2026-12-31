@@ -178,7 +178,8 @@ theorem isFutureCausal_neg_gradient_fst_sub_inner {e : E} (he : ‖e‖ = 1) (p 
   isFutureCausal_neg_gradient_fst_sub (f := fun x ↦ ⟪e, x⟫_ℝ) (innerSL ℝ e).hasFDerivAt he
 
 omit [FiniteDimensional ℝ E] in
-/-- The parametrization `x ↦ (⟪e, x⟫ + c, x)` of a null plane is smooth. -/
+/-- The parametrization `x ↦ (⟪e, x⟫ + c, x)` of the affine hyperplane `{t = ⟪e, x⟫ + c}` is smooth.
+The hyperplane is null when `‖e‖ = 1`. -/
 theorem contMDiff_inner_add_const_prodMk {n : ℕ∞ω} (e : E) (c : ℝ) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ × E) n fun x : E ↦ (⟪e, x⟫_ℝ + c, x) :=
   contMDiff_iff_contDiff.2 (((contDiff_const.inner ℝ contDiff_id).add contDiff_const).prodMk

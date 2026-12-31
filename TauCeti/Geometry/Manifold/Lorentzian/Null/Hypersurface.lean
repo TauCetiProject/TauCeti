@@ -8,7 +8,6 @@ module
 public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Normal
-import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.Immersion.Interior
 import TauCeti.Geometry.Manifold.RegularValue.Rank
 import TauCeti.LinearAlgebra.BilinearForm.Null.Hyperplane
@@ -114,7 +113,7 @@ variable {g} {F : S → M}
 
 /-- **Null hypersurfaces restrict to the interior.** The restriction of a null hypersurface with
 boundary or corners to its interior is a null hypersurface without boundary. -/
-theorem IsNullHypersurface.comp_subtypeVal_interior [FiniteDimensional ℝ E'] [IsManifold J 1 S]
+theorem IsNullHypersurface.comp_subtypeVal_interior [FiniteDimensional ℝ E']
     (hF : g.IsNullHypersurface J F) :
     g.IsNullHypersurface 𝓘(ℝ, E') (F ∘ (Subtype.val : J.interior S → S)) where
   isImmersion := hF.isImmersion.comp_subtypeVal_interior

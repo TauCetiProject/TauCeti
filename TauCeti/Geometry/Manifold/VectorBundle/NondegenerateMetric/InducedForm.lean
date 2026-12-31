@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Distribution
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.ConstantRank
 
@@ -91,9 +92,7 @@ theorem isContMDiffDistribution_ker_inducedForm [FiniteDimensional ℝ E'] {n : 
     rw [mem_ker_inducedForm_iff]
     simp [φ, ContinuousLinearMap.ext_iff]
   have hsum (y : S) : finrank ℝ (φ y).range + r = finrank ℝ E' := by
-    have : FiniteDimensional ℝ (TangentSpace J y) := inferInstanceAs (FiniteDimensional ℝ E')
-    rw [← hr y, ← hker y]
-    exact LinearMap.finrank_range_add_finrank_ker _
+    rw [← hr y, ← hker y, LinearMap.finrank_range_add_finrank_ker, finrank_tangentSpace]
   have hframes := hasLocalContMDiffSubbundleFrames_ker (n := n) (r := finrank ℝ E' - r) (φ := φ)
     (fun y ↦ Bundle.contMDiffAt_bilinearForm_pullback ((g.contMDiff.of_le hn) (F y)) (hF y))
     fun y ↦ by have := hsum y; omega

@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.IsManifold.Interior.Connected
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # The interior of a manifold with corners is a manifold without boundary
@@ -79,7 +78,8 @@ For a manifold `M` that is already boundaryless as a `C¹` manifold,
   of `E`.
 * `ModelWithCorners.isLocalDiffeomorph_subtypeVal_interior`: the inclusion of the interior is a
   `C^n` local diffeomorphism.
-* `ModelWithCorners.mfderiv_comp_subtypeVal_interior`: a map out of `M` and its restriction to the
+* `ModelWithCorners.hasMFDerivAt_comp_subtypeVal_interior_iff` and
+  `ModelWithCorners.mfderiv_comp_subtypeVal_interior`: a map out of `M` and its restriction to the
   interior have the same differential at every interior point.
 * `ContMDiffOn.isLocalDiffeomorph_comp_subtypeVal_interior`: a map that is `C^n` on the interior,
   `1 ≤ n`, with invertible differential at every interior point is a local diffeomorphism on the
@@ -386,14 +386,36 @@ theorem isLocalDiffeomorph_subtypeVal_interior {n : WithTop ℕ∞} [IsManifold 
   filter_upwards [(isOpen_extChartAt_target (I := 𝓘(𝕜, E)) x).mem_nhds hx] with v hv
   exact (extChartAt 𝓘(𝕜, E) x).right_inv hv
 
-/-- The restriction of a map `f` out of a `C¹` manifold with corners `M` to the interior of `M` has
-the same differential as `f`. No differentiability of `f` is assumed. -/
+/-- **Derivatives of maps out of the interior.** The restriction of a map `f` out of `M` to the
+interior of `M` has derivative `f'` at `x` if and only if `f` does. The charts of `M` need not be
+differentiably compatible. -/
+theorem hasMFDerivAt_comp_subtypeVal_interior_iff {f : M → N} {x : I.interior M}
+    {f' : E →L[𝕜] TangentSpace J (f x)} :
+    HasMFDerivAt 𝓘(𝕜, E) J (f ∘ (Subtype.val : I.interior M → M)) x f' ↔
+      HasMFDerivAt I J f x f' := by
+  have hx : extChartAt 𝓘(𝕜, E) x x = extChartAt I (x : M) x := I.extChartAt_interior_apply x x
+  have hrange : range I ∈ 𝓝 (extChartAt I (x : M) x) := range_mem_nhds_isInteriorPoint x.property
+  have hwritten : writtenInExtChartAt 𝓘(𝕜, E) J x (f ∘ (Subtype.val : I.interior M → M))
+      =ᶠ[𝓝 (extChartAt I (x : M) x)] writtenInExtChartAt I J (x : M) f :=
+    hx ▸ I.comp_subtypeVal_comp_extChartAt_symm_eventuallyEq (extChartAt J (f x) ∘ f) x
+  refine and_congr
+    (I.isOpen_interior_of_finiteDimensional M).isOpenEmbedding_subtypeVal.continuousAt_iff ?_
+  rw [hx, modelWithCornersSelf_coe, range_id, hasFDerivWithinAt_univ,
+    hwritten.hasFDerivAt_iff]
+  -- The two sides differ only in the casts `tangentSpaceCastModel`, all the identity.
+  exact ⟨HasFDerivAt.hasFDerivWithinAt, fun h ↦ h.hasFDerivAt hrange⟩
+
+/-- The restriction of a map `f` out of `M` to the interior of `M` has the same differential as `f`.
+No differentiability of `f` is assumed. -/
 @[simp]
-theorem mfderiv_comp_subtypeVal_interior [IsManifold I 1 M] (f : M → N) (x : I.interior M) :
+theorem mfderiv_comp_subtypeVal_interior (f : M → N) (x : I.interior M) :
     mfderiv 𝓘(𝕜, E) J (f ∘ (Subtype.val : I.interior M → M)) x = mfderiv I J f x := by
-  rw [(I.isLocalDiffeomorph_subtypeVal_interior (n := 1) x).mfderiv_comp one_ne_zero f,
-    I.mfderiv_subtypeVal_interior]
-  exact ContinuousLinearMap.comp_id _
+  by_cases h : MDifferentiableAt I J f x
+  · exact (I.hasMFDerivAt_comp_subtypeVal_interior_iff.2 h.hasMFDerivAt).mfderiv
+  · have h0 : ¬ MDifferentiableAt 𝓘(𝕜, E) J (f ∘ (Subtype.val : I.interior M → M)) x := fun h' ↦
+      h (I.hasMFDerivAt_comp_subtypeVal_interior_iff.1 h'.hasMFDerivAt).mdifferentiableAt
+    exact (mfderiv_zero_of_not_mdifferentiableAt h0).trans
+      (mfderiv_zero_of_not_mdifferentiableAt h).symm
 
 end Derivative
 

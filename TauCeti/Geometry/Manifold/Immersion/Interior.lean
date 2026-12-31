@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.Interior
 public import TauCeti.Geometry.Manifold.Immersion.Differential
-public import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Manifold.ContMDiff.Groupoid
@@ -301,12 +300,12 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
-  {n : ℕ∞ω} [IsManifold I n M] {f : M → N}
+  {n : ℕ∞ω} {f : M → N}
 
 /-- An immersion normal form of `f` at an interior point restricts to one of the restriction of `f`
 to the interior, with the same complement. -/
-theorem Manifold.IsImmersionAtOfComplement.comp_subtypeVal_interior {x : I.interior M}
-    (h : IsImmersionAtOfComplement F I J n f x) :
+theorem Manifold.IsImmersionAtOfComplement.comp_subtypeVal_interior [IsManifold I n M]
+    {x : I.interior M} (h : IsImmersionAtOfComplement F I J n f x) :
     IsImmersionAtOfComplement F 𝓘(𝕜, E) J n (f ∘ (Subtype.val : I.interior M → M)) x := by
   have : Nonempty (I.interior M) := ⟨x⟩
   have hc := h.domChart_mem_maximalAtlas
@@ -342,6 +341,7 @@ theorem Manifold.IsImmersionAtOfComplement.comp_subtypeVal_interior {x : I.inter
 boundary or corners to its interior, with its charts in the model vector space, is an immersion. -/
 theorem Manifold.IsImmersion.comp_subtypeVal_interior (h : IsImmersion I J n f) :
     IsImmersion 𝓘(𝕜, E) J n (f ∘ (Subtype.val : I.interior M → M)) :=
+  have := h.isManifold
   IsImmersionOfComplement.isImmersion fun x ↦
     (h.isImmersionOfComplement_complement x).comp_subtypeVal_interior
 

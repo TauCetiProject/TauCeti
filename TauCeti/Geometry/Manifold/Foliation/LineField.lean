@@ -10,34 +10,28 @@ public import TauCeti.Geometry.Manifold.Foliation.Chart
 import TauCeti.Geometry.Manifold.Flow.PartialDiffeomorph
 import TauCeti.Geometry.Manifold.Flow.Straightening
 import TauCeti.Geometry.Manifold.Foliation.Flow
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.LinearAlgebra.Prod.Ker
 
 /-!
 # Foliations of rank one
 
-A distribution of rank one, or line field, is always involutive, because the Lie bracket of two
-multiples of a vector field is again a multiple of it. So a `C^n` line field, `1 ≤ n`, is the
-tangent distribution of a foliation of rank one.
-
-Let `v` be a vector field that is tangent to such a foliation `F` and does not vanish. Near every
-interior point there is a *flow box*: a foliation chart with values in `ℝ × Q` that carries `v` to
-the constant field `(1, 0)`. The horizontal lines of a flow box, read back in the manifold, are
-integral curves of `v` (`PartialDiffeomorph.isMIntegralCurveOn_symm_prodMk`). It follows that on a
-Hausdorff, finite-dimensional manifold without boundary the leaves of `F` are exactly the
-trajectories of `v`, if `v` is `C¹`. The field `v` need not be complete.
-
-## Main definitions
-
-* `TauCeti.Foliation.ofLineField`: the foliation of rank one with a given tangent line field.
+Let `F` be a foliation of rank one of a finite-dimensional real manifold, for instance the one with
+a given tangent line field (`TauCeti.Foliation.ofLineField`), and let `v` be a vector field tangent
+to `F`. Near every interior point at which `v` does not vanish and near which `v` is at least `C¹`,
+there is a *flow box*: a foliation chart with values in `ℝ × Q` that carries `v` to the constant
+field `(1, 0)`. The horizontal lines of a flow box, read back in the manifold, are integral curves
+of `v` (`PartialDiffeomorph.isMIntegralCurveOn_symm_prodMk`). It follows that on a Hausdorff,
+finite-dimensional manifold without boundary the leaves of `F` are exactly the trajectories of `v`,
+if `v` is `C¹` and has no zeros. The field `v` need not be complete.
 
 ## Main results
 
-* `TauCeti.isInvolutiveDistribution_of_finrank_eq_one`: line fields are involutive.
-* `TauCeti.Foliation.exists_isFoliationChart_mfderiv_eq`: flow boxes for a field tangent to a
-  foliation of rank one, at an interior point where the field does not vanish.
+* `TauCeti.Foliation.exists_isFoliationChart_mfderiv_eq`: flow boxes, on a finite-dimensional real
+  manifold, for a field tangent to a foliation of rank one, at an interior point where the field
+  does not vanish and near which it is at least `C¹`.
 * `TauCeti.Foliation.leaf_eq_image_flowOf`: on a Hausdorff, finite-dimensional manifold without
   boundary, the leaves of a foliation of rank one are the trajectories of a `C¹` field without zeros
   that is tangent to it.
@@ -53,96 +47,10 @@ public section
 noncomputable section
 
 open Filter Module Set
-open TauCeti.Manifold VectorField
+open TauCeti.Manifold
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti
-
-section LineField
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E] [SeparatingDual 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} {n : ℕ∞ω}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- The Lie bracket at `x` of two sections of a family of lines lies in the line at `x`, if the
-first section does not vanish at `x`: the second is then a differentiable multiple of the first. -/
-private theorem mlieBracket_mem_of_finrank_eq_one [IsManifold I 2 M]
-    {D : Π x : M, Submodule 𝕜 (TangentSpace I x)} (hD : ∀ x, finrank 𝕜 (D x) = 1)
-    {V W : Π x : M, TangentSpace I x} {x : M} (hV : MDifferentiableAt I I.tangent (T% V) x)
-    (hW : MDifferentiableAt I I.tangent (T% W) x) (hVD : ∀ᶠ y in 𝓝 x, V y ∈ D y)
-    (hWD : ∀ᶠ y in 𝓝 x, W y ∈ D y) (hVx : V x ≠ 0) : mlieBracket I V W x ∈ D x := by
-  let e := trivializationAt E (TangentSpace I) x
-  have hxe : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
-  have he {y : M} (hy : y ∈ e.baseSet) (w : TangentSpace I y) :
-      (e ⟨y, w⟩).2 = e.continuousLinearEquivAt 𝕜 y hy w :=
-    ((congrFun (e.coe_continuousLinearEquivAt_eq (R := 𝕜) hy) w).trans
-      (e.continuousLinearMapAt_apply_of_mem 𝕜 hy w)).symm
-  -- A functional of the coordinates which does not vanish on `V x` gives the coefficient.
-  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_ne_zero (R := 𝕜) (x := (e ⟨x, V x⟩).2)
-    (by rw [he hxe]; exact (map_ne_zero_iff _ (e.continuousLinearEquivAt 𝕜 x hxe).injective).2 hVx)
-  have hcoord {Z : Π x : M, TangentSpace I x} (hZ : MDifferentiableAt I I.tangent (T% Z) x) :
-      MDifferentiableAt I 𝓘(𝕜, 𝕜) (fun y ↦ ℓ (e ⟨y, Z y⟩).2) x :=
-    ℓ.differentiableAt.comp_mdifferentiableAt ((e.mdifferentiableAt_section_iff I Z hxe).mp hZ)
-  have hc : MDifferentiableAt I 𝓘(𝕜, 𝕜) (fun y ↦ (ℓ (e ⟨y, V y⟩).2)⁻¹ * ℓ (e ⟨y, W y⟩).2) x := by
-    have hinv := DifferentiableAt.comp_mdifferentiableAt (f := fun y ↦ ℓ (e ⟨y, V y⟩).2)
-      (differentiableAt_inv hℓ) (hcoord hV)
-    exact hinv.mul (hcoord hW)
-  have hWV : W =ᶠ[𝓝 x] (fun y ↦ (ℓ (e ⟨y, V y⟩).2)⁻¹ * ℓ (e ⟨y, W y⟩).2) • V := by
-    filter_upwards [hVD, hWD, e.open_baseSet.mem_nhds hxe,
-      (hcoord hV).continuousAt.eventually_ne hℓ] with y hyV hyW hy hy0
-    have hVy : V y ≠ 0 := fun h ↦ hy0 (by rw [h, he hy, map_zero, map_zero])
-    rw [eq_span_singleton_of_mem_of_finrank_eq_one (hD y) hyV hVy] at hyW
-    obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.1 hyW
-    have h : ℓ (e ⟨y, W y⟩).2 = t * ℓ (e ⟨y, V y⟩).2 := by
-      rw [← ht, he hy, he hy, map_smul, map_smul, smul_eq_mul]
-    rw [Pi.smul_apply', h, mul_comm t, inv_mul_cancel_left₀ hy0, ht]
-  rw [EventuallyEq.rfl.mlieBracket_vectorField_eq hWV, mlieBracket_smul_right hc hV,
-    mlieBracket_self, Pi.zero_apply, smul_zero, add_zero]
-  exact Submodule.smul_mem _ _ hVD.self_of_nhds
-
-/-- **Line fields are involutive.** A family of lines in the tangent spaces is involutive. It need
-not be continuous. -/
-theorem isInvolutiveDistribution_of_finrank_eq_one [IsManifold I 2 M]
-    {D : Π x : M, Submodule 𝕜 (TangentSpace I x)} (hD : ∀ x, finrank 𝕜 (D x) = 1) :
-    IsInvolutiveDistribution I D := by
-  refine isInvolutiveDistribution_iff.mpr fun U hU V W hV hW hVD hWD x hx ↦ ?_
-  have hUx := hU.mem_nhds hx
-  have hVx := (hV x hx).mdifferentiableAt hUx
-  have hWx := (hW x hx).mdifferentiableAt hUx
-  have hVD' := eventually_of_mem hUx hVD
-  have hWD' := eventually_of_mem hUx hWD
-  by_cases hV0 : V x = 0
-  · by_cases hW0 : W x = 0
-    · rw [mlieBracket_eq_zero_of_eq_zero hV0 hW0]
-      exact Submodule.zero_mem _
-    · rw [mlieBracket_swap_apply]
-      exact Submodule.neg_mem _ (mlieBracket_mem_of_finrank_eq_one hD hWx hVx hWD' hVD' hW0)
-  · exact mlieBracket_mem_of_finrank_eq_one hD hVx hWx hVD' hWD' hV0
-
-/-- The `C^n` foliation of rank one, for `1 ≤ n`, whose tangent distribution is a given `C^n` line
-field. -/
-def Foliation.ofLineField [IsManifold I (n + 1) M] (D : Π x : M, Submodule 𝕜 (TangentSpace I x))
-    (hD : letI : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
-      IsContMDiffDistribution I n 1 D) (hn : 1 ≤ n) : Foliation I n M 1 where
-  one_le := hn
-  distribution := D
-  isContMDiffDistribution := hD
-  isInvolutiveDistribution :=
-    have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
-    have : IsManifold I 2 M := .of_le (n := n + 1) (by rw [← one_add_one_eq_two]; gcongr)
-    isInvolutiveDistribution_of_finrank_eq_one hD.finrank_eq
-
-/-- The tangent distribution of the foliation of a line field is the line field. -/
-@[simp]
-theorem Foliation.ofLineField_distribution [IsManifold I (n + 1) M]
-    (D : Π x : M, Submodule 𝕜 (TangentSpace I x))
-    (hD : letI : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
-      IsContMDiffDistribution I n 1 D) (hn : 1 ≤ n) (x : M) :
-    (Foliation.ofLineField D hD hn).distribution x = D x :=
-  (rfl)
-
-end LineField
 
 namespace Foliation
 
@@ -150,11 +58,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {n : ℕ∞ω}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I (n + 1) M]
   {F : Foliation I n M 1} {v : (x : M) → TangentSpace I x} {x : M}
-
-/-- A nonzero vector tangent to a foliation of rank one spans its tangent space. -/
-theorem distribution_eq_span_singleton {w : TangentSpace I x} (hw : w ∈ F.distribution x)
-    (hw0 : w ≠ 0) : F.distribution x = Submodule.span ℝ {w} :=
-  eq_span_singleton_of_mem_of_finrank_eq_one (F.finrank_distribution x) hw hw0
 
 variable {Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℝ Q] [FiniteDimensional ℝ Q]
 
@@ -232,8 +135,8 @@ private theorem eventually_exists_flowOf_eq (hv :
   have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have hdim : finrank ℝ (Fin (finrank ℝ E - 1) → ℝ) + 1 = finrank ℝ E := by
-    have : Nontrivial E := ⟨v (γ s), 0, hv0 _⟩
-    have := finrank_pos (R := ℝ) (M := E)
+    have := (finrank_pos_iff_exists_ne_zero (R := ℝ)).2 ⟨v (γ s), hv0 _⟩
+    rw [finrank_tangentSpace] at this
     simp only [finrank_fin_fun]
     omega
   obtain ⟨φ, r, hφ, hsφ, hφs, hr, htarget, -, hφv⟩ :=

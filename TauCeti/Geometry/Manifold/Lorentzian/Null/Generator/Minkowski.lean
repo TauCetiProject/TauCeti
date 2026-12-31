@@ -8,10 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Generator.Foliation
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.Minkowski
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
-import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski.LeviCivita
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.IntegralCurve
-import TauCeti.Geometry.Manifold.VectorField.Regularity
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 

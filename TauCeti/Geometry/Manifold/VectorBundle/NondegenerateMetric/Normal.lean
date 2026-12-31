@@ -118,8 +118,7 @@ theorem smul {c : S → ℝ} (hL : g.IsNormalOn J F L s) (hc : ContinuousOn c s)
       rw [map_smul, smul_apply, hL.apply_mfderiv y hy v, smul_zero]⟩
 
 /-- A normal of a map restricts to a normal of its restriction to the interior. -/
-theorem comp_subtypeVal_interior [FiniteDimensional ℝ E'] [IsManifold J 1 S]
-    (hL : g.IsNormalOn J F L s) :
+theorem comp_subtypeVal_interior [FiniteDimensional ℝ E'] (hL : g.IsNormalOn J F L s) :
     g.IsNormalOn 𝓘(ℝ, E') (F ∘ (Subtype.val : J.interior S → S)) (fun y ↦ L y)
       (Subtype.val ⁻¹' s) where
   continuousOn := hL.continuousOn.comp continuous_subtypeVal.continuousOn fun _ hy ↦ hy

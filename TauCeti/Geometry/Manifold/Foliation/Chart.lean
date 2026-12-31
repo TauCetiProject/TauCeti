@@ -14,7 +14,6 @@ import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import TauCeti.Geometry.Manifold.Distribution.FlatChart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.LinearAlgebra.Projection.ProdEquiv
 
 /-!
@@ -31,7 +30,8 @@ plaques from one chart to the next.
 The usual definition asks for a product of open balls; a convex horizontal factor is what the
 plaque argument uses, and it also admits global linear charts such as `(x, y) ↦ (x, y - θx)` for
 the lines of slope `θ` in `ℝ²`, whose target is all of `ℝ × ℝ`. The charts constructed here
-through every point do have a ball, centred at the image of the point, as target.
+through every interior point of a finite-dimensional manifold do have a ball, centred at the image
+of the point, as target.
 
 ## Main definitions
 
@@ -381,17 +381,7 @@ theorem exists_isFoliationChart [FiniteDimensional ℝ E] [FiniteDimensional ℝ
   have hLW : W.map (L : E →L[ℝ] P × Q).toLinearMap = LinearMap.ker (LinearMap.snd ℝ P Q) := by
     rwa [← LinearEquiv.coe_toContinuousLinearEquiv L₀] at hL₀
   -- The flat chart near the interior point `x`, as a partial diffeomorphism to `E`.
-  let Φ₁ := (e.toPartialDiffeomorph he).trans (extChartPartialDiffeomorph I m (e x))
-  have hΦ₁ : (Φ₁ : M → E) = I ∘ e := by
-    unfold Φ₁
-    rw [PartialDiffeomorph.coe_trans, coe_extChartPartialDiffeomorph, extChartAt_self_eq,
-      OpenPartialHomeomorph.coe_toPartialDiffeomorph]
-  have hΦ₁src : Φ₁.source = e.source ∩ e ⁻¹' (extChartPartialDiffeomorph I m (e x)).source := by
-    simp only [Φ₁, PartialDiffeomorph.trans_source,
-      OpenPartialHomeomorph.toPartialDiffeomorph_toPartialEquiv,
-      OpenPartialHomeomorph.coe_toPartialEquiv]
-  have hxΦ₁ : x ∈ Φ₁.source := hΦ₁src ▸ ⟨hxe, (mem_extChartPartialDiffeomorph_source I m (e x)).2
-    (((e.isLocalDiffeomorphAt_of_mem_maximalAtlas he hxe).isInteriorPoint_iff hm0).mp hx)⟩
+  obtain ⟨Φ₁, hxΦ₁, hΦ₁e, hΦ₁⟩ := e.exists_partialDiffeomorph_coe_eq_comp he hm0 hxe hx
   -- Followed by `L`, it is a partial diffeomorphism to `P × Q`.
   let Φ := Φ₁.trans (L.toPartialDiffeomorph (n := m))
   have hΦsrc : Φ.source = Φ₁.source := by simp [Φ]
@@ -406,7 +396,7 @@ theorem exists_isFoliationChart [FiniteDimensional ℝ E] [FiniteDimensional ℝ
     rw [PartialDiffeomorph.mfderiv_trans _ _ hm0 hy, hL, hΦ₁]
     -- The linear map underlying a composite of continuous linear maps is the composite.
     exact (Submodule.map_comp _ _ (F.distribution y)).trans
-      ((congrArg _ (hflat y (hΦ₁src ▸ hΦsrc ▸ hy).1)).trans hLW)
+      ((congrArg _ (hflat y (hΦ₁e (hΦsrc ▸ hy)))).trans hLW)
   obtain ⟨φ, r, hφ, hxφ, hr, htarget, -⟩ :=
     exists_isFoliationChart_of_map_mfderiv_eq_ker_snd F Φ hΦ (hΦsrc ▸ hxΦ₁)
   exact ⟨φ, r, hφ, hxφ, hr, htarget⟩

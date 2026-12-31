@@ -98,9 +98,9 @@ theorem IsSliding.eventually_snd_eq_one {γ' : ℝ → M} {m : ℕ∞ω} {α : T
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   {HN : Type*} [TopologicalSpace HN] {J : ModelWithCorners ℝ G HN}
   [TopologicalSpace N₁] [ChartedSpace HN N₁]
-  [FiniteDimensional ℝ E] [I.Boundaryless]
+  [FiniteDimensional ℝ E] [BoundarylessManifold I M]
 
-omit [I.Boundaryless] in
+omit [BoundarylessManifold I M] in
 /-- Let two slidings to a transversal `ι₁` have paths `γ` and `γ'` with the same endpoint, and let
 `φ` be a foliation chart around that endpoint. If, for all parameters near the base point, the
 paths of the two slidings end in the same plaque of `φ`, then the two endpoint maps have the same
@@ -125,7 +125,7 @@ theorem IsSliding.germ_eq_of_eventually_snd_eq {γ' : ℝ → M} (hs : F.IsSlidi
 starting point. The starting map can be arbitrary because the slidings start at the same point
 for each parameter. -/
 theorem IsSliding.germ_eq_of_isSliding (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h)
-    (hs' : F.IsSliding ι₀ ι₁ γ z₀ V Δ g) (hn : 1 ≤ n) {m : ℕ∞ω}
+    (hs' : F.IsSliding ι₀ ι₁ γ z₀ V Δ g) {m : ℕ∞ω}
     (hι : F.IsTransversal J m ι₁) (hm : m ≠ 0) :
     (h : Germ (𝓝 z₀) N₁) = (g : Germ (𝓝 z₀) N₁) := by
   have := hι.finiteDimensional hm (h z₀)
@@ -134,7 +134,7 @@ theorem IsSliding.germ_eq_of_isSliding (hs : F.IsSliding ι₀ ι₁ γ z₀ U �
   have hex (x : M) : ∃ ψ : {ψ : PartialDiffeomorph I 𝓘(ℝ, (Fin k → ℝ) × G) M _ 1 //
       F.IsFoliationChart ψ}, x ∈ ψ.val.source := by
     obtain ⟨ψ, _, hψ, hx, _, _⟩ := F.exists_isFoliationChart (m := 1) le_rfl
-      (by simpa using hn) hP hPQ (BoundarylessManifold.isInteriorPoint (x := x))
+      (by simpa using F.one_le) hP hPQ (BoundarylessManifold.isInteriorPoint (x := x))
     exact ⟨⟨ψ, hψ⟩, hx⟩
   have hγ : Continuous fun t : unitInterval ↦ γ t :=
     continuousOn_iff_continuous_domRestrict.1 hs.isLeafwisePath_path.continuousOn
