@@ -30,10 +30,8 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L] [Algebra.IsQuadraticExt
 /-- The continuous Galois character of the quadratic field embedded by `ι`. -/
 def quadraticGaloisCharacter : AbsoluteGaloisGroup K →ₜ* ℤˣ :=
   ⟨(quadraticCharacter K L).comp ι.restrictNormalHom,
-    (continuous_of_discreteTopology (f := quadraticCharacter K L)).comp <|
-      ι.restrictNormalHom.continuous_of_isOpen_ker <| by
-        rw [ι.ker_restrictNormalHom]
-        exact isOpen_fixingSubgroup_fieldRange K L ι⟩
+    (continuous_of_discreteTopology (f := quadraticCharacter K L)).comp
+      ι.continuous_restrictNormalHom⟩
 
 /-- The sign of an automorphism is the quadratic character of its restriction to `L`. -/
 @[simp]

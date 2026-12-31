@@ -44,8 +44,9 @@ for instance `ℤ[1/p]` for a `p`-adic group.
 * `TauCeti.HaarMeasureWithValues.convolution_compactlySupportedRep_left`,
   `TauCeti.HaarMeasureWithValues.convolution_compactlySupportedRep_right`: convolution commutes
   with left translation of the first factor and with right translation of the second. In
-  particular, if `f₁` is invariant under left translation by a subgroup then so is `f₁ ⋆ f₂`, and
-  if `f₂` is invariant under right translation then so is `f₁ ⋆ f₂`.
+  particular, if `f₁` is invariant under left translation by a subgroup then so is `f₁ ⋆ f₂`
+  (`TauCeti.HaarMeasureWithValues.le_stabilizer_convolution`), and if `f₂` is invariant under
+  right translation then so is `f₁ ⋆ f₂`.
 * `TauCeti.HaarMeasureWithValues.convolution_compactOpenIndicator_self`: `1_U ⋆ 1_U = μ(U) • 1_U`
   for a compact open subgroup `U`.
 * `TauCeti.HaarMeasureWithValues.convolution_apply_of_discrete`: on a finite discrete group,
@@ -230,6 +231,13 @@ theorem convolution_compactlySupportedRep_left (g : G) (f₁ f₂ : compactlySup
   ext y
   simp [mul_assoc]
 
+/-- If a subgroup fixes `f₁` under left translation, it fixes `f₁ ⋆ f₂`. -/
+theorem le_stabilizer_convolution {U : Subgroup G} {f₁ : compactlySupported A G A}
+    (hf₁ : U ≤ (compactlySupportedRep A G G A).stabilizer f₁) (f₂ : compactlySupported A G A) :
+    U ≤ (compactlySupportedRep A G G A).stabilizer (μ.convolution f₁ f₂) := fun u hu ↦ by
+  rw [Representation.mem_stabilizer, ← convolution_compactlySupportedRep_left,
+    Representation.mem_stabilizer.1 (hf₁ hu)]
+
 /-- **Convolution commutes with right translation of the second factor**:
 `f₁ ⋆ (g · f₂) = g · (f₁ ⋆ f₂)` for `g : Gᵐᵒᵖ` acting by right translation,
 `(g · f)(x) = f(x · (unop g)⁻¹)`. -/
@@ -293,6 +301,24 @@ theorem convolution_assoc (f₁ f₂ f₃ : compactlySupported A G A) :
   rw [convolution_apply, convolution_apply, ← integralRight_assocKernel,
     ← integralLeft_assocKernel, integral_integralRight, integral_integralLeft]
 
+/-- For a compact open subgroup `U` and `x ∈ U`, the integrand `y ↦ 1_U(y) 1_U(y⁻¹x)` of
+`(1_U ⋆ 1_U)(x)` is `1_U`. -/
+theorem sliceRight_convolutionKernel_compactOpenIndicator_of_mem {U : OpenSubgroup G}
+    (hU : IsCompact (U : Set G)) {x : G} (hx : x ∈ U) :
+    compactlySupported.sliceRight A A x (convolutionKernel
+        ⟨compactOpenIndicator (U.toCompactOpens hU) 1,
+          compactOpenIndicator_mem_compactlySupported _ 1⟩
+        ⟨compactOpenIndicator (U.toCompactOpens hU) 1,
+          compactOpenIndicator_mem_compactlySupported _ 1⟩) =
+      ⟨compactOpenIndicator (U.toCompactOpens hU) 1,
+        compactOpenIndicator_mem_compactlySupported _ 1⟩ := by
+  classical
+  ext y
+  by_cases hy : y ∈ U
+  · have : y⁻¹ * x ∈ U := U.mul_mem (U.inv_mem hy) hx
+    simp [OpenSubgroup.mem_toCompactOpens, hy, this]
+  · simp [OpenSubgroup.mem_toCompactOpens, hy]
+
 /-- For a compact open subgroup `U`, `1_U ⋆ 1_U = μ(U) • 1_U`. -/
 theorem convolution_compactOpenIndicator_self (U : OpenSubgroup G) (hU : IsCompact (U : Set G)) :
     μ.convolution ⟨compactOpenIndicator (U.toCompactOpens hU) 1,
@@ -306,14 +332,9 @@ theorem convolution_compactOpenIndicator_self (U : OpenSubgroup G) (hU : IsCompa
   rw [convolution_apply, Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply]
   by_cases hx : x ∈ U
   · -- For `x ∈ U`, the integrand `y ↦ 1_U(y) 1_U(y⁻¹x)` is `1_U`.
-    rw [compactOpenIndicator_of_mem (OpenSubgroup.mem_toCompactOpens.2 hx),
-      ← μ.integral_compactOpenIndicator]
-    congr 1
-    ext y
-    by_cases hy : y ∈ U
-    · have : y⁻¹ * x ∈ U := U.mul_mem (U.inv_mem hy) hx
-      simp [OpenSubgroup.mem_toCompactOpens, hy, this]
-    · simp [OpenSubgroup.mem_toCompactOpens, hy]
+    rw [sliceRight_convolutionKernel_compactOpenIndicator_of_mem hU hx,
+      CompactOpensAddContent.integral_compactOpenIndicator,
+      compactOpenIndicator_of_mem (OpenSubgroup.mem_toCompactOpens.2 hx)]
   · -- For `x ∉ U`, the integrand vanishes: `y ∈ U` and `y⁻¹x ∈ U` would put `x` in `U`.
     have h0 : compactlySupported.sliceRight A A x (convolutionKernel
         ⟨compactOpenIndicator (U.toCompactOpens hU) 1,

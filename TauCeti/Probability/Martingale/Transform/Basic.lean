@@ -80,6 +80,13 @@ theorem scalarTransform_succ (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E) (n
       scalarTransform v f n ω + v (n + 1) ω • (f (n + 1) ω - f n ω) := by
   simp only [scalarTransform_apply, Finset.sum_range_succ, add_assoc]
 
+/-- Each jump of a scalar transform is the corresponding jump multiplied by its
+coefficient, including the jump at zero. -/
+@[simp] theorem jumpDiff_scalarTransform (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E)
+    (j : ℕ) (ω : Ω) :
+    jumpDiff (scalarTransform v f) j ω = v j ω • jumpDiff f j ω := by
+  cases j <;> simp [scalarTransform_succ]
+
 /-- The scalar transform is the weighted sum of the differences, including the initial value. -/
 theorem scalarTransform_eq_sum_jumpDiff (v : ℕ → Ω → 𝕜) (f : ℕ → Ω → E)
     (n : ℕ) (ω : Ω) :

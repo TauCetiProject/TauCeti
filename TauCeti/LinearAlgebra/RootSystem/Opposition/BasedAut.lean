@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.DualAction
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Neg
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Automorphism
 
 /-!
@@ -58,6 +58,8 @@ criterion that every finite-dimensional module of a semisimple Lie algebra is se
 * `RootPairing.semidirectProductMulEquiv_symm_neg`: the factors of `-1` are `w₀` and `δ`.
 * `RootPairing.eq_oppositionAut_iff_neg_mul_mem_weylGroup`: `δ` is the only based automorphism
   whose negative is in the Weyl group.
+* `RootPairing.autFlip_oppositionAut`: the dual of `δ` is the opposition automorphism of the dual
+  root pairing.
 * `RootPairing.oppositionAut_map`, `RootPairing.oppositionAut_map_eq_mul_mul_inv`,
   `RootPairing.opposition_map`: change of base.
 * `RootPairing.commute_oppositionAut_of_mem_basedAut` and
@@ -222,6 +224,16 @@ theorem eq_oppositionAut_iff_neg_mul_mem_weylGroup {g : P.Aut} (hg : g ∈ b.bas
     mul_mem (inv_mem (oppositionAut_mem_basedAut P b)) hg
   exact (inv_mul_eq_one.mp
     (Subgroup.disjoint_def.mp (Base.isComplement'_weylGroup_basedAut b).disjoint hW hB)).symm
+
+/-- **The opposition automorphism of the dual root pairing** is the dual of the opposition
+automorphism. -/
+@[simp]
+theorem autFlip_oppositionAut [P.flip.IsReduced] :
+    Equiv.autFlip P (oppositionAut P b) = oppositionAut P.flip b.flip := by
+  refine (eq_oppositionAut_iff_neg_mul_mem_weylGroup P.flip b.flip
+    (Base.autFlip_mem_basedAut_flip_iff.mpr (oppositionAut_mem_basedAut P b))).mpr ?_
+  rw [← Equiv.autFlip_neg, ← map_mul, neg_mul_oppositionAut, Equiv.autFlip_mem_weylGroup_iff]
+  exact (longestElement P b).property
 
 section Map
 

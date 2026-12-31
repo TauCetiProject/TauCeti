@@ -36,6 +36,7 @@ Interval integrals of elementary functions in closed form or as series, continui
 
 ## Main declarations
 
+* `TauCeti.lintegral_Ioo_neg_enorm`: the lower integral of `|h|` over `(-c, c)` for `0 ≤ c`.
 * `TauCeti.integral_div_pow`: `∫ s in 0..c, (s / c)^m = c / (m + 1)` for every real `c`.
 * `TauCeti.integral_rpow_sub_one_mul_pow`: the moments of `t ^ (a - 1)` from zero to any endpoint,
   for `0 < a + n`.
@@ -295,6 +296,19 @@ theorem integral_abs_sub_rpow_of_le {r c a b : ℝ}
     intervalIntegral.integral_congr hl,
     intervalIntegral.integral_congr hh,
     TauCeti.integral_sub_rpow hr a c, TauCeti.integral_sub_const_rpow hr c b, add_div]
+
+open MeasureTheory Set in
+open scoped ENNReal in
+/-- The lower integral of `|h|` over `(-c, c)` is `c ^ 2`. -/
+theorem lintegral_Ioo_neg_enorm {c : ℝ} (hc : 0 ≤ c) :
+    ∫⁻ h in Ioo (-c) c, ‖h‖ₑ = ENNReal.ofReal (c ^ 2) := by
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm (f := fun h : ℝ ↦ h)
+      (continuous_id'.integrableOn_Icc.mono_set Ioo_subset_Icc_self),
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by linarith)]
+  simp only [Real.norm_eq_abs]
+  have h := integral_abs_sub_rpow_of_le (r := 1) (by norm_num) (neg_nonpos.mpr hc) hc
+  norm_num [Real.rpow_two] at h
+  rw [h]
 
 open MeasureTheory Set _root_.intervalIntegral in
 /-- For `0 ≤ a < 1`, `h ≥ 0` and `L ≥ 0`,

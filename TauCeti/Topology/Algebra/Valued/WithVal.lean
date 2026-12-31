@@ -57,6 +57,9 @@ The uniform-continuity and completion-transport arguments are extracted and gene
 * `Valuation.exists_ne_zero_le_of_dense`: if `ι : K →+* L` approximates every nonzero `r : L` to
   precision `w r`, then the values of `ι` at nonzero elements are coinitial among the nonzero
   values of `w`.
+* `Valuation.hasBasis_nhds_zero_withVal`, `Valuation.hasBasis_nhds_zero_subgroups_basis`: the sets
+  `{x | v x < v b}`, `b ≠ 0`, form a basis of neighbourhoods of zero for the topology of a valuation
+  `v` on a division ring, stated on `WithVal v` and on the ring itself.
 * `Valuation.denseRange_withValMap_of_dense`: a ring map to a valued division ring that
   approximates every element to any precision `w r` with `r ≠ 0` has dense range.
 * `Valuation.isUniformInducing_withValMap`: a map of valued division rings with compatible
@@ -168,22 +171,34 @@ theorem exists_ne_zero_le_of_dense {K L Λ₀ : Type*} [NonAssocSemiring K] [Rin
 
 variable {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedCommGroupWithZero Γ₀]
 
+private theorem hasBasis_nhds_zero_of_restrict (v : Valuation K Γ₀) {F : Filter K}
+    (h : F.HasBasis (fun _ ↦ True) (fun γ : v.ValueGroup₀ˣ ↦ {x | v.restrict x < γ.val})) :
+    F.HasBasis (fun b : K ↦ b ≠ 0) (fun b ↦ {x | v x < v b}) := by
+  refine h.to_hasBasis (fun γ _ ↦ ?_) fun b hb ↦ ?_
+  · obtain ⟨b, hb⟩ := ValueGroup₀.restrict₀_surjective (v : K →*₀ Γ₀) γ.val
+    rw [← Valuation.restrict_def] at hb
+    refine ⟨b, fun h ↦ γ.ne_zero (by rw [← hb, h, map_zero]), fun x hx ↦ ?_⟩
+    simpa only [Set.mem_ofPred_eq, ← hb, Valuation.restrict_lt_iff] using hx
+  · have hb' : v.restrict b ≠ 0 := (Valuation.ne_zero_iff _).mpr hb
+    refine ⟨Units.mk0 _ hb', trivial, fun x hx ↦ ?_⟩
+    simpa only [Set.mem_ofPred_eq, Units.val_mk0, Valuation.restrict_lt_iff] using hx
+
 /-- The neighbourhoods of zero in `WithVal v` are cut out by the values of nonzero elements. -/
 theorem hasBasis_nhds_zero_withVal (v : Valuation K Γ₀) :
     (𝓝 (0 : WithVal v)).HasBasis (fun y : WithVal v ↦ y ≠ 0)
       (fun y ↦ {x | v x.ofVal < v y.ofVal}) := by
-  refine (Valued.hasBasis_nhds_zero (WithVal v) Γ₀).to_hasBasis (fun γ _ ↦ ?_) fun y hy ↦ ?_
-  · obtain ⟨y, hy⟩ := MonoidWithZeroHom.ValueGroup₀.restrict₀_surjective
-      ((Valued.v : Valuation (WithVal v) Γ₀) : WithVal v →*₀ Γ₀) γ.val
-    rw [← Valuation.restrict_def] at hy
-    refine ⟨y, fun h ↦ γ.ne_zero (by rw [← hy, h, map_zero]), fun x hx ↦ ?_⟩
-    rw [Set.mem_ofPred_eq, ← hy, Valuation.restrict_lt_iff]
-    rwa [Set.mem_ofPred_eq, WithVal.apply_ofVal, WithVal.apply_ofVal] at hx
-  · have h0 : (Valued.v : Valuation (WithVal v) Γ₀).restrict y ≠ 0 :=
-      (Valuation.ne_zero_iff _).mpr hy
-    refine ⟨Units.mk0 _ h0, trivial, fun x hx ↦ ?_⟩
-    rw [Set.mem_ofPred_eq, Units.val_mk0, Valuation.restrict_lt_iff] at hx
-    rwa [Set.mem_ofPred_eq, WithVal.apply_ofVal, WithVal.apply_ofVal]
+  simpa only [← WithVal.apply_ofVal] using
+    hasBasis_nhds_zero_of_restrict (Valued.v (R := WithVal v))
+      (Valued.hasBasis_nhds_zero (WithVal v) Γ₀)
+
+/-- For the topology of a valuation `v` on a division ring, the sets `{x | v x < v b}` with `b ≠ 0`
+form a basis of neighbourhoods of zero. -/
+theorem hasBasis_nhds_zero_subgroups_basis (v : Valuation K Γ₀) :
+    (@nhds K v.subgroups_basis.topology 0).HasBasis (fun b : K ↦ b ≠ 0)
+      fun b ↦ {x | v x < v b} := by
+  apply hasBasis_nhds_zero_of_restrict v
+  simpa only [coe_ltAddSubgroup, Units.coe_map, MonoidHom.coe_ofClass,
+    ← restrict_lt_iff_lt_embedding] using v.subgroups_basis.hasBasis_nhds_zero
 
 /-- A ring map to a valued division ring whose image approximates every element to any precision
 has dense range for the valuation topologies. -/

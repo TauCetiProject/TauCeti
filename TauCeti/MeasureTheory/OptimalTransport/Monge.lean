@@ -75,6 +75,11 @@ non-top value implies feasibility.
 * `TauCeti.IsKantorovichOptimalTransportMap.isMongeMinimizer` and
   `TauCeti.isKantorovichOptimalTransportMap_iff` — a map attaining the Kantorovich value is a
   Monge minimizer, and forces the two values to agree; the converse needs that agreement;
+* `ProbabilityTheory.HasLaw.transportMapCost_add_split` and
+  `AEMeasurable.isKantorovichOptimalTransportMap_add_split_iff` — adding to the cost a function of
+  the source point and a function of the target point, a.e. measurable with respect to the source
+  and target measures, shifts the cost of a transport map by their integrals and, when these are
+  finite, does not change the maps attaining the Kantorovich value;
 * `TauCeti.isKantorovichOptimalTransportMap_iff_isOptimalCoupling_graphPlan`,
   `TauCeti.isKantorovichOptimalTransportMap_of_isOptimalCoupling_graphPlan`, and
   `TauCeti.IsKantorovichOptimalTransportMap.ae_eq_of_isOptimalCoupling_eq_graphPlan` — the equality
@@ -180,6 +185,18 @@ theorem transportMapCost_eq_lintegral_graphPlan (hT : AEMeasurable T μ)
     (hc : AEMeasurable c (graphPlan T μ)) :
     transportMapCost c μ T = ∫⁻ z, c z ∂graphPlan T μ := by
   rw [transportMapCost_def, lintegral_graphPlan hT hc]
+
+/-- Adding to the cost a term in the first variable, a.e. measurable with respect to `μ`, and a term
+in the second, a.e. measurable with respect to `ν`, shifts the cost of a transport map from `μ` to
+`ν` by the two marginal integrals. -/
+theorem _root_.ProbabilityTheory.HasLaw.transportMapCost_add_split {f : X → ℝ≥0∞}
+    {g : Y → ℝ≥0∞} (hT : HasLaw T ν μ) (hf : AEMeasurable f μ) (hg : AEMeasurable g ν)
+    (c : X × Y → ℝ≥0∞) :
+    transportMapCost (fun z ↦ c z + f z.1 + g z.2) μ T =
+      transportMapCost c μ T + ∫⁻ x, f x ∂μ + ∫⁻ y, g y ∂ν := by
+  rw [transportMapCost_def, transportMapCost_def, ← hT.lintegral_comp hg,
+    ← lintegral_add_right' _ hf,
+    ← lintegral_add_right' _ (hT.map_eq ▸ hg |>.comp_aemeasurable hT.aemeasurable)]
 
 /-! ### The Monge value -/
 
@@ -394,6 +411,23 @@ theorem isKantorovichOptimalTransportMap_iff :
       IsMongeMinimizer c μ ν T ∧ mongeCost c μ ν = transportCost c μ ν :=
   ⟨fun h ↦ ⟨h.isMongeMinimizer, h.mongeCost_eq_transportCost⟩,
     fun ⟨h, he⟩ ↦ ⟨h.toHasLaw, h.transportMapCost_eq.trans he⟩⟩
+
+/-- Adding to the cost a term in the first variable and a term in the second, both a.e. measurable
+with respect to the corresponding marginals and with finite marginal integrals, does not change the
+transport maps that attain the Kantorovich value. -/
+theorem _root_.AEMeasurable.isKantorovichOptimalTransportMap_add_split_iff {f : X → ℝ≥0∞}
+    {g : Y → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g ν) (hfμ : ∫⁻ x, f x ∂μ ≠ ∞)
+    (hgν : ∫⁻ y, g y ∂ν ≠ ∞) :
+    IsKantorovichOptimalTransportMap (fun z ↦ c z + f z.1 + g z.2) μ ν T ↔
+      IsKantorovichOptimalTransportMap c μ ν T := by
+  have h (hT : HasLaw T ν μ) :
+      transportMapCost (fun z ↦ c z + f z.1 + g z.2) μ T =
+          transportCost (fun z ↦ c z + f z.1 + g z.2) μ ν ↔
+        transportMapCost c μ T = transportCost c μ ν := by
+    rw [hT.transportMapCost_add_split hf hg, hf.transportCost_add_split hg,
+      ENNReal.add_left_inj hgν, ENNReal.add_left_inj hfμ]
+  exact ⟨fun hT ↦ ⟨hT.toHasLaw, (h hT.toHasLaw).1 hT.transportMapCost_eq⟩,
+    fun hT ↦ ⟨hT.toHasLaw, (h hT.toHasLaw).2 hT.transportMapCost_eq⟩⟩
 
 /-- **The equality case of the relaxation inequality at a fixed map**: a transport map attains
 the Kantorovich value exactly when its graph plan is an optimal plan. This is how an optimal map

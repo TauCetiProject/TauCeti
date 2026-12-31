@@ -13,9 +13,11 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Holder
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Wkp
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Besov.Fredholm
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Holder
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Wkp
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Compact
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Distribution
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Elliptic
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Wkp.BundleDistribution
 import TauCeti.Analysis.Fredholm.ContinuousFamily
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Continuous
@@ -52,8 +54,8 @@ the operator norms are bounded by finitely many seminorms of the local symbols, 
 continuous family of operators, for instance a continuous lift of a homotopy of principal symbols
 (`TauCeti.exists_continuous_sectionClassicalPrincipalSymbolLinearMap_eq`), acts as a norm continuous
 family. In particular the Fredholm index of the action of an elliptic operator on `H^{s,p}`, on
-`B^s_{p,q}`, or from `W^{k,p}` to `W^{l,p}` with `l + m = k`, is locally constant along continuous
-families of elliptic operators.
+`B^s_{p,q}`, from `C^{k,α}` to `C^{l,α'}` with `l + α' + m = k + α`, or from `W^{k,p}` to `W^{l,p}`
+with `l + m = k`, is locally constant along continuous families of elliptic operators.
 
 ## The argument
 
@@ -80,9 +82,12 @@ All are in the namespace `TauCeti.sectionClassicalPseudodifferentialOperators`.
   `continuous_besovSectionPseudodifferentialDualCLM`: the same for the transposes.
 * `isLocallyConstant_index_besselPotentialSectionPseudodifferentialCLM`,
   `isLocallyConstant_index_besovSectionPseudodifferentialCLM`,
-  `isLocallyConstant_index_littleBesovSectionPseudodifferentialCLM` and
-  `isLocallyConstant_index_sectionWkpExtension`: the indices on the `H^{s,p}`, Besov, little Besov
-  and `W^{k,p}` spaces are locally constant along continuous families of elliptic operators.
+  `isLocallyConstant_index_littleBesovSectionPseudodifferentialCLM`,
+  `isLocallyConstant_index_holderSectionPseudodifferentialCLM`,
+  `isLocallyConstant_index_littleHolderSectionPseudodifferentialCLM` and
+  `isLocallyConstant_index_sectionWkpExtension`: the indices on the `H^{s,p}`, Besov, little Besov,
+  Hölder, little Hölder and `W^{k,p}` spaces are locally constant along continuous families of
+  elliptic operators.
 
 ## References
 
@@ -339,6 +344,42 @@ theorem continuous_littleHolderSectionPseudodifferentialCLM {α α' : ℝ≥0} (
     (fun u ↦ HolderSection.toBundleDistribution A k α u) fun P u ↦ ?_
   rw [coe_littleHolderSectionPseudodifferentialCLM_apply,
     toBundleDistribution_holderSectionPseudodifferentialCLM]
+
+/-- **The index on the Hölder spaces is locally constant along continuous families of elliptic
+operators.** On a compact manifold modelled on `ℝⁿ`, `n ≠ 0`, let `y ↦ P y` be a family of elliptic
+classical pseudodifferential operators `Γ(E) → Γ(F)` of order `m`, continuous for the coefficient
+and remainder seminorms of the local symbols. For `0 < α, α' < 1` and natural numbers with
+`l + α' + m = k + α`, the index of the action `C^{k,α}(E) → C^{l,α'}(F)` of `P y` is a locally
+constant function of `y`. -/
+theorem isLocallyConstant_index_holderSectionPseudodifferentialCLM {X : Type*} [TopologicalSpace X]
+    {P : X → sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m} (hP : Continuous P) (hPe : ∀ y, IsSectionClassicalElliptic m (P y).val)
+    {α α' : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) (hα0' : 0 < α') (hα1' : α' < 1)
+    (hm : (l : ℝ) + α' + m = k + α) :
+    IsLocallyConstant fun y ↦
+      (holderSectionPseudodifferentialCLM (P y).property A B k l hα0 hα1 hα0' hα1' hm.le).index :=
+  ((continuous_holderSectionPseudodifferentialCLM A B hα0 hα1 hα0' hα1' hm.le).comp
+    hP).isLocallyConstant_index fun y ↦
+      (hPe y).isFredholm_holderSectionPseudodifferentialCLM A B (P y).property hα0 hα1 hα0' hα1' hm
+
+omit [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)]
+  [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)] in
+/-- **The index on the little Hölder spaces is locally constant along continuous families of
+elliptic operators.** This is
+`TauCeti.sectionClassicalPseudodifferentialOperators.isLocallyConstant_index_holderSectionPseudodifferentialCLM`
+for the action `h^{k,α}(E) → h^{l,α'}(F)` between the closures of the smooth sections. -/
+theorem isLocallyConstant_index_littleHolderSectionPseudodifferentialCLM {X : Type*}
+    [TopologicalSpace X] {P : X → sectionClassicalPseudodifferentialOperators (n := n) (V := V)
+      (E := E) (W := W) (F := F) m} (hP : Continuous P)
+    (hPe : ∀ y, IsSectionClassicalElliptic m (P y).val) {α α' : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
+    (hα0' : 0 < α') (hα1' : α' < 1) (hm : (l : ℝ) + α' + m = k + α) :
+    IsLocallyConstant fun y ↦ ContinuousLinearMap.index (E := HolderSection.littleHolder A k α)
+      (F := HolderSection.littleHolder B l α')
+      (littleHolderSectionPseudodifferentialCLM (P y).property A B k l hα0 hα1 hα0' hα1'
+        hm.le) := by
+  simp only [(hPe _).index_littleHolderSectionPseudodifferentialCLM A B (P _).property hα0 hα1 hα0'
+    hα1' hm]
+  exact (isLocallyConstant_index hP hPe).comp (2 * ·)
 
 /-- **Operator-norm continuity on the `W^{k,p}` spaces.** Over a compact manifold modelled on `ℝⁿ`,
 `n ≠ 0`, for `1 < p < ∞` and natural numbers with `l + m ≤ k`, the extension
