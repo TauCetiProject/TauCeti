@@ -196,6 +196,25 @@ theorem norm_gnsVector_one (hφ1 : φ 1 = 1) : ‖hφ.gnsVector 1‖ = 1 := by
     rw [@norm_sq_eq_re_inner 𝕜, hφ.inner_gnsVector, inv_mul_cancel, hφ1, RCLike.one_re]
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp h
 
+/-- Every GNS vector has norm square `re (φ 1)`. -/
+theorem norm_gnsVector_sq (g : G) : ‖hφ.gnsVector g‖ ^ 2 = RCLike.re (φ 1) := by
+  rw [@norm_sq_eq_re_inner 𝕜, hφ.inner_gnsVector, inv_mul_cancel]
+
+include hφ in
+/-- A positive-definite function is bounded by its value at the identity:
+`‖φ g‖ ≤ re (φ 1)`. -/
+theorem norm_le_re_apply_one (g : G) : ‖φ g‖ ≤ RCLike.re (φ 1) := by
+  have h := norm_inner_le_norm (𝕜 := 𝕜) (hφ.gnsVector 1) (hφ.gnsVector g)
+  rw [hφ.inner_gnsVector, inv_one, one_mul] at h
+  have h1 := hφ.norm_gnsVector_sq 1
+  have hg := hφ.norm_gnsVector_sq g
+  nlinarith [norm_nonneg (hφ.gnsVector 1), norm_nonneg (hφ.gnsVector g)]
+
+include hφ in
+/-- A positive-definite function is bounded. -/
+theorem memℓp_infty : Memℓp φ ⊤ :=
+  _root_.memℓp_infty ⟨RCLike.re (φ 1), by rintro _ ⟨g, rfl⟩; exact hφ.norm_le_re_apply_one g⟩
+
 /-- For a positive-definite function normalized by `φ 1 = 1`, the GNS representation moves the GNS
 vector at the identity by `g` a distance whose square is at most `2 * ‖φ g - 1‖`. -/
 theorem norm_gnsRepresentation_gnsVector_one_sub_sq_le (hφ1 : φ 1 = 1) (g : G) :

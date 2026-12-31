@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
 public import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Order
+import Mathlib.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 /-!
@@ -16,7 +17,9 @@ import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 Completely positive maps between C⋆-algebras are closed under addition, `ℝ≥0`-scaling, identity,
 composition, algebra conjugation `CompletelyPositiveMap.conj` (`a ↦ star b * a * b`), and operator
-compression `ContinuousLinearMap.conjAdjoint` (`V.conjAdjoint : T ↦ V† ∘L T ∘L V`). Every positive
+compression `ContinuousLinearMap.conjAdjoint` (`V.conjAdjoint : T ↦ V† ∘L T ∘L V`). A completely
+positive map with values in the image of an injective `⋆`-homomorphism corestricts to a completely
+positive map into its domain (`CompletelyPositiveMap.codRestrict`). Every positive
 linear functional is completely positive (`PositiveLinearMap.toCompletelyPositiveMap`), and so is
 `a ↦ ω a • 1` into any unital C⋆-algebra (`PositiveLinearMap.toCompletelyPositiveMapOfId`).
 Every completely positive map is a nonnegative multiple of a completely positive contraction
@@ -208,6 +211,24 @@ composes the converted maps. -/
       (CompletelyPositiveMap.ofClass ψ).comp
         (CompletelyPositiveMap.ofClass φ) :=
   ext fun _ ↦ rfl
+
+/-- **Corestriction of complete positivity.** A linear map `ψ` whose composite with an injective
+non-unital star algebra homomorphism `f` is a completely positive map `φ` is itself completely
+positive. For the inclusion of a C⋆-subalgebra this corestricts `φ` to the subalgebra. -/
+def codRestrict (φ : A₁ →CP A₃) (f : A₂ →⋆ₙₐ[ℂ] A₃) (hf : Function.Injective f)
+    (ψ : A₁ →ₗ[ℂ] A₂) (h : ∀ a, f (ψ a) = φ a) : A₁ →CP A₂ where
+  toLinearMap := ψ
+  map_cstarMatrix_nonneg' k M hM := by
+    have hinj : Function.Injective (CStarMatrix.mapₙₐ (n := Fin k) f) := fun x y hxy ↦
+      CStarMatrix.ext fun i j ↦ hf (by simpa using congr($hxy i j))
+    rw [← NonUnitalStarAlgHom.map_le_map_iff _ hinj, map_zero]
+    convert φ.map_cstarMatrix_nonneg' k M hM using 1
+    ext i j
+    simp [h]
+
+@[simp] theorem codRestrict_apply (φ : A₁ →CP A₃) (f : A₂ →⋆ₙₐ[ℂ] A₃) (hf : Function.Injective f)
+    (ψ : A₁ →ₗ[ℂ] A₂) (h : ∀ a, f (ψ a) = φ a) (a : A₁) : φ.codRestrict f hf ψ h a = ψ a :=
+  (rfl)
 
 /-- Composition is compatible with `ℝ≥0`-scaling on the left factor. -/
 @[simp] theorem smul_comp (c : ℝ≥0) (ψ : A₂ →CP A₃) (φ : A₁ →CP A₂) :
