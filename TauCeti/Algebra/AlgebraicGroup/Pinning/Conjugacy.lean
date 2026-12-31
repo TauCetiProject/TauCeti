@@ -48,6 +48,10 @@ trivially on the characters.
 * `TauCeti.Pinning.comapOfIso_innerConjugationIso_eq_reindex_iff`: the inner automorphism of a point
   carries a pinning to a reindexing of itself exactly when the point is central and the reindexing
   is trivial.
+* `TauCeti.Pinning.comapOfIso_innerConjugationIso_trans_eq_reindex_iff`: two isomorphisms which
+  match the same pinnings, up to reindexing, and differ by an inner automorphism are equal.
+* `TauCeti.Pinning.exists_comapOfIso_innerAut_eq_reindex_iff_isCentralPoint`: the points which
+  conjugate one pinning to another form a coset of the group of central points.
 
 ## References
 
@@ -142,5 +146,46 @@ theorem comapOfIso_innerConjugationIso_eq_reindex_iff {R : Type u} [CommRing R] 
       baseChange_reindex]
   rw [reindex_refl, comapOfIso_eq_self_iff] at h
   exact ⟨h, rfl⟩
+
+section Isomorphism
+
+variable {R : Type u} [CommRing R] [IsDomain R] [CharZero R] {H L : CommHopfAlgCat.{u} R}
+  [Algebra.FiniteType R H] [Algebra.Smooth R H] [Algebra.FiniteType R L] [Algebra.Smooth R L]
+  {r : ℕ} {P : Pinning R H r} {Q : Pinning R L r} {φ ψ : AddAut (ULift.{u} (Fin r) →₀ ℤ)}
+
+/-- **Isomorphisms which match two pinnings and differ by an inner automorphism are equal.** Over a
+domain of characteristic zero, let `e` transport `Q` to a reindexing of `P`. Then the composite of
+`e` with the inner automorphism of `g` also does so exactly when `g` is central, and then the
+composite is `e`. -/
+theorem comapOfIso_innerConjugationIso_trans_eq_reindex_iff {e : H ≅ L}
+    (he : Q.comapOfIso e = P.reindex φ) {g : WithConv (H →ₐ[R] R)} :
+    Q.comapOfIso (H.innerConjugationIso g ≪≫ e) = P.reindex ψ ↔
+      HopfAlgebra.IsCentralPoint g ∧ ψ = φ := by
+  refine ⟨fun h ↦ ?_, fun ⟨hg, hψ⟩ ↦ by
+    rw [(H.innerConjugationIso_eq_refl_iff g).mpr hg, Iso.refl_trans, he, hψ]⟩
+  rw [← comapOfIso_comapOfIso, he, comapOfIso_reindex] at h
+  have h' := congrArg (Pinning.reindex · φ.symm) h
+  simp only [reindex_reindex, AddEquiv.self_trans_symm, reindex_refl] at h'
+  obtain ⟨hg, hψ⟩ := P.comapOfIso_innerConjugationIso_eq_reindex_iff.mp h'
+  exact ⟨hg, by simpa [AddEquiv.ext_iff, AddEquiv.symm_apply_eq] using hψ⟩
+
+/-- **The points which conjugate one pinning to another form a coset of the central points.** Over a
+domain of characteristic zero, let the inner automorphism of `x` match two pinnings of a group, up
+to reindexing. Then the inner automorphism of `y` does so exactly when `x⁻¹ y` is central. -/
+theorem exists_comapOfIso_innerAut_eq_reindex_iff_isCentralPoint {P Q : Pinning R H r}
+    {x : WithConv (H →ₐ[R] R)} (hx : ∃ φ, Q.comapOfIso (H.innerAut x).asIso = P.reindex φ)
+    (y : WithConv (H →ₐ[R] R)) :
+    (∃ φ, Q.comapOfIso (H.innerAut y).asIso = P.reindex φ) ↔
+      HopfAlgebra.IsCentralPoint (x⁻¹ * y) := by
+  obtain ⟨φ, hφ⟩ := hx
+  have hy : (H.innerAut y).asIso =
+      H.innerConjugationIso (x⁻¹ * y)⁻¹ ≪≫ (H.innerAut x).asIso := by
+    rw [CommHopfAlgCat.innerAut_asIso, CommHopfAlgCat.innerAut_asIso,
+      ← CommHopfAlgCat.innerConjugationIso_mul, mul_inv_rev, inv_inv, mul_inv_cancel_right]
+  simp only [hy, comapOfIso_innerConjugationIso_trans_eq_reindex_iff hφ, exists_and_left,
+    exists_eq, and_true]
+  exact ⟨fun h ↦ inv_inv (x⁻¹ * y) ▸ h.inv, HopfAlgebra.IsCentralPoint.inv⟩
+
+end Isomorphism
 
 end TauCeti.Pinning

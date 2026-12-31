@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isomorphism
 import TauCeti.LinearAlgebra.RootSystem.DualAction.Cocharacter
 
@@ -84,6 +85,12 @@ theorem PinnedAction.isPinnedIso_coordinate (L : M.PinnedAction a) (q : Q) :
     rw [← L.dualCotangentMap_simpleRootVector, ← LinearMap.comp_apply,
       ← Derivation.dualCotangentMap_comp, ← _root_.CommHopfAlgCat.hom_comp]
     simp
+
+/-- A lift of a based action acts by automorphisms which are pinned in the sense of
+`TauCeti.Pinning.pinnedAut`. -/
+theorem PinnedAction.coordinate_mem_pinnedAut (L : M.PinnedAction a) (q : Q) :
+    L.coordinate q ∈ p.pinnedAut :=
+  p.mem_pinnedAut_iff.mpr ⟨_, isPinnedIso_iff.mp (L.isPinnedIso_coordinate q)⟩
 
 /-- **A lift of a based action** from a homomorphism to the automorphism group of the coordinate
 ring whose values are pinned over the automorphisms of the root datum. -/

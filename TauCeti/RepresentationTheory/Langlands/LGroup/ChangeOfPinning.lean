@@ -171,8 +171,7 @@ theorem changeOfPinning_innerAut_left (z : LGroup L.coordinate K) :
     (changeOfPinning K hx L L₂ ha z).left =
       AlgHom.mapValue (Algebra.ofId R K) x * z.left *
         (AlgHom.mapValue (Algebra.ofId R K) x)⁻¹ := by
-  rw [← CommHopfAlgCat.pointsAction_innerAut, CommHopfAlgCat.pointsAction_apply,
-    changeOfPinning_left, Aut.inv_asIso, Iso.symm_hom]
+  rw [changeOfPinning_left, CommHopfAlgCat.mapDomain_innerAut_asIso_inv]
 
 end Conjugate
 
