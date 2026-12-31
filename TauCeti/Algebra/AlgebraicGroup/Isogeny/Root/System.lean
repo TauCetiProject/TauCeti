@@ -51,6 +51,9 @@ characteristic zero.
 
 ## Main results
 
+* `TauCeti.SplitMaximalTorus.dualCotangentMap_surjective_of_forall_mem_nontrivialAdjointWeights`
+  and `TauCeti.SplitMaximalTorus.dualCotangentMap_injective_of_finite_quotient`: the differential is
+  surjective, or injective.
 * `TauCeti.SplitMaximalTorus.injective_of_injective_of_forall_mem_nontrivialAdjointWeights`: the
   criterion for dominant homomorphisms.
 * `TauCeti.SplitMaximalTorus.isIsogeny_of_injective_of_forall_mem_nontrivialAdjointWeights`: the
@@ -159,8 +162,10 @@ private theorem eq_zero_of_mem_adjointWeightSpace_of_dualCotangentMap_eq_zero
     apply_eq_zero_of_dualCotangentMap_tangentVector_eq_zero h hv₀, zero_smul] at h2
   exact hne ((smul_eq_zero_iff_right two_ne_zero).mp h2.symm)
 
-/-- The differential is surjective if `p` is injective and the roots of `T` go to roots of `T'`. -/
-private theorem dualCotangentMap_surjective
+/-- **A surjective differential.** Over a field of characteristic zero, let `Spec H' → Spec H` be a
+homomorphism of reductive groups that restricts to `D(p) : D(X') → D(X)` on split maximal tori. If
+`p : X → X'` is injective and maps roots to roots, then the differential is surjective. -/
+theorem dualCotangentMap_surjective_of_forall_mem_nontrivialAdjointWeights
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H'))
     (hroot : ∀ α ∈ nontrivialAdjointWeights T.coordinateMap.hom,
@@ -200,7 +205,8 @@ theorem injective_of_injective_of_forall_mem_nontrivialAdjointWeights
   rw [funext (derivationCompLieHom_apply φ.hom)]
   refine φ.hom.cotangentSpaceMap_injective_iff_derivationComp_surjective.mp ?_
   rw [← LinearMap.dualMap_surjective_iff, ← dualCotangentMap_eq_dualMap]
-  exact dualCotangentMap_surjective h hp hH hH' hroot
+  exact dualCotangentMap_surjective_of_forall_mem_nontrivialAdjointWeights h hp hH hH'
+    hroot
 
 variable [Finite (_ ⧸ p.range)]
 
@@ -222,9 +228,10 @@ private theorem eq_zero_of_mem_one_of_dualCotangentMap_eq_zero
   exact (smul_eq_zero_iff_right Subgroup.FiniteIndex.index_ne_zero).mp h0
 
 omit hp in
-/-- The differential of a homomorphism from a reductive group is injective if its restriction to
-split maximal tori has finite kernel. -/
-private theorem dualCotangentMap_injective
+/-- **An injective differential.** Over a field of characteristic zero, let `Spec H' → Spec H` be a
+homomorphism from a reductive group that restricts to `D(p) : D(X') → D(X)` on split maximal tori.
+If `p : X → X'` has finite cokernel, then the differential is injective. -/
+theorem dualCotangentMap_injective_of_finite_quotient
     (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H')) :
     Function.Injective (dualCotangentMap φ.hom) := by
   refine (φ.hom.dualCotangentMap_injective_iff_forall_injOn T'.coordinateMap.hom).mpr fun α ↦
@@ -237,13 +244,13 @@ private theorem dualCotangentMap_injective
   exact hc₀ (eq_zero_of_mem_one_of_dualCotangentMap_eq_zero h hH' hc hc')
 
 omit hp in
-/-- The differential of a homomorphism from a reductive group is injective on the Lie algebra if its
-restriction to split maximal tori has finite kernel. -/
-private theorem derivationCompLieHom_injective
+/-- The form of `dualCotangentMap_injective_of_finite_quotient` for the Lie algebras of
+derivations. -/
+theorem derivationCompLieHom_injective_of_finite_quotient
     (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H')) :
     Function.Injective (derivationCompLieHom (B := k) φ.hom) := by
   rw [funext (derivationCompLieHom_apply φ.hom), ← φ.hom.dualCotangentMap_injective_iff]
-  exact dualCotangentMap_injective h hH'
+  exact dualCotangentMap_injective_of_finite_quotient h hH'
 
 omit hp in
 /-- **The torus contains the kernel.** Over a field of characteristic zero, let `Spec H' → Spec H`
@@ -256,7 +263,7 @@ theorem definingIdeal_le_kernelHopfIdeal_of_finite_quotient
   -- The kernel is finite and étale because the differential is injective, so it is central.
   exact T'.definingIdeal_le_of_isCentral hH'
     (CommHopfAlgCat.isCentral_kernelHopfIdeal_of_derivationCompLieHom_injective
-      (derivationCompLieHom_injective h hH'))
+      (derivationCompLieHom_injective_of_finite_quotient h hH'))
 
 /-- **A criterion for isogenies of split reductive groups.** Over a field of characteristic zero,
 let `Spec H' → Spec H` be a homomorphism of reductive groups that restricts to `D(p) : D(X') → D(X)`
@@ -270,7 +277,7 @@ theorem isIsogeny_of_injective_of_forall_mem_nontrivialAdjointWeights
     CommHopfAlgCat.IsIsogeny φ :=
   CommHopfAlgCat.isIsogeny_of_injective_of_derivationCompLieHom_injective
     (injective_of_injective_of_forall_mem_nontrivialAdjointWeights h hp hH hH' hroot)
-    (derivationCompLieHom_injective h hH')
+    (derivationCompLieHom_injective_of_finite_quotient h hH')
 
 end Field
 
