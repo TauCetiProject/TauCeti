@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 
 /-!
 # Cocharacter conjugacy classes
@@ -96,6 +96,15 @@ theorem ofHom_innerConjugation
     (μ : G ⟶ CommHopfAlgCat.of R (LaurentPolynomial R)) :
     ofHom ((G.innerConjugationIso g).hom ≫ μ) = ofHom μ := by
   rw [← CommHopfAlgCat.smul_hom_def g, ofHom_smul]
+
+/-- Two cocharacters represent the same class exactly when a ground-ring point conjugates the first
+to the second, in terms of `BialgHom.conjCocharacter`. -/
+theorem ofHom_eq_ofHom_iff_exists_conjCocharacter_eq
+    {μ ν : G ⟶ CommHopfAlgCat.of R (LaurentPolynomial R)} :
+    ofHom μ = ofHom ν ↔ ∃ g : WithConv (G →ₐ[R] R), μ.hom.conjCocharacter g = ν.hom :=
+  ofHom_eq_ofHom_iff.trans <| exists_congr fun g ↦ CommHopfAlgCat.hom_ext_iff.trans <| by
+    rw [CommHopfAlgCat.smul_hom_def, CommHopfAlgCat.hom_comp,
+      CommHopfAlgCat.innerConjugationIso_hom_hom, BialgHom.conjCocharacter_def]
 
 /-- In a commutative group, as for a torus, conjugate cocharacters are equal. -/
 @[simp]
