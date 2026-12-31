@@ -28,7 +28,7 @@ import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 # Traces generate the invariant polynomials in matrix entries
 
 Let `Y` be a multiplicative family of `n × n` matrices over a commutative `ℚ`-algebra `A`, which is
-also an algebra over a commutative ring `R`. For each invertible rational matrix `g`, let `θ g` be
+also an algebra over a commutative semiring `R`. For each invertible rational matrix `g`, let `θ g` be
 an endomorphism of `A` that conjugates `Y` by `g`. This file proves the first fundamental theorem
 for matrix invariants of Procesi and Razmyslov in this form: if an `R`-subalgebra of `A` contains
 the traces of the members of `Y`, then its `ℚ`-span contains every polynomial in the entries of `Y`
@@ -136,7 +136,7 @@ private theorem lift_fixed (U : Submodule ℚ M)
 
 section Algebra
 
-variable {R A H : Type*} [CommRing R] [CommRing A] [Algebra R A] [Algebra ℚ A]
+variable {R A H : Type*} [CommSemiring R] [CommRing A] [Algebra R A] [Algebra ℚ A]
 
 /-- The coefficient `c • tr (B * ⨂ l, Y (w l))` of a rational matrix `B`, as a `ℚ`-linear map. The
 scalar `c` gives arbitrary coefficients in `R`. -/
@@ -230,9 +230,9 @@ private theorem coeff_mem [Mul H] (hm : ∀ a b, Y (a * b) = Y a * Y b) (S : Sub
       (S.smul_mem (trace_factorPermHom_mul_kroneckerPi_mem Y hm S ht σ w) c)
 
 /-- **Procesi–Razmyslov first fundamental theorem for simultaneous conjugation.**
-Let `R` be a commutative ring, `A` a commutative `ℚ`-algebra that is also an `R`-algebra, and `S` an
-`R`-subalgebra of `A` that contains the trace of each member of the multiplicative matrix family `Y`
-over `A`. Then the `ℚ`-span of `S` contains each polynomial over `R` in the entries of `Y` that is
+Let `R` be a commutative semiring, `A` a commutative `ℚ`-algebra that is also an `R`-algebra, and
+`S` an `R`-subalgebra of `A` that contains the trace of each member of the multiplicative matrix
+family `Y` over `A`. Then the `ℚ`-span of `S` contains each polynomial over `R` in the entries of `Y` that is
 fixed by the endomorphisms `θ g` for the invertible rational matrices `g`. The maps `θ g` must
 implement conjugation on `Y` as `hθ` states; they need not satisfy the laws of an action. -/
 theorem mem_span_of_forall_trace_mem_of_mem_adjoin_of_map_eq [Mul H]

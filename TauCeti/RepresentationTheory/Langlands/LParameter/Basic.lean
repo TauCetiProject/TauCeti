@@ -134,6 +134,26 @@ theorem toCrossedCocycle_one : (1 : LParameter ρ η A).toCrossedCocycle = 1 := 
 @[simp]
 theorem one_apply (γ : Γ) : (1 : LParameter ρ η A) γ = 1 := (rfl)
 
+/-- L-parameters are the crossed cocycles that are condensed families of points. -/
+def equivCrossedCocycle : LParameter ρ η A ≃
+    {c : CrossedCocycle ((pointsAction ρ A).comp (η : Γ →* Q)) // IsCondensedFamily c} where
+  toFun φ := ⟨φ.toCrossedCocycle, φ.isCondensedFamily'⟩
+  invFun c := ⟨c.val, c.property⟩
+
+@[simp]
+theorem coe_equivCrossedCocycle_apply (φ : LParameter ρ η A) :
+    (equivCrossedCocycle φ).val = φ.toCrossedCocycle := (rfl)
+
+@[simp]
+theorem toCrossedCocycle_equivCrossedCocycle_symm
+    (c : {c : CrossedCocycle ((pointsAction ρ A).comp (η : Γ →* Q)) // IsCondensedFamily c}) :
+    (equivCrossedCocycle.symm c).toCrossedCocycle = c.val := (rfl)
+
+@[simp]
+theorem equivCrossedCocycle_symm_apply
+    (c : {c : CrossedCocycle ((pointsAction ρ A).comp (η : Γ →* Q)) // IsCondensedFamily c})
+    (γ : Γ) : equivCrossedCocycle.symm c γ = c.val γ := (rfl)
+
 /-! ### Change of coefficients -/
 
 /-- Change of coefficients of an L-parameter along an algebra homomorphism. -/

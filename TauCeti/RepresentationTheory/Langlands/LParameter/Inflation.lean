@@ -103,39 +103,45 @@ section Quotient
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [SeparatelyContinuousMul Γ]
   [WeaklyLocallyCompactSpace Γ] {N : Subgroup Γ} [N.Normal] {η : Γ ⧸ N →ₜ* Q}
 
+omit [TopologicalSpace R] [SeparatelyContinuousMul Γ] [WeaklyLocallyCompactSpace Γ] in
+/-- The action of `Γ ⧸ N` on the points induces the action of `Γ`. -/
+private theorem pointsAction_comp_mk (γ : Γ) :
+    (pointsAction ρ A).comp (η : Γ ⧸ N →* Q) γ =
+      (pointsAction ρ A).comp (η.comp (QuotientTopGroup.mk N) : Γ →* Q) γ := by
+  simp
+
 /-- **L-parameters of a topological quotient.** Let `N` be a normal subgroup of `Γ`, not necessarily
 open, and let the homomorphism from `Γ` to `Q` be the pullback of a continuous homomorphism
 `η : Γ ⧸ N → Q`. Restriction along `Γ → Γ ⧸ N` is a bijection from the L-parameters of `Γ ⧸ N` for
 `η` onto the L-parameters of `Γ` that are trivial on `N`. -/
 noncomputable def quotientEquiv :
     LParameter ρ η A ≃
-      {φ : LParameter ρ (η.comp (QuotientTopGroup.mk N)) A // ∀ γ ∈ N, φ γ = 1} where
-  toFun ψ := ⟨ψ.comap _, fun γ hγ ↦ by
-    rw [comap_apply, QuotientTopGroup.mk_apply, (QuotientGroup.eq_one_iff γ).2 hγ, apply_one]⟩
-  invFun φ := ⟨φ.val.toCrossedCocycle.descend
-      (fun γ ↦ congrArg (fun x ↦ pointsAction ρ A (η x)) (QuotientTopGroup.mk_apply N γ).symm)
-      φ.property,
-    QuotientGroup.isOpenQuotientMap_mk.isCondensedFamily_iff.2 <|
-      (congrArg IsCondensedFamily <| funext fun γ ↦ (CrossedCocycle.descend_apply ..).trans
-        (φ.val.toCrossedCocycle_apply γ)).mpr φ.val.isCondensedFamily⟩
-  left_inv ψ := ext fun γ ↦ by
-    obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective γ
-    exact (CrossedCocycle.descend_apply ..).trans <| ((ψ.comap _).toCrossedCocycle_apply γ).trans <|
-      (comap_apply ψ _ γ).trans (congrArg ψ (QuotientTopGroup.mk_apply N γ))
-  right_inv φ := Subtype.ext <| ext fun γ ↦ by
-    rw [comap_apply, QuotientTopGroup.mk_apply]
-    exact (CrossedCocycle.descend_apply ..).trans (φ.val.toCrossedCocycle_apply γ)
+      {φ : LParameter ρ (η.comp (QuotientTopGroup.mk N)) A // ∀ γ ∈ N, φ γ = 1} :=
+  -- Inflation of crossed cocycles preserves and reflects the condition on compact subsets.
+  (equivCrossedCocycle.trans <| (CrossedCocycle.inflateEquiv pointsAction_comp_mk).subtypeEquiv
+    (q := fun c ↦ IsCondensedFamily c.val) fun c ↦ by
+      rw [CrossedCocycle.coe_inflateEquiv_apply, funext (CrossedCocycle.inflate_apply _ c)]
+      exact QuotientGroup.isOpenQuotientMap_mk.isCondensedFamily_iff).trans
+    { toFun c := ⟨⟨c.val.val, c.property⟩, c.val.property⟩
+      invFun φ := ⟨⟨φ.val.toCrossedCocycle, φ.property⟩, φ.val.isCondensedFamily⟩ }
 
 @[simp]
 theorem coe_quotientEquiv (ψ : LParameter ρ η A) :
-    (quotientEquiv ψ).val = ψ.comap (QuotientTopGroup.mk N) :=
-  (rfl)
+    (quotientEquiv ψ).val = ψ.comap (QuotientTopGroup.mk N) := by
+  have h : (quotientEquiv ψ).val.toCrossedCocycle =
+      ψ.toCrossedCocycle.inflate pointsAction_comp_mk := by
+    simp only [quotientEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply, Equiv.coe_fn_mk,
+      coe_equivCrossedCocycle_apply, CrossedCocycle.coe_inflateEquiv_apply]
+  refine ext fun γ ↦ ?_
+  rw [← toCrossedCocycle_apply, h, CrossedCocycle.inflate_apply, toCrossedCocycle_apply,
+    comap_apply, QuotientTopGroup.mk_apply]
 
 @[simp]
 theorem quotientEquiv_symm_apply
     (φ : {φ : LParameter ρ (η.comp (QuotientTopGroup.mk N)) A // ∀ γ ∈ N, φ γ = 1}) (γ : Γ) :
-    quotientEquiv.symm φ (γ : Γ ⧸ N) = φ.val γ :=
-  (CrossedCocycle.descend_apply ..).trans (φ.val.toCrossedCocycle_apply γ)
+    quotientEquiv.symm φ (γ : Γ ⧸ N) = φ.val γ := by
+  obtain ⟨ψ, rfl⟩ := quotientEquiv.surjective φ
+  rw [Equiv.symm_apply_apply, coe_quotientEquiv, comap_apply, QuotientTopGroup.mk_apply]
 
 /-- Two L-parameters of `Γ ⧸ N` are gauge equivalent if and only if their restrictions to `Γ`
 are. -/

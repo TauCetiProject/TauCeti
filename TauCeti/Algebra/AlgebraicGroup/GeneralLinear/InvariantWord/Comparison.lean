@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Localization
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Cointegral
+import TauCeti.Algebra.Subalgebra.Center.Basic
+import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
 /-!
 # The invariant word algebra of the general linear group up to torsion
@@ -73,26 +75,15 @@ theorem baseChange_cocycleComparison_bijective (K : Type x) [CommRing K] [Algebr
 `ℚ`-algebra over `O`, not necessarily commutative. Composition with the comparison is a bijection
 from the homomorphisms to `B` from the algebra of invariant functions on crossed cocycles to the
 homomorphisms to `B` from the invariant word algebra. -/
-theorem comp_cocycleComparison_bijective (B : Type x) [Ring B] [Algebra O B] [Algebra ℚ B] :
+theorem comp_cocycleComparison_bijective (B : Type x) [Semiring B] [Algebra O B] [Algebra ℚ B] :
     Function.Bijective fun χ : cocycleInvariants
         (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)) φ hφ q →ₐ[O] B ↦
       χ.comp (cocycleComparison _ φ hφ q) := by
-  obtain ⟨l, hl, hl1⟩ :=
-    exists_isLeftCointegral_apply_one_eq_one_tensorProduct_rat O n
-  have : Module.Flat O (O ⊗[ℤ] ℚ) := IsLocalization.flat _ (Algebra.algebraMapSubmonoid O ℤ⁰)
-  -- `B` is an algebra over `O ⊗ ℚ`, because the images of `O` and `ℚ` in `B` are central.
-  let f : O ⊗[ℤ] ℚ →ₐ[O] B := Algebra.TensorProduct.lift (Algebra.ofId O B)
-    ((Algebra.ofId ℚ B).restrictScalars ℤ) fun a _ ↦ Algebra.commutes a _
-  let := f.toRingHom.toAlgebra' fun c x ↦ by
-    induction c with
-    | add c c' h h' => simpa [add_mul, mul_add] using congr($h + $h')
-    | tmul a r =>
-      have h : f (a ⊗ₜ r) = algebraMap O B a * algebraMap ℚ B r :=
-        Algebra.TensorProduct.lift_tmul ..
-      simpa [h] using ((Algebra.commute_algebraMap_left a x).mul_left
-        (Algebra.commute_algebraMap_left r x)).eq
-  have : IsScalarTower O (O ⊗[ℤ] ℚ) B := .of_algebraMap_eq fun a ↦ (f.commutes a).symm
-  exact InvariantWordAlgebra.comp_cocycleComparison_bijective φ hφ q hl hl1 B
+  let _ : Ring B := Algebra.semiringToRing O
+  -- The centers of `B` over `O` and over `ℚ` have the same elements.
+  let _ : Algebra ℚ (Subalgebra.center O B) := inferInstanceAs (Algebra ℚ (Subalgebra.center ℚ B))
+  exact AlgHom.comp_right_bijective_of_map_bijective
+    (baseChange_cocycleComparison_bijective φ hφ q (Subalgebra.center O B))
 
 /-- **The kernel of the comparison for `GL_n` is torsion.** If the invariant function of an element
 of the invariant word algebra is zero, then a nonzero integer kills the element. -/

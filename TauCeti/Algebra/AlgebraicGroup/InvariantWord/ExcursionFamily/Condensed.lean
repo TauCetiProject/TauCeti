@@ -187,13 +187,19 @@ variable {k : Type u} [CommRing k] [TopologicalSpace k] {H : Type a} [CommRing H
   {q : Γ →* Q}
 
 /-- **The excursion family of a condensed crossed cocycle is condensed.** Here `q` is locally
-constant. -/
+constant. The coordinate algebra `H` can be in another universe than the algebras of values, if it
+is small. -/
 theorem InvariantWordAlgebra.ExcursionFamily.isCondensed_ofCocycle [IsTopologicalRing k]
+    {H : Type y} [CommRing H] [HopfAlgebra k H] [Small.{a} H]
+    {φ : ∀ R, Q →* MulAut ((𝐏[k, H] : CommAlgCat.{a} k ⥤ _).obj R)}
+    {hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (b : R ⟶ T) (x : Q) (g : 𝐏[k, H].obj R),
+      𝐏[k, H].map b (φ R x g) = φ T x (𝐏[k, H].map b g)}
     (hq : IsLocallyConstant q)
     {S : CommAlgCat.{a} k} {c : CrossedCocycle ((φ S).comp q)}
     (hc : IsCondensedFamily (R := k) (H := H) (A := S) c) :
     (ofCocycle (hφ := hφ) c).IsCondensed := fun n f ↦ by
-  have : Small.{a} k := small_of_injective (Bialgebra.algebraMap_injective (R := k) H)
+  have : Small.{a} k := small_of_injective ((equivShrink.{a} H).injective.comp
+    (Bialgebra.algebraMap_injective (R := k) H))
   have : Small.{a} (⨂[k] _ : Fin n, H) := by
     rw [← small_univ_iff, ← Submodule.top_coe (R := k), ← PiTensorProduct.span_tprod_eq_top]
     exact Submodule.small_span _

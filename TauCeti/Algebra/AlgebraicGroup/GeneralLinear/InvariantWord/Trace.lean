@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Points
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
-import TauCeti.Algebra.Module.LocalizedModule.Saturation
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.GroupTheory.SemidirectProduct
@@ -403,8 +403,14 @@ private theorem exists_nsmul_apply_mem_map_adjoin_range_wordTrace {A₀ : CommAl
   -- `A₀ ⊗ ℚ` is the localization of the abelian group `A₀` at the positive integers.
   have he {S : Subalgebra k A₀} {x : A₀} (hx : j.hom x ∈ Submodule.span ℚ (S.map j.hom : Set A)) :
       ∃ N : ℕ, N ≠ 0 ∧ N • x ∈ S := by
-    obtain ⟨⟨m, hm⟩, h⟩ := (Submodule.map_mem_span_image_iff ℚ (.pos ℤ)
-      (IsScalarTower.toAlgHom ℤ A₀ (A₀ ⊗[ℤ] ℚ)).toLinearMap (S.toSubmodule.restrictScalars ℤ)).1 hx
+    have hjℤ : ⇑j.hom = (IsScalarTower.toAlgHom ℤ A₀ (A₀ ⊗[ℤ] ℚ)).toLinearMap := funext fun x ↦ by
+      rw [AlgHom.toLinearMap_apply, IsScalarTower.toAlgHom_apply,
+        Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
+        CommAlgCat.hom_ofHom, Algebra.TensorProduct.includeLeft_apply]
+    rw [Subalgebra.coe_map, hjℤ] at hx
+    obtain ⟨⟨m, hm⟩, h⟩ := (Submodule.map_mem_span_image_iff ℚ
+      (S.toSubmodule.restrictScalars ℤ) (.pos ℤ)
+      (IsScalarTower.toAlgHom ℤ A₀ (A₀ ⊗[ℤ] ℚ)).toLinearMap).1 hx
     lift m to ℕ using hm.le
     exact ⟨m, by simpa using (Submonoid.mem_pos.1 hm).ne', by simpa using h⟩
   refine he <| mem_span_of_forall_trace_mem_of_mem_adjoin_of_map_eq (fun w ↦ (X w).val)

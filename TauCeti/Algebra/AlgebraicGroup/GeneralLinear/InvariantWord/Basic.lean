@@ -40,8 +40,6 @@ other direction, a homomorphism and its limit along a cocharacter have the same 
 
 ## Main definitions
 
-* `TauCeti.GeneralLinear.toPoints`: a homomorphism to `GL_n(A)`, read as a homomorphism to the
-  points of the coordinate Hopf algebra.
 * `TauCeti.GeneralLinear.evalInvariantWord`: the evaluation at a homomorphism to `GL_n`.
 * `TauCeti.GeneralLinear.linearCombinationCharpolyCoeff`: a coefficient of the characteristic
   polynomial of a linear combination of the entries of a tuple, as an invariant function.
@@ -89,38 +87,6 @@ section Ring
 variable {A B : Type a} [CommRing A] [Algebra O A] [CommRing B] [Algebra O B]
 
 variable (O) in
-/-- A homomorphism to `GL_n(A)`, read as a homomorphism to the `A`-points of the coordinate Hopf
-algebra over `O`. -/
-def toPoints (ρ : Γ →* GL (Fin n) A) :
-    Γ →* (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)).obj (.of O A) :=
-  (pointsMulEquiv n).symm.toMonoidHom.comp ρ
-
-/-- The value of `toPoints O ρ` at `γ` is the point of the matrix `ρ γ`. -/
-@[simp]
-theorem toPoints_apply (ρ : Γ →* GL (Fin n) A) (γ : Γ) :
-    toPoints O ρ γ = (pointsMulEquiv n).symm (ρ γ) :=
-  (rfl)
-
-/-- `toPoints` commutes with the conjugation by a point of `GL_n(A)`. -/
-theorem toPoints_conj_comp (g : GL (Fin n) A) (ρ : Γ →* GL (Fin n) A) :
-    toPoints O ((MulAut.conj g : GL (Fin n) A →* GL (Fin n) A).comp ρ) =
-      (MulAut.conj (toPoints O (.id _) g)).toMonoidHom.comp (toPoints O ρ) := by
-  let T : GL (Fin n) A →* (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)).obj (.of O A) :=
-    toPoints O (.id _)
-  have h (x : GL (Fin n) A) : T (g * x * g⁻¹) = T g * T x * (T g)⁻¹ := by
-    rw [map_mul, map_mul, map_inv]
-  exact MonoidHom.ext fun γ ↦ (congrArg T (MulAut.conj_apply g (ρ γ))).trans <|
-    (h (ρ γ)).trans (MulAut.conj_apply (T g) (T (ρ γ))).symm
-
-/-- `toPoints` is natural in the coefficient algebra. -/
-theorem toPoints_map_comp (f : A →ₐ[O] B) (ρ : Γ →* GL (Fin n) A) :
-    toPoints O ((Matrix.GeneralLinearGroup.map (f : A →+* B)).comp ρ) =
-      ((pointsFunctor (H := coordinateHopfAlgebra O n)).map (CommAlgCat.ofHom f)).hom.comp
-        (toPoints O ρ) :=
-  MonoidHom.ext fun γ ↦
-    (pointsFunctor_map_pointsMulEquiv_symm n (CommAlgCat.ofHom f) (ρ γ)).symm
-
-variable (O) in
 /-- The evaluation of the invariant word algebra of `GL_n` over `O` at a homomorphism
 `ρ : Γ →* GL_n(A)`: an invariant function on tuples in `GL_n ⋊ Q`, for the trivial action of `Q`, is
 evaluated at the elements `(ρ (γ i), q (γ i))`. -/
@@ -140,8 +106,9 @@ theorem evalInvariantWord_ι (q : Γ →* Q) (ρ : Γ →* GL (Fin n) A) (γ : F
     (f : invariants (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n) :
       CommAlgCat.{a} O ⥤ _) (fun _ ↦ (1 : Q →* _)) (map_one_apply _) m) :
     evalInvariantWord O q ρ (ι _ _ _ q γ f) =
-      f.val (.of O A) fun i ↦ ⟨(pointsMulEquiv n).symm (ρ (γ i)), q (γ i)⟩ :=
-  evalOfMonoidHom_ι (toPoints O ρ) γ f
+      f.val (.of O A) fun i ↦ ⟨(pointsMulEquiv n).symm (ρ (γ i)), q (γ i)⟩ := by
+  simp_rw [← toPoints_apply]
+  exact evalOfMonoidHom_ι (toPoints O ρ) γ f
 
 /-- The excursion family of the evaluation at `ρ` is the excursion family of `ρ`, as a crossed
 cocycle for the trivial action. -/
@@ -175,8 +142,9 @@ theorem evalInvariantWord_map (q : Γ →* Q) (f : A →ₐ[O] B) (ρ : Γ →* 
 @[simp]
 theorem evalInvariantWord_comp_map {Γ' : Type*} [Group Γ'] {q : Γ →* Q} {q' : Γ' →* Q}
     (g : Γ →* Γ') (hg : q'.comp g = q) (ρ : Γ' →* GL (Fin n) A) :
-    (evalInvariantWord O q' ρ).comp (map _ _ _ g hg) = evalInvariantWord O q (ρ.comp g) :=
-  evalOfMonoidHom_comp_map g hg (toPoints O ρ)
+    (evalInvariantWord O q' ρ).comp (map _ _ _ g hg) = evalInvariantWord O q (ρ.comp g) := by
+  rw [evalInvariantWord_eq_evalOfMonoidHom, evalInvariantWord_eq_evalOfMonoidHom, toPoints_comp]
+  exact evalOfMonoidHom_comp_map g hg (toPoints O ρ)
 
 /-- The naturality of the evaluation in the group, on elements. -/
 @[simp]
@@ -309,9 +277,12 @@ theorem evalInvariantWord_eq_of_limit (q : Γ →* Q) {ρ σ : Γ →* GL (Fin n
     have h1 := congrArg T
       (map_toLaurent_pointsMulEquiv_extend l ⟨(pointsMulEquiv n).symm (ρ γ), hl γ⟩)
     rw [← hP, MulEquiv.apply_symm_apply, ← hj, ← hC, map_mul, map_mul, map_inv] at h1
+    -- The homomorphism `T` followed by a homomorphism to `GL_n` is `toPoints` of the latter.
+    have hT (τ : Γ →* GL (Fin n) (LaurentPolynomial A)) : T (τ γ) = toPoints O τ γ :=
+      (DFunLike.congr_fun (toPoints_comp (.id _) τ) γ).symm
     exact (congrArg (fun y ↦ T _ * y * (T _)⁻¹)
-      (DFunLike.congr_fun (toPoints_map_comp (j.comp C) ρ) γ).symm).trans <|
-        h1.symm.trans (DFunLike.congr_fun (toPoints_map_comp j P) γ)
+      ((hT _).trans (DFunLike.congr_fun (toPoints_map_comp (j.comp C) ρ) γ)).symm).trans <|
+        h1.symm.trans ((hT _).trans (DFunLike.congr_fun (toPoints_map_comp j P) γ))
   rw [← hσ, evalInvariantWord_map, hcurve]
   ext x
   simp [e, C]

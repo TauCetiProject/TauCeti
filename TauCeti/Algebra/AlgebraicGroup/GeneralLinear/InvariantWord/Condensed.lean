@@ -12,7 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Comparison
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Cointegral
 import TauCeti.Algebra.Module.Rat
 import TauCeti.Data.Setoid.Basic
-import TauCeti.RepresentationTheory.Continuous.FromCharacter
 import TauCeti.Topology.Algebra.PointwiseTopology.Basic
 import TauCeti.Topology.LocallyConstant.Product
 
@@ -39,13 +38,13 @@ the following sets are in bijection:
 * the `d`-dimensional pseudocharacters `T` on `L[Γ]` such that `γ ↦ T(γ)` is FG-continuous on
   compact subsets.
 
-Now let `k` be noetherian and profinite, and let `D` be a finitely generated discretization of a
-weakly locally compact monoid `Γ` (`TauCeti.CrossedCocycle.IsDiscretization`), for an action of `Q`
-on `GL_d` that can be nontrivial. The condensed excursion families of `Γ` with values in a
-torsion-free ring over `k` correspond to all excursion families of `D`. For a `ℚ`-algebra `B` over
-`k`, they also correspond to the homomorphisms to `B` from the ring of invariant functions on the
-scheme of crossed cocycles of `D`. This ring is the ring of functions on the coarse quotient by
-conjugation.
+Now let `k` be noetherian and profinite, and let `D` be a finitely generated group that is a
+discretization of a weakly locally compact monoid `Γ` (`TauCeti.CrossedCocycle.IsDiscretization`),
+for an action of `Q` on `GL_d` that can be nontrivial. The condensed excursion families of `Γ` with
+values in a torsion-free ring over `k` correspond to all excursion families of `D`. For a
+`ℚ`-algebra `B` over `k`, they also correspond to the homomorphisms to `B` from the ring of
+invariant functions on the scheme of crossed cocycles of `D`. This ring is the ring of functions on
+the coarse quotient by conjugation.
 
 ## Main definitions
 
@@ -61,8 +60,8 @@ conjugation.
 * `TauCeti.GeneralLinear.isCondensed_homEquiv_iff_excursionTrace`: an excursion family with values
   in a `ℚ`-algebra is condensed if and only if its trace function is FG-continuous on compact
   subsets.
-* `TauCeti.GeneralLinear.isCondensedFamily_toPoints_iff_trace`: the same criterion for a semisimple
-  homomorphism.
+* `TauCeti.GeneralLinear.isCondensed_homEquiv_evalInvariantWord_iff`: the excursion family of a
+  semisimple homomorphism is condensed if and only if the homomorphism is.
 * `TauCeti.GeneralLinear.condensedExcursionFamily_comap_bijective`: restriction to a discretization
   is a bijection from the condensed excursion families of `Γ` to all excursion families of `D`, for
   values in a torsion-free ring.
@@ -106,21 +105,26 @@ variable {Γ : Type w} [Monoid Γ] [TopologicalSpace Γ] {q : Γ →* Q} [Compac
     𝐏[k, d].map b (φ R x g) = φ T x (𝐏[k, d].map b g)}
 
 /-- **Restriction to a discretization.** Let `k` be a noetherian profinite ring, let `D` be a
-finitely generated discretization of `Γ`, and let `B` be a torsion-free ring over `k`, for example
-`ℤ_ℓ` or a `ℚ`-algebra. Restriction is a bijection from the condensed excursion families of `Γ` and
+finitely generated group that is a discretization of `Γ`, and let `B` be a torsion-free ring over
+`k`, for example `ℤ_ℓ` or a `ℚ`-algebra. Restriction is a bijection from the condensed excursion families of `Γ` and
 `GL_d` with values in `B` to all excursion families of `D`. This is
 `TauCeti.CrossedCocycle.IsDiscretization.excursionFamilyRestrictEquiv` for the cointegral of `GL_d`
 over `k ⊗ ℚ`. -/
-theorem condensedExcursionFamily_comap_bijective {B : Type*} [Ring B] [Algebra k B] [HasUniqueDiv B]
+theorem condensedExcursionFamily_comap_bijective {B : Type*} [Semiring B] [Algebra k B]
+    [HasUniqueDiv B]
     (h : CrossedCocycle.IsDiscretization φ q i) (hq : IsLocallyConstant q) :
     Function.Bijective fun Θ : {Θ : ExcursionFamily 𝐏[k, d] φ hφ q B // Θ.IsCondensed} ↦
       (Θ.val.comap i rfl : ExcursionFamily 𝐏[k, d] φ hφ (q.comp i) B) := by
+  let _ : Ring B := Algebra.semiringToRing k
   obtain ⟨l, hl, hl1⟩ := exists_isLeftCointegral_apply_one_eq_one_tensorProduct_rat k d
   -- `k ⊗ ℚ` is the localization of `k` at the nonzero integers, which are regular on `B`.
   let M := Algebra.algebraMapSubmonoid k ℤ⁰
   have : Module.Flat k (k ⊗[ℤ] ℚ) := IsLocalization.flat _ M
   have hB : Function.Injective
       (Algebra.TensorProduct.includeRight : B →ₐ[k] (k ⊗[ℤ] ℚ) ⊗[k] B) := by
+    rw [show ⇑(Algebra.TensorProduct.includeRight : B →ₐ[k] (k ⊗[ℤ] ℚ) ⊗[k] B) =
+        TensorProduct.mk k (k ⊗[ℤ] ℚ) B 1 from funext fun b ↦
+      (Algebra.TensorProduct.includeRight_apply b).trans (TensorProduct.mk_apply 1 b).symm]
     refine (IsLocalizedModule.injective_iff_isRegular M (TensorProduct.mk k (k ⊗[ℤ] ℚ) B 1)).2 ?_
     rintro ⟨_, n, hn, rfl⟩ x y hxy
     exact smul_right_injective B (nonZeroDivisors.ne_zero hn) <| by
@@ -128,17 +132,18 @@ theorem condensedExcursionFamily_comap_bijective {B : Type*} [Ring B] [Algebra k
   exact funext (h.excursionFamilyRestrictEquiv_apply hq hl hl1 hB) ▸
     (h.excursionFamilyRestrictEquiv hq hl hl1 hB).bijective
 
-variable {B : Type*} [Ring B] [Algebra k B] [Algebra ℚ B]
+variable {B : Type*} [Semiring B] [Algebra k B] [Algebra ℚ B]
 
 /-- **Condensed excursion families are points of the coarse quotient.** Let `k` be a noetherian
-profinite ring, let `D` be a finitely generated discretization of `Γ`, and let `B` be a `ℚ`-algebra
-over `k`, not necessarily commutative. The condensed excursion families of `Γ` and `GL_d` with
+profinite ring, let `D` be a finitely generated group that is a discretization of `Γ`, and let `B`
+be a `ℚ`-algebra over `k`, not necessarily commutative. The condensed excursion families of `Γ` and `GL_d` with
 values in `B` correspond to the homomorphisms to `B` from the ring of invariant functions on the
 crossed cocycles of `D`. The group `Q` can act nontrivially on `GL_d`. -/
 def condensedEquivCocycleInvariants (h : CrossedCocycle.IsDiscretization φ q i)
     (hq : IsLocallyConstant q) :
     {Θ : ExcursionFamily 𝐏[k, d] φ hφ q B // Θ.IsCondensed} ≃
       (cocycleInvariants 𝐏[k, d] φ hφ (q.comp i) →ₐ[k] B) :=
+  let _ : Ring B := Algebra.semiringToRing k
   have := HasUniqueDiv.of_module_rat B
   (Equiv.ofBijective _ (condensedExcursionFamily_comap_bijective h hq)).trans <|
     ExcursionFamily.homEquiv.symm.trans
@@ -199,11 +204,12 @@ variable {Γ : Type w} [Group Γ] [TopologicalSpace Γ] {q : Γ →* Q}
 word algebra to a `ℚ`-algebra. The excursion family of `χ` is condensed if and only if
 `γ ↦ χ(tr γ)` is FG-continuous on compact subsets of `Γ`. -/
 theorem isCondensed_homEquiv_iff_excursionTrace [IsTopologicalGroup Γ] [Small.{a} k]
-    (hq : IsLocallyConstant q) {B : Type*} [Ring B] [Algebra k B] [Algebra ℚ B]
+    (hq : IsLocallyConstant q) {B : Type*} [Semiring B] [Algebra k B] [Algebra ℚ B]
     (χ : InvariantWordAlgebra (𝐏[k, d] : CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _))
       (map_one_apply _) q →ₐ[k] B) :
     (ExcursionFamily.homEquiv χ).IsCondensed ↔
       FGContinuousOnCompacts k fun γ ↦ χ.excursionTrace (single γ 1) := by
+  let _ : Ring B := Algebra.semiringToRing k
   simp only [ExcursionFamily.isCondensed_iff, ExcursionFamily.homEquiv_toAlgHom_apply,
     AlgHom.excursionTrace_single, one_mul]
   refine ⟨fun h ↦ (h 1 traceInvariant).comp (g := fun γ _ ↦ γ) (by fun_prop), fun h n f ↦ ?_⟩
@@ -231,52 +237,27 @@ theorem isCondensed_homEquiv_iff_excursionTrace [IsTopologicalGroup Γ] [Small.{
     (F := fun s γ ↦ (N s : ℚ)⁻¹ • χ (ι _ _ (map_one_apply _) q γ (g s))) fun s ↦
       (hS _ (hg s)).map (DistribSMul.toLinearMap k B ((N s : ℚ)⁻¹))
 
-section Homomorphism
-
-/-- A homomorphism `Γ →* GL_d(A)` is a condensed family of points of `GL_d` if and only if its
-matrix coefficients are FG-continuous on compact subsets. The entries of the inverse matrix need no
-condition, because the inversion of `Γ` is continuous. -/
-theorem isCondensedFamily_toPoints_iff_forall_apply [ContinuousInv Γ] {A : Type a} [CommRing A]
-    [Algebra k A] {ρ : Γ →* GL (Fin d) A} :
-    IsCondensedFamily (R := k) (H := coordinateHopfAlgebra k d) (A := A) (toPoints k ρ) ↔
-      ∀ i j, FGContinuousOnCompacts k fun γ ↦ (ρ γ).val i j := by
-  -- The homomorphism `toPoints k ρ`, with the group of points as its target.
-  let g : Γ →* WithConv (coordinateHopfAlgebra k d →ₐ[k] A) :=
-    (pointsMulEquiv d).symm.toMonoidHom.comp ρ
-  have hg : ⇑(toPoints k ρ) = g := funext fun γ ↦ toPoints_apply ρ γ
-  rw [hg]
-  refine (isCondensedFamily_monoidHom_iff_forall_apply (f := .id k _)
-    Function.surjective_id (g := g)).trans ?_
-  simp [g]
-
-/-- A semisimple homomorphism to `GL_d` over a field of characteristic zero is a condensed family of
-points if and only if its trace is FG-continuous on compact subsets. This fails without
-semisimplicity: the trace of a unipotent representation is constant. -/
-theorem isCondensedFamily_toPoints_iff_trace [ContinuousInv Γ] [ContinuousConstSMul Γᵐᵒᵖ Γ]
-    {L : Type a} [Field L] [CharZero L] [Algebra k L] {ρ : Γ →* GL (Fin d) L}
-    (hρ : (Representation.ofGL ρ).IsSemisimpleRepresentation) :
-    IsCondensedFamily (R := k) (H := coordinateHopfAlgebra k d) (A := L) (toPoints k ρ) ↔
-      FGContinuousOnCompacts k fun γ ↦ (ρ γ).val.trace :=
-  have := hρ
-  isCondensedFamily_toPoints_iff_forall_apply.trans ρ.forall_fgContinuousOnCompacts_apply_iff_trace
-
 /-- The excursion family of a semisimple homomorphism to `GL_d` over a field of characteristic zero
 is condensed if and only if the homomorphism is. -/
-theorem isCondensed_homEquiv_evalInvariantWord_iff [IsTopologicalGroup Γ] [Small.{a} k]
-    {L : Type a} [Field L] [CharZero L] [Algebra k L] (hq : IsLocallyConstant q)
+theorem isCondensed_homEquiv_evalInvariantWord_iff [ContinuousInv Γ] [ContinuousConstSMul Γᵐᵒᵖ Γ]
+    [Small.{a} k] {L : Type a} [Field L] [CharZero L] [Algebra k L] (hq : IsLocallyConstant q)
     {ρ : Γ →* GL (Fin d) L}
     (hρ : (Representation.ofGL ρ).IsSemisimpleRepresentation) :
     (ExcursionFamily.homEquiv (evalInvariantWord k q ρ)).IsCondensed ↔
       IsCondensedFamily (R := k) (H := coordinateHopfAlgebra k d) (A := L) (toPoints k ρ) := by
-  rw [isCondensed_homEquiv_iff_excursionTrace hq, isCondensedFamily_toPoints_iff_trace hρ]
-  simp [-evalInvariantWord_ι]
-
-end Homomorphism
+  refine ⟨fun h ↦ (isCondensedFamily_toPoints_iff_trace hρ).2 ?_, fun h ↦ ?_⟩
+  · -- The trace of `ρ` is the value of the excursion family at the trace of the first matrix.
+    simpa [evalInvariantWord_ι_traceInvariant, -evalInvariantWord_ι] using
+      (ExcursionFamily.isCondensed_iff.1 h 1 traceInvariant).comp (g := fun γ _ ↦ γ) (by fun_prop)
+  · have : Small.{a} (coordinateHopfAlgebra k d) := Algebra.FiniteType.small (R := k)
+    rw [ρ.homEquiv_evalInvariantWord]
+    exact ExcursionFamily.isCondensed_ofCocycle hq <|
+      (congrArg IsCondensedFamily (funext (CrossedCocycle.ofMonoidHom_apply _ _))).mpr h
 
 section Classification
 
-variable [IsTopologicalGroup Γ] [Small.{a} k] {L : Type a} [Field L] [IsAlgClosed L] [CharZero L]
-  [Algebra k L]
+variable [ContinuousInv Γ] [ContinuousConstSMul Γᵐᵒᵖ Γ] [Small.{a} k] {L : Type a} [Field L]
+  [IsAlgClosed L] [CharZero L] [Algebra k L]
 
 /-- **Semisimple condensed homomorphisms up to conjugation are condensed excursion families.** Let
 `L` be an algebraically closed field of characteristic zero over `k`, and let `q : Γ →* Q` be

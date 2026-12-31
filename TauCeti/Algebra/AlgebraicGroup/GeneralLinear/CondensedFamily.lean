@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.EntryFamily
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
+public import TauCeti.RepresentationTheory.OfGL
 import Mathlib.Topology.Separation.Connected
 import TauCeti.LinearAlgebra.Matrix.Charpoly.ConjugatePow
+import TauCeti.RepresentationTheory.Continuous.FromCharacter
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Nilpotent.UnipotentRoot
 import TauCeti.Topology.Algebra.Module.FGContinuous.Dense
@@ -36,6 +39,8 @@ algebra that it generates.
 * `TauCeti.GeneralLinear.isCondensedFamily_iff_forall_entriesAndInv`: the criterion by entries.
 * `TauCeti.GeneralLinear.isCondensedFamily_monoidHom_iff_forall_apply`: for a homomorphism from a
   topological group, the entries of the matrices are sufficient.
+* `TauCeti.GeneralLinear.isCondensedFamily_toPoints_iff_trace`: for a semisimple homomorphism to
+  `GLₙ` over a field of characteristic zero, the trace is sufficient.
 * `TauCeti.GeneralLinear.exists_monoidHom_isCondensedFamily_comp_eq`: the extension if the
   matrices lie in a finite algebra.
 * `TauCeti.GeneralLinear.exists_monoidHom_isCondensedFamily_comp_eq_of_tame`: the extension under
@@ -50,6 +55,7 @@ algebra that it generates.
 public section
 
 open Filter Topology WithConv
+open scoped MatrixGroups
 
 namespace TauCeti.GeneralLinear
 
@@ -78,6 +84,38 @@ theorem isCondensedFamily_monoidHom_iff_forall_apply (hf : Function.Surjective f
   · simpa using h p.1 p.2
   · simpa only [Matrix.GeneralLinearGroup.entriesAndInv_inr, map_inv] using
       (h p.1 p.2).comp continuous_inv
+
+section ToPoints
+
+variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [ContinuousInv Γ]
+
+/-- A homomorphism `Γ →* GLₙ(A)` is a condensed family of points of `GLₙ` if and only if its
+matrix coefficients are FG-continuous on compact subsets. The entries of the inverse matrix need no
+condition, because the inversion of `Γ` is continuous. -/
+theorem isCondensedFamily_toPoints_iff_forall_apply {ρ : Γ →* GL (Fin n) A} :
+    IsCondensedFamily (R := R) (H := coordinateHopfAlgebra R n) (A := A) (toPoints R ρ) ↔
+      ∀ i j, FGContinuousOnCompacts R fun γ ↦ (ρ γ).val i j := by
+  -- The homomorphism `toPoints R ρ`, with the group of points as its target.
+  let g : Γ →* WithConv (coordinateHopfAlgebra R n →ₐ[R] A) :=
+    (pointsMulEquiv n).symm.toMonoidHom.comp ρ
+  have hg : ⇑(toPoints R ρ) = g := funext fun γ ↦ toPoints_apply ρ γ
+  rw [hg]
+  refine (isCondensedFamily_monoidHom_iff_forall_apply (f := .id R _)
+    Function.surjective_id (g := g)).trans ?_
+  simp [g]
+
+/-- A semisimple homomorphism to `GLₙ` over a field of characteristic zero is a condensed family of
+points if and only if its trace is FG-continuous on compact subsets. This fails without
+semisimplicity: the trace of a unipotent representation is constant. -/
+theorem isCondensedFamily_toPoints_iff_trace [ContinuousConstSMul Γᵐᵒᵖ Γ] {L : Type*} [Field L]
+    [CharZero L] [Algebra R L] {ρ : Γ →* GL (Fin n) L}
+    (hρ : (Representation.ofGL ρ).IsSemisimpleRepresentation) :
+    IsCondensedFamily (R := R) (H := coordinateHopfAlgebra R n) (A := L) (toPoints R ρ) ↔
+      FGContinuousOnCompacts R fun γ ↦ (ρ γ).val.trace :=
+  have := hρ
+  isCondensedFamily_toPoints_iff_forall_apply.trans ρ.forall_fgContinuousOnCompacts_apply_iff_trace
+
+end ToPoints
 
 variable [CompactSpace R] [TotallyDisconnectedSpace R] [IsNoetherianRing R]
   {D Γ : Type*} [Group D] [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
