@@ -8,8 +8,7 @@ module
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.FieldTheory.FunctionField.Consequences.HighDegree
 public import TauCeti.NumberTheory.NumericalSemigroup.Basic
--- Proof-only: a rational place forces the constant field to be exact.
-import TauCeti.FieldTheory.FunctionField.Place.ConstantField
+public import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 -- Proof-only: the places over the field of constants are the places over the base field.
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
 
@@ -468,14 +467,15 @@ theorem isGap_iff_exists_mem_riemannRochSpace_ord_eq (hF : IsFunctionField k F)
     exact lt_iff_le_and_exists_mem_notMem.mpr ⟨hle, f, hfE, hfnot⟩
 
 /-- **The largest possible gap and the canonical class**: at a rational place `P` of a function
-field with exact constants and positive genus `g`, the number `2g - 1` is a gap exactly when
+field of positive genus `g`, the number `2g - 1` is a gap exactly when
 `(2g - 2) P` is a canonical divisor. Both conditions say `ℓ((2g - 2) P) = ℓ((2g - 1) P) = g`
 (Stichtenoth, Proposition 1.6.2 and Theorem 1.6.8). -/
 theorem isGap_two_mul_genus_sub_one_iff (hF : IsFunctionField k F)
-    (hex : IsIntegrallyClosedIn k F) {P : Place k F} (hP : P.degree = 1) (hg : 0 < genus k F) :
+    {P : Place k F} (hP : P.degree = 1) (hg : 0 < genus k F) :
     P.IsGap (2 * genus k F - 1) ↔
       (Place.orderSystem hF).divisorClass ((2 * (genus k F : ℤ) - 2) • WeilDivisor.ofPoint P) =
-        canonicalClass hF hex := by
+        canonicalClass hF (P.isIntegrallyClosedIn_of_degree_eq_one hP) := by
+  have hex := P.isIntegrallyClosedIn_of_degree_eq_one hP
   have h₁ : ((2 * genus k F - 1 : ℕ) : ℤ) = 2 * genus k F - 1 := by omega
   have h₂ : ((2 * genus k F - 1 - 1 : ℕ) : ℤ) = 2 * genus k F - 2 := by omega
   -- `ℓ((2g - 1) P) = g` by Riemann's theorem, and `ℓ((2g - 2) P) ≤ ℓ((2g - 1) P)`.

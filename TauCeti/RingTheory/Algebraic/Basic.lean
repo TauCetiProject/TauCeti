@@ -111,6 +111,11 @@ end TauCeti
 
 namespace Transcendental
 
+/-- Subtracting a base-ring constant from a transcendental element gives a nonzero element. -/
+theorem sub_algebraMap_ne_zero [Nontrivial R] (hx : Transcendental R x) (c : R) :
+    x - algebraMap R A c ≠ 0 := fun hc ↦
+  hx (sub_eq_zero.mp hc ▸ isAlgebraic_algebraMap c)
+
 /-- The inverse of a transcendental element of a field is transcendental. -/
 theorem inv {K : Type*} [Field K] [Algebra R K] {y : K} (hy : Transcendental R y) :
     Transcendental R y⁻¹ :=

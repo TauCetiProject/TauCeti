@@ -48,7 +48,7 @@ place, so it does not apply to the Hermitian function fields with `q ≥ 3` and 
 ## References
 
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
-  Section 6.4 and Theorem 1.6.8.
+  Section 6.4, Proposition 1.6.2 and Theorem 1.6.8.
 * A. Assi and P. A. García-Sánchez, *Numerical semigroups and applications* (2014), §2,
   Corollary 45, for the genus of a numerical semigroup with two generators.
 -/
@@ -113,6 +113,39 @@ theorem isPoleNumber_iff_mem_closure_of_ord_x_neg (hq : 1 < q) (hchar : (q : K) 
     rw [h.coe_weierstrassGaps_of_ord_x_neg hq hchar hP]
     exact (AddSubmonoid.mem_numericalGaps _).mpr hmem
   exact (P.isGap_iff_not_isPoleNumber n).mp ((P.mem_weierstrassGaps_iff n).mp hgap).2.2 hn
+
+/-- **A canonical divisor supported at infinity**: when `q = 0` in `K`, the divisor
+`(q - 2)(q + 1) P_∞ = (2g - 2) P_∞` is canonical. Indeed `2g - 1 = q ^ 2 - q - 1` is the Frobenius
+number of the Weierstrass semigroup `⟨q, q + 1⟩` at `P_∞`, hence a gap there. -/
+theorem divisorClass_zsmul_ofPoint_eq_canonicalClass (hq : 1 < q) (hchar : (q : K) = 0)
+    {P : Place K F} (hP : P.ord x < 0) :
+    (Place.orderSystem h.isFunctionField).divisorClass
+        ((((q : ℤ) - 2) * (q + 1)) • WeilDivisor.ofPoint P) =
+      canonicalClass h.isFunctionField (h.isIntegrallyClosedIn hq) := by
+  have hg := h.two_mul_genus_eq hq hchar
+  have e1 : q * (q + 1) = q * q + q := by ring
+  have e2 : q * (q - 1) = q * q - q := Nat.mul_sub_one q q
+  have hqq : q ≤ q * q := Nat.le_mul_self q
+  -- `2g - 1 = q (q + 1) - q - (q + 1)` is the Frobenius number of `⟨q, q + 1⟩`, hence a gap.
+  have hgap : P.IsGap (2 * genus K F - 1) := by
+    rw [Place.isGap_iff_not_isPoleNumber, h.isPoleNumber_iff_mem_closure_of_ord_x_neg hq hchar hP]
+    have hfrob := (frobeniusNumber_pair (m := q) (n := q + 1) (by simp) hq (by omega)).1
+    have : q * (q + 1) - q - (q + 1) = 2 * genus K F - 1 := by
+      generalize q * q = s at e1 e2 hqq
+      omega
+    rwa [this] at hfrob
+  have hpos : 0 < genus K F := by
+    by_contra h0
+    simp only [not_lt, nonpos_iff_eq_zero] at h0
+    rw [h0] at hgap
+    exact P.not_isGap_zero hgap
+  convert (Place.isGap_two_mul_genus_sub_one_iff h.isFunctionField
+    (h.degree_eq_one_of_ord_x_neg hq hP) hpos).mp hgap using 3
+  have hg' : (2 * genus K F : ℤ) = q * ((q : ℤ) - 1) := by
+    rw [← Nat.cast_one, ← Nat.cast_sub hq.le]
+    exact_mod_cast hg
+  linear_combination -hg'
+
 
 /-- **The Weierstrass gaps at infinity are not distinct in `K`** for Hermitian coordinates with
 `q ≥ 3` and `q = 0` in `K`: both `2` and `q + 2` are gaps at the pole of `x`, and they agree in
