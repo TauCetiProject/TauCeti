@@ -140,24 +140,36 @@ lemma map_τ₃ : (map φ ψ a b w).τ₃ = mappingCone.map φ ψ a b w := (rfl)
 
 end
 
+/-- The identity square induces the identity on the cylinder sequence. -/
+@[simp]
+lemma map_id : map φ φ (𝟙 _) (𝟙 _) (by simp) = 𝟙 _ := by
+  apply ShortComplex.hom_ext
+  · rfl
+  · dsimp [map, mappingCylinderSequence]
+    apply biprod.hom_ext <;> simp [mappingCone.map_id]
+  · exact mappingCone.map_id _
+
+/-- The map induced by a composite square is the composite of the induced maps. -/
+@[reassoc]
+lemma map_comp {K'' L'' : CochainComplex C ℤ} (ψ : K' ⟶ L') (χ : K'' ⟶ L'')
+    (a : K ⟶ K') (b : L ⟶ L') (w : φ ≫ b = a ≫ ψ)
+    (a' : K' ⟶ K'') (b' : L' ⟶ L'') (w' : ψ ≫ b' = a' ≫ χ) :
+    map φ χ (a ≫ a') (b ≫ b') (by rw [reassoc_of% w, w', assoc]) =
+      map φ ψ a b w ≫ map ψ χ a' b' w' := by
+  apply ShortComplex.hom_ext
+  · rfl
+  · dsimp [map, mappingCylinderSequence]
+    apply biprod.hom_ext <;> simp [← mappingCone.map_comp]
+  · exact mappingCone.map_comp _ _ _ _ _ w _ _ w'
+
 /-- Cylinder replacement is functorial on the category of cochain maps. -/
 @[expose, simps]
 def functor (C : Type*) [Category* C] [Preadditive C] [HasBinaryBiproducts C] :
     Arrow (CochainComplex C ℤ) ⥤ ShortComplex (CochainComplex C ℤ) where
   obj X := mappingCylinderSequence X.hom
   map f := map _ _ f.left f.right f.w.symm
-  map_id X := by
-    apply ShortComplex.hom_ext
-    · rfl
-    · dsimp [map, mappingCylinderSequence]
-      apply biprod.hom_ext <;> simp [mappingCone.map_id]
-    · exact mappingCone.map_id _
-  map_comp f g := by
-    apply ShortComplex.hom_ext
-    · rfl
-    · dsimp [map, mappingCylinderSequence]
-      apply biprod.hom_ext <;> simp [← mappingCone.map_comp]
-    · exact mappingCone.map_comp _ _ _ _ _ f.w.symm _ _ g.w.symm
+  map_id X := map_id X.hom
+  map_comp f g := map_comp _ _ _ _ _ f.w.symm _ _ g.w.symm
 
 /-- The cylinder splitting has the sign of the standard cone triangle. -/
 @[simp]
