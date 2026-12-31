@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Basic.Countable.Defs
 public import Mathlib.Order.Filter.AtTopBot.Defs
+import Mathlib.Combinatorics.Hall.Finite
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Set.Piecewise
 import Mathlib.Order.Filter.AtTopBot.Basic
@@ -21,8 +22,8 @@ subset of the target. This lets us reindex a countable sequence or an array axis
 coordinate subset while leaving distinguished coordinates unchanged.
 
 A set is infinite exactly when it contains injective tuples of every finite length
-(`Set.forall_exists_injective_iff_infinite`). A countable family of infinite sets has a system
-of distinct representatives (`Set.exists_injective_forall_mem_of_forall_infinite`).
+(`Set.forall_exists_injective_iff_infinite`). A finite family of infinite sets has a system of
+distinct representatives (`Set.exists_injective_forall_mem_of_forall_infinite`).
 
 The pigeonhole principle for sets: a map from an infinite set into a finite set has an infinite
 fiber (`Set.Infinite.exists_infinite_fiber_of_mapsTo`).
@@ -82,24 +83,19 @@ theorem forall_exists_injective_iff_infinite {α : Type*} (s : Set α) :
         (Subtype.val_injective hij)),
       fun i => (hs.natEmbedding s i).property⟩
 
-/-- **Distinct representatives of infinite sets.** For a countable family of infinite sets, one can
-choose pairwise distinct elements, one from each set. -/
-theorem exists_injective_forall_mem_of_forall_infinite {ι α : Type*} [Countable ι] {t : ι → Set α}
+/-- A finite family of infinite sets has a system of distinct representatives. -/
+theorem exists_injective_forall_mem_of_forall_infinite {ι α : Type*} [Finite ι] {t : ι → Set α}
     (ht : ∀ i, (t i).Infinite) : ∃ f : ι → α, Function.Injective f ∧ ∀ i, f i ∈ t i := by
-  obtain ⟨e, he⟩ := exists_injective_nat ι
-  have hlt (i : ι) : Finite {j // e j < e i} :=
-    ((finite_lt_nat (e i)).preimage he.injOn).to_subtype
-  -- Choose the elements one after another, avoiding the finitely many already chosen.
-  have hnew (i : ι) (g : {j // e j < e i} → α) : ∃ a ∈ t i, a ∉ range g :=
-    ((ht i).sdiff (finite_range g)).nonempty
-  choose c hc hcg using hnew
-  let f : ι → α := (measure e).wf.fix fun i g ↦ c i fun j ↦ g j j.property
-  have hf (i : ι) : f i = c i fun j ↦ f j := (measure e).wf.fix_eq _ i
-  have hne {i j : ι} (h : e i < e j) : f i ≠ f j := fun hij ↦
-    hcg j (fun l ↦ f l) ⟨⟨i, h⟩, hij.trans (hf j)⟩
-  refine ⟨f, fun i j hij ↦ he ?_, fun i ↦ hf i ▸ hc i _⟩
-  by_contra h
-  exact (lt_or_gt_of_ne h).elim (fun h ↦ hne h hij) fun h ↦ hne h hij.symm
+  classical
+  have := Fintype.ofFinite ι
+  -- by Hall's theorem it is enough to choose from subsets with as many elements as `ι`
+  choose T hT hcard using fun i ↦ (ht i).exists_subset_card_eq (Fintype.card ι)
+  obtain ⟨f, hf, hfT⟩ := (Finset.all_card_le_biUnion_card_iff_existsInjective' T).1 fun s ↦ by
+    obtain rfl | ⟨i, hi⟩ := s.eq_empty_or_nonempty
+    · simp
+    · exact (s.card_le_univ.trans_eq (hcard i).symm).trans
+        (Finset.card_le_card (Finset.subset_biUnion_of_mem T hi))
+  exact ⟨f, hf, fun i ↦ hT i (hfT i)⟩
 
 /-- **Finiteness from eventually constant subsequences.** If every sequence `w` in `S` has a
 subsequence `w ∘ φ` along which the values of `f` are eventually constant, then `f '' S` is
