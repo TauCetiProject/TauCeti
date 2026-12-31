@@ -8,9 +8,13 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Finite-rank vector bundles: products of fibres and maps between fibres
+
+A fibre of a vector bundle is finite-dimensional if and only if the model fibre is
+(`VectorBundle.finiteDimensional_iff`).
 
 For a vector bundle `E` with finite-dimensional model fibre `F` and finitely many base points
 `x : ι → B`, the product `Π i, E (x i)` of the fibres is finite-dimensional
@@ -24,7 +28,9 @@ finite-dimensional, such as `ℝ` for a complex vector bundle
 A bijective linear map between the fibres `E x → E' x` of two vector bundles forces their model
 fibres to have the same rank (`TauCeti.finrank_eq_of_bijective_fiber`), and if the zero map
 `E x → E' x` is bijective, both model fibres are zero
-(`TauCeti.subsingleton_of_bijective_zero_fiber`). Complementary subspaces of a fibre have ranks
+(`TauCeti.subsingleton_of_bijective_zero_fiber`). An injective continuous linear map from a normed
+space `W` into a fibre is an isomorphism as soon as some fibre is isomorphic to `W`
+(`TauCeti.isInvertible_of_injective_of_equiv_fiber`). Complementary subspaces of a fibre have ranks
 adding up to that of the model fibre (`TauCeti.finrank_add_finrank_eq_of_isCompl`).
 -/
 
@@ -40,9 +46,16 @@ variable (R : Type*) {B : Type*} (F : Type*) (E : B → Type*)
   [NormedAddCommGroup F] [NormedSpace R F]
   [(x : B) → TopologicalSpace (E x)] [FiberBundle F E]
   [(x : B) → AddCommGroup (E x)] [(x : B) → Module R (E x)] [VectorBundle R F E]
-  [FiniteDimensional R F]
 
 include F
+
+/-- A fibre of a vector bundle is finite-dimensional if and only if the model fibre is. -/
+protected theorem finiteDimensional_iff (b : B) :
+    FiniteDimensional R (E b) ↔ FiniteDimensional R F :=
+  ⟨fun _ ↦ (continuousLinearEquivAt R F E b).toLinearEquiv.finiteDimensional,
+    fun _ ↦ VectorBundle.finiteDimensional R F E b⟩
+
+variable [FiniteDimensional R F]
 
 /-- The product of the fibres of a finite-rank vector bundle at finitely many points is
 finite-dimensional. -/
@@ -141,5 +154,20 @@ theorem finrank_add_finrank_eq_of_isCompl {y : B} {p q : Submodule R (E y)} (h :
     finrank R p + finrank R q = finrank R F := by
   have := VectorBundle.finiteDimensional R F E y
   rw [Submodule.finrank_add_eq_of_isCompl h, VectorBundle.finrank_eq R F E y]
+
+include F in
+/-- **Injective maps into a fibre are isomorphisms.** For a finite-rank vector bundle over a
+complete field, an injective continuous linear map from a normed space `W` into the fibre at `x` is
+invertible, as soon as the fibre at some point `x₀` is isomorphic to `W`: all the fibres have the
+dimension of the model fibre. -/
+theorem isInvertible_of_injective_of_equiv_fiber [CompleteSpace R] {W : Type*}
+    [NormedAddCommGroup W] [NormedSpace R W] {x₀ x : B} (e : W ≃L[R] E x₀) {L : W →L[R] E x}
+    (hL : Function.Injective L) : L.IsInvertible := by
+  let φ (y : B) : E y ≃L[R] F := VectorBundle.continuousLinearEquivAt R F E y
+  obtain ⟨T, hT⟩ := (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq
+    (A := (φ x : E x →L[R] F) ∘L L) (e.trans (φ x₀)).toLinearEquiv.finrank_eq).2
+    ((φ x).injective.comp hL)
+  exact ⟨T.trans (φ x).symm, ContinuousLinearMap.ext fun v ↦
+    (φ x).symm_apply_eq.2 congr($hT v)⟩
 
 end TauCeti

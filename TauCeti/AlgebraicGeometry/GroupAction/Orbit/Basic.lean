@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod
 
 /-!
 # Geometric orbit images of scheme actions
@@ -31,7 +32,9 @@ Translation by any section of `G` preserves all
 three sets, and moving the base section by the action gives the same orbit
 (`orbit_smul`) and the same orbit closure (`orbitClosure_smul`).
 The translation homeomorphisms assemble into an action of the sections of `G`
-on the underlying space of `X`, under which the orbit is invariant.
+on the underlying space of `X`, under which the orbit is invariant. For the action of `G` on
+itself by multiplication it is the action by left translations
+(`translationMulAction_regular_smul`).
 Equivariant morphisms carry orbit images onto orbit images. Lifts of ambient
 translations through a monomorphism give automorphisms with the same group laws
 and preserve the induced base morphism.
@@ -309,6 +312,19 @@ theorem translationMulAction_smul (g : 𝟙_ (Over S) ⟶ G) (p : X.left) :
     letI := translationMulAction G X
     g • p = (translation X g).hom.left p :=
   (rfl)
+
+/-- For the action of `G` on itself by multiplication, a global point `g` acts on the underlying
+space through the left translation by `g`. -/
+theorem translationMulAction_regular_smul (g : 𝟙_ (Over S) ⟶ G) (p : G.left) :
+    letI := ModObj.regular G
+    letI := translationMulAction G G
+    g • p = (MonObj.mulLeft g).left p := by
+  let := ModObj.regular G
+  let := translationMulAction G G
+  have h : (translation G g).hom = MonObj.mulLeft g := by
+    rw [← Category.id_comp (translation G g).hom, comp_translation_hom,
+      ← Category.id_comp (MonObj.mulLeft g), MonObj.comp_mulLeft, ModObj.regular_smul_eq_mul]
+  rw [translationMulAction_smul, h]
 
 /-- On the point underlying a section, the translation action is the action on sections. -/
 theorem translationMulAction_smul_apply (g : 𝟙_ (Over S) ⟶ G) (y : 𝟙_ (Over S) ⟶ X)

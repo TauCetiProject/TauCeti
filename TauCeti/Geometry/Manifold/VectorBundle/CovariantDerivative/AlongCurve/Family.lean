@@ -14,10 +14,11 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMa
 
 For a family `Φ t` which is jointly `C²` at `(t₀, x)`, the local bundle coordinates of
 `dΦ_t(x) v` along `t ↦ Φ t x` are differentiable at `t₀`
-(`TauCeti.differentiableAt_sectionCoord_mfderiv_family`). For a torsion-free connection, the
-covariant derivative of `t ↦ dΦ_t(x) v` at `t₀` is the covariant derivative `∇_v X` of the
-variation field `X` along `Φ t₀` (`TauCeti.alongCurve_mfderiv_family`). Both are read using a
-transverse curve through the interior point `x`.
+(`TauCeti.differentiableAt_sectionCoord_mfderiv_family`), so `t ↦ dΦ_t(x) v` is differentiable at
+`t₀` as a map into the tangent bundle (`TauCeti.mdifferentiableAt_mfderiv_family`). For a
+torsion-free connection, the covariant derivative of `t ↦ dΦ_t(x) v` at `t₀` is the covariant
+derivative `∇_v X` of the variation field `X` along `Φ t₀` (`TauCeti.alongCurve_mfderiv_family`).
+All of these are read using a transverse curve through the interior point `x`.
 -/
 
 public section
@@ -53,6 +54,18 @@ theorem differentiableAt_sectionCoord_mfderiv_family
   refine hd.congr_of_eventuallyEq ?_
   filter_upwards [eventually_mfderiv_family_apply_curveVelocity hΦ two_ne_zero hc1] with t ht
   simp only [sectionCoord_apply, ht]
+
+/-- For a family `Φ` of maps which is `C²` at `(t₀, x)`, with `x` an interior point, the map
+`t ↦ dΦ_t v` into the tangent bundle of the target is differentiable at `t₀`. -/
+theorem mdifferentiableAt_mfderiv_family
+    (hΦ : ContMDiffAt (𝓘(ℝ).prod I) J 2 (uncurry Φ) (t₀, x)) (hx : I.IsInteriorPoint x)
+    (v : TangentSpace I x) :
+    MDifferentiableAt 𝓘(ℝ, ℝ) J.tangent
+      (fun t ↦ TotalSpace.mk' F (Φ t x) (mfderiv I J (Φ t) x v)) t₀ :=
+  have hbase := FiberBundle.mem_baseSet_trivializationAt F (TangentSpace J) (Φ t₀ x)
+  (mdifferentiableAt_sectionCoord_iff (F := F) (fun t ↦ Φ t x) _
+    ((hΦ.comp t₀ (contMDiffAt_id.prodMk contMDiffAt_const)).mdifferentiableAt two_ne_zero) hbase).1
+      (differentiableAt_sectionCoord_mfderiv_family hΦ hx v _ hbase).mdifferentiableAt
 
 variable [FiniteDimensional ℝ F] {cov : CovariantDerivative J F (fun y : N ↦ TangentSpace J y)}
 

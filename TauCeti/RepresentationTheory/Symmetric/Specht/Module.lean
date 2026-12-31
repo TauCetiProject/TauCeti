@@ -311,6 +311,26 @@ theorem polytabloid_coeff_eq_zero_of_forall_ne (t : YoungTableau μ)
   have hne := h (q : Equiv.Perm (Fin μ.card)) q.property
   simp [MonoidAlgebra.coeff_single, hne]
 
+/-- **The coefficient in `e_t` of the tabloid of a tableau with the columns of `t`** is the sign
+of the relabeling between the two tableaux. No other tabloid occurs in `e_t`, by
+`TauCeti.YoungTableau.polytabloid_coeff_tabloid_eq_zero_of_forall_rowIndex_ne`. -/
+theorem polytabloid_coeff_tabloid_of_colIndex_eq {t u : YoungTableau μ}
+    (h : colIndex u = colIndex t) :
+    (polytabloid (R := R) t).coeff (tabloid u) =
+      ((Equiv.Perm.sign (relabelPerm t u) : ℤ) : R) := by
+  conv_lhs => rw [← relabel_relabelPerm t u, tabloid_relabel]
+  exact polytabloid_coeff_smul_tabloid t ⟨_, relabelPerm_mem_colSubgroup_iff.mpr h⟩
+
+/-- The tabloid `{s}` does not occur in `e_t` when no tableau has both the columns of `t` and the
+rows of `s`. -/
+theorem polytabloid_coeff_tabloid_eq_zero_of_forall_rowIndex_ne {t s : YoungTableau μ}
+    (h : ∀ u, colIndex u = colIndex t → rowIndex u ≠ rowIndex s) :
+    (polytabloid (R := R) t).coeff (tabloid s) = 0 :=
+  polytabloid_coeff_eq_zero_of_forall_ne t fun q hq hqs => by
+    rw [← tabloid_relabel, tabloid_eq_iff_rowIndex_eq] at hqs
+    refine h _ (funext fun k => ?_) hqs
+    rw [colIndex_relabel, mem_colSubgroup.mp (inv_mem hq)]
+
 /-- Polytabloids are nonzero. -/
 @[simp]
 theorem polytabloid_ne_zero [Nontrivial R] (t : YoungTableau μ) : polytabloid (R := R) t ≠ 0 := by

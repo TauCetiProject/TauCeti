@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DeterminantK1
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StableComponent.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.AffineFrame
 public import TauCeti.Topology.ComplexProjectiveSpace.Line.DiscPushout
+public import TauCeti.Topology.VectorBundle.ContinuousSection.FiniteProjective
 public import TauCeti.Topology.VectorBundle.Pushout.MilnorBoundary
 
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.MilnorBoundary.Exact
@@ -48,8 +49,10 @@ number of the determinant of `x`. Indeed a class whose determinant has winding n
 trivial in the stable component group, so it lifts to the disc. Hence the image of `δ` is generated
 by `β` and, by exactness, the classes that restrict to zero on both discs are the multiples of `β`.
 
-Here `β` is a class in the algebraic `K₀` of the ring `C(CP¹, ℂ)`; no comparison with the
-topological K-theory of `CP¹` is made, and the relation `β² = 0` is not proved.
+Here `β` is a class in the algebraic `K₀` of the ring `C(CP¹, ℂ)`. The isomorphism
+`TauCeti.TopologicalKZero.kZeroEquiv` identifies it with the class `[L] - 1` in the topological `K⁰`
+of `CP¹` (`TauCeti.TopologicalKZero.kZeroEquiv_ofBundle_sub_trivial`). The relation `β² = 0` is not
+proved.
 
 ## Main definitions
 
@@ -140,20 +143,6 @@ theorem coe_tautologicalLineClutchingFrames_inr_apply (w : closedBall (0 : ℂ) 
   coe_affineFrame_apply ..
 
 /-! ### The Bott class -/
-
-/-- The continuous sections of the tautological line over `CP¹` form a finitely generated module
-over the continuous functions. -/
-instance : Module.Finite C(ComplexProjectiveSpace 1, ℂ)
-    (ContinuousSection ℂ (Fin 1 → ℂ) (tautologicalLine 1)) :=
-  (tautologicalLineClutchingFrames (T := 1)).finite_continuousSection_of_homeomorph
-    (.inl (compRightRingHom_discBoundaryLeft_surjective (T := 1)))
-
-/-- The continuous sections of the tautological line over `CP¹` form a projective module over the
-continuous functions. -/
-instance : Module.Projective C(ComplexProjectiveSpace 1, ℂ)
-    (ContinuousSection ℂ (Fin 1 → ℂ) (tautologicalLine 1)) :=
-  (tautologicalLineClutchingFrames (T := 1)).projective_continuousSection_of_homeomorph
-    (.inl (compRightRingHom_discBoundaryLeft_surjective (T := 1)))
 
 /-- **The Bott class** `β = [L] - 1` of the tautological line `L = O(-1)` over `CP¹`, in the `K₀` of
 the ring of continuous functions on `CP¹`: the class of the module of continuous sections of `L`

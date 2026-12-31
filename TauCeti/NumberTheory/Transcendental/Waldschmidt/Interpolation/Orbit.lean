@@ -21,10 +21,10 @@ torus orbit adds the points with torus coordinate zero.
 Suppose that `p` contains the next differential-translation ideal
 `I((r + 1) A, (r + 1) S₀)`. The first `S₀ + 1` invariant derivatives of
 `I(r A, r S₀)` then vanish on every translate by `γ(s)`, `s ∈ A`, of this
-stabilizer coset. When the invariant direction is transverse to the stabilizer,
-Wüstholz's Hilbert-function inequality supplies the factor `S₀ + 1` for their
-union. This connects the differential-translation construction with the coset
-Hilbert functions used in the algebraic-group zero estimate.
+stabilizer coset. This connects the differential-translation construction with
+the coset Hilbert functions used in the algebraic-group zero estimate, where
+Wüstholz's Hilbert-function inequality turns it into a lower bound (file
+`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Degree`).
 
 ## References
 
@@ -105,44 +105,5 @@ theorem prolongation_waldschmidtDifferentialTranslateIdeal_nsmul_le_iInf_waldsch
   refine le_trans ?_ (Ideal.comap_mono (hnext.trans (p.le_waldschmidtCosetIdeal_stabilizer hx ha)))
   simpa only [add_nsmul, one_nsmul, add_mul, one_mul] using
     waldschmidtDifferentialTranslateIdeal_le_comap α b F (r • A) s.property (r * S₀ + S₀)
-
-/-- An ideal containing the next differential-translation ideal and transverse to the invariant
-direction supplies, through any specified zero in the torus, a finite union of stabilizer cosets
-on which the preceding ideal vanishes with multiplicity at least `S₀ + 1`. The displayed inequality
-is the Hilbert-function form of this multiplicity bound; its shift is independent of `T`. -/
-theorem
-    exists_mul_multiWeightHilbertFunction_iInf_waldschmidtCosetIdeal_le_differentialTranslateIdeal
-    (α : Fin (n + 1) → Kˣ) (b : Fin (n + 1) → K)
-    (F : MvPolynomial (Option (Fin (n + 1))) K)
-    {A : Set (Fin (n + 1) → ℤ)} (hA : A.Finite) (r S₀ : ℕ)
-    (p : Ideal (MvPolynomial (Option (Fin (n + 1))) K))
-    {x : Option (Fin (n + 1)) → K} (hx : x ∈ zeroLocus K p) (ha : x none ≠ 0)
-    (hD : ∃ Q ∈ p, waldschmidtDerivation Q ∉ p)
-    (hnext : waldschmidtDifferentialTranslateIdeal α b F ((r + 1) • A) ((r + 1) * S₀) ≤ p)
-    {κ : Type*} {w : κ → Option (Fin (n + 1)) → ℕ} (hw : ∀ i, ∃ k, w k i ≠ 0) :
-    ∃ C : κ → ℕ, ∀ T : κ → ℕ,
-      (S₀ + 1) * MvPolynomial.multiWeightHilbertFunction w
-          (⨅ s : A, p.waldschmidtStabilizerDirections.waldschmidtCosetIdeal
-            (Nat.card p.waldschmidtTorusStabilizer)
-            ((fun j ↦ x (some j)) + waldschmidtPoint b s) (↑(∏ j, α j ^ s.val j) * x none)) T ≤
-        MvPolynomial.multiWeightHilbertFunction w
-          (waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀)) (T + S₀ • C) := by
-  have hUN : Pi.single 0 1 ∉ p.waldschmidtStabilizerDirections ∨
-      Nat.card p.waldschmidtTorusStabilizer ≠ 0 := by
-    by_contra! h
-    obtain ⟨Q, hQ, hDQ⟩ := hD
-    exact hDQ (Derivation.mem_logarithmic_iff.mp
-      (waldschmidtDerivation_mem_logarithmic_iff.mpr h) Q hQ)
-  have := hA.to_subtype
-  obtain ⟨C, hC⟩ :=
-    exists_add_one_mul_multiWeightHilbertFunction_iInf_waldschmidtCosetIdeal_le
-      hw
-      (u := fun s : A ↦ (fun j ↦ x (some j)) + waldschmidtPoint b s)
-      (a := fun s : A ↦ ↑(∏ j, α j ^ s.val j) * x none)
-      (fun s ↦ mul_ne_zero (Units.ne_zero _) ha) hUN
-  refine ⟨C, hC _ S₀ ?_⟩
-  exact (waldschmidtDerivation.prolongation_le_iff _ _ S₀).mp
-    (prolongation_waldschmidtDifferentialTranslateIdeal_nsmul_le_iInf_waldschmidtCosetIdeal
-      α b F A r S₀ p hnext hx ha)
 
 end TauCeti

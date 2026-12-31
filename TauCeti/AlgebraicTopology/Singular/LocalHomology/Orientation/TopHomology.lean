@@ -19,7 +19,8 @@ if `M` is not orientable, then `Hₙ(M; ℤ) = 0`
 
 Indeed the image of `Hₙ(M; ℤ)` in the local homology `Hₙ(M, M ∖ {x}; ℤ)` consists of local classes
 fixed by transport along every loop at `x` (`TauCeti.mem_range_localHomologySystemCone_π_app_iff`),
-and a nonzero class maps onto that infinite cyclic group
+and if `Hₙ(M; ℤ)` contains a nonzero class, then the restriction map from `Hₙ(M; ℤ)` to that
+infinite cyclic group is surjective
 (`TauCeti.singularHomologyToLocalHomology_surjective_of_ne_zero`). So a nonzero class makes every
 local orientation at `x` invariant under transport along loops: the orientation character is
 trivial, and `M` is orientable (`TauCeti.nonempty_homologicalOrientation_iff`).

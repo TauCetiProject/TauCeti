@@ -11,10 +11,10 @@ public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Span
+public import TauCeti.Algebra.Order.Group.Action
 import TauCeti.Algebra.Group.Submonoid.MulAction
 import TauCeti.Algebra.Module.Submodule.Map
 import Mathlib.Algebra.GCDMonoid.Nat
-import Mathlib.Algebra.Order.Group.Action
 import Mathlib.Algebra.Ring.Action.Pointwise.Set
 import TauCeti.GroupTheory.Index.Exact
 
@@ -145,11 +145,10 @@ theorem mem_pointwise_smul_iff_inv_smul_mem {N : Submodule R M} {g : G} {x : M} 
   rw [← SetLike.mem_coe, coe_pointwise_smul, Set.mem_smul_set_iff_inv_smul_mem, SetLike.mem_coe]
 
 /-- A group acts on submodules by order automorphisms: translating two submodules by the same
-element preserves and reflects inclusion. -/
-@[simp]
+element preserves and reflects inclusion. This is `TauCeti.smul_le_smul_iff` for submodules. -/
 theorem pointwise_smul_le_pointwise_smul_iff {g : G} {S T : Submodule R M} :
     g • S ≤ g • T ↔ S ≤ T :=
-  ⟨fun h => by simpa using smul_le_smul_left g⁻¹ h, smul_le_smul_left g⟩
+  TauCeti.smul_le_smul_iff g
 
 /-- Translating two submodules by the same element of a group preserves and reflects strict
 inclusion. -/

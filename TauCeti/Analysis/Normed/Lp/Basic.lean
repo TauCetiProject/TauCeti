@@ -21,8 +21,9 @@ import TauCeti.LinearAlgebra.LinearIndependent.Sequence
 /-!
 # Coordinates on `lp`
 
-The characteristic equation and single-coordinate retraction identities for Mathlib's bundled
-coordinate evaluation (`lp.evalCLM_apply`, `lp.evalCLM_comp_singleContinuousLinearMap`,
+The characteristic equation, single-coordinate isometric inclusion (`lp.singleLI`), and
+single-coordinate retraction identities for Mathlib's bundled coordinate evaluation
+(`lp.evalCLM_apply`, `lp.evalCLM_comp_singleContinuousLinearMap`,
 `lp.leftInverse_evalCLM_singleContinuousLinearMap`, `lp.evalCLM_surjective`) let users compute
 with `lp.evalCLM` without unfolding its construction as a bounded linear map, and the ℓ¹ norm is
 the sum of the norms of the coordinates (`lp.hasSum_norm_one`, and `lp.hasSum_enorm_one` for
@@ -454,6 +455,27 @@ theorem not_finite [Infinite ι] [StrongRankCondition 𝕜] :
     (linearIndependent_single_one (ι := ι) (𝕜 := 𝕜) (p := p))
 
 end Single
+
+/-- The single-coordinate inclusion `lp.single p i` as a linear isometry (`1 ≤ p ≤ ∞`). This is
+the `lp` counterpart of `PiLp.singleLI` in `TauCeti.Analysis.Normed.Lp.PiLp.Basic`. -/
+noncomputable def singleLI (𝕜 : Type*) (E : ι → Type*) [∀ i, NormedAddCommGroup (E i)]
+    [NormedRing 𝕜] [∀ i, Module 𝕜 (E i)] [∀ i, IsBoundedSMul 𝕜 (E i)]
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] [DecidableEq ι] (i : ι) : E i →ₗᵢ[𝕜] lp E p where
+  toLinearMap := (singleContinuousLinearMap 𝕜 E p i).toLinearMap
+  norm_map' := lp.norm_single (zero_lt_one.trans_le Fact.out) i
+
+/-- Applying `lp.singleLI` gives `lp.single`. -/
+@[simp]
+theorem singleLI_apply [Fact (1 ≤ p)] [DecidableEq ι] (i : ι) (x : E i) :
+    singleLI 𝕜 E p i x = lp.single p i x :=
+  (rfl)
+
+/-- Forgetting the isometry on `lp.singleLI` recovers `lp.singleContinuousLinearMap`. -/
+@[simp]
+theorem toContinuousLinearMap_singleLI [Fact (1 ≤ p)] [DecidableEq ι] (i : ι) :
+    (singleLI 𝕜 E p i).toContinuousLinearMap = singleContinuousLinearMap 𝕜 E p i := by
+  ext x
+  rfl
 
 /-- Evaluating a single-coordinate vector at its own coordinate is the identity continuous linear
 map. -/

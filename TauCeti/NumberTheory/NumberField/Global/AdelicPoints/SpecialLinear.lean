@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GlobalPoints
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LevelArithmetic
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Arithmetic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
 import TauCeti.Topology.Algebra.Group.Subgroup

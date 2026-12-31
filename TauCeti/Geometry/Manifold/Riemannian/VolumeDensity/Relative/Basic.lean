@@ -338,7 +338,7 @@ theorem contMDiffWithinAt_relativeVolumeDensity
       ContMDiffWithinAt IP 𝓘(ℝ) k
         (fun q ↦ (g₀ q).inner (b q) (chartLocalFrame (I := I) (b p) i (b q))
           (chartLocalFrame (I := I) (b p) j (b q))) s p :=
-    contMDiffWithinAt_bilinearForm_chartLocalFrame h i j
+    contMDiffWithinAt_bilinearForm_chartLocalFrame (by simp) h i j
   have hdet {A₀ : P → Matrix (Fin (Module.finrank ℝ E)) (Fin (Module.finrank ℝ E)) ℝ}
       (h : ∀ i j, ContMDiffWithinAt IP 𝓘(ℝ) k (fun q ↦ A₀ q i j) s p) :
       ContMDiffWithinAt IP 𝓘(ℝ) k (fun q ↦ (A₀ q).det) s p := by

@@ -293,6 +293,20 @@ theorem sections_ext {D : FormalGlueData.{v₁, v₂} R S f} {p q : D.sections}
     (hformal : p.val.1 = q.val.1) (hchart : ∀ i, p.val.2 i = q.val.2 i) : p = q :=
   Subtype.ext (Prod.ext hformal (funext hchart))
 
+/-- The identification `αᵢ` carries the base change to `S` of the component in `M'` of a linear map
+`h : M → H⁰(D)` to the base change to `S` of its `i`-th chart component: for `x ∈ S ⊗[R] M` with
+image `x'` in `M'`, `αᵢ(x' ⊗ 1) = (S ⊗ hᵢ)(x)`. -/
+theorem formalIso_liftBaseChange_fst_tmul_one {M : Type*} [AddCommGroup M] [Module R M]
+    (D : FormalGlueData.{v₁, v₂} R S f) (h : M →ₗ[R] D.sections) (i : ι) (x : S ⊗[R] M) :
+    D.formalIso i ((LinearMap.fst R _ _ ∘ₗ D.sections.subtype ∘ₗ h).liftBaseChange S x ⊗ₜ 1) =
+      (LinearMap.proj i ∘ₗ LinearMap.snd R _ _ ∘ₗ D.sections.subtype ∘ₗ h).lTensor S x := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, add_tmul, hx, hy]
+  | tmul s m =>
+    have h' := congr(s • $((h m).property.1 i))
+    rw [← (D.formalIso i).map_smul, smul_tmul', smul_tmul', smul_eq_mul, mul_one] at h'
+    simpa using h'
+
 variable (R S f) in
 /-- The functor `H⁰` sending a glueing datum to its module of compatible families. -/
 @[expose, simps, stacks 05EL "the functor `H⁰`"]
@@ -370,12 +384,11 @@ def homOfSections {D : FormalGlueData.{max u₂ v, max u₁ v} R S f} (h : M →
   chart i := (LinearMap.proj i ∘ₗ LinearMap.snd R _ _ ∘ₗ D.sections.subtype ∘ₗ h).liftBaseChange
     (Localization.Away (f i))
   formalIso_comm i x := by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [add_tmul, map_add, hx, hy]
-    | tmul s m =>
-      have h' := congr(s • $((h m).property.1 i))
-      rw [← map_smul, smul_tmul', smul_tmul', smul_eq_mul, mul_one] at h'
-      simpa using h'.symm
+    rw [ofModule_formalIso_tmul_one, ← LinearMap.lTensor_comp_apply]
+    refine Eq.trans ?_ (D.formalIso_liftBaseChange_fst_tmul_one h i x).symm
+    congr 2
+    ext m
+    simp
   chartIso_comm i j x := by
     induction x using TensorProduct.inductionOn with
     | add x y hx hy => simp only [tmul_add, map_add, hx, hy]

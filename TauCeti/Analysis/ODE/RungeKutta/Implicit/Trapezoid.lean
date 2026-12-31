@@ -53,7 +53,8 @@ value `y (t + h) - e`. Solving for `‖e‖` gives the bound `M₃ h³ / (12 (1 
 ## References
 
 * E. Süli, *Numerical Solution of Ordinary Differential Equations*, lecture notes, University of
-  Oxford, 2022, Section 2.4, for the trapezoidal rule and its truncation error.
+  Oxford, 2022, Section 2.1 for the trapezoidal rule, the `θ`-method (16) with `θ = 1/2`, and
+  Section 2.2, (21), for its global error.
 * E. Hairer, S. P. Nørsett and G. Wanner, *Solving Ordinary Differential Equations I: Nonstiff
   Problems*, 2nd ed., Springer, 1993, Section II.7, for the trapezoidal rule as a Runge–Kutta
   method.

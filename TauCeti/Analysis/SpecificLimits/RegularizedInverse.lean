@@ -13,6 +13,9 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 The functions `x ↦ x / (x² + ε)` converge pointwise to the totalized reciprocal as positive `ε`
 tends to zero. Unlike the reciprocal, each regularizing function is continuous everywhere.
 This limit is useful for regularizing inverses through functional calculus, including at zero.
+The products `x * (x / (x² + ε))` are bounded by `1` and tend to `1` for `x ≠ 0`
+(`Real.abs_mul_div_sq_add_le_one`, `Real.tendsto_mul_div_sq_add_nhdsGT_zero`), so they are
+multipliers that approximate the constant `1` off the zeros of `x`.
 
 The functions `a ↦ a / (a + e)²` regularize the reciprocal of a nonnegative `a` in the same way:
 for `a, e ≥ 0` they are bounded by `a⁻¹`, and they tend to `a⁻¹` as `e → 0`, also at `a = 0`
@@ -37,6 +40,19 @@ theorem tendsto_div_sq_add_nhdsGT_zero (x : ℝ) :
       ((tendsto_const_nhds (x := x ^ 2)).add he)
       (by simpa using pow_ne_zero 2 hx) using 1
     simp [div_eq_mul_inv, pow_two, hx]
+
+/-- For `ε ≥ 0`, the product of `x` with its regularized reciprocal `x / (x² + ε)` is bounded by
+`1`. -/
+theorem abs_mul_div_sq_add_le_one (x : ℝ) {ε : ℝ} (hε : 0 ≤ ε) :
+    |x * (x / (x ^ 2 + ε))| ≤ 1 := by
+  rw [← mul_div_assoc, ← sq, abs_of_nonneg (by positivity)]
+  exact div_le_one_of_le₀ (le_add_of_nonneg_right hε) (by positivity)
+
+/-- As positive `ε` tends to zero, the product of `x ≠ 0` with its regularized reciprocal
+`x / (x² + ε)` tends to `1`. -/
+theorem tendsto_mul_div_sq_add_nhdsGT_zero {x : ℝ} (hx : x ≠ 0) :
+    Tendsto (fun ε : ℝ ↦ x * (x / (x ^ 2 + ε))) (𝓝[>] 0) (𝓝 1) := by
+  simpa [hx] using (tendsto_div_sq_add_nhdsGT_zero x).const_mul x
 
 /-- For `a, e ≥ 0`, the regularized reciprocal `a / (a + e)²` is at most `a⁻¹`; at `a = 0` both
 sides are `0`. -/

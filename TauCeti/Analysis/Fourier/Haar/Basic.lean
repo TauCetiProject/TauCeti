@@ -158,6 +158,15 @@ theorem integrable_shiftCorrelation {k : ℝ → E} (hk : Integrable k) :
   rw [shiftCorrelation_eq_convolution]
   exact integrable_haarStep.comp_neg.integrable_convolution (ContinuousLinearMap.lsmul ℝ ℝ) hk
 
+/-- Every integrable generator has a Haar correlation of integral zero. -/
+@[simp]
+theorem _root_.MeasureTheory.Integrable.integral_shiftCorrelation {k : ℝ → E} (hk : Integrable k) :
+    ∫ t, shiftCorrelation k t = 0 := by
+  by_cases h : CompleteSpace E
+  · rw [shiftCorrelation_eq_convolution, integral_convolution _ integrable_haarStep.comp_neg hk,
+      integral_neg_eq_self, integral_haarStep, ContinuousLinearMap.lsmul_apply, zero_smul]
+  · exact integral_of_not_completeSpace h
+
 /-- The Haar correlation of a strongly measurable generator is strongly measurable. -/
 @[fun_prop]
 theorem stronglyMeasurable_shiftCorrelation {k : ℝ → E} (hk : StronglyMeasurable k) :

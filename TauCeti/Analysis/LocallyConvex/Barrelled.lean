@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
+import TauCeti.Topology.UniformSpace.Equicontinuity
 
 /-!
 # Equicontinuity and separately continuous bilinear maps on barrelled spaces
@@ -20,6 +21,11 @@ polynormable space `F` is uniformly equicontinuous (`Bornology.IsVonNBounded.uni
 and hence equicontinuous (`Bornology.IsVonNBounded.equicontinuous`): evaluation at any vector maps a
 bounded set of operators to a bounded subset of `F`, so the Banach–Steinhaus theorem
 (`PolynormableSpace.banach_steinhaus`) applies.
+
+Similarly, a family of continuous semilinear maps `T x : E → F` indexed by a locally compact space,
+with `x ↦ T x v` continuous for every `v`, is continuous jointly in `x` and `v`
+(`ContinuousLinearMap.continuous_uncurry_of_barrelledSpace`), since it is equicontinuous over
+compact sets of parameters.
 
 A bilinear map `B : E × F → G` that is continuous in each variable separately need not be jointly
 continuous. It is when `E` is barrelled and both `E` and `F` are first countable, for instance
@@ -49,6 +55,9 @@ this makes the operator `ψ ↦ K (· ⊗ ψ)` of a Schwartz kernel `K` continuo
   polynormable space are uniformly equicontinuous and equicontinuous.
 * `Bornology.IsVonNBounded.equicontinuous_weakDual`: on a barrelled space, every von Neumann
   bounded subset of the weak-star dual is equicontinuous.
+* `ContinuousLinearMap.continuous_uncurry_of_barrelledSpace`: a pointwise continuous family of
+  continuous semilinear maps from a barrelled space into a polynormable space, indexed by a weakly
+  locally compact space, is jointly continuous.
 * `LinearMap.continuous_uncurry_of_barrelledSpace`: a separately continuous bilinear map on the
   product of a first countable barrelled space and a first countable space is continuous.
 * `LinearMap.continuous_uncurry_of_injective`: a bilinear map `B` between Fréchet spaces is
@@ -130,6 +139,40 @@ theorem IsVonNBounded.equicontinuous_weakDual {s : Set (WeakDual 𝕜 E)} (hs : 
 end WeakDual
 
 end Bornology
+
+section Family
+
+variable {𝕜₁ 𝕜₂ E F X : Type*} [NontriviallyNormedField 𝕜₁] [NontriviallyNormedField 𝕜₂]
+  {σ₁₂ : 𝕜₁ →+* 𝕜₂} [RingHomIsometric σ₁₂]
+  [AddCommGroup E] [Module 𝕜₁ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul 𝕜₁ E]
+  [AddCommGroup F] [Module 𝕜₂ F] [TopologicalSpace F] [PolynormableSpace 𝕜₂ F]
+  [TopologicalSpace X]
+
+/-- **Pointwise continuous families of operators on barrelled spaces are jointly continuous.** Let
+`T x : E → F`, for `x` in a weakly locally compact space `X`, be continuous semilinear maps from a
+barrelled space into a polynormable space. If `x ↦ T x v` is continuous for every `v`, then `(x, v)
+↦ T x v` is continuous: over a compact set of parameters the operators are pointwise bounded, hence
+equicontinuous. -/
+theorem ContinuousLinearMap.continuous_uncurry_of_barrelledSpace [WeaklyLocallyCompactSpace X]
+    [BarrelledSpace 𝕜₁ E] {T : X → E →SL[σ₁₂] F} (hT : ∀ v, Continuous fun x ↦ T x v) :
+    Continuous fun p : X × E ↦ T p.1 p.2 := by
+  let _ : UniformSpace E := IsTopologicalAddGroup.rightUniformSpace E
+  have _ : IsUniformAddGroup E := isUniformAddGroup_of_addCommGroup
+  have : IsTopologicalAddGroup F := (PolynormableSpace.withSeminorms 𝕜₂ F).isTopologicalAddGroup
+  let _ : UniformSpace F := IsTopologicalAddGroup.rightUniformSpace F
+  have _ : IsUniformAddGroup F := isUniformAddGroup_of_addCommGroup
+  have : ContinuousSMul 𝕜₂ F := (PolynormableSpace.withSeminorms 𝕜₂ F).continuousSMul
+  refine continuous_iff_continuousAt.2 fun ⟨x, v⟩ ↦ ?_
+  obtain ⟨K, hK, hKx⟩ := exists_compact_mem_nhds x
+  have he : UniformEquicontinuous ((↑) ∘ fun y : K ↦ T y) :=
+    PolynormableSpace.banach_steinhaus fun w ↦ by
+      simpa only [Set.image_eq_range] using
+        (hK.image (hT w)).isVonNBounded 𝕜₂
+  exact (he.equicontinuous.continuousOn_uncurry (F := fun y w ↦ T y w)
+    fun w ↦ (hT w).continuousOn).continuousAt (prod_mem_nhds hKx Filter.univ_mem)
+
+end Family
 
 section FirstCountable
 

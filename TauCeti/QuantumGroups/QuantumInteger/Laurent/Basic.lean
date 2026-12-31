@@ -16,6 +16,7 @@ import Mathlib.Tactic
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.Algebra.Polynomial.Laurent.Units
+import TauCeti.QuantumGroups.QuantumInteger.Transcendental
 import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
 
 /-!
@@ -54,6 +55,11 @@ classical specialization at `v = 1` at the same time.
   power `v^d` of the parameter `v` of `K`.
 * `TauCeti.map_algebraMap_laurentPolynomial_int`: a ring endomorphism of `K` which inverts the
   parameter restricts to `v ↦ v⁻¹` on the image of `ℤ[v, v⁻¹]`.
+  `TauCeti.map_algebraMap_laurentPolynomial_rat` is the same for `ℚ[v, v⁻¹]`, for a map
+  `ℚ[v, v⁻¹] → K` which sends the variable to `v`.
+* `TauCeti.map_algebraMap_laurentPolynomial_int_mem_range`,
+  `TauCeti.map_algebraMap_laurentPolynomial_rat_mem_range`: under these conditions it preserves the
+  images of `ℤ[v, v⁻¹]` and `ℚ[v, v⁻¹]`.
 * `TauCeti.laurentQuantumInteger_ne_zero`: `[n]_v` is nonzero for `n ≠ 0`.
 * `TauCeti.laurentQuantumInteger_add`: the addition formula `[a + b]_v = v^a [b]_v + v^(-b) [a]_v`.
 * `TauCeti.laurentQuantumInteger_sub`: `[a - b]_v = [a]_v [b + 1]_v - [a + 1]_v [b]_v`.
@@ -175,9 +181,10 @@ theorem qInt_add_inv_eq_laurentEval {R : Type*} [CommRing R] (u : Rˣ) (n : ℕ)
 /-- The integral Laurent polynomial `[n]` is a sum of `n` monomials with coefficient one. -/
 theorem laurentQuantumInteger_natCast_eq_sum (n : ℕ) :
     laurentQuantumInteger n = ∑ j ∈ Finset.range n, T (2 * (j : ℤ) + 1 - n) := by
-  refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
-  simpa only [laurentEval_laurentQuantumInteger hu, map_sum, laurentEval_T,
-    Units.val_zpow_eq_zpow_val] using quantumInteger_natCast_eq_sum hu n
+  refine eq_of_forall_laurentEval_int_eq fun K _ u hu => ?_
+  have hu' := hu.isGenericQuantumParameter.sub_inv_ne_zero
+  simpa only [laurentEval_laurentQuantumInteger hu', map_sum, laurentEval_T,
+    Units.val_zpow_eq_zpow_val] using quantumInteger_natCast_eq_sum hu' n
 
 /-- **The balanced expansion of an odd quantum integer**: `[2n + 1]_v = ∑_{i=-n}^{n} v^(2i)`. -/
 theorem laurentQuantumInteger_two_mul_add_one_eq_sum_Icc (n : ℕ) :
@@ -241,8 +248,9 @@ theorem qInt_add_inv_eq_quantumInteger {K : Type*} [Field K] {q : K} (hq : q - q
 theorem laurentQuantumInteger_add (a b : ℤ) :
     laurentQuantumInteger (a + b) =
       T a * laurentQuantumInteger b + T (-b) * laurentQuantumInteger a := by
-  refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
-  simp only [map_add, map_mul, laurentEval_T, laurentEval_laurentQuantumInteger hu,
+  refine eq_of_forall_laurentEval_int_eq fun K _ u hu => ?_
+  simp only [map_add, map_mul, laurentEval_T,
+    laurentEval_laurentQuantumInteger hu.isGenericQuantumParameter.sub_inv_ne_zero,
     Units.val_zpow_eq_zpow_val, quantumInteger_add]
 
 /-- The subtraction formula `[a - b]_v = [a]_v [b + 1]_v - [a + 1]_v [b]_v`. -/
@@ -250,8 +258,10 @@ theorem laurentQuantumInteger_sub (a b : ℤ) :
     laurentQuantumInteger (a - b) =
       laurentQuantumInteger a * laurentQuantumInteger (b + 1) -
         laurentQuantumInteger (a + 1) * laurentQuantumInteger b := by
-  refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
-  simp only [map_sub, map_mul, laurentEval_laurentQuantumInteger hu, quantumInteger_sub]
+  refine eq_of_forall_laurentEval_int_eq fun K _ u hu => ?_
+  simp only [map_sub, map_mul,
+    laurentEval_laurentQuantumInteger hu.isGenericQuantumParameter.sub_inv_ne_zero,
+    quantumInteger_sub]
 
 /-- **The product formula for quantum integers**: `[m n]_u = [m]_u [n]_{u^m}` at a unit `u` of a
 ring. -/
@@ -293,26 +303,6 @@ theorem laurentParameter_def : laurentParameter K = algebraMap ℤ[T;T⁻¹] K (
 theorem laurentParameter_ne_zero : laurentParameter K ≠ 0 :=
   ((LaurentPolynomial.isUnit_T 1).map (algebraMap ℤ[T;T⁻¹] K)).ne_zero
 
-/-- When `ℤ[v, v⁻¹] → K` is injective, `v` is not a root of unity. -/
-theorem isGenericQuantumParameter_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K] :
-    IsGenericQuantumParameter (laurentParameter K) := by
-  refine isGenericQuantumParameter_iff.mpr ⟨laurentParameter_ne_zero K, fun n hn h => ?_⟩
-  rw [← zpow_natCast, ← algebraMap_T_eq_laurentParameter_zpow,
-    ← map_one (algebraMap ℤ[T;T⁻¹] K), ← LaurentPolynomial.T_zero (R := ℤ)] at h
-  exact T_sub_T_ne_zero (R := ℤ) (by omega)
-    (sub_eq_zero.mpr (FaithfulSMul.algebraMap_injective _ _ h))
-
-/-- When `ℤ[v, v⁻¹] → K` is injective, `v` is transcendental over `ℤ`. -/
-theorem transcendental_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K] :
-    Transcendental ℤ (laurentParameter K) := by
-  have h : (algebraMap ℤ[T;T⁻¹] K).comp Polynomial.toLaurent =
-      (Polynomial.aeval (laurentParameter K)).toRingHom :=
-    Polynomial.ringHom_ext (fun _ => by simp) (by simp)
-  rintro ⟨p, hp0, hp⟩
-  refine hp0 (Polynomial.toLaurent_injective (FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K ?_))
-  rw [map_zero, map_zero, ← hp]
-  exact DFunLike.congr_fun h p
-
 /-- The image `v = laurentParameter K` of the variable, as a unit of `K`. -/
 noncomputable def laurentParameterUnit : Kˣ :=
   Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)
@@ -325,17 +315,55 @@ variable {K}
 /-- The map `ℤ[v, v⁻¹] → K` is evaluation at the unit `v = laurentParameter K`. -/
 theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K p = laurentEval (laurentParameterUnit K) p :=
-  DFunLike.congr_fun (laurentEval_unique (laurentParameterUnit K)
-    (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom (laurentParameter_def K).symm) p
+  algebraMap_eq_laurentEval (laurentParameterUnit K)
+    (by rw [val_laurentParameterUnit, laurentParameter_def]) p
+
+variable (K) in
+/-- When `ℤ[v, v⁻¹] → K` is injective, `v` is transcendental over `ℤ`. -/
+theorem transcendental_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K] :
+    Transcendental ℤ (laurentParameter K) := by
+  rw [← val_laurentParameterUnit, ← Units.laurentEval_injective_iff_transcendental]
+  intro p q h
+  exact FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K <| by
+    simpa only [algebraMap_eq_laurentEval_laurentParameter] using h
+
+variable (K) in
+/-- When `ℤ[v, v⁻¹] → K` is injective, `v` is not a root of unity. -/
+theorem isGenericQuantumParameter_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K] :
+    IsGenericQuantumParameter (laurentParameter K) :=
+  (transcendental_laurentParameter K).isGenericQuantumParameter
 
 /-- A ring endomorphism of `K` which inverts `v` restricts to `v ↦ v⁻¹` on the image of
 `ℤ[v, v⁻¹]`. -/
 theorem map_algebraMap_laurentPolynomial_int {σ : K →+* K}
     (hσ : σ (laurentParameter K) = (laurentParameter K)⁻¹) (a : ℤ[T;T⁻¹]) :
-    σ (algebraMap ℤ[T;T⁻¹] K a) = algebraMap ℤ[T;T⁻¹] K (invert a) := by
-  induction a using LaurentPolynomial.induction_on' with
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | C_mul_T n a => simp [hσ]
+    σ (algebraMap ℤ[T;T⁻¹] K a) = algebraMap ℤ[T;T⁻¹] K (invert a) :=
+  map_algebraMap_eq_algebraMap_invert (fun r => by simp) (by simp [hσ]) a
+
+/-- A ring endomorphism of `K` which inverts the parameter preserves the image of `ℤ[v, v⁻¹]`. -/
+theorem map_algebraMap_laurentPolynomial_int_mem_range {σ : K →+* K}
+    (hσ : σ (laurentParameter K) = (laurentParameter K)⁻¹) (a : ℤ[T;T⁻¹]) :
+    σ (algebraMap ℤ[T;T⁻¹] K a) ∈ (algebraMap ℤ[T;T⁻¹] K).range :=
+  ⟨invert a, (map_algebraMap_laurentPolynomial_int hσ a).symm⟩
+
+/-- A ring endomorphism of `K` which inverts `v` restricts to `v ↦ v⁻¹` on the image of
+`ℚ[v, v⁻¹]`, for a map `ℚ[v, v⁻¹] → K` which sends the variable to `v`. -/
+theorem map_algebraMap_laurentPolynomial_rat [Algebra ℚ[T;T⁻¹] K] {σ : K →+* K}
+    (hT : algebraMap ℚ[T;T⁻¹] K (T 1) = laurentParameter K)
+    (hσ : σ (laurentParameter K) = (laurentParameter K)⁻¹) (a : ℚ[T;T⁻¹]) :
+    σ (algebraMap ℚ[T;T⁻¹] K a) = algebraMap ℚ[T;T⁻¹] K (invert a) :=
+  map_algebraMap_eq_algebraMap_invert
+    (DFunLike.congr_fun (Subsingleton.elim (σ.comp ((algebraMap ℚ[T;T⁻¹] K).comp C))
+      ((algebraMap ℚ[T;T⁻¹] K).comp C)))
+    (by rw [algebraMap_T_zpow (-1), hT, hσ, zpow_neg_one]) a
+
+/-- A ring endomorphism of `K` which inverts `v` preserves the image of `ℚ[v, v⁻¹]`, for a map
+`ℚ[v, v⁻¹] → K` which sends the variable to `v`. -/
+theorem map_algebraMap_laurentPolynomial_rat_mem_range [Algebra ℚ[T;T⁻¹] K] {σ : K →+* K}
+    (hT : algebraMap ℚ[T;T⁻¹] K (T 1) = laurentParameter K)
+    (hσ : σ (laurentParameter K) = (laurentParameter K)⁻¹) (a : ℚ[T;T⁻¹]) :
+    σ (algebraMap ℚ[T;T⁻¹] K a) ∈ (algebraMap ℚ[T;T⁻¹] K).range :=
+  ⟨invert a, (map_algebraMap_laurentPolynomial_rat hT hσ a).symm⟩
 
 variable (K) in
 /-- Evaluation at `T^d ∈ ℤ[T;T⁻¹]`, mapped to `K`, is evaluation at the power `v^d` of the

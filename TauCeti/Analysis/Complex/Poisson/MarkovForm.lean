@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.Poisson.Energy
 public import TauCeti.Analysis.Complex.Poisson.Generator
-import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -63,20 +62,7 @@ theorem mul_tsum_natAbs_mul_sq_fourierCoeff_rpow_le
     u.continuous.rpow_const (fun _ ↦ Or.inr (by linarith))
   have hright := u.tendsto_integral_sub_poissonDilation_div_mul_real huF
     hw.integrable_of_compactSpace
-  have hleft := v.tendsto_integral_sub_poissonDilation_div_mul_real hvF (v.integrable _)
-  -- For the real function `v`, the coefficient at `-n` is the conjugate of the one at `n`.
-  have henergy : (∑' n : ℤ, (n.natAbs : ℂ) *
-      AddCircle.fourierCoeff (fun x ↦ (v x : ℂ)) n *
-      AddCircle.fourierCoeff (fun x ↦ (v x : ℂ)) (-n)).re =
-      ∑' n : ℤ, (n.natAbs : ℝ) * ‖AddCircle.fourierCoeff (fun x ↦ (v x : ℂ)) n‖ ^ 2 := by
-    rw [← Complex.ofReal_re (∑' n : ℤ, _), Complex.ofReal_tsum]
-    congr 1
-    refine tsum_congr fun n ↦ ?_
-    have hneg := fourierCoeff_star (fun x ↦ (v x : ℂ)) (-n)
-    simp only [RCLike.star_def, Complex.conj_ofReal, neg_neg] at hneg
-    rw [hneg, mul_assoc, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-    norm_cast
-  rw [henergy] at hleft
+  have hleft := v.tendsto_integral_sub_poissonDilation_div_mul_self hvF
   have hineq : ∀ᶠ t : ℝ in 𝓝[>] 0,
       4 * (q - 1) * (∫ x, (t⁻¹ * (v x - poissonDilation (Real.exp (-t)) v x)) * v x
         ∂AddCircle.haarAddCircle) ≤

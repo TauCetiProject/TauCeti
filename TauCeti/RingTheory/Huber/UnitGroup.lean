@@ -47,6 +47,8 @@ form of Proposition 7.51 that survives the Tate case.
 
 ## Main results
 
+* `IsTopologicallyNilpotent.isUnit_one_add_powerBoundedSubring` : for a henselian
+  nonarchimedean ring, `1 + A°°` consists of units of `A°`.
 * `IsTopologicallyNilpotent.isUnit_one_add_of_isHenselian` : in a henselian ring `1 + A°°`
   consists of units.
 * `TauCeti.Huber.isOpen_setOf_isUnit_of_forall_isUnit_one_add` : the unit group of a Huber ring is
@@ -90,16 +92,23 @@ public section
 open Topology
 
 open TauCeti.Huber in
-/-- **In a henselian ring `1 + A°°` consists of units**: henselianity puts `A°°` in the Jacobson
-radical of `A°`. Completeness is not needed; compare `IsTopologicallyNilpotent.isUnit_one_add`. -/
+/-- In a henselian nonarchimedean ring, adding one to a topologically nilpotent element
+of the power-bounded subring gives a unit of that subring. -/
+theorem IsTopologicallyNilpotent.isUnit_one_add_powerBoundedSubring {A : Type*} [CommRing A]
+    [TopologicalSpace A] [NonarchimedeanRing A] [IsHenselian A] {x : powerBoundedSubring A}
+    (ht : IsTopologicallyNilpotent (x : A)) : IsUnit (1 + x) :=
+  (TauCeti.Ring.isUnit_add_iff_of_mem_jacobson
+    (HenselianRing.jac (I := topologicallyNilpotentIdeal A)
+      (mem_topologicallyNilpotentIdeal.mpr ht))).mpr isUnit_one
+
+open TauCeti.Huber in
+/-- In a henselian nonarchimedean ring, adding one to a topologically nilpotent element
+gives a unit of the ring. -/
 theorem IsTopologicallyNilpotent.isUnit_one_add_of_isHenselian {A : Type*} [CommRing A]
     [TopologicalSpace A] [NonarchimedeanRing A] [IsHenselian A] {a : A}
-    (ha : IsTopologicallyNilpotent a) : IsUnit (1 + a) := by
-  let a₀ : powerBoundedSubring A :=
-    ⟨a, mem_powerBoundedSubring.mpr (IsPowerBounded.of_isTopologicallyNilpotent ha)⟩
-  have h : a₀ ∈ Ring.jacobson (powerBoundedSubring A) :=
-    HenselianRing.jac (I := topologicallyNilpotentIdeal A) (mem_topologicallyNilpotentIdeal.mpr ha)
-  exact ((TauCeti.Ring.isUnit_add_iff_of_mem_jacobson h).mpr isUnit_one).map
+    (ha : IsTopologicallyNilpotent a) : IsUnit (1 + a) :=
+  (ha.isUnit_one_add_powerBoundedSubring
+    (x := ⟨a, mem_powerBoundedSubring.mpr (.of_isTopologicallyNilpotent ha)⟩)).map
     (powerBoundedSubring A).subtype
 
 namespace TauCeti.Huber

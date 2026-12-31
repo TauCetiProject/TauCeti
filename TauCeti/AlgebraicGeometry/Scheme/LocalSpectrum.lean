@@ -328,7 +328,8 @@ theorem isNilpotent_germ_app {y : Y} (hgen : ∀ y', y' ⤳ y → f y' = f y) {U
     rwa [range_fromSpecStalk] at this
   have e := top_le_preimage _ hg (f.mem_preimage.mp hy)
   -- Hence the pullback of `s` to `Spec 𝒪_{Y,y}` has empty basic open.
-  have h0 := basicOpen_appLE_eq_bot _ hg e hs
+  have h0 := (Scheme.basicOpen_appLE (Y.fromSpecStalk y ≫ f) ⊤ U e s).trans <|
+    eq_bot_iff.mpr fun z ⟨_, hz⟩ ↦ hs (hg z ▸ hz)
   rw [fromSpecStalk_comp_appLE f hy, CommRingCat.comp_apply, CommRingCat.comp_apply,
     basicOpen_eq_of_affine] at h0
   exact (PrimeSpectrum.basicOpen_eq_bot_iff _).mp h0

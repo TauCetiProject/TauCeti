@@ -9,29 +9,45 @@ public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.RingTheory.Multiplicity
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import Mathlib.RingTheory.MvPowerSeries.GaussNorm
 import Mathlib.Algebra.Order.Floor.Ring
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.Data.Finsupp.Weight.RealPow
+import TauCeti.RingTheory.MvPowerSeries.GaussNorm
 
 /-!
 # Gauss filtrations of polynomial rings with real weights
 
-For a ring element `w` the `w`-adic filtration of a commutative ring `R` is the family, indexed
-by `t ∈ ℝ`, of the additive subgroups `{x | w ^ ⌈t⌉₊ ∣ x}`, where `⌈t⌉₊` is the ceiling truncated
-at `0`. It is decreasing and multiplicative. Given such a filtration `F` of `R` and real weights
-`c` of the variables, the *Gauss filtration* of `MvPolynomial σ R` at level `t` consists of the
-polynomials whose coefficient at each monomial `X ^ α` lies in `F (t - c · α)`, where `c · α` is
-the weight `Finsupp.weight c α`: each term has order plus weight at least `t`. For the `w`-adic
-filtration this is the Gauss valuation with weights of the variables, read as a filtration.
+For a ring element `w`, the `w`-adic filtration of a ring `R` is the family, indexed by `t ∈ ℝ`,
+of additive subgroups `{x | w ^ ⌈t⌉₊ ∣ x}`, where `⌈t⌉₊` is the ceiling truncated at `0`. It is
+decreasing, and over a commutative ring it is multiplicative. Given such a filtration `F` of a
+commutative ring `R` and real weights `c` of the variables, the *Gauss filtration* of
+`MvPolynomial σ R` at level `t` consists of the polynomials whose coefficient at each monomial
+`X ^ α` lies in `F (t - c · α)`, where `c · α` is the weight `Finsupp.weight c α`. For the `w`-adic
+filtration and a base `0 < ρ < 1`, this is the family of weighted Gauss norm balls on the
+associated power series. The radius at variable `i` is `ρ ^ c i`, and the bound at level `t`
+is `ρ ^ t`.
 
 ## Main definitions
 
 * `TauCeti.adicFiltration w t`: the elements divisible by `w ^ ⌈t⌉₊`.
 * `TauCeti.gaussFiltration F c t`: the polynomials whose coefficient at `X ^ α` lies in
   `F (t - c · α)`.
+* `TauCeti.adicNorm w ρ a`: for an element `a` of a monoid, `ρ ^ m` when `m` is the maximum
+  exponent for which `w ^ m ∣ a`, and zero if every power of `w` divides `a`.
 
 ## Main results
 
+* `TauCeti.pow_ceil_dvd_iff_adicNorm_le`: over a monoid with `0 < ρ < 1`, divisibility by
+  `w ^ ⌈t⌉₊` is equivalent to having adic norm at base `ρ` at most `ρ ^ t`.
+* `TauCeti.mem_adicFiltration_iff_adicNorm_le`: over a ring, with `0 < ρ < 1`, the `w`-adic
+  level `t` is the set of elements with adic norm at base `ρ` at most `ρ ^ t`.
+* `TauCeti.mem_gaussFiltration_iff_gaussNorm_le`: over a commutative ring, with `0 < ρ < 1`
+  and real weights `c`, a polynomial belongs to Gauss level `t` exactly when the weighted Gauss
+  norm of its associated power series is at most `ρ ^ t`.
 * `TauCeti.adicFiltration.gradedMonoid`, `TauCeti.gaussFiltration.gradedMonoid`: both filtrations
   are multiplicative, as `SetLike.GradedMonoid` instances; `TauCeti.antitone_adicFiltration` and
   `TauCeti.antitone_gaussFiltration` say that they decrease.
@@ -47,8 +63,11 @@ filtration this is the Gauss valuation with weights of the variables, read as a 
 * `TauCeti.abs_weight_sub_le_of_not_dvd_coeff`: Gauss bounds for weights `c` and `-c` confine
   the weight of a coefficient not divisible by `w ^ k` to within `e + k - 1` of `t`.
 
-The definitions and results are adapted from `New.adicFiltration`, `New.gaussFiltration` and
-`New.algHom_sub_mem_of_mem_gaussFiltration` in the file
+## References
+
+The original filtration definitions and substitution result are adapted from
+`New.adicFiltration`, `New.gaussFiltration` and `New.algHom_sub_mem_of_mem_gaussFiltration`
+in the file
 `New/UpperBound/ElementaryDivisors/RootLemma.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -59,22 +78,86 @@ namespace TauCeti
 
 open MvPolynomial Finsupp SetLike Nat
 
-section Filtration
-
-variable {σ : Type*} {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
-
 /-- For a ring element `w` and real `t`, the additive subgroup of elements divisible by `w` to the
 power `⌈t⌉₊ = max(⌈t⌉, 0)`. -/
-def adicFiltration (w : R) (t : ℝ) : AddSubgroup R where
+def adicFiltration {R : Type*} [Ring R] (w : R) (t : ℝ) : AddSubgroup R where
   carrier := {x : R | w ^ ⌈t⌉₊ ∣ x}
   add_mem' := Dvd.dvd.add
   zero_mem' := by simp
   neg_mem' := by simp
 
 @[simp]
-theorem mem_adicFiltration_iff {w : R} {t : ℝ} {x : R} :
+theorem mem_adicFiltration_iff {R : Type*} [Ring R] {w : R} {t : ℝ} {x : R} :
     x ∈ adicFiltration w t ↔ w ^ ⌈t⌉₊ ∣ x :=
   Iff.rfl
+
+/-- The `w`-adic filtration is decreasing. -/
+theorem antitone_adicFiltration {R : Type*} [Ring R] (w : R) : Antitone (adicFiltration w) :=
+  fun _ _ hst _ hx ↦ (pow_dvd_pow w (ceil_mono hst)).trans hx
+
+/-- An element lies in the level `t ≤ 0` of the `w`-adic filtration; more generally, it suffices
+that `t ≤ 0` when the element is non-zero. -/
+theorem mem_adicFiltration_of_nonpos {R : Type*} [Ring R] {w x : R} {t : ℝ}
+    (h_nonpos : x ≠ 0 → t ≤ 0) :
+    x ∈ adicFiltration w t := by
+  by_cases hx : x = 0 <;> simp_all [ceil_eq_zero.2]
+
+open scoped Classical in
+/-- The adic norm at base `ρ` of `a` with respect to `w` in a monoid. It is `ρ` raised to
+`multiplicity w a` if this multiplicity is finite, and zero if every power of `w` divides `a`. -/
+noncomputable def adicNorm {R : Type*} [Monoid R] (w : R) (ρ : ℝ) (a : R) : ℝ :=
+  if FiniteMultiplicity w a then ρ ^ multiplicity w a else 0
+
+open scoped Classical in
+/-- The adic norm is the corresponding power of the base for finite multiplicity,
+and zero for infinite multiplicity. -/
+theorem adicNorm_def {R : Type*} [Monoid R] (w : R) (ρ : ℝ) (a : R) :
+    adicNorm w ρ a = if FiniteMultiplicity w a then ρ ^ multiplicity w a else 0 := (rfl)
+
+/-- Zero has adic norm zero for every element `w` of a monoid with zero and real base `ρ`,
+since every power of `w` divides zero. -/
+@[simp] theorem adicNorm_zero {R : Type*} [MonoidWithZero R] (w : R) (ρ : ℝ) :
+    adicNorm w ρ 0 = 0 := by
+  have h : ¬FiniteMultiplicity w (0 : R) := emultiplicity_eq_top.mp (emultiplicity_zero_right w)
+  rw [adicNorm_def, ite_eq_right h]
+
+/-- The adic norm at a nonnegative base is nonnegative. -/
+theorem adicNorm_nonneg {R : Type*} [Monoid R] (w : R) {ρ : ℝ} (hρ : 0 ≤ ρ) (a : R) :
+    0 ≤ adicNorm w ρ a := by
+  rw [adicNorm_def]
+  split_ifs
+  · exact pow_nonneg hρ _
+  · exact le_rfl
+
+/-- In a ring, negating the element preserves its adic norm. -/
+@[simp] theorem adicNorm_neg {R : Type*} [Ring R] (w : R) (ρ : ℝ) (a : R) :
+    adicNorm w ρ (-a) = adicNorm w ρ a := by
+  rw [adicNorm_def, adicNorm_def]
+  by_cases h : FiniteMultiplicity w a
+  · rw [ite_eq_left h.neg, ite_eq_left h, multiplicity_neg]
+  · have hneg : ¬FiniteMultiplicity w (-a) := fun h' ↦ h (FiniteMultiplicity.neg_iff.mp h')
+    rw [ite_eq_right hneg, ite_eq_right h]
+
+/-- For `0 < ρ < 1` in a monoid, divisibility by `w` to the truncated ceiling of the real level
+`t` is equivalent to having adic norm at base `ρ` at most `ρ ^ t`. -/
+theorem pow_ceil_dvd_iff_adicNorm_le {R : Type*} [Monoid R] {w a : R} {ρ t : ℝ}
+    (hρ : 0 < ρ) (hρ₁ : ρ < 1) : w ^ ⌈t⌉₊ ∣ a ↔ adicNorm w ρ a ≤ ρ ^ t := by
+  rw [pow_dvd_iff_le_emultiplicity, adicNorm_def]
+  by_cases h : FiniteMultiplicity w a
+  · rw [ite_eq_left h, h.emultiplicity_eq_multiplicity, ENat.natCast_le_natCast]
+    rw [← Real.rpow_natCast, Real.rpow_le_rpow_left_iff_of_base_lt_one hρ hρ₁, ← Nat.ceil_le]
+  · rw [ite_eq_right h, emultiplicity_eq_top.mpr h]
+    exact iff_of_true le_top (Real.rpow_nonneg hρ.le _)
+
+/-- Over a ring, when `0 < ρ < 1`, membership in `w`-adic level `t` is equivalent to
+having adic norm at base `ρ` at most `ρ ^ t`. -/
+theorem mem_adicFiltration_iff_adicNorm_le {R : Type*} [Ring R] {w a : R} {ρ t : ℝ}
+    (hρ : 0 < ρ) (hρ₁ : ρ < 1) : a ∈ adicFiltration w t ↔ adicNorm w ρ a ≤ ρ ^ t :=
+  mem_adicFiltration_iff.trans (pow_ceil_dvd_iff_adicNorm_le hρ hρ₁)
+
+section Filtration
+
+variable {σ : Type*} {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
 /-- The `w`-adic filtration is multiplicative. -/
 instance adicFiltration.gradedMonoid (w : R) : SetLike.GradedMonoid (adicFiltration w) where
@@ -82,16 +165,6 @@ instance adicFiltration.gradedMonoid (w : R) : SetLike.GradedMonoid (adicFiltrat
   mul_mem s t x y hx hy :=
     calc w ^ ⌈s + t⌉₊ ∣ w ^ (⌈s⌉₊ + ⌈t⌉₊) := pow_dvd_pow w (ceil_add_le s t)
       _ ∣ x * y := by simpa [pow_add] using mul_dvd_mul hx hy
-
-/-- The `w`-adic filtration is decreasing. -/
-theorem antitone_adicFiltration (w : R) : Antitone (adicFiltration w) :=
-  fun _ _ hst _ hx ↦ (pow_dvd_pow w (ceil_mono hst)).trans hx
-
-/-- An element lies in the level `t ≤ 0` of the `w`-adic filtration; more generally, it suffices
-that `t ≤ 0` when the element is non-zero. -/
-theorem mem_adicFiltration_of_nonpos {w x : R} {t : ℝ} (h_nonpos : x ≠ 0 → t ≤ 0) :
-    x ∈ adicFiltration w t := by
-  by_cases hx : x = 0 <;> simp_all [ceil_eq_zero.2]
 
 /-- The Gauss filtration: for additive subgroups `F t` of `R` and real weights `c` of the
 variables, the additive group of polynomials whose coefficient at each `X ^ α` lies in
@@ -199,6 +272,31 @@ theorem abs_weight_sub_le_of_not_dvd_coeff {w : R} {f : MvPolynomial σ R} {e : 
   exact abs_le.mpr ⟨by linarith, by linarith⟩
 
 end Filtration
+
+/-- Over a commutative ring, for a real level `t`, real variable weights `c`, and a base
+`0 < ρ < 1`, the level `t` of the `w`-adic Gauss filtration is the Gauss norm ball of bound
+`ρ ^ t`. The norm uses the `w`-adic norm at base `ρ` for coefficients of the polynomial viewed
+as a power series, and radius `ρ ^ c i` at each variable `i`. -/
+theorem mem_gaussFiltration_iff_gaussNorm_le {σ R : Type*} [CommRing R] {w : R} {ρ t : ℝ}
+    {c : σ → ℝ} {f : MvPolynomial σ R} (hρ : 0 < ρ) (hρ₁ : ρ < 1) :
+    f ∈ gaussFiltration (adicFiltration w) c t ↔
+      MvPowerSeries.gaussNorm (adicNorm w ρ) (fun i ↦ ρ ^ c i)
+        (f : MvPowerSeries σ R) ≤ ρ ^ t := by
+  have hbounded := MvPowerSeries.hasGaussNorm_of_finite_support (adicNorm w ρ)
+    (fun i ↦ ρ ^ c i) (adicNorm_zero w ρ) (f : MvPowerSeries σ R)
+    (by
+      simp only [MvPolynomial.coeff_coe]
+      rw [Finsupp.fun_support_eq, MvPolynomial.finsupp_support_eq_support]
+      exact f.support.finite_toSet)
+  have hterm (α : σ →₀ ℕ) :
+      f.coeff α ∈ adicFiltration w (t - Finsupp.weight c α) ↔
+        adicNorm w ρ (MvPowerSeries.coeff α (f : MvPowerSeries σ R)) *
+          α.prod (fun i n ↦ (ρ ^ c i) ^ n) ≤ ρ ^ t := by
+    rw [α.prod_rpow_eq_rpow_weight hρ c, MvPolynomial.coeff_coe,
+      mem_adicFiltration_iff_adicNorm_le hρ hρ₁, Real.rpow_sub hρ,
+      le_div_iff₀ (Real.rpow_pos_of_pos hρ _)]
+  rw [mem_gaussFiltration_iff, MvPowerSeries.gaussNorm_le_iff hbounded]
+  exact forall_congr' hterm
 
 /-- A substitution preserving the weights of variables and the coefficient levels sends
 level `t` of the Gauss filtration into level `t` of a multiplicative target family `G`.

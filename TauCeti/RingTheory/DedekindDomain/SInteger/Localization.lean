@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 import Mathlib.RingTheory.Localization.Integral
+import Mathlib.RingTheory.Norm.Basic
 
 /-!
 # Rings of `S`-integers as localizations
@@ -20,7 +22,9 @@ lying in no prime outside `S`. `Localization.mem_submonoid_iff_isUnit` identifie
 elements of `R` that become units in `S.integer K`, so it is the inverse image of the units of
 the existing subalgebra (`Localization.submonoid_eq_comap_isUnitSubmonoid`); its basic laws are
 `Localization.zero_notMem_submonoid`, `Localization.submonoid_mono`,
-`Localization.submonoid_empty` and `Localization.submonoid_univ`.
+`Localization.submonoid_empty` and `Localization.submonoid_univ`. When `R` is finite and free over
+`ℤ`, a nonzero `x` is a candidate denominator as soon as `S` contains every prime of norm at most
+`|N(x)|` (`Localization.mem_submonoid_of_forall_absNorm_le`).
 
 The main result is the localization criterion `IsDedekindDomain.integer_isLocalization_iff`: for
 a submonoid `M` of `R`,
@@ -108,6 +112,19 @@ lemma submonoid_univ :
 end Base
 
 variable [IsDedekindDomain R]
+
+/-- Let `R` be a Dedekind domain that is finite and free over `ℤ`, such as the integers of a number
+field. A nonzero element `x` of `R` is a candidate denominator for the `S`-integers if `S` contains
+every prime of norm at most `|N(x)|`: the norm of a prime containing `x` divides `N(x)`. -/
+theorem mem_submonoid_of_forall_absNorm_le [Module.Free ℤ R] [Module.Finite ℤ R]
+    {S : Set (HeightOneSpectrum R)} {x : R} (hx : x ≠ 0)
+    (hS : ∀ w : HeightOneSpectrum R,
+      Ideal.absNorm w.asIdeal ≤ (Algebra.norm ℤ x).natAbs → w ∈ S) :
+    x ∈ Localization.submonoid S := by
+  refine (Localization.mem_submonoid_iff S).2
+    ⟨fun w hw hxw ↦ hw (hS w (Nat.le_of_dvd ?_ ?_)), mem_nonZeroDivisors_of_ne_zero hx⟩
+  · exact Int.natAbs_pos.2 (Algebra.norm_ne_zero_iff.2 hx)
+  · exact Int.natCast_dvd.1 (Ideal.absNorm_dvd_norm_of_mem hxw)
 
 variable (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] (S : Set (HeightOneSpectrum R))
 
