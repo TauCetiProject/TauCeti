@@ -90,8 +90,10 @@ of `K_v`, as a subalgebra over the `S`-integers. -/
 noncomputable def breveIntegersSubalgebra (v : HeightOneSpectrum R) (hv : v ∉ S) :
     Subalgebra (S.integer K) (Breve (v.adicCompletion K)) where
   toSubsemiring := 𝒪[Breve (v.adicCompletion K)].toSubsemiring
-  algebraMap_mem' x := algebraMap_mem_integer_breve_iff.2 <|
-    (v.mem_adicCompletionIntegersSubalgebra K hv).1 (Subalgebra.algebraMap_mem _ x)
+  algebraMap_mem' x := by
+    rw [IsScalarTower.algebraMap_apply (S.integer K) (v.adicCompletion K)]
+    exact algebraMap_mem_integer_breve_iff.2 <|
+      (v.mem_adicCompletionIntegersSubalgebra K hv).1 (Subalgebra.algebraMap_mem _ x)
 
 @[simp]
 theorem mem_breveIntegersSubalgebra (v : HeightOneSpectrum R) (hv : v ∉ S)

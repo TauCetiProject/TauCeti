@@ -114,6 +114,7 @@ theorem twistedMapValue_comp (γ δ : H ≃ₐc[k] H) (φ ψ : B →ₐ[k] B) :
     AlgHom.comp_apply]
 
 /-- A point `x` is fixed by the twisted endomorphism exactly when `x ∘ γ = φ ∘ x`. -/
+@[simp]
 theorem twistedMapValue_eq_self_iff {γ : H ≃ₐc[k] H} {φ : B →ₐ[k] B} {x : WithConv (H →ₐ[k] B)} :
     γ.twistedMapValue φ x = x ↔ ∀ h, x.ofConv (γ h) = φ (x.ofConv h) := by
   rw [WithConv.ext_iff, AlgHom.ext_iff, (EquivLike.surjective γ).forall]

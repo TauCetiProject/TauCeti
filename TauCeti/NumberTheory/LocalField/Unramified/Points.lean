@@ -39,6 +39,15 @@ over `𝒪[E]` are the `σ`-fixed points of `𝒢(𝒪[Breve E])`. This is how r
 of a group over a local field are recovered from its points over `Breve E`, the setting of the
 Iwahori–Weyl group and the Kottwitz homomorphism.
 
+For a form of `G` which is twisted by an automorphism `γ` of `G`, the endomorphism `x ↦ σ ∘ x ∘ γ⁻¹`
+of `G(Breve E)` takes the place of `x ↦ σ ∘ x`: its fixed points are the rational points of the form
+(`BialgEquiv.fixedPointsContinuousMulEquiv`).
+
+## Main definitions
+
+* `BialgEquiv.twistedFrobenius`: the endomorphism `x ↦ σ ∘ x ∘ γ⁻¹` of `G(Breve E)` for an
+  automorphism `γ` of `G`.
+
 ## Main results
 
 * `TauCeti.MaxUnramifiedCompletion.range_ofId_comp`,
@@ -52,8 +61,6 @@ Iwahori–Weyl group and the Kottwitz homomorphism.
 * `TauCeti.MaxUnramifiedCompletion.rationalPointsContinuousMulEquiv`: `G(E) ≃ G(Breve E)^σ` as
   topological groups, with `coe_rationalPointsContinuousMulEquiv` and
   `algebraMap_rationalPointsContinuousMulEquiv_symm_apply_apply` describing it and its inverse.
-* `BialgEquiv.twistedFrobenius`: the endomorphism `x ↦ σ ∘ x ∘ γ⁻¹` of `G(Breve E)` for an
-  automorphism `γ` of `G`.
 * `TauCeti.MaxUnramifiedCompletion.fixedSubgroup_map_frobenius`,
   `TauCeti.MaxUnramifiedCompletion.comap_range_map_algebraMap_integer`: the same for matrices,
   `GL_n(Breve E)^σ = GL_n(E)` and `GL_n(E) ∩ GL_n(𝒪[Breve E]) = GL_n(𝒪[E])`.
@@ -145,7 +152,8 @@ noncomputable def rationalPointsContinuousMulEquiv :
       fixedSubgroup (G := WithConv (H →ₐ[E] Breve E))
         (mapValue (frobenius E : Breve E →ₐ[E] Breve E)) :=
   -- On elements, `Algebra.ofId` is `algebraMap`, the coercion of `frobenius E` to a homomorphism is
-  -- `frobenius E`, and the automorphism `1` is the identity, all by definition.
+  -- `frobenius E`, and the automorphism `1` is the identity, all by definition. Also the homomorphism
+  -- underlying `ContinuousMulEquiv.refl` is the identity by definition.
   ((BialgEquiv.refl E (E ⊗[E] H)).fixedPointsContinuousMulEquiv (σ := 1)
     (γ := BialgEquiv.refl E H) (j := Algebra.ofId E (Breve E))
     (φ := (frobenius E : Breve E →ₐ[E] Breve E)) (refl_symm_one_tmul E H)
@@ -161,6 +169,7 @@ theorem coe_rationalPointsContinuousMulEquiv (x : WithConv (H →ₐ[E] E)) :
     (rationalPointsContinuousMulEquiv E H x : WithConv (H →ₐ[E] Breve E)) =
       mapValue (Algebra.ofId E (Breve E)) x := by
   simp only [rationalPointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply]
+  -- `ContinuousMulEquiv.refl` acts as the identity by definition.
   refine (ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _).trans <|
     (BialgEquiv.coe_fixedPointsContinuousMulEquiv _ _ _ _ _ x).trans ?_
   rw [BialgEquiv.formPointsHom_apply, BialgEquiv.formPointsMulEquiv_refl, MulEquiv.refl_apply]
@@ -276,6 +285,7 @@ theorem twistedFrobenius_apply (x : WithConv (H →ₐ[k] Breve E)) (h : H) :
 
 variable {γ E} in
 /-- A point `x` is fixed by the twisted Frobenius exactly when `x ∘ γ = σ ∘ x`. -/
+@[simp]
 theorem twistedFrobenius_eq_self_iff {x : WithConv (H →ₐ[k] Breve E)} :
     γ.twistedFrobenius E x = x ↔
       ∀ h, x.ofConv (γ h) = MaxUnramifiedCompletion.frobenius E (x.ofConv h) := by
