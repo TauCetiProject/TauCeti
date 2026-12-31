@@ -20,9 +20,9 @@ circle average into a Haar integral (`integral_haarAddCircle_comp_toCircle`, and
 `integral_haarAddCircle_comp_toCircle_zero_one` for the unit circle). The pushforward of Haar
 measure under `u`, read on such a circle, is the distribution of `u` under normalized arc length:
 integrals against it are circle averages of compositions with `u`
-(`integral_map_haarAddCircle_comp_toCircle`), and for continuous `u` it integrates every function
-that is continuous on the image of the circle
-(`integrable_map_haarAddCircle_comp_toCircle_of_continuousOn`). For period `2 * π`,
+(`AEMeasurable.integral_map_haarAddCircle_comp_toCircle`), and for continuous `u` it integrates
+every function that is continuous on the image of the circle
+(`ContinuousOn.integrable_map_haarAddCircle_comp_toCircle`). For period `2 * π`,
 `Complex.arg` also gives the reverse transport: a Haar integral of `g` equals the circle average
 of `g ∘ Complex.arg` over the unit circle. These comparisons let results such as the Poisson
 integral formula be read as statements about integrals over the additive circle. In particular the
@@ -71,9 +71,10 @@ theorem integral_haarAddCircle_comp_toCircle_zero_one {T : ℝ} [Fact (0 < T)]
 
 /-- **Change of variables for circle averages.** The integral of `φ` against the distribution of `u`
 under normalized arc length on a circle is the circle average of `φ ∘ u`. -/
-theorem integral_map_haarAddCircle_comp_toCircle {T : ℝ} [Fact (0 < T)] {X : Type*}
-    [MeasurableSpace X] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {u : ℂ → X} {c : ℂ}
-    {R : ℝ} (hu : AEMeasurable (fun t : AddCircle T ↦ u (R * (toCircle t : ℂ) + c)) haarAddCircle)
+theorem _root_.AEMeasurable.integral_map_haarAddCircle_comp_toCircle {T : ℝ} [Fact (0 < T)]
+    {X : Type*} [MeasurableSpace X] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {u : ℂ → X} {c : ℂ} {R : ℝ}
+    (hu : AEMeasurable (fun t : AddCircle T ↦ u (R * (toCircle t : ℂ) + c)) haarAddCircle)
     {φ : X → E} (hφ : AEStronglyMeasurable φ
       (haarAddCircle.map fun t : AddCircle T ↦ u (R * (toCircle t : ℂ) + c))) :
     ∫ x, φ x ∂(haarAddCircle.map fun t : AddCircle T ↦ u (R * (toCircle t : ℂ) + c)) =
@@ -82,7 +83,7 @@ theorem integral_map_haarAddCircle_comp_toCircle {T : ℝ} [Fact (0 < T)] {X : T
 
 /-- If `u` is continuous on a circle and `φ` is continuous on the image of the circle under `u`,
 then `φ` is integrable against the distribution of `u` under normalized arc length. -/
-theorem integrable_map_haarAddCircle_comp_toCircle_of_continuousOn {T : ℝ} [Fact (0 < T)]
+theorem _root_.ContinuousOn.integrable_map_haarAddCircle_comp_toCircle {T : ℝ} [Fact (0 < T)]
     {X : Type*} [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X] {E : Type*}
     [NormedAddCommGroup E] {u : ℂ → X} {c : ℂ} {R : ℝ}
     (hu : ContinuousOn u (Metric.sphere c |R|)) {φ : X → E}

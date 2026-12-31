@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.CircleAverage
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
-import TauCeti.Analysis.Calculus.DiffContOnCl
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.HolomorphicFunctions.DiscAlgebra
 import TauCeti.Analysis.Complex.MeanValue
@@ -262,10 +261,10 @@ private theorem integral_map_re_comp_mul_toCircle {g : ℂ → ℂ} (hg : DiffCo
   refine ⟨(Measure.isProbabilityMeasure_map_iff hv).2 inferInstance,
     (ae_map_iff hv measurableSet_Ici).2 (.of_forall fun t ↦ hpos _ (hmem (by simp))),
     fun φ hφ ↦ ?_⟩
-  have hint := AddCircle.integrable_map_haarAddCircle_comp_toCircle_of_continuousOn (T := 1) hu
+  have hint := hu.integrable_map_haarAddCircle_comp_toCircle (T := 1)
     (hφ.mono (image_subset_iff.2 fun z hz ↦ hpos _ (hmem hz)))
-  exact ⟨hint, AddCircle.integral_map_haarAddCircle_comp_toCircle
-    (u := fun z ↦ (g (b * z)).re) hv hint.aestronglyMeasurable⟩
+  exact ⟨hint, hv.integral_map_haarAddCircle_comp_toCircle
+    (u := fun z ↦ (g (b * z)).re) hint.aestronglyMeasurable⟩
 
 /-- **Entropy contraction under a dilation.** Let `g` be holomorphic on the open unit disc and
 continuous on its closure, with nonnegative real part on the closed disc. For `‖c‖ ≤ 1` the mean of
