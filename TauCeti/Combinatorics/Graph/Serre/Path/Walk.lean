@@ -21,9 +21,7 @@ bridge between `Γ.toMultiDigraph.IsWalk` and existence of a Serre path with the
 walks.
 
 For the Serre graph `SerreGraph.ofEnds src tgt` of a directed multigraph, dart lists are words
-`w : List (E × Bool)` whose reversal is Mathlib's `FreeGroup.invRev`; this file also defines the
-edge support `List.edgeSupport w` and proves its simp lemmas under concatenation, reversal,
-and rotation.
+`w : List (E × Bool)` whose reversal is Mathlib's `FreeGroup.invRev`.
 -/
 
 public section
@@ -117,50 +115,3 @@ theorem isClosedWalk_toMultiDigraph_ofEnds_invRev_iff {src tgt : E → V} {w : L
 end OfEnds
 
 end TauCeti.SerreGraph
-
-namespace List
-
-variable {E : Type*}
-
-/-- The finite set of underlying edges appearing in a boundary word. -/
-def edgeSupport [DecidableEq E] (w : List (E × Bool)) : Finset E :=
-  (w.map Prod.fst).toFinset
-
-@[simp]
-theorem mem_edgeSupport_iff [DecidableEq E] {w : List (E × Bool)} {e : E} :
-    e ∈ w.edgeSupport ↔ ∃ d ∈ w, d.1 = e := by
-  simp [edgeSupport]
-
-@[simp]
-theorem edgeSupport_nil [DecidableEq E] :
-    ([] : List (E × Bool)).edgeSupport = ∅ := by
-  simp [edgeSupport]
-
-@[simp]
-theorem edgeSupport_cons [DecidableEq E] (d : E × Bool) (w : List (E × Bool)) :
-    (d :: w).edgeSupport = insert d.1 w.edgeSupport := by
-  simp [edgeSupport]
-
-@[simp]
-theorem edgeSupport_append [DecidableEq E] (w₁ w₂ : List (E × Bool)) :
-    (w₁ ++ w₂).edgeSupport = w₁.edgeSupport ∪ w₂.edgeSupport := by
-  simp [edgeSupport]
-
-@[simp]
-theorem edgeSupport_invRev [DecidableEq E] (w : List (E × Bool)) :
-    (FreeGroup.invRev w).edgeSupport = w.edgeSupport := by
-  ext e
-  simp only [mem_edgeSupport_iff, FreeGroup.invRev, List.mem_reverse, List.mem_map]
-  constructor
-  · rintro ⟨_, ⟨d, hd, rfl⟩, rfl⟩
-    exact ⟨d, hd, rfl⟩
-  · rintro ⟨d, hd, rfl⟩
-    exact ⟨(d.1, !d.2), ⟨d, hd, rfl⟩, rfl⟩
-
-@[simp]
-theorem edgeSupport_rotate [DecidableEq E] (w : List (E × Bool)) (k : ℕ) :
-    (w.rotate k).edgeSupport = w.edgeSupport := by
-  ext e
-  simp [mem_edgeSupport_iff, List.mem_rotate]
-
-end List

@@ -21,7 +21,8 @@ coefficients: every coefficient of `e` is `#G⁻¹`. More generally, every `x �
 on either side by its augmentation, so `e` is central. It also evaluates `e` under characters: the
 trivial character (the augmentation) sends `e` to `1`, and a nontrivial character with values in a
 domain sends it to `0`, by row orthogonality. For a homomorphism `ρ : G →* A` into a `k`-algebra,
-the image `MonoidAlgebra.lift k A G ρ e` is absorbed by every `ρ g` on both sides, is a star
+the image `MonoidAlgebra.lift k A G ρ e` is left unchanged by multiplication by every `ρ g` on
+either side, is a star
 projection when `star (ρ g) = ρ g⁻¹`, and projects a module onto its `G`-fixed vectors.
 
 For a subring `R` of `k`, the coefficient computation shows that `e` lies outside `R[G]` when
@@ -106,7 +107,7 @@ theorem lift_average_mul {A : Type*} [Semiring A] [Algebra k A] (ρ : G →* A) 
 
 /-- If `ρ : G →* A` sends inverses to adjoints, the image of `average k G` under `ρ` is a star
 projection. -/
-theorem isStarProjection_lift_average {A : Type*} [Semiring A] [StarRing A]
+theorem isStarProjection_lift_average {A : Type*} [Semiring A] [StarAddMonoid A]
     [Algebra k A] (ρ : G →* A) (hρ : ∀ g, star (ρ g) = ρ g⁻¹) :
     IsStarProjection (lift k A G ρ (average k G)) := by
   refine ⟨(isIdempotentElem_average k G).map _, ?_⟩

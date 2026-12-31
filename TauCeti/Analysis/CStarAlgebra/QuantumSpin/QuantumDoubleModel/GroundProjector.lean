@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.QuantumDoubleModel.Flux
-import Mathlib.Analysis.Complex.Order
 import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
 /-!
@@ -226,7 +226,8 @@ theorem isStarProjection_groundProj (src tgt : E → V) {bdry : F → List (E ×
   (isStarProjection_gaugeProj src tgt).mul (isStarProjection_flatProj bdry)
     (commute_gaugeProj_flatProj src tgt hbdry)
 
-/-- If the boundary word of face `p` is a closed walk, `B(p)` absorbs `groundProj` on the left. -/
+/-- If the boundary word of face `p` is a closed walk, left multiplication by `B(p)` leaves
+`groundProj` unchanged. -/
 theorem faceProj_mul_groundProj (src tgt : E → V) {bdry : F → List (E × Bool)} {p : F}
     (hp : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) :
     faceProj (G := G) (bdry p) * groundProj G src tgt bdry = groundProj G src tgt bdry := by
@@ -251,31 +252,40 @@ theorem trivialGroundState_def (src tgt : E → V) :
     trivialGroundState G src tgt = gaugeProj G src tgt *ᵥ Pi.single 1 1 :=
   (rfl)
 
+private theorem gaugeProj_eq_sum_permMatrixHom (src tgt : E → V) :
+    gaugeProj G src tgt =
+      (Fintype.card (V → G) : ℂ)⁻¹ •
+        ∑ a : V → G, permMatrixHom (R := ℂ) (gaugePerm src tgt a) := by
+  rw [gaugeProj_def]
+  congr 1
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [gaugeOp_apply, edgeOp_def]
+  congr 1
+  exact Equiv.ext fun z => funext fun e => by
+    rw [edgePerm_apply, gaugeToEdge_apply, gaugePerm_apply]
+
 theorem trivialGroundState_apply (src tgt : E → V) (z : E → G) :
     trivialGroundState G src tgt z =
       (Fintype.card (V → G) : ℂ)⁻¹ *
         ((Finset.univ.filter fun a : V → G => gaugePerm src tgt a 1 = z).card : ℂ) := by
-  simp only [trivialGroundState, gaugeProj_def, smul_mulVec, sum_mulVec, Pi.smul_apply,
-    Finset.sum_apply, smul_eq_mul, gaugeOp_mulVec_single, Pi.single_apply,
-    Finset.sum_boole]
-  congr 1; congr 1
-  exact congrArg Finset.card (Finset.filter_congr fun a _ => eq_comm)
+  rw [trivialGroundState_def, gaugeProj_eq_sum_permMatrixHom]
+  exact Matrix.inv_card_smul_sum_permMatrixHom_mulVec_single_apply (ι := V → G) (R := ℂ)
+    (gaugePerm src tgt) (1 : E → G) z
 
 theorem trivialGroundState_apply_one_re_pos (src tgt : E → V) :
     0 < (trivialGroundState G src tgt 1).re := by
-  rw [trivialGroundState_apply]
-  have hcard_pos : 0 < (Finset.univ.filter fun a : V → G => gaugePerm src tgt a 1 = 1).card :=
-    Finset.card_pos.mpr ⟨1, by simp⟩
-  rw [← Complex.ofReal_natCast, ← Complex.ofReal_inv, Complex.re_ofReal_mul, Complex.natCast_re]
-  positivity
+  have hpos : 0 < trivialGroundState G src tgt 1 := by
+    rw [trivialGroundState_def, gaugeProj_eq_sum_permMatrixHom]
+    exact Matrix.inv_card_smul_sum_permMatrixHom_mulVec_single_apply_self_pos (H := V → G) (R := ℂ)
+      (gaugePerm src tgt) (1 : E → G)
+  exact (Complex.pos_iff.mp hpos).1
 
 /-- The explicit vector `trivialGroundState` is nonzero. -/
 theorem trivialGroundState_ne_zero (src tgt : E → V) :
     trivialGroundState G src tgt ≠ 0 := by
-  intro h
-  have hpos := trivialGroundState_apply_one_re_pos (G := G) src tgt
-  rw [h] at hpos
-  simp at hpos
+  rw [trivialGroundState_def, gaugeProj_eq_sum_permMatrixHom]
+  exact Matrix.inv_card_smul_sum_permMatrixHom_mulVec_single_ne_zero (H := V → G) (R := ℂ)
+    (gaugePerm src tgt) (1 : E → G)
 
 /-- For arbitrary boundary words, `groundProj` maps the trivial configuration basis vector to
 `trivialGroundState`. -/
@@ -291,15 +301,8 @@ theorem groundProj_mulVec_trivialGroundState (src tgt : E → V)
     (hbdry : ∀ p, (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk (bdry p)) :
     groundProj G src tgt bdry *ᵥ trivialGroundState G src tgt =
       trivialGroundState G src tgt := by
-  calc groundProj G src tgt bdry *ᵥ trivialGroundState G src tgt
-      = (gaugeProj G src tgt * (flatProj bdry * gaugeProj G src tgt)) *ᵥ Pi.single 1 1 := by
-          rw [trivialGroundState, groundProj_def, mulVec_mulVec, Matrix.mul_assoc]
-    _ = (gaugeProj G src tgt * (gaugeProj G src tgt * flatProj bdry)) *ᵥ Pi.single 1 1 := by
-          rw [(commute_gaugeProj_flatProj src tgt hbdry).symm.eq]
-    _ = (gaugeProj G src tgt * flatProj bdry) *ᵥ Pi.single 1 1 := by
-          rw [← Matrix.mul_assoc, (isStarProjection_gaugeProj src tgt).isIdempotentElem.eq]
-    _ = trivialGroundState G src tgt :=
-          groundProj_mulVec_single_one src tgt bdry
+  rw [← groundProj_mulVec_single_one src tgt bdry, mulVec_mulVec,
+    (isStarProjection_groundProj src tgt hbdry).isIdempotentElem.eq]
 
 /-- The ground operator is always nonzero (it maps `Pi.single 1 1` to `trivialGroundState`). -/
 theorem groundProj_ne_zero (src tgt : E → V) (bdry : F → List (E × Bool)) :
@@ -315,7 +318,7 @@ theorem range_groundProj_ne_bot (src tgt : E → V) (bdry : F → List (E × Boo
   intro h
   have hmem : trivialGroundState G src tgt ∈
       LinearMap.range (groundProj G src tgt bdry).mulVecLin :=
-    ⟨Pi.single 1 1, groundProj_mulVec_single_one src tgt bdry⟩
+    ⟨Pi.single 1 1, by rw [mulVecLin_apply, groundProj_mulVec_single_one]⟩
   rw [h, Submodule.mem_bot] at hmem
   exact trivialGroundState_ne_zero (G := G) src tgt hmem
 

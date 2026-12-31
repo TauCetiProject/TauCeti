@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.QuantumDoubleModel.Gauge
 public import TauCeti.Combinatorics.Graph.Serre.Path.Walk
-import Mathlib.Data.List.Rotate
+public import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.Combinatorics.Quiver.Path.Weight
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
@@ -48,8 +48,8 @@ For any walk `w` from `u` to `v`, `diagonal_mul_gaugeOp` yields the open-walk co
 `gaugeOp src tgt a * faceOp w h = faceOp w (a u * h * (a v)⁻¹) * gaugeOp src tgt a`
 (`gaugeOp_mul_faceOp`). Thus vertex operators away from both endpoints commute with `B_h`
 (`commute_vertexOp_faceOp`), while for a closed walk based at `v`,
-`A_g(v) B_h(v, p) = B_(g h g⁻¹)(v, p) A_g(v)` (`vertexOp_mul_faceOp`). Consequently, every
-`A_g(v)` and every vertex projector `A(v)` commutes with `B(p)`.
+`A_g(v) B_h(v, p) = B_(g h g⁻¹)(v, p) A_g(v)` (`vertexOp_mul_faceOp`). Consequently, for any closed
+walk `w`, every `A_g(v)` and every vertex projector `A(v)` commutes with `B(p)`.
 
 ## Support in native local algebras
 
@@ -257,6 +257,13 @@ theorem commute_faceOp [DecidableEq E] [Fintype G] (w w' : List (E × Bool)) (h 
     Commute (faceOp w h) (faceOp w' k) :=
   commute_diagonal _ _
 
+/-- For the empty boundary word, `faceOp [] h` is `1` when `h = 1` and `0` otherwise. -/
+@[simp]
+theorem faceOp_nil (h : G) :
+    faceOp (E := E) ([] : List (E × Bool)) h = if h = 1 then 1 else 0 := by
+  ext x y
+  split_ifs with hh <;> simp [hh, Matrix.one_apply, eq_comm]
+
 /-- Reversing the boundary orientation replaces `B_h` by `B_(h⁻¹)`. -/
 @[simp]
 theorem faceOp_invRev (w : List (E × Bool)) (h : G) :
@@ -372,6 +379,11 @@ theorem commute_faceProj [DecidableEq E] [Fintype G] (w w' : List (E × Bool)) :
     Commute (faceProj (G := G) w) (faceProj (G := G) w') :=
   commute_faceOp w w' (1 : G) (1 : G)
 
+/-- For the empty boundary word, `faceProj []` is `1`. -/
+@[simp]
+theorem faceProj_nil : faceProj (E := E) (G := G) ([] : List (E × Bool)) = 1 := by
+  simp [faceProj_def]
+
 /-- `B(p)` is independent of reversing the orientation of the boundary word. -/
 @[simp]
 theorem faceProj_invRev (w : List (E × Bool)) :
@@ -411,7 +423,7 @@ theorem gaugeOp_mul_faceOp [DecidableEq E] [Fintype G] (src tgt : E → V) (a : 
     have h1 := congrArg (fun x => (a u)⁻¹ * x * a v) hz
     simpa [mul_assoc] using h1
 
-/-- Gauge invariance of `B(p)` under every gauge transformation. -/
+/-- Gauge invariance of `B(p)` for a closed boundary walk under every gauge transformation. -/
 theorem commute_gaugeOp_faceProj [DecidableEq E] [Fintype G] (src tgt : E → V) (a : V → G)
     {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk w) :
     Commute (gaugeOp src tgt a) (faceProj (G := G) w) := by
@@ -439,14 +451,14 @@ theorem commute_vertexOp_faceOp (src tgt : E → V) {u v v' : V} (huv : u ≠ v)
     Pi.mulSingle_eq_of_ne (Ne.symm huv), Pi.mulSingle_eq_of_ne (Ne.symm huv')]
   simp
 
-/-- Every vertex operator `A_g(v)` commutes with every flux projector `B(p)`. -/
+/-- For a closed boundary walk `w`, every vertex operator `A_g(v)` commutes with `B(p)`. -/
 theorem commute_vertexOp_faceProj (src tgt : E → V) (v : V) (g : G)
     {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk w) :
     Commute (vertexOp src tgt v g) (faceProj (G := G) w) := by
   rw [vertexOp_def]
   exact commute_gaugeOp_faceProj src tgt (Pi.mulSingle v g) hw
 
-/-- Every vertex projector `A(v)` commutes with every flux projector `B(p)`. -/
+/-- For a closed boundary walk `w`, every vertex projector `A(v)` commutes with `B(p)`. -/
 theorem commute_vertexProj_faceProj (src tgt : E → V) (v : V)
     {w : List (E × Bool)} (hw : (SerreGraph.ofEnds src tgt).toMultiDigraph.IsClosedWalk w) :
     Commute (vertexProj G src tgt v) (faceProj (G := G) w) := by

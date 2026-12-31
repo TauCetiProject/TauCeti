@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Star.Basic
 public import Mathlib.Data.Finset.NoncommProd
-import Mathlib.Algebra.BigOperators.Group.List.Lemmas
 
 /-!
 # Adjoints of list products
@@ -41,27 +39,12 @@ theorem Finset.star_noncommProd {ι M : Type*} [Monoid M] [StarMul M] (s : Finse
     star (s.noncommProd f comm) =
       s.noncommProd (fun i => star (f i))
         (fun _ hi _ hj hij => (comm hi hj hij).star_star) := by
-  let g : ι → M := fun i => star (f i)
   induction s using Finset.cons_induction with
   | empty =>
     exact (congrArg star (Finset.noncommProd_empty f comm)).trans
-      ((star_one M).trans (Finset.noncommProd_empty g _).symm)
+      ((star_one M).trans (Finset.noncommProd_empty (fun i => star (f i)) _).symm)
   | cons a s ha ih =>
-    have hc : (s : Set ι).Pairwise (Function.onFun Commute f) :=
-      fun _ hi _ hj hij => comm (Finset.mem_cons_of_mem hi) (Finset.mem_cons_of_mem hj) hij
-    have hL : (Finset.cons a s ha).noncommProd f comm = f a * s.noncommProd f hc :=
-      Finset.noncommProd_cons s a f ha comm
-    have hR : (Finset.cons a s ha).noncommProd g
-        (fun _ hi _ hj hij => (comm hi hj hij).star_star) =
-        g a * s.noncommProd g (fun _ hi _ hj hij => (hc hi hj hij).star_star) :=
-      Finset.noncommProd_cons s a g ha _
-    calc star ((Finset.cons a s ha).noncommProd f comm)
-        = star (s.noncommProd f hc) * g a := by rw [hL, star_mul]
-      _ = s.noncommProd g (fun _ hi _ hj hij => (hc hi hj hij).star_star) * g a := by
-          rw [ih hc]
-      _ = g a * s.noncommProd g (fun _ hi _ hj hij => (hc hi hj hij).star_star) :=
-          (Finset.noncommProd_commute s g _ (g a) fun i hi =>
-            (comm (Finset.mem_cons_self a s) (Finset.mem_cons_of_mem hi)
-              (fun h => ha (h ▸ hi))).star_star).symm.eq
-      _ = (Finset.cons a s ha).noncommProd g
-            (fun _ hi _ hj hij => (comm hi hj hij).star_star) := hR.symm
+    have hL := Finset.noncommProd_cons s a f ha comm
+    have hR := Finset.noncommProd_cons' s a (fun i => star (f i)) ha
+      (fun _ hi _ hj hij => (comm hi hj hij).star_star)
+    rw [hL, hR, star_mul, ih]

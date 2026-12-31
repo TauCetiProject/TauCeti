@@ -10,13 +10,13 @@ public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.RepresentationTheory.Invariants
-import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.BigOperators.Finset.Average
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.RepresentationTheory.GroupAlgebra.Average
+import TauCeti.RingTheory.Idempotents.Refinement
 
 /-!
 # Edge operators and vertex gauge projectors of the quantum double model
@@ -165,9 +165,8 @@ theorem edgeOp_apply (c : E → G × G) (x y : E → G) :
   simp [edgeOp, PEquiv.toMatrix_apply, Equiv.eq_symm_apply, eq_comm]
 
 theorem edgeOp_mulVec_single (c : E → G × G) (z : E → G) :
-    edgeOp c *ᵥ Pi.single z 1 = Pi.single (edgePerm c z) 1 := by
-  ext x
-  simp [edgeOp_apply, Pi.single_apply]
+    edgeOp c *ᵥ Pi.single z 1 = Pi.single (edgePerm c z) 1 :=
+  Matrix.permMatrixHom_mulVec_single (edgePerm c) z
 
 @[simp]
 theorem star_edgeOp (c : E → G × G) : star (edgeOp c) = edgeOp c⁻¹ := by
@@ -533,17 +532,10 @@ theorem vertexProj_mulVec_eq_self_iff (v : V) (ψ : (E → G) → ℂ) :
 nonzero vector. -/
 theorem vertexProj_mulVec_single_ne_zero (v : V) (z : E → G) :
     vertexProj G src tgt v *ᵥ Pi.single z 1 ≠ 0 := by
-  intro h0
-  have hval := congrFun h0 z
-  simp only [vertexProj_def, smul_mulVec, sum_mulVec, Pi.smul_apply, Finset.sum_apply,
-    smul_eq_mul, vertexOp_mulVec_single, Pi.single_apply, Finset.sum_boole, Pi.zero_apply,
-    mul_eq_zero, inv_eq_zero, Nat.cast_eq_zero] at hval
-  rcases hval with hG | hcard
-  · exact Fintype.card_ne_zero hG
-  · have hpos : 0 < (Finset.univ.filter fun g : G =>
-        z = gaugePerm src tgt (Pi.mulSingle v g) z).card :=
-      Finset.card_pos.mpr ⟨1, by simp⟩
-    exact hpos.ne' hcard
+  rw [vertexProj_def]
+  simp_rw [vertexOp_def, gaugeOp_apply, edgeOp_def]
+  exact Matrix.inv_card_smul_sum_permMatrixHom_mulVec_single_ne_zero
+    ((gaugePerm src tgt).comp (MonoidHom.mulSingle (fun _ => G) v)) z
 
 /-- Every vertex operator commutes with every vertex projector: at its own vertex by the
 absorption laws, at distinct vertices also when they share edges. -/
@@ -659,12 +651,9 @@ theorem gaugeProj_eq_noncommProd_vertexProj :
       (fun x y hx hy => by rw [← Matrix.mul_assoc, hx, hy]) (Matrix.mul_one _)
       (fun v _ => gaugeProj_mul_vertexProj src tgt v)
   have hv (v : V) : vertexProj G src tgt v * P = P := by
-    have hsplit : P = vertexProj G src tgt v *
-        (Finset.univ.erase v).noncommProd (vertexProj G src tgt)
-          (fun _ _ _ _ _ => commute_vertexProj src tgt _ _) :=
-      (Finset.mul_noncommProd_erase Finset.univ (Finset.mem_univ v) (vertexProj G src tgt) _).symm
-    rw [hsplit, ← Matrix.mul_assoc,
-      (isStarProjection_vertexProj src tgt v).isIdempotentElem.eq]
+    simpa [P, TauCeti.projSector_empty] using
+      TauCeti.mul_projSector (commute_vertexProj (G := G) src tgt) ∅
+        (isStarProjection_vertexProj src tgt v).isIdempotentElem
   have hright : gaugeProj G src tgt * P = P :=
     Matrix.mulVec_injective <| funext fun ψ => by
       rw [← mulVec_mulVec, gaugeProj_mulVec_eq_self_iff]

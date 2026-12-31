@@ -53,6 +53,13 @@ of Valiant's class `VNP` that sum over permutations.
   `permMatrixHom σ` permutes rows by `σ.symm`.
 * `Matrix.mul_permMatrixHom`, `Matrix.mul_permMatrixHom_apply`: multiplying on the right by
   `permMatrixHom σ` permutes columns by `σ`.
+* `Matrix.permMatrixHom_mulVec_single`: `permMatrixHom σ` maps `Pi.single z 1` to
+  `Pi.single (σ z) 1`.
+* `Matrix.inv_card_smul_sum_permMatrixHom_mulVec_single_apply`,
+  `Matrix.inv_card_smul_sum_permMatrixHom_mulVec_single_apply_self_pos`,
+  `Matrix.inv_card_smul_sum_permMatrixHom_mulVec_single_ne_zero`: entry counting formula, diagonal
+  positivity, and nonvanishing for averages of permutation operators applied to a standard basis
+  vector.
 * `Matrix.diagonal_mul_permMatrix`: moving a diagonal matrix past a permutation matrix relabels
   its diagonal entries.
 * `Matrix.isConj_diagonal_comp_perm`: over a semiring, permuting the entries of a diagonal matrix
@@ -181,6 +188,51 @@ theorem mul_permMatrixHom_apply {l m R : Type*} [Fintype m] [DecidableEq m] [Non
     (M : Matrix l m R) (σ : Equiv.Perm m) (i : l) (j : m) :
     (M * permMatrixHom (R := R) σ) i j = M i (σ j) := by
   rw [mul_permMatrixHom, submatrix_apply, id]
+
+/-- The permutation operator `permMatrixHom σ` sends `Pi.single z 1` to `Pi.single (σ z) 1`. -/
+theorem permMatrixHom_mulVec_single {n R : Type*} [Fintype n] [DecidableEq n] [NonAssocSemiring R]
+    (σ : Equiv.Perm n) (z : n) :
+    permMatrixHom (R := R) σ *ᵥ Pi.single z 1 = Pi.single (σ z) 1 := by
+  ext x
+  simp [permMatrixHom_apply, PEquiv.toMatrix_apply, Pi.single_apply, Equiv.symm_apply_eq]
+
+/-- Entrywise counting formula for an average of permutation operators applied to a standard basis
+vector `Pi.single z 1`. -/
+theorem inv_card_smul_sum_permMatrixHom_mulVec_single_apply {ι n R : Type*} [Fintype ι]
+    [Fintype n] [DecidableEq n] [DivisionSemiring R] (f : ι → Equiv.Perm n) (z x : n) :
+    (((Fintype.card ι : R)⁻¹ • ∑ g : ι, permMatrixHom (R := R) (f g)) *ᵥ Pi.single z 1) x =
+      (Fintype.card ι : R)⁻¹ *
+        ((Finset.univ.filter fun g : ι => f g z = x).card : R) := by
+  simp only [smul_mulVec, sum_mulVec, Pi.smul_apply, Finset.sum_apply, smul_eq_mul,
+    permMatrixHom_mulVec_single, Pi.single_apply, Finset.sum_boole]
+  congr 1; congr 1
+  exact congrArg Finset.card (Finset.filter_congr fun _ _ => eq_comm)
+
+/-- For a finite permutation action `ρ : H →* Equiv.Perm n`, the diagonal entry at `z` of the
+average applied to `Pi.single z 1` is strictly positive. -/
+theorem inv_card_smul_sum_permMatrixHom_mulVec_single_apply_self_pos {H n R : Type*} [Monoid H]
+    [Fintype H] [Fintype n] [DecidableEq n] [DivisionSemiring R] [PartialOrder R]
+    [IsStrictOrderedRing R] [PosMulReflectLT R] (ρ : H →* Equiv.Perm n) (z : n) :
+    0 < (((Fintype.card H : R)⁻¹ • ∑ g : H, permMatrixHom (R := R) (ρ g)) *ᵥ
+      Pi.single z 1) z := by
+  rw [inv_card_smul_sum_permMatrixHom_mulVec_single_apply]
+  have hcard_pos : 0 < (Finset.univ.filter fun g : H => ρ g z = z).card :=
+    Finset.card_pos.mpr ⟨1, by simp⟩
+  exact mul_pos (inv_pos.mpr (Nat.cast_pos.mpr Fintype.card_pos)) (Nat.cast_pos.mpr hcard_pos)
+
+/-- For a finite permutation action `ρ : H →* Equiv.Perm n` over a characteristic-zero division
+semiring, applying the group average to any standard basis vector yields a nonzero vector. -/
+theorem inv_card_smul_sum_permMatrixHom_mulVec_single_ne_zero {H n R : Type*} [Monoid H]
+    [Fintype H] [Fintype n] [DecidableEq n] [DivisionSemiring R] [CharZero R]
+    (ρ : H →* Equiv.Perm n) (z : n) :
+    ((Fintype.card H : R)⁻¹ • ∑ g : H, permMatrixHom (R := R) (ρ g)) *ᵥ Pi.single z 1 ≠ 0 := by
+  intro h0
+  have hval := congrFun h0 z
+  rw [inv_card_smul_sum_permMatrixHom_mulVec_single_apply, Pi.zero_apply] at hval
+  have hcard_pos : 0 < (Finset.univ.filter fun g : H => ρ g z = z).card :=
+    Finset.card_pos.mpr ⟨1, by simp⟩
+  exact mul_ne_zero (inv_ne_zero (Nat.cast_ne_zero.mpr Fintype.card_ne_zero))
+    (Nat.cast_ne_zero.mpr hcard_pos.ne') hval
 
 /-- Moving a diagonal matrix past the permutation matrix of `σ` relabels its diagonal entries by
 `σ.symm`. -/

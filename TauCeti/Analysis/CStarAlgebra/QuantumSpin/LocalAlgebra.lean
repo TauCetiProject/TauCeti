@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.StarAlgHom
-public import Mathlib.Data.Finset.Pi
 public import TauCeti.Data.Finset.Pi
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 

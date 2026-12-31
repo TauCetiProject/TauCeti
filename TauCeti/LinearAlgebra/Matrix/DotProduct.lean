@@ -86,6 +86,8 @@ inequality on the cross term.
   the standard form along `A` and `B`.
 * `Matrix.star_mulVec_dotProduct`: moving a matrix across `⟨x, y⟩ = star x ⬝ᵥ y` replaces it
   by its conjugate transpose.
+* `Matrix.IsHermitian.star_mulVec_dotProduct_eq`: a Hermitian matrix moves across
+  `⟨x, y⟩ = star x ⬝ᵥ y` without changing.
 * `Matrix.IsHermitian.star_pow_mulVec_dotProduct_pow_mulVec`: for Hermitian `M`,
   `⟨M^i x, M^j y⟩ = ⟨x, M^(i+j) y⟩`.
 * `Matrix.star_dotProduct_inv_mul_conjTranspose_mulVec`: the form `u* (C Cᴴ)⁻¹ v` is the
@@ -298,6 +300,13 @@ theorem Matrix.star_mulVec_dotProduct {m n α : Type*} [Fintype m] [Fintype n]
     [NonUnitalSemiring α] [StarRing α] (M : Matrix m n α) (x : n → α) (y : m → α) :
     star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Mᴴ *ᵥ y) := by
   rw [star_mulVec, ← dotProduct_mulVec]
+
+/-- A Hermitian matrix moves across `⟨x, y⟩ = star x ⬝ᵥ y` without changing:
+`star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (M *ᵥ y)`. -/
+theorem Matrix.IsHermitian.star_mulVec_dotProduct_eq {n α : Type*} [Fintype n]
+    [NonUnitalSemiring α] [StarRing α] {M : Matrix n n α} (hM : M.IsHermitian)
+    (x y : n → α) : star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (M *ᵥ y) := by
+  rw [Matrix.star_mulVec_dotProduct, hM.eq]
 
 /-- For a Hermitian matrix, powers on opposite sides of the dot product combine
 into a single power on the right. -/

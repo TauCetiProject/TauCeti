@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Data.Matrix.Composition
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 
 /-!
@@ -295,12 +296,16 @@ theorem _root_.IsStarProjection.mul_mulVec_eq_self_iff {P Q : Matrix n n R}
     rw [mulVec_sub, mulVec_mulVec, hPψ, h, sub_self]
   have hQφ : Q *ᵥ (ψ - Q *ᵥ ψ) = 0 := by
     rw [mulVec_sub, mulVec_mulVec, hQ.isIdempotentElem.eq, sub_self]
+  have hQdot : star (Q *ᵥ ψ) ⬝ᵥ (ψ - Q *ᵥ ψ) = 0 := by
+    rw [hQ.isSelfAdjoint.isHermitian.star_mulVec_dotProduct_eq, hQφ, dotProduct_zero]
+  have hPdot : star ψ ⬝ᵥ (ψ - Q *ᵥ ψ) = 0 :=
+    calc star ψ ⬝ᵥ (ψ - Q *ᵥ ψ)
+        = star (P *ᵥ ψ) ⬝ᵥ (ψ - Q *ᵥ ψ) := by rw [hPψ]
+      _ = star ψ ⬝ᵥ (P *ᵥ (ψ - Q *ᵥ ψ)) :=
+          hP.isSelfAdjoint.isHermitian.star_mulVec_dotProduct_eq _ _
+      _ = 0 := by rw [hPφ, dotProduct_zero]
   have hdot : star (ψ - Q *ᵥ ψ) ⬝ᵥ (ψ - Q *ᵥ ψ) = 0 := by
-    rw [star_sub, sub_dotProduct, star_mulVec, ← dotProduct_mulVec, ← star_eq_conjTranspose,
-      hQ.isSelfAdjoint.star_eq, hQφ, dotProduct_zero, sub_zero]
-    conv_lhs => arg 1; arg 1; rw [← hPψ]
-    rw [star_mulVec, ← dotProduct_mulVec, ← star_eq_conjTranspose, hP.isSelfAdjoint.star_eq,
-      hPφ, dotProduct_zero]
+    rw [star_sub, sub_dotProduct, hPdot, hQdot, sub_zero]
   exact (sub_eq_zero.mp (dotProduct_star_self_eq_zero.mp hdot)).symm
 
 end StarOrderedRing
@@ -317,8 +322,8 @@ theorem sum_one_sub_mulVec_eq_zero_iff {ι : Type*} [Ring R] [StarRing R] [Parti
     exact Finset.sum_eq_zero fun i hi => by rw [sub_mulVec, one_mulVec, h i hi, sub_self]⟩
   have hterm (i : ι) (hi : i ∈ s) :
       star ψ ⬝ᵥ ((1 - P i) *ᵥ ψ) = star ((1 - P i) *ᵥ ψ) ⬝ᵥ ((1 - P i) *ᵥ ψ) := by
-    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, ← star_eq_conjTranspose,
-      (hP i hi).one_sub.isSelfAdjoint.star_eq, (hP i hi).one_sub.isIdempotentElem.eq]
+    rw [(hP i hi).one_sub.isSelfAdjoint.isHermitian.star_mulVec_dotProduct_eq, mulVec_mulVec,
+      (hP i hi).one_sub.isIdempotentElem.eq]
   have hsum : ∑ i ∈ s, star ((1 - P i) *ᵥ ψ) ⬝ᵥ ((1 - P i) *ᵥ ψ) = 0 := by
     rw [← Finset.sum_congr rfl hterm, ← dotProduct_sum, ← sum_mulVec, h, dotProduct_zero]
   intro i hi

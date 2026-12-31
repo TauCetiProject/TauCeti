@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.MultiDigraph.Basic
-import Mathlib.Data.List.Rotate
 
 /-!
 # Walks in multidigraphs
