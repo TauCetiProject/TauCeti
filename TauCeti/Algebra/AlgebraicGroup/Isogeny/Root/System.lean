@@ -75,9 +75,43 @@ namespace TauCeti.SplitMaximalTorus
 
 universe u
 
-section Field
-
 open Derivation
+
+section CommRing
+
+variable {k : Type u} [CommRing k] {H H' : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  [Algebra.FiniteType k H'] {r r' : ℕ} {T : SplitMaximalTorus k H r}
+  {T' : SplitMaximalTorus k H' r'} {φ : H ⟶ H'}
+  {p : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative (ULift.{u} (Fin r') →₀ ℤ)}
+  (h : T'.coordinateMap.hom.comp φ.hom =
+    (MonoidAlgebra.mapDomainBialgHom k p).comp T.coordinateMap.hom)
+include h
+
+/-- On the tangent vectors of the tori, the differential restricts the derivatives of the characters
+along `p`. -/
+private theorem dualCotangentMap_tangentVector_coordinateMap
+    (c : (ULift.{u} (Fin r') →₀ ℤ) →ₗ[ℤ] k) :
+    dualCotangentMap φ.hom
+        (BialgHom.tangentVector (X := ULift.{u} (Fin r') →₀ ℤ) T'.coordinateMap.hom c) =
+      BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom
+        (c ∘ₗ (AddMonoidHom.toMultiplicative.symm p).toIntLinearMap) := by
+  rw [BialgHom.dualCotangentMap_tangentVector, h, ← BialgHom.tangentVector_mapDomainBialgHom_comp,
+    Equiv.apply_symm_apply]
+
+/-- If the differential kills a tangent vector of `T'`, then the derivatives of the characters in
+the image of `p` are zero. -/
+private theorem apply_eq_zero_of_dualCotangentMap_tangentVector_eq_zero
+    {c : (ULift.{u} (Fin r') →₀ ℤ) →ₗ[ℤ] k}
+    (hc : dualCotangentMap φ.hom
+      (BialgHom.tangentVector (X := ULift.{u} (Fin r') →₀ ℤ) T'.coordinateMap.hom c) = 0)
+    (α : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) : c (p α).toAdd = 0 := by
+  rw [dualCotangentMap_tangentVector_coordinateMap h, map_eq_zero_iff _
+    (BialgHom.tangentVector_injective (X := ULift.{u} (Fin r) →₀ ℤ) _ T.surjective)] at hc
+  simpa using LinearMap.congr_fun hc α.toAdd
+
+end CommRing
+
+section Field
 
 variable {k : Type u} [Field k] [CharZero k] {H H' : _root_.CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] [Algebra.FiniteType k H'] {r r' : ℕ} {T : SplitMaximalTorus k H r}
@@ -103,30 +137,6 @@ private theorem exists_mem_one_of_dualCotangentMap_eq_zero
 variable (h : T'.coordinateMap.hom.comp φ.hom =
     (MonoidAlgebra.mapDomainBialgHom k p).comp T.coordinateMap.hom)
 include h
-
-omit [CharZero k] in
-/-- On the tangent vectors of the tori, the differential restricts the derivatives of the characters
-along `p`. -/
-private theorem dualCotangentMap_tangentVector_coordinateMap
-    (c : (ULift.{u} (Fin r') →₀ ℤ) →ₗ[ℤ] k) :
-    dualCotangentMap φ.hom
-        (BialgHom.tangentVector (X := ULift.{u} (Fin r') →₀ ℤ) T'.coordinateMap.hom c) =
-      BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom
-        (c ∘ₗ (AddMonoidHom.toMultiplicative.symm p).toIntLinearMap) := by
-  rw [BialgHom.dualCotangentMap_tangentVector, h, ← BialgHom.tangentVector_mapDomainBialgHom_comp,
-    Equiv.apply_symm_apply]
-
-omit [CharZero k] in
-/-- If the differential kills a tangent vector of `T'`, then the derivatives of the characters in
-the image of `p` are zero. -/
-private theorem apply_eq_zero_of_dualCotangentMap_tangentVector_eq_zero
-    {c : (ULift.{u} (Fin r') →₀ ℤ) →ₗ[ℤ] k}
-    (hc : dualCotangentMap φ.hom
-      (BialgHom.tangentVector (X := ULift.{u} (Fin r') →₀ ℤ) T'.coordinateMap.hom c) = 0)
-    (α : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) : c (p α).toAdd = 0 := by
-  rw [dualCotangentMap_tangentVector_coordinateMap h, map_eq_zero_iff _
-    (BialgHom.tangentVector_injective (X := ULift.{u} (Fin r) →₀ ℤ) _ T.surjective)] at hc
-  simpa using LinearMap.congr_fun hc α.toAdd
 
 variable (hp : Function.Injective p)
 include hp
