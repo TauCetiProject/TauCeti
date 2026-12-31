@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Analysis.CStarAlgebra.Category.Hom.Inner
 public import TauCeti.CategoryTheory.Dagger.Biproduct.EndMatrix
+import TauCeti.Algebra.Star.Pi
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Scalar
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
@@ -67,9 +68,8 @@ is the product of the matrix algebras `CStarMatrix (n k) (n k) ℂ` as a star al
 def endStarAlgEquivPiCStarMatrix (h : IsOrthogonalSum v)
     (ht : ∀ k, Function.Bijective (algebraMap ℂ (End (t k)))) (o : HomOrthogonal t) :
     End X ≃⋆ₐ[ℂ] ∀ k, CStarMatrix (n k) (n k) ℂ :=
-  (h.endStarAlgEquivPiMatrix ℂ o).trans <| .ofAlgEquiv
-    (.piCongrRight fun k ↦ (CStarMatrix.starAlgEquivOfBijective (ht k)).symm.toAlgEquiv)
-    fun M ↦ funext fun k ↦ map_star (CStarMatrix.starAlgEquivOfBijective (ht k)).symm (M k)
+  (h.endStarAlgEquivPiMatrix ℂ o).trans <|
+    .piCongrRight fun k ↦ (CStarMatrix.starAlgEquivOfBijective (ht k)).symm
 
 /-- The entries of `TauCeti.IsOrthogonalSum.endStarAlgEquivPiCStarMatrix` are the scalars of the
 entries, in `End (t k)`, of `TauCeti.IsOrthogonalSum.endStarAlgEquivPiMatrix`. -/
@@ -78,9 +78,8 @@ theorem algebraMap_endStarAlgEquivPiCStarMatrix_apply (h : IsOrthogonalSum v)
     (k : κ) (i j : n k) :
     algebraMap ℂ (End (t k)) (h.endStarAlgEquivPiCStarMatrix ht o a k i j) =
       h.endStarAlgEquivPiMatrix ℂ o a k i j := by
-  rw [endStarAlgEquivPiCStarMatrix, StarAlgEquiv.trans_apply, StarAlgEquiv.ofAlgEquiv_apply,
-    AlgEquiv.piCongrRight_apply, StarAlgEquiv.coe_toAlgEquiv,
-    CStarMatrix.algebraMap_starAlgEquivOfBijective_symm_apply]
+  rw [endStarAlgEquivPiCStarMatrix, StarAlgEquiv.trans_apply,
+    StarAlgEquiv.piCongrRight_apply, CStarMatrix.algebraMap_starAlgEquivOfBijective_symm_apply]
 
 /-- The entry at `(i, j)` of the matrix at `k` of an endomorphism `a` under
 `TauCeti.IsOrthogonalSum.endStarAlgEquivPiCStarMatrix` is the inner product of `v ⟨k, i⟩` and
