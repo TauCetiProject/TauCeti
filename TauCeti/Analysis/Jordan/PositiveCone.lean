@@ -6,22 +6,30 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Jordan.PositiveCone
+public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 import Mathlib.Analysis.Convex.Cone.Dual
 import TauCeti.Algebra.Order.Group.Finite
-import TauCeti.Analysis.InnerProductSpace.PairingSpace
 import TauCeti.Analysis.LocallyConvex.Normable
 
 /-!
 # Topology of the positive cone and the cone of squares
 
-In a finite-dimensional formally real unital commutative Jordan algebra `J` over `ℝ`, the positive
-cone and the set of invertible elements are open and the cone of squares is closed in every
-Hausdorff real vector space topology (`isOpen_posCone`, `isClosed_squareCone`,
+In a finite-dimensional formally real unital commutative Jordan algebra `J` over `ℝ`, the
+multiplication trace form `traceForm ℝ` is positive definite (`isPosDef_traceForm`), giving the
+inner product `LinearMap.PairingSpace (traceForm ℝ)` used to place open balls inside `posCone ℝ J`.
+The positive cone and the set of invertible elements are open and the cone of squares is closed in
+every Hausdorff real vector space topology (`isOpen_posCone`, `isClosed_squareCone`,
 `isOpen_setOf_zero_notMem_spectralEigenvalues`). The positive cone is star-convex at `1` and hence
 preconnected in every real vector space topology (`isPreconnected_posCone`).
 
-The inner product `LinearMap.PairingSpace (traceForm ℝ)` is used privately to obtain open balls
-inside `posCone ℝ J`; all public statements are independent of the choice of norm or topology.
+## Main results
+
+* `TauCeti.Jordan.isPosDef_traceForm`: `traceForm ℝ` is positive definite as a real bilinear
+  pairing, equipping `LinearMap.PairingSpace (traceForm ℝ)` with its inner product.
+* `TauCeti.Jordan.isOpen_posCone`, `TauCeti.Jordan.isClosed_squareCone`, and
+  `TauCeti.Jordan.isOpen_setOf_zero_notMem_spectralEigenvalues`: openness of the positive cone and
+  of invertible elements, and closedness of the cone of squares.
+* `TauCeti.Jordan.isPreconnected_posCone`: preconnectedness of the positive cone.
 
 ## References
 
@@ -43,7 +51,9 @@ section ConeTopology
 variable {J : Type*} [NonAssocCommRing J] [Module ℝ J] [SMulCommClass ℝ J J]
   [IsCommJordan J] [Module.Finite ℝ J] [IsFormallyReal J]
 
-private theorem isPosDef_traceForm : (traceForm ℝ (A := J)).IsPosDef where
+/-- The multiplication trace form `traceForm ℝ` is positive definite as a real bilinear pairing,
+giving the inner product on `LinearMap.PairingSpace (traceForm ℝ)`. -/
+theorem isPosDef_traceForm : (traceForm ℝ (A := J)).IsPosDef where
   isSymm := LinearMap.isSymm_def.2 (traceForm_comm ℝ)
   re_apply_self_pos x hx := by
     simpa only [RCLike.re_to_real, LinearMap.BilinMap.toQuadraticMap_apply] using

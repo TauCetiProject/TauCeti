@@ -7,14 +7,12 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Algebra.Exponential
-public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Algebra.Jordan.Quadratic.Inverse
 public import TauCeti.Analysis.Jordan.Exponential
 public import TauCeti.Analysis.Jordan.PositiveCone
 import TauCeti.Algebra.Jordan.Frame.Peirce
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.FDeriv.Mul
-import TauCeti.Analysis.InnerProductSpace.PairingSpace
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
@@ -273,12 +271,6 @@ section ConePreservation
 
 variable {J : Type*} [NonAssocCommRing J] [Module ℝ J] [SMulCommClass ℝ J J]
   [IsCommJordan J] [Module.Finite ℝ J] [IsFormallyReal J]
-
-private theorem isPosDef_traceForm : (traceForm ℝ (A := J)).IsPosDef where
-  isSymm := LinearMap.isSymm_def.2 (traceForm_comm ℝ)
-  re_apply_self_pos x hx := by
-    simpa only [RCLike.re_to_real, LinearMap.BilinMap.toQuadraticMap_apply] using
-      posDef_traceForm ℝ x hx
 
 /-- For invertible `x`, `P(x)` maps the positive cone into itself. -/
 theorem quadratic_mem_posCone_of_invertible {x y : J} (hx : (0 : ℝ) ∉ spectralEigenvalues ℝ x)
