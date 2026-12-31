@@ -26,7 +26,8 @@ the structure of a cloven left map and all its second factors that of a cloven r
 classes of the system are then the maps that admit such a structure.
 
 A cloven left map can be composed with a map that lifts against the second factor of the composite,
-in particular with every map of the left class of a weak factorization system, and dually.
+in particular with every map of the left class of a weak factorization system to which `F` belongs,
+and dually.
 
 ## Main definitions
 
@@ -161,21 +162,26 @@ section Comp
 variable (A : F.ClovenLeft) {Y : C} (g : A.obj.right ⟶ Y)
 
 /-- The square `(𝟙, g)` from a cloven left map `f` to its composite `f ≫ g`. -/
-@[expose, simps!]
 def compSquare : A.obj ⟶ .mk (A.obj.hom ≫ g) := CategoryTheory.Arrow.homMk (𝟙 _) g
+
+@[simp]
+lemma compSquare_left : (A.compSquare g).left = 𝟙 A.obj.left := (rfl)
+
+@[simp]
+lemma compSquare_right : (A.compSquare g).right = g := (rfl)
 
 /-- The square whose lift is the section of the composite `f ≫ g`. -/
 lemma compSquare_commSq :
     CommSq (A.sectionMap ≫ F.Z.map (A.compSquare g)) g (F.p.app (.mk (A.obj.hom ≫ g))) (𝟙 Y) :=
   ⟨by simp⟩
 
-variable [HasLiftingProperty g (F.p.app (.mk (A.obj.hom ≫ g)))]
+variable [(A.compSquare_commSq g).HasLift]
 
-/-- The composite `f ≫ g` of a cloven left map `f` with a map `g` that has the left lifting property
-against the second factor of `f ≫ g`, as a cloven left map. If `F` is a factorization of a weak
-factorization system, this holds for every `g` in the left class, by `hasLiftingProperty_of_wfs`.
-The body is exposed since the statement of `comp_sectionMap` needs the value of the underlying
-arrow. -/
+/-- The composite `f ≫ g` of a cloven left map `f` with a map `g`, as a cloven left map, if the
+square `compSquare_commSq` from `g` to the second factor of `f ≫ g` has a lift. This holds if `g`
+has the left lifting property against that factor; so if `F` is a factorization of a weak
+factorization system, it holds for every `g` in the left class, by `hasLiftingProperty_of_wfs`. The
+body is exposed since the statement of `comp_sectionMap` needs the value of the underlying arrow. -/
 @[expose]
 noncomputable def comp : F.ClovenLeft :=
   ofSection F (A.obj.hom ≫ g) (A.compSquare_commSq g).lift
@@ -284,9 +290,14 @@ section Comp
 variable (B : F.ClovenRight) {X : C} (f : X ⟶ B.obj.left)
 
 /-- The square `(f, 𝟙)` to a cloven right map `g` from its composite `f ≫ g`. -/
-@[expose, simps!]
 def compSquare : CategoryTheory.Arrow.mk (f ≫ B.obj.hom) ⟶ B.obj :=
   CategoryTheory.Arrow.homMk f (𝟙 _)
+
+@[simp]
+lemma compSquare_left : (B.compSquare f).left = f := (rfl)
+
+@[simp]
+lemma compSquare_right : (B.compSquare f).right = 𝟙 B.obj.right := (rfl)
 
 /-- The square whose lift is the retraction of the composite `f ≫ g`. -/
 lemma compSquare_commSq :
@@ -294,13 +305,13 @@ lemma compSquare_commSq :
       (F.Z.map (B.compSquare f) ≫ B.retractionMap) :=
   ⟨by simp [← F.i.naturality_assoc, -NatTrans.naturality_assoc]⟩
 
-variable [HasLiftingProperty (F.i.app (.mk (f ≫ B.obj.hom))) f]
+variable [(B.compSquare_commSq f).HasLift]
 
-/-- The composite `f ≫ g` of a cloven right map `g` with a map `f` that has the right lifting
-property against the first factor of `f ≫ g`, as a cloven right map. If `F` is a factorization of a
-weak factorization system, this holds for every `f` in the right class, by
-`hasLiftingProperty_of_wfs`. The body is exposed since the statement of `comp_retractionMap_comp`
-needs the value of the underlying arrow. -/
+/-- The composite `f ≫ g` of a cloven right map `g` with a map `f`, as a cloven right map, if the
+square `compSquare_commSq` from the first factor of `f ≫ g` to `f` has a lift. This holds if `f` has
+the right lifting property against that factor; so if `F` is a factorization of a weak factorization
+system, it holds for every `f` in the right class, by `hasLiftingProperty_of_wfs`. The body is
+exposed since the statement of `comp_retractionMap_comp` needs the value of the underlying arrow. -/
 @[expose]
 noncomputable def comp : F.ClovenRight :=
   ofRetraction F (f ≫ B.obj.hom) (B.compSquare_commSq f).lift (B.compSquare_commSq f).fac_left (by
@@ -369,11 +380,13 @@ lemma clovenRightMaps_iff {X Y : C} {g : X ⟶ Y} :
 
 variable {F} in
 /-- The underlying map of a cloven left map admits the structure of a cloven left map. -/
+@[simp]
 lemma ClovenLeft.clovenLeftMaps_hom (A : F.ClovenLeft) : F.clovenLeftMaps A.obj.hom :=
   ⟨A.sectionMap, A.hom_sectionMap, A.sectionMap_p⟩
 
 variable {F} in
 /-- The underlying map of a cloven right map admits the structure of a cloven right map. -/
+@[simp]
 lemma ClovenRight.clovenRightMaps_hom (B : F.ClovenRight) : F.clovenRightMaps B.obj.hom :=
   ⟨B.retractionMap, B.i_retractionMap, B.retractionMap_hom⟩
 
@@ -478,19 +491,10 @@ end
 cloven right map, then the maps that admit such structures form a weak factorization system. -/
 theorem isWeakFactorizationSystem_clovenMaps (hi : ∀ f, F.clovenLeftMaps (F.i.app f))
     (hp : ∀ f, F.clovenRightMaps (F.p.app f)) :
-    IsWeakFactorizationSystem F.clovenLeftMaps F.clovenRightMaps where
-  rlp := le_antisymm
-    (fun _ _ g hg ↦
-      have : HasLiftingProperty (F.i.app (.mk g)) g := hg _ (hi _)
-      F.clovenRightMaps_of_hasLiftingProperty g)
-    (le_llp_iff_le_rlp _ _ |>.1 F.clovenLeftMaps_le_llp)
-  llp := le_antisymm
-    (fun _ _ f hf ↦
-      have : HasLiftingProperty f (F.p.app (.mk f)) := hf _ (hp _)
-      F.clovenLeftMaps_of_hasLiftingProperty f)
-    F.clovenLeftMaps_le_llp
-  hasFactorization :=
+    IsWeakFactorizationSystem F.clovenLeftMaps F.clovenRightMaps :=
+  have : HasFactorization F.clovenLeftMaps F.clovenRightMaps :=
     ⟨fun f ↦ ⟨{ F.factorizationData f with hi := hi (.mk f), hp := hp (.mk f) }⟩⟩
+  .mk' _ _ fun i p hi hp ↦ F.clovenLeftMaps_le_llp i hi p hp
 
 /-- A functorial factorization belongs to a weak factorization system if and only if all its first
 factors admit the structure of a cloven left map and all its second factors that of a cloven right
