@@ -190,9 +190,9 @@ theorem exists_hasWeakFDerivOn_iSup {ι : Type*} (V : ι → Opens E)
     (fun V _ h ↦ (hasWeakFDerivOn_iSup_iff V).2 h) V W h
 
 /-- **Weak derivatives on the balls meeting a set, glued with averaged bounds.** Let `μ` be an
-additive Haar measure, let `1 ≤ p < ∞`, `0 < r` and `1 ≤ κ`, and let `V` be open and `T`
-measurable. Suppose that on every ball `B(z, r)` that meets `V`, `u` has a weak derivative `G_z` in
-the direction `v`, with `B(z, κ r) ⊆ T` and
+additive Haar measure, let `1 ≤ p ≤ ∞`, `0 < r` and `1 ≤ κ`, and let `V` be open and `T` any set.
+Suppose that on every ball `B(z, r)` that meets `V`, `u` has a weak derivative `G_z` in the
+direction `v`, with `B(z, κ r) ⊆ T` and
 
 `‖G_z‖_{Lᵖ(B(z, r))} ≤ c₁ ‖f₁‖_{Lᵖ(B(z, κ r))} + c₂ ‖f₂‖_{Lᵖ(B(z, κ r))}`.
 
