@@ -1,0 +1,212 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.ModularForms.PrincipalParts.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Split.Complex
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.NumberTheory.ModularForms.VectorValued.Intertwiner
+
+/-!
+# Intertwiners and coefficient vectors of vector-valued weak forms
+
+Let `ρ` and `σ` be representations of `SL₂(ℤ)` on `ℂ^ι` and `ℂ^κ`, and let `P` be a matrix with
+`P ρ(γ) = σ(γ) P` for every `γ`. If `F` is a vector-valued weak form of weight `k` for `ρ`, then
+`P F` is one for `σ`.
+
+Suppose that `ρ(T)` is diagonalizable, `E⁻¹ ρ(T) E = diag (exp (2πi r_j))`. The component
+`(E⁻¹ F)_j` has an expansion in the exponentials `exp (2πi (r_j + n) τ)`, whose coefficients depend
+on the eigenbasis `E` and on the lifts `r_j`. Collecting the terms of all components with the same
+exponent `x ∈ ℂ` gives a vector `c_F(x) ∈ ℂ^ι` in the original coordinates (`exponentCoeff`), and
+`F(τ) = ∑ₓ exp (2πi x τ) c_F(x)` for `τ` high in the upper half-plane. In this form an intertwiner
+acts without any shift of indices: `c_{P F}(x) = P c_F(x)`. In particular `c_F(x)` does not depend
+on `E` or on the lifts `r_j`.
+
+## Main declarations
+
+* `TauCeti.PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm.mulVec`: `P F` is a weak form
+  for `σ`.
+* `TauCeti.PrincipalPartsOfVectorValuedModularForms.exponentCoeff`: the coefficient vector
+  `c_F(x)`.
+* `TauCeti.PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm.hasSum_exponentCoeff`: the
+  expansion of `F`.
+* `TauCeti.PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm.exponentCoeff_mulVec`: the
+  formula `c_{P F}(x) = P c_F(x)`.
+
+## References
+
+* T. Gannon, *The theory of vector-valued modular forms for the modular group*, in
+  *Conformal Field Theory, Automorphic Forms and Related Topics*, Contrib. Math. Comput. Sci. 8,
+  Springer, 2014, 247–286 (arXiv:1310.4458), §2.
+-/
+
+public noncomputable section
+
+open UpperHalfPlane Function Filter Complex Matrix
+open scoped MatrixGroups Manifold ModularForm Real
+
+namespace TauCeti.PrincipalPartsOfVectorValuedModularForms
+
+variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {σ : SL(2, ℤ) →* GL κ ℂ} {F : ℍ → ι → ℂ}
+  {E : GL ι ℂ} {E' : GL κ ℂ} {r : ι → ℂ} {s : κ → ℂ}
+
+/-- **Intertwiners preserve weak forms.** If `F` is a weak form of weight `k` for `ρ` and
+`P ρ(γ) = σ(γ) P` for every `γ`, then `P F` is a weak form of weight `k` for `σ`. The matrix `P`
+may be rectangular or singular. -/
+theorem IsVectorWeakForm.mulVec (hF : IsVectorWeakForm k ρ F) {P : Matrix κ ι ℂ}
+    (hP : ∀ γ, P * (ρ γ : Matrix ι ι ℂ) = (σ γ : Matrix κ κ ℂ) * P) :
+    IsVectorWeakForm k σ fun τ ↦ P *ᵥ F τ where
+  mdifferentiable l := by
+    rw [fun_mulVec_apply_eq_sum]
+    exact MDifferentiable.sum fun j _ ↦ (hF.mdifferentiable j).const_smul (P l j)
+  slash_eq γ l := funext fun τ ↦
+    VectorValuedModularForm.slash_mulVec (hP γ) (fun τ j ↦ congrFun (hF.slash_eq γ j) τ) τ l
+  exists_bound l a b C hC := by
+    choose A B hAB using fun j ↦ hF.exists_bound j a b C hC
+    obtain ⟨M, hM⟩ := Finite.exists_le B
+    refine ⟨∑ j, ‖P l j‖ * |A j|, M, fun τ ha hb hτ ↦ ?_⟩
+    rw [Matrix.mulVec_apply_eq_sum, Finset.sum_mul]
+    refine norm_sum_le_of_le _ fun j _ ↦ ?_
+    have := τ.im_pos.le
+    rw [norm_mul, mul_assoc]
+    grw [hAB j τ ha hb hτ, le_abs_self (A j), hM j]
+
+/-! ### Coefficient vectors at actual exponents -/
+
+/-- The coefficient vector `c_F(x)` of `F` at the exponent `x ∈ ℂ`, computed from an eigenbasis `E`
+of translation and lifts `r` of the exponents. In the eigenbasis, its `j`-th entry is the
+coefficient of `exp (2πi x τ)` in the expansion of `(E⁻¹ F)_j`, which is zero unless
+`x ∈ r_j + ℤ`. -/
+def exponentCoeff (E : GL ι ℂ) (r : ι → ℂ) (F : ℍ → ι → ℂ) (x : ℂ) : ι → ℂ :=
+  (E : Matrix ι ι ℂ) *ᵥ fun j ↦ extend (fun n : ℤ ↦ r j + n)
+    (gaugeCoeff r (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) j) 0 x
+
+/-- The coefficient vector in the eigenbasis `E`. -/
+theorem inv_mulVec_exponentCoeff (E : GL ι ℂ) (r : ι → ℂ) (F : ℍ → ι → ℂ) (x : ℂ) :
+    (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ exponentCoeff E r F x = fun j ↦ extend (fun n : ℤ ↦ r j + n)
+      (gaugeCoeff r (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) j) 0 x := by
+  rw [exponentCoeff, mulVec_mulVec, Units.inv_mul, one_mulVec]
+
+/-- At the exponent `r_j + n`, the `j`-th entry of the coefficient vector in the eigenbasis `E` is
+the coefficient of index `n` of `(E⁻¹ F)_j` in the gauge `r`. -/
+theorem inv_mulVec_exponentCoeff_add_intCast (E : GL ι ℂ) (r : ι → ℂ) (F : ℍ → ι → ℂ) (j : ι)
+    (n : ℤ) : ((↑E⁻¹ : Matrix ι ι ℂ) *ᵥ exponentCoeff E r F (r j + n)) j =
+      gaugeCoeff r (fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) j n := by
+  have hinj : Injective fun n : ℤ ↦ r j + n := (add_right_injective _).comp Int.cast_injective
+  rw [inv_mulVec_exponentCoeff]
+  exact hinj.extend_apply _ _ n
+
+/-- If the translation matrix is already diagonal, the `j`-th entry of the coefficient vector at the
+exponent `r_j + n` is the coefficient of index `n` of `F_j` in the gauge `r`. -/
+@[simp]
+theorem exponentCoeff_one_add_intCast (r : ι → ℂ) (F : ℍ → ι → ℂ) (j : ι) (n : ℤ) :
+    exponentCoeff 1 r F (r j + n) j = gaugeCoeff r F j n := by
+  simpa using inv_mulVec_exponentCoeff_add_intCast 1 r F j n
+
+/-- At an exponent outside `r_j + ℤ`, the `j`-th entry of the coefficient vector in the eigenbasis
+`E` is zero. -/
+theorem inv_mulVec_exponentCoeff_eq_zero (E : GL ι ℂ) (F : ℍ → ι → ℂ) {j : ι} {x : ℂ}
+    (hx : ∀ n : ℤ, r j + n ≠ x) : ((↑E⁻¹ : Matrix ι ι ℂ) *ᵥ exponentCoeff E r F x) j = 0 := by
+  rw [inv_mulVec_exponentCoeff]
+  exact extend_apply' _ _ _ fun ⟨n, hn⟩ ↦ hx n hn
+
+namespace IsVectorWeakForm
+
+/-- In an eigenbasis `E` of `ρ(T)`, a weak form for `ρ` becomes one for the conjugate
+representation `E⁻¹ ρ E`, for which `r` is an exponent. -/
+private theorem exists_isExponent_inv_mulVec (hF : IsVectorWeakForm k ρ F)
+    (hE : (↑E⁻¹ : Matrix ι ι ℂ) * (ρ ModularGroup.T : Matrix ι ι ℂ) * E =
+      diagonal fun j ↦ cexp (2 * π * I * r j)) :
+    ∃ ρ' : SL(2, ℤ) →* GL ι ℂ, IsExponent ρ' r ∧
+      IsVectorWeakForm k ρ' fun τ ↦ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ := by
+  refine ⟨(MulAut.conj E⁻¹).toMonoidHom.comp ρ, ?_, hF.mulVec fun γ ↦ ?_⟩
+  · simpa [isExponent_iff] using hE
+  · simp [Matrix.mul_assoc]
+
+/-- **Expansion of a weak form.** For `τ` sufficiently high in the upper half-plane,
+`F(τ) = ∑ₓ exp (2πi x τ) c_F(x)`, where `x` runs over `ℂ` and only the exponents in the finitely
+many classes `r_j + ℤ` contribute. -/
+theorem hasSum_exponentCoeff (hF : IsVectorWeakForm k ρ F)
+    (hE : (↑E⁻¹ : Matrix ι ι ℂ) * (ρ ModularGroup.T : Matrix ι ι ℂ) * E =
+      diagonal fun j ↦ cexp (2 * π * I * r j)) :
+    ∀ᶠ τ : ℍ in atImInfty,
+      HasSum (fun x : ℂ ↦ cexp (2 * π * I * x * τ) • exponentCoeff E r F x) (F τ) := by
+  obtain ⟨ρ', hr, hF'⟩ := hF.exists_isExponent_inv_mulVec hE
+  filter_upwards [eventually_all.2 fun j ↦ hF'.hasSum_gaugeCoeff hr j] with τ hτ
+  have h : HasSum (fun x : ℂ ↦ cexp (2 * π * I * x * τ) •
+      (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ exponentCoeff E r F x) ((↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) := by
+    refine Pi.hasSum.2 fun j ↦ ?_
+    have hinj : Injective fun n : ℤ ↦ r j + n := (add_right_injective _).comp Int.cast_injective
+    refine (hinj.hasSum_iff fun x hx ↦ ?_).1 ?_
+    · rw [Pi.smul_apply, inv_mulVec_exponentCoeff_eq_zero E F fun n hn ↦ hx ⟨n, hn⟩, smul_zero]
+    · simpa only [comp_def, Pi.smul_apply, inv_mulVec_exponentCoeff_add_intCast, smul_eq_mul,
+        mul_comm] using hτ j
+  have hE' := h.map (E : Matrix ι ι ℂ).mulVecLin
+    (LinearMap.continuous_of_finiteDimensional _)
+  simpa [comp_def, mulVec_smul, mulVec_mulVec] using hE'
+
+/-- **An intertwiner acts on coefficient vectors by itself.** Let `F` be a weak form for `ρ`, let
+`P ρ(T) = σ(T) P`, and let `E⁻¹ ρ(T) E = diag (exp (2πi r_j))` and
+`E'⁻¹ σ(T) E' = diag (exp (2πi s_l))`. Then `c_{P F}(x) = P c_F(x)` for every exponent `x`. The
+shifts of the integer indices in the two eigenbases are absorbed by the actual exponent. -/
+theorem exponentCoeff_mulVec (hF : IsVectorWeakForm k ρ F)
+    (hE : (↑E⁻¹ : Matrix ι ι ℂ) * (ρ ModularGroup.T : Matrix ι ι ℂ) * E =
+      diagonal fun j ↦ cexp (2 * π * I * r j))
+    (hE' : (↑E'⁻¹ : Matrix κ κ ℂ) * (σ ModularGroup.T : Matrix κ κ ℂ) * E' =
+      diagonal fun l ↦ cexp (2 * π * I * s l))
+    {P : Matrix κ ι ℂ}
+    (hP : P * (ρ ModularGroup.T : Matrix ι ι ℂ) = (σ ModularGroup.T : Matrix κ κ ℂ) * P) (x : ℂ) :
+    exponentCoeff E' s (fun τ ↦ P *ᵥ F τ) x = P *ᵥ exponentCoeff E r F x := by
+  obtain ⟨ρ', hr, hF'⟩ := hF.exists_isExponent_inv_mulVec hE
+  obtain ⟨d, hd, hcoeff⟩ :=
+    VectorValuedModularForm.exists_int_laurentQExpansion_coeff_exponentGauge_mulVec one_pos hE hE'
+      hP fun _ j _ ↦ by
+        simpa only [gaugeComponent_def] using hF'.meromorphicAt_cuspFunction_gaugeComponent hr j
+  refine mulVec_injective_of_isUnit E'⁻¹.isUnit (funext fun l ↦ ?_)
+  -- Expand the right-hand side in the eigenbasis `E`.
+  have hrow : ((↑E'⁻¹ : Matrix κ κ ℂ) *ᵥ P *ᵥ exponentCoeff E r F x) l =
+      ∑ j, ((↑E'⁻¹ : Matrix κ κ ℂ) * P * (E : Matrix ι ι ℂ)) l j *
+        ((↑E⁻¹ : Matrix ι ι ℂ) *ᵥ exponentCoeff E r F x) j := by
+    rw [← Matrix.mulVec_apply_eq_sum, GeneralLinearGroup.mul_mulVec_inv_mulVec, mulVec_mulVec]
+  rw [hrow]
+  by_cases hx : ∃ n : ℤ, s l + n = x
+  · obtain ⟨n, rfl⟩ := hx
+    rw [inv_mulVec_exponentCoeff_add_intCast, gaugeCoeff_def, gaugeComponent_def, hcoeff l n]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    by_cases hQ : ((↑E'⁻¹ : Matrix κ κ ℂ) * P * (E : Matrix ι ι ℂ)) l j = 0
+    · rw [hQ, zero_mul, zero_mul]
+    · have hexp : s l + n = r j + (n - d l j : ℤ) := by
+        rw [hd l j hQ]
+        push_cast
+        ring
+      rw [hexp, inv_mulVec_exponentCoeff_add_intCast, gaugeCoeff_def, gaugeComponent_def]
+  · push Not at hx
+    rw [inv_mulVec_exponentCoeff_eq_zero E' _ hx]
+    refine (Finset.sum_eq_zero fun j _ ↦ ?_).symm
+    by_cases hQ : ((↑E'⁻¹ : Matrix κ κ ℂ) * P * (E : Matrix ι ι ℂ)) l j = 0
+    · rw [hQ, zero_mul]
+    · rw [inv_mulVec_exponentCoeff_eq_zero E F fun n hn ↦ hx (n + d l j) ?_, mul_zero]
+      rw [← hn, hd l j hQ]
+      push_cast
+      ring
+
+/-- The coefficient vectors of a weak form do not depend on the eigenbasis of `ρ(T)` or on the
+lifts of the exponents. -/
+theorem exponentCoeff_eq_exponentCoeff (hF : IsVectorWeakForm k ρ F) {E₁ E₂ : GL ι ℂ}
+    {r₁ r₂ : ι → ℂ}
+    (h₁ : (↑E₁⁻¹ : Matrix ι ι ℂ) * (ρ ModularGroup.T : Matrix ι ι ℂ) * E₁ =
+      diagonal fun j ↦ cexp (2 * π * I * r₁ j))
+    (h₂ : (↑E₂⁻¹ : Matrix ι ι ℂ) * (ρ ModularGroup.T : Matrix ι ι ℂ) * E₂ =
+      diagonal fun j ↦ cexp (2 * π * I * r₂ j)) :
+    exponentCoeff E₁ r₁ F = exponentCoeff E₂ r₂ F := by
+  funext x
+  simpa using hF.exponentCoeff_mulVec h₂ h₁ (P := 1) (by simp) x
+
+end IsVectorWeakForm
+
+end TauCeti.PrincipalPartsOfVectorValuedModularForms
