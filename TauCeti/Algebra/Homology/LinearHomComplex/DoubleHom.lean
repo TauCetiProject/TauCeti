@@ -39,9 +39,11 @@ For `M = R[0]` the signed evaluation is the chain-compatible bidual map `Cochain
 of a complex into its double linear dual, with sign `(-1)^(p (-p)) = (-1)^p`
 (`CochainComplex.linearHomComplexEval_eq_bidualHom`). For `M` the K-injective replacement of an
 object `ω` of the derived category it descends to the biduality map `L ⟶ RHom(RHom(L, ω), ω)` of the
-derived category, `TauCeti.derivedBidual`. For a dualizing complex `ω` over a Noetherian ring `A`
-this map is an isomorphism for every `L` in `D^b_Coh(A)` (Stacks, Lemma 47.15.3 (0A7D)). The case
-`L = A[0]` is `TauCeti.DualizingComplex.isIso_derivedBidual_app_singleFunctor`.
+derived category, `TauCeti.derivedBidual`. When `M` is bounded and the homothety
+`R[0] ⟶ Hom(M, M)` is a quasi-isomorphism, the signed evaluation is a quasi-isomorphism for every
+complex `K` of finite free modules (`CochainComplex.quasiIso_linearHomComplexEval_of_finite_free`);
+this gives biduality for a dualizing complex on pseudo-coherent objects (Stacks, Lemma 47.15.3
+(0A7D)), `TauCeti.DualizingComplex.biduality`.
 
 ## References
 

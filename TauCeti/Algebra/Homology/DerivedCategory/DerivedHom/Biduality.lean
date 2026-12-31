@@ -21,8 +21,9 @@ constructs the **biduality map** `TauCeti.derivedBidual A ω : K ⟶ RHom_A(RHom
 natural in `K` and given on cochain models by the signed evaluation `K ⟶ Hom(Hom(K, I), I)` into
 the K-injective replacement `I` of `ω`.
 
-For a dualizing complex `ω` over a Noetherian ring `A` this map is an isomorphism for every `K`
-in `D^b_Coh(A)` (Stacks, Lemma 47.15.3 (0A7D)). The case `K = A[0]` is
+For a dualizing complex `ω` this map is an isomorphism for every pseudo-coherent `K`, in
+particular for every `K` in `D^b_Coh(A)` over a Noetherian ring `A` (Stacks, Lemma 47.15.3 (0A7D)):
+this is `TauCeti.DualizingComplex.biduality`, which builds on the case `K = A[0]`,
 `TauCeti.DualizingComplex.isIso_derivedBidual_app_singleFunctor`.
 
 For every cochain complex `K`, the duality functor is computed by the Hom complex `Hom(K, I)`

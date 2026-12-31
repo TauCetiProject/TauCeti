@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplex
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.Algebra.Homology.HomotopyCategory.HomComplex.Basic
 
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+
 /-!
 # The `R`-linear Hom complex of two cochain complexes
 
@@ -39,6 +41,9 @@ complexes.
 
 ## Main results
 
+* `TauCeti.isIso_linearHomComplexPrecomp_f`: precomposition by a morphism of complexes is bijective
+  on cochains of a given degree into `G` as soon as the morphism is an isomorphism in the degrees
+  that `G` does not kill.
 * `TauCeti.forget₂LinearHomComplexIso`: forgetting the `R`-module structure degreewise recovers
   Mathlib's `CochainComplex.HomComplex`.
 * `TauCeti.linearHomComplexPrecomp_linearHomComplexMap` and
@@ -238,6 +243,42 @@ def linearHomComplexFunctor :
 instance isIso_linearHomComplexPrecomp (φ : F₁ ⟶ F₂) [IsIso φ] (G : CochainComplex C ℤ) :
     IsIso (linearHomComplexPrecomp R φ G) :=
   inferInstanceAs (IsIso (((linearHomComplexFunctor R).map φ.op).app G))
+
+variable {R} in
+/-- In degree `n`, precomposition by `φ : F₁ ⟶ F₂` composes each component of a cochain with the
+corresponding component of `φ`. -/
+lemma linearHomComplexPrecomp_f_apply_v (φ : F₁ ⟶ F₂) (G : CochainComplex C ℤ) (n : ℤ)
+    (z : Cochain F₂ G n) (p q : ℤ) (hpq : p + n = q) :
+    (((linearHomComplexPrecomp R φ G).f n).hom z : Cochain F₁ G n).v p q hpq =
+      φ.f p ≫ z.v p q hpq := by
+  -- `linearHomComplexPrecomp_f_apply` is stated on `ModuleCat.of R (Cochain F₂ G n)`, which is the
+  -- term of the Hom complex only after unfolding `linearHomComplex_X`.
+  erw [linearHomComplexPrecomp_f_apply]
+  rw [Cochain.zero_cochain_comp_v, Cochain.ofHom_v]
+
+/-- Precomposition by `φ : F₁ ⟶ F₂` is bijective on cochains of degree `n` into `G` as soon as `φ`
+is an isomorphism in every degree `p` in which `G` does not vanish in degree `p + n`: the
+components of a cochain into a zero term carry no information. -/
+theorem isIso_linearHomComplexPrecomp_f (φ : F₁ ⟶ F₂) (G : CochainComplex C ℤ) (n : ℤ)
+    (h : ∀ p, ¬ IsZero (G.X (p + n)) → IsIso (φ.f p)) :
+    IsIso ((linearHomComplexPrecomp R φ G).f n) := by
+  classical
+  rw [ConcreteCategory.isIso_iff_bijective]
+  refine ⟨fun z z' hz ↦ Cochain.ext _ _ fun p q hpq ↦ ?_, fun w ↦ ?_⟩
+  · by_cases hq : IsZero (G.X q)
+    · exact hq.eq_of_tgt _ _
+    · have := h p (by rwa [hpq])
+      have h' := congrArg (fun y : Cochain F₁ G n ↦ y.v p q hpq) hz
+      simp only [linearHomComplexPrecomp_f_apply_v] at h'
+      exact (cancel_epi (φ.f p)).1 h'
+  · refine ⟨(Cochain.mk fun p q hpq ↦ if hq : IsZero (G.X q) then 0 else
+      have := h p (by rwa [hpq]); inv (φ.f p) ≫ (w : Cochain F₁ G n).v p q hpq :
+        Cochain F₂ G n), Cochain.ext _ _ fun p q hpq ↦ ?_⟩
+    rw [linearHomComplexPrecomp_f_apply_v, Cochain.mk_v]
+    split_ifs with hq
+    · exact hq.eq_of_tgt _ _
+    · have := h p (by rwa [hpq])
+      exact IsIso.hom_inv_id_assoc _ _
 
 section Map
 
