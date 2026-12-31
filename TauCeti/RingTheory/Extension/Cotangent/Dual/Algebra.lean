@@ -153,7 +153,7 @@ private theorem toHom_self_bijective [h : HasFiniteProjectiveConormal.{v} R S] :
   exact (coeffH1Cotangent.toHom_bijective T N P).comp
     (coeffH1Cotangent.map_bijective_of_formallySmooth T N P.defaultHom)
 
-variable [HasFiniteProjectiveConormal.{v} R S]
+variable [hS : HasFiniteProjectiveConormal.{v} R S]
 
 /-- **The universal property of `H¹(L^∨)`.** If `S` has finite projective conormal module over `R`,
 then `H⁻¹(N ⊗ L)`, computed by any formally smooth presentation, is the module of `S`-linear maps
@@ -161,6 +161,14 @@ then `H⁻¹(N ⊗ L)`, computed by any formally smooth presentation, is the mod
 def coeffH1CotangentEquivHom (P : Extension.{w} R S) [FormallySmooth R P.Ring] :
     P.coeffH1Cotangent T N ≃ₗ[T] TauCeti.Algebra.H1DualCotangentComplex R S →ₗ[S] N :=
   coeffH1Cotangent.equivOfFormallySmooth T N P _ ≪≫ₗ .ofBijective _ (toHom_self_bijective T N)
+
+/-- The isomorphism `coeffH1CotangentEquivHom` does not depend on the universe in
+`TauCeti.Algebra.HasFiniteProjectiveConormal`. -/
+theorem coeffH1CotangentEquivHom_univ_congr [hS' : HasFiniteProjectiveConormal.{v'} R S]
+    (P : Extension.{w} R S) [FormallySmooth R P.Ring] :
+    P.coeffH1CotangentEquivHom (hS := hS) T N = P.coeffH1CotangentEquivHom (hS := hS') T N :=
+  -- By definition, the instance is only used in a proof.
+  (rfl)
 
 variable {T N}
 
@@ -251,7 +259,7 @@ open Algebra.Extension
 section SmoothPullback
 
 variable (R : Type u) (S T : Type*) [CommRing R] [CommRing S] [CommRing T] [Algebra R S]
-  [Algebra S T] [Algebra R T] [IsScalarTower R S T] [HasFiniteProjectiveConormal.{v} R S]
+  [Algebra S T] [Algebra R T] [IsScalarTower R S T] [hS : HasFiniteProjectiveConormal.{v} R S]
 
 /-- The homomorphism of standard presentations over `S → T`. -/
 private def selfHom (R S T : Type*) [CommRing R] [CommRing S] [CommRing T] [Algebra R S]
@@ -269,6 +277,14 @@ def H1DualCotangentComplex.toBaseChange :
     coeffH1Cotangent.map T _ (selfHom R S T) <|
       (coeffH1CotangentEquivHom T _ (Generators.self R S).toExtension).symm
         (TensorProduct.mk S T _ 1)
+
+/-- The map `toBaseChange` does not depend on the universe in
+`TauCeti.Algebra.HasFiniteProjectiveConormal`. -/
+theorem H1DualCotangentComplex.toBaseChange_univ_congr
+    [hS' : HasFiniteProjectiveConormal.{v'} R S] :
+    toBaseChange (hS := hS) R S T = toBaseChange (hS := hS') R S T :=
+  -- By definition, the instance is only used in a proof.
+  (rfl)
 
 variable {R S T} {A N : Type*} [CommRing A] [Algebra S A] [Algebra T A] [AddCommGroup N]
   [Module S N] [Module T N] [Module A N] [IsScalarTower S T N] [IsScalarTower S A N]
@@ -417,6 +433,14 @@ of `H¹(L^∨)` for `T` with the base change of `H¹(L^∨)` for `S`. -/
 def equivBaseChange :
     Algebra.H1DualCotangentComplex R T ≃ₗ[T] T ⊗[S] Algebra.H1DualCotangentComplex R S :=
   .ofBijective _ toBaseChange_bijective
+
+variable (R S T) in
+/-- The isomorphism `equivBaseChange` does not depend on the universe in
+`TauCeti.Algebra.HasFiniteProjectiveConormal`. -/
+theorem equivBaseChange_univ_congr [hS' : HasFiniteProjectiveConormal.{v'} R S] :
+    equivBaseChange (hS := hS) R S T = equivBaseChange (hS := hS') R S T :=
+  -- By definition, the instance is only used in a proof.
+  (rfl)
 
 @[simp]
 theorem equivBaseChange_apply (x : Algebra.H1DualCotangentComplex R T) :

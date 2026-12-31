@@ -61,7 +61,7 @@ noncomputable section
 
 open Module TensorProduct Algebra
 
-universe v u w w'
+universe v v' u w w'
 
 namespace TauCeti.Algebra
 
@@ -82,7 +82,7 @@ open Algebra.Extension
 namespace SingularityAlgebra
 
 variable {R : Type u} {S T : Type*} [CommRing R] [CommRing S] [CommRing T] [Algebra R S]
-  [Algebra S T] [HasFiniteProjectiveConormal.{v} R S]
+  [Algebra S T] [hS : HasFiniteProjectiveConormal.{v} R S]
 
 section Points
 
@@ -93,6 +93,13 @@ module over `R`, then the points of its singularity algebra in an `S`-algebra `A
 of `H⁻¹(A ⊗ L)`, computed by any formally smooth presentation. -/
 def pointsEquiv : (SingularityAlgebra R S →ₐ[S] A) ≃ P.coeffH1Cotangent A A :=
   SymmetricAlgebra.lift.symm.trans (P.coeffH1CotangentEquivHom A A).symm.toEquiv
+
+/-- The bijection `pointsEquiv` does not depend on the universe in
+`TauCeti.Algebra.HasFiniteProjectiveConormal`. -/
+theorem pointsEquiv_univ_congr [hS' : HasFiniteProjectiveConormal.{v'} R S] :
+    pointsEquiv (hS := hS) P A = pointsEquiv (hS := hS') P A := by
+  unfold pointsEquiv
+  rw [coeffH1CotangentEquivHom_univ_congr (hS := hS) (hS' := hS') A A P]
 
 variable {P A}
 
@@ -159,6 +166,14 @@ change to `T` of that of `S`. -/
 def baseChangeEquiv : T ⊗[S] SingularityAlgebra R S ≃ₐ[T] SingularityAlgebra R T :=
   (SymmetricAlgebra.scalarTensorBialgEquiv (k := S) (K := T)).toAlgEquiv.trans
     (SymmetricAlgebra.mapEquiv T (H1DualCotangentComplex.equivBaseChange R S T).symm)
+
+variable (R S T) in
+/-- The isomorphism `baseChangeEquiv` does not depend on the universe in
+`TauCeti.Algebra.HasFiniteProjectiveConormal`. -/
+theorem baseChangeEquiv_univ_congr [hS' : HasFiniteProjectiveConormal.{v'} R S] :
+    baseChangeEquiv (hS := hS) R S T = baseChangeEquiv (hS := hS') R S T := by
+  unfold baseChangeEquiv
+  rw [H1DualCotangentComplex.equivBaseChange_univ_congr (hS := hS) (hS' := hS') R S T]
 
 /-- On generators, `baseChangeEquiv` is the inverse of
 `TauCeti.Algebra.H1DualCotangentComplex.equivBaseChange`. -/
