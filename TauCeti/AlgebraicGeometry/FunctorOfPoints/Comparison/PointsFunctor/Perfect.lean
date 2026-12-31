@@ -16,7 +16,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Scheme.ToSpecZMod
-import TauCeti.CategoryTheory.Comma.Over.LiftingProperty
+import TauCeti.CategoryTheory.Comma.Over.LeftPullback
 import TauCeti.CategoryTheory.Subfunctor.Equalizer
 import TauCeti.RingTheory.Spectrum.Prime.RingHom
 
@@ -195,8 +195,10 @@ theorem isIso_perfectPointsFunctor_map_specMap_quotientMk :
   have h : CommRingCat.ofHom (algebraMap R A.obj) =
       CommRingCat.ofHom (Ideal.Quotient.mk I) ≫ CommRingCat.ofHom ρ :=
     congrArg CommRingCat.ofHom (Ideal.Quotient.lift_comp_mk I (algebraMap R A.obj) _).symm
-  exact ⟨Spec.map (CommRingCat.ofHom ρ), (Spec.map_comp _ _).symm.trans <|
-    (congrArg Spec.map h).symm.trans <| (Over.w y).symm.trans (Category.comp_id _)⟩
+  have hy : Over.Hom.left y = Spec.map (CommRingCat.ofHom (algebraMap R A.obj)) :=
+    (Category.comp_id _).symm.trans <| (Over.w y).trans (algSpec_obj_hom _)
+  exact ⟨Spec.map (CommRingCat.ofHom ρ),
+    (Spec.map_comp _ _).symm.trans <| (congrArg Spec.map h).symm.trans hy.symm⟩
 
 variable (p) in
 /-- **Points over perfect algebras only see the locus `p = 0`.** Every scheme `X` over `R` has a
@@ -409,7 +411,8 @@ variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
 points of a perfect scheme `X` to a Zariski separated presheaf `F` agree if they agree at the
 inclusions of the affine opens of `X`. -/
 theorem _root_.CategoryTheory.Presieve.IsSeparated.perfectPointsFunctor_obj_hom_ext
-    {X : Over (Spec (CommRingCat.of R))} [Scheme.IsPerfect X.left p] {F : PerfectFpAlgCat.{u} p R ⥤ Type u}
+    {X : Over (Spec (CommRingCat.of R))} [Scheme.IsPerfect X.left p]
+    {F : PerfectFpAlgCat.{u} p R ⥤ Type u}
     (hF : Presieve.IsSeparated (perfectZariskiTopology p R) (unopUnop _ ⋙ F))
     {η θ : (perfectPointsFunctor p R).obj X ⟶ F}
     (h : ∀ U : X.left.affineOpens, η.app (X.perfectSectionsAlg U.val)
@@ -715,8 +718,12 @@ theorem surjective_left_of_isPullback {Y : Over (Spec (CommRingCat.of R))}
   let := (Spec.preimage (q ≫ Y.hom)).hom.toAlgebra
   have hK : isPerfectFpAlgebra p (of R K) :=
     isPerfectFpAlgebra_iff.2 ⟨inferInstanceAs (PerfectRing K p), hp⟩
+  have hq : Spec.map (CommRingCat.ofHom (algebraMap R K)) = q ≫ Y.hom := by
+    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
+  -- By definition (`algSpec_obj_hom`) the left side of `hq` is the structure morphism of `Spec K` as
+  -- an object over `Spec R`. A rewrite with this lemma does not unify the algebra structures on `K`.
   let a : ((perfectPointsFunctor p R).obj Y).obj ⟨of R K, hK⟩ :=
-    Over.homMk q (Spec.map_preimage _).symm
+    Over.homMk q hq.symm
   obtain ⟨e, he⟩ := hπ K hK (y.app _ a)
   obtain ⟨z, -, hz⟩ := Types.exists_of_isPullback (h.app _) e a he
   exact ⟨Over.Hom.left z, (perfectPointsFunctor_map_app_apply_left f z).symm.trans

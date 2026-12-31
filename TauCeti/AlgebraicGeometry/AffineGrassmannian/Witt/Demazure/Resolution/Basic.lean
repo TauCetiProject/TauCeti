@@ -80,7 +80,7 @@ criterion for this map is
   injective over `Gr_μ`, for every reduced ring `A` with `p = 0`.
 * `TauCeti.AffineGrassmannian.isIso_whiskerLeft_fromPreimage_schubertCellWittLatticeSubfunctor`: on
   perfect rings, the map is an isomorphism over `Gr_μ`.
-* `CategoryTheory.IsPullback.isIso_snd_perfectAlgebraWittDemazureResolution_of_mem_schubertCell`:
+* `isIso_snd_perfectAlgebraWittDemazureResolution_of_mem_schubertCellWittLatticeSubfunctor`:
   on perfect `k`-algebras, its base change along every map of functors `Y ⟶ Gr_{≤μ}` with values in
   `Gr_μ` is an isomorphism.
 * `TauCeti.AffineGrassmannian.perfectAlgebraWittDemazureResolutionToSchubert_ι`: on perfect
@@ -382,7 +382,7 @@ universe v u
 /-- **The Demazure resolution is an isomorphism over the exact type, after any base change.** Let
 `Y` be a functor on perfect `k`-algebras with a map to `Gr_{≤μ}` whose values lie in the locus
 `Gr_μ` of exact type. Then the base change `D_μ ×_{Gr_{≤μ}} Y ⟶ Y` is an isomorphism. -/
-theorem isIso_snd_perfectAlgebraWittDemazureResolution_of_mem_schubertCell
+theorem isIso_snd_perfectAlgebraWittDemazureResolution_of_mem_schubertCellWittLatticeSubfunctor
     {p n : ℕ} [Fact p.Prime] {μ : Fin n → ℕ} {k : Type v} [CommRing k]
     {Z Y : CommAlgCat.PerfectFpAlgCat.{u} p k ⥤ Type u} {f : Z ⟶ Y}
     {x : Z ⟶ perfectAlgebraWittDemazureResolution p n μ k}
@@ -397,6 +397,8 @@ theorem isIso_snd_perfectAlgebraWittDemazureResolution_of_mem_schubertCell
   let G := schubertCellWittLatticeSubfunctor p n μ
   let i := W.map (schubertWittLatticeSubfunctor p n μ).ι
   -- The square remains cartesian over the functor of lattices, where `y` factors through `Gr_μ`.
+  -- For naturality: by definition `y ≫ i` sends `a` to the lattice `(y.app S a).val`, and
+  -- `W.obj G.toFunctor` acts on underlying lattices as the functor of lattices does.
   let y' : Y ⟶ W.obj G.toFunctor :=
     { app S := TypeCat.ofHom fun a ↦ ⟨(y.app S a).val, hy a⟩
       naturality S T φ := ConcreteCategory.hom_ext _ _ fun a ↦ Subtype.ext
