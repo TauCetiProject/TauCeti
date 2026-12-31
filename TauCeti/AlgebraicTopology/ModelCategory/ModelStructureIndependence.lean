@@ -27,26 +27,26 @@ and fibrant objects.
 
 ## Main results
 
-* `HomotopicalAlgebra.ModelCategory.isIso_app_of_isLeftDerivedFunctor_of_isCofibrant`,
-  `HomotopicalAlgebra.ModelCategory.isIso_app_of_isRightDerivedFunctor_of_isFibrant`.
+* `CategoryTheory.LocalizerMorphism.Derives.isIso_app_of_isLeftDerivedFunctor_of_isCofibrant`,
+  `CategoryTheory.LocalizerMorphism.Derives.isIso_app_of_isRightDerivedFunctor_of_isFibrant`.
 -/
 
 public section
 
-open CategoryTheory
+open HomotopicalAlgebra
 
-namespace HomotopicalAlgebra.ModelCategory
+namespace CategoryTheory.LocalizerMorphism.Derives
 
 variable {C H H' : Type*} [Category* C] [Category* H] [Category* H'] [ModelCategory C]
-  {L : C ⥤ H} {G : C ⥤ H'} (W : MorphismProperty C) [L.IsLocalization W]
-  [L.IsLocalization (weakEquivalences C)]
+  {L : C ⥤ H} {G : C ⥤ H'} [L.IsLocalization (weakEquivalences C)]
 
 /-- Let `L` be a localization of the model category `C` both for a class of morphisms `W` and for
 the weak equivalences, and let `G` invert the weak equivalences between cofibrant objects. If
 `(LG, α)` is a left derived functor of `G` for `W`, then `α` is invertible on the cofibrant
 objects. The class `W` can be the weak equivalences of another model structure on `C`. -/
 theorem isIso_app_of_isLeftDerivedFunctor_of_isCofibrant
-    (hG : (CofibrantObject.localizerMorphism C).Derives G) {LG : H ⥤ H'} (α : L ⋙ LG ⟶ G)
+    (hG : (CofibrantObject.localizerMorphism C).Derives G) (W : MorphismProperty C)
+    [L.IsLocalization W] {LG : H ⥤ H'} (α : L ⋙ LG ⟶ G)
     [LG.IsLeftDerivedFunctor α W] (X : C) [IsCofibrant X] : IsIso (α.app X) :=
   (hG.isLeftDerivedFunctor_iff_isIso_of_isCofibrant α).1
     ((Functor.isLeftDerivedFunctor_iff_of_isLocalization W _ α).1 ‹_›) X
@@ -56,9 +56,10 @@ the weak equivalences, and let `G` invert the weak equivalences between fibrant 
 `(RG, α)` is a right derived functor of `G` for `W`, then `α` is invertible on the fibrant
 objects. The class `W` can be the weak equivalences of another model structure on `C`. -/
 theorem isIso_app_of_isRightDerivedFunctor_of_isFibrant
-    (hG : (FibrantObject.localizerMorphism C).Derives G) {RG : H ⥤ H'} (α : G ⟶ L ⋙ RG)
+    (hG : (FibrantObject.localizerMorphism C).Derives G) (W : MorphismProperty C)
+    [L.IsLocalization W] {RG : H ⥤ H'} (α : G ⟶ L ⋙ RG)
     [RG.IsRightDerivedFunctor α W] (X : C) [IsFibrant X] : IsIso (α.app X) :=
   (hG.isRightDerivedFunctor_iff_isIso_of_isFibrant α).1
     ((Functor.isRightDerivedFunctor_iff_of_isLocalization W _ α).1 ‹_›) X
 
-end HomotopicalAlgebra.ModelCategory
+end CategoryTheory.LocalizerMorphism.Derives
