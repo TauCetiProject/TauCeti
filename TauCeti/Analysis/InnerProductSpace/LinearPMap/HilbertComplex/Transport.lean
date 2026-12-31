@@ -66,8 +66,8 @@ theorem CompactProperty.of_intertwining
   simp only [ContinuousLinearMap.id_apply] at hv hb
   have hdu (i : ℕ) : (S.symm (u i), B (d₁' ⟨u i, hu i⟩)) ∈ d₁.graph := h₁ ⟨u i, hu i⟩
   have hdv (i : ℕ) : (ε (S.symm (u i)), A.adjoint (d₀'† ⟨u i, hv i⟩)) ∈ d₀†.graph := by
-    change (T.adjoint (S (S.symm (u i))), _) ∈ _
-    rw [S.apply_symm_apply]
+    simp only [ε, T, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      S.apply_symm_apply]
     exact mem_graph_adjoint_of_intertwining hd hd' (S := T) (A := A) h₀
       (d₀'†.mem_graph ⟨u i, hv i⟩)
   let M := max ‖S.symm.toContinuousLinearMap‖ (max ‖B‖ ‖A.adjoint‖)
