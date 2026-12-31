@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FiniteIsocrystal.DecentFiber
+public import TauCeti.Algebra.Category.FiniteIsocrystal.DecentFiber.Monoidal
+public import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.LocalField
-import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # The decent fibre functor over a local field
@@ -17,6 +17,10 @@ every finite isocrystal over `Breve E`. This lets us characterize the domain of 
 decent fibre functor by scalar extension. Over the fixed field of the `r`-th power of
 arithmetic Frobenius the functor preserves and reflects exactness. For positive `r` this
 field is the degree-`r` unramified extension of `E` by `fixedFieldFrobeniusPowEquiv`.
+
+For a uniformizer `π`, given as `Fact (Irreducible π)`, the block decomposition of tensor products
+makes the domain of the functor a monoidal subcategory, and over the same fixed field the functor
+is braided monoidal.
 
 ## References
 
@@ -29,12 +33,13 @@ public section
 noncomputable section
 
 open CategoryTheory IntermediateField ValuativeRel
+open scoped MonoidalCategory
 
 universe u
 
 namespace TauCeti.MaxUnramifiedCompletion
 
-variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
+variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {π : 𝒪[E]} {r : ℕ}
 
 open FiniteIsocrystal
@@ -70,9 +75,34 @@ theorem exact_map_decentFiberFunctor_fixedField_iff (hπ : Irreducible π)
       (S.map (slopeDenominatorsDvd (frobenius E) (algebraMap E (Breve E) π) r).ι).Exact := by
   let K := fixedField (Subgroup.zpowers (frobenius E ^ r))
   have : Module.Free K (Breve E) := Module.Free.of_divisionRing K (Breve E)
+  have := Module.FaithfullyFlat.instOfNontrivialOfFree K (Breve E)
   exact exact_map_decentFiberFunctor_iff K
     ((frobenius E).commutes _) (discreteNormalization_frobenius E)
     hπ.algebraMap_breve_ne_zero (discreteNormalization_algebraMap_ne_one_of_irreducible hπ)
     (fun x hx => ⟨⟨x, (mem_fixedField_zpowers_iff _ _).2 hx⟩, rfl⟩) S
+
+/-- **Dieudonné–Manin makes the domain of the decent fibre functor monoidal.** For a uniformizer
+`π`, the isocrystals with slope denominators dividing `r` contain the unit and are closed under
+tensor products. -/
+instance [Fact (Irreducible π)] :
+    (slopeDenominatorsDvd (frobenius E) (algebraMap E (Breve E) π) r).IsMonoidal where
+  prop_unit := slopeDenominatorsDvd_tensorUnit
+  prop_tensor D D' hD hD' := by
+    have hπ := (Fact.out : Irreducible π)
+    obtain ⟨U, hU, -⟩ := existsUnique_hasBlockSlopes hπ (D ⊗ D').frobenius_injective
+    exact slopeDenominatorsDvd_tensorObj ((frobenius E).commutes _)
+      (discreteNormalization_frobenius E) hπ.algebraMap_breve_ne_zero
+      (discreteNormalization_algebraMap_ne_one_of_irreducible hπ) hD hD' hU
+
+/-- **Chen's fibre functor is a symmetric monoidal functor.** For a uniformizer `π`, the decent
+fibre functor at period `r`, with values in vector spaces over the fixed field of the `r`-th power
+of Frobenius, is braided monoidal, with the comparison maps `x ⊗ y ↦ x ⊗ y` and `k ↦ k • 1`. -/
+instance [Fact (Irreducible π)] :
+    (decentFiberFunctor (frobenius E) (algebraMap E (Breve E) π) r
+      (fixedField (Subgroup.zpowers (frobenius E ^ r)))).Braided :=
+  have hπ := (Fact.out : Irreducible π)
+  decentFiberFunctor.braided _ ((frobenius E).commutes _) (discreteNormalization_frobenius E)
+    hπ.algebraMap_breve_ne_zero (discreteNormalization_algebraMap_ne_one_of_irreducible hπ)
+    (fun x hx => ⟨⟨x, (mem_fixedField_zpowers_iff _ _).2 hx⟩, rfl⟩)
 
 end TauCeti.MaxUnramifiedCompletion
