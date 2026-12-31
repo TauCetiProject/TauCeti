@@ -24,6 +24,7 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
+import TauCeti.Order.Interval.Set.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -232,13 +233,6 @@ theorem FloerModuliSpace.mk_eq_mk_iff {u v : floerTrajectorySpace ω H J x₀ x�
     (Quotient.mk _ u : FloerModuliSpace ω H J x₀ x₁) = Quotient.mk _ v ↔
       ∃ s : ℝ, translationFlow ((1, 0) : ℝ × ℝ) s v.val = u.val :=
   Quotient.eq.trans (Flow.orbitRelOn_apply _ _)
-
-/-- The ends of a Floer trajectory differ when some action lies strictly between theirs. -/
-private theorem ne_of_mem_Ioo_contractibleLoopAction {c : ℝ}
-    (hc : c ∈ Ioo (contractibleLoopAction ω.val H x₁) (contractibleLoopAction ω.val H x₀)) :
-    x₀ ≠ x₁ := by
-  rintro rfl
-  exact (hc.1.trans hc.2).false
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
 
@@ -668,7 +662,7 @@ private theorem exists_translationFlow_eq {u : C(ℝ × ℝ, M)}
     ∃ s, contractibleLoopAction ω.val H (fun t ↦
       translationFlow ((1, 0) : ℝ × ℝ) s u (0, t)) = c := by
   have h := (IsFloerTrajectory.range_contractibleLoopAction hω hωe hH hHper hJ hJper hJt hJ₀ hu
-    (ne_of_mem_Ioo_contractibleLoopAction hc)).symm ▸ hc
+    (ne_of_mem_Ioo_apply hc)).symm ▸ hc
   simpa using h
 
 /-- **The space of Floer trajectories is a product.** For a value `c` strictly between the actions
@@ -679,8 +673,7 @@ noncomputable def floerTrajectorySpaceHomeomorphProd :
       {u | contractibleLoopAction ω.val H (fun t ↦ u (0, t)) = c}) :=
   Flow.homeomorphProdLevelSlice isInvariant_translationFlow_floerTrajectorySpace
     (continuousOn_contractibleLoopAction_floerTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀ 0)
-    (fun _ hu ↦ strictAnti_translationFlow hω hωe hH hJ hJt
-      (ne_of_mem_Ioo_contractibleLoopAction hc) hu)
+    (fun _ hu ↦ strictAnti_translationFlow hω hωe hH hJ hJt (ne_of_mem_Ioo_apply hc) hu)
     (fun _ hu ↦ exists_translationFlow_eq hω hωe hH hHper hJ hJper hJt hJ₀ hc hu)
 
 /-- The inverse of `floerTrajectorySpaceHomeomorphProd` translates a trajectory of the level slice
@@ -732,8 +725,7 @@ noncomputable def floerModuliSpaceHomeomorph :
       {u | contractibleLoopAction ω.val H (fun t ↦ u (0, t)) = c}) :=
   Flow.orbitQuotientHomeomorphLevelSlice isInvariant_translationFlow_floerTrajectorySpace
     (continuousOn_contractibleLoopAction_floerTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀ 0)
-    (fun _ hu ↦ strictAnti_translationFlow hω hωe hH hJ hJt
-      (ne_of_mem_Ioo_contractibleLoopAction hc) hu)
+    (fun _ hu ↦ strictAnti_translationFlow hω hωe hH hJ hJt (ne_of_mem_Ioo_apply hc) hu)
     (fun _ hu ↦ exists_translationFlow_eq hω hωe hH hHper hJ hJper hJt hJ₀ hc hu)
 
 /-- The inverse of `floerModuliSpaceHomeomorph` sends a trajectory of the level slice to its
@@ -801,8 +793,8 @@ theorem exists_tendsto_translationFlow_of_contractibleLoopAction_eq {y₀ y₁ :
   -- The translates cross the level at times that depend continuously on the point of `S`.
   have hanti : ∀ u ∈ S, StrictAnti fun s ↦ f (translationFlow ((1, 0) : ℝ × ℝ) s u) :=
     fun u hu ↦ hu.elim
-      (strictAnti_translationFlow hω hωe hH hJ hJt (ne_of_mem_Ioo_contractibleLoopAction hc))
-      (strictAnti_translationFlow hω hωe hH hJ hJt (ne_of_mem_Ioo_contractibleLoopAction hc'))
+      (strictAnti_translationFlow hω hωe hH hJ hJt (ne_of_mem_Ioo_apply hc))
+      (strictAnti_translationFlow hω hωe hH hJ hJt (ne_of_mem_Ioo_apply hc'))
   have hex : ∀ u ∈ S, ∃ s, f (translationFlow ((1, 0) : ℝ × ℝ) s u) = c := fun u hu ↦ hu.elim
     (exists_translationFlow_eq hω hωe hH hHper hJ hJper hJt hJ₀ hc)
     (exists_translationFlow_eq hω hωe hH hHper hJ hJper hJt hJ₀ hc')

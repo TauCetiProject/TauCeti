@@ -14,6 +14,7 @@ import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact.Breaking
 import TauCeti.Geometry.Symplectic.Floer.UniqueContinuation.Stationary
+import TauCeti.Order.Interval.Set.Basic
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -317,13 +318,6 @@ private theorem strictAnti_translationFlow {u : C(ℝ × ℝ, M)}
   have hu := mem_freeLoopFloerTrajectorySpace.1 hu
   simpa using hu.strictAnti_exactLoopAction hω hα hH hJ hJt (hu.exists_apply_ne hne)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] hω hα hQ hH hJ hJt huQ in
-/-- The ends of a Floer trajectory differ when some action lies strictly between theirs. -/
-private theorem ne_of_mem_Ioo_exactLoopAction
-    (hc : c ∈ Ioo (exactLoopAction α.val H x₁) (exactLoopAction α.val H x₀)) : x₀ ≠ x₁ := by
-  rintro rfl
-  exact (hc.1.trans hc.2).false
-
 omit hQ huQ in
 include hc in
 /-- Every orbit of the translation flow meets the level `c`. -/
@@ -332,7 +326,7 @@ private theorem exists_translationFlow_eq {u : C(ℝ × ℝ, M)}
     ∃ s, exactLoopAction α.val H (fun t ↦
       translationFlow ((1, 0) : ℝ × ℝ) s u (0, t)) = c := by
   have hu := mem_freeLoopFloerTrajectorySpace.1 hu
-  have h := (hu.range_exactLoopAction hω hα hH hJ hJt (ne_of_mem_Ioo_exactLoopAction hc)).symm ▸ hc
+  have h := (hu.range_exactLoopAction hω hα hH hJ hJt (ne_of_mem_Ioo_apply hc)).symm ▸ hc
   simpa using h
 
 /-- **The space of Floer trajectories is a product.** For a value `c` strictly between the actions
@@ -343,7 +337,7 @@ noncomputable def freeLoopFloerTrajectorySpaceHomeomorphProd :
       {u | exactLoopAction α.val H (fun t ↦ u (0, t)) = c}) :=
   Flow.homeomorphProdLevelSlice isInvariant_translationFlow_freeLoopFloerTrajectorySpace
     (continuousOn_exactLoopAction_freeLoopFloerTrajectorySpace hω hα hQ hH hJ hJt huQ 0)
-    (fun _ hu ↦ strictAnti_translationFlow hω hα hH hJ hJt (ne_of_mem_Ioo_exactLoopAction hc) hu)
+    (fun _ hu ↦ strictAnti_translationFlow hω hα hH hJ hJt (ne_of_mem_Ioo_apply hc) hu)
     (fun _ hu ↦ exists_translationFlow_eq hω hα hH hJ hJt hc hu)
 
 /-- The inverse of `freeLoopFloerTrajectorySpaceHomeomorphProd` translates a trajectory of the level
@@ -397,7 +391,7 @@ noncomputable def freeLoopFloerModuliSpaceHomeomorph :
       {u | exactLoopAction α.val H (fun t ↦ u (0, t)) = c}) :=
   Flow.orbitQuotientHomeomorphLevelSlice isInvariant_translationFlow_freeLoopFloerTrajectorySpace
     (continuousOn_exactLoopAction_freeLoopFloerTrajectorySpace hω hα hQ hH hJ hJt huQ 0)
-    (fun _ hu ↦ strictAnti_translationFlow hω hα hH hJ hJt (ne_of_mem_Ioo_exactLoopAction hc) hu)
+    (fun _ hu ↦ strictAnti_translationFlow hω hα hH hJ hJt (ne_of_mem_Ioo_apply hc) hu)
     (fun _ hu ↦ exists_translationFlow_eq hω hα hH hJ hJt hc hu)
 
 /-- The inverse of `freeLoopFloerModuliSpaceHomeomorph` sends a trajectory of the level slice to its

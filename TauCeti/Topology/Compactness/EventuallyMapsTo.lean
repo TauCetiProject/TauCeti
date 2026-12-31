@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Compactness.LocallyCompact
+import Mathlib.Topology.Sets.Compacts
+import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Constructions.SumProd
 
 /-!
 # Families converging on a compact set eventually map it into a compact set
@@ -21,7 +24,7 @@ For a single point and a locally compact target, see
 
 public section
 
-open Filter Set Topology
+open Filter Set Topology TopologicalSpace
 
 variable {κ Z A : Type*} [TopologicalSpace Z] [TopologicalSpace A] {l : Filter κ}
 
@@ -32,11 +35,11 @@ theorem IsCompact.exists_isCompact_eventually_mapsTo [WeaklyLocallyCompactSpace 
     (hK : IsCompact K) {g : κ → Z → A} {a : Z → A}
     (hg : ∀ z ∈ K, Tendsto (fun x : κ × Z ↦ g x.1 x.2) (l ×ˢ 𝓝 z) (𝓝 (a z))) :
     ∃ B, IsCompact B ∧ ∀ᶠ i in l, MapsTo (g i) K B := by
-  choose B hB hBa using fun z ↦ exists_compact_mem_nhds (a z)
-  -- Near each `z ∈ K` and along `l`, the maps have values in a compact neighbourhood of `a z`.
-  choose O hO V hV hOV using fun z (hz : z ∈ K) ↦ mem_prod_iff.1 (hg z hz (hBa z))
-  obtain ⟨F, hF⟩ := hK.elim_nhds_subcover' V hV
-  refine ⟨⋃ z ∈ F, B z, F.isCompact_biUnion fun z _ ↦ hB z, ?_⟩
-  filter_upwards [(biInter_finset_mem F).2 fun z _ ↦ hO z z.property] with i hi w hw
-  obtain ⟨z, hzF, hwV⟩ := mem_iUnion₂.1 (hF hw)
-  exact mem_iUnion₂.2 ⟨z, hzF, hOV z z.property (mk_mem_prod (mem_iInter₂.1 hi z hzF) hwV)⟩
+  -- The bound is an upper bound of the compact sets `{g i z}`, ordered by inclusion.
+  obtain ⟨B, hB⟩ := hK.exists_eventually_forall_le_of_forall (l := l)
+    (g := fun i z ↦ ({g i z} : Compacts A)) fun z hz ↦ by
+      obtain ⟨B, hB, hBa⟩ := exists_compact_mem_nhds (a z)
+      obtain ⟨O, hO, hzO, h⟩ := (hg z hz).exists_isOpen_eventually_mapsTo hBa
+      exact ⟨O, mem_nhdsWithin_of_mem_nhds (hO.mem_nhds hzO), ⟨B, hB⟩,
+        h.mono fun i hi w hw ↦ Compacts.singleton_le_iff.2 (hi hw)⟩
+  exact ⟨B, B.isCompact, hB.mono fun i hi z hz ↦ Compacts.singleton_le_iff.1 (hi z hz)⟩
