@@ -66,7 +66,7 @@ Fano's inequality.
 * `MeasureTheory.Measure.mem_klBin_domain_of_absolutelyContinuous`: for probability measures
   `μ ≪ ν` and any set `s`, the pair `(μ.real s, ν.real s)` lies in the domain of joint
   convexity of `klBin`.
-* `TauCeti.ofReal_klBin_le_klDiv_bernoulliMeasure`: `klBin p q` is at most the divergence of
+* `MeasurableSet.ofReal_klBin_le_klDiv_bernoulliMeasure`: `klBin p q` is at most the divergence of
   `Ber(x, y, p)` from `Ber(x, y, q)` when some measurable set contains `x` but not `y`, for all
   `p, q ∈ [0, 1]`.
 * `TauCeti.klDiv_bernoulliMeasure_le_iff`: the Donsker–Varadhan formula for Bernoulli laws on
@@ -75,7 +75,7 @@ Fano's inequality.
 * `MeasureTheory.Measure.klDiv_bernoulliMeasure_le_klDiv_of_eq_integral`,
   `MeasureTheory.Measure.ofReal_klBin_integral_le_klDiv`: data processing to the mean of a function
   with values in `[0, 1]`.
-* `TauCeti.klDiv_bernoulliMeasure_le_of_isGLB`: a bound on the divergences of `Ber (a i)` from
+* `IsGLB.klDiv_bernoulliMeasure_le`: a bound on the divergences of `Ber (a i)` from
   `Ber (b i)` passes to the greatest lower bounds of `a` and of `b`, taken separately.
 
 ## References
@@ -319,8 +319,8 @@ theorem klDiv_bernoulliMeasure {x y : X} {s : Set X} (hs : MeasurableSet s) (hx 
 `ℝ≥0∞`, is at most the divergence of `Ber(x, y, p)` from `Ber(x, y, q)`, for all `p, q ∈ [0, 1]`.
 By `TauCeti.klDiv_bernoulliMeasure` this is an equality for `q ∈ (0, 1)`; for `q ∈ {0, 1}` the left
 side is `0`. -/
-theorem ofReal_klBin_le_klDiv_bernoulliMeasure {x y : X} {s : Set X} (hs : MeasurableSet s)
-    (hx : x ∈ s) (hy : y ∉ s) (p q : I) :
+theorem _root_.MeasurableSet.ofReal_klBin_le_klDiv_bernoulliMeasure {x y : X} {s : Set X}
+    (hs : MeasurableSet s) (hx : x ∈ s) (hy : y ∉ s) (p q : I) :
     ENNReal.ofReal (klBin p q) ≤ klDiv (bernoulliMeasure x y p) (bernoulliMeasure x y q) := by
   by_cases hq : (q : ℝ) = 0 ∨ (q : ℝ) = 1
   · simp [ENNReal.ofReal_of_nonpos (klBin_nonpos_of_eq_zero_or_one p.property hq)]
@@ -392,7 +392,7 @@ theorem _root_.MeasureTheory.Measure.klDiv_bernoulliMeasure_le_klDiv_of_eq_integ
 /-- If the divergence of `Ber (a i)` from `Ber (b i)` is at most `c` for every `i`, then so is the
 divergence of `Ber p` from `Ber q`, for the greatest lower bounds `p` of `a` and `q` of `b`. The two
 bounds are taken separately: they need not be approached along the same indices. -/
-theorem klDiv_bernoulliMeasure_le_of_isGLB {ι : Sort*} {a b : ι → I} {p q : I} {c : ℝ≥0∞}
+theorem _root_.IsGLB.klDiv_bernoulliMeasure_le {ι : Sort*} {a b : ι → I} {p q : I} {c : ℝ≥0∞}
     (hp : IsGLB (range fun i ↦ (a i : ℝ)) p) (hq : IsGLB (range fun i ↦ (b i : ℝ)) q)
     (h : ∀ i, klDiv (bernoulliMeasure true false (a i)) (bernoulliMeasure true false (b i)) ≤ c) :
     klDiv (bernoulliMeasure true false p) (bernoulliMeasure true false q) ≤ c := by
@@ -552,7 +552,7 @@ theorem ofReal_klBin_le_klDiv {X : Type*} [MeasurableSpace X] (P Q : Measure X)
   have hmeas : Measurable (H.indicator (1 : X → ℝ)) := measurable_one.indicator hH
   have hle := klDiv_map_le (μ := P) (ν := Q) hmeas
   rw [hlaw P, hlaw Q] at hle
-  exact (ofReal_klBin_le_klDiv_bernoulliMeasure (measurableSet_singleton (1 : ℝ)) rfl
+  exact ((measurableSet_singleton (1 : ℝ)).ofReal_klBin_le_klDiv_bernoulliMeasure rfl
     (by norm_num) ⟨P.real H, _⟩ ⟨Q.real H, _⟩).trans hle
 
 /-- **Data processing to the mean of a `[0, 1]`-valued function**, for the binary divergence:
@@ -571,7 +571,7 @@ theorem ofReal_klBin_integral_le_klDiv {X : Type*} [MeasurableSpace X] (P Q : Me
   have hmem (R : Measure X) [IsProbabilityMeasure R] (hR : R ≪ Q) : ∫ x, g x ∂R ∈ I :=
     (convex_Icc (0 : ℝ) 1).integral_mem isClosed_Icc (hR.ae_le h01)
       (.of_mem_Icc 0 1 (hg.mono_ac hR) (hR.ae_le h01))
-  exact (ofReal_klBin_le_klDiv_bernoulliMeasure (measurableSet_singleton true) rfl (by simp)
+  exact ((measurableSet_singleton true).ofReal_klBin_le_klDiv_bernoulliMeasure rfl (by simp)
     ⟨_, hmem P hac⟩ ⟨_, hmem Q .rfl⟩).trans
     (P.klDiv_bernoulliMeasure_le_klDiv_of_eq_integral Q hg h01 rfl rfl true false)
 

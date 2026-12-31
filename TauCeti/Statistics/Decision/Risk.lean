@@ -14,21 +14,26 @@ import Mathlib.Probability.Decision.Risk.Basic
 # Average risks as integrals, and risks for bounded losses
 
 A prior `π` and an experiment `P : Kernel Θ X` determine the joint law `π ⊗ₘ P` of the parameter and
-the observation. The average risk of an estimator is the integral of its expected loss for this
-joint law. For a bounded loss the risks are finite, and the real Bayes risk is the greatest lower
-bound of the real average risks of the estimators.
+the observation. For a jointly measurable loss, the average risk of an estimator is the integral of
+its conditional expected loss for this joint law. For a bounded loss, a finite kernel `P` and a
+finite prior, the average risks are finite. If moreover the action space is nonempty, the Bayes risk
+is finite, and its real value is the greatest lower bound of the real average risks of the
+estimators. If the action space is empty and the observation space is not, there is no estimator and
+the Bayes risk is `∞`.
 
 ## Main statements
 
-* `TauCeti.avgRisk_eq_lintegral_compProd`: the average risk is an integral for the joint law.
+* `Measurable.avgRisk_eq_lintegral_compProd`: for a jointly measurable loss, the average risk is an
+  integral for the joint law.
 * `TauCeti.toReal_avgRisk_mem_unitInterval`, `TauCeti.toReal_bayesRisk_mem_unitInterval`: for a loss
-  bounded by `1`, average risks and Bayes risks lie in `[0, 1]`.
-* `TauCeti.isGLB_range_toReal_avgRisk`: for a bounded loss, the real Bayes risk is the greatest
-  lower bound of the real average risks.
+  bounded by `1`, a Markov kernel `P` and a probability prior, the real numbers
+  `(avgRisk ℓ P κ π).toReal` and `(bayesRisk ℓ P π).toReal` lie in `[0, 1]`.
+* `TauCeti.isGLB_range_toReal_avgRisk`: for a bounded loss and a nonempty action space, the real
+  Bayes risk is the greatest lower bound of the real average risks.
 
 ## Provenance
 
-`measurable_lintegral_loss` and `avgRisk_eq_lintegral_compProd` are adapted from Statlib
+`Measurable.lintegral_loss` and `Measurable.avgRisk_eq_lintegral_compProd` are adapted from Statlib
 (https://github.com/stat-lib/statlib), commit `8c95743db43600d829d675bf3f8675be65e1ef10`,
 Apache 2.0, Copyright (c) 2026 Rémy Degenne, file
 `Statlib/ForMathlib/Probability/Decision/Risk/Basic.lean` by Rémy Degenne.
@@ -46,34 +51,37 @@ variable {Θ X Y : Type*} [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSp
 
 /-! ### Average risks as integrals for the joint law -/
 
-/-- The expected loss `∫⁻ y, ℓ θ y ∂κ x` of an estimator `κ` is a measurable function of the
-parameter `θ` and the observation `x`. -/
-theorem measurable_lintegral_loss (hℓ : Measurable (uncurry ℓ)) (κ : Kernel X Y)
+/-- If the loss `ℓ` is jointly measurable, the conditional expected loss `∫⁻ y, ℓ θ y ∂κ x` of an
+estimator `κ` is a measurable function of the parameter `θ` and the observation `x`. -/
+theorem _root_.Measurable.lintegral_loss (hℓ : Measurable (uncurry ℓ)) (κ : Kernel X Y)
     [IsSFiniteKernel κ] : Measurable fun z : Θ × X ↦ ∫⁻ y, ℓ z.1 y ∂κ z.2 := by
   simpa [Kernel.prodMkLeft_apply] using
     (hℓ.comp (measurable_fst.fst.prodMk measurable_snd)).lintegral_kernel_prod_right'
       (κ := Kernel.prodMkLeft Θ κ)
 
-/-- The average risk of an estimator is the integral of its expected loss for the joint law
-`π ⊗ₘ P` of the parameter and the observation. -/
-theorem avgRisk_eq_lintegral_compProd (hℓ : Measurable (uncurry ℓ)) (P : Kernel Θ X)
-    [IsSFiniteKernel P] (κ : Kernel X Y) [IsSFiniteKernel κ] (π : Measure Θ) [SFinite π] :
+/-- If the loss is jointly measurable, the average risk of an estimator is the integral of its
+conditional expected loss for the joint law `π ⊗ₘ P` of the parameter and the observation. -/
+theorem _root_.Measurable.avgRisk_eq_lintegral_compProd (hℓ : Measurable (uncurry ℓ))
+    (P : Kernel Θ X) [IsSFiniteKernel P] (κ : Kernel X Y) [IsSFiniteKernel κ]
+    (π : Measure Θ) [SFinite π] :
     avgRisk ℓ P κ π = ∫⁻ z, ∫⁻ y, ℓ z.1 y ∂κ z.2 ∂(π ⊗ₘ P) := by
-  rw [avgRisk, Measure.lintegral_compProd (measurable_lintegral_loss hℓ κ)]
+  rw [avgRisk, Measure.lintegral_compProd (hℓ.lintegral_loss κ)]
   congr with θ
   rw [Kernel.lintegral_comp _ _ _ hℓ.of_uncurry_left]
 
 /-! ### Bounded losses -/
 
-/-- For a loss bounded by `1`, the average risk of an estimator lies in `[0, 1]`. -/
+/-- For a loss bounded by `1`, the real average risk `(avgRisk ℓ P κ π).toReal` of an estimator lies
+in `[0, 1]`. -/
 theorem toReal_avgRisk_mem_unitInterval (hℓ1 : ∀ θ y, ℓ θ y ≤ 1) (P : Kernel Θ X)
     [IsMarkovKernel P] (κ : Kernel X Y) [IsMarkovKernel κ] (π : Measure Θ)
     [IsProbabilityMeasure π] : (avgRisk ℓ P κ π).toReal ∈ I :=
   ⟨ENNReal.toReal_nonneg, ENNReal.toReal_mono ENNReal.one_ne_top
     (avgRisk_le_mul P κ π (C := 1) (by simpa))⟩
 
-/-- For a loss bounded by `1`, the Bayes risk lies in `[0, 1]`. If `Y` is empty the Bayes risk is
-`∞` or `0`, and its real value is `0`. -/
+/-- For a loss bounded by `1`, the real number `(bayesRisk ℓ P π).toReal` lies in `[0, 1]`. The
+action space `Y` may be empty: then the Bayes risk is `∞`, or `0` if `X` is also empty, and its real
+value is `0`. -/
 theorem toReal_bayesRisk_mem_unitInterval (hℓ1 : ∀ θ y, ℓ θ y ≤ 1) (P : Kernel Θ X)
     [IsMarkovKernel P] (π : Measure Θ) [IsProbabilityMeasure π] :
     (bayesRisk ℓ P π).toReal ∈ I := by
@@ -82,8 +90,9 @@ theorem toReal_bayesRisk_mem_unitInterval (hℓ1 : ∀ θ y, ℓ θ y ≤ 1) (P 
   exact ⟨ENNReal.toReal_nonneg, ENNReal.toReal_mono ENNReal.one_ne_top
     (bayesRisk_le_mul P π (C := 1) (by simpa))⟩
 
-/-- For a bounded loss, a finite kernel and a finite prior, the real Bayes risk is the greatest
-lower bound of the real average risks of the estimators. No estimator need attain it. -/
+/-- For a nonempty action space, a bounded loss, a finite kernel and a finite prior, the real Bayes
+risk is the greatest lower bound of the real average risks of the estimators. No estimator need
+attain it. -/
 theorem isGLB_range_toReal_avgRisk [Nonempty Y] {C : ℝ≥0} (hℓC : ∀ θ y, ℓ θ y ≤ C)
     (P : Kernel Θ X) [IsFiniteKernel P] (π : Measure Θ) [IsFiniteMeasure π] :
     IsGLB (range fun κ : {κ : Kernel X Y // IsMarkovKernel κ} ↦ (avgRisk ℓ P κ π).toReal)

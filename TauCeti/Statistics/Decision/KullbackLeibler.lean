@@ -27,10 +27,12 @@ where `klBin` is the binary relative entropy. The chain rule
 `InformationTheory.klDiv_compProd_eq_add` writes the right side as
 `klDiv π ξ + klDiv (π ⊗ₘ Q) (π ⊗ₘ P)`.
 
-The loss of one estimator is a `[0, 1]`-valued function of the parameter and the observation, whose
-means under the two joint laws are its two average risks, so its average risks satisfy this bound by
-data processing. No Bayes estimator need exist. It is enough to bound the two infima over the
-estimators separately, by `TauCeti.klDiv_bernoulliMeasure_le_of_isGLB`.
+An estimator is a Markov kernel `κ` from observations to actions, so its loss may also depend on the
+sampled action. Its conditional expected loss `∫⁻ y, ℓ θ y ∂κ x`, given the parameter `θ` and the
+observation `x`, is a `[0, 1]`-valued function of `(θ, x)`, whose means under the two joint laws are
+the two average risks of `κ`, so these satisfy the bound by data processing. No Bayes estimator need
+exist. It is enough to bound the two infima over the estimators separately, by
+`IsGLB.klDiv_bernoulliMeasure_le`.
 
 Now compare an arbitrary experiment `P` with the constant experiment `Kernel.const Θ ζ` of law `ζ`,
 under the same prior `π`. The observation of the constant experiment says nothing about the
@@ -46,9 +48,10 @@ and the 0–1 loss, `1 - R₀` is `1 / M`, and this is the classical inequality,
 
 ## Main statements
 
-* `TauCeti.klDiv_bernoulliMeasure_avgRisk_le`, `TauCeti.klDiv_bernoulliMeasure_bayesRisk_le`: the
-  relative entropy of the Bernoulli laws whose parameters are the average risks of an estimator, or
-  the Bayes risks, is at most that of the joint laws.
+* `Measurable.klDiv_bernoulliMeasure_avgRisk_le`,
+  `Measurable.klDiv_bernoulliMeasure_bayesRisk_le`: the relative entropy of the Bernoulli laws whose
+  parameters are the average risks of an estimator, or the Bayes risks, is at most that of the joint
+  laws.
 * `MeasureTheory.Measure.ofReal_klBin_avgRisk_le_klDiv`,
   `MeasureTheory.Measure.ofReal_klBin_bayesRisk_le_klDiv`: the same bounds for the binary relative
   entropy `klBin`.
@@ -97,29 +100,29 @@ variable {π ξ : Measure Θ} [IsProbabilityMeasure π] [IsProbabilityMeasure ξ
 /-- **Average risks and relative entropy.** For a loss bounded by `1` and an estimator `κ`, let `p`
 be its average risk for the experiment `Q` and the prior `π`, and `q` that for `P` and `ξ`. The
 divergence of `Ber p` from `Ber q` is at most that of the joint law `π ⊗ₘ Q` from `ξ ⊗ₘ P`. -/
-theorem klDiv_bernoulliMeasure_avgRisk_le (hℓ : Measurable (uncurry ℓ)) (hℓ1 : ∀ θ y, ℓ θ y ≤ 1)
-    (κ : Kernel X Y) [IsMarkovKernel κ] {p q : I} (hp : (p : ℝ) = (avgRisk ℓ Q κ π).toReal)
-    (hq : (q : ℝ) = (avgRisk ℓ P κ ξ).toReal) :
+theorem _root_.Measurable.klDiv_bernoulliMeasure_avgRisk_le
+    (hℓ : Measurable (uncurry ℓ)) (hℓ1 : ∀ θ y, ℓ θ y ≤ 1) (κ : Kernel X Y) [IsMarkovKernel κ]
+    {p q : I} (hp : (p : ℝ) = (avgRisk ℓ Q κ π).toReal) (hq : (q : ℝ) = (avgRisk ℓ P κ ξ).toReal) :
     klDiv (bernoulliMeasure true false p) (bernoulliMeasure true false q) ≤
       klDiv (π ⊗ₘ Q) (ξ ⊗ₘ P) := by
   have hle (z : Θ × X) : ∫⁻ y, ℓ z.1 y ∂κ z.2 ≤ 1 := lintegral_le_const (ae_of_all _ (hℓ1 z.1))
-  have hmeas := measurable_lintegral_loss hℓ κ
+  have hmeas := hℓ.lintegral_loss κ
   have hrisk (ρ : Measure Θ) [IsProbabilityMeasure ρ] (R : Kernel Θ X) [IsMarkovKernel R] :
       (avgRisk ℓ R κ ρ).toReal = ∫ z, (∫⁻ y, ℓ z.1 y ∂κ z.2).toReal ∂(ρ ⊗ₘ R) := by
-    rw [avgRisk_eq_lintegral_compProd hℓ, integral_toReal hmeas.aemeasurable
+    rw [hℓ.avgRisk_eq_lintegral_compProd, integral_toReal hmeas.aemeasurable
       (ae_of_all _ fun z ↦ (hle z).trans_lt ENNReal.one_lt_top)]
   exact Measure.klDiv_bernoulliMeasure_le_klDiv_of_eq_integral _ _
     hmeas.ennreal_toReal.aemeasurable
     (ae_of_all _ fun z ↦ ⟨ENNReal.toReal_nonneg, ENNReal.toReal_mono ENNReal.one_ne_top (hle z)⟩)
     (hp.trans (hrisk π Q)) (hq.trans (hrisk ξ P)) true false
 
-/-- **Bayes risks and relative entropy.** For a loss bounded by `1`, let `p` be the Bayes risk for
-the experiment `Q` and the prior `π`, and `q` that for `P` and `ξ`. The divergence of `Ber p` from
-`Ber q` is at most that of the joint law `π ⊗ₘ Q` from `ξ ⊗ₘ P`. In particular, if the divergence of
-the joint laws is finite and `q = 0`, then `p = 0`. -/
-theorem klDiv_bernoulliMeasure_bayesRisk_le (hℓ : Measurable (uncurry ℓ))
-    (hℓ1 : ∀ θ y, ℓ θ y ≤ 1) {p q : I} (hp : (p : ℝ) = (bayesRisk ℓ Q π).toReal)
-    (hq : (q : ℝ) = (bayesRisk ℓ P ξ).toReal) :
+/-- **Bayes risks and relative entropy.** For a loss bounded by `1`, let `p` be the real Bayes
+risk for the experiment `Q` and the prior `π`, and `q` that for `P` and `ξ`. The divergence of
+`Ber p` from `Ber q` is at most that of the joint law `π ⊗ₘ Q` from `ξ ⊗ₘ P`. In particular, if the
+divergence of the joint laws is finite and `q = 0`, then `p = 0`. -/
+theorem _root_.Measurable.klDiv_bernoulliMeasure_bayesRisk_le
+    (hℓ : Measurable (uncurry ℓ)) (hℓ1 : ∀ θ y, ℓ θ y ≤ 1) {p q : I}
+    (hp : (p : ℝ) = (bayesRisk ℓ Q π).toReal) (hq : (q : ℝ) = (bayesRisk ℓ P ξ).toReal) :
     klDiv (bernoulliMeasure true false p) (bernoulliMeasure true false q) ≤
       klDiv (π ⊗ₘ Q) (ξ ⊗ₘ P) := by
   rcases isEmpty_or_nonempty Y with hY | hY
@@ -129,7 +132,7 @@ theorem klDiv_bernoulliMeasure_bayesRisk_le (hℓ : Measurable (uncurry ℓ))
       rw [hp, hq]
       rcases isEmpty_or_nonempty X with hX | hX <;> simp
     simp [hpq]
-  refine klDiv_bernoulliMeasure_le_of_isGLB
+  refine IsGLB.klDiv_bernoulliMeasure_le
     (a := fun κ : {κ : Kernel X Y // IsMarkovKernel κ} ↦
       ⟨_, have := κ.property; toReal_avgRisk_mem_unitInterval hℓ1 Q κ.val π⟩)
     (b := fun κ : {κ : Kernel X Y // IsMarkovKernel κ} ↦
@@ -137,7 +140,7 @@ theorem klDiv_bernoulliMeasure_bayesRisk_le (hℓ : Measurable (uncurry ℓ))
     (hp ▸ isGLB_range_toReal_avgRisk (C := 1) (by simpa) Q π)
     (hq ▸ isGLB_range_toReal_avgRisk (C := 1) (by simpa) P ξ) fun κ ↦ ?_
   have := κ.property
-  exact klDiv_bernoulliMeasure_avgRisk_le hℓ hℓ1 κ.val rfl rfl
+  exact hℓ.klDiv_bernoulliMeasure_avgRisk_le hℓ1 κ.val rfl rfl
 
 variable (π ξ P Q)
 
@@ -148,23 +151,23 @@ theorem _root_.MeasureTheory.Measure.ofReal_klBin_avgRisk_le_klDiv
     (hℓ : Measurable (uncurry ℓ)) (hℓ1 : ∀ θ y, ℓ θ y ≤ 1) (κ : Kernel X Y) [IsMarkovKernel κ] :
     ENNReal.ofReal (klBin (avgRisk ℓ Q κ π).toReal (avgRisk ℓ P κ ξ).toReal) ≤
       klDiv (π ⊗ₘ Q) (ξ ⊗ₘ P) :=
-  (ofReal_klBin_le_klDiv_bernoulliMeasure (measurableSet_singleton true) rfl (by simp)
+  ((measurableSet_singleton true).ofReal_klBin_le_klDiv_bernoulliMeasure rfl (by simp)
     ⟨_, toReal_avgRisk_mem_unitInterval hℓ1 Q κ π⟩
     ⟨_, toReal_avgRisk_mem_unitInterval hℓ1 P κ ξ⟩).trans
-    (klDiv_bernoulliMeasure_avgRisk_le hℓ hℓ1 κ rfl rfl)
+    (hℓ.klDiv_bernoulliMeasure_avgRisk_le hℓ1 κ rfl rfl)
 
 /-- **Lower bound on Bayes risks.** For a loss bounded by `1`, the binary relative entropy of the
 Bayes risk for the experiment `Q` and the prior `π` from that for `P` and `ξ` is at most the
 relative entropy of the joint law `π ⊗ₘ Q` from `ξ ⊗ₘ P`. If the second Bayes risk is `0` or `1` the
-left side is `0`, and `TauCeti.klDiv_bernoulliMeasure_bayesRisk_le` says more. -/
+left side is `0`, and `Measurable.klDiv_bernoulliMeasure_bayesRisk_le` says more. -/
 theorem _root_.MeasureTheory.Measure.ofReal_klBin_bayesRisk_le_klDiv
     (hℓ : Measurable (uncurry ℓ)) (hℓ1 : ∀ θ y, ℓ θ y ≤ 1) :
     ENNReal.ofReal (klBin (bayesRisk ℓ Q π).toReal (bayesRisk ℓ P ξ).toReal) ≤
       klDiv (π ⊗ₘ Q) (ξ ⊗ₘ P) :=
-  (ofReal_klBin_le_klDiv_bernoulliMeasure (measurableSet_singleton true) rfl (by simp)
+  ((measurableSet_singleton true).ofReal_klBin_le_klDiv_bernoulliMeasure rfl (by simp)
     ⟨_, toReal_bayesRisk_mem_unitInterval hℓ1 Q π⟩
     ⟨_, toReal_bayesRisk_mem_unitInterval hℓ1 P ξ⟩).trans
-    (klDiv_bernoulliMeasure_bayesRisk_le hℓ hℓ1 rfl rfl)
+    (hℓ.klDiv_bernoulliMeasure_bayesRisk_le hℓ1 rfl rfl)
 
 end Comparison
 
