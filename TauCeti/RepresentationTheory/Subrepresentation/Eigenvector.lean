@@ -182,8 +182,6 @@ theorem isSemisimpleRepresentation_of_span_eq_top {S : Set V}
   rw [toSubmodule_lineSubrepresentation]
   exact Submodule.mem_span_singleton_self v
 
-/-! ### Eigenbases of semisimple representations of commutative monoids -/
-
 /-! ### Eigenvalues of one operator -/
 
 omit ρ in
@@ -219,6 +217,8 @@ theorem hasEigenvalue_iff_exists_isIrreducible {ρ : Representation k G V}
     refine End.hasEigenvalue_of_hasEigenvector (x := (v : V))
       ⟨End.mem_eigenspace_iff.2 ?_, fun h0 ↦ hv.2 (Subtype.ext h0)⟩
     simpa using congrArg Subtype.val hv.apply_eq_smul
+
+/-! ### Eigenbases of semisimple representations of commutative monoids -/
 
 variable [IsMulCommutative G] [IsAlgClosed k] [FiniteDimensional k V]
 

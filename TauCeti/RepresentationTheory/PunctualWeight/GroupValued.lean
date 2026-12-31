@@ -17,7 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Eigenvalue
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Eigenvalue
 import TauCeti.RepresentationTheory.PunctualWeight.Iota
-import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.IntegralWeight
+import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Semisimplification
 
 /-!
 # Punctual `ι`-weights of a group-valued parameter
@@ -41,9 +41,10 @@ which may be ramified, and suppose that the local parameter `D` of `σ` at this 
 a constituent of weight `β` have `ι`-weights in `β + ℤ`. Then `σ (Φ x)` has integral `ι`-weights on
 `M` for every `x`. In terms of the real part `ν` of `σ (Φ x)`, this says that `2 ν` takes
 integral values at the weights of `M`. We only assume that `D` takes values in the target `J₁` of an
-isogeny from `J` to `J₁` and that `D` has the image of `σ φ` as its value at some `w`. For the
-identity of `J` this is the statement about `σ` itself, and in general it applies to the lifts of a
-parameter through an isogeny.
+isogeny from `J` to `J₁` and that the image of `σ φ` in `J₁` has, up to conjugation, the semisimple
+part of the value of `D` at some `w`. So `D` may be the semisimplification of the local parameter of
+`σ`. For the identity of `J` this is the statement about `σ` itself, and in general it applies to
+the lifts of a parameter through an isogeny.
 
 **An unramified tempered place.** If `σ (Φ x₀)` has `ι`-weight zero on a faithful representation for
 one `x₀`, then the real part of `σ (Φ x)` vanishes for every `x`.
@@ -80,19 +81,22 @@ variable {k : Type u} [Field k] [IsAlgClosed k] {G X : Type*} {ι : k →+* ℂ}
 namespace TauCeti.GroupWeilDeligneParameter.IsTempered
 
 variable [Monoid G] {H₁ H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H₁]
-  {σ : G →* WithConv (H →ₐ[k] k)} {q : ℕ} {φ : G} {e : ℕ+} {W : Type*} [Group W]
-  [TopologicalSpace W] {deg : W →* Multiplicative ℤ}
-  {D : GroupWeilDeligneParameter k W H₁ deg (q ^ (e : ℕ))} {f : H₁ ⟶ H} {w : W}
+  {σ : G →* WithConv (H →ₐ[k] k)} {q : ℕ} {φ : G} {e : ℕ+} {M : Type u} [AddCommGroup M]
+  [Module k M] [Comodule k H M] [FiniteDimensional k M] {W : Type*} [Group W] [TopologicalSpace W]
+  {deg : W →* Multiplicative ℤ} {D : GroupWeilDeligneParameter k W H₁ deg (q ^ (e : ℕ))}
+  {f : H₁ ⟶ H} {w : W}
 
 /-- **A tempered place makes all `ι`-weights integral.** Let `σ` be a homomorphism from `G` to the
 points of an affine group `J`, and let `φ` be an element of `G` of degree `e`. Suppose that the
-image of `σ φ` under an isogeny from `J` is a value `D.φ w` of a parameter `D` tempered at `ι`.
-Let `M` be a finite-dimensional representation of `J` such that each irreducible constituent of
-`M ∘ σ` is punctually `ι`-pure of some real weight `β` and has at `φ` eigenvalues of `ι`-weights in
-`β + ℤ`. Then on `M` the eigenvalues of every `σ (Φ x)` have integral `ι`-weights. -/
-theorem exists_isIotaPure_intCast_of_constituents {M : Type*} [AddCommGroup M] [Module k M]
-    [Comodule k H M] [FiniteDimensional k M] (hD : D.IsTempered ι)
-    (hf : CommHopfAlgCat.IsIsogeny f) (hφ : BialgHom.mapDomain f.hom (σ φ) = D.φ w)
+image of `σ φ` under an isogeny from `J` has, up to conjugation, the semisimple part of a value
+`D.φ w` of a parameter `D` tempered at `ι`. Let `M` be a finite-dimensional representation of `J`
+such that each irreducible constituent of `M ∘ σ` is punctually `ι`-pure of some real weight `β` and
+has at `φ` eigenvalues of `ι`-weights in `β + ℤ`. Then on `M` the eigenvalues of every `σ (Φ x)`
+have integral `ι`-weights. -/
+theorem exists_isIotaPure_intCast_of_constituents (hD : D.IsTempered ι)
+    (hf : CommHopfAlgCat.IsIsogeny f)
+    (hφ : IsConj (Point.semisimplePart k H₁ k (BialgHom.mapDomain f.hom (σ φ)))
+      (Point.semisimplePart k H₁ k (D.φ w)))
     (h : ∀ τ : Subrepresentation (Representation.semisimplification
         ((Comodule.basePointsRepresentation (R := k) (H := H) M).comp σ)),
       τ.toRepresentation.IsIrreducible → ∃ β,
@@ -104,19 +108,16 @@ theorem exists_isIotaPure_intCast_of_constituents {M : Type*} [AddCommGroup M] [
       (Comodule.basePointsRepresentation (R := k) (H := H) M (σ (Φ x))) α) :
     ∃ n : ℤ, IsIotaPure ι ((q : ℝ) ^ (d x : ℕ)) n α := by
   refine Representation.exists_isIotaPure_intCast_of_apply h (fun α hα ↦ ?_) hα
-  -- The powers of `σ φ` lift the powers of `D.φ w`.
-  simpa using hD.exists_isIotaPure_intCast_of_isIsogeny hf (deg' := deg.comp (zpowersHom W w))
-    (n := 1) (j := zpowersHom W w) (by simp) (φ' := zpowersHom _ (σ φ)) (w := .ofAdd 1)
-    (fun m ↦ by rw [zpowersHom_apply, zpowersHom_apply, map_zpow, map_zpow, hφ])
-    (M := M) (α := α) (by simpa using hα)
+  simpa using hD.exists_isIotaPure_intCast_of_isConj hf (n := 1) (by simp) hφ hα
 
 /-- **A tempered place makes all real parts half-integral.** In the situation of
 `TauCeti.GroupWeilDeligneParameter.IsTempered.exists_isIotaPure_intCast_of_constituents`, let a
 conjugate of the semisimple part of `σ (Φ x)` have real part `ν` along a diagonalizable group `S`
 with a homomorphism to `J`. Then `2 ν(t)` is an integer for every weight `t` of `S` on `M`. -/
-theorem exists_two_mul_realPart_eq_intCast_of_constituents {M : Type u} [AddCommGroup M]
-    [Module k M] [Comodule k H M] [FiniteDimensional k M] (hD : D.IsTempered ι)
-    (hf : CommHopfAlgCat.IsIsogeny f) (hφ : BialgHom.mapDomain f.hom (σ φ) = D.φ w)
+theorem exists_two_mul_realPart_eq_intCast_of_constituents (hD : D.IsTempered ι)
+    (hf : CommHopfAlgCat.IsIsogeny f)
+    (hφ : IsConj (Point.semisimplePart k H₁ k (BialgHom.mapDomain f.hom (σ φ)))
+      (Point.semisimplePart k H₁ k (D.φ w)))
     (h : ∀ τ : Subrepresentation (Representation.semisimplification
         ((Comodule.basePointsRepresentation (R := k) (H := H) M).comp σ)),
       τ.toRepresentation.IsIrreducible → ∃ β,
