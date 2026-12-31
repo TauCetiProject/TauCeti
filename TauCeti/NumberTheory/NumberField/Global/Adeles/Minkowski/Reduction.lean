@@ -9,10 +9,10 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Second
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Data.Int.Log
-import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact.Basic
 
 /-!
 # Reduction theory for `GL_n` over the adeles
@@ -206,27 +206,12 @@ theorem isCompact_setOf_mem_and_le_ideleNorm_det {M : Set (Matrix ι ι 𝔸[K])
     {c : ℝ} (hc : 0 < c) :
     IsCompact {A : GL ι 𝔸[K] | (A : Matrix ι ι 𝔸[K]) ∈ M ∧
       c ≤ ((ideleNorm (det A) : ℝ≥0) : ℝ)} := by
-  -- the determinants form a compact set of ideles, and `A⁻¹` is `(det A)⁻¹ • adjugate A`; our set
-  -- is the closed set `Units.val ⁻¹' M ∩ {A | c ≤ |det A|_𝔸}`, written as a set-builder
+  -- the determinants form a compact set of ideles
   have hdet := isCompact_setOf_mem_and_le_ideleNorm (hM.image (f := Matrix.det) (by fun_prop)) hc
-  refine (Units.isClosedEmbedding_embedProduct.isCompact_preimage
-    ((hM.prod hdet).image (f := fun p : Matrix ι ι 𝔸[K] × 𝔸[K]ˣ ↦
-      (p.1, MulOpposite.op (((p.2⁻¹ : 𝔸[K]ˣ) : 𝔸[K]) • p.1.adjugate)))
-        (by fun_prop))).of_isClosed_subset
-    ((hM.isClosed.preimage Units.continuous_val).inter (isClosed_le continuous_const
-      (NNReal.continuous_coe.comp (Units.continuous_val.comp
-        (continuous_ideleNorm.comp GeneralLinearGroup.continuous_det))))) ?_
-  rintro A ⟨hA, hcA⟩
-  have hinv : ((A⁻¹ : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) =
-      (((det A)⁻¹ : 𝔸[K]ˣ) : 𝔸[K]) • (A : Matrix ι ι 𝔸[K]).adjugate := by
-    rw [coe_units_inv, inv_def, ← val_det_apply, Ring.inverse_unit]
-  have hdetA : ((det A : 𝔸[K]ˣ) : 𝔸[K]) ∈ Matrix.det '' M := by
-    rw [val_det_apply]
-    exact mem_image_of_mem _ hA
-  -- `embedProduct A = (A, op A⁻¹)`, the image of the pair `(A, det A)`
-  rw [mem_preimage, Units.embedProduct_apply, hinv]
-  refine mem_image_of_mem _ (mk_mem_prod hA ?_)
-  exact ⟨hdetA, hcA⟩
+  convert isCompact_setOf_val_mem_and_det_mem hM hdet using 1
+  ext A
+  simp only [mem_ofPred_eq, val_det_apply]
+  exact and_congr_right fun hA ↦ (and_iff_right (mem_image_of_mem _ hA)).symm
 
 /-- The dyadic diagonal matrix `D(x) = diag(2_∞ ^ x i)` has determinant of idele norm
 `|det D(x)|_𝔸 = (2 ^ [K : ℚ]) ^ ∑ i, x i`. -/

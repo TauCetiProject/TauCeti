@@ -12,13 +12,16 @@ public import Mathlib.Topology.Algebra.Group.Basic
 # The topology of the conjugation-action copy of a group
 
 The type synonym `ConjAct G`, through which a group `G` acts by conjugation, carries the topology of
-`G`. It is a topological group when `G` is, and compact when `G` is.
+`G`. It is a topological group when `G` is, and compact, locally
+compact or second countable when `G` is.
 
 ## Main results
 
 * `TauCeti.instTopologicalSpaceConjAct`: the topology of `ConjAct G`.
 * `TauCeti.instIsTopologicalGroupConjAct`: `ConjAct G` is a topological group when `G` is.
 * `TauCeti.instCompactSpaceConjAct`: `ConjAct G` is compact when `G` is.
+* `TauCeti.instContinuousSMulConjAct`: a topological group acts continuously on itself by
+  conjugation.
 -/
 
 public section
@@ -39,5 +42,27 @@ instance instIsTopologicalGroupConjAct [Group G] [IsTopologicalGroup G] :
 /-- The conjugation-action copy of a compact space is compact. -/
 instance instCompactSpaceConjAct [CompactSpace G] : CompactSpace (ConjAct G) :=
   inferInstanceAs (CompactSpace G)
+
+/-- The conjugation-action copy of a locally compact space is locally compact. -/
+instance instLocallyCompactSpaceConjAct [LocallyCompactSpace G] : LocallyCompactSpace (ConjAct G) :=
+  inferInstanceAs (LocallyCompactSpace G)
+
+/-- The conjugation-action copy of a second countable space is second countable. -/
+instance instSecondCountableTopologyConjAct [SecondCountableTopology G] :
+    SecondCountableTopology (ConjAct G) :=
+  inferInstanceAs (SecondCountableTopology G)
+
+/-- The identification of the conjugation-action copy of `G` with `G` is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_ofConjAct [Group G] : Continuous (ConjAct.ofConjAct : ConjAct G → G) :=
+  -- The topology of `ConjAct G` is by definition that of `G`.
+  continuous_id
+
+/-- A topological group acts continuously on itself by conjugation. -/
+instance instContinuousSMulConjAct [Group G] [IsTopologicalGroup G] :
+    ContinuousSMul (ConjAct G) G where
+  continuous_smul := by
+    simp only [ConjAct.smul_def]
+    fun_prop
 
 end TauCeti

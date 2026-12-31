@@ -10,7 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Analysis.Normed.Group.Real
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact.Basic
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # Compact containment in the general linear group
@@ -50,21 +51,13 @@ form a compact subset of the general linear group. -/
 theorem isCompact_setOf_abs_apply_le_and_le_abs_det (C : ℝ) {δ : ℝ} (hδ : 0 < δ) :
     IsCompact {x : GeneralLinearGroup ι ℝ |
       (∀ i j, |x.val i j| ≤ C) ∧ δ ≤ |(x : Matrix ι ι ℝ).det|} := by
-  set S := {x : GeneralLinearGroup ι ℝ |
-    (∀ i j, |x.val i j| ≤ C) ∧ δ ≤ |(x : Matrix ι ι ℝ).det|}
-  have hinv (x) (hx : x ∈ S) (i j) : ‖(x⁻¹).val i j‖ ≤
-      δ⁻¹ * ((Fintype.card ι).factorial * max C 1 ^ Fintype.card ι) := by
-    rw [Real.norm_eq_abs, coe_units_inv, inv_def, Ring.inverse_eq_inv', Matrix.smul_apply,
-      smul_eq_mul, abs_mul, abs_inv]
-    exact mul_le_mul (inv_anti₀ hδ hx.2) (abs_adjugate_apply_le hx.1 i j) (abs_nonneg _)
-      (inv_nonneg.2 hδ.le)
-  obtain ⟨K, hK, hSK⟩ := exists_isCompact_superset_of_bounded_entries (S := S) fun i j ↦
-    ⟨_, fun x hx ↦ ⟨(hx.1 i j).trans (le_max_left _ _), (hinv x hx i j).trans (le_max_right _ _)⟩⟩
-  refine hK.of_isClosed_subset ?_ hSK
-  simp only [S, ofPred_and, ofPred_forall]
-  exact (isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_le
-    (Units.continuous_val.matrix_elem i j).abs continuous_const).inter
-      (isClosed_le continuous_const Units.continuous_val.matrix_det.abs)
+  have hM : IsCompact ((Icc (-C) C).matrix : Set (Matrix ι ι ℝ)) := isCompact_Icc.matrix
+  obtain ⟨B, hB⟩ := hM.exists_bound_of_continuousOn (f := Matrix.det) (by fun_prop)
+  convert isCompact_setOf_val_mem_and_det_mem hM
+    (TauCeti.isCompact_setOf_le_norm_val_le (K := ℝ) hδ B) using 1
+  ext x
+  simp only [mem_ofPred_eq, mem_matrix, mem_Icc, ← abs_le, val_det_apply, Real.norm_eq_abs]
+  exact and_congr_right fun hx ↦ (and_iff_left (hB _ fun i j ↦ abs_le.1 (hx i j))).symm
 
 /-- An entrywise bound on integer powers gives compact containment in the unit group. -/
 theorem exists_isCompact_forall_zpow_mem_of_bounded_entries {x : GeneralLinearGroup ι ℝ}

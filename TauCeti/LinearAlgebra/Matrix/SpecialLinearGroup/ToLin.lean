@@ -63,6 +63,7 @@ theorem toLin'_map_comp {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fin
   (toLin'_apply _ _).trans (map_smul_comp f g v)
 
 /-- The linear automorphism of `g ∈ SL_n(R)` is that of its image in `GL_n(R)`. -/
+@[simp]
 theorem generalLinearEquiv_toLin_toGL {R : Type*} [CommRing R] {n : Type*} [Fintype n]
     [DecidableEq n] (g : SpecialLinearGroup n R) :
     LinearMap.GeneralLinearGroup.generalLinearEquiv R _ (GeneralLinearGroup.toLin (toGL g)) =
