@@ -43,10 +43,10 @@ For finite `μ` and `ν` and any reference measure `κ`, the geometric mean `√
 the two densities is integrable, being dominated by their arithmetic mean, and so is the squared
 difference `(√(dμ/dκ) - √(dν/dκ))²` of their square roots.
 
-For σ-finite `μ` and `ν` and a real exponent `a`, the weighted geometric mean
-`(dμ/dκ)^a (dν/dκ)^(1-a)` of the two densities is multiplied by `d(μ + ν)/dκ` when the reference
-measure `μ + ν` is replaced by `κ`. If `a < 1` or `μ ≪ ν`, the one relative to `μ + ν` is
-`dν/d(μ + ν) (dμ/dν)^a`.
+For σ-finite `μ`, `ν` and `κ` and a real exponent `a`, the weighted geometric mean
+`(dμ/dκ)^a (dν/dκ)^(1-a)` of the two densities is, `κ`-almost everywhere, the one relative to
+`μ + ν` multiplied by `d(μ + ν)/dκ`. If `a < 1` or `μ ≪ ν`, the one relative to `μ + ν` is
+`dν/d(μ + ν) (dμ/dν)^a`, `(μ + ν)`-almost everywhere.
 
 A measure dominated by a multiple of a σ-finite measure, `μ ≤ c • ν`, has density at most `c`:
 `dμ/dν ≤ c` holds `ν`-almost everywhere; if moreover `μ ≪ ν` and `μ` has a Lebesgue
@@ -84,9 +84,10 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
 * `MeasureTheory.Measure.integrable_sq_sqrt_toReal_rnDeriv_sub`: `(√(dμ/dκ) - √(dν/dκ))²` is
   `κ`-integrable for finite `μ` and `ν`.
 * `MeasureTheory.Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul`,
-  `MeasureTheory.Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow`: the weighted
-  geometric mean `(dμ/dκ)^a (dν/dκ)^(1-a)` in terms of the one relative to `μ + ν`, and the one
-  relative to `μ + ν` in terms of `dμ/dν`.
+  `MeasureTheory.Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow`: for σ-finite
+  measures, the weighted geometric mean `(dμ/dκ)^a (dν/dκ)^(1-a)` in terms of the one relative to
+  `μ + ν`, `κ`-almost everywhere, and, if `a < 1` or `μ ≪ ν`, the one relative to `μ + ν` in terms
+  of `dμ/dν`, `(μ + ν)`-almost everywhere.
 * `MeasureTheory.Measure.rnDeriv_le_of_le_smul`: `dμ/dν ≤ c` almost everywhere if `μ ≤ c • ν`.
 * `MeasureTheory.Measure.eLpNorm_rnDeriv_top_le_iff`: for σ-finite `ν` and `μ ≪ ν` admitting a
   Lebesgue decomposition with respect to `ν`, `‖dμ/dν‖_∞ ≤ c` if and only if `μ ≤ c • ν`.
@@ -282,9 +283,9 @@ theorem AbsolutelyContinuous.ae_rnDeriv_ne_zero_imp_of_ae {ν κ : Measure α}
   rwa [← ae_withDensity_iff (measurable_rnDeriv ν κ), withDensity_rnDeriv_eq _ _ hνκ]
 
 /-- Changing the reference measure in a weighted geometric mean of two densities: for σ-finite `μ`,
-`ν` and `κ`, the function `(dμ/dκ)^a (dν/dκ)^(1-a)` is `p^a q^(1-a)` multiplied by the density of
-`μ + ν` with respect to `κ`, where `p` and `q` are the densities of `μ` and `ν` relative to
-`μ + ν`. -/
+`ν` and `κ`, the function `(dμ/dκ)^a (dν/dκ)^(1-a)` is, `κ`-almost everywhere, `p^a q^(1-a)`
+multiplied by the density of `μ + ν` with respect to `κ`, where `p` and `q` are the densities of `μ`
+and `ν` relative to `μ + ν`. -/
 theorem rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul (μ ν κ : Measure α) [SigmaFinite μ]
     [SigmaFinite ν] [SigmaFinite κ] (a : ℝ) :
     (fun x ↦ μ.rnDeriv κ x ^ a * ν.rnDeriv κ x ^ (1 - a)) =ᵐ[κ] fun x ↦
@@ -303,7 +304,7 @@ theorem rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul (μ ν κ : Measure 
     ← ENNReal.rpow_add _ _ hr0 hr.ne, add_sub_cancel, ENNReal.rpow_one, mul_comm]
 
 /-- If `a < 1`, or if `μ ≪ ν`, the weighted geometric mean `p^a q^(1-a)` of the densities `p` and
-`q` of `μ` and `ν` relative to `μ + ν` is `q (dμ/dν)^a`, almost everywhere for `μ + ν`. -/
+`q` of σ-finite `μ` and `ν` relative to `μ + ν` is `q (dμ/dν)^a`, `(μ + ν)`-almost everywhere. -/
 theorem rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow {μ ν : Measure α} [SigmaFinite μ]
     [SigmaFinite ν] {a : ℝ} (h : a < 1 ∨ μ ≪ ν) :
     (fun x ↦ μ.rnDeriv (μ + ν) x ^ a * ν.rnDeriv (μ + ν) x ^ (1 - a)) =ᵐ[μ + ν] fun x ↦

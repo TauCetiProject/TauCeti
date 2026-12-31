@@ -32,7 +32,9 @@ attained. If they are mutually singular, every term is `∞`.
 
 ## Main results
 
-* `TauCeti.mul_llr_add_mul_llr_ae_eq`: the compensation identity for log-likelihood ratios.
+* `TauCeti.mul_llr_add_mul_llr_ae_eq`: the compensation identity for log-likelihood ratios, which
+  holds `ξ`-almost everywhere for σ-finite `μ`, `ν` and `ξ` with `ξ ≪ μ` and `ξ ≪ ν`, and
+  `0 ≤ a ≤ 1`.
 * `TauCeti.mul_klDiv_add_mul_klDiv`: the compensation identity.
 * `TauCeti.mul_renyiDiv_eq_iInf_klDiv`: the variational formula.
 * `TauCeti.mul_klDiv_renyiMeasure_add_mul_klDiv_renyiMeasure`: if `D_a(μ ‖ ν) ≠ ∞`, the infimum is
@@ -67,11 +69,12 @@ namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] {μ ν ξ : Measure X} {a : ℝ}
 
-/-- **Compensation identity for log-likelihood ratios.** If `ξ` is absolutely continuous with
-respect to both `μ` and `ν`, the weighted sum of its log-likelihood ratios is the log-likelihood
-ratio with respect to the Rényi measure, up to the constant `renyiMeasureExponent a μ ν`. This is
-`(1 - a) D_a(μ' ‖ ν')`, where `μ' = (μ univ)⁻¹ • μ` and `ν' = (ν univ)⁻¹ • ν` are the normalizations
-of `μ` and `ν`. -/
+/-- **Compensation identity for log-likelihood ratios.** Let `0 ≤ a ≤ 1` and let `μ`, `ν` and `ξ` be
+σ-finite measures with `ξ` absolutely continuous with respect to both `μ` and `ν`. Then, `ξ`-almost
+everywhere, the sum of the log-likelihood ratios of `ξ` with respect to `μ` and `ν`, with weights
+`a` and `1 - a`, is the log-likelihood ratio of `ξ` with respect to the Rényi measure plus the
+constant `renyiMeasureExponent a μ ν`. For probability measures `μ` and `ν` and `a ≠ 0`, the
+constant is `(1 - a) D_a(μ ‖ ν)`, with an infinite divergence replaced by `0`. -/
 theorem mul_llr_add_mul_llr_ae_eq [SigmaFinite μ] [SigmaFinite ν] [SigmaFinite ξ] (ha₀ : 0 ≤ a)
     (ha₁ : a ≤ 1) (hξμ : ξ ≪ μ) (hξν : ξ ≪ ν) :
     (fun x ↦ a * llr ξ μ x + (1 - a) * llr ξ ν x) =ᵐ[ξ]

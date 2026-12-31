@@ -37,8 +37,9 @@ marginals.
   `llr π γ` is `γ`-integrable exactly when `llr π R` is.
 * `TauCeti.integrable_llr_of_le_smul_of_integrable_llr`: if `γ ≪ π`, `γ ≤ c • R` for a finite
   measure `R`, and `llr π R` is `R`-integrable, then `llr π γ` is `γ`-integrable.
-* `TauCeti.integrable_mul_llr_add_mul_llr_iff`: a combination of `llr γ π` and `llr γ R` with
-  positive coefficients is `γ`-integrable exactly when both are.
+* `TauCeti.integrable_mul_llr_add_mul_llr_iff`: for finite measures `γ`, `π` and `R` with `γ ≪ π`
+  and `γ ≪ R`, a combination of `llr γ π` and `llr γ R` with positive coefficients is `γ`-integrable
+  exactly when both are.
 * `TauCeti.klDiv_eq_klDiv_add_klDiv`: the Pythagorean identity.
 
 ## References
@@ -105,9 +106,10 @@ theorem integrable_llr_of_le_smul_of_integrable_llr [SigmaFinite π] [IsFiniteMe
   (integrable_llr_iff_of_klDiv_ne_top hγπ (klDiv_ne_top_of_le_smul hγR)).2
     (hint.smul_measure_nnreal.mono_measure hγR)
 
-/-- **Integrability of a positive combination of log-likelihood ratios.** Let `γ ≪ π` and `γ ≪ R` be
-finite measures and `a, b > 0`. Then `a llr γ π + b llr γ R` is `γ`-integrable exactly when both
-`llr γ π` and `llr γ R` are: their negative parts are always integrable, so they cannot cancel. -/
+/-- **Integrability of a positive combination of log-likelihood ratios.** Let `γ`, `π` and `R` be
+finite measures with `γ ≪ π` and `γ ≪ R`, and let `a, b > 0`. Then `a llr γ π + b llr γ R` is
+`γ`-integrable exactly when both `llr γ π` and `llr γ R` are: their negative parts are always
+integrable, so they cannot cancel. -/
 theorem integrable_mul_llr_add_mul_llr_iff [IsFiniteMeasure γ] [IsFiniteMeasure π]
     [IsFiniteMeasure R] {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hγπ : γ ≪ π) (hγR : γ ≪ R) :
     Integrable (fun x ↦ a * llr γ π x + b * llr γ R x) γ ↔
