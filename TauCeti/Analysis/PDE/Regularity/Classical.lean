@@ -232,16 +232,29 @@ theorem _root_.ContDiffOn.energyFormH1_ofTestFunctionₗ_eq_zero_of_divMatrixGra
     W1p.value_ofTestFunctionₗ_ae (mu := mu) (p := 2) φ] with x hx hux hgrad hφ
   rw [hx, hux, hgrad, hφ, mul_comm]
 
+omit [mu.IsAddHaarMeasure] in
+/-- Principal coefficients which are `C¹` near a closed ball define an essentially bounded field of
+pointwise energy forms on the ball. -/
+private theorem memLp_energyIntegrand_ball_of_contDiffOn {U : Opens (EuclideanSpace ℝ ι)}
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {x₀ : EuclideanSpace ℝ ι} {R : ℝ}
+    (hsub : closedBall x₀ R ⊆ U) (ha : ∀ i j, ContDiffOn ℝ 1 (fun x ↦ a x i j) U) :
+    MemLp (fun x ↦ energyIntegrand (a x) 0 0) ⊤ (mu.restrict (ball x₀ R)) :=
+  memLp_energyIntegrand_of_continuousOn (Omega := ⟨ball x₀ R, isOpen_ball⟩) (b := 0) (c := 0)
+    ((isCompact_closedBall x₀ R).closure_of_subset ball_subset_closedBall)
+    (ContinuousOn.mono
+      (continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦ (ha i j).continuousOn)
+      (closure_ball_subset_closedBall.trans hsub))
+    continuousOn_const continuousOn_const
+
 /-- **Green's identity on an interior ball.** A `C²` function `g` on an open set containing a
-closed ball has a Sobolev representative on the ball. For `C¹` principal coefficients `a`, bounded
-on the ball, its energy form against every `H¹₀` test `w` is `-∫ w div(a ∇g)`. No ellipticity is
-assumed. -/
+closed ball has a Sobolev representative on the ball. For principal coefficients `a` which are `C¹`
+on that open set, its energy form against every `H¹₀` test `w` is `-∫ w div(a ∇g)`. No ellipticity
+is assumed. -/
 theorem exists_w1p_ball_energyFormH1_eq_neg_setIntegral_divMatrixGradient
-    {U : Opens (EuclideanSpace ℝ ι)} {x₀ : EuclideanSpace ℝ ι} {R Lam : ℝ}
+    {U : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {x₀ : EuclideanSpace ℝ ι} {R : ℝ}
     (hsub : closedBall x₀ R ⊆ U) (ha : ∀ i j, ContDiffOn ℝ 1 (fun x ↦ a x i j) U)
-    (hg : ContDiffOn ℝ 2 g U) (hLam : 0 ≤ Lam)
-    (hA : ∀ x ∈ ball x₀ R, ∀ η ξ : EuclideanSpace ℝ ι,
-      |η ⬝ᵥ (a x *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖) :
+    (hg : ContDiffOn ℝ 2 g U) :
     let B : Opens (EuclideanSpace ℝ ι) := ⟨ball x₀ R, isOpen_ball⟩
     ∃ v : W1p mu B 2, W1p.value v =ᵐ[mu.restrict B] g ∧
       (∀ w : W1p0 mu B 2, energyFormH1 a 0 0 v (w : W1p mu B 2) =
@@ -259,9 +272,6 @@ theorem exists_w1p_ball_energyFormH1_eq_neg_setIntegral_divMatrixGradient
   have haB : AEStronglyMeasurable a (mu.restrict B) := by
     let := Matrix.instL2OpMetricSpace (m := ι) (n := ι) (𝕜 := ℝ)
     exact (haU.mono hBU).aestronglyMeasurable B.isOpen.measurableSet
-  have hprincipal := memLp_energyIntegrand_of_bounds (Omega := B) (b := 0) (c := 0)
-    (beta := 0) (gamma := 0) hLam haB aestronglyMeasurable_const
-    aestronglyMeasurable_const hA (by simp) (by simp)
   have hg₁ : ContDiffOn ℝ 1 (∇ g) U := hg.gradient_of_isOpen U.isOpen (by norm_num)
   have hq (i : ι) : ContDiffOn ℝ 1
       (fun x ↦ matrixBilinearForm (a x) (EuclideanSpace.basisFun ι ℝ i) (∇ g x)) U :=
@@ -272,7 +282,7 @@ theorem exists_w1p_ball_energyFormH1_eq_neg_setIntegral_divMatrixGradient
         (by simpa using hq)).continuousOn.mono hsub)
       (isCompact_closedBall x₀ R) B.isOpen.measurableSet ball_subset_closedBall 2
   exact ⟨v, hv, ((hg.mono hBU).of_le one_le_two).energyFormH1_eq_neg_setIntegral_divMatrixGradient
-    (fun i ↦ (hq i).mono hBU) hprincipal hd hv, haB⟩
+    (fun i ↦ (hq i).mono hBU) (memLp_energyIntegrand_ball_of_contDiffOn hsub ha) hd hv, haB⟩
 
 /-- A `C²` solution with `C¹` principal coefficients and essentially bounded drift and potential
 on an interior ball has a Sobolev representative satisfying the weak equation against every
@@ -280,12 +290,9 @@ on an interior ball has a Sobolev representative satisfying the weak equation ag
 theorem exists_w1p_weak_ball {U : Opens (EuclideanSpace ℝ ι)}
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c g : EuclideanSpace ℝ ι → ℝ}
-    {x₀ : EuclideanSpace ℝ ι} {R Lam : ℝ}
+    {x₀ : EuclideanSpace ℝ ι} {R : ℝ}
     (hsub : closedBall x₀ R ⊆ U) (ha : ∀ i j, ContDiffOn ℝ 1 (fun x ↦ a x i j) U)
     (hg : ContDiffOn ℝ 2 g U)
-    (hLam : 0 ≤ Lam)
-    (hA : ∀ x ∈ ball x₀ R, ∀ η ξ : EuclideanSpace ℝ ι,
-      |η ⬝ᵥ (a x *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖)
     (hb : MemLp b ⊤ (mu.restrict (ball x₀ R))) (hc : MemLp c ⊤ (mu.restrict (ball x₀ R)))
     (heq : ∀ᵐ x ∂mu.restrict (ball x₀ R),
       divMatrixGradient a g x = ⟪b x, ∇ g x⟫_ℝ + c x * g x) :
@@ -295,10 +302,10 @@ theorem exists_w1p_weak_ball {U : Opens (EuclideanSpace ℝ ι)}
       AEStronglyMeasurable a (mu.restrict B) := by
   intro B
   obtain ⟨v, hv, hgreen, haB⟩ :=
-    exists_w1p_ball_energyFormH1_eq_neg_setIntegral_divMatrixGradient (mu := mu) hsub ha hg hLam hA
+    exists_w1p_ball_energyFormH1_eq_neg_setIntegral_divMatrixGradient (mu := mu) hsub ha hg
   refine ⟨v, hv, fun w ↦ ?_, haB⟩
-  have hprincipal := memLp_energyIntegrand_of_memLp_top (Omega := B) hLam haB hA
-    (b := 0) (c := 0) MemLp.zero MemLp.zero
+  have hprincipal : MemLp (fun x ↦ energyIntegrand (a x) 0 0) ⊤ (mu.restrict B) :=
+    memLp_energyIntegrand_ball_of_contDiffOn hsub ha
   rw [energyFormH1_eq_principal_add_setIntegral hprincipal hb hc, hgreen, neg_add_eq_zero]
   refine integral_congr_ae ?_
   filter_upwards [heq, hv, W1p.gradient_ae_eq_of_contDiffOn v

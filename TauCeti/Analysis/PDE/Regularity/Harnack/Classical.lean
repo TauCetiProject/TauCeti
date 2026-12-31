@@ -89,7 +89,7 @@ theorem exists_pos_forall_le_mul_of_divMatrixGradient_eq_zero (ratio : ℝ) :
   · simp [ball_eq_empty.2 hr]
   have hsmall : ball x₀ r ⊆ ball x₀ (4 * r) := ball_subset_ball (by linarith)
   obtain ⟨v, hv, hweak, haB⟩ := exists_w1p_weak_ball (b := 0) (c := 0) hsub ha hg
-    hA.upper_nonneg (fun x hx ↦ hA.upper_bound hx) MemLp.zero MemLp.zero (by simpa using heq)
+    MemLp.zero MemLp.zero (by simpa using heq)
   have hv₀ : ∀ᵐ x ∂μ.restrict (ball x₀ (4 * r)), 0 ≤ W1p.value v x := by
     filter_upwards [hv, hg₀] with x hx hpos
     exact hx ▸ hpos
@@ -99,13 +99,14 @@ theorem exists_pos_forall_le_mul_of_divMatrixGradient_eq_zero (ratio : ℝ) :
     (hg.continuousOn.mono (hsmall.trans (ball_subset_closedBall.trans hsub))) isOpen_ball
     (ae_mono (Measure.restrict_mono hsmall le_rfl) hv) hae
 
+omit [DecidableEq ι] in
 /-- A classical supersolution `-div(a ∇g) ≥ f` near a closed ball has a Sobolev representative on
 the ball which is a weak supersolution for a datum `h ∈ Lᵖ` with `‖h‖ₚ ≤ ‖f‖ₚ`. The proof takes
 the continuous function `h = min (-div(a ∇g)) 0`. -/
 private theorem exists_w1p_ball_supersolution {U : Opens E} {a : E → Matrix ι ι ℝ} {f g : E → ℝ}
-    {x₀ : E} {R lam Lam : ℝ} {p : ℝ≥0} (hsub : closedBall x₀ R ⊆ U)
+    {x₀ : E} {R : ℝ} {p : ℝ≥0} (hsub : closedBall x₀ R ⊆ U)
     (ha : ∀ i j, ContDiffOn ℝ 1 (fun x ↦ a x i j) U) (hg : ContDiffOn ℝ 2 g U)
-    (hA : UniformlyEllipticOn (ball x₀ R) a lam Lam) (hf : MemLp f p (μ.restrict (ball x₀ R)))
+    (hf : MemLp f p (μ.restrict (ball x₀ R)))
     (hle : ∀ᵐ x ∂μ.restrict (ball x₀ R), divMatrixGradient a g x ≤ -f x) :
     let B : Opens E := ⟨ball x₀ R, isOpen_ball⟩
     ∃ (v : W1p μ B 2) (h : E → ℝ), W1p.value v =ᵐ[μ.restrict B] g ∧
@@ -118,7 +119,6 @@ private theorem exists_w1p_ball_supersolution {U : Opens E} {a : E → Matrix ι
   -- `g` represents an element of `H¹(B)`, whose energy form is given by Green's identity.
   obtain ⟨v, hv, hgreen, haB⟩ :=
     exists_w1p_ball_energyFormH1_eq_neg_setIntegral_divMatrixGradient (mu := μ) hsub ha hg
-      hA.upper_nonneg fun x hx ↦ hA.upper_bound hx
   have hdc : ContinuousOn (divMatrixGradient a g) (closedBall x₀ R) :=
     (contDiffOn_divMatrixGradient (k := 0) U.isOpen (by simpa using ha)
       (by simpa using hg)).continuousOn.mono hsub
@@ -187,7 +187,7 @@ theorem exists_pos_setAverage_rpow_rpow_inv_le_mul_add_of_divMatrixGradient_le
   have hsmall : ball x₀ R ⊆ ball x₀ (2 * R) := ball_subset_ball (by linarith)
   let B : Opens E := ⟨ball x₀ (2 * R), isOpen_ball⟩
   have hBU : (B : Set E) ⊆ U := ball_subset_closedBall.trans hsub
-  obtain ⟨v, h, hv, haB, hh, hhf, hweak⟩ := exists_w1p_ball_supersolution hsub ha hg hA hf hle
+  obtain ⟨v, h, hv, haB, hh, hhf, hweak⟩ := exists_w1p_ball_supersolution hsub ha hg hf hle
   obtain ⟨-, hae⟩ := hH (Omega := B) hA haB hh (F := 0) MemLp.zero
     (fun w hw ↦ by
       simp only [Pi.zero_apply, inner_zero_left, integral_zero, sub_zero]
@@ -241,8 +241,7 @@ theorem exists_pos_forall_le_mul_of_divMatrixGradient_eq_lowerOrder (ratio σ : 
   have hsmall : ball x₀ r ⊆ ball x₀ R := ball_subset_ball (by dsimp [R]; linarith)
   have hbLp := memLp_top_of_bound hb β ((ae_restrict_mem isOpen_ball.measurableSet).mono hb')
   have hcLp := memLp_top_of_bound hc γ ((ae_restrict_mem isOpen_ball.measurableSet).mono hc')
-  obtain ⟨v, hv, hweak, haB⟩ := exists_w1p_weak_ball hsub ha hg hA.upper_nonneg
-    (fun x hx ↦ hA.upper_bound hx) hbLp hcLp heq
+  obtain ⟨v, hv, hweak, haB⟩ := exists_w1p_weak_ball hsub ha hg hbLp hcLp heq
   have hv₀ : ∀ᵐ x ∂μ.restrict (ball x₀ R), 0 ≤ W1p.value v x := by
     filter_upwards [hv, hg₀] with x hx hpos
     exact hx ▸ hpos
