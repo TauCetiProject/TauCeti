@@ -248,8 +248,8 @@ theorem tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal
   simp only [forall_comm (α := H), hlt,
     forall_tangentScalarExtensionEquiv_coeff_conjugationAlgHom_eq_zero_iff]
 
-/-- **The cotangent space of the dynamic unipotent subgroup is projective**, because the formation of
-its Lie algebra commutes with every extension of scalars. No smoothness is assumed. -/
+/-- **The cotangent space of the dynamic unipotent subgroup is projective**, because the formation
+of its Lie algebra commutes with every extension of scalars. No smoothness is assumed. -/
 instance projective_cotangentSpace_quotient_unipotentDefiningHopfIdeal
     (l : H →ₐc[R] LaurentPolynomial R) :
     Module.Projective R

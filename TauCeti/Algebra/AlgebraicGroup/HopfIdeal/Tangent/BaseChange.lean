@@ -221,8 +221,8 @@ universe u v
 `Spec H` at the identity be finite projective, and let `V` be a submodule of its Lie algebra `𝔤`. If
 for every coefficient algebra `B` the `B`-valued tangent vectors of the closed subgroup cut out by
 `J` are the extension of scalars of `V` in `B ⊗ 𝔤`, then the cotangent space of the subgroup is
-projective. This is a converse of `TauCeti.HopfIdeal.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff`.
--/
+projective. This is a converse of
+`TauCeti.HopfIdeal.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff`. -/
 theorem projective_cotangentSpace_quotient_of_forall_mem_iff {R : Type u} {H : Type v} [CommRing R]
     [CommRing H] [HopfAlgebra R H] [Module.Finite R (Bialgebra.CotangentSpace R H)]
     [Module.Projective R (Bialgebra.CotangentSpace R H)] (J : HopfIdeal R H)
@@ -267,7 +267,7 @@ theorem projective_cotangentSpace_quotient_of_forall_mem_iff {R : Type u} {H : T
       obtain ⟨s, hs⟩ := hy
       obtain ⟨t, ht⟩ := hz
       exact ⟨s + t, by simp only [map_add, LinearMap.add_comp, LinearMap.comp_add, hs, ht]⟩
-  -- The `B`-valued tangent vector `π`, with values in `W ⊆ B`, vanishes on `J`, so it is in `B ⊗ V`.
+  -- The tangent vector `π`, with values in `W ⊆ B`, vanishes on `J`, so it is in `B ⊗ V`.
   obtain ⟨x, hx⟩ := (Derivation.tangentScalarExtensionEquiv (R := R) (A := H) (B := B)).surjective
     (Derivation.cotangentLinearEquiv (TrivSqZeroExt.inrHom R W ∘ₗ π))
   obtain ⟨t, ht⟩ := hV <| (h B x).1 <| (mem_lieSubalgebra_iff J _).2 fun a ha ↦ by
