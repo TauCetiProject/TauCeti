@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Group.Submonoid.BigOperators
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.List.OfFn
 
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Order.CompleteLattice.Basic
 
 /-!
@@ -53,6 +54,9 @@ positive roots.
 * `Subgroup.mul_mul_mem_iff_of_injective`: if products `u * a * v` from three subgroups have unique
   factors and a subgroup `K` is the product of its intersections with them, then `u * a * v` lies in
   `K` exactly when its factors do.
+* `Subgroup.exists_eq_mul_forall_inv_pow_conj_mem`: a factorization `K = (K ∩ N) φ(φ⁻¹(K)) L` that
+  is stable under conjugation writes each element of `K` as a product `x * y` such that `φ(a)`
+  conjugates `x` into `K` and every power of `φ(a)⁻¹` conjugates `y` into `K`.
 * `Subgroup.mem_left_of_forall_exists_inv_mul_mem` and
   `Subgroup.mem_right_of_forall_exists_inv_mul_mem`: in the same situation, for a family of
   subgroups `K i` with trivial intersection, an element that agrees modulo every `K i` with an
@@ -145,6 +149,25 @@ theorem mul_mul_mem_iff_of_injective {U M V K : Subgroup G}
   have := @hinj (⟨u', hu'.1⟩, ⟨a', ha'.1⟩, ⟨v', hv'.1⟩) (⟨u, hu⟩, ⟨a, ha⟩, ⟨v, hv⟩) h'
   simp only [Prod.mk.injEq, Subtype.mk.injEq] at this
   exact ⟨this.1 ▸ hu'.2, this.2.1 ▸ ha'.2, this.2.2 ▸ hv'.2⟩
+
+/-- Let `K` factor as `(K ∩ N) φ(φ⁻¹(K)) L` with `L ⊆ K`, let conjugation by `a⁻¹` preserve `φ⁻¹(K)`
+and conjugation by `φ(a)⁻¹` preserve `L`, and let conjugation by `φ(a)` preserve `K ∩ N`. Then every
+element of `K` is a product `x * y` such that `φ(a)` conjugates `x` into `K` and all powers of
+`φ(a)⁻¹` conjugate `y` into `K`. -/
+theorem exists_eq_mul_forall_inv_pow_conj_mem {M : Type*} [Group M] {K N : Subgroup G}
+    {φ : M →* G} {L : Set G} {a : M}
+    (hdec : ∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l) (hLK : L ⊆ K)
+    (ha : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
+    (haN : ∀ n ∈ K ⊓ N, φ a * n * (φ a)⁻¹ ∈ K ⊓ N) (hL : ∀ l ∈ L, (φ a)⁻¹ * l * φ a ∈ L) :
+    ∀ c ∈ K, ∃ x y : G, c = x * y ∧ φ a * x * (φ a)⁻¹ ∈ K ∧
+      ∀ k : ℕ, (φ a ^ k)⁻¹ * y * φ a ^ k ∈ K := by
+  intro c hc
+  obtain ⟨n, hn, m, hm, l, hl, rfl⟩ := hdec c hc
+  refine ⟨n, φ m * l, mul_assoc _ _ _, (mem_inf.1 (haN n hn)).left, fun k ↦ ?_⟩
+  have h₁ : φ ((a ^ k)⁻¹ * m * a ^ k) ∈ K :=
+    Set.inv_pow_mul_mul_mem_of_forall (s := (K.comap φ : Set M)) ha k m hm
+  have h₂ := hLK (Set.inv_pow_mul_mul_mem_of_forall hL k l hl)
+  simpa [mul_assoc] using K.mul_mem h₁ h₂
 
 section Separated
 

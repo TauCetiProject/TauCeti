@@ -14,7 +14,6 @@ import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Co
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Topology
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.Topology.Algebra.PointTopology.Group
 
 /-!
 # Congruence subgroups are contracting levels

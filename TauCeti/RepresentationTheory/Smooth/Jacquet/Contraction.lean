@@ -12,6 +12,8 @@ public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 public import TauCeti.Topology.Algebra.Group.ContractingLevel
 
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Algebra.Group.Subgroup.OrderedProduct
+import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # Invariants of a compact subgroup and the Jacquet module
@@ -49,7 +51,9 @@ they apply to every model of the Jacquet module.
 
 ## Main results
 
-* `Representation.IntertwiningMap.map_uOperator_apply`: `pr (U v) = a (pr v)` on `V^K`.
+* `Representation.IntertwiningMap.map_uOperator_apply`,
+  `Representation.IntertwiningMap.map_invariantsUOperator_pow_apply`: `pr (U v) = a (pr v)` and
+  `pr (U ^ k v) = a ^ k (pr v)` on `V^K`.
 * `Representation.IntertwiningMap.apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero`:
   the kernel of `pr` on `V^K`.
 * `Representation.IntertwiningMap.exists_apply_eq_apply_pow_apply`: the image of `V^K` under `pr`.
@@ -58,6 +62,9 @@ they apply to every model of the Jacquet module.
   `Representation.IntertwiningMap.map_invariantsUOperator_pow_apply_of_isContractingLevel`: the
   powers of `U` for a contracting level `K` (`Subgroup.IsContractingLevel`), and their images
   under `pr`.
+* `Representation.IntertwiningMap.eventually_apply_uOperator_pow_apply_eq_of_isContractingLevel`:
+  for a contracting level `K` and large `k`, a `φ⁻¹(K)`-invariant linear map on `V_N` has the same
+  value at `pr (e_K (ρ(φ(a) ^ k) v))` as at `a ^ k (pr v)`, for every `v` in `V`.
 * `Representation.jacquetMk_invariantsComap_domRestrict_bijective_of_isStable`: for `K` compact open
   and a stable double coset operator, `pr` maps the stable range bijectively onto `(V_N)^{K_M}`.
 
@@ -129,8 +136,9 @@ theorem map_smoothAverage_apply_of_exists_eq_mul {W' : Type*} [AddCommGroup W'] 
   have hker : f (ρ n (ρ (φ m) v)) = f (ρ (φ m) v) := by
     rw [← sub_eq_zero, ← map_sub]
     exact hN (Coinvariants.sub_mem_ker (ρ := ρ.comp N.subtype) ⟨n, hn⟩ _)
-  rw [MonoidHom.comp_apply, Subgroup.coe_subtype, hc, map_mul, map_mul, mul_apply_eq_comp,
-    mul_apply_eq_comp, hL l hl, hker, hM m hm]
+  calc f ((ρ.comp K.subtype) c v) = f (ρ n (ρ (φ m) (ρ l v))) := by
+        simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, hc, map_mul, mul_apply_eq_comp]
+    _ = f v := by rw [hL l hl, hker, hM m hm]
 
 namespace IntertwiningMap
 
@@ -175,11 +183,21 @@ theorem map_uOperator_apply
   rw [coe_invariantsComap_apply] at h
   exact pr.map_uOperator_apply_of_forall_apply_eq hN hK hdec ha h fun l hl ↦ hv ⟨_, hL l hl⟩
 
-end IntertwiningMap
-
-namespace IntertwiningMap
-
-variable (pr : IntertwiningMap (ρ.comp φ) J)
+/-- Under the hypotheses of `Representation.IntertwiningMap.map_uOperator_apply`, the map `pr`
+intertwines the powers of `U = e_K ∘ ρ(φ a)` on `V^K` with the powers of `a`. -/
+theorem map_invariantsUOperator_pow_apply
+    (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
+    (hK : TauCeti.HasUnitProOrder A K)
+    (hdec : ∀ c ∈ K, ∃ n ∈ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l)
+    (ha : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
+    (hL : ∀ l ∈ L, (φ a)⁻¹ * l * φ a ∈ K) (k : ℕ) (x : invariants (ρ.comp K.subtype)) :
+    pr ((ρ.invariantsUOperator K hK (φ a) ^ k) x : V) = J (a ^ k) (pr x) := by
+  have h : (pr.toLinearMap ∘ₗ Submodule.subtype _) ∘ₗ ρ.invariantsUOperator K hK (φ a) =
+      J a ∘ₗ pr.toLinearMap ∘ₗ Submodule.subtype _ := LinearMap.ext fun y ↦ by
+    simpa only [LinearMap.comp_apply, Submodule.subtype_apply, toLinearMap_apply,
+      coe_invariantsUOperator_apply] using pr.map_uOperator_apply hN hK hdec ha hL y.property
+  simpa only [LinearMap.comp_apply, Submodule.subtype_apply, toLinearMap_apply, map_pow] using
+    (Module.End.pow_apply_of_comp_eq h k x).symm
 
 /-- **The kernel of the projection on `V^K`.** Let `pr` have kernel `V(N)`, let `K` factor as
 `(K ∩ N) φ(φ⁻¹(K)) L` with `L ⊆ K`, let conjugation by `a⁻¹` preserve `φ⁻¹(K)` and `L`, and let
@@ -195,25 +213,23 @@ theorem apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero
     (hexp : ∀ n ∈ N, ∃ k : ℕ, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K ⊓ N)
     (v : invariants (ρ.comp K.subtype)) :
     pr v = 0 ↔ ∃ k : ℕ, (ρ.invariantsUOperator K hK (φ a) ^ k) v = 0 := by
-  have hpow := ρ.invariantsUOperator_pow K hK
-    (Subgroup.exists_eq_mul_forall_inv_pow_conj_mem hdec hLK ha haN hL)
   constructor
   · intro hv
     have hv' : (v : V) ∈ Coinvariants.ker (ρ.comp N.subtype) := hker ▸ hv
     have hev : ∀ n ∈ N, ∀ᶠ k : ℕ in atTop, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K := fun n hn ↦
-      (Set.eventually_pow_mul_mul_inv_mem haN (hexp n hn)).mono
-        fun _ h ↦ (Subgroup.mem_inf.1 h).1
+      let ⟨j, hj⟩ := hexp n hn
+      (eventually_ge_atTop j).mono fun _ hk ↦
+        (Subgroup.mem_inf.1 (Set.pow_mul_mul_inv_mem_of_le haN hk hj)).1
     obtain ⟨k, hk⟩ :=
       (eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer hK hev hv').exists
+    have hpow := ρ.invariantsUOperator_pow K hK
+      (Subgroup.exists_eq_mul_forall_inv_pow_conj_mem hdec hLK ha haN hL) k
     exact ⟨k, Subtype.ext (by rw [hpow, coe_invariantsUOperator_apply, hk, ZeroMemClass.coe_zero])⟩
   · rintro ⟨k, hk⟩
-    have h := pr.map_uOperator_apply (a := a ^ k) hker.ge hK
-      (fun c hc ↦
-        let ⟨n, hn, h⟩ := hdec c hc
-        ⟨n, (Subgroup.mem_inf.1 hn).right, h⟩)
-      (Set.inv_pow_mul_mul_mem_of_forall (s := (K.comap φ : Set M)) ha k)
-      (by simpa using fun l hl ↦ hLK (Set.inv_pow_mul_mul_mem_of_forall hL k l hl)) v.property
-    rw [map_pow, ← coe_invariantsUOperator_apply, ← hpow, hk, ZeroMemClass.coe_zero, map_zero] at h
+    have h := pr.map_invariantsUOperator_pow_apply hker.ge hK
+      (fun c hc ↦ (hdec c hc).imp fun _ ↦ And.imp_left fun hn ↦ (Subgroup.mem_inf.1 hn).2) ha
+      (fun l hl ↦ hLK (hL l hl)) k v
+    rw [hk, ZeroMemClass.coe_zero, map_zero] at h
     exact (J.apply_bijective (a ^ k)).1 (h.symm.trans (map_zero _).symm)
 
 /-- **The image of the projection on `V^K`.** Let `pr` be surjective and kill the vectors `n v - v`
@@ -260,8 +276,7 @@ noncomputable def iterateColimitEquiv (hsurj : Function.Surjective pr)
   have ha' : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ := fun m hm ↦
     (Subgroup.mem_normalizer_iff''.1 ha m).1 hm
   have hdec' : ∀ c ∈ K, ∃ n ∈ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l := fun c hc ↦
-    let ⟨n, hn, h⟩ := hdec c hc
-    ⟨n, (Subgroup.mem_inf.1 hn).right, h⟩
+    (hdec c hc).imp fun _ ↦ And.imp_left fun hn ↦ (Subgroup.mem_inf.1 hn).2
   Module.End.IterateColimit.equivOfBijective (S := c • J.invariantsNormalizer ha)
     (pr.invariantsComap K)
     (by
@@ -402,15 +417,27 @@ theorem IntertwiningMap.map_invariantsUOperator_pow_apply_of_isContractingLevel
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
     (hK : TauCeti.HasUnitProOrder A K) (hl : K.IsContractingLevel N N' φ a)
     (ha : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ) (k : ℕ) (x : invariants (ρ.comp K.subtype)) :
-    pr ((ρ.invariantsUOperator K hK (φ a) ^ k) x : V) = J (a ^ k) (pr x) := by
-  rw [ρ.invariantsUOperator_pow_of_isContractingLevel hK hl ha, coe_invariantsUOperator_apply,
-    ← map_pow φ]
-  refine pr.map_uOperator_apply (L := (K ⊓ N' : Subgroup G)) hN hK (fun c hc ↦ ?_)
-    (Set.inv_pow_mul_mul_mem_of_forall (s := (K.comap φ : Set M)) ha k) (fun n' hn' ↦ ?_) x.property
-  · obtain ⟨n, hn, h⟩ := hl.exists_eq_mul c hc
-    exact ⟨n, (Subgroup.mem_inf.1 hn).2, h⟩
-  · rw [map_pow]
-    exact (Subgroup.mem_inf.1 (hl.inv_pow_conj_mem k hn')).1
+    pr ((ρ.invariantsUOperator K hK (φ a) ^ k) x : V) = J (a ^ k) (pr x) :=
+  pr.map_invariantsUOperator_pow_apply (L := (K ⊓ N' : Subgroup G)) hN hK
+    (fun c hc ↦ (hl.exists_eq_mul c hc).imp fun _ ↦ And.imp_left fun hn ↦ (Subgroup.mem_inf.1 hn).2)
+    ha (fun n' hn' ↦ (Subgroup.mem_inf.1 (hl.inv_conj_mem n' hn')).1) k x
+
+/-- Let `K` be a contracting level for `N`, `N'` and `a`, let `pr` kill the vectors `n v - v` with
+`n ∈ N`, and let `f` be a linear map on `W` that is invariant under `φ⁻¹(K)`. For large `k`,
+averaging `ρ(φ(a) ^ k) v` over `K` does not change the value of `f ∘ pr`. -/
+theorem IntertwiningMap.eventually_apply_uOperator_pow_apply_eq_of_isContractingLevel
+    {X : Type*} [AddCommGroup X] [Module A X] (pr : IntertwiningMap (ρ.comp φ) J)
+    (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
+    (hK : TauCeti.HasUnitProOrder A K) (hl : K.IsContractingLevel N N' φ a) {f : W →ₗ[A] X}
+    (hf : ∀ m ∈ K.comap φ, ∀ w, f (J m w) = f w) (v : V) :
+    ∀ᶠ k : ℕ in atTop, f (pr (ρ.uOperator K hK (φ a ^ k) v)) = f (J (a ^ k) (pr v)) := by
+  filter_upwards [ρ.eventually_forall_apply_pow_apply_eq_of_isContractingLevel hl v] with k hk
+  have hpr (m : M) (x : V) : pr (ρ (φ m) x) = J m (pr x) := pr.isIntertwining _ _ m x
+  have h := ρ.map_smoothAverage_apply_of_exists_eq_mul (L := (K ⊓ N' : Subgroup G)) hK
+    (fun c hc ↦ (hl.exists_eq_mul c hc).imp fun _ ↦ And.imp_left fun hn ↦ (Subgroup.mem_inf.1 hn).2)
+    (f ∘ₗ pr.toLinearMap) (hN.trans (LinearMap.ker_le_ker_comp _ _))
+    (fun m hm ↦ by simp only [LinearMap.comp_apply, toLinearMap_apply, hpr, hf m hm]) hk
+  simpa only [LinearMap.comp_apply, toLinearMap_apply, uOperator_apply, ← map_pow φ, hpr] using h
 
 end ContractingLevel
 

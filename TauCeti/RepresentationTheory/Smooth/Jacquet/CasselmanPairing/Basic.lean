@@ -23,8 +23,9 @@ of `M` with kernels `V(N)` and `V^∨(N')`.
 
 There is a unique pairing between `W` and `W'` with `⟨a ^ k (pr v), pr' l⟩ = l (φ(a) ^ k v)` for all
 `v`, `l` and all large `k`. It is invariant under `M`, and it identifies `W'` with the smooth dual
-of `W`. In particular it is nondegenerate when `W` is projective, for instance over a field. So the
-asymptotic behaviour of the matrix coefficients of `V` is that of matrix coefficients of `V_N`.
+of `W`. It is nondegenerate when linear forms separate the points of `W`, for instance when `W` is
+projective, and so always over a field. So the asymptotic behaviour of the matrix coefficients of `V`
+is that of matrix coefficients of `V_N`.
 
 ## Main definitions
 
@@ -217,13 +218,13 @@ theorem separatingRight_casselmanPairing :
       rw [← casselmanPairing_apply, h w, ZeroMemClass.coe_zero, LinearMap.zero_apply]
   exact (pr.casselmanEquiv hsurj hker hφ ha hl pr' hker' hsurj').toLinearEquiv.map_eq_zero_iff.1 h0
 
-/-- If `V_N` is a projective module, for instance over a field, an element of `V_N` that pairs to
-zero with all of `(V^∨)_{N'}` is zero. -/
-theorem separatingLeft_casselmanPairing [Module.Projective A W] :
+/-- If linear forms separate the points of `V_N`, an element of `V_N` that pairs to zero with all of
+`(V^∨)_{N'}` is zero. For projective `V_N` the hypothesis is `Module.eval_apply_injective`. -/
+theorem separatingLeft_casselmanPairing (hW : Function.Injective (Dual.eval A W)) :
     (pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj').SeparatingLeft := fun w h ↦ by
   have : IsSmooth (ρ.comp φ) := IsSmooth.comp hφ.continuous
   have : IsSmooth J := IsSmooth.of_surjective pr hsurj
-  refine J.smoothDualEval_injective (hl.hasCofinalUnitProOrder.comap hφ)
+  refine J.smoothDualEval_injective_of_injective_eval hW (hl.hasCofinalUnitProOrder.comap hφ)
     ((Subtype.ext (LinearMap.ext fun μ ↦ ?_)).trans (map_zero _).symm)
   obtain ⟨w', rfl⟩ :=
     (pr.casselmanEquiv hsurj hker hφ ha hl pr' hker' hsurj').toLinearEquiv.surjective μ
@@ -232,11 +233,11 @@ theorem separatingLeft_casselmanPairing [Module.Projective A W] :
   rw [ZeroMemClass.coe_zero, LinearMap.zero_apply]
   exact (smoothDualEval_apply_coe _ _).trans h'
 
-/-- **Casselman's pairing is nondegenerate** if `V_N` is a projective module, for instance over a
-field. -/
-theorem nondegenerate_casselmanPairing [Module.Projective A W] :
+/-- **Casselman's pairing is nondegenerate** if linear forms separate the points of `V_N`. For
+projective `V_N`, for instance over a field, the hypothesis is `Module.eval_apply_injective`. -/
+theorem nondegenerate_casselmanPairing (hW : Function.Injective (Dual.eval A W)) :
     (pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj').Nondegenerate :=
-  ⟨pr.separatingLeft_casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj',
+  ⟨pr.separatingLeft_casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj' hW,
     pr.separatingRight_casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj'⟩
 
 end Representation.IntertwiningMap

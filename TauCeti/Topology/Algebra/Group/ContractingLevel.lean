@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Algebra.Group.Semiconj
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+import Mathlib.Topology.Algebra.Group.Quotient
 
 /-!
 # Contracting levels for a pair of subgroups
@@ -39,10 +39,7 @@ open contracting level whose pro-order is invertible in the ring of coefficients
   `TauCeti.HasCofinalContractingLevels.tendsto_inv_pow_conj`: the powers of `φ(a)` contract `N`
   to the identity, and those of `φ(a)⁻¹` contract `N'`.
 * `TauCeti.HasCofinalContractingLevels.eventually_forall_inv_pow_conj_mem`: the powers of `φ(a)⁻¹`
-  contract `K ∩ N'` uniformly to the identity for every compact subgroup `K`.
-* `Subgroup.exists_eq_mul_forall_inv_pow_conj_mem`: an Iwahori factorization that is stable under
-  conjugation writes each element of `K` as a product `x * y` such that `φ(a)` conjugates `x` into
-  `K` and every power of `φ(a)⁻¹` conjugates `y` into `K`.
+  contract `K ∩ N'` uniformly to the identity for every compact set `K`.
 -/
 
 public section
@@ -74,37 +71,6 @@ structure _root_.Subgroup.IsContractingLevel (K N N' : Subgroup G) (φ : M →* 
   /-- Conjugation by the powers of `φ(a)⁻¹` contracts `K ∩ N'` uniformly to the identity. -/
   exists_forall_inv_pow_conj_mem :
     ∀ U ∈ 𝓝 (1 : G), ∃ k : ℕ, ∀ n' ∈ K ⊓ N', (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ U
-
-omit [TopologicalSpace G] in
-/-- If a set is stable under conjugation by `t` and contains the conjugate of `n` by some power
-of `t`, it contains the conjugates of `n` by all large powers of `t`. -/
-theorem _root_.Set.eventually_pow_mul_mul_inv_mem {s : Set G} {t n : G}
-    (h : ∀ x ∈ s, t * x * t⁻¹ ∈ s) (hn : ∃ j : ℕ, t ^ j * n * (t ^ j)⁻¹ ∈ s) :
-    ∀ᶠ k : ℕ in atTop, t ^ k * n * (t ^ k)⁻¹ ∈ s := by
-  obtain ⟨j, hj⟩ := hn
-  filter_upwards [eventually_ge_atTop j] with k hk
-  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  simpa only [pow_add, mul_inv_rev, mul_assoc] using Set.pow_mul_mul_inv_mem_of_forall h i _ hj
-
-omit [TopologicalSpace G] in
-/-- Let `K` factor as `(K ∩ N) φ(φ⁻¹(K)) L` with `L ⊆ K`, let conjugation by `a⁻¹` preserve `φ⁻¹(K)`
-and conjugation by `φ(a)⁻¹` preserve `L`, and let conjugation by `φ(a)` preserve `K ∩ N`. Then every
-element of `K` is a product `x * y` such that `φ(a)` conjugates `x` into `K` and all powers of
-`φ(a)⁻¹` conjugate `y` into `K`. -/
-theorem _root_.Subgroup.exists_eq_mul_forall_inv_pow_conj_mem {K N : Subgroup G} {φ : M →* G}
-    {L : Set G} {a : M}
-    (hdec : ∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l) (hLK : L ⊆ K)
-    (ha : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
-    (haN : ∀ n ∈ K ⊓ N, φ a * n * (φ a)⁻¹ ∈ K ⊓ N) (hL : ∀ l ∈ L, (φ a)⁻¹ * l * φ a ∈ L) :
-    ∀ c ∈ K, ∃ x y : G, c = x * y ∧ φ a * x * (φ a)⁻¹ ∈ K ∧
-      ∀ k : ℕ, (φ a ^ k)⁻¹ * y * φ a ^ k ∈ K := by
-  intro c hc
-  obtain ⟨n, hn, m, hm, l, hl, rfl⟩ := hdec c hc
-  refine ⟨n, φ m * l, mul_assoc _ _ _, (Subgroup.mem_inf.1 (haN n hn)).left, fun k ↦ ?_⟩
-  have h₁ : φ ((a ^ k)⁻¹ * m * a ^ k) ∈ K :=
-    Set.inv_pow_mul_mul_mem_of_forall (s := (K.comap φ : Set M)) ha k m hm
-  have h₂ := hLK (Set.inv_pow_mul_mul_mem_of_forall hL k l hl)
-  simpa [mul_assoc] using K.mul_mem h₁ h₂
 
 section
 
@@ -198,44 +164,44 @@ theorem HasCofinalContractingLevels.tendsto_pow_conj
     (h : HasCofinalContractingLevels A N N' φ a) {n : G} (hn : n ∈ N) :
     Tendsto (fun k : ℕ ↦ φ a ^ k * n * (φ a ^ k)⁻¹) atTop (𝓝 1) := fun U hU ↦ by
   obtain ⟨K, -, -, hKU, hK⟩ := h U hU
-  have h' : ∀ᶠ k : ℕ in atTop, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K.toSubgroup ⊓ N :=
-    Set.eventually_pow_mul_mul_inv_mem hK.conj_mem (hK.exists_pow_conj_mem n hn)
-  exact h'.mono fun k hk ↦ hKU (Subgroup.mem_inf.1 hk).1
+  obtain ⟨j, hj⟩ := hK.exists_pow_conj_mem n hn
+  exact (eventually_ge_atTop j).mono fun k hk ↦
+    hKU (Subgroup.mem_inf.1 (Set.pow_mul_mul_inv_mem_of_le hK.conj_mem hk hj)).1
 
 /-- Conjugation by the powers of `(φ a)⁻¹` contracts every element of `N'` to `1`. -/
 theorem HasCofinalContractingLevels.tendsto_inv_pow_conj
     (h : HasCofinalContractingLevels A N N' φ a) {n' : G} (hn' : n' ∈ N') :
     Tendsto (fun k : ℕ ↦ (φ a ^ k)⁻¹ * n' * φ a ^ k) atTop (𝓝 1) := fun U hU ↦ by
   obtain ⟨K, -, -, hKU, hK⟩ := h U hU
-  have h' : ∀ᶠ k : ℕ in atTop, (φ a)⁻¹ ^ k * n' * ((φ a)⁻¹ ^ k)⁻¹ ∈ K.toSubgroup ⊓ N' :=
-    Set.eventually_pow_mul_mul_inv_mem (by simpa using hK.inv_conj_mem)
-      (by simpa using hK.exists_inv_pow_conj_mem n' hn')
-  simp only [inv_pow, inv_inv] at h'
-  exact h'.mono fun k hk ↦ hKU (Subgroup.mem_inf.1 hk).1
+  obtain ⟨j, hj⟩ := hK.exists_inv_pow_conj_mem n' hn'
+  refine (eventually_ge_atTop j).mono fun k hk ↦ hKU ?_
+  have h' := Set.pow_mul_mul_inv_mem_of_le (s := (K.toSubgroup ⊓ N' : Subgroup G)) (t := (φ a)⁻¹)
+    (by simpa using hK.inv_conj_mem) hk (by simpa using hj)
+  simpa using (Subgroup.mem_inf.1 h').1
 
-/-- **Uniform contraction on compact subgroups.** If `N` and `N'` have cofinally many contracting
-levels for `a`, then for every compact subgroup `K` and every neighbourhood of the identity, the
-conjugates by `φ(a)⁻ᵏ` of all elements of `K ∩ N'` lie in that neighbourhood for all large `k`. The
-subgroup `K` need not be a contracting level for `a`. -/
+/-- **Uniform contraction on compact sets.** If `N` and `N'` have cofinally many contracting levels
+for `a`, then for every compact set `K` and every neighbourhood of the identity, the conjugates by
+`φ(a)⁻ᵏ` of all elements of `K ∩ N'` lie in that neighbourhood for all large `k`. -/
 theorem HasCofinalContractingLevels.eventually_forall_inv_pow_conj_mem [SeparatelyContinuousMul G]
-    (h : HasCofinalContractingLevels A N N' φ a) {K : Subgroup G} (hK : IsCompact (K : Set G))
+    (h : HasCofinalContractingLevels A N N' φ a) {K : Set G} (hK : IsCompact K)
     {U : Set G} (hU : U ∈ 𝓝 1) :
-    ∀ᶠ k : ℕ in atTop, ∀ n' ∈ K ⊓ N', (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ U := by
+    ∀ᶠ k : ℕ in atTop, ∀ n' ∈ K ∩ N', (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ U := by
   obtain ⟨L, -, -, hLU, hL⟩ := h U hU
-  -- `L ∩ K ∩ N'` has finite index in `K ∩ N'`. Powers of `φ(a)⁻¹` preserve `L ∩ N'` and carry the
-  -- finitely many coset representatives into `L`.
-  have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact L.isOpen hK
-  have := Subgroup.isFiniteRelIndex_of_le_right L.toSubgroup (inf_le_left : K ⊓ N' ≤ K)
-  have hrep (q : ↥(K ⊓ N') ⧸ L.toSubgroup.subgroupOf (K ⊓ N')) :=
-    (h.tendsto_inv_pow_conj (Subgroup.mem_inf.1 q.out.property).2).eventually L.mem_nhds_one
-  filter_upwards [eventually_all.2 hrep] with k hk n' hn'
-  let q : ↥(K ⊓ N') ⧸ L.toSubgroup.subgroupOf (K ⊓ N') := QuotientGroup.mk ⟨n', hn'⟩
-  have hq : q.out⁻¹ * ⟨n', hn'⟩ ∈ L.toSubgroup.subgroupOf (K ⊓ N') :=
-    QuotientGroup.eq.1 (QuotientGroup.out_eq' q)
-  have hu : (q.out : G)⁻¹ * n' ∈ L.toSubgroup ⊓ N' :=
-    ⟨Subgroup.mem_subgroupOf.1 hq,
-      N'.mul_mem (N'.inv_mem (Subgroup.mem_inf.1 q.out.property).2) (Subgroup.mem_inf.1 hn').2⟩
-  refine hLU ?_
-  simpa [mul_assoc] using mul_mem (hk q) (Subgroup.mem_inf.1 (hL.inv_pow_conj_mem k hu)).1
+  -- `K ∩ N'` meets finitely many cosets of `L`. Powers of `φ(a)⁻¹` preserve `L ∩ N'` and carry an
+  -- element of each of these cosets into `L`.
+  have := QuotientGroup.discreteTopology L.isOpen
+  have hfin : ((QuotientGroup.mk : G → G ⧸ L.toSubgroup) '' (K ∩ N')).Finite :=
+    (hK.image QuotientGroup.continuous_mk).finite_of_discrete.subset
+      (Set.image_mono Set.inter_subset_left)
+  have hcoset : ∀ q ∈ (QuotientGroup.mk : G → G ⧸ L.toSubgroup) '' (K ∩ N'), ∀ᶠ k : ℕ in atTop,
+      ∀ n' ∈ N', QuotientGroup.mk n' = q → (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ U := by
+    rintro _ ⟨r, hr, rfl⟩
+    filter_upwards [(h.tendsto_inv_pow_conj hr.2).eventually L.mem_nhds_one] with k hk n' hn' hq
+    have hu : r⁻¹ * n' ∈ L.toSubgroup ⊓ N' :=
+      ⟨QuotientGroup.eq.1 hq.symm, N'.mul_mem (N'.inv_mem hr.2) hn'⟩
+    refine hLU ?_
+    simpa [mul_assoc] using mul_mem hk (Subgroup.mem_inf.1 (hL.inv_pow_conj_mem k hu)).1
+  filter_upwards [hfin.eventually_all.2 hcoset] with k hk n' hn'
+  exact hk _ (Set.mem_image_of_mem _ hn') n' hn'.2 rfl
 
 end TauCeti
