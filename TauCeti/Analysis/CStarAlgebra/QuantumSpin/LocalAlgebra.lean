@@ -37,7 +37,7 @@ the union of the two regions is the product of their traces,
 The *partial trace* `QuantumSpin.partialTrace : A_Λ' → A_Λ` traces out the sites of `Λ' \ Λ`.
 It preserves the trace, commutes with adjoints, preserves Hermitian and positive semidefinite
 matrices, sends `ι x` to a multiple of `x`, acts explicitly on matrix units
-(`QuantumSpin.partialTrace_single`, `QuantumSpin.partialTrace_diagonal_single`), reduces an
+(`QuantumSpin.partialTrace_single`), reduces an
 observable supported on a disjoint region to a scalar multiple of the identity, vanishing when the
 observable is traceless (`QuantumSpin.partialTrace_inclusion_union_right`,
 `QuantumSpin.partialTrace_inclusion_of_disjoint`), and is a bimodule map over `A_Λ`. Partial
@@ -358,6 +358,7 @@ theorem _root_.Matrix.IsHermitian.quantumSpinPartialTrace [StarAddMonoid R]
 
 /-- The partial trace of a matrix unit `a • |s⟩⟨t|` over `Λ' \ Λ` equals `a • |s|_Λ⟩⟨t|_Λ|` when
 `s` and `t` agree off `Λ`, and `0` otherwise. -/
+@[simp]
 theorem partialTrace_single [DecidableEq S] (h : Λ ⊆ Λ') (s t : Λ' → S) (a : R) :
     partialTrace h (Matrix.single s t a) =
       if ∀ i : Λ', (i : L) ∉ Λ → s i = t i then
@@ -372,13 +373,6 @@ theorem partialTrace_single [DecidableEq S] (h : Λ ⊆ Λ') (s t : Λ' → S) (
     ← Prod.mk.eta (p := configurationEquiv h t),
     partialTraceRight_single]
   simp only [configurationEquiv_apply_fst, hagree]
-
-/-- The partial trace of a single diagonal matrix unit `|σ₀⟩⟨σ₀|` is `|σ₀|_Λ⟩⟨σ₀|_Λ|`. -/
-theorem partialTrace_diagonal_single [One R] [DecidableEq S] (h : Λ ⊆ Λ') (σ₀ : Λ' → S) :
-    partialTrace h (Matrix.diagonal (Set.indicator {σ₀} (1 : (Λ' → S) → R))) =
-      Matrix.diagonal (Set.indicator {Finset.restrict₂ (π := fun _ ↦ S) h σ₀} 1) := by
-  rw [Set.indicator_singleton, Pi.one_apply, Matrix.diagonal_single, partialTrace_single,
-    ite_eq_left (fun _ _ ↦ rfl), ← Matrix.diagonal_single, Set.indicator_singleton, Pi.one_apply]
 
 /-- The partial trace of a positive semidefinite matrix is positive semidefinite. -/
 theorem _root_.Matrix.PosSemidef.quantumSpinPartialTrace {R : Type*} [Ring R] [PartialOrder R]

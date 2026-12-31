@@ -36,7 +36,9 @@ volume `Λ` (when the local basis is nonempty), and scalar-scaling stability. Us
 `TauCeti.QuantumSpin.localExpectation` and the
 scalar-compression trace laws in `TauCeti.Analysis.CStarAlgebra.QuantumSpin.PartialTrace`, we prove
 the compression formula `P * inclusion hA O * P = localExpectation hA P O • P` for idempotents over
-a characteristic-zero star field, range and matrix-element characterizations for star projections,
+a characteristic-zero star field, the left-annihilation rule
+`inclusion_sub_localExpectation_mul_eq_zero` when `inclusion hA O` commutes with `P`, range and
+matrix-element characterizations for star projections,
 and automatic TQO-1 for any matrix of rank at most one over a star field. Over `ℂ`, we connect
 TQO-1 directly to `Submodule.IsDetectable`, `Submodule.IsCorrectable` (including the finite erasure
 basis of matrix units), and `Submodule.DetectsUpTo` for qubit systems.
@@ -143,18 +145,19 @@ theorem isLocallyIndistinguishable_iff_forall_mem_range (hA : A ⊆ Λ)
           star ψ ⬝ᵥ (inclusion hA O *ᵥ φ) = c * (star ψ ⬝ᵥ φ) := by
   simp only [isLocallyIndistinguishable_iff, hP.mul_mul_eq_smul_iff]
 
-/-- Ground-state choice independence: under TQO-1 for a star projection `P`, all unit vectors in
-the range of `P` have the same expectation value for `inclusion hA O`. -/
-theorem IsLocallyIndistinguishable.star_dotProduct_mulVec_eq_of_unit {hA : A ⊆ Λ}
+/-- Ground-state choice independence: under TQO-1 for a star projection `P`, all vectors in the
+range of `P` with equal `star ψ ⬝ᵥ ψ = star φ ⬝ᵥ φ` (in particular, all unit vectors) have the same
+expectation value for `inclusion hA O`. -/
+theorem IsLocallyIndistinguishable.star_dotProduct_mulVec_eq_of_star_dotProduct_eq {hA : A ⊆ Λ}
     {P : Matrix (Λ → S) (Λ → S) R} (h : IsLocallyIndistinguishable hA P)
     (hP : IsStarProjection P) (O : Matrix (A → S) (A → S) R)
     {ψ φ : (Λ → S) → R} (hψ : ψ ∈ LinearMap.range P.mulVecLin)
     (hφ : φ ∈ LinearMap.range P.mulVecLin)
-    (hψ1 : star ψ ⬝ᵥ ψ = 1) (hφ1 : star φ ⬝ᵥ φ = 1) :
+    (hnorm : star ψ ⬝ᵥ ψ = star φ ⬝ᵥ φ) :
     star ψ ⬝ᵥ (inclusion hA O *ᵥ ψ) = star φ ⬝ᵥ (inclusion hA O *ᵥ φ) := by
   obtain ⟨c, hc⟩ := h O
   have heq := (hP.mul_mul_eq_smul_iff _ _).mp hc
-  rw [heq ψ hψ ψ hψ, heq φ hφ φ hφ, hψ1, hφ1]
+  rw [heq ψ hψ ψ hψ, heq φ hφ φ hφ, hnorm]
 
 /-- Under TQO-1 for a star projection `P`, orthogonal vectors in the range of `P` have zero matrix
 element under every observable supported on `A`. -/
@@ -229,6 +232,19 @@ theorem IsLocallyIndistinguishable.mul_inclusion_sub_localExpectation_mul {hA : 
   simp only [map_sub, map_smul, map_one, Matrix.mul_sub, Matrix.sub_mul,
     h.mul_inclusion_mul_eq_localExpectation_smul hP O,
     Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hP.eq, sub_self]
+
+/-- Under TQO-1 on `A` for an idempotent `P`, if a local observable `O` on `A` commutes with `P`,
+then subtracting `localExpectation hA P O` yields an operator annihilating `P` on the left. -/
+theorem IsLocallyIndistinguishable.inclusion_sub_localExpectation_mul_eq_zero {hA : A ⊆ Λ}
+    {P : Matrix (Λ → S) (Λ → S) R} (h : IsLocallyIndistinguishable hA P)
+    (hP : IsIdempotentElem P) {O : Matrix (A → S) (A → S) R}
+    (hcomm : Commute (inclusion hA O) P) :
+    inclusion hA (O - localExpectation hA P O • 1) * P = 0 := by
+  have hcomp := h.mul_inclusion_sub_localExpectation_mul hP O
+  have hcomm' : Commute (inclusion hA (O - localExpectation hA P O • 1)) P := by
+    rw [map_sub, map_smul, map_one]
+    exact hcomm.sub_left ((Commute.one_left P).smul_left _)
+  rwa [Matrix.mul_assoc, hP.mul_mul_eq_mul_of_commute hcomm'] at hcomp
 
 /-- Under TQO-1 for a star projection `P`, every matrix element of `inclusion hA O` on the range
 of `P` is `localExpectation hA P O * (star ψ ⬝ᵥ φ)`. -/
@@ -357,6 +373,7 @@ theorem ReducedKernelsAgree.symm {hA : A ⊆ Λ} {P Q : Matrix (Λ → S) (Λ �
     (h : ReducedKernelsAgree hA P Q) : ReducedKernelsAgree hA Q P :=
   Eq.symm h
 
+@[trans]
 theorem ReducedKernelsAgree.trans {hA : A ⊆ Λ} {P Q M : Matrix (Λ → S) (Λ → S) R}
     (h₁ : ReducedKernelsAgree hA P Q) (h₂ : ReducedKernelsAgree hA Q M) :
     ReducedKernelsAgree hA P M :=
@@ -515,12 +532,7 @@ theorem annihilates_local_sub_localExpectation_of_commute (hA : A ⊆ Λ)
     inclusion hA (O - localExpectation hA P O • 1) * P = 0 ∧
       inclusion hA (O - localExpectation hA P O • 1) * Q = 0 := by
   let _ : CharZero R := IsOrderedRing.toCharZero
-  have hP0 : inclusion hA (O - localExpectation hA P O • 1) * P = 0 := by
-    have hcomp := htqo1.mul_inclusion_sub_localExpectation_mul hP.isIdempotentElem O
-    have hcomm' : Commute (inclusion hA (O - localExpectation hA P O • 1)) P := by
-      rw [map_sub, map_smul, map_one]
-      exact hcomm.sub_left ((Commute.one_left P).smul_left _)
-    rwa [Matrix.mul_assoc, hP.isIdempotentElem.mul_mul_eq_mul_of_commute hcomm'] at hcomp
+  have hP0 := htqo1.inclusion_sub_localExpectation_mul_eq_zero hP.isIdempotentElem hcomm
   have hPH : P.IsHermitian := by
     simpa [IsHermitian, star_eq_conjTranspose] using hP.isSelfAdjoint.star_eq
   exact ⟨hP0, annihilates_local_of_reducedKernelsAgree hA P Q hPH hQ htqo2 _ hP0⟩

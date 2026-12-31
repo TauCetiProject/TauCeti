@@ -20,6 +20,8 @@ matrices, as used for the support condition of a relative entropy.
 
 * `Matrix.ker_mulVecLin_smul`: over a commutative semiring without zero divisors, scaling a
   matrix by a nonzero scalar preserves the kernel of its action `mulVecLin`.
+* `Matrix.mul_eq_zero_of_ker_mulVecLin_le`: if `ker A ≤ ker B` over a commutative semiring,
+  every matrix `Y` annihilated by `A` on the left is also annihilated by `B`.
 * `Matrix.ker_mulVecLin_diagonal_le_iff`: the kernel of `diagonal d` is contained in that of `A`
   exactly when every column `i` of `A` with `d i = 0` vanishes.
 * `Matrix.ker_mulVecLin_diagonal_kronecker_le_iff`: the inclusion for a diagonal Kronecker
@@ -120,5 +122,21 @@ theorem ker_mulVecLin_smul {R m n : Type*} [CommSemiring R] [NoZeroDivisors R] [
   have hsmul : (c • M).mulVecLin = c • M.mulVecLin := by
     simp only [mulVecLin, map_smul]
   rw [hsmul, LinearMap.ker_smul_of_ne_zero _ hc]
+
+/-- If `ker A ≤ ker B` over a commutative semiring, every matrix `Y` annihilated by `A` on
+the left is also annihilated by `B`. -/
+theorem mul_eq_zero_of_ker_mulVecLin_le {R m₁ m₂ n k : Type*} [CommSemiring R] [Fintype n]
+    {A : Matrix m₁ n R} {B : Matrix m₂ n R}
+    (hker : LinearMap.ker A.mulVecLin ≤ LinearMap.ker B.mulVecLin)
+    {Y : Matrix n k R} (hY : A * Y = 0) : B * Y = 0 := by
+  ext i j
+  have hcol : Y.col j ∈ LinearMap.ker A.mulVecLin := by
+    rw [LinearMap.mem_ker, mulVecLin_apply, ← col_mul_eq_mulVec_col, hY, Matrix.col_zero,
+      Pi.zero_apply]
+  have hBcol : B *ᵥ Y.col j = 0 := by
+    have := hker hcol
+    rwa [LinearMap.mem_ker, mulVecLin_apply] at this
+  simpa only [← col_mul_eq_mulVec_col, col_apply, Matrix.zero_apply, Pi.zero_apply] using
+    congrFun hBcol i
 
 end Matrix

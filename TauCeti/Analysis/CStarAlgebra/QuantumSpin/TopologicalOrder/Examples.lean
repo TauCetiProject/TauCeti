@@ -74,9 +74,11 @@ theorem exists_isLocallyIndistinguishable_and_not_reducedKernelsAgree :
   have hvP : v ∈ LinearMap.ker (partialTrace hA P).mulVecLin := by
     have hne : (fun _ : A ↦ (1 : ZMod 2)) ≠ Finset.restrict₂ (π := fun _ ↦ ZMod 2) hA σ₀ :=
       fun h ↦ by simpa [σ₀, Finset.restrict₂] using congrFun h ⟨0, Finset.mem_singleton_self 0⟩
-    rw [LinearMap.mem_ker, mulVecLin_apply, partialTrace_diagonal_single hA σ₀,
-      Matrix.diagonal_mulVec_single, Set.indicator_of_notMem (Set.notMem_singleton_iff.mpr hne),
-      zero_mul, Pi.single_zero]
+    rw [LinearMap.mem_ker, mulVecLin_apply]
+    dsimp only [P]
+    rw [Set.indicator_singleton, Pi.one_apply, Matrix.diagonal_single, partialTrace_single,
+      ite_eq_left (fun _ _ ↦ rfl), ← Matrix.diagonal_single, Matrix.diagonal_mulVec_single,
+      Pi.single_eq_of_ne hne, zero_mul, Pi.single_zero]
   have hv0 : v = 0 := by simpa [hker] using hvP
   simpa [v] using congrFun hv0 (fun _ ↦ 1)
 
@@ -161,8 +163,10 @@ theorem exists_reducedKernelsAgree_and_normalized_partialTrace_ne :
     simp [show Fintype.card {i : Λ // (i : Fin 2) ∉ A} = 1 by decide]
   have hdiagP : partialTrace hA P = Matrix.diagonal fun ρ : A → ZMod 2 ↦
       if ρ = oA then (1 : ℂ) else 2 := by
-    dsimp only [P]
-    rw [partialTrace_sub, partialTrace_one, partialTrace_diagonal_single hA σ₁, hcard]
+    dsimp only [P, R]
+    rw [partialTrace_sub, partialTrace_one, Set.indicator_singleton, Pi.one_apply,
+      Matrix.diagonal_single, partialTrace_single, ite_eq_left (fun _ _ ↦ rfl),
+      ← Matrix.diagonal_single, hcard]
     ext ρ τ
     by_cases hρτ : ρ = τ
     · subst hρτ

@@ -240,13 +240,11 @@ theorem exists_mul_mul_mul_eq_self_of_rank_le {p : Type*} [Fintype m] [Fintype p
 /-- Over a field, every matrix of rank at most one is an outer product `vecMulVec v w`. -/
 theorem exists_vecMulVec_of_rank_le_one {A : Matrix m n 𝕜} (hA : A.rank ≤ 1) :
     ∃ (v : m → 𝕜) (w : n → 𝕜), A = vecMulVec v w := by
-  have := Fintype.ofFinite n
-  have hfin : Module.finrank 𝕜 (LinearMap.range A.mulVecLin) ≤ 1 := by
-    rwa [Matrix.finrank_range_mulVecLin]
-  obtain ⟨v, hv⟩ := finrank_le_one_iff.mp hfin
-  refine ⟨v.val, (forall_mulVec_mem_span_singleton_iff (A := A) (y := v.val)).mp fun x ↦ ?_⟩
-  obtain ⟨c, hc⟩ := hv ⟨A *ᵥ x, x, Matrix.mulVecLin_apply A x⟩
-  exact Submodule.mem_span_singleton.mpr ⟨c, congrArg Subtype.val hc⟩
+  obtain ⟨L, R, h⟩ := A.exists_eq_mul_of_rank_le hA
+  exact ⟨fun i ↦ L i 0, fun j ↦ R 0 j, by
+    rw [h]
+    ext i j
+    simp [Matrix.mul_apply, vecMulVec_apply]⟩
 
 omit [Finite n] in
 /-- A matrix `P` of rank at most one over a field satisfies `P * E * P = (P * E).trace • P`
