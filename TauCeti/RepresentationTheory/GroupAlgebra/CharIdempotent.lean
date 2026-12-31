@@ -99,7 +99,8 @@ algebraic closure, only a domain, because the characters here are one-dimensiona
 * `Representation.asAlgebraHom_charIdempotent_apply_of_mem_of_ne`: over a domain it kills the
   joint eigenspace of every other character.
 * `Representation.eigenspace_eq_iSup_charEigenspace_of_sq_eq_one`: the sign eigenspace of an
-  involution is the sum of the character eigenspaces of that sign.
+  involution is the sum of the character eigenspaces of that sign when the character
+  idempotents sum to one.
 * `Representation.isInternal_charEigenspace_of_completeOrthogonalIdempotents`: a family of
   characters whose idempotents form a complete orthogonal family decomposes a representation into
   their eigensubmodules.
