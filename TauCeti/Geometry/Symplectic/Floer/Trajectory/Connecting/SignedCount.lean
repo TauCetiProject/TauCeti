@@ -179,7 +179,7 @@ theorem IsConnectingTrajectory.exists_isRigid {x₀ x₁ : ℝ → F} {u : ℝ �
     (hsurj : Surjective (ω.floerSobolevOperator 2
       (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) u))
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞) :
-    ∃ w : AsymptoticMap ω H x₀ x₁, ⇑w = u ∧ w.IsRigid J p := by
+    ∃ w : AsymptoticMap ω H H x₀ x₁, ⇑w = u ∧ w.IsRigid J p := by
   let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   obtain ⟨r, hb⟩ := h.exists_closedBall
   have hK := isCompact_closedBall (0 : F) r
@@ -190,7 +190,7 @@ theorem IsConnectingTrajectory.exists_isRigid {x₀ x₁ : ℝ → F} {u : ℝ �
     le_rfl ENNReal.ofNat_ne_top hp.le hpt).1 hsurj
   have h1 := h.finrank_ker_floerSobolevOperator_eq_one hω hH hHper hJ hJper hJc hL hx₀ hnd₀ hx₁
     hnd₁ hμ hsurj hp.le hpt
-  let w : AsymptoticMap ω H x₀ x₁ := ⟨u, h.contDiff_nat 2, h.periodic, h.tendstoUniformly_atBot,
+  let w : AsymptoticMap ω H H x₀ x₁ := ⟨u, h.contDiff_nat 2, h.periodic, h.tendstoUniformly_atBot,
     h.tendstoUniformly_atTop, hδ₀, hδ₁⟩
   have := ((isFredholm_iff_finite_ker_coker _).1
     (w.isFredholm_floerSobolevOperator hω hH hHper hJ hJper hJc hL hx₀ hnd₀ hx₁ hnd₁

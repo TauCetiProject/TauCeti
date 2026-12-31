@@ -59,7 +59,7 @@ namespace TauCeti.SymplecticForm.AsymptoticMap
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {x₀ x₁ : ℝ → V}
-  {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : AsymptoticMap ω H x₀ x₁}
+  {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : AsymptoticMap ω H H x₀ x₁}
 
 variable (J p u) in
 /-- An asymptotic map `u` is **rigid** (and regular) if the linearized Floer operator `D_u` is
@@ -125,7 +125,7 @@ end IsRigid
 /-- **The linearized Floer operator commutes with translation**: the operator along the translate of
 `u`, applied to the translate of `ξ`, is the translate of `D_u ξ`. -/
 theorem floerSobolevOperator_translate
-    (u : AsymptoticMap ω H x₀ x₁) (c : ℝ) (ξ : CylinderSobolev.W1p V p) :
+    (u : AsymptoticMap ω H H x₀ x₁) (c : ℝ) (ξ : CylinderSobolev.W1p V p) :
     ω.floerSobolevOperator p (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun w ↦ H w.2) (u.translate c)
         (StripSobolev.translate p (CylinderSobolev.testSection V) c ξ) =
@@ -180,7 +180,7 @@ theorem IsRigid.apply_translate_eq_translationOrientation (hp : 2 < p) (hpt : p 
     (h : u.IsRigid J p) {o : FloerOrientation ω H J x₀ x₁ p}
     (ho : o u = h.translationOrientation) (c : ℝ) :
     o (u.translate c) = (h.translate hp hpt c).translationOrientation := by
-  have htr := u.continuous_translate hH
+  have htr := u.continuous_translate hH hH
   have hT := (continuous_floerSobolevOperator (x₀ := x₀) (x₁ := x₁) p hH hJ).comp htr
   obtain ⟨v, hv, hov⟩ := (o.comp htr).exists_isDetLineCoherentOn
   have hr (c : ℝ) := h.translate hp hpt c
@@ -210,7 +210,7 @@ theorem IsRigid.apply_translate_eq_translationOrientation (hp : 2 < p) (hpt : p 
     · simp only [hval]
       exact nhdsWithin_le_nhds (hcont.continuousAt.eventually_const_lt h₀)
   -- The two coherent families agree at `c = 0`, so they agree everywhere.
-  have h0 (u' : AsymptoticMap ω H x₀ x₁) (h' : u'.IsRigid J p) (hu : u' = u) :
+  have h0 (u' : AsymptoticMap ω H H x₀ x₁) (h' : u'.IsRigid J p) (hu : u' = u) :
       o u' = h'.translationOrientation := by
     subst hu
     exact ho
@@ -226,7 +226,7 @@ Floer operators: `1` if `v` is a rigid asymptotic map at which `o` is the orient
 `∂s v`, and `-1` otherwise. It is meant for rigid maps; for other maps it takes the junk value `-1`.
 -/
 def floerSign (o : FloerOrientation ω H J x₀ x₁ p) (v : ℝ × ℝ → V) : ℤˣ :=
-  if ∃ (u : AsymptoticMap ω H x₀ x₁) (h : u.IsRigid J p), ⇑u = v ∧ o u = h.translationOrientation
+  if ∃ (u : AsymptoticMap ω H H x₀ x₁) (h : u.IsRigid J p), ⇑u = v ∧ o u = h.translationOrientation
     then 1 else -1
 
 /-- The sign of a rigid map compares the orientation with the one given by `∂s u`. -/
@@ -268,9 +268,9 @@ theorem floerSign_comp_add_right (hp : 2 < p) (hpt : p ≠ ∞) (hH : ContDiff �
     (hJ : ContDiff ℝ 1 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (o : FloerOrientation ω H J x₀ x₁ p) (v : ℝ × ℝ → V) (c : ℝ) :
     floerSign o (fun z ↦ v (z + (c, 0))) = floerSign o v := by
-  have key {v : ℝ × ℝ → V} (c : ℝ) (hv : ∃ (u : AsymptoticMap ω H x₀ x₁) (h : u.IsRigid J p),
+  have key {v : ℝ × ℝ → V} (c : ℝ) (hv : ∃ (u : AsymptoticMap ω H H x₀ x₁) (h : u.IsRigid J p),
       ⇑u = v ∧ o u = h.translationOrientation) :
-      ∃ (u : AsymptoticMap ω H x₀ x₁) (h : u.IsRigid J p),
+      ∃ (u : AsymptoticMap ω H H x₀ x₁) (h : u.IsRigid J p),
         ⇑u = (fun z ↦ v (z + (c, 0))) ∧ o u = h.translationOrientation := by
     obtain ⟨u, h, rfl, ho⟩ := hv
     exact ⟨u.translate c, h.translate hp hpt c, u.coe_translate c,
