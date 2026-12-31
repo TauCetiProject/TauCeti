@@ -54,11 +54,11 @@ local notation "𝔼²" => EuclideanSpace ℝ (Fin 2)
 local notation "g₀" => riemannianMetricVectorSpace 𝔼²
 
 /-- The bilinear form `dx² + s² dy²`. -/
-def stretchForm (s : ℝ) : 𝔼² →L[ℝ] 𝔼² →L[ℝ] ℝ :=
+private def stretchForm (s : ℝ) : 𝔼² →L[ℝ] 𝔼² →L[ℝ] ℝ :=
   (EuclideanSpace.proj 0 : 𝔼² →L[ℝ] ℝ).smulRight (EuclideanSpace.proj 0 : 𝔼² →L[ℝ] ℝ) +
     s ^ 2 • (EuclideanSpace.proj 1 : 𝔼² →L[ℝ] ℝ).smulRight (EuclideanSpace.proj 1 : 𝔼² →L[ℝ] ℝ)
 
-theorem stretchForm_apply (s : ℝ) (v w : 𝔼²) :
+private theorem stretchForm_apply (s : ℝ) (v w : 𝔼²) :
     stretchForm s v w = v 0 * w 0 + s ^ 2 * (v 1 * w 1) := by
   simp [stretchForm]
 
@@ -86,6 +86,8 @@ def stretchMetric :
     (fun q v w ↦ by rw [stretchForm_apply, stretchForm_apply]; ring)
     fun q ↦ isCoercive_stretchForm (hpos (q 0))
 
+/-- The metric `dx² + p(x)² dy²` in coordinates. -/
+@[simp]
 theorem stretchMetric_inner (q : 𝔼²) (v w : TangentSpace 𝓘(ℝ, 𝔼²) q) :
     (stretchMetric hp hpos).inner q v w =
       NormedSpace.fromTangentSpace q v 0 * NormedSpace.fromTangentSpace q w 0 +
@@ -95,6 +97,7 @@ theorem stretchMetric_inner (q : 𝔼²) (v w : TangentSpace 𝓘(ℝ, 𝔼²) q
   exact (coerciveRiemannianMetric_inner _ _ _ _ q v w).trans (stretchForm_apply _ _ _)
 
 /-- The volume density of `dx² + p(x)² dy²` relative to the flat metric is `p`. -/
+@[simp]
 theorem relativeVolumeDensity_stretchMetric (q : 𝔼²) :
     relativeVolumeDensity g₀ (stretchMetric hp hpos) q = p (q 0) := by
   let b : Basis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, 𝔼²) q) :=

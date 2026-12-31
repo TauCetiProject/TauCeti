@@ -39,26 +39,6 @@ variable {V W X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Finit
   {n : ℕ} [Fact (finrank ℝ V = n)] [Fact (finrank ℝ W = n)] [Fact (finrank ℝ X = n)]
   (oV : Orientation ℝ V (Fin n)) (oW : Orientation ℝ W (Fin n)) (oX : Orientation ℝ X (Fin n))
 
-omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ W] [FiniteDimensional ℝ X] in
-/-- A bound `qBA ≤ qB * qA` for distortions of `B ∘ A`, `B` and `A` need only be proved when `J(A)`
-and `J(B)` are positive, if `qBA` vanishes for `B ∘ A = 0` and each of `qA` and `qB` is nonzero for
-a nonzero map and infinite for a nonzero map with nonpositive Jacobian. -/
-private theorem le_mul_of_forall_orientedJacobian_pos {A : V →ₗ[ℝ] W} {B : W →ₗ[ℝ] X}
-    {qBA qB qA : ℝ≥0∞} (hBA : B ∘ₗ A = 0 → qBA = 0) (hA : A ≠ 0 → qA ≠ 0) (hB : B ≠ 0 → qB ≠ 0)
-    (hA' : oV.orientedJacobian oW A ≤ 0 → A ≠ 0 → qA = ⊤)
-    (hB' : oW.orientedJacobian oX B ≤ 0 → B ≠ 0 → qB = ⊤)
-    (h : 0 < oV.orientedJacobian oW A → 0 < oW.orientedJacobian oX B → qBA ≤ qB * qA) :
-    qBA ≤ qB * qA := by
-  by_cases h₀ : B ∘ₗ A = 0
-  · simp [hBA h₀]
-  have hA₀ : A ≠ 0 := by rintro rfl; simp at h₀
-  have hB₀ : B ≠ 0 := by rintro rfl; simp at h₀
-  rcases le_or_gt (oV.orientedJacobian oW A) 0 with hJA | hJA
-  · simp [hA' hJA hA₀, ENNReal.mul_top (hB hB₀)]
-  rcases le_or_gt (oW.orientedJacobian oX B) 0 with hJB | hJB
-  · simp [hB' hJB hB₀, ENNReal.top_mul (hA hA₀)]
-  exact h hJA hJB
-
 /-- `q_S(B ∘ A) ≤ q_O(B) q_S(A)` in positive dimension. -/
 theorem hilbertSchmidtDistortion_comp_le_outerDistortion_mul (hn : 0 < n) (A : V →ₗ[ℝ] W)
     (B : W →ₗ[ℝ] X) :
