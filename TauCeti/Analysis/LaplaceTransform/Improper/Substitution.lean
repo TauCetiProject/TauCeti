@@ -102,8 +102,10 @@ theorem hasImproperLaplace_comp_mul_left_iff (ha : 0 < a) :
   have hT (G : ℝ → E) : Tendsto (fun T ↦ G (a * T)) atTop (𝓝 F) ↔ Tendsto G atTop (𝓝 F) := by
     conv_rhs => rw [← (OrderIso.mulLeft₀ a ha).map_atTop, tendsto_map'_iff]
     simp only [Function.comp_def, OrderIso.mulLeft₀_apply]
-  rw [hasImproperLaplace_iff, hasImproperLaplace_iff,
-    locallyIntegrableOn_Ici_comp_mul_left_iff ha, mul_zero]
+  rw [hasImproperLaplace_iff, hasImproperLaplace_iff]
+  refine and_congr ?_ ?_
+  · simpa only [smul_eq_mul, mul_zero] using
+      locallyIntegrableOn_Ici_comp_smul_iff (μ := volume) (f := f) (a := 0) ha
   simp only [htrunc, tendsto_const_smul_iff₀ (inv_ne_zero ha')]
   rw [hT fun T ↦ ∫ u in (0 : ℝ)..T, cexp (-(s / a) * u) • f u]
 
