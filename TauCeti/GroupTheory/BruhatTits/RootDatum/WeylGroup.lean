@@ -69,10 +69,10 @@ The kernel is computed through the Coxeter presentation of the Weyl group of the
 Each class `σ_a ∈ N / T` of a reflection coset is an involution, and conjugation by `x ∈ N / T`
 carries `σ_a` to `σ_{ν(x) a}`. By this conjugation formula, every braid relation among the classes
 of the simple roots follows from the same braid relation in the Weyl group, so `s_a ↦ σ_a` defines a
-homomorphism `W' →* N / T` whose composite with `ν` is the identity on the weight space. It is
-surjective because every indivisible root is conjugate to a simple one and `M (2a) = M a`
-(`TauCeti.BruhatTits.RootDatum.reflectionCoset_eq_of_root_eq_two_smul`); hence `ν` is injective
-on `N / T`.
+homomorphism `φ : W' →* N / T` such that, for every `w ∈ W'`, `ν(φ(w))` acts on the weight space
+exactly as `w` does. It is surjective because every indivisible root is conjugate to a simple one
+and `M (2a) = M a` (`TauCeti.BruhatTits.RootDatum.reflectionCoset_eq_of_root_eq_two_smul`);
+hence `ν` is injective on `N / T`.
 
 ## References
 
@@ -393,7 +393,7 @@ private noncomputable def coxeterLift :
   (P.indivisible.simpleSystemCoxeterSystem D.apply_indivisible_root_ne_zero).lift
     ⟨_, D.isLiftable_reflectionClass⟩
 
-/-- `ν ∘ φ` acts on the weight space as the identity of `W'`. -/
+/-- For every `w ∈ W'`, `ν(φ(w))` acts on the weight space exactly as `w` does. -/
 private theorem weylQuotientHom_coxeterLift_smul (w : P.indivisible.weylGroup) (y : M) :
     D.weylQuotientHom (D.coxeterLift w) • y = w • y := by
   set cs := P.indivisible.simpleSystemCoxeterSystem D.apply_indivisible_root_ne_zero
@@ -456,6 +456,7 @@ private theorem weylQuotientHom_injective : Function.Injective D.weylQuotientHom
 
 /-- **The kernel of the Weyl homomorphism is `T`**: an element of `N` acting trivially on the root
 subgroups lies in `T`. -/
+@[simp]
 theorem ker_weylGroupHom : D.weylGroupHom.ker = D.T.subgroupOf D.weylNormalizer := by
   refine le_antisymm (fun n hn ↦ ?_) D.subgroupOf_le_ker_weylGroupHom
   rw [← QuotientGroup.eq_one_iff]
