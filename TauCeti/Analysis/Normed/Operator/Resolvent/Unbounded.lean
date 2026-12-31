@@ -18,9 +18,10 @@ resolvent are developed in `TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent
 proves the normed theory over nontrivially normed fields when the continuous endomorphism algebra
 has summable geometric series, as it does on complete normed spaces. A sufficiently small bounded
 perturbation of an operator preserves a resolvent point, and perturbing the spectral parameter
-gives a local Neumann formula and openness of the resolvent set. Where the shifts `mu • I - A` are
-bounded below, the resolvent set is also relatively closed, so it contains every preconnected set of
-such scalars that it meets.
+gives openness of the resolvent set. The formula for the resolvent at the new parameter needs no
+smallness and is `TauCeti.LinearPMap.resolvent_eq_mul_inverse_one_sub_smul_resolvent`. Where the
+shifts `mu • I - A` are bounded below, the resolvent set is also relatively closed, so it contains
+every preconnected set of such scalars that it meets.
 
 For `A : X →ₗ.[𝕜] X`, the chosen inverse `A.resolvent lambda` is a bounded operator whenever
 `lambda ∈ A.continuousResolventSet`. No semigroup assumption is needed, so this theory applies to
@@ -33,8 +34,6 @@ operators not yet known to generate a semigroup, as in the Hille--Yosida generat
 * `TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one` and
   `LinearPMap.isOpen_continuousResolventSet`: the Neumann perturbation of a resolvent point and
   openness of the resolvent set.
-* `TauCeti.LinearPMap.resolvent_eq_mul_inverse_one_sub`: the local Neumann formula for the
-  resolvent itself.
 * `LinearPMap.mem_continuousResolventSet_of_norm_sub_lt`: a lower bound `c` for the shift at a
   resolvent point puts the open ball of radius `c` about it in the resolvent set.
 * `IsPreconnected.subset_continuousResolventSet`: a preconnected set of scalars whose
@@ -76,16 +75,6 @@ theorem _root_.ContinuousLinearMap.isResolventAt_vadd_of_norm_mul_resolvent_lt_o
 theorem mem_continuousResolventSet_of_norm_mul_lt_one (h : lambda ∈ A.continuousResolventSet)
     (hmu : ‖mu - lambda‖ * ‖A.resolvent lambda‖ < 1) : mu ∈ A.continuousResolventSet :=
   (mem_continuousResolventSet_iff_isUnit_one_sub_smul_resolvent h).mpr
-    (isUnit_one_sub_of_norm_lt_one (by rwa [norm_smul, norm_sub_rev]))
-
-/-- **Local Neumann formula for the resolvent.** Inside the ball
-`‖mu - lambda‖ * ‖R(lambda)‖ < 1`, the resolvent at `mu` is obtained by multiplying
-`R(lambda)` by the ring inverse of `1 - (lambda - mu) R(lambda)`. -/
-theorem resolvent_eq_mul_inverse_one_sub (h : lambda ∈ A.continuousResolventSet)
-    (hmu : ‖mu - lambda‖ * ‖A.resolvent lambda‖ < 1) :
-    A.resolvent mu = A.resolvent lambda *
-      Ring.inverse (1 - (lambda - mu) • A.resolvent lambda) :=
-  resolvent_eq_mul_inverse_one_sub_smul_resolvent h
     (isUnit_one_sub_of_norm_lt_one (by rwa [norm_smul, norm_sub_rev]))
 
 /-- **The resolvent set is open.** -/

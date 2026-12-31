@@ -42,12 +42,16 @@ open scoped InnerProductSpace
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   {A B : E →ₗ.[𝕜] E} {z : 𝕜}
 
-/-- At an existing resolvent point, symmetry alone gives the sharp off-real bound. -/
+/-- Symmetry alone gives the sharp off-real bound for the resolvent. It holds at every nonreal `z`:
+off the resolvent set the resolvent is `0`. -/
 theorem _root_.LinearPMap.IsFormalAdjoint.norm_resolvent_le
-    (hA : A.IsFormalAdjoint A) (hz : z ∈ A.continuousResolventSet) (him : RCLike.im z ≠ 0) :
-    ‖A.resolvent z‖ ≤ |RCLike.im z|⁻¹ :=
-  (isResolventAt_resolvent hz).norm_le_inv (abs_pos.mpr him)
-    (hA.abs_im_mul_norm_le_norm_smul_sub z)
+    (hA : A.IsFormalAdjoint A) (him : RCLike.im z ≠ 0) :
+    ‖A.resolvent z‖ ≤ |RCLike.im z|⁻¹ := by
+  by_cases hz : z ∈ A.continuousResolventSet
+  · exact (isResolventAt_resolvent hz).norm_le_inv (abs_pos.mpr him)
+      (hA.abs_im_mul_norm_le_norm_smul_sub z)
+  · rw [resolvent_of_notMem_continuousResolventSet hz, norm_zero]
+    positivity
 
 variable [CompleteSpace E]
 
@@ -111,7 +115,7 @@ theorem _root_.IsSelfAdjoint.spectrum_eq_image_of_forall_ofReal_mem_iff (hA : Is
 /-- The resolvent of a self-adjoint partial linear map obeys the sharp off-real norm bound. -/
 theorem _root_.IsSelfAdjoint.norm_resolvent_le (hA : IsSelfAdjoint A)
     (him : RCLike.im z ≠ 0) : ‖A.resolvent z‖ ≤ |RCLike.im z|⁻¹ :=
-  hA.isFormalAdjoint.norm_resolvent_le (hA.mem_continuousResolventSet_of_im_ne_zero him) him
+  hA.isFormalAdjoint.norm_resolvent_le him
 
 /-- Every nonzero imaginary shift is a resolvent point of a self-adjoint partial operator. -/
 theorem _root_.IsSelfAdjoint.mem_continuousResolventSet_I_mul
@@ -146,25 +150,30 @@ theorem _root_.LinearPMap.IsFormalAdjoint.adjoint_resolvent_eq
   simpa only [smul_sub_apply_resolvent hz, smul_sub_apply_resolvent hconj] using h.symm
 
 /-- The resolvent set of a self-adjoint partial linear map is stable under conjugation. -/
-theorem _root_.IsSelfAdjoint.conj_mem_continuousResolventSet (hA : IsSelfAdjoint A)
-    (hz : z ∈ A.continuousResolventSet) : (starRingEnd 𝕜) z ∈ A.continuousResolventSet := by
+@[simp]
+theorem _root_.IsSelfAdjoint.conj_mem_continuousResolventSet_iff (hA : IsSelfAdjoint A) :
+    (starRingEnd 𝕜) z ∈ A.continuousResolventSet ↔ z ∈ A.continuousResolventSet := by
   by_cases him : RCLike.im z = 0
-  · rwa [RCLike.conj_eq_iff_im.mpr him]
-  · apply hA.mem_continuousResolventSet_of_im_ne_zero
-    simpa only [RCLike.conj_im, ne_eq, neg_eq_zero] using him
+  · rw [RCLike.conj_eq_iff_im.mpr him]
+  · exact iff_of_true
+      (hA.mem_continuousResolventSet_of_im_ne_zero (by rwa [RCLike.conj_im, neg_ne_zero]))
+      (hA.mem_continuousResolventSet_of_im_ne_zero him)
 
-/-- Taking the adjoint of a self-adjoint operator's resolvent conjugates the parameter. -/
-theorem _root_.IsSelfAdjoint.adjoint_resolvent (hA : IsSelfAdjoint A)
-    (hz : z ∈ A.continuousResolventSet) :
-    (A.resolvent z).adjoint = A.resolvent ((starRingEnd 𝕜) z) :=
-  hA.isFormalAdjoint.adjoint_resolvent_eq hz (hA.conj_mem_continuousResolventSet hz)
+/-- Taking the adjoint of a self-adjoint operator's resolvent conjugates the parameter. This holds
+at every `z`: off the resolvent set, which is stable under conjugation, both sides are `0`. -/
+theorem _root_.IsSelfAdjoint.adjoint_resolvent (hA : IsSelfAdjoint A) (z : 𝕜) :
+    (A.resolvent z).adjoint = A.resolvent ((starRingEnd 𝕜) z) := by
+  by_cases hz : z ∈ A.continuousResolventSet
+  · exact hA.isFormalAdjoint.adjoint_resolvent_eq hz
+      (hA.conj_mem_continuousResolventSet_iff.mpr hz)
+  · rw [resolvent_of_notMem_continuousResolventSet hz, _root_.map_zero,
+      resolvent_of_notMem_continuousResolventSet
+        (mt hA.conj_mem_continuousResolventSet_iff.mp hz)]
 
-/-- At a real resolvent point, the bounded resolvent is self-adjoint. -/
+/-- At a real point, the resolvent of a self-adjoint operator is self-adjoint. -/
 theorem _root_.IsSelfAdjoint.isSelfAdjoint_resolvent (hA : IsSelfAdjoint A)
-    (hz : z ∈ A.continuousResolventSet) (him : RCLike.im z = 0) :
-    IsSelfAdjoint (A.resolvent z) := by
-  rw [ContinuousLinearMap.isSelfAdjoint_iff', hA.adjoint_resolvent hz,
-    RCLike.conj_eq_iff_im.mpr him]
+    (him : RCLike.im z = 0) : IsSelfAdjoint (A.resolvent z) := by
+  rw [ContinuousLinearMap.isSelfAdjoint_iff', hA.adjoint_resolvent, RCLike.conj_eq_iff_im.mpr him]
 
 section Complex
 

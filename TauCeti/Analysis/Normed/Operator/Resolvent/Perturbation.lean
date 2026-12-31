@@ -17,9 +17,10 @@ factorisation
 `lambda • I - (B + A) = (I - B R(lambda, A)) (lambda • I - A)`,
 
 whose first factor is invertible by the geometric series as soon as `‖B‖ ‖R(lambda, A)‖ < 1`.
-This file turns that observation into the three facts a perturbation theorem needs: the resolvent
-point survives, the perturbed resolvent is `R(lambda, A) (I - B R(lambda, A))⁻¹`, and it obeys
-the bound `r / (1 - ‖B‖ r)`.
+This file turns that observation into two facts a perturbation theorem needs: the resolvent point
+survives, and the perturbed resolvent obeys the bound `r / (1 - ‖B‖ r)`. The formula
+`R(lambda, A) (I - B R(lambda, A))⁻¹` for the perturbed resolvent needs no smallness and is
+`ContinuousLinearMap.resolvent_vadd`.
 
 The scalar field may be any nontrivially normed field. For the existence of the perturbed resolvent
 the continuous endomorphism algebra is assumed to have summable geometric series, as it does on
@@ -36,7 +37,6 @@ because that is the form in which callers have their information: a semigroup gr
 * `ContinuousLinearMap.isResolventAt_vadd`: the perturbed inverse, as an `IsResolventAt` witness.
 * `ContinuousLinearMap.mem_continuousResolventSet_vadd`: a resolvent point survives a bounded
   perturbation small against the resolvent.
-* `ContinuousLinearMap.resolvent_vadd`: the perturbed resolvent in closed form.
 * `ContinuousLinearMap.norm_resolvent_vadd_le`: the norm bound for the perturbed resolvent.
 
 ## References
@@ -53,7 +53,7 @@ noncomputable section
 namespace TauCeti.LinearPMap
 
 open _root_.LinearPMap (
-  IsResolventAt resolvent_eq_of_isResolventAt resolvent_mem_domain resolvent_smul_sub_apply
+  IsResolventAt resolvent_mem_domain resolvent_smul_sub_apply
   resolvent_of_notMem_continuousResolventSet smul_sub_apply_resolvent)
 
 section Existence
@@ -82,16 +82,6 @@ theorem _root_.ContinuousLinearMap.mem_continuousResolventSet_vadd
     (hr : ‖A.resolvent lambda‖ ≤ r) (hB : ‖B‖ * r < 1) :
     lambda ∈ ((B : X →ₗ[𝕜] X) +ᵥ A).continuousResolventSet :=
   (B.isResolventAt_vadd h hr hB).mem_continuousResolventSet
-
-/-- **The perturbed resolvent in closed form.** Under the hypotheses of
-`ContinuousLinearMap.mem_continuousResolventSet_vadd`, the resolvent of `B +ᵥ A` is
-`R(lambda, A) (I - B R(lambda, A))⁻¹`. -/
-theorem _root_.ContinuousLinearMap.resolvent_vadd
-    (B : X →L[𝕜] X) (h : lambda ∈ A.continuousResolventSet)
-    (hr : ‖A.resolvent lambda‖ ≤ r) (hB : ‖B‖ * r < 1) :
-    ((B : X →ₗ[𝕜] X) +ᵥ A).resolvent lambda =
-      A.resolvent lambda * Ring.inverse (1 - B * A.resolvent lambda) :=
-  resolvent_eq_of_isResolventAt (B.isResolventAt_vadd h hr hB)
 
 end Existence
 

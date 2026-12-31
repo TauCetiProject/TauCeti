@@ -187,11 +187,8 @@ theorem neg_mem_continuousResolventSet_formOperator (hB : IsCoercive B) (hJ : De
 operator `S` of the shifted form, that is `(A + c)⁻¹ = S`. -/
 theorem resolvent_formOperator_neg (hB : IsCoercive B) (hJ : DenseRange J) :
     (hB.formOperator J c).resolvent (-c) = -hB.formSolutionOperator J := by
-  rw [formOperator_def, TauCeti.LinearPMap.resolvent_subScalar
-      (TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff.1
-        (hB.neg_mem_continuousResolventSet_formOperator hJ)), neg_add_cancel,
-    ← neg_zero, resolvent_neg (hB.zero_mem_continuousResolventSet_formGenerator hJ),
-    hB.resolvent_formGenerator_zero hJ]
+  rw [formOperator_def, LinearPMap.resolvent_subScalar, neg_add_cancel, ← neg_zero,
+    resolvent_neg, hB.resolvent_formGenerator_zero hJ]
 
 /-- **The form operator has compact resolvent** when `J` is compact. -/
 theorem hasCompactResolvent_formOperator (hB : IsCoercive B) (hJc : IsCompactOperator J)

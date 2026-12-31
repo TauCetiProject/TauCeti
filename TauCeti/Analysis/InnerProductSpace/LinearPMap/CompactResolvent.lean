@@ -115,7 +115,7 @@ theorem _root_.IsSelfAdjoint.hasCompactResolvent_toPMap_top_iff {T : H →L[ℂ]
 /-- For a self-adjoint operator, `(1 + A²)⁻¹ = R(i)* R(i)`. -/
 theorem _root_.IsSelfAdjoint.invOneAddSq_eq_adjoint_comp (hA : IsSelfAdjoint A) :
     A.invOneAddSq = (A.resolvent I).adjoint ∘L A.resolvent I := by
-  rw [hA.adjoint_resolvent hA.I_mem_continuousResolventSet, conj_I, invOneAddSq_def]
+  rw [hA.adjoint_resolvent, conj_I, invOneAddSq_def]
 
 /-- For a self-adjoint operator, `(1 + A²)⁻¹` is a positive operator. -/
 theorem _root_.IsSelfAdjoint.isPositive_invOneAddSq (hA : IsSelfAdjoint A) :

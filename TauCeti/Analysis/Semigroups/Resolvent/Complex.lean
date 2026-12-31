@@ -98,27 +98,17 @@ theorem restrictScalars_resolvent_complexGenerator (S : StronglyContinuousSemigr
     (LinearPMap.resolvent (S.complexGenerator hS) lambda).restrictScalars ℝ
       = (S.phaseShift hS lambda.im).resolvent (hb.phaseShift hS lambda.im) lambda.re hlambda := by
   have hT : (S.phaseShift hS lambda.im).IsComplexLinear := hS.phaseShift lambda.im
-  have hreal : lambda.re ∈
-      LinearPMap.continuousResolventSet (S.phaseShift hS lambda.im).generator :=
-    (S.phaseShift hS lambda.im).mem_continuousResolventSet_generator (hb.phaseShift hS lambda.im)
-      hlambda
   have hrestrict :
       ((S.phaseShift hS lambda.im).complexGenerator hT).restrictScalars ℝ =
         (S.phaseShift hS lambda.im).generator :=
     (S.phaseShift hS lambda.im).complexGenerator_restrictScalars hT
-  have hmem : (lambda.re : ℂ) + (lambda.im : ℂ) * Complex.I ∈
-      LinearPMap.continuousResolventSet (S.complexGenerator hS) := by
-    rw [Complex.re_add_im]
-    exact S.mem_continuousResolventSet_complexGenerator hS hb hlambda
   have hshift : LinearPMap.resolvent
       ((S.phaseShift hS lambda.im).complexGenerator hT) (lambda.re : ℂ)
       = LinearPMap.resolvent (S.complexGenerator hS) lambda := by
     rw [complexGenerator_phaseShift]
-    rw [TauCeti.LinearPMap.resolvent_subScalar (A := S.complexGenerator hS)
-      (omega := (lambda.im : ℂ) * Complex.I) (lambda := (lambda.re : ℂ)) hmem, Complex.re_add_im]
+    rw [LinearPMap.resolvent_subScalar, Complex.re_add_im]
   have hbridge := LinearPMap.restrictScalars_resolvent
-    (A := (S.phaseShift hS lambda.im).complexGenerator hT) (mu := lambda.re)
-    (by rwa [hrestrict])
+    ((S.phaseShift hS lambda.im).complexGenerator hT) lambda.re
   rw [Complex.coe_algebraMap, hshift, hrestrict] at hbridge
   rw [hbridge, (S.phaseShift hS lambda.im).generator_resolvent_eq
     (hb.phaseShift hS lambda.im) hlambda]

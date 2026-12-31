@@ -86,11 +86,10 @@ theorem resolvent_complexGenerator_apply_of_re_lt_neg (U : StronglyContinuousGro
     (hU : U.toSemigroup.IsComplexLinear) (hb : U.HasGrowthBound ω M) (hz : z.re < -ω) (x : X) :
     LinearPMap.resolvent (U.toSemigroup.complexGenerator hU) z x =
       -(∫ t in Set.Ioi (0 : ℝ), Complex.exp (z * t) • U (-t) x) := by
-  have hmem := U.mem_continuousResolventSet_complexGenerator_of_re_lt_neg hU hb hz
   have hneg : LinearPMap.resolvent (U.toSemigroup.complexGenerator hU) z =
       -LinearPMap.resolvent
         (U.reflect.toSemigroup.complexGenerator (U.reflect_isComplexLinear hU)) (-z) := by
-    rw [U.reflect_complexGenerator hU, LinearPMap.resolvent_neg hmem, neg_neg]
+    rw [U.reflect_complexGenerator hU, LinearPMap.resolvent_neg, neg_neg]
   rw [hneg, neg_apply,
     U.reflect.resolvent_complexGenerator_apply_of_re_gt (U.reflect_isComplexLinear hU)
       hb.reflect (by simpa using neg_lt_neg hz)]
@@ -108,12 +107,10 @@ theorem norm_resolvent_complexGenerator_le (U : StronglyContinuousGroup X)
   · simpa only [abs_of_nonneg hsign] using
       U.toSemigroup.norm_resolvent_complexGenerator_le hU hb.toSemigroup
         (by simpa only [abs_of_nonneg hsign] using hz)
-  · have hmem := U.mem_continuousResolventSet_complexGenerator_of_re_lt_neg hU hb
-      (by rw [abs_of_neg hsign] at hz; linarith)
-    have hnorm := U.reflect.toSemigroup.norm_resolvent_complexGenerator_le
+  · have hnorm := U.reflect.toSemigroup.norm_resolvent_complexGenerator_le
       (U.reflect_isComplexLinear hU) hb.reflect.toSemigroup (lambda := -z)
       (by simpa only [Complex.neg_re, abs_of_neg hsign] using hz)
-    rw [U.reflect_complexGenerator hU, LinearPMap.resolvent_neg hmem, norm_neg] at hnorm
+    rw [U.reflect_complexGenerator hU, LinearPMap.resolvent_neg, norm_neg] at hnorm
     simpa only [Complex.neg_re, abs_of_neg hsign] using hnorm
 
 end TauCeti.Semigroups.StronglyContinuousGroup

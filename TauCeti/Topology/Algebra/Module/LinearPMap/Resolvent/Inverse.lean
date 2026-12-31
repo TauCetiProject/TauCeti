@@ -237,12 +237,18 @@ theorem mem_continuousResolventSet_inverse_toPMap_top_iff (T : X →L[𝕜] X)
   exact
     (isResolventAt_inverse_toPMap_top T hT hU.mul_val_inv hU.val_inv_mul).mem_continuousResolventSet
 
-/-- **The resolvent of the inverse** is `R(lambda) = -T (1 - lambda • T)⁻¹`. -/
-theorem resolvent_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Injective T)
-    (hU : IsUnit (1 - lambda • T)) :
-    ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.resolvent lambda = -(T * ↑hU.unit⁻¹) :=
-  LinearPMap.resolvent_eq_of_isResolventAt
-    (isResolventAt_inverse_toPMap_top T hT hU.mul_val_inv hU.val_inv_mul)
+/-- **The resolvent of the inverse** is `R(lambda) = -T (1 - lambda • T)⁻¹`, with the inverse taken
+in the sense of `Ring.inverse`. If `1 - lambda • T` is not invertible, then `lambda` is not a
+resolvent point and both sides are `0`. -/
+theorem resolvent_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Injective T) (lambda : 𝕜) :
+    ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.resolvent lambda =
+      -(T * Ring.inverse (1 - lambda • T)) := by
+  by_cases hU : IsUnit (1 - lambda • T)
+  · exact LinearPMap.resolvent_eq_of_isResolventAt (isResolventAt_inverse_toPMap_top T hT
+      (Ring.mul_inverse_cancel _ hU) (Ring.inverse_mul_cancel _ hU))
+  · rw [Ring.inverse_non_unit _ hU, mul_zero, neg_zero,
+      LinearPMap.resolvent_of_notMem_continuousResolventSet
+        (mt (mem_continuousResolventSet_inverse_toPMap_top_iff T hT lambda).1 hU)]
 
 /-- `0` is a resolvent point of the inverse of an injective `T`. -/
 theorem zero_mem_continuousResolventSet_inverse_toPMap_top (T : X →L[𝕜] X)

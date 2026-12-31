@@ -15,21 +15,25 @@ import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectralMapping
 /-!
 # The Cayley transform of a partial linear map
 
-For a partial linear map `A` on a complex normed space, the **Cayley transform**
-`LinearPMap.cayley A = 1 + 2i R(-i)` is a bounded operator built from the resolvent
+For a partial linear map `A` on a complex topological vector space, the **Cayley transform**
+`U = LinearPMap.cayley A = 1 + 2i R(-i)` is a continuous linear map built from the resolvent
 `R(z) = (z - A)⁻¹` at `-i`. Whenever `-i` is a resolvent point it sends `-i y - A y` to
 `i y - A y` for every `y ∈ dom A` (`LinearPMap.cayley_neg_I_smul_sub_apply`), so it is the
-bounded form of `(A - i)(A + i)⁻¹`. The Cayley transform determines `A`: the graph of `A`
+continuous form of `(A - i)(A + i)⁻¹`. If `-i` is not a resolvent point, the resolvent there is `0`
+and `U = 1`.
+
+If `-i` is a resolvent point, the Cayley transform determines `A`: the graph of `A`
 consists of the pairs `(x - U x, i (x + U x))` (`LinearPMap.mem_graph_iff_exists_cayley`), which
-is the operator identity `A = i (1 + U) (1 - U)⁻¹`. In particular `1` is not an eigenvalue of `U`.
-Away from `1`, a scalar `z` lies in the spectrum of `U` exactly when `i (1 + z) / (1 - z)` lies in
-the spectrum of `A`; this is the spectral mapping theorem for the Cayley transform, and it follows
-from spectral mapping for the resolvent. Consequently, at a resolvent point `z` the denominator
-`(z - i) - (z + i) w` of the symbol `w ↦ (1 - w) / ((z - i) - (z + i) w)` vanishes nowhere on the
-spectrum of `U`.
-If `i` is a resolvent point, the Cayley transform is surjective. A bounded operator
+is the operator identity `A = i (1 + U) (1 - U)⁻¹`. In particular `1` is then not an eigenvalue of
+`U`. Still for a resolvent point `-i`, a scalar `z ≠ 1` lies in the spectrum of `U` exactly when
+`i (1 + z) / (1 - z)` lies in the spectrum of `A`; this is the spectral mapping theorem for the
+Cayley transform, and it follows from spectral mapping for the resolvent. A continuous linear map
 intertwines two partial linear maps having `-i` as a resolvent point exactly when it intertwines
 their Cayley transforms.
+
+Two results do not assume that `-i` is a resolvent point. At a resolvent point `z`, the denominator
+`(z - i) - (z + i) w` of the symbol `w ↦ (1 - w) / ((z - i) - (z + i) w)` vanishes nowhere on the
+spectrum of `U`. If `i` is a resolvent point, the Cayley transform is surjective.
 
 The isometry and unitarity of the Cayley transform of a symmetric or self-adjoint operator are in
 `TauCeti.Analysis.InnerProductSpace.LinearPMap.Cayley.Basic`.
@@ -41,18 +45,20 @@ The isometry and unitarity of the Cayley transform of a symmetric or self-adjoin
 ## Main results
 
 * `LinearPMap.cayley_of_notMem_continuousResolventSet`: `U = 1` when `-i` is not a resolvent point.
-* `LinearPMap.cayley_neg_I_smul_sub_apply`: `U (-i y - A y) = i y - A y` on `dom A`.
+* `LinearPMap.cayley_neg_I_smul_sub_apply`: `U (-i y - A y) = i y - A y` on `dom A`, when `-i` is a
+  resolvent point.
 * `LinearPMap.mem_graph_iff_exists_cayley`: the graph of `A` is
-  `{(x - U x, i (x + U x)) | x}`.
+  `{(x - U x, i (x + U x)) | x}`, when `-i` is a resolvent point.
 * `LinearPMap.cayley_apply_eq_self_iff`, `LinearPMap.not_hasEigenvalue_cayley_one`: `1` is not
-  an eigenvalue of `U`.
+  an eigenvalue of `U`, when `-i` is a resolvent point.
 * `LinearPMap.mem_spectrum_cayley_iff`: for `z ≠ 1`, `z ∈ σ(U)` exactly when
-  `i (1 + z) / (1 - z) ∈ σ(A)`.
+  `i (1 + z) / (1 - z) ∈ σ(A)`, when `-i` is a resolvent point.
 * `LinearPMap.sub_I_sub_add_I_mul_ne_zero_of_mem_spectrum_cayley`,
   `LinearPMap.continuousOn_one_sub_div_sub_I_sub_add_I_mul`: at a resolvent point `z`, the symbol
   `w ↦ (1 - w) / ((z - i) - (z + i) w)` has no pole on the spectrum of `U`.
 * `LinearPMap.cayley_surjective`: `U` is surjective when `i` is a resolvent point.
-* `LinearPMap.intertwines_iff_comp_cayley_eq`: `X A ⊆ B X` exactly when `X U_A = U_B X`.
+* `LinearPMap.intertwines_iff_comp_cayley_eq`: `X A ⊆ B X` exactly when `X U_A = U_B X`, when `-i`
+  is a resolvent point of both `A` and `B`.
 
 ## References
 
@@ -69,10 +75,11 @@ open Complex
 
 namespace LinearPMap
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {A : E →ₗ.[ℂ] E}
+variable {E : Type*} [AddCommGroup E] [TopologicalSpace E] [Module ℂ E] [IsTopologicalAddGroup E]
+  [ContinuousConstSMul ℂ E] {A : E →ₗ.[ℂ] E}
 
 /-- The **Cayley transform** `1 + 2i R(-i)` of a partial linear map `A`, where
-`R(-i) = (-i - A)⁻¹` is its resolvent. When `-i` is a resolvent point this is the bounded form of
+`R(-i) = (-i - A)⁻¹` is its resolvent. When `-i` is a resolvent point this is the continuous form of
 `(A - i)(A + i)⁻¹` (`LinearPMap.cayley_neg_I_smul_sub_apply`); otherwise the resolvent vanishes and
 `A.cayley` is the identity `1` (`LinearPMap.cayley_of_notMem_continuousResolventSet`). -/
 def cayley (A : E →ₗ.[ℂ] E) : E →L[ℂ] E :=
@@ -199,10 +206,11 @@ theorem cayley_surjective (hp : I ∈ A.continuousResolventSet) : Function.Surje
 
 section Intertwining
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {B : F →ₗ.[ℂ] F} {X : E →L[ℂ] F}
+variable {F : Type*} [AddCommGroup F] [TopologicalSpace F] [Module ℂ F] [IsTopologicalAddGroup F]
+  [ContinuousConstSMul ℂ F] {B : F →ₗ.[ℂ] F} {X : E →L[ℂ] F}
 
-/-- **Cayley intertwining.** If `-i` is a resolvent point of both partial linear maps, a bounded
-operator intertwines them exactly when it intertwines their Cayley transforms. -/
+/-- **Cayley intertwining.** If `-i` is a resolvent point of both partial linear maps, a
+continuous linear map intertwines them exactly when it intertwines their Cayley transforms. -/
 theorem intertwines_iff_comp_cayley_eq (hA : -I ∈ A.continuousResolventSet)
     (hB : -I ∈ B.continuousResolventSet) :
     A.Intertwines B X ↔ X ∘L A.cayley = B.cayley ∘L X := by

@@ -48,7 +48,8 @@ variable {𝕜 X : Type*} [CommRing 𝕜] [AddCommGroup X] [TopologicalSpace X] 
 `A_lambda = lambda ^ 2 R(lambda, A) - lambda I`.
 
 The factorization formulas through `A` carry `lambda ∈ A.continuousResolventSet` explicitly, while
-off the resolvent set the resolvent vanishes and `A_lambda = -lambda • 1`, so commutation holds
+off the resolvent set the resolvent vanishes and `A_lambda = -lambda • 1`
+(`LinearPMap.yosidaApproximation_of_notMem_continuousResolventSet`), so commutation holds
 for all scalars; the norm estimates carry the resolvent bound they use. -/
 def yosidaApproximation (A : X →ₗ.[𝕜] X) (lambda : 𝕜) : X →L[𝕜] X :=
   lambda ^ 2 • LinearPMap.resolvent A lambda - lambda • 1
@@ -64,6 +65,13 @@ theorem yosidaApproximation_apply (A : X →ₗ.[𝕜] X) (lambda : 𝕜) (x : X
     yosidaApproximation A lambda x =
       lambda ^ 2 • LinearPMap.resolvent A lambda x - lambda • x := by
   simp [yosidaApproximation]
+
+/-- Off the resolvent set, the Yosida approximation is multiplication by `-lambda`. -/
+@[simp]
+theorem yosidaApproximation_of_notMem_continuousResolventSet {A : X →ₗ.[𝕜] X} {lambda : 𝕜}
+    (h : lambda ∉ A.continuousResolventSet) : yosidaApproximation A lambda = -lambda • 1 := by
+  rw [yosidaApproximation_def, resolvent_of_notMem_continuousResolventSet h, smul_zero, zero_sub,
+    neg_smul]
 
 /-- At a point of the resolvent set, the Yosida approximation is `lambda A R(lambda, A)`
 pointwise. -/

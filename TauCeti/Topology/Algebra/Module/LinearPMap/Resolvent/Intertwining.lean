@@ -12,7 +12,8 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
 # Intertwining partial operators through their resolvents
 
 A domain-aware intertwiner of two partial operators intertwines their continuous
-resolvents at every common resolvent point. Conversely, intertwining at just one common
+resolvents at every common resolvent point; if the two operators agree, it commutes with the
+resolvent at every scalar. Conversely, intertwining at just one common
 resolvent point recovers both domain transport and the operator identity. Thus bounded
 resolvents characterize an intertwining relation between possibly unbounded operators.
 
@@ -106,11 +107,21 @@ theorem intertwines_iff_comp_resolvent_eq
     LinearPMap.intertwines_of_comp_eq_of_isResolventAt
       (LinearPMap.isResolventAt_resolvent hA) (LinearPMap.isResolventAt_resolvent hB)⟩
 
+/-- A continuous endomorphism intertwining a partial operator with itself commutes with its
+resolvent at every scalar: off the resolvent set the resolvent is `0`. -/
+theorem Intertwines.commute_resolvent {X : E →L[𝕜] E} (h : A.Intertwines A X) (z : 𝕜) :
+    Commute X (A.resolvent z) := by
+  by_cases hz : z ∈ A.continuousResolventSet
+  · exact h.comp_eq_of_isResolventAt (isResolventAt_resolvent hz) (isResolventAt_resolvent hz)
+  · rw [resolvent_of_notMem_continuousResolventSet hz]
+    exact Commute.zero_right X
+
 /-- At one actual resolvent point, a continuous endomorphism intertwines a partial
 operator with itself exactly when it commutes with that resolvent. -/
 theorem intertwines_self_iff_commute_resolvent {X : E →L[𝕜] E}
-    (hz : z ∈ A.continuousResolventSet) : A.Intertwines A X ↔ Commute X (A.resolvent z) := by
-  simpa only [Commute, SemiconjBy, ContinuousLinearMap.mul_def] using
-    (intertwines_iff_comp_resolvent_eq (X := X) hz hz)
+    (hz : z ∈ A.continuousResolventSet) : A.Intertwines A X ↔ Commute X (A.resolvent z) :=
+  ⟨fun h => h.commute_resolvent z, fun h =>
+    intertwines_of_comp_eq_of_isResolventAt (isResolventAt_resolvent hz)
+      (isResolventAt_resolvent hz) h.eq⟩
 
 end LinearPMap

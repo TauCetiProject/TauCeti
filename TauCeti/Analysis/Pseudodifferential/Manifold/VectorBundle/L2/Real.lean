@@ -1191,9 +1191,8 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.exists_hilbertBasis_toLp_eq
   have hK := g.hasCompactResolvent_realRealization hμ hc ψ _ ρ hρ (Module.finBasis ℂ _) hψ hρψ
     hm₀.le hP hPe hm₀ hPP
   -- Its eigenbasis consists of smooth eigensections, and its eigenvalues are discrete.
-  obtain ⟨z, hz, hRz⟩ := LinearPMap.hasCompactResolvent_def.1 hK
   obtain ⟨s, B, lam, -, hB⟩ :=
-    hT.exists_hilbertBasis_forall_apply_eq_smul_of_isCompactOperator_resolvent hz (by simp) hRz
+    hT.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent hK
   simp only [RCLike.ofReal_real_eq_id, id_eq] at hB
   choose hBk hBT using hB
   choose u hPu hu using fun k ↦ g.exists_toLp_eq_of_realRealization_eq_smul hμ hc ψ _ ρ hρ _ hψ

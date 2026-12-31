@@ -44,11 +44,13 @@ first resolvent identity for continuous linear maps (`LinearPMap.resolvent_sub_r
 any pair of resolvent points over any ring with `[SMulCommClass 𝕜 𝕜 X]`,
 `[IsTopologicalAddGroup X]`, and `[ContinuousConstSMul 𝕜 X]`. Over division rings, at a resolvent
 point `lambda`, the resolvent acts on an eigenvector for the eigenvalue `c` as multiplication by
-`(lambda - c)⁻¹`. For topological additive groups, if `lambda` lies in the resolvent set of `A` and
-`1 - B R_A(lambda)` is invertible, then `R_A(lambda) (1 - B R_A(lambda))⁻¹` is a resolvent of
-`B + A` at `lambda`. Over commutative rings with continuous scalar multiplication by constants, the
-resolvent set, spectrum, and resolvent of an everywhere defined continuous linear operator agree
-with Mathlib's algebraic ones.
+`(lambda - c)⁻¹`. For topological additive groups and `lambda` in the resolvent set of `A`, `lambda`
+lies in the resolvent set of `B + A` exactly when `1 - B R_A(lambda)` is invertible
+(`ContinuousLinearMap.mem_continuousResolventSet_vadd_iff_isUnit`), and the resolvent is then
+`R_A(lambda) (1 - B R_A(lambda))⁻¹` (`ContinuousLinearMap.resolvent_vadd`). Over
+commutative rings with continuous scalar multiplication by constants, the resolvent set, spectrum,
+and resolvent of an everywhere defined continuous linear operator agree with Mathlib's algebraic
+ones.
 
 On normed spaces over nontrivially normed fields the continuous linear inverse is bounded;
 Neumann perturbations and openness of the resolvent set are developed in
@@ -464,6 +466,44 @@ theorem _root_.ContinuousLinearMap.isResolventAt_vadd_of_isUnit_one_sub_mul_reso
       simp only [ContinuousLinearMap.coe_coe]
       abel
     rw [ContinuousLinearMap.comp_apply, hstep, hsolve, hx]
+
+/-- **The exact criterion for a bounded perturbation.** At a resolvent point `lambda` of `A`,
+`lambda` is a resolvent point of `B + A` exactly when `I - B R(lambda, A)` is invertible. -/
+theorem _root_.ContinuousLinearMap.mem_continuousResolventSet_vadd_iff_isUnit (B : X →L[𝕜] X)
+    (h : lambda ∈ A.continuousResolventSet) :
+    lambda ∈ ((B : X →ₗ[𝕜] X) +ᵥ A).continuousResolventSet ↔
+      IsUnit (1 - B * A.resolvent lambda) := by
+  refine ⟨fun h' => ?_, fun hB =>
+    (B.isResolventAt_vadd_of_isUnit_one_sub_mul_resolvent h hB).mem_continuousResolventSet⟩
+  set S := ((B : X →ₗ[𝕜] X) +ᵥ A).resolvent lambda
+  -- The inverse of `1 - B R(lambda, A)` is `1 + B S`, for the resolvent `S` of `B + A`.
+  have hS (y : X) : A.resolvent lambda (y + B (S y)) = S y := by
+    have hmem : S y ∈ A.domain := ((B : X →ₗ[𝕜] X) +ᵥ A).resolvent_mem_domain lambda y
+    have hy := smul_sub_apply_resolvent h' y
+    rw [LinearPMap.vadd_apply, ← sub_sub, sub_right_comm] at hy
+    have hy' : lambda • S y - A ⟨S y, hmem⟩ = y + B (S y) := sub_eq_iff_eq_add.mp hy
+    rw [← hy']
+    exact resolvent_smul_sub_apply h ⟨S y, hmem⟩
+  have hR (y : X) : S (y - B (A.resolvent lambda y)) = A.resolvent lambda y := by
+    have hy := resolvent_smul_sub_apply h'
+      ⟨A.resolvent lambda y, A.resolvent_mem_domain lambda y⟩
+    rwa [LinearPMap.vadd_apply, ← sub_sub, sub_right_comm, smul_sub_apply_resolvent h] at hy
+  refine isUnit_iff_exists.mpr ⟨1 + B * S, ContinuousLinearMap.ext fun y => ?_,
+    ContinuousLinearMap.ext fun y => ?_⟩
+  · simp [sub_mul, hS]
+  · simp [add_mul, hR]
+
+/-- **The resolvent of a bounded perturbation.** At a resolvent point `lambda` of `A`,
+`R(lambda, B + A) = R(lambda, A) (I - B R(lambda, A))⁻¹`. If `I - B R(lambda, A)` is not invertible,
+then `lambda` is not a resolvent point of `B + A` and both sides are `0`. -/
+theorem _root_.ContinuousLinearMap.resolvent_vadd (B : X →L[𝕜] X)
+    (h : lambda ∈ A.continuousResolventSet) :
+    ((B : X →ₗ[𝕜] X) +ᵥ A).resolvent lambda =
+      A.resolvent lambda * Ring.inverse (1 - B * A.resolvent lambda) := by
+  by_cases hB : IsUnit (1 - B * A.resolvent lambda)
+  · exact resolvent_eq_of_isResolventAt (B.isResolventAt_vadd_of_isUnit_one_sub_mul_resolvent h hB)
+  · rw [Ring.inverse_non_unit _ hB, mul_zero, resolvent_of_notMem_continuousResolventSet
+      (mt (B.mem_continuousResolventSet_vadd_iff_isUnit h).mp hB)]
 
 end Perturbation
 

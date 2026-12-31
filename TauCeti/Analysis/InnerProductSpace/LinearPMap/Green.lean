@@ -408,14 +408,11 @@ theorem mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator (hker :
 the Green operator `G`, then the resolvent of `A` at `z` is `(z - A)⁻¹ = -G (1 - z G)⁻¹`; such a
 `z` is a resolvent point by
 `LinearPMap.mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator`. -/
-theorem resolvent_eq_neg_greenOperator_mul_ringInverse (hker : A.ker = ⊥) {z : ℂ}
-    (hz : IsUnit (1 - z • A.greenOperator hA h)) :
+theorem resolvent_eq_neg_greenOperator_mul_ringInverse (hker : A.ker = ⊥) (z : ℂ) :
     A.resolvent z = -(A.greenOperator hA h * Ring.inverse (1 - z • A.greenOperator hA h)) := by
   have := ContinuousLinearMap.resolvent_inverse_toPMap_top _
-    (greenOperator_injective hA h hker) hz
-  rw [← eq_inverse_toPMap_top_greenOperator hA h hker] at this
-  rw [this]
-  conv_rhs => rw [← hz.unit_spec, Ring.inverse_unit]
+    (greenOperator_injective hA h hker) z
+  rwa [← eq_inverse_toPMap_top_greenOperator hA h hker] at this
 
 omit [CompleteSpace H] in
 /-- The eigenvalues of an operator with nonnegative quadratic form are nonnegative: if

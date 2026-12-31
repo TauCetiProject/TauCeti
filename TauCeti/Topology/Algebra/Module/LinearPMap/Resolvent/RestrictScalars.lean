@@ -18,7 +18,8 @@ agree at the points of `𝕜`: for `mu : 𝕜`,
 
 `mu ∈ continuousResolventSet (A.restrictScalars 𝕜) ↔ algebraMap 𝕜 𝕜' mu ∈ continuousResolventSet A`,
 
-and the resolvents themselves correspond under `ContinuousLinearMap.restrictScalars`.
+and the resolvents themselves correspond under `ContinuousLinearMap.restrictScalars` at every
+`mu : 𝕜`.
 The actions on `X` form a scalar tower. Only a topology on `X` is required; neither the scalars
 nor the module need norms, and addition and scalar multiplication need not be continuous.
 
@@ -40,7 +41,7 @@ statement about the genuinely complex resolvent set.
   from an inverse over `𝕜'`.
 * `LinearPMap.mem_continuousResolventSet_restrictScalars_iff`: the resolvent sets agree at the
   points of `𝕜`.
-* `LinearPMap.restrictScalars_resolvent`: the resolvents agree there.
+* `LinearPMap.restrictScalars_resolvent`: the resolvents agree at the points of `𝕜`.
 -/
 
 public section
@@ -99,12 +100,16 @@ theorem mem_continuousResolventSet_restrictScalars_iff :
   · rintro ⟨R, hR⟩
     exact ⟨R.restrictScalars 𝕜, hR.restrictScalars⟩
 
-/-- The resolvent of the restriction of scalars is the restriction of scalars of the resolvent. -/
+/-- The resolvent of the restriction of scalars is the restriction of scalars of the resolvent. This
+holds at every point of the base ring: off the resolvent set both sides are `0`. -/
 @[simp]
-theorem restrictScalars_resolvent (h : mu ∈ (A.restrictScalars 𝕜).continuousResolventSet) :
-    (A.resolvent (algebraMap 𝕜 𝕜' mu)).restrictScalars 𝕜 = (A.restrictScalars 𝕜).resolvent mu :=
-  (resolvent_eq_of_isResolventAt
-    (IsResolventAt.restrictScalars
-      (isResolventAt_resolvent (mem_continuousResolventSet_restrictScalars_iff.mp h)))).symm
+theorem restrictScalars_resolvent (A : X →ₗ.[𝕜'] X) (mu : 𝕜) :
+    (A.resolvent (algebraMap 𝕜 𝕜' mu)).restrictScalars 𝕜 =
+      (A.restrictScalars 𝕜).resolvent mu := by
+  by_cases h : algebraMap 𝕜 𝕜' mu ∈ A.continuousResolventSet
+  · exact (resolvent_eq_of_isResolventAt (isResolventAt_resolvent h).restrictScalars).symm
+  · rw [resolvent_of_notMem_continuousResolventSet h, resolvent_of_notMem_continuousResolventSet
+      (mt mem_continuousResolventSet_restrictScalars_iff.mp h),
+      ContinuousLinearMap.restrictScalars_zero]
 
 end LinearPMap

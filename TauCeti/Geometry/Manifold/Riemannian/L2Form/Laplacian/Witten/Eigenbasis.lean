@@ -24,11 +24,10 @@ point (`TauCeti.L2Form.exists_hilbertBasis_wittenLaplacian_eq_smul`), in every d
 every `f` and `t`. This is the spectral decomposition in which Witten's analytic approach to Morse
 theory counts the low-lying eigenvalues of `Δ_t` as `t → ∞`.
 
-* **The eigenbasis.** `Δ_t` is self-adjoint (`TauCeti.L2Form.isSelfAdjoint_wittenLaplacian`), `-1`
-  lies in its resolvent set, and the resolvent there is compact
-  (`TauCeti.L2Form.hasCompactResolvent_wittenLaplacian`). A self-adjoint operator whose resolvent is
-  compact at a real point has a Hilbert basis of eigenvectors in its domain
-  (`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_isCompactOperator_resolvent`).
+* **The eigenbasis.** `Δ_t` is self-adjoint (`TauCeti.L2Form.isSelfAdjoint_wittenLaplacian`) and has
+  compact resolvent (`TauCeti.L2Form.hasCompactResolvent_wittenLaplacian`), so there is a Hilbert
+  basis of eigenvectors in its domain
+  (`IsSelfAdjoint.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent`).
 * **The eigenvalues.** They are nonnegative since `⟪Δ_t u, u⟫ ≥ 0`
   (`TauCeti.L2Form.inner_wittenLaplacian_self_nonneg`), and only finitely many basis vectors have
   eigenvalue at most any given bound, since the resolvent is compact
@@ -120,11 +119,9 @@ theorem exists_hilbertBasis_wittenLaplacian_eq_smul [CompactSpace M] (hkl : k + 
       ∀ i, ∃ α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k,
         toL2Form 𝓘(ℝ, CoordinateSpace n) M k (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k α) =
             b i ∧ TauCeti.wittenLaplacian o f t hkl α = lam i • α := by
-  have hz := neg_one_mem_continuousResolventSet_wittenLaplacian o f t hkl
   have hc := hasCompactResolvent_wittenLaplacian o f t hkl
   obtain ⟨s, b, lam, hb, hev⟩ := (isSelfAdjoint_wittenLaplacian o f t hkl)
-    |>.exists_hilbertBasis_forall_apply_eq_smul_of_isCompactOperator_resolvent hz (by simp)
-      (hc.isCompactOperator_resolvent _)
+    |>.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent hc
   have hev' (i : s) : ∃ hi : b i ∈ (wittenLaplacian o f t hkl).domain,
       wittenLaplacian o f t hkl ⟨b i, hi⟩ = lam i • b i := by
     simpa using hev i

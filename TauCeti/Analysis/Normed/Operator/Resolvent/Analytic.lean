@@ -62,15 +62,12 @@ theorem analyticAt_resolvent (h : lambda ∈ A.continuousResolventSet) :
     R * Ring.inverse (1 - (lambda - mu) • R)
   have hinner : AnalyticAt 𝕜 (fun mu : 𝕜 => (lambda - mu) • R) lambda := by
     fun_prop
-  have heq : A.resolvent =ᶠ[𝓝 lambda] localResolvent := by
-    filter_upwards [hinner.continuousAt.norm.eventually_lt
-        (continuousAt_const (y := (1 : ℝ))) (by simp)]
-      with mu hmu
-    exact resolvent_eq_mul_inverse_one_sub_smul_resolvent h
-      (isUnit_one_sub_of_norm_lt_one hmu)
+  have heq : A.resolvent = localResolvent :=
+    funext (resolvent_eq_mul_inverse_one_sub_smul_resolvent h)
   have hinv : AnalyticAt 𝕜 (fun mu : 𝕜 => Ring.inverse (1 - (lambda - mu) • R)) lambda :=
     (analyticAt_inverse_one_sub 𝕜 (X →L[𝕜] X)).comp_of_eq hinner (by simp)
-  exact (analyticAt_const.mul hinv).congr heq.symm
+  rw [heq]
+  exact analyticAt_const.mul hinv
 
 /-- The resolvent of a `LinearPMap` is analytic in operator norm on its resolvent set. -/
 theorem _root_.LinearPMap.analyticOnNhd_resolvent (A : X →ₗ.[𝕜] X) :

@@ -191,15 +191,12 @@ private theorem mem_resolventSet_neg_I_bjShift (hA : IsSelfAdjoint A) (r : ℝ) 
 
 private theorem adjoint_resolvent_I_bjShift (hA : IsSelfAdjoint A) (r : ℝ) :
     (A.resolvent (Complex.I * bjShift r)).adjoint = A.resolvent (-Complex.I * bjShift r) := by
-  rw [hA.adjoint_resolvent (mem_resolventSet_I_bjShift hA r), map_mul, Complex.conj_I,
-    Complex.conj_ofReal]
+  rw [hA.adjoint_resolvent, map_mul, Complex.conj_I, Complex.conj_ofReal]
 
 private theorem isSelfAdjoint_bjMulRes (hA : IsSelfAdjoint A) (r : ℝ) :
     IsSelfAdjoint (bjMulRes A r) := by
   simp only [bjMulRes, ContinuousLinearMap.isSelfAdjoint_iff',
-    ContinuousLinearMap.adjoint.map_smulₛₗ, _root_.map_add,
-    hA.adjoint_resolvent (mem_resolventSet_I_bjShift hA r),
-    hA.adjoint_resolvent (mem_resolventSet_neg_I_bjShift hA r)]
+    ContinuousLinearMap.adjoint.map_smulₛₗ, _root_.map_add, hA.adjoint_resolvent]
   simp [map_ofNat]
   abel
 

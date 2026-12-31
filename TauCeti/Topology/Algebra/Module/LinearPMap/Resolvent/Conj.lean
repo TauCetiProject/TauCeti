@@ -69,11 +69,16 @@ theorem spectrum_conj (A : E →ₗ.[R] E) : (A.conj (e : E ≃ₗ[R] F)).spectr
   ext z
   rw [mem_spectrum_iff, mem_spectrum_iff, continuousResolventSet_conj]
 
-/-- The resolvent of `e A e⁻¹` is `e R(z, A) e⁻¹`. -/
-theorem resolvent_conj {z : R} (hz : z ∈ A.continuousResolventSet) :
+/-- The resolvent of `e A e⁻¹` is `e R(z, A) e⁻¹`. This holds at every scalar: off the resolvent set
+both sides are `0`. -/
+theorem resolvent_conj (A : E →ₗ.[R] E) (z : R) :
     (A.conj (e : E ≃ₗ[R] F)).resolvent z =
-      (e : E →L[R] F) ∘L A.resolvent z ∘L (e.symm : F →L[R] E) :=
-  resolvent_eq_of_isResolventAt ((isResolventAt_resolvent hz).conj e)
+      (e : E →L[R] F) ∘L A.resolvent z ∘L (e.symm : F →L[R] E) := by
+  by_cases hz : z ∈ A.continuousResolventSet
+  · exact resolvent_eq_of_isResolventAt ((isResolventAt_resolvent hz).conj e)
+  · rw [resolvent_of_notMem_continuousResolventSet hz, resolvent_of_notMem_continuousResolventSet
+      (by rwa [continuousResolventSet_conj]), ContinuousLinearMap.zero_comp,
+      ContinuousLinearMap.comp_zero]
 
 /-- Conjugation by a linear equivalence preserves the point spectrum. -/
 @[simp]

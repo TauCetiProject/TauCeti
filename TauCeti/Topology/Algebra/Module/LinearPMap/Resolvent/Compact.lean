@@ -68,6 +68,8 @@ identity.
   `μ = (z - w)⁻¹` of the spectrum of the compact operator `R(z)`
   (`TauCeti.LinearPMap.notMem_spectrum_resolvent_iff`), whose spectrum is countable
   (`IsCompactOperator.countable_spectrum`).
+* `LinearPMap.HasCompactResolvent.exists_mem_Ioo_ofReal_mem_continuousResolventSet`: over `ℝ` or
+  `ℂ`, every nonempty open real interval then contains a resolvent point.
 * `LinearPMap.exists_real_norm_le_mul_norm_resolvent`: over `ℝ` or `ℂ`, a lower bound for `c - A`,
   for some real `c`, through a compact resolvent of `A`.
 
@@ -211,7 +213,7 @@ theorem hasCompactResolvent_neg_iff : (-A).HasCompactResolvent ↔ A.HasCompactR
     ⟨fun h => by simpa only [neg_neg] using this _ h, this A⟩
   rintro B ⟨lambda, hl, hc⟩
   refine ⟨-lambda, mem_continuousResolventSet_neg_iff.mpr hl, ?_⟩
-  rw [resolvent_neg hl, FunLike.coe_neg]
+  rw [resolvent_neg, FunLike.coe_neg]
   exact hc.neg
 
 end Neg
@@ -225,7 +227,7 @@ private theorem hasCompactResolvent_conj (e : E ≃L[𝕜] F) (h : A.HasCompactR
     (A.conj (e : E ≃ₗ[𝕜] F)).HasCompactResolvent := by
   obtain ⟨z, hz, hc⟩ := hasCompactResolvent_def.1 h
   refine hasCompactResolvent_def.2 ⟨z, (continuousResolventSet_conj e A).symm ▸ hz, ?_⟩
-  rw [resolvent_conj e hz, ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_comp]
+  rw [resolvent_conj e, ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_comp]
   exact (hc.comp_clm _).clm_comp _
 
 /-- Conjugation by a continuous linear equivalence preserves compact resolvent. -/
@@ -306,6 +308,16 @@ end Spectrum
 section RealShift
 
 variable {𝕜 K : Type*} [RCLike 𝕜] [NormedAddCommGroup K] [NormedSpace 𝕜 K] {A : K →ₗ.[𝕜] K} {z : 𝕜}
+
+/-- An operator with compact resolvent on a Banach space over `ℝ` or `ℂ` has a resolvent point in
+every nonempty open real interval, as its spectrum is countable. -/
+theorem HasCompactResolvent.exists_mem_Ioo_ofReal_mem_continuousResolventSet [CompleteSpace K]
+    (h : A.HasCompactResolvent) {a b : ℝ} (hab : a < b) :
+    ∃ s ∈ Set.Ioo a b, (s : 𝕜) ∈ A.continuousResolventSet := by
+  by_contra! hs
+  have hc := (h.countable_spectrum.preimage RCLike.ofReal_injective).mono
+    (s₁ := Set.Ioo a b) fun s hsab ↦ (mem_spectrum_iff A _).2 (hs s hsab)
+  exact (Cardinal.Real.Ioo_countable_iff.1 hc).not_gt hab
 
 /-- **A real resolvent estimate.** Let `A` be an operator on a normed space over `𝕜 = ℝ` or `ℂ`
 whose resolvent `R` at `z` is compact. For some real `c`, the shift `c - A` is bounded below in the

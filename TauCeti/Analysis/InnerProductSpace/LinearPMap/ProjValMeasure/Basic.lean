@@ -346,19 +346,18 @@ theorem _root_.IsSelfAdjoint.intertwines_spectralPVM_proj (hA : IsSelfAdjoint A)
   simpa using hA.intertwines_spectralPVM_integral (BoundedBorelFunction.indicator B hB 1)
 
 /-- Every bounded Borel function of the spectral measure of a self-adjoint partial linear map
-commutes with its resolvent at every resolvent point. -/
+commutes with its resolvent at every scalar. -/
 theorem _root_.IsSelfAdjoint.commute_spectralPVM_integral_resolvent (hA : IsSelfAdjoint A)
-    (f : BoundedBorelFunction ℝ) {z : ℂ} (hz : z ∈ A.continuousResolventSet) :
+    (f : BoundedBorelFunction ℝ) (z : ℂ) :
     Commute ((A.spectralPVM hA).integral f) (A.resolvent z) :=
-  (intertwines_self_iff_commute_resolvent hz).mp (hA.intertwines_spectralPVM_integral f)
+  (hA.intertwines_spectralPVM_integral f).commute_resolvent z
 
 /-- The spectral projections of a self-adjoint partial linear map commute with its resolvent at
-every resolvent point. -/
+every scalar. -/
 theorem _root_.IsSelfAdjoint.commute_spectralPVM_proj_resolvent (hA : IsSelfAdjoint A)
-    (B : Set ℝ) (hB : MeasurableSet B) {z : ℂ} (hz : z ∈ A.continuousResolventSet) :
-    Commute ((A.spectralPVM hA).proj B hB) (A.resolvent z) := by
-  simpa using
-    hA.commute_spectralPVM_integral_resolvent (BoundedBorelFunction.indicator B hB 1) hz
+    (B : Set ℝ) (hB : MeasurableSet B) (z : ℂ) :
+    Commute ((A.spectralPVM hA).proj B hB) (A.resolvent z) :=
+  (hA.intertwines_spectralPVM_proj B hB).commute_resolvent z
 
 /-- **Spectral commutant.** A bounded operator `X` intertwines a self-adjoint partial linear map
 `A` with itself, preserving its domain and commuting with it there, exactly when `X` commutes

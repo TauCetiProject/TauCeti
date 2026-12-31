@@ -132,12 +132,9 @@ theorem _root_.IsSelfAdjoint.norm_imaginaryYosidaApproximation_le
 theorem _root_.IsSelfAdjoint.adjoint_imaginaryYosidaApproximation
     (hA : IsSelfAdjoint A) (r : ℝ) :
     (A.imaginaryYosidaApproximation r).adjoint = A.imaginaryYosidaApproximation (-r) := by
-  by_cases hr : r = 0
-  · simp [hr]
-  have hz := hA.mem_continuousResolventSet_I_mul hr
   rw [← ContinuousLinearMap.star_eq_adjoint]
   simp only [imaginaryYosidaApproximation_def, star_sub, star_neg, star_smul, star_one]
-  rw [ContinuousLinearMap.star_eq_adjoint, hA.adjoint_resolvent hz]
+  rw [ContinuousLinearMap.star_eq_adjoint, hA.adjoint_resolvent]
   simp only [star_pow, Complex.star_def, _root_.map_mul, Complex.conj_I,
     Complex.conj_ofReal, Complex.ofReal_neg, neg_sq, mul_neg, neg_mul, neg_smul, sub_neg_eq_add]
 

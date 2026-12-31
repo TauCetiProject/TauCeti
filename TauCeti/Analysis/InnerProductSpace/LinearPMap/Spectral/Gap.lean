@@ -85,7 +85,7 @@ theorem _root_.IsSelfAdjoint.norm_resolvent_le_of_spectrum_gap (hA : IsSelfAdjoi
   have hc : (c : ℂ) ∈ A.continuousResolventSet := by
     simpa using hgap c (by simpa using hs)
   have hR : IsSelfAdjoint (A.resolvent (c : ℂ)) :=
-    hA.isSelfAdjoint_resolvent hc (by simp)
+    hA.isSelfAdjoint_resolvent (by simp)
   rw [← hR.toReal_spectralRadius_complex_eq_norm]
   refine ENNReal.toReal_le_of_le_ofReal (inv_nonneg.mpr hs.le) (iSup₂_le fun μ hμ => ?_)
   have hμ' : ‖μ‖ ≤ s⁻¹ := by

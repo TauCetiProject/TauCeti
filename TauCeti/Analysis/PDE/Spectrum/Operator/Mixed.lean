@@ -159,7 +159,7 @@ needed for `λ₁ > 0`.
   `TauCeti.PDE.inv_sq_le_of_mem_spectrum_mixedOperator_laplacian`).
 * `TauCeti.PDE.exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDomain`,
   `TauCeti.PDE.zero_mem_continuousResolventSet_mixedOperator_laplacian_of_isLipschitzDomain` and
-  `TauCeti.PDE.isCompactOperator_resolvent_mixedOperator_laplacian_zero_of_isLipschitzDomain`:
+  `TauCeti.PDE.isCompactOperator_resolvent_mixedOperator_laplacian_of_isLipschitzDomain`:
   with a Dirichlet part of positive surface measure on a bounded connected Lipschitz domain, the
   spectrum of `-Δ_Γ` is bounded away from `0` and `-Δ_Γ` has a compact self-adjoint inverse.
 * `TauCeti.PDE.isCoercive_mixedForm_laplacian_of_isLipschitzDomain`: on a bounded connected
@@ -1012,14 +1012,11 @@ theorem inv_sq_le_of_mem_spectrum_mixedOperator_laplacian (hΓ : Disjoint Γ Ome
   not_lt.1 fun h ↦ (LinearPMap.mem_spectrum_iff _ _).1 hkappa
     (mem_continuousResolventSet_mixedOperator_laplacian_of_lt hΓ hP h)
 
-/-- **The resolvent of the mixed Laplacian `-Δ_Γ` is self-adjoint** at every point of its
-resolvent set. -/
-theorem isSelfAdjoint_resolvent_mixedOperator_laplacian (hΓ : Disjoint Γ Omega) {kappa : ℝ}
-    (hkappa : kappa ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
-      (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).continuousResolventSet) :
+/-- **The resolvent of the mixed Laplacian `-Δ_Γ` is self-adjoint** at every real scalar. -/
+theorem isSelfAdjoint_resolvent_mixedOperator_laplacian (hΓ : Disjoint Γ Omega) (kappa : ℝ) :
     IsSelfAdjoint ((mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
       (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).resolvent kappa) :=
-  IsSelfAdjoint.isSelfAdjoint_resolvent (isSelfAdjoint_mixedOperator_laplacian hΓ) hkappa
+  IsSelfAdjoint.isSelfAdjoint_resolvent (isSelfAdjoint_mixedOperator_laplacian hΓ)
     RCLike.im_to_real
 
 /-! ### The bottom of the spectrum of the mixed Laplacian -/
@@ -1312,19 +1309,18 @@ theorem zero_mem_continuousResolventSet_mixedOperator_laplacian_of_isLipschitzDo
   by_contra h
   exact (hsub ((LinearPMap.mem_spectrum_iff _ _).2 h)).not_gt hC
 
-/-- **The inverse of the mixed Laplacian is compact**: on a bounded Lipschitz domain, the
-resolvent of `-Δ_Γ` at `0` is a compact operator on `L²(Ω)`. Where `0` is a resolvent point, for
-instance under the hypotheses of
-`TauCeti.PDE.zero_mem_continuousResolventSet_mixedOperator_laplacian_of_isLipschitzDomain`, it is
-minus the inverse of `-Δ_Γ` and is self-adjoint
-(`TauCeti.PDE.isSelfAdjoint_resolvent_mixedOperator_laplacian`); otherwise it is `0`. -/
-theorem isCompactOperator_resolvent_mixedOperator_laplacian_zero_of_isLipschitzDomain
+/-- **The resolvent of the mixed Laplacian is compact** at every real scalar `κ`, on a bounded
+Lipschitz domain. Where `0` is a resolvent point, for instance under the hypotheses of
+`TauCeti.PDE.zero_mem_continuousResolventSet_mixedOperator_laplacian_of_isLipschitzDomain`, the
+resolvent at `0` is minus the inverse of `-Δ_Γ`, so the inverse is compact. The resolvent is also
+self-adjoint (`TauCeti.PDE.isSelfAdjoint_resolvent_mixedOperator_laplacian`). -/
+theorem isCompactOperator_resolvent_mixedOperator_laplacian_of_isLipschitzDomain
     (hΓ : Disjoint Γ Omega) (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
-    (hb : IsBounded (Omega : Set (EuclideanSpace ℝ ι))) :
+    (hb : IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (kappa : ℝ) :
     IsCompactOperator ((mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
-      (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).resolvent 0) :=
+      (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).resolvent kappa) :=
   (hasCompactResolvent_mixedOperator_laplacian hΓ
-    (W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hb)).isCompactOperator_resolvent 0
+    (W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hb)).isCompactOperator_resolvent kappa
 
 end Lipschitz
 

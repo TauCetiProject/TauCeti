@@ -37,7 +37,7 @@ these identities move its spectral theory between the two normalizations. The ca
 * `LinearPMap.mem_continuousResolventSet_smul_iff` and `LinearPMap.mem_spectrum_smul_iff`: the
   resolvent set and the spectrum are rescaled by `c`; as sets,
   `LinearPMap.continuousResolventSet_smul` and `LinearPMap.spectrum_smul`.
-* `LinearPMap.resolvent_smul`: `R(c z, c • A) = c⁻¹ R(z, A)`.
+* `LinearPMap.resolvent_smul`: `R(c z, c • A) = c⁻¹ R(z, A)`, for every `c`.
 * `LinearPMap.hasCompactResolvent_smul_iff`: compact resolvent is invariant under nonzero scaling.
 
 ## References
@@ -163,14 +163,27 @@ theorem spectrum_smul (hc : c ≠ 0) : (c • A).spectrum = c • A.spectrum := 
   rw [Set.mem_smul_set_iff_inv_smul_mem₀ hc, smul_eq_mul,
     ← mem_spectrum_smul_iff (A := A) (z := c⁻¹ * μ) hc, mul_inv_cancel_left₀ hc]
 
-/-- **The resolvent of a scalar multiple.** For `c ≠ 0` and `z` in the resolvent set of `A`,
-`R(c z, c • A) = c⁻¹ R(z, A)`. -/
+/-- **The resolvent of a scalar multiple.** `R(c z, c • A) = c⁻¹ R(z, A)`. This holds at every `c`
+and `z`: off the resolvent set of `A`, and for `c = 0`, both sides are `0`. -/
 @[simp]
-theorem resolvent_smul (hc : c ≠ 0) (hz : z ∈ A.continuousResolventSet) :
+theorem resolvent_smul (c : 𝕜) (A : X →ₗ.[𝕜] X) (z : 𝕜) :
     (c • A).resolvent (c * z) = c⁻¹ • A.resolvent z := by
-  apply resolvent_eq_of_isResolventAt
-  rw [isResolventAt_smul_iff, smul_inv_smul₀ hc]
-  exact isResolventAt_resolvent hz
+  rcases eq_or_ne c 0 with rfl | hc
+  · -- `0` inverts `0 • I - 0 • A = 0` only on the zero space.
+    ext x
+    by_cases h : 0 * z ∈ ((0 : 𝕜) • A).continuousResolventSet
+    · have hx := smul_sub_apply_resolvent h x
+      simp only [zero_mul, zero_smul, smul_apply, sub_zero] at hx
+      simp [← hx]
+    · rw [resolvent_of_notMem_continuousResolventSet h]
+      simp
+  by_cases hz : z ∈ A.continuousResolventSet
+  · apply resolvent_eq_of_isResolventAt
+    rw [isResolventAt_smul_iff, smul_inv_smul₀ hc]
+    exact isResolventAt_resolvent hz
+  · rw [resolvent_of_notMem_continuousResolventSet hz, resolvent_of_notMem_continuousResolventSet
+      (mt (mem_continuousResolventSet_smul_iff hc).mp hz)]
+    exact ContinuousLinearMap.ext fun _ ↦ (smul_zero _).symm
 
 /-- **Compact resolvent under scaling.** For `c ≠ 0`, `c • A` has compact resolvent exactly when
 `A` does. -/
@@ -183,7 +196,7 @@ theorem hasCompactResolvent_smul_iff (hc : c ≠ 0) :
   intro c B hc hB
   obtain ⟨z, hz, hcomp⟩ := hasCompactResolvent_def.1 hB
   refine .of_isCompactOperator_resolvent ((mem_continuousResolventSet_smul_iff hc).2 hz) ?_
-  rw [resolvent_smul hc hz, FunLike.coe_smul]
+  rw [resolvent_smul, FunLike.coe_smul]
   exact hcomp.smul c⁻¹
 
 end LinearPMap

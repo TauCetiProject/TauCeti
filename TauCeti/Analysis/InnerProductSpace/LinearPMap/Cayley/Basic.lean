@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
-public import TauCeti.Analysis.Normed.Operator.LinearPMap.Cayley
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Cayley
 public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
@@ -25,7 +25,7 @@ intertwining two self-adjoint partial linear maps intertwines every continuous f
 Cayley transforms.
 
 The Cayley transform itself and its algebraic properties are in
-`TauCeti.Analysis.Normed.Operator.LinearPMap.Cayley`.
+`TauCeti.Topology.Algebra.Module.LinearPMap.Cayley`.
 
 ## Main results
 

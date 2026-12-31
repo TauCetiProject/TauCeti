@@ -39,7 +39,7 @@ noncomputable section
 
 namespace TauCeti.LinearPMap
 
-open _root_.LinearPMap (subScalar)
+open _root_.LinearPMap (resolvent_subScalar subScalar)
 
 variable {X : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
 
@@ -61,9 +61,7 @@ theorem hilleYosida_zero_of {A : X →ₗ.[ℝ] X} {M omega : ℝ}
     rw [mem_continuousResolventSet_subScalar_iff]
     exact hres (lambda + omega) (lt_add_of_pos_left omega hlambda)
   · intro n hn lambda hlambda
-    have hmem : lambda + omega ∈ A.continuousResolventSet :=
-      hres (lambda + omega) (lt_add_of_pos_left omega hlambda)
-    rw [resolvent_subScalar hmem]
+    rw [resolvent_subScalar]
     simpa only [add_sub_cancel_right] using
       hbound n hn (lambda + omega) (lt_add_of_pos_left omega hlambda)
 

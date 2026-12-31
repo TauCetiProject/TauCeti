@@ -721,9 +721,7 @@ theorem neg_ofReal_mem_continuousResolventSet {t : ℝ} (ht : 0 ≤ t) :
 theorem resolvent_neg_eq_neg_cfc {t : ℝ} (ht : 0 ≤ t) :
     A.resolvent (-(t : ℂ)) = -cfc (fun x : ℝ ↦ x / (1 + t * x)) (A.greenOperator hA h) := by
   have hG := greenOperator_nonneg hA h hpos
-  rw [resolvent_eq_neg_greenOperator_mul_ringInverse hA h hker
-      ((mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator hA h hker _).1
-        (neg_ofReal_mem_continuousResolventSet hA h hpos hker ht)),
+  rw [resolvent_eq_neg_greenOperator_mul_ringInverse hA h hker,
     TauCeti.cfc_div_one_add_mul (spectrum.isUnit_one_add_smul_of_nonneg hG ht)
       (IsSelfAdjoint.of_nonneg hG),
     _root_.neg_smul, sub_neg_eq_add, Complex.coe_smul]
@@ -835,12 +833,14 @@ private theorem neg_resolvent_neg_eq_sub_mul {t : ℝ} (ht : 0 ≤ t) {B R : H �
   simp only [_root_.sub_apply, _root_.neg_apply, mul_apply_eq_comp, hB, Submodule.coe_neg]
   abel
 
-/-- The negative powers `A^{-s}` commute with the resolvents `(A + t)⁻¹` on the negative
-half-line, both being functions of the Green operator. -/
-theorem commute_negPow_neg_resolvent (s : ℝ≥0) {t : ℝ} (ht : 0 ≤ t) :
-    Commute (A.negPow hA h s) (-A.resolvent (-(t : ℂ))) := by
-  rw [resolvent_neg_eq_neg_cfc hpos hker ht, neg_neg, negPow_def, CFC.rpow_def]
-  exact ((Commute.refl _).cfc_real _).symm.cfc_nnreal _
+omit hpos hker in
+/-- The negative powers `A^{-s}` commute with the resolvent at every scalar, since the resolvent
+intertwines `A` with itself. This needs no positivity and allows a nontrivial kernel. -/
+theorem commute_negPow_resolvent (s : ℝ≥0) (z : ℂ) :
+    Commute (A.negPow hA h s) (A.resolvent z) := by
+  rw [negPow_def, CFC.rpow_def]
+  exact (commute_greenOperator hA h (fun u _ ↦ A.resolvent_mem_domain z u)
+    fun u ↦ (A.resolvent_apply_comm z u).symm).cfc_nnreal _
 
 variable (hA h) in
 include hA h in
@@ -921,8 +921,9 @@ theorem integral_rpow_neg_smul_neg_resolvent_mul_negPow_mul (s : ℝ≥0) {σ : 
     (integrableOn_rpow_neg_smul_neg_resolvent_mul hA h hpos hker hσ hσ1 hRm hRC)
   simp only [ContinuousLinearMap.mul_apply'] at hcomm
   rw [← hcomm]
-  refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-  rw [mul_smul_comm, ← mul_assoc, ← mul_assoc, (commute_negPow_neg_resolvent hpos hker s ht.le).eq]
+  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+  have hc := (commute_negPow_resolvent (hA := hA) (h := h) s (-(t : ℂ))).neg_right
+  rw [mul_smul_comm, ← mul_assoc, ← mul_assoc, hc.eq]
 
 /-- **Negative powers from approximate resolvents with smoothing remainders.** In the setting of
 `LinearPMap.negPow_eq_integral_sub_integral`, if the remainders gain `s` orders,

@@ -210,10 +210,11 @@ theorem isEquivariant_iff_forall_commute_resolvent {A : E →ₗ.[R] E} {z : R}
   simp only [isEquivariant_iff_forall_intertwines, intertwines_self_iff_commute_resolvent hz]
   exact forall_congr' fun _ ↦ ⟨Commute.symm, Commute.symm⟩
 
-/-- **The resolvents of an equivariant operator are equivariant.** -/
-theorem IsEquivariant.commute_resolvent {A : E →ₗ.[R] E} (hA : A.IsEquivariant π π) {z : R}
-    (hz : z ∈ A.continuousResolventSet) (g : G) : Commute (A.resolvent z) (π g) :=
-  (isEquivariant_iff_forall_commute_resolvent hz).1 hA g
+/-- **The resolvents of an equivariant operator are equivariant**, at every scalar: off the
+resolvent set the resolvent is `0`. -/
+theorem IsEquivariant.commute_resolvent {A : E →ₗ.[R] E} (hA : A.IsEquivariant π π) (z : R)
+    (g : G) : Commute (A.resolvent z) (π g) :=
+  ((isEquivariant_iff_forall_intertwines.1 hA g).commute_resolvent z).symm
 
 end IsEquivariant
 

@@ -73,13 +73,26 @@ variable (A) in
 /-- The bounded inverse `(1 + A²)⁻¹ = R(-i) R(i)` of `1 + A²`, for a partial linear map `A`
 whose resolvent set contains `±i`; this holds for every self-adjoint operator on a Hilbert space.
 If either `i` or `-i` lies outside the resolvent set, the corresponding resolvent vanishes and
-`A.invOneAddSq` is `0`. -/
+`A.invOneAddSq` is `0` (`LinearPMap.invOneAddSq_of_I_notMem_continuousResolventSet`,
+`LinearPMap.invOneAddSq_of_neg_I_notMem_continuousResolventSet`). -/
 def invOneAddSq : X →L[ℂ] X :=
   A.resolvent (-I) ∘L A.resolvent I
 
 theorem invOneAddSq_def : A.invOneAddSq = A.resolvent (-I) ∘L A.resolvent I := (rfl)
 
 theorem invOneAddSq_apply (y : X) : A.invOneAddSq y = A.resolvent (-I) (A.resolvent I y) := (rfl)
+
+/-- If `i` is not a resolvent point, `A.invOneAddSq` is `0`. -/
+@[simp]
+theorem invOneAddSq_of_I_notMem_continuousResolventSet (h : I ∉ A.continuousResolventSet) :
+    A.invOneAddSq = 0 := by
+  rw [invOneAddSq_def, resolvent_of_notMem_continuousResolventSet h, ContinuousLinearMap.comp_zero]
+
+/-- If `-i` is not a resolvent point, `A.invOneAddSq` is `0`. -/
+@[simp]
+theorem invOneAddSq_of_neg_I_notMem_continuousResolventSet (h : -I ∉ A.continuousResolventSet) :
+    A.invOneAddSq = 0 := by
+  rw [invOneAddSq_def, resolvent_of_notMem_continuousResolventSet h, ContinuousLinearMap.zero_comp]
 
 /-- The two resolvents defining `(1 + A²)⁻¹` commute: `(1 + A²)⁻¹ = R(i) R(-i)`. -/
 theorem invOneAddSq_eq_resolvent_I_comp : A.invOneAddSq = A.resolvent I ∘L A.resolvent (-I) :=
