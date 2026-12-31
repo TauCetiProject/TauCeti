@@ -118,36 +118,20 @@ private theorem mul_sqrt_log_le_mul_measureReal_Ioi {m : ℝ} (hm : 0 < m) :
     ((lt_inv_comm₀ (by norm_num) (by positivity)).1 Real.inv_sqrt_two_mul_pi_gt_d8).le.trans
       (by norm_num)
   rw [Measure.measureReal_Ioi_eq_one_sub_cdf]
-  rcases le_total s 1 with hs1 | hs
-  · -- The tail at `s` is at least the tail at `1`, and `s ^ 2 + 1 / 2 ≥ √2 * s`.
-    calc 27 / 100 * s ≤ (s ^ 2 - 1 / 2 + 1) / (2 * (251 / 100)) := by
-          rw [le_div_iff₀ (by norm_num)]
-          nlinarith [sq_nonneg (s - 17 / 25)]
-      _ ≤ Real.exp (s ^ 2 - 1 / 2) / (2 * √(2 * π)) := by
-          gcongr
-          exact Real.add_one_le_exp _
-      _ = m * (gaussianPDFReal 0 1 1 / (2 * 1)) := by
-          rw [gaussianPDFReal_zero_one, ← hs2, sub_eq_add_neg, Real.exp_add]
-          field_simp
-      _ ≤ m * (1 - cdf (gaussianReal 0 1) s) := by
-          gcongr
-          exact (gaussianPDFReal_div_two_mul_le_one_sub_cdf le_rfl).trans
-            (sub_le_sub_left (monotone_cdf _ hs1) 1)
-  -- The density at `s` satisfies `m φ(s) = exp (s² / 2) / √(2π) ≥ e s² / (2 √(2π))`.
-  have hdensity : 27 / 50 * s ^ 2 ≤ m * gaussianPDFReal 0 1 s := by
+  -- The density at `s` satisfies `m φ(s) = exp (s² / 2) / √(2π)`.
+  have hdensity : 27 / 100 * (1 + s ^ 2) ≤ m * gaussianPDFReal 0 1 s := by
     have hcancel : m * gaussianPDFReal 0 1 s = Real.exp (s ^ 2 / 2) / √(2 * π) := by
       have hexp : Real.exp (s ^ 2) * Real.exp (-(s ^ 2 / 2)) = Real.exp (s ^ 2 / 2) := by
         rw [← Real.exp_add]
         ring_nf
       rw [gaussianPDFReal_zero_one, ← hs2, mul_left_comm, hexp, inv_mul_eq_div]
     rw [hcancel, le_div_iff₀ (by positivity)]
-    calc 27 / 50 * s ^ 2 * √(2 * π) ≤ 27 / 50 * s ^ 2 * (251 / 100) := by gcongr
-      _ ≤ Real.exp 1 * (s ^ 2 / 2) := by nlinarith [Real.exp_one_gt_d9, sq_nonneg s]
-      _ ≤ Real.exp (s ^ 2 / 2) := Real.exp_one_mul_le_exp
-  have htail := gaussianPDFReal_div_two_mul_le_one_sub_cdf hs
-  rw [div_le_iff₀ (by linarith)] at htail
-  refine le_of_mul_le_mul_right ?_ (by linarith : 0 < 2 * s)
-  linarith [mul_le_mul_of_nonneg_left htail hm.le]
+    calc 27 / 100 * (1 + s ^ 2) * √(2 * π) ≤ 27 / 100 * (1 + s ^ 2) * (251 / 100) := by gcongr
+      _ ≤ 1 + s ^ 2 / 2 + (s ^ 2 / 2) ^ 2 / 2 := by nlinarith [sq_nonneg (s ^ 2 - 71 / 100)]
+      _ ≤ Real.exp (s ^ 2 / 2) := Real.quadratic_le_exp_of_nonneg (by positivity)
+  refine le_of_mul_le_mul_right ?_ (by positivity : 0 < 1 + s ^ 2)
+  linarith [mul_le_mul_of_nonneg_left hdensity (Real.sqrt_nonneg (Real.log m)),
+    mul_le_mul_of_nonneg_left (mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf s) hm.le]
 
 /-- At the level `s = √(log m)` with `log m ≥ 2`, the expected number of absolute
 Gaussian coordinates exceeding `s` is at least `3 / 4`. -/
