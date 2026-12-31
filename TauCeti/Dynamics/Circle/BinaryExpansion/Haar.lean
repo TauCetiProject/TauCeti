@@ -12,7 +12,7 @@ public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Probability.UniformOn
 import TauCeti.Data.Int.Factorization.Basic
 import TauCeti.MeasureTheory.Measure.AddCircle
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.Fourier
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
@@ -29,8 +29,8 @@ The proof compares Fourier coefficients. Write a nonzero frequency as `n = 2 ^ k
 odd. Flipping the digit `k` preserves the fair law and moves binary expansion by `± 2^(-(k+1))`,
 which multiplies the character `fourier n` by `exp (± π i m) = -1`. So the integral of
 `fourier n` against the pushforward equals its own negative and vanishes, as for Haar
-probability; a probability on the circle is determined by its Fourier coefficients
-(`MeasureTheory.ProbabilityMeasure.ext_of_forall_integral_fourier_eq`).
+probability; a finite measure on the circle is determined by its nonnegative-frequency Fourier
+coefficients (`MeasureTheory.Measure.ext_of_forall_integral_fourier_eq`).
 -/
 
 public section
@@ -126,19 +126,12 @@ binary digits forward to Haar probability on the circle. -/
 theorem measurePreserving_binaryExpansion :
     MeasurePreserving binaryExpansion fairDigits AddCircle.haarAddCircle := by
   have hmeas : Measurable binaryExpansion := continuous_binaryExpansion.measurable
-  refine ⟨hmeas, ?_⟩
-  have hP : IsProbabilityMeasure (fairDigits.map binaryExpansion) :=
-    (Measure.isProbabilityMeasure_map_iff hmeas.aemeasurable).2 inferInstance
-  have h := ProbabilityMeasure.ext_of_forall_integral_fourier_eq
-    (μ := ⟨fairDigits.map binaryExpansion, hP⟩) (ν := ⟨AddCircle.haarAddCircle, inferInstance⟩)
-    fun n ↦ by
-      simp only [ProbabilityMeasure.coe_mk]
-      rw [integral_map hmeas.aemeasurable (map_continuous _).aestronglyMeasurable,
-        AddCircle.integral_fourier_haarAddCircle]
-      split_ifs with hn
-      · simp [hn]
-      · exact integral_fourier_binaryExpansion_eq_zero hn
-  exact congrArg Subtype.val h
+  refine ⟨hmeas, Measure.ext_of_forall_integral_fourier_eq one_ne_zero fun n ↦ ?_⟩
+  rw [integral_map hmeas.aemeasurable (map_continuous _).aestronglyMeasurable,
+    AddCircle.integral_fourier_haarAddCircle]
+  split_ifs with hn
+  · simp [hn]
+  · exact integral_fourier_binaryExpansion_eq_zero hn
 
 /-- Real binary expansion sends independent fair digits to Lebesgue probability on `[0, 1)`.
 The endpoint expansion consisting of all ones has measure zero. -/

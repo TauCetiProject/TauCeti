@@ -12,7 +12,8 @@ import TauCeti.Analysis.Complex.Poisson.Moments
 import TauCeti.Analysis.Complex.Poisson.Series
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.MeasureTheory.Integral.Circle.Haar
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier
+import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.Fourier
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
@@ -37,7 +38,9 @@ measure identity and random-variable density interfaces are stated at positive s
 
 The proof converts Haar integrals on the additive circle to circle averages. The Poisson integral
 formula computes every integer Fourier moment of the weighted Haar measure, and uniqueness of
-Fourier moments for circle probability measures identifies it with the wrapped Cauchy law.
+nonnegative-frequency Fourier moments for finite measures on the circle
+(`MeasureTheory.Measure.ext_of_forall_integral_fourier_eq`) identifies it with the wrapped Cauchy
+law.
 
 ## References
 
@@ -266,32 +269,20 @@ theorem wrappedCauchyMeasure_eq_withDensity (m : AddCircle (2 * π)) {γ : ℝ�
   have hcont := continuous_wrappedCauchyPDFReal m γ
   have hnonneg : ∀ θ, 0 ≤ wrappedCauchyPDFReal m γ θ :=
     wrappedCauchyPDFReal_nonneg m γ
-  have hint : Integrable (wrappedCauchyPDFReal m γ) AddCircle.haarAddCircle := by
-    simpa only [integrableOn_univ] using hcont.continuousOn.integrableOn_compact'
-      (μ := AddCircle.haarAddCircle) isCompact_univ MeasurableSet.univ
-  have hν_univ :
-      AddCircle.haarAddCircle.withDensity (wrappedCauchyPDF m γ) Set.univ = 1 := by
-    rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, hpdf,
-      ← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ hnonneg),
-      integral_wrappedCauchyPDFReal m hγ]
-    simp
-  have : IsProbabilityMeasure (AddCircle.haarAddCircle.withDensity (wrappedCauchyPDF m γ)) :=
-    ⟨hν_univ⟩
-  have hprob : (wrappedCauchyMeasure m γ).toProbabilityMeasure =
-      (AddCircle.haarAddCircle.withDensity (wrappedCauchyPDF m γ)).toProbabilityMeasure := by
-    apply ProbabilityMeasure.ext_of_forall_integral_fourier_eq
-    intro n
-    rw [Measure.coe_toProbabilityMeasure, Measure.coe_toProbabilityMeasure,
-      integral_fourier_wrappedCauchyMeasure, hpdf]
-    rw [MeasureTheory.integral_withDensity_ofReal
-      hcont.measurable.aemeasurable (ae_of_all _ hnonneg)]
-    rw [integral_wrappedCauchyPDFReal_smul_fourier m hγ n]
-    congr 1
-    rw [← Complex.ofReal_pow, ← Real.exp_natCast_mul]
-    congr 2
-    rw [mul_comm, Nat.cast_natAbs, Int.cast_abs]
-    ring
-  exact congrArg ProbabilityMeasure.toMeasure hprob
+  have hint : Integrable (wrappedCauchyPDFReal m γ) AddCircle.haarAddCircle :=
+    hcont.integrable_of_compactSpace
+  have : IsFiniteMeasure (AddCircle.haarAddCircle.withDensity (wrappedCauchyPDF m γ)) := by
+    rw [hpdf]
+    exact isFiniteMeasure_withDensity_ofReal hint.hasFiniteIntegral
+  refine Measure.ext_of_forall_integral_fourier_eq two_pi_pos.ne' fun n ↦ ?_
+  rw [integral_fourier_wrappedCauchyMeasure, hpdf,
+    MeasureTheory.integral_withDensity_ofReal
+      hcont.measurable.aemeasurable (ae_of_all _ hnonneg),
+    integral_wrappedCauchyPDFReal_smul_fourier m hγ n]
+  congr 1
+  rw [← Complex.ofReal_pow, ← Real.exp_natCast_mul]
+  congr 2
+  simp [mul_comm]
 
 /-- The Radon–Nikodym derivative of a positive-scale wrapped Cauchy law relative to normalized
 Haar measure is its named density. -/
