@@ -225,6 +225,7 @@ private theorem exists_mul_expUnit_forall_size_le (hG : G.IsRealReductiveLinearG
   have htB : exp (t • B) v = v := ContinuousLinearMap.exp_apply_of_apply_eq_zero (by simp [hBv])
   rw [Units.val_mul, mul_apply_eq_comp, TauCeti.expUnit_coe, htB, hgv]
 
+omit [FiniteDimensional ℝ V] in
 /-- Let `v` be a minimal vector of a closed group `G`, and let `A n` be elements of the symmetric
 part of `G` whose norms tend to infinity and for which `A n / ‖A n‖` converges to `B`. If the
 vectors `exp (A n) v` are bounded, then `B v = 0`. -/
@@ -330,10 +331,11 @@ theorem isClosed_orbit_iff (hG : G.IsRealReductiveLinearGroup) (v : V) :
 
 end IsRealReductiveLinearGroup
 
+omit [FiniteDimensional ℝ V] in
 /-- **The minimal vectors in an orbit form one orbit of `K`.** For a subgroup `G` of `GL(V)` with a
-polar decomposition, on a finite-dimensional real inner product space, the minimal vectors in the
-orbit of a minimal vector `w` are the images of `w` under the isometries in `G`. In particular this
-holds for every real reductive linear group. -/
+polar decomposition, on a real Hilbert space `V`, the minimal vectors in the orbit of a minimal
+vector `w` are the images of `w` under the isometries in `G`. In particular this holds for every
+real reductive linear group. -/
 theorem HasPolarDecomposition.orbit_inter_minimalVectors (hG : G.HasPolarDecomposition)
     (hw : w ∈ MulAction.orbit G v ∩ G.minimalVectors) :
     MulAction.orbit G v ∩ G.minimalVectors =

@@ -30,10 +30,10 @@ every `g ∈ G` is `k exp A` with `k ∈ G` an isometry and `A ∈ 𝔭`, that i
 the sense of Böhm–Lafuente.
 
 The minimal vectors are the starting point of real geometric invariant theory: they are exactly
-the vectors of least norm in their orbit (`Subgroup.minimalVectors_eq_normMinimizers`). One
-inclusion holds for every subgroup and needs no finite-dimensionality: along `t ↦ exp (t A) v`
-the squared norm has derivative `2 ⟪A v, v⟫` at `t = 0`, which vanishes at a norm minimizer. For
-the other, `g = k exp A` with `k` isometric gives `‖g v‖ = ‖exp A v‖`, and in finite dimension
+the vectors of least norm in their orbit, for a group with a polar decomposition
+(`Subgroup.minimalVectors_eq_normMinimizers`). One inclusion holds for every subgroup: along
+`t ↦ exp (t A) v` the squared norm has derivative `2 ⟪A v, v⟫` at `t = 0`, which vanishes at a norm
+minimizer. For the other, `g = k exp A` with `k` isometric gives `‖g v‖ = ‖exp A v‖`, and
 `‖exp A v‖² ≥ ‖v‖² + 2 ⟪A v, v⟫ = ‖v‖²` for a minimal `v`
 (`LinearMap.IsSymmetric.norm_sq_add_two_mul_inner_le_norm_exp_apply_sq`).
 
@@ -63,8 +63,8 @@ minimal and `𝔭 = 0` (`Subgroup.minimalVectors_eq_univ_of_forall_norm_apply_eq
   `Subgroup.HasPolarDecomposition.star_mem`: a group with a polar decomposition is stable under
   adjoints.
 * `Subgroup.mem_minimalVectors_of_forall_norm_le`: a vector of least norm in its orbit is minimal.
-* `Subgroup.norm_le_norm_apply_of_mem_minimalVectors`: for a group with a polar decomposition on a
-  finite-dimensional space, a minimal vector has least norm in its orbit.
+* `Subgroup.norm_le_norm_apply_of_mem_minimalVectors`: for a group with a polar decomposition, a
+  minimal vector has least norm in its orbit.
 * `Subgroup.minimalVectors_eq_normMinimizers`: hence the minimal vectors are the norm minimizers.
 * `Subgroup.norm_le_of_mem_minimalVectors_of_mem_closure_orbit`: under the same hypotheses a minimal
   vector has least norm in the closure of its orbit.
@@ -170,9 +170,8 @@ theorem symmetricPart_top :
 
 variable (G) in
 /-- The minimal vectors of a subgroup `G ⊆ GL(V)`: the vectors `v` with `⟪A v, v⟫ = 0` for every
-`A` in the symmetric part of `G`. For a group with a polar decomposition on a finite-dimensional
-space they are exactly the vectors of least norm in their orbit
-(`Subgroup.minimalVectors_eq_normMinimizers`). -/
+`A` in the symmetric part of `G`. For a group with a polar decomposition they are exactly the
+vectors of least norm in their orbit (`Subgroup.minimalVectors_eq_normMinimizers`). -/
 def minimalVectors : Set V :=
   {v | ∀ A ∈ G.symmetricPart, ⟪A v, v⟫_ℝ = 0}
 
@@ -280,9 +279,9 @@ theorem hasPolarDecomposition_of_forall_norm_apply_eq
   fun g hg ↦ ⟨g, hg, h g hg, 0, zero_mem_symmetricPart, by rw [exp_zero, mul_one]⟩
 
 /-- **A minimal vector has least norm in its orbit.** For a subgroup of `GL(V)` with a polar
-decomposition `G = K exp 𝔭` on a finite-dimensional space, write `g = k exp A`; then
-`‖g v‖ = ‖exp A v‖ ≥ ‖v‖` because `⟪A v, v⟫ = 0`. -/
-theorem norm_le_norm_apply_of_mem_minimalVectors [FiniteDimensional ℝ V]
+decomposition `G = K exp 𝔭`, write `g = k exp A`; then `‖g v‖ = ‖exp A v‖ ≥ ‖v‖` because
+`⟪A v, v⟫ = 0`. -/
+theorem norm_le_norm_apply_of_mem_minimalVectors
     (hG : G.HasPolarDecomposition) (hv : v ∈ G.minimalVectors) {g : (V →L[ℝ] V)ˣ} (hg : g ∈ G) :
     ‖v‖ ≤ ‖(g : V →L[ℝ] V) v‖ := by
   obtain ⟨k, -, hk, A, hA, hgk⟩ := hG g hg
@@ -290,18 +289,16 @@ theorem norm_le_norm_apply_of_mem_minimalVectors [FiniteDimensional ℝ V]
   exact hA.1.isSymmetric.norm_le_norm_exp_apply_of_inner_nonneg (hv A hA).ge
 
 /-- **Minimal vectors minimize the norm on their orbit** (Böhm–Lafuente, Lemma 5.1). For a
-subgroup of `GL(V)` with a polar decomposition `G = K exp 𝔭`, on a finite-dimensional real inner
-product space, `v` is minimal exactly when `‖v‖ ≤ ‖g v‖` for every `g ∈ G`. In particular this
-holds for every real reductive linear group. -/
-theorem minimalVectors_eq_normMinimizers [FiniteDimensional ℝ V]
-    (hG : G.HasPolarDecomposition) :
+subgroup of `GL(V)` with a polar decomposition `G = K exp 𝔭`, `v` is minimal exactly when
+`‖v‖ ≤ ‖g v‖` for every `g ∈ G`. In particular this holds for every real reductive linear group. -/
+theorem minimalVectors_eq_normMinimizers (hG : G.HasPolarDecomposition) :
     G.minimalVectors = {v | ∀ g ∈ G, ‖v‖ ≤ ‖(g : V →L[ℝ] V) v‖} :=
   Set.ext fun _ ↦ ⟨fun hv _ hg ↦ norm_le_norm_apply_of_mem_minimalVectors hG hv hg,
     mem_minimalVectors_of_forall_norm_le⟩
 
 /-- **A minimal vector has least norm in the closure of its orbit**, for a subgroup of `GL(V)` with
-a polar decomposition on a finite-dimensional space. -/
-theorem norm_le_of_mem_minimalVectors_of_mem_closure_orbit [FiniteDimensional ℝ V]
+a polar decomposition. -/
+theorem norm_le_of_mem_minimalVectors_of_mem_closure_orbit
     (hG : G.HasPolarDecomposition) (hv : v ∈ G.minimalVectors) {w : V}
     (hw : w ∈ _root_.closure (MulAction.orbit G v)) : ‖v‖ ≤ ‖w‖ := by
   refine closure_minimal (t := {w | ‖v‖ ≤ ‖w‖}) ?_ (isClosed_le continuous_const continuous_norm) hw

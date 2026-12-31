@@ -255,10 +255,6 @@ theorem hasPolarDecomposition_expSubgroup (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)
   exact ⟨1, one_mem _, fun _ ↦ by simp, A,
     Subgroup.mem_symmetricPart.2 ⟨hs A hA, subset_linearLieAlgebra_expSubgroup hA⟩, by simp [hgA]⟩
 
-end CompleteSpace
-
-variable [FiniteDimensional ℝ V] {hC : (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute}
-
 /-- A vector `v` is minimal for `exp 𝔱` exactly when `⟪A v, v⟫ = 0` for every `A ∈ 𝔱`. -/
 theorem mem_minimalVectors_expSubgroup_iff (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A) :
     v ∈ (𝔱.expSubgroup hC).minimalVectors ↔ ∀ A ∈ 𝔱, ⟪A v, v⟫_ℝ = 0 := by
@@ -268,6 +264,10 @@ theorem mem_minimalVectors_expSubgroup_iff (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A
   obtain ⟨A, hA, hgA⟩ := mem_expSubgroup.1 hg
   rw [← hgA]
   exact (hs A hA).isSymmetric.norm_le_norm_exp_apply_of_inner_nonneg (h A hA).ge
+
+end CompleteSpace
+
+variable [FiniteDimensional ℝ V] {hC : (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute}
 
 /-- `MulAction.closure_orbit_subset_closure_orbit` for the orbits of `exp 𝔱`, written as images. -/
 private theorem closure_expOrbit_subset (hC : (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute)
