@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Topology.Algebra.Group.Basic
+import Mathlib.Dynamics.Minimal
 import Mathlib.Topology.Compactness.Compact
-import TauCeti.Topology.Algebra.Group.Pointwise
 
 /-!
 # Finite sets meeting cosets of open subgroups
@@ -41,8 +41,12 @@ theorem Subgroup.exists_finite_list_prod_subset_mul_of_isCompact {G : Type*} [Gr
     have hFB : IsCompact (F * B) := by
       rw [← Set.iUnion_mul_left_image]
       exact hF.isCompact_biUnion fun x _ ↦ (hl B (by simp)).image (continuous_const_mul x)
-    obtain ⟨F', -, hF', h⟩ := hFB.exists_finite_subset_mul_of_mem_nhds_one (hH.mem_nhds H.one_mem)
-    refine ⟨F', hF', ?_⟩
+    -- so finitely many right translates of `H` cover it
+    obtain ⟨I, hI⟩ := hFB.exists_finite_cover_smul Gᵐᵒᵖ hH ⟨1, H.one_mem⟩
+    let F' : Set G := MulOpposite.unop '' (I : Set Gᵐᵒᵖ)
+    have h : F * B ⊆ (H : Set G) * F' := hI.trans <| Set.iUnion₂_subset fun g hg ↦
+      Set.op_smul_set_subset_mul (Set.mem_image_of_mem _ hg)
+    refine ⟨F', I.finite_toSet.image _, ?_⟩
     calc (l ++ [B]).prod = l.prod * B := by simp
       _ ⊆ (H : Set G) * (F * B) := by rw [← mul_assoc]; exact Set.mul_subset_mul_right hlF
       _ ⊆ (H : Set G) * ((H : Set G) * F') := Set.mul_subset_mul_left h
