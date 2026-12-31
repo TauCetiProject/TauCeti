@@ -48,6 +48,8 @@ these local quotients, and so computes `dim_k (A_F(E) / A_F(D)) = deg E - deg D`
   residue field.
 * `TauCeti.Place.forall_mem_filtration_iff_mul_mem_iff`: multiplication by `s ≠ 0` identifies
   `𝔪_P^a` with `𝔪_P^b` exactly when `ord_P s = b - a`.
+* `TauCeti.Place.exists_ne_zero_coe_filtration_eq_preimage`: each step of the filtration is a
+  rescaled valuation ring.
 * `TauCeti.Place.mem_maximalIdeal_pow_iff_coe_mem_filtration`: the positive part of the place
   filtration is the maximal-ideal filtration of the valuation ring.
 * `TauCeti.Place.finrank_quotient_filtration_add` and
@@ -239,6 +241,15 @@ theorem forall_mem_filtration_iff_mul_mem_iff {s : F} (hs : s ≠ 0) {a b : ℤ}
       P.ord_mul hs hz] at hz'
     omega
   · rw [← P.mul_mem_filtration_add_ord_iff hs, h, add_sub_cancel]
+
+/-- Each step `𝔪_P^a` of the filtration is a rescaled valuation ring: it is the preimage of `𝒪_P`
+under multiplication by some nonzero function. -/
+theorem exists_ne_zero_coe_filtration_eq_preimage (a : ℤ) :
+    ∃ s : F, s ≠ 0 ∧ (P.filtration a : Set F) = (s * ·) ⁻¹' (P.integers : Set F) := by
+  obtain ⟨s, hs0, hs⟩ := P.exists_ne_zero_ord_eq (0 - a)
+  refine ⟨s, hs0, Set.ext fun z ↦ ?_⟩
+  rw [Set.mem_preimage, SetLike.mem_coe, SetLike.mem_coe, ← mem_filtration_zero_iff]
+  exact (P.forall_mem_filtration_iff_mul_mem_iff hs0).mpr hs z
 
 /-- A finite product of functions of orders at least `a i` has order at least `∑ a i`. -/
 theorem prod_mem_filtration {ι : Type*} (s : Finset ι) {a : ι → ℤ} {z : ι → F}

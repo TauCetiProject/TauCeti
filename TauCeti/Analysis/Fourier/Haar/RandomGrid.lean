@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Circle.BinaryExpansion.Haar
 import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.Algebra.Order.Interval.Set.Group
+import TauCeti.Analysis.Real.OfDigits
 
 /-!
 # Random dyadic grids on the line
@@ -69,9 +70,8 @@ theorem randomDyadicOffset_mem_Icc (ω : ℤ → Fin 2) (k : ℤ) :
 /-- The next offset adds the newly exposed binary digit at the current scale. -/
 theorem randomDyadicOffset_add_one (ω : ℤ → Fin 2) (k : ℤ) :
     randomDyadicOffset ω (k + 1) = randomDyadicOffset ω k + (2 : ℝ) ^ k * (ω k : ℕ) := by
-  have h := Real.ofDigits_eq_sum_add_ofDigits (fun n : ℕ ↦ ω (k - n)) 1
-  simp only [Finset.range_one, Finset.sum_singleton, Real.ofDigitsTerm, Nat.cast_ofNat,
-    pow_one, Nat.cast_zero, sub_zero] at h
+  have h := Real.ofDigits_eq_add_tail (fun n : ℕ ↦ ω (k - n))
+  simp only [Nat.cast_ofNat, Nat.cast_zero, sub_zero] at h
   have htail : (fun i : ℕ ↦ ω (k - (i + 1 : ℕ))) = fun i : ℕ ↦ ω (k - 1 - i) := by
     funext i
     exact congrArg ω (by push_cast; ring)

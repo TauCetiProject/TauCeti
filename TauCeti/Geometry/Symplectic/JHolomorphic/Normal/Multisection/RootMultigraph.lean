@@ -44,7 +44,9 @@ times the zero section.
 ## Main results
 
 * `TauCeti.FiniteBundleAtlas.isNormalMultisection_singleton_iff`: the normal multisections of degree
-  one are the `C¹` solutions of `D v = 0`.
+  one are the `C¹` solutions of `D v = 0`, written in the charts of the atlas.
+* `TauCeti.FiniteBundleAtlas.isNormalMultisection_one_iff`: the same, for a real Cauchy–Riemann
+  operator with the given coefficients.
 * `TauCeti.FiniteBundleAtlas.IsNormalMultisection.exists_multisectionBranches`: the local
   branches of a normal multisection, given by `C¹` pseudoholomorphic discs in the total space.
 * `TauCeti.FiniteBundleAtlas.IsNormalMultisection.exists_normalization`: the closed normalization of
@@ -160,6 +162,23 @@ theorem map_mk_eq_map_totalSpaceChart [∀ x, Zero (V x)] {i : Fin A.n} (R : ∀
 private def conjForm (c : ℂ) : ℂ →L⋆[ℂ] ℂ := c • ((starL ℂ : ℂ ≃L⋆[ℂ] ℂ) : ℂ →L⋆[ℂ] ℂ)
 
 private theorem conjForm_apply_one (c : ℂ) : conjForm c 1 = c := by simp [conjForm]
+
+variable {A} in
+/-- **The equation of a normal multisection, as an equation of conjugate linear forms.** The
+coefficients `ν i z` and `μ i z` act through the conjugate linear forms `w ↦ ν i z * conj w` and
+`w ↦ μ i z * conj w`, whose values at `1` are the coefficients. -/
+theorem IsNormalMultisection.conjWirtingerDeriv_esymm_add_smul_add_smul_eq_zero
+    {ν μ : Fin A.n → ℂ → ℂ} {m : ℕ} {R : ∀ x, Multiset (V x)}
+    (hR : A.IsNormalMultisection ν μ m R) (i : Fin A.n) {z : ℂ} (hz : z ∈ A.image i) {j : ℕ}
+    (hj : j ∈ Finset.Icc 1 m) :
+    conjWirtingerDeriv (fun z ↦ (A.multisectionCoord i R z).esymm j) z +
+      (j * (A.multisectionCoord i R z).esymm j) •
+        (ν i z • ((starL ℂ : ℂ ≃L⋆[ℂ] ℂ) : ℂ →L⋆[ℂ] ℂ)) +
+      ((A.multisectionCoord i R z).map fun w ↦
+        conj w * ((A.multisectionCoord i R z).erase w).esymm (j - 1)).sum •
+        (μ i z • ((starL ℂ : ℂ ≃L⋆[ℂ] ℂ) : ℂ →L⋆[ℂ] ℂ)) = 0 :=
+  ContinuousLinearMap.coe_injective (LinearMap.ext_ring (by
+    simpa using hR.conjWirtingerDeriv_esymm_add_add_eq_zero i z hz j hj))
 
 /-- A smooth function gives a field of conjugate linear forms which is Lipschitz on compact sets. -/
 private theorem exists_holderOnWith_conjForm {f : ℂ → ℂ} (hf : ContDiff ℝ ∞ f) {K : Set ℂ}
@@ -277,9 +296,7 @@ theorem IsNormalMultisection.exists_multisectionBranches
       (fun z _ ↦ ⟨(A.card_multisectionCoord i R z).trans (hR.card_eq _), fun _ _ ↦ rfl⟩) one_pos
       (fun K _ hK ↦ exists_holderOnWith_conjForm (h.contDiff_coeff i).1 hK)
       (fun K _ hK ↦ exists_holderOnWith_conjForm (h.contDiff_coeff i).2 hK)
-      (fun z hz j hj ↦ ContinuousLinearMap.coe_injective (LinearMap.ext_ring (by
-        simpa [conjForm_apply_one] using
-          hR.conjWirtingerDeriv_esymm_add_add_eq_zero i z (hrU hz) j hj)))
+      (fun z hz j hj ↦ hR.conjWirtingerDeriv_esymm_add_smul_add_smul_eq_zero i (hrU hz) hj)
       (mem_ball_self hr)
   simp only [conjForm_apply_one] at hJ
   -- over the disc of radius `min ε r` the branches lie in the discs of parameters of radius `δ`
@@ -350,6 +367,48 @@ theorem IsNormalMultisection.sum_mult_mul_degree_eq [IsManifold 𝓘(ℂ) 1 M] [
   rw [← 𝒩.card_eq_sum_mult_mul_degree (Classical.arbitrary M), Multiset.card_map, hR.card_eq]
 
 end Normalization
+
+section DegreeOne
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ, ℂ) ∞ M]
+  {V : M → Type*} [TopologicalSpace (TotalSpace ℂ V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
+  [FiberBundle ℂ V] [VectorBundle ℝ ℂ V] [VectorBundle ℂ ℂ V]
+  [ContMDiffVectorBundle ∞ ℂ V 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas ℂ M ℂ V)
+  {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+  {ν μ : Fin A.n → ℂ → ℂ}
+
+/-- **Normal multisections of degree one are the solutions of the operator.** Let `ν` and `μ` be the
+zeroth-order coefficients of a real Cauchy–Riemann operator `D` in the charts of `A`. The normal
+multisections of degree one for `ν` and `μ` are the families `x ↦ {s x}` for the `C¹` sections `s`
+with `D s = 0`. -/
+theorem isNormalMultisection_one_iff
+    (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
+    (hZ : ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v)
+    {R : ∀ x, Multiset (V x)} :
+    A.IsNormalMultisection ν μ 1 R ↔ ∃ s : Π x, V x,
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 (fun x ↦ TotalSpace.mk' ℂ x (s x)) ∧
+        D s = 0 ∧ R = fun x ↦ {s x} := by
+  constructor
+  · intro hR
+    choose s hs using fun x ↦ Multiset.card_eq_one.1 (hR.card_eq x)
+    obtain rfl : R = fun x ↦ {s x} := funext hs
+    have h := A.isNormalMultisection_singleton_iff.1 hR
+    have hsc := A.contMDiff_of_forall_contDiffOn_coord fun i ↦ (h i).1
+    refine ⟨s, hsc, funext fun x ↦ ?_, rfl⟩
+    obtain ⟨i, hx⟩ := A.exists_mem_dom x
+    exact (A.conjWirtingerDeriv_coord_add_add_eq_zero_iff hD hZ
+      (hsc.mdifferentiable one_ne_zero x) hx).1 ((h i).2 _ (A.mem_image.2 ⟨x, hx, rfl⟩))
+  · rintro ⟨s, hs, hs0, rfl⟩
+    refine A.isNormalMultisection_singleton_iff.2 fun i ↦
+      ⟨A.contDiffOn_coord_image hs i, fun z hz ↦ ?_⟩
+    obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hz
+    exact (A.conjWirtingerDeriv_coord_add_add_eq_zero_iff hD hZ
+      (hs.mdifferentiable one_ne_zero x) hx).2 (congrFun hs0 x)
+
+end DegreeOne
 
 section NegativeDegree
 

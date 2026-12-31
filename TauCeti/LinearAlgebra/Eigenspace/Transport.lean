@@ -27,6 +27,9 @@ family of eigenvalues whose eigenspaces span the source.
 
 ## Main results
 
+* `LinearMap.eigenspaceMapOfComp`: any linear intertwiner restricts to the corresponding
+  eigenspaces.
+
 * `TauCeti.hasEigenvalue_iff_of_ker_le_eigenspace`: a surjective intertwining map with kernel
   in the `a`-eigenspace preserves eigenvalues `μ` when `μ - a` acts injectively on both modules.
 * `TauCeti.map_eigenspace_eq_of_intertwine`: a surjective intertwining map carries a spanning,
@@ -45,6 +48,27 @@ family of eigenvalues whose eigenspaces span the source.
 -/
 
 public section
+
+namespace LinearMap
+
+open Module.End
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [AddCommGroup N]
+  [Module R M] [Module R N]
+
+/-- A linear intertwiner restricts to the corresponding eigenspaces. -/
+def eigenspaceMapOfComp (g : M →ₗ[R] N) {f : Module.End R M} {k : Module.End R N}
+    (h : k.comp g = g.comp f) (a : R) : eigenspace f a →ₗ[R] eigenspace k a :=
+  g.restrict fun _ hx ↦ mapsTo_genEigenspace_of_comp g h a 1 hx
+
+/-- The restricted map acts by the original intertwiner. -/
+@[simp]
+theorem coe_eigenspaceMapOfComp_apply (g : M →ₗ[R] N) {f : Module.End R M} {k : Module.End R N}
+    (h : k.comp g = g.comp f) {a : R} (x : eigenspace f a) :
+    (g.eigenspaceMapOfComp h a x : N) = g x := by
+  rw [eigenspaceMapOfComp, LinearMap.restrict_apply, Subtype.coe_mk]
+
+end LinearMap
 
 namespace TauCeti
 

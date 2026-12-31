@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.GroupLieAlgebra
-public import TauCeti.RepresentationTheory.Continuous.KFinite
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector
 public import TauCeti.RepresentationTheory.GKModule.Hom
 public import TauCeti.RepresentationTheory.Intertwining
@@ -19,7 +18,8 @@ representation of the full group. The identification intertwines the action of `
 Differentiating the orbit in the ambient normed space gives the action of the real
 Lie algebra of the group.
 
-Here `K` may be any subgroup. For a real reductive group take a maximal compact
+Here `K` is any group with a homomorphism `j : K → G`, such as `K.subtype` for a subgroup `K` of
+`G`, or the inclusion `O(n) → GL(n, ℝ)`. For a real reductive group take a maximal compact
 subgroup, the complexified Lie algebra and the inclusion of the real Lie algebra.
 Unitary or Banach globalizations impose further conditions on the representation
 and its space.
@@ -41,16 +41,17 @@ namespace TauCeti.GKModule
 variable {k 𝔤 : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Module ℝ 𝔤]
   {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
-  {K : Subgroup G} {Ad : Representation k K 𝔤} [Ad.IsLieAction]
+  {K : Type*} [Monoid K] {j : K →* G} {Ad : Representation k K 𝔤} [Ad.IsLieAction]
   {V : Type*} [AddCommGroup V] [Module k V] [LieRingModule 𝔤 V] [LieModule k 𝔤 V]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [Module k W]
 
-/-- The representation `π` of `G` globalizes `M` via the intertwiner `f`.
+/-- The representation `π` of `G` globalizes `M` via the intertwiner `f`. The group `K` acts on the
+space of `π` through the homomorphism `j : K → G`.
 The real-linear map `ι` specifies how the real Lie algebra of `G` acts on `M`.
 The represented module consists of all the `K`-finite vectors. -/
 structure IsGlobalization (M : GKModule Ad V) (ι : GroupLieAlgebra I G →ₗ[ℝ] 𝔤)
     (π : ContRepresentation k G W)
-    (f : M.ρ.IntertwiningMap (π.restrict K.subtype).toRepresentation) : Prop where
+    (f : M.ρ.IntertwiningMap (π.restrict j).toRepresentation) : Prop where
   /-- The whole group acts continuously. -/
   continuous : Continuous fun p : G × W ↦ π p.1 p.2
   /-- The module embeds. -/
@@ -58,7 +59,7 @@ structure IsGlobalization (M : GKModule Ad V) (ι : GroupLieAlgebra I G →ₗ[�
   /-- Its image is dense in the ambient space. -/
   dense : DenseRange f
   /-- Every `K`-finite vector occurs. The converse follows from equivariance. -/
-  exists_eq_of_isKFinite : ∀ w, π.IsKFinite K w → ∃ v, f v = w
+  exists_eq_of_isGFinite : ∀ w, (π.restrict j).toRepresentation.IsGFinite w → ∃ v, f v = w
   /-- Each vector of the module has a smooth orbit. -/
   smooth : ∀ v, ContRepresentation.IsLieSmoothVector I π (f v)
   /-- The derivative of the orbit at the identity in direction `X` gives the action of `ι X`. -/
@@ -66,26 +67,25 @@ structure IsGlobalization (M : GKModule Ad V) (ι : GroupLieAlgebra I G →ₗ[�
     mfderiv I 𝓘(ℝ, W) (fun g ↦ π g (f v)) 1 X = f ⁅ι X, v⁆
 
 variable {M : GKModule Ad V} {ι : GroupLieAlgebra I G →ₗ[ℝ] 𝔤} {π : ContRepresentation k G W}
-  {f : M.ρ.IntertwiningMap (π.restrict K.subtype).toRepresentation}
+  {f : M.ρ.IntertwiningMap (π.restrict j).toRepresentation}
 
 namespace IsGlobalization
 
 /-- The image is precisely the `K`-finite submodule. -/
 theorem range_eq (h : M.IsGlobalization ι π f) :
-    LinearMap.range f.toLinearMap = π.kFiniteSubmodule K := by
+    LinearMap.range f.toLinearMap = (π.restrict j).toRepresentation.gFiniteSubmodule := by
   ext w
-  rw [ContRepresentation.kFiniteSubmodule, Representation.mem_gFiniteSubmodule,
-    LinearMap.mem_range]
+  rw [Representation.mem_gFiniteSubmodule, LinearMap.mem_range]
   constructor
   · rintro ⟨v, rfl⟩
     rw [Representation.IntertwiningMap.toLinearMap_apply]
     exact Representation.IsGFinite.map f (M.isGFinite v)
-  · exact h.exists_eq_of_isKFinite w
+  · exact h.exists_eq_of_isGFinite w
 
 /-- The `K`-equivariant linear isomorphism induced by `f` from `M` onto the
 subrepresentation of `K`-finite vectors of `π`. -/
 noncomputable def equiv (h : M.IsGlobalization ι π f) :
-    M.ρ.Equiv (π.restrict K.subtype).toRepresentation.gFiniteSubrepresentation.toRepresentation :=
+    M.ρ.Equiv (π.restrict j).toRepresentation.gFiniteSubrepresentation.toRepresentation :=
   f.equivOfRange h.injective (by
     rw [Representation.toSubmodule_gFiniteSubrepresentation]
     exact h.range_eq)
@@ -98,7 +98,7 @@ theorem equiv_apply (h : M.IsGlobalization ι π f) (v : V) :
 /-- The inverse intertwiner sends a `K`-finite vector to its unique preimage in the module. -/
 @[simp]
 theorem apply_equiv_symm (h : M.IsGlobalization ι π f)
-    (w : (π.restrict K.subtype).toRepresentation.gFiniteSubrepresentation.toSubmodule) :
+    (w : (π.restrict j).toRepresentation.gFiniteSubrepresentation.toSubmodule) :
     f (h.equiv.symm w) = w := by
   rw [← h.equiv_apply, Representation.Equiv.apply_symm_apply]
 
@@ -123,9 +123,10 @@ end LieGroup
 
 
 /-- Every `K`-finite vector of this globalization is smooth. -/
-theorem isLieSmoothVector (h : M.IsGlobalization ι π f) {w : W} (hw : π.IsKFinite K w) :
+theorem isLieSmoothVector (h : M.IsGlobalization ι π f) {w : W}
+    (hw : (π.restrict j).toRepresentation.IsGFinite w) :
     ContRepresentation.IsLieSmoothVector I π w := by
-  obtain ⟨v, rfl⟩ := h.exists_eq_of_isKFinite w hw
+  obtain ⟨v, rfl⟩ := h.exists_eq_of_isGFinite w hw
   exact h.smooth v
 
 variable {U : Type*} [AddCommGroup U] [Module k U] [LieRingModule 𝔤 U] [LieModule k 𝔤 U]
@@ -144,7 +145,7 @@ theorem comp (h : M.IsGlobalization ι π f) (e : N.Hom M) (he : Function.Biject
   · rw [heq, DenseRange, Set.range_comp, he.2.range_eq, Set.image_univ]
     exact h.dense
   · intro w hw
-    obtain ⟨v, hv⟩ := h.exists_eq_of_isKFinite w hw
+    obtain ⟨v, hv⟩ := h.exists_eq_of_isGFinite w hw
     obtain ⟨u, rfl⟩ := he.2 v
     exact ⟨u, by rw [heq, Function.comp_apply, hv]⟩
   · intro u

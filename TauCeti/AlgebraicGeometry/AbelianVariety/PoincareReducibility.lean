@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.PointSubgroupClosure
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Kernel
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.GaloisAction
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Complement
 import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
 import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Divisibility
@@ -27,28 +28,35 @@ import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Slice
 
 /-!
-# Poincaré reducibility over an algebraically closed field
+# Poincaré reducibility
 
-Let `A` be an abelian variety over an algebraically closed field `K` and `i : B ⟶ A` an abelian
-subvariety, or more generally a finite homomorphism of abelian varieties. This file constructs an
-abelian subvariety `j : C ⟶ A` such that the addition map `B × C ⟶ A` is an isogeny
+Let `A` be an abelian variety over a field `K` and `i : B ⟶ A` an abelian subvariety, or more
+generally a finite homomorphism of abelian varieties. This file constructs an abelian subvariety
+`j : C ⟶ A` such that the addition map `B × C ⟶ A` is an isogeny
 (`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isClosedImmersion_isIsogeny_prod`). In particular
 `B` is an isogeny factor of `A`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogenyFactor_of_isFinite`).
 
 ## The proof
 
-Let `c` be an ample class on `A`, and let `Z ⊆ A(K)` be the group of points `a` such that
-`t_a^* c · c⁻¹` is trivial on `B`. Every class `t_a^* c · c⁻¹` restricts on `B` to a
-translation-invariant class, and hence to a class `t_b^* (c|_B) · (c|_B)⁻¹` for a point `b` of `B`,
-as `c|_B` is ample (`TauCeti.GroupScheme.exists_pairing_eq_of_mem_ker_mumfordClass`). So
-`A(K) = B(K) + Z`. On the other hand, `B(K) ∩ Z` is the group `K(c|_B)(K)`, which is finite. The
+Suppose first that `K` is algebraically closed. Let `c` be an ample class on `A`, and let `Z ⊆ A(K)`
+be the group of points `a` such that `i^* (t_a^* c · c⁻¹)` is trivial. For every point `a` of `A`
+the class `i^* (t_a^* c · c⁻¹)` on `B` is translation-invariant, and hence of the form
+`t_b^* (i^* c) · (i^* c)⁻¹` for a point `b` of `B`, as `i^* c` is ample
+(`TauCeti.GroupScheme.exists_pairing_eq_of_mem_ker_mumfordClass`). So `A(K) = i(B(K)) + Z`. On the
+other hand, the inverse image `i⁻¹(Z) ⊆ B(K)` is the group `K(i^* c)(K)`, which is finite. The
 complement `C` is the identity component of `Z`, a closed subgroup of `A`: since `C(K)` has finite
-index in `Z` and `A(K)` is divisible, `A(K) = B(K) + C(K)`.
+index in `Z` and `A(K)` is divisible, `A(K) = i(B(K)) + C(K)`.
 
-The statement also holds over a general field `K`, which is not proved here. By
-`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isClosedImmersion_isIsogeny_prod_iff` it amounts
-there to the existence of a homomorphism `r : A ⟶ B` with `r ∘ i = [n]` for some `n ≠ 0`.
+Over a general field, the existence of `C` is equivalent to that of a homomorphism `r : A ⟶ B` with
+`r ∘ i = [n]` for some `n ≠ 0`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isClosedImmersion_isIsogeny_prod_iff`). Over an
+algebraic closure `L` of `K` there is such a homomorphism `r : A_L ⟶ B_L`. It has finitely many
+conjugates under the automorphisms of `L / K`, say `m`, and each of them satisfies the same equation
+`r ∘ i = [n]`, because `i` and `[n]` are defined over `K`. Their sum `s` satisfies `s ∘ i = [n m]`
+and is fixed by the automorphisms, so it is defined over `K`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.exists_comp_eq_pow_of_baseChange_comp_eq`). The field
+`K` need not be perfect.
 
 ## References
 
@@ -234,13 +242,11 @@ theorem surjective_toSchemeHom_fst_comp_mul_snd_comp {n : ℕ} (hn : n ≠ 0)
 
 end Sum
 
-variable [IsAlgClosed K] {A B : AbelianVariety K}
+variable {A B : AbelianVariety K}
 
-/-- **Poincaré reducibility over an algebraically closed field.** Let `i : B ⟶ A` be a
-homomorphism of abelian varieties over an algebraically closed field whose underlying morphism is
-finite, for instance the inclusion of an abelian subvariety. There is an abelian subvariety
-`j : C ⟶ A` such that the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is an isogeny. -/
-theorem exists_isClosedImmersion_isIsogeny_prod (i : B ⟶ A)
+/-- Poincaré reducibility over an algebraically closed field. The general case is
+`exists_isClosedImmersion_isIsogeny_prod`. -/
+private theorem exists_isClosedImmersion_isIsogeny_prod_of_isAlgClosed [IsAlgClosed K] (i : B ⟶ A)
     (hi : IsFinite (Hom.toSchemeHom i)) :
     ∃ (C : AbelianVariety K) (j : C ⟶ A), IsClosedImmersion (Hom.toSchemeHom j) ∧
       IsIsogeny ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)) := by
@@ -251,7 +257,7 @@ theorem exists_isClosedImmersion_isIsogeny_prod (i : B ⟶ A)
   have : Mono (Hom.toOverHom j) :=
     Over.mono_of_mono_left (hk := inferInstanceAs (Mono (Hom.toSchemeHom j))) _
   refine ⟨_, j, hj, (isIsogeny_iff _).mpr ⟨?_, ?_⟩⟩
-  · -- The points of `B` in `C(K) ⊆ Z` lie in the finite group `K(i^* c)`.
+  · -- The points of `B` which `i` maps to `C(K) ⊆ Z` lie in the finite group `K(i^* c)`.
     have : IsFinite (Hom.toOverHom i).left := hi
     have := GroupScheme.finite_pairingKernel_of_isAmple B.toOver
       (hc.pullback (Hom.toOverHom i).left)
@@ -261,7 +267,7 @@ theorem exists_isClosedImmersion_isIsogeny_prod (i : B ⟶ A)
     refine comp_toOverHom_mem_orthogonalPoints_iff.mp (hq ▸ ?_)
     exact comp_toOverHom_pointSubgroupClosureIdentityComponentι_mem
       (fun _ ↦ mem_orthogonalPoints_of_pointValue_mem_closure) q
-  · -- Every point is in `B(K) + Z`, and a multiple of it is in `B(K) + C(K)`.
+  · -- Every point is in `i(B(K)) + Z`, and a multiple of it is in `i(B(K)) + C(K)`.
     obtain ⟨n, hn, hpow⟩ :=
       A.exists_pos_forall_exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι_eq_pow Z
     refine surjective_toSchemeHom_fst_comp_mul_snd_comp i j hn.ne' fun a ↦ ?_
@@ -269,20 +275,38 @@ theorem exists_isClosedImmersion_isIsogeny_prod (i : B ⟶ A)
     obtain ⟨r, hr⟩ := hpow _ hb
     exact ⟨b ^ n, r, by rw [hr, MonObj.pow_comp, ← mul_pow, mul_comm a, mul_inv_cancel_left]⟩
 
-/-- An abelian variety `B` with a finite homomorphism to an abelian variety `A` over an
-algebraically closed field, for instance an abelian subvariety of `A`, is an isogeny factor of
-`A`. -/
+/-- A finite homomorphism `i : B ⟶ A` of abelian varieties over a field, for instance the inclusion
+of an abelian subvariety, has a retraction up to isogeny: a homomorphism `r : A ⟶ B` with `r ∘ i`
+multiplication by an integer `n ≠ 0`. -/
+theorem exists_comp_eq_mulBy_of_isFinite (i : B ⟶ A)
+    (hi : IsFinite (Hom.toSchemeHom i)) :
+    ∃ (r : A ⟶ B) (n : ℤ), n ≠ 0 ∧ i ≫ r = mulBy B n := by
+  let L := AlgebraicClosure K
+  have hiL : IsFinite (Hom.toSchemeHom (Hom.baseChange i L)) :=
+    (baseChange_property_iff i L @IsFinite).mpr
+      (MorphismProperty.overPullbackMap _ (Hom.toOverHom i) hi)
+  obtain ⟨r, n, hn, hr⟩ := (exists_isClosedImmersion_isIsogeny_prod_iff _).mp
+    (exists_isClosedImmersion_isIsogeny_prod_of_isAlgClosed _ hiL)
+  obtain ⟨r₀, m, hm, h⟩ := exists_comp_eq_pow_of_baseChange_comp_eq
+    (hr.trans (baseChange_mulBy B L n).symm)
+  refine ⟨r₀, n * m, mul_ne_zero hn (Nat.cast_ne_zero.mpr hm), ?_⟩
+  rw [h, mulBy_eq_zpow, mulBy_eq_zpow, zpow_mul, zpow_natCast]
+
+/-- **Poincaré reducibility.** Let `i : B ⟶ A` be a homomorphism of abelian varieties over a field
+whose underlying morphism is finite, for instance the inclusion of an abelian subvariety. There is
+an abelian subvariety `j : C ⟶ A` such that the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is
+an isogeny. -/
+theorem exists_isClosedImmersion_isIsogeny_prod (i : B ⟶ A)
+    (hi : IsFinite (Hom.toSchemeHom i)) :
+    ∃ (C : AbelianVariety K) (j : C ⟶ A), IsClosedImmersion (Hom.toSchemeHom j) ∧
+      IsIsogeny ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)) :=
+  (exists_isClosedImmersion_isIsogeny_prod_iff i).mpr (exists_comp_eq_mulBy_of_isFinite i hi)
+
+/-- An abelian variety `B` with a finite homomorphism to an abelian variety `A` over a field, for
+instance an abelian subvariety of `A`, is an isogeny factor of `A`. -/
 theorem isIsogenyFactor_of_isFinite (i : B ⟶ A)
     (hi : IsFinite (Hom.toSchemeHom i)) : IsIsogenyFactor B A := by
   obtain ⟨C, j, -, h⟩ := exists_isClosedImmersion_isIsogeny_prod i hi
   exact h.isIsogenyFactor_of_prod
-
-/-- A finite homomorphism `i : B ⟶ A` of abelian varieties over an algebraically closed field, for
-instance the inclusion of an abelian subvariety, has a retraction up to isogeny: a homomorphism
-`r : A ⟶ B` with `r ∘ i` multiplication by an integer `n ≠ 0`. -/
-theorem exists_comp_eq_mulBy_of_isFinite (i : B ⟶ A)
-    (hi : IsFinite (Hom.toSchemeHom i)) :
-    ∃ (r : A ⟶ B) (n : ℤ), n ≠ 0 ∧ i ≫ r = mulBy B n :=
-  (exists_isClosedImmersion_isIsogeny_prod_iff i).mp (exists_isClosedImmersion_isIsogeny_prod i hi)
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

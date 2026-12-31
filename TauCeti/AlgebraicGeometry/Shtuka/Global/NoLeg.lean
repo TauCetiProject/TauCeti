@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.BaseChange
 public import TauCeti.AlgebraicGeometry.Shtuka.NoLeg
 public import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
+import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 
 /-!
 # Global shtukas without legs
@@ -38,7 +40,12 @@ the finite group that acts on level structures, see
   over a nonempty base, and full over a connected affine base if the modifications are defined on
   large enough opens;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.isEquivalence_ofBundle`: it is an equivalence over a
-  separably closed field if `X` is proper and there are no legs;
+  separably closed field if `X` is proper and there are no legs, and
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.mem_essImage_ofBundle_of_modification_eq_map`: with legs,
+  its essential image contains the shtukas whose modifications extend to isomorphisms of bundles on
+  `Spec Ω × X`;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.nonempty_iso_trivial`: over a separably closed field all
+  shtukas without legs are trivial if `X` is finite over `k`;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.generalLinearGroupMulEquivAutTrivial`: over a connected
   affine base the automorphism group of the trivial shtuka is `GL_n(Γ(X, 𝒪_X))`, if the
   modifications are defined on large enough opens.
@@ -263,6 +270,55 @@ bundle `𝒪^n` by the pullback of `A` to `Spec Ω × X`. -/
 
 end Spec
 
+/-- **Global shtukas whose modifications extend to isomorphisms of bundles on `Spec Ω × X` come from
+the curve.** Let `X` be proper over the finite field `k` and let `Ω` be a separably closed extension
+of `k`. If every modification of a global shtuka over `Spec Ω` is the restriction of an isomorphism
+of bundles on `Spec Ω × X`, the shtuka is the constant shtuka of a vector bundle on `X`. -/
+theorem mem_essImage_ofBundle_of_modification_eq_map {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+    [Algebra k Ω] [IsProper f] {y : I → (Over.mk (Spec.algebraMap k Ω) ⟶ Over.mk f)}
+    (E : GlobalShtuka ha c n y)
+    (g : ∀ j : Fin m, (E.chain.bundle j.castSucc).obj ≅ (E.chain.bundle j.succ).obj)
+    (hg : ∀ j, (E.chain.modification j).hom =
+      (FiniteLocallyFreeSheaf.pullback (legsCompl c y j).ι).map (g j).hom) :
+    (ofBundle ha c n y).essImage E := by
+  have : Nonempty (Over.mk (Spec.algebraMap k Ω)).left :=
+    inferInstanceAs (Nonempty (Spec (.of Ω)))
+  obtain ⟨e, he⟩ := E.chain.exists_const_iso_of_modification_eq_map g hg
+  let σ := FiniteLocallyFreeSheaf.pullback (partialFrobenius
+    (IsPullback.of_hasPullback (Over.mk (Spec.algebraMap k Ω)).hom f).flip ha)
+  -- The last bundle of `E`, with its structure of shtuka with no legs.
+  let M : NoLegShtuka ha f (Over.mk (Spec.algebraMap k Ω)) :=
+    ⟨{ a := (E.chain.bundle (Fin.last m)).obj
+       str := σ.map (e.hom.app 0) ≫ E.frobeniusIso.hom },
+      (isNoLegShtuka_iff _).mpr
+        (inferInstanceAs (IsIso (σ.map (e.hom.app 0) ≫ E.frobeniusIso.hom)))⟩
+  let V := (NoLegShtuka.ofBundle ha f _).objPreimage M
+  let φ : (NoLegShtuka.ofBundle ha f _).obj V ≅ M :=
+    (NoLegShtuka.ofBundle ha f _).objObjPreimageIso M
+  -- By definition the bundle of `ofBundle V` is the pullback of `V`, with the component of
+  -- `pullbackCompIsoOfEq` as structure map (`NoLegShtuka.ofBundle_obj_obj_str`), and the bundle
+  -- of `M` is the last bundle of `E`, with the structure map chosen above.
+  let φ' : (FiniteLocallyFreeSheaf.pullback (pullback.snd _ f)).obj V ≅
+      (E.chain.bundle (Fin.last m)).obj :=
+    (ObjectProperty.ι _ ⋙ Endofunctor.Algebra.forget _).mapIso φ
+  have hφ : (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq (partialFrobenius_fst
+      (IsPullback.of_hasPullback _ f).flip ha)).hom.app V ≫ φ'.hom =
+        σ.map φ'.hom ≫ σ.map (e.hom.app 0) ≫ E.frobeniusIso.hom := φ.hom.hom.h.symm
+  have hV : FiniteLocallyFreeSheaf.isConstantRank X n V :=
+    (NoLegShtuka.isConstantRank_ofBundle_obj_iff (ha := ha) _ V n).mp
+      ((FiniteLocallyFreeSheaf.isConstantRank _ n).prop_of_iso φ'.symm
+        (E.chain.bundle _).property)
+  let ψ : (FixedRank.pullback (pullback.snd _ f)).obj ⟨V, hV⟩ ≅ E.chain.bundle (Fin.last m) :=
+    ObjectProperty.isoMk _ φ'
+  let e' := (ModificationChain.const n (legsCompl c y)).mapIso ψ ≪≫ e
+  have h₀ : e'.hom.app 0 = φ'.hom ≫ e.hom.app 0 := ModificationChain.comp_app _ _ 0
+  have h₁ : e'.hom.app (Fin.last m) = φ'.hom :=
+    (ModificationChain.comp_app _ _ _).trans
+      ((congrArg (_ ≫ ·) he).trans (Category.comp_id _))
+  refine ⟨⟨V, hV⟩, ⟨isoMk e' ?_⟩⟩
+  rw [ofBundle_obj_frobeniusIso, h₀, h₁]
+  exact hφ.trans ((σ.map_comp_assoc _ _ _).symm)
+
 /-- **Global shtukas without legs come from the curve.** Let `X` be proper over the finite field `k`
 and let `Ω` be a separably closed extension of `k`. If the modifications are defined everywhere, in
 particular if there are no legs, every global shtuka over `Spec Ω` is the constant shtuka of a
@@ -270,44 +326,24 @@ vector bundle on `X`. For `X = Spec k` this is a form of Lang's theorem for `GL_
 theorem essSurj_ofBundle {Ω : Type u} [Field Ω] [IsSepClosed Ω] [Algebra k Ω] [IsProper f]
     {y : I → (Over.mk (Spec.algebraMap k Ω) ⟶ Over.mk f)} (hU : ∀ j, legsCompl c y j = ⊤) :
     (ofBundle ha c n y).EssSurj where
-  mem_essImage E := by
-    have : Nonempty (Over.mk (Spec.algebraMap k Ω)).left :=
-      inferInstanceAs (Nonempty (Spec (.of Ω)))
-    obtain ⟨e, he⟩ := ModificationChain.exists_const_iso_of_eq_top hU E.chain
-    let σ := FiniteLocallyFreeSheaf.pullback (partialFrobenius
-      (IsPullback.of_hasPullback (Over.mk (Spec.algebraMap k Ω)).hom f).flip ha)
-    -- The last bundle of `E`, with its structure of shtuka with no legs.
-    let M : NoLegShtuka ha f (Over.mk (Spec.algebraMap k Ω)) :=
-      ⟨{ a := (E.chain.bundle (Fin.last m)).obj
-         str := σ.map (e.hom.app 0) ≫ E.frobeniusIso.hom },
-        (isNoLegShtuka_iff _).mpr
-          (inferInstanceAs (IsIso (σ.map (e.hom.app 0) ≫ E.frobeniusIso.hom)))⟩
-    let V := (NoLegShtuka.ofBundle ha f _).objPreimage M
-    let φ : (NoLegShtuka.ofBundle ha f _).obj V ≅ M :=
-      (NoLegShtuka.ofBundle ha f _).objObjPreimageIso M
-    -- By definition the bundle of `ofBundle V` is the pullback of `V`, with the component of
-    -- `pullbackCompIsoOfEq` as structure map (`NoLegShtuka.ofBundle_obj_obj_str`), and the bundle
-    -- of `M` is the last bundle of `E`, with the structure map chosen above.
-    let φ' : (FiniteLocallyFreeSheaf.pullback (pullback.snd _ f)).obj V ≅
-        (E.chain.bundle (Fin.last m)).obj :=
-      (ObjectProperty.ι _ ⋙ Endofunctor.Algebra.forget _).mapIso φ
-    have hφ : (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq (partialFrobenius_fst
-        (IsPullback.of_hasPullback _ f).flip ha)).hom.app V ≫ φ'.hom =
-          σ.map φ'.hom ≫ σ.map (e.hom.app 0) ≫ E.frobeniusIso.hom := φ.hom.hom.h.symm
-    have hV : FiniteLocallyFreeSheaf.isConstantRank X n V :=
-      (NoLegShtuka.isConstantRank_ofBundle_obj_iff (ha := ha) _ V n).mp
-        ((FiniteLocallyFreeSheaf.isConstantRank _ n).prop_of_iso φ'.symm
-          (E.chain.bundle _).property)
-    let ψ : (FixedRank.pullback (pullback.snd _ f)).obj ⟨V, hV⟩ ≅ E.chain.bundle (Fin.last m) :=
-      ObjectProperty.isoMk _ φ'
-    let e' := (ModificationChain.const n (legsCompl c y)).mapIso ψ ≪≫ e
-    have h₀ : e'.hom.app 0 = φ'.hom ≫ e.hom.app 0 := ModificationChain.comp_app _ _ 0
-    have h₁ : e'.hom.app (Fin.last m) = φ'.hom :=
-      (ModificationChain.comp_app _ _ _).trans
-        ((congrArg (_ ≫ ·) he).trans (Category.comp_id _))
-    refine ⟨⟨V, hV⟩, ⟨isoMk e' ?_⟩⟩
-    rw [ofBundle_obj_frobeniusIso, h₀, h₁]
-    exact hφ.trans ((σ.map_comp_assoc _ _ _).symm)
+  mem_essImage E :=
+    have (j : Fin m) := FiniteLocallyFreeSheaf.isEquivalence_pullback_ι_of_eq_top (hU j)
+    mem_essImage_ofBundle_of_modification_eq_map E (fun j ↦
+      (FiniteLocallyFreeSheaf.pullback (legsCompl c y j).ι).preimageIso (E.chain.modification j))
+      (by simp)
+
+/-- Let `X` be finite over the finite field `k` and let `Ω` be a separably closed extension of `k`.
+If the modifications are defined everywhere, in particular if there are no legs, every global shtuka
+over `Spec Ω` is trivial. -/
+theorem nonempty_iso_trivial {Ω : Type u} [Field Ω] [IsSepClosed Ω] [Algebra k Ω] [IsFinite f]
+    {y : I → (Over.mk (Spec.algebraMap k Ω) ⟶ Over.mk f)} (hU : ∀ j, legsCompl c y j = ⊤)
+    (E : GlobalShtuka ha c n y) : Nonempty (E ≅ trivial ha c n y) := by
+  have := essSurj_ofBundle (ha := ha) (n := n) hU
+  let : X.Over (Spec (.of k)) := ⟨f⟩
+  have : IsFinite (X ↘ Spec (.of k)) := ‹IsFinite f›
+  obtain ⟨e⟩ := FixedRank.nonempty_iso_free_of_isFinite k ((ofBundle ha c n y).objPreimage E)
+  exact ⟨((ofBundle ha c n y).objObjPreimageIso E).symm ≪≫ (ofBundle ha c n y).mapIso e ≪≫
+    ofBundleFreeIso ha c n y⟩
 
 /-- Let `X` be proper over the finite field `k` and let `Ω` be a separably closed extension of `k`.
 If the modifications are defined everywhere, in particular if there are no legs, the constant shtuka

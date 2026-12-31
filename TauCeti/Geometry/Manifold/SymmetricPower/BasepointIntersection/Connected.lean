@@ -47,6 +47,8 @@ Section 2.
   divisor somewhere on a preconnected set, each intersection in that set is isolated.
 * `TauCeti.finite_basepointDivisor_intersections_of_isPreconnected`: such a curve meets the divisor
   at only finitely many parameters of each compact subset.
+* `TauCeti.finite_setOf_infinite_basepointDivisor_intersections`: all but finitely many basepoint
+  divisors meet a given curve at only finitely many parameters of each compact subset.
 * `TauCeti.basepointIntersectionOrder_ne_top_of_isPreconnected`: each of its intersection orders
   is finite.
 * `TauCeti.finite_basepointDivisor_intersections_of_frontier`: a curve on a bounded connected open
@@ -121,6 +123,19 @@ theorem finite_basepointDivisor_intersections_of_isPreconnected (z : α) (hU : I
   obtain ⟨t, htU, htD⟩ := houtside
   exact htD (mapsTo_basepointDivisor_of_isPreconnected_of_eventually_mem z hU hf ha (hKU hw) hev
     htU)
+
+/-- For a curve continuous on a preconnected set `U`, with analytic chart coordinates there, all but
+finitely many basepoints `z` have a divisor meeting the curve at only finitely many parameters of a
+compact subset of `U`. -/
+theorem finite_setOf_infinite_basepointDivisor_intersections (hU : IsPreconnected U)
+    (hK : IsCompact K) (hKU : K ⊆ U) (hf : ∀ w ∈ U, ContinuousAt f w)
+    (ha : ∀ w ∈ U, AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w) :
+    {z | (K ∩ f ⁻¹' Sym.basepointDivisor z).Infinite}.Finite := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨t, ht⟩
+  · simp
+  refine (Multiset.finite_toSet (f t : Multiset α)).subset fun z hz => by_contra fun hzt => hz ?_
+  exact finite_basepointDivisor_intersections_of_isPreconnected z hU hK hKU hf
+    (fun w hw _ => ha w hw) ⟨t, hKU ht, mt Sym.mem_basepointDivisor.1 hzt⟩
 
 /-- At a parameter of a preconnected set `U` on which the curve leaves the basepoint divisor
 somewhere, a curve continuous on `U` with analytic chart coordinates at its intersections meets
