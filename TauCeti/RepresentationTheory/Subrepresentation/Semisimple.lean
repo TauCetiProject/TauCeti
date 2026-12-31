@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Subrepresentation
+import Mathlib.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Triangular
 import TauCeti.RepresentationTheory.AsModule
@@ -68,6 +70,8 @@ modules over the group algebra, carried across the supremum by
   preserves and reflects semisimplicity.
 * `Representation.isSemisimpleRepresentation_trivial`: a trivial representation is semisimple, in
   every characteristic.
+* `Representation.isSemisimpleRepresentation_of_forall_exists_eq_zpow`: a representation in
+  which every element acts as a power of one semisimple operator is semisimple.
 * `Representation.isSemisimpleRepresentation_dual`: the dual of a finite-dimensional semisimple
   representation is semisimple.
 * `Representation.isSemisimpleRepresentation_iff_iSup_atoms_eq_top`: a representation is
@@ -149,6 +153,34 @@ instance Representation.isSemisimpleRepresentation_trivial :
   exists_isCompl U := by
     obtain ⟨C, hC⟩ := Submodule.exists_isCompl U.toSubmodule
     exact ⟨⟨C, fun _ _ hv ↦ by simpa using hv⟩, Subrepresentation.isCompl_toSubmodule.1 hC⟩
+
+/-- A representation in which every element acts as a power of a fixed semisimple operator `ρ g₀` is
+semisimple. -/
+theorem Representation.isSemisimpleRepresentation_of_forall_exists_eq_zpow {G : Type*} [Group G]
+    {ρ : Representation k G V} {g₀ : G}
+    (hs : Module.End.IsSemisimple (ρ g₀)) (h : ∀ g, ∃ n : ℤ, ρ g = ρ (g₀ ^ n)) :
+    ρ.IsSemisimpleRepresentation := by
+  refine ⟨fun S ↦ ?_⟩
+  obtain ⟨T, hT, hST⟩ := Module.End.isSemisimple_iff.1 hs S.toSubmodule
+    fun v hv ↦ S.apply_mem_toSubmodule g₀ hv
+  -- Since `ρ g₀` is surjective and preserves both `S` and its complement `T`, it maps `T` onto `T`.
+  have hS : S.toSubmodule.map (ρ g₀) ≤ S.toSubmodule :=
+    Submodule.map_le_iff_le_comap.2 fun _ hv ↦ S.apply_mem_toSubmodule g₀ hv
+  have hmap : T ≤ T.map (ρ g₀) :=
+    ((le_iff_eq_of_codisjoint_of_disjoint
+      (Submodule.codisjoint_map (ρ.apply_bijective g₀).surjective hST.symm.codisjoint)
+      (hST.disjoint.mono_left hS)).1 (Submodule.map_le_iff_le_comap.2 hT)).ge
+  -- Hence so do all integer powers of `ρ g₀`, as permutations of `V`.
+  let π := (MulAction.toPermHom (Module.End k V)ˣ V).comp ρ.toHomUnits
+  have hπ (g : G) : ⇑(π g) = ρ g := rfl
+  have hbij : Set.BijOn (π g₀) T T := by
+    rw [hπ]
+    exact ⟨hT, (ρ.apply_bijective g₀).injective.injOn, hmap⟩
+  have hz (n : ℤ) : Set.MapsTo (ρ (g₀ ^ n)) T T := by
+    rw [← hπ, map_zpow]
+    exact (hbij.perm_zpow n).mapsTo
+  exact ⟨⟨T, fun g v hv ↦ by obtain ⟨n, hn⟩ := h g; exact hn ▸ hz n hv⟩,
+    Subrepresentation.isCompl_toSubmodule.1 hST⟩
 
 /-- **The dual of a finite-dimensional semisimple representation is semisimple.** A
 subrepresentation `S` of `σ.dual` is the annihilator of its coannihilator `S°`, a subrepresentation
