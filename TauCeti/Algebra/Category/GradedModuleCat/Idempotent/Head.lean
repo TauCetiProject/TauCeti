@@ -406,8 +406,13 @@ def leftAugmentationEndEquiv : (G.piece 0)ᵐᵒᵖ ≃+*
       hneg IsIdempotentElem.one (SetLike.one_mem_graded G.piece) hp)
     (e.conjRingEquiv (RingEquiv.moduleEndSelf (SetLike.GradeZero.subalgebra G.piece) s))
     (e x)).trans ?_
-  rw [LinearEquiv.conjRingEquiv_apply_apply, e.symm_apply_apply,
-    RingEquiv.moduleEndSelf_apply, DistribSMul.toLinearMap_apply, MulOpposite.smul_eq_mul_unop]
+  have he (t : (SetLike.GradeZero.subalgebra G.piece)ᵐᵒᵖ)
+      (y : SetLike.GradeZero.subalgebra G.piece) :
+      e.conjRingEquiv (RingEquiv.moduleEndSelf (SetLike.GradeZero.subalgebra G.piece) t) (e y) =
+        e (y * t.unop) := by
+    rw [LinearEquiv.conjRingEquiv_apply_apply, e.symm_apply_apply,
+      RingEquiv.moduleEndSelf_apply, DistribSMul.toLinearMap_apply, MulOpposite.smul_eq_mul_unop]
+  exact he s x
 
 end InternalGrading
 
