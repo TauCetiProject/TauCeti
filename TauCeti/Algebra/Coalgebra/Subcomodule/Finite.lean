@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Lattice
 import Mathlib.LinearAlgebra.DirectSum.Finsupp
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 import TauCeti.RingTheory.Finiteness.Tower
 
 /-!
@@ -98,18 +99,6 @@ private theorem coact_coactComponent_mem_range {m : M} {N : Submodule R M} {s : 
   exact Submodule.sum_mem _ fun c hc ↦
     ⟨(⟨a c, ha c hc⟩ : N) ⊗ₜ[R] (LinearMap.tensorComponent f ∘ₗ Coalgebra.comul) c, rfl⟩
 
-/-- **The counit identity, read off in coordinates.** If `coact m` is a finite sum of tensors whose
-left factors lie in `N`, then applying the counit shows that `m` lies in `N`. -/
-private theorem mem_of_coact_eq_sum {m : M} {N : Submodule R M} {s : Finset C} {a : C → M}
-    (hm : Comodule.coact (R := R) (C := C) (M := M) m = ∑ c ∈ s, a c ⊗ₜ[R] c)
-    (ha : ∀ c ∈ s, a c ∈ N) : m ∈ N := by
-  have hcounit := Comodule.lTensor_counit_coact (R := R) (C := C) (M := M) m
-  rw [hm] at hcounit
-  apply_fun TensorProduct.rid R M at hcounit
-  simp only [map_sum, LinearMap.lTensor_tmul, TensorProduct.rid_tmul, one_smul] at hcounit
-  rw [← hcounit]
-  exact Submodule.sum_mem N fun c hc ↦ N.smul_mem _ (ha c hc)
-
 /-- If a coalgebra is projective as a module over a commutative semiring, every element
 of a right comodule belongs to a subcomodule that is finitely generated as a
 module. -/
@@ -159,7 +148,9 @@ theorem exists_finite_subcomodule_mem [Module.Projective R C] (m : M) :
       exact ofSubmodule_carrier N hstable
     rw [hSN]
     exact Module.Finite.span_of_finite R a.finite_range
-  · exact mem_ofSubmodule.mpr (mem_of_coact_eq_sum hrepr fun c _ ↦ ha_mem c)
+  · refine mem_ofSubmodule.mpr (Comodule.mem_of_coact_mem_range (C := C) ?_)
+    rw [hrepr]
+    exact Submodule.sum_mem _ fun c _ ↦ ⟨(⟨a c, ha_mem c⟩ : N) ⊗ₜ[R] c, LinearMap.rTensor_tmul ..⟩
 
 /-- The set of subcomodules that are finitely generated as `R`-modules. -/
 def finiteSubcomodules : Set (Subcomodule R C M) :=

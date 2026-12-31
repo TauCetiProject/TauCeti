@@ -133,7 +133,8 @@ The analogue for paths on the line, the trajectory section of a vector field, is
 
 * `TauCeti.quasilinearSection_apply_ae`: the pointwise formula of the section.
 * `TauCeti.quasilinearSection_zero`: it vanishes at the reference map.
-* `TauCeti.quasilinearSection_congr_ae`: it only depends on the reference data almost everywhere.
+* `TauCeti.quasilinearSection_congr_ae`: it only depends on the coefficients and the reference data
+  almost everywhere.
 * `TauCeti.quasilinearSection_ae_eq_of_ae_eq_jet`: its value on the jet of a section.
 * `TauCeti.quasilinearSection_add_sum_smul_sub`: the section is affine in the zeroth-order
   coefficient `G`.
@@ -293,14 +294,16 @@ theorem quasilinearSection_zero : quasilinearSection e A G w b 0 = 0 := by
     simp
   · rfl
 
-/-- **The quasilinear section only sees the reference data almost everywhere.** If `w = w'` and
-`b = b'` almost everywhere, the quasilinear sections around `(w, b)` and `(w', b')` agree. -/
-theorem quasilinearSection_congr_ae {w' b' : ℝ × ℝ → V} (hw : w =ᵐ[μ] w') (hb : b =ᵐ[μ] b') :
-    quasilinearSection e A G w b = quasilinearSection e A G w' b' := by
+/-- **The quasilinear section only sees its data almost everywhere.** If `A z = A₁ z`, `G z = G₁ z`,
+`w z = w' z` and `b z = b' z` for almost every `z`, the quasilinear section of `(A, G)` around
+`(w, b)` is that of `(A₁, G₁)` around `(w', b')`. -/
+theorem quasilinearSection_congr_ae {A₁ : ℝ × ℝ → V → V →L[ℝ] V} {G₁ : ℝ × ℝ → V → V}
+    {w' b' : ℝ × ℝ → V} (hA : A =ᵐ[μ] A₁) (hG : G =ᵐ[μ] G₁) (hw : w =ᵐ[μ] w') (hb : b =ᵐ[μ] b') :
+    quasilinearSection e A G w b = quasilinearSection e A₁ G₁ w' b' := by
   funext x
-  have h : sectionFun e A G w b x =ᵐ[μ] sectionFun e A G w' b' x := by
-    filter_upwards [hw, hb] with z hz hz'
-    simp only [sectionFun, hz, hz']
+  have h : sectionFun e A G w b x =ᵐ[μ] sectionFun e A₁ G₁ w' b' x := by
+    filter_upwards [hA, hG, hw, hb] with z h₁ h₂ h₃ h₄
+    simp only [sectionFun, h₁, h₂, h₃, h₄]
   by_cases hm : MemLp (sectionFun e A G w b x) p μ
   · simp only [quasilinearSection, hm, (memLp_congr_ae h).1 hm, ↓reduceDIte]
     exact MemLp.toLp_congr hm _ h

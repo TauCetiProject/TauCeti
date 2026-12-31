@@ -12,6 +12,7 @@ public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
+import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
 # Smooth `G`-sets
@@ -154,8 +155,7 @@ end SmoothSet
 /-- For compact `G`, orbits in a smooth `G`-set are finite. -/
 theorem isSmooth.finite_orbit [SeparatelyContinuousMul G] [CompactSpace G]
     {X : Action (Type u) G} (hX : isSmooth G X) (x : X.V) : Finite (MulAction.orbit G x) :=
-  have := Subgroup.quotient_finite_of_isOpen _ (hX x)
-  (MulAction.orbitEquivQuotientStabilizer G x).finite_iff.2 this
+  Set.finite_coe_iff.2 (IsOpen.finite_orbit (hX x))
 
 namespace SmoothSet
 

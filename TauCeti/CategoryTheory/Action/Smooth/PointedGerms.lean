@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.Point.OfIsCofiltered
 public import TauCeti.CategoryTheory.Action.Smooth.Site
-import Mathlib.CategoryTheory.Limits.ConcreteCategory.Filtered
+import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 
 /-!
 # Pointed germs on smooth sets
@@ -22,8 +22,8 @@ For presheaves with values in a category admitting small colimits in the group u
 `Action.SmoothSet.pointedGermCocone` presents the presheaf fibre as a colimit
 (`Action.SmoothSet.isColimitPointedGermCocone`). Its legs are the maps
 `Action.SmoothSet.pointedGerm` from coset sections.
-If the category is concrete and its forgetful functor preserves colimits indexed by
-the opposite of the open subgroups, every germ has a representative
+If the category is concrete and its forgetful functor preserves the colimit of the
+coset diagram for the given presheaf, every germ has a representative
 (`Action.SmoothSet.exists_pointedGerm`). Two representatives agree precisely when they
 agree after restriction to a common open subgroup (`Action.SmoothSet.pointedGerm_eq_iff`).
 
@@ -33,7 +33,7 @@ agree after restriction to a common open subgroup (`Action.SmoothSet.pointedGerm
   for the comparison with smooth representations.
 * `GrothendieckTopology.Point.ofIsCofiltered`,
   `GrothendieckTopology.Point.isColimitPresheafFiberOfIsCofilteredCocone`,
-  `Limits.Concrete.isColimit_exists_rep` and `Limits.IsColimit.eq_iff`
+  `Limits.Concrete.isColimit_exists_rep` and `Limits.Concrete.isColimit_rep_eq_iff_exists`
   for the filtered colimit presentation.
 -/
 
@@ -191,11 +191,10 @@ noncomputable def isColimitPointedGermCocone (F : (SmoothSet G)ᵒᵖ ⥤ A) :
 variable {FA : A → A → Type*} {CA : A → Type*}
   [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA]
 
-variable [PreservesColimitsOfShape (OpenSubgroup G)ᵒᵖ (CategoryTheory.forget A)]
-
 /-- If the forgetful functor preserves the coset colimit, every germ has a representative
 on a smooth open coset action. -/
 theorem exists_pointedGerm (F : (SmoothSet G)ᵒᵖ ⥤ A)
+    [PreservesColimit ((openCosets h).op ⋙ F) (CategoryTheory.forget A)]
     (x : ToType ((openCosetsPoint h).presheafFiber.obj F)) :
     ∃ (H : OpenSubgroup G) (s : ToType (F.obj (op ((openCosets h).obj H)))),
       pointedGerm h F H s = x := by
@@ -205,15 +204,15 @@ theorem exists_pointedGerm (F : (SmoothSet G)ᵒᵖ ⥤ A)
 /-- If the forgetful functor preserves the coset colimit, sections on two smooth open coset
 actions have equal germs exactly when they agree after restriction to a common open subgroup. -/
 theorem pointedGerm_eq_iff (F : (SmoothSet G)ᵒᵖ ⥤ A)
+    [PreservesColimit ((openCosets h).op ⋙ F) (CategoryTheory.forget A)]
     {H K : OpenSubgroup G} (s : ToType (F.obj (op ((openCosets h).obj H))))
     (t : ToType (F.obj (op ((openCosets h).obj K)))) :
     pointedGerm h F H s = pointedGerm h F K t ↔
       ∃ (L : OpenSubgroup G) (a : L ≤ H) (b : L ≤ K),
         F.map ((openCosets h).map (homOfLE a)).op s =
           F.map ((openCosets h).map (homOfLE b)).op t := by
-  have hc := isColimitPointedGermCocone h F
-  refine (hc.eq_iff ((openCosets h).op ⋙ F) (i := op H) (j := op K)
-    (xi := s) (xj := t)).trans ?_
+  refine (Concrete.isColimit_rep_eq_iff_exists ((openCosets h).op ⋙ F) (i := op H) (j := op K)
+    (isColimitPointedGermCocone h F) s t).trans ?_
   constructor
   · rintro ⟨L, a, b, e⟩
     exact ⟨L.unop, leOfHom a.unop, leOfHom b.unop, e⟩
