@@ -31,6 +31,10 @@ additive groups and identities in place of `α` and `δ` is `Function.Exact.prod
 
 * M. G. Barratt and J. H. C. Whitehead, *The first nonvanishing group of an `(n+1)`-ad*,
   Proc. London Math. Soc. (3) 6 (1956), 417–439.
+* The proof lifts an element along `g` and corrects the lift by an element of `X₁`, both up to
+  refinements. It follows Mathlib's proof of the four lemma,
+  `CategoryTheory.Abelian.epi_of_epi_of_epi_of_mono'`
+  (`Mathlib/CategoryTheory/Abelian/DiagramLemmas/Four.lean`), which uses the same argument.
 -/
 
 public section
