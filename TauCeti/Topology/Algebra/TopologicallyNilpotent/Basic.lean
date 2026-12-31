@@ -41,6 +41,7 @@ parity `n` has.
   indiscrete.
 * `Prod.isTopologicallyNilpotent_iff` : an element of a product is topologically nilpotent exactly
   when both of its components are.
+* `isRadical_topologicalNilradical` : the topological nilradical is a radical ideal.
 * `IsTopologicallyNilpotent.mem_jacobson`, `topologicalNilradical_le_jacobson` : if an
   ideal that is a neighbourhood of `0` lies in the Jacobson radical (for instance, the ring is
   adically complete with respect to an open ideal), so does every topologically nilpotent element.
@@ -187,6 +188,17 @@ theorem Prod.isTopologicallyNilpotent_iff {x : M × N} :
     Prod.snd_zero]
 
 end Prod
+
+/-- The topological nilradical of a linearly topologized ring is a radical ideal. Compare
+`isTopologicallyNilpotent_pow_iff`, which needs multiplication to be separately continuous. -/
+theorem isRadical_topologicalNilradical (R : Type*) [CommRing R] [TopologicalSpace R]
+    [IsLinearTopology R R] : (topologicalNilradical R).IsRadical := by
+  rintro a ⟨n, hn⟩
+  rw [IsTopologicallyNilpotent.mem_topologicalNilradical_iff] at hn ⊢
+  refine IsLinearTopology.hasBasis_ideal.tendsto_right_iff.2 fun J hJ ↦ ?_
+  obtain ⟨k, hk⟩ := hn.exists_pow_mem_of_mem_nhds hJ
+  rw [← pow_mul] at hk
+  filter_upwards [eventually_ge_atTop (n * k)] with i hi using J.pow_mem_of_pow_mem hk hi
 
 section Jacobson
 

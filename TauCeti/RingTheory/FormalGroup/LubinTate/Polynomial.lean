@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
-public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.FormalGroup.LubinTate.PrimitiveDivisionPolynomi
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.RingTheory.Polynomial.Distinguished
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # Iterates of Lubin–Tate polynomials
@@ -39,7 +40,7 @@ is one for `p ^ k` when the prime `p` lies in the maximal ideal.
 * `TauCeti.IsLubinTatePolynomial.isDistinguishedAt_iterate`: `f^{∘m}` is distinguished at the
   maximal ideal.
 * `TauCeti.IsLubinTatePolynomial.isTopologicallyNilpotent_of_aeval_iterate_eq_zero`: the roots of
-  `f^{∘m}` are topologically nilpotent if the uniformizer `π` is.
+  `f^{∘m}` are topologically nilpotent if `π` is, for `π ≠ 0` and `O` of dimension at most one.
 
 ## References
 
@@ -127,19 +128,22 @@ theorem isDistinguishedAt_iterate (hf : IsLubinTatePolynomial π q f) (m : ℕ) 
     ⟨(hf.isMonicOfDegree_iterate m).monic,
       by rw [hf.map_residue_iterate, (hf.isMonicOfDegree_iterate m).natDegree_eq]⟩
 
-/-- The roots of the iterates of a Lubin–Tate polynomial for a uniformizer are topologically
-nilpotent, in every linearly topologised algebra in which the uniformizer is. -/
-theorem isTopologicallyNilpotent_of_aeval_iterate_eq_zero {O : Type*} [CommRing O] [IsDomain O]
-    [IsDiscreteValuationRing O] {π : O} {q : ℕ} {f : O[X]} {S : Type*} [CommRing S] [Algebra O S]
-    [TopologicalSpace S] [IsLinearTopology S S] (hπ : Irreducible π)
-    (hf : IsLubinTatePolynomial π q f) (hS : IsTopologicallyNilpotent (algebraMap O S π)) {m : ℕ}
-    {s : S} (hs : aeval s (f.comp^[m] X) = 0) : IsTopologicallyNilpotent s := by
-  refine (hf.isDistinguishedAt_iterate m).isTopologicallyNilpotent_of_aeval_eq_zero
-    (fun a ha ↦ ?_) hs
-  rw [hπ.maximalIdeal_eq, Ideal.mem_span_singleton'] at ha
-  obtain ⟨b, rfl⟩ := ha
-  rw [map_mul]
-  exact hS.mul_left _
+/-- Let `f` be a Lubin–Tate polynomial for `π ≠ 0` over a local ring in which every nonzero prime
+ideal is maximal, such as a discrete valuation ring. The roots of the iterates of `f` are
+topologically nilpotent, in every linearly topologised algebra in which `π` is. -/
+theorem isTopologicallyNilpotent_of_aeval_iterate_eq_zero [Ring.DimensionLEOne O]
+    [TopologicalSpace B] [IsLinearTopology B B] (hπ : π ≠ 0) (hf : IsLubinTatePolynomial π q f)
+    (hB : IsTopologicallyNilpotent (algebraMap O B π)) {m : ℕ} {t : B}
+    (ht : aeval t (f.comp^[m] X) = 0) : IsTopologicallyNilpotent t := by
+  -- The elements of `O` with topologically nilpotent image form a radical ideal containing `π`.
+  -- The primes above it are maximal, so it contains the maximal ideal.
+  have hle : maximalIdeal O ≤ (topologicalNilradical B).comap (algebraMap O B) := by
+    rw [← ((isRadical_topologicalNilradical B).comap _).radical, Ideal.radical_eq_sInf]
+    refine le_sInf fun P ⟨hP, hprime⟩ ↦ (eq_maximalIdeal (hprime.isMaximal ?_)).ge
+    exact (Submodule.ne_bot_iff _).2
+      ⟨π, hP (IsTopologicallyNilpotent.mem_topologicalNilradical_iff.2 hB), hπ⟩
+  exact (hf.isDistinguishedAt_iterate m).isTopologicallyNilpotent_of_aeval_eq_zero
+    (fun a ha ↦ IsTopologicallyNilpotent.mem_topologicalNilradical_iff.1 (hle ha)) ht
 
 end IsLubinTatePolynomial
 

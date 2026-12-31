@@ -19,7 +19,6 @@ import TauCeti.Algebra.Polynomial.Degree.Map
 import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.NumberTheory.LocalField.Henselian
-import TauCeti.RingTheory.Ideal.GoingUp
 
 /-!
 # Lubin–Tate division fields
@@ -97,8 +96,8 @@ on `f`.
   `TauCeti.IsLubinTatePolynomial.faithfulSMul_of_aeval_iterate_ne_zero`: over a domain not
   containing `O` the iterates are powers of `X`, so a domain with a primitive root contains `O`.
 * `TauCeti.IsLubinTatePolynomial.exists_aeval_iterate_succ_eq_zero_and_ne_zero`: primitive roots
-  exist in every ring containing `O` over which the iterate splits, for every nonzero nonunit `π`
-  of a local domain `O`.
+  exist in every `O`-algebra over which the iterate splits and in which `π` is not nilpotent, for
+  every nonunit `π` of a local ring `O`.
 * `TauCeti.IsLubinTatePolynomial.card_roots_toFinset_map_iterate`,
   `TauCeti.IsLubinTatePolynomial.splits_map_iterate`,
   `TauCeti.IsLubinTatePolynomial.nodup_roots_map_iterate`: in a domain containing a primitive
@@ -166,7 +165,7 @@ private theorem exists_isMonicOfDegree_factor (hf : IsLubinTatePolynomial π q f
 
 /-- The case of a domain in `exists_aeval_iterate_succ_eq_zero_and_ne_zero`. -/
 private theorem exists_aeval_iterate_succ_eq_zero_and_ne_zero_of_isDomain {B : Type*}
-    [CommRing B] [IsDomain B] [Algebra O B] [FaithfulSMul O B] (hπ₀ : π ≠ 0) (hπ : ¬IsUnit π)
+    [CommRing B] [IsDomain B] [Algebra O B] (hπ₀ : algebraMap O B π ≠ 0) (hπ : ¬IsUnit π)
     (hf : IsLubinTatePolynomial π q f) {m : ℕ}
     (hB : ((f.comp^[m + 1] X).map (algebraMap O B)).Splits) :
     ∃ t : B, aeval t (f.comp^[m + 1] X) = 0 ∧ aeval t (f.comp^[m] X) ≠ 0 := by
@@ -179,25 +178,25 @@ private theorem exists_aeval_iterate_succ_eq_zero_and_ne_zero_of_isDomain {B : T
     rw [hg.monic.degree_map, degree_eq_natDegree hg.monic.ne_zero, hg.natDegree_eq]
     exact_mod_cast (Nat.mul_pos (by omega) (by positivity)).ne'
   rw [eval_map_algebraMap] at ht
-  refine ⟨t, by rw [hfg, map_mul, ht, mul_zero], fun ht' ↦ ?_⟩
-  rw [aeval_comp, ht', ← coeff_zero_eq_aeval_zero', h₀] at ht
-  exact hπ₀ ((FaithfulSMul.algebraMap_injective O B).eq_iff.mp (ht.trans (map_zero _).symm))
+  refine ⟨t, by rw [hfg, map_mul, ht, mul_zero], fun ht' ↦ hπ₀ ?_⟩
+  rwa [aeval_comp, ht', ← coeff_zero_eq_aeval_zero', h₀] at ht
 
-/-- **Primitive Lubin–Tate roots exist.** Let `f` be a Lubin–Tate polynomial for a nonzero nonunit
-`π` of a local domain `O`. If its `(m + 1)`-st iterate splits over a commutative ring `B`
-containing `O`, then that iterate has a root in `B` which is not a root of the `m`-th iterate. -/
-theorem exists_aeval_iterate_succ_eq_zero_and_ne_zero [IsDomain O] {B : Type*} [CommRing B]
-    [Algebra O B] [FaithfulSMul O B] (hπ₀ : π ≠ 0) (hπ : ¬IsUnit π)
+/-- **Primitive Lubin–Tate roots exist.** Let `f` be a Lubin–Tate polynomial for a nonunit `π` of a
+local ring `O`, and `B` a commutative `O`-algebra in which the image of `π` is not nilpotent, such
+as an algebra containing `O` for `O` a domain and `π ≠ 0`. If the `(m + 1)`-st iterate of `f`
+splits over `B`, then it has a root in `B` which is not a root of the `m`-th iterate. -/
+theorem exists_aeval_iterate_succ_eq_zero_and_ne_zero {B : Type*} [CommRing B] [Algebra O B]
+    (hπ₀ : ¬IsNilpotent (algebraMap O B π)) (hπ : ¬IsUnit π)
     (hf : IsLubinTatePolynomial π q f) {m : ℕ}
     (hB : ((f.comp^[m + 1] X).map (algebraMap O B)).Splits) :
     ∃ t : B, aeval t (f.comp^[m + 1] X) = 0 ∧ aeval t (f.comp^[m] X) ≠ 0 := by
-  -- Find a primitive root in a quotient domain `B ⧸ P` containing `O`, and lift it to a root
-  -- in `B`.
-  obtain ⟨P, hP, hinj⟩ := Ideal.exists_isPrime_algebraMap_quotient_injective
-    (FaithfulSMul.algebraMap_injective O B)
-  have : FaithfulSMul O (B ⧸ P) := (faithfulSMul_iff_algebraMap_injective _ _).2 hinj
+  -- Find a primitive root in a quotient domain `B ⧸ P` in which `π` is nonzero, and lift it to a
+  -- root in `B`.
+  obtain ⟨P, hP, hπP⟩ : ∃ P : Ideal B, P.IsPrime ∧ algebraMap O B π ∉ P := by
+    simpa only [nilpotent_iff_mem_prime, not_forall, exists_prop] using hπ₀
   obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero_of_isDomain (B := B ⧸ P)
-    hπ₀ hπ hf (hB.of_isScalarTower (B ⧸ P))
+    (by rwa [← Ideal.Quotient.mk_algebraMap, ne_eq, Ideal.Quotient.eq_zero_iff_mem]) hπ hf
+    (hB.of_isScalarTower (B ⧸ P))
   have hmonic := (hf.isMonicOfDegree_iterate (m + 1)).monic.map (algebraMap O B)
   obtain ⟨s, hs, rfl⟩ := hB.exists_isRoot_of_eval₂_eq_zero (algebraMap B (B ⧸ P))
     (by rw [hmonic.leadingCoeff, map_one]; exact one_ne_zero)
@@ -413,8 +412,8 @@ theorem eq_of_forall_aevalRoot_formalModule_act_eq [IsDomain B] [FaithfulSMul O 
         (hf.isDistinguishedAt_iterate m).aevalRoot hs
           ((hf.isLubinTateSeries.formalModule hπ).act b).toPowerSeries) : a = b := by
   refine (IsHausdorff.eq_iff_smodEq (I := maximalIdeal O)).mpr fun m ↦ SModEq.sub_mem.mpr ?_
-  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ.ne_zero hπ.not_isUnit
-    hf (hB (m + 1))
+  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero
+    (by simpa using hπ.ne_zero) hπ.not_isUnit hf (hB (m + 1))
   rw [smul_eq_mul, Ideal.mul_top, ← hπ.span_pow_eq_maximalIdeal_pow m]
   exact Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow π m.le_succ)
     (sub_mem_of_aevalRoot_formalModule_act_eq hπ hf ht ht' (h _ t ht))
@@ -566,8 +565,8 @@ theorem splits_map_iterate_of_splits [IsDomain B] {g : O[X]}
   obtain _ | m := m
   · simp
   -- The comparison `[1]_(g, f)` carries a primitive root for `f` to a primitive root for `g`.
-  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ.ne_zero hπ.not_isUnit
-    hf hB
+  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero
+    (by simpa using hπ.ne_zero) hπ.not_isUnit hf hB
   refine splits_map_iterate hπ hg (aeval_aevalRoot_formalModuleHom hπ hg hf ht 1) fun h ↦ ht' ?_
   have h' := aeval_aevalRoot_formalModuleHom hπ hf hg h 1
   rwa [(hg.isDistinguishedAt_iterate _).aevalRoot_congr _ (hg.isDistinguishedAt_iterate _)
@@ -611,7 +610,8 @@ theorem separable_map_iterate (K : Type*) [Field K] [Algebra O K] [FaithfulSMul 
   have : FaithfulSMul O L := (faithfulSMul_iff_algebraMap_injective O L).mpr <| by
     rw [IsScalarTower.algebraMap_eq O K L]
     exact (algebraMap K L).injective.comp (FaithfulSMul.algebraMap_injective O K)
-  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ.ne_zero hπ.not_isUnit hf
+  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero
+    (by simpa using hπ.ne_zero) hπ.not_isUnit hf
     (IsAlgClosed.splits ((f.comp^[m + 1] X).map (algebraMap O L)))
   rw [← separable_map (algebraMap K L), map_map, ← IsScalarTower.algebraMap_eq,
     ← nodup_roots_iff_of_splits ((hf.isMonicOfDegree_iterate _).monic.map _).ne_zero
@@ -779,8 +779,8 @@ theorem finrank_divisionField_succ [IsFractionRing O K] {m : ℕ}
     Module.finrank K (divisionField K L f (m + 1)) =
       (Nat.card (ResidueField O) - 1) * Nat.card (ResidueField O) ^ m := by
   have : FaithfulSMul O L := .trans O K L
-  obtain ⟨t, ht, ht'⟩ := hf.exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ.ne_zero hπ.not_isUnit
-    hL
+  obtain ⟨t, ht, ht'⟩ := hf.exists_aeval_iterate_succ_eq_zero_and_ne_zero
+    (by simpa using hπ.ne_zero) hπ.not_isUnit hL
   rw [hf.divisionField_eq_adjoin_simple K hπ ht ht', hf.finrank_adjoin_eq hπ ht ht',
     Nat.add_sub_cancel]
 
