@@ -540,14 +540,11 @@ theorem isStrictLift_ofId_of_surjective [Finite (ResidueField O)]
     [IsAdicComplete (Ideal.span {π}) O] {A : Type*} [CommRing A] [Algebra O A] [Nontrivial A]
     (hA : algebraMap O A π = 0) (h : Function.Surjective (algebraMap O A)) :
     IsStrictLift π (Algebra.ofId O A) := by
-  have hle : maximalIdeal O ≤ RingHom.ker (algebraMap O A) := by
-    simpa [hπ, Ideal.span_singleton_le_iff_mem] using hA
-  let φ : ResidueField O →ₐ[O] A :=
-    { residueFieldLift (algebraMap O A) hle with commutes' := residueFieldLift_residue _ hle }
-  have hφ : Function.Surjective φ := fun a ↦
-    let ⟨x, hx⟩ := h a
-    ⟨residue O x, (φ.commutes x).trans hx⟩
-  exact Subsingleton.elim (Algebra.ofId O A) _ ▸ (isStrictLift_residue hπ hπ₀).algEquiv_comp
-    (AlgEquiv.ofBijective φ ⟨φ.toRingHom.injective, hφ⟩)
+  have hker : RingHom.ker (algebraMap O A) = maximalIdeal O :=
+    ((maximalIdeal.isMaximal O).eq_of_le (RingHom.ker_ne_top _)
+      (maximalIdeal_le_ker_algebraMap hπ.le hA)).symm
+  -- By definition, `ResidueField O` is the quotient of `O` by its maximal ideal.
+  let e : ResidueField O ≃ₐ[O] A := Ideal.quotientAlgEquivOfKerEq (f := Algebra.ofId O A) h hker
+  exact Subsingleton.elim (Algebra.ofId O A) _ ▸ (isStrictLift_residue hπ hπ₀).algEquiv_comp e
 
 end TauCeti

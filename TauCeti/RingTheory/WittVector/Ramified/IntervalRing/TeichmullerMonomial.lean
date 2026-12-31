@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Data.Int.Interval
@@ -204,25 +205,15 @@ theorem norm_teichmullerMonomial_pow_sub_self (hrs : r ≤ s) (i : ℤ) {a : A} 
   have hna := hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
   have hq : 1 < q := Finite.one_lt_card
   have hrqs : r ≤ q * s := hrs.trans (le_mul_of_one_le_left hs.le (Nat.one_le_cast.2 hq.le))
-  have h0 := apply_nonneg f a
-  -- The larger of `f(a) ^ q` and `f(a)` is the value of `f` at `a ^ q - a`.
-  have hsub (h : f (a ^ q) ≠ f a) : f (a ^ q - a) = max (f (a ^ q)) (f a) := by
-    rw [sub_eq_add_neg, hna.add_eq_max_of_ne (map_neg_eq_map f) (by rwa [map_neg_eq_map]),
-      map_neg_eq_map]
-  rw [hpow a hq.le] at hsub
+  have hsub := hpow.apply_pow_sub_self hna hq ha
   rcases ha.lt_or_gt with h | h
-  · have hv : f (a ^ q - a) = f a := by
-      rcases h0.eq_or_lt' with h1 | h1
-      · refine le_antisymm ?_ (h1 ▸ apply_nonneg f _)
-        simpa [hpow a hq.le, h1, Nat.ne_zero_of_lt hq] using map_sub_le_add f (a ^ q) a
-      · have hlt := pow_lt_self_of_lt_one₀ h1 h hq
-        rw [hsub hlt.ne, max_eq_right hlt.le]
-    rw [norm_teichmullerMonomial_eq_of_le_one hrs i (hv.trans_le h.le),
-      norm_teichmullerMonomial_eq_of_le_one hrqs i h.le, hv]
-  · have hlt := lt_self_pow₀ h hq
-    have hv : f (a ^ q - a) = f a ^ q := by rw [hsub hlt.ne', max_eq_left hlt.le]
-    rw [norm_teichmullerMonomial_eq_of_one_le hrs i (hv ▸ (h.trans hlt).le),
-      norm_teichmullerMonomial_eq_of_one_le hrqs i h.le, hv, Real.rpow_natCast_mul h0]
+  · rw [max_eq_right (pow_le_of_le_one (apply_nonneg f a) h.le (Nat.ne_zero_of_lt hq))] at hsub
+    rw [norm_teichmullerMonomial_eq_of_le_one hrs i (hsub.trans_le h.le),
+      norm_teichmullerMonomial_eq_of_le_one hrqs i h.le, hsub]
+  · rw [max_eq_left (le_self_pow₀ h.le (Nat.ne_zero_of_lt hq))] at hsub
+    rw [norm_teichmullerMonomial_eq_of_one_le hrs i (hsub ▸ one_le_pow₀ h.le),
+      norm_teichmullerMonomial_eq_of_one_le hrqs i h.le, hsub,
+      Real.rpow_natCast_mul (apply_nonneg f a)]
 
 /-- On a boundary circle, a bound for the norm of `πⁱ [a]` is a bound for `f(a) ^ r`. -/
 theorem norm_teichmullerMonomial_le_iff (i : ℤ) (a : A) (K : ℝ) :
@@ -353,30 +344,19 @@ theorem exists_norm_sub_sum_boundedVerschiebung_pow_lt (b : B) {ε : ℝ} (hε :
   refine ⟨N, n, (x : W A).coeff, ?_⟩
   rw [← Finset.mul_sum, ← map_sum, ← sub_add_sub_cancel b (y : B)]
   refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hy ?_)
-  have hdiff : (y : B) - ((u ^ (-N : ℤ) : Bˣ) : B) * algebraMap Wᵇ B
-      (∑ k ∈ Finset.range n, (V ^ k) (τ ((x : W A).coeff k))) =
-        ((u ^ (-N : ℤ) : Bˣ) : B) * algebraMap Wᵇ B z := by
-    rw [← sub_eq_of_eq_add' hxz.symm, map_sub, mul_sub, ← hxy, zpow_neg, zpow_natCast,
-      ← coe_intervalRingUniformizer, ← Units.val_pow_eq_pow_val, Units.inv_mul_cancel_left]
-  rw [hdiff, norm_intervalRingUniformizer_zpow_mul, norm_algebraMap_intervalRing, zpow_neg,
-    zpow_natCast, inv_mul_lt_iff₀ hcN]
+  have hyx : (y : B) = ((u ^ (-N : ℤ) : Bˣ) : B) * algebraMap Wᵇ B x := by
+    rw [zpow_neg, zpow_natCast, Units.eq_inv_mul_iff_mul_eq]
+    simpa using hxy
+  have hdiff : algebraMap Wᵇ B x - algebraMap Wᵇ B
+      (∑ k ∈ Finset.range n, (V ^ k) (τ ((x : W A).coeff k))) = algebraMap Wᵇ B z := by
+    rw [← map_sub, sub_eq_of_eq_add' hxz.symm]
+  rw [hyx, ← mul_sub, hdiff, norm_intervalRingUniformizer_zpow_mul, norm_algebraMap_intervalRing,
+    zpow_neg, zpow_natCast, inv_mul_lt_iff₀ hcN]
   calc max (gaussNorm f c r (z : W A)) (gaussNorm f c s (z : W A))
       ≤ c ^ n * max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A)) := by
         rw [mul_max_of_nonneg _ _ (pow_nonneg hc.1.le n)]
         exact max_le_max (hz hc.1.le hc.2.le hr) (hz hc.1.le hc.2.le hs)
     _ < c ^ N * ε := by rwa [mul_comm]
-
-/-- A finite sum of monomials with different exponents of `π`, indexed by a finite set `T`, as a sum
-over a set of exponents. The coefficients are zero outside this set. -/
-theorem exists_sum_teichmullerMonomial_eq {ι : Type*} (T : Finset ι) (φ : ι ↪ ℤ) (a : ι → A) :
-    ∃ d : ℤ → A, (∀ i ∉ T.map φ, d i = 0) ∧
-      ∑ i ∈ T.map φ, t i (d i) = ∑ k ∈ T, t (φ k) (a k) := by
-  classical
-  refine ⟨((T.map φ : Finset ℤ) : Set ℤ).indicator (Function.extend φ a 0), fun i hi ↦
-    Set.indicator_of_notMem (mt Finset.mem_coe.1 hi) _, ?_⟩
-  rw [Finset.sum_indicator_subset_of_eq_zero _ t Finset.Subset.rfl teichmullerMonomial_zero_right,
-    Finset.sum_map]
-  simp only [φ.injective.extend_apply]
 
 /-- **Finite sums of monomials are dense** in `B_[r,s]` if the `q`-th power map of `A` is
 surjective, for instance if `A` is perfect. The coefficients are chosen to be zero outside the set
@@ -386,8 +366,8 @@ theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun
     ∃ (S : Finset ℤ) (d : ℤ → A), (∀ i ∉ S, d i = 0) ∧ ‖b - ∑ i ∈ S, t i (d i)‖ < ε := by
   obtain ⟨N, n, a, hb⟩ := exists_norm_sub_sum_boundedVerschiebung_pow_lt b hε
   choose w hw using fun k : ℕ ↦ hA.iterate k (a k)
-  obtain ⟨d, hd, hsum⟩ := exists_sum_teichmullerMonomial_eq (hpow := hpow) (hπ := hπ) (hc := hc)
-    (hr := hr) (hs := hs) (Finset.range n) (Nat.castEmbedding.trans (addLeftEmbedding (-N : ℤ))) w
+  obtain ⟨d, hd, hsum⟩ := (Finset.range n).exists_sum_map_eq
+    (Nat.castEmbedding.trans (addLeftEmbedding (-N : ℤ))) w 0 t
   refine ⟨_, d, hd, ?_⟩
   simp only [pow_iterate] at hw
   rw [hsum]

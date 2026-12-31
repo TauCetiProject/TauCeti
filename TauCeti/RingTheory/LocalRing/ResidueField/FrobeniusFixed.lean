@@ -68,15 +68,9 @@ section CommSemiring
 
 variable [CommSemiring A] [Algebra O A]
 
-omit [Finite (ResidueField O)] in
-/-- If a generator of the maximal ideal of `O` vanishes in `A`, then so does the maximal ideal. This
-is the hypothesis of `IsLocalRing.frobeniusAlgHom` and `IsLocalRing.frobeniusFixedSubalgebra`. -/
-theorem maximalIdeal_le_ker_algebraMap {π : O} (h : maximalIdeal O ≤ Ideal.span {π})
-    (hπ : algebraMap O A π = 0) : maximalIdeal O ≤ RingHom.ker (algebraMap O A) :=
-  h.trans ((Ideal.span_singleton_le_iff_mem _).2 hπ)
-
 /-- **The Frobenius `a ↦ a ^ q`** of an algebra `A` over a local ring `O`, whose residue field is
-finite with `q` elements and whose maximal ideal vanishes in `A`, as a map of `O`-algebras. -/
+finite with `q` elements and whose maximal ideal vanishes in `A`, as a map of `O`-algebras. If the
+maximal ideal is given by a generator, see `IsLocalRing.maximalIdeal_le_ker_algebraMap`. -/
 def frobeniusAlgHom (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)) : A →ₐ[O] A where
   __ := powMonoidHom q
   map_zero' := zero_pow Nat.card_pos.ne'
@@ -96,9 +90,7 @@ theorem frobeniusAlgHom_apply (h : maximalIdeal O ≤ RingHom.ker (algebraMap O 
 @[simp]
 theorem frobeniusAlgHom_pow_apply (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)) (n : ℕ)
     (a : A) : (frobeniusAlgHom h ^ n) a = a ^ q ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ', AlgHom.mul_apply, ih, frobeniusAlgHom_apply, ← pow_mul, pow_succ]
+  rw [AlgHom.coe_pow, funext (frobeniusAlgHom_apply h), pow_iterate]
 
 /-- **The solutions of `a ^ q = a`** in an algebra `A` over a local ring `O`, whose residue field is
 finite with `q` elements and whose maximal ideal vanishes in `A`, as an `O`-subalgebra: the
@@ -107,11 +99,17 @@ def frobeniusFixedSubalgebra (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A
     Subalgebra O A :=
   AlgHom.equalizer (frobeniusAlgHom h) (AlgHom.id O A)
 
+/-- By definition, the subalgebra of solutions of `a ^ q = a` is the equalizer of the Frobenius with
+the identity. -/
+theorem frobeniusFixedSubalgebra_def (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)) :
+    frobeniusFixedSubalgebra h = AlgHom.equalizer (frobeniusAlgHom h) (AlgHom.id O A) :=
+  (rfl)
+
 variable {h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)}
 
 @[simp]
 theorem mem_frobeniusFixedSubalgebra {a : A} : a ∈ frobeniusFixedSubalgebra h ↔ a ^ q = a := by
-  rw [frobeniusFixedSubalgebra, AlgHom.mem_equalizer, frobeniusAlgHom_apply, AlgHom.id_apply]
+  rw [frobeniusFixedSubalgebra_def, AlgHom.mem_equalizer, frobeniusAlgHom_apply, AlgHom.id_apply]
 
 section Map
 
@@ -210,10 +208,9 @@ theorem IsPowMul.exists_mem_frobeniusFixedSubalgebra_apply_sub_le [CommRing A] [
   by_cases! ha : 1 ≤ f (a ^ q - a)
   · refine ⟨0, zero_mem _, ?_⟩
     rw [sub_zero]
-    by_contra! h1
-    have h2 := hna (a ^ q - a) a
-    rw [sub_add_cancel, hpow a hq.le, max_eq_right h1.le] at h2
-    exact h2.not_gt (lt_self_pow₀ (ha.trans_lt h1) hq)
+    rcases eq_or_ne (f a) 1 with h1 | h1
+    · exact h1.trans_le ha
+    · exact (le_max_right _ _).trans_eq (hpow.apply_pow_sub_self hna hq h1).symm
   let N : RingNorm A := { RingSeminorm.ofClass f with
     eq_zero_of_map_eq_zero' := fun _ ↦ hf.eq_of_apply_eq_zero }
   let : NormedCommRing A :=

@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.Rpow
 public import TauCeti.RingTheory.LocalRing.ResidueField.FrobeniusFixed
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
+
 /-!
 # Adjoining roots of the coefficients in the rings of relative period annuli
 
@@ -51,12 +53,15 @@ namespace TauCeti.RamifiedWittVector
 open IsLocalRing
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)]
-  {A : Type*} [CommRing A] {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F}
-  (hpow : IsPowMul f)
+  {A : Type*} {F : Type*} [FunLike F A ℝ] {f : F}
 
 local notation "q" => Nat.card (ResidueField O)
 
 /-! ### The roots of a seminorm -/
+
+section NonUnitalRing
+
+variable [NonUnitalRing A] [RingSeminormClass F A ℝ]
 
 variable (O f) in
 /-- The seminorm `f ^ (1 / qⁿ)`, where `q` is the cardinality of the residue field of `O`. -/
@@ -69,6 +74,18 @@ theorem rootSeminorm_apply (n : ℕ) (a : A) :
     rootSeminorm O f n a = f a ^ ((q ^ n : ℕ) : ℝ)⁻¹ :=
   RingSeminorm.rpow_apply ..
 
+/-- The seminorm `f ^ (1 / qⁿ)` has the same order on `A` as `f`. -/
+@[simp]
+theorem rootSeminorm_le_rootSeminorm_iff {n : ℕ} {a b : A} :
+    rootSeminorm O f n a ≤ rootSeminorm O f n b ↔ f a ≤ f b :=
+  RingSeminorm.rpow_le_rpow_iff ..
+
+end NonUnitalRing
+
+section Ring
+
+variable [Ring A] [RingSeminormClass F A ℝ] (hpow : IsPowMul f)
+
 include hpow in
 /-- The seminorm `f ^ (1 / qⁿ)` is power-multiplicative if `f` is. -/
 theorem isPowMul_rootSeminorm (n : ℕ) : IsPowMul (rootSeminorm O f n) :=
@@ -79,17 +96,20 @@ include hpow in
 theorem rootSeminorm_pow (n : ℕ) (a : A) : rootSeminorm O f n (a ^ q ^ n) = f a :=
   IsPowMul.ringSeminormRpow_inv_natCast_pow (f := RingSeminorm.ofClass f) hpow _ a
 
-/-- The seminorm `f ^ (1 / qⁿ)` has the same order on `A` as `f`. -/
-@[simp]
-theorem rootSeminorm_le_rootSeminorm_iff {n : ℕ} {a b : A} :
-    rootSeminorm O f n a ≤ rootSeminorm O f n b ↔ f a ≤ f b :=
-  RingSeminorm.rpow_le_rpow_iff ..
+end Ring
+
+variable [CommRing A] [RingSeminormClass F A ℝ] (hpow : IsPowMul f) [Algebra O A]
+
+include hpow in
+/-- The `n`-th iterate of the Frobenius of `A` is isometric from `f` to `f ^ (1 / qⁿ)`. -/
+theorem rootSeminorm_frobeniusAlgHom_pow (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A))
+    (n : ℕ) (a : A) : rootSeminorm O f n ((frobeniusAlgHom h ^ n) a) = f a := by
+  rw [frobeniusAlgHom_pow_apply, rootSeminorm_pow hpow]
 
 /-! ### The isometric map -/
 
 variable {π : O} [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)]
-  [Algebra O A] {c r s : ℝ} (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1) (hr : 0 < r)
-  (hs : 0 < s)
+  {c r s : ℝ} (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1) (hr : 0 < r) (hs : 0 < s)
 
 /-- The bounded ramified Witt vectors. -/
 local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f)
@@ -122,23 +142,17 @@ local notation "t⟮" n "⟯" =>
 local notation "ψ⟮" n "⟯" => frobeniusAlgHom (O := O) (A := A)
   (maximalIdeal_le_ker_algebraMap (le_of_eq Fact.out) hπ) ^ n
 
-omit [Fact (π ∈ nonZeroDivisors O)] in
-include hpow in
-/-- The `n`-th iterate of the Frobenius of `A` is isometric from `f` to `f ^ (1 / qⁿ)`. -/
-theorem rootSeminorm_frobeniusAlgHom_pow (n : ℕ) (a : A) : rootSeminorm O f n (ψ⟮n⟯ a) = f a := by
-  rw [frobeniusAlgHom_pow_apply, rootSeminorm_pow hpow]
-
 /-- **The map `Ψₙ`** from the interval ring for the seminorm `f` to the one for `f ^ (1 / qⁿ)`,
 induced by the `qⁿ`-th power map of the coefficient algebra `A`. -/
 noncomputable def intervalRingPowMap (n : ℕ) : B →ₐ[O] B⟮n⟯ :=
   intervalRingMap hpow hπ hc hr hs (isPowMul_rootSeminorm hpow n) hπ ψ⟮n⟯
-    fun a ↦ (rootSeminorm_frobeniusAlgHom_pow hpow hπ n a).le
+    fun a ↦ (rootSeminorm_frobeniusAlgHom_pow hpow _ n a).le
 
 /-- By definition, `Ψₙ` is the functoriality map `intervalRingMap` of the `qⁿ`-th power map. -/
 theorem intervalRingPowMap_def (n : ℕ) :
     intervalRingPowMap hpow hπ hc hr hs n =
       intervalRingMap hpow hπ hc hr hs (isPowMul_rootSeminorm hpow n) hπ ψ⟮n⟯
-        fun a ↦ (rootSeminorm_frobeniusAlgHom_pow hpow hπ n a).le :=
+        fun a ↦ (rootSeminorm_frobeniusAlgHom_pow hpow _ n a).le :=
   (rfl)
 
 /-- On bounded vectors, `Ψₙ` raises the coordinates to the `qⁿ`-th power. -/
@@ -146,14 +160,14 @@ theorem intervalRingPowMap_def (n : ℕ) :
 theorem intervalRingPowMap_algebraMap (n : ℕ) (x : Wᵇ) :
     intervalRingPowMap hpow hπ hc hr hs n (algebraMap Wᵇ B x) =
       algebraMap _ B⟮n⟯ (boundedMap _ _ hπ _ _ hπ ψ⟮n⟯
-        (fun a ↦ (rootSeminorm_frobeniusAlgHom_pow hpow hπ n a).le) x) :=
+        (fun a ↦ (rootSeminorm_frobeniusAlgHom_pow hpow _ n a).le) x) :=
   intervalRingMap_algebraMap _ x
 
 /-- **The map `Ψₙ` is isometric.** -/
 @[simp]
 theorem norm_intervalRingPowMap (n : ℕ) (x : B) :
     ‖intervalRingPowMap hpow hπ hc hr hs n x‖ = ‖x‖ :=
-  norm_intervalRingMap (rootSeminorm_frobeniusAlgHom_pow hpow hπ n) x
+  norm_intervalRingMap (rootSeminorm_frobeniusAlgHom_pow hpow _ n) x
 
 variable {hpow hπ hc hr hs}
 
@@ -211,10 +225,8 @@ theorem exists_norm_intervalRingPowMap_sub_sum_teichmullerMonomial_lt (b : B) {�
     ∃ (n : ℕ) (S : Finset ℤ) (d : ℤ → A), (∀ i ∉ S, d i = 0) ∧
       ‖intervalRingPowMap hpow hπ hc hr hs n b - ∑ i ∈ S, t⟮n⟯ i (d i)‖ < ε := by
   obtain ⟨N, n, a, hb⟩ := exists_norm_sub_sum_boundedVerschiebung_pow_lt b hε
-  obtain ⟨d, hd, hsum⟩ := exists_sum_teichmullerMonomial_eq
-    (hpow := isPowMul_rootSeminorm (O := O) hpow n) (hπ := hπ) (hc := hc) (hr := hr) (hs := hs)
-    (Finset.range n) (Nat.castEmbedding.trans (addLeftEmbedding (-N : ℤ)))
-    fun k ↦ a k ^ q ^ (n - k)
+  obtain ⟨d, hd, hsum⟩ := (Finset.range n).exists_sum_map_eq
+    (Nat.castEmbedding.trans (addLeftEmbedding (-N : ℤ))) (fun k ↦ a k ^ q ^ (n - k)) 0 t⟮n⟯
   refine ⟨n, _, d, hd, ?_⟩
   rw [hsum]
   rwa [← norm_intervalRingPowMap hpow hπ hc hr hs n, map_sub, map_sum,

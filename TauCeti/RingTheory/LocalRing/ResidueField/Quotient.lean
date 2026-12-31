@@ -37,6 +37,8 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra. More generally, a rin
 * `TauCeti.finite_residueField`: the residue field of a finite local ring is finite.
 * `TauCeti.residueFieldLift`: `ResidueField R →+* B` induced by a ring homomorphism `R →+* B` which
   vanishes on the maximal ideal.
+* `IsLocalRing.maximalIdeal_le_ker_algebraMap`: the maximal ideal vanishes in an `R`-algebra if a
+  generator does.
 * `TauCeti.charP_of_maximalIdeal_le_ker`: a nonzero ring receiving such a homomorphism has the
   characteristic of the residue field.
 * `IsLocalRing.add_pow_natCard_residueField_pow`: if the maximal ideal vanishes in an `R`-algebra
@@ -114,6 +116,13 @@ def residueFieldLift {B : Type*} [Semiring B] (f : R →+* B) (hf : maximalIdeal
 theorem residueFieldLift_residue {B : Type*} [Semiring B] (f : R →+* B)
     (hf : maximalIdeal R ≤ RingHom.ker f) (r : R) : residueFieldLift f hf (residue R r) = f r :=
   Ideal.Quotient.lift_mk _ _ _
+
+/-- If a generator of the maximal ideal of a local ring `R` vanishes in an `R`-algebra `A`, then so
+does the maximal ideal. -/
+theorem _root_.IsLocalRing.maximalIdeal_le_ker_algebraMap {A : Type*} [Semiring A] [Algebra R A]
+    {π : R} (hπ : maximalIdeal R ≤ Ideal.span {π}) (h0 : algebraMap R A π = 0) :
+    maximalIdeal R ≤ RingHom.ker (algebraMap R A) :=
+  hπ.trans ((Ideal.span_singleton_le_iff_mem _).2 h0)
 
 /-- A nonzero ring which receives a ring homomorphism from a local ring vanishing on the maximal
 ideal has the characteristic of the residue field. -/
