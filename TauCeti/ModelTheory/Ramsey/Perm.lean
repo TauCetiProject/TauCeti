@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.Ramsey.UniversalMinimalFlow
-import Mathlib.Data.Rat.Denumerable
+import Mathlib.Basic.Denumerable
 import TauCeti.ModelTheory.Fraisse.AutGroup
 import TauCeti.ModelTheory.Ramsey.ExtremelyAmenable
 import TauCeti.ModelTheory.Ramsey.LinearOrder
@@ -56,9 +56,7 @@ theorem isUniversalMinimalFlow_linearOrders (M : Type w) [Countable M] [Infinite
     [TopologicalSpace M] [DiscreteTopology M] :
     IsUniversalMinimalFlow (Equiv.Perm M) (linearOrders M) := by
   -- transport the order of `ℚ` to `M`
-  have := Encodable.ofCountable M
-  have := Denumerable.ofEncodableOfInfinite M
-  let e : M ≃ ℚ := (Denumerable.eqv M).trans (Denumerable.eqv ℚ).symm
+  obtain ⟨e⟩ : Nonempty (M ≃ ℚ) := nonempty_equiv_of_countable
   let _ : LinearOrder M := LinearOrder.lift' e e.injective
   let _ := Language.orderStructure M
   let _ := Language.orderStructure ℚ

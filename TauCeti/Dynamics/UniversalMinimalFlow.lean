@@ -114,12 +114,7 @@ theorem IsUniversalMinimalFlow.of_continuousMulEquiv {G' : Type*} [Group G'] [To
   have : CompactSpace X' := ψ.compactSpace
   have : T2Space X' := ψ.t2Space
   have : Nonempty X' := .map ψ inferInstance
-  have : ContinuousSMul G' X' := ⟨by
-    have h : Continuous fun p : G' × X' => ψ (φ.symm p.1 • ψ.symm p.2) :=
-      ψ.continuous.comp ((φ.symm.continuous.comp continuous_fst).smul
-        (ψ.symm.continuous.comp continuous_snd))
-    refine h.congr fun p => ?_
-    rw [← hψ', ψ.apply_symm_apply]⟩
+  have : ContinuousSMul G' X' := ψ.symm.isInducing.continuousSMul φ.symm.continuous (hψ' _ _)
   have : IsMinimal G' X' := (isMinimal_iff_isClosed_smul_invariant G').2 fun s hs hinv => by
     -- `ψ ⁻¹' s` is closed and invariant under `G`
     rcases eq_empty_or_univ_of_smul_invariant_closed G (hs.preimage ψ.continuous) (fun g =>
