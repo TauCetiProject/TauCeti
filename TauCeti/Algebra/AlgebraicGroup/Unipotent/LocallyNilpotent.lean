@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
@@ -69,6 +71,9 @@ of the logarithm `TauCeti.HopfAlgebra.logPoint` of a point.
   maps.
 * `isNilpotent_ad_derivationComp` in the same namespace: the tangent vectors of a unipotent group
   are `ad`-nilpotent in every affine monoid with finite-dimensional Lie algebra to which it maps.
+* `isNilpotent_differential_of_mem_lieSubalgebra` in the same namespace: the Lie algebra of a
+  unipotent closed subgroup acts nilpotently on every finite-dimensional representation of the
+  ambient group.
 
 ## References
 
@@ -232,5 +237,23 @@ theorem isNilpotent_ad_derivationComp {K : Type w} [CommRing K] [Bialgebra k K]
 end BaseChange
 
 end unipotentCommHopfAlgProperty
+
+/-- **The Lie algebra of a unipotent closed subgroup acts nilpotently** on every finite-dimensional
+representation of the ambient group. The field is arbitrary, and neither group needs to be of finite
+type. -/
+theorem unipotentCommHopfAlgProperty.isNilpotent_differential_of_mem_lieSubalgebra {k : Type u}
+    {H : Type v} [Field k] [CommRing H] [HopfAlgebra k H] {I : HopfIdeal k H}
+    (hI : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k (H ⧸ I.toIdeal)))
+    (V : Type*) [AddCommGroup V] [Module k V] [Module.Finite k V] [Comodule k H V]
+    {d : Derivation k H (Bialgebra.CounitAlgebra k H k)} (hd : d ∈ I.lieSubalgebra (B := k)) :
+    IsNilpotent (Comodule.differential (R := k) (H := H) (M := V) d) := by
+  rw [HopfIdeal.lieSubalgebra_eq_range, LieHom.mem_range] at hd
+  obtain ⟨d, rfl⟩ := hd
+  let _ : Comodule k (H ⧸ I.toIdeal) V :=
+    Comodule.Corestrict (Bialgebra.Quotient.mkBialgHom I.toIdeal).toCoalgHom
+  rw [HopfIdeal.quotientLieHom_apply, ← LinearMap.ext (Comodule.differential_corestrict V
+    (Bialgebra.Quotient.mkBialgHom I.toIdeal) d)]
+  exact isNilpotent_differential_of_finite_of_forall_exists_iterate_leftInvariantDerivation_eq_zero
+    (hI.exists_iterate_leftInvariantDerivation_eq_zero d)
 
 end TauCeti

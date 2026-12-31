@@ -67,6 +67,10 @@ action. This is how a weight is read off a coordinate of a vector in an explicit
 * `TauCeti.lie_mem_biSup_iInf_eigenspace_toEnd_intCast`: the same for integral eigenvalues in an
   additive subsemigroup.
 * `TauCeti.lie_mem_iSup_iInf_eigenspace_toEnd`: the same for all integral eigenvalues.
+* `TauCeti.lie_mem_iSup_eigenspace_toEnd_add_one`: a sum of `ad h`-eigenvectors with positive
+  integer eigenvalues raises the filtration of a module by the integer eigenvalues of `h`.
+* `TauCeti.mem_iSup_eigenspace_of_lie_add_eq_smul`: over a field, perturbing `h`, diagonalizable
+  with integer eigenvalues, by such a sum moves its eigenvectors up in this filtration.
 * `LieEquiv.apply_mem_iInf_eigenspace_of_symm_apply`: an automorphism whose inverse acts on the
   family by a coreflection carries simultaneous eigenspaces to those of the reflected eigenvalues.
 * `TauCeti.mem_genWeightSpace_of_forall_lie_eq_smul`: a simultaneous eigenvector of `H` lies in the
@@ -193,6 +197,80 @@ theorem lie_mem_iSup_iInf_eigenspace_toEnd {x : L} {m : M}
     ⁅x, m⁆ ∈ ⨆ χ : B → ℤ, ⨅ i, (toEnd R L M (H i)).eigenspace (χ i : R) := by
   simpa using lie_mem_biSup_iInf_eigenspace_toEnd_intCast (S := ⊤) (by simpa using hx)
     (by simpa using hm)
+
+/-- **An element of positive degree raises the filtration by integer eigenvalues.** If `x` is a sum
+of eigenvectors of `ad h` with positive integer eigenvalues, and `m` is a sum of eigenvectors of `h`
+with integer eigenvalues at least `n`, then `⁅x, m⁆` is a sum of eigenvectors of `h` with integer
+eigenvalues at least `n + 1`. -/
+theorem lie_mem_iSup_eigenspace_toEnd_add_one {h x : L} {m : M} {n : ℤ}
+    (hx : x ∈ ⨆ (j : ℤ) (_ : 0 < j), (ad R L h).eigenspace (j : R))
+    (hm : m ∈ ⨆ (i : ℤ) (_ : n ≤ i), (toEnd R L M h).eigenspace (i : R)) :
+    ⁅x, m⁆ ∈ ⨆ (i : ℤ) (_ : n + 1 ≤ i), (toEnd R L M h).eigenspace (i : R) := by
+  rw [iSup_subtype'] at hx hm
+  induction hx using Submodule.iSup_induction' with
+  | mem j x hx =>
+    induction hm using Submodule.iSup_induction' with
+    | mem i m hm =>
+      refine Submodule.mem_iSup_of_mem (j + i : ℤ) (Submodule.mem_iSup_of_mem ?_ ?_)
+      · have := j.property
+        have := i.property
+        omega
+      · simpa only [Int.cast_add] using lie_mem_eigenspace_toEnd_add hx hm
+    | zero => simp
+    | add m₁ m₂ _ _ h₁ h₂ => rw [lie_add]; exact add_mem h₁ h₂
+  | zero => simp
+  | add x₁ x₂ _ _ h₁ h₂ => rw [add_lie]; exact add_mem h₁ h₂
+
+/-- **Perturbation by an element of positive degree.** Suppose that the eigenspaces of `h` on `V` at
+the integers span `V`, and that `u` is a sum of eigenvectors of `ad h` with positive integer
+eigenvalues. Then an eigenvector of `h + u` with eigenvalue `n` lies in the sum of the eigenspaces
+of `h` at the integers `m ≥ n`. -/
+theorem mem_iSup_eigenspace_of_lie_add_eq_smul {k L V : Type*} [Field k] [LieRing L]
+    [LieAlgebra k L] [AddCommGroup V] [Module k V] [LieRingModule L V] [LieModule k L V] {h u : L}
+    (hh : ⨆ n : ℤ, (toEnd k L V h).eigenspace (n : k) = ⊤)
+    (hu : u ∈ ⨆ (j : ℤ) (_ : 0 < j), (ad k L h).eigenspace (j : k)) {n : ℤ} {w : V}
+    (hw : ⁅h + u, w⁆ = (n : k) • w) :
+    w ∈ ⨆ (m : ℤ) (_ : n ≤ m), (toEnd k L V h).eigenspace (m : k) := by
+  obtain _ | ⟨p, _, _⟩ := CharP.exists' k; swap
+  · rw [End.iSup_eigenspace_intCast_ge_eq p, hh]
+    exact Submodule.mem_top
+  let F (a : ℤ) : Submodule k V := ⨆ (m : ℤ) (_ : a ≤ m), (toEnd k L V h).eigenspace (m : k)
+  have hF (a : ℤ) {v : V} (hv : v ∈ F a) : ⁅h, v⁆ - (a : k) • v ∈ F (a + 1) := by
+    refine (iSup₂_le fun m hm v hv ↦ ?_ :
+      F a ≤ (F (a + 1)).comap (toEnd k L V h - (a : k) • LinearMap.id)) hv
+    rw [Submodule.mem_comap, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply,
+      End.mem_eigenspace_iff.mp hv, ← sub_smul]
+    rcases hm.eq_or_lt with rfl | hm
+    · rw [sub_self, zero_smul]
+      exact zero_mem _
+    · exact Submodule.smul_mem _ _ (Submodule.mem_iSup_of_mem m (Submodule.mem_iSup_of_mem hm hv))
+  have hmono : Antitone F := fun a b hab ↦ iSup₂_le fun m hm ↦
+    le_iSup₂_of_le (f := fun (m : ℤ) (_ : a ≤ m) ↦ (toEnd k L V h).eigenspace (m : k)) m
+      (hab.trans hm) le_rfl
+  obtain ⟨a, ha⟩ : ∃ a, w ∈ F a := by
+    refine Submodule.iSup_induction (fun n : ℤ ↦ (toEnd k L V h).eigenspace (n : k))
+      (motive := fun v ↦ ∃ a, v ∈ F a) (hh ▸ Submodule.mem_top) (fun m v hv ↦ ⟨m, ?_⟩)
+      ⟨0, zero_mem _⟩ fun v v' ⟨a, ha⟩ ⟨b, hb⟩ ↦ ⟨min a b, ?_⟩
+    · exact Submodule.mem_iSup_of_mem m (Submodule.mem_iSup_of_mem le_rfl hv)
+    · exact add_mem (hmono (min_le_left a b) ha) (hmono (min_le_right a b) hb)
+  have key (j : ℕ) : a + j ≤ n → w ∈ F (a + j) := by
+    induction j with
+    | zero => exact fun _ ↦ by rwa [Nat.cast_zero, add_zero]
+    | succ j ih =>
+      intro hj
+      push_cast at hj ⊢
+      rw [← add_assoc] at hj ⊢
+      have hwj := ih (by omega)
+      have h₁ : ((n : k) - ((a + j : ℤ) : k)) • w ∈ F (a + j + 1) := by
+        have := add_mem (hF _ hwj) (lie_mem_iSup_eigenspace_toEnd_add_one hu hwj)
+        rwa [sub_add_eq_add_sub, ← add_lie, hw, ← sub_smul] at this
+      refine (Submodule.smul_mem_iff _ ?_).mp h₁
+      rw [sub_ne_zero, Int.cast_injective.ne_iff]
+      omega
+  rcases le_total a n with han | hna
+  · have := key (n - a).toNat (by omega)
+    rwa [Int.toNat_of_nonneg (by omega), add_sub_cancel] at this
+  · exact hmono hna ha
 
 /-- An automorphism whose inverse acts on the `Hₖ` by the coreflection `Hₖ ↦ Hₖ - CMₖᵢ • Hᵢ`
 carries the simultaneous eigenspace of the eigenvalues `χ` into that of the reflected eigenvalues

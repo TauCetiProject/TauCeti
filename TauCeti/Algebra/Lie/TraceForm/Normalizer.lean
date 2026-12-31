@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.Lie.Normalizer
 public import Mathlib.Algebra.Lie.TraceForm
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.LinearAlgebra.Charpoly.Basic
 import TauCeti.Algebra.Lie.Faithful
+import TauCeti.Algebra.Lie.Subalgebra.Cartan.Basic
+import TauCeti.Algebra.Lie.Subalgebra.Normalizer
 import TauCeti.Algebra.Lie.TraceForm
 import TauCeti.LinearAlgebra.FiniteDimensional.Stabilizer
 import TauCeti.LinearAlgebra.Trace.Basic
@@ -23,10 +26,11 @@ orthogonal to its normalizer `N(U)`. If `U` is maximal with this property then e
 
 `U = N(U)^⊥` and `N(U) = U^⊥`.
 
-So `N(U)` contains its orthogonal and `U` is the set of elements orthogonal to all of `N(U)`, which
-for a reductive `L` means that `N(U)` is a parabolic subalgebra with nilradical `U`. The result
-holds also for subalgebras maximal among those stable under a set of automorphisms of `L`, if each
-of these automorphisms is implemented by a linear automorphism of `V`.
+So `N(U)` contains its orthogonal and `U` is the set of elements orthogonal to all of `N(U)`. For a
+reductive `L` this means that `N(U)` is a parabolic subalgebra, in which `U` is the largest ideal
+acting nilpotently on `V`; the nilradical of `N(U)` as an abstract Lie algebra contains also the
+center of `L`. The result holds also for subalgebras maximal among those stable under a set of
+automorphisms of `L`, if these automorphisms preserve the trace form.
 
 ## Proof
 
@@ -45,10 +49,11 @@ Let `W = N(U) ∩ N(U)^⊥`. This is an ideal of `N(U)` and it contains `U`.
 
 * `TauCeti.traceForm_eq_zero_of_mem_normalizer`: a nilpotently acting subalgebra is orthogonal to
   its normalizer.
-* `TauCeti.isNilpotent_toEnd_of_mem_normalizer`: an element of `N(U) ∩ N(U)^⊥` acts nilpotently.
-* `TauCeti.exists_le_mem_iff_forall_mem_normalizer_traceForm_eq_zero`: every nilpotently acting
-  subalgebra stable under a set of automorphisms is contained in one, again stable, with
-  `U = N(U)^⊥` and `N(U) = U^⊥`.
+* `LinearMap.BilinForm.Nondegenerate.isNilpotent_toEnd_of_mem_normalizer`: an element of
+  `N(U) ∩ N(U)^⊥` acts nilpotently, if the characteristic polynomial of its action splits.
+* `exists_le_mem_iff_forall_mem_normalizer`, in the same namespace: every
+  nilpotently acting subalgebra stable under a set of automorphisms preserving the trace form is
+  contained in one, again stable, with `U = N(U)^⊥` and `N(U) = U^⊥`.
 
 ## References
 
@@ -65,27 +70,36 @@ namespace TauCeti
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
+/-- A subalgebra acting nilpotently on `V` is orthogonal to its normalizer for the trace form, over
+a reduced Noetherian ring. -/
+theorem traceForm_eq_zero_of_mem_normalizer {R L V : Type*} [CommRing R] [IsReduced R]
+    [IsNoetherianRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup V] [Module R V]
+    [LieRingModule L V] [LieModule R L V] {U : LieSubalgebra R L}
+    (hU : ∀ x ∈ U, IsNilpotent (toEnd R L V x)) {x y : L} (hx : x ∈ U) (hy : y ∈ U.normalizer) :
+    traceForm R L V x y = 0 := by
+  by_cases hV : Module.Finite R V; swap
+  · rw [traceForm_apply_apply, LinearMap.trace_eq_zero_of_not_finite hV, LinearMap.zero_apply]
+  -- `N(U)` acts on `V` by restriction, so its trace form is the restriction of that of `L`.
+  exact traceForm_eq_zero_of_mem_lieIdeal (M := V) (I := U.idealOfLeNormalizer le_rfl)
+    (x := ⟨x, U.le_normalizer hx⟩) (fun z hz ↦ hU z (U.mem_idealOfLeNormalizer le_rfl |>.mp hz))
+    ((U.mem_idealOfLeNormalizer le_rfl).mpr hx) ⟨y, hy⟩
+
 section Field
 
 variable {k L V : Type*} [Field k] [LieRing L] [LieAlgebra k L] [AddCommGroup V] [Module k V]
   [LieRingModule L V] [LieModule k L V]
 
-/-- A representation with nondegenerate trace form is faithful. -/
-theorem isFaithful_of_nondegenerate_traceForm (hB : (traceForm k L V).Nondegenerate) :
-    IsFaithful k L V where
-  injective_toEnd := (injective_iff_map_eq_zero _).mpr fun x hx ↦ hB.1 x fun y ↦ by
-    rw [traceForm_apply_apply, hx, LinearMap.zero_comp, map_zero]
-
-/-- Let `V` have nondegenerate trace form. An element of the normalizer `N(U)` of a subalgebra `U`
-which is orthogonal to `N(U)` acts nilpotently on `V`. -/
-theorem isNilpotent_toEnd_of_mem_normalizer [CharZero k] [IsAlgClosed k] [FiniteDimensional k V]
-    (hB : (traceForm k L V).Nondegenerate)
-    (U : LieSubalgebra k L) {x : L} (hx : x ∈ U.normalizer)
+/-- Let `V` have nondegenerate trace form. An element `x` of the normalizer `N(U)` of a subalgebra
+`U` which is orthogonal to `N(U)` acts nilpotently on `V`, if the characteristic polynomial of its
+action splits. -/
+theorem _root_.LinearMap.BilinForm.Nondegenerate.isNilpotent_toEnd_of_mem_normalizer [CharZero k]
+    [FiniteDimensional k V] (hB : (traceForm k L V).Nondegenerate)
+    (U : LieSubalgebra k L) {x : L} (hx : x ∈ U.normalizer) (hs : (toEnd k L V x).charpoly.Splits)
     (h : ∀ y ∈ U.normalizer, traceForm k L V x y = 0) : IsNilpotent (toEnd k L V x) := by
-  have := isFaithful_of_nondegenerate_traceForm hB
+  have := hB.isFaithful_of_traceForm
   have : FiniteDimensional k L := finite_of_isFaithful k L V
   let ρ := toEnd k L V
-  refine LinearMap.isNilpotent_of_forall_aeval_ad_eq_trace_mul_eq_zero fun y ⟨q, hq⟩ ↦ ?_
+  refine LinearMap.isNilpotent_of_forall_aeval_ad_eq_trace_mul_eq_zero _ hs fun y ⟨q, hq⟩ ↦ ?_
   -- `ad y` preserves every subspace of `L` that `ad x` preserves.
   have hstab (W : Submodule k L) (hW : ∀ w ∈ W, ⁅x, w⁆ ∈ W) (w : L) (hw : w ∈ W) :
       ⁅y, ρ w⁆ ∈ W.map (ρ : L →ₗ[k] End k V) := by
@@ -102,11 +116,9 @@ theorem isNilpotent_toEnd_of_mem_normalizer [CharZero k] [IsAlgClosed k] [Finite
     obtain ⟨v, -, hv⟩ := hstab ⊤ (fun _ _ ↦ Submodule.mem_top) w Submodule.mem_top
     replace hv : ρ v = ⁅y, ρ w⁆ := hv
     rw [← hv, sub_eq_zero.mp (hB.1 (⁅z, w⁆ - v) fun u ↦ ?_)]
-    have h₁ : traceForm k L V v u = LinearMap.trace k V (ρ v * ρ u) := traceForm_apply_apply ..
-    rw [map_sub, LinearMap.sub_apply, traceForm_apply_lie_apply, hz, h₁, hv, LieHom.map_lie,
-      Ring.lie_def, Ring.lie_def, mul_sub, sub_mul, map_sub, map_sub, mul_assoc (ρ w),
-      LinearMap.trace_mul_comm k (ρ w)]
-    simp only [mul_assoc, sub_self]
+    rw [map_sub, LinearMap.sub_apply, sub_eq_zero, traceForm_apply_lie_apply, hz, LieHom.map_lie,
+      ← LinearMap.trace_lie_mul_eq, ← hv]
+    exact (traceForm_apply_apply k L V v u).symm
   have hzU : z ∈ U.normalizer := by
     refine (LieSubalgebra.mem_normalizer_iff _ _).mpr fun u hu ↦ ?_
     obtain ⟨v, hv, hvu⟩ := hstab U.toSubmodule
@@ -115,25 +127,13 @@ theorem isNilpotent_toEnd_of_mem_normalizer [CharZero k] [IsAlgClosed k] [Finite
   rw [LinearMap.trace_mul_comm, ← hz, traceForm_comm]
   exact h z hzU
 
-/-- A subalgebra acting nilpotently on `V` is orthogonal to its normalizer for the trace form. -/
-theorem traceForm_eq_zero_of_mem_normalizer {U : LieSubalgebra k L}
-    (hU : ∀ x ∈ U, IsNilpotent (toEnd k L V x)) {x y : L} (hx : x ∈ U) (hy : y ∈ U.normalizer) :
-    traceForm k L V x y = 0 := by
-  by_cases hV : Module.Finite k V; swap
-  · rw [traceForm_apply_apply, LinearMap.trace_eq_zero_of_not_finite hV, LinearMap.zero_apply]
-  let I : LieIdeal k U.normalizer :=
-    { U.toSubmodule.comap U.normalizer.toSubmodule.subtype with
-      lie_mem := fun {z _} hm ↦ LieSubalgebra.ideal_in_normalizer z.property hm }
-  exact traceForm_eq_zero_of_mem_lieIdeal (M := V) (I := I) (x := ⟨x, U.le_normalizer hx⟩)
-    (fun z hz ↦ hU z hz) hx ⟨y, hy⟩
-
 /-- Let `U` be a nilpotently acting subalgebra which contains `N(U) ∩ N(U)^⊥`. Then `U` contains
 `N(U)^⊥`. -/
 private theorem mem_of_forall_traceForm_eq_zero [FiniteDimensional k L] (U : LieSubalgebra k L)
     (hU : ∀ x ∈ U, IsNilpotent (toEnd k L V x)) (hB : (traceForm k L V).Nondegenerate)
     (h : ∀ x ∈ U.normalizer, (∀ y ∈ U.normalizer, traceForm k L V x y = 0) → x ∈ U) {x : L}
     (hx : ∀ y ∈ U.normalizer, traceForm k L V x y = 0) : x ∈ U := by
-  have := isFaithful_of_nondegenerate_traceForm hB
+  have := hB.isFaithful_of_traceForm
   have hn : LieModule.IsNilpotent U L := by
     refine (isNilpotent_iff_forall' (R := k)).mpr fun u ↦ ?_
     exact isNilpotent_ad_of_isNilpotent_toEnd V (hU u u.property)
@@ -152,38 +152,37 @@ private theorem mem_of_forall_traceForm_eq_zero [FiniteDimensional k L] (U : Lie
     rw [← lie_skew, map_neg, LinearMap.neg_apply, traceForm_apply_lie_apply,
       hzN _ (U.normalizer.lie_mem (U.le_normalizer hu) hy), neg_zero]
 
-/-- **Maximal nilpotently acting subalgebras.** Let `V` be a finite-dimensional representation of
-`L` with nondegenerate trace form `B`, over an algebraically closed field of characteristic zero.
-Let `A` be a set of automorphisms `φ` of `L`, each implemented by an automorphism `g` of `V`, so
-that `φ x • g v = g (x • v)`. Then every nilpotently acting subalgebra `U₀` stable under `A` is
-contained in a nilpotently acting subalgebra `U` stable under `A` such that `U = N(U)^⊥` and
-`N(U) = U^⊥`. -/
-theorem exists_le_mem_iff_forall_mem_normalizer_traceForm_eq_zero [CharZero k] [IsAlgClosed k]
-    [FiniteDimensional k V] (hB : (traceForm k L V).Nondegenerate)
-    {A : Set (L ≃ₗ⁅k⁆ L)} (hA : ∀ φ ∈ A, ∃ g : V ≃ₗ[k] V, ∀ x v, ⁅φ x, g v⁆ = g ⁅x, v⁆)
+/-- **Maximal nilpotently acting subalgebras.** Let `V` be a representation of `L` with
+nondegenerate trace form `B`, over an algebraically closed field of characteristic zero.
+Let `A` be a set of automorphisms of `L` which preserve `B`, for instance automorphisms implemented
+on `V` (`LinearEquiv.traceForm_apply_apply_of_forall_lie_eq`). Then every nilpotently acting
+subalgebra `U₀` stable under `A` is contained in a nilpotently acting subalgebra `U` stable under
+`A` such that `U = N(U)^⊥` and `N(U) = U^⊥`. -/
+theorem _root_.LinearMap.BilinForm.Nondegenerate.exists_le_mem_iff_forall_mem_normalizer
+    [CharZero k] [IsAlgClosed k] (hB : (traceForm k L V).Nondegenerate)
+    {A : Set (L ≃ₗ⁅k⁆ L)}
+    (hA : ∀ φ ∈ A, ∀ x y, traceForm k L V (φ x) (φ y) = traceForm k L V x y)
     {U₀ : LieSubalgebra k L} (hU₀ : ∀ x ∈ U₀, IsNilpotent (toEnd k L V x))
     (hAU₀ : ∀ φ ∈ A, ∀ x ∈ U₀, φ x ∈ U₀) :
     ∃ U : LieSubalgebra k L, U₀ ≤ U ∧ (∀ x ∈ U, IsNilpotent (toEnd k L V x)) ∧
       (∀ φ ∈ A, ∀ x ∈ U, φ x ∈ U) ∧
       (∀ x, x ∈ U ↔ ∀ y ∈ U.normalizer, traceForm k L V x y = 0) ∧
       ∀ x, x ∈ U.normalizer ↔ ∀ y ∈ U, traceForm k L V x y = 0 := by
-  have := isFaithful_of_nondegenerate_traceForm hB
+  by_cases hV : FiniteDimensional k V; swap
+  · -- All traces are zero by convention, so `L = 0`.
+    have : Subsingleton L := subsingleton_of_forall_eq 0 fun x ↦ hB.1 x fun y ↦ by
+      rw [traceForm_apply_apply, LinearMap.trace_eq_zero_of_not_finite hV, LinearMap.zero_apply]
+    refine ⟨U₀, le_rfl, hU₀, hAU₀, fun x ↦ ?_, fun x ↦ ?_⟩ <;> simp [Subsingleton.elim x 0]
+  have := hB.isFaithful_of_traceForm
   have : FiniteDimensional k L := finite_of_isFaithful k L V
   obtain ⟨U, hU, hmax⟩ := exists_maximal_ge_of_wellFoundedGT (α := LieSubalgebra k L)
     (fun U ↦ (∀ x ∈ U, IsNilpotent (toEnd k L V x)) ∧ ∀ φ ∈ A, ∀ x ∈ U, φ x ∈ U) U₀ ⟨hU₀, hAU₀⟩
   obtain ⟨hUn, hUA⟩ := hmax.prop
-  have hBA (φ) (hφ : φ ∈ A) (x y : L) : traceForm k L V (φ x) (φ y) = traceForm k L V x y := by
-    obtain ⟨g, hg⟩ := hA φ hφ
-    exact traceForm_apply_apply_of_forall_lie_eq g hg x y
-  have hmem (φ : L ≃ₗ⁅k⁆ L) {W : Submodule k L} (h : ∀ x ∈ W, φ x ∈ W) {x : L} (hx : x ∈ W) :
-      ∃ y ∈ W, φ y = x :=
-    Submodule.mem_map.mp ((φ.toLinearEquiv.map_eq_self_of_map_le
-      (Submodule.map_le_iff_le_comap.mpr h)).ge hx)
-  have hNA (φ) (hφ : φ ∈ A) (x) (hx : x ∈ U.normalizer) : φ x ∈ U.normalizer := by
-    refine (LieSubalgebra.mem_normalizer_iff _ _).mpr fun u hu ↦ ?_
-    obtain ⟨v, hv, rfl⟩ := hmem (W := U.toSubmodule) φ (hUA φ hφ) hu
-    rw [← LieEquiv.map_lie]
-    exact hUA φ hφ _ (LieSubalgebra.ideal_in_normalizer hx hv)
+  have hNmap (φ) (hφ : φ ∈ A) :
+      U.normalizer.map (φ : L →ₗ⁅k⁆ L) = U.normalizer := by
+    have hUmap : U.map (φ : L →ₗ⁅k⁆ L) = U := LieSubalgebra.toSubmodule_injective
+      (φ.toLinearEquiv.map_eq_self_of_map_le (Submodule.map_le_iff_le_comap.mpr (hUA φ hφ)))
+    rw [← LieSubalgebra.normalizer_map_lieEquiv, hUmap]
   let W : LieSubalgebra k L :=
     { U.normalizer.toSubmodule ⊓ (traceForm k L V).orthogonal U.normalizer.toSubmodule with
       lie_mem' := fun {x y} hx hy ↦ ⟨U.normalizer.lie_mem hx.1 hy.1, fun z hz ↦ by
@@ -193,11 +192,12 @@ theorem exists_le_mem_iff_forall_mem_normalizer_traceForm_eq_zero [CharZero k] [
     refine and_congr_right fun _ ↦ forall₂_congr fun y _ ↦ ?_
     rw [traceForm_comm]
   have hWU : W ≤ U := hmax.le_of_ge
-    ⟨fun x hx ↦ isNilpotent_toEnd_of_mem_normalizer hB U (hW.mp hx).1 (hW.mp hx).2,
-      fun φ hφ x hx ↦ hW.mpr ⟨hNA φ hφ x (hW.mp hx).1, fun y hy ↦ by
-        obtain ⟨z, hz, rfl⟩ := hmem (W := U.normalizer.toSubmodule) φ (hNA φ hφ) hy
-        rw [hBA φ hφ]
-        exact (hW.mp hx).2 z hz⟩⟩
+    ⟨fun x hx ↦ hB.isNilpotent_toEnd_of_mem_normalizer U (hW.mp hx).1 (IsAlgClosed.splits _)
+        (hW.mp hx).2,
+      fun φ hφ x hx ↦ hW.mpr ⟨hNmap φ hφ ▸ (LieSubalgebra.mem_map ..).mpr ⟨x, (hW.mp hx).1, rfl⟩,
+        fun y hy ↦ by
+          obtain ⟨z, hz, rfl⟩ := (LieSubalgebra.mem_map ..).mp ((hNmap φ hφ).ge hy)
+          exact (hA φ hφ x z).trans ((hW.mp hx).2 z hz)⟩⟩
     fun x hx ↦ hW.mpr ⟨U.le_normalizer hx, fun y ↦ traceForm_eq_zero_of_mem_normalizer hUn hx⟩
   have h₁ (x) : x ∈ U ↔ ∀ y ∈ U.normalizer, traceForm k L V x y = 0 :=
     ⟨fun hx y ↦ traceForm_eq_zero_of_mem_normalizer hUn hx,

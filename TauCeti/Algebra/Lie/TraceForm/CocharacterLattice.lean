@@ -10,9 +10,13 @@ public import Mathlib.Algebra.Lie.Sl2
 public import Mathlib.Algebra.Lie.TraceForm
 import TauCeti.Algebra.Lie.Faithful
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
+import TauCeti.Algebra.Lie.Subalgebra.Cartan.Basic
+import TauCeti.Algebra.Lie.TraceForm
+import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.FiniteDimensional.Stabilizer
+import TauCeti.LinearAlgebra.Trace.Exchange
 
 /-!
 # The cocharacter lattice of a split reductive Lie algebra and its trace forms
@@ -21,16 +25,19 @@ Let `T` be a maximal torus of a connected reductive group over an algebraically 
 characteristic zero, and let `L` be the Lie algebra of the group. The derivatives at `1` of the
 cocharacters of `T` form a lattice in `L`, whose elements have integer eigenvalues on every
 representation of the group. This file abstracts the properties of this lattice in the structure
-`TauCeti.IsCocharacterLattice` and studies the trace form `B x y = tr (x y)` of a faithful
-representation `V` of `L` on which the lattice has integer eigenvalues.
+`TauCeti.IsCocharacterLattice` and studies the trace form `B x y = tr (x y)` of a
+finite-dimensional faithful representation `V` of `L` on which the lattice acts with integer
+eigenvalues. Here an endomorphism *has integer eigenvalues* if it is diagonalizable and all its
+eigenvalues are integers, that is, if its eigenspaces at the integers span the space.
 
 * `B` is positive definite on the lattice, because `B x x` is a sum of squares of integers. It
   follows that `B` is nondegenerate on the span of the lattice, and on `L`.
 * Let `U` be a subalgebra of `L` which is normalized by the lattice and satisfies `U = N(U)^⊥`, such
-  as the subalgebras of `TauCeti.exists_le_mem_iff_forall_mem_normalizer_traceForm_eq_zero`. A
-  positive multiple of the character `x ↦ tr (ad x | U)` of the normalizer `N(U)` is represented by
-  an element `x₀` of the lattice, that is, `B x₀ x = N tr (ad x | U)`. For a parabolic subalgebra
-  `N(U)` this is the sum of the positive roots which do not belong to its Levi subalgebra.
+  as the subalgebras of
+  `LinearMap.BilinForm.Nondegenerate.exists_le_mem_iff_forall_mem_normalizer`. A positive multiple
+  of the character `x ↦ tr (ad x | U)` of the normalizer `N(U)` is represented by an element `x₀` of
+  the lattice, that is, `B x₀ x = N tr (ad x | U)`. For a parabolic subalgebra `N(U)` this is the
+  sum of the positive roots which do not belong to its Levi subalgebra.
 * The eigenvalues of `ad x₀` on `U` are positive. Let `e ∈ U` be a root vector, with `sl₂` triple
   `(h, e, f)`. Then `f ∉ U`, and `sl₂` theory shows that `tr (ad h | U)` is a positive integer. So
   `B x₀ h > 0`, and this has the sign of the eigenvalue of `ad x₀` on `e`.
@@ -51,11 +58,11 @@ parabolic subgroup, the one attached to the cocharacter `x₀`, whose unipotent 
 * `TauCeti.IsCocharacterLattice.map`: transport along an isomorphism of Lie algebras.
 * `TauCeti.eq_zero_of_mem_span_range_of_forall_traceForm_eq_zero`: the trace form is nondegenerate
   on the span of the lattice.
-* `TauCeti.exists_forall_traceForm_eq_natCast_mul`: every integral character of the lattice has a
-  positive multiple represented by an element of the lattice.
+* `Function.Injective.free_and_finite_of_iSup_eigenspace_toEnd_eq_top`: a group embedded in `L`
+  which acts on `V` with integer eigenvalues is free of finite rank.
+* `Function.Injective.exists_forall_traceForm_eq_natCast_mul`: every integral character of such a
+  group has a positive multiple represented by an element of the group.
 * `TauCeti.IsCocharacterLattice.nondegenerate_traceForm`: the trace form is nondegenerate on `L`.
-* `TauCeti.mem_iSup_eigenspace_of_lie_add_eq_smul`: perturbing an endomorphism with integer
-  eigenvalues by an element of positive degree moves its eigenvectors up in the filtration.
 * `TauCeti.IsCocharacterLattice.exists_le_iSup_eigenspace_forall_mem`: the grading element of a
   nilpotently acting subalgebra.
 
@@ -78,7 +85,7 @@ namespace TauCeti
 maximal torus of a reductive group to its derivative at `1`:
 
 * it is injective, the elements `d y` commute, and `ad (d y)` is diagonalizable with integer
-  eigenvalues;
+  eigenvalues, that is, its eigenspaces at the integers span `L`;
 * an element of `L` commuting with all `d y` lies in the `k`-span of the image of `d`, so that this
   span is a Cartan subalgebra;
 * each nonzero joint eigenvector `e` of the operators `ad (d y)`, not killed by all of them, belongs
@@ -135,29 +142,19 @@ theorem map (hd : IsCocharacterLattice k d) {L' : Type*} [LieRing L'] [LieAlgebr
 private theorem le_span_setOf_forall_lie_eq_smul [FiniteDimensional k L]
     (hd : IsCocharacterLattice k d) {W : Submodule k L} (hW : ∀ y, ∀ w ∈ W, ⁅d y, w⁆ ∈ W) :
     W ≤ Submodule.span k {w | w ∈ W ∧ ∃ c : Y → k, ∀ y, ⁅d y, w⁆ = c y • w} := by
-  let f (y : Y) : End k W := (ad k L (d y)).restrict (hW y)
-  have hf (y : Y) : ⨆ μ, (f y).eigenspace μ = ⊤ :=
-    End.genEigenspace_restrict_eq_top (hW y)
-      (top_le_iff.mp (hd.iSup_eigenspace_ad y ▸ iSup_le fun n : ℤ ↦
-        le_iSup (ad k L (d y)).eigenspace (n : k)))
-  have h := iSup_iInf_eigenspace_eq_top_of_iSup_eigenspace_eq_top f
-    (fun y y' _ ↦ LinearMap.ext fun w ↦ Subtype.ext ?_) hf
-  · intro w hw
-    have hw' : (⟨w, hw⟩ : W) ∈ ⨆ χ : Y → k, ⨅ y, (f y).eigenspace (χ y) := h ▸ Submodule.mem_top
-    have := Submodule.mem_map_of_mem (f := W.subtype) hw'
-    rw [Submodule.map_iSup] at this
-    refine (iSup_le fun χ ↦ ?_ :
-      (⨆ χ : Y → k, (⨅ y, (f y).eigenspace (χ y)).map W.subtype) ≤ _) this
-    rintro _ ⟨w, hw, rfl⟩
-    refine Submodule.subset_span ⟨w.property, χ, fun y ↦ ?_⟩
-    exact congrArg Subtype.val (End.mem_eigenspace_iff.mp ((Submodule.mem_iInf _).mp hw y))
-  · -- Both sides are iterated brackets, by definition of the restriction `f`.
-    change ⁅d y, ⁅d y', (w : L)⁆⁆ = ⁅d y', ⁅d y, (w : L)⁆⁆
-    rw [leibniz_lie, hd.lie_eq_zero, zero_lie, zero_add]
+  have htop := iSup_iInf_eigenspace_eq_top_of_iSup_eigenspace_eq_top (fun y ↦ ad k L (d y))
+    (fun y y' _ ↦ commute_iff_lie_eq.mpr (by rw [← LieHom.map_lie, hd.lie_eq_zero, map_zero]))
+    fun y ↦ top_le_iff.mp (hd.iSup_eigenspace_ad y ▸ iSup_le fun n : ℤ ↦
+      le_iSup (ad k L (d y)).eigenspace (n : k))
+  have h := W.inf_iSup_iInf_eigenspace (f := fun y ↦ ad k L (d y)) hW fun χ : Y → k ↦ χ
+  rw [htop, inf_top_eq] at h
+  exact h.le.trans (iSup_le fun χ w hw ↦ Submodule.subset_span ⟨hw.1, χ, fun y ↦
+    End.mem_eigenspace_iff.mp ((Submodule.mem_iInf _).mp hw.2 y)⟩)
 
 variable [FiniteDimensional k V]
 
-/-- If `d y` has integer eigenvalues on a faithful representation, then `B (d y) (d y)` is a natural
+/-- If `d y` is diagonalizable with integer eigenvalues on a finite-dimensional faithful
+representation, then `B (d y) (d y)` is a natural
 number, and it vanishes only if `d y = 0`. -/
 private theorem exists_natCast_eq_traceForm_self [CharZero k] [IsFaithful k L V]
     (hV : ∀ y, ⨆ n : ℤ, (toEnd k L V (d y)).eigenspace (n : k) = ⊤) (y : Y) :
@@ -188,10 +185,12 @@ private theorem exists_intCast_eq_two_mul_traceForm [CharZero k] [IsFaithful k L
   rw [traceForm_comm k L V (d y') (d y)]
   ring
 
-/-- An abelian group which embeds in `L` with integer eigenvalues on a faithful representation is
-free of finite rank. Indeed, `y ↦ 2 B (d y) (d yᵢ)` embeds it in a group `ℤ ^ r`, if the elements
-`d yᵢ` span the same subspace as the image of `d`. -/
-private theorem free_and_finite [CharZero k] [IsFaithful k L V] (hd : Function.Injective d)
+/-- **Finite freeness of a lattice.** Let `V` be a finite-dimensional faithful representation of `L`
+in characteristic zero. An abelian group `Y` which embeds in `L`, and whose elements act on `V`
+diagonalizably with integer eigenvalues, is free of finite rank. Indeed, `y ↦ 2 B (d y) (d yᵢ)`
+embeds it in a group `ℤ ^ r`, if the elements `d yᵢ` span the same subspace as the image of `d`. -/
+theorem _root_.Function.Injective.free_and_finite_of_iSup_eigenspace_toEnd_eq_top [CharZero k]
+    [IsFaithful k L V] (hd : Function.Injective d)
     (hV : ∀ y, ⨆ n : ℤ, (toEnd k L V (d y)).eigenspace (n : k) = ⊤) :
     Module.Free ℤ Y ∧ Module.Finite ℤ Y := by
   have : FiniteDimensional k L := finite_of_isFaithful k L V
@@ -199,16 +198,18 @@ private theorem free_and_finite [CharZero k] [IsFaithful k L V] (hd : Function.I
   have : Finite b := hb.finite
   choose y hy using fun i : b ↦ hbd i.property
   choose F hF using exists_intCast_eq_two_mul_traceForm (V := V) hV
-  let f : Y →ₗ[ℤ] (b → ℤ) := (AddMonoidHom.mk' (fun z i ↦ F z (y i)) fun z z' ↦ funext fun i ↦ by
-    apply Int.cast_injective (α := k)
-    rw [Pi.add_apply, Int.cast_add, hF, hF, hF, map_add, map_add, LinearMap.add_apply,
-      mul_add]).toIntLinearMap
+  let f : Y →ₗ[ℤ] (b → ℤ) := AddMonoidHom.toIntLinearMap <|
+    AddMonoidHom.mk' (fun z i ↦ F z (y i)) fun z z' ↦ funext fun i ↦ by
+      apply Int.cast_injective (α := k)
+      simp only [Pi.add_apply, Int.cast_add, hF, map_add, LinearMap.add_apply, mul_add]
+  have hfF (z : Y) (i : b) : f z i = F z (y i) := by
+    rw [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.mk'_apply]
   have hf : Function.Injective f := (injective_iff_map_eq_zero f).mpr fun z hz ↦ by
     refine hd ((eq_zero_of_traceForm_self_eq_zero hV ?_).trans (map_zero d).symm)
     have hle : Submodule.span k b ≤ LinearMap.ker (traceForm k L V (d z)) := by
       refine Submodule.span_le.mpr fun x hx ↦ ?_
       have h := hF z (y ⟨x, hx⟩)
-      rw [show F z (y ⟨x, hx⟩) = 0 from congrFun hz ⟨x, hx⟩, Int.cast_zero, hy, eq_comm] at h
+      rw [← hfF, hz, Pi.zero_apply, Int.cast_zero, hy, eq_comm] at h
       exact (mul_eq_zero.mp h).resolve_left two_ne_zero
     exact hle (hbs ▸ Submodule.subset_span ⟨z, rfl⟩)
   exact ⟨.of_equiv (LinearEquiv.ofInjective f hf).symm, .of_injective f hf⟩
@@ -244,7 +245,7 @@ private theorem eq_zero_of_mem_span_range_of_injective [CharZero k] [IsFaithful 
     (hV : ∀ y, ⨆ n : ℤ, (toEnd k L V (d y)).eigenspace (n : k) = ⊤) {z : L}
     (hz : z ∈ Submodule.span k (Set.range d)) (h : ∀ y, traceForm k L V z (d y) = 0) : z = 0 := by
   classical
-  obtain ⟨_, _⟩ := free_and_finite (V := V) hd hV
+  obtain ⟨_, _⟩ := hd.free_and_finite_of_iSup_eigenspace_toEnd_eq_top (V := V) hV
   obtain ⟨M, hM, hMB⟩ := exists_gram (V := V) hd hV
   let b := Free.chooseBasis ℤ Y
   have hz' : z ∈ Submodule.span k (Set.range fun i ↦ d (b i)) := by
@@ -265,8 +266,9 @@ private theorem eq_zero_of_mem_span_range_of_injective [CharZero k] [IsFaithful 
       exact Finset.sum_congr rfl fun i _ ↦ by ring
   simp [hc]
 
-/-- **The trace form of a faithful representation is nondegenerate on the span of the lattice**, if
-the lattice acts with integer eigenvalues. -/
+/-- **The trace form of a finite-dimensional faithful representation is nondegenerate on the span of
+the lattice**, in characteristic zero, if the lattice acts diagonalizably with integer eigenvalues.
+Only the image of the additive map `d` matters, which need not be injective. -/
 theorem _root_.TauCeti.eq_zero_of_mem_span_range_of_forall_traceForm_eq_zero [CharZero k]
     [IsFaithful k L V] (hV : ∀ y, ⨆ n : ℤ, (toEnd k L V (d y)).eigenspace (n : k) = ⊤) {z : L}
     (hz : z ∈ Submodule.span k (Set.range d)) (h : ∀ y, traceForm k L V z (d y) = 0) : z = 0 := by
@@ -279,10 +281,11 @@ theorem _root_.TauCeti.eq_zero_of_mem_span_range_of_forall_traceForm_eq_zero [Ch
   · rintro ⟨_, y, rfl⟩
     exact h y
 
-/-- **Integral characters are represented by the lattice up to a multiple.** Let `V` be a faithful
-representation on which the lattice acts with integer eigenvalues. Then for every `χ : Y → ℤ` some
-positive multiple of `χ` has the form `y ↦ B (d y₀) (d y)`. -/
-theorem _root_.TauCeti.exists_forall_traceForm_eq_natCast_mul [IsFaithful k L V]
+/-- **Integral characters are represented by the lattice up to a multiple.** Let `V` be a
+finite-dimensional faithful representation of `L`, and let `d` embed an abelian group `Y` in `L`
+such that every `d y` is diagonalizable on `V` with integer eigenvalues. Then for every `χ : Y → ℤ`
+some positive multiple of `χ` has the form `y ↦ B (d y₀) (d y)`. -/
+theorem _root_.Function.Injective.exists_forall_traceForm_eq_natCast_mul [IsFaithful k L V]
     (hd : Function.Injective d)
     (hV : ∀ y, ⨆ n : ℤ, (toEnd k L V (d y)).eigenspace (n : k) = ⊤) (χ : Y →+ ℤ) :
     ∃ (y₀ : Y) (N : ℕ), 0 < N ∧ ∀ y, traceForm k L V (d y₀) (d y) = N * χ y := by
@@ -295,7 +298,7 @@ theorem _root_.TauCeti.exists_forall_traceForm_eq_natCast_mul [IsFaithful k L V]
     have hχ : p • χ y = 0 := by rw [← map_nsmul, hpy, map_zero]
     rw [(smul_eq_zero.mp hχ).resolve_left hp.out.ne_zero]
     simp
-  obtain ⟨_, _⟩ := free_and_finite (V := V) hd hV
+  obtain ⟨_, _⟩ := hd.free_and_finite_of_iSup_eigenspace_toEnd_eq_top (V := V) hV
   obtain ⟨M, hM, hMB⟩ := exists_gram (V := V) hd hV
   let b := Free.chooseBasis ℤ Y
   let v := Matrix.vecMul (fun i ↦ χ (b i)) (M.det • M.adjugate)
@@ -315,14 +318,14 @@ theorem _root_.TauCeti.exists_forall_traceForm_eq_natCast_mul [IsFaithful k L V]
       LinearMap.smul_apply, Int.cast_sum, Int.cast_mul, hMB, zsmul_eq_mul]
     exact Finset.sum_congr rfl fun i _ ↦ by push_cast; ring
   generalize ∑ i, (2 * v i) • b i = y₀ at hb ⊢
-  rw [← b.sum_repr y, map_sum, map_sum, map_sum, Int.cast_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_zsmul, map_zsmul, map_zsmul, hb, zsmul_eq_mul, smul_eq_mul, Int.cast_mul]
-  ring
+  rw [← b.sum_repr y]
+  simp only [map_sum, map_zsmul, hb, Int.cast_sum, Finset.mul_sum, zsmul_eq_mul, smul_eq_mul,
+    Int.cast_mul]
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-- **Nondegeneracy of the trace form.** Let `L` be a Lie algebra with a cocharacter lattice, and
-let `V` be a faithful representation on which the lattice acts with integer eigenvalues. Then the
-trace form of `V` is nondegenerate.
+let `V` be a finite-dimensional faithful representation in characteristic zero, on which the lattice
+acts diagonalizably with integer eigenvalues. Then the trace form of `V` is nondegenerate.
 
 Its radical `I` is an ideal. If `I` contains a root vector `e`, with `sl₂` triple `(h, e, f)`, then
 it contains the element `h = ⁅e, f⁆` of the span of the lattice, on which the form is nondegenerate.
@@ -354,90 +357,6 @@ theorem nondegenerate_traceForm [CharZero k] [IsFaithful k L V] (hd : IsCocharac
   · obtain ⟨h, hh, f, t⟩ := hd.exists_isSl2Triple he₀ hc (not_forall.mp hc₀)
     exact t.h_ne_zero (hzero (t.lie_e_f ▸ hlie he f) hh)
 
-/-! ### Filtrations by integer eigenvalues -/
-
-omit [FiniteDimensional k V] in
-/-- In positive characteristic the filtration by the integer eigenvalues is constant, since the
-eigenspaces at `m` and `m + p` coincide. -/
-private theorem iSup_eigenspace_intCast_ge_eq (p : ℕ) [Fact p.Prime] [CharP k p] (f : End k V)
-    (n : ℤ) : ⨆ (m : ℤ) (_ : n ≤ m), f.eigenspace (m : k) = ⨆ m : ℤ, f.eigenspace (m : k) := by
-  refine le_antisymm (iSup₂_le fun m _ ↦ le_iSup (fun m : ℤ ↦ f.eigenspace (m : k)) m)
-    (iSup_le fun m ↦ ?_)
-  have hp : (1 : ℤ) ≤ p := by exact_mod_cast (Fact.out : p.Prime).one_le
-  refine le_iSup₂_of_le (f := fun (m : ℤ) (_ : n ≤ m) ↦ f.eigenspace (m : k)) (m + p * |n - m|)
-    (by nlinarith [le_abs_self (n - m), abs_nonneg (n - m)]) (le_of_eq ?_)
-  simp
-
-omit [FiniteDimensional k V] in
-/-- An element of positive degree for `ad h` raises the filtration of `V` by the integer eigenvalues
-of `h`. -/
-private theorem lie_mem_iSup_eigenspace_of_mem_iSup_eigenspace_ad {h u : L}
-    (hu : u ∈ ⨆ (j : ℤ) (_ : 0 < j), (ad k L h).eigenspace (j : k)) {n : ℤ} {v : V}
-    (hv : v ∈ ⨆ (m : ℤ) (_ : n ≤ m), (toEnd k L V h).eigenspace (m : k)) :
-    ⁅u, v⁆ ∈ ⨆ (m : ℤ) (_ : n + 1 ≤ m), (toEnd k L V h).eigenspace (m : k) := by
-  suffices H : ∀ j : ℤ, 0 < j → ∀ x ∈ (ad k L h).eigenspace (j : k),
-      (⨆ (m : ℤ) (_ : n ≤ m), (toEnd k L V h).eigenspace (m : k)) ≤
-        (⨆ (m : ℤ) (_ : n + 1 ≤ m), (toEnd k L V h).eigenspace (m : k)).comap (toEnd k L V x) by
-    refine (iSup₂_le fun j hj x hx ↦ ?_ : (⨆ (j : ℤ) (_ : 0 < j), (ad k L h).eigenspace (j : k)) ≤
-      (⨆ (m : ℤ) (_ : n + 1 ≤ m), (toEnd k L V h).eigenspace (m : k)).comap
-        ((toEnd k L V : L →ₗ[k] End k V).flip v)) hu
-    exact H j hj x hx hv
-  refine fun j hj x hx ↦ iSup₂_le fun m hm w hw ↦ ?_
-  refine Submodule.mem_iSup_of_mem (j + m) (Submodule.mem_iSup_of_mem (by omega) ?_)
-  rw [End.mem_eigenspace_iff, ad_apply] at hx
-  rw [End.mem_eigenspace_iff, toEnd_apply_apply] at hw ⊢
-  rw [toEnd_apply_apply, leibniz_lie, hx, hw, smul_lie, lie_smul, ← add_smul, Int.cast_add]
-
-omit [FiniteDimensional k V] in
-/-- Suppose that `h` acts on `V` with integer eigenvalues and that `u` has positive degree for
-`ad h`. Then an eigenvector of `h + u` with eigenvalue `n` lies in the sum of the eigenspaces of `h`
-at the integers `m ≥ n`. -/
-theorem _root_.TauCeti.mem_iSup_eigenspace_of_lie_add_eq_smul {h u : L}
-    (hh : ⨆ n : ℤ, (toEnd k L V h).eigenspace (n : k) = ⊤)
-    (hu : u ∈ ⨆ (j : ℤ) (_ : 0 < j), (ad k L h).eigenspace (j : k)) {n : ℤ} {w : V}
-    (hw : ⁅h + u, w⁆ = (n : k) • w) :
-    w ∈ ⨆ (m : ℤ) (_ : n ≤ m), (toEnd k L V h).eigenspace (m : k) := by
-  obtain _ | ⟨p, _, _⟩ := CharP.exists' k; swap
-  · rw [iSup_eigenspace_intCast_ge_eq p, hh]
-    exact Submodule.mem_top
-  let F (a : ℤ) : Submodule k V := ⨆ (m : ℤ) (_ : a ≤ m), (toEnd k L V h).eigenspace (m : k)
-  have hF (a : ℤ) {v : V} (hv : v ∈ F a) : ⁅h, v⁆ - (a : k) • v ∈ F (a + 1) := by
-    refine (iSup₂_le fun m hm v hv ↦ ?_ :
-      F a ≤ (F (a + 1)).comap (toEnd k L V h - (a : k) • LinearMap.id)) hv
-    rw [Submodule.mem_comap, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply,
-      End.mem_eigenspace_iff.mp hv, ← sub_smul]
-    rcases hm.eq_or_lt with rfl | hm
-    · rw [sub_self, zero_smul]
-      exact zero_mem _
-    · exact Submodule.smul_mem _ _ (Submodule.mem_iSup_of_mem m (Submodule.mem_iSup_of_mem hm hv))
-  have hmono : Antitone F := fun a b hab ↦ iSup₂_le fun m hm ↦
-    le_iSup₂_of_le (f := fun (m : ℤ) (_ : a ≤ m) ↦ (toEnd k L V h).eigenspace (m : k)) m
-      (hab.trans hm) le_rfl
-  obtain ⟨a, ha⟩ : ∃ a, w ∈ F a := by
-    refine Submodule.iSup_induction (fun n : ℤ ↦ (toEnd k L V h).eigenspace (n : k))
-      (motive := fun v ↦ ∃ a, v ∈ F a) (hh ▸ Submodule.mem_top) (fun m v hv ↦ ⟨m, ?_⟩)
-      ⟨0, zero_mem _⟩ fun v v' ⟨a, ha⟩ ⟨b, hb⟩ ↦ ⟨min a b, ?_⟩
-    · exact Submodule.mem_iSup_of_mem m (Submodule.mem_iSup_of_mem le_rfl hv)
-    · exact add_mem (hmono (min_le_left a b) ha) (hmono (min_le_right a b) hb)
-  have key (j : ℕ) : a + j ≤ n → w ∈ F (a + j) := by
-    induction j with
-    | zero => exact fun _ ↦ by rwa [Nat.cast_zero, add_zero]
-    | succ j ih =>
-      intro hj
-      push_cast at hj ⊢
-      rw [← add_assoc] at hj ⊢
-      have hwj := ih (by omega)
-      have h₁ : ((n : k) - ((a + j : ℤ) : k)) • w ∈ F (a + j + 1) := by
-        have := add_mem (hF _ hwj) (lie_mem_iSup_eigenspace_of_mem_iSup_eigenspace_ad hu hwj)
-        rwa [sub_add_eq_add_sub, ← add_lie, hw, ← sub_smul] at this
-      refine (Submodule.smul_mem_iff _ ?_).mp h₁
-      rw [sub_ne_zero, Int.cast_injective.ne_iff]
-      omega
-  rcases le_total a n with han | hna
-  · have := key (n - a).toNat (by omega)
-    rwa [Int.toNat_of_nonneg (by omega), add_sub_cancel] at this
-  · exact hmono hna ha
-
 /-! ### The grading element of a nilpotently acting subalgebra -/
 
 variable [IsFaithful k L V]
@@ -457,18 +376,25 @@ private theorem exists_forall_mem_normalizer_traceForm_eq [CharZero k]
     { U.toSubmodule with
       lie_mem := fun {x _} hm ↦ LieSubalgebra.ideal_in_normalizer x.property hm }
   let τ : U.normalizer →ₗ[k] k := LinearMap.trace k W ∘ₗ (toEnd k U.normalizer W : _ →ₗ[k] End k W)
+  have hτ (x : U.normalizer) : τ x = LinearMap.trace k U.toSubmodule ((toEnd k L L x).restrict
+      fun _ hu ↦ LieSubalgebra.ideal_in_normalizer x.property hu) := by
+    refine congrArg (LinearMap.trace k W) (LinearMap.ext fun u ↦ Subtype.ext ?_)
+    rw [LieHom.coe_toLinearMap, toEnd_apply_apply, LieSubmodule.coe_bracket,
+      LieSubalgebra.coe_bracket_of_module]
+    exact (LinearMap.coe_restrict_apply (f := toEnd k L L x) _ u).symm
   have hτ_lie (x y : U.normalizer) : τ ⁅x, y⁆ = 0 := by
     rw [LinearMap.comp_apply, LieHom.coe_toLinearMap, LieHom.map_lie, LinearMap.trace_lie]
   -- On the lattice this trace is an integral character.
-  have hint (y : Y) : ∃ m : ℤ, m = τ ⟨d y, hUN y⟩ :=
-    End.exists_intCast_eq_trace (End.iSup_eigenspace_intCast_restrict_eq_top
+  have hint (y : Y) : ∃ m : ℤ, m = τ ⟨d y, hUN y⟩ := by
+    rw [hτ]
+    exact End.exists_intCast_eq_trace (End.iSup_eigenspace_restrict_eq_top
       (hd.iSup_eigenspace_ad y) fun _ hu ↦ LieSubalgebra.ideal_in_normalizer (hUN y) hu)
   choose χ hχ using hint
   let χ' : Y →+ ℤ := AddMonoidHom.mk' χ fun y y' ↦ by
     apply Int.cast_injective (α := k)
     rw [Int.cast_add, hχ, hχ, hχ, ← map_add]
     exact congrArg τ (Subtype.ext (map_add d y y'))
-  obtain ⟨y₀, N, hN, hy₀⟩ := exists_forall_traceForm_eq_natCast_mul (V := V) hd.injective hV χ'
+  obtain ⟨y₀, N, hN, hy₀⟩ := hd.injective.exists_forall_traceForm_eq_natCast_mul (V := V) hV χ'
   refine ⟨y₀, N, hN, fun x hx ↦ ?_⟩
   let F : U.normalizer →ₗ[k] k :=
     (traceForm k L V (d y₀)) ∘ₗ U.normalizer.toSubmodule.subtype - (N : k) • τ
@@ -476,7 +402,8 @@ private theorem exists_forall_mem_normalizer_traceForm_eq [CharZero k]
   -- It suffices to compare the two sides on joint eigenvectors of the lattice.
   suffices h : U.normalizer.toSubmodule ≤ (LinearMap.ker F).map U.normalizer.toSubmodule.subtype by
     obtain ⟨x', hx', rfl⟩ := h hx
-    exact sub_eq_zero.mp ((hF x').symm.trans hx')
+    exact (sub_eq_zero.mp ((hF x').symm.trans hx')).trans (by
+      simp only [hτ, Submodule.subtype_apply])
   refine (hd.le_span_setOf_forall_lie_eq_smul fun y w hw ↦
     U.normalizer.lie_mem (hUN y) hw).trans (Submodule.span_le.mpr ?_)
   rintro w ⟨hw, c, hc⟩
@@ -523,7 +450,7 @@ private theorem toSubmodule_le_iSup_eigenspace_ad [CharZero k] (hd : IsCocharact
   -- By positivity of the trace of `h` on `U`, the number `B (d y₀) h` is a positive integer.
   obtain ⟨m, hm₀, hτh⟩ := t.isSl2TripleOrZero.exists_natCast_eq_trace_toEnd_h_restrict (K := k)
     (W := U.toSubmodule) (fun u hu ↦ LieSubalgebra.ideal_in_normalizer hhN hu)
-    (fun u hu ↦ U.lie_mem heU hu) two_pos (v := f)
+    (fun u hu ↦ U.lie_mem heU hu) (j := 2) (v := f)
     (by rw [End.mem_eigenspace_iff, toEnd_apply_apply, t.lie_h_f_nsmul, neg_smul,
       Nat.cast_smul_eq_nsmul]) hfU (by
       rw [pow_two, mul_apply_eq_comp, toEnd_apply_apply, toEnd_apply_apply, t.lie_e_f,
@@ -544,8 +471,8 @@ private theorem toSubmodule_le_iSup_eigenspace_ad [CharZero k] (hd : IsCocharact
     rw [← traceForm_apply_lie_apply, t.lie_h_e_nsmul, map_nsmul, LinearMap.smul_apply,
       nsmul_eq_mul, Nat.cast_ofNat]
   have hee : e ∈ (ad k L (d y₀)).eigenspace (c y₀) := End.mem_eigenspace_iff.mpr (hc y₀)
-  obtain ⟨n, hn⟩ := (End.hasEigenvalue_of_hasEigenvector ⟨hee, he⟩).exists_intCast_eq
-    (hd.iSup_eigenspace_ad y₀)
+  obtain ⟨n, -, hn⟩ := End.exists_ne_bot_and_eq_of_iSup_eq_top (hd.iSup_eigenspace_ad y₀)
+    (fun _ ↦ le_rfl) he (hc y₀)
   have h₄ : n * m' = 2 * (N * m) := by
     apply Int.cast_injective (α := k)
     push_cast
@@ -555,8 +482,9 @@ private theorem toSubmodule_le_iSup_eigenspace_ad [CharZero k] (hd : IsCocharact
   exact Submodule.mem_iSup_of_mem n (Submodule.mem_iSup_of_mem hn₀ (hn ▸ hee))
 
 /-- **The grading element of a nilpotently acting subalgebra.** Let `L` have a cocharacter lattice
-`d : Y → L`, and let `V` be a faithful representation with trace form `B` on which the lattice acts
-with integer eigenvalues. Let `U` be a subalgebra normalized by the lattice such that `U = N(U)^⊥`.
+`d : Y → L`, and let `V` be a finite-dimensional faithful representation with trace form `B`, on
+which the lattice acts diagonalizably with integer eigenvalues. Let `U` be a subalgebra normalized
+by the lattice such that `U = N(U)^⊥`.
 Then there is `y₀` in the lattice such that
 
 * `U` is contained in the sum of the eigenspaces of `ad (d y₀)` at the positive integers;
@@ -572,9 +500,9 @@ theorem exists_le_iSup_eigenspace_forall_mem (hd : IsCocharacterLattice k d)
         ∀ (n : ℤ), ∀ v ∈ ⨆ (m : ℤ) (_ : n ≤ m), (toEnd k L V (d y₀)).eigenspace (m : k),
           g v ∈ ⨆ (m : ℤ) (_ : n ≤ m), (toEnd k L V (d y₀)).eigenspace (m : k) := by
   obtain _ | ⟨p, _, _⟩ := CharP.exists' k; swap
-  · simp only [iSup_eigenspace_intCast_ge_eq p, hV, Submodule.mem_top, implies_true, and_true]
+  · simp only [End.iSup_eigenspace_intCast_ge_eq p, hV, Submodule.mem_top, implies_true, and_true]
     refine ⟨0, le_top.trans ((hd.iSup_eigenspace_ad 0).ge.trans ?_)⟩
-    rw [← iSup_eigenspace_intCast_ge_eq p _ 1]
+    rw [← End.iSup_eigenspace_intCast_ge_eq p _ 1]
     -- For integers `0 < n` is by definition `1 ≤ n`.
     exact le_rfl
   have : FiniteDimensional k L := finite_of_isFaithful k L V
@@ -584,26 +512,19 @@ theorem exists_le_iSup_eigenspace_forall_mem (hd : IsCocharacterLattice k d)
   refine ⟨y₀, hpos, fun φ g hg hφ n ↦ ?_⟩
   have hmap := φ.toLinearEquiv.map_eq_self_of_map_le (S := U.toSubmodule)
     (Submodule.map_le_iff_le_comap.mpr hφ)
-  have hNmem {x : L} (hx : x ∈ U.normalizer) : φ x ∈ U.normalizer := by
-    refine (LieSubalgebra.mem_normalizer_iff _ _).mpr fun u hu ↦ ?_
-    obtain ⟨v, hv, rfl⟩ := hmap.ge hu
-    exact LieEquiv.map_lie φ x v ▸ hφ _ (LieSubalgebra.ideal_in_normalizer hx hv)
-  have hNmap := φ.toLinearEquiv.map_eq_self_of_map_le (S := U.normalizer.toSubmodule)
-    (Submodule.map_le_iff_le_comap.mpr fun _ ↦ hNmem)
+  have hNmap : U.normalizer.map (φ : L →ₗ⁅k⁆ L) = U.normalizer := by
+    rw [← LieSubalgebra.normalizer_map_lieEquiv,
+      show U.map (φ : L →ₗ⁅k⁆ L) = U from LieSubalgebra.toSubmodule_injective hmap]
   -- The form is invariant under `φ`, and so is the character represented by `d y₀`.
-  have hBφ := traceForm_apply_apply_of_forall_lie_eq g hg
+  have hBφ := g.traceForm_apply_apply_of_forall_lie_eq hg
   have hτφ {x : L} (hx : x ∈ U.normalizer) :
       traceForm k L V (d y₀) (φ x) = traceForm k L V (d y₀) x := by
-    rw [hy₀ _ (hNmem hx), hy₀ x hx]
-    refine congrArg _ (.trans (congrArg _ ?_)
-      (LinearMap.trace_conj' _ (φ.toLinearEquiv.ofSubmodules _ _ hmap)))
-    ext u
-    obtain ⟨u, rfl⟩ := (φ.toLinearEquiv.ofSubmodules _ _ hmap).surjective u
-    rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
-    exact (LieEquiv.map_lie φ x u).symm
+    rw [hy₀ _ (hNmap ▸ (LieSubalgebra.mem_map ..).mpr ⟨x, hx, rfl⟩), hy₀ x hx]
+    exact congrArg _ (LinearMap.trace_restrict_eq_of_linearEquiv φ.toLinearEquiv hmap
+      (fun u ↦ φ.map_lie x u) _ _)
   -- Hence `φ (d y₀) - d y₀` is orthogonal to the normalizer of `U`, so it lies in `U`.
   have hmem : φ (d y₀) - d y₀ ∈ U := (hU _).mpr fun y hy ↦ by
-    obtain ⟨x, hx, rfl⟩ := hNmap.ge hy
+    obtain ⟨x, hx, rfl⟩ := (LieSubalgebra.mem_map ..).mp (hNmap.ge hy)
     exact (map_sub (traceForm k L V) _ _ ▸ sub_eq_zero.mpr ((hBφ _ _).trans (hτφ hx).symm))
   refine fun v hv ↦ (iSup₂_le fun m hm w hw ↦ ?_ :
     (⨆ (m : ℤ) (_ : n ≤ m), (toEnd k L V (d y₀)).eigenspace (m : k)) ≤

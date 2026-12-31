@@ -50,14 +50,13 @@ Since `U(λ) = U(pλp⁻¹)` meets `Z(pλp⁻¹)` trivially, `R_u(K)` is trivial
 
 ## Main results
 
-* `Subgroup.isGCompletelyReducible_quotientPointsSubgroup_vanishingIdeal_iff`: a subgroup of `G(k)`
-  is completely reducible exactly when its Zariski closure is, over any field.
 * `Subgroup.IsGCompletelyReducible.unipotentRadical_vanishingIdeal`: the closure of a completely
   reducible subgroup has trivial unipotent radical.
 * `Subgroup.isGCompletelyReducible_iff_reductive_identityComponent` and
   `Subgroup.isGCompletelyReducible_iff_linearlyReductive`: the criteria for a subgroup of `G(k)`.
-* `TauCeti.HopfIdeal.isGCompletelyReducible_baseChange_iff_reductive_identityComponent`: the
-  criterion for a closed subgroup over a field which is not algebraically closed.
+* `TauCeti.HopfIdeal.isGCompletelyReducible_baseChange_iff_linearlyReductive` and
+  `TauCeti.HopfIdeal.isGCompletelyReducible_baseChange_iff_reductive_identityComponent`: the
+  criteria for a closed subgroup over a field which need not be algebraically closed.
 
 ## References
 
@@ -76,31 +75,6 @@ open TauCeti TauCeti.Cocharacter
 namespace Subgroup
 
 universe u
-
-section Closure
-
-variable {k H : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
-
-/-- A subgroup of `G(k)` is completely reducible exactly when the group of rational points of its
-Zariski closure is: the subgroups `P(λ)` and `Z(λ)` are closed. -/
-theorem isGCompletelyReducible_quotientPointsSubgroup_vanishingIdeal_iff
-    (Γ : Subgroup (WithConv (H →ₐ[k] k))) :
-    IsGCompletelyReducible (CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of k H)
-      (HopfIdeal.vanishingIdeal Γ) (CommAlgCat.of k k)) ↔ IsGCompletelyReducible Γ := by
-  have hle {J : HopfIdeal k H} {P : Subgroup (WithConv (H →ₐ[k] k))}
-      (hJ : CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of k H) J (CommAlgCat.of k k) =
-        P) : CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of k H)
-          (HopfIdeal.vanishingIdeal Γ) (CommAlgCat.of k k) ≤ P ↔ Γ ≤ P := by
-    subst hJ
-    exact ⟨(HopfIdeal.le_quotientPointsSubgroup_vanishingIdeal Γ).trans, fun h ↦
-      CommHopfAlgCat.quotientPointsSubgroup_le_of_le _
-        ((HopfIdeal.le_vanishingIdeal_iff Γ J).mpr h) _⟩
-  rw [isGCompletelyReducible_iff, isGCompletelyReducible_iff]
-  exact forall_congr' fun l ↦ imp_congr (hle (quotientPointsSubgroup_parabolicDefiningHopfIdeal l))
-    (exists_congr fun p ↦ and_congr_right fun _ ↦
-      hle (quotientPointsSubgroup_leviDefiningHopfIdeal (l.conjCocharacter p) (.of k k)))
-
-end Closure
 
 variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
@@ -178,18 +152,17 @@ variable {k : Type u} [Field k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u
   (K : Type u) [Field K] [IsAlgClosed K] [Algebra k K]
 
 /-- **Complete reducibility over a field of characteristic zero.** Let `G` be an affine group of
-finite type over a field `k` of characteristic zero, with reductive identity component, and let `K'`
+finite type over a field `k` of characteristic zero, with reductive identity component, and let `N`
 be the closed subgroup cut out by `I`. Over an algebraically closed extension `K` of `k`, the group
-`K'(K)` is a `G_K`-completely reducible subgroup of `G(K)` if and only if the identity component of
-`K'` is reductive. -/
-theorem isGCompletelyReducible_baseChange_iff_reductive_identityComponent
+`N(K)` is a `G_K`-completely reducible subgroup of `G(K)` if and only if `N` is linearly
+reductive. -/
+theorem isGCompletelyReducible_baseChange_iff_linearlyReductive
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent H))
     (I : HopfIdeal k H) :
     (CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.baseChange (K := K) H.obj)
         (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I)
         (CommAlgCat.of K K)).IsGCompletelyReducible ↔
-      reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent
-        (FiniteTypeCommHopfAlgCat.quotient H I)) := by
+      linearlyReductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I).obj := by
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
   let H' := FiniteTypeCommHopfAlgCat.baseChange (K := K) H
   let I' : HopfIdeal K H' := CommHopfAlgCat.baseChangeHopfIdeal (K := K) I
@@ -198,9 +171,25 @@ theorem isGCompletelyReducible_baseChange_iff_reductive_identityComponent
   rw [Subgroup.isGCompletelyReducible_iff_linearlyReductive (H := H')
     ((FiniteTypeCommHopfAlgCat.reductive_identityComponent_baseChange_iff H).mpr hH),
     vanishingIdeal_quotientPointsSubgroup (A := H') I',
-    ← FiniteTypeCommHopfAlgCat.reductive_identityComponent_baseChange_iff (K := K),
-    ← linearlyReductiveCommHopfAlgProperty_iff_reductive_identityComponent_of_isAlgClosed]
+    ← linearlyReductiveCommHopfAlgProperty_baseChange_iff K
+      (FiniteTypeCommHopfAlgCat.quotient H I).obj]
   exact (linearlyReductiveCommHopfAlgProperty K).prop_iff_of_iso
     (CommHopfAlgCat.quotientBaseChangeIso (K := K) I)
+
+/-- Let `G` be an affine group of finite type over a field `k` of characteristic zero, with
+reductive identity component, and let `N` be the closed subgroup cut out by `I`. Over an
+algebraically closed extension `K` of `k`, the group `N(K)` is a `G_K`-completely reducible subgroup
+of `G(K)` if and only if the identity component of `N` is reductive. -/
+theorem isGCompletelyReducible_baseChange_iff_reductive_identityComponent
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent H))
+    (I : HopfIdeal k H) :
+    (CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.baseChange (K := K) H.obj)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I)
+        (CommAlgCat.of K K)).IsGCompletelyReducible ↔
+      reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent
+        (FiniteTypeCommHopfAlgCat.quotient H I)) := by
+  rw [isGCompletelyReducible_baseChange_iff_linearlyReductive K hH,
+    linearlyReductiveCommHopfAlgProperty_iff_reductive_identityComponent,
+    FiniteTypeCommHopfAlgCat.reductive_identityComponent_baseChange_iff]
 
 end TauCeti.HopfIdeal

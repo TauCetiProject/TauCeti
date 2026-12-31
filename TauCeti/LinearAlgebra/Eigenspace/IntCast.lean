@@ -10,8 +10,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.Noetherian.Basic
-import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-import Mathlib.LinearAlgebra.Lagrange
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.Submodule
 
@@ -29,9 +28,9 @@ The results on decompositions do not assume that `M` is torsion-free. If the eig
 integers decompose a nontrivial `M`, then `R` has characteristic zero: in characteristic `q > 0` the
 eigenspaces at `j` and `j + q` coincide.
 
-Over a field, we say that `f` has integer eigenvalues if the eigenspaces at the integers span `M`.
-This passes to invariant subspaces. The trace of such an `f` is an integer, and in characteristic
-zero the trace of `f ^ 2` is a positive integer unless `f = 0`.
+Over a field, we say that `f` is diagonalizable with integer eigenvalues if the eigenspaces at the
+integers span `M`. The trace of such an `f` is an integer. If moreover the characteristic is zero
+and `M` is finite-dimensional, then the trace of `f ^ 2` is a positive integer unless `f = 0`.
 
 ## Main results
 
@@ -41,13 +40,14 @@ zero the trace of `f ^ 2` is a positive integer unless `f = 0`.
 * `Module.End.subsingleton_of_isInternal_eigenspace_intCast_of_charP_pos` and
   `Module.End.charZero_of_isInternal_eigenspace_intCast`: a nontrivial module that is the internal
   direct sum of the eigenspaces at the integers forces characteristic zero.
-* `Module.End.iSup_eigenspace_intCast_restrict_eq_top`: the restriction to an invariant subspace of
-  an endomorphism with integer eigenvalues has integer eigenvalues.
+* `Module.End.iSup_eigenspace_intCast_ge_eq`: in positive characteristic, the eigenspaces at the
+  integers `m ≥ n` have the same sum as those at all integers.
 * `Module.End.trace_eq_sum_finrank_eigenspace_intCast_mul`: the trace of an endomorphism that is a
   scalar on each eigenspace of `f` at an integer.
-* `Module.End.exists_intCast_eq_trace` and `Module.End.exists_natCast_eq_trace_mul_self`: if `f` has
-  integer eigenvalues, then `tr f` is an integer, and in characteristic zero `tr (f ^ 2)` is a
-  positive integer or `f = 0`.
+* `Module.End.exists_intCast_eq_trace`: if `f` is diagonalizable with integer eigenvalues, then
+  `tr f` is an integer.
+* `Module.End.exists_natCast_eq_trace_mul_self`: if moreover `f ≠ 0`, the space is
+  finite-dimensional and the characteristic is zero, then `tr (f ^ 2)` is a positive integer.
 -/
 
 public section
@@ -87,6 +87,17 @@ theorem charZero_of_isInternal_eigenspace_intCast [Nontrivial M] {f : Module.End
   · exact absurd (subsingleton_of_isInternal_eigenspace_intCast_of_charP_pos hf hq0)
       (not_subsingleton M)
 
+/-- In positive characteristic the filtration by the integer eigenvalues is constant, since the
+eigenspaces at `m` and `m + p` coincide. -/
+theorem iSup_eigenspace_intCast_ge_eq (p : ℕ) [NeZero p] [CharP R p] (f : End R M) (n : ℤ) :
+    ⨆ (m : ℤ) (_ : n ≤ m), f.eigenspace (m : R) = ⨆ m : ℤ, f.eigenspace (m : R) := by
+  refine le_antisymm (iSup₂_le fun m _ ↦ le_iSup (fun m : ℤ ↦ f.eigenspace (m : R)) m)
+    (iSup_le fun m ↦ ?_)
+  have hp : (1 : ℤ) ≤ p := by exact_mod_cast NeZero.one_le
+  refine le_iSup₂_of_le (f := fun (m : ℤ) (_ : n ≤ m) ↦ f.eigenspace (m : R)) (m + p * |n - m|)
+    (by nlinarith [le_abs_self (n - m), abs_nonneg (n - m)]) (le_of_eq ?_)
+  simp
+
 variable [HasUniqueDiv M]
 
 /-- The eigenspaces at the integers of an endomorphism of a module that is torsion-free as an
@@ -111,49 +122,6 @@ section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {f : End K V}
 
-/-- If the eigenspaces of `f` at the integers span the space, then every eigenvalue of `f` is an
-integer. -/
-theorem HasEigenvalue.exists_intCast_eq {μ : K} (hμ : f.HasEigenvalue μ)
-    (hf : ⨆ n : ℤ, f.eigenspace (n : K) = ⊤) : ∃ n : ℤ, (n : K) = μ := by
-  by_contra! H
-  refine hμ (disjoint_self.mp ((f.eigenspaces_iSupIndep μ).mono_right (le_top.trans ?_)))
-  rw [← hf]
-  exact iSup_le fun n ↦
-    le_iSup₂_of_le (f := fun ν (_ : ν ≠ μ) ↦ f.eigenspace ν) (n : K) (H n) le_rfl
-
-/-- If the eigenspaces of `f` at the integers span the space, then those of the restriction of `f`
-to an invariant subspace `W` span `W`: by Lagrange interpolation, the components of a vector of `W`
-in the eigenspaces are the values on it of polynomials in `f`. -/
-theorem iSup_eigenspace_intCast_restrict_eq_top (hf : ⨆ n : ℤ, f.eigenspace (n : K) = ⊤)
-    {W : Submodule K V} (hW : ∀ w ∈ W, f w ∈ W) :
-    ⨆ n : ℤ, eigenspace (f.restrict hW) (n : K) = ⊤ := by
-  classical
-  refine top_le_iff.mp fun w _ ↦ ?_
-  have hw : (w : V) ∈ ⨆ μ, f.eigenspace μ :=
-    (iSup_le fun n : ℤ ↦ le_iSup f.eigenspace (n : K) : _ ≤ _) (hf ▸ Submodule.mem_top)
-  obtain ⟨x, hx, hxw⟩ := (Submodule.mem_iSup_iff_exists_finsupp _ _).mp hw
-  have hxW (μ : K) (hμ : μ ∈ x.support) : x μ ∈ W := by
-    have h : (Lagrange.basis x.support id μ).aeval f (w : V) = x μ := by
-      rw [← hxw, Finsupp.sum, map_sum, Finset.sum_eq_single μ (fun ν hν hνμ ↦ ?_)
-        fun h ↦ (h hμ).elim]
-      · rw [aeval_apply_of_mem_apply_eq_smul (mem_eigenspace_iff.mp (hx μ))]
-        exact (congrArg (· • x μ)
-          (Lagrange.eval_basis_self (v := id) Function.injective_id.injOn hμ)).trans (one_smul ..)
-      · rw [aeval_apply_of_mem_apply_eq_smul (mem_eigenspace_iff.mp (hx ν))]
-        exact (congrArg (· • x ν)
-          (Lagrange.eval_basis_of_ne (v := id) hνμ.symm hν)).trans (zero_smul ..)
-    rw [← h]
-    exact (Lagrange.basis x.support id μ).aeval_apply_smul_mem_of_le_comap w.property f hW
-  have hsum : w = ∑ μ ∈ x.support.attach, (⟨x μ, hxW μ μ.property⟩ : W) := Subtype.ext <| by
-    rw [← hxw, Finsupp.sum, Submodule.coe_sum]
-    exact (Finset.sum_attach x.support x).symm
-  rw [hsum]
-  refine Submodule.sum_mem _ fun ⟨μ, hμ⟩ _ ↦ ?_
-  obtain ⟨n, rfl⟩ := HasEigenvalue.exists_intCast_eq
-    (hasEigenvalue_of_hasEigenvector ⟨hx μ, Finsupp.mem_support_iff.mp hμ⟩) hf
-  exact Submodule.mem_iSup_of_mem n
-    (mem_eigenspace_iff.mpr (Subtype.ext (mem_eigenspace_iff.mp (hx n))))
-
 /-- If the eigenspaces of `f` at the integers span the space, then the trace of `f` is an
 integer. -/
 theorem exists_intCast_eq_trace (hf : ⨆ n : ℤ, f.eigenspace (n : K) = ⊤) :
@@ -169,7 +137,10 @@ theorem exists_intCast_eq_trace (hf : ⨆ n : ℤ, f.eigenspace (n : K) = ⊤) :
       hfin (fun μ x hx ↦ mem_eigenspace_iff.mp hx) fun μ hμ _ ↦ hfin.mem_toFinset.mpr hμ]
     refine RingHom.mem_range.mp (sum_mem (S := (Int.castRingHom K).range) fun μ hμ ↦
       mul_mem (natCast_mem _ _) ?_)
-    exact HasEigenvalue.exists_intCast_eq (hfin.mem_toFinset.mp hμ) hf
+    obtain ⟨v, hv, hv₀⟩ := (Submodule.ne_bot_iff _).mp (hfin.mem_toFinset.mp hμ)
+    obtain ⟨n, -, hn⟩ := exists_ne_bot_and_eq_of_iSup_eq_top hf (fun _ ↦ le_rfl) hv₀
+      (mem_eigenspace_iff.mp hv)
+    exact ⟨n, hn⟩
   · exact ⟨0, by rw [Int.cast_zero, TauCeti.LinearMap.trace_eq_zero_of_not_finite hV,
       LinearMap.zero_apply]⟩
 
@@ -177,17 +148,17 @@ variable [CharZero K] [FiniteDimensional K V]
 
 /-- Suppose that the eigenspaces of `f` at the integers span the space, and that `g` acts on the
 eigenspace of `f` at `n` as the scalar `a n`. Then the trace of `g` is the sum of `dim V_n * a n`
-over any finite set of integers containing the eigenvalues of `f`. -/
+over any finite set containing the eigenvalues `n` of `f` with `a n ≠ 0`. -/
 theorem trace_eq_sum_finrank_eigenspace_intCast_mul (hf : ⨆ n : ℤ, f.eigenspace (n : K) = ⊤)
     {g : End K V} {a : ℤ → K} (hg : ∀ n : ℤ, ∀ x ∈ f.eigenspace (n : K), g x = a n • x)
-    {s : Finset ℤ} (hs : ∀ n : ℤ, f.eigenspace (n : K) ≠ ⊥ → n ∈ s) :
+    {s : Finset ℤ} (hs : ∀ n : ℤ, f.eigenspace (n : K) ≠ ⊥ → a n ≠ 0 → n ∈ s) :
     LinearMap.trace K V g = ∑ n ∈ s, (finrank K (f.eigenspace (n : K)) : K) * a n := by
   classical
   have hind : iSupIndep fun n : ℤ ↦ f.eigenspace (n : K) :=
     f.eigenspaces_iSupIndep.comp Int.cast_injective
   exact LinearMap.trace_eq_sum_finrank_mul_of_isInternal
     (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hind hf)
-    (WellFoundedGT.finite_ne_bot_of_iSupIndep hind) hg fun n hn _ ↦ hs n hn
+    (WellFoundedGT.finite_ne_bot_of_iSupIndep hind) hg hs
 
 /-- If the eigenspaces of `f` at the integers span the space and `f ≠ 0`, then the trace of `f ^ 2`
 is a nonzero natural number: it is the sum of `dim V_n * n ^ 2`. -/
@@ -206,7 +177,7 @@ theorem exists_natCast_eq_trace_mul_self (hf : ⨆ n : ℤ, f.eigenspace (n : K)
       ⟨n, hfin.mem_toFinset.mpr hn, ?_⟩).ne'
     exact Nat.mul_pos (Submodule.one_le_finrank_iff.mpr hn) (pow_pos (Int.natAbs_pos.mpr hn₀) 2)
   · rw [trace_eq_sum_finrank_eigenspace_intCast_mul hf (a := fun n ↦ (n : K) ^ 2)
-      (fun n x hx ↦ ?_) fun n hn ↦ hfin.mem_toFinset.mpr hn]
+      (fun n x hx ↦ ?_) fun n hn _ ↦ hfin.mem_toFinset.mpr hn]
     · push_cast
       refine Finset.sum_congr rfl fun n _ ↦ ?_
       rw [← Int.cast_natCast (R := K) n.natAbs, ← Int.cast_pow, Int.natAbs_sq, Int.cast_pow]

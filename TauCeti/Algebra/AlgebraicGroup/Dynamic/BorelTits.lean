@@ -14,20 +14,20 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Connected.GroupScheme
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
-import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Containment
-import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
+import TauCeti.Algebra.AlgebraicGroup.Borel.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.Stabilizer
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.Hull
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CocharacterLattice
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
-import TauCeti.Algebra.AlgebraicGroup.Solvable.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Connected
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Exponential
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.LocallyNilpotent
 import TauCeti.Algebra.Lie.Faithful
-import TauCeti.Algebra.Lie.Solvable.Derived
+import TauCeti.Algebra.Lie.TraceForm
 import TauCeti.Algebra.Lie.TraceForm.Normalizer
 
 /-!
@@ -52,12 +52,10 @@ automorphisms which are implemented on `V`.
 
 * Let `𝔲` be maximal among the subalgebras of `Lie G` which contain `Lie U`, act nilpotently on `V`
   and are stable under the normalizer of `U`. By
-  `TauCeti.exists_le_mem_iff_forall_mem_normalizer_traceForm_eq_zero` it satisfies `𝔲 = N(𝔲)^⊥` and
-  `N(𝔲) = 𝔲^⊥`.
-* The smallest closed subgroup whose Lie algebra contains `𝔲` is connected, and it is solvable,
-  because it stabilizes every subspace of `V` stable under `𝔲`. So it lies in a Borel subgroup. Let
-  `T` be a maximal torus of this Borel subgroup. A nilpotently acting element of a solvable Lie
-  algebra is orthogonal to the whole algebra, so `Lie T` is orthogonal to `𝔲` and normalizes it.
+  `LinearMap.BilinForm.Nondegenerate.exists_le_mem_iff_forall_mem_normalizer` it satisfies
+  `𝔲 = N(𝔲)^⊥` and `N(𝔲) = 𝔲^⊥`.
+* By `TauCeti.HopfIdeal.exists_splitMaximalTorus_trace_differential_mul_eq_zero` there is a maximal
+  torus `T` of `G⁰` such that `Lie T` is orthogonal to `𝔲`. So `Lie T` normalizes `𝔲`.
 * By `TauCeti.IsCocharacterLattice.exists_le_iSup_eigenspace_forall_mem` there is a cocharacter `λ`
   of `T` such that `𝔲` has positive degree for `λ`, and such that the filtration of `V` by the
   weights of `λ` is stable under the normalizer of `U`. The first property gives `U ⊆ U(λ)`. The
@@ -113,70 +111,6 @@ private theorem lie_eq (d : 𝔤) (v : V) :
 
 variable [IsAlgClosed k] [CharZero k]
 
-/-- Over an algebraically closed field of characteristic zero, a Lie subalgebra acting nilpotently
-on a faithful representation is contained in the Lie algebra of a Borel subgroup. -/
-private theorem exists_isBorelOverAlgClosed_le_lieSubalgebra
-    (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) {U : LieSubalgebra k 𝔤}
-    (hU : ∀ x ∈ U, IsNilpotent (toEnd k 𝔤 V x)) :
-    ∃ B : HopfIdeal k H, HopfIdeal.IsBorelOverAlgClosed k H B ∧
-      U ≤ B.lieSubalgebra (B := k) := by
-  have := hV.finite
-  have : IsFaithful k 𝔤 V :=
-    (LieModule.isFaithful_compLieHom_moduleEnd_iff _).mpr hV.differential_injective
-  let I : HopfIdeal k H := (U : Set 𝔤).algebraicHullHopfIdeal
-  have hconn : geometricallyConnectedCommHopfAlgProperty k
-      (FiniteTypeCommHopfAlgCat.quotient H I).obj :=
-    Set.geometricallyConnected_quotient_algebraicHullHopfIdeal _
-  have hUV : LieModule.IsNilpotent U V :=
-    (isNilpotent_iff_forall' (R := k)).mpr fun u ↦ hU u u.property
-  have hsolv : IsSolvable (I.lieSubalgebra (B := k)) := by
-    refine isSolvable_of_forall_lie_mem_of_isNilpotent (V := V) (U := U) fun W hW d hd w hw ↦ ?_
-    rw [lie_eq]
-    refine (Submodule.mem_lieSubalgebra_stabilizerHopfIdeal_iff W d).mp
-      (HopfIdeal.lieSubalgebra_antitone
-        (Submodule.stabilizerHopfIdeal_le_algebraicHullHopfIdeal_iff.mpr fun u hu w hw ↦ ?_) hd)
-      w hw
-    rw [← lie_eq]
-    exact hW u hu w hw
-  have hI : HopfIdeal.IsBorelCandidate k H I :=
-    .mk (smoothCommHopfAlgProperty_of_charZero k _) hconn
-      ((geometricallySolvablePointsCommHopfAlgProperty_iff_isSolvable_lieAlgebra hconn).mpr
-        ((HopfIdeal.quotientLieEquiv (B := k) I).injective.lieAlgebra_isSolvable))
-  obtain ⟨B, hBI, hB⟩ := HopfIdeal.exists_minimal_isBorelCandidate_le H hI
-  exact ⟨B, (HopfIdeal.isBorelOverAlgClosed_iff k H B).mpr ⟨inferInstance, hB⟩,
-    (Set.subset_lieSubalgebra_algebraicHullHopfIdeal _).trans
-      (HopfIdeal.lieSubalgebra_antitone hBI)⟩
-
-/-- A Lie subalgebra acting nilpotently on a faithful representation is orthogonal, for the trace
-form, to the Lie algebra of some split maximal torus. -/
-private theorem exists_splitMaximalTorus_traceForm_eq_zero
-    (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) {U : LieSubalgebra k 𝔤}
-    (hU : ∀ x ∈ U, IsNilpotent (toEnd k 𝔤 V x)) :
-    ∃ (r : ℕ) (T : SplitMaximalTorus k H.obj r), ∀ u ∈ U, ∀ y,
-      traceForm k 𝔤 V u (BialgHom.cocharacterTangent (X := ULift.{u} (Fin r) →₀ ℤ)
-        T.coordinateMap.hom y) = 0 := by
-  have := hV.finite
-  obtain ⟨B, hB, hUB⟩ := exists_isBorelOverAlgClosed_le_lieSubalgebra hV hU
-  obtain ⟨I, hBI, hI⟩ := hB.exists_isMaximalTorus_ge
-  obtain ⟨T, hT⟩ := hI.exists_splitMaximalTorus
-  refine ⟨_, T, fun u hu y ↦ ?_⟩
-  have hcand := ((HopfIdeal.isBorelOverAlgClosed_iff k H B).mp hB).2.prop
-  have := (geometricallySolvablePointsCommHopfAlgProperty_iff_isSolvable_lieAlgebra
-    hcand.geometricallyConnected).mp hcand.geometricallySolvable
-  have : IsSolvable (B.lieSubalgebra (B := k)) :=
-    (HopfIdeal.quotientLieEquiv (B := k) B).surjective.lieAlgebra_isSolvable
-  have hy : BialgHom.cocharacterTangent (X := ULift.{u} (Fin _) →₀ ℤ) T.coordinateMap.hom y ∈
-      B.lieSubalgebra (B := k) := by
-    have hle : T.definingIdeal.lieSubalgebra (B := k) ≤ B.lieSubalgebra (B := k) :=
-      HopfIdeal.lieSubalgebra_antitone (hBI.trans_eq hT.symm)
-    refine hle ?_
-    rw [T.lieSubalgebra_definingIdeal, BialgHom.cocharacterTangent_apply,
-      BialgHom.cotangentLinearEquiv_tangentVector, LieHom.mem_range]
-    exact ⟨_, derivationCompLieHom_apply _ _⟩
-  -- `Lie B` acts on `V` by restriction, so its trace form is the restriction of that of `Lie G`.
-  have hu' : IsNilpotent (toEnd k (B.lieSubalgebra (B := k)) V ⟨u, hUB hu⟩) := hU u hu
-  exact traceForm_eq_zero_of_isSolvable hu' ⟨_, hy⟩
-
 /-- Let `G` be connected reductive and let `V` be a faithful representation. For a set `A` of
 automorphisms of `Lie G` implemented on `V`, and a nilpotently acting subalgebra `U` stable under
 `A`, there is a cocharacter `λ` of `G` such that `U` is contained in `Lie U(λ)`, and such that every
@@ -206,12 +140,16 @@ private theorem exists_cocharacter_le_lieSubalgebra_unipotentDefiningHopfIdeal
     obtain ⟨r, ⟨T⟩⟩ := SplitMaximalTorus.exists_nonempty_of_isAlgClosed (k := k) (H := H.obj)
     exact (T.isCocharacterLattice_cocharacterTangent hH).nondegenerate_traceForm (hsup T)
   simp only [← lie_eq] at hA ⊢
-  obtain ⟨U', hUU', hU', hAU', h₁, h₂⟩ :=
-    exists_le_mem_iff_forall_mem_normalizer_traceForm_eq_zero hB hA (by rwa [toEnd_eq]) hAU
-  obtain ⟨r, T, hT⟩ := exists_splitMaximalTorus_traceForm_eq_zero hV hU'
+  obtain ⟨U', hUU', hU', hAU', h₁, h₂⟩ := hB.exists_le_mem_iff_forall_mem_normalizer
+    (fun φ hφ ↦ let ⟨g, hg⟩ := hA φ hφ; g.traceForm_apply_apply_of_forall_lie_eq hg)
+    (by rwa [toEnd_eq]) hAU
+  rw [toEnd_eq] at hU'
+  obtain ⟨r, T, hT⟩ := HopfIdeal.exists_splitMaximalTorus_trace_differential_mul_eq_zero hV hU'
   obtain ⟨y, hy, hg⟩ :=
     (T.isCocharacterLattice_cocharacterTangent hH).exists_le_iSup_eigenspace_forall_mem (hsup T)
-      (fun y ↦ (h₂ _).mpr fun u hu ↦ by rw [traceForm_comm]; exact hT u hu y) h₁
+      (fun y ↦ (h₂ _).mpr fun u hu ↦ by
+        rw [traceForm_comm, traceForm_apply_apply, toEnd_eq]
+        exact hT u hu y) h₁
   let l := BialgHom.cocharacter (X := Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) T.coordinateMap.hom
     (AddMonoidHom.toMultiplicative y.toAddMonoidHom)
   have hl (n : ℤ) : l.weightFiltration V n = ⨆ (m : ℤ) (_ : n ≤ m), (toEnd k 𝔤 V
@@ -226,32 +164,6 @@ private theorem exists_cocharacter_le_lieSubalgebra_unipotentDefiningHopfIdeal
     exact hy hx
   · rw [hl] at hv ⊢
     exact hg φ g hφg (hAU' φ hφ) n v hv
-
-variable (H) in
-omit [IsAlgClosed k] [CharZero k] in
-/-- The Lie algebra of the identity component is that of the group. -/
-private noncomputable def identityComponentLieEquiv :
-    Derivation k (FiniteTypeCommHopfAlgCat.identityComponent H) (Bialgebra.CounitAlgebra k
-      (FiniteTypeCommHopfAlgCat.identityComponent H) k) ≃ₗ⁅k⁆ 𝔤 :=
-  LieEquiv.ofBijective (derivationCompLieHom (B := k)
-      (CommHopfAlgCat.mkQuotient H.obj HopfAlgebra.identityComponentHopfIdeal).hom) <| by
-    rw [HopfIdeal.derivationCompLieHom_mkQuotient]
-    refine ⟨HopfIdeal.quotientLieHom_injective _, LieHom.range_eq_top _ |>.mp ?_⟩
-    rw [← HopfIdeal.lieSubalgebra_eq_range]
-    exact HopfIdeal.lieSubalgebra_identityComponentHopfIdeal_eq_top
-
-omit [IsAlgClosed k] [CharZero k] in
-/-- The adjoint action of a rational point normalizing a closed subgroup preserves the Lie algebra
-of this subgroup. -/
-private theorem adDerivationLieEquiv_mem_lieSubalgebra {I : HopfIdeal k H}
-    {g : WithConv (H →ₐ[k] k)} (hg : I.conjugate g = I) {x : 𝔤}
-    (hx : x ∈ I.lieSubalgebra (B := k)) :
-    Derivation.adDerivationLieEquiv k ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k).symm g) x ∈
-      I.lieSubalgebra (B := k) := by
-  simpa only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply,
-    ← Derivation.adDerivationLieEquiv_pointInCounitAlgebra,
-    Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm] using
-    HopfIdeal.adjointRepresentation_apply_mem_lieSubalgebra hg.ge hx
 
 omit [IsAlgClosed k] [CharZero k] in
 /-- The action of a rational point of `G` on `V`, as a linear automorphism. -/
@@ -282,8 +194,8 @@ theorem exists_unipotentDefiningHopfIdeal_le_forall_mem_parabolic
   let q : H →ₐc[k] E :=
     (CommHopfAlgCat.mkQuotient H.obj HopfAlgebra.identityComponentHopfIdeal).hom
   have hq : Function.Surjective q := CommHopfAlgCat.mkQuotient_surjective _ _
-  let e := identityComponentLieEquiv H
-  have he (x) : e x = derivationComp (B := k) q x := derivationCompLieHom_apply _ _
+  let e := H.identityComponentLieEquiv
+  have he (x) : e x = derivationComp (B := k) q x := H.identityComponentLieEquiv_apply x
   let _ : Comodule k E V := Comodule.Corestrict q.toCoalgHom
   have hVE : Comodule.IsFaithful (k := k) (H := E) (V := V) :=
     Comodule.isFaithful_corestrict_of_surjective q hq hV
@@ -297,7 +209,7 @@ theorem exists_unipotentDefiningHopfIdeal_le_forall_mem_parabolic
   have hAd (g x) (v : V) : Comodule.differential (R := k) (H := E) (M := V)
       (((e.trans (Ad g)).trans e.symm) x) (ρ g v) =
         ρ g (Comodule.differential (R := k) (H := E) (M := V) x v) := by
-    rw [hdiff, hdiff, hρ, hρ, LieEquiv.trans_apply, LieEquiv.trans_apply, LieEquiv.apply_symm_apply,
+    simp only [hdiff, hρ, LieEquiv.trans_apply, LieEquiv.apply_symm_apply, Ad,
       Derivation.adDerivationLieEquiv_apply]
     exact (LinearMap.congr_fun (Comodule.basePointsRepresentation_mul_differential g (e x)) v).symm
   let U := (I.lieSubalgebra (B := k)).comap e.toLieHom
@@ -308,13 +220,13 @@ theorem exists_unipotentDefiningHopfIdeal_le_forall_mem_parabolic
     (by rintro _ ⟨g, -, rfl⟩; exact ⟨ρ g, hAd g⟩)
     (fun x hx ↦ by
       rw [hdiff]
-      exact HopfIdeal.isNilpotent_differential_of_mem_lieSubalgebra
-        ((smoothUnipotentCommHopfAlgProperty.iff_smooth_and_forall_isUnipotentPoint k).mp hunip).2
+      exact unipotentCommHopfAlgProperty.isNilpotent_differential_of_mem_lieSubalgebra
+        ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp hunip).2
         V ((hU x).mp hx))
     (by
       rintro _ ⟨g, hg, rfl⟩ x hx
       rw [hU, LieEquiv.trans_apply, LieEquiv.trans_apply, LieEquiv.apply_symm_apply]
-      exact adDerivationLieEquiv_mem_lieSubalgebra hg ((hU x).mp hx))
+      exact HopfIdeal.adDerivationLieEquiv_mem_lieSubalgebra hg.ge ((hU x).mp hx))
   refine ⟨l.comp q, HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected
     hunip.geometricallyConnected fun x hx ↦ ?_, fun g hg ↦ ?_⟩
   · have hx' := hl ((hU (e.symm x)).mpr (by rwa [e.apply_symm_apply]))

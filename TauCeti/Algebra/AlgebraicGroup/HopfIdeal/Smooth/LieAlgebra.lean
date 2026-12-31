@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
+public import TauCeti.Algebra.AlgebraicGroup.Connected.GroupScheme
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
@@ -34,6 +35,8 @@ Lie algebra are therefore equal.
 
 * `TauCeti.HopfIdeal.lieSubalgebra_identityComponentHopfIdeal_eq_top`: the identity component
   has the same Lie algebra as the group.
+* `TauCeti.FiniteTypeCommHopfAlgCat.identityComponentLieEquiv`: the isomorphism from the Lie algebra
+  of the identity component to that of the group, the differential of the inclusion.
 * `CommHopfAlgCat.Hom.range_derivationCompLieHom_comp_mkQuotient_identityComponent`: a
   homomorphism and its restriction to the identity component have the same image on Lie algebras.
 * `TauCeti.HopfIdeal.eq_bot_of_lieSubalgebra_eq_top`: a smooth closed subgroup of a
@@ -87,6 +90,38 @@ theorem lieSubalgebra_identityComponentHopfIdeal_eq_top :
   rintro x rfl
   have he : IsIdempotentElem e := PrimeSpectrum.isIdempotentElem_connectedComponentIdempotent _
   rw [map_sub, d.map_one_eq_zero, d.apply_eq_zero_of_isIdempotentElem he, sub_zero]
+
+variable (H) in
+/-- **The Lie algebra of the identity component is that of the group**: the differential of the
+inclusion of the identity component is an isomorphism. -/
+noncomputable def _root_.TauCeti.FiniteTypeCommHopfAlgCat.identityComponentLieEquiv :
+    Derivation k (FiniteTypeCommHopfAlgCat.identityComponent H) (Bialgebra.CounitAlgebra k
+      (FiniteTypeCommHopfAlgCat.identityComponent H) k) ≃ₗ⁅k⁆
+        Derivation k H (Bialgebra.CounitAlgebra k H k) :=
+  LieEquiv.ofBijective (derivationCompLieHom (B := k)
+      (CommHopfAlgCat.mkQuotient H.obj HopfAlgebra.identityComponentHopfIdeal).hom) <| by
+    rw [derivationCompLieHom_mkQuotient]
+    refine ⟨quotientLieHom_injective _, LieHom.range_eq_top _ |>.mp ?_⟩
+    rw [← lieSubalgebra_eq_range]
+    exact lieSubalgebra_identityComponentHopfIdeal_eq_top
+
+@[simp]
+theorem _root_.TauCeti.FiniteTypeCommHopfAlgCat.identityComponentLieEquiv_apply
+    (d : Derivation k (FiniteTypeCommHopfAlgCat.identityComponent H) (Bialgebra.CounitAlgebra k
+      (FiniteTypeCommHopfAlgCat.identityComponent H) k)) :
+    H.identityComponentLieEquiv d = derivationComp (B := k) (Bialgebra.Quotient.mkBialgHom
+      (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal) d :=
+  derivationCompLieHom_apply _ _
+
+/-- The inclusion of the identity component sends the tangent vector attached to `d` back to
+`d`. -/
+@[simp]
+theorem _root_.TauCeti.FiniteTypeCommHopfAlgCat.derivationComp_identityComponentLieEquiv_symm
+    (d : Derivation k H (Bialgebra.CounitAlgebra k H k)) :
+    derivationComp (B := k) (Bialgebra.Quotient.mkBialgHom
+      (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal)
+        (H.identityComponentLieEquiv.symm d) = d := by
+  rw [← FiniteTypeCommHopfAlgCat.identityComponentLieEquiv_apply, LieEquiv.apply_symm_apply]
 
 /-- A homomorphism from an affine group of finite type over a field and its restriction to the
 identity component have the same image on Lie algebras. -/

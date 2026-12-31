@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Abelian
 import Mathlib.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # The faithfulness dictionary for Lie representations
@@ -252,14 +253,8 @@ theorem finite_of_isFaithful (R L M : Type*) [CommRing R] [IsNoetherianRing R] [
 theorem isNilpotent_ad_of_isNilpotent_toEnd {R L : Type*} (M : Type*) [CommRing R] [LieRing L]
     [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
     [IsFaithful R L M] {x : L} (hx : IsNilpotent (toEnd R L M x)) :
-    IsNilpotent (LieAlgebra.ad R L x) := by
-  obtain ⟨n, hn⟩ := LieAlgebra.ad_nilpotent_of_nilpotent (R := R) hx
-  refine ⟨n, LinearMap.ext fun y ↦ IsFaithful.injective_toEnd (R := R) (M := M) ?_⟩
-  have h := Module.End.commute_pow_left_of_commute (f := (toEnd R L M : L →ₗ[R] Module.End R M))
-    (g := LieAlgebra.ad R L x) (g₂ := LieAlgebra.ad R (Module.End R M) (toEnd R L M x))
-    (LinearMap.ext fun y ↦ (LieHom.map_lie (toEnd R L M) x y).symm) n
-  rw [hn, LinearMap.zero_comp] at h
-  rw [LinearMap.zero_apply, map_zero]
-  exact (LinearMap.congr_fun h y).symm
+    IsNilpotent (LieAlgebra.ad R L x) :=
+  (toEnd R L M).isNilpotent_ad_of_injective IsFaithful.injective_toEnd
+    (LieAlgebra.ad_nilpotent_of_nilpotent hx)
 
 end LieModule

@@ -5,44 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
-public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 public import TauCeti.Algebra.Lie.TraceForm.CocharacterLattice
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
 # The cocharacter lattice in the Lie algebra of a reductive group
 
-Let `π : D(X) → G` be a homomorphism from the diagonalizable group with character group `X` to an
-affine group `G`. A homomorphism `y : X → ℤ` defines the cocharacter `λ_y` of `G`, the composite of
-`π` with the cocharacter `𝔾ₘ → D(X)` dual to `y`. This file studies its derivative at `1`, an
-element of the Lie algebra of `G` which is additive in `y`.
-
-On every representation of `G` the derivative of `λ_y` is diagonalizable with integer eigenvalues,
-and its eigenspace at `n` is the space of vectors of weight `n` for `λ_y`. If `G` is connected
-reductive and `D(X)` is a split maximal torus, then these elements form a cocharacter lattice of
-`Lie G` in the sense of `TauCeti.IsCocharacterLattice`.
-
-## Main definitions
-
-* `BialgHom.cocharacterTangent`: the derivative of `λ_y`, as an additive map of `y`.
+Let `G` be a connected reductive group over a field of characteristic zero, and let `T` be a split
+maximal torus of `G`. The derivatives at `1` of the cocharacters of `T`
+(`BialgHom.cocharacterTangent`) form a cocharacter lattice of `Lie G` in the sense of
+`TauCeti.IsCocharacterLattice`. Over a field of characteristic `p` this fails if `T ≠ 1`, since the
+derivative of the `p`-th power of a cocharacter is zero.
 
 ## Main results
 
-* `BialgHom.cocharacterTangent_eq_derivationComp`: it is the differential of the cocharacter `λ_y`
-  at the unit tangent vector of `𝔾ₘ`.
-* `BialgHom.cocharacterWeightSpace_eq_eigenspace_cocharacterTangent` and
-  `BialgHom.iSup_eigenspace_cocharacterTangent`: the weight spaces of `λ_y` on a representation are
-  the eigenspaces of its derivative at the integers, and they span.
-* `BialgHom.range_tangentVector_le_span`: these derivatives span the tangent vectors of `D(X)`, if
-  `X` is finitely generated and free.
 * `TauCeti.SplitMaximalTorus.isCocharacterLattice_cocharacterTangent`: the cocharacter lattice of a
-  split maximal torus of a reductive group in characteristic zero.
+  split maximal torus of a connected reductive group in characteristic zero.
 
 ## References
 
@@ -51,84 +33,7 @@ reductive and `D(X)` is a split maximal torus, then these elements form a cochar
 
 public section
 
-open LieAlgebra Module TauCeti
-
-namespace BialgHom
-
-variable {k H X : Type*} [Field k] [CommRing H] [Bialgebra k H] [AddCommGroup X]
-  (π : H →ₐc[k] MonoidAlgebra k (Multiplicative X))
-
-/-- The derivative at `1` of the cocharacter of `G` attached to a homomorphism `π : D(X) → G` and an
-additive map `y : X → ℤ`, as an additive map of `y`. -/
-noncomputable def cocharacterTangent :
-    Dual ℤ X →+ Derivation k H (Bialgebra.CounitAlgebra k H k) :=
-  ((Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap ∘ₗ
-    tangentVector π).toAddMonoidHom.comp
-      (LinearMap.compRight ℤ (Algebra.linearMap ℤ k)).toAddMonoidHom
-
-/-- The derivative of the cocharacter attached to `y` is the tangent vector of `π : D(X) → G` which
-differentiates the character `x` to `y x`. -/
-theorem cocharacterTangent_apply (y : Dual ℤ X) :
-    cocharacterTangent π y =
-      Derivation.cotangentLinearEquiv (B := k) (tangentVector π (Algebra.linearMap ℤ k ∘ₗ y)) :=
-  (rfl)
-
-/-- `cocharacterTangent π y` is the differential of the cocharacter attached to `y`, at the unit
-tangent vector of `𝔾ₘ`. -/
-theorem cocharacterTangent_eq_derivationComp (y : Dual ℤ X) :
-    cocharacterTangent π y =
-      derivationComp (B := k) (π.cocharacter (AddMonoidHom.toMultiplicative y.toAddMonoidHom))
-        ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1) := by
-  rw [cocharacterTangent_apply, cotangentLinearEquiv_tangentVector, ← cocharacter_id_comp,
-    derivationComp_comp, LinearMap.comp_apply]
-  congr 1
-  rw [LinearEquiv.symm_apply_eq]
-  ext x
-  rw [DiagonalizableGroup.tangentLinearEquiv_apply, algEquivSelf_derivationComp_apply,
-    coe_toAlgHom, cocharacter_id_single, ← LaurentPolynomial.T,
-    MultiplicativeGroup.tangentLinearEquiv_symm_apply_T, zsmul_one]
-  rfl
-
-/-- The tangent vectors of `π : D(X) → G` are spanned by the derivatives of the cocharacters, if `X`
-is a finitely generated free group. -/
-theorem range_tangentVector_le_span [Module.Free ℤ X] [Module.Finite ℤ X] :
-    LinearMap.range (tangentVector π) ≤ Submodule.span k
-      (Set.range fun y : Dual ℤ X ↦ tangentVector π (Algebra.linearMap ℤ k ∘ₗ y)) := by
-  rintro _ ⟨c, rfl⟩
-  let b := Free.chooseBasis ℤ X
-  have hc : c = ∑ i, c (b i) • (Algebra.linearMap ℤ k ∘ₗ b.coord i) := b.ext fun j ↦ by
-    simp [Finsupp.single_apply, apply_ite]
-  rw [hc, map_sum]
-  exact Submodule.sum_mem _ fun i _ ↦ by
-    rw [map_smul]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨b.coord i, rfl⟩)
-
-variable (V : Type*) [AddCommGroup V] [Module k V] [Comodule k H V]
-
-/-- The weight spaces on a representation of the cocharacter attached to `y` are the eigenspaces of
-its derivative at the integers. -/
-theorem cocharacterWeightSpace_eq_eigenspace_cocharacterTangent [CharZero k] (y : Dual ℤ X)
-    (n : ℤ) :
-    (π.cocharacter (AddMonoidHom.toMultiplicative y.toAddMonoidHom)).cocharacterWeightSpace V n =
-      (Comodule.differential (R := k) (H := H) (M := V) (cocharacterTangent π y)).eigenspace
-        (n : k) := by
-  rw [cocharacterWeightSpace_eq_eigenspace, cocharacterTangent_eq_derivationComp]
-
-/-- The derivative of a cocharacter acts on every representation with integer eigenvalues. -/
-theorem iSup_eigenspace_cocharacterTangent (y : Dual ℤ X) :
-    ⨆ n : ℤ, (Comodule.differential (R := k) (H := H) (M := V)
-      (cocharacterTangent π y)).eigenspace (n : k) = ⊤ := by
-  classical
-  refine top_le_iff.mp ((DiagonalizableGroup.isInternal_weightSpace V
-    π.toCoalgHom).submodule_iSup_eq_top.ge.trans (iSup_le fun x ↦ le_iSup_of_le (y x.toAdd) ?_))
-  intro v hv
-  obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
-  rw [cocharacterTangent_apply, cotangentLinearEquiv_tangentVector, End.mem_eigenspace_iff,
-    DiagonalizableGroup.differential_of_mem_weightSpace V π _ hv,
-    DiagonalizableGroup.algEquivSelf_tangentLinearEquiv_symm_single]
-  simp
-
-end BialgHom
+open LieAlgebra Module
 
 namespace TauCeti.SplitMaximalTorus
 
@@ -167,8 +72,9 @@ theorem isCocharacterLattice_cocharacterTangent
     exact AddMonoidHom.ext fun y ↦ (BialgHom.cocharacterTangent_apply π y).trans
       (Derivation.cotangentDualLieEquiv_apply _).symm
   exact {
-    injective := fun y y' h ↦ LinearMap.ext fun x ↦ Int.cast_injective (α := k)
-      (LinearMap.congr_fun (BialgHom.tangentVector_injective π T.surjective h) x)
+    injective := fun y y' h ↦ BialgHom.cocharacterTangent_injective π T.surjective <| by
+      rw [BialgHom.cocharacterTangent_apply, BialgHom.cocharacterTangent_apply]
+      exact congrArg _ h
     lie_eq_zero := fun y y' ↦ BialgHom.lie_tangentVector_tangentVector π _ _
     iSup_eigenspace_ad := fun y ↦ top_le_iff.mp <| htop ▸ iSup_le fun x ↦
       (hW x).trans ((iInf_le _ y).trans (le_iSup (fun n : ℤ ↦ (ad k _ (d y)).eigenspace (n : k)) _))

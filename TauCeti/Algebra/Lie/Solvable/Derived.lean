@@ -23,9 +23,10 @@ for controlling images of derivations by adjoining a derivation as a new Lie alg
 In the other direction, over any base ring, a Lie algebra acting faithfully on `V` which stabilizes
 every submodule stable under some nilpotently acting Lie algebra is solvable.
 
-An element `x` of a solvable Lie algebra which acts nilpotently on a representation spans, together
-with the derived algebra, an ideal acting nilpotently. Hence `x` is orthogonal to the whole Lie
-algebra for the trace form.
+Let `x` be an element of a solvable Lie algebra over a field of characteristic zero which acts
+nilpotently on a finite-dimensional representation. Together with the derived algebra it spans an
+ideal acting nilpotently. Hence `x` is orthogonal to the whole Lie algebra for the trace form. On an
+infinite-dimensional representation the trace form vanishes, because traces are zero by convention.
 
 The first statement is the case of the top ideal in
 `LieIdeal.isNilpotent_toEnd_of_mem_lie_solvable`.
@@ -37,8 +38,8 @@ The first statement is the case of the top ideal in
 * `TauCeti.derivedSeries_le_nilradical_of_isSolvable`: it is contained in the nilradical.
 * `TauCeti.isSolvable_of_forall_lie_mem_of_isNilpotent`: a Lie algebra stabilizing every submodule
   stable under a nilpotently acting one is solvable.
-* `TauCeti.traceForm_eq_zero_of_isSolvable`: an element acting nilpotently is orthogonal to a
-  solvable Lie algebra for the trace form.
+* `IsNilpotent.traceForm_eq_zero_of_isSolvable`: in characteristic zero, an element acting
+  nilpotently is orthogonal to a solvable Lie algebra for the trace form.
 
 ## References
 
@@ -122,8 +123,7 @@ theorem isSolvable_of_forall_lie_mem_of_isNilpotent {R L V : Type*} [CommRing R]
       obtain ⟨α, w₁, hw₁, ha⟩ := hsc i a hw
       obtain ⟨β, w₂, hw₂, hb⟩ := hsc i b hw
       have : ⁅⁅a, b⁆, w⁆ = (β • w₁ + ⁅a, w₂⁆) - (α • w₂ + ⁅b, w₁⁆) := by
-        rw [lie_lie, hb, ha, lie_add, lie_add, lie_smul, lie_smul, ha, hb, smul_add, smul_add,
-          smul_comm α β w]
+        simp only [lie_lie, ha, hb, lie_add, lie_smul, smul_add, smul_comm α β w]
         abel
       rw [this]
       exact sub_mem (add_mem (Submodule.smul_mem _ _ hw₁) (hWM _ a hw₂))
@@ -140,10 +140,12 @@ theorem isSolvable_of_forall_lie_mem_of_isNilpotent {R L V : Type*} [CommRing R]
   simpa [W, hn] using this
 
 /-- **A nilpotently acting element of a solvable Lie algebra is orthogonal to the whole algebra**
-for the trace form of a representation in characteristic zero: together with the derived algebra it
-spans an ideal acting nilpotently. -/
-theorem traceForm_eq_zero_of_isSolvable [IsSolvable L] {M : Type*} [AddCommGroup M] [Module K M]
-    [LieRingModule L M] [LieModule K L M] {x : L} (hx : IsNilpotent (toEnd K L M x)) (y : L) :
+for the trace form of a representation in characteristic zero. If the representation is
+finite-dimensional, the element spans together with the derived algebra an ideal acting nilpotently.
+Otherwise all traces are zero by convention. -/
+theorem _root_.IsNilpotent.traceForm_eq_zero_of_isSolvable [IsSolvable L] {M : Type*}
+    [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] {x : L}
+    (hx : IsNilpotent (toEnd K L M x)) (y : L) :
     traceForm K L M x y = 0 := by
   by_cases hM : Module.Finite K M; swap
   · rw [traceForm_apply_apply, LinearMap.trace_eq_zero_of_not_finite hM, LinearMap.zero_apply]
