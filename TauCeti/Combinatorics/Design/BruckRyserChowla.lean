@@ -153,9 +153,9 @@ private theorem add_eq_add_of_mod_four_eq_three {M : Type*} [AddCommMonoid M]
     _ = v • a + (a + d) := by rw [hb]; abel
 
 /-- The last step of the odd case: for `v ≠ 0`, if `X² - m Y² = ε v`, then `x² = m y² + ε ℓ z²` has
-a rational solution with `z = 1`. Here `m = k - ℓ` and `k² - m = ℓ v`, so this is the product of two
-values `X² - m Y²` and `k² - m · 1²` of the norm form of the algebra `ℚ[T]/(T² - m)`, divided by
-`v²`. -/
+a nonzero rational solution. Here `m = k - ℓ` and `k² - m = ℓ v`, and the solution comes from the
+product of the values `X² - m Y²` and `k² - m · 1²` of the norm form of the algebra
+`ℚ[T]/(T² - m)`, divided by `v²`. -/
 private theorem exists_brc_solution_of_sq_sub_mul_sq {k ℓ v ε X Y : ℚ} (hv : v ≠ 0)
     (hrel : k ^ 2 - (k - ℓ) = ℓ * v) (h : X ^ 2 - (k - ℓ) * Y ^ 2 = ε * v) :
     ∃ x y z : ℚ, ¬(x = 0 ∧ y = 0 ∧ z = 0) ∧ x ^ 2 = (k - ℓ) * y ^ 2 + ε * ℓ * z ^ 2 := by
