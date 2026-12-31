@@ -99,7 +99,7 @@ theorem heckeIdeal_eq_span_e_last (hn : 2 ≤ n) :
 /-- The class of a cap-cup in the quotient by `heckeIdeal` is zero. -/
 @[simp]
 theorem mk_e_eq_zero (i : Fin (n - 1)) :
-    (heckeIdeal S n).ringCon.mkₐ S (e i) = 0 := by
+    ((e i : BMWAlgebra S n) : (heckeIdeal S n).ringCon.Quotient) = 0 := by
   have : (heckeIdeal S n).ringCon.mk' (e i) = 0 := by
     rw [← mem_ker, ker_ringCon_mk']
     exact e_mem_heckeIdeal i
@@ -221,7 +221,8 @@ def quotientToHecke (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑
 @[simp]
 theorem quotientToHecke_mk (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹)
     (x : BMWAlgebra S n) :
-    quotientToHecke q hz ((heckeIdeal S n).ringCon.mkₐ S x) = toHecke q hz x :=
+    quotientToHecke q hz ((x : BMWAlgebra S n) : (heckeIdeal S n).ringCon.Quotient) =
+      toHecke q hz x :=
   RingCon.liftₐ_mk _ _ _ x
 
 /-- **The quotient of `BW_n(S)` by the ideal of cap-cups is the type-A Hecke algebra.** -/
@@ -242,7 +243,8 @@ def quotientHeckeIdealEquiv
 @[simp]
 theorem quotientHeckeIdealEquiv_mk
     (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) (x : BMWAlgebra S n) :
-    quotientHeckeIdealEquiv q hz ((heckeIdeal S n).ringCon.mkₐ S x) = toHecke q hz x :=
+    quotientHeckeIdealEquiv q hz ((x : BMWAlgebra S n) : (heckeIdeal S n).ringCon.Quotient) =
+      toHecke q hz x :=
   quotientToHecke_mk q hz x
 
 /-- The inverse isomorphism sends each Hecke generator to the class of the corresponding
