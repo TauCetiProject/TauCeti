@@ -452,7 +452,7 @@ end Linear
 open Classical in
 /-- Left multiplication by the sum of the identities in `s` keeps the rows indexed by `s`
 and zeros the other rows. -/
-theorem sum_single_id_mul_apply (s : Finset C) (a : CategoryAlgebra C) (x y : C) :
+theorem sum_single_id_mul_apply (a : CategoryAlgebra C) (s : Finset C) (x y : C) :
     ((∑ z ∈ s, single z z (𝟙 z)) * a) (x, y) = if x ∈ s then a (x, y) else 0 := by
   rw [Finset.sum_mul, finsetSum_apply, Finset.sum_eq_ite x]
   · simp
