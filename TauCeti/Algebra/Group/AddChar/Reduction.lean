@@ -21,7 +21,8 @@ of a non-archimedean local field modulo a uniformiser. An additive character `ψ
 conductor `O`, that is, trivial on `t O` exactly when `t ∈ O`, induces the additive character
 `π x ↦ ψ (ϖ⁻¹ x)` of `R`, and this character is primitive.
 
-* `TauCeti.exists_addChar_apply_eq`: the reduced additive character exists if `ψ` is trivial on `O`.
+* `TauCeti.exists_addChar_apply_eq`: the reduced additive character exists if `ψ` is trivial on `O`,
+  also for a ring homomorphism into `F` in place of the inclusion of `O`.
 * `TauCeti.exists_isPrimitive_addChar_apply_eq`: the reduced additive character exists and is
   primitive.
 * `AddChar.natCast_card_residueField_ne_zero`: if an additive character is trivial on a local ring
@@ -33,22 +34,26 @@ public section
 
 namespace TauCeti
 
-variable {F R : Type*} [CommRing F] [CommRing R] {O : Subring F} {ϖ : Fˣ} {π : O →+* R}
-
-/-- Let `ψ` be an additive character of `F` that is trivial on `O`. Then `π x ↦ ψ (ϖ⁻¹ x)` is a
-well-defined additive character of `R = O / ϖ O`. -/
-theorem exists_addChar_apply_eq {M : Type*} [CommMonoid M] (hϖ : (ϖ : F) ∈ O)
-    (hπ : Function.Surjective π) (hker : RingHom.ker π = Ideal.span {⟨ϖ, hϖ⟩})
-    {ψ : AddChar F M} (hψ : ∀ x ∈ O, ψ x = 1) :
-    ∃ φ : AddChar R M, ∀ x : O, φ (π x) = ψ (((ϖ⁻¹ : Fˣ) : F) * x) := by
-  -- `x ↦ ψ (ϖ⁻¹ x)` on `O` is trivial on the kernel of `π`, so it factors through `π`
-  let ψO := (ψ.mulShift ((ϖ⁻¹ : Fˣ) : F)).compAddMonoidHom O.subtype.toAddMonoidHom
-  have hle : π.toAddMonoidHom.ker ≤ (AddChar.toAddMonoidHomEquiv ψO).ker := fun x hx ↦ by
-    simpa [ψO] using hψ _ ((map_eq_zero_iff_inv_mul_mem hϖ hker x).mp hx)
+/-- Let `f : A →+* F` be a ring homomorphism that sends `a` to the unit `ϖ`, and let `π : A →+* R`
+be a surjection whose kernel is contained in `(a)`. If the additive character `ψ` of `F` is trivial
+on the image of `f`, then `π x ↦ ψ (ϖ⁻¹ f(x))` is a well-defined additive character of `R`. For the
+inclusion `f` of a subring `O` and `R = O / ϖ O` this is the character `π x ↦ ψ (ϖ⁻¹ x)`. -/
+theorem exists_addChar_apply_eq {A F R M : Type*} [CommRing A] [Ring F] [Ring R] [Monoid M]
+    (f : A →+* F) {a : A} {ϖ : Fˣ} (ha : f a = ϖ) {π : A →+* R} (hπ : Function.Surjective π)
+    (hker : RingHom.ker π ≤ Ideal.span {a}) {ψ : AddChar F M} (hψ : ∀ x, ψ (f x) = 1) :
+    ∃ φ : AddChar R M, ∀ x, φ (π x) = ψ (((ϖ⁻¹ : Fˣ) : F) * f x) := by
+  -- `x ↦ ψ (ϖ⁻¹ f(x))` is trivial on the kernel of `π`, so it factors through `π`
+  let ψA := ψ.compAddMonoidHom ((AddMonoidHom.mulLeft ((ϖ⁻¹ : Fˣ) : F)).comp f.toAddMonoidHom)
+  have hle : π.toAddMonoidHom.ker ≤ (AddChar.toAddMonoidHomEquiv ψA).ker := fun x hx ↦ by
+    have hx' : x ∈ RingHom.ker π := by simpa using hx
+    obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton.1 (hker hx')
+    simpa [ψA, ha] using hψ y
   obtain ⟨φ, hφ, -⟩ := (AddMonoidHom.existsUnique_comp_eq_iff_ker_le
-    (AddChar.toAddMonoidHomEquiv ψO) π.toAddMonoidHom hπ).2 hle
+    (AddChar.toAddMonoidHomEquiv ψA) π.toAddMonoidHom hπ).2 hle
   refine ⟨AddChar.toAddMonoidHomEquiv.symm φ, fun x ↦ ?_⟩
-  simpa [ψO] using congr_arg Additive.toMul (DFunLike.congr_fun hφ x)
+  simpa [ψA] using congr_arg Additive.toMul (DFunLike.congr_fun hφ x)
+
+variable {F R : Type*} [CommRing F] [CommRing R] {O : Subring F} {ϖ : Fˣ} {π : O →+* R}
 
 /-- **The reduced additive character.** Let `ψ` be an additive character of `F` with conductor
 `O`, that is, trivial on `t O` exactly when `t ∈ O`. Then `π x ↦ ψ (ϖ⁻¹ x)` is a well-defined
@@ -58,8 +63,8 @@ theorem exists_isPrimitive_addChar_apply_eq {M : Type*} [CommMonoid M] (hϖ : (�
     {ψ : AddChar F M} (hψ : ∀ t : F, (∀ x ∈ O, ψ (t * x) = 1) ↔ t ∈ O) :
     ∃ φ : AddChar R M, φ.IsPrimitive ∧ ∀ x : O, φ (π x) = ψ (((ϖ⁻¹ : Fˣ) : F) * x) := by
   have hzero := map_eq_zero_iff_inv_mul_mem hϖ hker
-  obtain ⟨φ, hs⟩ := exists_addChar_apply_eq hϖ hπ hker fun x hx ↦ by
-    simpa using (hψ 1).mpr O.one_mem x hx
+  obtain ⟨φ, hs⟩ := exists_addChar_apply_eq O.subtype (a := ⟨ϖ, hϖ⟩) (O.subtype_apply _) hπ hker.le
+    fun x ↦ by simpa using (hψ 1).mpr O.one_mem x x.property
   refine ⟨φ, fun a ha h ↦ ?_, hs⟩
   obtain ⟨x, rfl⟩ := hπ a
   -- `ϖ⁻¹ x ∉ O`, so `ψ (ϖ⁻¹ x y) ≠ 1` for some `y ∈ O`
@@ -88,22 +93,10 @@ theorem AddChar.natCast_card_residueField_ne_zero {R K S : Type*} [CommRing R] [
     (hψ' : ∃ x : R, ψ (((π⁻¹ : Kˣ) : K) * algebraMap R K x) ≠ 1) :
     (Nat.card (ResidueField R) : S) ≠ 0 := by
   -- `x ↦ ψ (π⁻¹ x)` is trivial on the maximal ideal, so it factors through the residue field
-  let ψR : AddChar R S := (Units.coeHom S).compAddChar
-    ((ψ.mulShift ((π⁻¹ : Kˣ) : K)).compAddMonoidHom (algebraMap R K).toAddMonoidHom)
-  have hψR (x : R) : ψR x = ψ (((π⁻¹ : Kˣ) : K) * algebraMap R K x) := by simp [ψR]
-  have hle : (residue R).toAddMonoidHom.ker ≤ (toAddMonoidHomEquiv ψR).ker := fun x hx ↦ by
-    have hx' : x ∈ maximalIdeal R := by simpa using hx
-    obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton.1 (hϖ hx')
-    have h : ψR (ϖ * y) = 1 := by
-      rw [hψR, map_mul (algebraMap R K), hπ, Units.inv_mul_cancel_left, hψ, Units.val_one]
-    simpa using h
-  obtain ⟨φ, hφ, -⟩ := (AddMonoidHom.existsUnique_comp_eq_iff_ker_le
-    (toAddMonoidHomEquiv ψR) (residue R).toAddMonoidHom residue_surjective).2 hle
+  obtain ⟨φ, hφ⟩ := TauCeti.exists_addChar_apply_eq (algebraMap R K) hπ residue_surjective
+    (ker_residue.trans_le hϖ) (ψ := (Units.coeHom S).compAddChar ψ) (by simp [hψ])
   have := Fintype.ofFinite (ResidueField R)
   rw [Nat.card_eq_fintype_card]
   obtain ⟨x, hx⟩ := hψ'
-  refine natCast_card_ne_zero_of_ne_one (ψ := toAddMonoidHomEquiv.symm φ) fun h ↦ hx ?_
-  have h1 : ψR x = 1 := by
-    simpa using (congrArg Additive.toMul (DFunLike.congr_fun hφ x)).symm.trans
-      (DFunLike.congr_fun h (residue R x))
-  exact Units.val_eq_one.1 ((hψR x).symm.trans h1)
+  refine natCast_card_ne_zero_of_ne_one (ψ := φ) fun h ↦ hx ?_
+  simpa [h] using (hφ x).symm

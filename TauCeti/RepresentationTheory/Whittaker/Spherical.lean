@@ -45,8 +45,11 @@ After division by `δ^{1/2}` the left side is `e_j(z) W_v(ϖ^λ)` and the powers
 is the dual Pieri rule for the Schur polynomials, which determines them
 (`TauCeti.eq_zpow_detShift_smul_eval_diagramSchurPoly_smul`).
 
-The coefficients are taken in an arbitrary commutative ring without zero divisors that contains a
-unit `s` with `s² = q`; `s` plays the role of `q^{1/2}`.
+Shintani's formula is proved with coefficients in an arbitrary commutative ring without zero
+divisors that contains a unit `s` with `s² = q`; `s` plays the role of `q^{1/2}`. The results on the
+value `W_v(1)`, that is, that `W_v = 0` if it is zero, that it is nonzero for `ρ` irreducible, and
+the proportionality of spherical vectors, are proved over a field, for arbitrary eigenvalues of the
+Hecke operators. They need no square root of `q` and no Satake parameters.
 
 ## Main results
 
@@ -123,23 +126,15 @@ theorem whittakerMap_apply_diagonal_zpow_eq_zero [NoZeroDivisors k] (hπ : algeb
   obtain ⟨i, hi⟩ := hl
   -- conjugation by `ϖ^l` turns the integral transvection `u` into the one with entry `ϖ⁻¹ x`
   let c : R := ϖ ^ (l i.succ - l i.castSucc - 1).toNat * x
-  let u : upperUnitriangularGroup (Fin (n + 1)) K :=
-    transvection i.castSucc_lt_succ (algebraMap R K c)
-  have hu : (u : GL (Fin (n + 1)) K) ∈ integralGL R K (Fin (n + 1)) :=
-    ⟨transvectionUnit i.castSucc_lt_succ.ne c, by
-      rw [map_transvectionUnit, coe_transvection]⟩
-  refine whittakerMap_apply_eq_zero ℓ (u := u)
-    (mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv _ hu) ?_ ?_
-  · rw [← coe_diagGLConj_apply]
-    exact Subtype.property _
-  · have h := DFunLike.congr_fun (adjacentChar_comp_diagGLConj (fun i ↦ π ^ l i) ψ 1) u
-    rw [adjacentChar_transvection, MonoidHom.comp_apply, adjacentChar_apply] at h
-    simp only [Pi.one_apply, one_mul, MulEquiv.coe_toMonoidHom, coe_diagGLConj_apply] at h
-    rw [h]
-    convert hx using 2
-    rw [map_mul, map_pow_toNat_eq_val_zpow (algebraMap R K) hπ (by omega)]
-    simp only [_root_.zpow_sub, zpow_one, Units.val_mul, Units.val_inv_eq_inv_val]
-    field_simp
+  have hu : transvectionUnit i.castSucc_lt_succ.ne (algebraMap R K c) ∈
+      integralGL R K (Fin (n + 1)) :=
+    ⟨transvectionUnit i.castSucc_lt_succ.ne c, map_transvectionUnit ..⟩
+  refine whittakerMap_apply_diagonal_eq_zero ℓ
+    (mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv _ hu) ?_
+  convert hx using 2
+  rw [map_mul, map_pow_toNat_eq_val_zpow (algebraMap R K) hπ (by omega)]
+  simp only [_root_.zpow_sub, zpow_one, Units.val_mul, Units.val_inv_eq_inv_val]
+  field_simp
 
 /-- **The Hecke operators on a spherical Whittaker function.** Let `ψ` be trivial on `R`, let `v` be
 fixed by `K₀ = GLₙ₊₁(R)`, and let `λ` be weakly decreasing. Then
@@ -284,8 +279,7 @@ theorem whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly [IsDomain R]
           rw [Units.val_mul, Units.val_mul, Units.val_pow_eq_pow_val (s ^ 2),
             Units.val_pow_eq_pow_val s 2, hs] at h
           rw [← mul_assoc, ← h, mul_assoc]
-          -- the right side is `s ^ _ * f (λ + 1_I)`; unfold `f` and the sum of functions there
-          rfl
+          simp only [f, e, Pi.add_apply]
 
 /-- **Shintani's formula for polynomial weights**: if `λ` has nonnegative entries, then
 `W_v(ϖ^λ) = s^{∑ᵢ (2 i - n) λᵢ} s_λ(z) ℓ(v)`, with the hypotheses of
@@ -310,7 +304,7 @@ theorem whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly_shape [IsDomain R]
 
 end CommRing
 
-/-! ### Spherical Whittaker functions are determined by their value at the identity -/
+/-! ### The value of a spherical Whittaker function at the identity -/
 
 section Field
 
@@ -318,9 +312,9 @@ variable [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] [Finite (
   [Field k] [AddCommGroup V] [Module k V] {ρ : Representation k (GL (Fin (n + 1)) K) V}
   {ψ : AddChar K kˣ}
 
-/-- **A spherical Whittaker function is determined by its value at the identity.** Let `ψ` be
-trivial on `R` and not on `ϖ⁻¹ R`, and let `v` be fixed by `K₀ = GLₙ₊₁(R)` and an eigenvector of the
-Hecke operators `[K₀ η_j K₀]`. If `W_v(1) = ℓ(v)` is zero, then `W_v = 0`. -/
+/-- **A spherical Whittaker function that vanishes at the identity is zero.** Let `ψ` be trivial on
+`R` and not on `ϖ⁻¹ R`, and let `v` be fixed by `K₀ = GLₙ₊₁(R)` and an eigenvector of the Hecke
+operators `[K₀ η_j K₀]`. If `W_v(1) = ℓ(v)` is zero, then `W_v = 0`. -/
 theorem whittakerMap_eq_zero_of_apply_eq_zero (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
     (hψ' : ∃ x : R, ψ ((π : K)⁻¹ * algebraMap R K x) ≠ 1) (ℓ : ρ.whittakerFunctionals ψ) {v : V}
@@ -359,7 +353,7 @@ theorem whittakerMap_eq_zero_of_apply_eq_zero (hϖ : Irreducible ϖ) (hπ : alge
     · have hrec := whittakerMap_doubleCosetOperator_minusculeDiag_apply_diagonal_zpow hϖ hπ hψ ℓ
         hv l.antitone hj
       rw [hc j hj, whittakerMap_apply_apply, map_smul, map_smul, ← whittakerMap_apply_apply] at hrec
-      exact hrec
+      simpa only [smul_eq_mul, Pi.add_apply] using hrec
     · rw [whittakerMap_apply_diagonal_zpow_zero, h0]
   refine Subtype.ext (funext fun g ↦ ?_)
   obtain ⟨u, hu, l, κ, hκ, rfl⟩ := exists_eq_mul_diagonal_zpow_mul hϖ hπ g

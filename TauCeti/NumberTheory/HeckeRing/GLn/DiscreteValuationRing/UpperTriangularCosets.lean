@@ -89,8 +89,9 @@ theorem coe_inversionUnipotent (I : Finset ι) (x : Inversions I → A) :
 
 /-- The matrix `u_I(x)` is upper unitriangular. -/
 theorem inversionUnipotent_mem_upperUnitriangularGroup (I : Finset ι) (x : Inversions I → A) :
-    inversionUnipotent I x ∈ upperUnitriangularGroup ι A :=
-  toGL_mem_upperUnitriangularGroup _
+    inversionUnipotent I x ∈ upperUnitriangularGroup ι A := by
+  rw [inversionUnipotent]
+  exact toGL_mem_upperUnitriangularGroup _
 
 /-- A ring homomorphism `f` carries `u_I(x)` to `u_I(f ∘ x)`. -/
 @[simp]
@@ -240,8 +241,9 @@ private theorem injective_mk_inversionUnipotent_mul_diagonal (hϖ : Irreducible 
   obtain rfl : I = J :=
     eq_of_subset_of_card_le (subset_of_mul_diagonal_eq hϖ.not_isUnit hk) (hJ.trans hI.symm).le
   congr 1
-  refine funext fun p ↦ hα (Ideal.Quotient.eq.2 ?_).symm
-  rw [hϖ.maximalIdeal_eq, Ideal.mem_span_singleton]
+  refine funext fun p ↦ hα (Eq.symm ?_)
+  rw [Function.comp_apply, Function.comp_apply, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff,
+    hϖ.maximalIdeal_eq, Ideal.mem_span_singleton]
   exact dvd_sub_of_mul_diagonal_eq hk p
 
 /-- The matrices `u_I(x) ϖ^I`, for the `j`-element subsets `I` of `Fin n` and the functions `x` from

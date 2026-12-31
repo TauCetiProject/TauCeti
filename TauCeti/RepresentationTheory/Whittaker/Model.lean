@@ -59,6 +59,8 @@ character `ψ`.
 * `Representation.whittakerMap_apply_mul_left`, `Representation.whittakerMap_apply_mul_right`: the
   two transformation laws of Whittaker functions;
   `Representation.whittakerMap_apply_diagonal_mul_mul`: the first one behind a diagonal matrix.
+* `Representation.whittakerMap_apply_diagonal_eq_zero`: `W_v` vanishes at a diagonal matrix `t` if
+  `v` is fixed by a transvection with entry `x` at `(i, i + 1)` and `ψ (tᵢ x tᵢ₊₁⁻¹) ≠ 1`.
 * `Representation.whittakerMap_injective`: for `ρ` irreducible and `ℓ ≠ 0`, the vector `v` is
   determined by `W_v`.
 * `Representation.whittakerModel_eq_of_rank_le_one`: if the Whittaker functionals form a space of
@@ -278,6 +280,22 @@ theorem whittakerMap_apply_eq_zero [NoZeroDivisors k] (ℓ : ρ.whittakerFunctio
     (whittakerMap ℓ v).val g = 0 := by
   rw [whittakerMap_apply_apply]
   exact whittakerFunctionals_apply_eq_zero ℓ hu hψ (by simp [hv])
+
+/-- **A vanishing criterion on the torus.** If `v` is fixed by the transvection with entry `x` at
+`(i, i + 1)` and `ψ (tᵢ x tᵢ₊₁⁻¹) ≠ 1`, then `W_v(diag(t₀, …, tₙ)) = 0`. -/
+theorem whittakerMap_apply_diagonal_eq_zero [NoZeroDivisors k] (ℓ : ρ.whittakerFunctionals ψ)
+    {v : V} {t : Fin (n + 1) → Rˣ} {i : Fin n} {x : R}
+    (hv : ρ (transvectionUnit i.castSucc_lt_succ.ne x) v = v)
+    (hψ : ψ (t i.castSucc * x * ↑(t i.succ)⁻¹) ≠ 1) :
+    (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t) = 0 := by
+  have hconj := diagGL_mul_transvectionUnit_mul_inv i.castSucc_lt_succ.ne t x
+  rw [← coe_transvection i.castSucc_lt_succ (t i.castSucc * x * ↑(t i.succ)⁻¹)] at hconj
+  have hadj := adjacentChar_transvection ψ 1 i (t i.castSucc * x * ↑(t i.succ)⁻¹)
+  simp only [adjacentChar_apply, Pi.one_apply, one_mul] at hadj
+  refine whittakerMap_apply_eq_zero ℓ hv ?_ ?_
+  · rw [hconj]
+    exact Subtype.property _
+  · rwa [hconj, hadj]
 
 /-- **Moving a unitriangular matrix past the torus.** For `t` diagonal and `u` unitriangular,
 `W_v(t u g) = ψ (∑ᵢ tᵢ uᵢ,ᵢ₊₁ tᵢ₊₁⁻¹) W_v(t g)`. -/
@@ -547,14 +565,7 @@ theorem exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero [ContinuousNeg R]
       (continuous_transvectionUnit i.castSucc_lt_succ.ne)).mem_nhds (by simp)
   refine ⟨_, Filter.eventually_all.2 hU, fun ℓ t ht i x hx ↦ ?_⟩
   by_contra hne
-  have hconj := diagGL_mul_transvectionUnit_mul_inv i.castSucc_lt_succ.ne t x
-  rw [← coe_transvection i.castSucc_lt_succ (t i.castSucc * x * ↑(t i.succ)⁻¹)] at hconj
-  have hψ := adjacentChar_transvection ψ 1 i (t i.castSucc * x * ↑(t i.succ)⁻¹)
-  simp only [adjacentChar_apply, Pi.one_apply, one_mul] at hψ
-  refine ht (whittakerMap_apply_eq_zero ℓ (hx i) ?_ ?_)
-  · rw [hconj]
-    exact Subtype.property _
-  · rwa [hconj, hψ]
+  exact ht (whittakerMap_apply_diagonal_eq_zero ℓ (hx i) hne)
 
 variable [IsTopologicalRing R]
 

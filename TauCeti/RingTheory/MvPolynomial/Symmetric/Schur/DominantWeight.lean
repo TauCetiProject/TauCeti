@@ -32,8 +32,8 @@ weights and satisfies `e_j(z) f(λ) = ∑_{#I = j} f(λ + 1_I)` for all dominant
 * `TauCeti.eval_diagramSchurPoly_shape`: the Schur polynomial of a polynomial dominant weight in
   terms of its determinant shift and its polynomial part.
 * `TauCeti.eq_zero_of_isPolynomial_of_forall_smul_eq_sum_powersetCard`,
-  `TauCeti.eq_zero_of_forall_smul_eq_sum_powersetCard`: a solution of a recursion of this shape is
-  determined by its value at `0`.
+  `TauCeti.eq_zero_of_forall_smul_eq_sum_powersetCard`: a solution of a recursion of this shape that
+  vanishes at `0` vanishes.
 * `TauCeti.eq_eval_diagramSchurPoly_shape_smul`,
   `TauCeti.eq_zpow_detShift_smul_eval_diagramSchurPoly_smul`: the solutions are the multiples of the
   Schur functions, on the polynomial and on all dominant weights.
@@ -147,10 +147,6 @@ section Recursion
 
 variable {A M : Type*}
 
-/-- The only `N`-element subset of `Fin N` is the full one. -/
-private theorem powersetCard_univ_self : (univ : Finset (Fin N)).powersetCard N = {univ} := by
-  simpa using powersetCard_self (univ : Finset (Fin N))
-
 /-- Adding the indicator of all coordinates is the shift by one. -/
 private theorem add_indicator_univ (l : DominantWeight N) :
     (l.val + fun i ↦ if i ∈ (univ : Finset (Fin N)) then 1 else 0) = (l.shift 1).val := by
@@ -179,7 +175,7 @@ private theorem card_pos_lt_card_pos_add_indicator {l : DominantWeight N} {μ : 
   · refine le_of_not_gt fun hia ↦ hi (mem_filter.2 ⟨mem_univ _, ?_⟩)
     exact (mem_filter.1 ha).2.trans_le (l.antitone hia.le)
 
-/-- **A solution of the vertical strip recursion is determined by its value at `0`.** Let `f` be a
+/-- **A solution of the vertical strip recursion that vanishes at `0` vanishes.** Let `f` be a
 function on `ℤᴺ` that vanishes at the vectors that are not weakly decreasing, and suppose that
 `c_j • f(λ) = ∑_{#I = j} a_I • f(λ + 1_I)` for all polynomial dominant weights `λ`, with scalars
 `c_j` and `a_I` such that `a_I` is a unit for `I = {0, …, j - 1}`. If `f(0) = 0`, then `f` vanishes
@@ -247,8 +243,8 @@ theorem eq_zero_of_isPolynomial_of_forall_smul_eq_sum_powersetCard [Monoid A] [A
       rw [hsum, hcard, ← hlsum, hs]
   · simp [mem_powersetCard]
 
-/-- **A solution of the vertical strip recursion on all dominant weights is determined by its value
-at `0`**, if the scalar `c_N` acts injectively. This is
+/-- **A solution of the vertical strip recursion on all dominant weights that vanishes at `0`
+vanishes**, if the scalar `c_N` acts injectively. This is
 `TauCeti.eq_zero_of_isPolynomial_of_forall_smul_eq_sum_powersetCard` without the restriction to
 polynomial weights. -/
 theorem eq_zero_of_forall_smul_eq_sum_powersetCard [Monoid A] [AddCommMonoid M]
@@ -261,8 +257,8 @@ theorem eq_zero_of_forall_smul_eq_sum_powersetCard [Monoid A] [AddCommMonoid M]
     (h0 : f 0 = 0) (l : DominantWeight N) : f l.val = 0 := by
   -- for `j = N` the recursion reads `c_N • f(λ) = a • f(λ + (1, …, 1))`
   have hstep (l : DominantWeight N) (h : f (l.shift 1).val = 0) : f l.val = 0 := by
-    have hl := hc l N le_rfl
-    rw [powersetCard_univ_self, sum_singleton, add_indicator_univ, h, smul_zero] at hl
+    have hl := hc l #(univ : Finset (Fin N)) (card_finset_fin_le _)
+    rw [powersetCard_self, card_fin, sum_singleton, add_indicator_univ, h, smul_zero] at hl
     exact hcN (hl.trans (smul_zero _).symm)
   have hshift (m : ℕ) (l : DominantWeight N) (h : f (l.shift m).val = 0) : f l.val = 0 := by
     induction m generalizing l with
@@ -318,10 +314,10 @@ theorem eq_zpow_detShift_smul_eval_diagramSchurPoly_smul [CommRing A] [AddCommGr
     f l.val = (∏ i, z i) ^ l.detShift •
       eval (fun i ↦ (z i : A)) (diagramSchurPoly N A l.detShiftShape) • f 0 := by
   have hstep (l : DominantWeight N) : (∏ i, z i) • f l.val = f (l.shift 1).val := by
-    have h := hz l N le_rfl
-    rw [powersetCard_univ_self, sum_singleton, add_indicator_univ] at h
+    have h := hz l #(univ : Finset (Fin N)) (card_finset_fin_le _)
+    rw [esymm, powersetCard_self, sum_singleton, sum_singleton, add_indicator_univ] at h
     rw [← h, Units.smul_def]
-    simp [esymm, powersetCard_univ_self]
+    simp
   have hshift (l : DominantWeight N) (m : ℤ) : f (l.shift m).val = (∏ i, z i) ^ m • f l.val := by
     induction m using Int.induction_on with
     | zero => simp

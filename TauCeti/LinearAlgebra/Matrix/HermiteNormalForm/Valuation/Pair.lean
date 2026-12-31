@@ -303,8 +303,13 @@ with fraction field `K`, every square matrix `M` over `K` and every `b : ι → 
 some `k : GL ι R` makes `M * k` block triangular for `b`. -/
 theorem exists_mul_map_blockTriangular {α : Type*} [Preorder α] (b : ι → α) (M : Matrix ι ι K) :
     ∃ k : GL ι R, (M * (GeneralLinearGroup.map (algebraMap R K) k).val).BlockTriangular b := by
-  obtain ⟨k, hk⟩ :=
-    (valuation R K).valuationSubring.isValuationPair_toSubring.exists_mul_blockTriangular b M
+  have hsub : (valuation R K).valuationSubring.toSubring = (valuation R K).integer := by
+    ext x
+    rw [ValuationSubring.mem_toSubring, Valuation.mem_valuationSubring_iff,
+      Valuation.mem_integer_iff]
+  have hpair := (valuation R K).valuationSubring.isValuationPair_toSubring
+  rw [hsub] at hpair
+  obtain ⟨k, hk⟩ := hpair.exists_mul_blockTriangular b M
   -- transport `k` along the isomorphism of `R` with its image in `K`
   refine ⟨GeneralLinearGroup.map ((equivInteger R K).symm : (valuation R K).integer →+* R) k, ?_⟩
   convert hk using 3
