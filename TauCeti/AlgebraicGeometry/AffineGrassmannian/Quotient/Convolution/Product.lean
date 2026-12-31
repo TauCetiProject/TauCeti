@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Convolution.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Product
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Basic
 
 /-!
 # Convolution for a product of affine groups
@@ -48,23 +49,23 @@ def convolutionGrassmannianTensorProductIso :
     ⟨tensorμ _ _ _ _, tensorδ _ _ _ _, tensorμ_tensorδ _ _ _ _, tensorδ_tensorμ _ _ _ _⟩ ≪≫
     ((convolutionGrassmannianIso k H₁).symm ⊗ᵢ (convolutionGrassmannianIso k H₂).symm)
 
-private lemma tensorSquare_lift_tensorμ {C : Type*} [Category* C] [CartesianMonoidalCategory C]
-    {X Y Z : C} (f : X ⟶ Y) (g : X ⟶ Z) :
-    (lift f g ⊗ₘ lift f g) ≫ tensorμ Y Z Y Z = lift (f ⊗ₘ f) (g ⊗ₘ g) := by
-  apply CartesianMonoidalCategory.hom_ext
-  · rw [Category.assoc, tensorμ_fst, tensorHom_comp_tensorHom, lift_fst, lift_fst]
-  · rw [Category.assoc, tensorμ_snd, tensorHom_comp_tensorHom, lift_snd, lift_snd]
-
 private lemma convolutionGrassmannianTensorProductIso_hom :
     (convolutionGrassmannianTensorProductIso H₁ H₂).hom =
       lift (Hom.convolutionGrassmannianMap (includeLeft H₁ H₂))
         (Hom.convolutionGrassmannianMap (includeRight H₁ H₂)) := by
   let f := Hom.loopGrassmannianMap (includeLeft H₁ H₂)
   let g := Hom.loopGrassmannianMap (includeRight H₁ H₂)
-  change (convolutionGrassmannianIso k (H₁ ⊗[k] H₂)).hom ≫
-    ((lift f g ⊗ₘ lift f g) ≫ tensorμ _ _ _ _) ≫
-      ((convolutionGrassmannianIso k H₁).inv ⊗ₘ (convolutionGrassmannianIso k H₂).inv) = _
-  erw [tensorSquare_lift_tensorμ f g, lift_map, comp_lift]
+  let l := loopGrassmannianTensorProductIsLimit H₁ H₂
+  let e := l.conePointUniqueUpToIso (tensorProductIsBinaryProduct _ _)
+  have he : e.hom = lift f g := by
+    apply CartesianMonoidalCategory.hom_ext
+    · rw [lift_fst]
+      exact l.conePointUniqueUpToIso_hom_comp (tensorProductIsBinaryProduct _ _) ⟨WalkingPair.left⟩
+    · rw [lift_snd]
+      exact l.conePointUniqueUpToIso_hom_comp (tensorProductIsBinaryProduct _ _) ⟨WalkingPair.right⟩
+  dsimp only [convolutionGrassmannianTensorProductIso, Iso.trans_hom, tensorIso_hom, Iso.symm_hom]
+  rw [he]
+  erw [tensorHom_lift_tensorμ_assoc f g f g, lift_map, comp_lift]
   congr 1 <;> rw [← Category.assoc, Iso.comp_inv_eq, Hom.convolutionGrassmannianMap_iso_hom] <;> rfl
 
 /-- Projection to the first convolution pair is induced by the first group projection. -/
