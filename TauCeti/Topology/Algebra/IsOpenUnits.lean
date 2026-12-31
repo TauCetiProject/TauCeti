@@ -240,11 +240,10 @@ theorem DenseRange.units_map {G M : Type*} [GroupWithZero G] [MonoidWithZero M]
   cases subsingleton_or_nontrivial M with
   | inl hM =>
     let _ := hM
-    have hs : Function.Surjective (Units.map f.toMonoidHom) := fun u ↦ ⟨1, Subsingleton.elim _ u⟩
-    exact hs.denseRange
+    exact (Function.surjective_to_subsingleton _).denseRange
   | inr hM =>
     let _ := hM
-    have : IsLocalHom f.toMonoidHom := ⟨fun a ha ↦ (isUnit_map_iff f a).1 ha⟩
+    have : IsLocalHom f.toMonoidHom := isLocalHom_toMonoidHom f
     exact DenseRange.units_map_of_isLocalHom (f := f.toMonoidHom) hf
 
 /-- The units of a locally path-connected topological monoid with open units are locally path
