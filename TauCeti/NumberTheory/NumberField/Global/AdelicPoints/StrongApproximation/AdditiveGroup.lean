@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.StrongApproximation.Basic
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Topology
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.StrongApproximation
+import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.StrongApproximation.AffineSpace
 
 /-!
 # Strong approximation for `𝔾ₐ`
@@ -29,7 +29,7 @@ of `K` in the finite adeles (`IsDedekindDomain.FiniteAdeleRing.denseRange_algebr
 
 public section
 
-open IsDedekindDomain WithConv
+open IsDedekindDomain
 
 namespace TauCeti.AdelicPoints
 
@@ -37,16 +37,8 @@ namespace TauCeti.AdelicPoints
 places. -/
 theorem hasStrongApproximation_additiveGroup (R : Type*) [CommRing R] [IsDedekindDomain R]
     (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] (S : Set (HeightOneSpectrum R)) :
-    HasStrongApproximation R K (SymmetricAlgebra K K) S := by
-  refine .mono (hasStrongApproximation_empty_iff.2 ?_) S.empty_subset
-  let e := AdditiveGroup.gaPointsContinuousMulEquiv K (FiniteAdeleRing R K)
-  -- Under `𝔾ₐ(𝔸_f) ≃ 𝔸_f`, the rational point `a` is the diagonal image of `a`.
-  refine (e.symm.surjective.denseRange.comp (Multiplicative.ofAdd.surjective.denseRange.comp
-    (FiniteAdeleRing.denseRange_algebraMap R K) continuous_ofAdd) e.symm.continuous).mono ?_
-  rintro _ ⟨a, rfl⟩
-  refine ⟨AdditiveGroup.gaPointsMulEquiv.symm (.ofAdd a), ?_⟩
-  -- `AlgHom.mapValue_apply` would unfold the naturality statement before it applies.
-  simp [e, finiteDiagonal_def, AdditiveGroup.mapValue_gaPointsMulEquiv_symm_apply,
-    -AlgHom.mapValue_apply]
+    HasStrongApproximation R K (SymmetricAlgebra K K) S :=
+  hasStrongApproximation_of_algEquiv_mvPolynomial R
+    (SymmetricAlgebra.equivMvPolynomial (Module.Basis.singleton Unit K)) S
 
 end TauCeti.AdelicPoints

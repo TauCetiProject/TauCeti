@@ -270,6 +270,13 @@ lemma pullback_inv_point (c : LineBundleClass G.left) {T : Over S} (x : T ⟶ G)
     pullback (x⁻¹).left c = pullback x.left (pullback ι[G].left c) := by
   rw [Hom.inv_def, Over.comp_left, pullback_comp]
 
+/-- The product of a class with its pullback along the inversion of `G` is **symmetric**: it is
+its own pullback along the inversion. -/
+lemma pullback_inv_left_mul_pullback_inv_left (c : LineBundleClass G.left) :
+    pullback ι[G].left (c * pullback ι[G].left c) = c * pullback ι[G].left c := by
+  rw [pullback_mul, pullback_comp, ← Over.comp_left, GrpObj.inv_comp_inv, Over.id_left,
+    pullback_id, _root_.mul_comm]
+
 /-- A line bundle class `c` on a group object `G` of `Over S` satisfies the **parallelogram law**
 if `(x y)^*c · (x / y)^*c · (1^*c)² = (x^*c · y^*c)²` for every `T` over `S` and all `T`-points
 `x` and `y`; additively, `(x + y)^*c + (x − y)^*c + 2·0^*c = 2(x^*c + y^*c)`. -/
@@ -302,6 +309,13 @@ lemma mul {c d : LineBundleClass G.left} (hc : ParallelogramLaw c) (hd : Paralle
 lemma inv {c : LineBundleClass G.left} (hc : ParallelogramLaw c) : ParallelogramLaw c⁻¹ :=
   fun T x y ↦ by
     simp only [pullback_inv, ← mul_inv, inv_pow, hc T x y]
+
+/-- The powers of a class satisfying the parallelogram law satisfy it. -/
+lemma pow {c : LineBundleClass G.left} (hc : ParallelogramLaw c) (n : ℕ) :
+    ParallelogramLaw (c ^ n) := by
+  induction n with
+  | zero => rw [pow_zero]; exact one
+  | succ n ih => rw [pow_succ]; exact ih.mul hc
 
 /-- **The parallelogram law along homomorphisms.** If the class `c` on `G` satisfies the
 parallelogram law, so does its pullback along a homomorphism `f : H ⟶ G`. -/

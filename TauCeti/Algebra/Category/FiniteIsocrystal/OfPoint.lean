@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear.Basic
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Symmetric
 import TauCeti.LinearAlgebra.TensorProduct.Tower

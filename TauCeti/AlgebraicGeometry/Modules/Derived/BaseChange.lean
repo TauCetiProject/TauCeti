@@ -10,11 +10,12 @@ public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp.
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp.Exact
 import TauCeti.AlgebraicGeometry.Modules.Derived.Locality
 public import TauCeti.AlgebraicGeometry.Modules.Derived.OpenImmersion
+public import TauCeti.AlgebraicGeometry.Modules.Derived.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
-# Open base change for total direct images
+# Open base change for total direct images and derived pullbacks
 
 For a morphism `f : X ⟶ Y` and an open `U` of `Y`, restricting `Rf_*` to `U` agrees with
 the total direct image along `f ∣_ U` of the restriction to `f ⁻¹ᵁ U`.
@@ -25,6 +26,12 @@ Restriction is exact and preserves K-injective complexes. These two properties a
 underived open base change isomorphism `TauCeti.AlgebraicGeometry.restrictPushforwardIso`
 to pass to unbounded right derived functors. This is the locality input for studying
 quasi-coherence of total direct images on affine opens of the target.
+
+Similarly, restricting the derived pullback `Lf^*` to `f ⁻¹ᵁ U` is the derived pullback along
+`f ∣_ U` of the restriction to `U`
+(`AlgebraicGeometry.Scheme.Hom.restrictDerivedPullbackIso`), compatibly with shifts. This follows
+from the composition of derived pullbacks, as derived pullback along an open immersion is derived
+restriction.
 
 `Scheme.Opens.restrictTotalDirectImageIsoInf` compares restriction of a total direct image from
 one open to another with the total direct image from their intersection. So the total direct image
@@ -101,6 +108,73 @@ lemma restrictTotalDirectImageIso_hom_app_fac (K : HomotopyCategory X.Modules (.
     comp_rightDerivedFunctorCompIso_hom_app_assoc, ← Functor.map_comp,
     comp_rightDerivedFunctorIsoMapDerivedCategory_hom_app]
 
+/-- **Open base change for the derived pullback.** Restricting `Lf^*` to the inverse image of an
+open `U` of the target is the derived pullback along `f ∣_ U` of the restriction to `U`:
+`(Lf^* K)|_{f⁻¹U} ≅ L(f ∣_ U)^* (K|_U)`, naturally in `K ∈ D(𝒪_Y)`. It is the composite of the
+identifications of derived pullback along a composite
+(`AlgebraicGeometry.Scheme.Hom.derivedPullbackCompIso`) for the two factorizations
+`(f ⁻¹ᵁ U).ι ≫ f = f ∣_ U ≫ U.ι`, and of derived pullback along an open immersion with derived
+restriction (`AlgebraicGeometry.Scheme.Hom.derivedPullbackIsoDerivedRestrict`). It is
+characterized on classes of complexes by
+`AlgebraicGeometry.Scheme.Hom.restrictDerivedPullbackIso_hom_app_fac`. -/
+def restrictDerivedPullbackIso :
+    f.derivedPullback ⋙ (f ⁻¹ᵁ U).ι.derivedRestrict ≅
+      U.ι.derivedRestrict ⋙ (f ∣_ U).derivedPullback :=
+  Functor.isoWhiskerLeft f.derivedPullback (derivedPullbackIsoDerivedRestrict _).symm ≪≫
+    (derivedPullbackCompIso _ f).symm ≪≫ eqToIso (by rw [morphismRestrict_ι]) ≪≫
+    derivedPullbackCompIso (f ∣_ U) U.ι ≪≫
+    Functor.isoWhiskerRight (derivedPullbackIsoDerivedRestrict U.ι) _
+
+/-- The open base change isomorphism for the derived pullback is induced by the underived
+identification `(f^* K)|_{f⁻¹U} ≅ (f ∣_ U)^* (K|_U)`. On the class of a complex `K`, the
+isomorphism followed by the comparison `L(f ∣_ U)^* (K|_U) ⟶ (f ∣_ U)^* (K|_U)` with termwise
+pullback is the restriction of the comparison `Lf^* K ⟶ f^* K`, followed by the identification of
+termwise pullbacks coming from `(f ⁻¹ᵁ U).ι ≫ f = f ∣_ U ≫ U.ι`. -/
+@[reassoc]
+lemma restrictDerivedPullbackIso_hom_app_fac (K : HomotopyCategory Y.Modules (.up ℤ)) :
+    (f.restrictDerivedPullbackIso U).hom.app (Qh.obj K) ≫
+        (f ∣_ U).derivedPullback.map ((derivedRestrictFactorshPullback U.ι).hom.app K) ≫
+        (f ∣_ U).derivedPullbackCounit.app (((pullback U.ι).mapHomotopyCategory (.up ℤ)).obj K) =
+      (f ⁻¹ᵁ U).ι.derivedRestrict.map (f.derivedPullbackCounit.app K) ≫
+        (derivedRestrictFactorshPullback (f ⁻¹ᵁ U).ι).hom.app
+          (((pullback f).mapHomotopyCategory (.up ℤ)).obj K) ≫
+        Qh.map ((mapHomotopyCategoryCompIso (pullbackComp (f ⁻¹ᵁ U).ι f) (.up ℤ)).hom.app K) ≫
+        Qh.map ((NatIso.mapHomotopyCategory (pullbackCongr (morphismRestrict_ι f U).symm)
+          (.up ℤ)).hom.app K) ≫
+        Qh.map ((mapHomotopyCategoryCompIso (pullbackComp (f ∣_ U) U.ι) (.up ℤ)).inv.app K) := by
+  -- Derived pullback along equal morphisms: the `eqToIso` matches `pullbackCongr`.
+  have hcongr {h₁ h₂ : (f ⁻¹ᵁ U).toScheme ⟶ Y} (e : h₁ = h₂)
+      (p : h₁.derivedPullback = h₂.derivedPullback) :
+      (eqToIso p).hom.app (Qh.obj K) ≫ h₂.derivedPullbackCounit.app K =
+        h₁.derivedPullbackCounit.app K ≫
+          Qh.map ((NatIso.mapHomotopyCategory (pullbackCongr e) (.up ℤ)).hom.app K) := by
+    subst e
+    simp [pullbackCongr, NatIso.mapHomologicalComplex, NatTrans.mapHomologicalComplex_id]
+  rw [← cancel_mono (Qh.map ((mapHomotopyCategoryCompIso (pullbackComp (f ∣_ U) U.ι)
+    (.up ℤ)).hom.app K))]
+  simp only [restrictDerivedPullbackIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    isoWhiskerLeft_hom, isoWhiskerRight_hom, whiskerLeft_app, whiskerRight_app, Category.assoc,
+    ← Functor.map_comp_assoc, derivedPullbackIsoDerivedRestrict_hom_app_fac,
+    derivedPullbackCompIso_hom_app_fac, ← Qh.map_comp, Iso.inv_hom_id_app, Category.comp_id]
+  rw [hcongr (morphismRestrict_ι f U).symm,
+    ← derivedPullbackCompIso_hom_app_fac_assoc (f ⁻¹ᵁ U).ι f K, Iso.inv_hom_id_app_assoc,
+    ← NatTrans.naturality_assoc, ← derivedPullbackIsoDerivedRestrict_hom_app_fac (f ⁻¹ᵁ U).ι,
+    Category.assoc, Iso.inv_hom_id_app_assoc, Qh.map_comp]
+
+/-- The open base change isomorphism for the derived pullback commutes with shifts. -/
+instance restrictDerivedPullbackIso_hom_commShift :
+    NatTrans.CommShift (f.restrictDerivedPullbackIso U).hom ℤ := by
+  -- The derived pullbacks along equal morphisms are identified compatibly with shifts.
+  have hcongr {h₁ h₂ : (f ⁻¹ᵁ U).toScheme ⟶ Y} (e : h₁ = h₂)
+      (p : h₁.derivedPullback = h₂.derivedPullback) : NatTrans.CommShift (eqToHom p) ℤ := by
+    subst e
+    rw [eqToHom_refl]
+    infer_instance
+  have := hcongr (morphismRestrict_ι f U).symm (by rw [morphismRestrict_ι])
+  dsimp only [restrictDerivedPullbackIso, Iso.trans_hom, Iso.symm_hom, isoWhiskerLeft_hom,
+    isoWhiskerRight_hom, eqToIso.hom]
+  infer_instance
+
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.Scheme.Opens
@@ -126,7 +200,7 @@ def restrictTotalDirectImageIsoInf :
   asIso (whiskerRight ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).totalDirectImageRestrict
       U.ι (U ⊓ V).ι (X.homOfLE_ι inf_le_left)) V.ι.derivedRestrict) ≪≫
     isoWhiskerRight (isoWhiskerLeft (X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict
-      ((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImageCompIsoOfIsOpenImmersionOfEq V.ι
+      ((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImageCompIsoOfEq V.ι
         (X.homOfLE_ι inf_le_right))) V.ι.derivedRestrict ≪≫
     associator _ _ _ ≪≫ isoWhiskerLeft (X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict
       (associator _ _ _ ≪≫ isoWhiskerLeft _ V.ι.totalDirectImageCompDerivedRestrictIso ≪≫
@@ -140,7 +214,7 @@ lemma restrictTotalDirectImageIsoInf_hom_app (K : DerivedCategory U.toScheme.Mod
       V.ι.derivedRestrict.map (((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).totalDirectImageRestrict
           U.ι (U ⊓ V).ι (X.homOfLE_ι inf_le_left)).app K) ≫
         V.ι.derivedRestrict.map
-          (((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImageCompIsoOfIsOpenImmersionOfEq
+          (((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImageCompIsoOfEq
             V.ι (X.homOfLE_ι inf_le_right)).hom.app
               ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj K)) ≫
         V.ι.totalDirectImageCompDerivedRestrictIso.hom.app
@@ -217,11 +291,11 @@ theorem exists_totalDirectImage_two_opens_triangles
   let r := X.homOfLE (inf_le_right : U ⊓ V ≤ V)
   let F := V.ι.derivedRestrict ⋙ (V.ι ≫ f).totalDirectImage
   refine ⟨_, _, f.totalDirectImage.map_distinguished _ hT, F.map_distinguished _ hT,
-    ⟨Iso.refl _⟩, ⟨(U.ι.totalDirectImageCompIsoOfIsOpenImmersion f).app _⟩,
-    ⟨(V.ι.totalDirectImageCompIsoOfIsOpenImmersion f).app _ ≪≫
+    ⟨Iso.refl _⟩, ⟨(U.ι.totalDirectImageCompIso f).app _⟩,
+    ⟨(V.ι.totalDirectImageCompIso f).app _ ≪≫
       f.totalDirectImage.mapIso (asIso (V.ι.derivedRestrictAdjunction.unit.app C)).symm⟩,
     ⟨Iso.refl _⟩, ⟨?_⟩⟩
-  exact (r.totalDirectImageCompIsoOfIsOpenImmersionOfEq (V.ι ≫ f)
+  exact (r.totalDirectImageCompIsoOfEq (V.ι ≫ f)
     (by rw [← Category.assoc, X.homOfLE_ι inf_le_right])).app _ ≪≫
       (V.ι ≫ f).totalDirectImage.mapIso ((U.restrictTotalDirectImageIsoInf V).symm.app _)
 

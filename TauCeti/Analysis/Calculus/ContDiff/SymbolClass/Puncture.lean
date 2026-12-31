@@ -20,7 +20,6 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Flat
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.InnerProductSpace.NormPow
@@ -444,30 +443,13 @@ theorem isPuncturedSymbol_of_iteratedFDeriv_eq_zero {n : ℕ}
 of degree `ℓ` away from `0` is a punctured symbol of order `ℓ`. -/
 theorem isPuncturedSymbol_of_homogeneous [ProperSpace E] (hf : ContDiffOn ℝ ∞ f {0}ᶜ)
     (hhom : ∀ t : ℝ, 0 < t → ∀ x ≠ 0, f (t • x) = t ^ ℓ • f x) : IsPuncturedSymbol ℓ f := by
-  classical
-  -- `update f 0 0` agrees with `f` away from `0` and is positively homogeneous everywhere.
-  have hhom' (t : ℝ) (ht : 0 < t) (x : E) :
-      update f 0 0 (t • x) = t ^ ℓ • update f 0 0 x := by
-    rcases eq_or_ne x 0 with rfl | hx
-    · simp
-    · rw [update_of_ne (smul_ne_zero ht.ne' hx), update_of_ne hx, hhom t ht x hx]
-  have hf' : ContDiffOn ℝ ∞ (update f 0 0) {0}ᶜ :=
-    hf.congr fun x hx ↦ update_of_ne hx _ _
-  refine IsPuncturedSymbol.congr (isPuncturedSymbol_iff.2 ⟨eventually_nhdsWithin_of_forall
-    fun x hx ↦ hf'.contDiffAt (isOpen_compl_singleton.mem_nhds hx), fun k ↦ ?_⟩)
-    (eventually_nhdsWithin_of_forall fun x hx ↦ update_of_ne hx _ _)
-  -- The derivative is bounded on the unit sphere, and homogeneity scales it from there.
-  obtain ⟨M, -, hM⟩ := (hf'.of_le (m := k) (by exact_mod_cast le_top)
-    ).exists_nonneg_bound_iteratedFDeriv_of_isOpen isOpen_compl_singleton
-    (isCompact_sphere (0 : E) 1) fun x hx ↦ Metric.ne_of_mem_sphere hx one_ne_zero
-  refine IsBigO.of_bound M (eventually_nhdsWithin_of_forall fun z hz ↦ ?_)
-  have hρ : 0 < ‖z‖ := norm_pos_iff.2 hz
-  have hu : ‖z‖⁻¹ • z ∈ Metric.sphere (0 : E) 1 := by
-    rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hρ.ne']
-  have hscale := norm_iteratedFDeriv_smul_of_homogeneous hhom' hρ (x := ‖z‖⁻¹ • z) (j := k)
-  rw [smul_inv_smul₀ hρ.ne'] at hscale
-  rw [hscale, Real.norm_of_nonneg (by positivity), mul_comm M]
-  exact mul_le_mul_of_nonneg_left (hM k le_rfl _ hu) (by positivity)
+  refine isPuncturedSymbol_iff.2 ⟨eventually_nhdsWithin_of_forall
+    fun x hx ↦ hf.contDiffAt (isOpen_compl_singleton.mem_nhds hx), fun k ↦ ?_⟩
+  obtain ⟨A, hA⟩ := exists_norm_iteratedFDeriv_le_mul_rpow_of_smul_eq
+    (hf.of_le (m := k) (by exact_mod_cast le_top)) hhom
+  refine IsBigO.of_bound A (eventually_nhdsWithin_of_forall fun z hz ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact hA k le_rfl z hz
 
 /-- On a proper real inner product space, the power `z ↦ ‖z‖ ^ ℓ` of the norm is a punctured
 symbol of order `ℓ`. -/

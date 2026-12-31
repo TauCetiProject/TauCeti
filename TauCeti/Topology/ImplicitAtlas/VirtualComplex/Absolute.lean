@@ -121,6 +121,14 @@ def virtualComplexToAbsolute (B : Finset A) :
     𝒜.virtualComplex k hΓ d B ⟶ 𝒜.absoluteVirtualComplex k hΓ B :=
   TopCat.KPresheaf.intervalDiagramTotalMap _ (𝒜.partialVirtualDiagramToAbsolute k hΓ B)
 
+/-- The inclusion of the relative complex is the map of totals induced by the cone
+inclusions on all intervals. -/
+theorem virtualComplexToAbsolute_eq (B : Finset A) :
+    𝒜.virtualComplexToAbsolute k hΓ B =
+      TopCat.KPresheaf.intervalDiagramTotalMap (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
+        (𝒜.partialVirtualDiagramToAbsolute k hΓ B) :=
+  (rfl)
+
 /-- On a compact set `K`, the restriction from the relative to the absolute virtual complex is the
 map of extended totals induced by the restrictions of the partial complexes of `K`. -/
 theorem virtualComplexToAbsolute_app (B : Finset A) (K : (Compacts (TopCat.of X))ᵒᵖ) :

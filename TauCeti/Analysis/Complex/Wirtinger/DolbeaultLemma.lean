@@ -26,7 +26,7 @@ topological condition on `Ω` is needed.
 Exhaust `Ω` by the compact sets `K k = TauCeti.filledExhaustion Ω k`, each filled in `Ω` and
 contained in the interior of the next. Cutting `f` off near `K (k + 1)` and applying the Cauchy
 transform gives a solution `h k` of `\bar∂ (h k) = f` on `K (k + 1)`
-(`IsCompact.exists_contDiff_conjWirtingerDeriv_apply_one_eq`). These local solutions do not
+(`IsCompact.exists_contDiff_conjWirtingerDeriv_apply_one_eq`). These local solutions need not
 converge, but consecutive ones differ by a function `h (k + 1) - h k` that is holomorphic on the
 interior of `K (k + 1)`, a neighbourhood of `K k`. Since `K k` is filled in `Ω`, Runge's theorem
 (`TauCeti.IsFilledIn.exists_differentiableOn_norm_sub_lt`) gives a function `P k`,

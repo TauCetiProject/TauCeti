@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Order.Group.Action
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Brauer.Projection
 import TauCeti.Algebra.Group.Subgroup.Normalizer
@@ -281,13 +282,10 @@ theorem subgroup_mono {P P' : BrauerPair R G p} (h : P ≤ P') : P.subgroup ≤ 
   | single h => exact h.subgroup_le
   | tail _ h ih => exact ih.trans h.subgroup_le
 
-/-- Conjugation preserves containment of Brauer pairs. -/
-theorem smul_le_smul {P P' : BrauerPair R G p} (h : P ≤ P') (g : G) : g • P ≤ g • P' :=
-  Relation.TransGen.lift (g • ·) (fun _ _ h => NormalLE.smul h g) _ _ h
-
-@[simp]
-theorem smul_le_smul_iff {P P' : BrauerPair R G p} (g : G) : g • P ≤ g • P' ↔ P ≤ P' :=
-  ⟨fun h => by simpa using smul_le_smul h g⁻¹, fun h => smul_le_smul h g⟩
+/-- Conjugation preserves containment of Brauer pairs. Hence it also reflects it, by
+`TauCeti.smul_le_smul_iff`. -/
+instance : CovariantClass G (BrauerPair R G p) HSMul.hSMul LE.le where
+  elim g _ _ := Relation.TransGen.lift (g • ·) (fun _ _ h => NormalLE.smul h g) _ _
 
 /-! ### The pair of a block of `G` -/
 
@@ -340,7 +338,7 @@ theorem smul_ofBlock (g : G) {b : Subalgebra.center R (MonoidAlgebra R G)}
 theorem ofBlock_le_smul_iff {g : G} {b : Subalgebra.center R (MonoidAlgebra R G)}
     {hb : IsBlockIdempotent b} {P : BrauerPair R G p} :
     ofBlock p hb ≤ g • P ↔ ofBlock p hb ≤ P := by
-  rw [← smul_le_smul_iff (P := ofBlock p hb) (P' := P) g, smul_ofBlock]
+  rw [← smul_le_smul_iff g (a := ofBlock p hb) (b := P), smul_ofBlock]
 
 /-- Every Brauer pair with first component `1` is the pair `(1, e_B)` of a block `B`. -/
 theorem exists_eq_ofBlock {P : BrauerPair R G p} (hP : P.subgroup = ⊥) :

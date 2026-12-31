@@ -14,6 +14,7 @@ import Mathlib.Probability.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.Independence.RestrictedLaw
 
@@ -47,6 +48,8 @@ module.
 
 * `TauCeti.Probability.map_restrict_prodMk_eq_prod_of_indep`: on an event of `m`, the joint law
   of `X` and `Y` is a product measure.
+* `TauCeti.Probability.setLIntegral_comp_prodMk_of_indep`: the integral of a nonnegative function
+  of `X` and `Y` over an event of `m`, with `Y` integrated out first.
 * `TauCeti.Probability.condExp_comp_prodMk_ae_eq_integral_of_indep`: the conditional expectation
   of `f (X, Y)` given `m`.
 * `TauCeti.Probability.integral_comp_prodMk_eq_integral_integral_of_indep`: its expectation,
@@ -81,6 +84,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
+open scoped ENNReal
 
 namespace TauCeti.Probability
 
@@ -95,6 +99,26 @@ theorem map_restrict_prodMk_eq_prod_of_indep (hm : m ≤ mΩ) (hX : Measurable[m
     (μ.restrict A).map (fun ω ↦ (X ω, Y ω)) = ((μ.restrict A).map X).prod (μ.map Y) := by
   simpa using map_restrict_prodMk_eq_prod_of_forall_hasLaw_restrict_inter (F := .univ) hm
     (fun B hB ↦ by simpa using hindep.hasLaw_restrict ⟨hY.aemeasurable, rfl⟩ hB) hX hA
+
+/-- **Integrating out the independent variable.** If `X` is `m`-measurable and the a.e. measurable
+`Y` is independent of `m`, then on an event `A` of `m` the integral of a nonnegative measurable
+function of `X` and `Y` is the integral over `A` of its integral against the law of `Y`, with `X`
+kept fixed. -/
+theorem setLIntegral_comp_prodMk_of_indep (hm : m ≤ mΩ) (hX : Measurable[m] X)
+    (hY : AEMeasurable Y μ) (hindep : Indep (mβ.comap Y) m μ) {A : Set Ω}
+    (hA : MeasurableSet[m] A) {f : α × β → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ ω in A, f (X ω, Y ω) ∂μ = ∫⁻ ω in A, ∫⁻ y, f (X ω, y) ∂(μ.map Y) ∂μ := by
+  have hX' : Measurable X := hX.mono hm le_rfl
+  -- Independence and both integrals are unchanged when `Y` is replaced by a measurable version.
+  have hindep' : Indep (mβ.comap (hY.mk Y)) m μ := hindep.comap_congr_left hY.ae_eq_mk
+  calc ∫⁻ ω in A, f (X ω, Y ω) ∂μ
+      = ∫⁻ ω in A, f (X ω, hY.mk Y ω) ∂μ :=
+        lintegral_congr_ae <| (ae_restrict_of_ae hY.ae_eq_mk).mono fun ω hω ↦ by simp only [hω]
+    _ = ∫⁻ ω in A, ∫⁻ y, f (X ω, y) ∂(μ.map Y) ∂μ := by
+        rw [← lintegral_map hf (hX'.prodMk hY.measurable_mk),
+          map_restrict_prodMk_eq_prod_of_indep hm hX hY.measurable_mk hindep' hA,
+          lintegral_prod _ hf.aemeasurable, lintegral_map hf.lintegral_prod_right' hX',
+          Measure.map_congr hY.ae_eq_mk]
 
 /-- **Freezing the known variable.** If `X` is `m`-measurable and `Y` is independent of `m`, then
 for `f` a.e. strongly measurable under the joint law of `X` and `Y`, with `f (X, Y)` integrable, the
@@ -205,7 +229,6 @@ namespace ProbabilityTheory.Indep
 variable {Ω E : Type*} {m m₁ m₂ mΩ : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-open scoped ENNReal in
 /-- **Adjoining independent information.** Let `m₁` and `m₂` be sub-σ-algebras of the ambient
 σ-algebra that are independent under `μ`, let `m ≤ m₁`, and let `f` be almost everywhere strongly
 `m₁`-measurable. Then conditioning `f` on `m ⊔ m₂` gives `μ`-almost everywhere the same result as
@@ -320,8 +343,6 @@ variable {Ω E F G : Type*} {m n m₁ m₂ mΩ : MeasurableSpace Ω} {μ : Measu
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
-
-open scoped ENNReal
 
 /-- Conditioning a bilinear product of independent observables on separate sub-σ-algebras
 factors into the bilinear product of the two conditional expectations. Both observables

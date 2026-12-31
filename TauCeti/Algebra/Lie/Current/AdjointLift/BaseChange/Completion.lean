@@ -267,12 +267,6 @@ private theorem map_baseChangeLoopCompletedEnvelopingAut_toCompletedEnveloping {
         (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom φ) g)
         (1 ⊗ₜ toCompletedEnveloping Φ hΦ hΦs a b) := by
   have := Module.finitePresentation_of_projective R S
-  have hφ (z : S ⊗[R] currentAlgebra R 𝔤) :
-      Algebra.TensorProduct.map φ (.id R Û) ((jR).baseChange S z) =
-        (jR).baseChange T (φ.toLinearMap.rTensor _ z) := by
-    induction z using TensorProduct.inductionOn with
-    | add z w hz hw => simp only [map_add, hz, hw]
-    | tmul s u => simp
   refine AlgHom.congr_fun (φ₁ := ((Algebra.TensorProduct.map φ (.id R Û)).comp
       ((baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g :
         S ⊗[R] Û →ₐ[S] S ⊗[R] Û).restrictScalars R)).comp
@@ -292,13 +286,13 @@ private theorem map_baseChangeLoopCompletedEnvelopingAut_toCompletedEnveloping {
     (z := φ.toLinearMap.rTensor _ (1 ⊗ₜ[R] u)) (w := φ.toLinearMap.rTensor _ w) (by
       rw [Derivation.coe_adjointFormStabilizerMap,
         baseChangeLoopAdjoint_mapValue_baseChangeHom_rTensor φ hw.symm])
-  have hr := residueProductPairing_baseChangeLoopLogDeriv_mapValue φ Φ g (1 ⊗ₜ[R] u)
-  rw [baseChangeLoopAdjoint_mapValue_baseChangeHom_rTensor φ hw.symm, ← hw] at hr
   simp only [LinearMap.baseChange_tmul, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one,
     LinearMap.comp_apply] at hS hT
   simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, AlgEquiv.coe_toAlgHom,
-    Algebra.TensorProduct.includeRight_apply, hS, hT, map_sub, hφ]
-  rw [Derivation.coe_adjointFormStabilizerMap, hr]
+    Algebra.TensorProduct.includeRight_apply, hS, hT, map_sub]
+  rw [← AlgHom.rTensor_toLinearMap_apply _ φ ((jR).baseChange S w), LinearMap.rTensor_baseChange,
+    Derivation.coe_adjointFormStabilizerMap,
+    residueProductPairing_baseChangeLoopLogDeriv_mapValue]
   simp only [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.map_tmul, map_mul,
     map_one, Algebra.algebraMap_self_apply, AlgHom.commutes]
 

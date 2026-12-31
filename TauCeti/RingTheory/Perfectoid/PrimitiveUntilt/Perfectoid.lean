@@ -47,7 +47,7 @@ For the Huber pair structure `(A, A⁺)`, the identification of `A♭⁺` and `P
 and Fontaine's `ker θ = (ξ)`, see `TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Pair`; for the
 almost vanishing of `A° ⧸ A⁺`, apply
 `TauCeti.Perfectoid.almostSetupPlus_isAlmostZero_powerBounded_quotient` in
-`TauCeti.RingTheory.Perfectoid.AlmostSetup` to the ring of integral elements supplied by
+`TauCeti.RingTheory.Perfectoid.Almost.Setup` to the ring of integral elements supplied by
 `TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Pair`.
 
 ## Main definitions

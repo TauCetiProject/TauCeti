@@ -13,8 +13,8 @@ import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.BumpFunction.Punctured.Plane
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.SemiFredholm
-import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Cokernel
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Adjoint
@@ -60,8 +60,11 @@ so that `D_u` is Fredholm.
   (`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_finite_energy_positive`), so `D_u` is
   Fredholm
   (`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_of_finite_energy_positive`).
-  Every PSS plane is the positive plane for a rescaled Hamiltonian
-  (`TauCeti.Floer.PSSPlane.perturbation_eq_positive`).
+  For structures `J` which are given on the end by the end coordinate, both follow from hypotheses
+  on `J` alone
+  (`isFredholm_floerConformalSobolevOperator_and_memLp_of_finite_energy_endStructure`, in the
+  namespace `TauCeti.SymplecticForm`). Every PSS plane is the positive plane for a rescaled
+  Hamiltonian (`TauCeti.Floer.PSSPlane.perturbation_eq_positive`).
 
 * **Surjectivity and the injectivity estimate.** If `D_u^*` satisfies the *injectivity
   estimate*, the semi-Fredholm estimate without its `L²` term on a disc, then the bound above
@@ -406,33 +409,6 @@ private theorem sliceDefect_comp_realChart_positive_add_one (ω : SymplecticForm
   simp only [Prod.mk_add_mk, add_zero] at hd hval
   rw [sliceDefect_def, sliceDefect_def, hd, hval, hH t]
 
-/-- **`J` is bounded along `u`** when it is continuous along a continuous `u`, and equal on the end
-`‖w‖ > r` to a continuous family `J_q(t)` of period one while `u` takes values in a compact set. -/
-private theorem exists_forall_norm_le_of_end {K : Set V} (hK : IsCompact K)
-    {Jq : ℝ → V → AlmostComplexStructure V}
-    (hJq : Continuous fun q : ℝ × V ↦ (Jq q.1 q.2).toLinearMap.toContinuousLinearMap)
-    (hJqper : Periodic Jq 1) {J : ℝ × ℝ → V → AlmostComplexStructure V} {r : ℝ}
-    {u : ℝ × ℝ → V}
-    (hJ : ∀ z, ContinuousAt
-      (fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, u z))
-    (hu : Continuous u)
-    (hJr : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
-      J z = Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
-    (huK : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ → u z ∈ K) :
-    ∃ B, ∀ z, ‖(J z (u z)).toLinearMap.toContinuousLinearMap‖ ≤ B := by
-  obtain ⟨BK, hBK⟩ := (isCompact_Icc.prod hK).exists_bound_of_continuousOn
-    (hJq.continuousOn (s := Icc (0 : ℝ) 1 ×ˢ K))
-  obtain ⟨B₀, hB₀⟩ := (isCompact_setOf_norm_equivRealProdCLM_symm_le r).exists_bound_of_continuousOn
-    (continuous_comp_prodMk_of_continuousAt hJ hu).continuousOn
-  refine ⟨max B₀ BK, fun z ↦ ?_⟩
-  rcases le_or_gt ‖Complex.equivRealProdCLM.symm z‖ r with hz | hz
-  · exact (hB₀ z hz).trans (le_max_left _ _)
-  · -- On the end, `J_q(t) = J_q(t - ⌊t⌋)` with `t - ⌊t⌋ ∈ [0, 1]`.
-    set t := (positive.endCoord (Complex.equivRealProdCLM.symm z)).im
-    rw [hJr z hz, ← hJqper.apply_fract t]
-    exact (hBK (Int.fract t, u z) ⟨⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩,
-      huK z hz⟩).trans (le_max_right _ _)
-
 /-- If the slice defects of `u` on the end of the positive plane tend uniformly to zero over
 `t ∈ [0, 1]`, they are at most `1` far out on the end, for every `t`, since they have period one
 in `t`. -/
@@ -574,8 +550,9 @@ theorem isFredholm_floerConformalSobolevOperator_of_finite_energy_positive
     · rw [hJr z hz]
       exact hJqK _ _ (huK z hz)
   -- `J` is bounded along `u`, and so is the coefficient field on conformal jets.
-  obtain ⟨B, hB⟩ := exists_forall_norm_le_of_end hK hJq.continuous hJqper
-    (fun z ↦ (hJ1 z).continuousAt) hu1.continuous hJr huK
+  obtain ⟨B, hB⟩ :=
+    exists_forall_norm_almostComplexStructure_le_of_periodic_end hK hJq.continuous hJqper
+      (fun z ↦ (hJ1 z).continuousAt) hu1.continuous hJr huK
   have hM := ω.memLp_floerConformalJetCoeff_of_finite_energy_positive hH hHs3 hL hK hJq hJqper
     (fun t y hy ↦ (hJqK t y hy).tames) hJ1 hJr hu1 hu.contDiffOn huK hF hE hnd
   have hKs (z : ℝ × ℝ) : ContDiffAt ℝ 4 (uncurry fun z x ↦
@@ -585,6 +562,67 @@ theorem isFredholm_floerConformalSobolevOperator_of_finite_energy_positive
       positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) (z, u z) :=
     (contDiff_uncurry_perturbation (p := positive) hH hHs Complex.I).contDiffAt
   exact isFredholm_floerConformalSobolevOperator_positive ω hJ hKs hKt hu hc' hB hM hest hadj
+
+/-- **The operator along a finite-energy plane, for structures given on the end by the end
+coordinate.** Let `H` be a `C⁴` Hamiltonian of period one in time, with globally Lipschitz
+suspended vector field, whose one-periodic orbits in a compact set `K` are nondegenerate. Let `J`
+be `C³` structures which beyond the height `T₀` of the end lift are a family `J_e(t)` of the end
+coordinate, and let `u` be a `C³` map of the plane which on the end `‖w‖ > exp (2π T₀)` solves the
+Floer equation of the positive PSS plane of `H`, with finite energy there and values in `K`. Suppose
+that `J` is compatible with `ω` at the points of `K` and along `u`. Then `D_u` is Fredholm, with an
+essentially bounded coefficient field on conformal jets. This is
+`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_of_finite_energy_positive` and
+`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_finite_energy_positive` with the
+hypotheses on `J_e` derived from those on `J`. -/
+theorem isFredholm_floerConformalSobolevOperator_and_memLp_of_finite_energy_endStructure
+    (ω : SymplecticForm V) {H : ℝ → V → ℝ} (hH : Periodic H 1) (hHs : ContDiff ℝ 4 (uncurry H))
+    {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H)) {K : Set V}
+    (hK : IsCompact K)
+    (hnd : ∀ x : ℝ → V, Periodic x 1 →
+      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) → (∀ t, x t ∈ K) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x 0))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {T₀ : ℝ}
+    {u : ℝ × ℝ → V}
+    (hJ : ContDiff ℝ 3 fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (hJK : ∀ z, ∀ x ∈ K, ω.Compatible (J z x)) (hJu : ∀ z, ω.Compatible (J z (u z)))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (hu : ContDiff ℝ 3 u)
+    (huK : ∀ z, Real.exp (2 * π * T₀) < ‖Complex.equivRealProdCLM.symm z‖ → u z ∈ K)
+    (hF : ∀ z, Real.exp (2 * π * T₀) < ‖Complex.equivRealProdCLM.symm z‖ →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedFDeriv
+          (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
+          z : ℝ × ℝ →ₗ[ℝ] V))
+    (hE : ∫⁻ z in {z | Real.exp (2 * π * T₀) < ‖Complex.equivRealProdCLM.symm z‖},
+      ENNReal.ofReal (ω.floerEnergyDensity
+        (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z) ≠ ⊤) :
+    (ω.floerConformalSobolevOperator univ cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+      u).IsFredholm ∧
+    MemLp (ω.floerConformalJetCoeff cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u) ∞
+      (volume.restrict univ) := by
+  have hJe₂ := contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le)
+    (hJ.of_le (by norm_num : (2 : WithTop ℕ∞) ≤ 3))
+  have hJper := periodic_endStructure_of_eq hJeq
+  have hJec (t : ℝ) (x : V) (hx : x ∈ K) : ω.Compatible (Je t x) :=
+    compatible_endStructure_of_eq (hJK · x hx) hJeq t
+  have hJr (z : ℝ × ℝ) (hz : Real.exp (2 * π * T₀) < ‖Complex.equivRealProdCLM.symm z‖) :=
+    positive.apply_eq_of_forall_realChart_cylindricalEndLift_eq (f := J) (g := Je)
+      (fun ζ hζ ↦ hJeq ζ (by simpa using hζ.le)) hz
+  exact ⟨ω.isFredholm_floerConformalSobolevOperator_of_finite_energy_positive hH hHs hL hK hJe₂
+      hJper hJec (fun _ ↦ hJ.contDiffAt) hJr hu (fun z _ ↦ hJu z) huK hF hE hnd,
+    ω.memLp_floerConformalJetCoeff_of_finite_energy_positive hH (hHs.of_le (by norm_num)) hL hK
+      hJe₂ hJper (fun t x hx ↦ (hJec t x hx).tames)
+      (fun _ ↦ (hJ.of_le (by norm_num)).contDiffAt) hJr (hu.of_le (by norm_num)) hu.contDiffOn
+      huK hF hE hnd⟩
 
 end Fredholm
 

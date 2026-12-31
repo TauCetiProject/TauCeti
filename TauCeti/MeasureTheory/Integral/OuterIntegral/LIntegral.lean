@@ -31,6 +31,8 @@ condition, so `outerLIntegral μ f = ∞` whenever `f` admits no integrable meas
   superlevel sets by Mathlib's outer measure `μ`.
 * `TauCeti.outerLIntegral_indicator_const` and `TauCeti.outerLIntegral_indicator_one`: the outer
   Lebesgue integral of a constant indicator recovers the outer measure `c * μ s`.
+* `TauCeti.outerLIntegral_indicator`: the outer integral of a function extended by zero outside a
+  measurable set is its outer integral for the restricted measure.
 * `TauCeti.exists_measurable_ge_outerLIntegral_eq`: existence of an attaining measurable majorant
   for any function `f`.
 * `TauCeti.exists_measurable_ge_outerLIntegral_eq_of_lt_top` and
@@ -39,8 +41,12 @@ condition, so `outerLIntegral μ f = ∞` whenever `f` admits no integrable meas
   is s-finite.
 * `TauCeti.outerLIntegral_iSup` and `TauCeti.outerLIntegral_liminf_le`: monotone convergence and
   Fatou's lemma for `outerLIntegral`.
+* `TauCeti.ae_lt_top_of_outerLIntegral_ne_top`: a function with finite outer integral is finite
+  almost everywhere.
 * `TauCeti.outerLIntegral_add_le`, `TauCeti.outerLIntegral_tsum_le`, and
   `TauCeti.outerLIntegral_const_mul`: subadditivity and homogeneity of `outerLIntegral`.
+* `TauCeti.outerLIntegral_tsum_tsum_mul_le`: countable subadditivity in the weight of a weighted
+  sum over an arbitrary index type.
 
 ## References
 
@@ -188,6 +194,20 @@ theorem outerLIntegral_indicator_one (μ : Measure α) (s : Set α) :
     outerLIntegral μ (s.indicator 1) = μ s := by
   simp [Pi.one_def]
 
+/-- The outer Lebesgue integral of a function extended by zero outside a measurable set `s` is its
+outer Lebesgue integral for the restriction of the measure to `s`. The function need not be
+measurable. -/
+@[simp]
+theorem outerLIntegral_indicator {μ : Measure α} {s : Set α} (hs : MeasurableSet s)
+    (f : α → ℝ≥0∞) : outerLIntegral μ (s.indicator f) = outerLIntegral (μ.restrict s) f := by
+  refine le_antisymm (le_outerLIntegral fun g hg hfg ↦ ?_) (le_outerLIntegral fun g hg hfg ↦ ?_)
+  · rw [← lintegral_indicator hs]
+    exact outerLIntegral_le_lintegral (hg.indicator hs) (indicator_mono hfg)
+  · refine (outerLIntegral_le_lintegral_of_ae hg.aemeasurable ?_).trans
+      (setLIntegral_le_lintegral s g)
+    filter_upwards [ae_restrict_mem hs] with ω hω
+    simpa [hω] using hfg ω
+
 /-- Any a.e.-measurable majorant attaining a finite `outerLIntegral μ f` is minimal almost
 everywhere among all a.e.-measurable a.e. majorants of `f`. -/
 theorem ae_le_of_lintegral_eq_outerLIntegral {μ : Measure α} {f g h : α → ℝ≥0∞}
@@ -244,6 +264,13 @@ theorem outerLIntegral_lt_top_iff {μ : Measure α} {f : α → ℝ≥0∞} :
     (outerLIntegral_le_lintegral hg hfg).trans_lt hg_fin⟩
   obtain ⟨g, hg, hfg, heq, _⟩ := exists_measurable_ge_outerLIntegral_eq_of_lt_top hfin
   exact ⟨g, hg, hfg, heq.symm ▸ hfin⟩
+
+/-- A function with finite outer integral is finite almost everywhere. The function need not be
+measurable; for its lower integral, this would fail. -/
+theorem ae_lt_top_of_outerLIntegral_ne_top {μ : Measure α} {f : α → ℝ≥0∞}
+    (h : outerLIntegral μ f ≠ ∞) : ∀ᵐ ω ∂μ, f ω < ∞ := by
+  obtain ⟨g, hg, hfg, hg_fin⟩ := outerLIntegral_lt_top_iff.1 h.lt_top
+  exact (ae_lt_top hg hg_fin.ne).mono fun ω hω ↦ (hfg ω).trans_lt hω
 
 /-- Every function `f : α → ℝ≥0∞` admits a measurable majorant `g ≥ f` whose lower integral equals
 `outerLIntegral μ f`. -/
@@ -354,6 +381,15 @@ theorem outerLIntegral_tsum_le {ι : Type*} [Countable ι] (μ : Measure α) (f 
           fun ω ↦ tsum_le_tsum fun i ↦ hfg i ω
     _ = ∑' i, ∫⁻ ω, g i ω ∂μ := lintegral_tsum fun i ↦ (hg_meas i).aemeasurable
     _ = ∑' i, outerLIntegral μ (f i) := by simp_rw [hg_eq]
+
+/-- The outer integral of a weighted sum `ω ↦ ∑ s, f s ω * a s ω` is countably subadditive in the
+weight `f`, also when the index `s` runs over an uncountable type. -/
+theorem outerLIntegral_tsum_tsum_mul_le {ι κ : Type*} [Countable κ] (μ : Measure α)
+    (f : κ → ι → α → ℝ≥0∞) (a : ι → α → ℝ≥0∞) :
+    outerLIntegral μ (fun ω ↦ ∑' s, (∑' k, f k s ω) * a s ω) ≤
+      ∑' k, outerLIntegral μ (fun ω ↦ ∑' s, f k s ω * a s ω) := by
+  simp_rw [← ENNReal.tsum_mul_right]
+  exact (outerLIntegral_mono fun ω ↦ tsum_comm.le).trans (outerLIntegral_tsum_le μ _)
 
 /-- Positive homogeneity of `outerLIntegral` for all extended nonnegative scalars `c : ℝ≥0∞`. -/
 theorem outerLIntegral_const_mul (μ : Measure α) (c : ℝ≥0∞) (f : α → ℝ≥0∞) :
