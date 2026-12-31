@@ -246,7 +246,6 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_err
     (hG : ∀ R z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
     (hG'K : ∀ R z y, ‖G' R z y‖ ≤ L) (hG'L : ∀ R z, LipschitzWith N (G' R z))
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
     (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y)
     (hF : ∃ CF, ∀ᶠ R in atTop,
       MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ •
@@ -287,7 +286,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_err
   have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
   refine ω.exists_eventually_exists_norm_le_ae_floerConformal_add
     hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hκ ?_ hB' hp hpt
-    hCF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+    hCF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact (contDiffOn_preglueEnd (n := 0) (contDiff_zero.2 hxc) hxp (hu.of_le (by norm_num))
     (hv.of_le (by norm_num)) hvp hR1).continuousOn
@@ -330,7 +329,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_error (ω :
     (hG : ∀ R z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z) (G' R z y) y)
     (hG'K : ∀ R z y, ‖G' R z y‖ ≤ L) (hG'L : ∀ R z, LipschitzWith N (G' R z))
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks R z)) y)
     (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt R z)) y)
     (hF : ∃ CF, ∀ᶠ R in atTop,
       MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ •
@@ -364,7 +362,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_error (ω :
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField hHe hx).of_le le_self_add
   refine ω.exists_eventually_exists_floerOperator_eq_zero hasBoundedGeometry_cylindricalWeight
     finite_compl_thricePuncturedSphereReal hℓ hκ ?_ hB' hp hpt hCF hJℓ hKsℓ hKtℓ hJ'c
-    hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+    hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact contDiffOn_preglueEnd hxℓ hxp hu hv hvp hR1
 
@@ -429,7 +427,6 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add (ω : 
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight)
         →L[ℝ] W1p V thricePuncturedSphereReal cylindricalWeight p,
@@ -454,7 +451,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add (ω : 
   ω.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_error (Ks := fun _ ↦ Ks)
     (Kt := fun _ ↦ Kt) (G' := fun _ ↦ G') hx hxp hu hv hvp hκ hux hdux hvx huB hvB hp hpt hJc
     (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L)
-    (fun _ ↦ hKs) (fun _ ↦ hKt)
+    (fun _ ↦ hKt)
     (exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le ω hH hHs hJe
       hJeq hK hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p) hQ
 
@@ -514,7 +511,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd (ω : Symplect
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight)
         →L[ℝ] W1p V thricePuncturedSphereReal cylindricalWeight p,
@@ -532,7 +528,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd (ω : Symplect
     (contDiff_uncurry_positiveEndHamiltonian hHs) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt)
     (G' := fun _ ↦ G') hx hxp hu hv hvp hκ hux hdux hvx huB hvB hp hpt hJℓ (fun _ ↦ hKsℓ)
     (fun _ ↦ hKtℓ) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K)
-    (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt)
+    (fun _ ↦ hG'L) (fun _ ↦ hKt)
     (exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le ω hH
       (hHs.of_le (WithTop.coe_le_coe.2 h2)) hJe hJeq hK hx hxp (hu.of_le (by exact_mod_cast hℓ))
       huF (hv.of_le (by exact_mod_cast hℓ)) hvp hvF hκ hux hdux hvx hdvx p) hQ
@@ -599,7 +595,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {Qu : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
       W1p V thricePuncturedSphereReal cylindricalWeight p}
@@ -638,7 +633,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular
     hvp hvF hvBv hκ hux hdux hvx hdvx hM hp.le hpt hQu hQv
   exact exists_eventually_exists_floerOperator_eq_zero_preglueEnd ω hℓ (hH q) hHs hJe.continuous
     hJeq hK hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp hpt hJℓ hKsℓ hKtℓ hJ'c hG'c
-    hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+    hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
 
 end SymplecticForm
 

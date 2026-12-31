@@ -14,9 +14,11 @@ import Mathlib.Algebra.Field.Periodic
 # Fixed points, small returns and the three orbit types of a continuous flow
 
 A point `x` is a *fixed point* of a flow `ϕ` when `ϕ t x = x` for every time `t`. For a flow on a
-Hausdorff space the fixed points form a closed set (`Flow.isClosed_setOf_forall_apply_eq`), and
-when the time group is connected, as `ℝ` is, a point is fixed as soon as it is fixed at all times
-near `0` (`Flow.forall_apply_eq_self_iff_eventually_nhds_zero`).
+Hausdorff space the fixed points form a closed set (`Flow.isClosed_setOf_forall_apply_eq`), which
+is finite if the space is compact and the fixed points are isolated from each other
+(`Flow.finite_setOf_forall_apply_eq`). When the time group is connected, as `ℝ` is, a point is fixed
+as soon as it is fixed at all times near `0`
+(`Flow.forall_apply_eq_self_iff_eventually_nhds_zero`).
 
 For a real flow on a Hausdorff space, a point `p` that is not fixed has **no small returns**
 (`Flow.exists_forall_apply_ne_of_not_fixed`): there are a neighbourhood `U` of `p` and `T > 0`
@@ -39,6 +41,8 @@ Poincaré–Bendixson theory the sides of such curves trap orbits.
 ## Main results
 
 * `Flow.isClosed_setOf_forall_apply_eq`: the fixed points form a closed set.
+* `Flow.finite_setOf_forall_apply_eq`: on a compact space, isolated fixed points are finite in
+  number.
 * `Flow.forall_apply_eq_self_iff_eventually_nhds_zero`: for a connected group of times, being fixed
   is a local condition at time `0`.
 * `Flow.eventually_apply_ne_of_not_fixed`, `Flow.exists_forall_apply_ne_of_not_fixed`: no small
@@ -75,6 +79,15 @@ theorem isClosed_setOf_forall_apply_eq [T2Space α] [AddZero τ] (ϕ : Flow τ �
     IsClosed {x | ∀ t, ϕ t x = x} := by
   simp only [ofPred_forall]
   exact isClosed_iInter fun t ↦ isClosed_eq (ϕ.continuous_toFun t) continuous_id
+
+/-- **Isolated fixed points are finite in number.** If every fixed point of a flow on a compact
+Hausdorff space has a neighbourhood containing no other fixed point, then there are finitely many
+fixed points. -/
+theorem finite_setOf_forall_apply_eq [T2Space α] [CompactSpace α] [AddZero τ] (ϕ : Flow τ α)
+    (h : ∀ x, (∀ t, ϕ t x = x) → ∀ᶠ y in 𝓝 x, (∀ t, ϕ t y = y) → y = x) :
+    {x | ∀ t, ϕ t x = x}.Finite :=
+  ϕ.isClosed_setOf_forall_apply_eq.isCompact.finite (.of_nhdsWithin fun x hx ↦
+    le_pure_iff.2 (eventually_nhdsWithin_iff.2 (h x hx)))
 
 /-- For a connected group of times, a point is fixed if and only if it is fixed at all times near
 `0`. -/

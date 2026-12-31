@@ -49,7 +49,8 @@ elimination step gives a `(0,q-1)`-form `γ` with `∂γ_J/∂(conj z_k) = g_J`,
 coordinates; then `f - bar∂ γ` is closed and only involves the `d(conj z_j)`, `j ∈ S`.
 
 On a polydisc, local solutions on an exhaustion by smaller concentric polydiscs are corrected so
-that they converge on the whole polydisc, as in Hörmander's Theorem 2.3.3. For `(0,1)`-forms the
+that they converge on the whole polydisc, as in the proof of Hörmander's Theorem 2.7.8, which is
+stated for Runge domains. For `(0,1)`-forms the
 corrections are partial sums of multivariate Cauchy expansions of the holomorphic differences of
 consecutive solutions (`DifferentiableOn.exists_differentiable_norm_sub_lt_of_pi`); in higher
 degree they are `bar∂` of local primitives of the `bar∂`-closed differences, and the corrected
@@ -72,7 +73,8 @@ solutions stabilize.
 ## References
 
 * L. Hörmander, *An Introduction to Complex Analysis in Several Variables*, 3rd ed.,
-  North-Holland, 1990, Theorem 2.3.3.
+  North-Holland, 1990, Theorem 2.3.3 (solution on relatively compact smaller polydiscs) and
+  Theorem 2.7.8 (solution on a whole Runge domain).
 * P. Griffiths and J. Harris, *Principles of Algebraic Geometry*, Wiley, 1978, Chapter 0, §2
   (the `bar∂`-Poincaré lemma in several variables).
 -/

@@ -1,0 +1,196 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Lie.TensorProduct
+public import TauCeti.Algebra.Lie.KacMoody.Character
+import TauCeti.Algebra.Lie.Weights.TensorProduct
+import TauCeti.LinearAlgebra.Dimension.TensorProduct
+import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Graded
+import TauCeti.RingTheory.Finiteness.Bilinear
+import TauCeti.RingTheory.HahnSeries.Multiplication
+
+/-!
+# Tensor products in Kac's category O
+
+The Kac–Moody algebra `𝔤` of a realization acts on the tensor product `M ⊗ N` of two of its
+modules by `x (m ⊗ n) = x m ⊗ n + m ⊗ x n`. This file computes the weight spaces of `M ⊗ N` and
+shows that Kac's category `O` and its integrable part are closed under tensor products, with
+multiplicative formal characters.
+
+If `m` has weight `μ` and `n` has weight `ν`, then `m ⊗ n` has weight `μ + ν`. When `M` and `N`
+are weight modules, the weight space `(M ⊗ N)_χ` is the sum of the images of the
+`M_μ ⊗ N_{χ - μ}`, and these images are independent. When moreover the weight spaces of `M` and
+`N` are finite-dimensional, `dim (M ⊗ N)_χ = ∑_μ dim M_μ · dim N_{χ - μ}`, both sides being zero
+when infinitely many terms are nonzero. For modules of `O` only finitely many terms are nonzero:
+if the weights of `M` lie below `λ` and those of `N` below `λ'`, the pairs `(μ, χ - μ)` lie in two
+translated cones with a given sum, and the independence of the simple roots leaves finitely many
+of them. The weights of `M ⊗ N` then lie below the sums `λ + λ'`, and the dimension formula reads
+`ch (M ⊗ N) = ch M · ch N` in the character ring.
+
+The simple generators act locally nilpotently on `M ⊗ N` as soon as they do on `M` and `N`, so
+integrable modules are also closed under tensor products. In particular, for a generalized Cartan
+matrix over a field of characteristic zero, `L(λ) ⊗ L(μ)` lies in the integrable part of `O` for
+dominant integral `λ` and `μ` (by `TauCeti.KacMoody.isIntegrableO_irreducibleModule_iff`), the
+setting of complete reducibility.
+
+The proof of closure of `O` is adapted from the quantum analogue
+`TauCeti.QuantizedEnvelopingAlgebra.IsCategoryO.tensor`, and the character formula follows the
+finite-dimensional `TauCeti.formalCharacter_tensor`.
+
+## Main results
+
+* `TauCeti.KacMoody.tmul_mem_weightSpace_add`: weights add on pure tensors.
+* `TauCeti.KacMoody.weightSpace_tensorProduct_eq_iSup`: the weight spaces of a tensor product of
+  weight modules.
+* `TauCeti.KacMoody.finrank_weightSpace_tensorProduct`: weight multiplicities of a tensor product
+  are the convolution of those of its factors.
+* `TauCeti.KacMoody.IsCategoryO.tensorProduct`, `TauCeti.KacMoody.IsIntegrable.tensorProduct`,
+  `TauCeti.KacMoody.IsIntegrableO.tensorProduct`: closure under tensor products.
+* `TauCeti.KacMoody.formalCharacter_tensorProduct`: `ch (M ⊗ N) = ch M · ch N`.
+
+## References
+
+* V. G. Kac, *Infinite-dimensional Lie algebras*, third edition, §§9.1 and 9.7.
+-/
+
+public section
+
+open LieAlgebra LieModule Module TauCeti.ConeExponent
+open scoped Pointwise TensorProduct
+
+namespace TauCeti.KacMoody
+
+variable {I K H : Type*} [Field K] [AddCommGroup H] [Module K H] {A : Matrix I I ℤ}
+  {R : CartanRealization (A.map (Int.cast : ℤ → K)) H}
+  {M : Type*} [AddCommGroup M] [Module K M] [LieRingModule (PresentedLieAlgebra R) M]
+  [LieModule K (PresentedLieAlgebra R) M]
+  {N : Type*} [AddCommGroup N] [Module K N] [LieRingModule (PresentedLieAlgebra R) N]
+  [LieModule K (PresentedLieAlgebra R) N]
+
+/-! ### Weight spaces of a tensor product -/
+
+/-- **Weights add on pure tensors.** If `m` has weight `μ` and `n` has weight `ν`, then `m ⊗ₜ n`
+has weight `μ + ν`. -/
+theorem tmul_mem_weightSpace_add {μ ν : Dual K H} {m : M} {n : N}
+    (hm : m ∈ weightSpace R M μ) (hn : n ∈ weightSpace R N ν) :
+    m ⊗ₜ[K] n ∈ weightSpace R (M ⊗[K] N) (μ + ν) := by
+  simp only [weightSpace_def, Submodule.mem_iInf] at hm hn ⊢
+  exact fun x ↦ tmul_mem_eigenspace_add (hm x) (hn x)
+
+/-- The image of `M_μ ⊗ N_ν` in `M ⊗ N` lies in the weight space of `μ + ν`. -/
+theorem map₂_mk_weightSpace_le (μ ν : Dual K H) :
+    Submodule.map₂ (TensorProduct.mk K M N) (weightSpace R M μ) (weightSpace R N ν) ≤
+      weightSpace R (M ⊗[K] N) (μ + ν) :=
+  Submodule.map₂_le.2 fun _ hm _ hn ↦ tmul_mem_weightSpace_add hm hn
+
+/-- A tensor product of weight modules is a weight module. -/
+theorem iSup_weightSpace_tensorProduct_eq_top (hM : ⨆ μ, weightSpace R M μ = ⊤)
+    (hN : ⨆ ν, weightSpace R N ν = ⊤) :
+    ⨆ χ, weightSpace R (M ⊗[K] N) χ = ⊤ :=
+  top_unique <| (iSup_map₂_mk_eq_top hM hN).ge.trans <|
+    iSup₂_le fun μ ν ↦ (map₂_mk_weightSpace_le μ ν).trans (le_iSup _ (μ + ν))
+
+/-- **The weight spaces of a tensor product.** For weight modules `M` and `N`, the weight space
+`(M ⊗ N)_χ` is the sum over `μ` of the images of `M_μ ⊗ N_{χ - μ}`. -/
+theorem weightSpace_tensorProduct_eq_iSup (hM : ⨆ μ, weightSpace R M μ = ⊤)
+    (hN : ⨆ ν, weightSpace R N ν = ⊤) (χ : Dual K H) :
+    weightSpace R (M ⊗[K] N) χ = ⨆ μ, Submodule.map₂ (TensorProduct.mk K M N)
+      (weightSpace R M μ) (weightSpace R N (χ - μ)) :=
+  (iSupIndep_weightSpace R _).eq_iSup_map₂_mk hM hN map₂_mk_weightSpace_le χ
+
+/-- **Weight multiplicities of a tensor product.** For weight modules `M` and `N` with
+finite-dimensional weight spaces, `dim (M ⊗ N)_χ = ∑_μ dim M_μ · dim N_{χ - μ}`. If infinitely
+many terms are nonzero, then `(M ⊗ N)_χ` is infinite-dimensional and both sides are zero. -/
+theorem finrank_weightSpace_tensorProduct (hM : ⨆ μ, weightSpace R M μ = ⊤)
+    (hN : ⨆ ν, weightSpace R N ν = ⊤) [∀ μ, FiniteDimensional K (weightSpace R M μ)]
+    [∀ ν, FiniteDimensional K (weightSpace R N ν)] (χ : Dual K H) :
+    finrank K (weightSpace R (M ⊗[K] N) χ) =
+      ∑ᶠ μ, finrank K (weightSpace R M μ) * finrank K (weightSpace R N (χ - μ)) := by
+  classical
+  rw [weightSpace_tensorProduct_eq_iSup hM hN]
+  exact (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+    (iSupIndep_weightSpace R M) hM).finrank_iSup_map₂_mk_eq_finsum
+    (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (iSupIndep_weightSpace R N) hN) χ
+
+/-! ### Closure of category `O` under tensor products -/
+
+/-- **The tensor product of two modules of Kac's category `O` lies in `O`**, in characteristic
+zero. -/
+theorem IsCategoryO.tensorProduct [CharZero K] (hM : IsCategoryO R M) (hN : IsCategoryO R N) :
+    IsCategoryO R (M ⊗[K] N) := by
+  obtain ⟨S, hS, hSw⟩ := hM.exists_finite_forall_rootLE
+  obtain ⟨T, hT, hTw⟩ := hN.exists_finite_forall_rootLE
+  let V (χ μ : Dual K H) := Submodule.map₂ (TensorProduct.mk K M N) (weightSpace R M μ)
+    (weightSpace R N (χ - μ))
+  have hV {χ μ : Dual K H} (h : V χ μ ≠ ⊥) :
+      ∃ lam ∈ S, ∃ lam' ∈ T, R.RootLE μ lam ∧ R.RootLE (χ - μ) lam' := by
+    obtain ⟨lam, hlam, h₁⟩ := hSw μ fun h0 ↦ h (by simp [V, h0])
+    obtain ⟨lam', hlam', h₂⟩ := hTw (χ - μ) fun h0 ↦ h (by simp [V, h0])
+    exact ⟨lam, hlam, lam', hlam', h₁, h₂⟩
+  have hW (χ : Dual K H) : weightSpace R (M ⊗[K] N) χ = ⨆ μ, V χ μ :=
+    weightSpace_tensorProduct_eq_iSup hM.iSup_weightSpace_eq_top hN.iSup_weightSpace_eq_top χ
+  refine ⟨iSup_weightSpace_tensorProduct_eq_top hM.iSup_weightSpace_eq_top
+    hN.iSup_weightSpace_eq_top, fun χ ↦ ?_, S + T, hS.add hT, fun χ hχ ↦ ?_⟩
+  · -- Only finitely many terms of the decomposition of `(M ⊗ N)_χ` are nonzero, and each is
+    -- finite-dimensional.
+    have hfin : {μ | V χ μ ≠ ⊥}.Finite :=
+      (R.linearIndependent_nat_root.finite_setOf_exists_sub_mem_natSpan hS hT χ).subset
+        fun μ hμ ↦ by
+          simpa only [Set.mem_ofPred_eq, CartanRealization.rootLE_iff, R.posRootCone_def]
+            using hV hμ
+    have := hfin.to_subtype
+    have := hM.finiteDimensional_weightSpace
+    have := hN.finiteDimensional_weightSpace
+    rw [hW, ← iSup_ne_bot_subtype]
+    infer_instance
+  · obtain ⟨μ, hμ⟩ : ∃ μ, V χ μ ≠ ⊥ := by
+      by_contra! h
+      exact hχ (by rw [hW, iSup_eq_bot.mpr h])
+    obtain ⟨lam, hlam, lam', hlam', h₁, h₂⟩ := hV hμ
+    refine ⟨lam + lam', Set.add_mem_add hlam hlam', ?_⟩
+    rw [CartanRealization.rootLE_iff] at h₁ h₂ ⊢
+    simpa only [← add_sub_add_comm, add_sub_cancel] using add_mem h₁ h₂
+
+/-- **Tensor products of integrable modules are integrable.** -/
+theorem IsIntegrable.tensorProduct (hM : IsIntegrable R M) (hN : IsIntegrable R N) :
+    IsIntegrable R (M ⊗[K] N) := by
+  obtain ⟨hMw, hMe, hMf⟩ := isIntegrable_iff.1 hM
+  obtain ⟨hNw, hNe, hNf⟩ := isIntegrable_iff.1 hN
+  exact isIntegrable_iff.2 ⟨iSup_weightSpace_tensorProduct_eq_top hMw hNw,
+    fun i ↦ exists_pow_toEnd_tensorProduct_eq_zero (hMe i) (hNe i),
+    fun i ↦ exists_pow_toEnd_tensorProduct_eq_zero (hMf i) (hNf i)⟩
+
+/-- **The integrable part of `O` is closed under tensor products.** -/
+theorem IsIntegrableO.tensorProduct [CharZero K] (hM : IsIntegrableO R M)
+    (hN : IsIntegrableO R N) : IsIntegrableO R (M ⊗[K] N) :=
+  ⟨hM.toIsCategoryO.tensorProduct hN.toIsCategoryO, hM.isIntegrable.tensorProduct hN.isIntegrable⟩
+
+/-! ### Characters of tensor products -/
+
+/-- **Characters are multiplicative**: `ch (M ⊗ N) = ch M · ch N` for modules `M` and `N` of
+Kac's category `O`. -/
+@[simp]
+theorem formalCharacter_tensorProduct [CharZero K] [Finite I] (hM : IsCategoryO R M)
+    (hN : IsCategoryO R N) :
+    formalCharacter (hM.tensorProduct hN) = formalCharacter hM * formalCharacter hN := by
+  have := hM.finiteDimensional_weightSpace
+  have := hN.finiteDimensional_weightSpace
+  ext x
+  rw [← toConeExponent_ofConeExponent x]
+  generalize x.ofConeExponent = χ
+  rw [coeff_formalCharacter, finrank_weightSpace_tensorProduct hM.iSup_weightSpace_eq_top
+    hN.iSup_weightSpace_eq_top, HahnSeries.coeff_mul_eq_finsum]
+  -- The cast to `ℤ` is injective, so it commutes with sums of possibly infinite support.
+  have hcast := (Nat.castAddMonoidHom ℤ).map_finsum_of_injective Nat.cast_injective
+    fun μ ↦ finrank K (weightSpace R M μ) * finrank K (weightSpace R N (χ - μ))
+  simp only [Nat.coe_castAddMonoidHom] at hcast
+  rw [hcast, ← finsum_comp_equiv (ConeExponent.addEquiv R.isPointed_posRootCone).toEquiv]
+  refine finsum_congr fun μ ↦ ?_
+  simp [← toConeExponent_sub]
+
+end TauCeti.KacMoody

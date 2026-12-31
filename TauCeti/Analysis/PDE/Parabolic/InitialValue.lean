@@ -148,8 +148,11 @@ theorem exists_hasWeakLineDerivOn_gelfandDual_energyFormH1_and_tendsto_norm_atTo
     exists_hasWeakLineDerivOn_gelfandDual_energyFormH1 (a := fun _ _ ↦ 1) (b := fun _ _ ↦ 0)
       (c := fun _ _ ↦ 0) (lam := 1) (Lam := 1) (beta := 0) (gamma := 0) hT
       aestronglyMeasurable_const aestronglyMeasurable_const aestronglyMeasurable_const
-      (Eventually.of_forall fun _ ↦ uniformlyEllipticOn_const_one_one _)
-      (Eventually.of_forall fun _ _ _ ↦ by simp) (Eventually.of_forall fun _ _ _ ↦ by simp)
+      (Eventually.of_forall fun _ ↦
+        (uniformlyEllipticOn_const_one_one _).isUniformlyEllipticAE_of_ae_isSymm
+          (ae_of_all _ fun _ ↦ Matrix.isSymm_one) Omega.isOpen.measurableSet.nullMeasurableSet)
+      (Eventually.of_forall fun _ ↦ ae_of_all _ fun _ ↦ by simp)
+      (Eventually.of_forall fun _ ↦ ae_of_all _ fun _ ↦ by simp)
       (memLp_const (0 : StrongDual ℝ (W1p0 volume Omega 2))) u₀
   refine ⟨u, u', w, hu, hu', hd, heq, hw, hae, hw₀, ?_⟩
   -- `w` represents `u` at almost every time close to `0` on the right.

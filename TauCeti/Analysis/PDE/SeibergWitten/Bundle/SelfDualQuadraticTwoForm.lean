@@ -242,6 +242,16 @@ theorem quadraticTwoFormSelfDual_add (s : SpinCStructure F E 4) {x : X}
     selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDualPolar, quadraticTwoForm_add,
     LinearEquiv.apply_symm_apply]
 
+/-- The polarization is unchanged when both spinors are multiplied by the same unit-norm complex
+scalar: `q'(u ψ, u φ) = q'(ψ, φ)`. -/
+theorem quadraticTwoFormSelfDualPolar_smul_smul_of_norm_eq_one (s : SpinCStructure F E 4)
+    {x : X} {u : ℂ} (hu : ‖u‖ = 1) (ψ φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x (u • ψ) (u • φ) =
+      s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x ψ φ := by
+  rw [← sub_eq_iff_eq_add'.2 (s.quadraticTwoFormSelfDual_add (u • ψ) (u • φ)),
+    ← sub_eq_iff_eq_add'.2 (s.quadraticTwoFormSelfDual_add ψ φ), ← smul_add]
+  simp only [s.quadraticTwoFormSelfDual_smul_of_norm_eq_one hu]
+
 end TauCeti.SpinCStructure
 
 open Orientation.HalfSpinModel
