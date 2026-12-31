@@ -454,14 +454,13 @@ theorem exists_shrinkBy_isClosed_image_depth_le [IsManifold (𝓡∂ (n + 1)) �
     (𝓡∂ (n + 1)).isClosed_boundary (by simp : (∞ : ℕ∞ω) ≠ 0)
   have : SigmaCompactSpace ↥((𝓡∂ (n + 1)).boundary M) := hcl.sigmaCompactSpace
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional (𝓡∂ (n + 1))
-  -- An open neighbourhood `V` of the boundary whose closure lies in `U` and in the image of `c`.
-  obtain ⟨V, hVo, hVb, hVW⟩ := normal_exists_closure_subset hcl
-    (isOpen_interior.inter c.isOpen_range)
-    (subset_inter (subset_interior_iff_mem_nhdsSet.2 hU) c.boundary_subset_range)
-  obtain ⟨ε, hεs, hε, hε1, hεV⟩ := c.exists_range_shrinkBy_subset hk (hVo.mem_nhdsSet.2 hVb)
-  exact ⟨ε, hεs, hε, hε1, hεV.trans (subset_closure.trans (hVW.trans
-    (inter_subset_left.trans interior_subset))), fun a ha ↦ c.isClosed_image_shrinkBy_depth_le _ _ _
-      isClosed_closure (hVW.trans inter_subset_right) (hεV.trans subset_closure) ha⟩
+  -- A closed neighborhood `V` of the boundary contained in `U` and in the image of `c`.
+  obtain ⟨V, hVb, hVc, hVW⟩ :=
+    exists_mem_nhdsSet_isClosed_subset (Filter.inter_mem hU c.opensRange_mem_nhdsSet) hcl
+  obtain ⟨ε, hεs, hε, hε1, hεV⟩ := c.exists_range_shrinkBy_subset hk hVb
+  exact ⟨ε, hεs, hε, hε1, hεV.trans (hVW.trans inter_subset_left), fun a ha ↦
+    c.isClosed_image_shrinkBy_depth_le _ _ _ hVc
+      (c.coe_opensRange ▸ hVW.trans inter_subset_right) hεV ha⟩
 
 end SmoothCollar
 
