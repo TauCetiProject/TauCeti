@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ModerateGrowth
+public import TauCeti.Topology.Algebra.Group.Height
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Archimedean
 import TauCeti.Topology.Algebra.Group.Subgroup.MaximalCompact
 
@@ -140,6 +141,19 @@ theorem hasModerateGrowth_height_mul_right :
     HasModerateGrowth d.height fun x ↦ d.height (x * h) :=
   have h₀ x := zero_le_one.trans (d.one_le_height x)
   (HasModerateGrowth.height h₀).comp_mul_right h₀ d.height_mul_le h
+
+/-- The height of the data as a height on the topological group `∏_w G(K_w) × G(𝔸_{K,f})`. -/
+def groupHeight :
+    GroupHeight ((∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H) where
+  toFun := d.height
+  continuous' := d.continuous_height
+  one_le' := d.one_le_height
+  exists_mul_le' := ⟨1, fun x y ↦ by simpa using d.height_mul_le x y⟩
+  exists_inv_le' := ⟨1, 1, fun x ↦ by simp⟩
+
+@[simp]
+theorem coe_groupHeight : ⇑d.groupHeight = d.height :=
+  (rfl)
 
 /-- The height from any other matrix embedding is bounded by a polynomial in the first. -/
 theorem hasModerateGrowth_height (d' : AutomorphicData K H) :
