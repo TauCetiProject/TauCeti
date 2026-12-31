@@ -77,6 +77,8 @@ theorem mapsTo_swapEnd (hε : ε.comp φ = ε) :
 
 /-- If `ε ∘ φ = ε`, the restriction of `(x, y) ↦ (φ y, φ x)` to the pairs with `ε x = ε y`. -/
 noncomputable def levelEnd (hε : ε.comp φ = ε) : diagLevel ε →* diagLevel ε :=
+  -- `MonoidHom.restrict` is stated for submonoids. The elements and the multiplication of a
+  -- subgroup are by definition those of its underlying submonoid, so its value has the stated type.
   MonoidHom.restrict (M' := (diagLevel ε).toSubmonoid) (N' := (diagLevel ε).toSubmonoid)
     (mapsTo_swapEnd hε)
 

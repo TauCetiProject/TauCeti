@@ -181,8 +181,8 @@ theorem orbitEquivLevelClass_mk {p : affineDeligneLusztigSubMulAction σ I b 1}
     (hp : (p : H ⧸ I) = g) (ht : (t : H) = g⁻¹ * b * σ g) :
     orbitEquivLevelClass hτ b (Quotient.mk'' p) =
       ⟨TwistedConjClasses.mk τ t, map_mk_eq_of_coe_eq hτ ht⟩ := by
-  simp only [orbitEquivLevelClass, Equiv.trans_apply, MulAction.orbitRelQuotientCongr_mk]
-  -- The remaining equivalences keep the coset `p` and only change the subtype it is read in.
+  simp only [orbitEquivLevelClass, Equiv.trans_apply, MulAction.orbitRelQuotientCongr_mk,
+    Equiv.subtypeUnivEquiv_symm_apply, equivFixedPoints, Equiv.subtypeEquivRight_apply]
   exact Subtype.ext <| MulActionHom.coe_fixedPointsFiberEquiv_mk (levelMap_one hτ) hτ
     I.subtype_injective (I.range_subtype.trans (stabilizer_quotient I).symm)
     (hp.trans (congrFun QuotientGroup.smul_mk_one_eq_mk g).symm) ((I.subtype_apply t).trans ht)
@@ -225,8 +225,8 @@ theorem map_orbitEquivLevelClass_mk {H' : Type*} [Group H'] {σ' : H' →* H'} {
     TwistedConjClasses.map f' (Subgroup.comp_eq_comp_of_subtype_comp_eq hf hτ hτ' hf' hf')
         (orbitEquivLevelClass hτ b (Quotient.mk'' p)).val =
       (orbitEquivLevelClass hτ' b' (Quotient.mk'' p')).val := by
-  simp only [orbitEquivLevelClass, Equiv.trans_apply, MulAction.orbitRelQuotientCongr_mk]
-  -- The remaining equivalences keep the cosets and only change the subtype they are read in.
+  simp only [orbitEquivLevelClass, Equiv.trans_apply, MulAction.orbitRelQuotientCongr_mk,
+    Equiv.subtypeUnivEquiv_symm_apply, equivFixedPoints, Equiv.subtypeEquivRight_apply]
   exact MulActionHom.map_fixedPointsFiberEquiv_mk (levelMap_one hτ) hτ I.subtype_injective
     (I.range_subtype.trans (stabilizer_quotient I).symm) (levelMap_one hτ') hτ'
     I'.subtype_injective (I'.range_subtype.trans (stabilizer_quotient I').symm) hf _ hf'
