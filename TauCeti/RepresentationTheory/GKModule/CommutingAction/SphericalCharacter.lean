@@ -42,11 +42,6 @@ the vectors fixed by `U` and by a small compact open subgroup of `G` form an adm
 by a form of Schur's lemma for central Hecke operators
 (`Representation.heckeOp_apply_eq_smul_of_mem_center`).
 
-## Main definitions
-
-* `TauCeti.GKModule.CommutingAction.heckeHom`: a Hecke operator as an endomorphism of the
-  `(𝔤, K)`-module.
-
 ## Main results
 
 * `TauCeti.GKModule.CommutingAction.IsAdmissible.exists_heckeOp_apply_eq_smul`: over an
@@ -83,8 +78,11 @@ section Group
 variable {G : Type*} [Group G] {A : CommutingAction M G} {L : Type*} [Group L] {φ : L →* G}
   {U : Subgroup L}
 
-/-- A Hecke operator of a commuting action, as an endomorphism of the `(𝔤, K)`-module. -/
-noncomputable def heckeHom (A : CommutingAction M L) (T : U.HeckeFunctionAlgebra k) : M.Hom M where
+/-- A Hecke operator of a commuting action, as an endomorphism of the `(𝔤, K)`-module. Away from the
+`U`-fixed vectors it depends on the representatives of the cosets of `U` chosen in `heckeOp`, and it
+need not be multiplicative in `T` there. -/
+private noncomputable def heckeHom (A : CommutingAction M L) (T : U.HeckeFunctionAlgebra k) :
+    M.Hom M where
   toLinearMap := A.ρ.heckeOperator U T
   map_lie' {x v} := (heckeOperator_apply_map (ρ' := A.ρ) T.isHeckeFunction.finite_support
     (LieModule.toEnd k 𝔤 V x) (fun g _ v ↦ (A.map_lie g x v).symm) v).symm
@@ -92,7 +90,7 @@ noncomputable def heckeHom (A : CommutingAction M L) (T : U.HeckeFunctionAlgebra
     (fun g _ v ↦ (A.map_ρ g a v).symm) v).symm
 
 @[simp]
-theorem heckeHom_apply (A : CommutingAction M L) (T : U.HeckeFunctionAlgebra k) (v : V) :
+private theorem heckeHom_apply (A : CommutingAction M L) (T : U.HeckeFunctionAlgebra k) (v : V) :
     A.heckeHom T v = A.ρ.heckeOp U T v :=
   A.ρ.heckeOperator_apply_eq_heckeOp T.isHeckeFunction.finite_support v
 
