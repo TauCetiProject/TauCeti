@@ -81,7 +81,7 @@ theorem exists_common_vertex_of_crossing (p : LatticePath a b) (q : LatticePath 
     have hq := (q.step (iq i) (iq j) h).2
     dsimp only [f]
     omega
-  obtain ⟨i, hi⟩ := exists_eq_of_le_add_one hoverlap f hs ht hstep
+  obtain ⟨i, hi⟩ := hoverlap.exists_eq_of_le_add_one f hs ht hstep
   have he := (p.level (ip i)).trans (q.level (iq i)).symm
   dsimp only [f] at hi
   exact ⟨ip i, iq i, Prod.ext (by omega) (by omega)⟩

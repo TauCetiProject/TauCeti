@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.AtTopBot.Tendsto
-public import Mathlib.Order.WithBot
 
 /-!
 # General `Tendsto` lemmas for `atTop` and `atBot`
@@ -17,11 +16,13 @@ This file collects elementary convergence lemmas for `Filter.atTop` and `Filter.
   a function tending to `atTop` eventually exceeds every element of a set bounded above, the
   uniform version of Mathlib's `Filter.Tendsto.eventually_gt_atTop`.
 * `MonotoneOn.tendsto_atTop_of_tendsto_comp` (and dual `MonotoneOn.tendsto_atBot_of_tendsto_comp`):
-  if `f` is monotone on `[a, ∞)`, `g` eventually takes values in `[a, ∞)` along `l`, and `f ∘ g`
-  tends to `+∞` along `l`, then `g` tends to `+∞` along `l`.
+  if `f` is monotone on a cofinal set `s` of a linear order, with values in a preorder without top
+  element (dually, coinitial and without bottom element), `g` eventually takes values in `s` along
+  `l`, and `f ∘ g` tends to `+∞` along `l`, then `g` tends to `+∞` along `l`.
 * `Filter.Tendsto.eventually_inf_coe_eq` (and dual `Filter.Tendsto.eventually_sup_coe_eq`):
-  truncating a finite `WithTop` element at a function tending to `+∞` eventually leaves it
-  unchanged.
+  truncating a finite element of `WithTop ι`, for a meet-semilattice `ι` (dually, a finite element
+  of `WithBot ι` for a join-semilattice), at a function tending to `+∞` (dually, `-∞`) eventually
+  leaves it unchanged.
 * `MonotoneOn.tendsto_atTop_atTop_of_not_bddAbove` (and dual
   `MonotoneOn.tendsto_atBot_atBot_of_not_bddBelow`): a function that is monotone on a set belonging
   to `atTop` and unbounded above there tends to `atTop`, the `MonotoneOn` form of Mathlib's
@@ -44,24 +45,27 @@ theorem Tendsto.eventually_forall_lt_of_bddAbove [NoTopOrder β] {f : α → β}
   filter_upwards [hf.eventually_gt_atTop b] with x hx y hy
   exact (hb hy).trans_lt hx
 
-/-- If `f` is monotone on `[a, ∞)`, `g` eventually takes values in `[a, ∞)` along `l`, and
+/-- Let `f` be a function from a linear order to a preorder without top element that is monotone on
+a cofinal set `s`, for instance on `[a, ∞)`. If `g` eventually takes values in `s` along `l` and
 `f ∘ g` tends to `+∞` along `l`, then `g` tends to `+∞` along `l`. -/
 @[to_dual
-/-- If `f` is monotone on `(-∞, a]`, `g` eventually takes values in `(-∞, a]` along `l`, and
-`f ∘ g` tends to `-∞` along `l`, then `g` tends to `-∞` along `l`. -/]
+/-- Let `f` be a function from a linear order to a preorder without bottom element that is monotone
+on a coinitial set `s`, for instance on `(-∞, a]`. If `g` eventually takes values in `s` along `l`
+and `f ∘ g` tends to `-∞` along `l`, then `g` tends to `-∞` along `l`. -/]
 theorem _root_.MonotoneOn.tendsto_atTop_of_tendsto_comp {γ : Type*} [LinearOrder α]
-    [NoTopOrder β] {f : α → β} {a : α} (hmono : MonotoneOn f (Set.Ici a)) {g : γ → α}
-    {l : Filter γ} (hga : ∀ᶠ x in l, a ≤ g x) (hfg : Tendsto (f ∘ g) l atTop) :
+    [NoTopOrder β] {f : α → β} {s : Set α} (hmono : MonotoneOn f s) (hs : IsCofinal s) {g : γ → α}
+    {l : Filter γ} (hgs : ∀ᶠ x in l, g x ∈ s) (hfg : Tendsto (f ∘ g) l atTop) :
     Tendsto g l atTop := by
   refine tendsto_atTop.2 fun M ↦ ?_
-  filter_upwards [hga, hfg.eventually_gt_atTop (f (max M a))] with x hax hcx
-  exact (le_max_left M a).trans (hmono.reflect_lt (le_max_right M a) hax hcx).le
+  obtain ⟨b, hbs, hMb⟩ := hs M
+  filter_upwards [hgs, hfg.eventually_gt_atTop (f b)] with x hx hbx
+  exact hMb.trans (hmono.reflect_lt hbs hx hbx).le
 
-/-- If `f` tends to `+∞` along `l`, then truncating a finite element of `WithTop ι` at `f x`
-eventually leaves it unchanged. -/
+/-- If `f` tends to `+∞` along `l` in a meet-semilattice `ι`, then truncating a finite element of
+`WithTop ι` at `f x` eventually leaves it unchanged. -/
 @[to_dual
-/-- If `f` tends to `-∞` along `l`, then taking the supremum of a non-bottom element of
-`WithBot ι` with `f x` eventually leaves it unchanged. -/]
+/-- If `f` tends to `-∞` along `l` in a join-semilattice `ι`, then taking the supremum of a
+non-bottom element of `WithBot ι` with `f x` eventually leaves it unchanged. -/]
 theorem Tendsto.eventually_inf_coe_eq {ι : Type*} [SemilatticeInf ι] {f : α → ι}
     {l : Filter α} (hf : Tendsto f l atTop) {τ : WithTop ι} (hfin : τ ≠ ⊤) :
     ∀ᶠ x in l, (f x : WithTop ι) ⊓ τ = τ := by

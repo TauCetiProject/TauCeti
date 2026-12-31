@@ -21,6 +21,9 @@ series of `a` plus the corresponding partial sum of a step correction.
 
 * `Real.log_natCast_add_pos` — `log (N + c)` is positive for every shift `c > 1`.
 * `Real.tendsto_log_natCast_add_atTop` — `log (N + c)` tends to `atTop` as `N → ∞`.
+* `Filter.Tendsto.tendsto_atTop_inf_principal_lt_of_tendsto_log_div` — if
+  `log B (k + 1) / log B k → 1` for a sequence `B` of natural numbers, then `B k → ∞` along the
+  indices with `B k < B (k + 1)`.
 * `Real.floor_exp_eq_of_mem_Ioo` — `⌊exp t⌋₊ = n` for `t ∈ (log n, log (n + 1))`.
 * `Real.log_natFloor_exp_mem_Icc` — for `t ≥ 0`, taking the natural floor before taking the
   logarithm of `exp t` loses at most `log 2`.
@@ -32,6 +35,7 @@ public section
 namespace Real
 
 open Filter Set
+open scoped Topology
 
 /-- For a real shift `c > 1`, `log (N + c)` is positive for every natural number `N`. -/
 theorem log_natCast_add_pos {c : ℝ} (hc : 1 < c) (N : ℕ) : 0 < log (N + c) :=
@@ -41,6 +45,30 @@ theorem log_natCast_add_pos {c : ℝ} (hc : 1 < c) (N : ℕ) : 0 < log (N + c) :
 theorem tendsto_log_natCast_add_atTop (c : ℝ) :
     Tendsto (fun N : ℕ ↦ log (N + c)) atTop atTop :=
   tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+
+/-- If `log B (k + 1) / log B k → 1`, then `B k` tends to infinity along the indices `k` with
+`B k < B (k + 1)`: the ratio is at least `log (a + 1) / log a > 1` when `B k = a ≥ 2`. -/
+theorem _root_.Filter.Tendsto.tendsto_atTop_inf_principal_lt_of_tendsto_log_div
+    {B : ℕ → ℕ} (hlog : Tendsto (fun k ↦ log (B (k + 1)) / log (B k)) atTop (𝓝 1)) :
+    Tendsto B (atTop ⊓ 𝓟 {k | B k < B (k + 1)}) atTop := by
+  refine tendsto_atTop.2 fun N ↦ eventually_inf_principal.2 ?_
+  have hsmall : ∀ᶠ k in atTop, ∀ a ∈ Finset.range N, 2 ≤ a →
+      log (B (k + 1)) / log (B k) < log (a + 1) / log a := by
+    refine (eventually_all_finset _).2 fun a _ ↦ eventually_imp_distrib_left.2 fun ha ↦ ?_
+    have ha' : (1 : ℝ) < a := by exact_mod_cast ha
+    exact hlog.eventually_lt_const ((one_lt_div (log_pos ha')).2
+      (log_lt_log (by positivity) (lt_add_one _)))
+  filter_upwards [hsmall, hlog.eventually_const_lt zero_lt_one] with k hk hpos hlt
+  by_contra! hN
+  have hBk : 2 ≤ B k := by
+    by_contra! h
+    obtain h0 | h1 : B k = 0 ∨ B k = 1 := by omega
+    · simp [h0] at hpos
+    · simp [h1] at hpos
+  refine (hk (B k) (Finset.mem_range.2 hN) hBk).not_ge ?_
+  have hBk' : (1 : ℝ) < B k := by exact_mod_cast hBk
+  exact div_le_div_of_nonneg_right
+    (log_le_log (by positivity) (by exact_mod_cast hlt)) (log_pos hBk').le
 
 /-- On the open step `(log n, log (n + 1))`, the floor of `exp t` is `n`. For `n = 0` the step is
 empty. -/

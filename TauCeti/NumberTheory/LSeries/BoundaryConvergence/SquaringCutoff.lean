@@ -13,8 +13,8 @@ import TauCeti.NumberTheory.Mertens.CofinalCutoff
 # Ordered Euler products along squaring cutoffs
 
 Along cutoffs `B k → ∞` with `log B (k + 1) / log B k → 1`, an ordered Euler product
-`∏ p ≤ n, (1 - c p / p)⁻¹` with `‖c p‖ ≤ 1` converges exactly when its subsequence along the
-cutoffs `B k` does (`Filter.Tendsto.tendsto_prod_primesLE_inv_comp_iff_of_tendsto_log_div`).
+`∏ p ≤ n, (1 - c p / p)⁻¹` with `‖c p‖ ≤ 1` converges exactly when its values along the
+cutoffs `B k` do (`Filter.Tendsto.tendsto_prod_primesLE_inv_comp_iff_of_tendsto_log_div`).
 This file shows that the growth condition cannot be dropped, even for cutoffs whose logarithms
 grow geometrically: the cutoffs `B m = 2 ^ 4 ^ m`, with `log B (m + 1) / log B m = 4`, do not
 suffice.

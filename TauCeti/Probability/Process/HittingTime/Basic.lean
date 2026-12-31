@@ -56,9 +56,9 @@ It is a stopping time once the entrance events after `n` are measurable at their
   some hit is.
 * `Function.hittingAfter_eq_coe_of_forall_mem_iff`: on a densely ordered time axis without a
   greatest element, a path that is in the target exactly after the time `t` enters it at `t`.
-* `Function.hittingAfter_singleton_eq_iff_of_le_succ`: a sequence that starts at or below `y` and
-  increases by at most one successor at each step first hits `y` when it is at `y` with all its
-  values since the start below `y`.
+* `Function.hittingAfter_singleton_eq_iff_of_le_succ`: in succ-archimedean time, a path that starts
+  at or below `y` and increases by at most one successor at each step before the time `t` first hits
+  `y` at `t` exactly when it is at `y` at `t` with all its values since the start below `y`.
 * `Function.hittingBtwn_eq_iff`: in well-founded time, the hitting time between two times is the
   first hit, or the final time if there is none before it.
 * `MeasureTheory.hittingAfter_comp`: postcomposing the process pulls back the target set.
@@ -130,20 +130,30 @@ theorem Function.hittingAfter_eq_coe_of_forall_mem_iff {ι α : Type*}
   have htu := WithTop.coe_lt_coe.1 htu
   exact (hittingAfter_le_of_mem (ht.trans htu.le) ((h u (ht.trans htu.le)).2 htu)).trans huτ.le
 
-/-- A sequence that is at or below `y` at time `t₀` and from then on increases by at most one
-successor at each step first hits `y` after `t₀` at time `t` exactly when `t₀ ≤ t`, it is at `y` at
-time `t`, and it is strictly below `y` at all times from `t₀` up to but excluding `t`. -/
-theorem Function.hittingAfter_singleton_eq_iff_of_le_succ {α : Type*} [PartialOrder α]
-    [SuccOrder α] {f : ℕ → α} {y : α} {t₀ t : ℕ} (h₀ : f t₀ ≤ y)
-    (hstep : ∀ i ≥ t₀, f (i + 1) ≤ Order.succ (f i)) :
+/-- Let time be a conditionally complete, succ-archimedean linear order, such as `ℕ` or `ℤ`. A path
+that is at or below `y` at time `t₀` and increases by at most one successor at each step from `t₀`
+up to `t` first hits `y` after `t₀` at time `t` exactly when `t₀ ≤ t`, it is at `y` at time `t`, and
+it is strictly below `y` at all times from `t₀` up to but excluding `t`. -/
+theorem Function.hittingAfter_singleton_eq_iff_of_le_succ {ι α : Type*}
+    [ConditionallyCompleteLinearOrder ι] [SuccOrder ι] [IsSuccArchimedean ι] [PartialOrder α]
+    [SuccOrder α] {f : ι → α} {y : α} {t₀ t : ι} (h₀ : f t₀ ≤ y)
+    (hstep : ∀ i ∈ Set.Ico t₀ t, f (Order.succ i) ≤ Order.succ (f i)) :
     hittingAfter f {y} t₀ = t ↔ t₀ ≤ t ∧ f t = y ∧ ∀ s ∈ Set.Ico t₀ t, f s < y := by
-  rw [Nat.cast_withTop, hittingAfter_eq_iff]
-  simp only [Set.mem_singleton_iff]
-  refine and_congr_right fun _ ↦ and_congr_right fun _ ↦
-    ⟨fun h s hs ↦ ?_, fun h s hs ↦ (h s hs).ne⟩
-  exact TauCeti.lt_of_forall_ne_of_le_succ hs.1
-    (fun i hi _ ↦ by simpa only [Order.succ_eq_add_one] using hstep i hi) h₀
-    fun i hi ↦ h i ⟨hi.1, hi.2.trans_lt hs.2⟩
+  refine ⟨fun h ↦ ?_, fun ⟨ht, hy, hlt⟩ ↦ (hittingAfter_le_of_mem ht hy).antisymm <|
+    le_hittingAfter fun s hs hsy ↦ WithTop.coe_le_coe.2 <|
+      not_lt.1 fun hst ↦ (hlt s ⟨hs, hst⟩).ne hsy⟩
+  -- The path hits `y` before every `τ > t`, and there is no time between `t` and its successor.
+  obtain ⟨s, hs, hst, hsy⟩ : ∃ s, t₀ ≤ s ∧ s ≤ t ∧ f s = y := by
+    by_cases htm : IsMax t
+    · obtain ⟨s, hs, -, hsy⟩ := hittingAfter_lt_iff_exists.1 (h.trans_lt (WithTop.coe_lt_top t))
+      exact ⟨s, hs, htm.isTop s, hsy⟩
+    · obtain ⟨s, hs, hsy⟩ := hittingAfter_lt_iff.1
+        (h.trans_lt (WithTop.coe_lt_coe.2 (Order.lt_succ_of_not_isMax htm)))
+      exact ⟨s, hs.1, Order.le_of_lt_succ hs.2, hsy⟩
+  obtain rfl : t = s := (WithTop.coe_le_coe.1 (h ▸ hittingAfter_le_of_mem hs hsy)).antisymm hst
+  exact ⟨hs, hsy, fun i hi ↦ hi.1.lt_of_le_succ_of_forall_ne
+    (fun j hj hji ↦ hstep j ⟨hj, hji.trans hi.2⟩) h₀ fun j hj ↦
+      notMem_of_lt_hittingAfter hj.1 (h ▸ WithTop.coe_lt_coe.2 (hj.2.trans_lt hi.2))⟩
 
 /-- For `t₀ ≤ t₁`, the hitting time of `A` between `t₀` and `t₁` is `t` exactly when
 `t ∈ [t₀, t₁]`, the path avoids the target from the start up to but excluding `t`, and it is in the

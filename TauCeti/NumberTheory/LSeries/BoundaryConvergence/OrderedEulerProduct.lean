@@ -49,10 +49,10 @@ at `s = 1` is asserted.
   Euler products in both directions, multiplying the limit by `∏ p ∈ S, (1 - c p / p)`;
   `TauCeti.LSeries.tendsto_prod_primesLE_filter_notMem_inv_congr_iff` changes one finite set of
   deleted primes into another.
-* `Filter.Tendsto.tendsto_prod_primesLE_inv_comp_iff_of_tendsto_log_div`: along cofinal
-  cutoffs `B k` with `log B (k + 1) / log B k → 1`, the finite Euler products converge exactly
-  when the ordered ones do; `TauCeti.LSeries.tendsto_prod_primesLE_pow_inv_iff` is the special
-  case of the cutoffs `b ^ k`.
+* `Filter.Tendsto.tendsto_prod_primesLE_inv_comp_iff_of_tendsto_log_div`: along cutoffs
+  `B k → ∞` with `log B (k + 1) / log B k → 1`, the finite Euler products converge exactly when the
+  ordered ones do; `TauCeti.LSeries.tendsto_prod_primesLE_pow_inv_iff` is the special case of the
+  cutoffs `b ^ k` with `b ≥ 2`.
 -/
 
 public section

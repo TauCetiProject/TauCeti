@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Topology.Order.IntermediateValue
 
+import Mathlib.Order.Cofinal
 import TauCeti.Order.Filter.AtTopBot.Tendsto
 
 /-!
@@ -54,7 +55,7 @@ such that `g y` is eventually a root of `f(x) = y` in `[a, ∞)` satisfies `g(y)
 theorem MonotoneOn.root_isEquivalent {f : ℝ → ℝ} {a : ℝ} (hmono : MonotoneOn f (Ici a))
     (hfx : f ~[atTop] id) {g : ℝ → ℝ} (hg : ∀ᶠ y in atTop, a ≤ g y ∧ f (g y) = y) :
     g ~[atTop] id := by
-  have hgt := hmono.tendsto_atTop_of_tendsto_comp
+  have hgt := hmono.tendsto_atTop_of_tendsto_comp (IsCofinal.Ici a)
     (hg.mono fun _ h ↦ h.1) (tendsto_id.congr' (hg.mono fun _ h ↦ h.2.symm))
   have h := hfx.comp_tendsto hgt
   refine (IsEquivalent.congr_left h ?_).symm

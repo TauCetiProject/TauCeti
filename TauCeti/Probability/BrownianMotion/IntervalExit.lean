@@ -113,8 +113,9 @@ private theorem integrable_intervalExit (a b : ℝ) :
   swap
   · -- The exit time is `0`.
     have hτ (ω : Ω) : Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0 = 0 :=
-      le_antisymm (Function.hittingAfter_le_of_mem le_rfl
-        (by simpa only [hW0 ω, mem_compl_iff] using fun h ↦ h0 (Ioo_subset_Icc_self h))) bot_le
+      (Function.hittingAfter_eq_start
+        (by simpa only [hW0 ω, mem_compl_iff] using fun h ↦ h0 (Ioo_subset_Icc_self h))).trans
+        WithTop.coe_zero
     simp [hτ]
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   let τ := (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0); let C : ℝ := max |a| |b|
@@ -222,7 +223,7 @@ theorem hittingAfter_compl_Ioo_ae_eq_zero_of_notMem (hB : IsBrownianReal B P) {x
     (fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0) =ᵐ[P] 0 := by
   obtain ⟨W, _, _, hW0, _, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
   exact ((hWB.symm.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0).trans (.of_forall fun ω ↦
-    le_antisymm (Function.hittingAfter_le_of_mem le_rfl (by simpa [hW0 ω] using hx)) bot_le)
+    (Function.hittingAfter_eq_start (by simpa [hW0 ω] using hx)).trans WithTop.coe_zero)
 
 /-- Evaluating `B` at `(Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA` is almost
 everywhere measurable, without assuming completeness of the ambient measurable space. -/

@@ -12,9 +12,8 @@ public import Mathlib.Data.Finset.Defs
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.Order.SuccPred.Archimedean
 
-import Mathlib.Algebra.Group.Torsion
 import Mathlib.Order.Filter.AtTopBot.Archimedean
-import Mathlib.Order.SuccPred.Nat
+import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Order.SuccPred.IntermediateValue
 
 /-!
@@ -29,7 +28,7 @@ This file collects utilities for `Filter.atTop`:
   `TauCeti.exists_tendsto_atTop_of_forall_eventually`). This complements Mathlib's
   `Filter.extraction_forall_of_eventually`, which meets the requirements along a subsequence
   instead.
-- **Diagonal and finite extractions:** if every extraction admits, for each `j`, a further
+- **Diagonal and finite extractions:** if every extraction admits, for each `j : ℕ`, a further
   extraction with property `P j`, then `TauCeti.extraction_forall` gives a single extraction
   eventually contained in an extraction with each property `P j`, transferring properties via
   `TauCeti.exists_tendsto_eventuallyEq_comp_of_eq_apply_of_le` and
@@ -49,17 +48,17 @@ This file collects utilities for `Filter.atTop`:
   one successor at each step satisfies `map g atTop = atTop`
   (`Filter.Tendsto.map_atTop_eq_of_le_succ`), so `u ∘ g` converges exactly when `u` does
   (`Filter.Tendsto.tendsto_comp_iff_of_le_succ`).
-- **Block location along unbounded sequences:** for `B : ℕ → α` with range unbounded above, the
-  index of a block `B k ≤ x < B (k + 1)` containing `x` tends to infinity with `x`
-  (`TauCeti.exists_tendsto_atTop_le_lt_succ`). Likewise, for `n : ℕ → β` with range unbounded
-  above, every sufficiently large `m` lies in a block `(n j, n (j + 1)]` with `j ≥ J`
-  (`TauCeti.eventually_exists_ge_mem_Ioc_succ`), turning a bound `S k < f (n j)` on large blocks
-  into `S m < f m` for all large `m` when `f` is monotone
+- **Block location along unbounded sequences:** for a sequence `B` in a linear order with range
+  unbounded above, the index of a block `B k ≤ x < B (k + 1)` containing `x ≥ B 0` tends to infinity
+  with `x` (`TauCeti.exists_tendsto_atTop_le_lt_succ`). Likewise, for a sequence `n` in a linear
+  order with range unbounded above, every sufficiently large `m` lies in a block
+  `(n j, n (j + 1)]` with `j ≥ J` (`TauCeti.eventually_exists_ge_mem_Ioc_succ`), turning a bound
+  `S k < f (n j)` on large blocks into `S m < f m` for all large `m` when `f` is monotone
   (`TauCeti.eventually_lt_of_eventually_forall_mem_Ioc_lt`).
 - **Eventual vanishing and Archimedean intervals:** in a torsion-free monoid, `a * b ^ k = 1`
   holds for all large `k : ℕ` exactly when `a = 1 ∧ b = 1`
   (`TauCeti.eventually_mul_pow_eq_one_iff`, with additive version
-  `TauCeti.eventually_add_nsmul_eq_zero_iff` and semiring version
+  `TauCeti.eventually_add_nsmul_eq_zero_iff` and a version for additively torsion-free semirings,
   `TauCeti.eventually_add_mul_eq_zero_iff`). In an archimedean partially ordered ring, every
   element eventually lies in `[-n, n]` (`TauCeti.eventually_mem_Icc_neg_natCast`).
 -/
@@ -257,8 +256,8 @@ theorem Filter.Tendsto.map_atTop_eq_of_le_succ {ι α : Type*} [Preorder ι] [Is
   obtain ⟨A, hKA, hA⟩ := exists_le_of_tendsto_atTop hg K m
   -- `g` takes the value `m` at one of the iterated successors of `K` up to `A`.
   obtain ⟨n, rfl⟩ := hKA.exists_succ_iterate
-  obtain ⟨i, -, hi⟩ := TauCeti.exists_mem_Icc_eq_of_le_succ (f := fun i ↦ g (Order.succ^[i] K))
-    n.zero_le (fun i _ _ ↦ by
+  obtain ⟨i, -, hi⟩ := n.zero_le.exists_mem_Icc_eq_of_le_succ
+    (f := fun i ↦ g (Order.succ^[i] K)) (fun i _ _ ↦ by
       rw [Nat.succ_eq_succ, Function.iterate_succ_apply']
       exact (hK _ (Order.le_succ_iterate i K)).2) hm hA
   exact ⟨_, (hK _ (Order.le_succ_iterate i K)).1, hi⟩
@@ -277,8 +276,8 @@ theorem Filter.Tendsto.tendsto_comp_iff_of_le_succ {ι α X : Type*} [Preorder �
 
 namespace TauCeti
 
-/-- If `B : ℕ → α` has range unbounded above, then every `x ≥ B 0` lies in a block
-`B k ≤ x < B (k + 1)`, and the index `κ x` of such a block tends to infinity with `x`. -/
+/-- If a sequence `B` in a linear order has range unbounded above, then every `x ≥ B 0` lies in a
+block `B k ≤ x < B (k + 1)`, and the index `κ x` of such a block tends to infinity with `x`. -/
 theorem exists_tendsto_atTop_le_lt_succ {α : Type*} [LinearOrder α] {B : ℕ → α}
     (hB : ¬ BddAbove (Set.range B)) :
     ∃ κ : α → ℕ, Tendsto κ atTop atTop ∧ ∀ x, B 0 ≤ x → B (κ x) ≤ x ∧ x < B (κ x + 1) := by
@@ -291,40 +290,34 @@ theorem exists_tendsto_atTop_le_lt_succ {α : Type*} [LinearOrder α] {B : ℕ �
     · exact ⟨0, fun h ↦ absurd h hx⟩
   choose κ hκ using h
   refine ⟨κ, tendsto_atTop.2 fun a ↦ ?_, hκ⟩
-  have hne : (Finset.range (a + 1)).Nonempty := ⟨0, Finset.mem_range.2 (Nat.succ_pos a)⟩
-  filter_upwards [eventually_ge_atTop ((Finset.range (a + 1)).sup' hne B)] with x hx
+  filter_upwards [(eventually_all_finset (Finset.range (a + 1))).2 fun i _ ↦
+    eventually_ge_atTop (B i)] with x hx
   by_contra! hlt
-  have h0 : B 0 ≤ x :=
-    (Finset.le_sup' B (Finset.mem_range.2 (Nat.succ_pos a))).trans hx
-  have h1 : B (κ x + 1) ≤ x :=
-    (Finset.le_sup' B (Finset.mem_range.2 (Nat.succ_lt_succ hlt))).trans hx
-  exact (hκ x h0).2.not_ge h1
+  exact (hκ x (hx 0 (Finset.mem_range.2 a.succ_pos))).2.not_ge
+    (hx _ (Finset.mem_range.2 (Nat.succ_lt_succ hlt)))
 
-/-- If `n : ℕ → β` has range unbounded above, then every sufficiently large `m : β` lies in a block
-`(n j, n (j + 1)]` with `j ≥ J`. -/
+/-- If a sequence `n` in a linear order has range unbounded above, then every sufficiently large `m`
+lies in a block `(n j, n (j + 1)]` with `j ≥ J`. -/
 theorem eventually_exists_ge_mem_Ioc_succ {β : Type*} [LinearOrder β] {n : ℕ → β}
     (hn : ¬ BddAbove (Set.range n)) (J : ℕ) :
     ∀ᶠ m in atTop, ∃ j ≥ J, m ∈ Set.Ioc (n j) (n (j + 1)) := by
   have : Nonempty β := ⟨n 0⟩
   have : NoMaxOrder β := ⟨fun x ↦ let ⟨y, _, hxy⟩ := not_bddAbove_iff.1 hn x; ⟨y, hxy⟩⟩
-  have htail : ¬ BddAbove (Set.range fun i ↦ n (J + i)) := fun h ↦
-    hn ((((Set.finite_lt_nat J).image n).bddAbove.union h).mono <| by
-      rintro _ ⟨k, rfl⟩
-      rcases lt_or_ge k J with hk | hk
-      · exact Or.inl ⟨k, hk, rfl⟩
-      · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hk
-        exact Or.inr ⟨i, rfl⟩)
-  filter_upwards [eventually_gt_atTop (n J)] with m hm
-  obtain ⟨i, hi₁, hi₂⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists (p := fun i ↦ m ≤ n (J + i))
-    (by simpa using hm)
-    (let ⟨_, ⟨i, rfl⟩, hmi⟩ := not_bddAbove_iff.1 htail m; ⟨i, hmi.le⟩)
-  exact ⟨J + i, Nat.le_add_right J i, not_le.1 hi₁, by simpa only [Nat.add_assoc] using hi₂⟩
+  -- Beyond `n 0, …, n J`, a point can only lie in a block with `j ≥ J`.
+  filter_upwards [(eventually_all_finset (Finset.range (J + 1))).2 fun i _ ↦
+    eventually_gt_atTop (n i)] with m hm
+  obtain ⟨_, ⟨N, rfl⟩, hmN⟩ := not_bddAbove_iff.1 hn m
+  obtain ⟨j, -, hj⟩ := exists_lt_mem_Ioc_of_mem_Ioc
+    ⟨hm 0 (Finset.mem_range.2 J.succ_pos), hmN.le⟩
+  refine ⟨j, ?_, hj⟩
+  by_contra! hjJ
+  exact (hm (j + 1) (Finset.mem_range.2 (Nat.succ_lt_succ hjJ))).not_ge hj.2
 
-/-- Let `n : ℕ → β` have range unbounded above and `f` be monotone. If, for all large `j`, every
-`S k` with `n j < k ≤ n (j + 1)` is below `f (n j)`, then `S m < f m` for all large `m`: such an
-`m` lies in a block `n j < m ≤ n (j + 1)` with `j` large, and `f (n j) ≤ f m`. This turns a bound
-along blocks into a bound at every large index, as in Kolmogorov's proof of the law of the iterated
-logarithm. -/
+/-- Let the sequence `n` in a linear order have range unbounded above and let `f` be a monotone
+function on that order. If, for all large `j`, every `S k` with `n j < k ≤ n (j + 1)` is below
+`f (n j)`, then `S m < f m` for all large `m`: such an `m` lies in a block `n j < m ≤ n (j + 1)`
+with `j` large, and `f (n j) ≤ f m`. This turns a bound along blocks into a bound at every large
+index, as in Kolmogorov's proof of the law of the iterated logarithm. -/
 theorem eventually_lt_of_eventually_forall_mem_Ioc_lt {α β : Type*} [Preorder α]
     [LinearOrder β] {n : ℕ → β} (hn : ¬ BddAbove (Set.range n)) {f S : β → α}
     (hf : Monotone f) (h : ∀ᶠ j in atTop, ∀ k ∈ Set.Ioc (n j) (n (j + 1)), S k < f (n j)) :
