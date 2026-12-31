@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Coyoneda
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
 public import TauCeti.CategoryTheory.Adjunction.Additive
@@ -19,9 +18,7 @@ The degree-zero hypercohomology of an object `K` of the derived category of abel
 are the higher hypercohomology groups. On degree-zero objects they recover ordinary sheaf
 cohomology `Sheaf.functorH`. Along an exact left adjoint with a specified isomorphism between
 the constant integral sheaf and its image, they commute with the total right derived functor of
-the right adjoint. For sheaves of modules, flat extension and restriction of scalars
-are adjoint on the derived categories. This gives the change of coefficients for shifted
-morphisms from a chosen sheaf, in particular a constant sheaf in degree zero.
+the right adjoint.
 -/
 
 public section
@@ -138,60 +135,3 @@ lemma rightDerivedFunctorCompHypercohomologyShiftIso_hom_app_apply (n : ℤ)
   rfl
 
 end CategoryTheory.Functor
-
-namespace RingHom
-
-open Limits
-
-universe u v'
-
-variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
-  {R : Type u} {S : Type v'} [CommRing R] [CommRing S]
-  [HasSheafify J (ModuleCat.{max u v'} R)] [HasSheafify J (ModuleCat.{max u v'} S)]
-  [HasDerivedCategory.{w} (Sheaf J (ModuleCat.{max u v'} R))]
-  [HasDerivedCategory.{w} (Sheaf J (ModuleCat.{max u v'} S))]
-  [TauCeti.HasKInjectiveResolutions (Sheaf J (ModuleCat.{max u v'} S))]
-
-/-- Flat extension and restriction of scalars on sheaves give an adjunction on derived
-categories. The right derived functor of restriction is identified with its termwise
-action using exactness. -/
-noncomputable def derivedSheafScalarsAdjunction (φ : R →+* S) (hφ : φ.Flat) :
-    letI := φ.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat (J := J) hφ
-    letI := φ.preservesFiniteColimits_sheafCompose_restrictScalars (J := J)
-    letI := (Sheaf.adjunction J
-      (ModuleCat.extendRestrictScalarsAdj.{u, u, v'} φ)).left_adjoint_additive
-    (Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{u, v', max u v'} φ)).mapDerivedCategory ⊣
-      (sheafCompose J (ModuleCat.restrictScalars.{max u v'} φ)).mapDerivedCategory := by
-  let adj := Sheaf.adjunction J (ModuleCat.extendRestrictScalarsAdj.{u, u, v'} φ)
-  letI := φ.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat (J := J) hφ
-  letI := φ.preservesFiniteColimits_sheafCompose_restrictScalars (J := J)
-  letI := adj.left_adjoint_additive
-  let U := sheafCompose J (ModuleCat.restrictScalars.{max u v'} φ)
-  exact adj.mapDerivedCategoryAdjunction.ofNatIsoRight U.rightDerivedFunctorIsoMapDerivedCategory
-
-/-- Shifted morphisms from a sheaf into a complex with restricted coefficients are naturally
-the shifted morphisms from its extension of scalars into the original complex. Taking the
-source to be the constant coefficient sheaf gives the change of coefficients on
-hypercohomology. -/
-noncomputable def derivedSheafScalarsHomIso (φ : R →+* S) (hφ : φ.Flat)
-    (A : Sheaf J (ModuleCat.{max u v'} R)) (n : ℤ) :
-    letI := φ.preservesFiniteColimits_sheafCompose_restrictScalars (J := J)
-    (sheafCompose J (ModuleCat.restrictScalars.{max u v'} φ)).mapDerivedCategory ⋙
-      shiftFunctor _ n ⋙ preadditiveCoyoneda.obj (Opposite.op ((singleFunctor _ 0).obj A)) ≅
-    shiftFunctor _ n ⋙ preadditiveCoyoneda.obj (Opposite.op ((singleFunctor _ 0).obj
-      ((Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{u, v', max u v'} φ)).obj A))) := by
-  letI := φ.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat (J := J) hφ
-  letI := φ.preservesFiniteColimits_sheafCompose_restrictScalars (J := J)
-  letI := (Sheaf.adjunction J
-    (ModuleCat.extendRestrictScalarsAdj.{u, u, v'} φ)).left_adjoint_additive
-  let L := Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{u, v', max u v'} φ)
-  let U := sheafCompose J (ModuleCat.restrictScalars.{max u v'} φ)
-  let Z := (singleFunctor _ 0).obj A
-  let e := (L.mapDerivedCategorySingleFunctor 0).app A
-  let a := φ.derivedSheafScalarsAdjunction (J := J) hφ
-  let ζ := a.compPreadditiveCoyonedaObjIso Z ≪≫ preadditiveCoyoneda.mapIso e.symm.op
-  exact (Functor.associator _ _ _).symm ≪≫
-    isoWhiskerRight (U.mapDerivedCategory.commShiftIso n).symm _ ≪≫
-    Functor.associator _ _ _ ≪≫ isoWhiskerLeft _ ζ
-
-end RingHom

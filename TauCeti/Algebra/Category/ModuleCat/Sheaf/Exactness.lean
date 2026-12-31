@@ -19,6 +19,10 @@ public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Adjunction
 public import Mathlib.CategoryTheory.Sites.EpiMono
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings
+public import TauCeti.Algebra.Homology.DerivedCategory.Adjunction
+public import TauCeti.CategoryTheory.Adjunction.Additive
+public import TauCeti.CategoryTheory.Sites.CoefficientEquivalence
 public import TauCeti.CategoryTheory.Sites.ComposeAndSheafify
 public import TauCeti.CategoryTheory.Sites.Preadditive
 public import TauCeti.CategoryTheory.Sites.Limits
@@ -75,6 +79,11 @@ finite limits.
   `ℤ`-algebra. These change-of-coefficients results adapt the approach in HodgeConjecture
   PR #184, `Mathlib/Algebra/Category/ModuleCat/Sheaf/ChangeOfRings.lean`.
 
+* `RingHom.derivedSheafScalarsAdjunction` and `RingHom.derivedSheafScalarsHomIso` give
+  the derived adjunction and the shifted Hom comparison with change of coefficients.
+  The comparison follows the HodgeConjecture contributors' PR #184,
+  `Lemmas/AlgebraicGeometry/Cohomology/HypercohomologyChangeOfRings.lean`.
+
 ## Implementation notes
 
 The sheafification of presheaves of modules is left adjoint to a fully faithful functor, and
@@ -96,7 +105,7 @@ public section
 
 open CategoryTheory Limits
 
-universe w w' v v' u u'
+universe w w' v v' u u' t
 
 noncomputable section
 
@@ -222,68 +231,59 @@ namespace RingHom
 variable {C : Type u} [Category.{w} C] {J : GrothendieckTopology C}
   {R : Type v'} {S : Type v} [CommRing R] [CommRing S]
 
-/-- Restriction of scalars on sheaves is right exact. Its sectionwise definition agrees
-with sheafified restriction, which is left adjoint to sectionwise coextension. -/
-lemma preservesFiniteColimits_sheafCompose_restrictScalars (φ : R →+* S)
-    [HasWeakSheafify J (ModuleCat.{max v' v} R)] :
-    PreservesFiniteColimits (sheafCompose J (ModuleCat.restrictScalars.{max v' v} φ)) :=
-  preservesFiniteColimits_of_natIso
-    (Sheaf.composeAndSheafifyIsoSheafCompose J (ModuleCat.restrictScalars.{max v' v} φ))
-
 /-- Extension of scalars on sheaves, formed by sheafifying the sectionwise tensor product,
 preserves finite limits when the coefficient ring map is flat. No flatness is needed for
 preservation of colimits: this functor is already a left adjoint by `Sheaf.adjunction`. -/
 lemma preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat
-    (φ : R →+* S) (hφ : φ.Flat) [HasSheafify J (ModuleCat.{max v' v} S)] :
+    (φ : R →+* S) (hφ : φ.Flat) [HasSheafify J (ModuleCat.{max t v} S)] :
     PreservesFiniteLimits
-      (Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{v', v, max v' v} φ)) := by
-  have : (ModuleCat.extendScalars.{v', v, max v' v} φ).PreservesHomology :=
+      (Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{v', v, max t v} φ)) := by
+  have : (ModuleCat.extendScalars.{v', v, max t v} φ).PreservesHomology :=
     hφ.preservesHomology_extendScalars
   have := Functor.preservesFiniteLimits_of_preservesHomology
-    (ModuleCat.extendScalars.{v', v, max v' v} φ)
+    (ModuleCat.extendScalars.{v', v, max t v} φ)
   exact Sheaf.preservesFiniteLimits_composeAndSheafify J
-    (ModuleCat.extendScalars.{v', v, max v' v} φ)
+    (ModuleCat.extendScalars.{v', v, max t v} φ)
 
 /-- Flat extension of scalars carries short exact sequences of module-valued sheaves to
 short exact sequences. Extension is sheafified; sections themselves need not form an exact
 sequence on the right. -/
 theorem shortExact_map_composeAndSheafify_extendScalars_of_flat
-    (φ : R →+* S) (hφ : φ.Flat) [HasSheafify J (ModuleCat.{max v' v} S)]
-    {T : ShortComplex (Sheaf J (ModuleCat.{max v' v} R))} (hT : T.ShortExact) :
+    (φ : R →+* S) (hφ : φ.Flat) [HasSheafify J (ModuleCat.{max t v} S)]
+    {T : ShortComplex (Sheaf J (ModuleCat.{max t v} R))} (hT : T.ShortExact) :
     (T.map (Sheaf.composeAndSheafify J
-      (ModuleCat.extendScalars.{v', v, max v' v} φ))).ShortExact := by
+      (ModuleCat.extendScalars.{v', v, max t v} φ))).ShortExact := by
   have : PreservesFiniteLimits
-      (Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{v', v, max v' v} φ)) :=
+      (Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{v', v, max t v} φ)) :=
     φ.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat (J := J) hφ
   exact hT.map_of_exact _
 
 /-- For a flat coefficient map, restricting scalars preserves injective sheaves. The left
 adjoint is sheafified extension of scalars, which preserves monomorphisms by flatness. -/
 theorem preservesInjectiveObjects_sheafCompose_restrictScalars_of_flat
-    (φ : R →+* S) (hφ : φ.Flat) [HasSheafify J (ModuleCat.{max v' v} S)] :
-    (sheafCompose J (ModuleCat.restrictScalars.{max v' v} φ)).PreservesInjectiveObjects := by
+    (φ : R →+* S) (hφ : φ.Flat) [HasSheafify J (ModuleCat.{max t v} S)] :
+    (sheafCompose J (ModuleCat.restrictScalars.{max t v} φ)).PreservesInjectiveObjects := by
   have : PreservesFiniteLimits
-      (Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{v', v, max v' v} φ)) :=
+      (Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{v', v, max t v} φ)) :=
     φ.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat (J := J) hφ
   exact Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
-    (Sheaf.adjunction J (ModuleCat.extendRestrictScalarsAdj φ))
+    (Sheaf.adjunction J (ModuleCat.extendRestrictScalarsAdj.{t, v', v} φ))
 
-/-- Forgetting the scalar action preserves injective sheaves over a flat `ℤ`-algebra.
-The second step, from sheaves of `ℤ`-modules to abelian sheaves, uses the equivalence of
-the coefficient categories. -/
-theorem preservesInjectiveObjects_sheafCompose_forget₂_of_flat
-    (hS : (algebraMap ℤ S).Flat) [HasSheafify J (ModuleCat.{v} S)]
-    [HasSheafify J (ModuleCat.{v} ℤ)]
-    [J.HasSheafCompose (forget₂ (ModuleCat.{v} S) AddCommGrpCat.{v})]
-    [J.HasSheafCompose (forget₂ (ModuleCat.{v} ℤ) AddCommGrpCat.{v})] :
-    (sheafCompose J (forget₂ (ModuleCat.{v} S) AddCommGrpCat.{v})).PreservesInjectiveObjects := by
-  let F := forget₂ (ModuleCat.{v} ℤ) AddCommGrpCat.{v}
-  have : (sheafCompose J F).PreservesInjectiveObjects :=
-    Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
-      (Sheaf.adjunction J F.asEquivalence.symm.toAdjunction)
+/-- For a flat ring map from the integers, forgetting scalar multiplication preserves
+injective sheaves. The integral coefficient functor is an equivalence. -/
+theorem Flat.preservesInjectiveObjects_sheafCompose_forget₂
+    {C : Type u} [Category.{w} C] {J : GrothendieckTopology C}
+    {S : Type v} [CommRing S] (hS : (algebraMap ℤ S).Flat)
+    [HasSheafify J (ModuleCat.{max t v} S)]
+    [J.HasSheafCompose (forget₂ (ModuleCat.{max t v} S) AddCommGrpCat.{max t v})] :
+    (sheafCompose J (forget₂ (ModuleCat.{max t v} S)
+      AddCommGrpCat.{max t v})).PreservesInjectiveObjects := by
+  let F := forget₂ (ModuleCat.{max t v} ℤ) AddCommGrpCat.{max t v}
   have := preservesInjectiveObjects_sheafCompose_restrictScalars_of_flat
     (J := J) (algebraMap ℤ S) hS
-  change (sheafCompose J (ModuleCat.restrictScalars.{v} (algebraMap ℤ S)) ⋙
+  -- Sectionwise restriction leaves the additive group unchanged. The composite is
+  -- definitionally the direct forgetful functor, and exposes the two injectivity instances.
+  change (sheafCompose J (ModuleCat.restrictScalars.{max t v} (algebraMap ℤ S)) ⋙
     sheafCompose J F).PreservesInjectiveObjects
   infer_instance
 
@@ -300,3 +300,140 @@ instance instAB5OfSizeSmall {C : Type u} [SmallCategory C] {J : GrothendieckTopo
   AB5OfSize_of_univLE.{0, 0, u, u} _
 
 end TauCeti.SheafOfModules
+
+namespace RingHom
+
+open CategoryTheory CategoryTheory.Functor DerivedCategory
+
+variable {C : Type u} [Category.{w} C] {J : GrothendieckTopology C}
+  {R : Type v'} {S : Type v} [CommRing R] [CommRing S]
+  [HasSheafify J (ModuleCat.{max t v} R)] [HasSheafify J (ModuleCat.{max t v} S)]
+  [HasDerivedCategory.{w'} (Sheaf J (ModuleCat.{max t v} R))]
+  [HasDerivedCategory.{w'} (Sheaf J (ModuleCat.{max t v} S))]
+
+/-- Flat extension and restriction of scalars induce an adjunction on derived categories.
+Both functors are exact and act degreewise.
+
+The comparison is adapted from the HodgeConjecture contributors, PR #184,
+`HypercohomologyChangeOfRings.lean`. -/
+noncomputable def derivedSheafScalarsAdjunction (φ : R →+* S) (hφ : φ.Flat) :
+    letI := φ.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat (J := J) hφ
+    let adj := Sheaf.adjunction J (ModuleCat.extendRestrictScalarsAdj.{t, v', v} φ)
+    letI := adj.isLeftAdjoint
+    letI := adj.isRightAdjoint
+    letI := adj.left_adjoint_additive
+    letI := adj.right_adjoint_additive
+    (Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{v', v, max t v} φ)).mapDerivedCategory ⊣
+      (sheafCompose J (ModuleCat.restrictScalars.{max t v} φ)).mapDerivedCategory := by
+  let adj := Sheaf.adjunction J (ModuleCat.extendRestrictScalarsAdj.{t, v', v} φ)
+  letI := φ.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat (J := J) hφ
+  letI := adj.isLeftAdjoint
+  letI := adj.isRightAdjoint
+  letI := adj.left_adjoint_additive
+  letI := adj.right_adjoint_additive
+  exact adj.mapDerivedCategory
+
+/-- Transposition in the derived scalar adjunction is the transpose of the exact-functor
+adjunction. -/
+theorem derivedSheafScalarsAdjunction_homEquiv (φ : R →+* S) (hφ : φ.Flat)
+    (A : DerivedCategory (Sheaf J (ModuleCat.{max t v} R)))
+    (B : DerivedCategory (Sheaf J (ModuleCat.{max t v} S))) :
+    let adj := Sheaf.adjunction J (ModuleCat.extendRestrictScalarsAdj.{t, v', v} φ)
+    letI := φ.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat (J := J) hφ
+    letI := adj.isLeftAdjoint
+    letI := adj.isRightAdjoint
+    letI := adj.left_adjoint_additive
+    letI := adj.right_adjoint_additive
+    (φ.derivedSheafScalarsAdjunction (J := J) hφ).homEquiv A B =
+      adj.mapDerivedCategory.homEquiv A B := (rfl)
+
+/-- Shifted morphisms from a sheaf into a restricted complex are naturally the shifted
+morphisms from its extension of scalars into the original complex.
+
+Adapted from the HodgeConjecture contributors' hypercohomology comparison in
+PR #184, `HypercohomologyChangeOfRings.lean`. -/
+noncomputable def derivedSheafScalarsHomIso (φ : R →+* S) (hφ : φ.Flat)
+    (A : Sheaf J (ModuleCat.{max t v} R)) (n : ℤ) :
+    (sheafCompose J (ModuleCat.restrictScalars.{max t v} φ)).mapDerivedCategory ⋙
+      shiftFunctor _ n ⋙ preadditiveCoyoneda.obj (Opposite.op ((singleFunctor _ 0).obj A)) ≅
+    shiftFunctor _ n ⋙ preadditiveCoyoneda.obj (Opposite.op ((singleFunctor _ 0).obj
+      ((Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{v', v, max t v} φ)).obj A))) := by
+  let adj := Sheaf.adjunction J (ModuleCat.extendRestrictScalarsAdj.{t, v', v} φ)
+  letI := φ.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat (J := J) hφ
+  letI := adj.isLeftAdjoint
+  letI := adj.isRightAdjoint
+  letI := adj.left_adjoint_additive
+  letI := adj.right_adjoint_additive
+  let L := Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{v', v, max t v} φ)
+  let U := sheafCompose J (ModuleCat.restrictScalars.{max t v} φ)
+  let e := (L.mapDerivedCategorySingleFunctor 0).app A
+  let ζ := adj.mapDerivedCategory.compPreadditiveCoyonedaObjIso ((singleFunctor _ 0).obj A) ≪≫
+    preadditiveCoyoneda.mapIso e.symm.op
+  exact (Functor.associator _ _ _).symm ≪≫
+    isoWhiskerRight (U.mapDerivedCategory.commShiftIso n).symm _ ≪≫
+    Functor.associator _ _ _ ≪≫ isoWhiskerLeft _ ζ
+
+/-- The forward comparison shifts the argument, transposes it, and precomposes with
+the inverse of the single-object comparison. -/
+theorem derivedSheafScalarsHomIso_hom_app_apply (φ : R →+* S) (hφ : φ.Flat)
+    (A : Sheaf J (ModuleCat.{max t v} R)) (n : ℤ)
+    (B : DerivedCategory (Sheaf J (ModuleCat.{max t v} S))) :
+    let adj := Sheaf.adjunction J (ModuleCat.extendRestrictScalarsAdj.{t, v', v} φ)
+    letI := φ.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat (J := J) hφ
+    letI := adj.isLeftAdjoint
+    letI := adj.isRightAdjoint
+    letI := adj.left_adjoint_additive
+    letI := adj.right_adjoint_additive
+    let L := Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{v', v, max t v} φ)
+    let U := sheafCompose J (ModuleCat.restrictScalars.{max t v} φ)
+    ∀ (x : (singleFunctor _ 0).obj A ⟶
+      ((sheafCompose J (ModuleCat.restrictScalars.{max t v} φ)).mapDerivedCategory.obj B)⟦n⟧),
+    (derivedSheafScalarsHomIso φ hφ A n).hom.app B x =
+      ((L.mapDerivedCategorySingleFunctor 0).app A).inv ≫
+        (adj.mapDerivedCategory.homEquiv _ _).symm
+          (x ≫ (U.mapDerivedCategory.commShiftIso n).inv.app B) := by
+  intro adj L U x
+  let : PreservesFiniteLimits L :=
+    φ.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat (J := J) hφ
+  let : L.IsLeftAdjoint := adj.isLeftAdjoint
+  let : U.IsRightAdjoint := adj.isRightAdjoint
+  let : L.Additive := adj.left_adjoint_additive
+  let : U.Additive := adj.right_adjoint_additive
+  let e := (L.mapDerivedCategorySingleFunctor 0).app A
+  let z := x ≫ (U.mapDerivedCategory.commShiftIso n).inv.app B
+  exact congrArg (fun m ↦ e.inv ≫ m)
+    (adj.mapDerivedCategory.compPreadditiveCoyonedaObjIso_hom_app_apply
+      ((singleFunctor _ 0).obj A) (B⟦n⟧) z)
+
+/-- The inverse comparison uses the adjunction transpose in the other direction and
+restores the shift identification. -/
+theorem derivedSheafScalarsHomIso_inv_app_apply (φ : R →+* S) (hφ : φ.Flat)
+    (A : Sheaf J (ModuleCat.{max t v} R)) (n : ℤ)
+    (B : DerivedCategory (Sheaf J (ModuleCat.{max t v} S))) :
+    let adj := Sheaf.adjunction J (ModuleCat.extendRestrictScalarsAdj.{t, v', v} φ)
+    letI := φ.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat (J := J) hφ
+    letI := adj.isLeftAdjoint
+    letI := adj.isRightAdjoint
+    letI := adj.left_adjoint_additive
+    letI := adj.right_adjoint_additive
+    let L := Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{v', v, max t v} φ)
+    let U := sheafCompose J (ModuleCat.restrictScalars.{max t v} φ)
+    ∀ (y : (singleFunctor _ 0).obj
+      ((Sheaf.composeAndSheafify J (ModuleCat.extendScalars.{v', v, max t v} φ)).obj A) ⟶ B⟦n⟧),
+    (derivedSheafScalarsHomIso φ hφ A n).inv.app B y =
+      (adj.mapDerivedCategory.homEquiv _ _)
+        (((L.mapDerivedCategorySingleFunctor 0).app A).hom ≫ y) ≫
+        (U.mapDerivedCategory.commShiftIso n).hom.app B := by
+  intro adj L U y
+  let : PreservesFiniteLimits L :=
+    φ.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat (J := J) hφ
+  let : L.IsLeftAdjoint := adj.isLeftAdjoint
+  let : U.IsRightAdjoint := adj.isRightAdjoint
+  let : L.Additive := adj.left_adjoint_additive
+  let : U.Additive := adj.right_adjoint_additive
+  let e := (L.mapDerivedCategorySingleFunctor 0).app A
+  exact congrArg (fun m ↦ m ≫ (U.mapDerivedCategory.commShiftIso n).hom.app B)
+    (adj.mapDerivedCategory.compPreadditiveCoyonedaObjIso_inv_app_apply
+      ((singleFunctor _ 0).obj A) (B⟦n⟧) (e.hom ≫ y))
+
+end RingHom
