@@ -82,8 +82,9 @@ the full variable type is infinite.
   `Finsupp.unique_single_degree`: `degree α = α 0 + degree α.tail`, vanishing at `0` preserves
   degree under `tail`, and in one variable `γ = single default γ.degree`.
 * `Finsupp.eq_of_comp_succAbove_eq_of_degree_eq`, `Finsupp.degree_equivFunOnFinite_symm_insertNth`:
-  a function on `Fin (n + 1)` with values in a right-cancellative monoid is determined by its degree
-  and its values away from `i`, and inserting the value `x` at `i` adds `x` to the degree.
+  a function on `Fin (n + 1)` with values in a right-cancellative additive commutative monoid is
+  determined by its degree and its values away from `i`, and inserting the value `x` at `i` adds `x`
+  to the degree.
 * `Finsupp.mapDomain_apply_eq_degree`: pushed forward to a type with a single element,
   a finitely supported function takes its degree as value.
 * `Finsupp.prod_pow_sumElim`: splitting variables splits the weighted product into two factors.
@@ -316,8 +317,8 @@ theorem degree_eq_zero_add_tail {n : ℕ} {M : Type*} [AddCommMonoid M] (γ : Fi
 theorem degree_tail_of_apply_zero {n : ℕ} {M : Type*} [AddCommMonoid M] {α : Fin (n + 1) →₀ M}
     (hα : α 0 = 0) : α.tail.degree = α.degree := by rw [degree_eq_zero_add_tail α, hα, zero_add]
 
-/-- A finitely supported function on `Fin (n + 1)` with values in a right-cancellative monoid is
-determined by its degree and its values away from `i`. -/
+/-- A finitely supported function on `Fin (n + 1)` with values in a right-cancellative additive
+commutative monoid is determined by its degree and its values away from `i`. -/
 theorem eq_of_comp_succAbove_eq_of_degree_eq {n : ℕ} {M : Type*} [AddCommMonoid M]
     [IsRightCancelAdd M] (i : Fin (n + 1)) {a b : Fin (n + 1) →₀ M}
     (h : equivFunOnFinite.symm (a ∘ i.succAbove) = equivFunOnFinite.symm (b ∘ i.succAbove))
