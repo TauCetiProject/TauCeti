@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.TestFunction
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Energy
 import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
 import TauCeti.Analysis.Distribution.WaveFrontSet.DivergenceForm
 import TauCeti.MeasureTheory.Function.LocalRepresentative
@@ -94,16 +93,12 @@ private theorem integral_divergenceFormCLM_smul_comp_ofComplex {V : ℍ → ℝ}
     ∫ w, TestFunction.divergenceFormCLM Ω orthonormalBasisOneI
         (fun i j _ ↦ if i = j then 1 else 0) W φ w • (u ∘ ofComplex) w =
       ∫ w, φ w • ((w.im ^ 2)⁻¹ • (f ∘ ofComplex) w) := by
-  have hzero (ψ : 𝓓(Ω, ℝ)) (w : ℂ) (hw : w ∉ (Ω : Set ℂ)) : ψ w = 0 :=
-    image_eq_zero_of_notMem_tsupport fun hmem ↦ hw (ψ.tsupport_subset hmem)
   -- The complex test function on `ℍ` given by `φ`.
-  let Φ : 𝓓(upperHalfPlaneOpens, ℂ) := ⟨fun w ↦ (φ w : ℂ), ofRealCLM.contDiff.comp φ.contDiff,
-    φ.hasCompactSupport.comp_left ofReal_zero,
-    ((tsupport_comp_subset ofReal_zero φ).trans φ.tsupport_subset).trans
-      (hΩ.trans coe_upperHalfPlaneOpens.superset)⟩
-  have hΦ (w : ℂ) : Φ w = φ w := congrFun TestFunction.coe_mk w
+  let Φ : 𝓓(upperHalfPlaneOpens, ℂ) :=
+    TestFunction.monoCLM ℝ (TestFunction.postcompCLM ofRealCLM φ)
   have hΦ' : (Φ : ℂ → ℂ) = ofRealCLM ∘ φ :=
-    funext fun w ↦ by rw [hΦ, Function.comp_apply, ofRealCLM_apply]
+    TestFunction.coe_monoCLM_of_le le_rfl (hΩ.trans coe_upperHalfPlaneOpens.superset) _
+  have hΦ (w : ℂ) : Φ w = φ w := congrFun hΦ' w
   have hΔ (w : ℂ) : Δ ⇑Φ w = (Δ ⇑φ w : ℂ) := by
     have h2 : ContDiffAt ℝ 2 φ w := φ.contDiff.contDiffAt.of_le (by simp)
     rw [hΦ', h2.laplacian_CLM_comp_left]
@@ -112,7 +107,7 @@ private theorem integral_divergenceFormCLM_smul_comp_ofComplex {V : ℍ → ℝ}
   calc _ = ∫ w in upperHalfPlaneSet, TestFunction.divergenceFormCLM Ω orthonormalBasisOneI
           (fun i j _ ↦ if i = j then 1 else 0) W φ w • (u ∘ ofComplex) w :=
         (setIntegral_eq_integral_of_forall_compl_eq_zero fun w hw ↦ by
-          rw [hzero _ w fun h ↦ hw (hΩ h), zero_smul]).symm
+          rw [TestFunction.zero_on_compl _ fun h ↦ hw (hΩ h), Pi.zero_apply, zero_smul]).symm
     _ = ∫ z, u z * conj (hyperbolicLaplacianTestFunction Φ z + V z * Φ z) := by
         rw [integral_eq_setIntegral_inv_im_sq_smul]
         refine setIntegral_congr_fun hU fun w hw ↦ ?_
@@ -120,7 +115,7 @@ private theorem integral_divergenceFormCLM_smul_comp_ofComplex {V : ℍ → ℝ}
         have hWw : W w * φ w = (w.im ^ 2)⁻¹ * V (ofComplex w) * φ w := by
           by_cases hwΩ : w ∈ Ω
           · rw [hWΩ w hwΩ]
-          · rw [hzero φ w hwΩ, mul_zero, mul_zero]
+          · rw [φ.zero_on_compl hwΩ, Pi.zero_apply, mul_zero, mul_zero]
         simp only [TestFunction.divergenceFormCLM_orthonormalBasis_apply _ hW, hWw,
           hyperbolicLaplacianTestFunction_eq_laplacian, Function.comp_apply]
         simp only [ofComplex_apply_of_im_pos hw, mk_im, hΦ, hΔ, map_add, map_mul, map_neg, map_pow,
@@ -135,7 +130,7 @@ private theorem integral_divergenceFormCLM_smul_comp_ofComplex {V : ℍ → ℝ}
         simp only [ofComplex_apply_of_im_pos hw, hΦ, conj_ofReal, real_smul, Function.comp_apply]
         ring
     _ = _ := setIntegral_eq_integral_of_forall_compl_eq_zero fun w hw ↦ by
-        rw [hzero _ w fun h ↦ hw (hΩ h), zero_smul]
+        rw [TestFunction.zero_on_compl _ fun h ↦ hw (hΩ h), Pi.zero_apply, zero_smul]
 
 end TauCeti.UpperHalfPlane
 
