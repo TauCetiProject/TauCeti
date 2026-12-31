@@ -11,11 +11,11 @@ import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
 /-!
 # Primitive idempotents along a homomorphism of rings
 
-Let `F : A →+* B` be a homomorphism of commutative rings, where `A` embeds in an Artinian ring; for
-instance `A` is a subring of a finite-dimensional algebra. Then every primitive idempotent `c` of
-`B` lies below `F e` for exactly one primitive idempotent `e` of `A`. So the primitive idempotents
-of `B` are partitioned according to those of `A`, although `F e` may be a sum of several primitive
-idempotents, or `0`.
+Let `F : A →+* B` be a homomorphism of commutative rings, where `A` embeds in a commutative Artinian
+ring; for instance `A` is a subring of a commutative finite-dimensional algebra. Then every
+primitive idempotent `c` of `B` lies below `F e` for exactly one primitive idempotent `e` of `A`. So
+the primitive idempotents of `B` are partitioned according to those of `A`, although `F e` may be a
+sum of several primitive idempotents, or `0`.
 
 If `F` is the projection onto a direct factor `A e` of a ring `A`, not necessarily commutative, then
 `F` restricts to a bijection from the primitive idempotents of `A` below `e` onto those of `B`.
@@ -42,9 +42,9 @@ section Artinian
 
 variable [CommRing C] [IsArtinianRing C] {ι : A →+* C}
 
-/-- **Primitive idempotents detect nonzero elements.** Let `A` be a commutative ring embedding in an
-Artinian one, `F : A →+* B` a homomorphism of commutative rings and `z` a nonzero element of `B`.
-Then `F e * z ≠ 0` for some primitive idempotent `e` of `A`. -/
+/-- **Primitive idempotents detect nonzero elements.** Let `A` be a commutative ring embedding in a
+commutative Artinian ring, `F : A →+* B` a homomorphism of commutative rings and `z` a nonzero
+element of `B`. Then `F e * z ≠ 0` for some primitive idempotent `e` of `A`. -/
 theorem exists_isPrimitiveIdempotent_map_mul_ne_zero (hι : Function.Injective ι) (F : A →+* B)
     {z : B} (h0 : z ≠ 0) : ∃ e : A, IsPrimitiveIdempotent e ∧ F e * z ≠ 0 := by
   -- Modulo a maximal ideal `P` containing the annihilator of `z`, idempotents are `0` or `1`.
@@ -56,7 +56,7 @@ theorem exists_isPrimitiveIdempotent_map_mul_ne_zero (hι : Function.Injective �
   exact hzP ((Ideal.mem_torsionOf_iff z (F e)).2 h)
 
 /-- **Below every nonzero idempotent there is a primitive one**, in a commutative ring embedding in
-an Artinian ring. -/
+a commutative Artinian ring. -/
 theorem _root_.IsIdempotentElem.exists_isPrimitiveIdempotent_mul_eq_self
     (hι : Function.Injective ι) {z : A} (hz : IsIdempotentElem z) (h0 : z ≠ 0) :
     ∃ e : A, IsPrimitiveIdempotent e ∧ z * e = e := by
@@ -66,9 +66,9 @@ theorem _root_.IsIdempotentElem.exists_isPrimitiveIdempotent_mul_eq_self
     ((he.mul_eq_zero_or_eq_of_commute hz (Commute.all _ _)).resolve_left hne)⟩
 
 /-- **A primitive idempotent lies below the image of exactly one primitive idempotent.** Let
-`F : A →+* B` be a homomorphism of commutative rings, where `A` embeds in an Artinian ring. For
-every primitive idempotent `c` of `B` there is exactly one primitive idempotent `e` of `A` with
-`F e * c = c`. -/
+`F : A →+* B` be a homomorphism of commutative rings, where `A` embeds in a commutative Artinian
+ring. For every primitive idempotent `c` of `B` there is exactly one primitive idempotent `e` of `A`
+with `F e * c = c`. -/
 theorem IsPrimitiveIdempotent.existsUnique_map_mul_eq_self (hι : Function.Injective ι)
     (F : A →+* B) {c : B} (hc : IsPrimitiveIdempotent c) :
     ∃! e : A, IsPrimitiveIdempotent e ∧ F e * c = c := by

@@ -21,35 +21,39 @@ kernel: for a finite-dimensional complex representation and an element `g` of **
 
 `g ∈ ρ.ker ↔ ρ.character g = ρ.character 1`,
 
-so the kernel is read off the character alone. That equivalence is the content of this file
+so the kernel is read off the character alone. That equivalence is the first result of this file
 (`Representation.mem_ker_iff_char_eq` and its `FDRep` form `FDRep.mem_ker_iff_char_eq`), together
 with the consequence that the locus where a whole *family* of characters takes its value at the
 identity is the common kernel of that family (`FDRep.coe_iInf_ker`), a normal subgroup by
 `FDRep.normal_iInf_ker` (`TauCeti/RepresentationTheory/FDRep/Basic.lean`, that normality needing no
 characters).
 
-One direction is immediate: if `ρ g` is the identity then its trace is `finrank ℂ V`. The other is
-not, and it is where the analysis enters. The eigenvalues of `ρ g` are roots of unity, so each has
-real part at most `1`; the character value is those eigenvalues summed with the dimensions of the
-eigenspaces as weights, and those dimensions add up to `finrank ℂ V`. Attaining the value
-`finrank ℂ V` therefore forces every eigenvalue to have real part `1`, hence to be `1`, and `ρ g`
-is diagonalizable, so it is the identity. That argument is carried out for a bare endomorphism in
-`Module.End.trace_eq_finrank_iff`; here it is only transported to representations and characters.
+The second result is a criterion for a whole subgroup `N` to act trivially, over every field of
+characteristic zero and without finite order (`Representation.le_ker_iff_forall_character_eq`): if
+the restriction of `ρ` to `N` is semisimple and the character is constant on `N`, then that
+restriction has the character of a trivial representation, so it is trivial.
 
-Finite order is exactly what the statement needs, and it is all that is assumed here. For an element
-of infinite order there is no constraint on the eigenvalues of `ρ g`, and the character can take the
-value `finrank ℂ V` without `ρ g` being the identity: the representation of `ℤ` on `ℂ²` sending `n`
-to the unipotent matrix with off-diagonal entry `n` has character constantly `2`, while no nonzero
-`n` acts as the identity. The statements are therefore given first for an element with `g ^ n = 1`,
-where the hypothesis is explicit, then for one of finite order; the statements about the whole
-kernel assume `IsMulTorsion G`, which a finite group satisfies by `isOfFinOrder_of_finite`.
+In the equivalence for a single element, one direction is immediate: if `ρ g` is the identity then
+its trace is `finrank ℂ V`. The other is not, and it is where the analysis enters. The eigenvalues
+of `ρ g` are roots of unity, so each has real part at most `1`; the character value is those
+eigenvalues summed with the dimensions of the eigenspaces as weights, and those dimensions add up to
+`finrank ℂ V`. Attaining the value `finrank ℂ V` therefore forces every eigenvalue to have real part
+`1`, hence to be `1`, and `ρ g` is diagonalizable, so it is the identity. That argument is carried
+out for a bare endomorphism in `Module.End.trace_eq_finrank_iff`; here it is only transported to
+representations and characters.
 
-The statements about a single element are over `ℂ`, where the character theory downstream of this
-file works. `Module.End.trace_eq_finrank_iff` itself holds over any field of characteristic zero.
-For a whole subgroup `N` there is a statement over every field of characteristic zero and without
-finite order (`Representation.le_ker_iff_forall_character_eq`): if the restriction of `ρ` to `N` is
-semisimple and the character is constant on `N`, then that restriction has the character of a
-trivial representation, so it is trivial.
+Finite order is exactly what this equivalence for a single element needs, and it is all that is
+assumed of the element. For an element of infinite order there is no constraint on the eigenvalues
+of `ρ g`, and the character can take the value `finrank ℂ V` without `ρ g` being the identity: the
+representation of `ℤ` on `ℂ²` sending `n` to the unipotent matrix with off-diagonal entry `n` has
+character constantly `2`, while no nonzero `n` acts as the identity. The statements are therefore
+given first for an element with `g ^ n = 1`, where the hypothesis is explicit, then for one of
+finite order; the statements about the whole kernel assume `IsMulTorsion G`, which a finite group
+satisfies by `isOfFinOrder_of_finite`.
+
+All statements except `Representation.le_ker_iff_forall_character_eq` are over `ℂ`, where the
+character theory downstream of this file works. `Module.End.trace_eq_finrank_iff` itself holds over
+any field of characteristic zero.
 
 The kernel description turns a character computation into a normal subgroup, as used in the
 character-theoretic proof of Frobenius's theorem. The exceptional characters of

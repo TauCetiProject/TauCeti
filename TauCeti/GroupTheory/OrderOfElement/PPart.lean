@@ -324,7 +324,7 @@ theorem map_pFreePart {H : Type*} [Group H] (f : G →* H) (hx : IsOfFinOrder x)
 
 /-- **Lifting `p`-regular elements.** Let `f` be a group homomorphism with torsion kernel. Then
 every element of the range of `f` whose order is prime to `p` is the image of an element whose order
-is prime to `p`, namely of the `p`-free part of any preimage. -/
+is prime to `p`. -/
 theorem exists_map_eq_and_coprime_orderOf {H : Type*} [Group H] (hp : p.Prime) {f : G →* H}
     (hker : IsMulTorsion f.ker) {y : H} (hyf : y ∈ f.range) (hy : p.Coprime (orderOf y)) :
     ∃ g, f g = y ∧ p.Coprime (orderOf g) := by

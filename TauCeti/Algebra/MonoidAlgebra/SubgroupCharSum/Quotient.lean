@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.MonoidAlgebra.Center.MapDomain
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum.Center
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
-import TauCeti.Algebra.MonoidAlgebra.Jacobson
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
+import TauCeti.Algebra.MonoidAlgebra.MapDomain.KernelSMul
 import TauCeti.RingTheory.Idempotents.Corner.Central
 
 /-!

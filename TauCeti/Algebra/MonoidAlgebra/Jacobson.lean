@@ -9,6 +9,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Center.MapDomain
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
+import TauCeti.Algebra.MonoidAlgebra.MapDomain.KernelSMul
 import TauCeti.RepresentationTheory.PGroupInvariants
 import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.GoingUp
@@ -42,10 +43,6 @@ coefficients in the Jacobson radical of `R` is zero. Hence no nonzero idempotent
 * `TauCeti.MonoidAlgebra.ker_mapRingHom_le_jacobson`: the kernel of a coefficient map
   `O[G] → k[G]` lies in the Jacobson radical when the kernel of `O → k` does and `O[G]` is integral
   over `O`; for instance when `O` is a local ring, `k` its residue field and `G` is finite.
-* `TauCeti.MonoidAlgebra.smul_eq_smul_of_mapDomainRingHom_eq`: two elements of `k[G]` with the same
-  image in `k[H]` act in the same way on every module on which the kernel of `G →* H` acts
-  trivially. In particular (`TauCeti.MonoidAlgebra.smul_eq_zero_of_mapDomainRingHom_eq_zero`) an
-  element with zero image acts by zero on such a module.
 * `TauCeti.MonoidAlgebra.ker_mapDomainRingHom_le_jacobson`: over a field of characteristic `p`,
   the kernel of `k[G] → k[H]` lies in the Jacobson radical when the kernel of `G →* H` is a finite
   `p`-group.
@@ -112,46 +109,6 @@ end Coefficients
 section GroupMap
 
 variable {k G H : Type*} [Group G] [Group H]
-
-/-- **The action of `k[G]` factors through `k[H]` on modules fixed by the kernel.** Let
-`f : G →* H` be a group homomorphism and `M` a `k[G]`-module on which every element of the kernel
-of `f` acts trivially. Then two elements of `k[G]` with the same image in `k[H]` act in the same way
-on `M`. -/
-theorem smul_eq_smul_of_mapDomainRingHom_eq [Semiring k] (f : G →* H) {M : Type*}
-    [AddCommMonoid M] [Module (MonoidAlgebra k G) M]
-    (hM : ∀ n ∈ f.ker, ∀ m : M, MonoidAlgebra.of k G n • m = m) {x y : MonoidAlgebra k G}
-    (hxy : MonoidAlgebra.mapDomainRingHom k f x = MonoidAlgebra.mapDomainRingHom k f y) (m : M) :
-    x • m = y • m := by
-  have : Nonempty G := ⟨1⟩
-  -- Each group element acts on `M` as the chosen preimage `s (f g)` of its image.
-  let s : H → G := Function.invFun f
-  have key (y : MonoidAlgebra k G) :
-      y • m = MonoidAlgebra.mapDomain s (MonoidAlgebra.mapDomain f y) • m := by
-    induction y using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add y z hy hz => rw [add_smul, hy, hz, MonoidAlgebra.mapDomain_add,
-        MonoidAlgebra.mapDomain_add, add_smul]
-    | single g r =>
-      have hn : (s (f g))⁻¹ * g ∈ f.ker := by
-        rw [MonoidHom.mem_ker, map_mul, map_inv, Function.invFun_eq (f := ⇑f) ⟨g, rfl⟩,
-          inv_mul_cancel]
-      rw [MonoidAlgebra.mapDomain_single, MonoidAlgebra.mapDomain_single]
-      calc MonoidAlgebra.single g r • m
-          = (MonoidAlgebra.single (s (f g)) r * MonoidAlgebra.of k G ((s (f g))⁻¹ * g)) • m := by
-            rw [MonoidAlgebra.of_apply, MonoidAlgebra.single_mul_single, mul_inv_cancel_left,
-              mul_one]
-        _ = MonoidAlgebra.single (s (f g)) r • m := by rw [mul_smul, hM _ hn]
-  rw [key x, key y, ← MonoidAlgebra.mapDomainRingHom_apply, hxy,
-    MonoidAlgebra.mapDomainRingHom_apply]
-
-/-- Let `f : G →* H` be a group homomorphism and `M` a `k[G]`-module on which every element of the
-kernel of `f` acts trivially. Then an element of `k[G]` whose image in `k[H]` vanishes acts by zero
-on `M`. -/
-theorem smul_eq_zero_of_mapDomainRingHom_eq_zero [Semiring k] (f : G →* H) {M : Type*}
-    [AddCommMonoid M] [Module (MonoidAlgebra k G) M]
-    (hM : ∀ n ∈ f.ker, ∀ m : M, MonoidAlgebra.of k G n • m = m) {x : MonoidAlgebra k G}
-    (hx : MonoidAlgebra.mapDomainRingHom k f x = 0) (m : M) : x • m = 0 := by
-  rw [smul_eq_smul_of_mapDomainRingHom_eq f hM (hx.trans (map_zero _).symm), zero_smul]
 
 /-- **The kernel of `k[G] → k[H]` is radical when `ker (G →* H)` is a finite `p`-group.** Over a
 field `k` of characteristic `p`, if the kernel of the group homomorphism `f : G →* H` is a finite
