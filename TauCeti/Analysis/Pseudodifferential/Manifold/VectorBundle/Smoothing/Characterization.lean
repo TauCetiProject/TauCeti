@@ -8,11 +8,10 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing.Distribution
 import TauCeti.Analysis.Distribution.SchwartzSpace.Complete
 import TauCeti.Analysis.Distribution.SchwartzSpace.ContMDiffMap
-import TauCeti.Analysis.Distribution.SchwartzSpace.ContinuousFamily
 import TauCeti.Analysis.LocallyConvex.Barrelled
-import TauCeti.Analysis.LocallyConvex.ClosedGraph
 import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Smoothing
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Topology
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Barrelled
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartPullback
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ClosedGraph
@@ -36,8 +35,10 @@ suffices that the reading `R (P (J u))` in a chart and in frames satisfies
 `‖R (P (J u))‖_{H^s} ≤ C ‖u‖_{H^{-s}}` for Schwartz functions `u` on `ℝⁿ`, where `J u` is `u` pulled
 back to a section of `E` supported in a chart.
 
-* The map `T ↦ R (L T)` from the distributional sections to the Schwartz functions is continuous, by
-  the closed graph theorem on the barrelled space of distributional sections.
+* The map `T ↦ R (L T)` from the distributional sections to the Schwartz functions is continuous:
+  `L` is continuous for the `C^∞` topology on the smooth sections
+  (`ContMDiffSection.continuous_of_forall_continuous_ofSection_apply`), and so is the reading `R`
+  (`Bundle.Trivialization.continuous_cutoffPushforwardSchwartz_cutoffFrameCoeff`).
 * For a fixed dual-density test `φ` the pairing of `J u` with `φ` is the `L²` pairing of `u` with a
   Schwartz function
   (`TauCeti.BundleDistribution.exists_forall_ofSection_complexCutoffPullback_smul_apply_eq`), so it
@@ -87,7 +88,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M]
 
 /-- Let `L` be a linear map from a barrelled space to the smooth sections of `F` which is weakly
 continuous, tested on dual densities. Then the reading in a chart of a cut-off frame coefficient of
-`L T` is a Schwartz function depending continuously on `T`, by the closed graph theorem. -/
+`L T` is a Schwartz function depending continuously on `T`. -/
 private theorem exists_continuousLinearMap_eq_cutoffPushforwardSchwartz_cutoffFrameCoeff
     {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X] [IsTopologicalAddGroup X]
     [ContinuousSMul ℝ X] [BarrelledSpace ℝ X] {L : X →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
@@ -109,18 +110,9 @@ private theorem exists_continuousLinearMap_eq_cutoffPushforwardSchwartz_cutoffFr
     fun _ ↦ subset_rfl
   have hLc : Continuous L :=
     ContMDiffSection.continuous_of_forall_continuous_ofSection_apply _ _ _ hcover L hL
-  let R : X →ₗ[ℝ] 𝓢(CoordinateSpace n, ℂ) :=
-    (c.cutoffPushforwardSchwartz hc ψ ∘ₗ t.cutoffFrameCoeff χ hχ ℓ).restrictScalars ℝ ∘ₗ L
-  refine ⟨⟨R, ?_⟩, fun T ↦ rfl⟩
-  -- It suffices that each value of the Schwartz function is continuous in `T`.
-  refine R.continuous_of_injective_comp_of_barrelledSpace (g := fun u y ↦ u y)
-    (continuous_pi fun y ↦ ContinuousEvalConst.continuous_eval_const y) DFunLike.coe_injective
-    (continuous_pi fun y ↦ ?_)
-  have h : Continuous fun T ↦ ℓ (t.continuousLinearMapAt ℂ (c.symm y) (L T (c.symm y))) :=
-    (ℓ ∘L t.continuousLinearMapAt ℂ (c.symm y)).continuous.comp
-      ((ContMDiffSection.continuous_eval_const _ _ _ hcover (c.symm y)).comp hLc)
-  refine ((h.const_smul (χ (c.symm y))).const_smul (ψ y)).congr fun T ↦ ?_
-  simp [R]
+  exact ⟨⟨(c.cutoffPushforwardSchwartz hc ψ ∘ₗ t.cutoffFrameCoeff χ hχ ℓ).restrictScalars ℝ ∘ₗ L,
+    (t.continuous_cutoffPushforwardSchwartz_cutoffFrameCoeff _ _ _ hcover hc ψ χ hχ ℓ).comp hLc⟩,
+    fun T ↦ rfl⟩
 
 /-- **Operators regularizing distributions have order `-∞`.** Let `P : Γ(E) → Γ(F)` be a properly
 supported linear map which extends to a linear map `L` from the distributional sections of `E` to

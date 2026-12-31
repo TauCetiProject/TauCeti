@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
+import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import TauCeti.Analysis.LocallyConvex.Bipolar
 import TauCeti.Analysis.LocallyConvex.CompactConvergence
 import TauCeti.Analysis.LocallyConvex.Reflexive
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Montel
@@ -22,10 +24,11 @@ compact convergence (`TauCeti.BundleDistribution.denseRange_ofSection`). So a co
 distributional sections is determined by its values on compactly supported smooth sections.
 
 By the Hahn–Banach theorem it suffices that a continuous functional on the distributional sections
-which vanishes on the tests is zero. The dual-density tests form a Montel space
-(`TauCeti.BundleTest.instMontelSpace`), so such a functional is evaluation at a dual-density test
-(`MontelSpace.surjective_applyₗ`), and a dual-density test pairing to zero with all tests is zero
-(`TauCeti.BundleTest.ofSectionApplyCLM_injective`).
+which vanishes on the tests is zero
+(`Submodule.dense_iff_orthogonalBilin_topDualPairing_flip_eq_bot`). The dual-density tests form a
+Montel space (`TauCeti.BundleTest.instMontelSpace`), so such a functional is evaluation at a
+dual-density test (`MontelSpace.surjective_applyₗ`), and a dual-density test pairing to zero with
+all tests is zero (`TauCeti.BundleTest.ofSectionApplyCLM_injective`).
 
 ## References
 
@@ -64,18 +67,10 @@ theorem denseRange_ofSection :
     exact congrArg (ofSection I F) (funext (BundleTest.toSection_apply u))
   have hS : Set.range (fun u : BundleTest I F V ↦ (ofSection I F (⇑u) : BundleDistribution I M F V))
       = S := congrArg Set.range (funext hval).symm
-  rw [DenseRange, hS]
-  by_contra hd
-  obtain ⟨T, hT⟩ := (Set.ne_univ_iff_exists_notMem _).1 (mt dense_iff_closure_eq.2 hd)
-  -- A continuous functional which is bounded below on `S` vanishes on `S`.
-  obtain ⟨f, c, hfT, hfS⟩ :=
-    geometric_hahn_banach_point_closed S.convex.closure isClosed_closure hT
-  have hf0 (y : BundleDistribution I M F V) (hy : y ∈ S) : f y = 0 := by
-    by_contra h
-    have := hfS _ (subset_closure (S.smul_mem (c / f y) hy))
-    rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ h] at this
-    exact lt_irrefl _ this
-  -- It is evaluation at a dual-density test `k`, which pairs to zero with all tests.
+  rw [DenseRange, hS, Submodule.dense_iff_orthogonalBilin_topDualPairing_flip_eq_bot]
+  refine eq_bot_iff.2 fun f hf ↦ ?_
+  -- A continuous functional `f` vanishing on the tests is evaluation at a dual-density test `k`,
+  -- which pairs to zero with all tests.
   obtain ⟨k, hk⟩ := MontelSpace.surjective_applyₗ (𝕜 := ℝ) (E := DualDensityTest I M F V)
     (f ∘L (ContinuousLinearEquiv.toCompactConvergenceCLM (RingHom.id ℝ)
       (DualDensityTest I M F V) ℝ).toContinuousLinearMap)
@@ -88,10 +83,7 @@ theorem denseRange_ofSection :
       ContinuousLinearEquiv.toCompactConvergenceCLM_symm_apply]
   have hk0 : k = 0 := BundleTest.ofSectionApplyCLM_injective <| ContinuousLinearMap.ext fun u ↦ by
     rw [BundleTest.ofSectionApplyCLM_apply, BundleTest.ofSectionApplyCLM_apply, map_zero, ← hfk]
-    exact hf0 _ ⟨u, hval u⟩
-  have h0 := hfS 0 (subset_closure S.zero_mem)
-  rw [hfk, hk0, map_zero] at hfT
-  rw [map_zero] at h0
-  exact lt_asymm hfT h0
+    exact hf _ ⟨u, hval u⟩
+  exact ContinuousLinearMap.ext fun R ↦ by rw [hfk, hk0, map_zero, zero_apply]
 
 end TauCeti.BundleDistribution
