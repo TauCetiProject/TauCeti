@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.FilteredAlgebra.TrivialLineBundle
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FilteredAlgebra.ExponentClass
-import TauCeti.Algebra.DirectSum.HomogeneousSum
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
@@ -290,9 +290,17 @@ theorem coe_decompose_classicalFullSymbol_sum [DecidableEq UnitAddCircle]
     (DirectSum.decompose (classicalFullSymbolGrading n M)
       (classicalFullSymbol n M (∑ c ∈ s, P c)) c : ClassicalFullSymbolAlgebra n M) =
         classicalFullSymbol n M (P c) := by
-  rw [map_sum]
-  exact DirectSum.coe_decompose_sum_of_mem (classicalFullSymbolGrading n M)
-    (fun d hd ↦ classicalFullSymbol_mem_grading_iff.2 (hP d hd)) hc
+  have h := coe_decompose_sectionClassicalFullSymbol_sum
+    (P := fun d ↦ classicalPseudodifferentialRealOrderAlgebraEquivTrivialLineBundle n M (P d))
+    (fun d hd ↦ by simpa using hP d hd) hc
+  rw [← map_sum, ← classicalFullSymbolAlgebraEquivTrivialLineBundle_classicalFullSymbol,
+    ← classicalFullSymbolAlgebraEquivTrivialLineBundle_classicalFullSymbol] at h
+  refine (classicalFullSymbolAlgebraEquivTrivialLineBundle n M).injective (Eq.trans ?_ h)
+  exact DirectSum.map_decompose_shift (classicalFullSymbolGrading n M)
+    (sectionClassicalFullSymbolGrading n M ℂ (Bundle.Trivial M ℂ))
+    (classicalFullSymbolAlgebraEquivTrivialLineBundle n M).toLinearMap.toAddMonoidHom id
+    Function.injective_id
+    (fun _ _ ↦ classicalFullSymbolAlgebraEquivTrivialLineBundle_mem_grading_iff.2) c _
 
 /-- **Elliptic operators are homogeneous units of the full symbol algebra.** On a σ-compact
 manifold, the full symbol of an elliptic operator of real order `m` is a unit of degree `m`, and

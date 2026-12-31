@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ExponentClass
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FilteredAlgebra.PrincipalSymbol
-import TauCeti.Algebra.DirectSum.HomogeneousSum
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.GradedAlgebra.Basic
 import TauCeti.Topology.Circle.AddCircle
 
@@ -193,9 +193,13 @@ theorem coe_decompose_sectionClassicalFullSymbol_sum [DecidableEq UnitAddCircle]
     (DirectSum.decompose (sectionClassicalFullSymbolGrading n M V E)
       (sectionClassicalFullSymbol n M V E (∑ c ∈ s, P c)) c :
         SectionClassicalFullSymbolAlgebra n M V E) = sectionClassicalFullSymbol n M V E (P c) := by
-  rw [map_sum]
-  exact DirectSum.coe_decompose_sum_of_mem (sectionClassicalFullSymbolGrading n M V E)
-    (fun d hd ↦ sectionClassicalFullSymbol_mem_grading_iff.2 (hP d hd)) hc
+  have hP' (d : UnitAddCircle) (hd : d ∈ s) : sectionClassicalFullSymbol n M V E (P d) ∈
+      sectionClassicalFullSymbolGrading n M V E d :=
+    sectionClassicalFullSymbol_mem_grading_iff.2 (hP d hd)
+  rw [map_sum, DirectSum.coe_decompose_sum,
+    Finset.sum_eq_single_of_mem c hc fun d hd hdc ↦ DirectSum.decompose_of_mem_ne
+      (sectionClassicalFullSymbolGrading n M V E) (hP' d hd) hdc]
+  exact DirectSum.decompose_of_mem_same (sectionClassicalFullSymbolGrading n M V E) (hP' c hc)
 
 /-- **Elliptic operators are homogeneous units of the full symbol algebra.** On a σ-compact
 manifold, the full symbol of an elliptic operator of real order `m` is a unit of degree `m`, and
