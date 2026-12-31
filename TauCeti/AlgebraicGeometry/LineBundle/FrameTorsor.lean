@@ -90,7 +90,13 @@ and the fpqc topology.
   identification of `Pic(S)` with the classes of `𝔾_m`-torsors, of which the bijection between
   line bundle classes and `𝔾_m`-torsor classes on the big `J`-site of `S`, for every topology `J`
   between the Zariski and the fpqc topology, is proved here; its compatibility with the group
-  structures is `TauCeti.AlgebraicGeometry.LineBundleClass.frameTorsorClass_mul`.
+  structures is `TauCeti.AlgebraicGeometry.LineBundleClass.frameTorsorClass_mul`. The two
+  identifications differ by a sign. The Stacks Project uses the torsor of local generators `s` of
+  `M`, on which a unit `f` acts by `s ↦ f s` ([Lemma 21.6.1
+  (040E)](https://stacks.math.columbia.edu/tag/040E)). A frame `φ` gives the generator `φ(1)`, and
+  the action `g • φ = φ ∘ g⁻¹` used here multiplies it by `g⁻¹`. So the frame torsor of `M` is the
+  torsor of generators of `M` with the inverse action, and its class is the inverse of the one in
+  the Stacks Project.
 * [Stacks Project, Proposition 35.5.2 (023T)](https://stacks.math.columbia.edu/tag/023T), fpqc
   descent of quasi-coherent modules, which glues the invertible sheaf of a torsor.
 -/

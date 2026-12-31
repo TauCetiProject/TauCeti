@@ -92,11 +92,6 @@ section FiniteIndex
 
 variable {U V : Subgroup (M ≃ₐ[K] M)}
 
--- Every element of `U` fixes the fixed field of `U`.
-private theorem mem_fixingSubgroup_fixedField (U : Subgroup (M ≃ₐ[K] M)) (u : U) :
-    (u : M ≃ₐ[K] M) ∈ (fixedField U).fixingSubgroup :=
-  (le_fixedField_iff_le_fixingSubgroup _ _).mp le_rfl u.property
-
 -- The stabilizer in `U` of an element of `M^V` contains `V ∩ U`.
 private theorem subgroupOf_le_stabilizer {y : M} (hy : y ∈ fixedField V) :
     V.subgroupOf U ≤ stabilizer U y := fun u hu ↦ by
@@ -198,7 +193,7 @@ private theorem relIndex_eq_finrank_of_fixingSubgroup_eq (hVU : V ≤ U)
   -- an element of `U` fixing `α` fixes `(fixedField U)⟮α⟯ = M^V`, so lies in the closed `V`
   have hstab : stabilizer U (α : M) = V.subgroupOf U := by
     refine le_antisymm (fun u hu ↦ ?_) (subgroupOf_le_stabilizer α.property)
-    set σ := fixingSubgroupEquiv (fixedField U) ⟨u, mem_fixingSubgroup_fixedField U u⟩
+    set σ := fixingSubgroupEquiv (fixedField U) ⟨u, U.le_fixingSubgroup_fixedField u.property⟩
     have hσ : σ ∈ ((fixedField U)⟮(α : M)⟯).fixingSubgroup := by
       rw [fixingSubgroup_adjoin_simple, mem_stabilizer_iff, AlgEquiv.smul_def,
         coe_fixingSubgroupEquiv_apply]

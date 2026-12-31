@@ -71,6 +71,7 @@ the closure of `H`.
 
 ## Main results
 
+* `Subgroup.le_fixingSubgroup_fixedField`: every subgroup fixes its fixed field pointwise.
 * `FixedPoints.mem_subfield` and `FixedPoints.coe_subfield`: the elements of the fixed subfield of
   an action
 * `Subgroup.fixedField_inf` and `Subgroup.fixedField_sup`
@@ -200,6 +201,12 @@ theorem fixingSubgroup_fixedField_gc :
         OrderDual.ofDual) :=
   fun E H ↦ (le_fixedField_iff_le_fixingSubgroup H.ofDual E).symm
 
+/-- Every subgroup of the automorphism group of a field extension fixes its fixed field
+pointwise. -/
+theorem _root_.Subgroup.le_fixingSubgroup_fixedField (U : Subgroup (M ≃ₐ[K] M)) :
+    U ≤ (fixedField U).fixingSubgroup :=
+  (le_fixedField_iff_le_fixingSubgroup U _).mp le_rfl
+
 /-- An intermediate field `E` is the fixed field of its fixers whenever only the elements of `E` are
 fixed by all automorphisms of `M` over `E`. This holds if `M / E` is Galois, and also if `M` is
 algebraically closed and `E` is perfect, when `M / E` may be transcendental. No Galois or
@@ -249,7 +256,7 @@ finite automorphism group, so every subgroup of it is finite. Finiteness of `H` 
 infinite extension `M / K` can still supply. -/
 theorem fixingSubgroup_fixedField_of_finite (H : Subgroup (M ≃ₐ[K] M)) [Finite H] :
     fixingSubgroup (fixedField H) = H := by
-  refine le_antisymm (fun σ hσ ↦ ?_) ((le_fixedField_iff_le_fixingSubgroup _ _).mp le_rfl)
+  refine le_antisymm (fun σ hσ ↦ ?_) H.le_fixingSubgroup_fixedField
   rw [mem_fixingSubgroup_iff] at hσ
   obtain ⟨g, hg⟩ := FixedPoints.toAlgAut_surjective H M
     (AlgEquiv.ofCommutes (e := σ.toRingEquiv) fun x ↦ hσ x x.property)
@@ -415,7 +422,7 @@ theorem fixedField_topologicalClosure [Algebra.IsAlgebraic K M] (H : Subgroup (M
     fixedField H.topologicalClosure = fixedField H :=
   le_antisymm (fixedField_antitone H.le_topologicalClosure)
     ((le_fixedField_iff_le_fixingSubgroup _ _).2 (H.topologicalClosure_minimal
-      ((le_fixedField_iff_le_fixingSubgroup _ _).1 le_rfl)
+      H.le_fixingSubgroup_fixedField
       (fixingSubgroup_isClosed_of_isAlgebraic _)))
 
 /-- **The automorphisms fixing the fixed field of `H` form the closure of `H`.** For a Galois
@@ -478,7 +485,7 @@ of `K`-automorphisms cannot be infinite when `M` is finite over its fixed field.
 theorem finite_of_finiteDimensional_fixedField (H : Subgroup (M ≃ₐ[K] M))
     [FiniteDimensional (fixedField H) M] : Finite H :=
   letI := finite_fixingSubgroup (fixedField H)
-  have hH : H ≤ fixingSubgroup (fixedField H) := (le_fixedField_iff_le_fixingSubgroup _ _).mp le_rfl
+  have hH := H.le_fixingSubgroup_fixedField
   .of_injective (Set.inclusion hH) (Set.inclusion_injective hH)
 
 /-- **The fixing subgroup of an intermediate field `E` with `M / E` finite is no larger than the

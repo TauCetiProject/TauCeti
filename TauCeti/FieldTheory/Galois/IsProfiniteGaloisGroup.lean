@@ -16,7 +16,6 @@ import TauCeti.FieldTheory.Galois.FiniteOrbit
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.Topology.Algebra.GroupAction.Discrete
-import TauCeti.Topology.LocallyConstant.SeparatesPoints
 
 /-!
 # Profinite Galois groups
@@ -137,15 +136,8 @@ theorem of_isOpen_stabilizer (Γ K Ω : Type*) [Group Γ] [TopologicalSpace Γ]
     [IsTopologicalGroup Γ] [CompactSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
     [MulSemiringAction Γ Ω] [hG : IsGaloisGroup Γ K Ω]
     (h : ∀ x : Ω, IsOpen (stabilizer Γ x : Set Γ)) : IsProfiniteGaloisGroup Γ K Ω := by
-  have : TotallySeparatedSpace Γ := by
-    apply LocallyConstant.totallySeparatedSpace_of_separatesPoints
-      (S := Set.range fun x : Ω ↦ (⟨fun g ↦ g • x,
-        isLocallyConstant_smul_of_isOpen_stabilizer (h x)⟩ : LocallyConstant Γ Ω))
-    intro g g' hne
-    obtain ⟨x, hx⟩ : ∃ x : Ω, g • x ≠ g' • x := by
-      by_contra! H
-      exact hne (hG.faithful.eq_of_smul_eq_smul H)
-    exact ⟨fun g : Γ ↦ g • x, ⟨_, Set.mem_range_self x, LocallyConstant.coe_mk _ _⟩, hx⟩
+  let : FaithfulSMul Γ Ω := hG.faithful
+  have : TotallySeparatedSpace Γ := totallySeparatedSpace_of_isOpen_stabilizer h
   have : IsGalois K Ω := Algebra.IsInvariant.isGalois_of_finite_orbit K (G := Γ) fun x ↦
     (isLocallyConstant_smul_of_isOpen_stabilizer (h x)).range_finite
   exact { isOpen_stabilizer := h }

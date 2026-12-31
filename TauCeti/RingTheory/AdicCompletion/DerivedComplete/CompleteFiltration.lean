@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import Mathlib.RingTheory.Finiteness.Ideal
 import TauCeti.Algebra.Group.Submonoid.Telescoping
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Quotient

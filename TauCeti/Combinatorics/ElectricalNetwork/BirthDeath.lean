@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.ElectricalNetwork.HittingTime
 import TauCeti.Combinatorics.ElectricalNetwork.Bridge
 import TauCeti.Combinatorics.ElectricalNetwork.Series
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Order.Fin.Induction
 
 /-!
 # Birth–death chains
@@ -126,15 +127,9 @@ theorem effResistance_eq_sum_of_graph_eq_pathGraph (hN : N.graph = pathGraph (m 
     have hbridge : N.graph.IsBridge s(j.castSucc, j.succ) :=
       isAcyclic_iff_forall_adj_isBridge.1 (hN ▸ isAcyclic_pathGraph _)
         (by rw [hN, pathGraph_adj]; simp)
-    have hfilter : univ.filter (fun k : Fin m => i ≤ k.castSucc ∧ k.castSucc < j.succ) =
-        insert j (univ.filter fun k => i ≤ k.castSucc ∧ k.castSucc < j.castSucc) := by
-      ext k
-      simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.le_def, Fin.lt_def, Fin.ext_iff,
-        Fin.val_castSucc, Fin.val_succ] at hij' ⊢
-      omega
     rw [effResistance_add_of_graph_eq_pathGraph hN hij' j.castSucc_le_succ, ih hij',
-      N.effResistance_eq_inv_of_isBridge (preconnected_of_graph_eq_pathGraph hN) hbridge, hfilter,
-      sum_insert (by simp), add_comm]
+      N.effResistance_eq_inv_of_isBridge (preconnected_of_graph_eq_pathGraph hN) hbridge,
+      Fin.filter_le_castSucc_lt_succ_eq_insert hij', sum_insert (by simp), add_comm]
 
 /-- **The voltage on a birth–death chain**: for `i ≤ j`, the voltage at `x` of the unit current from
 `i` to `j` is the sum of the resistances `1 / c(k, k + 1)` of the edges between `i` and `j` that lie
