@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -24,6 +25,7 @@ Weyl group, so the dot action `w ⬝ x = w(x + ρ) - ρ = w x - (ρ - w ρ)` is 
 
 * `RootPairing.two_smul_latticeDotAction_add`: `2 (w ⬝ x) + 2ρ = w (2x + 2ρ)`.
 * `RootPairing.latticeDotAction_mul`: this is an action of the Weyl group.
+* `RootPairing.rootLE_latticeDotAction_smul`: `w ⬝ x ≤ w x` in the order by sums of simple roots.
 * `RootPairing.latticeDotAction_ofIdx_eq_sub`: the dot action of the reflection in a root `β` is
   `x ↦ x - (⟨x, β^∨⟩ + ht(β^∨)) β`.
 * `RootPairing.coroot'_weylGroupToPerm_latticeDotAction_add_height_flip`: for a crystallographic
@@ -140,6 +142,13 @@ theorem latticeDotAction_inv_latticeDotAction (w : P.weylGroup) (x : M) :
 theorem latticeDotAction_latticeDotAction_inv (w : P.weylGroup) (x : M) :
     latticeDotAction P b w (latticeDotAction P b w⁻¹ x) = x := by
   rw [← latticeDotAction_mul, mul_inv_cancel, latticeDotAction_one]
+
+/-- The translate `w ⬝ x` for the dot action lies below `w x`, in the order by sums of simple roots,
+since `w x - w ⬝ x` is a sum of positive roots. -/
+theorem rootLE_latticeDotAction_smul (w : P.weylGroup) (x : M) :
+    P.rootLE b (latticeDotAction P b w x) (w • x) := by
+  rw [rootLE_iff_sub_mem_posRootCone, latticeDotAction_def, sub_sub_cancel]
+  exact sum_root_mem_posRootCone_of_subset P b (inversionsFinset_subset_posRootsFinset P b _)
 
 section Domain
 
