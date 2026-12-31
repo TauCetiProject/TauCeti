@@ -11,10 +11,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Rigidity.GroupScheme
 
 /-!
-# Rigidity of abelian schemes over a locally Noetherian base
+# Rigidity of abelian schemes
 
-Let `π : A ⟶ S` be an abelian scheme over a locally Noetherian scheme `S`. Being proper and flat
-with geometrically reduced and geometrically connected fibres, `π` satisfies `𝒪_S ≅ π_*𝒪_A`
+Let `π : A ⟶ S` be an abelian scheme over an arbitrary scheme `S`. It satisfies `𝒪_S ≅ π_*𝒪_A`
 (`AbelianScheme.isIso_app`, in `TauCeti.AlgebraicGeometry.AbelianScheme.GlobalSections`). The
 relative rigidity lemma therefore applies to `A`, with the following consequences.
 
@@ -23,12 +22,10 @@ relative rigidity lemma therefore applies to `A`, with the following consequence
 * The group law of `A` is commutative, and it is the only group law on `A` with the same zero
   section.
 
-Combined with `AbelianScheme.isIso_app`, the base-change criteria stated under the hypothesis
-`𝒪_S ≅ π_*𝒪_A` apply over every locally Noetherian base, reduced or not: restriction of
-homomorphisms along a surjective morphism, for instance a nilpotent thickening, is injective
-(`AbelianScheme.baseChangeFunctor_map_injective_of_isIso_app`), and a homomorphism is determined
-by its restriction to one fibre in each connected component
-(`AbelianScheme.eq_of_baseChange_eq_on_connectedComponents_of_isIso_app`).
+That homomorphisms are determined by their restriction along a surjective base change, or to one
+fibre in each connected component of `S`, is in
+`TauCeti.AlgebraicGeometry.AbelianScheme.InfinitesimalRigidity` and
+`TauCeti.AlgebraicGeometry.AbelianScheme.Rigidity.Basic`.
 
 ## Main results
 
@@ -55,30 +52,30 @@ namespace TauCeti.AlgebraicGeometry.AbelianScheme
 
 universe u
 
-variable {S : Scheme.{u}} [IsLocallyNoetherian S] (A : AbelianScheme S)
+variable {S : Scheme.{u}} (A : AbelianScheme S)
 
-/-- **Morphisms out of an abelian scheme are translated homomorphisms.** Over a locally Noetherian
-base, every morphism `f : A ⟶ G` over `S` to a separated group scheme is the composite of a unique
-homomorphism with the translation of `G` by the section `f(0)`. -/
+/-- **Morphisms out of an abelian scheme are translated homomorphisms.** Every morphism `f : A ⟶ G`
+over `S` to a separated group scheme is the composite of a unique homomorphism with the translation
+of `G` by the section `f(0)`. -/
 theorem existsUnique_isMonHom_comp_leftTranslation_hom_eq {G : Over S} [GrpObj G]
     [IsSeparated G.hom] (f : A.toOver ⟶ G) :
     ∃! h : A.toOver ⟶ G, IsMonHom h ∧ h ≫ (leftTranslation (η[A.toOver] ≫ f)).hom = f :=
   existsUnique_isMonHom_comp_leftTranslation_hom_eq_of_flat (fun V ↦ A.isIso_app V) f
 
-/-- **Zero-preserving morphisms out of an abelian scheme are homomorphisms.** Over a locally
-Noetherian base, a morphism over `S` from an abelian scheme to a separated group scheme that
-carries the zero section to the identity section is a homomorphism. -/
+/-- **Zero-preserving morphisms out of an abelian scheme are homomorphisms.** A morphism
+over `S` from an abelian scheme to a separated group scheme that carries the zero section to the
+identity section is a homomorphism. -/
 theorem isMonHom_of_zero_preserving {G : Over S} [GrpObj G] [IsSeparated G.hom]
     (f : A.toOver ⟶ G) (hf : η[A.toOver] ≫ f = η[G]) : IsMonHom f :=
   isMonHom_of_one_hom_of_flat (fun V ↦ A.isIso_app V) f hf
 
-/-- **Abelian schemes over a locally Noetherian base are commutative.** -/
+/-- **Abelian schemes are commutative.** -/
 instance isCommMonObj : IsCommMonObj A.toOver :=
   isCommMonObj_of_isProper_of_flat A.toOver fun V ↦ A.isIso_app V
 
-/-- **The group law of an abelian scheme is determined by its zero section.** Over a locally
-Noetherian base, a group-object structure on the underlying scheme of an abelian scheme with the
-same identity section is the group law of the abelian scheme. -/
+/-- **The group law of an abelian scheme is determined by its zero section.** A
+group-object structure on the underlying scheme of an abelian scheme with the same identity section
+is the group law of the abelian scheme. -/
 theorem grpObj_eq_of_one_eq (g : GrpObj A.toOver) (hone : g.one = A.grpObj.one) : g = A.grpObj :=
   grpObj_eq_of_one_eq_of_flat (fun V ↦ A.isIso_app V) g A.grpObj hone
 
