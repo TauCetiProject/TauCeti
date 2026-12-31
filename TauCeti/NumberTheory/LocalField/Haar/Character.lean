@@ -95,6 +95,8 @@ The computation reduces to a uniformizer `ϖ`. The maximal ideal `ϖ • 𝒪[K]
   measurable.
 * `MeasureTheory.Measure.addHaar_setOf_valuation_eq_one`: the units of `𝒪[K]`, the elements of
   valuation one, have mass `(1 - q⁻¹) μ 𝒪[K]`.
+* `MeasureTheory.Measure.addHaar_setOf_valuation_lt_one`: the maximal ideal of `𝒪[K]`, the elements
+  of valuation less than one, has mass `q⁻¹ μ 𝒪[K]`.
 
 ## References
 
@@ -191,6 +193,14 @@ theorem measurableSet_setOf_valuation_eq_one {R : Type*} [Ring R] [ValuativeRel 
     [TopologicalSpace R] [IsValuativeTopology R] [MeasurableSpace R] [OpensMeasurableSpace R] :
     MeasurableSet {x : R | valuation R x = 1} := by
   simpa only [Valuation.restrict_eq_one_iff] using ((valuation R).isClosed_sphere 1).measurableSet
+
+/-- In a ring with a valuative topology, the elements of valuation less than one form a measurable
+set: they are the open unit ball. In a local field this is the maximal ideal of the ring of
+integers. -/
+theorem measurableSet_setOf_valuation_lt_one {R : Type*} [Ring R] [ValuativeRel R]
+    [TopologicalSpace R] [IsValuativeTopology R] [MeasurableSpace R] [OpensMeasurableSpace R] :
+    MeasurableSet {x : R | valuation R x < 1} := by
+  simpa only [Valuation.restrict_lt_one_iff] using ((valuation R).isOpen_ball 1).measurableSet
 
 /-- **The normalized Haar measure of a local field.** There is exactly one additive Haar measure
 on `K` giving the ring of integers `𝒪[K]` mass one, namely
@@ -501,6 +511,12 @@ cardinality of the residue field: they are the complement in `𝒪[K]` of the ma
 theorem addHaar_setOf_valuation_eq_one :
     μ {x : K | valuation K x = 1} = (1 - (Nat.card 𝓀[K] : ℝ≥0∞)⁻¹) * μ 𝒪[K] := by
   simpa using addHaar_setOf_normalizedAbsoluteValue_eq μ (1 : K)
+
+/-- **Haar measure of the maximal ideal of a local field.** The elements of valuation less than one
+have Haar mass `q⁻¹ μ 𝒪[K]`, where `q` is the cardinality of the residue field. -/
+theorem addHaar_setOf_valuation_lt_one :
+    μ {x : K | valuation K x < 1} = (Nat.card 𝓀[K] : ℝ≥0∞)⁻¹ * μ 𝒪[K] := by
+  simpa using addHaar_setOf_normalizedAbsoluteValue_lt μ (1 : K)
 
 section Scaling
 

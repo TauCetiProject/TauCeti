@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Index
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Iwahori subgroups of `GL_m` over a local ring
@@ -47,8 +46,9 @@ reduction to `GL_m(k)` is surjective, and this file computes in terms of the res
 * `TauCeti.index_iwahori`: `[GL_m(R) : Iw]` is the index of the upper-triangular subgroup of
   `GL_m(k)`.
 * `TauCeti.index_iwahori_eq_qFactorial`: `[GL_m(R) : Iw]` is the q-factorial of `#m`.
-* `TauCeti.index_iwahori_fin_two`: `[GL₂(R) : Iw] = q + 1`; `TauCeti.relIndex_map_iwahori_fin_two`
-  is the same index for the images in `GL₂(K)`, for `R ⊆ K`.
+* `TauCeti.index_iwahori_fin_two`: `[GL₂(R) : Iw] = q + 1`.
+* `TauCeti.relIndex_map_iwahori`: the images of `Iw` and `GL_m(R)` in `GL_m(K)`, for a ring
+  homomorphism `R → K` with `K` nontrivial, have the same relative index.
 * `TauCeti.iwahoriDiag`: the diagonal modulo `𝔪`, as a homomorphism `Iw →* (m → kˣ)`, surjective
   (`TauCeti.iwahoriDiag_surjective`) with kernel `Iw₁` (`TauCeti.ker_iwahoriDiag`); a homomorphism
   out of `Iw` trivial on `Iw₁` only depends on it (`TauCeti.apply_eq_of_iwahoriDiag_eq`).
@@ -221,14 +221,13 @@ theorem index_iwahori_fin_two [Finite (ResidueField R)] :
   have := Fintype.ofFinite (ResidueField R)
   rw [index_iwahori, GL2Borel.index_eq, Nat.card_eq_fintype_card]
 
-/-- For an injective ring homomorphism `f : R → K`, the image in `GL₂(K)` of the Iwahori subgroup
-has index `q + 1` in that of `GL₂(R)`. -/
-theorem relIndex_map_iwahori_fin_two [Finite (ResidueField R)] {K : Type*} [CommRing K]
-    {f : R →+* K} (hf : Function.Injective f) :
-    ((iwahori (Fin 2) R).map (GeneralLinearGroup.map f)).relIndex
-      (GeneralLinearGroup.map (n := Fin 2) f).range = Nat.card (ResidueField R) + 1 := by
-  rw [MonoidHom.range_eq_map, Subgroup.relIndex_map_map_of_injective _ _
-    (GeneralLinearGroup.map_injective hf), Subgroup.relIndex_top_right, index_iwahori_fin_two]
+/-- For a ring homomorphism `f : R → K` to a nontrivial ring, the image in `GL_m(K)` of the Iwahori
+subgroup has the same index in that of `GL_m(R)` as the Iwahori subgroup has in `GL_m(R)`. -/
+theorem relIndex_map_iwahori {K : Type*} [CommRing K] [Nontrivial K] (f : R →+* K) :
+    ((iwahori m R).map (GeneralLinearGroup.map f)).relIndex
+      (GeneralLinearGroup.map (n := m) f).range = (iwahori m R).index := by
+  rw [MonoidHom.range_eq_map, Subgroup.relIndex_map_map, sup_eq_left.2 (f.ker_map_le_iwahori),
+    top_sup_eq, Subgroup.relIndex_top_right]
 
 variable (m R) in
 /-- The **diagonal modulo the maximal ideal** of an element of the Iwahori subgroup, as a

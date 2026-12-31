@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.Notation
 -- Non-public: `fin_cases` and `Matrix.det_fin_two` are used only in proofs.
 import Mathlib.Tactic.FinCases
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+-- Non-public: `TauCeti.scalar_mem_center` is used only in a proof.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
 # The Atkin–Lehner element of `GL₂` attached to a unit
@@ -43,11 +45,13 @@ attached to an integer matrix of a prescribed shape.
 
 ## Main results
 
-* `TauCeti.atkinLehnerUnitGL_mul_self`: `w_u² = u`.
+* `TauCeti.atkinLehnerUnitGL_mul_self`: `w_u² = u`; in particular `w_u²` is central
+  (`TauCeti.atkinLehnerUnitGL_mul_self_mem_center`).
 * `TauCeti.innerAut_atkinLehnerUnitGL_apply`: the entries of `w_u x w_u⁻¹`.
 * `TauCeti.inv_mul_mul_atkinLehnerUnitGL`: the entries of `w_u⁻¹ x w_u`, given by the same
   formula.
-* `TauCeti.det_coe_atkinLehnerUnitGL`: the determinant of `w_u` is `-u`.
+* `TauCeti.det_coe_atkinLehnerUnitGL`, `TauCeti.det_atkinLehnerUnitGL`: the determinant of `w_u` is
+  `-u`, as an element of `K` and as a unit.
 
 ## References
 
@@ -93,6 +97,15 @@ theorem atkinLehnerUnitGL_mul_self (u : Kˣ) :
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Units.smul_def]
 
+/-- The square of the Atkin–Lehner element `w_u` is central. -/
+theorem atkinLehnerUnitGL_mul_self_mem_center (u : Kˣ) :
+    atkinLehnerUnitGL u * atkinLehnerUnitGL u ∈ Subgroup.center (GL (Fin 2) K) := by
+  have h : atkinLehnerUnitGL u * atkinLehnerUnitGL u = GeneralLinearGroup.scalar (Fin 2) u := by
+    rw [atkinLehnerUnitGL_mul_self]
+    ext i j
+    simp [Units.smul_def, Matrix.diagonal_apply, Matrix.one_apply]
+  exact h ▸ scalar_mem_center u
+
 /-- **Conjugation by the Atkin–Lehner element**: `w_u (a b; c d) w_u⁻¹ = (d, u⁻¹c; u b, a)`. This
 is not a simp lemma: simp rewrites `innerAut` with `innerAut_apply` first. -/
 theorem innerAut_atkinLehnerUnitGL_apply (u : Kˣ) (x : Matrix (Fin 2) (Fin 2) K) :
@@ -119,5 +132,11 @@ end CommSemiring
 theorem det_coe_atkinLehnerUnitGL {K : Type*} [CommRing K] (u : Kˣ) :
     (atkinLehnerUnitGL u : Matrix (Fin 2) (Fin 2) K).det = -u := by
   simp [Matrix.det_fin_two]
+
+/-- The determinant of the Atkin–Lehner element `w_u`, as a unit, is `-u`. -/
+@[simp]
+theorem det_atkinLehnerUnitGL {K : Type*} [CommRing K] (u : Kˣ) :
+    GeneralLinearGroup.det (atkinLehnerUnitGL u) = -u :=
+  Units.ext (det_coe_atkinLehnerUnitGL u)
 
 end TauCeti

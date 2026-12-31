@@ -59,6 +59,9 @@ transvection membership properties:
 * `TauCeti.mem_map_iwahori_iff`: membership in the Iwahori subgroup via entrywise valuation bounds.
 * `TauCeti.transvectionUnit_mem_map_iwahori_iff`: membership of a transvection in the Iwahori
   subgroup.
+* `Valuation.map_iwahori_integer_eq` and `Valuation.mem_map_iwahori_integer_iff`: the Iwahori
+  subgroup over the ring of integers `v.integer` of a valuation `v`. For `GL₂`, membership is
+  `Valuation.mem_map_iwahori_integer_fin_two_iff`.
 * `Valuation.mem_map_iwahori_iff_le_exp` and
   `Valuation.transvectionUnit_mem_map_iwahori_iff_le_exp`: for a `ℤᵐ⁰`-valued
   valuation, membership in the Iwahori subgroup via the bounds `exp 0` and `exp (-1)`.
@@ -514,6 +517,56 @@ theorem diagGL_mem_normalizer_map_iwahoriOne_iff {t : m → Kˣ} :
     simp only [mem_map_iwahoriOne_iff, hval, diagGL_mul_mul_inv_apply_self]
 
 end
+
+section Integer
+
+variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
+
+/-- The Iwahori subgroup of `GL_m(K)` over the ring of integers `v.integer` of a valuation is the
+one over its valuation subring, which has the same elements. -/
+theorem _root_.Valuation.map_iwahori_integer_eq :
+    (iwahori m v.integer).map (GeneralLinearGroup.map (algebraMap v.integer K)) =
+      (iwahori m v.valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap v.valuationSubring K)) :=
+  -- `v.valuationSubring` is by definition the subring `v.integer`, with the same ring structure.
+  (rfl)
+
+/-- **Membership in the Iwahori subgroup over the ring of integers of a valuation.** An invertible
+matrix lies in the Iwahori subgroup if and only if its entries have valuation at most `1`, and less
+than `1` below the diagonal, and its determinant has valuation `1`. -/
+theorem _root_.Valuation.mem_map_iwahori_integer_iff {g : GL m K} :
+    g ∈ (iwahori m v.integer).map (GeneralLinearGroup.map (algebraMap v.integer K)) ↔
+      (∀ i j, v (g i j) ≤ 1) ∧ (∀ ⦃i j⦄, j < i → v (g i j) < 1) ∧ v g.val.det = 1 := by
+  have h := v.isEquiv_valuation_valuationSubring
+  rw [v.map_iwahori_integer_eq, mem_map_iwahori_iff]
+  simp only [← h.le_one_iff_le_one, ← h.lt_one_iff_lt_one, ← h.eq_one_iff_eq_one]
+
+/-- **Membership in the Iwahori subgroup of `GL₂` over the ring of integers of a valuation**: the
+diagonal entries have valuation `1`, the upper right entry has valuation at most `1`, and the lower
+left entry has valuation less than `1`. -/
+theorem _root_.Valuation.mem_map_iwahori_integer_fin_two_iff {g : GL (Fin 2) K} :
+    g ∈ (iwahori (Fin 2) v.integer).map (GeneralLinearGroup.map (algebraMap v.integer K)) ↔
+      v (g 0 0) = 1 ∧ v (g 0 1) ≤ 1 ∧ v (g 1 0) < 1 ∧ v (g 1 1) = 1 := by
+  rw [v.mem_map_iwahori_integer_iff, det_fin_two]
+  simp only [Fin.forall_fin_two]
+  constructor
+  · rintro ⟨⟨⟨h00, h01⟩, _h10, h11⟩, ⟨-, h, -⟩, hdet⟩
+    have h1 : v (g 0 1 * g 1 0) < 1 := by
+      rw [map_mul, mul_comm]
+      exact mul_lt_one_of_lt_of_le (h Fin.zero_lt_one) h01
+    have h2 : v (g 0 0) * v (g 1 1) = 1 := by
+      rw [← map_mul, ← sub_add_cancel (g 0 0 * g 1 1) (g 0 1 * g 1 0),
+        v.map_add_eq_of_lt_left (hdet.symm ▸ h1), hdet]
+    exact ⟨h00.antisymm (h2.symm.trans_le (mul_le_of_le_one_right' h11)), h01, h Fin.zero_lt_one,
+      h11.antisymm (h2.symm.trans_le (mul_le_of_le_one_left' h00))⟩
+  · rintro ⟨h00, h01, h10, h11⟩
+    have h1 : v (g 0 1 * g 1 0) < v (g 0 0 * g 1 1) := by
+      rw [map_mul, map_mul, h00, h11, one_mul, mul_comm]
+      exact mul_lt_one_of_lt_of_le h10 h01
+    refine ⟨⟨⟨h00.le, h01⟩, h10.le, h11.le⟩, by simp [h10], ?_⟩
+    rw [v.map_sub_eq_of_lt_left h1, map_mul, h00, h11, one_mul]
+
+end Integer
 
 section WithZeroInt
 

@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.Group.CharacterProjector
 public import TauCeti.NumberTheory.LocalField.GL2.ExtendedIwahori
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
 import Mathlib.Topology.Algebra.Group.Matrix
-import TauCeti.MeasureTheory.Group.QuotientGroup
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.NumberTheory.LocalField.Haar.Character
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 
@@ -27,6 +27,14 @@ unramified character with value `-1` at the uniformizers. This file studies the 
 on `GL₂(F)`, the difference of the projectors (`Subgroup.characterProjector`) onto the vectors on
 which `H` acts by `ξ ∘ det` and onto those on which `GL₂(𝒪)` acts by `χ ∘ det`. It transforms under
 `Z` by the inverse of `χ²`, and it is continuous with compact support modulo `Z`.
+
+The name comes from the Steinberg representation `St`. For unitary `χ`, the function `ζ_χ` has trace
+`1` on the twist `St ⊗ (χ ∘ det)`, trace `-1` on `χ ∘ det`, and trace `0` on the other irreducible
+unitary representations with the same central character. Jacquet and Langlands use it as a local
+test function when they compare the trace formulas of `GL₂` and of a quaternion algebra. As its
+constant term averaged over `GL₂(𝒪)` vanishes, so do its split orbital integrals, and with them the
+corresponding terms of the trace formula. This is background: the traces on infinite-dimensional
+representations and the orbital integrals are not treated in this file, which proves the following.
 
 * Among the characters `η ∘ det` with `η² = χ²`, the function `ζ_χ` acts by `-1` on `χ ∘ det` and
   by `0` on the others. So `-ζ_χ` isolates `χ ∘ det` among the one-dimensional representations.
@@ -50,7 +58,7 @@ given values at the classes of the elements `g`.
   `TauCeti.GL2.exists_isCompact_support_steinbergProjectorDifference_subset`: `ζ_χ` is continuous,
   with compact support modulo `Z`.
 * `TauCeti.GL2.steinbergProjectorDifference_one_ne_zero`: `ζ_χ(1) ≠ 0`.
-* `TauCeti.GL2.integral_steinbergProjectorDifference_mul_self`,
+* `TauCeti.GL2.integral_steinbergProjectorDifference_mul_eq_neg_one`,
   `TauCeti.GL2.integral_steinbergProjectorDifference_mul_eq_zero`: the action of `ζ_χ` on
   characters.
 * `TauCeti.GL2.integral_integral_steinbergProjectorDifference_eq_zero`: the averaged constant term
@@ -106,14 +114,6 @@ theorem steinbergProjectorDifference_apply_of_notMem {g : GL (Fin 2) F}
     steinbergProjectorDifference μ χ g = 0 := by
   simp [steinbergProjectorDifference_apply, h, h']
 
-omit [MeasurableSpace (GL (Fin 2) F ⧸ center (GL (Fin 2) F))] in
-private theorem unramifiedCharacter_mul_sq :
-    (unramifiedCharacter F (-1 : 𝕜ˣ) * χ) ^ 2 = χ ^ 2 := by
-  refine ContinuousMonoidHom.ext fun x ↦ ?_
-  simp only [pow_apply, mul_apply, mul_pow, unramifiedCharacter_apply]
-  rw [← zpow_natCast, zpow_comm]
-  simp
-
 omit [ValuativeRel F] [IsNonarchimedeanLocalField F]
   [MeasurableSpace (GL (Fin 2) F ⧸ center (GL (Fin 2) F))] in
 private theorem comp_det_scalar (χ' : Fˣ →ₜ* 𝕜ˣ) (c : Fˣ) :
@@ -125,12 +125,11 @@ private theorem comp_det_scalar (χ' : Fˣ →ₜ* 𝕜ˣ) (c : Fˣ) :
 theorem steinbergProjectorDifference_scalar_mul (c : Fˣ) (g : GL (Fin 2) F) :
     steinbergProjectorDifference μ χ (GeneralLinearGroup.scalar (Fin 2) c * g) =
       ((χ c ^ 2)⁻¹ : 𝕜ˣ) * steinbergProjectorDifference μ χ g := by
-  have hc : GeneralLinearGroup.scalar (Fin 2) c ∈ 𝓩 := by
-    simp [GeneralLinearGroup.center_eq_range_scalar]
+  have hc : GeneralLinearGroup.scalar (Fin 2) c ∈ 𝓩 := scalar_mem_center c
   rw [steinbergProjectorDifference_apply,
     characterProjector_mul_left (center_le_extendedIwahori hc),
     characterProjector_mul_left (Subgroup.mem_sup_left hc), comp_det_scalar, comp_det_scalar,
-    unramifiedCharacter_mul_sq, ← mul_sub, steinbergProjectorDifference_apply]
+    unramifiedCharacter_mul_pow neg_one_sq, ← mul_sub, steinbergProjectorDifference_apply]
   simp
 
 /-- Twisting `χ` by a character `η` multiplies `ζ_χ` by `(η ∘ det)⁻¹`. -/
@@ -148,7 +147,7 @@ theorem steinbergProjectorDifference_mul_character (η : Fˣ →ₜ* 𝕜ˣ) (g 
     ext; simp
   rw [steinbergProjectorDifference_apply, h₁, h₂, characterProjector_mul_character,
     characterProjector_mul_character, ← mul_sub, steinbergProjectorDifference_apply]
-  rfl
+  simp
 
 omit [MeasurableSpace (GL (Fin 2) F ⧸ center (GL (Fin 2) F))] in
 private theorem continuous_comp_det (χ' : Fˣ →ₜ* 𝕜ˣ) :
@@ -159,7 +158,8 @@ private theorem continuous_comp_det (χ' : Fˣ →ₜ* 𝕜ˣ) :
 theorem continuous_steinbergProjectorDifference :
     Continuous (steinbergProjectorDifference μ χ) :=
   (continuous_characterProjector isOpen_extendedIwahori (continuous_comp_det _)).sub
-    (continuous_characterProjector isOpen_center_sup_integralGL (continuous_comp_det χ))
+    (continuous_characterProjector (isOpen_center_sup_integralGL_integer F (Fin 2))
+      (continuous_comp_det χ))
 
 /-- The function `ζ_χ` has compact support modulo the centre. -/
 theorem exists_isCompact_support_steinbergProjectorDifference_subset :
@@ -200,9 +200,8 @@ theorem steinbergProjectorDifference_one_ne_zero [μ.IsHaarMeasure] :
     isCompact_image_extendedIwahori.measure_ne_top (μ := μ)⟩
   rw [← measureReal_def, measureReal_image_extendedIwahori] at h₀
   have hq : (1 : ℝ) < Nat.card 𝓀[F] := by exact_mod_cast one_lt_natCard_residueField (K := F)
-  rw [steinbergProjectorDifference_apply, characterProjector_apply_of_mem (one_mem _),
-    characterProjector_apply_of_mem (one_mem _), map_one, map_one, inv_one, Units.val_one, mul_one,
-    mul_one, sub_ne_zero, Ne, _root_.inv_inj, RCLike.ofReal_inj, measureReal_image_extendedIwahori,
+  rw [steinbergProjectorDifference_apply, characterProjector_one, characterProjector_one,
+    sub_ne_zero, Ne, _root_.inv_inj, RCLike.ofReal_inj, measureReal_image_extendedIwahori,
     measureReal_image_center_sup_integralGL]
   intro h
   linarith [mul_right_cancel₀ (right_ne_zero_of_mul h₀) h]
@@ -228,8 +227,9 @@ private theorem exists_forall_eq_characterProjector_mul {H : Subgroup (GL (Fin 2
   obtain ⟨c, rfl⟩ := hz'
   dsimp only at hzg ⊢
   rw [hzg, characterProjector_mul_right (hH hz), map_mul, comp_det_scalar, comp_det_scalar, hψ,
-    Units.val_mul, mul_mul_mul_comm, mul_comm (((ψ ^ 2) c)⁻¹ : 𝕜ˣ).val, mul_assoc,
-    mul_comm (((ψ ^ 2) c)⁻¹ : 𝕜ˣ).val, mul_assoc, Units.mul_inv, mul_one, mul_comm]
+    Units.val_mul]
+  linear_combination (characterProjector H μ ((ψ : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det) g *
+    ((η : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det g : 𝕜ˣ)) * Units.inv_mul ((ψ ^ 2) c)
 
 variable [BorelSpace (GL (Fin 2) F ⧸ center (GL (Fin 2) F))] [μ.IsHaarMeasure]
 
@@ -246,21 +246,21 @@ private theorem exists_integral_eq_sub (hη : η ^ 2 = χ ^ 2)
           ((η : Fˣ →* 𝕜ˣ).comp GeneralLinearGroup.det g : 𝕜ˣ)) ∧
       ∫ q, f q ∂μ = ∫ q, f₁ q ∂μ - ∫ q, f₂ q ∂μ := by
   obtain ⟨f₁, h₁⟩ := exists_forall_eq_characterProjector_mul (μ := μ) center_le_extendedIwahori
-    (hη.trans (unramifiedCharacter_mul_sq χ).symm)
+    (hη.trans (unramifiedCharacter_mul_pow neg_one_sq χ).symm)
   obtain ⟨f₂, h₂⟩ := exists_forall_eq_characterProjector_mul (μ := μ)
     (le_sup_left : 𝓩 ≤ 𝓩 ⊔ integralGL 𝒪[F] F (Fin 2)) hη
   refine ⟨f₁, f₂, h₁, h₂, ?_⟩
   rw [← integral_sub
     (integrable_characterProjector_mul isOpen_extendedIwahori isCompact_image_extendedIwahori
       (continuous_comp_det _) (continuous_comp_det η) h₁)
-    (integrable_characterProjector_mul isOpen_center_sup_integralGL
-      isCompact_image_center_sup_integralGL (continuous_comp_det _) (continuous_comp_det η) h₂)]
+    (integrable_characterProjector_mul (isOpen_center_sup_integralGL_integer F (Fin 2))
+      (isCompact_image_center_sup_integralGL_integer F (Fin 2)) (continuous_comp_det _)
+      (continuous_comp_det η) h₂)]
   refine integral_congr_ae (.of_forall fun q ↦ ?_)
   induction q using QuotientGroup.induction_on with
   | H g =>
-    dsimp only
-    rw [hf, h₁, h₂, ← sub_mul, steinbergProjectorDifference_apply]
-    rfl
+    simp only [hf, h₁, h₂, ← sub_mul, steinbergProjectorDifference_apply, MonoidHom.comp_apply,
+      MonoidHom.coe_ofClass]
 
 /-- A projector `e_H^ψ` acts by `1` on a character which agrees with `ψ` on `H`. -/
 private theorem integral_eq_one_of_forall {H : Subgroup (GL (Fin 2) F)}
@@ -273,46 +273,24 @@ private theorem integral_eq_one_of_forall {H : Subgroup (GL (Fin 2) F)}
     ∫ q, f q ∂μ = 1 :=
   have ho := QuotientGroup.isOpenMap_coe (N := 𝓩) _ hH
   integral_characterProjector_mul_eq_one ho.measurableSet
-    (ho.measure_pos μ ⟨_, 1, one_mem _, rfl⟩).ne' hHc.measure_ne_top hf h
+    (ho.measure_pos μ ⟨_, 1, one_mem _, rfl⟩).ne' hHc.measure_ne_top hf
+    fun g hg ↦ by simpa using h g hg
 
 /-- The function `ζ_χ` acts by `-1` on the one-dimensional representation `χ ∘ det`. -/
-theorem integral_steinbergProjectorDifference_mul_self
+theorem integral_steinbergProjectorDifference_mul_eq_neg_one
     (hf : ∀ g : GL (Fin 2) F, f g = steinbergProjectorDifference μ χ g *
       χ (GeneralLinearGroup.det g)) : ∫ q, f q ∂μ = -1 := by
   obtain ⟨f₁, f₂, h₁, h₂, h⟩ := exists_integral_eq_sub rfl hf
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
-  have hdet : GeneralLinearGroup.det (atkinLehnerUnitGL ϖ) = -ϖ :=
-    Units.ext (det_coe_atkinLehnerUnitGL ϖ)
-  rw [h, integral_eq_one_of_forall isOpen_center_sup_integralGL
-    isCompact_image_center_sup_integralGL h₂ fun _ _ ↦ rfl,
+  rw [h, integral_eq_one_of_forall (isOpen_center_sup_integralGL_integer F (Fin 2))
+    (isCompact_image_center_sup_integralGL_integer F (Fin 2)) h₂ fun _ _ ↦ rfl,
     integral_characterProjector_mul_eq_zero h₁ (atkinLehnerUnitGL_mem_extendedIwahori hϖ) ?_,
     zero_sub]
   -- The unramified quadratic character takes the value `-1` at `det w_ϖ = -ϖ`.
   have h1 : unramifiedCharacter F (-1 : 𝕜ˣ) (-ϖ) = -1 := by
     rw [unramifiedCharacter_apply, normalizedValuation_neg, (isUniformizer_def ϖ).1 hϖ,
       toAdd_ofAdd, zpow_one]
-  simp [hdet, h1, -unramifiedCharacter_apply]
-
-omit [MeasurableSpace (GL (Fin 2) F ⧸ center (GL (Fin 2) F))] in
-/-- Two characters of `Fˣ` with the same square which agree on units differ by an unramified
-character of order at most two. -/
-private theorem eq_or_eq_unramifiedCharacter_mul (hη : η ^ 2 = χ ^ 2)
-    (h : ∀ u : Fˣ, valuation F (u : F) = 1 → η u = χ u) :
-    η = χ ∨ η = unramifiedCharacter F (-1 : 𝕜ˣ) * χ := by
-  obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
-  obtain ⟨a, ha⟩ := (exists_eq_unramifiedCharacter_iff (δ := η * χ⁻¹)).2
-    fun u hu ↦ by simp [h u hu]
-  have hηa : η = unramifiedCharacter F a * χ := by rw [← ha, inv_mul_cancel_right]
-  have h1 : a * a = 1 := by
-    have h2 := DFunLike.congr_fun hη ϖ
-    have h3 := unramifiedCharacter_apply_of_isUniformizer a hϖ
-    rw [hηa, pow_apply, pow_apply, mul_apply, h3, mul_pow, sq a] at h2
-    exact mul_eq_right.1 h2
-  rcases mul_self_eq_one_iff.1 (show (a : 𝕜) * a = 1 from congrArg Units.val h1) with h2 | h2
-  · obtain rfl : a = 1 := Units.ext h2
-    exact .inl (hηa.trans (by ext; simp))
-  · obtain rfl : a = -1 := Units.ext h2
-    exact .inr hηa
+  simp [h1, -unramifiedCharacter_apply]
 
 /-- If `ζ_χ · (η ∘ det)` descends to the quotient by the centre, then `η² = χ²`. -/
 private theorem sq_eq_sq_of_forall_eq_mul
@@ -321,13 +299,22 @@ private theorem sq_eq_sq_of_forall_eq_mul
   refine ContinuousMonoidHom.ext fun c ↦ ?_
   have hc : ((GeneralLinearGroup.scalar (Fin 2) c : GL (Fin 2) F) : GL (Fin 2) F ⧸ 𝓩) =
       (1 : GL (Fin 2) F) :=
-    (QuotientGroup.eq_one_iff _).2 (by simp [GeneralLinearGroup.center_eq_range_scalar])
-  have h := congrArg f hc
-  rw [hf, hf, ← mul_one (GeneralLinearGroup.scalar (Fin 2) c),
-    steinbergProjectorDifference_scalar_mul, mul_one, map_one, map_one, Units.val_one, mul_one,
-    mul_right_comm, mul_eq_right₀ (steinbergProjectorDifference_one_ne_zero μ χ),
-    GeneralLinearGroup.det_scalar, map_pow] at h
-  simpa using (inv_mul_eq_one.1 (Units.ext h)).symm
+    (QuotientGroup.eq_one_iff _).2 (scalar_mem_center c)
+  have h1 : steinbergProjectorDifference μ χ (GeneralLinearGroup.scalar (Fin 2) c) =
+      ((χ c ^ 2)⁻¹ : 𝕜ˣ) * steinbergProjectorDifference μ χ 1 := by
+    simpa using steinbergProjectorDifference_scalar_mul μ χ c 1
+  have h2 : (η (GeneralLinearGroup.det (GeneralLinearGroup.scalar (Fin 2) c)) : 𝕜ˣ) = η c ^ 2 := by
+    simp [GeneralLinearGroup.det_scalar]
+  have h3 : steinbergProjectorDifference μ χ (GeneralLinearGroup.scalar (Fin 2) c) *
+      (η c ^ 2 : 𝕜ˣ) = steinbergProjectorDifference μ χ 1 := by
+    rw [← h2, ← hf, hc, hf]
+    simp
+  -- Cancel the nonzero value `ζ_χ(1)`.
+  have h4 : (((χ c ^ 2)⁻¹ * η c ^ 2 : 𝕜ˣ) : 𝕜) = 1 := by
+    refine mul_right_cancel₀ (steinbergProjectorDifference_one_ne_zero μ χ) ?_
+    rw [Units.val_mul]
+    linear_combination h3 - (η c ^ 2 : 𝕜ˣ) * h1
+  simpa using (inv_mul_eq_one.1 (Units.ext h4)).symm
 
 /-- The function `ζ_χ` acts by `0` on the one-dimensional representations `η ∘ det` with `η ≠ χ` and
 the same central character as `χ ∘ det`. The condition `η² = χ²` on the central characters holds
@@ -339,10 +326,10 @@ theorem integral_steinbergProjectorDifference_mul_eq_zero (hne : η ≠ χ)
   obtain ⟨f₁, f₂, h₁, h₂, h⟩ := exists_integral_eq_sub hη hf
   rw [h]
   by_cases hu : ∀ u : Fˣ, valuation F (u : F) = 1 → η u = χ u
-  · obtain rfl := (eq_or_eq_unramifiedCharacter_mul hη hu).resolve_left hne
+  · obtain rfl := (eq_or_eq_unramifiedCharacter_neg_one_mul hη hu).resolve_left hne
     rw [integral_eq_one_of_forall isOpen_extendedIwahori isCompact_image_extendedIwahori h₁
-      fun _ _ ↦ rfl, integral_eq_one_of_forall isOpen_center_sup_integralGL
-      isCompact_image_center_sup_integralGL h₂ ?_, sub_self]
+      fun _ _ ↦ rfl, integral_eq_one_of_forall (isOpen_center_sup_integralGL_integer F (Fin 2))
+      (isCompact_image_center_sup_integralGL_integer F (Fin 2)) h₂ ?_, sub_self]
     rintro g hg
     obtain ⟨z, hz, k, hk, rfl⟩ := Subgroup.mem_sup_of_normal_left.1 hg
     rw [GeneralLinearGroup.center_eq_range_scalar] at hz
@@ -360,7 +347,7 @@ theorem integral_steinbergProjectorDifference_mul_eq_zero (hne : η ≠ χ)
     have hI : GeneralLinearGroup.diagonal ![u, 1] ∈ extendedIwahori F :=
       iwahori_le_extendedIwahori ((mem_iwahori_iff_of_mem_integralGL hK).2 (by simp))
     have hdet : GeneralLinearGroup.det (GeneralLinearGroup.diagonal ![u, 1]) = u := by
-      ext; simp
+      simp [det_diagGL]
     have h1 := unramifiedCharacter_apply_of_valuation_eq_one (-1 : 𝕜ˣ) hu
     rw [integral_characterProjector_mul_eq_zero h₁ hI
         (by simpa [hdet, h1, -unramifiedCharacter_apply] using hne),
@@ -372,21 +359,6 @@ end CharacterTrace
 section ConstantTerm
 
 variable [MeasurableSpace F] [BorelSpace F] (ν : Measure F) [ν.IsAddHaarMeasure]
-
-omit [MeasurableSpace (GL (Fin 2) F ⧸ center (GL (Fin 2) F))] in
-/-- The maximal ideal is a measurable subset of `F`. -/
-private theorem measurableSet_setOf_valuation_lt_one :
-    MeasurableSet {x : F | valuation F x < 1} := by
-  simpa only [normalizedAbsoluteValue_lt_one_iff] using
-    measurableSet_setOf_normalizedAbsoluteValue_lt (K := F) 1
-
-omit [MeasurableSpace (GL (Fin 2) F ⧸ center (GL (Fin 2) F))] in
-/-- The maximal ideal has volume `q⁻¹` times that of the ring of integers. -/
-private theorem measureReal_setOf_valuation_lt_one :
-    ν.real {x | valuation F x < 1} = (Nat.card 𝓀[F] : ℝ)⁻¹ * ν.real 𝒪[F] := by
-  have h := congrArg ENNReal.toReal (ν.addHaar_setOf_valuation_le_uniformizer_zpow 1)
-  simpa only [zpow_one, le_uniformizer_iff, _root_.zpow_neg_one, ENNReal.toReal_mul,
-    ENNReal.toReal_inv, ENNReal.toReal_natCast, ← measureReal_def] using h
 
 omit [MeasurableSpace (GL (Fin 2) F ⧸ center (GL (Fin 2) F))] in
 /-- For `p` and `r` in `𝒪`, the set of `x ∈ 𝒪` such that `p (r - x p)` lies in the maximal ideal is
@@ -405,7 +377,10 @@ private theorem measureReal_setOf_valuation_mul_sub_lt_one {p r : F} (hp : valua
     exact mul_le_one hx hp
   · have hp1 : valuation F p = 1 := hp.antisymm (not_lt.1 h)
     have hp0 : p ≠ 0 := by rintro rfl; simp at hp1
-    rw [← measureReal_setOf_valuation_lt_one, measureReal_def, measureReal_def,
+    have hm : ν.real {x | valuation F x < 1} = (Nat.card 𝓀[F] : ℝ)⁻¹ * ν.real 𝒪[F] := by
+      rw [measureReal_def, ν.addHaar_setOf_valuation_lt_one, ENNReal.toReal_mul, ENNReal.toReal_inv,
+        ENNReal.toReal_natCast, measureReal_def]
+    rw [← hm, measureReal_def, measureReal_def,
       ← measure_preimage_add_right ν (-(r / p)) {x | valuation F x < 1}]
     congr 2
     ext x
@@ -432,7 +407,7 @@ private theorem steinbergProjectorDifference_inv_mul_mul {k : GL (Fin 2) F}
             Subgroup (GL (Fin 2) F)) : Set (GL (Fin 2) F))) : ℝ) : 𝕜)⁻¹) x) := by
   set g := k⁻¹ * (GeneralLinearGroup.diagonal t * GeneralLinearGroup.upperRightHom x) * k with hg
   have hdet : GeneralLinearGroup.det g = t 0 * t 1 := by
-    rw [hg, map_mul, map_mul, map_mul, map_inv, inv_mul_cancel_comm]
+    rw [hg, map_mul, map_mul, map_mul, map_inv, inv_mul_cancel_comm, det_diagGL]
     ext
     simp
   -- The two characters of the projectors agree at `t₀ t₁`, which has even valuation.
@@ -441,15 +416,13 @@ private theorem steinbergProjectorDifference_inv_mul_mul {k : GL (Fin 2) F}
       unramifiedCharacter_apply_of_valuation_eq_one _ (by simp [ht])
     rw [map_div, div_eq_one] at h1
     rw [map_mul, h1, unramifiedCharacter_apply, ← mul_zpow, neg_one_mul, neg_neg, _root_.one_zpow]
-  have hk' : k ∈ 𝓩 ⊔ integralGL 𝒪[F] F (Fin 2) := Subgroup.mem_sup_right hk
   have hH : g ∈ extendedIwahori F ↔ x ∈ {x | valuation F x ≤ 1 ∧ valuation F
       (k 1 0 * ((t 1 / t 0 - 1) * k 0 0 - x * k 1 0)) < 1} := by
-    rw [inv_mul_mul_mem_extendedIwahori_iff_of_mem_integralGL hk, and_iff_right ht]
-    rfl
+    rw [inv_mul_mul_mem_extendedIwahori_iff_of_mem_integralGL hk, and_iff_right ht,
+      Set.mem_ofPred_eq]
   have hK : g ∈ 𝓩 ⊔ integralGL 𝒪[F] F (Fin 2) ↔ x ∈ (𝒪[F] : Set F) := by
-    rw [Subgroup.mul_mem_cancel_right _ hk', Subgroup.mul_mem_cancel_left _ (inv_mem hk'),
-      diagonal_mul_upperRightHom_mem_center_sup_integralGL_integer_iff, and_iff_right ht]
-    rfl
+    rw [inv_mul_mul_mem_center_sup_integralGL_integer_iff hk, and_iff_right ht, SetLike.mem_coe,
+      Valuation.mem_integer_iff]
   rw [steinbergProjectorDifference_apply, mul_sub]
   congr 1
   · by_cases h : g ∈ extendedIwahori F
@@ -479,8 +452,9 @@ private theorem integral_ite_valuation_lt_one [MeasurableSpace (integralGL 𝒪[
     convert hf.measurable measurableSet_setOf_valuation_lt_one using 1
     ext k
     exact (hmem k).symm
-  have hindex : I'.index = Nat.card 𝓀[F] + 1 :=
-    relIndex_map_iwahori_fin_two (FaithfulSMul.algebraMap_injective 𝒪[F] F)
+  have hindex : I'.index = Nat.card 𝓀[F] + 1 := by
+    -- `Subgroup.relIndex` is by definition the index of `Subgroup.subgroupOf`.
+    rw [← index_iwahori_fin_two, ← relIndex_map_iwahori (algebraMap 𝒪[F] F), Subgroup.relIndex]
   have : I'.FiniteIndex := ⟨hindex ▸ Nat.succ_ne_zero _⟩
   have : CompactSpace (integralGL 𝒪[F] F (Fin 2)) :=
     isCompact_iff_compactSpace.1 (isCompact_integralGL_integer F (Fin 2))
@@ -516,9 +490,7 @@ private theorem integral_steinbergProjectorDifference_inv_mul_mul {k : GL (Fin 2
           ν.real 𝒪[F] * (2 * u)⁻¹ - ν.real 𝒪[F] * ((Nat.card 𝓀[F] + 1) * u)⁻¹ else
           (Nat.card 𝓀[F] : ℝ)⁻¹ * ν.real 𝒪[F] * (2 * u)⁻¹ -
             ν.real 𝒪[F] * ((Nat.card 𝓀[F] + 1) * u)⁻¹ : ℝ) : 𝕜) := by
-  have hent (i j) : valuation F (k i j) ≤ 1 := by
-    obtain ⟨m, rfl⟩ := hk
-    exact (m i j).property
+  have hent (i j) : valuation F (k i j) ≤ 1 := (mem_integralGL_integer_iff.1 hk).1 i j
   have hr : valuation F ((t 1 / t 0 - 1) * k 0 0) ≤ 1 := by
     rw [map_mul]
     exact mul_le_one ((valuation F).map_sub_le (by simp [ht]) (by simp)) (hent 0 0)
@@ -553,13 +525,9 @@ theorem integral_integral_steinbergProjectorDifference_eq_zero
   swap
   · refine integral_eq_zero_of_ae (.of_forall fun k ↦
       integral_eq_zero_of_ae (.of_forall fun x ↦ ?_))
-    have hk : (k : GL (Fin 2) F) ∈ 𝓩 ⊔ integralGL 𝒪[F] F (Fin 2) :=
-      Subgroup.mem_sup_right k.property
     refine steinbergProjectorDifference_apply_of_notMem μ χ (fun h ↦ ht ?_) fun h ↦ ht ?_
     · exact ((inv_mul_mul_mem_extendedIwahori_iff_of_mem_integralGL k.property t x).1 h).1
-    · rw [Subgroup.mul_mem_cancel_right _ hk, Subgroup.mul_mem_cancel_left _ (inv_mem hk),
-        diagonal_mul_upperRightHom_mem_center_sup_integralGL_integer_iff] at h
-      exact h.1
+    · exact ((inv_mul_mul_mem_center_sup_integralGL_integer_iff k.property).1 h).1
   simp only [integral_steinbergProjectorDifference_inv_mul_mul μ χ ν (Subtype.property _) ht]
   rw [integral_const_mul, integral_ofReal]
   have hq : (Nat.card 𝓀[F] : ℝ) ≠ 0 := by exact_mod_cast natCard_residueField_pos.ne'

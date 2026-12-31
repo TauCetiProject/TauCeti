@@ -19,11 +19,13 @@ Let `Z` be a normal subgroup of a group `G`, for instance its centre, let `μ` b
 
 `e_H^ψ(g) = ψ(g)⁻¹ / vol(H Z / Z)` for `g ∈ H`, and `e_H^ψ(g) = 0` otherwise.
 
-If `Z` acts by the scalars `ψ` in a representation `π` of `G`, then `e_H^ψ(g) π(g)` depends only on
-the class of `g` modulo `Z`, and its integral over `G ⧸ Z` is the projection onto the vectors on
-which `H` acts by `ψ`. This file treats the one-dimensional case: `e_H^ψ` acts on a character `η` of
-`G` by `1` if `η = ψ` on `H`, and by `0` otherwise. The integrand is a function on `G ⧸ Z`; the
-statements take it as a function `F` on `G ⧸ Z` whose value at the class of `g` is `e_H^ψ(g) η(g)`.
+If `Z ≤ H` and `Z` acts by the scalars `ψ` in a representation `π` of `G`, then `e_H^ψ(g) π(g)`
+depends only on the class of `g` modulo `Z`, and its integral over `G ⧸ Z` is the projection onto
+the vectors on which `H` acts by `ψ`. This file treats the one-dimensional case: `e_H^ψ` acts on a
+character `η` of `G` by `1` if `η = ψ` on `H`, and by `0` otherwise. The statements take the
+integrand as a function `F` on `G ⧸ Z` whose value at the class of `g` is `e_H^ψ(g) η(g)`. This
+hypothesis on `F` is meant for the case that `Z ≤ H` and `η = ψ` on `Z`, in which `e_H^ψ η` descends
+to `G ⧸ Z`.
 
 ## Main definitions
 
@@ -65,12 +67,19 @@ theorem characterProjector_apply_of_mem (hg : g ∈ H) :
 theorem characterProjector_apply_of_notMem (hg : g ∉ H) : characterProjector H μ ψ g = 0 :=
   Set.indicator_of_notMem hg _
 
+/-- `e_H^ψ(1)` is the inverse of the volume of `H Z / Z`. -/
+@[simp]
+theorem characterProjector_one :
+    characterProjector H μ ψ 1 = ((μ.real ((↑) '' (H : Set G)) : ℝ) : 𝕜)⁻¹ := by
+  simp [characterProjector_apply_of_mem (one_mem H)]
+
 /-- `e_H^ψ(h g) = ψ(h)⁻¹ e_H^ψ(g)` for `h ∈ H`. -/
 theorem characterProjector_mul_left (hh : h ∈ H) (g : G) :
     characterProjector H μ ψ (h * g) = ((ψ h)⁻¹ : 𝕜ˣ) * characterProjector H μ ψ g := by
   by_cases hg : g ∈ H
   · rw [characterProjector_apply_of_mem hg, characterProjector_apply_of_mem (mul_mem hh hg),
-      map_mul, mul_inv, Units.val_mul, mul_left_comm]
+      map_mul, mul_inv, Units.val_mul]
+    ring
   · simp [hg, H.mul_mem_cancel_left hh]
 
 /-- `e_H^ψ(g h) = ψ(h)⁻¹ e_H^ψ(g)` for `h ∈ H`. -/
@@ -78,7 +87,8 @@ theorem characterProjector_mul_right (hh : h ∈ H) (g : G) :
     characterProjector H μ ψ (g * h) = ((ψ h)⁻¹ : 𝕜ˣ) * characterProjector H μ ψ g := by
   by_cases hg : g ∈ H
   · rw [characterProjector_apply_of_mem hg, characterProjector_apply_of_mem (mul_mem hg hh),
-      map_mul, mul_inv, Units.val_mul, mul_comm ((ψ g)⁻¹ : 𝕜ˣ).val, mul_left_comm]
+      map_mul, mul_inv, Units.val_mul]
+    ring
   · simp [hg, H.mul_mem_cancel_right hh]
 
 /-- Twisting the character `ψ` by a character `η` of `G` multiplies `e_H^ψ` by `η⁻¹`. -/
@@ -86,7 +96,8 @@ theorem characterProjector_mul_character (η : G →* 𝕜ˣ) (g : G) :
     characterProjector H μ (ψ * η) g = ((η g)⁻¹ : 𝕜ˣ) * characterProjector H μ ψ g := by
   by_cases hg : g ∈ H
   · rw [characterProjector_apply_of_mem hg, characterProjector_apply_of_mem hg,
-      _root_.mul_apply, mul_inv, Units.val_mul, mul_comm ((ψ g)⁻¹ : 𝕜ˣ).val, mul_left_comm]
+      _root_.mul_apply, mul_inv, Units.val_mul]
+    ring
   · simp [hg]
 
 /-- `e_H^ψ` is continuous if `H` is open and `ψ` is continuous. -/
