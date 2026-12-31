@@ -38,7 +38,9 @@ public section
 namespace TauCeti.DimensionSequence
 
 /-- An oriented graph with dimension-sequence labels. The two orientations of a pair
-are independent. Finiteness of the vertex set is needed only for the vector action. -/
+are independent. The graph operations and admissibility predicates work on arbitrary
+vertex sets. The decision procedures for sink and source admissibility and the vector
+action require `[Fintype V]`. -/
 @[ext]
 structure LabeledGraph (V : Type*) where
   /-- Label of the arrow from `i` to `j`, or `[0, 0]` if absent. -/
