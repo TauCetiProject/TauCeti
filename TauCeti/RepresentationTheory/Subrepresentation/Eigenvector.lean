@@ -202,9 +202,12 @@ theorem hasEigenvalue_iff_exists_isIrreducible {ρ : Representation k G V}
       obtain ⟨m, hm, hvm⟩ : ∃ m : Submodule k[G] ρ.asModule,
           IsCoatom m ∧ ρ.asModuleEquiv.symm v ∉ m := by
         simpa [jacobson, Submodule.mem_sInf] using hv0
-      exact ⟨.ofSubmodule' m,
-        (Subrepresentation.subrepresentationSubmoduleOrderIso.symm.isCoatom_iff m).2 hm,
-        Subrepresentation.mem_ofSubmodule'_iff.not.2 hvm⟩
+      obtain ⟨C, rfl⟩ := Subrepresentation.subrepresentationSubmoduleOrderIso.surjective m
+      rw [Subrepresentation.subrepresentationSubmoduleOrderIso_apply] at hvm
+      -- `ρ.asModule` is a type synonym of `V`, and `ρ.asModuleEquiv` is the identity map between
+      -- them. So `ρ.asModuleEquiv.symm v` is `v` by definition, and `hvm` says that `v ∉ C`.
+      exact ⟨C, (OrderIso.isCoatom_iff _ C).1 hm, fun h ↦
+        hvm ((Subrepresentation.mem_asSubmodule_iff (σ := C) (v := v)).2 h)⟩
     obtain ⟨τ, hτ⟩ := exists_isCompl C
     have hc := Subrepresentation.isCompl_toSubmodule.2 hτ.symm
     refine ⟨τ, isIrreducible_toRepresentation_of_isAtom (hτ.symm.isAtom_iff_isCoatom.2 hC),

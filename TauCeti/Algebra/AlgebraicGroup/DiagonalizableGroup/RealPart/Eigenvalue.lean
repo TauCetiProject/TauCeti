@@ -50,8 +50,7 @@ that `ν = 0`.
   `c` in it is the dimension of the sum of the weight spaces of the `x` with `ν(x) = c`.
 * `TauCeti.DiagonalizableGroup.HasRealPart.forall_mem_roots_charpoly_iff`: a property holds for all
   `log_q |z|` exactly when it holds for `ν` at the weights of `V`.
-* `TauCeti.DiagonalizableGroup.HasRealPart.forall_exists_iotaWeight_eq_intCast_iff` and
-  `TauCeti.DiagonalizableGroup.HasRealPart.forall_exists_isIotaPure_intCast_iff`: the integrality
+* `TauCeti.DiagonalizableGroup.HasRealPart.forall_exists_iotaWeight_eq_intCast_iff`: the integrality
   criterion.
 * `TauCeti.DiagonalizableGroup.HasRealPart.forall_norm_eq_one_iff` and
   `TauCeti.DiagonalizableGroup.HasRealPart.forall_norm_eq_one_iff_eq_zero`: the criterion for
@@ -287,18 +286,6 @@ theorem forall_hasEigenvalue_iff [IsAlgClosed k] (h : HasRealPart ι q π s ν) 
     Multiset.forall_mem_map_iff]
   simp only [Polynomial.mem_roots (LinearMap.charpoly_monic _).ne_zero,
     Module.End.hasEigenvalue_iff_isRoot_charpoly]
-
-/-- Over an algebraically closed field, all eigenvalues of a point with real part `ν` on a
-representation are `ι`-pure of integral weights exactly when `2 ν` takes integral values at the
-weights of the representation. -/
-theorem forall_exists_isIotaPure_intCast_iff [IsAlgClosed k] (h : HasRealPart ι q π s ν) :
-    (∀ μ, (Comodule.basePointsRepresentation (H := H) V s).HasEigenvalue μ →
-      ∃ n : ℤ, IsIotaPure ι q n μ) ↔
-        ∀ x, weightSpace V π.toCoalgHom x ≠ ⊥ → ∃ n : ℤ, 2 * ν (.ofMul x) = n := by
-  rw [← h.forall_hasEigenvalue_iff fun c ↦ ∃ n : ℤ, 2 * c = n]
-  refine forall₂_congr fun μ hμ ↦ exists_congr fun n ↦ ?_
-  rw [isIotaPure_iff, iotaWeight_def,
-    and_iff_right (Comodule.ne_zero_of_hasEigenvalue_basePointsRepresentation hμ)]
 
 /-- Over an algebraically closed field, when the weights of the representation generate the
 character group, all eigenvalues of a point with real part `ν` are `ι`-pure of weight `0` exactly

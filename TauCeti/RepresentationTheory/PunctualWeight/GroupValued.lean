@@ -126,15 +126,16 @@ theorem exists_two_mul_realPart_eq_intCast_of_constituents {M : Type u} [AddComm
           IsIotaPure ι ((q : ℝ) ^ (d x : ℕ)) β α) ∧
         ∀ α, End.HasEigenvalue (τ.toRepresentation φ) α →
           ∃ n : ℤ, IsIotaPure ι ((q : ℝ) ^ (e : ℕ)) (β + n) α)
-    {T : Type*} [CommGroup T] {π : H →ₐc[k] MonoidAlgebra k T} {x : X}
+    {T : Type*} [Group T] {π : H →ₐc[k] MonoidAlgebra k T} {x : X}
     {y : WithConv (H →ₐ[k] k)} {ν : Additive T →+ ℝ}
     (hν : DiagonalizableGroup.HasRealPart ι ((q : ℝ) ^ (d x : ℕ)) π
       (y * Point.semisimplePart k H k (σ (Φ x)) * y⁻¹) ν) {t : T}
     (ht : DiagonalizableGroup.weightSpace M π.toCoalgHom t ≠ ⊥) :
-    ∃ n : ℤ, 2 * ν (.ofMul t) = n :=
-  hν.forall_exists_isIotaPure_intCast_iff.1 (fun _ hμ ↦
-    hD.exists_isIotaPure_intCast_of_constituents hf hφ h
-      ((hasEigenvalue_basePointsRepresentation_conj_semisimplePart_iff _ _ _ y).1 hμ)) t ht
+    ∃ n : ℤ, 2 * ν (.ofMul t) = n := by
+  refine (hν.forall_hasEigenvalue_iff fun c ↦ ∃ n : ℤ, 2 * c = n).1 (fun μ hμ ↦ ?_) t ht
+  rw [hasEigenvalue_basePointsRepresentation_conj_semisimplePart_iff] at hμ
+  simpa only [iotaWeight_def] using
+    (hD.exists_isIotaPure_intCast_of_constituents hf hφ h hμ).imp fun _ hn ↦ hn.iotaWeight_eq
 
 end TauCeti.GroupWeilDeligneParameter.IsTempered
 
