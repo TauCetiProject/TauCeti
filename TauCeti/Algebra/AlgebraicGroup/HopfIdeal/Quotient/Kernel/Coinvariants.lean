@@ -189,8 +189,8 @@ theorem existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat
     hf.injective
       (DFunLike.congr_fun (congrArg _root_.CommHopfAlgCat.Hom.hom (hψ.trans hψ₀.symm)) x))⟩
 
-/-- **A faithfully flat quotient is determined by its kernel.** Suppose that `K`, the coinvariants of
-the kernel of `f` and the quotient of `K` by these coinvariants are flat over `R`, which is
+/-- **A faithfully flat quotient is determined by its kernel.** Suppose that `K`, the coinvariants
+of the kernel of `f` and the quotient of `K` by these coinvariants are flat over `R`, which is
 automatic over a field. If two faithfully flat affine-group morphisms from `Spec K` have the same
 scheme-theoretic kernel, then their targets are isomorphic by a unique isomorphism that is
 compatible with the two morphisms. -/
