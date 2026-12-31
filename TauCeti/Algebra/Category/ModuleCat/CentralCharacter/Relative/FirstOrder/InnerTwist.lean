@@ -111,6 +111,7 @@ noncomputable def firstOrderFiberTwistIso :
 variable {χ c y}
 
 /-- The map of modules underlying `T_c M ≅ M` is the one for all modules. -/
+@[simp]
 theorem firstOrderFiberTwistIso_hom_app_hom
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) :
     ((firstOrderFiberTwistIso ha hS hz hf χ c y hy).hom.app M).hom =
@@ -120,6 +121,7 @@ theorem firstOrderFiberTwistIso_hom_app_hom
   ObjectProperty.actionLeftIsoId_hom_app_hom _ (firstOrderTwistIso hf a c y hy) M
 
 /-- The map of modules underlying the inverse `M ≅ T_c M` is the one for all modules. -/
+@[simp]
 theorem firstOrderFiberTwistIso_inv_app_hom
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) :
     ((firstOrderFiberTwistIso ha hS hz hf χ c y hy).inv.app M).hom =
@@ -129,6 +131,7 @@ theorem firstOrderFiberTwistIso_inv_app_hom
   ObjectProperty.actionLeftIsoId_inv_app_hom _ (firstOrderTwistIso hf a c y hy) M
 
 /-- The isomorphism `T_c M ≅ M` multiplies the elements of `M` by `1 + f • y`. -/
+@[simp↓]
 theorem firstOrderFiberTwistIso_hom_app_hom_hom_twistElem
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (x : M.obj) :
     ((firstOrderFiberTwistIso ha hS hz hf χ c y hy).hom.app M).hom.hom (a.twistElem c x) =
@@ -137,6 +140,7 @@ theorem firstOrderFiberTwistIso_hom_app_hom_hom_twistElem
   exact firstOrderTwistIso_hom_app_twistElem hf hy M.obj x
 
 /-- The inverse isomorphism `M ≅ T_c M` multiplies the elements of `M` by `1 - f • y`. -/
+@[simp↓]
 theorem firstOrderFiberTwistIso_inv_app_hom_hom_apply
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (x : M.obj) :
     ((firstOrderFiberTwistIso ha hS hz hf χ c y hy).inv.app M).hom.hom x =
@@ -166,8 +170,7 @@ theorem firstOrderFiberTwistIso_add_hom_app
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) :
     letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hS hz
     (firstOrderFiberTwistIso ha hS hz hf χ (c ⊗ c') (y + y') fun x ↦ by
-        rw [Discrete.monoidal_tensorObj_as, map_mul, RingAut.mul_apply, hy', hy, map_add,
-          firstOrderAlgEquiv_add, AlgEquiv.mul_apply]).hom.app M =
+        simp [hy, hy', firstOrderAlgEquiv_add]).hom.app M =
       (αₗ c c' M).hom ≫ c ⊴ₗ (firstOrderFiberTwistIso ha hS hz hf χ c' y' hy').hom.app M ≫
         (firstOrderFiberTwistIso ha hS hz hf χ c y hy).hom.app M :=
   ObjectProperty.hom_ext _ <| by

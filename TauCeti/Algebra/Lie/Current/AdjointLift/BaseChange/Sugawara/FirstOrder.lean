@@ -167,9 +167,8 @@ theorem baseChangeFirstOrderLoopCompletedEnvelopingRingAut_one_tmul_center
     ργ z ((1 : S) ⊗ₜ[K] (w : Û)) = 1 ⊗ₜ[K] (w : Û) := by
   have hw : (1 : S) ⊗ₜ[K] (w : Û) ∈ Subalgebra.center S (S ⊗[K] Û) :=
     Algebra.TensorProduct.tmul_mem_center_baseChange 1 w.property
-  rw [baseChangeFirstOrderLoopCompletedEnvelopingRingAut_eq_firstOrderAlgEquiv,
-    derivationLieAlgebra.firstOrderAlgEquiv_apply, coe_innerDerivation, LieAlgebra.ad_apply,
-    Ring.lie_def, Subalgebra.mem_center_iff.1 hw, sub_self, smul_zero, add_zero]
+  rw [baseChangeFirstOrderLoopCompletedEnvelopingRingAut_eq_firstOrderAlgEquiv]
+  simp [Ring.lie_def, Subalgebra.mem_center_iff.1 hw]
 
 /-- **Infinitesimal loops correct `D_ξ` for every group.** Conjugating the extension of `D_ξ` to
 `S ⊗[K] Û` by the loop `1 + f z` adds the inner derivation of `b (1 + f z, ξ)`, and

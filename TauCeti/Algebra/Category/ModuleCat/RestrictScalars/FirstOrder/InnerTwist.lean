@@ -237,8 +237,7 @@ theorem moduleCatBaseChangeLeftLinear_μₗ_comp_firstOrderTwistIso (M : ModuleC
         (moduleCatBaseChange Λ g).map ((firstOrderTwistIso hf aR c y hy).hom.app M) =
       (firstOrderTwistIso hf' aS c y' hy').hom.app ((moduleCatBaseChange Λ g).obj M) :=
   moduleCatBaseChangeLeftLinear_μₗ_comp_twistIsoOfUnit hR hS hg _ _ (by
-    rw [val_oneAddSmulUnit, val_oneAddSmulUnit, map_add, map_one, ← hff', ← hyy', Algebra.smul_def,
-      Algebra.smul_def, map_mul]
-    simp [Algebra.TensorProduct.algebraMap_apply]) M
+    simp [val_oneAddSmulUnit, ← hff', ← hyy', Algebra.smul_def,
+      Algebra.TensorProduct.algebraMap_apply]) M
 
 end CommAlgCat

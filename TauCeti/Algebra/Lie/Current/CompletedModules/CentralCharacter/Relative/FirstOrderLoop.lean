@@ -124,6 +124,7 @@ variable {χ}
 
 /-- The isomorphism `T_g M ≅ M` for `g = 1 + f z` multiplies the elements of `M` by
 `1 + f ι(z)`. -/
+@[simp↓]
 theorem firstOrderLoopFiberTwistIso_hom_app_hom_hom_twistElem
     (c : Discrete (Multiplicative (S ⊗[K] currentAlgebra K 𝔤)))
     (M : (relativeDiscreteCentralCharacterModules.{v} χ).FullSubcategory) (x : M.obj) :
@@ -133,6 +134,7 @@ theorem firstOrderLoopFiberTwistIso_hom_app_hom_hom_twistElem
 
 /-- The inverse isomorphism `M ≅ T_g M` for `g = 1 + f z` multiplies the elements of `M` by
 `1 - f ι(z)`. -/
+@[simp↓]
 theorem firstOrderLoopFiberTwistIso_inv_app_hom_hom_apply
     (c : Discrete (Multiplicative (S ⊗[K] currentAlgebra K 𝔤)))
     (M : (relativeDiscreteCentralCharacterModules.{v} χ).FullSubcategory) (x : M.obj) :
@@ -146,16 +148,8 @@ variable (χ) in
 theorem firstOrderLoopFiberTwistIso_one :
     letI := relativeDiscreteCentralCharacterMonoidalLeftActionFirstOrderLoop.{v} hf χ
     firstOrderLoopFiberTwistIso.{v} hf χ (𝟙_ _) = actionUnitNatIso _ _ := by
-  have H (y : S ⊗[K] Û) (hy₀ : y = 0) (hy) : firstOrderFiberTwistIso.{v} (a := ργ)
-      (isCoefficientwiseContinuous_baseChangeFirstOrderLoopCompletedEnvelopingRingAut_symm hf)
-      (baseChangeFirstOrderLoopCompletedEnvelopingRingAut_algebraMap hf)
-      (baseChangeFirstOrderLoopCompletedEnvelopingRingAut_one_tmul_center hf) hf χ
-      (𝟙_ (Discrete (Multiplicative (S ⊗[K] currentAlgebra K 𝔤)))) y hy =
-        letI := relativeDiscreteCentralCharacterMonoidalLeftActionFirstOrderLoop.{v} hf χ
-        actionUnitNatIso _ _ := by
-    subst hy₀
-    exact firstOrderFiberTwistIso_zero _ _ _ hf χ
-  exact H _ (map_zero _) _
+  simp only [firstOrderLoopFiberTwistIso_def, Discrete.monoidal_tensorUnit_as, toAdd_one, map_zero,
+    firstOrderFiberTwistIso_zero]
 
 /-- **The product of infinitesimal loops adds the currents.** The isomorphism `T_(g * g') M ≅ M` is
 the composite `T_(g * g') M ≅ T_g T_g' M ≅ T_g M ≅ M`. -/
@@ -166,20 +160,8 @@ theorem firstOrderLoopFiberTwistIso_mul_hom_app
     (firstOrderLoopFiberTwistIso hf χ (c ⊗ c')).hom.app M =
       (αₗ c c' M).hom ≫ c ⊴ₗ (firstOrderLoopFiberTwistIso hf χ c').hom.app M ≫
         (firstOrderLoopFiberTwistIso hf χ c).hom.app M := by
-  have hy := baseChangeFirstOrderLoopCompletedEnvelopingRingAut_eq_firstOrderAlgEquiv
-    (hΦ := hΦ) (hΦs := hΦs) (a := a) hf
-  have H (y : S ⊗[K] Û) (hy₀ : y = ιS c.as.toAdd + ιS c'.as.toAdd) (hy') :
-      (firstOrderFiberTwistIso.{v} (a := ργ)
-        (isCoefficientwiseContinuous_baseChangeFirstOrderLoopCompletedEnvelopingRingAut_symm hf)
-        (baseChangeFirstOrderLoopCompletedEnvelopingRingAut_algebraMap hf)
-        (baseChangeFirstOrderLoopCompletedEnvelopingRingAut_one_tmul_center hf) hf χ (c ⊗ c') y
-        hy').hom.app M =
-      letI := relativeDiscreteCentralCharacterMonoidalLeftActionFirstOrderLoop.{v} hf χ
-      (αₗ c c' M).hom ≫ c ⊴ₗ (firstOrderLoopFiberTwistIso hf χ c').hom.app M ≫
-        (firstOrderLoopFiberTwistIso hf χ c).hom.app M := by
-    subst hy₀
-    exact firstOrderFiberTwistIso_add_hom_app _ _ _ hf (hy c.as) (hy c'.as) M
-  exact H _ (map_add _ _ _) _
+  simp only [firstOrderLoopFiberTwistIso_def, Discrete.monoidal_tensorObj_as, toAdd_mul, map_add]
+  exact firstOrderFiberTwistIso_add_hom_app _ _ _ hf _ _ M
 
 end FirstOrderLoop
 
@@ -215,6 +197,7 @@ variable {χ}
 
 /-- The isomorphism `T_g M ≅ M` for the action of all loops at `g = 1 + f z` multiplies the elements
 of `M` by `1 + f ι(z)`. -/
+@[simp↓]
 theorem loopActionFiberTwistIso_hom_app_hom_hom_twistElem
     (M : (relativeDiscreteCentralCharacterModules.{v} χ).FullSubcategory) (x : M.obj) :
     ((loopActionFiberTwistIso hf χ hz z).hom.app M).hom.hom
@@ -223,6 +206,7 @@ theorem loopActionFiberTwistIso_hom_app_hom_hom_twistElem
 
 /-- The inverse isomorphism `M ≅ T_g M` for the action of all loops at `g = 1 + f z` multiplies the
 elements of `M` by `1 - f ι(z)`. -/
+@[simp↓]
 theorem loopActionFiberTwistIso_inv_app_hom_hom_apply
     (M : (relativeDiscreteCentralCharacterModules.{v} χ).FullSubcategory) (x : M.obj) :
     ((loopActionFiberTwistIso hf χ hz z).inv.app M).hom.hom x =
