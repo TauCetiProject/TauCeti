@@ -65,14 +65,6 @@ section Basic
 
 variable {R S : Type*} {D L : ℕ} [NeZero L]
 
-/-- The `term` projection of a `LocalDecomposition` is injective. -/
-theorem term_injective :
-    Function.Injective
-      (term : LocalDecomposition R D L S →
-        (r : ℕ) → 1 ≤ r → r ≤ L → (x : Fin D → ZMod L) →
-          Matrix (periodicCube D L r x → S) (periodicCube D L r x → S) R) :=
-  fun O₁ O₂ h => by cases O₁; cases O₂; cases h; rfl
-
 /-- Build a `LocalDecomposition` by restricting a raw family indexed by all `r : ℕ` to `1 ≤ r ≤ L`.
 -/
 def ofFun (f : (r : ℕ) → (x : Fin D → ZMod L) →
@@ -185,7 +177,7 @@ theorem toFamily_apply (O : LocalDecomposition R D L S)
 theorem toFamily_injective : Function.Injective (toFamily : LocalDecomposition R D L S → _) :=
   fun O₁ O₂ h => by
     ext r h1 hL x i j
-    exact congrFun (congrFun (congrFun h (⟨r, h1, hL⟩, x)) i) j
+    simpa only [toFamily_apply] using congrFun (congrFun (congrFun h (⟨r, h1, hL⟩, x)) i) j
 
 @[simp]
 theorem toFamily_zero [Zero R] :
@@ -369,7 +361,7 @@ theorem IsSkewHermitian.smul {α : Type*} [Star α] [AddGroup R] [Star R]
   fun r h1 hL x => by
     rw [smul_term, conjTranspose_smul, hc.star_eq, hO r h1 hL x]
     ext i j
-    exact smul_neg c (O.term r h1 hL x i j)
+    simp only [Matrix.smul_apply, Matrix.neg_apply, smul_neg]
 
 theorem IsSkewHermitian.isHermitian_neg_I_smul {O : LocalDecomposition ℂ D L S}
     (hO : O.IsSkewHermitian) : ((-I) • O).IsHermitian := by

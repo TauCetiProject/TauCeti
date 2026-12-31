@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.ZMod.ValMinAbs
 public import TauCeti.Data.Int.Box
+public import TauCeti.Data.ZMod.PiReduction
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.Count
@@ -222,7 +223,7 @@ private theorem add_one_eq_add_of_mem_of_add_one_notMem_periodicInterval {s : �
   have hsL : s < L := hv2.trans_lt (ZMod.val_lt _)
   have hmem : w - x ∈ ({a : ZMod L | a.val < s ∧ s ≤ (a + 1).val} : Set (ZMod L)) := ⟨hv1, hv2⟩
   rw [ZMod.setOf_val_lt_and_le_val_add_one_eq_singleton (by omega) hsL] at hmem
-  have hcast : w - x = ((s - 1 : ℕ) : ZMod L) := hmem
+  have hcast : w - x = ((s - 1 : ℕ) : ZMod L) := Set.mem_singleton_iff.1 hmem
   have hsub : w + 1 - x = (s : ZMod L) := by
     calc w + 1 - x = (w - x) + 1 := by ring
       _ = ((s - 1 : ℕ) : ZMod L) + 1 := by rw [hcast]
@@ -595,17 +596,19 @@ distance to `periodicCube D L r x` is at most `j`. -/
 theorem mem_periodicCollar_iff (hr : 1 ≤ r) (x y : Fin D → ZMod L) :
     y ∈ periodicCollar D L r j x ↔ ∃ z ∈ periodicCube D L r x, periodicDistInf y z ≤ j := by
   have hcoord (i : Fin D) := ZMod.mem_periodicInterval_collar_iff hr j (x i) (y i)
+  rw [periodicCollar_def, mem_periodicCube]
+  simp only [Pi.sub_apply]
   constructor
   · intro hy
     have hall : ∀ i, ∃ zi ∈ ZMod.periodicInterval L r (x i), (y i - zi).valMinAbs.natAbs ≤ j :=
-      fun i => (hcoord i).1 (ZMod.mem_periodicInterval.2 (mem_periodicCube.1 hy i))
+      fun i => (hcoord i).1 (ZMod.mem_periodicInterval.2 (hy i))
     choose z hz hd using hall
     exact ⟨z, mem_periodicCube.2 fun i => ZMod.mem_periodicInterval.1 (hz i),
       periodicDistInf_le_iff.2 hd⟩
-  · rintro ⟨z, hz, hd⟩
-    refine mem_periodicCube.2 fun i => ZMod.mem_periodicInterval.1 ((hcoord i).2 ?_)
-    exact ⟨z i, ZMod.mem_periodicInterval.2 (mem_periodicCube.1 hz i),
-      periodicDistInf_le_iff.1 hd i⟩
+  · rintro ⟨z, hz, hd⟩ i
+    exact ZMod.mem_periodicInterval.1 ((hcoord i).2
+      ⟨z i, ZMod.mem_periodicInterval.2 (mem_periodicCube.1 hz i),
+        periodicDistInf_le_iff.1 hd i⟩)
 
 /-- Periodic collars are monotone in the collar width `j`. -/
 theorem periodicCollar_mono {j j' : ℕ} (h : j ≤ j') (x : Fin D → ZMod L) :
@@ -613,7 +616,8 @@ theorem periodicCollar_mono {j j' : ℕ} (h : j ≤ j') (x : Fin D → ZMod L) :
   intro y hy
   rw [periodicCollar_def, periodicCube_min_right, mem_periodicCube] at hy ⊢
   intro i
-  have hyi : (y i - (x i - (j : ZMod L))).val < r + 2 * j := hy i
+  have hyi : (y i - (x i - (j : ZMod L))).val < r + 2 * j := by
+    simpa only [Pi.sub_apply] using hy i
   have hdiff :
       y i - (x i - (j' : ZMod L)) =
         (((y i - (x i - (j : ZMod L))).val + (j' - j) : ℕ) : ZMod L) := by
@@ -657,15 +661,21 @@ theorem periodicCollar_ssubset_univ (hD : 1 ≤ D) (h : r + 2 * j < L) (x : Fin 
 /-! ### Covering projections from integer boxes -/
 
 omit [NeZero L] in
-/-- The covering projection `v ↦ x + v (mod L)` from `ℤ^D` onto `(ℤ / Lℤ)^D` anchored at `x`. -/
+/-- The covering projection `v ↦ x + v (mod L)` from `ℤ^D` onto `(ℤ / Lℤ)^D` anchored at `x`,
+built from `TauCeti.ZMod.piReduction`. -/
 def periodicProjection (x : Fin D → ZMod L) (v : Fin D → ℤ) : Fin D → ZMod L :=
-  fun i => x i + (v i : ZMod L)
+  x + TauCeti.ZMod.piReduction (Fin D) L v
+
+omit [NeZero L] in
+theorem periodicProjection_def (x : Fin D → ZMod L) (v : Fin D → ℤ) :
+    periodicProjection x v = x + TauCeti.ZMod.piReduction (Fin D) L v :=
+  (rfl)
 
 omit [NeZero L] in
 @[simp]
 theorem periodicProjection_apply (x : Fin D → ZMod L) (v : Fin D → ℤ) (i : Fin D) :
-    periodicProjection x v i = x i + (v i : ZMod L) :=
-  (rfl)
+    periodicProjection x v i = x i + (v i : ZMod L) := by
+  rw [periodicProjection_def, Pi.add_apply, TauCeti.ZMod.piReduction_apply]
 
 omit [NeZero L] in
 /-- `periodicProjection x` is injective on any integer box `[a, b)^D` of side length `b - a ≤ L`.
