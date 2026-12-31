@@ -31,7 +31,23 @@ public noncomputable section
 open scoped TensorProduct Topology Pointwise
 open CategoryTheory WithConv Filter Set
 namespace TauCeti.Comodule
-variable {k C : Type*} [Field k] [AddCommGroup C] [Module k C] [Coalgebra k C]
+variable {k C : Type*} [Field k] [AddCommMonoid C] [Module k C] [Coalgebra k C]
+/-- The ambient field module is flat, deriving its additive inverses internally. -/
+local instance : Module.Flat k C := by
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
+  infer_instance
+/-- Every subcoalgebra over the field is flat. -/
+local instance (D : Subcoalgebra k C) : Module.Flat k D.toSubmodule := by
+  let : AddCommGroup D.toSubmodule := Module.addCommMonoidToAddCommGroup k
+  infer_instance
+/-- Every subcoalgebra over the field is free. -/
+local instance (D : Subcoalgebra k C) : Module.Free k D.toSubmodule := by
+  let : AddCommGroup D.toSubmodule := Module.addCommMonoidToAddCommGroup k
+  infer_instance
+/-- The ambient field module is free. -/
+local instance : Module.Free k C := by
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
+  infer_instance
 attribute [local instance] Subcoalgebra.coalgebra
 
 /-- Restrict a convolution functional to the induced coalgebra on a subcoalgebra. -/
@@ -49,6 +65,7 @@ theorem dualRestriction_apply (D : Subcoalgebra k C) (f : WithConv (Module.Dual 
 /-- Every functional on a subcoalgebra extends to the ambient coalgebra. -/
 theorem dualRestriction_surjective (D : Subcoalgebra k C) :
     Function.Surjective (dualRestriction D) := by
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
   intro f
   refine ⟨toConv (Subspace.dualLift D.toSubmodule f.ofConv), ?_⟩
   apply WithConv.ext
@@ -178,6 +195,7 @@ theorem dualPointwiseTopology_continuous_eval (c : C) :
 /-- Every finite restriction kernel is open in the pointwise topology. -/
 theorem dualRestrictionKernel_isOpen (D : Subcoalgebra k C) [Module.Finite k D.toSubmodule] :
     IsOpen (dualRestrictionKernel D) := by
+  let : AddCommGroup D.toSubmodule := Module.addCommMonoidToAddCommGroup k
   let b := Module.finBasis k D.toSubmodule
   have hker : dualRestrictionKernel D =
       ⋂ i, {f : WithConv (Module.Dual k C) | f.ofConv (b i : C) = 0} := by
@@ -206,6 +224,7 @@ local instance : IsTopologicalRing (WithConv (Module.Dual k C)) :=
 @[fun_prop]
 theorem dualFiniteTopology_continuous_eval (c : C) :
     Continuous (fun f : WithConv (Module.Dual k C) => f.ofConv c) := by
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
   let e := (WithConv.linearEquiv k (Module.Dual k C)).toLinearMap.flip c
   apply continuous_of_tendsto_nhds_zero e
   rw [nhds_discrete k, tendsto_pure]
@@ -228,6 +247,7 @@ theorem dualFiniteTopology_eq_pointwise :
     let : IsTopologicalRing (WithConv (Module.Dual k C)) := dualFiniteTopology_isTopologicalRing
     infer_instance
   have hPoint : @IsTopologicalAddGroup (WithConv (Module.Dual k C)) dualPointwiseTopology _ := by
+    let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
     let : TopologicalSpace (WithConv (Module.Dual k C)) := dualPointwiseTopology
     let : B.IsWeak := ⟨rfl⟩
     exact LinearMap.IsWeak.isTopologicalAddGroup B
@@ -280,8 +300,23 @@ theorem dualRestriction_continuous (D : Subcoalgebra k C) [Module.Finite k D.toS
   exact dualFiniteTopology_hasBasis.mem_of_mem (inferInstance : Module.Finite k D.toSubmodule)
 
 section Actions
-variable {M : Type*} [AddCommGroup M] [Module k M]
-
+variable {M : Type*} [AddCommMonoid M] [Module k M]
+/-- Derive the endomorphism ring from the field module, including its additive inverses. -/
+local instance : Ring (Module.End k M) := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
+  infer_instance
+/-- Derive the ground-field algebra of endomorphisms. -/
+local instance : Algebra k (Module.End k M) := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
+  infer_instance
+/-- Derive freeness of the carrier over the field. -/
+local instance : Module.Free k M := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
+  infer_instance
+/-- Derive flatness of the carrier over the field. -/
+local instance : Module.Flat k M := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
+  infer_instance
 /-- Continuity of the left dual action on the discrete underlying vector space. -/
 def IsContinuousConvolutionAction
     (ρ : WithConv (Module.Dual k C) →ₐ[k] Module.End k M) : Prop :=
@@ -358,6 +393,7 @@ theorem exists_finite_kernel_of_continuous [Module.Finite k M]
     (hρ : IsContinuousConvolutionAction ρ) :
     ∃ D : Subcoalgebra k C, Module.Finite k D.toSubmodule ∧
       ∀ f ∈ dualRestrictionKernel D, ρ f = 0 := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
   classical
   let : TopologicalSpace (WithConv (Module.Dual k C)) := dualFiniteTopology
   let : TopologicalSpace M := ⊥
@@ -536,7 +572,12 @@ end TauCeti.Comodule
 
 namespace TauCeti.ComoduleCat
 universe u v w
-variable (k : Type u) [Field k] (C : Type v) [AddCommGroup C] [Module k C] [Coalgebra k C]
+variable (k : Type u) [Field k] (C : Type v) [AddCommMonoid C] [Module k C] [Coalgebra k C]
+
+/-- Derive the ambient freeness needed by the native tensor-component comparison. -/
+local instance : Module.Free k C := by
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
+  infer_instance
 
 /-- The full subcategory of finite ground-field modules with continuous discrete dual action. -/
 @[expose]
