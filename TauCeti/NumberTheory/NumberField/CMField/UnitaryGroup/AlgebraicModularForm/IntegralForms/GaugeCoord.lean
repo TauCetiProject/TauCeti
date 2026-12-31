@@ -77,9 +77,11 @@ theorem map_weylGaugeCoord {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} {
         (padicComponents ι.prime (fun τ ↦
           ι.iso.toRingHom.comp (ComplexEmbedding.conjugate (Φ.embedding τ))) g⁻¹)).val *ᵥ
         (ι.iso.toRingHom ∘ (φ.val.val g).coords)) A := by
-  simp only [weylGaugeCoord, LinearMap.coe_mk, AddHom.coe_mk, Matrix.mulVecLin_apply,
-    Matrix.mulVec, dotProduct, map_sum, map_mul, Matrix.map_apply, RingEquiv.apply_symm_apply,
-    Function.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
+  simp only [weylGaugeCoord, LinearMap.coe_mk, AddHom.coe_mk, Matrix.mulVecLin_apply]
+  change ι.iso.toRingHom _ = _
+  rw [ι.iso.toRingHom.map_mulVec]
+  simp only [Matrix.map_map, Function.comp_def, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+    RingEquiv.apply_symm_apply, Matrix.map_id']
 
 /-- For a nonnegative bound `B`, the Weyl gauge of `φ` at `g` is at most `B` if and only if every
 pulled-back coordinate `z = Φ.weylGaugeCoord μ e ι φ (g, A)` satisfies `‖ι.iso z‖ ≤ B`. -/

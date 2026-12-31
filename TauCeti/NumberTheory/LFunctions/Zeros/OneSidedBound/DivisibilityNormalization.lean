@@ -112,6 +112,24 @@ theorem normalizationPrimes_def : D.normalizationPrimes =
   rw [D.normalizationPrimes_def]
   exact mem_insert.trans (or_congr_left Subtype.ext_iff)
 
+/-- Outside `D.normalizationPrimes`, `D.primeGain` vanishes, so if `r ≤ 0` when
+`p ∉ D.normalizationPrimes`, then `p ^ (r - D.primeGain p)` is bounded by the indicator-gated
+threshold that is `1` off `D.normalizationPrimes`. -/
+theorem rpow_sub_primeGain_le_ite (p : Nat.Primes) {r : ℝ}
+    (hr : p ∉ D.normalizationPrimes → r ≤ 0) :
+    (p.val : ℝ) ^ (r - D.primeGain p) ≤
+      if p ∈ D.normalizationPrimes then
+        (p.val : ℝ) ^ (r - D.primeGain p)
+      else 1 := by
+  split_ifs with hp
+  · exact le_rfl
+  · have hns : p ∉ smallNonsplitPrimes P.d D.x₁ :=
+      fun h ↦ hp (D.mem_normalizationPrimes.mpr (Or.inr h))
+    have hgain0 : D.primeGain p = 0 :=
+      D.primeGain_eq_zero_of_notMem_smallNonsplitPrimes hns
+    have hp_one : (1 : ℝ) ≤ p.val := by exact_mod_cast p.prop.one_le
+    exact Real.rpow_le_one_of_one_le_of_nonpos hp_one (by linarith only [hgain0, hr hp])
+
 /-- The rational scalar removing the rounded net gain, allowing loss at the level prime
 as well as below the second cutoff. -/
 noncomputable def inverseGainFactor (loss : Nat.Primes → ℝ) : ℚ :=
