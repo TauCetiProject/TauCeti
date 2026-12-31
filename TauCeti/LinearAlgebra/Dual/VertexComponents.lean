@@ -61,8 +61,7 @@ private def fromVertexDual (i j : I) (h : Module.Dual k (vertexComponent K k M i
   toFun x := Pi.single (M := fun _ : I ↦ k) j (h (projectVertex K k M i j x))
   map_add' x y := by simp [Pi.single_add]
   map_smul' a x := by
-    simp [projectVertex_op_smul_of_isScalarTower, MulOpposite.smul_eq_mul_unop,
-      ← Pi.single_mul_left, smul_eq_mul, mul_comm]
+    simp [MulOpposite.smul_eq_mul_unop, ← Pi.single_mul_left, smul_eq_mul, mul_comm]
 
 private theorem fromVertexDual_mem (i j : I) (h : Module.Dual k (vertexComponent K k M i j)) :
     fromVertexDual k I M i j h ∈ vertexComponent K k D j i := by

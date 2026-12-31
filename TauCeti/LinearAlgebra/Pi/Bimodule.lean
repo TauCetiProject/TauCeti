@@ -360,6 +360,29 @@ instance {I : Type*} (D : I → Type*) [∀ i, Ring (D i)] (M : Type*) [AddCommM
     AddCommGroup (vertexComponent D ℕ M i j) :=
   Module.addCommMonoidToAddCommGroup (D i)
 
+section Additive
+
+variable {I : Type*} (D : I → Type*) [∀ i, Ring (D i)] (M : Type*) [AddCommGroup M]
+  [Module (∀ i, D i) M] [Module (∀ i, D i)ᵐᵒᵖ M]
+  [SMulCommClass (∀ i, D i) (∀ i, D i)ᵐᵒᵖ M] (i j : I)
+
+@[simp]
+theorem coe_neg_vertexComponent (x : vertexComponent D ℕ M i j) :
+    (↑(-x) : M) = -(x : M) :=
+  map_neg (vertexComponent D ℕ M i j).subtype x
+
+@[simp]
+theorem coe_sub_vertexComponent (x y : vertexComponent D ℕ M i j) :
+    (↑(x - y) : M) = (x : M) - (y : M) :=
+  map_sub (vertexComponent D ℕ M i j).subtype x y
+
+@[simp]
+theorem coe_zsmul_vertexComponent (n : ℤ) (x : vertexComponent D ℕ M i j) :
+    (↑(n • x) : M) = n • (x : M) :=
+  map_zsmul (vertexComponent D ℕ M i j).subtype n x
+
+end Additive
+
 section ScalarTower
 
 variable (k I : Type*)
@@ -384,6 +407,7 @@ variable [Semiring k] (M : Type*) [AddCommMonoid M] [Module k M]
   [Module (I → k) M] [Module (I → k)ᵐᵒᵖ M] [SMulCommClass (I → k) (I → k)ᵐᵒᵖ M]
 
 /-- The right action on the compressed vector uses only its source coordinate. -/
+@[simp low]
 theorem projectVertex_op_smul_of_isScalarTower [IsScalarTower k (I → k)ᵐᵒᵖ M]
     (i j : I) (s : Sᵐᵒᵖ) (x : M) :
     projectVertex K k M i j (s • x) = s.unop j • projectVertex K k M i j x := by
