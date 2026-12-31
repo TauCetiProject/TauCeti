@@ -41,6 +41,7 @@ isomorphism of topological groups from the additive group of the rectangular mat
   conjugation and translation in the coordinate `u - 1`.
 * `TauCeti.locallyCompactSpace_strictBlockTriangularSubmodule`,
   `TauCeti.locallyCompactSpace_unitriangularSubgroup`: `𝔫` and `N` are locally compact if `R` is.
+* `TauCeti.isClosed_unitriangularSubgroup`: `N` is closed in `GL m R` if `R` is Hausdorff.
 -/
 
 public section
@@ -118,6 +119,19 @@ theorem unitriangularHomeomorph_mul (u v : unitriangularSubgroup b R) :
       ((mem_unitriangularSubgroup b).1 u.property).blockTriangular.strictMulLeftRight
         blockTriangular_one (unitriangularHomeomorph R b v) + unitriangularHomeomorph R b u :=
   Subtype.ext <| by simp [Matrix.mul_sub]
+
+variable (R b) in
+omit [IsTopologicalRing R] in
+/-- The block upper unitriangular group is closed in the general linear group. -/
+theorem isClosed_unitriangularSubgroup [T2Space R] :
+    IsClosed (unitriangularSubgroup b R : Set (GL m R)) := by
+  have h : (unitriangularSubgroup b R : Set (GL m R)) =
+      {g : GL m R | ∀ i j, b j ≤ b i → (g : Matrix m m R) i j = (1 : Matrix m m R) i j} :=
+    Set.ext fun g ↦ (mem_unitriangularSubgroup b).trans blockUnitriangular_iff_forall_le
+  rw [h]
+  simp only [Set.ofPred_forall]
+  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
+    isClosed_eq (Units.continuous_val.matrix_elem i j) continuous_const
 
 /-- The block upper unitriangular group over a locally compact ring is locally compact. -/
 instance locallyCompactSpace_unitriangularSubgroup [LocallyCompactSpace R] :
