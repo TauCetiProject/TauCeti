@@ -465,7 +465,7 @@ include hI hπR hR hrs in
 `W_π(R)[1/s₀] → B_[r,s]` of `toIntervalRing`. -/
 theorem isInducing_lift_toIntervalRing :
     @Topology.IsInducing _ _ (P.locTopology T s₀ (Localization.Away s₀)
-        (P.hasDenominatorPower_annulusNumerators hI _)) _
+        (P.hasDenominatorPower_annulusNumerators hI.isOpen _)) _
       (IsLocalization.Away.lift s₀
         (isUnit_toIntervalRing_annulusDenominator hpow hπ hθ hρ hσ h.map_algebraMap_le_one
           (IsLocalization.Away.algebraMap_isUnit ϖ)) :
@@ -489,9 +489,9 @@ theorem isInducing_lift_toIntervalRing :
   let P₀ : PairOfDefinition (W R) := .adic _ hI hfg
   have hP₀ : P₀.ringOfDefinition = ⊤ := PairOfDefinition.adic_ringOfDefinition _ hI hfg
   rw [P.locTopology_congr_pairOfDefinition P₀ _ _ _ _
-    (P₀.hasDenominatorPower_annulusNumerators hI _)]
+    (P₀.hasDenominatorPower_annulusNumerators hI.isOpen _)]
   obtain ⟨c, hc⟩ := (hu.map ψ).exists_left_inv
-  let _ := P₀.locTopology T s₀ S (P₀.hasDenominatorPower_annulusNumerators hI _)
+  let _ := P₀.locTopology T s₀ S (P₀.hasDenominatorPower_annulusNumerators hI.isOpen _)
   refine P₀.isInducing_locTopology_of_preimage_subset T s₀ S _
     (isPseudoUniformizer_iff.2 ⟨hx, (hI.isTopologicallyNilpotent_of_mem
       (Ideal.subset_span (by simp))).map (P₀.continuous_algebraMap_locTopology _ _ _ _)⟩) ψ
@@ -517,7 +517,7 @@ of `A = R[1/ϖ]` with a power-multiplicative gauge `f` of constant `θ = |π|`. 
 homeomorphism (`continuous_windowRatLocEquiv`, `continuous_windowRatLocEquiv_symm`) and extends
 `toIntervalRing` (`windowRatLocEquiv_algebraMap`). -/
 noncomputable def windowRatLocEquiv :
-    ratLoc P T s₀ (P.hasDenominatorPower_annulusNumerators hI _) ≃+* B :=
+    ratLoc P T s₀ (P.hasDenominatorPower_annulusNumerators hI.isOpen _) ≃+* B :=
   ratLocEquiv (isInducing_lift_toIntervalRing hpow hπ hθ hρ hσ h hI P hπR hR hrs)
     (denseRange_lift_toIntervalRing hpow hπ hθ hρ hσ h.map_algebraMap_le_one)
 

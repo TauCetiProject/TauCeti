@@ -111,6 +111,10 @@ theorem isOpen_pow (hI : IsAdic I) (n : ℕ) : IsOpen ((I ^ n : Ideal R) : Set R
   letI := I.adicTopology
   hI ▸ (I.openAddSubgroup n).isOpen
 
+/-- In a ring whose topology is the `I`-adic one, the ideal `I` is open. -/
+protected theorem isOpen (hI : IsAdic I) : IsOpen (I : Set R) := by
+  simpa using hI.isOpen_pow 1
+
 /-- In a ring whose topology is the `I`-adic one, for a finitely generated ideal `I`, an ideal whose
 radical contains `I` is open: it contains a power of `I`. -/
 theorem isOpen_of_le_radical (hI : IsAdic I) (hfg : I.FG) {J : Ideal R} (hJ : I ≤ J.radical) :

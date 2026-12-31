@@ -39,7 +39,8 @@ open scoped NNReal
 variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {p : ℕ}
   [Fact p.Prime] [Fact (maximalIdeal O = Ideal.span {(p : O)})]
   [Fact ((p : O) ∈ nonZeroDivisors O)] {K : Type*} [Field K] [Algebra O K]
-  {B : Subalgebra O K} [CharP B p] [PerfectRing B p] {v : Valuation K ℝ≥0}
+  {B : Type*} [CommRing B] [Algebra O B] [Algebra B K] [IsScalarTower O B K] [CharP B p]
+  [PerfectRing B p] {v : Valuation K ℝ≥0}
   {F : Type*} [FunLike F K ℝ] [RingSeminormClass F K ℝ] {f : F}
   {c : ℝ≥0} {r s : ℝ} {ϖ : B}
 

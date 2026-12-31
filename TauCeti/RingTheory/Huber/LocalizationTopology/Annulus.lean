@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Basic
 
+import TauCeti.RingTheory.Huber.Adic
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
@@ -34,8 +35,9 @@ of Witt vectors; the subintervals of an interval ring are the case of its elemen
 * `TauCeti.Huber.pow_mul_divBy_annulusDenominator_left`,
   `TauCeti.Huber.pow_mul_divBy_annulusDenominator_right`: the two fractions `t / s₀` are
   `f ^ b / g ^ a` and `g ^ a' / f ^ b'`.
-* `TauCeti.Huber.isOpen_span_annulusNumerators`: the numerators span an open ideal for the
-  `(g, f)`-adic topology.
+* `TauCeti.Huber.PairOfDefinition.isOpen_span_annulusNumerators`: if `(g, f)` is an open ideal of a
+  Huber ring, then the numerators span an open ideal. `TauCeti.Huber.isOpen_span_annulusNumerators`
+  is the case of the `(g, f)`-adic topology.
 * `TauCeti.Huber.PairOfDefinition.hasDenominatorPower_annulusNumerators`: hence the presentation
   satisfies the standing hypothesis of the localisation topology.
 -/
@@ -114,20 +116,29 @@ end Fractions
 
 variable [TopologicalSpace A]
 
-/-- **The numerators of an annulus span an open ideal** for the `(g, f)`-adic topology: they are
-powers of `f` and `g`. -/
+/-- **The numerators of an annulus span an open ideal** of a Huber ring in which the ideal `(g, f)`
+is open: they are powers of `f` and `g`. -/
+theorem PairOfDefinition.isOpen_span_annulusNumerators [SeparatelyContinuousAdd A]
+    (P : PairOfDefinition A) (h : IsOpen (Ideal.span {g, f} : Set A)) :
+    IsOpen (Ideal.span (annulusNumerators f g a b a' b' : Set A) : Set A) :=
+  (P.isOpen_iff_le_radical _).2 <| (P.le_radical_of_isOpen h).trans <|
+    Ideal.radical_le_radical_iff.2 <| Ideal.span_le.2 <| Set.pair_subset
+      ⟨a + a', Ideal.subset_span (mem_annulusNumerators_iff.2 (.inr rfl))⟩
+      ⟨b + b', Ideal.subset_span (mem_annulusNumerators_iff.2 (.inl rfl))⟩
+
+/-- The numerators of an annulus span an open ideal for the `(g, f)`-adic topology. -/
 theorem isOpen_span_annulusNumerators (h : IsAdic (Ideal.span {g, f})) :
     IsOpen (Ideal.span (annulusNumerators f g a b a' b' : Set A) : Set A) :=
-  h.isOpen_of_pow_mem_of_pow_mem (Ideal.subset_span (mem_annulusNumerators_iff.2 (.inr rfl)))
-    (Ideal.subset_span (mem_annulusNumerators_iff.2 (.inl rfl)))
+  have : IsTopologicalRing A := h ▸ (Ideal.span _).nonarchimedean.toIsTopologicalRing
+  (PairOfDefinition.adic _ h (Submodule.fg_span (Set.toFinite _))).isOpen_span_annulusNumerators
+    h.isOpen
 
 /-- **The presentation of an annulus satisfies the standing hypothesis of the localisation
-topology**, for every pair of definition of the `(g, f)`-adic topology. -/
-theorem PairOfDefinition.hasDenominatorPower_annulusNumerators (P : PairOfDefinition A)
-    (h : IsAdic (Ideal.span {g, f})) (S : Type*) [CommRing S] [Algebra A S]
-    [IsLocalization.Away (annulusDenominator f g a b') S] :
+topology**, for every pair of definition of a Huber ring in which the ideal `(g, f)` is open. -/
+theorem PairOfDefinition.hasDenominatorPower_annulusNumerators [IsTopologicalRing A]
+    (P : PairOfDefinition A) (h : IsOpen (Ideal.span {g, f} : Set A)) (S : Type*) [CommRing S]
+    [Algebra A S] [IsLocalization.Away (annulusDenominator f g a b') S] :
     P.HasDenominatorPower (annulusNumerators f g a b a' b') (annulusDenominator f g a b') S :=
-  have : IsTopologicalRing A := h ▸ (Ideal.span _).nonarchimedean.toIsTopologicalRing
-  P.hasDenominatorPower_of_isOpen_span _ _ _ (isOpen_span_annulusNumerators h)
+  P.hasDenominatorPower_of_isOpen_span _ _ _ (P.isOpen_span_annulusNumerators h)
 
 end TauCeti.Huber

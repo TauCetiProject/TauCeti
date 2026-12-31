@@ -418,13 +418,15 @@ theorem isUnit_subintervalDenominator (hϖ : IsUnit ϖ) : IsUnit s₀ := by
   exact ((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.pow a).mul
     ((isUnit_teichmuller_intervalRing hpow hπ hc hr hs hϖ).pow b')
 
-/-- The numerators generate the unit ideal, which is open. So the presentation satisfies the
-standing hypothesis of the localization topology, for every pair of definition. -/
+/-- The presentation satisfies the standing hypothesis of the localization topology, for every pair
+of definition: the ideal `(π, [ϖ])` is open, because `π` is a unit of `B_[r,s]`. -/
 theorem hasDenominatorPower_subintervalNumerators (P : PairOfDefinition B) (S : Type*) [CommRing S]
     [Algebra B S] [IsLocalization.Away s₀ S] : P.HasDenominatorPower T s₀ S := by
   refine P.hasDenominatorPower_of_isOpen_span _ _ _ ?_
-  rw [Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (mem_subintervalNumerators_iff.2 (.inr rfl)))
-    ((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.pow _)]
+  rw [subintervalNumerators_eq_annulusNumerators]
+  refine P.isOpen_span_annulusNumerators ?_
+  rw [Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_insert _ _))
+    (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit]
   exact isOpen_univ
 
 /-- The fraction `[ϖ] ^ b / π ^ a`. -/
