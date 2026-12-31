@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
+public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Schatten
+public import TauCeti.Analysis.Matrix.ToComplex
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
 import TauCeti.Analysis.Matrix.SingularValues
@@ -17,6 +19,7 @@ import TauCeti.Analysis.InnerProductSpace.Operator.OrthogonalSum
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.FiniteDimensional
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Pinching
 import TauCeti.Data.Fintype.Sort
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
 /-!
 # Matrices with the Schatten `p`-norm
@@ -48,9 +51,15 @@ decomposition `x = U diag(σ) V`, these say that `a ↦ U diag(a) V` embeds `ℓ
   `(∑ᵢ σᵢ(x)ᵖ)^(1/p)` for finite `p`.
 * `TauCeti.SchattenMatrix.schattenGauge_toEuclideanCLM`: `‖x‖_p` is the operator-ideal gauge
   `TauCeti.schattenGauge` of the operator `x` on `EuclideanSpace 𝕜 n`.
+* `TauCeti.SchattenMatrix.norm_ofMatrix_two`: `‖x‖₂` is the Frobenius norm.
 * `TauCeti.SchattenMatrix.norm_ofMatrix_unitary_mul`,
   `TauCeti.SchattenMatrix.norm_ofMatrix_mul_unitary`: unitary invariance.
-* `TauCeti.SchattenMatrix.norm_ofMatrix_diagonal`: `‖diag(a)‖_p = ‖a‖_{ℓᵖ}`.
+* `TauCeti.SchattenMatrix.norm_ofMatrix_conjTranspose`,
+  `TauCeti.SchattenMatrix.norm_ofMatrix_submatrix_equiv`,
+  `TauCeti.SchattenMatrix.norm_ofMatrix_toComplex`: invariance under the conjugate transpose,
+  under permutations of the rows and columns, and under the embedding of real into complex matrices.
+* `TauCeti.SchattenMatrix.norm_ofMatrix_diagonal`: `‖diag(a)‖_p = ‖a‖_{ℓᵖ}`, and
+  `TauCeti.SchattenMatrix.norm_ofMatrix_blockDiagonal_rpow` for block-diagonal matrices.
 * `TauCeti.SchattenMatrix.norm_toLp_diag_le`: the pinching inequality `‖(xᵢᵢ)ᵢ‖_{ℓᵖ} ≤ ‖x‖_p`.
 
 ## References
@@ -152,6 +161,11 @@ theorem schattenGauge_toEuclideanCLM (x : Matrix n n 𝕜) :
     schattenGauge p (toEuclideanCLM (𝕜 := 𝕜) x) = ENNReal.ofReal ‖ofMatrix 𝕜 n p x‖ := by
   rw [schattenGauge_eq_ofReal_schatten, coe_toEuclideanCLM_eq_toEuclideanLin, norm_ofMatrix]
 
+open scoped Matrix.Norms.Frobenius in
+/-- The Schatten `2`-norm is the Frobenius norm. -/
+theorem norm_ofMatrix_two (x : Matrix n n 𝕜) : ‖ofMatrix 𝕜 n 2 x‖ = ‖x‖ := by
+  rw [norm_ofMatrix, UnitarilyInvariantSeminorm.schatten_two, frobenius_toEuclideanLin]
+
 /-! ### Unitary invariance -/
 
 /-- The Schatten norm of a matrix depends only on its singular values. -/
@@ -172,6 +186,18 @@ theorem norm_ofMatrix_unitary_mul (U : unitaryGroup n 𝕜) (x : Matrix n n 𝕜
 theorem norm_ofMatrix_mul_unitary (x : Matrix n n 𝕜) (V : unitaryGroup n 𝕜) :
     ‖ofMatrix 𝕜 n p (x * (V : Matrix n n 𝕜))‖ = ‖ofMatrix 𝕜 n p x‖ :=
   norm_ofMatrix_eq_of_singularValues_eq (singularValues_toEuclideanLin_mul_unitary x V)
+
+/-- A matrix and its conjugate transpose have the same Schatten norms. -/
+@[simp]
+theorem norm_ofMatrix_conjTranspose (x : Matrix n n 𝕜) :
+    ‖ofMatrix 𝕜 n p xᴴ‖ = ‖ofMatrix 𝕜 n p x‖ :=
+  norm_ofMatrix_eq_of_singularValues_eq (singularValues_toEuclideanLin_conjTranspose x)
+
+/-- Permuting the rows and the columns of a matrix preserves its Schatten norms. -/
+@[simp]
+theorem norm_ofMatrix_submatrix_equiv (e f : n ≃ n) (x : Matrix n n 𝕜) :
+    ‖ofMatrix 𝕜 n p (x.submatrix e f)‖ = ‖ofMatrix 𝕜 n p x‖ :=
+  norm_ofMatrix_eq_of_singularValues_eq (singularValues_toEuclideanLin_submatrix_equiv x e f)
 
 /-! ### Diagonal matrices and the pinching inequality -/
 
@@ -196,6 +222,41 @@ theorem norm_ofMatrix_diagonal (a : n → 𝕜) :
   congr 1
   ext i
   simp [LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
+
+/-- The embedding of matrices over `𝕜` into complex matrices preserves every Schatten norm. -/
+@[simp]
+theorem norm_ofMatrix_toComplex (x : Matrix n n 𝕜) :
+    ‖ofMatrix ℂ n p x.toComplex‖ = ‖ofMatrix 𝕜 n p x‖ := by
+  obtain ⟨d, U, V, hx⟩ := exists_unitary_mul_diagonal_mul_unitary_of_fintype x
+  have hU (W : unitaryGroup n 𝕜) : (W : Matrix n n 𝕜).toComplex ∈ unitaryGroup n ℂ := by
+    rw [mem_unitaryGroup_iff, star_eq_conjTranspose, conjTranspose_toComplex, ← toComplex_mul,
+      ← star_eq_conjTranspose, mem_unitaryGroup_iff.1 W.property, toComplex_one]
+  have hd : (diagonal d).toComplex = diagonal fun i ↦ toComplexStarAlgHom 𝕜 (d i) := by
+    rw [toComplex_def, diagonal_map (map_zero _)]
+  rw [hx, toComplex_mul, toComplex_mul, hd, norm_ofMatrix_mul_unitary, norm_ofMatrix_unitary_mul,
+    norm_ofMatrix_mul_unitary _ ⟨_, hU V⟩, norm_ofMatrix_unitary_mul ⟨_, hU U⟩,
+    norm_ofMatrix_diagonal, norm_ofMatrix_diagonal]
+  exact PiLp.norm_eq_of_forall_norm_eq fun i ↦ by
+    simp
+
+/-- For finite `p`, the Schatten `p`-norm of a block-diagonal matrix is the `ℓᵖ` sum of the
+Schatten norms of its blocks: `‖diag(x₁, …, x_m)‖_pᵖ = ∑ₖ ‖xₖ‖_pᵖ`. -/
+theorem norm_ofMatrix_blockDiagonal_rpow {o : Type*} [Fintype o] [DecidableEq o] (hp : p ≠ ∞)
+    (x : o → Matrix n n 𝕜) :
+    ‖ofMatrix 𝕜 (n × o) p (blockDiagonal x)‖ ^ p.toReal =
+      ∑ k, ‖ofMatrix 𝕜 n p (x k)‖ ^ p.toReal := by
+  choose d U V hx using fun k ↦ exists_unitary_mul_diagonal_mul_unitary_of_fintype (x k)
+  have hp0 : 0 < p.toReal := ENNReal.toReal_pos (one_pos.trans_le Fact.out).ne' hp
+  have h : blockDiagonal x = (UnitaryGroup.blockDiagonal U : Matrix (n × o) (n × o) 𝕜) *
+      diagonal (fun ik : n × o ↦ d ik.2 ik.1) * UnitaryGroup.blockDiagonal V := by
+    rw [UnitaryGroup.coe_blockDiagonal_apply, UnitaryGroup.coe_blockDiagonal_apply,
+      ← blockDiagonal_diagonal, ← blockDiagonal_mul, ← blockDiagonal_mul]
+    exact congrArg _ (funext hx)
+  rw [h, norm_ofMatrix_mul_unitary, norm_ofMatrix_unitary_mul, norm_ofMatrix_diagonal,
+    PiLp.norm_rpow_eq_sum hp0, Fintype.sum_prod_type_right]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [hx k, norm_ofMatrix_mul_unitary, norm_ofMatrix_unitary_mul, norm_ofMatrix_diagonal,
+    PiLp.norm_rpow_eq_sum hp0]
 
 /-- **The pinching inequality.** The diagonal of a matrix has `ℓᵖ` norm at most the Schatten
 `p`-norm of the matrix: `‖(xᵢᵢ)ᵢ‖_{ℓᵖ} ≤ ‖x‖_p`. -/

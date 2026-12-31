@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 
 /-!
@@ -34,7 +35,10 @@ columns preserves the double norm of a probability law
 Conditioning on the column coefficients writes the double norm for a σ-finite law as the Lˢ
 average of the random norms of the resulting combinations of columns
 (`MeasureTheory.Measure.doubleNorm_eq_eLpNorm_lawNorm_left`), so estimates for single random sums
-can be applied for each fixed value of the column coefficients.
+can be applied for each fixed value of the column coefficients. Transposing the array preserves
+the double norm (`MeasureTheory.Measure.doubleNorm_comp_swap`), which exchanges the roles of rows
+and columns. Pushing a real coefficient law into the scalar field of a real or complex space
+leaves the double norm unchanged (`MeasureTheory.Measure.doubleNorm_map_ofReal`).
 
 For a sigma-finite law `g` invariant under every scalar of norm one and a unimodular probability
 law `u`, the random norm with independent `g`-distributed entry coefficients is the Lˢ average
@@ -54,7 +58,7 @@ integrated in Bochner spaces.
 
 A linear map with an upper or a lower norm bound transfers that bound to double random norms
 (`LinearMap.doubleNorm_comp_le`, `LinearMap.doubleNorm_le_mul_comp`), for every coefficient law
-and at every exponent.
+and at every exponent. A linear isometry preserves these norms (`LinearIsometry.doubleNorm_comp`).
 
 ## References
 
@@ -135,6 +139,19 @@ theorem doubleNorm_eq_eLpNorm_lawNorm_left [SigmaFinite ν] (x : ι × κ → E)
   rw [doubleNorm_def, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left
     (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable]
   simp only [lawNorm_def, Finset.smul_sum, smul_smul]
+
+/-- Transposing an array preserves its double random norm, for every σ-finite coefficient law and
+at every exponent. -/
+@[simp]
+theorem doubleNorm_comp_swap [SigmaFinite ν] (x : ι × κ → E) :
+    doubleNorm ν s (x ∘ Prod.swap) = doubleNorm ν s x := by
+  rw [doubleNorm_def, doubleNorm_def, ← eLpNorm_comp_measurePreserving
+    (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable measurePreserving_swap]
+  congr 1
+  funext z
+  simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap, Prod.swap_prod_mk]
+  rw [Finset.sum_comm]
+  simp only [mul_comm]
 
 /-- The double random norm of an array is lower semicontinuous in the array, for every
 coefficient law and every exponent, including laws without finite moments. -/
@@ -228,6 +245,26 @@ theorem doubleNorm_ne_top_of_ae_norm_le_one (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1
 end Bounded
 
 end NormedField
+
+/-- On a real or complex normed space, a real coefficient law and its image in the scalar field
+give the same double random norms, at every exponent. -/
+@[simp]
+theorem doubleNorm_map_ofReal {𝕜 E ι κ : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] [Fintype ι] [Fintype κ]
+    (μ : Measure ℝ) [SigmaFinite μ] (s : ℝ≥0∞) (x : ι × κ → E) :
+    (μ.map (RCLike.ofReal : ℝ → 𝕜)).doubleNorm s x = μ.doubleNorm s x := by
+  have hm : Measurable (RCLike.ofReal : ℝ → 𝕜) := RCLike.continuous_ofReal.measurable
+  have : SigmaFinite (μ.map (RCLike.ofReal : ℝ → 𝕜)) :=
+    (RCLike.ofRealLI : ℝ →ₗᵢ[ℝ] 𝕜).isometry.isClosedEmbedding.measurableEmbedding.sigmaFinite_map
+  have he := (measurePreserving_pi (fun _ : ι ↦ μ) (fun _ ↦ μ.map (RCLike.ofReal : ℝ → 𝕜))
+    fun _ ↦ hm.measurePreserving μ).prod (measurePreserving_pi (fun _ : κ ↦ μ)
+      (fun _ ↦ μ.map (RCLike.ofReal : ℝ → 𝕜)) fun _ ↦ hm.measurePreserving μ)
+  rw [doubleNorm_def, doubleNorm_def, ← eLpNorm_comp_measurePreserving
+    (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable he]
+  congr 1
+  funext z
+  simp only [Function.comp_apply, Prod.map, ← RCLike.ofReal_mul,
+    ← RCLike.real_smul_eq_coe_smul (K := 𝕜)]
 
 section Lower
 
@@ -372,3 +409,13 @@ theorem doubleNorm_le_mul_comp (f : E →ₗ[𝕜] F) (hf : ∀ v, ‖v‖ ≤ C
   simpa only [_root_.map_sum, map_smul] using hf (∑ i, ∑ j, (z.1 i * z.2 j) • x (i, j))
 
 end LinearMap
+
+/-- A linear isometry preserves the double random norm of every array, at every exponent and for
+every coefficient law. -/
+@[simp]
+theorem LinearIsometry.doubleNorm_comp {𝕜 E F ι κ : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [Fintype ι] [Fintype κ] {ν : Measure 𝕜} {s : ℝ≥0∞} (f : E →ₗᵢ[𝕜] F) (x : ι × κ → E) :
+    ν.doubleNorm s (fun ij ↦ f (x ij)) = ν.doubleNorm s x := by
+  rw [Measure.doubleNorm_def, Measure.doubleNorm_def, ← f.eLpNorm_comp]
+  simp only [_root_.map_sum, map_smul]

@@ -25,7 +25,8 @@ class of exponent `1 ≤ p ≤ ∞`, where `S_∞` is the class of compact opera
 * The full mask constant `α` of `S_p` at moment two is finite exactly for `p = 2`
   (`TauCeti.TypeCotype.maskConst_schattenClass_full_lt_top_iff`).
 * The triangular truncation constant `Δ` of `S_p` is infinite at both endpoints `p = 1` and `p = ∞`
-  (`TauCeti.TypeCotype.maskConst_schattenClass_lower_eq_top`).
+  (`TauCeti.TypeCotype.maskConst_schattenClass_lower_eq_top`). That it is finite for `1 < p < ∞` is
+  proved in `TauCeti.Analysis.Normed.Module.TypeCotype.Mask.Schatten.Triangular`.
 
 For `p = 2` the class is an inner product space in its own norm, and there `α ≤ 1`. For `p ≠ 2` the
 obstruction is finite-dimensional. On matrices of order `N`, the all-ones matrix has rank one and

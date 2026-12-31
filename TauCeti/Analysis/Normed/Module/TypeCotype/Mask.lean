@@ -61,6 +61,11 @@ unimodular probability law, symmetric or not
 (`TauCeti.TypeCotype.maskConst_le_maskConst_of_symmetricLaw`). On complex spaces the constants for
 uniform phases are therefore at most those for real signs.
 
+The lower class has a single multiplier of each size, so the triangular truncation constant is a
+supremum over square arrays only (`TauCeti.TypeCotype.maskConst_lower_eq`). Pushing a real
+coefficient law into the scalar field of a real or complex space therefore leaves it unchanged
+(`TauCeti.TypeCotype.maskConst_lower_map_ofReal`).
+
 For every coefficient law the mask constants are stable under embeddings, and for a σ-finite
 law under passage to Bochner spaces:
 
@@ -180,6 +185,21 @@ theorem maskConst_le_of_forall {C : ℝ≥0∞}
   rw [maskConst_def]
   exact iSup_le fun k ↦ iSup_le fun x ↦ iSup_le fun a ↦ iSup_le fun ha ↦
     ENNReal.div_le_of_le_mul (h k x a ha)
+
+/-- The triangular truncation constant as a supremum over square arrays: the lower class has a
+single multiplier of each size, whose entrywise product keeps the entries `(i, j)` with `j ≤ i`. -/
+theorem maskConst_lower_eq : maskConst E .lower ν s = ⨆ (k : ℕ) (x : Fin k × Fin k → E),
+    doubleNorm ν s (fun ij ↦ if ij.2 ≤ ij.1 then x ij else 0) / doubleNorm ν s x := by
+  have hmul {k : ℕ} {a : Fin k × Fin k → 𝕜} (ha : Mask.lower.Allowed a) (x : Fin k × Fin k → E) :
+      a • x = fun ij ↦ if ij.2 ≤ ij.1 then x ij else 0 := by
+    funext ij
+    rw [Pi.smul_apply', ha ij, ite_smul, one_smul, zero_smul]
+  rw [maskConst_def]
+  refine iSup_congr fun k ↦ iSup_congr fun x ↦ le_antisymm
+    (iSup₂_le fun a ha ↦ (hmul ha x).symm ▸ le_rfl) ?_
+  have ha : Mask.lower.Allowed fun ij : Fin k × Fin k ↦ if ij.2 ≤ ij.1 then (1 : 𝕜) else 0 :=
+    fun _ ↦ rfl
+  exact le_iSup₂_of_le _ ha (by rw [hmul ha x])
 
 /-- Every class of multipliers has mask constant at most that of the full class. In particular the
 triangular truncation constant `Δₛ` is at most the contraction constant `αₛ`. -/
@@ -587,6 +607,14 @@ theorem maskConst_lt_top_iff_of_momentBounds
       (le_max_right L 1) (le_max_right K 1)).trans_lt (ENNReal.mul_lt_top (by finiteness) h)
 
 end MomentBound
+
+/-- On a real or complex normed space, a real coefficient law and its image in the scalar field
+have the same triangular truncation constants, at every moment. -/
+theorem maskConst_lower_map_ofReal {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] (μ : Measure ℝ) [SigmaFinite μ]
+    (s : ℝ≥0∞) :
+    maskConst E .lower (μ.map (RCLike.ofReal : ℝ → 𝕜)) s = maskConst E .lower μ s := by
+  simp only [maskConst_lower_eq, doubleNorm_map_ofReal]
 
 section Rademacher
 

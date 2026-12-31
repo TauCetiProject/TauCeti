@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 public import TauCeti.Probability.RandomSums.Norm.Double
 public import TauCeti.Probability.RandomSums.Norm.Sign
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.Probability.RandomSums.Norm.Map
 
 /-!
@@ -25,6 +26,8 @@ For an array of vectors, `TauCeti.finiteCoefficientProdEquiv` identifies the fin
 of sums with independent entries with the iterated space obtained by synthesizing each
 row and then the tuple of rows. Both directions are continuous. Even without symmetry
 or a nonzero moment, the norm of iterated synthesis is the double random norm by Fubini.
+Synthesis along the products of row and column coordinates shows that the double random norm is
+continuous in the array (`MeasureTheory.MemLp.continuous_doubleNorm`).
 
 ## References
 
@@ -78,6 +81,17 @@ theorem lawNorm_synthesisLp_coordinates (hν : MemLp id p ν) (x : ι × κ → 
   simp only [Finset.sum_apply, Pi.smul_apply, Finset.smul_sum, smul_smul]
   rw [Finset.sum_comm]
   simp only [mul_comm]
+
+/-- For a probability law with finite scalar moment of order `1 ≤ p ≤ ∞`, the double random norm
+of order `p` is continuous in the array. -/
+theorem _root_.MeasureTheory.MemLp.continuous_doubleNorm (hν : MemLp id p ν) :
+    Continuous fun x : ι × κ → X ↦ doubleNorm ν p x := by
+  have ha (ij : ι × κ) : MemLp (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ z.1 ij.1 * z.2 ij.2) p
+      ((Measure.pi fun _ ↦ ν).prod (Measure.pi fun _ ↦ ν)) :=
+    (hν.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) ij.1)).mul_prod
+      (hν.comp_measurePreserving (measurePreserving_eval (fun _ : κ ↦ ν) ij.2))
+  refine (continuous_synthesisLp ha (X := X)).eNorm.congr fun x ↦ ?_
+  rw [enorm_synthesisLp, jointSumNorm_def, doubleNorm_eq_eLpNorm_sum]
 
 variable [ν.IsNegInvariant]
 
