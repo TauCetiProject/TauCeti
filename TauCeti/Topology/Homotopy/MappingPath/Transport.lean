@@ -595,17 +595,22 @@ theorem joined_mk_cast_iff {x : B} (h : f x = k) (ω ω' : Path k k) :
           FundamentalGroup K k ⧸ (FundamentalGroup.mapOfEq f h).range) =
         FundamentalGroup.fromPath (.mk ω') := by
   subst h
+  have key (ρ : Path x x) : ω.Homotopic ((ρ.map f.continuous).trans ω') ↔
+      FundamentalGroup.map f x (FundamentalGroup.fromPath (.mk ρ)) =
+        (FundamentalGroup.fromPath (.mk ω'))⁻¹ * FundamentalGroup.fromPath (.mk ω) := by
+    -- By definition, `FundamentalGroup.mul_def` multiplies classes of loops by `Quotient.trans`.
+    have hmul : FundamentalGroup.fromPath (.mk ω') *
+        FundamentalGroup.fromPath (.mk (ρ.map f.continuous)) =
+          FundamentalGroup.fromPath (.mk ((ρ.map f.continuous).trans ω')) := by
+      rw [Path.Homotopic.Quotient.mk_trans]
+      exact FundamentalGroup.mul_def
+    rw [FundamentalGroup.map_fromPath, eq_inv_mul_iff_mul_eq, hmul, eq_comm,
+      ← Path.Homotopic.Quotient.eq]
+    exact ⟨congrArg _, fun h ↦ by simpa using congrArg FundamentalGroup.toPath h⟩
   rw [joined_mk_iff, eq_comm, QuotientGroup.eq, FundamentalGroup.mapOfEq_rfl]
-  constructor
-  · rintro ⟨ρ, hρ⟩
-    refine ⟨FundamentalGroup.fromPath (.mk ρ), ?_⟩
-    rw [FundamentalGroup.map_fromPath, eq_inv_mul_iff_mul_eq, FundamentalGroup.mul_def]
-    exact congrArg _ (Path.Homotopic.Quotient.eq.2 hρ).symm
-  · rintro ⟨g, hg⟩
-    obtain ⟨ρ, rfl⟩ : ∃ ρ : Path x x, FundamentalGroup.fromPath (.mk ρ) = g :=
-      ⟨_, _root_.FundamentalGroup.fromPath_mk_out g⟩
-    rw [FundamentalGroup.map_fromPath, eq_inv_mul_iff_mul_eq, FundamentalGroup.mul_def] at hg
-    exact ⟨ρ, Path.Homotopic.Quotient.eq.1 (congrArg FundamentalGroup.toPath hg).symm⟩
+  -- Every element of `π₁(B, x)` is the class of a loop.
+  exact (exists_congr key).trans
+    ⟨fun ⟨ρ, hρ⟩ ↦ ⟨_, hρ⟩, fun ⟨g, hg⟩ ↦ ⟨g.toPath.out, by simpa using hg⟩⟩
 
 /-- **The path components of a homotopy fibre are cosets.** Let `f : B → K` be a map out of a
 path-connected space, and `f x = k`. The path components of the homotopy fibre of `f` over `k` are

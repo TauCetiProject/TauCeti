@@ -132,7 +132,8 @@ theorem proj_comp_toHomotopyFiber :
 /-- **The classifying spaces of a group extension form a homotopy fibre sequence.** For a group
 extension `1 → N → E → G → 1`, the map from `BN` to the homotopy fibre of `BE → BG` is a weak
 homotopy equivalence. -/
-theorem isWeakHomotopyEquivalence_toHomotopyFiber : S.toHomotopyFiber.IsWeakHomotopyEquivalence := by
+theorem isWeakHomotopyEquivalence_toHomotopyFiber :
+    S.toHomotopyFiber.IsWeakHomotopyEquivalence := by
   have := MonoidHom.isIsofibration_toFunctor S.rightHom_surjective
   rw [toHomotopyFiber, isWeakHomotopyEquivalence_toHomotopyFiber_iff]
   exact isWeakHomotopyEquivalence_mapOfFunctor _
