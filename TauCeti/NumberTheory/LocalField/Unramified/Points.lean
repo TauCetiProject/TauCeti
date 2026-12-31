@@ -13,6 +13,7 @@ import TauCeti.GroupTheory.FixedSubgroup.Coset
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
@@ -135,15 +136,6 @@ theorem range_mapValue_ofId_integer (H : Type*) [Semiring H] [HopfAlgebra 𝒪[E
 
 variable (H : Type*) [Semiring H] [HopfAlgebra E H]
 
-omit [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E] in
-/-- The identity commutes with the trivial automorphism of the scalars. -/
-private theorem refl_symm_one_tmul (h : H) :
-    (BialgEquiv.refl E (E ⊗[E] H)).symm (1 ⊗ₜ BialgEquiv.refl E H h) =
-      (1 : E ≃ₐ[E] E) • (BialgEquiv.refl E (E ⊗[E] H)).symm (1 ⊗ₜ h) := by
-  -- The inverse of the identity equivalence is the identity by definition.
-  change (1 : E) ⊗ₜ[E] h = (1 : E ≃ₐ[E] E) • ((1 : E) ⊗ₜ[E] h)
-  rw [TensorProduct.smul_tmul', AlgEquiv.smul_def, map_one]
-
 /-- **`G(E) = G(Breve E)^σ` as topological groups.** For an affine group `G = Spec H` over `E`,
 the inclusion `G(E) → G(Breve E)` is an isomorphism of topological groups onto the subgroup fixed
 by the arithmetic Frobenius, for the point topologies. -/
@@ -152,15 +144,17 @@ noncomputable def rationalPointsContinuousMulEquiv :
       fixedSubgroup (G := WithConv (H →ₐ[E] Breve E))
         (mapValue (frobenius E : Breve E →ₐ[E] Breve E)) :=
   -- On elements, `Algebra.ofId` is `algebraMap`, the coercion of `frobenius E` to a homomorphism is
-  -- `frobenius E`, and the automorphism `1` is the identity, all by definition. Also the homomorphism
-  -- underlying `ContinuousMulEquiv.refl` is the identity by definition.
+  -- `frobenius E`, and the automorphism `1` is the identity, all by definition.
   ((BialgEquiv.refl E (E ⊗[E] H)).fixedPointsContinuousMulEquiv (σ := 1)
     (γ := BialgEquiv.refl E H) (j := Algebra.ofId E (Breve E))
-    (φ := (frobenius E : Breve E →ₐ[E] Breve E)) (refl_symm_one_tmul E H)
+    (φ := (frobenius E : Breve E →ₐ[E] Breve E)) (BialgEquiv.refl_symm_one_tmul 1)
     (fun s ↦ (frobenius E).commutes s) (isClosedEmbedding_algebraMap E).isEmbedding
     (fixedPoints_frobenius E)).trans <|
-      (ContinuousMulEquiv.refl _).ofSubgroups _ _ <| (Subgroup.map_id _).trans <|
-        congrArg _ (BialgEquiv.twistedMapValue_refl _)
+      (ContinuousMulEquiv.refl _).ofSubgroups _ _ <|
+        (congrArg (Subgroup.map · _) ContinuousMulEquiv.toMonoidHom_refl).trans <|
+          (Subgroup.map_id _).trans <|
+            congrArg (fixedSubgroup (G := WithConv (H →ₐ[E] Breve E)))
+              (BialgEquiv.twistedMapValue_refl _)
 
 /-- The isomorphism `rationalPointsContinuousMulEquiv` is the inclusion of `G(E)` into
 `G(Breve E)`. -/
@@ -169,9 +163,9 @@ theorem coe_rationalPointsContinuousMulEquiv (x : WithConv (H →ₐ[E] E)) :
     (rationalPointsContinuousMulEquiv E H x : WithConv (H →ₐ[E] Breve E)) =
       mapValue (Algebra.ofId E (Breve E)) x := by
   simp only [rationalPointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply]
-  -- `ContinuousMulEquiv.refl` acts as the identity by definition.
   refine (ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _).trans <|
-    (BialgEquiv.coe_fixedPointsContinuousMulEquiv _ _ _ _ _ x).trans ?_
+    (ContinuousMulEquiv.refl_apply _ _).trans <|
+      (BialgEquiv.coe_fixedPointsContinuousMulEquiv _ _ _ _ _ x).trans ?_
   rw [BialgEquiv.formPointsHom_apply, BialgEquiv.formPointsMulEquiv_refl, MulEquiv.refl_apply]
 
 /-- The inverse of `rationalPointsContinuousMulEquiv` sends a Frobenius-fixed point of
@@ -226,7 +220,7 @@ theorem comap_range_map_algebraMap_integer :
       (GeneralLinearGroup.map (n := ι) (algebraMap 𝒪[E] E)).range := by
   ext g
   rw [Subgroup.mem_comap, Algebra.algebraMap_ofSubring, Algebra.algebraMap_ofSubring,
-    GeneralLinearGroup.map_mem_range_map_subtype_iff 
+    GeneralLinearGroup.map_mem_range_map_subtype_iff
       fun _ ↦ algebraMap_mem_integer_breve_iff (E := E)]
 
 /-- The arithmetic Frobenius, acting entrywise on `GL_n(Breve E)`, maps `GL_n(𝒪[Breve E])` into

@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
@@ -196,6 +197,15 @@ theorem formPointsMulEquiv_symm : (e.formPointsMulEquiv B).symm = e.symm.formPoi
   -- `e.symm.symm` is `e` by definition.
   exact hy.symm
 
+/-- The trivial form satisfies the condition `e⁻¹ (1 ⊗ γ h) = σ (e⁻¹ (1 ⊗ h))` for the trivial
+automorphism `γ`. -/
+theorem refl_symm_one_tmul (σ : L ≃ₐ[k] L) (h : H) :
+    (BialgEquiv.refl L (L ⊗[k] H)).symm (1 ⊗ₜ BialgEquiv.refl k H h) =
+      σ • (BialgEquiv.refl L (L ⊗[k] H)).symm (1 ⊗ₜ h) := by
+  -- The inverse of the identity equivalence is the identity by definition.
+  change (1 : L) ⊗ₜ[k] h = σ • ((1 : L) ⊗ₜ[k] h)
+  rw [TensorProduct.smul_tmul', AlgEquiv.smul_def, map_one]
+
 /-- The condition `e⁻¹ (1 ⊗ γ h) = σ (e⁻¹ (1 ⊗ h))` says that the scalar conjugate of `e⁻¹` by `σ`
 is the composite of `e⁻¹` with the scalar extension of `γ`. -/
 theorem symm_one_tmul_eq_smul_iff {σ : L ≃ₐ[k] L} {γ : H' ≃ₐc[k] H'} :
@@ -320,9 +330,9 @@ def fixedPointsContinuousMulEquiv (hγ : ∀ h, e.symm (1 ⊗ₜ γ h) = σ • 
   (ContinuousMonoidHom.equivRangeOfIsEmbedding
     ⟨e.formPointsHom j, (e.isEmbedding_formPointsHom hj).continuous⟩
       (e.isEmbedding_formPointsHom hj)).trans <|
-    -- The homomorphism underlying `ContinuousMulEquiv.refl` is the identity by definition.
     (ContinuousMulEquiv.refl _).ofSubgroups _ _ <|
-      (Subgroup.map_id _).trans (e.range_formPointsHom hγ hφ hj.injective hfix)
+      (congrArg (Subgroup.map · _) ContinuousMulEquiv.toMonoidHom_refl).trans <|
+        (Subgroup.map_id _).trans (e.range_formPointsHom hγ hφ hj.injective hfix)
 
 @[simp]
 theorem coe_fixedPointsContinuousMulEquiv
@@ -333,9 +343,9 @@ theorem coe_fixedPointsContinuousMulEquiv
     (e.fixedPointsContinuousMulEquiv hγ hφ hj hfix x : WithConv (H' →ₐ[k] B)) =
       e.formPointsHom j x := by
   simp only [fixedPointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply]
-  -- `ContinuousMulEquiv.refl` acts as the identity by definition.
   exact (ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _).trans <|
-    congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ x)
+    (ContinuousMulEquiv.refl_apply _ _).trans <|
+      congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ x)
 
 /-- The point of `G(A)` corresponding to a fixed point `y` of `G'(B)` has in `B` the values of the
 point of `G(B)` corresponding to `y`. -/

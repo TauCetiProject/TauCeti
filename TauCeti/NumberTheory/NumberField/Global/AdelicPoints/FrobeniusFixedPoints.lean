@@ -161,7 +161,7 @@ theorem mapValue_mem_brevePoints_iff {v : HeightOneSpectrum R} (hv : v ∉ S)
     IsScalarTower.toAlgHom_apply]
   exact HeightOneSpectrum.algebraMap_mem_integer_breve_iff
 
-variable {L : Type*} [Field L] [Algebra K L] (e : L ⊗[K] H ≃ₐc[L] L ⊗[K] H')
+variable {L : Type*} [CommSemiring L] [Algebra K L] (e : L ⊗[K] H ≃ₐc[L] L ⊗[K] H')
 
 private theorem exists_finset_forall_formPointsMulEquiv_mem_brevePoints :
     ∃ t : Finset L, ∀ (v : HeightOneSpectrum R) (hv : v ∉ S) (hv' : v ∉ S')
