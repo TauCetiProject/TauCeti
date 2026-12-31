@@ -180,11 +180,13 @@ def extensionIsoTransport (hD : IsInfinitesimalArrowLift hΦ hΦs h f D) :
           ModuleCat.restrictScalars (Algebra.TensorProduct.map (inlAlgHom K K K)
             (AlgHom.id K Û)).toRingHom :=
   extensionIsoFirstOrderTransport (isFirstOrderThickening_fstHom K K) (s := ι₀)
-    (by ext) _ (mem_continuousDerivationLieAlgebra.1 D.property) _
+    sqZeroExtInl_fst _ (mem_continuousDerivationLieAlgebra.1 D.property) _
     (hD.firstOrderCharacter_eq h hs)
-    fun r hr ↦ DualNumber.fst_eq_zero_iff_eps_dvd.1 (by rw [← DualNumber.snd_eps_mul, hr, snd_zero])
+    fun _ ↦ DualNumber.eps_mul_eq_zero_iff.1
 
 /-- On elements, the isomorphism with the transport along an arrow is `(u, v) ↦ ε ⊗ u + 1 ⊗ v`. -/
+-- `simp↓` for the same reason as in `extensionToConstantFamilyRestriction_app_hom_apply`.
+@[simp↓]
 theorem extensionIsoTransport_hom_app_hom_apply (hD : IsInfinitesimalArrowLift hΦ hΦs h f D)
     (M : (relativeOperModules.{u} h hs p₀).FullSubcategory)
     (x : DerivationExtension (baseChange K (D : derivationLieAlgebra K Û)) M.obj) :
@@ -192,10 +194,14 @@ theorem extensionIsoTransport_hom_app_hom_apply (hD : IsInfinitesimalArrowLift h
       toConstantFamilyRestriction DualNumber.eps_mul_eps _ ι₀
         (moduleCatBaseChangeTmul Û ι₀ ε x.fst + moduleCatBaseChangeTmul Û ι₀ 1 x.snd) := by
   rw [← extensionToConstantFamily_apply DualNumber.eps_mul_eps]
+  -- `extensionIsoTransport` is an instance of `extensionIsoFirstOrderTransport`, by definition.
   exact extensionIsoFirstOrderTransport_hom_app_hom_apply ..
 
 /-- The inverse of the isomorphism with the transport along an arrow sends `(x + y ε) ⊗ m` to
-`(y • m, x • m)`. -/
+`(y • m, x • m)`.
+
+Not a simp lemma, for the same reason as
+`CommAlgCat.extensionIsoConstantFamilyRestriction_inv_app_hom_tmul`. -/
 theorem extensionIsoTransport_inv_app_hom_tmul (hD : IsInfinitesimalArrowLift hΦ hΦs h f D)
     (M : (relativeOperModules.{u} h hs p₀).FullSubcategory) (x y : K) (m : M.obj) :
     ((hD.extensionIsoTransport h hs).inv.app M).hom
@@ -203,6 +209,7 @@ theorem extensionIsoTransport_inv_app_hom_tmul (hD : IsInfinitesimalArrowLift h�
           (moduleCatBaseChangeTmul Û ι₀ (inl x + ε * inl y) m)) =
       (⟨y • m, x • m⟩ :
         DerivationExtension (baseChange K (D : derivationLieAlgebra K Û)) M.obj) :=
+  -- By definition, as in `extensionIsoTransport_hom_app_hom_apply`.
   extensionIsoFirstOrderTransport_inv_app_hom_tmul ..
 
 /-- **The self-extension depends only on the arrow.** If `D` and `E` are two derivations over the
@@ -225,11 +232,10 @@ theorem exists_extension_iso (hD : IsInfinitesimalArrowLift hΦ hΦs h f D)
             DerivationExtension (baseChange K (E : derivationLieAlgebra K Û)) M.obj) := by
   obtain ⟨b, i, hi⟩ := hD.exists_transport_iso h hs hE
   exact ⟨b, _, fun M ↦ extensionIsoOfFirstOrderTransportIso_hom_app_hom_apply
-    (isFirstOrderThickening_fstHom K K) (s := ι₀) (by ext)
+    (isFirstOrderThickening_fstHom K K) (s := ι₀) sqZeroExtInl_fst
     (mem_continuousDerivationLieAlgebra.1 D.property) (operCentralCharacter_map h hs _ p₀).symm
     (hD.firstOrderCharacter_eq h hs) (mem_continuousDerivationLieAlgebra.1 E.property)
-    (fun r hr ↦ DualNumber.fst_eq_zero_iff_eps_dvd.1 <| by
-      rw [← DualNumber.snd_eps_mul, hr, snd_zero])
+    (fun _ ↦ DualNumber.eps_mul_eq_zero_iff.1)
     (hE.firstOrderCharacter_eq h hs) i b hi M⟩
 
 end IsInfinitesimalArrowLift

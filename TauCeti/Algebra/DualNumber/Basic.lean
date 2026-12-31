@@ -29,7 +29,8 @@ numbers over any base over which the coefficients form a finite module. Here we 
 dual numbers over an Artinian ring are Artinian and that freeness of the coefficient module
 also passes to the dual numbers.
 Multiplication by `ε` is exact over any semiring, and the `ε`-part of `ε x` is the scalar part
-of `x` (`DualNumber.snd_eps_mul`). Over any ring, each element
+of `x` (`DualNumber.snd_eps_mul`), so `ε x = 0` exactly when `ε` divides `x`
+(`DualNumber.eps_mul_eq_zero_iff`). Over any ring, each element
 `1 + inr c` is a unit with inverse `1 - inr c`; these units multiply by adding the
 infinitesimal parts, so the `n`th power of `1 + inr c` is `1 + inr (n • c)`, and `1 + inr c`
 determines `c`.
@@ -216,6 +217,11 @@ variable {R : Type*} [Semiring R]
 /-- Multiplying by `ε` moves the scalar part of a dual number to its `ε`-part. -/
 theorem snd_eps_mul (x : R[ε]) : (ε * x).snd = x.fst := by
   rw [snd_mul, fst_eps, snd_eps, zero_mul, zero_add, one_mul]
+
+/-- A dual number is killed by `ε` exactly when it is a multiple of `ε`. -/
+theorem eps_mul_eq_zero_iff {x : R[ε]} : ε * x = 0 ↔ ε ∣ x := by
+  rw [← fst_eq_zero_iff_eps_dvd]
+  simp [TrivSqZeroExt.ext_iff]
 
 end DualNumber
 

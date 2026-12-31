@@ -48,8 +48,10 @@ three structures on its two sides.
 * `CommAlgCat.functorInnerIso_trans_extensionIsoFirstOrderTransport` and
   `CommAlgCat.extensionIsoFirstOrderTransport_hom_app_hom_central`: inner derivations and central
   elements.
-* `CommAlgCat.extensionIsoOfFirstOrderTransportIso_hom_app_hom_apply`: the formula for the
-  isomorphism of self-extensions.
+* `CommAlgCat.extensionIsoOfFirstOrderTransportIso_hom_app` and
+  `CommAlgCat.extensionIsoOfFirstOrderTransportIso_hom_app_hom_apply`: the components of the
+  isomorphism of self-extensions, and their values when the isomorphism of transports is
+  multiplication by `1 + e ⊗ z`.
 * `CommAlgCat.isLeftLinear_extensionIsoFirstOrderTransport_hom`: the isomorphism with the transport
   is equivariant.
 
@@ -221,6 +223,38 @@ theorem extensionIsoOfFirstOrderTransportIso_symm (he : ∀ r : R, e * r = 0 →
   simp only [extensionIsoOfFirstOrderTransportIso, Iso.trans_symm, Iso.symm_symm_eq,
     Iso.trans_assoc, Functor.isoWhiskerLeft_symm, Functor.isoWhiskerRight_symm]
 
+/-- The isomorphism of self-extensions given by an isomorphism `i` of transports is, at each module,
+the comparison of `E_D(N)` with the transport along `D`, then `i` at the constant family of `N`,
+then the inverse of the comparison for `D'`. -/
+theorem extensionIsoOfFirstOrderTransportIso_hom_app (he : ∀ r : R, e * r = 0 → e ∣ r)
+    (hψD' : (derivationLieAlgebra.restrictCenter k Λ D').firstOrderCharacter e h.mul_self ψ = ψ')
+    (i : (derivationLieAlgebra.firstOrderTransport.{u} e h.mul_self hD hψ').functor ≅
+      (derivationLieAlgebra.firstOrderTransport.{u} e h.mul_self hD' hψD').functor)
+    (N : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) :
+    (extensionIsoOfFirstOrderTransportIso h hs hD hψ hψ' hD' he hψD' i).hom.app N =
+      (extensionIsoFirstOrderTransport h hs D hD hψ hψ' he).hom.app N ≫
+        (ModuleCat.restrictScalars (Algebra.TensorProduct.map s.hom (AlgHom.id k Λ)).toRingHom).map
+          (i.hom.app ((relativeDiscreteCentralCharacterBaseChange s hψ).obj N)).hom ≫
+        (extensionIsoFirstOrderTransport h hs D' hD' hψ hψD' he).inv.app N := by
+  simp only [extensionIsoOfFirstOrderTransportIso, Iso.trans_hom, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Functor.isoWhiskerRight_hom,
+    Functor.whiskerRight_app, Functor.comp_map, ObjectProperty.ι_map, Iso.symm_hom]
+
+/-- The inverse of the isomorphism of self-extensions is, at each module, the comparison for `D'`,
+then the inverse of `i` at the constant family, then the inverse of the comparison for `D`. -/
+theorem extensionIsoOfFirstOrderTransportIso_inv_app (he : ∀ r : R, e * r = 0 → e ∣ r)
+    (hψD' : (derivationLieAlgebra.restrictCenter k Λ D').firstOrderCharacter e h.mul_self ψ = ψ')
+    (i : (derivationLieAlgebra.firstOrderTransport.{u} e h.mul_self hD hψ').functor ≅
+      (derivationLieAlgebra.firstOrderTransport.{u} e h.mul_self hD' hψD').functor)
+    (N : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) :
+    (extensionIsoOfFirstOrderTransportIso h hs hD hψ hψ' hD' he hψD' i).inv.app N =
+      (extensionIsoFirstOrderTransport h hs D' hD' hψ hψD' he).hom.app N ≫
+        (ModuleCat.restrictScalars (Algebra.TensorProduct.map s.hom (AlgHom.id k Λ)).toRingHom).map
+          (i.inv.app ((relativeDiscreteCentralCharacterBaseChange s hψ).obj N)).hom ≫
+        (extensionIsoFirstOrderTransport h hs D hD hψ hψ' he).inv.app N := by
+  rw [← Iso.symm_hom, extensionIsoOfFirstOrderTransportIso_symm,
+    extensionIsoOfFirstOrderTransportIso_hom_app, Iso.symm_hom]
+
 /-- If the isomorphism of transports is multiplication by `1 + e ⊗ z`, for example if `D` and `D'`
 differ by `ad z`, the isomorphism of self-extensions is `(u, v) ↦ (u + z • v, v)`. In particular it
 is an isomorphism of extensions of `N` by `N`. -/
@@ -247,6 +281,7 @@ theorem extensionIsoOfFirstOrderTransportIso_hom_app_hom_apply (he : ∀ r : R, 
     (i.hom.app ((relativeDiscreteCentralCharacterBaseChange s hψ).obj N)).hom
     ((hi _ (extensionToConstantFamily h.mul_self D s N.obj x)).trans
       (extensionToConstantFamily_mk_add_smul h.mul_self D s D' z x).symm)
+  rw [extensionIsoOfFirstOrderTransportIso_hom_app]
   -- The three factors of the isomorphism are evaluated one after the other.
   exact (congrArg (j.inv.app N).hom ((congrArg _ hx).trans (hm.trans hy.symm))).trans hj
 
@@ -309,9 +344,9 @@ theorem isLeftLinear_extensionIsoFirstOrderTransport_hom (he : ∀ r : R, e * r 
   have hF : μₗ ((relativeDiscreteCentralCharacterModules.{u} χ).ι ⋙
       DerivationExtension.functor (derivationLieAlgebra.baseChange S D) ⋙ ShortComplex.π₂) c N =
         μₗ (DerivationExtension.functor (derivationLieAlgebra.baseChange S D) ⋙ ShortComplex.π₂) c
-          N.obj :=
-    (Functor.LaxLeftLinear.comp_μₗ ..).trans <|
-      (congrArg (_ ≫ ·) (CategoryTheory.Functor.map_id _ _)).trans (Category.comp_id _)
+          N.obj := by
+    simp only [Functor.LaxLeftLinear.comp_μₗ, ObjectProperty.ι_μₗ, CategoryTheory.Functor.map_id,
+      Category.comp_id, ObjectProperty.ι_obj]
   rw [extensionIsoFirstOrderTransport_hom_app, extensionIsoFirstOrderTransport_hom_app, hF]
   simp only [Functor.LaxLeftLinear.comp_μₗ, ObjectProperty.ι_μₗ] at h₁ ⊢
   simp only [Functor.comp_map, ObjectProperty.ι_map]
