@@ -19,10 +19,11 @@ import TauCeti.Topology.MetricSpace.Thickening
 
 Let `μ` be an additive Haar measure on a finite-dimensional real normed space `E`. The measure
 `μ K` of a convex body `K` depends continuously on `K` for the Hausdorff metric
-(`ConvexBody.continuous_measure`, `ConvexBody.continuous_measureReal`). The indicator of a nearby
-convex body `L` agrees with that of `K` at every point off the frontier of `K`
+(`ConvexBody.continuous_measure`, `ConvexBody.continuous_measureReal`). For each point off
+the frontier of `K`, the indicators of `L` and `K` agree there whenever the convex body `L` is
+sufficiently close to `K`, how close depending on the point
 (`ConvexBody.eventually_mem_interior_of_mem_interior`,
-`ConvexBody.eventually_notMem_of_notMem`), the frontier of a convex set is `μ`-null, and the
+`ConvexBody.eventually_notMem_of_notMem`). The frontier of a convex set is `μ`-null, and the
 bodies near `K` stay in a fixed compact neighbourhood of `K`, so dominated convergence applies.
 
 Combined with the Lipschitz continuity of the Minkowski sum with a fixed body

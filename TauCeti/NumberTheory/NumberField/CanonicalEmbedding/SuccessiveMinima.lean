@@ -213,7 +213,8 @@ theorem finite_setOf_gauge_le [Finite ι] (Λ : Submodule (𝓞 K) (ι → K))
       gauge (B : Set (ι → mixedSpace K)) (fun j ↦ mixedEmbedding K (x j)) ≤ r}.Finite := by
   classical
   cases nonempty_fintype ι
-  refine ((ZLattice.finite_setOf_gauge_le Λ.mixedImage hB r).preimage
+  refine ((ZLattice.finite_setOf_gauge_le Λ.mixedImage B.isCompact
+    (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hB)) r).preimage
     (f := fun x j ↦ mixedEmbedding K (x j)) ?_).subset ?_
   · exact fun x _ y _ h ↦ funext fun j ↦ mixedEmbedding_injective K (congrFun h j)
   · rintro x ⟨hx, hr⟩

@@ -311,20 +311,18 @@ end successiveMinNat
 /-! ### Attainment and thresholds for discrete spanning lattices -/
 
 /-- **Gauge sublevels of a lattice are finite.** For a discrete `ℤ`-submodule `L` of a real
-topological vector space `E` and a convex body `K` with `0` in its interior, only finitely many
-vectors of `L` have gauge at most `r`. The body need not be symmetric. -/
+topological vector space `E` and a compact absorbent set `K`, only finitely many vectors of `L` have
+gauge at most `r`. The set `K` need not be convex, star-shaped or symmetric. -/
 theorem finite_setOf_gauge_le {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {K : ConvexBody E} (L : Submodule ℤ E)
-    [DiscreteTopology L] (hK : 0 ∈ interior (K : Set E)) (r : ℝ) :
-    {x : E | x ∈ L ∧ gauge (K : Set E) x ≤ r}.Finite := by
-  -- The sublevel lies in the compact dilate `(max r 0 + 1) • K`.
+    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {K : Set E} (L : Submodule ℤ E)
+    [DiscreteTopology L] (hK : IsCompact K) (hKa : Absorbent ℝ K) (r : ℝ) :
+    {x : E | x ∈ L ∧ gauge K x ≤ r}.Finite := by
+  -- The sublevel lies in the compact set `[0, r + 1] • K`.
   refine ((L.toAddSubgroup.finite_preimage_coe_of_isCompact
-    (K.isCompact.smul (max r 0 + 1))).image Subtype.val).subset ?_
+    ((isCompact_Icc (a := 0) (b := r + 1)).smul_set hK)).image Subtype.val).subset ?_
   rintro x ⟨hxL, hx⟩
-  have hx' : x ∈ {x | gauge (K : Set E) x ≤ max r 0} := hx.trans (le_max_left r 0)
-  rw [setOfPred_gauge_le_eq K.convex (interior_subset hK)
-    (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hK)) (le_max_right r 0)] at hx'
-  exact ⟨⟨x, hxL⟩, Set.mem_iInter₂.1 hx' _ (lt_add_one _), rfl⟩
+  obtain ⟨b, hb₀, hb, y, hy, rfl⟩ := exists_lt_of_gauge_lt hKa (hx.trans_lt (lt_add_one r))
+  exact ⟨⟨_, hxL⟩, Set.smul_mem_smul ⟨hb₀.le, hb.le⟩ hy, rfl⟩
 
 /-- Let `L` be a discrete `ℤ`-submodule spanning a real normed space `E`, and let `K` be a convex
 body with `0` in its interior. Outside any proper subspace `V`, `L` has a vector of least gauge
@@ -338,7 +336,8 @@ theorem exists_mem_notMem_forall_gauge_le (L : Submodule ℤ E) [DiscreteTopolog
   set c := gauge (K : Set E) y₀
   -- The candidates of gauge at most `c` are finitely many.
   set S := {y : E | y ∈ L ∧ y ∉ V ∧ gauge (K : Set E) y ≤ c}
-  have hS : S.Finite := (finite_setOf_gauge_le L hK c).subset fun y hy ↦ ⟨hy.1, hy.2.2⟩
+  have hS : S.Finite := (finite_setOf_gauge_le L K.isCompact
+    (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hK)) c).subset fun y hy ↦ ⟨hy.1, hy.2.2⟩
   obtain ⟨w, ⟨hwL, hwV, hwc⟩, hmin⟩ :=
     S.exists_min_image (gauge (K : Set E)) hS ⟨y₀, hy₀L, hy₀V, le_rfl⟩
   refine ⟨w, hwL, hwV, fun y hyL hyV ↦ ?_⟩
