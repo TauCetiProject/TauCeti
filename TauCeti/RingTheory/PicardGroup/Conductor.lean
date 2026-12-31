@@ -18,7 +18,7 @@ invertible `R`-submodule of `A` contains `𝔠` (`Submodule.restrictScalars_le_o
 
 Since `A` is faithful over `R`, Mathlib identifies the relative Picard group `Pic(A/R)`, the
 kernel of `Pic R → Pic A`, with the invertible `R`-submodules of `A` modulo the principal ones
-(`Submodule.range_unitsToPic`). When `A ⧸ 𝔠` is finite, only finitely many `R`-submodules of `A`
+(`Submodule.unitsQuotEquivRelPic`). When `A ⧸ 𝔠` is finite, only finitely many `R`-submodules of `A`
 contain `𝔠`, so `Pic(A/R)` is finite. For an order in a number field or in a finite étale
 `ℚ`-algebra, with `A` its maximal order, this is the finiteness of the kernel of `Pic R → Pic A`
 in the conductor exact sequence, obtained here without computing that kernel.

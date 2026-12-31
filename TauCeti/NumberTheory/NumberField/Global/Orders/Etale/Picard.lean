@@ -31,6 +31,7 @@ The proof compares `Λ` with the maximal order `𝓞_E`, the integral closure of
   embeds into the product of their class groups, which are finite
   (`NumberField.instFinitePicIntegralClosure`);
 * the kernel of `Pic Λ → Pic 𝓞_E` is finite for every order over a ring with finite quotients
+  whose integral closure is a finite module over that ring, as `𝓞_E` is over `ℤ`
   (`TauCeti.IntegralOrder.IsOrder.finite_pic_of_finite_pic_integralClosure`).
 
 ## Main results
