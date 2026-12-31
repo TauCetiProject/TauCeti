@@ -9,9 +9,8 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.RepresentationTheory.Automorphic.KFinite
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.CentralCharacter
 public import TauCeti.Topology.Algebra.Group.Connected
-import TauCeti.Analysis.Matrix.Exponential.MulVec
+import TauCeti.Analysis.Matrix.Exponential.IsExpOf
 import TauCeti.Geometry.Lie.Subgroup.Center.Exponential
-import TauCeti.LinearAlgebra.Basis.ToMatrix
 import TauCeti.LinearAlgebra.Dual.EvaluationBasis
 import TauCeti.RepresentationTheory.Automorphic.FiniteDimensional
 import TauCeti.RepresentationTheory.GKModule.CommutingAction.CenterFinite
@@ -47,7 +46,11 @@ one character, the central character of `B`.
 ## Main statements
 
 * `TauCeti.adelicSmoothFunctions.map_jointCenterAction_eq_centralCharacter_smul` and
-  `TauCeti.adelicSmoothFunctions.eq_centralCharacter_iff`: existence and uniqueness.
+  `TauCeti.adelicSmoothFunctions.eq_centralCharacter_iff`: `jointCenter D κ` acts through the
+  central character, and through no other character.
+* `TauCeti.adelicSmoothFunctions.commute_centerAction` and
+  `TauCeti.adelicSmoothFunctions.commute_jointCenterAction`: the actions of the centre commute with
+  the action of `D`.
 * `TauCeti.adelicSmoothFunctions.centralCharacter_eq_of_exists_ne_zero`: equivalent subquotients
   have the same central character.
 * `TauCeti.adelicSmoothFunctions.ρ_apply_eq_centralCharacter_smul`,
@@ -57,7 +60,8 @@ one character, the central character of `B`.
 * `TauCeti.adelicSmoothFunctions.val_centralCharacter_eq_of_forall_apply_mul`: if right translation
   by `z` multiplies all functions by `c`, then the central character is `c` at `z`.
 * `TauCeti.adelicSmoothFunctions.centralCharacter_eq_one_of_mem`: the central character is trivial
-  on the central elements of a group under which the functions are left invariant.
+  on the elements of `jointCenter D κ` lying in a group under which the functions are left
+  invariant.
 * `TauCeti.adelicSmoothFunctions.continuous_centralCharacter`: the central character is continuous.
 
 ## References
@@ -75,61 +79,20 @@ open Manifold
 
 namespace TauCeti
 
-section Integration
-
-/-! ### Exponentials of operators -/
-
-variable {V : Type*} [AddCommGroup V] [Module ℂ V] {T A : Module.End ℂ V} {S : Submodule ℂ V}
-
-/-- The operator `T` acts as the exponential of `A` on every finite family of vectors on which `A`
-acts through a matrix. -/
-private def IsExpOf (T A : Module.End ℂ V) : Prop :=
-  ∀ (n : ℕ) (b : Fin n → V) (Q : Matrix (Fin n) (Fin n) ℂ), (∀ i, A (b i) = ∑ j, Q i j • b j) →
-    ∀ i, T (b i) = ∑ j, NormedSpace.exp Q i j • b j
-
-private theorem IsExpOf.of_injective {V' : Type*} [AddCommGroup V'] [Module ℂ V']
-    {T' A' : Module.End ℂ V'} (h : IsExpOf T' A') {e : V →ₗ[ℂ] V'} (he : Function.Injective e)
-    (hT : ∀ x, e (T x) = T' (e x)) (hA : ∀ x, e (A x) = A' (e x)) : IsExpOf T A :=
-  fun n b Q hb i ↦ he <| by
-    simpa [hT] using h n (fun i ↦ e (b i)) Q (fun i ↦ by simp [← hA, hb]) i
-
-private theorem IsExpOf.apply_mem (h : IsExpOf T A) [FiniteDimensional ℂ S]
-    (hS : ∀ x ∈ S, A x ∈ S) {x : V} (hx : x ∈ S) : T x ∈ S :=
-  S.apply_mem_of_forall_mem_span_range (fun n b Q hb i ↦ h n b Q hb i ▸
-    Submodule.sum_smul_mem _ _ fun j _ ↦ Submodule.subset_span (Set.mem_range_self j)) hS hx
-
-private theorem IsExpOf.map_apply_eq_smul (h : IsExpOf T A) [FiniteDimensional ℂ S]
-    (hS : ∀ x ∈ S, A x ∈ S) {U : Submodule ℂ V} (hSU : S ≤ U) {W : Type*} [AddCommGroup W]
-    [Module ℂ W] (q : U →ₗ[ℂ] W) {c : ℂ}
-    (hA : ∀ (x : U) (hx : A x ∈ U), q ⟨A x, hx⟩ = c • q x) {x : V} (hx : x ∈ S) (hTx : T x ∈ U) :
-    q ⟨T x, hTx⟩ = Complex.exp c • q ⟨x, hSU hx⟩ := by
-  obtain ⟨n, b, Q, hb⟩ := Submodule.exists_basis_forall_apply_eq_sum hS
-  let v (i : Fin n) : U := ⟨b i, hSU (b i).property⟩
-  have hv (i) : ∑ j, Q i j • q (v j) = c • q (v i) := by
-    rw [← hA (v i) (hSU (hS _ (b i).property))]
-    simp only [← map_smul, ← map_sum]
-    exact congrArg q (Subtype.ext (by simp [v, hb]))
-  let L : S →ₗ[ℂ] W := q ∘ₗ Submodule.inclusion hSU
-  let L' : S →ₗ[ℂ] W := q ∘ₗ T.restrict (p := S) (q := U) fun x hx ↦ hSU (h.apply_mem hS hx)
-  have hL : L' = Complex.exp c • L := b.ext fun i ↦ by
-    rw [Complex.exp_eq_exp_ℂ]
-    refine Eq.trans ?_ (Matrix.sum_exp_smul_eq_of_sum_smul_eq hv i)
-    simp only [← map_smul, ← map_sum]
-    exact congrArg q (Subtype.ext ((h n (fun i ↦ b i) Q hb i).trans (by simp [v])))
-  exact LinearMap.congr_fun hL ⟨x, hx⟩
-
-/-- The case of a morphism `q` of `(𝔤, K)`-modules, when `A` is the action of an element of `𝔤`. -/
-private theorem IsExpOf.gkModuleHom_apply_eq_smul {𝔤 K W : Type*} [LieRing 𝔤] [LieAlgebra ℂ 𝔤]
-    [Monoid K] {Ad : Representation ℂ K 𝔤} [Ad.IsLieAction] [LieRingModule 𝔤 V] [LieModule ℂ 𝔤 V]
-    [AddCommGroup W] [Module ℂ W] [LieRingModule 𝔤 W] [LieModule ℂ 𝔤 W] {M : GKModule Ad V}
-    {N : GKModule Ad W} {X : 𝔤} (h : IsExpOf T (LieModule.toEnd ℂ 𝔤 V X)) [FiniteDimensional ℂ S]
-    (hS : ∀ x ∈ S, ⁅X, x⁆ ∈ S) {U : GKSubmodule M} (hSU : ∀ x ∈ S, x ∈ U)
-    (q : (M.submodule U).Hom N) {c : ℂ} (hX : ∀ w : W, ⁅X, w⁆ = c • w) {u : U.toLieSubmodule}
-    (hu : u.val ∈ S) (hTu : T u ∈ U) : q ⟨T u, hTu⟩ = Complex.exp c • q u :=
-  h.map_apply_eq_smul hS (U := U.toLieSubmodule.toSubmodule) hSU q.toLieModuleHom.toLinearMap
+/-- The case of `Module.End.IsExpOf.map_apply_eq_smul` in which `q` is a morphism of
+`(𝔤, K)`-modules and `A` is the action of an element of `𝔤`. -/
+private theorem gkModuleHom_apply_eq_smul_of_isExpOf {𝔤 K V W : Type*} [LieRing 𝔤]
+    [LieAlgebra ℂ 𝔤] [Monoid K] {Ad : Representation ℂ K 𝔤} [Ad.IsLieAction] [AddCommGroup V]
+    [Module ℂ V] [LieRingModule 𝔤 V] [LieModule ℂ 𝔤 V] [AddCommGroup W] [Module ℂ W]
+    [LieRingModule 𝔤 W] [LieModule ℂ 𝔤 W] {M : GKModule Ad V} {N : GKModule Ad W} {X : 𝔤}
+    {T : Module.End ℂ V} (h : T.IsExpOf (LieModule.toEnd ℂ 𝔤 V X)) {S : Submodule ℂ V}
+    [FiniteDimensional ℂ S] (hS : ∀ x ∈ S, ⁅X, x⁆ ∈ S) {U : GKSubmodule M}
+    (hSU : ∀ x ∈ S, x ∈ U) (q : (M.submodule U).Hom N) {c : ℂ} (hX : ∀ w : W, ⁅X, w⁆ = c • w)
+    {u : U.toLieSubmodule} (hu : u.val ∈ S) (hTu : T u ∈ U) :
+    q ⟨T u, hTu⟩ = Complex.exp c • q u := by
+  rw [Complex.exp_eq_exp_ℂ]
+  exact h.map_apply_eq_smul hS (U := U.toLieSubmodule.toSubmodule) hSU q.toLieModuleHom.toLinearMap
     (fun x _ ↦ (q.map_lie X x).trans (hX _)) hu hTu
-
-end Integration
 
 namespace adelicSmoothFunctions
 
@@ -148,33 +111,61 @@ section Monoid
 
 variable {K : Type*} [Monoid K] (κ : K →* G)
 
+omit [CompleteSpace E] [FiniteDimensional ℝ E] in
+private theorem commute_rightTranslate_of_mem_center {z : G × D}
+    (hz : z ∈ Subgroup.center (G × D)) (g : G × D) :
+    Commute (rightTranslate I G D z) (rightTranslate I G D g) :=
+  ((commute_iff_eq _ _).2 (Subgroup.mem_center_iff.1 hz g).symm).map (rightTranslate I G D)
+
+private theorem rightTranslate_mem_kFiniteFunctions_of_mem_center {z : G × D}
+    (hz : z ∈ Subgroup.center (G × D)) {f : adelicSmoothFunctions I G D}
+    (hf : f ∈ kFiniteFunctions I D κ) : rightTranslate I G D z f ∈ kFiniteFunctions I D κ := by
+  refine mem_kFiniteFunctions.2 ((mem_kFiniteFunctions.1 hf).map ⟨rightTranslate I G D z,
+    fun a ↦ ?_⟩)
+  simpa only [MonoidHom.comp_apply, MonoidHom.inl_apply, Module.End.mul_eq_comp] using
+    (commute_rightTranslate_of_mem_center hz (κ a, 1)).eq
+
+variable (I D) in
+/-- The representation underlying `centerAction`. -/
+private def centerRepresentation :
+    Representation ℂ (Subgroup.center (G × D)) (kFiniteFunctions I D κ) :=
+  Representation.subrepresentation ((rightTranslate I G D).comp (Subgroup.center (G × D)).subtype)
+    (kFiniteFunctions I D κ).toSubmodule fun z _ hf ↦
+      rightTranslate_mem_kFiniteFunctions_of_mem_center κ z.property hf
+
+/-- By definition a subrepresentation acts on the underlying vectors by the ambient action. -/
+private theorem coe_centerRepresentation_apply (z : Subgroup.center (G × D))
+    (f : kFiniteFunctions I D κ) :
+    (centerRepresentation I D κ z f).val = rightTranslate I G D z f.val :=
+  rfl
+
 variable (I D) in
 /-- The centre of `G × D` acts on the compact-finite functions by right translation. The action
-commutes with the action of `𝔤`, `K` and `D`. -/
+commutes with the actions of `𝔤` and `K`, and with that of `D` by `commute_centerAction`. -/
 def centerAction : (kFiniteModule I D κ).CommutingAction (Subgroup.center (G × D)) where
-  ρ := Representation.subrepresentation
-    ((rightTranslate I G D).comp (Subgroup.center (G × D)).subtype)
-    (kFiniteFunctions I D κ).toSubmodule fun z f hf ↦ by
-      refine mem_kFiniteFunctions.2 ((mem_kFiniteFunctions.1 hf).map
-        ⟨rightTranslate I G D z, fun a ↦ ?_⟩)
-      exact (((commute_iff_eq _ _).2 (Subgroup.mem_center_iff.1 z.property (κ a, 1)).symm).map
-        (rightTranslate I G D)).eq
-  map_lie z X f := Subtype.ext <| (rightTranslate_lie z.val X f.val).trans <| by
-    rw [Lie.complexAd_apply_of_mem_center (Subgroup.mem_center_iff.2 fun g ↦
-      congrArg Prod.fst (Subgroup.mem_center_iff.1 z.property (g, 1)))]
-    rw [LieSubmodule.coe_bracket]
-    -- By definition the subrepresentation acts on underlying functions by `rightTranslate`.
-    rfl
+  ρ := centerRepresentation I D κ
+  map_lie z X f := Subtype.ext <| by
+    have hz := Subgroup.mem_prod.1 (Subgroup.center_prod.le z.property)
+    rw [coe_centerRepresentation_apply, LieSubmodule.coe_bracket, LieSubmodule.coe_bracket,
+      coe_centerRepresentation_apply, rightTranslate_lie,
+      Lie.complexAd_apply_of_mem_center hz.1]
   map_ρ z a f := Subtype.ext <| by
-    refine Eq.trans ?_ (coe_kFiniteModule_ρ_apply a _).symm
-    refine (congrArg (rightTranslate I G D z) (coe_kFiniteModule_ρ_apply a f)).trans ?_
-    exact LinearMap.congr_fun (((commute_iff_eq _ _).2 (Subgroup.mem_center_iff.1 z.property
-      (κ a, 1)).symm).map (rightTranslate I G D)).eq f.val
+    rw [coe_centerRepresentation_apply, coe_kFiniteModule_ρ_apply, coe_kFiniteModule_ρ_apply,
+      coe_centerRepresentation_apply]
+    exact LinearMap.congr_fun (commute_rightTranslate_of_mem_center z.property (κ a, 1)).eq f.val
 
 @[simp]
 theorem coe_centerAction_ρ_apply (z : Subgroup.center (G × D)) (f : kFiniteFunctions I D κ) :
     ((centerAction I D κ).ρ z f).val = rightTranslate I G D z f.val :=
-  (rfl)
+  coe_centerRepresentation_apply κ z f
+
+/-- The action of the centre of `G × D` commutes with the action of `D`. -/
+theorem commute_centerAction (z : Subgroup.center (G × D)) (d : D) :
+    Commute ((centerAction I D κ).ρ z) ((kFiniteAction I D κ).ρ d) :=
+  LinearMap.ext fun f ↦ Subtype.ext <| by
+    simpa only [mul_apply_eq_comp, coe_centerAction_ρ_apply, coe_kFiniteAction_ρ_apply,
+      rightTranslate_one_mk] using LinearMap.congr_fun
+        (commute_rightTranslate_of_mem_center z.property (1, d)).eq f.val
 
 end Monoid
 
@@ -200,11 +191,10 @@ theorem mem_jointCenter {z : G × D} : z ∈ jointCenter D κ ↔
       z.2 ∈ Subgroup.center D :=
   Subgroup.mem_prod
 
-theorem jointCenter_le_center : jointCenter D κ ≤ Subgroup.center (G × D) := fun _ hz ↦
-  Subgroup.mem_center_iff.2 fun g ↦ Prod.ext
-    (Subgroup.mem_center_iff.1 (sup_le (Subgroup.ambientConnectedComponentOfOne_le _) inf_le_left
-      (mem_jointCenter.1 hz).1) g.1)
-    (Subgroup.mem_center_iff.1 (mem_jointCenter.1 hz).2 g.2)
+theorem jointCenter_le_center : jointCenter D κ ≤ Subgroup.center (G × D) := by
+  rw [Subgroup.center_prod]
+  exact Subgroup.prod_mono
+    (sup_le (Subgroup.ambientConnectedComponentOfOne_le _) inf_le_left) le_rfl
 
 variable {κ}
 
@@ -247,7 +237,7 @@ end Subgroup
 
 variable (I D) in
 /-- The subgroup `jointCenter D κ` of the centre of `G × D` acts on the compact-finite functions by
-right translation. -/
+right translation. The action commutes with that of `D` by `commute_jointCenterAction`. -/
 def jointCenterAction : (kFiniteModule I D κ).CommutingAction (jointCenter D κ) :=
   (centerAction I D κ).comp (Subgroup.inclusion (jointCenter_le_center κ))
 
@@ -258,6 +248,11 @@ theorem coe_jointCenterAction_ρ_apply (z : jointCenter D κ) (f : kFiniteFuncti
     ((jointCenterAction I D κ).ρ z f).val = rightTranslate I G D z f.val := by
   simp [jointCenterAction]
 
+/-- The action of `jointCenter D κ` commutes with the action of `D`. -/
+theorem commute_jointCenterAction (z : jointCenter D κ) (d : D) :
+    Commute ((jointCenterAction I D κ).ρ z) ((kFiniteAction I D κ).ρ d) :=
+  GKModule.CommutingAction.commute_comp (commute_centerAction κ) _ z d
+
 /-! ### Finite-dimensional hulls -/
 
 open TauCeti.UniversalEnvelopingAlgebra
@@ -266,19 +261,23 @@ open TauCeti.UniversalEnvelopingAlgebra
 the exponential of the action of `X`. -/
 private theorem isExpOf_mulInvariantExp [T2Space G] {X : GroupLieAlgebra I G}
     (hX : ∀ t : ℝ, mulInvariantExp (I := I) (t • X) ∈ Subgroup.center G) :
-    IsExpOf ((jointCenterAction I D κ).ρ ⟨_, mulInvariantExp_mem_jointCenter hX⟩)
+    Module.End.IsExpOf ((jointCenterAction I D κ).ρ ⟨_, mulInvariantExp_mem_jointCenter hX⟩)
       (LieModule.toEnd ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (kFiniteFunctions I D κ)
         ((1 : ℂ) ⊗ₜ[ℝ] X)) := by
-  have h : IsExpOf (rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1))
-      (derivedAction I G D (1 ⊗ₜ[ℝ] X)) := fun n b Q hb i ↦
-    rightTranslate_mulInvariantExp_eq_sum hb i
-  exact h.of_injective (e := (kFiniteFunctions I D κ).toSubmodule.subtype) Subtype.val_injective
-    (fun f ↦ coe_jointCenterAction_ρ_apply _ f) fun f ↦ lie_eq_derivedAction _ f.val
+  have h : Module.End.IsExpOf (rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1))
+      (derivedAction I G D (1 ⊗ₜ[ℝ] X)) :=
+    Module.End.isExpOf_iff.2 fun _ _ _ hb i ↦ rightTranslate_mulInvariantExp_eq_sum hb i
+  refine h.of_injective (e := (kFiniteFunctions I D κ).toSubmodule.subtype) Subtype.val_injective
+    (fun f ↦ ?_) fun f ↦ ?_
+  · rw [Submodule.subtype_apply, Submodule.subtype_apply, coe_jointCenterAction_ρ_apply]
+  · rw [LieModule.toEnd_apply_apply, Submodule.subtype_apply, Submodule.subtype_apply,
+      LieSubmodule.coe_bracket, lie_eq_derivedAction]
 
 omit [IsTopologicalGroup G] in
 /-- A function `f` finite under the centre of the enveloping algebra lies in a finite-dimensional
-space that is stable under `K` and the exponentials in the centre of `G`, and that is contained in
-every stable submodule containing `f`. -/
+space that is stable under `K` and under the Lie algebra action of the generators of central
+one-parameter subgroups of `G`, and that is contained in every stable submodule containing `f`.
+Stability under the exponentials of these generators follows in `jointCenterAction_mk_one_mem`. -/
 private theorem exists_hull [T2Space G] {f : kFiniteFunctions I D κ}
     (hf : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f) :
     ∃ S : Submodule ℂ (kFiniteFunctions I D κ), FiniteDimensional ℂ S ∧ f ∈ S ∧
@@ -297,6 +296,19 @@ private theorem exists_hull [T2Space G] {f : kFiniteFunctions I D κ}
     ι_mem_center_of_mem_center <| (LieModule.mem_maxTrivSubmodule _ _ _ _).2 fun Y ↦ by
       rw [← lie_skew, Lie.one_tmul_lie_eq_zero_of_forall_mem_center hX, neg_zero]
   simpa using hZ ⟨_, hc⟩ x hx
+
+omit [IsTopologicalGroup G] in
+/-- A functional on a finite-dimensional space of compact-finite functions is a combination of
+values at points of `G × D`. -/
+private theorem exists_forall_apply_eq_sum_apply {S : Submodule ℂ (kFiniteFunctions I D κ)}
+    [FiniteDimensional ℂ S] (ψ : S →ₗ[ℂ] ℂ) :
+    ∃ (s : Finset (G × D)) (c : G × D → ℂ), ∀ x : S, ψ x = ∑ p ∈ s, c p * x.val.val.val p := by
+  -- Instance search does not find this structure on `S` within its limit.
+  let _ : AddCommGroup S := S.addCommGroup
+  let e : S →ₗ[ℂ] G × D → ℂ := ((adelicSmoothFunctions I G D).toSubmodule.subtype ∘ₗ
+    (kFiniteFunctions I D κ).toSubmodule.subtype) ∘ₗ S.subtype
+  exact Module.Dual.exists_forall_apply_eq_sum ψ (e := e)
+    ((Subtype.val_injective.comp Subtype.val_injective).comp Subtype.val_injective)
 
 /-- A space as in `exists_hull` is stable under the archimedean components of the elements of
 `jointCenter D κ`. -/
@@ -371,8 +383,9 @@ private theorem actsBy_mulInvariantExp [T2Space G] {X : GroupLieAlgebra I G}
   obtain ⟨S, _, huS, hSU, -, hS⟩ := exists_hull (hc u u.property)
   have hz := (jointCenterAction I D κ).isStable_iff.1 (isStable_jointCenterAction hU hc)
     ⟨_, mulInvariantExp_mem_jointCenter hX⟩ u.property
-  refine Eq.trans (congrArg q (Subtype.ext ?_)) <| (isExpOf_mulInvariantExp hX)
-    |>.gkModuleHom_apply_eq_smul (hS X hX) (hSU U hU u.property) q h huS hz
+  refine Eq.trans (congrArg q (Subtype.ext ?_)) <|
+    gkModuleHom_apply_eq_smul_of_isExpOf (isExpOf_mulInvariantExp hX) (hS X hX)
+      (hSU U hU u.property) q h huS hz
   simp
 
 private theorem actsBy_map {a : K} (ha : κ a ∈ Subgroup.center G) {c : ℂ}
@@ -490,8 +503,9 @@ variable (hD : ∃ J : OpenSubgroup D, IsCompact (J : Set D))
     q.toLieModuleHom.toLinearMap)
 
 include hq in
-/-- **The centre acts through the central character**, in every occurrence of `B` in a stable space
-of functions finite under the centre of the enveloping algebra. -/
+/-- **The subgroup `jointCenter D κ` of the centre acts through the central character**, in every
+occurrence of `B` in a stable space of functions finite under the centre of the enveloping
+algebra. -/
 theorem map_jointCenterAction_eq_centralCharacter_smul (z : jointCenter D κ)
     (u : U.toLieSubmodule) :
     q (((jointCenterAction I D κ).submodule U (isStable_jointCenterAction hU hc)).ρ z u) =
@@ -611,10 +625,10 @@ theorem val_centralCharacter_eq_of_forall_apply_mul {z : jointCenter D κ} {c : 
     rightTranslate_apply, ← Prod.mul_def, hz u (hle u.property)]
   simp
 
-/-- **The central character is trivial on `Γ`** if the functions in `U₀` are left invariant under
-`Γ`: for central elements, left invariance is invariance under right translation. For the rational
-points of a reductive group, the central character is a character of `Z(𝔸)` trivial on the rational
-points of the centre. -/
+/-- **The central character is trivial on the elements of `jointCenter D κ` lying in `Γ`** if the
+functions in `U₀` are left invariant under `Γ`: for central elements, left invariance is invariance
+under right translation. For the adelic points of an affine group and its rational points, see
+`TauCeti.AdelicPoints.centralCharacter_diagonal_eq_one`. -/
 theorem centralCharacter_eq_one_of_mem {Γ : Subgroup (G × D)}
     (hΓ : ∀ f ∈ U₀, f.val ∈ leftInvariant I Γ) {z : jointCenter D κ} (hz : z.val ∈ Γ) :
     centralCharacter hD hc₀ h z = 1 :=
@@ -642,10 +656,7 @@ theorem continuous_centralCharacter [IsTopologicalGroup D] :
   obtain ⟨J, hJ⟩ := mem_iff.1 u.val.val.property
   -- On the hull `S` the functional `φ ∘ q` is a combination of values at points of `G × D`.
   have hle : S ≤ U.toLieSubmodule.toSubmodule := hSU U hU u.property
-  obtain ⟨s, c, hs⟩ := S.exists_forall_dual_apply_eq_sum
-    (e := (adelicSmoothFunctions I G D).toSubmodule.subtype ∘ₗ
-      (kFiniteFunctions I D κ).toSubmodule.subtype)
-    (Subtype.val_injective.comp Subtype.val_injective)
+  obtain ⟨s, c, hs⟩ := exists_forall_apply_eq_sum_apply
     (φ ∘ₗ q.toLieModuleHom.toLinearMap ∘ₗ Submodule.inclusion hle)
   -- So near `1` the central character is a combination of translates of the function `u`.
   have key (z : jointCenter D κ) (hz : z.val.2 ∈ J) :
