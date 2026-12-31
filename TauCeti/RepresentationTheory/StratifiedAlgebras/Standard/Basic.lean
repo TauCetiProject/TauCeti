@@ -48,8 +48,11 @@ namespace TauCeti.StratifiedAlgebras
 
 universe u v w w'
 
-variable {R : Type u} [Ring R] {I : Type w} [LE I]
-  (P : I → ModuleCat.{v} R) (i : I)
+variable {R : Type u} [Ring R] {I : Type w}
+
+section
+
+variable [LE I] (P : I → ModuleCat.{v} R) (i : I)
 
 -- Implicit reducibility identifies quotients by the standard kernel with the shared
 -- trace quotient in the types of the native quotient maps.
@@ -237,6 +240,28 @@ theorem le_of_standardQuotient_hom_ne_zero (P : I → ModuleCat.{v} R) {i j : I}
   by_contra hij
   exact hf ((Limits.comp_eq_zero_iff_of_epi (standardQuotientπ P i)).1
     (hom_standardQuotient_eq_zero P j i hij (standardQuotientπ P i ≫ f)))
+
+end
+
+section
+
+variable [Preorder I] (P : I → ModuleCat.{v} R) {i j : I} [Projective (P i)]
+
+/-- Outside the strict upper set of `i`, every map to the standard at `j` kills the
+standard kernel at `i`. For incomparable labels the map itself vanishes. -/
+theorem standardKernel_le_ker_of_not_lt (hij : ¬ i < j)
+    (g : P i ⟶ standardQuotient P j) :
+    standardKernel P i ≤ LinearMap.ker g.hom := by
+  rw [standardKernel_le_ker_iff]
+  intro k hk f
+  by_cases h : i ≤ j
+  · have hji : j ≤ i := of_not_not fun hn ↦ hij (lt_of_le_not_ge h hn)
+    exact comp_standardQuotient_eq_zero P (fun hkj ↦ hk (hkj.trans hji)) f g
+  · rw [hom_standardQuotient_eq_zero P j i h g, Limits.comp_zero]
+
+end
+
+variable [LE I] (P : I → ModuleCat.{v} R) (i : I)
 
 /-- A surjective map whose kernel is the standard kernel presents the standard quotient. -/
 noncomputable def standardQuotientIsoOfKerEq {N : ModuleCat.{v} R} (g : P i ⟶ N) [Epi g]

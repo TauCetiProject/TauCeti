@@ -75,21 +75,7 @@ theorem ext_eq_zero_of_hasFiniteFlag_standardObjects [LE I]
 end
 
 variable {R : Type u} [Ring R] {I : Type w} [Preorder I] (P : I → ModuleCat.{v} R)
-  {i j : I} [Projective (P i)]
-
-/-- Outside the strict upper set of `i`, every map to the standard at `j` kills the
-standard kernel at `i`. For incomparable labels the map itself vanishes. -/
-theorem standardKernel_le_ker_of_not_lt (hij : ¬ i < j)
-    (g : P i ⟶ standardQuotient P j) :
-    standardKernel P i ≤ LinearMap.ker g.hom := by
-  rw [standardKernel_le_ker_iff]
-  intro k hk f
-  by_cases h : i ≤ j
-  · have hji : j ≤ i := of_not_not fun hn ↦ hij (lt_of_le_not_ge h hn)
-    exact comp_standardQuotient_eq_zero P (fun hkj ↦ hk (hkj.trans hji)) f g
-  · rw [hom_standardQuotient_eq_zero P j i h g, comp_zero]
-
-variable [HasExt.{t} (ModuleCat.{v} R)]
+  {i j : I} [Projective (P i)] [HasExt.{t} (ModuleCat.{v} R)]
 
 /-- When `¬ i < j`, first extensions from the standard at `i` to the standard at `j`
 vanish iff every map from the standard kernel at `i` to the standard at `j` vanishes. -/
