@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Quotient
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.Whittaker
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.VectorQuotient
@@ -63,24 +62,6 @@ open scoped NumberField.AdeleRing
 namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K] {n : ℕ} {ψ : AddChar 𝔸[K] Circle}
-
-/-- The value `W_φ([[γ, 0], [0, 1]] g)`, for `γ ∈ GLₙ(K)`, depends only on the coset of `γ` in
-`Nₙ(K) \ GLₙ(K)`. -/
-theorem whittakerCoefficient_leftCornerGL_map_zero_mul_eq_of_mk_eq
-    (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) {φ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
-    (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
-      φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g) {γ δ : GL (Fin n) K}
-    (h : (Quotient.mk _ γ : UpperUnitriangularQuotient (Fin n) K) = Quotient.mk _ δ)
-    (g : GL (Fin (n + 1)) 𝔸[K]) :
-    whittakerCoefficient ψ φ
-        (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) γ) 0 * g) =
-      whittakerCoefficient ψ φ
-        (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) δ) 0 * g) := by
-  obtain ⟨u, hu, rfl⟩ := UpperUnitriangularQuotient.mk_eq_mk_iff.1 h
-  rw [← whittakerCoefficient_upperUnitriangularGroupMap_mul hK hφ
-    (UpperUnitriangularGroup.lastColumnEquiv (⟨u, hu⟩, 0))
-    (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) δ) 0 * g), ← mul_assoc]
-  simp [Function.comp_def, ← Pi.zero_def]
 
 /-- **The Fourier expansion of a cuspidal function along the last column.** Let `ψ` be a nontrivial
 continuous character of `𝔸` trivial on `K`, and let `φ` be a continuous function on `GL (n + 2)`
