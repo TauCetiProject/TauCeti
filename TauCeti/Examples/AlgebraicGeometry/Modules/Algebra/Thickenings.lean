@@ -61,7 +61,7 @@ theorem powerThickenings_preimage_basicOpen_eq_bot :
     exact (PrimeSpectrum.basicOpen_eq_bot_iff _).mpr h
   erw [Scheme.Hom.comp_preimage] at hi
   rw [← Scheme.Hom.mem_preimage, hi] at hx
-  exact hx
+  exact (TopologicalSpace.Opens.mem_bot.mp hx).elim
 
 /-- A global function pulls back to zero precisely when it belongs to every defining
 ideal, with no finiteness condition on the family. -/
