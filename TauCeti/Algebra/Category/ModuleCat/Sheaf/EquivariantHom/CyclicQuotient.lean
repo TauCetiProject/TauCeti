@@ -224,9 +224,9 @@ variable (hq : IsColimit (Cofork.ofπ q.hom w)) [IsIso φ] {e : X ≃ₜ X}
 include hq
 
 /-- **Local bases of the sheaf of equivariant maps.** Let `U` be the image of a wandering open `V`
-of `X` in the quotient `Z` of `X` by an automorphism `φ`. If `F` is bijective and `φ` acts on the coefficients through `σ`, then a
-finite basis `b` of `M` gives a local basis over `U` of the sheaf of equivariant maps out of `M`:
-its members restrict to the coordinate functions of `b` on `V`. -/
+of `X` in the quotient `Z` of `X` by an automorphism `φ`. If `F` is bijective and `φ` acts on the
+coefficients through `σ`, then a finite basis `b` of `M` gives a local basis over `U` of the sheaf
+of equivariant maps out of `M`: its members restrict to the coordinate functions of `b` on `V`. -/
 theorem exists_isLocalBasis_quotientEquivariantHomSheaf
     (hc : ∀ a, (pushforwardSheafEnd w).hom.app (op ⊤) (c a) = c (σ a))
     (hF : Function.Bijective F) (he : ⇑φ.hom.base = e)

@@ -134,9 +134,9 @@ theorem coe_equivariantHomSheaf_coord
   simp
 
 variable (U) in
-/-- The families `s : I → B(U)` with `s i = ∑ j, a i j * φ (s j)`, where `a i j` is the matrix of the
-Frobenius of the isocrystal `D` in the basis `b`, as an `A(U)`-submodule of `I → B(U)`. Here `A(U)`
-acts on `B(U)` through `ι`. -/
+/-- The families `s : I → B(U)` with `s i = ∑ j, a i j * φ (s j)`, where `a i j` is the matrix of
+the Frobenius of the isocrystal `D` in the basis `b`, as an `A(U)`-submodule of `I → B(U)`. Here
+`A(U)` acts on `B(U)` through `ι`. -/
 def isocrystalSheafCoordinates (hφ : ι ≫ φ = ι) :
     letI := (ι.hom.app U).hom.toAlgebra
     Submodule (A.obj.obj U) (I → B.obj.obj U) :=
@@ -302,12 +302,11 @@ theorem exists_isLocalBasis_quotientIsocrystalSheaf (D : FiniteIsocrystal.{u} σ
     ∃ s : I → (quotientEquivariantHomSheaf w c D.dualFrobenius).val.obj (op U),
       _root_.SheafOfModules.IsLocalBasis (C := Opens Z) (R := Z.sheaf) _ s ∧ ∀ i ℓ,
         equivariantHomSheafRestrict w c D.dualFrobenius (Set.image_subset_iff.mp hVU.le) (s i) ℓ =
-          coefficientHom (B := X.sheaf) isTerminalTop c (op V) (ℓ (b i)) := by
+          coefficientHom (B := ⟨X.presheaf, X.IsSheaf⟩) isTerminalTop c (op V) (ℓ (b i)) := by
   classical
   obtain ⟨s, hs, h⟩ := exists_isLocalBasis_quotientEquivariantHomSheaf (σ := σ.toRingEquiv) hq hc
     D.dualFrobenius_bijective he hV hVU b.dualBasis
-  exact ⟨s, hs, fun i ℓ ↦ (h i ℓ).trans
-    congr(coefficientHom (B := X.sheaf) isTerminalTop c (op V) $(b.dualBasis_repr ℓ i))⟩
+  exact ⟨s, hs, fun i ℓ ↦ (h i ℓ).trans <| congrArg _ (b.dualBasis_repr ℓ i)⟩
 
 /-- **The sheaf of modules attached to an isocrystal is a vector bundle** on the quotient by an
 automorphism `φ` for which every point lies in a wandering open, if `φ` acts on the coefficients

@@ -31,8 +31,10 @@ integer powers of `φ`, and `q` is an open quotient map.
 * If `𝒪_X` is a sheaf and `V` is a wandering open, disjoint from its images under the positive
   iterates of `φ`, then `V ⟶ X ⟶ Z` is an open immersion. Indeed `q⁻¹ (q V)` is the disjoint union
   of the translates of `V`, so a section over `V` extends uniquely to an invariant one.
-* Some results concern only `X` and `φ`, and need neither a quotient nor equalizers in `C`. Let `W`
-  be the union of the translates of a wandering open `V`; it is `q⁻¹ (q V)` if there is a quotient.
+* Some results concern only `X` and `φ`, and need neither a quotient nor equalizers in `C`. They
+  assume that `𝒪_X` is a sheaf, or that it becomes a sheaf of types under a functor `F` from `C` to
+  types; sections are then elements of their images under `F`. Let `W` be the union of the
+  translates of a wandering open `V`; it is `q⁻¹ (q V)` if there is a quotient.
   A family of sections over `V` indexed by a type with a permutation `G` extends uniquely to a
   family `s` over `W` with `φ (s m) = s (G m)`; in particular, every section over `V` extends
   uniquely to a `φ`-invariant one. If `φ` is only a homeomorphism on points, sections over `W` can
@@ -341,7 +343,9 @@ theorem existsUnique_appLE_eq_and_map_eq_of_isWanderingOpen [IsIso φ]
 /-- **Gluing along the translates of a wandering open.** Let `V` be a wandering open for a
 homeomorphism `e`, let `W` be the union of its translates by the integer powers of `e`, and let
 `f k` be a section over `W` for every integer `k`. Then there is a unique section over `W` that
-agrees with `f k` on the opens contained in `e⁻ᵏ V`, for every `k`. -/
+agrees with `f k` on the opens contained in `e⁻ᵏ V`, for every `k`. Sections are taken as in
+`existsUnique_appLE_eq_apply_and_map_eq_of_isWanderingOpen`: they are elements of their images under
+a functor `F` to types for which `𝒪_X` becomes a sheaf of types. -/
 theorem existsUnique_map_eq_of_isWanderingOpen (hX : TopCat.Presheaf.IsSheaf (X.presheaf ⋙ F))
     (hV : IsWanderingOpen e V) (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V)
     (f : ℤ → F.obj (X.presheaf.obj (op W))) :
@@ -354,11 +358,12 @@ theorem existsUnique_map_eq_of_isWanderingOpen (hX : TopCat.Presheaf.IsSheaf (X.
   have h : V' ≤ translate e V k := hk
   rw [← map_homOfLE_map_homOfLE F h (translate_le hW k), hs, map_homOfLE_map_homOfLE]
 
-/-- **Pullback of sections glued along the translates of an open.** Let `φ` be an
-endomorphism of `X` that is a homeomorphism `e` on points. Let `s` and `t` be sections over the
-union `W` of the translates of an open `V` that agree with `f k` and `g k` on `e⁻ᵏ V`, for every
-integer `k`. If `φ (f k) = g (k + 1)` for every `k`, then `φ s = t`. For a wandering open `V`, such
-sections exist by `existsUnique_map_eq_of_isWanderingOpen`. -/
+/-- **Pullback of sections glued along the translates of an open.** Let `φ` be an endomorphism of
+`X` that is a homeomorphism `e` on points. Let `s` and `t` be sections over the union `W` of the
+translates of an open `V` that agree with `f k` and `g k` on `e⁻ᵏ V`, for every integer `k`. If
+`φ (f k) = g (k + 1)` for every `k`, then `φ s = t`. For a wandering open `V`, such sections exist
+by `existsUnique_map_eq_of_isWanderingOpen`. As there, sections are elements of their images under a
+functor `F` to types for which `𝒪_X` becomes a sheaf of types. -/
 theorem appLE_eq_of_forall_map_eq (hX : TopCat.Presheaf.IsSheaf (X.presheaf ⋙ F))
     (he : ⇑φ.base = e) (hW : (W : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V)
     (hφW : W ≤ (Opens.map φ.base).obj W) {f g : ℤ → F.obj (X.presheaf.obj (op W))}
