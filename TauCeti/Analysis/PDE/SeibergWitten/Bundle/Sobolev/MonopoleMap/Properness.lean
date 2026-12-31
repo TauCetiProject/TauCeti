@@ -271,9 +271,11 @@ theorem eventually_forall_solutionOrbits_mem
   exact (hU.preimage continuous_subtypeVal).mem_nhds (h β hβ)
 
 include hom in
-/-- **Open conditions on the solutions are open conditions on the perturbation.** Let `S` be a
-gauge-invariant set of smooth configurations which is open in the `H^r` topology. Then the
-parameters `l` for which `S` contains all solutions with perturbation `η l` form an open set. -/
+/-- **Open conditions on the solutions are open conditions on the perturbation.** Let the self-dual
+parts `(η l)⁺` of the perturbations depend continuously on `l` in `H^t`, with `2 < t`, and let `S`
+be a gauge-invariant set of smooth configurations which is open in the `H^r` topology, with
+`r < t + 1`. Then the parameters `l` for which `S` contains all solutions with perturbation `η l`
+form an open set. -/
 theorem isOpen_setOf_forall_isSolution_mem
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (ht : 2 < t) (hr : r < t + 1)
     {η : Λ → SmoothForm I₀ X ℝ 2} (hη : Continuous fun l ↦ P₃.ofContMDiffSection t
