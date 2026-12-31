@@ -28,14 +28,23 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
 /-- Pointwise Fréchet derivatives vary continuously in the weak Whitney topology. -/
 theorem continuous_fderiv_apply (hn : 1 ≤ n) (x : E) (v : E) :
     Continuous (fun f : C^n⟮𝓘(𝕜, E), E; 𝓘(𝕜, F), F⟯ ↦ fderiv 𝕜 f x v) := by
-  rw [manifoldWeakWhitneyTopology_self]
+  let z : (extChartAt 𝓘(𝕜, E) x).target := ⟨x, mem_extChartAt_target x⟩
   let w : Fin 1 → E := fun _ ↦ v
-  have h := (continuous_eval_const w).comp ((continuous_eval_const x).comp
-    (continuous_iteratedFDerivContinuousMap (𝕜 := 𝕜) (F := F) (n := n) 1 hn))
-  -- A first iterated derivative at the singleton vector `w` is the Fréchet derivative at `v`.
+  have h := (continuous_eval_const w).comp ((continuous_eval_const z).comp
+    (ContMDiffMap.continuous_chartIteratedFDeriv (I := 𝓘(𝕜, E)) (F := F) (n := n)
+      x 1 hn))
   convert h using 1
   ext f
-  simp only [Function.comp_apply, iteratedFDerivContinuousMap_apply]
-  simpa only [w] using (iteratedFDeriv_one_apply w).symm
+  simp only [Function.comp_apply]
+  -- Identify the model-space chart derivative with the global iterated derivative.
+  change fderiv 𝕜 f x v = (f.chartIteratedFDeriv x 1 _ z) w
+  have hz := ContMDiffMap.chartIteratedFDeriv_self_apply f x 1 hn z
+  have hv := congrArg (fun A : (E [×1]→L[𝕜] F) ↦ A w) hz
+  calc
+    fderiv 𝕜 f x v = iteratedFDeriv 𝕜 1 f x w := (iteratedFDeriv_one_apply w).symm
+    _ = (f.iteratedFDerivContinuousMap 1 _ (z : E)) w :=
+      congrArg (fun A : (E [×1]→L[𝕜] F) ↦ A w)
+        (ContMDiffMap.iteratedFDerivContinuousMap_apply f 1 _ (z : E)).symm
+    _ = (f.chartIteratedFDeriv x 1 _ z) w := hv.symm
 
 end ContMDiffMap

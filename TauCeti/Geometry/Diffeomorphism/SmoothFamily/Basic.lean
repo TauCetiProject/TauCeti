@@ -123,16 +123,16 @@ variable [LocallyCompactSpace E]
 
 namespace SmoothFamily
 
-/-- The topology on smooth families induced by the joint weak Whitney topology on adjoints. -/
 omit [CompactSpace M] [LocallyCompactSpace E] in
+/-- The topology on smooth families induced by the joint weak Whitney topology on adjoints. -/
 @[instance_reducible]
 noncomputable def jointWeakWhitneyTopology :
     TopologicalSpace (SmoothFamily (I := I) (I' := I') (J := J) (P := P) (M := M) (N := N)
       (n := n)) :=
   .induced adjoint ContMDiffMap.manifoldWeakWhitneyTopology
 
-/-- The joint weak Whitney topology is induced by the adjoint. -/
 omit [CompactSpace M] [LocallyCompactSpace E] in
+/-- The joint weak Whitney topology is induced by the adjoint. -/
 theorem isInducing_adjoint :
     @IsInducing (SmoothFamily (I := I) (I' := I') (J := J) (P := P) (M := M) (N := N) (n := n))
       C^n⟮I'.prod I, P × M; J, N⟯ jointWeakWhitneyTopology
@@ -141,17 +141,17 @@ theorem isInducing_adjoint :
   -- This is the defining induced topology.
   rfl
 
+omit [LocallyCompactSpace E] in
 /-- The topology on smooth families induced by compact-open convergence in the diffeomorphism
 space. -/
-omit [LocallyCompactSpace E] in
 @[instance_reducible]
 noncomputable def compactOpenTopology :
     TopologicalSpace (SmoothFamily (I := I) (I' := I') (J := J) (P := P) (M := M) (N := N)
       (n := n)) :=
   .induced ofSmoothFamily ContinuousMap.compactOpen
 
-/-- The compact-open topology is induced by `ofSmoothFamily`. -/
 omit [LocallyCompactSpace E] in
+/-- The compact-open topology is induced by `ofSmoothFamily`. -/
 theorem isInducing_ofSmoothFamily :
     @IsInducing (SmoothFamily (I := I) (I' := I') (J := J) (P := P) (M := M) (N := N) (n := n))
       C(P, M ≃ₘ^n⟮I, J⟯ N) compactOpenTopology ContinuousMap.compactOpen ofSmoothFamily := by
