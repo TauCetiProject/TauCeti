@@ -46,7 +46,7 @@ theorem isCommutingSquare_quotientShift_of_ne_zero {K : Type*} [Field K] {δ : K
   simp only [Ring.inverse_eq_inv] at h₀ h₁ h₂
   have hτ (a b) : τ (a * b) = τ (b * a) := by
     simp only [τ, LinearMap.smul_apply, LinearMap.quotientTrace_mul_comm _ _ a b]
-  refine Subalgebra.IsCommutingSquare.symm h₀ h₁ h₂ hτ hS ?_
+  refine Subalgebra.IsCommutingSquare.symm h₀ hτ hS ?_
   refine (Subalgebra.isCommutingSquare_iff_forall_mem h₀ h₂ hS).mpr ?_
   intro z hz
   rw [← Subalgebra.traceExpectation_traceExpectation_of_le h₀ h₁ hA z]
