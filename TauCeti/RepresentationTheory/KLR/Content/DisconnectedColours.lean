@@ -353,13 +353,14 @@ sequences `i` of content `β` and `j` of content `ν`, to the diagonal matrix un
 theorem contentMatrixAlgEquiv_compress_e
     (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u})
     {i : Fin n → I} {j : Fin m → I} (hi : content i = β) (hj : content j = ν) :
-    contentMatrixAlgEquiv P h hβ ω hω hprod
+    contentMatrixAlgEquiv P h (hi ▸ Sym.degree_content i) ω hω hprod
         ((isIdempotentElem_contentIdempotent (β + ν)).compress
           (e (Fin.append i j ∘ u.val.symm))) =
       Matrix.single u u ((isIdempotentElem_contentIdempotent β).compress (e i) ⊗ₜ[k]
         (isIdempotentElem_contentIdempotent ν).compress (e j)) := by
   have hdisj := A.disjoint_of_cartan_eq_zero h
-  refine (contentMatrixAlgEquiv_apply_eq_iff P h hβ ω hω hprod _ _).mpr fun v ↦ ?_
+  refine (contentMatrixAlgEquiv_apply_eq_iff P h (hi ▸ Sym.degree_content i) ω hω hprod
+    _ _).mpr fun v ↦ ?_
   have hval {q : Fin (n + m) → I} (hq : content q = β + ν) :
       ((isIdempotentElem_contentIdempotent (P := P) (β + ν)).compress (e q)).val = e q := by
     simp [hq]

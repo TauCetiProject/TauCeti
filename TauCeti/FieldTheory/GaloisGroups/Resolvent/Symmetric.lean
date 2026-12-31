@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Substitution
 
 import Mathlib.Algebra.Polynomial.Eval.Coeff
 import Mathlib.Algebra.Polynomial.Lifts
-import TauCeti.RingTheory.MvPolynomial.PermInvariant.Basic
+import TauCeti.Algebra.MvPolynomial.Rename
 
 /-!
 # Symmetric descent for the universal resolvent
@@ -128,10 +128,10 @@ theorem mem_renameOrbit (Φ Ψ : MvPolynomial σ R) :
 index of its stabilizer. -/
 theorem card_renameOrbit (Φ : MvPolynomial σ R) :
     (renameOrbit Φ).card = (renameStabilizer Φ).index := by
-  let := renameMulAction σ R
+  let := renameMulSemiringAction σ R
   have hs : MulAction.stabilizer (Equiv.Perm σ) Φ = renameStabilizer Φ := by
     ext w
-    simp only [MulAction.mem_stabilizer_iff, renameMulAction_smul, mem_renameStabilizer]
+    simp only [MulAction.mem_stabilizer_iff, renameMulSemiringAction_smul, mem_renameStabilizer]
   rw [← hs, MulAction.index_stabilizer, ← Set.ncard_coe_finset]
   apply congrArg Set.ncard
   ext Ψ

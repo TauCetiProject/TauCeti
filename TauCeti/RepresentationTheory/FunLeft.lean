@@ -11,7 +11,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Stabilizer
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Algebra.Module.BigOperators
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Extension
+import TauCeti.RepresentationTheory.OfMulAction.Stabilizer
 import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
@@ -234,9 +234,9 @@ theorem map_proj_invariants_funLeft (x : X) :
   refine ⟨?_, fun hw ↦ ?_⟩
   · rintro ⟨φ, hφ, rfl⟩
     exact mem_invariants_comp_subtype_iff.2 (stabilizer_le_stabilizer_apply ρ hφ x)
-  let : MulAction G A := MulAction.compHom A ρ
-  obtain ⟨φ, hx, hφ, _⟩ := MulAction.exists_equivariant_of_stabilizer x w 0
-    (mem_invariants_comp_subtype_iff.1 hw) (fun g ↦ map_zero (ρ g))
+  have h := mem_invariants_comp_subtype_iff.mp hw
+  obtain ⟨φ, hx, hφ, _⟩ := ρ.exists_equivariant_of_stabilizer x w
+    (fun _ hg ↦ mem_stabilizer.mp (h hg))
   exact ⟨φ, (mem_invariants_funLeft_iff ρ).2 hφ, hx⟩
 
 /-- **The cutoff average is a projection onto the invariants.** Its values are invariant

@@ -34,6 +34,7 @@ discarding `X a` and renaming back.
 
 ## Main definitions
 
+* `MvPolynomial.renameMulSemiringAction σ R`: permutations act by renaming variables.
 * `TauCeti.renameRingHomInvPair`: variable renaming and its inverse form a `RingHomInvPair`.
 * `TauCeti.renameRingHomInvPairSymm`: the same inverse pair in the reverse direction.
 
@@ -98,7 +99,27 @@ theorem IsRegular.rename_equiv {σ τ R : Type*} [CommSemiring R]
 
 namespace MvPolynomial
 
+/-- The permutation action on polynomials that renames the variables and fixes the coefficients.
+Install this action locally to distinguish it from actions on the coefficients. -/
+@[instance_reducible]
+noncomputable def renameMulSemiringAction (σ R : Type*) [CommSemiring R] :
+    MulSemiringAction (Equiv.Perm σ) (MvPolynomial σ R) where
+  smul w p := rename (⇑w) p
+  one_smul := rename_id_apply
+  mul_smul a b p := (rename_rename (⇑b) (⇑a) p).symm
+  smul_zero w := map_zero (rename (R := R) w)
+  smul_add w := map_add (rename (R := R) w)
+  smul_one w := map_one (rename (R := R) w)
+  smul_mul w := map_mul (rename (R := R) w)
+
 variable {R σ τ : Type*} [CommSemiring R]
+
+/-- In the variable action, a permutation acts by renaming. -/
+@[simp]
+theorem renameMulSemiringAction_smul (w : Equiv.Perm σ) (p : MvPolynomial σ R) :
+    letI := renameMulSemiringAction σ R
+    w • p = rename w p :=
+  (rfl)
 
 /-- A monomial whose exponents of `xᵢ` and `xⱼ` agree is fixed by their transposition. -/
 @[simp]

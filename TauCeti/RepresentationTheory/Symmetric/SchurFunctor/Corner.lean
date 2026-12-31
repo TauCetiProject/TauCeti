@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.WeightIdempotent
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Hecke
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
-import TauCeti.Data.Sym.Basic
 
 /-!
 # The multilinear corner of the Schur algebra is the group algebra
@@ -93,10 +92,10 @@ end Words
 the content of `w`. For the word `0, 1, …, n - 1` in `d ≥ n` letters this is the weight idempotent
 of `(1ⁿ, 0^{d - n})`. -/
 noncomputable def multilinearIdempotent : SchurAlgebra R ι n :=
-  weightIdempotent R ι n (∑ t, Finsupp.single (w t) 1)
+  weightIdempotent R ι n (Sym.content w)
 
 theorem multilinearIdempotent_def :
-    multilinearIdempotent R w = weightIdempotent R ι n (∑ t, Finsupp.single (w t) 1) :=
+    multilinearIdempotent R w = weightIdempotent R ι n (Sym.content w) :=
   (rfl)
 
 /-- The multilinear idempotent is idempotent. -/
@@ -113,13 +112,11 @@ theorem corner_val_apply_homogeneousWordMonomial_eq_zero
       ∃ σ : Equiv.Perm (Fin n), w ∘ σ = J)) :
     f.val (homogeneousWordMonomial R ι I J) = 0 := by
   have he := isIdempotentElem_multilinearIdempotent R w
-  simp only [← Sym.sum_single_eq_sum_single_iff_exists_perm] at h
+  simp only [← Sym.sum_single_eq_sum_single_iff_exists_perm, ← Sym.content_def] at h
   rcases not_and_or.1 h with h | h
-  · have key := weightIdempotent_mul_apply_homogeneousWordMonomial
-      (∑ t, Finsupp.single (w t) 1) f.val I J
+  · have key := weightIdempotent_mul_apply_homogeneousWordMonomial (Sym.content w) f.val I J
     rwa [← multilinearIdempotent_def, he.mul_corner_val, ite_eq_right (Ne.symm h)] at key
-  · have key := mul_weightIdempotent_apply_homogeneousWordMonomial
-      (∑ t, Finsupp.single (w t) 1) f.val I J
+  · have key := mul_weightIdempotent_apply_homogeneousWordMonomial (Sym.content w) f.val I J
     rwa [← multilinearIdempotent_def, he.corner_val_mul, ite_eq_right (Ne.symm h)] at key
 
 variable {R w} in
@@ -163,7 +160,7 @@ theorem multilinearIdempotent_mul_letterPerm (π : Equiv.Perm (Fin n)) :
   rw [multilinearIdempotent_def, weightIdempotent_mul_apply_homogeneousWordMonomial,
     ite_eq_left_iff, letterPerm_apply_homogeneousWordMonomial]
   exact fun h ↦ (ite_eq_right fun ⟨σ, hI, _⟩ ↦
-    h (Sym.sum_single_eq_sum_single_iff_exists_perm.2 ⟨_, hI⟩).symm).symm
+    h (Sym.content_eq_content_iff.mpr ⟨_, hI.symm⟩)).symm
 
 /-- The multilinear idempotent is a right unit for the elements `ξ_π`. -/
 @[simp]
@@ -174,7 +171,7 @@ theorem letterPerm_mul_multilinearIdempotent (π : Equiv.Perm (Fin n)) :
   rw [multilinearIdempotent_def, mul_weightIdempotent_apply_homogeneousWordMonomial,
     ite_eq_left_iff, letterPerm_apply_homogeneousWordMonomial]
   exact fun h ↦ (ite_eq_right fun ⟨σ, _, hJ⟩ ↦
-    h (Sym.sum_single_eq_sum_single_iff_exists_perm.2 ⟨_, hJ⟩).symm).symm
+    h (Sym.content_eq_content_iff.mpr ⟨_, hJ.symm⟩)).symm
 
 /-- The compression of `ξ_π` to the corner is `ξ_π` itself. -/
 private theorem val_compress_letterPerm (π : Equiv.Perm (Fin n)) :

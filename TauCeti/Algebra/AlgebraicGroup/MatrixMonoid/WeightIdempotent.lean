@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.Diagonal
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.WordMonomial
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
+public import TauCeti.Data.Sym.Content
 import TauCeti.Data.Finsupp.MapDomain
 
 /-!
@@ -167,8 +168,8 @@ of content `α`, and `0` on every other word monomial. -/
 @[simp]
 theorem weightIdempotent_apply_homogeneousWordMonomial (α : ι →₀ ℕ) (I J : Fin d → ι) :
     weightIdempotent R ι d α (homogeneousWordMonomial R ι I J) =
-      if I = J ∧ ∑ t, Finsupp.single (I t) 1 = α then 1 else 0 := by
-  rw [homogeneousWordMonomial_eq_basis, weightIdempotent_apply_basis]
+      if I = J ∧ Sym.content I = α then 1 else 0 := by
+  rw [homogeneousWordMonomial_eq_basis, weightIdempotent_apply_basis, Sym.content_def]
   refine if_congr ?_ rfl rfl
   dsimp only
   constructor
@@ -186,7 +187,7 @@ theorem weightIdempotent_apply_homogeneousWordMonomial (α : ι →₀ ℕ) (I J
 theorem weightIdempotent_mul_apply_homogeneousWordMonomial (α : ι →₀ ℕ) (f : SchurAlgebra R ι d)
     (I J : Fin d → ι) :
     (weightIdempotent R ι d α * f) (homogeneousWordMonomial R ι I J) =
-      if ∑ t, Finsupp.single (I t) 1 = α then f (homogeneousWordMonomial R ι I J) else 0 := by
+      if Sym.content I = α then f (homogeneousWordMonomial R ι I J) else 0 := by
   rw [mul_apply_homogeneousWordMonomial, Finset.sum_eq_single I]
   · simp
   · intro K _ hK
@@ -198,7 +199,7 @@ theorem weightIdempotent_mul_apply_homogeneousWordMonomial (α : ι →₀ ℕ) 
 theorem mul_weightIdempotent_apply_homogeneousWordMonomial (α : ι →₀ ℕ) (f : SchurAlgebra R ι d)
     (I J : Fin d → ι) :
     (f * weightIdempotent R ι d α) (homogeneousWordMonomial R ι I J) =
-      if ∑ t, Finsupp.single (J t) 1 = α then f (homogeneousWordMonomial R ι I J) else 0 := by
+      if Sym.content J = α then f (homogeneousWordMonomial R ι I J) else 0 := by
   rw [mul_apply_homogeneousWordMonomial, Finset.sum_eq_single J]
   · simp
   · intro K _ hK

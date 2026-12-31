@@ -15,10 +15,15 @@ import TauCeti.RingTheory.Idempotents.Projective
 /-!
 # Schur weight projectives as Young subgroup invariants
 
-A weight idempotent projects tensor space onto the words with prescribed letter counts.
-Those words form a single orbit under place permutations. Thus a map in the corresponding
-left ideal of the Schur algebra is determined by one column, and the possible columns
-are exactly the tensors fixed by the stabilizer of its word.
+In tensor degree `n`, a weight idempotent projects onto the span of the basis words
+with the prescribed letter counts. If the counts sum to `n`, these words form a single
+orbit under place permutations. Thus a map in the corresponding left ideal of the Schur
+algebra is determined by one column, and the possible columns are exactly the tensors
+fixed by the stabilizer of its word. For any other total the projection is zero.
+
+The Schur action commutes with place permutations, so the tensors fixed by any
+subgroup form a Schur submodule `SchurAlgebra.permInvariants`. Taking the subgroup
+permuting equal letters gives `SchurAlgebra.youngInvariants`.
 
 We use Green's comparison with the tensor centralizer
 (`SchurAlgebra.equivTensorCentralizer`) and the diagonal coefficient description of
@@ -36,7 +41,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-open MatrixMonoid _root_.MulAction TensorWord
+open _root_.MulAction TensorWord
 open Sym (content existsUnique_monotone_content)
 open PiTensorProduct (reindexRepresentation_piTensorProduct_apply)
 
@@ -64,12 +69,12 @@ theorem equivTensorCentralizer_weightIdempotent_apply (α : ι →₀ ℕ) (J : 
     (Φ (weightIdempotent R ι n α)).val (B J) = if content J = α then B J else 0 := by
   apply (B).repr.injective
   ext I
-  rw [repr_equivTensorCentralizer_apply, homogeneousWordMonomial_eq_basis,
-    weightIdempotent_apply_basis]
-  simp only [wordPairCount_eq_mapDomain_diag_iff]
+  rw [repr_equivTensorCentralizer_apply, weightIdempotent_apply_homogeneousWordMonomial]
   by_cases h : content J = α
-  · simp only [h, and_true, ite_eq_left, Basis.repr_self_apply, @eq_comm _ I]
-  · simp [h]
+  · rw [ite_eq_left h, Basis.repr_self_apply]
+    grind
+  · rw [ite_eq_right h, map_zero, zero_apply]
+    grind
 
 /-- The weight projection on pure tensors of basis vectors, in simp normal form. -/
 @[simp]
@@ -79,37 +84,62 @@ theorem equivTensorCentralizer_weightIdempotent_tprod (α : ι →₀ ℕ) (J : 
   simpa only [Basis.piTensorProduct_apply] using
     equivTensorCentralizer_weightIdempotent_apply b α J
 
-/-- Tensors fixed by all place permutations preserving the word, as a left Schur
-submodule. For the sorted word these permutations form the block Young subgroup. -/
-def youngInvariants (I : Fin n → ι) :
+/-- The left Schur submodule of tensors fixed by a subgroup of place permutations. -/
+def permInvariants (H : Subgroup (Equiv.Perm (Fin n))) :
     letI := tensorModule n b
     Submodule S T := by
   letI := tensorModule n b
   exact {
-    carrier := {v | ∀ σ ∈ stabilizer (Equiv.Perm (Fin n)) I, ρ σ v = v}
+    carrier := {v | ∀ σ ∈ H, ρ σ v = v}
     zero_mem' := fun _ _ ↦ map_zero _
     add_mem' := fun hx hy σ hσ ↦ by rw [map_add, hx σ hσ, hy σ hσ]
     smul_mem' := fun a v hv σ hσ ↦ by
       rw [tensorModule_smul b a v, ← equivTensorCentralizer_reindexRepresentation_apply, hv σ hσ] }
+
+/-- A tensor is invariant precisely when every permutation in the subgroup fixes it. -/
+@[simp]
+theorem mem_permInvariants_iff (H : Subgroup (Equiv.Perm (Fin n))) (v : T) :
+    letI := tensorModule n b
+    v ∈ permInvariants b H ↔ ∀ σ ∈ H, ρ σ v = v :=
+  (Iff.rfl)
+
+/-- Tensors fixed by all place permutations preserving the word, as a left Schur
+submodule. For the sorted word these permutations form the block Young subgroup. -/
+def youngInvariants (I : Fin n → ι) :
+    letI := tensorModule n b
+    Submodule S T :=
+  permInvariants b (fiberSubgroup I)
+
+/-- The Young invariants are the invariants of the subgroup permuting equal letters. -/
+theorem youngInvariants_def (I : Fin n → ι) :
+    letI := tensorModule n b
+    youngInvariants b I = permInvariants b (fiberSubgroup I) :=
+  (rfl)
 
 /-- Membership is pointwise invariance under the permutations of equal letters. -/
 @[simp]
 theorem mem_youngInvariants_iff (I : Fin n → ι) (v : T) :
     letI := tensorModule n b
     v ∈ youngInvariants b I ↔ ∀ σ ∈ fiberSubgroup I, ρ σ v = v := by
-  rw [← stabilizer_eq_fiberSubgroup]
-  rfl
+  rw [youngInvariants_def, mem_permInvariants_iff]
+
+/-- A word's basis tensor is fixed by its Young subgroup. -/
+theorem basis_mem_youngInvariants (I : Fin n → ι) :
+    letI := tensorModule n b
+    B I ∈ youngInvariants b I := by
+  rw [mem_youngInvariants_iff, ← stabilizer_eq_fiberSubgroup]
+  intro σ hσ
+  rw [reindexRepresentation_piTensorProduct_apply, mem_stabilizer_iff.mp hσ]
+
+/-- The pure tensor indexed by a word belongs to its Young invariants. -/
+@[simp high] -- Recognize the pure tensor before `mem_youngInvariants_iff` expands membership.
+theorem tprod_mem_youngInvariants (I : Fin n → ι) :
+    letI := tensorModule n b
+    (⨂ₜ[R] i, b (I i)) ∈ youngInvariants b I := by
+  simpa only [Basis.piTensorProduct_apply] using basis_mem_youngInvariants b I
 
 local notation "e[" I "]" => weightIdempotent R ι n (content I)
 local notation "Q[" I "]" => (Ideal.span {e[I]} : Ideal S)
-
-private theorem eval_mem (I : Fin n → ι) (a : S) :
-    letI := tensorModule n b
-    (Φ a).val (B I) ∈ youngInvariants b I := by
-  rw [mem_youngInvariants_iff, ← stabilizer_eq_fiberSubgroup]
-  intro σ hσ
-  rw [← equivTensorCentralizer_reindexRepresentation_apply,
-    reindexRepresentation_piTensorProduct_apply, mem_stabilizer_iff.mp hσ]
 
 /-- Evaluation at a word, restricted to the left ideal cut out by its weight. -/
 private noncomputable def weightEvaluation (I : Fin n → ι) :
@@ -118,8 +148,8 @@ private noncomputable def weightEvaluation (I : Fin n → ι) :
   letI := tensorModule n b
   refine (LinearMap.toSpanSingleton S T (B I)).restrict ?_
   intro a _
-  rw [LinearMap.toSpanSingleton_apply, tensorModule_smul]
-  exact eval_mem b I a
+  rw [LinearMap.toSpanSingleton_apply]
+  exact (youngInvariants b I).smul_mem a (basis_mem_youngInvariants b I)
 
 /-- The underlying tensor is the column indexed by the chosen word. -/
 private theorem coe_weightEvaluation_apply (I : Fin n → ι) (a : Q[I]) :
@@ -127,6 +157,11 @@ private theorem coe_weightEvaluation_apply (I : Fin n → ι) (a : Q[I]) :
     (weightEvaluation b I a : T) = (Φ a.val).val (B I) := by
   simp only [weightEvaluation, LinearMap.coe_restrict_apply, LinearMap.toSpanSingleton_apply,
     tensorModule_smul]
+
+private theorem coe_weightEvaluation_spanSingletonGenerator (I : Fin n → ι) :
+    letI := tensorModule n b
+    (weightEvaluation b I (spanSingletonGenerator e[I]) : T) = B I := by
+  simp [coe_weightEvaluation_apply]
 
 private theorem weightEvaluation_injective (I : Fin n → ι) :
     letI := tensorModule n b
@@ -164,10 +199,9 @@ private theorem weightEvaluation_bijective (I : Fin n → ι) :
   have hmem : f ∈ Subalgebra.centralizer R (Set.range (ρ).asAlgebraHom) :=
     (ρ).mem_centralizer_range_asAlgebraHom_iff.mpr hc
   let a := (Φ).symm ⟨f, hmem⟩
-  have hgen : (weightEvaluation b I (spanSingletonGenerator e[I]) : T) = B I := by
-    simp [coe_weightEvaluation_apply]
   refine ⟨a • spanSingletonGenerator e[I], Subtype.ext ?_⟩
-  rw [map_smul, Submodule.coe_smul_of_tower, hgen, tensorModule_smul]
+  rw [map_smul, Submodule.coe_smul_of_tower, coe_weightEvaluation_spanSingletonGenerator,
+    tensorModule_smul]
   simp only [a, AlgEquiv.apply_symm_apply, hf]
 
 /-- Evaluation identifies the weight projective with the tensors invariant under its
@@ -185,6 +219,15 @@ theorem coe_weightProjectiveEquivYoungInvariants_apply (I : Fin n → ι) (a : Q
     (weightProjectiveEquivYoungInvariants b I a : T) = (Φ a.val).val (B I) := by
   simp only [weightProjectiveEquivYoungInvariants, LinearEquiv.ofBijective_apply,
     coe_weightEvaluation_apply]
+
+/-- The weight idempotent itself maps to the basis tensor of the chosen word. -/
+@[simp]
+theorem weightProjectiveEquivYoungInvariants_spanSingletonGenerator (I : Fin n → ι) :
+    letI := tensorModule n b
+    weightProjectiveEquivYoungInvariants b I (spanSingletonGenerator e[I]) =
+      ⟨B I, basis_mem_youngInvariants b I⟩ := by
+  rw [weightProjectiveEquivYoungInvariants, LinearEquiv.ofBijective_apply]
+  exact Subtype.ext (coe_weightEvaluation_spanSingletonGenerator b I)
 
 /-- The Young subgroup invariants form a projective left Schur module. -/
 theorem projective_youngInvariants (I : Fin n → ι) :
@@ -213,12 +256,12 @@ noncomputable def youngInvariantsHomEquiv (I : Fin n → ι) :
 theorem coe_youngInvariantsHomEquiv_apply (I : Fin n → ι) :
     letI := tensorModule n b
     ∀ f : youngInvariants b I →ₗ[S] N,
-      (youngInvariantsHomEquiv b I f : N) =
-        f (weightProjectiveEquivYoungInvariants b I (spanSingletonGenerator e[I])) := by
+      (youngInvariantsHomEquiv b I f : N) = f ⟨B I, basis_mem_youngInvariants b I⟩ := by
   intro f
   rw [youngInvariantsHomEquiv, LinearEquiv.trans_apply,
     IsIdempotentElem.coe_spanSingletonHomEquivSMulTop_apply,
-    LinearEquiv.congrLeft_apply_apply, LinearEquiv.symm_symm]
+    LinearEquiv.congrLeft_apply_apply, LinearEquiv.symm_symm,
+    weightProjectiveEquivYoungInvariants_spanSingletonGenerator]
 
 /-- A weight vector determines the map on every column of the weight projective. -/
 @[simp]

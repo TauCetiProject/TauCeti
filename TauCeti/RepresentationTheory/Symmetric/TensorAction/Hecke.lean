@@ -389,6 +389,7 @@ noncomputable abbrev tensorModule (b : Module.Basis ι R M) :
   Module.compHom _ (tensorAction R n b).toRingHom
 
 /-- The Schur scalar action is evaluation of the corresponding centralizer operator. -/
+@[simp]
 theorem tensorModule_smul (b : Module.Basis ι R M) (a : SchurAlgebra R ι n)
     (v : ⨂[R] _ : Fin n, M) :
     letI := tensorModule n b

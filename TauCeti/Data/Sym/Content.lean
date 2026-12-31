@@ -118,13 +118,10 @@ theorem content_eq_single_iff (i : Fin n → I) (c : I) :
   exact content_const c
 
 /-- The initial block of a constant word counts the same letter with its own length. -/
-theorem content_castAdd_eq_single (c : I) (m p : ℕ)
-    (j : Fin ((Finsupp.single c m).degree + (Finsupp.single c p).degree) → I)
-    (hj : content j = Finsupp.single c m + Finsupp.single c p) :
-    content (fun r : Fin (Finsupp.single c m).degree ↦ j (Fin.castAdd _ r)) =
-      Finsupp.single c m := by
-  rw [← Finsupp.single_add] at hj
-  simp only [apply_eq_of_content_eq_single hj, content_const, Finsupp.degree_single]
+theorem content_castAdd_eq_single {p q N : ℕ} {c : I} {j : Fin (p + q) → I}
+    (hj : content j = Finsupp.single c N) :
+    content (fun r : Fin p ↦ j (Fin.castAdd q r)) = Finsupp.single c p := by
+  simp only [apply_eq_of_content_eq_single hj, content_const]
 
 /-! ### Concatenation and blocks -/
 

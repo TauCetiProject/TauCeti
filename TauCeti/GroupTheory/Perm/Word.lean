@@ -26,19 +26,23 @@ namespace TauCeti.TensorWord
 scoped instance mulAction (ι κ : Type*) : MulAction (Equiv.Perm ι) (ι → κ) :=
   arrowAction
 
+/-- A place permutation reindexes a word by the inverse permutation. -/
+theorem smul_eq_comp {ι κ : Type*} (σ : Equiv.Perm ι) (I : ι → κ) :
+    σ • I = I ∘ ⇑σ⁻¹ := by
+  simpa only [Equiv.Perm.smul_def] using arrowAction_smul_eq_comp σ I
+
 /-- The letter at a given place of a permuted word. -/
 @[simp]
 theorem smul_apply {ι κ : Type*} (σ : Equiv.Perm ι) (I : ι → κ) (t : ι) :
     (σ • I) t = I (σ.symm t) := by
-  simpa only [Equiv.Perm.smul_def, Equiv.Perm.inv_def] using
-    arrowAction_smul_apply σ I t
+  rw [smul_eq_comp, Equiv.Perm.inv_def, Function.comp_apply]
 
 /-- The stabilizer permutes the positions of each letter independently. -/
 theorem stabilizer_eq_fiberSubgroup {α ι : Type*} (I : α → ι) :
     MulAction.stabilizer (Equiv.Perm α) I = fiberSubgroup I := by
   ext σ
-  rw [MulAction.mem_stabilizer_iff, ← comp_symm_eq_self_iff_mem_fiberSubgroup]
-  simp only [funext_iff, smul_apply, Function.comp_apply]
+  rw [MulAction.mem_stabilizer_iff, smul_eq_comp, Equiv.Perm.inv_def,
+    comp_symm_eq_self_iff_mem_fiberSubgroup]
 
 /-- Two words have equal content exactly when one is a place permutation of the other. -/
 theorem content_eq_iff_mem_orbit {ι : Type*} {n : ℕ} {I J : Fin n → ι} :

@@ -30,7 +30,7 @@ equal strand counts and contents. No flatness or projectivity of induction is re
 
 public section
 
-open Sym (content content_castAdd_eq_single)
+open Sym (content)
 
 noncomputable section
 
@@ -135,14 +135,14 @@ def gradedColorInductionCompIso :
           ((add_assoc β (Finsupp.single i m) (Finsupp.single i l)).trans
             (congrArg (β + ·) (Finsupp.single_add i m l).symm)).symm :=
   gradedInductionCompIso P Λ β (Finsupp.single i m) (Finsupp.single i l)
-    (Finsupp.single_add i m l).symm (content_castAdd_eq_single i m l)
+    (Finsupp.single_add i m l).symm (content_castAdd_eq_single_of_add_single i m l)
 
 /-- The same-colour transitivity comparison is the specialization of block transitivity;
 no condition on colour sequences needs to be supplied. -/
 theorem gradedColorInductionCompIso_def :
     gradedColorInductionCompIso.{u₁, u₂, v} P Λ β i m l =
       gradedInductionCompIso P Λ β (Finsupp.single i m) (Finsupp.single i l)
-        (Finsupp.single_add i m l).symm (content_castAdd_eq_single i m l) :=
+        (Finsupp.single_add i m l).symm (content_castAdd_eq_single_of_add_single i m l) :=
   (rfl)
 
 /-- Same-colour block transitivity with the final content transport cancelled. -/

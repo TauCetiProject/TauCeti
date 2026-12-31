@@ -58,7 +58,7 @@ Everything holds over every commutative coefficient ring and for all parameters.
 
 public section
 
-open Sym (content content_castAdd_eq_single)
+open Sym (content)
 
 noncomputable section
 
@@ -71,6 +71,16 @@ namespace CyclotomicQuiverHeckeAlgebra
 open QuiverHeckeAlgebra GradedModuleCat
 
 universe v
+
+/-- In the transitivity comparison for two blocks of the same colour, every sequence
+of the combined content has the prescribed content in its initial block. -/
+theorem content_castAdd_eq_single_of_add_single {I : Type*} (c : I) (m p : ℕ)
+    (j : Fin ((Finsupp.single c m).degree + (Finsupp.single c p).degree) → I)
+    (hj : content j = Finsupp.single c m + Finsupp.single c p) :
+    content (fun r : Fin (Finsupp.single c m).degree ↦ j (Fin.castAdd _ r)) =
+      Finsupp.single c m := by
+  rw [← Finsupp.single_add] at hj
+  simpa only [Finsupp.degree_single] using Sym.content_castAdd_eq_single hj
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ)
@@ -447,7 +457,7 @@ def gradedColorRestrictionCompIso :
         eqToIso (congrArg shiftFunctor (A.symmetrizer_mul_add_symmetrizer_mul Λ β i m))) ≪≫
     Functor.isoWhiskerRight
       (gradedRestrictionCompIso P Λ β (Finsupp.single i m) (Finsupp.single i 1)
-        (Finsupp.single_add i m 1).symm (content_castAdd_eq_single i m 1)) _
+        (Finsupp.single_add i m 1).symm (content_castAdd_eq_single_of_add_single i m 1)) _
 
 /-- `gradedColorRestrictionCompIso` is assembled from the shift comparisons
 `contentCastShiftIso` and `gradedRestrictionShiftIso`, the additivity of shifts, and the
@@ -477,7 +487,7 @@ theorem gradedColorRestrictionCompIso_def :
             eqToIso (congrArg shiftFunctor (A.symmetrizer_mul_add_symmetrizer_mul Λ β i m))) ≪≫
         Functor.isoWhiskerRight
           (gradedRestrictionCompIso P Λ β (Finsupp.single i m) (Finsupp.single i 1)
-            (Finsupp.single_add i m 1).symm (content_castAdd_eq_single i m 1)) _ :=
+            (Finsupp.single_add i m 1).symm (content_castAdd_eq_single_of_add_single i m 1)) _ :=
   (rfl)
 
 end Color
