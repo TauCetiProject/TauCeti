@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Tilted
 
+import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.MeasureTheory.Integral.Exp.StrongConvex
 
@@ -25,7 +28,9 @@ when `exp (-V)` is not integrable (`TauCeti.gibbsMeasure_of_not_integrable`), an
 continuous with respect to `volume` (`TauCeti.gibbsMeasure_absolutelyContinuous`). Measures of
 sets, integrals, integrability and the Radon-Nikodym derivative against the Gibbs law are given by
 the density `exp (-V) / Z` (`TauCeti.gibbsMeasure_apply`, `TauCeti.integral_gibbsMeasure`,
-`TauCeti.integrable_gibbsMeasure_iff`, `TauCeti.rnDeriv_gibbsMeasure`).
+`TauCeti.integrable_gibbsMeasure_iff`, `TauCeti.rnDeriv_gibbsMeasure`). On a normed space, the
+density has derivative `-(exp (-V) / Z) • DV` wherever `V` is differentiable
+(`TauCeti.hasFDerivAt_gibbsDensity`).
 
 On a finite-dimensional real inner product space with an additive Haar measure as `volume`, the
 Gibbs law of an `m`-strongly convex potential with `m > 0`, a strongly log-concave law, is a
@@ -117,6 +122,24 @@ theorem integrable_gibbsMeasure_iff (hV : Integrable fun x ↦ Real.exp (-V x)) 
 end integral
 
 end MeasureSpace
+
+section Deriv
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasureSpace E] {V : E → ℝ}
+
+/-- The density `exp (-V) / ∫ exp (-V)` of the Gibbs law of `V` (`TauCeti.integral_gibbsMeasure`)
+has derivative `-(exp (-V x) / ∫ exp (-V)) • DV(x)` at every point `x` where `V` is
+differentiable. -/
+theorem hasFDerivAt_gibbsDensity {x : E} (hV : DifferentiableAt ℝ V x) :
+    HasFDerivAt (fun y ↦ Real.exp (-V y) / ∫ z, Real.exp (-V z))
+      (-(Real.exp (-V x) / ∫ z, Real.exp (-V z)) • fderiv ℝ V x) x := by
+  refine (hV.hasFDerivAt.neg.exp.mul_const (∫ z, Real.exp (-V z))⁻¹).congr_fderiv ?_
+  ext h
+  simp only [Pi.neg_apply, smul_neg, neg_apply, smul_apply, smul_eq_mul, div_eq_mul_inv, neg_smul,
+    neg_inj]
+  ring
+
+end Deriv
 
 end TauCeti
 

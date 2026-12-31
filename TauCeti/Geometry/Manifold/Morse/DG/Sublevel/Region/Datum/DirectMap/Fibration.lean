@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.Fibration
+public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.DirectMap.Fibration
 import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.TotalSpace
 
@@ -21,23 +22,24 @@ gives a homotopy `H` from the evaluation map `θ₀` of `D₀` to `θ₁ ∘ ψ`
 map of `D₁`. Its direct map goes from the DG Morse homology of `D₀` to that of `D₁`.
 
 With coefficients in the DG local system of a map `p : Z → Y`, the fibration comparison of a datum
-(`TauCeti.DGMorseRegionDatum.fibrationHomologyMap`) takes values in the homology of the homotopy
-pullback of `p` and its evaluation map. This file proves that the direct map corresponds to the map
-of homotopy pullbacks along `ψ` and `H`,
+for its cell chains (`TauCeti.DGMorseRegionDatum.CellChains.fibrationHomologyMap`) takes values in
+the homology of the homotopy pullback of `p` and its evaluation map. This file proves that, for all
+cell chains of `D₀` and `D₁`, the direct map corresponds to the map of homotopy pullbacks along `ψ`
+and `H`,
 
 `W₀ ×_Y Z' → W₁ ×_Y Z'`,  `(w, (z, γ)) ↦ (ψ w, (z, γ ⋆ H_w))`
 
 (`TauCeti.DGMorseRegionDatum.DirectMapDatum.homologyMap_hom_app_fibrationHomologyMap`). When the
 regions are unions of path components of strict sublevels of the Morse functions, the comparisons
-are isomorphisms (`TauCeti.DGMorseRegionDatum.isIso_fibrationHomologyMap`), so this computes the
-direct map.
+are isomorphisms (`TauCeti.DGMorseRegionDatum.CellChains.isIso_fibrationHomologyMap`), so this
+computes the direct map.
 
 ## Main results
 
 In the namespace `TauCeti.DGMorseRegionDatum.DirectMapDatum`:
 
-* `augment_latourChainSystem_eq_sum`: the condition on augmentations at the critical points of index
-  `0`, for the chosen chains of the Latour cells.
+* `augment_cellChainSystem_eq_sum`: the condition on augmentations at the critical points of index
+  `0`, for all cell chains of the two data.
 * `homologyMap_hom_app_fibrationHomologyMap`: under the fibration comparisons, the direct map
   corresponds to the map of homotopy pullbacks.
 
@@ -75,21 +77,22 @@ variable {Y : Type*} [TopologicalSpace Y] {φ₀ : C(W₀, Y)} {φ₁ : C(W₁, 
 
 /-- At a critical point `x` of index `0` in `W₀`, the chain of the Latour cell of `x` has the same
 augmentation as the chains of the continuation spaces leaving `x`, followed by the chains of the
-Latour cells of the critical points in `W₁`. -/
-theorem augment_latourChainSystem_eq_sum (x : criticalPointsIn 𝓘(ℝ, E) D₀.morseFunction W₀)
+Latour cells of the critical points in `W₁`. This holds for all cell chains of `D₀` and `D₁`. -/
+theorem augment_cellChainSystem_eq_sum (Γ₀ : D₀.CellChains) (Γ₁ : D₁.CellChains)
+    (x : criticalPointsIn 𝓘(ℝ, E) D₀.morseFunction W₀)
     (hx : manifoldMorseIndex 𝓘(ℝ, E) D₀.morseFunction x = 0) :
-    NormalizedCubicalChain.augment _ k (D₀.latourChainSystem.chain x 0) =
+    NormalizedCubicalChain.augment _ k (Γ₀.cellChainSystem.chain x 0) =
       ∑ r : criticalPointsIn 𝓘(ℝ, E') D₁.morseFunction W₁,
         NormalizedCubicalChain.augment _ k (T.continuation.chainSystem.chain x r 0) *
-          NormalizedCubicalChain.augment _ k (D₁.latourChainSystem.chain r 0) := by
+          NormalizedCubicalChain.augment _ k (Γ₁.cellChainSystem.chain r 0) := by
   classical
-  obtain ⟨ν₀, hν₀, hΓ₀⟩ := D₀.exists_isRepresenting_latourChainSystem
-  obtain ⟨ν₁, hν₁, hΓ₁⟩ := D₁.exists_isRepresenting_latourChainSystem
+  obtain ⟨ν₀, hν₀, hΓ₀⟩ := Γ₀.exists_isRepresenting
+  obtain ⟨ν₁, hν₁, hΓ₁⟩ := Γ₁.exists_isRepresenting
   obtain ⟨μ, hμ, hT⟩ := (D₀.isAdapted.continuationRepresentsFundamentalClasses_iff _ _ _ _ _).1
     T.continuation.representsFundamentalClasses
   refine (T.continuation.isMorseSmaleMap.augment_chain_eq_sum_augment_mul_of_isRepresenting
     D₀.isMorseSmale D₁.isMorseSmale D₀.isMorse D₁.isMorse D₀.level_ne D₁.level_ne
-    T.continuation.chainSystem D₀.latourChainSystem D₁.latourChainSystem hT (fun x y _ ↦ hμ x y)
+    T.continuation.chainSystem Γ₀.cellChainSystem Γ₁.cellChainSystem hT (fun x y _ ↦ hμ x y)
     (fun x _ ↦ hν₀ x) hΓ₀ (fun x _ ↦ hν₁ x) hΓ₁ hx).trans ?_
   -- No continuation trajectory goes from `W₀` to a critical point outside `W₁`.
   refine Finset.sum_congr_set (criticalPointsIn 𝓘(ℝ, E') D₁.morseFunction W₁) _ _
@@ -109,16 +112,18 @@ variable {Y : Type} [TopologicalSpace Y] {φ₀ : C(W₀, Y)} {φ₁ : C(W₁, Y
   {Z : Type} [TopologicalSpace Z] (p : C(Z, Y)) (n : ℕ)
 
 /-- **The direct map between DG Morse data and the map of homotopy pullbacks.** Under the fibration
-comparisons of `D₀` and `D₁`, the direct map of `T` on DG Morse homology in degree `-n`, with
-coefficients in the DG local system of a map `p : Z → Y`, corresponds to the map which the
-Morse–Smale map `ψ` of `T` and its homotopy `H` of evaluation maps induce on the `n`-th homology of
-the homotopy pullbacks, `(w, (z, γ)) ↦ (ψ w, (z, γ ⋆ H_w))`. -/
+comparisons of `D₀` and `D₁`, for any cell chains `Γ₀` and `Γ₁` of the two data, the direct map of
+`T` on DG Morse homology in degree `-n`, with coefficients in the DG local system of a map
+`p : Z → Y`, corresponds to the map which the Morse–Smale map `ψ` of `T` and its homotopy `H` of
+evaluation maps induce on the `n`-th homology of the homotopy pullbacks,
+`(w, (z, γ)) ↦ (ψ w, (z, γ ⋆ H_w))`. -/
 @[reassoc]
-theorem homologyMap_hom_app_fibrationHomologyMap :
-    homologyMap (T.hom.app (fibrationLocalSystem k p y₀)) (-n) ≫ D₁.fibrationHomologyMap p n =
-      D₀.fibrationHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map
+theorem homologyMap_hom_app_fibrationHomologyMap (Γ₀ : D₀.CellChains) (Γ₁ : D₁.CellChains) :
+    homologyMap (T.hom.app (fibrationLocalSystem k p y₀)) (-n) ≫ Γ₁.fibrationHomologyMap p n =
+      Γ₀.fibrationHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map
         (TopCat.ofHom (MooreReplacementPullback.mapTrack p T.evalHomotopy))) n := by
-  rw [fibrationHomologyMap_def, fibrationHomologyMap_def, hom_app, cocycle_def]
+  rw [CellChains.fibrationHomologyMap_def, CellChains.fibrationHomologyMap_def, hom_app,
+    cocycle_def]
   -- The complexes `D₀.complexFunctor.obj _` and `D₁.complexFunctor.obj _` are the twisted complexes
   -- of the region cocycles only by unfolding `complexFunctor_def`,
   -- `dgMorseRegionComplexFunctor_obj` and `dgMorseRegionComplex_def`; rewriting them would change
@@ -127,7 +132,7 @@ theorem homologyMap_hom_app_fibrationHomologyMap :
     D₁.isMorse D₀.isSublevelSaturated D₁.isSublevelSaturated D₀.isMorseSmale D₁.isMorseSmale
     D₀.isMorse D₀.level_ne D₁.level_ne D₀.subset_closure_range_level D₁.subset_closure_range_level
     T.map T.mapsTo D₀.eval_eq D₁.eval_eq T.evalHomotopy T.continuation.chainSystem
-    D₀.latourChainSystem D₁.latourChainSystem T.augment_latourChainSystem_eq_sum p n
+    Γ₀.cellChainSystem Γ₁.cellChainSystem (T.augment_cellChainSystem_eq_sum Γ₀ Γ₁) p n
 
 end DirectMapDatum
 

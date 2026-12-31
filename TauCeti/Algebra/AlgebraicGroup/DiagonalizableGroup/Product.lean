@@ -5,6 +5,7 @@ Authors: Robert
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Factor
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Product
@@ -14,7 +15,8 @@ import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Product
 
 The coordinate Hopf algebra of `D(G × H)` is the tensor product of the coordinate Hopf
 algebras of `D(G)` and `D(H)`. This bundles the group-algebra product equivalence
-`TauCeti.MonoidAlgebra.prodTensorBialgEquiv` in the finite-type category. Over a field, it
+`TauCeti.MonoidAlgebra.prodTensorBialgEquiv` in the finite-type category. The same holds for finite
+products (`TauCeti.DiagonalizableGroup.piCoordinateRingIso`). Over a field, it
 follows that a product of diagonalizable groups is diagonalizable.
 -/
 
@@ -86,6 +88,147 @@ theorem coordinateMap_inr_comp_productCoordinateRingIso_hom (R : Type u) [CommRi
       FGCommGrpCat.hom_hom_ofHom, MonoidHom.inr_apply, productCoordinateRingIso_hom_single,
       FiniteTypeCommHopfAlgCat.includeRight_apply, _root_.MonoidAlgebra.one_def]
   · exact Subsingleton.elim _ _
+
+section Pi
+variable (R : Type u) [CommRing R] {κ : Type*} [Finite κ] [DecidableEq κ] {G : κ → FGCommGrpCat.{v}}
+  {G' : FGCommGrpCat.{v}} (e : (∀ k, G k) ≃* G')
+
+/-- The coordinate map underlying `piCoordinateRingIso`. -/
+private noncomputable def piCoordinateMap :
+    _root_.CommHopfAlgCat.iteratedTensorProduct.{u, v} R (fun k ↦ (coordinateRing R (G k)).obj) ⟶
+      (coordinateRing R G').obj :=
+  _root_.CommHopfAlgCat.iteratedTensorProductDesc.{u, v} R _ fun k ↦
+    (coordinateMap R (FGCommGrpCat.ofHom
+      ((e : (∀ k, G k) →* G').comp (MonoidHom.mulSingle (fun k ↦ G k) k)) : G k ⟶ G')).hom
+
+private theorem piCoordinateMap_includeFactor_single (k : κ) (χ : G k) (a : R) :
+    (piCoordinateMap R e).hom ((_root_.CommHopfAlgCat.includeFactor.{u, v} R
+      (fun k ↦ (coordinateRing R (G k)).obj) k).hom (_root_.MonoidAlgebra.single χ a)) =
+      _root_.MonoidAlgebra.single (e (Pi.mulSingle k χ)) a :=
+  (_root_.CommHopfAlgCat.iteratedTensorProductDesc_includeFactor_apply R _ _ k _).trans
+    (coordinateMap_single R _ χ a)
+
+private theorem piCoordinateMap_prod_includeFactor_single {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {G : κ → FGCommGrpCat.{v}} (e : (∀ k, G k) ≃* G') (χ : G') :
+    (piCoordinateMap R e).hom (∏ k, (_root_.CommHopfAlgCat.includeFactor.{u, v} R
+      (fun k ↦ (coordinateRing R (G k)).obj) k).hom (_root_.MonoidAlgebra.single (e.symm χ k) 1)) =
+      _root_.MonoidAlgebra.single χ 1 := by
+  refine (map_prod _ _ _).trans ((Finset.prod_congr rfl fun k _ ↦
+    piCoordinateMap_includeFactor_single R e k (e.symm χ k) 1).trans ?_)
+  simp only [← _root_.MonoidAlgebra.of_apply, ← map_prod, Finset.univ_prod_mulSingle,
+    MulEquiv.apply_symm_apply]
+
+private theorem piCoordinateMap_bijective : Function.Bijective (piCoordinateMap R e).hom := by
+  have := Fintype.ofFinite κ
+  let F := fun k ↦ (coordinateRing R (G k)).obj
+  let c (k : κ) : G k →* _root_.CommHopfAlgCat.iteratedTensorProduct.{u, v} R F :=
+    ((_root_.CommHopfAlgCat.includeFactor.{u, v} R F k).hom : _ →* _).comp
+      (_root_.MonoidAlgebra.of R (G k))
+  have hc (k : κ) (χ : G k) : c k χ = (_root_.CommHopfAlgCat.includeFactor.{u, v} R F k).hom
+      (_root_.MonoidAlgebra.single χ 1) := by
+    simp [c]
+  let g : _root_.MonoidAlgebra R G' →ₐ[R] _root_.CommHopfAlgCat.iteratedTensorProduct.{u, v} R F :=
+    _root_.MonoidAlgebra.lift R _ G'
+      ((∏ k, (c k).comp (Pi.evalMonoidHom (fun k ↦ G k) k)).comp (e.symm : G' →* ∀ k, G k))
+  have hg (χ : G') : g (_root_.MonoidAlgebra.single χ 1) = ∏ k, c k (e.symm χ k) := by
+    simp [g]
+  have hF (k : κ) (χ : G k) : (piCoordinateMap R e).hom (c k χ) =
+      _root_.MonoidAlgebra.single (e (Pi.mulSingle k χ)) 1 := by
+    rw [hc, piCoordinateMap_includeFactor_single]
+  have hleft : g.comp (piCoordinateMap R e).hom = AlgHom.id R _ :=
+    _root_.CommHopfAlgCat.iteratedTensorProduct_algHom_ext.{u, max u v, v}
+        fun k (x : _root_.MonoidAlgebra R (G k)) ↦ by
+      let inc : _root_.MonoidAlgebra R (G k) →ₐ[R]
+          _root_.CommHopfAlgCat.iteratedTensorProduct.{u, v} R F :=
+        (_root_.CommHopfAlgCat.includeFactor.{u, v} R F k).hom
+      suffices h : (g.comp (piCoordinateMap R e).hom).comp inc = inc from DFunLike.congr_fun h x
+      refine _root_.MonoidAlgebra.algHom_ext (fun χ ↦ ?_) (Subsingleton.elim _ _)
+      refine (congrArg g (hF k χ)).trans ((hg _).trans ?_)
+      rw [MulEquiv.symm_apply_apply, Fintype.prod_eq_single k fun j hj ↦ by
+        rw [Pi.mulSingle_eq_of_ne hj, map_one], Pi.mulSingle_eq_same]
+      exact hc k χ
+  have hright : ((piCoordinateMap R e).hom : _root_.CommHopfAlgCat.iteratedTensorProduct.{u, v} R F
+      →ₐ[R] _root_.MonoidAlgebra R G').comp g = AlgHom.id R _ :=
+    _root_.MonoidAlgebra.algHom_ext (single_one_left := Subsingleton.elim _ _) fun χ ↦
+      (congrArg (piCoordinateMap R e).hom
+        ((hg χ).trans (Finset.prod_congr rfl fun k _ ↦ hc k _))).trans
+          (piCoordinateMap_prod_includeFactor_single R e χ)
+  exact ⟨Function.LeftInverse.injective (g := g) fun x ↦ DFunLike.congr_fun hleft x,
+    Function.RightInverse.surjective (g := g) fun x ↦ DFunLike.congr_fun hright x⟩
+
+/-- **A finite product of diagonalizable groups is diagonalizable.** If the character group `G'` is
+the product of the groups `G k`, then the coordinate Hopf algebra of `D(G')` is the tensor product
+of those of the groups `D(G k)`. The product decomposition of `G'` is an arbitrary isomorphism `e`,
+so that `G'` can be a standard lattice. -/
+noncomputable def piCoordinateRingIso :
+    _root_.CommHopfAlgCat.iteratedTensorProduct.{u, v} R (fun k ↦ (coordinateRing R (G k)).obj) ≅
+      (coordinateRing R G').obj :=
+  _root_.CommHopfAlgCat.isoMk (BialgEquiv.ofBijective (piCoordinateMap R e).hom
+    (piCoordinateMap_bijective R e))
+
+/-- On the factor `k` the product isomorphism is the coordinate map of the inclusion of `G k` in the
+product of the character groups. -/
+@[reassoc (attr := simp)]
+theorem includeFactor_piCoordinateRingIso_hom (k : κ) :
+    _root_.CommHopfAlgCat.includeFactor.{u, v} R (fun k ↦ (coordinateRing R (G k)).obj) k ≫
+        (piCoordinateRingIso R e).hom =
+      (coordinateMap R (FGCommGrpCat.ofHom
+        ((e : (∀ k, G k) →* G').comp (MonoidHom.mulSingle (fun k ↦ G k) k)) : G k ⟶ G')).hom :=
+  _root_.CommHopfAlgCat.includeFactor_iteratedTensorProductDesc.{u, v} R _ _ k
+
+/-- The product isomorphism sends the monomial of a character `χ` of the factor `k` to the monomial
+of the character that is `χ` at `k` and trivial at the other factors. -/
+@[simp]
+theorem piCoordinateRingIso_hom_includeFactor_single (k : κ) (χ : G k) (a : R) :
+    (piCoordinateRingIso R e).hom.hom ((_root_.CommHopfAlgCat.includeFactor.{u, v} R
+      (fun k ↦ (coordinateRing R (G k)).obj) k).hom (_root_.MonoidAlgebra.single χ a)) =
+      _root_.MonoidAlgebra.single (e (Pi.mulSingle k χ)) a :=
+  piCoordinateMap_includeFactor_single R e k χ a
+
+/-- The inverse of the product isomorphism sends the monomial of a character of the product to the
+product of the monomials of its components. -/
+@[simp]
+theorem piCoordinateRingIso_inv_single_one {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {G : κ → FGCommGrpCat.{v}} (e : (∀ k, G k) ≃* G') (χ : G') :
+    (piCoordinateRingIso R e).inv.hom (_root_.MonoidAlgebra.single χ 1) =
+      ∏ k, (_root_.CommHopfAlgCat.includeFactor.{u, v} R (fun k ↦ (coordinateRing R (G k)).obj)
+        k).hom (_root_.MonoidAlgebra.single (e.symm χ k) 1) := by
+  have h : (piCoordinateRingIso R e).hom.hom (∏ k, (_root_.CommHopfAlgCat.includeFactor.{u, v} R
+      (fun k ↦ (coordinateRing R (G k)).obj) k).hom (_root_.MonoidAlgebra.single (e.symm χ k) 1)) =
+        _root_.MonoidAlgebra.single χ 1 :=
+    piCoordinateMap_prod_includeFactor_single R e χ
+  rw [← h]
+  simp
+
+/-- The coordinate map of the projection of the product of the character groups to the factor `k` is
+the coordinate map of the embedding of the factor `k`. -/
+@[reassoc]
+theorem piCoordinateRingIso_hom_coordinateMap (k : κ) :
+    (piCoordinateRingIso R e).hom ≫ (coordinateMap R (FGCommGrpCat.ofHom
+        ((Pi.evalMonoidHom (fun k ↦ G k) k).comp (e.symm : G' →* ∀ k, G k)) : G' ⟶ G k)).hom =
+      _root_.CommHopfAlgCat.projectFactor.{u, v} R (fun k ↦ (coordinateRing R (G k)).obj) k := by
+  refine _root_.CommHopfAlgCat.iteratedTensorProduct_hom_ext.{u, v} R _ fun j ↦ ?_
+  rw [includeFactor_piCoordinateRingIso_hom_assoc]
+  refine _root_.CommHopfAlgCat.hom_ext
+    (_root_.MonoidAlgebra.bialgHom_ext (fun χ ↦ ?_) (Subsingleton.elim _ _))
+  refine (congrArg _ (coordinateMap_single R _ χ 1)).trans
+    ((coordinateMap_single R _ _ 1).trans ?_)
+  have hχ : ((Pi.evalMonoidHom (fun k ↦ G k) k).comp (e.symm : G' →* ∀ k, G k))
+      (((e : (∀ k, G k) →* G').comp (MonoidHom.mulSingle (fun k ↦ G k) j)) χ) =
+        (Pi.mulSingle j χ : ∀ k, G k) k := by
+    simp
+  refine (congrArg (_root_.MonoidAlgebra.single · (1 : R)) hχ).trans ?_
+  obtain rfl | h := eq_or_ne j k
+  · rw [_root_.CommHopfAlgCat.includeFactor_projectFactor_self, Pi.mulSingle_eq_same,
+      CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.id_apply]
+  · rw [_root_.CommHopfAlgCat.includeFactor_projectFactor_of_ne.{u, v} R _ h,
+      Pi.mulSingle_eq_of_ne h.symm]
+    -- Both sides are the constant function `1`: the trivial character is sent to `counit χ = 1`.
+    refine Eq.symm ((congrArg (algebraMap R (_root_.MonoidAlgebra R (G k)))
+      (_root_.MonoidAlgebra.counit_single χ (1 : R))).trans ?_)
+    simp
+
+end Pi
 
 /-- Products of finite-type diagonalizable groups over a field are diagonalizable: the tensor
 product of two finite-type commutative Hopf algebras spanned by their group-like elements is

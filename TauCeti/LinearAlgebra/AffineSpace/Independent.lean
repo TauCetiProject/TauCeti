@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.Independent
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.Tactic.FinCases
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
 # Affine independence of small and coned families, and affine interpolation
@@ -27,6 +28,8 @@ import Mathlib.Tactic.FinCases
   with an apex outside its affine span is again a simplex.
 * `AffineIndependent.exists_affineMap_apply_eq`: arbitrary values at the points of an affinely
   independent family extend to an affine map.
+* `AffineIndependent.exists_affineMap_apply_sum_smul_eq`: the weights of combinations of points of
+  an affinely independent set, with a given total weight, are affine functions of the combination.
 * `TauCeti.affineIndependent_iff_forall_exists_affineMap`: a family is affinely independent
   exactly when arbitrary scalar values at its points extend to an affine function.
 * `TauCeti.affineInterpolationSubmodule k F s`: the functions that agree on `s` with an affine map.
@@ -135,6 +138,39 @@ theorem affineIndependent_iff_forall_exists_affineMap {ι : Type*} {p : ι → P
   simp [hA]
 
 end DivisionRing
+
+section Weights
+
+variable {k V ι : Type*} [DivisionRing k] [AddCommGroup V] [Module k V] [Fintype ι]
+
+/-- For an affinely independent set `s`, the weights of a combination of points `w i ∈ s` with a
+given total weight are affine functions of the combination. The points `w i` in `s` must be
+distinct. -/
+theorem _root_.AffineIndependent.exists_affineMap_apply_sum_smul_eq {s : Set V}
+    (hs : AffineIndependent k ((↑) : s → V)) {w : ι → V} (hw : Set.InjOn w (w ⁻¹' s)) (c : k) :
+    ∃ r : V →ᵃ[k] (ι → k), ∀ x : ι → k, ∑ i, x i = c → (∀ i, x i ≠ 0 → w i ∈ s) →
+      r (∑ i, x i • w i) = x := by
+  classical
+  -- An affine map `A` with `A (w i) = Pi.single i 1` recovers weights of total `1`. For total `c`,
+  -- replace its constant term `A 0` by `c • A 0`.
+  let e : w ⁻¹' s ↪ s := ⟨s.restrictPreimage w, (Set.mapsTo_preimage w s).restrict_inj.2 hw⟩
+  have he (i : w ⁻¹' s) : (e i : V) = w i := Set.restrictPreimage_coe s w i
+  obtain ⟨A, hA⟩ := (hs.comp_embedding e).exists_affineMap_apply_eq
+    fun i ↦ (Pi.single (i : ι) 1 : ι → k)
+  have hAw (i : ι) (hi : w i ∈ s) : A (w i) = Pi.single i 1 := by
+    simpa only [Function.comp_apply, he] using hA ⟨i, hi⟩
+  refine ⟨A.linear.toAffineMap + AffineMap.const k V (c • A 0), fun x hxc hxs ↦ ?_⟩
+  have hterm (i : ι) : x i • A.linear (w i) + x i • A 0 = Pi.single i (x i) := by
+    by_cases hi : x i = 0
+    · simp [hi]
+    · rw [← smul_add, ← A.apply_eq_linear_add_apply_zero, hAw i (hxs i hi)]
+      simp [← Pi.single_smul']
+  calc A.linear (∑ i, x i • w i) + c • A 0
+      = ∑ i, (x i • A.linear (w i) + x i • A 0) := by
+        simp [Finset.sum_add_distrib, ← Finset.sum_smul, hxc]
+    _ = x := by simp only [hterm, Finset.univ_sum_single]
+
+end Weights
 
 section InterpolationSubmodule
 

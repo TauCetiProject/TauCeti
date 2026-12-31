@@ -195,8 +195,7 @@ theorem baseChange_injective :
   have hφ : Function.Injective φ := by
     rw [AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditive, Equiv.comp_injective,
       Equiv.injective_comp]
-    simpa only [Function.Injective, Hom.baseChangeMonoidHom_apply] using
-      Hom.baseChange_injective A B L
+    exact Hom.baseChangeMonoidHom_injective A B L
   -- Membership in the range of `φ`, in the multiplicative notation of the homomorphism groups.
   have hmem (g : Additive (A.baseChange L ⟶ B.baseChange L)) :
       g ∈ φ.range ↔ g.toMul ∈ (Hom.baseChangeMonoidHom A B L).range := by

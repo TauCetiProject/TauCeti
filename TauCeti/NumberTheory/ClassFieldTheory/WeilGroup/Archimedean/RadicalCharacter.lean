@@ -33,7 +33,9 @@ public section
 
 noncomputable section
 
-namespace TauCeti.ClassFieldTheory.WeilGroupReal
+namespace MonoidHom
+
+open TauCeti.ClassFieldTheory TauCeti.ClassFieldTheory.WeilGroupReal
 
 variable {N Γ A : Type*} [Group N] [Group Γ] [CommGroup A] {φ : Γ →* MulAut N}
   (r : WeilGroupReal →* N ⋊[φ] Γ) (χ : N →* A)
@@ -81,4 +83,4 @@ theorem radicalCharacter_eq_of_isConj (h : ∀ w, IsConj (r w) (s w)) :
   obtain ⟨w, rfl⟩ := norm_surjective x
   exact radicalCharacter_norm_eq_of_isConj χ hχ (h w)
 
-end TauCeti.ClassFieldTheory.WeilGroupReal
+end MonoidHom

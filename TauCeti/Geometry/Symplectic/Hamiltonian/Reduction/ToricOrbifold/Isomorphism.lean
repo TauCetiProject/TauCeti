@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Basic
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.LocalMorphism
 public import TauCeti.Geometry.Symplectic.Manifold.Quotient.OrbitSpaceMap
 
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
@@ -45,6 +45,10 @@ orders of the isotropy groups over the open facets, are invariants of the toric 
 * `TauCeti.SmoothTwoForm.isToricOrbifoldIso_of_isSymplecticMap`: a smooth symplectic map of the
   manifolds that matches the moment maps and is equivariant along a homomorphism of the extensions
   of `T` gives an isomorphism if it induces a bijection of the orbit spaces.
+* `TauCeti.SmoothTwoForm.isToricOrbifoldIso_iff_isToricOrbifoldMapOn_univ`: isomorphisms are the
+  bijective morphisms over all moment values, and
+  `TauCeti.SmoothTwoForm.IsToricOrbifoldIso.isToricOrbifoldMapOn`: they are morphisms over every set
+  of moment values.
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldIso.refl`,
   `TauCeti.SmoothTwoForm.IsToricOrbifoldIso.symm`, `TauCeti.SmoothTwoForm.IsToricOrbifoldIso.trans`:
   isomorphism is an equivalence relation.
@@ -165,7 +169,26 @@ theorem isToricOrbifoldIso_of_isSymplecticMap (hμ₂ : ∀ (g : G₂) x, μ₂ 
     obtain ⟨k, rfl⟩ := MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1 hx
     rw [← hfμ, Subgroup.smul_def, hμ₂]
 
+/-- **Isomorphisms are the bijective morphisms.** A bijection of the orbit spaces is an isomorphism
+of toric orbifolds exactly when it is a morphism over the set of all moment values. -/
+theorem isToricOrbifoldIso_iff_isToricOrbifoldMapOn_univ :
+    IsToricOrbifoldIso σ₁ π₁ μ₁ σ₂ π₂ μ₂ φ ↔ IsToricOrbifoldMapOn σ₁ π₁ μ₁ σ₂ π₂ μ₂ univ φ where
+  mp h :=
+    { exists_lift := fun _ ↦ isOrbitSpaceSymplecticMap_iff.1 h.isOrbitSpaceSymplecticMap _
+      mk_smul := fun hg _ _ _ hx ↦ h.mk_smul hg hx
+      apply_eq := fun _ hx ↦ h.apply_eq hx }
+  mpr h :=
+    { isOrbitSpaceSymplecticMap :=
+        isOrbitSpaceSymplecticMap_iff.2 fun _ ↦ h.exists_lift (mem_univ _)
+      mk_smul := fun hg _ _ hx ↦ h.mk_smul hg (mem_univ _) hx
+      apply_eq := fun hx ↦ h.apply_eq (mem_univ _) hx }
+
 namespace IsToricOrbifoldIso
+
+/-- An isomorphism of toric orbifolds is a morphism over every set of moment values. -/
+theorem isToricOrbifoldMapOn (hφ : IsToricOrbifoldIso σ₁ π₁ μ₁ σ₂ π₂ μ₂ φ)
+    (U : Set (Dual ℝ (GroupLieAlgebra IT T))) : IsToricOrbifoldMapOn σ₁ π₁ μ₁ σ₂ π₂ μ₂ U φ :=
+  (isToricOrbifoldIso_iff_isToricOrbifoldMapOn_univ.1 hφ).mono (subset_univ U)
 
 /-- The identity is an automorphism of a toric orbifold whose moment map is invariant. -/
 protected theorem refl (σ₁ : SmoothTwoForm I₁ P₁) (π₁ : G₁ →* T)
@@ -177,17 +200,9 @@ protected theorem refl (σ₁ : SmoothTwoForm I₁ P₁) (π₁ : G₁ →* T)
 /-- Composites of isomorphisms of toric orbifolds are isomorphisms. -/
 protected theorem trans (hφ : IsToricOrbifoldIso σ₁ π₁ μ₁ σ₂ π₂ μ₂ φ)
     (hψ : IsToricOrbifoldIso σ₂ π₂ μ₂ σ₃ π₃ μ₃ ψ) (hπ₂ : Surjective π₂) :
-    IsToricOrbifoldIso σ₁ π₁ μ₁ σ₃ π₃ μ₃ (φ.trans ψ) where
-  isOrbitSpaceSymplecticMap := hψ.isOrbitSpaceSymplecticMap.comp hφ.isOrbitSpaceSymplecticMap
-  mk_smul {g₁ g₃} hg {x₁ x₃} hx := by
-    obtain ⟨g₂, hg₂⟩ := hπ₂ (π₁ g₁)
-    obtain ⟨x₂, hx₂⟩ := Quotient.exists_rep (φ (Quotient.mk _ x₁))
-    rw [Equiv.trans_apply, ← hx₂] at hx
-    rw [Equiv.trans_apply, hφ.mk_smul hg₂.symm hx₂.symm, hψ.mk_smul (hg₂.trans hg) hx]
-  apply_eq {x₁ x₃} hx := by
-    obtain ⟨x₂, hx₂⟩ := Quotient.exists_rep (φ (Quotient.mk _ x₁))
-    rw [Equiv.trans_apply, ← hx₂] at hx
-    exact (hφ.apply_eq hx₂.symm).trans (hψ.apply_eq hx)
+    IsToricOrbifoldIso σ₁ π₁ μ₁ σ₃ π₃ μ₃ (φ.trans ψ) :=
+  isToricOrbifoldIso_iff_isToricOrbifoldMapOn_univ.2
+    ((hψ.isToricOrbifoldMapOn univ).comp (hφ.isToricOrbifoldMapOn univ) hπ₂)
 
 /-- **The moment image is an invariant of the toric orbifold.** -/
 theorem range_eq (hφ : IsToricOrbifoldIso σ₁ π₁ μ₁ σ₂ π₂ μ₂ φ) : range μ₁ = range μ₂ := by

@@ -59,6 +59,8 @@ scalars along the first-order automorphism `1 + e (S ⊗ D_ξ)` is an equivarian
   `isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear` for
   loops of `SLₙ`, in the namespace `TauCeti.CurrentAlgebra`: the conjugation formula and the product
   law.
+* `TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection_lie`: for loops of `SLₙ`, the elements
+  `b (g, ·)` turn the bracket `⁅D_ξ, D_η⁆ = D_ζ + ad c` into the correction of `D_ζ` changed by `c`.
 * `TauCeti.CurrentAlgebra.map_baseChangeLoopOperCorrection`: the elements `b (g, ξ)` are natural in
   `S`.
 * `TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection_adjointFormStabilizerMap`: for loops over `K`
@@ -338,13 +340,33 @@ theorem isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOpe
     derivationLieAlgebra.IsInnerCorrection (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a)
       (derivationLieAlgebra.baseChange S (D₀ ξ : derivationLieAlgebra K Û))
       (baseChangeLoopOperCorrection S h ξ) := by
-  let : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ K)
   simpa only [MonoidHom.comp_id, MonoidHom.id_apply] using
     isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift h (.id _)
       (fun g y ↦ by
         rw [MonoidHom.id_apply, ← baseChangeLoopCompletedEnvelopingRingAut_apply,
-          baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center hΦ hΦs a g 1
-            (sugawaraOperHom hΦ hΦs h y).property]) ξ
+          baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
+            hΦ hΦs a g 1 (sugawaraOperHom hΦ hΦs h y).property]) ξ
+
+local notation "DS[" ξ "]" => derivationLieAlgebra.baseChange S (D₀ ξ : derivationLieAlgebra K Û)
+local notation "b[" ξ "]" => baseChangeLoopOperCorrection S (hΦ := hΦ) (hΦs := hΦs) h ξ
+
+/-- **The inner correction of a bracket of differentials.** If `S ⊗ ⁅D_ξ, D_η⁆ = S ⊗ D_ζ + ad c`,
+then `D_ξ (b (g, η)) - D_η (b (g, ξ)) + [b (g, ξ), b (g, η)] = b (g, ζ) + (g c - c)` for every loop
+`g` of `SLₙ` with coefficients in `S`. Both sides are corrections of the same derivation, and these
+are unique. The commutator is written out, since `S ⊗[K] Û` has two instances of the bracket. -/
+theorem baseChangeLoopOperCorrection_lie {ξ η ζ : CompletedDifferential Unit K} {c : S ⊗[K] Û}
+    (hc : ⁅DS[ξ], DS[η]⁆ = DS[ζ] + innerDerivation S c)
+    (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) :
+    (DS[ξ] : Module.End S (S ⊗[K] Û)) (b[η] g) - (DS[η] : Module.End S (S ⊗[K] Û)) (b[ξ] g) +
+        (b[ξ] g * b[η] g - b[η] g * b[ξ] g) =
+      b[ζ] g + (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a g c - c) := by
+  have hb (ξ : CompletedDifferential Unit K) :=
+    isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
+      (S := S) (hΦ := hΦ) (hΦs := hΦs) h ξ
+  have hζ := (hb ζ).add_innerDerivation c
+  rw [← hc] at hζ
+  rw [← Ring.lie_def]
+  exact congrFun (isInnerCorrection_specialLinear_unique ((hb ξ).lie (hb η)) hζ) g
 
 universe v
 
@@ -369,6 +391,17 @@ def leftLinearRestrictScalarsOperSpecialLinear {e : S} (he : e * e = 0)
     baseChangeLoopCompletedEnvelopingRingAut_algebraMap
     (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
       h ξ)
+
+/-- The equivariant structure for `D_ξ` is the one given by its inner correction `b (g, ξ)`. -/
+theorem leftLinearRestrictScalarsOperSpecialLinear_def {e : S} (he : e * e = 0)
+    (ξ : CompletedDifferential Unit K) :
+    leftLinearRestrictScalarsOperSpecialLinear.{v} (hΦ := hΦ) (hΦs := hΦs) h he ξ =
+      derivationLieAlgebra.leftLinearRestrictScalarsFirstOrder.{v} he
+        (a := baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a)
+        baseChangeLoopCompletedEnvelopingRingAut_algebraMap
+        (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
+          h ξ) :=
+  (rfl)
 
 -- The next two lemmas are not tagged `simp`: `simp` proves them from the general lemmas for
 -- `leftLinearRestrictScalarsFirstOrder`, so the `simpNF` linter rejects the attribute.

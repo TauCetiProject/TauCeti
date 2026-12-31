@@ -439,6 +439,14 @@ theorem upperUnitriangularEntries_apply (g : upperUnitriangularGroup ι R)
     (p : {p : ι × ι // p.1 < p.2}) :
     upperUnitriangularEntries g p = ((g : GL ι R) : Matrix ι ι R) p.val.1 p.val.2 := (rfl)
 
+/-- The entries above the diagonal of the identity are zero. -/
+@[simp]
+theorem upperUnitriangularEntries_one :
+    upperUnitriangularEntries (1 : upperUnitriangularGroup ι R) = 0 := by
+  ext p
+  rw [upperUnitriangularEntries_apply, Subgroup.coe_one, Units.val_one, one_apply_ne p.property.ne,
+    Pi.zero_apply]
+
 /-- The matrix of `upperUnitriangularOfEntries f` is
 `TauCeti.unitDiagonalMatrixOfEntries` of `f`. -/
 @[simp]

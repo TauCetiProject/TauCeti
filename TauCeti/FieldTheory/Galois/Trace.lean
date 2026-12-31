@@ -5,17 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.IsGaloisGroup.Defs
 public import Mathlib.RingTheory.Norm.Transitivity
 public import Mathlib.RingTheory.Trace.Basic
+public import TauCeti.RingTheory.Norm.Units
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.RingTheory.Localization.NormTrace
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
+import TauCeti.RingTheory.Invariant.Units
 
 /-!
 # Sums and products of Galois automorphisms: the trace and the norm
@@ -31,6 +35,10 @@ a tower `K ⊆ L ⊆ M`.
 * `IsGaloisGroup.algebraMap_trace_eq_sum`, `IsGaloisGroup.algebraMap_norm_eq_prod`: for a finite
   Galois group `G` of a free extension `B/A` of domains, the trace of `x` is the sum, and the norm
   of `x` is the product, of the `g • x` over `g : G`.
+* `IsGaloisGroup.exists_prod_smul_units_eq_of_normUnits_surjective`: if moreover the norm
+  `Bˣ → Aˣ` is surjective, every unit of `B` fixed by `G` is a product `∏ g • y`.
+  `Subgroup.exists_prod_smul_units_eq_of_norm_surjective` is the case of a finite subgroup of
+  `Gal(L/K)` and its fixed field.
 * `AlgEquiv.algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank`: the trace of an element in a finite
   cyclic Galois extension is the sum of the powers of a generator;
   `AlgEquiv.algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank` is the product formula for the norm.
@@ -40,6 +48,10 @@ a tower `K ⊆ L ⊆ M`.
   trace of `b` (or multiplies it by the norm).
 * `Algebra.trace_eq_zero_of_apply_eq_neg`: an element negated by an automorphism of order two has
   trace zero.
+* `MonoidHom.prod_fiber_eq_prod_mul_restrictScalars` (and
+  `MonoidHom.sum_fiber_eq_sum_mul_restrictScalars`): for a tower `M / L / K` of commutative
+  semirings and `f : Gal(M/K) → Gal(L/K)` compatible with the inclusion `L ⊆ M`, the fibre of `f`
+  over `f g₀` is the coset `g₀ · Gal(M/L)`, so a product over it is a product over `Gal(M/L)`.
 * `MonoidHom.prod_fiber_eq_prod_liftNormal_mul` (and `MonoidHom.sum_fiber_eq_sum_liftNormal_mul`):
   for `f : Gal(M/K) → Gal(L/K)` compatible with the inclusion `L ⊆ M`, the fibre of `f` over `σ`
   is the coset `σ.liftNormal M · Gal(M/L)`, so a product over it is a product over `Gal(M/L)`.
@@ -103,7 +115,29 @@ theorem algebraMap_norm_eq_prod (x : B) :
     Algebra.norm_eq_prod_automorphisms, map_prod]
   exact (Fintype.prod_equiv e _ _ fun g ↦ (he g x).symm).symm
 
+/-- Let `G` be a finite Galois group of a free extension `B/A` of domains such that the norm from
+`Bˣ` to `Aˣ` is surjective. Then the units of `B` that are fixed by `G` are products `∏ g • y`. -/
+theorem exists_prod_smul_units_eq_of_normUnits_surjective
+    (hN : Function.Surjective (TauCeti.Algebra.normUnits A : Bˣ →* Aˣ)) (x : Bˣ)
+    (hx : ∀ g : G, g • (x : B) = x) :
+    ∃ y : Bˣ, ∏ g : G, g • (y : B) = x := by
+  obtain ⟨a, rfl⟩ := TauCeti.Algebra.IsInvariant.exists_unitsMap_eq (A := A) hx
+  obtain ⟨y, rfl⟩ := hN a
+  exact ⟨y, by simp [← algebraMap_norm_eq_prod G A]⟩
+
 end IsGaloisGroup
+
+/-- If the norm from `L` to the field fixed by a subgroup `S` of `Gal(L/K)` is surjective, then the
+units of `L` that are fixed by `S` are products `∏ s • y`. -/
+theorem Subgroup.exists_prod_smul_units_eq_of_norm_surjective {K L : Type*}
+    [Field K] [Field L] [Algebra K L] (S : Subgroup Gal(L/K)) [Fintype S] (hN : Function.Surjective
+      (Algebra.norm (IntermediateField.fixedField S) : L → IntermediateField.fixedField S))
+    (x : Lˣ) (hx : ∀ s : S, s • x = x) :
+    ∃ y : Lˣ, ∏ s : S, s • y = x := by
+  obtain ⟨y, hy⟩ := IsGaloisGroup.exists_prod_smul_units_eq_of_normUnits_surjective S
+    (IntermediateField.fixedField S) hN.normUnits x fun s ↦ by
+      simpa [smul_def, AlgEquiv.smul_units_def] using congrArg Units.val (hx s)
+  exact ⟨y, Units.ext (by simpa [smul_def, AlgEquiv.smul_units_def] using hy)⟩
 
 namespace Algebra
 
@@ -202,26 +236,23 @@ end AlgEquiv
 
 namespace MonoidHom
 
-variable {K L M : Type*} [Field K] [Field L] [Field M] [Algebra K L] [Algebra K M] [Algebra L M]
-  [IsScalarTower K L M]
-
-/-- **The fibre of restriction is a coset of `Gal(M/L)`**, in product form: for
-`f : Gal(M/K) → Gal(L/K)` compatible with the inclusion `L ⊆ M`, the product of `φ` over the
-fibre of `f` above `σ` is the product of `φ (σ.liftNormal M * τ)` over `τ ∈ Gal(M/L)`. -/
-theorem prod_fiber_eq_prod_liftNormal_mul {R : Type*} [CommMonoid R] [FiniteDimensional K M]
-    [FiniteDimensional L M] [Normal K M] [DecidableEq Gal(L/K)] (f : Gal(M/K) →* Gal(L/K))
-    (hf : ∀ g x, algebraMap L M (f g x) = g (algebraMap L M x)) (σ : Gal(L/K))
-    (φ : Gal(M/K) → R) :
+/-- **The fibre of restriction is a coset of `Gal(M/L)`**: let `K`, `L`, `M` be a tower of
+commutative semirings with `L ⊆ M`, and let `f : Gal(M/K) → Gal(L/K)` be compatible with the
+inclusion. If `f g₀ = σ`, the product of `φ` over the fibre of `f` above `σ` is the product of
+`φ (g₀ * τ)` over `τ ∈ Gal(M/L)`. -/
+theorem prod_fiber_eq_prod_mul_restrictScalars {K L M R : Type*} [CommSemiring K]
+    [CommSemiring L] [Semiring M] [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
+    [FaithfulSMul L M] [CommMonoid R] [Fintype Gal(M/K)] [Fintype Gal(M/L)]
+    [DecidableEq Gal(L/K)] (f : Gal(M/K) →* Gal(L/K))
+    (hf : ∀ g x, algebraMap L M (f g x) = g (algebraMap L M x)) {g₀ : Gal(M/K)} {σ : Gal(L/K)}
+    (hg₀ : f g₀ = σ) (φ : Gal(M/K) → R) :
     ∏ g ∈ Finset.univ.filter (fun g ↦ f g = σ), φ g =
-      ∏ τ : Gal(M/L), φ (σ.liftNormal M * τ.restrictScalars K) := by
+      ∏ τ : Gal(M/L), φ (g₀ * τ.restrictScalars K) := by
   classical
-  have hg₀ : f (σ.liftNormal M) = σ := AlgEquiv.ext fun x ↦
-    (algebraMap L M).injective ((hf _ x).trans (σ.liftNormal_commutes M x))
   -- `f` is trivial exactly on the automorphisms fixing `L`
   have hker (g : Gal(M/K)) : f g = 1 ↔ ∀ x, g (algebraMap L M x) = algebraMap L M x := by
-    refine ⟨fun h x ↦ by rw [← hf, h, AlgEquiv.one_apply], fun h ↦ AlgEquiv.ext fun x ↦
-      (algebraMap L M).injective ?_⟩
-    rw [hf, h, AlgEquiv.one_apply]
+    simp_rw [← hf, (FaithfulSMul.algebraMap_injective L M).eq_iff, AlgEquiv.ext_iff,
+      AlgEquiv.one_apply]
   -- the kernel of `f` is `Gal(M/L)`, viewed inside `Gal(M/K)`
   let e : f.ker ≃ Gal(M/L) :=
     { toFun t := AlgEquiv.ofCommutes (t : Gal(M/K)).toRingEquiv ((hker _).1 t.property)
@@ -232,7 +263,46 @@ theorem prod_fiber_eq_prod_liftNormal_mul {R : Type*} [CommMonoid R] [FiniteDime
     f.prod_fiber_eq_prod_ker_mul_left hg₀]
   exact Fintype.prod_equiv e _ _ fun _ ↦ rfl
 
-/-- **The fibre of restriction is a coset of `Gal(M/L)`**, in sum form: for
+/-- **The fibre of restriction is a coset of `Gal(M/L)`**, in sum form: let `K`, `L`, `M` be a tower
+of commutative semirings with `L ⊆ M`, and let `f : Gal(M/K) → Gal(L/K)` be compatible with the
+inclusion. If `f g₀ = σ`, the sum of `φ` over the fibre of `f` above `σ` is the sum of `φ (g₀ * τ)`
+over `τ ∈ Gal(M/L)`. -/
+theorem sum_fiber_eq_sum_mul_restrictScalars {K L M R : Type*} [CommSemiring K]
+    [CommSemiring L] [Semiring M] [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
+    [FaithfulSMul L M] [AddCommMonoid R] [Fintype Gal(M/K)] [Fintype Gal(M/L)]
+    [DecidableEq Gal(L/K)] (f : Gal(M/K) →* Gal(L/K))
+    (hf : ∀ g x, algebraMap L M (f g x) = g (algebraMap L M x)) {g₀ : Gal(M/K)} {σ : Gal(L/K)}
+    (hg₀ : f g₀ = σ) (φ : Gal(M/K) → R) :
+    ∑ g ∈ Finset.univ.filter (fun g ↦ f g = σ), φ g =
+      ∑ τ : Gal(M/L), φ (g₀ * τ.restrictScalars K) := by
+  simpa only [toAdd_prod, Function.comp_apply, toAdd_ofAdd] using
+    congrArg Multiplicative.toAdd
+      (prod_fiber_eq_prod_mul_restrictScalars f hf hg₀ (Multiplicative.ofAdd ∘ φ))
+
+section Field
+
+variable {K L M : Type*} [Field K] [Field L] [Field M] [Algebra K L] [Algebra K M] [Algebra L M]
+  [IsScalarTower K L M]
+
+/-- A homomorphism `f : Gal(M/K) → Gal(L/K)` compatible with the inclusion `L ⊆ M` sends the lift
+`σ.liftNormal M` to `σ`. -/
+private theorem apply_liftNormal [Normal K M] (f : Gal(M/K) →* Gal(L/K))
+    (hf : ∀ g x, algebraMap L M (f g x) = g (algebraMap L M x)) (σ : Gal(L/K)) :
+    f (σ.liftNormal M) = σ :=
+  AlgEquiv.ext fun x ↦ (algebraMap L M).injective ((hf _ x).trans (σ.liftNormal_commutes M x))
+
+/-- **The fibre of restriction is a coset of `Gal(M/L)`**, in product form for fields: for
+`f : Gal(M/K) → Gal(L/K)` compatible with the inclusion `L ⊆ M`, the product of `φ` over the
+fibre of `f` above `σ` is the product of `φ (σ.liftNormal M * τ)` over `τ ∈ Gal(M/L)`. -/
+theorem prod_fiber_eq_prod_liftNormal_mul {R : Type*} [CommMonoid R] [FiniteDimensional K M]
+    [FiniteDimensional L M] [Normal K M] [DecidableEq Gal(L/K)] (f : Gal(M/K) →* Gal(L/K))
+    (hf : ∀ g x, algebraMap L M (f g x) = g (algebraMap L M x)) (σ : Gal(L/K))
+    (φ : Gal(M/K) → R) :
+    ∏ g ∈ Finset.univ.filter (fun g ↦ f g = σ), φ g =
+      ∏ τ : Gal(M/L), φ (σ.liftNormal M * τ.restrictScalars K) :=
+  prod_fiber_eq_prod_mul_restrictScalars f hf (apply_liftNormal f hf σ) φ
+
+/-- **The fibre of restriction is a coset of `Gal(M/L)`**, in sum form for fields: for
 `f : Gal(M/K) → Gal(L/K)` compatible with the inclusion `L ⊆ M`, the sum of `φ` over the fibre
 of `f` above `σ` is the sum of `φ (σ.liftNormal M * τ)` over `τ ∈ Gal(M/L)`. -/
 theorem sum_fiber_eq_sum_liftNormal_mul {R : Type*} [AddCommMonoid R] [FiniteDimensional K M]
@@ -240,10 +310,8 @@ theorem sum_fiber_eq_sum_liftNormal_mul {R : Type*} [AddCommMonoid R] [FiniteDim
     (hf : ∀ g x, algebraMap L M (f g x) = g (algebraMap L M x)) (σ : Gal(L/K))
     (φ : Gal(M/K) → R) :
     ∑ g ∈ Finset.univ.filter (fun g ↦ f g = σ), φ g =
-      ∑ τ : Gal(M/L), φ (σ.liftNormal M * τ.restrictScalars K) := by
-  simpa only [toAdd_prod, Function.comp_apply, toAdd_ofAdd] using
-    congrArg Multiplicative.toAdd
-      (prod_fiber_eq_prod_liftNormal_mul f hf σ (Multiplicative.ofAdd ∘ φ))
+      ∑ τ : Gal(M/L), φ (σ.liftNormal M * τ.restrictScalars K) :=
+  sum_fiber_eq_sum_mul_restrictScalars f hf (apply_liftNormal f hf σ) φ
 
 /-- For a finite Galois extension `M/K`, an intermediate field `L` and a homomorphism
 `f : Gal(M/K) → Gal(L/K)` compatible with the inclusion `L ⊆ M`, the automorphisms in the fibre of
@@ -273,6 +341,8 @@ theorem prod_fiber_apply_eq_algebraMap_norm [FiniteDimensional K M] [IsGalois K 
   rw [prod_fiber_eq_prod_liftNormal_mul f hf σ, ← σ.liftNormal_commutes M,
     Algebra.norm_eq_prod_automorphisms, map_prod]
   simp
+
+end Field
 
 end MonoidHom
 

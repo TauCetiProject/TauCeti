@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Scott.Height
 import TauCeti.GroupTheory.Perm.Basic
+import Mathlib.Data.Fin.Tuple.Reflection
 
 /-!
 # Scott height of structures in unary languages
@@ -27,6 +28,8 @@ The bound `ω` cannot be lowered uniformly: pure sets, the structures of the emp
 * `TauCeti.exists_equiv_comp_eq_of_sameAtomicType_of_unary`: tuples with the same atomic type lie
   in one automorphism orbit.
 * `TauCeti.selfStabilizesCompletely_zero_of_unary`: such a structure stabilizes internally at zero.
+* `TauCeti.selfStabilizationOrdinal_eq_zero_of_unary` and
+  `TauCeti.internalScottRank_eq_one_of_unary` give its stabilization ordinal and internal rank.
 * `TauCeti.scottHeight_le_omega0_of_unary`: its Scott height is at most `ω`.
 -/
 
@@ -50,19 +53,17 @@ pattern. -/
 theorem exists_equiv_comp_eq_of_sameAtomicType_of_unary {n : ℕ} {a b : Fin n → M}
     (h : SameAtomicType (L := L) a b) : ∃ e : M ≃[L] M, e ∘ a = b := by
   -- a permutation preserving the unary relations satisfied by each element carries `a` to `b`
-  obtain ⟨σ, hσ, hab⟩ := exists_perm_apply_eq_of_eq_iff
-    (fun x (R : L.Relations 1) => RelMap R (Function.const (Fin 1) x)) h.eq_iff
-    fun i => funext fun R => propext <| by
-      simpa only [Function.comp_const] using h.rel_iff R (Function.const (Fin 1) i)
+  obtain ⟨σ, hσ, hab⟩ :=
+    exists_perm_apply_eq_of_eq_iff L.unaryProfile h.eq_iff h.unaryProfile_eq
   refine ⟨{ toEquiv := σ, map_fun' := fun f => isEmptyElim f, map_rel' := ?_ }, funext hab⟩
   intro k R x
   match k, R, x with
   | 0, _, x => rw [Subsingleton.elim (σ.toFun ∘ x) x]
   | 1, R, x =>
-    have hx : x = Function.const (Fin 1) (x 0) := funext fun i => by
-      rw [Subsingleton.elim i 0, Function.const_apply]
-    rw [hx, Function.comp_const]
-    exact Iff.of_eq (congrFun (hσ (x 0)) R)
+    have hx : x = ![x 0] := (FinVec.etaExpand_eq x).symm
+    rw [hx, Equiv.toFun_as_coe]
+    simpa only [mem_unaryProfile, Matrix.cons_fin_one, Function.comp_def] using
+      Set.ext_iff.mp (hσ (x 0)) R
   | _ + 2, R, _ => exact isEmptyElim R
 
 variable (M)
@@ -73,6 +74,18 @@ theorem selfStabilizesCompletely_zero_of_unary :
     SelfStabilizesCompletely (L := L) M (0 : Ordinal.{o}) :=
   selfStabilizesCompletely_of_exists_equiv M fun _ _ _ h =>
     exists_equiv_comp_eq_of_sameAtomicType_of_unary (BFEquiv.zero.mp h)
+
+/-- The least internal stabilization ordinal of a unary structure is zero. -/
+theorem selfStabilizationOrdinal_eq_zero_of_unary :
+    selfStabilizationOrdinal (L := L) M = 0 :=
+  le_antisymm (selfStabilizationOrdinal_le M (selfStabilizesCompletely_zero_of_unary M)) bot_le
+
+/-- Every structure in a relational language of arity at most one has internal Scott rank one,
+even when the different unary profiles occur with different multiplicities. -/
+theorem internalScottRank_eq_one_of_unary : internalScottRank (L := L) M = 1 := by
+  refine le_antisymm (internalScottRank_le_succ_selfStabilizationOrdinal.trans ?_)
+    one_le_internalScottRank
+  rw [selfStabilizationOrdinal_eq_zero_of_unary, zero_add]
 
 /-- **Scott height in a unary language.** A structure in a language whose relation symbols have
 arity at most one has Scott height at most `ω`, whatever its cardinality. -/

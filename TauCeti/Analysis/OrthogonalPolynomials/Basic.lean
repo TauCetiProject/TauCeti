@@ -567,6 +567,14 @@ end Orthogonality
 
 /-! ## Examples of orthogonality measures -/
 
+/-- A nonzero measure vanishing on singletons has infinite support, so finite moments
+suffice for it to be an orthogonality measure. -/
+theorem isOrthogonalityMeasure_of_ne_zero [NullSingletonClass μ] (hμ : μ ≠ 0)
+    (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) : IsOrthogonalityMeasure μ := by
+  refine ⟨hint, fun hfin => hμ ?_⟩
+  rw [← Measure.measure_univ_eq_zero, ← Set.union_compl_self μ.support]
+  exact measure_union_null (hfin.measure_zero μ) Measure.measure_compl_support
+
 /-- **Weights.** A weight `w` on a set `s` with `0 < ∫_s w` and every moment `∫_s |x|ⁿ w(x) dx`
 finite gives an orthogonality measure `w(x) dx` on `s`. The weight need not be nonnegative: the
 measure has density `max(w, 0)`, which inherits both conditions from `w`. -/
@@ -576,7 +584,9 @@ theorem isOrthogonalityMeasure_withDensity {s : Set ℝ} {w : ℝ → ℝ} (hpos
   have hw : IntegrableOn w s := by simpa using hmom 0
   have hf : AEMeasurable (fun x => ENNReal.ofReal (w x)) (volume.restrict s) :=
     hw.aemeasurable.ennreal_ofReal
-  refine ⟨fun n => ?_, fun hfin => ?_⟩
+  refine isOrthogonalityMeasure_of_ne_zero ?_ (fun n => ?_)
+  · rw [ne_eq, withDensity_eq_zero_iff hf]
+    exact fun h0 => hpos.not_ge (integral_nonpos_of_ae (h0.mono fun x hx => by simpa using hx))
   · rw [integrable_withDensity_iff_integrable_smul₀' hf
       (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
     refine (hmom n).norm.mono' (hf.ennreal_toReal.aestronglyMeasurable.smul
@@ -586,16 +596,6 @@ theorem isOrthogonalityMeasure_withDensity {s : Set ℝ} {w : ℝ → ℝ} (hpos
     rw [mul_comm]
     gcongr
     exact max_le (le_abs_self _) (abs_nonneg _)
-  · -- a measure absolutely continuous with respect to `volume` and carried by a finite set is `0`
-    have hac : (volume.restrict s).withDensity (fun x => ENNReal.ofReal (w x)) ≪ volume :=
-      (withDensity_absolutelyContinuous _ _).trans
-        (Measure.absolutelyContinuous_of_le Measure.restrict_le_self)
-    have h0 : (volume.restrict s).withDensity (fun x => ENNReal.ofReal (w x)) = 0 := by
-      rw [← Measure.measure_univ_eq_zero, ← Set.union_compl_self (Measure.support _)]
-      exact measure_union_null (hac (hfin.measure_zero _))
-        Measure.measure_compl_support
-    rw [withDensity_eq_zero_iff hf] at h0
-    exact hpos.not_ge (integral_nonpos_of_ae (h0.mono fun x hx => by simpa using hx))
 
 /-- Lebesgue measure on a nondegenerate compact interval, the orthogonality measure of the Legendre
 polynomials on `[-1, 1]`, is an orthogonality measure. -/

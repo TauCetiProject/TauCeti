@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
 import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ConjClasses
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
+import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.Smooth.SeparablePoint
 
 /-!
@@ -53,6 +54,9 @@ ring, over any commutative base ring.
 * `TauCeti.HopfAlgebra.isConj_of_forall_exists_eq_inv_mul_mapValue`: elements that are conjugate
   over an extension with invariant ring `R` are conjugate if the `1`-cocycles in the centralizer are
   coboundaries.
+* `TauCeti.HopfAlgebra.exists_forall_mul_mul_inv_eq`: in a group of finite type over an
+  algebraically closed field, two families of elements are simultaneously conjugate if each finite
+  part is so over some nonzero algebra.
 
 ## References
 
@@ -300,5 +304,33 @@ theorem isConj_of_forall_exists_eq_inv_mul_mapValue {R : Type u} {H : Type v} [C
   have ht := congrArg Subtype.val ht
   rw [coe_smul_fixedConjClass] at ht
   rw [map_mul, map_mul, map_inv, GaloisPoints.ofRational_fixedPointsEquiv_symm, ht]
+
+/-- **Simultaneous conjugacy of families.** Let `H` be of finite type over an algebraically closed
+field `K`, and let `g i` and `g' i` be two families of elements of `G(K)`. Suppose that for each
+finite set of indices there is a point of `G`, with values in some nonzero `K`-algebra, that
+conjugates `g i` to `g' i` for the indices `i` in this set. Then one element of `G(K)` conjugates
+`g i` to `g' i` for all `i`. -/
+theorem exists_forall_mul_mul_inv_eq {K : Type u} {H : Type v} [Field K] [IsAlgClosed K]
+    [CommRing H] [_root_.HopfAlgebra K H] [Algebra.FiniteType K H] {ι : Type*}
+    {g g' : ι → WithConv (H →ₐ[K] K)}
+    (h : ∀ s : Finset ι, ∃ (A : Type w) (_ : CommRing A) (_ : Nontrivial A) (_ : Algebra K A)
+      (x : WithConv (H →ₐ[K] A)), ∀ i ∈ s, x * AlgHom.mapValue (Algebra.ofId K A) (g i) * x⁻¹ =
+        AlgHom.mapValue (Algebra.ofId K A) (g' i)) :
+    ∃ x : WithConv (H →ₐ[K] K), ∀ i, x * g i * x⁻¹ = g' i := by
+  have hne : ⨆ i, transporterIdeal (g i) (g' i) ≠ ⊤ := fun ht ↦ by
+    obtain ⟨s, hs⟩ := (Submodule.mem_iSup_iff_exists_finset (m := (1 : H))).1
+      (ht ▸ Submodule.mem_top)
+    obtain ⟨A, _, _, _, x, hx⟩ := h s
+    refine RingHom.ker_ne_top (x.ofConv : H →+* A) ((Ideal.eq_top_iff_one _).2 ?_)
+    exact iSup₂_le (fun i hi ↦ transporterIdeal_le_ker_iff_mul_mul_inv_eq.2 (hx i hi)) hs
+  have := Ideal.Quotient.nontrivial_iff.2 hne
+  obtain ⟨p⟩ := nonempty_algHom (k := K) (K := K)
+    (A := H ⧸ ⨆ i, transporterIdeal (g i) (g' i))
+  refine ⟨toConv (p.comp (Ideal.Quotient.mkₐ K _)), fun i ↦ ?_⟩
+  have h := transporterIdeal_le_ker_iff_mul_mul_inv_eq (g := g i) (g' := g' i)
+    (x := toConv (p.comp (Ideal.Quotient.mkₐ K _))) |>.1 fun t ht ↦ by
+      simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem.2
+        (le_iSup (fun i ↦ transporterIdeal (g i) (g' i)) i ht)]
+  simpa [Algebra.ofId_self, AlgHom.mapValue_id] using h
 
 end TauCeti.HopfAlgebra

@@ -26,6 +26,7 @@ factor is.
 ## Main declarations
 
 * `RootPairing.pi`: the orthogonal sum of a finite family of root pairings.
+* `RootPairing.flip_pi`: the dual of an orthogonal sum is the orthogonal sum of the duals.
 * `RootPairing.pairing_pi_mk_mk` and `RootPairing.pairing_pi_of_ne`: a pairing of two roots of
   one factor is their pairing there, and roots of different factors are orthogonal.
 * `RootPairing.pairingIn_pi_mk_mk` and `RootPairing.pairingIn_pi_of_ne`: the same for the
@@ -120,6 +121,15 @@ theorem toLinearMap_pi_single_left (k : κ) (x : M k) (y : ∀ k, N k) :
 theorem toLinearMap_pi_single_right (k : κ) (x : ∀ k, M k) (y : N k) :
     (pi P).toLinearMap x (Pi.single k y) = (P k).toLinearMap (x k) y :=
   LinearMap.sum_compl₁₂_proj_apply_single_right _ x k y
+
+/-- **The dual of an orthogonal sum** of root pairings is the orthogonal sum of the duals. -/
+@[simp]
+theorem flip_pi : (pi P).flip = pi fun k ↦ (P k).flip := by
+  -- By definition `flip` exchanges the roots and the coroots and keeps `reflectionPerm`, and `pi`
+  -- treats roots and coroots alike. So these fields agree on the nose, and only the pairings, which
+  -- are sums of bilinear maps, have to be compared.
+  simp only [pi, RootPairing.flip, RootPairing.mk.injEq, and_true]
+  exact LinearMap.ext₂ fun y x ↦ by simp
 
 /-- The pairing of two roots of one factor is their pairing in that factor. -/
 @[simp]

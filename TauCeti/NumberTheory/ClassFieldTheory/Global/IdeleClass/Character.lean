@@ -7,11 +7,17 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteLocal
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.InfiniteLocal
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ArtinMap
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ComplexConjugation
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.Factorization
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 
+import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Kernel
+import TauCeti.NumberTheory.ClassFieldTheory.Global.Tower.Absolute
 import TauCeti.NumberTheory.LocalField.Unramified.Character
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Idele class characters attached to continuous Galois characters
@@ -22,6 +28,11 @@ group with a T₁ topology, in particular the multiplicative group of a p-adic f
 
 * `ContinuousMonoidHom.ideleClassCharacter` is the continuous character of the idele class group
   characterized by evaluation on representatives of global Artin symbols (`eq_ideleClassCharacter`).
+* `ideleClassCharacter_injective` and `mem_range_ideleClassCharacter_iff`: `χ` is determined by its
+  idele class character, and the idele class characters which occur are those trivial on the
+  identity component of the idele class group.
+* `ideleClassCharacter_comp_mapOfAlgebra`: restricting `χ` to the absolute Galois group of a finite
+  extension composes its idele class character with the norm.
 * `ideleClassCharacter_ofAdicCompletion` and `ideleClassCharacter_ofCompletion` identify every
   local component with the restricted character evaluated on the corresponding local symbol.
 * `map_ideleClassCharacter_unitFiltration_zero` identifies the image of local units with the
@@ -32,6 +43,13 @@ group with a T₁ topology, in particular the multiplicative group of a p-adic f
   by raising that Frobenius value to the normalized valuation. For a number-field element
   `ideleClassCharacter_ofAdicCompletion_algebraMap_of_unramified` expresses the exponent
   as its multiplicity in a principal fractional ideal.
+* `inv_ideleClassCharacter_ofAdicCompletion` and
+  `inv_ideleClassCharacter_ofAdicCompletion_of_isUniformizer` are the same local formulas in the
+  geometric normalization, where a uniformizer is evaluated at a **geometric** Frobenius lift.
+* `ideleClassCharacter_ofAdicCompletion_of_mk_eq_weilArtinMap` evaluates the finite components on
+  the local Weil groups.
+* `ideleClassCharacter_ofCompletion_of_isComplexConjugation` evaluates the component at a real place
+  on a negative element as the value of `χ` at a complex conjugation.
 
 The arithmetic convention is that of `absoluteGlobalArtinMap`. The finite-idele map
 `finiteIdeleArtinMap` uses the geometric convention, hence the inverse in
@@ -51,6 +69,7 @@ public noncomputable section
 open scoped NumberField nonZeroDivisors
 open TauCeti TauCeti.ClassFieldTheory NumberField IsDedekindDomain
 open IsDedekindDomain.FiniteAdeleRing ValuativeRel
+open TauCeti.GlobalNumberFields TauCeti.GaloisRep
 
 namespace ContinuousMonoidHom
 
@@ -155,6 +174,68 @@ theorem ideleClassCharacter_eq_one_of_mem_connectedComponent
   rw [ideleClassCharacter_apply, absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent K hc,
     map_one]
 
+/-- The idele class character attached to `χ` takes the same values as `χ`. -/
+@[simp]
+theorem range_ideleClassCharacter : Set.range χ.ideleClassCharacter = Set.range χ := by
+  refine Set.Subset.antisymm (Set.range_subset_iff.mpr fun c ↦ ?_)
+    (Set.range_subset_iff.mpr fun σ ↦ ?_)
+  · obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (absoluteGlobalArtinMap K c)
+    exact ⟨σ, (ideleClassCharacter_eq_of_mk_eq_absoluteGlobalArtinMap χ hσ).symm⟩
+  · obtain ⟨c, hc⟩ := surjective_absoluteGlobalArtinMap K σ
+    exact ⟨c, ideleClassCharacter_eq_of_mk_eq_absoluteGlobalArtinMap χ hc.symm⟩
+
+/-- A continuous Galois character is determined by its idele class character. -/
+theorem ideleClassCharacter_injective :
+    Function.Injective (ideleClassCharacter (K := K) (A := A)) := by
+  intro χ χ' h
+  ext σ
+  obtain ⟨c, hc⟩ := surjective_absoluteGlobalArtinMap K σ
+  rw [← ideleClassCharacter_eq_of_mk_eq_absoluteGlobalArtinMap χ hc.symm, h,
+    ideleClassCharacter_eq_of_mk_eq_absoluteGlobalArtinMap χ' hc.symm]
+
+variable {χ} in
+/-- Two continuous Galois characters are equal exactly when their idele class characters are. -/
+@[simp]
+theorem ideleClassCharacter_inj {χ' : Field.absoluteGaloisGroup K →ₜ* A} :
+    χ.ideleClassCharacter = χ'.ideleClassCharacter ↔ χ = χ' :=
+  ideleClassCharacter_injective.eq_iff
+
+variable {χ} in
+/-- The idele class character of `χ` is trivial exactly when `χ` is. -/
+@[simp]
+theorem ideleClassCharacter_eq_one_iff : χ.ideleClassCharacter = 1 ↔ χ = 1 :=
+  ideleClassCharacter_injective.eq_iff' ideleClassCharacter_one
+
+/-- **The idele class characters attached to Galois characters.** A continuous character of the
+idele class group comes from a continuous character of the absolute Galois group exactly when it is
+trivial on the identity component. -/
+theorem mem_range_ideleClassCharacter_iff {ψ : IdeleClassGroup (𝓞 K) K →ₜ* A} :
+    ψ ∈ Set.range (ideleClassCharacter (K := K) (A := A)) ↔
+      Subgroup.connectedComponentOfOne (IdeleClassGroup (𝓞 K) K) ≤ ψ.ker := by
+  constructor
+  · rintro ⟨χ, rfl⟩ c hc
+    exact χ.ideleClassCharacter_eq_one_of_mem_connectedComponent hc
+  · intro h
+    refine ⟨TopologicalAbelianization.lift.symm ((quotientLift ψ _ h).comp
+      (absoluteGlobalArtinEquiv K).symm.toContinuousMonoidHom),
+      ContinuousMonoidHom.ext fun c ↦ ?_⟩
+    rw [ideleClassCharacter_apply, Equiv.apply_symm_apply]
+    simp
+
+/-- **Restriction of Galois characters corresponds to the norm.** For a finite extension `L/K` of
+number fields with compatibly embedded algebraic closures, the idele class character of the
+restriction of `χ` to `G_L` is the composite of the idele class character of `χ` with the norm
+`C_L → C_K`. -/
+theorem ideleClassCharacter_comp_mapOfAlgebra {L : Type} [Field L] [NumberField L] [Algebra K L]
+    [Algebra (AlgebraicClosure K) (AlgebraicClosure L)]
+    [IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure L)] :
+    (χ.comp (Field.absoluteGaloisGroup.mapOfAlgebra K L)).ideleClassCharacter =
+      χ.ideleClassCharacter.comp (ideleClassNormMap K L) := by
+  refine (eq_ideleClassCharacter fun c σ hσ ↦ ?_).symm
+  rw [coe_comp, coe_comp, Function.comp_apply, Function.comp_apply]
+  exact ideleClassCharacter_eq_of_mk_eq_absoluteGlobalArtinMap χ
+    (c.absoluteGlobalArtinMap_ideleClassNormMap σ hσ).symm
+
 /-- To compute a local component by restriction, compare global and local symbols
 on representatives in the local Galois group. -/
 private theorem ideleClassCharacter_eq_lift_comp_mapOfAlgebra
@@ -187,6 +268,25 @@ theorem ideleClassCharacter_ofAdicCompletion (x : Fˣ) :
       TopologicalAbelianization.lift ρ (artinMap F x) :=
   ideleClassCharacter_eq_lift_comp_mapOfAlgebra χ _ _
     (fun _ hσ ↦ absoluteGlobalArtinMap_ofAdicCompletion_eq_of_mk_eq_artinMap v x hσ)
+
+/-- **Geometric normalization at a finite place.** The inverse of the idele class character of `χ`
+is, at every finite place, the restricted character evaluated on the geometric local Artin
+symbol. -/
+theorem inv_ideleClassCharacter_ofAdicCompletion (x : Fˣ) :
+    (χ.ideleClassCharacter (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v x))⁻¹ =
+      TopologicalAbelianization.lift ρ (geometricArtinMap F x) := by
+  rw [ideleClassCharacter_ofAdicCompletion, geometricArtinMap_apply, map_inv]
+
+/-- **The finite components on the local Weil groups.** If `w` in the Weil group of the completion
+represents the local Artin symbol of `x`, the component at `v` of the idele class character of `χ`
+takes at `x` the value of `χ` at the image of `w` in the absolute Galois group of `K`. -/
+theorem ideleClassCharacter_ofAdicCompletion_of_mk_eq_weilArtinMap {x : Fˣ} {w : WeilGroup F}
+    (hw : (w : TopologicalAbelianization (WeilGroup F)) = weilArtinMap F x) :
+    χ.ideleClassCharacter (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v x) =
+      χ (Field.absoluteGaloisGroup.mapOfAlgebra K F (weilToAbsolute F w)) := by
+  rw [ideleClassCharacter_ofAdicCompletion, ← weilToAbsoluteAbelianization_weilArtinMap, ← hw,
+    weilToAbsoluteAbelianization_mk, TopologicalAbelianization.lift_mk,
+    ContinuousMonoidHom.coe_comp, Function.comp_apply]
 
 /-- The image of the local units under the idele class character is exactly
 the image of inertia under the restricted Galois character. -/
@@ -223,6 +323,17 @@ theorem ideleClassCharacter_ofAdicCompletion_of_isUniformizer
   rw [map_mul, map_inv, inv_mul_eq_one] at hm
   rw [ideleClassCharacter_ofAdicCompletion, ← hτ, TopologicalAbelianization.lift_mk]
   exact hm
+
+/-- **Geometric normalization at a uniformizer.** At an unramified place the inverse of the idele
+class character of `χ` takes at every uniformizer the value of `χ` at any geometric Frobenius lift,
+that is, at any `σ` whose inverse is an arithmetic Frobenius lift. -/
+theorem inv_ideleClassCharacter_ofAdicCompletion_of_isUniformizer
+    (hχ : inertiaSubgroup F ≤ (ρ).toMonoidHom.ker)
+    {π : Fˣ} (hπ : IsUniformizer F π) {σ : Field.absoluteGaloisGroup F}
+    (hσ : IsArithFrobeniusLift F σ⁻¹) :
+    (χ.ideleClassCharacter (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v π))⁻¹ =
+      χ (Field.absoluteGaloisGroup.mapOfAlgebra K F σ) := by
+  rw [ideleClassCharacter_ofAdicCompletion_of_isUniformizer χ v hχ hπ hσ, map_inv, map_inv, inv_inv]
 
 /-- At an unramified place the local component takes the value on any arithmetic Frobenius
 lift to the power given by the normalized valuation. -/
@@ -287,6 +398,19 @@ theorem ideleClassCharacter_ofCompletion_eq_one (x : w.Completionˣ)
     (hx : ∀ hw : w.IsReal, 0 < InfinitePlace.Completion.extensionEmbeddingOfIsReal hw x) :
     χ.ideleClassCharacter (IdeleClassGroup.ofCompletion (𝓞 K) K w x) = 1 := by
   rw [ideleClassCharacter_apply, absoluteGlobalArtinMap_ofCompletion_eq_one w x hx, map_one]
+
+variable {w} in
+/-- **The component at a real place and complex conjugation.** At a real place, the idele class
+character of `χ` takes at every negative element the value of `χ` at any complex conjugation. -/
+theorem ideleClassCharacter_ofCompletion_of_isComplexConjugation
+    {c : Field.absoluteGaloisGroup K} (hc : IsComplexConjugation w c) {x : w.Completionˣ}
+    (hx : InfinitePlace.Completion.extensionEmbeddingOfIsReal hc.isReal x < 0) :
+    χ.ideleClassCharacter (IdeleClassGroup.ofCompletion (𝓞 K) K w x) = χ c := by
+  obtain ⟨c', hc', hc'x⟩ :=
+    exists_isComplexConjugation_mk_eq_absoluteGlobalArtinMap_ofCompletion hc.isReal hx
+  rw [ideleClassCharacter_eq_of_mk_eq_absoluteGlobalArtinMap χ hc'x]
+  simpa only [isConj_iff_eq, MonoidHom.coe_ofClass] using
+    (χ : Field.absoluteGaloisGroup K →* A).map_isConj (hc'.isConj hc)
 
 end Infinite
 

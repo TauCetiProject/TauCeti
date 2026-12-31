@@ -23,6 +23,20 @@ the limiting null velocities.
 This gives a differential inequality for any function with a local minimum on the complement.
 In particular it controls the conormal of a regular boundary without requiring a smooth cone
 field or a choice of its values outside the domain.
+
+The file also contains a local estimate for moving cones. At a point where a level set is strictly
+spacelike for a cone of speed `M` moving with a velocity `w`, the part of a slightly raised copy of
+this moving cone on or above the level set is arbitrarily small near the point. This is what allows
+a solution to be continued across a strictly spacelike boundary.
+
+## Main results
+
+* `TauCeti.CompressibleEuler.mem_posTangentConeAt_compl_of_futureDomainOfDependence_eq`: the future
+  sound velocities belong to the positive tangent cone of the complement.
+* `TauCeti.CompressibleEuler.mul_norm_comp_inr_le_of_futureDomainOfDependence_eq`: the differential
+  inequality at the boundary of a domain of dependence.
+* `TauCeti.CompressibleEuler.exists_forall_dist_le_of_mul_norm_comp_inr_lt`: moving cones across a
+  strictly spacelike level set are small.
 -/
 
 public section
@@ -103,5 +117,88 @@ theorem mul_norm_comp_inr_le_of_futureDomainOfDependence_eq
   exact hmin.hasFDerivWithinAt_nonneg hd
     (mem_posTangentConeAt_compl_of_futureDomainOfDependence_eq hD hq hS hc hκ
       (by simpa using hy))
+
+/-- The real inequality behind `exists_forall_dist_le_of_mul_norm_comp_inr_lt`. A point `(s, y)`
+with `‖y‖ = Y` of the moving cone `Y + M s < ε`, on the nonnegative side of the hyperplane
+`s a + b Y = 0` up to an error `η (|s| (1 + m) + Y)`, lies within a multiple of `ε` of the
+origin, provided `η` is small compared with `a - M b`. -/
+private theorem abs_mul_add_le_of_add_mul_lt {a b m M η ε s Y : ℝ} (hM : 0 < M) (hb : 0 ≤ b)
+    (hm : 0 ≤ m) (hη : 0 < η) (hY : 0 ≤ Y) (hηa : 2 * η * (1 + m + M) ≤ a - M * b)
+    (hlin : 0 ≤ s * a + b * Y + η * (|s| * (1 + m) + Y)) (hcone : Y + M * s < ε) :
+    |s| * (1 + m) + Y ≤ ((1 + m) / M + 1 + 2 * (b + η) * (1 + m + M) / (a - M * b)) * ε := by
+  have hγ : 0 < a - M * b := lt_of_lt_of_le (by positivity) hηa
+  rcases le_or_gt 0 s with hs | hs
+  · -- Above the vertex, the moving cone bounds the time and the distance to its axis.
+    have hε : 0 ≤ ε := by nlinarith
+    have h1 : s * (1 + m) ≤ (1 + m) / M * ε := by
+      rw [div_mul_eq_mul_div, le_div_iff₀ hM]
+      nlinarith
+    have h2 : 0 ≤ 2 * (b + η) * (1 + m + M) / (a - M * b) * ε := by positivity
+    rw [abs_of_nonneg hs]
+    nlinarith
+  · -- Below the vertex, the hyperplane bounds the time.
+    rw [abs_of_neg hs] at hlin ⊢
+    have h3 : -s * (a - M * b) < 2 * (b + η) * ε := by
+      nlinarith [mul_lt_mul_of_pos_left hcone (by positivity : 0 < b + η),
+        mul_le_mul_of_nonneg_left hηa (by linarith : 0 ≤ -s)]
+    have hε : 0 < ε :=
+      pos_of_mul_pos_right ((mul_pos (neg_pos.2 hs) hγ).trans h3) (by positivity)
+    have h4 : -s * (1 + m + M) < 2 * (b + η) * (1 + m + M) / (a - M * b) * ε := by
+      rw [div_mul_eq_mul_div, lt_div_iff₀ hγ]
+      nlinarith [mul_lt_mul_of_pos_left h3 (by positivity : 0 < 1 + m + M)]
+    have h5 : 0 ≤ (1 + m) / M * ε := by positivity
+    nlinarith
+
+/-- **Moving cones across a strictly spacelike hypersurface are small.** Let `φ` be differentiable
+at `q`, and let the cone of speed `M` moving with the velocity `w` lie strictly inside the future of
+the level set of `φ` through `q`: `M ‖∇φ(q)‖ < ∂ₜφ(q) + w · ∇φ(q)`. Then near `q` the part
+`{φ ≥ φ q}` of the moving cone `‖x - q.2 - (t - q.1) w‖ + M (t - q.1) < ε` with vertex above `q`
+lies in an arbitrarily small ball about `q` for `ε` small. Without the strict inequality the part
+can be unbounded. -/
+theorem exists_forall_dist_le_of_mul_norm_comp_inr_lt {φ : ℝ × E → ℝ} {A : (ℝ × E) →L[ℝ] ℝ}
+    (hφ : HasFDerivAt φ A q) {M : ℝ} (hM : 0 < M)
+    (hMA : M * ‖A.comp (.inr ℝ ℝ E)‖ < A (1, w)) :
+    ∃ R > 0, ∀ r > 0, ∃ ε > 0, ∀ z ∈ ball q R, φ q ≤ φ z →
+      ‖z.2 - q.2 - (z.1 - q.1) • w‖ + M * (z.1 - q.1) < ε → dist z q ≤ r := by
+  set B := A.comp (.inr ℝ ℝ E)
+  set a := A (1, w)
+  have hγ : 0 < a - M * ‖B‖ := by linarith
+  -- The error of the linearisation of `φ` at `q` is at most `η` times the distance to `q`.
+  set η := (a - M * ‖B‖) / (2 * (1 + ‖w‖ + M))
+  have hη : 0 < η := div_pos hγ (by positivity)
+  have hηa : 2 * η * (1 + ‖w‖ + M) ≤ a - M * ‖B‖ :=
+    le_of_eq (by simp only [η]; field_simp)
+  obtain ⟨R, hR, hRφ⟩ := Metric.eventually_nhds_iff.1 (hφ.isLittleO.def hη)
+  refine ⟨R, hR, fun r hr ↦ ?_⟩
+  set K := (1 + ‖w‖) / M + 1 + 2 * (‖B‖ + η) * (1 + ‖w‖ + M) / (a - M * ‖B‖)
+  have hK : 0 < K := by positivity
+  refine ⟨r / K, by positivity, fun z hz hφz hψ ↦ ?_⟩
+  set s := z.1 - q.1
+  set y := z.2 - q.2 - s • w
+  have hzq : z - q = s • ((1 : ℝ), w) + (0, y) := by
+    ext <;> simp [s, y]
+  have hd : dist z q ≤ |s| * (1 + ‖w‖) + ‖y‖ := by
+    rw [dist_eq_norm, hzq]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, Prod.norm_def, Prod.norm_def, Real.norm_eq_abs]
+    simp only [norm_one, norm_zero]
+    gcongr
+    · exact max_le (by simp) (by simp)
+    · exact max_le (norm_nonneg _) le_rfl
+  -- `φ` is at most its linearisation `s a + B y` plus the error.
+  have hlin : 0 ≤ s * a + ‖B‖ * ‖y‖ + η * (|s| * (1 + ‖w‖) + ‖y‖) := by
+    have h1 := hRφ hz
+    have hA : A (z - q) = s * a + B y := by
+      rw [hzq, map_add, map_smul, smul_eq_mul, ContinuousLinearMap.comp_apply,
+        ContinuousLinearMap.inr_apply]
+    rw [hA] at h1
+    have h2 := (le_abs_self _).trans ((Real.norm_eq_abs _).symm.le.trans h1)
+    rw [← dist_eq_norm] at h2
+    have hBy : B y ≤ ‖B‖ * ‖y‖ :=
+      (le_abs_self _).trans ((Real.norm_eq_abs _).symm.le.trans (B.le_opNorm y))
+    nlinarith [mul_le_mul_of_nonneg_left hd hη.le]
+  have hKr : K * (r / K) = r := by field_simp
+  exact hd.trans ((abs_mul_add_le_of_add_mul_lt hM (norm_nonneg _) (norm_nonneg _) hη
+    (norm_nonneg _) hηa hlin hψ).trans_eq hKr)
 
 end TauCeti.CompressibleEuler

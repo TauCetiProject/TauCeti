@@ -44,7 +44,10 @@ and an exponent `c : ℕ`, the *twist modulus* is the ideal
   places of `D` are disjoint from the modulus of `ξ`.
 * `TauCeti.OneSidedBound.AdmissibleData.disjoint_union_complexConj_auxiliaryPrimePlaces`: the
   auxiliary places together with the places of `ξ` contain no conjugate pair and no place fixed
-  by conjugation; `conjPlace_ne_of_mem_union` is the same for two given places.
+  by conjugation; `conjPlace_ne_of_mem_union` is the same for two given places, and
+  `conjPlace_notMem_disjUnion` for the disjoint union as a finite set.
+* `TauCeti.OneSidedBound.AdmissibleData.extendTamePart_mul_extendTamePart_apply`: the product of
+  `ω ^ j` and the residue characters of a tame character, each extended by `1`, at a given place.
 * `TauCeti.OneSidedBound.AdmissibleData.twistModulus_le_asIdeal_iff` and
   `support_ofIdeal_twistModulus`: for `c ≠ 0`, the primes dividing `D.twistModulus ξ c` are
   precisely `D.auxiliaryPrimePlaces ∪ ξ.modulus`.
@@ -96,6 +99,8 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x)
 
 local notation "E" => P.hostField (22 * D.e)
+
+section
 
 variable [IsCMField (P.hostField (22 * D.e))]
 
@@ -155,6 +160,37 @@ theorem conjPlace_ne_of_mem_union {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ 
     v.conjPlace ≠ w := fun h ↦
   HeightOneSpectrum.conjPlace_notMem_of_disjoint
     (D.disjoint_union_complexConj_auxiliaryPrimePlaces ξ) hv (h.symm ▸ hw)
+
+end
+
+/-- The conjugate of a place in the disjoint union of the auxiliary places of `D` and the places of
+a twist at level `p₀ p₁ N` is not in this union. -/
+theorem conjPlace_notMem_disjUnion {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w ∈ D.auxiliaryPrimePlaces.disjUnion ξ.modulus
+      (D.disjoint_auxiliaryPrimePlaces_modulus ξ)) :
+    w.conjPlace ∉ D.auxiliaryPrimePlaces.disjUnion ξ.modulus
+      (D.disjoint_auxiliaryPrimePlaces_modulus ξ) := fun h ↦
+  D.conjPlace_ne_of_mem_union ξ (by simpa using hw) (by simpa using h) rfl
+
+/-- On a finite set `S` of places, the product of `ω ^ j` and the residue characters of a tame
+character `χ`, each extended by `1` to `S`, is `ω_w ^ j` times the residue character of `χ` at `w`;
+here `ω_w = 1` off the auxiliary places and the residue character of `χ` is `1` off its modulus. -/
+theorem extendTamePart_mul_extendTamePart_apply {Q S : Finset (HeightOneSpectrum (𝓞 E))}
+    (χ : NormOneTameCharacter (maximalRealSubfield E) E Q) (j : ℕ) (w : S) :
+    (CMType.extendTamePart (S := S)
+        (fun v : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar v ^ j) *
+      CMType.extendTamePart (S := S) χ.residueCharacter) w =
+      D.completedAuxiliaryResidueChar w.val ^ j * χ.residueCharacterAt w.val := by
+  rw [Pi.mul_apply]
+  congr 1
+  · by_cases hw : w.val ∈ D.auxiliaryPrimePlaces
+    · rw [CMType.extendTamePart_of_mem w hw]
+    · rw [CMType.extendTamePart_of_notMem w hw, D.completedAuxiliaryResidueChar_of_notMem hw,
+        one_pow]
+  · by_cases hw : w.val ∈ Q <;> simp [hw]
+
+variable [IsCMField (P.hostField (22 * D.e))]
 
 /-- For `c ≠ 0`, the prime ideals dividing `D.twistModulus ξ c` are precisely the auxiliary
 places of `D` together with the places in `ξ.modulus`. -/

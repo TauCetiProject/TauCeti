@@ -211,7 +211,6 @@ theorem exists_natCast_pow_mul_eq_mul_of_toBDeRham_eq_mul {α : PadicAlgCl p} {n
     (PreTilt.fontaineTheta_xi_eq_zero_of_ker (ker_fontaineTheta_eq_span_xi hε))
   have hϖ := c.uniformizer_ne_zero_of_associated hξ[hε] hE
   have hker := ker_fontaineTheta_eq_span_xi hε
-  have : IsDomain (BDeRham 𝓞_ℂ_[p] p) := (bDeRham_isField p ℂ_[p] 𝓞_ℂ_[p]).isDomain
   have hinj := algebraMap_bDeRhamPlus_injective 𝓞_ℂ_[p] p hker
     (maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] 𝓞_ℂ_[p])
   let : Algebra (BMaxAwayPeriod p ε) (BDeRham 𝓞_ℂ_[p] p) := δ[hε].toAlgebra

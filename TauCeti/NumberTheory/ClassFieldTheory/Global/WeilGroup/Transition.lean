@@ -7,7 +7,12 @@ module
 
 public import TauCeti.GroupTheory.GroupExtension.Transfer.Hom
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Relative
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Inflation
+import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Abelianization
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Splitting
+import TauCeti.Topology.Algebra.Group.Strict
 
 /-!
 # The transition maps between relative Weil groups
@@ -19,6 +24,10 @@ in `W_{M/K}` it is the transfer to `C_M`, whose values lie in `C_L`. This last p
 the homomorphism up to conjugation by an element of `C_L`. In a tower `K ⊆ L ⊆ M ⊆ N` the transition
 maps are compatible up to such a conjugation.
 
+The transition map is surjective, by the reciprocity law of `M/L`, and proper. So it is an open
+quotient map with compact kernel. For an embedding `L → M` of Galois extensions of `K` there is the
+same map, with `M` regarded as an extension of `L` through the embedding.
+
 The homomorphism exists because the fundamental class of `L/K` inflates to `[M:L]` times the
 fundamental class of `M/K`. It is unique up to conjugation because `H¹(Gal(L/K), C_L) = 0`.
 
@@ -26,10 +35,11 @@ fundamental class of `M/K`. It is unique up to conjugation because `H¹(Gal(L/K)
 
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilTransition K L M`: the transition map
   `W_{M/K} → W_{L/K}`.
+* `AlgHom.relativeGlobalWeilTransition`: the transition map along an embedding `L → M`.
 
 ## Main results
 
-All in the namespace `TauCeti.ClassFieldTheory`:
+In the namespace `TauCeti.ClassFieldTheory`:
 
 * `rightHom_relativeGlobalWeilTransition`: it lies over the restriction `Gal(M/K) → Gal(L/K)`.
 * `relativeGlobalWeilTransition_inl`: on `C_M` it is the norm.
@@ -38,6 +48,16 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 * `exists_relativeGlobalWeilTransition_self_eq_conj`,
   `exists_relativeGlobalWeilTransition_comp_eq_conj`: for `L = M` it is a conjugation by `C_L`, and
   in a tower the transition maps are compatible up to such a conjugation.
+* `relativeGlobalWeilTransition_surjective`, `isProperMap_relativeGlobalWeilTransition`,
+  `isOpenQuotientMap_relativeGlobalWeilTransition`: it is surjective, proper, and an open quotient
+  map.
+
+For the transition map along an embedding `j : L → M`:
+
+* `AlgHom.rightHom_relativeGlobalWeilTransition`, `AlgHom.relativeGlobalWeilTransition_inl`: it lies
+  over the restriction along `j`, and on `C_M` it is the norm.
+* `AlgHom.exists_relativeGlobalWeilTransition_comp_eq_conj`: compatibility for composite embeddings,
+  up to conjugation by `C_L`.
 
 ## References
 
@@ -204,5 +224,155 @@ theorem exists_relativeGlobalWeilTransition_comp_eq_conj (N : Type) [Field N] [N
     (isTransferHom_relativeGlobalWeilTransition K M N) (AlgEquiv.restrictNormalHom_surjective N)
   simp only [← IsScalarTower.AlgEquiv.restrictNormalHom_comp, ideleClassExtension_comp] at h
   exact exists_eq_conj_relativeGlobalWeilTransition h
+
+/-! ### Surjectivity and properness -/
+
+/-- **The transition map `W_{M/K} → W_{L/K}` is surjective**, although the norm `C_M → C_L` need
+not be: every idele class of `L` is a value of the transfer on the inverse image of `Gal(M/L)`. -/
+theorem relativeGlobalWeilTransition_surjective :
+    Function.Surjective (relativeGlobalWeilTransition K L M) := by
+  refine (isTransferHom_relativeGlobalWeilTransition K L M).surjective
+    (ideleClassExtension_injective L M) (AlgEquiv.restrictNormalHom_surjective M) ?_
+  rintro _ ⟨c, rfl⟩
+  rw [range_transfer_restrict_relativeGlobalWeilExtension]
+  intro g
+  have hg : (g : Gal(M/K)).restrictNormal L = 1 := MonoidHom.mem_ker.1 g.property
+  rw [Subgroup.smul_def, smul_ideleClassExtension_eq_ideleClassExtension_smul, hg, one_smul]
+
+/-- **The transition map `W_{M/K} → W_{L/K}` is a proper map.** In particular its kernel is
+compact. -/
+theorem isProperMap_relativeGlobalWeilTransition :
+    IsProperMap (relativeGlobalWeilTransition K L M) := by
+  have hM := isOpenEmbedding_inl_relativeGlobalWeilExtension K M
+  have hL := isOpenEmbedding_inl_relativeGlobalWeilExtension K L
+  have : (relativeGlobalWeilExtension K M).inl.range.FiniteIndex := by
+    rw [(relativeGlobalWeilExtension K M).range_inl_eq_ker_rightHom]
+    infer_instance
+  -- `C_L` is a closed subgroup, because it is open.
+  have hc : IsClosed (Set.range (relativeGlobalWeilExtension K L).inl) := by
+    rw [← MonoidHom.coe_range]
+    exact Subgroup.isClosed_of_isOpen _ hL.isOpen_range
+  refine MonoidHom.isProperMap_of_comp_of_finiteIndex
+    (f := (relativeGlobalWeilTransition K L M).toMonoidHom) hM.continuous
+    (relativeGlobalWeilTransition K L M).continuous_toFun ?_
+  convert (Topology.IsClosedEmbedding.mk hL.isEmbedding hc).isProperMap.comp
+    (isProperMap_ideleClassNormMap L M) using 1
+  exact funext fun c ↦ relativeGlobalWeilTransition_inl K L M c
+
+/-- The transition map `W_{M/K} → W_{L/K}` is an open quotient map. -/
+theorem isOpenQuotientMap_relativeGlobalWeilTransition :
+    IsOpenQuotientMap (relativeGlobalWeilTransition K L M) :=
+  MonoidHom.isOpenQuotientMap_of_isQuotientMap <|
+    (isProperMap_relativeGlobalWeilTransition K L M).isClosedMap.isQuotientMap
+      (relativeGlobalWeilTransition K L M).continuous
+      (relativeGlobalWeilTransition_surjective K L M)
+
+/-! ### Transition maps along embeddings -/
+
+variable {K L M}
+
+/-- **The transition map along an embedding** `j : L → M` of Galois extensions of `K`: the map
+`W_{M/K} → W_{L/K}` for `M` with the `L`-algebra structure defined by `j`. -/
+def _root_.AlgHom.relativeGlobalWeilTransition {L M : Type} [Field L] [Field M] [NumberField L]
+    [NumberField M] [Algebra K L] [Algebra K M] [IsGalois K L] [IsGalois K M] (j : L →ₐ[K] M) :
+    RelativeGlobalWeilGroup K M →ₜ* RelativeGlobalWeilGroup K L :=
+  letI := j.toRingHom.toAlgebra
+  haveI : IsScalarTower K L M := .of_algHom j
+  ClassFieldTheory.relativeGlobalWeilTransition K L M
+
+/-- For the algebra map of a scalar tower, the transition map along it is
+`TauCeti.ClassFieldTheory.relativeGlobalWeilTransition`. -/
+@[simp]
+theorem _root_.AlgHom.relativeGlobalWeilTransition_toAlgHom :
+    (IsScalarTower.toAlgHom K L M).relativeGlobalWeilTransition =
+      relativeGlobalWeilTransition K L M := by
+  have h : (IsScalarTower.toAlgHom K L M).toRingHom.toAlgebra = ‹Algebra L M› :=
+    Algebra.algebra_ext _ _ fun _ ↦ rfl
+  unfold AlgHom.relativeGlobalWeilTransition
+  congr!
+
+section AlgHom
+
+variable {L M : Type} [Field L] [Field M] [NumberField L] [NumberField M] [Algebra K L]
+  [Algebra K M] [IsGalois K L] [IsGalois K M] (j : L →ₐ[K] M)
+
+/-- The transition map along `j` lies over the restriction `Gal(M/K) → Gal(L/K)` along `j`. -/
+@[simp]
+theorem _root_.AlgHom.rightHom_relativeGlobalWeilTransition (w : RelativeGlobalWeilGroup K M) :
+    (relativeGlobalWeilExtension K L).rightHom (j.relativeGlobalWeilTransition w) =
+      j.restrictNormalHom ((relativeGlobalWeilExtension K M).rightHom w) :=
+  letI := j.toRingHom.toAlgebra
+  haveI : IsScalarTower K L M := .of_algHom j
+  have hj : IsScalarTower.toAlgHom K L M = j := AlgHom.ext fun _ ↦ rfl
+  by rw [← hj, AlgHom.relativeGlobalWeilTransition_toAlgHom,
+    ClassFieldTheory.rightHom_relativeGlobalWeilTransition,
+    AlgHom.restrictNormalHom_toAlgHom]
+
+/-- **On idele classes the transition map along `j` is the norm** `C_M → C_L`, for `M` with the
+`L`-algebra structure defined by `j`. -/
+@[simp]
+theorem _root_.AlgHom.relativeGlobalWeilTransition_inl (c : IdeleClassGroup (𝓞 M) M) :
+    letI := j.toRingHom.toAlgebra
+    j.relativeGlobalWeilTransition ((relativeGlobalWeilExtension K M).inl c) =
+      (relativeGlobalWeilExtension K L).inl (ideleClassNormMap L M c) :=
+  letI := j.toRingHom.toAlgebra
+  haveI : IsScalarTower K L M := .of_algHom j
+  have hj : (IsScalarTower.toAlgHom K L M).relativeGlobalWeilTransition =
+      j.relativeGlobalWeilTransition :=
+    congrArg _ (AlgHom.ext fun _ ↦ rfl)
+  by rw [← hj, AlgHom.relativeGlobalWeilTransition_toAlgHom,
+    ClassFieldTheory.relativeGlobalWeilTransition_inl]
+
+/-- The transition map along `j` sends `C_M` to `C_L`, and preserves the norm of idele classes. -/
+theorem _root_.AlgHom.exists_relativeGlobalWeilTransition_inl_eq (c : IdeleClassGroup (𝓞 M) M) :
+    ∃ d : IdeleClassGroup (𝓞 L) L, ideleClassNorm d = ideleClassNorm c ∧
+      j.relativeGlobalWeilTransition ((relativeGlobalWeilExtension K M).inl c) =
+        (relativeGlobalWeilExtension K L).inl d :=
+  letI := j.toRingHom.toAlgebra
+  ⟨ideleClassNormMap L M c, ideleClassNorm_ideleClassNormMap c,
+    j.relativeGlobalWeilTransition_inl c⟩
+
+/-- The transition map along an embedding is an open quotient map; in particular it is
+surjective. -/
+theorem _root_.AlgHom.isOpenQuotientMap_relativeGlobalWeilTransition :
+    IsOpenQuotientMap j.relativeGlobalWeilTransition :=
+  letI := j.toRingHom.toAlgebra
+  haveI : IsScalarTower K L M := .of_algHom j
+  ClassFieldTheory.isOpenQuotientMap_relativeGlobalWeilTransition K L M
+
+/-- The transition map along an embedding is a proper map; in particular its kernel is compact. -/
+theorem _root_.AlgHom.isProperMap_relativeGlobalWeilTransition :
+    IsProperMap j.relativeGlobalWeilTransition :=
+  letI := j.toRingHom.toAlgebra
+  haveI : IsScalarTower K L M := .of_algHom j
+  ClassFieldTheory.isProperMap_relativeGlobalWeilTransition K L M
+
+variable (K L) in
+/-- The transition map along the identity is the conjugation by an element of `C_L`. -/
+theorem _root_.AlgHom.exists_relativeGlobalWeilTransition_id_eq_conj :
+    ∃ c : IdeleClassGroup (𝓞 L) L, ∀ w, (AlgHom.id K L).relativeGlobalWeilTransition w =
+      (relativeGlobalWeilExtension K L).inl c * w *
+        ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
+  rw [← IsScalarTower.toAlgHom_self, AlgHom.relativeGlobalWeilTransition_toAlgHom]
+  exact exists_relativeGlobalWeilTransition_self_eq_conj K L
+
+/-- **The transition maps along embeddings `L → M → N` are compatible**, up to conjugation by an
+element of `C_L`. -/
+theorem _root_.AlgHom.exists_relativeGlobalWeilTransition_comp_eq_conj {N : Type} [Field N]
+    [NumberField N] [Algebra K N] [IsGalois K N] (k : M →ₐ[K] N) :
+    ∃ c : IdeleClassGroup (𝓞 L) L, ∀ w,
+      j.relativeGlobalWeilTransition (k.relativeGlobalWeilTransition w) =
+        (relativeGlobalWeilExtension K L).inl c * (k.comp j).relativeGlobalWeilTransition w *
+          ((relativeGlobalWeilExtension K L).inl c)⁻¹ :=
+  letI := j.toRingHom.toAlgebra
+  letI := k.toRingHom.toAlgebra
+  letI := (k.comp j).toRingHom.toAlgebra
+  haveI : IsScalarTower K L M := .of_algHom j
+  haveI : IsScalarTower K M N := .of_algHom k
+  haveI : IsScalarTower K L N := .of_algHom (k.comp j)
+  haveI : IsScalarTower L M N := .of_algebraMap_eq fun _ ↦ rfl
+  ClassFieldTheory.exists_relativeGlobalWeilTransition_comp_eq_conj K L M N
+
+end AlgHom
 
 end TauCeti.ClassFieldTheory

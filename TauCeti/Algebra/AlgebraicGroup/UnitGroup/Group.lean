@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Functor
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Points
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+import Mathlib.Algebra.DualNumber
+import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.CategoryTheory.Yoneda
 
@@ -25,6 +27,11 @@ coordinate ring of the principal open, for any choice of finite basis.
 The comparison recovers the explicit point correspondence of `TauCeti.UnitGroup.pointsEquiv`.
 In coordinates, multiplication is given by the structure constants of the basis, the identity
 by the coefficients of one, and inversion by the coefficients of the inverse universal unit.
+The coordinates and their images under the antipode generate the coordinate algebra
+(`TauCeti.UnitGroup.adjoin_coordinate_union_antipode_eq_top`).
+
+The unit group of `A` is commutative exactly when `A` is
+(`TauCeti.UnitGroup.isCocomm_coordinateHopfAlgebra_iff`).
 -/
 
 public section
@@ -237,6 +244,90 @@ theorem comulAlgHom_coordinate (i : ι) :
   simp [Finset.mul_sum, Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.basis_repr_tmul,
     Algebra.smul_def, mul_comm]
 
+omit [Fintype ι] in
+/-- **The coordinates and their antipodes generate the coordinate algebra.** The universal unit and
+its inverse are defined over the subalgebra that they generate. -/
+theorem adjoin_coordinate_union_antipode_eq_top [Finite ι] :
+    Algebra.adjoin R (Set.range x ∪ Set.range fun i ↦ _root_.HopfAlgebra.antipodeAlgHom R H (x i)) =
+      ⊤ := by
+  have := Fintype.ofFinite ι
+  set B := Algebra.adjoin R
+    (Set.range x ∪ Set.range fun i ↦ _root_.HopfAlgebra.antipodeAlgHom R H (x i))
+  have hB i : x i ∈ B := Algebra.subset_adjoin (.inl ⟨i, rfl⟩)
+  have hB' i : _root_.HopfAlgebra.antipodeAlgHom R H (x i) ∈ B :=
+    Algebra.subset_adjoin (.inr ⟨i, rfl⟩)
+  let φ : A ⊗[R] B →ₐ[R] A ⊗[R] H := Algebra.TensorProduct.map (AlgHom.id R A) B.val
+  have hφ : Function.Injective φ :=
+    Module.Flat.lTensor_preserves_injective_linearMap B.val.toLinearMap Subtype.val_injective
+  let u : (A ⊗[R] H)ˣ := pointsMulEquiv R A H (toConv (AlgHom.id R H))
+  have hu : φ (∑ i, b i ⊗ₜ[R] ⟨_, hB i⟩) = u := by
+    simp [φ, u, coe_pointsMulEquiv b]
+  have hv : φ (∑ i, b i ⊗ₜ[R] ⟨_, hB' i⟩) = (u⁻¹ : (A ⊗[R] H)ˣ) := by
+    rw [← map_inv, ← eq_inv_of_mul_eq_one_left (AlgHom.antipode_id_cancel (R := R) (A := H)),
+      coe_pointsMulEquiv b]
+    simp [φ]
+  -- Since `A` is flat, the universal unit is a unit already over `B`.
+  let u' : (A ⊗[R] B)ˣ :=
+    ⟨∑ i, b i ⊗ₜ[R] ⟨_, hB i⟩, ∑ i, b i ⊗ₜ[R] ⟨_, hB' i⟩,
+      hφ (by rw [map_mul, hu, hv, Units.mul_inv, map_one]),
+      hφ (by rw [map_mul, hu, hv, Units.inv_mul, map_one])⟩
+  -- Hence the identity of `H` factors through `B`.
+  have h : AlgHom.mapValue B.val ((pointsMulEquiv R A B).symm u') = toConv (AlgHom.id R H) := by
+    refine (pointsMulEquiv R A H).injective (Units.ext ?_)
+    rw [pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply, Units.coe_map, MonoidHom.coe_ofClass]
+    exact hu
+  refine Algebra.eq_top_iff.mpr fun y ↦ ?_
+  have hy := DFunLike.congr_fun (congrArg ofConv h) y
+  rw [AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv, AlgHom.id_apply, AlgHom.comp_apply,
+    Subalgebra.val_apply] at hy
+  exact hy ▸ SetLike.coe_mem _
+
 end Coordinates
+
+open scoped IsMulCommutative in
+/-- The unit group of a commutative algebra is commutative. -/
+instance isCocomm_coordinateHopfAlgebra (R A : Type u) [CommRing R] [Ring A] [Algebra R A]
+    [IsMulCommutative A] [Module.Finite R A] [Module.Free R A] :
+    Coalgebra.IsCocomm R (coordinateHopfAlgebra R A) := by
+  refine (HopfAlgebra.commute_includeLeft_includeRight_iff_isCocomm R _).mp ?_
+  refine (pointsMulEquiv R A _).injective (Units.ext ?_)
+  rw [map_mul, map_mul, Units.val_mul, Units.val_mul, mul_comm]
+
+/-- If the unit group of `A` is commutative, so is `A`: over `E ⊗[R] E`, for `E` the dual numbers,
+the units `1 + a (ε ⊗ 1)` and `1 + b (1 ⊗ ε)` commute, and the coefficients of `ε ⊗ ε` in their two
+products are `a * b` and `b * a`. -/
+private theorem mul_comm_of_isCocomm {R A E : Type u} [CommRing R] [Ring A] [Algebra R A]
+    [Module.Finite R A] [Module.Free R A] [Coalgebra.IsCocomm R (coordinateHopfAlgebra R A)]
+    [CommRing E] [Algebra R E] {ε : E} (hε : ε * ε = 0) {φ : E →ₗ[R] R} (hφ : φ ε = 1) (a b : A) :
+    a * b = b * a := by
+  let g (c : A) (s : E ⊗[R] E) (hs : s * s = 0) : (A ⊗[R] (E ⊗[R] E))ˣ :=
+    ⟨1 + c ⊗ₜ s, 1 - c ⊗ₜ s, by simp [mul_sub, add_mul, hs], by simp [mul_add, sub_mul, hs]⟩
+  let x := g a (ε ⊗ₜ 1) (by simp [hε])
+  let y := g b (1 ⊗ₜ ε) (by simp [hε])
+  have h : x * y = y * x := by
+    obtain ⟨p, hp⟩ := (pointsMulEquiv R A (E ⊗[R] E)).surjective x
+    obtain ⟨q, hq⟩ := (pointsMulEquiv R A (E ⊗[R] E)).surjective y
+    rw [← hp, ← hq, ← map_mul, mul_comm, map_mul]
+  -- Subtracting `1` from both units leaves the two pure tensors, which therefore commute.
+  have h₁ : Commute (1 + a ⊗ₜ[R] (ε ⊗ₜ[R] (1 : E))) (1 + b ⊗ₜ[R] ((1 : E) ⊗ₜ[R] ε)) := by
+    rw [commute_iff_eq]
+    simpa only [x, y, g, Units.val_mul] using congrArg Units.val h
+  have h₂ : Commute (a ⊗ₜ[R] (ε ⊗ₜ[R] (1 : E))) (b ⊗ₜ[R] ((1 : E) ⊗ₜ[R] ε)) := by
+    simpa only [add_sub_cancel_left] using
+      (h₁.sub_left (Commute.one_left _)).sub_right (Commute.one_right _)
+  have h₃ : (a * b) ⊗ₜ[R] (ε ⊗ₜ[R] ε) = (b * a) ⊗ₜ[R] (ε ⊗ₜ[R] ε) := by
+    simpa only [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul] using h₂.eq
+  -- Now read off the coefficient of `ε ⊗ ε`.
+  let ψ : A ⊗[R] (E ⊗[R] E) →ₗ[R] A :=
+    TensorProduct.rid R A ∘ₗ LinearMap.lTensor A (LinearMap.mul' R R ∘ₗ TensorProduct.map φ φ)
+  have hψ (c : A) : ψ (c ⊗ₜ (ε ⊗ₜ ε)) = c := by simp [ψ, hφ]
+  rw [← hψ (a * b), h₃, hψ]
+
+/-- **The unit group of an algebra is commutative exactly when the algebra is.** -/
+theorem isCocomm_coordinateHopfAlgebra_iff {R A : Type u} [CommRing R] [Ring A] [Algebra R A]
+    [Module.Finite R A] [Module.Free R A] :
+    Coalgebra.IsCocomm R (coordinateHopfAlgebra R A) ↔ IsMulCommutative A :=
+  ⟨fun _ ↦ ⟨⟨mul_comm_of_isCocomm (E := DualNumber R) (φ := TrivSqZeroExt.sndHom R R)
+    DualNumber.eps_mul_eps (by simp)⟩⟩, fun _ ↦ inferInstance⟩
 
 end TauCeti.UnitGroup

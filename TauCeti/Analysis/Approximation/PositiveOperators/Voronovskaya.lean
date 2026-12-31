@@ -25,22 +25,26 @@ import TauCeti.Data.Nat.Cast.Order.Field
 Write `Bₙ f = ∑_{k ≤ n} f (k / n) • bₙ,ₖ` for the Bernstein polynomials of a function `f` on
 `[0, 1]`, where `bₙ,ₖ = bernsteinPolynomial ℝ n k`. Voronovskaya's theorem says that
 `n (Bₙ f(x) - f(x))` tends to `x (1 - x) f''(x) / 2` for every bounded `f` that is twice
-differentiable at `x`. So `Bₙ f` converges to a smooth function `f` at the exact order `1 / n`,
-however smooth `f` is, unless `f'' = 0`.
+differentiable at `x`. For `f ∈ C²[0, 1]` this convergence is uniform on `[0, 1]`, so, however much
+smoother `f` is, `Bₙ f` converges to `f` uniformly on `[0, 1]` at the exact order `1 / n`, unless
+`f'' = 0` on `[0, 1]`. At a single point `x` at which `f` is bounded on `[0, 1]` and twice
+differentiable as above, the order is exactly `1 / n` when `x (1 - x) f''(x) ≠ 0`.
 
 The proof rests on two facts.
 
 * *Localization*: if two functions with bounded difference agree near `x`, their Bernstein
   polynomials at `x` differ by `o(n⁻ˢ)` for every `s`, by the tail bound for the Bernstein basis.
-* *Comparison with a parabola*: if `f` lies below `f x + α (t - x) + β (t - x)²` for `t` near `x`,
+* *Comparison with a parabola*: if `f` is bounded on `[0, 1]` and lies below
+  `f x + α (t - x) + β (t - x)²` for `t` near `x`,
   then `n (Bₙ f(x) - f(x))` is eventually below every number above `x (1 - x) β`. After
   localization this follows from the monotonicity of `Bₙ`, whose value on the parabola is explicit.
 
 Voronovskaya's theorem is the comparison from both sides. The comparison from above also gives a
 converse: if `f` is continuous and not convex, then a downward parabola touches the graph of `f`
 from above at an interior point, and there `n (Bₙ f - f)` stays below a negative number. In
-particular the order `1 / n` is the saturation order of the Bernstein operators: only affine
-functions are approximated at the rate `o(1 / n)` at every point.
+particular the order `1 / n` is the saturation order of the Bernstein operators: among the
+continuous functions on `[0, 1]`, only the affine ones are approximated at the rate `o(1 / n)` at
+every point.
 
 For `f ∈ C²[0, 1]`, Videnskij's estimate bounds the error in Voronovskaya's theorem by
 `x (1 - x) ω(f'', √(2 / n))`, so that the convergence is uniform on `[0, 1]`.

@@ -121,6 +121,27 @@ theorem mooreTrack_cast {θ₀' θ₁' : C(B, X)} (h₀ : θ₀ = θ₀') (h₁ 
     (H.cast h₀ h₁).mooreTrack b = H.mooreTrack b :=
   TauCeti.MoorePath.ext (by simp) fun t ↦ by simp
 
+/-- The track of the reversed homotopy is the reversed track. -/
+@[simp]
+theorem mooreTrack_symm : H.symm.mooreTrack b = (H.mooreTrack b).symm := by
+  refine TauCeti.MoorePath.ext (by simp) fun t ↦ ?_
+  rw [mooreTrack_apply, symm_apply, TauCeti.MoorePath.symm_apply, mooreTrack_apply,
+    length_mooreTrack]
+  congr 2
+  refine Subtype.ext ?_
+  rw [unitInterval.coe_symm_eq, coe_projIcc, coe_projIcc]
+  rcases le_total t 1 with ht | ht
+  · have ht' : (t : ℝ) ≤ 1 := by exact_mod_cast ht
+    simp [NNReal.coe_sub ht, ht']
+  · have ht' : (1 : ℝ) ≤ t := by exact_mod_cast ht
+    simp [tsub_eq_zero_of_le ht, ht']
+
+/-- The tracks of a homotopy precomposed with a map `j` are the tracks at the images under `j`. -/
+@[simp]
+theorem mooreTrack_compContinuousMap {A : Type*} [TopologicalSpace A] (j : C(A, B)) (a : A) :
+    (H.compContinuousMap j).mooreTrack a = H.mooreTrack (j a) :=
+  TauCeti.MoorePath.ext (by simp) fun t ↦ by simp
+
 /-- The **track loop** of a homotopy `H` from `θ₀` to `θ₁` at a point `b` which both maps send to
 `x`: the track `t ↦ H (t, b)`, as a Moore loop at `x` of length one. -/
 def mooreTrackLoop {b : B} {x : X} (h₀ : θ₀ b = x) (h₁ : θ₁ b = x) : TauCeti.MooreLoopSpace X x :=

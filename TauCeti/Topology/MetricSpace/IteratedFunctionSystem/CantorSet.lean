@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Hutchinson
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Disjoint
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMulAdd
 
 /-!
 # The dimensions of Cantor sets
@@ -60,32 +61,29 @@ variable {c : ℝ} {K : Set ℝ}
 
 /-- The similarity system `x ↦ c x`, `x ↦ c x + (1 - c)` on `ℝ`, with both ratios equal to `c`.
 For `c ≤ 1/2` its attractor is the symmetric Cantor set of ratio `c`. -/
-private noncomputable def cantorIFS (c : ℝ) (hc₀ : 0 < c) (hc₁ : c < 1) : IFS Bool ℝ where
-  toFun b := cond b (fun x ↦ c * x + (1 - c)) (fun x ↦ c * x)
-  ratio _ := c.toNNReal
-  ratio_pos _ := Real.toNNReal_pos.2 hc₀
-  ratio_lt_one _ := Real.toNNReal_lt_one.2 hc₁
-  lipschitz b := LipschitzWith.of_dist_le_mul fun x y ↦ by
-    cases b <;> simp [Real.dist_eq, abs_of_pos hc₀, hc₀.le]
+private noncomputable def cantorIFS (c : ℝ) (hc₀ : 0 < c) (hc₁ : c < 1) : IFS Bool ℝ :=
+  smulAddIFS (fun _ ↦ c) (fun b ↦ cond b (1 - c) 0) (fun _ ↦ hc₀.ne')
+    (fun _ ↦ by rwa [Real.norm_of_nonneg hc₀.le])
 
 @[simp]
 private theorem cantorIFS_apply_false (hc₀ : 0 < c) (hc₁ : c < 1) :
-    cantorIFS c hc₀ hc₁ false = fun x ↦ c * x :=
-  rfl
+    cantorIFS c hc₀ hc₁ false = fun x ↦ c * x := by
+  ext x
+  simp [cantorIFS]
 
 @[simp]
 private theorem cantorIFS_apply_true (hc₀ : 0 < c) (hc₁ : c < 1) :
-    cantorIFS c hc₀ hc₁ true = fun x ↦ c * x + (1 - c) :=
-  rfl
+    cantorIFS c hc₀ hc₁ true = fun x ↦ c * x + (1 - c) := by
+  ext x
+  simp [cantorIFS]
 
 private theorem cantorIFS_ratio (hc₀ : 0 < c) (hc₁ : c < 1) (b : Bool) :
-    (cantorIFS c hc₀ hc₁).ratio b = c.toNNReal :=
-  rfl
+    (cantorIFS c hc₀ hc₁).ratio b = c.toNNReal := by
+  rw [cantorIFS, smulAddIFS_ratio, Real.toNNReal_eq_nnNorm_of_nonneg hc₀.le]
 
 private theorem cantorIFS_isSimilarity (hc₀ : 0 < c) (hc₁ : c < 1) :
-    (cantorIFS c hc₀ hc₁).IsSimilarity where
-  dist_image b x y := by
-    cases b <;> simp [cantorIFS_ratio, Real.dist_eq, abs_of_pos hc₀, hc₀.le]
+    (cantorIFS c hc₀ hc₁).IsSimilarity :=
+  isSimilarity_smulAddIFS _ _ _ _
 
 private theorem iUnion_cantorIFS_image (hc₀ : 0 < c) (hc₁ : c < 1) (A : Set ℝ) :
     ⋃ b, cantorIFS c hc₀ hc₁ b '' A =
@@ -149,7 +147,7 @@ private theorem pairwise_disjoint_cantorIFS_image (hc₀ : 0 < c) (hc : c < 1 / 
     simp only [mem_Icc] at *
     nlinarith
   intro i j hij
-  cases i <;> cases j
+  cases i <;> cases j <;> simp only [cantorIFS_apply_false, cantorIFS_apply_true]
   exacts [absurd rfl hij, hd.symm, hd, absurd rfl hij]
 
 /-- *The Hausdorff dimension of a symmetric Cantor set.* For `0 < c ≤ 1/2`, a nonempty compact set

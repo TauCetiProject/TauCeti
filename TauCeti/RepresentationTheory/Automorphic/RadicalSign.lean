@@ -14,7 +14,7 @@ import TauCeti.Data.ZMod.IntUnitsPower
 # The central sign test for a real Weil parameter
 
 The test takes a monoid element `t` and an invariant character `χ` as independent
-inputs. It says that `π t` acts by the scalar `radicalCharacter r χ hχ (-1)`.
+inputs. It says that `π t` acts by the scalar `r.radicalCharacter (φ := φ) χ hχ (-1)`.
 In the application, a real cocharacter `a` of the connected centre supplies
 `t = a(-1)` in the maximal compact subgroup and the corresponding dual character
 `χ`. This tests the central sign at `a(-1)` alone. To recover all component
@@ -40,15 +40,15 @@ variable {N Γ K k V W : Type*} [Group N] [Group Γ] [Monoid K] [CommSemiring k]
   (χ : N →* kˣ) (hχ : ∀ c x, χ (φ c x) = χ x)
 
 /-- For independent inputs `t` and `χ`, the action of `t` is scalar multiplication by
-`radicalCharacter r χ hχ (-1)`. To test a central sign, the caller takes `t = a(-1)`
+`r.radicalCharacter (φ := φ) χ hχ (-1)`. To test a central sign, the caller takes `t = a(-1)`
 and `χ` dual to the same real central cocharacter `a`. -/
 def HasRadicalSign : Prop :=
-  ∀ v, π t v = (radicalCharacter r χ hχ (-1) : k) • v
+  ∀ v, π t v = (r.radicalCharacter (φ := φ) χ hχ (-1) : k) • v
 
 /-- The sign test says that `t` acts by `χ` of the normal component of `r j`. -/
 theorem hasRadicalSign_iff :
     π.HasRadicalSign t r χ hχ ↔ ∀ v, π t v = (χ (r j).left : k) • v := by
-  simp only [HasRadicalSign, radicalCharacter_neg_one]
+  simp only [HasRadicalSign, MonoidHom.radicalCharacter_neg_one]
 
 variable {π r} {σ : Representation k K W} {s : WeilGroupReal →* N ⋊[φ] Γ}
 
@@ -57,7 +57,7 @@ and the conjugacy class of the image of `j`. -/
 theorem hasRadicalSign_congr (e : π.Equiv σ) (h : IsConj (r j) (s j)) :
     π.HasRadicalSign t r χ hχ ↔ σ.HasRadicalSign t s χ hχ := by
   unfold HasRadicalSign
-  have hs := radicalCharacter_norm_eq_of_isConj χ hχ h
+  have hs := MonoidHom.radicalCharacter_norm_eq_of_isConj χ hχ h
   rw [norm_j] at hs
   rw [hs, e.toLinearEquiv.surjective.forall]
   refine forall_congr' fun v ↦ ?_

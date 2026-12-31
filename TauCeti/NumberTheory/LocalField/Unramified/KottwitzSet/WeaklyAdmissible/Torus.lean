@@ -121,10 +121,9 @@ theorem exists_isWeaklyAdmissiblePair_torusKottwitzEquiv_ne
   rw [← Equiv.eq_symm_apply, torusKottwitzEquiv_symm_mk hsplit hπ,
     kottwitzSet_mk_eq_mk_iff_of_smul_eq_inv hsplit hinv] at h
   obtain ⟨m, hm⟩ := h
-  rw [cocharacterOfPoint_pointOfCocharacter hsplit
-      (normalizedValuation_algebraMap_of_isUniformizer hπ),
-    cocharacterOfPoint_pointOfCocharacter hsplit
-      (normalizedValuation_algebraMap_of_isUniformizer hπ), toAdd_ofAdd, toAdd_ofAdd,
+  have hπ' := normalizedValuation_algebraMap_of_isUniformizer hπ
+  rw [cocharacterOfPoint_pointOfCocharacter hsplit hπ',
+    cocharacterOfPoint_pointOfCocharacter hsplit hπ', toAdd_ofAdd, toAdd_ofAdd,
     ← eq_sub_iff_add_eq, sub_sub_cancel] at hm
   exact hc m ((two_smul ℤ m).trans hm)
 

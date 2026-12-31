@@ -30,6 +30,14 @@ compatible refinement homeomorphisms
 the image under extension by zero along the vertex map, and the extension is the relative
 subdivision theorem `Geometry.SimplicialComplex.IsSubdivision.exists_finite_extension`.
 
+Two relabelled subcomplexes `L` and `L'` with disjoint vertex images can be refined together:
+finite subdivisions of their coordinate complexes extend to one finite subdivision of the
+coordinate complex of `K` with a copy of each over the corresponding subpolyhedron
+(`Geometry.SimplicialComplex.IsSubdivision.exists_comp_realizationMap_ofMapLE_eq_of_disjoint`).
+This uses the relative subdivision theorem for disjoint subcomplexes,
+`Geometry.SimplicialComplex.exists_finite_extension_of_pairwise_disjoint`. With the trivial
+subdivision of `L'` it refines `K` over `|L|` without changing `L'`.
+
 Reference: Rourke–Sanderson, *Introduction to Piecewise-Linear Topology*, Chapter 2.
 -/
 
@@ -197,20 +205,23 @@ private theorem linearExtension_single_comp_eq
     linearExtension_realizationMap, SimplicialMap.coe_ofMapLE]
   rfl
 
-/-- The coordinate complex of `L` and its subdivision `JL`, carried by extension by zero along
-`f` into the coordinate space of `K`, extend to a finite subdivision `J` of the coordinate complex
-of `K`: the images of the faces of `JL` are faces of `J`, and they are the faces of `J` whose
-vertices lie in the image of `|JL|`. -/
-private theorem exists_isSubdivision_and_image_mem_faces [Finite ι]
+/-- The coordinate complex of `L` and its subdivision `JL`, carried by extension by zero `T` along
+`f` into the coordinate space of `K`, are a subcomplex `A` of the coordinate complex of `K`, with
+`|A| = T(|JL|)`, and a finite subdivision `JT` of `A`. Every complex `J` restricting to `JT` over
+`|A|` contains the images of the faces of `JL`, and these are the faces of `J` whose vertices lie
+in `T(|JL|)`. -/
+private theorem exists_le_and_isSubdivision
     (hL : L.toPreAbstractSimplicialComplex.map f ≤ K.toPreAbstractSimplicialComplex)
     {JL : Geometry.SimplicialComplex ℝ (α → ℝ)}
     (h : JL.IsSubdivision (L.imageComplex _ (injective_linearExtension_single L)))
     (hJL : JL.faces.Finite) :
-    ∃ J : Geometry.SimplicialComplex ℝ (ι → ℝ),
-      J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)) ∧ J.faces.Finite ∧
-      (∀ t ∈ JL.faces, t.image (Function.ExtendByZero.linearMap ℝ ℝ f) ∈ J.faces) ∧
-      ∀ s ∈ J.faces, (s : Set (ι → ℝ)) ⊆ Function.ExtendByZero.linearMap ℝ ℝ f '' JL.space →
-        ∃ t ∈ JL.faces, Function.ExtendByZero.linearMap ℝ ℝ f '' (t : Set (α → ℝ)) = s := by
+    ∃ A JT : Geometry.SimplicialComplex ℝ (ι → ℝ),
+      A ≤ K.imageComplex _ (injective_linearExtension_single K) ∧ JT.IsSubdivision A ∧
+      JT.faces.Finite ∧ Function.ExtendByZero.linearMap ℝ ℝ f '' JL.space = A.space ∧
+      ∀ J : Geometry.SimplicialComplex ℝ (ι → ℝ), J.restrict A.space = JT →
+        (∀ t ∈ JL.faces, t.image (Function.ExtendByZero.linearMap ℝ ℝ f) ∈ J.faces) ∧
+        ∀ s ∈ J.faces, (s : Set (ι → ℝ)) ⊆ Function.ExtendByZero.linearMap ℝ ℝ f '' JL.space →
+          ∃ t ∈ JL.faces, Function.ExtendByZero.linearMap ℝ ℝ f '' (t : Set (α → ℝ)) = s := by
   set T := Function.ExtendByZero.linearMap ℝ ℝ f
   have hT : Injective T := Function.ExtendByZero.linearMap_injective ℝ f.injective
   set q : α → ι → ℝ := fun a => Pi.single (f a) 1
@@ -238,16 +249,9 @@ private theorem exists_isSubdivision_and_image_mem_faces [Finite ι]
   set JT := JL.map T (hTL.mono h.space_eq.le)
     (simplexwise_affine_of_convexHull_subset h.exists_convexHull_subset haffL)
   have hJT : JT.IsSubdivision A := h.map
-  have hKf : Kc.faces.Finite := finite_faces_imageComplex_iff.2 (toFinite _)
-  have hJTf : JT.faces.Finite := finite_faces_map_iff.2 hJL
-  -- `exists_finite_extension` is stated for normed spaces, so it needs `Fintype ι`; keep that
-  -- instance out of the rest of the proof, whose decidable equality on `ι → ℝ` is classical.
-  obtain ⟨J, hJ, hJA, hJf⟩ : ∃ J : Geometry.SimplicialComplex ℝ (ι → ℝ), J.IsSubdivision Kc ∧
-      J.restrict A.space = JT ∧ J.faces.Finite := by
-    have := Fintype.ofFinite ι
-    exact hJT.exists_finite_extension hAK hKf hJTf
   have hspace : T '' JL.space = A.space := by rw [← hJT.space_eq, space_map]
-  refine ⟨J, hJ, hJf, fun t ht => ?_, fun s hs hsA => ?_⟩
+  refine ⟨A, JT, hAK, hJT, finite_faces_map_iff.2 hJL, hspace, fun J hJA =>
+    ⟨fun t ht => ?_, fun s hs hsA => ?_⟩⟩
   · have hJT : t.image T ∈ JT.faces := image_mem_map_faces ht
     rw [← hJA] at hJT
     exact (mem_restrict_faces.mp hJT).1
@@ -255,6 +259,25 @@ private theorem exists_isSubdivision_and_image_mem_faces [Finite ι]
       rw [← hJA]
       exact mem_restrict_faces.mpr ⟨hs, hspace ▸ hsA⟩
     exact mem_map_faces.mp hsJT
+
+/-- Points of `|JL|` and of `|JL'|`, extended by zero along vertex maps with disjoint ranges, are
+distinct: each has a nonzero coordinate, which the other extension by zero sends to zero. -/
+private theorem disjoint_image_space {β : Type*} {L' : AbstractSimplicialComplex β} {f' : β ↪ ι}
+    (hff' : Disjoint (range f) (range f')) {JL : Geometry.SimplicialComplex ℝ (α → ℝ)}
+    {JL' : Geometry.SimplicialComplex ℝ (β → ℝ)}
+    (h : JL.IsSubdivision (L.imageComplex _ (injective_linearExtension_single L)))
+    (h' : JL'.IsSubdivision (L'.imageComplex _ (injective_linearExtension_single L'))) :
+    Disjoint (Function.ExtendByZero.linearMap ℝ ℝ f '' JL.space)
+      (Function.ExtendByZero.linearMap ℝ ℝ f' '' JL'.space) := by
+  rw [h.space_eq, h'.space_eq, space_imageComplex, space_imageComplex, Set.disjoint_left]
+  rintro _ ⟨_, ⟨y, rfl⟩, rfl⟩ ⟨_, ⟨y', rfl⟩, hyy'⟩
+  obtain ⟨a, ha⟩ := support_nonempty L y
+  have hya := congrFun hyy' (f a)
+  rw [linearExtension_single_apply, linearExtension_single_apply,
+    Function.ExtendByZero.linearMap_apply_of_injective ℝ f.injective,
+    Function.ExtendByZero.linearMap_apply_of_notMem_range ℝ _
+      (hff'.notMem_of_mem_left (mem_range_self a))] at hya
+  exact Finsupp.mem_support_iff.mp ha hya.symm
 
 variable (hL : L.toPreAbstractSimplicialComplex.map f ≤ K.toPreAbstractSimplicialComplex)
   {JL : Geometry.SimplicialComplex ℝ (α → ℝ)} {J : Geometry.SimplicialComplex ℝ (ι → ℝ)}
@@ -340,6 +363,51 @@ private theorem mem_map_of_subset_range
 
 omit hgT
 
+/-- A subdivision `J` of the coordinate complex of `K` containing the images under extension by
+zero `T` of the faces of `JL`, these being the faces of `J` with vertices in `T(|JL|)`, carries a
+copy of `JL`: extension by zero relabels `JL` into `J`, compatibly with the refinement
+homeomorphisms and the relabelling along `f`, onto the vertices of `J` over `|L|` and onto the faces
+of `J` with vertices among them. -/
+private theorem exists_embedding_of_image_mem_faces
+    (himage : ∀ t ∈ JL.faces, t.image (Function.ExtendByZero.linearMap ℝ ℝ f) ∈ J.faces)
+    (hface : ∀ s ∈ J.faces,
+      (s : Set (ι → ℝ)) ⊆ Function.ExtendByZero.linearMap ℝ ℝ f '' JL.space →
+        ∃ t ∈ JL.faces, Function.ExtendByZero.linearMap ℝ ℝ f '' (t : Set (α → ℝ)) = s) :
+    ∃ (g : JL.vertices ↪ J.vertices)
+      (hg : JL.vertexScheme.toPreAbstractSimplicialComplex.map g ≤
+        J.vertexScheme.toPreAbstractSimplicialComplex),
+      hJ.coordinateRealizationHomeomorph hJf ∘ (SimplicialMap.ofMapLE g hg).realizationMap =
+          (SimplicialMap.ofMapLE f hL).realizationMap ∘ hJL.coordinateRealizationHomeomorph hJLf ∧
+      (∀ v, v ∈ range g ↔ hJ.coordinateRealizationHomeomorph hJf (vertex _ v) ∈
+          range (SimplicialMap.ofMapLE f hL).realizationMap) ∧
+      ∀ ρ ∈ J.vertexScheme, (ρ : Set J.vertices) ⊆ range g →
+        ρ ∈ JL.vertexScheme.toPreAbstractSimplicialComplex.map g := by
+  set T := Function.ExtendByZero.linearMap ℝ ℝ f
+  have hTv (v : JL.vertices) : T v ∈ J.vertices := by
+    have := himage _ (mem_vertices.mp v.property)
+    rwa [Finset.image_singleton] at this
+  let g : JL.vertices ↪ J.vertices := ⟨fun v => ⟨T v, hTv v⟩, fun v w hvw =>
+    Subtype.ext (Function.ExtendByZero.linearMap_injective ℝ f.injective
+      (congrArg Subtype.val hvw))⟩
+  have hgT (v : JL.vertices) : (g v : ι → ℝ) = T v := rfl
+  have hg : JL.vertexScheme.toPreAbstractSimplicialComplex.map g ≤
+      J.vertexScheme.toPreAbstractSimplicialComplex := by
+    rintro _ ⟨ρ, hρ, rfl⟩
+    refine mem_vertexScheme_iff.mpr ?_
+    dsimp only
+    rw [map_image_subtype_eq_image hgT]
+    exact himage _ (mem_vertexScheme_iff.mp hρ)
+  have hsq := coordinateRealizationHomeomorph_comp_realizationMap_eq hL hJL hJLf hJ hJf hg hgT
+  refine ⟨g, hg, hsq, fun v => ⟨?_, mem_range_of_mem_range_realizationMap hL hJL hJ hJf
+    hgT hface⟩, fun ρ hρ hρg => mem_map_of_subset_range hgT hface hρ hρg⟩
+  rintro ⟨w, rfl⟩
+  refine ⟨hJL.coordinateRealizationHomeomorph hJLf (vertex _ w), ?_⟩
+  have := congrFun hsq (vertex _ w)
+  rw [Function.comp_apply, Function.comp_apply, SimplicialMap.realizationMap_vertex,
+    SimplicialMap.coe_ofMapLE] at this
+  exact this.symm
+
+
 /-- **Extending a refinement of a relabelled subcomplex.** Let `L` be relabelled into a complex
 `K` on a finite vertex type along an injective vertex map `f`, so that `|L|` is a subpolyhedron of
 `|K|` through the relabelling map `j`. Every finite subdivision `JL` of the coordinate complex of
@@ -366,30 +434,74 @@ theorem exists_comp_realizationMap_ofMapLE_eq [Finite ι] :
           range (SimplicialMap.ofMapLE f hL).realizationMap) ∧
       ∀ ρ ∈ J.vertexScheme, (ρ : Set J.vertices) ⊆ range g →
         ρ ∈ JL.vertexScheme.toPreAbstractSimplicialComplex.map g := by
-  set T := Function.ExtendByZero.linearMap ℝ ℝ f
-  obtain ⟨J, hJ, hJf, himage, hface⟩ := exists_isSubdivision_and_image_mem_faces hL hJL hJLf
-  have hTv (v : JL.vertices) : T v ∈ J.vertices := by
-    have := himage _ (mem_vertices.mp v.property)
-    rwa [Finset.image_singleton] at this
-  let g : JL.vertices ↪ J.vertices := ⟨fun v => ⟨T v, hTv v⟩, fun v w hvw =>
-    Subtype.ext (Function.ExtendByZero.linearMap_injective ℝ f.injective
-      (congrArg Subtype.val hvw))⟩
-  have hgT (v : JL.vertices) : (g v : ι → ℝ) = T v := rfl
-  have hg : JL.vertexScheme.toPreAbstractSimplicialComplex.map g ≤
-      J.vertexScheme.toPreAbstractSimplicialComplex := by
-    rintro _ ⟨ρ, hρ, rfl⟩
-    refine mem_vertexScheme_iff.mpr ?_
-    dsimp only
-    rw [map_image_subtype_eq_image hgT]
-    exact himage _ (mem_vertexScheme_iff.mp hρ)
-  have hsq := coordinateRealizationHomeomorph_comp_realizationMap_eq hL hJL hJLf hJ hJf hg hgT
-  refine ⟨J, hJ, hJf, g, hg, hsq, fun v => ⟨?_, mem_range_of_mem_range_realizationMap hL hJL hJ hJf
-    hgT hface⟩, fun ρ hρ hρg => mem_map_of_subset_range hgT hface hρ hρg⟩
-  rintro ⟨w, rfl⟩
-  refine ⟨hJL.coordinateRealizationHomeomorph hJLf (vertex _ w), ?_⟩
-  have := congrFun hsq (vertex _ w)
-  rw [Function.comp_apply, Function.comp_apply, SimplicialMap.realizationMap_vertex,
-    SimplicialMap.coe_ofMapLE] at this
-  exact this.symm
+  obtain ⟨A, JT, hAK, hJT, hJTf, -, hJ'⟩ := exists_le_and_isSubdivision hL hJL hJLf
+  -- `exists_finite_extension` is stated for normed spaces, so it needs `Fintype ι`; keep that
+  -- instance out of the rest of the proof, whose decidable equality on `ι → ℝ` is classical.
+  obtain ⟨J, hJ, hJA, hJf⟩ : ∃ J : Geometry.SimplicialComplex ℝ (ι → ℝ),
+      J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)) ∧
+        J.restrict A.space = JT ∧ J.faces.Finite := by
+    have := Fintype.ofFinite ι
+    exact hJT.exists_finite_extension hAK (finite_faces_imageComplex_iff.2 (toFinite _)) hJTf
+  obtain ⟨himage, hface⟩ := hJ' J hJA
+  exact ⟨J, hJ, hJf, exists_embedding_of_image_mem_faces hL hJL hJLf hJ hJf himage hface⟩
+
+/-- **Extending refinements of two disjoint relabelled subcomplexes.** Let `L` and `L'` be
+relabelled into a complex `K` on a finite vertex type along injective vertex maps `f` and `f'` with
+disjoint ranges, so that `|L|` and `|L'|` are disjoint subpolyhedra of `|K|`. Finite subdivisions
+`JL` and `JL'` of their coordinate complexes extend together to one finite subdivision `J` of the
+coordinate complex of `K`: the part of `J` over `|L|` is a copy of `JL` and the part over `|L'|` a
+copy of `JL'`, each in the sense of
+`Geometry.SimplicialComplex.IsSubdivision.exists_comp_realizationMap_ofMapLE_eq`.
+
+Taking for `JL'` the coordinate complex of `L'` itself keeps `L'` unchanged while `L` is subdivided
+as prescribed. This is the form of the relative subdivision theorem which changes an embedded
+complex only near a coordinate chart. -/
+theorem exists_comp_realizationMap_ofMapLE_eq_of_disjoint [Finite ι] {β : Type*}
+    {L' : AbstractSimplicialComplex β} {f' : β ↪ ι}
+    (hL' : L'.toPreAbstractSimplicialComplex.map f' ≤ K.toPreAbstractSimplicialComplex)
+    (hff' : Disjoint (range f) (range f')) {JL' : Geometry.SimplicialComplex ℝ (β → ℝ)}
+    (hJL' : JL'.IsSubdivision (L'.imageComplex _ (injective_linearExtension_single L')))
+    (hJL'f : JL'.faces.Finite) :
+    ∃ (J : Geometry.SimplicialComplex ℝ (ι → ℝ))
+      (hJ : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)))
+      (hJf : J.faces.Finite),
+      (∃ (g : JL.vertices ↪ J.vertices)
+        (hg : JL.vertexScheme.toPreAbstractSimplicialComplex.map g ≤
+          J.vertexScheme.toPreAbstractSimplicialComplex),
+        hJ.coordinateRealizationHomeomorph hJf ∘ (SimplicialMap.ofMapLE g hg).realizationMap =
+            (SimplicialMap.ofMapLE f hL).realizationMap ∘ hJL.coordinateRealizationHomeomorph hJLf ∧
+        (∀ v, v ∈ range g ↔ hJ.coordinateRealizationHomeomorph hJf (vertex _ v) ∈
+            range (SimplicialMap.ofMapLE f hL).realizationMap) ∧
+        ∀ ρ ∈ J.vertexScheme, (ρ : Set J.vertices) ⊆ range g →
+          ρ ∈ JL.vertexScheme.toPreAbstractSimplicialComplex.map g) ∧
+      ∃ (g' : JL'.vertices ↪ J.vertices)
+        (hg' : JL'.vertexScheme.toPreAbstractSimplicialComplex.map g' ≤
+          J.vertexScheme.toPreAbstractSimplicialComplex),
+        hJ.coordinateRealizationHomeomorph hJf ∘ (SimplicialMap.ofMapLE g' hg').realizationMap =
+            (SimplicialMap.ofMapLE f' hL').realizationMap ∘
+              hJL'.coordinateRealizationHomeomorph hJL'f ∧
+        (∀ v, v ∈ range g' ↔ hJ.coordinateRealizationHomeomorph hJf (vertex _ v) ∈
+            range (SimplicialMap.ofMapLE f' hL').realizationMap) ∧
+        ∀ ρ ∈ J.vertexScheme, (ρ : Set J.vertices) ⊆ range g' →
+          ρ ∈ JL'.vertexScheme.toPreAbstractSimplicialComplex.map g' := by
+  obtain ⟨A, JT, hAK, hJT, hJTf, hA, hJA⟩ := exists_le_and_isSubdivision hL hJL hJLf
+  obtain ⟨A', JT', hA'K, hJT', hJT'f, hA', hJA'⟩ := exists_le_and_isSubdivision hL' hJL' hJL'f
+  have hd : Disjoint A.space A'.space := hA ▸ hA' ▸ disjoint_image_space hff' hJL hJL'
+  -- Extend both subdivisions at once, indexing the pair by `Bool`.
+  obtain ⟨J, hJ, hJT₁, hJT₂, hJf⟩ : ∃ J : Geometry.SimplicialComplex ℝ (ι → ℝ),
+      J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)) ∧
+        J.restrict A.space = JT ∧ J.restrict A'.space = JT' ∧ J.faces.Finite := by
+    have := Fintype.ofFinite ι
+    obtain ⟨J, hJ, hJr, hJf⟩ := exists_finite_extension_of_pairwise_disjoint
+      (L := fun b => cond b JT JT') (A := fun b => cond b A A')
+      (fun b => by cases b <;> assumption) (fun b => by cases b <;> assumption)
+      (fun b b' hbb' => by cases b <;> cases b' <;> first | exact (hbb' rfl).elim | exact hd |
+        exact hd.symm)
+      (finite_faces_imageComplex_iff.2 (toFinite _)) (fun b => by cases b <;> assumption)
+    exact ⟨J, hJ, hJr true, hJr false, hJf⟩
+  obtain ⟨himage, hface⟩ := hJA J hJT₁
+  obtain ⟨himage', hface'⟩ := hJA' J hJT₂
+  exact ⟨J, hJ, hJf, exists_embedding_of_image_mem_faces hL hJL hJLf hJ hJf himage hface,
+    exists_embedding_of_image_mem_faces hL' hJL' hJL'f hJ hJf himage' hface'⟩
 
 end Geometry.SimplicialComplex.IsSubdivision

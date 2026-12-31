@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.IsGaloisGroup.Defs
@@ -14,6 +15,7 @@ public import Mathlib.RingTheory.Norm.Defs
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.Normal.Closure
+import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.RingTheory.Localization.NormTrace
 import Mathlib.RingTheory.Norm.Transitivity
@@ -22,7 +24,10 @@ import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Invariant
 import TauCeti.RingTheory.DiscreteValuationRing.Norm
+import TauCeti.RingTheory.IntegralClosure.IsIntegralClosure.Units
+import TauCeti.RingTheory.IntegralOrder.DivisionAlgebra
 import TauCeti.RingTheory.Invariant.Finite
+import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.ResidueField.Instances
 import TauCeti.RingTheory.Norm.Henselian
@@ -78,6 +83,9 @@ extension of a finite extension of `K`.
   the fraction field `K` is surjective.
 * `TauCeti.norm_surjective_of_isAlgClosed_residueField_of_tower`: the same over a finite
   extension of `K`.
+* `TauCeti.exists_units_div_map_eq_of_norm_eq`: Lang's theorem for the units of a finite extension
+  of `K`, for a lift of a power of the Frobenius of the residue field. Here the residue field need
+  only be separably closed.
 
 ## References
 
@@ -325,19 +333,23 @@ end TauCeti.IsDiscreteValuationRing
 namespace TauCeti
 
 variable (R K L : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  [IsAdicComplete (maximalIdeal R) R] [IsAlgClosed (ResidueField R)] [Field K] [Algebra R K]
-  [IsFractionRing R K] [Field L] [Algebra K L] [FiniteDimensional K L]
+  [IsAdicComplete (maximalIdeal R) R] [Field K] [Algebra R K] [IsFractionRing R K] [Field L]
+  [Algebra K L] [FiniteDimensional K L]
 
-/-- The hypotheses on `R` pass to its integral closure in a finite extension of `K`. -/
+/-- The integral closure of `R` in a finite extension of `K` is a finite `R`-algebra and again a
+complete discrete valuation ring. -/
 private theorem integralClosure_aux [Algebra R L] [IsScalarTower R K L] :
     ∃ _ : IsDiscreteValuationRing (integralClosure R L),
       Module.Finite R (integralClosure R L) ∧ IsFractionRing (integralClosure R L) L ∧
-      IsAlgClosed (ResidueField (integralClosure R L)) ∧
       IsAdicComplete (maximalIdeal (integralClosure R L)) (integralClosure R L) :=
   have := integralClosure.isDiscreteValuationRing R K L
   have := IsIntegralClosure.finite_of_isAdicComplete R K L (integralClosure R L)
   ⟨‹_›, this, integralClosure.isFractionRing_of_finite_extension K L,
-    IsLocalRing.isAlgClosed_residueField_of_isIntegral R _, .of_finite_of_isLocalRing R _⟩
+    .of_finite_of_isLocalRing R _⟩
+
+section IsAlgClosed
+
+variable [IsAlgClosed (ResidueField R)]
 
 include R in
 /-- The norm of a finite Galois extension is surjective. -/
@@ -345,7 +357,7 @@ private theorem norm_surjective_of_isGalois [IsGalois K L] :
     Function.Surjective (Algebra.norm K : L → K) := by
   let : Algebra R L := .compHom L (algebraMap R K)
   have : IsScalarTower R K L := .of_algebraMap_eq' rfl
-  obtain ⟨_, _, _, _, _⟩ := integralClosure_aux R K L
+  obtain ⟨_, _, _, _⟩ := integralClosure_aux R K L
   have := IsIntegralClosure.free_of_isAdicComplete R K L (integralClosure R L)
   have : IsGaloisGroup Gal(L/K) R (integralClosure R L) := .of_isFractionRing _ R _ K L
   have hR := IsDiscreteValuationRing.norm_surjective_of_isAlgClosed_residueField
@@ -384,7 +396,58 @@ theorem norm_surjective_of_isAlgClosed_residueField_of_tower (M : Type*) [Field 
     Function.Surjective (Algebra.norm L : M → L) := by
   let : Algebra R L := .compHom L (algebraMap R K)
   have : IsScalarTower R K L := .of_algebraMap_eq' rfl
-  obtain ⟨_, _, _, _, _⟩ := integralClosure_aux R K L
+  obtain ⟨_, _, _, _⟩ := integralClosure_aux R K L
+  have := IsLocalRing.isAlgClosed_residueField_of_isIntegral R (integralClosure R L)
   exact norm_surjective_of_isAlgClosed_residueField (integralClosure R L) L M
+
+end IsAlgClosed
+
+/-! ### Lang's theorem for the units of a finite extension -/
+
+section Lang
+
+variable {R K L} [IsSepClosed (ResidueField R)] [Algebra R L] [IsScalarTower R K L]
+
+/-- **Lang's theorem for the units of a finite extension.** Let `R` be a complete discrete valuation
+ring with separably closed residue field of characteristic `p`, with an endomorphism `σ` which
+lifts the `p ^ f`-power Frobenius of the residue field, where `f ≠ 0`. Let `L` be a finite extension
+of the fraction field `K` of `R`, and `φ` an endomorphism of `L` which extends `σ`. Then every `x`
+in `L` whose norm to `K` is a unit of `R` has the form `z / φ z`. The elements of `L` whose norm to
+`K` is a unit of `R` are precisely the units of the integral closure of `R` in `L`. -/
+theorem exists_units_div_map_eq_of_norm_eq {p f : ℕ} [CharP (ResidueField R) p]
+    (hf : f ≠ 0) {σ : R →+* R} (hσ : ∀ r, residue R (σ r) = residue R r ^ p ^ f) {φ : L →+* L}
+    (hφ : ∀ r, φ (algebraMap R L r) = algebraMap R L (σ r)) {x : L}
+    (hx : ∃ u : Rˣ, Algebra.norm K x = algebraMap R K u) : ∃ z : Lˣ, z / φ z = x := by
+  obtain ⟨_, _, _, _⟩ := integralClosure_aux R K L
+  have : FaithfulSMul R L := .trans R K L
+  have : IsSepClosed (ResidueField (integralClosure R L)) :=
+    Algebra.IsAlgebraic.isSepClosed (F := ResidueField R)
+  -- `x` and `x⁻¹` are integral, so `x` is a unit `y` of the integral closure.
+  have hx₀ : x ≠ 0 := by
+    obtain ⟨u, hu⟩ := hx
+    exact Algebra.norm_ne_zero_iff.1 (hu ▸ (u.isUnit.map (algebraMap R K)).ne_zero)
+  obtain ⟨y, hy⟩ := (IsIntegralClosure.mem_range_unitsMap_algebraMap_iff R
+    (A := integralClosure R L) (x := Units.mk0 x hx₀)).2
+      ((IntegralOrder.isIntegral_and_isIntegral_inv_iff_exists_norm_eq K).2 hx)
+  obtain rfl : algebraMap (integralClosure R L) L y = x := congrArg Units.val hy
+  have hint (s) (hs : s ∈ integralClosure R L) : φ s ∈ integralClosure R L :=
+    hs.map_of_comp_eq σ φ (RingHom.ext hφ).symm
+  let φ' := φ.restrict _ _ hint
+  have hφ' (s) : algebraMap _ L (φ' s) = φ (algebraMap _ L s) := φ.coe_restrict_apply _ _ hint s
+  have : CharP (ResidueField (integralClosure R L)) p :=
+    charP_of_injective_algebraMap (algebraMap (ResidueField R) _).injective p
+  obtain ⟨z, hz⟩ := IsLocalRing.exists_units_map_eq_mul (IsNoetherian.noetherian _) hf
+    (IsLocalRing.residue_eq_pow_of_algebraMap hσ (φ' := φ') fun r ↦
+      FaithfulSMul.algebraMap_injective (integralClosure R L) L <| by
+        rw [hφ', ← IsScalarTower.algebraMap_apply, hφ, ← IsScalarTower.algebraMap_apply]) y⁻¹
+  refine ⟨Units.map (algebraMap (integralClosure R L) L : _ →* L) z, ?_⟩
+  have hz' : φ (algebraMap _ L z.val) = algebraMap _ L (y⁻¹).val * algebraMap _ L z.val := by
+    rw [← hφ', hz, map_mul]
+  have hy : algebraMap _ L y.val * algebraMap _ L (y⁻¹).val = 1 := by
+    rw [← map_mul, Units.mul_inv, map_one]
+  refine (div_eq_iff ((_root_.map_ne_zero φ).2 (z.isUnit.map (algebraMap _ L)).ne_zero)).2 ?_
+  rw [Units.coe_map, MonoidHom.coe_ofClass, hz', ← mul_assoc, hy, one_mul]
+
+end Lang
 
 end TauCeti

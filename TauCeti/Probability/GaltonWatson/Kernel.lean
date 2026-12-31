@@ -426,6 +426,13 @@ theorem gwKernel_pow_apply (n j : ℕ) :
   | zero => simp
   | succ j ih => rw [gwKernel_pow_apply_add, ih, convolutionPower_succ]
 
+/-- One more generation: summing as many independent offspring numbers of law `ν` as there are
+descendants of `j` individuals in generation `n` gives their descendants in generation `n + 1`. -/
+theorem gwKernel_pow_apply_bind_convolutionPower (n j : ℕ) :
+    ((ν.gwKernel ^ n) j).bind ν.convolutionPower = (ν.gwKernel ^ (n + 1)) j := by
+  rw [Nat.add_comm, Kernel.pow_add, pow_one, Kernel.comp_apply]
+  exact bind_congr_right (.of_forall fun k ↦ (gwKernel_apply ν k).symm)
+
 /-- If every individual has at least `b` children, then `j` individuals have at least `b * j`
 children. -/
 theorem ae_mul_le_gwKernel {b : ℕ} (h : ∀ᵐ k ∂ν, b ≤ k) (j : ℕ) :

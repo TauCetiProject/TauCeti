@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.Algebra.Module.Lattice.BaseChange
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
+public import TauCeti.Algebra.Module.Lattice.ZPowLattice
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 public import TauCeti.LinearAlgebra.TensorProduct.Lattice
 import Mathlib.Data.Fin.Tuple.Sort
@@ -29,14 +30,18 @@ in a `K`-vector space have a relative position given by a multiset of integers. 
 uniformizer `t`, there is a basis `b` of `L` and an integer vector `a` such that the vectors
 `t ^ (a i) • b i` form a basis of `M`. A negative exponent allows `M` to extend outside `L`.
 
+In terms of the ambient space, some basis `B` of `V` spans `L` while the rescaled vectors
+`t ^ (a i) • B i` span `M` (`Submodule.exists_eq_zpowLattice`).
+
 `Submodule.latticeElementaryDivisors` is the multiset of these exponents. It determines
 the relative position without choosing a uniformizer or keeping particular bases. Swapping
 the lattices negates the exponents, and so does replacing both lattices by their integral duals
 (`Submodule.latticeElementaryDivisors_dualLattice`). The elementary divisors of a tensor product
 of two pairs of lattices are the pairwise sums of those of the factors
-(`Submodule.latticeElementaryDivisors_map₂_tensorProductMk`). Scalar extension multiplies them by
-the ramification index. If every elementary divisor is at most `-i`, then `L` is contained in the
-translate `t ^ i M` (`Submodule.le_zpow_smul_of_forall_le`).
+(`Submodule.latticeElementaryDivisors_map₂_tensorProductMk`). Rescaling `M` by `t ^ j` adds `j` to
+every elementary divisor (`Submodule.latticeElementaryDivisors_zpow_smul`). Scalar extension
+multiplies them by the ramification index. If every elementary divisor is at most `-i`, then `L` is
+contained in the translate `t ^ i M` (`Submodule.le_zpow_smul_of_forall_le`).
 
 The elementary divisors of `(L, M)` are nonnegative exactly when `M ≤ L`
 (`Submodule.forall_latticeElementaryDivisors_nonneg_iff`), they are at most `1` exactly when
@@ -251,6 +256,50 @@ theorem latticeElementaryDivisors_eq_of_linearIndependent {ι : Type*} [Fintype 
     simp [Units.smul_def]
   exact latticeElementaryDivisors_eq_of_basis _ _ ht (.span (hv.restrict_scalars' R))
     (.span (hw.restrict_scalars' R)) a fun i ↦ by simp [Basis.span_apply]
+
+section Diagonal
+
+variable {L M} {t : R} (ht : Irreducible t) {π : Kˣ} (hπ : (π : K) = algebraMap R K t)
+include ht hπ
+
+/-- **Simultaneous diagonal form of two lattices.** For every enumeration `a` of the elementary
+divisors of `(L, M)`, there is a basis `B` of `V` in which `L` is spanned by the vectors `Bᵢ` and
+`M` by the rescaled vectors `π ^ aᵢ • Bᵢ`. -/
+theorem exists_eq_zpowLattice {ι : Type*} [Fintype ι] {a : ι → ℤ}
+    (h : L.latticeElementaryDivisors K M = Finset.univ.val.map a) :
+    ∃ B : Basis ι K V, L = B.zpowLattice R π 0 ∧ M = B.zpowLattice R π a := by
+  obtain ⟨b, c, hbc⟩ := exists_basis_of_latticeElementaryDivisors_eq ht h
+  refine ⟨b.extendOfIsFullLattice K, ?_, ?_⟩
+  · rw [Basis.zpowLattice_zero, b.span_range_extendOfIsFullLattice (K := K)]
+  · exact (b.zpowLattice_extendOfIsFullLattice c fun i ↦ by
+      rw [hbc, Units.smul_def, Units.val_zpow_eq_zpow_val, hπ]).symm
+
+/-- If `L` is spanned by the rescaled vectors `π ^ eᵢ • Bᵢ` and `M` by `π ^ fᵢ • Bᵢ`, the
+elementary divisors of `(L, M)` are the `fᵢ - eᵢ`. The lattices are given by equations so that
+their `Submodule.IsFullLattice` instances can be arbitrary. -/
+theorem latticeElementaryDivisors_eq_of_eq_zpowLattice {ι : Type*} [Fintype ι]
+    {B : Basis ι K V} {e f : ι → ℤ} (hL : L = B.zpowLattice R π e)
+    (hM : M = B.zpowLattice R π f) :
+    L.latticeElementaryDivisors K M = Finset.univ.val.map (f - e) := by
+  refine latticeElementaryDivisors_eq_of_linearIndependent
+    (B.unitsSMul fun i ↦ π ^ e i).linearIndependent (by rw [hL, Basis.zpowLattice_def]) ht
+    (f - e) ?_
+  rw [hM, Basis.zpowLattice_def]
+  congr 2
+  ext i
+  have hπef : π ^ (f i - e i) * π ^ e i = π ^ f i := by rw [← _root_.zpow_add, sub_add_cancel]
+  simp [Basis.unitsSMul_apply, Units.smul_def, smul_smul, ← hπ, ← hπef]
+
+/-- Rescaling the second lattice by `π ^ j` adds `j` to every elementary divisor. -/
+theorem latticeElementaryDivisors_zpow_smul (j : ℤ) :
+    L.latticeElementaryDivisors K (π ^ j • M) = (L.latticeElementaryDivisors K M).map (· + j) := by
+  obtain ⟨a, -, -, -, hD, -⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
+  obtain ⟨B, hL, hM⟩ := exists_eq_zpowLattice ht hπ hD
+  rw [latticeElementaryDivisors_eq_of_eq_zpowLattice ht hπ hL
+    (by rw [hM, Basis.zpow_smul_zpowLattice]), hD, Multiset.map_map]
+  exact Multiset.map_congr rfl fun i _ ↦ by simp
+
+end Diagonal
 
 /-- Each basis vector contributes one elementary divisor, counted with multiplicity. -/
 @[simp]

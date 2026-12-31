@@ -12,8 +12,10 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Analysis.Fredholm.Parametric
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.ExponentIndependence
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.W1pFredholm
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
@@ -41,7 +43,12 @@ surjective.
   `TauCeti.SymplecticForm`). So if `D_u` is surjective, `CZ(y₋) ≤ CZ(y₊)`
   (`TauCeti.SymplecticForm.orbitConleyZehnderIndex_le_of_mem_floerCylinderSet`), and `D_u` is
   bijective in the case of equality
-  (`TauCeti.SymplecticForm.bijective_floerSobolevOperator_of_mem_floerCylinderSet`).
+  (`TauCeti.SymplecticForm.bijective_floerSobolevOperator_of_mem_floerCylinderSet`). If `J` has
+  period one in `t`, then for `2 ≤ q < ∞` the operator `D_u` on `W^{1,q}` is Fredholm of the same
+  index, and surjective exactly when it is on `W^{1,2}` (`TauCeti.SymplecticForm.`
+  `isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_and_surjective_iff_of_two_le`), so it is
+  bijective in the case of equality as well
+  (`TauCeti.SymplecticForm.bijective_floerSobolevOperator_of_mem_floerCylinderSet_of_two_le`).
 * **Breaking.** A sequence of cylinders from `x₋` to `x₊` has a subsequence that converges to a
   cylinder `v` from `y₋` to `y₊`, where finite chains of connecting trajectories run from `x₋` to
   `y₋` and from `y₊` to `x₊`
@@ -69,7 +76,7 @@ by the actions of the orbits. Here the energy bound is arbitrary.
 public section
 
 open Filter Function Set
-open scoped Topology NNReal Manifold
+open scoped ENNReal Topology NNReal Manifold
 
 namespace TauCeti.SymplecticForm
 
@@ -252,6 +259,111 @@ theorem bijective_floerSobolevOperator_of_mem_floerCylinderSet
       hKsper hKtper hHm hHp hB hJc hLm hLp hxm hxp hndm hndp hu hum hup
   rw [hindex, sub_self, Int.cast_eq_zero] at hidx
   exact ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hfred.finite_ker hsurj hidx
+
+/-- **The linearized operator of a continuation cylinder on `W^{1,q}`.** Under the hypotheses of
+`TauCeti.SymplecticForm.`
+`isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet`, let `J` have period
+one in `t`, and let `2 ≤ q < ∞`. Then `D_u : W^{1,q}(ℝ × S¹, F) → L^q(ℝ × S¹, F)` is Fredholm of
+index `CZ(x₊) - CZ(x₋)`, and it is surjective exactly when `D_u` on `W^{1,2}` is. -/
+theorem isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_and_surjective_iff_of_two_le
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hJper : ∀ s t, J (s, t + 1) = J (s, t))
+    (hHm : ContDiff ℝ 2 (uncurry Hm)) (hHp : ContDiff ℝ 2 (uncurry Hp))
+    (hB : IsCompact B) (hJc : ∀ z x, ω.Compatible (J z x))
+    (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
+    (hLp : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (xm 0))
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (xp 0))
+    {u : ℝ × ℝ → F} (hu : u ∈ ω.floerCylinderSet J Ks Kt B E)
+    (hum : TendstoUniformly (fun s t ↦ u (s, t)) xm atBot)
+    (hup : TendstoUniformly (fun s t ↦ u (s, t)) xp atTop)
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 2 ≤ q) (hqt : q ≠ ∞) :
+    (ω.floerSobolevOperator q (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
+        u).IsFredholm ∧
+      ((ω.floerSobolevOperator q (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
+          u).index : ℝ) =
+        ω.orbitConleyZehnderIndex hHp
+            (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) -
+          ω.orbitConleyZehnderIndex hHm
+            (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) ∧
+      (Surjective (ω.floerSobolevOperator 2
+          (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u) ↔
+        Surjective (ω.floerSobolevOperator q
+          (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u)) := by
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have hJt (z : ℝ × ℝ) (x : F) (_ : x ∈ B) : ω.Tames (J z x) := (hJc z x).tames
+  have hu₂ := contDiff_of_mem_floerCylinderSet (n := 2) hu
+  have hJ₂ := hJ.of_le (hle (n := 2))
+  have hKs₂ := hKs.of_le (hle (n := 2))
+  have hKt₂ := hKt.of_le (hle (n := 2))
+  have hHm₃ := (hcyl.contDiff_endData_neg hJ (hKt.of_le (hle (n := 3)))).2
+  have hHp₃ := (hcyl.contDiff_endData_pos hJ (hKt.of_le (hle (n := 3)))).2
+  have hcu := isCylindricalNearEnds_of_contDiff hcyl (hJ.of_le (hle (n := 1))) hKs₂ hKt₂ u
+  have hδm := tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper
+    hKtper hB hJt hu hxm hum
+  have hδp := tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper
+    hKtper hB hJt hu hxp hup
+  have hxmper := periodic_of_tendsto_of_mem_floerCylinderSet hu hum.tendsto_at
+  have hxpper := periodic_of_tendsto_of_mem_floerCylinderSet hu hup.tendsto_at
+  have hHmper := hcyl.periodic_hamiltonian_neg hKtper
+  have hHpper := hcyl.periodic_hamiltonian_pos hKtper
+  have huper := periodic_of_mem_floerCylinderSet hu
+  exact ⟨ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_two_le hω hcu hJ₂
+      hJper hJc hu₂ huper hLm hHm₃ hHmper hxm hxmper hndm hum.tendstoUniformlyOn hδm hLp hHp₃
+      hHpper hxp hxpper hndp hup.tendstoUniformlyOn hδp hq hqt,
+    ω.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_le hω hcu hJ₂ hJper hJc
+      hu₂ huper hLm hHm₃ hHmper hxm hxmper hndm hum.tendstoUniformlyOn hδm hLp hHp₃ hHpper hxp
+      hxpper hndp hup.tendstoUniformlyOn hδp hq hqt hKs₂ hKt₂,
+    ω.surjective_floerSobolevOperator_iff hω hcu hJ₂ hJper hJc hu₂ huper hLm hHm₃ hHmper hxm
+      hxmper hndm hum.tendstoUniformlyOn hδm hLp hHp₃ hHpper hxp hxpper hndp
+      hup.tendstoUniformlyOn hδp le_rfl ENNReal.ofNat_ne_top hq hqt⟩
+
+/-- **A regular continuation cylinder of index zero has a bijective linearized operator on
+`W^{1,q}`.** Under the hypotheses of
+`TauCeti.SymplecticForm.bijective_floerSobolevOperator_of_mem_floerCylinderSet`, among them that the
+linearized operator on `W^{1,2}` is surjective, let `J` have period one in `t`. Then the linearized
+operator is bijective on `W^{1,q}` for every `2 ≤ q < ∞`. -/
+theorem bijective_floerSobolevOperator_of_mem_floerCylinderSet_of_two_le
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hJper : ∀ s t, J (s, t + 1) = J (s, t))
+    (hHm : ContDiff ℝ 2 (uncurry Hm)) (hHp : ContDiff ℝ 2 (uncurry Hp))
+    (hB : IsCompact B) (hJc : ∀ z x, ω.Compatible (J z x))
+    (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
+    (hLp : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (xm 0))
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (xp 0))
+    {u : ℝ × ℝ → F} (hu : u ∈ ω.floerCylinderSet J Ks Kt B E)
+    (hum : TendstoUniformly (fun s t ↦ u (s, t)) xm atBot)
+    (hup : TendstoUniformly (fun s t ↦ u (s, t)) xp atTop)
+    (hsurj : Surjective (ω.floerSobolevOperator 2
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u))
+    (hindex : ω.orbitConleyZehnderIndex hHm
+        (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) =
+      ω.orbitConleyZehnderIndex hHp
+        (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt))
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 2 ≤ q) (hqt : q ≠ ∞) :
+    Bijective (ω.floerSobolevOperator q
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u) := by
+  obtain ⟨hfred, hidx, hsurj'⟩ :=
+    isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_and_surjective_iff_of_two_le hω hcyl hKs
+      hKt hJ hKsper hKtper hJper hHm hHp hB hJc hLm hLp hxm hxp hndm hndp hu hum hup hq hqt
+  rw [hindex, sub_self, Int.cast_eq_zero] at hidx
+  exact ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hfred.finite_ker
+    (hsurj'.1 hsurj) hidx
 
 /-- **Neither breaking nor kernel for a cylinder with surjective stabilization of index zero.** Let
 `ω = Im ⟪·, ·⟫`, and let the Floer data be smooth, of period one in `t` and cylindrical near the

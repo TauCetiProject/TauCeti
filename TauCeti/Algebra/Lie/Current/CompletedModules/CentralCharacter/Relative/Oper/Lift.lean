@@ -167,8 +167,9 @@ This is the relative lift only: no comparison with extensions given by derivatio
 dual numbers, and no second-order comparison, is part of the data. -/
 abbrev ArtinianOperLift : Type _ :=
   ArtinianLift hΦ hΦs a (artinianOperCharacter hΦ hΦs h)
-    (fun R g z ↦ baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_tmul_of_mem_center
-      hΦ hΦs a R g 1 z.property) (map_comp_artinianOperCharacter hΦ hΦs h)
+    (fun _ g z ↦
+      baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
+        hΦ hΦs a g 1 z.property) (map_comp_artinianOperCharacter hΦ hΦs h)
 
 /-- **Lifts of the critical categories of opers over jets of order `n`**: the data of
 `TauCeti.CurrentAlgebra.ArtinianOperLift` for the algebras `R` whose maximal ideal has `(n + 1)`-st
@@ -176,8 +177,9 @@ power zero. For `n = 2` these are the lifts over two-jets, where the maximal ide
 there, this is the relative lift only, without first-order or second-order comparison data. -/
 abbrev JetOperLift (n : ℕ) : Type _ :=
   JetLift hΦ hΦs a (artinianOperCharacter hΦ hΦs h)
-    (fun R g z ↦ baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_tmul_of_mem_center
-      hΦ hΦs a R g 1 z.property) (map_comp_artinianOperCharacter hΦ hΦs h) n
+    (fun _ g z ↦
+      baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
+        hΦ hΦs a g 1 z.property) (map_comp_artinianOperCharacter hΦ hΦs h) n
 
 /-- **The value at the point.** A lift over all Artinian coefficients has a value over `K`, a
 coherent system of `K`-linear functors, equivariant for the loops of `SL₂`, between the categories
@@ -185,9 +187,9 @@ of discrete `Û`-modules with central characters `χ_q`, by
 `TauCeti.CurrentAlgebra.residueCharacter_artinianOperCharacter_artinianOper`. -/
 example (L : ArtinianOperLift hΦ hΦs h) :
     PointLift hΦ hΦs a (residueCharacter hΦ hΦs a (artinianOperCharacter hΦ hΦs h))
-      (residueCharacter_comp_centerCongr_symm hΦ hΦs a _ fun R g z ↦
-        baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_tmul_of_mem_center
-          hΦ hΦs a R g 1 z.property) :=
+      (residueCharacter_comp_centerCongr_symm hΦ hΦs a _ fun _ g z ↦
+        baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
+          hΦ hΦs a g 1 z.property) :=
   L.toPointLift
 
 /-- **The conjecture over all Artinian coefficients**: the critical categories of `PGL₂`-opers over
