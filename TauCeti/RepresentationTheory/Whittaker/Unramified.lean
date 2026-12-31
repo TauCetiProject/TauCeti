@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.UnitriangularCosets
+import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Defs
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
 
@@ -51,6 +52,8 @@ function is determined by `z` and its value at `1`.
   `π^λ` for the dominant weights `λ`.
 * `TauCeti.isUnramifiedWhittakerFunction_comp_perm_iff`: the order of the parameters does not
   matter.
+* `TauCeti.isUnramifiedWhittakerFunction_congr_of_valuation_eq`: the choice of the uniformizer does
+  not matter.
 * `TauCeti.exists_isUnramifiedWhittakerFunction`: for all parameters `z` there is a function `W` as
   above with `W(1) = 1`.
 * `TauCeti.IsUnramifiedWhittakerFunction.eq_of_apply_one_eq`: `W` is determined by `z` and `W(1)`.
@@ -231,6 +234,25 @@ theorem isUnramifiedWhittakerFunction_comp_perm_iff {z : Fin (n + 1) → ℂˣ}
   · rw [h.apply_diagonal_zpow, hprod, heval]
   · rw [h.apply_diagonal_zpow, hprod, heval]
 
+/-- Whether `W` is an unramified Whittaker function with parameters `z` depends on `π` only through
+its valuation. In particular, the choice of the uniformizer does not matter. -/
+theorem isUnramifiedWhittakerFunction_congr_of_valuation_eq {π' : Fˣ} {z : Fin (n + 1) → ℂˣ}
+    (h : valuation F (π : F) = valuation F (π' : F)) :
+    IsUnramifiedWhittakerFunction π ψ z W ↔ IsUnramifiedWhittakerFunction π' ψ z W := by
+  -- For a unit `u` of `𝒪`, the matrix `(π u)^λ` is the product of `π^λ` and a matrix in `GLₙ₊₁(𝒪)`.
+  have key {ϖ ϖ' : Fˣ} (h : valuation F (ϖ : F) = valuation F (ϖ' : F))
+      (hW : IsUnramifiedWhittakerFunction ϖ ψ z W) : IsUnramifiedWhittakerFunction ϖ' ψ z W := by
+    refine ⟨hW.isWhittakerFunction, hW.apply_mul_of_mem, fun l ↦ ?_⟩
+    have hk : GeneralLinearGroup.diagonal (fun i ↦ (ϖ⁻¹ * ϖ') ^ l.val i) ∈
+        integralGL 𝒪[F] F (Fin (n + 1)) :=
+      diagGL_mem_integralGL_integer_iff.2 fun i ↦ by simp [← h]
+    rw [← hW.apply_diagonal_zpow,
+      ← hW.apply_mul_of_mem (GeneralLinearGroup.diagonal fun i ↦ ϖ ^ l.val i) hk, ← map_mul]
+    congr 2
+    ext i
+    simp [mul_zpow]
+  exact ⟨key h, key h.symm⟩
+
 /-- Unramified Whittaker functions with the same parameters can be added. -/
 theorem IsUnramifiedWhittakerFunction.add {z : Fin (n + 1) → ℂˣ} {W' : GL (Fin (n + 1)) F → ℂ}
     (hW : IsUnramifiedWhittakerFunction π ψ z W) (hW' : IsUnramifiedWhittakerFunction π ψ z W') :
@@ -328,7 +350,8 @@ theorem isUnramifiedWhittakerFunction_whittakerMap (hπ : IsUniformizer F π) {�
       (fun x ↦ hψ _ (by simp [Algebra.algebraMap_ofSubring]))
       ⟨⟨x, hx⟩, by simpa [Algebra.algebraMap_ofSubring] using hψx⟩ ℓ
       (mem_weightSpace_comp_subgroup_subtype_one_iff.2 hv) (s := s)
-      (by rw [hs, Complex.sq_ofReal_sqrt hq.le, Complex.ofReal_natCast]) z (by simpa only [hs] using hT) l
+      (by rw [hs, Complex.sq_ofReal_sqrt hq.le, Complex.ofReal_natCast]) z
+      (by simpa only [hs] using hT) l
     rw [h, Units.val_mul, Units.val_zpow_eq_zpow_val s, hs, mul_assoc (_ ^ _),
       whittakerMap_apply_apply, map_one, one_apply_eq_self]
 

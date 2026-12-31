@@ -157,7 +157,8 @@ private theorem equalRankIntegrand_diagonal_zpow_mul (hπ : IsUniformizer F π)
       GL (Fin (n + 1)) F) : Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n) i ∈ 𝒪[F]) ↔
       0 ≤ a (Fin.last n) := by
     have h := forall_mul_mem_iff (S := subalgebraOfSubring 𝒪[F])
-      ((mem_range_map_val_iff _ k).2 (mem_integralGL_integer_iff.1 hk))
+      (MonoidHom.mem_range.2 <| (mem_range_map_val_iff _ k).2 <| by
+        simpa only [mem_subalgebraOfSubring] using mem_integralGL_integer_iff.1 hk)
       (M := replicateRow Unit (Pi.single (Fin.last n) ((π ^ a (Fin.last n) : Fˣ) : F)))
     simp only [mem_subalgebraOfSubring, Matrix.mul_apply, replicateRow_apply, Pi.single_apply,
       ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true, forall_const] at h

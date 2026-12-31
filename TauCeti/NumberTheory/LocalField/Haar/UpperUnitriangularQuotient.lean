@@ -137,7 +137,7 @@ theorem pairwise_disjoint_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π) :
   obtain ⟨u, hu⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 (Quotient.exact h))
   obtain ⟨ϖ, hϖ, hϖπ⟩ := (isUniformizer_iff_exists_irreducible F π).1 hπ
   exact eq_of_mul_diagonal_zpow_mul_eq hϖ.not_isUnit hϖπ u.property (one_mem _) hk hk'
-    (by rwa [one_mul, mul_assoc])
+    (by simpa only [Subgroup.smul_def, smul_eq_mul, one_mul, mul_assoc] using hu)
 
 variable [MeasurableSpace (GL m F)]
 
@@ -198,7 +198,8 @@ theorem measureReal_iwasawaCell_fin {n : ℕ} [MeasurableSpace (GL (Fin n) F)]
   rw [measureReal_def, measure_iwasawaCell, normalizedAbsoluteValue_borelModulusChar,
     ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.coe_toReal, measureReal_def]
   congr 1
-  have hcast (x : ℚ≥0) : ((x : ℝ≥0) : ℝ) = x := map_nnratCast NNReal.toRealHom x
+  have hcast (x : ℚ≥0) : ((x : ℝ≥0) : ℝ) = x := by
+    rw [← NNReal.coe_toRealHom, map_nnratCast]
   rw [hcast, NNRat.cast_prod, ← Finset.prod_inv_distrib,
     ← Finset.prod_zpow_eq_zpow_sum_of_isUnit _ hq.isUnit]
   refine Finset.prod_congr rfl fun i _ ↦ ?_

@@ -340,8 +340,8 @@ theorem map_normalizerOrbitRelQuotientEquiv_eq_smul
     rw [hφt, ← map_inv]
     exact ⟨measurable_const_mul _, map_left_mul_eq_modularCharacter_inv_smul (t : G)⟩
   have hq : φ.orbitRelQuotientMap = TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t :=
-    funext fun q ↦ q.inductionOn fun g ↦
-      (φ.orbitRelQuotientMap_mk g).trans
+    funext fun q ↦ q.inductionOn fun g ↦ by
+      simpa only [φ.orbitRelQuotientMap_mk, hφt, smul_eq_mul] using
         (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply H t g).symm
   have h := (measurePreserving_orbitRelQuotientMap_quotientMeasure hσ
     (measurePreserving_smul_orbitUnfold ρ) φ hφ).map_eq
