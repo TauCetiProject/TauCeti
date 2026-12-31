@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Algebra.Order.Floor.BigOperators
+import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Analysis.Convex.StdSimplex.Combination
 import TauCeti.Data.Fin.Tuple.Spacing
 import TauCeti.Logic.Function.Extend
@@ -362,57 +363,69 @@ theorem exists_mem_kuhnCells_mem_convexHull (hN : 0 < N) {x : Fin (n + 1) → �
   · simpa [hv] using ⟨hal j, hau j⟩
   · simpa [hv, σ, u, z] using Tuple.monotone_sort u (Fin.rev_le_rev.2 hkl)
 
-/-- If the average of `s` lies in the simplex of a cell, then a point `y` of `s` whose partial sums
+/-- Let `y` be a point of `s` whose partial sums differ from those of every point of `s` as they do
+for two vertices of a chain. Shifted by the proportion of the points of `s` that come before `y` in
+the chain, the partial sums of the average of `s` have those of `y` as integer parts. -/
+private lemma floor_sum_Iic_average_add_eq {s : Finset (Fin (n + 1) → ℤ)} {y : Fin (n + 1) → ℤ}
+    (hy : y ∈ s) (hs : ∀ z ∈ s,
+      (∀ j, ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, z i ∧ ∑ i ∈ Iic j, z i ≤ ∑ i ∈ Iic j, y i + 1) ∨
+      ∀ j, ∑ i ∈ Iic j, z i ≤ ∑ i ∈ Iic j, y i ∧ ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, z i + 1)
+    (j : Fin (n + 1)) :
+    ⌊∑ i ∈ Iic j, (∑ z ∈ s, (z i : ℚ)) / #s +
+      #{z ∈ s | ¬ ∀ j, ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, z i} / #s⌋ = ∑ i ∈ Iic j, y i := by
+  let A := {z ∈ s | ¬ ∀ j, ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, z i}
+  have key (z) (hz : z ∈ s) : ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, z i + (if z ∈ A then 1 else 0) ∧
+      ∑ i ∈ Iic j, z i + (if z ∈ A then 1 else 0) ≤ ∑ i ∈ Iic j, y i + 1 := by
+    simp only [A, mem_filter, hz, true_and]
+    by_cases hle : ∀ j, ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, z i
+    · have h1 := hle j
+      obtain h2 | h2 := hs z hz <;> have h2 := h2 j <;> simp only [hle] <;> grind
+    · obtain h2 | h2 := hs z hz
+      · exact absurd (fun j ↦ (h2 j).1) hle
+      · have h2 := h2 j
+        simp only [hle]
+        grind
+  have hsum : ∑ i ∈ Iic j, (∑ z ∈ s, (z i : ℚ)) / #s + #A / #s =
+      (∑ z ∈ s, ((∑ i ∈ Iic j, z i + if z ∈ A then 1 else 0 : ℤ) : ℚ)) / #s := by
+    have hcard : ∑ z ∈ s, (if z ∈ A then 1 else 0 : ℚ) = #A := by
+      rw [sum_ite_mem, inter_eq_right.2 (filter_subset _ _), sum_const, nsmul_one]
+    push_cast
+    rw [sum_add_distrib, hcard, add_div, ← sum_div, sum_comm]
+  rw [hsum]
+  exact Int.floor_sum_div_card_eq (fun z hz ↦ mod_cast key z hz) ⟨y, hy, by simp [A]⟩
+
+/-- If the average of `s` lies in the simplex of a chain, then a point `y` of `s` whose partial sums
 differ from those of every point of `s` as they do for two vertices of a chain is a vertex of that
-cell. -/
+chain. -/
 private lemma mem_kuhnCellVertices_of_mem_convexHull_average
-    {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} (hc : c ∈ kuhnCells n N)
-    {s : Finset (Fin (n + 1) → ℤ)}
+    {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} {s : Finset (Fin (n + 1) → ℤ)}
     (hx : (fun i ↦ (∑ y ∈ s, (y i : ℚ)) / #s) ∈ convexHull ℚ (kuhnSimplex ℚ c : Set (_ → ℚ)))
-    {y : Fin (n + 1) → ℤ} (hyN : ∑ i, y i = N) (hy : y ∈ s) (hs : ∀ z ∈ s,
+    {y : Fin (n + 1) → ℤ} (hy : y ∈ s) (hs : ∀ z ∈ s,
       (∀ j, ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, z i ∧ ∑ i ∈ Iic j, z i ≤ ∑ i ∈ Iic j, y i + 1) ∨
       ∀ j, ∑ i ∈ Iic j, z i ≤ ∑ i ∈ Iic j, y i ∧ ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, z i + 1) :
     y ∈ kuhnCellVertices c := by
-  classical
   have hpos : (0 : ℚ) < #s := by exact_mod_cast card_pos.2 ⟨y, hy⟩
   obtain ⟨w, hw, hw1, hwx⟩ := mem_convexHull_kuhnSimplex.1 hx
   -- the points of `s` before `y` in the chain
   let A := {z ∈ s | ¬ ∀ j, ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, z i}
   have hA : #A < #s := card_lt_card
     ⟨filter_subset _ _, fun h ↦ (mem_filter.1 (h hy)).2 fun _ ↦ le_rfl⟩
+  have hA1 : (#A / #s : ℚ) < 1 := by
+    rw [div_lt_one hpos]
+    exact_mod_cast hA
   obtain ⟨t, hl, hu⟩ := exists_sum_Iio_le_and_lt_sum_Iic (w := w) (s := (#A / #s : ℚ))
-    (by positivity) (by rw [hw1, div_lt_one hpos]; exact_mod_cast hA)
+    (by positivity) (hw1 ▸ hA1)
   refine mem_kuhnCellVertices.2 ⟨t, eq_of_sum_eq_of_forall_prefixSum_eq ?_ fun j ↦ ?_⟩
-  · rw [sum_kuhnVertex, hyN]
-    exact (mem_kuhnCells.1 hc).2
+  · -- the coordinate sum of the average is an integer, and the shift is less than `1`
+    have h := floor_sum_Iic_average_add_eq hy hs (Fin.last n)
+    rw [← Fin.top_eq_last, Iic_top, (mem_convexHull_kuhnSimplex_iff.1 hx).1, ← Int.cast_sum,
+      Int.floor_intCast_add, Int.floor_eq_zero_iff.2 ⟨by positivity, hA1⟩, add_zero] at h
+    rw [sum_kuhnVertex, h]
   · have h := prefixSum_kuhnVertex_le_and_lt hw hw1 hwx (by positivity) hl hu j
-    -- shifted by the weight of the earlier points, the average has the partial sums of `y` as
-    -- integer parts
-    have key (z) (hz : z ∈ s) : prefixSum (j.val + 1) y ≤
-        prefixSum (j.val + 1) z + (if z ∈ A then 1 else 0) ∧
-        prefixSum (j.val + 1) z + (if z ∈ A then 1 else 0) ≤ prefixSum (j.val + 1) y + 1 := by
-      have hj (z : Fin (n + 1) → ℤ) : prefixSum (j.val + 1) z = ∑ i ∈ Iic j.castSucc, z i := by
-        rw [← prefixSum_val_add_one_eq_sum_Iic, Fin.val_castSucc]
-      simp only [hj, A, mem_filter, hz, true_and]
-      by_cases hle : ∀ j, ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, z i
-      · have h1 := hle j.castSucc
-        obtain h2 | h2 := hs z hz <;> have h2 := h2 j.castSucc <;> simp only [hle] <;> grind
-      · obtain h2 | h2 := hs z hz
-        · exact absurd (fun j ↦ (h2 j).1) hle
-        · have h2 := h2 j.castSucc
-          simp only [hle]
-          grind
-    have hsum : prefixSum (j.val + 1) (fun i ↦ (∑ y ∈ s, (y i : ℚ)) / #s) + #A / #s =
-        (∑ z ∈ s, ((prefixSum (j.val + 1) z + if z ∈ A then 1 else 0 : ℤ) : ℚ)) / #s := by
-      have hcard : ∑ z ∈ s, (if z ∈ A then 1 else 0 : ℚ) = #A := by
-        rw [sum_ite_mem, inter_eq_right.2 (filter_subset _ _), sum_const, nsmul_one]
-      push_cast
-      rw [sum_add_distrib, hcard, add_div]
-      simp only [prefixSum_def, ← sum_div]
-      rw [sum_comm]
-    rw [hsum, ← Int.floor_eq_iff, Int.floor_sum_div_card_eq (fun z hz ↦ mod_cast key z hz)
-      ⟨y, hy, by simp [A]⟩] at h
-    exact h.symm
+    rw [← Fin.val_castSucc j] at h ⊢
+    rw [← Int.floor_eq_iff, prefixSum_val_add_one_eq_sum_Iic,
+      floor_sum_Iic_average_add_eq hy hs] at h
+    rw [← h, prefixSum_val_add_one_eq_sum_Iic]
 
 /-- **Faces of cells by partial sums.** At a positive scale, a set of grid points lies in the vertex
 set of a cell exactly when, for any two of its points, all partial sums of one of them exceed those
@@ -446,8 +459,7 @@ theorem exists_mem_kuhnCells_subset_kuhnCellVertices_iff (hN : 0 < N)
         Int.cast_nonneg ((mem_simplexGrid.1 (hgrid hy)).1 i)) hpos.le) (by
         rw [← sum_div, sum_comm, div_eq_iff hpos.ne', mul_comm, ← nsmul_eq_mul]
         exact sum_eq_card_nsmul fun y hy ↦ mod_cast (mem_simplexGrid.1 (hgrid hy)).2)
-    exact ⟨c, hc, fun y hy ↦ mem_kuhnCellVertices_of_mem_convexHull_average hc hx
-      (mem_simplexGrid.1 (hgrid hy)).2 hy (hs y hy)⟩
+    exact ⟨c, hc, fun y hy ↦ mem_kuhnCellVertices_of_mem_convexHull_average hx hy (hs y hy)⟩
 
 variable (𝕜) in
 /-- **The Kuhn triangulation of the scaled simplex**: the simplicial complex of the staircase
@@ -513,13 +525,8 @@ Kuhn triangulation is the set of points with nonnegative coordinates and coordin
 in a set `I` of coordinates form an extreme subset of its underlying space. -/
 theorem isExtreme_space_kuhnComplex_setOf_support_subset (I : Set (Fin (n + 1))) :
     IsExtreme 𝕜 (kuhnComplex 𝕜 n N).space
-      {x ∈ (kuhnComplex 𝕜 n N).space | ∀ i, x i ≠ 0 → i ∈ I} := by
-  refine ⟨fun x hx ↦ hx.1, ?_⟩
-  rintro x hx y hy _ ⟨-, h⟩ ⟨a, b, ha, hb, -, rfl⟩
-  refine ⟨hx, fun i hi ↦ h i ?_⟩
-  have hx0 := (space_kuhnComplex_subset hx).1 i
-  have hy0 := (space_kuhnComplex_subset hy).1 i
-  exact (add_pos_of_pos_of_nonneg (mul_pos ha (hx0.lt_of_ne' hi)) (mul_nonneg hb.le hy0)).ne'
+      {x ∈ (kuhnComplex 𝕜 n N).space | ∀ i, x i ≠ 0 → i ∈ I} :=
+  isExtreme_setOf_support_subset (fun _ hx ↦ (space_kuhnComplex_subset hx).1) I
 
 /-- At a positive scale, extending the points by zero along an increasing map `e` of the coordinates
 identifies the sets of vertices of the cells of a smaller simplex with those of a face of the larger

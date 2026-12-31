@@ -83,8 +83,10 @@ theorem canonicalRefinement_swap_ne (hw : univ.image w ∈ K.faces) :
   intro h
   have hw' : univ.image ((Equiv.swap 1 2).toEmbedding.trans w) ∈ K.faces := by
     rwa [Function.Embedding.coe_trans, ← image_image, Equiv.coe_toEmbedding, image_univ_equiv]
+  -- the diagonal from `w 0 + w 2` to `w 1 + w 3` for the exchanged order is the other diagonal
   have h' := diagonal_mem_faces hw'
-  rw [h] at h'
+  simp only [h, Function.Embedding.coe_trans, Equiv.coe_toEmbedding, Function.comp_apply,
+    Equiv.swap_apply_def, Fin.reduceEq, ite_true, ite_false] at h'
   exact diagonal_notMem_faces hw h'
 
 end TauCeti.Examples.CanonicalRefinement

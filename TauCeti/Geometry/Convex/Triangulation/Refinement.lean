@@ -156,9 +156,10 @@ theorem exists_subset_smul_convexHull_of_mem_faces_canonicalRefinement
   exact (sum_smul_mem_smul_convexHull_iff (mem_barycentricWeights_of_mem_space hs
     ((kuhnComplex 𝕜 n N).subset_space hu hx) (hus x hx)) hs).2 (hus x hx)
 
-/-- **The canonical refinement restricts to the canonical triangulations of the dilated faces**: its
-faces with vertices in the dilate of a face `s` of `K` form the canonical refinement of the complex
-of the faces of `s`. -/
+/-- **The canonical refinement restricts to the canonical refinements of the faces**: its faces with
+vertices in the dilate of a face `s` of `K` form the canonical refinement of the complex of the
+faces of `s`. If `0 < N` and `w` lists all the points of `s`, it is a triangulation of the whole
+dilate `N • conv s`, by `space_canonicalRefinement`. -/
 theorem restrict_canonicalRefinement (hs : s ∈ K.faces) :
     (K.canonicalRefinement w N).restrict ((N : 𝕜) • convexHull 𝕜 (s : Set E)) =
       (K.restrict (s : Set E)).canonicalRefinement w N := by
