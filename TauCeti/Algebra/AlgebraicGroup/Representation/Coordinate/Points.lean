@@ -25,6 +25,9 @@ diagonal matrix of the powers of `u`.
 ## Main results
 
 * `TauCeti.Comodule.mapDomain_coordinateBialgHom`: the image of a point in `GLₘ`.
+* `TauCeti.Comodule.pointsMulEquiv_mapDomain_coordinateBialgHom_mulVec` and
+  `TauCeti.Comodule.pointsMulEquiv_mapDomain_coordinateBialgHom_mulVec_equivFun`: the matrix of the
+  image of a point acts on coordinate vectors as the point acts on the representation.
 * `TauCeti.Comodule.pointsMulEquiv_mapDomain_coordinateBialgHom_pointsHom`: the image of the value
   of a cocharacter.
 
@@ -36,6 +39,7 @@ diagonal matrix of the powers of `u`.
 public section
 
 open TauCeti.GeneralLinear WithConv
+open scoped Matrix TensorProduct
 
 namespace TauCeti.Comodule
 
@@ -55,6 +59,29 @@ theorem mapDomain_coordinateBialgHom (c : Module.Basis (Fin m) R M) (g : WithCon
     coefficientMatrix_apply, LinearMap.coe_unitsMap_toMatrixAlgEquiv, LinearMap.toMatrix_apply,
     MonoidHom.coe_toHomUnits]
   exact apply_matrixCoefficient g (c.coord i) (c j)
+
+/-- The matrix of the image of an `A`-valued point `g` in `GLₘ` acts on the coordinate vector of `v`
+as `g` acts on `1 ⊗ v` in `A ⊗ M`. -/
+theorem pointsMulEquiv_mapDomain_coordinateBialgHom_mulVec {A : Type*} [CommRing A] [Algebra R A]
+    (c : Module.Basis (Fin m) R M) (g : WithConv (H →ₐ[R] A)) (v : M) :
+    (pointsMulEquiv m (BialgHom.mapDomain (coordinateBialgHom (H := H) c) g)).val *ᵥ
+        (algebraMap R A ∘ c.equivFun v) =
+      (c.baseChange A).equivFun (endOfPoint M g.ofConv (1 ⊗ₜ[R] v)) := by
+  have hv : algebraMap R A ∘ c.equivFun v = (c.baseChange A).equivFun (1 ⊗ₜ[R] v) := by
+    ext i
+    simp [Algebra.smul_def]
+  rw [BialgHom.mapDomain_apply, AlgHom.pointsMulEquiv_comp_coordinateBialgHom,
+    ← toMatrix_endOfPoint c, hv]
+  exact LinearMap.toMatrix_mulVec_repr (c.baseChange A) (c.baseChange A) (endOfPoint M g.ofConv) _
+
+/-- The matrix of the image of a point `g` over the base ring in `GLₘ` acts on the coordinate vector
+of `v` as `g` acts on `v`. -/
+theorem pointsMulEquiv_mapDomain_coordinateBialgHom_mulVec_equivFun
+    (c : Module.Basis (Fin m) R M) (g : WithConv (H →ₐ[R] R)) (v : M) :
+    (pointsMulEquiv m (BialgHom.mapDomain (coordinateBialgHom (H := H) c) g)).val *ᵥ c.equivFun v =
+      c.equivFun (basePointsRepresentation (H := H) M g v) := by
+  rw [mapDomain_coordinateBialgHom, ← pointsMulEquiv_symm_apply, MulEquiv.apply_symm_apply]
+  exact LinearMap.toMatrix_mulVec_repr c c _ v
 
 /-- **Cocharacters are diagonal in a basis of weight vectors.** If the basis vector `c i` has weight
 `wt i` for the cocharacter `l`, then the matrix of the value of `l` at a unit `u` of an `R`-algebra
