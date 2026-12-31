@@ -37,6 +37,9 @@ of `a` in the first, and outside `g (supp b)⁻¹` in the second.
   measure.
 * `TauCeti.LieTestFunction.leftDerivWord_convolution` extends the left derivative formula to
   arbitrary words.
+* `TauCeti.LieTestFunction.hasDerivAt_integral_mul_apply_mul_mulInvariantExp_smul_zero`: for a
+  locally integrable function `u` and a left-invariant measure, the derivative of
+  `∫ y, a y * u (g * y) ∂μ` in `g` along `X` is `∫ y, (-L_X a) y * u (g * y) ∂μ`.
 
 ## References
 
@@ -49,7 +52,7 @@ public section
 noncomputable section
 
 open Function MeasureTheory Set
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Pointwise
 
 namespace TauCeti
 
@@ -134,6 +137,67 @@ theorem leftDerivWord_convolution [MeasurableMul G] [μ.IsMulLeftInvariant]
   induction w with
   | nil => simp
   | cons X w ih => simp only [leftDerivWord_cons, LinearMap.comp_apply, ih, leftDeriv_convolution]
+
+/-! ### Derivatives of integrals against translates -/
+
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+omit [I.Boundaryless] [OpensMeasurableSpace G] [IsFiniteMeasureOnCompacts μ] in
+/-- **The derivative of an integral against right translates falls on the test function.** For a
+left-invariant measure `μ` and a locally integrable function `u` on `G`,
+`d/dt|₀ ∫ a(y) u(g exp(tX) y) dμ(y) = ∫ (-L_X a)(y) u(g y) dμ(y)`. -/
+theorem hasDerivAt_integral_mul_apply_mul_mulInvariantExp_smul_zero [BorelSpace G]
+    [μ.IsMulLeftInvariant] (X : GroupLieAlgebra I G) (a : LieTestFunction I G) {u : G → ℂ}
+    (hu : LocallyIntegrable u μ) (g : G) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    HasDerivAt (fun t : ℝ ↦ ∫ y, a y * u (g * mulInvariantExp (I := I) (G := G) (t • X) * y) ∂μ)
+      (∫ y, (-leftDeriv X a) y * u (g * y) ∂μ) 0 := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  let e : ℝ → G := fun t ↦ mulInvariantExp (I := I) (G := G) (t • X)
+  have he : Continuous e := (contMDiff_mulInvariantExp_smul X).continuous
+  have hug : LocallyIntegrable (fun y ↦ u (g * y)) μ :=
+    (locallyIntegrable_map_homeomorph (Homeomorph.mulLeft g)).1 <| by
+      rwa [Homeomorph.coe_mulLeft, map_mul_left_eq_self]
+  have hint (b : LieTestFunction I G) (t : ℝ) :
+      Integrable (fun y ↦ b ((e t)⁻¹ * y) * u (g * y)) μ :=
+    hug.integrable_smul_left_of_hasCompactSupport (b.continuous.comp (continuous_const_mul _))
+      (b.hasCompactSupport.comp_homeomorph (Homeomorph.mulLeft (e t)⁻¹))
+  obtain ⟨C, hC⟩ := (-leftDeriv X a).continuous.bounded_above_of_compact_support
+    (-leftDeriv X a).hasCompactSupport
+  -- for `|t| ≤ 1` the differentiated integrand vanishes unless `y ∈ exp(tX) * supp (L_X a)`
+  let K : Set G := e '' Icc (-1) 1 * tsupport (-leftDeriv X a)
+  have hK : IsCompact K :=
+    (isCompact_Icc.image he).mul (-leftDeriv X a).hasCompactSupport.isCompact
+  have hderiv := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := μ) (x₀ := (0 : ℝ))
+    (F := fun t y ↦ a ((e t)⁻¹ * y) * u (g * y))
+    (F' := fun t y ↦ (-leftDeriv X a) ((e t)⁻¹ * y) * u (g * y))
+    (bound := K.indicator fun y ↦ C * ‖u (g * y)‖)
+    (Icc_mem_nhds (by simp : (-1 : ℝ) < 0) one_pos)
+    (.of_forall fun t ↦ (hint a t).aestronglyMeasurable) (hint a 0)
+    (hint (-leftDeriv X a) 0).aestronglyMeasurable
+    (.of_forall fun y t ht ↦ ?_)
+    ((integrable_indicator_iff hK.isClosed.measurableSet).2
+      ((hug.integrableOn_isCompact hK).norm.const_mul C))
+    (.of_forall fun y t _ ↦ ?_)).2
+  · -- substitute `y ↦ exp(-tX) y`
+    refine (hderiv.congr_deriv (by simp [e])).congr_of_eventuallyEq (.of_forall fun t ↦ ?_)
+    simpa [e, mul_assoc] using
+      (integral_mul_left_eq_self (μ := μ) (fun y ↦ a y * u (g * e t * y)) (e t)⁻¹).symm
+  · rw [norm_mul]
+    by_cases hy : y ∈ K
+    · rw [indicator_of_mem hy]
+      gcongr
+      exact hC _
+    · have hy' : (e t)⁻¹ * y ∉ tsupport (-leftDeriv X a) := fun h ↦
+        hy ⟨e t, mem_image_of_mem e ht, _, h, mul_inv_cancel_left _ _⟩
+      simp [image_eq_zero_of_notMem_tsupport hy', indicator_of_notMem hy]
+  · have h := hasDerivAt_apply_mulInvariantExp_smul_mul_zero X a ((e t)⁻¹ * y)
+    rw [← sub_self t] at h
+    have h' := (h.scomp t ((hasDerivAt_id t).const_sub t)).mul_const (u (g * y))
+    refine (h'.congr_deriv (by simp)).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)
+    have hs : t - s + -t = -s := by ring
+    simp [e, ← mul_assoc, ← mulInvariantExp_neg, ← mulInvariantExp_add_smul, ← neg_smul, hs]
 
 end LieTestFunction
 

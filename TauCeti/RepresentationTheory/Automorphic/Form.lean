@@ -131,16 +131,7 @@ theorem one : IsAutomorphicForm Γ K height (1 : V) := by
     intro k
     rw [MonoidHom.comp_apply, rightTranslate_one]
     exact Submodule.mem_span_singleton_self _
-  · apply UniversalEnvelopingAlgebra.IsCenterFinite.of_mem_centerEigenspace
-      (χ := UniversalEnvelopingAlgebra.liftCharacter ℂ L 0)
-    refine UniversalEnvelopingAlgebra.mem_centerEigenspace.mpr fun z ↦ ?_
-    rw [UniversalEnvelopingAlgebra.liftCharacter_apply]
-    refine LieHom.representation_apply_of_lie_eq_smul _ ?_ z.val
-    intro X
-    rw [lie_eq_derivedAction]
-    apply adelicSmoothFunctions.ext
-    intro t
-    simp
+  · simpa using isCenterFinite_algebraMap (I := I) (G := G) (D := D) 1
 
 /-- Translation by `y = (a, t)` takes forms for `K` and `height` to forms for `a K a⁻¹`
 and a nonnegative `H'` when `HasModerateGrowth H' (fun x ↦ height (x * y))` holds. -/
