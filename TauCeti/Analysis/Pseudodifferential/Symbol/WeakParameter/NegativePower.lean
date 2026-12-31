@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Balakrishnan
-public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.ParameterOrder
+public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.ParameterOrder.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Parametrix
 
 /-!
