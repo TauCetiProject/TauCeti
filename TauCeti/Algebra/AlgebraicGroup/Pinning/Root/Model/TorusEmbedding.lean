@@ -89,6 +89,13 @@ theorem torusPoints_apply (t : Multiplicative X →* Rˣ) (f : H) :
     (M.torusPoints t).ofConv f = (M.torusPointsMulEquiv t).ofConv (T.coordinateMap.hom f) := by
   rw [torusPoints, MonoidHom.comp_apply, BialgHom.mapDomain_apply_apply, MulEquiv.coe_toMonoidHom]
 
+/-- The points of the maximal torus, in the coordinates of the root datum, are its points in the
+original split coordinates. -/
+theorem range_torusPoints :
+    (M.torusPoints (R := R)).range = (T.coordinateMap.hom.mapDomain (A := R)).range := by
+  rw [torusPoints, MonoidHom.range_comp,
+    MonoidHom.range_eq_top.mpr M.torusPointsMulEquiv.surjective, ← MonoidHom.range_eq_map]
+
 /-- The inclusion of the maximal torus is injective on `R`-points. Distinct homomorphisms
 from the character lattice to `Rˣ` give distinct points of the ambient group. -/
 theorem torusPoints_injective : Function.Injective (M.torusPoints (R := R)) :=
@@ -145,6 +152,17 @@ theorem cocharacter_def (y : Y) :
     M.cocharacter y =
       T.coordinateMap.hom.cocharacter (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative :=
   (rfl)
+
+/-- The pairing of a weight and a coweight, viewed as a character and a cocharacter of the split
+torus, is the pairing of the root datum. -/
+-- The priority is high because `SplitTorus.pairing_eq_dotPairing` also matches and would expand the
+-- pairing in coordinates.
+@[simp high]
+theorem pairing_characterEquiv_cocharacterEquiv (x : X) (y : Y) :
+    DiagonalizableGroup.pairing (.ofAdd (M.characterEquiv x))
+      (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative = P.toLinearMap x y := by
+  rw [DiagonalizableGroup.pairing_def]
+  simp [M.cocharacterEquiv_apply]
 
 /-- Evaluation of the algebraic cocharacter is the lattice formula on points. -/
 @[simp]
