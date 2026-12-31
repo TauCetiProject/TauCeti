@@ -13,7 +13,8 @@ public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 /-!
 # Affine maps of a topological ring
 
-For a topological ring `F`, each element `(b, a)` of the affine group `TauCeti.AffineGroup F`
+For a ring `F` with a topology in which addition and multiplication are separately continuous, for
+instance a topological ring, each element `(b, a)` of the affine group `TauCeti.AffineGroup F`
 acts on `F` by the continuous map `x ↦ b + a x`, so `TauCeti.AffineGroup F` acts on `F` by
 homeomorphisms.
 
@@ -27,10 +28,11 @@ public section
 
 namespace TauCeti.AffineGroup
 
-variable {F : Type*} [Ring F] [TopologicalSpace F] [IsTopologicalSemiring F]
+variable {F : Type*} [Ring F] [TopologicalSpace F] [SeparatelyContinuousAdd F]
+  [SeparatelyContinuousMul F]
 
-/-- The affine map `x ↦ b + a x` of a topological ring attached to `(b, a)`, as a continuous
-map. -/
+/-- The affine map `x ↦ b + a x` attached to `(b, a)`, as a continuous map, for a ring whose
+addition and multiplication are separately continuous. -/
 def toContinuousMap (g : AffineGroup F) : C(F, F) where
   toFun x := g • x
   continuous_toFun := by
@@ -41,7 +43,8 @@ def toContinuousMap (g : AffineGroup F) : C(F, F) where
 theorem toContinuousMap_apply (g : AffineGroup F) (x : F) : g.toContinuousMap x = g • x :=
   (rfl)
 
-/-- The affine group of a topological ring acts on it by homeomorphisms. -/
+/-- The affine group of a ring with separately continuous operations acts on it by continuous maps,
+hence by homeomorphisms. -/
 instance instContinuousConstSMul : ContinuousConstSMul (AffineGroup F) F :=
   ⟨fun g ↦ g.toContinuousMap.continuous⟩
 

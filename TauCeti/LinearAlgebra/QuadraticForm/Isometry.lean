@@ -42,6 +42,8 @@ This file records general properties of quadratic-map isometries.
 * `QuadraticMap.IsometryEquiv.refl_apply`, `QuadraticMap.IsometryEquiv.symm_symm`, and
   `QuadraticMap.IsometryEquiv.trans_apply`: basic evaluation and involution lemmas for isometric
   equivalences.
+* `QuadraticMap.IsometryEquiv.self_trans_symm`: an isometric equivalence followed by its inverse is
+  the identity.
 * `QuadraticMap.IsometryEquiv.ofEq`: the identity isometric equivalence between equal quadratic
   maps, with `QuadraticMap.IsometryEquiv.ofEq_apply`, `QuadraticMap.IsometryEquiv.ofEq_rfl` and
   `QuadraticMap.IsometryEquiv.ofEq_symm`.
@@ -310,6 +312,16 @@ theorem _root_.QuadraticMap.IsometryEquiv.trans_apply {R : Type u} {M₁ : Type 
     {Q₃ : QuadraticMap R M₃ N} (f : Q₁.IsometryEquiv Q₂) (g : Q₂.IsometryEquiv Q₃) (x : M₁) :
     f.trans g x = g (f x) :=
   rfl
+
+/-- An isometric equivalence followed by its inverse is the identity. -/
+@[simp]
+theorem _root_.QuadraticMap.IsometryEquiv.self_trans_symm {R : Type u} {M₁ : Type v} {M₂ : Type*}
+    {N : Type w} [CommSemiring R] [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
+    [AddCommMonoid N] [Module R N] {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N}
+    (f : Q₁.IsometryEquiv Q₂) : f.trans f.symm = .refl Q₁ :=
+  DFunLike.ext _ _ fun x ↦ by
+    rw [QuadraticMap.IsometryEquiv.trans_apply, QuadraticMap.IsometryEquiv.symm_apply_apply,
+      QuadraticMap.IsometryEquiv.refl_apply]
 
 /-- The isometry equivalence between equal quadratic maps: the identity of the underlying module.
 -/

@@ -41,6 +41,19 @@ theorem evalAt_exp {R A : Type*} [CommRing R] [Algebra ℚ R] [Ring A] [Algebra 
   refine tsum_congr fun n ↦ ?_
   rw [coeff_exp, algebraMap_smul, one_div]
 
+variable {𝕂 A : Type*} [NontriviallyNormedField 𝕂] [CharZero 𝕂] [ContinuousSMul ℚ 𝕂]
+  [NormedRing A] [NormedAlgebra 𝕂 A]
+
+/-- The rescaled exponential series converges absolutely at every algebra element. -/
+theorem summable_norm_coeff_rescale_exp_smul_pow (a : 𝕂) (x : A) :
+    Summable fun n ↦ ‖coeff n (rescale a (exp 𝕂)) • x ^ n‖ := by
+  have h (n : ℕ) : coeff n (rescale a (exp 𝕂)) • x ^ n =
+      (n.factorial : 𝕂)⁻¹ • (a • x) ^ n := by
+    rw [coeff_rescale, coeff_exp, mul_comm, ← smul_smul, ← _root_.smul_pow]
+    simp
+  simp_rw [h]
+  exact NormedSpace.norm_expSeries_summable' (𝕂 := 𝕂) (a • x)
+
 variable {R : Type*} [CommRing R] [Algebra ℚ R] [TopologicalSpace R] [IsTopologicalRing R]
   [T2Space R] {ι : Type*} {s : Finset ι} {a x : ι → R} {y : R}
 
