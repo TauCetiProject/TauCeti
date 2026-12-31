@@ -31,10 +31,10 @@ For finite-dimensional complex representations `σ` and `τ` and `D = Sₖ`, `ι
 inducing `σ ≀ τ` from `Sₖ ≀ Sₘ` to `Sₘₖ` corresponds under the Frobenius characteristic to the
 plethysm of the symmetric function of `τ` with that of `σ`.
 
-For finite `ι` and finite free modules `M` and `N` over a nontrivial commutative semiring, the
-dimension `(dim M) ^ |ι| * dim N` of `(⨂ i : ι, M) ⊗ N` is computed by
-`Module.finrank_tensorProduct` and by `Module.finrank_piTensorProduct`, which is in
-`TauCeti.LinearAlgebra.PiTensorProduct.Basis.Basic`.
+For finite `ι` and free modules `M` and `N` over a commutative semiring satisfying the strong rank
+condition, the space of `σ ≀ τ` has dimension `(dim M) ^ |ι| * dim N`
+(`Module.finrank_tensorProduct_piTensorProduct` in
+`TauCeti.LinearAlgebra.PiTensorProduct.Basis.Basic`).
 
 ## Main definitions
 

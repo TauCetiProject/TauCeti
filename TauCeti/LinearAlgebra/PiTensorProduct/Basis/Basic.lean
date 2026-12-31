@@ -36,6 +36,8 @@ shows that its dimension is the product of their dimensions.
 * `Basis.piTensorProduct_unitsSMul_const_repr`: coordinates of any tensor in a uniformly
   rescaled product basis.
 * `Module.finrank_piTensorProduct`: the dimension of `⨂[R] i, M i` is `∏ i, finrank R (M i)`.
+* `Module.finrank_tensorProduct_piTensorProduct`: the dimension of `(⨂[R] _ : ι, M) ⊗[R] N` is
+  `(finrank R M) ^ |ι| * finrank R N`.
 -/
 
 public section
@@ -117,6 +119,18 @@ theorem Module.finrank_piTensorProduct {ι R : Type*} [Fintype ι] [CommSemiring
     Nat.card_pi]
   exact Finset.prod_congr rfl fun i _ ↦
     (finrank_eq_nat_card_basis (Module.Free.chooseBasis R (M i))).symm
+
+/-- Let `R` be a commutative semiring satisfying the strong rank condition, and let `ι` be a finite
+index type. For free `R`-modules `M` and `N`, the tensor product `(⨂[R] _ : ι, M) ⊗[R] N`, with one
+factor `M` for each element of `ι`, has dimension `(finrank R M) ^ |ι| * finrank R N`. This computes
+the dimension of a constant tensor power tensored with a further module. For empty `ι` the exponent
+is zero, giving `finrank R N`. A free module of infinite rank has `finrank` equal to `0` by
+convention. -/
+theorem Module.finrank_tensorProduct_piTensorProduct {ι R M N : Type*} [Fintype ι] [CommSemiring R]
+    [StrongRankCondition R] [AddCommMonoid M] [Module R M] [Module.Free R M] [AddCommMonoid N]
+    [Module R N] [Module.Free R N] :
+    finrank R ((⨂[R] _ : ι, M) ⊗[R] N) = finrank R M ^ Fintype.card ι * finrank R N := by
+  rw [finrank_tensorProduct, finrank_piTensorProduct, Finset.prod_const, Finset.card_univ]
 
 section
 
