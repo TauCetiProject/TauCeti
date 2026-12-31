@@ -52,9 +52,8 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k}
   (π : H ⟶ (DiagonalizableGroup.coordinateRing k
     (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj) (hπ : Function.Surjective π.hom)
 
-/-- **A split torus whose Lie algebra is its own centralizer is a maximal torus.** The
-hypothesis says that the vectors of `Lie G` of trivial weight under the torus are tangent to the
-torus. -/
+/-- **A split torus `T` whose Lie algebra contains every vector of `Lie G` fixed by `T` is a maximal
+torus.** The fixed vectors are those of trivial weight under the adjoint action of `T`. -/
 theorem isMaximalTorus_kerOfSurjective_of_adjointWeightSpace_one_le
     (hone : Derivation.adjointWeightSpace π.hom 1 ≤
       LinearMap.range (BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) π.hom)) :
@@ -97,10 +96,9 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k}
   (hone : Derivation.adjointWeightSpace π.hom 1 ≤
       LinearMap.range (BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) π.hom))
 
-/-- **The split maximal torus of a closed immersion whose Lie algebra is its own centralizer.** The
-hypothesis says that the vectors of `Lie G` of trivial weight under the torus are tangent to the
-torus. It is inherited by the geometric fibres, because the rank of a weight space does not change
-under base change. -/
+/-- **The split maximal torus given by a closed immersion `T → G` of a split torus** whose Lie
+algebra contains every vector of `Lie G` fixed by `T`, that is, every vector of trivial weight under
+the adjoint action of `T`. -/
 noncomputable def ofAdjointWeightSpaceOneLe : SplitMaximalTorus k H r where
   coordinateMap := π
   surjective := hπ

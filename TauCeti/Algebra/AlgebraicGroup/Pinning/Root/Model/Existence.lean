@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Existence
-import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.RootGroups
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Chevalley
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 import TauCeti.Algebra.Lie.Chevalley.Existence

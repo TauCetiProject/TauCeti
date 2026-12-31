@@ -87,11 +87,11 @@ private theorem tangentLieEquivMatrix_symm_map_cartan {f : A₀ →ₗ⁅k⁆ Ma
         (DiagonalizableGroup.diagonalCoordinateMap (Pi.basisFun k (Fin n))
           fun a ↦ Multiplicative.ofAdd (wt a))
         ((DiagonalizableGroup.tangentLinearEquiv k (ULift.{u} (Fin r) →₀ ℤ) k).symm
-          (LinearMap.IsPerfPair.baseChangeRightEquiv k P.toLinearMap t)) := by
+          (P.toLinearMap.baseChangeRightEquiv k t)) := by
   rw [LieEquiv.symm_apply_eq, GeneralLinear.tangentLieEquivMatrix_apply, derivationCompLieHom_apply,
     DiagonalizableGroup.tangentMatrix_derivationComp_diagonalCoordinateMap,
     map_baseChange_cartan hf]
-  simp only [LinearMap.IsPerfPair.baseChangeRightEquiv_apply]
+  simp only [LinearMap.baseChangeRightEquiv_apply]
 
 omit [Module.Finite ℤ Y] [Module.Free ℤ Y] in
 /-- The Weyl element of a root lies in every closed subgroup of `GLₙ` whose Lie algebra contains the
@@ -133,14 +133,14 @@ private theorem range_derivationCompLieHom_diagonalCoordinateMap_le
       (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj}
     (hj : ∀ t : k ⊗[ℤ] Y, j ((cartan c).baseChange k t) = derivationCompLieHom (B := k) τ.hom
       ((DiagonalizableGroup.tangentLinearEquiv k (ULift.{u} (Fin r) →₀ ℤ) k).symm
-        (LinearMap.IsPerfPair.baseChangeRightEquiv k P.toLinearMap t))) :
+        (P.toLinearMap.baseChangeRightEquiv k t))) :
     (derivationCompLieHom (B := k) τ.hom).range ≤ j.range ∧
       ∀ z ∈ LieAlgebra.center k A₀, j z ∈ (derivationCompLieHom (B := k) τ.hom).range := by
   refine ⟨?_, fun z hz ↦ ?_⟩
   · rintro _ ⟨d, rfl⟩
     obtain ⟨d, rfl⟩ := (DiagonalizableGroup.tangentLinearEquiv k
       (ULift.{u} (Fin r) →₀ ℤ) k).symm.surjective d
-    obtain ⟨t, rfl⟩ := (LinearMap.IsPerfPair.baseChangeRightEquiv k P.toLinearMap).surjective d
+    obtain ⟨t, rfl⟩ := (P.toLinearMap.baseChangeRightEquiv k).surjective d
     exact ⟨_, hj t⟩
   · have hz' : z = (cartan c).baseChange k (baseChangeEquiv c k z).1 :=
       (baseChangeEquiv c k).injective <| by
@@ -159,7 +159,7 @@ private theorem exists_reductive_lieEquiv :
       reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H) ∧
       (∀ t : k ⊗[ℤ] Y, θ ((cartan c).baseChange k t) =
         BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) π.hom
-          (LinearMap.IsPerfPair.baseChangeRightEquiv k P.toLinearMap t)) ∧
+          (P.toLinearMap.baseChangeRightEquiv k t)) ∧
       ∃ hπ : Function.Surjective π.hom, ∀ i,
         MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
           (Equiv.reflection P i) ∈
@@ -174,7 +174,7 @@ private theorem exists_reductive_lieEquiv :
     (GeneralLinear.tangentLieEquivMatrix (R := k) (B := k) n).symm.injective.comp hinj
   have hjt (t : k ⊗[ℤ] Y) : j ((cartan c).baseChange k t) = derivationCompLieHom (B := k) π₀.hom
       ((DiagonalizableGroup.tangentLinearEquiv k (ULift.{u} (Fin r) →₀ ℤ) k).symm
-        (LinearMap.IsPerfPair.baseChangeRightEquiv k P.toLinearMap t)) :=
+        (P.toLinearMap.baseChangeRightEquiv k t)) :=
     tangentLieEquivMatrix_symm_map_cartan hf t
   have hτ := range_derivationCompLieHom_diagonalCoordinateMap_le hjt
   obtain ⟨I, π, θ, hred, hI, hπ, hθ⟩ :=
@@ -211,7 +211,7 @@ variable {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
     Dual k (Bialgebra.CotangentSpace k H)}
   (hθ : ∀ t : k ⊗[ℤ] Y, θ ((cartan c).baseChange k t) =
     BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) π.hom
-      (LinearMap.IsPerfPair.baseChangeRightEquiv k P.toLinearMap t))
+      (P.toLinearMap.baseChangeRightEquiv k t))
 include hθ
 
 /-- The weight spaces of the torus are the weight spaces of the Cartan vectors. -/
@@ -220,13 +220,13 @@ private theorem apply_mem_adjointWeightSpace_iff {x : ULift.{u} (Fin r) →₀ �
     θ v ∈ Derivation.adjointWeightSpace π.hom (.ofAdd x) ↔
       ∀ y, ⁅h[y], v⁆ = (P.toLinearMap x y : k) • v := by
   refine (BialgHom.mem_adjointWeightSpace_ofAdd_iff (X := ULift.{u} (Fin r) →₀ ℤ) π.hom).trans ?_
-  rw [(LinearMap.IsPerfPair.baseChangeRightEquiv k P.toLinearMap).surjective.forall]
+  rw [(P.toLinearMap.baseChangeRightEquiv k).surjective.forall]
   have ht (t : k ⊗[ℤ] Y) : ⁅BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) π.hom
-      (LinearMap.IsPerfPair.baseChangeRightEquiv k P.toLinearMap t), θ v⁆ =
-        LinearMap.IsPerfPair.baseChangeRightEquiv k P.toLinearMap t x • θ v ↔
+      (P.toLinearMap.baseChangeRightEquiv k t), θ v⁆ =
+        P.toLinearMap.baseChangeRightEquiv k t x • θ v ↔
       ⁅(cartan c).baseChange k t, v⁆ = P.toLinearMap.baseChangePairing k (1 ⊗ₜ x) t • v := by
     rw [← hθ, ← LieEquiv.map_lie, ← map_smul,
-      LinearMap.IsPerfPair.baseChangeRightEquiv_apply]
+      LinearMap.baseChangeRightEquiv_apply]
     exact θ.injective.eq_iff
   refine (forall_congr' ht).trans ?_
   refine ⟨fun h y ↦ by simpa using h (1 ⊗ₜ y), fun h t ↦ ?_⟩
@@ -314,7 +314,7 @@ theorem exists_splitMaximalTorus_lieEquiv :
       reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H) ∧
       (∀ t : k ⊗[ℤ] Y, θ ((cartan c).baseChange k t) =
         BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom
-          (LinearMap.IsPerfPair.baseChangeRightEquiv k P.toLinearMap t)) ∧
+          (P.toLinearMap.baseChangeRightEquiv k t)) ∧
       (∀ i, θ e[i] ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i))) ∧
       Derivation.nontrivialAdjointWeights T.coordinateMap.hom =
         Set.range (fun i ↦ Multiplicative.ofAdd (P.root i)) ∧
