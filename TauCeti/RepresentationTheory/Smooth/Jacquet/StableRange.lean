@@ -109,8 +109,10 @@ theorem invariantsComap_surjective_of_range_pow_succ_eq (hsurj : Function.Surjec
   pr.invariantsComap_surjective_of_eq_smul hsurj hN hK (fun c hc ↦
       let ⟨n, hn, h⟩ := hf.exists_eq_mul c hc
       ⟨n, hn.2, h⟩)
-    haK (fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 ha).2 l hl).1) hcon _
-    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK (K.isOpen_conjAct_smul_subgroupOf hKo _)) hT
+    haK (fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 ha).2 l hl).1) hcon
+    (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK
+      (K.isOpen_conjAct_smul_subgroupOf hKo _))
+    (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _)) hT
 
 section Kernel
 
@@ -131,8 +133,10 @@ theorem ker_invariantsComap_eq_iSup_ker_invariantsDoubleCosetOperator_pow :
     LinearMap.ker (pr.invariantsComap K) =
       ⨆ n, LinearMap.ker (ρ.invariantsDoubleCosetOperator K (φ a) ^ n) :=
   pr.ker_invariantsComap_eq_iSup_ker_pow_of_eq_smul hker hK hf.exists_eq_mul (fun _ h ↦ h.1) haK
-    (Subgroup.mem_positiveSubmonoid_iff.1 ha).1 (Subgroup.mem_positiveSubmonoid_iff.1 ha).2 hexp _
-    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK (K.isOpen_conjAct_smul_subgroupOf hKo _))
+    (Subgroup.mem_positiveSubmonoid_iff.1 ha).1 (Subgroup.mem_positiveSubmonoid_iff.1 ha).2 hexp
+    (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK
+      (K.isOpen_conjAct_smul_subgroupOf hKo _))
+    (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _))
 
 /-- `V^K` is the direct sum of the kernel of the projection and of the stable range of `[K a K]`,
 under the hypotheses of
@@ -190,8 +194,10 @@ noncomputable def stableRangeEquiv :
     hf.exists_eq_mul (fun _ h ↦ h.1) haK
     (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).1
     (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).2
-    ha.exists_pow_mul_mul_inv_mem ha.exists_inv_pow_mul_mul_mem _
-    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK (K.isOpen_conjAct_smul_subgroupOf hKo _)) hT
+    ha.exists_pow_mul_mul_inv_mem ha.exists_inv_pow_mul_mul_mem
+    (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK
+      (K.isOpen_conjAct_smul_subgroupOf hKo _))
+    (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _)) hT
 
 @[simp]
 theorem stableRangeEquiv_apply (v : (⨅ n, LinearMap.range
@@ -249,9 +255,8 @@ private theorem bijOn_invariantsDoubleCosetOperator_iInf_range_pow_of_surjective
       (⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n) :
         Submodule A (invariants (ρ.comp K.subtype))) := by
   let e := pr.stableRangeEquiv hsurj hker hK hKo hf ha haK hT
-  have hu : IsUnit ((ConjAct.toConjAct (φ b) • K).relIndex K : A) := by
-    rw [Subgroup.relIndex]
-    exact hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo (φ b))
+  have hu : IsUnit ((ConjAct.toConjAct (φ b) • K).relIndex K : A) :=
+    hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo (φ b))
   have h := Function.Semiconj.bijOn_range (f := Subtype.val ∘ e.symm)
     (fa := ((ConjAct.toConjAct (φ b) • K).relIndex K : A) • J.invariantsNormalizer hbK)
     (fun w ↦ (pr.invariantsDoubleCosetOperator_stableRangeEquiv_symm_apply hsurj hker hK hKo hf ha
@@ -309,9 +314,12 @@ theorem eventually_range_invariantsDoubleCosetOperator_mul_pow_eq :
   have h : LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ (b * a ^ n))) =
       LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ b) *
         ρ.invariantsDoubleCosetOperator K (φ a) ^ n) := by
-    simp only [ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK
-      (K.isOpen_conjAct_smul_subgroupOf hKo _), hpow, smul_pow,
-      smul_mul_smul_comm, LinearMap.range_smul_of_isUnit _ (Group.isUnit _)]
+    have hu (c : M) : IsUnit ((ConjAct.toConjAct (φ c) • K).relIndex K : A) :=
+      hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _)
+    simp only [ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK
+      (K.isOpen_conjAct_smul_subgroupOf hKo _), hpow, smul_pow, smul_mul_smul_comm,
+      LinearMap.range_smul_of_isUnit _ (hu _),
+      LinearMap.range_smul_of_isUnit _ ((hu b).mul ((hu a).pow n))]
   rw [h, Module.End.mul_eq_comp, LinearMap.range_comp, ← hn]
   exact SetLike.coe_injective <| (Submodule.map_coe _ _).trans
     (pr.bijOn_invariantsDoubleCosetOperator_iInf_range_pow_of_commute hker hK hKo hf ha haK hT hb
@@ -349,8 +357,9 @@ theorem IsAdmissible.of_surjective_of_coinvariantsKer_le [IsArtinianRing A] [Top
     (fun U hU ↦ ?_) fun K ⟨hKc, hKo, hKs⟩ ↦ ?_
   · obtain ⟨K, L, a, hKc, hKo, hK, hdec, haK, hL, hcon, hKU⟩ := h U hU
     have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-    exact ⟨K, ⟨hKc, hKo, pr.invariantsComap_surjective_of_eq_smul hsurj hN hK hdec haK hL hcon 1
-      (one_smul _ _).symm (IsAdmissible.isStable_invariants hKo _).exists_range_pow_succ_eq⟩, hKU⟩
+    exact ⟨K, ⟨hKc, hKo, pr.invariantsComap_surjective_of_eq_smul hsurj hN hK hdec haK hL hcon
+      (one_smul _ _).symm isUnit_one
+      (IsAdmissible.isStable_invariants hKo _).exists_range_pow_succ_eq⟩, hKU⟩
   · have : Module.Finite A (invariants (ρ.comp K.subtype)) :=
       IsAdmissible.finite_invariants (ρ := ρ) ⟨K, hKo⟩ hKc
     exact isNoetherian_of_surjective _ (LinearMap.range_eq_top.2 hKs)

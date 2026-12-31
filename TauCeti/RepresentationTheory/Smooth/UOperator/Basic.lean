@@ -59,8 +59,6 @@ Iwahori factorisation of `I₁` into upper and lower triangular factors gives su
   `C`, `U_t` on `V^C` as the average of the translates `ρ(q t)`, `q ∈ C ⧸ (C ∩ t C t⁻¹)`.
 * `Representation.doubleCosetOperator_apply_eq_relIndex_smul_uOperator`: for `C ∩ t C t⁻¹` open
   in `C`, `[C t C] = [C : C ∩ t C t⁻¹] • U_t` on `V^C`.
-* `Representation.invariantsDoubleCosetOperator_eq_unit_smul`: for `C ∩ t C t⁻¹` open in `C`,
-  `[C t C]` is a unit multiple of `U_t` on `V^C`.
 * `Representation.apply_uOperator_of_forall_exists_conj_mem`,
   `Representation.apply_doubleCosetOperator_of_forall_exists_conj_mem`: for compact subgroups
   `C ≤ P` of invertible pro-order, `U_t` and `[C t C]` preserve `C`-fixed `P`-eigenvectors under a
@@ -295,16 +293,6 @@ theorem invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator {t : 
   rw [coe_invariantsDoubleCosetOperator_apply,
     doubleCosetOperator_apply_eq_relIndex_smul_uOperator ρ C hC hopen v.property]
   simp [Nat.cast_smul_eq_nsmul]
-
-/-- For a compact subgroup `C` of invertible pro-order such that `C ∩ t C t⁻¹` is open in `C` (for
-instance `C` compact open, by `Subgroup.isOpen_conjAct_smul_subgroupOf`), the double coset operator
-`[C t C]` on `V^C` is a unit multiple of the operator `U_t`. -/
-theorem invariantsDoubleCosetOperator_eq_unit_smul {t : G}
-    (hopen : IsOpen ((ConjAct.toConjAct t • C).subgroupOf C : Set C)) :
-    ρ.invariantsDoubleCosetOperator C t =
-      (hC.isUnit_index hopen).unit • ρ.invariantsUOperator C hC t := by
-  simpa [Units.smul_def, Subgroup.relIndex] using
-    ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator C hC hopen
 
 end DoubleCoset
 

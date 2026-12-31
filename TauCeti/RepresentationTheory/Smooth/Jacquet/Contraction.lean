@@ -258,8 +258,8 @@ theorem ker_invariantsComap_eq_iSup_ker_pow_of_eq_smul
     (ha : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
     (haN : ∀ n ∈ K ⊓ N, φ a * n * (φ a)⁻¹ ∈ K ⊓ N) (hL : ∀ l ∈ L, (φ a)⁻¹ * l * φ a ∈ L)
     (hexp : ∀ n ∈ N, ∃ k : ℕ, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K ⊓ N)
-    {T : Module.End A (invariants (ρ.comp K.subtype))} (c : Aˣ)
-    (hT : T = c • ρ.invariantsUOperator K hK (φ a)) :
+    {T : Module.End A (invariants (ρ.comp K.subtype))} {c : A}
+    (hT : T = c • ρ.invariantsUOperator K hK (φ a)) (hc : IsUnit c) :
     LinearMap.ker (pr.invariantsComap K) = ⨆ n, LinearMap.ker (T ^ n) := by
   ext v
   have hmem : v ∈ ⨆ n, LinearMap.ker (T ^ n) ↔ ∃ n, v ∈ LinearMap.ker (T ^ n) :=
@@ -267,7 +267,7 @@ theorem ker_invariantsComap_eq_iSup_ker_pow_of_eq_smul
   rw [hmem, LinearMap.mem_ker, ← Subtype.val_inj, coe_invariantsComap_apply, ZeroMemClass.coe_zero,
     pr.apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero hker hK hdec hLK ha haN hL
       hexp]
-  simp only [hT, smul_pow, LinearMap.mem_ker, LinearMap.smul_apply, smul_eq_zero_iff_eq]
+  simp only [hT, smul_pow, LinearMap.mem_ker, LinearMap.smul_apply, (hc.pow _).smul_eq_zero]
 
 /-- **Surjectivity of the projection on `V^K`.** Let `ρ` be smooth and `K` compact, of pro-order
 invertible in `A`. Let `pr` be surjective and kill the vectors `n v - v` with `n ∈ N`, let `K`
@@ -281,8 +281,8 @@ theorem invariantsComap_surjective_of_eq_smul (hsurj : Function.Surjective pr)
     (hdec : ∀ c ∈ K, ∃ n ∈ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l)
     (ha : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ) (hL : ∀ l ∈ L, (φ a)⁻¹ * l * φ a ∈ K)
     (hcon : ∀ U ∈ 𝓝 (1 : G), ∃ k : ℕ, ∀ l ∈ L, (φ a ^ k)⁻¹ * l * φ a ^ k ∈ U)
-    {T : Module.End A (invariants (ρ.comp K.subtype))} (c : Aˣ)
-    (hT : T = c • ρ.invariantsUOperator K hK (φ a))
+    {T : Module.End A (invariants (ρ.comp K.subtype))} {c : A}
+    (hT : T = c • ρ.invariantsUOperator K hK (φ a)) (hc : IsUnit c)
     (hrange : ∃ n, LinearMap.range (T ^ (n + 1)) = LinearMap.range (T ^ n)) :
     Function.Surjective (pr.invariantsComap K) := by
   -- `J a` maps the vectors fixed by `φ⁻¹(K)` to vectors fixed by the larger group `a φ⁻¹(K) a⁻¹`.
@@ -291,19 +291,19 @@ theorem invariantsComap_surjective_of_eq_smul (hsurj : Function.Surjective pr)
     invariants_comp_subtype_antitone
       (fun m hm ↦ Subgroup.mem_map.2 ⟨_, ha m hm, by simp [mul_assoc]⟩)
       (J.map_invariants_comp_subtype a (K.comap φ) ▸ Submodule.mem_map_of_mem hw)
-  let S := (c : A) • (J a).restrict hJ
-  have hS (w : invariants (J.comp (K.comap φ).subtype)) : (S w : W) = (c : A) • J a w := by
+  let S := c • (J a).restrict hJ
+  have hS (w : invariants (J.comp (K.comap φ).subtype)) : (S w : W) = c • J a w := by
     simp [S]
   refine Function.Semiconj.surjective_of_forall_exists_iterate_mem_range (T := T) (S := S)
     (fun v ↦ Subtype.ext ?_)
     (hrange.imp fun n hn ↦ by
       simpa only [LinearMap.coe_range, FunLike.coe_pow_eq_iterate] using SetLike.ext'_iff.1 hn)
-    (fun v w h ↦ Subtype.ext <| (J.apply_bijective a).1 <| c.isUnit.smul_bijective.injective <| by
+    (fun v w h ↦ Subtype.ext <| (J.apply_bijective a).1 <| hc.smul_bijective.injective <| by
       simpa only [hS] using congrArg Subtype.val h)
     fun w ↦ by
       simpa only [pow_apply_eq_iterate, LinearMap.mem_range, Set.mem_range] using
         pr.exists_pow_apply_mem_range_invariantsComap hsurj hN hK hdec ha hcon hS w
-  simp [hS, hT, Units.smul_def, pr.map_uOperator_apply hN hK hdec ha hL v.property]
+  simp [hS, hT, pr.map_uOperator_apply hN hK hdec ha hL v.property]
 
 /-- If the unit multiple `T` of `U = e_K ∘ ρ(φ a)` is stable on `V^K`, then `pr` maps the stable
 range of `T` bijectively onto the vectors of `W` fixed by `φ⁻¹(K)`. The hypotheses are those of
@@ -317,19 +317,19 @@ theorem invariantsComap_domRestrict_bijective_of_isStable (hsurj : Function.Surj
     (haN : ∀ n ∈ K ⊓ N, φ a * n * (φ a)⁻¹ ∈ K ⊓ N) (hL : ∀ l ∈ L, (φ a)⁻¹ * l * φ a ∈ L)
     (hexp : ∀ n ∈ N, ∃ k : ℕ, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K ⊓ N)
     (hcon : ∀ U ∈ 𝓝 (1 : G), ∃ k : ℕ, ∀ l ∈ L, (φ a ^ k)⁻¹ * l * φ a ^ k ∈ U)
-    {T : Module.End A (invariants (ρ.comp K.subtype))} (c : Aˣ)
-    (hT : T = c • ρ.invariantsUOperator K hK (φ a)) (h : T.IsStable) :
+    {T : Module.End A (invariants (ρ.comp K.subtype))} {c : A}
+    (hT : T = c • ρ.invariantsUOperator K hK (φ a)) (hc : IsUnit c) (h : T.IsStable) :
     Function.Bijective ((pr.invariantsComap K).domRestrict (⨅ n, LinearMap.range (T ^ n))) := by
-  have hc := h.isCompl_iSup_ker_pow_iInf_range_pow
-  rw [← pr.ker_invariantsComap_eq_iSup_ker_pow_of_eq_smul hker hK hdec hLK ha haN hL hexp c hT]
-    at hc
+  have hcompl := h.isCompl_iSup_ker_pow_iInf_range_pow
+  rw [← pr.ker_invariantsComap_eq_iSup_ker_pow_of_eq_smul hker hK hdec hLK ha haN hL hexp hT hc]
+    at hcompl
   have hs := pr.invariantsComap_surjective_of_eq_smul hsurj hker.ge hK
     (fun c hc ↦
       let ⟨n, hn, h⟩ := hdec c hc
       ⟨n, (Subgroup.mem_inf.1 hn).right, h⟩)
-    ha (fun l hl ↦ hLK (hL l hl)) hcon c hT h.exists_range_pow_succ_eq
-  exact ⟨LinearMap.injective_domRestrict_iff.2 hc.disjoint.symm,
-    (LinearMap.surjective_domRestrict_iff hs).2 hc.codisjoint.symm⟩
+    ha (fun l hl ↦ hLK (hL l hl)) hcon hT hc h.exists_range_pow_succ_eq
+  exact ⟨LinearMap.injective_domRestrict_iff.2 hcompl.disjoint.symm,
+    (LinearMap.surjective_domRestrict_iff hs).2 hcompl.codisjoint.symm⟩
 
 /-! ### The colimit along the operator -/
 
@@ -348,8 +348,8 @@ noncomputable def iterateColimitEquiv (hsurj : Function.Surjective pr)
     (haN : ∀ n ∈ K ⊓ N, φ a * n * (φ a)⁻¹ ∈ K ⊓ N) (hL : ∀ l ∈ L, (φ a)⁻¹ * l * φ a ∈ L)
     (hexp : ∀ n ∈ N, ∃ k : ℕ, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K ⊓ N)
     (hcon : ∀ U ∈ 𝓝 (1 : G), ∃ k : ℕ, ∀ l ∈ L, (φ a ^ k)⁻¹ * l * φ a ^ k ∈ U)
-    {T : Module.End A (invariants (ρ.comp K.subtype))} (c : Aˣ)
-    (hT : T = c • ρ.invariantsUOperator K hK (φ a)) :
+    {T : Module.End A (invariants (ρ.comp K.subtype))} {c : A}
+    (hT : T = c • ρ.invariantsUOperator K hK (φ a)) (hc : IsUnit c) :
     T.IterateColimit ≃ₗ[A] invariants (J.comp (K.comap φ).subtype) :=
   have ha' : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ := fun m hm ↦
     (Subgroup.mem_normalizer_iff''.1 ha m).1 hm
@@ -360,9 +360,9 @@ noncomputable def iterateColimitEquiv (hsurj : Function.Surjective pr)
     (pr.invariantsComap K)
     (by
       ext v
-      simp [hT, Units.smul_def,
+      simp [hT,
         pr.map_uOperator_apply hker.ge hK hdec' ha' (fun l hl ↦ hLK (hL l hl)) v.property])
-    ((MulAction.bijective c).comp (J.invariantsNormalizer_bijective ha))
+    (hc.smul_bijective.comp (J.invariantsNormalizer_bijective ha))
     (fun x y h ↦ by
       have h' : pr ((x - y : invariants (ρ.comp K.subtype)) : V) = 0 := by
         simpa [sub_eq_zero] using congrArg Subtype.val h
@@ -370,8 +370,8 @@ noncomputable def iterateColimitEquiv (hsurj : Function.Surjective pr)
         hdec hLK ha' haN hL hexp _).1 h'
       refine ⟨k, sub_eq_zero.1 ?_⟩
       rw [← map_sub, hT, smul_pow, LinearMap.smul_apply, hk, smul_zero])
-    (pr.exists_pow_apply_mem_range_invariantsComap (c := (c : A)) hsurj hker.ge hK hdec' ha' hcon
-      fun w ↦ by simp [Units.smul_def])
+    (pr.exists_pow_apply_mem_range_invariantsComap (c := c) hsurj hker.ge hK hdec' ha' hcon
+      fun w ↦ by simp)
 
 section
 
@@ -383,14 +383,14 @@ variable (hsurj : Function.Surjective pr)
   (haN : ∀ n ∈ K ⊓ N, φ a * n * (φ a)⁻¹ ∈ K ⊓ N) (hL : ∀ l ∈ L, (φ a)⁻¹ * l * φ a ∈ L)
   (hexp : ∀ n ∈ N, ∃ k : ℕ, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K ⊓ N)
   (hcon : ∀ U ∈ 𝓝 (1 : G), ∃ k : ℕ, ∀ l ∈ L, (φ a ^ k)⁻¹ * l * φ a ^ k ∈ U)
-  {T : Module.End A (invariants (ρ.comp K.subtype))} (c : Aˣ)
-  (hT : T = c • ρ.invariantsUOperator K hK (φ a))
+  {T : Module.End A (invariants (ρ.comp K.subtype))} {c : A}
+  (hT : T = c • ρ.invariantsUOperator K hK (φ a)) (hc : IsUnit c)
 
 /-- Along the canonical map from `V^K`, the equivalence
 `Representation.IntertwiningMap.iterateColimitEquiv` is the projection `pr`. -/
 @[simp]
 theorem iterateColimitEquiv_of (v : invariants (ρ.comp K.subtype)) :
-    pr.iterateColimitEquiv hsurj hker hK hdec hLK ha haN hL hexp hcon c hT
+    pr.iterateColimitEquiv hsurj hker hK hdec hLK ha haN hL hexp hcon hT hc
       (Module.End.IterateColimit.of T v) = pr.invariantsComap K v := by
   rw [iterateColimitEquiv, Module.End.IterateColimit.equivOfBijective_of]
 
@@ -398,14 +398,14 @@ theorem iterateColimitEquiv_of (v : invariants (ρ.comp K.subtype)) :
 the `n`-th stage to the element `w` with `c ^ n • (J a ^ n) w = pr v`. -/
 @[simp]
 theorem pow_smul_pow_apply_iterateColimitEquiv_mk (n : ℕ) (v : invariants (ρ.comp K.subtype)) :
-    c ^ n • (J a ^ n) (pr.iterateColimitEquiv hsurj hker hK hdec hLK ha haN hL hexp hcon c hT
+    c ^ n • (J a ^ n) (pr.iterateColimitEquiv hsurj hker hK hdec hLK ha haN hL hexp hcon hT hc
       (Module.End.IterateColimit.mk T n v)) = pr v := by
   have h : ((c • J.invariantsNormalizer ha) ^ n)
-      (pr.iterateColimitEquiv hsurj hker hK hdec hLK ha haN hL hexp hcon c hT
+      (pr.iterateColimitEquiv hsurj hker hK hdec hLK ha haN hL hexp hcon hT hc
         (Module.End.IterateColimit.mk T n v)) = pr.invariantsComap K v := by
     rw [iterateColimitEquiv, Module.End.IterateColimit.pow_apply_equivOfBijective_mk]
   rw [smul_pow, LinearMap.smul_apply] at h
-  simpa [Units.smul_def] using congrArg Subtype.val h
+  simpa using congrArg Subtype.val h
 
 end
 
@@ -440,8 +440,9 @@ noncomputable def doubleCosetIterateColimitEquiv :
         (K.comap (P.subtype.comp φ)).subtype) :=
   (ρ.jacquetMk N φ).iterateColimitEquiv (ρ.jacquetMk_surjective N φ) (ρ.ker_jacquetMk N φ) hK hdec
     hLK ha haN hL hexp hcon
-    (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo (φ a : G))).unit
-    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK (K.isOpen_conjAct_smul_subgroupOf hKo _))
+    (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK
+      (K.isOpen_conjAct_smul_subgroupOf hKo _))
+    (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _))
 
 /-- Along the canonical map from `V^K`, the equivalence
 `Representation.doubleCosetIterateColimitEquiv` is the projection onto the Jacquet module. -/
@@ -467,10 +468,11 @@ theorem relIndex_pow_smul_pow_apply_doubleCosetIterateColimitEquiv_mk (n : ℕ)
   have h := (ρ.jacquetMk N φ).pow_smul_pow_apply_iterateColimitEquiv_mk
     (T := ρ.invariantsDoubleCosetOperator K (φ a : G)) (ρ.jacquetMk_surjective N φ)
     (ρ.ker_jacquetMk N φ) hK hdec hLK ha haN hL hexp hcon
-    (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo (φ a : G))).unit
-    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK (K.isOpen_conjAct_smul_subgroupOf hKo _)) n v
-  rw [Units.smul_def, Units.val_pow_eq_pow_val, IsUnit.unit_spec, jacquetMk_apply] at h
-  rw [doubleCosetIterateColimitEquiv, Subgroup.relIndex]
+    (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK
+      (K.isOpen_conjAct_smul_subgroupOf hKo _))
+    (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _)) n v
+  rw [jacquetMk_apply] at h
+  rw [doubleCosetIterateColimitEquiv]
   exact h
 
 omit ha in
@@ -486,8 +488,9 @@ theorem jacquetMk_invariantsComap_domRestrict_bijective_of_isStable
       (⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a : G) ^ n))) :=
   (ρ.jacquetMk N φ).invariantsComap_domRestrict_bijective_of_isStable
     (ρ.jacquetMk_surjective N φ) (ρ.ker_jacquetMk N φ) hK hdec hLK ha haN hL hexp hcon
-    (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo (φ a : G))).unit
-    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK (K.isOpen_conjAct_smul_subgroupOf hKo _)) h
+    (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK
+      (K.isOpen_conjAct_smul_subgroupOf hKo _))
+    (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _)) h
 
 end Jacquet
 
