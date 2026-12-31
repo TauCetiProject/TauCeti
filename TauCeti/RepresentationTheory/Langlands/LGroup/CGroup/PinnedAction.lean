@@ -146,8 +146,7 @@ theorem prodMulEquiv_symm_mk_of_isEmpty [IsEmpty ι] (x : WithConv (H →ₐ[k] 
     (prodMulEquiv L K (θ := 0)
       (RootPairing.Base.isTwistingElement_iff_of_isEmpty.mpr fun _ ↦ smul_zero _)).symm
         (Langlands.CGroup.mk _ _ _ K x) = (inl x.1, x.2 ^ 2) := by
-  rw [prodMulEquiv_symm_mk, twoWeylVector_of_isEmpty, smul_zero, sub_zero,
-    N.cocharacterPoints_apply, RootPairing.cocharacterHom_zero, one_apply, map_one, mul_one]
+  simp [N.cocharacterPoints_apply]
 
 end CGroup
 

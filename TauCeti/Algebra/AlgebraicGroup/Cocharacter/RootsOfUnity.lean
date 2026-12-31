@@ -30,6 +30,8 @@ A cocharacter of a diagonalizable group `D(X)` is a homomorphism `X → ℤ`, an
 * `BialgHom.mapDomain_restrictRootsOfUnity`: the values at the roots of unity.
 * `BialgHom.toConv_restrictRootsOfUnity`: the restriction is the value of the cocharacter at the
   tautological root of unity.
+* `BialgHom.restrictRootsOfUnity_eq_iff`: two cocharacters have the same restriction exactly when
+  their values at the tautological root of unity are equal.
 * `BialgHom.restrictRootsOfUnity_cocharacter`: the case of a cocharacter of a diagonalizable group.
 -/
 
@@ -73,6 +75,17 @@ theorem toConv_restrictRootsOfUnity (n : ℕ) (l : H →ₐc[R] LaurentPolynomia
   rw [Cocharacter.pointsHom_apply, BialgHom.mapDomain_apply, ofConv_toConv, ← h]
   -- Both sides are the same composite of three algebra homomorphisms, up to associativity.
   rfl
+
+/-- Two cocharacters have the same restriction to `μ_n` exactly when their values at the
+tautological root of unity are equal. -/
+theorem restrictRootsOfUnity_eq_iff {n : ℕ} {l l' : H →ₐc[R] LaurentPolynomial R} :
+    l.restrictRootsOfUnity n = l'.restrictRootsOfUnity n ↔
+      Cocharacter.pointsHom _ l
+          ((MonoidAlgebra.of R (Multiplicative (ZMod n))).toHomUnits (generator n)) =
+        Cocharacter.pointsHom _ l'
+          ((MonoidAlgebra.of R (Multiplicative (ZMod n))).toHomUnits (generator n)) := by
+  simp only [← toConv_restrictRootsOfUnity, toConv_injective.eq_iff,
+    BialgHom.coe_toAlgHom_injective.eq_iff]
 
 /-- **The restriction of a cocharacter to `μ_n` has the same values as the cocharacter** at the
 `n`th roots of unity. -/

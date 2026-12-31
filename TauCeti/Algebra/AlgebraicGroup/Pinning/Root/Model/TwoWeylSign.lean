@@ -18,17 +18,18 @@ cocharacter of the torus of `G'`. This file studies its restriction `ε : μ₂ 
 use it to define the C-group: if `G'` is the dual group of a connected reductive group `𝒢`, then
 `(G' × 𝔾ₘ) / μ₂` is the dual group of an extension of `𝒢` by `𝔾ₘ`.
 
-* The homomorphism `ε` is central in `G'`. Indeed `2ρ` pairs with a coroot of `P`, which is a root
-  of `G'`, to twice the height of the coroot.
+* Over a field, `ε` is central in `G'` if `G'` is connected, for example if it is pinned. Indeed
+  `2ρ` pairs with a coroot of `P`, which is a root of `G'`, to twice the height of the coroot.
 * It is fixed by every action on `G'` that lifts the dual of an action on the based root datum.
 * It does not change if `2ρ` is replaced by `w (2ρ)` for `w` in the Weyl group, since
   `w (2ρ) - 2ρ` is twice a sum of roots.
 * It is trivial exactly when `ρ` is a weight.
 
 A character `θ` is a *twisting element* if it is fixed by `W` and pairs to `1` with every simple
-coroot. This is a condition on the root datum. We show that it means that the cocharacter
-`2ρ - 2θ`, which also restricts to `ε` on `μ₂`, is central in `G'` and fixed by `W`. So a twisting
-element gives an extension of `ε` to a central cocharacter that is fixed by `W`.
+coroot. This is a condition on the root datum. We show that, for a pinned group `G'` over a field,
+it means that the cocharacter `2ρ - 2θ`, which also restricts to `ε` on `μ₂`, is central in `G'` and
+fixed by `W`. So a twisting element gives an extension of `ε` to a central cocharacter that is fixed
+by `W`.
 
 ## Main definitions
 
@@ -36,13 +37,14 @@ element gives an extension of `ε` to a central cocharacter that is fixed by `W`
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_twoWeylSign`: `ε` is central.
+* `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_twoWeylSign`: `ε` is central, over a
+  field and for connected `G'`.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.twoWeylSign_comp_coordinate`: `ε` is fixed by
   `W`.
 * `TauCeti.SplitMaximalTorus.RootModel.restrictRootsOfUnity_cocharacter_smul_twoWeylVector`: `ε`
-  does not depend on the base.
-* `TauCeti.SplitMaximalTorus.RootModel.twoWeylSign_eq_trivial_iff`: `ε` is trivial exactly when `2ρ`
-  is divisible by `2`.
+  is unchanged when `2ρ` is replaced by `w (2ρ)`, for `w` in the Weyl group.
+* `TauCeti.SplitMaximalTorus.RootModel.twoWeylSign_eq_unitBialgHom_comp_counitBialgHom_iff`: `ε` is
+  trivial exactly when `2ρ` is divisible by `2`.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.isTwistingElement_iff`: twisting elements in
   terms of central cocharacters.
 
@@ -94,8 +96,8 @@ theorem restrictRootsOfUnity_cocharacter_eq_twoWeylSign_iff {x : X} :
       ∃ z, x - twoWeylVector P b = 2 • z :=
   N.restrictRootsOfUnity_cocharacter_eq_iff
 
-/-- **The homomorphism `ε` does not depend on the base.** Replacing `2ρ` by `w (2ρ)`, for `w` in the
-Weyl group, does not change its restriction to `μ₂`. -/
+/-- **The homomorphism `ε` is unchanged when `2ρ` is replaced by `w (2ρ)`**, for `w` in the Weyl
+group. -/
 theorem restrictRootsOfUnity_cocharacter_smul_twoWeylVector (w : P.weylGroup) :
     (N.cocharacter (w • twoWeylVector P b)).restrictRootsOfUnity 2 = N.twoWeylSign := by
   have := b.isReduced
@@ -110,7 +112,7 @@ theorem restrictRootsOfUnity_cocharacter_twoWeylVector_sub (θ : X) :
 
 /-- **The homomorphism `ε` is trivial exactly when `2ρ` is divisible by `2`** in the character
 lattice, that is, when the half sum `ρ` of the positive roots is a character. -/
-theorem twoWeylSign_eq_trivial_iff :
+theorem twoWeylSign_eq_unitBialgHom_comp_counitBialgHom_iff :
     N.twoWeylSign = (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H) ↔
       ∃ z, twoWeylVector P b = 2 • z := by
   have h : (N.cocharacter 0).restrictRootsOfUnity 2 =
@@ -131,8 +133,9 @@ variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {k : Typ
   {r : ℕ} {P : RootDatum ι X Y} {b : P.Base} {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
   (N : T.RootModel B b.flip)
 
-/-- **The homomorphism `ε : μ₂ → G'` is central.** The cocharacter `2ρ` pairs with every coroot of
-`P`, that is, with every root of `G'`, to twice the height of the coroot. -/
+/-- **Over a field, the homomorphism `ε : μ₂ → G'` is central if `G'` is connected.** The
+cocharacter `2ρ` pairs with every coroot of `P`, that is, with every root of `G'`, to twice the
+height of the coroot. -/
 theorem isCentralPoint_twoWeylSign :
     HopfAlgebra.IsCentralPoint (toConv N.twoWeylSign.toAlgHom) := by
   have := b.isReduced
@@ -157,6 +160,7 @@ theorem PinnedAction.cocharacter_twoWeylVector_comp_coordinate (w : W) :
     RootPairing.Base.smul_twoWeylVector_of_mem_basedAut (inv_mem (a w).property)]
 
 /-- **The action of `W` on `G'` fixes the homomorphism `ε : μ₂ → G'`.** -/
+@[simp]
 theorem PinnedAction.twoWeylSign_comp_coordinate (w : W) :
     N.twoWeylSign.comp (L.coordinate w).asIso.hom.hom = N.twoWeylSign := by
   rw [twoWeylSign_def, ← BialgHom.restrictRootsOfUnity_comp,
@@ -170,8 +174,8 @@ variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {k : Typ
   {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r}
 
-/-- For a pinned group with root datum `P.flip`, the homomorphism `ε : μ₂ → G'` is central. The
-group is connected because it has a pinning. -/
+/-- For a pinned group over a field with root datum `P.flip`, the homomorphism `ε : μ₂ → G'` is
+central. The group is connected because it has a pinning. -/
 theorem isCentralPoint_twoWeylSign_of_pinning (N : p.torus.RootModel p.borel b.flip) :
     HopfAlgebra.IsCentralPoint (toConv N.twoWeylSign.toAlgHom) :=
   have := p.reductive.reductiveCommHopfAlgProperty.geometricallyConnected.connectedSpace

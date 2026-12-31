@@ -79,14 +79,11 @@ theorem restrictRootsOfUnity_cocharacter_eq_iff {n : ℕ} {y y' : Y} :
   have : Nontrivial k := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
   have h : (M.cocharacter y).restrictRootsOfUnity n = (M.cocharacter y').restrictRootsOfUnity n ↔
       ∀ x, (n : ℤ) ∣ P.toLinearMap x (y - y') := by
-    rw [← BialgHom.coe_toAlgHom_injective.eq_iff, ← toConv_injective.eq_iff,
-      BialgHom.toConv_restrictRootsOfUnity, BialgHom.toConv_restrictRootsOfUnity,
-      pointsHom_cocharacter, pointsHom_cocharacter, cocharacterPoints_apply,
-      cocharacterPoints_apply, M.torusPoints_injective.eq_iff, DFunLike.ext_iff,
-      Multiplicative.ofAdd.surjective.forall]
-    refine forall_congr' fun x ↦ ?_
-    rw [RootPairing.cocharacterHom_apply, RootPairing.cocharacterHom_apply, ← div_eq_one,
-      div_eq_mul_inv, ← zpow_sub, toHomUnits_generator_zpow_eq_one_iff, map_sub, toAdd_ofAdd]
+    -- Compare the values at the generator of `k[ℤ/n]`, which has order `n`. The sides are exchanged
+    -- because `Int.modEq_iff_dvd` turns `a ≡ b` into a statement on `b - a`.
+    rw [eq_comm]
+    simp [BialgHom.restrictRootsOfUnity_eq_iff, cocharacterPoints_apply,
+      M.torusPoints_injective.eq_iff, MonoidHom.ext_iff, zpow_eq_zpow_iff_modEq, Int.modEq_iff_dvd]
   rw [h]
   refine ⟨fun h ↦ ?_, fun ⟨z, hz⟩ x ↦ ⟨P.toLinearMap x z, by simp [hz]⟩⟩
   -- Divide the values on the standard basis of the character lattice.
@@ -135,7 +132,7 @@ theorem isCentralPoint_restrictRootsOfUnity_cocharacter_iff {n : ℕ} {y : Y} :
       ∀ i, (n : ℤ) ∣ P.root' i y := by
   rw [BialgHom.toConv_restrictRootsOfUnity, pointsHom_cocharacter,
     isCentralPoint_cocharacterPoints_iff]
-  exact forall_congr' fun i ↦ toHomUnits_generator_zpow_eq_one_iff
+  simp only [← orderOf_dvd_iff_zpow_eq_one, orderOf_toHomUnits_generator]
 
 end Field
 
@@ -149,6 +146,7 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [CommRi
 /-- A lift of the dual action carries the cocharacter of the dual torus given by a weight `x` to
 the cocharacter given by the transformed weight. The coordinate map of the action of `w` is that of
 `w⁻¹`. -/
+@[simp]
 theorem PinnedAction.cocharacter_comp_coordinate (L : N.PinnedAction (b.dualGaloisAction a))
     (w : W) (x : X) : (N.cocharacter x).comp (L.coordinate w).asIso.hom.hom =
       N.cocharacter ((a w : P.Aut)⁻¹ • x) := by
