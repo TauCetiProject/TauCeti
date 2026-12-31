@@ -6,17 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.InnerTwist
-public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Sugawara.FirstOrder
+public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.FirstOrder
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Family
 
 /-!
 # Infinitesimal loops on the affine character fibers
 
-Let `G` be an affine group over a field `K`, with Lie algebra `𝔤`, let `Û` be the completed
-enveloping algebra attached to an invariant symmetric form on `𝔤` and a level, with center `Z`, and
-let `S` be a finite-dimensional commutative `K`-algebra. For a character `χ : Z → S`, let `C(χ)` be
-the category of modules over `S ⊗[K] Û` which are discrete over `Û` and on which `Z` acts through
-`χ`.
+Let `G` be an affine group over a commutative ring `K`, with finite projective cotangent space and
+Lie algebra `𝔤`, let `Û` be the completed enveloping algebra attached to an invariant symmetric form
+`Φ` on `𝔤` and a level, with center `Z`, and let `S` be a commutative `K`-algebra which is a finite
+projective `K`-module. For a character `χ : Z → S`, let `C(χ)` be the category of modules over
+`S ⊗[K] Û` which are discrete over `Û` and on which `Z` acts through `χ`.
 
 Let `f` be a scalar of `S` of square zero. The infinitesimal loop `1 + f z`, for
 `z ∈ S ⊗[K] 𝔤((t))`, acts on `S ⊗[K] Û` by `1 + f [ι(z), -]`, where `ι(z)` is the image of `z` in
@@ -24,16 +24,18 @@ Let `f` be a scalar of `S` of square zero. The infinitesimal loop `1 + f z`, for
 `TauCeti.CurrentAlgebra.baseChangeFirstOrderLoopCompletedEnvelopingRingAut_one_tmul_center`. So the
 infinitesimal loops act on `C(χ)` by twisting, for every group `G`. This file shows that
 multiplication by `1 + f ι(z)` is an isomorphism `θ : T_g M ≅ M`, for `g = 1 + f z` and `M` in
-`C(χ)`, and that these isomorphisms add the currents `z` when loops are multiplied. If all loops
-with coefficients in `S` fix `Z`, so that they act on `C(χ)`, there are the same isomorphisms for
-the action of all loops.
+`C(χ)`, and that these isomorphisms add the currents `z` when loops are multiplied. The group
+`G(S((t)))_Φ` of loops with coefficients in `S` which preserve `Φ` also acts on `S ⊗[K] Û`. If its
+elements fix `Z`, so that it acts on `C(χ)`, there are the same isomorphisms for its action at the
+loops `1 + f z`.
 
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.relativeDiscreteCentralCharacterMonoidalLeftActionFirstOrderLoop`: the
   twisting action of the infinitesimal loops on `C(χ)`.
 * `TauCeti.CurrentAlgebra.firstOrderLoopFiberTwistIso`: the isomorphism `θ` for this action.
-* `TauCeti.CurrentAlgebra.loopActionFiberTwistIso`: the isomorphism `θ` for the action of all loops.
+* `TauCeti.CurrentAlgebra.loopActionFirstOrderFiberTwistIso`: the isomorphism `θ` for the action
+  of the loops preserving `Φ`.
 
 ## Main results
 
@@ -67,9 +69,10 @@ namespace TauCeti.CurrentAlgebra
 
 universe v
 
-variable {K H : Type*} [Field K] [CommRing H] [HopfAlgebra K H]
+variable {K H : Type*} [CommRing K] [CommRing H] [HopfAlgebra K H]
   [Module.Finite K (Bialgebra.CotangentSpace K H)]
-  {S : Type*} [CommRing S] [Algebra K S] [Module.Finite K S]
+  [Module.Projective K (Bialgebra.CotangentSpace K H)]
+  {S : Type*} [CommRing S] [Algebra K S] [Module.Finite K S] [Module.Projective K S]
   {Φ : LinearMap.BilinForm K (Module.Dual K (Bialgebra.CotangentSpace K H))}
   {hΦ : Φ.lieInvariant (Module.Dual K (Bialgebra.CotangentSpace K H))} {hΦs : Φ.IsSymm} {a : K}
   {f : S} (hf : f * f = 0)
@@ -80,7 +83,7 @@ local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 local notation "ιS" => LinearMap.baseChange S (LinearMap.comp
   (AlgHom.toLinearMap (toCompletedEnveloping Φ hΦ hΦs a))
     (envelopingι (twoCocycleOfBilinear K 𝔤 Φ hΦ hΦs) a))
--- The infinitesimal loops `1 + f z`, and the actions of them and of all loops on `S ⊗[K] Û`.
+-- The infinitesimal loops `1 + f z`, the action of them, and that of the loops preserving `Φ`.
 local notation "γ" => baseChangeFirstOrderLoopHom f hf hΦ
 local notation "ργ" => baseChangeFirstOrderLoopCompletedEnvelopingRingAut S hΦ hΦs a hf
 local notation "ρ" => baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a
@@ -173,21 +176,22 @@ variable (hz : ∀ (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ)
     (1 ⊗ₜ (w : CompletedEnveloping Φ hΦ hΦs a)) = 1 ⊗ₜ (w : CompletedEnveloping Φ hΦ hΦs a))
   (z : Multiplicative (S ⊗[K] currentAlgebra K (Module.Dual K (Bialgebra.CotangentSpace K H))))
 
-/-- **The action of all loops at an infinitesimal loop.** Suppose that the loops with coefficients
-in `S` fix the center of `Û`, so that they act on the fiber of `χ` by twisting. For the
+/-- **The action of the loops preserving `Φ`, at an infinitesimal loop.** Suppose that the loops
+with coefficients in `S` which preserve `Φ` fix the center of `Û`, so that they act on the fiber of
+`χ` by twisting. For the
 infinitesimal loop `g = 1 + f z`, multiplication by `1 + f ι(z)` is an isomorphism `T_g M ≅ M`,
 natural in the object `M` of the fiber. -/
-def loopActionFiberTwistIso :
+def loopActionFirstOrderFiberTwistIso :
     letI := relativeDiscreteCentralCharacterMonoidalLeftActionLoop.{v} χ hz
     actionLeft (relativeDiscreteCentralCharacterModules.{v} χ).FullSubcategory
       (Discrete.mk (γ z)) ≅ 𝟭 _ :=
   firstOrderFiberTwistIso _ _ _ hf χ (Discrete.mk (γ z)) (ιS z.toAdd)
     (baseChangeLoopCompletedEnvelopingRingAut_baseChangeFirstOrderLoopHom f hf hΦ hΦs a z)
 
-/-- The isomorphism `T_g M ≅ M` for the action of all loops at `g = 1 + f z` is the one for the
-element `ι(z)`. -/
-theorem loopActionFiberTwistIso_def :
-    loopActionFiberTwistIso.{v} hf χ hz z = firstOrderFiberTwistIso (a := ρ)
+/-- The isomorphism `T_g M ≅ M` for the action of the loops preserving `Φ`, at `g = 1 + f z`,
+is the one for the element `ι(z)`. -/
+theorem loopActionFirstOrderFiberTwistIso_def :
+    loopActionFirstOrderFiberTwistIso.{v} hf χ hz z = firstOrderFiberTwistIso (a := ρ)
       isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingRingAut_symm
       baseChangeLoopCompletedEnvelopingRingAut_algebraMap hz hf χ (Discrete.mk (γ z)) (ιS z.toAdd)
       (baseChangeLoopCompletedEnvelopingRingAut_baseChangeFirstOrderLoopHom f hf hΦ hΦs a z) :=
@@ -195,21 +199,21 @@ theorem loopActionFiberTwistIso_def :
 
 variable {χ}
 
-/-- The isomorphism `T_g M ≅ M` for the action of all loops at `g = 1 + f z` multiplies the elements
-of `M` by `1 + f ι(z)`. -/
+/-- The isomorphism `T_g M ≅ M` for the action of the loops preserving `Φ`, at `g = 1 + f z`,
+multiplies the elements of `M` by `1 + f ι(z)`. -/
 @[simp↓]
-theorem loopActionFiberTwistIso_hom_app_hom_hom_twistElem
+theorem loopActionFirstOrderFiberTwistIso_hom_app_hom_hom_twistElem
     (M : (relativeDiscreteCentralCharacterModules.{v} χ).FullSubcategory) (x : M.obj) :
-    ((loopActionFiberTwistIso hf χ hz z).hom.app M).hom.hom
+    ((loopActionFirstOrderFiberTwistIso hf χ hz z).hom.app M).hom.hom
         ((ρ).twistElem (Discrete.mk (γ z)) x) = (1 + f • ιS z.toAdd) • x :=
   firstOrderFiberTwistIso_hom_app_hom_hom_twistElem _ _ _ hf _ M x
 
-/-- The inverse isomorphism `M ≅ T_g M` for the action of all loops at `g = 1 + f z` multiplies the
-elements of `M` by `1 - f ι(z)`. -/
+/-- The inverse isomorphism `M ≅ T_g M` for the action of the loops preserving `Φ`, at
+`g = 1 + f z`, multiplies the elements of `M` by `1 - f ι(z)`. -/
 @[simp↓]
-theorem loopActionFiberTwistIso_inv_app_hom_hom_apply
+theorem loopActionFirstOrderFiberTwistIso_inv_app_hom_hom_apply
     (M : (relativeDiscreteCentralCharacterModules.{v} χ).FullSubcategory) (x : M.obj) :
-    ((loopActionFiberTwistIso hf χ hz z).inv.app M).hom.hom x =
+    ((loopActionFirstOrderFiberTwistIso hf χ hz z).inv.app M).hom.hom x =
       (ρ).twistElem (Discrete.mk (γ z)) ((1 - f • ιS z.toAdd) • x) :=
   firstOrderFiberTwistIso_inv_app_hom_hom_apply _ _ _ hf _ M x
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Sugawara.FirstOrder
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.FirstOrderLoop
 
 /-!
@@ -32,8 +33,9 @@ T_g T(ξ) M ⟶ T(ξ) T_g M
 ```
 
 commutes. Its first map is multiplication by `1 + e f D_ξ(ι z)`, in accordance with the identity
-`[D_ξ, ad ι(z)] = ad D_ξ(ι z)`. If all loops with coefficients in `S` fix `Z`, the same triangle
-commutes for the equivariant structure of `T(ξ)` under all loops.
+`[D_ξ, ad ι(z)] = ad D_ξ(ι z)`. If the loops with coefficients in `S` which preserve the invariant
+form `Φ` fix `Z`, the same triangle commutes for the equivariant structure of `T(ξ)` under these
+loops.
 
 The product `e f` need not vanish, for instance for `e = ε` and `f = η` in `S = K[ε, η]`.
 
@@ -51,8 +53,8 @@ The product `e f` need not vanish, for instance for `e = ε` and `f = η` in `S 
 * `leftLinearFirstOrderTransportOperFirstOrderLoop_μₗ_comp_firstOrderLoopFiberTwistIso` and
   `inverseLeftLinear_firstOrderTransportOper_μₗ_comp_firstOrderLoopFiberTwistIso`, in the same
   namespace: the triangles for `T(ξ)` and for its inverse.
-* `TauCeti.CurrentAlgebra.firstOrderTransportOper_μₗ_comp_loopActionFiberTwistIso`: the triangle for
-  the action of all loops.
+* `TauCeti.CurrentAlgebra.firstOrderTransportOper_μₗ_comp_loopActionFirstOrderFiberTwistIso`: the
+  triangle for the action of the loops preserving `Φ`.
 
 ## References
 
@@ -106,7 +108,7 @@ local notation "DS" ξ => derivationLieAlgebra.baseChange S (D₀ ξ : derivatio
 local notation "ιS" => LinearMap.baseChange S (LinearMap.comp
   (AlgHom.toLinearMap (toCompletedEnveloping Φ hΦ hΦs a))
     (envelopingι (twoCocycleOfBilinear K 𝔤 Φ hΦ hΦs) a))
--- The infinitesimal loops `1 + f z`, and the actions of them and of all loops on `S ⊗[K] Û`.
+-- The infinitesimal loops `1 + f z`, the action of them, and that of the loops preserving `Φ`.
 local notation "γ" => baseChangeFirstOrderLoopHom f hf hΦ
 local notation "ργ" => baseChangeFirstOrderLoopCompletedEnvelopingRingAut S hΦ hΦs a hf
 local notation "ρ" => baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a
@@ -203,13 +205,13 @@ theorem inverseLeftLinear_firstOrderTransportOper_μₗ_comp_firstOrderLoopFiber
     he _ _ hχ (baseChangeFirstOrderLoopCompletedEnvelopingRingAut_eq_firstOrderAlgEquiv hf c.as)
     (baseChangeLoopOperCorrection_baseChangeFirstOrderLoopHom h hf ξ c.as) M
 
-/-- **The equivariance of `T(ξ)` under all loops, at an infinitesimal loop.** Suppose that the loops
-with coefficients in `S` fix the center of `Û`, so that they act on the fibers of `χ` and `χ'` and
-`T(ξ)` is equivariant for all of them, through the corrections
+/-- **The equivariance of `T(ξ)` under the loops preserving `Φ`, at an infinitesimal loop.** Suppose
+that the loops with coefficients in `S` which preserve `Φ` fix the center of `Û`, so that they act
+on the fibers of `χ` and `χ'` and `T(ξ)` is equivariant for all of them, through the corrections
 `TauCeti.CurrentAlgebra.baseChangeLoopOperCorrection`. For `g = 1 + f z`, the isomorphism
 `T_g T(ξ) M ≅ T(ξ) M` is the composite of the lineator `T_g T(ξ) M ⟶ T(ξ) T_g M` with the image
 under `T(ξ)` of the isomorphism `T_g M ≅ M`. -/
-theorem firstOrderTransportOper_μₗ_comp_loopActionFiberTwistIso
+theorem firstOrderTransportOper_μₗ_comp_loopActionFirstOrderFiberTwistIso
     (hz : ∀ (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) (w : Subalgebra.center K Û),
       (ρ) g (1 ⊗ₜ (w : Û)) = 1 ⊗ₜ (w : Û))
     (z : Multiplicative (S ⊗[K] currentAlgebra K 𝔤))
@@ -224,9 +226,9 @@ theorem firstOrderTransportOper_μₗ_comp_loopActionFiberTwistIso
         h hz ξ) hχ
     letI T := firstOrderTransport.{v} e he (continuousDerivationLieAlgebra.continuous (D₀ ξ)) hχ
     μₗ T.functor (Discrete.mk (γ z)) M ≫
-        T.functor.map ((loopActionFiberTwistIso hf χ hz z).hom.app M) =
-      (loopActionFiberTwistIso hf χ' hz z).hom.app (T.functor.obj M) := by
-  rw [loopActionFiberTwistIso_def, loopActionFiberTwistIso_def]
+        T.functor.map ((loopActionFirstOrderFiberTwistIso hf χ hz z).hom.app M) =
+      (loopActionFirstOrderFiberTwistIso hf χ' hz z).hom.app (T.functor.obj M) := by
+  rw [loopActionFirstOrderFiberTwistIso_def, loopActionFirstOrderFiberTwistIso_def]
   exact leftLinearFirstOrderTransport_μₗ_comp_firstOrderFiberTwistIso _ _ _ hf he _ _ hχ _
     (baseChangeLoopOperCorrection_baseChangeFirstOrderLoopHom h hf ξ z) M
 

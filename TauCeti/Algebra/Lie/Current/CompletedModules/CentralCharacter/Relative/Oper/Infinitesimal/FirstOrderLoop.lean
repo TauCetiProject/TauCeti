@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Sugawara.FirstOrder
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.FirstOrderLoop
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.Infinitesimal.Comparison
 
@@ -16,7 +17,8 @@ Let `K` be a field of characteristic zero, and let `Û` be the completed envelop
 category of modules over `K[ε] ⊗[K] Û` which are discrete over `Û` and on which `Z` acts through
 `χ`. Let `f ∈ K[ε]` have square zero. For an infinitesimal loop `g = 1 + f z`, with
 `z ∈ K[ε] ⊗[K] 𝔰𝔩₂((t))`, multiplication by `1 + f ι(z)` is an isomorphism `θ : T_g M ≅ M` from the
-twist of an object `M` of `C(χ)` to `M` (`TauCeti.CurrentAlgebra.loopActionFiberTwistIso`).
+twist of an object `M` of `C(χ)` to `M`
+(`TauCeti.CurrentAlgebra.loopActionFirstOrderFiberTwistIso`).
 
 The transports along infinitesimal gauge transformations of `PGL₂`-opers over the dual numbers
 `K[ε]` form a coherent equivariant lift (`TauCeti.CurrentAlgebra.infinitesimalOperLift`). This file
@@ -32,16 +34,17 @@ commutes. The same holds for every relative lift of the critical categories whic
 comparison with it.
 
 For the transport `T(ξ)` along a differential, over a general coefficient algebra `S`, the triangle
-is `TauCeti.CurrentAlgebra.firstOrderTransportOper_μₗ_comp_loopActionFiberTwistIso`. Its lineator is
-multiplication by `1 + e f D_ξ(ι z)`. Here `e = ε` and `f ∈ K[ε]` has square zero, so that
-`e f = 0`, and the term of order `e f` is only seen by coefficients such as `S = K[ε, η]`.
+is `TauCeti.CurrentAlgebra.firstOrderTransportOper_μₗ_comp_loopActionFirstOrderFiberTwistIso`. Its
+lineator is multiplication by `1 + e f D_ξ(ι z)`. Here `e = ε` and `f ∈ K[ε]` has square zero, so
+that `e f = 0`, and the term of order `e f` is only seen by coefficients such as `S = K[ε, η]`.
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.infinitesimalOperLift_μₗ_comp_loopActionFiberTwistIso`: the triangle for
-  the coherent lift along infinitesimal arrows of opers.
-* `ArtinianLift.InfinitesimalComparison.actionTransport_μₗ_comp_loopActionFiberTwistIso`, in the
-  namespace `TauCeti.CurrentAlgebra`: the triangle for relative lifts with a first-order comparison.
+* `TauCeti.CurrentAlgebra.infinitesimalOperLift_μₗ_comp_loopActionFirstOrderFiberTwistIso`: the
+  triangle for the coherent lift along infinitesimal arrows of opers.
+* `ArtinianLift.InfinitesimalComparison.actionTransport_μₗ_comp_loopActionFirstOrderFiberTwistIso`,
+  in the namespace `TauCeti.CurrentAlgebra`: the triangle for relative lifts with a first-order
+  comparison.
 
 ## References
 
@@ -92,7 +95,7 @@ attribute [local instance] infinitesimalOperLoopAction leftLinearInfinitesimalOp
 local notation "𝔤" => Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K 2))
 local notation "γ" => baseChangeFirstOrderLoopHom f hf hΦ
 -- The isomorphism `θ` on the critical category of the oper `p`, at the loop `1 + f z`.
-local notation "θ[" p "," z "]" => loopActionFiberTwistIso hf
+local notation "θ[" p "," z "]" => loopActionFirstOrderFiberTwistIso hf
   (infinitesimalOperCharacter hΦ hΦs h p)
   baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center z
 
@@ -100,13 +103,13 @@ local notation "θ[" p "," z "]" => loopActionFiberTwistIso hf
 `T` be its transport functor along an infinitesimal arrow `g : p ⟶ q`. For the infinitesimal loop
 `l = 1 + f z` of `SL₂`, the isomorphism `T_l (T M) ≅ T M` is the composite of the lineator
 `T_l (T M) ⟶ T (T_l M)` with the image under `T` of the isomorphism `T_l M ≅ M`. -/
-theorem infinitesimalOperLift_μₗ_comp_loopActionFiberTwistIso
+theorem infinitesimalOperLift_μₗ_comp_loopActionFirstOrderFiberTwistIso
     (z : Multiplicative (K[ε] ⊗[K] currentAlgebra K 𝔤))
     (M : (relativeDiscreteCentralCharacterModules.{v}
       (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
     letI T := (infinitesimalOperLift.{v} hΦ hΦs h).actionTransport g
     μₗ T (Discrete.mk (γ z)) M ≫ T.map ((θ[p, z]).hom.app M) = (θ[q, z]).hom.app (T.obj M) := by
-  rw [loopActionFiberTwistIso_def, loopActionFiberTwistIso_def]
+  rw [loopActionFirstOrderFiberTwistIso_def, loopActionFirstOrderFiberTwistIso_def]
   refine (infinitesimalOperCocycle hΦ hΦs h).lift_actionTransport_μₗ_comp_firstOrderFiberTwistIso
     _ _ _ hf g _ ?_ M
   rw [infinitesimalOperCocycle_correction, infinitesimalOperCocycle_derivation,
@@ -119,7 +122,8 @@ relative lift of the critical categories of opers for `SL₂` with a first-order
 infinitesimal loop `l = 1 + f z`, the isomorphism `T_l (T M) ≅ T M` is the composite of the lineator
 `T_l (T M) ⟶ T (T_l M)` with the image under `T` of the isomorphism `T_l M ≅ M`. It is not claimed
 that a lift or a comparison exists. -/
-theorem ArtinianLift.InfinitesimalComparison.actionTransport_μₗ_comp_loopActionFiberTwistIso
+theorem
+    ArtinianLift.InfinitesimalComparison.actionTransport_μₗ_comp_loopActionFirstOrderFiberTwistIso
     {L : ArtinianOperLift hΦ hΦs h} (φ : InfinitesimalComparison L)
     (z : Multiplicative (K[ε] ⊗[K] currentAlgebra K 𝔤))
     (M : (relativeDiscreteCentralCharacterModules.{u}
@@ -127,7 +131,8 @@ theorem ArtinianLift.InfinitesimalComparison.actionTransport_μₗ_comp_loopActi
     letI T := L.infinitesimalRestriction.actionTransport g
     μₗ T (Discrete.mk (γ z)) M ≫ T.map ((θ[p, z]).hom.app M) = (θ[q, z]).hom.app (T.obj M) :=
   NatTrans.IsLeftLinear.μₗ_comp_map_eq (φ.actionTransportIso g).inv
-    ((θ[q, z]).hom.naturality _) (infinitesimalOperLift_μₗ_comp_loopActionFiberTwistIso hf g z M)
+    ((θ[q, z]).hom.naturality _)
+    (infinitesimalOperLift_μₗ_comp_loopActionFirstOrderFiberTwistIso hf g z M)
 
 end SpecialLinear
 
