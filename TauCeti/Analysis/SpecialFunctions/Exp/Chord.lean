@@ -347,3 +347,31 @@ theorem exists_chord_mul_exp_add_mul_exp {a b c : ℝ} (hab : a < b) (hbc : b < 
     fun h' ↦ le_mul_of_one_le_left (exp_pos _).le ((h t).2 h')⟩
 
 end Real
+
+namespace Real
+
+/-- Convexity of `exp` and `1 + x ≤ exp x` give, for `0 ≤ c` and `θ ∈ [0, 1]`,
+`1 + c exp (θ b) ≤ (1 + c) exp (c / (1 + c) * θ * (exp b - 1))`. -/
+theorem one_add_mul_exp_mul_le {c θ : ℝ} (hc : 0 ≤ c) (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1)
+    (b : ℝ) :
+    1 + c * exp (θ * b) ≤ (1 + c) * exp (c / (1 + c) * θ * (exp b - 1)) := by
+  have hconv : exp (θ * b) ≤ 1 - θ + θ * exp b := by
+    have h := convexOn_exp.2 (Set.mem_univ 0) (Set.mem_univ b) (sub_nonneg.2 hθ1) hθ0
+      (by ring)
+    simp only [smul_eq_mul, mul_zero, zero_add, exp_zero, mul_one] at h
+    linarith
+  have hc1 : 0 < 1 + c := by linarith
+  have hu : 0 ≤ c / (1 + c) := div_nonneg hc hc1.le
+  have hcc : (1 + c) * (c / (1 + c)) = c := by field_simp
+  have hid : 1 + c * exp (θ * b) = (1 + c) * (c / (1 + c) * (exp (θ * b) - 1) + 1) := by
+    rw [mul_add, ← mul_assoc, hcc]
+    ring
+  rw [hid]
+  refine mul_le_mul_of_nonneg_left ?_ hc1.le
+  calc c / (1 + c) * (exp (θ * b) - 1) + 1 ≤ exp (c / (1 + c) * (exp (θ * b) - 1)) :=
+        add_one_le_exp _
+    _ ≤ exp (c / (1 + c) * θ * (exp b - 1)) := by
+        rw [exp_le_exp, mul_assoc (c / (1 + c))]
+        exact mul_le_mul_of_nonneg_left (by linarith) hu
+
+end Real

@@ -10,7 +10,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.Algebra.Order.Field.GeomSum
 public import Mathlib.NumberTheory.PrimeCounting
 import Mathlib.NumberTheory.ArithmeticFunction.Moebius
-import Mathlib.NumberTheory.Primorial
+public import Mathlib.NumberTheory.Primorial
 
 /-!
 # Finite Euler products over squarefree integers
@@ -152,3 +152,24 @@ theorem prod_sum_Icc_pow_le {R : Type*} [Field R] [LinearOrder R]
       rw [Finset.prod_mul_distrib, ← map_prod F, Nat.prod_primeFactors_of_squarefree hd]
 
 end MonoidHom
+
+namespace ArithmeticFunction.IsMultiplicative
+
+/-- Sum of a multiplicative function over the squarefree `(z + 1)`-smooth numbers, as an Euler
+product. -/
+theorem sum_divisors_primorial {R : Type*} [CommSemiring R] {f : ArithmeticFunction R}
+    (hf : f.IsMultiplicative) (z : ℕ) :
+    ∑ n ∈ (primorial z).divisors, f n = ∏ p ∈ Nat.primesLE z, (1 + f p) := by
+  rw [← hf.prodPrimeFactors_one_add_of_squarefree (squarefree_primorial z),
+    primeFactors_primorial]
+
+/-- A multiplicative function that is nonnegative at the prime factors of a squarefree `n` is
+nonnegative at `n`. -/
+theorem nonneg_of_squarefree {R : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
+    {f : ArithmeticFunction R} (hf : f.IsMultiplicative) {n : ℕ} (hn : Squarefree n)
+    (hf0 : ∀ p ∈ n.primeFactors, 0 ≤ f p) : 0 ≤ f n := by
+  rw [← Nat.prod_primeFactors_of_squarefree hn,
+    hf.map_prod_of_prime _ fun p hp ↦ Nat.prime_of_mem_primeFactors hp]
+  exact Finset.prod_nonneg hf0
+
+end ArithmeticFunction.IsMultiplicative
