@@ -9,7 +9,6 @@ public import TauCeti.CategoryTheory.Abelian.GlobalDimension
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Dimension
 public import TauCeti.CategoryTheory.Preadditive.ModCat.VonNeumannRegular
 
-import Mathlib.Algebra.Order.SuccPred.WithBot
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Colimits

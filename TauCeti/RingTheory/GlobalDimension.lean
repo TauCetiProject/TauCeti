@@ -19,7 +19,6 @@ import TauCeti.Algebra.Homology.Ext.Equivalence
 import TauCeti.Algebra.Module.PseudoCoherent.FaithfullyFlat
 import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Universe
-import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 import TauCeti.CategoryTheory.Preadditive.Semisimple
 import TauCeti.RingTheory.FractionalIdeal.Projective
 import TauCeti.RingTheory.Regular.ProjectiveDimension

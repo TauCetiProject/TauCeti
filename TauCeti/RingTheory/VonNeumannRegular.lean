@@ -78,6 +78,7 @@ theorem isVonNeumannRegularCategory_singleObj_mulOpposite_iff (A : Type*) [Ring 
 
 /-- The small model of the one-object category `SingleObj Aᵐᵒᵖ`, whose modules are the left
 `A`-modules, is von Neumann regular exactly when `A` is. -/
+@[simp]
 theorem isVonNeumannRegularCategory_smallModel_iff (A : Type u) [Ring A] [Small.{v} A] :
     IsVonNeumannRegularCategory (SmallModel.{v} (SingleObj Aᵐᵒᵖ)) ↔ IsVonNeumannRegularRing A :=
   (equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)).isVonNeumannRegularCategory_iff.symm.trans

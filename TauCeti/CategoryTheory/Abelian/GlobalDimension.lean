@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Abelian.Injective.Dimension.Basic
 
 import TauCeti.Algebra.Homology.Ext.Equivalence
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.Subobject.Splitting
 import TauCeti.CategoryTheory.Subobject.Retract
 

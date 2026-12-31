@@ -621,6 +621,7 @@ theorem coeff_mul_X_zero (p : OreExtension σ δ) : coeff (p * X) 0 = 0 := by
 
 /-- The variable of an Ore extension of a nontrivial semiring is not a unit: right
 multiplication by `X` clears the constant left coefficient, so `X` has no left inverse. -/
+@[simp]
 theorem not_isUnit_X [Nontrivial R] : ¬ IsUnit (X : OreExtension σ δ) := fun hu ↦ by
   obtain ⟨v, hv⟩ := hu.exists_left_inv
   simpa [hv, ← C_one, coeff_C] using coeff_mul_X_zero v
