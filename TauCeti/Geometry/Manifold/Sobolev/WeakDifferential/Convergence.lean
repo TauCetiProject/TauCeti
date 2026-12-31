@@ -7,14 +7,14 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential
-import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.Measure.Atlas
 import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Atlas
 import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.MeasureTheory.Function.LpSeminorm.LimitAdd
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # Local `Lᵖ` convergence of differentials
@@ -99,24 +99,8 @@ theorem TendstoLpLocMFDeriv.mono_exponent [IsFiniteMeasureOnCompacts (volume : M
     {q : ℝ≥0∞} (h : TendstoLpLocMFDeriv I p D l D₀) (hqp : q ≤ p) :
     TendstoLpLocMFDeriv I q D l D₀ := by
   refine tendstoLpLocMFDeriv_iff.2 fun e he K hK hKe ↦ ?_
-  have hlim := h e he K hK hKe
   have : IsFiniteMeasure (volume.restrict K) := isFiniteMeasure_restrict.2 hK.measure_ne_top
-  rcases eq_or_ne q 0 with rfl | hq
-  · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [hlim.eventually_ne ENNReal.zero_ne_top] with i hi
-    exact (eLpNorm_exponent_zero (aestronglyMeasurable_of_eLpNorm_ne_top hi)).symm
-  · have hexp : 0 ≤ 1 / q.toReal - 1 / p.toReal := by
-      rcases eq_or_ne p ⊤ with rfl | hp
-      · simp
-      · exact sub_nonneg.2 (one_div_le_one_div_of_le
-          (ENNReal.toReal_pos hq (ne_top_of_le_ne_top hp hqp)) (ENNReal.toReal_mono hp hqp))
-    have hlim' := ENNReal.Tendsto.mul_const hlim
-      (.inr (ENNReal.rpow_ne_top_of_nonneg hexp (measure_ne_top (volume.restrict K) univ)))
-    rw [zero_mul] at hlim'
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim'
-      (.of_forall fun _ ↦ zero_le) ?_
-    filter_upwards [hlim.eventually_ne ENNReal.zero_ne_top] with i hi
-    exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ hqp (aestronglyMeasurable_of_eLpNorm_ne_top hi)
+  exact tendsto_eLpNorm_zero_of_exponent_le hqp (h e he K hK hKe)
 
 /-- The sum of two families converging in `Lᵖ_loc` converges to the sum of the limits. -/
 theorem TendstoLpLocMFDeriv.add (h : TendstoLpLocMFDeriv I p D l D₀)
@@ -129,7 +113,7 @@ theorem TendstoLpLocMFDeriv.add (h : TendstoLpLocMFDeriv I p D l D₀)
     rw [Pi.sub_apply, chartWeakMFDeriv_add, chartWeakMFDeriv_add]
     exact add_sub_add_comm ..
   simp only [hsum]
-  exact tendsto_eLpNorm_add_zero (h e he K hK hKe) (h' e he K hK hKe)
+  exact tendsto_eLpNorm_add_of_tendsto (h e he K hK hKe) (h' e he K hK hKe)
 
 /-- A constant family converges in `Lᵖ_loc`. -/
 theorem tendstoLpLocMFDeriv_const : TendstoLpLocMFDeriv I p (fun _ : ι ↦ D₀) l D₀ :=

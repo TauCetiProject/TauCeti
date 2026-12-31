@@ -281,36 +281,27 @@ private theorem exists_seq_of_isLocalizedApprox {ι : Type*} (hp : 1 ≤ p)
     simpa [hx] using (hg i).norm_sub_le j x
   have hsupp (j : ℕ) (i : ι) : support (g i j) ⊆ support (ρ i) :=
     fun x hx h ↦ hx (hg0 j h)
-  -- Near each point, only the functions with indices in one finite set `t` contribute.
-  have hloc (x : M) : ∃ (t : Finset ι) (U : Set M), IsOpen U ∧ x ∈ U ∧
-      (∀ z ∈ U, ∀ i ∉ t, ρ i z = 0) ∧ ∀ z ∈ U, ∑ i ∈ t, ρ i z = 1 := by
-    obtain ⟨U, hU, hfin⟩ := ρ.locallyFinite x
-    have h0 : ∀ z ∈ interior U, ∀ i ∉ hfin.toFinset, ρ i z = 0 := fun z hz i hi ↦
-      by_contra fun h ↦ hi (hfin.mem_toFinset.2 ⟨z, h, interior_subset hz⟩)
-    exact ⟨hfin.toFinset, interior U, isOpen_interior, mem_interior_iff_mem_nhds.2 hU, h0,
-      fun z hz ↦ (finsum_eq_sum_of_support_subset _
-        (support_subset_iff'.2 (h0 z hz))).symm.trans
-        (ρ.sum_eq_one (mem_univ z))⟩
   refine ⟨fun j ↦ contMDiff_finsum (fun i ↦ (hg i).contMDiff j)
     (ρ.locallyFinite.subset (hsupp j)), fun j x ↦ ?_, ?_⟩
-  · obtain ⟨t, U, -, hxU, ht, h1⟩ := hloc x
+  · obtain ⟨t, ht⟩ := ρ.toPartitionOfUnity.exists_finset_nhds x
+    obtain ⟨h1, h0⟩ : ∑ i ∈ t, ρ i x = 1 ∧ support (ρ · x) ⊆ t := ht.self_of_nhds
     calc ‖∑ᶠ i, g i j x - u x‖ = ‖∑ i ∈ t, (g i j x - ρ i x • u x)‖ := by
-          rw [finsum_eq_sum_of_support_subset _
-            (support_subset_iff'.2 fun i hi ↦ hg0 j (ht x hxU i hi)),
-            Finset.sum_sub_distrib, ← Finset.sum_smul, h1 x hxU, one_smul]
+          rw [finsum_eq_sum_of_support_subset _ fun i hi ↦ h0 (hsupp j i hi),
+            Finset.sum_sub_distrib, ← Finset.sum_smul, h1, one_smul]
       _ ≤ ∑ i ∈ t, ρ i x * η j x := norm_sum_le_of_le _ fun i _ ↦ (hg i).norm_sub_le j x
-      _ = η j x := by rw [← Finset.sum_mul, h1 x hxU, one_mul]
+      _ = η j x := by rw [← Finset.sum_mul, h1, one_mul]
   · refine tendstoLpLocMFDeriv_of_forall_exists_eqOn hp fun x ↦ ?_
-    obtain ⟨t, U, hU, hxU, ht, h1⟩ := hloc x
-    refine ⟨U, hU.mem_nhds hxU, _, _, .finsetSum (s := t) fun i _ ↦ (hg i).tendsto, fun z hz ↦
-      ⟨?_, fun j ↦ ?_⟩⟩
+    -- Near `x`, only the functions with indices in one finite set `t` contribute.
+    obtain ⟨t, ht⟩ := ρ.toPartitionOfUnity.exists_finset_nhds x
+    refine ⟨_, ht.eventually_nhds, _, _, .finsetSum (s := t) fun i _ ↦ (hg i).tendsto,
+      fun z (hz : ∀ᶠ y in 𝓝 z, ∑ i ∈ t, ρ i y = 1 ∧ support (ρ · y) ⊆ t) ↦
+        ⟨?_, fun j ↦ ?_⟩⟩
     · -- The derivatives of the partition of unity add up to zero.
       have hd : ∑ i ∈ t, mvfderiv I (ρ i) z = 0 := by
         rw [← mvfderiv_fun_sum fun i _ ↦ (ρ i).contMDiff.mdifferentiableAt (by simp),
-          Filter.EventuallyEq.mvfderiv_eq (f := fun _ ↦ (1 : ℝ))
-            (Filter.eventually_of_mem (hU.mem_nhds hz) h1)]
+          Filter.EventuallyEq.mvfderiv_eq (f := fun _ ↦ (1 : ℝ)) (hz.mono fun _ h ↦ h.1)]
         exact mvfderiv_const 1
-      rw [Finset.sum_apply, Finset.sum_add_distrib, ← Finset.sum_smul, h1 z hz, one_smul]
+      rw [Finset.sum_apply, Finset.sum_add_distrib, ← Finset.sum_smul, hz.self_of_nhds.1, one_smul]
       have hd' : ∑ i ∈ t, (mvfderiv I (ρ i) z).smulRight (u z) = 0 := by
         ext v
         have := congrArg (fun L : TangentSpace I z →L[ℝ] ℝ ↦ L v) hd
@@ -320,9 +311,8 @@ private theorem exists_seq_of_isLocalizedApprox {ι : Type*} (hp : 1 ≤ p)
       rw [hd', add_zero]
     · rw [Finset.sum_apply, ← mvfderiv_fun_sum fun i _ ↦
         ((hg i).contMDiff j).mdifferentiableAt (by simp)]
-      exact Filter.EventuallyEq.mvfderiv_eq (Filter.eventually_of_mem (hU.mem_nhds hz) fun y hy ↦
-        finsum_eq_sum_of_support_subset _
-          (support_subset_iff'.2 fun i hi ↦ hg0 j (ht y hy i hi)))
+      exact Filter.EventuallyEq.mvfderiv_eq (hz.mono fun y hy ↦
+        finsum_eq_sum_of_support_subset _ fun i hi ↦ hy.2 (hsupp j i hi))
 
 variable [T2Space M] [SigmaCompactSpace M]
 

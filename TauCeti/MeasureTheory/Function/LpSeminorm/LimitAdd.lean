@@ -7,15 +7,13 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
-import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # Sums of families converging to zero in `Lᵖ`
 
-* `MeasureTheory.tendsto_eLpNorm_add_zero`: if `f i → 0` and `g i → 0` in `Lᵖ(μ)`, then
-  `f i + g i → 0` in `Lᵖ(μ)`, for every exponent `p`, also below `1`.
 * `MeasureTheory.tendsto_eLpNorm_smul_add_smulRight_zero`: if `a i → 0` and `b i → 0` in `Lᵖ(s)` for
   a compact set `s`, then `r • a i + r' ⊗ b i → 0` in `Lᵖ(s)`, for `r` and `r'` continuous on `s`.
   With `r' = Dr` this is the limit of the product rule for `r • w i`.
@@ -29,18 +27,6 @@ open Filter Set
 open scoped ENNReal Topology
 
 namespace MeasureTheory
-
-/-- In `Lᵖ`, sums of families converging to zero converge to zero, for every exponent `p`. -/
-theorem tendsto_eLpNorm_add_zero {α G ι : Type*} [MeasurableSpace α] [NormedAddCommGroup G]
-    {μ : Measure α} {p : ℝ≥0∞} {l : Filter ι} {f g : ι → α → G}
-    (hf : Tendsto (fun i ↦ eLpNorm (f i) p μ) l (𝓝 0))
-    (hg : Tendsto (fun i ↦ eLpNorm (g i) p μ) l (𝓝 0)) :
-    Tendsto (fun i ↦ eLpNorm (f i + g i) p μ) l (𝓝 0) := by
-  have hlim := ENNReal.Tendsto.const_mul (a := ENNReal.LpAddConst p) (hf.add hg)
-    (.inr (ENNReal.LpAddConst_lt_top p).ne)
-  rw [add_zero, mul_zero] at hlim
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
-    fun i ↦ eLpNorm_add_le' p
 
 variable {X E F ι : Type*} [TopologicalSpace X] [T2Space X] [MeasurableSpace X]
   [OpensMeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
@@ -61,7 +47,7 @@ theorem tendsto_eLpNorm_smul_add_smulRight_zero [SecondCountableTopologyEither X
   have hra := ENNReal.Tendsto.const_mul ha (.inr (ENNReal.ofReal_ne_top (r := C)))
   have hrb := ENNReal.Tendsto.const_mul hb (.inr (ENNReal.ofReal_ne_top (r := C')))
   rw [mul_zero] at hra hrb
-  refine tendsto_eLpNorm_add_zero (f := fun i x ↦ r x • a i x)
+  refine TauCeti.tendsto_eLpNorm_add_of_tendsto (f := fun i x ↦ r x • a i x)
     (g := fun i x ↦ (r' x).smulRight (b i x))
     (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hra (fun _ ↦ zero_le) fun i ↦
       hr.eLpNorm_smul_restrict_le_of_norm_le hsm hC (a i) p μ)
