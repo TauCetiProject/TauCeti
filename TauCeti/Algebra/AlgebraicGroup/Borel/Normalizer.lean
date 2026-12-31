@@ -45,8 +45,8 @@ freely on the Borel subgroups containing `T`.
 
 ## Main declarations
 
-* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff`: **Borel subgroups are
-  self-normalizing** on rational points.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_smooth_of_connectedSpace`:
+  **Borel subgroups are self-normalizing** on rational points.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_iff_of_smooth_of_connectedSpace`: closed
   subgroups `P` and `Q` containing the same Borel subgroup satisfy `g P g⁻¹ = Q` only when `P = Q`
   and `g ∈ P(k)`.
@@ -122,7 +122,8 @@ private theorem exists_comp_eq_self_of_forall_le (T : SplitMaximalTorus k H r) {
 
 /-- **A rational point normalizing a maximal torus and a Borel subgroup containing it lies in the
 Borel subgroup.** This is the main step towards
-`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff`, which drops the torus. -/
+`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_smooth_of_connectedSpace`,
+which drops the torus. -/
 private theorem mem_quotientPointsSubgroup_of_conjugate_eq_self_of_le
     (T : SplitMaximalTorus k H r) {B : HopfIdeal k H}
     (hB : HopfIdeal.IsBorelOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) B)
@@ -262,7 +263,8 @@ variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra
 /-- **Borel subgroups are self-normalizing** (Chevalley). Let `B` be a Borel subgroup of a smooth
 connected affine group over an algebraically closed field. A rational point `g` satisfies
 `g B g⁻¹ = B` exactly when it is a rational point of `B`. -/
-theorem conjugate_eq_self_iff (hB : IsBorelOverAlgClosed k H B) {g : WithConv (H →ₐ[k] k)} :
+theorem conjugate_eq_self_iff_of_smooth_of_connectedSpace (hB : IsBorelOverAlgClosed k H B)
+    {g : WithConv (H →ₐ[k] k)} :
     B.conjugate g = B ↔
       g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj B (CommAlgCat.of k k) := by
   refine ⟨fun hg ↦ ?_, conjugate_eq_self_of_mem_quotientPointsSubgroup B⟩
@@ -289,7 +291,7 @@ theorem conjugate_eq_iff_of_smooth_of_connectedSpace (hB : IsBorelOverAlgClosed 
     (hPB : P ≤ B) (hQB : Q ≤ B) {g : WithConv (H →ₐ[k] k)} :
     P.conjugate g = Q ↔
       P = Q ∧ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj P (CommAlgCat.of k k) :=
-  hB.conjugate_eq_iff (fun _ ↦ hB.conjugate_eq_self_iff.mp) hPB hQB
+  hB.conjugate_eq_iff (fun _ ↦ hB.conjugate_eq_self_iff_of_smooth_of_connectedSpace.mp) hPB hQB
 
 /-- **Parabolic subgroups are self-normalizing** on rational points: let `P` be a closed subgroup of
 a smooth connected affine group over an algebraically closed field that contains a Borel subgroup.
@@ -297,7 +299,8 @@ A rational point `g` satisfies `g P g⁻¹ = P` exactly when `g ∈ P(k)`. -/
 theorem conjugate_eq_self_iff_of_le_of_smooth_of_connectedSpace (hB : IsBorelOverAlgClosed k H B)
     (hPB : P ≤ B) (g : WithConv (H →ₐ[k] k)) :
     P.conjugate g = P ↔ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj P (CommAlgCat.of k k) :=
-  hB.conjugate_eq_self_iff_of_le (fun _ ↦ hB.conjugate_eq_self_iff.mp) hB hPB g
+  hB.conjugate_eq_self_iff_of_le
+    (fun _ ↦ hB.conjugate_eq_self_iff_of_smooth_of_connectedSpace.mp) hB hPB g
 
 /-- **The rational points of a parabolic subgroup are self-normalizing**: a closed subgroup `P` of a
 smooth connected affine group over an algebraically closed field that contains a Borel subgroup
@@ -307,7 +310,8 @@ theorem normalizer_quotientPointsSubgroup_of_le_of_smooth_of_connectedSpace
     Subgroup.normalizer
         (CommHopfAlgCat.quotientPointsSubgroup H.obj P (CommAlgCat.of k k) : Set _) =
       CommHopfAlgCat.quotientPointsSubgroup H.obj P (CommAlgCat.of k k) :=
-  hB.normalizer_quotientPointsSubgroup_of_le (fun _ ↦ hB.conjugate_eq_self_iff.mp) hB hPB
+  hB.normalizer_quotientPointsSubgroup_of_le
+    (fun _ ↦ hB.conjugate_eq_self_iff_of_smooth_of_connectedSpace.mp) hB hPB
 
 end HopfIdeal.IsBorelOverAlgClosed
 
