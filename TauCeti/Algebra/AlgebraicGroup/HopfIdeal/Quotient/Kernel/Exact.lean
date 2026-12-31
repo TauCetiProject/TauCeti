@@ -167,15 +167,8 @@ invariant under the subgroup `N`. -/
 theorem faithfullyFlat_val_coinvariants (h : IsShortExact p i) :
     (HopfIdeal.kerOfSurjective i.hom h.surjective).coinvariants.val.toRingHom.FaithfullyFlat := by
   rw [h.coinvariants_eq_range]
-  have hp : Function.Injective p.hom.toAlgHom := h.faithfullyFlat.injective
-  -- The inclusion of the range is the inverse of `Q ≃ range p` followed by `p`.
-  have hcomp : p.hom.toAlgHom.range.val =
-      p.hom.toAlgHom.comp (AlgEquiv.ofInjective _ hp).symm.toAlgHom := by
-    ext x
-    obtain ⟨q, rfl⟩ := (AlgEquiv.ofInjective _ hp).surjective x
-    simp
-  rw [hcomp]
-  exact .comp (.of_bijective (AlgEquiv.ofInjective _ hp).symm.bijective) h.faithfullyFlat
+  exact RingHom.faithfullyFlat_algebraMap_iff.mpr <|
+    RingHom.FaithfullyFlat.range (f := p.hom.toAlgHom) h.faithfullyFlat
 
 /-- In a short exact sequence, the canonical map `G × N → G ×_{Spec B} G` of the subgroup `N`, where
 `B` is the algebra of functions on `G` invariant under `N`, is injective on coordinate algebras. It

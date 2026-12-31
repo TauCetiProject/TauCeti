@@ -131,19 +131,20 @@ theorem exists_faithfullyFlat_mul_mapValue_ofPowerSeriesAlg_mem_quotientPointsSu
     rw [HahnSeries.coe_ofPowerSeriesAlg]
     exact LaurentSeries.mem_range_ofPowerSeries_iff.mpr (hg b b.property)
   -- The restriction of `g⁻¹` to `B` is a point of `G/N` with values in `R⟦t⟧`. Lift it to `G`.
+  let y := (g⁻¹.ofConv.comp I.coinvariants.val).codRestrictOfInjective _ hinj hrange
   obtain ⟨S, _, _, f, hf, h, hh⟩ :=
-    Algebra.FormallySmooth.exists_faithfullyFlat_powerSeries_lift (A := H)
-      ((g⁻¹.ofConv.comp I.coinvariants.val).codRestrictOfInjective _ hinj hrange)
+    Algebra.FormallySmooth.exists_faithfullyFlat_powerSeries_lift (A := H) y
   refine ⟨S, _, _, f, hf, .toConv h, ?_⟩
   have hcomp : (AlgHom.mapValue (HahnSeries.mapAlgHom f) g⁻¹).ofConv.comp I.coinvariants.val =
       (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) (.toConv h)).ofConv.comp
         I.coinvariants.val := by
-    rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply, WithConv.ofConv_toConv,
-      WithConv.ofConv_toConv, WithConv.ofConv_toConv, AlgHom.comp_assoc, AlgHom.comp_assoc,
-      ← AlgHom.codRestrictOfInjective_comp (g⁻¹.ofConv.comp I.coinvariants.val) _ hinj hrange,
-      ← AlgHom.comp_assoc, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg, AlgHom.comp_assoc, ← hh]
+    refine AlgHom.ext fun b ↦ ?_
+    have hy : HahnSeries.ofPowerSeriesAlg ℤ k (y b) = g⁻¹.ofConv b :=
+      AlgHom.codRestrictOfInjective_comp_apply _ _ hinj hrange b
     -- The algebra map of `H` over `B` is by definition the inclusion.
-    rfl
+    have hb : h b = PowerSeries.mapAlgHom f (y b) := AlgHom.congr_fun hh b
+    simpa [AlgHom.mapValue_apply, hb, hy, -HahnSeries.coe_ofPowerSeriesAlg] using
+      AlgHom.congr_fun (HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg (Γ := ℤ) f) (y b)
   have := (inv_mul_mem_quotientPointsSubgroup_iff_comp_val_eq hcan
     (A := .of k S⸨X⸩) (AlgHom.mapValue (HahnSeries.mapAlgHom f) g⁻¹)
     (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) (.toConv h))).mpr hcomp

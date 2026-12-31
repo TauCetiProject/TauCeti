@@ -310,12 +310,13 @@ theorem inv_mul_mem_quotientPointsSubgroup_iff_comp_val_eq
       simpa [f₁] using hψ (x ⊗ₜ 1)
     have h₂ : ψ (I.canonicalMap (1 ⊗ₜ h)) = g₂.ofConv h := by
       simpa [f₂] using hψ (1 ⊗ₜ h)
+    have h₃ (x : H) (y : H ⧸ I.toIdeal) : ψ (x ⊗ₜ y) = g₁.ofConv x * ψ (1 ⊗ₜ y) := by
+      rw [← h₁, ← map_mul, tmul_mul_tmul, mul_one, one_mul]
     rw [← h₂, canonicalMap_tmul, ← one_def, one_mul, AlgHom.convMul_apply]
     induction Coalgebra.comul (R := R) h with
     | add x y hx hy => simp only [map_add, hx, hy]
     | tmul x y =>
-      rw [map_tmul, lift_tmul, ← mul_one (AlgHom.id R H x), ← one_mul (Ideal.Quotient.mkₐ R _ y),
-        ← tmul_mul_tmul, map_mul, AlgHom.id_apply, h₁]
+      rw [map_tmul, h₃]
       simp [n, CommHopfAlgCat.quotientPointsHom_apply]
   rw [← hn, inv_mul_cancel_left]
   exact CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H I A _

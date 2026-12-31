@@ -134,8 +134,9 @@ faithfully flat and formally smooth map of `k`-algebras. For every `k`-algebra m
 there is a faithfully flat map of `k`-algebras `f : S → S'` such that `y`, with the coefficients
 extended along `f`, is the restriction to `R` of a `k`-algebra map `A → S'⟦X⟧`. -/
 theorem exists_faithfullyFlat_powerSeries_lift {k R : Type*} {S : Type u} {A : Type v}
-    [CommRing k] [CommRing R] [CommRing A] [CommRing S] [Algebra k R] [Algebra k A] [Algebra k S]
-    [Algebra R A] [IsScalarTower k R A] [FormallySmooth R A] [Module.FaithfullyFlat R A]
+    [CommSemiring k] [CommRing R] [CommRing A] [CommRing S] [Algebra k R] [Algebra k A]
+    [Algebra k S] [Algebra R A] [IsScalarTower k R A] [FormallySmooth R A]
+    [Module.FaithfullyFlat R A]
     (y : R →ₐ[k] S⟦X⟧) :
     ∃ (S' : Type (max u v)) (_ : CommRing S') (_ : Algebra k S') (f : S →ₐ[k] S'),
       f.toRingHom.FaithfullyFlat ∧ ∃ ψ : A →ₐ[k] S'⟦X⟧,
