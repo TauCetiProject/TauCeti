@@ -87,8 +87,8 @@ theorem isQuasiCuspidal_compactInduction_of_residue {σ : Representation A H V}
   refine coinvariantsKer_compactInduction_eq_top_of_normalizer
     ((valuation F).isOpen_valuationSubring.isOpenEmbedding_subtypeVal
       |>.isOpen_of_range_generalLinearGroup_map_le hO) (fun g ↦ ?_)
-    (coinvariantsKer_unitriangularSubgroup_subgroupOf_eq_top_of_residue
-      ((Subgroup.map_le_range _ _).trans hO) hσ (hτ i hi))
+    (coinvariantsKer_unitriangularSubgroup_subgroupOf_eq_top_of_surjective
+      IsLocalRing.residue_surjective ((Subgroup.map_le_range _ _).trans hO) hσ (hτ i hi))
   -- The Iwasawa decomposition: `g k` is block upper triangular for some integral `k`.
   obtain ⟨k, hk⟩ :=
     (valuation F).valuationSubring.isValuationPair_toSubring.exists_mul_blockTriangular

@@ -41,9 +41,10 @@ theorem exists_eq_smul_one_of_forall_commute_blockTriangular {ι R : Type*} [Fin
       fun h ↦ ht (by simpa [Function.update_of_ne hij] using h.symm)
   -- Commuting with a transvection makes two diagonal entries equal.
   have hdiag (i j : ι) (hij : i < j) : T i i = T j j := by
-    have h := congrFun₂ (hT (transvection i j 1) (by simp [det_transvection_of_ne i j hij.ne])
-      (blockTriangular_transvection hij.le 1)).eq i j
-    simpa [transvection, mul_add, add_mul, hoff i j hij.ne] using h
+    have h := (hT (transvection i j 1) (by simp [det_transvection_of_ne i j hij.ne])
+      (blockTriangular_transvection hij.le 1)).symm.sub_left (Commute.one_left T)
+    rw [transvection, add_sub_cancel_left] at h
+    exact diag_eq_of_commute_single h
   rcases isEmpty_or_nonempty ι with _ | ⟨⟨a⟩⟩
   · exact ⟨0, Subsingleton.elim _ _⟩
   refine ⟨T a a, ext fun i j ↦ ?_⟩

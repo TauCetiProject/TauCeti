@@ -54,10 +54,9 @@ theorem stabilizerHopfIdeal_map_basePointsRepresentation (W : Submodule k M)
   have hc : (W.map (basePointsRepresentation (H := H) M g)).baseChange A =
       (W.baseChange A).map (endOfPoint M c.ofConv) := by
     rw [endOfPoint_mapValue_algebraOfId, baseChange_map]
-  have hinj : Function.Injective (Submodule.map (endOfPoint M c.ofConv)) := by
-    refine Function.LeftInverse.injective (g := Submodule.map (endOfPoint M c⁻¹.ofConv)) fun V ↦ ?_
-    rw [← Submodule.map_comp, ← endOfPoint_convMul, inv_mul_cancel, endOfPoint_convOne,
-      Submodule.map_id]
+  have hinj : Function.Injective (Submodule.map (endOfPoint M c.ofConv)) :=
+    Submodule.map_injective_of_injective
+      (LinearMap.injective_of_comp_eq_id _ _ (endOfPoint_inv_comp M c))
   -- The point `c x c⁻¹` carries `c W_A` to `c (x W_A)`.
   have hconj : ((W.baseChange A).map (endOfPoint M c.ofConv)).map
       (endOfPoint M (c * x * c⁻¹).ofConv) =

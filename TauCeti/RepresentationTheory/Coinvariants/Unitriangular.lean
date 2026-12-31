@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RepresentationTheory.Invariants
-public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.LinearAlgebra.Matrix.UnitriangularP
 import TauCeti.RepresentationTheory.Coinvariants.Semisimple
@@ -33,8 +32,9 @@ on the integral matrices, the vanishing of its coinvariants can be checked over 
 * `Representation.coinvariantsKer_unitriangularSubgroup_eq_top`: the criterion in terms of fixed
   vectors, for a representation of `GL_m` of a finite ring of prime characteristic on a vector
   space.
-* `Representation.coinvariantsKer_unitriangularSubgroup_subgroupOf_eq_top_of_residue`: the criterion
-  in terms of the residue field, for any valuation subring and any commutative coefficient ring.
+* `Representation.coinvariantsKer_unitriangularSubgroup_subgroupOf_eq_top_of_surjective`: the
+  criterion in terms of the residue field, for any homomorphism `R → S` of commutative rings in
+  place of `O ⊆ F`, any quotient of `R`, and any commutative coefficient ring.
 -/
 
 public section
@@ -55,33 +55,34 @@ theorem coinvariantsKer_unitriangularSubgroup_eq_top {k V R α m : Type*} [Field
     Coinvariants.ker (τ.comp (unitriangularSubgroup b R).subtype) = ⊤ :=
   coinvariantsKer_eq_top_of_isPGroup _ (isPGroup_unitriangularSubgroup (p := p) b) h
 
-variable {A F V α m : Type*} [CommRing A] [Field F] [AddCommGroup V] [Module A V] [Fintype m]
-  [DecidableEq m] [LinearOrder α] {O : ValuationSubring F} {H : Subgroup (GL m F)}
-
-/-- Let `O` be a valuation ring of `F`, let `H` be a subgroup of `GL_m(F)` containing the block
-unitriangular matrices over `O`, and let `σ` be a representation of `H` whose restriction to
-`H ∩ GL_m(O)` is inflated from a representation `τ` over the residue field. If the coinvariants of
-`τ` under the block unitriangular subgroup are zero, then so are those of `σ` under the intersection
-of `H` with the block unitriangular subgroup over `F`. -/
-theorem coinvariantsKer_unitriangularSubgroup_subgroupOf_eq_top_of_residue {b : m → α}
-    {σ : Representation A H V} {τ : Representation A (GL m (IsLocalRing.ResidueField O)) V}
-    (hO : (unitriangularSubgroup b O).map (GeneralLinearGroup.map O.subtype) ≤ H)
-    (hσ : ∀ (g : GL m O) (hg : GeneralLinearGroup.map O.subtype g ∈ H),
-      σ ⟨GeneralLinearGroup.map O.subtype g, hg⟩ =
-        τ (GeneralLinearGroup.map (IsLocalRing.residue O) g))
-    (hτ : Coinvariants.ker (τ.comp
-      (unitriangularSubgroup b (IsLocalRing.ResidueField O)).subtype) = ⊤) :
-    Coinvariants.ker (σ.comp ((unitriangularSubgroup b F).subgroupOf H).subtype) = ⊤ := by
+/-- **Coinvariants under block unitriangular matrices, tested on a quotient ring.** Let `f : R → S`
+be a homomorphism and `q : R → T` a surjective homomorphism of commutative rings, for instance the
+inclusion of a valuation ring in its field of fractions and the map to its residue field. Let `H` be
+a subgroup of `GL_m(S)` containing the images of the block unitriangular matrices over `R`, and `σ`
+a representation of `H` which on the elements coming from `GL_m(R)` is inflated from a
+representation `τ` of `GL_m(T)`. If the coinvariants of `τ` under the block unitriangular subgroup
+are zero, then so are those of `σ` under the intersection of `H` with the block unitriangular
+subgroup over `S`. -/
+theorem coinvariantsKer_unitriangularSubgroup_subgroupOf_eq_top_of_surjective
+    {A V R S T α m : Type*} [CommRing A] [AddCommGroup V] [Module A V] [CommRing R] [CommRing S]
+    [CommRing T] [Fintype m] [DecidableEq m] [LinearOrder α] {f : R →+* S} {q : R →+* T}
+    (hq : Function.Surjective q) {b : m → α} {H : Subgroup (GL m S)}
+    (hH : (unitriangularSubgroup b R).map (GeneralLinearGroup.map f) ≤ H)
+    {σ : Representation A H V} {τ : Representation A (GL m T) V}
+    (hσ : ∀ (g : GL m R) (hg : GeneralLinearGroup.map f g ∈ H),
+      σ ⟨GeneralLinearGroup.map f g, hg⟩ = τ (GeneralLinearGroup.map q g))
+    (hτ : Coinvariants.ker (τ.comp (unitriangularSubgroup b T).subtype) = ⊤) :
+    Coinvariants.ker (σ.comp ((unitriangularSubgroup b S).subgroupOf H).subtype) = ⊤ := by
   rw [eq_top_iff, ← hτ, Coinvariants.ker, Submodule.span_le]
   rintro _ ⟨⟨⟨x, hx⟩, v⟩, rfl⟩
-  rw [← map_generalLinearGroupMap_unitriangularSubgroup b IsLocalRing.residue_surjective] at hx
+  rw [← map_generalLinearGroupMap_unitriangularSubgroup b hq] at hx
   obtain ⟨y, hy, rfl⟩ := hx
-  have hyH : GeneralLinearGroup.map O.subtype y ∈ H := hO ⟨y, hy, rfl⟩
-  have hyN : (⟨_, hyH⟩ : H) ∈ (unitriangularSubgroup b F).subgroupOf H :=
+  have hyH : GeneralLinearGroup.map f y ∈ H := hH ⟨y, hy, rfl⟩
+  have hyN : (⟨_, hyH⟩ : H) ∈ (unitriangularSubgroup b S).subgroupOf H :=
     Subgroup.mem_subgroupOf.mpr ((mem_unitriangularSubgroup b).mpr
-      (((mem_unitriangularSubgroup b).mp hy).map O.subtype))
+      (((mem_unitriangularSubgroup b).mp hy).map f))
   have h := Coinvariants.sub_mem_ker
-    (ρ := σ.comp ((unitriangularSubgroup b F).subgroupOf H).subtype) ⟨_, hyN⟩ v
+    (ρ := σ.comp ((unitriangularSubgroup b S).subgroupOf H).subtype) ⟨_, hyN⟩ v
   simpa [hσ] using h
 
 end Representation
