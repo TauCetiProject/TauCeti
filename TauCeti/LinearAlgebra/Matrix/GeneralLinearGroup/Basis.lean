@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
@@ -32,6 +33,8 @@ It also describes bases of `ι → k` as translates of the standard basis by inv
 ## Main statements
 
 * `LinearEquiv.toMatrixGL_trans`: the matrix of a composite is the product of the matrices.
+* `LinearEquiv.symm_apply_eq_sum_inv_toMatrix_mulVec_smul`: in two finite bases over a
+  commutative ring, the inverse equivalence is reconstructed from the inverse representing matrix.
 * `LinearMap.coe_unitsMap_toMatrixAlgEquiv`: the invertible matrix of an invertible endomorphism.
 * `Matrix.GeneralLinearGroup.coe_smul_basisFun`: the translate of the standard basis by an
   invertible matrix consists of the columns of the matrix, and
@@ -325,6 +328,19 @@ theorem toMatrixGL_eq_toGL (b : Module.Basis ι k V) (e : V ≃ₗ[k] V) : e.toM
   Units.ext (by rw [coe_toMatrixGL, Module.Basis.coe_toGL])
 
 end Ring
+
+
+/-- Applying the inverse equivalence in two bases is matrix inversion followed by reconstruction
+in the domain basis. -/
+theorem symm_apply_eq_sum_inv_toMatrix_mulVec_smul {R V W ι : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+    [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R V) (c : Module.Basis ι R W)
+    (e : V ≃ₗ[R] W) (w : W) :
+    e.symm w =
+      ∑ k, ((LinearMap.toMatrix b c e.toLinearMap)⁻¹).mulVec (c.repr w) k • b k := by
+  rw [← coe_toMatrixGL, ← Matrix.coe_units_inv, inv_toMatrixGL, coe_toMatrixGL,
+    LinearMap.sum_toMatrix_mulVec_smul]
+  simpa only [LinearEquiv.coe_toLinearMap] using congrArg e.symm (c.sum_repr w).symm
 
 end LinearEquiv
 

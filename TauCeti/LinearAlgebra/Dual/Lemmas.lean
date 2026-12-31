@@ -118,7 +118,8 @@ space contains such a family, which gives coordinates on the space.
   has codimension at most two in `W`, three functionals vanishing on `U` cannot each vanish on its
   own one of three vectors of `W` and be negative on the other two.
 * `Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot`: on a finite-dimensional space, a family
-  of functionals with no common zero but `0` contains `finrank K V` members that form coordinates.
+  of functionals with no common zero but `0` contains `finrank K V` distinctly indexed members
+  that form coordinates.
 * `Module.Dual.exists_finset_forall_eq_of_separating_ker`: if a family of functionals separates
   the finite-dimensional kernel of a linear map `P`, then finitely many of them separate all
   vectors together with `P`, over a division ring and with no cardinality assumption on the family.
@@ -829,17 +830,20 @@ namespace Module.Dual
 variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 /-- **Coordinates from separating functionals.** On a finite-dimensional space, a family of
-functionals with no common zero but `0` contains `finrank K V` members that assemble into a
-linear isomorphism `V ≃ K^(finrank K V)`. -/
+functionals with no common zero but `0` contains `finrank K V` distinctly indexed members that
+assemble into a linear isomorphism `V ≃ K^(finrank K V)`. -/
 theorem exists_bijective_pi_of_iInf_ker_eq_bot [FiniteDimensional K V] (L : ι → Dual K V)
     (h : ⨅ i, LinearMap.ker (L i) = ⊥) :
-    ∃ c : Fin (finrank K V) → ι, Function.Bijective (LinearMap.pi (L ∘ c)) := by
+    ∃ c : Fin (finrank K V) → ι,
+      Function.Injective c ∧ Function.Bijective (LinearMap.pi (L ∘ c)) := by
   have hspan : Submodule.span K (Set.range L) = ⊤ := Submodule.eq_top_iff'.mpr fun f ↦
     FiniteDimensional.mem_span_of_iInf_ker_le_ker (by simp [h])
   obtain ⟨κ, a, -, hspan', hli⟩ := exists_linearIndependent' K L
   rw [hspan] at hspan'
   let e : κ ≃ Fin (finrank K V) := (Basis.mk hli hspan'.ge).indexEquiv (finBasis K V).dualBasis
-  refine ⟨a ∘ e.symm, ?_⟩
+  refine ⟨a ∘ e.symm, ?_, ?_⟩
+  · intro i j hij
+    exact (hli.comp _ e.symm.injective).injective (congrArg L hij)
   have hinj : Function.Injective (LinearMap.pi (L ∘ a ∘ e.symm)) :=
     (injective_iff_map_eq_zero _).mpr fun x hx ↦
       (hli.comp _ e.symm.injective).eq_zero_of_forall_apply_eq_zero (by simp) fun i ↦

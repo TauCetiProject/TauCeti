@@ -97,7 +97,7 @@ theorem energyNorm_apply_smul (hF : IsVectorWeakForm k ρ F) {γ : SL(2, ℤ)}
 /-- Let `η` be a real exponent. A weak form whose coefficients at the exponents `η_j + n ≤ 0` all
 vanish tends to zero at `i∞`. -/
 theorem tendsto_zero_of_gaugeCoeff_eq_zero (hF : IsVectorWeakForm k ρ F) (hη : IsExponent ρ η)
-    (him : ∀ j, (η j).im = 0) (h0 : ∀ j (n : ℤ), n + (η j).re ≤ 0 → gaugeCoeff η F j n = 0) :
+    (him : ∀ j, (η j).im = 0) (h0 : ∀ j (n : ℤ), n + (η j).re ≤ 0 → gaugeCoeff 1 η F j n = 0) :
     Tendsto F atImInfty (𝓝 0) := by
   refine tendsto_pi_nhds.2 fun j ↦ ?_
   have hre : ((η j).re : ℂ) = η j := Complex.ext (by simp) (by simp [him j])
@@ -112,7 +112,7 @@ and let `k ≤ 0`. A weak form of weight `k` for `ρ` whose coefficients at the 
 `η_j + n ≤ 0` all vanish is zero. -/
 theorem eq_zero_of_gaugeCoeff_eq_zero (hF : IsVectorWeakForm k ρ F) (hk : k ≤ 0)
     (hη : IsExponent ρ η) (hH : H.PosDef) (hρ : ∀ γ, (ρ γ : Matrix ι ι ℂ)ᴴ * H * ρ γ = H)
-    (h0 : ∀ j (n : ℤ), n + (η j).re ≤ 0 → gaugeCoeff η F j n = 0) : F = 0 := by
+    (h0 : ∀ j (n : ℤ), n + (η j).re ≤ 0 → gaugeCoeff 1 η F j n = 0) : F = 0 := by
   -- The linear map `L` is an isometry from the norm of `H` to the Euclidean norm.
   let L : (ι → ℂ) →L[ℂ] EuclideanSpace ℂ ι := LinearMap.toContinuousLinearMap <|
     (WithLp.linearEquiv 2 ℂ (ι → ℂ)).symm.toLinearMap ∘ₗ (CFC.sqrt H).mulVecLin
@@ -139,7 +139,7 @@ and let `k ≤ 0`. Two weak forms of weight `k` for `ρ` with the same coefficie
 theorem IsVectorWeakForm.eq_of_gaugeCoeff_eq (hF : IsVectorWeakForm k ρ F)
     (hG : IsVectorWeakForm k ρ G) (hk : k ≤ 0) (hη : IsExponent ρ η) (hH : H.PosDef)
     (hρ : ∀ γ, (ρ γ : Matrix ι ι ℂ)ᴴ * H * ρ γ = H)
-    (h : ∀ j (n : ℤ), n + (η j).re ≤ 0 → gaugeCoeff η F j n = gaugeCoeff η G j n) : F = G := by
+    (h : ∀ j (n : ℤ), n + (η j).re ≤ 0 → gaugeCoeff 1 η F j n = gaugeCoeff 1 η G j n) : F = G := by
   rw [← mem_vectorWeakForms_iff] at hF hG
   refine sub_eq_zero.1 (IsVectorWeakForm.eq_zero_of_gaugeCoeff_eq_zero
     (mem_vectorWeakForms_iff.1 (sub_mem hF hG)) hk hη hH hρ fun j n hn ↦ ?_)
@@ -200,7 +200,7 @@ def nonposExponentKey (k : ℤ) (ρ : SL(2, ℤ) →* GL ι ℂ) (η : ι → �
 @[simp]
 theorem nonposExponentKey_apply (hη : IsExponent ρ η) (n₀ : ι → ℤ) (F : vectorWeakForms k ρ)
     (x : nonposExponentIndices η n₀) :
-    nonposExponentKey k ρ η hη n₀ F x = gaugeCoeff η F x.val.fst x.val.snd := by
+    nonposExponentKey k ρ η hη n₀ F x = gaugeCoeff 1 η F x.val.fst x.val.snd := by
   rw [nonposExponentKey, LinearMap.pi_apply, gaugeCoeffLinearMap_apply]
 
 /-- **The key of nonpositive exponents is injective.** Let `ρ` preserve a positive definite
@@ -209,7 +209,7 @@ gauge `η` vanish below the indices `n₀ j`, a form is determined by its coeffi
 many exponents `η_j + n ≤ 0` with `n₀ j ≤ n`. -/
 theorem injOn_nonposExponentKey (hk : k ≤ 0) (hη : IsExponent ρ η) (hH : H.PosDef)
     (hρ : ∀ γ, (ρ γ : Matrix ι ι ℂ)ᴴ * H * ρ γ = H) (n₀ : ι → ℤ) :
-    Set.InjOn (nonposExponentKey k ρ η hη n₀) {F | ∀ j, ∀ n < n₀ j, gaugeCoeff η F j n = 0} := by
+    Set.InjOn (nonposExponentKey k ρ η hη n₀) {F | ∀ j, ∀ n < n₀ j, gaugeCoeff 1 η F j n = 0} := by
   refine fun F hF G hG h ↦ Subtype.ext <|
     IsVectorWeakForm.eq_of_gaugeCoeff_eq (mem_vectorWeakForms_iff.1 F.property)
       (mem_vectorWeakForms_iff.1 G.property) hk hη hH hρ fun j n hn ↦ ?_

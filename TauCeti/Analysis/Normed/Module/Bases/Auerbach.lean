@@ -110,7 +110,7 @@ private lemma exists_evalMatrix_det_ne_zero [FiniteDimensional K U] (ℓ : 𝒜 
     ∃ f : Fin (Module.finrank K U) → 𝒜, (evalMatrix ℓ (Module.finBasis K U) f).det ≠ 0 := by
   have hker : ⨅ a : 𝒜, LinearMap.ker (ℓ a) = ⊥ :=
     eq_bot_iff.2 fun v hv => hsep v fun a => (Submodule.mem_iInf _).1 hv a
-  obtain ⟨f, hf⟩ := Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot ℓ hker
+  obtain ⟨f, -, hf⟩ := Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot ℓ hker
   have hunit := LinearEquiv.isUnit_det (LinearEquiv.ofBijective (LinearMap.pi (ℓ ∘ f)) hf)
     (Module.finBasis K U) (Pi.basisFun K (Fin (Module.finrank K U)))
   have hmat : LinearMap.toMatrix (Module.finBasis K U) (Pi.basisFun K (Fin (Module.finrank K U)))

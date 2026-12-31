@@ -47,6 +47,10 @@ If the multiplier `exp (2πi s)` is the `t`-th power of `exp (2πi r)`, then
 * `exponentGauge_mul` gauges products at the sum of the exponents; the corresponding
   Laurent order laws add cusp orders under meromorphy hypotheses.
 
+* `gaugeComponent` and `gaugeCoeff` evaluate the gauged components of a
+  vector-valued function and their Laurent coefficients at arbitrary width. Their linear-map,
+  integral-shift, and constant-coefficient laws live here at the same general width.
+
 ## References
 
 * Terry Gannon, *The theory of vector-valued modular forms for the modular group*,
@@ -448,5 +452,112 @@ theorem orderTop_laurentQExpansion_exponentGauge_mul_left
     (laurentQExpansion h (exponentGauge h r (g * f))).orderTop =
       (laurentQExpansion h g).orderTop + (laurentQExpansion h (exponentGauge h r f)).orderTop := by
   rw [exponentGauge_mul_left, laurentQExpansion_mul hg hf, HahnSeries.orderTop_mul]
+
+
+/-! ### Laurent coefficients of gauged vector components -/
+
+variable {ι : Type*}
+
+/-- The component of a vector-valued function after applying its exponent gauge at width `h`. -/
+noncomputable def gaugeComponent (h : ℝ) (η : ι → ℂ) (F : ℍ → ι → ℂ)
+    (j : ι) : ℍ → ℂ :=
+  exponentGauge h (η j) fun τ ↦ F τ j
+
+/-- The gauged component is the scalar exponent gauge applied to the component function. -/
+theorem gaugeComponent_def (h : ℝ) (η : ι → ℂ) (F : ℍ → ι → ℂ) (j : ι) :
+    gaugeComponent h η F j = exponentGauge h (η j) (fun τ ↦ F τ j) :=
+  (rfl)
+
+@[simp]
+theorem gaugeComponent_apply (h : ℝ) (η : ι → ℂ) (F : ℍ → ι → ℂ) (j : ι) (τ : ℍ) :
+    gaugeComponent h η F j τ = Complex.exp (-(2 * π * I * η j * τ / h)) * F τ j := by
+  rw [gaugeComponent_def, exponentGauge_apply]
+
+@[simp]
+theorem gaugeComponent_zero (h : ℝ) (η : ι → ℂ) (j : ι) :
+    gaugeComponent h η 0 j = 0 :=
+  exponentGauge_zero h (η j)
+
+@[simp]
+theorem gaugeComponent_add (h : ℝ) (η : ι → ℂ) (F G : ℍ → ι → ℂ) (j : ι) :
+    gaugeComponent h η (F + G) j =
+      gaugeComponent h η F j + gaugeComponent h η G j :=
+  exponentGauge_add h (η j) _ _
+
+@[simp]
+theorem gaugeComponent_smul (h : ℝ) (η : ι → ℂ) (c : ℂ) (F : ℍ → ι → ℂ) (j : ι) :
+    gaugeComponent h η (c • F) j = c • gaugeComponent h η F j :=
+  exponentGauge_smul h (η j) c _
+
+/-- Taking the gauged `j`-th component at width `h`, as a linear map. -/
+noncomputable def gaugeComponentLinearMap (h : ℝ) (η : ι → ℂ) (j : ι) :
+    (ℍ → ι → ℂ) →ₗ[ℂ] (ℍ → ℂ) where
+  toFun F := gaugeComponent h η F j
+  map_add' F G := gaugeComponent_add h η F G j
+  map_smul' c F := gaugeComponent_smul h η c F j
+
+@[simp]
+theorem gaugeComponentLinearMap_apply (h : ℝ) (η : ι → ℂ) (j : ι) (F : ℍ → ι → ℂ) :
+    gaugeComponentLinearMap h η j F = gaugeComponent h η F j :=
+  (rfl)
+
+/-- Shifting every component exponent by an integer is a further integral gauge. -/
+theorem gaugeComponent_add_intCast (h : ℝ) (η : ι → ℂ) (m : ι → ℤ)
+    (F : ℍ → ι → ℂ) (j : ι) :
+    gaugeComponent h (η + fun i ↦ (m i : ℂ)) F j =
+      exponentGauge h (m j) (gaugeComponent h η F j) := by
+  rw [gaugeComponent_def, gaugeComponent_def, exponentGauge_exponentGauge, Pi.add_apply,
+    add_comm]
+
+/-- The Laurent coefficient of degree `n` of the gauged component at width `h`. -/
+noncomputable def gaugeCoeff (h : ℝ) (η : ι → ℂ) (F : ℍ → ι → ℂ)
+    (j : ι) (n : ℤ) : ℂ :=
+  (laurentQExpansion h (gaugeComponent h η F j)).coeff n
+
+/-- Evaluation of a gauged coefficient in its Laurent series. -/
+theorem gaugeCoeff_def (h : ℝ) (η : ι → ℂ) (F : ℍ → ι → ℂ) (j : ι) (n : ℤ) :
+    gaugeCoeff h η F j n = (laurentQExpansion h (gaugeComponent h η F j)).coeff n :=
+  (rfl)
+
+@[simp]
+theorem gaugeCoeff_zero (h : ℝ) (η : ι → ℂ) (j : ι) (n : ℤ) :
+    gaugeCoeff h η 0 j n = 0 := by
+  rw [gaugeCoeff_def, gaugeComponent_zero, laurentQExpansion_zero,
+    HahnSeries.coeff_zero]
+
+/-- Gauged Laurent coefficients are additive when both component germs are meromorphic. -/
+theorem gaugeCoeff_add {h : ℝ} {η : ι → ℂ} {F G : ℍ → ι → ℂ} {j : ι}
+    (hF : MeromorphicAt (cuspFunction h (gaugeComponent h η F j)) 0)
+    (hG : MeromorphicAt (cuspFunction h (gaugeComponent h η G j)) 0) (n : ℤ) :
+    gaugeCoeff h η (F + G) j n =
+      gaugeCoeff h η F j n + gaugeCoeff h η G j n := by
+  simp only [gaugeCoeff_def, gaugeComponent_add, laurentQExpansion_add hF hG,
+    HahnSeries.coeff_add]
+
+/-- Gauged Laurent coefficients are homogeneous when the component germ is meromorphic. -/
+theorem gaugeCoeff_smul {h : ℝ} {η : ι → ℂ} {F : ℍ → ι → ℂ} {j : ι}
+    (hF : MeromorphicAt (cuspFunction h (gaugeComponent h η F j)) 0)
+    (c : ℂ) (n : ℤ) :
+    gaugeCoeff h η (c • F) j n = c * gaugeCoeff h η F j n := by
+  simp only [gaugeCoeff_def, gaugeComponent_smul, laurentQExpansion_smul hF,
+    HahnSeries.coeff_smul, smul_eq_mul]
+
+/-- **Integral gauge shifts.** At positive width `h`, shifting the exponent by an integral vector
+`m` reindexes the coefficients: degree `n` in the shifted gauge is degree `n + m j` in the
+original gauge. -/
+theorem gaugeCoeff_add_intCast {h : ℝ} (hh : 0 < h) {η : ι → ℂ} {F : ℍ → ι → ℂ} {j : ι}
+    (hF : MeromorphicAt (cuspFunction h (gaugeComponent h η F j)) 0)
+    (m : ι → ℤ) (n : ℤ) :
+    gaugeCoeff h (η + fun i ↦ (m i : ℂ)) F j n = gaugeCoeff h η F j (n + m j) := by
+  rw [gaugeCoeff_def, gaugeComponent_add_intCast,
+    laurentQExpansion_coeff_exponentGauge_intCast hh hF, gaugeCoeff_def]
+
+/-- In the width-`h` gauge `0`, the coefficients of a constant function are its value in degree
+zero and `0` elsewhere. -/
+theorem gaugeCoeff_zero_const (h : ℝ) (v : ι → ℂ) (j : ι) (n : ℤ) :
+    gaugeCoeff h 0 (fun _ ↦ v) j n = if n = 0 then v j else 0 := by
+  rw [gaugeCoeff_def, gaugeComponent_def, Pi.zero_apply, exponentGauge_zero_exponent,
+    laurentQExpansion_const, HahnSeries.C_apply, HahnSeries.coeff_single]
+  split_ifs <;> rfl
 
 end TauCeti.UpperHalfPlane

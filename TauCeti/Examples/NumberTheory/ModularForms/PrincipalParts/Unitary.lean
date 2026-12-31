@@ -44,7 +44,8 @@ example : finrank ℂ (gaugeHolomorphicForms 0 (1 : SL(2, ℤ) →* GL ι ℂ) 0
   let c : (ι → ℂ) →ₗ[ℂ]
       gaugeHolomorphicForms 0 (1 : SL(2, ℤ) →* GL ι ℂ) 0 isExponent_one_zero :=
     { toFun := fun v ↦ ⟨fun _ ↦ v, (mem_gaugeHolomorphicForms_iff _).2
-        ⟨isVectorWeakForm_const (by simp), fun j n hn ↦ by simp [gaugeCoeff_zero_const, hn.ne]⟩⟩
+        ⟨isVectorWeakForm_const (by simp), fun j n hn ↦ by
+          simp [TauCeti.UpperHalfPlane.gaugeCoeff_zero_const, hn.ne]⟩⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hc : Function.Injective c := fun v w h ↦ congrFun (congrArg Subtype.val h) .I
