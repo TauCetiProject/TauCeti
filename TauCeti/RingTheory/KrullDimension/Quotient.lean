@@ -13,6 +13,7 @@ public import TauCeti.Topology.KrullDimension.Local
 public import TauCeti.Topology.PureDimension
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+import Mathlib.RingTheory.KrullDimension.Regular
 import TauCeti.RingTheory.Catenary
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Ideal.LiesOver
@@ -41,7 +42,7 @@ minimal prime below it. For `q = (r)` with `r` a non-zero-divisor, this is the h
 Mathlib's `ringKrullDim_quotient_succ_le_of_nonZeroDivisor`, and the lower-bound step of height
 counts by induction on the number of variables. In a noetherian ring Krull's principal ideal
 theorem gives the reverse inequality, so the height drops by exactly one. In the same way, in a
-noetherian local ring, adding an element of the maximal ideal to an ideal lowers the dimension of
+noetherian ring, adding an element of the Jacobson radical of an ideal to it lowers the dimension of
 the quotient by at most one.
 
 In a noetherian Jacobson ring the drop characterizes such ideals: if `I` lies in a minimal prime
@@ -98,8 +99,8 @@ many.
   `q`, `ringKrullDim (R ⧸ q) + 1 ≤ ringKrullDim (R ⧸ p)`.
 * `TauCeti.ringKrullDim_quotient_add_one_le_of_ne_bot`: in a domain, quotienting by a nonzero
   ideal lowers the dimension by at least one.
-* `TauCeti.ringKrullDim_quotient_le_ringKrullDim_quotient_sup_add_one`: in a noetherian local
-  ring, adding an element of the maximal ideal to an ideal `q` lowers `dim (R ⧸ q)` by at most one.
+* `Ideal.ringKrullDim_quotient_le_ringKrullDim_quotient_sup_add_one`: in a noetherian ring, adding
+  an element of the Jacobson radical of an ideal `q` to `q` lowers `dim (R ⧸ q)` by at most one.
 * `Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le`: a prime `p ⊇ I` of finite
   dimension at least that of every prime between `I` and `p` is a minimal prime of `I`.
 * `Ideal.height_comap_map_quotientMk_of_surjective`: contracting both ideals along a
@@ -285,26 +286,6 @@ theorem ringKrullDim_quotient_add_one_le_of_ne_bot [IsDomain R] {I : Ideal R} (h
   have h := ringKrullDim_quotient_add_one_le_of_lt (bot_lt_iff_ne_bot.mpr hI)
   rwa [ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot R)] at h
 
-/-- **Krull's principal ideal theorem modulo an ideal.** In a Noetherian local ring, adding an
-element `x` of the maximal ideal to an ideal `q` lowers the dimension of the quotient by at most
-one: `dim (R ⧸ q) ≤ dim (R ⧸ (q ⊔ (x))) + 1`. -/
-theorem ringKrullDim_quotient_le_ringKrullDim_quotient_sup_add_one [IsNoetherianRing R]
-    [IsLocalRing R] (q : Ideal R) {x : R} (hx : x ∈ IsLocalRing.maximalIdeal R) :
-    ringKrullDim (R ⧸ q) ≤ ringKrullDim (R ⧸ q ⊔ Ideal.span {x}) + 1 := by
-  rcases eq_or_ne q ⊤ with rfl | hq
-  · simp [ringKrullDim_eq_bot_of_subsingleton]
-  have : Nontrivial (R ⧸ q) := Ideal.Quotient.nontrivial_iff.mpr hq
-  have : IsLocalRing (R ⧸ q) :=
-    .of_surjective' (Ideal.Quotient.mk q) Ideal.Quotient.mk_surjective
-  have : IsLocalHom (Ideal.Quotient.mk q) := isLocalHom_of_le_jacobson
-    ((IsLocalRing.le_maximalIdeal hq).trans (IsLocalRing.ringJacobson_eq_maximalIdeal R).ge)
-  have hx' : Ideal.Quotient.mk q x ∈ IsLocalRing.maximalIdeal (R ⧸ q) := fun h ↦
-    hx (isUnit_of_map_unit (Ideal.Quotient.mk q) x h)
-  have h := Ideal.height_le_ringKrullDim_quotient_add_one hx'
-  rwa [IsLocalRing.maximalIdeal_height_eq_ringKrullDim, ← Set.image_singleton,
-    ← Ideal.map_span,
-    ringKrullDim_eq_of_ringEquiv (DoubleQuot.quotQuotEquivQuotSup q (Ideal.span {x}))] at h
-
 /-- In a local ring, a closed subset `V(J)` of `Spec R` of dimension less than one lies in the
 closed point: a prime of `V(J)` strictly below the maximal ideal would start a chain of length one
 in `V(J)`. -/
@@ -326,6 +307,21 @@ end TauCeti
 namespace Ideal
 
 variable {R : Type*} [CommRing R]
+
+/-- **Krull's principal ideal theorem modulo an ideal.** In a Noetherian ring, adding an element
+`x` of the Jacobson radical of an ideal `q` to `q` lowers the dimension of the quotient by at most
+one: `dim (R ⧸ q) ≤ dim (R ⧸ (q ⊔ (x))) + 1`. -/
+theorem ringKrullDim_quotient_le_ringKrullDim_quotient_sup_add_one [IsNoetherianRing R]
+    (q : Ideal R) {x : R} (hx : x ∈ q.jacobson) :
+    ringKrullDim (R ⧸ q) ≤ ringKrullDim (R ⧸ q ⊔ span {x}) + 1 := by
+  have hx' : Quotient.mk q x ∈ (⊥ : Ideal (R ⧸ q)).jacobson := by
+    rw [← map_quotient_self q, ← map_jacobson_of_surjective Quotient.mk_surjective (by simp)]
+    exact mem_map_of_mem _ hx
+  have h := Module.supportDim_le_supportDim_quotSMulTop_succ_of_mem_jacobson (M := R ⧸ q)
+    ((Module.annihilator _ _).ringJacobson_le_jacobson (by simpa using hx'))
+  rwa [Module.supportDim_self_eq_ringKrullDim, Module.supportDim_quotient_eq_ringKrullDim,
+    ← Submodule.ideal_span_singleton_smul, smul_eq_mul, mul_top, ← Set.image_singleton, ← map_span,
+    ringKrullDim_eq_of_ringEquiv (DoubleQuot.quotQuotEquivQuotSup q (span {x}))] at h
 
 /-- A prime ideal `p ⊇ I` whose finite dimension is at least that of every prime `q` with
 `I ≤ q ≤ p` is a minimal prime of `I`: a prime `q ⊊ p` would have larger dimension. -/

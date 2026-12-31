@@ -39,7 +39,7 @@ The proof descends one dimension at a time. Given a prime `q` of dimension `n + 
 over the ideals `q ⊔ Iᵢ`. By countable prime avoidance (`Ideal.subset_union_prime_countable`) some
 `x` in the maximal ideal lies outside `q` and all of them. Krull's principal ideal theorem, in the
 form `dim (R ⧸ q) ≤ dim (R ⧸ (q ⊔ (x))) + 1`
-(`TauCeti.ringKrullDim_quotient_le_ringKrullDim_quotient_sup_add_one`), gives a prime of dimension
+(`Ideal.ringKrullDim_quotient_le_ringKrullDim_quotient_sup_add_one`), gives a prime of dimension
 `n` above `q ⊔ (x)`, and it contains no `Iᵢ`.
 
 ## References
@@ -101,7 +101,8 @@ private lemma exists_le_and_ringKrullDim_quotient_eq_and_forall_not_le_of_isPrim
   simp only [Set.mem_iUnion, Set.mem_insert_iff, exists_prop, not_exists, not_and,
     SetLike.mem_coe] at hx
   -- A prime of dimension `e + k` above `q + (x)` contains no member of `s`.
-  have hdim := TauCeti.ringKrullDim_quotient_le_ringKrullDim_quotient_sup_add_one q hxm
+  have hdim := q.ringKrullDim_quotient_le_ringKrullDim_quotient_sup_add_one
+    (maximalIdeal_le_jacobson q hxm)
   rw [hqd] at hdim
   obtain ⟨Q, hqxQ, hQd⟩ := exists_le_and_ringKrullDim_quotient_eq (n := e + k)
     (ENat.WithBot.add_le_add_one_right_iff.mp (by simpa [add_assoc] using hdim))
