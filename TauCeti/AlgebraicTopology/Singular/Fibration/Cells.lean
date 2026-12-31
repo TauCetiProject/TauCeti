@@ -210,6 +210,42 @@ lemma coe_preimageSkeletonPairMap_fst_apply (hfg : f ≫ p' = p ≫ g)
   (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)).trans
     (f.coe_preimageMapOver_apply hfg (hg (n + 1)) x)
 
+/-- The subspace component also restricts the map of total spaces. -/
+@[simp]
+lemma coe_preimageSkeletonPairMap_snd_apply (hfg : f ≫ p' = p ≫ g)
+    (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) (n : ℕ)
+    (x : (preimageSkeletonPair p C n).snd) :
+    (TopPair.Hom.snd (preimageSkeletonPairMap C C' hfg hg n) x).val = f x.val :=
+  (TopPair.ofInclusionMap_snd_apply _ _ x).trans
+    (f.coe_preimageMapOver_apply hfg (hg (n + 1)) _)
+
+/-- The identity square induces the identity on each skeletal pair. -/
+@[simp]
+lemma preimageSkeletonPairMap_id (h : 𝟙 E ≫ p = p ≫ 𝟙 B)
+    (hg : ∀ i : ℕ, MapsTo (𝟙 B) (skeletonLT C i) (skeletonLT C i)) (n : ℕ) :
+    preimageSkeletonPairMap C C h hg n = 𝟙 (preimageSkeletonPair p C n) := by
+  apply TopPair.hom_ext_of_fst
+  ext x
+  exact Subtype.ext (coe_preimageSkeletonPairMap_fst_apply h hg n x)
+
+/-- Pasting two cellular squares composes the maps on their skeletal pairs. -/
+@[reassoc]
+lemma preimageSkeletonPairMap_comp {E'' B'' : _root_.TopCat.{u}} [T2Space B'']
+    {C'' D'' : Set B''} [RelCWComplex C'' D''] {p'' : E'' ⟶ B''}
+    {f' : E' ⟶ E''} {g' : B' ⟶ B''} (hfg : f ≫ p' = p ≫ g)
+    (hg : ∀ i : ℕ, MapsTo g (skeletonLT C i) (skeletonLT C' i))
+    (hfg' : f' ≫ p'' = p' ≫ g')
+    (hg' : ∀ i : ℕ, MapsTo g' (skeletonLT C' i) (skeletonLT C'' i)) (n : ℕ) :
+    preimageSkeletonPairMap C C' hfg hg n ≫ preimageSkeletonPairMap C' C'' hfg' hg' n =
+      preimageSkeletonPairMap C C'' (f := f ≫ f') (g := g ≫ g') (p := p) (p' := p'')
+        (by rw [Category.assoc, hfg', ← Category.assoc, hfg, Category.assoc])
+        (fun i ↦ (hg' i).comp (hg i)) n := by
+  apply TopPair.hom_ext_of_fst
+  ext x
+  apply Subtype.ext
+  rw [TopPair.Hom.fst_comp, TopCat.comp_app, coe_preimageSkeletonPairMap_fst_apply,
+    coe_preimageSkeletonPairMap_fst_apply, coe_preimageSkeletonPairMap_fst_apply, TopCat.comp_app]
+
 /-- Over the identity of the base, the map of skeletal pairs is the restriction of `f`. -/
 lemma preimageSkeletonPairMap_eq_preimagePairMap {E₁ : _root_.TopCat.{u}} {p₁ : E₁ ⟶ B}
     {f : E ⟶ E₁} (hf : f ≫ p₁ = p) (hfg : f ≫ p₁ = p ≫ 𝟙 B)

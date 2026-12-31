@@ -219,10 +219,13 @@ theorem serreFiberEvaluationFirstPageXIso_inv_naturality (sq : CommSq f p p' g)
   rw [serreFiberEvaluationFirstPageXIso_inv, serreFiberEvaluationFirstPageXIso_inv,
     ← serreFiberEvaluationMap_naturality_assoc C C' hp hp' M sq hgC hcell n]
   simp only [Category.assoc]
-  exact _ ≫= eqToHom_comp_inv_comp_eq _ _ _ _
+  have naturality :=
     (serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom R R M sq.w
-      (hcell.mapsTo_skeletonLT hgC) n n st.1 st.2 (st.1 - 1) (by lia)
-      (sub_add_cancel _ 1) (by rw [hs, ht, add_zero]))
+      (hcell.mapsTo_skeletonLT hgC) n n st hs (by rw [hs, ht, add_zero]))
+  rw [serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
+    serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
+    Category.assoc] at naturality
+  exact _ ≫= eqToHom_comp_inv_comp_eq _ _ _ _ naturality
 
 /-- **The row `t = 0` of the second page is natural in maps of fibrations.** Let `f` be a map from a
 Serre fibration `p` to a Serre fibration `p'` over `g : B ⟶ B'`, where `g` restricts to a cellular
@@ -366,10 +369,14 @@ theorem serreFiberEvaluationFirstPageXIso_inv_coefficient_naturality (ψ : M ⟶
   rw [serreFiberEvaluationFirstPageXIso_inv, serreFiberEvaluationFirstPageXIso_inv,
     ← serreFiberEvaluationMap_coefficient_naturality_assoc C hp ψ n]
   simp only [Category.assoc]
-  exact _ ≫= eqToHom_comp_inv_comp_eq _ _ _ _
+  have naturality :=
     (serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom
-      (C := C) (p := p) R R ψ n n st.1 st.2 (st.1 - 1) (by lia) (sub_add_cancel _ 1)
+      (C := C) (p := p) R R ψ n n st hs
       (by rw [hs, ht, add_zero]))
+  rw [serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
+    serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
+    Category.assoc] at naturality
+  exact _ ≫= eqToHom_comp_inv_comp_eq _ _ _ _ naturality
 
 /-- **The row `t = 0` of the second page is natural in the coefficients.** For a Serre fibration
 `p`, a relative CW complex `C ⊆ B` and a linear map `ψ : M ⟶ M'`, the identifications of `E₂^{n,0}`

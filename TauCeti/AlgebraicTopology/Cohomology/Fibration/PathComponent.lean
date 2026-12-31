@@ -116,9 +116,8 @@ private lemma subcomplexMap_comp_firstPageCellProj (S : Subcomplex C) (n m : ℕ
   have hg (i : ℕ) : MapsTo (𝟙 B) (skeletonLT (S : Set B) i) (skeletonLT C i) :=
     fun _ hx ↦ skeletonLT_subcomplex_subset S i hx
   have h₁ := serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom R k M hfg hg
-    n m st.1 st.2 (st.1 - 1) (by lia) (sub_add_cancel _ 1) hm
-  simp only [firstPageCellProj,
-    serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom, Category.assoc]
+    n m st hs hm
+  simp only [firstPageCellProj, Category.assoc]
   rw [reassoc_of% h₁, ← TopPair.singularCohomologyMap_comp,
     cellDiskPullbackPairMap_comp_preimageSkeletonPairMap,
     TopPair.singularCohomologyMap_comp]

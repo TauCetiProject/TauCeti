@@ -103,11 +103,8 @@ lemma serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom_comp_toFib
       ((coe_fiberToPreimageSkeletonZero_apply (hg (0 + 1) hb) _).trans
         (sq.fiberMap_apply_coe b e)).symm
   have h := serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom_assoc
-    R k M sq.w hg 0 q st.1 st.2 (st.1 - 1) (by lia) (by lia) (by lia)
+    R k M sq.w hg 0 q st (by lia) (by lia)
     (preimageSkeletonZeroCohomologyToFiber p C R k M q hb)
-  rw [serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
-    serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom]
-  simp only [Category.assoc]
   refine h.trans ?_
   rw [preimageSkeletonZeroCohomologyToFiber_def, preimageSkeletonZeroCohomologyToFiber_def,
     ← TopPair.singularCohomologyπ_naturality_assoc, ← _root_.TopCat.singularCohomologyMap_comp, hι,
@@ -136,11 +133,8 @@ lemma serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom
         preimageSkeletonZeroCohomologyToFiber p C R k M q hb ≫
         (p.fiber b).singularCohomologyValueMap k ψ q := by
   have h := serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom_assoc
-    (C := C) (p := p) R k ψ 0 q st.1 st.2 (st.1 - 1) (by lia) (by lia) (by lia)
+    (C := C) (p := p) R k ψ 0 q st (by lia) (by lia)
     (preimageSkeletonZeroCohomologyToFiber p C R k M' q hb)
-  rw [serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
-    serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom]
-  simp only [Category.assoc]
   refine h.trans ?_
   rw [preimageSkeletonZeroCohomologyToFiber_def, preimageSkeletonZeroCohomologyToFiber_def,
     Category.assoc, _root_.TopCat.singularCohomologyValueMap_naturality,
