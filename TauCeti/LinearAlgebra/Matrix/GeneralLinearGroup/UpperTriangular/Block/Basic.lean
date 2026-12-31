@@ -192,6 +192,22 @@ theorem diagBlocks_apply (g : blockTriangularGroup R b) (a : α) :
     diagBlocks R b g a = diagBlock b a g := by
   simp [diagBlocks]
 
+/-- The diagonal blocks of the Levi projection of a block triangular matrix are its diagonal
+blocks. -/
+@[simp]
+theorem leviDiagBlock_leviProjection (p : blockTriangularGroup R b) (a : α) :
+    leviDiagBlock (leviProjection b R p).property a = diagBlock b a p := by
+  ext i j
+  simp [i.property, j.property]
+
+/-- The product of the diagonal blocks is the Levi projection, followed by the isomorphism from the
+Levi subgroup to the product of its blocks. -/
+@[simp]
+theorem _root_.TauCeti.leviSubgroupMulEquiv_leviProjection (p : blockTriangularGroup R b) :
+    leviSubgroupMulEquiv R b (leviProjection b R p) = diagBlocks R b p := by
+  ext1 a
+  rw [leviSubgroupMulEquiv_apply, leviDiagBlock_leviProjection, diagBlocks_apply]
+
 variable (R b) in
 /-- The block diagonal embedding of the Levi factor `∏ₐ GL {i // b i = a} R` in the parabolic
 subgroup, a section of `diagBlocks`: the inverse of `TauCeti.leviSubgroupMulEquiv`, followed by the
@@ -199,6 +215,14 @@ inclusion of the Levi subgroup. -/
 noncomputable def blockDiagonalHom : ((a : α) → GL {i // b i = a} R) →* blockTriangularGroup R b :=
   (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup).comp
     (leviSubgroupMulEquiv R b).symm.toMonoidHom
+
+variable (R b) in
+/-- The block diagonal embedding is the inverse of `TauCeti.leviSubgroupMulEquiv`, followed by the
+inclusion of the Levi subgroup. -/
+theorem blockDiagonalHom_def :
+    blockDiagonalHom R b = (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup).comp
+      (leviSubgroupMulEquiv R b).symm.toMonoidHom := by
+  rw [blockDiagonalHom]
 
 /-- The matrix of `blockDiagonalHom R b g` is the block diagonal matrix with the diagonal blocks
 `g a`, reindexed along `Equiv.sigmaFiberEquiv b`. -/

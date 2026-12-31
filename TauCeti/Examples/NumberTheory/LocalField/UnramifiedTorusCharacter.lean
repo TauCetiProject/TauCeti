@@ -36,7 +36,7 @@ namespace TauCeti.MaxUnramifiedCompletion
 
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {H : Type*} [CommRing H] [HopfAlgebra E H]
-  [Coalgebra.IsCocomm E H] {A : Type*} [CommRing A]
+  {A : Type*} [CommRing A]
 
 /-! ### Split tori -/
 

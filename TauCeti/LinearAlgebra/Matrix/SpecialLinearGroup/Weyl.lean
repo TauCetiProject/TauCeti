@@ -83,8 +83,10 @@ theorem isOfFinOrder_transvectionWeylUnit (hij : i ≠ j) (t : Rˣ) :
   -- The square is the diagonal matrix with the entries `-1` at `i` and `j`.
   have h : toGL (transvectionWeylUnit hij t) ^ 2 =
       GeneralLinearGroup.diagonal (Pi.mulSingle i (-1) * Pi.mulSingle j (-1)) := by
-    rw [toGL_transvectionWeylUnit, sq, ← map_mul, IndexedSteinbergGroup.w_mul_w, map_mul, map_inv,
-      IndexedSteinbergGroup.toGL_h, IndexedSteinbergGroup.toGL_h, ← map_inv, ← map_mul]
+    have hw := congrArg IndexedSteinbergGroup.toGL (IndexedSteinbergGroup.w_mul_w hij t t)
+    simp only [map_mul IndexedSteinbergGroup.toGL, map_inv IndexedSteinbergGroup.toGL,
+      IndexedSteinbergGroup.toGL_h] at hw
+    rw [toGL_transvectionWeylUnit, sq, hw, ← map_inv, ← map_mul]
     congr 1
     ext k
     by_cases hi : k = i <;> by_cases hj : k = j <;> simp_all

@@ -149,24 +149,32 @@ noncomputable def leviSubgroupContinuousMulEquiv :
     refine (leviSubgroupMulEquiv R b).symm.toMonoidHom.continuous_iff_continuous_val_subgroup.2 ?_
     simp only [MulEquiv.coe_toMonoidHom, coe_leviSubgroupMulEquiv_symm_apply]
     exact (Continuous.matrix_blockDiagonal' <| continuous_pi fun a ↦
-      Units.continuous_val.comp (continuous_apply a)).matrix_submatrix _ _
+      Units.continuous_val.comp (continuous_apply a)).matrix_reindex _ _
 
 variable {b}
 
-/-- The component at the label `a` of a block diagonal matrix is its diagonal block at `a`. -/
+/-- The isomorphism of topological groups is `leviSubgroupMulEquiv`. Its components are the diagonal
+blocks, by `leviSubgroupMulEquiv_apply`. -/
 @[simp]
-theorem leviSubgroupContinuousMulEquiv_apply (g : leviSubgroup b R) (a : α) :
-    leviSubgroupContinuousMulEquiv R b g a = BlockTriangularGroup.leviDiagBlock g.property a :=
-  leviSubgroupMulEquiv_apply g a
+theorem leviSubgroupContinuousMulEquiv_apply (g : leviSubgroup b R) :
+    leviSubgroupContinuousMulEquiv R b g = leviSubgroupMulEquiv R b g :=
+  (rfl)
 
-/-- The inverse sends a family of invertible matrices to the block diagonal matrix with these
-blocks. -/
+/-- The inverse of the isomorphism of topological groups is the inverse of `leviSubgroupMulEquiv`.
+Its matrix is given by `coe_leviSubgroupMulEquiv_symm_apply`. -/
 @[simp]
-theorem coe_leviSubgroupContinuousMulEquiv_symm_apply (g : ∀ a, GL {i // b i = a} R) :
-    (((leviSubgroupContinuousMulEquiv R b).symm g : GL m R) : Matrix m m R) =
-      reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv b)
-        (blockDiagonal' fun a ↦ (g a).val) :=
-  coe_leviSubgroupMulEquiv_symm_apply g
+theorem leviSubgroupContinuousMulEquiv_symm_apply (g : ∀ a, GL {i // b i = a} R) :
+    (leviSubgroupContinuousMulEquiv R b).symm g = (leviSubgroupMulEquiv R b).symm g :=
+  (rfl)
+
+variable (R b) in
+/-- The group isomorphism underlying the isomorphism of topological groups is
+`leviSubgroupMulEquiv`. -/
+@[simp]
+theorem toMulEquiv_leviSubgroupContinuousMulEquiv :
+    (leviSubgroupContinuousMulEquiv R b : leviSubgroup b R ≃* ∀ a, GL {i // b i = a} R) =
+      leviSubgroupMulEquiv R b :=
+  (rfl)
 
 end Product
 
