@@ -10,12 +10,15 @@ public import Mathlib.Algebra.Polynomial.Sequence
 /-!
 # Linear independence and degree detection for polynomial sequences
 
-This file generalizes Mathlib's `Polynomial.Sequence.linearIndependent` from domains to additive
-cancellation semirings where the sequence elements have right-regular leading coefficients, and
-constructs a basis over rings when those coefficients are units.
+This file proves that polynomials of pairwise distinct degrees with right-regular leading
+coefficients are linearly independent over an additive cancellation semiring. This generalizes
+Mathlib's `Polynomial.Sequence.linearIndependent`, which is about polynomial sequences over domains.
+For sequences over rings whose leading coefficients are units, it constructs a basis.
 
 ## Main statements
 
+* `Polynomial.linearIndependent_of_injective_natDegree`: polynomials of pairwise distinct degrees
+  with right-regular leading coefficients are linearly independent.
 * `Polynomial.Sequence.linearIndependent_of_isRightRegular_leadingCoeff`: a polynomial sequence
   whose elements have right-regular leading coefficients is linearly independent over any additive
   cancellation semiring.
@@ -36,35 +39,42 @@ section Semiring
 
 variable [Semiring R] (S : Polynomial.Sequence R)
 
+/-- Polynomials of pairwise distinct degrees with right-regular leading coefficients are linearly
+independent. -/
+theorem _root_.Polynomial.linearIndependent_of_injective_natDegree {ι : Type*}
+    [IsRightCancelAdd R] {f : ι → R[X]} (hf : Function.Injective fun i ↦ (f i).natDegree)
+    (hreg : ∀ i, IsRightRegular (f i).leadingCoeff) : LinearIndependent R f := by
+  classical
+  refine linearIndependent_iff'ₛ.2 fun s a b ↦ ?_
+  -- Peel off the index of largest degree: only `f i` contributes to that coefficient.
+  induction s using Finset.induction_on_max_value fun i ↦ (f i).natDegree with
+  | empty => simp
+  | insert i s hi hle ih =>
+    intro hsum j hj
+    have hzero (c : ι → R) : (∑ j ∈ s, c j • f j).coeff (f i).natDegree = 0 := by
+      rw [finsetSum_coeff]
+      refine Finset.sum_eq_zero fun j hj ↦ ?_
+      have hlt := (hle j hj).lt_of_ne fun h ↦ hi (hf h ▸ hj)
+      rw [AddMonoidAlgebra.coeff_smul_apply, coeff_eq_zero_of_natDegree_lt hlt, smul_zero]
+    rw [Finset.sum_insert hi, Finset.sum_insert hi] at hsum
+    have hab : a i = b i := hreg i <| by
+      have hcoeff := congrArg (fun p : R[X] ↦ p.coeff (f i).natDegree) hsum
+      simp only [Polynomial.coeff_add, hzero, add_zero] at hcoeff
+      simpa using hcoeff
+    obtain rfl | hj := Finset.mem_insert.1 hj
+    · exact hab
+    · have := AddCommMagma.IsRightCancelAdd.toIsLeftCancelAdd R
+      refine ih (AddMonoidAlgebra.ext <| Finsupp.ext fun n =>
+        add_left_cancel (a := (b i • f i).coeff n) ?_) j hj
+      simpa only [hab, Polynomial.coeff_add] using
+        congrArg (fun p : R[X] ↦ p.coeff n) hsum
+
 /-- Polynomials in a polynomial sequence whose leading coefficients are right-regular are linearly
 independent. -/
 theorem linearIndependent_of_isRightRegular_leadingCoeff
     [IsRightCancelAdd R] (hCoeff : ∀ i, IsRightRegular (S i).leadingCoeff) :
-    LinearIndependent R S := by
-  refine linearIndependent_iff'ₛ.2 fun s f g => ?_
-  -- Peel off the largest index: only `S a` contributes to the coefficient of `X ^ a`.
-  induction s using Finset.induction_on_max with
-  | empty => simp
-  | insert a s hlt ih =>
-    intro hsum i hi
-    have ha : a ∉ s := fun h => (hlt a h).false
-    have hzero (c : ℕ → R) : (∑ j ∈ s, c j • S j).coeff a = 0 := by
-      rw [finsetSum_coeff]
-      exact Finset.sum_eq_zero fun j hj => by
-        rw [AddMonoidAlgebra.coeff_smul_apply,
-          coeff_eq_zero_of_natDegree_lt (by simpa using hlt j hj), smul_zero]
-    rw [Finset.sum_insert ha, Finset.sum_insert ha] at hsum
-    have hfg : f a = g a := hCoeff a <| by
-      have hcoeff := congrArg (fun p : R[X] ↦ p.coeff a) hsum
-      simp only [Polynomial.coeff_add, hzero, add_zero] at hcoeff
-      simpa [leadingCoeff] using hcoeff
-    rcases Finset.mem_insert.1 hi with rfl | hi
-    · exact hfg
-    · have := AddCommMagma.IsRightCancelAdd.toIsLeftCancelAdd R
-      refine ih (AddMonoidAlgebra.ext <| Finsupp.ext fun n =>
-        add_left_cancel (a := (g a • S a).coeff n) ?_) i hi
-      simpa only [hfg, Polynomial.coeff_add] using
-        congrArg (fun p : R[X] ↦ p.coeff n) hsum
+    LinearIndependent R S :=
+  linearIndependent_of_injective_natDegree (fun i j h ↦ by simpa using h) hCoeff
 
 end Semiring
 

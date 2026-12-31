@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.FullSupport
-import TauCeti.GroupTheory.Perm.LongestElement
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.Demazure
 import TauCeti.NumberTheory.HeckeStacks.ADLV.KottwitzObstruction
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.FiniteSupport
@@ -385,47 +384,24 @@ theorem eq_univ_of_affineDeligneLusztigPoints_nonempty_of_isBasic (hπ : Irreduc
       (iwahoriWeylLift u (inr x * inl (fun i ↦ .ofAdd (lam i)) * inr y))).Nonempty)
     {J : Set (Fin n)} (hJ : y * x ∈ (permCoxeterSystem (n + 1)).parabolic J) :
     J = Set.univ := by
-  by_contra hJu
   have hvπ := TauCeti.IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ
   have hv := TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible hσ (hφπ.symm ▸ hπ)
   have hκ := kottwitzInvariant_eq_neg_sum_of_nonempty hv
     (IsDiscreteValuationRing.maximalIdeal O).valuation_le_one hvπ hu hX
-  -- rewrite `w` for the opposite dominant vector `μ`, by conjugation with the order reversal
-  let μ (i : Fin (n + 1)) : ℤ := -lam i.rev
-  have hμ : Antitone μ := fun i j hij ↦ neg_le_neg (hlam (Fin.rev_le_rev.2 hij))
-  have hw : (inr x * inl (fun i ↦ .ofAdd (lam i)) * inr y :
-      PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) =
-        SemidirectProduct.inr (x * Fin.revPerm) * inl (fun i ↦ Multiplicative.ofAdd (-μ i)) *
-          SemidirectProduct.inr (Fin.revPerm * y) := by
-    ext i <;> simp [μ]
-  have hsum : (n + 1) • (((-∑ i, lam i : ℤ) : ℚ) / ((n + 1 : ℕ) : ℚ)) = ∑ i, (μ i : ℚ) := by
-    have h : ∑ i, μ i = -∑ i, lam i := by
-      simpa [μ] using Equiv.sum_comp Fin.revPerm lam
+  have hslope := hb.hasNewtonSlopes hv hvπ
+  rw [hκ, Fintype.card_fin, ← hu] at hslope
+  have hsum : (n + 1) • (((-∑ i, lam i : ℤ) : ℚ) / ((n + 1 : ℕ) : ℚ)) =
+      ∑ i : Fin (n + 1), (-lam i.rev : ℚ) := by
+    have h : ∑ i : Fin (n + 1), -lam i.rev = -∑ i, lam i := by
+      simpa using Equiv.sum_comp Fin.revPerm lam
     rw [← h, nsmul_eq_mul]
     push_cast
     field_simp
-  have hslope := hb.hasNewtonSlopes hv hvπ
-  rw [hκ, Fintype.card_fin, ← hu] at hslope
-  rw [hw, affineDeligneLusztigPoints_eq_empty_of_mem_parabolic hσ hf hφ hπ hφπ hu hslope
-    antitone_const hμ (J := Fin.rev ⁻¹' J) ?_ ?_ ?_ ?_] at hX
-  · exact Set.not_nonempty_empty hX
-  · intro i j hij h
-    have hinv (k) : (Fin.revPerm * y).symm k = y⁻¹ k.rev := by
-      rw [Equiv.symm_apply_eq]
-      simp
-    have hne : y⁻¹ j.rev ≠ y⁻¹ i.rev := by simpa using hij.ne'
-    rw [hinv, hinv]
-    exact hne.lt_of_le (not_lt.1 fun h' ↦
-      hy j.rev i.rev (Fin.rev_lt_rev.2 hij) h' (neg_injective h).symm)
-  · exact fun h ↦ hJu <| Set.preimage_injective.2 Fin.rev_surjective <|
-      h.trans Set.preimage_univ.symm
-  · rw [show Fin.revPerm * y * (x * Fin.revPerm) = Fin.revPerm * (y * x) * Fin.revPerm by group]
-    exact revPerm_mul_mul_revPerm_mem_parabolic_iff.2 hJ
-  · intro i _
-    rw [Int.cast_prefixSum]
-    obtain ⟨i, j, hij⟩ := hne
-    exact Antitone.prefixSum_const_lt_prefixSum (fun i j hij ↦ Int.cast_le.2 (hμ hij)) hsum
-      ⟨i.rev, j.rev, by simpa [μ] using hij⟩ (Nat.succ_pos _) (by omega)
+  obtain ⟨i, j, hij⟩ := hne
+  exact eq_univ_of_affineDeligneLusztigPoints_nonempty_of_mem_parabolic hσ hf hφ hπ hφπ hu hslope
+    antitone_const hlam hy (fun k _ ↦ Antitone.prefixSum_const_lt_prefixSum
+      (fun i j hij ↦ neg_le_neg (Int.cast_le.2 (hlam (Fin.rev_le_rev.2 hij)))) hsum
+      ⟨i.rev, j.rev, by simpa using hij⟩ (by omega) (by omega)) hX hJ
 
 variable {v : Valuation L ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x)
   (hvπ : v (algebraMap O L π) = WithZero.exp (-1))
