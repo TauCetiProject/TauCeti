@@ -41,11 +41,11 @@ theorem Algebra.isClosed_setOfPred_isNilpotent (R A : Type*) [CommRing R] [IsRed
 /-- For an element `n` of square zero, the homomorphism `t ↦ 1 + t n` to the units is
 continuous. -/
 theorem Units.continuous_oneAddSMul {R A : Type*} [Semiring R] [TopologicalSpace R] [Ring A]
-    [TopologicalSpace A] [IsTopologicalAddGroup A] [Module R A] [IsScalarTower R A A]
+    [TopologicalSpace A] [ContinuousAdd A] [Module R A] [IsScalarTower R A A]
     [SMulCommClass R A A] [ContinuousSMul R A] {n : A} (hn : n * n = 0) :
     Continuous (oneAddSMul R hn) := by
-  have h : Continuous fun t : Multiplicative R ↦ t.toAdd • n :=
-    continuous_toAdd.smul continuous_const
-  refine Units.continuous_iff.2 ⟨?_, ?_⟩
-  · simpa [Function.comp_def] using h.const_add 1
-  · simpa [Pi.sub_def] using continuous_const.sub h
+  have h (m : A) : Continuous fun t : Multiplicative R ↦ 1 + t.toAdd • m :=
+    (continuous_toAdd.smul continuous_const).const_add 1
+  refine Units.continuous_iff.2 ⟨by simpa [Function.comp_def] using h n, ?_⟩
+  -- the inverse of `1 + t n` is `1 + t (-n)`
+  simpa [Function.comp_def, sub_eq_add_neg] using h (-n)

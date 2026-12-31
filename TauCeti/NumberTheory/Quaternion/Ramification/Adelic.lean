@@ -29,6 +29,9 @@ identified, even if the algebras are not isomorphic over `F`.
 
 ## Main results
 
+* `TauCeti.QuaternionAlgebra.exists_nonempty_algEquiv_matrix_adicCompletionIntegers`: at a place
+  where `2` and the parameters are units, the completion comes from a split quaternion algebra over
+  the local integers.
 * `TauCeti.QuaternionAlgebra.exists_algEquiv_adicCompletion_forall_mem_adicCompletionIntegers_iff`:
   at a place where `2` and the parameters are units, the completions are isomorphic by an
   isomorphism that preserves integrality of the coordinates.
@@ -55,7 +58,7 @@ namespace TauCeti.QuaternionAlgebra
 /-- Let `K` be the fraction field of a Dedekind domain and `v` a finite place with finite residue
 field at which `2`, `a` and `b` are units. Then `ℍ[K_v,a,b]` comes from a split quaternion algebra
 over the local integers. -/
-private theorem exists_nonempty_algEquiv_matrix_adicCompletionIntegers
+theorem exists_nonempty_algEquiv_matrix_adicCompletionIntegers
     {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
     {v : HeightOneSpectrum R} [Finite (R ⧸ v.asIdeal)]
     {a b : K} (h2 : v.valuation K 2 = 1) (ha : v.valuation K a = 1) (hb : v.valuation K b = 1) :

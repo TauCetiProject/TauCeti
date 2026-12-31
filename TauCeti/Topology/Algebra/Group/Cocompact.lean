@@ -144,14 +144,12 @@ open MulAction in
 /-- **The conjugates of a closed set normalized by a cocompact subgroup form a closed set.** Let `S`
 be a closed subset of `G`, for instance a closed subgroup, and let `Γ` be a subgroup of the
 normalizer of `S` such that `Γ \ G` is compact. Then the union of the conjugates of `S` is closed in
-`G`.
-
-As `Γ` normalizes `S`, the condition `g x g⁻¹ ∈ S` on `g` descends to the compact space
-`Γ \ G`. -/
+`G`. -/
 theorem isClosed_setOf_exists_conj_mem {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] (Γ : Subgroup G) [CompactSpace (orbitRel.Quotient Γ G)] {S : Set G}
     (hΓ : Γ ≤ normalizer S) (hS : IsClosed S) : IsClosed {x : G | ∃ g : G, g * x * g⁻¹ ∈ S} := by
-  -- The set is the projection of a closed subset of `(Γ \ G) × G`.
+  -- As `Γ` normalizes `S`, the condition `g x g⁻¹ ∈ S` on `g` descends to the compact space `Γ \ G`.
+  -- So the set is the projection of a closed subset of `(Γ \ G) × G`.
   let C : Set (G × G) := {p | p.1 * p.2 * p.1⁻¹ ∈ S}
   let π : G × G → orbitRel.Quotient Γ G × G := Prod.map (Quotient.mk _) id
   have hπ : IsOpenQuotientMap π :=

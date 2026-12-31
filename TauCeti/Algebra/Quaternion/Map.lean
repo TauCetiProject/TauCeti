@@ -104,6 +104,7 @@ theorem map_eq_comp_piMap :
         QuaternionAlgebra.equivTuple a b c := (rfl)
 
 /-- The coordinates of the image of `q` are the images of the coordinates of `q`. -/
+@[simp]
 theorem equivTuple_map (q : ℍ[R,a,b,c]) (k : Fin 4) :
     QuaternionAlgebra.equivTuple a' b' c' (map a b c f ha hb hc q) k =
       f (QuaternionAlgebra.equivTuple a b c q k) := by

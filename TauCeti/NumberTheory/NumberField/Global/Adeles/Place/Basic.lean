@@ -124,6 +124,26 @@ theorem infiniteProj_infiniteSingle (w : InfinitePlace K) (x : w.Completion) :
     infiniteProj K w (infiniteSingle K w x) = x := by
   classical simp
 
+/-- The components of `single K v x` at the infinite places are `0`. -/
+theorem infiniteProj_single (w : InfinitePlace K) (v : HeightOneSpectrum (𝓞 K))
+    (x : v.adicCompletion K) : infiniteProj K w (single K v x) = 0 := by
+  simp
+
+/-- The components of `single K v x` at the other finite places are `0`. -/
+theorem proj_single_of_ne {u v : HeightOneSpectrum (𝓞 K)} (h : u ≠ v) (x : v.adicCompletion K) :
+    proj K u (single K v x) = 0 := by
+  simp [FiniteAdeleRing.single_apply_of_ne h]
+
+/-- The components of `infiniteSingle K w x` at the finite places are `0`. -/
+theorem proj_infiniteSingle (v : HeightOneSpectrum (𝓞 K)) (w : InfinitePlace K)
+    (x : w.Completion) : proj K v (infiniteSingle K w x) = 0 := by
+  classical simp
+
+/-- The components of `infiniteSingle K w x` at the other infinite places are `0`. -/
+theorem infiniteProj_infiniteSingle_of_ne {u w : InfinitePlace K} (h : u ≠ w) (x : w.Completion) :
+    infiniteProj K u (infiniteSingle K w x) = 0 := by
+  classical simp [h]
+
 /-- `single K v` is linear over the adele ring acting on `K_v` through the projection. -/
 theorem single_proj_mul (v : HeightOneSpectrum (𝓞 K)) (a : 𝔸[K]) (x : v.adicCompletion K) :
     single K v (proj K v a * x) = a * single K v x :=

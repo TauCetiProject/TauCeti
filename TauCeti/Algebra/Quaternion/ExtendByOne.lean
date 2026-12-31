@@ -41,13 +41,6 @@ open _root_.QuaternionAlgebra
 
 namespace TauCeti
 
-/-- Let `s` be an additive section of a ring homomorphism `p : R → L` with `s (p t * y) = t * s y`.
-Then `s 1` is an idempotent of `R`. -/
-theorem isIdempotentElem_section_one {R L : Type*} [CommRing R] [CommRing L] {p : R →+* L}
-    {s : L →+ R} (hs : ∀ t y, s (p t * y) = t * s y) (hps : ∀ y, p (s y) = y) :
-    IsIdempotentElem (s 1) := by
-  rw [IsIdempotentElem, ← hs, hps, mul_one]
-
 namespace QuaternionAlgebra
 
 variable {R L : Type*} [CommRing R] [CommRing L] {a b c : R} {a' b' c' : L} {p : R →+* L}
@@ -55,8 +48,8 @@ variable {R L : Type*} [CommRing R] [CommRing L] {a b c : R} {a' b' c' : L} {p :
 
 /-- Two quaternions over `R` have the same image over `L` exactly when their multiples by the
 idempotent `s 1` agree. -/
-theorem section_one_smul_eq_iff_map_eq_map (hs : ∀ t y, s (p t * y) = t * s y) (hps : ∀ y, p (s y) = y)
-    (ha : p a = a') (hb : p b = b') (hc : p c = c') {x y : ℍ[R,a,b,c]} :
+theorem section_one_smul_eq_iff_map_eq_map (hs : ∀ t y, s (p t * y) = t * s y)
+    (hps : ∀ y, p (s y) = y) (ha : p a = a') (hb : p b = b') (hc : p c = c') {x y : ℍ[R,a,b,c]} :
     s 1 • x = s 1 • y ↔ map a b c p ha hb hc x = map a b c p ha hb hc y := by
   have key (t u : R) : s 1 * t = s 1 * u ↔ p t = p u := by
     rw [mul_comm, mul_comm _ u, ← hs, ← hs, mul_one, mul_one]
@@ -70,7 +63,7 @@ coefficient rings that is linear over `R`: the quaternion `x` over `L` is sent t
 def extendByOne (a b c : R) (p : R →+* L) (s : L →+ R) (hs : ∀ t y, s (p t * y) = t * s y)
     (hps : ∀ y, p (s y) = y) (ha : p a = a') (hb : p b = b') (hc : p c = c') :
     ℍ[L,a',b',c'] →* ℍ[R,a,b,c] where
-  toFun x := (isIdempotentElem_section_one hs hps).cut ⟨s x.re, s x.imI, s x.imJ, s x.imK⟩
+  toFun x := (IsIdempotentElem.section_one hs hps).cut ⟨s x.re, s x.imI, s x.imJ, s x.imK⟩
   map_one' := by
     rw [IsIdempotentElem.cut_eq_one_iff, section_one_smul_eq_iff_map_eq_map hs hps ha hb hc]
     ext <;> simp [hps]
@@ -86,7 +79,7 @@ variable (hs : ∀ t y, s (p t * y) = t * s y) (hps : ∀ y, p (s y) = y)
 @[simp]
 theorem extendByOne_map (x : ℍ[R,a,b,c]) :
     extendByOne a b c p s hs hps ha hb hc (map a b c p ha hb hc x) =
-      (isIdempotentElem_section_one hs hps).cut x := by
+      (IsIdempotentElem.section_one hs hps).cut x := by
   refine (IsIdempotentElem.cut_eq_cut_iff _).2 ?_
   rw [section_one_smul_eq_iff_map_eq_map hs hps ha hb hc]
   ext <;> simp [hps]
@@ -145,7 +138,7 @@ theorem normForm_extendByOne (x : ℍ[L,a',b',c']) :
     normForm a b c (extendByOne a b c p s hs hps ha hb hc x) =
       s (normForm a' b' c' x) + (1 - s 1) := by
   obtain ⟨x, rfl⟩ : ∃ X, map a b c p ha hb hc X = x := ⟨_, map_extendByOne hs hps ha hb hc x⟩
-  have he := (isIdempotentElem_section_one hs hps).eq
+  have he := (IsIdempotentElem.section_one hs hps).eq
   have key (t : R) : s (p t) = t * s 1 := by rw [← hs, mul_one]
   rw [extendByOne_map, normForm_map, key]
   simp only [IsIdempotentElem.cut_apply, normForm_apply_coordinates, re_add, re_smul, imI_add,

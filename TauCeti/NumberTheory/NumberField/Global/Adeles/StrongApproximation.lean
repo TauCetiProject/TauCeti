@@ -163,14 +163,13 @@ theorem dense_range_algebraMap_add_supported {S : Set (HeightOneSpectrum (𝓞 K
   -- the adele that is `a v₀` at `v₀` and `t` at every other place lies in the box
   refine ⟨_, hAB (algebraMap K _ t + single K v₀ (a.2 v₀ - algebraMap K _ t)) (fun w ↦ ?_)
     fun v ↦ ?_, _, ⟨t, rfl⟩, _, single_mem_supported hv₀ _, by rw [single_apply]⟩
-  · have h (z : v₀.adicCompletion K) : infiniteProj K w (single K v₀ z) = 0 := by simp
-    rw [← infiniteProj_apply, map_add, AlgHomClass.commutes, h, add_zero]
+  · rw [← infiniteProj_apply, map_add, AlgHomClass.commutes, infiniteProj_single, add_zero]
     exact interior_subset (htA w)
   · rw [← proj_apply, map_add, AlgHomClass.commutes]
     obtain rfl | hv := eq_or_ne v v₀
     · rw [proj_single, add_sub_cancel]
       exact mem_of_mem_nhds (hB v)
-    · rw [proj_apply, single_apply, FiniteAdeleRing.single_apply_of_ne hv, add_zero]
+    · rw [proj_single_of_ne hv, add_zero]
       exact interior_subset (htB v hv)
 
 /-- **Strong approximation omitting finite places, for matrices.** For a nonempty set `S` of finite

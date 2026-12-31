@@ -17,9 +17,10 @@ Let `K` be a complete nondiscrete normed field in which `2 ≠ 0`, let `a ∈ K�
 `U` be a nonempty open subset of the group of quaternions of reduced norm `1` in `ℍ[K,a,b]`. This
 file proves that the reduced traces of the elements of `U` contain a nonempty open subset of `K`
 that avoids `±2` (`QuaternionAlgebra.exists_isOpen_forall_exists_reducedTrace_eq`). The scalars
-`±1` have trace `±2`, and at them the reduced trace is not a submersion on the group. If also
-`b ≠ 0`, then away from trace `±2` the reduced trace determines the conjugacy class of a quaternion
-of reduced norm `1` (`QuaternionAlgebra.isConj_of_reducedTrace_eq_of_normForm_eq_of_sq_ne`).
+`±1` have trace `±2`, and at them the reduced trace is not a submersion on the group. For the
+conjugacy of elements of trace different from `±2` in a simple quaternion algebra see
+`QuaternionAlgebra.isConj_of_reducedTrace_eq_of_normForm_eq_of_sq_ne` in
+`TauCeti.Algebra.Quaternion.Matching.Basic`.
 
 An element `p + q` with `p` a scalar and `q` a pure quaternion of nonzero norm `1 - p²` can be moved
 to `p' + λ q` for `p'` near `p`, where `λ² = (1 - p'²) / (1 - p²)` has a solution near `1` by the
@@ -84,10 +85,17 @@ private theorem exists_mem_nhds_reducedTrace_sq_ne_four (h2 : (2 : K) ≠ 0) (ha
     field_simp
     ring
   · have key : a * 4 * 4 * (τ * (x.re + a * τ * x.imI) * (τ * x.re + x.imI)) = 0 := by
-      rw [reducedTrace_apply] at h
-      simp only [c, re_mul] at h
-      field_simp at h
-      linear_combination h - 4 * (1 - a * τ ^ 2) ^ 2 * hre
+      have hr : (x * c τ).re * (1 - a * τ ^ 2) =
+          x.re * (1 + a * τ ^ 2) + 2 * a * τ * x.imI := by
+        simp only [c, re_mul]
+        field_simp
+        ring
+      have h' : 4 * (x.re * (1 + a * τ ^ 2) + 2 * a * τ * x.imI) ^ 2 =
+          4 * (1 - a * τ ^ 2) ^ 2 := by
+        rw [reducedTrace_apply] at h
+        rw [← hr]
+        linear_combination (1 - a * τ ^ 2) ^ 2 * h
+      linear_combination h' - 4 * (1 - a * τ ^ 2) ^ 2 * hre
     exact mul_ne_zero (mul_ne_zero (mul_ne_zero ha h22) h22)
       (mul_ne_zero (mul_ne_zero hτ h₁) h₂) key
 

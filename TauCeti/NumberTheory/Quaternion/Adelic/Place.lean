@@ -388,8 +388,7 @@ theorem finitePlaceEmbedding_evalFinitePlace (v : HeightOneSpectrum (𝓞 F))
     finitePlaceEmbedding a b v (evalFinitePlace a b v x) =
       ((AdeleRing.orthogonalIdempotents_placeIdempotent F).idem (.inr v)).cut x := by
   refine (extendByOne_map ..).trans ?_
-  simp only [IsIdempotentElem.cut_apply, AddMonoidHom.coe_ofClass, AdeleRing.single_apply,
-    AdeleRing.placeIdempotent_inr]
+  simp only [IsIdempotentElem.cut_apply, AddMonoidHom.coe_ofClass, AdeleRing.single_one]
 
 /-- Embedding the component at `w` of `x` gives the cut of `x` along the idempotent at `w`. -/
 @[simp]
@@ -397,10 +396,8 @@ theorem infinitePlaceEmbedding_evalInfinitePlace (w : InfinitePlace F)
     (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :
     infinitePlaceEmbedding a b w (evalInfinitePlace a b w x) =
       ((AdeleRing.orthogonalIdempotents_placeIdempotent F).idem (.inl w)).cut x := by
-  classical
   refine (extendByOne_map ..).trans ?_
-  simp only [IsIdempotentElem.cut_apply, AddMonoidHom.coe_ofClass, AdeleRing.infiniteSingle_apply,
-    AdeleRing.placeIdempotent_inl]
+  simp only [IsIdempotentElem.cut_apply, AddMonoidHom.coe_ofClass, AdeleRing.infiniteSingle_one]
 
 /-- The component at `w` of a rational quaternion. -/
 @[simp]
@@ -479,6 +476,7 @@ theorem coe_unitsMap_finitePart (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraM
   simp
 
 /-- The component at `v` of the embedding of a unit at `v`. -/
+@[simp]
 theorem unitsMap_evalFinitePlace_finitePlaceEmbedding (v : HeightOneSpectrum (𝓞 F))
     (d : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ) :
     Units.map (evalFinitePlace a b v).toMonoidHom (Units.map (finitePlaceEmbedding a b v) d) =
@@ -487,6 +485,7 @@ theorem unitsMap_evalFinitePlace_finitePlaceEmbedding (v : HeightOneSpectrum (�
   simp
 
 /-- The component at `w` of the embedding of a unit at `w`. -/
+@[simp]
 theorem unitsMap_evalInfinitePlace_infinitePlaceEmbedding (w : InfinitePlace F)
     (d : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ) :
     Units.map (evalInfinitePlace a b w).toMonoidHom (Units.map (infinitePlaceEmbedding a b w) d) =
@@ -495,6 +494,7 @@ theorem unitsMap_evalInfinitePlace_infinitePlaceEmbedding (w : InfinitePlace F)
   simp
 
 /-- The embedding of a unit at a finite place is `1` at the infinite places. -/
+@[simp]
 theorem unitsMap_evalInfinitePlace_finitePlaceEmbedding (w : InfinitePlace F)
     (v : HeightOneSpectrum (𝓞 F))
     (d : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ) :
@@ -504,6 +504,7 @@ theorem unitsMap_evalInfinitePlace_finitePlaceEmbedding (w : InfinitePlace F)
   simp
 
 /-- The embedding of a unit at a finite place is `1` at the other finite places. -/
+@[simp]
 theorem unitsMap_evalFinitePlace_finitePlaceEmbedding_of_ne {u v : HeightOneSpectrum (𝓞 F)}
     (h : u ≠ v) (d : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ) :
     Units.map (evalFinitePlace a b u).toMonoidHom (Units.map (finitePlaceEmbedding a b v) d) =
@@ -511,7 +512,26 @@ theorem unitsMap_evalFinitePlace_finitePlaceEmbedding_of_ne {u v : HeightOneSpec
   ext1
   simp [h]
 
+/-- The embedding of a unit at an infinite place is `1` at the finite places. -/
+@[simp]
+theorem unitsMap_evalFinitePlace_infinitePlaceEmbedding (v : HeightOneSpectrum (𝓞 F))
+    (w : InfinitePlace F) (d : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ) :
+    Units.map (evalFinitePlace a b v).toMonoidHom (Units.map (infinitePlaceEmbedding a b w) d) =
+      1 := by
+  ext1
+  simp
+
+/-- The embedding of a unit at an infinite place is `1` at the other infinite places. -/
+@[simp]
+theorem unitsMap_evalInfinitePlace_infinitePlaceEmbedding_of_ne {u w : InfinitePlace F}
+    (h : u ≠ w) (d : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ) :
+    Units.map (evalInfinitePlace a b u).toMonoidHom (Units.map (infinitePlaceEmbedding a b w) d) =
+      1 := by
+  ext1
+  simp [h]
+
 /-- The component at `w` of a rational unit, as a unit. -/
+@[simp]
 theorem unitsMap_evalInfinitePlace_adelicUnitEmbedding (w : InfinitePlace F)
     (y : ℍ[F,(a : F),(b : F)]ˣ) :
     Units.map (evalInfinitePlace a b w).toMonoidHom (adelicUnitEmbedding a b y) =
@@ -521,6 +541,7 @@ theorem unitsMap_evalInfinitePlace_adelicUnitEmbedding (w : InfinitePlace F)
   simp
 
 /-- The component at `v` of a rational unit, as a unit. -/
+@[simp]
 theorem unitsMap_evalFinitePlace_adelicUnitEmbedding (v : HeightOneSpectrum (𝓞 F))
     (y : ℍ[F,(a : F),(b : F)]ˣ) :
     Units.map (evalFinitePlace a b v).toMonoidHom (adelicUnitEmbedding a b y) =
