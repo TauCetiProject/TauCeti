@@ -31,8 +31,6 @@ gives the Gram matrix of the tail of `q` with `y₀²` added to its corner entry
 * `TauCeti.tridiagonalModel_bidiagonalGramEntries`: `B Bᵀ` is the tridiagonal matrix with the
   parameters `TauCeti.bidiagonalGramEntries`.
 * `TauCeti.bidiagonalGramEntries_cons`: the recursion for these parameters.
-* `TauCeti.continuous_bidiagonalModel`: the bidiagonal matrix is a continuous function of its
-  parameters.
 
 ## References
 
@@ -49,14 +47,6 @@ open Finset Matrix MeasureTheory selfAdjoint
 namespace TauCeti
 
 variable {n : ℕ}
-
-/-- The bidiagonal matrix is a continuous function of its parameters. -/
-@[fun_prop]
-theorem continuous_bidiagonalModel {R : Type*} [Zero R] [TopologicalSpace R] :
-    Continuous (bidiagonalModel : (Fin n → R × R) → Matrix (Fin n) (Fin n) R) := by
-  refine continuous_matrix fun i j ↦ ?_
-  simp only [bidiagonalModel_apply]
-  split_ifs <;> fun_prop
 
 /-- The parameters of the tridiagonal Gram matrix `B Bᵀ` of the bidiagonal matrix `B` with the
 parameters `q = ((x₀, y₀), (x₁, y₁), …)`: the pairs `(xₖ² + yₖ₋₁², xₖ yₖ)`, without the term

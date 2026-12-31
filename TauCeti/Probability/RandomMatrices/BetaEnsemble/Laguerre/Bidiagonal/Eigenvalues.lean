@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Wishart.Basic
-public import TauCeti.Probability.Distributions.Wishart.Nonsingular
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Basic
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Bidiagonal.Law
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
@@ -43,7 +41,7 @@ matrix built from `2 p - 1` independent variables.
   bidiagonal models of the eigenvalues of real Wishart matrices and of real and complex Gaussian
   Gram matrices.
 * `TauCeti.Probability.bidiagonalEntryLaw_one`, `TauCeti.Probability.bidiagonalEntryLaw_two`: the
-  degrees of freedom of the entries in these two cases.
+  `chiMeasure` factors of the entry law in these two cases.
 
 ## References
 
@@ -106,9 +104,14 @@ theorem map_orderedEigenvalues_rowGram_bidiagonalModel_laguerre (β : ℝ) (hα 
 /-! ### Real and complex Gaussian matrices -/
 
 /-- **The entries at `β = 1`.** In the parametrization `α = (ν - p - 1) / 2` of the eigenvalues of a
-`p × p` Wishart matrix with `ν` degrees of freedom, and with `r = 1 / 2`, the entries of the
-bidiagonal matrix are chi variables of scale one, with the degrees `ν, ν - 1, …, ν - p + 1` on the
-diagonal and `p - 1, p - 2, …, 1` below it. -/
+`p × p` Wishart matrix with `ν` degrees of freedom, and with `r = 1 / 2`, the entry law of the
+bidiagonal matrix is a product of `chiMeasure` factors of scale one, with the degrees
+`ν, ν - 1, …, ν - p + 1` for the diagonal and `p - 1, p - 2, …, 1, 0` for the subdiagonal.
+
+This holds for all real `ν`. For `ν ≥ p - 1` all degrees are nonnegative, and the entries are
+independent chi variables with these degrees of freedom; the last subdiagonal parameter, of degree
+`0`, is zero and not used by the matrix. For `p ≥ 1` and `ν < p - 1` the factor of negative degree
+`ν - p + 1` is zero, and so is the entry law. -/
 theorem bidiagonalEntryLaw_one (ν : ℝ) (p : ℕ) :
     bidiagonalEntryLaw 1 ((ν - p - 1) / 2) (1 / 2) p =
       Measure.pi fun k : Fin p ↦
@@ -119,9 +122,15 @@ theorem bidiagonalEntryLaw_one (ν : ℝ) (p : ℕ) :
   congr 2 <;> ring
 
 /-- **The entries at `β = 2`.** In the parametrization `α = ν - p` of the eigenvalues of the Gram
-matrix of a complex Gaussian `p × ν` matrix, and with `r = 1`, the entries of the bidiagonal matrix
-are chi variables divided by `√2`, with the degrees `2 ν, 2 (ν - 1), …, 2 (ν - p + 1)` on the
-diagonal and `2 (p - 1), 2 (p - 2), …, 2` below it. -/
+matrix of a complex Gaussian `p × ν` matrix, and with `r = 1`, the entry law of the bidiagonal
+matrix is a product of `chiMeasure` factors of scale `1 / √2`, with the degrees
+`2 ν, 2 (ν - 1), …, 2 (ν - p + 1)` for the diagonal and `2 (p - 1), 2 (p - 2), …, 2, 0` for the
+subdiagonal.
+
+This holds for all real `ν`. For `ν ≥ p - 1` all degrees are nonnegative, and the entries are
+independent chi variables with these degrees of freedom, divided by `√2`; the last subdiagonal
+parameter, of degree `0`, is zero and not used by the matrix. For `p ≥ 1` and `ν < p - 1` the factor
+of negative degree `2 (ν - p + 1)` is zero, and so is the entry law. -/
 theorem bidiagonalEntryLaw_two (ν : ℝ) (p : ℕ) :
     bidiagonalEntryLaw 2 (ν - p) 1 p = Measure.pi fun k : Fin p ↦
       (chiMeasure (2 * (ν - (k : ℕ))) (√2)⁻¹).prod (chiMeasure (2 * (p - 1 - (k : ℕ))) (√2)⁻¹) := by

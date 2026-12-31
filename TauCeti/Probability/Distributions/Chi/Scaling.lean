@@ -9,7 +9,7 @@ public import TauCeti.Probability.Distributions.Chi.Basic
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
-# Homogeneity of the chi laws without their Gaussian factor
+# Scaling of the chi laws
 
 On `(0, ∞)` the chi law of degree `k > 0` and scale `s > 0` has a density proportional to
 `y ^ (k - 1) exp (-y² / (2 s²))`. Without the exponential factor the measure is homogeneous of
@@ -17,8 +17,13 @@ degree `k`: the substitution `b = x y` multiplies an integral against it by `x ^
 statement of this file removes the factor by integrating `exp (y² / (2 s²)) f(x y)`. In this form it
 also holds at degree zero, where for `s > 0` the chi law is the point mass at `0`.
 
+The chi laws in matrix models have the scale `1 / √a` for a rate `a`. For `a ≤ 0` this scale is zero
+in Lean, and so are the measures.
+
 ## Main results
 
+* `TauCeti.Probability.chiMeasure_inv_sqrt_of_nonpos`: at the scale `1 / √a` with `a ≤ 0` the chi
+  measure is zero.
 * `TauCeti.Probability.lintegral_exp_sq_mul_comp_const_mul_chiMeasure`: the substitution `b = x y`
   for the chi law without its Gaussian factor.
 -/
@@ -29,6 +34,10 @@ open MeasureTheory Real
 open scoped ENNReal
 
 namespace TauCeti.Probability
+
+/-- For `a ≤ 0` the scale `(√a)⁻¹` is zero, and so is the chi measure with this scale. -/
+theorem chiMeasure_inv_sqrt_of_nonpos {a : ℝ} (ha : a ≤ 0) (k : ℝ) : chiMeasure k (√a)⁻¹ = 0 :=
+  chiMeasure_of_scale_nonpos (by rw [sqrt_eq_zero_of_nonpos ha, _root_.inv_zero])
 
 /-- The substitution `b = x y` in the chi density without its Gaussian factor. -/
 private theorem chiPDF_mul_exp_sq {k s x : ℝ} (hx : 0 < x) (y : ℝ) :

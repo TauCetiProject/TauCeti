@@ -6,17 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Eigenvalues.Bidiagonal
-public import TauCeti.Probability.Distributions.Chi.Basic
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Tridiagonal.Law
+import TauCeti.Analysis.Matrix.Eigenvalues.PosDef
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
-import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Chi.Scaling
-import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Normalization
-import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Eigenvalues
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Normalization
 import TauCeti.Topology.Order.FiniteFamily
 
@@ -78,7 +75,10 @@ eigenvalues and the weights.
 * `TauCeti.Probability.ae_injective_orderedEigenvalues_rowGram_bidiagonalModel`: the eigenvalues are
   almost surely simple.
 * `TauCeti.Probability.measurePreserving_finCons_bidiagonalEntryLaw`: the entry law is the image of
-  the product of the law of the first pair and the entry law of the next smaller size.
+  the product of two `chiMeasure` factors, for the first pair of entries, and the entry law of the
+  next smaller size.
+* `TauCeti.Probability.lintegral_bidiagonalEntryLaw_succ`: integrals against the entry law as
+  iterated integrals over the first pair of entries and the others.
 
 ## References
 
@@ -148,21 +148,16 @@ theorem bidiagonalEntryLaw_zero_size (β α r : ℝ) :
     bidiagonalEntryLaw β α r 0 = Measure.dirac 0 :=
   Measure.pi_of_empty _ 0
 
-/-- For `r ≤ 0` the chi laws of the entries are zero, as their scale is zero. -/
-private theorem chiMeasure_inv_sqrt_of_nonpos (hr : r ≤ 0) (k : ℝ) :
-    chiMeasure k (√(2 * r))⁻¹ = 0 :=
-  chiMeasure_of_scale_nonpos (by rw [Real.sqrt_eq_zero_of_nonpos (by linarith), _root_.inv_zero])
-
-/-- For `r ≤ 0` the scale of the chi laws is zero, and so is the law of the entries in positive
+/-- For `r ≤ 0` the scale of the `chiMeasure` factors is zero, and so is the entry law in positive
 size. -/
 @[simp]
 theorem bidiagonalEntryLaw_of_nonpos (β α : ℝ) (hr : r ≤ 0) (n : ℕ) :
     bidiagonalEntryLaw β α r (n + 1) = 0 :=
   Measure.pi_eq_zero_of_eq_zero (k := 0)
-    (by rw [chiMeasure_inv_sqrt_of_nonpos hr, Measure.zero_prod])
+    (by rw [chiMeasure_inv_sqrt_of_nonpos (by linarith), Measure.zero_prod])
 
-/-- For `β < 0` the first subdiagonal entry has a chi law of negative degree, so the law of the
-entries is zero in size at least two. -/
+/-- For `β < 0` the `chiMeasure` factor of the first subdiagonal entry has negative degree, so it is
+zero, and so is the entry law in size at least two. -/
 @[simp]
 theorem bidiagonalEntryLaw_of_neg (hβ : β < 0) (α r : ℝ) (n : ℕ) :
     bidiagonalEntryLaw β α r (n + 2) = 0 :=
@@ -172,8 +167,8 @@ theorem bidiagonalEntryLaw_of_neg (hβ : β < 0) (α r : ℝ) (n : ℕ) :
       exact_mod_cast (by omega : 1 < n + 2)
     rw [chiMeasure_of_neg (mul_neg_of_neg_of_pos hβ hk), Measure.prod_zero])
 
-/-- For `α < -1` the last diagonal entry has a chi law of negative degree, so the law of the entries
-is zero in positive size. -/
+/-- For `α < -1` the `chiMeasure` factor of the last diagonal entry has negative degree, so it is
+zero, and so is the entry law in positive size. -/
 @[simp]
 theorem bidiagonalEntryLaw_of_lt_neg_one (β : ℝ) (hα : α < -1) (r : ℝ) (n : ℕ) :
     bidiagonalEntryLaw β α r (n + 1) = 0 :=
@@ -182,8 +177,15 @@ theorem bidiagonalEntryLaw_of_lt_neg_one (β : ℝ) (hα : α < -1) (r : ℝ) (n
 
 /-- **Decomposition of the entry law along the first column.** The first pair of entries is the
 first column of the lower bidiagonal matrix. For all real `β`, `α` and `r`, prepending this pair
-maps the product of the laws of two chi variables, with `2 (α + 1) + β n` and `β n` degrees of
-freedom and divided by `√(2r)`, and the entry law of size `n` to the entry law of size `n + 1`. -/
+maps the product of the measures `chiMeasure (2 (α + 1) + β n) (√(2r))⁻¹` and
+`chiMeasure (β n) (√(2r))⁻¹` and the entry law of size `n` to the entry law of size `n + 1`.
+
+For `β ≥ 0`, `α ≥ -1` and `r > 0` these are probability measures
+(`TauCeti.Probability.isProbabilityMeasure_bidiagonalEntryLaw`), and the first two are the laws of
+chi variables with `2 (α + 1) + β n` and `β n` degrees of freedom, divided by `√(2r)`. Then the
+statement says that the two entries of the first column and the other entries are independent, and
+that the others have the entry law of the next smaller size. A `chiMeasure` factor of nonpositive
+scale or negative degree is the zero measure. -/
 theorem measurePreserving_finCons_bidiagonalEntryLaw (β α r : ℝ) (n : ℕ) :
     MeasurePreserving
       (fun z : (ℝ × ℝ) × (Fin n → ℝ × ℝ) ↦ (Fin.cons z.1 z.2 : Fin (n + 1) → ℝ × ℝ))
@@ -196,6 +198,16 @@ theorem measurePreserving_finCons_bidiagonalEntryLaw (β α r : ℝ) (n : ℕ) :
   simpa only [bidiagonalEntryLaw, Fin.val_succ, Fin.val_zero, Nat.cast_add, Nat.cast_one,
     Nat.cast_zero, sub_zero, add_sub_cancel_right, sub_add_eq_sub_sub_swap] using h
 
+/-- Integration against the entry law, with the first pair of entries integrated last, for all real
+`β`, `α` and `r`. -/
+theorem lintegral_bidiagonalEntryLaw_succ (β α r : ℝ) {F : (Fin (n + 1) → ℝ × ℝ) → ℝ≥0∞}
+    (hF : AEMeasurable F (bidiagonalEntryLaw β α r (n + 1))) :
+    ∫⁻ q, F q ∂bidiagonalEntryLaw β α r (n + 1) =
+      ∫⁻ x, ∫⁻ y, ∫⁻ q, F (Fin.cons (x, y) q) ∂bidiagonalEntryLaw β α r n
+        ∂chiMeasure (β * n) (√(2 * r))⁻¹ ∂chiMeasure (2 * (α + 1) + β * n) (√(2 * r))⁻¹ :=
+  ((measurePreserving_finCons_bidiagonalEntryLaw β α r n).lintegral_lintegral_lintegral_comp
+    hF).symm
+
 /-! ### The first column of the matrix and the first row of its Gram matrix -/
 
 /-- For a fixed diagonal entry `x > 0`, the substitution `b = x y` in the law of the subdiagonal
@@ -207,7 +219,8 @@ private theorem lintegral_corner_snd (r m c : ℝ) (H : ℝ × ℝ × ℝ → �
         (Real.exp (r * b ^ 2 - r * (b ^ 2 / x ^ 2))) * H (x ^ 2 + c, b, b ^ 2 / x ^ 2)
           ∂chiMeasure m (√(2 * r))⁻¹ := by
   rcases le_or_gt r 0 with hr | hr
-  · simp only [chiMeasure_inv_sqrt_of_nonpos hr, lintegral_zero_measure, mul_zero]
+  · simp only [chiMeasure_inv_sqrt_of_nonpos (by linarith : 2 * r ≤ 0), lintegral_zero_measure,
+      mul_zero]
   have hdiv (y : ℝ) : y ^ 2 / (2 * (√(2 * r))⁻¹ ^ 2) = r * y ^ 2 := by
     rw [div_eq_mul_one_div, Real.one_div_mul_inv_sqrt_mul_sq two_ne_zero (by positivity), mul_comm]
   have h := lintegral_exp_sq_mul_comp_const_mul_chiMeasure hx m (√(2 * r))⁻¹ fun b ↦
@@ -287,7 +300,8 @@ private theorem exists_lintegral_corner (hα : -1 < α) (r m : ℝ) :
             H (a, b, b ^ 2 / (a - c)) ∂chiMeasure m (√(2 * r))⁻¹ ∂gaussianReal 0 r⁻¹.toNNReal := by
   rcases le_or_gt r 0 with hr | hr
   · exact ⟨0, ENNReal.zero_ne_top, fun c H _ ↦ by
-      simp only [chiMeasure_inv_sqrt_of_nonpos hr, lintegral_zero_measure, zero_mul]⟩
+      simp only [chiMeasure_inv_sqrt_of_nonpos (by linarith : 2 * r ≤ 0), lintegral_zero_measure,
+        zero_mul]⟩
   rcases lt_or_ge m 0 with hm | hm
   · exact ⟨0, ENNReal.zero_ne_top, fun c H _ ↦ by simp [chiMeasure_of_neg hm]⟩
   set χ := chiMeasure m (√(2 * r))⁻¹
@@ -399,17 +413,6 @@ private theorem coneWeight_cons (α r a : ℝ) {b : ℝ} (hb : n = 0 → b = 0) 
   rw [Real.mul_rpow ha.le hT.det_pos.le, mul_mul_mul_comm, ← Real.exp_add]
   ring_nf
 
-/-- Integration against the entry law of the bidiagonal model, with the first pair of entries
-integrated last. -/
-private theorem lintegral_bidiagonalEntryLaw_succ (β α r : ℝ)
-    {F : (Fin (n + 1) → ℝ × ℝ) → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ q, F q ∂bidiagonalEntryLaw β α r (n + 1) =
-      ∫⁻ x, ∫⁻ y, ∫⁻ q, F (Fin.cons (x, y) q) ∂bidiagonalEntryLaw β α r n
-        ∂chiMeasure (β * n) (√(2 * r))⁻¹ ∂chiMeasure (2 * (α + 1) + β * n) (√(2 * r))⁻¹ := by
-  rw [← (measurePreserving_finCons_bidiagonalEntryLaw β α r n).lintegral_comp hF,
-    lintegral_prod _ hF.comp_finCons.aemeasurable,
-    lintegral_prod _ hF.comp_finCons.lintegral_prod_right'.aemeasurable]
-
 /-- The density, up to a constant, of the parameters `p` of `B Bᵀ + c e₀ e₀ᵀ` with respect to the
 entry law of the tridiagonal model: the weight `1_{S > 0} (det S) ^ α exp (-r tr S)` of
 `S = T - c e₀ e₀ᵀ` times `exp ((r / 2) tr T²)`, where `T` has the parameters `p`. -/
@@ -437,7 +440,7 @@ private theorem ae_eq_zero_of_size_eq_zero (β r : ℝ) (n : ℕ) :
   rcases n.eq_zero_or_pos with rfl | hn
   · rw [Nat.cast_zero, mul_zero]
     rcases le_or_gt r 0 with hr | hr
-    · rw [chiMeasure_inv_sqrt_of_nonpos hr, ae_zero]
+    · rw [chiMeasure_inv_sqrt_of_nonpos (by linarith : 2 * r ≤ 0), ae_zero]
       exact Filter.eventually_bot
     · rw [chiMeasure_zero (by positivity)]
       simp
@@ -479,9 +482,9 @@ private theorem exists_lintegral_bidiagonalGramEntries_succ (β : ℝ) (hα : -1
       ENNReal.ofReal_ne_top)]
     exact lintegral_congr fun p ↦ by rw [gramDensity_cons α r c a hb, mul_assoc]
   rw [lintegral_bidiagonalEntryLaw_succ β α r (F := fun q ↦
-      F (tridiagonalCornerShift c (bidiagonalGramEntries q))) (hF.comp (by fun_prop)),
+      F (tridiagonalCornerShift c (bidiagonalGramEntries q))) (hF.comp (by fun_prop)).aemeasurable,
     lintegral_tridiagonalEntryLaw_succ β r (F := fun p ↦ gramDensity α r c p * F p)
-      (((measurable_uncurry_gramDensity α r).comp measurable_prodMk_left).mul hF)]
+      (((measurable_uncurry_gramDensity α r).comp measurable_prodMk_left).mul hF).aemeasurable]
   simp only [hleft, lintegral_const_mul' K _ hK₀, h₂ c H hH, mul_assoc]
   refine congrArg (K * ·) (congrArg (K₂ * ·) (lintegral_congr fun a ↦ lintegral_congr_ae ?_))
   filter_upwards [ae_eq_zero_of_size_eq_zero β r n] with b hb

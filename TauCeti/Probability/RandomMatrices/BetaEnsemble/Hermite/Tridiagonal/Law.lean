@@ -13,9 +13,11 @@ public import TauCeti.Probability.RandomMatrices.BetaEnsemble.OneBody
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
+import TauCeti.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Integral.Selberg.Secular
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Order.Interlacing
+import TauCeti.Probability.Distributions.Chi.Scaling
 import TauCeti.Probability.Distributions.Dirichlet.Chi
 import TauCeti.Probability.Distributions.Dirichlet.DixonAnderson
 import TauCeti.Probability.Distributions.Gamma.Gaussian
@@ -155,10 +157,9 @@ theorem tridiagonalEntryLaw_zero_size (β r : ℝ) : tridiagonalEntryLaw β r 0 
 size. -/
 @[simp]
 theorem tridiagonalEntryLaw_of_nonpos (β : ℝ) (hr : r ≤ 0) (n : ℕ) :
-    tridiagonalEntryLaw β r (n + 1) = 0 := by
-  have h (k : ℝ) : chiMeasure k (√(2 * r))⁻¹ = 0 :=
-    chiMeasure_of_scale_nonpos (by rw [Real.sqrt_eq_zero_of_nonpos (by linarith), _root_.inv_zero])
-  exact Measure.pi_eq_zero_of_eq_zero (k := 0) (by rw [h, Measure.prod_zero])
+    tridiagonalEntryLaw β r (n + 1) = 0 :=
+  Measure.pi_eq_zero_of_eq_zero (k := 0)
+    (by rw [chiMeasure_inv_sqrt_of_nonpos (by linarith), Measure.prod_zero])
 
 /-- For `β < 0` and size at least two, the first chi law has a negative degree and is zero, and so
 is the law of the entries. -/
@@ -209,12 +210,12 @@ theorem ae_snd_last_eq_zero_tridiagonalEntryLaw (β r : ℝ) (n : ℕ) :
       (chiMeasure (β * (((n + 1 : ℕ) : ℝ) - 1 - (k : ℕ))) (√(2 * r))⁻¹)) (Fin.last n)).ae h
 
 /-- **Decomposition of the entry law along the first row.** For all real `β` and `r`, prepending the
-first pair of entries maps the product of the Gaussian law of variance `max (1 / r) 0`, the law of a
-chi variable with `β n` degrees of freedom divided by `√(2r)`, and the entry law of size `n` to the
-entry law of size `n + 1`.
+first pair of entries maps the product of the Gaussian law of variance `max (1 / r) 0`, the measure
+`chiMeasure (β n) (√(2r))⁻¹` and the entry law of size `n` to the entry law of size `n + 1`.
 
 For `β ≥ 0` and `r > 0` these are probability measures
-(`TauCeti.Probability.isProbabilityMeasure_tridiagonalEntryLaw`). Then the statement says that the
+(`TauCeti.Probability.isProbabilityMeasure_tridiagonalEntryLaw`), and the chi measure is the law of
+a chi variable with `β n` degrees of freedom divided by `√(2r)`. Then the statement says that the
 first pair of entries is independent of the others, and that the others have the entry law of the
 next smaller size. For other parameters some of the measures can be zero, and the marginal of the
 other entries need not be the entry law of size `n`. -/
@@ -231,14 +232,13 @@ theorem measurePreserving_finCons_tridiagonalEntryLaw (β r : ℝ) (n : ℕ) :
 
 /-- Integration against the entry law, with the first pair of entries integrated last, for all real
 `β` and `r`. -/
-theorem lintegral_tridiagonalEntryLaw_succ (β r : ℝ)
-    {F : (Fin (n + 1) → ℝ × ℝ) → ℝ≥0∞} (hF : Measurable F) :
+theorem lintegral_tridiagonalEntryLaw_succ (β r : ℝ) {F : (Fin (n + 1) → ℝ × ℝ) → ℝ≥0∞}
+    (hF : AEMeasurable F (tridiagonalEntryLaw β r (n + 1))) :
     ∫⁻ p, F p ∂tridiagonalEntryLaw β r (n + 1) =
       ∫⁻ a, ∫⁻ b, ∫⁻ p, F (Fin.cons (a, b) p) ∂tridiagonalEntryLaw β r n
-        ∂chiMeasure (β * n) (√(2 * r))⁻¹ ∂gaussianReal 0 r⁻¹.toNNReal := by
-  rw [← (measurePreserving_finCons_tridiagonalEntryLaw β r n).lintegral_comp hF,
-    lintegral_prod _ hF.comp_finCons.aemeasurable,
-    lintegral_prod _ hF.comp_finCons.lintegral_prod_right'.aemeasurable]
+        ∂chiMeasure (β * n) (√(2 * r))⁻¹ ∂gaussianReal 0 r⁻¹.toNNReal :=
+  ((measurePreserving_finCons_tridiagonalEntryLaw β r n).lintegral_lintegral_lintegral_comp
+    hF).symm
 
 /-- For `β = 0` the off-diagonal entries vanish and the diagonal ones form the beta ensemble without
 interaction. For `r > 0` they are independent Gaussian variables
