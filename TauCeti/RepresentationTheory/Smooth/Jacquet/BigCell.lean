@@ -162,7 +162,8 @@ noncomputable def twistedBigCellHom :
         cellSection (X := (twist δ hδ).obj ((resFunctor A φ).obj W)) h hUN ho hc
       isIntertwining' m := LinearMap.ext fun x ↦ by
         -- `h₁` and `h₂` are the actions on `x` and on its class. The equations are composed as
-        -- terms, since the coinvariants agree only after unfolding `resFunctor`.
+        -- terms, since the coinvariants agree only after unfolding `resFunctor`. Restriction and
+        -- twist keep the module, so the identity of `W` is a map to the inducing representation.
         have h₁ : ((resFunctor A α ⋙ twist χ hχ).obj W).obj.ρ m x =
             (χ m : A) • W.obj.ρ (α m) x :=
           (twist_obj_resFunctor_obj_ρ_apply hχ α W m x).trans (Units.smul_def _ _)
@@ -218,6 +219,8 @@ private theorem twistedJacquetAdjunction_counit_app_twistedBigCellHom_app_apply
       (((twistedBigCellHom.{u, v, v', w'} h hUN ho hc φ ι hι hP hq hmod ha hδ α hα hχ hχδ).app
         W).hom.hom x) = 0 := by
   rw [twistedBigCellHom_app_hom_hom_apply]
+  -- The value at `1` is a vector of the twisted restriction of `W`, whose module is that of `W` by
+  -- unfolding `twist` and `resFunctor`.
   exact (twistedJacquetAdjunction_counit_app_hom_hom_apply_mk φ ι hι hN hδ hδN W _).trans
     (cellSection_apply_one h hUN ho hc _)
 
@@ -312,7 +315,13 @@ theorem normalizedBigCellHom_app_hom_hom_apply (W : SmoothRep.{max v w'} A M) (x
           (N.subgroupOf P).subtype)
         (cellSection (X := (twist _ (Subgroup.isSmoothCharacter_modulusChar hP hq hmod r)).obj
           ((resFunctor A φ).obj W)) h hUN ho hc x) :=
-  (rfl)
+  -- By definition `normalizedBigCellHom` is `twistedBigCellHom` after the inverses of `rightUnitor`
+  -- and `twistOneIso`, whose components are the identity of the module of `W`. The modules of the
+  -- functors in between agree with it only after unfolding `resFunctor` and `twist`, so this
+  -- reduction is left to unfolding and not done by `rw`.
+  twistedBigCellHom_app_hom_hom_apply h hUN ho hc φ ι hι hP hq hmod
+    ((Units.val_pow_eq_pow_val r 2).trans hr) (Subgroup.isSmoothCharacter_modulusChar hP hq hmod r)
+      α hα isSmoothCharacter_one (one_mul_modulusChar_eq ι hP hq hmod α hinv) W x
 
 variable (hmodN : ∀ p : P, (p : G) ∈ N → N.conjModulus (Subgroup.inclusion hP p) = 1)
 
@@ -328,7 +337,9 @@ theorem normalizedBigCellHom_app_comp_counit_app (W : SmoothRep.{max v w'} A M) 
       ObjectProperty.zero_hom, Rep.zero_hom, IntertwiningMap.coe_zero, Pi.zero_apply]
     -- The source of the counit is the module of a composite of functors. It agrees with the
     -- coinvariants in the formula for `normalizedBigCellHom` only after unfolding the composite, so
-    -- the equations are composed as terms and not by `rw`.
+    -- the equations are composed as terms and not by `rw`. The value at `1` is a vector of the
+    -- twisted restriction of `W`, whose module is that of `W` by unfolding `twist` and
+    -- `resFunctor`.
     exact (congrArg _ (normalizedBigCellHom_app_hom_hom_apply h hUN ho hc φ ι hι hP hq hmod α hα hr
       hinv W x)).trans <| (normalizedJacquetAdjunction_counit_app_hom_hom_apply_mk φ ι hι hN hP
         hmodN hq hmod r W _).trans (cellSection_apply_one h hUN ho hc _)

@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.RepresentationTheory.Smooth.Induction
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants.Exact
 public import TauCeti.Topology.Algebra.Group.BigCell
-public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
 import TauCeti.Logic.Function.Extend
 import TauCeti.Data.Nat.Cast.Field
 import TauCeti.RepresentationTheory.EquivariantExtension
@@ -65,7 +65,7 @@ measure, so that the coefficients can be any commutative ring.
 * `TauCeti.SmoothRep.exists_coinvariantsMk_cellSection_eq`: its image contains the class of every
   `f` with `f 1 = 0` and with compact support modulo `P`. For such an `f` the function
   `n ↦ f (w * n)` has compact support, by
-  `TauCeti.SmoothRep.isCompact_setOf_apply_mul_ne_zero_of_hasOpenBigCell`.
+  `TauCeti.SmoothRep.isCompact_setOf_apply_weyl_mul_ne_zero_of_hasOpenBigCell`.
 * `TauCeti.SmoothRep.nonempty_coinvariants_indFunctor_linearEquiv_prod_of_hasOpenBigCell`: if `N`
   acts trivially on `X` and `G ⧸ P` is compact, then `(Ind_P^G X)_N` is, as a module, the sum of two
   copies of `X`.
@@ -183,7 +183,7 @@ theorem indFunctor_obj_ext_of_hasOpenBigCell [SeparatelyContinuousMul G]
 
 /-- If a vector `f` of the coinduction from `P` has compact support modulo `P` and `f 1 = 0`, then
 the function `n ↦ f (w * n)` on `N` has compact support. -/
-theorem isCompact_setOf_apply_mul_ne_zero_of_hasOpenBigCell {W : Type*} [AddCommMonoid W]
+theorem isCompact_setOf_apply_weyl_mul_ne_zero_of_hasOpenBigCell {W : Type*} [AddCommMonoid W]
     [Module A W] {σ : Representation A P W} {f : σ.coindV P.subtype}
     (hfc : IsCompact (coindSupport f)) (hf : f.val 1 = 0) :
     IsCompact {n : N | f.val (w * n) ≠ 0} := by
@@ -232,17 +232,17 @@ theorem cellSection_apply_one : (cellSection h hUN ho hc x).val.val 1 = 0 :=
   cellSection_apply_coe h hUN ho hc x 1
 
 /-- The cell section `f_{U,x}` has the value `x` on `w U`. -/
-theorem cellSection_apply_of_mem {n : G} (hn : n ∈ U) :
+theorem cellSection_apply_weyl_mul_of_mem {n : G} (hn : n ∈ U) :
     (cellSection h hUN ho hc x).val.val (w * n) = x := by
   simpa using cellSection_apply_mul_mul_of_mem.{u, v, w'} h hUN ho hc x 1 hn
 
 /-- The cell section `f_{U,x}` has the value `x` at `w`. -/
 @[simp]
 theorem cellSection_apply_weyl : (cellSection h hUN ho hc x).val.val w = x := by
-  simpa using cellSection_apply_of_mem.{u, v, w'} h hUN ho hc x U.one_mem
+  simpa using cellSection_apply_weyl_mul_of_mem.{u, v, w'} h hUN ho hc x U.one_mem
 
 /-- The cell section `f_{U,x}` vanishes at `w * n` for `n ∈ N` outside `U`. -/
-theorem cellSection_apply_of_notMem {n : G} (hn : n ∈ N) (hnU : n ∉ U) :
+theorem cellSection_apply_weyl_mul_of_notMem {n : G} (hn : n ∈ N) (hnU : n ∉ U) :
     (cellSection h hUN ho hc x).val.val (w * n) = 0 :=
   cellSection_apply_eq_zero h hUN ho hc x fun p u hu ↦ hnU <| by
     have hun := (h.mul_mul_inj (p' := 1) (n := ⟨u, hUN u.property⟩) (n' := ⟨n, hn⟩)).1
@@ -276,9 +276,10 @@ theorem indFunctor_map_cellSection {Y : SmoothRep.{max v w'} A P} (g : X ⟶ Y) 
       map_zero]
   · rw [indFunctor_map_hom_hom_apply_val_val]
     by_cases hnU : n ∈ U
-    · rw [cellSection_apply_of_mem h _ _ _ _ hnU, cellSection_apply_of_mem h _ _ _ _ hnU]
-    · rw [cellSection_apply_of_notMem h _ _ _ _ hn hnU,
-        cellSection_apply_of_notMem h _ _ _ _ hn hnU, map_zero]
+    · rw [cellSection_apply_weyl_mul_of_mem h _ _ _ _ hnU,
+        cellSection_apply_weyl_mul_of_mem h _ _ _ _ hnU]
+    · rw [cellSection_apply_weyl_mul_of_notMem h _ _ _ _ hn hnU,
+        cellSection_apply_weyl_mul_of_notMem h _ _ _ _ hn hnU, map_zero]
 
 /-- **Translation of cell sections.** If `w m = m' w` with `m' ∈ P`, then `m f_{U,x} = f_{V, m' x}`
 for `V = m U m⁻¹`, if `V` is contained in `N`. -/
@@ -334,12 +335,12 @@ theorem relNorm_cellSection (hUV : U ≤ V) (hVN : V ≤ N) (hVo : IsOpen (V.sub
         n * (q.out : V) ∈ U ↔ ((⟨n, hnV⟩⁻¹ : V) : V ⧸ U.subgroupOf V) = q := by
       conv_rhs => rw [← QuotientGroup.out_eq' q, QuotientGroup.eq, inv_inv,
         Subgroup.mem_subgroupOf, Subgroup.coe_mul]
-    rw [cellSection_apply_of_mem h _ _ _ _ hnV, Finset.sum_eq_single _
-      (fun q _ hq ↦ cellSection_apply_of_notMem h _ _ _ _ (N.mul_mem hn (hVN q.out.property))
-        fun hq' ↦ hq ((hmem q).1 hq').symm) (by simp)]
-    exact cellSection_apply_of_mem h _ _ _ _ ((hmem _).2 rfl)
-  · rw [cellSection_apply_of_notMem h _ _ _ _ hn hnV]
-    exact Finset.sum_eq_zero fun q _ ↦ cellSection_apply_of_notMem h _ _ _ _
+    rw [cellSection_apply_weyl_mul_of_mem h _ _ _ _ hnV, Finset.sum_eq_single _
+      (fun q _ hq ↦ cellSection_apply_weyl_mul_of_notMem h _ _ _ _
+        (N.mul_mem hn (hVN q.out.property)) fun hq' ↦ hq ((hmem q).1 hq').symm) (by simp)]
+    exact cellSection_apply_weyl_mul_of_mem h _ _ _ _ ((hmem _).2 rfl)
+  · rw [cellSection_apply_weyl_mul_of_notMem h _ _ _ _ hn hnV]
+    exact Finset.sum_eq_zero fun q _ ↦ cellSection_apply_weyl_mul_of_notMem h _ _ _ _
       (N.mul_mem hn (hVN q.out.property)) fun hq ↦
         hnV ((V.mul_mem_cancel_right q.out.property).1 (hUV hq))
 
@@ -372,10 +373,10 @@ private theorem smoothAverage_eq_cellSection [CompactSpace U] (hU : HasUnitProOr
   · rw [cellSection_apply_one, key 1 fun u ↦ by
       rw [one_mul, indFunctor_obj_apply_eq_zero_of_mem hf (h.le (hUN u.property)), hf], hf]
   · by_cases hnU : n ∈ U
-    · rw [cellSection_apply_of_mem h _ _ _ _ hnU, ← indFunctor_obj_ρ_apply_val_val X n F w]
+    · rw [cellSection_apply_weyl_mul_of_mem h _ _ _ _ hnU, ← indFunctor_obj_ρ_apply_val_val X n F w]
       exact congrArg (fun k ↦ k.val.val w)
         (apply_smoothAverage_apply (ρ.comp U.subtype) hU ⟨n, hnU⟩ f)
-    · rw [cellSection_apply_of_notMem h _ _ _ _ hn hnU, key _ fun u ↦ ?_, hfU n hn hnU]
+    · rw [cellSection_apply_weyl_mul_of_notMem h _ _ _ _ hn hnU, key _ fun u ↦ ?_, hfU n hn hnU]
       rw [hfU n hn hnU, mul_assoc]
       exact hfU _ (N.mul_mem hn (hUN u.property))
         fun hnu ↦ hnU ((U.mul_mem_cancel_right u.property).1 hnu)
@@ -540,7 +541,7 @@ theorem exists_coinvariantsMk_cellSection_eq (hUN : U ≤ N)
   have (i : κ) : CompactSpace (K i) := isCompact_iff_compactSpace.1 (hKc i)
   -- Some `K l` contains `U` and the support of `n ↦ f (w * n)`.
   obtain ⟨l, hl⟩ := Subgroup.exists_subset_of_isCompact hK hN hKo
-    (hc.union ((isCompact_setOf_apply_mul_ne_zero_of_hasOpenBigCell h hfc hf).image
+    (hc.union ((isCompact_setOf_apply_weyl_mul_ne_zero_of_hasOpenBigCell h hfc hf).image
       continuous_subtypeVal))
     (Set.union_subset hUN (Subtype.coe_image_subset _ _))
   have hUl : U ≤ K l := Set.subset_union_left.trans hl

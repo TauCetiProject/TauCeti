@@ -162,9 +162,10 @@ theorem normalizedJacquetAdjunctionGL_counit_app_hom_hom_apply_mk
         (Coinvariants.mk (((resBlockTriangular A b).obj
           ((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W)).obj.ρ.comp
             ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F b)).subtype) f) =
-      f.val.val 1 :=
-  normalizedJacquetAdjunction_counit_app_hom_hom_apply_mk.{u, max v v', max v v', w} _ _ _ _ _ _ _
-    _ r W f
+      f.val.val 1 := by
+  rw [normalizedJacquetAdjunctionGL_def.{u, v, v', w}]
+  exact normalizedJacquetAdjunction_counit_app_hom_hom_apply_mk.{u, max v v', max v v', w} _ _ _ _ _
+    _ _ _ r W f
 
 section Transitivity
 

@@ -179,9 +179,12 @@ theorem twistedJacquetAdjunction_counit_app_hom_hom_apply_mk (φ : P →ₜ* M) 
       (Coinvariants.mk (((resFunctor A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj
         ((twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W)).obj.ρ.comp N.subtype) f) =
       f.val.val 1 := by
+  let V := (twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W
+  have hid : (𝟙 V : V ⟶ V).hom.hom f = f := by
+    rw [ObjectProperty.FullSubcategory.id_hom, Rep.hom_id, IntertwiningMap.id_apply]
   rw [← Adjunction.homEquiv_symm_id]
-  exact twistedJacquetAdjunction_homEquiv_symm_apply_hom_hom_apply_mk.{u, v, v', w} φ ι hι hN hδ
-    hδN (𝟙 _) f
+  exact (twistedJacquetAdjunction_homEquiv_symm_apply_hom_hom_apply_mk.{u, v, v', w} φ ι hι hN hδ
+    hδN (𝟙 _) f).trans (congrArg (fun k ↦ k.val.val 1) hid)
 
 end Twisted
 
@@ -314,8 +317,9 @@ theorem normalizedJacquetAdjunction_counit_app_hom_hom_apply_mk (W : SmoothRep.{
     ((normalizedJacquetAdjunction.{u, v, v', w} A φ ι hι hN hP hmod hq h r).counit.app W).hom.hom
       (Coinvariants.mk (((resFunctor A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj
         ((normalizedParabolicInd.{u, v, v', w} A φ hP hq h r).obj W)).obj.ρ.comp
-          (N.subgroupOf P).subtype) f) = f.val.val 1 :=
-  twistedJacquetAdjunction_counit_app_hom_hom_apply_mk.{u, v, v', w} φ ι hι hN _ _ W f
+          (N.subgroupOf P).subtype) f) = f.val.val 1 := by
+  rw [normalizedJacquetAdjunction_def]
+  exact twistedJacquetAdjunction_counit_app_hom_hom_apply_mk.{u, v, v', w} φ ι hι hN _ _ W f
 
 end Adjunction
 
