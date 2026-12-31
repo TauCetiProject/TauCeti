@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.LocalRing.Herbrand.TransitionFunction
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 import TauCeti.FieldTheory.Galois.GaloisClosure
 import TauCeti.RingTheory.Henselian.Basic
+import TauCeti.RingTheory.Valuation.Discrete.HasExtension
+import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
 import TauCeti.RingTheory.Valuation.Henselian
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -34,8 +36,10 @@ ramification groups included. At each level the finite-level identity
 not depend on the level `M'`, by Herbrand's theorem between levels and the integral formula for
 `φ_H ∘ ψ_D`. Both sides are then read on these cofinal families of levels
 (`ValuationSubring.mem_absoluteUpperRamificationGroup_iff_of_cofinal`); the base `O' ∩ L` inherits
-the standing hypotheses from `O ∩ K` (`ValuationSubring.isDiscreteValuationRing_of_comap_eq`,
-`ValuationSubring.perfectField_residueField_of_comap_eq`).
+the standing hypotheses from `O ∩ K`
+(`ValuationSubring.isDiscreteValuationRing_of_isDiscreteValuationRing_comap`,
+`ValuationSubring.perfectField_residueField_of_comap_eq`,
+`ValuationSubring.henselianLocalRing_of_comap_eq`).
 
 ## Main results
 
@@ -566,7 +570,10 @@ theorem comap_mapOfAlgebra_absoluteUpperRamificationGroup
     rw [comap_comap_algebraMap, ← comap_comap_algebraMap (M := AlgebraicClosure K), hO']
   have : FiniteDimensional K L := .of_injective (levelEmbedding L M hLM).toLinearMap
     (levelEmbedding L M hLM).injective
-  have := isDiscreteValuationRing_of_comap_eq hB
+  have : IsDiscreteValuationRing
+      ((O'.comap (algebraMap L (AlgebraicClosure L))).comap (algebraMap K L)) := hB ▸ inferInstance
+  have := isDiscreteValuationRing_of_isDiscreteValuationRing_comap K
+    (O'.comap (algebraMap L (AlgebraicClosure L)))
   have := perfectField_residueField_of_comap_eq hB
   have := HenselianRing.henselianLocalRing (O.comap (algebraMap K (AlgebraicClosure K)))
   have := henselianLocalRing_of_comap_eq hB

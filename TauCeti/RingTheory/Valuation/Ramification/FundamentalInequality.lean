@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
@@ -15,6 +16,7 @@ import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import TauCeti.RingTheory.Algebraic.LinearIndependent
 import TauCeti.RingTheory.Valuation.LinearIndependent
 import TauCeti.RingTheory.Valuation.Orthogonality
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The fundamental inequality for an extension of valued fields
@@ -60,6 +62,8 @@ that `Γ_L / Γ_K` is torsion, `Valuation.isMulTorsion_quotient_valueGroup`, is 
 * `Valuation.HasExtension.isAlgebraic_residue` and the instance
   `Valuation.HasExtension.isAlgebraic_residueField`: for `L / K` algebraic, `k_L / k_K` is
   algebraic.
+* `ValuationSubring.perfectField_residueField_of_comap_eq`: hence a valuation subring of an
+  algebraic extension lying over one with perfect residue field has perfect residue field.
 
 ## References
 
@@ -236,3 +240,27 @@ instance isAlgebraic_residueField [Algebra.IsAlgebraic K L] :
     exact isAlgebraic_residue vK vL (Algebra.IsAlgebraic.isAlgebraic _)
 
 end Valuation.HasExtension
+
+namespace ValuationSubring
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [Algebra.IsAlgebraic K L]
+  {A : ValuationSubring K} {B : ValuationSubring L}
+
+/-- **A perfect residue field stays perfect along an algebraic extension.** If `B` is a valuation
+subring of an algebraic extension `L` of `K` lying over `A`, and the residue field of `A` is
+perfect, then so is that of `B`: it is algebraic over the residue field of `A`. -/
+theorem perfectField_residueField_of_comap_eq [PerfectField (ResidueField A)]
+    (hB : B.comap (algebraMap K L) = A) : PerfectField (ResidueField B) := by
+  have : (B.valuation.comap (algebraMap K L)).HasExtension B.valuation := ⟨.refl⟩
+  have hA : (B.valuation.comap (algebraMap K L)).valuationSubring = A := by
+    rw [Valuation.valuationSubring_comap, valuationSubring_valuation, hB]
+  have : PerfectField (ResidueField (B.valuation.comap (algebraMap K L)).valuationSubring) :=
+    PerfectField.of_ringEquiv
+      (ResidueField.mapEquiv (RingEquiv.subringCongr (congrArg toSubring hA.symm)))
+  have : PerfectField (ResidueField B.valuation.valuationSubring) :=
+    Algebra.IsAlgebraic.perfectField
+      (ResidueField (B.valuation.comap (algebraMap K L)).valuationSubring)
+  exact PerfectField.of_ringEquiv (ResidueField.mapEquiv
+    (RingEquiv.subringCongr (congrArg toSubring (valuationSubring_valuation B))))
+
+end ValuationSubring

@@ -68,10 +68,6 @@ concern only the elements restricting into every `G_1`, which need not be all of
   group acting on the integral closure.
 * `ValuationSubring.map_restrictNormalHom_upperRamificationGroup_decompositionSubgroup`: Herbrand's
   theorem between two finite Galois levels.
-* `ValuationSubring.perfectField_residueField_of_comap_eq` and
-  `ValuationSubring.isDiscreteValuationRing_of_comap_eq`: a prolongation of the base to an algebraic
-  extension has perfect residue field when the base does, and a prolongation to a finite extension
-  is a discrete valuation ring.
 * `ValuationSubring.isPGroup_ramificationGroup_decompositionSubgroup`,
   `ValuationSubring.ramificationGroup_decompositionSubgroup_eq_bot_of_charZero` and
   `ValuationSubring.exists_forall_upperRamificationGroup_decompositionSubgroup_eq_bot`: at a finite
@@ -143,35 +139,9 @@ theorem map_subtype_upperRamificationGroup_decompositionSubgroup
       (ramificationGroup_decompositionSubgroup_eq_comap hB) u,
     Subgroup.map_comap_eq, Subgroup.range_subtype, hD, top_inf_eq]
 
-/-- Over a henselian valuation subring `A` of `K` with perfect residue field, a prolongation `B` of
-`A` to an algebraic extension `N` has perfect residue field: `B` is the integral closure of `A`,
-whose residue field is algebraic over that of `A`. -/
-theorem perfectField_residueField_of_comap_eq [PerfectField (ResidueField A)]
-    (hB : B.comap (algebraMap K N) = A) : PerfectField (ResidueField B) := by
-  let e : B ≃+* integralClosure A N :=
-    RingEquiv.subringCongr (B.toSubring_eq_integralClosure_of_comap_eq hB)
-  have : IsLocalRing (integralClosure A N) := e.isLocalRing
-  have : FaithfulSMul A N := .trans A K N
-  have : FaithfulSMul A (integralClosure A N) := .tower_bot A _ N
-  have : Algebra.IsIntegral A (ResidueField (integralClosure A N)) :=
-    Algebra.IsIntegral.trans (integralClosure A N)
-  have : Algebra.IsIntegral (ResidueField A) (ResidueField (integralClosure A N)) :=
-    Algebra.IsIntegral.tower_top A
-  have : PerfectField (ResidueField (integralClosure A N)) :=
-    Algebra.IsAlgebraic.perfectField (ResidueField A)
-  exact PerfectField.of_ringEquiv (ResidueField.mapEquiv e.symm)
-
 section FiniteLevel
 
 variable [FiniteDimensional K N] [IsDiscreteValuationRing A]
-
-/-- Over a henselian discrete valuation subring `A` of `K`, a prolongation `B` of `A` to a finite
-extension `N` is a discrete valuation ring: it is the integral closure of `A` in `N`. -/
-theorem isDiscreteValuationRing_of_comap_eq (hB : B.comap (algebraMap K N) = A) :
-    IsDiscreteValuationRing B := by
-  have := TauCeti.integralClosure.isDiscreteValuationRing A K N
-  exact IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing
-    (RingEquiv.subringCongr (B.toSubring_eq_integralClosure_of_comap_eq hB)).symm
 
 /-- **At a finite level the lower groups `G_i` with `i > 0` are `p`-groups.** Let `A` be a
 henselian discrete valuation subring of `K` whose residue field has characteristic `p`, and `B` a
