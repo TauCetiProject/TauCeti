@@ -67,7 +67,15 @@ image of a suitable power of a Frobenius element, which commutes with the whole 
 ## References
 
 * P. Deligne, *Les constantes des équations fonctionnelles des fonctions L*, in *Modular functions
-  of one variable II*, Lecture Notes in Math. 349 (1973), proof of §8.4.3, p. 569.
+  of one variable II*, Lecture Notes in Math. 349 (1973), proof of §8.4.3, p. 569, for the
+  results on `F * N = c • (N * F)`.
+* H. Zassenhaus, *Beweis eines Satzes über diskrete Gruppen*, Abh. Math. Sem. Univ. Hamburg 12
+  (1938), 289–312.
+* M. S. Raghunathan, *Discrete Subgroups of Lie Groups*, Ergebnisse der Mathematik 68, Springer,
+  1972, Chapter VIII.
+
+The last two treat the theorem of Zassenhaus on discrete subgroups, the setting of
+`Module.End.exists_det_pow_sub_one_eq_zero_of_mul_eq_mul_mul`.
 -/
 
 public section
@@ -170,7 +178,7 @@ private theorem exists_det_pow_sub_one_eq_zero_of_isAlgClosed [IsAlgClosed K]
   obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
   exact (Submodule.ne_bot_iff _).2 ⟨v, by simp [hv.pow_apply, hμk], hv.2⟩
 
-/-- **A commutator of automorphisms that commutes with them has a root of unity as an eigenvalue.**
+/-- **A commutator of automorphisms that commutes with them has a power with eigenvalue `1`.**
 Let `F` and `N` be injective endomorphisms of a nonzero finite-dimensional vector space `V` and
 `F * N = T * (N * F)`, where `T` commutes with `F` and with `N`. Then `T ^ k - 1` is singular for
 some `1 ≤ k ≤ dim V`. -/

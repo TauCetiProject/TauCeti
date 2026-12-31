@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.Immersed.Nilpotent
 import Mathlib.Algebra.Lie.Engel
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
-import TauCeti.Analysis.Normed.Operator.LoweringExponential
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Adjoint.OperatorExponential
 import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
@@ -126,11 +125,9 @@ section Operator
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- A bounded operator `A` is *log-regular* if it is the logarithm of `exp A`, given by the
-logarithm series, and the commutator with `A` lowers every pair of subspaces that conjugation by
-`exp A` lowers. -/
+/-- A bounded operator `A` is *log-regular* if it is the logarithm of `exp A` and the commutator
+with `A` lowers every pair of subspaces that conjugation by `exp A` lowers. -/
 private structure IsLogRegular (A : V →L[ℝ] V) : Prop where
-  norm_exp_sub_one_lt : ‖NormedSpace.exp A - 1‖ < 1
   log_exp : NormedSpace.log (NormedSpace.exp A) = A
   sub_mem (S T : Submodule ℝ (V →L[ℝ] V)) : T ≤ S →
     (∀ B ∈ S, NormedSpace.exp A * B * NormedSpace.exp (-A) - B ∈ T) →
@@ -139,18 +136,9 @@ private structure IsLogRegular (A : V →L[ℝ] V) : Prop where
 /-- Bounded operators near `0` are log-regular. -/
 private theorem eventually_isLogRegular : ∀ᶠ A : V →L[ℝ] V in 𝓝 0, IsLogRegular A := by
   let _ : NormedAlgebra ℚ (V →L[ℝ] V) := normedAlgebraRatOfReal
-  have hexp : Tendsto (fun A : V →L[ℝ] V ↦ ‖NormedSpace.exp A - 1‖) (𝓝 0) (𝓝 0) := by
-    simpa using ((NormedSpace.exp_continuous (𝔸 := V →L[ℝ] V)).sub
-      (continuous_const (y := 1))).norm.tendsto (0 : V →L[ℝ] V)
-  have hcomm : Tendsto (continuousCommutator ℝ (R := V →L[ℝ] V)) (𝓝 0) (𝓝 0) := by
-    simpa using (continuousCommutator ℝ (R := V →L[ℝ] V)).continuous.tendsto 0
-  filter_upwards [hexp.eventually_lt_const one_pos, NormedSpace.eventually_log_exp (V →L[ℝ] V),
-    hcomm.eventually (ContinuousLinearMap.eventually_forall_apply_mem_of_exp_apply_sub_mem
-      (𝕜 := ℝ) (V →L[ℝ] V))] with A h1 h2 h3
-  refine ⟨h1, h2, fun S T hTS h B hB ↦ ?_⟩
-  have h4 := h3 S T T.isClosed_of_finiteDimensional hTS
-    (fun B hB ↦ by simpa only [exp_continuousCommutator_apply] using h B hB) B hB
-  simpa only [continuousCommutator_apply] using h4
+  filter_upwards [NormedSpace.eventually_log_exp (V →L[ℝ] V),
+    eventually_forall_mul_sub_mul_mem_of_exp_mul_mul_exp_neg_sub_mem (V →L[ℝ] V)] with A h1 h2
+  exact ⟨h1, fun S T ↦ h2 S T T.isClosed_of_finiteDimensional⟩
 
 variable {D : Type*} [Group D] {ρ : Representation ℝ D V} {A : V →L[ℝ] V} {d : D}
 
@@ -159,21 +147,21 @@ logarithm of `ρ d`. -/
 private theorem IsLogRegular.mem_genInvariants (hA : IsLogRegular A)
     (hd : ρ d = (NormedSpace.exp A : V →L[ℝ] V)) (hρ : ∀ g : D, ρ g ∈ (ρ.linHom ρ).genInvariants) :
     (A : V →ₗ[ℝ] V) ∈ (ρ.linHom ρ).genInvariants := by
-  let W : Subalgebra ℝ (V →L[ℝ] V) :=
-    { (ρ.linHom ρ).genInvariants.comap (ContinuousLinearMap.coeLM ℝ) with
-      mul_mem' := Representation.comp_mem_genInvariants_linHom
-      algebraMap_mem' := fun c ↦ by
-        have h := Submodule.smul_mem _ c (hρ 1)
-        rw [map_one] at h
-        exact h }
-  have hW : IsClosed (W : Set (V →L[ℝ] V)) :=
-    Submodule.isClosed_of_finiteDimensional (Subalgebra.toSubmodule W)
-  have h := W.log_mem hW (y := NormedSpace.exp A) (by
-    have h := hρ d
-    rw [hd] at h
-    exact h) hA.norm_exp_sub_one_lt
-  rw [hA.log_exp] at h
-  exact h
+  let _ : Algebra ℚ (V →L[ℝ] V) := .restrictScalars ℚ ℝ _
+  let P : Submodule ℝ (V →L[ℝ] V) :=
+    (ρ.linHom ρ).genInvariants.comap (ContinuousLinearMap.coeLM ℝ)
+  have hP (B : V →L[ℝ] V) : B ∈ P ↔ (B : V →ₗ[ℝ] V) ∈ (ρ.linHom ρ).genInvariants := by
+    rw [Submodule.mem_comap, ContinuousLinearMap.coeLM_apply]
+  let W : Subalgebra ℝ (V →L[ℝ] V) := P.toSubalgebra
+    ((hP 1).2 (by simpa only [map_one, ContinuousLinearMap.toLinearMap_one] using hρ 1))
+    fun B C hB hC ↦ (hP _).2 (by
+      rw [ContinuousLinearMap.toLinearMap_mul, End.mul_eq_comp]
+      exact Representation.comp_mem_genInvariants_linHom ((hP B).1 hB) ((hP C).1 hC))
+  have hW : IsClosed (W : Set (V →L[ℝ] V)) := by
+    rw [Submodule.coe_toSubalgebra]
+    exact P.isClosed_of_finiteDimensional
+  have h := NormedSpace.log_mem (R := ℝ) hW (Submodule.mem_toSubalgebra.2 ((hP _).2 (hd ▸ hρ d)))
+  rwa [hA.log_exp, Submodule.mem_toSubalgebra, hP] at h
 
 /-- The commutator with the logarithm of `ρ d` lowers the filtration of the generalized invariants
 of the conjugation action. -/
@@ -184,18 +172,25 @@ private theorem IsLogRegular.comp_sub_comp_mem_genInvariantsFiltration (hA : IsL
   let _ : NormedAlgebra ℚ (V →L[ℝ] V) := normedAlgebraRatOfReal
   have hneg : ρ d⁻¹ = (NormedSpace.exp (-A) : V →L[ℝ] V) := by
     refine left_inv_eq_right_inv (a := ρ d) (by rw [← map_mul, inv_mul_cancel, map_one]) ?_
-    rw [hd]
-    exact congrArg ContinuousLinearMap.toLinearMap
-      (by rw [← NormedSpace.exp_add_of_commute (Commute.refl A).neg_right, add_neg_cancel,
-        NormedSpace.exp_zero] : NormedSpace.exp A * NormedSpace.exp (-A) = 1)
-  refine hA.sub_mem
+    rw [hd, ← ContinuousLinearMap.toLinearMap_mul,
+      ← NormedSpace.exp_add_of_commute (Commute.refl A).neg_right, add_neg_cancel,
+      NormedSpace.exp_zero, ContinuousLinearMap.toLinearMap_one]
+  have h := hA.sub_mem
     (((ρ.linHom ρ).genInvariantsFiltration (n + 1)).comap (ContinuousLinearMap.coeLM ℝ))
     (((ρ.linHom ρ).genInvariantsFiltration n).comap (ContinuousLinearMap.coeLM ℝ))
     (Submodule.comap_mono ((ρ.linHom ρ).monotone_genInvariantsFiltration n.le_succ))
-    (fun B hB ↦ ?_) (LinearMap.toContinuousLinearMap T) hT
+    (fun B hB ↦ ?_) (LinearMap.toContinuousLinearMap T)
+    (by rwa [Submodule.mem_comap, ContinuousLinearMap.coeLM_apply,
+      LinearMap.coe_toContinuousLinearMap])
+  · simpa only [Submodule.mem_comap, ContinuousLinearMap.coeLM_apply,
+      ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_mul,
+      LinearMap.coe_toContinuousLinearMap, End.mul_eq_comp] using h
+  rw [Submodule.mem_comap, ContinuousLinearMap.coeLM_apply] at hB
   have h := (ρ.linHom ρ).mem_genInvariantsFiltration_succ_iff.1 hB d
   rw [Representation.linHom_apply, hneg, hd] at h
-  exact h
+  simpa only [Submodule.mem_comap, ContinuousLinearMap.coeLM_apply,
+    ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_mul, End.mul_eq_comp,
+    LinearMap.comp_assoc] using h
 
 end Operator
 
@@ -278,11 +273,16 @@ public theorem exists_mem_nhds_one_forall_subset_image_lieExp_isNilpotent :
     fun S hSU hS _ ↦ ?_⟩
   let ρ : Representation ℝ (Subgroup.closure S) 𝔤 :=
     (adRep I G).comp (Subgroup.closure S).subtype
+  have hρ_apply (g : Subgroup.closure S) : ρ g = adRep I G g := by
+    rw [MonoidHom.comp_apply, Subgroup.coe_subtype]
   have hρ (g : Subgroup.closure S) : ρ g ∈ (ρ.linHom ρ).genInvariants := by
     exact Representation.apply_mem_genInvariants_linHom
       (Representation.genInvariants_comp_commutator_eq_top (S := Subtype.val ⁻¹' S)
-        Subgroup.closure_closure_coe_preimage (fun x hx y hy ↦ hS x hx y hy)
-        fun s hs ↦ (hSU hs).1) g
+        Subgroup.closure_closure_coe_preimage
+        (fun x hx y hy ↦ by
+          simpa only [mem_preimage, commutatorElement_def, Subgroup.coe_mul, Subgroup.coe_inv]
+            using hS x hx y hy)
+        fun s hs ↦ by simpa only [hρ_apply, mem_ofPred_eq] using (hSU hs).1) g
   let F := (ρ.linHom ρ).genInvariantsFiltration
   have hF : Monotone F := (ρ.linHom ρ).monotone_genInvariantsFiltration
   obtain ⟨N, hN⟩ := (ρ.linHom ρ).exists_genInvariantsFiltration_eq_genInvariants
@@ -292,10 +292,12 @@ public theorem exists_mem_nhds_one_forall_subset_image_lieExp_isNilpotent :
     (Representation.genInvariantsFiltration_zero _) hFN, fun s hs ↦ ?_⟩
   obtain ⟨X, rfl, hX⟩ := (hSU hs).2
   have hd : ρ ⟨lieExp X, Subgroup.subset_closure hs⟩ =
-      (NormedSpace.exp (adCLM I G X) : 𝔤 →L[ℝ] 𝔤) := (coe_exp_adCLM I G X).symm
+      (NormedSpace.exp (adCLM I G X) : 𝔤 →L[ℝ] 𝔤) := by
+    rw [hρ_apply, coe_exp_adCLM]
   refine ⟨X, ⟨(ρ.linHom ρ).mem_genInvariants_iff.1 ?_, fun n T hT ↦ ?_⟩, rfl⟩
   · exact coe_adCLM I G X ▸ hX.mem_genInvariants hd hρ
-  · exact coe_adCLM I G X ▸ hX.comp_sub_comp_mem_genInvariantsFiltration hd hT
+  · rw [LieRing.of_associative_ring_bracket, End.mul_eq_comp, End.mul_eq_comp, ← coe_adCLM]
+    exact hX.comp_sub_comp_mem_genInvariantsFiltration hd hT
 
 end Logarithm
 

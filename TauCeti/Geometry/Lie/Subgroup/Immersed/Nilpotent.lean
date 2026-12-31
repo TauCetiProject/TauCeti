@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Lie.Nilpotent
 public import Mathlib.GroupTheory.Nilpotent
 public import TauCeti.Geometry.Lie.Subgroup.Immersed.Existence
-import TauCeti.Analysis.Normed.Operator.LoweringExponential
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
 import TauCeti.RepresentationTheory.Invariants.NilpotentGroup
@@ -31,8 +30,6 @@ the exponentials of the elements of `S`, so the next term is trivial.
 
 ## Main results
 
-* `TauCeti.Lie.Ad_lieExp_sub_mem_of_forall_lie_mem`: if `ad X` maps `S` into `T ≤ S`, then so does
-  `Ad (lieExp X) - 1`.
 * `LieSubalgebra.isNilpotent_integralLeafSubgroup`: the integral leaf subgroup of a nilpotent Lie
   subalgebra is nilpotent.
 -/
@@ -45,29 +42,6 @@ open Manifold Subgroup TauCeti TauCeti.Lie
 open scoped ContDiff
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
-
-section Exponential
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
-
-/-- If `ad X` maps a subspace `S` of the Lie algebra into a subspace `T ≤ S`, then so does
-`Ad (lieExp X) - 1`. -/
-theorem TauCeti.Lie.Ad_lieExp_sub_mem_of_forall_lie_mem
-    {S T : Submodule ℝ (LeftInvariantDerivation I G)} (hTS : T ≤ S)
-    {X : LeftInvariantDerivation I G} (hX : ∀ Y ∈ S, ⁅X, Y⁆ ∈ T) {Y : LeftInvariantDerivation I G}
-    (hY : Y ∈ S) :
-    Ad (I := I) (lieExp X) Y - Y ∈ T := by
-  have _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  have _ : CompleteSpace (LeftInvariantDerivation I G) := FiniteDimensional.completeSpace ℝ _
-  have hAd := X.Ad_lieExp_apply Y
-  dsimp only at hAd
-  rw [hAd]
-  exact ContinuousLinearMap.exp_apply_sub_mem T.isClosed_of_finiteDimensional hTS hX hY
-
-end Exponential
 
 namespace LieSubalgebra
 

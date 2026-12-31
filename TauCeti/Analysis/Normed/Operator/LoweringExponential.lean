@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Mul
-public import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
-public import TauCeti.Analysis.Normed.Operator.Exponential
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Analysis.Normed.Algebra.Logarithm
+import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
 
 /-!
@@ -29,20 +31,11 @@ filtration with the unipotent operators that preserve it and act trivially on it
 * `ContinuousLinearMap.log_apply_mem`: `log B` maps `S` into `T` if `B - 1` does.
 * `ContinuousLinearMap.eventually_forall_apply_mem_of_exp_apply_sub_mem`: the converse of the first
   statement, for `A` near `0`.
-* `Subalgebra.log_mem`: the logarithm of an element near `1` lies in every closed subalgebra
-  containing the element.
 -/
 
 public section
 
 open NormedSpace Topology
-
-/-- A closed subalgebra containing `y` contains `log y`, if `‖y - 1‖ < 1`. -/
-theorem Subalgebra.log_mem {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜] [NormedRing A]
-    [NormedAlgebra 𝕜 A] [CompleteSpace A] (W : Subalgebra 𝕜 A) (hW : IsClosed (W : Set A)) {y : A}
-    (hy : y ∈ W) (hy1 : ‖y - 1‖ < 1) : log y ∈ W :=
-  hW.mem_of_tendsto (hasSum_log_of_norm_sub_one_lt_one 𝕜 hy1) <| .of_forall fun _ ↦
-    W.sum_mem fun n _ ↦ W.smul_mem (W.pow_mem (W.sub_mem hy W.one_mem) n) _
 
 namespace ContinuousLinearMap
 
@@ -90,12 +83,9 @@ theorem eventually_forall_apply_mem_of_exp_apply_sub_mem [NormedAlgebra ℚ 𝕜
     ∀ᶠ A : X →L[𝕜] X in 𝓝 0, ∀ S T : Submodule 𝕜 X, IsClosed (T : Set X) → T ≤ S →
       (∀ y ∈ S, exp A y - y ∈ T) → ∀ y ∈ S, A y ∈ T := by
   let _ : NormedAlgebra ℚ (X →L[𝕜] X) := NormedAlgebra.restrictScalars ℚ 𝕜 _
-  have hexp : Filter.Tendsto (fun A : X →L[𝕜] X ↦ ‖exp A - 1‖) (𝓝 0) (𝓝 0) := by
-    simpa using ((exp_continuous (𝔸 := X →L[𝕜] X)).sub
-      (continuous_const (y := 1))).norm.tendsto (0 : X →L[𝕜] X)
-  filter_upwards [eventually_log_exp (X →L[𝕜] X), hexp.eventually_lt_const one_pos]
-    with A hA hA1 S T hT hTS h y hy
-  rw [← hA]
-  exact log_apply_mem hA1 hT hTS h hy
+  filter_upwards [eventually_log_exp (X →L[𝕜] X), (tendsto_exp_nhds_zero_nhds_one ℚ).eventually
+    (Metric.ball_mem_nhds (1 : X →L[𝕜] X) one_pos)] with A hA hA1 S T hT hTS h y hy
+  have hlog := log_apply_mem (mem_ball_iff_norm.1 hA1) hT hTS h hy
+  rwa [hA] at hlog
 
 end ContinuousLinearMap
