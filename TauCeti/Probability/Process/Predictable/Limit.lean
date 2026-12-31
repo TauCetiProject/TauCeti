@@ -15,6 +15,7 @@ import TauCeti.Probability.Process.MonotoneAE
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.StoppedValue.Basic
+import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftRight
 import TauCeti.Topology.Order.Monotone.Convergence
@@ -33,8 +34,9 @@ file proves that `A` is indistinguishable from the predictable process `limsup B
 `E[B n_τ] → E[A_τ]` for every bounded stopping time `τ`, under the usual conditions
 (`Dense.indist_limsup_of_tendsto_integral_stoppedValue`).
 
-The time index is a conditionally complete linear order with a bottom element, a second countable
-order topology and a standard Borel σ-algebra, for instance one whose order topology is Polish.
+The time index is a conditionally complete linear order with a bottom element and a second countable
+order topology, with its Borel σ-algebra. Such an order topology is Polish, so the σ-algebra is
+standard Borel, as the début theorem requires.
 
 ## Main results
 
@@ -53,9 +55,8 @@ order topology and a standard Borel σ-algebra, for instance one whose order top
 
 ## Provenance
 
-The strategy, and the definition of the regular version through the event where the upper limit is
-regular, are adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
-`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2025 Rémy Degenne: file
+The strategy is adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion),
+commit `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2025 Rémy Degenne: file
 `BrownianMotion/StochasticIntegral/DoobMeyer.lean` by Rémy Degenne, with code by Yongxi Lin,
 Francesco Chotuck and Raphael Coelho, declarations `IsStronglyPredictable.limsup`,
 `limsup_stoppedValue_predictableConvexStep_ae_eq_stoppedValue_predictablePartLim`,
@@ -110,7 +111,7 @@ theorem limsup_stoppedValue_ae_eq_of_tendsto_integral
 end Stopping
 
 variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
-  [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι] [StandardBorelSpace ι]
+  [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
   {ℱ : Filtration ι mΩ} {B : ℕ → ι → Ω → ℝ} {A : ι → Ω → ℝ} {D : Set ι}
 
 /-- **Identification of a limit of monotone processes.** For a right-continuous
@@ -128,6 +129,7 @@ theorem indist_limsup_of_tendsto_integral_stoppedValue [SFinite P] [ℱ.IsRightC
     (hlim : ∀ (T : ι) (τ : Ω → WithTop ι), IsStoppingTime ℱ τ → (∀ ω, τ ω ≤ T) →
       Tendsto (fun n ↦ ∫ ω, stoppedValue (B n) τ ω ∂P) atTop (𝓝 (∫ ω, stoppedValue A τ ω ∂P))) :
     (fun t ω ↦ limsup (fun n ↦ B n t ω) atTop) ≡ᵐ[P] A := by
+  have := polishSpace_of_compactIccSpace ι
   refine IsStronglyProgressive.indist_of_stoppedValue_ae_eq_of_mem_Icc (.limsup hB) hA ?_
     fun T τ hτ hτT ↦ ?_
   · obtain ⟨E, -, hE, hEi, hBE⟩ := hD.exists_dense_subset_ae_forall_mem hDi hBA
@@ -160,34 +162,17 @@ theorem exists_isStronglyPredictable_indist_of_tendsto_integral_stoppedValue [SF
   set L : ι → Ω → ℝ := fun t ω ↦ limsup (fun n ↦ B n t ω) atTop
   have hLA : L ≡ᵐ[P] A := hD.indist_limsup_of_tendsto_integral_stoppedValue hDi
     (fun n ↦ (hB n).isStronglyProgressive) hBint hBmono hA hAint hArc hBA hlim
-  -- Keep the upper limit on the almost sure event where it is a regular path, and `0` elsewhere.
-  let G : Set Ω := {ω | (∀ t, L t ω = A t ω) ∧ Monotone (A · ω) ∧ IsRightContinuous (A · ω) ∧
-    A ⊥ ω = 0}
-  have hG : ∀ᵐ ω ∂P, ω ∈ G := by
+  -- Almost every path of the upper limit is regular; replace the other ones by `0`.
+  have hreg : ∀ᵐ ω ∂P, Monotone (L · ω) ∧ IsRightContinuous (L · ω) ∧ L ⊥ ω = 0 := by
     filter_upwards [hLA, hD.ae_monotone_of_tendsto_of_isRightContinuous hDi
       ((ae_all_iff.2 hBmono).mono fun ω h ↦ .of_forall fun n ↦ (h n).monotoneOn D) hArc hBA,
-      hArc, hA0] with ω h1 h2 h3 h4 using ⟨h1, h2, h3, h4⟩
-  have hGm : MeasurableSet[ℱ ⊥] G :=
-    (Filtration.IsComplete.measurableSet_of_null (μ := P) (mem_ae_iff.1 hG) ⊥).of_compl
-  have hpath (ω : Ω) : (ω ∈ G ∧ (fun t ↦ G.indicator (L t) ω) = (A · ω)) ∨
-      (fun t ↦ G.indicator (L t) ω) = fun _ ↦ 0 := by
-    by_cases hω : ω ∈ G
-    · exact .inl ⟨hω, funext fun t ↦ by rw [indicator_of_mem hω, hω.1 t]⟩
-    · exact .inr (funext fun t ↦ indicator_of_notMem hω _)
-  have hmono (ω : Ω) : Monotone fun t ↦ G.indicator (L t) ω := by
-    obtain ⟨hω, h⟩ | h := hpath ω
-    · exact h ▸ hω.2.1
-    · exact h ▸ monotone_const
-  refine ⟨fun t ↦ G.indicator (L t), (IsStronglyPredictable.limsup hB).indicator_of_bot hGm, hmono,
-    fun ω ↦ (hmono ω).isCadlag ?_, ?_, ?_⟩
-  · obtain ⟨hω, h⟩ | h := hpath ω
-    · exact h ▸ hω.2.2.1
-    · exact h ▸ .const
-  · ext ω
-    obtain ⟨hω, h⟩ | h := hpath ω
-    · exact (congrFun h ⊥).trans hω.2.2.2
-    · exact congrFun h ⊥
-  · filter_upwards [hG] with ω hω t
-    rw [indicator_of_mem hω, hω.1 t]
+      hArc, hA0] with ω h1 h2 h3 h4
+    exact ⟨(funext h1 : (L · ω) = (A · ω)) ▸ h2, (funext h1 : (L · ω) = (A · ω)) ▸ h3,
+      (h1 ⊥).trans h4⟩
+  obtain ⟨A', hpred, hp, hind⟩ := (IsStronglyPredictable.limsup hB).exists_indist_forall_of_ae
+    (p := fun f ↦ Monotone f ∧ IsRightContinuous f ∧ f ⊥ = 0)
+    ⟨fun _ ↦ 0, isStronglyPredictable_const ℱ 0, monotone_const, .const, rfl⟩ hreg
+  exact ⟨A', hpred, fun ω ↦ (hp ω).1, fun ω ↦ (hp ω).1.isCadlag (hp ω).2.1,
+    funext fun ω ↦ (hp ω).2.2, hLA.symm.trans hind⟩
 
 end Dense

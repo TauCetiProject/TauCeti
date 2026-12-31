@@ -55,7 +55,7 @@ Then `S` is the sum of a martingale with càdlàg paths and a strongly predictab
 `0` with nondecreasing càdlàg paths. -/
 theorem MeasureTheory.StronglyAdapted.exists_doob_meyer_of_tendsto_integral_stoppedValue
     {ι Ω : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
-    [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι] [StandardBorelSpace ι]
+    [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} [SFinite P] {ℱ : Filtration ι mΩ}
     {B : ℕ → ι → Ω → ℝ} {D : Set ι} [ℱ.IsRightContinuous] [ℱ.IsComplete P] {S M : ι → Ω → ℝ}
     (hS : StronglyAdapted ℱ S) (hSint : ∀ t, Integrable (S t) P) (hSc : ∀ ω, IsCadlag (S · ω))

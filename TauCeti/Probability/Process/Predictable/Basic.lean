@@ -28,7 +28,8 @@ function vanishing at `0`, applied to the increments of a strongly predictable p
 `a` on and restricted to `(a, b]`, gives a strongly predictable process
 (`MeasureTheory.IsStronglyPredictable.indicator_Ioc_comp_sub`). Moreover, processes constant in time
 with a value known at the initial time are strongly predictable, and the value of a strongly
-predictable process at a time `t` is known at time `t`. On a complete filtration, a strongly predictable process whose paths almost surely have a property is
+predictable process at a time `t` is known at time `t`. On a complete filtration, a strongly
+predictable process whose paths almost surely have a property is
 indistinguishable from a strongly predictable process all of whose paths have it, provided that some
 path with the property is predictable as a deterministic process
 (`MeasureTheory.IsStronglyPredictable.exists_indist_forall_of_ae`). The
