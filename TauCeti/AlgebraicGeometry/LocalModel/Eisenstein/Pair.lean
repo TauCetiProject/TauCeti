@@ -29,9 +29,10 @@ one chosen embedding, the element `v` is the linear factor of that embedding, an
 of the linear factors of a set of other embeddings. `TauCeti.isEisensteinPair_adjoinRoot` treats
 products of this form.
 
-For a projective `O`-module `P` the multiplications by `u` and `v` on `P`, taken over `R`, compare
-`A ⊗[R] P` with `A ⊗[O] P` for every `R`-algebra `A`: multiplication by `u` on `A ⊗[R] P` has kernel
-contained in the kernel of `A ⊗[R] P → A ⊗[O] P`, which is the image of multiplication by `v`
+For a projective `O`-module `P` and an `R`-algebra `A`, the kernel of multiplication by `u` on
+`A ⊗[R] P` is contained in the image of multiplication by `v`. If moreover `R → O → R` is the
+identity, which is not part of the definition, and `O` acts on `A` through `O → R`, then this image
+is the kernel of `A ⊗[R] P → A ⊗[O] P`
 (`TensorProduct.ker_mapOfCompatibleSMul_eq_range_baseChange_lsmul`).
 
 ## Main definitions

@@ -42,8 +42,8 @@ locally free module `M` with an action of an order `O`, glued from local trivial
 * `LinearMap.projectiveDetPoly_smul_one`: scalars `c k` acting on a module of constant rank `d`
   have determinant polynomial `(∑ k, c k X k) ^ d`.
 * `LinearMap.projectiveDetPoly_eq_mul_of_exact`: it is multiplicative in short exact sequences.
-* `LinearMap.projectiveDetPoly_mem_nonZeroDivisors`: it is a nonzerodivisor if a combination of the
-  family is the identity.
+* `LinearMap.projectiveDetPoly_mem_nonZeroDivisors`: it is a nonzerodivisor if the determinant of
+  some combination of the family is a nonzerodivisor.
 * `LinearMap.aeval_projectiveDetPoly_eq_projectiveCharpolyRev`: if a combination of the family is
   the identity, the determinant polynomial determines the characteristic polynomial of every
   combination of the family.
@@ -200,15 +200,16 @@ theorem projectiveDetPoly_eq_mul_of_exact {M' M'' : Type*} [AddCommGroup M'] [Mo
   · ext m
     simp [← comp_apply p (φ _), hφ'']
 
-/-- If a combination `∑ k, u k • φ k` of the family is the identity, then its determinant polynomial
-is a nonzerodivisor. -/
+/-- If the determinant of some combination `∑ k, u k • φ k` of the family is a nonzerodivisor, then
+so is the determinant polynomial of the family. -/
 theorem projectiveDetPoly_mem_nonZeroDivisors {φ : κ → Module.End R M} {u : κ → R}
-    (hu : ∑ k, u k • φ k = 1) : projectiveDetPoly φ ∈ nonZeroDivisors (MvPolynomial κ R) := by
-  -- the Taylor shift at `u` has constant coefficient `det (∑ k, u k • φ k) = 1`
+    (hu : projectiveDet (∑ k, u k • φ k) ∈ nonZeroDivisors R) :
+    projectiveDetPoly φ ∈ nonZeroDivisors (MvPolynomial κ R) := by
+  -- the Taylor shift at `u` has constant coefficient `det (∑ k, u k • φ k)`
   refine mem_nonZeroDivisors_of_injective
     (f := (coeToMvPowerSeries.ringHom (R := R)).comp (taylor u).toRingHom)
     ((MvPolynomial.coe_injective κ R).comp (taylor_injective u)) ?_
   refine MvPowerSeries.mem_nonZeroDivisors_of_constantCoeff ?_
-  simp [constantCoeff_taylor, hu]
+  simpa [constantCoeff_taylor] using hu
 
 end LinearMap

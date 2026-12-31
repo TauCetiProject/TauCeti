@@ -21,12 +21,13 @@ import TauCeti.RingTheory.Grassmannian.Range
 /-!
 # Eisenstein pairs and Grassmannians
 
-Let `(u, v)` be an Eisenstein pair for `O → R` (`TauCeti.IsEisensteinPair`), let `P` be a finite
-projective `O`-module such that `P ⧸ u P` has constant rank `r` over `R`, and let `A` be an
-`R`-algebra, on which `O` acts through `O → R`. With `π` the projection `A ⊗[R] P → A ⊗[O] P`, the
-assignment `K ↦ u • π⁻¹(K)` sends submodules of `A ⊗[O] P` with projective quotient of rank `n` to
-submodules of `A ⊗[R] P` with projective quotient of rank `n + r`. It is injective, and its image
-consists of the submodules between the images of `u v` and `u`.
+Let `(u, v)` be an Eisenstein pair for `O → R` (`TauCeti.IsEisensteinPair`), and assume that
+`R → O → R` is the identity. Let `P` be a finite projective `O`-module such that `P ⧸ u P` has
+constant rank `r` over `R`, and let `A` be an `R`-algebra, on which `O` acts through `O → R`.
+With `π` the projection `A ⊗[R] P → A ⊗[O] P`, the assignment `K ↦ u • π⁻¹(K)` sends submodules of
+`A ⊗[O] P` with projective quotient of rank `n` to submodules of `A ⊗[R] P` with projective quotient
+of rank `n + r`. It is injective, and its image consists of the submodules between the images of
+`u v` and `u`.
 
 It respects stability under `O`-linear endomorphisms of `P`, commutes with base change in `A`, and
 multiplies the determinant polynomial of a family of such endomorphisms on the quotient by the
@@ -108,6 +109,9 @@ theorem map_cokerDetPoly_mem_nonZeroDivisors {κ : Type*} [Fintype κ] {φ : κ 
   have := h.projective_quotient_range_lsmul P
   rw [cokerDetPoly_def, ← projectiveDetPoly_baseChange]
   refine projectiveDetPoly_mem_nonZeroDivisors (u := fun k ↦ algebraMap R A (c k)) ?_
+  -- the combination with coefficients `c k` is the identity, of determinant `1`
+  refine Set.mem_of_eq_of_mem ((congrArg _ ?_).trans (map_one projectiveDet))
+    (one_mem (nonZeroDivisors A))
   ext x
   have hx := congr((1 : A) ⊗ₜ[R] (range (Algebra.lsmul R R P u)).mkQ ($hc x))
   simp only [LinearMap.sum_apply, map_sum, tmul_sum] at hx

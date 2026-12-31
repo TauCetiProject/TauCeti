@@ -174,6 +174,14 @@ noncomputable def eisensteinGrassmannianMap (K : G(n, A ⊗[O] D; A)) : G(n + r,
   have := h.moduleProjective
   hE.grassmannianMap hr K
 
+/-- `TauCeti.AlgebraicGeometry.eisensteinGrassmannianMap` is
+`TauCeti.IsEisensteinPair.grassmannianMap` for the module `D`, for any proofs that `D` is finite
+projective over `O`. -/
+theorem eisensteinGrassmannianMap_def [Module.Finite O D] [Module.Projective O D]
+    (K : G(n, A ⊗[O] D; A)) :
+    eisensteinGrassmannianMap hE h hr K = hE.grassmannianMap hr K :=
+  (rfl)
+
 /-- The submodule attached to `K` is an Eisenstein point if and only if `K` is a point of the
 Drinfeld local model. -/
 theorem isEisensteinPoint_eisensteinGrassmannianMap_iff (hb : Algebra.adjoin O (Set.range b) = ⊤)
@@ -189,10 +197,11 @@ theorem isEisensteinPoint_eisensteinGrassmannianMap_iff (hb : Algebra.adjoin O (
   have hstab (d : D) : (eisensteinGrassmannianMap hE h hr K).toSubmodule ∈
         Module.End.invtSubmodule ((mulLeft R d).baseChange A) ↔
       K.toSubmodule ∈ Module.End.invtSubmodule ((mulLeft O d).baseChange A) := by
-    rw [← hmul]
+    rw [← hmul, eisensteinGrassmannianMap_def]
     exact hE.grassmannianMap_mem_invtSubmodule_iff hr (mulLeft O d) K
   have hle :=
-    (hE.exists_grassmannianMap_eq_iff hr (eisensteinGrassmannianMap hE h hr K)).1 ⟨K, rfl⟩
+    (hE.exists_grassmannianMap_eq_iff hr (eisensteinGrassmannianMap hE h hr K)).1
+      ⟨K, (eisensteinGrassmannianMap_def hE h hr K).symm⟩
   -- the determinant polynomials of the two quotients differ by a nonzerodivisor
   obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun R).1 hb₁
   have hreg := hE.map_cokerDetPoly_mem_nonZeroDivisors (φ := fun k ↦ mulLeft O (h.ι (b k)))
@@ -205,7 +214,7 @@ theorem isEisensteinPoint_eisensteinGrassmannianMap_iff (hb : Algebra.adjoin O (
       quotientDetPoly K (fun k ↦ mulLeft O (h.ι (b k))) hK =
         MvPolynomial.map (algebraMap O A) (projectiveDetPoly fun k ↦ mulLeft O (b k)) := by
     have := hE.quotientDetPoly_grassmannianMap hr (fun k ↦ mulLeft O (h.ι (b k))) K hK
-    simp only [hmul] at this
+    simp only [hmul, ← eisensteinGrassmannianMap_def hE h hr] at this
     rw [eisensteinDetPoly_def, map_mul, MvPolynomial.map_map, ← IsScalarTower.algebraMap_eq,
       mul_comm (MvPolynomial.map _ (hE.cokerDetPoly _))]
     exact (Eq.congr_left this).trans (mul_cancel_right_mem_nonZeroDivisors hreg)
@@ -226,6 +235,7 @@ theorem exists_eisensteinGrassmannianMap_eq {N : G(n + r, A ⊗[R] D; A)}
   have := h.moduleProjective
   have := hE.finite_quotient_range_baseChange D A
   have := hE.projective_quotient_range_baseChange D A
+  simp only [eisensteinGrassmannianMap_def]
   exact (hE.exists_grassmannianMap_eq_iff hr N).2 ⟨hN.range_le,
     (exteriorPower_map_mapQ_eq_zero_iff (hE.rankAtStalk_quotient_range_baseChange D A hr) N _).1
       hN.exteriorPower_map_eq_zero⟩
@@ -233,20 +243,20 @@ theorem exists_eisensteinGrassmannianMap_eq {N : G(n + r, A ⊗[R] D; A)}
 /-- A submodule `K` of `A ⊗[O] D` is determined by the submodule of `A ⊗[R] D` attached to it. -/
 theorem eisensteinGrassmannianMap_injective :
     Function.Injective
-      (eisensteinGrassmannianMap hE h hr : G(n, A ⊗[O] D; A) → G(n + r, A ⊗[R] D; A)) :=
+      (eisensteinGrassmannianMap hE h hr : G(n, A ⊗[O] D; A) → G(n + r, A ⊗[R] D; A)) := by
   have := h.moduleFinite
   have := h.moduleProjective
-  hE.grassmannianMap_injective hr
+  simpa only [funext (eisensteinGrassmannianMap_def hE h hr)] using hE.grassmannianMap_injective hr
 
 /-- The submodule underlying `TauCeti.AlgebraicGeometry.eisensteinGrassmannianMap`. -/
 @[simp]
 theorem toSubmodule_eisensteinGrassmannianMap [IsScalarTower R O A] (K : G(n, A ⊗[O] D; A)) :
     (eisensteinGrassmannianMap hE h hr K).toSubmodule =
       (K.toSubmodule.comap (TensorProduct.mapOfCompatibleSMul O R A A D)).map
-        ((Algebra.lsmul R R D u).baseChange A) :=
+        ((Algebra.lsmul R R D u).baseChange A) := by
   have := h.moduleFinite
   have := h.moduleProjective
-  hE.toSubmodule_grassmannianMap hr K
+  rw [eisensteinGrassmannianMap_def, hE.toSubmodule_grassmannianMap hr K]
 
 /-- The map `TauCeti.AlgebraicGeometry.eisensteinGrassmannianMap` commutes with base change along a
 homomorphism `A → B`. -/
@@ -254,10 +264,10 @@ homomorphism `A → B`. -/
 theorem map_eisensteinGrassmannianMap {B : Type u} [CommRing B] [Algebra R B] [Algebra O B]
     [IsScalarTower O R B] (f : A →ₐ[R] B) (K : G(n, A ⊗[O] D; A)) :
     map f (eisensteinGrassmannianMap hE h hr K) =
-      eisensteinGrassmannianMap hE h hr (map (f.restrictScalars O) K) :=
+      eisensteinGrassmannianMap hE h hr (map (f.restrictScalars O) K) := by
   have := h.moduleFinite
   have := h.moduleProjective
-  hE.map_grassmannianMap hr f K
+  rw [eisensteinGrassmannianMap_def, eisensteinGrassmannianMap_def, hE.map_grassmannianMap hr f K]
 
 /-- **The points of the Drinfeld local model are the Eisenstein points.** The bijection sends a
 submodule `K` of `A ⊗[O] D` to `u` times its preimage in `A ⊗[R] D`. -/
