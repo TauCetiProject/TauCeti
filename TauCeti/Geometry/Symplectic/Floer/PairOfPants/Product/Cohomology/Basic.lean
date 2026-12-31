@@ -107,7 +107,7 @@ variable {K : ℂ → V → ℂ →L[ℝ] ℝ} {J : ℝ × ℝ → V → AlmostC
   {φ : Puncture → ℝ × ℝ → ℝ × ℝ}
 
 /-- The degree of the product, in the form which `LinearMap.cohomologyProduct` expects. -/
-private theorem pairOfPantsProduct_mem_add_zero {i j : ℤ}
+theorem pairOfPantsProduct_mem_floerCochainGrading_add_zero {i j : ℤ}
     {a : ω.periodicOrbitsIn (H zero) B → ZMod 2} {b : ω.periodicOrbitsIn (H one) B → ZMod 2}
     (ha : a ∈ floerCochainGrading B (hH zero) i) (hb : b ∈ floerCochainGrading B (hH one) j) :
     ω.pairOfPantsProduct K J φ B hH a b ∈ floerCochainGrading B (hH inf) (i + j + 0) :=
@@ -134,7 +134,7 @@ variable
 include hL in
 /-- The Leibniz rule, in the form which `LinearMap.cohomologyProduct` expects: the sign is `1`
 modulo two. -/
-private theorem mulVecLin_pairOfPantsProduct {i : ℤ} {a : ω.periodicOrbitsIn (H zero) B → ZMod 2}
+theorem mulVecLin_pairOfPantsProduct {i : ℤ} {a : ω.periodicOrbitsIn (H zero) B → ZMod 2}
     (_ : a ∈ floerCochainGrading B (hH zero) i) (b : ω.periodicOrbitsIn (H one) B → ZMod 2) :
     (ω.floerMatrix (Je inf) B (hH inf)).mulVecLin (ω.pairOfPantsProduct K J φ B hH a b) =
       ω.pairOfPantsProduct K J φ B hH ((ω.floerMatrix (Je zero) B (hH zero)).mulVecLin a) b +
@@ -150,27 +150,18 @@ def pairOfPantsCohomologyProduct (hk : i + j = k) :
     ω.floerCohomology (Je zero) B (hH zero) i →ₗ[ZMod 2]
       ω.floerCohomology (Je one) B (hH one) j →ₗ[ZMod 2]
         ω.floerCohomology (Je inf) B (hH inf) k :=
-  LinearMap.cohomologyProduct (ω.pairOfPantsProduct K J φ B hH) pairOfPantsProduct_mem_add_zero
-    (mulVecLin_pairOfPantsProduct hL) ((add_zero _).trans hk)
+  LinearMap.cohomologyProduct (ω.pairOfPantsProduct K J φ B hH)
+    pairOfPantsProduct_mem_floerCochainGrading_add_zero (mulVecLin_pairOfPantsProduct hL)
+    ((add_zero _).trans hk)
 
 /-- The pair-of-pants product on Floer cohomology is the product `LinearMap.cohomologyProduct`
-induced by the product on chains, for any proofs of the hypotheses of the latter. So the general
-results on `LinearMap.cohomologyProduct`, such as associativity and graded commutativity up to
-coboundaries, apply to it. -/
-theorem pairOfPantsCohomologyProduct_eq_cohomologyProduct (hk : i + j = k)
-    (hdeg : ∀ {i j : ℤ} {a : ω.periodicOrbitsIn (H zero) B → ZMod 2}
-      {b : ω.periodicOrbitsIn (H one) B → ZMod 2}, a ∈ floerCochainGrading B (hH zero) i →
-      b ∈ floerCochainGrading B (hH one) j →
-      ω.pairOfPantsProduct K J φ B hH a b ∈ floerCochainGrading B (hH inf) (i + j + 0))
-    (hL' : ∀ {i : ℤ} {a : ω.periodicOrbitsIn (H zero) B → ZMod 2},
-      a ∈ floerCochainGrading B (hH zero) i → ∀ b,
-      (ω.floerMatrix (Je inf) B (hH inf)).mulVecLin (ω.pairOfPantsProduct K J φ B hH a b) =
-        ω.pairOfPantsProduct K J φ B hH ((ω.floerMatrix (Je zero) B (hH zero)).mulVecLin a) b +
-          negOnePowCast (ZMod 2) i • ω.pairOfPantsProduct K J φ B hH a
-            ((ω.floerMatrix (Je one) B (hH one)).mulVecLin b))
-    (hk' : i + j + 0 = k) :
+induced by the product on chains. So the general results on `LinearMap.cohomologyProduct`, such as
+associativity and graded commutativity up to coboundaries, apply to it. -/
+theorem pairOfPantsCohomologyProduct_def (hk : i + j = k) :
     pairOfPantsCohomologyProduct hL hk =
-      LinearMap.cohomologyProduct (ω.pairOfPantsProduct K J φ B hH) hdeg hL' hk' :=
+      LinearMap.cohomologyProduct (ω.pairOfPantsProduct K J φ B hH)
+        pairOfPantsProduct_mem_floerCochainGrading_add_zero (mulVecLin_pairOfPantsProduct hL)
+        ((add_zero _).trans hk) :=
   (rfl)
 
 include hL in
@@ -182,8 +173,8 @@ theorem pairOfPantsProduct_mem_cocycles (hk : i + j = k)
       (floerCochainGrading B (hH one)) j) :
     ω.pairOfPantsProduct K J φ B hH a b ∈
       (ω.floerMatrix (Je inf) B (hH inf)).mulVecLin.cocycles (floerCochainGrading B (hH inf)) k :=
-  LinearMap.apply_mem_cocycles _ pairOfPantsProduct_mem_add_zero (mulVecLin_pairOfPantsProduct hL)
-    ((add_zero _).trans hk) ha hb
+  LinearMap.apply_mem_cocycles _ pairOfPantsProduct_mem_floerCochainGrading_add_zero
+    (mulVecLin_pairOfPantsProduct hL) ((add_zero _).trans hk) ha hb
 
 /-- The product of the classes of two cocycles is the class of their product. -/
 @[simp]
@@ -195,7 +186,7 @@ theorem pairOfPantsCohomologyProduct_mk (hk : i + j = k)
     pairOfPantsCohomologyProduct hL hk (Submodule.Quotient.mk a) (Submodule.Quotient.mk b) =
       Submodule.Quotient.mk ⟨ω.pairOfPantsProduct K J φ B hH a b,
         pairOfPantsProduct_mem_cocycles hL hk a.property b.property⟩ :=
-  LinearMap.cohomologyProduct_mk _ pairOfPantsProduct_mem_add_zero
+  LinearMap.cohomologyProduct_mk _ pairOfPantsProduct_mem_floerCochainGrading_add_zero
     (mulVecLin_pairOfPantsProduct hL) ((add_zero _).trans hk) a b
 
 end Product

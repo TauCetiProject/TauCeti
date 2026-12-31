@@ -271,19 +271,6 @@ theorem pairOfPantsProduct_div_two_mul_norm_sq_apply (hB : IsCompact B)
   rw [pairOfPantsProduct_apply, Matrix.mulVec, dotProduct, Fintype.sum_subsingleton _ (x, y),
     pairOfPantsMatrix_div_two_mul_norm_sq_apply hB hc, one_mul]
 
-/-- If `B` contains a one-periodic orbit of `(r / 2) ‖y‖²`, `-2π < r < 0`, then it contains the
-origin, which is an orbit of every `(s / 2) ‖y‖²`, `-2π < s < 0`. -/
-private theorem zero_mem_periodicOrbitsIn_div_two_mul_norm_sq {r s : ℝ}
-    (hr : r ∈ Ioo (-(2 * π)) 0) (hs : s ∈ Ioo (-(2 * π)) 0)
-    (x : (imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ r / 2 * ‖y‖ ^ 2) B) :
-    (0 : ℝ → F) ∈ (imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ s / 2 * ‖y‖ ^ 2) B := by
-  have hx : (x : ℝ → F) = 0 := mem_singleton_iff.1 (periodicOrbitsIn_mul_norm_sq_subset_singleton
-    (ne_intCast_mul_pi_of_mem_Ioo_neg_pi_zero (div_two_mem_Ioo_neg_pi_zero hr)) x.property)
-  rw [periodicOrbitsIn_mul_norm_sq
-    (ne_intCast_mul_pi_of_mem_Ioo_neg_pi_zero (div_two_mem_Ioo_neg_pi_zero hs))
-    (by simpa [hx] using periodicOrbitsIn.apply_mem x 0)]
-  exact mem_singleton _
-
 /-- **The chain `1` is a left unit in the quadratic model.** For `-2π < c_q < 0`, the coefficient
 of the origin in the mod-two pair-of-pants product of the chain `1` with a chain `b` is the
 coefficient of the origin in `b`. -/
@@ -299,7 +286,8 @@ theorem pairOfPantsProduct_div_two_mul_norm_sq_one_left (hB : IsCompact B)
       (pairOfPantsPerturbation fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
       (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) positiveEndChart B hH 1 b z =
       b y := by
-  have h := zero_mem_periodicOrbitsIn_div_two_mul_norm_sq (hc one) (hc zero) y
+  have h := zero_mem_periodicOrbitsIn_mul_norm_sq (a' := c zero / 2)
+    (ne_intCast_mul_pi_of_mem_Ioo_neg_pi_zero (div_two_mem_Ioo_neg_pi_zero (hc one))) y.property
   rw [pairOfPantsProduct_div_two_mul_norm_sq_apply hB hc hH 1 b ⟨0, h⟩ y z, Pi.one_apply, one_mul]
 
 /-- **The chain `1` is a right unit in the quadratic model.** For `-2π < c_q < 0`, the coefficient
@@ -317,7 +305,8 @@ theorem pairOfPantsProduct_div_two_mul_norm_sq_one_right (hB : IsCompact B)
       (pairOfPantsPerturbation fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
       (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) positiveEndChart B hH a 1 z =
       a x := by
-  have h := zero_mem_periodicOrbitsIn_div_two_mul_norm_sq (hc zero) (hc one) x
+  have h := zero_mem_periodicOrbitsIn_mul_norm_sq (a' := c one / 2)
+    (ne_intCast_mul_pi_of_mem_Ioo_neg_pi_zero (div_two_mem_Ioo_neg_pi_zero (hc zero))) x.property
   rw [pairOfPantsProduct_div_two_mul_norm_sq_apply hB hc hH a 1 x ⟨0, h⟩ z, Pi.one_apply, mul_one]
 
 end TauCeti.SymplecticForm

@@ -24,7 +24,9 @@ end, and lowers the degree `TauCeti.SymplecticForm.floerDegree` by one.
 This file defines the cohomology of these chains, graded so that the product has degree zero:
 
 * `TauCeti.SymplecticForm.floerCochainGrading`: the chains of cochain degree `i`, which are those
-  supported on the orbits of degree `n - i`. The differential raises the cochain degree by one
+  supported on the orbits of degree `n - i`. For finitely many orbits the chains are the internal
+  direct sum of these pieces (`TauCeti.SymplecticForm.isInternal_floerCochainGrading`). The
+  differential raises the cochain degree by one
   (`TauCeti.SymplecticForm.floerMatrix_mulVec_mem_floerCochainGrading`).
 * `TauCeti.SymplecticForm.floerCohomology`: the cocycles of cochain degree `i` modulo the
   coboundaries of chains of cochain degree `i - 1`. It is the degree-wise cohomology
@@ -62,6 +64,22 @@ def floerCochainGrading (hH : ContDiff ℝ 2 (uncurry H)) (i : ℤ) :
     Submodule (ZMod 2) (ω.periodicOrbitsIn H B → ZMod 2) :=
   piDegreePiece (ZMod 2) (fun _ ↦ ZMod 2)
     (fun x ↦ ((Module.finrank ℝ V / 2 : ℕ) : ℤ) - floerDegree hH x) i
+
+variable (B) in
+/-- The grading of the chains by cochain degree is the grading of the product by the degree
+`x ↦ n - deg x` (`TauCeti.piDegreePiece`). -/
+theorem floerCochainGrading_eq_piDegreePiece (hH : ContDiff ℝ 2 (uncurry H)) :
+    floerCochainGrading (ω := ω) B hH =
+      piDegreePiece (ZMod 2) (fun _ ↦ ZMod 2)
+        (fun x ↦ ((Module.finrank ℝ V / 2 : ℕ) : ℤ) - floerDegree hH x) :=
+  (rfl)
+
+variable (B) in
+/-- **The chains are graded by cochain degree**, if there are finitely many one-periodic orbits in
+`B`: they form the internal direct sum of the chains of each cochain degree. -/
+theorem isInternal_floerCochainGrading [Finite (ω.periodicOrbitsIn H B)]
+    (hH : ContDiff ℝ 2 (uncurry H)) : DirectSum.IsInternal (floerCochainGrading (ω := ω) B hH) :=
+  isInternal_piDegreePiece (Set.finite_range _)
 
 /-- A chain has cochain degree `i` exactly when every orbit at which it does not vanish has degree
 `n - i`. -/
