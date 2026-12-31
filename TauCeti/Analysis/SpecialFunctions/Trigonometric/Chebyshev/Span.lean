@@ -17,21 +17,12 @@ functions in `L²(Polynomial.Chebyshev.measureT)`.  Evaluation followed by the c
 `L²` is bundled as a linear map.  Since every Chebyshev polynomial is a nonzero scalar multiple
 of its normalized mode, every polynomial evaluation belongs to the linear span of those modes.
 
-Consequently, a vector orthogonal to every normalized mode is orthogonal to every polynomial
-evaluation.
-
 ## Main declarations
 
 * `TauCeti.polynomialEvalChebyshevLp`: polynomial evaluation, cast into any `[RCLike 𝕜]` scalar
   field, as a linear map into `L²(Polynomial.Chebyshev.measureT)`.
 * `TauCeti.polynomialEvalChebyshevLp_mem_span`: every polynomial evaluation lies in the span of
   the normalized Chebyshev modes.
-* `TauCeti.inner_polynomialEvalChebyshevLp_eq_zero`: orthogonality to all normalized modes implies
-  orthogonality to every polynomial evaluation.
-* `TauCeti.inner_polynomialEvalChebyshevLp`: the inner product against a polynomial evaluation is
-  the corresponding polynomial moment `∫ x, g x * q.eval x ∂measureT`.
-* `TauCeti.integral_polynomialEval_measureT_eq_zero`: orthogonality to all normalized modes makes
-  every polynomial moment vanish.
 
 The measure- and scalar-generic bundling of polynomial evaluation lives in
 `TauCeti.MeasureTheory.Function.PolynomialMemLp` as `polynomialEvalLp`; `polynomialEvalChebyshevLp`
@@ -78,38 +69,5 @@ theorem polynomialEvalChebyshevLp_mem_span (𝕜 : Type*) [RCLike 𝕜] (q : Pol
   rintro p ⟨n, rfl⟩
   rw [chebyshevTBasis_apply, polynomialEvalChebyshevLp_T, algebra_compatible_smul 𝕜]
   exact S.smul_mem _ (Submodule.subset_span (Set.mem_range_self n))
-
-/-- A vector orthogonal to every normalized Chebyshev mode is orthogonal to the `L²` evaluation
-of every real polynomial. -/
-theorem inner_polynomialEvalChebyshevLp_eq_zero (𝕜 : Type*) [RCLike 𝕜]
-    (g : Lp 𝕜 2 Polynomial.Chebyshev.measureT)
-    (hmode : ∀ n, inner 𝕜 g (normalizedChebyshevTLp 𝕜 n) = 0) (q : Polynomial ℝ) :
-    inner 𝕜 g (polynomialEvalChebyshevLp 𝕜 q) = 0 := by
-  have hmem := polynomialEvalChebyshevLp_mem_span 𝕜 q
-  refine Submodule.span_induction ?_ (by simp)
-    (fun _ _ _ _ hx hy => by simp [inner_add_right, hx, hy])
-    (fun _ _ _ hx => by simp [inner_smul_right, hx]) hmem
-  rintro v ⟨n, rfl⟩
-  exact hmode n
-
-/-- The inner product of a vector with a polynomial evaluation is the corresponding polynomial
-moment against the Chebyshev measure. -/
-lemma inner_polynomialEvalChebyshevLp (g : Lp ℝ 2 Polynomial.Chebyshev.measureT)
-    (q : Polynomial ℝ) :
-    inner ℝ g (polynomialEvalChebyshevLp ℝ q) =
-      ∫ x, g x * q.eval x ∂Polynomial.Chebyshev.measureT := by
-  rw [MeasureTheory.L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [coeFn_polynomialEvalChebyshevLp ℝ q] with x hx
-  rw [hx]
-  simp [RCLike.inner_apply, mul_comm]
-
-/-- A vector orthogonal to every normalized Chebyshev mode has vanishing polynomial moments: this
-is the concrete integral form of `inner_polynomialEvalChebyshevLp_eq_zero`. -/
-theorem integral_polynomialEval_measureT_eq_zero (g : Lp ℝ 2 Polynomial.Chebyshev.measureT)
-    (hmode : ∀ n, inner ℝ g (normalizedChebyshevTLp ℝ n) = 0) (q : Polynomial ℝ) :
-    ∫ x, g x * q.eval x ∂Polynomial.Chebyshev.measureT = 0 := by
-  rw [← inner_polynomialEvalChebyshevLp g q]
-  exact inner_polynomialEvalChebyshevLp_eq_zero ℝ g hmode q
 
 end TauCeti
