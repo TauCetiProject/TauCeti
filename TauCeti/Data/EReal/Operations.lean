@@ -106,8 +106,6 @@ from `x ≤ y + δ` for every positive real `δ`.
   `A B : ℝ≥0∞` and real `a`, `b`, `a'`, `b'` follows from an equation `A + px + py = B + nx + ny`
   in `ℝ≥0∞` and an equation of real differences, provided `px`, `nx`, `py`, `ny` are finite;
   `A` and `B` may be infinite;
-* `EReal.toENNReal_add_toENNReal_neg_le_of_le_add` — an inequality `x ≤ y + z` in terms of the
-  positive and negative parts of `x`, `y` and `z`, as an inequality in `ℝ≥0∞`;
 * `EReal.coe_mul_le_coe_mul_iff` — multiplication by a positive real preserves and reflects `≤`;
 * `EReal.coe_inv_mul_cancel_left` — a nonzero real factor cancels against its inverse;
 * `EReal.coe_mul_le_iff_le_coe_inv_mul` and `EReal.le_coe_mul_iff_coe_inv_mul_le` — a positive
@@ -492,21 +490,6 @@ theorem coe_add_add_eq_of_add_add_eq {A B px nx py ny : ℝ≥0∞}
       congr 1
       norm_cast
       linarith
-
-/-- An inequality `x ≤ y + z` between extended reals, in terms of the positive and negative parts
-`x⁺ = x.toENNReal` and `x⁻ = (-x).toENNReal`: `x⁺ + y⁻ + z⁻ ≤ y⁺ + z⁺ + x⁻` in `ℝ≥0∞`. No sum is
-undefined there, so the inequality can be integrated term by term. -/
-theorem toENNReal_add_toENNReal_neg_le_of_le_add {x y z : EReal} (h : x ≤ y + z) :
-    x.toENNReal + (-y).toENNReal + (-z).toENNReal ≤
-      y.toENNReal + z.toENNReal + (-x).toENNReal := by
-  induction x <;> induction y <;> induction z <;> try {· simp_all}
-  rename_i x y z
-  norm_cast at h
-  simp only [← EReal.coe_neg, real_coe_toENNReal, ENNReal.ofReal]
-  norm_cast
-  rw [← NNReal.coe_le_coe]
-  push_cast [Real.coe_toNNReal']
-  linarith [max_zero_sub_eq_self x, max_zero_sub_eq_self y, max_zero_sub_eq_self z]
 
 /-- Multiplication by a positive real number `c` preserves and reflects the order of `EReal`. -/
 @[simp]

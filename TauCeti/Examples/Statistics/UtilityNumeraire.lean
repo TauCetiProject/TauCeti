@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Examples.Statistics.EVarUtility
+public import TauCeti.Examples.Statistics.ProductNumeraire
 public import TauCeti.Statistics.EValue.Numeraire.Basic
 public import TauCeti.Topology.UnitInterval.Quarter
-import TauCeti.Examples.Statistics.EValue
-import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
 # Examples of numeraires for a utility
@@ -31,24 +30,14 @@ namespace TauCeti.Examples.UtilityNumeraire
 
 /-! ### One Bernoulli law -/
 
-/-- The numeraire e-variable for the null `{Ber (1/4)}` and the alternative `Ber (1/2)`. -/
+/-- The numeraire e-variable for the null `{Ber (1/4)}` and the alternative `Ber (1/2)` is the
+likelihood ratio, with value `2` at `true` and `2/3` at `false`. -/
 theorem isNumeraire_bernoulliMeasure_quarter :
-    IsNumeraire (fun b ↦ cond b 2 (2 / 3)) {Ber(true, false, quarter)}
-      Ber(true, false, half) := by
-  have h₁ : toNNReal half = 2⁻¹ := by ext; simp
-  have h₂ : toNNReal (σ half) = 2⁻¹ := by ext; norm_num
-  have h_univ : {b | cond b (2 : ℝ≥0∞) (2 / 3) ≠ 0 ∧ cond b (2 : ℝ≥0∞) (2 / 3) ≠ ∞} = univ := by
-    ext b
-    cases b <;> simp
-  refine isNumeraire_iff.2 ⟨EValue.isEVar_bernoulliMeasure_quarter_cond, fun Y hY ↦ ?_⟩
-  rw [EValue.isEVar_bernoulliMeasure_quarter_iff] at hY
-  rw [h_univ, measure_univ, Probability.lintegral_bernoulliMeasure, h₁, h₂]
-  refine le_trans (le_of_eq ?_) hY
-  simp only [Bool.cond_true, Bool.cond_false, ENNReal.smul_def, smul_eq_mul, div_eq_mul_inv]
-  rw [ENNReal.mul_inv (by simp) (by simp), inv_inv, ENNReal.coe_inv two_ne_zero,
-    show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp)]
-  push_cast
-  ring
+    IsNumeraire ProductNumeraireExamples.ratio {Ber(true, false, quarter)}
+      Ber(true, false, half) :=
+  isNumeraire_iff.2 ⟨isEVar_singleton_iff.2
+    ⟨measurable_of_finite _, ProductNumeraireExamples.lintegral_ratio_le_one⟩,
+    fun _ hY ↦ ProductNumeraireExamples.lintegral_div_ratio_le (hY.lintegral_le_one rfl)⟩
 
 /-! ### The empty null -/
 
