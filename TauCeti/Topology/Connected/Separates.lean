@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Connected.LocallyConnected
-public import Mathlib.Topology.Connected.TotallyDisconnected
+public import Mathlib.Topology.Connected.LocallyPathConnected
 import TauCeti.Topology.Connected.Complement
 
 /-!
@@ -42,6 +41,8 @@ component is contained in the intersection of the clopen sets containing it, and
   union of two separated sets lies in the one that it meets.
 * `IsPreconnected.union_subset_of_compl_eq_union`: comparison of the sides of two sets that cut a
   preconnected space.
+* `IsPreconnected.setOf_separates_subset`: a preconnected set containing two points contains every
+  point that separates them.
 * `TauCeti.not_isPreconnected_compl_iff_exists_separates`: the complement of a set is not
   preconnected if and only if the set separates some two points.
 * `Set.separates_iff_notMem_connectedComponentIn`: if the space of components of the complement of a
@@ -49,6 +50,12 @@ component is contained in the intersection of the clopen sets containing it, and
   different components of its complement;
   `IsClosed.separates_iff_notMem_connectedComponentIn` is the case of a closed set in a locally
   connected space.
+* `Set.Separates.not_joinedIn`: no path in the complement of a set joins two points that the set
+  separates.
+* `Set.separates_iff_not_joinedIn`: if the complement of a set is locally path-connected, the set
+  separates two points outside it if and only if no path in its complement joins them;
+  `IsClosed.separates_iff_not_joinedIn` is the case of a closed set in a locally path-connected
+  space.
 -/
 
 public section
@@ -162,7 +169,22 @@ theorem inter_nonempty (h : s.Separates p q) (hc : IsPreconnected c) (hp : p ∈
   have hcs' : c ⊆ sᶜ := fun x hx hxs ↦ hcs ⟨x, hx, hxs⟩
   exact h.notMem_connectedComponentIn (hc.subset_connectedComponentIn hp hcs' hq)
 
+/-- No path in the complement of `s` joins two points that `s` separates. -/
+theorem not_joinedIn (h : s.Separates p q) : ¬ JoinedIn sᶜ p q := by
+  rintro ⟨γ, hγ⟩
+  obtain ⟨_, ⟨t, rfl⟩, ht⟩ := h.inter_nonempty (isPreconnected_range γ.continuous)
+    γ.source_mem_range γ.target_mem_range
+  exact hγ t ht
+
 end Separates
+
+/-- A preconnected set containing two points contains every point that separates them. -/
+theorem _root_.IsPreconnected.setOf_separates_subset (hc : IsPreconnected c) (hp : p ∈ c)
+    (hq : q ∈ c) : {z | z = p ∨ z = q ∨ ({z} : Set X).Separates p q} ⊆ c := by
+  rintro z (rfl | rfl | hz)
+  · exact hp
+  · exact hq
+  · exact inter_singleton_nonempty.1 (hz.inter_nonempty hc hp hq)
 
 /-- Separation is symmetric in the two points. -/
 theorem separates_comm : s.Separates p q ↔ s.Separates q p :=
@@ -188,6 +210,14 @@ theorem separates_iff_notMem_connectedComponentIn
   obtain ⟨a, ha, hpa, hqa⟩ := exists_isClopen_of_totally_separated hne
   exact separates_iff_exists_isClopen.2
     ⟨hp, hq, _, ha.preimage ConnectedComponents.continuous_coe, hpa, hqa⟩
+
+/-- If the subspace `sᶜ` is locally path-connected, then `s` separates two points outside it if and
+only if no path in `sᶜ` joins them. -/
+theorem separates_iff_not_joinedIn [LocallyPathConnectedSpace ↥sᶜ] (hp : p ∉ s) (hq : q ∉ s) :
+    s.Separates p q ↔ ¬ JoinedIn sᶜ p q :=
+  ⟨Separates.not_joinedIn, fun h ↦ separates_iff_exists_isClopen.2
+    ⟨hp, hq, _, .pathComponent ⟨p, hp⟩, mem_pathComponent_self _,
+      fun h' ↦ h ((joinedIn_iff_joined hp hq).2 (mem_pathComponent_iff.1 h'))⟩⟩
 
 end Set
 
@@ -254,6 +284,13 @@ theorem IsClosed.separates_iff_notMem_connectedComponentIn [LocallyConnectedSpac
     s.Separates p q ↔ q ∉ connectedComponentIn sᶜ p :=
   have := hs.isOpen_compl.locallyConnectedSpace
   Set.separates_iff_notMem_connectedComponentIn hp hq
+
+/-- In a locally path-connected space, a closed set separates two points outside it if and only if
+no path in its complement joins them. -/
+theorem IsClosed.separates_iff_not_joinedIn [LocallyPathConnectedSpace X] (hs : IsClosed s)
+    (hp : p ∉ s) (hq : q ∉ s) : s.Separates p q ↔ ¬ JoinedIn sᶜ p q :=
+  have := hs.isOpen_compl.locallyPathConnectedSpace
+  Set.separates_iff_not_joinedIn hp hq
 
 namespace TauCeti
 
