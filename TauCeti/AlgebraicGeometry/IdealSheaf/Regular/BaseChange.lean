@@ -35,7 +35,9 @@ condition is stable under every base change when the closed subscheme is flat ov
 (`IdealSheafData.IsLocallyH₁Regular.comap_of_isPullback`), and it is equivalent to regularity on a
 locally Noetherian scheme (`IdealSheafData.isLocallyH₁Regular_iff_isLocallyRegular`) and, for a
 closed subscheme flat over `S`, on a scheme flat and locally of finite presentation over `S`
-(`IdealSheafData.isLocallyH₁Regular_iff_isLocallyRegular_of_flat`).
+(`IdealSheafData.isLocallyH₁Regular_iff_isLocallyRegular_of_flat`). Like regularity, it can be
+checked on any open containing the support
+(`IdealSheafData.isLocallyH₁Regular_comap_iff_of_isOpenImmersion`).
 
 ## Main definitions
 
@@ -105,6 +107,52 @@ theorem IsLocallyH₁Regular.exists_le {I : Y.IdealSheafData} {d : ℕ} (h : I.I
     koszulRelations_eq_ker_of_flat Γ(Y, Y.basicOpen s) hx⟩
   rw [← I.map_ideal_basicOpen, hI, Ideal.map_span, ← Set.range_comp]
   rfl
+
+/-- `H₁`-regularity restricts to opens: if `I` is `H₁`-regular with `d` generators, so is its
+pullback along any open immersion `f`. -/
+theorem IsLocallyH₁Regular.comap {I : Y.IdealSheafData} {d : ℕ} (h : I.IsLocallyH₁Regular d)
+    (f : X ⟶ Y) [IsOpenImmersion f] : (I.comap f).IsLocallyH₁Regular d := by
+  -- Choose a chart around a point of the image of `f` inside the image, and transport it along `f`.
+  intro x hx
+  rw [support_comap] at hx
+  obtain ⟨W, hxW, hWle, s, hI, hs⟩ := h.exists_le hx (V := f.opensRange) ⟨x, rfl⟩
+  obtain ⟨V, rfl⟩ : ∃ V : X.affineOpens, ⟨f ''ᵁ V, V.property.image_of_isOpenImmersion f⟩ = W :=
+    ⟨⟨f ⁻¹ᵁ W, W.property.preimage_of_isOpenImmersion f hWle⟩, Subtype.ext <|
+      (f.image_preimage_eq_opensRange_inf _).trans (inf_eq_right.mpr hWle)⟩
+  let _ : Algebra Γ(Y, f ''ᵁ V) Γ(X, V) := (f.appIso V).hom.hom.toAlgebra
+  have : Module.Flat Γ(Y, f ''ᵁ V) Γ(X, V) :=
+    RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso (f.appIso V).hom)
+  refine ⟨V, ?_, (f.appIso V).hom.hom ∘ s, ?_, koszulRelations_eq_ker_of_flat Γ(X, V) hs⟩
+  · rw [← f.preimage_image_eq V]
+    exact hxW
+  · rw [ideal_comap_of_isOpenImmersion, hI, Set.range_comp, ← Ideal.map_span]
+    exact le_antisymm (Ideal.comap_le_map_of_inverse _ _ _ fun _ ↦ by simp)
+      (Ideal.map_le_comap_of_inverse _ _ _ fun _ ↦ by simp)
+
+/-- If the pullback of `I` along an open immersion `f` whose image contains the support of `I` is
+`H₁`-regular with `d` generators, then so is `I`. -/
+theorem IsLocallyH₁Regular.of_comap {I : Y.IdealSheafData} {d : ℕ} (f : X ⟶ Y) [IsOpenImmersion f]
+    (hf : (I.support : Set Y) ⊆ Set.range f) (h : (I.comap f).IsLocallyH₁Regular d) :
+    I.IsLocallyH₁Regular d := by
+  intro y hy
+  obtain ⟨x, rfl⟩ := hf hy
+  obtain ⟨U, hxU, s, hI, hs⟩ := h x (by rw [support_comap]; exact hy)
+  -- Transport the generators along the ring isomorphism `Γ(X, U) ≅ Γ(Y, f ''ᵁ U)`.
+  have hφ := ConcreteCategory.bijective_of_isIso (f.appIso U).inv
+  let _ : Algebra Γ(X, U) Γ(Y, f ''ᵁ U) := (f.appIso U).inv.hom.toAlgebra
+  have : Module.Flat Γ(X, U) Γ(Y, f ''ᵁ U) := RingHom.Flat.of_bijective hφ
+  refine ⟨⟨f ''ᵁ U, U.property.image_of_isOpenImmersion f⟩, ⟨x, hxU, rfl⟩,
+    (f.appIso U).inv.hom ∘ s, ?_, koszulRelations_eq_ker_of_flat Γ(Y, f ''ᵁ U) hs⟩
+  rw [ideal_comap_of_isOpenImmersion] at hI
+  rw [Set.range_comp, ← Ideal.map_span, ← hI, Ideal.map_comap_of_surjective _ hφ.2]
+
+/-- `H₁`-regularity is local on opens containing the support: for an open immersion `f` whose image
+contains the support of `I`, the pullback of `I` along `f` is `H₁`-regular with `d` generators
+exactly when `I` is. -/
+theorem isLocallyH₁Regular_comap_iff_of_isOpenImmersion {I : Y.IdealSheafData} {d : ℕ} (f : X ⟶ Y)
+    [IsOpenImmersion f] (hf : (I.support : Set Y) ⊆ Set.range f) :
+    (I.comap f).IsLocallyH₁Regular d ↔ I.IsLocallyH₁Regular d :=
+  ⟨.of_comap f hf, fun h ↦ h.comap f⟩
 
 /-- Let `x` generate `I` on an affine open `U`, and let `g ∈ Γ(Y, U)` not vanish at a point `y ∈ U`
 of the support. If `x` is weakly regular in flat extensions where `g` is invertible, then `I` is
