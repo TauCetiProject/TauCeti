@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Order.AsymptoticSpectrum.Rank
 public import TauCeti.Algebra.Order.AsymptoticSpectrum.StrassenPreorder
 public import TauCeti.LinearAlgebra.CoordTensor.BorderRank
 
@@ -25,7 +26,7 @@ of `Nat.unaryCast (tensorRank s)`, `s` is a restriction of `Nat.unaryCast (tenso
 Hence, over a semifield and with at least two parties, restriction is a Strassen preorder
 (`TauCeti.IsStrassenPreorder`); the rank of `t` for this preorder, the least `r` with `t` a
 restriction of `Nat.unaryCast r`, is the tensor rank
-(`TauCeti.CoordTensor.tensorRank_eq_sInf_restrictLE_unaryCast`).
+(`TauCeti.CoordTensor.abstractRank_restrictLE`).
 
 ## Main results
 
@@ -33,6 +34,8 @@ restriction of `Nat.unaryCast r`, is the tensor rank
   party, restriction is Archimedean.
 * `TauCeti.CoordTensor.isStrassenPreorder_restrictLE`: over a semifield and with at least two
   parties, restriction is a Strassen preorder.
+* `TauCeti.CoordTensor.abstractRank_restrictLE`: the rank of a tensor for restriction is its
+  tensor rank.
 
 ## References
 
@@ -85,6 +88,20 @@ theorem isStrassenPreorder_restrictLE [Nontrivial ι] :
   exists_le_unaryCast_mul s _ ht := exists_restrictLE_unaryCast_mul s ht
 
 end Semifield
+
+section Rank
+
+variable [CommSemiring F] [Fintype ι] [DecidableEq ι]
+
+/-- Over a commutative semiring F, for a finite set ι of parties and a coordinate tensor t, the
+abstract rank of t for the restriction preorder equals its tensor rank. Both are the least natural
+number r such that t is a restriction of the unit tensor ⟨r⟩. This lets the abstract theory of
+asymptotic ranks apply to coordinate tensors. -/
+theorem abstractRank_restrictLE (t : CoordTensor F ι) :
+    abstractRank restrictLE t = t.tensorRank := by
+  rw [abstractRank_def, t.tensorRank_eq_sInf_restrictLE_unaryCast]
+
+end Rank
 
 end CoordTensor
 
