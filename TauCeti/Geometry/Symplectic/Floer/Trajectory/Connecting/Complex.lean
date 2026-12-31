@@ -32,7 +32,11 @@ whenever the matrix is zero.
 * **DG coefficients.** The Floer matrix defines a twisting cocycle over every differential graded
   algebra over `ZMod 2` (`TauCeti.SymplecticForm.floerTwistingCocycle`), and the Floer complex is
   its twisted complex with coefficients in `ZMod 2`. This cocycle sees only the numbers of
-  trajectories, not the loops that they trace out.
+  trajectories, not the loops that they trace out: its twisted complex with coefficients in `M` is
+  the tensor product of `M` with the Floer complex, as proved in
+  `TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Complex.Tensor`.
+* **Comparison.** A bijection of the orbits that preserves the degrees and the entries of the Floer
+  matrices identifies the Floer complexes (`TauCeti.SymplecticForm.floerComplexIsoOfEquiv`).
 * **The action filtration.** The action functional that decreases along the differential is
   `𝒜_H = -A`, for `A` the action `TauCeti.SymplecticForm.hamiltonianAction`: the Floer matrix
   raises `A` (`TauCeti.SymplecticForm.hamiltonianAction_lt_of_floerMatrix_ne_zero`), which the
@@ -48,11 +52,15 @@ whenever the matrix is zero.
   `n` (`TauCeti.SymplecticForm.finrank_homology_floerComplex_le`), so the total dimension bounds the
   number of orbits from below (`TauCeti.SymplecticForm.sum_finrank_homology_floerComplex_le`). It is
   equal to that number if the degrees `n - 1` and `n + 1`, or the degree `n`, contain no orbit
-  (`TauCeti.SymplecticForm.finrank_homology_floerComplex_of_forall_ne`). These are the results on
-  complexes of graded matrices, read through
+  (`TauCeti.SymplecticForm.finrank_homology_floerComplex_of_forall_ne`), or if the Floer matrix
+  vanishes (`TauCeti.SymplecticForm.finrank_homology_floerComplex_of_floerMatrix_eq_zero`). These
+  are the results on complexes of graded matrices, read through
   `TauCeti.SymplecticForm.floerComplexIsoGradedMatrixComplex`.
 
-That the homology does not depend on `J`, or on compactly supported changes of `H`, is not addressed
+For Hamiltonians quadratic at infinity, the independence of the complex from `K` and its action
+filtration are treated in
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Complex.QuadraticAtInfinity`. That the
+homology does not depend on `J`, or on compactly supported changes of `H`, is not addressed
 here.
 
 ## References
@@ -61,6 +69,8 @@ here.
   Math. Ser. 7 (1999), Section 3.2.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
   Applications to cotangent bundles*, arXiv:2404.07953, Section 3, on the action filtration.
+* M. Audin and M. Damian, *Morse theory and Floer homology*, Springer Universitext (2014),
+  Chapter 9.
 * M. Usher, *Spectral numbers in Floer theories*, Compositio Math. 144 (2008), 1581–1592.
 -/
 
@@ -88,44 +98,27 @@ variable {A : Type*} [Ring A] [Algebra (ZMod 2) A] {𝒜 : ℤ → Submodule (ZM
 
 /-- **The twisting cocycle of the Floer matrix.** If the Floer matrix squares to zero, its entries,
 read in a graded algebra `𝒜` over `ZMod 2` with a differential `d` that kills `1`, such as a
-differential graded algebra, form a twisting cocycle on the
-one-periodic orbits in `K`. The index of an orbit is minus its degree, since the entries raise the
-degree and a twisting cocycle lowers the index. -/
+differential graded algebra, form a twisting cocycle on the one-periodic orbits in `K`, the cocycle
+`TauCeti.TwistingCocycle.ofMatrix` of this matrix. The index of an orbit is minus its degree, since
+the entries raise the degree and a twisting cocycle lowers the index. -/
 def floerTwistingCocycle :
-    TwistingCocycle 𝒜 d (ω.periodicOrbitsIn H K) fun x ↦ -floerDegree hH x where
-  m x y := algebraMap (ZMod 2) A (ω.floerMatrix J K hH x y)
-  mem_graded x y := by
-    by_cases hxy : ω.floerMatrix J K hH x y = 0
-    · rw [hxy, map_zero]
-      exact zero_mem _
-    · rw [floerDegree_eq_add_one_of_floerMatrix_ne_zero hxy,
-        show -(floerDegree hH x + 1) - -floerDegree hH x + 1 = 0 by ring]
-      exact SetLike.algebraMap_mem_graded 𝒜 _
-  twisting x y := by
-    -- The nonzero terms have index difference one, so they all carry the sign `-1`.
-    have hterm (z : ω.periodicOrbitsIn H K) :
-        (-floerDegree hH x - -floerDegree hH z).negOnePow •
-            (algebraMap (ZMod 2) A (ω.floerMatrix J K hH x z) *
-              algebraMap (ZMod 2) A (ω.floerMatrix J K hH z y)) =
-          -algebraMap (ZMod 2) A (ω.floerMatrix J K hH x z * ω.floerMatrix J K hH z y) := by
-      by_cases hz : ω.floerMatrix J K hH x z = 0
-      · simp [hz]
-      · rw [floerDegree_eq_add_one_of_floerMatrix_ne_zero hz, map_mul,
-          show -floerDegree hH x - -(floerDegree hH x + 1) = 1 by ring, Int.negOnePow_one,
-          Units.neg_smul, one_smul]
-    have hd' : d (algebraMap (ZMod 2) A (ω.floerMatrix J K hH x y)) = 0 := by
-      rw [Algebra.algebraMap_eq_smul_one, map_smul, hd, smul_zero]
-    rw [hd', Finset.sum_congr rfl fun z _ ↦ hterm z, Finset.sum_neg_distrib,
-      ← map_sum, ← Matrix.mul_apply, hDD, Matrix.zero_apply, map_zero, neg_zero]
-  one_sided x y hxy := by
-    rw [floerMatrix_apply_of_floerDegree_ne (by omega), map_zero]
+    TwistingCocycle 𝒜 d (ω.periodicOrbitsIn H K) fun x ↦ -floerDegree hH x :=
+  .ofMatrix hd (ω.floerMatrix J K hH) (fun x y hxy ↦ by
+    rw [neg_neg, neg_neg, floerDegree_eq_add_one_of_floerMatrix_ne_zero hxy]) hDD
 
 /-- The entries of the Floer cocycle are the entries of the Floer matrix. -/
 @[simp]
 theorem floerTwistingCocycle_m (x y : ω.periodicOrbitsIn H K) :
     (floerTwistingCocycle (𝒜 := 𝒜) hDD hd).m x y =
       algebraMap (ZMod 2) A (ω.floerMatrix J K hH x y) :=
-  (rfl)
+  TwistingCocycle.ofMatrix_m ..
+
+/-- The entries of the Floer cocycle act on every module by the entries of the Floer matrix. -/
+theorem op_floerTwistingCocycle_m_smul {M : Type*} [AddCommGroup M] [Module (ZMod 2) M]
+    [Module Aᵐᵒᵖ M] [IsScalarTower (ZMod 2) Aᵐᵒᵖ M] (x y : ω.periodicOrbitsIn H K) (α : M) :
+    MulOpposite.op ((floerTwistingCocycle (𝒜 := 𝒜) hDD hd).m x y) • α =
+      ω.floerMatrix J K hH x y • α :=
+  TwistingCocycle.op_ofMatrix_m_smul ..
 
 end Cocycle
 
@@ -202,7 +195,59 @@ theorem floerComplexIsoGradedMatrixComplex_inv_f_gradedMatrixComplexBasis (n : �
       floerComplexBasis hDD n x :=
   isoGradedMatrixComplexOfBasis_inv_f_basis _ _ n x
 
+/-! ### Identifying Floer complexes -/
+
+section OfEquiv
+
+variable {H' : ℝ → V → ℝ} {J' : ℝ → V → AlmostComplexStructure V} {K' : Set V}
+  {hH' : ContDiff ℝ 2 (uncurry H')} [Fintype (ω.periodicOrbitsIn H' K')]
+  (hDD' : ω.floerMatrix J' K' hH' * ω.floerMatrix J' K' hH' = 0)
+  (e : ω.periodicOrbitsIn H K ≃ ω.periodicOrbitsIn H' K')
+  (hdeg : ∀ x, floerDegree hH' (e x) = floerDegree hH x)
+  (hmat : (ω.floerMatrix J' K' hH').submatrix e e = ω.floerMatrix J K hH)
+
+/-- **Identifying Floer complexes.** Let `e` be a bijection from the one-periodic orbits of `H` in
+`K` to those of `H'` in `K'` which preserves the degrees and the entries of the Floer matrices. Then
+the Floer complexes are isomorphic, by the isomorphism sending each orbit `x` to `e x`
+(`TauCeti.SymplecticForm.floerComplexIsoOfEquiv_hom_f_floerComplexBasis`). -/
+def floerComplexIsoOfEquiv : floerComplex hDD ≅ floerComplex hDD' :=
+  floerComplexIsoGradedMatrixComplex hDD ≪≫ gradedMatrixComplexIsoOfEquiv e hdeg hmat ≪≫
+    (floerComplexIsoGradedMatrixComplex hDD').symm
+
+/-- The isomorphism `TauCeti.SymplecticForm.floerComplexIsoOfEquiv` sends each orbit `x` to
+`e x`. -/
+@[simp]
+theorem floerComplexIsoOfEquiv_hom_f_floerComplexBasis (n : ℤ)
+    (x : {x : ω.periodicOrbitsIn H K // floerDegree hH x = n}) :
+    ((floerComplexIsoOfEquiv hDD hDD' e hdeg hmat).hom.f n).hom (floerComplexBasis hDD n x) =
+      floerComplexBasis hDD' n ⟨e x, (hdeg x).trans x.property⟩ := by
+  simp only [floerComplexIsoOfEquiv, Iso.trans_hom, Iso.symm_hom, HomologicalComplex.comp_f,
+    ModuleCat.hom_comp, LinearMap.comp_apply,
+    floerComplexIsoGradedMatrixComplex_hom_f_floerComplexBasis,
+    gradedMatrixComplexIsoOfEquiv_hom_f_basis,
+    floerComplexIsoGradedMatrixComplex_inv_f_gradedMatrixComplexBasis]
+
+/-- The inverse of `TauCeti.SymplecticForm.floerComplexIsoOfEquiv` sends each orbit `y` to
+`e.symm y`. -/
+@[simp]
+theorem floerComplexIsoOfEquiv_inv_f_floerComplexBasis (n : ℤ)
+    (y : {y : ω.periodicOrbitsIn H' K' // floerDegree hH' y = n}) :
+    ((floerComplexIsoOfEquiv hDD hDD' e hdeg hmat).inv.f n).hom (floerComplexBasis hDD' n y) =
+      floerComplexBasis hDD n
+        ⟨e.symm y, (hdeg _).symm.trans ((congrArg _ (e.apply_symm_apply y)).trans y.property)⟩ := by
+  simp only [floerComplexIsoOfEquiv, Iso.trans_inv, Iso.symm_inv, HomologicalComplex.comp_f,
+    ModuleCat.hom_comp, LinearMap.comp_apply,
+    floerComplexIsoGradedMatrixComplex_hom_f_floerComplexBasis,
+    gradedMatrixComplexIsoOfEquiv_inv_f_basis,
+    floerComplexIsoGradedMatrixComplex_inv_f_gradedMatrixComplexBasis]
+
+end OfEquiv
+
 /-! ### Ranks of Floer homology -/
+
+/-- The terms of the Floer complex are finite-dimensional. -/
+instance (n : ℤ) : Module.Finite (ZMod 2) ((floerComplex hDD).X n) :=
+  .of_basis (floerComplexBasis hDD n)
 
 /-- The dimension of the Floer complex in degree `n` is the number of orbits of degree `n`. -/
 theorem finrank_floerComplex_X (n : ℤ) :
@@ -238,6 +283,14 @@ theorem finrank_homology_floerComplex_of_forall_ne (n : ℤ)
   (HomologicalComplex.homologyMapIso (floerComplexIsoGradedMatrixComplex hDD)
     n).toLinearEquiv.finrank_eq.trans (finrank_homology_gradedMatrixComplex_of_forall_ne n
       fun x y hxy ↦ h x y (floerDegree_eq_add_one_of_floerMatrix_ne_zero hxy))
+
+/-- If the Floer matrix vanishes, the dimension of Floer homology in degree `n` is the number of
+orbits of degree `n`, whatever the degrees of the other orbits. -/
+theorem finrank_homology_floerComplex_of_floerMatrix_eq_zero (h0 : ω.floerMatrix J K hH = 0)
+    (n : ℤ) : finrank (ZMod 2) ((floerComplex hDD).homology n) =
+      Fintype.card {x : ω.periodicOrbitsIn H K // floerDegree hH x = n} :=
+  (HomologicalComplex.homologyMapIso (floerComplexIsoGradedMatrixComplex hDD)
+    n).toLinearEquiv.finrank_eq.trans (finrank_homology_gradedMatrixComplex_of_eq_zero h0 n)
 
 /-! ### The action filtration of Floer homology -/
 

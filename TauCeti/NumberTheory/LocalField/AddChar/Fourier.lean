@@ -211,7 +211,7 @@ theorem fourierIntegral_fourierIntegral_eq_smul_of_periodic (hψ : Continuous ψ
   -- transform are integrable.
   have hg (a : V) : IsLocallyConstant (g a) ∧ HasCompactSupport (g a) :=
     ⟨(LocallyConstant.indicator (LocallyConstant.const V (f a))
-        ⟨Submodule.IsFullLattice.isClosed M, Submodule.IsFullLattice.isOpen M⟩).isLocallyConstant
+        ⟨M.isClosed_of_isValuativeTopology, Submodule.IsFullLattice.isOpen M⟩).isLocallyConstant
         |>.comp_continuous (continuous_sub_right a),
       (HasCompactSupport.intro (f := (M : Set V).indicator fun _ ↦ f a)
         (Submodule.IsFullLattice.isCompact M) fun _ hx ↦

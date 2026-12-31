@@ -34,7 +34,7 @@ When `F = k(x)` and the variable `t` of `k(t)` acts as `q(x)` for a polynomial `
 generator `x` is a root of `q(X) - t`, so `F` is finite over `k(t)`, and separable over it when
 `q′ ≠ 0`.
 
-The nonconstant rational function `X - X⁻¹` is also shown to be transcendental.
+Each rational function `X + a X⁻¹`, including `X - X⁻¹`, is also shown to be transcendental.
 Consequently substitution at it loses no polynomial information, including in positive
 characteristic.
 
@@ -111,23 +111,18 @@ open scoped Polynomial
 
 namespace TauCeti
 
+/-- The rational function `X + a X⁻¹` is transcendental over the coefficient field. -/
+theorem transcendental_ratFunc_X_add_C_mul_inv {k : Type*} [Field k] (a : k) :
+    Transcendental k (RatFunc.X + RatFunc.C a * RatFunc.X⁻¹) := by
+  refine RatFunc.transcendental_of_ne_C _ fun ⟨e, he⟩ ↦ one_ne_zero
+    ((RatFunc.C_mul_X_add_C_mul_X_inv_eq_C_iff (d := a) (e := e)).1 ?_).1
+  rw [← he, map_one, one_mul]
+
 /-- The rational function `X - X⁻¹` is transcendental over the coefficient field,
 in every characteristic. -/
 theorem transcendental_ratFunc_X_sub_inv (k : Type*) [Field k] :
     Transcendental k (RatFunc.X - RatFunc.X⁻¹ : RatFunc k) := by
-  apply RatFunc.transcendental_of_ne_C
-  rintro ⟨c, hc⟩
-  have he : Polynomial.aeval (RatFunc.X : RatFunc k)
-      (Polynomial.X ^ 2 - Polynomial.C c * Polynomial.X - 1) = 0 := by
-    simp only [map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C, map_mul, map_one]
-    rw [RatFunc.algebraMap_eq_C]
-    have hx := RatFunc.X_ne_zero (K := k)
-    field_simp at hc
-    linear_combination hc
-  have hp := (transcendental_iff_injective.mp (RatFunc.transcendental_X (K := k)))
-    (he.trans (map_zero _).symm)
-  have hcoeff := congrArg (fun p : k[X] ↦ p.coeff 2) hp
-  norm_num [Polynomial.coeff_one] at hcoeff
+  simpa [sub_eq_add_neg] using transcendental_ratFunc_X_add_C_mul_inv (-1 : k)
 
 variable {k : Type*} [Field k] {F : Type*} [Field F] [Algebra k F] {x : F}
 

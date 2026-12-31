@@ -174,7 +174,7 @@ theorem relative_diagonal_map_iff [HasPullbacks C] [PreservesLimitsOfShape Walki
     (P.relative F).diagonal (F.map f) ↔ P.diagonal f := by
   have h : pullback.diagonal (F.map f) =
       F.map (pullback.diagonal f) ≫ (PreservesPullback.iso F f f).hom := by
-    ext <;> simp [← Functor.map_comp]
+    simp
   rw [diagonal_iff, h, (P.relative F).cancel_right_of_respectsIso, relative_map_iff, diagonal_iff]
 
 /-- For `F` preserving pullbacks, `P` stable under base change and `f` relatively representable, the

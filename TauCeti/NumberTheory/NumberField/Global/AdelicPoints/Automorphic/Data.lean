@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ModerateGrowth
+public import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Archimedean
 
@@ -72,6 +73,30 @@ theorem isCompact_compactSubgroup (w : InfinitePlace K) :
     IsCompact (d.compactSubgroup w : Set (InfiniteLocalPoints K H w)) :=
   (d.maximal_isCompact_compactSubgroup w).1
 
+/-- The product `K_∞ = ∏_w K_w` of the chosen maximal compact subgroups. -/
+def compactSubgroupAtInfinity : Subgroup (∀ w, InfiniteLocalPoints K H w) :=
+  Subgroup.pi Set.univ d.compactSubgroup
+
+theorem compactSubgroupAtInfinity_def :
+    d.compactSubgroupAtInfinity = Subgroup.pi Set.univ d.compactSubgroup :=
+  (rfl)
+
+@[simp]
+theorem mem_compactSubgroupAtInfinity {a : ∀ w, InfiniteLocalPoints K H w} :
+    a ∈ d.compactSubgroupAtInfinity ↔ ∀ w, a w ∈ d.compactSubgroup w := by
+  simp [compactSubgroupAtInfinity_def, Subgroup.mem_pi]
+
+/-- The subgroup `K_∞` is a maximal compact subgroup of `∏_w G(K_w)`. -/
+theorem maximal_isCompact_compactSubgroupAtInfinity :
+    Maximal (fun U : Subgroup (∀ w, InfiniteLocalPoints K H w) ↦
+      IsCompact (U : Set (∀ w, InfiniteLocalPoints K H w)))
+      d.compactSubgroupAtInfinity :=
+  Subgroup.maximal_isCompact_pi d.maximal_isCompact_compactSubgroup
+
+theorem isCompact_compactSubgroupAtInfinity :
+    IsCompact (d.compactSubgroupAtInfinity : Set (∀ w, InfiniteLocalPoints K H w)) :=
+  d.maximal_isCompact_compactSubgroupAtInfinity.1
+
 /-- Evaluate the global height after reassembling the adelic point. -/
 def height (g : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H) : ℝ :=
   AdelicPoints.height d.embedding.coord ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm g)
@@ -111,6 +136,12 @@ theorem height_mul_le : d.height (g * h) ≤ d.height g * d.height h := by
   rw [height, map_mul]
   exact AdelicPoints.height_mul_le d.embedding.coord _ _
 
+/-- A right translate of the height has moderate growth in the height. -/
+theorem hasModerateGrowth_height_mul_right :
+    HasModerateGrowth d.height fun x ↦ d.height (x * h) :=
+  have h₀ x := zero_le_one.trans (d.one_le_height x)
+  (HasModerateGrowth.height h₀).comp_mul_right h₀ d.height_mul_le h
+
 /-- The height from any other matrix embedding is bounded by a polynomial in the first. -/
 theorem hasModerateGrowth_height (d' : AutomorphicData K H) :
     HasModerateGrowth d.height d'.height := by
@@ -125,6 +156,17 @@ theorem hasModerateGrowth_height_change (d' : AutomorphicData K H) {V : Type*} [
   HasModerateGrowth.height_change (fun x ↦ zero_le_one.trans (d.one_le_height x))
     (fun x ↦ zero_le_one.trans (d'.one_le_height x)) (d'.hasModerateGrowth_height d)
     (d.hasModerateGrowth_height d')
+
+/-- Moderate growth in product coordinates is moderate growth on `G(𝔸_K)` for the height of the
+closed immersion. -/
+theorem hasModerateGrowth_comp_infinitePlacesFiniteContinuousMulEquiv_iff {V : Type*} [Norm V]
+    {f : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H → V} :
+    HasModerateGrowth (AdelicPoints.height d.embedding.coord)
+        (fun x ↦ f (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H x)) ↔
+      HasModerateGrowth d.height f := by
+  simpa only [Function.comp_def, height_infinitePlacesFiniteContinuousMulEquiv] using
+    HasModerateGrowth.comp_surjective_iff (H := d.height) (f := f)
+      (EquivLike.surjective (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H))
 
 end AutomorphicData
 

@@ -87,8 +87,8 @@ private theorem exists_strictMono_forall_tendsto_of_monotoneOn_real {s : Set ℝ
   have hK (n : ℕ) (x : ℝ) (hx : x ∈ s) : g n x ∈ Icc (-C) C := abs_le.1 (hC n x hx)
   have hDs : d₁ ∪ d₂ ⊆ s := union_subset hd₁s hd₂s
   -- A first diagonal subsequence converges on the countable set `d₁ ∪ d₂`.
-  obtain ⟨φ₁, hφ₁, hD⟩ := (hd₁c.union hd₂c).exists_strictMono_forall_tendsto isCompact_Icc
-    fun n x hx ↦ hK n x (hDs hx)
+  obtain ⟨φ₁, hφ₁, hD⟩ := (hd₁c.union hd₂c).exists_strictMono_forall_tendsto
+    (fun _ _ ↦ isCompact_Icc) fun n x hx ↦ hK n x (hDs hx)
   set H : ℝ → ℝ := fun y ↦ limsup (fun n ↦ g (φ₁ n) y) atTop
   have hH : MonotoneOn H s := fun x hx y hy hxy ↦ limsup_le_limsup
     (Eventually.of_forall fun n ↦ hmono _ hx hy hxy)
@@ -103,7 +103,7 @@ private theorem exists_strictMono_forall_tendsto_of_monotoneOn_real {s : Set ℝ
       (closure_mono (inter_subset_inter_left _ subset_union_left) (hd₁ x hx)) hc
   -- A second diagonal subsequence converges on the countable set of discontinuities of `H`.
   obtain ⟨φ₂, hφ₂, hB⟩ := hH.countable_not_continuousWithinAt.exists_strictMono_forall_tendsto
-    isCompact_Icc (g := fun n ↦ g (φ₁ n)) fun n x hx ↦ hK _ x hx.1
+    (fun _ _ ↦ isCompact_Icc) (g := fun n ↦ g (φ₁ n)) fun n x hx ↦ hK _ x hx.1
   choose! l _ hl using hB
   classical
   refine ⟨φ₁ ∘ φ₂, hφ₁.comp hφ₂, fun x ↦ if ContinuousWithinAt H s x then H x else l x,

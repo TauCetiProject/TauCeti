@@ -19,12 +19,9 @@ import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.RemainderDerivative
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Derivative.Bound
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism.ScalarOneForm
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism.Bound
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.DifferentialOperator
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative.Hom
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
-import TauCeti.Topology.VectorBundle.ContinuousSection
-import TauCeti.Topology.VectorBundle.Riemannian.OperatorNorm
 
 /-!
 # Taubes's gradient bound for large-parameter solutions
@@ -50,7 +47,8 @@ The file `Projected/GradientBound.lean` proves this estimate for solutions of th
 connection `∇'`. Since `∇'` depends on the solution, these have to be proved uniformly:
 
 * `P` and its derivatives commute with `J`, so the derivatives of `P` for `∇'` are those for `∇`,
-  and are bounded by compactness;
+  and are bounded by compactness
+  (`CovariantDerivative.exists_forall_norm_hom_addOneForm_smulRightOneForm_le`);
 * the curvature of `∇'` is that of `∇` plus `dθ ⊗ J`, and `dθ` is of size `r`, by the curvature
   equation for its self-dual part and the coarse bound for its anti-self-dual part;
 * the divergence of the curvature of `∇'` is that of `∇` up to `d*ζ` and `(r / 2) |χ| |∇'χ|`, for
@@ -99,74 +97,6 @@ local notation "∇ᵀ" => leviCivitaConnection I M
 
 -- Compactness arguments need a continuous metric, which the smooth ones are.
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
-
-/-! ### Bounds from compactness -/
-
-/-- On a compact manifold the derivatives of a smooth field `P` of endomorphisms that enter the
-gradient bound are bounded, with one constant for all the connections `∇ + θ ⊗ J`: since `P` and
-its derivatives commute with the parallel field `J`, their derivatives do not depend on `θ`. -/
-private theorem exists_forall_norm_hom_le
-    (hJs : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
-      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)))
-    (hJp : ∀ x, cov.hom cov J x = 0)
-    (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x)))
-    (hPJ : ∀ x, (P x).comp (J x) = (J x).comp (P x)) :
-    ∃ p ≥ 0, ∀ θ : SmoothForm I M ℝ 1,
-      haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
-        (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
-      let cov' := cov.addOneForm (smulRightOneForm θ J)
-      (∀ x, ‖cov'.hom cov' P x‖ ≤ p) ∧
-      (∀ x u w, ‖(∇ᵀ).hom (cov'.hom cov') (cov'.hom cov' P) x u w‖ ≤ p * ‖u‖ * ‖w‖) ∧
-      (∀ x, ‖(cov'.hom cov').roughLaplacian (∇ᵀ) P x‖ ≤ p) ∧
-      ∀ x, ‖cov'.hom cov' ((cov'.hom cov').roughLaplacian (∇ᵀ) P) x‖ ≤ p := by
-  have : IsContinuousRiemannianBundle F V :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  -- Cache the nested operator norms to bound instance search for the Hom-bundle evaluations.
-  let _ : NormedAddCommGroup (F →L[ℝ] F) := ContinuousLinearMap.toNormedAddCommGroup
-  let _ : NormedSpace ℝ (F →L[ℝ] F) := ContinuousLinearMap.toNormedSpace
-  let _ : NormedAddCommGroup (E →L[ℝ] F →L[ℝ] F) := ContinuousLinearMap.toNormedAddCommGroup
-  let _ : NormedSpace ℝ (E →L[ℝ] F →L[ℝ] F) := ContinuousLinearMap.toNormedSpace
-  let _ (x : M) : NormedAddCommGroup (V x →L[ℝ] V x) := ContinuousLinearMap.toNormedAddCommGroup
-  let _ (x : M) : NormedSpace ℝ (V x →L[ℝ] V x) := ContinuousLinearMap.toNormedSpace
-  let _ (x : M) : NormedAddCommGroup (TangentSpace I x →L[ℝ] V x →L[ℝ] V x) :=
-    ContinuousLinearMap.toNormedAddCommGroup
-  let _ (x : M) : NormedSpace ℝ (TangentSpace I x →L[ℝ] V x →L[ℝ] V x) :=
-    ContinuousLinearMap.toNormedSpace
-  have hD₁ := (cov.hom cov).contMDiff_covariantDerivative (n := ∞) (by simpa using hP)
-  have hD₂ := ((∇ᵀ).hom (cov.hom cov)).contMDiff_covariantDerivative (n := ∞) (by simpa using hD₁)
-  have hD₃ := (cov.hom cov).contMDiff_roughLaplacian (∇ᵀ) P
-  have hD₄ := (cov.hom cov).contMDiff_covariantDerivative (n := ∞) (by simpa using hD₃)
-  have hM : IsCompact (Set.univ : Set M) := isCompact_univ
-  obtain ⟨p₁, hp₁, h₁⟩ := hM.exists_forall_norm_section_le hD₁.continuous.continuousOn
-  obtain ⟨p₂, hp₂, h₂⟩ := hM.exists_forall_norm_section_le (F := E →L[ℝ] E →L[ℝ] F →L[ℝ] F)
-    (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] V x →L[ℝ] V x)
-    hD₂.continuous.continuousOn
-  obtain ⟨p₃, hp₃, h₃⟩ := hM.exists_forall_norm_section_le hD₃.continuous.continuousOn
-  obtain ⟨p₄, hp₄, h₄⟩ := hM.exists_forall_norm_section_le hD₄.continuous.continuousOn
-  simp only [Set.mem_univ, forall_const] at h₁ h₂ h₃ h₄
-  refine ⟨p₁ + p₂ + p₃ + p₄, by positivity, fun θ ↦ ?_⟩
-  have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
-    (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
-  intro cov'
-  have hΔ := roughLaplacian_hom_addOneForm_smulRightOneForm cov (∇ᵀ) θ hJs hJp hP hPJ
-  refine ⟨fun x ↦ ?_, fun x u w ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
-  · rw [hom_addOneForm_smulRightOneForm cov θ J (hP.mdifferentiable (by simp)) hPJ]
-    linarith [h₁ x]
-  · rw [← secondCovariantDerivative_eq_hom_apply _ _ hP,
-      secondCovariantDerivative_hom_addOneForm_smulRightOneForm cov (∇ᵀ) θ hJs hJp hP hPJ,
-      secondCovariantDerivative_eq_hom_apply _ _ hP]
-    refine (ContinuousLinearMap.le_opNorm _ w).trans (mul_le_mul_of_nonneg_right
-      (((ContinuousLinearMap.le_opNorm _ u).trans (mul_le_mul_of_nonneg_right (h₂ x)
-        (norm_nonneg u))).trans ?_) (norm_nonneg w))
-    gcongr
-    linarith
-  · rw [hΔ]
-    linarith [h₃ x]
-  · rw [hΔ, hom_addOneForm_smulRightOneForm cov θ J (hD₃.mdifferentiable (by simp))
-      (roughLaplacian_hom_comp_comm cov (∇ᵀ) hP hJs hJp hPJ)]
-    linarith [h₄ x]
 
 /-! ### First-order bounds at a solution -/
 
@@ -588,7 +518,8 @@ theorem exists_forall_innerCovariantDerivative_add_mul_le_of_diracOperator_eq_ze
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
   -- The bounds on the background, by compactness, and on the curvature of a solution.
-  obtain ⟨p, hp, hp'⟩ := exists_forall_norm_hom_le (cov := cov) hJs hJp hP hPJ
+  obtain ⟨p, hp, hp'⟩ := exists_forall_norm_hom_addOneForm_smulRightOneForm_le cov (∇ᵀ) hJs hJp
+    hP hPJ
   obtain ⟨C_V, hC_V₀, hC_V⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
   obtain ⟨C₁, hC₁₀, hC₁⟩ := cov.exists_norm_derivCurvatureTensor_le_of_isCompact (∇ᵀ) isCompact_univ
   obtain ⟨C_T, hC_T₀, hC_T⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)

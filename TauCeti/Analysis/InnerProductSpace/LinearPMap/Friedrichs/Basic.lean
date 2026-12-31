@@ -18,7 +18,7 @@ import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 Let `S` be a densely defined symmetric partial linear operator on a Hilbert space `E` over
 `𝕜` (`[RCLike 𝕜]`) with lower bound `γ : ℝ`, that is `γ * ‖x‖ ^ 2 ≤ re ⟪S x, x⟫_𝕜` on its domain
 (`LinearPMap.IsSymmetricBoundedBelow S γ`). This file constructs the **Friedrichs extension** of
-`S` by completing its form (Teschl, Theorem 2.12 through Lemma 2.10; Kato, Chapter VI,
+`S` by completing its form (Teschl, Theorem 2.13 through Lemma 2.11; Kato, Chapter VI,
 Theorem 2.11).
 
 The domain of `S` carries the positive definite form
@@ -56,7 +56,7 @@ The construction works uniformly over `[RCLike 𝕜]`, so the real case needs no
 ## References
 
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3,
-  Lemma 2.10 and Theorem 2.12.
+  the estimate (2.48), Lemma 2.11 and Theorem 2.13.
 * T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapter VI, §2.3,
   Theorem 2.11.
 -/
@@ -348,7 +348,7 @@ theorem inner_toFriedrichsSpace_right (u : FriedrichsSpace S γ hS) (x : S.domai
     rw [coe_eq_toFriedrichsSpace_toDomain]
     simp [inner_add_right, inner_smul_right, hS.isFormalAdjoint y.toDomain x]
 
-/-- **Closability of the form of `S`** (Teschl, Lemma 2.10): the inclusion of the form completion
+/-- **Closability of the form of `S`** (Teschl, (2.48)): the inclusion of the form completion
 into `E` is injective. -/
 theorem friedrichsInclusion_injective : Function.Injective (friedrichsInclusion hS) := by
   refine (injective_iff_map_eq_zero _).mpr fun u hu => ?_
@@ -549,7 +549,7 @@ theorem exists_seq_tendsto_inner_friedrichsExtension (hdense : Dense (S.domain :
     simpa only [Function.comp_def, friedrichsForm_toFriedrichsSpace_left,
       friedrichsInclusion_toFriedrichsSpace] using (hform.tendsto u).comp hyu
 
-/-- **Existence of the Friedrichs extension** (Teschl, Theorem 2.12). A densely defined symmetric
+/-- **Existence of the Friedrichs extension** (Teschl, Theorem 2.13). A densely defined symmetric
 partial operator with lower bound `γ` on a Hilbert space has a self-adjoint extension with the same
 lower bound. -/
 theorem exists_isSelfAdjoint_extension_of_isSymmetricBoundedBelow

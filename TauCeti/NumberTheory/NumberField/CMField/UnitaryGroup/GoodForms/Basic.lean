@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.CuspKernel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.FormOfType
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Representation
 public import TauCeti.NumberTheory.SecondMoment.GoodIdempotent
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.CuspKernel.Decay
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.FiniteDimensional
 
 /-!
 # Forms of principal level and good forms
@@ -42,8 +45,16 @@ and the *good forms* `e₀ · 𝒜(V)` cut out by the good idempotent
   character sum `∑_h χ⁻¹(det h) h` with `χ ^ M = 1` annihilates the good forms.
 * `TauCeti.FramedHermitianSpace.range_tupleIdempotent_le_goodForms`: the image of the tuple
   element of a good tuple consists of good forms.
+* `TauCeti.FramedHermitianSpace.finiteDimensional_principalForms_iff`: `𝒜(V)` is
+  finite-dimensional iff the forms of type `e` and level `residueLevel E ι w ⊥` are
+  finite-dimensional.
+* `TauCeti.FramedHermitianSpace.finiteDimensional_principalForms_of_isCuspKernel`: for a cusp
+  kernel `e` and finitely many places `w`, `𝒜(V)` is finite-dimensional.
+* `TauCeti.FramedHermitianSpace.finiteDimensional_principalForms_of_forall_eq`: over a definite
+  space, for an integrable kernel `e` and finitely many places `w`, `𝒜(V)` is finite-dimensional.
 
-Specializing the good forms to the space `Y₀` gives the target space for chains of theta lifts.
+Specializing the good forms to the space `Y₀` gives the target forms, from which the chains of
+theta lifts `Y₀ → ⋯ → Y_m` start.
 
 ## Attribution
 
@@ -54,6 +65,15 @@ Apache 2.0, Copyright 2026 Anthropic, PBC). There `𝒜(V)` is built for the spe
 admissible data; here `V`, the kernel `e` and the places `w` are arbitrary, and the action is
 `Representation.residueLevelRepresentation`. The target forms `New.Data.targetForms` and their
 dimension `New.Data.targetDim` are the good forms of the specific space `Y_0`, not defined here.
+
+The finiteness theorems `finiteDimensional_principalForms_of_isCuspKernel` and
+`finiteDimensional_principalForms_of_forall_eq` adapt the finite-dimensionality of the forms of
+principal level `𝒜(V)` (`New.Data.principalForms`) in `src/New/UpperBound/Objects/Rows.lean` of
+grh-lean (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC, where finiteness follows from
+`New.Space.finite_levelSpace` in `src/Lib/Adelic/AutomorphicForms/Cuspidality.lean`); here `V` is
+any space (with a cusp kernel `e`, or definite signs with an integrable kernel `e`) rather than
+the admissible data's specific spaces.
 
 `range_tupleIdempotent_le_goodForms` is adapted from `New.Data.range_tupleIdem_le` in
 `src/New/Determinant/Chain/NormOfChain.lean` of
@@ -259,5 +279,56 @@ theorem range_tupleIdempotent_le_goodForms [∀ i, IsAlgClosed (K i)] (T : ∀ i
       V.goodForms μ e hsurj T π M := by
   rw [goodForms_def]
   exact SecondMoment.range_tupleIdempotent_le_range_goodIdempotent T hT hc _
+
+/-! ### Finite-dimensionality -/
+
+section FiniteDimensional
+
+variable {E ι σ : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
+  {s : ι → ℤˣ} [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+
+/-- The forms of principal level `𝒜(V)` are finite-dimensional exactly when the forms of type `e`
+and level `residueLevel E ι w ⊥` are finite-dimensional. -/
+theorem finiteDimensional_principalForms_iff
+    [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+    (V : FramedHermitianSpace E s) (μ : Measure (infiniteAdelicUnitaryGroup E s))
+    (e : infiniteAdelicUnitaryGroup E s → ℂ) (w : σ → HeightOneSpectrum (𝓞 E)) :
+    Module.Finite ℂ (V.principalForms μ e w) ↔
+      Module.Finite ℂ (V.formsOfTypeOfLevel μ e (residueLevel E ι w ⊥)) :=
+  Module.Finite.equiv_iff (V.principalFormsEquiv μ e w)
+
+/-- **Forms of principal level for a cusp kernel make up a finite-dimensional space.** For a cusp
+kernel `e` and finitely many finite places `w`, the forms `𝒜(V)` of type `e` and principal level
+at `w` are finite-dimensional. -/
+theorem finiteDimensional_principalForms_of_isCuspKernel {E : Type} {ι σ : Type*} [Field E]
+    [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι] [Finite σ] {s : ι → ℤˣ}
+    [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+    [BorelSpace (infiniteAdelicUnitaryGroup E s)]
+    {μ : Measure (infiniteAdelicUnitaryGroup E s)} [μ.IsHaarMeasure]
+    (V : FramedHermitianSpace E s) {B : ℕ} {e : infiniteAdelicUnitaryGroup E s → ℂ}
+    (he : IsCuspKernel μ B e) (w : σ → HeightOneSpectrum (𝓞 E)) :
+    Module.Finite ℂ (V.principalForms μ e w) :=
+  (V.finiteDimensional_principalForms_iff μ e w).2 <|
+    V.finiteDimensional_formsOfTypeOfLevel_of_isCuspKernel he
+      ⟨residueLevel E ι w ⊥, (isUnitaryLevel_residueLevel (Set.finite_range _)).isOpen⟩
+
+variable [BorelSpace (infiniteAdelicUnitaryGroup E s)]
+  {μ : Measure (infiniteAdelicUnitaryGroup E s)} [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ]
+  {e : infiniteAdelicUnitaryGroup E s → ℂ}
+
+/-- **Forms of principal level on a definite space make up a finite-dimensional space.** For a
+space whose signs are all equal, that is `(1, …, 1)` or `(-1, …, -1)`, an integrable kernel `e`
+and finitely many finite places `w`, the forms `𝒜(V)` of type `e` and principal level at `w` are
+finite-dimensional. For a general (possibly indefinite) space,
+`finiteDimensional_principalForms_of_isCuspKernel` gives finite-dimensionality when `e` is a cusp
+kernel. -/
+theorem finiteDimensional_principalForms_of_forall_eq [Finite σ] (V : FramedHermitianSpace E s)
+    {u : ℤˣ} (hs : ∀ i, s i = u) (he : Integrable e μ) (w : σ → HeightOneSpectrum (𝓞 E)) :
+    Module.Finite ℂ (V.principalForms μ e w) :=
+  (V.finiteDimensional_principalForms_iff μ e w).2 <|
+    V.finiteDimensional_formsOfTypeOfLevel_of_forall_eq hs he
+      ⟨residueLevel E ι w ⊥, (isUnitaryLevel_residueLevel (Set.finite_range _)).isOpen⟩
+
+end FiniteDimensional
 
 end TauCeti.FramedHermitianSpace

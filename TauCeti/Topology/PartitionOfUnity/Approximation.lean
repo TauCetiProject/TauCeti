@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import Mathlib.Topology.PartitionOfUnity
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # Finite partitions of unity with small supports and approximation
@@ -53,22 +54,10 @@ theorem PartitionOfUnity.norm_sub_sum_smul_le {E : Type*} [NormedAddCommGroup E]
     · simpa only [finsum_eq_sum_of_fintype, one_smul] using
         congrArg (fun r : ℝ => r • f x) (ρ.sum_eq_one hx)
     · simp [image_eq_zero_of_notMem_tsupport hx]
-  have heq : f x - ∑ i, ρ i x • c i = ∑ i, ρ i x • (f x - c i) := by
-    simp only [smul_sub, Finset.sum_sub_distrib, hsum]
-  rw [heq]
-  calc
-    ‖∑ i, ρ i x • (f x - c i)‖ ≤ ∑ i, ‖ρ i x • (f x - c i)‖ := norm_sum_le _ _
-    _ ≤ ∑ i, ρ i x * δ := by
-      apply Finset.sum_le_sum
-      intro i _
-      by_cases hi : ρ i x = 0
-      · simp [hi]
-      · rw [norm_smul, Real.norm_of_nonneg (ρ.nonneg i x)]
-        exact mul_le_mul_of_nonneg_left (hρ i x hi) (ρ.nonneg i x)
-    _ ≤ δ := by
-      rw [← Finset.sum_mul]
-      exact mul_le_of_le_one_left hδ (by
-        simpa only [finsum_eq_sum_of_fintype] using ρ.sum_le_one x)
+  have hρ₁ : ∑ i, ‖ρ i x‖ ≤ 1 := by
+    simpa only [Real.norm_of_nonneg (ρ.nonneg _ x), finsum_eq_sum_of_fintype] using ρ.sum_le_one x
+  simpa only [mul_zero, add_zero] using TauCeti.norm_sub_sum_smul_le (b := c) (g := fun i ↦ ρ i x)
+    (δ := 0) hδ hρ₁ hsum (fun i _ hi ↦ hρ i x hi) fun i _ ↦ by simp
 
 /-- For every `δ > 0`, a compact pseudometric space has a partition of unity indexed by a finite set
 of points, such that the function of the index `i` vanishes at distance at least `δ` from `i`. -/

@@ -42,6 +42,7 @@ form of that computation: every element of `H ⊔ K` is a product `x * t` with `
 * `Subgroup.conjAct_inv_smul_inf_conjAct_smul`, `Subgroup.conjAct_inv_smul_inf_conjAct_smul_le`:
   the intersection `U ∩ gUg⁻¹`, conjugated back by `g⁻¹`, is `g⁻¹Ug ∩ U`, so it lies in `U`.
 * `Subgroup.subset_mul_inf_of_subset_mul`: if `V ≤ U` and `U ⊆ V K`, then `U ⊆ V (U ∩ K)`.
+* `Subgroup.subset_mul_comm`: a subgroup lies in `J L` exactly when it lies in `L J`.
 * `Subgroup.equivSMul_conj_symm_apply_coe`: pulling an element of `sHs⁻¹` back to `H` along
   `Subgroup.equivSMul (MulAut.conj s) H` is conjugation by `s⁻¹`.
 * `Subgroup.mem_sup_of_right_le_normalizer_left`: if `K` normalizes `H`, an element of `H ⊔ K` is
@@ -168,6 +169,14 @@ theorem subset_mul_inf_of_subset_mul {U V : Subgroup G} (hle : V ≤ U)
     (h : (U : Set G) ⊆ V * K) : (U : Set G) ⊆ V * (U ⊓ K : Subgroup G) := by
   rw [inf_comm, mul_inf_assoc V K U hle]
   exact Set.subset_inter h subset_rfl
+
+/-- A subgroup lies in the products `J L` exactly when it lies in the products `L J`: inversion
+maps the one set of products onto the other and preserves every subgroup. -/
+@[to_additive /-- An additive subgroup lies in the sums `J + L` exactly when it lies in the sums
+`L + J`. -/]
+theorem subset_mul_comm {J L : Subgroup G} :
+    (K : Set G) ⊆ (J : Set G) * L ↔ (K : Set G) ⊆ (L : Set G) * J := by
+  rw [← Set.inv_subset_inv, mul_inv_rev, inv_coe_set, inv_coe_set, inv_coe_set]
 
 /-- If `G = H K`, every element of `G` is a product of an element of `H` followed by an element of
 `K`. -/

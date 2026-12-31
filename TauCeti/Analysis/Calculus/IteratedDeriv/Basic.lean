@@ -32,7 +32,8 @@ This file collects general results about `iteratedDeriv`:
 * `TauCeti.contDiff_of_finite_derivative_tower`, `TauCeti.iteratedDeriv_eq_of_derivative_tower`,
   `TauCeti.contDiff_of_derivative_tower`: in a finite or infinite sequence of functions linked by
   ordinary derivatives, the iterated derivatives of the initial function are the later functions,
-  and the initial function is `C^m` or smooth.
+  and the initial function is smooth if the sequence is infinite, and `C^m` if the sequence ends
+  with a continuous `m`-th function.
 * `ContDiffOn.hasDerivAt_and_hasDerivAt_deriv`: a function that is `C²` on an open set has
   derivative `deriv f` there, and `deriv f` has derivative `iteratedDeriv 2 f` there.
 * `ContDiffOn.iteratedDeriv_of_isOpen`: on an open set, the `n`-th derivative of a `C^(m + n)`
