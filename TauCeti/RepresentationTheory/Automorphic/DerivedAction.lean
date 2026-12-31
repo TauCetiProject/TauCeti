@@ -231,10 +231,9 @@ theorem representation_algebraMap (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[�
     representation ℂ _ (adelicSmoothFunctions I G D) u
         (algebraMap ℂ (adelicSmoothFunctions I G D) c) =
       Coalgebra.counit (R := ℂ) u • algebraMap ℂ (adelicSmoothFunctions I G D) c := by
-  rw [← Bialgebra.counitAlgHom_apply, UniversalEnvelopingAlgebra.counitAlgHom_eq_lift_zero]
-  apply LieHom.representation_apply_of_lie_eq_smul
-  intro X
-  rw [lie_eq_derivedAction, derivedAction_algebraMap, zero_apply, zero_smul]
+  refine ext fun t ↦ ?_
+  rw [slice_representation, map_smul, AlgHom.commutes, algebraMap_eq_complexSmoothConstants,
+    Lie.representation_complexSmoothConstants]
 
 /-- Constants are finite under the centre of the enveloping algebra. -/
 @[simp]

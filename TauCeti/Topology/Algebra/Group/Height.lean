@@ -57,6 +57,8 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
   by a bounded factor.
 * `TauCeti.GroupHeight.exists_forall_mem_le_restrictFst`: on `G × S` with `S` compact, a height on a
   product is comparable to its restriction to the first factor.
+* `TauCeti.GroupHeight.exists_forall_mem_mk_one_le`: in particular `K (x, 1) ≤ C * K (x, y)` for
+  `y ∈ S`.
 -/
 
 public section
@@ -268,6 +270,14 @@ theorem exists_forall_mem_le_restrictFst {G' : Type*} [TopologicalSpace G'] [Gro
       K (x, y) ≤ C * K.restrictFst x ∧ K.restrictFst x ≤ C * K (x, y) := by
   obtain ⟨C, hC, h⟩ := K.exists_forall_mem_mul_le ((isCompact_singleton (x := (1 : G))).prod hS)
   exact ⟨C, hC, fun x y hy ↦ by simpa using (h (1, y) ⟨rfl, hy⟩ (x, 1)).2⟩
+
+/-- For a height on a product, the height of `(x, y)` bounds that of `(x, 1)` up to a constant, as
+long as `y` stays in a compact set. -/
+theorem exists_forall_mem_mk_one_le {G' : Type*} [TopologicalSpace G'] [Group G']
+    (K : GroupHeight (G × G')) {S : Set G'} (hS : IsCompact S) :
+    ∃ C : ℝ, ∀ x, ∀ y ∈ S, K (x, 1) ≤ C * K (x, y) := by
+  obtain ⟨C, -, h⟩ := K.exists_forall_mem_le_restrictFst hS
+  exact ⟨C, fun x y hy ↦ by simpa using (h x y hy).2⟩
 
 /-! ### Polynomial domination -/
 

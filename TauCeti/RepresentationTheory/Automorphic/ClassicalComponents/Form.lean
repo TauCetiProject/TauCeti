@@ -22,7 +22,7 @@ points, let `J` be an open subgroup of `D`, and let the finite family `t` repres
 cosets of `D` by the projection of `Γ` and by `J`. Assume that `Γ` has polynomial reduction
 (`TauCeti.HasPolynomialReduction`) and that the height satisfies `h (x, 1) ≤ C * h (x, u)` for
 `u ∈ J`. The last condition holds if `J` is compact, by
-`TauCeti.GroupHeight.exists_forall_mem_le_restrictFst`. Then `f ↦ (x ↦ f (x, t i))_i` identifies
+`TauCeti.GroupHeight.exists_forall_mem_mk_one_le`. Then `f ↦ (x ↦ f (x, t i))_i` identifies
 the automorphic forms of level `J` for `Γ` with the families of classical automorphic forms for the
 arithmetic groups of the representatives. The height on `G` is the restriction of the height on
 `G × D`.
@@ -43,6 +43,8 @@ converse.
   are classical automorphic forms.
 * `TauCeti.adelicSmoothFunctions.isAutomorphicForm_iff_forall_slice`: a function is an automorphic
   form exactly when all its components are classical automorphic forms.
+* `TauCeti.adelicSmoothFunctions.isAutomorphicForm_iff_forall_slice_of_isCompact`: the same for a
+  function of any level, if polynomial reduction holds for one compact level.
 * `TauCeti.map_smoothLeftTranslate_classicalAutomorphicForms`: left translation by `g` carries the
   forms for `Δ` onto those for `g Δ g⁻¹`. By
   `TauCeti.adelicSmoothFunctions.classicalAutomorphicEquiv_mul_mul` this is the effect of a change
@@ -104,10 +106,7 @@ theorem one : IsClassicalAutomorphicForm Δ K height (1 : C^∞⟮I, G; 𝓘(ℝ
     have h : ((smoothRightTranslate I G).comp K.subtype) k 1 = 1 := by ext; simp
     rw [h]
     exact Submodule.mem_span_singleton_self _
-  -- The constant function is a slice of the constant function on `G × Unit`.
-  centerFinite := by
-    simpa using adelicSmoothFunctions.isCenterFinite_slice
-      (adelicSmoothFunctions.isCenterFinite_algebraMap (I := I) (G := G) (D := Unit) 1) 1
+  centerFinite := by simpa using Lie.isCenterFinite_complexSmoothConstants (I := I) (G := G) 1
   growth := .const (1 : ℂ)
 
 /-- Two forms for the same `Δ`, `K` and height can be added when the height is at least one. -/
@@ -281,6 +280,34 @@ theorem isAutomorphicForm_iff_forall_slice [Finite ι] (hΓ : HasPolynomialReduc
     (isGFinite_iff_forall_slice K.subtype hΓ.exists_mul_mul_eq hf).mpr fun i ↦ (H i).compactFinite,
     (isCenterFinite_iff_forall_slice hΓ.exists_mul_mul_eq hf).mpr fun i ↦ (H i).centerFinite,
     (hasModerateGrowth_iff_forall_slice hΓ hJ hf).mpr fun i ↦ (H i).growth⟩⟩
+
+/-- **Automorphic forms of any level are the functions with classical automorphic components.**
+Assume polynomial reduction for one compact level `J` with a finite family `t`. Let `U` be any
+subgroup of `D`, not necessarily open or compact, and let the family `s`, finite or not, meet every
+double coset of `U`. A left invariant function of level `U` is an automorphic form exactly when each
+component `x ↦ f (x, s k)` is a classical automorphic form. -/
+theorem isAutomorphicForm_iff_forall_slice_of_isCompact [ContinuousConstSMul D D] [Finite ι]
+    (hΓ : HasPolynomialReduction h Γ J t) (hJ : IsCompact (J : Set D)) {κ : Type*}
+    {U : Subgroup D} {s : κ → D} (hs : ∀ d, ∃ k, ∃ γ ∈ Γ, ∃ u ∈ U, γ.2 * s k * u = d)
+    (hf : f ∈ leftInvariantLevel I Γ U) :
+    IsAutomorphicForm Γ K h f ↔ ∀ k,
+      IsClassicalAutomorphicForm (componentSubgroup Γ U (s k)) K h.restrictFst
+        (adelicSmoothFunctions.slice I G (s k) f) := by
+  obtain ⟨hf₁, hf₂⟩ := mem_leftInvariantLevel_iff.mp hf
+  refine ⟨fun H k ↦ H.slice hf₂ (s k), fun H ↦ ?_⟩
+  -- The function has some open level `V`, so it also has the level `J ⊓ V`.
+  obtain ⟨V, hV⟩ := mem_iff.mp f.property
+  have hfV : f ∈ leftInvariantLevel I Γ (J ⊓ V.toSubgroup) :=
+    mem_leftInvariantLevel_iff.mpr ⟨hf₁, level_antitone inf_le_right hV⟩
+  obtain ⟨F, hF⟩ := hΓ.exists_finset_inf hJ V.isOpen
+  obtain ⟨C, hC⟩ := h.exists_forall_mem_mk_one_le hJ
+  refine (isAutomorphicForm_iff_forall_slice hF ⟨C, fun x u hu ↦ hC x u hu.1⟩ hfV).mpr fun q ↦ ?_
+  -- The component at `t i * s'` is a left translate of the component at some `s k`.
+  obtain ⟨k, γ, hγ, u, hu, hd⟩ := hs (t q.1 * q.2)
+  have hq := (H k).smoothLeftTranslate h.restrictFst.nonneg γ.1
+    (h.restrictFst.hasModerateGrowth_self_comp_mul_left γ.1⁻¹)
+  rw [← slice_mul_mul hf hγ (s k) hu, hd] at hq
+  exact { hq with left := slice_mem_smoothLeftInvariant hfV _ }
 
 variable [Finite ι] (hJ : IsOpen (J : Set D))
   (hJ' : ∃ C, ∀ x, ∀ u ∈ J, h (x, 1) ≤ C * h (x, u)) (ht : IsComponentSystem Γ J t)
