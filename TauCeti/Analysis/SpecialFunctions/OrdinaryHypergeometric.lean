@@ -698,6 +698,42 @@ section FormalGaussEquation
 
 open _root_.PowerSeries
 
+/-- For any lower parameter, the square of a formal solution of Gauss's equation
+satisfies a third-order equation quadratic in `X`, with Euler operator `θ = X * d⁄dX`.
+The certificate follows B. Braams, lean-DLMF, GeneralizedHypergeometric/GeneralSquare.lean. -/
+theorem symmetricSquareEquation_of_gaussEquation {K : Type*} [CommRing K] {a b c : K}
+    {u : K⟦X⟧}
+    (hu : X * d⁄dX (X * d⁄dX u) + C (c - 1) * (X * d⁄dX u) =
+      X * (X * d⁄dX (X * d⁄dX u) + C (a + b) * (X * d⁄dX u) + C (a * b) * u)) :
+    let θ := fun f : K⟦X⟧ => X * d⁄dX f
+    θ (θ (θ (u ^ 2))) + C (3 * (c - 1)) * θ (θ (u ^ 2)) +
+        C (2 * (c - 1) ^ 2) * θ (u ^ 2) -
+      X * (C 2 * θ (θ (θ (u ^ 2))) + C (3 * (a + b + c - 1)) * θ (θ (u ^ 2)) +
+        C (4 * a * b + 4 * a * c + 4 * b * c - 3 * a - 3 * b - c + 1) * θ (u ^ 2) +
+        C (2 * a * b * (2 * c - 1)) * u ^ 2) +
+      X * (X * (θ (θ (θ (u ^ 2))) + C (3 * (a + b)) * θ (θ (u ^ 2)) +
+        C (2 * (a + b) ^ 2 + 4 * (a * b)) * θ (u ^ 2) +
+        C (4 * (a * b) * (a + b)) * u ^ 2)) = 0 := by
+  dsimp only
+  -- The Euler operator `θ = X * d⁄dX`, as a derivation `D`
+  obtain ⟨D, hD⟩ : ∃ D : Derivation K K⟦X⟧ K⟦X⟧, ∀ f, X * d⁄dX f = D f :=
+    ⟨(X : K⟦X⟧) • d⁄dX, fun f => by rw [smul_apply, smul_eq_mul]⟩
+  have hDC (k : K) : D (C k) = 0 := by rw [← hD, derivative_C, mul_zero]
+  have hDX : D X = X := by rw [← hD, derivative_X, mul_one]
+  simp only [hD] at hu ⊢
+  have hu' := congrArg D hu
+  simp only [map_add, Derivation.leibniz, smul_eq_mul, hDC, hDX, mul_zero, add_zero] at hu'
+  have h1 : D (u ^ 2) = C 2 * (u * D u) := by
+    rw [sq, Derivation.leibniz, smul_eq_mul, map_ofNat]; ring
+  have h2 : D (D (u ^ 2)) = C 2 * (D u ^ 2 + u * D (D u)) := by
+    rw [h1]; simp only [Derivation.leibniz, smul_eq_mul, hDC]; ring
+  have h3 : D (D (D (u ^ 2))) = C 2 * (3 * D u * D (D u) + u * D (D (D u))) := by
+    rw [h2, sq]; simp only [map_add, Derivation.leibniz, smul_eq_mul, hDC]; ring
+  rw [h3, h2, h1]
+  simp only [map_mul, map_sub, map_add, map_pow, map_ofNat, map_one] at hu hu' ⊢
+  linear_combination (2 * (1 - X) * u) * hu' +
+    (6 * (1 - X) * D u + (4 * (C c - 1 - X * (C a + C b)) + 2 * X) * u) * hu
+
 variable {K : Type*} [Field K] [CharZero K]
 
 /-- The Gauss series `F = ∑ (a)ₙ (b)ₙ / ((c)ₙ n!) Xⁿ` satisfies the hypergeometric equation

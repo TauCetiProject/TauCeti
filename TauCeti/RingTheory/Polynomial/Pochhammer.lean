@@ -909,10 +909,10 @@ theorem ascPochhammer_eval_neg_half_mul_factorial {K : Type*} [Field K] (j m : �
           (4 ^ j * m.factorial) = (2 * j + m).factorial := by
   have h := Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right (2 * j) m)
   rw [Nat.add_sub_cancel_left] at h
-  rw [← mul_assoc, mul_comm _ (4 ^ j), ascPochhammer_eval_neg_half_mul,
-    ascPochhammer_eval_neg_natCast, pow_mul, neg_one_sq, one_pow, one_mul,
-    mul_comm (↑(2 * j).factorial : K),
-    ← Nat.cast_mul, ← Nat.cast_mul, h]
+  rw [← mul_assoc, mul_comm _ (4 ^ j), ascPochhammer_eval_neg_half_mul]
+  rw [ascPochhammer_eval_neg_natCast, (even_two_mul j).neg_one_pow, one_mul,
+    mul_comm (↑(2 * j).factorial : K)]
+  exact_mod_cast congrArg (Nat.cast : ℕ → K) h
 
 /-- At two negated natural numbers the signs cancel, so the product of the rising
 factorials of length `k` equals the product of the corresponding falling factorials. -/

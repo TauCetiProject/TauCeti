@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Gauss
 public import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating.Basic
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Clausen
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.Data.Nat.Choose.Central
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -380,8 +379,8 @@ private theorem mul_terminatingSum_term_eq_squareTerm [CharZero K] {a b c : K}
     rw [hrefl, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
   rw [← hneg] at hN
   have hj : (j.centralBinom : K) = (2 * j)! / (j ! : K) ^ 2 := by
-    rw [eq_div_iff (pow_ne_zero 2 hJ), sq, ← mul_assoc, ← Nat.cast_mul, ← Nat.cast_mul,
-      Nat.centralBinom_mul_factorial_mul_factorial]
+    rw [eq_div_iff (pow_ne_zero 2 hJ), sq, ← mul_assoc]
+    exact_mod_cast Nat.centralBinom_mul_factorial_mul_factorial j
   rw [h2, h2, squareTerm, hj, hC', ← hneg, ← hhalf]
   generalize (ascPochhammer K j).eval (-(n : K) / 2) = X at hN ⊢
   generalize (ascPochhammer K j).eval ((1 - (n : K)) / 2) = Y at hN ⊢
