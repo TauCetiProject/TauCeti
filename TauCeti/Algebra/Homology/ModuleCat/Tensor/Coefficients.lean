@@ -474,7 +474,7 @@ theorem quasiIso_tensorCoefficients_map_smul_id
       e.toModuleIso.hom ≫ (r • (⊤ : Submodule A N)).quotientShortComplex.f := by
     -- both sides send `x` to `r • x`
     ext x
-    rfl
+    simp [e, φ, Submodule.quotientShortComplex]
   -- the quotient map and the inclusion induce quasi-isomorphisms, since `T ⊗ P` and
   -- `(N ⧸ r N) ⊗ P` are acyclic
   have : QuasiIso (P.tensorCoefficients.map
