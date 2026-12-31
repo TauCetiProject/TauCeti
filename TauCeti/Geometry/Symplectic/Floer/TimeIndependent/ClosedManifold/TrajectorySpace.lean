@@ -189,7 +189,8 @@ Floer trajectories of `ε H` from the constant loop at `p` to that at `q` is hom
 descends to a homeomorphism from the moduli space of Floer trajectories to the space of orbits of
 `φ` from `p` to `q`. -/
 theorem Tames.exists_pos_forall_exists_homeomorph_floerTrajectorySpace
-    (hJ : ω.Tames J₀) (hωe : IsWeaklyExact ω.val) (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H) {φ : _root_.Flow ℝ M}
+    (hJ : ω.Tames J₀) (hωe : IsWeaklyExact ω.val) (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H)
+    {φ : _root_.Flow ℝ M}
     (hφ : ∀ y, IsMIntegralCurve (φ · y) fun x ↦ J₀ x (ω.hamiltonianVectorField H x)) :
     ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ → ∀ p q : M,
       ∃ e : floerTrajectorySpace ω (fun _ ↦ ε • H) (fun _ ↦ J₀.almostComplexStructureAt)
