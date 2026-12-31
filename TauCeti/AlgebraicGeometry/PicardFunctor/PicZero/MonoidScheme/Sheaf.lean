@@ -9,8 +9,8 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.FpqcDescent
+import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.ResidueField
-import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!
 # Fpqc descent for `Pic⁰` of a monoid scheme
@@ -20,13 +20,14 @@ its restrictions to the geometric fibres of `G_T ⟶ T` have trivial Mumford cla
 rigidified along the unit section have no nontrivial automorphisms, then triviality of the Mumford
 class descends along fpqc covers of the base
 (`mumfordClass_mk_pullback_snd_eq_one_iff_of_hasTrivialRigidifiedAutomorphisms`). Over a field this
-applies to every field extension. So, if the geometric fibres of `G` have this rigidity property,
-membership in `Pic⁰` can be checked after pullback along any jointly surjective family of test
-schemes, with no flatness
-(`TauCeti.GroupScheme.mem_rigidifiedPicardZeroSubgroup_of_jointlySurjective`), and `Pic⁰` is a
-subsheaf of the rigidified Picard functor as soon as the latter is a sheaf. For the fpqc topology
-both conditions hold when line bundles rigidified along the unit section of `G` have no nontrivial
-automorphisms, over any base change.
+applies to every field extension. So, if the geometric fibres of `G_T ⟶ T` have this rigidity
+property, membership in `Pic⁰(T)` can be checked after pullback along any jointly surjective family
+of schemes over `T`, with no flatness
+(`TauCeti.GroupScheme.mem_rigidifiedPicardZeroSubgroup_of_jointlySurjective`). If all geometric
+fibres of `G` have it, `Pic⁰` is a subsheaf of the rigidified Picard functor as soon as the latter
+is a sheaf, for any topology on the schemes over `S`. For the fpqc topology both conditions hold
+when line bundles rigidified along the unit section of `G` have no nontrivial automorphisms, over
+any base change.
 
 The geometric fibres of `G` have the rigidity property for instance if they are integral,
 universally closed and quasi-separated
@@ -40,8 +41,7 @@ overlaps.
 * `TauCeti.GroupScheme.mem_rigidifiedPicardZeroSubgroup_of_jointlySurjective`: membership in `Pic⁰`
   is local for jointly surjective families.
 * `TauCeti.GroupScheme.isSheaf_rigidifiedPicardZeroFunctor_of_isSheaf_rigidifiedPicardFunctor`:
-  `Pic⁰` is a sheaf, for a topology whose covers are jointly surjective, if the rigidified Picard
-  functor is.
+  `Pic⁰` is a sheaf, for any topology on the schemes over `S`, if the rigidified Picard functor is.
 * `isSheaf_rigidifiedPicardZeroFunctor_fpqc_of_hasTrivialRigidifiedAutomorphisms`:
   `Pic⁰` is an fpqc sheaf if rigidified line bundles have no nontrivial automorphisms.
 * `TauCeti.GroupScheme.isSheaf_rigidifiedPicardZeroFunctor_fpqc`: `Pic⁰` is an fpqc sheaf for a
@@ -73,20 +73,17 @@ attribute [local instance] baseChangeMonObj
 
 variable {S : Scheme.{u}} (G : Over S) [MonObj G]
 
-section GeometricFibers
-
-variable (hRigid : ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (x : Spec (.of Ω) ⟶ S),
-    HasTrivialRigidifiedAutomorphisms (pullback.fst x G.hom)
-      (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) (Over.mk x))
-      (baseChangeSection_fst G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) (Over.mk x)))
-
-include hRigid
-
 /-- **Membership in `Pic⁰` is local for jointly surjective families.** Suppose that rigidified line
-bundles on the geometric fibres of `G` have no nontrivial automorphisms. If the pullbacks of a
+bundles on the geometric fibres of `G_T ⟶ T` have no nontrivial automorphisms. If the pullbacks of a
 rigidified class on `G_T` to a jointly surjective family of test schemes over `T` are
 translation-invariant, then so is the class. -/
 theorem mem_rigidifiedPicardZeroSubgroup_of_jointlySurjective {T : Over S}
+    (hRigid : ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (t : Spec (.of Ω) ⟶ T.left),
+      HasTrivialRigidifiedAutomorphisms (pullback.fst (t ≫ T.hom) G.hom)
+        (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)
+          (Over.mk (t ≫ T.hom)))
+        (baseChangeSection_fst G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)
+          (Over.mk (t ≫ T.hom))))
     {I : Type v} {U : I → Over S} (g : ∀ i, U i ⟶ T)
     (hg : ∀ t : T.left, ∃ i, t ∈ Set.range (g i).left)
     {a : RigidifiedLineBundleClass
@@ -95,7 +92,7 @@ theorem mem_rigidifiedPicardZeroSubgroup_of_jointlySurjective {T : Over S}
       (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ (g i)) a ∈
         rigidifiedPicardZeroSubgroup G (U i)) :
     a ∈ rigidifiedPicardZeroSubgroup G T := by
-  refine (mem_rigidifiedPicardZeroSubgroup_iff G).mpr fun Ω _ _ t ↦ ?_
+  refine (mem_rigidifiedPicardZeroSubgroup_iff_forall_pullback_mem G).mpr fun Ω _ _ t ↦ ?_
   -- `t` and a member of the family through its image have a common geometric point `z`
   obtain ⟨i, u, hu⟩ := hg (t (IsLocalRing.closedPoint Ω))
   obtain ⟨z, -, -⟩ := Scheme.Pullback.exists_preimage_pullback _ _ hu.symm
@@ -106,40 +103,58 @@ theorem mem_rigidifiedPicardZeroSubgroup_of_jointlySurjective {T : Over S}
     ((mem_rigidifiedPicardZeroSubgroup_iff G).mp (ha i) _ _)
   rw [hb] at h
   -- so the Mumford class on the fibre over `t` becomes trivial over the field of definition of `z'`
+  refine (mem_rigidifiedPicardZeroSubgroup_mk_iff G _ _).mpr ?_
   refine (mumfordClass_mk_pullback_snd_eq_one_iff_of_hasTrivialRigidifiedAutomorphisms
-    (G := Over.mk (pullback.fst (t ≫ T.hom) G.hom)) (hRigid Ω (t ≫ T.hom)) b).mp ?_
+    (G := Over.mk (pullback.fst (t ≫ T.hom) G.hom)) (hRigid Ω t) b).mp ?_
   -- the base change along `b` of the fibre over `t` is the fibre over `b ≫ t`
   refine (mumfordClass_pullback_fiberToBaseChange_eq_one_iff_pullback_snd (t ≫ T.hom) b _).mp ?_
-  have h' := (mumfordClass_fiber_pullback_eq_one_iff G
+  exact (mumfordClass_fiber_pullback_eq_one_iff G
     (Over.homMk t : Over.mk (t ≫ T.hom) ⟶ T) b a).mpr h
-  rwa [RigidifiedLineBundleClass.toLineBundleClass_pullback] at h'
 
 /-- Suppose that rigidified line bundles on the geometric fibres of `G` have no nontrivial
-automorphisms. For a topology whose covering sieves are jointly surjective, `Pic⁰` is a sheaf if the
-rigidified Picard functor is one. -/
+automorphisms. For any topology on the schemes over `S`, `Pic⁰` is a sheaf if the rigidified Picard
+functor is one. The covering sieves need not be jointly surjective: if the pullback of a covering
+sieve to a geometric point has only empty members, then the sheaf condition for the rigidified
+Picard functor makes every class over this point trivial. -/
 theorem isSheaf_rigidifiedPicardZeroFunctor_of_isSheaf_rigidifiedPicardFunctor
-    {J : GrothendieckTopology Scheme.{u}} (hJ : J ≤ Scheme.jointlySurjectiveTopology)
-    (h : Presheaf.IsSheaf (J.over S)
+    (hRigid : ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (x : Spec (.of Ω) ⟶ S),
+      HasTrivialRigidifiedAutomorphisms (pullback.fst x G.hom)
+        (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) (Over.mk x))
+        (baseChangeSection_fst G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) (Over.mk x)))
+    {J : GrothendieckTopology (Over S)}
+    (h : Presheaf.IsSheaf J
       (rigidifiedPicardFunctor G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom))) :
-    Presheaf.IsSheaf (J.over S) (rigidifiedPicardZeroFunctor G) := by
+    Presheaf.IsSheaf J (rigidifiedPicardZeroFunctor G) := by
   let i := Functor.whiskerRight (rigidifiedPicardZeroFunctorι G) (forget CommGrpCat)
   rw [Presheaf.isSheaf_iff_isSheaf_forget _ _ (forget CommGrpCat)] at h ⊢
   -- identify `Pic⁰` with the range of its inclusion
   refine (Presheaf.isSheaf_of_iso_iff (asIso (Subfunctor.toRange i))).mpr ?_
   rw [isSheaf_iff_isSheaf_of_type] at h ⊢
   refine (Subfunctor.isSheaf_iff _ h).mpr fun T c hc ↦ ?_
-  rw [GrothendieckTopology.mem_over_iff] at hc
-  choose Y g hgc hg using fun t ↦
-    (Presieve.mem_comap_jointlySurjectivePrecoverage_iff Scheme.forget).mp (hJ _ hc) t
-  let U (t : T.unop.left) : Over S := Over.mk (g t ≫ T.unop.hom)
-  refine ⟨rigidifiedPicardZeroFunctor.mk G c ?_, rigidifiedPicardZeroFunctorι_app_mk G _ _⟩
-  refine mem_rigidifiedPicardZeroSubgroup_of_jointlySurjective G hRigid
-    (fun t ↦ (Over.homMk (g t) : U t ⟶ T.unop)) (fun t ↦ ⟨t, hg t⟩) fun t ↦ ?_
-  obtain ⟨d, hd⟩ := (Sieve.overEquiv_iff _ _).mp (hgc t)
-  have hd' := hd.trans (rigidifiedPicardFunctor_map_apply _ _ _ _ _)
-  exact hd' ▸ rigidifiedPicardZeroFunctorι_app_mem G d
-
-end GeometricFibers
+  suffices hmem : c ∈ rigidifiedPicardZeroSubgroup G T.unop from
+    ⟨rigidifiedPicardZeroFunctor.mk G c hmem, rigidifiedPicardZeroFunctorι_app_mk G c hmem⟩
+  refine (mem_rigidifiedPicardZeroSubgroup_iff_forall_pullback_mem G).mpr fun Ω _ _ t ↦ ?_
+  let t' : Over.mk (t ≫ T.unop.hom) ⟶ T.unop := Over.homMk t
+  by_cases hW : ∃ (W : Over S) (g : W ⟶ Over.mk (t ≫ T.unop.hom)),
+      ((Subfunctor.range i).sieveOfSection c).pullback t' g ∧ Nonempty W.left
+  · -- a nonempty scheme over `Spec Ω` surjects onto it
+    obtain ⟨W, g, ⟨d, hd⟩, ⟨w⟩⟩ := hW
+    refine mem_rigidifiedPicardZeroSubgroup_of_jointlySurjective G (fun Ω _ _ t ↦ hRigid Ω _)
+      (fun _ : Unit ↦ g) (fun x ↦ ⟨(), w, Subsingleton.elim (α := PrimeSpectrum Ω) _ _⟩) fun _ ↦ ?_
+    rw [op_comp, Functor.map_comp_apply] at hd
+    have hd' := hd.trans ((rigidifiedPicardFunctor_map_apply _ _ _ _ _).trans
+      (congrArg _ (rigidifiedPicardFunctor_map_apply _ _ _ _ _)))
+    exact hd' ▸ rigidifiedPicardZeroFunctorι_app_mem G d
+  · -- if all members of the sieve over `Spec Ω` are empty, the class is trivial on each of them
+    push Not at hW
+    convert (rigidifiedPicardZeroSubgroup G (Over.mk (t ≫ T.unop.hom))).one_mem
+    refine (h.isSeparated _ (J.pullback_stable t' hc)).ext fun W g hg ↦ ?_
+    have : IsEmpty W.left := not_nonempty_iff.mp (by simpa using hW W g hg)
+    have : IsEmpty (pullback W.hom G.hom : Scheme.{u}) :=
+      Function.isEmpty (pullback.fst W.hom G.hom)
+    exact RigidifiedLineBundleClass.toLineBundleClass_injective_of_comp_eq_id
+      (baseChangeSection_fst G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) W)
+      (Subsingleton.elim _ _)
 
 /-- **`Pic⁰` is an fpqc sheaf** when line bundles rigidified along the unit section have no
 nontrivial automorphisms. -/
@@ -148,8 +163,6 @@ theorem isSheaf_rigidifiedPicardZeroFunctor_fpqc_of_hasTrivialRigidifiedAutomorp
     Presheaf.IsSheaf (Scheme.fpqcTopology.over S) (rigidifiedPicardZeroFunctor G) :=
   isSheaf_rigidifiedPicardZeroFunctor_of_isSheaf_rigidifiedPicardFunctor G
     (fun _ _ _ x ↦ h.of_isPullback (IsPullback.of_hasPullback x G.hom).flip _ _)
-    (fun _ _ hR ↦ (Presieve.mem_comap_jointlySurjectivePrecoverage_iff Scheme.forget).mpr
-      (TauCeti.AlgebraicGeometry.Scheme.exists_mem_range_of_mem_fpqcTopology hR))
     (isSheaf_rigidifiedPicardFunctor_fpqc_of_hasTrivialRigidifiedAutomorphisms _ _ _ h)
 
 /-- **`Pic⁰` is an fpqc sheaf** for a proper flat monoid scheme with geometrically reduced and
