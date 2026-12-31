@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.Algebra.Module.LinearMap.Finite
+import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
 # Linear maps into Noetherian modules
@@ -18,7 +20,9 @@ is Noetherian, hence finitely generated: a surjection `A ^ n → P` embeds it in
 Noetherian ring and `M` is finitely generated over `R`. For example, for a finite group `G` the
 `ℤ_p`-module of `ℤ_p[G]`-linear maps between finitely generated `ℤ_p[G]`-modules is finitely
 generated. No freeness or projectivity is assumed, unlike Mathlib's `Module.Finite.linearMap`,
-and `A` need not be commutative, unlike Mathlib's `isNoetherian_linearMap`.
+and `A` need not be commutative, unlike Mathlib's `isNoetherian_linearMap`. The same holds for
+`A`-multilinear maps from finitely many finitely generated modules
+(`TauCeti.isNoetherian_multilinearMap_of_finite`).
 
 For any indexed family `v : ι → M` in a Noetherian `R`-module `M`, finitely many indices already
 generate the full `R`-linear span of the family (`TauCeti.exists_finset_span_image_eq`).
@@ -82,6 +86,26 @@ instance isNoetherian_linearMap_of_finite [Module.Finite A P] [IsNoetherian R M]
     IsNoetherian R (P →ₗ[A] M) := by
   obtain ⟨n, f, hf⟩ := exists_injective_linearMap_pi_of_finite R A P M
   exact isNoetherian_of_injective f hf
+
+/-- For finitely many modules `Q i` finitely generated over a semiring `A` and `M` Noetherian over
+a ring `R` whose action commutes with `A`, the `R`-module of `A`-multilinear maps from the `Q i` to
+`M` is Noetherian. -/
+instance isNoetherian_multilinearMap_of_finite {ι : Type*} [Finite ι] {Q : ι → Type*}
+    [∀ i, AddCommMonoid (Q i)] [∀ i, Module A (Q i)] [∀ i, Module.Finite A (Q i)]
+    [IsNoetherian R M] : IsNoetherian R ((Π i, Q i) →ₘₗ[A] M) := by
+  choose k g hg using fun i ↦ Module.Finite.exists_fin (R := A) (M := Q i)
+  -- A multilinear map is determined by its values on the generators `g i`.
+  let Φ : ((Π i, Q i) →ₘₗ[A] M) →ₗ[R] ((∀ i, Fin (k i)) → M) :=
+    { toFun T j := T fun i ↦ g i (j i)
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl }
+  refine isNoetherian_of_injective Φ <| (injective_iff_map_eq_zero Φ).2 fun T hT ↦ ?_
+  ext x
+  refine (Submodule.mem_bot A).1 <| Submodule.span_le.2 ?_ <|
+    T.map_mem_span_image_pi (fun i ↦ Set.range (g i)) fun i ↦ hg i ▸ Submodule.mem_top
+  rintro _ ⟨y, hy, rfl⟩
+  choose j hj using fun i ↦ hy i trivial
+  simpa [Φ, hj] using congrFun hT j
 
 end LinearMap
 

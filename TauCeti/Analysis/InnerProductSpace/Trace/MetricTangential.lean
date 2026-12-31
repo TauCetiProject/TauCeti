@@ -16,8 +16,8 @@ import Mathlib.Tactic.Ring
 import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 import TauCeti.LinearAlgebra.Matrix.Trace.NonsingularInverse
 import TauCeti.LinearAlgebra.Trace.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
-import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Metric tangential traces near the Euclidean metric

@@ -48,7 +48,7 @@ namespace exteriorPower
 
 variable (𝕜 W : Type*) [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup W]
   [Module 𝕜 W] [TopologicalSpace W] [IsTopologicalAddGroup W] [ContinuousSMul 𝕜 W] [T2Space W]
-  [FiniteDimensional 𝕜 W] {n : ℕ} {ι : Type*} [Finite ι]
+  [FiniteDimensional 𝕜 W] {n : ℕ} {ι : Type*}
 
 /-- **The exterior powers of the continuous dual are the continuous alternating forms.** On a
 finite-dimensional Hausdorff topological vector space `W`, the pairing

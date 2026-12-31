@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Dimension.LinearMap
@@ -30,6 +31,8 @@ Mathlib's `ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap` and
 * `ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap_of_finiteDimensional` and
   `ContinuousLinearMap.spectrum_eq_of_finiteDimensional`: the corresponding equivalence and the
   equality of the spectra of `T` and of its underlying linear map.
+* `ContinuousLinearMap.toLinearMap_inverse`: forgetting continuity commutes with the total inverse,
+  which is zero at a map that is not invertible.
 * `ContinuousLinearMap.rank_lt_finrank_iff_not_isUnit`: a continuous linear map has rank less than
   the dimension exactly when it is not invertible.
 * `ContinuousLinearMap.finite_spectrum`: a continuous linear map has finite spectrum, also over
@@ -69,6 +72,17 @@ only if it is invertible as a linear map. -/
 theorem isUnit_iff_isUnit_toLinearMap_of_finiteDimensional {u : V →L[𝕜] V} :
     IsUnit u ↔ IsUnit (u : Module.End 𝕜 V) :=
   ⟨IsUnit.map toLinearMapRingHom, isUnit_of_isUnit_toLinearMap_of_finiteDimensional⟩
+
+/-- Forgetting continuity commutes with the total inverse of an endomorphism of a finite-dimensional
+topological vector space, including its zero value at a nonunit. The scalar field need not be
+topologized. -/
+@[simp]
+theorem toLinearMap_inverse (T : V →L[𝕜] V) :
+    T.inverse.toLinearMap = Ring.inverse T.toLinearMap := by
+  have : IsLocalHom (toLinearMapRingHom : (V →L[𝕜] V) →+* V →ₗ[𝕜] V) :=
+    ⟨fun _ ↦ isUnit_of_isUnit_toLinearMap_of_finiteDimensional⟩
+  simpa [ringInverse_eq_inverse] using
+    map_ringInverse (toLinearMapRingHom : (V →L[𝕜] V) →+* V →ₗ[𝕜] V) T
 
 /-- On a finite-dimensional topological vector space, a continuous linear map has rank less than
 the dimension exactly when it is not invertible. -/
