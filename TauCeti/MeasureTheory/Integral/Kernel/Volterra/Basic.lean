@@ -113,6 +113,10 @@ theorem isCompact_volterraTriangle (T : ℝ) : IsCompact (volterraTriangle T) :=
     (isClosed_volterraTriangle T) fun _ hp ↦
       ⟨⟨hp.1.trans hp.2.1, hp.2.2⟩, ⟨hp.1, hp.2.1.trans hp.2.2⟩⟩
 
+/-- The Volterra triangle is a compact space. -/
+instance (T : ℝ) : CompactSpace (volterraTriangle T) :=
+  isCompact_iff_compactSpace.1 (isCompact_volterraTriangle T)
+
 /-- The Volterra triangle is convex. -/
 theorem convex_volterraTriangle (T : ℝ) : Convex ℝ (volterraTriangle T) := by
   intro x hx y hy a b ha hb hab

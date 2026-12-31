@@ -9,7 +9,7 @@ public import TauCeti.NumericalAnalysis.GradedMesh
 public import TauCeti.MeasureTheory.Integral.RpowLaplace
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
-import TauCeti.MeasureTheory.Integral.Kernel.Volterra.WeaklySingular
+import TauCeti.MeasureTheory.Integral.Kernel.Volterra.WeaklySingular.Regularity
 
 /-!
 # Error propagation for weakly singular Volterra collocation
@@ -24,15 +24,18 @@ each sufficiently short cell, so the estimate controls both traces at every mesh
   estimate into a global bound on any sufficiently fine mesh.
 * `eventually_existsUnique_volterraCollocation_gradedMesh` gives unique solvability
   for all sufficiently large numbers of cells.
-* `exists_graded_volterraCollocation_error_le_of_abs_solution_sub_le` applies the local estimate
-  to a power mesh given a bound on the solution's variation from zero.
-* `exists_graded_volterraCollocation_error_le_of_abs_rhs_sub_le` derives the initial variation
-  estimate from the corresponding bound on the right-hand side.
+* `exists_graded_volterraCollocation_error_le_of_abs_iteratedDerivWithin_le` applies the local
+  estimate to a power mesh, for a continuous solution whose `m`-th derivative is `O(t^(β-m))`.
+* `exists_graded_volterraCollocation_error_le` has hypotheses on the data only: for a kernel factor
+  and a right-hand side of class `Cᵐ`, `m > 0`, and `0 ≤ α < 1`, the grading `μ / (1 - α)` with
+  `μ > 0` gives uniform error of order `min(μ, m)`.
 
-For a solution with power growth at zero and a corresponding bound on its highest
-derivative, this gives the graded mesh rate of H. Brunner, *Collocation Methods for
-Volterra Integral and Related Functional Differential Equations*, Cambridge University Press,
-2004, Theorem 6.2.9, p. 377. The derivative estimate on the solution is a hypothesis here.
+For a continuous solution with a power bound on its highest derivative, this gives the graded mesh
+rate of H. Brunner, *Collocation Methods for Volterra Integral and Related Functional Differential
+Equations*, Cambridge University Press, 2004, Theorem 6.2.9, p. 377. The derivative estimate on the
+solution is a hypothesis of
+`exists_graded_volterraCollocation_error_le_of_abs_iteratedDerivWithin_le`; for data of class `Cᵐ`
+it is `exists_norm_iteratedDerivWithin_le_of_volterra_weaklySingular`.
 -/
 
 public section
@@ -158,32 +161,30 @@ theorem IsVolterraCollocation.abs_sub_eval_le_of_local_error_le
     (exp_le_exp.mpr (mul_le_mul_of_nonneg_left (hs.2.trans (ht.le _)) hL.le))
     (exp_pos _).le (hE.trans hED))
 
-/-- For fixed grading, sufficiently many cells ensure unique solvability of the weakly
-singular collocation equations, uniformly in the right-hand side. -/
+/-- For a fixed grading exponent `r > 0`, sufficiently many cells ensure unique solvability of the
+weakly singular collocation equations, uniformly in the right-hand side. -/
 theorem eventually_existsUnique_volterraCollocation_gradedMesh {r : ℝ} (hm : 0 < m)
-    (hT : 0 < T) (hr : 1 ≤ r) (hα : α < 1)
+    (hT : 0 < T) (hr : 0 < r) (hα : α < 1)
     (hc : Function.Injective c) (hc01 : ∀ j, c j ∈ Icc (0 : ℝ) 1)
     (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T)) :
     ∀ᶠ N : ℕ in atTop, ∀ g : ℝ → ℝ, ∃! p : Fin N → ℝ[X],
       IsVolterraCollocation (gradedMesh T r N) c (fun t s ↦ (t - s) ^ (-α) * K t s) g p := by
   obtain ⟨δ, hδ, hsol⟩ := existsUnique_volterraCollocation hm hα hc hc01 hK
   filter_upwards [eventually_gt_atTop 0,
-    (tendsto_const_div_atTop_nhds_zero_nat (T * r)).eventually_lt_const hδ] with N hN hstep g
+    (tendsto_mul_max_div_rpow T hr).eventually_lt_const hδ] with N hN hstep g
   exact hsol g N _ _ (isVolterraMesh_gradedMesh hT hr hN) hstep
 
-/-- Graded collocation for a solution with a power singularity. For grading `r ≥ 1`,
-a solution varying by `O(t^β)` at zero with `m`-th derivative of size `O(t^(β-m))` on
-`(0,T]` has uniform collocation error of order `min(rβ,m)`. In particular the grading
-`r = μ / (1 - α)` gives order `min(μ,m)` when `β = 1 - α`. -/
-theorem exists_graded_volterraCollocation_error_le_of_abs_solution_sub_le
-    (hm : 0 < m) (hT : 0 < T) {r : ℝ} (hr : 1 ≤ r) (hα : α < 1)
+/-- Graded collocation for a solution with a power singularity. For grading `r > 0`, a continuous
+solution with `m`-th derivative of size `O(t^(β-m))` on `(0,T]` has uniform collocation error of
+order `min(rβ,m)`; for `β ≤ 0` this only says that the error is `O(N^(-rβ))`. In particular the
+grading `r = μ / (1 - α)` gives order `min(μ,m)` when `β = 1 - α`. -/
+theorem exists_graded_volterraCollocation_error_le_of_abs_iteratedDerivWithin_le
+    (hm : 0 < m) (hT : 0 < T) {r : ℝ} (hr : 0 < r) (hα : α < 1)
     (hc : Function.Injective c) (hc01 : ∀ j, c j ∈ Icc (0 : ℝ) 1)
     (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T))
     (hy : ContinuousOn y (Icc 0 T))
     (heq : ∀ x ∈ Icc 0 T, y x = g x + ∫ s in (0 : ℝ)..x, (x - s) ^ (-α) * K x s * y s)
-    {β B M : ℝ} (hβ : 0 ≤ β) (hβm : β ≤ m)
-    (hy₀ : ∀ s ∈ Icc 0 T, |y s - y 0| ≤ B * s ^ β)
-    (hd : ContDiffOn ℝ m y (Ioc 0 T))
+    {β M : ℝ} (hd : ContDiffOn ℝ m y (Ioc 0 T))
     (hM : ∀ s ∈ Ioc 0 T, |iteratedDerivWithin m y (Ioc 0 T) s| ≤ M * s ^ (β - m)) :
     ∃ C ≥ 0, ∀ᶠ N : ℕ in atTop,
       let t := gradedMesh T r N
@@ -192,7 +193,7 @@ theorem exists_graded_volterraCollocation_error_le_of_abs_solution_sub_le
       ∀ p : Fin N → ℝ[X], IsVolterraCollocation t c W g p →
         ∀ i : Fin N, ∀ s ∈ Icc (t i.castSucc) (t i.succ),
           |y s - (p i).eval s| ≤ C * (T / N) ^ min (r * β) m := by
-  obtain ⟨R, hR, hinterp⟩ := hd.exists_abs_sub_eval_le_gradedMesh hT hr hβ hβm hy₀ hM hc hc01
+  obtain ⟨R, hR, hinterp⟩ := hd.exists_abs_sub_eval_le_gradedMesh hr.le hy hM hc hc01
   obtain ⟨P, hP⟩ := (isCompact_volterraTriangle T).exists_bound_of_continuousOn hK
   let A := m * lebesgueConstant 0 1 univ c
   obtain ⟨δ, hδ, _, hsmall⟩ := Real.exists_pos_le_one_mul_rpow_le
@@ -201,7 +202,7 @@ theorem exists_graded_volterraCollocation_error_le_of_abs_solution_sub_le
   have hL : 0 < L := by unfold L; positivity
   refine ⟨2 * R * exp (L * T), by positivity, ?_⟩
   filter_upwards [eventually_gt_atTop 0,
-    (tendsto_const_div_atTop_nhds_zero_nat (T * r)).eventually_le_const (one_div_pos.mpr hL),
+    (tendsto_mul_max_div_rpow T hr).eventually_le_const (one_div_pos.mpr hL),
     eventually_existsUnique_volterraCollocation_gradedMesh hm hT hr hα hc hc01 hK]
     with N hN hstep hsol
   refine ⟨hsol g, fun p hp i s hs ↦ ?_⟩
@@ -211,37 +212,41 @@ theorem exists_graded_volterraCollocation_error_le_of_abs_solution_sub_le
   · simpa only [Function.uncurry_def, Real.norm_eq_abs] using hP
   · simpa only [L, one_div_one_div] using hsmall
 
-/-- If the right-hand side varies by `O(x^(1-α))` from zero, so does the solution.
-For Lipschitz data with constant `L`, one can take `G = L * T ^ α` by
-`Real.rpow_le_rpow_sub_mul_rpow_of_le`.
-If the solution is `Cᵐ` on `(0,T]` with `m`-th derivative bounded by `M t^(1-α-m)`,
-grading by `μ / (1-α)` gives uniform error of order `min(μ,m)`. -/
-theorem exists_graded_volterraCollocation_error_le_of_abs_rhs_sub_le
-    (hm : 0 < m) (hT : 0 < T) (hα : α ∈ Ico (0 : ℝ) 1) {μ : ℝ} (hμ : 1 - α ≤ μ)
+/-- **Graded meshes for weakly singular Volterra collocation.** Let `m > 0`, `0 ≤ α < 1` and
+`μ > 0`, let `K` be of class `Cᵐ` on the triangle `0 ≤ s ≤ t ≤ T` and `g` of class `Cᵐ` on
+`[0, T]`, and let `y` be the continuous solution of the equation with the kernel
+`(t - s)^(-α) K(t, s)`. For `m` distinct collocation parameters in `[0, 1]`, on the graded mesh with
+exponent `μ / (1 - α)` and sufficiently many cells `N`, the collocation solution exists, is unique,
+and has error at most `C (T / N)^min(μ, m)` on `[0, T]`, with `C` independent of `N`. For
+`μ ≥ 1 - α` the exponent is at least `1`, and `μ = 1 - α` is the uniform mesh. -/
+theorem exists_graded_volterraCollocation_error_le
+    (hm : 0 < m) (hT : 0 < T) (hα : α ∈ Ico (0 : ℝ) 1) {μ : ℝ} (hμ : 0 < μ)
     (hc : Function.Injective c) (hc01 : ∀ j, c j ∈ Icc (0 : ℝ) 1)
-    (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T))
-    {G : ℝ} (hg : ∀ x ∈ Icc 0 T, |g x - g 0| ≤ G * x ^ (1 - α))
-    (hy : ContinuousOn y (Icc 0 T))
-    (heq : ∀ x ∈ Icc 0 T, y x = g x + ∫ s in (0 : ℝ)..x, (x - s) ^ (-α) * K x s * y s)
-    (hd : ContDiffOn ℝ m y (Ioc 0 T)) {M : ℝ}
-    (hM : ∀ s ∈ Ioc 0 T, |iteratedDerivWithin m y (Ioc 0 T) s| ≤ M * s ^ (1 - α - m)) :
-    ∃ C ≥ 0, ∀ᶠ N : ℕ in atTop,
-      let t := gradedMesh T (μ / (1 - α)) N
-      let W := fun x s ↦ (x - s) ^ (-α) * K x s
-      (∃! p : Fin N → ℝ[X], IsVolterraCollocation t c W g p) ∧
-      ∀ p : Fin N → ℝ[X], IsVolterraCollocation t c W g p →
-        ∀ i : Fin N, ∀ s ∈ Icc (t i.castSucc) (t i.succ),
+    (hK : ContDiffOn ℝ m (Function.uncurry K) (volterraTriangle T))
+    (hg : ContDiffOn ℝ m g (Icc 0 T)) (hy : ContinuousOn y (Icc 0 T))
+    (heq : ∀ t ∈ Icc 0 T, y t = g t + ∫ s in (0 : ℝ)..t, (t - s) ^ (-α) * K t s * y s) :
+    ∃ N₀ : ℕ, ∃ C : ℝ, ∀ N : ℕ, N₀ ≤ N →
+      (∃! p : Fin N → ℝ[X], IsVolterraCollocation (gradedMesh T (μ / (1 - α)) N) c
+        (fun t s ↦ (t - s) ^ (-α) * K t s) g p) ∧
+      ∀ p : Fin N → ℝ[X], IsVolterraCollocation (gradedMesh T (μ / (1 - α)) N) c
+          (fun t s ↦ (t - s) ^ (-α) * K t s) g p →
+        ∀ i : Fin N, ∀ s ∈ Icc (gradedMesh T (μ / (1 - α)) N i.castSucc)
+            (gradedMesh T (μ / (1 - α)) N i.succ),
           |y s - (p i).eval s| ≤ C * (T / N) ^ min μ m := by
-  have hβ := sub_pos.mpr hα.2
-  have hr := (one_le_div hβ).mpr hμ
-  have hβm : 1 - α ≤ m := (sub_le_self _ hα.1).trans (by exact_mod_cast hm)
-  obtain ⟨C, hvar⟩ := volterra_weaklySingular_exists_norm_sub_zero_le_rpow hα.2
-    (continuousOn_volterra_mul hK hy) (g := g) (G := G) (y := y)
-    (by simpa only [Real.norm_eq_abs] using hg)
-    (by simpa only [Function.uncurry_def, smul_eq_mul, mul_assoc] using heq)
-  simp only [Real.norm_eq_abs] at hvar
-  simpa only [div_mul_cancel₀ μ hβ.ne'] using
-    exists_graded_volterraCollocation_error_le_of_abs_solution_sub_le hm hT hr hα.2 hc hc01
-      hK hy heq hβ.le hβm hvar hd hM
+  -- The regularity of the solution, with multiplication by `K` as an operator on `ℝ`.
+  have hK' : ContDiffOn ℝ m (Function.uncurry fun t s ↦ K t s • ContinuousLinearMap.id ℝ ℝ)
+      (volterraTriangle T) := ContDiffOn.smul (f := Function.uncurry K) hK contDiffOn_const
+  have heq' : ∀ t ∈ Icc 0 T, y t = g t +
+      ∫ s in (0 : ℝ)..t, (t - s) ^ (-α) • (K t s • ContinuousLinearMap.id ℝ ℝ) (y s) := by
+    simpa only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, ← mul_assoc] using heq
+  obtain ⟨M, -, hM⟩ := exists_norm_iteratedDerivWithin_le_of_volterra_weaklySingular hα
+    (right_mem_Icc.2 hm) hK' hg hy heq'
+  have hβ : 0 < 1 - α := sub_pos.2 hα.2
+  obtain ⟨C, -, hC⟩ := exists_graded_volterraCollocation_error_le_of_abs_iteratedDerivWithin_le hm
+    hT (div_pos hμ hβ) hα.2 hc hc01 hK.continuousOn hy heq
+    (contDiffOn_Ioc_of_volterra_weaklySingular hα.2 (n := m) hK' hg hy heq') hM
+  simp only [div_mul_cancel₀ μ hβ.ne'] at hC
+  obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 hC
+  exact ⟨N₀, C, hN₀⟩
 
 end TauCeti

@@ -53,6 +53,8 @@ integrable on the triangle.
 
 ## Main results
 
+* `TauCeti.integral_mul_sub_rpow_smul`: the substitution `s = c τ`, `c ≥ 0`, in
+  `∫₀ᶜᵗ (c t - s)^p F(s) ds`.
 * `TauCeti.continuousOn_integral_sub_rpow_smul`: for `F` continuous on the triangle,
   `t ↦ ∫₀ᵗ (t - s)^(-α) F(t, s) ds` is continuous on `[0, T]`.
 * `TauCeti.volterra_weaklySingular_existsUnique_solution_clm`: the equation has exactly one
@@ -85,6 +87,36 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {T α : ℝ}
 
 /-! ### Weakly singular integrals over `[0, t]` -/
 
+/-- Scaling of a weakly singular Volterra integral: for `c ≥ 0`, the substitution `s = c τ` gives
+`∫₀ᶜᵗ (c t - s)^p F(s) ds = c^(p + 1) ∫₀ᵗ (t - τ)^p F(c τ) dτ`, for every real exponent `p`. -/
+theorem integral_mul_sub_rpow_smul (p : ℝ) {c : ℝ} (hc : 0 ≤ c) (t : ℝ) (F : ℝ → E) :
+    ∫ s in 0..c * t, (c * t - s) ^ p • F s =
+      c ^ (p + 1) • ∫ s in 0..t, (t - s) ^ p • F (c * s) := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simp only [zero_mul, intervalIntegral.integral_same]
+    rcases eq_or_ne p (-1) with rfl | hp
+    · -- The power `(t - s)⁻¹` is not integrable, so both sides are zero.
+      have h0 : ∫ s in 0..t, (t - s) ^ (-1 : ℝ) = 0 := by
+        rw [intervalIntegral.integral_comp_sub_left (fun s ↦ s ^ (-1 : ℝ)), sub_self, sub_zero]
+        rcases eq_or_ne t 0 with rfl | ht
+        · exact intervalIntegral.integral_same
+        · refine intervalIntegral.integral_undef ?_
+          simp [Real.rpow_neg_one, intervalIntegrable_inv_iff, ht.symm]
+      by_cases hE : CompleteSpace E
+      · rw [intervalIntegral.integral_smul_const, h0, zero_smul, smul_zero]
+      · simp [intervalIntegral, integral_of_not_completeSpace hE]
+    · rw [Real.zero_rpow (by grind), zero_smul]
+  have hpow (x : ℝ) : (c * x) ^ p = c ^ p * x ^ p := by
+    rcases le_or_gt 0 x with hx | hx
+    · exact Real.mul_rpow hc.le hx
+    · rw [Real.rpow_def_of_neg (mul_neg_of_pos_of_neg hc hx), Real.rpow_def_of_neg hx,
+        Real.rpow_def_of_pos hc, Real.log_mul hc.ne' hx.ne, add_mul, Real.exp_add, mul_assoc]
+  have h := intervalIntegral.smul_integral_comp_mul_left (a := 0) (b := t)
+    (fun s ↦ (c * t - s) ^ p • F s) c
+  rw [mul_zero] at h
+  simp only [← h, ← mul_sub, hpow, mul_smul, intervalIntegral.integral_smul]
+  rw [Real.rpow_add_one hc.ne', mul_comm, mul_smul]
+
 /-- **Continuity of weakly singular Volterra integrals.** If `F` is continuous on the triangle
 `{(t, s) | 0 ≤ s ≤ t ≤ T}` and `α < 1`, then `t ↦ ∫₀ᵗ (t - s)^(-α) F(t, s) ds` is continuous on
 `[0, T]`. -/
@@ -100,17 +132,7 @@ theorem continuousOn_integral_sub_rpow_smul (hα : α < 1) {F : ℝ → ℝ → 
   -- The substitution `s = t τ` moves the integral to `[0, 1]`.
   have hsub {t : ℝ} (ht : t ∈ Icc 0 T) : ∫ s in 0..t, (t - s) ^ (-α) • F t s =
       t ^ (1 - α) • ∫ τ in (0 : ℝ)..1, (1 - τ) ^ (-α) • F t (t * τ) := by
-    rcases ht.1.eq_or_lt with rfl | ht0
-    · rw [intervalIntegral.integral_same, Real.zero_rpow (by linarith), zero_smul]
-    have h := intervalIntegral.smul_integral_comp_mul_left (a := 0) (b := 1)
-      (fun s ↦ (t - s) ^ (-α) • F t s) t
-    rw [mul_zero, mul_one] at h
-    rw [← h, sub_eq_neg_add, Real.rpow_add_one ht0.ne', mul_comm, mul_smul]
-    refine congrArg (t • ·) ?_
-    rw [← intervalIntegral.integral_smul]
-    refine intervalIntegral.integral_congr fun τ hτ ↦ ?_
-    rw [uIcc_of_le zero_le_one] at hτ
-    simp only [smul_smul, ← Real.mul_rpow ht0.le (sub_nonneg.2 hτ.2), mul_one_sub]
+    simpa only [mul_one, neg_add_eq_sub] using integral_mul_sub_rpow_smul (-α) ht.1 1 (F t)
   refine ContinuousOn.congr ?_ fun t ht ↦ hsub ht
   refine (continuousOn_id.rpow_const fun _ _ ↦ .inr (by linarith)).smul fun t₀ ht₀ ↦ ?_
   refine intervalIntegral.continuousWithinAt_of_dominated_interval
@@ -497,8 +519,6 @@ private theorem exists_eq_add_resolventTerm_of_le_half (hα : α < 1) {K : ℝ �
       ∫ τ in (0 : ℝ)..1, τ ^ (-α) * (1 - τ) ^ (-α) * |K p.1 (p.2 + (p.1 - p.2) * τ)| ≤ 1 / 2) :
     ∃ Q : ℝ → ℝ → ℝ, ContinuousOn (Function.uncurry Q) (volterraTriangle T) ∧
       ∀ p ∈ volterraTriangle T, Q p.1 p.2 = K p.1 p.2 + resolventTerm α K Q p.1 p.2 := by
-  have : CompactSpace (volterraTriangle T) :=
-    isCompact_iff_compactSpace.1 (isCompact_volterraTriangle T)
   -- A continuous function on the triangle, extended by `0` to the plane.
   let E (z : C(volterraTriangle T, ℝ)) (t s : ℝ) : ℝ := Function.extend Subtype.val z 0 (t, s)
   have hEapply (z : C(volterraTriangle T, ℝ)) {p : ℝ × ℝ} (hp : p ∈ volterraTriangle T) :
