@@ -81,8 +81,8 @@ theorem _root_.AbstractSimplicialComplex.contMDiffOn_setOf_card_support_symm_eq
   ((hp ⟨_, support_mem K (κ.symm y)⟩ hy).contMDiffAt (image_range_faceInclusion_mem_nhds I κ _ hy
     ⟨κ.symm y, rfl, κ.apply_symm_apply y⟩)).contMDiffWithinAt
 
-/-- Near any point `x`, a map which is `C¹` on a closed top simplex `κ(σ)` is Lipschitz on `κ(σ)`
-when read in the preferred charts at `x` and at its image. -/
+/-- Near any point `x`, a map which is `C¹` on a closed top simplex `κ(σ)` of a `C¹` triangulation
+`κ` is Lipschitz on `κ(σ)` when read in the preferred charts at `x` and at its image. -/
 private theorem exists_mem_nhds_norm_sub_le [IsManifold I 1 M] (h : IsSmoothTriangulation I 1 κ)
     (σ : Face K) (hcard : σ.val.card = finrank ℝ E + 1)
     (hp : ContMDiffOn I J 1 p (κ '' range (faceInclusion K σ))) (x : M) :
@@ -107,8 +107,9 @@ private theorem exists_mem_nhds_norm_sub_le [IsManifold I 1 M] (h : IsSmoothTria
   have hu' : ∀ᶠ y in 𝓝 t, (fun a : σ.val ↦ y.val a) ∈ u :=
     (tendsto_nhdsWithin_iff.2 ⟨(Finset.continuous_standardSimplex_coordinates σ.val).tendsto t,
       Eventually.of_forall Finset.standardSimplex_coordinates_mem_range_weights⟩).eventually hu
-  obtain ⟨V, hV, hVsub⟩ := (hemb.isInducing.nhds_eq_comap t ▸ inter_mem hs hu' :
-    s ∩ {y | (fun a : σ.val ↦ y.val a) ∈ u} ∈ comap (κ ∘ faceInclusion K σ) _)
+  have hsu := inter_mem hs hu'
+  rw [hemb.isInducing.nhds_eq_comap, mem_comap] at hsu
+  obtain ⟨V, hV, hVsub⟩ := hsu
   refine ⟨L / c.toNNReal, V, hV, ?_⟩
   rintro _ ⟨hyV, y, rfl⟩ _ ⟨hzV, z, rfl⟩
   obtain ⟨hys, hyu⟩ := hVsub hyV

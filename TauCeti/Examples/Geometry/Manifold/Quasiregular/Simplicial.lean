@@ -16,10 +16,11 @@ differential of a piecewise `C¹` map (`TauCeti.IsSmoothTriangulation.ae_eq_mfde
 
 * For the identity simplicial map of a nonempty triangulated manifold, `K_p = 1`, so the formula
   `K_O(p) = max(1, K_p)` gives the outer distortion one of the identity.
-* A simplicial map which identifies some, but not all, of the vertices of a top simplex is not
-  quasiregular (`TauCeti.SimplicialQuasiregularChecks.not_isQuasiregularMap`): on the open simplex
-  its Jacobian vanishes and its differential does not. So degenerate simplicial maps are in general
-  not quasiregular, although constant ones are.
+* A simplicial map of `C¹`-triangulated manifolds which identifies some, but not all, of the
+  vertices of a top simplex is not quasiregular
+  (`TauCeti.SimplicialQuasiregularChecks.not_isQuasiregularMap`): on the open simplex its Jacobian
+  vanishes and its differential does not. So degenerate simplicial maps are in general not
+  quasiregular, although constant ones are.
 * The zero map at one point `x₀` and the identity elsewhere is a weak differential of the identity
   (`TauCeti.SimplicialQuasiregularChecks.hasWeakMFDerivMap_ite_id`). So a weak differential need
   not agree with the differential at every point of an open simplex.
@@ -74,9 +75,9 @@ example [DecidableEq α] [Nonempty M] (h₁ : IsSmoothTriangulation I 1 κ₁) :
       1 := by
   rw [h₁.outerDistortion_simplicialManifoldMap h₁, simplicialOuterDistortion_id, max_self]
 
-/-- **Partially degenerate simplicial maps are not quasiregular.** If a simplicial map identifies
-some of the vertices of a simplex with `dim M + 1` vertices, but not all of them, then it is not
-quasiregular. -/
+/-- **Partially degenerate simplicial maps are not quasiregular.** If a simplicial map of
+`C¹`-triangulated oriented Riemannian manifolds identifies some of the vertices of a simplex with
+`dim M + 1` vertices, but not all of them, then it is not quasiregular. -/
 theorem not_isQuasiregularMap (h₁ : IsSmoothTriangulation I 1 κ₁)
     (h₂ : IsSmoothTriangulation J 1 κ₂) (σ : Face K₁) (hcard : σ.val.card = finrank ℝ E + 1)
     (hlt : (σ.val.image s).card < σ.val.card) (hone : 1 < (σ.val.image s).card) :

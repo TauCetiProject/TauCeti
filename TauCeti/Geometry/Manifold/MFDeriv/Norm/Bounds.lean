@@ -63,8 +63,9 @@ theorem ContMDiffWithinAt.exists_eventually_mul_norm_le_norm_mfderivWithin_le
       e'.symmL ℝ (f x) (A x v) = mfderivWithin I J f s x (e.symmL ℝ x v) :=
     ContinuousLinearMap.symmL_inCoordinates_apply hx (mfderivWithin I J f s x) v
   have hker : (A x₀).ker = ⊥ := LinearMap.ker_eq_bot'.2 fun v hv ↦ by
+    rw [ContinuousLinearMap.coe_coe] at hv
     have h₀ : mfderivWithin I J f s x₀ (e.symmL ℝ x₀ v) = 0 := by
-      rw [← hAapply hy₀e v, show A x₀ v = 0 from hv, map_zero]
+      rw [← hAapply hy₀e v, hv, map_zero]
     have hle := (hbd.self_of_nhds v).1
     rw [hinj (h₀.trans (map_zero _).symm), norm_zero] at hle
     exact norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right hle hc)
@@ -72,6 +73,7 @@ theorem ContMDiffWithinAt.exists_eventually_mul_norm_le_norm_mfderivWithin_le
     (hf.mfderivWithin_const (m := 0) (by simp) hx₀ hs).continuousWithinAt
   -- Near `x₀` it is bounded below with a constant `a` and above with a constant `b`.
   obtain ⟨K, -, hK⟩ := (A x₀).exists_antilipschitzWith hker
+  rw [ContinuousLinearMap.coe_coe] at hK
   set a : ℝ := ((K : ℝ) + 1)⁻¹
   set b : ℝ := ‖A x₀‖ + 1
   refine ⟨c' * a / (|C| + 1), by positivity, |C'| * b / c, ?_⟩

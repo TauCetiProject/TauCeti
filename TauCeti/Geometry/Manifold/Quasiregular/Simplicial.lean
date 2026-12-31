@@ -108,8 +108,8 @@ omit [NeZero n] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)
 variable (oM oN κ₁ κ₂ s) in
 /-- The supremum `K_p` of the pointwise outer distortions `q_O(dp_y)` of the map `p` of triangulated
 oriented Riemannian manifolds given by a simplicial map, over the points `y` of the open simplices
-with `dim M + 1` vertices. The outer distortion of `p` is `max(1, K_p)`, by
-`TauCeti.IsSmoothTriangulation.outerDistortion_simplicialManifoldMap`. -/
+with `dim M + 1` vertices. If both triangulations are `C¹`, the outer distortion of `p` is
+`max(1, K_p)`, by `TauCeti.IsSmoothTriangulation.outerDistortion_simplicialManifoldMap`. -/
 noncomputable def simplicialOuterDistortion : ℝ≥0∞ :=
   ⨆ (y : M) (_ : (κ₁.symm y).val.support.card = finrank ℝ E + 1),
     letI := oM.fact_finrank_tangentSpace y
@@ -220,9 +220,10 @@ theorem outerDistortion_simplicialManifoldMap (h₁ : IsSmoothTriangulation I 1 
     rw [h₁.outerDistortion_simplicialManifoldMap_le_iff h₂, max_le_iff,
       Manifold.Orientation.simplicialOuterDistortion_le_iff]
 
-/-- **Simplicial maps of bounded pointwise distortion are quasiregular.** If the supremum `K_p` of
-the pointwise outer distortions of a simplicial map `p` over the points of the open simplices with
-`dim M + 1` vertices is finite, then `p` is `max(1, K_p)`-quasiregular. -/
+/-- **Simplicial maps of bounded pointwise distortion are quasiregular.** Let `p` be a simplicial
+map of `C¹`-triangulated oriented Riemannian manifolds. If the supremum `K_p` of the pointwise outer
+distortions of `p` over the points of the open simplices with `dim M + 1` vertices is finite, then
+`p` is `max(1, K_p)`-quasiregular. -/
 theorem isKQuasiregularMap_simplicialManifoldMap (h₁ : IsSmoothTriangulation I 1 κ₁)
     (h₂ : IsSmoothTriangulation J 1 κ₂)
     (hK : oM.simplicialOuterDistortion oN κ₁ κ₂ s < ⊤) :
@@ -255,7 +256,7 @@ end IsSmoothTriangulation
 namespace IsOrientationPreservingSimplicialMap
 
 /-- On an open simplex with `dim M + 1` vertices, the pointwise outer distortion of an
-orientation-preserving simplicial map is bounded. -/
+orientation-preserving simplicial map of `C¹`-triangulated manifolds is bounded. -/
 private theorem exists_outerDistortion_le (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ₂ s)
     (h₁ : IsSmoothTriangulation I 1 κ₁) (h₂ : IsSmoothTriangulation J 1 κ₂) (σ : Face K₁)
     (hcard : σ.val.card = finrank ℝ E + 1) :
@@ -341,8 +342,9 @@ theorem one_le_simplicialOuterDistortion [Nonempty M]
 variable [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 
 /-- **Orientation-preserving simplicial maps with finitely many top simplices are quasiregular.**
-The constant can be taken to be `max(1, K_p)`, by
-`TauCeti.IsSmoothTriangulation.isKQuasiregularMap_simplicialManifoldMap`. -/
+An orientation-preserving simplicial map of `C¹`-triangulated oriented Riemannian manifolds is
+quasiregular if `K₁` has finitely many faces with `dim M + 1` vertices. The constant can be taken
+to be `max(1, K_p)`, by `TauCeti.IsSmoothTriangulation.isKQuasiregularMap_simplicialManifoldMap`. -/
 theorem isQuasiregularMap_of_finite (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ₂ s)
     (h₁ : IsSmoothTriangulation I 1 κ₁) (h₂ : IsSmoothTriangulation J 1 κ₂)
     (hfin : {σ : Finset α | σ ∈ K₁ ∧ σ.card = finrank ℝ E + 1}.Finite) :
@@ -350,8 +352,9 @@ theorem isQuasiregularMap_of_finite (h : IsOrientationPreservingSimplicialMap oM
   (h₁.isKQuasiregularMap_simplicialManifoldMap h₂
     (h.simplicialOuterDistortion_lt_top h₁ h₂ hfin)).isQuasiregularMap
 
-/-- **Orientation-preserving simplicial maps of compact manifolds are quasiregular.** The constant
-can be taken to be `max(1, K_p)`, by
+/-- **Orientation-preserving simplicial maps of compact manifolds are quasiregular.** An
+orientation-preserving simplicial map of `C¹`-triangulated oriented Riemannian manifolds is
+quasiregular if the source is compact. The constant can be taken to be `max(1, K_p)`, by
 `TauCeti.IsSmoothTriangulation.isKQuasiregularMap_simplicialManifoldMap` and
 `TauCeti.IsOrientationPreservingSimplicialMap.simplicialOuterDistortion_lt_top_of_compactSpace`. -/
 theorem isQuasiregularMap [CompactSpace M]

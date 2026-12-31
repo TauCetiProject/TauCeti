@@ -268,8 +268,8 @@ theorem isOpen_setOf_card_support_symm_eq :
     ((isOpen_image_setOf_support_eq I κ (support_mem K (κ.symm y)) hy).mem_nhds
       ⟨κ.symm y, rfl, κ.apply_symm_apply y⟩) ?_
   rintro _ ⟨x, hx, rfl⟩
-  rw [mem_ofPred_eq, κ.symm_apply_apply, show x.val.support = _ from hx]
-  exact hy
+  rw [mem_ofPred_eq] at hx hy ⊢
+  rwa [κ.symm_apply_apply, hx]
 
 /-- A map from a triangulated manifold is continuous if it is continuous on the image of every
 closed simplex with `dim E + 1` vertices. The triangulation need not be smooth. -/
