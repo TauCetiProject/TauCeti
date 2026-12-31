@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Basic
+import TauCeti.Algebra.Order.Pi
 import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.Periodic
 
@@ -81,14 +82,6 @@ theorem abs_copyEntryWeight_le (ρ : ι → ℝ) (hρ : ∀ a, |ρ a| ≤ 1) (i 
     exact (mul_le_mul hle (abs_le.2 ⟨by linarith, by linarith⟩) (abs_nonneg _)
       zero_le_one).trans_eq (one_mul 2)
 
-/-- The charges `ρ = e_{a'} - e_a` of a pair of indices have absolute value at most one. -/
-theorem abs_single_sub_single_apply_le_one [DecidableEq ι] (a a' x : ι) :
-    |(Pi.single a' 1 - Pi.single a 1 : ι → ℝ) x| ≤ 1 := by
-  have h (c : ι) : (Pi.single c 1 : ι → ℝ) x ∈ Set.Icc 0 1 := by
-    rw [Pi.single_apply]
-    split_ifs <;> simp
-  exact abs_sub_le_of_nonneg_of_le (h a').1 (h a').2 (h a).1 (h a).2
-
 /-- The weight at the copy `i` of the entry `X (j, b, c)` of the generic matrices, for the root
 `(a, a')` and the normalisation `P ^ ℓ`: `T.copyEntryWeight` with the charges `ρ = e_{a'} - e_a`.
 It is `ρ b / P ^ ℓ` if `j = i` and `P ^ ((j - i) mod N) / q * (ρ b - ρ c) / P ^ ℓ` otherwise. -/
@@ -107,7 +100,7 @@ theorem abs_copyWeight_le {k : ℕ} (a a' : Fin k) (i : ZMod N) (ℓ : ℕ)
     (v : ZMod N × Fin k × Fin k) : |T.copyWeight a a' i ℓ v| ≤ 2 / (T.P : ℝ) ^ ℓ := by
   obtain ⟨j, b, c⟩ := v
   rw [copyWeight_apply]
-  exact T.abs_copyEntryWeight_le _ (abs_single_sub_single_apply_le_one a a') i ℓ j b c
+  exact T.abs_copyEntryWeight_le _ (Pi.abs_single_sub_single_apply_le_one a a') i ℓ j b c
 
 /-- One step contributes the change of a potential, with one correction when it is at the
 reference copy. A Frobenius power of order `d` multiplies the weight by `P ^ d`. The potential of
@@ -327,7 +320,7 @@ private theorem abs_copyPathWeight_sub_ite_mul_le {k : ℕ} (a a' b : Fin k) (i 
       2 / (5 * (T.P : ℝ) ^ ℓ) := by
   intro ρ m
   have hm : m ≤ N := (Nat.add_le_add_left (ite_le_one le_rfl zero_le_one) ℓ).trans hℓ
-  exact T.abs_copyPathWeight_sub_le ρ (abs_single_sub_single_apply_le_one a a') i s ℓ hm u
+  exact T.abs_copyPathWeight_sub_le ρ (Pi.abs_single_sub_single_apply_le_one a a') i s ℓ hm u
 
 /-- At an even letter, a path ending in row `b` of length `ℓ` (`ℓ + 1` if `b` is deep at `s`)
 has weight within `2 / (5 P ^ ℓ)` of the scaled defect weight of that variable at `i + ℓ`. -/

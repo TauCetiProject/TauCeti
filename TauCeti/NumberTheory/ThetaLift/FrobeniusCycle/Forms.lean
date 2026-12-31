@@ -15,7 +15,6 @@ import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Data.Finsupp.Multiset
 import Mathlib.Data.Sym.NatCard
 import TauCeti.Algebra.MvPolynomial.Degrees
-import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.MvPolynomial.GaussFiltration
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
@@ -500,7 +499,8 @@ theorem totalDegree_blockLetterRep_le [NeZero N] {σ : Type*} {D : ℕ} (n : ℕ
         · exact hM xs yb xb
         · simp
       exact totalDegree_coeff_mul_le (totalDegree_coeff_pow_le hX e) ih δ
-  have hsum : β.val.sum (fun _ e ↦ e) = N * n := β.degree_val
+  have hsum : β.val.sum (fun _ e ↦ e) = N * n := by
+    simpa only [Finsupp.degree_apply, Finsupp.sum] using β.degree_val
   simpa only [blockLetterRep_apply, hsum] using haux β.val α.val
 
 end BlockLetterRep

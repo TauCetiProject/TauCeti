@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.CopyWeight
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.FactorFiltration
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.SubstitutionOperator
+import TauCeti.Algebra.Order.Pi
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.Matrix.EntryFiltration
 
@@ -103,7 +104,7 @@ private theorem abs_mul_div_q_mul_le (a a' : Fin k) (i s : ZMod N) (ℓ : ℕ) {
         |(Pi.single a' 1 - Pi.single a 1 : Fin k → ℝ) x|)
       ≤ 2⁻¹ * (1 / (5 * (T.P : ℝ) ^ ℓ) * 1) := by
         gcongr
-        exact abs_single_sub_single_apply_le_one a a' x
+        exact Pi.abs_single_sub_single_apply_le_one a a' x
     _ = 1 / (10 * (T.P : ℝ) ^ ℓ) := by ring
 
 /-- The potentials before the first factor are at most `1 / (10 P ^ ℓ)` after scaling by
