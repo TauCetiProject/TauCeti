@@ -32,8 +32,6 @@ the boundary, such as a calculation with the Tate curve, is needed.
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.flat_compactificationToProjectiveJLine`: the
   compactification of a normal coarse moduli scheme, flat and of finite type over the affine
   `j`-line, is flat over the projective `j`-line.
-* `TauCeti.AlgebraicGeometry.isNormalScheme_xOneQuotient`: the curve `X_H` is a normal scheme, over
-  a Noetherian normal ring.
 * `TauCeti.AlgebraicGeometry.flat_xOneQuotientToProjectiveJLine` and
   `TauCeti.AlgebraicGeometry.flat_xOneQuotientToBase`: the curve `X_H` is flat over `ℙ¹_j` and over
   `R`. The case `R = ℤ[1/N]` is
@@ -78,14 +76,6 @@ end CoarseModuliData
 
 variable {N : ℕ} [NeZero N] (hN : ∀ b : Spec (.of R), (N : (Spec (.of R)).residueField b) ≠ 0)
   (h4 : 4 ≤ N) (H : Subgroup (ZMod N)ˣ)
-
-/-- **The compactified modular curve `X_H` is a normal scheme**, over a Noetherian ring `R` whose
-spectrum is a normal scheme. -/
-instance isNormalScheme_xOneQuotient [IsNoetherianRing R] [IsNormalScheme (Spec (.of R))] :
-    IsNormalScheme (xOneQuotient hN h4 H) :=
-  have : IsLocallyNoetherian (yOneQuotient hN h4 H) :=
-    LocallyOfFiniteType.isLocallyNoetherian (yOneQuotientToBase hN h4 H)
-  .of_isOpenImmersion (xOneQuotientIsoNormalization hN h4 H).hom
 
 section Regular
 

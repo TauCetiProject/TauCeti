@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.FiniteEtale
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Sections
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.FreeLocus
+import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Lifts
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.SourceDescent
@@ -354,27 +355,20 @@ theorem isFppfQuotient_freeQuotientπ : IsFppfQuotient ρ (freeQuotientπ hD hρ
     rw [D.classifyingPoint_comp, D.classifyingPoint_comp, ← D.classifyingPoint_comp_mapRep_left D,
       ← D.schemeAction_asIso_hom, ← ht, ← ht', Category.assoc, reassoc_of% hk, reassoc_of% hk,
       Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc, Category.id_comp]
-  · have := etale_mapRep_freeQuotientπ_left hD hρ X
-    have := surjective_mapRep_freeQuotientπ_left hD hρ X
-    refine ⟨_, Scheme.fppfTopology.pullback_stable (D'.classifyingPoint (𝟙 X) q)
-      (Precoverage.generate_mem_toGrothendieck
-        (D.mapRep D' (freeQuotientπ hD hρ) X).left.singleton_mem_fppfPrecoverage), fun Y f hf ↦ ?_⟩
+  · -- the scheme of lifts of `q` is an étale covering of the base, and carries a universal lift
+    let u := X.baseChangeFunctorHom (D.lifts D' (freeQuotientπ hD hρ) q)
+    have : Etale u.base := by
+      rw [EllObj.baseChangeFunctorHom_base]
+      exact D.lifts_hom_mem_of_mapRep_left D' _ q (etale_mapRep_freeQuotientπ_left hD hρ X)
+    have : Surjective u.base := by
+      rw [EllObj.baseChangeFunctorHom_base]
+      exact D.lifts_hom_mem_of_mapRep_left D' _ q (surjective_mapRep_freeQuotientπ_left hD hρ X)
+    refine ⟨_, Precoverage.generate_mem_toGrothendieck u.base.singleton_mem_fppfPrecoverage,
+      fun Y f hf ↦ ?_⟩
     obtain ⟨_, k, _, ⟨⟩, hk⟩ := hf
-    -- the structure on `Y` with classifying point `k`
-    let u := X.baseChangeFunctorHom (D.rep X)
-    have hku : k ≫ u.base = f.base := by
-      rw [EllObj.baseChangeFunctorHom_base, ← Over.w (D.mapRep D' (freeQuotientπ hD hρ) X),
-        reassoc_of% hk, D'.classifyingPoint_comp_hom, EllObj.id_base, Category.comp_id]
-    let l := EllObj.Hom.lift u f k hku
-    refine ⟨P.map l.op (D.universal X), (D'.classifyingPoint_inj f).mp ?_⟩
-    have hl : D.classifyingPoint f (P.map l.op (D.universal X)) = k := by
-      rw [← EllObj.Hom.lift_comp u f k hku, D.classifyingPoint_comp, D.classifyingPoint_universal]
-      -- the base of `X.baseChangeFunctor.obj (D.rep X)` is `(D.rep X).left` by definition
-      exact (Category.comp_id _).trans (EllObj.Hom.lift_base _ _ _ _)
-    rw [← D.classifyingPoint_comp_mapRep_left D', hl]
-    have := D'.classifyingPoint_comp f (𝟙 X) q
-    rw [Category.comp_id] at this
-    rw [this, hk]
+    refine ⟨P.map (EllObj.Hom.lift u f k hk).op (D.universalLift D' _ q), ?_⟩
+    rw [NatTrans.naturality_apply, D.app_universalLift, ← Functor.map_comp_apply, ← op_comp,
+      EllObj.Hom.lift_comp]
 
 /-! ### Properties of the quotient over `Ell/B` -/
 

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Relative.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.Compactified.DiamondQuotient
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.ModularCurve.Compactified.Flat
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Infinity
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.RingTheory.KrullDimension.Localization
@@ -173,24 +174,18 @@ theorem finrank_xOneQuotientCuspsToBase (x : Spec (.of R[X])) :
     (xOneQuotientCuspsToBase hN h4 H).finrank
         (Spec.map (CommRingCat.ofHom (C : R →+* R[X])) x) =
       (yOneQuotientToJLine hN h4 H).finrank x := by
-  let f := xOneQuotientToProjectiveJLine hN h4 H
-  let p := projectiveLine R ↘ Spec (.of R)
-  have : LocallyOfFinitePresentation f :=
+  have : LocallyOfFinitePresentation (xOneQuotientToProjectiveJLine hN h4 H) :=
     LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
-  -- the point `x` of the affine line and the point at infinity lie in the same fibre of `p`
+  -- `x` and the point at infinity lie in the same fibre of the projective line, which is connected
+  let p := projectiveLine R ↘ Spec (.of R)
   let y := projectiveLine.polynomialChartι R 0 x
   have hy : p y = Spec.map (CommRingCat.ofHom (C : R →+* R[X])) x := by
     rw [← Scheme.Hom.comp_apply, projectiveLine.polynomialChartι_over, algebraMap_eq]
   have hp : p (projectiveLine.infinitySection R (p y)) = p y := by
     rw [← Scheme.Hom.comp_apply, projectiveLine.infinitySection_over]
     simp
-  obtain ⟨z, hz⟩ : projectiveLine.infinitySection R (p y) ∈ Set.range (p.fiberι (p y)) := by
-    rwa [p.range_fiberι]
-  -- the rank of `f` is constant on this fibre, which is connected
-  have h := (f.isLocallyConstant_finrank.comp_continuous
-    (p.fiberι (p y)).continuous).apply_eq_of_preconnectedSpace z (p.asFiber y)
-  rw [Function.comp_apply, Function.comp_apply, hz, p.fiberι_asFiber] at h
-  rw [← hy, Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_xOneQuotientCuspsι hN h4 H), h,
+  rw [← hy, Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_xOneQuotientCuspsι hN h4 H),
+    Scheme.Hom.finrank_eq_of_apply_eq _ p hp,
     Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_yOneQuotientToXOneQuotient hN h4 H)]
 
 /-- **The cusp scheme has constant rank over a domain `R`, the degree of the `j`-map**: its rank at
