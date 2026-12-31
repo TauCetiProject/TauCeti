@@ -147,6 +147,23 @@ private theorem getD_stdWord_lt_iff (w : List β) (d : β) {x y : ℕ} (hxy : x 
   exact Tuple.standardize_lt_standardize_iff_of_lt w.get
     (show (⟨x, hx⟩ : Fin w.length) < ⟨y, hy⟩ from hxy)
 
+omit [LinearOrder β] in
+private theorem getD_append_swap {γ : Type*} {n : ℕ} (P Q : List γ) (a b d : γ)
+    {i j : Fin n} (hi : (i : ℕ) = P.length) (hj : (j : ℕ) = P.length + 1) (k : Fin n) :
+    (P ++ b :: a :: Q).getD k d = (P ++ a :: b :: Q).getD (Equiv.swap i j k) d := by
+  by_cases hki : k = i
+  · subst hki
+    rw [Equiv.swap_apply_left, getD_append_cons_cons, getD_append_cons_cons, hi, hj]
+    simp
+  by_cases hkj : k = j
+  · subst hkj
+    rw [Equiv.swap_apply_right, getD_append_cons_cons, getD_append_cons_cons, hi, hj]
+    simp
+  have h₀ : (k : ℕ) ≠ P.length := fun h => hki (Fin.ext (h.trans hi.symm))
+  have h₁ : (k : ℕ) ≠ P.length + 1 := fun h => hkj (Fin.ext (h.trans hj.symm))
+  rw [Equiv.swap_apply_of_ne_of_ne hki hkj]
+  simp only [getD_append_cons_cons, h₀, h₁, ↓reduceIte]
+
 /-- Swapping two distinct adjacent letters swaps their ranks in the standardization. The ranks
 of the prefix and of the suffix stay where they are. -/
 private theorem stdWord_append_cons_cons_swap (p q : List β) {a b : β} (hab : a ≠ b) :
@@ -159,31 +176,17 @@ private theorem stdWord_append_cons_cons_swap (p q : List β) {a b : β} (hab : 
   have hlen' : w'.length = w.length := by simp [w, w']
   let i : Fin w.length := ⟨p.length, by omega⟩
   let j : Fin w.length := ⟨p.length + 1, by omega⟩
-  -- Apply a transposition of positions to either the original letters or their ranks.
-  have hperm {γ : Type*} (P' Q' : List γ) (a' b' d : γ) (hP' : P'.length = p.length)
-      (k : Fin w.length) :
-      (P' ++ b' :: a' :: Q').getD k d =
-        (fun t : Fin w.length => (P' ++ a' :: b' :: Q').getD t d) (Equiv.swap i j k) := by
-    by_cases hki : k = i
-    · subst hki
-      simp [i, getD_append_cons_cons, hP']
-    by_cases hkj : k = j
-    · subst hkj
-      simp [j, getD_append_cons_cons, hP']
-    have h₀ : (k : ℕ) ≠ p.length := fun h => hki (Fin.ext h)
-    have h₁ : (k : ℕ) ≠ p.length + 1 := fun h => hkj (Fin.ext h)
-    rw [Equiv.swap_apply_of_ne_of_ne hki hkj]
-    simp only [getD_append_cons_cons, hP', h₀, h₁, ↓reduceIte]
   have hwi : w.get i = a := by
     rw [← getD_eq_get (d := a)]
-    simp [w, i, getD_append_cons_cons]
+    simp [w, i]
   have hwj : w.get j = b := by
     rw [← getD_eq_get (d := a)]
-    simp [w, j, getD_append_cons_cons]
+    simp [w, j]
   have hw' : w' = ofFn (w.get ∘ Equiv.swap i j) := by
     refine ext_getElem (by simp [hlen']) fun k hk hk' => ?_
-    rw [getElem_ofFn, Function.comp_apply, ← getD_eq_getElem w' a hk]
-    exact (hperm p q a b a rfl ⟨k, hlen' ▸ hk⟩).trans (getD_eq_get _)
+    rw [List.getElem_ofFn, Function.comp_apply, ← getD_eq_getElem w' a hk]
+    exact (getD_append_swap p q a b a (i := i) (j := j) rfl rfl
+      ⟨k, hlen' ▸ hk⟩).trans (getD_eq_get _)
   let s := w.stdWord
   have hs : s.length = w.length := length_stdWord w
   have h₀ : p.length < s.length := by omega
@@ -216,8 +219,8 @@ private theorem stdWord_append_cons_cons_swap (p q : List β) {a b : β} (hab : 
   rw [hwstd]
   refine ext_getElem (by simp [hrlen]) fun k hk hk' => ?_
   have hk0 : k < w.length := by simpa using hk
-  rw [getElem_ofFn, ← getD_eq_getElem _ 0 hk', hperm P Q A B 0 hP ⟨k, hk0⟩]
-  dsimp only
+  rw [List.getElem_ofFn, ← getD_eq_getElem _ 0 hk',
+    getD_append_swap P Q A B 0 (i := i) (j := j) hP.symm (by rw [hP]) ⟨k, hk0⟩]
   rw [← hsplit]
   exact (getD_stdWord w (Equiv.swap i j ⟨k, hk0⟩).isLt).symm
 
@@ -226,7 +229,7 @@ private theorem getD_append_triple (p q : List β) (a b c d : β) :
     (p ++ a :: b :: c :: q).getD p.length d = a ∧
     (p ++ a :: b :: c :: q).getD (p.length + 1) d = b ∧
     (p ++ a :: b :: c :: q).getD (p.length + 2) d = c := by
-  refine ⟨by simp [getD_append_cons_cons], by simp [getD_append_cons_cons], ?_⟩
+  refine ⟨by rw [getD_append_cons_cons]; simp, by rw [getD_append_cons_cons]; simp, ?_⟩
   rw [getD_append_cons_cons]
   simp
 
@@ -247,7 +250,6 @@ theorem knuthEquiv_stdWord {u v : List β} (h : KnuthEquiv u v) :
       | nil =>
         have := congrArg List.length h₁
         simp [hP] at this
-        omega
       | cons Y Q' => exact ⟨Y, Q', rfl⟩
     have hs := getD_append_triple P Q' X Z Y 0
     have hw' := getD_append_triple p q x z y x
