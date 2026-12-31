@@ -9,8 +9,8 @@ public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
 import Mathlib.Analysis.Normed.Ring.Finite
-import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.Kronecker.ShortGenerators
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Spanning
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Standard
@@ -130,7 +130,7 @@ private theorem schurRep_mulVec_smul_evalVector_mem_unitClosedBall {p : ℕ} [Fa
       Subgroup.coe_inv, map_sum, map_mul, hext]
   · exact Subring.mem_unitClosedBall.2 (j.toMonoidHom.isOfFinOrder (hx a i)).norm_eq_one.le
   · rw [hpow, h1, h2, ← map_mul, ← Matrix.det_mul]
-    exact hball (Subalgebra.det_mem (Subalgebra.mem_matrix.mpr hZ))
+    exact hball (Matrix.det_mem hZ)
 
 variable [DecidableEq (InfinitePlace E)] (Φ : CMType E) (μ : InfinitePlace E → YoungDiagram)
   (e : InfinitePlace E → ℤ) [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]

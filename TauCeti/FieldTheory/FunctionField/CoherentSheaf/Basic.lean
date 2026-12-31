@@ -11,8 +11,8 @@ public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.CategoryTheory.Preadditive.Comma
 public import TauCeti.CategoryTheory.Preadditive.Pi
 public import TauCeti.FieldTheory.FunctionField.Zeta.TorsionMass
-import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Coherent sheaves on the curve of a function field, by stalks
@@ -501,10 +501,9 @@ theorem IsLocalBasis.ord_det_eq_zero {r : ℕ} {c c' : Basis (Fin r) F E.right}
     (hc : E.IsLocalBasis P c) (hc' : E.IsLocalBasis P c') : P.ord (c.det c') = 0 := by
   have key {c c' : Basis (Fin r) F E.right} (hc : E.IsLocalBasis P c)
       (hc' : E.IsLocalBasis P c') : 0 ≤ P.ord (c.det c') := by
-    rw [← P.mem_integers_iff_ord_nonneg, Basis.det_apply, ← ValuationSubring.mem_toSubring,
-      ← mem_subalgebraOfSubring]
-    refine Subalgebra.det_mem (Subalgebra.mem_matrix.mpr fun i j ↦ ?_)
-    rw [mem_subalgebraOfSubring, ValuationSubring.mem_toSubring, Basis.toMatrix_apply]
+    rw [← P.mem_integers_iff_ord_nonneg, Basis.det_apply]
+    refine Matrix.det_mem fun i j ↦ ?_
+    rw [Basis.toMatrix_apply]
     exact (hc _).mp ((hc' _).mpr fun l ↦ by
       rw [c'.repr_self, Finsupp.single_apply]; split_ifs <;> simp [one_mem, zero_mem]) i
   have h := P.ord_mul (c.isUnit_det c').ne_zero (c'.isUnit_det c).ne_zero

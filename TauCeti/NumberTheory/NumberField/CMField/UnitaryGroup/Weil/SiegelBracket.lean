@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.NumberTheory.NumberField.CMField.UnimodularHermitian
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralIdeal
 
@@ -217,10 +218,12 @@ theorem exists_forall_inv_mul_mem_matrix_sIntegralAdeles {S : Set (HeightOneSpec
   let δ (γ : GL p 𝔸ᶠ[E]) : 𝔸ᶠ[E]ˣ :=
     (W.isUnit_det_siegelBracket hT ((isUnit_iff_isUnit_det _).1 γ.isUnit)).unit
   obtain ⟨-, ⟨γ, hγ, rfl⟩, h_min⟩ := exists_mem_forall_eq_mul_imp_mem_sIntegralUnits
-    (hP.image δ) (Set.forall_mem_image.2 fun γ hγ ↦ Subalgebra.det_mem (h_int γ hγ))
+    (hP.image δ) (Set.forall_mem_image.2 fun γ hγ ↦
+      Matrix.det_mem (Subalgebra.mem_matrix.1 (h_int γ hγ)))
   refine ⟨γ, hγ, fun γ' hγ' hx_int ↦ ?_⟩
   set x : GL p 𝔸ᶠ[E] := γ'⁻¹ * γ with hx
-  have hd : (x.det : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E Sᶜ := Subalgebra.det_mem hx_int
+  have hd : (x.det : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E Sᶜ :=
+    Matrix.det_mem (Subalgebra.mem_matrix.1 hx_int)
   have hd_star : star (x.det : 𝔸ᶠ[E]) ∈ sIntegralAdeles (𝓞 E) E Sᶜ :=
     star_mem_sIntegralAdeles_iff.2 (by rwa [Set.preimage_compl, hS])
   -- `δ γ = δ γ' * N` for the norm `N` of `det x`, so `N` is a unit at `S`, and so is `det x`

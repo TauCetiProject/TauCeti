@@ -81,7 +81,8 @@ approximates `a`.
 * `IsDedekindDomain.FiniteAdeleRing.algebraMap_mem_sIntegralAdeles_iff` and
   `IsDedekindDomain.FiniteAdeleRing.algebraMap_mem_integralAdeles_iff`: the diagonal image of
   `x : K` is an `S`-integral finite adele if and only if `x` is an `S`-integer, and an integral
-  finite adele if and only if `x` lies in `R`.
+  finite adele if and only if `x` lies in `R`; by `algebraMap_mem_integralAdeles_iff_isIntegral`,
+  this means that `x` is integral over `A` when `R` is the integral closure of `A` in `K`.
 * `IsDedekindDomain.FiniteAdeleRing.coe_algebraMap_integralAdeles`: the image of `y ∈ R` in the
   integral finite adeles, as a finite adele, is the image of `y` through `K`.
 * `IsDedekindDomain.FiniteAdeleRing.mul_nonZeroDivisor_mem_integralAdeles`: a finite adele has a
@@ -437,6 +438,15 @@ theorem algebraMap_mem_integralAdeles_iff (x : K) :
     algebraMap K (FiniteAdeleRing R K) x ∈ integralAdeles R K ↔ x ∈ (algebraMap R K).range := by
   rw [← sIntegralAdeles_empty, algebraMap_mem_sIntegralAdeles_iff, Set.mem_integer_empty_iff,
     RingHom.mem_range]
+
+/-- If `R` is the integral closure of `A` in `K`, the diagonal image of an element of `K` in the
+finite adele ring is integral exactly when the element is integral over `A`. For a number field `K`
+this applies to `A = ℤ` and `R = 𝓞 K`. -/
+theorem algebraMap_mem_integralAdeles_iff_isIntegral (A : Type*) [CommRing A] [Algebra A K]
+    [IsIntegralClosure R A K] {x : K} :
+    algebraMap K (FiniteAdeleRing R K) x ∈ integralAdeles R K ↔ IsIntegral A x := by
+  rw [algebraMap_mem_integralAdeles_iff, RingHom.mem_range,
+    ← IsIntegralClosure.isIntegral_iff (R := A) (A := R)]
 
 /-- The image of `y ∈ R` in the integral finite adeles, viewed as a finite adele, is the
 image of `y` in `K` viewed as a principal finite adele. -/

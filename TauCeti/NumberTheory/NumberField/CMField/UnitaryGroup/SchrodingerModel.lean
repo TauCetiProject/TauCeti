@@ -312,8 +312,7 @@ theorem semichar_smul_schrodingerAct_indicator_integralBox {S : Set (HeightOneSp
   · rw [mul_zero]
   set c := algebraMap E (FiniteAdeleRing (𝓞 E) E) W.traceOne
   have hcint : c ∈ integralAdeles (𝓞 E) E :=
-    (algebraMap_mem_integralAdeles_iff _).2
-      ⟨⟨W.traceOne, W.isIntegral_traceOne⟩, RingOfIntegers.map_mk _ _⟩
+    W.algebraMap_traceOne_mem_integralAdeles
   -- On the box, the phase is `ψ₀` of the pairing `(e' y)* e (x + c₀ y)` of two integral vectors.
   have hpair : star y ⬝ᵥ (e • (x + c • y)) = star ((e + star e) • y) ⬝ᵥ (e • (x + c • y)) := by
     simp only [star_smul, star_add, star_star, smul_dotProduct, dotProduct_smul, smul_eq_mul]

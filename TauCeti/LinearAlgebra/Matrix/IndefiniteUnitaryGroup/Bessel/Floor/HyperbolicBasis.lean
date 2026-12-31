@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
-import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -460,8 +459,7 @@ entries in `O`, then `det T` is a unit of `O`. -/
 theorem exists_det_eq {O : Subring A} (hO : ∀ x ∈ O, star x ∈ O) (F : HyperbolicBasis T ι m)
     (hF : ∀ i j, F.basisMatrix i j ∈ O) (hT : T ∈ O.matrix) : ∃ u : Oˣ, T.det = ((u : O) : A) := by
   have h_det (M : Matrix μ μ A) (hM : M ∈ O.matrix) : M.det ∈ O :=
-    mem_subalgebraOfSubring.1 (Subalgebra.det_mem (S := subalgebraOfSubring O)
-      (Subalgebra.mem_matrix.2 fun i j ↦ mem_subalgebraOfSubring.2 (Subring.mem_matrix.1 hM i j)))
+    Matrix.det_mem (Subring.mem_matrix.1 hM)
   obtain ⟨N, hN, hTN⟩ := F.exists_mul_eq_one hO hF
   have h := congrArg det hTN
   rw [det_mul, det_one] at h

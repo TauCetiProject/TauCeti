@@ -322,8 +322,8 @@ theorem exists_isFinitePlace_of_isPrimitiveRoot {ζ₄ ζ₇ : E}
   have hi' : i * i = -1 := by rw [← map_mul, ← sq, h₄.sq_eq_neg_one, map_neg, map_one]
   have hiO : algebraMap E (CompletionsAt E S) ζ₄ ∈ integers S := by
     rw [algebraMap_def]
-    exact restrict_mem_integers <| (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff _).2
-      ⟨⟨ζ₄, h₄.isIntegral four_pos⟩, RingOfIntegers.map_mk _ _⟩
+    exact restrict_mem_integers <|
+      (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff_isIntegral ℤ).2 (h₄.isIntegral four_pos)
   -- `-1` is the norm of an integral finite adele
   obtain ⟨ν, hν⟩ := exists_star_mul_self_eq_neg_one h₄ h₇
   let c : CompletionsAt E S := restrict S (ν : FiniteAdeleRing.integralAdeles (𝓞 E) E)

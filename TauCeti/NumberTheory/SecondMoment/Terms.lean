@@ -58,6 +58,7 @@ shared-vectors matrix `besselSharedVectors (middleGram S.N) j γ` have entries i
 * `TauCeti.SecondMoment.Filling.mul_mem_termsOver_of_mem_classUnipotent`,
   `mul_mem_termsOver_of_mem_classUnipotent₀`: moves preserve the set of terms over `(c, s, c')`.
 * `TauCeti.SecondMoment.Filling.classBasis_mem_columnRowFixingSubgroup`,
+  `classBasis_mem_columnRowFixingSubgroup_range_besselFrame`,
   `classBasis_apply_inl`, `classBasis_inv_apply_inl`: action of `classBasis` on the standard frame
   and isotropic rows.
 * `TauCeti.SecondMoment.Filling.submatrix_besselFrame_translateByClassReps`,
@@ -165,6 +166,7 @@ theorem translateByClassReps_one (k₀ : κ) (c : S.Classes) :
   simp [translateByClassReps_def]
 
 /-- Translates compose along matching intermediate classes. -/
+@[simp]
 theorem translateByClassReps_mul (k₀ : κ) (c c' c'' : S.Classes)
     (γ₁ γ₂ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) :
     S.translateByClassReps k₀ c c' γ₁ * S.translateByClassReps k₀ c' c'' γ₂ =
@@ -236,7 +238,7 @@ theorem mul_mem_termsOver {k₀ : κ} {c c' c'' : S.Classes} {s₁ s₂ : S.Resi
   obtain ⟨k₁, rfl, hk₁⟩ := h₁
   obtain ⟨k₂, rfl, hk₂⟩ := h₂
   refine ⟨k₁ * k₂, map_mul _ _ _, ?_⟩
-  simp [hk₁, hk₂, translateByClassReps_mul]
+  simp [hk₁, hk₂]
 
 /-- The inverse of a term over `(c, s, c')` is a term over `(c', s⁻¹, c)`. -/
 theorem inv_mem_termsOver {k₀ : κ} {c c' : S.Classes} {s : S.ResidueGL}
@@ -280,6 +282,7 @@ theorem classUnipotent_def (k₀ : κ) (c : S.Classes) :
   (rfl)
 
 /-- Membership in `U_c(M)`: `u ∈ besselU` and `h_c⁻¹ u h_c ∈ K(M)`. -/
+@[simp]
 theorem mem_classUnipotent_iff {k₀ : κ} {c : S.Classes}
     {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))} :
     u ∈ S.classUnipotent k₀ c ↔
@@ -300,6 +303,7 @@ theorem classUnipotent₀_def (k₀ : κ) (c : S.Classes) :
   (rfl)
 
 /-- Membership in `U⁰_c(M)`: `u ∈ U_c(M)` and `u ∈ besselU0`. -/
+@[simp]
 theorem mem_classUnipotent₀_iff {k₀ : κ} {c : S.Classes}
     {u : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))} :
     u ∈ S.classUnipotent₀ k₀ c ↔
@@ -374,7 +378,17 @@ theorem classBasis_mem_columnRowFixingSubgroup (k₀ : κ) (c : S.Classes) :
       fromBlocks_multiply]
     rcases j with b | j <;> simp [Matrix.one_apply]
 
+/-- `S.classBasis k₀ c` fixes every vector of the standard frame `besselFrame` and acts as the
+identity on the isotropic rows `.inl`. -/
+theorem classBasis_mem_columnRowFixingSubgroup_range_besselFrame (k₀ : κ) (c : S.Classes) :
+    S.classBasis k₀ c ∈
+      columnRowFixingSubgroup 𝔸ᶠ[E] (Set.range besselFrame) (Set.range Sum.inl) :=
+  columnRowFixingSubgroup_le
+    (by rintro _ ⟨b, rfl⟩; rw [Set.mem_ofPred_eq, besselFloor_besselFrame]; exact b.isLt)
+    subset_rfl (S.classBasis_mem_columnRowFixingSubgroup k₀ c)
+
 /-- `S.classBasis k₀ c` acts as the identity on the first isotropic block `.inl`. -/
+@[simp]
 theorem classBasis_apply_inl (k₀ : κ) (c : S.Classes) (i : Fin ϱ) (j : BesselIndex ϱ κ) :
     ((S.classBasis k₀ c : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) (.inl i) j =
@@ -403,8 +417,7 @@ theorem submatrix_besselFrame_translateByClassReps (k₀ : κ) (c c' : S.Classes
   refine Matrix.ext fun i a ↦ ?_
   rw [submatrix_apply, id_eq, coe_translateByClassReps, Units.val_mul, Units.val_mul,
     mul_coe_apply_of_mem_columnRowFixingSubgroup
-      (S.classBasis_mem_columnRowFixingSubgroup k₀ c') _ i
-      (by rw [Set.mem_ofPred_eq, besselFloor_besselFrame]; exact a.isLt)]
+      (S.classBasis_mem_columnRowFixingSubgroup_range_besselFrame k₀ c') _ i ⟨a, rfl⟩]
   simp [Matrix.mul_apply]
 
 /-- The frame Gram matrix of `h_c⁻¹ γ h_c'` in the lattice basis is the finite adelic image of the
@@ -419,25 +432,13 @@ theorem frameGram_translateByClassReps (k₀ : κ) (c c' : S.Classes)
           Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E)).map (algebraMap E 𝔸ᶠ[E]) := by
   have hmem (d : S.Classes) :
       S.classBasis k₀ d ∈ columnRowFixingSubgroup 𝔸ᶠ[E] (Set.range besselFrame) ∅ :=
-    mem_columnRowFixingSubgroup_iff.2
-      ⟨fun _ ⟨b, hb⟩ ↦ (mem_columnRowFixingSubgroup_iff.1
-        (S.classBasis_mem_columnRowFixingSubgroup k₀ d)).1 _
-          (by rw [← hb, Set.mem_ofPred_eq, besselFloor_besselFrame]; exact b.isLt),
-       by simp⟩
+    columnRowFixingSubgroup_le subset_rfl (Set.empty_subset _)
+      (S.classBasis_mem_columnRowFixingSubgroup_range_besselFrame k₀ d)
   rw [← frameGram_map (f := algebraMap E 𝔸ᶠ[E]), map_middleGram, map_natCast,
     coe_translateByClassReps, Units.val_mul, Units.val_mul, GeneralLinearGroup.val_map_apply]
   exact frameGram_inv_mul_mul_of_mem_columnRowFixingSubgroup
     (by simpa [star_eq_conjTranspose] using S.conjTranspose_classBasis_mul_splitGram_mul k₀ c)
     (hmem c) (hmem c') _
-
-omit [IsCMField E] in
-/-- An element of `E` whose diagonal image in `𝔸ᶠ[E]` is an integral finite adele is integral
-over `ℤ`. -/
-private theorem isIntegral_of_algebraMap_mem_integralAdeles {x : E}
-    (hx : algebraMap E 𝔸ᶠ[E] x ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) : IsIntegral ℤ x := by
-  obtain ⟨z, hz⟩ := (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff _).1 hx
-  rw [← hz]
-  exact z.property
 
 /-- If `γ` is a term over `(c, s, c')`, then every entry of its frame Gram matrix
 `frameGram (middleGram S.N) γ` is integral over `ℤ`. -/
@@ -446,7 +447,7 @@ theorem isIntegral_frameGram_of_mem_termsOver {k₀ : κ} {c c' : S.Classes} {s 
     (hγ : γ ∈ S.termsOver k₀ c s c') (a b : Fin (ϱ + 1)) :
     IsIntegral ℤ (frameGram (middleGram (κ := κ) (S.N : E))
       ((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E) a b) := by
-  refine isIntegral_of_algebraMap_mem_integralAdeles ?_
+  refine (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff_isIntegral (R := 𝓞 E) ℤ).1 ?_
   have hmap := congrFun (congrFun (S.frameGram_translateByClassReps k₀ c c' γ) a) b
   rw [Matrix.map_apply] at hmap
   rw [← hmap, frameGram_apply]
@@ -467,7 +468,7 @@ theorem isIntegral_apply_inl_besselFrame_of_mem_termsOver {k₀ : κ} {c c' : S.
     (hγ : γ ∈ S.termsOver k₀ c s c') (a : Fin ϱ) (b : Fin (ϱ + 1)) :
     IsIntegral ℤ (((γ : GL (BesselIndex ϱ κ) E) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E) (.inl a) (besselFrame b)) := by
-  refine isIntegral_of_algebraMap_mem_integralAdeles ?_
+  refine (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff_isIntegral (R := 𝓞 E) ℤ).1 ?_
   have hentry :=
     S.translateByClassReps_apply_mem_integralAdeles_of_mem_termsOver hγ (.inl a) (besselFrame b)
   have hsub := congrFun
@@ -485,8 +486,9 @@ theorem isIntegral_besselSharedVectors_of_mem_termsOver {k₀ : κ} {c c' : S.Cl
     (hγ : γ ∈ S.termsOver k₀ c s c') (j : Fin (ϱ + 2)) (a : Fin ϱ) (b : Fin (ϱ + 1)) :
     IsIntegral ℤ (besselSharedVectors (middleGram (κ := κ) (S.N : E)) j
       ((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E) a b) :=
-  besselSharedVectors_apply_mem (O := integralClosure ℤ E)
-    (S.isIntegral_frameGram_of_mem_termsOver hγ)
-    (S.isIntegral_apply_inl_besselFrame_of_mem_termsOver hγ) a b
+  (mem_integralClosure_iff ℤ E).1 <| besselSharedVectors_apply_mem (O := integralClosure ℤ E)
+    (fun a b ↦ (mem_integralClosure_iff ℤ E).2 (S.isIntegral_frameGram_of_mem_termsOver hγ a b))
+    (fun a b ↦ (mem_integralClosure_iff ℤ E).2
+      (S.isIntegral_apply_inl_besselFrame_of_mem_termsOver hγ a b)) a b
 
 end TauCeti.SecondMoment.Filling

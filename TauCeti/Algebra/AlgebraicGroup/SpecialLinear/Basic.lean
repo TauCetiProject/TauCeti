@@ -14,6 +14,7 @@ import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # The special linear group coordinate Hopf algebra
@@ -171,19 +172,14 @@ theorem det_map_genericMatrix_coordinateMap :
 theorem adjoin_range_map_genericMatrix :
     Algebra.adjoin R (Set.range (fun ij : Fin n × Fin n ↦
       (GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom ij.1 ij.2)) = ⊤ := by
-  let X := (GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom
-  let T := Algebra.adjoin R (Set.range (fun ij : Fin n × Fin n ↦ X ij.1 ij.2))
   refine GeneralLinear.adjoin_range_map_genericMatrix R n (q := (coordinateMap R n).hom.toAlgHom)
     (CommHopfAlgCat.mkQuotient_surjective _ (definingHopfIdeal R n)) fun i j ↦ ?_
   rw [BialgHom.coe_toAlgHom]
-  -- Since `det X = 1`, the inverse `X⁻¹` is the adjugate of `X`, whose entries lie in `T`.
-  let M : Matrix (Fin n) (Fin n) T := .of fun i j ↦ ⟨X i j, Algebra.subset_adjoin ⟨(i, j), rfl⟩⟩
-  have hM : T.val.mapMatrix M = X := rfl
-  have hinv : X⁻¹ = T.val.mapMatrix M.adjugate := by
-    rw [Matrix.inv_def, det_map_genericMatrix_coordinateMap, Ring.inverse_one, one_smul,
-      AlgHom.map_adjugate, hM]
-  rw [hinv]
-  exact (M.adjugate i j).property
+  -- The generic matrix `X` of `SLₙ` has `det X = 1`, so the entries of `X⁻¹ = adj X` are
+  -- polynomials in those of `X`.
+  rw [Matrix.inv_def, det_map_genericMatrix_coordinateMap, Ring.inverse_one, one_smul]
+  refine Matrix.adjugate_apply_mem (fun k l ↦ ?_) i j
+  exact Algebra.subset_adjoin ⟨(k, l), rfl⟩
 
 /-- The special-linear coordinate Hopf algebra bundled with its finite-type algebra property. -/
 noncomputable def finiteTypeCoordinateHopfAlgebra : FiniteTypeCommHopfAlgCat R :=

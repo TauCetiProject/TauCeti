@@ -298,7 +298,7 @@ theorem finiteAdeleEquiv_mem_integralAdeles (e : K ≃+* L) {x : FiniteAdeleRing
   have hr : IsIntegral ℤ (e r) := (RingOfIntegers.isIntegral_coe r).map e.toRingHom.toIntAlgHom
   rw [Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply (𝓞 K) K,
     finiteAdeleEquiv_algebraMap]
-  exact (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff (R := 𝓞 L) (e r)).2 ⟨⟨e r, hr⟩, rfl⟩
+  exact (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff_isIntegral ℤ).2 hr
 
 variable {K L} in
 /-- Transport of finite adeles along a field isomorphism preserves integrality. It takes priority

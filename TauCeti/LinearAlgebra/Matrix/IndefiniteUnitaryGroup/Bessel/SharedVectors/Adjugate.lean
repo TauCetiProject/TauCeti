@@ -123,12 +123,8 @@ theorem besselSharedVectors_apply_mem {S : Type*} [SetLike S K] [SubringClass S 
   rw [besselSharedVectors_apply]
   split_ifs
   · rw [Matrix.mul_apply]
-    refine sum_mem fun k _ ↦ mul_mem (hγ a k) (Matrix.adjugate_apply_mem (fun p q ↦ ?_) k b)
-    rw [rowPad_apply]
-    split_ifs
-    · exact hZ p q
-    · rw [Matrix.one_apply]
-      split_ifs <;> [exact one_mem O; exact zero_mem O]
+    refine sum_mem fun k _ ↦ mul_mem (hγ a k) (Matrix.adjugate_apply_mem ?_ k b)
+    exact rowPad_apply_mem fun p q _ ↦ hZ p q
   · exact zero_mem O
 
 /-- If `γ` and `γ'` have the same frame Gram matrix and the same shared vectors of rank `j`, then

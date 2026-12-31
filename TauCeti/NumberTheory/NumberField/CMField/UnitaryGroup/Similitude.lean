@@ -337,11 +337,8 @@ theorem inv_mem_range_of_smul_star_mul_self_eq [Nonempty n] {G : Matrix n n 𝔸
   have hc' : algebraMap E 𝔸ᶠ[E] ((c⁻¹ : ℚ) : E) = (star G * G) i i * zhatUnitsMap E ε⁻¹ := by
     rw [map_inv, Units.eq_mul_inv_iff_mul_eq, ← hd]
     simp [← mul_assoc, ← map_mul, hc]
-  obtain ⟨z, hz⟩ := (algebraMap_mem_integralAdeles_iff _).1
+  have hint : IsIntegral ℤ ((c⁻¹ : ℚ) : E) := (algebraMap_mem_integralAdeles_iff_isIntegral ℤ).1
     (by rw [hc']; exact mul_mem hii (zhatUnitsMap_mem_integralAdeles _))
-  have hint : IsIntegral ℤ ((c⁻¹ : ℚ) : E) := by
-    rw [← hz]
-    exact RingOfIntegers.isIntegral_coe z
   exact IsIntegrallyClosed.isIntegral_iff.1 (isIntegral_ratCast_iff.1 hint)
 
 /-- **Elements of the principal level are frames for `1`**: every `g ∈ K(𝔑)` satisfies

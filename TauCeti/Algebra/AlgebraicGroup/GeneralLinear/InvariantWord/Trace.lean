@@ -9,12 +9,12 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.GenericTuple
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Points
-import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.GroupTheory.SemidirectProduct.Coordinates
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MonoidHomConj
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.RepresentationTheory.Symmetric.TensorAction.TraceInvariants
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
 
@@ -303,8 +303,7 @@ private theorem mem_adjoin_entries_genericTuple
     have hdet :
         (↑(Matrix.GeneralLinearGroup.det (X l))⁻¹ : Shrink.{a} (⨂[k] _ : Fin n, _)) ∈ S := by
       rw [← map_inv, Matrix.GeneralLinearGroup.val_det_apply]
-      exact Subalgebra.det_mem (Subalgebra.mem_matrix.mpr fun i j ↦ by
-        simpa using hS (FreeGroup.of l)⁻¹ i j)
+      exact Matrix.det_mem fun i j ↦ by simpa using hS (FreeGroup.of l)⁻¹ i j
     have hc := generalLinearToPoint_apply_mem d S
       (fun i j ↦ by simpa using hS (FreeGroup.of l) i j) hdet c
     have hl : generalLinearToPoint (R := k) d (X l) =

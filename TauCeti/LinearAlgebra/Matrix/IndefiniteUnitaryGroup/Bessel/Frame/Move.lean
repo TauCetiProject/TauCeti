@@ -82,20 +82,11 @@ theorem exists_conjTranspose_eq_neg_and_mul_submatrix_castSucc_eq_smul {r j : �
         ((rowPad (fun i : Fin (r + 1) ↦ i.val < j) A).det *
           star (rowPad (fun i : Fin (r + 1) ↦ i.val < j) A).det) • X ∧
       ∀ a b, σ a b ∈ O := by
-  set Y := rowPad (fun i : Fin (r + 1) ↦ i.val < j) A with hY
+  set Y := rowPad (fun i : Fin (r + 1) ↦ i.val < j) A
   by_cases hdet : Y.det = 0
   · exact ⟨0, by simp, by simp [hdet], fun _ _ ↦ by simp⟩
   -- The entries of `adj Y` and `det Y` are polynomials in those of `A`.
-  obtain ⟨A', hA'⟩ : ∃ A' : Matrix (Fin (r + 1)) (Fin (r + 1)) O, A'.map Subtype.val = A :=
-    Matrix.exists_map_subtype_val_eq hA
-  have hY' : O.subtype.mapMatrix (rowPad (fun i : Fin (r + 1) ↦ i.val < j) A') = Y := by
-    rw [RingHom.mapMatrix_apply, map_rowPad, Subring.coe_subtype, hA', hY]
-  have hadj (a b : Fin (r + 1)) : Y.adjugate a b ∈ O := by
-    rw [← hY', ← RingHom.map_adjugate]
-    exact SetLike.coe_mem _
-  have hdetO : Y.det ∈ O := by
-    rw [← hY', ← RingHom.map_det]
-    exact SetLike.coe_mem _
+  have hYO (a b : Fin (r + 1)) : Y a b ∈ O := rowPad_apply_mem (fun a b _ ↦ hA a b) a b
   -- Only the row `last` of `Y` is not a row of `P`, and `X` kills that column of `adj Y`.
   have h_solve : X * Y.adjugate.submatrix id Fin.castSucc * A.submatrix Fin.castSucc id =
       Y.det • X := by
@@ -118,7 +109,7 @@ theorem exists_conjTranspose_eq_neg_and_mul_submatrix_castSucc_eq_smul {r j : �
     have h := congrFun h_col i
     rwa [← col_mul_eq_mulVec_col, col_apply, Pi.zero_apply] at h
   exact exists_conjTranspose_eq_neg_and_mul_eq_smul O hO h_gram h_solve
-    (fun a b ↦ hA _ _) hX (fun a b ↦ hadj _ _) hdetO
+    (fun a b ↦ hA _ _) hX (fun a b ↦ adjugate_apply_mem hYO _ _) (det_mem hYO)
 
 end LeadingRows
 

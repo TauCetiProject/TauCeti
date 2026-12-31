@@ -229,7 +229,7 @@ theorem isIntegral_traceOne : IsIntegral ℤ W.traceOne :=
 /-- `c₀` is integral at every finite place. -/
 theorem algebraMap_traceOne_mem_integralAdeles :
     algebraMap E (FiniteAdeleRing (𝓞 E) E) W.traceOne ∈ integralAdeles (𝓞 E) E :=
-  (algebraMap_mem_integralAdeles_iff _).2 ⟨⟨W.traceOne, W.isIntegral_traceOne⟩, rfl⟩
+  (algebraMap_mem_integralAdeles_iff_isIntegral ℤ).2 W.isIntegral_traceOne
 
 /-- **`c₀ + conj c₀ = 1`**, as `j⁻¹` is purely imaginary. -/
 theorem traceOne_add_star : W.traceOne + star W.traceOne = 1 := by

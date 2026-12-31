@@ -34,6 +34,8 @@ yielding a characterization of the columns of `(rowPad p A)⁻¹` at indices `b`
 
 * `Matrix.rowPad_def`, `Matrix.rowPad_apply`, `Matrix.rowPad_apply_of_pos`,
   `Matrix.rowPad_apply_of_neg`: entry formulas.
+* `Matrix.rowPad_apply_mem`: the entries of `rowPad p A` lie in any set containing `0`, `1` and the
+  kept rows of `A`.
 * `Matrix.rowPad_one`, `Matrix.rowPad_true`, `Matrix.rowPad_false`, `Matrix.map_rowPad`,
   `Matrix.submatrix_rowPad_sumCompl`: basic algebraic, functorial, and block identities.
 * `Matrix.rowPad_mulVec_of_pos`, `Matrix.rowPad_mulVec_of_neg`, `Matrix.rowPad_mulVec_eq_iff`:
@@ -110,6 +112,15 @@ theorem rowPad_apply_of_pos {p : n → Prop} [DecidablePred p] (A : Matrix n n R
 theorem rowPad_apply_of_neg {p : n → Prop} [DecidablePred p] (A : Matrix n n R) {i : n}
     (hi : ¬ p i) (j : n) : rowPad p A i j = (1 : Matrix n n R) i j := by
   simp [rowPad, hi]
+
+/-- The entries of `rowPad p A` lie in any `s` containing `0`, `1` and the entries of the rows of
+`A` that `p` keeps. -/
+theorem rowPad_apply_mem {S : Type*} [SetLike S R] [ZeroMemClass S R] [OneMemClass S R] {s : S}
+    {p : n → Prop} [DecidablePred p] {A : Matrix n n R} (hA : ∀ i j, p i → A i j ∈ s) (i j : n) :
+    rowPad p A i j ∈ s := by
+  rw [rowPad_apply, Matrix.one_apply]
+  split_ifs with hi
+  exacts [hA i j hi, one_mem s, zero_mem s]
 
 /-- Row-padding the identity matrix gives the identity matrix. -/
 @[simp]

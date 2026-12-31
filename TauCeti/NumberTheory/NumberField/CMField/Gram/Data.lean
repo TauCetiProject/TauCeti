@@ -55,9 +55,7 @@ theorem isIntegral_conjTranspose_mul_apply_of_adelic {m n ι κ : Type*} [Fintyp
     rw [← Matrix.map_apply (M := Yᴴ * Z) (f := ιE) (i := i) (j := j), hgram, Matrix.mul_apply]
     refine sum_mem fun k _ ↦ mul_mem ?_ (hZ k)
     simpa only [Matrix.conjTranspose_apply, star_mem_integralAdeles_iff] using hY k
-  obtain ⟨z, hz⟩ := (algebraMap_mem_integralAdeles_iff _).mp hint
-  rw [← hz]
-  exact RingOfIntegers.isIntegral_coe z
+  exact (algebraMap_mem_integralAdeles_iff_isIntegral ℤ).1 hint
 
 /-- If the columns of `Y` are integral in the finite adelic unitary frame `g`, and `X`
 approximates a right inverse of `g * Y` modulo integral finite adeles, both `Yᴴ * Y`
