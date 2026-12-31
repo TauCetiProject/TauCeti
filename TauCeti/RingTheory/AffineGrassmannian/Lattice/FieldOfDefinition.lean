@@ -81,8 +81,8 @@ private def pivotGL {R : Type*} [CommRing R] (P : Fin n → Prop) [DecidablePred
 
 private theorem inv_pivotGL {R : Type*} [CommRing R] (P : Fin n → Prop) [DecidablePred P]
     (c : Matrix (Fin n) (Fin n) R) : (pivotGL P c)⁻¹ = pivotGL P (-c) := by
-  rw [pivotGL, pivotGL, ← map_inv, upperBlockGL_inv, submatrix_neg, Pi.neg_apply,
-    Pi.neg_apply]
+  rw [pivotGL, pivotGL, ← map_inv, upperBlockGL_inv]
+  simp only [submatrix_neg, Pi.neg_apply]
 
 private theorem map_pivotGL {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
     (P : Fin n → Prop) [DecidablePred P] (c : Matrix (Fin n) (Fin n) R) :
@@ -103,11 +103,13 @@ private theorem constantCoeff_inv_pivotGL_mulVec {P : Fin n → Prop} [Decidable
         ∑ j with ¬P j, c i j * WittVector.constantCoeff (w j) := by
   have ht (a : M) : WittVector.constantCoeff (WittVector.teichmuller p a) = a := by
     rw [WittVector.constantCoeff_apply, WittVector.teichmuller_coeff_zero]
-  rw [inv_pivotGL, pivotGL, reindexGL_sumCompl_upperBlockGL_mulVec, Pi.add_apply,
-    Function.extend_val_apply hi, map_add, sub_eq_add_neg, ← sum_subtype_eq_sum_filter,
-    subtype_univ]
-  simp only [mulVec, dotProduct, submatrix_apply, Matrix.neg_apply, Matrix.map_apply, neg_mul,
-    sum_neg_distrib, map_neg, map_sum, map_mul, ht]
+  have hsum : ∑ j with ¬P j, c i j * WittVector.constantCoeff (w j) =
+      ∑ j : {j // ¬P j}, c i j * WittVector.constantCoeff (w j) := by
+    rw [← sum_subtype_eq_sum_filter, subtype_univ]
+  rw [inv_pivotGL, pivotGL, reindexGL_sumCompl_upperBlockGL_mulVec, hsum]
+  simp only [Pi.add_apply, Function.extend_val_apply hi, mulVec, dotProduct, submatrix_apply,
+    Matrix.neg_apply, Matrix.map_apply, neg_mul, sum_neg_distrib, map_add, map_neg, map_sum,
+    map_mul, ht, sub_eq_add_neg]
 
 /-- **The echelon form of a lattice between `p W(M)ⁿ` and `W(M)ⁿ`.** A translate of
 `diag(p ^ 1_A) W(M)ⁿ` by `h ∈ GLₙ(W(M))` is the translate of some `diag(p ^ 1_P) W(M)ⁿ` by a block
@@ -199,7 +201,8 @@ private theorem exists_eq_smul_diagonal_of_hasRelativePosition
     split_ifs <;> omega
   have key : Λ = D • GeneralLinearGroup.map (algebraMap (𝕎 M) (Localization.Away (p : 𝕎 M)))
       (pivotGL (· ∈ P) (c.map (WittVector.teichmuller p))) • diagonal (-b) hM := by
-    rw [← inv_smul_eq_iff, ← hh, h₁, h₂, smul_diagonal_const_add, smul_diagonal_const_add, hP]
+    rw [← inv_smul_eq_iff, ← hh, h₁, h₂]
+    simp only [smul_diagonal_const_add, hP]
   refine ⟨P, c, hc, ?_, ?_⟩
   · rw [← hasRelativePosition_comm, key, hasRelativePosition_smul_iff]
     exact hasRelativePosition_standard_iff.2 ⟨_, rfl⟩

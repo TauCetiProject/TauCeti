@@ -278,13 +278,18 @@ private theorem exists_map_eq_of_mem_fiber_wittConvolutionMap (hμ : ∀ i, Anti
     ⟨.of K E, CommAlgCat.isPerfectFpAlgebra_iff.2 ⟨hE, CharP.cast_eq_zero E p⟩⟩
   let φ : E' ⟶ ⟨.of K M, hM⟩ := ObjectProperty.homMk (CommAlgCat.ofHom E.val)
   let ψ := (perfectRestrictScalars (algebraMap k K)).map φ
+  -- The rings underlying the restrictions of scalars to `k` are `E` and `M` by definition.
+  have hψ₀ : ⇑ψ.hom.hom = algebraMap E M := funext fun x ↦
+    (CommAlgCat.restrictScalarsMap_hom_apply (algebraMap k K) φ.hom x).trans <|
+      (congrFun E.coe_val x).trans (IntermediateField.algebraMap_apply E x).symm
   have hψ : Function.Injective ((perfectAlgebraWittLatticeFunctor p n k).map ψ) :=
-    perfectWittLatticeFunctor_map_injective _ E.val.injective
-  -- Restriction of scalars to `k` does not change the ring map underlying `φ`.
+    perfectWittLatticeFunctor_map_injective _ (hψ₀ ▸ (algebraMap E M).injective)
   have hψ' (Λ₁ : ProjectiveLattice (𝕎 E) (Localization.Away (p : 𝕎 E))
       (Fin n → Localization.Away (p : 𝕎 E))) : (perfectAlgebraWittLatticeFunctor p n k).map ψ Λ₁ =
         Λ₁.awayNatCastBaseChange (WittVector.map (algebraMap E M)) :=
-    perfectAlgebraWittLatticeFunctor_map_apply ψ Λ₁
+    (perfectAlgebraWittLatticeFunctor_map_apply ψ Λ₁).trans <|
+      congrArg (fun f : E →+* M ↦ Λ₁.awayNatCastBaseChange (WittVector.map f))
+        (RingHom.ext (congrFun hψ₀))
   choose Γ₁ hΓ₁ using hΓ
   obtain ⟨Λ₁, rfl⟩ := mem_range_wittConsStandard_iff (k := k) (Γ := Γ₁)
     (S := (perfectRestrictScalars (algebraMap k K)).obj E').2 <| hψ <|
@@ -297,8 +302,8 @@ private theorem exists_map_eq_of_mem_fiber_wittConvolutionMap (hμ : ∀ i, Anti
   have hE' : IsField ((perfectRestrictScalars (algebraMap k K)).obj E').obj := Field.toIsField E
   obtain ⟨y₀, rfl⟩ := (isFieldwiseEmbedding_wittConvolution_ι (k := k) μ).mem_range_of_map_mem_range
     hE' hT ψ (x := Λ₁) ⟨z.val, hz.symm⟩
-  have hy₀ : (wittConvolution k μ).toFunctor.map ψ y₀ = z.val := Subtype.ext hz
-  obtain ⟨y, hy⟩ := (isFiber_fiber_ι (wittConvolutionMap k μ) Λ).exists_map_eq φ hψ hy₀
+  obtain ⟨y, hy⟩ := (isFiber_fiber_ι (wittConvolutionMap k μ) Λ).exists_map_eq φ hψ
+    (y := y₀) (z := z) (Subtype.ext hz)
   exact ⟨E', Field.toIsField E, φ, y, hy, hr⟩
 
 /-- **The convolution map is stratified semismall.** Let the bounds `μ i` be antitone, and let `Λ`
