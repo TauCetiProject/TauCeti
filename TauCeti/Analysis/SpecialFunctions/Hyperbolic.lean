@@ -807,40 +807,27 @@ theorem cosh_add_cos_eq_zero_iff {a : ℝ} (ha : |a| < 1) {z : ℂ}
     cosh (π * z) + cos (π * a) = 0 ↔ z = (1 - a) * I ∨ z = (1 + a) * I := by
   constructor
   · intro hz
-    obtain ⟨ha₁, ha₂⟩ := abs_lt.1 ha
+    have unique (b : ℝ) (hb : |b| < 1) (m : ℤ)
+        (hm : (1 - b : ℂ) = 2 * m - z * I) : z = (1 - b) * I := by
+      obtain ⟨hb₁, hb₂⟩ := abs_lt.1 hb
+      have him : 1 - b = 2 * m + z.im := by simpa using congrArg re hm
+      obtain rfl : m = 0 := by
+        have h₁ : (-1 : ℝ) < m := by linarith
+        have h₂ : (m : ℝ) < 1 := by linarith
+        norm_cast at h₁ h₂
+        lia
+      push_cast at hm
+      linear_combination -I * hm + z * I_sq
     have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
     have h : cos (π * z * I) = cos (π - π * a) := by
       rw [cos_mul_I, cos_pi_sub]
       linear_combination hz
     obtain ⟨k, hk | hk⟩ := cos_eq_cos_iff.1 h
-    · have hk' : (1 - a : ℂ) = 2 * k + z * I := mul_left_cancel₀ hπ (by linear_combination hk)
-      have hz' : z = ((2 * k - 1 + a : ℝ) : ℂ) * I := by
-        push_cast
-        linear_combination I * hk' + z * I_sq
-      have him : z.im = 2 * k - 1 + a := by simpa using congrArg im hz'
-      obtain rfl : k = 1 := by
-        have h₁ : (0 : ℝ) < k := by linarith
-        have h₂ : (k : ℝ) < 2 := by linarith
-        norm_cast at h₁ h₂
-        lia
-      right
-      rw [hz']
-      push_cast
-      ring
-    · have hk' : (1 - a : ℂ) = 2 * k - z * I := mul_left_cancel₀ hπ (by linear_combination hk)
-      have hz' : z = ((1 - a - 2 * k : ℝ) : ℂ) * I := by
-        push_cast
-        linear_combination -I * hk' + z * I_sq
-      have him : z.im = 1 - a - 2 * k := by simpa using congrArg im hz'
-      obtain rfl : k = 0 := by
-        have h₁ : (-1 : ℝ) < k := by linarith
-        have h₂ : (k : ℝ) < 1 := by linarith
-        norm_cast at h₁ h₂
-        lia
-      left
-      rw [hz']
-      push_cast
-      ring
+    · right
+      have hk' : (1 - a : ℂ) = 2 * k + z * I := mul_left_cancel₀ hπ (by linear_combination hk)
+      simpa only [ofReal_neg, sub_neg_eq_add] using
+        unique (-a) (by rwa [abs_neg]) (1 - k) (by push_cast; linear_combination -hk')
+    · exact Or.inl (unique a ha k (mul_left_cancel₀ hπ (by linear_combination hk)))
   · rintro (rfl | rfl)
     · exact cosh_add_cos_eq_zero a
     · simpa only [sub_neg_eq_add, mul_neg, cos_neg] using cosh_add_cos_eq_zero (-(a : ℂ))
