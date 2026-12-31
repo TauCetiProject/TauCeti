@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.WittVector.FractionRing
 public import TauCeti.RingTheory.WittVector.Units
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
-import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
 import TauCeti.LinearAlgebra.Matrix.Echelon.KernelBasis
@@ -80,12 +79,6 @@ private def pivotGL {R : Type*} [CommRing R] (P : Fin n → Prop) [DecidablePred
     (c : Matrix (Fin n) (Fin n) R) : GL (Fin n) R :=
   (Equiv.sumCompl P).reindexGL R (upperBlockGL (c.submatrix (↑) (↑)))
 
-private theorem pivotGL_apply {R : Type*} [CommRing R] (P : Fin n → Prop) [DecidablePred P]
-    (c : Matrix (Fin n) (Fin n) R) (i j : Fin n) :
-    pivotGL P c i j = if P i ∧ ¬P j then c i j else (1 : Matrix (Fin n) (Fin n) R) i j := by
-  rw [pivotGL, coe_reindexGL_sumCompl_upperBlockGL_apply]
-  simp only [submatrix_apply, dite_eq_ite]
-
 private theorem inv_pivotGL {R : Type*} [CommRing R] (P : Fin n → Prop) [DecidablePred P]
     (c : Matrix (Fin n) (Fin n) R) : (pivotGL P c)⁻¹ = pivotGL P (-c) := by
   rw [pivotGL, pivotGL, ← map_inv, upperBlockGL_inv, submatrix_neg, Pi.neg_apply,
@@ -96,28 +89,6 @@ private theorem map_pivotGL {R S : Type*} [CommRing R] [CommRing S] (f : R →+*
     GeneralLinearGroup.map f (pivotGL P c) = pivotGL P (c.map f) := by
   rw [pivotGL, pivotGL, GeneralLinearGroup.map_reindexGL, GeneralLinearGroup.map_upperBlockGL,
     submatrix_map]
-
-/-- For antitone `l`, moving `diag(ξ ^ l)` past a block unipotent matrix multiplies the entry
-`c i j` by `ξ ^ (l i - l j)`, which is integral. -/
-private theorem diagonal_mul_map_pivotGL {B K : Type*} [CommRing B] [CommRing K] [Algebra B K]
-    {ξ : B} (hξ : IsUnit (algebraMap B K ξ)) {l : Fin n → ℤ} (hl : Antitone l) (P : Fin n → Prop)
-    [DecidablePred P] {c : Matrix (Fin n) (Fin n) B} (hc : ∀ i j, c i j ≠ 0 → i < j) :
-    GeneralLinearGroup.diagonal (fun i ↦ hξ.unit ^ l i) *
-        GeneralLinearGroup.map (algebraMap B K) (pivotGL P c) =
-      GeneralLinearGroup.map (algebraMap B K)
-        (pivotGL P (of fun i j ↦ ξ ^ (l i - l j).toNat * c i j)) *
-          GeneralLinearGroup.diagonal (fun i ↦ hξ.unit ^ l i) := by
-  ext i j
-  simp only [GeneralLinearGroup.coe_mul, GeneralLinearGroup.coe_diagonal_apply, diagonal_mul,
-    mul_diagonal, GeneralLinearGroup.map_apply, pivotGL_apply]
-  split_ifs with h
-  · by_cases h : c i j = 0
-    · simp [h]
-    · rw [IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le hξ (hl (hc i j h).le), of_apply, map_mul]
-      ring
-  · by_cases hij : i = j
-    · simp [hij, mul_comm]
-    · simp [Matrix.one_apply_ne hij]
 
 variable {M : Type*} [Field M] [CharP M p] [PerfectRing M p]
 
@@ -232,8 +203,10 @@ private theorem exists_eq_smul_diagonal_of_hasRelativePosition
   refine ⟨P, c, hc, ?_, ?_⟩
   · rw [← hasRelativePosition_comm, key, hasRelativePosition_smul_iff]
     exact hasRelativePosition_standard_iff.2 ⟨_, rfl⟩
-  · have hc' (i j : Fin n) (h : c.map (WittVector.teichmuller p) i j ≠ 0) : i < j :=
-      (hc i j fun h' ↦ h (by rw [Matrix.map_apply, h', WittVector.teichmuller_zero])).2.2
+  · have hc' (i : {i // i ∈ P}) (j : {j // j ∉ P})
+        (h : (c.map (WittVector.teichmuller p)).submatrix (↑) (↑) i j ≠ 0) : l j ≤ l i := by
+      refine hl (hc i j fun h' ↦ h ?_).2.2.le
+      rw [submatrix_apply, Matrix.map_apply, h', WittVector.teichmuller_zero]
     calc
       Λ = G • (GeneralLinearGroup.diagonal (fun i ↦ hM.unit ^ l i) *
           GeneralLinearGroup.map (algebraMap (𝕎 M) (Localization.Away (p : 𝕎 M)))
@@ -243,8 +216,9 @@ private theorem exists_eq_smul_diagonal_of_hasRelativePosition
           (pivotGL (· ∈ P) (of fun i j ↦
             (p : 𝕎 M) ^ (l i - l j).toNat * WittVector.teichmuller p (c i j))) •
               diagonal (l - b) hM := by
-        rw [diagonal_mul_map_pivotGL hM hl _ hc', mul_smul, diagGL_smul_diagonal, sub_eq_add_neg]
-        simp only [Matrix.map_apply]
+        rw [pivotGL, diagonal_mul_map_reindexGL_sumCompl_upperBlockGL hM hc', mul_smul,
+          diagGL_smul_diagonal, sub_eq_add_neg, pivotGL]
+        simp only [submatrix, Matrix.map_apply, of_apply]
       _ = (G * GeneralLinearGroup.map (algebraMap (𝕎 M) (Localization.Away (p : 𝕎 M)))
           (pivotGL (· ∈ P) (of fun i j ↦
             (p : 𝕎 M) ^ (l i - l j).toNat * WittVector.teichmuller p (c i j)))) •
