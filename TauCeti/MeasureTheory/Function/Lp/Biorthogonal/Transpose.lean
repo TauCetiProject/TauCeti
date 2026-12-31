@@ -18,7 +18,8 @@ Let `p, q` and `r, s` be two pairs of Hölder conjugate exponents. The coordinat
 (`TauCeti.finiteCoordinateOperator`) has a transpose under the integral pairings of Bochner spaces:
 the coordinate operator `G ↦ ∑ i, conj (b i) ⊗ ∫ a i G` from `Lˢ(ν; X⋆)` to `L^q(μ; X⋆)`, in which
 the conjugated tests and the conjugated coordinates have exchanged their roles
-(`TauCeti.bochnerDualMap_finiteCoordinateOperator`). Hence the two operators have the same norm
+(`TauCeti.bochnerDualMap_finiteCoordinateOperator`). Hence the two operators have the same norm, if
+`μ` is semifinite in the case `p = 1` and `ν` is semifinite in the case `r = ∞`
 (`TauCeti.norm_finiteCoordinateOperator_eq_of_ae_eq_conj`). The families `a` and `b` are arbitrary;
 they need not be biorthogonal.
 
@@ -66,9 +67,12 @@ theorem bochnerDualMap_finiteCoordinateOperator (ha : ∀ i, a' i =ᵐ[ν] fun �
 /-- **Coordinate operators in duality have equal norms.** The coordinate operator from `Lˢ(ν; X⋆)`
 to `L^q(μ; X⋆)` with coordinates `conj b` and tests `conj a` has the norm of the coordinate operator
 from `Lᵖ(μ; X)` to `Lʳ(ν; X)` with coordinates `a` and tests `b`. If `p = 1`, the measure `μ` is
-assumed σ-finite, and if `r = ∞`, the measure `ν` is assumed σ-finite. -/
-theorem norm_finiteCoordinateOperator_eq_of_ae_eq_conj (hμ : p ≠ 1 ∨ SigmaFinite μ)
-    (hν : r ≠ ∞ ∨ SigmaFinite ν) (ha : ∀ i, a' i =ᵐ[ν] fun ω ↦ conj (a i ω))
+assumed semifinite, and if `r = ∞`, the measure `ν` is assumed semifinite: every measurable set of
+nonzero measure contains a measurable subset of finite nonzero measure. -/
+theorem norm_finiteCoordinateOperator_eq_of_ae_eq_conj
+    (hμ : p ≠ 1 ∨ ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ t ⊆ s, MeasurableSet t ∧ μ t ≠ 0 ∧ μ t < ∞)
+    (hν : r ≠ ∞ ∨ ∀ s, MeasurableSet s → ν s ≠ 0 → ∃ t ⊆ s, MeasurableSet t ∧ ν t ≠ 0 ∧ ν t < ∞)
+    (ha : ∀ i, a' i =ᵐ[ν] fun ω ↦ conj (a i ω))
     (hb : ∀ i, b' i =ᵐ[μ] fun ω ↦ conj (b i ω)) :
     ‖(finiteCoordinateOperator b' a' : Lp (StrongDual 𝕜 X) s ν →L[𝕜] Lp (StrongDual 𝕜 X) q μ)‖ =
       ‖(finiteCoordinateOperator a b : Lp X p μ →L[𝕜] Lp X r ν)‖ :=

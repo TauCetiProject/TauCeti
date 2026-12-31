@@ -11,9 +11,9 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 /-!
 # Lower bounds for norms in `Lᵖ`
 
-On a finite measure space a function whose norm is almost everywhere at least `c` has `Lᵖ` norm at
-least `μ(Ω)^{1/p} c` (`MeasureTheory.Lp.le_norm_of_ae_le_norm`). This is the counterpart of
-Mathlib's upper bound `MeasureTheory.Lp.norm_le_of_ae_bound`.
+Let `μ` be a nonzero finite measure and `p ≠ 0`. A function whose norm is almost everywhere at least
+`c` has `Lᵖ` norm at least `μ(Ω)^{1/p} c` (`MeasureTheory.Lp.le_norm_of_ae_le_norm`). This is the
+counterpart of Mathlib's upper bound `MeasureTheory.Lp.norm_le_of_ae_bound`.
 -/
 
 public section
@@ -31,9 +31,9 @@ theorem le_norm_of_ae_le_norm [IsFiniteMeasure μ] [NeZero μ] (hp : p ≠ 0) {f
     (hc : ∀ᵐ ω ∂μ, c ≤ ‖f ω‖) : measureUnivNNReal μ ^ p.toReal⁻¹ * c ≤ ‖f‖ := by
   have hle := TauCeti.mul_rpow_le_eLpNorm_of_ae_le hp .univ (NeZero.ne (μ Set.univ))
     (hc.mono fun ω hω _ ↦ (ENNReal.ofReal_le_ofReal hω).trans_eq (ofReal_norm (f ω)))
-  have hreal := ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) hle
-  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal', ← ENNReal.toReal_rpow, one_div,
-    ← coe_measureUnivNNReal, ENNReal.coe_toReal, ← Lp.norm_def, mul_comm] at hreal
-  exact (mul_le_mul_of_nonneg_left (le_max_left c 0) (by positivity)).trans hreal
+  have hμ : ENNReal.ofReal (measureUnivNNReal μ ^ p.toReal⁻¹) = μ Set.univ ^ (1 / p.toReal) := by
+    simp [← ENNReal.ofReal_rpow_of_nonneg]
+  rwa [Lp.norm_def, ← ENNReal.ofReal_le_iff_le_toReal (Lp.eLpNorm_ne_top f), mul_comm,
+    ENNReal.ofReal_mul' (by positivity), hμ]
 
 end MeasureTheory.Lp
