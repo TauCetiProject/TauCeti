@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.SchurMultiplie
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 public import TauCeti.Analysis.VonNeumannAlgebra.Group.GNS
 public import TauCeti.Analysis.VonNeumannAlgebra.HaagerupProperty
+public import TauCeti.GroupTheory.PositiveDefinite.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.PositiveDefinite
 
 /-!
@@ -17,10 +18,10 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.PositiveDefinite
 A positive-definite function `φ` on a discrete group `Γ` defines a **Fourier multiplier** on the
 group von Neumann algebra `L(Γ)`: the normal completely positive map multiplying Fourier
 coefficients by `φ`, so that `u_g ↦ φ(g) u_g` on the left regular unitaries. On `B(ℓ²(Γ))` it is
-the Schur multiplier by the kernel `(g, h) ↦ φ (g * h⁻¹)`, which is the Gram kernel of the vectors
-`ξ_h = π(h⁻¹) ξ` of the GNS representation of `φ`. Hence it is completely positive and normal, and
-it preserves `L(Γ)` because it preserves the Toeplitz form `⟪δ_g, x δ_h⟫ = x̂(g * h⁻¹)` of the
-matrix entries of elements of `L(Γ)`.
+the Schur multiplier by the kernel `(g, h) ↦ φ (g * h⁻¹)`. This is the Gram kernel of the vectors
+`ξ_{h⁻¹}`, where `ξ_g = π(g) ξ` are the GNS vectors of `φ`. Hence it is completely positive and
+normal, and it preserves `L(Γ)` because it preserves the Toeplitz form
+`⟪δ_g, x δ_h⟫ = x̂(g * h⁻¹)` of the matrix entries of elements of `L(Γ)`.
 
 On the GNS space `L²(L(Γ), τ)` of the canonical trace, a Fourier multiplier acts diagonally in the
 canonical Hilbert basis `[u_g]`, with entries `φ(g)`. In particular, its `L²` implementer is
@@ -57,7 +58,7 @@ namespace TauCeti
 
 variable {Γ : Type*} [Group Γ] {φ : Γ → ℂ} (hφ : (Matrix.of fun g h : Γ ↦ φ (g⁻¹ * h)).PosSemidef)
 
-/-- The GNS vectors `ξ_{g⁻¹}` of a positive-definite function all have the same norm. -/
+/-- The norms of the GNS vectors `ξ_{g⁻¹}` of a positive-definite function are bounded above. -/
 private theorem bddAbove_norm_gnsVector_inv :
     BddAbove (Set.range fun g : Γ ↦ ‖hφ.gnsVector g⁻¹‖) := by
   refine ⟨‖hφ.gnsVector 1‖, ?_⟩
@@ -101,20 +102,20 @@ def groupVonNeumannFourierMultiplier :
     (groupVonNeumannAlgebra Γ).toStarSubalgebra →CP (groupVonNeumannAlgebra Γ).toStarSubalgebra :=
   ((fourierSchurMultiplier hφ).comp
       (CompletelyPositiveMap.ofClass
-        (groupVonNeumannAlgebra Γ).toStarSubalgebra.subtype)).codRestrict
+        (groupVonNeumannAlgebra Γ).toStarSubalgebra.subtype)).codRestrictOfInjective
     (groupVonNeumannAlgebra Γ).toStarSubalgebra.subtype.toNonUnitalStarAlgHom
     (fun _ _ ↦ Subtype.ext)
     { toFun x := ⟨fourierSchurMultiplier hφ x, fourierSchurMultiplier_mem hφ x⟩
       map_add' x y := Subtype.ext (map_add (fourierSchurMultiplier hφ) x.val y.val)
       map_smul' c x := Subtype.ext (map_smul (fourierSchurMultiplier hφ) c x.val) }
-    fun x ↦ by rw [CompletelyPositiveMap.comp_apply]; rfl
+    fun x ↦ by simp
 
 private theorem coe_groupVonNeumannFourierMultiplier_apply
     (x : (groupVonNeumannAlgebra Γ).toStarSubalgebra) :
     (groupVonNeumannFourierMultiplier hφ x :
         Lp ℂ 2 (Measure.count : Measure Γ) →L[ℂ] Lp ℂ 2 (Measure.count : Measure Γ)) =
       fourierSchurMultiplier hφ x :=
-  congrArg Subtype.val (CompletelyPositiveMap.codRestrict_apply _ _ _ _ _ x)
+  congrArg Subtype.val (CompletelyPositiveMap.codRestrictOfInjective_apply _ _ _ _ _ x)
 
 /-- The Fourier multiplier of `φ` multiplies the Fourier coefficients by `φ`. -/
 @[simp]
@@ -146,6 +147,7 @@ theorem eq_groupVonNeumannFourierMultiplier_iff
   rw [h, groupVonNeumannCoeff_groupVonNeumannFourierMultiplier]
 
 /-- The Fourier multiplier of `φ` sends the left regular unitary `u_g` to `φ(g) u_g`. -/
+@[simp]
 theorem groupVonNeumannFourierMultiplier_leftRegular (g : Γ) :
     groupVonNeumannFourierMultiplier hφ ⟨_, leftRegular_mem_groupVonNeumannAlgebra g⟩ =
       φ g • (⟨_, leftRegular_mem_groupVonNeumannAlgebra g⟩ :
@@ -156,14 +158,15 @@ theorem groupVonNeumannFourierMultiplier_leftRegular (g : Γ) :
   · simp [groupVonNeumannCoeff_smul, groupVonNeumannCoeff_leftRegular_of_ne hkg]
 
 /-- The Fourier multiplier of `φ` sends the unit to `φ(1) • 1`. -/
+@[simp]
 theorem groupVonNeumannFourierMultiplier_one :
     groupVonNeumannFourierMultiplier hφ 1 = φ 1 • 1 := by
-  refine ((eq_groupVonNeumannFourierMultiplier_iff hφ).2 fun k ↦ ?_).symm
-  rcases eq_or_ne k 1 with rfl | hk
-  · simp [groupVonNeumannCoeff_smul, groupVonNeumannCoeff_one_one]
-  · simp [groupVonNeumannCoeff_smul, groupVonNeumannCoeff_one_of_ne hk]
+  have h1 : (⟨_, leftRegular_mem_groupVonNeumannAlgebra 1⟩ :
+      (groupVonNeumannAlgebra Γ).toStarSubalgebra) = 1 := Subtype.ext (map_one _)
+  simpa only [h1] using groupVonNeumannFourierMultiplier_leftRegular hφ 1
 
 /-- The canonical trace of a Fourier multiplier is scaled by `φ(1)`: `τ(m_φ x) = φ(1) τ(x)`. -/
+@[simp]
 theorem groupVonNeumannTrace_groupVonNeumannFourierMultiplier
     (x : (groupVonNeumannAlgebra Γ).toStarSubalgebra) :
     groupVonNeumannTrace Γ (groupVonNeumannFourierMultiplier hφ x) =
@@ -199,8 +202,7 @@ theorem toGNS_groupVonNeumannFourierMultiplier (x : (groupVonNeumannAlgebra Γ).
   refine (groupVonNeumannGNSHilbertBasis Γ).repr.injective (lp.ext (funext fun g ↦ ?_))
   rw [HilbertBasis.repr_diagonal, groupVonNeumannGNSHilbertBasis_repr_toGNS,
     groupVonNeumannGNSHilbertBasis_repr_toGNS,
-    groupVonNeumannCoeff_groupVonNeumannFourierMultiplier]
-  rfl
+    groupVonNeumannCoeff_groupVonNeumannFourierMultiplier, lp.coe_mk]
 
 /-- The `L²` implementer of the Fourier multiplier of `φ` is the diagonal operator with entries `φ`
 in the canonical Hilbert basis of `L²(L(Γ), τ)`. -/
@@ -219,8 +221,8 @@ theorem isCompactOperator_gnsMap_groupVonNeumannFourierMultiplier_iff :
         (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap
         (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap) ↔
       Tendsto φ cofinite (𝓝 0) := by
-  rw [gnsMap_groupVonNeumannFourierMultiplier, HilbertBasis.isCompactOperator_diagonal_iff]
-  rfl
+  rw [gnsMap_groupVonNeumannFourierMultiplier, HilbertBasis.isCompactOperator_diagonal_iff,
+    lp.coe_mk]
 
 variable {hφ}
 
@@ -248,7 +250,10 @@ theorem isHaagerupApproximant_groupVonNeumannFourierMultiplier (hφ1 : φ 1 ≤ 
       (groupVonNeumannFourierMultiplier hφ) where
   normal _ hω := isNormalFunctional_comp_groupVonNeumannFourierMultiplier hφ hω
   map_one_le := groupVonNeumannFourierMultiplier_one_le hφ1
-  apply_le _ ha := by simpa using groupVonNeumannTrace_groupVonNeumannFourierMultiplier_le hφ1 ha
+  apply_le _ ha := by
+    simpa only [PositiveTracialFunctional.toPositiveLinearMap_apply,
+      groupVonNeumannPositiveTracialFunctional_apply]
+      using groupVonNeumannTrace_groupVonNeumannFourierMultiplier_le hφ1 ha
   compact := (isCompactOperator_gnsMap_groupVonNeumannFourierMultiplier_iff hφ).2 hφ0
 
 end TauCeti

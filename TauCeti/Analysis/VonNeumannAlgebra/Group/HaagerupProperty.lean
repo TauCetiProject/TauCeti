@@ -117,10 +117,8 @@ theorem hasHaagerupProperty_of_groupVonNeumannAlgebra
     simp [u, ContRepresentation.toMonoidHom_apply]
 
 /-- **Fourier multipliers transfer the Haagerup property.** If `Γ` has the Haagerup property, then
-`L(Γ)` has the Haagerup property with respect to the canonical trace: the Fourier multipliers of a
-net of normalized positive-definite functions vanishing at infinity and converging pointwise to `1`
-are Haagerup approximants converging to the identity on `L²(L(Γ), τ)`. No countability hypothesis
-is needed. -/
+`L(Γ)` has the Haagerup property with respect to the canonical trace. No countability hypothesis is
+needed. -/
 theorem hasHaagerupProperty_groupVonNeumannAlgebra (h : HasHaagerupProperty Γ) :
     (groupVonNeumannAlgebra Γ).HasHaagerupProperty
       (groupVonNeumannPositiveTracialFunctional Γ) := by
@@ -154,8 +152,8 @@ theorem hasHaagerupProperty_groupVonNeumannAlgebra_iff :
       HasHaagerupProperty Γ :=
   ⟨hasHaagerupProperty_of_groupVonNeumannAlgebra, hasHaagerupProperty_groupVonNeumannAlgebra⟩
 
-/-- The von Neumann algebra of a free group has the Haagerup property, by Haagerup's theorem and
-Fourier multipliers. -/
+/-- The von Neumann algebra of a free group has the Haagerup property with respect to the
+canonical trace. -/
 theorem hasHaagerupProperty_groupVonNeumannAlgebra_freeGroup (ι : Type*)
     [MeasurableSpace (FreeGroup ι)] [MeasurableMul (FreeGroup ι)]
     [MeasurableSingletonClass (FreeGroup ι)] :

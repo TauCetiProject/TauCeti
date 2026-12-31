@@ -70,16 +70,15 @@ theorem gnsMap_apply_toGNS (φ : A →CP B) (f : A →ₚ[ℂ] ℂ) (g : B →�
   LinearMap.extendOfNorm_eq f.denseRange_toGNS
     ⟨1, fun a ↦ by simpa using φ.norm_toGNS_map_le f g hφ hfg a⟩ a
 
-/-- Every continuous linear map with the prescribed values on algebra classes is the GNS
-implementer: such a map bounds `a ↦ φ a` on GNS classes, so no subunitality is needed. -/
+/-- A continuous linear map sending the class of each `a` to the class of `φ a` is the GNS
+implementer of `φ`; `φ` need not be subunital. -/
 theorem eq_gnsMap_of_apply_toGNS (φ : A →CP B) (f : A →ₚ[ℂ] ℂ) (g : B →ₚ[ℂ] ℂ)
     {T : f.GNS →L[ℂ] g.GNS} (hT : ∀ a, T (f.toGNS a) = g.toGNS (φ a)) :
     T = φ.gnsMap f g := by
   symm
-  refine LinearMap.extendOfNorm_unique f.denseRange_toGNS ‖T‖ (fun a ↦ ?_) T (by ext a; exact hT a)
-  change ‖g.toGNS (φ a)‖ ≤ ‖T‖ * ‖f.toGNS a‖
-  rw [← hT a]
-  exact T.le_opNorm _
+  have hbound (a : A) : ‖g.toGNS (φ a)‖ ≤ ‖T‖ * ‖f.toGNS a‖ := hT a ▸ T.le_opNorm _
+  exact LinearMap.extendOfNorm_unique f.denseRange_toGNS ‖T‖ (fun a ↦ by simpa using hbound a) T
+    (by ext a; exact hT a)
 
 /-- The GNS implementer of a subunital map dominated by the source functional is a contraction. -/
 theorem norm_gnsMap_le_one (φ : A →CP B) (f : A →ₚ[ℂ] ℂ) (g : B →ₚ[ℂ] ℂ)

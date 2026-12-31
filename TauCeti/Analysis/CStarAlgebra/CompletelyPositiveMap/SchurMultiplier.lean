@@ -100,6 +100,7 @@ theorem schurMultiplier_apply (x : H →L[ℂ] H) :
 
 /-- **Matrix entries of a Schur multiplier**: the Schur multiplier multiplies the `(i, j)` entry
 of an operator by the Gram kernel `⟪η i, η j⟫`. -/
+@[simp]
 theorem inner_schurMultiplier_apply (x : H →L[ℂ] H) (i j : ι) :
     ⟪e i, e.schurMultiplier η hη x (e j)⟫_ℂ = ⟪η i, η j⟫_ℂ * ⟪e i, x (e j)⟫_ℂ := by
   rw [schurMultiplier_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,

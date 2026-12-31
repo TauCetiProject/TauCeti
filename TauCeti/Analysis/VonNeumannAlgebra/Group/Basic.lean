@@ -432,11 +432,12 @@ theorem inner_countHilbertBasis_apply_eq_groupVonNeumannCoeff (hx : x ∈ groupV
     Measure.rightRegular_countHilbertBasis, groupVonNeumannCoeff_def]
 
 /-- A bounded operator on `L²(Γ)` whose matrix entries `⟪δ_g, x δ_h⟫` depend only on the quotient
-`g * h⁻¹` commutes with right translations, so it lies in `groupVonNeumannAlgebra Γ`. -/
+`g * h⁻¹` lies in `groupVonNeumannAlgebra Γ`. -/
 theorem mem_groupVonNeumannAlgebra_of_inner_countHilbertBasis_apply {f : Γ → ℂ}
     (hx : ∀ g h : Γ, ⟪L2.countHilbertBasis ℂ Γ g, x (L2.countHilbertBasis ℂ Γ h)⟫_ℂ =
       f (g * h⁻¹)) :
     x ∈ groupVonNeumannAlgebra Γ := by
+  -- It suffices that `x` commutes with right translations.
   rw [← commutant_rightGroupVonNeumannAlgebra,
     mem_commutant_rightGroupVonNeumannAlgebra_iff_rightRegular]
   intro s
