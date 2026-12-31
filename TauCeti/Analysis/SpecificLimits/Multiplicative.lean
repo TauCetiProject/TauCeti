@@ -13,8 +13,12 @@ public import Mathlib.Topology.Instances.NNReal.Lemmas
 
 A function turning addition of nonnegative times into multiplication is determined by its
 first-order behavior at zero. This is useful for generating functions of convolution semigroups.
-The argument subdivides each time into equal pieces and uses Mathlib's exponential limit
-`Real.tendsto_one_add_pow_exp_of_tendsto`.
+The proof of `TauCeti.eq_exp_mul_of_add_eq_mul_of_tendsto_div` subdivides each time into
+equal pieces and uses Mathlib's exponential limit `Real.tendsto_one_add_pow_exp_of_tendsto`.
+
+For a two-state semigroup with row sums one, `TauCeti.twoState_transition_of_tendsto_div`
+determines the off-diagonal entries from their right-hand slopes at zero when the slopes
+have nonzero sum. This identifies the transition probabilities of two-state Markov chains.
 -/
 
 public section

@@ -265,10 +265,10 @@ theorem _root_.ProbabilityTheory.iIndepFun.measureReal_inter_twoStateProcess_add
 
 /-! ## Short-time transition probabilities -/
 
-/-- The probability of an odd count by `t` is at most the probability that the first wait
-ends by `t`. Multiplying this upper bound by the probability that the second wait exceeds
-`t` gives a lower bound, since the waits are independent and the two conditions imply
-exactly one arrival by `t` on nonexplosive paths. -/
+/-- The probability of being in state one at time `t` lies between
+`(1 - exp (-(ρ 0 * t))) * exp (-(ρ 1 * t))` and `1 - exp (-(ρ 0 * t))`.
+The upper bound is the probability that the first wait ends by `t`. The lower bound
+multiplies this probability by the probability that the second wait exceeds `t`. -/
 theorem _root_.ProbabilityTheory.iIndepFun.measureReal_twoStateProcess_one_mem_Icc
     (hindep : iIndepFun T P)
     (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure (ρ n)) P) (t : ℝ≥0) :
@@ -287,6 +287,8 @@ theorem _root_.ProbabilityTheory.iIndepFun.measureReal_twoStateProcess_one_mem_I
       h.trans ((measureReal_Ioi_expMeasure (pos_of_hasLaw_expMeasure (hlaw 1)) t).trans
         (ite_eq_left t.coe_nonneg))
   rw [← h₀, ← h₁]
+  -- The first two waits are independent. On nonexplosive paths, the two conditions
+  -- together imply exactly one arrival by t.
   constructor
   · simp only [measureReal_def, ← ENNReal.toReal_mul,
       ← (hindep.indepFun (show (0 : ℕ) ≠ 1 by decide)).measure_inter_preimage_eq_mul
