@@ -8,7 +8,7 @@ module
 public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.LocalLimit.Stable
 public import Mathlib.RingTheory.Binomial
-import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose
+import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose.Basic
 import TauCeti.RingTheory.Binomial
 
 /-!
