@@ -29,7 +29,8 @@ have the same image under the Kummer map `B(k) → H¹(k, A[φ])`.
 For `φ = [n]`, with `n` invertible in `k`, this shows that `P - Q` is divisible by `n` in `A(k)`.
 Hence `κ_A` is injective if zero is the only element of `A(k)` divisible by every `n` invertible in
 `k`, for instance if `k` has characteristic zero and `A(k)` is finitely generated. By naturality of
-the section map, `κ_X` is then injective for every `X` with a monomorphism to `A`.
+the section map, `κ_X` is then injective for every `X` with a universally injective morphism to `A`,
+for instance a monomorphism.
 
 ## Main definitions
 
@@ -44,8 +45,8 @@ the section map, `κ_X` is then injective for every `X` with a monomorphism to `
 * `AbelianVariety.exists_nsmul_eq_sub_of_sectionClass_eq`: they differ by an element of `n A(k)`,
   for every `n` invertible in `k`.
 * `AbelianVariety.sectionClass_injective`: injectivity of the section map.
-* `AbelianVariety.eq_of_sectionClass_eq_of_mono`: injectivity of the section map of a scheme with a
-  monomorphism to an abelian variety.
+* `AbelianVariety.eq_of_sectionClass_eq_of_universallyInjective`: injectivity of the section map of
+  a scheme with a universally injective morphism to an abelian variety.
 
 ## References
 
@@ -159,17 +160,18 @@ theorem sectionClass_injective_of_divisibleSubgroup_eq_bot [CharZero k]
   sub_eq_zero.1 <| (AddSubgroup.eq_bot_iff_forall _).1 hA _ <|
     sub_mem_divisibleSubgroup_of_sectionClass_eq hx hy h
 
-/-- **Injectivity of the section map for subschemes of abelian varieties.** Let `X` be a
-quasi-compact, quasi-separated and geometrically connected scheme over `k` with a monomorphism, for
-instance an immersion, to an abelian variety `A` over `k`. If zero is the only element of `A(k)`
-which is divisible by every integer `n` invertible in `k`, then rational points of `X` with the same
-class of Galois sections are equal. -/
-theorem eq_of_sectionClass_eq_of_mono {X : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X]
-    {p : X ⟶ Spec (.of k)} [ConnectedSpace ↥(Limits.pullback p (Spec.algebraMap k K))]
+/-- **Injectivity of the section map for schemes over abelian varieties.** Let `X` be a
+quasi-compact, quasi-separated and geometrically connected scheme over `k` with a universally
+injective morphism, for instance an immersion, to an abelian variety `A` over `k`. If zero is the
+only element of `A(k)` which is divisible by every integer `n` invertible in `k`, then rational
+points of `X` with the same class of Galois sections are equal. -/
+theorem eq_of_sectionClass_eq_of_universallyInjective {X : Scheme.{u}} [CompactSpace X]
+    [QuasiSeparatedSpace X] {p : X ⟶ Spec (.of k)}
+    [ConnectedSpace ↥(Limits.pullback p (Spec.algebraMap k K))]
     {w : Spec (.of Ω) ⟶ Limits.pullback p (Spec.algebraMap k K)} {w' : Spec (.of Ω) ⟶ X}
     {z : Spec (.of Ω) ⟶ Spec (.of k)}
     (hw : w ≫ Limits.pullback.fst p (Spec.algebraMap k K) = w') (hz : w' ≫ p = z)
-    (f : X ⟶ A.toScheme) [Mono f] (hf : f ≫ A.toOver.hom = p)
+    (f : X ⟶ A.toScheme) [UniversallyInjective f] (hf : f ≫ A.toOver.hom = p)
     (hA : ∀ P : A.Points k, (∀ n : ℕ, (n : k) ≠ 0 → ∃ Q, n • Q = P) → P = 0)
     {a b : Spec (.of k) ⟶ X} {ha : a ≫ p = 𝟙 _} {hb : b ≫ p = 𝟙 _}
     (h : FiniteEtaleScheme.sectionClass p hw hz a ha =
@@ -187,6 +189,8 @@ theorem eq_of_sectionClass_eq_of_mono {X : Scheme.{u}} [CompactSpace X] [QuasiSe
   rw [FiniteEtaleScheme.SectionClasses.map_sectionClass,
     FiniteEtaleScheme.SectionClasses.map_sectionClass] at h'
   have hP : P a ha = P b hb := sectionClass_injective (x := x₀) rfl rfl hA h'
-  exact (cancel_mono f).1 congr(($hP).toMul.left)
+  -- A universally injective morphism is injective on field-valued points.
+  have hinj := (tfae_universallyInjective f).out 1 2
+  exact hinj.1 ‹_› k congr(($hP).toMul.left)
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

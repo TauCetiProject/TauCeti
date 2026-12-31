@@ -63,7 +63,7 @@ theorem eq_of_sectionClass_eq_of_genus_pos (hg : 0 < X.genus k)
   -- The Abel–Jacobi morphism with base point `a` is a closed immersion.
   have : IsClosedImmersion (abelJacobi (X ↘ Spec (.of k)) ha hPic).left :=
     (isClosedImmersion_abelJacobi_iff ha hPic).2 hg
-  exact AbelianVariety.eq_of_sectionClass_eq_of_mono hx hy
+  exact AbelianVariety.eq_of_sectionClass_eq_of_universallyInjective hx hy
     (abelJacobi (X ↘ Spec (.of k)) ha hPic).left (Over.w _) hJ h
 
 end TauCeti.AlgebraicGeometry
