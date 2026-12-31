@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.HittingTime.Progressive
+import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.MeasureTheory.Integral.Bochner.ExceptionalSet
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.Progressive
@@ -44,6 +45,10 @@ for every right-continuous filtration, which need not be complete.
   a process.
 * `MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`: the bound on the supremum of the process
   stopped when its norm reaches a level.
+* `MeasureTheory.exists_measure_exists_lt_norm_le`: the running supremum of the norm of a process
+  with almost surely càdlàg paths is bounded in probability.
+* `MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_of_lt`: the first passage above a
+  level of an adapted right-continuous process.
 * `MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`: the first passage above a level
   of an adapted right-continuous process with bounded jumps.
 * `MeasureTheory.StronglyAdapted.exists_isStoppingTime_sq_norm_le`: an integrable bound on the
@@ -93,7 +98,59 @@ theorem biSup_eNorm_stoppedProcess_leastGE_le [SeminormedAddGroup E] (X : ι →
     exact le_add_self
 
 variable [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
-  {P : Measure Ω} [ℱ.IsRightContinuous]
+  {P : Measure Ω}
+
+/-- **The running supremum of a càdlàg process is bounded in probability.** For a finite measure and
+a process with almost surely càdlàg paths, the probability that the norm exceeds a level `K` by time
+`T` is as small as wanted for `K` large. -/
+theorem exists_measure_exists_lt_norm_le [SecondCountableTopology ι] [IsFiniteMeasure P]
+    [SeminormedAddCommGroup E] {X : ι → Ω → E} (hX : ∀ t, AEStronglyMeasurable (X t) P)
+    (hcad : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (T : ι) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∃ K : ℝ, 0 ≤ K ∧ P {ω | ∃ t ≤ T, K < ‖X t ω‖} ≤ ε := by
+  have hmeas : AEMeasurable (fun ω ↦ ⨆ t ≤ T, ‖X t ω‖ₑ) P :=
+    aemeasurable_iSup_le (fun t _ ↦ (hX t).eNorm) <| hcad.mono fun ω hω t _ ↦
+      (hω.isRightContinuous t).eNorm
+  -- the events that the supremum exceeds `n` decrease to a null set
+  have hlim := tendsto_measure_iInter_atTop (μ := P)
+    (s := fun n : ℕ ↦ {ω | (n : ℝ≥0∞) < ⨆ t ≤ T, ‖X t ω‖ₑ})
+    (fun n ↦ nullMeasurableSet_lt aemeasurable_const hmeas)
+    (fun _ _ hmn ↦ ofPred_subset_ofPred.2 fun _ ↦ (Nat.cast_le.2 hmn).trans_lt)
+    ⟨0, measure_ne_top _ _⟩
+  have hnull : P (⋂ n : ℕ, {ω | (n : ℝ≥0∞) < ⨆ t ≤ T, ‖X t ω‖ₑ}) = 0 := by
+    refine measure_eq_zero_iff_ae_notMem.2 (hcad.mono fun ω hω h ↦ ?_)
+    obtain ⟨M, hM⟩ := (isBounded_image_of_isCadlag_of_isCompact hω
+      (isCompact_Icc (a := ⊥) (b := T))).exists_norm_le
+    obtain ⟨n, hn⟩ := exists_nat_ge M
+    refine (mem_ofPred.1 (mem_iInter.1 h n)).not_ge (iSup₂_le fun t ht ↦ ?_)
+    rw [← ofReal_norm, ← ENNReal.ofReal_natCast]
+    exact ENNReal.ofReal_le_ofReal ((hM _ (mem_image_of_mem _ ⟨bot_le, ht⟩)).trans hn)
+  rw [hnull] at hlim
+  obtain ⟨n, hn⟩ := (hlim.eventually_le_const hε).exists
+  refine ⟨n, n.cast_nonneg, (measure_mono (ofPred_subset_ofPred.2 ?_)).trans hn⟩
+  rintro ω ⟨t, ht, hnt⟩
+  refine lt_of_lt_of_le ?_ (le_iSup₂ (f := fun t (_ : t ≤ T) ↦ ‖X t ω‖ₑ) t ht)
+  rw [← ofReal_norm, ← ENNReal.ofReal_natCast]
+  exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg n.cast_nonneg).2 hnt
+
+variable [ℱ.IsRightContinuous]
+
+/-- **The first passage above a level.** For an adapted process `V` with right-continuous paths and
+a right-continuous filtration, there is a stopping time `ρ` before which `‖V‖ ≤ a`, and which can
+only occur by a time `t` if `‖V‖` reaches `a` by time `t`. -/
+theorem StronglyAdapted.exists_isStoppingTime_norm_le_of_lt [SecondCountableTopology ι]
+    [SeminormedAddGroup E] {V : ι → Ω → E} (hV : StronglyAdapted ℱ V)
+    (hVc : ∀ ω, IsRightContinuous (V · ω)) (a : ℝ) :
+    ∃ ρ : Ω → WithTop ι, IsStoppingTime ℱ ρ ∧
+      (∀ ω (t : ι), ρ ω ≤ t → ∃ s ≤ t, a ≤ ‖V s ω‖) ∧ ∀ ω (t : ι), t < ρ ω → ‖V t ω‖ ≤ a := by
+  have hVnc (ω : Ω) : IsRightContinuous fun t ↦ ‖V t ω‖ := fun t ↦ (hVc ω t).norm
+  refine ⟨fun ω ↦ Function.hittingAfter (fun t ↦ ‖V t ω‖) (Ioi a) ⊥,
+    Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
+      (fun t ↦ (continuous_norm.comp_stronglyMeasurable (hV t)).measurable) hVnc isOpen_Ioi ⊥,
+    fun ω t hω ↦ ?_, fun ω t ht ↦ not_lt.1 (Function.notMem_of_lt_hittingAfter bot_le ht)⟩
+  obtain ⟨u, hu, -, hmem⟩ := (hVnc ω).exists_hittingAfter_eq_and_mem_closure
+    (ne_top_of_le_ne_top WithTop.coe_ne_top hω)
+  rw [closure_Ioi] at hmem
+  exact ⟨u, WithTop.coe_le_coe.1 (hu.symm.trans_le hω), hmem⟩
 
 /-- **The first passage above a level of a process with bounded jumps.** Let `V` be an adapted
 process with right-continuous paths, for a right-continuous filtration. Suppose that almost surely
@@ -110,24 +167,15 @@ theorem StronglyAdapted.exists_isStoppingTime_norm_le_add [SecondCountableTopolo
     ∃ ρ : Ω → WithTop ι, IsStoppingTime ℱ ρ ∧ (∀ ω, ρ ω ≤ T → ∃ t ≤ T, a ≤ ‖V t ω‖) ∧
       (∀ ω (t : ι), t < ρ ω → ‖V t ω‖ ≤ a) ∧
         ∀ᵐ ω ∂P, ∀ t ≤ T, (t : WithTop ι) ≤ ρ ω → ‖V t ω‖ ≤ a + c := by
-  have hVnc (ω : Ω) : IsRightContinuous fun t ↦ ‖V t ω‖ := fun t ↦ (hVc ω t).norm
-  have hlt (ω : Ω) (t : ι) (ht : t < Function.hittingAfter (fun t ↦ ‖V t ω‖) (Ioi a) ⊥) :
-      ‖V t ω‖ ≤ a := not_lt.1 (Function.notMem_of_lt_hittingAfter bot_le ht)
-  refine ⟨fun ω ↦ Function.hittingAfter (fun t ↦ ‖V t ω‖) (Ioi a) ⊥,
-    Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
-      (fun t ↦ (continuous_norm.comp_stronglyMeasurable (hV t)).measurable) hVnc isOpen_Ioi ⊥,
-    fun ω hω ↦ ?_, hlt, ?_⟩
-  · obtain ⟨u, hu, -, hmem⟩ := (hVnc ω).exists_hittingAfter_eq_and_mem_closure
-      (ne_top_of_le_ne_top WithTop.coe_ne_top hω)
-    rw [closure_Ioi] at hmem
-    exact ⟨u, WithTop.coe_le_coe.1 (hu.symm.trans_le hω), hmem⟩
-  · filter_upwards [hbot, hV', hjump] with ω hbot hV' hjump t htT ht
-    rcases eq_bot_or_bot_lt t with rfl | hpos
-    · exact hbot
-    have : Nonempty (Iio t) := ⟨⟨⊥, hpos⟩⟩
-    have hleft : ‖V' t ω‖ ≤ a := le_of_tendsto' (hV' t ⟨hpos, htT⟩).norm fun x ↦
-      hlt ω x ((WithTop.coe_lt_coe.2 x.property).trans_le ht)
-    exact (norm_le_norm_add_norm_sub' _ _).trans (add_le_add hleft (hjump t ⟨hpos, htT⟩))
+  obtain ⟨ρ, hρ, hreach, hlt⟩ := hV.exists_isStoppingTime_norm_le_of_lt hVc a
+  refine ⟨ρ, hρ, fun ω hω ↦ hreach ω T hω, hlt, ?_⟩
+  filter_upwards [hbot, hV', hjump] with ω hbot hV' hjump t htT ht
+  rcases eq_bot_or_bot_lt t with rfl | hpos
+  · exact hbot
+  have : Nonempty (Iio t) := ⟨⟨⊥, hpos⟩⟩
+  have hleft : ‖V' t ω‖ ≤ a := le_of_tendsto' (hV' t ⟨hpos, htT⟩).norm fun x ↦
+    hlt ω x ((WithTop.coe_lt_coe.2 x.property).trans_le ht)
+  exact (norm_le_norm_add_norm_sub' _ _).trans (add_le_add hleft (hjump t ⟨hpos, htT⟩))
 
 /-- **An integrable bound on the squared norm of a process with bounded jumps.**
 Let `W` be an adapted process with right-continuous paths vanishing at `⊥`, for a right-continuous

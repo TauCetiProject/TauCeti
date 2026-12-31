@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
+public import TauCeti.Probability.Process.GoodIntegrator.Basic
 public import TauCeti.Probability.StochasticIntegral.Extension.Basic
 import TauCeti.Probability.Process.SimpleProcess.Density
 import TauCeti.Probability.Process.SimpleProcess.MapTime
@@ -19,9 +19,9 @@ sequence of integrands at a time. This file shows that it is uniform in the inte
 that `I` is bounded in probability, uniformly on compacts, on the processes dominated by a fixed
 process of its domain.
 
-As a consequence, `X` is a good integrator in the sense of the Bichteler–Dellacherie theorem: for
-every time `T` and every bound `c`, the elementary integrals at time `T` of the simple processes
-bounded by `c` are bounded in probability. So the elementary integral can be extended, with a
+As a consequence, `X` is a good integrator (`TauCeti.IsGoodIntegrator`): for every time `T`, the
+elementary integrals at time `T` of the simple processes bounded by `1` are bounded in probability,
+and even uniformly on `[⊥, T]`. So the elementary integral can be extended, with a
 dominated convergence theorem, only if its integrator is a good integrator. Nothing else is assumed:
 neither the integrator, nor the filtration, nor the measure is restricted, and the domain of the
 extension may be as small as the definition allows.
@@ -35,10 +35,10 @@ extension may be as small as the definition allows.
 * `TauCeti.IsElementaryIntegralExtension.exists_forall_measure_le_iSup_eNorm_le`: the integrals of
   the processes dominated by a process of the domain are bounded in probability, uniformly on
   compacts.
-* `TauCeti.IsElementaryIntegralExtension.exists_forall_measure_le_iSup_eNorm_integral_le`,
-  `TauCeti.IsElementaryIntegralExtension.isBoundedInProbabilityAlong_integral`: the elementary
-  integrals of the simple processes bounded by `c` are bounded in probability, uniformly on compacts
-  and at each time.
+* `TauCeti.IsElementaryIntegralExtension.exists_forall_measure_le_iSup_eNorm_integral_le`: the
+  elementary integrals of the simple processes bounded by `c` are bounded in probability, uniformly
+  on compacts.
+* `TauCeti.IsElementaryIntegralExtension.isGoodIntegrator`: `X` is a good integrator.
 
 ## References
 
@@ -151,20 +151,15 @@ theorem exists_forall_measure_le_iSup_eNorm_integral_le
   simp only [min_assoc, min_eq_right ht]
 
 /-- **An extension of the elementary integral exists only against good integrators**: if the
-elementary integral against `X` has an extension, then at every time `t` the elementary integrals
-`(V ●[B] X) t` of the simple processes `V` bounded by `c` are bounded in probability, uniformly in
-`V`. -/
-theorem isBoundedInProbabilityAlong_integral (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
-    (c : ℝ) (t : ι) :
-    IsBoundedInProbabilityAlong (fun _ : {V : SimpleProcess E 𝓕 // ∀ s ω, ‖V s ω‖ ≤ c} ↦ P)
-      (fun V ↦ (V.val ●[B] X) t) ⊤ := by
-  refine isBoundedInProbabilityAlong_iff.2 fun ε hε ↦ ?_
-  obtain ⟨C, hC⟩ :=
-    hI.exists_forall_measure_le_iSup_eNorm_integral_le c t (ENNReal.ofReal_pos.2 hε)
-  refine ⟨C + 1, by positivity, eventually_top.2 fun V ↦
-    ENNReal.toReal_le_of_le_ofReal hε.le ((measure_mono fun ω hω ↦ ?_).trans (hC V V.property))⟩
-  refine le_iSup₂_of_le (f := fun s (_ : s ≤ t) ↦ ‖(V.val ●[B] X) s ω‖ₑ) t le_rfl ?_
+elementary integral against `X` for the bilinear map `B` has an extension, then `X` is a good
+integrator for `B`. -/
+theorem isGoodIntegrator (hI : IsElementaryIntegralExtension B X 𝓕 P I S) :
+    IsGoodIntegrator B X 𝓕 P := by
+  refine isGoodIntegrator_iff.2 fun t ε hε ↦ ?_
+  obtain ⟨C, hC⟩ := hI.exists_forall_measure_le_iSup_eNorm_integral_le 1 t hε
+  refine ⟨C, fun V hV ↦ (measure_mono fun ω hω ↦ ?_).trans (hC V hV)⟩
+  refine le_iSup₂_of_le (f := fun s (_ : s ≤ t) ↦ ‖(V ●[B] X) s ω‖ₑ) t le_rfl ?_
   rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm]
-  exact (le_add_of_nonneg_right zero_le_one).trans hω.le
+  exact hω
 
 end TauCeti.IsElementaryIntegralExtension
