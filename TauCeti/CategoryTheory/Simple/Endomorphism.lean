@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Preadditive.Schur
+public import TauCeti.CategoryTheory.ObjectProperty.Retract
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import TauCeti.CategoryTheory.ObjectProperty.Retract
 
 /-!
 # A converse to Schur's lemma when subobjects split
@@ -29,8 +28,9 @@ one-dimensional endomorphism space suffices for simplicity of such an object ove
 ring `k` (`CategoryTheory.simple_of_finrank_end_eq_one`); algebraic closure is not needed.
 
 An object with only trivial idempotent endomorphisms is simple if it is nonzero and its
-monomorphisms split. This also proves preservation of simple objects by fully faithful
-functors from idempotent-complete sources into categories with split monomorphisms.
+monomorphisms split. Separately, a fully faithful functor whose essential image is closed under
+subobjects preserves simple objects; this covers functors from idempotent-complete sources into
+categories with split monomorphisms (`CategoryTheory.Functor.essImage_isClosedUnderSubobjects`).
 
 ## Finite-dimensional representations
 
@@ -83,11 +83,10 @@ section ZeroMorphisms
 variable {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C]
   [HasZeroMorphisms D]
 
-/-- A fully faithful functor from an idempotent-complete category with zero morphisms sends
-simple objects to simple objects if every monomorphism in the target splits. -/
-theorem Functor.simple_obj_of_splitMonoCategory [IsIdempotentComplete C] [SplitMonoCategory D]
-    (F : C ⥤ D) [F.Full] [F.Faithful] (X : C) [Simple X] : Simple (F.obj X) := by
-  let _ := F.essImage.isClosedUnderSubobjects_of_isStableUnderRetracts
+/-- A fully faithful functor between categories with zero morphisms whose essential image is
+closed under subobjects sends simple objects to simple objects. -/
+theorem Functor.simple_obj_of_isClosedUnderSubobjects (F : C ⥤ D) [F.Full] [F.Faithful]
+    [F.essImage.IsClosedUnderSubobjects] (X : C) [Simple X] : Simple (F.obj X) := by
   refine ⟨fun {Y} f _ ↦ ?_⟩
   obtain ⟨Z, ⟨e⟩⟩ := F.essImage.prop_of_mono f (F.obj_mem_essImage X)
   obtain ⟨g, hg⟩ := F.map_surjective (e.hom ≫ f)

@@ -46,6 +46,8 @@ retracts of the objects `P.obj X`.
   monomorphisms split, stability under retracts gives closure under subobjects.
 * `CategoryTheory.Functor.essImage_isStableUnderRetracts`: the essential image of a fully faithful
   functor out of an idempotent-complete category is stable under retracts.
+* `CategoryTheory.Functor.essImage_isClosedUnderSubobjects`: if moreover every monomorphism of the
+  target splits, that essential image is closed under subobjects.
 * `CategoryTheory.Functor.FullyFaithful.isEquivalence_of_retractClosure_eq_top`: a fully faithful
   functor out of an idempotent-complete category is an equivalence if the retract closure of its
   essential image contains every object.
@@ -140,6 +142,13 @@ instance essImage_isStableUnderRetracts {C D : Type*} [Category* C] [Category* D
       simp [h₁]
     · rw [Category.assoc, ← F.map_comp_assoc, ← hri]
       simp
+
+/-- **The essential image of a fully faithful functor out of an idempotent-complete category into a
+category with split monomorphisms is closed under subobjects.** -/
+instance essImage_isClosedUnderSubobjects {C D : Type*} [Category* C] [Category* D]
+    [IsIdempotentComplete C] [SplitMonoCategory D] (F : C ⥤ D) [F.Full] [F.Faithful] :
+    F.essImage.IsClosedUnderSubobjects :=
+  F.essImage.isClosedUnderSubobjects_of_isStableUnderRetracts
 
 /-- A fully faithful functor from an idempotent complete category is an equivalence if every object
 of the target is a retract of an object of the essential image. -/

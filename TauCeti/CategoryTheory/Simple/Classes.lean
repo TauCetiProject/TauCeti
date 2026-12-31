@@ -33,8 +33,8 @@ distinct simple classes hom orthogonal.
 * `TauCeti.SimpleClasses.equiv`: an equivalence of categories induces an equivalence between their
   types of simple classes;
 * `CategoryTheory.Functor.simpleClassesEmbedding`: the injection on simple classes induced by a
-  fully faithful functor from an idempotent-complete source into a target with split
-  monomorphisms, with zero morphisms in both categories;
+  fully faithful functor whose essential image is closed under subobjects, with zero morphisms in
+  both categories;
 * `TauCeti.SimpleClasses.homOrthogonal_repr`: in a preadditive category with kernels, the chosen
   representatives of distinct simple classes are hom orthogonal (Schur's lemma);
 * `TauCeti.SimpleClasses.classOf_eq_iff_exists_ne_zero`: two simple objects have the same class
@@ -325,14 +325,14 @@ namespace CategoryTheory.Functor
 open TauCeti CategoryTheory.Limits
 
 variable {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C] [HasZeroMorphisms D]
-  [IsIdempotentComplete C] [SplitMonoCategory D] (F : C ⥤ D) [F.Full] [F.Faithful]
+  (F : C ⥤ D) [F.Full] [F.Faithful] [F.essImage.IsClosedUnderSubobjects]
 
-/-- A fully faithful functor from an idempotent-complete category with zero morphisms to a
-category with split monomorphisms and zero morphisms induces an embedding on simple classes. -/
+/-- A fully faithful functor between categories with zero morphisms whose essential image is closed
+under subobjects induces an embedding on simple classes. -/
 noncomputable def simpleClassesEmbedding : SimpleClasses C ↪ SimpleClasses D :=
   (⟨F.mapSkeleton.obj, F.mapSkeleton_injective⟩ : Skeleton C ↪ Skeleton D).subtypeMap fun S hS ↦ by
     have : Simple S.out := hS
-    have := F.simple_obj_of_splitMonoCategory S.out
+    have := F.simple_obj_of_isClosedUnderSubobjects S.out
     exact Simple.of_iso (fromSkeletonToSkeletonIso (F.obj S.out))
 
 /-- The representative of the image class is isomorphic to the image of the representative. -/
@@ -344,7 +344,7 @@ noncomputable def simpleClassesEmbeddingReprIso (S : SimpleClasses C) :
 @[simp]
 theorem simpleClassesEmbedding_apply_classOf (X : C) [Simple X] :
     F.simpleClassesEmbedding (SimpleClasses.classOf X) =
-      @SimpleClasses.classOf D _ _ (F.obj X) (F.simple_obj_of_splitMonoCategory X) := by
+      @SimpleClasses.classOf D _ _ (F.obj X) (F.simple_obj_of_isClosedUnderSubobjects X) := by
   apply Subtype.ext
   exact F.mapSkeleton_obj_toSkeleton X
 

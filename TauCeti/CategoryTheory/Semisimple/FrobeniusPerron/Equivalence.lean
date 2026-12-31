@@ -12,11 +12,13 @@ import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Transfer
 # Frobenius–Perron dimension and equivalence of fusion categories
 
 A fully faithful strong monoidal functor preserves the dimensions of the simple objects in its
-image. Full faithfulness gives additivity, using uniqueness of the preadditive structure in
-the presence of binary biproducts. The squared dimensions of the remaining simple classes
-contribute strictly positively to the target's global dimension. Equality therefore forces the
-functor to be an equivalence, since every target object decomposes as a finite biproduct of
-simples.
+image. Its essential image is closed under subobjects, since the source is idempotent complete and
+every monomorphism of a fusion category splits (`Functor.essImage_isClosedUnderSubobjects`), so it
+induces an embedding of simple classes. Full faithfulness gives additivity, using uniqueness of
+the preadditive structure in the presence of binary biproducts. The squared dimensions of the
+remaining simple classes contribute strictly positively to the target's global dimension.
+Equality therefore forces the functor to be an equivalence, since every target object decomposes
+as a finite biproduct of simples.
 
 This is the fusion case of EGNO, *Tensor Categories*, Proposition 6.3.3.
 -/
