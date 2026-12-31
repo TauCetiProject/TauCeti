@@ -102,6 +102,27 @@ theorem congr_symm : (ConjClass.congr e f h K).symm = ConjClass.congr e.symm f.s
     | h x => rw [Equiv.symm_apply_eq, congr_mk, congr_mk, ← LGroup.congr_symm e f h K,
         MulEquiv.apply_symm_apply]
 
+/-- The identities of `G` and `W` induce the identity on conjugacy classes. -/
+@[simp]
+theorem congr_refl :
+    ConjClass.congr (Iso.refl H) (.refl W) (fun _ ↦ by simp) K = .refl (ConjClass σ K) :=
+  Equiv.ext fun c ↦ by
+    induction c using InlConjClasses.ind with
+    | h x => rw [congr_mk, LGroup.congr_refl, MulEquiv.refl_apply, Equiv.refl_apply]
+
+/-- The bijection of conjugacy classes induced by a composite is the composite of the induced
+bijections. -/
+@[simp]
+theorem congr_trans {H'' : _root_.CommHopfAlgCat.{u} k} {W'' : Type*} [Group W'']
+    {σ'' : W'' →* Aut H''} (e' : H' ≅ H'') (f' : W' ≃* W'')
+    (h' : ∀ w, (σ' w).asIso.hom ≫ e'.hom = e'.hom ≫ (σ'' (f' w)).asIso.hom) :
+    (ConjClass.congr e f h K).trans (ConjClass.congr e' f' h' K) =
+      ConjClass.congr (e ≪≫ e') (f.trans f') (fun w ↦ by simp [reassoc_of% (h w), h']) K :=
+  Equiv.ext fun c ↦ by
+    induction c using InlConjClasses.ind with
+    | h x => rw [Equiv.trans_apply, congr_mk, congr_mk, congr_mk, ← LGroup.congr_trans e f h K,
+        MulEquiv.trans_apply]
+
 end Congr
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type*} [Group W]

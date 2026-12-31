@@ -108,6 +108,29 @@ theorem right_unramifiedConjClass (c : ConjClass (unramifiedAction σ ι I h) K)
     (unramifiedConjClass hι h h' K c).right = c.right := by
   simp [unramifiedConjClass]
 
+/-- For `u = 1` the identification of classes is the identity. -/
+@[simp]
+theorem unramifiedConjClass_one :
+    unramifiedConjClass (ι := ι) (u := 1) (fun _ ↦ by simp) h h K = .refl _ :=
+  Equiv.ext fun c ↦ by induction c using InlConjClasses.ind with | h x => simp
+
+/-- The inverse of the identification of classes for `u` is the identification for `u⁻¹`. -/
+@[simp]
+theorem unramifiedConjClass_symm :
+    (unramifiedConjClass hι h h' K).symm =
+      unramifiedConjClass (u := u⁻¹) (fun w ↦ by simp [hι, mul_assoc]) h' h K :=
+  Equiv.ext fun c ↦ by
+    induction c using InlConjClasses.ind with | h x => simp [Equiv.symm_apply_eq]
+
+/-- The composite of the identifications of classes for `u` and `u'` is the identification for
+`u' * u`. -/
+@[simp]
+theorem unramifiedConjClass_trans {ι'' : W' →* W} {u' : W} (hι' : ∀ w, ι'' w = u' * ι' w * u'⁻¹)
+    (h'' : I ≤ (σ.comp ι'').ker) :
+    (unramifiedConjClass hι h h' K).trans (unramifiedConjClass hι' h' h'' K) =
+      unramifiedConjClass (u := u' * u) (fun w ↦ by simp [hι, hι', mul_assoc]) h h'' K :=
+  Equiv.ext fun c ↦ by induction c using InlConjClasses.ind with | h x => simp
+
 end Conj
 
 section Comap

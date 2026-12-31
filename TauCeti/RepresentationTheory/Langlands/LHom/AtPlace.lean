@@ -35,7 +35,9 @@ compatible with the maps induced by `φ`.
 ## Main results
 
 * `TauCeti.Langlands.LHom.atPlace_id`, `TauCeti.Langlands.LHom.atPlace_comp`,
-  `TauCeti.Langlands.LHom.mapConjClass_atPlace_smul`: identities, composites and conjugates.
+  `TauCeti.Langlands.LHom.atPlace_smul`: identities, composites and conjugates.
+* `TauCeti.Langlands.LHom.mapConjClass_atPlace_smul`: the map on classes over `W' ⧸ I` depends only
+  on the equivalence class of the L-homomorphism.
 * `TauCeti.Langlands.LHom.mapConjClass_atPlace_unramifiedConjClass`: independence of `ι` in its
   conjugacy class.
 * `TauCeti.Langlands.LHom.map_mapConjClass_atPlace`: if `ι` is trivial on `I`, then the map on
@@ -137,6 +139,16 @@ theorem le_ker_cocycle_comap_smul_iff [SeparatelyContinuousMul (LGroup τ E)]
   have hw' : pointsAction τ E (ι w) = 1 := ker_le_ker_pointsAction τ E (hτ hw)
   simp [CrossedCocycle.mem_ker, hw']
 
+/-- **The restriction of a conjugate** is the conjugate of the restriction. -/
+@[simp]
+theorem atPlace_smul [SeparatelyContinuousMul (LGroup τ E)]
+    [SeparatelyContinuousMul (LGroup (unramifiedAction τ (ι : W' →* W) I hτ) E)]
+    (g : WithConv (B →ₐ[E] E)) (hg : I ≤ ((g • φ).comap ι).cocycle.ker) :
+    (g • φ).atPlace hσ hτ hg =
+      g • φ.atPlace hσ hτ ((φ.le_ker_cocycle_comap_smul_iff hτ g).1 hg) :=
+  LHom.ext (by simp) <| CrossedCocycle.ext fun q ↦ by
+    induction q using QuotientGroup.induction_on with | H w => simp
+
 omit [I.Normal] [IsTopologicalSemiring E] in
 /-- If `I` acts trivially on the target, then `φ` is unramified at the place for a conjugate of `ι`
 exactly when it is for `ι`. -/
@@ -148,7 +160,8 @@ theorem le_ker_cocycle_comap_conj_iff (hτ : I ≤ (τ.comp (ι : W' →* W)).ke
   simp [CrossedCocycle.mem_ker, hι, CrossedCocycle.apply_mul, CrossedCocycle.apply_inv, hw']
 
 /-- **The map on classes at a place depends only on the equivalence class** of the L-homomorphism.
--/
+Multiplication on the L-group over `W' ⧸ I` need not be separately continuous here, as it must for
+`TauCeti.Langlands.LHom.atPlace_smul`. -/
 @[simp]
 theorem mapConjClass_atPlace_smul [SeparatelyContinuousMul (LGroup τ E)]
     (g : WithConv (B →ₐ[E] E)) (hg : I ≤ ((g • φ).comap ι).cocycle.ker) :
