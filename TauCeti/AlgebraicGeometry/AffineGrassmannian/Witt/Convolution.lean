@@ -88,9 +88,18 @@ noncomputable def wittConsStandard :
   naturality S T f := by
     refine ConcreteCategory.hom_ext _ _ fun Λ ↦ funext fun i ↦ ?_
     cases i using Fin.cases with
-    | zero => exact (awayNatCastBaseChange_standard
-        (WittVector.map (f.hom.hom : S.obj →+* T.obj))).symm
-    | succ i => rfl
+    | zero =>
+      exact (awayNatCastBaseChange_standard
+        (WittVector.map (f.hom.hom : S.obj →+* T.obj))).symm.trans
+          (perfectAlgebraWittLatticeFunctor_map_apply f _).symm
+    | succ i => exact FunctorToTypes.pi_map_apply _ f Λ i
+
+/-- `wittConsStandard p k n d Λ` is the tuple `Λ` with the standard lattice in front. -/
+theorem wittConsStandard_app_apply
+    (Λ : (FunctorToTypes.pi fun _ : Fin d ↦ perfectAlgebraWittLatticeFunctor.{u, w} p n k).obj S) :
+    (wittConsStandard p k n d).app S Λ =
+      Fin.cons (standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n)) Λ :=
+  (rfl)
 
 /-- The first lattice of `wittConsStandard p k n d Λ` is the standard lattice. -/
 @[simp]
@@ -114,17 +123,14 @@ theorem mem_range_wittConsStandard_iff
       perfectAlgebraWittLatticeFunctor.{u, w} p n k).obj S} :
     Γ ∈ Set.range ((wittConsStandard p k n d).app S) ↔
       Γ 0 = standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n) :=
-  ⟨fun ⟨_, h⟩ ↦ h ▸ wittConsStandard_app_apply_zero _, fun h ↦ ⟨fun i ↦ Γ i.succ, by
-    refine funext fun i ↦ ?_
-    cases i using Fin.cases with
-    | zero => exact (wittConsStandard_app_apply_zero _).trans h.symm
-    | succ i => exact wittConsStandard_app_apply_succ _ i⟩⟩
+  ⟨fun ⟨_, h⟩ ↦ h ▸ wittConsStandard_app_apply_zero _, fun h ↦
+    ⟨Fin.tail Γ, (wittConsStandard_app_apply _).trans (h ▸ Fin.cons_self_tail Γ)⟩⟩
 
 /-- A tuple of lattices can be recovered after putting the standard lattice in front of it. -/
 theorem wittConsStandard_app_injective :
     Function.Injective ((wittConsStandard p k n d).app S) :=
-  fun Λ Λ' h ↦ funext fun i ↦ by
-    rw [← wittConsStandard_app_apply_succ Λ, h, wittConsStandard_app_apply_succ]
+  fun _ _ h ↦ Fin.cons_right_injective _ <|
+    (wittConsStandard_app_apply _).symm.trans <| h.trans <| wittConsStandard_app_apply _
 
 variable (k) in
 /-- The *bounded convolution Grassmannian*: the tuples `Λ₁, …, Λ_d` of lattices such that, for the
@@ -272,14 +278,20 @@ private theorem exists_map_eq_of_mem_fiber_wittConvolutionMap (hμ : ∀ i, Anti
   let ψ := (perfectRestrictScalars (algebraMap k K)).map φ
   have hψ : Function.Injective ((perfectAlgebraWittLatticeFunctor p n k).map ψ) :=
     perfectWittLatticeFunctor_map_injective _ E.val.injective
+  -- Restriction of scalars to `k` does not change the ring map underlying `φ`.
+  have hψ' (Λ₁ : ProjectiveLattice (𝕎 E) (Localization.Away (p : 𝕎 E))
+      (Fin n → Localization.Away (p : 𝕎 E))) : (perfectAlgebraWittLatticeFunctor p n k).map ψ Λ₁ =
+        Λ₁.awayNatCastBaseChange (WittVector.map (algebraMap E M)) :=
+    perfectAlgebraWittLatticeFunctor_map_apply ψ Λ₁
   choose Γ₁ hΓ₁ using hΓ
   obtain ⟨Λ₁, rfl⟩ := mem_range_wittConsStandard_iff (k := k) (Γ := Γ₁)
     (S := (perfectRestrictScalars (algebraMap k K)).obj E').2 <| hψ <|
-      (hΓ₁ 0).trans <| (wittConsStandard_app_apply_zero _).trans
+      (hψ' _).trans <| (hΓ₁ 0).trans <| (wittConsStandard_app_apply_zero _).trans
         (awayNatCastBaseChange_standard _).symm
   have hz : (FunctorToTypes.pi fun _ : Fin d ↦ perfectAlgebraWittLatticeFunctor p n k).map ψ Λ₁ =
       z.val.val := wittConsStandard_app_injective <|
-    (NatTrans.naturality_apply (wittConsStandard p k n d) ψ Λ₁).trans (funext hΓ₁)
+    (NatTrans.naturality_apply (wittConsStandard p k n d) ψ Λ₁).trans <| funext fun j ↦
+      (FunctorToTypes.pi_map_apply ..).trans <| (hψ' _).trans (hΓ₁ j)
   have hE' : IsField ((perfectRestrictScalars (algebraMap k K)).obj E').obj := Field.toIsField E
   obtain ⟨y₀, rfl⟩ := (isFieldwiseEmbedding_wittConvolution_ι (k := k) μ).mem_range_of_map_mem_range
     hE' hT ψ (x := Λ₁) ⟨z.val, hz.symm⟩

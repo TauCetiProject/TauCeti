@@ -89,8 +89,10 @@ The pairing `⟨2ρ, ν⟩ = ∑_{i < j} (νᵢ - νⱼ)` of a vector with the s
 * `TauCeti.Dominates.dominanceDefect_lt`: the defect strictly decreases down the order.
 * `TauCeti.twoRhoPairing_eq_sum_zsmul`: `⟨2ρ, ν⟩ = ∑ᵢ (n - 1 - 2i) νᵢ`.
 * `TauCeti.twoRhoPairing_ite_lt`: the vector with `a` entries `m` followed by `n - a` entries `0`
-  pairs to `a (n - a) m`; for the entries `m` in arbitrary positions, see
-  `TauCeti.twoRhoPairing_ite_mem`.
+  pairs to `a (n - a) m`.
+* `TauCeti.twoRhoPairing_ite_mem`: the pairing of a vector with two values in any order. If its
+  values are `m` and `m + 1` and it is antitone, see
+  `TauCeti.twoRhoPairing_eq_card_mul_card_compl`.
 * `TauCeti.Dominates.twoRhoPairing_le`, `TauCeti.Dominates.twoRhoPairing_lt`,
   `TauCeti.Dominates.twoRhoPairing_eq_iff`: monotonicity of `⟨2ρ, ·⟩` along dominance, with
   equality only for equal vectors.
@@ -547,34 +549,48 @@ theorem twoRhoPairing_add_const (ν : Fin n → M) (c : M) :
 theorem twoRhoPairing_const (c : M) : twoRhoPairing (fun _ : Fin n ↦ c) = 0 := by
   simp [twoRhoPairing_def]
 
-/-- **Minuscule vectors in any order.** The vector with entries `m` on `J` and `0` outside `J` pairs
-with `2ρ` to `m` times twice the number of pairs `i < j` with `i ∈ J` and `j ∉ J`, less the number
-of all pairs of an element of `J` and one outside `J`. The pairs `i < j` correspond to the free
-entries of a matrix in reduced echelon form with the set `J` of pivot columns. -/
-theorem twoRhoPairing_ite_mem (J : Finset (Fin n)) (m : M) :
-    twoRhoPairing (fun i ↦ if i ∈ J then m else 0) =
-      (2 * (#{x : Fin n × Fin n | x.1 ∈ J ∧ x.2 ∉ J ∧ x.1 < x.2} : ℤ) - #J * #Jᶜ) • m := by
-  -- The pairs `(i, j) ∈ J × Jᶜ` with `i < j` contribute `m`, those with `j < i` contribute `-m`.
-  have h₁ : twoRhoPairing (fun i ↦ if i ∈ J then m else 0) =
-      ((#{x : Fin n × Fin n | x.1 ∈ J ∧ x.2 ∉ J ∧ x.1 < x.2} : ℤ) -
-        #{x : Fin n × Fin n | x.1 ∉ J ∧ x.2 ∈ J ∧ x.1 < x.2}) • m := by
+/-- **Vectors with two values.** The vector with entries `x` on `J` and `y` outside `J` pairs with
+`2ρ` to `x - y` times twice the number of pairs `i < j` with `i ∈ J` and `j ∉ J`, less the number of
+all pairs of an element of `J` and one outside `J`. The pairs `i < j` correspond to the free entries
+of a matrix in reduced echelon form with the set `J` of pivot columns. -/
+theorem twoRhoPairing_ite_mem (J : Finset (Fin n)) (x y : M) :
+    twoRhoPairing (fun i ↦ if i ∈ J then x else y) =
+      (2 * (#{z : Fin n × Fin n | z.1 ∈ J ∧ z.2 ∉ J ∧ z.1 < z.2} : ℤ) - #J * #Jᶜ) • (x - y) := by
+  -- The pairs `(i, j) ∈ J × Jᶜ` with `i < j` contribute `x - y`, those with `j < i` its negative.
+  have h₁ : twoRhoPairing (fun i ↦ if i ∈ J then x else y) =
+      ((#{z : Fin n × Fin n | z.1 ∈ J ∧ z.2 ∉ J ∧ z.1 < z.2} : ℤ) -
+        #{z : Fin n × Fin n | z.1 ∉ J ∧ z.2 ∈ J ∧ z.1 < z.2}) • (x - y) := by
     simp only [twoRhoPairing_def, card_filter, Nat.cast_sum, ← univ_product_univ, sum_product,
       ← sum_sub_distrib, sum_smul, ← Finset.filter_lt_eq_Ioi, sum_filter]
     refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
     split_ifs <;> simp_all
-  have h₂ : #{x : Fin n × Fin n | x.1 ∈ J ∧ x.2 ∉ J ∧ x.1 < x.2} +
-      #{x : Fin n × Fin n | x.1 ∉ J ∧ x.2 ∈ J ∧ x.1 < x.2} = #J * #Jᶜ := by
-    rw [← card_product, ← card_filter_add_card_filter_not (s := J ×ˢ Jᶜ) fun x ↦ x.1 < x.2]
+  have h₂ : #{z : Fin n × Fin n | z.1 ∈ J ∧ z.2 ∉ J ∧ z.1 < z.2} +
+      #{z : Fin n × Fin n | z.1 ∉ J ∧ z.2 ∈ J ∧ z.1 < z.2} = #J * #Jᶜ := by
+    rw [← card_product, ← card_filter_add_card_filter_not (s := J ×ˢ Jᶜ) fun z ↦ z.1 < z.2]
     congr 1
     · congr 1
-      ext x
+      ext z
       simp [and_assoc]
-    · refine card_equiv (Equiv.prodComm _ _) fun x ↦ ?_
-      have : x.1 ∉ J → x.2 ∈ J → x.1 ≠ x.2 := fun h h' e ↦ h (e ▸ h')
+    · refine card_equiv (Equiv.prodComm _ _) fun z ↦ ?_
+      have : z.1 ∉ J → z.2 ∈ J → z.1 ≠ z.2 := fun h h' e ↦ h (e ▸ h')
       simp only [Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap, mem_filter, mem_product,
         mem_compl, not_lt]
       grind
   rw [h₁, ← Nat.cast_mul, ← h₂]
+  congr 1
+  push_cast
+  ring
+
+/-- If the entries `x` of a vector with values `x` and `y` come before the entries `y`, then its
+pairing with `2ρ` is `x - y` times the number of pairs of an entry `x` and an entry `y`. -/
+theorem twoRhoPairing_ite_mem_of_forall_lt {J : Finset (Fin n)} (hJ : ∀ i ∈ J, ∀ j ∉ J, i < j)
+    (x y : M) :
+    twoRhoPairing (fun i ↦ if i ∈ J then x else y) = (#J * #Jᶜ) • (x - y) := by
+  have h : ({z : Fin n × Fin n | z.1 ∈ J ∧ z.2 ∉ J ∧ z.1 < z.2} : Finset (Fin n × Fin n)) =
+      J ×ˢ Jᶜ := by
+    ext z
+    simpa [and_assoc] using fun h h' ↦ hJ _ h _ h'
+  rw [twoRhoPairing_ite_mem, h, card_product, ← natCast_zsmul]
   congr 1
   push_cast
   ring
@@ -588,21 +604,31 @@ theorem twoRhoPairing_ite_lt (a : ℕ) (m : M) :
   swap
   · -- for `n < a` the vector is constant
     simp [show ∀ i : Fin n, (i : ℕ) < a from fun i ↦ i.isLt.trans ha, Nat.sub_eq_zero_of_le ha.le]
-  have hJ : #{i : Fin n | (i : ℕ) < a} = a := by rw [Fin.card_filter_val_lt, min_eq_right ha]
-  -- All pairs of an entry `m` and an entry `0` are in this order.
-  have hJ' : #{x : Fin n × Fin n | (x.1 : ℕ) < a ∧ ¬(x.2 : ℕ) < a ∧ x.1 < x.2} =
-      #{i : Fin n | (i : ℕ) < a} * #({i : Fin n | (i : ℕ) < a} : Finset (Fin n))ᶜ := by
-    rw [← card_product]
-    congr 1
-    ext x
-    simp only [mem_filter_univ, mem_product, mem_compl]
+  have h := twoRhoPairing_ite_mem_of_forall_lt (J := {i : Fin n | (i : ℕ) < a})
+    (by simp only [mem_filter_univ]; omega) m 0
+  simpa only [mem_filter_univ, sub_zero, card_compl, Fintype.card_fin, Fin.card_filter_val_lt,
+    min_eq_right ha] using h
+
+/-- **Antitone vectors with values in `{m, m + 1}`** pair with `2ρ` to the number of entries `m`
+times the number of entries `m + 1`. -/
+theorem twoRhoPairing_eq_card_mul_card_compl {μ : Fin n → ℤ} (hμ : Antitone μ) {m : ℤ}
+    (hm : ∀ i, μ i = m ∨ μ i = m + 1) :
+    twoRhoPairing μ = #{i | μ i = m} * #({i | μ i = m} : Finset (Fin n))ᶜ := by
+  let J : Finset (Fin n) := {i | μ i = m}
+  have hJ : ∀ i ∈ Jᶜ, ∀ j ∉ Jᶜ, i < j := fun i hi j hj ↦ by
+    by_contra! h
+    have := hμ h
+    have := hm i
+    simp only [J, mem_compl, mem_filter_univ, not_not] at hi hj
     omega
-  have h := twoRhoPairing_ite_mem {i : Fin n | (i : ℕ) < a} m
-  simp only [mem_filter_univ] at h
-  rw [h, hJ', card_compl, Fintype.card_fin, hJ, ← natCast_zsmul]
-  congr 1
-  push_cast
-  ring
+  have h : μ = fun i ↦ if i ∈ Jᶜ then m + 1 else m := by
+    ext i
+    have := hm i
+    simp only [J, mem_compl, mem_filter_univ]
+    split_ifs <;> omega
+  conv_lhs => rw [h]
+  rw [twoRhoPairing_ite_mem_of_forall_lt hJ, compl_compl, add_sub_cancel_left, nsmul_one, mul_comm,
+    Nat.cast_mul]
 
 end Pairing
 

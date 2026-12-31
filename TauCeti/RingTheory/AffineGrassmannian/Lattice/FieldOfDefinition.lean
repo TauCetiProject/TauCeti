@@ -326,45 +326,20 @@ private theorem exists_finset_of_hasRelativePosition {E M : Type*} [Field E] [Ch
   · refine hasRelativePosition_iff.2 ⟨_, ?_, rfl⟩
     rw [mul_smul, map_smul_standard, awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standard]
 
-/-- The pairing of `2ρ` with a vector `b` with values in `{m, m + 1}`, in terms of the set of
-indices where the value is `m`. -/
-private theorem twoRhoPairing_eq_of_forall_eq_or_eq {b : Fin n → ℤ} {m : ℤ} {P : Finset (Fin n)}
-    (hb : ∀ i, b i = if i ∈ P then m else m + 1) : twoRhoPairing b =
-      #P * #Pᶜ - 2 * #{x : Fin n × Fin n | x.1 ∈ P ∧ x.2 ∉ P ∧ x.1 < x.2} := by
-  have h : b = (fun _ ↦ m + 1) - fun i ↦ if i ∈ P then 1 else 0 := by
-    ext i
-    rw [hb, Pi.sub_apply]
-    split_ifs <;> omega
-  rw [h, twoRhoPairing_sub, twoRhoPairing_const, twoRhoPairing_ite_mem, smul_eq_mul]
-  ring
-
-/-- If an antitone vector `μ` with values in `{m, m + 1}` has the same sum as the vector with
-entries `m` on `P` and `m + 1` outside `P`, then it pairs with `2ρ` to `#P · #Pᶜ`. -/
-private theorem twoRhoPairing_eq_card_mul_card_compl {μ : Fin n → ℤ} (hμ : Antitone μ) {m : ℤ}
+/-- If a vector `μ` with values in `{m, m + 1}` has the same sum as the vector with entries `m` on
+`P` and `m + 1` outside `P`, then it takes the value `m` at `#P` indices. -/
+private theorem card_filter_eq_of_sum_eq {μ : Fin n → ℤ} {m : ℤ}
     (hm : ∀ i, μ i = m ∨ μ i = m + 1) {P : Finset (Fin n)}
-    (h : ∑ i, (if i ∈ P then m else m + 1) = ∑ i, μ i) : twoRhoPairing μ = #P * #Pᶜ := by
-  let Q : Finset (Fin n) := {i | μ i = m}
-  have hμ' (i) : μ i = if i ∈ Q then m else m + 1 := by
+    (h : ∑ i, (if i ∈ P then m else m + 1) = ∑ i, μ i) : #{i | μ i = m} = #P := by
+  have h₁ : (#{i | μ i = m} : ℤ) = ∑ i, (m + 1 - μ i) := by
+    rw [card_filter, Nat.cast_sum]
+    refine sum_congr rfl fun i _ ↦ ?_
     have := hm i
-    simp only [Q, mem_filter_univ]
     split_ifs <;> omega
-  -- The value `m` is the smaller one, so it is not followed by `m + 1`.
-  have hQ : #{x : Fin n × Fin n | x.1 ∈ Q ∧ x.2 ∉ Q ∧ x.1 < x.2} = 0 := by
-    refine card_eq_zero.2 (filter_eq_empty_iff.2 fun x _ ⟨h, h', hlt⟩ ↦ h' ?_)
-    have := hμ hlt.le
-    have := hm x.2
-    simp only [Q, mem_filter_univ] at h ⊢
-    omega
-  -- Both vectors take the value `m` equally often.
-  have hPQ : #P = #Q := by
-    have hsum (T : Finset (Fin n)) : ∑ i, (if i ∈ T then m else m + 1) = n * (m + 1) - #T := by
-      rw [sum_congr rfl fun i _ ↦ (by split_ifs <;> simp :
-        (if i ∈ T then m else m + 1) = m + 1 - if i ∈ T then 1 else 0)]
-      simp
-    rw [sum_congr rfl fun i _ ↦ hμ' i, hsum, hsum] at h
-    omega
-  rw [twoRhoPairing_eq_of_forall_eq_or_eq hμ', hQ, card_compl, card_compl, hPQ]
-  simp
+  have h₂ : (#P : ℤ) = ∑ i, (m + 1 - if i ∈ P then m else m + 1) := by
+    simp [sub_ite]
+  rw [sum_sub_distrib] at h₁ h₂
+  omega
 
 end Descent
 
@@ -422,9 +397,12 @@ private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE_of_forall_eq
     refine ⟨Λ₂, h₁, (hasRelativePosition_comp_perm_iff _).2 ?_⟩
     rwa [← awayNatCastBaseChange_comp, ← WittVector.map_comp, AlgHom.toRingHom_eq_coe,
       AlgHom.comp_algebraMap] at h₂
-  · have h₁ := twoRhoPairing_eq_of_forall_eq_or_eq (b := b) fun _ ↦ rfl
+  · have h₁ := twoRhoPairing_ite_mem P m (m + 1)
     have h₂ := twoRhoPairing_eq_card_mul_card_compl hμ hm
-      ((hP.hasRelativePositionLE_iff_majorizes (WittVector.irreducible p)).1 h).sum
+    rw [card_compl, card_filter_eq_of_sum_eq hm
+      ((hP.hasRelativePositionLE_iff_majorizes (WittVector.irreducible p)).1 h).sum,
+      ← card_compl] at h₂
+    rw [sub_add_cancel_left, smul_eq_mul, mul_neg_one] at h₁
     have h₃ := (Dominates.of_comp_perm (Tuple.antitone_sortDesc (l - b)) (.refl _)).twoRhoPairing_le
     have h₄ := card_union_le s t
     rw [twoRhoPairing_sub] at h₃

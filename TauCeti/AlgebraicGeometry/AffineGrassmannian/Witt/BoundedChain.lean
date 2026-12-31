@@ -68,14 +68,15 @@ theorem mem_wittBoundedChains : Λ ∈ (wittBoundedChains k μ).obj S ↔
 
 /-- Over a perfect field `K`, the bounds on the steps of a chain are bounds on the relative
 positions of lattices over the discrete valuation ring `W(K)`. -/
-theorem mem_wittBoundedChains_iff_hasRelativePositionLE {K : Type w} [Field K] [CharP K p]
-    [Algebra k K] {hK : CommAlgCat.isPerfectFpAlgebra p (.of k K)}
+theorem mem_wittBoundedChains_iff_hasRelativePositionLE {K : Type w} [Field K] [Algebra k K]
+    {hK : CommAlgCat.isPerfectFpAlgebra p (.of k K)}
     {Λ : Fin (d + 1) → ProjectiveLattice (WittVector p K) (Localization.Away (p : WittVector p K))
       (Fin n → Localization.Away (p : WittVector p K))} :
     Λ ∈ (wittBoundedChains k μ).obj ⟨.of k K, hK⟩ ↔ ∀ i : Fin d,
       HasRelativePositionLE (IsLocalization.Away.algebraMap_isUnit (p : WittVector p K)) (μ i)
         (Λ i.castSucc) (Λ i.succ) := by
-  have : PerfectRing K p := (CommAlgCat.isPerfectFpAlgebra_iff.1 hK).1
+  obtain ⟨_, hK₀⟩ := CommAlgCat.isPerfectFpAlgebra_iff.1 hK
+  have : CharP K p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hK₀
   exact mem_wittBoundedChains.trans <| forall_congr' fun _ ↦
     hasWittRelativePositionLE_iff_hasRelativePositionLE (K := K)
 
