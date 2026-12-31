@@ -35,8 +35,9 @@ carries `D(E')` to `D(E)` and `S(E')` to `S(E)` and so induces a pointed map `Th
 differ. A norm-preserving homeomorphism of total spaces induces a homeomorphism of Thom spaces
 (`TauCeti.thomSpaceCongr`).
 
-The Thom space is compact if the unit disc bundle is (`TauCeti.compactSpace_thomSpace`), and
-Hausdorff if the unit disc bundle is regular and Hausdorff (`TauCeti.t2Space_thomSpace`).
+The Thom space is compact if the unit disc bundle is (`TauCeti.compactSpace_thomSpace`). It is
+Hausdorff if the norm is continuous on the total space (`TauCeti.ContinuousFiberNorm`) and the unit
+disc bundle is regular and Hausdorff (`TauCeti.t2Space_thomSpace`).
 
 For a real vector bundle of finite rank `r` over a Hausdorff CW complex, with inner-product fibres
 whose norm is continuous on the total space (`TauCeti.ContinuousFiberNorm`), the Thom space is a CW
