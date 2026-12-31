@@ -9,14 +9,16 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Simple
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.LongestElement
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Minuscule.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Character
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Induced.Basic
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
 import TauCeti.Algebra.Coalgebra.Comodule.Induced.BigCell
-import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 
 /-!
 # The highest weight of a representation induced from a character
@@ -44,15 +46,22 @@ For a split connected reductive group over a field with a split maximal torus `T
 cocharacter `ψ` that is positive on the positive roots, `P(-l)` is the Borel subgroup `B⁻` and
 `U(l)` is the unipotent radical of `B⁺`. If `∇(x) = Ind_{B⁻}^G x` is nonzero, it has a unique
 simple subrepresentation (`GroupLike.existsUnique_isAtom_le_leftWeightSubcomodule`), and by the
-results here this is the simple representation of highest weight `x`. This file does not decide
-for which `x` the representation `∇(x)` is nonzero.
+results here this is the simple representation of highest weight `x`. Under hypotheses on the
+centralizer of `ψ`, the root datum and the Weyl group, which hold in this case,
+`BialgHom.oppositeParabolicInduced_ne_bot_iff_mem_dominantChamber` in
+`TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Existence` proves that `∇(x)` is nonzero
+exactly when `x` is dominant.
 
 All weights `y` of `Ind_{P(-l)}^G χ` satisfy `⟨y, ψ'⟩ ≤ ⟨x, ψ'⟩` for each cocharacter `ψ'` which is
 nonnegative on the adjoint weights on which `ψ` is nonnegative
 (`BialgHom.pairing_le_of_weightSpace_oppositeParabolicInduced_ne_bot`). For the dual Weyl module of
 the weight `ν` this bounds the pairings of its weights with a dominant coweight by those of `w₀ ν`
 and `ν` (`BialgHom.toLinearMap_le_of_weightSpace_oppositeParabolicInduced_ne_bot`,
-`BialgHom.toLinearMap_longestElement_smul_le_of_weightSpace_oppositeParabolicInduced_ne_bot`).
+`BialgHom.toLinearMap_longestElement_smul_le_of_weightSpace_oppositeParabolicInduced_ne_bot`). If
+the module is nonzero, all weights in the Weyl orbit of `ν` occur
+(`BialgHom.weightSpace_oppositeParabolicInduced_ne_bot_of_mem_orbit`), and if `ν` is minuscule, all
+weights of the module are minuscule
+(`BialgHom.isMinuscule_of_weightSpace_oppositeParabolicInduced_ne_bot`).
 
 Over a field, the matrix coefficients of a linear functional `φ` satisfying
 `φ (b m) = χ(b) φ(m)` for `b` in `P(-l)` give a morphism into `Ind_{P(-l)}^G χ`. The morphism is
@@ -102,7 +111,7 @@ theorem IsHighestWeightVector.apply_val_eq_single_of_mem_leftWeightSubcomodule
     (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toCoalgHom
   have hq : (q : H →ₗ[R] _) =
       (Ideal.Quotient.mkₐ R (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap :=
-    CommHopfAlgCat.mkQuotient_toLinearMap (_root_.CommHopfAlgCat.of R H) _
+    Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap _
   -- A function in `Ind_B^G χ` that is fixed by `U(l)` and vanishes at the identity is zero.
   have hε : Coalgebra.counit (R := R) v ≠ 0 := fun h ↦ hv.ne_zero <|
     GroupLike.eq_zero_of_mem_leftWeightSubcomodule_of_counit_eq_zero (g := q) (ψ := 1)
@@ -179,13 +188,8 @@ theorem isHighestWeight_iff_eq_of_le_oppositeParabolicInduced_of_ne_bot
       χ.val = MonoidAlgebra.single x 1)
     {W : Subcomodule k H H} (hW : W ≤ π.oppositeParabolicInduced ψ χ) (hW₀ : W ≠ ⊥)
     {y : X} : π.IsHighestWeight ψ W y ↔ y = x := by
-  have hq : ((Bialgebra.Quotient.mkBialgHom (R := k)
-      (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toCoalgHom : H →ₗ[k] _) =
-      (Ideal.Quotient.mkₐ k
-        (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap :=
-    CommHopfAlgCat.mkQuotient_toLinearMap (_root_.CommHopfAlgCat.of k H) _
   have hfg := injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ
-  rw [← hq] at hfg
+  rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap] at hfg
   rw [isHighestWeight_iff_of_le_leftWeightSubcomodule_of_ne_bot hfg
     (r := (Bialgebra.Quotient.liftBialgHom _ π
       (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹)).toCoalgHom)
@@ -208,7 +212,7 @@ theorem pairing_le_of_weightSpace_oppositeParabolicInduced_ne_bot {X : Type u} [
     (hy : weightSpace (π.oppositeParabolicInduced ψ χ) π.toCoalgHom y ≠ ⊥) :
     pairing y ψ' ≤ pairing x ψ' := by
   have hfg := injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ
-  rw [← CommHopfAlgCat.mkQuotient_toLinearMap (.of k H), CommHopfAlgCat.hom_mkQuotient] at hfg
+  rw [← Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap] at hfg
   have hm : (((BialgHom.id k _).cocharacter ψ'⁻¹).comp (Bialgebra.Quotient.liftBialgHom _ π
       (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹))).comp
         (Bialgebra.Quotient.mkBialgHom _) = π.cocharacter ψ'⁻¹ := by
@@ -325,18 +329,6 @@ variable {k H M : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.Smoo
   {ψ : Multiplicative M →* Multiplicative ℤ} {ν y : M} {μ : N}
   {χ : GroupLike k (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal)}
 
-omit [ConnectedSpace (PrimeSpectrum H)] in
-/-- If the nontrivial adjoint weights are roots and `ψ` is positive on the simple roots, then the
-nontrivial adjoint weights on which `ψ` is nonnegative are positive roots. -/
-private theorem exists_eq_ofAdd_root_mem_posRoots
-    (hroot : ∀ α ∈ Derivation.nontrivialAdjointWeights π, ∃ i, α = .ofAdd (P.root i))
-    (hψ : ∀ i ∈ b.support, 0 < pairing (.ofAdd (P.root i)) ψ) {α : Multiplicative M}
-    (hα : α ∈ Derivation.nontrivialAdjointWeights π) (h : 0 ≤ pairing α ψ) :
-    ∃ i ∈ posRoots P b, α = .ofAdd (P.root i) := by
-  obtain ⟨i, rfl⟩ := hroot α hα
-  exact ⟨i, P.mem_posRoots_of_map_root_nonneg b (f := AddMonoidHom.toMultiplicative.symm ψ)
-    (by simpa [pairing_def] using hψ) (by simpa [pairing_def] using h), rfl⟩
-
 /-- **The highest weight of a dual Weyl module bounds its weights from above.** Let `G` be smooth
 and connected over a field, let `D(M) → G` have all nontrivial adjoint weights among the roots of a
 root datum with base `b`, and let the cocharacter `ψ` be positive on the simple roots. Let `χ` be a
@@ -353,7 +345,7 @@ theorem toLinearMap_le_of_weightSpace_oppositeParabolicInduced_ne_bot
   have := pairing_le_of_weightSpace_oppositeParabolicInduced_ne_bot
     (ψ' := P.coweightCocharacter μ) hχ (fun α hα h ↦ ?_) hy
   · simpa using this
-  · obtain ⟨i, hi, rfl⟩ := exists_eq_ofAdd_root_mem_posRoots hroot hψ hα h
+  · obtain ⟨i, hi, rfl⟩ := exists_mem_posRoots_eq_ofAdd_root hroot hψ hα h
     simpa using toLinearMap_apply_nonneg_of_mem_posRootCone
       ((mem_dominantChamber_flip_iff P b μ).mp hμ) (root_mem_posRootCone_of_mem_posRoots P b hi)
 
@@ -382,10 +374,66 @@ theorem toLinearMap_longestElement_smul_le_of_weightSpace_oppositeParabolicInduc
   have := pairing_le_of_weightSpace_oppositeParabolicInduced_ne_bot
     (ψ' := B.coweightCocharacter μ) hχ (fun α hα h ↦ ?_) hy'
   · simpa [B, w₀, smul_smul_longestElement] using this
-  · obtain ⟨i, hi, rfl⟩ := exists_eq_ofAdd_root_mem_posRoots hroot hψ hα h
+  · obtain ⟨i, hi, rfl⟩ := exists_mem_posRoots_eq_ofAdd_root hroot hψ hα h
     have hneg := mapsTo_posRoots_negRoots_longestElement P b hi
     rw [← negRoots_flip] at hneg
-    simpa [B, w₀, P.weylGroup_apply_root] using coroot'_nonpos_of_mem_negRoots P.flip b.flip hμ hneg
+    simpa [B, w₀, P.weylGroup_apply_root, RootPairing.root'] using
+      coroot'_nonpos_of_mem_negRoots P.flip b.flip hμ hneg
+
+/-- **The extremal weights of a dual Weyl module.** Let `G` be smooth and connected over a field,
+let `D(M) → G` be a closed immersion, and let the simple reflections of the root datum be induced by
+elements of the Weyl group of `D(M)` in `G`. Let `χ` be a character of `P(-ψ)` with restriction `ν`
+to `D(M)`. If the representation induced from `χ` is not zero, then all weights in the Weyl orbit of
+`ν` occur in it. -/
+theorem weightSpace_oppositeParabolicInduced_ne_bot_of_mem_orbit [Finite ι]
+    (hπ : Function.Surjective π)
+    (hW : ∀ i ∈ b.support, ∃ σ ∈ weylGroup π hπ, ∀ x : M, σ (.ofAdd x) = .ofAdd (P.reflection i x))
+    (hχ : Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹)
+      χ.val = MonoidAlgebra.single (.ofAdd ν) 1)
+    (hne : π.oppositeParabolicInduced ψ χ ≠ ⊥) (hy : y ∈ MulAction.orbit P.weylGroup ν) :
+    weightSpace (π.oppositeParabolicInduced ψ χ) π.toCoalgHom (.ofAdd y) ≠ ⊥ := by
+  obtain ⟨w, rfl⟩ := hy
+  obtain ⟨v, hv⟩ := isHighestWeight_iff.mp
+    ((isHighestWeight_iff_eq_of_le_oppositeParabolicInduced_of_ne_bot hχ le_rfl hne).mpr rfl)
+  exact (weightSpace_ofAdd_smul_eq_bot_iff π hπ b hW w ν).not.mpr
+    ((Submodule.ne_bot_iff _).mpr ⟨v, hv.mem_weightSpace, hv.ne_zero⟩)
+
+/-- **The weights of the dual Weyl module of a minuscule weight are minuscule.** Let `G` be smooth
+and connected over a field, let `D(M) → G` be a closed immersion with all nontrivial adjoint weights
+among the roots of a finite root datum with base `b`, let the cocharacter `ψ` be positive on the
+simple roots, and let the simple reflections be induced by elements of the Weyl group of `D(M)` in
+`G`. Let `χ` be a character of the opposite Borel subgroup `P(-ψ)` with minuscule restriction `ν` to
+`D(M)`. Then `|⟨y, α^∨⟩| ≤ 1` for all roots `α` and all weights `y` of the representation induced
+from `χ`. -/
+theorem isMinuscule_of_weightSpace_oppositeParabolicInduced_ne_bot [Finite ι]
+    (hroot : ∀ α ∈ Derivation.nontrivialAdjointWeights π, ∃ i, α = .ofAdd (P.root i))
+    (hψ : ∀ i ∈ b.support, 0 < pairing (.ofAdd (P.root i)) ψ)
+    (hπ : Function.Surjective π)
+    (hW : ∀ i ∈ b.support, ∃ σ ∈ weylGroup π hπ, ∀ x : M, σ (.ofAdd x) = .ofAdd (P.reflection i x))
+    (hχ : Bialgebra.Quotient.liftBialgHom _ π (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ⁻¹)
+      χ.val = MonoidAlgebra.single (.ofAdd ν) 1)
+    (hν : P.IsMinuscule ν)
+    (hy : weightSpace (π.oppositeParabolicInduced ψ χ) π.toCoalgHom (.ofAdd y) ≠ ⊥) :
+    P.IsMinuscule y := by
+  have := b.isReduced
+  have := b.flip.isReduced
+  have key (i : ι) : P.coroot' i y ≤ 1 := by
+    -- Move the coroot to the dominant chamber, where the weight `ν` bounds the pairing.
+    obtain ⟨w', hw⟩ := P.flip.dominantRepresentative_mem_orbit b.flip (P.coroot i)
+    obtain ⟨w, rfl⟩ := (weylGroupFlipEquiv P).surjective w'
+    have hw' : weylGroupFlipEquiv P w • P.coroot i =
+        P.coroot (P.flip.weylGroupToPerm (weylGroupFlipEquiv P w) i) :=
+      P.flip.weylGroup_apply_root (weylGroupFlipEquiv P w) i
+    have hc := P.flip.dominantRepresentative_mem_dominantChamber b.flip (P.coroot i)
+    rw [← hw] at hc
+    have hle := toLinearMap_le_of_weightSpace_oppositeParabolicInduced_ne_bot hroot hψ hχ hc
+      ((weightSpace_ofAdd_smul_eq_bot_iff π hπ b hW w y).not.mpr hy)
+    beta_reduce at hle
+    rw [toLinearMap_smul_weylGroupFlipEquiv_smul, hw'] at hle
+    exact hle.trans (abs_le.mp (isMinuscule_iff.mp hν _)).2
+  refine isMinuscule_iff.mpr fun i ↦ abs_le.mpr ⟨?_, key i⟩
+  -- The lower bound for `α^∨` is the upper bound for `-α^∨`.
+  exact neg_le.mp (by simpa using key (P.reflectionPerm i i))
 
 end RootDatum
 

@@ -24,13 +24,12 @@ the squared-error risk `gaussSeqRisk κ θ ε` is the lower Lebesgue integral of
 The minimax risk over a parameter set `Θ` is the infimum over Markov kernels of the supremum over
 `Θ` of the risk, and the linear minimax risk is the same infimum over the diagonal estimators
 `y ↦ (c j * y j)_j`, written with their risk `∑' j, (c j² ε² + (1 - c j)² θ j²)`. The usual
-parameter sets are the ellipsoids `∑' j, a j² θ j² ≤ C²`.
+parameter sets are the ellipsoids `TauCeti.ellipsoid a C` given by `∑' j, a j² θ j² ≤ C²`.
 
 ## Main definitions
 
 * `TauCeti.gaussSeqLaw θ ε`: the law of `Y = θ + ε ξ`.
 * `TauCeti.gaussSeqKernel ε`: the Markov observation kernel `θ ↦ gaussSeqLaw θ ε`.
-* `TauCeti.ellipsoid a C`: the ellipsoid `∑' j, a j² θ j² ≤ C²`, the sum taken in `ℝ≥0∞`.
 * `TauCeti.gaussSeqLoss θ y`: the squared sequence loss `∑' j, (y j - θ j)²` in `ℝ≥0∞`.
 * `TauCeti.gaussSeqRisk κ θ ε`: the squared-error risk of a randomized estimator `κ`.
 * `TauCeti.gaussSeqMinimax Θ ε`: the minimax risk over `Θ`.
@@ -46,18 +45,16 @@ parameter sets are the ellipsoids `∑' j, a j² θ j² ≤ C²`.
   restricted to `Θ`.
 * `TauCeti.map_restrict_gaussSeqLaw_eq`: if `θ` and `θ'` agree outside a finite set `S`, the
   coordinates outside `S` have the same law under `gaussSeqLaw θ ε` and `gaussSeqLaw θ' ε`.
-* `TauCeti.ellipsoid_mono`: lowering the squared weights and raising the squared radius enlarges
-  an ellipsoid.
 * `TauCeti.gaussSeqLaw_map_restrict`: the coordinates in any set of indices have the product law.
 * `TauCeti.gaussSeqMinimax_le_gaussSeqLinearMinimax`: the minimax risk is at most the linear
   minimax risk.
 * `TauCeti.le_gaussSeqMinimax`, `TauCeti.le_gaussSeqLinearMinimax`: lower bounds on the two
   minimax risks from lower bounds on the largest risk of every estimator.
 
-The definitions follow `CKSD.gaussianSequenceLaw`, `CKSD.sequenceEllipsoid`,
+The definitions follow `CKSD.gaussianSequenceLaw`,
 `CKSD.gaussianSequenceMinimaxRisk` and `CKSD.gaussianSequenceLinearMinimaxRisk` of lean-CKSD
-(`CKSD/Nonparametric/Models.lean`), with three changes: estimators are Markov kernels, the
-ellipsoid is bounded by `C²`, and the linear minimax risk is written with the closed-form risk
+(`CKSD/Nonparametric/Models.lean`). Here estimators are Markov kernels, and the linear minimax
+risk is written with the closed-form risk
 `∑' j, (c j² ε² + (1 - c j)² θ j²)` of the diagonal estimators.
 
 ## References
@@ -159,65 +156,6 @@ theorem map_restrict_gaussSeqLaw_eq {θ θ' : ℕ → ℝ} (S : Finset ℕ) (h :
   simp only [gaussSeqLaw_map_restrict]
   congr with j : 1
   rw [h j j.property]
-
-/-! ### Ellipsoids -/
-
-/-- The ellipsoid `∑' j, a j² θ j² ≤ C²` in `ℕ → ℝ`, the sum taken in `ℝ≥0∞`, so that a
-parameter with a nonsummable weighted square is outside every ellipsoid. -/
-def ellipsoid (a : ℕ → ℝ) (C : ℝ) : Set (ℕ → ℝ) :=
-  {θ | ∑' j, ENNReal.ofReal (a j ^ 2 * θ j ^ 2) ≤ ENNReal.ofReal (C ^ 2)}
-
-@[simp]
-theorem mem_ellipsoid {a θ : ℕ → ℝ} {C : ℝ} :
-    θ ∈ ellipsoid a C ↔ ∑' j, ENNReal.ofReal (a j ^ 2 * θ j ^ 2) ≤ ENNReal.ofReal (C ^ 2) :=
-  Iff.rfl
-
-/-- An ellipsoid is measurable. -/
-@[measurability]
-theorem measurableSet_ellipsoid (a : ℕ → ℝ) (C : ℝ) : MeasurableSet (ellipsoid a C) :=
-  measurableSet_le (Measurable.tsum fun j ↦ by fun_prop) measurable_const
-
-/-- Only `C²` enters an ellipsoid. -/
-@[simp]
-theorem ellipsoid_neg_right (a : ℕ → ℝ) (C : ℝ) : ellipsoid a (-C) = ellipsoid a C := by
-  ext θ
-  simp
-
-/-- Only the squares `a j²` enter an ellipsoid. -/
-@[simp]
-theorem ellipsoid_neg_left (a : ℕ → ℝ) (C : ℝ) : ellipsoid (-a) C = ellipsoid a C := by
-  ext θ
-  simp
-
-/-- With zero weights the ellipsoid is the whole space. -/
-@[simp]
-theorem ellipsoid_zero_left (C : ℝ) : ellipsoid 0 C = univ := by
-  ext θ
-  simp
-
-/-- **Inclusion of ellipsoids.** Lowering the squared weights and raising the squared radius
-enlarges an ellipsoid. -/
-theorem ellipsoid_mono {a a' : ℕ → ℝ} {C C' : ℝ} (ha : ∀ j, a' j ^ 2 ≤ a j ^ 2)
-    (hC : C ^ 2 ≤ C' ^ 2) : ellipsoid a C ⊆ ellipsoid a' C' := fun θ hθ ↦
-  calc ∑' j, ENNReal.ofReal (a' j ^ 2 * θ j ^ 2)
-      ≤ ∑' j, ENNReal.ofReal (a j ^ 2 * θ j ^ 2) := tsum_le_tsum fun j ↦
-        ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (ha j) (sq_nonneg _))
-    _ ≤ ENNReal.ofReal (C ^ 2) := hθ
-    _ ≤ ENNReal.ofReal (C' ^ 2) := ENNReal.ofReal_le_ofReal hC
-
-/-- Lowering the squared weights enlarges an ellipsoid. -/
-theorem ellipsoid_mono_left {a a' : ℕ → ℝ} (ha : ∀ j, a' j ^ 2 ≤ a j ^ 2) (C : ℝ) :
-    ellipsoid a C ⊆ ellipsoid a' C :=
-  ellipsoid_mono ha le_rfl
-
-/-- Raising the squared radius enlarges an ellipsoid. -/
-theorem ellipsoid_mono_right (a : ℕ → ℝ) {C C' : ℝ} (hC : C ^ 2 ≤ C' ^ 2) :
-    ellipsoid a C ⊆ ellipsoid a C' :=
-  ellipsoid_mono (fun _ ↦ le_rfl) hC
-
-/-- The zero parameter lies in every ellipsoid. -/
-theorem zero_mem_ellipsoid (a : ℕ → ℝ) (C : ℝ) : (0 : ℕ → ℝ) ∈ ellipsoid a C := by
-  simp
 
 /-! ### Risks -/
 

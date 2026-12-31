@@ -346,7 +346,7 @@ theorem hessianQuadraticForm_comp_centralForceEnergyMomentumMap_apply_fderiv_pol
       simpa [φ, ψ, y] using congrFun ha 0
     have h₁ : angularMomentum (b 0) (b 1) (φ (ψ a)) = L := by
       simpa [φ, ψ, y] using congrFun ha 1
-    simp [F, centralForceEnergyMomentumMap_def, comp_energyMomentumMap, h₀, h₁]
+    simp [F, centralForceEnergyMomentumMap_def, comp_energyMomentumCoord_comp, h₀, h₁]
   have ha := congrArg (fun Q ↦ Q a) h
   rw [hslice, hessianQuadraticForm_add_const, hessianQuadraticForm_smul] at ha
   simp only [QuadraticMap.comp_apply, smul_apply, ContinuousLinearMap.coe_coe,
@@ -659,7 +659,8 @@ theorem comp_centralForceEnergyMomentumMap_eq_smul_of_comp_fderiv_eq_zero {U' : 
     fin_cases i <;> simp
   rw [hpair, map_add, map_smul, smul_eq_mul] at hw
   funext y
-  rw [centralForceEnergyMomentumMap_def, comp_energyMomentumMap, eq_neg_of_add_eq_zero_right hw]
+  rw [centralForceEnergyMomentumMap_def, comp_energyMomentumCoord_comp,
+    eq_neg_of_add_eq_zero_right hw]
   simp only [Pi.smul_apply, smul_eq_mul]
   ring
 
@@ -677,7 +678,7 @@ theorem exists_comp_fderiv_centralForceEnergyMomentumMap_eq_zero_and_comp_eq {U'
   · rw [ContinuousLinearMap.comp_apply,
       fderiv_centralForceEnergyMomentumMap_apply_eq_smul b hU hq h0 hU']
     simp [mul_comm]
-  · rw [centralForceEnergyMomentumMap_def, comp_energyMomentumMap]
+  · rw [centralForceEnergyMomentumMap_def, comp_energyMomentumCoord_comp]
     simp [sub_eq_add_neg]
 
 /-! ### The transversal plane -/
