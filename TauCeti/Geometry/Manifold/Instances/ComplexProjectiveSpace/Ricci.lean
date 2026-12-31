@@ -7,17 +7,18 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Ricci
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Kahler
-import TauCeti.Analysis.InnerProductSpace.FubiniStudy.LeviForm
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.FubiniStudy
+import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Potential
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 
 /-!
 # The Ricci form of the Fubini–Study metric
 
 Let `ω_FS` be the Fubini–Study form of `CPⁿ`, normalized to have area `1` on a projective line. In
-the affine chart `X_k ≠ 0`, with `r = 1 + ∑ |z_l|²`, it is `(i / 2π) ∂∂bar log r` and the matrix of
-its metric is `H = (δ_ij / r - z_i conj (z_j) / r²) / π`, whose determinant is
-`π^{-n} r^{-(n + 1)}`. Hence the Ricci form is
+the affine chart `X_k ≠ 0`, with `r = 1 + ∑ |z_l|²`, it is `(i / 2π) ∂∂bar log r`
+(`TauCeti.ComplexProjectiveSpace.ddbarForm_log_norm_sq_affineVector`) and the matrix of its metric
+is `H = (δ_ij / r - z_i conj (z_j) / r²) / π`, whose determinant is `π^{-n} r^{-(n + 1)}`. Hence the
+Ricci form is
 
   `Ric(ω_FS) = (n + 1) i∂∂bar log r = 2π (n + 1) ω_FS`,
 
@@ -28,8 +29,6 @@ the same Ricci form.
 
 ## Main results
 
-* `TauCeti.ComplexProjectiveSpace.ddbarForm_log_norm_sq_affineVector`: in an affine chart,
-  `2π ω_FS = i∂∂bar log (1 + ∑ |z_l|²)`.
 * `TauCeti.ComplexProjectiveSpace.det_metricMatrix_affineParam`: the determinant of a multiple of
   the Fubini–Study metric in an affine chart.
 * `TauCeti.ComplexProjectiveSpace.ricciForm_eq_smul_fubiniStudyForm`: a metric with fundamental
@@ -61,53 +60,6 @@ variable {n : ℕ}
     (fun x : ComplexProjectiveSpace n ↦ TangentSpace 𝓘(ℝ, Fin n → ℂ) x)}
   (hg : ∀ x (v w : Fin n → ℂ), g.inner x (I • v) (I • w) = g.inner x v w) {c : ℝ}
 
-/-- The function `log r`, `r = ‖a(z)‖²`, is `C²`. -/
-private theorem contDiffAt_log_norm_sq_affineVector (k : Fin (n + 1)) (z : Fin n → ℂ) :
-    ContDiffAt ℝ 2 (fun y : Fin n → ℂ ↦ Real.log (‖affineVector k y‖ ^ 2)) z := by
-  have h : ContDiffAt ℝ 2 (fun y : EuclideanSpace ℂ (Fin (n + 1)) ↦ Real.log (‖y‖ ^ 2))
-      (affineVector k z) :=
-    (contDiff_norm_sq ℂ).contDiffAt.log (by simpa using affineVector_ne_zero k z)
-  exact h.comp z (contDiff_affineVector k).contDiffAt
-
-/-- **The potential of the Fubini–Study form in an affine chart.** For the homogeneous coordinate
-vector `a(z)` of the point with affine coordinates `z`, the form `i∂∂bar log ‖a(z)‖²`, that is
-`i∂∂bar log (1 + ∑ |z_l|²)` (`norm_affineVector_sq`), is `2π ω_FS` in the affine chart. -/
-theorem ddbarForm_log_norm_sq_affineVector (k : Fin (n + 1)) (z v w : Fin n → ℂ) :
-    ddbarForm (Fin n → ℂ) (fun y ↦ Real.log (‖affineVector k y‖ ^ 2)) z ![v, w] =
-      2 * Real.pi * (fubiniStudyForm n).eval₂ (affineParam k z)
-        (mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) (affineParam k) z v)
-        (mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) (affineParam k) z w) := by
-  have h0 := affineVector_ne_zero k z
-  have hlog : ContDiffAt ℝ 2 (fun y : EuclideanSpace ℂ (Fin (n + 1)) ↦ Real.log (‖y‖ ^ 2))
-      (affineVector k z) :=
-    (contDiff_norm_sq ℂ).contDiffAt.log (by simpa using h0)
-  -- The Levi form of `log r` is `π` times the Hermitian form of `ω_FS`.
-  have hlevi := leviForm_comp_apply hlog (contDiff_affineVector (𝕜 := ℂ) (n := n) k).contDiffAt v w
-  rw [fderiv_affineVector, leviForm_log_norm_sq_apply h0] at hlevi
-  rw [ddbarForm_apply_of_contMDiffAt (contDiffAt_log_norm_sq_affineVector k z).contMDiffAt,
-    manifoldLeviForm_eq_leviForm, eval₂_fubiniStudyForm_mfderiv_affineParam]
-  refine (congrArg (fun a : ℂ ↦ 2 * a.im) hlevi).trans ?_
-  simp only [im_ofReal_mul]
-  ring
-
-/-- A multiple of the Fubini–Study metric in an affine chart. -/
-private theorem coordinateForm_affineParam_apply
-    (h : g.fundamentalForm hg = c • fubiniStudyForm n) (k : Fin (n + 1)) (z v w : Fin n → ℂ) :
-    g.coordinateForm (affineParam k) z v w =
-      c * (fubiniStudyHermitian ℂ (affineVector k z) (insertZeroL k v) (insertZeroL k w)).re := by
-  -- `i dψ(w) = dψ(i w)`, because `ψ = affineParam k` is holomorphic.
-  have hI : SmoothAlmostComplexStructure.ofComplexManifold (Fin n → ℂ) (ComplexProjectiveSpace n)
-      (affineParam k z) (mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) (affineParam k) z w) =
-        mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) (affineParam k) z (I • w) :=
-    (SmoothAlmostComplexStructure.ofComplexManifold_apply _ _).trans
-      (((contMDiff_affineParam k ∞).mdifferentiable (by simp) z
-        ).mfderiv_modelWithCornersSelf_smul ℝ I w).symm
-  refine (g.coordinateForm_apply (affineParam k) z v w).trans
-    ((g.inner_eq_eval₂_fundamentalForm hg _ _ _).trans ?_)
-  rw [hI, h, SmoothForm.eval₂_smul]
-  refine (congrArg (c * ·) (eval₂_fubiniStudyForm_mfderiv_affineParam k z v (I • w))).trans ?_
-  simp
-
 /-- The matrix of a multiple of the Fubini–Study metric in an affine chart. -/
 private theorem metricMatrix_affineParam_apply
     (h : g.fundamentalForm hg = c • fubiniStudyForm n) (k : Fin (n + 1)) (z : Fin n → ℂ)
@@ -115,8 +67,21 @@ private theorem metricMatrix_affineParam_apply
     g.metricMatrix (Pi.basisFun ℂ (Fin n)) (affineParam k) z i j =
       c * fubiniStudyHermitian ℂ (affineVector k z) (insertZeroL k (Pi.single i 1))
         (insertZeroL k (Pi.single j 1)) := by
-  rw [g.metricMatrix_apply, coordinateForm_affineParam_apply hg h,
-    coordinateForm_affineParam_apply hg h, Pi.basisFun_apply, Pi.basisFun_apply]
+  have hψ := (contMDiff_affineParam k ∞).mdifferentiable (by simp) z
+  -- The values of `c ω_FS` on the images of coordinate vectors.
+  have hω (v w : Fin n → ℂ) : (g.fundamentalForm hg).val (affineParam k z)
+      ![mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) (affineParam k) z v,
+        mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) (affineParam k) z w] =
+      c * (fubiniStudyHermitian ℂ (affineVector k z) (insertZeroL k v) (insertZeroL k w)).im := by
+    rw [← SmoothBundleForm.eval₂_apply, h, SmoothForm.eval₂_smul,
+      eval₂_fubiniStudyForm_mfderiv_affineParam, smul_eq_mul]
+  -- `i dψ(w) = dψ(i w)`, because `ψ = affineParam k` is holomorphic.
+  have hI (v w : Fin n → ℂ) := (congrArg (fun a : Fin n → ℂ ↦
+    (g.fundamentalForm hg).val (affineParam k z)
+      ![mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) (affineParam k) z v, a])
+    (hψ.mfderiv_modelWithCornersSelf_smul ℝ I w)).symm.trans (hω v (I • w))
+  rw [g.metricMatrix_apply_eq_twoFormHermitianForm hg _ hψ, Pi.basisFun_apply, Pi.basisFun_apply]
+  refine (twoFormHermitianForm_def _ _).trans ((congrArg₂ Complex.mk (hI _ _) (hω _ _)).trans ?_)
   apply Complex.ext <;> simp
 
 /-- **The determinant of the Fubini–Study metric in an affine chart.** If the fundamental form of
@@ -176,7 +141,7 @@ theorem ricciForm_eq_smul_fubiniStudyForm (hc : 0 < c)
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, L]
     push_cast
     ring
-  have hL : ContDiffAt ℝ 2 L z := contDiffAt_log_norm_sq_affineVector k z
+  have hL : ContDiffAt ℝ 2 L z := (contDiff_log_norm_sq_affineVector k).contDiffAt
   have hdet (a b : Fin n → ℂ) :
       ddbarForm (Fin n → ℂ) (g.logDet (Pi.basisFun ℂ (Fin n)) (affineParam k)) z ![a, b] =
         -(n + 1 : ℝ) * ddbarForm (Fin n → ℂ) L z ![a, b] := by

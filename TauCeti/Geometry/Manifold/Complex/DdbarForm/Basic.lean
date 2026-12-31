@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Complex.LeviForm
 public import TauCeti.Geometry.Manifold.Complex.Orientation
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 public import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
+import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 
 /-!
 # The real (1,1)-form `i∂∂bar u` on a complex manifold
@@ -43,6 +44,8 @@ expression is alternating for every `u`, and it is `2·Im L_u(x)(v, w)` as soon 
 * `TauCeti.isSmoothForm_ddbarForm`: for `C²` `u`, the form `i∂∂bar u` is continuous.
 * `TauCeti.ddbarForm_const`, `TauCeti.ddbarForm_add`, `TauCeti.ddbarForm_neg`,
   `TauCeti.ddbarForm_smul`: `i∂∂bar c = 0` and `i∂∂bar` is real linear on `C²` functions.
+* `TauCeti.ddbarForm_modelSpace_apply_of_contDiffAt`: on a complex vector space, for `C²` `u`,
+  `(i∂∂bar u)(v, w) = (D²u(w, i v) - D²u(v, i w)) / 2`.
 * `TauCeti.ddbarForm_norm_sq`: on a complex inner product space,
   `(i∂∂bar |z|²)(v, w) = 2·Im ⟪v, w⟫`.
 
@@ -275,6 +278,18 @@ theorem ddbarForm_comp_chartAt_symm (u : M → ℝ) (x : M) :
 theorem ddbarForm_modelSpace_apply (u : E → ℝ) (z v w : E) :
     ddbarForm E u z ![v, w] = (leviForm u z v w).im - (leviForm u z w v).im := by
   simp [ddbarForm_apply_vecCons]
+
+/-- **`i∂∂bar u` through the second derivative.** On the model space, where `u` is `C²`,
+`(i∂∂bar u)(v, w) = (D²u(w, i v) - D²u(v, i w)) / 2`. The right side is the exterior derivative of
+the one-form `(1/2) dᶜ u = -(1/2) du(i ·)`. -/
+theorem ddbarForm_modelSpace_apply_of_contDiffAt {u : E → ℝ} {z : E} (hu : ContDiffAt ℝ 2 u z)
+    (v w : E) :
+    ddbarForm E u z ![v, w] =
+      (2 : ℝ)⁻¹ * (fderiv ℝ (fderiv ℝ u) z w (I • v) - fderiv ℝ (fderiv ℝ u) z v (I • w)) := by
+  have hsymm := hu.isSymmSndFDerivAt (by simp)
+  rw [ddbarForm_modelSpace_apply, im_leviForm_apply, im_leviForm_apply, hsymm (I • v) w,
+    hsymm (I • w) v]
+  ring
 
 /-- **`i∂∂bar |z|² = 2ω`.** On a complex inner product space,
 `(i∂∂bar |z|²)(v, w) = 2·Im ⟪v, w⟫`, twice the standard Kähler form `Im ⟪v, w⟫`. -/

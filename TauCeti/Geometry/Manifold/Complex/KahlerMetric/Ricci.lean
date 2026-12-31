@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Determinant
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.SelfModel
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
+import TauCeti.Geometry.Manifold.Riemannian.Scaling
 
 /-!
 # The Ricci form of a Hermitian metric
@@ -54,8 +54,8 @@ a positive constant.
   holomorphic local isometries.
 * `Bundle.ContMDiffRiemannianMetric.ricciForm_eq_sub_ddbarSmoothForm`: if `ω'^n = e^F ω^n`, then
   `Ric(ω') = Ric(ω) - i∂∂bar F`.
-* `Bundle.ContMDiffRiemannianMetric.ricciForm_eq_of_inner_eq_smul`: the Ricci form is invariant
-  under multiplication of the metric by a positive constant.
+* `Bundle.ContMDiffRiemannianMetric.ricciForm_eq_of_inner_eq_smul`: metrics which are constant
+  multiples of each other have the same Ricci form.
 
 ## References
 
@@ -80,16 +80,6 @@ variable (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ Tangen
   (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
 
 /-! ### Independence of the coordinates -/
-
-omit [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M] in
-/-- The inverse of a chart of the holomorphic atlas is immersive, in fact has bijective real
-derivative, on the chart target: `TauCeti.isInvertible_mfderiv_chart_symm` for the underlying real
-atlas. -/
-private theorem bijective_mfderiv_symm_of_mem_maximalAtlas {e : OpenPartialHomeomorph M E}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M) {z : E} (hz : z ∈ e.target) :
-    Bijective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm z) :=
-  (isInvertible_mfderiv_chart_symm (IsManifold.maximalAtlas_subset_of_le (by simp)
-    (IsManifold.maximalAtlas_subset_restrictScalars ℝ he)) hz).bijective
 
 omit [IsManifold 𝓘(ℂ, E) ∞ M] in
 /-- If `ψ = ψ₀ ∘ τ` near `w` is immersive at `w`, then so are `τ` at `w` and `ψ₀` at `τ w`, because
@@ -199,7 +189,7 @@ private theorem inChartAt_ricciRoughForm (x₀ : M) {z : E} (hz : z ∈ (chartAt
   set c := chartAt E x₀
   have hc : c ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M := IsManifold.chart_mem_maximalAtlas _
   have hinj : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) c.symm z) :=
-    (bijective_mfderiv_symm_of_mem_maximalAtlas hc hz).injective
+    (isInvertible_mfderiv_chart_symm_restrictScalars ℝ (by simp) hc hz).injective
   refine _root_.ContinuousAlternatingMap.ext fun v ↦ ?_
   rw [← FinVec.etaExpand_eq v]
   refine (RoughForm.inChartAt_apply _ x₀ z _).trans ?_
@@ -216,7 +206,7 @@ private theorem contDiffOn_logDet_chartAt (x₀ : M) :
   intro z hz
   have hc : chartAt E x₀ ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M :=
     IsManifold.chart_mem_maximalAtlas _
-  have hbij := bijective_mfderiv_symm_of_mem_maximalAtlas hc hz
+  have hbij := (isInvertible_mfderiv_chart_symm_restrictScalars ℝ (by simp) hc hz).bijective
   exact (contDiffAt_logDet hg (finBasis ℂ E).linearIndependent
     (contMDiffAt_symm_of_mem_maximalAtlas hc hz) hbij.injective).contDiffWithinAt
 
@@ -270,7 +260,7 @@ theorem val_ricciForm_apply_of_mem_maximalAtlas (b : Basis ι ℂ E) {e : OpenPa
     (g.ricciForm hg).val x = -ddbarForm E (g.logDet b e.symm ∘ e) x := by
   obtain ⟨w, hw, rfl⟩ : ∃ w ∈ e.target, e.symm w = x := ⟨e x, e.map_source hx, e.left_inv hx⟩
   have hψ : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ e.symm w := contMDiffAt_symm_of_mem_maximalAtlas he hw
-  have hbij := bijective_mfderiv_symm_of_mem_maximalAtlas he hw
+  have hbij := (isInvertible_mfderiv_chart_symm_restrictScalars ℝ (by simp) he hw).bijective
   have hL : ContDiffAt ℝ ∞ (g.logDet b e.symm) w :=
     contDiffAt_logDet hg b.linearIndependent hψ hbij.injective
   have hu : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 (g.logDet b e.symm ∘ e) (e.symm w) := by
@@ -351,7 +341,7 @@ theorem mpullback_ricciForm {N : Type*} [TopologicalSpace N] [ChartedSpace E N]
     (contMDiffAt_symm_of_mem_maximalAtlas
       (IsManifold.maximalAtlas_subset_restrictScalars ℝ he) hy).mdifferentiableAt (by simp)
   have hfℝ : MDifferentiable 𝓘(ℝ, E) 𝓘(ℝ, E) f := hf.mdifferentiable (by simp)
-  have hbij := bijective_mfderiv_symm_of_mem_maximalAtlas he hw
+  have hbij := (isInvertible_mfderiv_chart_symm_restrictScalars ℝ (by simp) he hw).bijective
   have hcomp : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ (f ∘ e.symm) w :=
     (hfd.contMDiff (e.symm w)).comp w hψ
   have hd (a : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (f ∘ e.symm) w a =
@@ -395,7 +385,7 @@ theorem ricciForm_eq_sub_ddbarSmoothForm {F : M → ℝ} (hF : ContMDiff 𝓘(�
   let b := finBasis ℂ E
   have hL : g'.logDet b c.symm =ᶠ[𝓝 (c x)] g.logDet b c.symm + F ∘ c.symm := by
     filter_upwards [c.open_target.mem_nhds hx] with z hz
-    have hbij := bijective_mfderiv_symm_of_mem_maximalAtlas hc hz
+    have hbij := (isInvertible_mfderiv_chart_symm_restrictScalars ℝ (by simp) hc hz).bijective
     exact logDet_eq_add_of_wedgePow_eq_smul hg hg' b
       ((contMDiffAt_symm_of_mem_maximalAtlas hc hz).mdifferentiableAt (by simp)) hbij.injective
       (h (c.symm z))
@@ -418,14 +408,23 @@ theorem ricciForm_eq_sub_ddbarSmoothForm {F : M → ℝ} (hF : ContMDiff 𝓘(�
     exact congrArg (· - B) (g.val_ricciForm_apply hg x)
   exact hA.trans (((neg_add A B).trans (sub_eq_add_neg (-A) B).symm).trans hB.symm)
 
-/-- **The Ricci form is invariant under scaling.** Multiplying a Hermitian metric by a constant
-`c > 0` does not change its Ricci form. -/
-theorem ricciForm_eq_of_inner_eq_smul {c : ℝ} (hc : 0 < c)
-    (h : ∀ x (v w : E), g'.inner x v w = c * g.inner x v w) :
+/-- **The Ricci form is invariant under scaling.** Hermitian metrics which are constant multiples of
+each other, `g' = c g`, have the same Ricci form. No sign condition on `c` is needed: positivity of
+both metrics forces `0 < c` unless the tangent spaces are zero, and then both forms vanish. -/
+theorem ricciForm_eq_of_inner_eq_smul {c : ℝ} (h : ∀ x, g'.inner x = c • g.inner x) :
     g'.ricciForm hg' = g.ricciForm hg := by
+  by_cases hc : 0 < c
+  swap
+  · refine Subtype.ext (funext fun x ↦ ?_)
+    have : Subsingleton E :=
+      finrank_zero_iff.1 (finrank_eq_zero_of_inner_eq_smul_of_nonpos (h x) (not_lt.1 hc))
+    have h0 (η : E [⋀^Fin 2]→L[ℝ] ℝ) : η = 0 :=
+      _root_.ContinuousAlternatingMap.ext fun v ↦ η.map_coord_zero 0 (Subsingleton.elim _ _)
+    exact (h0 _).trans (h0 _).symm
   have hω : ∀ x, (g'.fundamentalForm hg').val x = c • (g.fundamentalForm hg).val x := fun x ↦ by
-    refine _root_.ContinuousAlternatingMap.ext fun v ↦ ?_
-    refine (g'.fundamentalForm_apply_eq_inner_I_smul hg' x v).trans ((h x _ _).trans ?_)
+    refine _root_.ContinuousAlternatingMap.ext fun (v : Fin 2 → E) ↦ ?_
+    refine (g'.fundamentalForm_apply_eq_inner_I_smul hg' x v).trans ((congrArg
+      (fun B : E →L[ℝ] E →L[ℝ] ℝ ↦ B (Complex.I • v 0) (v 1)) (h x)).trans ?_)
     exact congrArg (c * ·) (g.fundamentalForm_apply_eq_inner_I_smul hg x v).symm
   -- The volume forms satisfy `ω'^n = e^F ω^n` for the constant function `F = n log c`.
   rw [ricciForm_eq_sub_ddbarSmoothForm hg hg' (F := fun _ ↦ finrank ℂ E * Real.log c)

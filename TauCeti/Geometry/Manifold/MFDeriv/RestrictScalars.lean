@@ -8,6 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Tangent.Space
 import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
+import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
+import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Chart
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -91,6 +93,9 @@ vector-valued derivatives over the two fields.
   `TauCeti.mfderivWithin_extChartAt_symm_smul` states this for a manifold charted by `E` with the
   self models `𝓘(𝕜', E)` and `𝓘(𝕜, E)`, whose tangent spaces are `E`, without the model casts,
   as the commutation of the derivative with `c • ContinuousLinearMap.id 𝕜 E`.
+* `TauCeti.isInvertible_mfderiv_chart_symm_restrictScalars`: the inverse of a chart of the `C^n`
+  maximal atlas over `𝕜'`, `n ≠ 0`, has invertible derivative over `𝕜` on the chart target. For
+  instance, the inverse of a holomorphic chart has invertible real derivative.
 * `MDifferentiableAt.restrictScalars_modelWithCornersSelf`: for the self models, a map
   differentiable at a point over the larger field is differentiable there over the smaller field.
 * `MDifferentiableAt.mfderiv_modelWithCornersSelf_restrictScalars_apply`: for the self models, at a
@@ -108,7 +113,7 @@ vector-valued derivatives over the two fields.
 public section
 
 open Set
-open scoped Manifold
+open scoped ContDiff Manifold
 
 variable {𝕜 𝕜' : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜']
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace 𝕜' E]
@@ -365,6 +370,17 @@ namespace TauCeti
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace E M] {x : M}
 
 variable (𝕜)
+
+/-- The inverse of a chart `e` of the `C^n` maximal atlas over the larger field `𝕜'`, `n ≠ 0`, has
+invertible derivative over the smaller field `𝕜` at every point of the chart target. This is
+`isInvertible_mfderiv_chart_symm` for the underlying manifold over `𝕜`; for instance, the inverse of
+a holomorphic chart has invertible real derivative. -/
+theorem isInvertible_mfderiv_chart_symm_restrictScalars [NormedAlgebra 𝕜 𝕜'] [IsScalarTower 𝕜 𝕜' E]
+    {n : ℕ∞ω} (hn : n ≠ 0) {e : OpenPartialHomeomorph M E}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(𝕜', E) n M) {z : E} (hz : z ∈ e.target) :
+    (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) e.symm z).IsInvertible :=
+  isInvertible_mfderiv_chart_symm (IsManifold.maximalAtlas_subset_of_le
+    (ENat.one_le_iff_ne_zero_withTop.2 hn) (IsManifold.maximalAtlas_subset_restrictScalars 𝕜 he)) hz
 
 variable [LinearMap.CompatibleSMul E E 𝕜 𝕜'] [IsManifold 𝓘(𝕜', E) 1 M]
 

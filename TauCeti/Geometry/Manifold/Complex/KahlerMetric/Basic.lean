@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Manifold.Kahler
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
 
 /-!
@@ -51,10 +50,8 @@ is Kähler (`TauCeti.isKahlerMetric_iff_of_finrank_le_one`).
   under holomorphic maps preserving the metrics.
 * `Bundle.ContMDiffRiemannianMetric.compatible_fundamentalForm`: the fundamental form of a
   Hermitian metric is compatible with the complex structure.
-* `Bundle.ContMDiffRiemannianMetric.exists_fundamentalForm_eq_of_inner_eq` and
-  `TauCeti.SmoothTwoForm.Compatible.exists_fundamentalForm_eq`: a metric `g(v, w) = σ(v, i w)` is
-  Hermitian with fundamental form `σ`, and every form compatible with the complex structure is the
-  fundamental form of a Hermitian metric.
+* `Bundle.ContMDiffRiemannianMetric.exists_fundamentalForm_eq_of_inner_eq`: a metric
+  `g(v, w) = σ(v, i w)` is Hermitian with fundamental form `σ`.
 * `TauCeti.isKahlerMetric_iff`: a metric is Kähler exactly when it is Hermitian and some closed
   rough two-form `ψ` satisfies `ψ_x(v) = g(i v₀, v₁)`.
 * `TauCeti.IsKahlerMetric.isKahler_fundamentalForm` and
@@ -257,16 +254,6 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.exists_fundamentalForm_eq_of_inn
     inner_apply_apply_of_inner_eq (J := ofComplexManifold E M) hgσ x v w
   exact ⟨fun x ↦ (g.forall_inner_ofComplexManifold_iff_forall_inner_I_smul x).1 (hJ x),
     (g.fundamentalForm_eq_kahlerTwoForm _ hJ).trans (kahlerTwoForm_eq_of_inner_eq hgσ)⟩
-
-/-- **Compatible forms are fundamental forms.** Every smooth two-form compatible with the complex
-structure of the manifold is the fundamental form of a Hermitian metric. -/
-theorem SmoothTwoForm.Compatible.exists_fundamentalForm_eq {κ : SmoothTwoForm 𝓘(ℝ, E) M}
-    (hκ : κ.Compatible (ofComplexManifold E M)) :
-    ∃ (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x))
-      (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w),
-      g.fundamentalForm hg = κ :=
-  ⟨hκ.metric, Bundle.ContMDiffRiemannianMetric.exists_fundamentalForm_eq_of_inner_eq
-    hκ.metric_inner⟩
 
 /-- **Kähler metrics are the metrics of Kähler forms.** A metric is Kähler exactly when it is
 `g(v, w) = σ(v, J w)` for a Kähler form `σ` of the almost complex structure `J` of the manifold;

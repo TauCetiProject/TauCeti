@@ -54,23 +54,17 @@ theorem ricciForm_eq_zero_of_fundamentalForm_eq
   have hd (y : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ y = ContinuousLinearMap.id ℝ E :=
     L.mfderiv_orbitRelQuotient_mk y
   -- The matrix of the metric in the coordinates `ψ` is constant.
+  have hM (y : E) : g.metricMatrix (finBasis ℂ E) ψ y = Matrix.of fun j k ↦
+      ⟨σ (finBasis ℂ E j) (Complex.I • finBasis ℂ E k), σ (finBasis ℂ E j) (finBasis ℂ E k)⟩ := by
+    ext j k
+    have hω (a b : E) : (L.orbitRelQuotientSymplecticForm σ).val (ψ y) ![a, b] = σ a b :=
+      (SmoothBundleForm.eval₂_apply _ _ _ _).symm.trans
+        (L.eval₂_orbitRelQuotientSymplecticForm_mk σ y a b)
+    rw [g.metricMatrix_apply_eq_twoFormHermitianForm hg _ (hψ.mdifferentiable (by simp) y), hd, hσ]
+    exact (twoFormHermitianForm_def _ _).trans (congrArg₂ Complex.mk (hω _ _) (hω _ _))
   have hconst : g.logDet (finBasis ℂ E) ψ = fun _ ↦ g.logDet (finBasis ℂ E) ψ 0 := by
     funext y
-    rw [g.logDet_def, g.logDet_def]
-    congr 3
-    ext j k
-    have h (y a b : E) : g.coordinateForm ψ y a b = σ a (Complex.I • b) := by
-      have ha (a : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ y a = a := DFunLike.congr_fun (hd y) a
-      have hb : SmoothAlmostComplexStructure.ofComplexManifold E _ (ψ y)
-          (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ y b) = Complex.I • b :=
-        (SmoothAlmostComplexStructure.ofComplexManifold_apply _ _).trans
-          (congrArg (fun u : E ↦ Complex.I • u) (ha b))
-      refine (g.coordinateForm_apply ψ y a b).trans
-        ((g.inner_eq_eval₂_fundamentalForm hg _ _ _).trans ?_)
-      rw [hσ]
-      exact (congrArg₂ (fun u u' : E ↦ (L.orbitRelQuotientSymplecticForm σ).eval₂ (ψ y) u u')
-        (ha a) hb).trans (L.eval₂_orbitRelQuotientSymplecticForm_mk σ y a (Complex.I • b))
-    rw [g.metricMatrix_apply, g.metricMatrix_apply, h, h, h, h]
+    rw [g.logDet_def, g.logDet_def, hM, hM]
   have h := Bundle.ContMDiffRiemannianMetric.ricciForm_apply_mfderiv hg (finBasis ℂ E) (hψ z)
     (by rw [hd]; exact injective_id) v w
   rw [hconst, ddbarForm_const, hd] at h
