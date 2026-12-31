@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.Dual.Annihilator
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -163,16 +164,12 @@ theorem exists_linearMap_forall_apply_eq_apply {K V W : Type*} [Field K] [AddCom
 /-- **Riesz representation for a right-separating form.** If a form `B`, semilinear in the first
 variable for a surjective `I`, separates the vectors of a finite-dimensional space `W`, then every
 linear functional on `W` is `B u` for some `u`. -/
-theorem SeparatingRight.surjective {K V W : Type*} [Field K] [AddCommGroup V] [Module K V]
+theorem SeparatingRight.surjective {K V W : Type*} [Field K] [AddCommMonoid V] [Module K V]
     [AddCommGroup W] [Module K W] [FiniteDimensional K W] {I : K →+* K} [RingHomSurjective I]
-    {B : V →ₛₗ[I] W →ₗ[K] K} (hB : B.SeparatingRight) : Function.Surjective B := by
-  refine LinearMap.range_eq_top.1 (Submodule.eq_top_of_finrank_eq ?_)
-  have hW := Subspace.finrank_add_finrank_dualCoannihilator_eq (LinearMap.range B)
-  have hbot : (LinearMap.range B).dualCoannihilator = ⊥ :=
+    {B : V →ₛₗ[I] W →ₗ[K] K} (hB : B.SeparatingRight) : Function.Surjective B :=
+  LinearMap.range_eq_top.1 <| Submodule.dualCoannihilator_eq_bot_iff.1 <|
     (Submodule.eq_bot_iff _).2 fun u hu ↦
-      hB u fun v ↦ (Submodule.mem_dualCoannihilator u).1 hu _ ⟨v, rfl⟩
-  rw [hbot, finrank_bot, add_zero] at hW
-  rw [hW, Subspace.dual_finrank_eq]
+      hB u fun v ↦ (Submodule.mem_dualCoannihilator u).1 hu _ (LinearMap.mem_range_self B v)
 
 /-- **Riesz representation for a form definite off the origin.** On a finite-dimensional space
 `V`, a form `B`, semilinear in the first variable for a surjective `I` and with `B x x ≠ 0` for
@@ -257,9 +254,7 @@ theorem SeparatingRight.exists_linearMap_apply_eq {K M V : Type*} [Field K] [Add
     [Module K M] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
     {P : M →ₗ[K] V →ₗ[K] K} (hP : P.SeparatingRight) :
     ∃ ρ : Module.Dual K V →ₗ[K] M, ∀ ℓ v, P (ρ ℓ) v = ℓ v := by
-  have hPsurj : Function.Surjective P := flip_injective_iff₂.mp <|
-    (injective_iff_map_eq_zero _).mpr fun v hv ↦ hP v fun x ↦ LinearMap.congr_fun hv x
-  obtain ⟨ρ, hρ⟩ := P.exists_rightInverse_of_surjective (range_eq_top.mpr hPsurj)
+  obtain ⟨ρ, hρ⟩ := P.exists_rightInverse_of_surjective (range_eq_top.mpr hP.surjective)
   exact ⟨ρ, fun ℓ v ↦ LinearMap.congr_fun (LinearMap.congr_fun hρ ℓ) v⟩
 
 /-- **Characters of a left-separating pairing separate vectors.** Over a field, let `B` pair `V`

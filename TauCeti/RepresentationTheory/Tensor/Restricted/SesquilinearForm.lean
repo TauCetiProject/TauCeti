@@ -45,6 +45,8 @@ trivially, cover this case.
   of cross products for two pairs of pure tensors.
 * `Representation.IsInvariantSesqForm.exists_forall_apply_tprod_eq`: the factorization with a
   constant.
+* `Representation.IsInvariantSesqForm.exists_forall_apply_tmul_tprod_eq`: the factorization with a
+  further tensor factor.
 * `Representation.IsInvariantSesqForm.exists_pos_forall_apply_tprod_eq`: the constant is positive
   for positive definite forms.
 * `Representation.IsInvariantSesqForm.exists_isPosDef_forall_apply_tmul_tprod_eq`: the factorization
@@ -70,14 +72,25 @@ open scoped RestrictedProduct TensorProduct
 
 namespace Representation
 
-/-- A compact open subgroup has invertible pro-order in `ℂ`. -/
-private theorem exists_openSubgroup_hasUnitProOrder {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
-    [SeparatelyContinuousMul Γ] (hΓ : ∃ U : OpenSubgroup Γ, IsCompact (U : Set Γ)) :
-    ∃ U : OpenSubgroup Γ, IsCompact (U : Set Γ) ∧ HasUnitProOrder ℂ U :=
-  let ⟨U, hU⟩ := hΓ
-  have := isCompact_iff_compactSpace.1 hU
-  have : SeparatelyContinuousMul U := U.toSubgroup.toSubmonoid.separatelyContinuousMul
-  ⟨U, hU, hasUnitProOrder_of_algebra ℚ⟩
+section CommSemiring
+
+variable {ι : Type*} [DecidableEq ι] {R : Type*} [CommSemiring R] [StarRing R] {G : ι → Type*}
+  [∀ i, Group (G i)] {K : ∀ i, Subgroup (G i)} {W : ι → Type*} [∀ i, AddCommMonoid (W i)]
+  [∀ i, Module R (W i)] {ρ : ∀ i, Representation R (G i) (W i)} {w : ∀ i, W i}
+  {hw : ∀ᶠ i in cofinite, ∀ g ∈ K i, ρ i g (w i) = w i}
+  {B : RestrictedTensor R W w →ₗ⋆[R] RestrictedTensor R W w →ₗ[R] R}
+
+/-- **An invariant form as a function of the entries at one index**: with the entries of two pure
+tensors away from `j` fixed, an invariant sesquilinear form on the restricted tensor product is an
+invariant sesquilinear form on the factor `ρ j`. -/
+theorem IsInvariantSesqForm.comp_tprodUpdate (hB : IsInvariantSesqForm (restrictedTensor ρ w hw) B)
+    {f g : ∀ i, W i} (hf : {i | f i ≠ w i}.Finite) (hg : {i | g i ≠ w i}.Finite) (j : ι) :
+    IsInvariantSesqForm (ρ j) ((B.comp (tprodUpdate R f hf j)).compl₂ (tprodUpdate R g hg j)) := by
+  simpa only [restrictedTensorFactor_toLinearMap] using
+    (hB.comp (RestrictedProduct.mulSingleMonoidHom K j)).comp_compl₂
+      (restrictedTensorFactor hw f hf j) (restrictedTensorFactor hw g hg j)
+
+end CommSemiring
 
 variable {ι : Type*} [DecidableEq ι] {k : Type*} [Field k] [StarRing k] {G : ι → Type*}
   [∀ i, Group (G i)] {K : ∀ i, Subgroup (G i)} {W : ι → Type*} [∀ i, AddCommGroup (W i)]
@@ -86,34 +99,14 @@ variable {ι : Type*} [DecidableEq ι] {k : Type*} [Field k] [StarRing k] {G : �
   {B : RestrictedTensor k W w →ₗ⋆[k] RestrictedTensor k W w →ₗ[k] k}
   {C : ∀ i, W i →ₗ⋆[k] W i →ₗ[k] k}
 
-/-- **An invariant form as a function of the entries at one index**: with the entries of two pure
-tensors away from `j` fixed, an invariant sesquilinear form on the restricted tensor product is an
-invariant sesquilinear form on the factor `ρ j`. -/
-theorem IsInvariantSesqForm.comp_tprodUpdate (hB : IsInvariantSesqForm (restrictedTensor ρ w hw) B)
-    {f g : ∀ i, W i} (hf : {i | f i ≠ w i}.Finite) (hg : {i | g i ≠ w i}.Finite) (j : ι) :
-    IsInvariantSesqForm (ρ j) ((B.comp (tprodUpdate k f hf j)).compl₂ (tprodUpdate k g hg j)) := by
-  simpa only [restrictedTensorFactor_toLinearMap] using
-    (hB.comp (RestrictedProduct.mulSingleMonoidHom K j)).comp_compl₂
-      (restrictedTensorFactor hw f hf j) (restrictedTensorFactor hw g hg j)
-
-omit [DecidableEq ι] in
-/-- If local forms have the value `1` at almost all references, there is a family without zero
-entries which is almost everywhere equal to the references. -/
-private theorem exists_forall_ne_zero_of_eventually_apply_ref_eq_one [∀ i, Nontrivial (W i)]
-    (hC1 : ∀ᶠ i in cofinite, C i (w i) (w i) = 1) :
-    ∃ u : ∀ i, W i, {i | u i ≠ w i}.Finite ∧ ∀ i, u i ≠ 0 := by
-  classical
-  have : Nontrivial (RestrictedTensor k W w) := nontrivial_iff.2 <|
-    (eventually_cofinite.1 hC1).subset fun i hi h ↦ by simp_all
-  exact exists_forall_ne_zero k
-
 omit [DecidableEq ι] in
 /-- If local forms are nonzero and have the value `1` at almost all references, there are two
-families, almost everywhere equal to the references, on which no local form vanishes. -/
-private theorem exists_forall_apply_ne_zero (hC0 : ∀ i, C i ≠ 0)
+families, almost everywhere equal to the references, on which the product of the local forms does
+not vanish. -/
+private theorem exists_finprod_apply_ne_zero (hC0 : ∀ i, C i ≠ 0)
     (hC1 : ∀ᶠ i in cofinite, C i (w i) (w i) = 1) :
     ∃ u u' : ∀ i, W i, {i | u i ≠ w i}.Finite ∧ {i | u' i ≠ w i}.Finite ∧
-      ∀ i, C i (u i) (u' i) ≠ 0 := by
+      ∏ᶠ i, C i (u i) (u' i) ≠ 0 := by
   have h (i : ι) : ∃ x y : W i, C i x y ≠ 0 ∧ (C i (w i) (w i) = 1 → x = w i ∧ y = w i) := by
     by_cases h1 : C i (w i) (w i) = 1
     · exact ⟨w i, w i, by simp [h1], fun _ ↦ ⟨rfl, rfl⟩⟩
@@ -123,24 +116,19 @@ private theorem exists_forall_apply_ne_zero (hC0 : ∀ i, C i ≠ 0)
       exact ⟨x, y, hxy, fun h ↦ absurd h h1⟩
   choose u u' h0 hu using h
   exact ⟨u, u', (eventually_cofinite.1 hC1).subset fun i hi h ↦ hi (hu i h).1,
-    (eventually_cofinite.1 hC1).subset fun i hi h ↦ hi (hu i h).2, h0⟩
+    (eventually_cofinite.1 hC1).subset fun i hi h ↦ hi (hu i h).2,
+    finprod_induction (· ≠ 0) one_ne_zero (fun _ _ ↦ mul_ne_zero) h0⟩
 
 section Factorization
 
 variable [∀ i, TopologicalSpace (G i)] [∀ i, SeparatelyContinuousMul (G i)] [IsAlgClosed k]
   [∀ i, (ρ i).IsIrreducible] [∀ i, IsAdmissible (ρ i)]
 
-omit [∀ i, AddCommGroup (W i)] in
-/-- Replacing finitely many entries keeps a family almost everywhere equal to the references. -/
-private theorem finite_setOf_piecewise_ne {f f' : ∀ i, W i} (hf : {i | f i ≠ w i}.Finite)
-    (hf' : {i | f' i ≠ w i}.Finite) (T : Finset ι) :
-    {i | T.piecewise f' f i ≠ w i}.Finite :=
-  (hf.union hf').subset fun i hi ↦ by
-    by_cases h : i ∈ T <;> simp_all
-
 /-- **Factorization of invariant forms on pure tensors**, as an equality of cross products: the
 ratio of `B (⨂ₜ f) (⨂ₜ g)` to the product of the local forms `C i (f i) (g i)` does not depend on
-`f` and `g`. The `C i` take the value `1` at almost all references. -/
+`f` and `g`. The `ρ i` are irreducible admissible representations over an algebraically closed field
+`k`, each `G i` has a compact open subgroup of pro-order invertible in `k`, and the `C i` take the
+value `1` at almost all references. -/
 theorem IsInvariantSesqForm.apply_tprod_mul_finprod
     (hG : ∀ i, ∃ U : OpenSubgroup (G i), IsCompact (U : Set (G i)) ∧ HasUnitProOrder k U)
     (hB : IsInvariantSesqForm (restrictedTensor ρ w hw) B)
@@ -157,8 +145,8 @@ theorem IsInvariantSesqForm.apply_tprod_mul_finprod
   have key (T : Finset ι) :
       B (RestrictedTensor.tprod k w f hf) (RestrictedTensor.tprod k w g hg) *
           ∏ i ∈ T, C i (f' i) (g' i) =
-      B (RestrictedTensor.tprod k w (T.piecewise f' f) (finite_setOf_piecewise_ne hf hf' T))
-        (RestrictedTensor.tprod k w (T.piecewise g' g) (finite_setOf_piecewise_ne hg hg' T)) *
+      B (RestrictedTensor.tprod k w (T.piecewise f' f) (hf.setOf_piecewise_ne T f'))
+        (RestrictedTensor.tprod k w (T.piecewise g' g) (hg.setOf_piecewise_ne T g')) *
           ∏ i ∈ T, C i (f i) (g i) := by
     induction T using Finset.induction_on with
     | empty => simp
@@ -166,11 +154,11 @@ theorem IsInvariantSesqForm.apply_tprod_mul_finprod
       by_cases h0 : C j = 0
       · simp [Finset.prod_insert hj, h0]
       obtain ⟨c, hc⟩ := (hC j).exists_eq_smul (hG j) h0 (hB.comp_tprodUpdate
-        (finite_setOf_piecewise_ne hf hf' T) (finite_setOf_piecewise_ne hg hg' T) j)
+        (hf.setOf_piecewise_ne T f') (hg.setOf_piecewise_ne T g') j)
       have hval (x y : W j) : B (tprodUpdate k (T.piecewise f' f)
-          (finite_setOf_piecewise_ne hf hf' T) j x) (tprodUpdate k (T.piecewise g' g)
-          (finite_setOf_piecewise_ne hg hg' T) j y) = c * C j x y :=
-        LinearMap.congr_fun₂ hc x y
+          (hf.setOf_piecewise_ne T f') j x) (tprodUpdate k (T.piecewise g' g)
+          (hg.setOf_piecewise_ne T g') j y) = c * C j x y := by
+        simpa using LinearMap.congr_fun₂ hc x y
       have h₁ := hval (f j) (g j)
       have h₂ := hval (f' j) (g' j)
       rw [← T.piecewise_eq_of_notMem f' f hj, ← T.piecewise_eq_of_notMem g' g hj, tprodUpdate_self,
@@ -196,8 +184,9 @@ theorem IsInvariantSesqForm.apply_tprod_mul_finprod
 
 /-- **Factorization of invariant forms on pure tensors.** An invariant sesquilinear form on a
 restricted tensor product of irreducible admissible representations over an algebraically closed
-field is, on pure tensors, the product of given nonzero invariant forms on the factors, up to one
-constant. -/
+field `k` is, on pure tensors, the product of given nonzero invariant forms on the factors, up to
+one constant, if the given forms take the value `1` at almost all references and each `G i` has a
+compact open subgroup of pro-order invertible in `k`. -/
 theorem IsInvariantSesqForm.exists_forall_apply_tprod_eq
     (hG : ∀ i, ∃ U : OpenSubgroup (G i), IsCompact (U : Set (G i)) ∧ HasUnitProOrder k U)
     (hB : IsInvariantSesqForm (restrictedTensor ρ w hw) B)
@@ -206,17 +195,19 @@ theorem IsInvariantSesqForm.exists_forall_apply_tprod_eq
     ∃ c : k, ∀ (f g : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite) (hg : {i | g i ≠ w i}.Finite),
       B (RestrictedTensor.tprod k w f hf) (RestrictedTensor.tprod k w g hg) =
         c * ∏ᶠ i, C i (f i) (g i) := by
-  obtain ⟨u, u', hu, hu', hu0⟩ := exists_forall_apply_ne_zero hC0 hC1
-  have hP : ∏ᶠ i, C i (u i) (u' i) ≠ 0 :=
-    finprod_induction (· ≠ 0) one_ne_zero (fun _ _ ↦ mul_ne_zero) hu0
+  obtain ⟨u, u', hu, hu', hP⟩ := exists_finprod_apply_ne_zero hC0 hC1
   refine ⟨B (RestrictedTensor.tprod k w u hu) (RestrictedTensor.tprod k w u' hu') /
     ∏ᶠ i, C i (u i) (u' i), fun f g hf hg ↦ ?_⟩
   rw [div_mul_eq_mul_div, eq_div_iff hP]
   exact hB.apply_tprod_mul_finprod hG hC hC1 hf hg hu hu'
 
 /-- **Factorization of invariant forms on pure tensors, with a further tensor factor** `N` on which
-the restricted product acts trivially: for fixed `n` and `n'` in `N`, the ratio of
-`B (n ⊗ ⨂ₜ f) (n' ⊗ ⨂ₜ g)` to the product of the local forms does not depend on `f` and `g`. -/
+the restricted product acts trivially, as an equality of cross products: for fixed `n` and `n'` in
+`N`, the ratio of `B (n ⊗ ⨂ₜ f) (n' ⊗ ⨂ₜ g)` to the product of the local forms does not depend on
+`f` and `g`. The hypotheses are those of
+`Representation.IsInvariantSesqForm.apply_tprod_mul_finprod`: the `ρ i` are irreducible admissible
+representations over an algebraically closed field `k`, each `G i` has a compact open subgroup of
+pro-order invertible in `k`, and the local forms take the value `1` at almost all references. -/
 theorem IsInvariantSesqForm.apply_tmul_tprod_mul_finprod {N : Type*} [AddCommGroup N] [Module k N]
     {B : N ⊗[k] RestrictedTensor k W w →ₗ⋆[k] N ⊗[k] RestrictedTensor k W w →ₗ[k] k}
     (hG : ∀ i, ∃ U : OpenSubgroup (G i), IsCompact (U : Set (G i)) ∧ HasUnitProOrder k U)
@@ -230,10 +221,37 @@ theorem IsInvariantSesqForm.apply_tmul_tprod_mul_finprod {N : Type*} [AddCommGro
         ∏ᶠ i, C i (f' i) (g' i) =
       B (n ⊗ₜ RestrictedTensor.tprod k w f' hf') (n' ⊗ₜ RestrictedTensor.tprod k w g' hg') *
         ∏ᶠ i, C i (f i) (g i) := by
-  refine IsInvariantSesqForm.apply_tprod_mul_finprod (hw := hw)
-    (B := (B.comp (TensorProduct.mk k N _ n)).compl₂ (TensorProduct.mk k N _ n')) hG
-    (isInvariantSesqForm_iff.2 fun x y z ↦ ?_) hC hC1 hf hg hf' hg'
-  simpa using hB.apply x (n ⊗ₜ y) (n' ⊗ₜ z)
+  have h : IsInvariantSesqForm (restrictedTensor ρ w hw)
+      ((B.comp (TensorProduct.mk k N _ n)).compl₂ (TensorProduct.mk k N _ n')) :=
+    isInvariantSesqForm_iff.2 fun x y z ↦ by simpa using hB.apply x (n ⊗ₜ y) (n' ⊗ₜ z)
+  simpa only [LinearMap.compl₂_apply, LinearMap.comp_apply, TensorProduct.mk_apply] using
+    h.apply_tprod_mul_finprod hG hC hC1 hf hg hf' hg'
+
+/-- **Factorization of invariant forms, with a further tensor factor** `N` on which the restricted
+product acts trivially: on pure tensors such a form is the product of a form on `N` and of given
+nonzero invariant forms on the factors. The `ρ i` are irreducible admissible representations over an
+algebraically closed field `k`, each `G i` has a compact open subgroup of pro-order invertible in
+`k`, and the given forms take the value `1` at almost all references. -/
+theorem IsInvariantSesqForm.exists_forall_apply_tmul_tprod_eq {N : Type*} [AddCommGroup N]
+    [Module k N] {B : N ⊗[k] RestrictedTensor k W w →ₗ⋆[k] N ⊗[k] RestrictedTensor k W w →ₗ[k] k}
+    (hG : ∀ i, ∃ U : OpenSubgroup (G i), IsCompact (U : Set (G i)) ∧ HasUnitProOrder k U)
+    (hB : IsInvariantSesqForm
+      ((Representation.trivial k (Πʳ i, [G i, K i]) N).tprod (restrictedTensor ρ w hw)) B)
+    (hC : ∀ i, IsInvariantSesqForm (ρ i) (C i)) (hC0 : ∀ i, C i ≠ 0)
+    (hC1 : ∀ᶠ i in cofinite, C i (w i) (w i) = 1) :
+    ∃ D : N →ₗ⋆[k] N →ₗ[k] k, ∀ (n n' : N) (f g : ∀ i, W i)
+      (hf : {i | f i ≠ w i}.Finite) (hg : {i | g i ≠ w i}.Finite),
+        B (n ⊗ₜ RestrictedTensor.tprod k w f hf) (n' ⊗ₜ RestrictedTensor.tprod k w g hg) =
+          D n n' * ∏ᶠ i, C i (f i) (g i) := by
+  obtain ⟨u, u', hu, hu', hP⟩ := exists_finprod_apply_ne_zero hC0 hC1
+  -- The form on `N` is the pullback of `B` along `n ↦ n ⊗ ⨂ₜ u` and `n ↦ n ⊗ ⨂ₜ u'`, rescaled.
+  refine ⟨(∏ᶠ i, C i (u i) (u' i))⁻¹ •
+    (B.comp ((TensorProduct.mk k N _).flip (RestrictedTensor.tprod k w u hu))).compl₂
+      ((TensorProduct.mk k N _).flip (RestrictedTensor.tprod k w u' hu')), fun n n' f g hf hg ↦ ?_⟩
+  simp only [LinearMap.smul_apply, LinearMap.compl₂_apply, LinearMap.comp_apply,
+    LinearMap.flip_apply, TensorProduct.mk_apply, smul_eq_mul]
+  rw [mul_assoc, ← div_eq_inv_mul, eq_div_iff hP]
+  exact hB.apply_tmul_tprod_mul_finprod hG hC hC1 n n' hf hg hu hu'
 
 end Factorization
 
@@ -256,7 +274,8 @@ theorem IsInvariantSesqForm.exists_isPosDef_apply_eq_one {𝕜 : Type*} [RCLike 
   open scoped ComplexOrder in
   exact ⟨(D v v)⁻¹ • D, (hB.comp_tprodUpdate hf hf j).smul _,
     .smul D (RCLike.inv_pos.2 (LinearMap.IsPosDef.apply_self_pos hv)),
-    inv_mul_cancel₀ (LinearMap.IsPosDef.apply_self_ne_zero (P := D) hv)⟩
+    by rw [LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul,
+      inv_mul_cancel₀ (LinearMap.IsPosDef.apply_self_ne_zero hv)]⟩
 
 variable [∀ i, Module ℂ (W i)] {ρ : ∀ i, Representation ℂ (G i) (W i)}
   {hw : ∀ᶠ i in cofinite, ∀ g ∈ K i, ρ i g (w i) = w i} [∀ i, TopologicalSpace (G i)]
@@ -264,10 +283,26 @@ variable [∀ i, Module ℂ (W i)] {ρ : ∀ i, Representation ℂ (G i) (W i)}
   {B : RestrictedTensor ℂ W w →ₗ⋆[ℂ] RestrictedTensor ℂ W w →ₗ[ℂ] ℂ}
   {C : ∀ i, W i →ₗ⋆[ℂ] W i →ₗ[ℂ] ℂ}
 
+open scoped ComplexOrder in
+omit [DecidableEq ι] in
+/-- If positive definite local forms have the value `1` at almost all references, there is a family
+without zero entries, almost everywhere equal to the references, on which the product of the local
+forms is positive. -/
+private theorem exists_forall_ne_zero_and_finprod_apply_self_pos [∀ i, Nontrivial (W i)]
+    [∀ i, (C i).IsPosDef] (hC1 : ∀ᶠ i in cofinite, C i (w i) (w i) = 1) :
+    ∃ u : ∀ i, W i, {i | u i ≠ w i}.Finite ∧ (∀ i, u i ≠ 0) ∧ 0 < ∏ᶠ i, C i (u i) (u i) := by
+  classical
+  have : Nontrivial (RestrictedTensor ℂ W w) := nontrivial_iff.2 <|
+    (eventually_cofinite.1 hC1).subset fun i hi h ↦ by simp_all
+  obtain ⟨u, hu, hu0⟩ := exists_forall_ne_zero ℂ (w := w)
+  exact ⟨u, hu, hu0, finprod_induction (0 < ·) one_pos (fun _ _ ↦ mul_pos) fun i ↦
+    LinearMap.IsPosDef.apply_self_pos (hu0 i)⟩
+
 /-- **Factorization of positive definite invariant forms on pure tensors.** A positive definite
-invariant form on a restricted tensor product of irreducible admissible complex representations is,
-on pure tensors, the product of given positive definite invariant forms on the factors, up to one
-positive constant. -/
+invariant form on a restricted tensor product of irreducible admissible complex representations of
+groups with compact open subgroups is, on pure tensors, the product of given positive definite
+invariant forms on the factors, up to one positive constant, if the given forms take the value `1`
+at almost all references. -/
 theorem IsInvariantSesqForm.exists_pos_forall_apply_tprod_eq [B.IsPosDef] [∀ i, (C i).IsPosDef]
     (hG : ∀ i, ∃ U : OpenSubgroup (G i), IsCompact (U : Set (G i)))
     (hB : IsInvariantSesqForm (restrictedTensor ρ w hw) B)
@@ -280,21 +315,19 @@ theorem IsInvariantSesqForm.exists_pos_forall_apply_tprod_eq [B.IsPosDef] [∀ i
   open scoped ComplexOrder in
   have (i : ι) : Nontrivial (W i) := IsIrreducible.nontrivial (ρ := ρ i) inferInstance
   obtain ⟨c, hc⟩ := hB.exists_forall_apply_tprod_eq
-    (fun i ↦ exists_openSubgroup_hasUnitProOrder (hG i)) hC
+    (fun i ↦ (hG i).imp fun _ hU ↦ ⟨hU, hU.hasUnitProOrder_of_algebra ℚ⟩) hC
     (fun i ↦ LinearMap.IsPosDef.ne_zero (C i)) hC1
   -- Evaluate at a pure tensor without zero entries.
-  obtain ⟨u, hu, hu0⟩ := exists_forall_ne_zero_of_eventually_apply_ref_eq_one hC1
-  have hP : 0 < ∏ᶠ i, C i (u i) (u i) :=
-    finprod_induction (0 < ·) one_pos (fun _ _ ↦ mul_pos) fun i ↦
-      LinearMap.IsPosDef.apply_self_pos (hu0 i)
-  have hu1 : RestrictedTensor.tprod ℂ w u hu ≠ 0 := tprod_ne_zero hu hu0
+  obtain ⟨u, hu, hu0, hP⟩ := exists_forall_ne_zero_and_finprod_apply_self_pos hC1
   obtain ⟨c, hc0, rfl⟩ := RCLike.pos_iff_exists_ofReal.1 <| pos_of_mul_pos_left
-    ((LinearMap.IsPosDef.apply_self_pos hu1).trans_eq (hc u u hu hu)) hP.le
+    ((LinearMap.IsPosDef.apply_self_pos (tprod_ne_zero hu hu0)).trans_eq (hc u u hu hu)) hP.le
   exact ⟨c, hc0, hc⟩
 
 /-- **Factorization of positive definite invariant forms, with a further tensor factor** `N` on
 which the restricted product acts trivially: on pure tensors such a form is the product of a
-positive definite form on `N` and of given positive definite invariant forms on the factors. -/
+positive definite form on `N` and of given positive definite invariant forms on the factors. The
+factors are irreducible admissible complex representations of groups with compact open subgroups,
+and the given forms take the value `1` at almost all references. -/
 theorem IsInvariantSesqForm.exists_isPosDef_forall_apply_tmul_tprod_eq {N : Type*}
     [AddCommGroup N] [Module ℂ N]
     {B : N ⊗[ℂ] RestrictedTensor ℂ W w →ₗ⋆[ℂ] N ⊗[ℂ] RestrictedTensor ℂ W w →ₗ[ℂ] ℂ} [B.IsPosDef]
@@ -309,22 +342,19 @@ theorem IsInvariantSesqForm.exists_isPosDef_forall_apply_tmul_tprod_eq {N : Type
           D n n' * ∏ᶠ i, C i (f i) (g i) := by
   open scoped ComplexOrder in
   have (i : ι) : Nontrivial (W i) := IsIrreducible.nontrivial (ρ := ρ i) inferInstance
-  obtain ⟨u, hu, hu0⟩ := exists_forall_ne_zero_of_eventually_apply_ref_eq_one hC1
-  have hP : 0 < ∏ᶠ i, C i (u i) (u i) :=
-    finprod_induction (0 < ·) one_pos (fun _ _ ↦ mul_pos) fun i ↦
-      LinearMap.IsPosDef.apply_self_pos (hu0 i)
-  -- The form on `N` is the pullback of `B` along `n ↦ n ⊗ ⨂ₜ u`, rescaled.
+  obtain ⟨D, hD⟩ := hB.exists_forall_apply_tmul_tprod_eq
+    (fun i ↦ (hG i).imp fun _ hU ↦ ⟨hU, hU.hasUnitProOrder_of_algebra ℚ⟩) hC
+    (fun i ↦ LinearMap.IsPosDef.ne_zero (C i)) hC1
+  -- Up to a positive scalar, `D` is the pullback of `B` along the injection `n ↦ n ⊗ ⨂ₜ u`.
+  obtain ⟨u, hu, hu0, hP⟩ := exists_forall_ne_zero_and_finprod_apply_self_pos hC1
   let j : N →ₗ[ℂ] N ⊗[ℂ] RestrictedTensor ℂ W w :=
     (TensorProduct.mk ℂ N _).flip (RestrictedTensor.tprod ℂ w u hu)
   have hj : Function.Injective j := (injective_iff_map_eq_zero j).2 fun n hn ↦
     of_not_not fun hn0 ↦ tmul_ne_zero hn0 (tprod_ne_zero hu hu0) hn
   have : ((B.comp j).compl₂ j).IsPosDef := .comp_compl₂ B hj
-  refine ⟨_, .smul ((B.comp j).compl₂ j) (RCLike.inv_pos.2 hP), fun n n' f g hf hg ↦ ?_⟩
-  have h := hB.apply_tmul_tprod_mul_finprod
-    (fun i ↦ exists_openSubgroup_hasUnitProOrder (hG i)) hC hC1 n n' hf hg hu hu
-  rw [LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul, mul_assoc, ← div_eq_inv_mul,
-    eq_div_iff hP.ne', h]
-  simp [j]
+  have hDj : D = (∏ᶠ i, C i (u i) (u i))⁻¹ • (B.comp j).compl₂ j := LinearMap.ext₂ fun n n' ↦ by
+    simp [j, hD, mul_comm, hP.ne']
+  exact ⟨D, hDj ▸ .smul _ (RCLike.inv_pos.2 hP), hD⟩
 
 end Complex
 

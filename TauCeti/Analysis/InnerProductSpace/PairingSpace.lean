@@ -104,8 +104,9 @@ is positive definite. -/
 theorem IsPosDef.comp_compl₂ {X : Type*} [AddCommMonoid X] [Module 𝕜 X]
     (P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜) [hP : P.IsPosDef] {f : X →ₗ[𝕜] W} (hf : Function.Injective f) :
     ((P.comp f).compl₂ f).IsPosDef where
-  isSymm := ⟨fun x y ↦ hP.isSymm.eq (f x) (f y)⟩
-  re_apply_self_pos x hx := hP.re_apply_self_pos (f x) fun h ↦ hx (hf (h.trans (map_zero f).symm))
+  isSymm := ⟨fun x y ↦ by simpa using hP.isSymm.eq (f x) (f y)⟩
+  re_apply_self_pos x hx := by
+    simpa using hP.re_apply_self_pos (f x) ((map_ne_zero_iff f hf).2 hx)
 
 open scoped ComplexOrder in
 /-- A positive multiple of a positive definite form is positive definite. -/
@@ -113,7 +114,9 @@ theorem IsPosDef.smul (P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜) [hP : P.IsPosD
     (c • P).IsPosDef where
   isSymm := ⟨fun x y ↦ by
     simp [← hP.isSymm.eq x y, RCLike.conj_eq_iff_im.2 (RCLike.pos_iff.1 hc).2]⟩
-  re_apply_self_pos x hx := (RCLike.pos_iff.1 (mul_pos hc (IsPosDef.apply_self_pos hx))).1
+  re_apply_self_pos x hx := by
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul]
+    exact (RCLike.pos_iff.1 (mul_pos hc (IsPosDef.apply_self_pos hx))).1
 
 variable (P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜)
 

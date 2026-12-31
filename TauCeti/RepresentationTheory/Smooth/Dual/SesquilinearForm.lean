@@ -26,10 +26,11 @@ holds on the fixed vectors by dimension. A linear form fixed by `K` that vanishe
 vectors is zero, because on the finite-dimensional span of a `K`-orbit it is the pairing with a
 fixed vector.
 
-If `ρ` is irreducible and admissible over an algebraically closed field, then a nonzero invariant
-sesquilinear form `B` is unique up to a scalar. It is nondegenerate, and averaging over a small
-compact open subgroup shows that each invariant form is `(x, y) ↦ B (T x) y` for an endomorphism `T`
-of `ρ`, which is a scalar by Schur's lemma.
+If `ρ` is irreducible and admissible over an algebraically closed field, and the group has a
+compact open subgroup of pro-order invertible in the field, then a nonzero invariant sesquilinear
+form `B` is unique up to a scalar. It is nondegenerate, and averaging over a small compact open
+subgroup shows that each invariant form is `(x, y) ↦ B (T x) y` for an endomorphism `T` of `ρ`,
+which is a scalar by Schur's lemma.
 
 ## Main results
 
@@ -39,9 +40,11 @@ of `ρ`, which is a scalar by Schur's lemma.
   sesquilinear form on a smooth representation, a linear form fixed by a compact subgroup `K`
   with finite-dimensional space of fixed vectors is the pairing with a vector fixed by `K`.
 * `Representation.IsInvariantSesqForm.exists_eq_smul`: every invariant sesquilinear form on an
-  irreducible admissible representation is a multiple of a given nonzero one.
+  irreducible admissible representation over an algebraically closed field is a multiple of a given
+  nonzero one, if the group has a compact open subgroup of pro-order invertible in the field.
 * `Representation.IsInvariantSesqForm.exists_pos_eq_smul`: over `ℂ`, two positive definite invariant
-  forms on an irreducible admissible representation differ by a positive scalar.
+  forms on an irreducible admissible representation of a group with a compact open subgroup differ
+  by a positive scalar.
 
 ## References
 
@@ -141,18 +144,22 @@ theorem exists_eq_smul [IsAlgClosed k] [ρ.IsIrreducible] [IsAdmissible ρ]
     have heF (z : V) (hz : z ∈ F) : e z = z := σ.smoothAverage_apply_of_mem_invariants hJk hz
     have hD : (B.domRestrict₁₂ F F).SeparatingRight := fun u hu ↦ Subtype.ext <| hr u fun y ↦ by
       rw [← heF u u.property, hBe]
-      exact hu ⟨e y, σ.smoothAverage_apply_mem_invariants hJk y⟩
+      simpa only [LinearMap.domRestrict₁₂_apply] using
+        hu ⟨e y, σ.smoothAverage_apply_mem_invariants hJk y⟩
     obtain ⟨v, hv⟩ := hD.surjective (H x ∘ₗ F.subtype)
+    have hv' (w : V) : B v (e w) = H x (e w) := by
+      simpa only [LinearMap.domRestrict₁₂_apply, LinearMap.comp_apply,
+        Submodule.subtype_apply] using LinearMap.congr_fun hv ⟨e w, σ.smoothAverage_apply_mem_invariants hJk w⟩
     refine ⟨v, LinearMap.ext fun w ↦ ?_⟩
-    rw [← heF v v.property, ← hBe]
-    refine (LinearMap.congr_fun hv ⟨e w, σ.smoothAverage_apply_mem_invariants hJk w⟩).trans
-      (σ.map_smoothAverage_of_forall_apply_eq hJk (H x) fun j ↦ ?_)
+    rw [← heF v v.property, ← hBe, hv']
+    refine σ.map_smoothAverage_of_forall_apply_eq hJk (H x) fun j ↦ ?_
     exact (congrArg (H · (ρ j w)) (hJx j j.property)).symm.trans (hH.apply j x w)
   let T : V →ₗ[k] V :=
     (LinearEquiv.ofInjective B hinj).symm.toLinearMap.comp
       (H.codRestrict (LinearMap.range B) hrange)
-  have hT (x : V) : B (T x) = H x :=
-    congrArg Subtype.val ((LinearEquiv.ofInjective B hinj).apply_symm_apply ⟨H x, hrange x⟩)
+  have hT (x : V) : B (T x) = H x := by
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.ofInjective_symm_apply (h := hinj), LinearMap.codRestrict_apply]
   obtain ⟨c, hc⟩ := (IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible ⟨U, hU⟩).2
     (T.intertwiningMap_of_isIntertwiningMap ρ ρ fun g x ↦ hinj (LinearMap.ext fun y ↦ by
       rw [hT, hH.apply_left, hB.apply_left, hT]))
@@ -171,10 +178,7 @@ theorem exists_pos_eq_smul [Module ℂ V] {ρ : Representation ℂ G V} [ρ.IsIr
   open scoped ComplexOrder in
   have := IsIrreducible.nontrivial (ρ := ρ) inferInstance
   obtain ⟨x, hx⟩ := exists_ne (0 : V)
-  obtain ⟨U, hU⟩ := hG
-  have := isCompact_iff_compactSpace.1 hU
-  have : SeparatelyContinuousMul U := U.toSubgroup.toSubmonoid.separatelyContinuousMul
-  obtain ⟨c, rfl⟩ := hB.exists_eq_smul ⟨U, hU, TauCeti.hasUnitProOrder_of_algebra ℚ⟩
+  obtain ⟨c, rfl⟩ := hB.exists_eq_smul (hG.imp fun _ hU ↦ ⟨hU, hU.hasUnitProOrder_of_algebra ℚ⟩)
     (LinearMap.IsPosDef.ne_zero B) hH
   obtain ⟨c, hc, rfl⟩ := RCLike.pos_iff_exists_ofReal.1 <| pos_of_mul_pos_left
     (LinearMap.IsPosDef.apply_self_pos (P := c • B) hx)
