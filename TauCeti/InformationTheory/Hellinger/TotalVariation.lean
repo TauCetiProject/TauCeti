@@ -99,7 +99,7 @@ theorem sq_hellingerAffinity_add_sq_tvDist_div_two_le :
   -- The overlap `∫ min p q` is `(P univ + Q univ - tvDist P Q) / 2`, and `∫ min p q + ∫ max p q` is
   -- `P univ + Q univ`.
   have hmin : tvDist P Q = P.real Set.univ + Q.real Set.univ - 2 * ∫ x, min (p x) (q x) ∂ν :=
-    tvDist_eq_measureReal_univ_add_sub_two_mul_integral_min_rnDeriv hP hQ
+    tvDist_eq_measureReal_univ_add_sub_two_mul_integral_min_rnDeriv hP
   have hinf : Integrable (fun x ↦ min (p x) (q x)) ν := hp.inf hq
   have hsup : Integrable (fun x ↦ max (p x) (q x)) ν := hp.sup hq
   have hsum : ∫ x, min (p x) (q x) ∂ν + ∫ x, max (p x) (q x) ∂ν =
@@ -115,8 +115,7 @@ theorem sq_hellingerAffinity_add_sq_tvDist_div_two_le :
 theorem measureReal_univ_add_sub_two_mul_hellingerAffinity_le_tvDist :
     P.real Set.univ + Q.real Set.univ - 2 * hellingerAffinity P Q ≤ tvDist P Q := by
   rw [tvDist_eq_measureReal_univ_add_sub_two_mul_integral_min_rnDeriv
-    (Measure.absolutelyContinuous_self_add P Q) (Measure.absolutelyContinuous_add_self P Q),
-    hellingerAffinity_def]
+    (Measure.absolutelyContinuous_self_add P Q), hellingerAffinity_def]
   have hp : Integrable (fun x ↦ (P.rnDeriv (P + Q) x).toReal) (P + Q) :=
     Measure.integrable_toReal_rnDeriv
   have hq : Integrable (fun x ↦ (Q.rnDeriv (P + Q) x).toReal) (P + Q) :=
@@ -158,8 +157,8 @@ theorem sq_one_sub_sqHellinger_le_integral_min :
       ∫ x, min (P.rnDeriv (P + Q) x).toReal (Q.rnDeriv (P + Q) x).toReal ∂(P + Q) := by
   -- Since `sqHellinger P Q = 2 (1 - ρ)` with `ρ` the affinity, `1 - sqHellinger P Q / 2 = ρ`;
   -- rewriting to `ρ` exposes the left side of Le Cam's bound `ρ² ≤ 2 - tvDist P Q`.
-  rw [integral_min_rnDeriv_eq_one_sub_tvDist_div_two (Measure.absolutelyContinuous_self_add P Q)
-    (Measure.absolutelyContinuous_add_self P Q), sqHellinger_def,
+  rw [integral_min_rnDeriv_eq_one_sub_tvDist_div_two (Measure.absolutelyContinuous_self_add P Q),
+    sqHellinger_def,
     show 1 - 2 * (1 - hellingerAffinity P Q) / 2 = hellingerAffinity P Q by ring]
   linarith [sq_hellingerAffinity_le_two_sub_tvDist (P := P) (Q := Q)]
 

@@ -29,12 +29,18 @@ namespace MeasureTheory
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f g : α → ℝ≥0∞}
 
 /-- The infimum of two measures with densities `f` and `g` relative to `μ` has density `f ⊓ g`, the
-pointwise minimum. -/
-theorem withDensity_inf (hf : Measurable f) (hg : Measurable g) :
+pointwise minimum. The densities only have to be almost everywhere measurable. -/
+theorem withDensity_inf (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
     μ.withDensity (f ⊓ g) = μ.withDensity f ⊓ μ.withDensity g := by
+  -- Replace the densities by measurable representatives.
+  wlog h : Measurable f ∧ Measurable g generalizing f g
+  · rw [withDensity_congr_ae (hf.ae_eq_mk.inf hg.ae_eq_mk), withDensity_congr_ae hf.ae_eq_mk,
+      withDensity_congr_ae hg.ae_eq_mk]
+    exact this hf.measurable_mk.aemeasurable hg.measurable_mk.aemeasurable
+      ⟨hf.measurable_mk, hg.measurable_mk⟩
   refine le_antisymm (le_inf (withDensity_mono (ae_of_all _ fun _ ↦ inf_le_left))
     (withDensity_mono (ae_of_all _ fun _ ↦ inf_le_right))) ?_
-  have ht : MeasurableSet {x | f x ≤ g x} := measurableSet_le hf hg
+  have ht : MeasurableSet {x | f x ≤ g x} := measurableSet_le h.1 h.2
   -- On `{f ≤ g}` compare with the measure of density `f`, and on the complement with the other.
   rw [← Measure.restrict_add_restrict_compl (μ := μ.withDensity f ⊓ μ.withDensity g) ht,
     ← Measure.restrict_add_restrict_compl (μ := μ.withDensity (f ⊓ g)) ht]

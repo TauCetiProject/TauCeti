@@ -49,8 +49,9 @@ everywhere is a Hahn decomposition for `μ.withDensity f` and `μ.withDensity g`
 (`MeasureTheory.isHahnDecomposition_withDensity`). In particular, for measures `P` and `Q`
 dominated by a common measure `μ` with respect to which both admit a Lebesgue decomposition, the
 set `{x | P.rnDeriv μ x ≤ Q.rnDeriv μ x}` is a Hahn decomposition for `P` and `Q`
-(`MeasureTheory.isHahnDecomposition_setOf_rnDeriv_le`), and the infimum `P ⊓ Q` has density
-`min (dP/dμ) (dQ/dμ)` relative to `μ` (`MeasureTheory.inf_eq_withDensity_min_rnDeriv`).
+(`MeasureTheory.isHahnDecomposition_setOf_rnDeriv_le`). The infimum `P ⊓ Q` has density
+`min (dP/dμ) (dQ/dμ)` relative to `μ` as soon as `μ` dominates `P`
+(`MeasureTheory.inf_eq_withDensity_min_rnDeriv`).
 -/
 
 public section
@@ -115,14 +116,32 @@ theorem isHahnDecomposition_setOf_rnDeriv_le {P Q : Measure α} [P.HaveLebesgueD
     ((ae_restrict_mem hs.compl).mono fun _ hx ↦ (not_le.1 hx).le)
   rwa [P.withDensity_rnDeriv_eq μ hP, Q.withDensity_rnDeriv_eq μ hQ] at h
 
-/-- The infimum of two measures `P` and `Q` dominated by `μ`, with Lebesgue decompositions with
-respect to it (automatic for σ-finite `μ` and s-finite `P` and `Q`), has density
-`min (dP/dμ) (dQ/dμ)` relative to `μ`. -/
+/-- The infimum of two measures `P` and `Q` with Lebesgue decompositions with respect to `μ`
+(automatic for σ-finite `μ` and s-finite `P` and `Q`) has density `min (dP/dμ) (dQ/dμ)` relative to
+`μ` when `μ` dominates `P`. The part of `Q` singular to `μ` does not contribute. -/
 theorem inf_eq_withDensity_min_rnDeriv {P Q : Measure α} [P.HaveLebesgueDecomposition μ]
-    [Q.HaveLebesgueDecomposition μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
+    [Q.HaveLebesgueDecomposition μ] (hP : P ≪ μ) :
     P ⊓ Q = μ.withDensity fun x ↦ min (P.rnDeriv μ x) (Q.rnDeriv μ x) := by
-  conv_lhs => rw [← P.withDensity_rnDeriv_eq μ hP, ← Q.withDensity_rnDeriv_eq μ hQ]
-  exact (withDensity_inf (P.measurable_rnDeriv μ) (Q.measurable_rnDeriv μ)).symm
+  -- The singular part of `Q` is carried by a `μ`-null set, which `P ⊓ Q` does not charge.
+  have hinf : P ⊓ Q = P ⊓ μ.withDensity (Q.rnDeriv μ) := by
+    refine le_antisymm (le_inf inf_le_left (Measure.le_iff.2 fun A _ ↦ ?_))
+      (inf_le_inf_left P (Q.withDensity_rnDeriv_le μ))
+    have hs := Q.mutuallySingular_singularPart μ
+    have hnull : (P ⊓ Q) hs.nullSetᶜ = 0 :=
+      Measure.absolutelyContinuous_of_le inf_le_left (hP hs.measure_compl_nullSet)
+    have hQB {B : Set α} (hB : Q.singularPart μ B = 0) :
+        Q B = μ.withDensity (Q.rnDeriv μ) B := by
+      conv_lhs => rw [← Q.singularPart_add_rnDeriv μ]
+      rw [_root_.add_apply, hB, zero_add]
+    calc (P ⊓ Q) A = (P ⊓ Q) (A ∩ hs.nullSet) := (measure_inter_conull hnull).symm
+      _ ≤ Q (A ∩ hs.nullSet) := Measure.le_iff'.1 inf_le_right _
+      _ = μ.withDensity (Q.rnDeriv μ) (A ∩ hs.nullSet) :=
+        hQB (measure_mono_null Set.inter_subset_right hs.measure_nullSet)
+      _ ≤ μ.withDensity (Q.rnDeriv μ) A := measure_mono Set.inter_subset_left
+  rw [hinf]
+  conv_lhs => rw [← P.withDensity_rnDeriv_eq μ hP]
+  exact (withDensity_inf (P.measurable_rnDeriv μ).aemeasurable
+    (Q.measurable_rnDeriv μ).aemeasurable).symm
 
 namespace Measure
 

@@ -59,10 +59,10 @@ theorem withDensity_apply_sub_le_lintegral (hg : AEMeasurable g μ) (A : Set α)
 /-- On a set equal almost everywhere to `{g < f}`, the mass for the density `f` is the integral of
 the truncated difference `f - g` plus the mass for the density `g`. Both masses may be infinite, and
 the set need not be measurable. -/
-theorem withDensity_apply_eq_lintegral_sub_add (hf : Measurable f) (hg : Measurable g)
+theorem withDensity_apply_eq_lintegral_sub_add (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     {A : Set α} (hAt : A =ᵐ[μ] {x | g x < f x}) :
     μ.withDensity f A = ∫⁻ x, f x - g x ∂μ + μ.withDensity g A := by
-  have hA : NullMeasurableSet A μ := (measurableSet_lt hg hf).nullMeasurableSet.congr hAt.symm
+  have hA : NullMeasurableSet A μ := (nullMeasurableSet_lt hg hf).congr hAt.symm
   rw [withDensity_apply₀ f hA, withDensity_apply₀ g hA, setLIntegral_congr hAt,
     setLIntegral_congr hAt, lintegral_tsub_add_setLIntegral_setOf_lt hf hg]
 
@@ -70,21 +70,20 @@ theorem withDensity_apply_eq_lintegral_sub_add (hf : Measurable f) (hg : Measura
 singular part `ρ` over a measure with density `g`: the singular part counts in full, and the rest
 is the integral of the truncated difference `f - g`. The density `g` only has to be integrable over
 `{g < f}`. -/
-theorem iSup_withDensity_add_sub_withDensity (hf : Measurable f) (hg : Measurable g)
+theorem iSup_withDensity_add_sub_withDensity (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (hg_fin : ∫⁻ x in {x | g x < f x}, g x ∂μ ≠ ∞) (hρ : ρ ⟂ₘ μ) :
     (⨆ (A : Set α) (_ : MeasurableSet A), (μ.withDensity f + ρ) A - μ.withDensity g A) =
       ∫⁻ x, f x - g x ∂μ + ρ univ := by
   refine le_antisymm (iSup₂_le fun A _ ↦ ?_) ?_
   · rw [_root_.add_apply]
     exact add_tsub_le_tsub_add.trans
-      (add_le_add (withDensity_apply_sub_le_lintegral hg.aemeasurable A)
-        (measure_mono (subset_univ A)))
-  · -- The supremum is attained at the union of `{g < f}` with a set carrying `ρ`.
-    set t := {x | g x < f x}
+      (add_le_add (withDensity_apply_sub_le_lintegral hg A) (measure_mono (subset_univ A)))
+  · -- Up to a null set, the supremum is attained at the union of `{g < f}` and a set carrying `ρ`.
+    obtain ⟨t, -, htm, ht⟩ := (nullMeasurableSet_lt hg hf).exists_measurable_subset_ae_eq
     have hm : MeasurableSet (t ∪ hρ.nullSetᶜ) :=
-      (measurableSet_lt hg hf).union hρ.measurableSet_nullSet.compl
-    have hA : (t ∪ hρ.nullSetᶜ : Set α) =ᵐ[μ] t :=
-      union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.2 hρ.measure_compl_nullSet)
+      htm.union hρ.measurableSet_nullSet.compl
+    have hA : (t ∪ hρ.nullSetᶜ : Set α) =ᵐ[μ] {x | g x < f x} :=
+      (union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.2 hρ.measure_compl_nullSet)).trans ht
     have hρA : ρ (t ∪ hρ.nullSetᶜ) = ρ univ := by
       refine measure_congr (ae_eq_univ.2 (measure_mono_null ?_ hρ.measure_nullSet))
       rw [compl_union, compl_compl]
@@ -99,7 +98,7 @@ theorem iSup_withDensity_add_sub_withDensity (hf : Measurable f) (hg : Measurabl
 measure with density `f` and singular part `ρ`: the singular part does not contribute, and the
 excess is the integral of the truncated difference `g - f`. The density `f` only has to be
 integrable over `{f < g}`. -/
-theorem iSup_withDensity_sub_withDensity_add (hf : Measurable f) (hg : Measurable g)
+theorem iSup_withDensity_sub_withDensity_add (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (hf_fin : ∫⁻ x in {x | f x < g x}, f x ∂μ ≠ ∞) (hρ : ρ ⟂ₘ μ) :
     (⨆ (A : Set α) (_ : MeasurableSet A), μ.withDensity g A - (μ.withDensity f + ρ) A) =
       ∫⁻ x, g x - f x ∂μ := by
@@ -107,13 +106,13 @@ theorem iSup_withDensity_sub_withDensity_add (hf : Measurable f) (hg : Measurabl
   · -- Discarding `ρ` increases the excess, which leaves the case of two densities.
     rw [_root_.add_apply]
     exact (tsub_le_tsub_left le_self_add _).trans
-      (withDensity_apply_sub_le_lintegral hf.aemeasurable A)
-  · -- The supremum is attained on `{f < g}`, outside a set carrying `ρ`.
-    set t := {x | f x < g x}
+      (withDensity_apply_sub_le_lintegral hf A)
+  · -- The supremum is attained on `{f < g}`, up to a null set, outside a set carrying `ρ`.
+    obtain ⟨t, -, htm, ht⟩ := (nullMeasurableSet_lt hf hg).exists_measurable_subset_ae_eq
     have hm : MeasurableSet (t ∩ hρ.nullSet) :=
-      (measurableSet_lt hf hg).inter hρ.measurableSet_nullSet
-    have hA : (t ∩ hρ.nullSet : Set α) =ᵐ[μ] t :=
-      inter_ae_eq_left_of_ae_eq_univ (ae_eq_univ.2 hρ.measure_compl_nullSet)
+      htm.inter hρ.measurableSet_nullSet
+    have hA : (t ∩ hρ.nullSet : Set α) =ᵐ[μ] {x | f x < g x} :=
+      (inter_ae_eq_left_of_ae_eq_univ (ae_eq_univ.2 hρ.measure_compl_nullSet)).trans ht
     have hρA : ρ (t ∩ hρ.nullSet) = 0 := measure_mono_null inter_subset_right hρ.measure_nullSet
     have hfin : μ.withDensity f (t ∩ hρ.nullSet) ≠ ∞ := by
       rwa [withDensity_apply f hm, setLIntegral_congr hA]

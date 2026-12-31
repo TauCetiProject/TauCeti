@@ -32,7 +32,8 @@ allows any dominating measure, such as `P + Q`, which dominates every pair of fi
 This gives *Scheffé's identity*: `tvDist P Q` is `P univ + Q univ - 2 ∫ min p q dμ`. For probability
 measures, the overlap `∫ min p q dμ` of the two densities is `1 - tvDist P Q / 2`. The overlap is
 the least total error of a test between `P` and `Q`, and it is the quantity that the Le Cam and
-Bretagnolle–Huber inequalities bound from below.
+Bretagnolle–Huber inequalities bound from below. These identities only need `μ` to dominate `P`: a
+part of `Q` singular to `μ` is then singular to `P`, and does not change the overlap.
 
 The largest excess `sup_A (P A - Q A)` over measurable events is the integral of the positive part
 of `p - q`. Relative to `Q` itself, and with a weight `b`, it is
@@ -145,7 +146,8 @@ theorem iSup_measure_sub_eq_lintegral_rnDeriv_sub [IsFiniteMeasure Q]
     [P.HaveLebesgueDecomposition μ] [Q.HaveLebesgueDecomposition μ] (hP : P ≪ μ) :
     (⨆ (A : Set α) (_ : MeasurableSet A), P A - Q A) =
       ∫⁻ x, P.rnDeriv μ x - Q.rnDeriv μ x ∂μ := by
-  have h := iSup_withDensity_sub_withDensity_add (Q.measurable_rnDeriv μ) (P.measurable_rnDeriv μ)
+  have h := iSup_withDensity_sub_withDensity_add (Q.measurable_rnDeriv μ).aemeasurable
+    (P.measurable_rnDeriv μ).aemeasurable
     (ne_top_of_le_ne_top (Measure.lintegral_rnDeriv_lt_top Q μ).ne (setLIntegral_le_lintegral _ _))
     (Q.mutuallySingular_singularPart μ)
   simpa only [Q.rnDeriv_add_singularPart μ, Measure.withDensity_rnDeriv_eq _ _ hP] using h
@@ -161,8 +163,8 @@ theorem iSup_measure_sub_mul_eq_lintegral_rnDeriv_sub_add [IsFiniteMeasure Q]
     obtain rfl | hb := eq_or_ne b ∞
     · simp
     · exact (lintegral_const_lt_top hb).ne
-  have h := iSup_withDensity_add_sub_withDensity (P.measurable_rnDeriv Q)
-    (measurable_const (a := b)) hb (P.mutuallySingular_singularPart Q)
+  have h := iSup_withDensity_add_sub_withDensity (P.measurable_rnDeriv Q).aemeasurable
+    (aemeasurable_const (b := b)) hb (P.mutuallySingular_singularPart Q)
   simpa only [P.rnDeriv_add_singularPart Q, withDensity_const, _root_.smul_apply, smul_eq_mul]
     using h
 
@@ -177,8 +179,8 @@ theorem iSup_mul_measure_sub_eq_lintegral_sub_rnDeriv [IsFiniteMeasure Q]
     have hfin : ∫⁻ x in {x | P.rnDeriv Q x < c}, P.rnDeriv Q x ∂Q ≠ ∞ :=
       ne_top_of_le_ne_top (lintegral_const_lt_top hc).ne
         (setLIntegral_mono measurable_const fun _ hx ↦ le_of_lt hx)
-    have h := iSup_withDensity_sub_withDensity_add (P.measurable_rnDeriv Q)
-      (measurable_const (a := c)) hfin (P.mutuallySingular_singularPart Q)
+    have h := iSup_withDensity_sub_withDensity_add (P.measurable_rnDeriv Q).aemeasurable
+      (aemeasurable_const (b := c)) hfin (P.mutuallySingular_singularPart Q)
     simpa only [P.rnDeriv_add_singularPart Q, withDensity_const, _root_.smul_apply, smul_eq_mul]
       using h
   obtain rfl | hb := eq_or_ne b ∞
@@ -192,28 +194,28 @@ theorem iSup_mul_measure_sub_eq_lintegral_sub_rnDeriv [IsFiniteMeasure Q]
     exact iSup_congr fun _ ↦ iSup_comm
   · exact key hb
 
-/-- **Scheffé's identity in `ℝ≥0∞`.** For any two measures dominated by `μ`, with Lebesgue
-decompositions with respect to it, the total variation distance plus twice the overlap
-`∫⁻ min (dP/dμ) (dQ/dμ) dμ` of the densities is the sum of the total masses. -/
+/-- **Scheffé's identity in `ℝ≥0∞`.** For any two measures `P` and `Q` with Lebesgue
+decompositions with respect to `μ`, if `μ` dominates `P`, then the total variation distance plus
+twice the overlap `∫⁻ min (dP/dμ) (dQ/dμ) dμ` of the densities is the sum of the total masses. -/
 theorem etvDist_add_two_mul_lintegral_min_rnDeriv [P.HaveLebesgueDecomposition μ]
-    [Q.HaveLebesgueDecomposition μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
+    [Q.HaveLebesgueDecomposition μ] (hP : P ≪ μ) :
     etvDist P Q + 2 * ∫⁻ x, min (P.rnDeriv μ x) (Q.rnDeriv μ x) ∂μ = P univ + Q univ := by
-  rw [← etvDist_add_two_mul_measure_univ_inf P Q, inf_eq_withDensity_min_rnDeriv hP hQ,
+  rw [← etvDist_add_two_mul_measure_univ_inf P Q, inf_eq_withDensity_min_rnDeriv hP,
     withDensity_apply _ .univ, Measure.restrict_univ]
 
-/-- **Scheffé's identity for finite measures.** For finite measures `P` and `Q` dominated by `μ`,
-with Lebesgue decompositions with respect to it (automatic for σ-finite `μ`), the total variation
-distance is the sum of the total masses minus twice the overlap `∫ min (dP/dμ) (dQ/dμ) dμ` of the
-densities. No equality of the masses is needed. -/
+/-- **Scheffé's identity for finite measures.** For finite measures `P` and `Q` with Lebesgue
+decompositions with respect to `μ` (automatic for σ-finite `μ`), the total variation distance is the
+sum of the total masses minus twice the overlap `∫ min (dP/dμ) (dQ/dμ) dμ` of the densities, as soon
+as `μ` dominates `P`. No equality of the masses is needed. -/
 theorem tvDist_eq_measureReal_univ_add_sub_two_mul_integral_min_rnDeriv [IsFiniteMeasure P]
     [IsFiniteMeasure Q] [P.HaveLebesgueDecomposition μ] [Q.HaveLebesgueDecomposition μ]
-    (hP : P ≪ μ) (hQ : Q ≪ μ) :
+    (hP : P ≪ μ) :
     tvDist P Q = P.real univ + Q.real univ -
       2 * ∫ x, min (P.rnDeriv μ x).toReal (Q.rnDeriv μ x).toReal ∂μ := by
   have hlt : ∀ᵐ x ∂μ, min (P.rnDeriv μ x) (Q.rnDeriv μ x) < ∞ :=
     (P.rnDeriv_lt_top μ).mono fun _ hx ↦ min_lt_of_left_lt hx
   rw [tvDist_eq_measureReal_univ_add_sub_two_mul_measureReal_inf,
-    inf_eq_withDensity_min_rnDeriv hP hQ, withDensity_real_apply_eq_integral
+    inf_eq_withDensity_min_rnDeriv hP, withDensity_real_apply_eq_integral
       ((P.measurable_rnDeriv μ).min (Q.measurable_rnDeriv μ)).aemeasurable
       (hlt.mono fun _ hx _ ↦ hx) MeasurableSet.univ.nullMeasurableSet, setIntegral_univ]
   congr 2
@@ -221,14 +223,14 @@ theorem tvDist_eq_measureReal_univ_add_sub_two_mul_integral_min_rnDeriv [IsFinit
   filter_upwards [P.rnDeriv_ne_top μ, Q.rnDeriv_ne_top μ] with x hPx hQx
   exact ENNReal.toReal_min hPx hQx
 
-/-- **Scheffé's identity.** For probability measures `P` and `Q` dominated by `μ`, with Lebesgue
-decompositions with respect to it (automatic for σ-finite `μ`), the overlap
-`∫ min (dP/dμ) (dQ/dμ) dμ` of the densities is `1 - tvDist P Q / 2`. -/
+/-- **Scheffé's identity.** For probability measures `P` and `Q` with Lebesgue decompositions with
+respect to `μ` (automatic for σ-finite `μ`), the overlap `∫ min (dP/dμ) (dQ/dμ) dμ` of the densities
+is `1 - tvDist P Q / 2` as soon as `μ` dominates `P`. -/
 theorem integral_min_rnDeriv_eq_one_sub_tvDist_div_two [IsProbabilityMeasure P]
     [IsProbabilityMeasure Q] [P.HaveLebesgueDecomposition μ] [Q.HaveLebesgueDecomposition μ]
-    (hP : P ≪ μ) (hQ : Q ≪ μ) :
+    (hP : P ≪ μ) :
     ∫ x, min (P.rnDeriv μ x).toReal (Q.rnDeriv μ x).toReal ∂μ = 1 - tvDist P Q / 2 := by
-  rw [tvDist_eq_measureReal_univ_add_sub_two_mul_integral_min_rnDeriv hP hQ, probReal_univ,
+  rw [tvDist_eq_measureReal_univ_add_sub_two_mul_integral_min_rnDeriv hP, probReal_univ,
     probReal_univ]
   ring
 
