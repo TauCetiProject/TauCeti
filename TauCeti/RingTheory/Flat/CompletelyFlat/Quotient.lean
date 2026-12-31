@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Flat.CompletelyFlat
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.RingTheory.Flat.CompletelyFlat.Torsion
+import TauCeti.RingTheory.Flat.TensorProduct
 
 /-!
 # Complete faithful flatness modulo ideals containing a power
@@ -53,13 +54,10 @@ theorem IsCompletelyFaithfullyFlatModule.of_pow_le (h : IsCompletelyFaithfullyFl
     -- Both quotient actions are multiplication by the corresponding residue class.
     change Ideal.Quotient.mk m (Ideal.Quotient.mk J a.val) * x = 0
     rw [Ideal.Quotient.eq_zero_iff_mem.mpr ha, zero_mul]
-  let := hk.module
-  have := hk.isScalarTower (S := A)
-  -- Both reductions have the same fibre over k, namely k ⊗[A] M.
-  have := (AlgebraTensorModule.cancelBaseChange A (A ⧸ I) (A ⧸ I) k M).toEquiv.symm.nontrivial
-  have := (AlgebraTensorModule.cancelBaseChange A (A ⧸ J) (A ⧸ J) k M).toEquiv.nontrivial
-  have := (quotTensorEquivQuotSMul ((A ⧸ J) ⊗[A] M) m).toEquiv.symm.nontrivial
+  -- If `m` generates the unit ideal, then `k ⊗[A] M` vanishes, and faithfulness modulo `I` applies.
   rw [← Submodule.Quotient.subsingleton_iff] at he
-  exact not_subsingleton _ he
+  have := (quotTensorEquivQuotSMul ((A ⧸ J) ⊗[A] M) m).toEquiv.subsingleton
+  have := (AlgebraTensorModule.cancelBaseChange A (A ⧸ J) (A ⧸ J) k M).toEquiv.symm.subsingleton
+  exact not_subsingleton k (I.subsingleton_of_isTorsionBySet_of_tensorProduct (M := M) hk)
 
 end TauCeti.DerivedDeRham
