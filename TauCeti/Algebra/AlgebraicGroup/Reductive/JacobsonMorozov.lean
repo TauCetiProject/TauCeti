@@ -9,27 +9,31 @@ public import Mathlib.Algebra.Lie.Sl2
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
+import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Center.Lie
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.CentralSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 import TauCeti.Algebra.AlgebraicGroup.Tangent.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Exponential
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Algebra.Lie.Reductive.JacobsonMorozov
 
 /-!
 # The Jacobson–Morozov theorem in the Lie algebra of a reductive group
 
-Let `G` be a reductive affine group over an algebraically closed field of characteristic zero. A
-tangent vector `N` at the identity is *nilpotent* when its left-invariant derivation of the
+Let `G` be a reductive affine group over a field of characteristic zero. A tangent vector `N` at the
+identity is *nilpotent* when its left-invariant derivation of the
 coordinate ring is locally nilpotent; equivalently `N` acts nilpotently on every finite-dimensional
 representation of `G`. This file shows that a nonzero nilpotent `N` is the nilpositive element of an
 `sl₂` triple in `Lie(G)`.
 
 This does not follow from `ad`-nilpotence of `N`: a central element is `ad`-nilpotent, but it is
-nilpotent only if it is zero, because the characters of `G` separate the Lie algebra of its centre
-and the differential of a character is zero on a nilpotent vector. In general `ad N` is nilpotent,
+nilpotent only if it is zero. Indeed, over an algebraic closure the characters of `G` separate the
+Lie algebra of its centre, and the differential of a character is zero on a nilpotent vector; and a
+tangent vector is zero if its extension to an algebraic closure is. In general `ad N` is nilpotent,
 so `N = z + y` with `z` central and `y` an `ad`-nilpotent element of the semisimple Lie algebra
 `[Lie(G), Lie(G)]`. The element `y` is nilpotent by the Jacobson–Morozov theorem for semisimple Lie
 algebras, hence so is `z = N - y`, and so `z = 0`.
@@ -63,9 +67,9 @@ universe u
 
 namespace TauCeti
 
-variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k]
+variable {k : Type u} [Field k] [CharZero k]
 
-omit [IsAlgClosed k] [CharZero k] in
+omit [CharZero k] in
 /-- Local nilpotence of the left-invariant derivation restricts to a closed subgroup. -/
 private theorem exists_iterate_eq_zero_of_quotientLieHom {H : Type u} [CommRing H]
     [HopfAlgebra k H] (J : HopfIdeal k H)
@@ -86,13 +90,28 @@ element whose left-invariant derivation is locally nilpotent is zero. -/
 theorem eq_zero_of_mem_center (hH : reductiveCommHopfAlgProperty k H)
     (hN : ∀ x, ∃ n, (leftInvariantDerivation N)^[n] x = 0)
     (hc : N ∈ LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))) : N = 0 := by
-  refine hH.linearlyReductive.eq_zero_of_mem_lieSubalgebra_centerDefiningIdeal ?_ fun χ ↦
-    (CounitAlgebra.algEquivSelf k H k).injective ?_
-  · rwa [FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center
-      hH.geometricallyConnected, LieIdeal.mem_toLieSubalgebra]
-  · rw [map_zero]
-    exact ((exists_iterate_leftInvariantDerivation_eq_zero_iff_of_isGroupLikeElem N
-      χ.isGroupLikeElem_val).1 (hN _)).eq_zero
+  let K := AlgebraicClosure k
+  -- It suffices that the extension of `N` to `K` is zero.
+  let φ : k →ₐ[k] K := Algebra.ofId k K
+  suffices h : tangentBaseChangeLieEquiv (Derivation.mapValue φ N) = 0 by
+    rw [EmbeddingLike.map_eq_zero_iff, ← Derivation.mapValueLinear_toLinearMap] at h
+    exact Derivation.mapValueLinear_injective (FaithfulSMul.algebraMap_injective k K)
+      (h.trans (map_zero _).symm)
+  refine (hH.linearlyReductive.baseChange K).eq_zero_of_mem_lieSubalgebra_centerDefiningIdeal
+    ?_ fun χ ↦ (CounitAlgebra.algEquivSelf K _ K).injective ?_
+  · -- `N` is tangent to the centre of `G`, whose base change is the centre of `G_K`.
+    rw [← LieIdeal.mem_toLieSubalgebra,
+      ← FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center
+        hH.geometricallyConnected] at hc
+    rw [← CommHopfAlgCat.baseChangeHopfIdeal_centerDefiningIdeal]
+    exact (CommHopfAlgCat.tangentBaseChangeLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff
+      _ _).2 (HopfIdeal.mapValue_mem_lieSubalgebra _ φ hc)
+  · -- The extension of `N` is nilpotent, so the differentials of all characters vanish on it.
+    rw [map_zero]
+    refine ((exists_iterate_leftInvariantDerivation_eq_zero_iff_of_isGroupLikeElem _
+      χ.isGroupLikeElem_val).1 ?_).eq_zero
+    rw [leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue]
+    exact Derivation.exists_iterate_baseChange_eq_zero hN _
 
 /-- **The Jacobson–Morozov theorem for a reductive group.** A tangent vector at the identity of a
 reductive group whose left-invariant derivation is locally nilpotent is zero or the nilpositive

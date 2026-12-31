@@ -36,9 +36,9 @@ L-group this is the dual group. The group `G` itself need not be connected.
 * If `Lie(G)` is finite-dimensional, two homomorphisms are conjugate exactly when their pairs are.
   Here it is enough that the Lie algebra of the closed subgroup contains the two neutral elements
   `dψ(diag(1, -1))`.
-* If `G` is of finite type, `k` is algebraically closed and the closed subgroup is reductive, then
-  every pair that satisfies the Weil–Deligne relation, with `N` nilpotent and the adjoint action of
-  `W` through `ρ` semisimple, comes from a homomorphism.
+* If `G` is of finite type and the closed subgroup is reductive, then every pair that satisfies the
+  Weil–Deligne relation, with `N` nilpotent and the adjoint action of `W` through `ρ` semisimple,
+  comes from a homomorphism.
 
 So, under the hypotheses of the second statement, `ψ ↦ (ρ, N)` is a bijection from conjugacy classes
 of homomorphisms `ψ` for which the adjoint action through `ρ` is semisimple onto conjugacy classes
@@ -254,13 +254,13 @@ theorem exists_langlandsHom_eq_of_isSemisimpleRepresentation {H : CommHopfAlgCat
   exact ⟨ψ, hw, he⟩
 
 /-- **From Weil–Deligne parameters to homomorphisms on `W × SL₂`.** Let `G` be an affine group of
-finite type over an algebraically closed field of characteristic zero, and let `J` define a
-reductive closed subgroup with the full Lie algebra, such as the dual group in an L-group. Let
-`ρ : W → G(k)` be a homomorphism whose adjoint action is semisimple, and let `N` be a nilpotent
-element of `Lie(G)`, in the sense that its left-invariant derivation is locally nilpotent, with
+finite type over a field of characteristic zero, and let `J` define a reductive closed subgroup with
+the full Lie algebra, such as the dual group in an L-group. Let `ρ : W → G(k)` be a
+homomorphism whose adjoint action is semisimple, and let `N` be a nilpotent element of `Lie(G)`, in
+the sense that its left-invariant derivation is locally nilpotent, with
 `Ad(ρ w) N = (χ w) ^ 2 • N`. Then there is an Arthur homomorphism with Langlands homomorphism `ρ`
 and nilpotent element `N`, and it is unique up to conjugation by the points of the subgroup. -/
-theorem exists_langlandsHom_eq_and_forall_exists_smul_eq [IsAlgClosed k]
+theorem exists_langlandsHom_eq_and_forall_exists_smul_eq
     {H : FiniteTypeCommHopfAlgCat.{u, u} k} {J : HopfIdeal k H}
     (hJ : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J))
     (hlie : J.lieSubalgebra (B := k) = ⊤) {ρ : W →* WithConv (H →ₐ[k] k)}

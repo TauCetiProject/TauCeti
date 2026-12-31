@@ -51,10 +51,10 @@ standard representation of `GLₙ` the first condition says that the Weil part i
 In characteristic zero, and for `G` of finite type, a parameter is associated with some `ψ` as soon
 as `N` is zero or is the lowering element of an `sl₂` triple whose neutral element is fixed by
 `Ad ∘ φ` (`TauCeti.GroupWeilDeligneParameter.eq_ofArthurHom_ofWeil`,
-`TauCeti.GroupWeilDeligneParameter.exists_eq_ofArthurHom_of_isSl2Triple`). If `E` is algebraically
-closed and `G` has a reductive closed subgroup with the full Lie algebra, then every parameter whose
-adjoint composite is Frobenius semisimple with finite inertia image is associated with some `ψ`,
-unique up to conjugation by the points of that subgroup
+`TauCeti.GroupWeilDeligneParameter.exists_eq_ofArthurHom_of_isSl2Triple`). If `G` has a
+reductive closed subgroup with the full Lie algebra, then every parameter whose adjoint composite is
+Frobenius semisimple with finite inertia image is associated with some `ψ`, unique up to conjugation
+by the points of that subgroup
 (`TauCeti.GroupWeilDeligneParameter.exists_langlandsHom_eq_and_forall_exists_smul_eq`).
 
 ## Main definitions
@@ -371,14 +371,14 @@ theorem exists_eq_ofArthurHom_of_isSl2Triple (t : IsSl2Triple h e D.N)
   exact ⟨ψ, hφ ▸ D.isOpen_ker, GroupWeilDeligneParameter.ext hφ.symm hN.symm⟩
 
 /-- **The Weil–Deligne form of a homomorphism on `W × SL₂`.** Let `G` be an affine group of finite
-type over an algebraically closed field `E` of characteristic zero, and let `J` define a reductive
-closed subgroup with the full Lie algebra, such as the dual group in an L-group. Let `χ` be a
-character of `W` with `(χ w) ^ 2 = q ^ deg w`. Every Weil–Deligne parameter `(φ, N)` with values in
-`G`, whose adjoint composite is Frobenius semisimple with finite inertia image, consists of the
-Langlands homomorphism and the nilpotent element of an Arthur homomorphism, and the latter is unique
-up to conjugation by the points of the subgroup. If the inertia image of `φ` itself is finite, then
-so is that of the adjoint composite (`finite_image_adjointComp_r_ker`). -/
-theorem exists_langlandsHom_eq_and_forall_exists_smul_eq [IsAlgClosed E] [SeparatelyContinuousMul W]
+type over a field `E` of characteristic zero, and let `J` define a reductive closed subgroup with
+the full Lie algebra, such as the dual group in an L-group. Let `χ` be a character of `W`
+with `(χ w) ^ 2 = q ^ deg w`. Every Weil–Deligne parameter `(φ, N)` with values in `G`, whose
+adjoint composite is Frobenius semisimple with finite inertia image, consists of the Langlands
+homomorphism and the nilpotent element of an Arthur homomorphism, and the latter is unique up to
+conjugation by the points of the subgroup. If the inertia image of `φ` itself is finite, then so is
+that of the adjoint composite (`finite_image_adjointComp_r_ker`). -/
+theorem exists_langlandsHom_eq_and_forall_exists_smul_eq [SeparatelyContinuousMul W]
     {H : FiniteTypeCommHopfAlgCat.{u, u} E} {J : HopfIdeal E H}
     (hJ : reductiveCommHopfAlgProperty E (FiniteTypeCommHopfAlgCat.quotient H J))
     (hlie : J.lieSubalgebra (B := E) = ⊤) {χ : W →* Eˣ}

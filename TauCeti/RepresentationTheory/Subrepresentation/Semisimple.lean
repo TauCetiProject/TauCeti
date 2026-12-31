@@ -164,14 +164,12 @@ theorem Representation.isSemisimpleRepresentation_of_forall_exists_eq_zpow {G : 
   obtain ⟨T, hT, hST⟩ := Module.End.isSemisimple_iff.1 hs S.toSubmodule
     fun v hv ↦ S.apply_mem_toSubmodule g₀ hv
   -- Since `ρ g₀` is surjective and preserves both `S` and its complement `T`, it maps `T` onto `T`.
-  have hmap : T ≤ T.map (ρ g₀) := fun v hv ↦ by
-    obtain ⟨u, rfl⟩ := (ρ.apply_bijective g₀).surjective v
-    obtain ⟨s, hs, t, ht, rfl⟩ := Submodule.mem_sup.1 (hST.sup_eq_top ▸ Submodule.mem_top (x := u))
-    rw [map_add] at hv ⊢
-    have h0 := Submodule.disjoint_def.1 hST.disjoint _ (S.apply_mem_toSubmodule g₀ hs)
-      ((Submodule.add_mem_iff_left T (hT ht)).1 hv)
-    rw [h0, zero_add]
-    exact Submodule.mem_map_of_mem ht
+  have hS : S.toSubmodule.map (ρ g₀) ≤ S.toSubmodule :=
+    Submodule.map_le_iff_le_comap.2 fun _ hv ↦ S.apply_mem_toSubmodule g₀ hv
+  have hmap : T ≤ T.map (ρ g₀) :=
+    ((le_iff_eq_of_codisjoint_of_disjoint
+      (Submodule.codisjoint_map (ρ.apply_bijective g₀).surjective hST.symm.codisjoint)
+      (hST.disjoint.mono_left hS)).1 (Submodule.map_le_iff_le_comap.2 hT)).ge
   -- Hence so do all integer powers of `ρ g₀`, as permutations of `V`.
   let π := (MulAction.toPermHom (Module.End k V)ˣ V).comp ρ.toHomUnits
   have hπ (g : G) : ⇑(π g) = ρ g := rfl
