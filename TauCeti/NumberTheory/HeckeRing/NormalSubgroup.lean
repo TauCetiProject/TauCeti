@@ -46,8 +46,9 @@ algebra: the double coset of `g` corresponds to `T ^ v(g)`. The example to keep 
   submonoid of `G` is commutative when `G ⧸ N` is.
 * `HeckeCosetModule.mul_comm_of_commGroup`: the Hecke ring of a subgroup of a commutative group is
   commutative.
-* `HeckeCosetModule.coeff_quotientAlgEquiv_apply`, `HeckeCosetModule.coeff_laurentAlgEquiv_apply`:
-  the coefficients of the two presentations are the values of functions on `G`.
+* `HeckeCosetModule.coeff_quotientMapAlgEquiv_apply`,
+  `HeckeCosetModule.coeff_quotientAlgEquiv_apply`, `HeckeCosetModule.coeff_laurentAlgEquiv_apply`:
+  the coefficients of the presentations are the values of functions on `G`.
 
 ## References
 
@@ -107,6 +108,13 @@ theorem quotientMapEquiv_mk {Δ : Submonoid G} (g : Δ) :
   Subtype.ext ((congrArg (quotientEquiv N) (map_mk le_top le_rfl le_rfl g)).trans
     (quotientEquiv_mk _))
 
+/-- The inverse of `quotientMapEquiv` sends the class of `g` to the double coset of `g`. -/
+@[simp]
+theorem quotientMapEquiv_symm_mk {Δ : Submonoid G} (g : Δ) :
+    (quotientMapEquiv N Δ).symm ⟨((g : G) : G ⧸ N), Submonoid.mem_map_of_mem _ g.property⟩ =
+      mk N N g :=
+  (Equiv.symm_apply_eq _).2 (quotientMapEquiv_mk g).symm
+
 end HeckeCoset
 
 namespace HeckeCosetModule
@@ -127,14 +135,8 @@ private noncomputable def quotientMapLinearEquiv (Δ : Submonoid G) :
 private theorem quotientMapLinearEquiv_single_mk {Δ : Submonoid G} (g : Δ) (a : R) :
     quotientMapLinearEquiv N R Δ (single R (HeckeCoset.mk N N g) a) =
       MonoidAlgebra.single ⟨((g : G) : G ⧸ N), Submonoid.mem_map_of_mem _ g.property⟩ a := by
-  classical
-  ext x
-  -- `HeckeCosetModule` is a type synonym of `Finsupp`, and both sides are values of a `Finsupp`
-  have h (f : 𝕋 Δ N R) : (quotientMapLinearEquiv N R Δ f).coeff x =
-      f ((HeckeCoset.quotientMapEquiv N Δ).symm x) := rfl
-  rw [h, single_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-  exact if_congr ((HeckeCoset.quotientMapEquiv N Δ).eq_symm_apply.trans
-    (by rw [HeckeCoset.quotientMapEquiv_mk, eq_comm])) rfl rfl
+  rw [← HeckeCoset.quotientMapEquiv_mk, ← MonoidAlgebra.ofCoeff_single, single_eq_finsuppSingle]
+  exact congrArg MonoidAlgebra.ofCoeff (Finsupp.domLCongr_single _ _ a)
 
 private theorem quotientMapLinearEquiv_mul {Δ : Submonoid G} [IsHeckeTriple Δ N N]
     (f g : 𝕋 Δ N R) : quotientMapLinearEquiv N R Δ (f * g) =
@@ -161,6 +163,23 @@ theorem quotientMapAlgEquiv_single_mk {Δ : Submonoid G} [IsHeckeTriple Δ N N] 
       MonoidAlgebra.single ⟨((g : G) : G ⧸ N), Submonoid.mem_map_of_mem _ g.property⟩ a :=
   quotientMapLinearEquiv_single_mk N R g a
 
+/-- The inverse of `quotientMapAlgEquiv` sends the class of `g` to the double coset of `g`. -/
+@[simp]
+theorem quotientMapAlgEquiv_symm_single_mk {Δ : Submonoid G} [IsHeckeTriple Δ N N] (g : Δ) (a : R) :
+    (quotientMapAlgEquiv N R Δ).symm (MonoidAlgebra.single
+      ⟨((g : G) : G ⧸ N), Submonoid.mem_map_of_mem _ g.property⟩ a) =
+        single R (HeckeCoset.mk N N g) a :=
+  (AlgEquiv.symm_apply_eq _).2 (quotientMapAlgEquiv_single_mk N R g a).symm
+
+/-- The coefficient of `x` in the image of `f` under `quotientMapAlgEquiv` is the coefficient in `f`
+of the double coset corresponding to `x`. -/
+@[simp]
+theorem coeff_quotientMapAlgEquiv_apply {Δ : Submonoid G} [IsHeckeTriple Δ N N] (f : 𝕋 Δ N R)
+    (x : Δ.map (QuotientGroup.mk' N)) :
+    (quotientMapAlgEquiv N R Δ f).coeff x = f ((HeckeCoset.quotientMapEquiv N Δ).symm x) :=
+  -- `HeckeCosetModule` is a type synonym of `Finsupp`, on which the equivalence is `domLCongr`
+  Finsupp.equivMapDomain_apply (HeckeCoset.quotientMapEquiv N Δ) f x
+
 /-- **The Hecke ring of a normal subgroup `N` in the whole group `G` is the group algebra of
 `G ⧸ N`**, the double coset `N g N` corresponding to the class of `g`. -/
 noncomputable def quotientAlgEquiv :
@@ -185,15 +204,12 @@ the double coset corresponding to `x`. -/
 @[simp]
 theorem coeff_quotientAlgEquiv_apply (f : 𝕋 (⊤ : Submonoid G) N R) (x : G ⧸ N) :
     (quotientAlgEquiv N R f).coeff x = f ((HeckeCoset.quotientEquiv N).symm x) := by
-  classical
-  induction f using induction_linear with
-  | h0 => simp
-  | hadd f g hf hg => simp [hf, hg]
-  | hsingle D a =>
-    induction D using HeckeCoset.induction with | h g =>
-    rw [quotientAlgEquiv_single_mk, single_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-    exact if_congr ((HeckeCoset.quotientEquiv N).eq_symm_apply.trans
-      (by rw [HeckeCoset.quotientEquiv_mk, eq_comm])).symm rfl rfl
+  rw [quotientAlgEquiv, AlgEquiv.trans_apply, MonoidAlgebra.coeff_domCongr,
+    coeff_quotientMapAlgEquiv_apply]
+  induction x using QuotientGroup.induction_on with | H g =>
+  -- the isomorphism from `G ⧸ N` to the image of `⊤` only adds the membership proof
+  exact congrArg f ((HeckeCoset.quotientMapEquiv_symm_mk ⟨g, Submonoid.mem_top g⟩).trans
+    (HeckeCoset.quotientEquiv_symm_mk g).symm)
 
 open scoped IsMulCommutative in
 /-- **The Hecke ring of a normal subgroup `N` of `G` is commutative when `G ⧸ N` is**, for every

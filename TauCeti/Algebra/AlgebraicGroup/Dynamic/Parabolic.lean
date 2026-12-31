@@ -69,7 +69,8 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
 * `TauCeti.Cocharacter.unipotent_sup_levi`, `TauCeti.Cocharacter.unipotent_inf_levi`,
   `TauCeti.Cocharacter.conj_mem_unipotent` and
   `TauCeti.Cocharacter.eq_of_unipotent_mul_levi_eq`: the Levi decomposition.
-* `TauCeti.Cocharacter.parabolic_le_normalizer_unipotent`: `P(l)(A)` normalizes `U(l)(A)`.
+* `TauCeti.Cocharacter.parabolic_le_normalizer_unipotent`: `P(l)(A)` normalizes `U(l)(A)`,
+  and so does `Z(l)(A)` (`BialgHom.range_subtype_levi_le_normalizer_unipotent`).
 * `TauCeti.Cocharacter.parabolic_le_comap`, `TauCeti.Cocharacter.levi_le_comap` and
   `TauCeti.Cocharacter.unipotent_le_comap`: the three subgroups are subgroup functors.
 
@@ -701,6 +702,13 @@ theorem commute_pointsHom_of_mem_levi (l : H →ₐc[R] LaurentPolynomial R)
   rw [conjugate_apply, mul_inv_eq_iff_eq_mul] at h
   simpa only [commute_iff_eq, AlgHom.mapValue_id, MonoidHom.id_apply] using
     mapValue_mul_pointsHom_of_constPoint_mul_genericPoint h.symm (AlgHom.id R A) t
+
+/-- The dynamic Levi subgroup `Z(l)` normalizes the dynamic unipotent subgroup `U(l)`. -/
+theorem range_subtype_levi_le_normalizer_unipotent (l : H →ₐc[R] LaurentPolynomial R) :
+    (levi A l).subtype.range ≤
+      Subgroup.normalizer (unipotent A l : Set (WithConv (H →ₐ[R] A))) := by
+  rw [Subgroup.range_subtype]
+  exact levi_le_parabolic.trans parabolic_le_normalizer_unipotent
 
 /-- **The normalizer of the dynamic Levi in the dynamic parabolic, on points.** A point `p` of
 `P(λ)` conjugates the generic point `λ(T)` into `Z(λ)` exactly when `p` lies in `Z(λ)`. -/
