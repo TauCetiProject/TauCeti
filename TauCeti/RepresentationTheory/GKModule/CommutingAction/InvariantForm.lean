@@ -115,10 +115,7 @@ theorem apply_tmulConj_lie (h : A.IsInvariantSesqForm P) (x : 𝔤) (v w : V) :
   induction x with
   | tmul c x =>
     have hd (d : ℂ) (u : V) : ⁅d ⊗ₜ[ℝ] x, u⁆ = d • ⁅(1 : ℂ) ⊗ₜ[ℝ] x, u⁆ := by
-      rw [← smul_lie]
-      congr 1
-      exact (by rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one] :
-        d ⊗ₜ[ℝ] x = d • ((1 : ℂ) ⊗ₜ[ℝ] x))
+      rw [← smul_lie, ← TensorProduct.tmul_eq_smul_one_tmul]
     rw [tmulConj_tmul, hd, hd c, LinearMap.map_smulₛₗ₂, map_smul, h.apply_one_tmul_lie, smul_neg,
       starRingEnd_self_apply]
   | add x y hx hy => rw [map_add, add_lie, add_lie, map_add, map_add, LinearMap.add_apply, hx, hy,
@@ -196,8 +193,8 @@ theorem isCompl_orthogonal (h : A.IsInvariantSesqForm P) [P.IsPosDef]
   refine ⟨disjoint_iff.2 (GKSubmodule.eq_bot_iff.2 fun v hv ↦ ?_),
     codisjoint_iff.2 (GKSubmodule.ext fun v ↦ iff_of_true ?_ (GKSubmodule.mem_top v))⟩
   · obtain ⟨hv, hv'⟩ := GKSubmodule.mem_inf.1 hv
-    exact Submodule.disjoint_def.1
-      (IsPosDef.disjoint_orthogonalBilin P U.toLieSubmodule.toSubmodule) v hv hv'
+    exact by_contra fun h0 ↦ (IsPosDef.re_apply_self_pos (P := P) v h0).ne' <| by
+      rw [mem_orthogonal.1 hv' v hv, map_zero]
   obtain ⟨J, hJ, I, hI, hvI⟩ := A.exists_isCompact_mem_killedInvariants (fun a ↦ hZ (M.ρ a v))
   -- `F` consists of the values at `v` of the `K`-maps from the span `C` of the orbit of `v`.
   let C := cyclicSubrepresentation M.ρ v

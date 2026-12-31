@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
-public import TauCeti.RepresentationTheory.GKModule.CommutingAction.CentralTranslation
+public import TauCeti.RepresentationTheory.GKModule.CommutingAction.CenterFinite
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Multiplicity
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 import TauCeti.RepresentationTheory.Admissible.Quotient
@@ -19,17 +19,20 @@ the centre of `U(𝔤)`. The space of automorphic forms on a reductive group is 
 general: at a fixed level a single `K`-type can occur in it with infinite multiplicity. What is
 finite-dimensional is the part of a fixed `K`-type, a fixed level and a fixed ideal of finite
 codimension in `Z`. This file takes that property as a predicate on `A` and deduces that
-irreducible admissible modules occur in `A` with finite multiplicity.
+irreducible modules occur in `A` with finite multiplicity.
 
-The finiteness of multiplicities and the finite codimension of annihilators below assume that `G` is
-nonarchimedean and locally compact, as the finite adelic group is. Then a vector with an open
-stabilizer is fixed by a compact open subgroup, so a nonzero smooth action has nonzero vectors at
-some compact open level. Without such subgroups the conditions at compact open levels are empty.
+A joint intertwiner from an irreducible `B` to `A` is determined by its value at one nonzero vector
+`w`. If `w` is fixed by a compact open subgroup and its `K`-orbit is killed by an ideal of finite
+codimension in `Z`, then so is its image, and the finiteness of the fixed types bounds the dimension
+of the space of such maps. This step holds for every topological group `G`.
 
-The link is that `Z` acts on an irreducible admissible `B` through a finite-dimensional quotient,
-when `K` commutes with `Z`. So one ideal of finite codimension kills the image of every joint
-intertwiner from `B` to `A`, and such a map is determined by its restriction to one `K`-type at one
-level. No assumption that the field is algebraically closed is used.
+The other results produce such a vector. They assume that `G` is nonarchimedean and locally compact,
+as the finite adelic group is. Then a vector with an open stabilizer is fixed by a compact open
+subgroup, so a nonzero smooth action has nonzero vectors at some compact open level. Without such
+subgroups the conditions at compact open levels are empty. The ideal exists in two cases: if `B` is
+admissible and `K` commutes with `Z`, since `Z` then acts on `B` through a finite-dimensional
+quotient, and if every vector of `A` is finite under `Z`. No assumption that the field is
+algebraically closed is used.
 
 ## Main definitions
 
@@ -132,15 +135,25 @@ theorem mem_fixedTypeHom {σ : Representation k K S} {J : Subgroup G} {I : Ideal
       ∀ s, f s ∈ A.invariants J ∧ ∀ z ∈ I, centralAction k 𝔤 V z (f s) = 0 :=
   Iff.rfl
 
+/-- A `K`-map has level `J` and is killed by `I` exactly when its values lie in the largest
+`K`-stable space of vectors with these two properties. -/
+theorem mem_fixedTypeHom_iff_forall_mem_killedInvariants {σ : Representation k K S}
+    {J : Subgroup G} {I : Ideal Z} {f : IntertwiningMap σ M.ρ} :
+    f ∈ A.fixedTypeHom σ J I ↔ ∀ s, f s ∈ A.killedInvariants J I := by
+  refine mem_fixedTypeHom.trans ⟨fun h s ↦ mem_killedInvariants.2 ⟨(h s).1, fun z hz a ↦ ?_⟩,
+    fun h s ↦ ⟨(mem_killedInvariants.1 (h s)).1,
+      fun _ ↦ centralAction_eq_zero_of_mem_killedInvariants (h s)⟩⟩
+  rw [← IntertwiningMap.isIntertwining]
+  exact (h _).2 z hz
+
 /-- If `v` is fixed by `J` and its `K`-orbit is killed by `I`, the inclusion of the span of the
 orbit is a map of level `J` killed by `I`. -/
 theorem subtype_cyclicSubrepresentation_mem_fixedTypeHom {J : Subgroup G} {I : Ideal Z} {v : V}
     (hv : v ∈ A.killedInvariants J I) :
-    (cyclicSubrepresentation M.ρ v).subtype ∈ A.fixedTypeHom _ J I := by
-  refine mem_fixedTypeHom.2 fun s ↦ ?_
-  have hs := mem_killedInvariants.1 (cyclicSubrepresentation_le_iff.2 hv s.property)
-  rw [Subrepresentation.coe_subtype]
-  exact ⟨hs.1, fun z hz ↦ by simpa using hs.2 z hz 1⟩
+    (cyclicSubrepresentation M.ρ v).subtype ∈ A.fixedTypeHom _ J I :=
+  mem_fixedTypeHom_iff_forall_mem_killedInvariants.2 fun s ↦ by
+    rw [Subrepresentation.coe_subtype]
+    exact cyclicSubrepresentation_le_iff.2 hv s.property
 
 /-- Shrinking the level and the central ideal enlarges the space of maps. -/
 theorem fixedTypeHom_anti {σ : Representation k K S} {J J' : Subgroup G} {I I' : Ideal Z}
@@ -285,10 +298,9 @@ theorem HasFiniteFixedTypes.hasFiniteMultiplicities_killedInvariants (hA : A.Has
   let r : IntertwiningMap U.toRepresentation P.toRepresentation →ₗ[k]
       A.fixedTypeHom U.toRepresentation J.toSubgroup I :=
     (IntertwiningMap.llcomp U.toRepresentation P.toRepresentation M.ρ P.subtype).codRestrict _
-      fun f ↦ mem_fixedTypeHom.2 fun s ↦ by
-        have h := mem_killedInvariants.1 (f s).property
+      fun f ↦ mem_fixedTypeHom_iff_forall_mem_killedInvariants.2 fun s ↦ by
         rw [← IntertwiningMap.comp_def, IntertwiningMap.comp_apply, Subrepresentation.coe_subtype]
-        exact ⟨h.1, fun z hz ↦ by simpa using h.2 z hz 1⟩
+        exact (f s).property
   have hr (f : IntertwiningMap U.toRepresentation P.toRepresentation) (s : U.toSubmodule) :
       (r f : IntertwiningMap U.toRepresentation M.ρ) s = (f s : V) := by
     simp [r, ← IntertwiningMap.comp_def]
@@ -303,10 +315,8 @@ theorem HasFiniteFixedTypes.finiteDimensional_of_finiteDimensional (hA : A.HasFi
     FiniteDimensional k (A.fixedTypeHom σ J.toSubgroup I) := by
   have h := hA.hasFiniteMultiplicities_killedInvariants J hJ I
   have := h.finiteDimensional_of_finiteDimensional σ
-  refine finiteDimensional_fixedTypeHom_of_forall_mem (A.killedInvariants J.toSubgroup I)
-    fun f hf s ↦ mem_killedInvariants.2 ⟨(mem_fixedTypeHom.1 hf s).1, fun z hz a ↦ ?_⟩
-  rw [← IntertwiningMap.isIntertwining]
-  exact (mem_fixedTypeHom.1 hf _).2 z hz
+  exact finiteDimensional_fixedTypeHom_of_forall_mem (A.killedInvariants J.toSubgroup I)
+    fun f ↦ mem_fixedTypeHom_iff_forall_mem_killedInvariants.1
 
 /-- A joint embedding into an action with finite fixed types gives finite fixed types. -/
 theorem HasFiniteFixedTypes.of_injective (hA : A.HasFiniteFixedTypes) (q : N.Hom M)

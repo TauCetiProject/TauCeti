@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.Algebra.Lie.BaseChange.Hom
 
 /-!
 # Universal enveloping algebras under extension of scalars
@@ -37,6 +39,8 @@ transport Hochschild's central `p`-polynomials along a field extension.
 
 ## Main results
 
+* `UniversalEnvelopingAlgebra.baseChangeRingHom_eq_mapSemilinear`: it is the map induced by the
+  semilinear map `x ↦ 1 ⊗ x`.
 * `UniversalEnvelopingAlgebra.baseChangeRingHom_ι`: the characteristic equation on the
   canonical Lie generators.
 * `UniversalEnvelopingAlgebra.baseChangeRingHom_unique`: it is the only ring homomorphism with
@@ -65,20 +69,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable (R : Type u) (A : Type v) (L : Type w)
 variable [CommRing R] [CommRing A] [Algebra R A] [LieRing L] [LieAlgebra R L]
 
-/-- The map `x ↦ 1 ⊗ x` from `L` to `A ⊗[R] L`, semilinear for `algebraMap R A`. -/
-private noncomputable def oneTMul : L →ₛₗ[algebraMap R A] A ⊗[R] L where
-  toFun x := (1 : A) ⊗ₜ[R] x
-  map_add' x y := tmul_add 1 x y
-  map_smul' r x := by rw [tmul_smul, algebraMap_smul]
-
-variable {R A L} in
-private theorem oneTMul_apply (x : L) : oneTMul R A L x = (1 : A) ⊗ₜ[R] x :=
-  rfl
-
-private theorem oneTMul_lie (x y : L) :
-    oneTMul R A L ⁅x, y⁆ = ⁅oneTMul R A L x, oneTMul R A L y⁆ := by
-  simp only [oneTMul_apply, LieAlgebra.ExtendScalars.bracket_tmul, mul_one]
-
 /-- The ring homomorphism `U_R(L) →+* U_A(A ⊗[R] L)` induced by the semilinear map `x ↦ 1 ⊗ x`
 through `TauCeti.UniversalEnvelopingAlgebra.mapSemilinear`, for a commutative `R`-algebra `A`.
 It sends `ι x` to `ι (1 ⊗ x)` and `algebraMap R _ r` to `algebraMap A _ (algebraMap R A r)`; see
@@ -87,16 +77,23 @@ uniqueness. -/
 noncomputable def baseChangeRingHom :
     UniversalEnvelopingAlgebra R L →+*
       UniversalEnvelopingAlgebra A (A ⊗[R] L) :=
-  mapSemilinear (oneTMul R A L) (oneTMul_lie R A L)
+  mapSemilinear (mkSemilinear R A) fun x y ↦ by simp
 
 variable {R A L}
+
+/-- `baseChangeRingHom` is the map induced by `x ↦ 1 ⊗ x`, so the results on `mapSemilinear` apply
+to it. -/
+theorem baseChangeRingHom_eq_mapSemilinear
+    (h : ∀ x y : L, mkSemilinear R A ⁅x, y⁆ = ⁅mkSemilinear R A x, mkSemilinear R A y⁆) :
+    baseChangeRingHom R A L = mapSemilinear (mkSemilinear R A) h :=
+  (rfl)
 
 /-- `baseChangeRingHom` sends the canonical generator `ι x` to `ι (1 ⊗ x)`. -/
 -- `simp`-normal form is `baseChangeRingHom_ι'`, since `simp` unfolds `ι` through `ι_apply`.
 theorem baseChangeRingHom_ι (x : L) :
     baseChangeRingHom R A L (ι R x) =
       ι A ((1 : A) ⊗ₜ[R] x) := by
-  rw [baseChangeRingHom, mapSemilinear_ι, oneTMul_apply]
+  rw [baseChangeRingHom, mapSemilinear_ι, mkSemilinear_apply]
 
 /-- `baseChangeRingHom` sends the scalar `r` of `U_R(L)` to the scalar `algebraMap R A r`. -/
 @[simp]
@@ -111,8 +108,9 @@ theorem baseChangeRingHom_unique
     (g : UniversalEnvelopingAlgebra R L →+* UniversalEnvelopingAlgebra A (A ⊗[R] L))
     (hι : ∀ x, g (ι R x) = ι A ((1 : A) ⊗ₜ[R] x))
     (halg : ∀ r, g (algebraMap R _ r) = algebraMap A _ (algebraMap R A r)) :
-    g = baseChangeRingHom R A L :=
-  (mapSemilinear_unique _ (oneTMul_lie R A L) g halg).1 fun x => by rw [hι, oneTMul_apply]
+    g = baseChangeRingHom R A L := by
+  rw [baseChangeRingHom]
+  exact (mapSemilinear_unique _ _ g halg).1 fun x => by rw [hι, mkSemilinear_apply]
 
 /-- The `simp`-normal form of `baseChangeRingHom_ι`, stated for the canonical generators as `simp`
 writes them: `ι R x` unfolds to `mkAlgHom R L (TensorAlgebra.ι R x)`. -/
@@ -138,10 +136,9 @@ theorem baseChangeRingHom_mem_center {u : UniversalEnvelopingAlgebra R L}
       Subalgebra.center A (UniversalEnvelopingAlgebra A (A ⊗[R] L)) := by
   rw [baseChangeRingHom]
   refine mapSemilinear_mem_center _ _ ?_ hu
-  -- The range of `x ↦ 1 ⊗ x` spans `A ⊗[R] L` over `A`.
-  have h := Submodule.baseChange_span (R := R) A (Set.univ : Set L)
-  rw [Submodule.span_univ, Submodule.baseChange_top, Set.image_univ] at h
-  exact h.symm
+  have h : ⇑(mkSemilinear R A (T := L)) = TauCeti.LieAlgebra.includeRight R L A :=
+    funext fun x => by rw [mkSemilinear_apply, TauCeti.LieAlgebra.includeRight_apply]
+  exact h ▸ TauCeti.LieAlgebra.span_range_includeRight R L A
 
 /-! ### The isomorphism `A ⊗[R] U_R(L) ≃ U_A(A ⊗[R] L)` -/
 
