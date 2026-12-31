@@ -52,8 +52,9 @@ comes from an Arthur homomorphism that restricts to `φ`.
   `u` of the cocharacter of `ψ` scales `N_ψ` by `u ^ 2`.
 * `TauCeti.Langlands.ArthurHom.isNilpotent_comoduleDifferential_nilpotent`: `N_ψ` acts
   nilpotently on finitely generated representations.
-* `TauCeti.Langlands.ArthurHom.exists_iterate_leftInvariantDerivation_nilpotent_eq_zero`: over a
-  field, the left-invariant derivation of `N_ψ` is locally nilpotent.
+* `TauCeti.Langlands.ArthurHom.exists_iterate_leftInvariantDerivation_nilpotent_eq_zero`: the
+  left-invariant derivation of `N_ψ` is locally nilpotent if the coordinate ring of `G` is
+  projective over `k`, for instance over a field.
 * `TauCeti.Langlands.ArthurHom.cocharacter_eq_of_neutral_eq`: over a field of characteristic zero,
   the neutral element determines the cocharacter.
 * `TauCeti.Langlands.ArthurHom.nilpotent_eq_zero_iff`: `N_ψ = 0` exactly when `ψ` is trivial on
@@ -344,9 +345,10 @@ theorem isNilpotent_comoduleDifferential_nilpotent (ψ : ArthurHom W H) (V : Typ
   rw [← hd]
   exact AdditiveGroup.isNilpotent_comoduleDifferential_derivationComp _ d V
 
-/-- The left-invariant derivation of the nilpotent element is locally nilpotent. -/
-theorem exists_iterate_leftInvariantDerivation_nilpotent_eq_zero {k : Type u} [Field k]
-    {H : CommHopfAlgCat.{u} k} (ψ : ArthurHom W H) (x : H) :
+/-- If the coordinate ring is projective over the base ring, for instance over a field, then the
+left-invariant derivation of the nilpotent element is locally nilpotent. -/
+theorem exists_iterate_leftInvariantDerivation_nilpotent_eq_zero [Module.Projective k H]
+    (ψ : ArthurHom W H) (x : H) :
     ∃ n, (Bialgebra.leftInvariantDerivation ψ.nilpotent)^[n] x = 0 := by
   refine Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent
     (fun N hN ↦ ?_) x

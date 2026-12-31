@@ -52,9 +52,9 @@ In characteristic zero, and for `G` of finite type, a parameter is associated wi
 as `N` is zero or is the lowering element of an `sl₂` triple whose neutral element is fixed by
 `Ad ∘ φ` (`TauCeti.GroupWeilDeligneParameter.eq_ofArthurHom_ofWeil`,
 `TauCeti.GroupWeilDeligneParameter.exists_eq_ofArthurHom_of_isSl2Triple`). If `E` is algebraically
-closed and `G` has a reductive closed subgroup with the full Lie algebra, then every parameter with
-finite inertia image and Frobenius semisimple adjoint composite is associated with some `ψ`, unique
-up to conjugation by the points of that subgroup
+closed and `G` has a reductive closed subgroup with the full Lie algebra, then every parameter whose
+adjoint composite is Frobenius semisimple with finite inertia image is associated with some `ψ`,
+unique up to conjugation by the points of that subgroup
 (`TauCeti.GroupWeilDeligneParameter.exists_langlandsHom_eq_and_forall_exists_smul_eq`).
 
 ## Main definitions
@@ -72,8 +72,8 @@ up to conjugation by the points of that subgroup
 * `TauCeti.GroupWeilDeligneParameter.exists_eq_ofArthurHom_of_isSl2Triple`: the parameters that are
   associated with some `ψ`.
 * `TauCeti.GroupWeilDeligneParameter.exists_langlandsHom_eq_and_forall_exists_smul_eq`: existence,
-  and uniqueness up to conjugacy, of `ψ` for a parameter with finite inertia image and Frobenius
-  semisimple adjoint composite.
+  and uniqueness up to conjugacy, of `ψ` for a parameter whose adjoint composite is Frobenius
+  semisimple with finite inertia image.
 
 ## References
 
@@ -374,20 +374,22 @@ theorem exists_eq_ofArthurHom_of_isSl2Triple (t : IsSl2Triple h e D.N)
 type over an algebraically closed field `E` of characteristic zero, and let `J` define a reductive
 closed subgroup with the full Lie algebra, such as the dual group in an L-group. Let `χ` be a
 character of `W` with `(χ w) ^ 2 = q ^ deg w`. Every Weil–Deligne parameter `(φ, N)` with values in
-`G`, with finite inertia image and Frobenius semisimple adjoint composite, consists of the Langlands
-homomorphism and the nilpotent element of an Arthur homomorphism, and the latter is unique up to
-conjugation by the points of the subgroup. -/
+`G`, whose adjoint composite is Frobenius semisimple with finite inertia image, consists of the
+Langlands homomorphism and the nilpotent element of an Arthur homomorphism, and the latter is unique
+up to conjugation by the points of the subgroup. If the inertia image of `φ` itself is finite, then
+so is that of the adjoint composite (`finite_image_adjointComp_r_ker`). -/
 theorem exists_langlandsHom_eq_and_forall_exists_smul_eq [IsAlgClosed E] [SeparatelyContinuousMul W]
     {H : FiniteTypeCommHopfAlgCat.{u, u} E} {J : HopfIdeal E H}
     (hJ : reductiveCommHopfAlgProperty E (FiniteTypeCommHopfAlgCat.quotient H J))
     (hlie : J.lieSubalgebra (B := E) = ⊤) {χ : W →* Eˣ}
     (hχ : ∀ w, (χ w : E) ^ 2 = (q : E) ^ (deg w).toAdd)
-    (D : GroupWeilDeligneParameter E W H deg q) (hI : (D.φ '' (deg.ker : Set W)).Finite)
+    (D : GroupWeilDeligneParameter E W H deg q)
+    (hI : (D.adjointComp.r '' (deg.ker : Set W)).Finite)
     (hD : D.adjointComp.IsFrobeniusSemisimple) :
     ∃ ψ : ArthurHom W H.obj, (ψ.langlandsHom χ = D.φ ∧ ψ.nilpotent = D.N) ∧
       ∀ ψ' : ArthurHom W H.obj, ψ'.langlandsHom χ = D.φ → ψ'.nilpotent = D.N →
         ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj J (CommAlgCat.of E E), g • ψ = ψ' := by
-  have hss := hD.isSemisimpleRepresentation_r (finite_image_adjointComp_r_ker hI)
+  have hss := hD.isSemisimpleRepresentation_r hI
   have : Representation.IsSemisimpleRepresentation
       ((Derivation.adjointRepresentation E H E).comp D.φ) := by
     refine (Representation.Equiv.isSemisimpleRepresentation_iff (.mk
