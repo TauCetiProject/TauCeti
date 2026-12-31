@@ -11,7 +11,6 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSystem
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
@@ -26,7 +25,6 @@ parabolic induction from `P` is exact.
 
 ## Main results
 
-* `TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup`: the Iwasawa decomposition.
 * `TauCeti.compactSpace_quotient_blockTriangularGroup`: `GL m F ⧸ P` is compact.
 * `TauCeti.compactSpace_quotient_glTitsSystem_subgroupB`: the full flag variety, described by the
   standard Tits system of `GLₙ₊₁(F)`, is compact.
@@ -38,20 +36,6 @@ open HeckeRing.GLn Matrix ValuativeRel
 
 namespace TauCeti
 
-/-- **The Iwasawa decomposition** for a standard parabolic subgroup of `GL m F`: every `g` is
-`k * p` with `k ∈ GL m 𝒪[F]` and `p` block upper triangular. -/
-theorem exists_mem_integralGL_mul_mem_blockTriangularGroup {F : Type*} [Field F] [ValuativeRel F]
-    {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (b : m → α) (g : GL m F) :
-    ∃ k ∈ integralGL 𝒪[F] F m, ∃ p ∈ blockTriangularGroup F b, g = k * p := by
-  -- Row reduction over the valuation subring makes `W * g` block triangular.
-  obtain ⟨W, hW⟩ := (valuation F).valuationSubring.isValuationPair_toSubring
-    |>.exists_blockTriangular_mul b g.val
-  let k : GL m F := GeneralLinearGroup.map (valuation F).valuationSubring.toSubring.subtype W
-  have hk : k ∈ integralGL 𝒪[F] F m := by
-    rw [(valuation F).integralGL_integer_eq]
-    exact ⟨W, rfl⟩
-  exact ⟨k⁻¹, inv_mem hk, k * g, mem_blockTriangularGroup_iff.2 hW, (inv_mul_cancel_left k g).symm⟩
-
 /-- **The partial flag varieties of `GL m F` are compact** for a nonarchimedean local field `F`:
 the quotient by a standard parabolic subgroup is compact. -/
 instance compactSpace_quotient_blockTriangularGroup {F : Type*} [Field F] [ValuativeRel F]
@@ -61,7 +45,7 @@ instance compactSpace_quotient_blockTriangularGroup {F : Type*} [Field F] [Valua
   refine QuotientGroup.compactSpace_of_isCompact_mul_eq_univ
     (isCompact_iff_compactSpace.2 (compactSpace_integralGL_integer F m)) ?_
   refine Set.eq_univ_of_forall fun g ↦ ?_
-  obtain ⟨k, hk, p, hp, rfl⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup b g
+  obtain ⟨k, hk, p, hp, rfl⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup 𝒪[F] b g
   exact Set.mul_mem_mul hk hp
 
 /-- The full flag variety `GLₙ₊₁(F) ⧸ B`, in its description by the Tits system, is compact. -/
