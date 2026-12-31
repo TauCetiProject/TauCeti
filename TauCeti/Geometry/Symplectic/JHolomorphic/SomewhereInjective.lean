@@ -17,7 +17,7 @@ import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Manifold.Immersion.Family
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
-import TauCeti.Topology.LiftExtension
+import TauCeti.Topology.ExtendFrom
 import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.Separation.Hausdorff
 

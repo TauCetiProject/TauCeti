@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.Iso
-public import TauCeti.Topology.Connected.Basic
 public import Mathlib.Topology.ExtendFrom
-import TauCeti.Topology.LiftExtension
+import TauCeti.Topology.ExtendFrom
 
 /-!
 # Lifting homeomorphisms of glued nodal curves to the normalizations
