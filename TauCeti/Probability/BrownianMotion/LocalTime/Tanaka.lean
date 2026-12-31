@@ -9,9 +9,9 @@ public import Mathlib.Basic.Real.Sign
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 public import TauCeti.Probability.BrownianMotion.LocalTime.Basic
 import TauCeti.MeasureTheory.Function.Sign
+import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 import TauCeti.Probability.BrownianMotion.LocalTime.Existence
-import TauCeti.Probability.BrownianMotion.Predictable
-import TauCeti.Probability.Process.Indistinguishable
+import TauCeti.Probability.Process.Version
 
 /-!
 # Tanaka's formula
@@ -55,7 +55,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} 
 namespace IsBrownianLocalTime
 
 /-- **Tanaka's formula for the negative part.** For every local time `L` of a Brownian motion `B`
-and every level `a`, `(B t - a)⁻ = (B 0 - a)⁻ - ∫₀ᵗ 1_{B ≤ a} dB + L t a / 2`. -/
+and every level `a`, almost surely for all times `t`,
+`(B t - a)⁻ = (B 0 - a)⁻ - ∫₀ᵗ 1_{B ≤ a} dB + L t a / 2`. -/
 theorem ae_negPart_sub_eq (hL : IsBrownianLocalTime P B L) (hB : IsFilteredPreBrownianReal ℱ B P)
     (hc : ∀ᵐ ω ∂P, Continuous (B · ω)) (hI : IsItoIntegral ℱ P B H I)
     (hH : ∀ T, Function.uncurry H =ᵐ[(timeMeasure T).prod P]
@@ -74,24 +75,8 @@ theorem ae_negPart_sub_eq (hL : IsBrownianLocalTime P B L) (hB : IsFilteredPreBr
   simp only [Pi.sub_apply] at h1
   linarith
 
-/-- A Brownian motion with a local time differs from a fixed level at almost every pair of a time
-and an outcome. -/
-private theorem ae_prod_ne (hL : IsBrownianLocalTime P B L) (hB : IsFilteredPreBrownianReal ℱ B P)
-    (hc : ∀ᵐ ω ∂P, Continuous (B · ω)) (a : ℝ) (T : ℝ≥0) :
-    ∀ᵐ z ∂(timeMeasure T).prod P, B z.1 z.2 ≠ a := by
-  have := (hB.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨W, hp, -, -, hWeq⟩ := hB.exists_isStronglyPredictable_isBrownianReal_indist hc
-  have hm : MeasurableSet {z : ℝ≥0 × Ω | W z.1 z.2 ≠ a} :=
-    (hp.mono ℱ.predictable_le_prod).measurable (measurableSet_singleton a).compl
-  have hWa : ∀ᵐ z ∂(timeMeasure T).prod P, W z.1 z.2 ≠ a := by
-    rw [Measure.ae_prod_iff_ae_ae hm, Measure.ae_ae_comm hm]
-    filter_upwards [hL.ae_timeMeasure_setOf_eq_zero, hWeq] with ω hω hωW
-    simpa only [hωW, ae_iff, not_not] using hω T a
-  filter_upwards [hWa, ProbabilityTheory.Indistinguishable.uncurry_ae_eq_prod hWeq (timeMeasure T)]
-    with z hz hzW
-  exact fun h ↦ hz (hzW.trans h)
-
 /-- **Tanaka's formula.** For every local time `L` of a Brownian motion `B` and every level `a`,
+almost surely for all times `t`,
 `|B t - a| = |B 0 - a| + ∫₀ᵗ sign (B - a) dB + L t a`, where `sign 0 = 0`. -/
 theorem ae_abs_sub_eq (hL : IsBrownianLocalTime P B L) (hB : IsFilteredPreBrownianReal ℱ B P)
     (hc : ∀ᵐ ω ∂P, Continuous (B · ω)) (hI : IsItoIntegral ℱ P B H I)
@@ -100,9 +85,12 @@ theorem ae_abs_sub_eq (hL : IsBrownianLocalTime P B L) (hB : IsFilteredPreBrowni
     ∀ᵐ ω ∂P, ∀ t, |B t ω - a| = |B 0 ω - a| + I t ω + L t a ω := by
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   have h0 := hB.eval_zero_ae_eq_zero
+  have hBm (T : ℝ≥0) : AEMeasurable (Function.uncurry B) ((timeMeasure T).prod P) :=
+    (aestronglyMeasurable_uncurry_of_ae_continuous
+      (fun t ↦ (hB.adapted.measurable (i := t)).aestronglyMeasurable) hc _).aemeasurable
   have hpos := hL.ae_posPart_sub_eq hB hc (a := a)
     ((hI.add (IsItoIntegral.one (ℱ := ℱ) hc h0)).smul 2⁻¹) fun T ↦ by
-      filter_upwards [hH T, hL.ae_prod_ne hB hc a T] with z hz hza
+      filter_upwards [hH T, hL.ae_prod_ne (hBm T) a] with z hz hza
       simp only [Function.uncurry] at hz ⊢
       rcases lt_or_gt_of_ne hza with h | h
       · simp [hz, Real.sign_of_neg (sub_neg.2 h), h.le]
@@ -120,8 +108,9 @@ theorem ae_abs_sub_eq (hL : IsBrownianLocalTime P B L) (hB : IsFilteredPreBrowni
 end IsBrownianLocalTime
 
 /-- **Existence of Brownian local time, with Tanaka's formula.** A Brownian motion `B` relative to a
-filtration, with almost surely continuous paths, has a jointly continuous local time `L`, and for
-every level `a` there is a stochastic integral of `sign (B - a)` such that
+filtration, with almost surely continuous paths, has a local time `L`, almost surely jointly
+continuous in the time and the level, and for every level `a` there is a stochastic integral of
+`sign (B - a)` such that, almost surely for all times `t`,
 `|B t - a| = |B 0 - a| + ∫₀ᵗ sign (B - a) dB + L t a`. -/
 theorem IsFilteredPreBrownianReal.exists_brownian_localTime
     (hB : IsFilteredPreBrownianReal ℱ B P) (hc : ∀ᵐ ω ∂P, Continuous (B · ω)) :
@@ -129,11 +118,11 @@ theorem IsFilteredPreBrownianReal.exists_brownian_localTime
       (∀ T, Function.uncurry H =ᵐ[(timeMeasure T).prod P]
         Function.uncurry fun s ω ↦ Real.sign (B s ω - a)) ∧
       ∀ᵐ ω ∂P, ∀ t, |B t ω - a| = |B 0 ω - a| + I t ω + L t a ω := by
-  obtain ⟨L, hL⟩ := hB.exists_isBrownianLocalTime hc
+  obtain ⟨L, hL⟩ := IsBrownianReal.exists_isBrownianLocalTime ⟨hB.toIsPreBrownianReal, hc⟩
   refine ⟨L, hL, fun a ↦ ?_⟩
   obtain ⟨H, I, hI, hH⟩ := hB.exists_isItoIntegral_comp hc (g := fun x ↦ Real.sign (x - a))
-    (measurable_real_sign.comp (measurable_id.sub_const a)) (C := 1) fun x ↦ by
-      rcases Real.sign_apply_eq (x - a) with h | h | h <;> simp [h]
+    (measurable_real_sign.comp (measurable_id.sub_const a)) fun _ ↦ ⟨1, fun x _ ↦ by
+      rcases Real.sign_apply_eq (x - a) with h | h | h <;> simp [h]⟩
   exact ⟨H, I, hI, hH, hL.ae_abs_sub_eq hB hc hI hH⟩
 
 end TauCeti.Probability

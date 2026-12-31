@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Probability.Process.TimeMeasure
-import TauCeti.MeasureTheory.Measure.ContinuousDensity
+import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Brownian local time: the defining properties
@@ -23,8 +24,8 @@ Tanaka's formula reads `|B t - a| = |B 0 - a| + ∫_0^t sgn (B s - a) dB s + L t
 
 Since a continuous density of a measure is unique, two local times of the same process agree
 almost surely at all times and levels simultaneously
-(`TauCeti.Probability.IsBrownianLocalTime.ae_eq`). All statements about a local time are therefore
-statements about the process.
+(`TauCeti.Probability.IsBrownianLocalTime.ae_eq`). Every property of a local time that is invariant
+under indistinguishability is therefore a property of the process.
 
 ## Main definitions
 
@@ -58,7 +59,8 @@ structure IsBrownianLocalTime (P : Measure Ω) (B : ℝ≥0 → Ω → ℝ) (L :
   ae_monotone : ∀ᵐ ω ∂P, ∀ a, Monotone (L · a ω)
   /-- Almost surely the local time vanishes at time zero. -/
   ae_zero : ∀ᵐ ω ∂P, ∀ a, L 0 a ω = 0
-  /-- **The occupation formula**, almost surely for all times and all nonnegative functions. -/
+  /-- **The occupation formula**, almost surely for all times and all nonnegative
+  measurable functions. -/
   ae_lintegral_eq : ∀ᵐ ω ∂P, ∀ (t : ℝ≥0) (f : ℝ → ℝ≥0∞), Measurable f →
     ∫⁻ s, f (B s ω) ∂timeMeasure t = ∫⁻ a, f a * ENNReal.ofReal (L t a ω)
 
@@ -85,7 +87,27 @@ theorem ae_timeMeasure_setOf_eq_zero (hL : IsBrownianLocalTime P B L) :
     refine ((lintegral_mono hle1).trans_lt ?_).ne
     simp [timeMeasure_univ]
   refine measure_eq_zero_iff_ae_notMem.2 (hae.mono fun s hs hsa ↦ ?_)
-  simp [show B s ω = a from hsa] at hs
+  rw [mem_ofPred_eq] at hsa
+  simp [hsa] at hs
+
+/-- Let `B` be a process with a local time which is measurable in the time and the outcome together,
+up to a null set. Then `B` differs from a fixed level at almost every pair of a time in `(0, T]` and
+an outcome. Hence the values of an integrand on the level set `{B = a}` do not affect its stochastic
+integrals. -/
+theorem ae_prod_ne [SFinite P] (hL : IsBrownianLocalTime P B L) {T : ℝ≥0}
+    (hB : AEMeasurable (Function.uncurry B) ((timeMeasure T).prod P)) (a : ℝ) :
+    ∀ᵐ z ∂(timeMeasure T).prod P, B z.1 z.2 ≠ a := by
+  have hm : MeasurableSet {z | hB.mk _ z ≠ a} :=
+    hB.measurable_mk (measurableSet_singleton a).compl
+  have hne : ∀ᵐ z ∂(timeMeasure T).prod P, hB.mk _ z ≠ a := by
+    rw [Measure.ae_prod_iff_ae_ae hm, Measure.ae_ae_comm hm]
+    filter_upwards [hL.ae_timeMeasure_setOf_eq_zero, Measure.ae_ae_snd_of_ae_prod _ _ hB.ae_eq_mk]
+      with ω hω hmk
+    filter_upwards [hmk, measure_eq_zero_iff_ae_notMem.1 (hω T a)] with s hs hsa
+    rw [← hs]
+    exact hsa
+  filter_upwards [hne, hB.ae_eq_mk] with z hz hzB
+  exact fun h ↦ hz (hzB.symm.trans h)
 
 /-- Being a local time depends on the process and on the candidate only up to
 indistinguishability. -/
@@ -118,8 +140,7 @@ theorem ae_eq (hL : IsBrownianLocalTime P B L) (hL' : IsBrownianLocalTime P B L'
       ← ho t _ (measurable_one.indicator hs), ho' t _ (measurable_one.indicator hs)]
   have hct : Continuous (L t · ω) := hc.comp (Continuous.prodMk_right t)
   have hct' : Continuous (L' t · ω) := hc'.comp (Continuous.prodMk_right t)
-  exact le_antisymm (le_of_withDensity_ofReal_le hct hct' (h0' t) hdens.le a)
-    (le_of_withDensity_ofReal_le hct' hct (h0 t) hdens.ge a)
+  exact congrFun (continuous_eq_of_withDensity_ofReal_eq hct hct' (h0 t) (h0' t) hdens) a
 
 end IsBrownianLocalTime
 
