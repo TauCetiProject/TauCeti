@@ -75,7 +75,7 @@ theorem essInf_squareWell : essInf squareWell volume = -1 := by
     · exact (squareWell_of_notMem hx).symm ▸ by norm_num
 
 /-- The essential spectrum of `-d²/dx² - 1_{[-1, 1]}` is `[0, ∞)`. -/
-theorem essentialSpectrum_squareWell :
+theorem essentialSpectrum_schrodingerOperator_squareWell :
     (schrodingerOperator ℂ squareWell).essentialSpectrum = Complex.ofReal '' Ici 0 :=
   essentialSpectrum_schrodingerOperator memLp_top_squareWell vanishesAtInfinity_squareWell
 
@@ -187,7 +187,7 @@ private theorem memLp_boundState (hκ : 0 < Real.sin k) :
   exact (abs_boundState_le hκ x).trans (le_abs_self _)
 
 /-- If `cos k = k`, then `-sin² k` is an eigenvalue for the square well. -/
-private theorem neg_sin_sq_mem_pointSpectrum (hk : Real.cos k = k) :
+private theorem neg_sin_sq_mem_pointSpectrum_schrodingerOperator_squareWell (hk : Real.cos k = k) :
     ((-Real.sin k ^ 2 : ℝ) : ℂ) ∈ (schrodingerOperator ℂ squareWell).pointSpectrum := by
   have hu := memLp_boundState (sin_pos_of_cos_eq_self hk)
   set u : Lp ℂ 2 (volume : Measure ℝ) := hu.toLp
@@ -221,7 +221,7 @@ private theorem neg_sin_sq_mem_pointSpectrum (hk : Real.cos k = k) :
 /-- **A bound state of the square well.** If `k tan k = κ` and `k² + κ² = 1`, then `-κ²` is an
 isolated eigenvalue of finite multiplicity of `-d²/dx² - 1_{[-1, 1]}`. The equations force `κ > 0`,
 and are even in `k`. -/
-theorem neg_sq_mem_discreteSpectrum_squareWell {κ : ℝ} (h : k * Real.tan k = κ)
+theorem neg_sq_mem_discreteSpectrum_schrodingerOperator_squareWell {κ : ℝ} (h : k * Real.tan k = κ)
     (h1 : k ^ 2 + κ ^ 2 = 1) :
     ((-κ ^ 2 : ℝ) : ℂ) ∈ (schrodingerOperator ℂ squareWell).discreteSpectrum := by
   have hcos : 0 < Real.cos k :=
@@ -239,8 +239,10 @@ theorem neg_sq_mem_discreteSpectrum_squareWell {κ : ℝ} (h : k * Real.tan k = 
     linear_combination -h1
   rw [hκ]
   refine (LinearPMap.discreteSpectrum_union_essentialSpectrum.ge
-    (LinearPMap.pointSpectrum_subset_spectrum (neg_sin_sq_mem_pointSpectrum hk))).resolve_right ?_
-  rw [essentialSpectrum_squareWell, Complex.ofReal_injective.mem_set_image, mem_Ici, not_le]
+    (LinearPMap.pointSpectrum_subset_spectrum
+      (neg_sin_sq_mem_pointSpectrum_schrodingerOperator_squareWell hk))).resolve_right ?_
+  rw [essentialSpectrum_schrodingerOperator_squareWell, Complex.ofReal_injective.mem_set_image,
+    mem_Ici, not_le]
   exact neg_neg_of_pos (pow_pos (sin_pos_of_cos_eq_self hk) 2)
 
 /-- The equation `cos k = k` has a solution between `0.73` and `0.74`. -/
@@ -255,7 +257,7 @@ private theorem exists_cos_eq_self : ∃ k ∈ Ioo (0.73 : ℝ) 0.74, Real.cos k
 
 /-- **The square well has an eigenvalue between `-0.47` and `-0.45`**, below its essential spectrum
 `[0, ∞)`. It is `-κ²` for some `k, κ > 0` with `k tan k = κ` and `k² + κ² = 1`. -/
-theorem exists_neg_sq_mem_discreteSpectrum_squareWell :
+theorem exists_neg_sq_mem_discreteSpectrum_schrodingerOperator_squareWell :
     ∃ k κ : ℝ, k ∈ Ioo 0.73 0.74 ∧ 0 < κ ∧ k * Real.tan k = κ ∧ k ^ 2 + κ ^ 2 = 1 ∧
       -κ ^ 2 ∈ Ioo (-0.47) (-0.45) ∧
         ((-κ ^ 2 : ℝ) : ℂ) ∈ (schrodingerOperator ℂ squareWell).discreteSpectrum := by
@@ -267,6 +269,6 @@ theorem exists_neg_sq_mem_discreteSpectrum_squareWell :
     linear_combination Real.sin_sq_add_cos_sq k - (Real.cos k + k) * hk'
   exact ⟨k, Real.sin k, hk, sin_pos_of_cos_eq_self hk', h, h1,
     ⟨by nlinarith [hk.1], by nlinarith [hk.2]⟩,
-    neg_sq_mem_discreteSpectrum_squareWell h h1⟩
+    neg_sq_mem_discreteSpectrum_schrodingerOperator_squareWell h h1⟩
 
 end TauCeti.Examples.BoundedPotential
