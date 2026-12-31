@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.Analysis.CStarAlgebra.Category.Functor
-public import TauCeti.CategoryTheory.Dagger.Monoidal
+public import TauCeti.CategoryTheory.Dagger.Monoidal.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
@@ -45,6 +45,9 @@ Roberts.
   nonzero object with a right dual;
 * `TauCeti.CStarCategory.norm_whiskerLeft`, `TauCeti.CStarCategory.norm_whiskerRight`:
   whiskering by a nonzero object with a dual is isometric over a scalar unit;
+* `TauCeti.CStarCategory.norm_comp_le_norm_coevaluation_comp_mul_norm_comp_evaluation`: the norm of
+  a composite through an object with a right dual is at most the product of the norms of the
+  transposes of its two factors;
 * `TauCeti.CStarCategory.one_le_norm_coevaluation_mul_norm_evaluation`: the coevaluation and
   evaluation of a nonzero object have norms with product at least `1`;
 * `CategoryTheory.ExactPairing.norm_coevaluation_mul_norm_evaluation_exactPairingCongrLeft`,
@@ -172,20 +175,36 @@ end Faithful
 
 variable [DaggerMonoidalCategory C] {X Y : C} [ExactPairing X Y]
 
+/-- The norm of a composite `g ≫ f` through an object `X` with right dual `Y` is at most the product
+of the norms of the transpose of `f` along the coevaluation and the transpose of `g` along the
+evaluation. -/
+theorem norm_comp_le_norm_coevaluation_comp_mul_norm_comp_evaluation {U W : C} (g : U ⟶ X)
+    (f : X ⟶ W) : ‖g ≫ f‖ ≤ ‖η_ X Y ≫ f ▷ Y‖ * ‖Y ◁ g ≫ ε_ X Y‖ := by
+  have h : (λ_ U).hom ≫ (g ≫ f) ≫ (ρ_ W).inv =
+      ((η_ X Y ≫ f ▷ Y) ▷ U ≫ (α_ W Y U).hom) ≫ W ◁ (Y ◁ g ≫ ε_ X Y) := by
+    have hz := ExactPairing.evaluation_coevaluation X Y
+    calc (λ_ U).hom ≫ (g ≫ f) ≫ (ρ_ W).inv
+        = 𝟙_ C ◁ g ≫ ((λ_ X).hom ≫ (ρ_ X).inv) ≫ f ▷ 𝟙_ C := by simp
+      _ = 𝟙_ C ◁ g ≫ (η_ X Y ▷ X ≫ (α_ X Y X).hom ≫ X ◁ ε_ X Y) ≫ f ▷ 𝟙_ C := by rw [hz]
+      _ = _ := by
+        simp only [Category.assoc, comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
+          whisker_exchange_assoc, whisker_exchange, associator_naturality_left_assoc,
+          associator_naturality_right_assoc]
+  calc ‖g ≫ f‖ = ‖(λ_ U).hom ≫ (g ≫ f) ≫ (ρ_ W).inv‖ := by
+        rw [(DaggerMonoidalCategory.isUnitary_leftUnitor U).norm_comp_left,
+          (isUnitary_rightUnitor_inv W).norm_comp_right]
+    _ ≤ ‖(η_ X Y ≫ f ▷ Y) ▷ U ≫ (α_ W Y U).hom‖ * ‖W ◁ (Y ◁ g ≫ ε_ X Y)‖ :=
+        h ▸ norm_comp_le _ _
+    _ ≤ ‖η_ X Y ≫ f ▷ Y‖ * ‖Y ◁ g ≫ ε_ X Y‖ := by
+        rw [(isUnitary_associator W Y U).norm_comp_right]
+        exact mul_le_mul (norm_whiskerRight_le _ U) (norm_whiskerLeft_le W _) (norm_nonneg _)
+          (norm_nonneg _)
+
 /-- The zigzag equation bounds the norm of `𝟙 X` by the product of the norms of the coevaluation
 and the evaluation of an exact pairing. -/
 theorem norm_id_le_norm_coevaluation_mul_norm_evaluation :
     ‖𝟙 X‖ ≤ ‖η_ X Y‖ * ‖ε_ X Y‖ := by
-  have hz := ExactPairing.evaluation_coevaluation X Y
-  calc ‖𝟙 X‖ = ‖(λ_ X).hom ≫ (ρ_ X).inv‖ := by
-        rw [(DaggerMonoidalCategory.isUnitary_leftUnitor X).norm_comp_left,
-          (isUnitary_rightUnitor_inv X).norm_eq_norm_id]
-    _ = ‖(η_ X Y ▷ X ≫ (α_ X Y X).hom) ≫ X ◁ ε_ X Y‖ := by rw [← hz, Category.assoc]
-    _ ≤ ‖η_ X Y ▷ X ≫ (α_ X Y X).hom‖ * ‖X ◁ ε_ X Y‖ := norm_comp_le _ _
-    _ ≤ ‖η_ X Y‖ * ‖ε_ X Y‖ := by
-        rw [(isUnitary_associator X Y X).norm_comp_right]
-        exact mul_le_mul (norm_whiskerRight_le _ X) (norm_whiskerLeft_le X _) (norm_nonneg _)
-          (norm_nonneg _)
+  simpa using norm_comp_le_norm_coevaluation_comp_mul_norm_comp_evaluation (Y := Y) (𝟙 X) (𝟙 X)
 
 /-- The coevaluation and evaluation of an exact pairing with a nonzero left member have norms
 with product at least `1`. -/

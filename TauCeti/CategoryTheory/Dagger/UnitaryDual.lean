@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Dagger.Standard
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical.Basic
 import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
@@ -454,6 +454,13 @@ theorem isStandard_iff_leftTrace_eq_rightTrace_pivotalCategoryOfUnitaryDual (X :
     (HasRightDual.exact (X := X)).IsStandard ↔ ∀ f : X ⟶ X, leftTrace f = rightTrace f := by
   simp only [isStandard_iff, leftTrace_pivotalCategoryOfUnitaryDual,
     rightTrace_pivotalCategoryOfUnitaryDual, eq_comm]
+
+/-- The pivotal structure of a unitary dual functor is spherical precisely when all its
+chosen pairings are standard, with equality of the closures in the endomorphisms of the unit. -/
+theorem sphericalCategory_pivotalCategoryOfUnitaryDual_iff :
+    SphericalCategory C ↔ ∀ X : C, (HasRightDual.exact (X := X)).IsStandard := by
+  simp only [sphericalCategory_iff_forall_isSpherical, isSpherical_iff,
+    isStandard_iff_leftTrace_eq_rightTrace_pivotalCategoryOfUnitaryDual]
 
 end Induced
 

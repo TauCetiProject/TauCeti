@@ -14,6 +14,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 import TauCeti.Algebra.Homology.DG.Module.Right.Defs
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -49,6 +50,8 @@ arbitrary `R`-algebra homomorphisms, acting on `1`-forms through
   out of `ExteriorAlgebra S Ω[S⁄R]`.
 * `TauCeti.KaehlerDeRham.map`: functoriality of the algebraic de Rham DG algebra along an
   `R`-algebra homomorphism `A →ₐ[R] B`.
+* `TauCeti.KaehlerDeRham.linearMap R A B`: for a tower `R → A → B`, the pullback of forms from `A`
+  to `B` as an `A`-linear map.
 
 ## Main results
 
@@ -113,20 +116,9 @@ theorem inductionOn {motive : ExteriorAlgebra S Ω[S⁄R] → Prop} (x : Exterio
     (ι_D : ∀ s : S, motive (ExteriorAlgebra.ι S (KaehlerDifferential.D R S s)))
     (mul : ∀ x y : ExteriorAlgebra S Ω[S⁄R], motive x → motive y → motive (x * y))
     (add : ∀ x y : ExteriorAlgebra S Ω[S⁄R], motive x → motive y → motive (x + y)) :
-    motive x := by
-  induction x using CliffordAlgebra.induction with
-  | algebraMap s => exact algebraMap s
-  | ι ω =>
-    induction ω using KaehlerDifferential.inductionOn with
-    | D s => exact ι_D s
-    | smul s ω ih =>
-      rw [LinearMap.map_smul, Algebra.smul_def]
-      exact mul _ _ (algebraMap s) ih
-    | add _ _ ih₁ ih₂ =>
-      rw [map_add]
-      exact add _ _ ih₁ ih₂
-  | mul x y ihx ihy => exact mul x y ihx ihy
-  | add x y ihx ihy => exact add x y ihx ihy
+    motive x :=
+  ExteriorAlgebra.induction_of_span_eq_top (KaehlerDifferential.span_range_derivation R S)
+    algebraMap ι_D mul add x
 
 /-- **Extensionality of ring homomorphisms out of the algebraic de Rham complex**: two ring
 homomorphisms out of `ExteriorAlgebra S Ω[S⁄R]` agree as soon as they agree on functions
@@ -136,13 +128,9 @@ theorem ringHom_ext {A : Type*} [Semiring A] {f g : ExteriorAlgebra S Ω[S⁄R] 
       g (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) a))
     (h_ι_D : ∀ b : S, f (ExteriorAlgebra.ι S (KaehlerDifferential.D R S b)) =
       g (ExteriorAlgebra.ι S (KaehlerDifferential.D R S b))) :
-    f = g := by
-  ext x
-  induction x using inductionOn with
-  | algebraMap a => exact h_algebraMap a
-  | ι_D b => exact h_ι_D b
-  | mul x y ihx ihy => rw [map_mul, map_mul, ihx, ihy]
-  | add x y ihx ihy => rw [map_add, map_add, ihx, ihy]
+    f = g :=
+  ExteriorAlgebra.ringHom_ext_of_span_eq_top (KaehlerDifferential.span_range_derivation R S)
+    h_algebraMap h_ι_D
 
 end Induction
 
@@ -323,22 +311,16 @@ theorem extDeriv_mem_grading {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]}
 theorem extDeriv_involute (x : ExteriorAlgebra S Ω[S⁄R]) :
     extDeriv R S (involute (Q := (0 : QuadraticForm S Ω[S⁄R])) x) =
       -involute (Q := (0 : QuadraticForm S Ω[S⁄R])) (extDeriv R S x) := by
-  simpa using ExteriorAlgebra.map_involute_of_map_mem_integerGrading (extDeriv R S) 1
-    (fun hx ↦ ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff.mp <|
-      extDeriv_mem_grading (ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff.mpr hx)) x
+  simpa using ExteriorAlgebra.map_involute_of_map_mem_exteriorPower (extDeriv R S) 1
+    extDeriv_mem_exteriorPower x
 
 /-- **The exterior derivative squares to zero** in arbitrary characteristic. -/
 @[simp]
 theorem extDeriv_extDeriv (x : ExteriorAlgebra S Ω[S⁄R]) :
-    extDeriv R S (extDeriv R S x) = 0 := by
-  induction x using inductionOn with
-  | algebraMap s => rw [extDeriv_algebraMap, extDeriv_ι_D]
-  | ι_D s => rw [extDeriv_ι_D, map_zero]
-  | mul x y ihx ihy =>
-    simp only [extDeriv_mul, map_add, extDeriv_involute, involute_involute, ihx, ihy, zero_mul,
-      mul_zero, neg_mul]
-    abel
-  | add x y ihx ihy => rw [map_add, map_add, ihx, ihy, add_zero]
+    extDeriv R S (extDeriv R S x) = 0 :=
+  ExteriorAlgebra.map_map_eq_zero_of_span_eq_top (KaehlerDifferential.span_range_derivation R S)
+    extDeriv_mem_exteriorPower extDeriv_mul (fun s ↦ by rw [extDeriv_algebraMap, extDeriv_ι_D])
+    (fun s ↦ by rw [extDeriv_ι_D, map_zero]) x
 
 /-- As an `R`-linear endomorphism, `extDeriv R S` composes with itself to zero. -/
 @[simp]
@@ -758,6 +740,37 @@ theorem map_involute (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A⁄R]) :
     map f (CliffordAlgebra.involute (Q := (0 : QuadraticForm A Ω[A⁄R])) x) =
       CliffordAlgebra.involute (Q := (0 : QuadraticForm B Ω[B⁄R])) (map f x) := by
   rw [map_eq_semilinearMap, map_eq_semilinearMap, ExteriorAlgebra.semilinearMap_involute]
+
+variable (R A B) in
+/-- The pullback of forms `⋀_A Ω[A⁄R] → ⋀_B Ω[B⁄R]` along the structure map of an `A`-algebra `B`,
+as an `A`-linear map. -/
+noncomputable def linearMap [Algebra A B] [IsScalarTower R A B] :
+    ExteriorAlgebra A Ω[A⁄R] →ₗ[A] ExteriorAlgebra B Ω[B⁄R] where
+  toFun := map (IsScalarTower.toAlgHom R A B)
+  map_add' := map_add _
+  map_smul' a x := by
+    rw [map_smul, IsScalarTower.toAlgHom_apply, algebraMap_smul, RingHom.id_apply]
+
+/-- `TauCeti.KaehlerDeRham.linearMap R A B` agrees pointwise with `TauCeti.KaehlerDeRham.map`. -/
+@[simp]
+theorem linearMap_apply [Algebra A B] [IsScalarTower R A B] (x : ExteriorAlgebra A Ω[A⁄R]) :
+    linearMap R A B x = map (IsScalarTower.toAlgHom R A B) x :=
+  (rfl)
+
+/-- Let `f : A → B` be a homomorphism of `R`-algebras with `f t = 0`, and suppose that some linear
+form `φ` on `Ω[A⁄R]` takes at `dt` a value that is a unit in `B`. If `t α + β ∧ dt = 0`, then the
+pullback of `β` along `f` vanishes. -/
+theorem map_eq_zero_of_smul_add_mul_ι_D_eq_zero (f : A →ₐ[R] B) {t : A} (ht : f t = 0)
+    {φ : Ω[A⁄R] →ₗ[A] A} (hφ : IsUnit (f (φ (KaehlerDifferential.D R A t))))
+    {α β : ExteriorAlgebra A Ω[A⁄R]}
+    (h : t • α + β * ExteriorAlgebra.ι A (KaehlerDifferential.D R A t) = 0) : map f β = 0 := by
+  -- Contract the relation with `φ`, then reduce along `f`, which kills `t` and `dt`.
+  have h' := congrArg (fun x : ExteriorAlgebra A Ω[A⁄R] ↦
+    map f (CliffordAlgebra.contractRight x φ)) h
+  simp only [_root_.map_add, _root_.map_smul, map_zero, LinearMap.add_apply, LinearMap.smul_apply,
+    LinearMap.zero_apply, CliffordAlgebra.contractRight_mul_ι, map_smul, ht, zero_smul, zero_add,
+    map_sub, map_mul, map_ι, KaehlerDifferential.mapSemilinear_D, mul_zero, sub_zero] at h'
+  exact hφ.smul_eq_zero.1 h'
 
 end Functoriality
 

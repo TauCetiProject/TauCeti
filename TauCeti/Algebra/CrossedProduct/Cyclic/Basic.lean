@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.CrossedProduct.Cohomology
 public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
+import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.Algebra.Group.Pow
-import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.Cyclic.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CarryCocycle
 
 /-!
@@ -103,10 +104,8 @@ def cyclic : Kˣ →* TwoCocycle K L where
             · rw [orderOf_ofAdd_eq_addOrderOf, AddCircle.addOrderOf_period_div h]))) σ τ
       isMulCocycle₂ σ τ ρ := by
         -- `b` is fixed by `Aut_K(L)`, and the carry is an integer `2`-cocycle
-        have hb (σ : L ≃ₐ[K] L) : σ • Units.map (algebraMap K L : K →* L) b =
-            Units.map (algebraMap K L : K →* L) b :=
-          Units.ext (AlgEquiv.commutes σ b)
-        simp only [smul_zpow', hb, ← zpow_add, characterCarry_mul_add] }
+        simp only [smul_zpow', AlgEquiv.smul_units_map_algebraMap, ← zpow_add,
+          characterCarry_mul_add] }
   map_one' := TwoCocycle.ext <| funext₂ fun σ τ ↦ by simp
   map_mul' a b := TwoCocycle.ext <| funext₂ fun σ τ ↦ by simp [mul_zpow]
 

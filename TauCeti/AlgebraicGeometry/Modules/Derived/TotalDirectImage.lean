@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Homology
 public import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
+import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Shift
 
 /-!
 # The total direct image of complexes of module sheaves
@@ -25,7 +26,8 @@ K-injective complex `I` it is `f_* I`. On a single module sheaf `F`, its cohomol
 higher direct images of `AlgebraicGeometry.Scheme.Hom.higherDirectImage`:
 `Hⁿ(Rf_* F[0]) ≅ Rⁿf_* F`, naturally in `F`
 (`AlgebraicGeometry.Scheme.Hom.totalDirectImageHomologyIso`). Along the identity of `X` it is the
-identity functor (`AlgebraicGeometry.Scheme.Hom.totalDirectImageIdIso`).
+identity functor (`AlgebraicGeometry.Scheme.Hom.totalDirectImageIdIso`), compatibly with shifts
+(`AlgebraicGeometry.Scheme.Hom.totalDirectImageIdIso_hom_commShift`).
 
 The derived categories `D(𝒪_X)` and `D(𝒪_Y)` are any models of Mathlib's `HasDerivedCategory`,
 for instance `HasDerivedCategory.standard`.
@@ -65,5 +67,13 @@ variable (X) in
 def totalDirectImageIdIso : totalDirectImage (𝟙 X) ≅ 𝟭 (DerivedCategory X.Modules) :=
   NatIso.rightDerivedFunctor (Scheme.Modules.pushforwardId X) ≪≫
     Functor.rightDerivedFunctorIdIso X.Modules
+
+variable (X) in
+/-- The identification of the total direct image along the identity of `X` with the identity
+functor commutes with shifts. -/
+instance totalDirectImageIdIso_hom_commShift :
+    NatTrans.CommShift (totalDirectImageIdIso X).hom ℤ := by
+  dsimp only [totalDirectImageIdIso, Iso.trans_hom]
+  infer_instance
 
 end AlgebraicGeometry.Scheme.Hom

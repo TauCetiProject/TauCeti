@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Matroid.Minor.Contract
 public import Mathlib.Order.KrullDimension
 public import TauCeti.Combinatorics.Matroid.Flat.Lattice
 import TauCeti.Combinatorics.Matroid.Minor.Rank
+import TauCeti.Combinatorics.Matroid.Rank.ENat
 import TauCeti.Order.Grade.Height
 
 /-!
@@ -44,11 +45,21 @@ flats of `M` contained in `R` (`Matroid.IsFlat.isFlat_restrict_iff`).
   `(M ↾ G) ／ F`.
 * `Matroid.Flat.iicOrderIso`, `Matroid.Flat.iciOrderIso`: the order isomorphisms from the flats
   below `G` to the flats of `M ↾ G`, and from the flats above `F` to the flats of `M ／ F`.
+* `Matroid.Flat.iciOrderIso_mk_top`, `Matroid.Flat.coe_iciOrderIso_symm_top`: these
+  isomorphisms match the top flats.
+* `Matroid.Flat.eRk_iciOrderIso_add_eRk`: the second of these shifts ranks by the rank of `F`.
+* `Matroid.Flat.eRank_contract_eq_zero_iff`: a contraction by a flat has rank zero only when the
+  flat is the whole ground set.
+  `Matroid.Flat.toNat_eRank_contract_eq_zero_iff` is the form with natural-number ranks for a
+  matroid of finite rank.
+* `Matroid.Flat.instFiniteContract`: contracting a flat keeps the lattice of flats finite.
 * `Matroid.Flat.eRk_iccOrderIso_add_eRk`: it shifts ranks by the rank of `F`, additively.
 * `Matroid.Flat.grade_iccOrderIso`: for a matroid of finite rank, it shifts the grading down by
   the rank of `F`.
 * `Matroid.Flat.eRank_restrict_contract_add_eRk`: the rank of the interval minor plus the rank
-  of `F` is the rank of `G`.
+  of `F` is the rank of `G`; `Matroid.Flat.toNat_eRank_restrict_contract` is the form with natural
+  subtraction for a matroid of finite rank.
+* `Matroid.Flat.restrict_contract_loopless`: the interval minors have no loops.
 * `Matroid.Flat.eRk_eq_height`, `Matroid.Flat.eRk_orderIso_apply`: the rank of a flat is its
   height, both possibly infinite, so order isomorphisms of lattices of flats preserve rank.
 
@@ -135,6 +146,47 @@ def iciOrderIso (F : M.Flat) : Ici F ≃o (M ／ (F : Set α)).Flat where
 @[simp] lemma coe_iciOrderIso_symm (F : M.Flat) (X : (M ／ (F : Set α)).Flat) :
     (((iciOrderIso F).symm X : M.Flat) : Set α) = (X : Set α) ∪ F := (rfl)
 
+@[simp] lemma mem_iciOrderIso {H : Ici F} {e : α} :
+    e ∈ iciOrderIso F H ↔ e ∈ (H : M.Flat) ∧ e ∉ F := by
+  rw [← SetLike.mem_coe, coe_iciOrderIso, mem_sdiff, SetLike.mem_coe, SetLike.mem_coe]
+
+@[simp] lemma mem_iciOrderIso_symm {X : (M ／ (F : Set α)).Flat} {e : α} :
+    e ∈ ((iciOrderIso F).symm X : M.Flat) ↔ e ∈ X ∨ e ∈ F := by
+  rw [← SetLike.mem_coe, coe_iciOrderIso_symm, mem_union, SetLike.mem_coe, SetLike.mem_coe]
+
+/-- The rank of `H \ F` in the contraction `M ／ F` plus the rank of `F` is the rank of `H`. -/
+lemma eRk_iciOrderIso_add_eRk (F : M.Flat) (H : Ici F) :
+    (M ／ (F : Set α)).eRk (iciOrderIso F H) + M.eRk F = M.eRk (H : M.Flat) := by
+  rw [coe_iciOrderIso, eRk_contract_add_eRk, sdiff_union_of_subset H.property]
+
+/-- The contraction by a flat has rank zero only when the flat is the whole ground set. -/
+@[simp]
+lemma eRank_contract_eq_zero_iff (F : M.Flat) : (M ／ (F : Set α)).eRank = 0 ↔ F = ⊤ := by
+  have := F.isFlat.contract_loopless
+  rw [eRank_eq_zero_iff_eq_emptyOn, ← ground_eq_empty_iff, contract_ground, sdiff_eq_empty,
+    ← coe_top, SetLike.coe_subset_coe, top_le_iff]
+
+/-- In a matroid of finite rank, the contraction by a flat has natural-number rank zero only when
+the flat is the whole ground set. -/
+lemma toNat_eRank_contract_eq_zero_iff [M.RankFinite] (F : M.Flat) :
+    (M ／ (F : Set α)).eRank.toNat = 0 ↔ F = ⊤ := by
+  rw [ENat.toNat_eq_zero, or_iff_left ((eRank_ne_top_iff _).2 inferInstance),
+    eRank_contract_eq_zero_iff]
+
+/-- The top flat `E` of `M`, viewed as a flat above `F`, corresponds to the top flat of
+`M ／ F`. -/
+lemma iciOrderIso_mk_top : iciOrderIso F ⟨⊤, mem_Ici.2 le_top⟩ = ⊤ := by
+  simp
+
+/-- The top flat of `M ／ F` corresponds to the top flat of `M`. -/
+lemma coe_iciOrderIso_symm_top : ((iciOrderIso F).symm ⊤ : M.Flat) = ⊤ := by
+  simp
+
+/-- A contraction of a matroid with finitely many flats by a flat has finitely many flats, as
+these are the flats of the matroid containing it. -/
+instance instFiniteContract [Finite M.Flat] : Finite (M ／ (F : Set α)).Flat :=
+  .of_equiv _ (iciOrderIso F).toEquiv
+
 /-- The interval `[F, G]` of the lattice of flats of `M` is isomorphic to the lattice of flats of
 the interval minor `(M ↾ G) ／ F`, by `H ↦ H \ F`, with inverse `X ↦ X ∪ F`. It is obtained by
 restricting to `G` and then contracting `F`. -/
@@ -174,6 +226,23 @@ lemma eRk_iccOrderIso_add_eRk (hFG : F ≤ G) (H : Icc F G) :
 lemma eRank_restrict_contract_add_eRk (hFG : F ≤ G) :
     ((M ↾ (G : Set α)) ／ (F : Set α)).eRank + M.eRk F = M.eRk G := by
   rw [← restrict_eRk_eq M (SetLike.coe_subset_coe.2 hFG), eRank_contract_add_eRk, eRank_restrict]
+
+/-- The minor `(M ↾ G) ／ F` of a pair of flats `F` and `G` has no loops. If `F ≤ G`, it is the
+interval minor. -/
+lemma restrict_contract_loopless (F G : M.Flat) :
+    ((M ↾ (G : Set α)) ／ (F : Set α)).Loopless := by
+  rw [← contract_inter_ground_eq, restrict_ground_eq]
+  exact (G.isFlat.isFlat_restrict_iff.2
+    ⟨F.isFlat.inter G.isFlat, inter_subset_right⟩).contract_loopless
+
+/-- In a matroid of finite rank, the rank of the interval minor `(M ↾ G) ／ F` is the difference of
+the ranks of `G` and `F`. -/
+lemma toNat_eRank_restrict_contract [M.RankFinite] (hFG : F ≤ G) :
+    ((M ↾ (G : Set α)) ／ (F : Set α)).eRank.toNat = (M.eRk G).toNat - (M.eRk F).toNat := by
+  have h := eRank_restrict_contract_add_eRk hFG
+  have hG : M.eRk G ≠ ⊤ := eRk_ne_top_iff.2 (M.isRkFinite_set _)
+  obtain ⟨h₁, h₂⟩ := WithTop.add_ne_top.1 (h ▸ hG)
+  rw [← h, ENat.toNat_add h₁ h₂, Nat.add_sub_cancel]
 
 /-- For a matroid of finite rank, the isomorphism `iccOrderIso` lowers the rank grading by the rank
 of `F`. -/

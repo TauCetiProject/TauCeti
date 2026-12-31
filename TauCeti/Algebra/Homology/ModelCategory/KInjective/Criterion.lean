@@ -13,12 +13,11 @@ public import TauCeti.Algebra.Homology.CochainComplex.AcyclicSubcomplex
 public import TauCeti.CategoryTheory.MorphismProperty.Cokernel
 
 import Mathlib.Algebra.Homology.ShortComplex.Pullback
-import Mathlib.CategoryTheory.Limits.Constructions.EventuallyConstant
 import Mathlib.CategoryTheory.SmallObject.TransfiniteCompositionLifting
 import Mathlib.Order.TransfiniteIteration
+import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
 import TauCeti.Algebra.Homology.ModelCategory.Injective
-import TauCeti.Algebra.Homology.ShortComplex.Colimit
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.Algebra.Homology.Subobject
 import TauCeti.CategoryTheory.Abelian.GrothendieckCategory.Subobject
@@ -236,26 +235,15 @@ private lemma quasiIso_transfiniteIterate_arrow (hA₀ : QuasiIso A₀.arrow) (j
   | isSuccLimit m hm ih =>
     have := hm.nonempty_Iio.to_subtype
     obtain ⟨hc⟩ := (isWellOrderContinuous_functor hS A₀ J).nonempty_isColimit m hm
-    rw [quasiIso_iff]
-    intro n
     let i₀ : Set.Iio m := ⟨⊥, hm.bot_lt⟩
-    let H := HomologicalComplex.homologyFunctor C (ComplexShape.up ℤ) n
-    have hF : ((Set.principalSegIio m).monotone.functor ⋙ functor hS A₀ J ⋙ H)
-        |>.IsEventuallyConstantFrom i₀ := fun k φ ↦ by
-      have : QuasiIso ((functor hS A₀ J).map ((Set.principalSegIio m).monotone.functor.map φ)) :=
-        (Subobject.quasiIso_ofLE_iff _ (ih _ k.property)).2 (ih _ i₀.property)
-      rw [Functor.comp_map, Functor.comp_map, HomologicalComplex.homologyFunctor_map]
-      exact (quasiIsoAt_iff_isIso_homologyMap _ n).1 ((quasiIso_iff _).1 this n)
-    have hι := hF.isIso_ι_of_isColimit (isColimitOfPreserves H hc)
-    rw [Functor.mapCocone_ι_app, PrincipalSeg.cocone_ι_app, HomologicalComplex.homologyFunctor_map,
-      functor_map] at hι
+    have hι := HomologicalComplex.quasiIso_ι_of_isColimit hc (i₀ := i₀) fun k _ ↦
+      (Subobject.quasiIso_ofLE_iff _ (ih _ k.property)).2 (ih _ i₀.property)
+    rw [PrincipalSeg.cocone_ι_app, functor_map] at hι
     have := ih _ i₀.property
-    have : QuasiIsoAt (Subobject.ofLE _ _ (transfiniteIterate_mono hS A₀ J i₀.property.le)) n :=
-      (quasiIsoAt_iff_isIso_homologyMap _ n).2 hι
-    rw [← quasiIsoAt_iff_comp_left (Subobject.ofLE _ _ (transfiniteIterate_mono hS A₀ J
-        i₀.property.le)),
-      Subobject.ofLE_arrow]
-    infer_instance
+    -- The top of `Set.principalSegIio m` is `m` by definition, so `hι` is about this inclusion.
+    have : QuasiIso (Subobject.ofLE _ _ (transfiniteIterate_mono hS A₀ J i₀.property.le)) := hι
+    rwa [← quasiIso_iff_comp_left (Subobject.ofLE _ _ (transfiniteIterate_mono hS A₀ J
+      i₀.property.le)), Subobject.ofLE_arrow]
 
 variable {J} in
 /-- The transfinite iteration up to `j`, as a transfinite composition, provided it does not reach

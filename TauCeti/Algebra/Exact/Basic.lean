@@ -28,7 +28,8 @@ An exact pair stays exact when its second map is restricted to a submonoid conta
 map `α` and last map `β` gives the short exact sequence `1 → A/α(A') → C → ker β → 1`
 (`Function.MulExact.quotientLift_shortExact`). `Function.Exact.toMultiplicative` transports an
 exact pair of additive homomorphisms to the multiplicative copies of their source, middle and
-target types.
+target types. The image of the first map of an exact pair absorbs left multiplication when the
+second map is multiplicative (`Function.Exact.mul_apply_mem_range`).
 
 A short exact sequence `1 → A → G → B → 1` of groups gives a bijection `G ≃ B × A`
 (`Function.MulExact.equivProd`, `Function.Exact.equivProd`). Its first component is the map
@@ -39,6 +40,7 @@ An exact pair of linear maps `M₁ → M₂ → M₃` stays exact after conjugat
 semilinear equivalence over a ring isomorphism (`Function.Exact.conj_semilinearEquiv`); this
 transports resolutions from one ring to an isomorphic one. Over a single ring, the conjugated pair
 is exact exactly when the original one is (`LinearEquiv.symm_comp_comp_exact_iff_exact`).
+If the first term is a finite set, so is the kernel of the second map (`Function.Exact.finite_ker`).
 
 A short exact sequence of modules with finitely generated middle term is isomorphic to one of the
 form `0 → N → P → P ⧸ N → 0` with `P` in the universe of the ring
@@ -194,6 +196,13 @@ end Function.MulExact
 
 namespace Function.Exact
 
+/-- In an exact sequence `M → N → P` whose second map is multiplicative, the image of the first map
+absorbs multiplication by `N` from the left. -/
+theorem mul_apply_mem_range {M N P G : Type*} [Mul N] [MulZeroClass P] [FunLike G N P]
+    [MulHomClass G N P] {f : M → N} {g : G} (h : Exact f g) (n : N) (m : M) :
+    n * f m ∈ Set.range f :=
+  (h _).1 (by rw [map_mul, h.apply_apply_eq_zero, mul_zero])
+
 /-- An exact pair of additive homomorphisms stays exact in multiplicative notation. -/
 theorem toMultiplicative {M N P : Type*} [AddZeroClass M] [AddZeroClass N] [AddZeroClass P]
     {f : M →+ N} {g : N →+ P} (h : Exact f g) :
@@ -311,6 +320,12 @@ theorem shortExact_restrict_of_comap_eq (hex : Exact f g) (hf : Injective f)
     (LinearMap.surjective_restrict_iff hb).mpr hm⟩
   rw [LinearMap.exact_restrict_iff, ← hc, Submodule.map_comap_eq, inf_comm f.range,
     ← LinearMap.exact_iff.mp hex]
+
+/-- In an exact sequence `M₁ → M₂ → M₃` whose first term is a finite set, the kernel of
+`M₂ → M₃` is a finite set. -/
+theorem finite_ker [Finite M₁] (hex : Exact f g) : Finite (LinearMap.ker g) :=
+  .of_surjective (fun x ↦ ⟨f x, hex.apply_apply_eq_zero x⟩) fun y ↦
+    ((hex y).1 y.property).imp fun _ ↦ Subtype.ext
 
 end Semiring
 

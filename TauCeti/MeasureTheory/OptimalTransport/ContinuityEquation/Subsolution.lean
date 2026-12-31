@@ -62,6 +62,9 @@ integrability of the action nor a sign condition on `L` is assumed.
 
 * `TauCeti.IsContinuityEquation.ofReal_integral_sub_integral_le_lintegral_of_fderiv_le`: the action
   bounds the boundary terms of a bounded `C¹` subsolution, whose derivative need not be bounded.
+* `TauCeti.IsContinuityEquation.integral_sub_integral_le_of_fderiv_le`: if the derivative of `u`
+  along the field is at most a real number `c`, its integral grows at most at the rate `c` times
+  the total mass.
 * `TauCeti.IsContinuityEquation.ofReal_integral_sub_integral_le_lintegral_of_add_smul_le`: the same
   bound for a bounded measurable subsolution in difference form, upper semicontinuous almost
   everywhere on the initial slice and lower semicontinuous almost everywhere on the final one.
@@ -129,7 +132,9 @@ private theorem ofReal_integral_cutoff_sub_le
     measurable_const.add h.measurable_velocity.eNorm
   have hvm : AEMeasurable (fun t ↦ ∫⁻ x, (1 + ‖v t x‖ₑ) ∂(ν t : Measure E))
       (volume.restrict (Ioo a b)) :=
-    hF.aemeasurable_lintegral_measure h.measurable (ae_of_all _ fun _ ↦ measure_ne_top _ _)
+    hF.aemeasurable_lintegral_measure
+      (fun _ hs ↦ ((Measure.measurable_coe hs).comp h.measurable).aemeasurable)
+      (ae_of_all _ fun _ ↦ measure_ne_top _ _)
   have hv (t : ℝ) : Measurable fun x ↦ 1 + ‖v t x‖ₑ :=
     measurable_const.add (h.measurable_velocity.comp measurable_prodMk_left).eNorm
   refine (h.ofReal_integral_sub_integral_le_lintegral_of_norm_fderiv_le hν hab hψ
@@ -148,14 +153,14 @@ private theorem ofReal_integral_cutoff_sub_le
 /-- **Smooth subsolutions.** Let `t ↦ νₜ` be a curve of finite measures, narrowly continuous on
 `[a, b]`, solving the continuity equation with velocity `v` on `(a, b)`. For a bounded `C¹`
 function `u` of time and space such that
-`∂ₜ u (t, x) + ⟨∇ₓ u (t, x), w⟩ ≤ L w` for every `t ∈ (a, b)`, every `x` and every velocity `w`,
+`∂ₜ u (t, x) + ⟨∇ₓ u (t, x), v t x⟩ ≤ L (v t x)` for every `t ∈ (a, b)` and every `x`,
 the boundary terms are bounded by the action of `v`:
 `∫ u (b, ·) dν_b - ∫ u (a, ·) dν_a ≤ ∫_a^b ∫ L (vₜ x) dνₜ(x) dt`, in the positive-part form. The
 derivative of `u` need not be bounded. -/
 theorem ofReal_integral_sub_integral_le_lintegral_of_fderiv_le
     (h : IsContinuityEquation (fun t ↦ (ν t : Measure E)) v a b) (hν : ContinuousOn ν (Icc a b))
     (hab : a ≤ b) (hu : ContDiff ℝ 1 u) (huM : ∀ q, ‖u q‖ ≤ M)
-    (hsub : ∀ t ∈ Ioo a b, ∀ x w, fderiv ℝ u (t, x) (1, w) ≤ L w) :
+    (hsub : ∀ t ∈ Ioo a b, ∀ x, fderiv ℝ u (t, x) (1, v t x) ≤ L (v t x)) :
     ENNReal.ofReal (∫ x, u (b, x) ∂(ν b : Measure E) - ∫ x, u (a, x) ∂(ν a : Measure E)) ≤
       ∫⁻ t in Ioo a b, ∫⁻ x, ENNReal.ofReal (L (v t x)) ∂(ν t : Measure E) := by
   -- Cut `u` off by `χ (s n • q)` with `s n = 1 / (n + 1)`.
@@ -186,8 +191,56 @@ theorem ofReal_integral_sub_integral_le_lintegral_of_fderiv_le
     simpa using χ.tendsto_cutoff_fderiv_add hs (t, x) 0 (u (t, x)) 0
   simpa only [add_zero] using le_of_tendsto_of_tendsto'
     (ENNReal.tendsto_ofReal ((hlim b).sub (hlim a))) (tendsto_const_nhds.add hK₀) fun n ↦
-      h.ofReal_integral_cutoff_sub_le hν hab hu huM (fun t ht x ↦ hsub t ht x _) χ hD
+      h.ofReal_integral_cutoff_sub_le hν hab hu huM hsub χ hD
         (by positivity : 0 < s n)
+
+/-- If the derivative of a bounded `C¹` function is at most `c` along the field, then its integral
+against a solution grows at most at the rate `c` times the total mass. The derivative need not be
+bounded. -/
+theorem integral_sub_integral_le_of_fderiv_le
+    (h : IsContinuityEquation (fun t ↦ (ν t : Measure E)) v a b) (hν : ContinuousOn ν (Icc a b))
+    (hab : a ≤ b) (hu : ContDiff ℝ 1 u) (huM : ∀ q, ‖u q‖ ≤ M)
+    {c : ℝ} (huc : ∀ t ∈ Ioo a b, ∀ x, fderiv ℝ u (t, x) (1, v t x) ≤ c) :
+    ∫ x, u (b, x) ∂(ν b : Measure E) - ∫ x, u (a, x) ∂(ν a : Measure E) ≤
+      c * ((ν a : Measure E).real univ * (b - a)) := by
+  have ha := left_mem_Icc.2 hab
+  have hb := right_mem_Icc.2 hab
+  -- A bounded smooth function `g` of time with `g t = t` near `[a, b]`.
+  let χ : ContDiffBump ((a + b) / 2) :=
+    ⟨(b - a) / 2 + 1, (b - a) / 2 + 2, by linarith, by linarith⟩
+  let g (t : ℝ) : ℝ := χ t * t
+  have hg : ContDiff ℝ 1 g := χ.contDiff.mul contDiff_id
+  obtain ⟨B, hB⟩ := hg.continuous.bounded_above_of_compact_support χ.hasCompactSupport.mul_right
+  have hgt {t : ℝ} (ht : t ∈ Icc a b) : g =ᶠ[𝓝 t] id := by
+    have hball : t ∈ Metric.ball ((a + b) / 2) χ.rIn := by
+      rw [Metric.mem_ball, Real.dist_eq, abs_lt]
+      change -((b - a) / 2 + 1) < _ ∧ _ < (b - a) / 2 + 1
+      constructor <;> linarith [ht.1, ht.2]
+    filter_upwards [χ.eventuallyEq_one_of_mem_ball hball] with r hr
+    simp [g, hr]
+  -- The function `u - c g` does not increase along the field.
+  have key := h.ofReal_integral_sub_integral_le_lintegral_of_fderiv_le hν hab
+    (u := fun q ↦ u q - c * g q.1) (M := M + |c| * B) (L := fun _ ↦ 0)
+    (hu.sub (contDiff_const.mul (hg.comp contDiff_fst)))
+    (fun q ↦ (norm_sub_le _ _).trans (add_le_add (huM q) (by
+      rw [norm_mul, Real.norm_eq_abs c]
+      exact mul_le_mul_of_nonneg_left (hB _) (abs_nonneg c))))
+    fun t ht x ↦ by
+      have hd : HasFDerivAt (fun q : ℝ × E ↦ g q.1) (ContinuousLinearMap.fst ℝ ℝ E) (t, x) :=
+        hasFDerivAt_fst.congr_of_eventuallyEq
+          (continuousAt_fst.eventually (hgt (Ioo_subset_Icc_self ht)))
+      rw [((hu.differentiable_one (t, x)).hasFDerivAt.fun_sub (hd.const_mul c)).fderiv]
+      simpa using huc t ht x
+  have hint {t : ℝ} (ht : t ∈ Icc a b) : ∫ x, (u (t, x) - c * g t) ∂(ν t : Measure E) =
+      ∫ x, u (t, x) ∂(ν t : Measure E) - (ν a : Measure E).real univ * (c * t) := by
+    have hi : Integrable (fun x ↦ u (t, x)) (ν t : Measure E) :=
+      .of_bound (hu.continuous.comp (Continuous.prodMk_right t)).aestronglyMeasurable M
+        (.of_forall fun x ↦ huM _)
+    rw [integral_sub hi (integrable_const _), integral_const, smul_eq_mul, (hgt ht).eq_of_nhds, id,
+      measureReal_def, measureReal_def, h.measure_univ_eq hν ha ht]
+  simp only [ENNReal.ofReal_zero, lintegral_zero, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero,
+    hint ha, hint hb] at key
+  linarith
 
 /-- One mollification step: if `u` is a bounded measurable subsolution in difference form on the
 strip `(a - r, b + r) × E` and the bump `β` has radius `β.rOut < r`, then the mollification
@@ -205,10 +258,10 @@ private theorem ofReal_integral_convolution_sub_le_lintegral
     (β.hasCompactSupport_normed.contDiff_convolution_left _ β.contDiff_normed hu)
     (fun _ ↦ norm_convolution_lsmul_le_of_forall_norm_le β.support_normed_eq.subset
       β.nonneg_normed β.integral_normed fun q _ ↦ huM q)
-    fun t ht x w ↦ β.hasCompactSupport_normed.fderiv_convolution_left_apply_le β.contDiff_normed
+    fun t ht x ↦ β.hasCompactSupport_normed.fderiv_convolution_left_apply_le β.contDiff_normed
       β.nonneg_normed β.integral_normed hu ?_
   -- The points `(t, x) - y` averaged by the mollifier stay in the strip.
-  filter_upwards [hsub w] with s hs y hy
+  filter_upwards [hsub (v t x)] with s hs y hy
   refine hs _ ?_
   rw [β.support_normed_eq, Metric.mem_ball, dist_zero_right] at hy
   have hy1 : |y.1| < r := (norm_fst_le y).trans_lt (hy.trans hβ)

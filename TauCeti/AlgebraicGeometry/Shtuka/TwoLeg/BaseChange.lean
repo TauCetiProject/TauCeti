@@ -44,8 +44,8 @@ universe u
 namespace TauCeti.AlgebraicGeometry.TwoLegShtuka
 
 open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
-open FiniteLocallyFreeSheaf (frobeniusTwist frobeniusBaseChangeIso frobeniusBaseChangeIso_id
-  frobeniusBaseChangeIso_comp_assoc pullbackCompIsoOfEq pullbackIsoIdOfEq)
+open FiniteLocallyFreeSheaf (frobeniusBaseChangeIso frobeniusBaseChangeIso_id_hom_app_comp_map
+  frobeniusBaseChangeIso_comp_hom_app_comp_map pullbackCompIsoOfEq pullbackIsoIdOfEq)
 
 noncomputable section
 
@@ -54,33 +54,6 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {ha : Nat.card k = p ^ a} {r : ℕ}
 
 variable {pole zero : S ⟶ Over.mk f}
-
-/-- The comparison of base change along the identity commutes with the Frobenius isomorphisms. -/
-private theorem baseChangeId_frobeniusIso_comm (E : TwoLegShtuka ha pole zero r) :
-    ((frobeniusBaseChangeIso f ha (𝟙 S)).hom.app E.E₀ ≫
-        (FiniteLocallyFreeSheaf.pullback (baseChangeMap f (𝟙 S))).map E.frobeniusIso.hom) ≫
-          (pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app E.E₂ =
-      (frobeniusTwist f S ha).map
-        ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app E.E₀) ≫ E.frobeniusIso.hom := by
-  rw [← frobeniusBaseChangeIso_id, Category.assoc, Category.assoc]
-  exact congrArg _ ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.naturality E.frobeniusIso.hom)
-
-/-- The comparison of base change along a composite commutes with the Frobenius isomorphisms. -/
-private theorem baseChangeComp_frobeniusIso_comm (ψ : S'' ⟶ S') (φ : S' ⟶ S)
-    (E : TwoLegShtuka ha pole zero r) :
-    ((frobeniusBaseChangeIso f ha ψ).hom.app
-          ((FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).obj E.E₀) ≫
-        (FiniteLocallyFreeSheaf.pullback (baseChangeMap f ψ)).map
-          ((frobeniusBaseChangeIso f ha φ).hom.app E.E₀ ≫
-            (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map E.frobeniusIso.hom)) ≫
-          (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app E.E₂ =
-      (frobeniusTwist f S'' ha).map
-          ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app E.E₀) ≫
-        (frobeniusBaseChangeIso f ha (ψ ≫ φ)).hom.app E.E₀ ≫
-          (FiniteLocallyFreeSheaf.pullback (baseChangeMap f (ψ ≫ φ))).map E.frobeniusIso.hom := by
-  have h := (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality E.frobeniusIso.hom
-  simp only [Functor.comp_map] at h
-  simp only [Functor.map_comp, Category.assoc, h, frobeniusBaseChangeIso_comp_assoc]
 
 variable [IsSeparated f] {pole' zero' : S' ⟶ Over.mk f} {pole'' zero'' : S'' ⟶ Over.mk f}
 
@@ -110,12 +83,9 @@ def baseChange (φ : S' ⟶ S) (hp : φ ≫ pole = pole') (hz : φ ≫ zero = ze
       hom₂ := (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map ψ.hom₂
       map₀₁_comm := by simp only [← Functor.map_comp, ψ.map₀₁_comm]
       map₂₁_comm := by simp only [← Functor.map_comp, ψ.map₂₁_comm]
-      frobeniusIso_comm := by
-        have h := (frobeniusBaseChangeIso f ha φ).hom.naturality ψ.hom₀
-        simp only [Functor.comp_map] at h
-        simp only [Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom, Category.assoc,
-          ← Functor.map_comp, ψ.frobeniusIso_comm]
-        rw [Functor.map_comp, reassoc_of% h] }
+      frobeniusIso_comm :=
+        FiniteLocallyFreeSheaf.frobeniusBaseChangeIso_hom_app_comp_map_naturality φ
+          ψ.frobeniusIso_comm }
 
 variable (pole zero) in
 /-- Base change along the identity of `S` is isomorphic to the identity. -/
@@ -128,7 +98,7 @@ def baseChangeId : baseChange (𝟙 S) (Category.id_comp pole) (Category.id_comp
       ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.naturality E.map₂₁)
       -- `exact` unfolds `baseChange` on objects. They occur in the types of the morphisms, where
       -- the lemmas `baseChange_obj_E₀`, ... cannot rewrite them.
-      (by exact baseChangeId_frobeniusIso_comm E))
+      (by exact frobeniusBaseChangeIso_id_hom_app_comp_map E.frobeniusIso.hom))
     fun φ ↦ hom_ext ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.naturality φ.hom₀)
       ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.naturality φ.hom₁)
       ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.naturality φ.hom₂)
@@ -184,7 +154,7 @@ def baseChangeComp (ψ : S'' ⟶ S') (φ : S' ⟶ S) (hp : φ ≫ pole = pole') 
       ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality E.map₂₁)
       -- `exact` unfolds `baseChange` on objects. They occur in the types of the morphisms, where
       -- the lemmas `baseChange_obj_E₀`, ... cannot rewrite them.
-      (by exact baseChangeComp_frobeniusIso_comm ψ φ E))
+      (by exact frobeniusBaseChangeIso_comp_hom_app_comp_map ψ φ E.frobeniusIso.hom))
     fun η ↦ hom_ext ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality η.hom₀)
       ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality η.hom₁)
       ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality η.hom₂)

@@ -27,8 +27,10 @@ the base change of `μ_{N,S}`: it is the case `M = ℤ/Nℤ` of
 of `μ_{N,S}` have a base change to sections of `μ_{N,S'}`
 (`TauCeti.GroupScheme.muSectionPullback`).
 
-Over every base, the points of `μ_N` are killed by `N` (`TauCeti.GroupScheme.mu_pow_eq_one`), and
-the power map `[a]` carries a point `x` to `x ^ a` (`TauCeti.GroupScheme.comp_muPow`).
+Over every base, the points of `μ_N` are killed by `N` (`TauCeti.GroupScheme.mu_pow_eq_one`), so
+are the homomorphisms out of `μ_N` (`TauCeti.GroupScheme.mu_hom_pow_eq_one`), and the power map
+`[a]` carries a point `x` to `x ^ a` (`TauCeti.GroupScheme.comp_muPow`,
+`TauCeti.GroupScheme.comp_muPow_of_intCast_eq`).
 
 ## Main declarations
 
@@ -155,6 +157,13 @@ theorem mapGrp_map_muInclusion_comp_diagonalizableBaseChangeIso_hom {S' : Scheme
       (diagonalizableBaseChangeIso (ULift.{u} (ZMod d)) f).hom ≫ muInclusion S' h :=
   diagonalizableBaseChangeIso_hom_naturality f _
 
+/-- Precomposing a closed immersion from `μ_N` with a unit power preserves closed immersions. -/
+instance isClosedImmersion_muPow_comp_left (a : (ZMod N)ˣ) {H : Over S}
+    (α : (mu S N).X ⟶ H) [IsClosedImmersion α.left] :
+    IsClosedImmersion ((muPow S N a).hom.hom ≫ α).left := by
+  rw [Over.comp_left]
+  infer_instance
+
 section Points
 
 variable {S S' S'' : Scheme.{u}} {N : ℕ} [NeZero N]
@@ -172,6 +181,12 @@ theorem mu_comp_pow_eq_one {T H : Over S} [MonObj H] (x : T ⟶ (mu S N).X) (f :
     [IsMonHom f] : (x ≫ f) ^ N = 1 := by
   rw [← MonObj.pow_comp, mu_pow_eq_one, MonObj.one_comp]
 
+/-- A homomorphism out of `μ_N` is killed by `N`. -/
+@[simp]
+theorem mu_hom_pow_eq_one {H : Over S} [MonObj H] (f : (mu S N).X ⟶ H) [IsMonHom f] :
+    f ^ N = 1 := by
+  simpa using mu_comp_pow_eq_one (𝟙 _) f
+
 /-- The power map `[a]` of `μ_N` carries a point `x` to `x ^ a`. This is not a `simp` lemma: it
 would rewrite a composite `[a] ≫ [b]` of power maps as a power of `[a]`, against `muPow_mul`. -/
 theorem comp_muPow {T : Over S} (x : T ⟶ (mu S N).X) (a : ZMod N) :
@@ -182,6 +197,13 @@ theorem comp_muPow {T : Over S} (x : T ⟶ (mu S N).X) (a : ZMod N) :
         AddMonoidHom.id_apply, ULift.smul_down]
       rw [nsmul_eq_mul, ZMod.natCast_zmod_val]
   rw [muPow_def, h, comp_diagonalizableMap_nsmul_id]
+
+/-- The power map `[a]` of `μ_N` carries a point `x` to `x ^ n` for every integer `n` in the
+class `a`. -/
+theorem comp_muPow_of_intCast_eq {T : Over S} (x : T ⟶ (mu S N).X) {a : ZMod N} {n : ℤ}
+    (hn : (n : ZMod N) = a) : x ≫ (muPow S N a).hom.hom = x ^ n := by
+  rw [comp_muPow, ← hn, ← zpow_natCast, ← ZMod.cast_eq_val, ZMod.coe_intCast,
+    zpow_eq_zpow_emod' n (mu_pow_eq_one x)]
 
 /-! ### Base change of sections -/
 

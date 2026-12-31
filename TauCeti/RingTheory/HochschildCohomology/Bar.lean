@@ -32,12 +32,19 @@ bar chains.
 ## Main definitions
 
 * `TauCeti.hochschildBarChainsHomEquiv`: the bijection `Hom_{Aᵉ}(Bₙ(A), M) ≃ Cⁿ(A, M)`.
+* `TauCeti.hochschildBarComplexHomEquiv`: its inverse, as a bijection between `Cⁿ(A, M)` and the
+  morphisms from the `n`th term of the bar complex to `M`.
 * `TauCeti.hochschildBarCochainIso`: the isomorphism of complexes `Hom_{Aᵉ}(B•(A), M) ≅ C^•(A, M)`.
 
 ## Main results
 
 * `TauCeti.hochschildBarChainsHomEquiv_comp_hochschildBarBoundary`: the bijection turns
   precomposition with `b'` into the Hochschild coboundary.
+* `TauCeti.d_comp_hochschildBarComplexHomEquiv`: the same for the morphisms out of the bar complex.
+* `TauCeti.hochschildBarComplexHomEquiv_hom_tmul_tprod`: the map out of the bar complex that
+  corresponds to a cochain `f` is `a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ ⊗ aₙ₊₁ ↦ a₀ f(a₁, …, aₙ) aₙ₊₁`.
+* `TauCeti.hochschildBarComplexHomEquiv_zero`: in degree zero, the map that corresponds to a central
+  element `m` is the augmentation `B₀(A) ⟶ A` followed by `a ↦ a m`.
 * `TauCeti.linearYonedaObjMap_comp_hochschildBarCochainIso_hom`: naturality in the bimodule.
 
 ## References
@@ -150,30 +157,107 @@ variable (k A M : Type u) [CommRing k] [Ring A] [Algebra k A] [AddCommGroup M] [
   [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
   [SMulCommClass A Aᵐᵒᵖ M]
 
-/-- In degree `n`, the morphisms of `Aᵉ`-modules from the bar complex to `M` are the
-`n`-cochains. The base ring acts on them through `k → Aᵉ`, which is its given action on `M`; the
-two actions are compared by `ModuleCat.homLinearEquivOfLinearEquiv`. -/
-private noncomputable def homLinearEquiv (n : ℕ) :
-    ((hochschildBarComplex k A).linearYonedaObj k (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M)).X n ≃ₗ[k]
-      ((Fin n → A) →ₘₗ[k] M) :=
-  (ModuleCat.homLinearEquivOfLinearEquiv k (LinearEquiv.refl (A ⊗[k] Aᵐᵒᵖ) M)
-    (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) (hochschildBarChains k A n))).trans
-      (hochschildBarChainsHomEquiv k A M n)
+-- The base ring acts on morphisms of `Aᵉ`-modules by the linear structure of the category
+-- `ModuleCat.Algebra.instLinear`, and not by its given action on the target `M`, which instance
+-- search would find first.
+attribute [local instance high] Linear.homModule
 
-private theorem homLinearEquiv_apply (n : ℕ)
+/-- The bijection between the Hochschild cochains `Cⁿ(A, M)` and the morphisms of `Aᵉ`-modules from
+the `n`th term of the bar complex of `A` to `M`, sending `f` to
+`a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ ⊗ aₙ₊₁ ↦ a₀ f(a₁, …, aₙ) aₙ₊₁`. It is the inverse of
+`TauCeti.hochschildBarChainsHomEquiv`, read in the category of `Aᵉ`-modules. The base ring acts on
+the morphisms through `k → Aᵉ`, which is its given action on `M`; the two actions are compared by
+`ModuleCat.homLinearEquivOfLinearEquiv`. -/
+noncomputable def hochschildBarComplexHomEquiv (n : ℕ) :
+    ((Fin n → A) →ₘₗ[k] M) ≃ₗ[k]
+      ((hochschildBarComplex k A).X n ⟶ ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M) :=
+  ((ModuleCat.homLinearEquivOfLinearEquiv k (LinearEquiv.refl (A ⊗[k] Aᵐᵒᵖ) M)
+    (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) (hochschildBarChains k A n))).trans
+      (hochschildBarChainsHomEquiv k A M n)).symm
+
+section HomEquiv
+
+variable {k A M} {n : ℕ}
+
+-- In the proofs below, the term `(hochschildBarComplex k A).X n` is the module of bar chains by
+-- `hochschildBarComplex_X`, a definitional equality that `rw` does not see through. Hence
+-- `ModuleCat.hom_ofHom` and `ModuleCat.hom_comp`, which hold by `rfl`, are applied as terms.
+
+/-- The cochain attached to a morphism `φ` out of the bar complex is the cochain attached to the
+underlying bimodule map. By `TauCeti.hochschildBarChainsHomEquiv_apply` it is
+`(a₁, …, aₙ) ↦ φ (1 ⊗ a₁ ⊗ ⋯ ⊗ aₙ ⊗ 1)`. -/
+theorem hochschildBarComplexHomEquiv_symm_apply
     (φ : (hochschildBarComplex k A).X n ⟶ ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M) :
-    homLinearEquiv k A M n φ = hochschildBarChainsHomEquiv k A M n φ.hom :=
-  -- `homLinearEquiv` is a composite by definition, on the module of bar chains, which is the term
-  -- `(hochschildBarComplex k A).X n` by `hochschildBarComplex_X`, also a definitional equality.
+    (hochschildBarComplexHomEquiv k A M n).symm φ = hochschildBarChainsHomEquiv k A M n φ.hom :=
   congrArg (hochschildBarChainsHomEquiv k A M n) <| LinearMap.ext fun x ↦
     ModuleCat.homLinearEquivOfLinearEquiv_apply k (.refl _ M) φ x
 
-private theorem homLinearEquiv_symm_apply (n : ℕ) (f : (Fin n → A) →ₘₗ[k] M) :
-    (homLinearEquiv k A M n).symm f =
+/-- The morphism out of the bar complex attached to a cochain is the bimodule map out of the bar
+chains attached to it. -/
+theorem hochschildBarComplexHomEquiv_apply (f : (Fin n → A) →ₘₗ[k] M) :
+    hochschildBarComplexHomEquiv k A M n f =
       ModuleCat.ofHom ((hochschildBarChainsHomEquiv k A M n).symm f) :=
-  -- As above, the bar chains are the term `(hochschildBarComplex k A).X n` by definition.
-  (homLinearEquiv k A M n).symm_apply_eq.2 <|
-    ((homLinearEquiv_apply k A M n _).trans (LinearEquiv.apply_symm_apply _ f)).symm
+  (LinearEquiv.eq_symm_apply _).1 <|
+    ((hochschildBarComplexHomEquiv_symm_apply _).trans (LinearEquiv.apply_symm_apply _ f)).symm
+
+/-- The value of the morphism attached to a cochain `f` on a tensor with outer factors `a` and `b`
+is `a f(v) b`. -/
+@[simp]
+theorem hochschildBarComplexHomEquiv_hom_tmul_tprod (f : (Fin n → A) →ₘₗ[k] M) (a b : A)
+    (v : Fin n → A) :
+    (hochschildBarComplexHomEquiv k A M n f).hom
+        (.of (a ⊗ₜ op b) ⊗ₜ tprod k v : hochschildBarChains k A n) = a • op b • f v := by
+  rw [hochschildBarComplexHomEquiv_apply]
+  exact hochschildBarChainsHomEquiv_symm_tmul_tprod f a b v
+
+/-- The differential of the bar complex corresponds to the Hochschild coboundary, with no sign. -/
+theorem d_comp_hochschildBarComplexHomEquiv (f : (Fin n → A) →ₘₗ[k] M) :
+    (hochschildBarComplex k A).d (n + 1) n ≫ hochschildBarComplexHomEquiv k A M n f =
+      hochschildBarComplexHomEquiv k A M (n + 1) (hochschildBimoduleCoboundary k A M n f) := by
+  rw [← LinearEquiv.symm_apply_eq, hochschildBarComplexHomEquiv_symm_apply, hochschildBarComplex_d,
+    hochschildBarComplexHomEquiv_apply]
+  exact (hochschildBarChainsHomEquiv_comp_hochschildBarBoundary _).trans <|
+    congrArg _ (LinearEquiv.apply_symm_apply _ f)
+
+/-- The morphism out of the bar complex attached to a Hochschild cocycle is a cocycle. -/
+theorem d_comp_hochschildBarComplexHomEquiv_eq_zero (ψ : hochschildBimoduleCocycles k A M n) :
+    (hochschildBarComplex k A).d (n + 1) n ≫
+      hochschildBarComplexHomEquiv k A M n ψ = 0 := by
+  rw [d_comp_hochschildBarComplexHomEquiv,
+    (mem_hochschildBimoduleCocycles_iff ..).1 ψ.property, map_zero]
+
+/-- The bijection between cochains and morphisms out of the bar complex is natural in the
+bimodule. -/
+theorem hochschildBarComplexHomEquiv_comp_ofHom {N : Type u} [AddCommGroup N] [Module k N]
+    [Module A N] [Module Aᵐᵒᵖ N] [IsScalarTower k A N] [IsScalarTower k Aᵐᵒᵖ N]
+    [SMulCommClass A Aᵐᵒᵖ N] (g : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) (f : (Fin n → A) →ₘₗ[k] M) :
+    hochschildBarComplexHomEquiv k A M n f ≫ ModuleCat.ofHom g =
+      hochschildBarComplexHomEquiv k A N n ((g.restrictScalars k).compMultilinearMap f) := by
+  rw [← LinearEquiv.symm_apply_eq, hochschildBarComplexHomEquiv_symm_apply,
+    hochschildBarComplexHomEquiv_apply]
+  exact (hochschildBarChainsHomEquiv_linearMap_comp g _).trans <|
+    congrArg _ (LinearEquiv.apply_symm_apply _ f)
+
+-- The action `(a ⊗ op b) • c = a * c * b` of the enveloping algebra on `A`.
+attribute [local instance] instModuleTensorProductMop in
+/-- The morphism `B₀(A) ⟶ M` attached to a central element is the augmentation `B₀(A) ⟶ A`
+followed by the map `A → M` attached to this element. -/
+theorem hochschildBarComplexHomEquiv_zero (ψ : hochschildBimoduleCocycles k A M 0) :
+    hochschildBarComplexHomEquiv k A M 0 ψ.val =
+      (hochschildBarπ k A).f 0 ≫
+        ModuleCat.ofHom (hochschildBimoduleCocyclesZeroEquivHom k A M ψ) := by
+  refine (LinearEquiv.eq_symm_apply _).1 (MultilinearMap.ext fun v ↦ ?_)
+  rw [hochschildBarComplexHomEquiv_symm_apply]
+  -- The terms of the two complexes in degree zero are the bar chains and `A` by definition
+  -- (`hochschildBarComplex_X`, `ChainComplex.single₀_obj_zero`), which `rw` does not see through.
+  -- Hence `ModuleCat.hom_comp`, which holds by `rfl`, is applied by `refine`.
+  refine .trans ?_ ((hochschildBarChainsHomEquiv_apply _ v).trans <|
+    congrArg (hochschildBimoduleCocyclesZeroEquivHom k A M ψ)
+      (hochschildBarπ_f_zero_hom_apply k A _)).symm
+  rw [hochschildBarAugmentation_tmul_tprod, hochschildBimoduleCocyclesZeroEquivHom_apply, mul_one,
+    one_smul, Subsingleton.elim v 0]
+
+end HomEquiv
 
 /-- **The Hochschild cochain complex is the complex of bimodule maps out of the bar complex**,
 `Hom_{Aᵉ}(B•(A), M) ≅ C^•(A, M)`, by `φ ↦ ((a₁, …, aₙ) ↦ φ (1 ⊗ a₁ ⊗ ⋯ ⊗ aₙ ⊗ 1))`. -/
@@ -181,7 +265,7 @@ noncomputable def hochschildBarCochainIso :
     (hochschildBarComplex k A).linearYonedaObj k (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M) ≅
       hochschildBimoduleCochainComplex k A M :=
   HomologicalComplex.Hom.isoOfComponents
-    (fun n ↦ (homLinearEquiv k A M n).toModuleIso ≪≫
+    (fun n ↦ (hochschildBarComplexHomEquiv k A M n).symm.toModuleIso ≪≫
       (hochschildBimoduleCochainComplexXIso k A M n).symm) (by
       rintro n _ rfl
       rw [← cancel_mono (hochschildBimoduleCochainComplexXIso k A M (n + 1)).hom]
@@ -191,12 +275,9 @@ noncomputable def hochschildBarCochainIso :
         (φ : (hochschildBarComplex k A).X n ⟶ ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M) ↦ ?_)
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
         ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
-      rw [homLinearEquiv_apply, ChainComplex.linearYonedaObj_d_apply, homLinearEquiv_apply,
-        hochschildBarComplex_d]
-      -- `φ.hom` is typed on the term `(hochschildBarComplex k A).X n`, which is the module of bar
-      -- chains by `hochschildBarComplex_X`, a definitional equality that `rw` does not see through.
-      -- Hence `ModuleCat.hom_comp`, which holds by `rfl`, is also applied by `exact`.
-      exact (hochschildBarChainsHomEquiv_comp_hochschildBarBoundary φ.hom).symm)
+      obtain ⟨f, rfl⟩ := (hochschildBarComplexHomEquiv k A M n).surjective φ
+      rw [ChainComplex.linearYonedaObj_d_apply, d_comp_hochschildBarComplexHomEquiv,
+        LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply])
 
 variable {k A M}
 
@@ -210,7 +291,7 @@ theorem hochschildBimoduleCochainComplexXIso_hochschildBarCochainIso_hom_f_apply
     (hochschildBimoduleCochainComplexXIso k A M n).hom
         ((hochschildBarCochainIso k A M).hom.f n φ) =
       hochschildBarChainsHomEquiv k A M n φ.hom := by
-  simpa [hochschildBarCochainIso] using homLinearEquiv_apply k A M n φ
+  simpa [hochschildBarCochainIso] using hochschildBarComplexHomEquiv_symm_apply φ
 
 /-- The morphism `Bₙ(A) ⟶ M` of `Aᵉ`-modules of a cochain `f` is
 `a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ₊₁ ↦ a₀ f(a₁, …, aₙ) aₙ₊₁`. -/
@@ -222,7 +303,7 @@ theorem hochschildBarCochainIso_inv_f_apply (n : ℕ)
     (hochschildBarCochainIso k A M).inv.f n x =
       ModuleCat.ofHom ((hochschildBarChainsHomEquiv k A M n).symm
         ((hochschildBimoduleCochainComplexXIso k A M n).hom x)) := by
-  simpa [hochschildBarCochainIso] using homLinearEquiv_symm_apply k A M n _
+  simpa [hochschildBarCochainIso] using hochschildBarComplexHomEquiv_apply _
 
 variable {N : Type u} [AddCommGroup N] [Module k N] [Module A N] [Module Aᵐᵒᵖ N]
   [IsScalarTower k A N] [IsScalarTower k Aᵐᵒᵖ N] [SMulCommClass A Aᵐᵒᵖ N]

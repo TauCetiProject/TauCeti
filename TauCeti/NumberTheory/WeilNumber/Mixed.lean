@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.Charpoly.Filtration
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Charpoly.Quotient
-import TauCeti.Data.Multiset.Product
+import TauCeti.Data.Multiset.Bind
 
 /-!
 # Mixed endomorphisms and their weight multisets
@@ -68,8 +68,14 @@ exactly when its inverse is, and, for `r ≠ 0` and `0 ≤ q`, exactly when its 
 * `TauCeti.isMixed_iff_of_mul_eq_one`, `TauCeti.isPure_iff_of_mul_eq_one`,
   `TauCeti.weightMultiset_of_mul_eq_one`: inverses.
 * `TauCeti.isMixed_pow_iff`, `TauCeti.weightMultiset_pow`: powers, with `q` replaced by `q ^ r`.
+* `TauCeti.IsMixed.of_pow_left`: mixedness relative to `q ^ r`, for `r ≠ 0` and `0 ≤ q`, implies
+  mixedness relative to `q`.
 * `TauCeti.sum_weightMultiset_eq_map_aroots_prod_charpoly`: the weights of finitely many
   endomorphisms together, from the product of their characteristic polynomials.
+* `TauCeti.isMixed_iff_iSup_weightPart_eq_top`: an endomorphism is mixed exactly when its weight
+  parts span.
+* `TauCeti.IsMixed.le_iSup_inf_weightPart`: a stable subspace is the sum of its intersections with
+  the weight parts.
 * `TauCeti.IsMixed.subquotient_map`: mixedness passes to subquotients.
 * `TauCeti.isMixed_iff_forall_isMixed_gradedPiece_map`,
   `TauCeti.weightMultiset_eq_sum_weightMultiset_gradedPiece_map`: finite filtrations; and
@@ -194,6 +200,19 @@ theorem IsMixed.of_injective (h : IsMixed q F) {i : V₁ →ₗ[K] V} (hi : Func
     (hF : F ∘ₗ i = i ∘ₗ F₁) : IsMixed q F₁ :=
   h.of_charpoly_dvd (LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp F₁ F i hi hF.symm)
 
+/-- An endomorphism is mixed exactly when its weight parts span the whole space. -/
+theorem isMixed_iff_iSup_weightPart_eq_top : IsMixed q F ↔ ⨆ n, weightPart q n F = ⊤ := by
+  rw [IsMixed]
+  simpa using (biSup_weightPart_eq_top_iff (q := q) (F := F) (s := Set.univ)).symm
+
+/-- A subspace stable under a mixed endomorphism `F` is the sum of its intersections with the weight
+parts of `F`. -/
+theorem IsMixed.le_iSup_inf_weightPart (h : IsMixed q F) {U : Submodule K V}
+    (hU : U ≤ U.comap F) : U ≤ ⨆ n, U ⊓ weightPart q n F := by
+  have h' := inf_biSup_weightPart (q := q) hU Set.univ
+  simp only [Set.mem_univ, iSup_pos, isMixed_iff_iSup_weightPart_eq_top.1 h, inf_top_eq] at h'
+  exact h'.le
+
 /-- If a surjective linear map `π` carries a mixed endomorphism `F` onto `F₂`, then `F₂` is
 mixed. -/
 theorem IsMixed.of_surjective (h : IsMixed q F) {π : V →ₗ[K] V₂} (hπ : Function.Surjective π)
@@ -266,6 +285,18 @@ theorem isPure_iff_of_mul_eq_one {G : End K V} (h : G * F = 1) :
   refine forall₂_congr fun α _ ↦ ?_
   rw [← isWeilNumber_inv_iff]
 
+/-- If `G * F = 1`, then the weight-`n` part of `G` is the weight-`(-n)` part of `F`. -/
+theorem weightPart_of_mul_eq_one {G : End K V} (h : G * F = 1) :
+    weightPart q n G = weightPart q (-n) F := by
+  have hle {F G : End K V} {m : ℤ} (h : G * F = 1) : weightPart q (-m) F ≤ weightPart q m G := by
+    have hG : weightPart q (-m) F ≤ (weightPart q (-m) F).comap G :=
+      Submodule.map_le_iff_le_comap.mp <| G.map_weightPart_le <| by
+        rw [← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, h, mul_eq_one_comm.mp h]
+    refine le_weightPart_of_isPure hG ((isPure_iff_of_mul_eq_one ?_).mpr isPure_restrict_weightPart)
+    exact LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun h (x : V))
+  refine le_antisymm ?_ (hle h)
+  simpa using hle (m := -n) (mul_eq_one_comm.mp h)
+
 /-- Every power of a mixed endomorphism is mixed, relative to the same `q`. -/
 theorem IsMixed.pow (h : IsMixed q F) (r : ℕ) : IsMixed q (F ^ r) := by
   intro γ hγ
@@ -281,6 +312,14 @@ theorem isMixed_pow_iff {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) :
   rw [IsMixed, IsMixed, LinearMap.aroots_charpoly_pow F (IsAlgClosed.splits _),
     Multiset.forall_mem_map_iff]
   simp only [isWeilNumber_pow_iff hr hq]
+
+/-- An endomorphism that is mixed relative to a power `q ^ r`, with `r ≠ 0` and `0 ≤ q`, is
+mixed relative to `q`: a weight `n` relative to `q ^ r` is the weight `r * n` relative to `q`. The
+converse fails, because a weight relative to `q` need not be divisible by `r`. -/
+theorem IsMixed.of_pow_left {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) (h : IsMixed (q ^ r) F) :
+    IsMixed q F := fun α hα ↦
+  have ⟨n, hn⟩ := h α hα
+  ⟨r * n, (isWeilNumber_pow_left_iff hr hq).1 hn⟩
 
 /-! ### The weight multiset -/
 
@@ -319,6 +358,18 @@ theorem weightMultiset_of_le_one (hq : q ≤ 1) :
   rw [← card_weightMultiset (q := q) (F := F), weightMultiset_def, Multiset.card_map,
     ← Multiset.map_const']
   exact Multiset.map_congr rfl fun α _ ↦ weilWeight_of_le_one hq α
+
+/-- All weights of the identity are zero, for every `q`. -/
+@[simp]
+theorem weightMultiset_one :
+    weightMultiset q (1 : End K V) = Multiset.replicate (finrank K V) 0 := by
+  have h : weilWeight q (1 : AlgebraicClosure K) = 0 := by
+    have := weilWeight_inv (q := q) (1 : AlgebraicClosure K)
+    rw [inv_one] at this
+    omega
+  have hr : (X - 1 : (AlgebraicClosure K)[X]).roots = {1} := by rw [← C_1, roots_X_sub_C]
+  rw [weightMultiset_def, LinearMap.charpoly_one]
+  simp [aroots_def, hr, h, Multiset.nsmul_singleton]
 
 /-- For a mixed endomorphism, `n` occurs in the weight multiset exactly when some characteristic
 root is a Weil `q`-number of weight `n`. -/
@@ -441,7 +492,7 @@ theorem weightMultiset_tensorProduct {W : Type*} [AddCommGroup W] [Module K W]
       (weightMultiset q F ×ˢ weightMultiset q G).map fun x ↦ x.1 + x.2 := by
   rw [weightMultiset_def,
     LinearMap.aroots_charpoly_tensorProduct (IsAlgClosed.splits _) (IsAlgClosed.splits _),
-    weightMultiset_def, weightMultiset_def, ← Multiset.map_prodMap_product, Multiset.map_map,
+    weightMultiset_def, weightMultiset_def, ← Multiset.prodMap_map_product, Multiset.map_map,
     Multiset.map_map]
   refine Multiset.map_congr rfl fun x hx ↦ ?_
   rw [Multiset.mem_product] at hx

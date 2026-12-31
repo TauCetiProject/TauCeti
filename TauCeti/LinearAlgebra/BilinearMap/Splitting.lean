@@ -36,6 +36,8 @@ subrepresentations, is `Representation.IntertwiningMap.isCompl_range_ker_lcomp_c
   `LinearMap.injective_right_of_compl₁₂_eq_compr₂`: the maps `a` and `b` are injective.
 * `LinearMap.isCompl_range_ker_compl₂_of_compl₁₂_eq_compr₂`: the range of `a` and the
   annihilator `ker (q.compl₂ b)` are complementary.
+* `LinearMap.compl₁₂_symm_eq_iff`: if `a` and `b` are isomorphisms and `W = W'`, then `q` pulls back
+  to `p` along `a` and `b` exactly when `p` pulls back to `q` along `a⁻¹` and `b⁻¹`.
 * `LinearMap.flip_compl₁₂_eq_smul`: swapping the two sides of a pairing scaled by `c`, as in
   `B (F x) (F' y) = c • B x y`, gives a pairing scaled by `c`.
 
@@ -59,6 +61,18 @@ theorem compl₂_comp_eq_compl₁₂ {R₁ R₂ M N P Q Q' : Type*} [Semiring R�
     (q : M →ₗ[R₁] N →ₗ[R₂] P) (a : Q →ₗ[R₁] M) (b : Q' →ₗ[R₂] N) :
     q.compl₂ b ∘ₗ a = q.compl₁₂ a b :=
   rfl
+
+/-- A bilinear map `p` pulls back to `q` along the inverses of two linear equivalences exactly when
+`q` pulls back to `p` along the equivalences. -/
+theorem compl₁₂_symm_eq_iff {R₁ R₂ M M' N N' P : Type*} [Semiring R₁] [Semiring R₂]
+    [AddCommMonoid M] [Module R₁ M] [AddCommMonoid M'] [Module R₁ M']
+    [AddCommMonoid N] [Module R₂ N] [AddCommMonoid N'] [Module R₂ N']
+    [AddCommMonoid P] [Module R₁ P] [Module R₂ P] [SMulCommClass R₂ R₁ P]
+    (e₁ : M ≃ₗ[R₁] M') (e₂ : N ≃ₗ[R₂] N')
+    {p : M →ₗ[R₁] N →ₗ[R₂] P} {q : M' →ₗ[R₁] N' →ₗ[R₂] P} :
+    p.compl₁₂ (e₁.symm : M' →ₗ[R₁] M) (e₂.symm : N' →ₗ[R₂] N) = q ↔
+      q.compl₁₂ (e₁ : M →ₗ[R₁] M') (e₂ : N →ₗ[R₂] N') = p := by
+  constructor <;> rintro rfl <;> ext <;> simp
 
 section CommSemiring
 

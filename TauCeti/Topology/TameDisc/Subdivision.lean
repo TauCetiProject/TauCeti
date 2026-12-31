@@ -37,8 +37,12 @@ is what allows one to compare the subdivisions of two overlapping discs of a sur
 * `TauCeti.IsDiscSubdivision.exists_discGrid_eq_union`: refining a subdivision along one arc.
 * `TauCeti.IsDiscSubdivision.exists_forall_inter_subset_discGrid`: refining a subdivision along
   finitely many curves that are cut into arcs by the grid.
+* `TauCeti.IsDiscSubdivision.restrict`: restricting a subdivision to a subset that is the closure of
+  its interior and whose frontier does not meet the interiors of the discs.
 * `TauCeti.IsDiscSubdivision.exists_isDiscSubdivision_union`: combining the subdivisions of two
   overlapping sets.
+* `TauCeti.exists_isDiscSubdivision_sUnion_of_forall`: subdividing the union of a finite family of
+  sets that have subdivisions whose grids contain the parts of the frontiers of all the members.
 -/
 
 public section
@@ -118,6 +122,13 @@ theorem disjoint_interior_frontier (h : IsDiscSubdivision 𝓕 D) (hA : A ∈ �
 theorem disjoint_interior_discGrid (h : IsDiscSubdivision 𝓕 D) (hA : A ∈ 𝓕) :
     Disjoint (interior A) (discGrid 𝓕) :=
   disjoint_iUnion₂_right.2 fun _ hB ↦ h.disjoint_interior_frontier hA hB
+
+/-- If the part in `D` of a set `J` lies in the grid of a subdivision of `D`, then `J` does not meet
+the interiors of the discs of the subdivision. -/
+theorem disjoint_interior_of_inter_subset {J : Set X} (h : IsDiscSubdivision 𝓕 D) (hA : A ∈ 𝓕)
+    (hJ : J ∩ D ⊆ discGrid 𝓕) : Disjoint (interior A) J :=
+  disjoint_left.2 fun _ hy hyJ ↦ disjoint_left.1 (h.disjoint_interior_discGrid hA) hy
+    (hJ ⟨hyJ, h.subset hA (interior_subset hy)⟩)
 
 /-- No member of a subdivision lies in the grid. -/
 theorem not_subset_discGrid (h : IsDiscSubdivision 𝓕 D) (hA : A ∈ 𝓕) : ¬ A ⊆ discGrid 𝓕 := by
@@ -312,6 +323,32 @@ theorem exists_forall_inter_subset_discGrid (h𝓑 : 𝓑.Finite) (h : IsDiscSub
       exacts [hB₁.trans hg₂, hB₂ C hC]
     · exact hG₂ G (fun C hC ↦ h𝓑G C (mem_insert_of_mem B hC)) (hG₁ G (h𝓑G B hB') hG)
 
+/-- **Restricting a subdivision.** Let `D` be subdivided into tame discs, and let `S ⊆ D` be the
+closure of its interior. If no interior of a member meets the frontier of `S`, then the members that
+lie in `S` subdivide `S`. -/
+theorem restrict (h : IsDiscSubdivision 𝓕 D) {S : Set X} (hS : closure (interior S) = S)
+    (hSD : S ⊆ D) (hfr : ∀ A ∈ 𝓕, Disjoint (interior A) (frontier S)) :
+    IsDiscSubdivision {A ∈ 𝓕 | A ⊆ S} S where
+  finite := h.finite.subset (sep_subset _ _)
+  isTameDisc A hA := h.isTameDisc A hA.1
+  pairwise_disjoint_interior := h.pairwise_disjoint_interior.mono (sep_subset _ _)
+  sUnion_eq := by
+    have hcl : IsClosed (⋃₀ {A ∈ 𝓕 | A ⊆ S}) :=
+      (h.finite.subset (sep_subset _ _)).isClosed_sUnion fun A hA ↦ (h.isTameDisc A hA.1).isClosed
+    refine Subset.antisymm (sUnion_subset fun A (hA : A ∈ {A ∈ 𝓕 | A ⊆ S}) ↦ hA.2)
+      (hS.symm.subset.trans (closure_minimal ?_ hcl))
+    intro x hx
+    by_contra hxn
+    -- A member through `x` has interior points in `S` near `x`, so it lies in `S`.
+    obtain ⟨A, hA, hxA⟩ := h.sUnion_eq.symm.subset (hSD (interior_subset hx))
+    have hAt := h.isTameDisc A hA
+    obtain ⟨y, hy, hyA⟩ := mem_closure_iff.1 (hAt.closure_interior.symm.subset hxA) (interior S)
+      isOpen_interior hx
+    have hAS : interior A ⊆ S := hAt.isConnected_interior.isPreconnected.subset_of_disjoint_frontier
+      (hfr A hA) ⟨y, hyA, interior_subset hy⟩
+    have hSc : IsClosed S := hS ▸ isClosed_closure
+    exact hxn ⟨A, ⟨hA, hAt.closure_interior ▸ closure_minimal hAS hSc⟩, hxA⟩
+
 /-- **Combining subdivisions.** Let `D` and `T` be subdivided into tame discs, and suppose that the
 interior of every member of the subdivision of `D` lies in `T` or is disjoint from `T`. Then some of
 the discs of the two families subdivide `D ∪ T`. -/
@@ -338,5 +375,31 @@ theorem exists_isDiscSubdivision_union {𝓖 : Set (Set X)} {T : Set X} (h : IsD
       fun A hA B hB _ ↦ ⟨hdisj A hA B hB, (hdisj A hA B hB).symm⟩⟩
 
 end IsDiscSubdivision
+
+/-- **Subdividing a union.** Let every member `D` of a finite family `𝓓` have a subdivision into
+tame discs with a property `p`, whose grid contains the parts in `D` of the frontiers of all the
+members of `𝓓`. Then the union of `𝓓` has a subdivision into tame discs with the property `p`. -/
+theorem exists_isDiscSubdivision_sUnion_of_forall [T2Space X] {𝓓 : Set (Set X)}
+    {p : Set X → Prop} (h𝓓 : 𝓓.Finite)
+    (h : ∀ D ∈ 𝓓, ∃ 𝓕, IsDiscSubdivision 𝓕 D ∧ (∀ D' ∈ 𝓓, frontier D' ∩ D ⊆ discGrid 𝓕) ∧
+      ∀ A ∈ 𝓕, p A) :
+    ∃ 𝓕, IsDiscSubdivision 𝓕 (⋃₀ 𝓓) ∧ ∀ A ∈ 𝓕, p A := by
+  -- Add the members of the family one after the other.
+  induction 𝓓, h𝓓 using Set.Finite.induction_on with
+  | empty => exact ⟨∅, ⟨finite_empty, by simp, by simp, pairwise_empty _⟩, by simp⟩
+  | @insert D 𝓓 _ _ ih =>
+    obtain ⟨𝓖, h𝓖, hp𝓖⟩ := ih fun D' hD' ↦ by
+      obtain ⟨𝓕, h𝓕, hg, hp⟩ := h D' (mem_insert_of_mem D hD')
+      exact ⟨𝓕, h𝓕, fun E hE ↦ hg E (mem_insert_of_mem D hE), hp⟩
+    obtain ⟨𝓕, h𝓕, hg𝓕, hp𝓕⟩ := h D (mem_insert D 𝓓)
+    -- The interior of a piece of `D` lies either inside or outside of every previous member.
+    obtain ⟨𝓗, h𝓗, h𝓗D⟩ := h𝓕.exists_isDiscSubdivision_union h𝓖 fun A hA ↦ by
+      rw [or_iff_not_imp_right, not_disjoint_iff]
+      rintro ⟨x, hxA, D', hD', hxD'⟩
+      refine subset_sUnion_of_subset 𝓓 D' ?_ hD'
+      exact (h𝓕.isTameDisc A hA).isConnected_interior.isPreconnected.subset_of_disjoint_frontier
+        (h𝓕.disjoint_interior_of_inter_subset hA (hg𝓕 D' (mem_insert_of_mem D hD')))
+        ⟨x, hxA, hxD'⟩
+    exact ⟨𝓗, (sUnion_insert D 𝓓).symm ▸ h𝓗D, fun A hA ↦ (h𝓗 hA).elim (hp𝓕 A) (hp𝓖 A)⟩
 
 end TauCeti

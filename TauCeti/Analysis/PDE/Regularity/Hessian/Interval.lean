@@ -12,8 +12,9 @@ import TauCeti.Analysis.Sobolev.Wkp.Interval
 /-!
 # The `W^{2,p}` Dirichlet problem on an interval
 
-Let `a < b`, `1 ≤ p < ∞`, and let `σ` be a measurable coefficient on `(a, b)` with `λ ≤ σ` almost
-everywhere for some `λ > 0`. This file proves that for every `f ∈ Lᵖ(a, b)` the Dirichlet problem
+Let `a b : ℝ`, `1 ≤ p < ∞`, and let `σ` be a measurable coefficient on `(a, b)` with `λ ≤ σ`
+almost everywhere for some `λ > 0`; when `b ≤ a` the interval is empty and the statements below are
+trivial. This file proves that for every `f ∈ Lᵖ(a, b)` the Dirichlet problem
 
 `-σ u'' = f` on `(a, b)`, `u ∈ W^{2,p}(a, b) ∩ W^{1,p}_0(a, b)`,
 
@@ -77,15 +78,15 @@ namespace PDE
 
 variable {a b : ℝ} {p : ENNReal} [Fact (1 ≤ p)]
 
-/-- **The global `W^{2,p}` estimate for the Dirichlet problem on an interval.** Let `a < b`,
-`1 ≤ p ≤ ∞` and `λ > 0`, and let `σ ≥ λ` almost everywhere on `(a, b)`. If
+/-- **The global `W^{2,p}` estimate for the Dirichlet problem on an interval.** Let `1 ≤ p ≤ ∞`
+and `λ > 0`, and let `σ ≥ λ` almost everywhere on `(a, b)`. If
 `u ∈ W^{2,p}(a, b)` has first-order part in `W^{1,p}_0(a, b)` and solves `-σ u'' = f` almost
 everywhere, with `f ∈ Lᵖ(a, b)` and `u''` the weak Hessian in the direction `1`, then
 
 `‖u‖_{W^{2,p}(a, b)} ≤ (1 + 2 (b - a) + 2 (b - a)²) / λ · ‖f‖_{Lᵖ(a, b)}`.
 
 No upper bound, continuity or measurability of `σ` is needed. -/
-theorem norm_le_of_neg_mul_iteratedGradient_eq_of_Ioo (hab : a < b) {σ : ℝ → ℝ} {lam : ℝ}
+theorem norm_le_of_neg_mul_iteratedGradient_eq_of_Ioo {σ : ℝ → ℝ} {lam : ℝ}
     (hlam : 0 < lam) (hσ : ∀ᵐ x ∂volume.restrict (Ioo a b), lam ≤ σ x)
     {u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p 2} {f : Lp ℝ p (volume.restrict (Ioo a b))}
     (hu0 : Wkp.firstOrder 1 u ∈ w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ p)
@@ -101,23 +102,21 @@ theorem norm_le_of_neg_mul_iteratedGradient_eq_of_Ioo (hab : a < b) {σ : ℝ �
       ContinuousLinearMap.toSpanSingletonLIE_symm_apply, ← hx, norm_neg, norm_mul,
       Real.norm_of_nonneg (hlam.trans_le hσx).le, ← mul_assoc]
     exact le_mul_of_one_le_left (norm_nonneg _) ((one_le_inv_mul₀ hlam).2 hσx)
-  have hlow := Wkp.norm_lowerOrder_le_of_mem_w1p0Submodule hab u hu0
-  -- `‖u‖² = ‖u‖_{W^{1,p}}² + ‖u''‖²`, so `‖u‖ ≤ ‖u‖_{W^{1,p}} + ‖u''‖`.
-  have hu2 := Wkp.norm_sq_eq_norm_lowerOrder_sq_add_norm_iteratedGradient_sq_succ 0 u
-  have hu1 : ‖u‖ ≤ ‖Wkp.lowerOrder 1 u‖ + ‖D‖ := by
-    nlinarith [norm_nonneg u, norm_nonneg (Wkp.lowerOrder 1 u), norm_nonneg D]
+  have hlow := Wkp.norm_lowerOrder_le_of_mem_w1p0Submodule u hu0
+  have hu1 : ‖u‖ ≤ ‖Wkp.lowerOrder 1 u‖ + ‖D‖ :=
+    Wkp.norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 u
   calc ‖u‖ ≤ (1 + 2 * (b - a) + 2 * (b - a) ^ 2) * ‖D‖ := by linarith
     _ ≤ (1 + 2 * (b - a) + 2 * (b - a) ^ 2) * (lam⁻¹ * ‖f‖) :=
         mul_le_mul_of_nonneg_left hD (by nlinarith)
     _ = (1 + 2 * (b - a) + 2 * (b - a) ^ 2) / lam * ‖f‖ := by ring
 
-/-- **The Dirichlet problem on an interval.** Let `a < b`, `1 ≤ p < ∞` and `λ > 0`, and let `σ`
+/-- **The Dirichlet problem on an interval.** Let `1 ≤ p < ∞` and `λ > 0`, and let `σ`
 be measurable on `(a, b)` with `σ ≥ λ` almost everywhere. For every `f ∈ Lᵖ(a, b)` there is
 exactly one `u ∈ W^{2,p}(a, b)` whose first-order part lies in `W^{1,p}_0(a, b)` and which solves
 `-σ u'' = f` almost everywhere on `(a, b)`, where `u''` is the weak Hessian in the direction `1`.
 It satisfies the bound of `TauCeti.PDE.norm_le_of_neg_mul_iteratedGradient_eq_of_Ioo`. -/
 theorem existsUnique_firstOrder_mem_w1p0Submodule_and_neg_mul_iteratedGradient_eq_of_Ioo
-    (hp : p ≠ ⊤) (hab : a < b) {σ : ℝ → ℝ}
+    (hp : p ≠ ⊤) {σ : ℝ → ℝ}
     (hσm : AEStronglyMeasurable σ (volume.restrict (Ioo a b))) {lam : ℝ} (hlam : 0 < lam)
     (hσ : ∀ᵐ x ∂volume.restrict (Ioo a b), lam ≤ σ x) (f : Lp ℝ p (volume.restrict (Ioo a b))) :
     ∃! u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ p 2,
@@ -131,7 +130,7 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_neg_mul_iteratedGradient_e
       Real.norm_of_nonneg hlam.le, div_eq_inv_mul]
     exact mul_le_mul_of_nonneg_right (inv_anti₀ hlam hx) (norm_nonneg _)
   obtain ⟨u, hu0, hug⟩ :=
-    Wkp.exists_firstOrder_mem_w1p0Submodule_and_iteratedGradient_ae_eq hp hab hgm
+    Wkp.exists_firstOrder_mem_w1p0Submodule_and_iteratedGradient_ae_eq hp hgm
   have hu : ∀ᵐ x ∂volume.restrict (Ioo a b), -(σ x * Wkp.iteratedGradient 1 u x 1) = f x := by
     filter_upwards [hug, hσ] with x hx hσx
     rw [hx]
@@ -148,7 +147,7 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_neg_mul_iteratedGradient_e
       Lp.coeFn_zero ℝ p (volume.restrict (Ioo a b)), hv, hu] with x hx hx0 hvx hux
     rw [hx, hx0, Pi.sub_apply, sub_apply, Pi.zero_apply]
     linear_combination hvx - hux
-  have h0 := norm_le_of_neg_mul_iteratedGradient_eq_of_Ioo hab hlam hσ hd0 hd
+  have h0 := norm_le_of_neg_mul_iteratedGradient_eq_of_Ioo hlam hσ hd0 hd
   rw [norm_zero, mul_zero] at h0
   exact sub_eq_zero.1 (norm_le_zero_iff.1 h0)
 

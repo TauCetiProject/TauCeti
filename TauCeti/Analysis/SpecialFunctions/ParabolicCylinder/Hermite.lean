@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
-public import TauCeti.Analysis.SpecialFunctions.Dawson
+public import TauCeti.Analysis.SpecialFunctions.Dawson.Basic
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Basic
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 import Mathlib.RingTheory.Polynomial.Tower

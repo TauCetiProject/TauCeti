@@ -24,7 +24,10 @@ of the binomial random graph.
 
 * `SimpleGraph.maxComponentSize_le_iff`, `SimpleGraph.lt_maxComponentSize_iff`: comparing the
   largest component size with a number means comparing the component sizes of the vertices with it.
+* `SimpleGraph.le_maxComponentSize_iff`: for positive `t`, the largest component has at least `t`
+  vertices exactly when some component does.
 * `SimpleGraph.exists_componentSize_eq_maxComponentSize`: some vertex lies in a largest component.
+* `SimpleGraph.maxComponentSize_mono`: adding edges can only enlarge the largest component.
 * `SimpleGraph.maxComponentSize_pos_iff`, `SimpleGraph.maxComponentSize_le_card`: the largest
   component size lies between `1` and the number of vertices when there is a vertex.
 -/
@@ -59,6 +62,18 @@ theorem maxComponentSize_le_iff {t : ℕ} :
 theorem lt_maxComponentSize_iff {t : ℕ} :
     t < G.maxComponentSize ↔ ∃ v, t < G.componentSize v := by
   simp [maxComponentSize, Finset.lt_sup_iff]
+
+/-- For positive `t`, the largest component has at least `t` vertices exactly when some component
+does. -/
+theorem le_maxComponentSize_iff {t : ℕ} (ht : 0 < t) :
+    t ≤ G.maxComponentSize ↔ ∃ v, t ≤ G.componentSize v := by
+  simp [maxComponentSize, Finset.le_sup_iff ht]
+
+/-- Adding edges can only enlarge the largest component. -/
+theorem maxComponentSize_mono {H : SimpleGraph V} (h : G ≤ H) :
+    G.maxComponentSize ≤ H.maxComponentSize :=
+  maxComponentSize_le_iff.2 fun v ↦
+    (componentSize_mono h v).trans (H.componentSize_le_maxComponentSize v)
 
 variable (G)
 
