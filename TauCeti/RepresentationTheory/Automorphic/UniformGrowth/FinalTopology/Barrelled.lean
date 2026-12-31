@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.FinalTopolo
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.LocallyConvex.Barrelled
-import TauCeti.Analysis.LocallyConvex.Separation
 import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Frechet
 import TauCeti.RepresentationTheory.Smooth.Basic
 
@@ -92,8 +91,6 @@ theorem continuous_contRepresentation_one_mk [FiniteDimensional ℝ E] [I.Bounda
     [WeaklyLocallyCompactSpace D] :
     Continuous fun p : D × UniformModerateGrowth I H Γ ↦
       contRepresentation I H Γ (1, p.1) p.2 :=
-  have : LocallyConvexSpace ℂ (UniformModerateGrowth I H Γ) :=
-    locallyConvexSpace_RCLike_iff.2 inferInstance
   ContinuousLinearMap.continuous_uncurry_of_barrelledSpace
     (T := fun t : D ↦ contRepresentation I H Γ (1, t))
     fun f ↦ (isLocallyConstant_contRepresentation_one_mk f).continuous

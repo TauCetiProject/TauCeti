@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Analysis.LocallyConvex.FinalTopology
 public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Operations
+import TauCeti.Analysis.LocallyConvex.Separation
 
 /-!
 # The topology of the space of functions of uniform moderate growth
@@ -155,6 +156,11 @@ instance instLocallyConvexSpace : LocallyConvexSpace ℝ (UniformModerateGrowth 
   inferInstanceAs
     (@LocallyConvexSpace ℝ _ _ _ _ _ (finalLocallyConvexTopology (stageFamily I H Γ)))
 
+open scoped ComplexOrder in
+/-- The topology is locally convex over `ℂ`, the form used with complex barrelledness. -/
+instance instLocallyConvexSpaceComplex : LocallyConvexSpace ℂ (UniformModerateGrowth I H Γ) :=
+  locallyConvexSpace_RCLike_iff.2 inferInstance
+
 /-- The functions of uniform moderate growth form a complex topological vector space. -/
 instance instContinuousSMul : ContinuousSMul ℂ (UniformModerateGrowth I H Γ) :=
   FinalLocallyConvexTopology.continuousSMul (stageFamily I H Γ) fun i c f ↦
@@ -242,8 +248,8 @@ theorem topology_eq_of_natCast :
     have ⟨n, hn⟩ := exists_nat_ge N₀
     ⟨(J₀, n), le_rfl, (isBigO_refl _ _).rpow_right_of_le (.of_forall H.one_le) hn⟩
 
-/-- For a bounded height, for instance if `G × D` is compact, growth is no condition: the stages of
-exponent `0` define the topology. -/
+/-- For a bounded height, for instance if `G × D` is compact, the exponent plays no role: the stages
+of exponent `0` define the topology. -/
 theorem topology_eq_of_bddAbove (hH : BddAbove (Set.range H)) :
     finalLocallyConvexTopology (fun J : OpenSubgroup D ↦ stageFamily I H Γ (J, 0)) =
       (instTopologicalSpace : TopologicalSpace (UniformModerateGrowth I H Γ)) := by
