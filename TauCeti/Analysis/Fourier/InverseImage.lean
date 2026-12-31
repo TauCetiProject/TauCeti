@@ -48,8 +48,8 @@ functions in `Lᵖ ∩ 𝓕⁻¹(L¹)` are approximated by test functions
   integrable. By `MeasureTheory.Integrable.exists_fourierInvL1_coe_eq_iff`, an integrable function
   belongs to the space exactly when it is continuous and has an integrable Fourier transform.
 * `ContinuousLinearMap.convolutionFourierInvL1`: convolution with `L¹` functions through a bounded
-  bilinear map `B`, as a continuous bilinear map. The datum of `u ⋆[B] f` is
-  `ξ ↦ B (𝓕 u ξ) (datum f ξ)`.
+  bilinear map `B : F → E → G`, as a continuous bilinear map. The datum of `u ⋆[B] f` is
+  `ξ ↦ 𝓕 (B ∘ u) ξ (datum f ξ)`, which is `ξ ↦ B (𝓕 u ξ) (datum f ξ)` when `F` is complete.
 * `TauCeti.FourierInvL1.dense_contDiff_hasCompactSupport`,
   `TauCeti.FourierInvL1.dense_fourierInv_contDiff_hasCompactSupport`: smooth compactly supported
   functions, and functions with a smooth compactly supported datum, are dense.
@@ -276,56 +276,77 @@ variable [CompleteSpace G]
 
 /-- **Convolution on `𝓕⁻(L¹)`.** For a bounded bilinear map `B`, the convolution `u ⋆[B] f` of
 `u ∈ L¹(V; F)` with `f ∈ 𝓕⁻(L¹(V; E))` belongs to `𝓕⁻(L¹(V; G))`
-(`ContinuousLinearMap.coe_convolutionFourierInvL1`), and its datum is `ξ ↦ B (𝓕 u ξ) (datum f ξ)`
+(`ContinuousLinearMap.coe_convolutionFourierInvL1`). Its datum is `ξ ↦ 𝓕 (B ∘ u) ξ (datum f ξ)`
+(`ContinuousLinearMap.datum_convolutionFourierInvL1_ae_eq_fourier_comp`), where the Fourier integral
+of `B ∘ u` is taken in the Banach space `E →L[ℂ] G`, so that `F` need not be complete. For complete
+`F` the datum is `ξ ↦ B (𝓕 u ξ) (datum f ξ)`
 (`ContinuousLinearMap.datum_convolutionFourierInvL1_ae_eq`). -/
 def _root_.ContinuousLinearMap.convolutionFourierInvL1 (B : F →L[ℂ] E →L[ℂ] G) :
     Lp F 1 (volume : Measure V) →L[ℂ] FourierInvL1 V E →L[ℂ] FourierInvL1 V G :=
   (compL ℂ _ _ _ (datumₗᵢ V G).symm.toContinuousLinearEquiv.toContinuousLinearMap) ∘L
-    (B.holderL volume ∞ 1 1).bilinearComp
-      (BoundedContinuousFunction.toLpTop volume ℂ ∘L Real.Lp.fourierTransformCLM V F)
+    ((ContinuousLinearMap.id ℂ (E →L[ℂ] G)).holderL volume ∞ 1 1).bilinearComp
+      (BoundedContinuousFunction.toLpTop volume ℂ ∘L Real.Lp.fourierTransformCLM V (E →L[ℂ] G) ∘L
+        B.compLpL 1 volume)
       (datumₗᵢ V E).toContinuousLinearEquiv.toContinuousLinearMap
 
 private theorem datum_convolution (B : F →L[ℂ] E →L[ℂ] G) (u : Lp F 1 (volume : Measure V))
     (f : FourierInvL1 V E) :
-    datum (B.convolutionFourierInvL1 u f) = B.holder 1
-      (BoundedContinuousFunction.toLpTop volume ℂ (Real.Lp.fourierTransformCLM V F u))
+    datum (B.convolutionFourierInvL1 u f) = (ContinuousLinearMap.id ℂ (E →L[ℂ] G)).holder 1
+      (BoundedContinuousFunction.toLpTop volume ℂ
+        (Real.Lp.fourierTransformCLM V (E →L[ℂ] G) (B.compLp u)))
       (datum f) :=
   datum.apply_symm_apply _
 
-/-- The datum of `B.convolutionFourierInvL1 u f` pairs `𝓕 u` with the datum of `f`. -/
-theorem _root_.ContinuousLinearMap.datum_convolutionFourierInvL1_ae_eq (B : F →L[ℂ] E →L[ℂ] G)
-    (u : Lp F 1 (volume : Measure V)) (f : FourierInvL1 V E) :
-    datum (B.convolutionFourierInvL1 u f) =ᵐ[volume] fun ξ ↦ B (𝓕 (u : V → F) ξ) (datum f ξ) := by
+/-- The datum of `B.convolutionFourierInvL1 u f` applies the Fourier integral of the operator-valued
+function `B ∘ u` to the datum of `f`. -/
+theorem _root_.ContinuousLinearMap.datum_convolutionFourierInvL1_ae_eq_fourier_comp
+    (B : F →L[ℂ] E →L[ℂ] G) (u : Lp F 1 (volume : Measure V)) (f : FourierInvL1 V E) :
+    datum (B.convolutionFourierInvL1 u f) =ᵐ[volume]
+      fun ξ ↦ 𝓕 (fun x ↦ B (u x)) ξ (datum f ξ) := by
   rw [datum_convolution]
-  filter_upwards [B.coeFn_holder (r := 1)
-      (BoundedContinuousFunction.toLpTop volume ℂ (Real.Lp.fourierTransformCLM V F u)) (datum f),
-    BoundedContinuousFunction.coeFn_toLpTop volume (𝕜 := ℂ) (Real.Lp.fourierTransformCLM V F u)]
-    with ξ hξ hξ'
-  rw [hξ, hξ', Real.Lp.fourierTransformCLM_apply, Real.Lp.fourierTransform_apply]
+  filter_upwards [(ContinuousLinearMap.id ℂ (E →L[ℂ] G)).coeFn_holder (r := 1)
+      (BoundedContinuousFunction.toLpTop volume ℂ
+        (Real.Lp.fourierTransformCLM V (E →L[ℂ] G) (B.compLp u))) (datum f),
+    BoundedContinuousFunction.coeFn_toLpTop volume (𝕜 := ℂ)
+      (Real.Lp.fourierTransformCLM V (E →L[ℂ] G) (B.compLp u))] with ξ hξ hξ'
+  rw [hξ, hξ', Real.Lp.fourierTransformCLM_apply, Real.Lp.fourierTransform_apply,
+    Real.fourier_congr_ae (B.coeFn_compLp' u), ContinuousLinearMap.id_apply]
+
+/-- For complete `F`, the datum of `B.convolutionFourierInvL1 u f` pairs `𝓕 u` with the datum of
+`f`. -/
+theorem _root_.ContinuousLinearMap.datum_convolutionFourierInvL1_ae_eq [CompleteSpace F]
+    (B : F →L[ℂ] E →L[ℂ] G) (u : Lp F 1 (volume : Measure V)) (f : FourierInvL1 V E) :
+    datum (B.convolutionFourierInvL1 u f) =ᵐ[volume] fun ξ ↦ B (𝓕 (u : V → F) ξ) (datum f ξ) := by
+  simpa only [B.fourier_comp (L1.integrable_coeFn u)] using
+    B.datum_convolutionFourierInvL1_ae_eq_fourier_comp u f
 
 /-- `B.convolutionFourierInvL1 u f` is the convolution `u ⋆[B] f`. -/
 @[simp]
-theorem _root_.ContinuousLinearMap.coe_convolutionFourierInvL1 [CompleteSpace F]
-    (B : F →L[ℂ] E →L[ℂ] G) (u : Lp F 1 (volume : Measure V))
-    (f : FourierInvL1 V E) : ⇑(B.convolutionFourierInvL1 u f) = (u : V → F) ⋆[B] (f : V → E) := by
+theorem _root_.ContinuousLinearMap.coe_convolutionFourierInvL1 (B : F →L[ℂ] E →L[ℂ] G)
+    (u : Lp F 1 (volume : Measure V)) (f : FourierInvL1 V E) :
+    ⇑(B.convolutionFourierInvL1 u f) = (u : V → F) ⋆[B] (f : V → E) := by
   ext x
+  -- `u ⋆[B] f` is the convolution of `B ∘ u` with `f` through the evaluation pairing.
+  change _ = ((fun y ↦ B (u y)) ⋆[ContinuousLinearMap.id ℂ (E →L[ℂ] G)] (f : V → E)) x
   rw [← fourierInv_datum (B.convolutionFourierInvL1 u f), ← fourierInv_datum f,
-    Real.convolution_fourierInv_eq B (L1.integrable_coeFn u) (L1.integrable_coeFn _)]
-  exact Real.fourierInv_congr_ae (B.datum_convolutionFourierInvL1_ae_eq u f) x
+    Real.convolution_fourierInv_eq _ (B.integrable_comp (L1.integrable_coeFn u))
+      (L1.integrable_coeFn _)]
+  exact Real.fourierInv_congr_ae (B.datum_convolutionFourierInvL1_ae_eq_fourier_comp u f) x
 
 /-- Convolution is bounded: `‖u ⋆[B] f‖ ≤ ‖B‖ ‖u‖₁ ‖f‖`. -/
 theorem _root_.ContinuousLinearMap.norm_convolutionFourierInvL1_apply_le (B : F →L[ℂ] E →L[ℂ] G)
     (u : Lp F 1 (volume : Measure V)) (f : FourierInvL1 V E) :
     ‖B.convolutionFourierInvL1 u f‖ ≤ ‖B‖ * ‖u‖ * ‖f‖ := by
-  have hu : ‖BoundedContinuousFunction.toLpTop volume ℂ (Real.Lp.fourierTransformCLM V F u)‖
-      ≤ ‖u‖ := by
+  have hu : ‖BoundedContinuousFunction.toLpTop volume ℂ
+      (Real.Lp.fourierTransformCLM V (E →L[ℂ] G) (B.compLp u))‖ ≤ ‖B‖ * ‖u‖ := by
     refine (BoundedContinuousFunction.norm_toLpTop_le volume _).trans
-      ((BoundedContinuousFunction.norm_le (norm_nonneg u)).2 fun ξ ↦ ?_)
+      (((BoundedContinuousFunction.norm_le (norm_nonneg _)).2 fun ξ ↦ ?_).trans
+        (B.norm_compLp_le u))
     rw [L1.norm_eq_integral_norm]
     exact Real.norm_fourier_le_integral_norm _ _
   rw [← norm_datum, datum_convolution, ← norm_datum f]
-  refine (B.norm_holder_apply_apply_le _ _).trans ?_
-  gcongr
+  refine (norm_holder_apply_apply_le _ _ _).trans ?_
+  grw [norm_id_le, one_mul, hu]
 
 end Convolution
 
