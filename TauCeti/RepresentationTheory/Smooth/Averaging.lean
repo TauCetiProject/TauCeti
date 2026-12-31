@@ -48,6 +48,8 @@ Bernstein's notes onto `V^U`.
   `e_K (σ k v) = e_K v` and `σ k (e_K v) = e_K v`, also as identities of linear maps
   (`Representation.smoothAverage_comp`, `Representation.comp_smoothAverage`).
 * `Representation.ker_smoothAverage`: the kernel of `e_K` is the span of the vectors `σ k x - x`.
+* `Representation.mk_smoothAverage`: averaging over a compact subgroup `U ≤ N` does not change the
+  class of a vector in the coinvariants of `N`.
 * `Representation.relNorm_apply_eq_zero_of_mem_coinvariantsKer`: so a vector of that span fixed by
   an open subgroup `H` has zero relative norm over `H`.
 * `Representation.IntertwiningMap.map_smoothAverage`: `e_K` commutes with intertwining maps, in
@@ -427,6 +429,16 @@ theorem map_apply_smoothAverage_of_factor {G W' : Type*} [Group G] [TopologicalS
         = φ (ρ (t * c.val) v) := by simp [map_mul]
     _ = φ (ρ (t * a * t⁻¹) (ρ t v)) := by simp [hmul, map_mul, hb]
     _ = (φ ∘ₗ ρ t) v := hφ _ ha (ρ t v)
+
+/-- Averaging over a compact subgroup `U` of `N` does not change the class of a vector in the
+coinvariants of `N`. -/
+theorem mk_smoothAverage {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+    (ρ : Representation A G V) [IsSmooth ρ] {U N : Subgroup G} [CompactSpace U]
+    (hU : TauCeti.HasUnitProOrder A U) (hUN : U ≤ N) (v : V) :
+    Coinvariants.mk (ρ.comp N.subtype) (smoothAverage (ρ.comp U.subtype) hU v) =
+      Coinvariants.mk (ρ.comp N.subtype) v :=
+  (Coinvariants.mk_eq_iff _).2 <| coinvariantsKer_comp_le (ρ.comp N.subtype)
+    (Subgroup.inclusion hUN) (smoothAverage_apply_sub_mem_ker (ρ.comp U.subtype) hU v)
 
 /-- If `g` normalizes `C`, then the averaging projector `e_C` commutes with `ρ g`. -/
 theorem smoothAverage_apply_comm_of_mem_normalizer {G : Type*} [Group G] [TopologicalSpace G]

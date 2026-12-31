@@ -9,28 +9,29 @@ public import TauCeti.Topology.Algebra.Group.BigCell
 public import TauCeti.Topology.Algebra.Group.Conjugacy
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Field
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 
 /-!
 # The Weyl element and the open big cell of `GL₂`
 
-Let `F` be a topological field, `B` the subgroup of upper triangular matrices of `GL₂(F)`, `N` the
-subgroup of upper unitriangular matrices and `w` the Weyl element. The complement of `B` is the open
-big cell `B w N`, and multiplication `B × N → B w N` is a homeomorphism. Its inverse reads off
-`n = !![1, d / c; 0, 1]` from the second row `(c, d)` of a matrix. The Weyl element normalizes the
-group of diagonal matrices, on which its conjugation exchanges the two entries.
+Let `F` be a topological field whose points are closed, `B` the subgroup of upper triangular
+matrices of `GL₂(F)`, `N` the subgroup of upper unitriangular matrices and `w` the Weyl element. The
+complement of `B` is the open big cell `B w N`, and multiplication `B × N → B w N` is a
+homeomorphism, the topological version of the bijection `TauCeti.gl2BigCellEquiv`.
+
+Over a topological ring, the Weyl element normalizes the group of diagonal matrices, on which its
+conjugation exchanges the two entries.
 
 ## Main definitions
 
-* `TauCeti.gl2WeylConj F`: conjugation by the Weyl element on the diagonal matrices.
+* `TauCeti.gl2WeylConj R`: conjugation by the Weyl element on the diagonal matrices.
 
 ## Main results
 
 * `TauCeti.isBigCell_gl2WeylElement`: the open big cell of `GL₂(F)`.
+* `TauCeti.gl2WeylConj_gl2WeylConj`: conjugation by the Weyl element is an involution.
 -/
 
 public section
@@ -41,124 +42,88 @@ namespace TauCeti
 
 section BigCell
 
-variable {F : Type*} [Field F]
+variable {F : Type*} [Field F] [TopologicalSpace F] [IsTopologicalDivisionRing F] [T1Space F]
 
-private theorem mem_unitriangularSubgroup_id_iff {g : GL (Fin 2) F} :
-    g ∈ unitriangularSubgroup (id : Fin 2 → Fin 2) F ↔ g 1 0 = 0 ∧ g 0 0 = 1 ∧ g 1 1 = 1 := by
-  rw [mem_unitriangularSubgroup, blockUnitriangular_iff]
-  simp [BlockTriangular, Fin.forall_fin_two]
-
-/-- The factor `n = !![1, d / c; 0, 1]` of a matrix in the big cell `B w N` with second row
-`(c, d)`. -/
-private def unipotentPart (g : GL (Fin 2) F) : unitriangularSubgroup (id : Fin 2 → Fin 2) F :=
-  ⟨GeneralLinearGroup.upperRightHom (g 1 1 / g 1 0),
-    mem_unitriangularSubgroup_id_iff.2 (by simp)⟩
-
-private theorem mul_weyl_mul_apply_one_zero (p : blockTriangularGroup F (id : Fin 2 → Fin 2))
-    (n : unitriangularSubgroup (id : Fin 2 → Fin 2) F) :
-    (p * GL2WeylElement F * n : GL (Fin 2) F) 1 0 = (p : GL (Fin 2) F) 1 1 := by
-  simp [Matrix.mul_apply, Fin.sum_univ_two,
-    blockTriangular_id_iff.1 (mem_blockTriangularGroup_iff.1 p.property),
-    mem_unitriangularSubgroup_id_iff.1 n.property]
-
-private theorem unipotentPart_mul_weyl_mul (p : blockTriangularGroup F (id : Fin 2 → Fin 2))
-    (n : unitriangularSubgroup (id : Fin 2 → Fin 2) F) :
-    unipotentPart (p * GL2WeylElement F * n : GL (Fin 2) F) = n := by
-  have hp := blockTriangular_id_iff.1 (mem_blockTriangularGroup_iff.1 p.property)
-  have hn := mem_unitriangularSubgroup_id_iff.1 n.property
-  have hp₁ := apply_self_ne_zero_of_mem_blockTriangularGroup F p.property Function.injective_id 1
-  have h : (p * GL2WeylElement F * n : GL (Fin 2) F) 1 1 =
-      (p : GL (Fin 2) F) 1 1 * (n : GL (Fin 2) F) 0 1 := by
-    simp [Matrix.mul_apply, Fin.sum_univ_two, hp, hn]
-  refine Subtype.ext (Units.ext ?_)
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [unipotentPart, mul_weyl_mul_apply_one_zero, h, hp₁, hn,
-      -Units.val_mul]
-
-private theorem mul_inv_weyl_mul_unipotentPart_mem {g : GL (Fin 2) F} (hg : g 1 0 ≠ 0) :
-    g * (GL2WeylElement F * unipotentPart g)⁻¹ ∈
-      blockTriangularGroup F (id : Fin 2 → Fin 2) := by
-  have hi : (GL2WeylElement F * unipotentPart g : GL (Fin 2) F)⁻¹ =
-      GeneralLinearGroup.upperRightHom (-(g 1 1 / g 1 0)) * GL2WeylElement F := by
-    rw [_root_.mul_inv_rev, gl2WeylElement_inv, AddChar.map_neg_eq_inv, unipotentPart]
-  rw [hi, mem_blockTriangularGroup_iff, blockTriangular_id_iff]
-  simp [Matrix.mul_apply, Fin.sum_univ_two, mul_div_cancel₀ _ hg]
-
-variable [TopologicalSpace F] [IsTopologicalDivisionRing F] [T1Space F]
-
-/-- **The open big cell of `GL₂`** over a topological field: the complement of the subgroup `B` of
-upper triangular matrices is `B w N`, for the Weyl element `w` and the subgroup `N` of upper
-unitriangular matrices, and `(b, n) ↦ b * w * n` is an open embedding. -/
+/-- **The open big cell of `GL₂`** over a topological field whose points are closed: the complement
+of the subgroup `B` of upper triangular matrices is `B w N`, for the Weyl element `w` and the
+subgroup `N` of upper unitriangular matrices, and `(b, n) ↦ b * w * n` is an open embedding. -/
 theorem isBigCell_gl2WeylElement :
     (blockTriangularGroup F (id : Fin 2 → Fin 2)).IsBigCell
       (unitriangularSubgroup (id : Fin 2 → Fin 2) F) (GL2WeylElement F) := by
-  set P := blockTriangularGroup F (id : Fin 2 → Fin 2)
-  set N := unitriangularSubgroup (id : Fin 2 → Fin 2) F
-  set w := GL2WeylElement F
   have hcont (i j : Fin 2) : Continuous fun g : GL (Fin 2) F ↦ g i j :=
     Units.continuous_val.matrix_elem i j
-  have hc : Continuous fun g : {g : GL (Fin 2) F | g 1 0 ≠ 0} ↦ unipotentPart g.val :=
-    (GeneralLinearGroup.continuous_upperRightHom.comp <|
-      ((hcont 1 1).comp continuous_subtypeVal).div₀ ((hcont 1 0).comp continuous_subtypeVal)
-        Subtype.property).subtype_mk _
-  -- The inverse of `(p, n) ↦ p * w * n` on the big cell.
-  let e : P × N ≃ₜ {g : GL (Fin 2) F | g 1 0 ≠ 0} :=
-    { toFun x := ⟨x.1 * w * x.2,
-        (mul_weyl_mul_apply_one_zero x.1 x.2).trans_ne
-          (apply_self_ne_zero_of_mem_blockTriangularGroup F x.1.property Function.injective_id 1)⟩
-      invFun g := (⟨g * (w * unipotentPart g.val)⁻¹,
-        mul_inv_weyl_mul_unipotentPart_mem g.property⟩, unipotentPart g.val)
-      left_inv x := Prod.ext (Subtype.ext <| by
-        rw [Subgroup.coe_mk, unipotentPart_mul_weyl_mul, mul_inv_eq_iff_eq_mul, ← mul_assoc])
-          (unipotentPart_mul_weyl_mul x.1 x.2)
-      right_inv g := Subtype.ext <| by simp [mul_assoc]
-      continuous_toFun := by fun_prop
-      continuous_invFun := (Continuous.subtype_mk (continuous_subtypeVal.mul
-        (continuous_const.mul (continuous_subtypeVal.comp hc)).inv) _).prodMk hc }
-  refine ⟨unitriangularSubgroup_le_blockTriangularGroup _,
-    (isOpen_ne.preimage (hcont 1 0)).isOpenEmbedding_subtypeVal.comp e.isOpenEmbedding, ?_⟩
-  refine (e.surjective.range_comp Subtype.val).trans (Subtype.range_val.trans ?_)
-  exact Set.ext fun _ ↦ (mem_blockTriangularGroup_iff.trans blockTriangular_id_iff).not.symm
+  have hc : Continuous fun g : {g : GL (Fin 2) F // IsUnit (g 1 0)} ↦
+      (((gl2BigCellEquiv F).symm g).2 : GL (Fin 2) F) := by
+    simp only [coe_gl2BigCellEquiv_symm_apply_snd, Ring.inverse_eq_inv']
+    exact GeneralLinearGroup.continuous_upperRightHom.comp <|
+      (((hcont 1 0).comp continuous_subtypeVal).inv₀ fun g ↦ g.property.ne_zero).mul
+        ((hcont 1 1).comp continuous_subtypeVal)
+  let e : blockTriangularGroup F (id : Fin 2 → Fin 2) ×
+      unitriangularSubgroup (id : Fin 2 → Fin 2) F ≃ₜ {g : GL (Fin 2) F // IsUnit (g 1 0)} :=
+    { gl2BigCellEquiv F with
+      continuous_toFun := continuous_induced_rng.2 <|
+        (by fun_prop : Continuous fun x : blockTriangularGroup F (id : Fin 2 → Fin 2) ×
+          unitriangularSubgroup (id : Fin 2 → Fin 2) F ↦
+            (x.1 : GL (Fin 2) F) * GL2WeylElement F * x.2).congr fun x ↦
+              (coe_gl2BigCellEquiv_apply x).symm
+      continuous_invFun := .prodMk
+        (continuous_induced_rng.2 <| (continuous_subtypeVal.mul (continuous_const.mul hc).inv).congr
+          fun g ↦ (coe_gl2BigCellEquiv_symm_apply_fst g).symm)
+        (continuous_induced_rng.2 hc) }
+  have ho : IsOpen {g : GL (Fin 2) F | IsUnit (g 1 0)} := by
+    simp only [isUnit_iff_ne_zero]
+    exact isOpen_ne.preimage (hcont 1 0)
+  have he : (fun x : blockTriangularGroup F (id : Fin 2 → Fin 2) ×
+      unitriangularSubgroup (id : Fin 2 → Fin 2) F ↦
+        (x.1 : GL (Fin 2) F) * GL2WeylElement F * x.2) = fun x ↦ (e x : GL (Fin 2) F) :=
+    funext fun x ↦ (coe_gl2BigCellEquiv_apply x).symm
+  refine ⟨he ▸ ho.isOpenEmbedding_subtypeVal.comp e.isOpenEmbedding, ?_⟩
+  rw [he]
+  refine (e.surjective.range_comp Subtype.val).trans (Set.ext fun g ↦ ?_)
+  rw [Subtype.range_coe_subtype, Set.mem_ofPred_eq, isUnit_iff_ne_zero, Set.mem_compl_iff,
+    SetLike.mem_coe, mem_blockTriangularGroup_iff, blockTriangular_id_iff]
 
 end BigCell
 
 section WeylConj
 
-variable (F : Type*) [Field F]
-
-/-- The Weyl element of `GL₂` normalizes the diagonal matrices. -/
-theorem gl2WeylElement_mem_normalizer_leviSubgroup : GL2WeylElement F ∈
-    Subgroup.normalizer (leviSubgroup (id : Fin 2 → Fin 2) F : Set (GL (Fin 2) F)) := by
-  rw [leviSubgroup_eq_diagonalTorus_of_injective Function.injective_id]
-  exact gl2WeylElement_mem_normalizer_diagonalTorus F
-
-variable [TopologicalSpace F] [IsTopologicalRing F]
+variable (R : Type*) [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
 
 /-- **Conjugation by the Weyl element** on the diagonal matrices of `GL₂`, `t ↦ w t w⁻¹`. It
 exchanges the two diagonal entries. -/
 noncomputable def gl2WeylConj :
-    leviSubgroup (id : Fin 2 → Fin 2) F →ₜ* leviSubgroup (id : Fin 2 → Fin 2) F :=
-  ((leviSubgroup (id : Fin 2 → Fin 2) F).normalizerConj
-    ⟨GL2WeylElement F, gl2WeylElement_mem_normalizer_leviSubgroup F⟩).toContinuousMonoidHom
+    leviSubgroup (id : Fin 2 → Fin 2) R →ₜ* leviSubgroup (id : Fin 2 → Fin 2) R :=
+  ((leviSubgroup (id : Fin 2 → Fin 2) R).normalizerConj
+    ⟨GL2WeylElement R, gl2WeylElement_mem_normalizer_leviSubgroup R⟩).toContinuousMonoidHom
 
-variable {F}
+variable {R}
 
-/-- The matrix of `gl2WeylConj F t` is `w * t * w⁻¹`. -/
-theorem coe_gl2WeylConj_apply (t : leviSubgroup (id : Fin 2 → Fin 2) F) :
-    (gl2WeylConj F t : GL (Fin 2) F) = GL2WeylElement F * t * (GL2WeylElement F)⁻¹ :=
+/-- The matrix of `gl2WeylConj R t` is `w * t * w⁻¹`. -/
+theorem coe_gl2WeylConj_apply (t : leviSubgroup (id : Fin 2 → Fin 2) R) :
+    (gl2WeylConj R t : GL (Fin 2) R) = GL2WeylElement R * t * (GL2WeylElement R)⁻¹ :=
   Subgroup.coe_normalizerConj_apply _ _ t
+
+/-- Moving a diagonal matrix past the Weyl element replaces it by its conjugate. -/
+theorem gl2WeylElement_mul_eq_gl2WeylConj_mul (t : leviSubgroup (id : Fin 2 → Fin 2) R) :
+    GL2WeylElement R * (t : GL (Fin 2) R) = gl2WeylConj R t * GL2WeylElement R := by
+  rw [coe_gl2WeylConj_apply, inv_mul_cancel_right]
+
+/-- Conjugation by the Weyl element is an involution. -/
+@[simp]
+theorem gl2WeylConj_gl2WeylConj (t : leviSubgroup (id : Fin 2 → Fin 2) R) :
+    gl2WeylConj R (gl2WeylConj R t) = t :=
+  Subtype.ext <| by simp [coe_gl2WeylConj_apply, ← mul_assoc, mul_assoc _ (GL2WeylElement R)]
 
 /-- The first diagonal entry of `w t w⁻¹` is the second one of `t`. -/
 @[simp]
-theorem gl2WeylConj_apply_zero_zero (t : leviSubgroup (id : Fin 2 → Fin 2) F) :
-    (gl2WeylConj F t : GL (Fin 2) F) 0 0 = (t : GL (Fin 2) F) 1 1 := by
+theorem gl2WeylConj_apply_zero_zero (t : leviSubgroup (id : Fin 2 → Fin 2) R) :
+    (gl2WeylConj R t : GL (Fin 2) R) 0 0 = (t : GL (Fin 2) R) 1 1 := by
   simp [coe_gl2WeylConj_apply, Matrix.mul_apply, Fin.sum_univ_two, Matrix.vecMul, vecHead, vecTail]
 
 /-- The second diagonal entry of `w t w⁻¹` is the first one of `t`. -/
 @[simp]
-theorem gl2WeylConj_apply_one_one (t : leviSubgroup (id : Fin 2 → Fin 2) F) :
-    (gl2WeylConj F t : GL (Fin 2) F) 1 1 = (t : GL (Fin 2) F) 0 0 := by
+theorem gl2WeylConj_apply_one_one (t : leviSubgroup (id : Fin 2 → Fin 2) R) :
+    (gl2WeylConj R t : GL (Fin 2) R) 1 1 = (t : GL (Fin 2) R) 0 0 := by
   simp [coe_gl2WeylConj_apply, Matrix.mul_apply, Fin.sum_univ_two, Matrix.vecMul, vecHead, vecTail]
 
 end WeylConj

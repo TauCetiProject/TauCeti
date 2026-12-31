@@ -47,6 +47,8 @@ standard subgroups of `GL n R` cut out by entry conditions.
   homomorphism, a matrix is block upper unitriangular exactly when its image is.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
+* `TauCeti.mem_unitriangularSubgroup_fin_two_iff`: the entries of the block upper unitriangular
+  matrices in `GL₂`.
 * `TauCeti.conj_mem_unitriangularSubgroup`,
   `TauCeti.blockTriangularGroup_le_normalizer_unitriangularSubgroup`: block upper triangular
   matrices normalize the block upper unitriangular subgroup.
@@ -76,6 +78,8 @@ standard subgroups of `GL n R` cut out by entry conditions.
   stays block triangular for any ranking `b'` whose strict inequalities between indices with the
   same label are strict inequalities of `b`.
 * `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
+* `TauCeti.leviSubgroup_eq_diagonalTorus_of_injective`: the Levi subgroup is the diagonal torus if
+  the labelling is injective.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
 * `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`: `g ∈ GL n R` maps the vectors with coordinates
@@ -164,6 +168,13 @@ def unitriangularSubgroup (R : Type*) [CommRing R] : Subgroup (GL n R) where
 
 @[simp] theorem mem_unitriangularSubgroup {g : GL n R} :
     g ∈ unitriangularSubgroup lev R ↔ (g : Matrix n n R).BlockUnitriangular lev := .rfl
+
+/-- A matrix in `GL₂` is upper unitriangular exactly if its lower left entry is `0` and its diagonal
+entries are `1`. -/
+theorem mem_unitriangularSubgroup_fin_two_iff {g : GL (Fin 2) R} :
+    g ∈ unitriangularSubgroup (id : Fin 2 → Fin 2) R ↔ g 1 0 = 0 ∧ g 0 0 = 1 ∧ g 1 1 = 1 := by
+  rw [mem_unitriangularSubgroup, blockUnitriangular_iff]
+  simp [BlockTriangular, Fin.forall_fin_two]
 
 theorem unitriangularSubgroup_le_blockTriangularGroup :
     unitriangularSubgroup lev R ≤ blockTriangularGroup R lev :=
@@ -405,6 +416,11 @@ theorem leviSubgroup_comp_of_injective {β : Type*} {e : α → β} (he : Functi
     (R : Type*) [CommRing R] : leviSubgroup (e ∘ τ) R = leviSubgroup τ R := by
   ext g
   simp [he.ne_iff]
+
+/-- If the labelling of `Fin n` is injective, then the Levi subgroup is the diagonal torus. -/
+theorem leviSubgroup_eq_diagonalTorus_of_injective {n : ℕ} {τ : Fin n → α}
+    (hτ : Function.Injective τ) (R : Type*) [CommRing R] : leviSubgroup τ R = diagonalTorus R n :=
+  Subgroup.ext fun g ↦ by simp [IsDiag, Pairwise, hτ.ne_iff]
 
 /-- The Levi subgroup for the labels in the opposite order is the same. -/
 @[simp]

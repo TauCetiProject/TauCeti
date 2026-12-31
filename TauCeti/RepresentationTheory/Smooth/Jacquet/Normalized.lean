@@ -220,11 +220,8 @@ theorem normalizedJacquetFunctor_obj_obj_ρ_apply_mk (ι : M →ₜ* P) (V : Smo
         (Coinvariants.mk (V.obj.ρ.comp (N.subgroupOf P).subtype) v) =
       (N.modulusChar hP hq h r (ι m))⁻¹ •
         Coinvariants.mk (V.obj.ρ.comp (N.subgroupOf P).subtype) (V.obj.ρ (ι m) v) :=
-  (twist_obj_obj_ρ_apply ((N.modulusChar hP hq h r).comp (ι : M →* P))⁻¹
-    ((Subgroup.isSmoothCharacter_modulusChar hP hq h r).comp ι.continuous).inv
-      ((jacquetFunctor A (N.subgroupOf P) ι).obj V) m _).trans <|
-    congrArg ((N.modulusChar hP hq h r (ι m))⁻¹ • ·) (jacquetFunctor_obj_obj_ρ_apply_mk
-      (N.subgroupOf P) ι V m v)
+  twist_obj_jacquetFunctor_obj_ρ_apply_mk
+    ((Subgroup.isSmoothCharacter_modulusChar hP hq h r).comp ι.continuous).inv ι V m v
 
 /-- The normalized Jacquet functor sends a morphism `f` to `[v] ↦ [f v]`. -/
 theorem normalizedJacquetFunctor_map_hom_hom_apply_mk (ι : M →ₜ* P) {V W : SmoothRep.{w} A P}
@@ -279,7 +276,8 @@ noncomputable def normalizedJacquetAdjunction :
       Subgroup.modulusChar_apply_eq_one hP hq h r (hmod n hn)
 
 /-- Normalized Frobenius reciprocity is twisted Frobenius reciprocity for the character
-`δ_P^{1/2}`. -/
+`N.modulusChar hP hq h r`, which is the square root `δ_P^{1/2}` of the modulus character if
+`r² = q`. -/
 theorem normalizedJacquetAdjunction_def :
     normalizedJacquetAdjunction.{u, v, v', w} A φ ι hι hN hP hmod hq h r =
       twistedJacquetAdjunction.{u, v, v', w} A φ ι hι hN

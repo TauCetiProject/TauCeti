@@ -46,6 +46,8 @@ restriction of `ρ` by a theorem.
   induced by an intertwining map commutes with the action of `G`.
 * `Representation.coinvariantsKer_comp_subtype_subgroupOf`: for `N ≤ P`, the coinvariant kernel of
   `N` is the same for `ρ` and for the restriction of `ρ` to `P`.
+* `Representation.Coinvariants.mk_comp_subtype_subgroupOf_eq_iff`: so two vectors have the same
+  class in the coinvariants of `N` for `ρ` and for the restriction of `ρ` to `P`.
 * `Representation.map_coinvariantsKer_comp_subtype`: the operator of `g` carries the coinvariant
   kernel of a subgroup `N` onto that of `g N g⁻¹`.
 -/
@@ -194,6 +196,17 @@ theorem coinvariantsKer_comp_subtype_subgroupOf {k G V : Type*} [CommRing k] [Gr
       Coinvariants.ker (ρ.comp N.subtype) := by
   rw [MonoidHom.comp_assoc, ← coinvariantsKer_comp_subtype_range, MonoidHom.range_comp,
     Subgroup.range_subtype, Subgroup.map_subgroupOf_eq_of_le h]
+
+/-- For subgroups `N ≤ P`, two vectors have the same class in the coinvariants of `N`, viewed as the
+subgroup `N.subgroupOf P` of `P`, exactly if they have the same class in the coinvariants of the
+subgroup `N` of `G`. -/
+theorem Coinvariants.mk_comp_subtype_subgroupOf_eq_iff {k G V : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V) {N P : Subgroup G} (h : N ≤ P)
+    {v v' : V} :
+    mk ((ρ.comp P.subtype).comp (N.subgroupOf P).subtype) v =
+        mk ((ρ.comp P.subtype).comp (N.subgroupOf P).subtype) v' ↔
+      mk (ρ.comp N.subtype) v = mk (ρ.comp N.subtype) v' := by
+  rw [mk_eq_iff, mk_eq_iff, coinvariantsKer_comp_subtype_subgroupOf ρ h]
 
 open scoped Pointwise in
 /-- **Coinvariants of a conjugate subgroup.** The operator `ρ g` carries the augmentation submodule

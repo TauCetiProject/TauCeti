@@ -55,6 +55,8 @@ be `B`. The intersection with the monomial subgroup needs no such assumption.
   matrix of the transposition.
 * `TauCeti.gl2WeylElement_mem_normalizer_diagonalTorus`: the Weyl element normalizes the diagonal
   torus.
+* `TauCeti.gl2WeylElement_mem_normalizer_leviSubgroup`: the same for the diagonal matrices presented
+  as a Levi subgroup.
 * `TauCeti.diagonalNormalizerPerm_gl2WeylElement`: the Weyl element induces the transposition on
   the coordinate lines.
 * `TauCeti.UpperTriangularGroup.inf_monomialGL_eq`: in every dimension, the intersection of the
@@ -129,6 +131,14 @@ theorem gl2WeylElement_mem_normalizer_diagonalTorus :
       Subgroup.normalizer (diagonalTorus R 2 : Set (GL (Fin 2) R)) := by
   rw [gl2WeylElement_eq_permutationGL_swap]
   exact permutationGL_mem_normalizer (Equiv.swap 0 1)
+
+/-- The Bruhat Weyl element normalizes the diagonal matrices, presented as the Levi subgroup of
+`GL₂` for the ranking `id`. -/
+theorem gl2WeylElement_mem_normalizer_leviSubgroup (R : Type u) [CommRing R] :
+    GL2WeylElement R ∈
+      Subgroup.normalizer (leviSubgroup (id : Fin 2 → Fin 2) R : Set (GL (Fin 2) R)) := by
+  rw [leviSubgroup_eq_diagonalTorus_of_injective Function.injective_id]
+  exact gl2WeylElement_mem_normalizer_diagonalTorus R
 
 end WeylElement
 

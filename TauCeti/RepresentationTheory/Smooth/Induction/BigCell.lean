@@ -11,26 +11,32 @@ public import TauCeti.RepresentationTheory.Smooth.Coinvariants.Exact
 public import TauCeti.Topology.Algebra.Group.BigCell
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
 import TauCeti.Logic.Function.Extend
+import TauCeti.Data.Nat.Cast.Field
 import TauCeti.RepresentationTheory.EquivariantExtension
-import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.Group.Compact
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Smooth induction and the open big cell
 
 Let `P` be a subgroup of a topological group `G` with an open big cell `P w N = G \ P`
-(`Subgroup.IsBigCell`), such that `G ⧸ P` is compact, and let `X` be a smooth representation of `P`.
-The vectors `f` of `Ind_P^G X` with `f 1 = 0` are the ones supported on the big cell. They are
-determined by the function `n ↦ f (w * n)` on `N`, which is locally constant with compact support.
-This file computes the image of these vectors in the coinvariants `(Ind_P^G X)_N`.
+(`Subgroup.IsBigCell`), and let `X` be a smooth representation of `P`. The vectors `f` of
+`Ind_P^G X` with `f 1 = 0` are the ones supported on the big cell. They are determined by the
+function `n ↦ f (w * n)` on `N`, which is locally constant, with compact support if `G ⧸ P` is
+compact. This file computes the image of these vectors in the coinvariants `(Ind_P^G X)_N`.
 
 For a compact open subgroup `U` of `N` and a vector `x` of `X`, the *cell section* `f_{U,x}` is the
-vector of `Ind_P^G X` supported on `P w U` with `f_{U,x} (w * u) = x` for `u ∈ U`. If `N` is a
-directed union of compact open subgroups whose pro-orders are invertible in the coefficient ring
-`A`, then for fixed `U` the map `x ↦ [f_{U,x}]` is an isomorphism of `X` with the space of classes
-of vectors `f` with `f 1 = 0`. An element `m` of `P` that normalizes `N`, and with
-`m' = w m w⁻¹ ∈ P`, acts by `m [f_{U,x}] = δ(m) [f_{U, m' x}]`, where `δ(m)` is the modulus of
-conjugation by `m` on `N`. The proofs use averages over compact subgroups and no Haar measure, so
-that the coefficients can be any commutative ring.
+vector of `Ind_P^G X` supported on `P w U` with `f_{U,x} (w * u) = x` for `u ∈ U`. For `U ≤ V` the
+class of `f_{V,x}` in the coinvariants is `[V : U]` times the class of `f_{U,x}`.
+
+Suppose that `G ⧸ P` is compact and that `N` is a directed union of compact open subgroups whose
+pro-orders are invertible in the commutative coefficient ring `A`. Then for fixed `U` the map
+`x ↦ [f_{U,x}]` is an isomorphism of `X` with the space of classes of vectors `f` with `f 1 = 0`.
+
+Let `m` be an element of `P` that normalizes `N`, with `m' = w m w⁻¹ ∈ P`. If conjugation by `m` on
+`N` has modulus `q ^ k` for a natural number `q` that is a unit in `A`, then
+`m [f_{U,x}] = q ^ k [f_{U, m' x}]`. The proofs use averages over compact subgroups and no Haar
+measure, so that the coefficients can be any commutative ring.
 
 ## Main definitions
 
@@ -39,6 +45,8 @@ that the coefficients can be any commutative ring.
 ## Main results
 
 * `TauCeti.SmoothRep.ρ_cellSection`: the translate of a cell section by an element of `P`.
+* `TauCeti.SmoothRep.relNorm_cellSection`: the relative norm of `f_{U,x}` from `U` to `V` is
+  `f_{V,x}`.
 * `TauCeti.SmoothRep.relIndex_smul_mk_cellSection`: the dependence of the class on `U`.
 * `TauCeti.SmoothRep.mk_ρ_cellSection`: the action of `P` on the classes.
 * `TauCeti.SmoothRep.mk_cellSection_eq_zero_iff`: the map `x ↦ [f_{U,x}]` is injective.
@@ -60,7 +68,7 @@ namespace TauCeti.SmoothRep
 
 universe u v w'
 
-variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
+variable {A : Type u} [Ring A] {G : Type v} [Group G] [TopologicalSpace G]
   [IsTopologicalGroup G] {P N U V : Subgroup G} {w : G} {X : SmoothRep.{max v w'} A P}
 
 /-! ### Cell functions -/
@@ -132,19 +140,25 @@ private theorem isLocallyConstant_cellFun (ho : IsOpen (U.subgroupOf N : Set N))
   simp only [Set.mem_range, Prod.exists, Subtype.exists, Set.mem_mul, SetLike.mem_coe,
     Set.exists_mem_image, exists_prop, mul_assoc]
 
-private theorem cellFun_mem_smoothVectors [CompactSpace (G ⧸ P)]
-    (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G)) :
+private theorem cellFun_mem_smoothVectors (ho : IsOpen (U.subgroupOf N : Set N))
+    (hc : IsCompact (U : Set G)) :
     (⟨cellFun X w U x, mem_coindV.2 <|
       X.obj.ρ.cosetExtension_mul_left P.subtype _ U _ (cosetCompatible_cellFun h hUN x)⟩ :
         X.obj.ρ.coindV P.subtype) ∈ (X.obj.ρ.coind P.subtype).smoothVectors := by
   have hl := isLocallyConstant_cellFun h hUN x ho hc
   refine (mem_compactInduction_iff.1 <| mem_compactInduction_iff_isLocallyConstant.2 ⟨hl, ?_⟩).1
-  -- The support modulo `P` is closed in the compact space `G ⧸ P`.
-  refine IsClosed.isCompact ?_
-  refine (QuotientGroup.isOpenQuotientMap_mk_inv (K := P)).isQuotientMap.isClosed_preimage.1 ?_
-  convert (LocallyConstant.isClopen_support ⟨_, hl⟩).isClosed using 1
-  ext g
-  exact coindSupport_mk_inv_mem_iff
+  -- The support modulo `P` is a closed subset of the image of `U` under `u ↦ (w * u)⁻¹ P`.
+  refine (hc.image (f := fun u ↦ (((w * u)⁻¹ : G) : G ⧸ P)) <| QuotientGroup.continuous_mk.comp
+    (continuous_const_mul w).inv).of_isClosed_subset ?_ fun y hy ↦ ?_
+  · refine (QuotientGroup.isOpenQuotientMap_mk_inv (K := P)).isQuotientMap.isClosed_preimage.1 ?_
+    convert (LocallyConstant.isClopen_support ⟨_, hl⟩).isClosed using 1
+    ext g
+    exact coindSupport_mk_inv_mem_iff
+  · obtain ⟨g, rfl⟩ := (QuotientGroup.isOpenQuotientMap_mk_inv (K := P)).surjective y
+    obtain ⟨p, u, rfl⟩ : ∃ (p : P) (u : U), (p : G) * w * u = g := by
+      by_contra! hg
+      exact coindSupport_mk_inv_mem_iff.1 hy (cellFun_apply_eq_zero_of_forall_ne x hg)
+    exact ⟨u, u.property, QuotientGroup.mk_inv_eq_mk_inv_iff.2 (by simp [mul_assoc])⟩
 
 end CellFun
 
@@ -169,8 +183,7 @@ theorem indFunctor_obj_ext_of_isBigCell [SeparatelyContinuousMul G]
   · obtain ⟨p, n, rfl⟩ := h.exists_eq_of_notMem hg
     rw [mul_assoc, hcov, hcov, hw n n.property]
 
-variable [CompactSpace (G ⧸ P)] (hUN : U ≤ N) (ho : IsOpen (U.subgroupOf N : Set N))
-  (hc : IsCompact (U : Set G))
+variable (hUN : U ≤ N) (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G))
 
 /-- **The cell section** `f_{U,x}`, linear in `x`: the vector of `Ind_P^G X` supported on `P w U`
 with `f_{U,x} (w * u) = x` for `u` in the compact open subgroup `U` of `N`. -/
@@ -192,6 +205,11 @@ theorem cellSection_apply_one : (cellSection h hUN ho hc x).val.val 1 = 0 :=
 theorem cellSection_apply_of_mem {n : G} (hn : n ∈ U) :
     (cellSection h hUN ho hc x).val.val (w * n) = x :=
   cellFun_weyl_mul_of_mem h hUN x hn
+
+/-- The cell section `f_{U,x}` has the value `x` at `w`. -/
+@[simp]
+theorem cellSection_apply_weyl : (cellSection h hUN ho hc x).val.val w = x := by
+  simpa using cellSection_apply_of_mem h hUN ho hc x U.one_mem
 
 /-- The cell section `f_{U,x}` vanishes at `w * n` for `n ∈ N` outside `U`. -/
 theorem cellSection_apply_of_notMem {n : G} (hn : n ∈ N) (hnU : n ∉ U) :
@@ -244,20 +262,12 @@ end CellSection
 
 section Average
 
-variable (h : P.IsBigCell N w) [CompactSpace (G ⧸ P)] (hUN : U ≤ N)
-  (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G)) [CompactSpace U]
-  (hU : HasUnitProOrder A U)
-
-/-- Evaluation at a point, as a linear map. -/
-private noncomputable def evalAt (X : SmoothRep.{max v w'} A P) (g : G) :
-    ((indFunctor.{u, v, w'} A P).obj X).obj →ₗ[A] X.obj where
-  toFun f := f.val.val g
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+variable {A : Type u} [CommRing A] {X : SmoothRep.{max v w'} A P} (h : P.IsBigCell N w)
+  (hUN : U ≤ N) (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G))
 
 include h in
 /-- If `f` vanishes at `1` and on `w (N \ U)`, then its average over `U` is a cell section. -/
-private theorem smoothAverage_eq_cellSection
+private theorem smoothAverage_eq_cellSection [CompactSpace U] (hU : HasUnitProOrder A U)
     {f : ((indFunctor.{u, v, w'} A P).obj X).obj} (hf : f.val.val 1 = 0)
     (hfU : ∀ n ∈ N, n ∉ U → f.val.val (w * n) = 0) :
     smoothAverage (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp U.subtype) hU f =
@@ -266,14 +276,17 @@ private theorem smoothAverage_eq_cellSection
   set ρ := ((indFunctor.{u, v, w'} A P).obj X).obj.ρ
   set F := smoothAverage (ρ.comp U.subtype) hU f
   -- If evaluation at a point is constant on the orbit of `f`, it does not see the average.
-  have key (g : G) (hg : ∀ u : U, f.val.val (g * u) = f.val.val g) : F.val.val g = f.val.val g :=
-    map_smoothAverage_of_forall_apply_eq (ρ.comp U.subtype) hU (evalAt X g) hg
+  have key (g : G) (hg : ∀ u : U, f.val.val (g * u) = f.val.val g) : F.val.val g = f.val.val g := by
+    rw [← indEval_apply, ← indEval_apply]
+    refine map_smoothAverage_of_forall_apply_eq (ρ.comp U.subtype) hU (indEval P X g) fun u ↦ ?_
+    rw [indEval_apply, indEval_apply, MonoidHom.comp_apply, indFunctor_obj_ρ_apply_val_val]
+    exact hg u
   have hfP {p : G} (hp : p ∈ P) : f.val.val p = 0 := by
     simpa [hf] using f.val.property ⟨p, hp⟩ 1
   refine indFunctor_obj_ext_of_isBigCell h ?_ fun n hn ↦ ?_
   · rw [cellSection_apply_one, key 1 fun u ↦ by rw [one_mul, hfP (h.le (hUN u.property)), hf], hf]
   · by_cases hnU : n ∈ U
-    · rw [cellSection_apply_of_mem h _ _ _ _ hnU]
+    · rw [cellSection_apply_of_mem h _ _ _ _ hnU, ← indFunctor_obj_ρ_apply_val_val X n F w]
       exact congrArg (fun k ↦ k.val.val w)
         (apply_smoothAverage_apply (ρ.comp U.subtype) hU ⟨n, hnU⟩ f)
     · rw [cellSection_apply_of_notMem h _ _ _ _ hn hnU, key _ fun u ↦ ?_, hfU n hn hnU]
@@ -281,42 +294,62 @@ private theorem smoothAverage_eq_cellSection
       exact hfU _ (N.mul_mem hn (hUN u.property))
         fun hnu ↦ hnU ((U.mul_mem_cancel_right u.property).1 hnu)
 
-omit [CompactSpace U] in
+/-- The elements of `U` fix the cell section `f_{U,x}`. -/
+private theorem subgroupOf_le_stabilizer_cellSection (x : X.obj) :
+    U.subgroupOf V ≤ stabilizer
+      (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp V.subtype) (cellSection h hUN ho hc x) :=
+  fun u hu ↦ mem_stabilizer.2 <| indFunctor_obj_ext fun g ↦ by
+    rw [MonoidHom.comp_apply, indFunctor_obj_ρ_apply_val_val]
+    exact X.obj.ρ.cosetExtension_mul_right P.subtype _ U (fun _ ↦ x) g
+      (Subgroup.mem_subgroupOf.1 hu)
+
+/-- **The relative norm of a cell section** `f_{U,x}` from `U` to a larger compact open subgroup `V`
+of `N` is the cell section `f_{V,x}`: the set `w V` is the disjoint union of the translates of
+`w U`. -/
+theorem relNorm_cellSection (hUV : U ≤ V) (hVN : V ≤ N) (hVo : IsOpen (V.subgroupOf N : Set N))
+    (hVc : IsCompact (V : Set G)) [Fintype (V ⧸ U.subgroupOf V)] (x : X.obj) :
+    relNorm (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp V.subtype) (U.subgroupOf V)
+        (cellSection h (hUV.trans hVN) ho hc x) = cellSection h hVN hVo hVc x := by
+  set f := cellSection h (hUV.trans hVN) ho hc x
+  have hev (g : G) : (relNorm (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp V.subtype)
+      (U.subgroupOf V) f).val.val g = ∑ q : V ⧸ U.subgroupOf V, f.val.val (g * (q.out : V)) := by
+    rw [← indEval_apply, relNorm_apply, map_sum]
+    exact Finset.sum_congr rfl fun q _ ↦ by
+      rw [indEval_apply, MonoidHom.comp_apply, indFunctor_obj_ρ_apply_val_val,
+        Subgroup.subtype_apply]
+  refine indFunctor_obj_ext_of_isBigCell h ?_ fun n hn ↦ ?_
+  · rw [hev, cellSection_apply_one]
+    exact Finset.sum_eq_zero fun q _ ↦ by
+      rw [one_mul]
+      exact cellFun_apply_eq_zero h (hUV.trans hVN) x (h.le (hVN q.out.property))
+  simp only [hev, mul_assoc]
+  by_cases hnV : n ∈ V
+  · -- Only the coset of `n⁻¹` contributes.
+    have hmem (q : V ⧸ U.subgroupOf V) :
+        n * (q.out : V) ∈ U ↔ ((⟨n, hnV⟩⁻¹ : V) : V ⧸ U.subgroupOf V) = q := by
+      conv_rhs => rw [← QuotientGroup.out_eq' q, QuotientGroup.eq, inv_inv]
+      rfl
+    rw [cellSection_apply_of_mem h _ _ _ _ hnV, Finset.sum_eq_single _
+      (fun q _ hq ↦ cellSection_apply_of_notMem h _ _ _ _ (N.mul_mem hn (hVN q.out.property))
+        fun hq' ↦ hq ((hmem q).1 hq').symm) (by simp)]
+    exact cellSection_apply_of_mem h _ _ _ _ ((hmem _).2 rfl)
+  · rw [cellSection_apply_of_notMem h _ _ _ _ hn hnV]
+    exact Finset.sum_eq_zero fun q _ ↦ cellSection_apply_of_notMem h _ _ _ _
+      (N.mul_mem hn (hVN q.out.property)) fun hq ↦
+        hnV ((V.mul_mem_cancel_right q.out.property).1 (hUV hq))
+
 /-- The average of `f_{U,x}` over a larger compact open subgroup `V` is `f_{V, x / [V : U]}`. -/
 private theorem smoothAverage_cellSection [CompactSpace V] (hUV : U ≤ V) (hVN : V ≤ N)
     (hVo : IsOpen (V.subgroupOf N : Set N)) (hVc : IsCompact (V : Set G))
     (hV : HasUnitProOrder A V) (x : X.obj) :
     smoothAverage (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp V.subtype) hV
-        (cellSection h hUN ho hc x) =
+        (cellSection h (hUV.trans hVN) ho hc x) =
       cellSection h hVN hVo hVc (Ring.inverse (U.relIndex V : A) • x) := by
-  rw [smoothAverage_eq_cellSection h hVN hVo hVc hV (cellSection_apply_one h hUN ho hc x)
-    fun n hn hnV ↦ cellSection_apply_of_notMem h hUN ho hc x hn (mt (@hUV n) hnV)]
-  congr 1
-  set f := cellSection h hUN ho hc x
-  have hH : IsOpen ((U.subgroupOf V : Subgroup V) : Set V) :=
-    ho.preimage (continuous_inclusion hVN)
+  have hH : IsOpen (U.subgroupOf V : Set V) := ho.preimage (Subgroup.continuous_inclusion hVN)
   have := (U.subgroupOf V).quotient_finite_of_isOpen hH
   have := Fintype.ofFinite (V ⧸ U.subgroupOf V)
-  set ρ := ((indFunctor.{u, v, w'} A P).obj X).obj.ρ
-  -- The value at `w` of the translate of `f` by `v` is `x` if `v ∈ U`, and `0` otherwise.
-  have hev (v : V) : evalAt X w (ρ v f) = f.val.val (w * v) := rfl
-  have hstab : U.subgroupOf V ≤ stabilizer (ρ.comp V.subtype) f := fun u hu ↦
-    mem_stabilizer.2 <| indFunctor_obj_ext fun g ↦
-      X.obj.ρ.cosetExtension_mul_right P.subtype _ U (fun _ ↦ x) g (Subgroup.mem_subgroupOf.1 hu)
-  have key : evalAt X w (smoothAverage (ρ.comp V.subtype) hV f) =
-      Ring.inverse (U.relIndex V : A) • x := by
-    rw [smoothAverage_apply_of_le (ρ.comp V.subtype) hV hH hstab, map_smul,
-      finsum_eq_sum_of_fintype, map_sum, Finset.sum_eq_single ((1 : V) : V ⧸ U.subgroupOf V)]
-    · refine congrArg _ ((hev _).trans (cellSection_apply_of_mem h _ _ _ _ ?_))
-      have h1 := QuotientGroup.eq.1 (QuotientGroup.out_eq' ((1 : V) : V ⧸ U.subgroupOf V)).symm
-      rwa [inv_one, one_mul, Subgroup.mem_subgroupOf] at h1
-    · intro q _ hq
-      refine (hev _).trans
-        (cellSection_apply_of_notMem h _ _ _ _ (hVN q.out.property) fun hqU ↦ hq ?_)
-      rw [← QuotientGroup.out_eq' q, eq_comm, QuotientGroup.eq, inv_one, one_mul]
-      exact hqU
-    · simp
-  exact key
+  rw [smoothAverage_apply_eq_relNorm _ hV hH (subgroupOf_le_stabilizer_cellSection h _ ho hc x),
+    relNorm_cellSection h ho hc hUV hVN hVo hVc, map_smul, Subgroup.relIndex]
 
 end Average
 
@@ -324,10 +357,10 @@ end Average
 
 section Coinvariants
 
-variable (h : P.IsBigCell N w) [CompactSpace (G ⧸ P)]
+variable {A : Type u} [CommRing A] {X : SmoothRep.{max v w'} A P} (h : P.IsBigCell N w)
 
 /-- If `f 1 = 0`, then the function `n ↦ f (w * n)` on `N` has compact support. -/
-private theorem isCompact_setOf_apply_ne_zero (h : P.IsBigCell N w)
+private theorem isCompact_setOf_apply_ne_zero [CompactSpace (G ⧸ P)] (h : P.IsBigCell N w)
     (f : ((indFunctor.{u, v, w'} A P).obj X).obj)
     (hf : f.val.val 1 = 0) : IsCompact {n : N | f.val.val (w * n) ≠ 0} := by
   have hc : IsCompact (coindSupport f.val) :=
@@ -341,81 +374,47 @@ private theorem isCompact_setOf_apply_ne_zero (h : P.IsBigCell N w)
     obtain ⟨p, n, rfl⟩ := h.exists_eq_of_notMem hgP
     exact ⟨n, QuotientGroup.mk_inv_eq_mk_inv_iff.2 (by simp [mul_assoc])⟩
 
-omit [CompactSpace (G ⧸ P)] in
-/-- Averaging over a compact subgroup of `N` does not change the class in the coinvariants of
-`N`. -/
-private theorem mk_smoothAverage {E : Type*} [AddCommGroup E] [Module A E]
-    (ρ : Representation A G E)
-    [IsSmooth ρ] [CompactSpace U] (hU : HasUnitProOrder A U) (hUN : U ≤ N) (v : E) :
-    Coinvariants.mk (ρ.comp N.subtype) (smoothAverage (ρ.comp U.subtype) hU v) =
-      Coinvariants.mk (ρ.comp N.subtype) v :=
-  (Coinvariants.mk_eq_iff _).2 <| coinvariantsKer_comp_le (ρ.comp N.subtype)
-    (Subgroup.inclusion hUN) (smoothAverage_apply_sub_mem_ker (ρ.comp U.subtype) hU v)
-
 /-- For `U ≤ V`, the class of `f_{V,x}` is `[V : U]` times the class of `f_{U,x}`. -/
 theorem mk_cellSection_eq_relIndex_smul (hUV : U ≤ V) (hVN : V ≤ N)
     (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G))
     (hVo : IsOpen (V.subgroupOf N : Set N)) (hVc : IsCompact (V : Set G))
-    (hV : HasUnitProOrder A V) (x : X.obj) :
+    (x : X.obj) :
     Coinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype)
         (cellSection h hVN hVo hVc x) =
       (U.relIndex V : A) • Coinvariants.mk
         (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype)
           (cellSection h (hUV.trans hVN) ho hc x) := by
   have : CompactSpace V := isCompact_iff_compactSpace.1 hVc
-  have hu : IsUnit (U.relIndex V : A) :=
-    hV.isUnit_index (H := U.subgroupOf V) (ho.preimage (continuous_inclusion hVN))
-  rw [← mk_smoothAverage _ hV hVN (cellSection h (hUV.trans hVN) ho hc x),
-    smoothAverage_cellSection h (hUV.trans hVN) ho hc hUV hVN hVo hVc hV x, map_smul, map_smul,
-    smul_smul, Ring.mul_inverse_cancel _ hu, one_smul]
-
-omit [IsTopologicalGroup G] in
-/-- A compact subgroup of `G` contained in `N` is compact as a subgroup of `N`. -/
-private theorem isCompact_subgroupOf (hUN : U ≤ N) (hc : IsCompact (U : Set G)) :
-    IsCompact (U.subgroupOf N : Set N) := by
-  rw [IsInducing.subtypeVal.isCompact_iff]
-  convert hc using 1
-  exact congrArg SetLike.coe (Subgroup.map_subgroupOf_eq_of_le hUN)
+  have := (U.subgroupOf V).quotient_finite_of_isOpen
+    (ho.preimage (Subgroup.continuous_inclusion hVN))
+  have := Fintype.ofFinite (V ⧸ U.subgroupOf V)
+  -- Modulo the augmentation submodule, the relative norm is multiplication by the index.
+  rw [Nat.cast_smul_eq_nsmul, ← map_nsmul, Coinvariants.mk_eq_iff,
+    ← relNorm_cellSection h ho hc hUV hVN hVo hVc x]
+  exact coinvariantsKer_comp_le
+    (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) (Subgroup.inclusion hVN)
+      (relNorm_sub_index_nsmul_mem _)
 
 /-- **The class of a cell section depends on `U` only through its volume**:
-`[U : U ∩ V] • [f_{V,x}] = [V : U ∩ V] • [f_{U,x}]` for compact open subgroups `U` and `V` of `N` of
-invertible pro-order. -/
+`[U : U ∩ V] • [f_{V,x}] = [V : U ∩ V] • [f_{U,x}]` for compact open subgroups `U` and `V` of
+`N`. -/
 theorem relIndex_smul_mk_cellSection (hUN : U ≤ N) (hVN : V ≤ N)
     (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G))
-    (hU : HasUnitProOrder A U)
-    (hVo : IsOpen (V.subgroupOf N : Set N)) (hVc : IsCompact (V : Set G))
-    (hV : HasUnitProOrder A V) (x : X.obj) :
+    (hVo : IsOpen (V.subgroupOf N : Set N)) (hVc : IsCompact (V : Set G)) (x : X.obj) :
     (V.relIndex U : A) • Coinvariants.mk
         (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) (cellSection h hVN hVo hVc x) =
       (U.relIndex V : A) • Coinvariants.mk
         (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) (cellSection h hUN ho hc x) := by
+  have : CompactSpace U := isCompact_iff_compactSpace.1 hc
   have hDo : IsOpen ((U ⊓ V).subgroupOf N : Set N) := by
     rw [Subgroup.subgroupOf, Subgroup.comap_inf]
     exact ho.inter hVo
-  have hDc : IsCompact ((U ⊓ V : Subgroup G) : Set G) := by
-    rw [← Subgroup.map_subgroupOf_eq_of_le (inf_le_left.trans hUN), Subgroup.coe_map]
-    refine IsCompact.image ?_ continuous_subtypeVal
-    exact (isCompact_subgroupOf hUN hc).inter_right ((V.subgroupOf N).isClosed_of_isOpen hVo)
-  rw [mk_cellSection_eq_relIndex_smul h inf_le_right hVN hDo hDc hVo hVc hV,
-    mk_cellSection_eq_relIndex_smul h inf_le_left hUN hDo hDc ho hc hU, Subgroup.inf_relIndex_left,
-    Subgroup.inf_relIndex_right, smul_smul, smul_smul, mul_comm]
-
-omit [IsTopologicalGroup G] in
-/-- An index ratio that is a power `q ^ k` in `ℚ≥0` is the power `u ^ k` in a ring where `q` is the
-unit `u`. -/
-private theorem natCast_eq_zpow_mul {a b q : ℕ} (hb : b ≠ 0) (hq : q ≠ 0) {u : Aˣ}
-    (hu : (u : A) = q) {k : ℤ} (h : (a / b : ℚ≥0) = (q : ℚ≥0) ^ k) :
-    (a : A) = ((u ^ k : Aˣ) : A) * b := by
-  have hb' : (b : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.2 hb
-  have hq' : (q : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.2 hq
-  obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
-  · rw [zpow_natCast, div_eq_iff hb'] at h
-    have h' : a = q ^ n * b := by exact_mod_cast h
-    simp [h', hu]
-  · rw [zpow_neg, zpow_natCast, div_eq_iff hb', eq_inv_mul_iff_mul_eq₀ (pow_ne_zero n hq')] at h
-    have h' : q ^ n * a = b := by exact_mod_cast h
-    rw [← h', Nat.cast_mul, Nat.cast_pow, ← hu, zpow_neg, zpow_natCast, ← mul_assoc,
-      ← Units.val_pow_eq_pow_val, Units.inv_mul, one_mul]
+  have hDc : IsCompact ((U ⊓ V : Subgroup G) : Set G) :=
+    isCompact_iff_compactSpace.2 <| Subgroup.compactSpace_of_le_of_isOpen_subgroupOf inf_le_left
+      (hDo.preimage (Subgroup.continuous_inclusion hUN))
+  rw [mk_cellSection_eq_relIndex_smul h inf_le_right hVN hDo hDc hVo hVc,
+    mk_cellSection_eq_relIndex_smul h inf_le_left hUN hDo hDc ho hc, Subgroup.inf_relIndex_left,
+    Subgroup.inf_relIndex_right, smul_comm]
 
 /-- **The action on the classes of cell sections.** Let `m ∈ P` normalize `N`, with `w m = m' w` for
 `m' ∈ P`, and suppose that conjugation by `m` on `N` has modulus `q ^ k`. If `a` is a unit of `A`
@@ -423,7 +422,7 @@ with `a = q`, then `m [f_{U,x}] = a ^ k [f_{U, m' x}]`. -/
 theorem mk_ρ_cellSection [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N] (hUN : U ≤ N)
     (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G)) (hU : HasUnitProOrder A U)
     {m : G} (hm : m ∈ P) (hmN : m ∈ Subgroup.normalizer (N : Set G)) {m' : P}
-    (hm' : w * m = m' * w) {q : ℕ} (hq : q ≠ 0) {a : Aˣ} (ha : (a : A) = q) {k : ℤ}
+    (hm' : w * m = m' * w) {q : ℕ} {a : Aˣ} (ha : (a : A) = q) {k : ℤ}
     (hk : N.conjModulus ⟨m, hmN⟩ = (q : ℚ≥0) ^ k) (x : X.obj) :
     Coinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype)
         (((indFunctor.{u, v, w'} A P).obj X).obj.ρ m (cellSection h hUN ho hc x)) =
@@ -440,36 +439,24 @@ theorem mk_ρ_cellSection [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N] 
     convert ho.preimage (N.normalizerConj ⟨m, hmN⟩).symm.continuous using 1
     ext n
     exact (Subgroup.mem_map_equiv (f := MulAut.conj m)).trans (by simp [Subgroup.mem_subgroupOf])
-  have hV : HasUnitProOrder A V :=
-    hU.of_equiv ((ContinuousAut.conj m).ofSubgroups U V (by ext; simp [V, Subgroup.mem_map]))
   have hb : IsUnit (V.relIndex U : A) := by
     have : CompactSpace U := isCompact_iff_compactSpace.1 hc
-    exact hU.isUnit_index (H := V.subgroupOf U) (hVo.preimage (continuous_inclusion hUN))
-  have hb' : V.relIndex U ≠ 0 := by
-    have : CompactSpace U := isCompact_iff_compactSpace.1 hc
-    have := (V.subgroupOf U).quotient_finite_of_isOpen (hVo.preimage (continuous_inclusion hUN))
-    exact Subgroup.index_ne_zero_of_finite (H := V.subgroupOf U)
+    exact hU.isUnit_index (H := V.subgroupOf U)
+      (hVo.preimage (Subgroup.continuous_inclusion hUN))
   rw [Subgroup.conjModulus_apply_eq_indexRatio _ hUN ho hc, Subgroup.indexRatio_def] at hk
-  rw [ρ_cellSection h hUN ho hc x hm hmN hm' rfl hVN hVo hVc]
-  refine hb.smul_left_cancel.1 ?_
-  rw [relIndex_smul_mk_cellSection h hUN hVN ho hc hU hVo hVc hV, natCast_eq_zpow_mul hb' hq ha hk,
-    mul_comm, mul_smul, Units.smul_def]
+  have hindex : (U.relIndex V : A) = ((a ^ k : Aˣ) : A) * V.relIndex U :=
+    Nat.cast_eq_zpow_mul_of_div_eq_zpow hk ha
+  -- After multiplication by `[U : U ∩ V]`, both sides are multiples of the class of
+  -- `f_{U, m' x}`.
+  rw [ρ_cellSection h hUN ho hc x hm hmN hm' rfl hVN hVo hVc, ← hb.smul_left_cancel,
+    relIndex_smul_mk_cellSection h hUN hVN ho hc hVo hVc, hindex, Units.smul_def]
+  simp only [smul_smul, mul_comm]
 
 section Exhaustion
 
 variable {κ : Type*} {K : κ → Subgroup G} (hK : Directed (· ≤ ·) K) (hN : N = ⨆ i, K i)
   (hKo : ∀ i, IsOpen ((K i).subgroupOf N : Set N)) (hKc : ∀ i, IsCompact (K i : Set G))
   (hKA : ∀ i, HasUnitProOrder A (K i)) [Nonempty κ]
-
-include hK hN hKo in
-omit [IsTopologicalGroup G] [CompactSpace (G ⧸ P)] in
-/-- A compact subset of `N` is contained in some `K i`. -/
-private theorem exists_subset_of_isCompact {S : Set N} (hS : IsCompact S) :
-    ∃ i, ∀ n ∈ S, (n : G) ∈ K i := by
-  refine hS.elim_directed_cover (fun i ↦ ((K i).subgroupOf N : Set N)) hKo (fun n _ ↦ ?_)
-    (hK.mono_comp (· ≤ ·) (g := fun H : Subgroup G ↦ (H.subgroupOf N : Set N))
-      fun _ _ hij _ hn ↦ hij hn)
-  simpa [Subgroup.mem_subgroupOf] using (Subgroup.mem_iSup_of_directed hK).1 (hN ▸ n.property)
 
 include hK hN hKo hKc hKA in
 /-- **The class of a cell section determines the vector**: if `N` is a directed union of compact
@@ -484,43 +471,42 @@ theorem mk_cellSection_eq_zero_iff (hUN : U ≤ N) (ho : IsOpen (U.subgroupOf N 
   obtain ⟨i, hi⟩ := (ρ.mem_coinvariantsKer_comp_subtype_iff_exists_smoothAverage_eq_zero hK hN
     hKA).1 ((Coinvariants.mk_eq_zero _).1 hx)
   -- Enlarge `K i` so that it contains `U`.
-  obtain ⟨j, hj⟩ := exists_subset_of_isCompact hK hN hKo
-    (isCompact_subgroupOf hUN hc)
+  obtain ⟨j, hj⟩ := Subgroup.exists_subset_of_isCompact hK hN hKo hc hUN
   obtain ⟨l, hil, hjl⟩ := hK i j
-  have hUl : U ≤ K l := fun g hg ↦ hjl (hj ⟨g, hUN hg⟩ hg)
+  have hUl : U ≤ K l := le_trans hj hjl
   have hl : smoothAverage (ρ.comp (K l).subtype) (hKA l) (cellSection h hUN ho hc x) = 0 := by
     rw [← LinearMap.mem_ker, ker_smoothAverage] at hi ⊢
     exact coinvariantsKer_comp_le (ρ.comp (K l).subtype) (Subgroup.inclusion hil) hi
   have hlN : K l ≤ N := hN ▸ le_iSup K l
-  rw [smoothAverage_cellSection h hUN ho hc hUl hlN (hKo l) (hKc l) (hKA l)] at hl
-  have hw := congrArg (fun f ↦ f.val.val (w * 1)) hl
-  rw [cellSection_apply_of_mem h _ _ _ _ (K l).one_mem] at hw
+  rw [smoothAverage_cellSection h ho hc hUl hlN (hKo l) (hKc l) (hKA l)] at hl
+  have hw := congrArg (indEval P X w) hl
+  rw [indEval_apply, cellSection_apply_weyl, map_zero] at hw
   have hu : IsUnit (U.relIndex (K l) : A) :=
-    (hKA l).isUnit_index (H := U.subgroupOf (K l)) (ho.preimage (continuous_inclusion hlN))
+    (hKA l).isUnit_index (H := U.subgroupOf (K l)) (ho.preimage (Subgroup.continuous_inclusion hlN))
   exact hu.ringInverse.smul_eq_zero.1 hw
 
 include hK hN hKo hKc hKA in
 /-- **The classes of cell sections exhaust the big cell**: if `N` is a directed union of compact
 open subgroups of invertible pro-order, then the class of every vector `f` with `f 1 = 0` is the
 class of a cell section `f_{U,x}`, for each fixed `U`. -/
-theorem exists_mk_cellSection_eq (hUN : U ≤ N) (ho : IsOpen (U.subgroupOf N : Set N))
-    (hc : IsCompact (U : Set G)) {f : ((indFunctor.{u, v, w'} A P).obj X).obj}
-    (hf : f.val.val 1 = 0) : ∃ x : X.obj,
+theorem exists_mk_cellSection_eq [CompactSpace (G ⧸ P)] (hUN : U ≤ N)
+    (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G))
+    {f : ((indFunctor.{u, v, w'} A P).obj X).obj} (hf : f.val.val 1 = 0) : ∃ x : X.obj,
       Coinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype)
         (cellSection h hUN ho hc x) =
       Coinvariants.mk (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) f := by
   have (i : κ) : CompactSpace (K i) := isCompact_iff_compactSpace.1 (hKc i)
   -- Some `K l` contains `U` and the support of `n ↦ f (w * n)`.
-  obtain ⟨l, hl⟩ := exists_subset_of_isCompact hK hN hKo (S := U.subgroupOf N ∪
-    {n : N | f.val.val (w * n) ≠ 0})
-    ((isCompact_subgroupOf hUN hc).union (isCompact_setOf_apply_ne_zero h f hf))
-  have hUl : U ≤ K l := fun g hg ↦ hl ⟨g, hUN hg⟩ (.inl hg)
+  obtain ⟨l, hl⟩ := Subgroup.exists_subset_of_isCompact hK hN hKo
+    (hc.union ((isCompact_setOf_apply_ne_zero h f hf).image continuous_subtypeVal))
+    (Set.union_subset hUN (Subtype.coe_image_subset _ _))
+  have hUl : U ≤ K l := Set.subset_union_left.trans hl
   have hlN : K l ≤ N := hN ▸ le_iSup K l
   have hav := smoothAverage_eq_cellSection h hlN (hKo l) (hKc l) (hKA l) hf fun n hn hnl ↦
-    of_not_not fun hne ↦ hnl (hl ⟨n, hn⟩ (.inr hne))
+    of_not_not fun hne ↦ hnl (hl (.inr ⟨⟨n, hn⟩, hne, rfl⟩))
   refine ⟨(U.relIndex (K l) : A) • ((smoothAverage (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp
     (K l).subtype) (hKA l) f).val.val w), ?_⟩
-  rw [map_smul, map_smul, ← mk_cellSection_eq_relIndex_smul h hUl hlN ho hc (hKo l) (hKc l) (hKA l),
+  rw [map_smul, map_smul, ← mk_cellSection_eq_relIndex_smul h hUl hlN ho hc (hKo l) (hKc l),
     ← hav, mk_smoothAverage _ (hKA l) hlN]
 
 end Exhaustion

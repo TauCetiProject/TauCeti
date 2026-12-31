@@ -75,4 +75,16 @@ noncomputable def _root_.TauCeti.IsSmoothCharacter.resSmoothRepIso {A : Type u} 
   mkIso (LinearEquiv.refl A A) fun h ↦
     DFunLike.congr_fun (Representation.ofLinearCharacter_comp χ (φ : H →* G)) h
 
+/-- The isomorphism `resSmoothRepIso` is the identity of `A`. -/
+theorem _root_.TauCeti.IsSmoothCharacter.resSmoothRepIso_hom_hom_hom_apply {A : Type u}
+    [CommRing A] {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) (φ : H →ₜ* G) (x : A) :
+    (hχ.resSmoothRepIso φ).hom.hom.hom x = x :=
+  (rfl)
+
+/-- The inverse of `resSmoothRepIso` is the identity of `A`. -/
+theorem _root_.TauCeti.IsSmoothCharacter.resSmoothRepIso_inv_hom_hom_apply {A : Type u}
+    [CommRing A] {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) (φ : H →ₜ* G) (x : A) :
+    (hχ.resSmoothRepIso φ).inv.hom.hom x = x :=
+  (rfl)
+
 end TauCeti.SmoothRep

@@ -12,10 +12,10 @@ import TauCeti.Topology.Algebra.GroupAction.SliceChart
 /-!
 # Open big cells of topological groups
 
-Let `P` be a subgroup of a topological group `G`, `N` a subgroup of `P` and `w` an element of `G`.
-The set `P w N` is an *open big cell* complementary to `P` if `(p, n) ↦ p * w * n` is a
-homeomorphism of `P × N` onto the open set `G \ P`. The example is `GL₂` over a topological field,
-with `P` the upper triangular matrices, `N` the unipotent ones and `w` the Weyl element. In general
+Let `P` and `N` be subgroups of a topological group `G` and `w` an element of `G`. The set `P w N`
+is an *open big cell* complementary to `P` if `(p, n) ↦ p * w * n` is a homeomorphism of `P × N`
+onto the open set `G \ P`. The example is `GL₂` over a Hausdorff topological field, with `P` the
+upper triangular matrices, `N` the upper unitriangular ones and `w` the Weyl element. In general
 this is the Bruhat decomposition `G = P ⊔ P w N` of a group with a Borel subgroup `P` and a Weyl
 group of order two.
 
@@ -25,6 +25,7 @@ group of order two.
 
 ## Main results
 
+* `Subgroup.IsBigCell.le`: the subgroup `N` is contained in `P`.
 * `Subgroup.IsBigCell.isClosed`: the subgroup `P` is closed.
 * `Subgroup.IsBigCell.isOpenEmbedding_mk`: `n ↦ (w * n)⁻¹ P` is an open embedding of `N` in `G ⧸ P`.
 -/
@@ -37,12 +38,10 @@ namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
-/-- The set `P w N` is an **open big cell** complementary to `P`: the subgroup `N` of `P` and the
+/-- The set `P w N` is an **open big cell** complementary to `P`: the subgroup `N` and the
 element `w` are such that `(p, n) ↦ p * w * n` is a homeomorphism of `P × N` onto the open set
 `G \ P`. -/
 structure IsBigCell (P N : Subgroup G) (w : G) : Prop where
-  /-- The subgroup `N` is contained in `P`. -/
-  le : N ≤ P
   /-- The multiplication map `(p, n) ↦ p * w * n` is an open embedding. -/
   isOpenEmbedding : IsOpenEmbedding fun x : P × N ↦ (x.1 : G) * w * x.2
   /-- The big cell is the complement of `P`. -/
@@ -62,6 +61,15 @@ theorem mul_mul_notMem (p : P) (n : N) : (p : G) * w * n ∉ P :=
 theorem exists_eq_of_notMem {g : G} (hg : g ∉ P) : ∃ (p : P) (n : N), (p : G) * w * n = g :=
   let ⟨y, hy⟩ := h.range_eq.ge hg
   ⟨y.1, y.2, hy⟩
+
+/-- The subgroup `N` is contained in `P`, since the complement of `P` is stable under right
+multiplication by `N` and does not contain `1`. -/
+theorem le : N ≤ P := fun n hn ↦ by
+  by_contra hnP
+  obtain ⟨p, n', h'⟩ := h.exists_eq_of_notMem (mt P.inv_mem_iff.1 hnP)
+  refine h.mul_mul_notMem p (n' * ⟨n, hn⟩) ?_
+  rw [Subgroup.coe_mul, ← mul_assoc, h', inv_mul_cancel]
+  exact P.one_mem
 
 /-- A subgroup with a complementary open big cell is closed. -/
 theorem isClosed : IsClosed (P : Set G) :=
