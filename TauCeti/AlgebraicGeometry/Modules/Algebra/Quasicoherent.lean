@@ -18,7 +18,7 @@ For a quasi-compact quasi-separated morphism `f : X ⟶ S`, the actual direct im
 This bundle supplies the regular-function algebra to constructions requiring quasi-coherence,
 such as algebra pullback and relative spectra.
 
-Whenever `f_* 𝒪_X` is quasi-coherent, the pullback of a function `r` on an affine open
+Whenever `f_* 𝒪_X` is quasi-coherent, the pullback of a function `r` on a quasi-compact open
 is nilpotent exactly when the inverse image of `D(r)` is empty.
 
 ## Main declarations
@@ -57,21 +57,25 @@ instance isQuasicoherent_pushforwardStructureAlgebra (f : X ⟶ S) [QuasiCompact
     [QuasiSeparated f] : f.pushforwardStructureAlgebra.X.IsQuasicoherent :=
   inferInstanceAs ((Scheme.Modules.pushforward f).obj (𝟙_ X.Modules)).IsQuasicoherent
 
-/-- If the direct image of the structure sheaf is quasi-coherent, a function on an affine
+/-- If the direct image of the structure sheaf is quasi-coherent, a function on a quasi-compact
 open pulls back to a nilpotent function exactly when its nonvanishing locus has empty
 inverse image. The exponent is uniform even on a non-quasi-compact inverse image. -/
 theorem isNilpotent_app_iff_preimage_basicOpen_eq_bot (f : X ⟶ S)
-    [f.pushforwardStructureAlgebra.X.IsQuasicoherent] {U : S.Opens} (hU : IsAffineOpen U)
-    (r : Γ(S, U)) : IsNilpotent (f.app U r) ↔ f ⁻¹ᵁ S.basicOpen r = ⊥ := by
+    [f.pushforwardStructureAlgebra.X.IsQuasicoherent] {U : S.Opens}
+    (hU : IsCompact (U : Set S)) (r : Γ(S, U)) :
+    IsNilpotent (f.app U r) ↔ f ⁻¹ᵁ S.basicOpen r = ⊥ := by
   refine ⟨fun h ↦ (f.preimage_basicOpen r).trans
     (X.basicOpen_eq_bot_of_isNilpotent _ _ h), fun h ↦ ?_⟩
   let A := f.pushforwardStructureAlgebra
-  let := (A.restrictSections (homOfLE (S.basicOpen_le r))).toAlgebra
-  have := A.isLocalization_basicOpen hU r
   have hzero : Subsingleton Γ(X, f ⁻¹ᵁ S.basicOpen r) := by rw [h]; infer_instance
-  have hnil : IsNilpotent (algebraMap Γ(S, U) Γ(A.X, U) r) :=
-    (IsLocalization.subsingleton_iff (M := .powers _) (S := Γ(A.X, S.basicOpen r))).mp
-      (f.pushforwardStructureAlgebraSectionsRingEquiv _).injective.subsingleton
+  have : Subsingleton Γ(A.X, S.basicOpen r) :=
+    (f.pushforwardStructureAlgebraSectionsRingEquiv _).injective.subsingleton
+  obtain ⟨n, hn⟩ := A.X.exists_pow_smul_eq_zero_of_isCompact hU r (1 : Γ(A.X, U))
+    (Subsingleton.elim _ _)
+  have hnil : IsNilpotent (algebraMap Γ(S, U) Γ(A.X, U) r) := by
+    refine ⟨n, ?_⟩
+    rw [← map_pow, ← mul_one (algebraMap _ _ _), ← Algebra.smul_def]
+    exact hn
   have he := hnil.map (f.pushforwardStructureAlgebraSectionsRingEquiv U)
   rwa [pushforwardStructureAlgebraSectionsRingEquiv_apply,
     pushforwardStructureAlgebra_algebraMap] at he

@@ -120,6 +120,16 @@ theorem powerThickenings_appTop_pow_eq_zero (N : ℕ) :
       ((Scheme.ΓSpecIso (.of R)).inv t) ^ N = 0 := by
   exact powerThickenings_appTop_pow_eq_zero_of_le t _ fun i ↦ i.isLt
 
+/-- The coordinate is nilpotent on the union exactly when the orders are bounded. -/
+theorem isNilpotent_powerThickenings_appTop_X_iff (k : Type u) [CommRing k]
+    [Nontrivial k] {J : Type v} [Small.{u} J] (d : J → ℕ) :
+    IsNilpotent ((powerThickenings (X : k[X]) d).appTop ((Scheme.ΓSpecIso (.of k[X])).inv X)) ↔
+      ∃ m, ∀ j, d j ≤ m := by
+  rw [isNilpotent_powerThickenings_appTop_iff]
+  refine exists_congr fun m ↦ ?_
+  refine forall_congr' fun j ↦ ⟨fun h ↦ le_of_not_gt fun hlt ↦ ?_, pow_dvd_pow X⟩
+  simpa using X_pow_dvd_iff.mp h m hlt
+
 /-- For neighbourhoods of the origin in the affine line, localization of the global
 section ring at the coordinate is zero exactly when the orders are uniformly bounded.
 This includes the empty family. -/
@@ -130,23 +140,28 @@ theorem subsingleton_localization_powerThickenings_X_iff (k : Type u) [CommRing 
         ∃ m, ∀ j, d j ≤ m := by
   let x := (powerThickenings (X : k[X]) d).appTop ((Scheme.ΓSpecIso (.of k[X])).inv X)
   rw [IsLocalization.subsingleton_iff (M := .powers x), ← isNilpotent_iff_zero_mem_powers]
-  rw [isNilpotent_powerThickenings_appTop_iff]
-  refine exists_congr fun m ↦ ?_
-  refine forall_congr' fun j ↦ ⟨fun h ↦ le_of_not_gt fun hlt ↦ ?_, pow_dvd_pow X⟩
-  simpa using X_pow_dvd_iff.mp h m hlt
+  exact isNilpotent_powerThickenings_appTop_X_iff k d
+
+/-- Unbounded orders obstruct quasi-coherence of the direct image of the structure sheaf. -/
+theorem not_isQuasicoherent_pushforwardStructureAlgebra_powerThickenings_X_of_unbounded
+    (k : Type u) [CommRing k] [Nontrivial k] {J : Type v} [Small.{u} J] (d : J → ℕ)
+    (hd : ¬ ∃ m, ∀ j, d j ≤ m) :
+    ¬ (powerThickenings (X : k[X]) d).pushforwardStructureAlgebra.X.IsQuasicoherent := by
+  intro h
+  have hnil := (Scheme.Hom.isNilpotent_app_iff_preimage_basicOpen_eq_bot
+    (powerThickenings (X : k[X]) d)
+    (isAffineOpen_top _).isCompact ((Scheme.ΓSpecIso (.of k[X])).inv X)).mpr
+      (by rw [basicOpen_eq_of_affine, powerThickenings_preimage_basicOpen_eq_bot])
+  exact hd ((isNilpotent_powerThickenings_appTop_X_iff k d).mp hnil)
 
 /-- Over any nonzero coefficient ring the disjoint union of all positive order
 neighbourhoods of the origin in the affine line has non-quasi-coherent direct image. -/
 theorem not_isQuasicoherent_pushforwardStructureAlgebra_powerThickenings_X
     (k : Type u) [CommRing k] [Nontrivial k] :
     ¬ (powerThickenings (X : k[X]) Nat.succ).pushforwardStructureAlgebra.X.IsQuasicoherent := by
-  intro h
-  have hnil := (Scheme.Hom.isNilpotent_app_iff_preimage_basicOpen_eq_bot
-    (powerThickenings (X : k[X]) Nat.succ)
-    (isAffineOpen_top _) ((Scheme.ΓSpecIso (.of k[X])).inv X)).mpr
-      (by rw [basicOpen_eq_of_affine, powerThickenings_preimage_basicOpen_eq_bot])
-  obtain ⟨m, hm⟩ := (isNilpotent_powerThickenings_appTop_iff (X : k[X]) Nat.succ).mp hnil
-  simpa using X_pow_dvd_iff.mp (hm m) m (Nat.lt_succ_self m)
+  apply not_isQuasicoherent_pushforwardStructureAlgebra_powerThickenings_X_of_unbounded
+  rintro ⟨m, hm⟩
+  exact Nat.not_succ_le_self m (hm m)
 
 end
 
