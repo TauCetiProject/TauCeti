@@ -138,7 +138,7 @@ projective for every formally smooth presentation `P`
 
 The universe `v` of the ring of `P` is a parameter of the class, so that `S` need not be small
 relative to the universe of `R`. If `S` is essentially of finite type over `R`, the universe of `R`
-is large enough (`TauCeti.Algebra.HasFiniteProjectiveConormal.of_essFiniteType`). -/
+is large enough (`TauCeti.Algebra.HasFiniteProjectiveConormal.shrink_of_essFiniteType`). -/
 class HasFiniteProjectiveConormal : Prop where
   /-- A formally smooth presentation with finite projective conormal module. -/
   exists_extension : ∃ P : Extension.{v} R S, FormallySmooth R P.Ring ∧
@@ -163,7 +163,7 @@ theorem HasFiniteProjectiveConormal.finite_cotangent [h : HasFiniteProjectiveCon
 
 /-- If `S` is essentially of finite type over `R` and has finite projective conormal module, then
 the presentation can be chosen in the universe of `R`. -/
-theorem HasFiniteProjectiveConormal.of_essFiniteType [HasFiniteProjectiveConormal.{v} R S]
+theorem HasFiniteProjectiveConormal.shrink_of_essFiniteType [HasFiniteProjectiveConormal.{v} R S]
     [EssFiniteType R S] : HasFiniteProjectiveConormal.{u} R S := by
   obtain ⟨Q, _, _⟩ := EssFiniteType.exists_extension_formallySmooth R S
   exact ⟨Q, ‹_›, finite_cotangent.{v} Q, projective_cotangent.{v} Q⟩
