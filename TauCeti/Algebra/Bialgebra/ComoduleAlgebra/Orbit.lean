@@ -86,7 +86,7 @@ theorem counitAlgHom_comp_orbitAlgHom (q : A →ₐ[R] R) :
 theorem coact_orbitAlgHom (q : A →ₐ[R] R) (a : A) :
     coact (R := R) (C := H) (orbitAlgHom H q a) =
       Algebra.TensorProduct.map (orbitAlgHom H q) (.id R H) (coact (R := R) (C := H) a) :=
-  coact_apply_of_toLinearMap_eq (f := Comodule.matrixCoefficientHom (C := H) q.toLinearMap)
+  AlgHom.coact_apply_of_toLinearMap_eq _ (f := Comodule.matrixCoefficientHom (C := H) q.toLinearMap)
     (LinearMap.ext fun b ↦
       (Comodule.matrixCoefficientHom_apply _ b).trans (orbitAlgHom_apply q b).symm) a
 

@@ -49,6 +49,11 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
   everything exactly when `ρ` is semisimple and isotypic of type `σ`.
 * `Representation.isotypicComponent_eq_top_of_injective`: a representation embedding into one that
   is its own `σ`-isotypic component is its own `σ`-isotypic component.
+* `Representation.exists_intertwiningMap_apply_ne_zero_of_isotypicComponent_eq_top`: for
+  irreducible `σ`, the equivariant maps to `σ` separate the vectors of such a representation.
+* `Representation.isotypicComponent_comp_eq_top`: the restriction of an irreducible representation
+  to a factor of the group is its own `σ`-isotypic component for every `σ` that maps nontrivially
+  to it.
 * `Representation.isotypicProjection_apply_eq_zero_of_mem`: the isotypic projection kills the
   isotypic components of the other irreducible representations.
 * `Representation.apply_isotypicProjection_apply`: the isotypic projections commute with every
@@ -306,6 +311,49 @@ theorem IntertwiningMap.exists_isIrreducible_forall_apply_mem_isotypicComponent 
     (hf.comp U.subtype_injective) rfl
   exact ⟨_, e.isIrreducible hU, fun v hv ↦
     (isotypicComponent_congr e).le (f.apply_mem_isotypicComponent_of_mem hv)⟩
+
+open scoped MonoidAlgebra in
+/-- If `ρ` is its own `σ`-isotypic component, for irreducible `σ`, then the equivariant maps from
+`ρ` to `σ` separate the vectors of `ρ`. -/
+theorem exists_intertwiningMap_apply_ne_zero_of_isotypicComponent_eq_top [σ.IsIrreducible]
+    (h : ρ.isotypicComponent σ = ⊤) {v : V} (hv : v ≠ 0) :
+    ∃ f : IntertwiningMap ρ σ, f v ≠ 0 := by
+  obtain ⟨_, h⟩ := isotypicComponent_eq_top_iff.1 h
+  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).1 ‹_›
+  obtain ⟨ι, ⟨e⟩⟩ := h.linearEquiv_finsupp
+  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1
+    (e.map_ne_zero_iff.2 (ρ.asModuleEquiv.symm.map_ne_zero_iff.2 hv))
+  let p : (ι →₀ σ.asModule) →ₗ[k[G]] σ.asModule :=
+    FunLike.evalLinearMap k[G] (ι →₀ σ.asModule) i
+  refine ⟨(IntertwiningMap.equivLinearMapAsModule ρ σ).symm (p ∘ₗ e.toLinearMap), ?_⟩
+  rwa [IntertwiningMap.equivLinearMapAsModule_symm_apply, σ.asModuleEquiv.map_ne_zero_iff,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply]
+
+/-- **The restriction of an irreducible representation to a factor is the sum of the images of any
+`σ` that maps nontrivially to it.** Let `τ` be an irreducible representation of a monoid `G'` which
+is the product of the centralizer of the image of `φ : G →* G'` and this image. If `σ` maps
+nontrivially to the restriction of `τ` along `φ`, then this restriction is its own `σ`-isotypic
+component. For irreducible `σ` this means that the restriction is semisimple and isotypic of type
+`σ` (`Representation.isotypicComponent_eq_top_iff`). -/
+theorem isotypicComponent_comp_eq_top {G' : Type*} [Monoid G'] {τ : Representation k G' V}
+    [τ.IsIrreducible] {φ : G →* G'}
+    (hφ : ∀ x, ∃ y g, x = y * φ g ∧ ∀ h, Commute y (φ h))
+    {f : IntertwiningMap σ (τ.comp φ)} (hf : f ≠ 0) :
+    isotypicComponent (τ.comp φ) σ = ⊤ := by
+  obtain ⟨w, hw⟩ := DFunLike.ne_iff.1 hf
+  refine eq_top_iff.2 ?_
+  rw [← IsIrreducible.iSup_map_eq_top (ρ := τ)
+    ((Submodule.ne_bot_iff _).2 ⟨f w, apply_mem_isotypicComponent f w, hw⟩), iSup_le_iff]
+  rintro x _ ⟨v, hv, rfl⟩
+  obtain ⟨y, g, rfl, hy⟩ := hφ x
+  rw [map_mul, mul_apply_eq_comp]
+  -- `τ y` commutes with the action of `G`, so it sends images of `σ` to images of `σ`.
+  let e : IntertwiningMap (τ.comp φ) (τ.comp φ) := ⟨τ y, fun h ↦ ((hy h).map τ).eq⟩
+  have hle : isotypicComponent (τ.comp φ) σ ≤ (isotypicComponent (τ.comp φ) σ).comap (τ y) :=
+    (isotypicComponent_le_iff _ σ).2 fun f' ↦ by
+      rintro _ ⟨u, rfl⟩
+      exact apply_mem_isotypicComponent (e.comp f') u
+  exact hle (apply_mem_isotypicComponent_of_mem (ρ := τ.comp φ) g hv)
 
 /-- For irreducible `σ`, evaluation at a nonzero vector is injective on `Hom_G(σ, ρ)`: a nonzero
 equivariant map from an irreducible representation is injective. -/

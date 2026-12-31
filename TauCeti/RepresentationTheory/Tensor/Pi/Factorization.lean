@@ -220,10 +220,9 @@ private theorem exists_isIrreducible_piCyclicFactor [Finite ι] [IsAlgClosed k] 
       Function.Surjective (algebraMap k (IntertwiningMap
         (piCyclicFactor τ u i).toRepresentation (piCyclicFactor τ u i).toRepresentation)) := by
   have := Fintype.ofFinite ι
-  obtain ⟨u, huM, hu0, hu⟩ := TauCeti.exists_mem_ne_zero_forall_exists_apply_apply_eq Finset.univ
-    (A := he.cornerAlgebra) (M := M)
-    (fun i _ j _ hij a ha b hb ↦ he.commute_cornerAlgebra hij ha hb)
-    (fun i _ a ha v hv ↦ (hM _).2 (he.apply_apply_eq_of_mem_cornerAlgebra ha ((hM v).1 hv))) hM0
+  obtain ⟨u, huM, hu0, hu⟩ := TauCeti.exists_mem_ne_zero_forall_exists_apply_apply_eq
+    (A := he.cornerAlgebra) (M := M) (fun _ _ hij _ ha _ hb ↦ he.commute_cornerAlgebra hij ha hb)
+    (fun _ _ ha v hv ↦ (hM _).2 (he.apply_apply_eq_of_mem_cornerAlgebra ha ((hM v).1 hv))) hM0
   have hue := (hM u).1 huM
   refine ⟨u, huM, hu0, fun i ↦ ?_⟩
   have hirr : (piCyclicFactor τ u i).toRepresentation.IsIrreducible := by
@@ -235,7 +234,7 @@ private theorem exists_isIrreducible_piCyclicFactor [Finite ι] [IsAlgClosed k] 
       exact eq_bot_iff.2 fun w hw ↦ by simpa using hT0 w hw
     obtain ⟨a, ha⟩ := he.exists_apply_apply_ne_zero (i := i) (u := u) (by rwa [hue]) hw0
     obtain ⟨c, rfl⟩ := mem_piCyclicFactor_iff.1 (hT.le hwT)
-    obtain ⟨b, hb, hbu⟩ := hu i (Finset.mem_univ i) _
+    obtain ⟨b, hb, hbu⟩ := hu i _
       (he.mul_mem_cornerAlgebra (a * c)) (by simpa [mul_apply_eq_comp] using ha)
     refine hT.not_ge ((piCyclicFactor_le_iff u).2 ?_)
     have := (piCyclicFactor_le_iff _).2 hwT <| he.apply_mem_piCyclicFactor

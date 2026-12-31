@@ -25,6 +25,13 @@ import TauCeti.Topology.MetricSpace.HausdorffDistance
 /-!
 # Integrability criteria
 
+If `μ` is at most `ν` on a sub-σ-algebra `m`, then an `m`-strongly measurable function which is
+integrable for `ν` is integrable for `μ` (`MeasureTheory.Integrable.of_trim_le_trim`). The
+increments of a process are integrable if those from a fixed time on are
+(`MeasureTheory.Integrable.sub_of_integrable_sub_right`). If `X - Y` is integrable at two times,
+then the increment of `Y` between them is integrable as soon as the one of `X` is
+(`MeasureTheory.Integrable.sub_of_integrable_sub`).
+
 Adding integrable offsets to two nonnegative summands preserves the criterion for
 integrability of their sum (`MeasureTheory.integrable_add_add_iff_of_nonneg`).
 
@@ -121,9 +128,13 @@ has finite lower integral, the real supremum is an integrable majorant
 (`MeasureTheory.integrable_toReal_iSup_eNorm`) dominating every member almost everywhere
 (`MeasureTheory.ae_norm_le_toReal_iSup_eNorm`).
 An integrable product with a multiplier bounded away from zero has an integrable
-unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`). A weight fixing a nonzero
-vector `v` under an integrated family of linear isometries, `∫ k x • A x v = v`, is integrable
-when the orbit `x ↦ A x v` is a.e. strongly measurable
+unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`). If a real integrable function
+lies almost everywhere between an a.e. strongly measurable lower bound and an upper bound whose
+difference is integrable (or has finite `L¹` seminorm), both endpoints are integrable
+(`MeasureTheory.integrable_and_integrable_of_le_of_le_of_integrable_sub`,
+`MeasureTheory.integrable_and_integrable_of_le_of_le_of_eLpNorm_one_sub_lt_top`). A weight fixing
+a nonzero vector `v` under an integrated family of linear isometries, `∫ k x • A x v = v`, is
+integrable when the orbit `x ↦ A x v` is a.e. strongly measurable
 (`TauCeti.integrable_kernel_of_integral_smul_eq_self`).
 
 An operator on functions that is additive almost everywhere on integrable functions sends a finite
@@ -158,6 +169,31 @@ public section
 open scoped ENNReal
 
 namespace MeasureTheory
+
+/-- If `μ` is at most `ν` on a sub-σ-algebra `m`, then an `m`-strongly measurable function which is
+integrable for `ν` is integrable for `μ`. -/
+theorem Integrable.of_trim_le_trim {α E : Type*} {m m0 : MeasurableSpace α} [NormedAddCommGroup E]
+    {μ ν : Measure α} {f : α → E} (hf_int : Integrable f ν) (hf : StronglyMeasurable[m] f)
+    (hm : m ≤ m0) (h : μ.trim hm ≤ ν.trim hm) : Integrable f μ :=
+  integrable_of_integrable_trim hm ((hf_int.trim hm hf).mono_measure h)
+
+/-- If `f - h` and `g - h` are integrable, then so is `f - g`. For a process whose increments from a
+fixed time `r` on are integrable, this gives the integrability of all its increments. -/
+theorem Integrable.sub_of_integrable_sub_right {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {μ : Measure α} {f g h : α → E}
+    (hf : Integrable (fun a ↦ f a - h a) μ) (hg : Integrable (fun a ↦ g a - h a) μ) :
+    Integrable (fun a ↦ f a - g a) μ :=
+  (hf.sub hg).congr (ae_of_all _ fun a ↦ by simp)
+
+/-- If `f' - f`, `f - g` and `f' - g'` are integrable, then so is `g' - g`. For two processes `X`
+and `Y` such that `X - Y` is integrable at the times `s` and `t`, the increment of `Y` from `s` to
+`t` is integrable as soon as the one of `X` is. -/
+theorem Integrable.sub_of_integrable_sub {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {μ : Measure α} {f f' g g' : α → E}
+    (hf : Integrable (fun a ↦ f' a - f a) μ) (hfg : Integrable (fun a ↦ f a - g a) μ)
+    (hfg' : Integrable (fun a ↦ f' a - g' a) μ) :
+    Integrable (fun a ↦ g' a - g a) μ :=
+  (hf.sub (hfg'.sub hfg)).congr (ae_of_all _ fun a ↦ by simp only [Pi.sub_apply]; abel)
 
 /-- The sum of two almost everywhere nonnegative terms with integrable offsets is integrable
 if and only if each offset term is integrable. Only one nonnegative term needs a separate
@@ -591,6 +627,28 @@ theorem Integrable.of_eLpNorm_sub_lt_top {X E : Type*} [MeasurableSpace X] {μ :
     (hp : 1 ≤ p) (h : eLpNorm (fun x ↦ f x - g x) p μ < ∞) : Integrable f μ := by
   have hfg := ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 h).integrable hp
   exact (hfg.add hg).congr (.of_forall fun x ↦ sub_add_cancel (f x) (g x))
+
+/-- If `lo ≤ᵐ[μ] g ≤ᵐ[μ] up` with `lo` a.e. strongly measurable, `g` integrable and `up - lo`
+integrable, then both `lo` and `up` are integrable. -/
+theorem integrable_and_integrable_of_le_of_le_of_integrable_sub {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {lo up g : α → ℝ} (hlo : AEStronglyMeasurable lo μ) (hlg : lo ≤ᵐ[μ] g)
+    (hgu : g ≤ᵐ[μ] up) (hg : Integrable g μ) (hdiff : Integrable (up - lo) μ) :
+    Integrable lo μ ∧ Integrable up μ := by
+  have hlo_int : Integrable lo μ :=
+    integrable_of_norm_sub_le hlo hg hdiff <| by
+      filter_upwards [hlg, hgu] with x h1 h2
+      rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 h1)]
+      exact sub_le_sub_right h2 (lo x)
+  exact ⟨hlo_int, by simpa only [sub_add_cancel] using hdiff.add hlo_int⟩
+
+/-- If `lo ≤ᵐ[μ] g ≤ᵐ[μ] up` with `lo` a.e. strongly measurable, `g` integrable and
+`eLpNorm (up - lo) 1 μ < ∞`, then both `lo` and `up` are integrable. -/
+theorem integrable_and_integrable_of_le_of_le_of_eLpNorm_one_sub_lt_top {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {lo up g : α → ℝ} (hlo : AEStronglyMeasurable lo μ)
+    (hlg : lo ≤ᵐ[μ] g) (hgu : g ≤ᵐ[μ] up) (hg : Integrable g μ)
+    (hdiff : eLpNorm (up - lo) 1 μ < ∞) : Integrable lo μ ∧ Integrable up μ :=
+  integrable_and_integrable_of_le_of_le_of_integrable_sub hlo hlg hgu hg <|
+    memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_pos one_pos).2 hdiff)
 
 open Filter Topology in
 /-- For a finite measure, a function that is approximated almost everywhere to within every
