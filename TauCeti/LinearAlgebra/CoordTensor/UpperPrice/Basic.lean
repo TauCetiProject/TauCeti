@@ -160,6 +160,31 @@ theorem tensor_def [DecidableEq X] (K : Type*) [CommSemiring K] (w : Wire S) :
       CoordTensor.pad w.pair_subset (diagonal (fun _ => w.size) (1 : Fin w.size → K)) :=
   (rfl)
 
+/-- The tensor of a wire has dimension `size` at the endpoints and dimension `1` elsewhere. -/
+@[simp]
+theorem dim_tensor [DecidableEq X] (K : Type*) [CommSemiring K] (w : Wire S) (u : S) :
+    (w.tensor K).dim u = if u = w.src ∨ u = w.tgt then w.size else 1 := by
+  rw [tensor_def]
+  split_ifs with hu
+  · rw [dim_pad_of_mem _ _ (by simpa using hu), dim_diagonal]
+  · rw [dim_pad_of_notMem _ _ (by simpa using hu)]
+
+/-- The coordinate of the tensor of a wire is `1` where the indices at the two endpoints agree, and
+`0` elsewhere. -/
+@[simp]
+theorem coeff_tensor [DecidableEq X] (K : Type*) [CommSemiring K] (w : Wire S)
+    (x : ∀ u, Fin ((w.tensor K).dim u)) :
+    (w.tensor K).coeff x = if (x w.src : ℕ) = x w.tgt then 1 else 0 := by
+  rw [coeff_eq_of_eq (w.tensor_def K), coeff_pad,
+    coeff_diagonal_eq_ite _ ⟨w.src, Finset.mem_insert_self _ _⟩]
+  refine if_congr ⟨fun h => ?_, fun h => ?_⟩ rfl rfl
+  · simpa using (h ⟨w.tgt, by simp⟩).symm
+  · rintro ⟨v, hv⟩
+    rcases Finset.mem_insert.1 hv with rfl | hv
+    · rfl
+    · obtain rfl := Finset.mem_singleton.1 hv
+      simpa using h.symm
+
 /-- The cost of a wire: the distance of its endpoints times `log₂` of the size of its alphabet. -/
 noncomputable def cost [PseudoMetricSpace X] (w : Wire S) : ℝ :=
   dist (w.src : X) w.tgt * Real.logb 2 w.size
@@ -230,6 +255,17 @@ def tensor [DecidableEq X] (K : Type*) [CommSemiring K] (𝒲 : WireSystem S) : 
 theorem tensor_def [DecidableEq X] (K : Type*) [CommSemiring K] (𝒲 : WireSystem S) :
     𝒲.tensor K = (𝒲.wires.map (Wire.tensor K)).prod :=
   (rfl)
+
+/-- The dimension of the tensor of a wire system at a site is the product of the alphabet sizes of
+the wires with an endpoint there. -/
+@[simp]
+theorem dim_tensor [DecidableEq X] (K : Type*) [CommSemiring K] (𝒲 : WireSystem S) (u : S) :
+    (𝒲.tensor K).dim u =
+      (𝒲.wires.map fun w => if u = w.src ∨ u = w.tgt then w.size else 1).prod := by
+  rw [tensor_def]
+  induction 𝒲.wires with
+  | nil => simp
+  | cons w ws ih => simp [ih]
 
 /-- The cost of a wire system: the sum of the costs of its wires. -/
 noncomputable def cost [PseudoMetricSpace X] (𝒲 : WireSystem S) : ℝ :=
@@ -495,25 +531,9 @@ omit [PseudoMetricSpace X] in
 private theorem exists_coeff_wire_tensor (w : Wire S) :
     ∃ e : ∀ u, Fin w.size → Fin ((w.tensor K).dim u), ∀ y : S → Fin w.size,
       (w.tensor K).coeff (fun u => e u (y u)) = if y w.src = y w.tgt then 1 else 0 := by
-  rw [Wire.tensor_def]
-  generalize hD : (diagonal (fun _ => w.size) (1 : Fin w.size → K) :
-    CoordTensor K ({(w.src : X), (w.tgt : X)} : Finset X)) = D
-  have hd (v) : w.size = D.dim v := by simp [← hD]
-  refine ⟨fun u i => (padEquiv w.pair_subset D).symm (fun v => Fin.cast (hd v) i) u, fun y => ?_⟩
-  have hy : padEquiv w.pair_subset D
-      (fun u => (padEquiv w.pair_subset D).symm (fun v => Fin.cast (hd v) (y u)) u) =
-        fun v => Fin.cast (hd v) (y ⟨v, w.pair_subset v.property⟩) :=
-    funext fun v => Fin.ext (by simp)
-  rw [coeff_pad, hy]
-  subst hD
-  rw [coeff_diagonal_eq_ite _ ⟨w.src, Finset.mem_insert_self _ _⟩]
-  refine if_congr ⟨fun h => ?_, fun h => ?_⟩ rfl rfl
-  · exact Fin.ext (h ⟨w.tgt, Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩).symm
-  · rintro ⟨v, hv⟩
-    rcases Finset.mem_insert.1 hv with rfl | hv
-    · rfl
-    · obtain rfl := Finset.mem_singleton.1 hv
-      exact congrArg Fin.val h.symm
+  refine ⟨fun u i => if hu : u = w.src ∨ u = w.tgt then Fin.cast (by simp [hu]) i
+    else Fin.cast (by simp [hu]) (0 : Fin 1), fun y => ?_⟩
+  simp [Fin.ext_iff]
 
 omit [PseudoMetricSpace X] in
 /-- The coordinates of the star of wires from `s` to the sites `t` of a list `L`, with `q t` letters
