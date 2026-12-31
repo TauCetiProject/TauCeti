@@ -131,11 +131,8 @@ theorem exists_isBorel_sigmaCentralizer_iff_defect_eq_zero :
     rw [finrank_fin_fun] at hT
     obtain ⟨T⟩ := nonempty_splitMaximalTorus_of_splitRank_le (H := sigmaCentralizer b) h.le
       fun K _ _ _ ↦ hT K
-    have hG : reductiveCommHopfAlgProperty E (.of E (GeneralLinear.coordinateHopfAlgebra E n)) :=
-      (reductiveCommHopfAlgProperty E).prop_of_iso
-        (ObjectProperty.isoMk _ (eqToIso (GeneralLinear.finiteTypeCoordinateHopfAlgebra_obj E n)))
-        (GeneralLinear.reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra E n)
-    obtain ⟨I, hI, -⟩ := T.exists_isBorel (reductive_sigmaCentralizer b hG)
+    obtain ⟨I, hI, -⟩ := T.exists_isBorel
+      (reductive_sigmaCentralizer b (GeneralLinear.reductiveCoordinateHopfAlgebra E n).property)
     exact ⟨I, hI⟩
 
 /-- **`J_b` is quasi-split if and only if all Newton slopes of `b` are integers**, for `G = GL_n`
