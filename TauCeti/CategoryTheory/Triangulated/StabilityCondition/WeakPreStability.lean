@@ -7,6 +7,10 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Shift
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.PreStability
+public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.CategoryTheory.Triangulated.Slicing.GrothendieckGroup
 
 /-!
 # Weak pre-stability conditions
@@ -49,6 +53,14 @@ when `Re λ ∉ ℤ`.
   `TauCeti.WeakPreStabilityCondition.Z_ne_zero_of_mem`: a nonzero object of a slice with central
   charge zero has integer phase; a nonzero object of a slice of non-integer phase has nonzero
   central charge.
+* `TauCeti.WeakPreStabilityCondition.Z_eq_norm_mul_exp_of_mem`: the central charge of an object of
+  `P(φ)` is `|Z(v[E])| · exp (iπφ)`.
+* `TauCeti.WeakPreStabilityCondition.arg_Z_of_mem`: for `φ ∈ (-1, 1]`, the central charge of an
+  object of `P(φ)` is zero or has argument `πφ`.
+* `TauCeti.WeakPreStabilityCondition.arg_Z_pos_of_interval`,
+  `TauCeti.WeakPreStabilityCondition.arg_Z_mem_Ioc_of_interval`: the central charge of an object of
+  `P((0, 1])` is zero or has positive argument; for `φ < 1`, that of a nonzero object of `P((0, φ])`
+  has argument in `(0, πφ]`, so it is not zero.
 * `TauCeti.WeakPreStabilityCondition.P_intCast_and_Z_eq_zero_iff`: `P(n) ∩ {Z = 0} = A⁰(σ)[n − 1]`
   for every integer `n`.
 * `TauCeti.PreStabilityCondition.isZero_of_zeroCharge`,
@@ -64,13 +76,20 @@ when `Re λ ∉ ℤ`.
   *Stability conditions in families*, Publ. Math. IHÉS 133 (2021), Definitions 14.1 and 14.3.
 * Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
   Definition 5.1.
+* `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
+  `0f72cbc2` (MIT licence). In
+  `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/Heart/Equivalence.lean`,
+  `charge_mem_upperHalfPlane_and_arg_le_phiPlus` is followed by
+  `TauCeti.WeakPreStabilityCondition.arg_Z_mem_Ioc_of_interval`, and in
+  `DerivedAlgGeo/Analysis/Complex/PhaseGeometry.lean`, `arg_add_le_max` by `Complex.arg_add_le_max`.
+  The proofs here are redone on Tau Ceti's slicings.
 -/
 
 public section
 
 namespace TauCeti
 
-open CategoryTheory Limits Pretriangulated ZeroObject
+open CategoryTheory Limits Pretriangulated ZeroObject Set
 
 universe w
 
@@ -110,6 +129,58 @@ theorem exists_eq_intCast_of_Z_eq_zero {φ : ℝ} (hE : σ.slicing.P φ E) (hE' 
 theorem Z_ne_zero_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) (hE' : ¬ IsZero E)
     (hφ : ∀ n : ℤ, φ ≠ n) : σ.Z (v (TriangulatedK0.of E)) ≠ 0 := fun hZ ↦
   (σ.exists_eq_intCast_of_Z_eq_zero hE hE' hZ).elim hφ
+
+/-- The central charge of an object `E` of the slice `P(φ)` is `|Z(v[E])| · exp (iπφ)`, also when it
+vanishes. -/
+theorem Z_eq_norm_mul_exp_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) :
+    σ.Z (v (TriangulatedK0.of E)) =
+      ‖σ.Z (v (TriangulatedK0.of E))‖ * Complex.exp (((Real.pi * φ : ℝ) : ℂ) * Complex.I) := by
+  by_cases hE' : IsZero E
+  · simp [TriangulatedK0.of_eq_zero_of_isZero hE']
+  obtain ⟨m, hm, -, h⟩ := σ.mem_ray φ E hE hE'
+  rw [h, Complex.norm_ofReal_mul_exp_mul_I hm]
+
+/-- For `φ ∈ (-1, 1]`, the central charge of an object of the slice `P(φ)` is zero or has argument
+`πφ`. -/
+theorem arg_Z_of_mem {φ : ℝ} (hφ : φ ∈ Ioc (-1) 1) (hE : σ.slicing.P φ E)
+    (hZ : σ.Z (v (TriangulatedK0.of E)) ≠ 0) :
+    (σ.Z (v (TriangulatedK0.of E))).arg = Real.pi * φ := by
+  rw [σ.Z_eq_norm_mul_exp_of_mem hE, Complex.arg_ofReal_mul_exp_mul_I (norm_pos_iff.2 hZ)]
+  constructor <;> nlinarith [hφ.1, hφ.2, Real.pi_pos]
+
+/-- The central charge of an object with phases in `(0, 1]` is zero or has positive argument. -/
+theorem arg_Z_pos_of_interval (hE : σ.slicing.interval (Ioc 0 1) E)
+    (hZ : σ.Z (v (TriangulatedK0.of E)) ≠ 0) : 0 < (σ.Z (v (TriangulatedK0.of E))).arg := by
+  obtain ⟨F, hF⟩ := σ.slicing.interval_iff.1 hE
+  revert hZ
+  rw [F.map_map_of_eq_sum_factor σ.Z v]
+  refine Finset.sum_induction _ (fun z : ℂ ↦ z ≠ 0 → 0 < z.arg) (fun z w hz hw h ↦ ?_)
+    (fun h ↦ absurd rfl h) fun i _ hi ↦ ?_
+  · rcases eq_or_ne z 0 with rfl | hz₀
+    · simpa using hw (by simpa using h)
+    rcases eq_or_ne w 0 with rfl | hw₀
+    · simpa using hz hz₀
+    exact Complex.arg_add_pos (hz hz₀) (hw hw₀)
+  · rw [σ.arg_Z_of_mem ⟨by linarith [(hF i).1], (hF i).2⟩ (F.mem_factor i) hi]
+    exact mul_pos Real.pi_pos (hF i).1
+
+/-- For `φ < 1`, the central charge of a nonzero object with phases in `(0, φ]` has argument in
+`(0, πφ]`; in particular it is not zero. -/
+theorem arg_Z_mem_Ioc_of_interval {φ : ℝ} (hφ : φ < 1) (hE : σ.slicing.interval (Ioc 0 φ) E)
+    (hE' : ¬ IsZero E) : (σ.Z (v (TriangulatedK0.of E))).arg ∈ Ioc 0 (Real.pi * φ) := by
+  obtain ⟨F, hF⟩ := σ.slicing.interval_iff.1 hE
+  have := NeZero.of_pos (F.n_pos hE')
+  rw [F.map_map_of_eq_sum_factor σ.Z v]
+  refine Finset.sum_induction_nonempty _ (fun z : ℂ ↦ z.arg ∈ Ioc 0 (Real.pi * φ))
+    (fun z w hz hw ↦ ⟨Complex.arg_add_pos hz.1 hw.1,
+      (Complex.arg_add_le_max hz.1.le hw.1.le).trans (max_le hz.2 hw.2)⟩) Finset.univ_nonempty
+    fun i _ ↦ ?_
+  obtain ⟨hi₀, hi⟩ := hF i
+  -- the phase of a factor lies in `(0, 1)`, so it is not an integer
+  rw [σ.arg_Z_of_mem ⟨by linarith, hi.trans hφ.le⟩ (F.mem_factor i)
+    (σ.Z_ne_zero_of_mem (F.mem_factor i) (F.not_isZero_factor i)
+      (ne_intCast_of_mem_Ioo_zero_one ⟨hi₀, hi.trans_lt hφ⟩))]
+  exact ⟨mul_pos Real.pi_pos hi₀, mul_le_mul_of_nonneg_left hi Real.pi_nonneg⟩
 
 /-- The zero-charge part `A⁰(σ)` of a weak pre-stability condition: the objects of the slice `P 1`
 with central charge zero (compare BLMNPS, Definition 14.3, where `A⁰` is taken in the heart

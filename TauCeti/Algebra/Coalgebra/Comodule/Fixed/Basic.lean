@@ -9,6 +9,9 @@ public import Mathlib.Algebra.Module.Submodule.EqLocus
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.DescOfSurjective
+import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
 # The fixed subcomodule
@@ -18,7 +21,10 @@ vectors `v` with `coact v = v ⊗ 1` form a submodule, and it is a subcomodule b
 coaction already lands in it. For the comodule attached to a representation of an affine group
 this is the submodule of vectors the group fixes. Comodule morphisms induce linear maps on these
 invariant vectors; these maps preserve identities, composition, and injectivity. An injective
-morphism also reflects invariant vectors when the coalgebra is flat.
+morphism also reflects invariant vectors when the coalgebra is flat, and so does a morphism that is
+injective on a submodule `p`, for vectors whose coaction lies in the image of `p ⊗ C`. Again for a
+flat coalgebra, let `f` and `g` be morphisms out of `M` such that `f x = f y` implies `g x = g y`.
+If `f m` is invariant, then so is `g m`.
 
 The consequences of complete reducibility for this subcomodule are proved in
 `TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive`. They show that a linearly reductive
@@ -39,8 +45,12 @@ is proved in `TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Fixed`.
 * `TauCeti.Comodule.Hom.fixedMap`: the induced linear map on invariant vectors.
 * `TauCeti.Comodule.Hom.ofFixed`: conversely, a linear map from a comodule with trivial coaction
   into the invariant vectors of another comodule, as a comodule morphism.
+* `TauCeti.Comodule.Hom.mem_fixedSubcomodule_of_injOn`: reflection of invariance along comodule
+  morphisms that are injective on a submodule, over a flat coalgebra.
 * `TauCeti.Comodule.Hom.mem_fixedSubcomodule_iff_of_injective`: reflection of invariance along
   injective comodule morphisms over a flat coalgebra.
+* `TauCeti.Comodule.Hom.mem_fixedSubcomodule_of_factorsThrough`: over a flat coalgebra, `g m` is
+  invariant if `f m` is and the values of `g` are determined by those of `f`.
 * `TauCeti.Comodule.decompose_mem_fixedSubcomodule`: for a decomposition into pieces preserved by
   the coaction, the components of an invariant vector are invariant.
 
@@ -252,13 +262,46 @@ variable [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C] [One C]
 variable [AddCommMonoid M] [Module R M] [Comodule R C M]
 variable [AddCommMonoid N] [Module R N] [Comodule R C N] [Module.Flat R C]
 
+/-- Over a flat coalgebra, let `f` be a comodule morphism that is injective on a submodule `p`, and
+let `m` be a vector whose coaction lies in the image of `p ⊗ C`, so that `m ∈ p`. If `f m` is
+invariant, then so is `m`. The submodule `p` need not be a subcomodule. -/
+theorem mem_fixedSubcomodule_of_injOn (f : Hom R C M N) {p : Submodule R M} (hf : Set.InjOn f p)
+    {m : M} (hm : coact (R := R) (C := C) m ∈ LinearMap.range (p.subtype.rTensor C))
+    (hfm : f m ∈ fixedSubcomodule R C N) : m ∈ fixedSubcomodule R C M := by
+  have hmp : m ∈ p := mem_of_coact_mem_range hm
+  obtain ⟨t, ht⟩ := hm
+  -- By flatness, `f ⊗ id` is injective on `p ⊗ C`, and it identifies `t` with `m ⊗ 1`.
+  have ht' : t = ⟨m, hmp⟩ ⊗ₜ[R] 1 := by
+    apply Module.Flat.rTensor_preserves_injective_linearMap (f.toLinearMap ∘ₗ p.subtype)
+      fun x y h ↦ Subtype.ext (hf x.property y.property h)
+    rw [LinearMap.rTensor_comp_apply, ht, LinearMap.rTensor_tmul]
+    rw [Comodule.mem_fixedSubcomodule, ← f.map_coact_apply] at hfm
+    simpa [LinearMap.rTensor_def] using hfm
+  rw [Comodule.mem_fixedSubcomodule, ← ht, ht', LinearMap.rTensor_tmul, Submodule.subtype_apply]
+
 /-- An injective comodule morphism reflects invariant vectors when the coalgebra is flat. -/
 theorem mem_fixedSubcomodule_iff_of_injective (f : Hom R C M N)
     (hf : Function.Injective f) (m : M) :
-    f m ∈ fixedSubcomodule R C N ↔ m ∈ fixedSubcomodule R C M := by
-  refine ⟨fun hm ↦ ?_, f.mem_fixedSubcomodule⟩
-  rw [Comodule.mem_fixedSubcomodule] at hm ⊢
-  apply Module.Flat.rTensor_preserves_injective_linearMap f.toLinearMap hf
-  simpa [LinearMap.rTensor_def] using hm
+    f m ∈ fixedSubcomodule R C N ↔ m ∈ fixedSubcomodule R C M :=
+  ⟨f.mem_fixedSubcomodule_of_injOn (p := ⊤) hf.injOn
+    (by simpa [LinearMap.rTensor_def] using Subcomodule.coact_mem_tensor_top m),
+    f.mem_fixedSubcomodule⟩
+
+/-- Let `f : M → N` and `g : M → P` be comodule morphisms over a flat coalgebra such that
+`f x = f y` implies `g x = g y`. If `f m` is invariant, then so is `g m`. The map `f` need not be
+surjective, so `g` need not factor through `f` as a comodule morphism. -/
+theorem mem_fixedSubcomodule_of_factorsThrough {P : Type*} [AddCommMonoid P] [Module R P]
+    [Comodule R C P] (f : Hom R C M N) (g : Hom R C M P) (h : Function.FactorsThrough g f) {m : M}
+    (hm : f m ∈ fixedSubcomodule R C N) : g m ∈ fixedSubcomodule R C P := by
+  -- `g` factors through the map `r` from `M` onto the range of `f`, and `r m` is invariant.
+  let r := f.codRestrict f.range f.mem_range_self
+  have hr : Function.Surjective r := fun ⟨_, hn⟩ ↦
+    (Comodule.Hom.mem_range.1 hn).imp fun _ hx ↦ Subtype.ext (by simpa [r] using hx)
+  have hrm : r m ∈ fixedSubcomodule R C f.range :=
+    (f.range.subtype.mem_fixedSubcomodule_iff_of_injective f.range.subtype_injective _).1
+      (by simpa [r] using hm)
+  have hgr (x y : M) (hxy : r x = r y) : g x = g y :=
+    h (by simpa [r] using congrArg Subtype.val hxy)
+  simpa using (g.descOfSurjective r hr hgr).mem_fixedSubcomodule hrm
 
 end TauCeti.Comodule.Hom

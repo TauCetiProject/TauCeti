@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.AffineSpace.Expand
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
 import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.Data.Fin.Rev
@@ -18,6 +20,14 @@ import TauCeti.Data.Fin.Rev
 The coordinate power of exponent `n` acts on each standard chart by `x ↦ x ^ n`.
 For `n > 0`, each chart pulls back to itself in a Cartesian square, and the map is finite
 flat of rank `n`. The zero power factors through the section `[1 : 1]` in the chart overlap.
+
+Over a domain `R` and for `n > 0`, the coordinate power is surjective, hence dominant. Its
+pullback of rational functions sends the rational coordinate `X₁ / X₀` to its `n`-th power
+(`functionFieldMap_coordinatePower_coordinateFunction`), and the function field of `ℙ¹_R` has
+degree `n` over the pulled-back subfield (`finrank_fieldRange_functionFieldMap_coordinatePower`).
+For `n = 2` this is the squaring map of `ℙ¹`, of degree `2`. Conversely, a dominant
+`R`-endomorphism of `ℙ¹_R` is the `n`-th coordinate power exactly when it pulls `X₁ / X₀` back to
+its `n`-th power (`eq_coordinatePower_iff`).
 -/
 
 public section
@@ -358,9 +368,48 @@ theorem finrank_coordinatePower {n : ℕ} [NeZero n] (x : projectiveLine R) :
   exact finrank_SpecMap_polynomialExpand R n q
 
 /-- Positive coordinate powers are surjective, including in positive characteristic. -/
-theorem surjective_coordinatePower {n : ℕ} [NeZero n] : Surjective (coordinatePower R n) := by
+instance surjective_coordinatePower {n : ℕ} [NeZero n] : Surjective (coordinatePower R n) := by
   apply ((coordinatePower R n).one_le_finrank_iff_surjective).mp
   intro x
   exact (finrank_coordinatePower R (n := n) x).symm ▸ Nat.succ_le_of_lt (Nat.pos_of_neZero n)
+
+/-! ### Pullback of rational functions -/
+
+section FunctionField
+
+variable [IsDomain R]
+
+/-- **A positive coordinate power pulls the affine coordinate back to its power**: the pullback
+of rational functions along the `n`-th coordinate power sends the rational coordinate `X₁ / X₀`
+of `ℙ¹_R` to its `n`-th power. -/
+@[simp]
+theorem functionFieldMap_coordinatePower_coordinateFunction (n : ℕ) [NeZero n] :
+    (coordinatePower R n).functionFieldMap (coordinateFunction R) = coordinateFunction R ^ n := by
+  rw [← germToFunctionField_affineCoordinate_zero, ← CommRingCat.comp_apply,
+    ← Scheme.Hom.appLE_germToFunctionField _ _ _
+      (basicOpen_coord_le_preimage_coordinatePower R 0 n),
+    CommRingCat.comp_apply, coordinatePower_appLE_affineCoordinate, map_pow]
+
+/-- **The degree of a positive coordinate power is its exponent**: the function field of `ℙ¹_R`
+has degree `n` over its pullback along the `n`-th coordinate power, which is the subfield
+generated over `R` by the `n`-th power of the rational coordinate. -/
+@[simp]
+theorem finrank_fieldRange_functionFieldMap_coordinatePower (n : ℕ) [NeZero n] :
+    Module.finrank (coordinatePower R n).functionFieldMap.hom.fieldRange
+      (projectiveLine R).functionField = n := by
+  rw [← (coordinatePower R n).finrank_eq_finrank_fieldRange_functionFieldMap
+    (genericPoint (projectiveLine R)), finrank_coordinatePower]
+
+/-- **A coordinate power is determined by its pullback of the rational coordinate**: for `n > 0`,
+a dominant `R`-endomorphism of `ℙ¹_R` is the `n`-th coordinate power exactly when it pulls the
+rational coordinate `X₁ / X₀` back to its `n`-th power. -/
+theorem eq_coordinatePower_iff (n : ℕ) [NeZero n] (f : projectiveLine R ⟶ projectiveLine R)
+    [f.IsOver (Spec (.of R))] [IsDominant f] :
+    f = coordinatePower R n ↔
+      f.functionFieldMap (coordinateFunction R) = coordinateFunction R ^ n := by
+  refine ⟨fun h ↦ h ▸ functionFieldMap_coordinatePower_coordinateFunction R n, fun h ↦ ?_⟩
+  exact hom_ext_of_functionFieldMap_coordinateFunction R (by simpa using h)
+
+end FunctionField
 
 end TauCeti.AlgebraicGeometry.projectiveLine

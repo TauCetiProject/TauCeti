@@ -11,6 +11,7 @@ public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Algebra.Module.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Choose
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -23,7 +24,10 @@ import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Algebra.GroupWithZero
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.Analysis.Normed.Group.Int
 
 /-!
 # Limits and exponential bounds for binomial coefficients
@@ -87,6 +91,8 @@ coefficients in the binomial basis.
 * `TauCeti.log_choose_le_mul_log` — the bound `log (p.choose k) ≤ k log (e p / k)` for `k ≤ p`.
 * `TauCeti.inv_factorial_pow_mul_pow_mul_choose_le` — the bound
   `(k l choose m) a ^ (k l - m) / k! ^ l ≤ (e a / k) ^ (k l)` for `k ≤ a`.
+* `TauCeti.cast_le_div_pow_of_forall_le_sum_choose` — for `0 < ε ≤ 1`, if
+  `N ≤ ∑ k ≤ d, n.choose k` as soon as `n > 2 log N / ε`, then `N ≤ (6 / ε) ^ (2 d)`.
 -/
 
 public section
@@ -137,7 +143,7 @@ theorem tendsto_choose_mul_pow_of_tendsto_mul {α 𝕜 : Type*} [NormedField �
     Tendsto (fun i ↦ ((n i).choose k : 𝕜) * p i ^ k) l (𝓝 (c ^ k / k.factorial)) := by
   have hp : Tendsto p l (𝓝 0) := tendsto_zero_of_isBoundedUnder_smul_of_tendsto_cobounded
     (f := fun i ↦ (n i : 𝕜)) h.norm.isBoundedUnder_le (tendsto_natCast_atTop_cobounded.comp hn)
-  have : CharZero 𝕜 := ⟨fun a b hab ↦ by simpa using congrArg norm hab⟩
+  have := charZero_of_normSMulClass_int 𝕜
   simpa using tendsto_choose_div_pow_of_tendsto_div (a := n) (b := fun i ↦ (p i)⁻¹)
     (by simpa using h) (by simpa using hp) k
 
@@ -369,6 +375,53 @@ theorem inv_factorial_pow_mul_pow_mul_choose_le {k l m : ℕ} {a : ℝ} (hka : (
     _ = (Real.exp 1 * a / k) ^ (k * l) := by
         rw [← pow_mul, mul_div_right_comm, mul_pow]
 
+/-- **Solving a binomial-sum inequality with a logarithmic upper index.** Let `0 < ε ≤ 1`. If
+`N ≤ ∑ k ≤ d, n.choose k` for every `n > 2 * log N / ε`, then `N ≤ (6 / ε) ^ (2 * d)`. Such an
+inequality comes from the Sauer–Shelah lemma applied to a sample whose size depends on `log N`. -/
+theorem cast_le_div_pow_of_forall_le_sum_choose {N d : ℕ} {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
+    (h : ∀ n : ℕ, 2 * Real.log N < ε * n → N ≤ ∑ k ∈ Finset.range (d + 1), n.choose k) :
+    (N : ℝ) ≤ (6 / ε) ^ (2 * d) := by
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · rw [Nat.cast_zero]
+    positivity
+  -- The least `n ≥ d` to which `h` applies.
+  set n : ℕ := max d (⌊2 * Real.log N / ε⌋₊ + 1)
+  have hNn : N ≤ ∑ k ∈ Finset.range (d + 1), n.choose k := h n <| by
+    rw [← div_lt_iff₀' hε]
+    refine (Nat.lt_floor_add_one _).trans_le ?_
+    exact_mod_cast le_max_right d _
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simpa using hNn
+  have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  obtain ⟨u, hu⟩ : ∃ u, Real.log N = d * u := ⟨Real.log N / d, by field_simp⟩
+  have hu0 : 0 ≤ u := nonneg_of_mul_nonneg_right (hu ▸ Real.log_natCast_nonneg N) (by positivity)
+  have hNu : (N : ℝ) = Real.exp u ^ d := by
+    rw [← Real.exp_natCast_mul, ← hu, Real.exp_log (by exact_mod_cast hN)]
+  have hn : (n : ℝ) ≤ (2 * u + 1) / ε * d := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hε, Nat.cast_max, max_mul_of_nonneg _ _ hε.le]
+    refine max_le (by nlinarith) ?_
+    have hfl := Nat.floor_le (show 0 ≤ 2 * Real.log N / ε by positivity)
+    rw [le_div_iff₀ hε] at hfl
+    push_cast
+    rw [hu] at hfl ⊢
+    nlinarith
+  have h1 : Real.exp u ≤ Real.exp 1 / d * n := by
+    refine le_of_pow_le_pow_left₀ hd.ne' (by positivity) (hNu.symm.trans_le ?_)
+    exact le_trans (by exact_mod_cast hNn) (Real.sum_choose_le_exp_pow (le_max_left d _))
+  have hsq : Real.exp (u / 2) ^ 2 = Real.exp u := by rw [sq, Real.exp_half_mul_exp_half]
+  have h2 : Real.exp (u / 2) ≤ 6 / ε := by
+    refine le_of_mul_le_mul_right ?_ (Real.exp_pos (u / 2))
+    calc Real.exp (u / 2) * Real.exp (u / 2) = Real.exp u := by rw [← sq, hsq]
+      _ ≤ Real.exp 1 / d * ((2 * u + 1) / ε * d) := h1.trans (by gcongr)
+      _ = Real.exp 1 * ((2 * u + 1) / ε) := by field_simp
+      _ ≤ 3 * (2 * Real.exp (u / 2) / ε) := by
+        gcongr
+        · exact Real.exp_one_lt_three.le
+        · exact two_mul_add_one_le_two_mul_exp_half u
+      _ = 6 / ε * Real.exp (u / 2) := by ring
+  calc (N : ℝ) = Real.exp (u / 2) ^ (2 * d) := by rw [hNu, pow_mul, hsq]
+    _ ≤ (6 / ε) ^ (2 * d) := by gcongr
+
 open Asymptotics
 
 /-- The ratio of two binomial coefficients tends to zero when the upper index grows and
@@ -396,5 +449,40 @@ theorem tendsto_sum_choose_div_choose_smul {E : Type*} [AddCommGroup E] [Module 
   refine hh.congr' ((eventually_ge_atTop k).mono fun n hn ↦ ?_)
   dsimp only
   rw [Finset.sum_range_succ, div_self (by exact_mod_cast (Nat.choose_pos hn).ne'), one_smul]
+
+/-- For `0 ≤ r ≤ η < 1`, the factor `(n + 1) ^ ρ r ^ (n + 1)` decays exponentially in the
+`d`-th root of `(n + d).choose d`, uniformly in `r`. -/
+theorem exists_rpow_mul_pow_le_exp_neg_choose (ρ : ℝ) {η : ℝ} (hη : η < 1) (d : ℕ) :
+    ∃ c₁ c₂ : ℝ, 0 < c₁ ∧ 0 < c₂ ∧ ∀ (n : ℕ) (r : ℝ), 0 ≤ r → r ≤ η →
+      ((n : ℝ) + 1) ^ ρ * r ^ (n + 1) ≤
+        c₁ * Real.exp (-c₂ * ((n + d).choose d : ℝ) ^ (d : ℝ)⁻¹) := by
+  -- Write `η ≤ exp (-2 b)` with `b > 0`; one factor `exp (-b (n + 1))` absorbs `(n + 1) ^ ρ`.
+  obtain ⟨a, haη, ha1⟩ := exists_between (max_lt hη one_pos)
+  have ha0 : 0 < a := (le_max_right _ _).trans_lt haη
+  set b := -Real.log a / 2 with hb
+  have hb0 : 0 < b := by have := Real.log_neg ha0 ha1; linarith
+  have hab : a = Real.exp (-b + -b) := by
+    rw [hb, neg_div, neg_neg, add_halves, Real.exp_log ha0]
+  obtain ⟨K, _, hK⟩ := exists_rpow_mul_exp_neg_mul_le_of_le ρ hb0 (x₀ := 1) one_pos
+  refine ⟨max K 1 * Real.exp (b * d), b, by positivity, hb0, fun n r hr hrη ↦ ?_⟩
+  have hK' : ((n : ℝ) + 1) ^ ρ * Real.exp (-b * ((n : ℝ) + 1)) ≤ K := by
+    simpa only [neg_mul] using hK (n + 1) (by simp)
+  have hroot : ((n + d).choose d : ℝ) ^ (d : ℝ)⁻¹ ≤ (n : ℝ) + 1 + d := by
+    rcases eq_or_ne d 0 with rfl | hd
+    · simp
+    · calc ((n + d).choose d : ℝ) ^ (d : ℝ)⁻¹ ≤ (((n : ℝ) + d) ^ d) ^ (d : ℝ)⁻¹ := by
+            gcongr; exact_mod_cast Nat.choose_le_pow (n + d) d
+        _ = (n : ℝ) + d := Real.pow_rpow_inv_natCast (by positivity) hd
+        _ ≤ _ := by linarith
+  calc ((n : ℝ) + 1) ^ ρ * r ^ (n + 1) ≤ ((n : ℝ) + 1) ^ ρ * a ^ (n + 1) := by
+        gcongr; exact hrη.trans ((le_max_left _ _).trans haη.le)
+    _ = ((n : ℝ) + 1) ^ ρ * Real.exp (-b * ((n : ℝ) + 1)) * Real.exp (-b * ((n : ℝ) + 1)) := by
+        rw [hab, ← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]
+        congr 2; push_cast; ring
+    _ ≤ max K 1 * Real.exp (b * d + -b * ((n + d).choose d : ℝ) ^ (d : ℝ)⁻¹) := by
+        gcongr
+        · exact hK'.trans (le_max_left _ _)
+        · nlinarith
+    _ = _ := by rw [Real.exp_add, mul_assoc]
 
 end TauCeti

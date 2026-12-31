@@ -185,6 +185,24 @@ private theorem adjoinKinkComponentEquiv_symm_apply (c : (D.adjoinKink o b).Comp
   rw [← Equiv.eq_symm_apply, adjoinKinkComponentEquiv_symm_apply]
   exact (collapseKinkComponent_old D o b ⟨x.val, by simpa using x.property⟩).symm
 
+/-- Adjoining the isolated kink carries each old half-edge's component, incoming or outgoing, by
+inclusion. -/
+@[simp] theorem adjoinKinkComponentEquiv_inl_halfEdge (x : Fin (4 * n)) :
+    D.adjoinKinkComponentEquiv o b (.inl ((D.adjoinCircle o).crossingComponentOfHalfEdge x)) =
+      .inl ((D.adjoinKink o b).crossingComponentOfHalfEdge (halfEdgeSuccEquiv n (.inl x))) :=
+  (D.adjoinCircle o).apply_crossingComponentOfHalfEdge
+    (fun c ↦ D.adjoinKinkComponentEquiv o b (.inl c))
+    (fun x ↦ .inl ((D.adjoinKink o b).crossingComponentOfHalfEdge (halfEdgeSuccEquiv n (.inl x))))
+    (fun x ↦ by
+      have h := (D.adjoinKink o b).crossingComponentOfHalfEdge_edgePair
+        (halfEdgeSuccEquiv n (.inl x))
+      simp only [toPDCode_adjoinKink, adjoinKink_edgePair_inl] at h
+      simp only [toPDCode_adjoinCircle, PDCode.adjoinCircle_edgePair, h])
+    (fun h ↦ by
+      rw [← componentOfOutgoing_def, adjoinKinkComponentEquiv_componentOfOutgoing,
+        ← inl_crossingComponentOfHalfEdge])
+    x
+
 /-- The added-circle label goes to the new crossing's component, represented by slot `1`
 when `o = true` and slot `0` otherwise. These slots are always outgoing. -/
 @[simp] theorem adjoinKinkComponentEquiv_last :
@@ -226,5 +244,23 @@ when `o = true` and slot `0` otherwise. These slots are always outgoing. -/
       Sum.inr (Fin.cast (by simp) (Fin.last D.crossinglessComponentCount)) := by
   rw [adjoinKinkComponentEquiv_symm_apply]
   exact collapseKinkComponent_new D o b s hs
+
+
+/-- Removing the isolated kink sends every slot of the new crossing, incoming or outgoing, to the
+crossing-free label that was consumed. -/
+@[simp] theorem adjoinKinkComponentEquiv_symm_inl_new (s : Fin 4) :
+    (D.adjoinKinkComponentEquiv o b).symm
+        (.inl ((D.adjoinKink o b).crossingComponentOfHalfEdge (halfEdgeSuccEquiv n (.inr s)))) =
+      Sum.inr (Fin.cast (by simp) (Fin.last D.crossinglessComponentCount)) := by
+  cases hs : (D.adjoinKink o b).orientation (halfEdgeSuccEquiv n (.inr s))
+  · have h := (D.adjoinKink o b).crossingComponentOfHalfEdge_edgePair
+      (halfEdgeSuccEquiv n (.inr s))
+    have ho := (D.adjoinKink o b).orientation_edgePair (halfEdgeSuccEquiv n (.inr s))
+    simp only [toPDCode_adjoinKink, adjoinKink_edgePair_inr] at h ho
+    rw [← h, crossingComponentOfHalfEdge_of_outgoing _ _ (by simpa [hs] using ho),
+      ← componentOfOutgoing_def]
+    exact adjoinKinkComponentEquiv_symm_componentOfOutgoing_inr D o b _ _
+  · rw [crossingComponentOfHalfEdge_of_outgoing _ _ hs, ← componentOfOutgoing_def]
+    exact adjoinKinkComponentEquiv_symm_componentOfOutgoing_inr D o b s hs
 
 end TauCeti.OrientedPDCode

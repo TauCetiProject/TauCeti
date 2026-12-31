@@ -55,6 +55,8 @@ inverse of `V`, a frame in the sense of displays.
   characteristic `p`, `W(f)` commutes with `φ` and `φ⁻¹`.
 * `WittVector.iterate_frobenius_iterate_verschiebung` : `φⁿ (Vⁿ x) = pⁿ x` for every commutative
   ring.
+* `WittVector.charP_of_noZeroDivisors` : if `W(R)` has no zero divisors and `R` is nontrivial, then
+  `R` has characteristic `p`.
 * `WittVector.frobenius_pow_eq_map_iterateFrobenius` : `φⁿ = W(x ↦ x ^ p ^ n)` in characteristic
   `p`.
 * `WittVector.frobenius_teichmuller` : `φ [r] = [r] ^ p` for every commutative ring.
@@ -194,6 +196,19 @@ theorem verschiebung_mul_verschiebung {p : ℕ} [Fact p.Prime] {R : Type*} [Comm
     verschiebung x * verschiebung y = (p : WittVector p R) * verschiebung (x * y) := by
   rw [← verschiebung_mul_frobenius, frobenius_verschiebung, ← mul_assoc, ← nsmul_eq_mul',
     map_nsmul, nsmul_eq_mul]
+
+/-- If `R` is nontrivial and `W(R)` has no zero divisors, then `R` has characteristic `p`. So the
+characteristic hypothesis in the instance that `W(R)` has no zero divisors is necessary. -/
+theorem charP_of_noZeroDivisors (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R]
+    [Nontrivial R] [NoZeroDivisors (WittVector p R)] : CharP R p := by
+  -- `V(1) ^ 2 = p V(1)` gives `V(1) = p`, and the zeroth coordinate of `V(1)` is `0`.
+  have hV0 : verschiebung (1 : WittVector p R) ≠ 0 := fun h ↦ by
+    simpa using congr(($h).coeff 1)
+  have hV : verschiebung (1 : WittVector p R) = p := by
+    refine mul_left_cancel₀ hV0 ?_
+    rw [verschiebung_mul_verschiebung, mul_one, mul_comm]
+  rw [CharP.charP_iff_prime_eq_zero Fact.out, ← map_natCast (constantCoeff (p := p)), ← hV,
+    constantCoeff_apply, verschiebung_coeff_zero]
 
 /-- Powers of a Verschiebung image satisfy `V(y)^(n + 1) = p^n * V(y^(n + 1))`. -/
 theorem verschiebung_pow_succ {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]

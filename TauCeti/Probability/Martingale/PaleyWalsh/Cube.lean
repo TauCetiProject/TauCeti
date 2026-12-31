@@ -13,7 +13,9 @@ public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
 `paleyWalshCube x v n` evaluates a Paley–Walsh path at time `n` on its finite bit prefix.
 Its Lᵖ seminorm under the uniform probability on the cube is the terminal seminorm of the
 same process driven by any independent fair bits. Thus finite cube estimates apply on
-arbitrary realizations of the signs, with the same constant and normalization.
+arbitrary realizations of the signs, with the same constant and normalization. The law of a whole
+Paley–Walsh path is likewise the image of the uniform law on the cube
+(`TauCeti.map_paleyWalshProcess_eq_map_uniformOn`).
 
 ## References
 
@@ -32,6 +34,28 @@ open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
 namespace TauCeti
+
+/-- **The law of a Paley–Walsh path.** If the first `n` bits are uniformly distributed on the sign
+cube, then the path of a Paley–Walsh process through time `n` is distributed as the path driven by
+the letters of a uniformly random word of length `n`: its law is the image of the uniform law on the
+cube under the map that sends a word to the path it drives. No independence outside the prefix is
+required; for independent fair bits, `TauCeti.map_bitPrefix_eq_uniformOn` gives `hlaw`. -/
+theorem map_paleyWalshProcess_eq_map_uniformOn {Ω E : Type*} [MeasurableSpace Ω]
+    [AddCommMonoid E] [Neg E] [MeasurableSpace E] {μ : Measure Ω} {r : ℕ → Ω → Bool}
+    (x : E) (v : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ)
+    (hr : AEMeasurable (bitPrefix r n) μ)
+    (hlaw : μ.map (bitPrefix r n) = uniformOn Set.univ) :
+    μ.map (fun ω (j : Fin (n + 1)) ↦ paleyWalshProcess r x v j ω) =
+      (uniformOn (Set.univ : Set (Fin n → Bool))).map
+        fun e (j : Fin (n + 1)) ↦ paleyWalshProcess (finiteWordBits n) x v j e := by
+  have hpath : (fun ω (j : Fin (n + 1)) ↦ paleyWalshProcess r x v j ω) =
+      (fun e (j : Fin (n + 1)) ↦ paleyWalshProcess (finiteWordBits n) x v j e) ∘
+        bitPrefix r n := by
+    funext ω j
+    have hj : (j : ℤ).toNat ≤ n := by omega
+    simp only [Function.comp_apply, paleyWalshProcess_eq_comp_bitPrefix,
+      bitPrefix_finiteWordBits_bitPrefix r hj]
+  rw [hpath, ← AEMeasurable.map_map_of_aemeasurable Measurable.of_discrete.aemeasurable hr, hlaw]
 
 /-- A uniform finite prefix law identifies integrals of functions of two terminal
 Paley–Walsh values with their cube integrals. No regularity of the function or independence

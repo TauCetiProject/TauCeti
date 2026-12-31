@@ -77,11 +77,9 @@ theorem exists_isPLOn_of_linearExtension_comp_eq (hq : Injective (L.linearExtens
   let Φ : (ι → ℝ) →L[ℝ] E := LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ p)
   let Ψ : (κ → ℝ) →L[ℝ] E := LinearMap.toContinuousLinearMap (Fintype.linearCombination ℝ q)
   have hΦ (x : Realization K) : Φ (x.val : ι → ℝ) = K.linearExtension p x := by
-    simp [Φ, linearExtension_apply, Fintype.linearCombination_apply,
-      Finsupp.linearCombination_apply, Finsupp.sum_fintype]
+    simp [Φ, linearExtension_eq_sum, Fintype.linearCombination_apply]
   have hΨ (y : Realization L) : Ψ (y.val : κ → ℝ) = L.linearExtension q y := by
-    simp [Ψ, linearExtension_apply, Fintype.linearCombination_apply,
-      Finsupp.linearCombination_apply, Finsupp.sum_fintype]
+    simp [Ψ, linearExtension_eq_sum, Fintype.linearCombination_apply]
   -- A left inverse of `Ψ` on the coordinate polyhedron of `L`.
   let g : E → κ → ℝ := extend (L.linearExtension q) (fun y => (y.val : κ → ℝ)) 0
   have hg (y : Realization L) : g (L.linearExtension q y) = y.val := hq.extend_apply _ _ y
