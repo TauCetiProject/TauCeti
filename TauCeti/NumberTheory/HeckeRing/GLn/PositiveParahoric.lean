@@ -71,8 +71,8 @@ of `Q` is `TauCeti.positiveParahoricLeviHeckeAlgEquiv`.
 * A. Caraiani and J. Newton, *On the modularity of elliptic curves over imaginary quadratic
   fields*, §2.1.13 and Lemma 2.1.15 (the monoid `Δ^Q` and its Hecke algebra).
 * W. Casselman, *Introduction to the theory of admissible representations of `p`-adic reductive
-  groups* (unpublished notes, 1995), §1.4, for the decomposition of the double cosets of positive
-  elements into left cosets.
+  groups* (unpublished notes, 1995), §1.4, for the double cosets of positive elements, which are
+  contracting in the sense of `TauCeti.GroupTheory.DoubleCoset.ContractingSubmonoid`.
 * [G. Shimura, *Introduction to the arithmetic theory of automorphic functions*][shimura1971],
   §3.1, for the Hecke ring of a Hecke pair.
 -/

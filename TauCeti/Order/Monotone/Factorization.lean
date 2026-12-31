@@ -17,8 +17,8 @@ import Mathlib.Data.Fintype.Basic
 Two monotone surjections from a linear order identifying the same pairs of points determine the same
 ordered quotient up to unique order isomorphism. It suffices to compare pairs in increasing order.
 
-A map `e` from a finite type to a lattice factors through a map `b` to a preorder by an antitone map
-exactly when `e` is antitone along `b`.
+A map `e` from a finite type to a nonempty lattice factors through a map `b` to a preorder by an
+antitone map exactly when `e` is antitone along `b`.
 
 ## Main results
 
@@ -54,8 +54,8 @@ theorem Monotone.existsUnique_orderIso_comp_eq {α β γ : Type*} [LinearOrder �
 
 namespace TauCeti
 
-/-- Let `b` be a map from a finite type to a preorder. A map `e` to a lattice is `a ∘ b` for an
-antitone `a` exactly when `b i ≤ b j` implies `e j ≤ e i`. -/
+/-- Let `b` be a map from a finite type to a preorder. A map `e` to a nonempty lattice is `a ∘ b`
+for an antitone `a` exactly when `b i ≤ b j` implies `e j ≤ e i`. -/
 theorem exists_antitone_comp_eq_iff {ι β γ : Type*} [Finite ι] [Preorder β] [Lattice γ]
     [Nonempty γ] {b : ι → β} {e : ι → γ} :
     (∃ a : β → γ, Antitone a ∧ a ∘ b = e) ↔ ∀ i j, b i ≤ b j → e j ≤ e i := by
