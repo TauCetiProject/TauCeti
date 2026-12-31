@@ -36,7 +36,8 @@ evaluated on `K`-algebras.
 * `CommHopfAlgCat.baseChange`: the bundled Hopf `K`-algebra `K ⊗[k] H`.
 * `CommHopfAlgCat.baseChangeAlgEquiv`: the underlying algebra of base change, available as
   `H.baseChangeAlgEquiv`.
-* `CommHopfAlgCat.baseChangeMap`: scalar extension of a coordinate morphism.
+* `CommHopfAlgCat.baseChangeMap`: scalar extension of a coordinate morphism. It acts as
+  `LinearMap.lTensor` (`CommHopfAlgCat.hom_baseChangeMap_apply`).
 * `CommHopfAlgCat.baseChangeMap_id` and `CommHopfAlgCat.baseChangeMap_comp`: scalar extension
   preserves identities and composition.
 * `CommHopfAlgCat.baseChangeMap_injective_hom`: scalar extension along an injective algebra map
@@ -125,6 +126,13 @@ lemma baseChangeMap_apply_tmul {H L : _root_.CommHopfAlgCat.{v} k}
     (baseChangeMap (K := K) φ).hom (s ⊗ₜ[k] h) = s ⊗ₜ[k] φ.hom h := by
   rw [hom_baseChangeMap, _root_.Bialgebra.TensorProduct.map_tmul,
     _root_.BialgHom.id_apply]
+
+/-- A base-changed morphism acts as `LinearMap.lTensor` of the original one. -/
+theorem hom_baseChangeMap_apply {H L : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ L) (y : K ⊗[k] H) :
+    (baseChangeMap (K := K) φ).hom y = (φ.hom : H →ₗ[k] L).lTensor K y := by
+  induction y using TensorProduct.inductionOn with
+  | tmul s h => rw [baseChangeMap_apply_tmul, LinearMap.lTensor_tmul, BialgHom.coe_toLinearMap]
+  | add y z hy hz => rw [map_add, map_add, hy, hz]
 
 /-- Scalar extension along an injective algebra map distinguishes coordinate morphisms
 whose target is flat over the ground ring. In particular this applies to field extensions. -/
