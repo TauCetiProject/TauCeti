@@ -167,8 +167,8 @@ variable (𝕜) in
 private def closedKer (f : StrongDual 𝕜 B) : ClosedSubmodule 𝕜 B :=
   (⊥ : ClosedSubmodule 𝕜 𝕜).comap f
 
-private lemma mem_closedKer_iff {f : StrongDual 𝕜 B} {x : B} : x ∈ closedKer 𝕜 f ↔ f x = 0 :=
-  Iff.rfl
+private lemma mem_closedKer_iff {f : StrongDual 𝕜 B} {x : B} : x ∈ closedKer 𝕜 f ↔ f x = 0 := by
+  simp [closedKer]
 
 private lemma toSubmodule_closedPair (x y : B) :
     (closedPair 𝕜 x y).toSubmodule = Submodule.span 𝕜 {x, y} := rfl
@@ -381,28 +381,26 @@ private lemma exists_polarity_semilinearEquiv (hrank : 3 ≤ Module.rank 𝕜 B)
 
 end Polarity
 
-/-! ### Shared finish from a Hermitian dual map with a left inverse -/
+/-! ### Shared finish from a Hermitian dual map bounded below -/
 
-private lemma exists_hilbert_of_hermitian_leftInverse {𝕜 : Type*} {B : Type u} [RCLike 𝕜]
+private lemma exists_hilbert_of_hermitian_bound {𝕜 : Type*} {B : Type u} [RCLike 𝕜]
     [NormedAddCommGroup B] [NormedSpace 𝕜 B] [CompleteSpace B]
     [NormedSpace ℝ B] [IsScalarTower ℝ 𝕜 B]
     {perp : ClosedSubmodule 𝕜 B → ClosedSubmodule 𝕜 B}
     (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X) (hinv : ∀ X, perp (perp X) = X)
-    (S : B →L⋆[𝕜] StrongDual 𝕜 B) (T : StrongDual 𝕜 B →L⋆[𝕜] B)
+    (S : B →L⋆[𝕜] StrongDual 𝕜 B) {K : ℝ} (hbound : ∀ x, ‖x‖ ≤ K * ‖S x‖)
     (hS : ∀ x y, S x y = star (S y x)) (hdef : ∀ x, x ≠ 0 → S x x ≠ 0)
-    (hTS : ∀ x, T (S x) = x) (hker : ∀ u v, S u v = 0 ↔ v ∈ perp (closedLine 𝕜 u)) :
+    (hker : ∀ u v, S u v = 0 ↔ v ∈ perp (closedLine 𝕜 u)) :
     ∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace 𝕜 H) (_ : CompleteSpace H)
       (e : B ≃L[𝕜] H), ∀ (X : ClosedSubmodule 𝕜 B) (v : B),
         v ∈ perp X ↔ ∀ u ∈ X, inner 𝕜 (e u) (e v) = 0 := by
-  have finish (S₀ : B →L⋆[𝕜] StrongDual 𝕜 B) (T₀ : StrongDual 𝕜 B →L⋆[𝕜] B)
+  have finish (S₀ : B →L⋆[𝕜] StrongDual 𝕜 B) (hbound₀ : ∀ x, ‖x‖ ≤ K * ‖S₀ x‖)
       (hS₀ : ∀ x y, S₀ x y = star (S₀ y x)) (hpos : ∀ x, 0 ≤ RCLike.re (S₀ x x))
-      (hTS₀ : ∀ x, T₀ (S₀ x) = x) (hker₀ : ∀ u v, S₀ u v = 0 ↔ v ∈ perp (closedLine 𝕜 u)) :
+      (hker₀ : ∀ u v, S₀ u v = 0 ↔ v ∈ perp (closedLine 𝕜 u)) :
       ∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace 𝕜 H) (_ : CompleteSpace H)
         (e : B ≃L[𝕜] H), ∀ (X : ClosedSubmodule 𝕜 B) (v : B),
           v ∈ perp X ↔ ∀ u ∈ X, inner 𝕜 (e u) (e v) = 0 := by
-    have hbound (x : B) : ‖x‖ ≤ ‖T₀‖ * ‖S₀ x‖ := by
-      simpa only [hTS₀ x] using T₀.le_opNorm (S₀ x)
-    let a := S₀.coerciveHermitianFormOfBound hS₀ hpos hbound
+    let a := S₀.coerciveHermitianFormOfBound hS₀ hpos hbound₀
     refine ⟨a.EnergySpace, inferInstance, inferInstance, inferInstance, a.toEnergySpace,
       fun X v ↦ ?_⟩
     have hmem : v ∈ perp X ↔ ∀ u ∈ X, u ∈ perp (closedLine 𝕜 v) :=
@@ -423,14 +421,14 @@ private lemma exists_hilbert_of_hermitian_leftInverse {𝕜 : Type*} {B : Type u
         S.toLinearMap₁₂.ofReal_re_apply_self_of_eq_star hS x
     exact hdef x hx0 (by rw [← hreal, ← hQ_apply x, hx]; simp)
   rcases (QuadraticForm.anisotropic_iff_posDef_or_negDef Q).mp hQ with hpos | hneg
-  · exact finish S T hS (fun x ↦ hQ_apply x ▸ hpos.nonneg x) hTS hker
-  · exact finish (-S) (-T)
+  · exact finish S hbound hS (fun x ↦ hQ_apply x ▸ hpos.nonneg x) hker
+  · exact finish (-S)
+      (fun x ↦ by simpa only [FunLike.coe_neg, Pi.neg_apply, norm_neg] using hbound x)
       (fun x y ↦ by simp only [FunLike.coe_neg, Pi.neg_apply, hS x y, star_neg])
       (fun x ↦ by
         have := hneg.nonneg x
         simp only [neg_apply, hQ_apply, neg_nonneg] at this
         simpa [FunLike.coe_neg, Pi.neg_apply] using this)
-      (fun x ↦ by simp only [FunLike.coe_neg, Pi.neg_apply, map_neg, neg_neg, hTS])
       (fun u v ↦ by simp only [FunLike.coe_neg, Pi.neg_apply, neg_eq_zero, hker u v])
 
 /-! ### The complex Kakutani–Mackey theorem -/
@@ -455,9 +453,9 @@ private lemma exists_hermitian_of_conjEquiv {B : Type*} [NormedAddCommGroup B] [
     (E' : B ≃ₗ⋆[ℂ] StrongDual ℂ B) (hcont : Continuous E') (hcont_symm : Continuous E'.symm)
     (hker : ∀ x y, E' x y = 0 ↔ y ∈ perp (closedLine ℂ x))
     (hrefl : ∀ x y, E' x y = 0 → E' y x = 0) (hdef : ∀ x, E' x x = 0 ↔ x = 0) :
-    ∃ (S₁ : B →L⋆[ℂ] StrongDual ℂ B) (T₁ : StrongDual ℂ B →L⋆[ℂ] B),
-      (∀ x y, S₁ x y = star (S₁ y x)) ∧ (∀ x, x ≠ 0 → S₁ x x ≠ 0) ∧
-      (∀ x, T₁ (S₁ x) = x) ∧ (∀ x y, S₁ x y = 0 ↔ y ∈ perp (closedLine ℂ x)) := by
+    ∃ (S₁ : B →L⋆[ℂ] StrongDual ℂ B) (K : ℝ),
+      (∀ x, ‖x‖ ≤ K * ‖S₁ x‖) ∧ (∀ x y, S₁ x y = star (S₁ y x)) ∧
+      (∀ x, x ≠ 0 → S₁ x x ≠ 0) ∧ (∀ x y, S₁ x y = 0 ↔ y ∈ perp (closedLine ℂ x)) := by
   let h' : B →ₗ⋆[ℂ] B →ₗ[ℂ] ℂ := (ContinuousLinearMap.coeLM ℂ).comp E'.toLinearMap
   have hh'_apply (x y : B) : h' x y = E' x y := by
     simp [h', ContinuousLinearMap.coeLM_apply]
@@ -470,26 +468,25 @@ private lemma exists_hermitian_of_conjEquiv {B : Type*} [NormedAddCommGroup B] [
     exact Complex.I_ne_zero (by linear_combination -this / 2)
   obtain ⟨α, hα0, hαsymm⟩ := LinearMap.IsRefl.exists_smul_isSymm (star_involutive (R := ℂ))
     hconj_ne hh'_refl
-  let S₀ : B →L⋆[ℂ] StrongDual ℂ B := { toLinearMap := E'.toLinearMap, cont := hcont }
-  let T₀ : StrongDual ℂ B →L⋆[ℂ] B := { toLinearMap := E'.symm.toLinearMap, cont := hcont_symm }
-  have hS₀_apply (x : B) : S₀ x = E' x := by simp [S₀]
-  have hT₀_apply (f : StrongDual ℂ B) : T₀ f = E'.symm f := by simp [T₀]
-  have hS₁_apply (x y : B) : (α • S₀) x y = α * E' x y := by
-    simp [hS₀_apply, smul_eq_mul]
-  refine ⟨α • S₀, (star α)⁻¹ • T₀,
+  let e : B ≃L⋆[ℂ] StrongDual ℂ B :=
+    (ContinuousLinearEquiv.mk E' hcont hcont_symm).trans
+      (ContinuousLinearEquiv.smulLeft (Units.mk0 α hα0))
+  have he_apply (x y : B) : (e : B →L⋆[ℂ] StrongDual ℂ B) x y = α * E' x y := by
+    simp [e, Units.smul_def, smul_eq_mul]
+  have hanti_e : AntilipschitzWith ‖(e.symm : StrongDual ℂ B →L⋆[ℂ] B)‖₊
+      (e : B →L⋆[ℂ] StrongDual ℂ B) := by
+    simpa only [ContinuousLinearEquiv.coe_coe] using e.antilipschitzWith
+  refine ⟨(e : B →L⋆[ℂ] StrongDual ℂ B), _,
+    fun x ↦ ContinuousLinearMap.bound_of_antilipschitz (e : B →L⋆[ℂ] StrongDual ℂ B) hanti_e x,
     fun x y ↦ by
       have := (LinearMap.isSymm_iff_eq_star (a := α • h')).mp hαsymm x y
-      simpa only [hS₁_apply, hS₀_apply, LinearMap.smul_apply, smul_eq_mul, hh'_apply,
+      simpa only [he_apply, LinearMap.smul_apply, smul_eq_mul, hh'_apply,
         starRingEnd_apply, star_mul'] using this,
     fun x hx ↦ by
-      rw [hS₁_apply]
+      rw [he_apply]
       exact mul_ne_zero hα0 (mt (hdef x).mp hx),
-    fun x ↦ by
-      simp only [FunLike.coe_smul, Pi.smul_apply, hS₀_apply, hT₀_apply, map_smulₛₗ,
-        starRingEnd_apply, smul_smul]
-      rw [mul_inv_cancel₀ (star_ne_zero.mpr hα0), one_smul, E'.symm_apply_apply],
     fun x y ↦ by
-      rw [hS₁_apply, mul_eq_zero, or_iff_right hα0]
+      rw [he_apply, mul_eq_zero, or_iff_right hα0]
       exact hker x y⟩
 
 /-- **The complex Kakutani–Mackey theorem.** An order-reversing involution of the closed-subspace
@@ -527,14 +524,14 @@ theorem kakutaniMackey_complex {B : Type u} [NormedAddCommGroup B] [NormedSpace 
         simpa [hσ_conj] using congrArg (fun f : StrongDual ℂ B ↦ f z) (E.map_smulₛₗ c x) }
   have hE'_apply (x : B) : E' x = E x := by simp [E']
   have hE'_symm_apply (f : StrongDual ℂ B) : E'.symm f = E.symm f := by simp [E']
-  obtain ⟨S₁, T₁, hS₁_symm, hS₁_def, hTS₁, hS₁_ker⟩ :=
+  obtain ⟨S₁, _, hbound, hS₁_symm, hS₁_def, hS₁_ker⟩ :=
     exists_hermitian_of_conjEquiv E'
       (by simpa only [funext hE'_apply] using hcont)
       (by simpa only [funext hE'_symm_apply] using hcont_symm)
       (fun x y ↦ by simpa only [hE'_apply, hE_apply] using hker x y)
       (fun x y ↦ by simpa only [hE'_apply, hE_apply] using hrefl x y)
       (fun x ↦ by simpa only [hE'_apply, hE_apply] using hdef x)
-  exact exists_hilbert_of_hermitian_leftInverse hanti hinv S₁ T₁ hS₁_symm hS₁_def hTS₁ hS₁_ker
+  exact exists_hilbert_of_hermitian_bound hanti hinv S₁ hbound hS₁_symm hS₁_def hS₁_ker
 
 /-! ### The real Kakutani–Mackey theorem -/
 
@@ -574,17 +571,17 @@ theorem kakutaniMackey_real {B : Type u} [NormedAddCommGroup B] [NormedSpace ℝ
     · obtain ⟨x₀, hx₀⟩ := rank_pos_iff_exists_ne_zero.mp (lt_of_lt_of_le (by norm_num) hB)
       have h0 : S x₀ x₀ = 0 := by simpa only [hh'_apply] using hA.self_eq_zero x₀
       exact (hx₀ ((hdef x₀).mp h0)).elim
-  let S₁ : B →L⋆[ℝ] StrongDual ℝ B :=
-    { toFun := E', map_add' := E'.map_add, map_smul' _ _ := by simp, cont := hcont }
-  let T₁ : StrongDual ℝ B →L⋆[ℝ] B :=
-    { toFun := E'.symm, map_add' := E'.symm.map_add, map_smul' _ _ := by simp, cont := hcont_symm }
-  have hS₁_apply (x : B) : S₁ x = S x := by simp [S₁, hE'_apply]
-  have hT₁_apply (f : StrongDual ℝ B) : T₁ f = E'.symm f := by simp [T₁]
-  exact exists_hilbert_of_hermitian_leftInverse hanti hinv S₁ T₁
-    (fun x y ↦ by simpa only [hS₁_apply, star_trivial] using hsymm x y)
-    (fun x hx ↦ by rw [hS₁_apply]; exact mt (hdef x).mp hx)
-    (fun x ↦ by rw [hT₁_apply, hS₁_apply, ← hE'_apply x, E'.symm_apply_apply])
-    (fun x y ↦ by rw [hS₁_apply]; exact hker x y)
+  let e : B ≃L⋆[ℝ] StrongDual ℝ B := ContinuousLinearEquiv.mk E' hcont hcont_symm
+  have he_apply (x : B) : (e : B →L⋆[ℝ] StrongDual ℝ B) x = S x := by
+    simp [e, hE'_apply]
+  have hanti_e : AntilipschitzWith ‖(e.symm : StrongDual ℝ B →L⋆[ℝ] B)‖₊
+      (e : B →L⋆[ℝ] StrongDual ℝ B) := by
+    simpa only [ContinuousLinearEquiv.coe_coe] using e.antilipschitzWith
+  exact exists_hilbert_of_hermitian_bound hanti hinv (e : B →L⋆[ℝ] StrongDual ℝ B)
+    (fun x ↦ ContinuousLinearMap.bound_of_antilipschitz (e : B →L⋆[ℝ] StrongDual ℝ B) hanti_e x)
+    (fun x y ↦ by simpa only [he_apply, star_trivial] using hsymm x y)
+    (fun x hx ↦ by rw [he_apply]; exact mt (hdef x).mp hx)
+    (fun x y ↦ by rw [he_apply]; exact hker x y)
 
 /-! ### Sharpness of the rank hypothesis on `ℝ²` -/
 
@@ -640,14 +637,12 @@ private lemma eq_zero_of_mem_closedLine_of_det {u w v : R2} (hdet : u 0 * w 1 - 
   exact closedLine_ne_of_det hdet
     ((closedLine_eq_of_mem_of_ne_zero hu hv).symm.trans (closedLine_eq_of_mem_of_ne_zero hw hv))
 
-private noncomputable def twistedPerp (X : ClosedSubmodule ℝ R2) : ClosedSubmodule ℝ R2 := by
+private noncomputable def twistSwap : ClosedSubmodule ℝ R2 ≃ ClosedSubmodule ℝ R2 := by
   classical
-  exact
-    if X = closedLine ℝ ![1, 0] then closedLine ℝ ![1, 1]
-    else if X = closedLine ℝ ![1, 1] then closedLine ℝ ![1, 0]
-    else if X = closedLine ℝ ![0, 1] then closedLine ℝ ![1, -1]
-    else if X = closedLine ℝ ![1, -1] then closedLine ℝ ![0, 1]
-    else euclidPerp X
+  exact Equiv.swap (closedLine ℝ (![0, 1] : R2)) (closedLine ℝ (![1, 1] : R2))
+
+private noncomputable def twistedPerp : ClosedSubmodule ℝ R2 → ClosedSubmodule ℝ R2 :=
+  twistSwap.conj euclidPerp
 
 private lemma r2_10_ne : (![1, 0] : R2) ≠ 0 := by intro h; simpa using congrFun h 0
 private lemma r2_11_ne : (![1, 1] : R2) ≠ 0 := by intro h; simpa using congrFun h 0
@@ -658,36 +653,64 @@ private lemma line_10_ne_11 : closedLine ℝ (![1, 0] : R2) ≠ closedLine ℝ !
   closedLine_ne_of_det (by norm_num)
 private lemma line_10_ne_01 : closedLine ℝ (![1, 0] : R2) ≠ closedLine ℝ ![0, 1] :=
   closedLine_ne_of_det (by norm_num)
-private lemma line_10_ne_1m1 : closedLine ℝ (![1, 0] : R2) ≠ closedLine ℝ ![1, -1] :=
-  closedLine_ne_of_det (by norm_num)
-private lemma line_11_ne_01 : closedLine ℝ (![1, 1] : R2) ≠ closedLine ℝ ![0, 1] :=
-  closedLine_ne_of_det (by norm_num)
 private lemma line_11_ne_1m1 : closedLine ℝ (![1, 1] : R2) ≠ closedLine ℝ ![1, -1] :=
   closedLine_ne_of_det (by norm_num)
 private lemma line_01_ne_1m1 : closedLine ℝ (![0, 1] : R2) ≠ closedLine ℝ ![1, -1] :=
   closedLine_ne_of_det (by norm_num)
 
+private lemma euclidPerp_line_10 :
+    euclidPerp (closedLine ℝ (![1, 0] : R2)) = closedLine ℝ ![0, 1] :=
+  euclidPerp_closedLine_eq r2_10_ne r2_01_ne (by simp [dotBilin, dotProduct])
+
+private lemma euclidPerp_line_11 :
+    euclidPerp (closedLine ℝ (![1, 1] : R2)) = closedLine ℝ ![1, -1] :=
+  euclidPerp_closedLine_eq r2_11_ne r2_1m1_ne (by simp [dotBilin, dotProduct])
+
+private lemma euclidPerp_line_01 :
+    euclidPerp (closedLine ℝ (![0, 1] : R2)) = closedLine ℝ ![1, 0] := by
+  rw [← euclidPerp_line_10, euclidPerp_inv]
+
+private lemma euclidPerp_line_1m1 :
+    euclidPerp (closedLine ℝ (![1, -1] : R2)) = closedLine ℝ ![1, 1] := by
+  rw [← euclidPerp_line_11, euclidPerp_inv]
+
 private lemma twistedPerp_line_10 :
     twistedPerp (closedLine ℝ ![1, 0]) = closedLine ℝ ![1, 1] := by
-  simp only [twistedPerp, ↓reduceIte]
+  classical
+  rw [twistedPerp, Equiv.conj_apply]
+  simp [twistSwap, Equiv.swap_apply_of_ne_of_ne line_10_ne_01 line_10_ne_11, euclidPerp_line_10]
 
 private lemma twistedPerp_line_11 :
     twistedPerp (closedLine ℝ ![1, 1]) = closedLine ℝ ![1, 0] := by
-  simp only [twistedPerp, line_10_ne_11.symm, ↓reduceIte]
+  classical
+  rw [twistedPerp, Equiv.conj_apply]
+  simp [twistSwap, euclidPerp_line_01, Equiv.swap_apply_of_ne_of_ne line_10_ne_01 line_10_ne_11]
 
 private lemma twistedPerp_line_01 :
     twistedPerp (closedLine ℝ ![0, 1]) = closedLine ℝ ![1, -1] := by
-  simp only [twistedPerp, line_10_ne_01.symm, line_11_ne_01.symm, ↓reduceIte]
+  classical
+  rw [twistedPerp, Equiv.conj_apply]
+  simp [twistSwap, euclidPerp_line_11,
+    Equiv.swap_apply_of_ne_of_ne line_01_ne_1m1.symm line_11_ne_1m1.symm]
 
 private lemma twistedPerp_line_1m1 :
     twistedPerp (closedLine ℝ ![1, -1]) = closedLine ℝ ![0, 1] := by
-  simp only [twistedPerp, line_10_ne_1m1.symm, line_11_ne_1m1.symm, line_01_ne_1m1.symm, ↓reduceIte]
+  classical
+  rw [twistedPerp, Equiv.conj_apply]
+  simp [twistSwap, Equiv.swap_apply_of_ne_of_ne line_01_ne_1m1.symm line_11_ne_1m1.symm,
+    euclidPerp_line_1m1]
 
 private lemma twistedPerp_of_ne {X : ClosedSubmodule ℝ R2}
     (h0 : X ≠ closedLine ℝ ![1, 0]) (h1 : X ≠ closedLine ℝ ![1, 1])
     (h2 : X ≠ closedLine ℝ ![0, 1]) (h3 : X ≠ closedLine ℝ ![1, -1]) :
     twistedPerp X = euclidPerp X := by
-  simp only [twistedPerp, h0, h1, h2, h3, ↓reduceIte]
+  classical
+  have hne01 : euclidPerp X ≠ closedLine ℝ ![0, 1] := fun h ↦
+    h0 (by rw [← euclidPerp_inv X, h, euclidPerp_line_01])
+  have hne11 : euclidPerp X ≠ closedLine ℝ ![1, 1] := fun h ↦
+    h3 (by rw [← euclidPerp_inv X, h, euclidPerp_line_11])
+  rw [twistedPerp, Equiv.conj_apply]
+  simp [twistSwap, Equiv.swap_apply_of_ne_of_ne h2 h1, Equiv.swap_apply_of_ne_of_ne hne01 hne11]
 
 private lemma twistedPerp_bot : twistedPerp ⊥ = ⊤ := by
   have hne {u : R2} (hu : u ≠ 0) : (⊥ : ClosedSubmodule ℝ R2) ≠ closedLine ℝ u := fun h ↦ by
@@ -697,27 +720,12 @@ private lemma twistedPerp_bot : twistedPerp ⊥ = ⊤ := by
   ext v; simp [mem_euclidPerp_iff]
 
 private lemma twistedPerp_inv (X : ClosedSubmodule ℝ R2) : twistedPerp (twistedPerp X) = X := by
-  by_cases h0 : X = closedLine ℝ ![1, 0]
-  · rw [h0, twistedPerp_line_10, twistedPerp_line_11]
-  by_cases h1 : X = closedLine ℝ ![1, 1]
-  · rw [h1, twistedPerp_line_11, twistedPerp_line_10]
-  by_cases h2 : X = closedLine ℝ ![0, 1]
-  · rw [h2, twistedPerp_line_01, twistedPerp_line_1m1]
-  by_cases h3 : X = closedLine ℝ ![1, -1]
-  · rw [h3, twistedPerp_line_1m1, twistedPerp_line_01]
-  have e0 : euclidPerp (closedLine ℝ (![1, 0] : R2)) = closedLine ℝ ![0, 1] :=
-    euclidPerp_closedLine_eq r2_10_ne r2_01_ne (by simp [dotBilin, dotProduct])
-  have e1 : euclidPerp (closedLine ℝ (![1, 1] : R2)) = closedLine ℝ ![1, -1] :=
-    euclidPerp_closedLine_eq r2_11_ne r2_1m1_ne (by simp [dotBilin, dotProduct])
-  have e2 : euclidPerp (closedLine ℝ (![0, 1] : R2)) = closedLine ℝ ![1, 0] := by
-    rw [← e0, euclidPerp_inv]
-  have e3 : euclidPerp (closedLine ℝ (![1, -1] : R2)) = closedLine ℝ ![1, 1] := by
-    rw [← e1, euclidPerp_inv]
-  rw [twistedPerp_of_ne h0 h1 h2 h3, twistedPerp_of_ne
-    (fun h ↦ h2 (by rw [← euclidPerp_inv X, h, e0]))
-    (fun h ↦ h3 (by rw [← euclidPerp_inv X, h, e1]))
-    (fun h ↦ h0 (by rw [← euclidPerp_inv X, h, e2]))
-    (fun h ↦ h1 (by rw [← euclidPerp_inv X, h, e3])), euclidPerp_inv]
+  have hff : euclidPerp ∘ euclidPerp = id := funext euclidPerp_inv
+  have hcomp : twistedPerp ∘ twistedPerp = id := by
+    rw [twistedPerp, ← Equiv.conj_comp, hff]
+    ext Y
+    simp
+  exact congrFun hcomp X
 
 private lemma twistedPerp_top : twistedPerp ⊤ = ⊥ := by
   simpa only [twistedPerp_bot] using twistedPerp_inv ⊥
@@ -731,7 +739,7 @@ private lemma twistedPerp_anti (X Y : ClosedSubmodule ℝ R2) (h : X ≤ Y) :
   have hXpos : 1 ≤ Module.finrank ℝ X.toSubmodule :=
     Submodule.one_le_finrank_iff.mpr fun h0 ↦ hX (ClosedSubmodule.toSubmodule_eq_bot.mp h0)
   have hYlt : Module.finrank ℝ Y.toSubmodule < 2 := by
-    have htop : Y.toSubmodule ≠ ⊤ := fun h0 ↦ hY (ClosedSubmodule.toSubmodule_injective h0)
+    have htop : Y.toSubmodule ≠ ⊤ := fun h0 ↦ hY (ClosedSubmodule.toSubmodule_eq_top.mp h0)
     simpa [R2] using Submodule.finrank_lt htop
   have hle_sub := ClosedSubmodule.toSubmodule_le_toSubmodule.mpr h
   rw [ClosedSubmodule.toSubmodule_injective (Submodule.eq_of_le_of_finrank_le hle_sub (by omega))]
@@ -768,7 +776,7 @@ private lemma exists_ortho_map_fin_two {H : Type} [NormedAddCommGroup H]
   rw [he]
   intro u hu
   obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp (mem_closedLine_iff.mp hu)
-  have hJv : e (J v) = o.rightAngleRotation (e v) := e.apply_symm_apply _
+  have hJv : e (J v) = o.rightAngleRotation (e v) := by simp [J]
   rw [LinearEquiv.coe_toLinearMap, map_smul, inner_smul_left, hJv, real_inner_comm,
     o.inner_rightAngleRotation_self, mul_zero]
 
