@@ -111,7 +111,7 @@ theorem robinsonSchenstedKnuth_fst (ws : List (α × β)) :
 /-- The recording tableau of a list of pairs is built from the top word and the recording word of
 the bottom word: each top letter is appended to the row given by the corresponding letter of the
 recording word. -/
-theorem robinsonSchenstedKnuth_snd_eq_foldl (ws : List (α × β)) :
+theorem _root_.List.robinsonSchenstedKnuth_snd_eq_foldl (ws : List (α × β)) :
     (robinsonSchenstedKnuth ws).2 =
       ((ws.map Prod.fst).zip (robinsonSchensted (ws.map Prod.snd)).2).foldl
         (fun Q p => appendToRow p.1 p.2 Q) [] := by

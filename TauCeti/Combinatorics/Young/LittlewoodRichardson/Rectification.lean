@@ -25,7 +25,7 @@ If `U` is standard, so are the tableaux with rectification `U`, and the coeffici
 standard tableaux (`TauCeti.SkewStandardYoungTableau.natCard_rectify_eq_natCard_lrTableau`).
 Grouping all standard tableaux of shape `λ / μ` by their rectification gives
 `f^(λ/μ) = ∑_ν c^λ_(μν) f^ν`
-(`TauCeti.SkewStandardYoungTableau.card_eq_sum_natCard_lrTableau_mul_standardCount`).
+(`YoungDiagram.card_skewStandardYoungTableau_eq_sum_natCard_lrTableau_mul_standardCount`).
 
 For example, let `λ = (3, 2, 1)` and `μ = (2, 1)`. The six standard tableaux of shape `λ / μ` have
 as Knuth reading words the six permutations of `0 1 2`. Two of them rectify to each of the two
@@ -44,8 +44,8 @@ No symmetric functions are used.
   rectification.
 * `TauCeti.SkewStandardYoungTableau.natCard_robinsonSchensted_fst_eq_natCard_lrTableau`: the same
   count, with the rectification computed by Schensted insertion.
-* `TauCeti.SkewStandardYoungTableau.card_eq_sum_natCard_lrTableau_mul_standardCount`: the number of
-  standard tableaux of a skew shape in terms of those of straight shapes.
+* `YoungDiagram.card_skewStandardYoungTableau_eq_sum_natCard_lrTableau_mul_standardCount`:
+  the number of standard tableaux of a skew shape in terms of those of straight shapes.
 
 ## References
 
@@ -75,14 +75,6 @@ namespace TauCeti
 variable {inner outer ν : YoungDiagram}
 
 namespace SkewSemistandardYoungTableau
-
-/-- The reading word of the rectification of a skew tableau is a lattice word exactly when that of
-the tableau is. -/
-@[simp]
-theorem isLatticeWord_readingWord_rectify_iff (T : SkewSemistandardYoungTableau inner outer) :
-    T.rectify.2.readingWord.IsLatticeWord ↔ T.readingWord.IsLatticeWord := by
-  simpa only [reverse_knuthReadingWord] using
-    T.knuthEquiv_knuthReadingWord_rectify.isLatticeWord_reverse_iff
 
 /-- **The Littlewood--Richardson tableaux are the skew tableaux that rectify to a highest-weight
 tableau**: a skew tableau rectifies to the highest-weight tableau of shape `ν` exactly when it has
@@ -145,30 +137,35 @@ theorem natCard_robinsonSchensted_fst_eq_natCard_lrTableau (U : StandardYoungTab
   simp only [← rectify_toSemistandard_eq_iff_robinsonSchensted_fst_eq,
     natCard_rectify_eq_natCard_lrTableau]
 
-variable (inner outer) in
+end SkewStandardYoungTableau
+
+end TauCeti
+
+namespace YoungDiagram
+
+open TauCeti SkewStandardYoungTableau
+
 /-- **Counting standard skew tableaux by the shape of their rectifications**:
 `f^(λ/μ) = ∑_ν c^λ_(μν) f^ν`, where `ν` runs over the partitions of `|λ| - |μ|`. Both sides vanish
 unless `μ ≤ λ`. -/
-theorem card_eq_sum_natCard_lrTableau_mul_standardCount :
+theorem card_skewStandardYoungTableau_eq_sum_natCard_lrTableau_mul_standardCount
+    (inner outer : YoungDiagram) :
     Fintype.card (SkewStandardYoungTableau inner outer) =
       ∑ ν : (outer.card - inner.card).Partition,
         Nat.card (LRTableau inner outer (.ofPartition ν)) * standardCount (.ofPartition ν) := by
   -- Every standard skew tableau has exactly one rectification, and that is a standard tableau.
-  let R (U : Σ ν : (outer.card - inner.card).Partition,
-      StandardYoungTableau (.ofPartition ν)) : Σ κ, SkewSemistandardYoungTableau ⊥ κ :=
-    ⟨_, ((botEquiv _).symm U.2).toSemistandard⟩
-  have hR : Function.Injective R := by
-    rintro ⟨ν, U⟩ ⟨ν', U'⟩ h
-    obtain rfl := YoungDiagram.ofPartition_injective (congrArg Sigma.fst h)
-    obtain rfl := (botEquiv _).symm.injective (toSemistandard_injective (sigma_mk_injective h))
-    rfl
+  let R : (Σ ν : (outer.card - inner.card).Partition, StandardYoungTableau (.ofPartition ν)) →
+      Σ κ, SkewSemistandardYoungTableau ⊥ κ :=
+    Sigma.map ofPartition fun _ U => ((botEquiv _).symm U).toSemistandard
+  have hR : Function.Injective R := ofPartition_injective.sigma_map fun _ =>
+    toSemistandard_injective.comp (botEquiv _).symm.injective
   have hex (T : SkewStandardYoungTableau inner outer) : ∃ U, R U = T.toSemistandard.rectify := by
     obtain ⟨U, hU⟩ := T.exists_rectify_toSemistandard_eq
     have hcard := T.toSemistandard.card_rectify_fst
     generalize T.toSemistandard.rectify = V at U hU hcard
     obtain ⟨κ, V⟩ := V
     obtain ⟨ν, rfl⟩ : ∃ ν : (outer.card - inner.card).Partition, .ofPartition ν = κ :=
-      ⟨_, YoungDiagram.ofPartition_toPartition hcard⟩
+      ⟨_, ofPartition_toPartition hcard⟩
     exact ⟨⟨ν, U⟩, hU.symm⟩
   choose r hr using hex
   rw [← Nat.card_eq_fintype_card, ← Nat.card_congr (Equiv.sigmaFiberEquiv r), Nat.card_sigma,
@@ -178,9 +175,9 @@ theorem card_eq_sum_natCard_lrTableau_mul_standardCount :
       Nat.card {T : SkewStandardYoungTableau inner outer // r T = ⟨ν, U⟩} =
         Nat.card (LRTableau inner outer (.ofPartition ν)) := by
     rw [← natCard_rectify_eq_natCard_lrTableau U]
-    exact Nat.card_congr <| Equiv.subtypeEquivRight fun T => by rw [← hR.eq_iff, hr]
+    exact Nat.card_congr <| Equiv.subtypeEquivRight fun T => by
+      rw [← hR.eq_iff, hr]
+      simp only [R, Sigma.map]
   simp only [h, Finset.sum_const, Finset.card_univ, smul_eq_mul, standardCount_def, mul_comm]
 
-end SkewStandardYoungTableau
-
-end TauCeti
+end YoungDiagram

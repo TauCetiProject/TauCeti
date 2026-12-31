@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.SkewTableau.Slide.Rectification
+import TauCeti.Combinatorics.Young.PPartition
 import TauCeti.Combinatorics.Young.Schensted.Symmetry
 
 /-!
@@ -37,7 +38,9 @@ for the bottom-up labelling, exactly when this word lists every cell after the c
 and to the left of it. By the symmetry of the
 Robinson--Schensted--Knuth correspondence, fillings with the same recording word give words of cells
 that are Knuth equivalent for the reading order. A Knuth relation exchanges two cells next to a cell
-that lies between them in reading order, and such cells are not comparable.
+that lies between them in reading order. In a word that lists every cell of the shape after the
+cells weakly above and to the left of it, that is, in a linear extension of the componentwise order,
+two such cells are not comparable, so the exchange gives a linear extension again.
 
 ## Main results
 
@@ -74,20 +77,8 @@ public section
 namespace TauCeti
 
 open List YoungDiagram
-
-/-! ### Cells and their labels -/
-
-/-- The cell with a given label `YoungDiagram.bottomUpLabel`. -/
-private def cellOfLabel (k : ℕᵒᵈ ×ₗ ℕ) : ℕ × ℕ :=
-  (OrderDual.ofDual (ofLex k).1, (ofLex k).2)
-
-@[simp]
-private theorem cellOfLabel_bottomUpLabel (c : ℕ × ℕ) : cellOfLabel (bottomUpLabel c) = c := by
-  simp [cellOfLabel, bottomUpLabel_def]
-
-@[simp]
-private theorem bottomUpLabel_cellOfLabel (k : ℕᵒᵈ ×ₗ ℕ) : bottomUpLabel (cellOfLabel k) = k := by
-  simp [cellOfLabel, bottomUpLabel_def]
+open Prod (bottomUpLabel bottomUpLabel_le_bottomUpLabel_iff bottomUpLabel_lt_bottomUpLabel_iff
+  bottomUpLabel_lt_of_lt bottomUpLabel_lt_of_row)
 
 /-! ### Knuth relations between lists of cells -/
 
@@ -130,25 +121,25 @@ private theorem not_le_and_not_le_of_pairwise {u v m : List (ℕ × ℕ)} {x y z
 Knuth relation for the reading order preserves the property that no cell is listed after a cell
 weakly below and to the right of it. -/
 private theorem pairwise_not_le_iff_of_knuthMove {l l' : List (ℕᵒᵈ ×ₗ ℕ)} (h : KnuthMove l l')
-    (hl : {c | c ∈ l.map cellOfLabel}.OrdConnected) :
-    ((l.map cellOfLabel).Pairwise fun a b => ¬ b ≤ a) ↔
-      (l'.map cellOfLabel).Pairwise fun a b => ¬ b ≤ a := by
-  have hl' : {c | c ∈ l'.map cellOfLabel}.OrdConnected := by
-    simpa only [(h.perm.map cellOfLabel).mem_iff] using hl
+    (hl : {c | c ∈ l.map bottomUpLabel.symm}.OrdConnected) :
+    ((l.map bottomUpLabel.symm).Pairwise fun a b => ¬ b ≤ a) ↔
+      (l'.map bottomUpLabel.symm).Pairwise fun a b => ¬ b ≤ a := by
+  have hl' : {c | c ∈ l'.map bottomUpLabel.symm}.OrdConnected := by
+    simpa only [(h.perm.map bottomUpLabel.symm).mem_iff] using hl
   cases h with
   | @xzy u v x y z hxy hyz =>
-    have hxy' : bottomUpLabel (cellOfLabel x) ≤ bottomUpLabel (cellOfLabel y) := by
+    have hxy' : (bottomUpLabel.symm x).bottomUpLabel ≤ (bottomUpLabel.symm y).bottomUpLabel := by
       simpa using hxy
-    have hyz' : bottomUpLabel (cellOfLabel y) ≤ bottomUpLabel (cellOfLabel z) := by
+    have hyz' : (bottomUpLabel.symm y).bottomUpLabel ≤ (bottomUpLabel.symm z).bottomUpLabel := by
       simpa using hyz.le
     simp only [map_append, map_cons, map_nil] at hl hl' ⊢
     have h₁ := not_le_and_not_le_of_pairwise hxy' hyz' (by simp) hl
     have h₂ := not_le_and_not_le_of_pairwise hxy' hyz' (by simp) hl'
     grind
   | @yxz u v x y z hxy hyz =>
-    have hxy' : bottomUpLabel (cellOfLabel x) ≤ bottomUpLabel (cellOfLabel y) := by
+    have hxy' : (bottomUpLabel.symm x).bottomUpLabel ≤ (bottomUpLabel.symm y).bottomUpLabel := by
       simpa using hxy.le
-    have hyz' : bottomUpLabel (cellOfLabel y) ≤ bottomUpLabel (cellOfLabel z) := by
+    have hyz' : (bottomUpLabel.symm y).bottomUpLabel ≤ (bottomUpLabel.symm z).bottomUpLabel := by
       simpa using hyz
     simp only [map_append, map_cons, map_nil] at hl hl' ⊢
     have h₁ := not_le_and_not_le_of_pairwise hxy' hyz' (by simp) hl
@@ -156,13 +147,14 @@ private theorem pairwise_not_le_iff_of_knuthMove {l l' : List (ℕᵒᵈ ×ₗ �
     grind
 
 private theorem pairwise_not_le_of_knuthEquiv {l l' : List (ℕᵒᵈ ×ₗ ℕ)} (h : KnuthEquiv l l')
-    (hl : {c | c ∈ l.map cellOfLabel}.OrdConnected)
-    (hp : (l.map cellOfLabel).Pairwise fun a b => ¬ b ≤ a) :
-    (l'.map cellOfLabel).Pairwise fun a b => ¬ b ≤ a := by
+    (hl : {c | c ∈ l.map bottomUpLabel.symm}.OrdConnected)
+    (hp : (l.map bottomUpLabel.symm).Pairwise fun a b => ¬ b ≤ a) :
+    (l'.map bottomUpLabel.symm).Pairwise fun a b => ¬ b ≤ a := by
   let P (w : List (ℕᵒᵈ ×ₗ ℕ)) : Prop :=
-    {c | c ∈ w.map cellOfLabel}.OrdConnected ∧ (w.map cellOfLabel).Pairwise fun a b => ¬ b ≤ a
+    {c | c ∈ w.map bottomUpLabel.symm}.OrdConnected ∧
+      (w.map bottomUpLabel.symm).Pairwise fun a b => ¬ b ≤ a
   have hP (u v) (h : KnuthMove u v) : P u ↔ P v := by
-    simp only [P, ← (h.perm.map cellOfLabel).mem_iff]
+    simp only [P, ← (h.perm.map bottomUpLabel.symm).mem_iff]
     exact and_congr_right (pairwise_not_le_iff_of_knuthMove h)
   exact ((Relation.eqvGen_le (r' := InvImage (· ↔ ·) P) hP _ _
     (knuthEquiv_iff_eqvGen.mp h)).mp ⟨hl, hp⟩).2
@@ -190,7 +182,7 @@ private theorem mem_sortedEntries {f : ℕ × ℕ → ℕ} {p : ℕ ×ₗ (ℕ�
 
 private theorem toLex_bottomUpLabel_injective (f : ℕ × ℕ → ℕ) :
     Function.Injective fun c => toLex (f c, bottomUpLabel c) := fun a b h => by
-  simpa using congrArg (fun p => cellOfLabel (ofLex p).2) h
+  simpa using congrArg (fun p => bottomUpLabel.symm (ofLex p).2) h
 
 private theorem sortedLT_sortedEntries (f : ℕ × ℕ → ℕ) :
     (sortedEntries inner outer f).SortedLT :=
@@ -198,12 +190,12 @@ private theorem sortedLT_sortedEntries (f : ℕ × ℕ → ℕ) :
     (inner.nodup_skewReadingCells outer).map (toLex_bottomUpLabel_injective f)
 
 private theorem mem_map_sortedCells {f : ℕ × ℕ → ℕ} {c : ℕ × ℕ} :
-    c ∈ (sortedCells inner outer f).map cellOfLabel ↔ c ∈ outer.cells \ inner.cells := by
+    c ∈ (sortedCells inner outer f).map bottomUpLabel.symm ↔ c ∈ outer.cells \ inner.cells := by
   simp only [sortedCells, map_map, mem_map, mem_sortedEntries]
   simp [-Prod.exists]
 
 private theorem ordConnected_sortedCells (f : ℕ × ℕ → ℕ) :
-    {c | c ∈ (sortedCells inner outer f).map cellOfLabel}.OrdConnected := by
+    {c | c ∈ (sortedCells inner outer f).map bottomUpLabel.symm}.OrdConnected := by
   simp only [mem_map_sortedCells]
   refine ⟨fun a ha c hc b hb => ?_⟩
   exact (mem_cells_sdiff_of_le hb.1 (Finset.mem_sdiff.mp ha).2
@@ -229,16 +221,16 @@ private theorem robinsonSchensted_sortedCells_fst (f : ℕ × ℕ → ℕ) :
 /-- The cells sorted by entry list every cell after the cells weakly above and to the left of it
 exactly when the filling is a P-partition for the bottom-up labelling, that is, a tableau. -/
 private theorem pairwise_sortedCells_iff {f : ℕ × ℕ → ℕ} :
-    ((sortedCells inner outer f).map cellOfLabel).Pairwise (fun a b => ¬ b ≤ a) ↔
+    ((sortedCells inner outer f).map bottomUpLabel.symm).Pairwise (fun a b => ¬ b ≤ a) ↔
       IsPPartition (fun c : ↥(outer.cells \ inner.cells) => bottomUpLabel c) fun c => f c := by
   have hsort := (sortedLT_sortedEntries (inner := inner) (outer := outer) f).pairwise
   refine .trans ?_ (isPPartition_iff_strictMono_toLex
-    (bottomUpLabel_injective.comp Subtype.val_injective)).symm
+    (bottomUpLabel.injective.comp Subtype.val_injective)).symm
   rw [sortedCells, map_map, pairwise_map]
   constructor
   · intro h a b hab
     let R (p q : ℕ ×ₗ (ℕᵒᵈ ×ₗ ℕ)) : Prop :=
-      p < q → ¬ cellOfLabel (ofLex q).2 ≤ cellOfLabel (ofLex p).2
+      p < q → ¬ bottomUpLabel.symm (ofLex q).2 ≤ bottomUpLabel.symm (ofLex p).2
     have hR : (sortedEntries inner outer f).Pairwise fun p q => R p q ∧ R q p :=
       (hsort.and h).imp fun hpq => ⟨fun _ => hpq.2, fun hqp => absurd hqp hpq.1.not_gt⟩
     have : Std.Symm fun p q => R p q ∧ R q p := ⟨fun _ _ => And.symm⟩
@@ -249,7 +241,7 @@ private theorem pairwise_sortedCells_iff {f : ℕ × ℕ → ℕ} :
   · refine fun h => hsort.imp_of_mem fun {p q} hp hq hpq hle => ?_
     obtain ⟨a, ha, rfl⟩ := mem_sortedEntries.mp hp
     obtain ⟨b, hb, rfl⟩ := mem_sortedEntries.mp hq
-    simp only [Function.comp_apply, ofLex_toLex, cellOfLabel_bottomUpLabel] at hle
+    simp only [Function.comp_apply, ofLex_toLex, Equiv.symm_apply_apply] at hle
     exact hpq.not_ge (h.monotone (a := ⟨b, hb⟩) (b := ⟨a, ha⟩) hle)
 
 end Filling

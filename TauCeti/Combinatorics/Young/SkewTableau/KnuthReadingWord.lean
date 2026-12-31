@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.List.Intervals
+public import TauCeti.Combinatorics.Young.ReadingOrder
 public import TauCeti.Combinatorics.Young.Schensted.WordShape
 public import TauCeti.Combinatorics.Young.SkewTableau.Basic
 
@@ -32,7 +32,9 @@ word is that of the list of rows of the tableau, in the sense of `List.rowsKnuth
 The word of a row (`TauCeti.SkewSemistandardYoungTableau.rowKnuthReadingWord`) can be split into
 segments of the row (`TauCeti.SkewSemistandardYoungTableau.rowSegment`), and the word of the tableau
 can be split at a row
-(`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_eq_append`).
+(`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_eq_append`). The word lists the entries
+along the cells of the shape in reading order, `YoungDiagram.skewReadingCells`
+(`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_eq_map_skewReadingCells`).
 
 For a tableau of straight shape, the insertion tableau of the word has the rows of the tableau
 (`TauCeti.SkewSemistandardYoungTableau.robinsonSchensted_knuthReadingWord_fst`). So two tableaux of
@@ -47,8 +49,6 @@ straight shape whose words are Knuth equivalent are equal, their shapes included
   to right.
 * `TauCeti.SkewSemistandardYoungTableau.knuthReadingWord`: the Knuth reading word of a skew
   semistandard tableau.
-* `YoungDiagram.skewReadingCells`: the cells of a skew shape in the order in which the word reads
-  them.
 
 ## References
 
@@ -65,60 +65,10 @@ straight shape whose words are Knuth equivalent are equal, their shapes included
   `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/OfRows.lean`, there for distinct entries.
   `SemistandardYoungTableau.knuthReadingWord_symm_botEquiv` is
   `EnumerativeCombinatorics.SkewFilling.readingWord_ofSSYT` in
-  `EnumerativeCombinatorics/YoungTableau/Knuth/KnuthReadingWord.lean`. The list of cells
-  `YoungDiagram.skewReadingCells` and its lemmas correspond to
-  `EnumerativeCombinatorics.cellsInReadingOrder` and its lemmas in
-  `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/ReadingOrder.lean`, there for any finite set of
-  cells.
+  `EnumerativeCombinatorics/YoungTableau/Knuth/KnuthReadingWord.lean`.
 -/
 
 public section
-
-/-! ### The cells of a skew shape in reading order -/
-
-namespace YoungDiagram
-
-open List
-
-/-- The cells of the skew shape `outer / inner` in **reading order**: the rows from the bottom row
-up, each from left to right. The Knuth reading word of a tableau of this shape lists its entries in
-these cells (`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_eq_map_skewReadingCells`). -/
-def skewReadingCells (inner outer : YoungDiagram) : List (ℕ × ℕ) :=
-  (range (outer.colLen 0)).reverse.flatMap fun i =>
-    (Ico (inner.rowLen i) (outer.rowLen i)).map (Prod.mk i)
-
-/-- Unfolds `YoungDiagram.skewReadingCells`. -/
-theorem skewReadingCells_def (inner outer : YoungDiagram) :
-    inner.skewReadingCells outer = (range (outer.colLen 0)).reverse.flatMap fun i =>
-      (Ico (inner.rowLen i) (outer.rowLen i)).map (Prod.mk i) := (rfl)
-
-/-- The cells in reading order are the cells of the skew shape. -/
-@[simp]
-theorem mem_skewReadingCells {inner outer : YoungDiagram} {c : ℕ × ℕ} :
-    c ∈ inner.skewReadingCells outer ↔ c ∈ outer.cells \ inner.cells := by
-  obtain ⟨i, j⟩ := c
-  have h (hj : j < outer.rowLen i) : i < outer.colLen 0 := rowLen_pos_iff.mp (by omega)
-  simp only [skewReadingCells_def, mem_flatMap, mem_reverse, mem_range, mem_map, Ico.mem,
-    Prod.mk.injEq, Finset.mem_sdiff, mem_cells, mem_iff_lt_rowLen]
-  grind
-
-/-- In reading order, a cell comes before the cells in higher rows and before the cells to its right
-in its row. -/
-theorem pairwise_skewReadingCells (inner outer : YoungDiagram) :
-    (inner.skewReadingCells outer).Pairwise fun a b => b.1 < a.1 ∨ a.1 = b.1 ∧ a.2 < b.2 := by
-  refine pairwise_flatMap.mpr ⟨fun i _ => pairwise_map.mpr ?_, pairwise_reverse.mpr <|
-    pairwise_lt_range.imp fun {i i'} hi a ha b hb => ?_⟩
-  · exact (Ico.pairwise_lt _ _).imp fun h => .inr ⟨rfl, h⟩
-  · obtain ⟨-, -, rfl⟩ := mem_map.mp ha
-    obtain ⟨-, -, rfl⟩ := mem_map.mp hb
-    exact .inl hi
-
-/-- Every cell of a skew shape is read once. -/
-theorem nodup_skewReadingCells (inner outer : YoungDiagram) :
-    (inner.skewReadingCells outer).Nodup :=
-  (inner.pairwise_skewReadingCells outer).imp fun h => by grind
-
-end YoungDiagram
 
 namespace TauCeti.SkewSemistandardYoungTableau
 

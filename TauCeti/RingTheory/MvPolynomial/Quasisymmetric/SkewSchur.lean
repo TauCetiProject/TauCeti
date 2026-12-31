@@ -137,20 +137,6 @@ theorem skewSchurPoly_eq_sum_pPartitionEnumerator {L : Type*} [LinearOrder L]
       fun _ w => pPartitionEnumerator (Fin n) R (γ ∘ w)]
   simp only [SkewStandardYoungTableau.coe_linearExtensionEquiv_apply]
 
-/-- For consecutive labels `i` and `j = i + 1` of a standard skew tableau `T`, the bottom-up label
-decreases from the cell of `i` to the cell of `j` exactly when `i` is a descent of `T`. -/
-private theorem bottomUpLabel_lt_bottomUpLabel_iff_mem_descents
-    (T : SkewStandardYoungTableau inner outer) {i j : Fin (outer.card - inner.card)}
-    (hij : (j : ℕ) = i + 1) :
-    YoungDiagram.bottomUpLabel (T.labeling.symm j) <
-        YoungDiagram.bottomUpLabel (T.labeling.symm i) ↔
-      (i : ℕ) ∈ T.descents := by
-  rw [YoungDiagram.bottomUpLabel_lt_bottomUpLabel_iff, T.mem_descents_iff_labeling_symm hij,
-    or_iff_left_iff_imp]
-  -- If the cell of `j` lies to the left of the cell of `i`, it lies in a row strictly below.
-  exact fun ⟨_, hcol⟩ => (T.row_lt_iff_col_le (by
-    simpa only [SkewStandardYoungTableau.apply_labeling_symm] using hij)).mpr hcol.le
-
 open Classical in
 /-- **Gessel's expansion** of a skew Schur polynomial: in `n` variables, the skew Schur polynomial
 of `outer / inner` is the sum, over the standard tableaux `T` of shape `outer / inner`, of the
@@ -169,20 +155,16 @@ theorem skewSchurPoly_eq_sum_sum_prod_X :
   · have : IsEmpty (SkewStandardYoungTableau inner outer) := ⟨fun T => hle T.le⟩
     simp [skewSchurPoly_eq_zero_of_not_le hle]
   rw [skewSchurPoly_eq_sum_pPartitionEnumerator
-    (YoungDiagram.bottomUpLabel_injective.comp Subtype.val_injective)
-    (fun _ _ => YoungDiagram.bottomUpLabel_lt_of_row)
-    (fun _ _ _ => YoungDiagram.bottomUpLabel_lt_of_lt)]
+    (Prod.bottomUpLabel.injective.comp Subtype.val_injective)
+    (fun _ _ => Prod.bottomUpLabel_lt_of_row)
+    (fun _ _ _ => Prod.bottomUpLabel_lt_of_lt)]
   refine Finset.sum_congr rfl fun T _ => ?_
   rw [pPartitionEnumerator_def]
   refine Finset.sum_congr (Finset.ext fun f => ?_) fun _ _ => rfl
+  -- The descents of the word of labels are those of `T`.
   simp only [Finset.mem_filter, Finset.mem_univ, true_and,
-    isPPartition_fin_iff_monotone_descentSet]
-  refine and_congr_right fun _ => forall₂_congr fun i j => ?_
-  -- At an adjacent pair, a descent of the label word is a descent of `T`.
-  exact ⟨fun h hi hij => h ((mem_descentSet_iff_lt hij).mpr
-      ((bottomUpLabel_lt_bottomUpLabel_iff_mem_descents T hij).mpr hi)) hij,
-    fun h hi hij => h ((bottomUpLabel_lt_bottomUpLabel_iff_mem_descents T hij).mp
-      ((mem_descentSet_iff_lt hij).mp hi)) hij⟩
+    isPPartition_fin_iff_monotone_descentSet, comp_def,
+    SkewStandardYoungTableau.descentSet_bottomUpLabel_comp]
 
 open Finset in
 /-- **Semistandard tableaux of a given content, by standardization**: for a weakly increasing word

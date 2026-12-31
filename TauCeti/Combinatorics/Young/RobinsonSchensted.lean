@@ -150,7 +150,7 @@ theorem isLatticeWord_append_singleton {r : List ℕ} {k : ℕ} :
 
 /-- Whether a word is a lattice word depends on a prefix `p` only through the letters of `p`, with
 multiplicity, and through whether `p` is a lattice word. -/
-theorem isLatticeWord_append_congr_left {p q : List ℕ} (hpq : p.Perm q)
+theorem Perm.isLatticeWord_append_congr_left {p q : List ℕ} (hpq : p.Perm q)
     (h : p.IsLatticeWord ↔ q.IsLatticeWord) (r : List ℕ) :
     (p ++ r).IsLatticeWord ↔ (q ++ r).IsLatticeWord := by
   induction r using reverseRecOn with

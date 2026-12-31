@@ -27,9 +27,6 @@ that is, the semistandard skew tableaux:
   entries below `n` correspond to the P-partitions with values in `Fin n`
   (`TauCeti.BoundedSkewSSYT.pPartitionEquiv`).
 
-One such labelling reads the rows from the bottom up, each from left to right
-(`YoungDiagram.bottomUpLabel`).
-
 The linear extensions of the same poset are the standard skew tableaux: a standard skew tableau
 is strictly monotone for the componentwise order (`TauCeti.SkewStandardYoungTableau.strictMono`),
 and inverting its labelling identifies the standard skew tableaux with the linear extensions
@@ -41,7 +38,6 @@ skew Schur polynomial over the standard tableaux of its shape, in
 
 ## Main definitions
 
-* `YoungDiagram.bottomUpLabel`: the labelling of the cells that reads the rows from the bottom up.
 * `TauCeti.BoundedSkewSSYT.pPartitionEquiv`: bounded semistandard skew tableaux are P-partitions.
 * `TauCeti.SkewStandardYoungTableau.linearExtensionEquiv`: standard skew tableaux are linear
   extensions.
@@ -52,61 +48,13 @@ skew Schur polynomial over the standard tableaux of its shape, in
   Contemporary Mathematics 34 (1984).
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.19, the proof of Theorem 7.19.7.
 * D. Grinberg and V. Reiner, *Hopf algebras in combinatorics*, §5.2.
-
-The labelling by rows from the bottom up is adapted from the skew-shape formalization by Jeremy Meza
-in Tau Ceti pull request #56448.
 -/
 
 public section
 
-open Function
-
-namespace YoungDiagram
-
-/-- The labelling of cells that **reads the rows from the bottom up**, each row from left to right:
-the cell `(i, j)` has the label `(i, j)`, compared lexicographically for the reversed order of the
-rows. -/
-def bottomUpLabel (c : ℕ × ℕ) : ℕᵒᵈ ×ₗ ℕ :=
-  toLex (OrderDual.toDual c.1, c.2)
-
-/-- The bottom-up label of the cell `(i, j)` is `(i, j)`, in the lexicographic order for the
-reversed order of the rows. -/
-theorem bottomUpLabel_def (c : ℕ × ℕ) : bottomUpLabel c = toLex (OrderDual.toDual c.1, c.2) := by
-  rfl
-
-/-- The bottom-up label of `c` is smaller than that of `d` exactly when `c` lies in a lower row, or
-in the same row and further left. -/
-@[simp]
-theorem bottomUpLabel_lt_bottomUpLabel_iff {c d : ℕ × ℕ} :
-    bottomUpLabel c < bottomUpLabel d ↔ d.1 < c.1 ∨ c.1 = d.1 ∧ c.2 < d.2 := by
-  simp only [bottomUpLabel, Prod.Lex.toLex_lt_toLex, OrderDual.toDual_lt_toDual,
-    OrderDual.toDual_inj]
-
-/-- The bottom-up label of `c` is at most that of `d` exactly when `c` lies in a lower row, or in
-the same row and weakly further left. -/
-@[simp]
-theorem bottomUpLabel_le_bottomUpLabel_iff {c d : ℕ × ℕ} :
-    bottomUpLabel c ≤ bottomUpLabel d ↔ d.1 < c.1 ∨ c.1 = d.1 ∧ c.2 ≤ d.2 := by
-  simp only [bottomUpLabel, Prod.Lex.toLex_le_toLex, OrderDual.toDual_lt_toDual,
-    OrderDual.toDual_inj]
-
-/-- Distinct cells have distinct bottom-up labels. -/
-theorem bottomUpLabel_injective : Injective bottomUpLabel := fun c d h => by
-  simpa only [bottomUpLabel, toLex_inj, Prod.mk.injEq, OrderDual.toDual_inj, ← Prod.ext_iff] using h
-
-/-- The bottom-up labels increase from left to right along each row. -/
-theorem bottomUpLabel_lt_of_row {c d : ℕ × ℕ} (hrow : c.1 = d.1) (hcol : c.2 < d.2) :
-    bottomUpLabel c < bottomUpLabel d :=
-  bottomUpLabel_lt_bottomUpLabel_iff.mpr (.inr ⟨hrow, hcol⟩)
-
-/-- The bottom-up labels decrease from top to bottom. -/
-theorem bottomUpLabel_lt_of_lt {c d : ℕ × ℕ} (hrow : c.1 < d.1) :
-    bottomUpLabel d < bottomUpLabel c :=
-  bottomUpLabel_lt_bottomUpLabel_iff.mpr (.inl hrow)
-
-end YoungDiagram
-
 namespace TauCeti
+
+open Function
 
 variable {inner outer : YoungDiagram}
 

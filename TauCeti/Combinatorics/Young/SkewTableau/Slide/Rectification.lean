@@ -171,6 +171,14 @@ theorem content_rectify (T : SkewSemistandardYoungTableau inner outer) :
     T.rectify.2.content = T.content :=
   T.jdtEquiv_rectify.content_eq.symm
 
+/-- The reading word of the rectification of a skew tableau is a lattice word exactly when that of
+the tableau is. -/
+@[simp]
+theorem isLatticeWord_readingWord_rectify_iff (T : SkewSemistandardYoungTableau inner outer) :
+    T.rectify.2.readingWord.IsLatticeWord ↔ T.readingWord.IsLatticeWord := by
+  simpa only [reverse_knuthReadingWord] using
+    T.knuthEquiv_knuthReadingWord_rectify.isLatticeWord_reverse_iff
+
 /-- **The insertion tableau of the Knuth reading word of a skew tableau is its rectification**: the
 rows of the two are the same. -/
 theorem robinsonSchensted_knuthReadingWord_fst_eq_rectify
@@ -180,8 +188,8 @@ theorem robinsonSchensted_knuthReadingWord_fst_eq_rectify
   rw [← robinsonSchensted_knuthReadingWord_fst,
     T.knuthEquiv_knuthReadingWord_rectify.robinsonSchensted_fst_eq]
 
-/-- A tableau of straight shape is the rectification of a skew tableau exactly when the reading
-words of the two have the same insertion tableau. -/
+/-- A tableau of straight shape is the rectification of a skew tableau exactly when the Knuth
+reading words of the two have the same insertion tableau. -/
 theorem rectify_eq_iff_robinsonSchensted_fst_eq {T : SkewSemistandardYoungTableau inner outer}
     {U : Σ μ, SkewSemistandardYoungTableau ⊥ μ} :
     T.rectify = U ↔

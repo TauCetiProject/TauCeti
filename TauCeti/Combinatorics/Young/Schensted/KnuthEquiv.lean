@@ -183,14 +183,14 @@ theorem KnuthEquiv.isLatticeWord_reverse_iff {u v : List ℕ} (h : KnuthEquiv u 
   cases h with
   | @xzy u v x y z hxy hyz =>
     simp only [InvImage, reverse_append, reverse_cons, reverse_nil, nil_append, ← append_assoc]
-    refine isLatticeWord_append_congr_left (by simp [perm_append_left_iff, Perm.swap]) ?_ _
+    refine Perm.isLatticeWord_append_congr_left (by simp [perm_append_left_iff, Perm.swap]) ?_ _
     simp only [isLatticeWord_append_singleton, and_assoc, count_append, count_singleton, beq_iff_eq]
     refine and_congr_right fun hv => and_congr_right fun hy => ?_
     have hc := hv.count_succ_le
     obtain - | x := x <;> obtain - | y := y <;> obtain - | z := z <;> grind
   | @yxz u v x y z hxy hyz =>
     simp only [InvImage, reverse_append, reverse_cons, reverse_nil, nil_append, ← append_assoc]
-    refine isLatticeWord_append_congr_left (by simp [perm_append_left_iff, Perm.swap]) ?_ _
+    refine Perm.isLatticeWord_append_congr_left (by simp [perm_append_left_iff, Perm.swap]) ?_ _
     simp only [isLatticeWord_append_singleton, and_assoc, count_append, count_singleton, beq_iff_eq]
     refine and_congr_right fun hv => ?_
     have hc := hv.count_succ_le
