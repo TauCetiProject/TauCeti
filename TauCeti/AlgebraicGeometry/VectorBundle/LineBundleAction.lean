@@ -485,6 +485,9 @@ def pullbackTensorModulesIsoOfEq (L : InvertibleSheaf X) (M : Q.Modules) :
   Functor.tensorObjIso (Scheme.Modules.pullback g) (𝟭 _) ((pullbackToModulesCompIsoOfEq w).app L)
     (Iso.refl _)
 
+/-! The next two lemmas are not `simp` lemmas: the `simp` lemmas on the Frobenius twist of Iwahori
+bundles express its lineators by `pullbackTensorModulesIsoOfEq`, which is their normal form. -/
+
 /-- The isomorphism `pullbackTensorModulesIsoOfEq` is the tensor comparison of `g^*`, followed by
 the comparison `g^* L_Q ≅ L_P`. -/
 theorem pullbackTensorModulesIsoOfEq_hom (L : InvertibleSheaf X) (M : Q.Modules) :
@@ -621,6 +624,9 @@ def pullbackModulesLeftLinear :
   letI := pullbackModulesOplaxLeftLinear w
   haveI := isIso_pullbackModulesOplaxLeftLinear_δₗ w
   .ofOplaxLeftLinear _
+
+/-! The next two lemmas are not `simp` lemmas, because `pullbackModulesLeftLinear` and the actions
+in their statements are not global instances. -/
 
 /-- The lineators `δₗ` of `pullbackModulesLeftLinear` are the comparisons
 `pullbackTensorModulesIsoOfEq`. -/

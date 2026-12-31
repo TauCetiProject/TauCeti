@@ -40,6 +40,9 @@ namespace InvertibleSheaf
 
 variable {X P Q : Scheme.{u}}
 
+/-! The next two lemmas are not `simp` lemmas, because `simp` proves them from the general lemmas on
+composites of monoidal functors. -/
+
 /-- The tensor comparison of pullback of line bundles, as a functor to modules. -/
 theorem δ_pullbackToModules (p : P ⟶ X) (L L' : InvertibleSheaf X) :
     δ (pullbackToFiniteLocallyFree p ⋙ (Scheme.Modules.isFiniteLocallyFree P).ι) L L' =
@@ -72,6 +75,7 @@ def pullbackToModulesCompIsoOfEq :
 
 /-- The isomorphism `pullbackToModulesCompIsoOfEq` at a line bundle `L` is the comparison
 `g^* q^* L ≅ p^* L` of line bundles, on the underlying modules. -/
+@[simp]
 theorem pullbackToModulesCompIsoOfEq_hom_app (L : InvertibleSheaf X) :
     (pullbackToModulesCompIsoOfEq w).hom.app L =
       eqToHom (InvertibleSheaf.pullback_obj_obj g _).symm ≫
@@ -79,6 +83,7 @@ theorem pullbackToModulesCompIsoOfEq_hom_app (L : InvertibleSheaf X) :
   simp [pullbackToModulesCompIsoOfEq]
 
 /-- The inverse of `pullbackToModulesCompIsoOfEq` at a line bundle. -/
+@[simp]
 theorem pullbackToModulesCompIsoOfEq_inv_app (L : InvertibleSheaf X) :
     (pullbackToModulesCompIsoOfEq w).inv.app L =
       ((pullbackCompIsoOfEq w).inv.app L).hom ≫

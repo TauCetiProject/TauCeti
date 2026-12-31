@@ -83,6 +83,9 @@ def pullbackLeftLinear :
       (Functor.whiskeringRight _ _ _).obj (Scheme.Modules.pullback g))
     fun E ↦ E.property.comp_pullback H hD).LeftLinear (InvertibleSheaf Y))
 
+/-! The next two lemmas are not `simp` lemmas, because `pullbackLeftLinear` and the actions in their
+statements are not global instances. -/
+
 /-- At every member, the lineator `δₗ` of `pullbackLeftLinear` is the comparison
 `InvertibleSheaf.pullbackTensorModulesIsoOfEq`. -/
 theorem pullbackLeftLinear_δₗ_hom_app (L : InvertibleSheaf Y) (E : IwahoriBundle D n)
@@ -140,7 +143,8 @@ variable (C : IwahoriHeckeChain D n U c γ μ)
 /-! The following lemmas give the modules underlying the structure isomorphisms of the action on
 chains, for the coherence axioms of left-linear functors on chains. The structure isomorphisms of
 the pointwise action and of its restriction to a full subcategory are those of the action on
-`ModificationChain n U` at every `d`, by definition. -/
+`ModificationChain n U` at every `d`, by definition. The lemmas are not `simp` lemmas, because
+`simp` proves them from the general lemmas on these actions. -/
 
 /-- The associativity isomorphism of the action is the associator on every member of every
 bundle. -/
