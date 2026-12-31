@@ -379,26 +379,6 @@ theorem div_ofReal_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) {c : ℝ} (hc 
   rw [div_eq_mul_inv, ← ofReal_inv, mul_comm]
   exact ofReal_mul_mem_slitPlane (inv_pos.mpr hc) hz
 
-/-- A complex square lies in the slit plane exactly when its base has nonzero real part. -/
-theorem sq_mem_slitPlane_iff {w : ℂ} : w ^ 2 ∈ slitPlane ↔ w.re ≠ 0 := by
-  constructor
-  · intro h hw
-    apply (mul_self_nonneg w.im).not_gt
-    simpa [mem_slitPlane_iff, pow_two, hw] using h
-  · intro hw
-    rcases hw.lt_or_gt with h | h
-    · rw [← neg_sq, pow_two]
-      have hp : 0 < (-w).re := by simpa
-      exact mul_mem_slitPlane_of_re_pos hp hp
-    · rw [pow_two]
-      exact mul_mem_slitPlane_of_re_pos h h
-
-/-- If `Re w ≠ 0` and `c` is a nonzero real, then `w² / c²` lies in the slit plane. -/
-theorem sq_div_sq_mem_slitPlane {w : ℂ} {c : ℝ} (hw : w.re ≠ 0) (hc : c ≠ 0) :
-    w ^ 2 / (c : ℂ) ^ 2 ∈ slitPlane := by
-  rw [← ofReal_pow]
-  exact div_ofReal_mem_slitPlane (sq_mem_slitPlane_iff.2 hw) (sq_pos_of_ne_zero hc)
-
 /-- Dividing a positive real number by a point of the slit plane lands in the slit plane. -/
 theorem ofReal_div_mem_slitPlane {t : ℝ} (ht : 0 < t) {w : ℂ} (hw : w ∈ slitPlane) :
     (t : ℂ) / w ∈ slitPlane := by
@@ -1209,5 +1189,20 @@ theorem eventually_one_sub_exp_neg_mul_I_mul_mem_slitPlane (w : ℂ) :
 end Rotation
 
 end Complex
+
+namespace TauCeti
+
+/-- A complex square lies in the slit plane exactly when its base has nonzero real part. -/
+@[simp] theorem sq_mem_slitPlane_iff {w : ℂ} : w ^ 2 ∈ slitPlane ↔ w.re ≠ 0 := by
+  simpa [mul_pow, I_sq, not_lt_of_ge (abs_nonneg w.im)] using
+    Complex.ofReal_sq_sub_sq_mem_slitPlane_iff (c := 0) (z := w * I)
+
+/-- If `Re w ≠ 0` and `c` is a nonzero real, then `w² / c²` lies in the slit plane. -/
+theorem sq_div_sq_mem_slitPlane {w : ℂ} {c : ℝ} (hw : w.re ≠ 0) (hc : c ≠ 0) :
+    w ^ 2 / (c : ℂ) ^ 2 ∈ slitPlane := by
+  rw [← ofReal_pow]
+  exact div_ofReal_mem_slitPlane (sq_mem_slitPlane_iff.2 hw) (sq_pos_of_ne_zero hc)
+
+end TauCeti
 
 end

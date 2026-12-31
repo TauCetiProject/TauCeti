@@ -179,9 +179,9 @@ theorem carlsonRF_jacobiTheta_of_isPreconnected {τ : ℂ} {S : Set ℂ} (hS : I
   have h := nevilleTheta_s_mul_carlsonRF_of_isPreconnected (τ := τ)
     (S := (jacobiThetaThree 0 τ ^ 2 * ·) '' S)
     (hS.image _ (continuous_const_mul _).continuousOn) ⟨0, h0, mul_zero _⟩
-    (by simpa [nevilleTheta_jacobiThetaThree_zero_sq_mul, div_pow] using h2)
-    (by simpa [nevilleTheta_jacobiThetaThree_zero_sq_mul, div_pow] using h3)
-    (by simpa [nevilleTheta_jacobiThetaThree_zero_sq_mul, div_pow] using h4)
+    (by simpa [nevilleTheta_jacobiThetaThree_zero_sq_mul, ← div_pow] using h2)
+    (by simpa [nevilleTheta_jacobiThetaThree_zero_sq_mul, ← div_pow] using h3)
+    (by simpa [nevilleTheta_jacobiThetaThree_zero_sq_mul, ← div_pow] using h4)
     (mem_image_of_mem _ hz)
   simp only [nevilleTheta_jacobiThetaThree_zero_sq_mul, ↓reduceIte, reduceCtorEq, one_mul,
     JacobiLetter.theta_s, JacobiLetter.theta_c, JacobiLetter.theta_d, JacobiLetter.theta_n,
