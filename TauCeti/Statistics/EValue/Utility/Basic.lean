@@ -57,8 +57,8 @@ e-variable to maximize an expected utility.
   real number, then the derivative vanishes at `∞`.
 * `TauCeti.EVarUtility.deriv_top_mul_sub_top_ne_bot_iff`: the derivative vanishes at `∞` if and only
   if the product `U.deriv ∞ * (x - ∞)` is not `-∞`.
-* `TauCeti.EVarUtility.deriv_eq_zero_of_apply_eq_top`: the derivative vanishes at the points `x < ∞`
-  for which `U x = U ∞`.
+* `TauCeti.EVarUtility.deriv_eq_zero_of_apply_eq_apply_top`: the derivative vanishes at the points
+  `x < ∞` for which `U x = U ∞`.
 
 ## Provenance
 
@@ -445,7 +445,8 @@ theorem le_add_deriv_mul_sub {x y : ℝ≥0∞}
 
 /-- The derivative of a utility vanishes at the points `x < ∞` where the utility has already
 reached its greatest value `U ∞`. -/
-theorem deriv_eq_zero_of_apply_eq_top {x : ℝ≥0∞} (hx : x ≠ ∞) (h : U x = U ∞) : U.deriv x = 0 := by
+theorem deriv_eq_zero_of_apply_eq_apply_top {x : ℝ≥0∞} (hx : x ≠ ∞) (h : U x = U ∞) :
+    U.deriv x = 0 := by
   have hclosed : IsClosed {y | U.deriv y = 0} := isClosed_eq U.continuous_deriv continuous_const
   -- The derivative vanishes on `(x, ∞)`, by the tangent inequality at a point of this interval.
   suffices hsub : Ioo x ∞ ⊆ {y | U.deriv y = 0} by

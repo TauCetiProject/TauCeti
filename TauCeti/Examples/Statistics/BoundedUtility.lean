@@ -14,6 +14,8 @@ import TauCeti.Examples.Statistics.EValue
 
 * For the bounded logarithms, the e-variables for a set of measures of mass at most `1` have an
   element which satisfies the first-order condition.
+* The e-variables for an arbitrary set of measures, for which `1` may not be an e-variable, have an
+  element of greatest expected bounded logarithm.
 * For the null `{δ_false}` on `Bool` and an alternative which charges `true`, an e-variable of
   greatest expected bounded logarithm is infinite at `true`, an observation which is impossible
   under the null.
@@ -36,6 +38,14 @@ example {𝓧 : Type*} [MeasurableSpace 𝓧] (P : Measure 𝓧) [IsFiniteMeasur
       erealIntegral P (fun ω ↦ (EVarUtility.boundedLog N hN).deriv (X ω) * ((Y ω : EReal) - X ω))
         ≤ 0 :=
   (isEVarClass_isEVar S hS).exists_forall_erealIntegral_deriv_mul_sub (by simp) P
+
+example {𝓧 : Type*} [MeasurableSpace 𝓧] (P : Measure 𝓧) [IsFiniteMeasure P] (S : Set (Measure 𝓧))
+    (hN : 0 < N) :
+    ∃ X, IsEVar X S ∧ IsMaxOn (fun Y : 𝓧 → ℝ≥0∞ ↦
+      erealIntegral P fun ω ↦ EVarUtility.boundedLog N hN (Y ω)) {Y | IsEVar Y S} X :=
+  EVarUtility.exists_isMaxOn_erealIntegral (by simp) (convex_isEVar S)
+    ⟨0, isEVar_zero⟩ (fun _ hY ↦ hY.measurable.aemeasurable) fun _ hY ↦
+      isEVar_liminf hY
 
 /-- For the null `{δ_false}`, an e-variable of greatest expected bounded logarithm is infinite at
 `true`, if the alternative charges `true`. -/
