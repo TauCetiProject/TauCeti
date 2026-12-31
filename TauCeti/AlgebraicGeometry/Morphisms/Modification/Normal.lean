@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
-public import TauCeti.AlgebraicGeometry.Normalization.Normal
+public import TauCeti.AlgebraicGeometry.Normalization.UniversalProperty
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
+import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
 # Uniqueness of normal modifications
@@ -15,6 +15,20 @@ import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 Two integral modifications with normal sources are uniquely isomorphic over the base
 when the inverse images of their isomorphism loci have quasi-compact inclusions.
 This holds in particular for locally noetherian sources, even when disconnected.
+
+An integral modification `q : X ⟶ Y` with normal source is the normalization of `Y`: if `Y` is
+locally Noetherian, the lift of `q` to the normalization of `Y` in its generic residue fields is an
+isomorphism. Neither finiteness of the normalization nor reducedness of `Y` is assumed. If the
+target is normal instead, `q` itself is an isomorphism, as soon as its source is reduced.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Hom.existsUnique_iso_of_isNormalScheme_of_isModification`: uniqueness
+  of integral modifications with normal source.
+* `TauCeti.AlgebraicGeometry.IsModification.isIso_of_isIntegralHom`: an integral modification with
+  reduced source and normal target is an isomorphism.
+* `TauCeti.AlgebraicGeometry.IsModification.isIso_normalizationLift`: an integral modification with
+  normal source is the normalization of its target.
 -/
 
 public section
@@ -59,3 +73,43 @@ theorem existsUnique_iso_of_isNormalScheme_of_isModification [IsNormalScheme X] 
   exact ⟨⟨a, b, hab, hba⟩, ha, fun e he ↦ Iso.ext (hu e.hom he)⟩
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace TauCeti.AlgebraicGeometry.IsModification
+
+/-- **An integral modification of a normal scheme is an isomorphism.** Let `q : X ⟶ Y` be an
+integral modification with reduced source and normal target, whose iso locus has quasi-compact
+inclusion into `Y`; the last condition is automatic if `Y` is locally Noetherian. Then `q` is an
+isomorphism. The target may be disconnected; for integral `Y` and finite `q` see
+`TauCeti.AlgebraicGeometry.IsModification.isIso_of_isFinite`. -/
+theorem isIso_of_isIntegralHom [IsReduced X] [IsNormalScheme Y] (q : X ⟶ Y) [IsModification q]
+    [IsIntegralHom q] [QuasiCompact q.isoLocus.ι] : IsIso q := by
+  have : QuasiCompact ((𝟙 Y) ⁻¹ᵁ q.isoLocus).ι := ‹_›
+  -- the identity of `Y` lifts to a section `s` of `q`
+  obtain ⟨s, hs, -⟩ := Scheme.Hom.existsUnique_comp_eq_of_isNormalScheme_of_isModification (𝟙 Y) q
+  refine ⟨s, q.ext_of_dense_preimage_isoLocus (by simp [hs]) ?_, hs⟩
+  simpa [hs] using dense_preimage inferInstance (dense_isoLocus q)
+
+/-- **An integral modification with normal source is the normalization of its target.** For an
+integral modification `q : X ⟶ Y` of a locally Noetherian scheme with `X` normal, the lift of `q`
+to the normalization of `Y` in its generic residue fields is an isomorphism. -/
+instance isIso_normalizationLift [IsNormalScheme X] [QuasiCompact X.fromGenericPointScheme]
+    [IsLocallyNoetherian Y] (q : X ⟶ Y) [IsModification q] [IsIntegralHom q]
+    (hq : q.IsMaximallyDominating) : IsIso hq.normalizationLift := by
+  let ν := Y.fromGenericPointScheme.fromNormalization
+  have hν : ν.IsMaximallyDominating :=
+    Y.isMaximallyDominating_fromNormalization_fromGenericPointScheme
+  -- the component-generic points of the normalization lie over the iso locus of `q`
+  have hd : Dense (ν ⁻¹ᵁ q.isoLocus : Set Y.fromGenericPointScheme.normalization) :=
+    (dense_iff_closure_eq.mpr genericPoints.closure).mono fun _ hx ↦
+      q.isoLocus.genericPoints_subset_of_dense (dense_isoLocus q)
+        ((Scheme.Hom.isMaximallyDominating_iff ν).mp hν _ hx)
+  have : QuasiCompact (ν ⁻¹ᵁ q.isoLocus).ι :=
+    MorphismProperty.of_isPullback (isPullback_morphismRestrict ν q.isoLocus) inferInstance
+  -- so the normalization morphism lifts through `q`
+  obtain ⟨b, hb, -⟩ := q.existsUnique_comp_eq_of_dense_preimage_isoLocus ν hd
+    fun _ _ ↦ ⟨inferInstance, inferInstance⟩
+  refine ⟨b, q.ext_of_dense_preimage_isoLocus (by simp [hb, ν]) ?_,
+    (hν.eq_normalizationLift (by simp [hb, ν])).trans hν.normalizationLift_self⟩
+  simpa [hb, ν] using dense_preimage inferInstance (dense_isoLocus q)
+
+end TauCeti.AlgebraicGeometry.IsModification

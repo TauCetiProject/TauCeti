@@ -6,8 +6,10 @@ Authors: Codex
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.SurjectiveOnStalks
+public import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
@@ -38,6 +40,11 @@ factorization is surjective on points.
   the scheme-theoretic images of `f` and `g` when `f ≫ i` and `g` have the same kernel.
 * `AlgebraicGeometry.Scheme.Hom.imageCompIso`: a closed immersion `i` carries the
   scheme-theoretic image of `f` isomorphically onto the scheme-theoretic image of `f ≫ i`.
+* `AlgebraicGeometry.Scheme.Hom.isLocallyNoetherian_image`: the scheme-theoretic image of a
+  morphism to a locally Noetherian scheme is locally Noetherian.
+* `AlgebraicGeometry.Scheme.Hom.isProper_toImage` and
+  `AlgebraicGeometry.Scheme.Hom.isFinite_toImage`: the factorization of a proper or finite morphism
+  through its scheme-theoretic image is again proper or finite.
 * `AlgebraicGeometry.Scheme.Hom.isIntegral_of_isSchemeTheoreticallyDominant`: the target of a
   scheme-theoretically dominant morphism from an integral scheme is integral.
 * `AlgebraicGeometry.IsSchemeTheoreticallyDominant.isDominant_of_isReduced`: a scheme-theoretically
@@ -215,6 +222,21 @@ instance isIntegral_image [IsIntegral X] : IsIntegral f.image := by
   refine Scheme.IdealSheafData.isIntegral_subscheme_vanishingIdeal ?_
   rw [TopologicalSpace.Closeds.coe_closure, ← Set.image_univ]
   exact ((IrreducibleSpace.isIrreducible_univ X).image f f.continuous.continuousOn).closure
+
+/-- The scheme-theoretic image of a morphism to a locally Noetherian scheme is locally Noetherian,
+being a closed subscheme. -/
+instance isLocallyNoetherian_image [IsLocallyNoetherian Y] : IsLocallyNoetherian f.image :=
+  LocallyOfFiniteType.isLocallyNoetherian f.imageι
+
+/-- The factorization of a proper morphism through its scheme-theoretic image is proper. -/
+instance isProper_toImage [IsProper f] : IsProper f.toImage :=
+  have : IsProper (f.toImage ≫ f.imageι) := by rwa [f.toImage_imageι]
+  .of_comp f.toImage f.imageι
+
+/-- The factorization of a finite morphism through its scheme-theoretic image is finite. -/
+instance isFinite_toImage [IsFinite f] : IsFinite f.toImage :=
+  have : IsFinite (f.toImage ≫ f.imageι) := by rwa [f.toImage_imageι]
+  .of_comp f.toImage f.imageι
 
 /-- The target of a scheme-theoretically dominant morphism from an integral scheme is integral. -/
 theorem isIntegral_of_isSchemeTheoreticallyDominant [IsIntegral X]

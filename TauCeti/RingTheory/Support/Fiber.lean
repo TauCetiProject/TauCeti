@@ -38,6 +38,8 @@ over a basic open neighbourhood of `𝔭`.
   module that is not torsion.
 * `LinearMap.exists_surjective_baseChange_away_of_residueField`: a map to a finite module which is
   surjective over the residue field of `𝔭` is surjective over some `R[1/f]` with `f ∉ 𝔭`.
+* `LinearMap.surjective_of_surjective_baseChange_residueField`: over a local ring, a map to a finite
+  module which is surjective over the residue field is surjective.
 -/
 
 public section
@@ -91,3 +93,13 @@ theorem LinearMap.exists_surjective_baseChange_away_of_residueField {R M N : Typ
     rw [map_pow]
     exact (IsLocalization.Away.algebraMap_isUnit f).pow n
   · exact fun {x} ↦ ⟨⟨f, Submonoid.mem_powers f⟩, hfN x⟩
+
+/-- **Surjectivity over a local ring is detected on the residue field.** A linear map to a finite
+module over a local ring which is surjective over the residue field is surjective. -/
+theorem LinearMap.surjective_of_surjective_baseChange_residueField {R M N : Type*} [CommRing R]
+    [IsLocalRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Module.Finite R N]
+    (u : M →ₗ[R] N) (hu : Function.Surjective (u.baseChange (IsLocalRing.ResidueField R))) :
+    Function.Surjective u := by
+  rw [← range_eq_top, ← Submodule.Quotient.subsingleton_iff,
+    ← IsLocalRing.subsingleton_tensorProduct (R := R),
+    ← Submodule.baseChange_eq_top_iff_subsingleton, ← range_baseChange, range_eq_top.2 hu]

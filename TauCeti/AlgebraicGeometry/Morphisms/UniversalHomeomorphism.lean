@@ -34,6 +34,10 @@ universal homeomorphism and `f` is surjective, so is `g`
 (`TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.of_comp_surjective`). This, and the same
 descent for universal closedness, are also instances of `MorphismProperty.HasOfPrecompProperty`.
 
+A universally closed and universally injective morphism factors as a universal homeomorphism onto
+its scheme-theoretic image, followed by a closed immersion
+(`AlgebraicGeometry.Scheme.Hom.isUniversalHomeomorphism_toImage`).
+
 For a ring map `B → R` with `Spec R → Spec B` a universal homeomorphism and any `B`-algebra `C`,
 contraction along `C → R ⊗[B] C` is a homeomorphism of prime spectra
 (`TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.isHomeomorph_comap_includeRight`).
@@ -330,6 +334,17 @@ instance : MorphismProperty.HasOfPrecompProperty @UniversallyClosed @Surjective.
 (`IsUniversalHomeomorphism.of_comp_surjective`). -/
 instance : MorphismProperty.HasOfPrecompProperty @IsUniversalHomeomorphism @Surjective.{u} where
   of_precomp f g _ (_ : IsUniversalHomeomorphism (f ≫ g)) := .of_comp_surjective f g
+
+/-- The factorization of a universally closed and universally injective morphism, for instance of a
+finite universally injective morphism, through its scheme-theoretic image is a universal
+homeomorphism. -/
+instance _root_.AlgebraicGeometry.Scheme.Hom.isUniversalHomeomorphism_toImage (f : X ⟶ Y)
+    [UniversallyClosed f] [UniversallyInjective f] : IsUniversalHomeomorphism f.toImage :=
+  have : UniversallyInjective (f.toImage ≫ f.imageι) := by rwa [f.toImage_imageι]
+  have : UniversallyClosed (f.toImage ≫ f.imageι) := by rwa [f.toImage_imageι]
+  have : UniversallyClosed f.toImage := .of_comp_of_isSeparated f.toImage f.imageι
+  (isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective _).mpr
+    ⟨inferInstance, .of_comp f.toImage f.imageι, .of_universallyClosed_of_isDominant f.toImage⟩
 
 /-- Every isomorphism of schemes is a universal homeomorphism. -/
 instance IsUniversalHomeomorphism.of_isIso (f : X ⟶ Y) [IsIso f] :

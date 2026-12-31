@@ -93,9 +93,6 @@ private lemma map_component (j : F.ι) :
   let _ : g.image.Over (Spec (.of k)) := ⟨g.imageι ≫ Y ↘ Spec (.of k)⟩
   have : LocallyOfFiniteType (g.image ↘ Spec (.of k)) :=
     inferInstanceAs (LocallyOfFiniteType (g.imageι ≫ Y ↘ Spec (.of k)))
-  have : IsProper (g.toImage ≫ g.imageι) := by rw [g.toImage_imageι]; infer_instance
-  have : IsProper g.toImage := .of_comp _ g.imageι
-  have : IsLocallyNoetherian g.image := LocallyOfFiniteType.isLocallyNoetherian g.imageι
   let _ : (F.W j).Over (Spec (.of k)) := ⟨g ≫ Y ↘ Spec (.of k)⟩
   have : LocallyOfFiniteType (F.W j ↘ Spec (.of k)) :=
     inferInstanceAs (LocallyOfFiniteType (g ≫ Y ↘ Spec (.of k)))
