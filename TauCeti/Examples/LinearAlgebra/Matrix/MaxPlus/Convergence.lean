@@ -260,16 +260,6 @@ theorem mpPow_normalizedThree_three_apply_eq_spectralProjector_iff {i j : Fin 3}
   rw [mpPow_normalizedThree_three, spectralProjector_normalizedThree]
   fin_cases i <;> fin_cases j <;> norm_num [← WithBot.coe_zero]
 
-/-- Right multiplication by `normalizedThree` fixes its spectral projector. -/
-theorem mpMul_spectralProjector_normalizedThree :
-    mpMul (spectralProjector normalizedThree) normalizedThree =
-      spectralProjector normalizedThree := by
-  rw [spectralProjector_normalizedThree]
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [mpMul_apply, normalizedThree_eq, Fin.univ_succ, ← WithBot.coe_one,
-      ← WithBot.coe_ofNat, ← WithBot.coe_zero, ← WithBot.coe_add] <;> norm_num
-
 /-- The fourth power of `normalizedThree` is its spectral projector. -/
 theorem mpPow_normalizedThree_four :
     mpPow normalizedThree 4 = spectralProjector normalizedThree := by
@@ -296,7 +286,8 @@ theorem mpPow_normalizedThree_eq_spectralProjector_iff {k : ℕ} :
         ⟨rfl, rfl⟩
   · induction k, hk using Nat.le_induction with
     | base => exact mpPow_normalizedThree_four
-    | succ k _ ih => rw [mpPow_succ, ih, mpMul_spectralProjector_normalizedThree]
+    | succ k _ ih =>
+      rw [mpPow_succ', ih, mpMul_spectralProjector isGreatest_cycleMeans_normalizedThree]
 
 /-- The critical cyclicity of `normalizedThree` is `1`, by the convergence criterion
 `Matrix.eventually_eq_spectralProjector_iff`: its powers are eventually its spectral
@@ -318,11 +309,8 @@ theorem isCriticalNode_irreducibleThree_iff {i : Fin 3} :
 /-- The node `1` of `irreducibleThree` lies on no critical closed walk, so its period in the
 critical pattern is the gcd `0` of the empty set. -/
 theorem period_criticalPattern_irreducibleThree_one :
-    irreducibleThree.criticalPattern.period 1 = 0 := by
-  refine period_eq_zero_iff.mpr (Set.eq_empty_of_forall_notMem fun k hk ↦ ?_)
-  obtain ⟨hk0, hpos⟩ := mem_returnLengths.mp hk
-  exact absurd (isCriticalNode_irreducibleThree_iff.mp
-    (isCriticalNode_of_pow_criticalPattern_apply_pos hk0.ne' hpos)) (by decide)
+    irreducibleThree.criticalPattern.period 1 = 0 :=
+  period_criticalPattern_eq_zero_iff.mpr (by simp [isCriticalNode_irreducibleThree_iff])
 
 /-- The lcm of the periods in the critical pattern of `irreducibleThree` over all nodes, rather
 than over the critical nodes as in `Matrix.criticalCyclicity`, is `0`. -/
