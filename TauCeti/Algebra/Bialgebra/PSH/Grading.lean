@@ -121,12 +121,8 @@ of `H ⊗ H`. This is self-adjointness combined with homogeneity of multiplicati
 theorem isHomogeneous_comul :
     LinearMap.IsHomogeneous (Coalgebra.comul (R := ℤ) (A := H)) P.grading.piece
       (P.grading.tensorProduct P.grading).piece 0 := by
-  refine P.isHomogeneous_grading_iff.2 fun γ => ?_
-  rw [add_zero, ← (P.basis.tensorProduct P.basis).linearCombination_repr
-    (Coalgebra.comul (R := ℤ) (P.basis γ)), Finsupp.linearCombination_apply]
-  refine Submodule.sum_mem _ fun ⟨α, β⟩ hαβ => Submodule.smul_mem _ _ ?_
-  rw [Finsupp.mem_support_iff, P.comul_repr] at hαβ
-  rw [Module.Basis.tensorProduct_apply, P.deg_eq_add_of_repr_mul_ne_zero hαβ]
+  refine P.isHomogeneous_grading_iff.2 fun γ => P.comul_basis_mem fun α β hαβ => ?_
+  rw [add_zero, P.deg_eq_add_of_repr_mul_ne_zero hαβ]
   exact InternalGrading.tmul_mem_tensorProduct _ _ (P.basis_mem_grading_piece α)
     (P.basis_mem_grading_piece β)
 

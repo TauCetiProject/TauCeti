@@ -12,6 +12,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.Bialgebra.PSH.PolynomialGenerators
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Mul
+import TauCeti.LinearAlgebra.Basis.Span.Image
 
 /-!
 # The primary components of a PSH-algebra
@@ -130,39 +131,29 @@ theorem comul_mem_range_primaryComponent {ρ : P.primitives} {x : H}
   refine (Submodule.span_le (p := (LinearMap.range _).comap
     (Coalgebra.comul (R := ℤ) (A := H)))).2 ?_ hx
   rintro _ ⟨γ, hγ, rfl⟩
-  rw [SetLike.mem_coe, Submodule.mem_comap,
-    ← (P.basis.tensorProduct P.basis).linearCombination_repr (Coalgebra.comul (P.basis γ)),
-    Finsupp.linearCombination_apply]
-  refine Submodule.sum_mem _ fun p hp => Submodule.smul_mem _ _ ?_
-  rw [Finsupp.mem_support_iff, P.comul_repr] at hp
+  refine Submodule.mem_comap.2 (P.comul_basis_mem fun α β hp => ?_)
   obtain ⟨hα, hβ⟩ := (P.mem_primaryBasis_iff_of_repr_mul_ne_zero hp).1 hγ
-  refine ⟨⟨_, P.basis_mem_primaryComponent_iff.2 hα⟩ ⊗ₜ ⟨_, P.basis_mem_primaryComponent_iff.2 hβ⟩,
-    ?_⟩
-  simp only [TensorProduct.map_tmul, Submodule.subtype_apply, Module.Basis.tensorProduct_apply']
+  exact ⟨⟨_, P.basis_mem_primaryComponent_iff.2 hα⟩ ⊗ₜ ⟨_, P.basis_mem_primaryComponent_iff.2 hβ⟩,
+    by simp only [TensorProduct.map_tmul, Submodule.subtype_apply]⟩
 
 /-! ### The basis of a primary component -/
 
 /-- The basis `Ω(ρ)` of the primary component `H(ρ)`. -/
 noncomputable def primaryComponentBasis (ρ : P.primitives) :
     Module.Basis (P.primaryBasis ρ) ℤ (P.primaryComponent ρ) :=
-  Module.Basis.span (P.basis.linearIndependent.comp _ Subtype.val_injective) |>.map
-    ((LinearEquiv.ofEq _ _ (by rw [toSubmodule_primaryComponent, Set.range_comp,
-      Subtype.range_coe])).trans (Subalgebra.toSubmoduleEquiv _))
+  (P.basis.spanImage (P.primaryBasis ρ)).map ((LinearEquiv.ofEq _ _
+    (P.toSubmodule_primaryComponent ρ).symm).trans (Subalgebra.toSubmoduleEquiv _))
 
 @[simp]
 theorem coe_primaryComponentBasis (ρ : P.primitives) (α : P.primaryBasis ρ) :
     (P.primaryComponentBasis ρ α : H) = P.basis α := by
-  simp [primaryComponentBasis, Module.Basis.span_apply, Subalgebra.coe_toSubmoduleEquiv_apply]
+  simp [primaryComponentBasis, Subalgebra.coe_toSubmoduleEquiv_apply]
 
 /-- The coordinates of an element of `H(ρ)` in the basis `Ω(ρ)` are its coordinates in `H`. -/
 @[simp]
 theorem primaryComponentBasis_repr_apply {ρ : P.primitives} (x : P.primaryComponent ρ)
     (α : P.primaryBasis ρ) : (P.primaryComponentBasis ρ).repr x α = P.basis.repr x α := by
-  have : (P.primaryComponentBasis ρ).coord α =
-      P.basis.coord α ∘ₗ (Subalgebra.toSubmodule (P.primaryComponent ρ)).subtype :=
-    (P.primaryComponentBasis ρ).ext fun β => by
-      simpa using (Finsupp.single_apply_left Subtype.val_injective _ _ _).symm
-  exact LinearMap.congr_fun this x
+  simp [primaryComponentBasis]
 
 /-- The primary component `H(ρ)` is a free `ℤ`-module, with basis `Ω(ρ)`. -/
 instance (ρ : P.primitives) : Module.Free ℤ (P.primaryComponent ρ) :=
@@ -252,6 +243,12 @@ theorem primaryComponentPSHAlgebra_basis (ρ : P.primitives) :
 @[simp]
 theorem primaryComponentPSHAlgebra_deg (ρ : P.primitives) (α : P.primaryBasis ρ) :
     (P.primaryComponentPSHAlgebra ρ).deg α = P.deg α :=
+  (rfl)
+
+/-- The unit basis element of the PSH-algebra `H(ρ)` is that of `H`. -/
+@[simp]
+theorem primaryComponentPSHAlgebra_one (ρ : P.primitives) :
+    (P.primaryComponentPSHAlgebra ρ).one = ⟨P.one, P.one_mem_primaryBasis ρ⟩ :=
   (rfl)
 
 /-- The form of the PSH-algebra `H(ρ)` is the restriction of the form of `H`. -/
