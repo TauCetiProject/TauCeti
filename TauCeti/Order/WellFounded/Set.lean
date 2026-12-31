@@ -38,7 +38,7 @@ the ascending chain condition is constant below some index, for any preorder of 
   eventually constant.
 * `Antitone.exists_forall_le_eq`: an antitone family in a partial order with `WellFoundedGT` is
   constant below some index.
-* `Set.isPWO_range_natCast`: the natural numbers form a partially well-ordered set in an ordered
+* `Set.isPWO_range_natCast`: the natural numbers form a partially well-ordered set in a preordered
   additive monoid with one.
 -/
 
@@ -106,11 +106,14 @@ theorem IsWF.antitone_chain_condition (hs : s.IsWF) {f : ℕ → α} (hf : ∀ j
 
 end PartialOrder
 
-/-- The natural numbers form a partially well-ordered set in an ordered additive monoid with one. -/
-theorem isPWO_range_natCast (α : Type*) [AddMonoidWithOne α] [PartialOrder α] [AddLeftMono α]
+/-- The natural numbers form a partially well-ordered set in a preordered additive monoid with
+one. -/
+theorem isPWO_range_natCast (α : Type*) [AddMonoidWithOne α] [Preorder α] [AddLeftMono α]
     [ZeroLEOneClass α] : (range ((↑) : ℕ → α)).IsPWO := by
-  simpa using
-    (isPWO_of_wellQuasiOrderedLE (univ : Set ℕ)).image_of_monotone (Nat.mono_cast (α := α))
+  have h : Monotone ((↑) : ℕ → α) := monotone_nat_of_le_succ fun n ↦ by
+    rw [Nat.cast_succ]
+    exact le_add_of_nonneg_right zero_le_one
+  simpa using (isPWO_of_wellQuasiOrderedLE (univ : Set ℕ)).image_of_monotone h
 
 end Set
 
