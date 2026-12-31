@@ -126,6 +126,7 @@ noncomputable def plusStalkCompletedResidue (X : PreAdicSpace.{u}) (x : X) :
     ((X.plusStalkResidue x).comp (X.plusStalkEquiv x).toRingHom)
 
 /-- Evaluation of `plusStalkCompletedResidue` in the completed residue field `K(x)`. -/
+@[simp]
 theorem coe_plusStalkCompletedResidue (X : PreAdicSpace.{u}) (x : X)
     (a : X.plusPresheaf.stalk x) :
     ((X.plusStalkCompletedResidue x a :
@@ -195,6 +196,7 @@ noncomputable def plusStalkQuotientToCompletionEquiv (X : PreAdicSpace.{u})
   ((ePlus.trans eRes).trans eWith).trans (Valued.valuationSubringQuotientCompletionEquiv hϖ_ne)
 
 /-- Evaluation of `plusStalkQuotientToCompletionEquiv` on quotient classes. -/
+@[simp]
 theorem plusStalkQuotientToCompletionEquiv_mk (X : PreAdicSpace.{u})
     (hX : isLocallyAffinoid X) (x : X) (ϖ : X.plusPresheaf.stalk x)
     (hϖ : IsUnit (X.plusStalkEquiv x ϖ).val) (a : X.plusPresheaf.stalk x) :

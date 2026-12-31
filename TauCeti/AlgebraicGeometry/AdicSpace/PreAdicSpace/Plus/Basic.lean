@@ -49,8 +49,10 @@ For the pre-adic space `Spa(A, A⁺)` of a Huber pair, `𝒪_X⁺(U)` is the plu
   sections.
 * `TauCeti.PreAdicSpace.Hom.comap_plusSubring_of_subset_range`: over an open in the image of a
   morphism, a section is integral exactly when its pullback is.
-* `TauCeti.PreAdicSpace.Hom.plusPresheafMap_comp_plusPresheafι`: compatibility of
-  `Hom.plusPresheafMap` with the inclusions `𝒪⁺ ⟶ 𝒪`.
+* `TauCeti.PreAdicSpace.Hom.plusPresheafMap_comp_plusPresheafι`,
+  `TauCeti.PreAdicSpace.Hom.plusPresheafMap_app_comp_plusPresheafι_app`, and
+  `TauCeti.PreAdicSpace.Hom.plusPresheafMap_app_comp_plusPresheafι_app_apply`: compatibility of
+  `Hom.plusPresheafMap` with the inclusions `𝒪⁺ ⟶ 𝒪`, globally and sectionwise.
 * `TauCeti.PreAdicSpace.Hom.plusPresheafMap_id` and `TauCeti.PreAdicSpace.Hom.plusPresheafMap_comp`:
   functoriality of `Hom.plusPresheafMap`.
 
@@ -257,12 +259,29 @@ noncomputable def plusPresheafMap :
     exact ((Y.plusPresheafι ≫ (toRingPresheafedSpaceHom f.toHom).c).naturality i).trans
       (Category.assoc _ _ _)
 
+/-- Compatibility of `Hom.plusPresheafMap` on sections over `V` with the inclusions `𝒪⁺ ⟶ 𝒪`.
+Not `@[simp]`: `plusPresheafι_app` rewrites the left-hand side first. -/
+@[reassoc]
+theorem plusPresheafMap_app_comp_plusPresheafι_app (V : (Opens Y)ᵒᵖ) :
+    f.plusPresheafMap.app V ≫ X.plusPresheafι.app (op ((Opens.map f.base).obj V.unop)) =
+      Y.plusPresheafι.app V ≫ (toRingPresheafedSpaceHom f.toHom).c.app V :=
+  f.plusPresheafMapApp_comp_plusPresheafι V
+
+/-- Applying `Hom.plusPresheafMap` to a section `s` of `𝒪_Y⁺(V)` agrees, after inclusion into `𝒪`,
+with pulling back `s` along `f`.
+Not `@[simp]`: `plusPresheafι_app` rewrites the left-hand side first. -/
+theorem plusPresheafMap_app_comp_plusPresheafι_app_apply (V : (Opens Y)ᵒᵖ)
+    (s : Y.plusPresheaf.obj V) :
+    X.plusPresheafι.app (op ((Opens.map f.base).obj V.unop)) (f.plusPresheafMap.app V s) =
+      (toRingPresheafedSpaceHom f.toHom).c.app V (Y.plusPresheafι.app V s) :=
+  ConcreteCategory.congr_hom (f.plusPresheafMap_app_comp_plusPresheafι_app V) s
+
 /-- `plusPresheafMap` is compatible with the inclusions `𝒪⁺ ⟶ 𝒪`. -/
 @[reassoc (attr := simp)]
 theorem plusPresheafMap_comp_plusPresheafι :
     f.plusPresheafMap ≫ (TopCat.Presheaf.pushforward CommRingCat.{u} f.base).map X.plusPresheafι =
       Y.plusPresheafι ≫ (toRingPresheafedSpaceHom f.toHom).c :=
-  NatTrans.ext (funext fun V ↦ f.plusPresheafMapApp_comp_plusPresheafι V)
+  NatTrans.ext (funext fun V ↦ f.plusPresheafMap_app_comp_plusPresheafι_app V)
 
 /-- The induced map on `𝒪⁺` of the identity morphism is the identity. -/
 @[simp]
@@ -270,13 +289,11 @@ theorem plusPresheafMap_id (X : PreAdicSpace.{u}) :
     (𝟙 X : X ⟶ X).plusPresheafMap = 𝟙 X.plusPresheaf := by
   apply NatTrans.ext
   funext V
-  have : Mono (X.plusPresheafι.app V) :=
-    ConcreteCategory.mono_of_injective _ (X.plusPresheafι_app_injective V)
-  refine (cancel_mono (X.plusPresheafι.app V)).mp ?_
-  have hcomp := (𝟙 X : X ⟶ X).plusPresheafMapApp_comp_plusPresheafι V
-  have hid : (toRingPresheafedSpaceHom (𝟙 X : X ⟶ X).toHom).c.app V = 𝟙 _ := rfl
-  exact hcomp.trans ((congrArg (X.plusPresheafι.app V ≫ ·) hid).trans
-    ((Category.comp_id _).trans (Category.id_comp _).symm))
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro s
+  exact X.plusPresheafι_app_injective V
+    ((𝟙 X : X ⟶ X).plusPresheafMap_app_comp_plusPresheafι_app_apply V s)
 
 /-- The induced map on `𝒪⁺` of a composite is the composite of the induced maps. -/
 @[simp]
@@ -286,22 +303,16 @@ theorem plusPresheafMap_comp {Z : PreAdicSpace.{u}} (g : Y ⟶ Z) :
         (TopCat.Presheaf.pushforward CommRingCat.{u} g.base).map f.plusPresheafMap := by
   apply NatTrans.ext
   funext V
-  let W : (Opens X)ᵒᵖ := op ((Opens.map f.base).obj ((Opens.map g.base).obj V.unop))
-  have : Mono (X.plusPresheafι.app W) :=
-    ConcreteCategory.mono_of_injective _ (X.plusPresheafι_app_injective W)
-  refine (cancel_mono (X.plusPresheafι.app W)).mp ?_
-  have hfg : (f ≫ g).plusPresheafMap.app V ≫ X.plusPresheafι.app W =
-      Z.plusPresheafι.app V ≫ (toRingPresheafedSpaceHom (f ≫ g).toHom).c.app V :=
-    (f ≫ g).plusPresheafMapApp_comp_plusPresheafι V
-  have hf := f.plusPresheafMapApp_comp_plusPresheafι (op ((Opens.map g.base).obj V.unop))
-  have hg := g.plusPresheafMapApp_comp_plusPresheafι V
-  refine hfg.trans ?_
-  rw [NatTrans.comp_app, TopCat.Presheaf.pushforward_map_app', Category.assoc]
-  exact ((congrArg (Z.plusPresheafι.app V ≫ ·) rfl).trans
-    ((Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ _) hg.symm).trans
-        ((Category.assoc _ _ _).trans
-          (congrArg (g.plusPresheafMap.app V ≫ ·) hf.symm)))))
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro s
+  exact X.plusPresheafι_app_injective
+    (op ((Opens.map f.base).obj ((Opens.map g.base).obj V.unop)))
+    (((f ≫ g).plusPresheafMap_app_comp_plusPresheafι_app_apply V s).trans
+      ((f.plusPresheafMap_app_comp_plusPresheafι_app_apply
+          (op ((Opens.map g.base).obj V.unop)) (g.plusPresheafMap.app V s)).trans
+        (congrArg ((toRingPresheafedSpaceHom f.toHom).c.app _)
+          (g.plusPresheafMap_app_comp_plusPresheafι_app_apply V s))).symm)
 
 end Hom
 
