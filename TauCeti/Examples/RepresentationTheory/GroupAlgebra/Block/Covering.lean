@@ -49,14 +49,14 @@ theorem groupAlgebraSubgroupAverage_alternatingGroup :
 /-- The block `1 + ρ + ρ²` of `𝔽₂[S₃]` covers the principal block of `𝔽₂[A₃]`. -/
 theorem blockCovers_blockOneS₃ :
     BlockCovers blockOneS₃ (principalBlockIdempotent (ZMod 2) (alternatingGroup (Fin 3))) := by
-  rw [blockCovers_principalBlockIdempotent_iff_mul_average
+  rw [blockCovers_principalBlockIdempotent_iff_mul_groupAlgebraSubgroupAverage
     (natCard_alternatingGroup_three ▸ one_ne_zero), groupAlgebraSubgroupAverage_alternatingGroup]
   exact isBlockIdempotent_blockOneS₃.isIdempotentElem_val.eq
 
 /-- The block `ρ + ρ²` of `𝔽₂[S₃]` does not cover the principal block of `𝔽₂[A₃]`. -/
 theorem not_blockCovers_blockTwoS₃ :
     ¬ BlockCovers blockTwoS₃ (principalBlockIdempotent (ZMod 2) (alternatingGroup (Fin 3))) := by
-  rw [blockCovers_principalBlockIdempotent_iff_mul_average
+  rw [blockCovers_principalBlockIdempotent_iff_mul_groupAlgebraSubgroupAverage
     (natCard_alternatingGroup_three ▸ one_ne_zero), groupAlgebraSubgroupAverage_alternatingGroup,
     ← Subalgebra.coe_mul, mul_comm, blockOneS₃_mul_blockTwoS₃]
   exact fun h ↦ isBlockIdempotent_blockTwoS₃.ne_zero (Subtype.ext h.symm)

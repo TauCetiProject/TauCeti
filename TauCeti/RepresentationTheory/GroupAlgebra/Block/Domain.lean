@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.Algebra.MonoidAlgebra.Center
-import TauCeti.RingTheory.Idempotents.Primitive.Subring
+import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
 
 /-!
 # The block decomposition over a domain

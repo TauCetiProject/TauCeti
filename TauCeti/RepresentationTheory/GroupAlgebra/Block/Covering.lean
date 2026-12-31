@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.Algebra.MonoidAlgebra.Conjugation
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Principal
-public import TauCeti.RepresentationTheory.Induction.Clifford.Basic
 import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.Domain
 import TauCeti.RepresentationTheory.GroupAlgebra.RelativeTrace
+import TauCeti.RepresentationTheory.Induction.Clifford.Basic
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.CentralIdempotent
-import TauCeti.RingTheory.Idempotents.Primitive.Central
 
 /-!
 # Covering of blocks of a normal subgroup
@@ -40,7 +40,6 @@ For a finite group `G`:
 
 ## Main definitions
 
-* `TauCeti.conjCenter N R g`: conjugation by `g : G` on the centre of `R[N]`.
 * `TauCeti.blockOrbitSum b`: the sum of the `G`-orbit of `b`, as an element of the centre of `R[G]`.
 * `TauCeti.BlockCovers B b`: the block `B` of `R[G]` covers the block `b` of `R[N]`.
 
@@ -50,15 +49,15 @@ For a finite group `G`:
   idempotent.
 * `TauCeti.blockOrbitSum_eq_sum_blockCovers`: it is the sum of the blocks that cover `b`.
 * `TauCeti.IsBlockIdempotent.blockCovers_iff_mul_ne_zero`: `B` covers `b` if and only if `B b ≠ 0`.
-* `TauCeti.BlockCovers.exists_conjCenter_eq`, `TauCeti.IsBlockIdempotent.exists_blockCovers`,
-  `TauCeti.IsBlockIdempotent.exists_covering`: `B` covers the blocks of exactly one orbit, and every
-  block is covered.
+* `TauCeti.BlockCovers.exists_conjCenter_eq`, `TauCeti.IsBlockIdempotent.exists_blockCovers_right`,
+  `TauCeti.IsBlockIdempotent.exists_blockCovers_left`: `B` covers the blocks of exactly one orbit,
+  and every block is covered.
 * `TauCeti.blockCovers_iff_exists_isAtom`, `TauCeti.blockCovers_iff_forall_isAtom`: covering, read
   from the constituents of the restriction to `N`.
 * `TauCeti.blockCovers_principalBlockIdempotent_iff`,
-  `TauCeti.blockCovers_principalBlockIdempotent_iff_mul_average`: the blocks covering the principal
-  block of `k[N]` are those below its idempotent, which is `|N|⁻¹ ∑_{n ∈ N} n` if `|N|` is nonzero
-  in `k`.
+  `TauCeti.blockCovers_principalBlockIdempotent_iff_mul_groupAlgebraSubgroupAverage`: the blocks
+  covering the principal block of `k[N]` are those below its idempotent, which is
+  `|N|⁻¹ ∑_{n ∈ N} n` if `|N|` is nonzero in `k`.
 
 ## References
 
@@ -79,86 +78,58 @@ section Conj
 
 variable {R : Type*} [CommSemiring R]
 
-variable (N R) in
-/-- **Conjugation by `g : G` on the centre of the group algebra of a normal subgroup.** -/
-noncomputable def conjCenter (g : G) :
-    Subalgebra.center R R[N] ≃ₐ[R] Subalgebra.center R R[N] :=
-  Subalgebra.centerCongr (conjNormalAlgAut R R N g)
-
-@[simp]
-theorem coe_conjCenter (g : G) (b : Subalgebra.center R R[N]) :
-    (conjCenter N R g b : R[N]) = conjNormalAlgAut R R N g b := (rfl)
-
-@[simp]
-theorem conjCenter_one (b : Subalgebra.center R R[N]) : conjCenter N R 1 b = b :=
-  Subtype.ext <| by rw [coe_conjCenter, map_one, AlgEquiv.one_apply]
-
-theorem conjCenter_conjCenter (g h : G) (b : Subalgebra.center R R[N]) :
-    conjCenter N R g (conjCenter N R h b) = conjCenter N R (g * h) b :=
-  Subtype.ext <| by simp only [coe_conjCenter, map_mul, AlgEquiv.mul_apply]
-
-/-- In `R[G]`, conjugation by `g` on `R[N]` is conjugation by the group element `g`. -/
-theorem of_mul_mapDomain_subtype (g : G) (x : R[N]) :
-    of R G g * mapDomain N.subtype x =
-      mapDomain N.subtype (conjNormalAlgAut R R N g x) * of R G g := by
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => rw [map_add, mapDomain_add, mapDomain_add, mul_add, add_mul, hx, hy]
-  | single n r => simp [single_mul_single]
-
-/-- Conjugation by an element of `N` fixes the centre of `R[N]`. -/
-theorem conjCenter_of_mem {g : G} (hg : g ∈ N) (b : Subalgebra.center R R[N]) :
-    conjCenter N R g b = b := by
-  have hof : of R G g = mapDomain N.subtype (of R N ⟨g, hg⟩) := by simp
-  refine Subtype.ext (mapDomain_injective N.subtype_injective ?_)
-  refine ((Group.isUnit g).map (of R G)).mul_right_cancel ?_
-  rw [coe_conjCenter, ← of_mul_mapDomain_subtype, hof, ← mapDomain_mul,
-    ← mapDomain_mul, Subalgebra.mem_center_iff.1 b.property]
-
 /-- **Conjugation permutes the blocks of a normal subgroup.** -/
 theorem IsBlockIdempotent.conjCenter {b : Subalgebra.center R R[N]} (hb : IsBlockIdempotent b)
-    (g : G) : IsBlockIdempotent (conjCenter N R g b) := by
+    (g : G) : IsBlockIdempotent (conjCenter R R N g b) := by
   have h := hb.domCongr (MulAut.conjNormal g : N ≃* N)
-  rwa [← conjNormalAlgAut_apply] at h
+  have he : Subalgebra.centerCongr (MonoidAlgebra.domCongr R R (MulAut.conjNormal g)) b =
+      MonoidAlgebra.conjCenter R R N g b :=
+    Subtype.ext <| by rw [coe_conjCenter, conjNormalAlgAut_apply]; rfl
+  rwa [he] at h
+
+/-- The orbit of `conjCenter R R N g b` is the orbit of `b`. -/
+private theorem range_conjCenter_conjCenter (g : G) (b : Subalgebra.center R R[N]) :
+    (Set.range fun h ↦ conjCenter R R N h (conjCenter R R N g b)) =
+      Set.range fun h ↦ conjCenter R R N h b := by
+  simp_rw [conjCenter_conjCenter]
+  exact (Equiv.mulRight g).surjective.range_comp fun h ↦ conjCenter R R N h b
+
+/-- Conjugation fixes the sum over an orbit. -/
+private theorem conjCenter_finsum_orbit (g : G) (b : Subalgebra.center R R[N]) :
+    conjCenter R R N g (∑ᶠ c ∈ Set.range fun h ↦ conjCenter R R N h b, c) =
+      ∑ᶠ c ∈ Set.range fun h ↦ conjCenter R R N h b, c := by
+  simp_rw [AddEquivClass.map_finsum]
+  refine finsum_mem_eq_of_bijOn (conjCenter R R N g)
+    ⟨?_, (conjCenter R R N g).injective.injOn, ?_⟩ fun _ _ ↦ rfl
+  · rintro - ⟨h, rfl⟩
+    exact ⟨g * h, (conjCenter_conjCenter g h b).symm⟩
+  · rintro - ⟨h, rfl⟩
+    exact ⟨_, ⟨g⁻¹ * h, rfl⟩, by rw [conjCenter_conjCenter, mul_inv_cancel_left]⟩
 
 /-- **The sum of the conjugates of a block**, in the centre of `R[G]`. For a block idempotent `b` of
 `R[N]`, this is the sum of the distinct `G`-conjugates of `b`; it is `0` if there are infinitely
 many. -/
 noncomputable def blockOrbitSum (b : Subalgebra.center R R[N]) : Subalgebra.center R R[G] :=
-  ⟨mapDomain N.subtype (∑ᶠ c ∈ Set.range fun g ↦ conjCenter N R g b, c :
+  ⟨mapDomain N.subtype (∑ᶠ c ∈ Set.range fun g ↦ conjCenter R R N g b, c :
     Subalgebra.center R R[N]), by
-    have hconj (g : G) : conjCenter N R g (∑ᶠ c ∈ Set.range fun g ↦ conjCenter N R g b, c) =
-        ∑ᶠ c ∈ Set.range fun g ↦ conjCenter N R g b, c := by
-      rw [AddEquivClass.map_finsum]
-      simp_rw [AddEquivClass.map_finsum]
-      refine finsum_mem_eq_of_bijOn (conjCenter N R g) ⟨?_, (conjCenter N R g).injective.injOn, ?_⟩
-        fun _ _ ↦ rfl
-      · rintro - ⟨h, rfl⟩
-        exact ⟨g * h, (conjCenter_conjCenter g h b).symm⟩
-      · rintro - ⟨h, rfl⟩
-        exact ⟨_, ⟨g⁻¹ * h, rfl⟩, by
-          rw [conjCenter_conjCenter, mul_inv_cancel_left]⟩
     rw [← conjInvariants_top, mem_conjInvariants_iff_commute]
     intro g _
-    rw [of_mul_mapDomain_subtype, ← coe_conjCenter, hconj]⟩
+    rw [of_mul_mapDomain_subtype R, ← coe_conjCenter, conjCenter_finsum_orbit]⟩
 
 theorem coe_blockOrbitSum (b : Subalgebra.center R R[N]) :
     (blockOrbitSum b : R[G]) = mapDomain N.subtype
-      (∑ᶠ c ∈ Set.range fun g ↦ conjCenter N R g b, c : Subalgebra.center R R[N]) := (rfl)
+      (∑ᶠ c ∈ Set.range fun g ↦ conjCenter R R N g b, c : Subalgebra.center R R[N]) := (rfl)
 
 /-- The orbit sum depends only on the orbit. -/
 @[simp]
 theorem blockOrbitSum_conjCenter (g : G) (b : Subalgebra.center R R[N]) :
-    blockOrbitSum (conjCenter N R g b) = blockOrbitSum b := by
-  have : (Set.range fun h ↦ conjCenter N R h (conjCenter N R g b)) =
-      Set.range fun h ↦ conjCenter N R h b := by
-    simp_rw [conjCenter_conjCenter]
-    exact (Equiv.mulRight g).surjective.range_comp fun h ↦ conjCenter N R h b
-  exact Subtype.ext <| by rw [coe_blockOrbitSum, coe_blockOrbitSum, this]
+    blockOrbitSum (conjCenter R R N g b) = blockOrbitSum b :=
+  Subtype.ext <| by
+    rw [coe_blockOrbitSum, coe_blockOrbitSum, range_conjCenter_conjCenter]
 
 /-- The orbit sum of an element fixed by conjugation is that element. -/
 theorem coe_blockOrbitSum_of_forall_conjCenter_eq {b : Subalgebra.center R R[N]}
-    (h : ∀ g : G, conjCenter N R g b = b) :
+    (h : ∀ g : G, conjCenter R R N g b = b) :
     (blockOrbitSum b : R[G]) = mapDomain N.subtype (b : R[N]) := by
   simp only [coe_blockOrbitSum, h, Set.range_const, finsum_mem_singleton]
 
@@ -187,7 +158,7 @@ theorem blockCovers_one (B : Subalgebra.center R R[G]) :
 /-- A block covers all the conjugates of a block that it covers. -/
 @[simp]
 theorem blockCovers_conjCenter_iff {B : Subalgebra.center R R[G]} {b : Subalgebra.center R R[N]}
-    (g : G) : BlockCovers B (conjCenter N R g b) ↔ BlockCovers B b := by
+    (g : G) : BlockCovers B (conjCenter R R N g b) ↔ BlockCovers B b := by
   rw [blockCovers_iff, blockCovers_iff, blockOrbitSum_conjCenter]
 
 end Conj
@@ -198,51 +169,64 @@ variable {R : Type*} [CommRing R] [Finite G] {B : Subalgebra.center R R[G]}
   {b b' : Subalgebra.center R R[N]}
 
 private theorem finite_orbit (b : Subalgebra.center R R[N]) :
-    (Set.range fun g ↦ conjCenter N R g b).Finite := Set.finite_range _
+    (Set.range fun g ↦ conjCenter R R N g b).Finite := Set.finite_range _
 
-/-- The orbit sum of a block acts as the identity on each block of the orbit. -/
-private theorem finsum_orbit_mul_self (hb : IsBlockIdempotent b) :
-    (∑ᶠ c ∈ Set.range fun g ↦ conjCenter N R g b, c) * b = b := by
-  classical
-  rw [finsum_mem_eq_finite_toFinset_sum _ (finite_orbit b), Finset.sum_mul,
-    Finset.sum_eq_single b]
-  · exact hb.isIdempotentElem.eq
-  · intro c hc hne
-    obtain ⟨g, rfl⟩ := (Set.Finite.mem_toFinset _).1 hc
-    exact (hb.conjCenter g).mul_eq_zero_of_ne hb (Commute.all _ _) hne
-  · exact fun h ↦ (h ((Set.Finite.mem_toFinset _).2 ⟨1, conjCenter_one b⟩)).elim
+/-- An additive map that vanishes on an orbit vanishes on the sum over the orbit. -/
+private theorem map_finsum_orbit_eq_zero {M : Type*} [AddCommMonoid M]
+    (φ : Subalgebra.center R R[N] →+ M) (h : ∀ g : G, φ (conjCenter R R N g b) = 0) :
+    φ (∑ᶠ c ∈ Set.range fun g ↦ conjCenter R R N g b, c) = 0 := by
+  rw [φ.map_finsum_mem _ (finite_orbit b)]
+  exact finsum_mem_eq_zero_of_forall_eq_zero (Set.forall_mem_range.2 h)
 
-/-- The orbit sum of a block annihilates the blocks outside the orbit. -/
-private theorem finsum_orbit_mul_eq_zero (hb : IsBlockIdempotent b) (hb' : IsBlockIdempotent b')
-    (h : ∀ g : G, conjCenter N R g b ≠ b') :
-    (∑ᶠ c ∈ Set.range fun g ↦ conjCenter N R g b, c) * b' = 0 := by
-  rw [finsum_mem_eq_finite_toFinset_sum _ (finite_orbit b), Finset.sum_mul]
-  refine Finset.sum_eq_zero fun c hc ↦ ?_
-  obtain ⟨g, rfl⟩ := (Set.Finite.mem_toFinset _).1 hc
-  exact (hb.conjCenter g).mul_eq_zero_of_ne hb' (Commute.all _ _) (h g)
+omit [Finite G] in
+/-- The conjugates of a block are orthogonal idempotents. -/
+private theorem orthogonalIdempotents_orbit (hb : IsBlockIdempotent b) :
+    OrthogonalIdempotents ((↑) : (Set.range fun g ↦ conjCenter R R N g b) →
+      Subalgebra.center R R[N]) := by
+  have hc (c : Set.range fun g ↦ conjCenter R R N g b) :
+      IsBlockIdempotent (c : Subalgebra.center R R[N]) := by
+    obtain ⟨_, g, rfl⟩ := c
+    exact hb.conjCenter g
+  exact ⟨fun c ↦ (hc c).isIdempotentElem, fun c d hcd ↦
+    (hc c).mul_eq_zero_of_ne (hc d) (Commute.all _ _) (Subtype.coe_injective.ne hcd)⟩
+
+omit [Finite G] in
+/-- The sum over an orbit as a sum over a finite type. -/
+private theorem finsum_orbit_eq_sum (b : Subalgebra.center R R[N])
+    [Fintype (Set.range fun g ↦ conjCenter R R N g b)] :
+    ∑ᶠ c ∈ Set.range fun g ↦ conjCenter R R N g b, c =
+      ∑ c : Set.range fun g ↦ conjCenter R R N g b, (c : Subalgebra.center R R[N]) := by
+  rw [← finsum_set_coe_eq_finsum_mem, finsum_eq_sum_of_fintype]
 
 /-- In `R[G]`, a block `b` of `R[N]` lies below its orbit sum. -/
-theorem IsBlockIdempotent.blockOrbitSum_mul (hb : IsBlockIdempotent b) :
+theorem IsBlockIdempotent.blockOrbitSum_mul_mapDomain (hb : IsBlockIdempotent b) :
     (blockOrbitSum b : R[G]) * mapDomain N.subtype (b : R[N]) =
       mapDomain N.subtype (b : R[N]) := by
-  rw [coe_blockOrbitSum, ← mapDomain_mul, ← Subalgebra.coe_mul, finsum_orbit_mul_self hb]
+  have := (finite_orbit b).fintype
+  rw [coe_blockOrbitSum, ← mapDomain_mul, ← Subalgebra.coe_mul, finsum_orbit_eq_sum, mul_comm]
+  exact congrArg (fun c : Subalgebra.center R R[N] ↦ mapDomain N.subtype (c : R[N])) <|
+    (orthogonalIdempotents_orbit hb).mul_sum_of_mem (i := ⟨b, 1, conjCenter_one b⟩)
+      (Finset.mem_univ _)
+
+/-- In `R[G]`, the orbit sum of a block `b` annihilates the blocks of `R[N]` that are not conjugate
+to `b`. -/
+theorem IsBlockIdempotent.blockOrbitSum_mul_mapDomain_eq_zero (hb : IsBlockIdempotent b)
+    (hb' : IsBlockIdempotent b') (h : ∀ g : G, MonoidAlgebra.conjCenter R R N g b ≠ b') :
+    (blockOrbitSum b : R[G]) * mapDomain N.subtype (b' : R[N]) = 0 := by
+  have h0 : (∑ᶠ c ∈ Set.range fun g ↦ MonoidAlgebra.conjCenter R R N g b, c) * b' = 0 :=
+    map_finsum_orbit_eq_zero (AddMonoidHom.mulRight b') fun g ↦
+      (hb.conjCenter g).mul_eq_zero_of_ne hb' (Commute.all _ _) (h g)
+  rw [coe_blockOrbitSum, ← mapDomain_mul, ← Subalgebra.coe_mul, h0, ZeroMemClass.coe_zero,
+    mapDomain_zero]
 
 /-- **The orbit sum of a block is an idempotent.** -/
 theorem IsBlockIdempotent.isIdempotentElem_blockOrbitSum (hb : IsBlockIdempotent b) :
     IsIdempotentElem (blockOrbitSum b) := by
-  refine Subtype.ext ?_
-  rw [Subalgebra.coe_mul]
-  nth_rw 2 [coe_blockOrbitSum]
-  rw [coe_blockOrbitSum, ← mapDomain_mul, ← Subalgebra.coe_mul]
-  congr 2
-  rw [mul_finsum_mem' _ _ (finite_orbit b)]
-  refine finsum_mem_congr rfl ?_
-  rintro - ⟨g, rfl⟩
-  have := finsum_orbit_mul_self (hb.conjCenter g)
-  simp_rw [conjCenter_conjCenter] at this
-  rwa [show (Set.range fun h ↦ TauCeti.conjCenter N R (h * g) b) =
-    Set.range fun h ↦ TauCeti.conjCenter N R h b from
-      (Equiv.mulRight g).surjective.range_comp fun h ↦ TauCeti.conjCenter N R h b] at this
+  have := (finite_orbit b).fintype
+  have h := (((orthogonalIdempotents_orbit hb).isIdempotentElem_sum (s := Finset.univ)).map
+    (Subalgebra.center R R[N]).val).map (mapDomainRingHom R N.subtype)
+  rw [← finsum_orbit_eq_sum] at h
+  exact Subtype.ext h
 
 /-- **The orbit sum is the sum of the blocks that cover `b`**, for a complete family `B i` of
 orthogonal block idempotents of `R[G]`. -/
@@ -250,12 +234,9 @@ theorem blockOrbitSum_eq_sum_blockCovers (hb : IsBlockIdempotent b) {ι : Type*}
     {B : ι → Subalgebra.center R R[G]} (hB : CompleteOrthogonalIdempotents B)
     (hBp : ∀ i, IsBlockIdempotent (B i)) [DecidablePred fun i ↦ BlockCovers (B i) b] :
     blockOrbitSum b = ∑ i with BlockCovers (B i) b, B i := by
-  rw [← one_mul (blockOrbitSum b), ← hB.complete, Finset.sum_mul, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  split_ifs with h
-  · exact h
-  · exact ((hBp i).mul_eq_zero_or_eq_of_commute hb.isIdempotentElem_blockOrbitSum
-      (Commute.all _ _)).resolve_right h
+  let : DecidablePred fun i ↦ B i * blockOrbitSum b = B i :=
+    ‹DecidablePred fun i ↦ BlockCovers (B i) b›
+  exact hB.eq_sum_filter_of_isIdempotentElem hBp hb.isIdempotentElem_blockOrbitSum
 
 /-- **A block `B` covers `b` if and only if `B b ≠ 0`** in `R[G]`. -/
 theorem IsBlockIdempotent.blockCovers_iff_mul_ne_zero (hB : IsBlockIdempotent B)
@@ -265,34 +246,33 @@ theorem IsBlockIdempotent.blockCovers_iff_mul_ne_zero (hB : IsBlockIdempotent B)
   · intro h h0
     -- Conjugating `B b = 0` gives `B c = 0` for every conjugate `c` of `b`.
     have hconj (g : G) :
-        (B : R[G]) * mapDomain N.subtype (TauCeti.conjCenter N R g b : R[N]) = 0 := by
-      have hu : IsUnit (of R G g) := (Group.isUnit g).map (of R G)
-      refine hu.mul_left_eq_zero.1 ?_
-      rw [mul_assoc, coe_conjCenter, ← of_mul_mapDomain_subtype, ← mul_assoc,
-        ← Subalgebra.mem_center_iff.1 B.property, mul_assoc, h0, mul_zero]
+        (B : R[G]) * mapDomain N.subtype (MonoidAlgebra.conjCenter R R N g b : R[N]) = 0 := by
+      refine ((Group.isUnit g).map (of R G)).mul_left_eq_zero.1 ?_
+      calc (B : R[G]) * mapDomain N.subtype (MonoidAlgebra.conjCenter R R N g b : R[N]) * of R G g
+          = B * of R G g * mapDomain N.subtype (b : R[N]) := by
+            rw [mul_assoc, coe_conjCenter, ← of_mul_mapDomain_subtype, mul_assoc]
+        _ = of R G g * (B * mapDomain N.subtype (b : R[N])) := by
+            rw [← Subalgebra.mem_center_iff.1 B.property, mul_assoc]
+        _ = 0 := by rw [h0, mul_zero]
     refine hB.ne_zero (h.symm.trans (Subtype.ext ?_))
-    rw [Subalgebra.coe_mul, coe_blockOrbitSum,
-      finsum_mem_eq_finite_toFinset_sum _ (finite_orbit b), AddSubmonoidClass.coe_finsetSum,
-      ← mapDomainRingHom_apply, map_sum, Finset.mul_sum]
-    refine Finset.sum_eq_zero fun c hc ↦ ?_
-    obtain ⟨g, rfl⟩ := (Set.Finite.mem_toFinset _).1 hc
-    exact hconj g
+    exact map_finsum_orbit_eq_zero ((AddMonoidHom.mulLeft (B : R[G])).comp
+      ((mapDomainRingHom R N.subtype : R[N] →+ R[G]).comp
+        ((Subalgebra.center R R[N]).val : Subalgebra.center R R[N] →+ R[N]))) hconj
   · intro h
     refine (hB.mul_eq_zero_or_eq_of_commute hb.isIdempotentElem_blockOrbitSum
       (Commute.all _ _)).resolve_left fun h0 ↦ h ?_
-    rw [← hb.blockOrbitSum_mul, ← mul_assoc, ← Subalgebra.coe_mul, h0, ZeroMemClass.coe_zero,
-      zero_mul]
+    rw [← hb.blockOrbitSum_mul_mapDomain, ← mul_assoc, ← Subalgebra.coe_mul, h0,
+      ZeroMemClass.coe_zero, zero_mul]
 
 /-- **A block covers only one orbit**: two blocks of `R[N]` covered by the same block of `R[G]` are
 conjugate. -/
 theorem BlockCovers.exists_conjCenter_eq (hB : IsBlockIdempotent B) (hb : IsBlockIdempotent b)
     (hb' : IsBlockIdempotent b') (h : BlockCovers B b) (h' : BlockCovers B b') :
-    ∃ g : G, conjCenter N R g b = b' := by
+    ∃ g : G, conjCenter R R N g b = b' := by
   by_contra! hne
   refine (hB.blockCovers_iff_mul_ne_zero hb').1 h' ?_
-  rw [← blockCovers_iff.1 h, Subalgebra.coe_mul, mul_assoc, coe_blockOrbitSum,
-    ← mapDomain_mul, ← Subalgebra.coe_mul, finsum_orbit_mul_eq_zero hb hb' hne]
-  simp
+  rw [← blockCovers_iff.1 h, Subalgebra.coe_mul, mul_assoc,
+    hb.blockOrbitSum_mul_mapDomain_eq_zero hb' hne, mul_zero]
 
 end Finite
 
@@ -301,7 +281,7 @@ section Domain
 variable {R : Type*} [CommRing R] [IsDomain R] [Finite G]
 
 /-- **Every block of `R[G]` covers a block of `R[N]`.** -/
-theorem IsBlockIdempotent.exists_blockCovers (N : Subgroup G) [N.Normal]
+theorem IsBlockIdempotent.exists_blockCovers_right (N : Subgroup G) [N.Normal]
     {B : Subalgebra.center R R[G]} (hB : IsBlockIdempotent B) :
     ∃ b : Subalgebra.center R R[N], IsBlockIdempotent b ∧ BlockCovers B b := by
   obtain ⟨n, b, hb, hbp⟩ :=
@@ -317,7 +297,7 @@ theorem IsBlockIdempotent.exists_blockCovers (N : Subgroup G) [N.Normal]
   exact not_not.1 fun h0 ↦ h (b i) (hbp i) ((hB.blockCovers_iff_mul_ne_zero (hbp i)).2 h0)
 
 /-- **Every block of `R[N]` is covered by a block of `R[G]`.** -/
-theorem IsBlockIdempotent.exists_covering {b : Subalgebra.center R R[N]}
+theorem IsBlockIdempotent.exists_blockCovers_left {b : Subalgebra.center R R[N]}
     (hb : IsBlockIdempotent b) :
     ∃ B : Subalgebra.center R R[G], IsBlockIdempotent B ∧ BlockCovers B b := by
   obtain ⟨n, B, hB, hBp⟩ :=
@@ -341,23 +321,13 @@ variable {R k V : Type*} [CommRing R] [Finite G] [Field k] [Algebra R k] [AddCom
   [Module k V] {B : Subalgebra.center R R[G]} {b : Subalgebra.center R R[N]}
   {ρ : Representation k G V}
 
-omit [N.Normal] [Finite G] in
-/-- An element of `R[N]` acts on a subrepresentation of the restriction of `ρ` to `N` as its image
-in `R[G]` acts on `ρ`. -/
-private theorem coe_asAlgebraHom_atom (σ : Subrepresentation (ρ.comp N.subtype)) (x : R[N])
-    (v : σ.toSubmodule) :
-    (σ.toRepresentation.asAlgebraHom (mapRingHom N (algebraMap R k) x) v : V) =
-      ρ.asAlgebraHom (mapRingHom G (algebraMap R k) (mapDomain N.subtype x)) v := by
-  rw [Subrepresentation.coe_toRepresentation_asAlgebraHom_apply, mapRingHom_mapDomain,
-    Representation.asAlgebraHom_mapDomain]
-
 /-- If `B` covers `b` and contains `ρ`, every irreducible constituent of the restriction of `ρ` to
 `N` lies in a conjugate of `b`. -/
 private theorem exists_conjCenter_of_isAtom (hb : IsBlockIdempotent b)
     (hρ : ρ.asAlgebraHom (mapRingHom G (algebraMap R k) (B : R[G])) = 1) (h : BlockCovers B b)
     {σ : Subrepresentation (ρ.comp N.subtype)} (hσ : IsAtom σ) :
     ∃ g : G, σ.toRepresentation.asAlgebraHom
-      (mapRingHom N (algebraMap R k) (conjCenter N R g b : R[N])) = 1 := by
+      (mapRingHom N (algebraMap R k) (conjCenter R R N g b : R[N])) = 1 := by
   have hirr := Representation.isIrreducible_toRepresentation_of_isAtom hσ
   -- The orbit sum acts as `1` on `ρ`, hence on `σ`.
   have horb : ρ.asAlgebraHom (mapRingHom G (algebraMap R k) (blockOrbitSum b : R[G])) = 1 := by
@@ -365,46 +335,39 @@ private theorem exists_conjCenter_of_isAtom (hb : IsBlockIdempotent b)
       ρ.asAlgebraHom (mapRingHom G (algebraMap R k) (x : R[G]))) h
     simpa only [Subalgebra.coe_mul, map_mul, hρ, one_mul] using this
   have hone : σ.toRepresentation.asAlgebraHom (mapRingHom N (algebraMap R k)
-      ((∑ᶠ c ∈ Set.range fun g ↦ conjCenter N R g b, c : Subalgebra.center R R[N]) : R[N])) =
+      ((∑ᶠ c ∈ Set.range fun g ↦ conjCenter R R N g b, c : Subalgebra.center R R[N]) : R[N])) =
         1 := by
     ext v
-    rw [coe_asAlgebraHom_atom, ← coe_blockOrbitSum, horb, one_apply_eq_self,
-      one_apply_eq_self]
+    rw [Subrepresentation.coe_toRepresentation_asAlgebraHom_apply,
+      ← Representation.asAlgebraHom_mapDomain, ← mapRingHom_mapDomain, ← coe_blockOrbitSum, horb,
+      one_apply_eq_self, one_apply_eq_self]
   -- Each conjugate acts on `σ` as `0` or as `1`, and not all of them act as `0`.
   by_contra! hne
   have hzero (g : G) : σ.toRepresentation.asAlgebraHom
-      (mapRingHom N (algebraMap R k) (conjCenter N R g b : R[N])) = 0 :=
+      (mapRingHom N (algebraMap R k) (conjCenter R R N g b : R[N])) = 0 :=
     (hirr.asAlgebraHom_eq_zero_or_eq_one
-      (mapRingHom_mem_center N (algebraMap R k) (conjCenter N R g b).property)
+      (mapRingHom_mem_center N (algebraMap R k) (conjCenter R R N g b).property)
       (((hb.conjCenter g).isIdempotentElem.map (Subalgebra.center R R[N]).val).map
         (mapRingHom N (algebraMap R k)))).resolve_right (hne g)
   have : Nontrivial σ.toSubmodule := hirr.nontrivial
   refine one_ne_zero (α := Module.End k σ.toSubmodule) (hone.symm.trans ?_)
-  rw [finsum_mem_eq_finite_toFinset_sum _ (finite_orbit b), AddSubmonoidClass.coe_finsetSum,
-    map_sum, map_sum]
-  refine Finset.sum_eq_zero fun c hc ↦ ?_
-  obtain ⟨g, rfl⟩ := (Set.Finite.mem_toFinset _).1 hc
-  exact hzero g
+  exact map_finsum_orbit_eq_zero
+    (((σ.toRepresentation.asAlgebraHom : k[N] →+ Module.End k σ.toSubmodule).comp
+      (mapRingHom N (algebraMap R k) : R[N] →+ k[N])).comp
+        ((Subalgebra.center R R[N]).val : Subalgebra.center R R[N] →+ R[N])) hzero
 
 omit [Finite G] in
 /-- If a constituent `σ` of the restriction of `ρ` to `N` lies in the conjugate of `b` by `g`, then
 its translate by `g⁻¹` lies in `b`. -/
 private theorem asAlgebraHom_conjSubrep_inv {g : G} {σ : Subrepresentation (ρ.comp N.subtype)}
     (h : σ.toRepresentation.asAlgebraHom
-      (mapRingHom N (algebraMap R k) (conjCenter N R g b : R[N])) = 1) :
+      (mapRingHom N (algebraMap R k) (conjCenter R R N g b : R[N])) = 1) :
     (Representation.conjSubrep ρ g⁻¹ σ).toRepresentation.asAlgebraHom
       (mapRingHom N (algebraMap R k) (b : R[N])) = 1 := by
-  ext v
-  have hv : ρ g v ∈ σ := by simpa using Representation.mem_conjSubrep_iff.1 v.property
-  have hgv : ρ.asAlgebraHom (mapRingHom G (algebraMap R k)
-      (mapDomain N.subtype (conjCenter N R g b : R[N]))) (ρ g v) = ρ g v := by
-    rw [← coe_asAlgebraHom_atom σ _ ⟨_, hv⟩, h, one_apply_eq_self]
-  have hcomm := congrArg (fun x ↦ ρ.asAlgebraHom (mapRingHom G (algebraMap R k) x) (v : V))
-    (of_mul_mapDomain_subtype g (b : R[N]))
-  simp only [map_mul, mul_apply_eq_comp, ← coe_conjCenter, of_apply, mapRingHom_single, map_one,
-    Representation.asAlgebraHom_single, one_smul, hgv] at hcomm
-  rw [coe_asAlgebraHom_atom, one_apply_eq_self]
-  exact Function.LeftInverse.injective (ρ.inv_self_apply g) hcomm
+  rw [← Representation.asAlgebraHom_conjSubrep_conjNormalAlgAut_eq_one_iff (g := g),
+    Representation.conjSubrep_conjSubrep_inv, conjNormalAlgAut_apply, ← mapRingHom_domCongr,
+    ← conjNormalAlgAut_apply, ← coe_conjCenter]
+  exact h
 
 /-- If a block `B` contains `ρ` and some subrepresentation of the restriction of `ρ` to `N` lies in
 `b`, then `B` covers `b`. -/
@@ -418,10 +381,11 @@ private theorem blockCovers_of_isAtom (hB : IsBlockIdempotent B) (hb : IsBlockId
     (Representation.isIrreducible_toRepresentation_of_isAtom hσ).nontrivial
   obtain ⟨v, hv⟩ := exists_ne (0 : σ.toSubmodule)
   refine hv (Subtype.ext ?_)
-  have h1 := coe_asAlgebraHom_atom σ (b : R[N]) v
+  have h1 := σ.coe_toRepresentation_asAlgebraHom_apply (mapRingHom N (algebraMap R k) (b : R[N])) v
   have h2 := congrArg (fun x ↦ ρ.asAlgebraHom (mapRingHom G (algebraMap R k) x) (v : V)) h0
   simp only [map_mul, hρ, one_mul, map_zero, LinearMap.zero_apply] at h2
-  rw [h, h2, one_apply_eq_self] at h1
+  rw [h, ← Representation.asAlgebraHom_mapDomain, ← mapRingHom_mapDomain, h2,
+    one_apply_eq_self] at h1
   exact h1
 
 variable [ρ.IsIrreducible]
@@ -447,7 +411,7 @@ theorem blockCovers_iff_forall_isAtom (hB : IsBlockIdempotent B) (hb : IsBlockId
     (hρ : ρ.asAlgebraHom (mapRingHom G (algebraMap R k) (B : R[G])) = 1) :
     BlockCovers B b ↔ ∀ σ : Subrepresentation (ρ.comp N.subtype), IsAtom σ → ∃ g : G,
       σ.toRepresentation.asAlgebraHom
-        (mapRingHom N (algebraMap R k) (conjCenter N R g b : R[N])) = 1 := by
+        (mapRingHom N (algebraMap R k) (conjCenter R R N g b : R[N])) = 1 := by
   refine ⟨fun h σ hσ ↦ exists_conjCenter_of_isAtom hb hρ h hσ, fun h ↦ ?_⟩
   have : FiniteDimensional k V := ρ.asModuleEquiv.finiteDimensional
   have : Nontrivial V := ‹ρ.IsIrreducible›.nontrivial
@@ -464,7 +428,7 @@ variable {k : Type*} [Field k]
 /-- Conjugation fixes the principal block of a normal subgroup. -/
 @[simp]
 theorem conjCenter_principalBlockIdempotent [Finite N] (g : G) :
-    conjCenter N k g (principalBlockIdempotent k N) = principalBlockIdempotent k N := by
+    conjCenter k k N g (principalBlockIdempotent k N) = principalBlockIdempotent k N := by
   have hb := isBlockIdempotent_principalBlockIdempotent k N
   refine (hb.conjCenter g).eq_principalBlockIdempotent_iff.2 ?_
   have haug := augmentation_mapDomainRingEquiv (R := k)
@@ -480,23 +444,9 @@ theorem blockCovers_principalBlockIdempotent_iff [Finite N] {B : Subalgebra.cent
   rw [blockCovers_iff, Subtype.ext_iff, Subalgebra.coe_mul,
     coe_blockOrbitSum_of_forall_conjCenter_eq conjCenter_principalBlockIdempotent]
 
-omit [N.Normal] in
-/-- For a finite subgroup `N` of order nonzero in `k`, the image in `k[G]` of the principal block
-idempotent of `k[N]` is `e_N = |N|⁻¹ ∑_{n ∈ N} n`. -/
-theorem mapDomain_subtype_principalBlockIdempotent [Fintype N] (hk : (Nat.card N : k) ≠ 0) :
-    mapDomain N.subtype (principalBlockIdempotent k N : k[N]) =
-      groupAlgebraSubgroupAverage k N := by
-  let : Invertible (Fintype.card N : k) :=
-    invertibleOfNonzero (by rwa [← Nat.card_eq_fintype_card])
-  rw [coe_principalBlockIdempotent_eq_average, GroupAlgebra.average, mapDomain_smul,
-    ← mapDomainRingHom_apply, map_sum,
-    groupAlgebraSubgroupAverage_eq_ringInverse_natCard_smul_subgroupCharSum, subgroupCharSum_def,
-    Ring.inverse_eq_inv', invOf_eq_inv, Nat.card_eq_fintype_card]
-  simp
-
 /-- **The blocks covering the principal block of a normal `p'`-subgroup `N`** are the blocks of
 `k[G]` below `e_N = |N|⁻¹ ∑_{n ∈ N} n`. -/
-theorem blockCovers_principalBlockIdempotent_iff_mul_average [Fintype N]
+theorem blockCovers_principalBlockIdempotent_iff_mul_groupAlgebraSubgroupAverage [Fintype N]
     (hk : (Nat.card N : k) ≠ 0) {B : Subalgebra.center k k[G]} :
     BlockCovers B (principalBlockIdempotent k N) ↔
       (B : k[G]) * groupAlgebraSubgroupAverage k N = B := by

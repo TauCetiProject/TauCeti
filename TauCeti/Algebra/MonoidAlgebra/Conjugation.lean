@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 
 /-!
@@ -20,6 +22,7 @@ composing Mathlib's `MonoidAlgebra.domCongrAut` with `MulAut.conjNormal`.
 ## Main definitions
 
 * `MonoidAlgebra.conjNormalAlgAut`: conjugation by `g : G` as an algebra automorphism of `A[N]`.
+* `MonoidAlgebra.conjCenter`: its restriction to the centre of `A[N]`.
 
 ## Main statements
 
@@ -27,6 +30,9 @@ composing Mathlib's `MonoidAlgebra.domCongrAut` with `MulAut.conjNormal`.
   `MulAut.conjNormal g`, which gives access to the `MonoidAlgebra.domCongr` API.
 * `MonoidAlgebra.conjNormalAlgAut_single`: conjugation acts on the group-algebra basis by
   conjugating the group element.
+* `MonoidAlgebra.of_mul_mapDomain_subtype`: inside `A[G]`, conjugation by `g` on `A[N]` is
+  conjugation by the group element `g`.
+* `MonoidAlgebra.conjCenter_of_mem`: conjugation by an element of `N` fixes the centre of `A[N]`.
 
 Conjugating by `g` and then by `g⁻¹` is the identity; that cancellation is left to `simp`, which
 proves it from `map_inv` and `AlgEquiv.symm_apply_apply`.
@@ -60,5 +66,51 @@ theorem conjNormalAlgAut_apply (g : G) :
 theorem conjNormalAlgAut_single (g : G) (n : N) (a : A) :
     conjNormalAlgAut R A N g (single n a) = single (MulAut.conjNormal g n) a :=
   domCongr_single _ _ _
+
+variable (R) in
+/-- In `A[G]`, conjugation by `g` on `A[N]` is conjugation by the group element `g`. -/
+theorem of_mul_mapDomain_subtype (g : G) (x : A[N]) :
+    of A G g * mapDomain N.subtype x =
+      mapDomain N.subtype (conjNormalAlgAut R A N g x) * of A G g := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => rw [map_add, mapDomain_add, mapDomain_add, mul_add, add_mul, hx, hy]
+  | single n r => simp [single_mul_single]
+
+variable (R A N) in
+/-- **Conjugation by `g : G` on the centre of the group algebra of a normal subgroup**, the
+restriction of `MonoidAlgebra.conjNormalAlgAut`. -/
+noncomputable def conjCenter (g : G) :
+    Subalgebra.center R A[N] ≃ₐ[R] Subalgebra.center R A[N] :=
+  Subalgebra.centerCongr (conjNormalAlgAut R A N g)
+
+@[simp]
+theorem coe_conjCenter (g : G) (b : Subalgebra.center R A[N]) :
+    (conjCenter R A N g b : A[N]) = conjNormalAlgAut R A N g b := (rfl)
+
+/-- Conjugation by an element of `N` fixes the centre of `A[N]`. -/
+@[simp]
+theorem conjCenter_of_mem {g : G} (hg : g ∈ N) (b : Subalgebra.center R A[N]) :
+    conjCenter R A N g b = b := by
+  have hof : of A G g = mapDomain N.subtype (of A N ⟨g, hg⟩) := by simp
+  refine Subtype.ext (mapDomain_injective N.subtype_injective ?_)
+  refine ((Group.isUnit g).map (of A G)).mul_right_cancel ?_
+  rw [coe_conjCenter, ← of_mul_mapDomain_subtype, hof, ← mapDomain_mul,
+    ← mapDomain_mul, Subalgebra.mem_center_iff.1 b.property]
+
+/-- Conjugation by `1` is the identity. Not a `simp` lemma: `simp` proves it from
+`conjCenter_of_mem`. -/
+theorem conjCenter_one (b : Subalgebra.center R A[N]) : conjCenter R A N 1 b = b :=
+  conjCenter_of_mem (one_mem N) b
+
+@[simp]
+theorem conjCenter_conjCenter (g h : G) (b : Subalgebra.center R A[N]) :
+    conjCenter R A N g (conjCenter R A N h b) = conjCenter R A N (g * h) b :=
+  Subtype.ext <| by simp only [coe_conjCenter, map_mul, AlgEquiv.mul_apply]
+
+@[simp]
+theorem conjCenter_symm (g : G) : (conjCenter R A N g).symm = conjCenter R A N g⁻¹ :=
+  AlgEquiv.ext fun b ↦ (conjCenter R A N g).symm_apply_eq.2 <| by
+    rw [conjCenter_conjCenter, mul_inv_cancel, conjCenter_one]
 
 end MonoidAlgebra

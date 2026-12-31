@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
 public import Mathlib.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.AsAlgebraHom
@@ -55,6 +56,8 @@ central idempotent below it is `0` or `e`. Over `𝔽₂` and for `G = C₃` thi
   block idempotent is `1`.
 * `TauCeti.coe_principalBlockIdempotent_eq_average`: when `|G|` is invertible in `k`, the principal
   block idempotent is `|G|⁻¹ ∑ g`.
+* `TauCeti.mapDomain_subtype_principalBlockIdempotent`: for a subgroup `N` of order nonzero in `k`,
+  the principal block idempotent of `k[N]`, as an element of `k[G]`, is `|N|⁻¹ ∑_{n ∈ N} n`.
 
 ## References
 
@@ -208,5 +211,21 @@ theorem coe_principalBlockIdempotent_eq_average :
   exact congrArg Subtype.val (ha.eq_principalBlockIdempotent_iff.mpr (by simp [a])).symm
 
 end Average
+
+/-- For a finite subgroup `N` of order nonzero in `k`, the image in `k[G]` of the principal block
+idempotent of `k[N]` is `e_N = |N|⁻¹ ∑_{n ∈ N} n`. -/
+theorem mapDomain_subtype_principalBlockIdempotent {k G : Type*} [Field k] [Group G]
+    {N : Subgroup G} [Fintype N] (hk : (Nat.card N : k) ≠ 0) :
+    mapDomain N.subtype (principalBlockIdempotent k N : MonoidAlgebra k N) =
+      groupAlgebraSubgroupAverage k N := by
+  classical
+  let : Invertible (Fintype.card N : k) :=
+    invertibleOfNonzero (by rwa [← Nat.card_eq_fintype_card])
+  rw [coe_principalBlockIdempotent_eq_average]
+  ext g
+  by_cases hg : g ∈ N
+  · lift g to N using hg
+    simp [Finsupp.mapDomain_apply_of_injective Subtype.val_injective]
+  · simp [hg, Finsupp.mapDomain_of_notMem_range]
 
 end TauCeti

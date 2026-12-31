@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Idempotents.Module
 public import TauCeti.RingTheory.KrullSchmidt.Existence
 public import TauCeti.RingTheory.KrullSchmidt.Uniqueness
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
+import Mathlib.RingTheory.Artinian.Ring
 
 /-!
 # Decomposing `1` into primitive orthogonal idempotents
@@ -60,6 +61,8 @@ simple modules.
 * `TauCeti.exists_isPrimitiveIdempotent_map_eq_one`: a homomorphism out of a commutative ring
   embedding in an Artinian one, sending every idempotent to `0` or `1`, sends some primitive
   idempotent to `1`.
+* `TauCeti.exists_completeOrthogonalIdempotents_isPrimitiveIdempotent_of_injective`: `1` is a finite
+  sum of primitive orthogonal idempotents in every commutative ring embedding in an Artinian one.
 
 ## References
 
@@ -263,5 +266,45 @@ theorem exists_isPrimitiveIdempotent_map_eq_one {A B E : Type*} [CommRing A] [Co
       (by rw [map_sub, he1, hf0, sub_zero])
     simpa using this
   · exact Or.inr (key f hf hef hf1)
+
+/-- **Decomposition of `1` into primitive idempotents.** If the commutative ring `A` embeds in a
+commutative Artinian ring, then `1 ∈ A` is a sum of finitely many orthogonal primitive
+idempotents. The ring `A` need not be Artinian: it may be a finite torsion-free algebra over a
+domain `R`, embedded in its extension of scalars to the fraction field of `R`. -/
+theorem exists_completeOrthogonalIdempotents_isPrimitiveIdempotent_of_injective {A C : Type*}
+    [CommRing A] [CommRing C] [IsArtinianRing C] {ι : A →+* C} (hι : Function.Injective ι) :
+    ∃ (n : ℕ) (e : Fin n → A), CompleteOrthogonalIdempotents e ∧
+      ∀ i, IsPrimitiveIdempotent (e i) := by
+  classical
+  have := Fintype.ofFinite (MaximalSpectrum C)
+  -- For each of the finitely many maximal ideals `m` of `C`, some primitive idempotent of `A` is
+  -- `1` modulo `m`.
+  choose e he h1 using fun m : MaximalSpectrum C ↦ exists_isPrimitiveIdempotent_map_eq_one hι
+    ((Ideal.Quotient.mk m.asIdeal).comp ι) fun a ha ↦ IsIdempotentElem.iff_eq_zero_or_one.1
+      (ha.map _)
+  let s : Finset A := Finset.univ.image e
+  have hs (x : s) : IsPrimitiveIdempotent (x : A) := by
+    obtain ⟨m, -, hm⟩ := Finset.mem_image.1 x.property
+    exact hm ▸ he m
+  have horth : OrthogonalIdempotents ((↑) : s → A) :=
+    ⟨fun x ↦ (hs x).isIdempotentElem, fun x y hxy ↦
+      (hs x).mul_eq_zero_of_ne (hs y) (Commute.all _ _) (Subtype.coe_injective.ne hxy)⟩
+  -- Their sum is an idempotent outside every maximal ideal of `C`, so it is `1`.
+  have hunit : IsUnit (ι (∑ x : s, (x : A))) := by
+    by_contra h
+    obtain ⟨m, hm, hmem⟩ := exists_max_ideal_of_mem_nonunits h
+    have hsum : e ⟨m, hm⟩ * ∑ x : s, (x : A) = e ⟨m, hm⟩ :=
+      horth.mul_sum_of_mem (i := ⟨e ⟨m, hm⟩, Finset.mem_image_of_mem e (Finset.mem_univ _)⟩)
+        (Finset.mem_univ _)
+    have hq := congrArg ((Ideal.Quotient.mk m).comp ι) hsum
+    rw [map_mul, h1 ⟨m, hm⟩, one_mul, RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem.2 hmem]
+      at hq
+    exact zero_ne_one hq
+  have hcomplete : ∑ x : s, (x : A) = 1 := hι <| by
+    rw [map_one]
+    exact (IsIdempotentElem.iff_eq_one_of_isUnit hunit).1
+      ((horth.isIdempotentElem_sum (s := Finset.univ)).map ι)
+  exact ⟨_, _, (CompleteOrthogonalIdempotents.equiv s.equivFin.symm).2 ⟨horth, hcomplete⟩,
+    fun i ↦ hs _⟩
 
 end TauCeti
