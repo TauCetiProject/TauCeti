@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Convergence estimates for Bochner integrals
@@ -67,6 +68,12 @@ The conversion is `MeasureTheory.ofReal_integral_norm_eq_lintegral_eNorm`, whose
 * `tendsto_integral_of_tendsto_measureReal_univ_of_tendstoUniformlyOn`: the same for functions
   converging uniformly on a compact set `K` to a function continuous on `K`, against measures
   carried by `K`.
+
+## Integrals against varying probability measures
+
+* `tendsto_integral_of_tendsto_measureReal_lt`: for nonnegative integrable functions `f i` with
+  integral at most `c` against probability measures `P i`, on spaces which may vary with `i`, the
+  integrals tend to `c` as soon as `P i {f i < c - ε}` tends to zero for every `ε > 0`.
 
 ## Bounded convergence on a set of finite measure
 
@@ -199,6 +206,31 @@ theorem tendsto_integral_of_tendsto_measureReal_univ_of_tendstoUniformlyOn {E G 
   have h1 := hi w hw
   rw [dist_comm, dist_eq_norm] at h1
   linarith [norm_le_norm_add_norm_sub' (f i w) (g w), hCg w hw]
+
+/-- For each `i`, let `P i` be a probability measure on a space `Ω i` which may vary with `i`, and
+let `f i` be a real function on `Ω i` which, eventually along `l`, is almost everywhere nonnegative
+and integrable with integral at most `c`. If `f i` is asymptotically at least `c` in probability,
+that is, if the `P i`-mass of `{ω | f i ω < c - ε}` tends to `0` for every `ε > 0`, then the
+integrals of the `f i` tend to `c`. -/
+theorem tendsto_integral_of_tendsto_measureReal_lt {ι : Type*} {l : Filter ι} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)]
+    {f : ∀ i, Ω i → ℝ} {c : ℝ} (hf_nonneg : ∀ᶠ i in l, 0 ≤ᵐ[P i] f i)
+    (hf_int : ∀ᶠ i in l, Integrable (f i) (P i)) (hf_le : ∀ᶠ i in l, ∫ ω, f i ω ∂P i ≤ c)
+    (h : ∀ ε : ℝ, 0 < ε → Tendsto (fun i ↦ (P i).real {ω | f i ω < c - ε}) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ ω, f i ω ∂P i) l (𝓝 c) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ hf_le.mono fun i hi ↦ hi.trans_lt ha⟩
+  rcases lt_or_ge a 0 with ha0 | ha0
+  · filter_upwards [hf_nonneg] with i hi using ha0.trans_le (integral_nonneg_of_ae hi)
+  -- Markov's inequality at a level `b` strictly between `a` and `c` bounds the integral below by
+  -- `b * (1 - P i {f i < b})`, which tends to `b`.
+  obtain ⟨b, hab, hbc⟩ := exists_between ha
+  have hlim : Tendsto (fun i ↦ b * (1 - (P i).real {ω | f i ω < b})) l (𝓝 b) := by
+    simpa using ((h (c - b) (sub_pos.2 hbc)).const_sub 1).const_mul b
+  filter_upwards [hf_nonneg, hf_int, hlim.eventually_const_lt hab] with i hnonneg hint hi
+  have hcompl := Measure.one_sub_measureReal_compl_le (P i) {ω | b ≤ f i ω}
+  simp only [Set.compl_ofPred, not_le] at hcompl
+  exact hi.trans_le ((mul_le_mul_of_nonneg_left (by linarith) (ha0.trans hab.le)).trans
+    (mul_meas_ge_le_integral_of_nonneg hnonneg hint b))
 
 /-- If `a i → b` in `L¹(s)`, then the integrals `∫ x, c x • a i x ∂μ` converge to
 `∫ x, c x • b x ∂μ` for an almost everywhere bounded scalar multiplier `c` vanishing

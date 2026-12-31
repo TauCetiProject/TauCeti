@@ -7,6 +7,9 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.SMulVAddDistrib
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.MonoidAction
+public import TauCeti.CategoryTheory.Sites.GroupoidObject.Restriction
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Basic
 
 /-!
 # The action groupoid of an additive group object
@@ -26,6 +29,26 @@ on the action groupoid by `c • (e, x) = (c • e, c • x)`.
 The basic example is a vector bundle `E` acting on a cone `X` over a scheme, with `R` the affine
 line; the quotient stack of the action groupoid is then the cone stack `[X/E]`.
 
+The morphism of action groupoids given by `(τ, f)` is a restriction, which makes the induced
+morphism of quotient stacks fully faithful, exactly when every point `g` of `E'` moving `f x` to
+`f x'` is `τ e` for a unique point `e` of `E` moving `x` to `x'`; equivalently, when the square
+```
+E ⊗ X ---τ ⊗ₘ f---> E' ⊗ X'
+  |                    |
+  v                    v
+X ⊗ X ---f ⊗ₘ f---> X' ⊗ X'
+```
+with vertical maps `(e, x) ↦ (x, e +ᵥ x)` is cartesian. It is moreover a local equivalence, which,
+when `[X/E]` is a stack, makes the induced morphism of quotient stacks an equivalence on fibres,
+exactly when the action morphism `E' ⊗ X ⟶ X'`, `(g, x) ↦ g +ᵥ f x`, generates a covering sieve.
+This is a form of the equivalence criterion of Behrend and Fantechi for presentations
+`[C/E] ⟶ [D/F]` of cone stacks (Proposition 1.7), with two changes: the cartesian condition is asked
+of the whole square, and their condition that the action morphism `F × C ⟶ D` is surjective is
+replaced by the condition that it generates a covering sieve. For actions by translation along
+homomorphisms `d : E ⟶ A` and `d' : E' ⟶ A'`, as for the presentation `[E₁/E₀]` of a two-term
+complex of vector bundles, the whole square is cartesian if and only if the square of `d` over `d'`
+is, which is the cartesian condition of Proposition 1.7.
+
 ## Main declarations
 
 * `TauCeti.CategoryTheory.AddModObj.actionGroupoid E X`: the action groupoid.
@@ -33,6 +56,15 @@ line; the quotient stack of the action groupoid is then the cone stack `[X/E]`.
   given by an equivariant pair.
 * `TauCeti.CategoryTheory.AddModObj.actionGroupoid.monoidAction E X R hE`: the action of the
   points of `R` on the action groupoid.
+* `TauCeti.CategoryTheory.AddModObj.actionGroupoid.isRestriction_hom_iff`,
+  `TauCeti.CategoryTheory.AddModObj.actionGroupoid.isRestriction_hom_iff_isPullback`,
+  `TauCeti.CategoryTheory.AddModObj.actionGroupoid.isLocalEquivalence_hom_iff`: the criteria.
+* `TauCeti.CategoryTheory.AddModObj.actionGroupoid.isRestriction_hom_iff_isPullback_of_vadd_eq_add`:
+  the cartesian condition for translation actions.
+
+## References
+
+* K. Behrend and B. Fantechi, *The intrinsic normal cone*, Invent. Math. 128 (1997), §1.
 -/
 
 public section
@@ -170,6 +202,120 @@ def monoidAction
     simp only [lift_fst, lift_snd, hE]
 
 end Action
+
+section Equivalence
+
+variable (τ : E ⟶ E') [IsAddMonHom τ] (f : X ⟶ X') (h : δ[E,X] ≫ f = (τ ⊗ₘ f) ≫ δ[E',X'])
+
+/-- `GroupoidObject.Hom.isRestriction_iff` for `hom τ f h`: the sections of the presheaves of the
+action groupoids are morphisms, and the source, target and arrow maps are composition with `snd`,
+`δ` and `τ ⊗ₘ f`. -/
+private lemma isRestriction_hom_iff_existsUnique :
+    (hom τ f h).IsRestriction ↔ ∀ ⦃T : C⦄ (x x' : T ⟶ X) (r' : T ⟶ E' ⊗ X'),
+      r' ≫ snd E' X' = x ≫ f → r' ≫ δ[E',X'] = x' ≫ f →
+        ∃! r : T ⟶ E ⊗ X, r ≫ (τ ⊗ₘ f) = r' ∧ r ≫ snd E X = x ∧ r ≫ δ[E,X] = x' := by
+  rw [GroupoidObject.Hom.isRestriction_iff]
+  exact ⟨fun H T ↦ H (U := op T), fun H U ↦ H (T := unop U)⟩
+
+/-- The morphism of action groupoids given by `(τ, f)` exhibits the action groupoid of `E` on `X` as
+a restriction if and only if every point `g` of `E'` which moves `f x` to `f x'` is `τ e` for a
+unique point `e` of `E` which moves `x` to `x'`. -/
+theorem isRestriction_hom_iff :
+    (hom τ f h).IsRestriction ↔ ∀ ⦃T : C⦄ (x x' : T ⟶ X) (g : T ⟶ E'),
+      g +ᵥ x ≫ f = x' ≫ f → ∃! e : T ⟶ E, e ≫ τ = g ∧ e +ᵥ x = x' := by
+  rw [isRestriction_hom_iff_existsUnique]
+  refine forall_congr' fun T ↦ forall₂_congr fun x x' ↦ ⟨fun H g hg ↦ ?_, fun H r' hs ht ↦ ?_⟩
+  · refine existsUnique_congr (fun e ↦ ?_) |>.1 <| (existsUnique_comp_snd_eq_and_iff x _).1 <|
+      (existsUnique_congr fun _ ↦ and_left_comm).1 <| H (lift g (x ≫ f)) (lift_snd _ _)
+        (by rw [comp_vadd_eq_fst_vadd_snd, lift_fst, lift_snd, hg])
+    simp [CartesianMonoidalCategory.hom_ext_iff, comp_vadd_eq_fst_vadd_snd (lift e x)]
+  · refine (existsUnique_congr fun _ ↦ and_left_comm).1 <|
+      (existsUnique_comp_snd_eq_and_iff x _).2 <| existsUnique_congr (fun e ↦ ?_) |>.1 <|
+        H (r' ≫ fst E' X') (by rw [← hs, ← comp_vadd_eq_fst_vadd_snd, ht])
+    simp [CartesianMonoidalCategory.hom_ext_iff, comp_vadd_eq_fst_vadd_snd (lift e x), hs]
+
+/-- **The equivalence criterion, cartesian part.** The morphism of action groupoids given by
+`(τ, f)` exhibits the action groupoid of `E` on `X` as a restriction if and only if the square of
+`τ ⊗ₘ f : E ⊗ X ⟶ E' ⊗ X'` over `f ⊗ₘ f : X ⊗ X ⟶ X' ⊗ X'`, along `(e, x) ↦ (x, e +ᵥ x)`, is
+cartesian. -/
+theorem isRestriction_hom_iff_isPullback :
+    (hom τ f h).IsRestriction ↔
+      IsPullback (τ ⊗ₘ f) (lift (snd E X) δ[E,X]) (lift (snd E' X') δ[E',X']) (f ⊗ₘ f) := by
+  have w : (τ ⊗ₘ f) ≫ lift (snd E' X') δ[E',X'] = lift (snd E X) δ[E,X] ≫ (f ⊗ₘ f) := by
+    ext <;> simp [h]
+  -- a point `q` of `X ⊗ X` is the pair of points `q ≫ fst X X` and `q ≫ snd X X` of `X`
+  rw [IsPullback.iff_existsUnique w, isRestriction_hom_iff_existsUnique]
+  refine ⟨fun H T r' q hq ↦ ?_, fun H T x x' r' hs ht ↦ ?_⟩
+  · refine existsUnique_congr (fun r ↦ ?_) |>.1 <| H (q ≫ fst X X) (q ≫ snd X X) r'
+      (by simpa using hq =≫ fst X' X') (by simpa using hq =≫ snd X' X')
+    simp [CartesianMonoidalCategory.hom_ext_iff (Y := X)]
+  · refine existsUnique_congr (fun r ↦ ?_) |>.2 <| H r' (lift x x') (by ext <;> simp [hs, ht])
+    simp [CartesianMonoidalCategory.hom_ext_iff (Y := X)]
+
+/-- **The equivalence criterion for presentations by additive actions.** For a topology `J`, the
+morphism of action groupoids given by `(τ, f)` is a local equivalence if and only if the square of
+`τ ⊗ₘ f` over `f ⊗ₘ f` is cartesian (`isRestriction_hom_iff_isPullback`) and the action morphism
+`E' ⊗ X ⟶ X'`, `(g, x) ↦ g +ᵥ f x`, generates a covering sieve of `X'`. -/
+theorem isLocalEquivalence_hom_iff (J : GrothendieckTopology C) :
+    (hom τ f h).IsLocalEquivalence J ↔
+      IsPullback (τ ⊗ₘ f) (lift (snd E X) δ[E,X]) (lift (snd E' X') δ[E',X']) (f ⊗ₘ f) ∧
+        Sieve.generate (Presieve.singleton (E' ◁ f ≫ δ[E',X'])) ∈ J X' := by
+  rw [← isRestriction_hom_iff_isPullback τ f h]
+  -- As in `isRestriction_hom_iff`, sections of the presheaves of the action groupoids are
+  -- morphisms, and restriction is precomposition.
+  refine ⟨fun hF ↦ ⟨hF.isRestriction, ?_⟩, fun ⟨hF, hJ⟩ ↦ ⟨hF, fun {U} (y : U ⟶ X') ↦
+    ⟨_, J.pullback_stable y hJ, fun V φ ⟨Z, k, p, hp, hk⟩ ↦ ?_⟩⟩⟩
+  · obtain ⟨S, hS, hy⟩ := hF.exists_covering (U := X') (𝟙 X')
+    refine J.superset_covering (fun V φ hφ ↦ ?_) hS
+    obtain ⟨x, (r : V ⟶ E' ⊗ X'), (hs : r ≫ snd E' X' = x ≫ f),
+      (ht : r ≫ δ[E',X'] = φ ≫ 𝟙 X')⟩ := hy φ hφ
+    refine ⟨_, lift (r ≫ fst E' X') x, _, Presieve.singleton.mk, ?_⟩
+    rw [lift_whiskerLeft_assoc, ← hs, lift_comp_fst_snd, ht, Category.comp_id]
+  · cases hp
+    exact ⟨k ≫ snd E' X, k ≫ (E' ◁ f), (by simp : (k ≫ (E' ◁ f)) ≫ snd E' X' = (k ≫ snd E' X) ≫ f),
+      (by simpa using hk : (k ≫ (E' ◁ f)) ≫ δ[E',X'] = φ ≫ y)⟩
+
+end Equivalence
+
+section Translation
+
+variable {A A' : C} [AddGrpObj A] [AddMonObj A'] [AddModObj E A] [AddModObj E' A']
+  {d : E ⟶ A} {d' : E' ⟶ A'}
+
+/-- **The equivalence criterion for translation actions.** Let `E` act on `A` and `E'` on `A'` by
+translation along homomorphisms `d : E ⟶ A` and `d' : E' ⟶ A'`, and let `ψ : A ⟶ A'` be a
+homomorphism equivariant along `τ`, so that `d ≫ ψ = τ ≫ d'`. Then the morphism of action groupoids
+given by `(τ, ψ)` is a restriction (equivalently, by `isRestriction_hom_iff_isPullback`, the square
+of arrows of the action groupoids is cartesian) if and only if the square of `d` over `d'` is
+cartesian. -/
+theorem isRestriction_hom_iff_isPullback_of_vadd_eq_add
+    (hd : ∀ ⦃T : C⦄ (e : T ⟶ E) (a : T ⟶ A), e +ᵥ a = e ≫ d + a)
+    (hd' : ∀ ⦃T : C⦄ (e : T ⟶ E') (a : T ⟶ A'), e +ᵥ a = e ≫ d' + a)
+    (τ : E ⟶ E') [IsAddMonHom τ] (ψ : A ⟶ A') [IsAddMonHom ψ]
+    (h : δ[E,A] ≫ ψ = (τ ⊗ₘ ψ) ≫ δ[E',A']) :
+    (hom τ ψ h).IsRestriction ↔ IsPullback d τ ψ d' := by
+  -- the square of `d` over `d'` commutes: evaluate `h` at the point `(𝟙 E, 0)` of `E ⊗ A`
+  have hψ : d ≫ ψ = τ ≫ d' := by
+    have h₀ := lift (𝟙 E) (0 : E ⟶ A) ≫= h
+    simp only [← Category.assoc, comp_vadd_eq_fst_vadd_snd] at h₀
+    simpa [hd, hd', AddMonObj.comp_add] using h₀
+  rw [isRestriction_hom_iff, IsPullback.iff_existsUnique hψ]
+  refine ⟨fun H T a g hg ↦ ?_, fun H T x x' g hg ↦ ?_⟩
+  · obtain ⟨e, ⟨he, ha⟩, hu⟩ := H 0 a g (by rw [hd', AddMonObj.zero_comp, add_zero, hg])
+    rw [hd, add_zero] at ha
+    exact ⟨e, ⟨ha, he⟩, fun e' ⟨ha', he'⟩ ↦ hu e' ⟨he', by rw [hd, add_zero, ha']⟩⟩
+  · rw [hd'] at hg
+    -- the point `x' - x` of `A`, which `g` moves to `0` after `ψ`; `x ≫ ψ` is cancelled by
+    -- `-x ≫ ψ`, so no negation on `A'` is needed
+    have hψx : (x' + -x) ≫ ψ = g ≫ d' := by
+      rw [AddMonObj.add_comp, ← hg, add_assoc, ← AddMonObj.add_comp, add_neg_cancel,
+        AddMonObj.zero_comp, add_zero]
+    obtain ⟨e, ⟨he, hg'⟩, hu⟩ := H (x' + -x) g hψx
+    refine ⟨e, ⟨hg', by rw [hd, he, neg_add_cancel_right]⟩, fun e' ⟨hg'', hx⟩ ↦ hu e' ⟨?_, hg''⟩⟩
+    rw [hd] at hx
+    rw [← hx, add_neg_cancel_right]
+
+end Translation
 
 end actionGroupoid
 

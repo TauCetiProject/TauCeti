@@ -25,8 +25,9 @@ bounded derivative keeps the degree `m + 1`
 `n` multiply to one of degree `m + n` (`TauCeti.norm_mul_le_mul_one_add_norm_pow_add`), a
 displacement `y - a` has a bound of degree `1` (`TauCeti.norm_sub_le_one_add_norm_mul`), and
 polynomial weights pull back along continuous linear maps
-(`ContinuousLinearMap.one_add_norm_apply_pow_le`). Together these bound the derivative of a product
-`x ↦ f (π x) * g (ρ x)` (`Differentiable.exists_norm_fderiv_mul_comp_le`).
+(`ContinuousLinearMap.one_add_norm_apply_pow_le`), as do polynomial bounds along affine maps
+`x ↦ a + c • x` (`TauCeti.norm_comp_add_smul_le_mul_one_add_norm_pow`). Together these bound the
+derivative of a product `x ↦ f (π x) * g (ρ x)` (`Differentiable.exists_norm_fderiv_mul_comp_le`).
 
 ## Main results
 
@@ -40,6 +41,8 @@ polynomial weights pull back along continuous linear maps
 * `TauCeti.norm_mul_le_mul_one_add_norm_pow_add`: the product of functions with polynomial bounds
   of degrees `m` and `n` has a polynomial bound of degree `m + n`.
 * `TauCeti.norm_sub_le_one_add_norm_mul`: `‖y - a‖ ≤ (1 + ‖a‖) (1 + ‖y‖) ^ 1`.
+* `TauCeti.norm_comp_add_smul_le_mul_one_add_norm_pow`: a polynomial bound of degree `m` on `h`
+  gives one of degree `m` on `x ↦ h (a + c • x)`.
 * `ContinuousLinearMap.one_add_norm_apply_pow_le`: `(1 + ‖T x‖) ^ N ≤ (1 + ‖T‖) ^ N (1 + ‖x‖) ^ N`.
 * `Differentiable.exists_norm_fderiv_mul_comp_le`: if the derivatives of `f` and `g` have polynomial
   growth, so does the derivative of `x ↦ f (π x) * g (ρ x)` for continuous linear maps `π`, `ρ`.
@@ -126,6 +129,18 @@ theorem norm_sub_le_one_add_norm_mul {E : Type*} [SeminormedAddGroup E] (a y : E
     ‖y - a‖ ≤ (1 + ‖a‖) * (1 + ‖y‖) ^ 1 := by
   rw [pow_one]
   exact (norm_sub_le _ _).trans (by nlinarith [norm_nonneg y, norm_nonneg a])
+
+/-- **Polynomial growth along an affine map.** If `‖h x‖ ≤ C (1 + ‖x‖) ^ m` for every `x`, then
+`‖h (a + c • x)‖ ≤ C (1 + ‖a‖ + ‖c‖) ^ m (1 + ‖x‖) ^ m`. -/
+theorem norm_comp_add_smul_le_mul_one_add_norm_pow {R E F : Type*} [SeminormedAddGroup R]
+    [SeminormedAddGroup E] [SMulZeroClass R E] [IsBoundedSMul R E] [SeminormedAddGroup F]
+    {h : E → F} {C : ℝ} {m : ℕ} (hC : ∀ x, ‖h x‖ ≤ C * (1 + ‖x‖) ^ m) (a : E) (c : R) (x : E) :
+    ‖h (a + c • x)‖ ≤ C * (1 + ‖a‖ + ‖c‖) ^ m * (1 + ‖x‖) ^ m := by
+  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
+  refine (hC _).trans ?_
+  rw [mul_assoc, ← mul_pow]
+  gcongr
+  nlinarith [norm_add_le a (c • x), norm_smul_le c x, norm_nonneg a, norm_nonneg c, norm_nonneg x]
 
 end TauCeti
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Polynomial.Degree.Operations
 public import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 public import Mathlib.Algebra.Polynomial.Eval.Defs
@@ -286,6 +287,15 @@ theorem _root_.Polynomial.natDegree_X_mul_mul_le [NoZeroDivisors R] (A B : R[X])
     omega
   · rw [natDegree_add_eq_left_of_natDegree_lt (by omega)]
     omega
+
+/-- Nonnegative leading coefficients cannot cancel in a sum of polynomials. -/
+theorem _root_.Polynomial.degree_add_eq_of_leadingCoeff_nonneg [PartialOrder R]
+    [IsOrderedAddMonoid R] {p q : R[X]} (hp : 0 ≤ p.leadingCoeff) (hq : 0 ≤ q.leadingCoeff) :
+    (p + q).degree = max p.degree q.degree := by
+  by_cases h : p.leadingCoeff + q.leadingCoeff = 0
+  · obtain ⟨hp', hq'⟩ := (add_eq_zero_iff_of_nonneg_left hp hq).mp h
+    simp [leadingCoeff_eq_zero.mp hp', leadingCoeff_eq_zero.mp hq']
+  exact degree_add_eq_of_leadingCoeff_add_ne_zero h
 
 /-- Over a formally real semiring, the degree of a sum of two squares of polynomials is twice the
 larger of their degrees. -/

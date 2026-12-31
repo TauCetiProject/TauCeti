@@ -31,6 +31,8 @@ the spin-one-half value of Edmonds's operator `exp(iαJ_z) exp(iβJ_y) exp(iγJ_
 
 * `TauCeti.SU2.coe_euler`: the four entries of `euler α β γ`.
 * `TauCeti.SU2.eulerMiddleX_eq_euler`: the `J_x` factor in Edmonds's Euler angles.
+* `TauCeti.SU2.eulerMiddle_neg_eq_euler`: conjugation by `diag(i, -i)` reverses the middle
+  Euler factor, `eulerMiddle (-β) = euler π β (-π)`.
 * `TauCeti.SU2.coe_eulerX`: the four entries of `eulerX φ θ ψ`.
 * `TauCeti.SU2.eulerX_eq_euler`, `TauCeti.SU2.euler_eq_eulerX`: the conversion between the two
   conventions.
@@ -44,6 +46,8 @@ the spin-one-half value of Edmonds's operator `exp(iαJ_z) exp(iβJ_y) exp(iγJ_
 * `TauCeti.SU2.trace_euler`: the trace `2 cos(β/2) cos((α + γ)/2)` of `euler α β γ`.
 * `TauCeti.SU2.eulerMiddle_add`, `TauCeti.SU2.eulerMiddle_neg`, `TauCeti.SU2.euler_inv`: the
   middle factors form a one-parameter subgroup, and `(euler α β γ)⁻¹ = euler (-γ) (-β) (-α)`.
+* `TauCeti.SU2.torusExp_mul_euler`, `TauCeti.SU2.euler_mul_torusExp`: the torus acts on the
+  outer Euler angles by translation.
 * `TauCeti.SU2.exists_euler_eq`: every element of `SU(2)` is `euler α β γ` with `0 ≤ α < 2π`,
   `0 ≤ β ≤ π`, `-2π ≤ γ < 2π`.
 * `TauCeti.SU2.bijOn_euler`: on `eulerBox` the Euler map is a bijection onto the elements whose
@@ -132,6 +136,20 @@ theorem euler_zero_middle (α γ : ℝ) : euler α 0 γ = torusExp ((α + γ) / 
 @[simp]
 theorem euler_zero_outer (β : ℝ) : euler 0 β 0 = eulerMiddle β := by
   rw [euler_def, zero_div, torusExp_zero, one_mul, mul_one]
+
+/-- Multiplying an Euler element on the left by the torus element `torusExp θ` adds `2θ` to its
+first angle. -/
+theorem torusExp_mul_euler (θ α β γ : ℝ) : torusExp θ * euler α β γ = euler (2 * θ + α) β γ := by
+  rw [euler_def, euler_def, ← mul_assoc, ← mul_assoc, ← torusExp_add]
+  congr 3
+  ring
+
+/-- Multiplying an Euler element on the right by the torus element `torusExp θ` adds `2θ` to its
+third angle. -/
+theorem euler_mul_torusExp (α β γ θ : ℝ) : euler α β γ * torusExp θ = euler α β (γ + 2 * θ) := by
+  rw [euler_def, euler_def, mul_assoc _ (torusExp _), ← torusExp_add]
+  congr 2
+  ring
 
 /-- **The inverse of an Euler element**: `(euler α β γ)⁻¹ = euler (-γ) (-β) (-α)`. -/
 theorem euler_inv (α β γ : ℝ) : (euler α β γ)⁻¹ = euler (-γ) (-β) (-α) := by
@@ -319,6 +337,21 @@ theorem eulerMiddleX_eq_euler (θ : ℝ) : eulerMiddleX θ = euler (π / 2) θ (
   · rw [coe_eulerMiddleX, coe_euler]
     simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
     rw [h₁, exp_pi_div_two_mul_I, mul_comm]
+
+/-- Conjugation by the torus element `torusExp (π / 2) = diag(i, -i)` reverses the angle of the
+middle Euler factor: in Euler angles, `eulerMiddle (-β) = euler π β (-π)`. -/
+theorem eulerMiddle_neg_eq_euler (β : ℝ) : eulerMiddle (-β) = euler π β (-π) := by
+  have h₀ : I * (((π : ℝ) + ((-π : ℝ) : ℂ)) / 2) = 0 := by
+    push_cast
+    ring
+  have h₁ : I * (((π : ℝ) - ((-π : ℝ) : ℂ)) / 2) = π * I := by
+    push_cast
+    ring
+  refine eq_of_topRow_eq ?_ ?_
+  · rw [coe_eulerMiddle, coe_euler, h₀]
+    simp [neg_div]
+  · rw [coe_eulerMiddle, coe_euler, h₁, exp_pi_mul_I]
+    simp [neg_div]
 
 /-- **The Euler element of Vilenkin and Klimyk**, `exp(iφJ_z) exp(iθJ_x) exp(iψJ_z)` at spin one
 half: the middle factor is the one-parameter subgroup `eulerMiddleX` of `J_x`, where

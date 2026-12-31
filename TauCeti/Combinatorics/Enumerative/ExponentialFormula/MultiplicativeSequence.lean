@@ -23,6 +23,10 @@ factors reversed. Moreover `F ↦ E_F` is a bijection from the multiplicative se
 series with constant coefficient `0`. Neither statement needs a hypothesis on the linear
 coefficients, so neither `F` nor `G` has to be invertible.
 
+A multiplicative sequence is invertible exactly when the linear coefficient of its exponential
+series is a unit. `TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.PartitionEGF` bundles these
+results as isomorphisms of monoids and of their groups of units.
+
 The identity, the zeta functions and the Möbius functions have the exponential series `X`,
 `exp X - 1` and `log (1 + X)`. The relation `ζ * μ = 1` therefore becomes
 `log (1 + (exp X - 1)) = X`.
@@ -37,6 +41,8 @@ The identity, the zeta functions and the Möbius functions have the exponential 
   multiplicative sequences onto the power series with constant coefficient `0`.
 * `TauCeti.PartitionIncidence.IsMultiplicative.multiplicativeEGF_mul`: `E_{F * G} = E_G(E_F)` for
   multiplicative `F` and `G`.
+* `TauCeti.PartitionIncidence.IsMultiplicative.isUnit_iff_isUnit_coeff_one_multiplicativeEGF`: a
+  multiplicative sequence `F` is invertible exactly when the linear coefficient of `E_F` is a unit.
 * `TauCeti.PartitionIncidence.multiplicativeEGF_one`,
   `TauCeti.PartitionIncidence.multiplicativeEGF_zeta`,
   `TauCeti.PartitionIncidence.multiplicativeEGF_mu`: the exponential series of the identity, of the
@@ -145,6 +151,12 @@ theorem IsMultiplicative.multiplicativeEGF_inj (hF : F.IsMultiplicative)
   refine ⟨fun h ↦ hF.ext hG fun n hn ↦ ?_, fun h ↦ h ▸ rfl⟩
   rw [← factorial_mul_coeff_multiplicativeEGF F hn, h, factorial_mul_coeff_multiplicativeEGF G hn]
 
+/-- A multiplicative sequence `F` is multiplicative with `n ↦ n! [Xⁿ] E_F`. -/
+theorem IsMultiplicative.isMultiplicativeWith_factorial_mul_coeff (hF : F.IsMultiplicative) :
+    F.IsMultiplicativeWith fun n ↦ (n ! : K) * coeff n F.multiplicativeEGF :=
+  hF.isMultiplicativeWith.isMultiplicativeWith_iff.2 fun _ hn ↦
+    (factorial_mul_coeff_multiplicativeEGF F hn).symm
+
 /-- **Theorem 5.1.11 of Stanley's EC2, first part.** Sending a sequence to its exponential series is
 a bijection from the multiplicative sequences onto the power series with constant
 coefficient `0`. -/
@@ -195,6 +207,13 @@ theorem IsMultiplicative.multiplicativeEGF_mul (hF : F.IsMultiplicative)
     rw [ite_eq_right (π.parts_nonempty univ_nonempty.ne_empty).card_ne_zero]
     exact congrArg _ <| prod_congr rfl fun B hB ↦
       (ite_eq_right (π.nonempty_of_mem_parts hB).card_ne_zero).symm
+
+/-- A multiplicative sequence is invertible under convolution exactly when the linear coefficient of
+its exponential series is a unit. -/
+theorem IsMultiplicative.isUnit_iff_isUnit_coeff_one_multiplicativeEGF
+    (hF : F.IsMultiplicative) :
+    IsUnit F ↔ IsUnit (coeff 1 F.multiplicativeEGF) := by
+  rw [hF.isMultiplicativeWith.isUnit_iff, coeff_one_multiplicativeEGF]
 
 /-- The exponential series of the sequence of Möbius functions is `log (1 + X)`. -/
 @[simp]

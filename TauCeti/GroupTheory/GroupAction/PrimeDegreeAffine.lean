@@ -8,12 +8,10 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
-import Mathlib.Algebra.Group.Action.TransferInstance
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Data.Nat.Choose.Dvd
 import TauCeti.Algebra.Polynomial.PowerSumShift
 import TauCeti.GroupTheory.GroupAction.ZModTranslation
-import TauCeti.GroupTheory.Perm.OrbitCount.FinRotate
 import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
@@ -255,27 +253,18 @@ theorem exists_affine_of_not_isMultiplyPretransitive {p : ℕ} (hp : p.Prime)
     (hcyc : σ.IsCycle) (hsupp : σ.supportFinset.card = p)
     (hG : ¬ IsMultiplyPretransitive G α 2) :
     ∃ e : α ≃ ZMod p, ∀ g ∈ G, ∃ a b : ZMod p, a ≠ 0 ∧ ∀ x, e (g x) = a * e x + b := by
-  have : Fact p.Prime := ⟨hp⟩
-  -- Number the points along the cycle.
-  obtain ⟨e, hσe⟩ : ∃ e : ZMod p ≃ α, ∀ k, σ (e k) = e (k + 1) := by
-    subst hcard
-    exact hcyc.exists_equiv_zmod hsupp
-  -- Transport the action of `G` to `𝔽_p`, where `σ` acts as the translation by `1`.
-  let _ : MulAction G (ZMod p) := e.mulAction G
-  have he : ∀ (g : G) (k : ZMod p), e (g • k) = g • e k := fun g k ↦ by
-    rw [Equiv.smul_def, Equiv.apply_symm_apply]
-  have hc : ∀ k : ZMod p, (⟨σ, hσ⟩ : G) • k = k + 1 := fun k ↦ by
-    apply e.injective
-    rw [he, Subgroup.mk_smul, Equiv.Perm.smul_def, hσe]
-  have h2 : ¬ IsMultiplyPretransitive G (ZMod p) 2 := fun h ↦ hG <|
-    (IsPretransitive.of_embedding_congr (f := (⟨e, he⟩ : ZMod p →ₑ[@id G] α))
+  subst hcard
+  have : Fact (Fintype.card α).Prime := ⟨hp⟩
+  obtain ⟨e, _, he, hc⟩ := hcyc.exists_mulAction_zmod hσ hsupp
+  have h2 : ¬ IsMultiplyPretransitive G (ZMod (Fintype.card α)) 2 := fun h ↦ hG <|
+    (IsPretransitive.of_embedding_congr (f := (⟨e, he⟩ : ZMod (Fintype.card α) →ₑ[@id G] α))
       Function.surjective_id e.bijective).1 h
   refine ⟨e.symm, fun g hg ↦ ?_⟩
   obtain ⟨a, b, hab⟩ := ZModAction.exists_eq_mul_add_of_not_isMultiplyPretransitive hc h2 ⟨g, hg⟩
   have hge : ∀ x, e.symm (g x) = (⟨g, hg⟩ : G) • e.symm x := fun x ↦ by
     rw [Equiv.symm_apply_eq, he, Equiv.apply_symm_apply, Subgroup.mk_smul, Equiv.Perm.smul_def]
   refine ⟨a, b, fun ha ↦ ?_, fun x ↦ by rw [hge, hab]⟩
-  have h01 : (⟨g, hg⟩ : G) • (0 : ZMod p) = (⟨g, hg⟩ : G) • 1 := by
+  have h01 : (⟨g, hg⟩ : G) • (0 : ZMod (Fintype.card α)) = (⟨g, hg⟩ : G) • 1 := by
     rw [hab, hab, ha, zero_mul, zero_mul]
   exact zero_ne_one ((smul_left_cancel_iff _).1 h01)
 

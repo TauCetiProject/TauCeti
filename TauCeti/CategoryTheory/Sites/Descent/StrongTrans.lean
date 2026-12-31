@@ -880,6 +880,21 @@ lemma isEquivalence_mapDescentData
   have := (η.fullyFaithfulMapDescentData f hff).faithful
   { }
 
+/-- Suppose that the components of `η : F ⟶ G` are fully faithful and the descent functor
+of `F` along `f` is essentially surjective. Every descent datum of `G` along `f` whose components
+lie in the essential images of the corresponding components of `η` is the canonical datum of
+an object in the image of `η`, up to isomorphism. -/
+lemma mem_essImage_comp_toDescentData
+    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.FullyFaithful)
+    [(F.toDescentData f).EssSurj] (D : G.DescentData f)
+    (hD : ∀ i, (η.app (.mk (op (X i)))).toFunctor.essImage (D.obj i)) :
+    ((η.app (.mk (op S))).toFunctor ⋙ G.toDescentData f).essImage D := by
+  choose M e using hD
+  let D' := η.liftDescentData f hη D (fun i ↦ (e i).some)
+  refine Functor.essImage.ofNatIso (η.toDescentDataCompMapDescentDataIso f) ?_
+  exact Functor.essImage_comp_apply_of_essSurj.mpr
+    ⟨D', ⟨η.mapDescentDataLiftDescentDataIso f hη D _⟩⟩
+
 /-- **Descent of the essential image.** Let the components of `η : F ⟶ G` be fully faithful, and
 let `F` have effective descent and `G` descent of morphisms along a family `f i : X i ⟶ S`. If the
 pullback of `z` along every `f i` is in the essential image of `η`, then so is `z`: the lift of the
@@ -892,12 +907,8 @@ lemma mem_essImage_of_toDescentData
     (hz : ∀ i, (η.app (.mk (op (X i)))).toFunctor.essImage
       ((G.map (f i).op.toLoc).toFunctor.obj z)) :
     (η.app (.mk (op S))).toFunctor.essImage z := by
-  choose M e using hz
-  let D := η.liftDescentData f hη ((G.toDescentData f).obj z) (fun i ↦ (e i).some)
-  exact ⟨(F.toDescentData f).objPreimage D, ⟨hG.preimageIso
-    ((η.toDescentDataCompMapDescentDataIso f).symm.app _ ≪≫
-      (η.mapDescentData f).mapIso ((F.toDescentData f).objObjPreimageIso D) ≪≫
-      η.mapDescentDataLiftDescentDataIso f hη _ _)⟩⟩
+  obtain ⟨M, ⟨e⟩⟩ := η.mem_essImage_comp_toDescentData f hη ((G.toDescentData f).obj z) hz
+  exact ⟨M, ⟨hG.preimageIso e⟩⟩
 
 end CategoryTheory.Pseudofunctor.StrongTrans
 

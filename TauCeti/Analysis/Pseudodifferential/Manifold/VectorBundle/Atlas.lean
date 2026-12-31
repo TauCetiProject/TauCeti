@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SmoothKernel
-import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Basic
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
@@ -48,8 +47,8 @@ The converse direction is pseudolocality
 symbols of an operator of order `m`
 (`TauCeti.exists_quantizeSchwartzValue_eq_apply_chartCutoffSection`). For the direct one, near a
 compact set `K` write `∑ₖ ρₖ = 1` for a finite smooth partition of unity with each `ρₖ` supported
-in the source of a chart `eᵢ₍ₖ₎` (`IsCompact.exists_sum_cutoffPullback_eq_one_of_mem_source`), and
-choose cutoffs `χₖ` in that chart equal to `1` near the support of `ρₖ`. Then
+in the source of a chart `eᵢ₍ₖ₎`, and choose cutoffs `χₖ` in that chart equal to `1` near the
+support of `ρₖ` (`IsCompact.exists_sum_cutoffPullback_eq_one_and_nested_cutoffs`). Then
 
 `(∑ₖ ρₖ) P = ∑ₖ ρₖ P χₖ + ∑ₖ ρₖ P (1 - χₖ)`.
 
@@ -133,29 +132,12 @@ private theorem smul_comp_smul_mem_sectionSmoothing_of_hasCompactSupport
     {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f)
     (hfg : Disjoint (tsupport f) (tsupport g)) :
     f • (P ∘ₗ (g • LinearMap.id)) ∈ sectionSmoothingPseudodifferentialOperators := by
-  -- On `tsupport f`, the outputs of `P` only depend on the inputs near a compact set `K'`.
-  obtain ⟨K', hK', -, hPK'⟩ := isSectionProperlySupported_iff.1 hP _ hf.isCompact
-  obtain ⟨θ, hθc, hθ⟩ := hK'.exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
-  set g' := ContMDiffMap.ofReal θ * g
-  have hθc' : HasCompactSupport (ContMDiffMap.ofReal θ : M → ℂ) := by
-    rw [HasCompactSupport, ContMDiffMap.tsupport_ofReal]
-    exact hθc
-  have hg'c : HasCompactSupport g' := by
-    rw [HasCompactSupport, ContMDiffMap.coe_mul]
-    exact hθc'.mul_right
-  have hg' : tsupport g' ⊆ tsupport g := by
-    rw [ContMDiffMap.coe_mul]
-    exact tsupport_mul_subset_right
-  convert hoff f g' hf hg'c (hfg.mono_right hg') using 1
-  ext s x
-  rw [smul_comp_comp_smul_apply, smul_comp_comp_smul_apply]
-  by_cases hx : x ∈ tsupport f
-  · -- `g s - g' s = (1 - θ) g s` vanishes near `K'`, so `P` sends it to `0` on `tsupport f`.
-    have h0 := hPK' (g • s - g' • s) (hθ.mono fun y hy ↦ by
-      simp [g', ContMDiffMap.ofReal_apply, hy]) x hx
-    rw [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply, sub_eq_zero] at h0
-    rw [h0]
-  · rw [image_eq_zero_of_notMem_tsupport hx, zero_smul, zero_smul]
+  -- On the support of `f`, the operator only sees a compactly supported part `θ s` of its input.
+  obtain ⟨θ, hθc, hθ⟩ := hP.exists_hasCompactSupport_smul_comp_comp_smul_eq hf
+  convert hoff f (θ * g) hf (by simpa using hθc.mul_right)
+    (hfg.mono_right (by rw [ContMDiffMap.coe_mul]; exact tsupport_mul_subset_right)) using 1
+  refine LinearMap.ext fun s ↦ ?_
+  simpa [mul_smul] using (LinearMap.congr_fun hθ (g • s)).symm
 
 /-- **Pseudodifferential operators between bundles from one atlas.** Let `eᵢ` be charts of the
 maximal atlas whose sources cover `M`, the source of each `eᵢ` lying in the base sets of
@@ -187,20 +169,12 @@ theorem mem_sectionClassicalPseudodifferentialOperators_of_atlas
   refine mem_sectionClassicalPseudodifferentialOperators_of_forall_smul_mem hP
     fun K hK ↦ ?_
   -- Finitely many cutoffs `rₖ` in the targets of charts `e_{jₖ}` whose pullbacks `ρₖ` add up to
-  -- `1` on `K`.
-  choose c hc using hcover
-  obtain ⟨N, p, r, -, hr⟩ := hK.exists_sum_cutoffPullback_eq_one_of_mem_source (fun x ↦ e (c x))
-    (fun x ↦ he (c x)) (fun x _ ↦ hc x) (U := fun _ ↦ univ) fun _ _ ↦ univ_mem
-  set j := fun k ↦ c (p k)
-  -- Cutoffs `χₖ` equal to `1` near the supports of the `rₖ`, and `χ'ₖ` near those of the `χₖ`.
-  choose χ hχ _ using fun k ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (Ω := ⟨(e (j k)).target, (e (j k)).open_target⟩) (r k).hasCompactSupport.isCompact
-    (r k).tsupport_subset
-  choose χ' hχ' _ using fun k ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (Ω := ⟨(e (j k)).target, (e (j k)).open_target⟩) (χ k).hasCompactSupport.isCompact
-    (χ k).tsupport_subset
+  -- `1` on `K`, cutoffs `χₖ` equal to `1` near the supports of the `rₖ`, and `χ'ₖ` near those of
+  -- the `χₖ`.
+  obtain ⟨N, j, r, χ, χ', hr, hχ, hχ'⟩ :=
+    hK.exists_sum_cutoffPullback_eq_one_and_nested_cutoffs he fun x _ ↦ hcover x
   refine ⟨∑ k, (e (j k)).complexCutoffPullback (he (j k)) (r k) 1, fun x hx ↦ ?_, ?_⟩
-  · simp [OpenPartialHomeomorph.complexCutoffPullback_one_apply, ← Complex.ofReal_sum, j,
+  · simp [OpenPartialHomeomorph.complexCutoffPullback_one_apply, ← Complex.ofReal_sum,
       hr x hx]
   -- `(∑ₖ ρₖ) P = ∑ₖ (ρₖ P χₖ + ρₖ P (1 - χₖ))`.
   have hsum : (∑ k, (e (j k)).complexCutoffPullback (he (j k)) (r k) 1) • P =

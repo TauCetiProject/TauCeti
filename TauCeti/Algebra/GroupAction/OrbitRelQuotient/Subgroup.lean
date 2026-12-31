@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
+import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
 /-!
@@ -35,6 +36,13 @@ on `X ⧸ N`, as the orbits of the image of `H` in `G ⧸ N`.
   action of `K ⧸ H` on the space of `H`-orbits by translating representatives
   (`TauCeti.MulAction.orbitRelQuotientSubgroupOf_smul_mk`). The identification with the orbit space
   of `H.subgroupOf K` is equivariant (`TauCeti.MulAction.orbitRelQuotientSubgroupOfEquiv_smul`).
+* `TauCeti.MulAction.map_of_le_eq_map_of_le_iff_mem_orbit`,
+  `TauCeti.MulAction.isCancelSMul_orbitRelQuotientSubgroupOf`: for `H ≤ K` with `H` normal in `K`,
+  the orbits of `K ⧸ H` on `X ⧸ H` are the fibres of `X ⧸ H → X ⧸ K`, and the action is free if
+  `H` contains the stabilizers in `K` of all points of `X`. So each fibre is then a torsor under
+  `K ⧸ H`.
+* `Subgroup.orbitRel_mk_mul_of_mem`: left multiplication by an element of `H` does not change the
+  class in `H \ G`.
 * `Subgroup.mk_mem_orbit_map_mk'_iff`: two `N`-orbits lie in one orbit of the image of `H` in
   `G ⧸ N` exactly when their representatives lie in one `H`-orbit.
 -/
@@ -134,11 +142,56 @@ theorem MulAction.orbitRelQuotientSubgroupOfEquiv_smul (hHK : H ≤ K) [(H.subgr
   rw [MulAction.orbitRel.Quotient.mk_smul_mk, MulAction.orbitRelQuotientSubgroupOfEquiv_mk,
     MulAction.orbitRelQuotientSubgroupOfEquiv_mk, MulAction.orbitRelQuotientSubgroupOf_smul_mk]
 
+/-- **The fibres of `X ⧸ H → X ⧸ K` are the orbits of `K ⧸ H`**, for subgroups `H ≤ K` of `G` with
+`H` normal in `K`. -/
+theorem MulAction.map_of_le_eq_map_of_le_iff_mem_orbit (hHK : H ≤ K) [(H.subgroupOf K).Normal]
+    {q q' : MulAction.orbitRel.Quotient H X} :
+    letI := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
+    Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hHK) q =
+        Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hHK) q' ↔
+      q ∈ MulAction.orbit (K ⧸ H.subgroupOf K) q' := by
+  let := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
+  let e := MulAction.orbitRelQuotientSubgroupOfEquiv (X := X) hHK
+  rw [← MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm hHK,
+    Function.comp_apply, Function.comp_apply,
+    Subgroup.map_of_le_eq_map_of_le_iff_mem_orbit]
+  let f : MulAction.orbitRel.Quotient (H.subgroupOf K) X →[K ⧸ H.subgroupOf K]
+      MulAction.orbitRel.Quotient H X :=
+    ⟨e, fun γ q ↦ MulAction.orbitRelQuotientSubgroupOfEquiv_smul hHK γ q⟩
+  -- The inverse action hom has toFun e.symm, and orbitRel is defined by orbit membership.
+  exact MulAction.orbitRel_apply_iff_of_injective
+    (f := f.inverse e.symm e.left_inv e.right_inv) e.symm.injective
+
+/-- **The action of `K ⧸ H` on the space of `H`-orbits is free if `H` contains the stabilizers in
+`K` of all points of `X`**, for subgroups `H ≤ K` of `G` with `H` normal in `K`. If `K` acts freely
+on `X`, the condition holds for every `H` (`IsCancelSMul.stabilizer_eq_bot`). -/
+theorem MulAction.isCancelSMul_orbitRelQuotientSubgroupOf (hHK : H ≤ K) [(H.subgroupOf K).Normal]
+    (hstab : ∀ x : X, MulAction.stabilizer K x ≤ H.subgroupOf K) :
+    letI := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
+    IsCancelSMul (K ⧸ H.subgroupOf K) (MulAction.orbitRel.Quotient H X) := by
+  let := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
+  refine isCancelSMul_iff_stabilizer_eq_bot.mpr fun q ↦ ?_
+  let e := MulAction.orbitRelQuotientSubgroupOfEquiv (X := X) hHK
+  obtain ⟨r, rfl⟩ := e.surjective q
+  induction r using Quotient.inductionOn with | h x => ?_
+  rw [TauCeti.MulAction.stabilizer_eq_of_injective e e.injective
+      fun γ ↦ MulAction.orbitRelQuotientSubgroupOfEquiv_smul hHK γ _,
+    Subgroup.stabilizer_quotientGroup_orbitRelQuotient_mk, Subgroup.map_eq_bot_iff,
+    QuotientGroup.ker_mk']
+  exact hstab x
+
 end TauCeti
 
 namespace Subgroup
 
 variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- For `h ∈ H`, the elements `h * g` and `g` of `G` have the same class in `H \ G`. -/
+@[to_additive (attr := simp)
+/-- For `h ∈ H`, the elements `h + g` and `g` of `G` have the same class in `H \ G`. -/]
+theorem orbitRel_mk_mul_of_mem (H : Subgroup G) {h : G} (hh : h ∈ H) (g : G) :
+    Quotient.mk (MulAction.orbitRel H G) (h * g) = Quotient.mk (MulAction.orbitRel H G) g := by
+  rw [← smul_eq_mul, ← mk_smul h hh, MulAction.orbitRel.Quotient.quotient_smul_eq]
 
 /-- **Orbits of a subgroup of the quotient group on normal-subgroup orbits.** For a normal subgroup
 `N` of `G` and a subgroup `H` containing it, the `N`-orbits of `x` and `y` lie in one orbit of the

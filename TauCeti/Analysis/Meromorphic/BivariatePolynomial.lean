@@ -162,10 +162,6 @@ theorem splits_map_mapRingHom_of_dvd {P : ℂ[X][Y]} (σ : ℂ →+* ℂ) {f₀ 
   obtain ⟨d, rfl⟩ := hm
   obtain ⟨φ₀, hφ₀⟩ := exists_algHom_mk_eq_add_pow hf₀ h₀
   obtain ⟨φ₁, hφ₁⟩ := exists_algHom_add_pow_eq_mk hf₁ h₁
-  have hφ {A B : Type} [CommRing A] [CommRing B] [Algebra ℂ A] [Algebra ℂ B] (φ : A →ₐ[ℂ] B)
-      (Q : ℂ[X][Y]) (x : A) : (Q.map (aeval x).toRingHom).map (φ : A →+* B) =
-        Q.map (aeval (φ x)).toRingHom := by
-    simpa using map_map_aeval_eq_map_aeval_map_mapRingHom (φ := .id ℂ) (φ : A →+* B) (by simp) x Q
   -- in a coordinate `T`, `f₀` is `f₀ z₀ + T ^ m₀`; as `σ` acts on formal Laurent series in `T`, it
   -- gives a splitting for `f₁ z₁ + T ^ m₀`, over these series and hence over the convergent ones
   have hsplit : ((P.map (mapRingHom σ)).map
@@ -174,12 +170,12 @@ theorem splits_map_mapRingHom_of_dvd {P : ℂ[X][Y]} (σ : ℂ →+* ℂ) {f₀ 
     refine splits_of_splits_map_laurentSeries ?_
     have h := (hP.map (φ₀ : _ →+* meromorphicGerms ℂ 0)).map
       ((HahnSeries.mapRingHom σ).comp (laurentSeries (𝕜 := ℂ) 0).toRingHom)
-    rw [hφ, hφ₀, map_map_aeval_eq_map_aeval_map_mapRingHom (φ := σ) _
+    rw [map_map_aeval_algHom, hφ₀, map_map_aeval_eq_map_aeval_map_mapRingHom (φ := σ) _
       (by ext; simp [LaurentSeries.algebraMap_apply])] at h
-    rw [AlgHom.toRingHom_eq_coe, hφ]
+    rw [AlgHom.toRingHom_eq_coe, map_map_aeval_algHom]
     simpa [LaurentSeries.algebraMap_apply, hσ] using h
   have h := hsplit.map (φ₁ : _ →+* meromorphicGerms ℂ z₁)
-  rwa [hφ, hφ₁] at h
+  rwa [map_map_aeval_algHom, hφ₁] at h
 
 /-- **Formal solutions converge.** Let `f` be meromorphic at `0` and let `P` be a polynomial in two
 variables such that `P (f, Y)` is not zero. A formal Laurent series `φ` with `P (f, φ) = 0` is the

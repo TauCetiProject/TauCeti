@@ -80,6 +80,22 @@ theorem SpectralSetsSeparated.bound
     d ≤ |a - b| :=
   (spectralSetsSeparated_iff.mp h) a ha has b hb hbt
 
+/-- The separation lower bound extends to the closures of the selected spectral sets. -/
+theorem SpectralSetsSeparated.le_norm_sub_of_mem_closure
+    {A : E →ₗ.[𝕜] E} {B : F →ₗ.[𝕜] F} {s t : Set ℝ} {d : ℝ}
+    (h : SpectralSetsSeparated A B s t d)
+    {z w : 𝕜} (hz : z ∈ _root_.closure (A.spectrum ∩ ((↑) : ℝ → 𝕜) '' s))
+    (hw : w ∈ _root_.closure (B.spectrum ∩ ((↑) : ℝ → 𝕜) '' t)) :
+    d ≤ ‖z - w‖ := by
+  have hmem : ‖z - w‖ ∈ _root_.closure (Set.Ici d) :=
+    map_mem_closure₂ (f := fun z w ↦ ‖z - w‖) ((continuous_fst.sub continuous_snd).norm)
+      hz hw fun z₀ hz₀ w₀ hw₀ ↦ by
+      obtain ⟨hzA, a, has, rfl⟩ := hz₀
+      obtain ⟨hwB, b, hbt, rfl⟩ := hw₀
+      have hab := h.bound (mem_realSpectrum_iff.2 hzA) has (mem_realSpectrum_iff.2 hwB) hbt
+      simpa only [Set.mem_Ici, ← RCLike.ofReal_sub, RCLike.norm_ofReal] using hab
+  rwa [isClosed_Ici.closure_eq] at hmem
+
 /-- Exchanging both operators and their selected spectral sets preserves
 spectral separation. -/
 theorem SpectralSetsSeparated.symm
@@ -111,5 +127,18 @@ theorem SpectralSetsSeparated.mono_sets
   apply SpectralSetsSeparated.of_forall
   intro a ha has' b hb hbt'
   exact h.bound ha (hs has') hb (ht hbt')
+
+/-- If the full real spectra of `A` and `B` are separated by a strictly positive distance and
+`A` is self-adjoint, then the full spectra of `A` and `B` are disjoint. -/
+theorem SpectralSetsSeparated.disjoint_spectrum [CompleteSpace E]
+    {A : E →ₗ.[𝕜] E} {B : F →ₗ.[𝕜] F} {δ : ℝ}
+    (hsep : SpectralSetsSeparated A B Set.univ Set.univ δ)
+    (hA : IsSelfAdjoint A) (hδ : 0 < δ) :
+    Disjoint A.spectrum B.spectrum := by
+  refine Set.disjoint_left.2 fun z hzA hzB ↦ ?_
+  obtain ⟨a, rfl⟩ := hA.spectrum_subset_range_ofReal hzA
+  have h := hsep.bound (mem_realSpectrum_iff.2 hzA) trivial (mem_realSpectrum_iff.2 hzB) trivial
+  rw [sub_self, abs_zero] at h
+  exact (not_le_of_gt hδ) h
 
 end LinearPMap

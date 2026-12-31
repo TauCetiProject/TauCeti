@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
+public import TauCeti.Analysis.Meromorphic.BivariatePolynomial
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 
 /-!
 # Polynomial relations between Laurent expansions at the cusp
 
 Laurent expansion from the algebra of functions meromorphic at the cusp preserves their
-complex polynomial relations.
+complex polynomial relations. In particular, if a polynomial `P (φ, Y)` is a product of linear
+factors `Y - g` over the functions meromorphic at the cusp, then the expansions of the `g` are roots
+of `P (φ, Y)` over the Laurent series, and `P (φ, Y)` splits over the meromorphic germs at the cusp
+(`TauCeti.UpperHalfPlane.splits_map_aeval_mk_cuspFunction`).
 
 ## Provenance
 
@@ -73,5 +77,28 @@ theorem aevalAeval_laurentQExpansion_eq_zero_of_forall {h : ℝ} {f g : ℍ → 
     exact (Polynomial.aevalAeval_algHom_apply ev a b P).symm.trans (he τ)
   exact (Polynomial.aevalAeval_algHom_apply (laurentQExpansionAlgHom h) a b P).trans
     (by rw [hab, map_zero])
+
+/-- Let `P (φ, Y)` be a product of linear factors `Y - g` over the functions on `ℍ`, where `φ` is
+meromorphic at `i∞` in the variable `exp (2 π i τ / h)`. Then the expansion of each `g` that is also
+meromorphic at `i∞` in this variable is a root of `P (φ, Y)` among the Laurent series. -/
+theorem aevalAeval_laurentQExpansion_eq_zero_of_map_aeval_eq_prod {h : ℝ} {φ f : ℍ → ℂ}
+    (hφ : MeromorphicAt (cuspFunction h φ) 0) (hf : MeromorphicAt (cuspFunction h f) 0)
+    {P : ℂ[X][Y]} {S : Finset (ℍ → ℂ)} (hfS : f ∈ S)
+    (hP : P.map (aeval φ).toRingHom = ∏ g ∈ S, (X - C g)) :
+    aevalAeval (laurentQExpansion h φ) (laurentQExpansion h f) P = 0 := by
+  refine aevalAeval_laurentQExpansion_eq_zero_of_forall hφ hf P fun τ ↦ ?_
+  rw [coe_aevalAeval_eq_evalEval, ← map_evalRingHom_eval, map_evalRingHom_eq_prod hP,
+    eval_prod, Finset.prod_eq_zero hfS (by simp)]
+
+/-- If `P (φ, Y)` is a product of linear factors `Y - g`, where `φ` and all the `g` are meromorphic
+at `i∞` in `q = exp (2 π i τ / h)`, then it splits over the meromorphic germs at `q = 0`. -/
+theorem splits_map_aeval_mk_cuspFunction {h : ℝ} {φ : ℍ → ℂ} {P : ℂ[X][Y]} {S : Finset (ℍ → ℂ)}
+    (hφ : MeromorphicAt (cuspFunction h φ) 0) (hS : ∀ g ∈ S, MeromorphicAt (cuspFunction h g) 0)
+    (hP : P.map (aeval φ).toRingHom = ∏ g ∈ S, (X - C g)) :
+    (P.map (aeval (meromorphicGerms.mk _ hφ)).toRingHom).Splits := by
+  refine meromorphicGerms.splits_map_aeval_mk_of_eventually hφ hS ?_
+  filter_upwards [self_mem_nhdsWithin] with q hq
+  simp only [cuspFunction_of_ne_zero (Set.mem_compl_singleton_iff.mp hq)]
+  exact map_evalRingHom_eq_prod hP _
 
 end TauCeti.UpperHalfPlane

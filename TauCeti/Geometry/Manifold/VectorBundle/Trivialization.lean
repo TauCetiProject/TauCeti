@@ -70,6 +70,8 @@ the trivializations.
   atlas trivialization, a `C^n` family `u` of model-fibre vectors read through it,
   `p ↦ e.symmL (b p) (u p)`, is `C^n` into the total space;
   `Bundle.Trivialization.contMDiffAt_symmL_comp` is the version at a point.
+* `Bundle.Trivialization.contMDiff_symmL_comp`: if instead `b` maps only the topological support of
+  `u` into the base set, the same family, extended by zero, is `C^n` on the whole source.
 * `Bundle.Trivialization.contDiffOn_coordChangeL_comp_symm`: the bundle transition operator
   composed with an inverse extended chart is `C^n` on subsets of the chart target whose
   inverse-chart images lie in both trivialization base sets.
@@ -455,21 +457,34 @@ theorem contMDiffOn_section_symmL {U : Set B} (hUe : U ⊆ e.baseSet)
     ContMDiffOn IB (IB.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (e.symmL 𝕜 x (u x))) U :=
   e.contMDiffOn_symmL_comp contMDiffOn_id hu hUe
 
+/-- **A `C^n` family of model-fibre vectors along a map, supported over the base set of a
+trivialization, extends by zero.** For `C^n` maps `b : P → B` and `u : P → F` such that `b` maps
+the topological support of `u` into the base set of an atlas trivialization `e`, the family
+`p ↦ e.symmL 𝕜 (b p) (u p)`, which vanishes where `b p` is off the base set, is `C^n` from all of
+`P` into the total space. -/
+theorem contMDiff_symmL_comp {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace 𝕜 EP]
+    [TopologicalSpace HP] {IP : ModelWithCorners 𝕜 EP HP} [TopologicalSpace P]
+    [ChartedSpace HP P] {b : P → B} {u : P → F} (hb : ContMDiff IP IB n b)
+    (hu : ContMDiff IP 𝓘(𝕜, F) n u) (hs : Set.MapsTo b (tsupport u) e.baseSet) :
+    ContMDiff IP (IB.prod 𝓘(𝕜, F)) n
+      fun p ↦ TotalSpace.mk' F (b p) (e.symmL 𝕜 (b p) (u p)) := by
+  refine contMDiff_of_locally_contMDiffOn fun p ↦ ?_
+  by_cases hp : b p ∈ e.baseSet
+  · exact ⟨_, e.open_baseSet.preimage hb.continuous, hp,
+      e.contMDiffOn_symmL_comp hb.contMDiffOn hu.contMDiffOn fun _ hq ↦ hq⟩
+  · -- Off the support of `u` the family is the zero section along `b`.
+    refine ⟨(tsupport u)ᶜ, (isClosed_tsupport u).isOpen_compl, fun h ↦ hp (hs h), ?_⟩
+    refine ((Bundle.contMDiff_zeroSection 𝕜 E).comp hb).contMDiffOn.congr fun q hq ↦ ?_
+    rw [image_eq_zero_of_notMem_tsupport hq, map_zero, Function.comp_apply, zeroSection]
+
 /-- **A `C^n` family of vectors of the model fibre supported in the base set of a trivialization is
 a global `C^n` section.** If the topological support of `u` lies in the base set of an atlas
 trivialization `e`, the section `x ↦ e.symmL 𝕜 x (u x)`, which vanishes off the base set, is
 `C^n` on all of `B`. -/
 theorem contMDiff_section_symmL {u : B → F} (hu : ContMDiff IB 𝓘(𝕜, F) n u)
     (hue : tsupport u ⊆ e.baseSet) :
-    ContMDiff IB (IB.prod 𝓘(𝕜, F)) n fun x ↦ TotalSpace.mk' F x (e.symmL 𝕜 x (u x)) := by
-  refine contMDiff_of_locally_contMDiffOn fun x ↦ ?_
-  by_cases hx : x ∈ e.baseSet
-  · refine ⟨e.baseSet, e.open_baseSet, hx, ?_⟩
-    exact e.contMDiffOn_section_symmL subset_rfl hu.contMDiffOn
-  · -- Off the support of `u` the section is the zero section.
-    refine ⟨(tsupport u)ᶜ, (isClosed_tsupport u).isOpen_compl, fun h ↦ hx (hue h), ?_⟩
-    refine (Bundle.contMDiff_zeroSection 𝕜 E).contMDiffOn.congr fun y hy ↦ ?_
-    rw [image_eq_zero_of_notMem_tsupport hy, map_zero, zeroSection]
+    ContMDiff IB (IB.prod 𝓘(𝕜, F)) n fun x ↦ TotalSpace.mk' F x (e.symmL 𝕜 x (u x)) :=
+  e.contMDiff_symmL_comp contMDiff_id hu hue
 
 end Bundle.Trivialization
 

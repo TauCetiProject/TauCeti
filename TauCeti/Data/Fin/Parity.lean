@@ -14,7 +14,8 @@ public import Mathlib.Data.Fintype.Card
 
 The odd indices of `Fin n` are in bijection with the indices of `Fin (n / 2)`. A Boolean sequence
 on `Fin (k + 1)` whose consecutive values differ takes its initial value exactly at the even
-indices (`Fin.apply_eq_apply_zero_iff_even`).
+indices (`Fin.apply_eq_apply_zero_iff_even`). In `Fin 2`, even and odd natural numbers reduce to `0`
+and `1` (`Fin.ofNat_two_mul`, `Fin.ofNat_two_mul_add_one`).
 -/
 
 public section
@@ -65,5 +66,13 @@ lemma even_val_sub_nat {n : ℕ} [NeZero n] (t : Fin (2 * n)) (m : ℕ) :
     Even (t - Fin.ofNat (2 * n) m).val ↔ (Even t.val ↔ Even m) := by
   have h := even_val_add_nat (t - Fin.ofNat (2 * n) m) m
   rw [sub_add_cancel] at h; tauto
+
+/-- An even natural number reduces to `0` in `Fin 2`. -/
+theorem ofNat_two_mul (m : ℕ) : Fin.ofNat 2 (2 * m) = 0 := by
+  ext; simp
+
+/-- An odd natural number reduces to `1` in `Fin 2`. -/
+theorem ofNat_two_mul_add_one (m : ℕ) : Fin.ofNat 2 (2 * m + 1) = 1 := by
+  ext; simp [Nat.add_mod]
 
 end Fin

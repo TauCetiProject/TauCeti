@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import TauCeti.CategoryTheory.Exact.AdmissibleBaseChange
 public import TauCeti.CategoryTheory.Exact.QConstruction
 
@@ -45,8 +46,8 @@ conflation-exact functors induces a natural isomorphism of the induced functors.
   reversed deflations.
 * `TauCeti.ExactStructure.QConstruction.map`: the functor `Q(E) ⥤ Q(E')` induced by a
   conflation-exact functor.
-* `TauCeti.ExactStructure.QConstruction.mapZeroObject`: the induced functor sends the zero object
-  to an object isomorphic to the zero object.
+* `TauCeti.ExactStructure.QConstruction.mapZeroObject`: the induced functor sends the object
+  `mk E 0` of `Q(E)` given by the zero object of `C` to an object isomorphic to `mk E' 0`.
 * `TauCeti.ExactStructure.QConstruction.mapNatIso`: the natural isomorphism of induced functors
   attached to a natural isomorphism of conflation-exact functors.
 
@@ -61,6 +62,13 @@ conflation-exact functors induces a natural isomorphism of the induced functors.
   `TauCeti.ExactStructure.QConstruction.map_comp`: the induced functors are strictly functorial.
 * `TauCeti.ExactStructure.QConstruction.faithful_map`: a faithful conflation-exact functor induces
   a faithful functor.
+* `TauCeti.ExactStructure.QConstruction.exists_homMk_map_eq`: if `F` is fully faithful, preserves
+  and reflects conflations, and its essential image is closed under admissible subobjects, then
+  every Q-morphism from `F X` to an object `Y` of the essential image is given by a span
+  `F X ↞ F M ↣ Y`.
+* `TauCeti.ExactStructure.QConstruction.full_map_of_isClosedUnderSubobjects`: a fully faithful exact
+  functor between abelian categories whose essential image is closed under subobjects induces a full
+  functor.
 
 ## Implementation notes
 
@@ -349,8 +357,9 @@ theorem map_map_ofDeflation {X Y : C} (p : X ⟶ Y) (hp : E.IsDeflation p) :
     (map hF).map (ofDeflation p hp) = ofDeflation (F.map p) (hF.map_isDeflation hp) :=
   lift_map_ofDeflation _ p hp
 
-/-- The induced functor sends the zero object to an object isomorphic to the zero object, by the
-Q-isomorphism of `F.mapZeroObject : F 0 ≅ 0`. -/
+/-- The induced functor sends the object `mk E 0` of `Q(E)`, given by the zero object of `C`, to an
+object isomorphic to `mk E' 0`, by the Q-isomorphism of `F.mapZeroObject : F 0 ≅ 0`. These objects
+need not be zero objects of `Q(E)` and `Q(E')`. -/
 noncomputable def mapZeroObject : (map hF).obj (mk E 0) ≅ mk E' 0 :=
   ofIso F.mapZeroObject
 
@@ -383,6 +392,15 @@ theorem map_comp {K : Type u''} [Category.{v''} K] [Preadditive K] [HasZeroObjec
   Functor.ext_of_iso (mkNatIso (fun X => Iso.refl (mk E'' (G.obj (F.obj X)))) (by simp) (by simp))
     (fun _ => rfl) fun _ => rfl
 
+/-- If `F ⋙ G = H`, then the functor induced by `H` is the composite of those induced by `F` and
+`G`. This form of `map_comp` applies when `H` is not literally a composite. -/
+theorem map_eq_map_comp_map {K : Type u''} [Category.{v''} K] [Preadditive K] [HasZeroObject K]
+    [HasBinaryBiproducts K] {E'' : ExactStructure K} {G : D ⥤ K} [G.Additive] {H : C ⥤ K}
+    [H.Additive] (h : F ⋙ G = H) (hG : E'.IsConflationExact E'' G)
+    (hH : E.IsConflationExact E'' H) : map hH = map hF ⋙ map hG := by
+  subst h
+  exact map_comp hF hG
+
 /-- A faithful conflation-exact functor induces a faithful functor on Q-constructions. -/
 instance faithful_map [F.Faithful] : (map hF).Faithful where
   map_injective {X Y f g} h := by
@@ -396,6 +414,44 @@ instance faithful_map [F.Faithful] : (map hF).Faithful where
     have := hj.mono
     exact homMk_eq_homMk_iff.2 ⟨⟨u, v, (cancel_mono i).1 (by simp [hvj, hui]),
       (cancel_mono j).1 (by simp [hvj, hui])⟩, F.map_injective (by simp [hu, h₁]), hui⟩
+
+/-- Let `F` be a fully faithful functor which preserves and reflects conflations, and whose
+essential image is closed under admissible subobjects. Then every Q-morphism `F X ⟶ Y` to an object
+`Y` of the essential image is represented by a span `F X ↞ F M ↣ Y` whose deflation is the image of
+a deflation `M ↠ X`. -/
+theorem exists_homMk_map_eq [F.Full] [F.Faithful] (hF' : E.ReflectsConflations E' F)
+    (hsub : ∀ {S : ShortComplex D}, E'.Conflation S → F.essImage S.X₂ → F.essImage S.X₁)
+    {X : C} {Y : D} (hY : F.essImage Y) (f : mk E' (F.obj X) ⟶ mk E' Y) :
+    ∃ (M : C) (p : M ⟶ X) (hp : E.IsDeflation p) (i : F.obj M ⟶ Y) (hi : E'.IsInflation i),
+      homMk (F.map p) (hF.map_isDeflation hp) i hi = f := by
+  obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective f
+  obtain ⟨Z, q, w, hS⟩ := (ConflationClass.isInflation_iff E'.toConflationClass _).1 hi
+  obtain ⟨M', ⟨e⟩⟩ := hsub hS hY
+  have hp' : E'.IsDeflation (F.map (F.preimage (e.hom ≫ p))) := by
+    rw [F.map_preimage]
+    exact E'.isDeflation_comp _ _ (E'.isDeflation_of_isIso _) hp
+  exact ⟨M', F.preimage (e.hom ≫ p),
+    hF'.isDeflation_of_isDeflation_map hp' fun _ hS ↦ hsub hS (F.obj_mem_essImage _), e.hom ≫ i,
+    E'.isInflation_comp _ _ (E'.isInflation_of_isIso _) hi, homMk_eq_homMk_iff.2 ⟨e, by simp, rfl⟩⟩
+
+/-- A fully faithful exact functor between abelian categories whose essential image is closed under
+subobjects induces a full functor on Q-constructions. -/
+instance full_map_of_isClosedUnderSubobjects {A : Type u} [Category.{v} A] [Abelian A]
+    {B : Type u'} [Category.{v'} B] [Abelian B] {F : B ⥤ A} [F.Additive]
+    (hF : (abelian B).IsConflationExact (abelian A) F)
+    [F.Full] [F.Faithful] [F.essImage.IsClosedUnderSubobjects] : (map hF).Full where
+  map_surjective {X Y} f := by
+    obtain ⟨X, rfl⟩ := mk_surjective _ X
+    obtain ⟨Y, rfl⟩ := mk_surjective _ Y
+    -- By `map_obj_mk`, which is `rfl`, `f` is a Q-morphism from `F X` to `F Y`.
+    obtain ⟨M, p, hp, i, hi, rfl⟩ := exists_homMk_map_eq (X := X) (Y := F.obj Y) hF
+      (reflectsConflations_abelian_of_faithful F)
+      (fun hS ↦ F.essImage.prop_X₁_of_shortExact ((abelian_conflation _).1 hS))
+      (F.obj_mem_essImage Y) f
+    have := (abelian_isInflation_iff i).1 hi
+    have : Mono (F.preimage i) := F.mono_of_mono_map (by rwa [F.map_preimage])
+    exact ⟨homMk p hp (F.preimage i) ((abelian_isInflation_iff _).2 this),
+      (map_map_homMk hF p hp _ _).trans (homMk_eq_homMk_iff.2 ⟨Iso.refl _, by simp, by simp⟩)⟩
 
 variable {G : C ⥤ D} [G.Additive] (hG : E.IsConflationExact E' G) (e : F ≅ G)
 

@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.MeasureTheory.Integral.PolarCoord
 
@@ -43,6 +46,10 @@ modified-Bessel development in
   on the cut of `J_ν`. The two forms are related by the scaled recurrence
   `(2ν/z) J_ν(az) = a (J_{ν−1}(az) + J_{ν+1}(az))` (`Complex.two_mul_div_mul_besselJ_const_mul`,
   `HasDerivAt.besselJ_const_mul_sub_one_of_add_one`).
+* `Complex.sqrt_mul_besselJ_two_div_mul_rpow` gives the series form of
+  `√x J_ν((2/m) x^{m/2})` for real `x > 0`, `m` and complex `ν`.
+  For positive `m` and real `ν`, `Complex.rpow_mul_mul_sqrt_mul_besselJ_two_div_mul_rpow`
+  cancels the inverse power of `m` against Smirnov's prefactor.
 * Circle integrals: the full-period Hansen–Bessel representation
   `∫_{-π}^{π} e^{i z cos θ} e^{i n θ} dθ = 2 π i^n J_n(z)` for every `z ∈ ℂ` and `n ∈ ℤ`
   (`Complex.integral_exp_I_mul_cos_mul_exp`) and its `[0, 2π]` form
@@ -66,6 +73,7 @@ modified-Bessel development in
 * `Complex.besselJEntire`, `Complex.hasSum_besselJEntire`, `Complex.besselJEntire_zero_right`,
   `Complex.differentiable_besselJEntire`,
   `Complex.hasDerivAt_besselJEntire`, `Complex.besselJEntire_eq_mul_sub_mul`,
+  `Complex.tendsto_besselJ_nhds_zero`, `Complex.isBoundedUnder_besselJ_nhds_zero`,
   `Complex.besselJ_eq_cpow_mul_besselJEntire`, `Complex.besselJ_two_mul_cpow_one_div_two`,
   `Complex.measurable_besselJ`
 * `Complex.besselJ_mul_ofReal`, `Complex.two_mul_div_mul_besselJ_const_mul`,
@@ -82,6 +90,9 @@ modified-Bessel development in
   <https://dlmf.nist.gov/10.2>, <https://dlmf.nist.gov/10.9>.
 * G. N. Watson, *A Treatise on the Theory of Bessel Functions*, 2nd ed., Cambridge University
   Press, 1944, §2.2.
+* `Complex.sqrt_mul_besselJ_two_div_mul_rpow` is adapted from `cpow_half_mul_besselJ_smirnov`
+  in B. Braams, `lean-DLMF`, `DLMF/Airy/Generalized/OlverSmirnov.lean`,
+  <https://github.com/bjbraams/lean-DLMF>.
 -/
 
 public section
@@ -183,6 +194,32 @@ theorem besselJ_eq_cpow_mul_besselJEntire (m u : ℂ) :
   rw [besselJ_def, besselJEntire_def, hu, show -u ^ 2 / 4 = -(u / 2) ^ 2 by ring]
   field_simp
 
+open Filter Topology in
+/-- For orders with positive real part, `J_ν(z)` tends to zero as `z → 0`. -/
+theorem tendsto_besselJ_nhds_zero {ν : ℂ} (hν : 0 < ν.re) :
+    Tendsto (besselJ ν) (𝓝 0) (𝓝 0) := by
+  have hn : ν ≠ 0 := by rintro rfl; simp at hν
+  have hp := (continuousAt_cpow_const_of_re_pos (z := 0) (Or.inl le_rfl) hν).tendsto
+  have hc : Continuous fun z : ℂ ↦ besselJEntire ν (z ^ 2) :=
+    (differentiable_besselJEntire ν).continuous.comp (by fun_prop)
+  rw [funext (besselJ_eq_cpow_mul_besselJEntire ν)]
+  simpa [zero_cpow hn] using hp.mul (hc.tendsto 0)
+
+open Filter Topology in
+/-- For orders with nonnegative real part, `J_ν` is bounded near the origin. -/
+theorem isBoundedUnder_besselJ_nhds_zero {ν : ℂ} (hν : 0 ≤ ν.re) :
+    IsBoundedUnder (· ≤ ·) (𝓝 0) (fun z ↦ ‖besselJ ν z‖) := by
+  have hc : Continuous fun z : ℂ ↦ besselJEntire ν (z ^ 2) :=
+    (differentiable_besselJEntire ν).continuous.comp (by fun_prop)
+  obtain ⟨C, hC⟩ := (hc.norm.tendsto 0).isBoundedUnder_le
+  refine ⟨Real.exp (π * |ν.im|) * C, eventually_map.2 ?_⟩
+  have hz : ∀ᶠ z : ℂ in 𝓝 0, ‖z‖ < 1 :=
+    continuous_norm.continuousAt.eventually_lt_const (by simp)
+  filter_upwards [eventually_map.1 hC, hz] with z hCz hz1
+  rw [besselJ_eq_cpow_mul_besselJEntire, norm_mul]
+  refine mul_le_mul ((norm_cpow_le_mul_exp _ _).trans ?_) hCz (norm_nonneg _) (by positivity)
+  exact mul_le_of_le_one_left (by positivity) (Real.rpow_le_one (norm_nonneg _) hz1.le hν)
+
 /-- `J_ν(2 √x) = x^{ν/2} ₀𝐅₁(; ν + 1; -x)` for every complex order `ν` and every complex `x`, with
 the principal square root and principal powers: the principal square root halves the argument of
 `x`, so the `ν`-th power of `√x` is `x^{ν/2}`. -/
@@ -204,6 +241,41 @@ theorem measurable_besselJ (ν : ℂ) : Measurable (besselJ ν) := by
   rw [funext (besselJ_eq_cpow_mul_besselJEntire ν)]
   have hE := (differentiable_besselJEntire ν).continuous.measurable
   fun_prop
+
+/-- For real `x > 0`, `m` and complex `ν`, with principal powers and the regularized series `₀𝐅₁`,
+`x^{1/2} J_ν((2/m) x^{m/2}) = (1/m)^ν x^{(1+mν)/2} ₀𝐅₁(; ν + 1; −x^m/m²)`. -/
+theorem sqrt_mul_besselJ_two_div_mul_rpow {m x : ℝ} (hx : 0 < x) (ν : ℂ) :
+    ((√x : ℝ) : ℂ) * besselJ ν ((2 / m * x ^ (m / 2) : ℝ) : ℂ) =
+      ((m⁻¹ : ℝ) : ℂ) ^ ν * (x : ℂ) ^ ((1 + m * ν) / 2) *
+        regularizedHGFun 0 {ν + 1} (-((x ^ m / m ^ 2 : ℝ) : ℂ)) := by
+  have hx0 : 0 ≤ x ^ (m / 2) := Real.rpow_nonneg hx.le _
+  have h2 : ((2 / m * x ^ (m / 2) : ℝ) : ℂ) / 2 = ((x ^ (m / 2) * m⁻¹ : ℝ) : ℂ) := by
+    push_cast
+    ring
+  have hsq : ((x ^ (m / 2) * m⁻¹ : ℝ) : ℂ) ^ 2 = ((x ^ m / m ^ 2 : ℝ) : ℂ) := by
+    rw [← ofReal_pow, mul_pow, Real.rpow_div_two_sq hx.le m, inv_pow, div_eq_mul_inv]
+  rw [besselJ_def]
+  beta_reduce
+  rw [h2, hsq, ofReal_mul, ofReal_mul_cpow hx0, ← cpow_mul_ofReal_nonneg hx.le,
+    ofReal_sqrt_eq_cpow hx.le,
+    show (1 + m * ν) / 2 = (1 / 2 : ℂ) + ((m / 2 : ℝ) : ℂ) * ν by push_cast; ring,
+    cpow_add _ _ (ofReal_ne_zero.mpr hx.ne')]
+  ring
+
+/-- For `m, x > 0` and real `ν, K`, Smirnov's prefactor cancels the inverse power of `m`,
+giving `m^ν K √x J_ν((2/m) x^{m/2}) = K x^{(1+mν)/2} 𝐅(ν + 1; −x^m/m²)`. -/
+theorem rpow_mul_mul_sqrt_mul_besselJ_two_div_mul_rpow
+    {m x : ℝ} (hm : 0 < m) (hx : 0 < x) (ν K : ℝ) :
+    ((m ^ ν * K * √x : ℝ) : ℂ) * besselJ ν ((2 / m * x ^ (m / 2) : ℝ) : ℂ) =
+      (K : ℂ) * ((x : ℂ) ^ ((1 + (m : ℂ) * ν) / 2) *
+        regularizedHGFun 0 {(ν : ℂ) + 1} (-((x ^ m / m ^ 2 : ℝ) : ℂ))) := by
+  rw [ofReal_mul _ √x, mul_assoc, sqrt_mul_besselJ_two_div_mul_rpow hx, ofReal_mul,
+    ofReal_cpow hm.le]
+  calc
+    _ = ((m : ℂ) ^ (ν : ℂ) * ((m⁻¹ : ℝ) : ℂ) ^ (ν : ℂ)) *
+        (K * ((x : ℂ) ^ ((1 + (m : ℂ) * ν) / 2) *
+          regularizedHGFun 0 {(ν : ℂ) + 1} (-((x ^ m / m ^ 2 : ℝ) : ℂ)))) := by ring
+    _ = _ := by rw [TauCeti.ofReal_cpow_mul_ofReal_inv_cpow hm, one_mul]
 
 /-! ### The function `t ↦ J_ν(at)` of a real variable -/
 
