@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.UnitCircle.Support
-public import TauCeti.Analysis.Complex.Circle.Basic
-public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
-import Mathlib.MeasureTheory.Function.ContinuousMapDense
-import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
+public import TauCeti.MeasureTheory.Group.Circle.LaurentDensity
 import TauCeti.Analysis.Normed.Operator.RangeClosure
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Summable
@@ -172,25 +169,6 @@ private theorem toLp_star_coordinate_pow_mul_mem
     rw [hP, map_add, map_smul]
     exact add_mem (ih _) (Submodule.smul_mem _ _ hz)
 
-/-- A closed complex subspace of `L²(μ)` containing all Laurent monomials is the whole space. -/
-theorem _root_.Submodule.eq_top_of_laurent_monomials_mem (S : Submodule ℂ (Lp ℂ 2 μ))
-    (hS : IsClosed (S : Set (Lp ℂ 2 μ)))
-    (h : ∀ k n : ℕ, ContinuousMap.toLp 2 μ ℂ (star coordinate ^ k * coordinate ^ n) ∈ S) :
-    S = ⊤ := by
-  have htop := Circle.elemental_coordinate_eq_top
-  rw [StarAlgebra.elemental] at htop
-  have hle : (StarAlgebra.adjoin ℂ {coordinate}).toSubalgebra.toSubmodule ≤
-      S.comap (ContinuousMap.toLp 2 μ ℂ).toLinearMap := by
-    rw [StarAlgebra.adjoin_eq_span, Set.star_singleton, Set.singleton_union, Submodule.span_le]
-    intro g hg
-    obtain ⟨n, k, rfl⟩ := (Submonoid.mem_closure_pair _ _ _).1 hg
-    rw [SetLike.mem_coe, Submodule.mem_comap, ContinuousLinearMap.coe_coe, mul_comm]
-    exact h k n
-  rw [← Submodule.coe_eq_univ, ← hS.dense_iff]
-  exact (ContinuousMap.toLp_denseRange (p := 2) ℂ μ ℂ ENNReal.ofNat_ne_top).dense_of_mapsTo
-    (ContinuousMap.toLp 2 μ ℂ).continuous
-    (StarSubalgebra.dense_iff_topologicalClosure_eq_top.2 htop) fun _ hg ↦ hle hg
-
 end Dense
 
 /-- **Density of polynomials and the norms of the orthogonal polynomials.** For a finite measure
@@ -201,11 +179,10 @@ theorem _root_.MeasureTheory.Measure.polynomial_dense_iff_forall_exists_polyInne
     (∀ f : Circle → ℂ, MemLp f 2 μ → ∀ ε > (0 : ℝ),
         ∃ P : ℂ[X], ∫ z, ‖f z - P.eval (z : ℂ)‖ ^ 2 ∂μ < ε) ↔
       ∀ ε > (0 : ℝ), ∃ n, (polyInner μ (monicOP μ n) (monicOP μ n)).re < ε := by
-  simp only [← μ.exists_integral_norm_inv_sub_lt_iff]
-  have hmem : MemLp (fun z : Circle ↦ (z : ℂ)⁻¹) 2 μ := by
-    have hc : Continuous fun z : Circle ↦ (z : ℂ)⁻¹ :=
-      Continuous.inv₀ (by fun_prop) fun z ↦ z.coe_ne_zero
-    exact .of_bound hc.aestronglyMeasurable 1 (.of_forall fun z ↦ by simp)
+  have hinv (z : Circle) : (z : ℂ)⁻¹ = (star coordinate) z := by
+    simp [← Circle.coe_inv_eq_conj]
+  simp only [← μ.exists_integral_norm_inv_sub_lt_iff, hinv]
+  have hmem := ContinuousMap.memLp (p := 2) (μ := μ) ℂ (star coordinate)
   refine ⟨fun h ↦ h _ hmem, fun h f hf ↦ ?_⟩
   rw [← toLp_mem_polyClosure_iff hf]
   suffices hi : ContinuousMap.toLp 2 μ ℂ (star coordinate) ∈ (polyToLp μ).rangeClosure by
@@ -213,13 +190,7 @@ theorem _root_.MeasureTheory.Measure.polynomial_dense_iff_forall_exists_polyInne
       (fun k n ↦ by
         simpa only [map_pow, aeval_X] using toLp_star_coordinate_pow_mul_mem hi k (X ^ n))]
     trivial
-  rw [← toLp_mem_polyClosure_iff hmem] at h
-  convert h using 1
-  refine Lp.ext ?_
-  filter_upwards [hmem.coeFn_toLp, ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) μ (star coordinate)]
-    with z h₁ h₂
-  rw [h₁, h₂]
-  simp [← Circle.coe_inv_eq_conj]
+  exact (toLp_mem_polyClosure_iff hmem).2 h
 
 /-! ## The Kolmogorov–Krein theorem -/
 
