@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.DoubleCoset.ContractingSubmonoid
 public import TauCeti.NumberTheory.HeckeRing.Associativity
 
-import Mathlib.Tactic.Group
 import TauCeti.NumberTheory.HeckeRing.Degree
 import TauCeti.NumberTheory.HeckeRing.Multiplicity.Equiv
 
@@ -98,14 +97,10 @@ theorem commute_single_of_isExactMul (hts : IsExactMul K (t : G) s)
       ← h] at this
     simpa only [smul_eq_mul, _root_.mul_one, _root_.mul_comm] using this.symm
   rw [Commute, SemiconjBy, single_mul_single_of_isExactMul R hts, ← h, mul_def]
-  refine mul_single_single_of_exists_mulMap_eq_of_degree_eq_mul R _ _ _ ?_ hdeg
-  suffices HeckeCoset.mk K K (s * t) ∈ Finset.univ.image (HeckeCoset.mulMap K K K
-      (HeckeCoset.mk K K s).rep (HeckeCoset.mk K K t).rep) by simpa using this
-  rw [HeckeCoset.mem_image_mulMap_iff, multiplicity_ne_zero_iff, HeckeCoset.doubleCoset_rep_mk]
-  obtain ⟨a, ha, b, hb, hst⟩ := mem_doubleCoset.mp (HeckeCoset.rep_mk_mem_doubleCoset (s * t))
-  obtain ⟨c, hc, d, hd, ht⟩ := mem_doubleCoset.mp (HeckeCoset.mem_doubleCoset_rep_mk t)
-  exact mem_doubleCoset.mpr ⟨a * s * c, mem_doubleCoset.mpr ⟨a, ha, c, hc, rfl⟩, d * b,
-    mul_mem hd hb, by rw [hst, Submonoid.coe_mul, ht]; group⟩
+  obtain ⟨p, -, hp⟩ := Finset.mem_image.mp
+    ((HeckeCoset.mem_image_mulMap_iff (H₂ := K) _ _ (HeckeCoset.mk K K (s * t))).mpr
+      (HeckeCoset.multiplicity_rep_mk_mul_ne_zero s t))
+  exact mul_single_single_of_exists_mulMap_eq_of_degree_eq_mul R _ _ _ ⟨p, hp⟩ hdeg
 
 end HeckeCosetModule
 

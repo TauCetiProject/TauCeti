@@ -424,26 +424,20 @@ private lemma natDiagGL_one_p_mul_one_prime_pow (k : ℕ) :
     fin_cases i <;> simp [Pi.mul_apply, pow_succ'])
 
 include hp in
-/-- `T(1, p^(k+1))` genuinely occurs in `T(1,p) · T(1,pᵏ)`: its representative is the product
-of the two representatives, up to `SL₂(ℤ)` factors on either side. -/
+/-- `T(1, p^(k+1))` genuinely occurs in `T(1,p) · T(1,pᵏ)`: it is the double coset of
+`diag(1, p) · diag(1, pᵏ)`. -/
 private lemma multiplicity_one_prime_pow_succ_pos (k : ℕ) :
     0 < multiplicity (SLnZ 2) (SLnZ 2) (SLnZ 2)
       (((diagCoset ![1, p]).rep : GL (Fin 2) ℚ))
       (((diagCoset ![1, p ^ k]).rep : GL (Fin 2) ℚ))
       (((diagCoset ![1, p ^ (k + 1)]).rep : GL (Fin 2) ℚ)) := by
-  refine Nat.pos_of_ne_zero (multiplicity_ne_zero_iff.mpr ?_)
-  obtain ⟨L₁, hL₁, R₁, hR₁, hD1⟩ := exists_rep_diagCoset_eq_mul_natDiagGL_mul (![1, p])
-  obtain ⟨L₂, hL₂, R₂, hR₂, hD2⟩ := exists_rep_diagCoset_eq_mul_natDiagGL_mul (![1, p ^ k])
-  obtain ⟨L, hL, R, hR, hD⟩ := exists_rep_diagCoset_eq_mul_natDiagGL_mul (![1, p ^ (k + 1)])
-  rw [mem_doubleCoset]
-  refine ⟨L * L₁⁻¹ * ((diagCoset ![1, p]).rep : GL (Fin 2) ℚ) * (R₁⁻¹ * L₂⁻¹),
-    mem_doubleCoset.mpr ⟨L * L₁⁻¹,
-      (SLnZ 2).mul_mem hL ((SLnZ 2).inv_mem hL₁),
-      R₁⁻¹ * L₂⁻¹,
-      (SLnZ 2).mul_mem ((SLnZ 2).inv_mem hR₁) ((SLnZ 2).inv_mem hL₂), rfl⟩,
-    R₂⁻¹ * R, (SLnZ 2).mul_mem ((SLnZ 2).inv_mem hR₂) hR, ?_⟩
-  rw [hD, hD1, hD2, ← natDiagGL_one_p_mul_one_prime_pow p hp k]
-  group
+  have h : diagCoset ![1, p ^ (k + 1)] = HeckeCoset.mk (SLnZ 2) (SLnZ 2)
+      (⟨natDiagGL 2 ![1, p], natDiagGL_mem_posDetInt 2 _⟩ *
+        ⟨natDiagGL 2 ![1, p ^ k], natDiagGL_mem_posDetInt 2 _⟩) :=
+    (diagCoset_def _).trans
+      (HeckeCoset.mk_congr_val (natDiagGL_one_p_mul_one_prime_pow p hp k).symm)
+  rw [h, diagCoset_def, diagCoset_def]
+  exact Nat.pos_of_ne_zero (HeckeCoset.multiplicity_rep_mk_mul_ne_zero _ _)
 
 include hp in
 /-- The degree balance for `T(1,p) · T(1,pᵏ)` over `ℤ`: the multiplicity-weighted degrees of the

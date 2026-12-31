@@ -267,8 +267,8 @@ theorem mem_positiveCocharacterSubmonoid_iff {g : GL I L} :
 
 /-- For an antitone `a`, the value `ν_a(ϖ)` lies in the monoid of the values of positive
 cocharacters. -/
-theorem blockCocharacter_mem_positiveCocharacterSubmonoid (ϖ : Lˣ) {a : β → ℤ} (ha : Antitone a) :
-    blockCocharacter b ϖ a ∈ positiveCocharacterSubmonoid b ϖ :=
+theorem _root_.Units.blockCocharacter_mem_positiveCocharacterSubmonoid (ϖ : Lˣ) {a : β → ℤ}
+    (ha : Antitone a) : blockCocharacter b ϖ a ∈ positiveCocharacterSubmonoid b ϖ :=
   mem_positiveCocharacterSubmonoid_iff.mpr ⟨a, ha, rfl⟩
 
 /-- The values of positive cocharacters commute. -/
@@ -492,9 +492,9 @@ theorem exists_blockCocharacter_mul_map_mul_blockCocharacter (hK : K ≤ Ring.ja
           GeneralLinearGroup.map (algebraMap O L) q₂ := by
   have h := (DoubleCoset.IsExactMul.of_mem_contractingSubmonoid
     (positiveCocharacterSubmonoid_le_contractingSubmonoid hK hπ
-      (blockCocharacter_mem_positiveCocharacterSubmonoid ϖ ha))
+      (ϖ.blockCocharacter_mem_positiveCocharacterSubmonoid ha))
     (positiveCocharacterSubmonoid_le_contractingSubmonoid hK hπ
-      (blockCocharacter_mem_positiveCocharacterSubmonoid ϖ ha'))).mul_subset
+      (ϖ.blockCocharacter_mem_positiveCocharacterSubmonoid ha'))).mul_subset
     (Set.mul_mem_mul (DoubleCoset.mem_doubleCoset.mpr
       ⟨1, one_mem _, _, Subgroup.mem_map_of_mem _ hq, by rw [one_mul]⟩)
       (DoubleCoset.mem_doubleCoset_self _ _ _))
