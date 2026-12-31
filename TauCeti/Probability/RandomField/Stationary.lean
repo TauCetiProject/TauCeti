@@ -16,6 +16,7 @@ import TauCeti.Data.Finset.Lattice.Fold
 import TauCeti.MeasureTheory.Order.Lattice
 import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
+import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Probability.RandomField.GaussianField.Basic
 
 /-!
@@ -342,6 +343,17 @@ theorem variance_eq (hZ : IsSecondOrderStationary Z P) (t : G) :
     Var[Z t; P] = stationaryCov Z P 0 := by
   rw [← covariance_self (hZ.isSecondOrderField.memLp t).aestronglyMeasurable.aemeasurable,
     hZ.covariance_eq, sub_self]
+
+/-- A continuous second-order stationary field with zero variance is almost surely constant. -/
+theorem ae_eq_const_of_variance_eq_zero [TopologicalSpace G] [TopologicalSpace.SeparableSpace G]
+    [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) (hv : Var[Z 0; P] = 0)
+    (hc : ∀ᵐ ω ∂P, Continuous (Z · ω)) : ∀ᵐ ω ∂P, (Z · ω) = fun _ ↦ P[Z 0] := by
+  have h (t : G) : ∀ᵐ ω ∂P, Z t ω = P[Z 0] := by
+    have ht : Var[Z t; P] = 0 := by rwa [hZ.variance_eq, ← hZ.variance_eq 0]
+    rw [← hZ.integral_eq t 0]
+    exact ae_eq_integral_of_variance_eq_zero (hZ.isSecondOrderField.memLp t) ht
+  exact (indist_of_ae_continuous (X := Z) (Y := fun _ _ ↦ ∫ ω, Z 0 ω ∂P) hc
+    (.of_forall fun _ ↦ continuous_const) h).ae_eq
 
 /-- The stationary covariance is even: `C(-h) = C(h)`. -/
 theorem stationaryCov_neg (hZ : IsSecondOrderStationary Z P) (h : G) :

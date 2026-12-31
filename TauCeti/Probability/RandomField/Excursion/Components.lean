@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Order.Interval.Set.Group
+
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Connected.Basic
@@ -196,7 +198,7 @@ theorem encard_excursionComponents_eq (hg : ContDiff ℝ 1 g) (hL : 0 ≤ L) (h0
 
 /-- The excursion set of a constant function `c` in `[0, L]`, `L ≥ 0`, has one component if `u ≤ c`
 and none otherwise. -/
-theorem encard_excursionComponents_const (c u : ℝ) (hL : 0 ≤ L) :
+@[simp] theorem encard_excursionComponents_const (c u : ℝ) (hL : 0 ≤ L) :
     (excursionComponents (fun _ ↦ c) u L).encard = if u ≤ c then 1 else 0 := by
   split_ifs with h
   · rw [encard_eq_one]
@@ -218,15 +220,17 @@ theorem encard_excursionComponents_const (c u : ℝ) (hL : 0 ≤ L) :
 
 /-- Reversing the interval `[0, L]` does not change the number of components of the excursion
 set. -/
-theorem encard_excursionComponents_comp_const_sub (g : ℝ → ℝ) (u L : ℝ) :
+@[simp] theorem encard_excursionComponents_comp_const_sub (g : ℝ → ℝ) (u L : ℝ) :
     (excursionComponents (fun t ↦ g (L - t)) u L).encard = (excursionComponents g u L).encard := by
   let ρ := Homeomorph.subLeft L
   have hS : {t ∈ Icc 0 L | u ≤ g (L - t)} = ρ '' {t ∈ Icc 0 L | u ≤ g t} := by
+    rw [ρ.image_eq_preimage_symm]
     ext t
-    simp only [ρ, Homeomorph.coe_subLeft, mem_image, mem_ofPred_eq, mem_Icc]
-    refine ⟨fun h ↦ ⟨L - t, ⟨⟨by linarith [h.1.2], by linarith [h.1.1]⟩, h.2⟩, by ring⟩, ?_⟩
-    rintro ⟨s, h, rfl⟩
-    exact ⟨⟨by linarith [h.1.2], by linarith [h.1.1]⟩, by simpa using h.2⟩
+    have hρ : ρ.symm t = L - t := by
+      apply ρ.injective
+      rw [ρ.apply_symm_apply]
+      simp [ρ]
+    simp only [mem_preimage, mem_ofPred_eq, hρ, sub_mem_Icc_zero_iff_right]
   have himg : excursionComponents (fun t ↦ g (L - t)) u L =
       image ρ '' excursionComponents g u L := by
     ext c
@@ -246,8 +250,7 @@ theorem encard_levelSet_add_eq_two_mul_encard_upcrossings_add (hg : ContinuousOn
     (hL : 0 ≤ L) (h0 : g 0 ≠ u) (hgL : g L ≠ u) (hreg : ∀ t ∈ Icc 0 L, g t = u → deriv g t ≠ 0) :
     {t ∈ Icc 0 L | g t = u}.encard + (if u ≤ g L then 1 else 0) =
       2 * (upcrossings g u L).encard + if u ≤ g 0 then 1 else 0 := by
-  have hmaps : MapsTo (fun t ↦ L - t) (Icc 0 L) (Icc 0 L) := fun t ht ↦
-    ⟨by linarith [ht.2], by linarith [ht.1]⟩
+  have hmaps := mapsTo_const_sub_Icc_zero L
   have hder (t : ℝ) (ht : t ∈ Icc 0 L) (hgt : g t = u) : HasDerivAt g (deriv g t) t :=
     (differentiableAt_of_deriv_ne_zero (hreg t ht hgt)).hasDerivAt
   -- The downcrossings are the upcrossings of the reversed function.

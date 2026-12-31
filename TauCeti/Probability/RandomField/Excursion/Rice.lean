@@ -9,9 +9,10 @@ public import TauCeti.Probability.RandomField.Excursion.Components
 public import TauCeti.Probability.RandomField.Stationary
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.Gaussian.PathDerivative
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.RandomField.Excursion.Bulinskaya
 import TauCeti.Probability.RandomField.Excursion.KacRice.RealLine
-import TauCeti.Probability.RandomField.GaussianField.StationaryDerivative
 
 /-!
 # Rice's formula
@@ -29,7 +30,7 @@ further computation: almost surely the level points are transversal and avoid th
 `N + 1_{u ≤ f T} = 2 N⁺ + 1_{u ≤ f 0}` for the numbers `N` of level points and `N⁺` of upcrossings,
 and the two indicators have the same mean by stationarity.
 
-For `σ² = 0` the paths are constant and have no upcrossings.
+For `σ² = 0` almost surely the paths are constant and have no upcrossings.
 
 With the count of the components of the excursion set `{t ∈ [0, L] | u ≤ f t}` in terms of the
 upcrossings, this also gives the mean number of these components.
@@ -43,6 +44,10 @@ upcrossings, this also gives the mean number of these components.
   components of the excursion set.
 
 ## References
+
+* B. Braams, lean-MSSS, `MSSS/RandomFields/Excursion.lean`, gives earlier statements of
+  `rice_formula` and `lintegral_encard_excursionComponents` without proofs. This file generalizes
+  both statements and proves them via Kac–Rice.
 
 * R. J. Adler and J. E. Taylor, *Random Fields and Geometry*, Springer Monographs in Mathematics,
   Springer, 2007, (11.1.4)–(11.1.6), p. 265. The proof there is a grid count.
@@ -64,8 +69,7 @@ private theorem gaussianPDF_mul_lintegral_abs_gaussianReal (m u : ℝ) (v l : �
       ENNReal.ofReal (√(l / v) * Real.exp (-(u - m) ^ 2 / (2 * v)) / Real.pi) := by
   rcases eq_or_ne v 0 with rfl | hv
   · simp
-  have hint : Integrable (fun x : ℝ ↦ |x|) (gaussianReal 0 l) :=
-    (memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1)).abs
+  have hint := integrable_abs_gaussianReal 0 l
   rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun x ↦ abs_nonneg x),
     integral_abs_gaussianReal, gaussianPDF, ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _),
     gaussianPDFReal_def]
@@ -97,7 +101,8 @@ theorem lintegral_encard_levelSet_eq_of_isSecondOrderStationary (hf : IsGaussian
     (hstat.variance_eq t).trans (hstat.variance_eq 0).symm
   have h := hf.lintegral_encard_levelSet_eq_of_real isOpen_univ (hC1.mono fun ω hω ↦ hω.contDiffOn)
     hB (subset_univ B) (fun t _ ↦ (hvt t).trans_ne hvar) (r := fun _ ↦ 0)
-    (fun t _ ↦ by simpa using hf.indepFun_deriv hstat (hd t)) u
+    (fun t _ ↦ by
+      simpa using hf.indepFun_deriv (fun s t ↦ (hvt s).trans (hvt t).symm) (hd t)) u
   simp only [zero_mul, sub_zero, add_zero] at h
   rw [h, ← setLIntegral_const]
   refine setLIntegral_congr_fun hB fun t _ ↦ ?_
@@ -105,7 +110,8 @@ theorem lintegral_encard_levelSet_eq_of_isSecondOrderStationary (hf : IsGaussian
   have hG : HasGaussianLaw (fun ω ↦ deriv (f · ω) t) P :=
     (hf.hasGaussianLaw_prodMk_deriv (hd t)).snd
   have hD := hG.hasLaw_gaussianReal
-  rw [hf.integral_deriv_eq_zero hint (hd t), hf.variance_deriv_eq hint (hd t) (hd 0)] at hD
+  rw [hf.integral_deriv_eq_zero hstat.integral_eq (hd t),
+    hf.variance_deriv_eq (hint.variance_sub_eq t 0) (hd t) (hd 0)] at hD
   have hpdf := gaussianPDF_mul_lintegral_abs_gaussianReal P[f 0] u Var[f 0; P].toNNReal
     Var[fun ω ↦ deriv (f · ω) 0; P].toNNReal
   rw [Real.coe_toNNReal _ (variance_nonneg _ _), Real.coe_toNNReal _ (variance_nonneg _ _)] at hpdf
@@ -123,25 +129,12 @@ private theorem ae_ne_and_deriv_ne_zero (hf : IsGaussianProcess f P)
     have hlaw := (hf.hasGaussianLaw_eval t).hasLaw_gaussianReal
     have := nullSingletonClass_gaussianReal (μ := P[f t]) (v := Var[f t; P].toNNReal)
       (Real.toNNReal_pos.2 ((variance_nonneg _ _).lt_of_ne' (hvt t))).ne'
-    have h := Measure.ae_ne (gaussianReal P[f t] Var[f t; P].toNNReal) u
-    rw [← hlaw.map_eq] at h
-    exact ae_of_ae_map hlaw.aemeasurable h
+    exact hlaw.ae (Measure.ae_ne _ u)
   have hreg := isOpen_univ.ae_forall_deriv_ne_zero_of_hasGaussianLaw
     (fun t _ ↦ hf.hasGaussianLaw_eval t) (fun t _ ↦ hvt t)
     (hC1.mono fun ω hω t _ ↦ hω.differentiable one_ne_zero t) u
   filter_upwards [hne 0, hne T, hreg] with ω h0 hT hω
   exact ⟨h0, hT, fun t ↦ hω t (mem_univ t)⟩
-
-/-- Almost surely, a stationary process with variance `0` and continuous paths is constant. -/
-private theorem ae_eq_const_of_variance_eq_zero [IsFiniteMeasure P]
-    (hstat : IsSecondOrderStationary f P) (hvar : Var[f 0; P] = 0)
-    (hC : ∀ᵐ ω ∂P, Continuous (f · ω)) : ∀ᵐ ω ∂P, (f · ω) = fun _ ↦ P[f 0] := by
-  have h (q : ℚ) : ∀ᵐ ω ∂P, f q ω = P[f 0] := by
-    have hq : Var[f q; P] = 0 := by rwa [hstat.variance_eq, ← hstat.variance_eq 0]
-    rw [← hstat.integral_eq q 0]
-    exact ae_eq_integral_of_variance_eq_zero (hstat.isSecondOrderField.memLp q) hq
-  filter_upwards [hC, ae_all_iff.2 h] with ω hω hq
-  exact hω.ext_on Rat.denseRange_cast continuous_const (by rintro _ ⟨q, rfl⟩; exact hq q)
 
 /-- Almost surely, every component of the excursion set begins at `0` or at an upcrossing. -/
 private theorem ae_encard_excursionComponents_eq (hf : IsGaussianProcess f P)
@@ -150,7 +143,7 @@ private theorem ae_encard_excursionComponents_eq (hf : IsGaussianProcess f P)
       (if u ≤ f 0 ω then 1 else 0) + (upcrossings (f · ω) u L).encard := by
   have := hf.isProbabilityMeasure
   by_cases hvar : Var[f 0; P] = 0
-  · filter_upwards [ae_eq_const_of_variance_eq_zero hstat hvar
+  · filter_upwards [hstat.ae_eq_const_of_variance_eq_zero hvar
       (hC1.mono fun ω hω ↦ hω.continuous)] with ω hω
     rw [hω, congrFun hω 0, encard_excursionComponents_const _ _ hL, upcrossings_const,
       encard_empty, add_zero]
@@ -164,16 +157,16 @@ private theorem lintegral_ite_le (hf : IsGaussianProcess f P) (hstat : IsSecondO
       gaussianReal P[f 0] Var[f 0; P].toNNReal (Ici u) := by
   have hlaw := (hf.hasGaussianLaw_eval t).hasLaw_gaussianReal
   rw [hstat.integral_eq t 0, hstat.variance_eq, ← hstat.variance_eq 0] at hlaw
-  rw [← hlaw.map_eq, Measure.map_apply_of_aemeasurable hlaw.aemeasurable measurableSet_Ici,
-    ← lintegral_indicator_one₀ (hlaw.aemeasurable.nullMeasurableSet_preimage measurableSet_Ici)]
-  refine lintegral_congr fun ω ↦ ?_
-  by_cases h : u ≤ f t ω <;> simp [h]
+  have h := hlaw.lintegral_comp (f := (Ici u).indicator 1)
+    (measurable_one.indicator measurableSet_Ici).aemeasurable
+  rw [lintegral_indicator_one measurableSet_Ici] at h
+  simpa only [indicator_apply, mem_Ici, Pi.one_apply] using h
 
 /-- **Rice's formula.** Let `f` be a second-order stationary Gaussian process on `ℝ` with almost
 surely continuously differentiable paths. The mean number of upcrossings of the level `u` in
 `[0, T]` is `T (λ₂ / σ²)^(1/2) exp (-(u - m)² / (2 σ²)) / (2 π)`, with `m` the mean and `σ²` the
-variance of `f 0` and `λ₂` the variance of `f' 0`. It is `0` for `T < 0`, and for `σ² = 0`, when the
-paths are constant. -/
+variance of `f 0` and `λ₂` the variance of `f' 0`. It is `0` for `T < 0`, and for `σ² = 0`, when
+almost surely the paths are constant and have no upcrossings. -/
 theorem rice_formula (hf : IsGaussianProcess f P) (hstat : IsSecondOrderStationary f P)
     (hC1 : ∀ᵐ ω ∂P, ContDiff ℝ 1 (f · ω)) (u T : ℝ) :
     ∫⁻ ω, (upcrossings (f · ω) u T).encard ∂P =
@@ -188,7 +181,7 @@ theorem rice_formula (hf : IsGaussianProcess f P) (hstat : IsSecondOrderStationa
   have := hf.isProbabilityMeasure
   by_cases hvar : Var[f 0; P] = 0
   · have h : ∀ᵐ ω ∂P, ((upcrossings (f · ω) u T).encard : ℝ≥0∞) = 0 := by
-      filter_upwards [ae_eq_const_of_variance_eq_zero hstat hvar
+      filter_upwards [hstat.ae_eq_const_of_variance_eq_zero hvar
         (hC1.mono fun ω hω ↦ hω.continuous)] with ω hω
       simp [hω]
     simp [lintegral_congr_ae h, hvar]
@@ -203,12 +196,14 @@ theorem rice_formula (hf : IsGaussianProcess f P) (hstat : IsSecondOrderStationa
     have h := encard_levelSet_add_eq_two_mul_encard_upcrossings_add (g := (f · ω))
       hω.continuous.continuousOn hT h0 hTu fun t _ ↦ hreg t
     simpa [apply_ite] using congrArg ((↑) : ℕ∞ → ℝ≥0∞) h
-  rw [lintegral_add_right' _ (hmeas T), lintegral_add_right' _ (hmeas 0),
-    hf.lintegral_ite_le hstat, hf.lintegral_ite_le hstat,
-    ENNReal.add_left_inj (measure_ne_top _ _), lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
-    hf.lintegral_encard_levelSet_eq_of_isSecondOrderStationary hstat hvar hC1 measurableSet_Icc,
-    Real.volume_Icc, sub_zero, ← ENNReal.ofReal_mul (by positivity)] at hcount
-  rw [← ENNReal.mul_right_inj two_ne_zero ENNReal.ofNat_ne_top, ← hcount,
+  have htwice : ∫⁻ ω, ({t ∈ Icc 0 T | f t ω = u}.encard : ℝ≥0∞) ∂P =
+      2 * ∫⁻ ω, (upcrossings (f · ω) u T).encard ∂P := by
+    rw [lintegral_add_right' _ (hmeas T), lintegral_add_right' _ (hmeas 0)] at hcount
+    simp only [hf.lintegral_ite_le hstat, ENNReal.add_left_inj (measure_ne_top _ _)] at hcount
+    rwa [lintegral_const_mul' _ _ ENNReal.ofNat_ne_top] at hcount
+  rw [← ENNReal.mul_right_inj two_ne_zero ENNReal.ofNat_ne_top, ← htwice]
+  rw [hf.lintegral_encard_levelSet_eq_of_isSecondOrderStationary hstat hvar hC1 measurableSet_Icc,
+    Real.volume_Icc, sub_zero, ← ENNReal.ofReal_mul (by positivity),
     ← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul zero_le_two]
   congr 1
   field_simp

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.Probability.Distributions.Gaussian.LowDimension
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.RandomField.Excursion.KacRice.GaussianField
@@ -38,33 +40,13 @@ namespace ProbabilityTheory.IsGaussianProcess
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℝ → Ω → ℝ}
 
-/-- The isometry of the line with the one-dimensional Euclidean space. -/
-private noncomputable def lineEquiv : ℝ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 1) :=
-  (OrthonormalBasis.singleton (Fin 1) ℝ).repr
+local notation "lineEquiv" => OrthonormalBasis.repr (OrthonormalBasis.singleton (Fin 1) ℝ)
 
 /-- The isometry sends `x` to the vector with entry `x`. -/
 private theorem lineEquiv_apply (x : ℝ) : lineEquiv x = EuclideanSpace.single default x := by
   ext i
   rw [Subsingleton.elim i default]
   exact (OrthonormalBasis.singleton_repr x _).trans (by simp)
-
-/-- The entry of the image of `x` is `x`. -/
-private theorem lineEquiv_apply_default (x : ℝ) : lineEquiv x default = x := by
-  simp [lineEquiv_apply]
-
-/-- The derivative of a real function, read on the one-dimensional Euclidean space. -/
-private theorem fderiv_lineEquiv_comp (g : ℝ → ℝ) (s : EuclideanSpace ℝ (Fin 1)) :
-    fderiv ℝ (fun x ↦ lineEquiv (g (lineEquiv.symm x))) s =
-      deriv g (lineEquiv.symm s) • ContinuousLinearMap.id ℝ _ := by
-  have h : (fun x ↦ lineEquiv (g (lineEquiv.symm x))) =
-      lineEquiv.toContinuousLinearEquiv ∘ g ∘ lineEquiv.symm.toContinuousLinearEquiv := rfl
-  rw [h, ContinuousLinearEquiv.comp_fderiv, ContinuousLinearEquiv.comp_right_fderiv]
-  refine ContinuousLinearMap.ext fun x ↦ ?_
-  have hx : fderiv ℝ g (lineEquiv.symm s) (lineEquiv.symm x) =
-      deriv g (lineEquiv.symm s) * lineEquiv.symm x := by
-    rw [← toSpanSingleton_deriv]
-    simp [mul_comm]
-  simp [hx, ← smul_eq_mul]
 
 /-- The law of a real Gaussian variable, read on the one-dimensional Euclidean space. -/
 private theorem hasLaw_lineEquiv_comp {Z : Ω → ℝ} (hZ : HasGaussianLaw Z P) :
@@ -74,17 +56,10 @@ private theorem hasLaw_lineEquiv_comp {Z : Ω → ℝ} (hZ : HasGaussianLaw Z P)
       (Matrix.of fun _ _ ↦ (Var[Z; P].toNNReal : ℝ)) =
       (gaussianReal P[Z] Var[Z; P].toNNReal).map lineEquiv := by
     refine (EuclideanSpace.multivariateGaussian_eq_map_single (ι := Fin 1) _ _).trans ?_
-    rw [lineEquiv_apply_default, Matrix.of_apply, Real.toNNReal_coe]
+    rw [OrthonormalBasis.singleton_repr, Matrix.of_apply, Real.toNNReal_coe]
     exact congrArg (Measure.map · _) (funext fun x ↦ (lineEquiv_apply x).symm)
   rw [h]
-  exact (hasLaw_map lineEquiv.continuous.measurable.aemeasurable).comp hZ.hasLaw_gaussianReal
-
-/-- The difference of two multiples of the identity. This is `sub_smul` for these types: rewriting
-with `← sub_smul` does not find the pattern here. -/
-private theorem smul_id_sub_smul_id (c d : ℝ) :
-    c • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 1)) - d • ContinuousLinearMap.id ℝ _ =
-      (c - d) • ContinuousLinearMap.id ℝ _ :=
-  (sub_smul c d _).symm
+  exact (hasLaw_map (lineEquiv).continuous.measurable.aemeasurable).comp hZ.hasLaw_gaussianReal
 
 /-- The determinant of a sum of two multiples of the identity of a line. -/
 private theorem det_smul_id_add_smul_id (c d : ℝ) :
@@ -116,14 +91,16 @@ theorem lintegral_encard_levelSet_eq_of_real (hX : IsGaussianProcess X P) {U : S
   have hYd : ∀ᵐ ω ∂P, ContDiffOn ℝ 1 (Y · ω) (b.symm ⁻¹' U) := hd.mono fun ω hω ↦
     b.contDiff.comp_contDiffOn (hω.comp b.symm.contDiff.contDiffOn (mapsTo_preimage _ _))
   have hfd (s : EuclideanSpace ℝ (Fin 1)) (ω : Ω) : fderiv ℝ (Y · ω) s =
-      deriv (X · ω) (b.symm s) • ContinuousLinearMap.id ℝ _ := fderiv_lineEquiv_comp (X · ω) s
+      deriv (X · ω) (b.symm s) • ContinuousLinearMap.id ℝ _ :=
+    b.toContinuousLinearEquiv.fderiv_comp_symm_eq_smul_id (X · ω) s
   let R (s : EuclideanSpace ℝ (Fin 1)) : EuclideanSpace ℝ (Fin 1) →L[ℝ]
       EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1) :=
     r (b.symm s) • (b.symm.toContinuousLinearEquiv.toContinuousLinearMap).smulRight
       (ContinuousLinearMap.id ℝ _)
   have hR (s : EuclideanSpace ℝ (Fin 1)) (y : ℝ) :
       R s (b y) = (r (b.symm s) * y) • ContinuousLinearMap.id ℝ _ := by
-    simp [R, mul_smul]
+    change r (b.symm s) • b.symm (b y) • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 1)) = _
+    rw [b.symm_apply_apply, mul_smul]
   have key := hY.lintegral_encard_levelSet_eq (b.symm.continuous.isOpen_preimage _ hU) hYd
     (b.symm.continuous.measurable hB) (preimage_mono hBU)
     (S := fun s ↦ Matrix.of fun _ _ ↦ (Var[X (b.symm s); P].toNNReal : ℝ))
@@ -134,18 +111,19 @@ theorem lintegral_encard_levelSet_eq_of_real (hX : IsGaussianProcess X P) {U : S
       rw [← encard_preimage_of_bijective b.symm.bijective {t ∈ B | X t ω = u}]
       simp [Y, preimage_ofPred_eq]
     simp only [hcount, hfd] at key
-    simp only [Y, hR, smul_id_sub_smul_id, det_smul_id_add_smul_id,
-      EuclideanSpace.multivariateGaussianPDF_of_unique, b, lineEquiv_apply_default] at key
+    simp only [Y, hR, ← sub_smul (R := ℝ)
+      (y := ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 1))), det_smul_id_add_smul_id,
+      EuclideanSpace.multivariateGaussianPDF_of_unique, b, OrthonormalBasis.singleton_repr] at key
     rw [key]
     exact b.symm.measurePreserving.setLIntegral_comp_preimage_emb
       b.symm.toHomeomorph.measurableEmbedding
       (fun t ↦ gaussianPDF P[X t] Var[X t; P].toNNReal u *
         ∫⁻ ω, ENNReal.ofReal |deriv (X · ω) t - r t * X t ω + r t * u| ∂P) B
   · have hpos : 0 < Var[X (b.symm s); P] := (variance_nonneg _ _).lt_of_ne' (hv _ hs)
-    rw [← Matrix.diagonal_unique fun _ : Fin 1 ↦ (Var[X (b.symm s); P].toNNReal : ℝ)]
-    exact Matrix.PosDef.diagonal fun _ ↦ by simpa using hpos
+    exact (Matrix.posDef_fin_one_iff _).2 (by simpa using hpos)
   · simp only [hfd]
-    simp only [Y, hR, smul_id_sub_smul_id]
+    simp only [Y, hR, ← sub_smul (R := ℝ)
+      (y := ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 1)))]
     exact (hr _ hs).comp (φ := fun c : ℝ ↦ c • ContinuousLinearMap.id ℝ _) (ψ := b)
       (continuous_id.smul continuous_const).measurable b.continuous.measurable
 
