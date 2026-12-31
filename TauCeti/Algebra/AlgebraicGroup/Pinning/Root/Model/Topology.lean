@@ -62,7 +62,7 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
 in `Aˣ`, is. -/
 @[fun_prop]
 theorem PinnedAction.continuous_cocharacterCocycle {y : Y}
-    (hy : ∀ q x, P.toLinearMap ((a q : P.Aut) • x) y = P.toLinearMap x y) {κ : Q →* kˣ}
+    (hy : ∀ q, (a q : P.Aut).coweightEquiv.symm y = y) {κ : Q →* kˣ}
     (hκ : Continuous fun q ↦ Units.map (algebraMap k A).toMonoidHom (κ q)) :
     Continuous (CommHopfAlgCat.mapCocycle (L.cocharacterCocycle hy κ) A) :=
   ((M.continuous_cocharacterPoints y).comp hκ).congr fun q ↦

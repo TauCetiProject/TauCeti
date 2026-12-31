@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Center
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Uniqueness
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
+public import TauCeti.LinearAlgebra.RootSystem.DualAction
 import Mathlib.RingTheory.Smooth.Flat
 
 /-!
@@ -84,13 +84,13 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
 
 section Cocharacter
 
-variable {y : Y} (hy : ∀ q x, P.toLinearMap ((a q : P.Aut) • x) y = P.toLinearMap x y)
+variable {y : Y} (hy : ∀ q, (a q : P.Aut).coweightEquiv.symm y = y)
 
 /-- **The crossed cocycle `q ↦ y(κ q)`** of a cocharacter `y` fixed by the based action and a
 character `κ` of `Q`. -/
 def cocharacterCocycle (κ : Q →* kˣ) : CrossedCocycle (pointsAction L.coordinate k) :=
-  .ofMonoidHom ((M.cocharacterPoints y).comp κ) fun q _ ↦
-    L.pointsAction_cocharacterPoints_eq_self (hy q) _
+  .ofMonoidHom ((M.cocharacterPoints y).comp κ) fun q _ ↦ by
+    rw [MonoidHom.comp_apply, L.pointsAction_cocharacterPoints_eq_coweightEquiv_symm, hy q]
 
 /-- The value of the cocycle at `q` is `y(κ q)`. -/
 @[simp]
@@ -167,7 +167,9 @@ theorem dualCotangentMap_cocharacterTwist_simpleRootVector (κ : Q →* kˣ) (q 
     L.dualCotangentMap_simpleRootVector, _root_.CommHopfAlgCat.innerConjugationIso_inv_point,
     Iso.symm_inv, M.dualCotangentMap_innerConjugationIso_cocharacterPoints_simpleRootVector]
   -- The simple roots `α_i` and `q α_i` have the same pairing with `y`.
-  rw [← hy q (P.root i), Base.coe_basedAutSupportPerm_apply, Equiv.root_indexEquiv_eq_smul]
+  have hi := (a q : P.Aut).root'_coweightEquiv i y
+  rw [hy q, root', root'] at hi
+  rw [Base.coe_basedAutSupportPerm_apply, hi]
 
 /-- The twist by the trivial character is the pinned action. -/
 @[simp]
@@ -177,16 +179,15 @@ theorem cocharacterTwist_one : L.cocharacterTwist hy 1 = L.coordinate := by
 
 /-- The twist by the trivial cocharacter is the pinned action. -/
 @[simp]
-theorem cocharacterTwist_zero
-    (h : ∀ q x, P.toLinearMap ((a q : P.Aut) • x) 0 = P.toLinearMap x 0) (κ : Q →* kˣ) :
-    L.cocharacterTwist h κ = L.coordinate := by
+theorem cocharacterTwist_zero (κ : Q →* kˣ) :
+    L.cocharacterTwist (y := 0) (fun _ ↦ map_zero _) κ = L.coordinate := by
   ext1 q
   rw [cocharacterTwist_apply, M.cocharacterPoints_zero, one_apply, map_one, one_mul]
 
 /-- The twists by `y(κ)` and `y'(κ')` agree exactly when the points `y(κ q) / y'(κ' q)` are central
 in the group. -/
 theorem cocharacterTwist_eq_cocharacterTwist_iff_isCentralPoint {y' : Y}
-    (hy' : ∀ q x, P.toLinearMap ((a q : P.Aut) • x) y' = P.toLinearMap x y') (κ κ' : Q →* kˣ) :
+    (hy' : ∀ q, (a q : P.Aut).coweightEquiv.symm y' = y') (κ κ' : Q →* kˣ) :
     L.cocharacterTwist hy κ = L.cocharacterTwist hy' κ' ↔
       ∀ q, HopfAlgebra.IsCentralPoint
         (M.cocharacterPoints y (κ q) / M.cocharacterPoints y' (κ' q)) := by
@@ -205,8 +206,7 @@ section TwoWeyl
 abbrev twoWeylTwist (κ : Q →* kˣ) : Q →* Aut H :=
   haveI := M.finite_index
   L.cocharacterTwist (y := twoWeylVector P.flip b.flip)
-    (fun q x ↦ by simpa only [pairing_ofAdd_twoWeylCocharacter] using
-      pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut P b (a q).property x) κ
+    (fun q ↦ Base.coweightEquiv_symm_twoWeylVector_flip (a q).property) κ
 
 /-- **The twist by `2ρ^∨(κ)` sends the simple root vector `X_i` to `κ(q) ^ 2 • X_{q i}`.** -/
 theorem dualCotangentMap_twoWeylTwist_simpleRootVector (κ : Q →* kˣ) (q : Q) (i : b.support) :
@@ -239,8 +239,8 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
 /-- The twists by `y(κ)` and `y'(κ')` agree exactly when `κ(q) ^ ⟨α_i, y⟩ = κ'(q) ^ ⟨α_i, y'⟩` for
 every `q` and every simple root `α_i`. -/
 theorem cocharacterTwist_eq_cocharacterTwist_iff {y y' : Y}
-    (hy : ∀ q x, P.toLinearMap ((a q : P.Aut) • x) y = P.toLinearMap x y)
-    (hy' : ∀ q x, P.toLinearMap ((a q : P.Aut) • x) y' = P.toLinearMap x y') (κ κ' : Q →* kˣ) :
+    (hy : ∀ q, (a q : P.Aut).coweightEquiv.symm y = y)
+    (hy' : ∀ q, (a q : P.Aut).coweightEquiv.symm y' = y') (κ κ' : Q →* kˣ) :
     L.cocharacterTwist hy κ = L.cocharacterTwist hy' κ' ↔
       ∀ q, ∀ i ∈ b.support,
         κ q ^ P.toLinearMap (P.root i) y = κ' q ^ P.toLinearMap (P.root i) y' := by
@@ -274,7 +274,7 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
 
 section Cocharacter
 
-variable {y : Y} (hy : ∀ q x, P.toLinearMap ((a q : P.Aut) • x) y = P.toLinearMap x y)
+variable {y : Y} (hy : ∀ q, (a q : P.Aut).coweightEquiv.symm y = y)
 
 /-- **Characterization of the twist.** An action that agrees with the pinned action on the universal
 point of the torus and sends `X_i` to `κ(q) ^ ⟨α_i, y⟩ • X_{q i}` is the twist by `y(κ)`. -/
