@@ -20,6 +20,10 @@ by the square root of the sum of their squared operator norms. In particular, a 
 These estimates apply to the orthogonal-range pieces in projection averaging arguments.
 Neither the source nor the target needs to be complete.
 
+Conversely, an operator that maps each block of an orthogonal decomposition into itself has as
+operator norm the supremum of the norms of its blocks
+(`ContinuousLinearMap.opNorm_eq_iSup_restrict_of_orthogonalFamily`).
+
 On a Hilbert space, star-orthogonal operators `S ⋆⟂ T` have orthogonal ranges
 (`IsStarOrtho.inner_apply_apply_eq_zero`). For pairwise star-orthogonal
 star projections `Pᵢ` this gives Bessel's inequality `∑ᵢ ‖Pᵢ x‖² ≤ ‖x‖²`
@@ -82,6 +86,44 @@ theorem norm_sum_le_sqrt_card_mul_of_orthogonal (T : ι → E →L[𝕜] F) (s :
   calc Real.sqrt (∑ i ∈ s, ‖T i‖ ^ 2)
       ≤ Real.sqrt ((s.card : ℝ) * C ^ 2) := Real.sqrt_le_sqrt hsum
     _ = Real.sqrt s.card * C := by rw [Real.sqrt_mul (Nat.cast_nonneg _), Real.sqrt_sq hC]
+
+section OrthogonalFamily
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
+/-- **The norm of a block-diagonal operator.** If an operator `T` maps each subspace `U i` of an
+orthogonal decomposition of `H` into itself, then its operator norm is the supremum of the operator
+norms of its restrictions to the blocks. The family may be infinite, as long as the blocks span `H`
+algebraically; over an empty family `H = 0`, and both sides vanish. -/
+theorem opNorm_eq_iSup_restrict_of_orthogonalFamily (T : H →L[𝕜] H) {U : ι → Submodule 𝕜 H}
+    (hU : OrthogonalFamily 𝕜 (fun i ↦ U i) fun i ↦ (U i).subtypeₗᵢ) (htop : ⨆ i, U i = ⊤)
+    (hT : ∀ i, ∀ v ∈ U i, T v ∈ U i) :
+    ‖T‖ = ⨆ i, ‖T.restrict (hT i)‖ := by
+  have hres (i : ι) : ‖T.restrict (hT i)‖ ≤ ‖T‖ :=
+    opNorm_le_bound _ (norm_nonneg T) fun v ↦ by simpa using T.le_opNorm v
+  set M := ⨆ i, ‖T.restrict (hT i)‖
+  have hM : 0 ≤ M := Real.iSup_nonneg fun i ↦ norm_nonneg _
+  refine le_antisymm (opNorm_le_bound _ hM fun v ↦ ?_) (Real.iSup_le hres (norm_nonneg T))
+  -- Split `v` along finitely many blocks; Pythagoras applies to `v` and to `T v` alike.
+  obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.1 (htop ▸ Submodule.mem_top (x := v))
+  obtain ⟨w, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum U v).1 hs
+  have hblock (i : ι) : ‖T (w i)‖ ≤ M * ‖w i‖ :=
+    calc ‖T (w i)‖ = ‖T.restrict (hT i) (w i)‖ := by
+          rw [← Submodule.norm_coe, ContinuousLinearMap.coe_restrict_apply]
+      _ ≤ ‖T.restrict (hT i)‖ * ‖w i‖ := le_opNorm _ _
+      _ ≤ M * ‖w i‖ := by
+        gcongr
+        exact le_ciSup (f := fun i ↦ ‖T.restrict (hT i)‖) ⟨‖T‖, Set.forall_mem_range.2 hres⟩ i
+  have hTw : ‖∑ i ∈ s, T (w i)‖ ^ 2 = ∑ i ∈ s, ‖T (w i)‖ ^ 2 := by
+    simpa using hU.norm_sum (fun i ↦ ⟨T (w i), hT i _ (w i).property⟩) s
+  have hw : ‖∑ i ∈ s, (w i : H)‖ ^ 2 = ∑ i ∈ s, ‖w i‖ ^ 2 := hU.norm_sum w s
+  refine (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hM (norm_nonneg _))).1 ?_
+  rw [map_sum, mul_pow, hTw, hw, Finset.mul_sum]
+  gcongr with i
+  rw [← mul_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _) (hblock i) 2
+
+end OrthogonalFamily
 
 section StarProjection
 
