@@ -49,6 +49,8 @@ F-symbols and R-symbols can be transported in two independent directions.
   is the original entry at `a, b, c, d`; `TauCeti.FSymbols.reindex_Finv_rightCongr`,
   `TauCeti.RSymbols.reindex_R_finCongr` and `TauCeti.RSymbols.reindex_Rinv_finCongr` are the same
   for inverse F-matrices, R-matrices and inverse R-matrices.
+* `TauCeti.FSymbols.prod_reindex_F_mul_reindex_Finv`: relabeling permutes the products
+  `∏ k, F[xₖ, yₖ] * F⁻¹[yₖ, xₖ₊₁]`.
 * Functoriality: `TauCeti.FSymbols.reindex_refl`, `TauCeti.FSymbols.reindex_reindex`,
   `TauCeti.PreFSymbols.map_id`, `TauCeti.PreFSymbols.map_map`, `TauCeti.FSymbols.map_id` and
   `TauCeti.FSymbols.map_map`. The corresponding laws
@@ -399,6 +401,18 @@ theorem reindex_Finv_rightCongr (σ : N.Equiv N') (P : FSymbols R N) {a b c d : 
   obtain ⟨f, k, l⟩ := y
   exact P.Finv_congr (σ.symm_apply_apply a) (σ.symm_apply_apply b) (σ.symm_apply_apply c)
     (σ.symm_apply_apply d) (σ.symm_apply_apply e) (σ.symm_apply_apply f) rfl rfl rfl rfl
+
+/-- **Relabeling permutes the products along closed walks**: the product for the relabeled F-symbols
+along the relabeled walk is the original product. -/
+theorem prod_reindex_F_mul_reindex_Finv (σ : N.Equiv N') (P : FSymbols R N) {a b c d : ι} (n : ℕ)
+    (x : ℕ → N.Left a b c d) (y : ℕ → N.Right a b c d) :
+    ∏ k ∈ Finset.range n,
+        (P.reindex σ).F (σ a) (σ b) (σ c) (σ d) (σ.leftCongr a b c d (x k))
+            (σ.rightCongr a b c d (y k)) *
+          (P.reindex σ).Finv (σ a) (σ b) (σ c) (σ d) (σ.rightCongr a b c d (y k))
+            (σ.leftCongr a b c d (x (k + 1))) =
+      ∏ k ∈ Finset.range n, P.F a b c d (x k) (y k) * P.Finv a b c d (y k) (x (k + 1)) :=
+  Finset.prod_congr rfl fun k _ ↦ by rw [P.reindex_F_leftCongr, P.reindex_Finv_rightCongr]
 
 /-- Relabeling along the identity does nothing. -/
 @[simp]

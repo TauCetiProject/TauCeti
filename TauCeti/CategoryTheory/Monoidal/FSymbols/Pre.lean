@@ -28,6 +28,8 @@ are identity matrices. `TauCeti.PreFSymbols.ext` says that the forward matrices 
 all the data, because their two-sided inverses are unique.
 `TauCeti.PreFSymbols.F_congr` and `TauCeti.PreFSymbols.Finv_congr` say that entries agree when their
 labels are equal and their multiplicity indices have equal values.
+`TauCeti.PreFSymbols.sum_F_mul_Finv_row` and `TauCeti.PreFSymbols.sum_F_mul_Finv_column` say that
+the products `F[x, y] * F⁻¹[y, x]` add up to `1` in every row and in every column.
 
 ## References
 
@@ -317,6 +319,17 @@ theorem Finv_eq_of_mul_eq_one (P : PreFSymbols R N) {a b c d : ι}
     {M : Matrix (N.Right a b c d) (N.Left a b c d) R} (h : M * P.F a b c d = 1) :
     P.Finv a b c d = M := by
   rw [← Matrix.one_mul (P.Finv a b c d), ← h, Matrix.mul_assoc, P.F_mul_Finv, Matrix.mul_one]
+
+/-- The products `F[x, y] * F⁻¹[y, x]` in the row `x` add up to `1`. -/
+theorem sum_F_mul_Finv_row (P : PreFSymbols R N) {a b c d : ι} (x : N.Left a b c d) :
+    ∑ y, P.F a b c d x y * P.Finv a b c d y x = 1 := by
+  rw [← Matrix.mul_apply, P.F_mul_Finv, Matrix.one_apply_eq]
+
+/-- The products `F[x, y] * F⁻¹[y, x]` in the column `y` add up to `1`. -/
+theorem sum_F_mul_Finv_column (P : PreFSymbols R N) {a b c d : ι} (y : N.Right a b c d) :
+    ∑ x, P.F a b c d x y * P.Finv a b c d y x = 1 := by
+  simp_rw [mul_comm (P.F a b c d _ y)]
+  rw [← Matrix.mul_apply, P.Finv_mul_F, Matrix.one_apply_eq]
 
 /-- Pre-F-symbols are determined by their F-matrices. -/
 @[ext]
