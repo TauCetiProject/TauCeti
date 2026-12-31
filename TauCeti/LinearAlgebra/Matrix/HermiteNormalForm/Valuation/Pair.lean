@@ -53,8 +53,8 @@ decomposition of `GL_ι(A)` into block triangular matrices times `GL_ι(R)`.
 * `Subring.IsValuationPair.exists_blockTriangular_mul`,
   `Subring.IsValuationPair.exists_mul_blockTriangular`: some `W : GL ι R` makes `W * M`, and
   some `k : GL ι R` makes `M * k`, block triangular for a given weight.
-* `ValuationRing.exists_mul_map_blockTriangular`: the same for a valuation ring `R` and matrices `M`
-  over its fraction field.
+* `ValuationRing.exists_mul_map_blockTriangular`: for a valuation ring `R` and a square matrix `M`
+  over its fraction field, some `k : GL ι R` makes `M * k` block triangular for a given weight.
 * `Subring.IsValuationPair.exists_mul_apply_mem_and_mul_mul_eq_one`: a matrix `P` with a left
   inverse over `A` has `P * U` primitive (entries in `R` and a left inverse over `R`) for some
   `U : GL κ A`.

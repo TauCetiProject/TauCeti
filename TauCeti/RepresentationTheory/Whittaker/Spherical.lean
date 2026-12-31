@@ -41,8 +41,10 @@ entries in `R`, so `W_v(ϖ^λ u g) = W_v(ϖ^λ g)`. The double coset `K₀ η_j 
 
 `W_{T_j v}(ϖ^λ) = ∑_I q^{inv(I)} W_v(ϖ^{λ + 1_I})`.
 
-After division by `δ^{1/2}` the left side is `e_j(z) W_v(ϖ^λ)` and the powers of `q` disappear. This
-is the dual Pieri rule for the Schur polynomials, which determines them
+Here the left side is `q^{j (n + 1 - j) / 2} e_j(z) W_v(ϖ^λ)`. Put
+`f(λ) = δ^{-1/2}(ϖ^λ) W_v(ϖ^λ)`. After multiplication by `δ^{-1/2}(ϖ^λ)` and division by
+`q^{j (n + 1 - j) / 2}` the identity becomes `e_j(z) f(λ) = ∑_I f(λ + 1_I)`. This is the dual Pieri
+rule for the Schur polynomials, which determines them
 (`TauCeti.eq_zpow_detShift_smul_eval_diagramSchurPoly_smul`).
 
 Shintani's formula is proved with coefficients in an arbitrary commutative ring without zero
@@ -151,7 +153,7 @@ theorem whittakerMap_doubleCosetOperator_minusculeDiag_apply_diagonal_zpow
         (minusculeDiag π (n + 1) j) v)).val (GeneralLinearGroup.diagonal fun i ↦ π ^ l i) =
       ∑ I ∈ (univ : Finset (Fin (n + 1))).powersetCard j,
         (Nat.card (ResidueField R) : k) ^
-            #({p | p.1 < p.2 ∧ p.1 ∈ I ∧ p.2 ∉ I} : Finset (Fin (n + 1) × Fin (n + 1))) *
+            #(univ.inversions fun i ↦ decide (i ∈ I)) *
           (whittakerMap ℓ v).val
             (GeneralLinearGroup.diagonal fun i ↦ π ^ (l i + if i ∈ I then 1 else 0)) := by
   have := Fintype.ofFinite (ResidueField R)
@@ -160,7 +162,8 @@ theorem whittakerMap_doubleCosetOperator_minusculeDiag_apply_diagonal_zpow
     rw [(Function.rightInverse_surjInv (residue_surjective (R := R))).comp_eq_id]
     exact Function.bijective_id
   -- the terms of the sum over upper triangular representatives depend only on the diagonal part
-  have hterm (I : Finset (Fin (n + 1))) (c : Inversions I → ResidueField R) :
+  have hterm (I : Finset (Fin (n + 1)))
+      (c : (univ.inversions fun i ↦ decide (i ∈ I)) → ResidueField R) :
       (ℓ : Dual k V) (ρ (GeneralLinearGroup.diagonal fun i ↦ π ^ l i)
         (ρ (inversionUnipotent I (algebraMap R K ∘ α ∘ c) *
           GeneralLinearGroup.diagonal fun a ↦ if a ∈ I then π else 1) v)) =
@@ -180,7 +183,7 @@ theorem whittakerMap_doubleCosetOperator_minusculeDiag_apply_diagonal_zpow
     doubleCosetOperator_minusculeDiag_apply_eq_sum_upperTriangular hϖ hπ hj hα ρ hv]
   simp only [map_sum, hterm]
   refine sum_congr rfl fun I _ ↦ ?_
-  rw [sum_const, nsmul_eq_mul, card_univ, Fintype.card_fun, Fintype.card_subtype,
+  rw [sum_const, nsmul_eq_mul, card_univ, Fintype.card_fun, Fintype.card_coe,
     Nat.card_eq_fintype_card, Nat.cast_pow]
 
 /-- The value of `W_v` at `ϖ^λ` for `λ = 0` is `ℓ v`. -/
@@ -200,12 +203,12 @@ private theorem pow_mul_zpow_add_indicator (s : kˣ) (l : Fin (n + 1) → ℤ)
     s ^ (#I * (n + 1 - #I)) * s ^ (∑ i : Fin (n + 1), ((n : ℤ) - 2 * i) *
         (l + fun i ↦ if i ∈ I then 1 else 0 : Fin (n + 1) → ℤ) i) =
       s ^ (∑ i : Fin (n + 1), ((n : ℤ) - 2 * i) * l i) * (s ^ 2) ^
-        #({p | p.1 < p.2 ∧ p.1 ∈ I ∧ p.2 ∉ I} : Finset (Fin (n + 1) × Fin (n + 1))) := by
+        #(univ.inversions fun i ↦ decide (i ∈ I)) := by
   have he : ((#I * (n + 1 - #I) : ℕ) : ℤ) + ∑ i : Fin (n + 1), ((n : ℤ) - 2 * i) *
       (l + fun i ↦ if i ∈ I then 1 else 0 : Fin (n + 1) → ℤ) i =
         ∑ i : Fin (n + 1), ((n : ℤ) - 2 * i) * l i + (2 : ℕ) *
-          #({p | p.1 < p.2 ∧ p.1 ∈ I ∧ p.2 ∉ I} : Finset (Fin (n + 1) × Fin (n + 1))) := by
-    have h := two_mul_card_filter_lt_mem_notMem I
+          #(univ.inversions fun i ↦ decide (i ∈ I)) := by
+    have h := two_mul_card_univ_inversions_decide_mem I
     have hsum : ∑ i : Fin (n + 1), ((n : ℤ) - 2 * i) *
         (l + fun i ↦ if i ∈ I then 1 else 0 : Fin (n + 1) → ℤ) i =
           ∑ i : Fin (n + 1), ((n : ℤ) - 2 * i) * l i + ∑ i ∈ I, ((n : ℤ) - 2 * i) := by
@@ -346,7 +349,7 @@ theorem whittakerMap_eq_zero_of_apply_eq_zero (hϖ : Irreducible ϖ) (hπ : alge
       (fun l hl ↦ whittakerMap_apply_diagonal_zpow_eq_zero hπ hψ' ℓ hv hl) (c := c)
       ((IsUnit.mk0 _ hcn).isSMulRegular k)
       (a := fun I ↦ (Nat.card (ResidueField R) : k) ^
-        #({p | p.1 < p.2 ∧ p.1 ∈ I ∧ p.2 ∉ I} : Finset (Fin (n + 1) × Fin (n + 1))))
+        #(univ.inversions fun i ↦ decide (i ∈ I)))
       (fun _ _ ↦ ?_) (fun l j hj ↦ ?_) ?_ ⟨l, hl⟩
     · exact (IsUnit.mk0 _ (AddChar.natCast_card_residueField_ne_zero hϖ.maximalIdeal_eq.le hπ hψ
         (by simpa using hψ'))).pow _

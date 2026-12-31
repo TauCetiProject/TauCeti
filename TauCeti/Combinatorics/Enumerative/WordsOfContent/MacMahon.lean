@@ -42,6 +42,8 @@ the increasing list of `M` goes up.
   increasing list of `M` goes up.
 * `TauCeti.sum_wordsOfContent_replicate_add_replicate_pow_card_inversions`: for `j` letters `a` and
   `k` letters `b` the generating function of the inversions is the Gaussian binomial `[j + k  j]_q`.
+* `TauCeti.sum_powersetCard_pow_card_inversions`: the `j`-element subsets `I` of `Fin n`, counted by
+  the number of pairs `a < b` with `a ∈ I` and `b ∉ I`, give the Gaussian binomial `[n  j]_q`.
 
 ## References
 
@@ -148,5 +150,29 @@ theorem sum_wordsOfContent_replicate_add_replicate_pow_card_inversions (q : R) {
     simp [hab, hab.symm, Multiset.count_replicate]
   · rw [Multiset.toFinsupp_support, Multiset.mem_toFinset, Multiset.mem_add] at hx
     simpa using hx.imp Multiset.eq_of_mem_replicate Multiset.eq_of_mem_replicate
+
+/-- **Inversions of subsets**: over the `j`-element subsets `I` of `Fin n`, the generating function
+of the number of inversions of the word `i ↦ decide (i ∈ I)`, that is, of pairs `a < b` with `a ∈ I`
+and `b ∉ I`, is the Gaussian binomial `[n  j]_q`. For `j > n` both sides are zero. -/
+theorem sum_powersetCard_pow_card_inversions (q : R) (n j : ℕ) :
+    ∑ I ∈ (univ : Finset (Fin n)).powersetCard j, q ^ #(univ.inversions fun i ↦ decide (i ∈ I)) =
+      gaussianBinomial q n j := by
+  rcases lt_or_ge n j with hj | hj
+  · rw [gaussianBinomial_eq_zero_of_lt q hj, powersetCard_eq_empty.2 (by simpa using hj), sum_empty]
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hj
+  rw [← sum_wordsOfContent_replicate_add_replicate_pow_card_inversions q
+    (Ne.symm Bool.false_ne_true) j k]
+  refine sum_nbij' (fun I i ↦ decide (i ∈ I)) (fun w ↦ univ.filter (w · = true)) (fun I hI ↦ ?_)
+    (fun w hw ↦ ?_) (fun I _ ↦ by simp) (fun w _ ↦ by simp) fun _ _ ↦ rfl
+  · have hI := (mem_powersetCard.1 hI).2
+    have hnot : #{i | i ∉ I} = k := by
+      rw [filter_notMem_eq_sdiff, card_univ_sdiff, Fintype.card_fin, hI, Nat.add_sub_cancel_left]
+    refine mem_wordsOfContent.2 (Multiset.ext.2 fun b ↦ ?_)
+    rw [← Function.occCount_eq_count_map_univ, Function.occCount_eq_card_filter]
+    cases b <;> simp [Multiset.count_replicate, hI, hnot]
+  · refine mem_powersetCard.2 ⟨subset_univ _, ?_⟩
+    rw [← Function.occCount_eq_card_filter, Function.occCount_eq_count_map_univ,
+      mem_wordsOfContent.1 hw]
+    simp [Multiset.count_replicate]
 
 end TauCeti
