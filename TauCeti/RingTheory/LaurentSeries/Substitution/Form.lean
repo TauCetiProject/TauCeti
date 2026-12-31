@@ -107,6 +107,12 @@ theorem val_derivativeUnit (φ : FormalCoordinate R) :
     (φ.derivativeUnit : R⸨X⸩) = _root_.LaurentSeries.derivative R (φ.toPowerSeries : R⸨X⸩) :=
   φ.isUnit_derivative_coe_toPowerSeries.unit_spec
 
+/-- The unit `φ'` of `R⸨X⸩` is the image of the unit `φ'` of `R⟦X⟧`. -/
+theorem derivativeUnit_eq_map (φ : FormalCoordinate R) {u : R⟦X⟧ˣ}
+    (hu : (u : R⟦X⟧) = d⁄dX φ.toPowerSeries) :
+    φ.derivativeUnit = Units.map (ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) u :=
+  Units.ext <| by simp [hu, PowerSeries.coe_derivative]
+
 /-- The derivative of the identity coordinate `X` is `1`. -/
 @[simp]
 theorem derivativeUnit_one : (1 : FormalCoordinate R).derivativeUnit = 1 :=
@@ -286,9 +292,7 @@ theorem substFormEquiv_mem_lattice_iff (n : ℤ) (φ : FormalCoordinate R) {a : 
   have key (φ : FormalCoordinate R) {f : R⸨X⸩} (hf : f ∈ lattice R R a) :
       substFormEquiv n φ f ∈ lattice R R a := by
     obtain ⟨u, hu⟩ := φ.isUnit_derivative_toPowerSeries
-    have h : φ.derivativeUnit = Units.map (ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) u :=
-      Units.ext <| by simp [hu, PowerSeries.coe_derivative]
-    rw [substFormEquiv_apply, h, ← map_zpow, ← add_zero a]
+    rw [substFormEquiv_apply, φ.derivativeUnit_eq_map hu, ← map_zpow, ← add_zero a]
     exact mul_mem_lattice ((substAlgEquiv_mem_lattice_iff φ).2 hf)
       (mem_lattice_zero_iff.2 ⟨_, rfl⟩)
   refine ⟨fun h ↦ ?_, key φ⟩

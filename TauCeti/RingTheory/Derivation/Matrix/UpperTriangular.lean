@@ -128,7 +128,7 @@ theorem isUnitUpperHessenberg_matrixGauge_diagonal_smul_add_scalar {m : ℕ} (v 
   have := D.matrixGauge_apply_succ (UpperTriangularGroup.diagonalHom fun i : Fin (m + 1) ↦
     v ^ (i.rev : ℕ)) hA' (not_isMax_of_lt j.castSucc_lt_last)
   have hrev : (j.castSucc.rev : ℕ) = j.succ.rev + 1 := by
-    rw [Fin.val_rev, Fin.val_rev, Fin.val_castSucc, Fin.val_succ]; omega
+    rw [Fin.rev_castSucc, Fin.val_succ, Fin.rev_succ, Fin.val_castSucc]
   rw [Fin.orderSucc_castSucc, UpperTriangularGroup.diag_diagonalHom, hrev] at this
   rw [this]
   simp [hA.apply_succ_castSucc, j.castSucc_lt_succ.ne', pow_succ]

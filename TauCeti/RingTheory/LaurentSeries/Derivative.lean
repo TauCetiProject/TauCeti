@@ -421,6 +421,13 @@ theorem _root_.TauCeti.mapRingHom_laurentSeriesAlgebraDerivation {R S : Type*} [
   rw [TauCeti.laurentSeriesAlgebraDerivation_apply, TauCeti.laurentSeriesAlgebraDerivation_apply,
     derivative_mapRingHom]
 
+/-- The derivation `d/dX` of Laurent series extends that of power series. -/
+theorem _root_.TauCeti.laurentSeriesAlgebraDerivation_ofPowerSeries {R : Type*} [CommRing R]
+    (f : PowerSeries R) :
+    TauCeti.laurentSeriesAlgebraDerivation R (ofPowerSeries ℤ R f) =
+      ofPowerSeries ℤ R (PowerSeries.derivative f) := by
+  rw [TauCeti.laurentSeriesAlgebraDerivation_apply, PowerSeries.coe_derivative]
+
 section Ramified
 
 /-- **Chain rule for Laurent expansion**: the derivative of `f (X ^ d)` is

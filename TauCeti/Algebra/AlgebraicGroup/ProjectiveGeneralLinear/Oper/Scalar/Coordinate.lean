@@ -71,34 +71,25 @@ theorem exists_pointGauge_smul_map_eq_operatorCompanion {R B R' B' : Type*} [Com
       D'.pointGauge (pointOfMatrix (m + 1) g) (tangentOfMatrix (m + 1) ((v : B') • A.map σ)) =
         tangentOfMatrix (R := R') (m + 1) (D'.operatorCompanion m (densityPullback m hσ L)) := by
   obtain ⟨g, hg, h⟩ := hA
-  rw [pointGauge_pointOfMatrix_tangentOfMatrix, tangentOfMatrix_eq_iff] at h
-  obtain ⟨c, hc⟩ := h
   have hH := D.isUnitUpperHessenberg_operatorCompanion m L
   -- the diagonal gauge transformation, and the unitriangular one to the companion form
   obtain ⟨u, ⟨hu, huA⟩, -⟩ := D'.existsUnique_matrixGauge_eq_operatorCompanion
     (D'.isUnitUpperHessenberg_matrixGauge_diagonal_smul_add_scalar v (D'.densityShift m v)
       (hH.map (map_zero σ) (map_one σ)))
-  rw [Derivation.scalarOperator_matrixGauge_diagonal_densityShift hσ,
+  rw [Derivation.scalarOperator_matrixGauge_diagonal_smul_map_add_densityShift hσ,
     D.scalarOperator_operatorCompanion hdeg hL] at huA
   refine ⟨u * GeneralLinearGroup.diagonal (fun i ↦ v ^ (i.rev : ℕ)) * g.map σ,
     mul_mem (mul_mem (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu)
       (diagGL_mem_upperTriangularGroup _)) ?_, ?_⟩
-  · rw [UpperTriangularGroup.mem_iff, GeneralLinearGroup.val_map_apply]
-    exact (UpperTriangularGroup.mem_iff.1 hg).map σ
+  · rw [← UpperTriangularGroup.coe_map σ ⟨g, hg⟩]
+    exact Subtype.property _
   · -- modulo scalars, the correction by `densityShift m v` is trivial
-    have hs : tangentOfMatrix (R := R') (m + 1) ((v : B') • (D.matrixGauge g A).map σ) =
+    have hs : tangentOfMatrix (R := R') (m + 1) ((v : B') • (D.operatorCompanion m L).map σ) =
         tangentOfMatrix (m + 1) ((v : B') • (D.operatorCompanion m L).map σ +
-          scalar _ (D'.densityShift m v)) := by
-      rw [tangentOfMatrix_eq_iff, hc]
-      refine ⟨v * σ c - D'.densityShift m v, ?_⟩
-      ext i j
-      by_cases hij : i = j <;> simp [hij, mul_add]
-    have hgA : D'.pointGauge (pointOfMatrix (m + 1) (g.map σ))
-        (tangentOfMatrix (m + 1) ((v : B') • A.map σ)) =
-          tangentOfMatrix (m + 1) ((v : B') • (D.operatorCompanion m L).map σ +
-            scalar _ (D'.densityShift m v)) := by
-      rw [pointGauge_pointOfMatrix_tangentOfMatrix, D.matrixGauge_smul_map D' hσ, hs]
-    rw [map_mul, map_mul, Derivation.pointGauge_mul, Derivation.pointGauge_mul, hgA,
+          scalar _ (D'.densityShift m v)) :=
+      ((tangentOfMatrix_eq_iff _).2 ⟨_, rfl⟩).symm
+    rw [map_mul, map_mul, Derivation.pointGauge_mul, Derivation.pointGauge_mul,
+      pointGauge_pointOfMatrix_smul_map _ D D' hσ h, hs,
       pointGauge_pointOfMatrix_tangentOfMatrix, pointGauge_pointOfMatrix_tangentOfMatrix, huA]
 
 /-! ### Formal coordinates -/

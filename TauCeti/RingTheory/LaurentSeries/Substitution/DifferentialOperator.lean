@@ -210,7 +210,7 @@ theorem map_operatorCoordChange {S : Type*} [CommRing S] [Invertible ((m + 1 : �
           (mapRingHom_laurentSeriesAlgebraDerivation ρ) L) := by
   rw [operatorCoordChange_eq_densityPullback, operatorCoordChange_eq_densityPullback]
   exact map_densityPullback m _ _ _ _ (RingHom.ext fun f ↦ mapRingHom_substAlgEquiv ρ φ f)
-    (FormalCoordinate.map_derivativeUnit ρ φ) L
+    (by rw [← RingHom.toMonoidHom_eq_coe, FormalCoordinate.map_derivativeUnit]) L
 
 variable {m}
 
@@ -220,8 +220,9 @@ private theorem coeff_operatorCoordChange_mem_range (φ : FormalCoordinate R)
     coeff (operatorCoordChange m φ L) k ∈ (HahnSeries.ofPowerSeries ℤ R).range := by
   let : Invertible ((m + 1 : ℕ) : R⟦X⟧) := IsScalarTower.invertibleAlgebraCoeNat R R⟦X⟧ (m + 1)
   have hd (f : R⟦X⟧) : HahnSeries.ofPowerSeries ℤ R (d⁄dX f) =
-      laurentSeriesAlgebraDerivation R (HahnSeries.ofPowerSeries ℤ R f) := by
-    rw [laurentSeriesAlgebraDerivation_apply, PowerSeries.coe_derivative]
+      laurentSeriesAlgebraDerivation R (HahnSeries.ofPowerSeries ℤ R f) :=
+    (laurentSeriesAlgebraDerivation_ofPowerSeries f).symm
+  simp only [RingHom.mem_range'] at hL ⊢
   obtain ⟨P, rfl⟩ := (mem_range_map _ hd).2 hL
   have hσ (f : R⟦X⟧) : d⁄dX ((φ.substAlgEquiv : R⟦X⟧ →+* R⟦X⟧) f) =
       φ.isUnit_derivative_toPowerSeries.unit * (φ.substAlgEquiv : R⟦X⟧ →+* R⟦X⟧) (d⁄dX f) := by
@@ -229,7 +230,7 @@ private theorem coeff_operatorCoordChange_mem_range (φ : FormalCoordinate R)
   rw [operatorCoordChange_eq_densityPullback]
   have h := map_densityPullback m hσ φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv hd hd
     (RingHom.ext fun f ↦ (substAlgEquiv_coe φ f).symm)
-    (Units.ext <| by simp [PowerSeries.coe_derivative]) P
+    (φ.derivativeUnit_eq_map φ.isUnit_derivative_toPowerSeries.unit_spec).symm P
   exact (mem_range_map _ hd).1 ⟨_, h⟩ k
 
 /-- **Changes of coordinate preserve regular operators**: the coefficients of `L^φ` are power series

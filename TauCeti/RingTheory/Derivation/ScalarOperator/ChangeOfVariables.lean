@@ -32,10 +32,10 @@ If `n` is invertible in `B'`, one can choose `w` such that `L` transforms as an 
 
 ## Main results
 
-* `Derivation.scalarOperator_matrixGauge_diagonal_smul_map`: the scalar operator of a matrix is
-  compatible with changes of variables, for any scalar matrix `w`.
-* `Derivation.scalarOperator_matrixGauge_diagonal_densityShift`: the case of operators between
-  densities.
+* `Derivation.scalarOperator_matrixGauge_diagonal_smul_map_add_scalar`: the scalar operator of a
+  matrix is compatible with changes of variables, for any scalar matrix `w`.
+* `Derivation.scalarOperator_matrixGauge_diagonal_smul_map_add_densityShift`: the case of operators
+  between densities.
 
 ## References
 
@@ -54,7 +54,7 @@ variable {R B R' B' : Type*} [CommSemiring R] [CommRing B] [Algebra R B] [CommSe
   [CommRing B'] [Algebra R' B'] {D : Derivation R B B} {D' : Derivation R' B' B'}
   {σ : B →+* B'} {v : B'ˣ} {m : ℕ} (hσ : ∀ b, D' (σ b) = v * σ (D b))
 
-private theorem scalarOperator_matrixGauge_diagonal_smul_map_of_hessenberg (w : B')
+private theorem scalarOperator_matrixGauge_diagonal_smul_map_add_scalar_of_hessenberg (w : B')
     {A : Matrix (Fin (m + 1)) (Fin (m + 1)) B} (hA : A.IsUnitUpperHessenberg) :
     D'.scalarOperator (D'.matrixGauge (GeneralLinearGroup.diagonal fun i ↦ v ^ (i.rev : ℕ))
       ((v : B') • A.map σ + scalar _ w)) =
@@ -71,9 +71,10 @@ private theorem scalarOperator_matrixGauge_diagonal_smul_map_of_hessenberg (w : 
         (OperatorRing.pullback hσ w ∘ D.eliminationVector A)) i =
       C ((v : B') ^ (i.rev : ℕ)) * (C (v : B') *
         OperatorRing.pullback hσ w (D.matrixConnection A (D.eliminationVector A) i)) := by
-    rw [matrixConnection_matrixGauge, hg]
-    exact congrArg _
-      (matrixConnection_smul_map_add_scalar hσ (OperatorRing.pullback hσ w).toSemilinearMap A _ i)
+    have hw := matrixConnection_smul_map_add_scalar hσ
+      (OperatorRing.pullback hσ w).toSemilinearMap A (D.eliminationVector A) i
+    rw [RingHom.coe_toSemilinearMap, smul_eq_mul] at hw
+    rw [matrixConnection_matrixGauge, hg, hw]
   have hP := D'.eq_eliminationVector
     (D'.isUnitUpperHessenberg_matrixGauge_diagonal_smul_add_scalar v w
       (hA.map (map_zero σ) (map_one σ)))
@@ -92,7 +93,7 @@ with scalar operator `L`. The gauge transform of the pullback `v σ(A) + w` by t
 of variables by `(σ, v, w)`. If `A` is unit upper Hessenberg, so is this gauge transform
 (`Derivation.isUnitUpperHessenberg_matrixGauge_diagonal_smul_add_scalar`), and the theorem says that
 elimination commutes with the change of variables. -/
-theorem scalarOperator_matrixGauge_diagonal_smul_map (w : B')
+theorem scalarOperator_matrixGauge_diagonal_smul_map_add_scalar (w : B')
     (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
     D'.scalarOperator (D'.matrixGauge (GeneralLinearGroup.diagonal fun i ↦ v ^ (i.rev : ℕ))
       ((v : B') • A.map σ + scalar _ w)) =
@@ -106,7 +107,7 @@ theorem scalarOperator_matrixGauge_diagonal_smul_map (w : B')
     · simp [A₁, ((Order.le_succ j).trans_lt hij).not_ge, hij.ne']
     · simp [A₁, Fin.orderSucc_castSucc, Fin.castSucc_lt_succ.not_ge]
   rw [D.scalarOperator_congr h₁,
-    ← scalarOperator_matrixGauge_diagonal_smul_map_of_hessenberg hσ w hA₁]
+    ← scalarOperator_matrixGauge_diagonal_smul_map_add_scalar_of_hessenberg hσ w hA₁]
   refine D'.scalarOperator_congr fun i j hij ↦ ?_
   rw [matrixGauge_def, matrixGauge_def, ← map_inv]
   simp only [GeneralLinearGroup.coe_diagonal_apply, Matrix.sub_apply, mul_diagonal, diagonal_mul,
@@ -117,14 +118,15 @@ the operators of degree at most `m + 1`, those without a term of degree `m`
 (`Derivation.OperatorRing.coeff_densityPullback`). Let `A` be any matrix of order `m + 1`, with
 `m + 1` invertible in `B'`. The gauge transform by the diagonal matrix `(vᵐ, …, v, 1)` of the
 pullback `v σ(A)`, corrected by the scalar matrix `densityShift m v`, has as scalar operator the
-transform of that of `A`. As in `Derivation.scalarOperator_matrixGauge_diagonal_smul_map`, this is a
-statement about elimination if `A` is unit upper Hessenberg. -/
-theorem scalarOperator_matrixGauge_diagonal_densityShift [Invertible ((m + 1 : ℕ) : B')]
-    (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
+transform of that of `A`. As in
+`Derivation.scalarOperator_matrixGauge_diagonal_smul_map_add_scalar`, this is a statement about
+elimination if `A` is unit upper Hessenberg. -/
+theorem scalarOperator_matrixGauge_diagonal_smul_map_add_densityShift
+    [Invertible ((m + 1 : ℕ) : B')] (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
     D'.scalarOperator (D'.matrixGauge (GeneralLinearGroup.diagonal fun i ↦ v ^ (i.rev : ℕ))
       ((v : B') • A.map σ + scalar _ (D'.densityShift m v))) =
         OperatorRing.densityPullback m hσ (D.scalarOperator A) :=
-  (scalarOperator_matrixGauge_diagonal_smul_map hσ _ A).trans
+  (scalarOperator_matrixGauge_diagonal_smul_map_add_scalar hσ _ A).trans
     (OperatorRing.densityPullback_apply m hσ _).symm
 
 end Derivation

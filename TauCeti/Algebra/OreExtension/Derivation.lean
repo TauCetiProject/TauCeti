@@ -276,7 +276,8 @@ theorem map_comp {R'' A'' : Type*} [CommSemiring R''] [CommSemiring A''] [Algebr
 /-- The actions of the differential operators on `A` and on `A'` are compatible: a homomorphism `φ`
 which commutes with the derivations carries `P • a` to the action of the image of `P` on `φ a`. -/
 theorem map_smul_map (P : D.OperatorRing) (a : A) : map φ hφ P • φ a = φ (P • a) :=
-  (map_smul_of_map_C_smul_of_map_X_smul φ (map φ hφ) (fun b c ↦ by simp [C_smul]) (fun b ↦ by simp [hφ]) P a).symm
+  (map_smul_of_map_C_smul_of_map_X_smul φ (map φ hφ) (fun b c ↦ by simp [C_smul])
+    (fun b ↦ by simp [hφ]) P a).symm
 
 end Map
 

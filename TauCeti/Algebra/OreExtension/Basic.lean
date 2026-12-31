@@ -51,8 +51,8 @@ module: `C a` acts coefficientwise on the left, while `X` sends `a Xⁿ` to
   coefficient in degree `n` on the right by `σⁿ b`.
 * `TauCeti.OreExtension.lift_C`, `TauCeti.OreExtension.lift_X`, and
   `TauCeti.OreExtension.ringHom_ext`: the universal property for ring homomorphisms.
-* `TauCeti.OreExtension.map_smul_of_map_C_smul_of_map_X_smul`: semilinearity of maps of modules can be checked on the
-  coefficients and the variable.
+* `TauCeti.OreExtension.map_smul_of_map_C_smul_of_map_X_smul`: semilinearity of maps of modules can
+  be checked on the coefficients and the variable.
 * `TauCeti.OreExtension.liftAlgHom_C`, `TauCeti.OreExtension.liftAlgHom_X`, and
   `TauCeti.OreExtension.algHom_ext`: the universal property for `k`-algebra homomorphisms.
 
@@ -776,8 +776,9 @@ theorem ringHom_ext {f g : OreExtension σ δ →+* S}
 /-- An additive map `f` from a module over an Ore extension to a module over `S` is semilinear along
 a ring homomorphism `φ` as soon as it is compatible with the actions of the coefficients and of the
 Ore variable. -/
-theorem map_smul_of_map_C_smul_of_map_X_smul {M N F : Type*} [AddCommMonoid M] [Module (OreExtension σ δ) M]
-    [AddCommMonoid N] [Module S N] [FunLike F M N] [AddMonoidHomClass F M N] (f : F)
+theorem map_smul_of_map_C_smul_of_map_X_smul {M N F : Type*} [AddCommMonoid M]
+    [Module (OreExtension σ δ) M] [AddCommMonoid N] [Module S N] [FunLike F M N]
+    [AddMonoidHomClass F M N] (f : F)
     (φ : OreExtension σ δ →+* S)
     (hC : ∀ a m, f ((C a : OreExtension σ δ) • m) = φ (C a) • f m)
     (hX : ∀ m, f ((X : OreExtension σ δ) • m) = φ X • f m) (p : OreExtension σ δ) (m : M) :
@@ -866,10 +867,9 @@ theorem mem_range_mapRingHom (f : R →+* R') (hσ : ∀ a, f (σ a) = σ' (f a)
   · rintro ⟨p, rfl⟩ n
     exact ⟨coeff p n, (coeff_mapRingHom f hσ hδ p n).symm⟩
   · obtain ⟨q, hq⟩ : p.toFinsupp ∈ Set.range (Finsupp.mapRange f (map_zero f)) := by
-      rw [Finsupp.range_mapRange]
-      exact h
-    exact ⟨⟨q⟩, OreExtension.ext fun n ↦
-      (coeff_mapRingHom f hσ hδ _ n).trans (DFunLike.congr_fun hq n)⟩
+      simpa only [Finsupp.range_mapRange, Set.mem_ofPred_eq, coeff_def] using h
+    refine ⟨⟨q⟩, OreExtension.ext fun n ↦ ?_⟩
+    rw [coeff_mapRingHom, coeff_def, coeff_def, ← hq, Finsupp.mapRange_apply]
 
 /-- The identity of the coefficients induces the identity of the Ore extension. -/
 @[simp]

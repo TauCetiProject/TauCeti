@@ -116,12 +116,9 @@ theorem schwarzian_inv (φ : FormalCoordinate R) :
 theorem schwarzian_eq_coe (φ : FormalCoordinate R) {u : R⟦X⟧ˣ}
     (hu : (u : R⟦X⟧) = d⁄dX φ.toPowerSeries) :
     φ.schwarzian = ((d⁄dX : Derivation R R⟦X⟧ R⟦X⟧).schwarzian u : R⟦X⟧) := by
-  have h : φ.derivativeUnit = Units.map (ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) u :=
-    Units.ext <| by simp [hu, PowerSeries.coe_derivative]
-  rw [schwarzian_def, h]
+  rw [schwarzian_def, φ.derivativeUnit_eq_map hu]
   exact ((d⁄dX : Derivation R R⟦X⟧ R⟦X⟧).map_schwarzian (laurentSeriesAlgebraDerivation R)
-    (fun f ↦ by
-      rw [laurentSeriesAlgebraDerivation_apply, PowerSeries.coe_derivative]) u).symm
+    (fun f ↦ (laurentSeriesAlgebraDerivation_ofPowerSeries f).symm) u).symm
 
 /-- The Schwarzian of a formal coordinate is a power series. -/
 theorem schwarzian_mem_range (φ : FormalCoordinate R) :

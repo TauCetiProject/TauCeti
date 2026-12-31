@@ -478,15 +478,9 @@ theorem exists_pointGauge_smul_map_eq_operTangent {R' C : Type*} [CommRing R'] [
     Matrix.GeneralLinearGroup.map σ g, mul_mem (GL2Borel.mk_mem _ _ _) ?_, ?_⟩
   · rw [GL2Borel.mem_iff] at hg ⊢
     simp [hg]
-  rw [map_mul, Derivation.pointGauge_mul, pointGauge_pointOfMatrix_tangentOfMatrix,
-    D.matrixGauge_smul_map D' hσ, ← pointGauge_smul_operMatrix]
-  congr 1
-  rw [pointGauge_pointOfMatrix_tangentOfMatrix, operTangent_def, tangentOfMatrix_eq_iff] at h
-  obtain ⟨c, hc⟩ := h
-  rw [tangentOfMatrix_eq_iff, hc]
-  refine ⟨v * σ c, ?_⟩
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [scalar_apply]
+  rw [operTangent_def] at h
+  rw [map_mul, Derivation.pointGauge_mul, pointGauge_pointOfMatrix_smul_map 2 D D' hσ h,
+    map_operMatrix, pointGauge_smul_operMatrix]
 
 end Gauge
 
