@@ -141,6 +141,36 @@ theorem isNondegenerateFixedPt_iff_linearizedFlowAlong {T : ℝ} (hγT : γ T = 
   -- both of which are the model space `E`.
   exact Iff.rfl
 
+/-- **Restarting the flow at the time `θ`.** If `γ'` is a solution of `X'` starting at `γ θ`, and
+the flow of `X'` from `0` to `t` is the flow of `X` from `θ` to `s`, then the linearized flow `Φ'`
+along `γ'` composes with the linearized flow `Φ` along `γ` to `Φ'(t) (Φ(θ) v) = Φ(s) v`. -/
+private theorem linearizedFlowAlong_linearizedFlowAlong_of_timeDependentFlowOf_eq
+    {X' : ℝ → (x : M) → TangentSpace I x}
+    (hX' : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X' p.1 p.2⟩ : TangentBundle I M)))
+    {γ' : ℝ → M}
+    (hγ' : ∀ u, HasMFDerivAt 𝓘(ℝ, ℝ) I γ' u ((1 : ℝ →L[ℝ] ℝ).smulRight (X' u (γ' u))))
+    {θ s t : ℝ} (hpt : γ' 0 = γ θ)
+    (hflow : timeDependentFlowOf X' 0 t = timeDependentFlowOf X θ s) (v : TangentSpace I (γ 0)) :
+    linearizedFlowAlong hX' hγ' t (linearizedFlowAlong hX hγ θ v) =
+      linearizedFlowAlong hX hγ s v := by
+  have hθ : timeDependentFlowOf X 0 θ (γ 0) = γ θ :=
+    timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ 0 θ
+  -- Unfold the three linearized flows to differentials of time maps (`linearizedFlowAlong_apply`,
+  -- which holds by `rfl`). The inner vector lies in the tangent space at `γ θ` and the outer
+  -- differential starts at `γ' 0`; the goal is well typed only because both tangent spaces
+  -- are the model space `E`, so `rw`/`simp` with `linearizedFlowAlong_apply` reject it, and the
+  -- differentials are read as maps of `E` here.
+  change (mfderiv I I (timeDependentFlowOf X' 0 t) (γ' 0) : E →L[ℝ] E)
+      (mfderiv I I (timeDependentFlowOf X 0 θ) (γ 0) v) =
+    (mfderiv I I (timeDependentFlowOf X 0 s) (γ 0) : E →L[ℝ] E) v
+  rw [hflow, mfderiv_timeDependentFlowOf_trans_of_mem (t := θ) (u := s) hX
+    (mem_timeDependentFlowDomain_of_forall_hasMFDerivAt hγ 0 θ)
+    (hθ ▸ mem_timeDependentFlowDomain_of_forall_hasMFDerivAt hγ θ s)]
+  -- The flow of `X` carries `γ 0` to `γ θ`, the starting point of `γ'`.
+  exact congrArg (fun y ↦ (mfderiv I I (timeDependentFlowOf X θ s) y : E →L[ℝ] E)
+    (mfderiv I I (timeDependentFlowOf X 0 θ) (γ 0) v)) (hpt.trans hθ.symm)
+
 /-- **The linearized flow along the solution run backwards.** If the suspension of `X` is complete,
 `X'` is `X` run backwards from the time `θ`, `X' u = -X (θ - u)`, and `γ'` is the solution
 `u ↦ γ (θ - u)` of `X'`, then the linearized flow `Φ'` along `γ'` is read off the linearized flow
@@ -157,24 +187,9 @@ theorem linearizedFlowAlong_comp_const_sub_apply
     (t : ℝ) (v : TangentSpace I (γ 0)) :
     linearizedFlowAlong hX' hγ' t (linearizedFlowAlong hX hγ θ v) =
       linearizedFlowAlong hX hγ (θ - t) v := by
-  have hdom (s t : ℝ) (y : M) : ((s, t), y) ∈ timeDependentFlowDomain X :=
-    mem_timeDependentFlowDomain.2 (hcomplete.mem_flowDomain _ _)
-  have hpt : γ (θ - 0) = timeDependentFlowOf X 0 θ (γ 0) := by
-    rw [sub_zero, timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ]
-  have hflow : timeDependentFlowOf X' 0 t = timeDependentFlowOf X θ (θ - t) := by
-    rw [timeDependentFlowOf_eq_timeDependentFlowOf_sub hcomplete hX hX' hX'X, sub_zero]
-  -- Unfold the three linearized flows to differentials of time maps (`linearizedFlowAlong_apply`,
-  -- which holds by `rfl`). The inner vector lies in the tangent space at `γ θ` and the outer
-  -- differential starts at `γ (θ - 0)`; the goal is well typed only because both tangent spaces
-  -- are the model space `E`, so `rw`/`simp` with `linearizedFlowAlong_apply` reject it, and the
-  -- differentials are read as maps of `E` here.
-  change (mfderiv I I (timeDependentFlowOf X' 0 t) (γ (θ - 0)) : E →L[ℝ] E)
-      (mfderiv I I (timeDependentFlowOf X 0 θ) (γ 0) v) =
-    (mfderiv I I (timeDependentFlowOf X 0 (θ - t)) (γ 0) : E →L[ℝ] E) v
-  rw [hflow, mfderiv_timeDependentFlowOf_trans_of_mem hX (hdom 0 θ (γ 0)) (hdom θ (θ - t) _)]
-  -- The flow of `X` carries `γ 0` to `γ θ`, the starting point of `γ'`.
-  exact congrArg (fun y ↦ (mfderiv I I (timeDependentFlowOf X θ (θ - t)) y : E →L[ℝ] E)
-    (mfderiv I I (timeDependentFlowOf X 0 θ) (γ 0) v)) hpt
+  refine linearizedFlowAlong_linearizedFlowAlong_of_timeDependentFlowOf_eq hX hγ hX' hγ'
+    (by rw [sub_zero]) ?_ v
+  rw [timeDependentFlowOf_eq_timeDependentFlowOf_sub hcomplete hX hX' hX'X, sub_zero]
 
 /-- **The linearized flow along the solution with its time origin moved.** If `X'` is `X` started at
 the time `θ`, `X' u = X (u + θ)`, and `γ'` is the solution `u ↦ γ (u + θ)` of `X'`, then the
@@ -189,24 +204,11 @@ theorem linearizedFlowAlong_comp_add_right_apply {X' : ℝ → (x : M) → Tange
     (t : ℝ) (v : TangentSpace I (γ 0)) :
     linearizedFlowAlong hX' hγ' t (linearizedFlowAlong hX hγ θ v) =
       linearizedFlowAlong hX hγ (t + θ) v := by
-  have hθ : timeDependentFlowOf X 0 θ (γ 0) = γ θ :=
-    timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ 0 θ
-  have hpt : γ' 0 = timeDependentFlowOf X 0 θ (γ 0) := by rw [hγ'γ, zero_add, hθ]
-  have hflow : timeDependentFlowOf X' 0 t = timeDependentFlowOf X θ (t + θ) := by
-    obtain rfl : X' = fun u ↦ X (u + θ) := funext fun u ↦ funext (hX'X u)
-    funext y
-    rw [timeDependentFlowOf_comp_add_right hX, zero_add]
-  -- As in `linearizedFlowAlong_comp_const_sub_apply`, the goal is well typed only because the
-  -- tangent spaces at `γ θ` and `γ' 0` are both the model space `E`, so the linearized flows are
-  -- unfolded by `change` and read as maps of `E`.
-  change (mfderiv I I (timeDependentFlowOf X' 0 t) (γ' 0) : E →L[ℝ] E)
-      (mfderiv I I (timeDependentFlowOf X 0 θ) (γ 0) v) =
-    (mfderiv I I (timeDependentFlowOf X 0 (t + θ)) (γ 0) : E →L[ℝ] E) v
-  rw [hflow, mfderiv_timeDependentFlowOf_trans_of_mem (t := θ) (u := t + θ) hX
-    (mem_timeDependentFlowDomain_of_forall_hasMFDerivAt hγ 0 θ)
-    (hθ ▸ mem_timeDependentFlowDomain_of_forall_hasMFDerivAt hγ θ (t + θ))]
-  exact congrArg (fun y ↦ (mfderiv I I (timeDependentFlowOf X θ (t + θ)) y : E →L[ℝ] E)
-    (mfderiv I I (timeDependentFlowOf X 0 θ) (γ 0) v)) hpt
+  refine linearizedFlowAlong_linearizedFlowAlong_of_timeDependentFlowOf_eq hX hγ hX' hγ'
+    (by rw [hγ'γ, zero_add]) ?_ v
+  obtain rfl : X' = fun u ↦ X (u + θ) := funext fun u ↦ funext (hX'X u)
+  funext y
+  rw [timeDependentFlowOf_comp_add_right hX, zero_add]
 
 /-- **The linearized flow over one more period.** Along a `T`-periodic solution of a `T`-periodic
 field, `Φ(t + T) = Φ(t) ∘ Φ(T)`. -/
