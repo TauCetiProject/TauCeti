@@ -364,8 +364,7 @@ theorem isIrreducibleAdmissibleSubquotientOf_iff_existsUnique_smoothCharacter
         (htop' ▸ Submodule.mem_top) (htop ▸ Submodule.mem_top)
       exact pairCharacter_prod_finitePart_injective hj (Prod.ext h₁ h₂)
   · rintro ⟨χ, ⟨hχ, he⟩, -⟩
-    obtain ⟨q, hq, hb⟩ := isEquivalent_iff.1 he
-    exact (isIrreducibleAdmissibleSubquotientOf_iff_of_bijective q hq hb).1
+    exact he.isIrreducibleAdmissibleSubquotientOf_iff.1
       (isIrreducibleAdmissibleSubquotientOf_ofCharacter hr hK hD χ hχ)
 
 end Realization

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.OrderOfElement
+public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.SelfTwist
+public import TauCeti.RepresentationTheory.Intertwining.Transport
 
 /-!
 # Checks for self-twists
@@ -44,12 +46,7 @@ variable (Ad G) in
 /-- The right translation action of `G` on the functions on `G`, with trivial actions of `𝔤` and
 `K`. -/
 def functions : (GKModule.trivial Ad (G → k)).CommutingAction G where
-  ρ :=
-    { toFun g := (TrivialLieModule.equiv k 𝔤 (G → k)).symm.conj (LinearMap.funLeft k k (· * g))
-      map_one' := LinearMap.ext fun f ↦ (TrivialLieModule.equiv k 𝔤 (G → k)).injective
-        (funext fun x ↦ by simp)
-      map_mul' g h := LinearMap.ext fun f ↦ (TrivialLieModule.equiv k 𝔤 (G → k)).injective
-        (funext fun x ↦ by simp [mul_assoc]) }
+  ρ := (Representation.rightRegular k G k).transport (TrivialLieModule.equiv k 𝔤 (G → k)).symm
   map_lie g x f := by
     simp only [trivial_lie_zero 𝔤 (TrivialLieModule k 𝔤 (G → k)), map_zero]
   map_ρ g a f := by simp

@@ -19,10 +19,11 @@ action of the group of characters by twisting. It depends only on the equivalenc
 since characters commute, all twists of `A` have the same self-twists.
 
 If an element of `G` acts on `A` by a scalar, then a twist multiplies this scalar by the value of
-the character, so a self-twist is trivial on the element. By Schur's lemma this applies to the
-centre of `G` if `A` is irreducible and admissible. For `GL_n` this bounds the order of a self-twist
-of the form `χ ∘ det`, since the determinant of a scalar matrix is an `n`-th power. In general a
-module can have self-twists of any order, but a line has none.
+the character, so a self-twist is trivial on the element. Suppose that the base field is
+algebraically closed, that `G` has a compact open subgroup and that `A` is irreducible and
+admissible. Then by Schur's lemma this applies to the centre of `G`. For `GL_n` this bounds the
+order of a self-twist of the form `χ ∘ det`, since the determinant of a scalar matrix is an `n`-th
+power. In general a module can have self-twists of any order, but a line has none.
 
 ## Main definitions
 
@@ -37,8 +38,9 @@ module can have self-twists of any order, but a line has none.
 * `snd_apply_eq_one_of_mem_selfTwists_of_forall_apply_eq_smul`, in the namespace
   `TauCeti.GKModule.CommutingAction`: a self-twist is trivial on the elements of `G` that act by
   scalars.
-* `TauCeti.GKModule.CommutingAction.IsIrreducible.snd_apply_eq_one_of_mem_selfTwists`: a self-twist
-  of an irreducible admissible module is trivial on the centre of `G`.
+* `TauCeti.GKModule.CommutingAction.IsIrreducible.snd_apply_eq_one_of_mem_selfTwists`: over an
+  algebraically closed field, and if `G` has a compact open subgroup, a self-twist of an irreducible
+  admissible module is trivial on the centre of `G`.
 -/
 
 public section
@@ -127,7 +129,9 @@ theorem snd_apply_eq_one_of_mem_selfTwists_of_forall_apply_eq_smul [Nontrivial V
   rw [hv, map_smul, map_smul, hz] at h
   exact Units.ext (smul_left_injective k hc (by simpa using h))
 
-/-- **A self-twist of an irreducible admissible module is trivial on the centre of `G`.** -/
+/-- **Self-twists are trivial on the centre.** Let `k` be algebraically closed and let `G` have a
+compact open subgroup. A self-twist of an irreducible admissible module is trivial on the centre of
+`G`. -/
 theorem IsIrreducible.snd_apply_eq_one_of_mem_selfTwists [TopologicalSpace G]
     [SeparatelyContinuousMul G] [IsAlgClosed k] (hA : A.IsIrreducible)
     (hadm : A.IsAdmissible) (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G))

@@ -49,6 +49,8 @@ All in the namespace `TauCeti.GKModule.CommutingAction`:
 
 * `isEquivalent_heckeTwist_one`, `isEquivalent_heckeTwist_mul`: the Hecke characters act by
   twisting, up to equivalence.
+* `isAdmissible_heckeTwist_iff`, `isIrreducibleAdmissibleSubquotientOf_heckeTwist_iff`: twisting
+  preserves admissibility and irreducible admissible subquotients.
 * `pow_eq_one_of_mem_heckeSelfTwists_of_forall_mem_center`,
   `IsIrreducible.pow_eq_one_of_mem_heckeSelfTwists`: self-twists for `GL_n` satisfy `η ^ n = 1`, if
   the centre acts by scalars, and in particular for irreducible admissible modules.
@@ -143,6 +145,20 @@ theorem isEquivalent_heckeTwist_mul (η η' : HeckeCharacter K) :
   exact A.isEquivalent_twist_mul _ _ _ _
 
 variable {χ A} {η : HeckeCharacter K}
+
+/-- A twist by a Hecke character is admissible exactly when the module is. -/
+@[simp]
+theorem isAdmissible_heckeTwist_iff : (A.heckeTwist χ η).IsAdmissible ↔ A.IsAdmissible :=
+  isAdmissible_twist_iff (adelicSmoothFunctions.isSmoothCharacter_finitePart _)
+
+/-- The twist of `B` by a Hecke character is an irreducible admissible subquotient of the twist of
+`A` exactly when `B` is one of `A`. -/
+@[simp]
+theorem isIrreducibleAdmissibleSubquotientOf_heckeTwist_iff :
+    (B.heckeTwist χ η).IsIrreducibleAdmissibleSubquotientOf (A.heckeTwist χ η) ↔
+      B.IsIrreducibleAdmissibleSubquotientOf A :=
+  isIrreducibleAdmissibleSubquotientOf_twist_iff
+    (adelicSmoothFunctions.isSmoothCharacter_finitePart _)
 
 /-- A Hecke character `η` is a self-twist along `χ` exactly when `π ⊗ (η ∘ χ)` is equivalent to
 `π`. -/

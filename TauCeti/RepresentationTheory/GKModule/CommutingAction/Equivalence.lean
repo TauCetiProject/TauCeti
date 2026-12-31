@@ -26,6 +26,10 @@ equivalence.
 * `TauCeti.GKModule.CommutingAction.IsEquivalent.isIrreducible_iff`,
   `TauCeti.GKModule.CommutingAction.IsEquivalent.isAdmissible_iff`: invariance of irreducibility and
   admissibility.
+* `isSubquotientOf_iff`, `isSubquotientOf_right_iff`, `isIrreducibleAdmissibleSubquotientOf_iff` and
+  `isIrreducibleAdmissibleSubquotientOf_right_iff`, in the namespace
+  `TauCeti.GKModule.CommutingAction.IsEquivalent`: invariance of the relation of being an
+  (irreducible admissible) subquotient, in both modules.
 * `TauCeti.GKModule.CommutingAction.isEquivalent_twist_twist_iff`: two modules are equivalent
   exactly when their twists by the same characters are.
 * `TauCeti.GKModule.CommutingAction.isEquivalent_twist_one`,
@@ -82,6 +86,16 @@ theorem isSubquotientOf_iff (h : A.IsEquivalent B) : A.IsSubquotientOf C ↔ B.I
   obtain ⟨q, hq, hb⟩ := h
   exact isSubquotientOf_iff_of_bijective q hq hb
 
+/-- A module occurs as a subquotient of every module equivalent to it. -/
+theorem isSubquotientOf (h : A.IsEquivalent B) : A.IsSubquotientOf B := by
+  obtain ⟨q, hq, hb⟩ := h
+  exact isSubquotientOf_of_injective q hq hb.1
+
+/-- Equivalent modules have the same subquotients. -/
+theorem isSubquotientOf_right_iff (h : A.IsEquivalent B) :
+    C.IsSubquotientOf A ↔ C.IsSubquotientOf B :=
+  ⟨fun hC ↦ hC.trans h.isSubquotientOf, fun hC ↦ hC.trans h.symm.isSubquotientOf⟩
+
 /-- A module equivalent to an irreducible one is irreducible. -/
 theorem isIrreducible (h : A.IsEquivalent B) (hA : A.IsIrreducible) : B.IsIrreducible := by
   obtain ⟨q, hq, hb⟩ := h
@@ -128,11 +142,31 @@ theorem isEquivalent_twist_twist_iff {χ : PairCharacter Ad} {ω : G →* kˣ} :
 
 end Monoid
 
+namespace IsEquivalent
+
+variable [Group G] [TopologicalSpace G] {A : CommutingAction M G} {B : CommutingAction N G}
+  {C : CommutingAction P G}
+
 /-- Admissibility is invariant under equivalence. -/
-theorem IsEquivalent.isAdmissible_iff [Group G] [TopologicalSpace G] {A : CommutingAction M G}
-    {B : CommutingAction N G} (h : A.IsEquivalent B) : A.IsAdmissible ↔ B.IsAdmissible := by
+theorem isAdmissible_iff (h : A.IsEquivalent B) : A.IsAdmissible ↔ B.IsAdmissible := by
   obtain ⟨q, hq, hb⟩ := h
   exact ⟨fun hA ↦ hA.of_injective _ (isIntertwiningMap_inverse q hq hb) (q.inverse_bijective hb).1,
     fun hB ↦ hB.of_injective q hq hb.1⟩
+
+/-- Equivalent modules occur as irreducible admissible subquotients of the same modules. -/
+theorem isIrreducibleAdmissibleSubquotientOf_iff (h : A.IsEquivalent B) :
+    A.IsIrreducibleAdmissibleSubquotientOf C ↔ B.IsIrreducibleAdmissibleSubquotientOf C := by
+  obtain ⟨q, hq, hb⟩ := h
+  exact isIrreducibleAdmissibleSubquotientOf_iff_of_bijective q hq hb
+
+/-- Equivalent modules have the same irreducible admissible subquotients. -/
+theorem isIrreducibleAdmissibleSubquotientOf_right_iff (h : A.IsEquivalent B) :
+    C.IsIrreducibleAdmissibleSubquotientOf A ↔ C.IsIrreducibleAdmissibleSubquotientOf B :=
+  ⟨fun hC ↦ ⟨hC.isIrreducible, hC.isAdmissible,
+      h.isSubquotientOf_right_iff.1 hC.isSubquotientOf⟩,
+    fun hC ↦ ⟨hC.isIrreducible, hC.isAdmissible,
+      h.isSubquotientOf_right_iff.2 hC.isSubquotientOf⟩⟩
+
+end IsEquivalent
 
 end TauCeti.GKModule.CommutingAction
