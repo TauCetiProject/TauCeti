@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Manifold.Count.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Differential
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The mod-two unit chain in a closed symplectic manifold
@@ -112,39 +113,6 @@ abbrev BrokenPlaneSpace (hσ : σ.IsSymplectic)
     rigidFloerTrajectorySpace hσ hc hHs Jₑ p₀.2 p₁.2 0 ×
       rigidFloerPlaneSpace hσ hc hHs .negative K J p₁.2
 
-/-- If the capped orbits in the middle of the once-broken planes with output `p₀` lie in a finite
-set `S`, and the rigid spaces are finite, then the once-broken planes are finite in number, and are
-counted by a sum over `S`. -/
-private theorem finite_and_card_brokenPlaneSpace {hσ : σ.IsSymplectic}
-    {hc : ∀ y b, c (hurewiczIntHom M y 1 b) = hσ.isNondegenerate.firstChernHom y b}
-    {hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry H)}
-    {K : ℂ → M → ℂ →L[ℝ] ℝ} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {Jₑ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)}
-    {S : Finset (CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t))}
-    (hS : ∀ p₁, (rigidFloerTrajectorySpace hσ hc hHs Jₑ p₀.2 p₁.2 0).Nonempty →
-      (rigidFloerPlaneSpace hσ hc hHs .negative K J p₁.2).Nonempty → p₁ ∈ S)
-    (htraj : ∀ p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t),
-      (rigidFloerTrajectorySpace hσ hc hHs Jₑ p₀.2 p₁.2 0).Finite)
-    (hplane : ∀ q : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t),
-      (rigidFloerPlaneSpace hσ hc hHs .negative K J q.2).Finite) :
-    Finite (BrokenPlaneSpace hσ hc hHs K J Jₑ p₀) ∧
-      Nat.card (BrokenPlaneSpace hσ hc hHs K J Jₑ p₀) =
-        ∑ p₁ ∈ S, floerTrajectoryCount hσ hc hHs Jₑ p₀.2 p₁.2 0 *
-          floerPlaneCount hσ hc hHs .negative K J p₁.2 := by
-  have (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) := (htraj p₁).to_subtype
-  have (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) := (hplane p₁).to_subtype
-  let e := Equiv.sigmaSubtypeEquivOfSubset
-    (fun p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t) ↦
-      rigidFloerTrajectorySpace hσ hc hHs Jₑ p₀.2 p₁.2 0 ×
-        rigidFloerPlaneSpace hσ hc hHs .negative K J p₁.2)
-    (· ∈ S) fun p₁ b ↦ hS p₁ ⟨_, b.1.property⟩ ⟨_, b.2.property⟩
-  refine ⟨.of_equiv _ e, ?_⟩
-  rw [← Nat.card_congr e, Nat.card_sigma]
-  refine (Finset.sum_congr rfl fun p₁ _ ↦ ?_).trans (Finset.sum_coe_sort S _)
-  rw [Nat.card_prod, Nat.card_coe_set_eq, Nat.card_coe_set_eq, floerTrajectoryCount_def,
-    floerPlaneCount_def]
-
 end Broken
 
 -- De Rham's theorem is available for model spaces in `Type`.
@@ -236,7 +204,7 @@ theorem planeUnitChain_mem_potentialFiltration {C : ℝ}
   refine mem_potentialFiltration.2 fun q hq ↦ by_contra fun h ↦ hq.not_ge ?_
   obtain ⟨f, hfq⟩ := nonempty_rigidFloerPlaneSpace_of_planeUnitChain_apply_val_ne_zero h
   obtain ⟨hf, -, hfq⟩ := mem_rigidFloerPlaneSpace.1 hfq
-  have := hf.neg_le_endSign_mul_hamiltonianAction (c := c) hσ ha hK hKH hH hHs hJ hJt hJe
+  have := hf.neg_le_endSign_mul_hamiltonianAction c hσ ha hK hKH hH hHs hJ hJt hJe
     (hC f f.continuous)
   rw [hfq] at this
   simpa using this
@@ -292,7 +260,13 @@ theorem finite_brokenPlaneSpace {p₀ : CappedOrbit a c fun t ↦ σ.hamiltonian
     Finite (BrokenPlaneSpace hσ hc hHs K J Jₑ p₀) := by
   have hS := finite_setOf_nonempty_brokenPlaneSpace hσ ha hc hK hKH hH hHs hJ hJt hJe hnd hJₑ hJₑper
     hJₑt p₀
-  exact (finite_and_card_brokenPlaneSpace (fun _ hw hu ↦ hS.mem_toFinset.2 ⟨hw, hu⟩) htraj hplane).1
+  have (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) := (htraj p₁).to_subtype
+  have (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) := (hplane p₁).to_subtype
+  exact .of_equiv _ <| Equiv.sigmaSubtypeEquivOfSubset
+    (fun p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t) ↦
+      rigidFloerTrajectorySpace hσ hc hHs Jₑ p₀.2 p₁.2 0 ×
+        rigidFloerPlaneSpace hσ hc hHs .negative K J p₁.2)
+    (· ∈ hS.toFinset) fun _ b ↦ hS.mem_toFinset.2 ⟨⟨_, b.1.property⟩, ⟨_, b.2.property⟩⟩
 
 variable [PathConnectedSpace M]
   [Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1)]
@@ -309,17 +283,18 @@ theorem floerDifferential_planeUnitChain_apply_val
     (floerDifferential hσ ha hc hHs hH hJₑ hJₑper hJₑt hnd
       (planeUnitChain hσ ha hc hK hKH hH hHs hJ hJt hJe hnd)).val p₀ =
         Nat.card (BrokenPlaneSpace hσ hc hHs K J Jₑ p₀) := by
-  have hS := finite_setOf_nonempty_brokenPlaneSpace hσ ha hc hK hKH hH hHs hJ hJt hJe hnd hJₑ hJₑper
-    hJₑt p₀
-  rw [floerDifferential_apply_val, (finite_and_card_brokenPlaneSpace
-    (fun _ hw hu ↦ hS.mem_toFinset.2 ⟨hw, hu⟩) htraj hplane).2, Nat.cast_sum]
-  refine (finsum_eq_sum_of_support_subset _ fun p₁ hp₁ ↦ ?_).trans
-    (Finset.sum_congr rfl fun p₁ _ ↦ ?_)
-  · rw [hS.coe_toFinset]
-    exact ⟨nonempty_rigidFloerTrajectorySpace_of_floerDifferentialKernel_ne_zero
-      (right_ne_zero_of_mul hp₁),
-      nonempty_rigidFloerPlaneSpace_of_planeUnitChain_apply_val_ne_zero (left_ne_zero_of_mul hp₁)⟩
-  · rw [planeUnitChain_apply_val, floerDifferentialKernel_def, Nat.cast_mul, mul_comm]
+  have (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) := (htraj p₁).to_subtype
+  have (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) := (hplane p₁).to_subtype
+  rw [floerDifferential_apply_val, Nat.card_sigma_eq_finsum, ← Nat.coe_castAddMonoidHom,
+    map_finsum _ ?_]
+  · refine finsum_congr fun p₁ ↦ ?_
+    rw [Nat.coe_castAddMonoidHom, Nat.card_prod, Nat.card_coe_set_eq, Nat.card_coe_set_eq,
+      planeUnitChain_apply_val, floerDifferentialKernel_def, floerTrajectoryCount_def,
+      floerPlaneCount_def, Nat.cast_mul, mul_comm]
+  · refine (finite_setOf_nonempty_brokenPlaneSpace hσ ha hc hK hKH hH hHs hJ hJt hJe hnd hJₑ
+      hJₑper hJₑt p₀).subset fun p₁ hp₁ ↦ ?_
+    obtain ⟨w, u⟩ := (Nat.card_ne_zero.1 (Function.mem_support.1 hp₁)).1.some
+    exact ⟨⟨_, w.property⟩, ⟨_, u.property⟩⟩
 
 /-- **The unit chain is a cycle exactly when once-broken planes are even in number.** Suppose that
 there are finitely many rigid Floer planes with every capped orbit, and finitely many trajectories

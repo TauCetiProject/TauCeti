@@ -25,8 +25,9 @@ for every capped orbit `(x, κ)`. On the negative plane the counts modulo two ar
 the unit chain (`TauCeti.SmoothTwoForm.planeUnitChain`).
 
 * If there is a rigid plane with the capped orbit `(x, κ)`, then `μ(x, κ) = -ε n` for the grading
-  `μ`, and `ε A(x, κ) ≥ -C` for the action `A`, where `-C` is a lower bound of the integrated
-  curvature of `K`.
+  `μ`. Also `ε A(x, κ) ≥ -C` for the action `A`, where `-C` is a lower bound of the integrated
+  curvature of `K`, as for every Floer plane
+  (`TauCeti.SmoothTwoForm.IsFloerPlane.neg_le_endSign_mul_hamiltonianAction`).
 * If the one-periodic orbits of `H` are nondegenerate, then for every `L` only finitely many capped
   orbits with `ε A(x, κ) ≤ L` are those of a Floer plane, of any index. The bound on the action
   bounds the energy, and planes of bounded energy sweep out finitely many cap classes, also if the
@@ -52,7 +53,6 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `hamiltonianGrading_eq_of_nonempty_rigidFloerPlaneSpace_negative` and
   `hamiltonianGrading_eq_of_nonempty_rigidFloerPlaneSpace_positive`: the grading of the capped orbit
   of a rigid plane.
-* `IsFloerPlane.neg_le_endSign_mul_hamiltonianAction`: the bound on the action.
 * `finite_setOf_capClass_eq_and_integral_floerEnergyDensity_le`: finitely many cap classes below
   every level of the energy.
 * `finite_setOf_capClass_eq_and_endSign_mul_hamiltonianAction_le`: finitely many capped orbits
@@ -162,45 +162,6 @@ theorem nonempty_rigidFloerPlaneSpace_of_floerPlaneCount_ne_zero
     (h : floerPlaneCount hσ hc hHs p K J κ ≠ 0) :
     (rigidFloerPlaneSpace hσ hc hHs p K J κ).Nonempty :=
   nonempty_of_ncard_ne_zero h
-
-section Action
-
-variable {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0} {T₀ : ℝ}
-  {Jₑ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-  (hσ : σ.IsSymplectic)
-  (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
-  (hK : ∀ v : ℂ, ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
-    (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v))
-  (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
-    K w x = H (p.endCoord w).im x • p.endAngularForm w)
-  (hH : Periodic H 1)
-  (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry H))
-  (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
-    (univ ×ˢ (extChartAt I α).target))
-  (hJt : ∀ z x, (hσ.isNondegenerate.symplecticFormAt x).Tames (J z x))
-  (hJe : ∀ ζ : ℝ × ℝ, T₀ ≤ p.endSign * ζ.1 → ∀ y,
-    J (realChart p.cylindricalEndLift ζ) y = Jₑ ζ.2 y)
-
-include hK hKH hH hJ hJt hJe
-
-/-- **The action bound for a Floer plane.** If the integrated curvature of `K` along the Floer plane
-`u` is at least `-C`, then `ε A(x, κ_u) ≥ -C`, where `ε` is the end sign and `κ_u` is the cap class
-of the orbit `x` swept by `u`: the energy of `u` is nonnegative. One constant `C` serves for all
-maps `u`, by `exists_abs_integral_hamiltonianCurvature_le_of_eq_smul_pssPlaneEndAngularForm` in
-`TauCeti.SmoothTwoForm.IsNondegenerate`. -/
-theorem IsFloerPlane.neg_le_endSign_mul_hamiltonianAction {u : ℝ × ℝ → M}
-    (hu : IsFloerPlane σ p K J x.val u) {C : ℝ}
-    (hC : -C ≤ ∫ z, σ.hamiltonianCurvature (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z)) :
-    -C ≤ p.endSign * CappedOrbit.hamiltonianAction hσ ha hHs ⟨x, hu.capClass a c⟩ := by
-  have hE := hu.integral_floerEnergyDensity_eq_endSign_mul_action c hσ.isNondegenerate ha hK hKH hH
-    hHs hJ hJt hJe
-  have h₀ := integral_nonneg_of_ae (μ := volume)
-    (.of_forall fun z ↦ hu.floerEnergyDensity_nonneg hσ.isNondegenerate z (hJt z (u z)))
-  rw [hE] at h₀
-  exact hC.trans (sub_nonneg.1 h₀)
-
-end Action
 
 end Basic
 
