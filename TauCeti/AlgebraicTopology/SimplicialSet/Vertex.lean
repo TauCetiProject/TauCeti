@@ -32,6 +32,7 @@ monotone along the vertices of every simplex.
   each image of the simplex under an operator that avoids `i` is constant at `y`.
 * `SSet.δ_zero_σ_one_σ_one`: the face `0` of `s₁ s₁ e` is the degenerate `2`-simplex at the
   target of the edge `e`.
+* `SSet.const_app_zero`: the constant map at a vertex `x` sends every vertex to `x`.
 * `SSet.yonedaEquiv_const_one`, `SSet.const_app_one`: the constant map `Δ[1] ⟶ X` at a vertex
   `x` is the degenerate edge at `x`, and every constant map at `x` sends `1`-simplices to it.
 * `SSet.lift_id_const_app_one`, `SSet.lift_const_id_app_one`: the graphs of a constant map at `x`
@@ -119,6 +120,11 @@ lemma map_const_succ_of_δ_zero {n : ℕ} {σ : X _⦋n + 1⦌} {y : X _⦋0⦌}
   simpa [SimplexCategory.const_eq_id] using map_eq_map_const_of_δ_eq_map_const hσ
     (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ j.succ) fun _ ↦ Fin.succ_ne_zero j
 
+/-- A constant map at a vertex `x` sends every vertex to `x`. -/
+lemma const_app_zero {W : SSet.{u}} (x : X _⦋0⦌) (y : W _⦋0⦌) :
+    (const x : W ⟶ X).app _ y = x := by
+  simp [const_app, SimplexCategory.const_eq_id]
+
 /-- The constant map `Δ[1] ⟶ X` at a vertex `x` is the degenerate edge at `x`. -/
 lemma yonedaEquiv_const_one (x : X _⦋0⦌) :
     yonedaEquiv (const x : Δ[1] ⟶ X) = (Edge.id x).edge := by
@@ -141,7 +147,7 @@ lemma lift_id_const_app_zero {W : SSet.{u}} (x : X _⦋0⦌) (z : W _⦋0⦌) :
     exact h
   · have h := congrArg (fun k ↦ k.app (op ⦋0⦌) z) (lift_snd (𝟙 W) (const x))
     simp only [NatTrans.comp_app] at h
-    exact h.trans (by simp [const_app, SimplexCategory.const_eq_id])
+    exact h.trans (const_app_zero x z)
 
 open MonoidalCategory CartesianMonoidalCategory in
 /-- The graph `W ⟶ W ⊗ X` of a constant map at a vertex `x` sends a `1`-simplex `e` to the pair

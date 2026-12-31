@@ -34,7 +34,8 @@ the composite of the classes of two others exactly when a `2`-simplex exhibits i
 equivalence joins them (`SSet.HomotopyCategory.nonempty_iso_mk_iff`). Consequently a map into a
 quasicategory is essentially surjective on homotopy categories exactly when every vertex of the
 target is joined by an equivalence to a vertex of the image
-(`SSet.essSurj_mapHomotopyCategory_iff`).
+(`SSet.essSurj_mapHomotopyCategory_iff`). For a constant map from a nonempty simplicial set to a
+connected Kan complex this always holds (`SSet.essSurj_mapHomotopyCategory_const`).
 
 For arbitrary simplicial sets, two edges with the same underlying `1`-simplex have the same class
 up to identifications of their endpoints
@@ -502,5 +503,12 @@ lemma essSurj_mapHomotopyCategory_iff_surjective_mapπ₀ {K L : SSet.{u}}
     obtain ⟨y, rfl⟩ := π₀.mk_surjective c
     obtain ⟨e⟩ := (π₀.mk_eq_mk_iff_nonempty_edge (f.app _ y) x).1 hc
     exact ⟨y, e, e.isEquivalence_of_kanComplex⟩
+
+/-- A constant map from a nonempty simplicial set to a connected Kan complex is essentially
+surjective on homotopy categories. In particular this applies to the inclusion of a vertex. -/
+instance essSurj_mapHomotopyCategory_const {K L : SSet.{u}} [KanComplex K] [K.IsPreconnected]
+    [L.Nonempty] (x : K _⦋0⦌) : (mapHomotopyCategory (const x : L ⟶ K)).EssSurj :=
+  have := (π₀.nonempty_iff L).2 ‹_›
+  (essSurj_mapHomotopyCategory_iff_surjective_mapπ₀ _).2 (Function.surjective_to_subsingleton _)
 
 end SSet

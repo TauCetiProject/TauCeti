@@ -101,11 +101,10 @@ when its component at the chosen basepoint is an equivalence. -/
 lemma Edge.isEquivalence_iff_isEquivalence_map_evalAt [KanComplex K] [K.IsPreconnected]
     {F G : ((ihom K).obj C) _⦋0⦌} (α : Edge F G) (x : K _⦋0⦌) :
     α.IsEquivalence ↔ (α.map (evalAt x C)).IsEquivalence := by
-  refine ⟨fun h ↦ h.map _, fun h ↦ (isEquivalence_iff_forall_isEquivalence_map_evalAt α).2
-    fun y ↦ ?_⟩
-  obtain ⟨e⟩ := (π₀.mk_eq_mk_iff_nonempty_edge x y).1 (Subsingleton.elim _ _)
-  have := e.isEquivalence_of_kanComplex.isIso_homotopyCategoryHomMk
-  exact (α.isEquivalence_map_evalAt_iff_of_iso (asIso (HomotopyCategory.homMk e))).1 h
+  refine ⟨fun h ↦ h.map _, fun h ↦
+    (α.isEquivalence_iff_forall_isEquivalence_map_evalAt_of_essSurj (const x : Δ[0] ⟶ K)).2
+      fun y ↦ ?_⟩
+  rwa [const_app_zero x y]
 
 /-- For a connected Kan complex `K`, evaluation at any vertex reflects isomorphisms on
 homotopy categories. For `K = BG` this forgets a coherent group action. -/

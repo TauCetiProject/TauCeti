@@ -187,8 +187,7 @@ lemma not_isFinal_const_zero :
     ¬ IsFinal (SSet.const (obj₀Equiv.symm 0) : Δ[0] ⟶ (Δ[1] : SSet.{u})) := by
   intro h
   obtain ⟨k, he⟩ := h.exists_edge (obj₀Equiv.symm 1)
-  simp only [const_app, SimplexCategory.const_eq_id, op_id, CategoryTheory.Functor.map_id,
-    TypeCat.ofHom_apply, ConcreteCategory.id_apply, nonempty_edge_iff] at he
+  rw [const_app_zero, nonempty_edge_iff] at he
   exact absurd he (by decide)
 
 end stdSimplex
