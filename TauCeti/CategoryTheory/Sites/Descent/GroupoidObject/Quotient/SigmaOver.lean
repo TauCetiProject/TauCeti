@@ -59,6 +59,11 @@ def sigmaOverToPseudofunctorCompSigmaOverUnitIso :
 /-- `sigmaOverUnit` is fully faithful on fibres. -/
 def fullyFaithfulSigmaOverUnitApp (U : C) :
     ((sigmaOverUnit J G).app (.mk (op U))).toFunctor.FullyFaithful :=
+  -- By definition, `sigmaOverUnit` is a composite. By `StrongTrans.comp_app` and
+  -- `Cat.Hom.comp_toFunctor`, its component at `U` is the composite of the components of the two
+  -- factors. The second one is `sigmaOver.mapFiber` of the unit
+  -- (`sigmaOver.mapStrongTrans_app_toFunctor`), whose components are the functors `toObjFunctor`.
+  -- All these equalities hold by definition, so the composite below has the stated type.
   (Functor.FullyFaithful.ofFullyFaithful
     ((sigmaOverToPseudofunctor.{max (v + 1) u} G).equivalenceOfIsEquivalence.inv.app
       (.mk (op U))).toFunctor).comp
@@ -73,6 +78,7 @@ instance isLocallyEssSurj_sigmaOverUnit : (sigmaOverUnit J G).IsLocallyEssSurj J
   have : (sigmaOver.mapStrongTrans.{v, max (v + 1) u, v, u}
       (unit (J.over S) G)).IsLocallyEssSurj J :=
     sigmaOver.isLocallyEssSurj_mapStrongTrans _
+  -- By definition, `sigmaOverUnit` is the composite of these two strong transformations.
   StrongTrans.isLocallyEssSurj_comp (J := J)
     (sigmaOverToPseudofunctor.{max (v + 1) u} G).equivalenceOfIsEquivalence.inv
     (sigmaOver.mapStrongTrans.{v, max (v + 1) u, v, u} (unit (J.over S) G))

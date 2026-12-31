@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Stack.Representable.SchemeProperty
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.AtlasRelation
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.QuasiSection
 import TauCeti.AlgebraicGeometry.Stack.OfSheaf.TwoFiberProduct
+import TauCeti.AlgebraicGeometry.Stack.Representable.Comp
 import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Descent
 
 /-!
@@ -25,8 +26,8 @@ stack.
 For the proof, let `y : h_S ⟶ X` be another morphism from a scheme. The 2-fibre product `S ×_X T` is
 an fppf sheaf over `S`. A smooth surjective morphism of schemes has a section after an étale
 surjective base change, so there is an étale surjective `g : S' ⟶ S` such that `S' ⟶ S ⟶ X` factors
-through `U`. Then `S' ×_X T` is the base change to `S'` of the algebraic space `U ×_X T` over `U`,
-hence an algebraic space, and being an algebraic space is étale local on `S`.
+through `U`. The composite `S' ⟶ U ⟶ X` is representable by algebraic spaces, so `S' ×_X T` is an
+algebraic space, and being an algebraic space is étale local on `S`.
 
 ## Main results
 
@@ -106,22 +107,17 @@ theorem IsRepresentableBySpaces.of_smoothAtlas {X : StackInGroupoids.{u}} {U : S
   let γ : (StackInGroupoids.ofScheme S').toSchPseudofunctor ⟶
       (StackInGroupoids.ofScheme U).toSchPseudofunctor :=
     StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map t)
-  -- `S' ×_X T` is the base change along `t : S' ⟶ U` of the algebraic space `U ×_X T`.
-  have h₁ : IsRepresentableBySpace (Stack.twoFiberProduct.{u + 1, u} a x) :=
-    (isRepresentableBySpace_iff_of_isEquivalence (Stack.twoFiberProduct.swap.{u + 1, u} x a)).1
-      ((isRepresentableBySpaces_iff a).1 ha.smooth.isRepresentableBySpaces x)
-  have h₂ : IsRepresentableBySpace
-      (Stack.twoFiberProduct.{u + 1, u} γ (Stack.twoFiberProduct.fst.{u + 1, u} a x)) :=
-    (isRepresentableBySpace_iff_of_isEquivalence (Stack.twoFiberProduct.swap.{u + 1, u} _ γ)).1
-      (h₁.twoFiberProduct_ofSheafMap (.yoneda_obj S') (.yoneda_obj U) _ _)
-  have h₃ := (isRepresentableBySpace_iff_of_isEquivalence φ').2
+  -- `S' ⟶ U ⟶ X` is representable by algebraic spaces, so `S' ×_X T` is an algebraic space.
+  have h := (isRepresentableBySpace_iff_of_isEquivalence φ').2
     ((isRepresentableBySpace_iff_of_isEquivalence
-      (Stack.twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} a x γ)).1 h₂)
-  rw [ofSheaf_toSchPseudofunctor, isRepresentableBySpace_ofPresheaf_iff] at h₃
+      (Stack.twoFiberProduct.swap.{u + 1, u} x (γ ≫ a))).1
+        ((isRepresentableBySpaces_iff _).1
+          ((IsRepresentableBySpaces.ofScheme γ).comp ha.smooth.isRepresentableBySpaces) x))
+  rw [ofSheaf_toSchPseudofunctor, isRepresentableBySpace_ofPresheaf_iff] at h
   exact (isRepresentableBySpace_iff _).2 ⟨F, φ, .of_isPullback_etaleAtlas F.property
     ((Spaces.etaleAtlas_yoneda_map_iff g).2 ⟨hg, hg'⟩)
     ((IsPullback.of_hasPullback (Scheme.fppfTopology.yoneda.map g) α).map
-      (sheafToPresheaf _ _)) h₃, hφ⟩
+      (sheafToPresheaf _ _)) h, hφ⟩
 
 /-- **A stack with a smooth atlas is algebraic**: the representability of its diagonal by algebraic
 spaces is automatic. -/

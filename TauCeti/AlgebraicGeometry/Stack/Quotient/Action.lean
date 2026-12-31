@@ -160,6 +160,9 @@ theorem presheaf_sigmaOver_actionGroupoid_s {Q : MorphismProperty Scheme.{u}}
     ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u}.obj G).obj ⋙ forget GrpCat
   let e : 𝒢.RepresentableBy G.X := GrothendieckTopology.uliftYonedaGrpObjRepresentableBy G
   let t : IsTerminal (yoneda.obj (Over.mk (𝟙 S))) := Over.mkIdTerminal.isTerminalObj yoneda _
+  -- By definition, `𝒳.actionGroupoid.R` is `FunctorToTypes.prod 𝒢 𝒳.sheaf.obj`: its sections are
+  -- the pairs of a section of `𝒢` and one of `𝒳`. In the same way, `𝒳.actionGroupoid.s` is
+  -- `FunctorToTypes.prod.snd`.
   have hsq : IsPullback (FunctorToTypes.prod.fst (F := 𝒢) (G := 𝒳.sheaf.obj)) 𝒳.actionGroupoid.s
       (t.from _) (t.from _) :=
     .of_is_product (FunctorToTypes.binaryProductLimit 𝒢 𝒳.sheaf.obj) t

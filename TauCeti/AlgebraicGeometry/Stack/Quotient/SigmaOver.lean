@@ -30,7 +30,8 @@ algebraic stack if `G` is smooth and affine over `S`
 In the namespace `TauCeti.AlgebraicGeometry.StackInGroupoids.actionQuotient`:
 
 * `toSigmaOver`: the comparison from `[X/G]` to the extension
-  `CategoryTheory.Pseudofunctor.sigmaOver` of `CategoryTheory.Over.actionQuotient G X`.
+  `TauCeti.AlgebraicGeometry.StackInGroupoids.sigmaOver` of
+  `CategoryTheory.Over.actionQuotient G X`.
 * `equivalenceSigmaOver`: it is an equivalence.
 * `toSigmaOverObjπIso`, `πCompToSigmaOverIso`: it is compatible with the projections from `X`.
 
@@ -52,27 +53,19 @@ namespace TauCeti.AlgebraicGeometry.StackInGroupoids.actionQuotient
 
 variable {S : Scheme.{u}} (G : Grp (Over S)) (X : Over S) [ModObj G.X X]
 
-/-- The extension to all schemes of the quotient stack of an action on the big fppf site of `S` is
-a stack. -/
-instance isStack_sigmaOver_overActionQuotient :
-    (Pseudofunctor.sigmaOver.{u, u + 1, u, u + 1}
-      (CategoryTheory.Over.actionQuotient G.X X)).IsStack Scheme.fppfTopology :=
-  Pseudofunctor.isStack_sigmaOver.{u, u + 1, u, u + 1} (J := Scheme.fppfTopology) _
-    (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)
-
 /-- The extension to all schemes of the quotient stack on schemes over `S` of the action groupoid of
 the functors of points is a stack. -/
 instance isStack_sigmaOver_quotient_yonedaActionGroupoid :
     (Pseudofunctor.sigmaOver.{u, u + 1, u, u + 1} (Stack.quotient (Scheme.fppfTopology.over S)
       (Stack.quotient.yonedaActionGroupoid (Scheme.fppfTopology.over S) G X))).IsStack
         Scheme.fppfTopology :=
-  Pseudofunctor.isStack_sigmaOver.{u, u + 1, u, u + 1} (J := Scheme.fppfTopology) _
-    (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)
+  (StackInGroupoids.sigmaOver (Stack.quotient (Scheme.fppfTopology.over S)
+    (Stack.quotient.yonedaActionGroupoid (Scheme.fppfTopology.over S) G X))).isStack
 
 /-- The comparison from `[X/G]` to the extension to all schemes of the quotient stack
 `CategoryTheory.Over.actionQuotient G X` on schemes over `S`. -/
 noncomputable def toSigmaOver : (actionQuotient G X).toSchPseudofunctor ⟶
-    Pseudofunctor.sigmaOver.{u, u + 1, u, u + 1} (CategoryTheory.Over.actionQuotient G.X X) :=
+    (StackInGroupoids.sigmaOver (CategoryTheory.Over.actionQuotient G.X X)).toSchPseudofunctor :=
   Stack.quotient.sigmaOverComparison Scheme.fppfTopology
       (Stack.quotient.yonedaActionGroupoid (Scheme.fppfTopology.over S) G X) ≫
     Pseudofunctor.sigmaOver.mapStrongTrans.{u, u + 1, u, u + 1}
@@ -93,18 +86,22 @@ instance isEquivalence_toSigmaOver_app (T : LocallyDiscrete Scheme.{u}ᵒᵖ) :
       (Scheme.fppfTopology.over S) G X).sigmaOver).IsStack Scheme.fppfTopology :=
     (actionQuotient G X).isStack
   rw [toSigmaOver_def]
-  -- The first component is typed with fibres of `Stack.quotient`, which are those of `[X/G]` by
-  -- definition only, so instance search does not find it.
+  have h : ((Pseudofunctor.sigmaOver.mapStrongTrans.{u, u + 1, u, u + 1}
+      (Stack.quotient.toActionQuotient (Scheme.fppfTopology.over S) G X)).app
+        T).toFunctor.IsEquivalence := inferInstance
+  -- The two components are typed with fibres of `Stack.quotient` and `Pseudofunctor.sigmaOver`,
+  -- which are those of `[X/G]` and `StackInGroupoids.sigmaOver` by definition only, so instance
+  -- search does not find them.
   exact @Pseudofunctor.StrongTrans.isEquivalence_comp_app _ _ _ _ _ _ _ T
     (Stack.quotient.isEquivalence_sigmaOverComparison_app Scheme.fppfTopology
-      (Stack.quotient.yonedaActionGroupoid (Scheme.fppfTopology.over S) G X) T) inferInstance
+      (Stack.quotient.yonedaActionGroupoid (Scheme.fppfTopology.over S) G X) T) h
 
 /-- **Comparison of the two quotient stacks.** The quotient stack `[X/G]` over all schemes is
 equivalent to the extension to all schemes of the quotient stack
 `CategoryTheory.Over.actionQuotient G X` on schemes over `S`. -/
 noncomputable def equivalenceSigmaOver :
     Bicategory.Equivalence (actionQuotient G X).toSchPseudofunctor
-      (Pseudofunctor.sigmaOver.{u, u + 1, u, u + 1} (CategoryTheory.Over.actionQuotient G.X X)) :=
+      (StackInGroupoids.sigmaOver (CategoryTheory.Over.actionQuotient G.X X)).toSchPseudofunctor :=
   (toSigmaOver G X).equivalenceOfIsEquivalence
 
 /-- The forward morphism of `equivalenceSigmaOver` is `toSigmaOver`. -/
