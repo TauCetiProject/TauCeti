@@ -70,11 +70,7 @@ theorem exists_smul_eq_infty {P : Place k (RatFunc k)} (hP : P.degree = 1) :
   · exact ⟨1, one_smul _ _⟩
   · refine ⟨((RatFunc.branchPointAut k (Equiv.swap 0 2)).trans
       (RatFunc.translationAut (-a))).symm, (smul_eq_infty_iff _ _).2 ?_⟩
-    have h : RatFunc.X + RatFunc.C (-a) = (RatFunc.X - RatFunc.C a : RatFunc k) := by
-      rw [map_neg, sub_eq_add_neg]
-    rw [AlgEquiv.symm_symm, AlgEquiv.trans_apply, RatFunc.branchPointAut_swap_zero_two_X, map_inv₀,
-      RatFunc.translationAut_X, h, ord_inv, ord_adicOfIrreducible_X_sub_C_self]
-    norm_num
+    simp [← sub_eq_add_neg]
 
 end Place
 

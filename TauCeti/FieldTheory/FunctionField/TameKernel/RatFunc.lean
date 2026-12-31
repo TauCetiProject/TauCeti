@@ -21,10 +21,11 @@ class `u` of `K₂ᴹ(k)` whose image in `K₂ᴹ(K)` is `σ v - v` for a class 
 is of the form `σ c - c` with `c` in `K₂ᴹ(k)`
 (`TauCeti.tameKernel.exists_degreeMap_sub_eq_iff`).
 
-A main example is the conic `x² = a y² + b` over a field `k₀`, with `k = k₀(√a)`: the function field
-of the conic becomes rational over `k` (`TauCeti.RatFunc.nonempty_algEquiv_of_sq_eq`), and `σ` is
-the automorphism of `K = k(x, y)` that fixes `x` and `y` and moves `√a`. The statement on `u` is
-then a step of the proof of Hilbert's Theorem 90 for `K₂` of the quadratic extension `k / k₀`.
+A main example is the conic `x² = a y² + b` over a field `k₀` of characteristic different from two,
+where `a` is not a square in `k₀` and `b ≠ 0`. Let `k = k₀(√a)`. The function field `K = k(x, y)` of
+the conic over `k` is rational (`TauCeti.RatFunc.nonempty_algEquiv_of_sq_eq`), and `σ` is the
+automorphism of `K` that fixes `x` and `y` and sends `√a` to `-√a`. The statement on `u` is then a
+step of the proof of Hilbert's Theorem 90 for `K₂` of the quadratic extension `k / k₀`.
 
 ## Main definitions
 
@@ -77,8 +78,8 @@ noncomputable def constantsEquiv (h : Nonempty (K ≃ₐ[k] RatFunc k)) :
 /-- `TauCeti.tameKernel.constantsEquiv` is the map induced by the inclusion of the constants. -/
 @[simp]
 theorem coe_constantsEquiv_apply (h : Nonempty (K ≃ₐ[k] RatFunc k)) (y : MilnorK.degree k 2) :
-    (constantsEquiv h y : MilnorK.degree K 2) = MilnorK.degreeMap (algebraMap k K) 2 y :=
-  (rfl)
+    (constantsEquiv h y : MilnorK.degree K 2) = MilnorK.degreeMap (algebraMap k K) 2 y := by
+  simp [constantsEquiv, AddMonoidHom.ofInjective_apply]
 
 /-- The inverse of `TauCeti.tameKernel.constantsEquiv` sends an unramified class to the class of
 constants it comes from. -/

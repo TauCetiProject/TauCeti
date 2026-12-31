@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Place.Map
 public import TauCeti.FieldTheory.FunctionField.Place.Residue
 public import TauCeti.RingTheory.MilnorK.Residue
 import TauCeti.RingTheory.MilnorK.Ramification
