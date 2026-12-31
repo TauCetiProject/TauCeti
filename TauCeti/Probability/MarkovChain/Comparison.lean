@@ -9,6 +9,7 @@ public import TauCeti.Probability.MarkovChain.DirichletForm
 public import TauCeti.Algebra.Order.BigOperators.Ring.List
 public import TauCeti.Data.List.Chain
 public import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Comparison of Dirichlet forms by paths
@@ -516,9 +517,7 @@ theorem inv_le_spectralGap_of_edgeLoad_le [MeasurableSingletonClass S] (κ : Ker
     B⁻¹ ≤ κ.spectralGap π := by
   obtain ⟨x, y, hxy, hx, hy⟩ := htwo
   refine le_spectralGap ⟨({x} : Set S).indicator 1, ?_⟩ fun f hf => ?_
-  · intro h
-    have hconst := ae_iff_of_countable.mp (ae_eq_integral_of_variance_eq_zero MemLp.of_discrete h)
-    simpa [hxy.symm] using (hconst x hx.ne').trans (hconst y hy.ne').symm
+  · exact TauCeti.variance_ne_zero_iff_exists_ne.2 ⟨x, y, hx.ne', hy.ne', by simp [hxy.symm]⟩
   · have hvar := (variance_nonneg f π).lt_of_ne' hf
     have hle := dirichletForm_le_of_edgeLoad_le hν hB f
     rw [dirichletForm_const_kernel] at hle

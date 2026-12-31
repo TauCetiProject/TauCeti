@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Retract
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Image

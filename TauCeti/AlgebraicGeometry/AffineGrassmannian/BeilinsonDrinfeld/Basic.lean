@@ -169,6 +169,23 @@ lemma legsCompl_comp_of_surjective {ζ : I → J} (hζ : ζ.Surjective) (q : J �
   simp only [SetLike.mem_coe, mem_legsCompl_iff_notMem_support, Function.comp_apply]
   exact (hζ.forall (p := fun i ↦ q i = j → z ∉ (graphSection (y i)).ker.support)).symm
 
+/-- For two families of legs with ordered partitions `p` into `k` blocks and `q` into `l` blocks,
+let the blocks of `q` follow those of `p`. The complements of the legs in the `k + l` blocks are
+those for `p` followed by those for `q`. -/
+lemma legsCompl_sumElim {l : ℕ} (p : I → Fin k) (q : J → Fin l) {T : Over B}
+    (x : I → (T ⟶ Over.mk f)) (y : J → (T ⟶ Over.mk f)) :
+    legsCompl (Sum.elim (Fin.castAdd l ∘ p) (Fin.natAdd k ∘ q)) (Sum.elim x y) =
+      Fin.append (legsCompl p x) (legsCompl q y) := by
+  funext j
+  ext z
+  induction j using Fin.addCases with
+  | left j =>
+    have hj (i : Fin l) : k + (i : ℕ) ≠ j := by omega
+    simp [mem_legsCompl_iff_notMem_support, Fin.ext_iff, hj]
+  | right j =>
+    have hj (i : Fin k) : (i : ℕ) ≠ k + j := by omega
+    simp [mem_legsCompl_iff_notMem_support, Fin.ext_iff, hj]
+
 /-- Forgetting or repeating legs along a map `ζ : I → J` of index sets can only enlarge the opens on
 which the modifications are defined. -/
 lemma legsCompl_le_legsCompl_comp (q : J → Fin k) (ζ : I → J) {T : Over B}

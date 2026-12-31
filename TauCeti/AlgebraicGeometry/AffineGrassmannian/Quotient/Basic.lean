@@ -117,13 +117,6 @@ theorem mem_range_positiveLoopToLoop_app_of_mem_fpqcTopology {X : (CommAlgCat.{u
   exact mem_range_positiveLoopToLoop_app_of_forall_map f
     (fun r hr ↦ hff.injective ((funext hr).trans (map_zero _).symm)) fun i ↦ hg (f i).op (hSf i)
 
-/-- The inclusion of positive loops into loops, as a morphism of presheaves of groups on the
-affine site. -/
-abbrev positiveLoopToLoopPresheaf :
-    unopUnop (CommAlgCat.{u} k) ⋙ positiveLoopGroup k H ⟶
-      unopUnop (CommAlgCat.{u} k) ⋙ loopGroup k H :=
-  Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k)) (positiveLoopToLoop k H)
-
 /-- The presheaf of left cosets `LG(R)/L⁺G(R)` is separated for the fpqc topology. -/
 theorem isSeparated_cosetPresheaf_positiveLoopToLoopPresheaf :
     Presieve.IsSeparated (CommAlgCat.fpqcTopology k)
@@ -390,18 +383,22 @@ theorem constPt_loopGrassmannianBasePoint (A : CommAlgCat.{u} k) :
   let φ : .of k k ⟶ A := CommAlgCat.ofHom (Algebra.ofId k A)
   rw [constPt_eq_map _ φ, loopGrassmannian_map_basePoint]
 
-/-- The extension of the class of a loop `x` is the class of the image of `x`. -/
+/-- The extension of a loop `x` over `k` to `A` is the constant point of the loop group given by
+`x`. -/
+theorem up_extendLoop (A : CommAlgCat.{u} k) (x : WithConv (H →ₐ[k] k⸨X⸩)) :
+    ULift.up (extendLoop A x) = constPt (F := ((unopUnop (CommAlgCat.{u} k) ⋙ loopGroup k H) ⋙
+      forget GrpCat) ⋙ uliftFunctor.{u + 1}) (ULift.up x) A := by
+  rw [constPt_def, extendLoop_apply]
+  -- The presheaf of loops acts on an arrow by `(loopGroup k H).map`, by definition.
+  exact congrArg ULift.up (loopGroup_map_apply k H (CommAlgCat.ofHom (Algebra.ofId k A)) x).symm
+
+/-- The extension of the class of a loop `x` is the class of the extension of `x`. -/
 theorem constPt_loopGrassmannianClass (A : CommAlgCat.{u} k) (x : WithConv (H →ₐ[k] k⸨X⸩)) :
     constPt (loopGrassmannianClass x) A =
-      loopGrassmannianClass (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x) := by
-  -- Terms, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
-  -- unfolding.
-  have h : (loopGroup k H).map (CommAlgCat.ofHom (Algebra.ofId k A)) x =
-      AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x :=
-    (loopGroup_map_apply k H (CommAlgCat.ofHom (Algebra.ofId k A)) x).trans
-      (by rw [CommAlgCat.hom_ofHom])
-  rw [constPt_def, loopGrassmannianClass_def, loopGrassmannianClass_def, ← h]
-  exact loopGrassmannian_map_projection_app k H (CommAlgCat.ofHom (Algebra.ofId k A)).op.op x
+      loopGrassmannianClass (extendLoop A x) := by
+  rw [loopGrassmannianClass_def, ← app_constPt, ← up_extendLoop]
+  -- `exact`, not `rw`: the algebra `A` is `.of k A` only after unfolding.
+  exact (loopGrassmannianClass_def _).symm
 
 end PositiveLoops
 
@@ -429,7 +426,8 @@ end TauCeti.HopfAlgebra
 
 namespace CommHopfAlgCat.Hom
 
-open TauCeti TauCeti.HopfAlgebra TauCeti.CategoryTheory
+open TauCeti TauCeti.HopfAlgebra TauCeti.CategoryTheory WithConv
+open scoped LaurentSeries
 
 universe u v
 
@@ -476,6 +474,27 @@ theorem loopGrassmannianMap_app_projection_app (φ : H ⟶ K) (A : ((CommAlgCat.
         (ULift.up (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app A.unop.unop g)) :=
   cosetSheaf.map_app_π_app.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
     (i := positiveLoopToLoopPresheaf k K) (i' := positiveLoopToLoopPresheaf k H) _ _ A g
+
+/-- The induced map sends the class of a loop `g`, given as a point `K → A⸨t⸩`, to the class of
+`g ∘ φ`. This is `loopGrassmannianMap_app_projection_app` with the image of `g` as a point. -/
+theorem loopGrassmannianMap_app_projection_app_eq_mapDomain (φ : H ⟶ K)
+    (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (g : WithConv (K →ₐ[k] A.unop.unop⸨X⸩)) :
+    (loopGrassmannianMap φ).hom.app A ((loopGrassmannianProjection k K).app A (ULift.up g)) =
+      (loopGrassmannianProjection k H).app A (ULift.up (BialgHom.mapDomain φ.hom g)) :=
+  -- A term, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  (loopGrassmannianMap_app_projection_app φ A g).trans
+    (congrArg (fun x ↦ (loopGrassmannianProjection k H).app A (ULift.up x))
+      (TauCeti.CommHopfAlgCat.loopGroupFunctor_map_app_apply k φ.op A.unop.unop g))
+
+/-- The induced map sends the class of a loop `g : K → R⸨t⸩` to the class of `g ∘ φ`. -/
+@[simp]
+theorem loopGrassmannianMap_app_loopGrassmannianClass (φ : H ⟶ K) {R : Type u} [CommRing R]
+    [Algebra k R] (g : WithConv (K →ₐ[k] R⸨X⸩)) :
+    (loopGrassmannianMap φ).hom.app (op (op (.of k R))) (loopGrassmannianClass g) =
+      loopGrassmannianClass (BialgHom.mapDomain φ.hom g) := by
+  rw [loopGrassmannianClass_def, loopGrassmannianClass_def]
+  exact loopGrassmannianMap_app_projection_app_eq_mapDomain φ (op (op (.of k R))) g
 
 /-- The induced map preserves base points. -/
 @[simp]

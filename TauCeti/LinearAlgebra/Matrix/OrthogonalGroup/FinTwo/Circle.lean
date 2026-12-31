@@ -6,24 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-public import Mathlib.Topology.Instances.Matrix
+public import Mathlib.Topology.Algebra.Group.Matrix
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo
 
 /-!
 # The rotations of `O(2)` as the circle group
 
 The rotation `!![x, y; -y, x]` of phase `x + iy` is a continuous homomorphism from the circle
-group `S¹` to `O(2)`, whose image is the group of rotations, the elements of determinant `1`.
+group `S¹` to `O(2)`, and to `SL(2, ℝ)`, whose image is the group of rotations, the elements of
+determinant `1` of `O(2)`.
 
 ## Main definitions
 
 * `TauCeti.circleRotation`: the homomorphism `S¹ →* O(2)`, `z ↦ r_{arg z}`.
+* `TauCeti.circleRotationSL`: the same homomorphism with values in `SL(2, ℝ)`.
 
 ## Main results
 
 * `TauCeti.coe_circleRotation`: the matrix of `circleRotation z` is `!![x, y; -y, x]`,
   `z = x + iy`.
 * `TauCeti.continuous_circleRotation`: `circleRotation` is continuous.
+* `TauCeti.circleRotation_exp`, `TauCeti.circleRotationSL_exp`: the image of `e^{iθ}` is the
+  rotation by `θ`.
 * `TauCeti.exists_circleRotation_eq`: every rotation is `circleRotation z` for its phase `z`.
 -/
 
@@ -62,11 +67,50 @@ theorem coe_circleRotation (z : Circle) :
   have hz := Circle.norm_coe z
   rw [Complex.cos_arg (Circle.coe_ne_zero z), Complex.sin_arg, hz, div_one, div_one]
 
+/-- The rotation of phase `e^{iθ}` is the rotation `r_θ`. -/
+@[simp]
+theorem circleRotation_exp (θ : ℝ) : circleRotation (Circle.exp θ) = orthogonalRotation θ :=
+  Subtype.ext (by
+    rw [coe_circleRotation, coe_orthogonalRotation]
+    simp [exp_ofReal_mul_I_re, exp_ofReal_mul_I_im])
+
 /-- The rotation of phase `z` depends continuously on `z`. -/
 theorem continuous_circleRotation : Continuous circleRotation := by
   refine continuous_induced_rng.2 (continuous_matrix fun i j ↦ ?_)
   simp only [Function.comp_apply, coe_circleRotation]
   fin_cases i <;> fin_cases j <;> dsimp <;> fun_prop
+
+/-- The matrix of `TauCeti.circleRotation` has determinant one. -/
+theorem det_circleRotation (z : Circle) :
+    (circleRotation z : Matrix (Fin 2) (Fin 2) ℝ).det = 1 := by
+  rw [circleRotation_apply, det_orthogonalRotation]
+
+/-- The rotation `!![x, y; -y, x]` of phase `x + iy`, as a homomorphism `S¹ → SL(2, ℝ)`. -/
+def circleRotationSL : Circle →* SpecialLinearGroup (Fin 2) ℝ where
+  toFun z := .mk (circleRotation z) (det_circleRotation z)
+  map_one' := Subtype.ext (by
+    rw [SpecialLinearGroup.coe_mk, map_one, OneMemClass.coe_one, SpecialLinearGroup.coe_one])
+  map_mul' z w := Subtype.ext (by
+    simp only [SpecialLinearGroup.coe_mk, map_mul, Submonoid.coe_mul, SpecialLinearGroup.coe_mul])
+
+/-- `TauCeti.circleRotationSL` and `TauCeti.circleRotation` have the same matrices. -/
+@[simp]
+theorem coe_circleRotationSL (z : Circle) :
+    (circleRotationSL z : Matrix (Fin 2) (Fin 2) ℝ) = circleRotation z :=
+  (rfl)
+
+/-- The rotation of phase `e^{iθ}` is the rotation by the angle `θ`. -/
+@[simp]
+theorem circleRotationSL_exp (θ : ℝ) :
+    circleRotationSL (Circle.exp θ) = SpecialLinearGroup.rotation θ :=
+  Subtype.ext (by
+    rw [coe_circleRotationSL, circleRotation_exp, coe_orthogonalRotation,
+      SpecialLinearGroup.coe_rotation])
+
+/-- `TauCeti.circleRotationSL` is continuous. -/
+theorem continuous_circleRotationSL : Continuous circleRotationSL :=
+  continuous_induced_rng.2
+    ((continuous_subtypeVal.comp continuous_circleRotation).congr coe_circleRotationSL)
 
 /-- Every rotation comes from the circle: it is the rotation of phase its phase. -/
 theorem exists_circleRotation_eq {g : orthogonalGroup (Fin 2) ℝ}

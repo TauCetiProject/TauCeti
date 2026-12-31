@@ -17,7 +17,9 @@ the singular radial kernel `x ↦ ‖x‖⁻¹` belongs to `TauCeti.MemLpLoc p U
 of the origin if and only if `p < Module.finrank ℝ E` (`TauCeti.memLpLoc_norm_inv_iff_lt_finrank`).
 For finite `p`, the norm power `x ↦ ‖x‖ ^ s` belongs to `TauCeti.MemLpLoc p U` if and only if
 `-Module.finrank ℝ E < s * p.toReal` (`TauCeti.memLpLoc_norm_rpow_iff`); the
-sufficiency holds on every set `U`, without nontriviality (`TauCeti.memLpLoc_norm_rpow`).
+sufficiency holds on every set `U`, without nontriviality (`TauCeti.memLpLoc_norm_rpow`). In terms
+of the critical exponent `r`, given by `s * r.toReal = -Module.finrank ℝ E`, membership is `p < r`,
+also for `p = ∞` (`TauCeti.memLpLoc_norm_rpow_iff_lt`).
 
 These characterizations are kept apart from `TauCeti/MeasureTheory/Function/MemLpLoc.lean`
 because their proofs use the radial integral bounds in `TauCeti.MeasureTheory.Integral.NormRpow`.
@@ -64,5 +66,27 @@ theorem memLpLoc_norm_rpow_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   obtain ⟨ε, hε, hεU⟩ := nhds_basis_closedBall.mem_iff.1 hU
   exact (isBounded_closedBall.memLp_norm_rpow_restrict_iff (closedBall_mem_nhds 0 hε) hp).1
     (memLpLoc_iff.1 h _ hεU (isCompact_closedBall 0 ε))
+
+/-- On a nontrivial finite-dimensional real normed space, let `r` be the critical exponent of
+`x ↦ ‖x‖ ^ s`, given by `s * r.toReal = -Module.finrank ℝ E`. Then `x ↦ ‖x‖ ^ s` belongs to
+`MemLpLoc p U` on a neighbourhood `U` of the origin if and only if `p < r`. Here `p = ∞` is
+allowed. -/
+theorem memLpLoc_norm_rpow_iff_lt {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [Nontrivial E] [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} [μ.IsAddHaarMeasure] {p r : ℝ≥0∞} {U : Set E} {s : ℝ}
+    (hU : U ∈ 𝓝 (0 : E)) (hs : s * r.toReal = -(Module.finrank ℝ E : ℝ)) :
+    MemLpLoc p U (fun x : E => ‖x‖ ^ s) μ ↔ p < r := by
+  have hd : (0 : ℝ) < Module.finrank ℝ E := mod_cast Module.finrank_pos
+  have hr : r ≠ ∞ := by
+    rintro rfl
+    rw [ENNReal.toReal_top, mul_zero] at hs
+    linarith
+  have hs0 : s < 0 := by nlinarith [ENNReal.toReal_nonneg (a := r)]
+  have key {q : ℝ≥0∞} (hq : q ≠ ∞) : MemLpLoc q U (fun x : E => ‖x‖ ^ s) μ ↔ q < r := by
+    rw [memLpLoc_norm_rpow_iff hU hq, ← hs, mul_lt_mul_left_of_neg hs0,
+      ENNReal.toReal_lt_toReal hq hr]
+  rcases eq_or_ne p ∞ with rfl | hp
+  · exact iff_of_false (fun h => lt_irrefl r ((key hr).1 (h.mono_exponent le_top))) not_top_lt
+  · exact key hp
 
 end TauCeti

@@ -16,13 +16,24 @@ For a discrete codomain, locally constant functions are exactly continuous maps:
 is finite is locally constant (`IsLocallyConstant.of_continuous_of_finite_range`), since its range
 is then a finite, hence discrete, subspace. A function on a subset that near each of its points
 agrees with its value there is locally constant (`IsLocallyConstant.of_eventually_subtype`).
+Two locally constant functions that agree on a dense set are equal (`IsLocallyConstant.ext_on`).
 Along a quotient map `f`, a function `g` is locally constant exactly when `g ∘ f` is
 (`Topology.IsQuotientMap.isLocallyConstant_comp_iff`).
 Extension by one (or by zero) along an open embedding with closed range preserves local constancy
 (`IsLocallyConstant.extend_one`, `IsLocallyConstant.extend_zero`).
+A locally constant function, applied to each entry of a finite tuple, is locally constant
+(`IsLocallyConstant.comp_left`).
 -/
 
 public section
+
+/-- Let `f` be locally constant. For a finite type `ι`, the function `x ↦ f ∘ x` on the families
+`ι → X` is locally constant. -/
+theorem IsLocallyConstant.comp_left {ι X Y : Type*} [Finite ι] [TopologicalSpace X] {f : X → Y}
+    (hf : IsLocallyConstant f) : IsLocallyConstant fun x : ι → X ↦ f ∘ x :=
+  -- By definition, the value of this `unflip` at `x` is `f ∘ x`.
+  (LocallyConstant.unflip fun i ↦
+    ⟨fun x : ι → X ↦ f (x i), hf.comp_continuous (continuous_apply i)⟩).isLocallyConstant
 
 namespace LocallyConstant
 
@@ -90,6 +101,14 @@ theorem of_factorsThrough {X Y Z : Type*} [TopologicalSpace X] {f : X → Y} {g 
   refine (iff_eventually_eq _).2 fun x ↦ ?_
   filter_upwards [hf.eventually_eq x] with y hy
   exact h hy
+
+/-- Two locally constant functions that agree on a dense set are equal. -/
+theorem ext_on {X Y : Type*} [TopologicalSpace X] {f g : X → Y}
+    (hf : IsLocallyConstant f) (hg : IsLocallyConstant g) {s : Set X} (hs : Dense s)
+    (h : Set.EqOn f g s) : f = g :=
+  let _ : TopologicalSpace Y := ⊥
+  have : DiscreteTopology Y := ⟨rfl⟩
+  Continuous.ext_on hs hf.continuous hg.continuous h
 
 /-- A continuous map to a `T₁` space with finite range is locally constant. -/
 theorem of_continuous_of_finite_range {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]

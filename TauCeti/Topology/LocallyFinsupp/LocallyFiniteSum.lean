@@ -195,12 +195,14 @@ lemma support_linearCombination_subset (c : X → locallyFinsupp X Y)
   exact mem_biUnion (x := x) (Function.mem_support.mpr fun h ↦ hx (by simp [h]))
     (Function.mem_support.mpr fun h ↦ hx (by simp [h]))
 
-/-- The linear extension of a function supported in a closed set `Z` is supported in `Z`. -/
-lemma support_linearCombination_subset_of_isClosed (c : X → locallyFinsupp X Y)
+/-- The linear extension of a function supported in a set `Z` stable under specialization (for
+instance a closed set) is supported in `Z`. -/
+lemma support_linearCombination_subset_of_stableUnderSpecialization (c : X → locallyFinsupp X Y)
     (hc : ∀ x, (c x).support ⊆ closure {x}) {D : locallyFinsupp X ℤ} {Z : Set X}
-    (hZ : IsClosed Z) (hD : D.support ⊆ Z) : (linearCombination c hc D).support ⊆ Z :=
-  (support_linearCombination_subset c hc D).trans <| iUnion₂_subset fun x hx ↦
-    (hc x).trans (closure_minimal (singleton_subset_iff.mpr (hD hx)) hZ)
+    (hZ : StableUnderSpecialization Z) (hD : D.support ⊆ Z) :
+    (linearCombination c hc D).support ⊆ Z :=
+  (support_linearCombination_subset c hc D).trans <| iUnion₂_subset fun x hx _ hy ↦
+    hZ (specializes_iff_mem_closure.mpr (hc x hy)) (hD hx)
 
 /-- The linear extension sends a family with locally finite supports to such a family: an open set
 meeting `closure {x}` contains `x`. -/

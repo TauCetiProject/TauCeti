@@ -195,6 +195,31 @@ theorem ker_toEnd_h_inf_ker_toEnd_e_le_ker_toEnd_f (t : IsSl2TripleOrZero h e f)
     simpa using h2
   · exact (t.isSl2Triple hh).ker_toEnd_h_inf_ker_toEnd_e_le_ker_toEnd_f
 
+/-- If the neutral element has nonzero kernel, there is a nonzero space of primitive vectors of
+even weight. -/
+theorem exists_even_primitive (t : IsSl2TripleOrZero h e f)
+    (hk : LinearMap.ker (toEnd K L M h) ≠ ⊥) :
+    ∃ n : ℕ, Even n ∧
+      (LinearMap.ker (toEnd K L M e) ⊓
+        (toEnd K L M h).eigenspace (n : K) : Submodule K M) ≠ ⊥ := by
+  obtain ⟨m, hm, hm0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hk
+  rcases eq_or_ne h 0 with rfl | hh
+  · refine ⟨0, Even.zero, (Submodule.ne_bot_iff _).mpr ⟨m, ⟨LinearMap.mem_ker.mpr ?_, ?_⟩, hm0⟩⟩
+    · rw [toEnd_apply_apply]
+      have he : (2 : K) • ⁅e, m⁆ = 0 := by
+        rw [← smul_lie, ← t.lie_h_e_smul K, zero_lie, zero_lie]
+      exact (smul_eq_zero.mp he).resolve_left two_ne_zero
+    · rwa [Nat.cast_zero, End.eigenspace_zero]
+  · have hweight : ⁅h, m⁆ = (0 : K) • m := by
+      rw [LinearMap.mem_ker, toEnd_apply_apply] at hm
+      rwa [zero_smul]
+    obtain ⟨k, P⟩ := (t.isSl2Triple hh).exists_hasPrimitiveVectorWith_pow_toEnd_e hweight hm0
+    refine ⟨2 * k, even_two_mul k, (Submodule.ne_bot_iff _).mpr
+      ⟨_, ⟨LinearMap.mem_ker.mpr ?_, End.mem_eigenspace_iff.mpr ?_⟩, P.ne_zero⟩⟩
+    · rw [toEnd_apply_apply, P.lie_e]
+    rw [toEnd_apply_apply, Nat.cast_mul, Nat.cast_ofNat]
+    simpa only [zero_add] using P.lie_h
+
 end Domain
 
 section Uniqueness

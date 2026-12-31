@@ -33,8 +33,9 @@ in the Heegaard Floer differential.
 For bigons and rectangles in `ℂ` the index-one frame of `w` comes from assumptions on `w`: a
 holomorphic extension past the two boundary lines, and the asymptotics at the corners. These are the
 bounds on `|u'|` for a bigon `u`, and `TauCeti.StripSobolev.IsHolomorphicRectangle` for a rectangle.
-They hold for the lens `tanh (θ z / 2)`, but are not derived here for the disc of an arbitrary
-embedded bigon or rectangle in a Heegaard diagram.
+They hold for the lens `tanh (θ z / 2)`. For an embedded bigon in `ℂ` with analytic corners they are
+derived in `TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.EmbeddedBigon`. They are not derived
+here for an embedded rectangle, or for a bigon in a Heegaard surface.
 
 A constant coordinate `q`, at which an `α`-curve with tangent line `ℝ p₀` meets a `β`-curve with
 tangent line `ℝ p₁ ≠ ℝ p₀`, adds one member to the frame. Let `κ ∈ (0, π)` be the angle from the

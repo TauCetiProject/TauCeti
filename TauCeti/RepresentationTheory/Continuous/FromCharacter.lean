@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Character
-public import Mathlib.RepresentationTheory.Semisimple
-public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.RepresentationTheory.OfGL
+public import TauCeti.Topology.Algebra.Module.FGContinuous.Compacts
 -- Non-public: used only inside proofs.
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.RepresentationTheory.Character.OfGL
 import TauCeti.RepresentationTheory.Semisimple.TraceForm
 import TauCeti.RepresentationTheory.Trace.Coefficient
 import TauCeti.Topology.Algebra.Module.ModuleTopology
@@ -36,6 +37,11 @@ This is how a representation reconstructed from its trace, for instance by speci
 continuous determinant or pseudocharacter, is shown to be continuous. Neither algebraic closedness
 nor absolute irreducibility of `ρ` is needed.
 
+The same argument applies to a field `k` without a topology that is an algebra over a topological
+ring `R`, for example an algebraic closure of `ℚ_ℓ` over `ℤ_ℓ`. If the character is FG-continuous
+over `R` on compact subsets of `G` (`TauCeti.FGContinuousOnCompacts`), then so is every linear
+functional of `ρ`.
+
 ## Main results
 
 * `Representation.continuous_linearMap_apply_of_continuous_character_of_nondegenerate`: if the trace
@@ -52,6 +58,12 @@ nor absolute irreducibility of `ρ` is needed.
   nondegeneracy in any characteristic.
 * `MonoidHom.continuous_of_continuous_trace`: a homomorphism `G →* GL_n(k)` whose representation
   on `k ^ n` is semisimple, in characteristic zero, is continuous when its trace is.
+* `Representation.fgContinuousOnCompacts_linearMap_apply_of_character_of_nondegenerate` and
+  `Representation.fgContinuousOnCompacts_linearMap_apply_of_character`: the same for FG-continuity
+  on compact subsets.
+* `MonoidHom.forall_fgContinuousOnCompacts_apply_iff_trace`: the entries of a semisimple
+  homomorphism `G →* GL_n(k)`, in characteristic zero, are FG-continuous on compact subsets exactly
+  when its trace is.
 
 ## Provenance
 
@@ -61,12 +73,15 @@ nor absolute irreducibility of `ρ` is needed.
 `New.IsTraceNondeg` (file `src/Lib/General/LinearAlgebra/MatrixPolynomials.lean`) stated inline, in
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). The
 basis-free statement for representations on a vector space, the derivation of nondegeneracy from
-semisimplicity in characteristic zero and the joint continuity on the module topology are new here.
+semisimplicity in characteristic zero, the joint continuity on the module topology and the results
+on FG-continuity are new here.
 
 ## References
 
 * R. Taylor, *Galois representations associated to Siegel modular forms of low weight*, Duke
   Math. J. 63 (1991), 281–332.
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  arXiv:2102.13459, Section VIII.1.1 and Proposition VIII.3.8, for FG-continuity.
 -/
 
 public section
@@ -134,6 +149,63 @@ theorem continuous_action_of_continuous_character [CharZero k] [FiniteDimensiona
     (fun _ hf h ↦ ρ.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero hf h) hχ
 
 end Representation
+
+/-! ### FG-continuity -/
+
+section FGContinuous
+
+open TauCeti
+
+variable {G k : Type*} [Monoid G] [TopologicalSpace G] [ContinuousConstSMul Gᵐᵒᵖ G] [Field k]
+  {R : Type*} [CommSemiring R] [TopologicalSpace R] [Algebra R k]
+
+namespace Representation
+
+variable {V : Type*} [AddCommGroup V] [Module k V] (ρ : Representation k G V)
+
+/-- **The character controls the FG-continuity of a representation with nondegenerate trace
+pairing**: if the character is FG-continuous over `R` on compact subsets of `G`, then so is
+`g ↦ φ (ρ g)` for every linear functional `φ` on `End_k(V)`. The field `k` has no topology, and its
+characteristic is arbitrary. -/
+theorem fgContinuousOnCompacts_linearMap_apply_of_character_of_nondegenerate
+    (hρ : ∀ f ∈ Submodule.span k (Set.range ρ), (∀ g, LinearMap.trace k V (f * ρ g) = 0) → f = 0)
+    (hχ : FGContinuousOnCompacts R ρ.character) (φ : Module.End k V →ₗ[k] k) :
+    FGContinuousOnCompacts R fun g ↦ φ (ρ g) := by
+  obtain ⟨c, hc⟩ := ρ.exists_forall_apply_eq_sum_character_of_nondegenerate hρ φ
+  simp only [hc, Finsupp.sum]
+  refine .sum fun h _ ↦ ?_
+  simpa only [op_smul_eq_mul, LinearMap.mulLeft_apply] using
+    (hχ.comp (continuous_const_smul (MulOpposite.op h))).map (LinearMap.mulLeft R (c h))
+
+/-- **The linear functionals of a semisimple representation are as FG-continuous as its character**,
+in characteristic zero: if the character is FG-continuous over `R` on compact subsets of `G`, then
+so is `g ↦ φ (ρ g)` for every linear functional `φ` on `End_k(V)`. -/
+theorem fgContinuousOnCompacts_linearMap_apply_of_character [CharZero k] [FiniteDimensional k V]
+    [ρ.IsSemisimpleRepresentation] (hχ : FGContinuousOnCompacts R ρ.character)
+    (φ : Module.End k V →ₗ[k] k) : FGContinuousOnCompacts R fun g ↦ φ (ρ g) :=
+  ρ.fgContinuousOnCompacts_linearMap_apply_of_character_of_nondegenerate
+    (fun _ hf h ↦ ρ.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero hf h) hχ φ
+
+end Representation
+
+/-- **FG-continuity of a semisimple matrix representation is a condition on its trace.** Let `k` be
+a field of characteristic zero and `r : G →* GL_n(k)` a homomorphism whose representation on `k ^ n`
+is semisimple. The entries of `r` are FG-continuous over `R` on compact subsets of `G` if and only
+if its trace is. -/
+theorem MonoidHom.forall_fgContinuousOnCompacts_apply_iff_trace {n : Type*} [Fintype n]
+    [DecidableEq n] [CharZero k] (r : G →* Matrix.GeneralLinearGroup n k)
+    [(Representation.ofGL r).IsSemisimpleRepresentation] :
+    (∀ i j, FGContinuousOnCompacts R fun g ↦ (r g).val i j) ↔
+      FGContinuousOnCompacts R fun g ↦ (r g).val.trace := by
+  refine ⟨fun h ↦ ?_, fun h i j ↦ ?_⟩
+  · simp only [Matrix.trace, Matrix.diag_apply]
+    exact .sum fun i _ ↦ h i i
+  have hχ : (Representation.ofGL r).character = fun g ↦ (r g).val.trace :=
+    funext (Representation.character_ofGL_apply r)
+  simpa using (Representation.ofGL r).fgContinuousOnCompacts_linearMap_apply_of_character
+    (R := R) (hχ ▸ h) (Matrix.entryLinearMap k k i j ∘ₗ LinearMap.toMatrix'.toLinearMap)
+
+end FGContinuous
 
 namespace MonoidHom
 

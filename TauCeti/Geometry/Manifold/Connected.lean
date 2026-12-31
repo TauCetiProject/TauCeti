@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.ChartedSpace
+public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.Dimension.Basic
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.Analysis.Normed.Module.Connected.Convex
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Topology.ConnectedComponents
 import Mathlib.Geometry.Manifold.HasGroupoid
 
@@ -25,8 +27,14 @@ is connected.
 The local input is that every point has arbitrarily small neighbourhoods whose punctured versions
 are connected: in a chart these are punctured balls of `E`
 (`TauCeti.isConnected_ball_sdiff_singleton`). The global argument is
-`TauCeti.isPreconnected_compl_of_isDiscrete`. Only the charted-space structure is used, with the
-model space `E` itself; no smoothness of the transition maps is needed.
+`TauCeti.isPreconnected_compl_of_isDiscrete`. For these results only the charted-space structure is
+used, with the model space `E` itself.
+
+The file also proves the local statement for manifolds with corners, charted on `H` through a model
+with corners `I` on a real normed space of dimension greater than one. There the neighbourhoods are
+the images, under the inverse of the extended chart, of a ball intersected with `range I`. This set
+is convex with nonempty interior, so it stays connected when a point is removed, also when the point
+lies on the boundary. No smoothness of the transition maps is needed in this file.
 
 ## Main declarations
 
@@ -43,6 +51,9 @@ model space `E` itself; no smoothness of the transition maps is needed.
 * `TauCeti.isPathConnected_compl_of_finite_of_one_lt_rank`: the special case of a finite set.
 * `TauCeti.isPreconnected_sdiff_of_isOpen_of_isDiscrete_of_one_lt_rank`: closed discrete
   deletion inside a preconnected open subset.
+* `ModelWithCorners.exists_mem_nhds_subset_isConnected_sdiff_singleton`: in a manifold with
+  corners, every point, including boundary points, has arbitrarily small neighbourhoods whose
+  punctured versions are connected.
 -/
 
 public section
@@ -128,3 +139,37 @@ theorem isPathConnected_compl_of_finite_of_one_lt_rank [ConnectedSpace X]
   isPathConnected_compl_of_isDiscrete_of_one_lt_rank h hs.isClosed hs.isDiscrete
 
 end TauCeti
+
+namespace ModelWithCorners
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
+  (I : ModelWithCorners ℝ E H) {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+include I in
+/-- Every point `x` of a manifold with corners of dimension greater than one has arbitrarily small
+neighbourhoods `V` for which `V \ {x}` is connected. The point may lie on the boundary. -/
+theorem exists_mem_nhds_subset_isConnected_sdiff_singleton (h : 1 < Module.rank ℝ E) {x : M}
+    {U : Set M} (hU : U ∈ 𝓝 x) : ∃ V ∈ 𝓝 x, V ⊆ U ∧ IsConnected (V \ {x}) := by
+  set φ := extChartAt I x
+  obtain ⟨r, hr, hrs⟩ := TauCeti.exists_ball_inter_range_subset_extChartAt (I := I) hU
+  set s := Metric.ball (φ x) r ∩ range I
+  have hxs : φ x ∈ s := ⟨Metric.mem_ball_self hr, mem_range_self _⟩
+  have hst : s ⊆ φ.target := fun y hy ↦ (hrs hy).1
+  have hsV : φ.symm '' s ∈ 𝓝 x := by
+    rw [← map_extChartAt_symm_nhdsWithin_range (I := I) x]
+    exact Filter.image_mem_map (Filter.inter_mem (mem_nhdsWithin_of_mem_nhds
+      (Metric.ball_mem_nhds _ hr)) self_mem_nhdsWithin)
+  refine ⟨φ.symm '' s, hsV, image_subset_iff.2 fun y hy ↦ (hrs hy).2, ?_⟩
+  -- In the chart the neighbourhood is convex with an interior point.
+  have hsint : (interior s).Nonempty := by
+    obtain ⟨y, hy, hyI⟩ := mem_closure_iff.1 (I.range_subset_closure_interior hxs.2)
+      _ Metric.isOpen_ball hxs.1
+    exact ⟨y, by rw [interior_inter, Metric.isOpen_ball.interior_eq]; exact ⟨hy, hyI⟩⟩
+  have hsdiff : φ.symm '' s \ {x} = φ.symm '' (s \ {φ x}) := by
+    rw [(φ.symm.injOn.mono hst).image_sdiff_subset (singleton_subset_iff.2 hxs), image_singleton,
+      extChartAt_to_inv]
+  rw [hsdiff]
+  exact (((convex_ball _ r).inter I.convex_range).isConnected_sdiff_singleton h hsint _).image _
+    ((continuousOn_extChartAt_symm x).mono (sdiff_subset.trans hst))
+
+end ModelWithCorners

@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.HeckeSum
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Map
-import TauCeti.RepresentationTheory.OfMulAction.Hecke.ScalarExtension
+import TauCeti.RepresentationTheory.OfMulAction.Hecke.OrbitBasis
 
 /-!
 # Coefficient change for Hecke algebras of level `U`
@@ -174,7 +174,8 @@ theorem rightActionOver_apply_mem {A₀ : Type*} [CommRing A₀] [Algebra A₀ A
     {w : invariants (σ.comp U.subtype)} (hw : w ∈ N) : rightActionOver A σ h w ∈ N := by
   induction h using MulOpposite.rec' with | h h => ?_
   rw [rightActionOver_op]
-  have hh := (PermutationHecke.span_range_map_eq_top G (G ⧸ U) A₀ A).ge (Submodule.mem_top (x := h))
+  have hh := (PermutationHecke.span_range_map_eq_top G (G ⧸ U) (algebraMap A₀ A)).ge
+    (Submodule.mem_top (x := h))
   induction hh using Submodule.span_induction with
   | mem _ hx =>
     obtain ⟨h₀, rfl⟩ := hx
