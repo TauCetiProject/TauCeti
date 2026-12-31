@@ -183,6 +183,15 @@ theorem IsProperOnSupport.mono {F' : Type*} [NormedAddCommGroup F'] [NormedSpace
     rw [hK']
     exact (hT K hK).inter_right (isClosed_dsupport T')
 
+/-- If `g ∘ f` is proper on the support of `T`, for continuous maps `f : X → Y` and `g : Y → Z` with
+`Y` Hausdorff, then so is `f`. -/
+theorem IsProperOnSupport.of_comp [T2Space Y] {Z : Type*} [TopologicalSpace Z] {g : Y → Z}
+    (hT : IsProperOnSupport T (g ∘ f)) (hf : Continuous f) (hg : Continuous g) :
+    IsProperOnSupport T f := fun _ hK ↦
+  (hT.isCompact (hK.image hg)).of_isClosed_subset
+    ((isClosed_dsupport T).inter (hK.isClosed.preimage hf))
+    (inter_subset_inter_right _ fun _ hx ↦ mem_image_of_mem g hx)
+
 /-- Every map is proper on the support of the zero map. -/
 theorem isProperOnSupport_zero : IsProperOnSupport (0 : BundleTest I F V → W) f :=
   fun _ _ ↦ by simp

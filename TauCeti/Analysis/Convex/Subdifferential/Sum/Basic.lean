@@ -60,7 +60,8 @@ splits as required.
 * H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., Springer, 2017, Corollary 16.48, p. 277.
 * J. M. Borwein and A. S. Lewis, *Convex Analysis and Nonlinear Optimization*, 2nd ed., Springer,
-  2006, Theorem 4.1.6 (the source of the proof by dual attainment).
+  2006, Theorem 3.3.5 (Fenchel duality and convex calculus), in particular (3.3.9) and (3.3.10):
+  dual attainment and the rule for `f + g ∘ A` in finite dimension.
 
 The proof of the sum rule is adapted from `CKMA/Analysis/Convex/Duality/Sum.lean` of
 B. Braams, `lean-CKMA` (<https://github.com/bjbraams/lean-CKMA>).

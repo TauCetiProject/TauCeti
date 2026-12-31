@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Sheafify
 public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.FiveTerm.Basic
 public import TauCeti.Topology.Sheaves.Functors
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Stalk
 
 /-!
 # The five-term exact sequence of the Leray spectral sequence of a morphism of schemes
@@ -58,6 +60,9 @@ morphism to a projective spectrum.
   five-term sequence.
 * `AlgebraicGeometry.Scheme.Hom.lerayFiveTermMap_surjective`: `H¹(Y, N) ⟶ H⁰(X, R¹ g_* N)` is
   surjective when `H²(X, g_* N) = 0`.
+* `AlgebraicGeometry.Scheme.Hom.isZero_higherDirectImage_one_of_isAffineHom_morphismRestrict`: if
+  moreover `g` is affine over an open containing every point other than one and `N` is
+  quasi-coherent, then `R¹ g_* N` vanishes as soon as `H¹(Y, N)` does.
 * `AlgebraicGeometry.Scheme.Hom.lerayEdge_cohomologyMap`,
   `AlgebraicGeometry.Scheme.Hom.lerayEdge_cohomologyδ`: the edge map is natural in `N` and commutes
   with the connecting maps of a short exact sequence whose direct image is exact.
@@ -303,5 +308,21 @@ theorem lerayFiveTermMap_surjective
     [Subsingleton (Cohomology ((Scheme.Modules.pushforward g).obj N) 2)] :
     Function.Surjective (g.lerayFiveTermMap N) := fun x ↦
   ((g.exact_lerayFiveTermMap_lerayTransgression N) x).mp (Subsingleton.elim _ _)
+
+/-- **`R¹` along a morphism affine away from one fibre vanishes with `H¹`.** Let `g` be affine over
+an open `U` of `X` containing every point other than `x`, and `N` quasi-coherent with
+`H²(X, g_* N) = 0`. If `H¹(Y, N) = 0`, then `R¹ g_* N = 0`. -/
+theorem isZero_higherDirectImage_one_of_isAffineHom_morphismRestrict [N.IsQuasicoherent]
+    {U : X.Opens} {x : X} (hU : (U : Set X)ᶜ ⊆ {x}) [IsAffineHom (g ∣_ U)]
+    [Subsingleton (Cohomology ((Scheme.Modules.pushforward g).obj N) 2)]
+    [Subsingleton (Cohomology N 1)] :
+    Limits.IsZero ((g.higherDirectImage 1).obj N) := by
+  -- The global sections of `R¹ g_* N` are a quotient of `H¹(Y, N)`, by the Leray five-term
+  -- exact sequence.
+  have : Subsingleton (Cohomology ((g.higherDirectImage 1).obj N) 0) :=
+    (g.lerayFiveTermMap_surjective N).subsingleton
+  have : Subsingleton Γ((g.higherDirectImage 1).obj N, ⊤) :=
+    (cohomologyZeroEquiv _).symm.injective.subsingleton
+  exact g.isZero_higherDirectImage_succ_of_isAffineHom_morphismRestrict N 0 hU
 
 end AlgebraicGeometry.Scheme.Hom

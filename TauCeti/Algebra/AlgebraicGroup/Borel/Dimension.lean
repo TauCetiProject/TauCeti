@@ -10,9 +10,11 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import Mathlib.RingTheory.KrullDimension.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Solvability
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Regularity
 import TauCeti.RingTheory.KrullDimension.Quotient
 
 /-!
@@ -40,6 +42,8 @@ the solvable base case of the completeness of `G/B`
 
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.ringKrullDim_quotient_le`: the dimension bound for
   arbitrary closed subgroups with solvable rational points.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isBorelOverAlgClosed_iff_ringKrullDim_eq`: a Borel
+  candidate is a Borel subgroup exactly when it has the dimension of one.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isProper_projectiveOrbitToSpec_of_forall_mem_isSolvable`:
   an orbit whose stabilizer contains a Borel subgroup, inside a closed set of lines with solvable
   stabilizers, is proper.
@@ -106,6 +110,34 @@ theorem IsBorelOverAlgClosed.ringKrullDim_quotient_le {B : HopfIdeal k H}
       ringKrullDim_le_of_surjective
         (CommHopfAlgCat.quotientMapOfLe H.obj hg).hom.toAlgHom.toRingHom
         (CommHopfAlgCat.quotientMapOfLe_surjective H.obj hg)
+
+omit [IsAlgClosed k] in
+/-- **Borel subgroups are the Borel candidates of maximal dimension.** Over an algebraically closed
+field, a smooth connected solvable closed subgroup is a Borel subgroup exactly when it has the
+dimension of a given Borel subgroup. -/
+theorem IsBorelOverAlgClosed.isBorelOverAlgClosed_iff_ringKrullDim_eq {B I : HopfIdeal k H}
+    (hB : IsBorelOverAlgClosed k H B) (hI : IsBorelCandidate k H I) :
+    IsBorelOverAlgClosed k H I ↔ ringKrullDim (H ⧸ I.toIdeal) = ringKrullDim (H ⧸ B.toIdeal) := by
+  have := ((isBorelOverAlgClosed_iff _ _ _).mp hB).1
+  have hsolv {J : HopfIdeal k H} (hJ : IsBorelCandidate k H J) :
+      Group.IsSolvable (WithConv ((H ⧸ J.toIdeal) →ₐ[k] k)) := hJ.geometricallySolvable.isSolvable
+  have hBcand := ((isBorelOverAlgClosed_iff _ _ _).mp hB).2.1
+  have := hsolv hI
+  have := hsolv hBcand
+  refine ⟨fun hI' ↦ (hB.ringKrullDim_quotient_le I).antisymm (hI'.ringKrullDim_quotient_le B),
+    fun hdim ↦ ?_⟩
+  refine (isBorelOverAlgClosed_iff _ _ _).mpr ⟨inferInstance,
+    minimal_of_finrank_quotientLie_maximal (IsBorelCandidate k H) (fun hJ ↦ hJ.smooth)
+      (fun hJ ↦ hJ.geometricallyConnected.connectedSpace) hI fun J hJ _ ↦ ?_⟩
+  -- For smooth groups the dimension of the Lie algebra is the dimension of the group.
+  have := hsolv hJ
+  have : Algebra.Smooth k (H ⧸ I.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp hI.smooth
+  have : Algebra.Smooth k (H ⧸ J.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp hJ.smooth
+  have hle := (hB.ringKrullDim_quotient_le J).trans hdim.ge
+  rw [← HopfAlgebra.smooth_iff_finrank_lie_eq_ringKrullDim.mp ‹Algebra.Smooth k (H ⧸ I.toIdeal)›,
+    ← HopfAlgebra.smooth_iff_finrank_lie_eq_ringKrullDim.mp ‹Algebra.Smooth k (H ⧸ J.toIdeal)›]
+    at hle
+  exact_mod_cast hle
 
 /-- **An orbit with a Borel subgroup in its stabilizer is proper.** Let `B` be a Borel subgroup of
 a reduced affine group of finite type over an algebraically closed field, and let `D` cut out the

@@ -8,7 +8,10 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 
 import TauCeti.Analysis.PositiveDefinite.Kernel.GaussianEnergy
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
+import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Moments.Determinacy
 
 /-!
@@ -32,6 +35,10 @@ As a consequence, a finite measure is determined by its integrals against the Ga
 * `MeasureTheory.Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq`: finite measures with the
   same integrals against `y ↦ exp (-c ‖x - y‖²)` for all `x` near zero, where `c > 0` is fixed,
   are equal.
+* `MeasureTheory.Measure.ext_prod_of_integral_exp_neg_mul_norm_sub_sq_eq`: a finite measure on a
+  product of two such spaces is determined by its integrals against the products
+  `(u, v) ↦ exp (-c₁ ‖x - u‖²) exp (-c₂ ‖y - v‖²)`, for fixed `c₁, c₂ > 0` and
+  all `x` and `y` near zero.
 
 ## References
 
@@ -163,5 +170,52 @@ theorem Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq [IsFiniteMeasure μ]
       rw [hlaplace, hlaplace, hu]
   rw [← withDensity_inv_same hw (ae_of_all μ hw0) (ae_of_all μ hwtop), heq,
     withDensity_inv_same hw (ae_of_all ν hw0) (ae_of_all ν hwtop)]
+
+/-- **Products of Gaussians determine a finite measure on a product.** For fixed `c₁, c₂ > 0`, two
+finite measures on `E × F` with the same integrals against
+`(u, v) ↦ exp (-c₁ ‖x - u‖²) exp (-c₂ ‖y - v‖²)` for all `x` and `y` near zero are equal. -/
+theorem Measure.ext_prod_of_integral_exp_neg_mul_norm_sub_sq_eq {F : Type*}
+    [SeminormedAddCommGroup F] [InnerProductSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
+    [SecondCountableTopology F] {c₁ c₂ : ℝ} {ρ ρ' : Measure (E × F)} [IsFiniteMeasure ρ]
+    [IsFiniteMeasure ρ'] (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
+    (h : ∀ᶠ y in 𝓝 (0 : F), ∀ᶠ x in 𝓝 (0 : E),
+      ∫ p, exp (-(c₁ * ‖x - p.1‖ ^ 2)) * exp (-(c₂ * ‖y - p.2‖ ^ 2)) ∂ρ =
+      ∫ p, exp (-(c₁ * ‖x - p.1‖ ^ 2)) * exp (-(c₂ * ‖y - p.2‖ ^ 2)) ∂ρ') :
+    ρ = ρ' := by
+  let w (y : F) (p : E × F) : ENNReal := ENNReal.ofReal (exp (-(c₂ * ‖y - p.2‖ ^ 2)))
+  have hfin (y : F) (σ : Measure (E × F)) [IsFiniteMeasure σ] :
+      IsFiniteMeasure (σ.withDensity (w y)) :=
+    isFiniteMeasure_withDensity_ofReal_exp (M := 0) (.of_forall fun p ↦ neg_nonpos.mpr
+      (mul_nonneg hc₂.le (sq_nonneg _)))
+  -- The first marginals with weight `w y` agree.
+  have h₁ : ∀ᶠ y in 𝓝 (0 : F),
+      (ρ.withDensity (w y)).map Prod.fst = (ρ'.withDensity (w y)).map Prod.fst := by
+    have hint (y : F) (σ : Measure (E × F)) (x : E) :
+        ∫ u, exp (-(c₁ * ‖x - u‖ ^ 2)) ∂(σ.withDensity (w y)).map Prod.fst =
+          ∫ p, exp (-(c₁ * ‖x - p.1‖ ^ 2)) * exp (-(c₂ * ‖y - p.2‖ ^ 2)) ∂σ := by
+      rw [integral_map (by fun_prop) (by fun_prop)]
+      unfold w
+      rw [TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop)
+        (.of_forall fun _ ↦ (exp_pos _).le)]
+      simp only [smul_eq_mul, mul_comm]
+    exact h.mono fun y hy ↦ Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq hc₁
+      (hy.mono fun x hx ↦ by rw [hint, hint, hx])
+  refine Measure.ext_prod fun {s t} hs ht ↦ ?_
+  -- The second marginals of the restrictions to `s × F` agree.
+  have h₂ : (ρ.restrict (Prod.fst ⁻¹' s)).map Prod.snd =
+      (ρ'.restrict (Prod.fst ⁻¹' s)).map Prod.snd := by
+    have hint (σ : Measure (E × F)) (y : F) :
+        ∫ v, exp (-(c₂ * ‖y - v‖ ^ 2)) ∂(σ.restrict (Prod.fst ⁻¹' s)).map Prod.snd =
+          ((σ.withDensity (w y)).map Prod.fst s).toReal := by
+      rw [integral_map (by fun_prop) (by fun_prop), Measure.map_apply measurable_fst hs,
+        ← measureReal_def]
+      unfold w
+      exact (TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+        (.of_forall fun _ ↦ (exp_pos _).le) (measurable_fst hs).nullMeasurableSet
+        (by fun_prop)).symm
+    exact Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq hc₂
+      (h₁.mono fun y hy ↦ by rw [hint, hint, hy])
+  simpa only [← Set.prod_univ, Measure.map_snd_restrict_prod_apply _ _ _ ht,
+    Set.inter_univ] using congrArg (· t) h₂
 
 end MeasureTheory

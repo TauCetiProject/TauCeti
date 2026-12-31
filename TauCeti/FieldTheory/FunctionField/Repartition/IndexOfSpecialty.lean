@@ -36,8 +36,11 @@ repartition is bounded by some divisor.
 
 * `TauCeti.finrank_quotient_adeleFiltration_sup_diagonalRepartitions`: one step of the filtration
   of cokernels, `dim_k ((A_F(E) + F)/(A_F(D) + F)) = i(D) - i(E)` for `D ≤ E`.
-* `TauCeti.exists_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace`: every divisor `D`
-  is dominated by a divisor `E` with `A_F(E) + F = A_F` (Stichtenoth, in the proof of
+* `TauCeti.exists_le_le_degree_and_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace`:
+  every divisor `D` is dominated by a divisor `E` of arbitrarily large degree with
+  `A_F(E) + F = A_F`, over any constant field.
+* `TauCeti.exists_le_nonspecial_and_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace`:
+  when the constant field is exact, `E` can be taken nonspecial (Stichtenoth, in the proof of
   Theorem 1.5.4).
 * `TauCeti.finrank_quotient_repartitionSpace`: **Stichtenoth, Theorem 1.5.4**,
   `i(D) = dim_k (A_F ⧸ (A_F(D) + F))`.
@@ -127,34 +130,57 @@ theorem adeleFiltration_sup_diagonalRepartitions_eq_of_indexOfSpecialty_eq (h : 
   exact Submodule.submoduleOf_eq_top.mp
     (Submodule.Quotient.subsingleton_iff.mp (Module.finrank_zero_iff.mp hzero))
 
-/-- **Every divisor is dominated by one whose repartitions and constants exhaust `A_F`**
-(Stichtenoth, in the proof of Theorem 1.5.4): for every `D` there is `E ≥ D` with `i(E) = 0` and
-`A_F(E) + F = A_F`.
+/-- **Every divisor is dominated by one whose repartitions and constants exhaust `A_F`**: for every
+`D` and every bound `c` there is `E ≥ D` with `deg E ≥ c` and `A_F(E) + F = A_F`. The constant field
+need not be exact. -/
+theorem exists_le_le_degree_and_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace
+    (D : Divisor k F) (c : ℤ) :
+    ∃ E : Divisor k F, D ≤ E ∧ c ≤ Divisor.degree E ∧
+      adeleFiltration E ⊔ diagonalRepartitions k F = repartitionSpace k F := by
+  classical
+  -- Enlarge `D` at one place until its degree is at least `c`.
+  obtain ⟨P⟩ := Place.nonempty hF
+  obtain ⟨n, hn⟩ := Divisor.exists_le_degree_add_nsmul_ofPoint hF D P c
+  have hDn : D ≤ D + n • WeilDivisor.ofPoint P :=
+    le_add_of_nonneg_right (nsmul_nonneg (WeilDivisor.ofPoint_nonneg P) n)
+  set D' := D + n • WeilDivisor.ofPoint P
+  -- Among the divisors above the result choose `E` with the least index of specialty.
+  let p : ℕ → Prop := fun n ↦ ∃ E : Divisor k F, D' ≤ E ∧ Divisor.indexOfSpecialty E = n
+  have hp : ∃ n, p n := by
+    refine ⟨(Divisor.indexOfSpecialty D').toNat, D', le_refl D', ?_⟩
+    rw [Int.toNat_of_nonneg (Divisor.indexOfSpecialty_nonneg hF D')]
+  obtain ⟨E, hDE, hiE⟩ := Nat.find_spec hp
+  have hmin (E' : Divisor k F) (hDE' : D' ≤ E') :
+      Divisor.indexOfSpecialty E ≤ Divisor.indexOfSpecialty E' := by
+    -- Instantiate minimality at the natural-number index of `E'` before using its witness.
+    have hfind := Nat.find_min' hp (show p (Divisor.indexOfSpecialty E').toNat from
+      ⟨E', hDE', by rw [Int.toNat_of_nonneg (Divisor.indexOfSpecialty_nonneg hF E')]⟩)
+    have hnonneg := Divisor.indexOfSpecialty_nonneg hF E'
+    omega
+  refine ⟨E, hDn.trans hDE, hn.trans (Divisor.degree_le_of_le hDE), le_antisymm
+    (adeleFiltration_sup_diagonalRepartitions_le hF E) ?_⟩
+  -- A repartition is bounded by some `E'`, and enlarging `E` to `E ⊔ E'` keeps the index of
+  -- specialty, hence also `A_F(E) + F`.
+  intro a ha
+  obtain ⟨E', hE'⟩ := exists_mem_adeleFiltration ha
+  have hsup : Divisor.indexOfSpecialty E = Divisor.indexOfSpecialty (E ⊔ E') :=
+    (hmin _ (hDE.trans le_sup_left)).antisymm (Divisor.indexOfSpecialty_antitone hF le_sup_left)
+  rw [adeleFiltration_sup_diagonalRepartitions_eq_of_indexOfSpecialty_eq hF
+    (le_sup_left : E ≤ E ⊔ E') hsup]
+  exact Submodule.mem_sup_left (adeleFiltration_mono le_sup_right hE')
 
-Riemann's theorem provides an `E ≥ D` of large enough degree to be nonspecial; every further
-enlargement of `E` is nonspecial too, so by
-`TauCeti.adeleFiltration_sup_diagonalRepartitions_eq_of_indexOfSpecialty_eq` it does not enlarge
-`A_F(E) + F`, while every single repartition is bounded by some divisor. -/
-theorem exists_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace
+/-- **Every divisor is dominated by a nonspecial one whose repartitions and constants exhaust
+`A_F`** (Stichtenoth, in the proof of Theorem 1.5.4): when the constant field is exact, for every
+`D` there is `E ≥ D` with `i(E) = 0` and `A_F(E) + F = A_F`. -/
+theorem exists_le_nonspecial_and_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace
     (hex : IsIntegrallyClosedIn k F) (D : Divisor k F) :
     ∃ E : Divisor k F, D ≤ E ∧ Divisor.indexOfSpecialty E = 0 ∧
       adeleFiltration E ⊔ diagonalRepartitions k F = repartitionSpace k F := by
+  -- By Riemann's theorem every divisor of degree at least some `c` is nonspecial.
   obtain ⟨c, hc⟩ := exists_forall_indexOfSpecialty_eq_zero hF hex
-  obtain ⟨P⟩ := Place.nonempty hF
-  -- enlarge `D` at the place `P` until the degree passes the nonspeciality threshold `c`
-  obtain ⟨n, hdeg⟩ := Divisor.exists_le_degree_add_nsmul_ofPoint hF D P c
-  have hDE : D ≤ D + n • WeilDivisor.ofPoint P :=
-    le_add_of_nonneg_right (nsmul_nonneg (WeilDivisor.ofPoint_nonneg P) n)
-  set E := D + n • WeilDivisor.ofPoint P
-  refine ⟨E, hDE, hc E hdeg, le_antisymm (adeleFiltration_sup_diagonalRepartitions_le hF E)
-    fun a ha ↦ ?_⟩
-  -- a repartition is bounded by some divisor `E'`, and `E ⊔ E'` is nonspecial along with `E`
-  obtain ⟨E', hE'⟩ := exists_mem_adeleFiltration ha
-  have hsup : Divisor.indexOfSpecialty (E ⊔ E') = 0 :=
-    hc _ (hdeg.trans (Divisor.degree_le_of_le le_sup_left))
-  rw [adeleFiltration_sup_diagonalRepartitions_eq_of_indexOfSpecialty_eq hF
-    (le_sup_left : E ≤ E ⊔ E') (by rw [hc E hdeg, hsup])]
-  exact Submodule.mem_sup_left (adeleFiltration_mono le_sup_right hE')
+  obtain ⟨E, hDE, hdeg, hEeq⟩ :=
+    exists_le_le_degree_and_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace hF D c
+  exact ⟨E, hDE, hc E hdeg, hEeq⟩
 
 /-! ### Theorem 1.5.4 -/
 
@@ -163,31 +189,8 @@ constant-field hypothesis. -/
 theorem finiteDimensional_quotient_repartitionSpace (D : Divisor k F) :
     FiniteDimensional k (↥(repartitionSpace k F) ⧸
       (adeleFiltration D ⊔ diagonalRepartitions k F).submoduleOf (repartitionSpace k F)) := by
-  classical
-  let p : ℕ → Prop := fun n ↦ ∃ E : Divisor k F, D ≤ E ∧ Divisor.indexOfSpecialty E = n
-  have hp : ∃ n, p n := by
-    refine ⟨(Divisor.indexOfSpecialty D).toNat, D, le_refl D, ?_⟩
-    rw [Int.toNat_of_nonneg (Divisor.indexOfSpecialty_nonneg hF D)]
-  obtain ⟨E, hDE, hiE⟩ := Nat.find_spec hp
-  have hmin (E' : Divisor k F) (hDE' : D ≤ E') :
-      Divisor.indexOfSpecialty E ≤ Divisor.indexOfSpecialty E' := by
-    -- Instantiate minimality at the natural-number index of `E'` before using its witness.
-    have hfind := Nat.find_min' hp (show p (Divisor.indexOfSpecialty E').toNat from
-      ⟨E', hDE', by rw [Int.toNat_of_nonneg (Divisor.indexOfSpecialty_nonneg hF E')]⟩)
-    have hnonneg := Divisor.indexOfSpecialty_nonneg hF E'
-    omega
-  have hEeq : adeleFiltration E ⊔ diagonalRepartitions k F = repartitionSpace k F := by
-    refine le_antisymm (adeleFiltration_sup_diagonalRepartitions_le hF E) ?_
-    intro a ha
-    obtain ⟨E', hE'⟩ := exists_mem_adeleFiltration ha
-    have hsup : Divisor.indexOfSpecialty E = Divisor.indexOfSpecialty (E ⊔ E') := by
-      have hleft := hmin (E ⊔ E') (hDE.trans le_sup_left)
-      have hright := finrank_quotient_adeleFiltration_sup_diagonalRepartitions hF
-        (le_sup_left : E ≤ E ⊔ E')
-      omega
-    rw [adeleFiltration_sup_diagonalRepartitions_eq_of_indexOfSpecialty_eq hF
-      (le_sup_left : E ≤ E ⊔ E') hsup]
-    exact Submodule.mem_sup_left (adeleFiltration_mono le_sup_right hE')
+  obtain ⟨E, hDE, -, hEeq⟩ :=
+    exists_le_le_degree_and_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace hF D 0
   have h := finiteDimensional_quotient_adeleFiltration_sup_diagonalRepartitions hF hDE
   rwa [hEeq] at h
 
@@ -201,7 +204,7 @@ theorem finrank_quotient_repartitionSpace (hex : IsIntegrallyClosedIn k F) (D : 
         (adeleFiltration D ⊔ diagonalRepartitions k F).submoduleOf (repartitionSpace k F)) : ℤ) =
       Divisor.indexOfSpecialty D := by
   obtain ⟨E, hDE, hiE, hEeq⟩ :=
-    exists_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace hF hex D
+    exists_le_nonspecial_and_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace hF hex D
   have h := finrank_quotient_adeleFiltration_sup_diagonalRepartitions hF hDE
   rwa [hEeq, hiE, sub_zero] at h
 
@@ -231,7 +234,7 @@ theorem adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace_iff
     rw [Module.finrank_zero_of_subsingleton] at h
     omega
   · obtain ⟨E, hDE, hiE, hEeq⟩ :=
-      exists_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace hF hex D
+      exists_le_nonspecial_and_adeleFiltration_sup_diagonalRepartitions_eq_repartitionSpace hF hex D
     rw [← hEeq]
     exact adeleFiltration_sup_diagonalRepartitions_eq_of_indexOfSpecialty_eq hF hDE (by omega)
 

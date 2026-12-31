@@ -68,9 +68,10 @@ section-free specialization `TauCeti.AlgebraicGeometry.existsUnique_snd_comp_eq`
 
 ## References
 
-* [The Stacks Project, Tag 0BF6](https://stacks.math.columbia.edu/tag/0BF6).
 * D. Mumford, J. Fogarty, F. Kirwan, *Geometric Invariant Theory*, Proposition 6.1.
-* S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Section 8.1, Lemma 2.
+* J. S. Milne, *Abelian Varieties* (course notes), Theorem 1.1, the rigidity theorem for varieties
+  over a field, and Proposition 16.1, a related result for proper flat families of varieties over a
+  connected base variety.
 -/
 
 public section

@@ -20,6 +20,11 @@ induces on homology in the derived category is computed on cycles by `f` itself
 (`DerivedCategory.homologyπ_comp_homologyFunctor_map_single`). For instance, a morphism to a module
 in degree zero induces on `H⁰` the map sending the class of a cocycle `z` to `f z`.
 
+The identification of the cohomology of `M[-n]` in degree `n` with `M` used here,
+`DerivedCategory.singleFunctorCompHomologyFunctorIso`, is that of the single complex under
+`DerivedCategory.homologyFunctorFactors`
+(`DerivedCategory.singleFunctorCompHomologyFunctorIso_hom_app`).
+
 In the other direction, every morphism of the derived category from an object placed in degree `n`
 to a complex which vanishes in degrees `< n` is given by a chain map
 (`DerivedCategory.exists_singleFunctorIsoCompQ_hom_app_comp_Q_map_eq`).
@@ -33,6 +38,15 @@ namespace DerivedCategory
 
 variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory C]
 
+/-- Mathlib's identification of the cohomology in degree `n` of `M` placed in degree `n` in the
+derived category with `M` is the identification `homologyFunctorFactors` of that cohomology with
+the cohomology of the single complex, followed by the identification of the latter with `M`. -/
+lemma singleFunctorCompHomologyFunctorIso_hom_app (n : ℤ) (M : C) :
+    (singleFunctorCompHomologyFunctorIso C n).hom.app M =
+      (homologyFunctorFactors C n).hom.app ((HomologicalComplex.single C (.up ℤ) n).obj M) ≫
+        (HomologicalComplex.singleObjHomologySelfIso (.up ℤ) n M).hom := by
+  simp [singleFunctorCompHomologyFunctorIso]
+
 /-- On cycles, the morphism on homology in degree `n` induced, in the derived category, by a
 morphism of complexes `f : K ⟶ M[-n]` to an object `M` placed in degree `n` is `f` in degree `n`.
 The homology of `K` is identified with that of its image in the derived category by
@@ -44,10 +58,6 @@ lemma homologyπ_comp_homologyFunctor_map_single {K : CochainComplex C ℤ} {M :
       (homologyFunctor C n).map (Q.map f ≫ (singleFunctorIsoCompQ C n).inv.app M) ≫
       (singleFunctorCompHomologyFunctorIso C n).hom.app M =
       K.iCycles n ≫ f.f n ≫ (HomologicalComplex.singleObjXSelf (.up ℤ) n M).hom := by
-  have h₁ : (singleFunctorCompHomologyFunctorIso C n).hom.app M =
-      (homologyFunctorFactors C n).hom.app ((HomologicalComplex.single C (.up ℤ) n).obj M) ≫
-        (HomologicalComplex.singleObjHomologySelfIso (.up ℤ) n M).hom := by
-    simp [singleFunctorCompHomologyFunctorIso]
   have h₂ : Q.map f ≫ (singleFunctorIsoCompQ C n).inv.app M = Q.map f := by
     rw [singleFunctorIsoCompQ_inv_app]
     exact Category.comp_id _
@@ -56,8 +66,8 @@ lemma homologyπ_comp_homologyFunctor_map_single {K : CochainComplex C ℤ} {M :
     HomologicalComplex.homologyFunctor_obj] at h₃
   have h₄ := HomologicalComplex.homologyπ_singleObjHomologySelfIso_hom (.up ℤ) n M
   rw [HomologicalComplex.singleObjCyclesSelfIso_hom] at h₄
-  rw [h₁, h₂, ← reassoc_of% h₃, Iso.inv_hom_id_app_assoc,
-    HomologicalComplex.homologyπ_naturality_assoc]
+  rw [singleFunctorCompHomologyFunctorIso_hom_app, h₂, ← reassoc_of% h₃,
+    Iso.inv_hom_id_app_assoc, HomologicalComplex.homologyπ_naturality_assoc]
   exact (congrArg (HomologicalComplex.cyclesMap f n ≫ ·) h₄).trans
     (HomologicalComplex.cyclesMap_i_assoc ..)
 

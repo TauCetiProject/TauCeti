@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import TauCeti.NumberTheory.ModularForms.LFunction.EulerProduct
+public import TauCeti.NumberTheory.ModularForms.UnitaryEigenvalue
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
@@ -57,6 +58,10 @@ level) and under the Ramanujan–Deligne bound, both have absolute value `p^{(k-
   `p` exactly when `α + β = a_p` and `α β = χ(p) p^{k-1}`.
 * `HeckeRing.GL2.Newform.mem_satakeParameters_iff`: the Satake parameters are the roots of
   `X² - a_p X + χ(p) p^{k-1}`.
+* `HeckeRing.GL2.Newform.sum_map_unitaryEigenvalue_satakeParameters` and
+  `HeckeRing.GL2.Newform.prod_map_unitaryEigenvalue_satakeParameters`: the normalised parameters
+  `α / p^{(k-1)/2}` have sum `a_p / p^{(k-1)/2}` and product `χ(p)`. Away from the level the product
+  has modulus one (`HeckeRing.GL2.Newform.norm_prod_map_unitaryEigenvalue_satakeParameters_eq_one`).
 * `HeckeRing.GL2.Newform.prod_map_one_sub_mul_satakeParameters`: they factor the Euler factor
   at `p`, and `HeckeRing.GL2.Newform.LSeries_eulerProduct_hasProd_satakeParameters` writes the
   Euler product of `L(s, f)` through them. At a prime dividing the level the Euler factor is
@@ -79,7 +84,7 @@ public section
 
 noncomputable section
 
-open Polynomial UpperHalfPlane ComplexConjugate
+open Polynomial UpperHalfPlane ComplexConjugate TauCeti
 
 namespace HeckeRing.GL2.Newform
 
@@ -218,6 +223,32 @@ private theorem sq_ofReal_rpow (p : ℕ) (k : ℤ) :
   rw [← Complex.ofReal_pow, ← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg p), hk,
     Real.rpow_intCast, Complex.ofReal_zpow, Complex.ofReal_natCast]
 
+/-- The normalised Satake parameters `α / p^{(k-1)/2}` sum to `a_p / p^{(k-1)/2}`. -/
+@[simp]
+theorem sum_map_unitaryEigenvalue_satakeParameters (f : Newform N k) (p : ℕ) :
+    ((f.satakeParameters p).map (unitaryEigenvalue k p)).sum =
+      unitaryEigenvalue k p ((qExpansion 1 f.toCuspForm).coeff p) := by
+  rw [Multiset.map_congr rfl fun α _ ↦ unitaryEigenvalue_def k p α, Multiset.sum_map_div,
+    Multiset.map_id', sum_satakeParameters, unitaryEigenvalue_def]
+
+/-- At a nonzero `p` the product of the normalised Satake parameters `α / p^{(k-1)/2}` is `χ(p)`. -/
+@[simp]
+theorem prod_map_unitaryEigenvalue_satakeParameters (f : Newform N k) {p : ℕ} (hp : p ≠ 0) :
+    ((f.satakeParameters p).map (unitaryEigenvalue k p)).prod = f.dirichletLift p := by
+  rw [Multiset.map_congr rfl fun α _ ↦ unitaryEigenvalue_def k p α, Multiset.prod_map_div,
+    Multiset.map_id', Multiset.map_const', Multiset.prod_replicate, card_satakeParameters,
+    sq_ofReal_rpow, prod_satakeParameters,
+    mul_div_cancel_right₀ _ (zpow_ne_zero _ (Nat.cast_ne_zero.mpr hp))]
+
+/-- At a nonzero `p` coprime to the level, the product `χ(p)` of the normalised Satake parameters
+`α / p^{(k-1)/2}` has modulus one. -/
+theorem norm_prod_map_unitaryEigenvalue_satakeParameters_eq_one (f : Newform N k) {p : ℕ}
+    (hp : p ≠ 0) (hpN : p.Coprime N) :
+    ‖((f.satakeParameters p).map (unitaryEigenvalue k p)).prod‖ = 1 := by
+  rw [f.prod_map_unitaryEigenvalue_satakeParameters hp, dirichletLift_def,
+    ← ZMod.coe_unitOfCoprime p hpN]
+  exact DirichletCharacter.unit_norm_eq_one _ _
+
 /-- For a natural number `p`, prime or not, when `a_p` is real and satisfies the bound
 `|a_p| ≤ 2 p^{(k-1)/2}`, there is an angle `θ ∈ [0, π]` with `a_p = 2 p^{(k-1)/2} cos θ`. -/
 theorem exists_qExpansion_coeff_eq_two_mul_rpow_mul_cos (f : Newform N k) {p : ℕ}
@@ -302,7 +333,6 @@ theorem satakeParameters_eq_exp_satakeAngle (hχ : f.dirichletLift p = 1) :
 
 /-! ### Checks -/
 
-open TauCeti in
 /-- For `Δ` at `p = 2` the local Hecke polynomial is `X² + 24X + 2048`: the Satake parameters have
 sum `-24` and product `2048`. -/
 example : discriminantNewform.satakeParameters 2 = (X ^ 2 + 24 * X + 2048 : ℂ[X]).roots ∧
