@@ -182,6 +182,8 @@ private theorem isPreprimitive_of_mem_six (G : Subgroup (Perm (Fin 6)))
     (Cycle.isCycle_formPerm _ _ ((Cycle.nontrivial_coe_nodup_iff (by decide)).2 (by decide))) hc
     ⟨4, by decide, by decide⟩
 
+-- Makes `decide` prove `∀ σ ∈ S, …` by running through `S`, not through all 720 permutations.
+attribute [local instance high] Finset.decidableDforallFinset in
 /-- **The primitivity column of the transitive groups of degree six.** Of the sixteen reference
 subgroups `referenceSubgroup 6 j`, one for each conjugacy class of transitive subgroups of the
 symmetric group on six points, exactly `6T12`, `6T14`, `6T15` and `6T16` act primitively. The label
