@@ -349,8 +349,9 @@ theorem integrable_min_one_sq_sub {μ : Measure ℝ} [IsFiniteMeasure μ] (c : �
     exact min_le_left _ _
 
 /-- The bounded squared difference of two independent samples is integrable. -/
-theorem integrable_prod_min_one_sq_sub {μ : Measure ℝ} [IsProbabilityMeasure μ] :
-    Integrable (fun p : ℝ × ℝ ↦ min 1 ((p.1 - p.2) ^ 2)) (μ.prod μ) :=
+theorem integrable_prod_min_one_sq_sub {μ ν : Measure ℝ} [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] :
+    Integrable (fun p : ℝ × ℝ ↦ min 1 ((p.1 - p.2) ^ 2)) (μ.prod ν) :=
   Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun p ↦ by
     rw [Real.norm_eq_abs, abs_of_nonneg (le_min zero_le_one (sq_nonneg _))]
     exact min_le_left _ _
@@ -428,7 +429,7 @@ theorem integral_min_one_sq_map_sub_prod_le {μ : Measure ℝ} [IsProbabilityMea
   exact integral_mono hi1 (hi2.const_mul _) hpt
 
 /-- The iterated integral of `min 1 ((x - y) ^ 2)` is the integral against the symmetrized law. -/
-theorem integral_integral_min_one_sq_sub_eq {μ : Measure ℝ} [IsProbabilityMeasure μ] :
+theorem integral_integral_min_one_sq_sub_eq {μ : Measure ℝ} [IsFiniteMeasure μ] :
     (∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ) =
       ∫ w, min 1 (w ^ 2) ∂((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2) := by
   rw [integral_map (by fun_prop) (by fun_prop),

@@ -58,6 +58,46 @@ theorem _root_.AEMeasurable.charFun_map_sub_const [BorelSpace E] {Ω : Type*} [M
   rw [h, charFun_map_add_const, mul_comm]
   simp
 
+/-- A law on `ℝ` and its translate by `-c`:
+`charFun μ t = exp (i t c) * charFun (μ.map (· - c)) t`. -/
+theorem charFun_eq_exp_mul_charFun_map_sub_const (μ : Measure ℝ) (c t : ℝ) :
+    charFun μ t = Complex.exp (t * c * Complex.I) * charFun (μ.map fun x ↦ x - c) t := by
+  have hs := (aemeasurable_id (μ := μ)).charFun_map_sub_const c t
+  simp only [id_eq, Measure.map_id] at hs
+  have hin : inner ℝ c t = t * c := (RCLike.inner_apply c t).trans (by rw [conj_trivial])
+  rw [hs, hin, ← mul_assoc, ← Complex.exp_add]
+  have h0 : (t : ℂ) * c * Complex.I + -(((t * c : ℝ) : ℂ) * Complex.I) = 0 := by
+    push_cast
+    ring
+  rw [h0, Complex.exp_zero, one_mul]
+
+/-- Translating a law on `ℝ` by `-c` moves its characteristic function at `t` away from `1` by at
+most `|t| * |c|`. -/
+theorem norm_charFun_map_sub_const_sub_one_le {μ : Measure ℝ} (c t : ℝ) :
+    ‖charFun (μ.map fun x ↦ x - c) t - 1‖ ≤ ‖1 - charFun μ t‖ + |t| * |c| := by
+  have hs := (aemeasurable_id (μ := μ)).charFun_map_sub_const c t
+  simp only [id_eq, Measure.map_id] at hs
+  rw [hs]
+  set E := Complex.exp (-(inner ℝ c t * Complex.I))
+  have hE : ‖E‖ = 1 := by
+    dsimp [E]
+    rw [← neg_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I]
+  have hE1 : ‖E - 1‖ ≤ |t| * |c| := by
+    have hEI : E = Complex.exp (Complex.I * ((-(inner ℝ c t) : ℝ) : ℂ)) := by
+      dsimp only [E]
+      congr 1
+      rw [Complex.ofReal_neg]
+      ring
+    have hin : inner ℝ c t = t * c := (RCLike.inner_apply c t).trans (by rw [conj_trivial])
+    rw [hEI]
+    refine Real.norm_exp_I_mul_ofReal_sub_one_le.trans (le_of_eq ?_)
+    rw [norm_neg, hin, Real.norm_eq_abs, abs_mul]
+  calc ‖E * charFun μ t - 1‖
+      = ‖E * (charFun μ t - 1) + (E - 1)‖ := by ring_nf
+    _ ≤ ‖E * (charFun μ t - 1)‖ + ‖E - 1‖ := norm_add_le _ _
+    _ = ‖1 - charFun μ t‖ + ‖E - 1‖ := by rw [norm_mul, hE, one_mul, norm_sub_rev]
+    _ ≤ ‖1 - charFun μ t‖ + |t| * |c| := add_le_add le_rfl hE1
+
 /-- For a σ-finite measure `Q`, the image of the product measure `Measure.pi fun _ : ι ↦ Q` under
 `p ↦ ∑ i, p i` (for a probability law `Q`, the law of the sum of independent draws from `Q`) has
 characteristic function `(charFun Q) ^ card ι`. -/

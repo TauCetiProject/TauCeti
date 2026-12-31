@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.Complex.Trigonometric
 import Mathlib.Analysis.Complex.Basic
-import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
 
 /-!

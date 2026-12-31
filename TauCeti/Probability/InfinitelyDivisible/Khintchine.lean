@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.InfinitelyDivisible.Basic
 public import TauCeti.Probability.InfinitesimalArray
 public import TauCeti.Probability.Distributions.CompoundPoisson.Intensity
+public import TauCeti.Topology.Order.ProjIcc
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.MeasureTheory.Integral.Prod
@@ -16,12 +17,12 @@ import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.PowSubExp
-import TauCeti.Data.Real.Truncation
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.Probability.InfinitelyDivisible.Existence
 import TauCeti.Probability.InfinitelyDivisible.Poisson
+import TauCeti.Probability.InfinitelyDivisible.Representation
 
 /-!
 # Khintchine's theorem for infinitesimal triangular arrays
@@ -60,49 +61,23 @@ namespace TauCeti
 
 /-! ### Elementary comparisons -/
 
-/-- Clipping of a real number to the interval `[-1, 1]`. -/
-private def clip (x : ℝ) : ℝ := max (-1) (min x 1)
-
-private theorem continuous_clip : Continuous clip := by unfold clip; fun_prop
-
-private theorem abs_clip_le (x : ℝ) : |clip x| ≤ 1 := by
-  rw [clip, abs_le]
-  exact ⟨le_max_left _ _, max_le (by norm_num) (min_le_right _ _)⟩
-
-private theorem clip_of_abs_le {x : ℝ} (hx : |x| ≤ 1) : clip x = x := by
-  rw [abs_le] at hx
-  rw [clip, min_eq_left hx.2, max_eq_right hx.1]
-
-private theorem abs_clip_sub_clip_le (x y : ℝ) : |clip x - clip y| ≤ |x - y| := by
-  calc |clip x - clip y| ≤ |min x 1 - min y 1| := by
-        unfold clip
-        simpa using abs_max_sub_max_le_max (-1 : ℝ) (min x 1) (-1) (min y 1)
-    _ ≤ |x - y| := by simpa using abs_min_sub_min_le_max x (1 : ℝ) y 1
-
-private theorem abs_clip_le_abs (x : ℝ) : |clip x| ≤ |x| := by
-  have h0 : clip 0 = 0 := clip_of_abs_le (by norm_num)
-  simpa [h0] using abs_clip_sub_clip_le x 0
-
 /-- The expectation of a real random variable clipped to `[-1, 1]`, that is,
-`∫ x, max (-1) (min x 1) ∂μ`. -/
-def clippedMean (μ : Measure ℝ) : ℝ := ∫ x, max (-1) (min x 1) ∂μ
+`∫ x, clipUnit x ∂μ`. -/
+def clippedMean (μ : Measure ℝ) : ℝ := ∫ x, clipUnit x ∂μ
 
 /-- Unfolding `clippedMean`. -/
 theorem clippedMean_def (μ : Measure ℝ) :
-    clippedMean μ = ∫ x, max (-1) (min x 1) ∂μ := (rfl)
+    clippedMean μ = ∫ x, clipUnit x ∂μ := (rfl)
 
 /-- The bounded second moment of the difference of two independent samples of `μ`. -/
 private def dispersion (μ : Measure ℝ) : ℝ :=
   ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ
 
-private theorem integrable_clip {μ : Measure ℝ} [IsFiniteMeasure μ] :
-    Integrable clip μ :=
-  Integrable.of_bound continuous_clip.aestronglyMeasurable 1 <| .of_forall fun x ↦ by
-    simpa [Real.norm_eq_abs] using abs_clip_le x
-
-private theorem integral_clip_eq (μ : Measure ℝ) : ∫ x, clip x ∂μ = clippedMean μ := by
-  rw [clippedMean_def]
-  simp only [clip]
+/-- Clipping to `[-1, 1]` is integrable against a finite measure. -/
+theorem integrable_clipUnit {μ : Measure ℝ} [IsFiniteMeasure μ] :
+    Integrable clipUnit μ :=
+  Integrable.of_bound continuous_clipUnit.aestronglyMeasurable 1 <| .of_forall fun x ↦ by
+    simpa [Real.norm_eq_abs] using abs_le.2 (clipUnit_mem_Icc x)
 
 private theorem integrable_inner_dispersion {μ : Measure ℝ} [IsProbabilityMeasure μ] :
     Integrable (fun y : ℝ ↦ ∫ x, min 1 ((x - y) ^ 2) ∂μ) μ :=
@@ -111,21 +86,22 @@ private theorem integrable_inner_dispersion {μ : Measure ℝ} [IsProbabilityMea
 private theorem dispersion_nonneg (μ : Measure ℝ) : 0 ≤ dispersion μ :=
   integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ le_min zero_le_one (sq_nonneg _)
 
-private theorem abs_center_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {ε : ℝ} (hε : 0 ≤ ε) :
+/-- The clipped mean of a probability measure is at most `ε` plus the mass outside `[-ε, ε]`. -/
+theorem abs_clippedMean_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {ε : ℝ} (hε : 0 ≤ ε) :
     |clippedMean μ| ≤ ε + μ.real {x | ε < |x|} := by
   have hs : MeasurableSet {x : ℝ | ε < |x|} :=
     measurableSet_lt measurable_const continuous_abs.measurable
   have hi : Integrable (fun x : ℝ ↦ ε + {x : ℝ | ε < |x|}.indicator (fun _ ↦ (1 : ℝ)) x) μ :=
     (integrable_const ε).add ((integrable_const (1 : ℝ)).indicator hs)
   refine abs_integral_le_integral_abs.trans ?_
-  refine (integral_mono integrable_clip.abs hi fun x ↦ ?_).trans_eq ?_
+  refine (integral_mono integrable_clipUnit.abs hi fun x ↦ ?_).trans_eq ?_
   · by_cases hx : ε < |x|
     · have : x ∈ {x : ℝ | ε < |x|} := hx
       rw [indicator_of_mem this]
-      linarith [abs_clip_le x]
+      linarith [(abs_le.2 (clipUnit_mem_Icc x))]
     · have : x ∉ {x : ℝ | ε < |x|} := hx
       rw [indicator_of_notMem this, add_zero]
-      exact (abs_clip_le_abs x).trans (not_lt.1 hx)
+      exact (abs_clipUnit_le_abs x).trans (not_lt.1 hx)
   · rw [integral_add (integrable_const ε) ((integrable_const (1 : ℝ)).indicator hs),
       integral_indicator_const _ hs]
     simp
@@ -161,35 +137,37 @@ private theorem inner_dispersion_ge {μ : Measure ℝ} [IsProbabilityMeasure μ]
   rw [integral_indicator_const _ hA, smul_eq_mul] at this
   linarith
 
-private theorem sq_clip_sub_clip_le_four (x y : ℝ) : (clip x - clip y) ^ 2 ≤ 4 := by
-  have h : |clip x - clip y| ≤ 2 :=
-    (abs_sub _ _).trans (by linarith [abs_clip_le x, abs_clip_le y])
+private theorem sq_clip_sub_clip_le_four (x y : ℝ) : (clipUnit x - clipUnit y) ^ 2 ≤ 4 := by
+  have h : |clipUnit x - clipUnit y| ≤ 2 :=
+    (abs_sub _ _).trans
+      (by linarith [abs_le.2 (clipUnit_mem_Icc x), abs_le.2 (clipUnit_mem_Icc y)])
   rw [← sq_abs]
-  nlinarith [abs_nonneg (clip x - clip y)]
+  nlinarith [abs_nonneg (clipUnit x - clipUnit y)]
 
 private theorem sq_clip_sub_center_le {μ : Measure ℝ} [IsProbabilityMeasure μ] (y : ℝ) :
-    (clip y - clippedMean μ) ^ 2 ≤ 4 * ∫ x, min 1 ((x - y) ^ 2) ∂μ := by
+    (clipUnit y - clippedMean μ) ^ 2 ≤ 4 * ∫ x, min 1 ((x - y) ^ 2) ∂μ := by
   set c := clippedMean μ
-  have hf : Integrable (fun x ↦ clip x - clip y) μ := integrable_clip.sub (integrable_const _)
-  have hf2 : Integrable (fun x ↦ (clip x - clip y) ^ 2) μ :=
+  have hf : Integrable (fun x ↦ clipUnit x - clipUnit y) μ :=
+    integrable_clipUnit.sub (integrable_const _)
+  have hf2 : Integrable (fun x ↦ (clipUnit x - clipUnit y) ^ 2) μ :=
     Integrable.of_bound
-        (Continuous.aestronglyMeasurable (by have := continuous_clip; fun_prop)) 4 <|
+        (Continuous.aestronglyMeasurable (by have := continuous_clipUnit; fun_prop)) 4 <|
         .of_forall fun x ↦ by
       rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
       exact sq_clip_sub_clip_le_four x y
   have hJ := (Even.convexOn_pow (n := 2) even_two).map_integral_le
     (continuousOn_pow 2) isClosed_univ (.of_forall fun _ ↦ mem_univ _) hf hf2
-  have heq : ∫ x, clip x - clip y ∂μ = c - clip y := by
-    rw [integral_sub integrable_clip (integrable_const _), integral_const]
-    simp only [probReal_univ, one_smul, integral_clip_eq, c]
+  have heq : ∫ x, clipUnit x - clipUnit y ∂μ = c - clipUnit y := by
+    rw [integral_sub integrable_clipUnit (integrable_const _), integral_const]
+    simp only [probReal_univ, one_smul, ← clippedMean_def, c]
   rw [heq] at hJ
-  have hmono : ∫ x, (clip x - clip y) ^ 2 ∂μ ≤
+  have hmono : ∫ x, (clipUnit x - clipUnit y) ^ 2 ∂μ ≤
       ∫ x, 4 * min 1 ((x - y) ^ 2) ∂μ := by
     refine integral_mono hf2 ((integrable_min_one_sq_sub y).const_mul 4) fun x ↦ ?_
-    have h1 : (clip x - clip y) ^ 2 ≤ (x - y) ^ 2 := by
+    have h1 : (clipUnit x - clipUnit y) ^ 2 ≤ (x - y) ^ 2 := by
       simpa only [sq_abs] using
-        pow_le_pow_left₀ (abs_nonneg _) (abs_clip_sub_clip_le x y) 2
-    have h2 : (clip x - clip y) ^ 2 ≤ 4 := sq_clip_sub_clip_le_four x y
+        pow_le_pow_left₀ (abs_nonneg _) (abs_clipUnit_sub_clipUnit_le x y) 2
+    have h2 : (clipUnit x - clipUnit y) ^ 2 ≤ 4 := sq_clip_sub_clip_le_four x y
     rcases le_total 1 ((x - y) ^ 2) with h | h
     · rw [min_eq_left h]; linarith
     · rw [min_eq_right h]; nlinarith [sq_nonneg (x - y)]
@@ -199,86 +177,69 @@ private theorem sq_clip_sub_center_le {μ : Measure ℝ} [IsProbabilityMeasure �
 private theorem min_one_sq_sub_center_le {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hp : μ.real {x | 1 / 4 < |x|} ≤ 1 / 2) (y : ℝ) :
     min 1 ((y - clippedMean μ) ^ 2) ≤
-      (clip y - clippedMean μ) ^ 2 + 32 * ∫ x, min 1 ((x - y) ^ 2) ∂μ := by
+      (clipUnit y - clippedMean μ) ^ 2 + 32 * ∫ x, min 1 ((x - y) ^ 2) ∂μ := by
   set c := clippedMean μ
   have hn : 0 ≤ ∫ x, min 1 ((x - y) ^ 2) ∂μ :=
     integral_nonneg fun _ ↦ le_min zero_le_one (sq_nonneg _)
   by_cases hy : 1 / 2 < |y|
   · have := inner_dispersion_ge hp hy
-    nlinarith [min_le_left (1 : ℝ) ((y - c) ^ 2), sq_nonneg (clip y - c)]
-  · rw [clip_of_abs_le (x := y) (by linarith [not_lt.1 hy])]
+    nlinarith [min_le_left (1 : ℝ) ((y - c) ^ 2), sq_nonneg (clipUnit y - c)]
+  · rw [clipUnit_of_mem (t := y) (Set.mem_Icc.2 (abs_le.1 (by linarith [not_lt.1 hy])))]
     linarith [min_le_right (1 : ℝ) ((y - c) ^ 2)]
 
 private theorem abs_clip_sub_center_le {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hp : μ.real {x | 1 / 4 < |x|} ≤ 1 / 2) (hc : |clippedMean μ| ≤ 1 / 4) (y : ℝ) :
-    |clip (y - clippedMean μ) - clip y + clippedMean μ| ≤
+    |clipUnit (y - clippedMean μ) - clipUnit y + clippedMean μ| ≤
       64 * ∫ x, min 1 ((x - y) ^ 2) ∂μ := by
   set c := clippedMean μ
   have : 0 ≤ ∫ x, min 1 ((x - y) ^ 2) ∂μ :=
     integral_nonneg fun _ ↦ le_min zero_le_one (sq_nonneg _)
   by_cases hy : 1 / 2 < |y|
-  · have h1 := abs_clip_sub_clip_le (y - c) y
+  · have h1 := abs_clipUnit_sub_clipUnit_le (y - c) y
     rw [sub_sub_cancel_left, abs_neg] at h1
-    have h2 : |clip (y - c) - clip y + c| ≤ 2 :=
+    have h2 : |clipUnit (y - c) - clipUnit y + c| ≤ 2 :=
       (abs_add_le _ _).trans (by linarith)
     linarith [inner_dispersion_ge hp hy]
   · have hy' : |y| ≤ 1 / 2 := not_lt.1 hy
-    rw [clip_of_abs_le (x := y) (hy'.trans (by norm_num)),
-      clip_of_abs_le (x := y - c) ((abs_sub _ _).trans (by linarith [hy']))]
+    rw [clipUnit_of_mem (t := y) (Set.mem_Icc.2 (abs_le.1 (hy'.trans (by norm_num)))),
+      clipUnit_of_mem (t := y - c)
+        (Set.mem_Icc.2 (abs_le.1 ((abs_sub _ _).trans (by linarith [hy']))))]
     simp only [show y - c - y + c = 0 by ring, abs_zero]
     positivity
-
-private theorem norm_exp_sub_one_sub_clip_le (t x : ℝ) :
-    ‖Complex.exp (t * x * Complex.I) - 1 - (t : ℂ) * (clip x : ℂ) * Complex.I‖ ≤
-      (t ^ 2 / 2 + 2 + |t|) * min 1 (x ^ 2) := by
-  have heq : Complex.exp (t * x * Complex.I) - 1 - (t : ℂ) * (clip x : ℂ) * Complex.I =
-      levyIntegrand t x -
-        (t : ℂ) * ((max (-1) (min x 1) - Real.truncate 1 x : ℝ) : ℂ) * Complex.I := by
-    rw [levyIntegrand_def, clip]
-    push_cast
-    ring
-  rw [heq]
-  refine (norm_sub_le _ _).trans ?_
-  have h2 : ‖(t : ℂ) * ((max (-1) (min x 1) - Real.truncate 1 x : ℝ) : ℂ) * Complex.I‖ ≤
-      |t| * min 1 (x ^ 2) := by
-    simp only [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_left (Real.abs_max_neg_min_sub_truncate_one_le x) (abs_nonneg t)
-  have h1 := norm_levyIntegrand_le t x
-  linarith
 
 private theorem charFun_map_sub_center_sub_one {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (t : ℝ) :
     charFun (μ.map fun x ↦ x - clippedMean μ) t - 1 =
       (∫ y, (Complex.exp (t * (y - clippedMean μ) * Complex.I) - 1 -
-        (t : ℂ) * (clip (y - clippedMean μ) : ℂ) * Complex.I) ∂μ) +
-      (t : ℂ) * ((∫ y, clip (y - clippedMean μ) - clip y + clippedMean μ ∂μ : ℝ) : ℂ) *
+        (t : ℂ) * (clipUnit (y - clippedMean μ) : ℂ) * Complex.I) ∂μ) +
+      (t : ℂ) * ((∫ y, clipUnit (y - clippedMean μ) - clipUnit y + clippedMean μ ∂μ : ℝ) : ℂ) *
         Complex.I := by
   set c := clippedMean μ
   let g : ℝ → ℂ := fun y ↦
-    Complex.exp (t * (y - c) * Complex.I) - 1 - (t : ℂ) * (clip (y - c) : ℂ) * Complex.I
-  have hcc := continuous_clip
+    Complex.exp (t * (y - c) * Complex.I) - 1 - (t : ℂ) * (clipUnit (y - c) : ℂ) * Complex.I
   have hie : Integrable (fun y : ℝ ↦ Complex.exp (t * (y - c) * Complex.I)) μ :=
     Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun y ↦ by
       have : (t : ℂ) * ((y : ℂ) - (c : ℂ)) = ((t * (y - c) : ℝ) : ℂ) := by push_cast; ring
       rw [this, Complex.norm_exp_ofReal_mul_I]
-  have hic : Integrable (fun y : ℝ ↦ clip (y - c)) μ :=
+  have hic : Integrable (fun y : ℝ ↦ clipUnit (y - c)) μ :=
     Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun y ↦ by
-      simpa [Real.norm_eq_abs] using abs_clip_le (y - c)
+      simpa [Real.norm_eq_abs] using (abs_le.2 (clipUnit_mem_Icc (y - c)))
   have hchar : charFun (μ.map fun x ↦ x - c) t =
       ∫ y, Complex.exp (t * (y - c) * Complex.I) ∂μ := by
     rw [charFun_apply_real, integral_map (by fun_prop) (by fun_prop)]
     congr 1
     funext y
     rw [Complex.ofReal_sub]
-  have hlinint : ∫ y, clip (y - c) - clip y + c ∂μ = ∫ y, clip (y - c) ∂μ := by
-    have hsub : ∫ y, clip (y - c) - clip y ∂μ =
-        (∫ y, clip (y - c) ∂μ) - ∫ y, clip y ∂μ := integral_sub hic integrable_clip
-    rw [integral_add (f := fun y ↦ clip (y - c) - clip y) (g := fun _ ↦ c)
-        (hic.sub integrable_clip) (integrable_const _), hsub, integral_const]
-    simp only [probReal_univ, one_smul, integral_clip_eq, c]
+  have hlinint : ∫ y, clipUnit (y - c) - clipUnit y + c ∂μ = ∫ y, clipUnit (y - c) ∂μ := by
+    have hsub : ∫ y, clipUnit (y - c) - clipUnit y ∂μ =
+        (∫ y, clipUnit (y - c) ∂μ) - ∫ y, clipUnit y ∂μ := integral_sub hic integrable_clipUnit
+    rw [integral_add (f := fun y ↦ clipUnit (y - c) - clipUnit y) (g := fun _ ↦ c)
+        (hic.sub integrable_clipUnit) (integrable_const _), hsub, integral_const]
+    simp only [probReal_univ, one_smul, ← clippedMean_def, c]
     ring
   have hdecomp : charFun (μ.map fun x ↦ x - c) t - 1 =
-      (∫ y, g y ∂μ) + (t : ℂ) * ((∫ y, clip (y - c) - clip y + c ∂μ : ℝ) : ℂ) * Complex.I := by
+      (∫ y, g y ∂μ) +
+        (t : ℂ) * ((∫ y, clipUnit (y - c) - clipUnit y + c ∂μ : ℝ) : ℂ) * Complex.I := by
     rw [hlinint, hchar]
     have h1 : ∫ y, (Complex.exp (t * (y - c) * Complex.I) - 1) ∂μ =
         (∫ y, Complex.exp (t * (y - c) * Complex.I) ∂μ) - 1 := by
@@ -286,7 +247,7 @@ private theorem charFun_map_sub_center_sub_one {μ : Measure ℝ} [IsProbability
       simp
     dsimp [g]
     rw [integral_sub (f := fun y : ℝ ↦ Complex.exp (t * (y - c) * Complex.I) - 1)
-      (g := fun y : ℝ ↦ (t : ℂ) * (clip (y - c) : ℂ) * Complex.I)
+      (g := fun y : ℝ ↦ (t : ℂ) * (clipUnit (y - c) : ℂ) * Complex.I)
       (hie.sub (integrable_const _)) ((hic.ofReal.const_mul _).mul_const _), h1,
       integral_mul_const, integral_const_mul, integral_complex_ofReal]
     ring
@@ -305,15 +266,18 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
   have hquad := min_one_sq_sub_center_le (μ := μ) hp
   have hlin := abs_clip_sub_center_le (μ := μ) hp hc
   let g : ℝ → ℂ := fun y ↦
-    Complex.exp (t * (y - c) * Complex.I) - 1 - (t : ℂ) * (clip (y - c) : ℂ) * Complex.I
+    Complex.exp (t * (y - c) * Complex.I) - 1 - (t : ℂ) * (clipUnit (y - c) : ℂ) * Complex.I
   have hg (y : ℝ) : ‖g y‖ ≤ B * min 1 ((y - c) ^ 2) := by
-    simpa only [g, B, Complex.ofReal_sub] using norm_exp_sub_one_sub_clip_le t (y - c)
-  have hcc := continuous_clip
-  have hic : Integrable (fun y : ℝ ↦ clip (y - c)) μ :=
+    have h := norm_cexp_sub_one_sub_max_neg_min_le t (y - c)
+    rw [← clipUnit_eq_max_min] at h
+    refine (le_of_eq ?_).trans (h.trans (le_of_eq ?_))
+    · simp only [g, Complex.ofReal_sub]
+    · dsimp only [B]; ring
+  have hic : Integrable (fun y : ℝ ↦ clipUnit (y - c)) μ :=
     Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun y ↦ by
-      simpa [Real.norm_eq_abs] using abs_clip_le (y - c)
-  have hil : Integrable (fun y : ℝ ↦ clip (y - c) - clip y + c) μ :=
-    (hic.sub integrable_clip).add (integrable_const _)
+      simpa [Real.norm_eq_abs] using (abs_le.2 (clipUnit_mem_Icc (y - c)))
+  have hil : Integrable (fun y : ℝ ↦ clipUnit (y - c) - clipUnit y + c) μ :=
+    (hic.sub integrable_clipUnit).add (integrable_const _)
   have hig : Integrable g μ := by
     refine Integrable.of_bound (Continuous.aestronglyMeasurable (by dsimp [g]; fun_prop)) B ?_
     filter_upwards with y
@@ -332,14 +296,14 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
     refine (integral_mono hig.norm ((integrable_min_one_sq_sub (μ := μ) c).const_mul B) hg).trans ?_
     rw [integral_const_mul]
     exact mul_le_mul_of_nonneg_left hQ hB
-  have hL : |∫ y, clip (y - c) - clip y + c ∂μ| ≤ 64 * dispersion μ := by
+  have hL : |∫ y, clipUnit (y - c) - clipUnit y + c ∂μ| ≤ 64 * dispersion μ := by
     refine abs_integral_le_integral_abs.trans ?_
     have := integral_mono hil.abs (hinner.const_mul 64) hlin
     rwa [integral_const_mul] at this
   rw [charFun_map_sub_center_sub_one (μ := μ) t]
   refine (norm_add_le _ _).trans ?_
-  have hn : ‖(t : ℂ) * ((∫ y, clip (y - c) - clip y + c ∂μ : ℝ) : ℂ) * Complex.I‖ =
-      |t| * |∫ y, clip (y - c) - clip y + c ∂μ| := by simp
+  have hn : ‖(t : ℂ) * ((∫ y, clipUnit (y - c) - clipUnit y + c ∂μ : ℝ) : ℂ) * Complex.I‖ =
+      |t| * |∫ y, clipUnit (y - c) - clipUnit y + c ∂μ| := by simp
   rw [hn]
   have := mul_le_mul_of_nonneg_left hL (abs_nonneg t)
   dsimp [B] at hG ⊢
@@ -355,32 +319,51 @@ private theorem dispersion_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {r : 
 
 /-! ### The companion infinitely divisible laws -/
 
+/-- The jump measure of the companion law of a finite family of laws `ρ i`: the sum of the laws
+`ρ i` centred at their clipped means `clippedMean (ρ i)`. -/
+def companionJumpMeasure {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ) : Measure ℝ :=
+  ∑ i, (ρ i).map fun x ↦ x - clippedMean (ρ i)
+
+/-- Unfolding `companionJumpMeasure`. -/
+theorem companionJumpMeasure_def {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ) :
+    companionJumpMeasure ρ = ∑ i, (ρ i).map fun x ↦ x - clippedMean (ρ i) := (rfl)
+
+/-- The companion jump measure of a finite family of finite measures is finite. -/
+instance isFiniteMeasure_companionJumpMeasure {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ)
+    [∀ i, IsFiniteMeasure (ρ i)] : IsFiniteMeasure (companionJumpMeasure ρ) := by
+  rw [companionJumpMeasure_def]
+  infer_instance
+
 /-- The **companion compound Poisson law** of a finite family of laws `ρ i` on `ℝ`. Centre each
 `ρ i` at `clippedMean (ρ i)`, take the compound Poisson law whose jump measure is the sum of these
 centred laws, and translate it by the sum of the centres. -/
 def companionCompoundPoisson {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ) : Measure ℝ :=
-  let Λ : Measure ℝ := ∑ i, (ρ i).map fun x ↦ x - clippedMean (ρ i)
-  (compoundPoissonMeasure (Λ univ).toNNReal (cond Λ univ)).map fun x ↦ x + ∑ i, clippedMean (ρ i)
+  (compoundPoissonMeasure (companionJumpMeasure ρ univ).toNNReal
+    (cond (companionJumpMeasure ρ) univ)).map fun x ↦ x + ∑ i, clippedMean (ρ i)
 
-/-- Unfolding the companion compound Poisson law. -/
+/-- Unfolding `companionCompoundPoisson`. -/
 theorem companionCompoundPoisson_def {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ) :
     companionCompoundPoisson ρ =
-      let Λ : Measure ℝ := ∑ i, (ρ i).map fun x ↦ x - clippedMean (ρ i)
-      (compoundPoissonMeasure (Λ univ).toNNReal (cond Λ univ)).map
-        fun x ↦ x + ∑ i, clippedMean (ρ i) := (rfl)
+      (compoundPoissonMeasure (companionJumpMeasure ρ univ).toNNReal
+        (cond (companionJumpMeasure ρ) univ)).map fun x ↦ x + ∑ i, clippedMean (ρ i) := (rfl)
 
-/-- The companion compound Poisson law of a finite family of probability measures is infinitely
+/-- The companion compound Poisson law is a probability measure. -/
+instance isProbabilityMeasure_companionCompoundPoisson {ι : Type*} [Fintype ι]
+    (ρ : ι → Measure ℝ) : IsProbabilityMeasure (companionCompoundPoisson ρ) := by
+  rw [companionCompoundPoisson_def]
+  constructor
+  rw [Measure.map_apply (measurable_add_const _) MeasurableSet.univ, Set.preimage_univ,
+    measure_univ]
+
+/-- The companion compound Poisson law of a finite family of finite measures is infinitely
 divisible. -/
 theorem isInfinitelyDivisible_companionCompoundPoisson {ι : Type*} [Fintype ι]
-    (ρ : ι → Measure ℝ) [∀ i, IsProbabilityMeasure (ρ i)] :
+    (ρ : ι → Measure ℝ) [∀ i, IsFiniteMeasure (ρ i)] :
     IsInfinitelyDivisible (companionCompoundPoisson ρ) := by
-  let Λ : Measure ℝ := ∑ i, (ρ i).map fun x ↦ x - clippedMean (ρ i)
-  have hΛ : IsFiniteMeasure Λ := by dsimp [Λ]; infer_instance
-  have hC := (hasLevyTriplet_compoundPoissonMeasure Λ).isInfinitelyDivisible
-  have hK := hC.map_smul_add 1 (∑ i, clippedMean (ρ i))
+  have hK := (hasLevyTriplet_compoundPoissonMeasure
+    (companionJumpMeasure ρ)).isInfinitelyDivisible.map_smul_add 1 (∑ i, clippedMean (ρ i))
   rw [companionCompoundPoisson_def]
-  simp only [one_smul] at hK
-  exact hK
+  simpa only [one_smul] using hK
 
 /-- The characteristic function of the companion compound Poisson law. -/
 theorem charFun_companionCompoundPoisson {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ)
@@ -388,18 +371,17 @@ theorem charFun_companionCompoundPoisson {ι : Type*} [Fintype ι] (ρ : ι → 
     charFun (companionCompoundPoisson ρ) t =
       ∏ i, (Complex.exp (t * clippedMean (ρ i) * Complex.I) *
         Complex.exp (charFun ((ρ i).map fun x ↦ x - clippedMean (ρ i)) t - 1)) := by
-  let Λ : Measure ℝ := ∑ i, (ρ i).map fun x ↦ x - clippedMean (ρ i)
   let b : ℝ := ∑ i, clippedMean (ρ i)
-  have hΛ : IsFiniteMeasure Λ := by dsimp [Λ]; infer_instance
-  rw [companionCompoundPoisson_def]
-  dsimp only
-  rw [charFun_map_add_const, charFun_compoundPoissonMeasure_cond]
+  rw [companionCompoundPoisson_def, charFun_map_add_const, charFun_compoundPoissonMeasure_cond]
   have hki (i : ι) : Integrable (fun x : ℝ ↦ Complex.exp (inner ℝ x t * Complex.I) - 1)
       ((ρ i).map fun x ↦ x - clippedMean (ρ i)) :=
     (integrable_exp_inner_mul_I t).sub (integrable_const _)
-  rw [show (∫ x, Complex.exp (inner ℝ x t * Complex.I) - 1 ∂Λ) =
+  have hsum : (∫ x, Complex.exp (inner ℝ x t * Complex.I) - 1 ∂companionJumpMeasure ρ) =
       ∑ i, ∫ x, Complex.exp (inner ℝ x t * Complex.I) - 1
-        ∂((ρ i).map fun x ↦ x - clippedMean (ρ i)) from integral_finsetSum_measure fun i _ ↦ hki i]
+        ∂((ρ i).map fun x ↦ x - clippedMean (ρ i)) := by
+    rw [companionJumpMeasure_def]
+    exact integral_finsetSum_measure fun i _ ↦ hki i
+  rw [hsum]
   have hone (i : ι) :
       ∫ x, Complex.exp (inner ℝ x t * Complex.I) - 1
         ∂((ρ i).map fun x ↦ x - clippedMean (ρ i)) =
@@ -417,36 +399,6 @@ theorem charFun_companionCompoundPoisson {ι : Type*} [Fintype ι] (ρ : ι → 
   rw [hshift]
   exact mul_comm _ _
 
-/-- Centering a law changes the distance of its characteristic function from `1` by at most
-`|t|` times the size of the centre. -/
-private theorem norm_centered_charFun_sub_one_le_add {μ : Measure ℝ}
-    (t : ℝ) :
-    ‖charFun (μ.map fun x ↦ x - clippedMean μ) t - 1‖ ≤
-      ‖1 - charFun μ t‖ + |t| * |clippedMean μ| := by
-  have hs := (aemeasurable_id (μ := μ)).charFun_map_sub_const (clippedMean μ) t
-  simp only [id_eq, Measure.map_id] at hs
-  rw [hs]
-  set E := Complex.exp (-(inner ℝ (clippedMean μ) t * Complex.I))
-  have hE : ‖E‖ = 1 := by
-    dsimp [E]
-    rw [← neg_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I]
-  have hE1 : ‖E - 1‖ ≤ |t| * |clippedMean μ| := by
-    have hEI : E = Complex.exp (Complex.I * ((-(inner ℝ (clippedMean μ) t) : ℝ) : ℂ)) := by
-      dsimp only [E]
-      congr 1
-      rw [Complex.ofReal_neg]
-      ring
-    have hin : inner ℝ (clippedMean μ) t = t * clippedMean μ :=
-      (RCLike.inner_apply (clippedMean μ) t).trans (by rw [conj_trivial])
-    rw [hEI]
-    refine Real.norm_exp_I_mul_ofReal_sub_one_le.trans (le_of_eq ?_)
-    rw [norm_neg, hin, Real.norm_eq_abs, abs_mul]
-  calc ‖E * charFun μ t - 1‖
-      = ‖E * (charFun μ t - 1) + (E - 1)‖ := by ring_nf
-    _ ≤ ‖E * (charFun μ t - 1)‖ + ‖E - 1‖ := norm_add_le _ _
-    _ = ‖1 - charFun μ t‖ + ‖E - 1‖ := by rw [norm_mul, hE, one_mul, norm_sub_rev]
-    _ ≤ ‖1 - charFun μ t‖ + |t| * |clippedMean μ| := add_le_add le_rfl hE1
-
 /-- The product of the characteristic functions of a row differs from the characteristic
 function of its companion law by at most twice the sum of the squared distances from `1` of the
 centred characteristic functions. -/
@@ -458,16 +410,8 @@ private theorem norm_prod_charFun_sub_companion_le {ι : Type*} [Fintype ι] (ρ
   have he (i : ι) : ‖Complex.exp (t * clippedMean (ρ i) * Complex.I)‖ = 1 := by
     rw [← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I]
   have hz (i : ι) : charFun (ρ i) t = Complex.exp (t * clippedMean (ρ i) * Complex.I) *
-      charFun ((ρ i).map fun x ↦ x - clippedMean (ρ i)) t := by
-    have hmap : ((ρ i).map fun x ↦ x - clippedMean (ρ i)).map (· + clippedMean (ρ i)) = ρ i := by
-      have hid : (fun x : ℝ ↦ x + clippedMean (ρ i)) ∘ (fun x ↦ x - clippedMean (ρ i)) = id :=
-        funext fun x ↦ sub_add_cancel x _
-      rw [Measure.map_map (by fun_prop) (by fun_prop), hid, Measure.map_id]
-    conv_lhs => rw [← hmap]
-    rw [charFun_map_add_const]
-    have hinner : inner ℝ (clippedMean (ρ i)) t = t * clippedMean (ρ i) :=
-      (RCLike.inner_apply (clippedMean (ρ i)) t).trans (by rw [conj_trivial])
-    rw [hinner, Complex.ofReal_mul, mul_comm]
+      charFun ((ρ i).map fun x ↦ x - clippedMean (ρ i)) t :=
+    charFun_eq_exp_mul_charFun_map_sub_const _ _ t
   rw [Finset.prod_congr rfl fun i _ ↦ hz i, Finset.prod_mul_distrib, Finset.prod_mul_distrib,
     ← mul_sub, norm_mul, norm_prod]
   simp only [he, Finset.prod_const_one, one_mul]
@@ -584,9 +528,10 @@ private theorem eventually_centered_charFun_bounds
     (hX : ∀ n j, AEMeasurable (X n j) (μ n))
     (hinf : IsInfinitesimalArray μ X) (t : ℝ) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ n in atTop, ∀ j,
-      let ρ := (μ n).map (X n j)
-      let e := ‖charFun (ρ.map fun x ↦ x - clippedMean ρ) t - 1‖
-      e ≤ η ∧ e ≤ ((t ^ 2 / 2 + 2 + |t|) * 36 + |t| * 64) * dispersion ρ := by
+      ‖charFun (((μ n).map (X n j)).map fun x ↦ x - clippedMean ((μ n).map (X n j))) t - 1‖ ≤
+          η ∧
+        ‖charFun (((μ n).map (X n j)).map fun x ↦ x - clippedMean ((μ n).map (X n j))) t - 1‖ ≤
+          ((t ^ 2 / 2 + 2 + |t|) * 36 + |t| * 64) * dispersion ((μ n).map (X n j)) := by
   let ρ : ∀ n, Fin (m n) → Measure ℝ := fun n j ↦ (μ n).map (X n j)
   let z : ∀ n, Fin (m n) → ℂ := fun n j ↦
     charFun ((ρ n j).map fun x ↦ x - clippedMean (ρ n j)) t
@@ -601,14 +546,14 @@ private theorem eventually_centered_charFun_bounds
     hche] with n ht1 ht2 htc
   have hsmall (j : Fin (m n)) : ‖z n j - 1‖ ≤ η := by
     have hcen : |clippedMean (ρ n j)| ≤ ε + ε :=
-      (abs_center_le hε.le).trans (by linarith [ht2 j])
+      (abs_clippedMean_le hε.le).trans (by linarith [ht2 j])
     have h1 : ‖1 - charFun (ρ n j) t‖ ≤ η / 2 := by
       refine le_trans ?_ htc.le
       exact le_ciSup (f := fun k ↦ ‖1 - charFun ((μ n).map (X n k)) t‖)
         (Set.finite_range _).bddAbove j
     calc ‖z n j - 1‖
         ≤ ‖1 - charFun (ρ n j) t‖ + |t| * |clippedMean (ρ n j)| :=
-          norm_centered_charFun_sub_one_le_add t
+          norm_charFun_map_sub_const_sub_one_le _ t
       _ ≤ η / 2 + |t| * (ε + ε) :=
         add_le_add h1 (mul_le_mul_of_nonneg_left hcen (abs_nonneg t))
       _ ≤ η := by
@@ -618,7 +563,7 @@ private theorem eventually_centered_charFun_bounds
   have hbound (j : Fin (m n)) : ‖z n j - 1‖ ≤ B * dispersion (ρ n j) := by
     apply norm_centered_charFun_sub_one_le
     · exact (ht1 j).trans (min_le_right _ _)
-    · refine (abs_center_le hε.le).trans ?_
+    · refine (abs_clippedMean_le hε.le).trans ?_
       have : ε ≤ 1 / 8 := min_le_left _ _
       linarith [ht2 j]
   intro j
@@ -720,7 +665,7 @@ theorem isInfinitelyDivisible_of_tendstoInDistribution
   have hν : (ν : Measure ℝ) = μ'.map Z := Measure.coe_toProbabilityMeasure _
   let k : ℕ → ProbabilityMeasure ℝ := fun n ↦
     ⟨companionCompoundPoisson (ρ n),
-      (isInfinitelyDivisible_companionCompoundPoisson (ρ n)).isProbabilityMeasure⟩
+      inferInstance⟩
   have hk (n : ℕ) : IsInfinitelyDivisible (k n : Measure ℝ) := by
     simpa only [k, ProbabilityMeasure.coe_mk] using
       isInfinitelyDivisible_companionCompoundPoisson (ρ n)

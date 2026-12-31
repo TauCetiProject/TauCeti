@@ -106,6 +106,24 @@ theorem one_sub_sinc_mul_sincLevyKernel (t : ℝ) {x : ℝ} (hx : x ≠ 0) :
   push_cast
   ring
 
+/-- The Lévy–Khintchine integrand for the continuous truncation `max (-1) (min x 1)` is bounded
+by a multiple of `min 1 (x ^ 2)`. -/
+theorem norm_cexp_sub_one_sub_max_neg_min_le (t x : ℝ) :
+    ‖Complex.exp (t * x * I) - 1 - t * (max (-1) (min x 1) : ℝ) * I‖ ≤
+      (t ^ 2 / 2 + |t| + 2) * min 1 (x ^ 2) := by
+  have heq : Complex.exp (t * x * I) - 1 - t * (max (-1) (min x 1) : ℝ) * I =
+      levyIntegrand t x - t * (max (-1) (min x 1) - Real.truncate 1 x : ℝ) * I := by
+    rw [levyIntegrand_def]
+    push_cast
+    ring
+  rw [heq]
+  refine (norm_sub_le _ _).trans ?_
+  have h2 : ‖(t : ℂ) * ((max (-1) (min x 1) - Real.truncate 1 x : ℝ) : ℂ) * I‖ ≤
+      |t| * min 1 (x ^ 2) := by
+    simp only [norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left (Real.abs_max_neg_min_sub_truncate_one_le x) (abs_nonneg t)
+  linarith [norm_levyIntegrand_le t x]
+
 /-- The kernel is bounded in the jump size `x`, uniformly for `t` in compact sets. -/
 theorem norm_sincLevyKernel_le (t x : ℝ) :
     ‖sincLevyKernel t x‖ ≤ 14 * (t ^ 2 / 2 + |t| + 2) := by
@@ -116,12 +134,10 @@ theorem norm_sincLevyKernel_le (t x : ℝ) :
   have hpos := Real.one_sub_sinc_pos hx
   have hnum : ‖levyIntegrand t x - t * (max (-1) (min x 1) - Real.truncate 1 x : ℝ) * I‖ ≤
       (t ^ 2 / 2 + |t| + 2) * min 1 (x ^ 2) := by
-    refine (norm_sub_le _ _).trans ?_
-    have h2 : ‖(t : ℂ) * ((max (-1) (min x 1) - Real.truncate 1 x : ℝ) : ℂ) * I‖ ≤
-        |t| * min 1 (x ^ 2) := by
-      simp only [norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs]
-      exact mul_le_mul_of_nonneg_left (Real.abs_max_neg_min_sub_truncate_one_le x) (abs_nonneg t)
-    linarith [norm_levyIntegrand_le t x]
+    rw [levyIntegrand_def]
+    convert norm_cexp_sub_one_sub_max_neg_min_le t x using 2
+    push_cast
+    ring
   have hmul : ‖sincLevyKernel t x‖ * (1 - Real.sinc x) ≤
       14 * (t ^ 2 / 2 + |t| + 2) * (1 - Real.sinc x) := by
     have heq : ‖sincLevyKernel t x‖ * (1 - Real.sinc x) =

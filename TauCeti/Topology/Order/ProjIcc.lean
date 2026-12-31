@@ -137,6 +137,15 @@ theorem continuous_clipUnit : Continuous clipUnit := by
 theorem abs_clipUnit_sub_clipUnit_le (s t : ℝ) : |clipUnit s - clipUnit t| ≤ |s - t| := by
   simpa only [clipUnit_eq_projIcc] using abs_projIcc_sub_projIcc (by norm_num : (-1 : ℝ) ≤ 1)
 
+/-- The defining formula of `clipUnit`, with the arguments of `min` swapped. -/
+theorem clipUnit_eq_max_min (t : ℝ) : clipUnit t = max (-1) (min t 1) := by
+  rw [clipUnit_def, min_comm]
+
+/-- Clipping does not increase the absolute value: `|clipUnit t| ≤ |t|`. -/
+theorem abs_clipUnit_le_abs (t : ℝ) : |clipUnit t| ≤ |t| := by
+  simpa [clipUnit_of_mem (show (0 : ℝ) ∈ Icc (-1 : ℝ) 1 by norm_num)] using
+    abs_clipUnit_sub_clipUnit_le t 0
+
 end TauCeti
 
 variable {α β : Type*} [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
