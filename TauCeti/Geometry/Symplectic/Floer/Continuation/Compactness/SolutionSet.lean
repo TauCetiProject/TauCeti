@@ -30,8 +30,9 @@ Hamiltonians, whose data are cylindrical outside a compact part of the cylinder
 on `B`, a solution of energy zero is stationary, `u(s, t) = u(0, t)`, also when `K_t` depends on `s`
 (`TauCeti.SymplecticForm.apply_eq_apply_zero_of_mem_floerCylinderSet_zero`). The translates in `s`
 of solutions are solutions for the translated data
-(`TauCeti.SymplecticForm.comp_add_mem_floerCylinderSet`). The translate of a solution by `a` solves
-the Floer equations of the ends beyond `a ± R`, if the data are cylindrical outside `[-R, R] × ℝ`
+(`TauCeti.SymplecticForm.comp_add_right_mem_floerCylinderSet`). The translate of a solution by `a`
+solves the Floer equations of the ends beyond `a ± R`, if the data are cylindrical outside
+`[-R, R] × ℝ`
 (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_sub_of_mem_floerCylinderSet`).
 
 Let `B` be compact, with `J` tamed by `ω` on `B`. A symplectic vector space contains no holomorphic
@@ -175,7 +176,7 @@ theorem floerCylinderSet_mono {B' : Set V} {E' : ℝ} (hB : B ⊆ B') (hE : E �
 
 /-- **Translates of Floer cylinders.** If `u` is a Floer cylinder for `(J, K_s, K_t)` with values in
 `B` and energy at most `E`, its translate `(s, t) ↦ u (s + a, t)` is one for the translated data. -/
-theorem comp_add_mem_floerCylinderSet (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) (a : ℝ) :
+theorem comp_add_right_mem_floerCylinderSet (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) (a : ℝ) :
     (fun z ↦ u (z + (a, 0))) ∈ ω.floerCylinderSet (fun z ↦ J (z + (a, 0)))
       (fun z ↦ Ks (z + (a, 0))) (fun z ↦ Kt (z + (a, 0))) B E := by
   obtain ⟨hs, hper, hB, hF, hE⟩ := mem_floerCylinderSet.1 hu

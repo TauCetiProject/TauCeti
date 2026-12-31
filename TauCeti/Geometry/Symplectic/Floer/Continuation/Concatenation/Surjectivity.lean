@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.FDeriv.TranslateLimit
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
@@ -144,7 +145,10 @@ private theorem exists_pos_eventually_norm_sub_le_exp_atTop
         simp only [ha]
         exact ⟨fun s hs ↦ mem_Ioi.2 (by linarith [hs.1]), hn _⟩
   refine ⟨C, κ, hκ, ρ, hρ, (eventually_comap.1 h).mono fun n hn s hs t ht ↦ ?_⟩
-  simpa using hn (n, s) rfl s (by simpa using by linarith) t ht
+  -- The window centred at `s` itself.
+  have h := hn (n, s) rfl s (show |s - s| ≤ s - R n - ρ by rw [sub_self, abs_zero]; linarith) t ht
+  dsimp only at h
+  rwa [sub_self, abs_zero, sub_zero] at h
 
 /-- **Uniform decay at the negative end**, the counterpart of
 `exists_pos_eventually_norm_sub_le_exp_atTop`. -/
@@ -167,9 +171,9 @@ private theorem exists_pos_eventually_norm_sub_le_exp_atBot
       ‖w n (s, t) - x t‖ + ‖fderiv ℝ (w n) (s, t) -
         (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
           C * Real.exp (κ * (s + R n)) := by
-  have hneg (n : ℕ) (ζ : ℝ × ℝ) : -(ζ + (R n, 0)) = -ζ - (R n, 0) := by abel
   have hd (f : ℝ × ℝ → V) (ζ : ℝ × ℝ) : fderiv ℝ (fun ζ ↦ f (-ζ)) ζ = -fderiv ℝ f (-ζ) :=
     fderiv_comp_neg f ζ
+  obtain ⟨hlim', hdlim'⟩ := tendstoLocallyUniformly_comp_neg_add_of_comp_sub hlim hdlim
   obtain ⟨C, κ, hκ, ρ, hρ, h⟩ := exists_pos_eventually_norm_sub_le_exp_atTop
     (J := fun t ↦ J (-t)) (w := fun n ζ ↦ w n (-ζ)) (v := fun ζ ↦ v (-ζ)) (R := R)
     hH.uncurry_neg_comp_neg ((Periodic.comp_neg hHper).comp Neg.neg)
@@ -180,11 +184,7 @@ private theorem exists_pos_eventually_norm_sub_le_exp_atBot
     (fun n ↦ (hw n).imp fun E hE ↦ comp_neg_mem_floerCylinderSet (hKs' n) (hKt' n) hE)
     (fun n ↦ tendstoUniformly_atBot_iff_atTop_comp_neg.1 (hwx n))
     (hv.imp fun E hE ↦ comp_neg_mem_floerCylinderSet hKs₂ hKt₂ hE)
-    (tendstoUniformly_atBot_iff_atTop_comp_neg.1 hvx)
-    ((hlim.comp _ continuous_neg).congr fun n ζ ↦ by simp only [comp_apply, hneg])
-    (by
-      simp only [funext (hd _), hneg]
-      exact (hdlim.comp _ continuous_neg).neg)
+    (tendstoUniformly_atBot_iff_atTop_comp_neg.1 hvx) hlim' hdlim'
   refine ⟨C, κ, hκ, ρ, hρ, h.mono fun n hn s hs t ht ↦ ?_⟩
   -- The point `(s, t)` is the reflection of `(-s, 1 - t)`, up to a period.
   obtain ⟨E, hE⟩ := hv
