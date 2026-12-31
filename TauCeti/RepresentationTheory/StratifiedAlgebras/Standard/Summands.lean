@@ -49,7 +49,7 @@ theorem isHomologicalSystem_standardQuotient_iff :
 
 /-- The first-extension test makes standard-filtered modules closed under summands,
 with no length hypothesis on the standards. -/
-theorem isStableUnderRetracts_hasFiniteFlag_standardQuotient
+theorem isStableUnderRetracts_hasFiniteFlag_standardObjects
     (he : ∀ i j, ¬ i < j → ∀ x : Ext.{t} (standardQuotient D.P i) (standardQuotient D.P j) 1,
       x = 0) :
     ((ExactStructure.abelian _).hasFiniteFlag
@@ -65,7 +65,7 @@ variable [Preorder I]
 
 /-- Under the strict first-extension condition, it suffices to test a standard
 filtration on the left regular module instead of all the labelled projectives. -/
-theorem hasFiniteFlag_standardQuotient_regular_iff (D : LabelledCovers.{u, u} R I)
+theorem hasFiniteFlag_standardObjects_regular_iff (D : LabelledCovers.{u, u} R I)
     [HasExt.{t} (ModuleCat.{u} R)]
     (he : ∀ i j, ¬ i < j → ∀ x : Ext.{t} (standardQuotient D.P i) (standardQuotient D.P j) 1,
       x = 0) :
@@ -73,7 +73,7 @@ theorem hasFiniteFlag_standardQuotient_regular_iff (D : LabelledCovers.{u, u} R 
         (ModuleCat.of R R) ↔
       ∀ i, (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P Set.univ)
         (D.P i) := by
-  have := isStableUnderRetracts_hasFiniteFlag_standardQuotient D he
+  have := isStableUnderRetracts_hasFiniteFlag_standardObjects D he
   exact D.prop_regular_iff ((ExactStructure.abelian _).hasFiniteFlag
     (standardObjects D.P Set.univ))
 
