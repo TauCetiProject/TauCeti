@@ -35,8 +35,8 @@ and surfaces are built on.
   degree one over `R`, the ring of invariants of every nontrivial exponential map is the algebraic
   closure of `R` in `A`.
 * `TauCeti.ExponentialMap.IsLocalSlice.isUnit_leadingCoeff_of_trdeg_one`,
-  `TauCeti.ExponentialMap.IsLocalSlice.isSlice_inverse_mul_of_trdeg_one`: over a field, the leading
-  coefficient of a local slice is a unit, so every local slice is a slice up to a unit.
+  `TauCeti.ExponentialMap.IsLocalSlice.isSlice_ringInverse_mul_of_trdeg_one`: over a field, the
+  leading coefficient of a local slice is a unit, so every local slice is a slice up to a unit.
 * `TauCeti.ExponentialMap.IsLocalSlice.bijective_aeval_of_trdeg_one`: over a field, `A` is a
   polynomial ring in every local slice over the ring of invariants.
 * `TauCeti.makarLimanov_eq_algebraicClosure_of_trdeg_one`: a non-rigid algebra of transcendence
@@ -102,16 +102,9 @@ theorem IsLocalSlice.isUnit_leadingCoeff_of_trdeg_one (h : Algebra.trdeg k A = 1
 
 /-- On a domain of transcendence degree one over a field, every local slice `s` is a slice up to a
 unit: dividing `s` by its leading coefficient gives a slice. -/
-theorem IsLocalSlice.isSlice_inverse_mul_of_trdeg_one (h : Algebra.trdeg k A = 1)
-    (hs : φ.IsLocalSlice s) : φ.IsSlice (Ring.inverse (φ.leadingCoeff s) * s) := by
-  have hc := hs.isUnit_leadingCoeff_of_trdeg_one h
-  have hu : Ring.inverse (φ.leadingCoeff s) ∈ φ.invariants := by
-    obtain ⟨u, hu⟩ := hc
-    rw [← hu, Ring.inverse_unit]
-    exact mem_invariants_of_mul_eq_one (hu ▸ φ.leadingCoeff_mem_invariants s) u.mul_inv
-  have hu' : Ring.inverse (φ.leadingCoeff s) ∈ A⁰ := hc.ringInverse.mem_nonZeroDivisors
-  exact ⟨(isLocalSlice_mul_iff hu hu').2 hs, by
-    rw [leadingCoeff_mul_of_mem_invariants hu hu', Ring.inverse_mul_cancel _ hc]⟩
+theorem IsLocalSlice.isSlice_ringInverse_mul_of_trdeg_one (h : Algebra.trdeg k A = 1)
+    (hs : φ.IsLocalSlice s) : φ.IsSlice (Ring.inverse (φ.leadingCoeff s) * s) :=
+  hs.isSlice_ringInverse_mul (hs.isUnit_leadingCoeff_of_trdeg_one h)
 
 /-- **A domain of transcendence degree one with a nontrivial exponential map is a polynomial ring
 in one variable** over the ring of invariants, which is the algebraic closure of the field `k` in
