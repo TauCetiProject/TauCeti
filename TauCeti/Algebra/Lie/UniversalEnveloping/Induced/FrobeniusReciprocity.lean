@@ -47,6 +47,8 @@ of `R` (`TauCeti.BalancedExtension.moduleBase`).
 * `TauCeti.BalancedExtension.LieAction.hom_ext_tensorProduct`: a homomorphism of Lie modules out of
   the extension of scalars of a tensor product is determined by its values on the elements
   `1 ⊗ (p ⊗ q)`.
+* `LieSubalgebra.balancedExtension_one_tmul_injective_of_embedding`: if `W` embeds in a Lie module
+  over `L` as a Lie `H`-module, then `w ↦ 1 ⊗ w` is injective.
 
 ## References
 
@@ -246,5 +248,15 @@ theorem balancedExtensionLieHomEquiv_symm_apply_tmul
     (H.balancedExtensionLieHomEquiv hW).symm g (BalancedExtension.tmul Φ u w) =
       UniversalEnvelopingAlgebra.representation R L M u (g w) := by
   simp [balancedExtensionLieHomEquiv, liftLieModuleHom_tmul]
+
+/-- An injective homomorphism of Lie `H`-modules from `W` to a Lie module over `L` makes the
+bottom map `w ↦ 1 ⊗ w` of the induced module injective. -/
+theorem balancedExtension_one_tmul_injective_of_embedding
+    (hW : ∀ (y : H) (w : W), _root_.UniversalEnvelopingAlgebra.ι R y • w = ⁅y, w⁆)
+    (j : W →ₗ⁅R,H⁆ M) (hj : Function.Injective j) :
+    Function.Injective (BalancedExtension.tmul Φ 1 : W → BalancedExtension Φ W) := by
+  intro x y hxy
+  apply hj
+  simpa using congrArg ((H.balancedExtensionLieHomEquiv hW).symm j) hxy
 
 end LieSubalgebra

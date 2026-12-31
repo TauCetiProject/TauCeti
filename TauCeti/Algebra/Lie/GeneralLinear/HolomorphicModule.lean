@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.LowerBlockTriangular
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Complement
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.FrobeniusReciprocity
+import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.BottomInjective
 
 /-!
 # The holomorphic modules of `gl (m ⊕ n)` induced from `𝔨`-modules
@@ -419,7 +420,10 @@ instance [Module.Free R W] : Module.Free Up (HolomorphicModule R m n W) :=
 /-- **`W` embeds in its holomorphic module**: the generating embedding is injective. -/
 theorem of_injective : Function.Injective (of R m n W) := fun w w' hw ↦ by
   rw [of_eq_tmul, of_eq_tmul, tmul_eq_balancedExtension_tmul, tmul_eq_balancedExtension_tmul] at hw
-  exact LieSubalgebra.balancedExtension_one_tmul_injective (upperRightBlockSubalgebra R m n) _
+  -- The injectivity lemma asks for freeness of the complement `𝔭⁺` as a submodule.
+  have : Module.Free R (upperRightBlockSubalgebra R m n).toSubmodule :=
+    inferInstanceAs (Module.Free R (upperRightBlockSubalgebra R m n))
+  exact LieSubalgebra.balancedExtension_one_tmul_injective _
     isCompl_upperRightBlockSubalgebra_lowerBlockTriangularSubalgebra hw
 
 end PBW
