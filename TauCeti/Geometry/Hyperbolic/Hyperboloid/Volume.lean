@@ -247,7 +247,7 @@ private theorem measurePreserving_mulVec (g : lorentzGroup n) :
     MeasurePreserving (fun x : Fin (n + 1) → ℝ ↦
       (g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x) volume volume := by
   simpa only [Matrix.coe_mulVecLin] using
-    (Matrix.measurePreserving_mulVecLin_iff_abs_det_eq_one volume g.val.val).2
+    (g.val.val.measurePreserving_mulVecLin_iff_abs_det_eq_one volume).2
       (by rw [g.val.property, abs_one])
 
 /-- **Invariance of the volume** of `ℍⁿ` under `SO₀(n, 1)`. -/

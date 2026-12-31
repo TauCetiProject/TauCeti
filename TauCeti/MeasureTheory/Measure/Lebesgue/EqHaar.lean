@@ -578,8 +578,9 @@ theorem volume_setOf_forall_abs_mulVec_le (A : Matrix ι ι ℝ) (hA : A.det ≠
     Finset.card_univ, inv_mul_eq_div]
 
 /-- A real square matrix preserves an additive Haar measure iff its determinant is `1` or `-1`. -/
-theorem measurePreserving_mulVecLin_iff_abs_det_eq_one (μ : Measure (ι → ℝ)) [μ.IsAddHaarMeasure]
-    (A : Matrix ι ι ℝ) : MeasurePreserving A.mulVecLin μ μ ↔ |A.det| = 1 := by
+theorem measurePreserving_mulVecLin_iff_abs_det_eq_one (A : Matrix ι ι ℝ)
+    (μ : Measure (ι → ℝ)) [μ.IsAddHaarMeasure] :
+    MeasurePreserving A.mulVecLin μ μ ↔ |A.det| = 1 := by
   simpa only [ContinuousLinearMap.coe_toContinuousAffineMap, LinearMap.coe_toContinuousLinearMap',
     ContinuousLinearMap.toContinuousAffineMap_contLinear,
     LinearMap.det_toContinuousLinearMap, Matrix.det_mulVecLin] using
@@ -587,10 +588,10 @@ theorem measurePreserving_mulVecLin_iff_abs_det_eq_one (μ : Measure (ι → ℝ
       A.mulVecLin.toContinuousLinearMap.toContinuousAffineMap
 
 /-- An orthogonal matrix preserves every additive Haar measure. -/
-theorem measurePreserving_mulVecLin_of_mem_orthogonalGroup (μ : Measure (ι → ℝ))
-    [μ.IsAddHaarMeasure] {U : Matrix ι ι ℝ} (hU : U ∈ orthogonalGroup ι ℝ) :
+theorem measurePreserving_mulVecLin_of_mem_orthogonalGroup (U : Matrix ι ι ℝ)
+    (μ : Measure (ι → ℝ)) [μ.IsAddHaarMeasure] (hU : U ∈ orthogonalGroup ι ℝ) :
     MeasurePreserving U.mulVecLin μ μ :=
-  (measurePreserving_mulVecLin_iff_abs_det_eq_one μ U).2 <| by
+  (U.measurePreserving_mulVecLin_iff_abs_det_eq_one μ).2 <| by
     rcases TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup hU with h | h <;> simp [h]
 
 end Matrix
