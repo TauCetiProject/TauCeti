@@ -137,13 +137,6 @@ private noncomputable def rootPair (ρ t : ℂ) : ℂ × ℂ :=
 private theorem mul_sq_rootPair_fst (hρ0 : ρ ≠ 0) (t : ℂ) : ρ * (rootPair ρ t).1 ^ 2 = ρ - t := by
   rw [rootPair, sq_sqrt, mul_sub, mul_one, mul_div_cancel₀ _ hρ0]
 
-private theorem sq_rootPair_snd (ρ t : ℂ) : (rootPair ρ t).2 ^ 2 = 1 - t * ρ := by
-  rw [rootPair, sq_sqrt]
-
-private theorem rootPair_fst_re_nonneg (ρ t : ℂ) : 0 ≤ (rootPair ρ t).1.re := by
-  rw [rootPair]
-  exact sqrt_re_nonneg _
-
 private theorem rootPair_snd_re_pos (ht : ‖t * ρ‖ < 1) : 0 < (rootPair ρ t).2.re := by
   rw [rootPair, sqrt_re_pos_iff]
   exact one_sub_mem_slitPlane_of_norm_lt_one ht
@@ -172,12 +165,12 @@ private theorem differentiableAt_regularFactor (α β : ℂ) (hρ : ‖ρ‖ < 1
     rcases eq_or_ne ρ 0 with rfl | hρ0
     · simp
     · exact one_sub_and_one_add_mul_div_mem_slitPlane hρ ht (mul_sq_rootPair_fst hρ0 t)
-        (sq_rootPair_snd ρ t)
+        (sq_sqrt (1 - t * ρ))
   rw [sub_eq_add_neg, ← neg_div, ← neg_mul] at h₁
   have hq := rootPair_snd_re_pos ht
   have hq0 := ne_zero_of_re_pos hq
-  have hA := differentiableAt_branchLog (rootPair_fst_re_nonneg ρ t) hq h₂
-  have hB := differentiableAt_branchLog (rootPair_fst_re_nonneg ρ t) hq h₁
+  have hA := differentiableAt_branchLog (sqrt_re_nonneg (1 - t / ρ)) hq h₂
+  have hB := differentiableAt_branchLog (sqrt_re_nonneg (1 - t / ρ)) hq h₁
   unfold regularFactor
   fun_prop (disch := assumption)
 
@@ -187,10 +180,10 @@ private theorem eventually_cpow_eq_exp_branchLog (α : ℂ) (hρ0 : ρ ≠ 0) (h
     ∀ᶠ t in 𝓝 0, (1 - t + (rootPair ρ t).1 * (rootPair ρ t).2) ^ (-α) =
       exp (-α * branchLog ρ (rootPair ρ t).1 (rootPair ρ t).2) := by
   have hmem {t : ℂ} (ht : ‖t * ρ‖ < 1) := (one_sub_and_one_add_mul_div_mem_slitPlane hρ ht
-    (mul_sq_rootPair_fst hρ0 t) (sq_rootPair_snd ρ t)).2
+    (mul_sq_rootPair_fst hρ0 t) (sq_sqrt (1 - t * ρ))).2
   have h0 : ‖(0 : ℂ) * ρ‖ < 1 := by simp
   have hc : ContinuousAt (fun t ↦ (branchLog ρ (rootPair ρ t).1 (rootPair ρ t).2).im) 0 :=
-    continuous_im.continuousAt.comp ((differentiableAt_branchLog (rootPair_fst_re_nonneg ρ 0)
+    continuous_im.continuousAt.comp ((differentiableAt_branchLog (sqrt_re_nonneg (1 - 0 / ρ))
       (rootPair_snd_re_pos h0) (hmem h0)).continuousAt.comp (continuousAt_rootPair h0 (by simp)))
   have him : (branchLog ρ (rootPair ρ 0).1 (rootPair ρ 0).2).im = 0 := by
     simp [branchLog, rootPair, one_add_one_eq_two, log_im]
@@ -199,11 +192,12 @@ private theorem eventually_cpow_eq_exp_branchLog (α : ℂ) (hρ0 : ρ ≠ 0) (h
   filter_upwards [hnear, hc.eventually_lt_const (him.trans_lt Real.pi_pos),
     hc.eventually_const_lt ((neg_lt_zero.2 Real.pi_pos).trans_eq him.symm)] with t ht h₁ h₂
   have hq := rootPair_snd_re_pos ht
-  have hexp := exp_branchLog (mul_sq_rootPair_fst hρ0 t) (sq_rootPair_snd ρ t)
+  have hexp := exp_branchLog (q := (rootPair ρ t).2) (mul_sq_rootPair_fst hρ0 t)
+    (sq_sqrt (1 - t * ρ))
     (ne_zero_of_re_pos hq)
-    (ne_zero_of_re_pos (add_pos_of_nonneg_of_pos (rootPair_fst_re_nonneg ρ t) hq))
+    (ne_zero_of_re_pos (add_pos_of_nonneg_of_pos (sqrt_re_nonneg (1 - t / ρ)) hq))
     (slitPlane_ne_zero (mem_slitPlane_of_norm_lt_one hρ))
-  rw [← hexp, cpow_def_of_ne_zero (exp_ne_zero _), log_exp h₂ h₁.le, mul_comm]
+  rw [← hexp, TauCeti.exp_cpow h₂ h₁.le]
 
 /-- The extension of the generating function at `x = (ρ + ρ⁻¹) / 2` beyond the disc
 `‖t‖ < ‖ρ‖`. -/
@@ -231,7 +225,7 @@ private theorem eventually_generatingFunction_eq (α β : ℂ) (hρ0 : ρ ≠ 0)
   have hR : (1 - 2 * ((ρ + ρ⁻¹) / 2) * t + t ^ 2) ^ (1 / 2 : ℂ) =
       (rootPair ρ t).1 * (rootPair ρ t).2 := by
     have hsq : ((rootPair ρ t).1 * (rootPair ρ t).2) ^ 2 = 1 - 2 * ((ρ + ρ⁻¹) / 2) * t + t ^ 2 := by
-      rw [mul_pow, sq_rootPair_snd, rootPair, sq_sqrt, div_eq_mul_inv]
+      rw [mul_pow, rootPair, sq_sqrt, sq_sqrt, div_eq_mul_inv]
       linear_combination t ^ 2 * mul_inv_cancel₀ hρ0
     rw [← hsq, cpow_one_half_eq_sqrt, sqrt_sq_of_re_pos hre]
   rw [hR, hA, hB, extendedFunction, regularFactor, mul_inv]
@@ -299,11 +293,8 @@ theorem isEquivalent_eval_jacobi_joukowski (α β : ℂ) {ρ : ℂ} (hρ0 : ρ �
     calc ‖t * ρ‖ = ‖t / ρ‖ * ‖ρ * ρ‖ := by rw [← norm_mul]; congr 1; field_simp
       _ < ‖ρ * ρ‖⁻¹ * ‖ρ * ρ‖ := by gcongr; exact (mem_deltaDomain.1 ht).1.trans hR
       _ = 1 := inv_mul_cancel₀ hpos.ne'
-  have hhalf (m : ℕ) : (1 / 2 : ℂ) ≠ -m := fun h ↦ by
-    have h' := congrArg re h
-    norm_num at h'
-    linarith [m.cast_nonneg (α := ℝ)]
-  have h := coeff_isEquivalent_of_isEquivalent (by positivity) hR1 hρ0 hhalf hd
+  have h := coeff_isEquivalent_of_isEquivalent (by positivity) hR1 hρ0
+    (ne_neg_natCast_of_re_pos (b := (1 / 2 : ℂ)) (by norm_num)) hd
     (fun t ht ↦ by
       simp only [smul_eq_mul, mul_comm (t ^ _)]
       exact hasSum_extendedFunction α β hρ ht)
@@ -326,27 +317,13 @@ theorem isEquivalent_eval_jacobi_joukowski (α β : ℂ) {ρ : ℂ} (hρ0 : ρ �
 /-- Principal powers of `2 √z / s` for `s` with argument in `(-π/2, π/2]`. -/
 private theorem two_mul_sqrt_div_cpow (z : ℂ) {s : ℂ} (hs : arg s ∈ Ioc (-(π / 2)) (π / 2))
     (e : ℂ) : (2 * sqrt z / s) ^ e = 2 ^ e * z ^ (e / 2) * s ^ (-e) := by
-  rcases eq_or_ne e 0 with rfl | he
-  · simp
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp [he]
-  rcases eq_or_ne s 0 with rfl | hs0
-  · simp [he]
-  have hz0 : sqrt z ≠ 0 := sqrt_eq_zero_iff.not.2 hz
+  have hsπ : arg s ≠ π := by linarith [hs.2, Real.pi_pos]
   have harg : arg (sqrt z) = arg z / 2 := by rw [← log_im, log_sqrt, div_ofNat_im, log_im]
-  have hmem : arg (2 * sqrt z) - arg s ∈ Ioc (-π) π := by
-    rw [arg_ofNat_mul, harg]
+  have hmem : arg (2 * sqrt z) + arg s⁻¹ ∈ Ioc (-π) π := by
+    rw [arg_ofNat_mul, harg, arg_inv, ite_eq_right hsπ]
     constructor <;> linarith [neg_pi_lt_arg z, arg_le_pi z, hs.1, hs.2]
-  have hlog2 : log (2 * sqrt z) = log 2 + log z / 2 := by
-    have h := log_ofReal_mul two_pos hz0
-    rwa [ofReal_log zero_le_two, ofReal_ofNat, log_sqrt] at h
-  have hlog : log (2 * sqrt z / s) = log 2 + log z / 2 - log s := by
-    rw [(log_div_eq_sub_log_iff (mul_ne_zero two_ne_zero hz0) hs0).2 hmem, hlog2]
-  rw [cpow_def_of_ne_zero (div_ne_zero (mul_ne_zero two_ne_zero hz0) hs0), hlog,
-    cpow_def_of_ne_zero two_ne_zero, cpow_def_of_ne_zero hz, cpow_def_of_ne_zero hs0, ← exp_add,
-    ← exp_add]
-  congr 1
-  ring
+  rw [div_eq_mul_inv, Complex.mul_cpow hmem, ofNat_mul_cpow, sqrt_cpow,
+    Complex.inv_cpow s e hsπ, cpow_neg]
 
 /-- With `a = √(x + 1)`, `b = √(x - 1)` and `ρ = (x + b a)⁻¹`, the numbers `1 - ρ` and `1 + ρ` are
 `2 b / (a + b)` and `2 a / (a + b)`, and `√(ρ⁻¹) = (a + b) / √2`. -/
@@ -404,10 +381,8 @@ private theorem leadingTerm_eq (α β x : ℂ) (n : ℕ) :
       · simp [← h']
       exact sqrt_mul_of_re_pos (re_one_sub_pos hρ h)
         (by simpa using re_one_sub_pos ((norm_neg _).trans_le hρ) h')
-    have h2 : (2 : ℂ) ^ (1 / 2 : ℂ) * 2 ^ (1 / 2 : ℂ) = 2 := by
-      rw [← cpow_add _ _ two_ne_zero, add_halves, cpow_one]
-    have hs2 : s ^ (-(1 / 2) : ℂ) * s ^ (-(1 / 2) : ℂ) = s⁻¹ := by
-      rw [← cpow_add _ _ hs0, ← neg_add, add_halves, cpow_neg_one]
+    have h2 := Complex.cpow_half_mul_self 2
+    have hs2 := Complex.cpow_neg_half_mul_self s
     rw [hmul, ← cpow_one_half_eq_sqrt, ← cpow_one_half_eq_sqrt, h₁, h₂, ha, hb,
       show (1 / 2 / 2 : ℂ) = 1 / 4 by norm_num]
     linear_combination (x - 1) ^ (1 / 4 : ℂ) * (x + 1) ^ (1 / 4 : ℂ) *
