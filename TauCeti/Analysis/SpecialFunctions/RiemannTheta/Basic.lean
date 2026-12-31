@@ -26,13 +26,14 @@ For a finite index type `ι` (of cardinality the genus `g`), real characteristic
 (`TauCeti.riemannThetaChar`), and the **Riemann theta function** is `θ(z|Ω) = θ[0, 0](z|Ω)`
 (`TauCeti.riemannTheta`). Both are totalized sums (`tsum`).
 
-The series converges absolutely as soon as the quadratic form `x ↦ x·(Im Ω)x` is positive on
-nonzero real vectors (`TauCeti.summable_norm_riemannThetaCharTerm`); neither `Ω` nor `Im Ω` need be
-symmetric. This holds in particular on the Siegel upper half space
-`TauCeti.SiegelUpperHalfSpace g`, whose members have positive definite imaginary part by
-`TauCeti.SiegelUpperHalfSpace.posDef_im`; `Matrix.PosDef.dotProduct_mulVec_pos` converts. The proof
-uses the uniform positivity `Matrix.exists_pos_mul_sum_sq_le_dotProduct_mulVec`. For such `Ω` the
-series converges uniformly on every slab `|Im zᵢ| ≤ S`
+The series converges absolutely if and only if the quadratic form `x ↦ x·(Im Ω)x` is positive on
+nonzero real vectors (`TauCeti.summable_riemannThetaCharTerm_iff`); neither `Ω` nor `Im Ω` need be
+symmetric. For all other `Ω` the functions have the value `0`. The condition holds in particular on
+the Siegel upper half space `TauCeti.SiegelUpperHalfSpace g`, whose members have positive definite
+imaginary part by `TauCeti.SiegelUpperHalfSpace.posDef_im`; `Matrix.PosDef.dotProduct_mulVec_pos`
+converts. The proof of convergence uses the uniform positivity
+`Matrix.exists_pos_mul_sum_sq_le_dotProduct_mulVec`. When the condition holds, the series converges
+uniformly on every slab `|Im zᵢ| ≤ S`
 (`TauCeti.hasSumUniformlyOn_riemannThetaChar`); its holomorphy, in `z` and in `(z, Ω)` jointly, is
 proved in `TauCeti.Analysis.SpecialFunctions.RiemannTheta.Analytic`.
 
@@ -40,7 +41,9 @@ The theta functions are quasi-periodic under translation by `m + Ωm′`, for `m
 `Ωᵀm′ = Ωm′` (`TauCeti.riemannThetaChar_add_lattice`, `TauCeti.riemannTheta_add_lattice`). This
 covers the integer translations, `m′ = 0`, for every `Ω`, and for symmetric `Ω` all translations by
 the subgroup `ℤ^g + Ωℤ^g`. For `Ω` in the Siegel upper half space, which is symmetric by
-`TauCeti.SiegelUpperHalfSpace.transpose_eq`, this subgroup is a lattice.
+`TauCeti.SiegelUpperHalfSpace.transpose_eq`, this subgroup is a lattice. Under translation by
+`q + Ωp` with real `p`, `q` the characteristic `(a, b)` becomes `(a + p, b + q)`, up to an
+exponential factor (`TauCeti.riemannThetaChar_add_ofReal_add_mulVec_ofReal`).
 
 In genus one (an index type with exactly one element, such as `Unit` or `Fin 1`) the Riemann
 theta function is `jacobiTheta₂ z τ = θ₃(πz|τ)`, and the four half-integer characteristics give
@@ -60,10 +63,13 @@ theta function is `jacobiTheta₂ z τ = θ₃(πz|τ)`, and the four half-integ
   `cΩ` for real `c > 0`.
 * `TauCeti.summable_norm_riemannThetaCharTerm`, `TauCeti.hasSum_riemannThetaChar`: absolute
   convergence when the quadratic form of `Im Ω` is positive.
+* `TauCeti.summable_riemannThetaCharTerm_iff`: the series converges only for these `Ω`.
 * `TauCeti.hasSumUniformlyOn_riemannThetaChar`: uniform convergence on the slabs `|Im zᵢ| ≤ S`.
 * `TauCeti.exists_summable_bound_riemannThetaCharTerm`: a summable majorant of the terms, uniform in
   `b`, `z` and `Ω`.
 * `TauCeti.riemannThetaChar_add_lattice`, `TauCeti.riemannTheta_add_lattice`: quasi-periodicity.
+* `TauCeti.riemannThetaChar_add_ofReal_add_mulVec_ofReal`: real translations change the
+  characteristic.
 * `TauCeti.riemannThetaChar_unique_eq`, `TauCeti.riemannTheta_unique_eq`,
   `TauCeti.riemannThetaChar_unique_zero_half_eq`, `TauCeti.riemannThetaChar_unique_half_zero_eq`,
   `TauCeti.riemannThetaChar_unique_half_half_eq`: genus one.
@@ -227,6 +233,93 @@ theorem hasSumUniformlyOn_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι
   exact .of_norm_le_summable (summable_majorant hc S a)
     fun n z hz ↦ norm_riemannThetaCharTerm_le_majorant hY hz n
 
+/-- The quadratic form of `Y` along a line. -/
+private theorem dotProduct_mulVec_smul_add (Y : Matrix ι ι ℝ) (x s : ι → ℝ) (t : ℝ) :
+    (t • x + s) ⬝ᵥ (Y *ᵥ (t • x + s)) =
+      t ^ 2 * (x ⬝ᵥ (Y *ᵥ x)) + t * (x ⬝ᵥ (Y *ᵥ s) + s ⬝ᵥ (Y *ᵥ x)) + s ⬝ᵥ (Y *ᵥ s) := by
+  simp only [mulVec_add, mulVec_smul, add_dotProduct, dotProduct_add, smul_dotProduct,
+    dotProduct_smul, smul_eq_mul]
+  ring
+
+/-- If the quadratic form of `Y` is not positive on nonzero vectors, then along the integer vectors
+`⌊k x⌋`, `k → ∞`, for some real `x ≠ 0`, the polynomial `w·Yw + 2 w·y` at `w = ⌊k x⌋ + a` is bounded
+above. -/
+private theorem exists_eventually_dotProduct_mulVec_add_le {Y : Matrix ι ι ℝ}
+    (hY : ¬∀ x : ι → ℝ, x ≠ 0 → 0 < x ⬝ᵥ (Y *ᵥ x)) (a y : ι → ℝ) :
+    ∃ x : ι → ℝ, x ≠ 0 ∧ ∃ C : ℝ, ∀ᶠ k : ℕ in atTop,
+      (fun i ↦ (⌊k * x i⌋ : ℝ) + a i) ⬝ᵥ (Y *ᵥ fun i ↦ (⌊k * x i⌋ : ℝ) + a i) +
+        2 * ((fun i ↦ (⌊k * x i⌋ : ℝ) + a i) ⬝ᵥ y) ≤ C := by
+  -- `⌊k x⌋ + a = k x + r` with `r` in a fixed compact box `B`
+  let B : Set (ι → ℝ) := Set.univ.pi fun i ↦ Icc (a i - 1) (a i)
+  have hB : IsCompact B := isCompact_univ_pi fun i ↦ isCompact_Icc
+  let r (x : ι → ℝ) (k : ℕ) : ι → ℝ := fun i ↦ a i - Int.fract (k * x i)
+  have hr (x : ι → ℝ) (k : ℕ) : r x k ∈ B := fun i _ ↦
+    ⟨by linarith [(Int.fract_lt_one (k * x i)).le], by linarith [Int.fract_nonneg (k * x i)]⟩
+  have hw (x : ι → ℝ) (k : ℕ) : (fun i ↦ (⌊k * x i⌋ : ℝ) + a i) = (k : ℝ) • x + r x k := by
+    funext i
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, r]
+    linarith [Int.floor_add_fract (k * x i)]
+  obtain ⟨C₀, hC₀⟩ := (hB.image (f := fun s ↦ s ⬝ᵥ (Y *ᵥ s) + 2 * (s ⬝ᵥ y)) (by fun_prop)).bddAbove
+  have h₀ (x k) : r x k ⬝ᵥ (Y *ᵥ r x k) + 2 * (r x k ⬝ᵥ y) ≤ C₀ :=
+    hC₀ (mem_image_of_mem _ (hr x k))
+  by_cases hneg : ∃ x : ι → ℝ, x ⬝ᵥ (Y *ᵥ x) < 0
+  · -- the quadratic term dominates
+    obtain ⟨x, hx⟩ := hneg
+    obtain ⟨C₁, hC₁⟩ := (hB.image
+      (f := fun s ↦ x ⬝ᵥ (Y *ᵥ s) + s ⬝ᵥ (Y *ᵥ x) + 2 * (x ⬝ᵥ y)) (by fun_prop)).bddAbove
+    refine ⟨x, fun h ↦ by simp [h] at hx, C₀, ?_⟩
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (C₁ / -(x ⬝ᵥ (Y *ᵥ x)))]
+      with k hk
+    rw [div_le_iff₀ (neg_pos.mpr hx)] at hk
+    have h₁ := hC₁ (mem_image_of_mem _ (hr x k))
+    have h₂ := mul_nonneg (Nat.cast_nonneg (α := ℝ) k) (sub_nonneg.mpr (h₁.trans hk))
+    rw [hw, dotProduct_mulVec_smul_add, add_dotProduct, smul_dotProduct, smul_eq_mul]
+    nlinarith [h₀ x k]
+  · -- the form is semidefinite, so a null vector `x` is orthogonal to all vectors
+    push Not at hneg hY
+    obtain ⟨x, hx, hx0⟩ : ∃ x : ι → ℝ, x ≠ 0 ∧ x ⬝ᵥ (Y *ᵥ x) = 0 :=
+      hY.imp fun x h ↦ ⟨h.1, h.2.antisymm (hneg x)⟩
+    have horth (s : ι → ℝ) : x ⬝ᵥ (Y *ᵥ s) + s ⬝ᵥ (Y *ᵥ x) = 0 := by
+      by_contra h
+      have := hneg ((-(s ⬝ᵥ (Y *ᵥ s) + 1) / (x ⬝ᵥ (Y *ᵥ s) + s ⬝ᵥ (Y *ᵥ x))) • x + s)
+      rw [dotProduct_mulVec_smul_add, hx0, div_mul_cancel₀ _ h] at this
+      linarith
+    wlog hxy : x ⬝ᵥ y ≤ 0 generalizing x
+    · refine this (-x) (neg_ne_zero.mpr hx) (by simpa [mulVec_neg] using hx0) (fun s ↦ ?_) ?_
+      · rw [mulVec_neg, neg_dotProduct, dotProduct_neg, ← neg_add, horth, neg_zero]
+      · rw [neg_dotProduct]
+        linarith
+    refine ⟨x, hx, C₀, .of_forall fun k ↦ ?_⟩
+    have h₂ := mul_nonneg (Nat.cast_nonneg (α := ℝ) k) (neg_nonneg.mpr hxy)
+    rw [hw, dotProduct_mulVec_smul_add, add_dotProduct, smul_dotProduct, smul_eq_mul, hx0, horth]
+    linarith [h₀ x k]
+
+/-- **Domain of convergence.** The theta series with real characteristic converges absolutely at
+`(z, Ω)` exactly when the quadratic form of `Im Ω` is positive on nonzero real vectors. -/
+theorem summable_riemannThetaCharTerm_iff {a b : ι → ℝ} {z : ι → ℂ} {Ω : Matrix ι ι ℂ} :
+    Summable (riemannThetaCharTerm a b z Ω) ↔
+      ∀ x : ι → ℝ, x ≠ 0 → 0 < x ⬝ᵥ (Ω.map Complex.im *ᵥ x) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (summable_norm_riemannThetaCharTerm a b z h).of_norm⟩
+  by_contra hY
+  obtain ⟨x, hx, C, hC⟩ := exists_eventually_dotProduct_mulVec_add_le hY a fun i ↦ (z i).im
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
+  have hn : Tendsto (fun (k : ℕ) j ↦ ⌊k * x j⌋) atTop cofinite := by
+    refine le_cofinite_iff_eventually_ne.mpr fun n ↦ eventually_map.mpr ?_
+    rcases lt_or_gt_of_ne hi with hi | hi
+    · filter_upwards [(tendsto_natCast_atTop_atTop.atTop_mul_const_of_neg hi).eventually_lt_atBot
+        (n i : ℝ)] with k hk h
+      exact ((Int.floor_le _).trans_lt hk).ne (congrArg Int.cast (congrFun h i))
+    · filter_upwards [(tendsto_natCast_atTop_atTop.atTop_mul_const hi).eventually_gt_atTop
+        (n i + 1 : ℝ)] with k hk h
+      have := Int.lt_floor_add_one (k * x i)
+      rw [show ⌊k * x i⌋ = n i from congrFun h i] at this
+      exact this.not_gt hk
+  have h0 := (h.tendsto_cofinite_zero.comp hn).norm
+  rw [norm_zero] at h0
+  obtain ⟨k, hk1, hk2⟩ := ((h0.eventually_lt_const (Real.exp_pos (-π * C))).and hC).exists
+  rw [Function.comp_apply, norm_riemannThetaCharTerm, Real.exp_lt_exp] at hk1
+  nlinarith [Real.pi_pos]
+
 /-! ### Quasi-periodicity -/
 
 /-- **Quasi-periodicity** of the theta function with characteristic: for `m, m′ ∈ ℤ^g` with
@@ -271,6 +364,38 @@ theorem riemannTheta_add_lattice (z : ι → ℂ) {Ω : Matrix ι ι ℂ} (m m' 
   rw [riemannTheta_def, riemannThetaChar_add_lattice 0 0 z m m' hshift, riemannTheta_def]
   congr 2
   simp only [Pi.zero_apply, ofReal_zero, ← Pi.zero_def, zero_dotProduct, add_zero]
+  ring
+
+/-- **Real translations change the characteristic.** For real vectors `p`, `q` with `Ωᵀp = Ωp` (for
+instance `p = 0`, or any `p` when `Ω` is symmetric),
+`θ[a, b](z + q + Ωp|Ω) = e^{−πi p·Ωp − 2πi p·(z + b + q)} θ[a + p, b + q](z|Ω)`. -/
+theorem riemannThetaChar_add_ofReal_add_mulVec_ofReal (a b p q : ι → ℝ) (z : ι → ℂ)
+    {Ω : Matrix ι ι ℂ} (hp : (Ωᵀ *ᵥ fun i ↦ (p i : ℂ)) = Ω *ᵥ fun i ↦ (p i : ℂ)) :
+    riemannThetaChar a b (z + (fun i ↦ (q i : ℂ)) + Ω *ᵥ fun i ↦ (p i : ℂ)) Ω =
+      cexp (-(π * I * ((fun i ↦ (p i : ℂ)) ⬝ᵥ (Ω *ᵥ fun i ↦ (p i : ℂ)))) -
+          2 * π * I * ((fun i ↦ (p i : ℂ)) ⬝ᵥ fun i ↦ z i + b i + q i)) *
+        riemannThetaChar (a + p) (b + q) z Ω := by
+  rw [riemannThetaChar_def, riemannThetaChar_def, ← tsum_mul_left]
+  refine tsum_congr fun n ↦ ?_
+  set v : ι → ℂ := fun i ↦ (p i : ℂ)
+  set w : ι → ℂ := fun i ↦ (n i : ℂ) + a i
+  set y : ι → ℂ := fun i ↦ z i + b i + q i
+  have hw : (fun i ↦ (n i : ℂ) + (a + p) i) = w + v := by
+    funext i
+    simp [w, v, add_assoc]
+  have hy : (fun i ↦ z i + (b + q) i) = y := by
+    funext i
+    simp [y, add_assoc]
+  have hy' : (fun i ↦ (z + (fun i ↦ (q i : ℂ)) + Ω *ᵥ v) i + b i) = y + Ω *ᵥ v := by
+    funext i
+    simp only [Pi.add_apply, y]
+    ring
+  have hcomm : v ⬝ᵥ (Ω *ᵥ w) = w ⬝ᵥ (Ω *ᵥ v) := by
+    rw [← hp, dotProduct_transpose_mulVec]
+  rw [riemannThetaCharTerm_def, riemannThetaCharTerm_def, hw, hy, hy', ← exp_add]
+  simp only [dotProduct_add, add_dotProduct, mulVec_add]
+  rw [hcomm]
+  congr 1
   ring
 
 /-! ### Genus one
