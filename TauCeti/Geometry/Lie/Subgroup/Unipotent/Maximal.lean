@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.LinearTangent.Basic
-public import Mathlib.Order.Minimal
+public import TauCeti.Geometry.Lie.Subgroup.Maximal
 import TauCeti.Topology.Connected.Basic
 
 /-!
@@ -54,15 +53,9 @@ theorem exists_maximalUnipotent {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
     (hρ : IsClosedEmbedding ρ) (hUL : U ≤ L)
     (hU : IsClosed (U : Set G)) (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1)) :
     ∃ V : Subgroup G, U ≤ V ∧ V.MaximalUnipotent ρ L := by
-  let S := {W : Subgroup G | U ≤ W ∧ W.IsClosedConnectedUnipotent ρ L}
-  have hu : U ∈ S := ⟨le_rfl, hUL, hU, inferInstance, hn⟩
-  obtain ⟨V, ⟨huv, hv⟩, hmax⟩ := exists_maximalFor_of_wellFoundedGT
-    (· ∈ S) (linearTangent ρ) ⟨U, hu⟩
-  refine ⟨V, huv, hv, ?_⟩
-  intro W hw hvw
-  have he := hmax (j := W) ⟨huv.trans hvw, hw⟩ (linearTangent_mono ρ hvw)
-  have := hw.connected
-  exact hρ.le_of_linearTangent_le hw.closed he
+  exact hρ.exists_le_maximal_of_isClosed_connected
+    (fun W ↦ W.IsClosedConnectedUnipotent ρ L) (H := U) ⟨hUL, hU, inferInstance, hn⟩
+    fun _ hw ↦ ⟨hw.closed, hw.connected⟩
 
 /-- A continuous closed homomorphism sends a closed connected unipotent subgroup
 of `L` to one of `L.map ρ`. -/
