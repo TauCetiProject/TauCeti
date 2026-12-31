@@ -88,9 +88,10 @@ variable {b} (W : SmoothRep.{max b v v' w} A (leviSubgroup b F)) (c : B)
 `g ↦ c ⊗ f(g)`. -/
 theorem normalizedParabolicIndGLExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val (g : GL m F) :
     (((normalizedParabolicIndGLExtendScalarsIso.{u, b, v, v', w} B b r).hom.app W).hom.hom
-      (c ⊗ₜ[A] f)).val.val g = c ⊗ₜ[A] f.val.val g :=
+      (c ⊗ₜ[A] f)).val.val g = c ⊗ₜ[A] f.val.val g := by
   have := (t2Space_and_exists_section (F := F) b).1
-  normalizedParabolicIndExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val.{u, b, max v v',
+  unfold normalizedParabolicIndGLExtendScalarsIso
+  exact normalizedParabolicIndExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val.{u, b, max v v',
     max v v', w} B _ (continuousLeviProjection b F) _ _ _ r W c f g
 
 /-- The inverse of the comparison for normalized parabolic induction to `GL m F` sends the function
@@ -100,9 +101,10 @@ theorem normalizedParabolicIndGLExtendScalarsIso_inv_app_hom_hom_apply_eq
       (Units.map (algebraMap A B : A →* B) r)).obj ((extendScalars.{max v v' w} B).obj W)).obj)
     (hF : ∀ g, F'.val.val g = c ⊗ₜ[A] f.val.val g) :
     ((normalizedParabolicIndGLExtendScalarsIso.{u, b, v, v', w} B b r).inv.app W).hom.hom F' =
-      c ⊗ₜ[A] f :=
+      c ⊗ₜ[A] f := by
   have := (t2Space_and_exists_section (F := F) b).1
-  normalizedParabolicIndExtendScalarsIso_inv_app_hom_hom_apply_eq.{u, b, max v v', max v v', w} B _
-    (continuousLeviProjection b F) _ _ _ r W c f F' hF
+  unfold normalizedParabolicIndGLExtendScalarsIso
+  exact normalizedParabolicIndExtendScalarsIso_inv_app_hom_hom_apply_eq.{u, b, max v v', max v v', w} B
+    _ (continuousLeviProjection b F) _ _ _ r W c f F' hF
 
 end TauCeti.SmoothRep

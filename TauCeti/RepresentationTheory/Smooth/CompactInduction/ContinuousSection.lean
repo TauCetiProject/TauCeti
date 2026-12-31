@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 import TauCeti.RepresentationTheory.Basic
 import TauCeti.Topology.Algebra.Group.Quotient.Section
+import TauCeti.Topology.LocallyConstant.Product
 
 /-!
 # Compact induction as compactly supported functions on the coset space
@@ -34,7 +35,7 @@ reduces statements about the module underlying `c-Ind_H^G σ` to statements abou
 
 public section
 
-open Function Set Topology
+open Function Set
 open TauCeti LocallyConstant QuotientGroup
 
 namespace Representation
@@ -47,18 +48,11 @@ private theorem isLocallyConstant_sectionOffset_apply (σ : Representation A H V
     {s : G ⧸ H → G} (hs : Continuous s) (hsec : ∀ q, (s q : G ⧸ H) = q)
     (F : compactlySupported A (G ⧸ H) V) :
     IsLocallyConstant fun g : G ↦ σ (sectionOffset s hsec g⁻¹)⁻¹ (F.val (g⁻¹ : G)) := by
-  rw [IsLocallyConstant.iff_eventually_eq]
-  intro g
-  have h₁ : Continuous fun g : G ↦ (sectionOffset s hsec g⁻¹)⁻¹ :=
-    ((continuous_sectionOffset hsec hs.inv).comp continuous_inv).inv
-  have h₂ : ∀ᶠ g' : G in 𝓝 g, F.val (g'⁻¹ : G) = F.val (g⁻¹ : G) :=
-    (F.val.isLocallyConstant.comp_continuous
-      (QuotientGroup.continuous_mk.comp continuous_inv)).eventually_eq g
-  have h₃ : ∀ᶠ g' : G in 𝓝 g, σ (sectionOffset s hsec g'⁻¹)⁻¹ (F.val (g⁻¹ : G)) =
-      σ (sectionOffset s hsec g⁻¹)⁻¹ (F.val (g⁻¹ : G)) :=
-    ((σ.isLocallyConstant_orbit _).comp_continuous h₁).eventually_eq g
-  filter_upwards [h₂, h₃] with g' h h'
-  rw [h, h']
+  have h : Continuous fun g : G ↦ (((g⁻¹ : G) : G ⧸ H), (sectionOffset s hsec g⁻¹)⁻¹) :=
+    (QuotientGroup.continuous_mk.comp continuous_inv).prodMk
+      ((continuous_sectionOffset hsec hs.inv).comp continuous_inv).inv
+  simpa [Function.comp_def] using
+    (F.val.map σ.orbitLocallyConstant).uncurry.isLocallyConstant.comp_continuous h
 
 /-- The function `q ↦ f (s(q)⁻¹)` on `G ⧸ H` attached to a vector `f` of `c-Ind_H^G σ`. -/
 private noncomputable def restrictSection (σ : Representation A H V) {s : G ⧸ H → G}

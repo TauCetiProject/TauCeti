@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
-public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.RepresentationTheory.Smooth.CoefficientChange
 import TauCeti.CategoryTheory.ConcreteCategory.Basic
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.ContinuousSection
@@ -164,6 +163,22 @@ variable {A : Type u} [CommRing A] (B : Type b) [CommRing B] [Algebra A B] {G : 
   [TopologicalSpace G] [IsTopologicalGroup G] {H : Subgroup G} [T2Space (G ⧸ H)]
   (hs : ∃ s : G ⧸ H → G, Continuous s ∧ ∀ q, (s q : G ⧸ H) = q)
 
+/-- The component of `cIndFunctorExtendScalarsIso` at `X`, given by
+`Representation.compactInductionBaseChange`. -/
+private noncomputable def cIndFunctorExtendScalarsAppIso (X : SmoothRep.{max b v w} A H) :
+    (extendScalars.{max v w} B).obj ((cIndFunctor.{u, v, max b w} A H).obj X) ≅
+      (cIndFunctor.{b, v, max b w} B H).obj ((extendScalars.{max v w} B).obj X) :=
+  mkIso (.ofBijective (X.obj.ρ.compactInductionBaseChange B).toLinearMap
+      (hs.elim fun _ h ↦ X.obj.ρ.compactInductionBaseChange_bijective_of_section B h.1 h.2))
+    fun g ↦ (X.obj.ρ.compactInductionBaseChange B).isIntertwining' g
+
+private theorem cIndFunctorExtendScalarsAppIso_hom_hom_hom_apply (X : SmoothRep.{max b v w} A H)
+    (x : B ⊗[A] X.obj.ρ.compactInduction.toSubmodule) :
+    (cIndFunctorExtendScalarsAppIso.{u, b, v, w} B hs X).hom.hom.hom x =
+      X.obj.ρ.compactInductionBaseChange B x := by
+  rw [cIndFunctorExtendScalarsAppIso]
+  exact (mkIso_hom_hom_hom_apply ..).trans (LinearEquiv.ofBijective_apply ..)
+
 /-- **Compact induction commutes with scalar extension** if `G → G ⧸ H` has a continuous section and
 `G ⧸ H` is Hausdorff: the isomorphisms `B ⊗_A c-Ind_H^G(σ) ≅ c-Ind_H^G(B ⊗_A σ)`, natural in the
 smooth representation `σ` of `H`. The algebra `B` need not be flat over `A`. For a closed subgroup
@@ -172,25 +187,18 @@ gives the section. -/
 noncomputable def cIndFunctorExtendScalarsIso :
     cIndFunctor.{u, v, max b w} A H ⋙ extendScalars.{max v w} B ≅
       extendScalars.{max v w} B ⋙ cIndFunctor.{b, v, max b w} B H :=
-  NatIso.ofComponents (fun X ↦ mkIso
-      (.ofBijective (X.obj.ρ.compactInductionBaseChange B).toLinearMap
-        (hs.elim fun _ h ↦ X.obj.ρ.compactInductionBaseChange_bijective_of_section B h.1 h.2))
-      fun g ↦ (X.obj.ρ.compactInductionBaseChange B).isIntertwining' g)
+  NatIso.ofComponents (cIndFunctorExtendScalarsAppIso.{u, b, v, w} B hs)
     fun {X Y} f ↦ extendScalars_hom_ext B fun b k ↦ by
       refine cIndFunctor_obj_ext.{b, v, max b w} fun g ↦ ?_
       -- Both composites send `b ⊗ k` to `g ↦ b ⊗ f (k g)`.
-      have h₁ := X.obj.ρ.compactInductionBaseChange_tmul_apply B b k g
-      have h₂ := Y.obj.ρ.compactInductionBaseChange_tmul_apply B b
-        (((cIndFunctor.{u, v, max b w} A H).map f).hom.hom k) g
-      have h₃ := cIndFunctor_map_hom_hom_apply_val_val.{b, v, max b w}
-        ((extendScalars.{max v w} B).map f) (X.obj.ρ.compactInductionBaseChange B (b ⊗ₜ k)) g
-      have h₄ := cIndFunctor_map_hom_hom_apply_val_val.{u, v, max b w} f k g
-      have h₅ := IntertwiningMap.baseChange_tmul f.hom.hom B b (k.val.val g)
-      have h₆ := IntertwiningMap.baseChange_tmul
-        ((cIndFunctor.{u, v, max b w} A H).map f).hom.hom B b k
-      exact (congrArg (fun x ↦ (Y.obj.ρ.compactInductionBaseChange B x).val.val g) h₆).trans <|
-        (h₂.trans (congrArg (b ⊗ₜ ·) h₄)).trans
-          (h₃.trans ((congrArg (f.hom.hom.baseChange B) h₁).trans h₅)).symm
+      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+        Rep.hom_comp, Rep.hom_comp, IntertwiningMap.comp_apply, IntertwiningMap.comp_apply,
+        Functor.comp_map, Functor.comp_map, cIndFunctor_map_hom_hom_apply_val_val,
+        extendScalars_map_hom, extendScalars_map_hom, Rep.extendScalars_map_hom_tmul,
+        cIndFunctorExtendScalarsAppIso_hom_hom_hom_apply,
+        cIndFunctorExtendScalarsAppIso_hom_hom_hom_apply, compactInductionBaseChange_tmul_apply,
+        compactInductionBaseChange_tmul_apply, Rep.extendScalars_map_hom_tmul,
+        cIndFunctor_map_hom_hom_apply_val_val]
 
 variable (X : SmoothRep.{max b v w} A H)
 
@@ -203,8 +211,7 @@ theorem cIndFunctorExtendScalarsIso_hom_app_hom_hom :
     ((cIndFunctorExtendScalarsIso.{u, b, v, w} B hs).hom.app X).hom.hom =
       X.obj.ρ.compactInductionBaseChange B := by
   simp only [cIndFunctorExtendScalarsIso, NatIso.ofComponents_hom_app]
-  exact DFunLike.ext _ _ fun x ↦
-    (mkIso_hom_hom_hom_apply _ _ x).trans (LinearEquiv.ofBijective_apply _ x)
+  exact DFunLike.ext _ _ (cIndFunctorExtendScalarsAppIso_hom_hom_hom_apply.{u, b, v, w} B hs X)
 
 /-- The comparison sends `b ⊗ f` to `g ↦ b ⊗ f(g)`. -/
 theorem cIndFunctorExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val (b : B)

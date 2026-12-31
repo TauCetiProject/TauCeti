@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.CoefficientChange
 public import TauCeti.RepresentationTheory.Smooth.Twist
 
+import TauCeti.CategoryTheory.ConcreteCategory.Basic
 import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
 
 /-!
@@ -36,6 +37,23 @@ universe u v w
 variable {A : Type u} [CommRing A] (B : Type v) [CommRing B] [Algebra A B] {G : Type*} [Group G]
   [TopologicalSpace G] [SeparatelyContinuousMul G]
 
+/-- The component of `twistExtendScalarsIso` at `V`: the identity of the module `B ⊗_A V`. -/
+private noncomputable def twistExtendScalarsAppIso {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ)
+    {ψ : G →* Bˣ} (hψ : IsSmoothCharacter ψ) (h : ∀ g, (ψ g : B) = algebraMap A B (χ g))
+    (V : SmoothRep.{max v w} A G) :
+    (extendScalars.{w} B).obj ((twist χ hχ).obj V) ≅ (twist ψ hψ).obj ((extendScalars B).obj V) :=
+  mkIso (LinearEquiv.refl B (B ⊗[A] V.obj)) fun g ↦ by
+    obtain rfl : (Units.map (algebraMap A B : A →* B)).comp χ = ψ :=
+      MonoidHom.ext fun g ↦ Units.ext (h g).symm
+    exact LinearMap.ext fun x ↦ congr($(baseChange_charTwist B χ V.obj.ρ) g x)
+
+private theorem twistExtendScalarsAppIso_hom_hom_hom_apply {χ : G →* Aˣ}
+    (hχ : IsSmoothCharacter χ) {ψ : G →* Bˣ} (hψ : IsSmoothCharacter ψ)
+    (h : ∀ g, (ψ g : B) = algebraMap A B (χ g)) (V : SmoothRep.{max v w} A G)
+    (x : B ⊗[A] V.obj) : (twistExtendScalarsAppIso B hχ hψ h V).hom.hom.hom x = x := by
+  rw [twistExtendScalarsAppIso]
+  exact (mkIso_hom_hom_hom_apply ..).trans (LinearEquiv.refl_apply x)
+
 /-- **Twists commute with scalar extension**: `B ⊗_A (V ⊗ χ) ≅ (B ⊗_A V) ⊗ ψ` for a smooth character
 `χ` of `G` with values in `A` and its composite `ψ` with `Aˣ → Bˣ`, by the identity of `B ⊗_A V`.
 The character `ψ` is given separately, with a proof that its values are the images of those
@@ -43,19 +61,15 @@ of `χ`. -/
 noncomputable def twistExtendScalarsIso {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) {ψ : G →* Bˣ}
     (hψ : IsSmoothCharacter ψ) (h : ∀ g, (ψ g : B) = algebraMap A B (χ g)) :
     twist.{max v w} χ hχ ⋙ extendScalars.{w} B ≅ extendScalars.{w} B ⋙ twist ψ hψ :=
-  have h' : (Units.map (algebraMap A B : A →* B)).comp χ = ψ :=
-    MonoidHom.ext fun g ↦ Units.ext (h g).symm
-  NatIso.ofComponents
-    (fun V ↦ mkIso (LinearEquiv.refl B (B ⊗[A] V.obj)) fun g ↦ by
-      subst h'
-      exact LinearMap.ext fun x ↦ congr($(baseChange_charTwist B χ V.obj.ρ) g x))
+  NatIso.ofComponents (twistExtendScalarsAppIso B hχ hψ h)
     fun {V W} f ↦ extendScalars_hom_ext B fun b v ↦ by
       -- Both composites send `b ⊗ v` to `b ⊗ f v`.
-      have h₁ := IntertwiningMap.baseChange_tmul ((twist χ hχ).map f).hom.hom B b v
-      have h₂ := twist_map_hom_hom_apply χ hχ f v
-      have h₃ := twist_map_hom_hom_apply ψ hψ ((extendScalars B).map f) (b ⊗ₜ v)
-      have h₄ := IntertwiningMap.baseChange_tmul f.hom.hom B b v
-      exact (h₁.trans (congrArg (b ⊗ₜ[A] ·) h₂)).trans (h₃.trans h₄).symm
+      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+        Rep.hom_comp, Rep.hom_comp, IntertwiningMap.comp_apply, IntertwiningMap.comp_apply,
+        twistExtendScalarsAppIso_hom_hom_hom_apply, twistExtendScalarsAppIso_hom_hom_hom_apply,
+        Functor.comp_map, Functor.comp_map, twist_map_hom_hom_apply, extendScalars_map_hom,
+        extendScalars_map_hom, Rep.extendScalars_map_hom_tmul, Rep.extendScalars_map_hom_tmul,
+        twist_map_hom_hom_apply]
 
 variable {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) {ψ : G →* Bˣ} (hψ : IsSmoothCharacter ψ)
   (h : ∀ g, (ψ g : B) = algebraMap A B (χ g)) (V : SmoothRep.{max v w} A G) (x : B ⊗[A] V.obj)
@@ -64,12 +78,12 @@ variable {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) {ψ : G →* Bˣ} (hψ :
 theorem twistExtendScalarsIso_hom_app_hom_hom_apply :
     ((twistExtendScalarsIso B hχ hψ h).hom.app V).hom.hom x = x := by
   simp only [twistExtendScalarsIso, NatIso.ofComponents_hom_app]
-  exact mkIso_hom_hom_hom_apply _ _ _
+  exact twistExtendScalarsAppIso_hom_hom_hom_apply B hχ hψ h V x
 
 /-- The inverse of `twistExtendScalarsIso` is the identity on the underlying module. -/
 theorem twistExtendScalarsIso_inv_app_hom_hom_apply :
     ((twistExtendScalarsIso B hχ hψ h).inv.app V).hom.hom x = x := by
-  simp only [twistExtendScalarsIso, NatIso.ofComponents_inv_app]
-  exact mkIso_inv_hom_hom_apply _ _ _
+  exact ((ι B G).map_inv_apply_eq_iff ((twistExtendScalarsIso B hχ hψ h).app V)).2
+    (twistExtendScalarsIso_hom_app_hom_hom_apply B hχ hψ h V x)
 
 end TauCeti.SmoothRep

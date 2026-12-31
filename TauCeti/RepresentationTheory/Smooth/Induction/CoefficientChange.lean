@@ -76,19 +76,14 @@ variable (X : SmoothRep.{max b v w} A H) (b : B)
 theorem indFunctorExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val (g : G) :
     (((indFunctorExtendScalarsIso.{u, b, v, w} B hs).hom.app X).hom.hom (b ⊗ₜ[A] f)).val.val g =
       b ⊗ₜ[A] f.val.val g := by
-  let i := (cIndFunctorIsoIndFunctor.{max b w, u, v} (A := A) (H := H)).inv.app X
-  let f' := i.hom.hom f
-  let e := cIndFunctorExtendScalarsIso.{u, b, v, w} (A := A) B hs
-  -- The first factor sends `b ⊗ f` to `b ⊗ f'`, and `f'` and `f` are the same function.
-  have h₁ := i.hom.hom.baseChange_tmul B b f
-  have h₂ := cIndFunctorIsoIndFunctor_hom_app_apply.{max b w, b, v}
-    ((extendScalars.{max v w} B).obj X) ((e.hom.app X).hom.hom (b ⊗ₜ[A] f')) g
-  have h₃ := cIndFunctorExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val.{u, b, v, w} B hs X b f'
-    g
-  have h₄ := cIndFunctorIsoIndFunctor_inv_app_apply.{max b w, u, v} X f g
-  exact (congrArg (fun x ↦ ((cIndFunctorIsoIndFunctor.{max b w, b, v}.hom.app _).hom.hom
-    ((e.hom.app X).hom.hom x)).val.val g) h₁).trans
-      (h₂.trans (h₃.trans (congrArg (b ⊗ₜ[A] ·) h₄)))
+  rw [indFunctorExtendScalarsIso, Iso.trans_hom, Iso.trans_hom, NatTrans.comp_app,
+    NatTrans.comp_app, Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Iso.symm_hom,
+    ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+    Rep.hom_comp, Rep.hom_comp, IntertwiningMap.comp_apply, IntertwiningMap.comp_apply,
+    cIndFunctorIsoIndFunctor_hom_app_apply, extendScalars_map_hom, Rep.extendScalars_map_hom_tmul,
+    cIndFunctorExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val,
+    cIndFunctorIsoIndFunctor_inv_app_apply]
 
 /-- The inverse of the comparison for smooth induction sends the function `g ↦ b ⊗ f(g)` to
 `b ⊗ f`. -/
@@ -127,13 +122,16 @@ variable (W : SmoothRep.{max b v w} A M) (b : B)
 /-- The comparison for unnormalised parabolic induction sends `b ⊗ f` to `g ↦ b ⊗ f(g)`. -/
 theorem parabolicIndExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val (g : G) :
     (((parabolicIndExtendScalarsIso.{u, b, v, v', w} B hs φ).hom.app W).hom.hom
-      (b ⊗ₜ[A] f)).val.val g = b ⊗ₜ[A] f.val.val g :=
-  -- The second factor is induced by an identity of modules.
-  ((indFunctor_map_hom_hom_apply_val_val.{b, v, max b w}
-    ((resFunctorExtendScalarsIso.{max v w} B φ).hom.app W) _ g).trans
-      (resFunctorExtendScalarsIso_hom_app_hom_hom_apply B φ W _)).trans
-        (indFunctorExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val.{u, b, v, w} B hs
-          ((resFunctor A φ).obj W) b f g)
+      (b ⊗ₜ[A] f)).val.val g = b ⊗ₜ[A] f.val.val g := by
+  rw [parabolicIndExtendScalarsIso, Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
+    Functor.whiskerRight_app, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
+    ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
+    indFunctor_map_hom_hom_apply_val_val]
+  -- The second factor is induced by an identity of modules. It is composed as an equation, since
+  -- `rw` does not see that inflation along `φ` keeps the module.
+  exact (resFunctorExtendScalarsIso_hom_app_hom_hom_apply.{max v w} B φ W _).trans
+    (indFunctorExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val.{u, b, v, w} B hs
+      ((resFunctor A φ).obj W) b f g)
 
 /-- The inverse of the comparison for unnormalised parabolic induction sends the function
 `g ↦ b ⊗ f(g)` to `b ⊗ f`. -/

@@ -93,19 +93,20 @@ variable (W : SmoothRep.{max b v w} A M) (b : B)
 theorem twistedParabolicIndExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val (g : G) :
     (((twistedParabolicIndExtendScalarsIso.{u, b, v, v', w} B hs φ hδ hε h).hom.app W).hom.hom
       (b ⊗ₜ[A] f)).val.val g = b ⊗ₜ[A] f.val.val g := by
-  let X := (resFunctor A φ).obj W
-  let F := ((indFunctorExtendScalarsIso.{u, b, v, w} (A := A) B hs).hom.app
-    ((twist δ hδ).obj X)).hom.hom (b ⊗ₜ[A] f)
-  let k := (Functor.isoWhiskerLeft (resFunctor A φ)
-    (twistExtendScalarsIso.{u, b, max v w} B hδ hε h) ≪≫
-      Functor.isoWhiskerRight (resFunctorExtendScalarsIso.{max v w} B φ) (twist ε hε)).hom.app W
-  -- The second factor is induced by `k`, which is the identity of the module `B ⊗_A W`.
-  have hk (x : B ⊗[A] W.obj) : k.hom.hom x = x :=
-    (twist_map_hom_hom_apply ε hε ((resFunctorExtendScalarsIso.{max v w} B φ).hom.app W)
-      _).trans ((resFunctorExtendScalarsIso_hom_app_hom_hom_apply.{max v w} B φ W _).trans
-        (twistExtendScalarsIso_hom_app_hom_hom_apply.{u, b, max v w} B hδ hε h X x))
-  exact ((indFunctor_map_hom_hom_apply_val_val.{b, v, max b w} k F g).trans (hk _)).trans
-    (indFunctorExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val.{u, b, v, w} B hs _ b f g)
+  rw [twistedParabolicIndExtendScalarsIso, Iso.trans_hom, NatTrans.comp_app,
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerLeft_app, Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
+    Functor.whiskerRight_app, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
+    ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
+    indFunctor_map_hom_hom_apply_val_val, ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp,
+    IntertwiningMap.comp_apply, twist_map_hom_hom_apply]
+  -- The second factor is induced by two identities of modules. They are composed as equations,
+  -- since `rw` does not see that inflation along `φ` keeps the module.
+  exact (resFunctorExtendScalarsIso_hom_app_hom_hom_apply.{max v w} B φ W _).trans <|
+    (twistExtendScalarsIso_hom_app_hom_hom_apply.{u, b, max v w} B hδ hε h
+      ((resFunctor A φ).obj W) _).trans
+        (indFunctorExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val.{u, b, v, w} B hs
+          ((twist δ hδ).obj ((resFunctor A φ).obj W)) b f g)
 
 /-- The inverse of the comparison for twisted parabolic induction sends the function
 `g ↦ b ⊗ f(g)` to `b ⊗ f`. -/
@@ -147,8 +148,9 @@ variable (W : SmoothRep.{max b v w} A M) (b : B)
 /-- The comparison for normalized parabolic induction sends `b ⊗ f` to `g ↦ b ⊗ f(g)`. -/
 theorem normalizedParabolicIndExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val (g : G) :
     (((normalizedParabolicIndExtendScalarsIso.{u, b, v, v', w} B hs φ hN hq h r).hom.app W).hom.hom
-      (b ⊗ₜ[A] f)).val.val g = b ⊗ₜ[A] f.val.val g :=
-  twistedParabolicIndExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val B hs φ _ _ _ W b f g
+      (b ⊗ₜ[A] f)).val.val g = b ⊗ₜ[A] f.val.val g := by
+  unfold normalizedParabolicIndExtendScalarsIso
+  exact twistedParabolicIndExtendScalarsIso_hom_app_hom_hom_apply_tmul_val_val B hs φ _ _ _ W b f g
 
 /-- The inverse of the comparison for normalized parabolic induction sends the function
 `g ↦ b ⊗ f(g)` to `b ⊗ f`. -/
@@ -157,8 +159,9 @@ theorem normalizedParabolicIndExtendScalarsIso_inv_app_hom_hom_apply_eq
       (Units.map (algebraMap A B : A →* B) r)).obj ((extendScalars.{max v w} B).obj W)).obj)
     (hF : ∀ g, F.val.val g = b ⊗ₜ[A] f.val.val g) :
     ((normalizedParabolicIndExtendScalarsIso.{u, b, v, v', w} B hs φ hN hq h r).inv.app W).hom.hom
-      F = b ⊗ₜ[A] f :=
-  twistedParabolicIndExtendScalarsIso_inv_app_hom_hom_apply_eq B hs φ _ _ _ W b f F hF
+      F = b ⊗ₜ[A] f := by
+  unfold normalizedParabolicIndExtendScalarsIso
+  exact twistedParabolicIndExtendScalarsIso_inv_app_hom_hom_apply_eq B hs φ _ _ _ W b f F hF
 
 end Normalized
 
