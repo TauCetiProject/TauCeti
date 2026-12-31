@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Schur
+public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Twist
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.RepresentationTheory.ScalarAction
@@ -48,6 +49,8 @@ the central character of the functions in the sense of `TauCeti.HasCentralCharac
   other character.
 * `TauCeti.GKModule.CommutingAction.centralCharacter_eq_of_exists_ne_zero`: modules with a nonzero
   intertwiner between them have the same central character.
+* `TauCeti.GKModule.CommutingAction.centralCharacter_twist`: twisting multiplies the central
+  character by the character of `Z`.
 * `TauCeti.GKModule.CommutingAction.isSmoothCharacter_centralCharacter`: the central character of a
   smooth action is smooth.
 * `TauCeti.GKModule.CommutingAction.IsSubquotientOf.centralCharacter_eq`: if `Z` acts on the ambient
@@ -139,6 +142,17 @@ theorem centralCharacter_comp {Z' : Type*} [Group Z'] (ψ : Z' →* Z) :
       (A.centralCharacter hA hadm hG C hC).comp ψ :=
   ((eq_centralCharacter_iff hA hadm hG _).2 fun z v ↦ by
     simpa using apply_eq_centralCharacter_smul hA hadm hG hC (ψ z) v).symm
+
+/-- **The central character of a twist.** Twist the actions of `𝔤`, `K` and `G` by characters, and
+the action of `Z` by `η`. This multiplies the central character by `η`. If `Z` is a group mapping to
+the centre of `G`, then `η` is the restriction to `Z` of the character of `G`, by
+`TauCeti.GKModule.CommutingAction.twist_comp`. -/
+theorem centralCharacter_twist {χ : PairCharacter Ad} {ω : G →* kˣ} {η : Z →* kˣ}
+    (hA' : (A.twist χ ω).IsIrreducible) (hadm' : (A.twist χ ω).IsAdmissible) :
+    (A.twist χ ω).centralCharacter hA' hadm' hG (C.twist χ η) (commute_twist hC) =
+      η * A.centralCharacter hA hadm hG C hC :=
+  ((eq_centralCharacter_iff hA' hadm' hG _).2 fun z v ↦ LieCharacterTwist.ofTwist_injective <| by
+    simp [apply_eq_centralCharacter_smul hA hadm hG hC, Units.smul_def, mul_smul]).symm
 
 /-- **The central character of a smooth action is smooth.** -/
 theorem isSmoothCharacter_centralCharacter [TopologicalSpace Z] [C.ρ.IsSmooth] :

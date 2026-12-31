@@ -93,6 +93,20 @@ theorem twistρEquivCharTwist_symm_apply (v : V) :
     (A.twistρEquivCharTwist χ ω).symm v = toTwist χ.toLieCharacter v :=
   (transportEquiv_apply _ _ v).trans (linearEquiv_symm_apply v)
 
+/-- Restricting the twist along a homomorphism is twisting the restriction. -/
+theorem twist_comp {H : Type*} [Monoid H] (φ : H →* G) :
+    (A.twist χ ω).comp φ = (A.comp φ).twist χ (ω.comp φ) :=
+  ext (MonoidHom.ext fun h ↦ LinearMap.ext fun v ↦ ofTwist_injective (by simp))
+
+variable {A} in
+/-- Actions that commute still commute after a twist. -/
+theorem commute_twist {H : Type*} [Monoid H] {C : CommutingAction M H}
+    (hC : ∀ h g, Commute (C.ρ h) (A.ρ g)) {χ : PairCharacter Ad} {ω : G →* kˣ} {η : H →* kˣ}
+    (h : H) (g : G) : Commute ((C.twist χ η).ρ h) ((A.twist χ ω).ρ g) :=
+  LinearMap.ext fun v ↦ ofTwist_injective <| by
+    simpa [smul_comm (η h : k)] using congrArg (fun w ↦ (ω g : k) • (η h : k) • w)
+      (LinearMap.congr_fun (hC h g).eq (ofTwist v))
+
 variable {A} in
 /-- A submodule of the twist is stable exactly when it is stable for the untwisted action. -/
 @[simp]
