@@ -104,8 +104,8 @@ theorem periodicInterval_eq_image_range (x : ZMod L) :
 @[simp]
 theorem card_periodicInterval (x : ZMod L) :
     (periodicInterval L r x).card = min r L := by
-  rw [← periodicInterval_min_right, periodicInterval_def]
-  exact ZMod.card_filter_val_sub_lt x (min_le_right r L)
+  rw [periodicInterval_def]
+  exact ZMod.card_filter_val_sub_lt x r
 
 /-- Exactly `min r L` interval corners `x` have a given point `y` inside `periodicInterval L r x`.
 -/
@@ -120,17 +120,9 @@ theorem natAbs_valMinAbs_sub_le_of_mem_periodicInterval {x y₁ y₂ : ZMod L}
     (y₁ - y₂).valMinAbs.natAbs ≤ r - 1 := by
   have hv₁ : (y₁ - x).val < r := mem_periodicInterval.1 h₁
   have hv₂ : (y₂ - x).val < r := mem_periodicInterval.1 h₂
-  rw [ZMod.valMinAbs_natAbs_eq_min]
-  by_cases hle : (y₂ - x).val ≤ (y₁ - x).val
-  · have hsub : (y₁ - y₂).val = (y₁ - x).val - (y₂ - x).val := by
-      simpa only [sub_sub_sub_cancel_right] using ZMod.val_sub hle
-    exact (min_le_left _ _).trans (by omega)
-  · have hlt : (y₁ - x).val < (y₂ - x).val := lt_of_not_ge hle
-    have hsub : (y₂ - y₁).val = (y₂ - x).val - (y₁ - x).val := by
-      simpa only [sub_sub_sub_cancel_right] using ZMod.val_sub hlt.le
-    rw [← ZMod.valMinAbs_natAbs_eq_min, ZMod.natAbs_valMinAbs_sub_comm,
-      ZMod.valMinAbs_natAbs_eq_min]
-    exact (min_le_left _ _).trans (by omega)
+  have hlt₂ : (y₂ - x).val < L := ZMod.val_lt _
+  rw [← sub_sub_sub_cancel_right y₁ y₂ x, ZMod.valMinAbs_natAbs_eq_min, ZMod.val_sub_eq_ite]
+  split_ifs <;> omega
 
 /-- The cyclic `j`-neighbourhood of a nonempty periodic interval of length parameter `r` is the
 periodic interval of length parameter `min (r + 2 * j) L` shifted back by `j`. -/
@@ -610,45 +602,6 @@ theorem mem_periodicCollar_iff (hr : 1 ≤ r) (x y : Fin D → ZMod L) :
       ⟨z i, ZMod.mem_periodicInterval.2 (mem_periodicCube.1 hz i),
         periodicDistInf_le_iff.1 hd i⟩)
 
-/-- Periodic collars are monotone in the collar width `j`. -/
-theorem periodicCollar_mono {j j' : ℕ} (h : j ≤ j') (x : Fin D → ZMod L) :
-    periodicCollar D L r j x ⊆ periodicCollar D L r j' x := by
-  intro y hy
-  rw [periodicCollar_def, periodicCube_min_right, mem_periodicCube] at hy ⊢
-  intro i
-  have hyi : (y i - (x i - (j : ZMod L))).val < r + 2 * j := by
-    simpa only [Pi.sub_apply] using hy i
-  have hdiff :
-      y i - (x i - (j' : ZMod L)) =
-        (((y i - (x i - (j : ZMod L))).val + (j' - j) : ℕ) : ZMod L) := by
-    rw [Nat.cast_add, ZMod.natCast_zmod_val, Nat.cast_sub h]
-    ring
-  rw [Pi.sub_apply, hdiff, ZMod.val_natCast]
-  exact (Nat.mod_le _ _).trans_lt (by omega)
-
-theorem periodicCube_subset_periodicCollar (x : Fin D → ZMod L) :
-    periodicCube D L r x ⊆ periodicCollar D L r j x := by
-  rw [← periodicCollar_zero]
-  exact periodicCollar_mono (Nat.zero_le j) x
-
-/-- Every periodic `r`-cube is contained in `periodicCube D L (r + 2) (x - 1)`. -/
-theorem periodicCube_subset_periodicCube_add_two (x : Fin D → ZMod L) :
-    periodicCube D L r x ⊆ periodicCube D L (r + 2) (x - 1) := by
-  rw [← periodicCollar_one]
-  exact periodicCube_subset_periodicCollar x
-
-/-- The inner cube `periodicCube D L (r - 2) (z + 1)` is contained in `periodicCube D L r z`. -/
-theorem periodicCube_sub_two_add_one_subset (z : Fin D → ZMod L) :
-    periodicCube D L (r - 2) (z + 1) ⊆ periodicCube D L r z := by
-  by_cases h : 2 ≤ r
-  · have hsub := periodicCube_subset_periodicCube_add_two (r := r - 2) (z + 1)
-    simpa [show r - 2 + 2 = r by omega] using hsub
-  · intro y hy
-    rw [show r - 2 = 0 by omega] at hy
-    rcases Nat.eq_zero_or_pos D with rfl | hD
-    · exact mem_periodicCube.2 fun i => i.elim0
-    · exact (Nat.not_lt_zero _ (mem_periodicCube.1 hy ⟨0, hD⟩)).elim
-
 theorem periodicCollar_eq_univ_of_le (h : L ≤ r + 2 * j) (x : Fin D → ZMod L) :
     periodicCollar D L r j x = Finset.univ := by
   rw [periodicCollar_def, min_eq_right h, periodicCube_eq_univ_of_le le_rfl]
@@ -700,8 +653,8 @@ theorem image_periodicProjection_intBox (a : ℤ) (r : ℕ) (x : Fin D → ZMod 
   rw [intBox_def, hproj, ← Fintype.piFinset_image (fun i (v : ℤ) => x i + (v : ZMod L))
     (fun _ : Fin D => Finset.Ico a (a + r)), periodicCube_def]
   refine congrArg Fintype.piFinset (funext fun i => ?_)
-  rw [Int.Ico_eq_finset_map, show a + (r : ℤ) - a = (r : ℤ) by omega, Int.toNat_natCast,
-    Finset.map_eq_image, Finset.image_image, Pi.add_apply, ZMod.periodicInterval_eq_image_range]
+  simp only [Int.Ico_eq_finset_map, add_sub_cancel_left, Int.toNat_natCast, Finset.map_eq_image,
+    Finset.image_image, Pi.add_apply, ZMod.periodicInterval_eq_image_range]
   exact Finset.image_congr fun k _ => by simp [add_assoc]
 
 /-- The image of the nonnegative integer box `[0, r)^D` under `periodicProjection x` is
@@ -728,6 +681,37 @@ collar `periodicCube D L (r + 2) (x - 1)`. No upper bound on `r + 2` is required
 theorem image_periodicProjection_intBox_neg_one (r : ℕ) (x : Fin D → ZMod L) :
     (intBox D (-1) (r + 1)).image (periodicProjection x) = periodicCube D L (r + 2) (x - 1) := by
   simpa [periodicCollar_one] using image_periodicProjection_intBox_collar (L := L) r 1 x
+
+/-- Periodic collars are monotone in the collar width `j`. -/
+theorem periodicCollar_mono {j j' : ℕ} (h : j ≤ j') (x : Fin D → ZMod L) :
+    periodicCollar D L r j x ⊆ periodicCollar D L r j' x := by
+  rw [← image_periodicProjection_intBox_collar, ← image_periodicProjection_intBox_collar]
+  refine Finset.image_subset_image ?_
+  rw [intBox_def, intBox_def]
+  exact Fintype.piFinset_subset _ _ fun _ => Finset.Ico_subset_Ico (by omega) (by omega)
+
+theorem periodicCube_subset_periodicCollar (x : Fin D → ZMod L) :
+    periodicCube D L r x ⊆ periodicCollar D L r j x := by
+  rw [← periodicCollar_zero]
+  exact periodicCollar_mono (Nat.zero_le j) x
+
+/-- Every periodic `r`-cube is contained in `periodicCube D L (r + 2) (x - 1)`. -/
+theorem periodicCube_subset_periodicCube_add_two (x : Fin D → ZMod L) :
+    periodicCube D L r x ⊆ periodicCube D L (r + 2) (x - 1) := by
+  rw [← periodicCollar_one]
+  exact periodicCube_subset_periodicCollar x
+
+/-- The inner cube `periodicCube D L (r - 2) (z + 1)` is contained in `periodicCube D L r z`. -/
+theorem periodicCube_sub_two_add_one_subset (z : Fin D → ZMod L) :
+    periodicCube D L (r - 2) (z + 1) ⊆ periodicCube D L r z := by
+  by_cases h : 2 ≤ r
+  · have hsub := periodicCube_subset_periodicCube_add_two (r := r - 2) (z + 1)
+    simpa [show r - 2 + 2 = r by omega] using hsub
+  · intro y hy
+    rw [show r - 2 = 0 by omega] at hy
+    rcases Nat.eq_zero_or_pos D with rfl | hD
+    · exact mem_periodicCube.2 fun i => i.elim0
+    · exact (Nat.not_lt_zero _ (mem_periodicCube.1 hy ⟨0, hD⟩)).elim
 
 end Cube
 

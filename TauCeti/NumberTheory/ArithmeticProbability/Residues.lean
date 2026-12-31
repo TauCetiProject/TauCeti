@@ -142,7 +142,7 @@ theorem sum_abs_empiricalMeasure_add_one_real_natCast_eq_sub_inv (m : ℕ) :
     · exact abs_of_nonneg (by positivity)
     · exact (abs_neg _).trans (abs_of_nonneg (by positivity))
   simp_rw [key]
-  rw [sum_ite, sum_const, sum_const, ZMod.card_filter_val_sub_lt 1 hRd,
+  rw [sum_ite, sum_const, sum_const, ZMod.card_filter_val_sub_lt 1 ((m + 1) % d), min_eq_left hRd,
     ZMod.card_filter_not_val_sub_lt 1 ((m + 1) % d), nsmul_eq_mul, nsmul_eq_mul, Nat.cast_sub hRd]
   field_simp
   ring
@@ -200,7 +200,8 @@ theorem abs_integral_empiricalMeasure_add_one_natCast_sub_le (m : ℕ) {F : ZMod
   rw [integral_empiricalMeasure_add_one_natCast_sub_eq]
   set R : ℕ := (m + 1) % d
   have hRd : R ≤ d := (Nat.mod_lt _ (NeZero.pos d)).le
-  have hcard := ZMod.card_filter_val_sub_lt 1 hRd
+  have hcard : #{a : ZMod d | (a - 1).val < R} = R :=
+    (ZMod.card_filter_val_sub_lt 1 R).trans (min_eq_left hRd)
   have hcard' := ZMod.card_filter_not_val_sub_lt (d := d) 1 R
   have hd : (0 : ℝ) < d := Nat.cast_pos.2 (NeZero.pos d)
   have hdR : (0 : ℝ) ≤ d - R := sub_nonneg.2 (Nat.cast_le.2 hRd)
@@ -243,8 +244,8 @@ theorem empiricalMeasure_add_one_real_val_natCast_sub_one_lt_sub_div (m : ℕ) :
   have h := integral_empiricalMeasure_add_one_natCast_sub_eq (d := d) m
     (fun a => if (a - 1).val < (m + 1) % d then (1 : ℝ) else 0)
   simp only [sum_boole, filter_filter, and_self, not_and_self, filter_false, card_empty,
-    ZMod.card_filter_val_sub_lt 1 (Nat.mod_lt _ (NeZero.pos d)).le, Nat.cast_zero, mul_zero,
-    sub_zero] at h
+    ZMod.card_filter_val_sub_lt 1 ((m + 1) % d), min_eq_left (Nat.mod_lt _ (NeZero.pos d)).le,
+    Nat.cast_zero, mul_zero, sub_zero] at h
   rw [← integral_indicator_one .of_discrete]
   convert h using 1
   · simp [Set.indicator_apply, div_eq_inv_mul]

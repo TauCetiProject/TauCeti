@@ -17,7 +17,7 @@ public import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
 
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.NumberTheory.Harmonic.Bounds
-import TauCeti.Data.ZMod.Basic
+import TauCeti.Data.Fintype.Fin
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Data.ZMod.MulCastHom
@@ -81,8 +81,9 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
   are units modulo `n`.
 * `ZMod.card_filter_mul_eq_zero_prime_sq`: zero has `3p² - 2p` factorisations `a c` modulo `p ^ 2`.
 * `ZMod.card_filter_range_natCast_add_one_eq`: the number of `k < n` with `k + 1 ≡ a (mod d)`.
-* `ZMod.card_filter_val_sub_lt`, `ZMod.card_filter_not_val_sub_lt`: for `b : ZMod d`,
-  exactly `r` residues `a` modulo `d` have `(a - b).val < r` (when `r ≤ d`), and `d - r` do not.
+* `ZMod.card_filter_val_sub_lt`, `ZMod.card_filter_not_val_sub_lt`: for `b : ZMod d` and
+  `r : ℕ`, exactly `min r d` residues `a` modulo `d` have `(a - b).val < r`, and `d - r` do
+  not.
 * `ZMod.card_filter_piFinset_range_mul`: a condition on the reduction modulo `n` of the points of
   the box `∏ j, [0, m j * n)` holds at `∏ j, m j` times as many points as residues.
 * `TauCeti.prod_sub_le_mul_card_filter_sum_mul_modEq`: a solvable linear congruence modulo `G` has
@@ -459,28 +460,24 @@ theorem card_filter_range_natCast_add_one_eq (n : ℕ) (a : ZMod d) :
   rw [h, ← Nat.count_eq_card_filter_range, Nat.count_modEq_card n (NeZero.pos d),
     Nat.mod_eq_of_lt (val_lt _)]
 
-/-- For `r ≤ d` and any `b : ZMod d`, exactly `r` residues `a` modulo `d` have `(a - b).val < r`:
-this is the translate by `b` of `ZMod.ncard_setOf_val_lt`. -/
-theorem card_filter_val_sub_lt (b : ZMod d) {r : ℕ} (hr : r ≤ d) :
-    #{a : ZMod d | (a - b).val < r} = r := by
-  -- `a ↦ a - b` permutes the residues and carries these onto those with representative below `r`.
-  have h := Set.ncard_preimage_of_injective_subset_range (Equiv.subRight b).injective
-    (s := {x : ZMod d | x.val < r}) (by simp)
-  rw [ncard_setOf_val_lt hr] at h
-  rw [← Set.ncard_coe_finset]
-  simpa using h
+/-- For any `b : ZMod d` and `r : ℕ`, exactly `min r d` residues `a` modulo `d` have
+`(a - b).val < r`. -/
+theorem card_filter_val_sub_lt (b : ZMod d) (r : ℕ) :
+    #{a : ZMod d | (a - b).val < r} = min r d := by
+  rw [min_comm]
+  exact (Finset.card_equiv ((Equiv.subRight b).trans (ZMod.finEquiv d).symm.toEquiv)
+    fun i => by simp only [mem_filter, mem_univ, true_and, Equiv.trans_apply, Equiv.subRight_apply,
+      RingEquiv.toEquiv_eq_coe, EquivLike.coe_coe, finEquiv_symm_apply_val]).trans
+    Fin.card_filter_val_lt
 
 /-- For any `b : ZMod d` and `r : ℕ`, exactly `d - r` residues `a` modulo `d` have
 `r ≤ (a - b).val`. -/
 theorem card_filter_not_val_sub_lt (b : ZMod d) (r : ℕ) :
-    #{a : ZMod d | ¬(a - b).val < r} = d - r := by
-  rcases le_or_gt r d with hr | hr
-  · have h := card_filter_add_card_filter_not (s := univ) fun a : ZMod d => (a - b).val < r
-    rw [card_filter_val_sub_lt b hr, card_univ, ZMod.card] at h
-    omega
-  · rw [Nat.sub_eq_zero_of_le hr.le, card_eq_zero, filter_eq_empty_iff]
-    intro a _
-    exact not_not.2 ((val_lt _).trans hr)
+    #{a : ZMod d | ¬(a - b).val < r} = d - r :=
+  (Finset.card_equiv ((Equiv.subRight b).trans (ZMod.finEquiv d).symm.toEquiv)
+    fun i => by simp only [mem_filter, mem_univ, true_and, Equiv.trans_apply, Equiv.subRight_apply,
+      RingEquiv.toEquiv_eq_coe, EquivLike.coe_coe, finEquiv_symm_apply_val, not_lt]).trans
+    (Fin.card_filter_le_val d r)
 
 end ShiftedRepresentative
 
