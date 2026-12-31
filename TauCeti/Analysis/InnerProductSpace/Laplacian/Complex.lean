@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Calculus.Taylor.Integral
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.PlaneWave
@@ -16,10 +17,12 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.PlaneWave
 # The Laplacian on the complex plane and holomorphic functions
 
 The complex plane `ℂ` is a real inner product space, so Mathlib's Laplacian `Δ` acts on functions
-on `ℂ`. This file records how it acts on functions of one real coordinate and on separated
-products of them. (Its behaviour under a holomorphic change of variables is
-`TauCeti.laplacian_comp_eq_norm_deriv_sq_smul`.)
+on `ℂ`. This file writes it through second derivatives along the two axes and records how it acts
+on functions of one real coordinate and on separated products of them. (Its behaviour under a
+holomorphic change of variables is `TauCeti.laplacian_comp_eq_norm_deriv_sq_smul`.)
 
+* `ContDiffAt.laplacian_eq_deriv_deriv_re_add_im`: `Δ f = ∂x² f + ∂y² f` where `f` is `C²`, with
+  the iterated one-variable derivatives of `x ↦ f (x + i y)` and `y ↦ f (x + i y)`.
 * `TauCeti.laplacian_comp_re`, `TauCeti.laplacian_comp_im`: for every `Y : ℝ → F`, the Laplacian
   of `w ↦ Y (Re w)` is `Y'' (Re w)`, and that of `w ↦ Y (Im w)` is `Y'' (Im w)`. These are the
   plane waves `TauCeti.laplacian_comp_inner` in the directions `1` and `I`.
@@ -50,6 +53,23 @@ theorem laplacian_comp_re (Y : ℝ → F) (w : ℂ) :
 theorem laplacian_comp_im (Y : ℝ → F) (w : ℂ) :
     Δ (fun z : ℂ ↦ Y z.im) w = deriv (deriv Y) w.im := by
   simpa [Complex.inner] using laplacian_comp_inner Y I w
+
+/-- Where `f : ℂ → F` is `C²`, `Δ f = ∂x² f + ∂y² f` with the second one-variable derivatives of
+`f` along the horizontal and the vertical line. -/
+theorem _root_.ContDiffAt.laplacian_eq_deriv_deriv_re_add_im {f : ℂ → F} {w : ℂ}
+    (hf : ContDiffAt ℝ 2 f w) :
+    Δ f w = deriv (deriv fun x : ℝ ↦ f ⟨x, w.im⟩) w.re +
+      deriv (deriv fun y : ℝ ↦ f ⟨w.re, y⟩) w.im := by
+  have hre (x : ℝ) : (⟨0, w.im⟩ : ℂ) + x • 1 = ⟨x, w.im⟩ := by apply Complex.ext <;> simp
+  have him (y : ℝ) : (⟨w.re, 0⟩ : ℂ) + y • I = ⟨w.re, y⟩ := by apply Complex.ext <;> simp
+  have h₁ := ContDiffAt.deriv_deriv_comp_add_smul (𝕜 := ℝ) (f := f) (x := ⟨0, w.im⟩) (y := 1)
+    (t := w.re) (by rwa [hre])
+  have h₂ := ContDiffAt.deriv_deriv_comp_add_smul (𝕜 := ℝ) (f := f) (x := ⟨w.re, 0⟩) (y := I)
+    (t := w.im) (by rwa [him])
+  simp only [hre] at h₁
+  simp only [him] at h₂
+  rw [laplacian_eq_sum_fderiv_fderiv_orthonormalBasis orthonormalBasisOneI, h₁, h₂]
+  simp [Fin.sum_univ_two]
 
 end Coordinates
 

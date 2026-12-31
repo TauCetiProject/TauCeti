@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Analytic.Basic
-public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Complex.Basic
-import Mathlib.Analysis.Analytic.Constructions
+public import Mathlib.Analysis.Complex.Trigonometric
 import Mathlib.Analysis.Analytic.Uniqueness
-import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 /-!
-# Continuation of solutions of the associated Legendre equation
+# The associated Legendre equation: continuation of solutions, and the variable `cosh t`
 
 The associated Legendre equation (DLMF 14.2.2, 14.21.1) of degree `ν` and order `μ` is
 `(1 - z²) w'' - 2 z w' + (ν (ν + 1) - μ² / (1 - z²)) w = 0`, written out with `deriv` and
@@ -23,11 +23,17 @@ equation near one point of a preconnected set avoiding `±1` solves it on the wh
 the equation, proved near one point from a series expansion, is carried to the whole domain of a
 Legendre function.
 
+For a solution `w` the function `y t = w (cosh t)` of a real variable `t ≠ 0` satisfies
+`y'' + coth t y' = (ν (ν + 1) + μ² / sinh² t) y`, the radial equation of separated solutions of
+Laplace's equation.
+
 ## Main results
 
 * `AnalyticOnNhd.legendreEquation_of_preconnected_of_eventually`: on a preconnected set avoiding
   `±1`, a holomorphic function that solves the associated Legendre equation near one point solves
   it everywhere.
+* `ContDiffAt.legendreEquation_comp_cosh`: the associated Legendre equation in the variable `t`,
+  `z = cosh t`.
 
 ## References
 
@@ -66,3 +72,36 @@ theorem legendreEquation_of_preconnected_of_eventually {f : ℂ → ℂ} {V : Se
   exact hR.eqOn_zero_of_preconnected_of_eventuallyEq_zero hVc hz₀ hfe hz
 
 end AnalyticOnNhd
+
+/-- **The associated Legendre equation in the variable `t`, `z = cosh t`.** If `f` is complex `C²`
+at `cosh t`, `t ≠ 0`, and solves there the associated Legendre equation with degree `ν` and order
+`μ`, then `y s = f (cosh s)` satisfies `y'' + coth t y' = (ν (ν + 1) + μ² / sinh² t) y` at `t`. -/
+theorem ContDiffAt.legendreEquation_comp_cosh {f : ℂ → ℂ} {ν μ : ℂ} {t : ℝ} (ht : t ≠ 0)
+    (hf : ContDiffAt ℂ 2 f (Real.cosh t))
+    (hode : (1 - (Real.cosh t : ℂ) ^ 2) * deriv^[2] f (Real.cosh t) -
+      2 * Real.cosh t * deriv f (Real.cosh t) +
+      (ν * (ν + 1) - μ ^ 2 / (1 - (Real.cosh t : ℂ) ^ 2)) * f (Real.cosh t) = 0) :
+    deriv (deriv fun s : ℝ ↦ f (Real.cosh s)) t +
+        Real.cosh t / Real.sinh t * deriv (fun s : ℝ ↦ f (Real.cosh s)) t =
+      (ν * (ν + 1) + μ ^ 2 / (Real.sinh t : ℂ) ^ 2) * f (Real.cosh t) := by
+  have hc (s : ℝ) : HasDerivAt (fun s : ℝ ↦ (Real.cosh s : ℂ)) (Real.sinh s) s :=
+    (Real.hasDerivAt_cosh s).ofReal_comp
+  have hd {g : ℂ → ℂ} {s : ℝ} (hg : DifferentiableAt ℂ g (Real.cosh s)) :
+      HasDerivAt (fun s : ℝ ↦ g (Real.cosh s)) (deriv g (Real.cosh s) * Real.sinh s) s :=
+    hg.hasDerivAt.comp s (hc s)
+  have hev : ∀ᶠ s in 𝓝 t, HasDerivAt (fun s : ℝ ↦ f (Real.cosh s))
+      (deriv f (Real.cosh s) * Real.sinh s) s :=
+    ((hc t).continuousAt.eventually (hf.eventually (by simp))).mono
+      fun s hs ↦ hd (hs.differentiableAt two_ne_zero)
+  have hf' : DifferentiableAt ℂ (deriv f) (Real.cosh t) :=
+    (hf.derivWithin (m := 1) (by norm_num)).differentiableAt one_ne_zero
+  have h₂ := TauCeti.deriv_deriv_eq_of_hasDerivAt hev
+    ((hd hf').mul (Real.hasDerivAt_sinh t).ofReal_comp)
+  have hs : (Real.sinh t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (Real.sinh_ne_zero.2 ht)
+  have hsq : 1 - (Real.cosh t : ℂ) ^ 2 = -(Real.sinh t : ℂ) ^ 2 := by
+    exact_mod_cast (by linarith [Real.cosh_sq t] : 1 - Real.cosh t ^ 2 = -Real.sinh t ^ 2)
+  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id, hsq,
+    div_neg] at hode
+  rw [h₂, hev.self_of_nhds.deriv]
+  field_simp at hode ⊢
+  linear_combination -hode
