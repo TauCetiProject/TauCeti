@@ -86,10 +86,7 @@ theorem standardKernel_le_ker_of_not_lt (hij : ¬ i < j)
   intro k hk f
   by_cases h : i ≤ j
   · have hji : j ≤ i := of_not_not fun hn ↦ hij (lt_of_le_not_ge h hn)
-    obtain ⟨p, hp⟩ := Projective.factors g (standardQuotientπ P j)
-    rw [← hp, ← Category.assoc]
-    exact (standardKernel_le_ker_iff P j _).mp (ker_standardQuotientπ P j).ge k
-      (fun hkj ↦ hk (hkj.trans hji)) (f ≫ p)
+    exact comp_standardQuotient_eq_zero P (fun hkj ↦ hk (hkj.trans hji)) f g
   · rw [hom_standardQuotient_eq_zero P j i h g, comp_zero]
 
 variable [HasExt.{t} (ModuleCat.{v} R)]
