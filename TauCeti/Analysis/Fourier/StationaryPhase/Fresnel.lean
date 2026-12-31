@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
+public import TauCeti.Analysis.Distribution.SchwartzSpace.QuadDiffOp
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
@@ -30,8 +31,16 @@ quadratic phase `t ⟪Q x, x⟫ / 2` is computed exactly on the Fourier side
 with Mathlib's Fourier transform `𝓕 a (ξ) = ∫ exp (-2π i ⟪x, ξ⟫) a(x) dx`. The signature is
 `sgn Q = d - 2 ind Q`, where the index `ind Q` is the negative index `sigNeg q` of any quadratic
 form `q` with `q x = ⟪Q x, x⟫` (for instance a Hessian quadratic form, whose negative index is a
-Morse index). Since `|exp (i u) - 1| ≤ |u|` and `∫ 𝓕 a = a 0`, the identity gives the leading
-term as `t → ∞` with an explicit remainder (`IsSelfAdjoint.norm_integral_cexp_inner_mul_sub_le`):
+Morse index). Expanding the exponential on the Fourier side gives the asymptotic expansion as
+`t → ∞` to every order `n` with an explicit remainder
+(`IsSelfAdjoint.norm_integral_cexp_inner_mul_sub_sum_le`): with `D = ∑ᵢ ∂_{Q⁻¹ bᵢ} ∂_{bᵢ}` for an
+orthonormal basis `b` (`SchwartzMap.quadDiffOpCLM`),
+
+`∫ exp (i t ⟪Q x, x⟫ / 2) a(x) dx`
+`  = (2π / t)^{d/2} |det Q|^{-1/2} exp (i π sgn Q / 4) (∑_{ν<n} (i/(2t))^ν/ν! · D^ν a(0) + R)`,
+
+with `|R| ≤ (2t)^{-n}/n! ∫ |𝓕 (D^n a)|`. For `n = 1` this is the leading term
+(`IsSelfAdjoint.norm_integral_cexp_inner_mul_sub_le`):
 
 `|∫ exp (i t ⟪Q x, x⟫ / 2) a(x) dx - (2π / t)^{d/2} |det Q|^{-1/2} exp (i π sgn Q / 4) a(0)|`
 `  ≤ (2π / t)^{d/2} |det Q|^{-1/2} (2π² ‖Q⁻¹‖ / t) ∫ ‖ξ‖² |𝓕 a (ξ)| dξ`.
@@ -68,8 +77,8 @@ Sylvester's law of inertia (`LinearMap.IsSymmetric.sigNeg_eq_ncard_eigenvalues_n
 
 public section
 
-open Complex Module MeasureTheory Filter Topology
-open scoped Real FourierTransform RealInnerProductSpace SchwartzMap
+open Complex Module MeasureTheory Filter SchwartzMap Topology
+open scoped Nat Real FourierTransform RealInnerProductSpace SchwartzMap
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -282,6 +291,30 @@ theorem _root_.IsSelfAdjoint.integral_cexp_inner_mul_eq {Q : E ≃L[ℝ] E}
         ring
     _ = _ := integral_const_mul _ _
 
+/-- **The asymptotic expansion of a Fresnel integral.** With `Q`, `q` and `t > 0` as in
+`IsSelfAdjoint.integral_cexp_inner_mul_eq`, and `D = ∑ᵢ ∂_{Q⁻¹ bᵢ} ∂_{bᵢ}` for an orthonormal basis
+`b` (`SchwartzMap.quadDiffOpCLM`), the integral `∫ exp (i t ⟪Q x, x⟫ / 2) a(x) dx` differs from
+`(2π / t)^{d/2} |det Q|^{-1/2} exp (i π sgn Q / 4) ∑_{ν<n} (i/(2t))^ν/ν! · D^ν a(0)` by at most
+`(2π / t)^{d/2} |det Q|^{-1/2} (2t)^{-n}/n! ∫ |𝓕 (D^n a)|`, which is `O(t^{-d/2-n})`. -/
+theorem _root_.IsSelfAdjoint.norm_integral_cexp_inner_mul_sub_sum_le {Q : E ≃L[ℝ] E}
+    (hQ : IsSelfAdjoint (Q : E →L[ℝ] E)) {q : QuadraticForm ℝ E} (hq : ∀ x, q x = ⟪Q x, x⟫)
+    (a : 𝓢(E, ℂ)) (n : ℕ) {t : ℝ} (ht : 0 < t) :
+    ‖(∫ x, cexp (((t * ⟪Q x, x⟫ / 2 : ℝ) : ℂ) * I) * a x) -
+        (((2 * π / t) ^ ((finrank ℝ E : ℝ) / 2) *
+          |LinearMap.det ((Q : E →L[ℝ] E) : E →ₗ[ℝ] E)| ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
+          cexp (((π / 4 * ((finrank ℝ E : ℝ) - 2 * sigNeg q)) : ℝ) * I) *
+          ∑ ν ∈ Finset.range n, (I / (2 * t)) ^ ν / (ν ! : ℂ) *
+            (quadDiffOpCLM ℂ ℂ (Q.symm : E →L[ℝ] E) ^ ν) a 0‖ ≤
+      (2 * π / t) ^ ((finrank ℝ E : ℝ) / 2) *
+          |LinearMap.det ((Q : E →L[ℝ] E) : E →ₗ[ℝ] E)| ^ (-(1 / 2 : ℝ)) *
+        ((2 * t)⁻¹ ^ n / (n ! : ℝ) *
+          ∫ ξ, ‖𝓕 ((quadDiffOpCLM ℂ ℂ (Q.symm : E →L[ℝ] E) ^ n) a) ξ‖) := by
+  have hexp := norm_integral_cexp_inner_mul_fourier_sub_sum_le (Q.symm : E →L[ℝ] E) a n ht
+  simp only [ContinuousLinearEquiv.coe_coe, real_inner_comm (Q.symm _)] at hexp
+  rw [hQ.integral_cexp_inner_mul_eq hq a ht, ← mul_sub, norm_mul, norm_mul, norm_real,
+    norm_exp_ofReal_mul_I, mul_one, Real.norm_of_nonneg (by positivity), ← SchwartzMap.fourier_coe]
+  exact mul_le_mul_of_nonneg_left hexp (by positivity)
+
 /-- **The leading term of a Fresnel integral.** With `Q`, `q` and `t > 0` as in
 `IsSelfAdjoint.integral_cexp_inner_mul_eq`, the integral `∫ exp (i t ⟪Q x, x⟫ / 2) a(x) dx`
 differs from `(2π / t)^{d/2} |det Q|^{-1/2} exp (i π sgn Q / 4) a(0)` by at most
@@ -296,47 +329,26 @@ theorem _root_.IsSelfAdjoint.norm_integral_cexp_inner_mul_sub_le {Q : E ≃L[ℝ
       (2 * π / t) ^ ((finrank ℝ E : ℝ) / 2) *
           |LinearMap.det ((Q : E →L[ℝ] E) : E →ₗ[ℝ] E)| ^ (-(1 / 2 : ℝ)) *
         (2 * π ^ 2 * ‖(Q.symm : E →L[ℝ] E)‖ / t) * ∫ ξ, ‖ξ‖ ^ 2 * ‖𝓕 (a : E → ℂ) ξ‖ := by
-  set C := (2 * π / t) ^ ((finrank ℝ E : ℝ) / 2) *
-      |LinearMap.det ((Q : E →L[ℝ] E) : E →ₗ[ℝ] E)| ^ (-(1 / 2 : ℝ))
-  set e := cexp (((π / 4 * ((finrank ℝ E : ℝ) - 2 * sigNeg q)) : ℝ) * I)
-  have hC : 0 ≤ C := by positivity
-  have ha : 𝓕 (a : E → ℂ) = 𝓕 a := (SchwartzMap.fourier_coe a).symm
-  have hint : Integrable fun ξ ↦
-      cexp (((-(2 * π ^ 2 * ⟪Q.symm ξ, ξ⟫ / t)) : ℝ) * I) * 𝓕 (a : E → ℂ) ξ := by
-    rw [ha]
-    refine (𝓕 a).integrable.mono (Continuous.aestronglyMeasurable (by fun_prop)) ?_
-    exact Eventually.of_forall fun ξ ↦ by rw [norm_mul, norm_exp_ofReal_mul_I, one_mul]
-  -- The remainder is the pairing of `exp (-2π² i ⟪Q⁻¹ ξ, ξ⟫ / t) - 1` with `𝓕 a`.
-  have hbound : ‖∫ ξ, (cexp (((-(2 * π ^ 2 * ⟪Q.symm ξ, ξ⟫ / t)) : ℝ) * I) * 𝓕 (a : E → ℂ) ξ -
-      𝓕 (a : E → ℂ) ξ)‖ ≤
-        2 * π ^ 2 * ‖(Q.symm : E →L[ℝ] E)‖ / t * ∫ ξ, ‖ξ‖ ^ 2 * ‖𝓕 (a : E → ℂ) ξ‖ := by
-    rw [← integral_const_mul, ha]
-    refine norm_integral_le_of_norm_le ((SchwartzMap.integrable_pow_mul volume (𝓕 a) 2).const_mul _)
-      (Eventually.of_forall fun ξ ↦ ?_)
-    have hinner : |⟪Q.symm ξ, ξ⟫| ≤ ‖(Q.symm : E →L[ℝ] E)‖ * ‖ξ‖ ^ 2 := by
-      refine (abs_real_inner_le_norm _ _).trans ?_
-      rw [sq, ← mul_assoc]
-      exact mul_le_mul_of_nonneg_right ((Q.symm : E →L[ℝ] E).le_opNorm ξ) (norm_nonneg _)
-    have hu : ‖cexp (((-(2 * π ^ 2 * ⟪Q.symm ξ, ξ⟫ / t)) : ℝ) * I) - 1‖ ≤
-        2 * π ^ 2 * ‖(Q.symm : E →L[ℝ] E)‖ / t * ‖ξ‖ ^ 2 := by
-      rw [mul_comm _ I]
-      refine Real.norm_exp_I_mul_ofReal_sub_one_le.trans ?_
-      rw [Real.norm_eq_abs, abs_neg, abs_div, abs_mul, abs_of_pos ht,
-        abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * π ^ 2)]
-      calc 2 * π ^ 2 * |⟪Q.symm ξ, ξ⟫| / t
-          ≤ 2 * π ^ 2 * (‖(Q.symm : E →L[ℝ] E)‖ * ‖ξ‖ ^ 2) / t := by gcongr
-        _ = 2 * π ^ 2 * ‖(Q.symm : E →L[ℝ] E)‖ / t * ‖ξ‖ ^ 2 := by ring
-    rw [← sub_one_mul, norm_mul, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_right hu (norm_nonneg _)
-  -- By the Fresnel formula and Fourier inversion at `0`, the difference is the leading
-  -- coefficient times the remainder integral bounded in `hbound`.
-  have hsub : (∫ x, cexp (((t * ⟪Q x, x⟫ / 2 : ℝ) : ℂ) * I) * a x) - (C : ℂ) * e * a 0 =
-      (C : ℂ) * e * ∫ ξ, (cexp (((-(2 * π ^ 2 * ⟪Q.symm ξ, ξ⟫ / t)) : ℝ) * I) *
-        𝓕 (a : E → ℂ) ξ - 𝓕 (a : E → ℂ) ξ) := by
-    rw [hQ.integral_cexp_inner_mul_eq hq a ht, ← SchwartzMap.integral_fourier_eq a, ← ha,
-      ← mul_sub, ← integral_sub hint (by rw [ha]; exact (𝓕 a).integrable)]
-  rw [hsub, norm_mul, norm_mul, norm_real, Real.norm_of_nonneg hC, norm_exp_ofReal_mul_I, mul_one]
-  exact (mul_le_mul_of_nonneg_left hbound hC).trans_eq (mul_assoc _ _ _).symm
+  have hmain := hQ.norm_integral_cexp_inner_mul_sub_sum_le hq a 1 ht
+  simp only [Finset.sum_range_one, pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, one_mul,
+    one_apply_eq_self, pow_one, Nat.factorial_one] at hmain
+  refine hmain.trans ?_
+  rw [mul_assoc _ (2 * π ^ 2 * _ / t)]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  rw [← SchwartzMap.fourier_coe, ← integral_const_mul, ← integral_const_mul]
+  refine integral_mono
+    ((𝓕 (quadDiffOpCLM ℂ ℂ (Q.symm : E →L[ℝ] E) a)).integrable.norm.const_mul _)
+    ((SchwartzMap.integrable_pow_mul volume (𝓕 a) 2).const_mul _) fun ξ ↦ ?_
+  have hinner : |⟪ξ, Q.symm ξ⟫| ≤ ‖(Q.symm : E →L[ℝ] E)‖ * ‖ξ‖ ^ 2 := by
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    rw [sq, mul_left_comm]
+    exact mul_le_mul_of_nonneg_left ((Q.symm : E →L[ℝ] E).le_opNorm ξ) (norm_nonneg _)
+  simp only [fourier_quadDiffOpCLM_apply, norm_smul, norm_mul, norm_neg, norm_pow, Real.norm_eq_abs,
+    ContinuousLinearEquiv.coe_coe, abs_of_pos Real.pi_pos, Nat.abs_ofNat]
+  calc (2 * t)⁻¹ * ((2 * π) ^ 2 * |⟪ξ, Q.symm ξ⟫| * ‖𝓕 a ξ‖)
+      ≤ (2 * t)⁻¹ * ((2 * π) ^ 2 * (‖(Q.symm : E →L[ℝ] E)‖ * ‖ξ‖ ^ 2) * ‖𝓕 a ξ‖) := by gcongr
+    _ = 2 * π ^ 2 * ‖(Q.symm : E →L[ℝ] E)‖ / t * (‖ξ‖ ^ 2 * ‖𝓕 a ξ‖) := by
+        field_simp
 
 end Fresnel
 

@@ -25,6 +25,7 @@ coefficients of Laplace's method and `ζ = i` those of stationary phase.
 
 * `TauCeti.quadDiffOp`, `TauCeti.criticalPointCoeff`: the definitions, with their defining
   formulas `TauCeti.quadDiffOp_apply` and `TauCeti.criticalPointCoeff_def`.
+* `TauCeti.contDiff_quadDiffOp`: the operator `quadDiffOp B` loses two orders of differentiability.
 * `TauCeti.criticalPointCoeff_zero`: the coefficient of order zero is `A(x₀)`.
 
 ## References
@@ -37,7 +38,7 @@ public section
 
 open Finset Matrix
 
-open scoped Nat
+open scoped ContDiff Nat
 
 namespace TauCeti
 
@@ -67,6 +68,18 @@ theorem quadDiffOp_apply (B : Matrix (Fin m) (Fin m) ℂ) (F : (Fin m → ℝ) �
     quadDiffOp B F x =
       ∑ i, ∑ j, B i j * fderiv ℝ (fderiv ℝ F) x (Pi.single i 1) (Pi.single j 1) :=
   (rfl)
+
+/-- The operator `quadDiffOp B` loses two orders of differentiability. -/
+theorem contDiff_quadDiffOp (B : Matrix (Fin m) (Fin m) ℂ) {F : (Fin m → ℝ) → ℂ} {k n : ℕ∞ω}
+    (hF : ContDiff ℝ n F) (hkn : k + 2 ≤ n) : ContDiff ℝ k (quadDiffOp B F) := by
+  have hF2 : ContDiff ℝ k (fderiv ℝ (fderiv ℝ F)) :=
+    (hF.fderiv_right (m := k + 1) (by rwa [add_assoc, one_add_one_eq_two])).fderiv_right le_rfl
+  have heq : quadDiffOp B F = fun x ↦
+      ∑ i, ∑ j, B i j * fderiv ℝ (fderiv ℝ F) x (Pi.single i 1) (Pi.single j 1) :=
+    funext (quadDiffOp_apply B F)
+  rw [heq]
+  exact ContDiff.sum fun i _ ↦ ContDiff.sum fun j _ ↦
+    contDiff_const.mul ((hF2.clm_apply contDiff_const).clm_apply contDiff_const)
 
 /-- The defining formula of `criticalPointCoeff`. -/
 theorem criticalPointCoeff_def (ζ : ℂ) (phi : (Fin m → ℝ) → ℝ) (A : (Fin m → ℝ) → ℂ)
