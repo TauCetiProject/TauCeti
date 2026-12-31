@@ -779,8 +779,10 @@ theorem integrable_norm_sub_rpow_mul_norm_and_integral_le {F : Type*} [NormedAdd
   ring
 
 /-- Every real power of the distance to `x` is integrable on the open annulus `a < ‖x - y‖ < b`
-around `x` with inner radius `a > 0`. -/
-theorem integrableOn_annulus_norm_sub_rpow (s : ℝ) (x : E) {a : ℝ} (ha : 0 < a) (b : ℝ) :
+with inner radius `a > 0` for a measure finite on compact sets in a proper normed group. -/
+theorem integrableOn_annulus_norm_sub_rpow {E : Type*} [NormedAddCommGroup E] [ProperSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {mu : Measure E} [IsFiniteMeasureOnCompacts mu]
+    (s : ℝ) (x : E) {a : ℝ} (ha : 0 < a) (b : ℝ) :
     IntegrableOn (fun y : E => ‖x - y‖ ^ s) (ball x b \ closedBall x a) mu := by
   have hcont : ContinuousOn (fun y : E => ‖x - y‖ ^ s) (closedBall x b \ ball x a) := by
     refine (by fun_prop : Continuous fun y : E => ‖x - y‖).continuousOn.rpow_const

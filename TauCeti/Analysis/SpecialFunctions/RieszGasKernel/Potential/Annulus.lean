@@ -46,13 +46,16 @@ private theorem smul_gasAnnulus_one {R : ℝ} (hR : 0 < R) :
   simp only [gasAnnulus, smul_preimage_norm_Ioo hR.ne', Real.norm_of_nonneg hR.le, mul_one,
     mul_comm R 2]
 
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {ρ : Measure E} [ρ.IsAddHaarMeasure]
+section
 
-omit [BorelSpace E] in
+variable [ProperSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {ρ : Measure E} [IsFiniteMeasureOnCompacts ρ]
+
+omit [NormedSpace ℝ E] [OpensMeasurableSpace E] in
 private theorem measure_gasAnnulus_ne_top (R : ℝ) : ρ (gasAnnulus E R) ≠ ⊤ :=
   measure_ne_top_of_subset subset_closure isCompact_closure_preimage_norm_Ioo.measure_ne_top
 
+omit [NormedSpace ℝ E] in
 private theorem continuousAt_setIntegral_annulus_toReal_gasKernel_sub (hs : 0 < s) :
     ContinuousAt (fun a : E ↦ ∫ x in gasAnnulus E 1, (gasKernel s (x - a)).toReal ∂ρ) 0 := by
   simp only [toReal_gasKernel_of_ne_zero hs.ne']
@@ -68,9 +71,9 @@ private theorem continuousAt_setIntegral_annulus_toReal_gasKernel_sub (hs : 0 < 
   rw [← h] at ha
   exact (not_lt_of_ge hx) ha
 
-/-- The integral of the positive-exponent gas kernel over an open annulus with radii
-`0 < a < b` is positive. -/
-theorem setIntegral_annulus_toReal_gasKernel_pos [Nontrivial E] (hs : 0 < s)
+/-- The integral of the positive-exponent gas kernel over an open annulus with radii `0 < a < b`
+is positive for a measure finite on compact sets and positive on nonempty open sets. -/
+theorem setIntegral_annulus_toReal_gasKernel_pos [Nontrivial E] [ρ.IsOpenPosMeasure] (hs : 0 < s)
     {a b : ℝ} (ha : 0 < a) (hab : a < b) :
     0 < ∫ x in {x : E | a < ‖x‖ ∧ ‖x‖ < b}, (gasKernel s x).toReal ∂ρ := by
   let A := {x : E | a < ‖x‖ ∧ ‖x‖ < b}
@@ -88,6 +91,11 @@ theorem setIntegral_annulus_toReal_gasKernel_pos [Nontrivial E] (hs : 0 < s)
   filter_upwards [ae_restrict_mem hA.measurableSet] with y hy
   rw [toReal_gasKernel_of_ne_zero hs.ne']
   exact div_pos (Real.rpow_pos_of_pos (ha.trans hy.1) _) hs
+
+end
+
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {ρ : Measure E} [ρ.IsAddHaarMeasure]
 
 private theorem integral_integral_annulus_toReal_gasKernel_sub (hs : 0 < s)
     (hsd : s < finrank ℝ E) (μ : Measure E) [IsFiniteMeasure μ] {a : E → E}

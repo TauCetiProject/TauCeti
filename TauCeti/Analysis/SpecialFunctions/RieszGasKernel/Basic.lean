@@ -122,7 +122,8 @@ theorem gasKernel_of_ne_zero {s : ℝ} (hs : s ≠ 0) {x : E} (hx : x ≠ 0) :
 
 /-- For `s ≠ 0`, the real representative of the kernel is homogeneous of degree `-s`. This
 includes `c = 0` and the pole, where both sides vanish. -/
-theorem toReal_gasKernel_smul {𝕜 : Type*} [SeminormedRing 𝕜] [SMul 𝕜 E] [NormSMulClass 𝕜 E]
+theorem toReal_gasKernel_smul {𝕜 : Type*} [SeminormedAddGroup 𝕜] [SMul 𝕜 E]
+    [NormSMulClass 𝕜 E]
     {s : ℝ} (hs : s ≠ 0) (c : 𝕜) (x : E) :
     (gasKernel s (c • x)).toReal = ‖c‖ ^ (-s) * (gasKernel s x).toReal := by
   rw [toReal_gasKernel_of_ne_zero hs, toReal_gasKernel_of_ne_zero hs, norm_smul,

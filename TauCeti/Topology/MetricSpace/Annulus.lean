@@ -160,18 +160,18 @@ theorem isCompact_closure_preimage_norm_Ioo [ProperSpace E] :
   (isCompact_closedBall (0 : E) b).of_isClosed_subset isClosed_closure fun _ hx ↦
     mem_closedBall_zero_iff.2 (closure_preimage_norm_Ioo_subset hx).2
 
+end Shell
+
 open scoped Pointwise in
 /-- Dilating the shell `{a < ‖x‖ < b}` by a nonzero scalar `c` gives the shell
 `{‖c‖ * a < ‖x‖ < ‖c‖ * b}`. -/
-theorem smul_preimage_norm_Ioo {𝕜 : Type*} [NormedDivisionRing 𝕜] [MulAction 𝕜 E]
+theorem smul_preimage_norm_Ioo {𝕜 E : Type*} [NormedDivisionRing 𝕜] [Norm E] [MulAction 𝕜 E]
     [NormSMulClass 𝕜 E] {c : 𝕜} (hc : c ≠ 0) (a b : ℝ) :
     c • ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) = (fun x : E ↦ ‖x‖) ⁻¹' Ioo (‖c‖ * a) (‖c‖ * b) := by
   have hc' : 0 < ‖c‖ := norm_pos_iff.2 hc
   ext x
   simp only [mem_smul_set_iff_inv_smul_mem₀ hc, mem_preimage, mem_Ioo, norm_smul, norm_inv,
     lt_inv_mul_iff₀ hc', inv_mul_lt_iff₀ hc']
-
-end Shell
 
 /-- The closed annulus `r₁ ≤ ‖z - c‖ ≤ r₂` lies in `a ≤ ‖z - c‖ ≤ b` when `a ≤ r₁` and
 `r₂ ≤ b`. -/
