@@ -27,11 +27,12 @@ A set of times is called *right-dense* below if it is dense and contains every t
 right, that is, every `t` with `𝓝[>] t = ⊥`; a last element is such a time.
 
 Let `B n` be predictable processes with nondecreasing paths that converge almost surely, at each
-time of a right-dense set, to a process `A` with right-continuous paths. Off this set the values
-`B n t` need not converge to `A t`: they are only asymptotically trapped between `A s`, for every
-`s < t`, and `A t`. So convergence on a right-dense set alone does not make `A` predictable. This
-file proves that `A` is indistinguishable from the predictable process `limsup B n` as soon as
-`E[B n_τ] → E[A_τ]` for every bounded stopping time `τ`, under the usual conditions
+time of a right-dense set, to a progressive process `A` with right-continuous paths, all of them
+integrable at every deterministic time. Off this set the values `B n t` need not converge to `A t`:
+they are only asymptotically trapped between `A s`, for every `s < t`, and `A t`. So convergence on
+a right-dense set alone does not make `A` predictable. This file proves that `A` is
+indistinguishable from the predictable process `limsup B n` as soon as `E[B n_τ] → E[A_τ]` for every
+bounded stopping time `τ`, under the usual conditions
 (`Dense.indist_limsup_of_tendsto_integral_stoppedValue`).
 
 The time index is a conditionally complete linear order with a bottom element and a second countable
@@ -41,8 +42,8 @@ standard Borel, as the début theorem requires.
 ## Main results
 
 * `Dense.limsup_stoppedValue_ae_eq_of_tendsto_integral`: `limsup B n_τ = A_τ` almost surely for a
-  bounded stopping time `τ`, under convergence of expectations at `τ` and at a later deterministic
-  time of the right-dense set.
+  stopping time `τ` almost surely between deterministic times `r` and `d` at which the processes are
+  integrable, with `d` in the right-dense set, under convergence of expectations at `τ` and at `d`.
 * `Dense.indist_limsup_of_tendsto_integral_stoppedValue`: `A` is indistinguishable from
   `limsup B n`.
 * `Dense.exists_isStronglyPredictable_indist_of_tendsto_integral_stoppedValue`: `A` is
@@ -74,22 +75,24 @@ variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 section Stopping
 
-variable [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+variable [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι] {ℱ : Filtration ι mΩ}
   {B : ℕ → ι → Ω → ℝ} {A : ι → Ω → ℝ} {D : Set ι}
 
 /-- Let `B n` be progressive processes with almost surely nondecreasing paths, converging almost
 surely at each time of a right-dense set `D` to a progressive process `A` with almost surely
-right-continuous paths. Let `τ` be a stopping time bounded by a time `d ∈ D`. If
-`E[B n_τ] → E[A_τ]` and `E[B n_d] → E[A_d]`, then `limsup B n_τ = A_τ` almost surely. -/
+right-continuous paths. Let `τ` be a stopping time which is almost surely between a time `r` and a
+time `d ∈ D`, and let `A` and the `B n` be integrable at `r` and at `d`. If `E[B n_τ] → E[A_τ]` and
+`E[B n_d] → E[A_d]`, then `limsup B n_τ = A_τ` almost surely. -/
 theorem limsup_stoppedValue_ae_eq_of_tendsto_integral
     (hD : Dense D) (hDi : ∀ t, 𝓝[>] t = ⊥ → t ∈ D)
     (hB : ∀ n, IsStronglyProgressive ℱ (B n)) (hBmono : ∀ n, ∀ᵐ ω ∂P, Monotone (B n · ω))
     (hA : IsStronglyProgressive ℱ A) (hArc : ∀ᵐ ω ∂P, IsRightContinuous (A · ω))
     (hBA : ∀ d ∈ D, ∀ᵐ ω ∂P, Tendsto (fun n ↦ B n d ω) atTop (𝓝 (A d ω)))
-    {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) {d : ι} (hd : d ∈ D) (hτd : ∀ ω, τ ω ≤ d)
-    (hBbot : ∀ n, Integrable (B n ⊥) P) (hBd : ∀ n, Integrable (B n d) P)
-    (hAbot : Integrable (A ⊥) P) (hAd : Integrable (A d) P)
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) {r d : ι} (hd : d ∈ D)
+    (hrτ : ∀ᵐ ω ∂P, r ≤ τ ω) (hτd : ∀ᵐ ω ∂P, τ ω ≤ d)
+    (hBr : ∀ n, Integrable (B n r) P) (hBd : ∀ n, Integrable (B n d) P)
+    (hAr : Integrable (A r) P) (hAd : Integrable (A d) P)
     (hlimτ : Tendsto (fun n ↦ ∫ ω, stoppedValue (B n) τ ω ∂P) atTop
       (𝓝 (∫ ω, stoppedValue A τ ω ∂P)))
     (hlimd : Tendsto (fun n ↦ ∫ ω, B n d ω ∂P) atTop (𝓝 (∫ ω, A d ω ∂P))) :
@@ -101,10 +104,11 @@ theorem limsup_stoppedValue_ae_eq_of_tendsto_integral
       ((ae_all_iff.2 hBmono).mono fun ω h ↦ .of_forall fun n ↦ (h n).monotoneOn D) hArc hBA
   -- Compare with the values at the time `d`.
   refine ae_limsup_eq_of_tendsto_integral (v := fun n ↦ B n d) (g := A d)
-    (fun n ↦ (hB n).integrable_stoppedValue_of_ae_monotone (hBmono n) hτ hτd (hBbot n) (hBd n))
-    hBd (hA.integrable_stoppedValue_of_ae_monotone hAmono hτ hτd hAbot hAd) hAd
-    (fun n ↦ ?_) (hBA d hd) ?_ hlimτ hlimd
-  · filter_upwards [hBmono n] with ω hω using hω (WithTop.untopA_le (hτd ω))
+    (.of_forall fun n ↦
+      (hB n).integrable_stoppedValue_of_ae_monotone (hBmono n) hτ hrτ hτd (hBr n) (hBd n))
+    (.of_forall hBd) (hA.integrable_stoppedValue_of_ae_monotone hAmono hτ hrτ hτd hAr hAd) hAd
+    (.of_forall fun n ↦ ?_) (hBA d hd) ?_ hlimτ hlimd
+  · filter_upwards [hBmono n, hτd] with ω hω h using hω (WithTop.untopA_le h)
   · filter_upwards [ae_all_iff.2 hBmono, hArc, hBE] with ω h1 h2 h3 c hc
     exact hE.eventually_lt_of_tendsto_of_monotone (hEi _) (.of_forall h1) (h2 _) h3 hc
 
@@ -117,7 +121,8 @@ variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTo
 /-- **Identification of a limit of monotone processes.** For a right-continuous
 filtration with complete trims, let `B n` be progressive processes with almost surely nondecreasing
 paths, converging almost surely at each time of a right-dense set to a progressive process `A` with
-almost surely right-continuous paths. If `E[B n_τ] → E[A_τ]` for all bounded stopping times `τ`,
+almost surely right-continuous paths. Suppose that `A` and the `B n` are integrable at every
+deterministic time. If `E[B n_τ] → E[A_τ]` for all bounded stopping times `τ`,
 then `A` is indistinguishable from the pointwise upper limit of `B n`. -/
 theorem indist_limsup_of_tendsto_integral_stoppedValue [SFinite P] [ℱ.IsRightContinuous]
     [∀ t, (P.trim (ℱ.le t)).IsComplete] (hD : Dense D) (hDi : ∀ t, 𝓝[>] t = ⊥ → t ∈ D)
@@ -138,14 +143,16 @@ theorem indist_limsup_of_tendsto_integral_stoppedValue [SFinite P] [ℱ.IsRightC
       hst
   · obtain ⟨d, hdD, hTd⟩ := closure_nonempty_iff.1 ⟨T, hD.mem_closure_inter_Ici_iff.2 (hDi T)⟩
     exact hD.limsup_stoppedValue_ae_eq_of_tendsto_integral hDi hB hBmono hA hArc hBA hτ hdD
-      (fun ω ↦ (hτT ω).trans (WithTop.coe_le_coe.2 hTd)) (hBint · ⊥) (hBint · d) (hAint ⊥) (hAint d)
+      (.of_forall fun _ ↦ bot_le) (.of_forall fun ω ↦ (hτT ω).trans (WithTop.coe_le_coe.2 hTd))
+      (hBint · ⊥) (hBint · d) (hAint ⊥) (hAint d)
       (hlim T τ hτ hτT)
       (by simpa only [stoppedValue_const] using hlim d _ (isStoppingTime_const ℱ d) fun _ ↦ le_rfl)
 
 /-- **A limit of predictable nondecreasing processes admits an indistinguishable predictable
 version.** Under the usual conditions, let `B n` be strongly predictable processes with almost
 surely nondecreasing paths, converging almost surely at each time of a right-dense set to a
-progressive process `A` with almost surely right-continuous paths and `A ⊥ = 0` almost surely. If
+progressive process `A` with almost surely right-continuous paths and `A ⊥ = 0` almost surely.
+Suppose that `A` and the `B n` are integrable at every deterministic time. If
 `E[B n_τ] → E[A_τ]` for all bounded stopping times `τ`, then `A` is indistinguishable from a
 strongly predictable process starting at `0`, all of whose paths are nondecreasing and càdlàg. -/
 theorem exists_isStronglyPredictable_indist_of_tendsto_integral_stoppedValue [SFinite P]

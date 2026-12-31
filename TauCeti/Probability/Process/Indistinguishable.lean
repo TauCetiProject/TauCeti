@@ -26,11 +26,13 @@ may have gaps. Indistinguishable processes agree almost everywhere as functions 
 for any measure on the time axis. A process whose paths almost surely have a given property, such as
 continuity, is indistinguishable from a process all of whose paths have it.
 
-Without continuity, two progressive processes that agree almost surely at every bounded stopping
-time are shown to be indistinguishable when one is trapped between values of the other: almost
-surely `A s ≤ L t ≤ A t` for `s < t`. Along such a path, the times at which `A` exceeds `L` by more
-than `ε > 0` have a least element if there are any, so the début of `{A - L > ε}` is attained. It is
-a stopping time by the début theorem.
+Without continuity, let the filtration be right-continuous and let the trims of the s-finite measure
+to its σ-algebras be complete. Then two progressive processes that agree almost surely at every
+bounded stopping time are shown to be indistinguishable when one is trapped between values of the
+other: almost surely `A s ≤ L t ≤ A t` for `s < t`. Along such a path, the times at which `A`
+exceeds `L` by more than `ε > 0` have a least element if there are any, so the début of
+`{A - L > ε}` is attained. It is a stopping time by the début theorem, which needs these conditions
+on the filtration.
 
 ## Main results
 
@@ -42,7 +44,8 @@ a stopping time by the début theorem.
   and only if the projection on the sample space of the set where they differ is a null set.
 * `ProbabilityTheory.Indistinguishable.uncurry_ae_eq_prod`: indistinguishable processes agree
   `(μ × P)`-almost everywhere.
-* `MeasureTheory.IsStronglyProgressive.indist_of_stoppedValue_ae_eq_of_mem_Icc`: progressive
+* `MeasureTheory.IsStronglyProgressive.indist_of_stoppedValue_ae_eq_of_mem_Icc`: for a
+  right-continuous filtration with complete trims of an s-finite measure, progressive
   processes with `A s ≤ L t ≤ A t` for `s < t` which agree at bounded stopping times are
   indistinguishable.
 * `TauCeti.exists_indist_forall_of_ae`: a process whose paths almost surely satisfy a property which

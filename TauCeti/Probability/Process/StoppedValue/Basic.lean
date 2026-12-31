@@ -111,8 +111,9 @@ For an `ℕ∞`-valued random time `τ`, a sequence `g` stopped at `min τ n` is
 the increments `g (m + 1) - g m` over the times `m < n` with `m < τ`
 (`MeasureTheory.apply_toNat_min_eq_add_sum_indicator`).
 
-The value of a progressive process with almost surely nondecreasing paths at a stopping time bounded
-by `T` lies between its values at `⊥` and at `T`, so it is integrable as soon as these two are
+The value of a progressive process with almost surely nondecreasing paths at a stopping time which
+is almost surely between `r` and `T` lies between its values at `r` and at `T`, so it is integrable
+as soon as these two are
 (`MeasureTheory.IsStronglyProgressive.integrable_stoppedValue_of_ae_monotone`).
 
 A random time may be infinite, and then `X_τ 1_{τ < ∞}` is the meaningful value of a process `X` at
@@ -974,19 +975,25 @@ theorem apply_toNat_min_eq_add_sum_indicator {G : Type*} [AddCommGroup G] (τ : 
 end NatTime
 
 /-- A progressive process with almost surely nondecreasing paths is integrable at every stopping
-time bounded by `T`, as soon as its values at `⊥` and at `T` are integrable. -/
+time which is almost surely between `r` and `T`, as soon as its values at `r` and at `T` are
+integrable. -/
 theorem IsStronglyProgressive.integrable_stoppedValue_of_ae_monotone {ι Ω : Type*} [LinearOrder ι]
-    [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
     [MeasurableSpace ι] [BorelSpace ι] {m : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι m}
     {X : ι → Ω → ℝ} (hX : IsStronglyProgressive ℱ X) (hmono : ∀ᵐ ω ∂P, Monotone (X · ω))
-    {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) {T : ι} (hτT : ∀ ω, τ ω ≤ T)
-    (hbot : Integrable (X ⊥) P) (hT : Integrable (X T) P) :
+    {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) {r T : ι} (hrτ : ∀ᵐ ω ∂P, r ≤ τ ω)
+    (hτT : ∀ᵐ ω ∂P, τ ω ≤ T) (hr : Integrable (X r) P) (hT : Integrable (X T) P) :
     Integrable (stoppedValue X τ) P := by
-  refine integrable_of_le_of_le
-    ((stronglyMeasurable_stoppedValue_of_le hX hτ hτT).mono (ℱ.le T)).aestronglyMeasurable
-    (g₁ := X ⊥) (g₂ := X T) ?_ ?_ hbot hT
-  · filter_upwards [hmono] with ω hω using hω bot_le
-  · filter_upwards [hmono] with ω hω using hω (WithTop.untopA_le (hτT ω))
+  have hmeas : AEStronglyMeasurable (stoppedValue X τ) P := by
+    -- The stopping time `min τ T` is bounded everywhere, and almost surely equal to `τ`.
+    refine ((stronglyMeasurable_stoppedValue_of_le hX (hτ.min_const T)
+      fun _ ↦ min_le_right _ _).mono (ℱ.le T)).aestronglyMeasurable.congr ?_
+    filter_upwards [hτT] with ω hω
+    simp only [stoppedValue, min_eq_left hω]
+  refine integrable_of_le_of_le hmeas (g₁ := X r) (g₂ := X T) ?_ ?_ hr hT
+  · filter_upwards [hmono, hrτ, hτT] with ω hω h1 h2
+    exact hω ((WithTop.le_untopA_iff (ne_top_of_le_ne_top WithTop.coe_ne_top h2)).2 h1)
+  · filter_upwards [hmono, hτT] with ω hω h using hω (WithTop.untopA_le h)
 
 section IndicatorNeTop
 

@@ -14,10 +14,10 @@ import TauCeti.Probability.Process.Progressive
 # The Doob–Meyer decomposition from predictable approximations of the compensator
 
 The compensator in the Doob–Meyer decomposition of a submartingale `S` is obtained as a limit of
-step processes `B n`, built from convex combinations of the compensators of discretizations of `S`,
-and it has the form `S - M` for a right-continuous martingale `M`. The `B n` are predictable, and
-converge to `S - M` at each time of a dense set that contains every time isolated on the right (a
-*right-dense* set below). By
+integrable step processes `B n`, built from convex combinations of the compensators of
+discretizations of `S`, and it has the form `S - M` for a right-continuous martingale `M`. The `B n`
+are predictable, and converge to `S - M` at each time of a dense set that contains every time
+isolated on the right (a *right-dense* set below). By
 `Dense.exists_isStronglyPredictable_indist_of_tendsto_integral_stoppedValue`, `S - M` has a
 predictable version with nondecreasing càdlàg paths as soon as `E[B n_τ] → E[(S - M)_τ]` for every
 bounded stopping time `τ`. This file derives the decomposition of `S`.
@@ -49,8 +49,9 @@ open scoped Topology
 /-- **Doob–Meyer decomposition from predictable approximations of the compensator.** Under the
 usual conditions, let `S` be an adapted integrable process with càdlàg paths and `M` a martingale
 with right-continuous paths, with `S ⊥ = M ⊥` almost surely. Suppose that strongly predictable
-processes `B n` with almost surely nondecreasing paths converge almost surely to `S - M` at each
-time of a right-dense set, and that `E[B n_τ] → E[(S - M)_τ]` for all bounded stopping times `τ`.
+processes `B n` with almost surely nondecreasing paths, integrable at every deterministic time,
+converge almost surely to `S - M` at each time of a right-dense set, and that
+`E[B n_τ] → E[(S - M)_τ]` for all bounded stopping times `τ`.
 Then `S` is the sum of a martingale with càdlàg paths and a strongly predictable process starting at
 `0` with nondecreasing càdlàg paths. -/
 theorem MeasureTheory.StronglyAdapted.exists_doob_meyer_of_tendsto_integral_stoppedValue
