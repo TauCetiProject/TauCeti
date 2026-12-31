@@ -411,8 +411,11 @@ omit [NonarchimedeanGroup G] [N.Normal] in
 subset of `L ⧸ ι⁻¹(H)`. -/
 private theorem isClopen_image_section (H : Subgroup G) (K : OpenSubgroup G) (l : L) :
     IsClopen ((fun x : L ↦ ((x⁻¹ : L) : L ⧸ H.comap (ι : L →* G))) ''
-      ((l * ·) '' {k | ι k ∈ K})) :=
-  QuotientGroup.isClopen_image_mk_inv_mul_openSubgroup l (K.comap (ι : L →* G) ι.continuous)
+      ((l * ·) '' {k | ι k ∈ K})) := by
+  have e : {k | ι k ∈ K} = (K.comap (ι : L →* G) ι.continuous : Set L) :=
+    Set.ext fun _ ↦ OpenSubgroup.mem_comap.symm
+  rw [e]
+  exact QuotientGroup.isClopen_image_mk_inv_mul_openSubgroup l _
 
 omit [N.Normal] in
 include hι hN in
