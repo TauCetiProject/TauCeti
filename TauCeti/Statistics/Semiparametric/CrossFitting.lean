@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.Independence.IdenticallyDistributed
 import Mathlib.Probability.Independence.Process.Basic
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Moments.Sample.Chebyshev
@@ -151,11 +152,8 @@ private theorem sqrt_mul_crossFittedAverage_sub {O H : Type*} {n K : ℕ} (s : S
     (c : ℝ) :
     √n * (crossFittedAverage s fit φ o - c) - (√n)⁻¹ * ∑ i, (g (o i) - c) =
       (√n)⁻¹ * ∑ i, (φ (fit (s.fold i) fun j ↦ o j.val) (o i) - g (o i)) := by
-  simp only [crossFittedAverage_def, Finset.sum_sub_distrib, Finset.sum_const,
-    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  have hs : (√n)⁻¹ * (n : ℝ) = √n := by rw [inv_mul_eq_div, Real.div_sqrt]
-  rw [mul_sub, ← mul_assoc, ← div_eq_mul_inv, Real.sqrt_div_self, mul_sub, ← mul_assoc, hs]
-  ring
+  rw [crossFittedAverage_def, Real.sqrt_mul_inv_mul_sum_sub, ← mul_sub, ← Finset.sum_sub_distrib]
+  simp only [sub_sub_sub_cancel_right]
 
 variable {Ω O H : Type*} [MeasurableSpace Ω] [MeasurableSpace O] {μ : Measure Ω}
   {P : Measure O} {W : ℕ → Ω → O} {K : ℕ}
@@ -267,10 +265,8 @@ theorem crossFittedAverage_asymptotically_linear
   have := hiid.isProbabilityMeasure 0
   -- The two averages differ by the sum of the fold terms where all `L²(P)` distances are finite
   refine h.congr_of_tendsto_measure_ne ?_
-  have hlim := tendsto_measure_of_subset_biUnion_finset Finset.univ
-    (fun k _ ↦ hL2 k ∞ ENNReal.zero_lt_top) (.of_forall fun _ ↦ Set.Subset.rfl)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
-    fun n ↦ measure_mono_ae ?_
+  refine tendsto_measure_of_ae_subset_biUnion_finset Finset.univ
+    (fun k _ ↦ hL2 k ∞ ENNReal.zero_lt_top) (.of_forall fun n ↦ ?_)
   have hgW : ∀ᵐ ω ∂μ, ∀ i : Fin n, φ h₀ (W i ω) = g (W i ω) := ae_all_iff.2 fun i ↦
     ae_of_ae_map (hiid.measurable i).aemeasurable ((hiid.map_eq i).symm ▸ hg)
   filter_upwards [hgW] with ω h₁ hω

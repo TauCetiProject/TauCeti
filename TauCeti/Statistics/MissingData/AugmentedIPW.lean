@@ -26,8 +26,8 @@ response is the placeholder `0`. Let the full-data law `Q` be missing at random 
 `π₀`, let `Y` be integrable and `m₀(X)` a version of `E[Y | X]`. The identity
 `E φ_{m,π} - E Y = E[(π₀ - π)(m₀ - m) / π]` holds for every `m` with `m(X)` integrable and every
 measurable `π` bounded below almost surely by a positive constant. Double robustness is
-read off it: the estimating function is unbiased when `π = π₀` or when `m = m₀`. By the
-Cauchy–Schwarz inequality the bias is at most `δ⁻¹ ‖π - π₀‖₂ ‖m - m₀‖₂` when `π(X) ≥ δ` a.s.
+read off it: the estimating function is unbiased when `π = π₀` or when `m = m₀`. For Hölder
+conjugates `p, q` the bias is at most `δ⁻¹ ‖π - π₀‖_p ‖m - m₀‖_q` when `π(X) ≥ δ` a.s.
 
 ## Main definitions
 
@@ -233,9 +233,10 @@ theorem integral_aipwScore_eq (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure 
     simpa [sub_eq_zero] using this
 
 /-- **The product bound on the bias.** Under the hypotheses of the mixed-bias identity,
-`|E φ_{m,π} - E Y| ≤ δ⁻¹ ‖π - π₀‖₂ ‖m - m₀‖₂`, with the `L²(Q)` norms of `π(X) - π₀(X)` and
-`m(X) - m₀(X)` in `ℝ≥0∞`. -/
-theorem abs_integral_aipwScore_sub_le (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q]
+`|E φ_{m,π} - E Y| ≤ δ⁻¹ ‖π - π₀‖_p ‖m - m₀‖_q` for Hölder conjugates `p, q`, with both norms
+taken under `Q` in `ℝ≥0∞`. -/
+theorem abs_integral_aipwScore_sub_le {p q : ℝ≥0∞} [p.HolderConjugate q]
+    (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q]
     (π₀ m₀ m π : X → ℝ) (hmar : IsMissingAtRandom Q π₀)
     (hY : Integrable (fun w : Bool × X × ℝ ↦ w.2.2) Q)
     (hreg : ∀ A : Set X, MeasurableSet A →
@@ -245,8 +246,8 @@ theorem abs_integral_aipwScore_sub_le (Q : Measure (Bool × X × ℝ)) [IsFinite
     (δ : ℝ) (hδ : 0 < δ) (hπ : ∀ᵐ w ∂Q, δ ≤ π w.2.1)
     (hm₀i : Integrable (fun w : Bool × X × ℝ ↦ m₀ w.2.1) Q) :
     ENNReal.ofReal |∫ w, aipwScore m π (observe w) ∂Q - ∫ w, w.2.2 ∂Q| ≤
-      ENNReal.ofReal δ⁻¹ * eLpNorm (fun w : Bool × X × ℝ ↦ π w.2.1 - π₀ w.2.1) 2 Q *
-        eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) 2 Q := by
+      ENNReal.ofReal δ⁻¹ * eLpNorm (fun w : Bool × X × ℝ ↦ π w.2.1 - π₀ w.2.1) p Q *
+        eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) q Q := by
   have hπ₀m := hmar.measurable
   have hmd : AEStronglyMeasurable (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) Q :=
     (hm.sub hm₀i).aestronglyMeasurable
@@ -262,11 +263,11 @@ theorem abs_integral_aipwScore_sub_le (Q : Measure (Bool × X × ℝ)) [IsFinite
         gcongr
         rw [Real.eNorm_eq_ofReal_abs, abs_of_pos (inv_pos.2 (hδ.trans_le hw))]
         exact ENNReal.ofReal_le_ofReal (inv_anti₀ hδ hw)
-    _ ≤ ENNReal.ofReal δ⁻¹ * (eLpNorm (fun w : Bool × X × ℝ ↦ π w.2.1 - π₀ w.2.1) 2 Q *
-        eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) 2 Q) := by
+    _ ≤ ENNReal.ofReal δ⁻¹ * (eLpNorm (fun w : Bool × X × ℝ ↦ π w.2.1 - π₀ w.2.1) p Q *
+        eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) q Q) := by
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
         simp_rw [eNorm_mul]
-        exact mul_le_mul_right (lintegral_enorm_mul_enorm_le (p := 2) (q := 2)
+        exact mul_le_mul_right (lintegral_enorm_mul_enorm_le (p := p) (q := q)
           (hπm.sub (hπ₀m.comp (by fun_prop)).aemeasurable).aestronglyMeasurable hmd) _
     _ = _ := by rw [mul_assoc]
 
@@ -384,20 +385,20 @@ theorem _root_.AEMeasurable.exists_eLpNorm_aipwScore_sub_lt
 
 /-- The product bound on the bias, for a multiple `t` of the bias that is at least `ε`. -/
 theorem IsMissingAtRandom.ofReal_mul_le_of_le_mul_abs_integral_aipwScore_sub
-    [IsFiniteMeasure Q]
+    {p q : ℝ≥0∞} [p.HolderConjugate q] [IsFiniteMeasure Q]
     (hmar : IsMissingAtRandom Q π₀) (hY : Integrable (fun w : Bool × X × ℝ ↦ w.2.2) Q)
     (hm₀i : Integrable (fun w : Bool × X × ℝ ↦ m₀ w.2.1) Q)
     (hreg : ∀ A : Set X, MeasurableSet A →
       ∫ w in {w | w.2.1 ∈ A}, w.2.2 ∂Q = ∫ w in {w | w.2.1 ∈ A}, m₀ w.2.1 ∂Q)
     {m π : X → ℝ} (hπ : AEMeasurable (fun w : Bool × X × ℝ ↦ π w.2.1) Q)
     (hδ : 0 < δ) (hπδ : ∀ᵐ w ∂Q, δ ≤ π w.2.1)
-    (hu : eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) 2 Q ≠ ∞) {t ε : ℝ}
+    (hu : eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) q Q ≠ ∞) {t ε : ℝ}
     (h : ε ≤ t * |∫ w, aipwScore m π (observe w) ∂Q - ∫ w, w.2.2 ∂Q|) :
     ENNReal.ofReal (δ * ε) ≤
-      ENNReal.ofReal t * eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) 2 Q *
-        eLpNorm (fun w : Bool × X × ℝ ↦ π w.2.1 - π₀ w.2.1) 2 Q := by
-  have hbias := abs_integral_aipwScore_sub_le Q π₀ m₀ m π hmar hY hreg
-    (hm₀i.of_eLpNorm_sub_lt_top one_le_two (lt_top_iff_ne_top.2 hu))
+      ENNReal.ofReal t * eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) q Q *
+        eLpNorm (fun w : Bool × X × ℝ ↦ π w.2.1 - π₀ w.2.1) p Q := by
+  have hbias := abs_integral_aipwScore_sub_le (p := p) (q := q) Q π₀ m₀ m π hmar hY hreg
+    (hm₀i.of_eLpNorm_sub_lt_top (ENNReal.HolderConjugate.one_le q p) (lt_top_iff_ne_top.2 hu))
     hπ δ hδ hπδ hm₀i
   have hδδ : ENNReal.ofReal δ * ENNReal.ofReal δ⁻¹ = 1 := by
     rw [← ENNReal.ofReal_mul hδ.le, mul_inv_cancel₀ hδ.ne', ENNReal.ofReal_one]

@@ -1194,6 +1194,21 @@ theorem tendsto_measure_lintegral_enorm_add_sq {α β ι E : Type*}
       (ENNReal.add_lt_add hnot.1 hnot.2)).trans_le h4
 
 /-- **A finite union bound along a filter.** If each of finitely many events `A j i` has measure
+tending to zero along `l` and `B i` is eventually covered a.e., then `P i (B i)` tends to zero.
+The sample spaces and measures may vary with the index, and no measurability is needed because
+the statement uses outer measures. -/
+theorem tendsto_measure_of_ae_subset_biUnion_finset {ι J : Type*} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {P : (i : ι) → Measure (Ω i)} {l : Filter ι} (s : Finset J)
+    {A : J → (i : ι) → Set (Ω i)} {B : (i : ι) → Set (Ω i)}
+    (hA : ∀ j ∈ s, Tendsto (fun i ↦ P i (A j i)) l (𝓝 0))
+    (hB : ∀ᶠ i in l, B i ≤ᵐ[P i] ⋃ j ∈ s, A j i) :
+    Tendsto (fun i ↦ P i (B i)) l (𝓝 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (by simpa using tendsto_finsetSum s hA) (Eventually.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hB] with i hi
+  exact (measure_mono_ae hi).trans (measure_biUnion_finset_le s _)
+
+/-- **A finite union bound along a filter.** If each of finitely many events `A j i` has measure
 tending to zero along `l` and `B i` is eventually covered by them, then `P i (B i)` tends to zero.
 The sample spaces and measures may vary with the index, and no measurability is needed because
 the statement uses outer measures. -/
@@ -1202,22 +1217,21 @@ theorem tendsto_measure_of_subset_biUnion_finset {ι J : Type*} {Ω : ι → Typ
     {A : J → (i : ι) → Set (Ω i)} {B : (i : ι) → Set (Ω i)}
     (hA : ∀ j ∈ s, Tendsto (fun i ↦ P i (A j i)) l (𝓝 0))
     (hB : ∀ᶠ i in l, B i ⊆ ⋃ j ∈ s, A j i) :
-    Tendsto (fun i ↦ P i (B i)) l (𝓝 0) := by
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (by simpa using tendsto_finsetSum s hA) (Eventually.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [hB] with i hi
-  exact (measure_mono hi).trans (measure_biUnion_finset_le s _)
+    Tendsto (fun i ↦ P i (B i)) l (𝓝 0) :=
+  tendsto_measure_of_ae_subset_biUnion_finset s hA (hB.mono fun _ hi ↦ ae_of_all _ hi)
 
-/-- An event covered almost surely by two events of vanishing measure eventually
+/-- An event eventually covered almost surely by two events of vanishing measure
 has vanishing measure. -/
 theorem tendsto_measure_of_ae_subset_union {ι : Type*} {Ω : ι → Type*}
     [∀ i, MeasurableSpace (Ω i)] {P : (i : ι) → Measure (Ω i)} {l : Filter ι}
     {A B C : (i : ι) → Set (Ω i)}
     (hA : Tendsto (fun i ↦ P i (A i)) l (𝓝 0)) (hB : Tendsto (fun i ↦ P i (B i)) l (𝓝 0))
     (hC : ∀ᶠ i in l, C i ≤ᵐ[P i] A i ∪ B i) : Tendsto (fun i ↦ P i (C i)) l (𝓝 0) := by
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (by simpa using hA.add hB) (.of_forall fun _ ↦ zero_le) ?_
-  exact hC.mono fun i hi ↦ (measure_mono_ae hi).trans (measure_union_le _ _)
+  refine tendsto_measure_of_ae_subset_biUnion_finset (Finset.univ : Finset Bool)
+    (A := fun b i ↦ if b then B i else A i) (fun b _ ↦ Bool.rec hA hB b) ?_
+  refine hC.mono fun i hi ↦ hi.mono fun x hx h ↦ ?_
+  exact (hx h).elim (fun ha ↦ Set.mem_biUnion (Finset.mem_univ false) ha)
+    (fun hb ↦ Set.mem_biUnion (Finset.mem_univ true) hb)
 
 /-- Finite families converge in measure as soon as each component does, without measurability or
 finiteness assumptions on the measure, and along an arbitrary filter. -/
