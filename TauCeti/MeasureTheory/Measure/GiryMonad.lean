@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import TauCeti.MeasureTheory.Measure.Measurability
 
 /-!
 # Random measures and algebraic properties of the Giry monad
@@ -132,14 +133,15 @@ theorem mem_windowFinite_iff {μ : Measure S} :
 
 /-- Finiteness on the spanning sets is a measurable condition. -/
 theorem measurableSet_windowFinite : MeasurableSet (windowFinite ν) := by
-  simp only [windowFinite, Set.ofPred_forall]
-  exact .iInter fun n ↦ measurableSet_lt
-    (Measure.measurable_coe (measurableSet_spanningSets ν n)) measurable_const
+  simpa only [windowFinite, lt_top_iff_ne_top] using
+    measurableSet_setOf_forall_ne_top (measurableSet_spanningSets ν)
 
 open scoped Classical in
 /-- Keep measures finite on every spanning set of ν and replace the rest by zero. -/
 noncomputable def truncToWindows : Measure S → Measure S :=
   (windowFinite ν).indicator id
+
+theorem truncToWindows_def : truncToWindows ν = (windowFinite ν).indicator id := by rfl
 
 theorem measurable_truncToWindows : Measurable (truncToWindows ν) :=
   measurable_id.indicator (measurableSet_windowFinite ν)

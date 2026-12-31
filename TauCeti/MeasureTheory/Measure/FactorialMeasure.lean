@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Sub
 import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Configuration
@@ -153,8 +152,12 @@ diagonal, with the subtraction `Measure.sub`. -/
 theorem factorialMeasure_two_eq_pi_sub_map [SigmaFinite μ] :
     μ.factorialMeasure 2 = (Measure.pi fun _ ↦ μ) - μ.map fun x _ ↦ x := by
   have hc : Measurable fun (x : X) (_ : Fin 1) ↦ x := by fun_prop
-  have h1 : (μ.map fun x (_ : Fin 1) ↦ x) = Measure.pi fun _ ↦ μ :=
-    (measurePreserving_funUnique μ (Fin 1)).symm.map_eq
+  have h1 : (μ.map fun x (_ : Fin 1) ↦ x) = Measure.pi fun _ ↦ μ := by
+    have he : ⇑(MeasurableEquiv.funUnique (Fin 1) X).symm = fun x _ ↦ x := by
+      funext x i
+      simp [MeasurableEquiv.funUnique_symm_apply]
+    rw [← he]
+    exact (measurePreserving_funUnique μ (Fin 1)).symm.map_eq
   rw [factorialMeasure_succ, factorialMeasure_one, Fin.sum_univ_one,
     map_map (measurable_finSnoc_apply_self _) hc, h1,
     (measurePreserving_finSnoc (fun _ : Fin 2 ↦ μ)).map_eq]

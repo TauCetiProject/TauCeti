@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.Probability.RandomMeasure.LaplaceFunctional
 import TauCeti.MeasureTheory.Integral.Lebesgue.ExpNeg
+public import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 
 /-!
@@ -82,6 +83,16 @@ theorem measurable (h : IsPoissonClusterProcess P N Λ K) : Measurable N := by
   rw [PointMeasure.measurable_iff, funext hN]
   exact (Measure.measurable_bind' (PointMeasure.measurable_toMeasure.comp measurable_snd)).comp
     hM.measurable
+
+/-- The intensity of a Poisson cluster process is the mixture of the cluster measures
+against the intensity of the marked centre process. -/
+theorem intensity_eq (h : IsPoissonClusterProcess P N Λ K) :
+    Measure.intensity P (fun ω ↦ (N ω : Measure S)) =
+      (Λ ⊗ₘ K).bind (fun p ↦ (p.2 : Measure S)) := by
+  obtain ⟨M, hM, hN⟩ := isPoissonClusterProcess_iff.mp h
+  rw [Measure.intensity_def, funext hN, ← hM.intensity_eq, Measure.intensity_def]
+  exact (Measure.bind_bind hM.measurable.aemeasurable
+    (PointMeasure.measurable_toMeasure.comp measurable_snd).aemeasurable).symm
 
 /-- **Laplace functional of a Poisson cluster process.** For an s-finite base measure `Λ`,
 an s-finite cluster kernel `K` and a measurable test `f ≥ 0`,

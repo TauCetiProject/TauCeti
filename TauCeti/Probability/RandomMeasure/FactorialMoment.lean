@@ -7,13 +7,13 @@ module
 
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Topology.Compactness.SigmaCompact
+public import TauCeti.MeasureTheory.Measure.GiryMonad
 public import TauCeti.MeasureTheory.Measure.FactorialMeasure
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
 public import TauCeti.Probability.RandomMeasure.Intensity
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Data.Nat.Factorial.Basic
-import TauCeti.MeasureTheory.Measure.GiryMonad
 import Mathlib.Probability.Kernel.Composition.Prod
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -535,45 +535,45 @@ private theorem measurable_truncPairs : Measurable (truncPairs ν) := by
     (MeasurableEquiv.finTwoArrow.symm.measurable hCn)).sub
       ((truncKernel ν).measurable_coe hdiag)).comp measurable_subtypeVal
 
-variable {ν}
+variable {ρ : Measure S} [SigmaFinite ρ]
 
 variable {α : Type*} [MeasurableSpace α] {Q : Measure α} {Z : α → Measure S}
 
 /-- An almost everywhere measurable random measure with integer values almost surely and
-σ-finite intensity has an almost everywhere measurable second factorial power. -/
+almost surely finite mass on each spanning set of `ρ` has an almost everywhere measurable
+second factorial power. -/
 theorem aemeasurable_factorialMeasure_two (hZ : AEMeasurable Z Q)
-    (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued) (h : Q.intensity Z = ν) :
+    (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued) (hw : ∀ᵐ a ∂Q, Z a ∈ windowFinite ρ) :
     AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q := by
   obtain ⟨Y, hY, hmem, hae⟩ := hZ.exists_ae_eq_range_subset
     (t := {μ | μ.IsIntegerValued}) hi ⟨0, isIntegerValued_zero⟩
   have hm : Measurable (fun a ↦
       (⟨Y a, hmem (mem_range_self a)⟩ : {μ : Measure S // μ.IsIntegerValued})) :=
     hY.subtype_mk
-  refine ((measurable_truncPairs ν).comp hm).aemeasurable.congr ?_
-  filter_upwards [ae_mem_windowFinite hZ ((intensity_def _ _).symm.trans h), hae] with a ha he
+  refine ((measurable_truncPairs ρ).comp hm).aemeasurable.congr ?_
+  filter_upwards [hw, hae] with a ha he
   simp only [Function.comp_apply, truncPairs, ← he, truncKernel_apply ha]
 
 /-- For an almost everywhere measurable random measure with integer values almost surely and
-σ-finite intensity ν, the second moment measure is the sum of the second factorial moment
-measure and the image of ν on the diagonal. -/
+almost surely finite mass on each spanning set of `ρ`, the second moment measure is the
+sum of the second factorial moment measure and the image of the intensity on the diagonal. -/
 theorem factorialMomentMeasure_two_add_intensity (hZ : AEMeasurable Z Q)
-    (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued) (h : Q.intensity Z = ν)
+    (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued) (hw : ∀ᵐ a ∂Q, Z a ∈ windowFinite ρ)
     {C : Set (Fin 2 → S)} (hC : MeasurableSet C) :
-    Q.factorialMomentMeasure Z 2 C + ν ((fun x _ ↦ x) ⁻¹' C) =
+    Q.factorialMomentMeasure Z 2 C + Q.intensity Z ((fun x _ ↦ x) ⁻¹' C) =
       ∫⁻ a, (Z a).prod (Z a)
         (MeasurableEquiv.finTwoArrow.symm ⁻¹' C) ∂Q := by
-  have hw := ae_mem_windowFinite hZ ((intensity_def _ _).symm.trans h)
-  have hp := aemeasurable_factorialMeasure_two hZ hi h
+  have hp := aemeasurable_factorialMeasure_two hZ hi hw
   have hdiag : MeasurableSet ((fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' C) :=
     measurableSet_preimage (by fun_prop) hC
   rw [factorialMomentMeasure_def, Measure.bind_apply hC hp]
-  conv_lhs => rhs; rw [← h, intensity_def, Measure.bind_apply hdiag hZ]
+  conv_lhs => rhs; rw [intensity_def, Measure.bind_apply hdiag hZ]
   have hpC : AEMeasurable (fun a ↦ (Z a).factorialMeasure 2 C) Q :=
     (Measure.measurable_coe hC).comp_aemeasurable hp
   rw [← lintegral_add_left' hpC]
   refine lintegral_congr_ae ?_
   filter_upwards [hw, hi] with a ha hai
-  simpa only [truncPairs, truncKernel_apply ha] using truncPairs_add ν ⟨Z a, hai⟩ hC
+  simpa only [truncPairs, truncKernel_apply ha] using truncPairs_add ρ ⟨Z a, hai⟩ hC
 
 end Pairs
 

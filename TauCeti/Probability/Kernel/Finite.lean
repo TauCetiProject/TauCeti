@@ -104,10 +104,12 @@ variable {S : Type*} [MeasurableSpace S] (ν : Measure S) [SigmaFinite ν]
 
 open Measure
 
-/-- The identity kernel on the measures finite on each set `spanningSets ν n`, extended by zero to
-all measures. It is s-finite, which the identity kernel need not be. -/
+/-- The evaluation kernel `μ ↦ μ` from `Measure S` to `S`, set to zero outside `windowFinite ν`.
+This truncation supplies the s-finiteness required by `Kernel.prod_apply`. -/
 noncomputable def truncKernel : Kernel (Measure S) S :=
   ⟨truncToWindows ν, measurable_truncToWindows ν⟩
+
+theorem coe_truncKernel : ⇑(truncKernel ν) = truncToWindows ν := by rfl
 
 variable {ν}
 
@@ -140,6 +142,18 @@ instance : IsSFiniteKernel (truncKernel ν) :=
 
 instance (μ : Measure S) : SigmaFinite (truncKernel ν μ) :=
   inferInstanceAs (SigmaFinite (truncToWindows ν μ))
+
+/-- The set where a kernel gives a nonzero measure is measurable. -/
+theorem measurableSet_ne_zero (η : Kernel α S) : MeasurableSet {p | η p ≠ 0} := by
+  simp_rw [Ne, ← Measure.measure_univ_eq_zero, ← ne_eq, ← pos_iff_ne_zero]
+  exact measurableSet_lt measurable_const (η.measurable_coe MeasurableSet.univ)
+
+/-- Restricting the mixing measure to the nonzero slices preserves the mixture. -/
+theorem bind_restrict_ne_zero (η : Kernel α S) (μ : Measure α) :
+    (μ.restrict {p | η p ≠ 0}).bind η = μ.bind η := by
+  ext s hs
+  rw [Measure.bind_apply hs η.aemeasurable, Measure.bind_apply hs η.aemeasurable,
+    setLIntegral_eq_of_support_subset fun p hp ↦ fun h ↦ hp (by simp [h])]
 
 open Set in
 /-- If the mixture is σ-finite, the mixing measure is σ-finite where the kernel is nonzero. -/
