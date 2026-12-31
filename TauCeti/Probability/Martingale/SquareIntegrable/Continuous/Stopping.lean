@@ -80,6 +80,14 @@ theorem SquareIntegrable.stop_mem_continuousSquareIntegrable [Nonempty ι] [Norm
   mem_continuousSquareIntegrable.2 <| (coeFn_stop hτ X).ae_hasNoJumps_congr.2 <|
     (mem_continuousSquareIntegrable.1 hX).mono fun _ h ↦ h.stoppedProcess
 
+/-- A process indistinguishable from a square-integrable martingale, stopped at a stopping time `τ`
+and restricted to `{⊥ < τ}`, is indistinguishable from a square-integrable martingale. -/
+protected theorem IsAESquareIntegrable.stopIndicator [OrderBot ι] [NormedSpace ℝ E]
+    [CompleteSpace E] (hX : IsAESquareIntegrable X 𝓕 P) (hτ : IsStoppingTime 𝓕 τ) :
+    IsAESquareIntegrable (stopIndicator τ X) 𝓕 P :=
+  let ⟨_, hY, hXY⟩ := isAESquareIntegrable_def.1 hX
+  (hY.stopIndicator hτ).isAESquareIntegrable.congr (hXY.symm.stopIndicator τ)
+
 variable [InnerProductSpace ℝ E] [CompleteSpace E]
 
 section StoppedProcess
@@ -137,13 +145,6 @@ end StoppedProcess
 section StopIndicator
 
 variable [OrderBot ι]
-
-/-- A process indistinguishable from a square-integrable martingale, stopped at a stopping time `τ`
-and restricted to `{⊥ < τ}`, is indistinguishable from a square-integrable martingale. -/
-protected theorem IsAESquareIntegrable.stopIndicator (hX : IsAESquareIntegrable X 𝓕 P)
-    (hτ : IsStoppingTime 𝓕 τ) : IsAESquareIntegrable (stopIndicator τ X) 𝓕 P :=
-  let ⟨_, hY, hXY⟩ := isAESquareIntegrable_def.1 hX
-  (hY.stopIndicator hτ).isAESquareIntegrable.congr (hXY.symm.stopIndicator τ)
 
 /-- A purely discontinuous martingale stopped at a stopping time `τ` and restricted to `{⊥ < τ}` is
 purely discontinuous. -/

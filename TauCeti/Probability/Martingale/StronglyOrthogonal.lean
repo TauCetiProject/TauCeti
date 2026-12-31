@@ -5,10 +5,18 @@ Authors: Rémy Degenne, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Process.Indistinguishable
+public import Mathlib.Probability.Process.Predictable
+public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Martingale.ExpectedStoppedValue
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Probability.Martingale.ContinuousStopping
+import TauCeti.Probability.Martingale.DoobMeyer.Uniqueness
+import TauCeti.Probability.Martingale.SecondMoment
+import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
 # Strongly orthogonal martingales
@@ -35,8 +43,12 @@ stopping times have countably many values, so that neither a topology on the tim
 of the paths nor completeness or right-continuity of the filtration is needed. The time set is a
 directed partial order in the stopping-time criterion, and a linear order in the results on stopped
 processes, which are evaluated at the minimum of two times.
-The filtration is only assumed to be σ-finite. If the time set is countable, every stopping time has
-countably many values.
+In these results the filtration is only assumed to be σ-finite. If the time set is countable, every
+stopping time has countably many values.
+
+The result on predictable compensators also needs a topology on the time set and right-continuous
+paths, namely those of the compensators, since it rests on the uniqueness of the Doob–Meyer
+decomposition.
 
 ## Main definitions
 
@@ -53,6 +65,14 @@ countably many values.
 * `MeasureTheory.Martingale.isStronglyOrthogonal_iff_martingale_norm_add_sq_sub_add`: if `‖M‖² - A`
   and `‖N‖² - B` are martingales, then `M` and `N` are strongly orthogonal if and only if
   `‖M + N‖² - (A + B)` is a martingale.
+* `TauCeti.IsStronglyOrthogonal.indist_add_of_martingale_norm_sq_sub`: for strongly orthogonal
+  square-integrable processes `M` and `N`, the predictable compensator of `‖M + N‖²` is the sum of
+  those of `‖M‖²` and `‖N‖²`.
+* `TauCeti.IsStronglyOrthogonal.setIntegral_inner_sub_sub_eq_zero`,
+  `TauCeti.IsStronglyOrthogonal.setIntegral_norm_add_sub_add_sq`: the increments between `i` and `j`
+  of strongly orthogonal martingales are orthogonal on every event known at time `i`, and their
+  second moments add up there. The martingales are in `Lᵖ` and `L^q` at time `j`, with Hölder
+  conjugate exponents, respectively in `L²`.
 * `MeasureTheory.Martingale.isStronglyOrthogonal_stoppedProcess_sub_of_countable_range`: for
   martingales `M` in `Lᵖ` and `N` in `L^q` with Hölder conjugate exponents, for instance
   square-integrable martingales, the stopped martingale `M^τ` is strongly orthogonal to the part
@@ -82,7 +102,7 @@ stated for right-continuous square-integrable martingales and all bounded stoppi
 
 public section
 
-open MeasureTheory Set
+open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal RealInnerProductSpace
 
 namespace TauCeti
@@ -225,7 +245,78 @@ theorem _root_.MeasureTheory.Martingale.isStronglyOrthogonal_const_right [Comple
     (hM : Martingale M ℱ P) (c : E) : IsStronglyOrthogonal M (fun _ _ ↦ c) ℱ P :=
   (hM.isStronglyOrthogonal_const_left c).symm
 
+/-! ### Increments of strongly orthogonal martingales -/
+
+section Increments
+
+variable [CompleteSpace E] [SigmaFiniteFiltration P ℱ] {i j : ι}
+
+/-- Let `M` and `N` be strongly orthogonal martingales, in `L^p` and `L^q` at time `j` for Hölder
+conjugate exponents `p` and `q`. Their increments between `i` and `j` are orthogonal on every event
+known at time `i`. -/
+theorem IsStronglyOrthogonal.setIntegral_inner_sub_sub_eq_zero {p q : ℝ≥0∞} [p.HolderConjugate q]
+    (h : IsStronglyOrthogonal M N ℱ P) (hM : Martingale M ℱ P) (hN : Martingale N ℱ P)
+    (hij : i ≤ j) (hMj : MemLp (M j) p P) (hNj : MemLp (N j) q P) {A : Set Ω}
+    (hA : MeasurableSet[ℱ i] A) : ∫ ω in A, ⟪M j ω - M i ω, N j ω - N i ω⟫ ∂P = 0 := by
+  rw [isStronglyOrthogonal_iff] at h
+  have h' := hM.integral_smul_bilin_sub_sub hN (innerSL ℝ) hij hMj hNj
+    (g := A.indicator fun _ ↦ 1) (C := 1)
+    (stronglyMeasurable_const.indicator hA).aestronglyMeasurable
+    (.of_forall fun ω ↦ (norm_indicator_le_norm_self _ _).trans (by simp))
+  simp only [integral_indicator_one_smul (ℱ.le i A hA), innerSL_real_apply_apply] at h'
+  rw [h', integral_sub (h.integrable j).integrableOn (h.integrable i).integrableOn, sub_eq_zero]
+  exact (h.setIntegral_eq hij hA).symm
+
+/-- **The second moments of the increments add up.** Let `M` and `N` be strongly orthogonal
+martingales, square integrable at time `j`. For `i ≤ j` and an event `A` known at time `i`, the
+second moment on `A` of the increment of `M + N` between `i` and `j` is the sum of those of the
+increments of `M` and `N`. -/
+theorem IsStronglyOrthogonal.setIntegral_norm_add_sub_add_sq (h : IsStronglyOrthogonal M N ℱ P)
+    (hM : Martingale M ℱ P) (hN : Martingale N ℱ P) (hij : i ≤ j) (hMj : MemLp (M j) 2 P)
+    (hNj : MemLp (N j) 2 P) {A : Set Ω} (hA : MeasurableSet[ℱ i] A) :
+    ∫ ω in A, ‖(M j ω + N j ω) - (M i ω + N i ω)‖ ^ 2 ∂P =
+      ∫ ω in A, ‖M j ω - M i ω‖ ^ 2 ∂P + ∫ ω in A, ‖N j ω - N i ω‖ ^ 2 ∂P := by
+  have hMi : MemLp (fun ω ↦ M j ω - M i ω) 2 P := hMj.sub (hM.memLp_of_le hij one_le_two hMj)
+  have hNi : MemLp (fun ω ↦ N j ω - N i ω) 2 P := hNj.sub (hN.memLp_of_le hij one_le_two hNj)
+  have hint : Integrable (fun ω ↦ 2 * ⟪M j ω - M i ω, N j ω - N i ω⟫) P :=
+    (hMi.integrable_inner hNi).const_mul 2
+  simp only [add_sub_add_comm, norm_add_sq_real]
+  rw [integral_add (hMi.norm.integrable_sq.fun_add hint).integrableOn
+      hNi.norm.integrable_sq.integrableOn,
+    integral_add hMi.norm.integrable_sq.integrableOn hint.integrableOn]
+  simp [integral_const_mul, h.setIntegral_inner_sub_sub_eq_zero hM hN hij hMj hNj hA]
+
+end Increments
+
 end Basic
+
+/-! ### Predictable compensators -/
+
+/-- **The predictable compensator of `‖M + N‖²` is the sum of those of `‖M‖²` and `‖N‖²`** if `M`
+and `N` are strongly orthogonal and square integrable at each time. Here `A`, `B` and `C` are
+predictable processes with nondecreasing right-continuous paths such that `‖M‖² - A`, `‖N‖² - B` and
+`‖M + N‖² - C` are martingales. If `C` and `A + B` have the same initial value almost surely, then
+they are indistinguishable. In terms of predictable quadratic variations, this is
+`⟨M + N⟩ = ⟨M⟩ + ⟨N⟩`. -/
+theorem IsStronglyOrthogonal.indist_add_of_martingale_norm_sq_sub [LinearOrder ι] [OrderBot ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [CompactIccSpace ι]
+    {ℱ : Filtration ι m} [SigmaFiniteFiltration P ℱ] {M N : ι → Ω → E}
+    (h : IsStronglyOrthogonal M N ℱ P) (hM : ∀ t, MemLp (M t) 2 P) (hN : ∀ t, MemLp (N t) 2 P)
+    {A B C : ι → Ω → ℝ} (hA : Martingale (fun t ω ↦ ‖M t ω‖ ^ 2 - A t ω) ℱ P)
+    (hB : Martingale (fun t ω ↦ ‖N t ω‖ ^ 2 - B t ω) ℱ P)
+    (hC : Martingale (fun t ω ↦ ‖M t ω + N t ω‖ ^ 2 - C t ω) ℱ P)
+    (hA_pred : IsStronglyPredictable ℱ A) (hA_mono : ∀ ω, Monotone (A · ω))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω))
+    (hB_pred : IsStronglyPredictable ℱ B) (hB_mono : ∀ ω, Monotone (B · ω))
+    (hB_rc : ∀ ω, IsRightContinuous (B · ω))
+    (hC_pred : IsStronglyPredictable ℱ C) (hC_mono : ∀ ω, Monotone (C · ω))
+    (hC_rc : ∀ ω, IsRightContinuous (C · ω)) (h_bot : C ⊥ =ᵐ[P] A ⊥ + B ⊥) :
+    C ≡ᵐ[P] A + B :=
+  (doob_meyer_unique_of_integrable (S := fun t ω ↦ ‖M t ω + N t ω‖ ^ 2)
+    (fun t ↦ ((hM t).add (hN t)).norm.integrable_sq) (by ext; simp) (by ext; simp) hC
+    ((hA.isStronglyOrthogonal_iff_martingale_norm_add_sq_sub_add hB).1 h) hC_pred hC_mono hC_rc
+    (hA_pred.add hB_pred) (fun ω ↦ (hA_mono ω).add (hB_mono ω))
+    (fun ω t ↦ (hA_rc ω t).add (hB_rc ω t)) h_bot).1
 
 end TauCeti
 
