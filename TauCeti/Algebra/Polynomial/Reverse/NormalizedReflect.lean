@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.Reverse
 
 /-!
@@ -181,8 +182,7 @@ theorem normalizedReflect_prod_one_sub_C_mul_X {ι : Type*} (s : Finset ι) (α 
     (∏ i ∈ s, (1 - C (α i : R) * X)).normalizedReflect s.card =
       ∏ i ∈ s, (1 - C (↑(α i)⁻¹ : R) * X) := by
   have h := normalizedReflect_prod s (fun i ↦ 1 - C (α i : R) * X) (fun _ ↦ 1) fun i _ ↦
-    natDegree_sub_le_of_le (natDegree_one.trans_le zero_le_one)
-      ((natDegree_C_mul_le _ X).trans natDegree_X_le)
+    natDegree_one_sub_C_mul_X_le (α i : R)
   rw [Finset.sum_const, smul_eq_mul, mul_one] at h
   rw [h]
   exact Finset.prod_congr rfl fun i _ ↦ normalizedReflect_one_sub_C_mul_X (α i)
