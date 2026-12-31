@@ -17,9 +17,8 @@ the trace kernels. Consequently the presentations exhibit a prestandard stratifi
 For a partial order, division endomorphism rings of the candidates give quasiheredity.
 
 This is the module-theoretic recognition step for projective Verma flags in category O.
-It does not require finite length or a duality. The comparison with the trace quotient
-uses lower support of the candidate and the kernel flag at the given label, together
-with presentations of all candidates at strictly higher labels.
+It does not require finite length or a duality. The local kernel criteria in
+`Standard.Recognition` identify each trace kernel with the kernel of the presentation.
 
 ## References
 
@@ -39,18 +38,8 @@ variable {R : Type u} [Ring R] {I : Type w} {V : I → ModuleCat.{v} R}
 
 section
 
-variable [Preorder I] (D : LabelledCovers.{u, v} R I)
-  (q : ∀ i, D.P i ⟶ V i) [∀ i, Epi (q i)]
-
-private theorem ker_eq_standardKernel_of_triangular
-    (hs : ∀ i, D.supportedOn (Set.Iic i) (V i))
-    (hk : ∀ i, (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObjOn V (Set.Ioi i))
-      (ModuleCat.of R (LinearMap.ker (q i).hom))) (i : I) :
-    LinearMap.ker (q i).hom = standardKernel D.P i :=
-  ker_eq_standardKernel_of_hasFiniteFlag D.P i (q i)
-    ((D.supportedOn_iff _ _).mp (hs i)) (s := Set.Ioi i)
-    (fun _ hj ↦ not_le_of_gt hj) (fun _ _ ↦ inferInstance) (hk i)
-    (fun j _ ↦ ⟨q j, inferInstance⟩)
+variable [Preorder I] (D : LabelledCovers.{u, v} R I) (q : ∀ i, D.P i ⟶ V i)
+    [∀ i, Epi (q i)]
 
 /-- Triangular presentations of lower-supported candidates give a prestandard
 stratification, hence a standard stratification when the order is partial. -/
@@ -59,7 +48,8 @@ theorem isPrestandardlyStratified_of_hasFiniteFlag_ker
     (hk : ∀ i, (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObjOn V (Set.Ioi i))
       (ModuleCat.of R (LinearMap.ker (q i).hom))) :
     IsPrestandardlyStratified D := by
-  have he := ker_eq_standardKernel_of_triangular D q hs hk
+  have he (i : I) := ker_eq_standardKernel_of_supportedOn_of_filteredBy D q i
+    (hs i) (hk i) (fun _ _ ↦ inferInstance)
   rw [isPrestandardlyStratified_def]
   intro i
   have hV : standardObjects D.P (Set.Ioi i) = ObjectProperty.ofObjOn V (Set.Ioi i) :=
@@ -83,7 +73,8 @@ theorem isQuasihereditary_of_hasFiniteFlag_ker [PartialOrder I]
     ⟨fun hz ↦ (isZero_standardQuotient_iff D i).mp hz le_rfl, ?_⟩⟩
   intro f hf
   let e := standardQuotientIsoOfKerEq D.P i (q i)
-    (ker_eq_standardKernel_of_triangular D q hs hk i)
+    (ker_eq_standardKernel_of_supportedOn_of_filteredBy D q i (hs i) (hk i)
+      (fun _ _ ↦ inferInstance))
   have h := hEnd i (e.inv ≫ f ≫ e.hom)
     (fun hz ↦ hf ((comp_eq_zero_iff_of_mono e.hom).mp ((comp_eq_zero_iff_of_epi e.inv).mp hz)))
   exact (isIso_comp_right_iff _ _).mp ((isIso_comp_left_iff _ _).mp h)
