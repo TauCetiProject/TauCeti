@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.TensorProduct.Pi
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.TensorProduct.MvPolynomial
+import Mathlib.RingTheory.Flat.Stability
 import TauCeti.Algebra.Regular.SMul
 
 /-!
@@ -18,6 +20,9 @@ This file complements `Mathlib.RingTheory.TensorProduct.Quotient` with algebra e
 tensor products involving quotient algebras:
 
 * `TauCeti.quotient_map_isPushout`: quotienting an algebra by an extended ideal is base change.
+* **Flatness modulo an extended ideal** (`Module.Flat.quotient_map`,
+  `Module.Flat.quotient_map_of_flat_quotient`): if `B` is flat over `A`, then `B ⧸ I B` is flat over
+  `A ⧸ I`, and hence over every ring over which `A ⧸ I` is flat.
 * **Double-quotient comparison** (`Algebra.TensorProduct.quotientTensorQuotientEquiv`): quotienting
   both factors of a tensor product is the same as quotienting the tensor product by the sum of the
   two extended ideals. This is the algebra analogue of Mathlib's linear
@@ -88,6 +93,27 @@ theorem TauCeti.quotient_map_isPushout {A : Type*} (B : Type*)
     ⟨IsBaseChange.of_equiv e.symm.toLinearEquiv fun b ↦ e.symm_apply_eq.mpr
       (Algebra.TensorProduct.quotIdealMapEquivQuotTensor_mk B I b).symm⟩
   exact h.symm
+
+namespace Module.Flat
+
+/-- If `B` is flat over `A`, then `B ⧸ I B` is flat over `A ⧸ I`, for every ideal `I` of `A`. -/
+theorem quotient_map {A : Type*} (B : Type*) [CommRing A] [CommRing B] [Algebra A B]
+    [Module.Flat A B] (I : Ideal A) : Module.Flat (A ⧸ I) (B ⧸ I.map (algebraMap A B)) :=
+  .isBaseChange A (A ⧸ I) B _ (TauCeti.quotient_map_isPushout B I).symm.out
+
+/-- Let `C` be a flat `B`-algebra and `J` an ideal of an `A`-algebra `B`. If `B ⧸ J` is flat over
+`A`, then so is `C ⧸ J C`. -/
+theorem quotient_map_of_flat_quotient (A : Type*) {B : Type*} (C : Type*) [CommRing A] [CommRing B]
+    [CommRing C] [Algebra A B] [Algebra A C] [Algebra B C] [IsScalarTower A B C] [Module.Flat B C]
+    (J : Ideal B) [Module.Flat A (B ⧸ J)] : Module.Flat A (C ⧸ J.map (algebraMap B C)) := by
+  have := quotient_map C J
+  have : IsScalarTower A (B ⧸ J) (C ⧸ J.map (algebraMap B C)) :=
+    .of_algebraMap_eq fun a ↦ by
+      rw [← Ideal.Quotient.mk_algebraMap, ← Ideal.Quotient.mk_algebraMap,
+        Ideal.Quotient.algebraMap_quotient_map_quotient, ← IsScalarTower.algebraMap_apply]
+  exact .trans A (B ⧸ J) _
+
+end Module.Flat
 
 namespace Algebra.TensorProduct
 

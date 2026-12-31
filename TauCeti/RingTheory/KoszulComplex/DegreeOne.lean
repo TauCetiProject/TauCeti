@@ -279,7 +279,7 @@ theorem isWeaklyRegular_of_koszulRelations_eq_ker [IsNoetherianRing R] {n : ℕ}
 /-- Over a Noetherian ring, a family in the Jacobson radical is a weakly regular sequence exactly
 when the Koszul relations are its only relations. The second condition does not depend on the order
 of the family. -/
-@[stacks 09CC "(1) ⟺ (3), for the module R"]
+@[stacks 09CC "(1) ↔ (3), for the module R"]
 theorem isWeaklyRegular_iff_koszulRelations_eq_ker [IsNoetherianRing R] {n : ℕ} {x : Fin n → R}
     (hjac : ∀ i, x i ∈ Ring.jacobson R) :
     RingTheory.Sequence.IsWeaklyRegular R (List.ofFn x) ↔

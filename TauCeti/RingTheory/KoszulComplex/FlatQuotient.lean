@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.KoszulComplex.DegreeOne
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Regular.Flat
 import TauCeti.RingTheory.Flat.Fiber.FinitePresentation
+import TauCeti.RingTheory.Flat.Localization
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.Regular.Localization.Basic
 import TauCeti.RingTheory.Regular.RegularSequence
@@ -127,20 +128,13 @@ private theorem flat_quotient_quotient {A B : Type*} [CommRing A] [CommRing B] [
   -- This is `C ⧸ (x)`, the base change of the flat `A`-algebra `B ⧸ (x)` along the flat `B → C`.
   subst hy
   let J := Ideal.span (Set.range x)
-  have : Module.Flat (B ⧸ J) (C ⧸ J.map (algebraMap B C)) :=
-    .isBaseChange B (B ⧸ J) C _ (quotient_map_isPushout C J).symm.out
-  have : IsScalarTower A (B ⧸ J) (C ⧸ J.map (algebraMap B C)) :=
-    .of_algebraMap_eq fun a ↦ by
-      rw [IsScalarTower.algebraMap_apply A B (B ⧸ J), IsScalarTower.algebraMap_apply A C (C ⧸ _),
-        IsScalarTower.algebraMap_apply A B C]
-      rfl
-  have : Module.Flat A (C ⧸ J.map (algebraMap B C)) := .trans A (B ⧸ J) _
+  have : Module.Flat A (C ⧸ J.map (algebraMap B C)) := .quotient_map_of_flat_quotient A C J
   let y : Fin (n + 1) → C := algebraMap B C ∘ x
   let K := Ideal.span (Set.range fun i : Fin n ↦ y i.succ)
   have h₁ : Ideal.span (Set.range fun i : Fin n ↦ Ideal.Quotient.mk (Ideal.span {y 0}) (y i.succ)) =
       K.map (Ideal.Quotient.mkₐ A (Ideal.span {y 0})) := by
-    rw [Ideal.map_span, ← Set.range_comp]
-    rfl
+    rw [Ideal.map_span, ← Set.range_comp, RingHom.coe_coe, Ideal.Quotient.mkₐ_eq_mk,
+      Function.comp_def]
   have h₂ : Ideal.span {y 0} ⊔ K = J.map (algebraMap B C) := by
     rw [Ideal.map_span, ← Set.range_comp, ← Ideal.span_union, Set.singleton_union]
     exact congrArg Ideal.span (Fin.range_fin_succ y).symm
@@ -165,13 +159,10 @@ private theorem isWeaklyRegular_map_of_quotient {B C : Type*} [CommRing B] [Comm
     (hE : IsUnit (algebraMap B E g) ∧ IsUnit (algebraMap B E c)) :
     IsWeaklyRegular E ((List.ofFn x).map (algebraMap B E)) := by
   let I : Ideal C := Ideal.span {algebraMap B C (x 0)}
-  let _ : Algebra C E := (IsLocalization.Away.lift g hE.1).toAlgebra
-  have : IsScalarTower B C E :=
-    .of_algebraMap_eq fun b ↦ (IsLocalization.Away.lift_eq g hE.1 b).symm
-  have : Module.Flat C E :=
-    (Module.flat_iff_of_isLocalization C (.powers g) E).mpr inferInstance
-  have : Module.Flat (C ⧸ I) (E ⧸ I.map (algebraMap C E)) :=
-    .isBaseChange C (C ⧸ I) E _ (quotient_map_isPushout E I).symm.out
+  obtain ⟨_, _, _⟩ := IsLocalization.exists_algebra_isScalarTower_flat (.powers g) C (T := E) <| by
+    rintro ⟨_, n, rfl⟩
+    simpa using hE.1.pow n
+  have : Module.Flat (C ⧸ I) (E ⧸ I.map (algebraMap C E)) := .quotient_map E I
   have hy (i) : algebraMap C E (algebraMap B C (x i)) = algebraMap B E (x i) :=
     (IsScalarTower.algebraMap_apply B C E (x i)).symm
   have hI : Ideal.span {algebraMap B E (x 0)} = I.map (algebraMap C E) := by

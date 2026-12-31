@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Morphisms.RegularImmersion
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Regular.BaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 
 /-!
 # Base change of regular immersions with flat source
@@ -51,26 +52,8 @@ private theorem isRegularImmersion_iff_comap_of_isPullback [IsImmersion i] [IsIm
     (h : IsPullback i' g q i) :
     i'.IsRegularImmersion d ↔
       (i.liftCoborder.ker.comap (q ∣_ i.coborderRange)).IsLocallyRegular d := by
-  have hV := isPullback_morphismRestrict q i.coborderRange
-  let j := hV.lift (g ≫ i.liftCoborder) i' (by rw [Category.assoc, liftCoborder_ι, h.w])
-  have hj : j ≫ (q ⁻¹ᵁ i.coborderRange).ι = i' := hV.lift_snd _ _ _
-  have hsq : IsPullback j g (q ∣_ i.coborderRange) i.liftCoborder := by
-    refine .of_right (h₁₂ := (q ⁻¹ᵁ i.coborderRange).ι) (h₂₂ := i.coborderRange.ι) (v₁₃ := q) ?_
-      (hV.lift_fst _ _ _) hV.flip
-    rw [hj, liftCoborder_ι]
-    exact h
-  have : IsClosedImmersion j := MorphismProperty.of_isPullback hsq.flip inferInstance
-  rw [isRegularImmersion_iff_of_comp_eq i' j _ hj, IdealSheafData.ker_eq_comap_of_isPullback _ hsq]
-
-/-- The closed subscheme of `i.coborderRange` defined by an immersion `i : X ⟶ P` is flat over `S`
-if `X` is. -/
-private theorem flat_ker_liftCoborder_subschemeι_comp [IsImmersion i] [Flat (i ≫ p)] :
-    Flat (i.liftCoborder.ker.subschemeι ≫ i.coborderRange.ι ≫ p) := by
-  rw [← MorphismProperty.cancel_left_of_respectsIso @Flat i.liftCoborder.toImage,
-    ← Category.assoc, ← Category.assoc]
-  have h : (i.liftCoborder.toImage ≫ i.liftCoborder.ker.subschemeι) ≫ i.coborderRange.ι = i :=
-    (congrArg (· ≫ _) i.liftCoborder.toImage_imageι).trans i.liftCoborder_ι
-  rwa [h]
+  rw [isRegularImmersion_iff_of_comp_eq i' (liftPreimageCoborder h) _ (liftPreimageCoborder_ι h),
+    IdealSheafData.ker_eq_comap_of_isPullback _ (isPullback_liftPreimageCoborder h)]
 
 /-- **Regular immersions with flat source are stable under base change.** Let `i : X ⟶ P` be a
 regular immersion of codimension `d` over `S`, with `X` flat over `S` and `P` flat and locally of
@@ -79,7 +62,7 @@ is a regular immersion of codimension `d`. No scheme is assumed Noetherian. -/
 theorem IsRegularImmersion.of_isPullback [IsImmersion i] [IsImmersion i']
     (hi : i.IsRegularImmersion d) (h : IsPullback i' g q i) (hP : IsPullback q p' p t)
     [Flat p] [LocallyOfFinitePresentation p] [Flat (i ≫ p)] : i'.IsRegularImmersion d := by
-  have := flat_ker_liftCoborder_subschemeι_comp (i := i) (p := p)
+  have := (property_ker_liftCoborder_subschemeι_comp_iff @Flat i p).mpr ‹_›
   rw [isRegularImmersion_iff_comap_of_isPullback h]
   exact (isRegularImmersion_iff.mp hi).comap_of_isPullback
     ((isPullback_morphismRestrict q i.coborderRange).paste_vert hP)
@@ -91,7 +74,7 @@ regular immersion of codimension `d`. The scheme `P` does not have to be flat ov
 theorem IsRegularImmersion.of_isPullback_of_isLocallyNoetherian [IsImmersion i] [IsImmersion i']
     [IsLocallyNoetherian P'] (hi : i.IsRegularImmersion d) (h : IsPullback i' g q i)
     (hP : IsPullback q p' p t) [Flat (i ≫ p)] : i'.IsRegularImmersion d := by
-  have := flat_ker_liftCoborder_subschemeι_comp (i := i) (p := p)
+  have := (property_ker_liftCoborder_subschemeι_comp_iff @Flat i p).mpr ‹_›
   rw [isRegularImmersion_iff_comap_of_isPullback h]
   exact (isRegularImmersion_iff.mp hi).comap_of_isPullback_of_isLocallyNoetherian
     ((isPullback_morphismRestrict q i.coborderRange).paste_vert hP)

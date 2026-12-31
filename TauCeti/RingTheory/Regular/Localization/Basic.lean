@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Localization.LocalizationLocalization
 import Mathlib.RingTheory.Localization.Submodule
 import Mathlib.RingTheory.Regular.Flat
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Localization.Colon
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Regular.Generators
@@ -152,10 +153,9 @@ theorem IsWeaklyRegular.map_of_isLocalization_away {x : R} {rs : List R} {S : Ty
     (hS : IsWeaklyRegular S (rs.map (algebraMap R S))) {T : Type*} [CommRing T] [Algebra R T]
     [Module.Flat R T] (hx : IsUnit (algebraMap R T x)) :
     IsWeaklyRegular T (rs.map (algebraMap R T)) := by
-  let _ : Algebra S T := (IsLocalization.Away.lift x hx).toAlgebra
-  have : IsScalarTower R S T :=
-    .of_algebraMap_eq fun r ↦ (IsLocalization.Away.lift_eq x hx r).symm
-  have : Module.Flat S T := (Module.flat_iff_of_isLocalization S (.powers x) T).mpr inferInstance
+  obtain ⟨_, _, _⟩ := IsLocalization.exists_algebra_isScalarTower_flat (.powers x) S (T := T) <| by
+    rintro ⟨_, n, rfl⟩
+    simpa using hx.pow n
   have h := hS.of_flat (S := T)
   rwa [List.map_map, ← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq] at h
 
