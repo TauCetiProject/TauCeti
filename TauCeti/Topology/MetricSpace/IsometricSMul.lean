@@ -176,6 +176,8 @@ theorem dist_smul_le_of_mem_pow {M X : Type*} [Monoid M] [PseudoMetricSpace X] [
 
 /-- For an isometric group action, the distance between two points of an orbit is the
 displacement of the base point by the quotient of the two group elements. -/
+@[to_additive /-- For an isometric additive group action, the distance between two points of an
+orbit is the displacement of the base point by the difference of the two group elements. -/]
 theorem dist_smul_smul_eq_dist_inv_mul_smul {G Y : Type*} [Group G] [PseudoMetricSpace Y]
     [MulAction G Y] [IsIsometricSMul G Y] (a b : G) (y : Y) :
     dist (a • y) (b • y) = dist ((a⁻¹ * b) • y) y := by

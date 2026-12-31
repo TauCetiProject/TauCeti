@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Group.WordMetric.Space
 public import TauCeti.Topology.Algebra.GroupAction.Geometric
 public import TauCeti.Topology.MetricSpace.Coarse.QuasiIsometry
 public import TauCeti.Topology.MetricSpace.Length
+import TauCeti.Geometry.Group.WordMetric.Growth
 import TauCeti.Geometry.Group.WordMetric.QuasiIsometry
 
 /-!
@@ -18,7 +19,8 @@ Let a group `G` act isometrically on a pseudometric space `X`, and fix `x₀ : X
 every point of `X` lies within distance `R` of the orbit of `x₀`, and that any two points `x, y`
 are joined by a chain of at most `L * dist x y + C` steps of length at most `r`, a coarse form of
 being a length space. Then the set `S` of elements moving `x₀` by at most `2 * R + r` generates
-`G`, and the word length for `S` is bounded by an affine function of the displacement of `x₀`.
+`G`, and the word length of `g` for any generating family is bounded in terms of the number of
+steps of a chain from `x₀` to `g • x₀`.
 If the action is moreover metrically proper, `S` is finite, so `G` is finitely generated, and
 every orbit map from `G` with the word metric of a finite generating family is a quasi-isometry.
 
@@ -33,8 +35,8 @@ For example, `ℤ` acting on `ℝ` by translations is quasi-isometric to `ℝ`.
 * `Group.Generators.dist_smul_le_mul_wordLength`: under an isometric action, the displacement of a
   point is at most a constant multiple of the word length.
 * `TauCeti.closure_setOf_dist_smul_le_eq_top`: the elements of small displacement generate `G`.
-* `Group.Generators.wordLength_le_mul_add_one`: the word length of `g` is bounded in terms of the
-  number of steps of a chain from `x₀` to `g • x₀`.
+* `Group.Generators.wordLength_le_mul_add_one_of_chain`: the word length of `g` is bounded in
+  terms of the number of steps of a chain from `x₀` to `g • x₀`.
 * `TauCeti.IsMetricallyProperAction.isMulFG`: a group acting geometrically on such a space is
   finitely generated.
 * `TauCeti.IsMetricallyProperAction.exists_quasiIsometryWith_smul`: the Svarc–Milnor lemma, every
@@ -55,6 +57,8 @@ public section
 
 namespace TauCeti
 
+open scoped Pointwise
+
 variable {G X : Type*} [Group G] [MulAction G X] [PseudoMetricSpace X]
 
 /-- Under an isometric action, the displacement of a point is at most `K` times the word length,
@@ -62,21 +66,27 @@ if each generator moves it by at most `K`. -/
 theorem _root_.Group.Generators.dist_smul_le_mul_wordLength {ι : Type*}
     (P : Group.Generators G ι) [IsIsometricSMul G X] {x : X} {K : ℝ}
     (hP : ∀ i, dist (P.val i • x) x ≤ K) (g : G) : dist (g • x) x ≤ K * P.wordLength g := by
-  obtain ⟨l, hl, rfl⟩ := P.exists_isGeodesic g
-  rw [hl.eq]
-  clear hl
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    obtain ⟨i, b⟩ := a
-    have hs : dist (cond b (P.val i) (P.val i)⁻¹ • x) x ≤ K := by
-      cases b
-      · rw [Bool.cond_false, ← dist_smul (P.val i), smul_inv_smul, dist_comm]
+  rcases le_or_gt 0 K with hK | hK
+  · -- `g` is a product of `P.wordLength g` elements moving `x` by at most `K`
+    have hsub : insert 1 (Set.range P.val ∪ (Set.range P.val)⁻¹) ⊆
+        {γ : G | dist (γ • x) x ≤ K} := by
+      rintro γ (rfl | ⟨i, rfl⟩ | hγ)
+      · simpa using hK
+      · exact hP i
+      · obtain ⟨i, hi⟩ := Set.mem_inv.mp hγ
+        obtain rfl : γ = (P.val i)⁻¹ := by rw [hi, inv_inv]
+        rw [Set.mem_ofPred_eq, ← dist_smul (P.val i), smul_inv_smul, dist_comm]
         exact hP i
-      · rw [Bool.cond_true]
-        exact hP i
-    rw [Group.Generators.wordProd_cons, List.length_cons, Nat.cast_succ, mul_add_one, add_comm]
-    exact (dist_mul_smul_le _ _ x).trans (add_le_add hs ih)
+    have hg := (P.setOf_wordLength_le_eq_pow (P.wordLength g)).subset (le_refl (P.wordLength g))
+    exact (dist_smul_le_of_mem_pow (Set.pow_subset_pow_left hsub hg)).trans_eq (mul_comm _ _)
+  · -- no generator moves `x` by a negative distance, so `P` has no generators and `g = 1`
+    obtain ⟨l, -, rfl⟩ := P.exists_isGeodesic g
+    cases l with
+    | nil => simp
+    | cons a _ =>
+      have h1 := hP a.1
+      have h2 := dist_nonneg (x := P.val a.1 • x) (y := x)
+      linarith
 
 /-- Following a chain from `x₀` to `g • x₀` with steps at most `r` by orbit points within `R`
 writes `g` as a product of one more element than the chain has steps, each moving `x₀` by at most
@@ -126,7 +136,7 @@ theorem closure_setOf_dist_smul_le_eq_top [IsIsometricSMul G X] {x₀ : X} {R r 
 /-- In the situation of `closure_setOf_dist_smul_le_eq_top`, if a chain from `x₀` to `g • x₀` has
 `n` steps, then `g` has word length at most `M * (n + 1)` for any generating family in which the
 elements moving `x₀` by at most `2 * R + r` have length at most `M`. -/
-theorem _root_.Group.Generators.wordLength_le_mul_add_one {ι : Type*}
+theorem _root_.Group.Generators.wordLength_le_mul_add_one_of_chain {ι : Type*}
     (P : Group.Generators G ι) [IsIsometricSMul G X] {x₀ : X} {R r : ℝ} {M n : ℕ} {c : ℕ → X}
     {g : G} (hR : ∀ x, ∃ g : G, dist (g • x₀) x ≤ R) (hr : 0 ≤ r) (hc0 : c 0 = x₀)
     (hc : ∀ i < n, dist (c i) (c (i + 1)) ≤ r) (hcn : c n = g • x₀)
@@ -136,6 +146,21 @@ theorem _root_.Group.Generators.wordLength_le_mul_add_one {ι : Type*}
   have h := P.wordLength_prod_le (l := l) (M := M) fun s hs ↦ hP s (hlS s hs)
   rwa [hll] at h
 
+/-- For a cobounded, metrically proper isometric action with chains of steps at most `r` from
+`x₀`, some `R` bounds the distance to the orbit of `x₀`, and the finitely many elements moving
+`x₀` by at most `2 * R + max r 0` generate the group. -/
+private theorem exists_finite_closure_setOf_dist_smul_le_eq_top [IsIsometricSMul G X]
+    (hp : IsMetricallyProperAction G X) (hc : IsCoboundedAction G X) {x₀ : X} {r : ℝ}
+    (hX : ∀ y : X, ∃ (n : ℕ) (c : ℕ → X), c 0 = x₀ ∧ c n = y ∧
+      ∀ i < n, dist (c i) (c (i + 1)) ≤ r) :
+    ∃ R : ℝ, (∀ x, ∃ g : G, dist (g • x₀) x ≤ R) ∧
+      Subgroup.closure {g : G | dist (g • x₀) x₀ ≤ 2 * R + max r 0} = ⊤ ∧
+      {g : G | dist (g • x₀) x₀ ≤ 2 * R + max r 0}.Finite := by
+  obtain ⟨R, hR⟩ := hc.exists_dist_smul_le x₀
+  have hS := closure_setOf_dist_smul_le_eq_top hR (le_max_right r 0) fun y ↦
+    (hX y).imp fun _ ⟨c, h0, hn, hc⟩ ↦ ⟨c, h0, hn, fun i hi ↦ (hc i hi).trans (le_max_left r 0)⟩
+  exact ⟨R, hR, hS, hp.finite_setOf_dist_smul_le x₀ _⟩
+
 /-- A group acting isometrically, metrically properly and coboundedly on a space in which every
 point is reached from `x₀` by a chain of uniformly short steps is finitely generated. -/
 theorem IsMetricallyProperAction.isMulFG [IsIsometricSMul G X] (hp : IsMetricallyProperAction G X)
@@ -143,11 +168,56 @@ theorem IsMetricallyProperAction.isMulFG [IsIsometricSMul G X] (hp : IsMetricall
     (hX : ∀ y : X, ∃ (n : ℕ) (c : ℕ → X), c 0 = x₀ ∧ c n = y ∧
       ∀ i < n, dist (c i) (c (i + 1)) ≤ r) :
     IsMulFG G := by
-  obtain ⟨R, hR⟩ := hc.exists_dist_smul_le x₀
-  have hS := closure_setOf_dist_smul_le_eq_top hR (le_max_right r 0) fun y ↦
-    (hX y).imp fun _ ⟨c, h0, hn, hc⟩ ↦ ⟨c, h0, hn, fun i hi ↦ (hc i hi).trans (le_max_left r 0)⟩
-  have := (hp.finite_setOf_dist_smul_le x₀ (2 * R + max r 0)).to_subtype
+  obtain ⟨_, -, hS, hfin⟩ := exists_finite_closure_setOf_dist_smul_le_eq_top hp hc hX
+  have := hfin.to_subtype
   exact (Group.Generators.ofSet hS).fg
+
+/-- If every point is within `R` of the orbit of `x` and any `y` is reached from `x` by a chain of
+at most `L * dist x y + C` steps of length at most `r`, then the orbit map of `x` is a
+quasi-isometric embedding for the word metric of the elements moving `x` by at most
+`2 * R + max r 0`. -/
+private theorem exists_quasiIsometricEmbeddingWith_smul_ofSet [IsIsometricSMul G X] {x : X}
+    {R r L C : ℝ} (hR : ∀ y, ∃ g : G, dist (g • x) y ≤ R)
+    (hX : ∀ y : X, ∃ (n : ℕ) (c : ℕ → X), (n : ℝ) ≤ L * dist x y + C ∧ c 0 = x ∧ c n = y ∧
+      ∀ i < n, dist (c i) (c (i + 1)) ≤ r)
+    (hS : Subgroup.closure {g : G | dist (g • x) x ≤ 2 * R + max r 0} = ⊤) :
+    ∃ L₀ C₀ : ℝ, Metric.QuasiIsometricEmbeddingWith L₀ C₀
+      (fun w : (Group.Generators.ofSet hS).WithWordMetric ↦
+        (Group.Generators.ofSet hS).toWithWordMetric.symm w • x) := by
+  set Q := Group.Generators.ofSet hS
+  have hC : 0 ≤ C := by
+    obtain ⟨n, c, hn, -⟩ := hX x
+    rw [dist_self, mul_zero, zero_add] at hn
+    exact (Nat.cast_nonneg n).trans hn
+  have hr : 0 ≤ max r 0 := le_max_right r 0
+  -- `L₀` dominates `L`, `1` and the displacement of the generators of `Q`
+  obtain ⟨L₀, hL₀⟩ : ∃ L₀ : ℝ, L₀ = max (max L 1) (2 * R + max r 0) := ⟨_, rfl⟩
+  have hL₀1 : 1 ≤ L₀ := hL₀ ▸ (le_max_right L 1).trans (le_max_left _ _)
+  have hLL₀ : L ≤ L₀ := hL₀ ▸ (le_max_left L 1).trans (le_max_left _ _)
+  have hKL₀ : 2 * R + max r 0 ≤ L₀ := hL₀ ▸ le_max_right _ _
+  -- upper bound: the displacement is at most `2 * R + max r 0` times the word length
+  have hup : ∀ k : G, dist (k • x) x ≤ L₀ * Q.wordLength k + (C + 1) := fun k ↦ by
+    have h1 := Q.dist_smul_le_mul_wordLength (fun s ↦ s.property) k
+    have h2 := mul_le_mul_of_nonneg_right hKL₀ (Nat.cast_nonneg (α := ℝ) (Q.wordLength k))
+    linarith
+  -- lower bound: a chain from `x` to `k • x` bounds the word length of `k`
+  have hlow : ∀ k : G, (Q.wordLength k : ℝ) ≤ L₀ * (dist (k • x) x + (C + 1)) := fun k ↦ by
+    obtain ⟨n, c, hn, hc0, hcn, hc⟩ := hX (k • x)
+    have h1 : (Q.wordLength k : ℝ) ≤ n + 1 := by
+      exact_mod_cast (Q.wordLength_le_mul_add_one_of_chain (M := 1) hR hr hc0
+        (fun i hi ↦ (hc i hi).trans (le_max_left r 0)) hcn
+        fun s hs ↦ Q.wordLength_val_le_one ⟨s, hs⟩).trans_eq (one_mul _)
+    rw [dist_comm] at hn
+    have h2 := mul_le_mul_of_nonneg_right hLL₀ (dist_nonneg (x := k • x) (y := x))
+    have h3 : C + 1 ≤ L₀ * (C + 1) := le_mul_of_one_le_left (by linarith) hL₀1
+    rw [mul_add]
+    linarith
+  refine ⟨L₀, C + 1, Metric.CoarseLipschitzWith.quasiIsometricEmbeddingWith
+    ⟨hL₀1, by linarith, fun a b ↦ ?_⟩ fun a b ↦ ?_⟩
+  · rw [dist_smul_smul_eq_dist_inv_mul_smul, Group.Generators.dist_eq_wordLength]
+    exact hup _
+  · rw [dist_smul_smul_eq_dist_inv_mul_smul, Group.Generators.dist_eq_wordLength]
+    exact hlow _
 
 /-- **Svarc–Milnor lemma.** Let `G` act isometrically, metrically properly and coboundedly on `X`,
 and let any `y` be reached from `x` by a chain of at most `L * dist x y + C` steps of length at
@@ -160,48 +230,14 @@ theorem IsMetricallyProperAction.exists_quasiIsometryWith_smul [IsIsometricSMul 
     {ι : Type*} [Finite ι] (P : Group.Generators G ι) :
     ∃ L' C' : ℝ, Metric.QuasiIsometryWith L' C'
       (fun g : P.WithWordMetric ↦ P.toWithWordMetric.symm g • x) := by
-  obtain ⟨R, hR⟩ := hc.exists_dist_smul_le x
-  have hR0 : 0 ≤ R := dist_nonneg.trans (hR x).choose_spec
-  have hC : 0 ≤ C := by
-    obtain ⟨n, c, hn, -⟩ := hX x
-    rw [dist_self, mul_zero, zero_add] at hn
-    exact (Nat.cast_nonneg n).trans hn
-  have hr : 0 ≤ max r 0 := le_max_right r 0
-  have hX' : ∀ y : X, ∃ (n : ℕ) (c : ℕ → X), (n : ℝ) ≤ L * dist x y + C ∧ c 0 = x ∧ c n = y ∧
-      ∀ i < n, dist (c i) (c (i + 1)) ≤ max r 0 := fun y ↦
-    (hX y).imp fun _ ⟨c, hn, h0, h1, hc⟩ ↦
-      ⟨c, hn, h0, h1, fun i hi ↦ (hc i hi).trans (le_max_left r 0)⟩
-  have hS := closure_setOf_dist_smul_le_eq_top hR hr fun y ↦
-    (hX' y).imp fun _ ⟨c, _, hc⟩ ↦ ⟨c, hc⟩
-  have := (hp.finite_setOf_dist_smul_le x (2 * R + max r 0)).to_subtype
+  -- a finite generating family `Q` for which the orbit map is a quasi-isometric embedding
+  obtain ⟨R, hR, hS, hfin⟩ := exists_finite_closure_setOf_dist_smul_le_eq_top hp hc fun y ↦
+    (hX y).imp fun _ ⟨c, _, h⟩ ↦ ⟨c, h⟩
+  have := hfin.to_subtype
+  obtain ⟨_, _, hf⟩ := exists_quasiIsometricEmbeddingWith_smul_ofSet hR hX hS
   set Q := Group.Generators.ofSet hS
-  obtain ⟨L₀, hL₀⟩ : ∃ L₀ : ℝ, L₀ = max (max L 1) (2 * R + max r 0) := ⟨_, rfl⟩
-  have hL₀1 : 1 ≤ L₀ := hL₀ ▸ (le_max_right L 1).trans (le_max_left _ _)
-  have hLL₀ : L ≤ L₀ := hL₀ ▸ (le_max_left L 1).trans (le_max_left _ _)
-  have hKL₀ : 2 * R + max r 0 ≤ L₀ := hL₀ ▸ le_max_right _ _
-  have hup : ∀ k : G, dist (k • x) x ≤ L₀ * Q.wordLength k + (C + 1) := fun k ↦ by
-    have h1 := Q.dist_smul_le_mul_wordLength (fun s ↦ s.property) k
-    have h2 := mul_le_mul_of_nonneg_right hKL₀ (Nat.cast_nonneg (α := ℝ) (Q.wordLength k))
-    linarith
-  have hlow : ∀ k : G, (Q.wordLength k : ℝ) ≤ L₀ * (dist (k • x) x + (C + 1)) := fun k ↦ by
-    obtain ⟨n, c, hn, hc0, hcn, hc⟩ := hX' (k • x)
-    have h1 : (Q.wordLength k : ℝ) ≤ n + 1 := by
-      exact_mod_cast (Q.wordLength_le_mul_add_one (M := 1) hR hr hc0 hc hcn
-        fun s hs ↦ Q.wordLength_val_le_one ⟨s, hs⟩).trans_eq (one_mul _)
-    rw [dist_comm] at hn
-    have h2 := mul_le_mul_of_nonneg_right hLL₀ (dist_nonneg (x := k • x) (y := x))
-    have h3 : C + 1 ≤ L₀ * (C + 1) := le_mul_of_one_le_left (by linarith) hL₀1
-    rw [mul_add]
-    linarith
-  have hf : Metric.QuasiIsometricEmbeddingWith L₀ (C + 1)
-      (fun w : Q.WithWordMetric ↦ Q.toWithWordMetric.symm w • x) := by
-    refine Metric.CoarseLipschitzWith.quasiIsometricEmbeddingWith
-      ⟨hL₀1, by linarith, fun a b ↦ ?_⟩ fun a b ↦ ?_
-    · rw [dist_smul_smul_eq_dist_inv_mul_smul, Group.Generators.dist_eq_wordLength]
-      exact hup _
-    · rw [dist_smul_smul_eq_dist_inv_mul_smul, Group.Generators.dist_eq_wordLength]
-      exact hlow _
-  have hfQ := hf.quasiIsometryWith hR0 fun y ↦
+  -- the orbit map is coarsely surjective, and the word metrics of `P` and `Q` are quasi-isometric
+  have hfQ := hf.quasiIsometryWith (dist_nonneg.trans (hR x).choose_spec) fun y ↦
     let ⟨g, hg⟩ := hR y
     ⟨Q.toWithWordMetric g, by simpa using hg⟩
   have hE := P.quasiIsometryWith_toWithWordMetric_symm_trans_toWithWordMetric Q

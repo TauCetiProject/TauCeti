@@ -123,6 +123,8 @@ theorem isCoboundedAction_iff_exists_closedBall (x₀ : X) :
 
 /-- A metrically proper action has only finitely many elements moving a given point by at most a
 given distance. -/
+@[to_additive /-- A metrically proper additive action has only finitely many elements moving a
+given point by at most a given distance. -/]
 theorem IsMetricallyProperAction.finite_setOf_dist_smul_le (h : IsMetricallyProperAction G X)
     (x : X) (K : ℝ) : {g : G | dist (g • x) x ≤ K}.Finite :=
   (h.finite_image_inter_nonempty (isBounded_closedBall : IsBounded (closedBall x K))).subset
@@ -131,6 +133,8 @@ theorem IsMetricallyProperAction.finite_setOf_dist_smul_le (h : IsMetricallyProp
 
 /-- For a cobounded isometric action, every point lies within a uniform distance of the orbit of
 any given point. -/
+@[to_additive /-- For a cobounded isometric additive action, every point lies within a uniform
+distance of the orbit of any given point. -/]
 theorem IsCoboundedAction.exists_dist_smul_le [IsIsometricSMul G X] (h : IsCoboundedAction G X)
     (x₀ : X) : ∃ R : ℝ, ∀ x : X, ∃ g : G, dist (g • x₀) x ≤ R := by
   obtain ⟨R, hR⟩ := (isCoboundedAction_iff_exists_closedBall x₀).mp h
