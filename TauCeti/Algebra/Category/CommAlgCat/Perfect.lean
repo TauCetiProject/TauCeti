@@ -21,6 +21,7 @@ import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.IsPRadical.Basic
 import TauCeti.RingTheory.Perfect.Localization
+import TauCeti.RingTheory.Perfect.PerfectClosure
 
 /-!
 # Perfect algebras of characteristic `p`
@@ -60,6 +61,8 @@ along `x ↦ x ^ p`; neither `R` nor `A` has to have characteristic `p`.
   radical ideals and tensor products over a perfect algebra of characteristic `p`.
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.exists_eq_mk_of_isField`: an object whose ring is a field
   comes from a type with a `Field` instance.
+* `TauCeti.CommAlgCat.PerfectFpAlgCat.exists_isField_ker_eq`: every prime ideal of a perfect algebra
+  is the kernel of a map to a perfect field.
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.exists_isField_comp_eq_comp`: two perfect extension fields of
   a perfect field have a common perfect extension field.
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.exists_isField_isPullback`: two perfect subfields of a perfect
@@ -243,6 +246,16 @@ theorem exists_eq_mk_of_isField {K : PerfectFpAlgCat.{w} p R} (hK : IsField K.ob
   -- The ring underlying `hK.toField` is the given one, so both sides have the same components.
   exact ⟨K.obj, hK.toField, K.property.charP_of_nontrivial, K.property.perfectRing,
     inferInstanceAs (Algebra R K.obj), K.property, rfl⟩
+
+/-- Every prime ideal of a perfect algebra `A` is the kernel of a map from `A` to a perfect field.
+-/
+theorem exists_isField_ker_eq (A : PerfectFpAlgCat.{w} p R) (P : Ideal A.obj) [P.IsPrime] :
+    ∃ (K : PerfectFpAlgCat.{w} p R) (_ : IsField K.obj) (φ : A ⟶ K),
+      RingHom.ker (φ.hom.hom : A.obj →+* K.obj) = P := by
+  obtain ⟨K, _, _, _, φ, hφ⟩ := P.exists_ringHom_perfectField_ker_eq A.property.natCast_eq_zero
+  let := (φ.comp (algebraMap R A.obj)).toAlgebra
+  exact ⟨⟨of R K, _root_.CommAlgCat.isPerfectFpAlgebra_iff.2 ⟨‹_›, CharP.cast_eq_zero K p⟩⟩,
+    Field.toIsField K, ObjectProperty.homMk (ofHom { φ with commutes' := fun _ ↦ rfl }), hφ⟩
 
 /-- **Amalgamation of perfect fields.** Two perfect extension fields `L` and `M` of a perfect field
 `K` have a common perfect extension field in which the two embeddings of `K` agree. -/
