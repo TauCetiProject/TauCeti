@@ -22,7 +22,10 @@ cover function and `L = F(W)(y)`, `y ^ m = f`, the function field of the cyclic 
 file constructs `C_m` as a regular proper curve over `F`, with its reflection
 `w(P, Y) = (-P, Y⁻¹)`. If `m` is invertible in `F`, it has the rational point `(O, 1)`, which the
 reflection fixes, and it has genus `m` if moreover `m ∣ n`. If in addition `F` is perfect, then
-`C_m` is smooth and geometrically integral.
+`C_m` is smooth and geometrically integral. For `F` perfect and `m` invertible in `F`, and any field
+extension `M` of `F`, the curve `C_m ⊗ M` carries the rotations `u_ζ(P, Y) = (P, ζ Y)` over `M`,
+for `ζ` an `m`-th root of unity of `M`; they are automorphisms that compose as the roots of unity
+multiply.
 
 Suppose moreover that `F` is perfect, that `m` is invertible in `F`, and that `F` contains `ξ + ξ⁻¹`
 for a primitive `N`-th root of unity `ξ` of a finite Galois extension `M / F`, with `N > 2`. The
@@ -41,6 +44,7 @@ point of `C_m^δ`. The general facts on twists, such as uniqueness, are in
 * `WeierstrassCurve.Affine.coverCurveReflection`: its reflection.
 * `WeierstrassCurve.Affine.coverCurveOriginPoint` and `WeierstrassCurve.Affine.coverCurveOrigin`:
   its rational point `(O, 1)`, as a closed point and as a section of `C_m ⟶ Spec F`.
+* `WeierstrassCurve.Affine.coverCurveBaseChangeRotation`: the rotation `u_ζ` of `C_m ⊗ M`.
 * `WeierstrassCurve.Affine.coverReflectionTwistCurve`: the reflection twist `C_m^δ`.
 * `WeierstrassCurve.Affine.coverReflectionTwistCurveFunctionFieldEquiv`: its function field.
 * `WeierstrassCurve.Affine.coverReflectionTwistCurveReflection`: its reflection.
@@ -56,6 +60,11 @@ point of `C_m^δ`. The general facts on twists, such as uniqueness, are in
 * `WeierstrassCurve.Affine.map_toPlace_coverCurveOriginPoint` and
   `WeierstrassCurve.Affine.coverCurveOrigin_apply`: the point `(O, 1)` of `C_m` lies at the place
   `WeierstrassCurve.Affine.coverOriginPlace` of `L`.
+* `WeierstrassCurve.Affine.functionFieldMap_coverCurveBaseChangeRotation`: `u_ζ` pulls `y` back to
+  `ζ y`.
+* `WeierstrassCurve.Affine.coverCurveBaseChangeRotation_comp` and
+  `WeierstrassCurve.Affine.inv_coverCurveBaseChangeRotation`: `u_ζ` followed by `u_η` is `u_(ζ η)`,
+  and the inverse of `u_ζ` is `u_ζ⁻¹`.
 * `baseChangeConj_coverReflectionTwistCurveBaseChangeIso_hom_of_apply_eq` and
   `baseChangeConj_coverReflectionTwistCurveBaseChangeIso_hom_of_apply_eq_inv` in
   `WeierstrassCurve.Affine`: the behaviour of `φ` under conjugation.
