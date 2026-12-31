@@ -52,19 +52,26 @@ private noncomputable def scaledTranslation (ε : ℝ) :
           ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
           translate_add (-(ε • a.toAdd)) (-(ε • b.toAdd)) x }
 
+private theorem scaledTranslation_apply (ε : ℝ) (z : Multiplicative (EuclideanSpace ℝ (Fin n)))
+    (x : sobolevSpace Λ k) : scaledTranslation ε z x = translate (-(ε • z.toAdd)) x :=
+  rfl
+
 private theorem continuous_scaledTranslation (ε : ℝ) (x : sobolevSpace Λ k) :
-    Continuous fun z : EuclideanSpace ℝ (Fin n) ↦ scaledTranslation ε (.ofAdd z) x :=
-  (continuous_translate x).comp (by fun_prop)
+    Continuous fun z : EuclideanSpace ℝ (Fin n) ↦ scaledTranslation ε (.ofAdd z) x := by
+  simp only [scaledTranslation_apply, toAdd_ofAdd]
+  exact (continuous_translate x).comp (by fun_prop)
 
 private theorem isUnitary_scaledTranslation (ε : ℝ) :
-    (scaledTranslation (Λ := Λ) (k := k) ε).IsUnitary :=
-  (ContRepresentation.isUnitary_iff_norm_map _).2 fun _ x ↦ LinearIsometryEquiv.norm_map _ x
+    (scaledTranslation (Λ := Λ) (k := k) ε).IsUnitary := by
+  refine (ContRepresentation.isUnitary_iff_norm_map _).2 fun z x ↦ ?_
+  rw [scaledTranslation_apply, LinearIsometryEquiv.norm_map]
 
 /-- The weighted translates in the Bochner formula for mollification are integrable. -/
 theorem integrable_smul_translate (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
-    Integrable (fun z ↦ φ z • translate (-(ε • z)) x) :=
-  hφ.smul_bdd_of_continuous ‖x‖ (continuous_scaledTranslation ε x)
-    (.of_forall fun z ↦ ((isUnitary_scaledTranslation ε).norm_map (.ofAdd z) x).le)
+    Integrable (fun z ↦ φ z • translate (-(ε • z)) x) := by
+  simpa only [scaledTranslation_apply, toAdd_ofAdd] using
+    hφ.smul_bdd_of_continuous ‖x‖ (continuous_scaledTranslation ε x)
+      (.of_forall fun z ↦ ((isUnitary_scaledTranslation ε).norm_map (.ofAdd z) x).le)
 
 /-- The translation average against `φ` at scale `ε`, acting on the mixed Sobolev space. -/
 noncomputable def mollifier (hφ : Integrable φ) (ε : ℝ) :
@@ -74,8 +81,9 @@ noncomputable def mollifier (hφ : Integrable φ) (ε : ℝ) :
 
 /-- The mollifier is the Bochner integral of weighted translations. -/
 theorem mollifier_apply (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
-    mollifier hφ ε x = ∫ z, φ z • translate (-(ε • z)) x :=
-  ContRepresentation.integratedOperatorL1_toL1 hφ x
+    mollifier hφ ε x = ∫ z, φ z • translate (-(ε • z)) x := by
+  rw [mollifier, ContRepresentation.integratedOperatorL1_toL1]
+  simp only [scaledTranslation_apply, toAdd_ofAdd]
 
 /-- The operator norm of the mollifier is bounded by the kernel's `L¹` norm. -/
 theorem norm_mollifier_le (hφ : Integrable φ) (ε : ℝ) :
