@@ -145,10 +145,12 @@ private theorem hasDerivAt_boundState (hk : Real.cos k = k) {x : ℝ}
   · refine ((hasDerivAt_mul_exp (Real.cos (k * ε)) (Real.sin k) ε x).congr_of_eventuallyEq
       (h.mono fun y hy ↦ by rw [boundState, hy.1, hy.2])).congr_deriv ?_
     rw [boundStateDeriv, h.self_of_nhds.1, h.self_of_nhds.2]
-    rcases hε with rfl | rfl <;> simp [hk] <;> ring
+    rcases hε with rfl | rfl <;>
+      simp only [mul_one, mul_neg, Real.cos_neg, Real.sin_neg, hk] <;> ring
   · refine (((hasDerivAt_id x).const_mul k).cos.congr_of_eventuallyEq
       (h.mono fun y hy ↦ by simp [boundState, hy])).congr_deriv ?_
-    simp [boundStateDeriv, h.self_of_nhds]
+    simp only [boundStateDeriv, h.self_of_nhds, id_eq, sub_self, abs_zero, mul_zero, neg_zero,
+      Real.exp_zero]
     ring
 
 /-- The equation `u'' = (V + sin² k) u` for `u = boundState k`, away from the points `±1`. -/
@@ -159,11 +161,12 @@ private theorem hasDerivAt_boundStateDeriv (hk : Real.cos k = k) {x : ℝ}
   · refine ((hasDerivAt_mul_exp (-(k * Real.sin (k * ε))) (Real.sin k) ε x).congr_of_eventuallyEq
       (h.mono fun y hy ↦ by rw [boundStateDeriv, hy.1, hy.2])).congr_deriv ?_
     rw [boundState, h.self_of_nhds.1, h.self_of_nhds.2, squareWell_of_notMem hx']
-    rcases hε with rfl | rfl <;> simp [hk] <;> ring
+    rcases hε with rfl | rfl <;>
+      simp only [mul_one, mul_neg, Real.cos_neg, Real.sin_neg, hk] <;> ring
   · refine ((((hasDerivAt_id x).const_mul k).sin.const_mul (-k)).congr_of_eventuallyEq
       (h.mono fun y hy ↦ by simp [boundStateDeriv, hy])).congr_deriv ?_
     rw [squareWell_of_mem hx', boundState, h.self_of_nhds, Real.sin_sq, hk]
-    simp
+    simp only [id_eq, sub_self, abs_zero, mul_zero, neg_zero, Real.exp_zero]
     ring
 
 /-- The function `boundState k` decays exponentially. -/

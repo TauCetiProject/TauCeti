@@ -114,24 +114,19 @@ theorem mem_graph_schrodingerOperator_iff_weakLaplacianLp {u v w : Lp F 2 (volum
       (u, -w) ∈ (freeHamiltonian F (1 / 2)).graph := by
     rw [mem_graph_freeHamiltonian_iff_weakLaplacianLp (by norm_num)]
     simp
-  have hVu : MemLp (fun x ↦ (V x : ℂ) • u x) 2 volume :=
-    ((Lp.memLp w).add (Lp.memLp v)).ae_eq (hw.mono fun x hx ↦ by simp [hx])
   -- Multiplication by `V` sends `u` to `w + v`.
-  have hM : Lp.maximalMultiplication 2 volume (fun x ↦ (V x : ℂ))
-      ⟨u, Lp.mem_domain_maximalMultiplication.2 hVu⟩ = w + v :=
-    Lp.maximalMultiplication_apply_eq_iff.2 <| by
-      filter_upwards [hw, Lp.coeFn_add w v] with x hx hx'
-      rw [hx', Pi.add_apply, hx, sub_add_cancel]
-  rw [hH, LinearPMap.mem_graph_iff, LinearPMap.mem_graph_iff]
+  have hV : ⇑(w + v) =ᵐ[volume] fun x ↦ (V x : ℂ) • u x := by
+    filter_upwards [hw, Lp.coeFn_add w v] with x hx hx'
+    rw [hx', Pi.add_apply, hx, sub_add_cancel]
+  rw [hH, schrodingerOperator_def, LinearPMap.mem_graph_add_iff]
+  simp only [Lp.mem_graph_maximalMultiplication_iff]
   constructor
-  · rintro ⟨⟨_, hu⟩, rfl, h⟩
-    refine ⟨⟨_, (mem_domain_schrodingerOperator_iff.1 hu).1⟩, rfl, ?_⟩
-    rw [schrodingerOperator_apply, hM] at h
-    exact (eq_sub_of_add_eq h).trans (sub_add_cancel_right v w)
-  · rintro ⟨⟨_, hu⟩, rfl, h⟩
-    refine ⟨⟨_, mem_domain_schrodingerOperator_iff.2 ⟨hu, hVu⟩⟩, rfl, ?_⟩
-    rw [schrodingerOperator_apply, hM]
-    exact (congrArg (· + (w + v)) h).trans (neg_add_cancel_left w v)
+  · rintro ⟨a, b, ha, hb, hab⟩
+    obtain rfl : b = w + v := Lp.ext (hb.trans hV.symm)
+    obtain rfl : a = -w :=
+      eq_neg_of_add_eq_zero_left (add_eq_right.1 ((add_assoc a w v).trans hab))
+    exact ha
+  · exact fun h ↦ ⟨-w, w + v, h, hV, neg_add_cancel_left w v⟩
 
 /-- On the class of a Schwartz function `f` in its domain, the operator `-Δ + V` is `-Δf + V f`. -/
 theorem coeFn_schrodingerOperator_toLp (f : 𝓢(E, F))
