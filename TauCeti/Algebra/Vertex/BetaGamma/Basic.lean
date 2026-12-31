@@ -765,6 +765,11 @@ theorem formalVertexAxioms_field_X_inr_zero_mul (a : ι) (p : MvPolynomial (ι �
   rw [formalVertexAxioms_field_X_inr_mul, Nat.cast_zero, neg_zero, zero_sub,
     VertexOperator.nthProduct_neg_one, VertexOperator.normalOrderₗ_apply]
 
+/-- A constant polynomial is a multiple of the vacuum. -/
+theorem C_eq_smul_vacuum (r : R) :
+    (C r : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) = r • (formalVertexAxioms (ι := ι)).vacuum := by
+  rw [formalVertexAxioms_vacuum, C_eq_smul_one]
+
 /-- The field of the constant state `1`, the vacuum, is the identity field. -/
 @[simp]
 theorem formalVertexAxioms_field_one :

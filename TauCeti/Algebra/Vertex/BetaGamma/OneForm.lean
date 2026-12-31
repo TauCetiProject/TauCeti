@@ -66,16 +66,24 @@ def oneFormState : Ω[O⁄R] →ₗ[R] F :=
   Finsupp.lsum R (fun i : ι ↦ LinearMap.mulRight R (X (i, Sum.inr 1)) ∘ₗ (γ).toLinearMap) ∘ₗ
     (KaehlerDifferential.mvPolynomialBasis R ι).repr.toLinearMap.restrictScalars R
 
+/-- The state of a one-form in terms of its coordinates. -/
+theorem oneFormState_apply (ω : Ω[O⁄R]) :
+    oneFormState ω = ((KaehlerDifferential.mvPolynomialBasis R ι).repr ω).sum
+      fun i p ↦ γ p * X (i, Sum.inr 1) := (rfl)
+
+/-- The state of the coordinate one-form `dx_i` is the gamma variable `γ_{i,-1}`. -/
+theorem oneFormState_mvPolynomialBasis (i : ι) :
+    oneFormState (KaehlerDifferential.mvPolynomialBasis R ι i) = X (i, Sum.inr 1) := by
+  rw [oneFormState_apply, Module.Basis.repr_self, Finsupp.sum_single_index (by simp), map_one,
+    one_mul]
+
 /-- Multiplying a one-form by a function multiplies the states. -/
 @[simp]
 theorem oneFormState_smul (p : O) (ω : Ω[O⁄R]) :
     oneFormState (p • ω) = γ p * oneFormState ω := by
-  simp only [oneFormState, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_toLinearMap, map_smul]
-  induction (KaehlerDifferential.mvPolynomialBasis R ι).repr ω using Finsupp.induction_linear with
-  | zero => simp
-  | add f g hf hg => rw [smul_add, map_add, map_add, hf, hg, mul_add]
-  | single i q => simp [Finsupp.smul_single, mul_assoc]
+  rw [oneFormState_apply, oneFormState_apply, map_smul, Finsupp.sum_smul_index (by simp),
+    Finsupp.mul_sum]
+  simp only [map_mul, mul_assoc]
 
 /-- The state of an exact one-form `d p` is the translation of the state of `p`. -/
 @[simp]
@@ -88,9 +96,8 @@ theorem oneFormState_D (p : O) : oneFormState (d p) = translation (γ p) := by
     | add p q hp hq => rw [map_add, map_add, hp, hq]
     | mul_X p i hp =>
       simp only [LinearMap.comp_apply, Derivation.coeFn_coe, AlgHom.toLinearMap_apply] at hp ⊢
-      have hX : oneFormState (d (X i)) = X (i, Sum.inr 1) := by
-        rw [← KaehlerDifferential.mvPolynomialBasis_apply]
-        simp [oneFormState]
+      have hX := oneFormState_mvPolynomialBasis (R := R) i
+      rw [KaehlerDifferential.mvPolynomialBasis_apply] at hX
       rw [Derivation.leibniz, map_add, oneFormState_smul, oneFormState_smul, hp, hX, map_mul,
         Derivation.leibniz]
       simp [translation_X]
@@ -102,24 +109,13 @@ theorem pderiv_inr_one_oneFormState (ω : Ω[O⁄R]) (i : ι) :
     pderiv (i, Sum.inr 1) (oneFormState ω) =
       γ ((KaehlerDifferential.mvPolynomialBasis R ι).repr ω i) := by
   classical
-  simp only [oneFormState, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_toLinearMap]
-  induction (KaehlerDifferential.mvPolynomialBasis R ι).repr ω using Finsupp.induction_linear with
-  | zero => simp
-  | add f g hf hg => rw [map_add, map_add, hf, hg, add_apply, map_add]
-  | single j q =>
-    by_cases h : i = j <;> simp [pderiv_X, h, Ne.symm]
+  simp +contextual [oneFormState_apply, Finsupp.sum, pderiv_X, Pi.single_apply]
 
 /-- The state of a one-form does not involve the beta variables. -/
 @[simp]
 theorem pderiv_inl_oneFormState (ω : Ω[O⁄R]) (i : ι) (n : ℕ) :
     pderiv (i, Sum.inl n) (oneFormState ω) = 0 := by
-  simp only [oneFormState, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_toLinearMap]
-  induction (KaehlerDifferential.mvPolynomialBasis R ι).repr ω using Finsupp.induction_linear with
-  | zero => simp
-  | add f g hf hg => rw [map_add, map_add, hf, hg, add_zero]
-  | single j q => simp
+  simp [oneFormState_apply, Finsupp.sum]
 
 /-- A one-form is determined by its state. -/
 theorem oneFormState_injective : Function.Injective (oneFormState (R := R) (ι := ι)) := by
@@ -166,7 +162,7 @@ theorem ncoeff_neg_two_field_rename_inr_zero (p q : O) :
   rw [h'] at h
   have h₀ := ncoeff_neg_one_field_rename_inr_zero q (pderiv_inl_oneFormState (d p))
   rw [← oneFormState_smul] at h₀
-  rw [Finset.sum_range_one, Nat.cast_zero, add_zero, h₀, neg_zero, zero_sub,
+  simp only [Finset.sum_range_one, Nat.cast_zero, add_zero, h₀, neg_zero, zero_sub,
     FormalVertexAxioms.ncoeff_neg_one_field_apply_vacuum] at h
   simpa using h
 

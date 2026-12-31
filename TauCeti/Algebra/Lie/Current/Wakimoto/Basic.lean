@@ -54,6 +54,8 @@ uncorrected lift of `ρ` fails to be an affine current map exactly by the double
 * `TauCeti.CurrentAlgebra.ncoeff_zero_field_wakimotoState`,
   `TauCeti.CurrentAlgebra.ncoeff_one_field_wakimotoState`,
   `TauCeti.CurrentAlgebra.ncoeff_field_wakimotoState_of_two_le`: the products of these states.
+* `TauCeti.CurrentAlgebra.ncoeff_one_field_wakimotoState_eq_smul_vacuum`: a constant double pole is
+  a multiple of the vacuum.
 * `TauCeti.CurrentAlgebra.isAffineCurrentMap_wakimotoState`: the criterion for affine currents.
 * `TauCeti.CurrentAlgebra.isAffineCurrentMap_derivationState_add_oneFormState_iff`: the
   characterization of the one-forms correcting the lift of an action by vector fields.
@@ -147,20 +149,19 @@ theorem isAffineCurrentMap_derivationState_add_oneFormState_iff
   have h0 (x y : L) := (ρ x).ncoeff_zero_field_derivationState_add_oneFormState (ρ y) (φ x) (φ y)
   have h1 (x y : L) := (ρ x).ncoeff_one_field_derivationState_add_oneFormState (ρ y) (φ x) (φ y)
   have hγ : Function.Injective γ := rename_injective _ fun i j h ↦ (Prod.ext_iff.mp h).1
-  have hC (r : R) : r • (formalVertexAxioms (ι := ι) (R := R)).vacuum = γ (C r) := by
-    rw [formalVertexAxioms_vacuum, rename_C, C_eq_smul_one]
   refine ⟨fun h ↦ ⟨fun x y ↦ oneFormState_injective ?_, fun x y ↦ hγ ?_⟩, fun h ↦ ⟨?_, ?_, ?_⟩⟩
   · have := h.ncoeff_zero_field_apply x y
     simp only [LinearMap.add_apply, LinearMap.comp_apply, LieHom.coe_toLinearMap, h0,
       LieHom.map_lie, add_right_inj] at this
     exact this.symm
-  · rw [← h1, ← hC]
+  · rw [← h1, rename_C, C_eq_smul_vacuum]
     exact h.ncoeff_one_field_apply x y
   · intro x y
     simp only [LinearMap.add_apply, LinearMap.comp_apply, LieHom.coe_toLinearMap, h0,
       LieHom.map_lie, h.1]
   · intro x y
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, LieHom.coe_toLinearMap, h1, h.2, hC]
+    simp only [LinearMap.add_apply, LinearMap.comp_apply, LieHom.coe_toLinearMap, h1, h.2, rename_C,
+      C_eq_smul_vacuum]
   · exact fun x y n hn ↦
       (ρ x).ncoeff_field_derivationState_add_oneFormState_of_two_le (ρ y) (φ x) (φ y) hn
 
@@ -186,7 +187,8 @@ private theorem ncoeff_couplingState_tmul_tmul (hj : IsAffineCurrentMap Ψ b B j
     ncoeff_normalOrder_rTensor_lTensor_tmul _ _ _ _ _ (P := P) (Q := 0)
     (fun i hi ↦ hj.ncoeff_field_apply_eq_zero_of_two_le x y (by omega))
     (fun i _ ↦ ncoeff_field_rename_inr_zero_of_nonneg p
-      (pderiv_inl_rename_inr_zero · q) (by omega)), Finset.sum_range_zero, add_zero]
+      (pderiv_inl_rename_inr_zero · q) (by omega))]
+  simp only [Finset.sum_range_zero, add_zero]
 
 /-- The products of two functions with values in currents. -/
 private theorem ncoeff_couplingState_couplingState (hj : IsAffineCurrentMap Ψ b B j)
@@ -250,7 +252,7 @@ private theorem ncoeff_tmul_vacuum_couplingState (D : 𝒟) (ω : Ω[O⁄R]) (t 
   induction t with
   | add t u ht hu =>
     exact ⟨by simp only [map_add, ht.1, hu.1], fun n hn ↦ by
-      rw [map_add, map_add, ht.2 n hn, hu.2 n hn, add_zero]⟩
+      simp only [map_add, ht.2 n hn, hu.2 n hn, add_zero]⟩
   | tmul p x => exact ⟨by simp [h0], fun n hn ↦ by simp [h1 n hn]⟩
 
 /-- The products of `ncoeff_tmul_vacuum_couplingState` in the other order, by skew symmetry. -/
@@ -262,8 +264,9 @@ private theorem ncoeff_couplingState_tmul_vacuum (D : 𝒟) (ω : Ω[O⁄R]) (t 
   obtain ⟨h0, h1⟩ := ncoeff_tmul_vacuum_couplingState (B := B) (j := j) D ω t
   refine ⟨?_, fun n hn ↦ ?_⟩
   · rw [(𝒜).ncoeff_field_apply_eq_sum_ncoeff_field_apply_vacuum _ _ 0 1
-      (fun k hk ↦ h1 k (by omega)), Finset.sum_range_one, Nat.cast_zero, add_zero, h0, neg_zero,
-      zero_sub, (𝒜).ncoeff_neg_one_field_apply_vacuum]
+      (fun k hk ↦ h1 k (by omega))]
+    simp only [Finset.sum_range_one, Nat.cast_zero, add_zero, h0, neg_zero, zero_sub,
+      (𝒜).ncoeff_neg_one_field_apply_vacuum]
     simp
   · rw [(𝒜).ncoeff_field_apply_eq_sum_ncoeff_field_apply_vacuum _ _ n 0
       (fun k hk ↦ h1 k (by omega)), Finset.sum_range_zero]
@@ -278,10 +281,14 @@ private theorem ncoeff_wakimotoState (n : ℤ) (D E : 𝒟) (ω η : Ω[O⁄R]) 
         (((𝒜).field (couplingState j t))[[n]])
           ((derivationState E + oneFormState η) ⊗ₜ[R] B.vacuum) +
         (((𝒜).field (couplingState j t))[[n]]) (couplingState j u) := by
-  rw [wakimotoState_apply, wakimotoState_apply, map_add ((𝒜).field), map_add ncoeff, Pi.add_apply,
-    LinearMap.add_apply, map_add, map_add, ← add_assoc]
-  congr 3
-  rw [FormalVertexAxioms.tensorProduct_field_left, ncoeff_rTensor, LinearMap.rTensor_tmul]
+  have hleft (s v : F) : (((𝒜).field (s ⊗ₜ[R] B.vacuum))[[n]]) (v ⊗ₜ[R] B.vacuum) =
+      ((((formalVertexAxioms (R := R)).field s)[[n]]) v) ⊗ₜ[R] B.vacuum := by
+    rw [FormalVertexAxioms.tensorProduct_field_left, ncoeff_rTensor, LinearMap.rTensor_tmul]
+  rw [← hleft, wakimotoState_apply, wakimotoState_apply]
+  generalize derivationState D + oneFormState ω = s
+  generalize derivationState E + oneFormState η = v
+  simp only [map_add, Pi.add_apply, LinearMap.add_apply]
+  abel
 
 /-- **The simple pole of two Wakimoto states** is a Wakimoto state. -/
 theorem ncoeff_zero_field_wakimotoState (hj : IsAffineCurrentMap Ψ b B j)
@@ -305,8 +312,20 @@ theorem ncoeff_one_field_wakimotoState (hj : IsAffineCurrentMap Ψ b B j)
   rw [ncoeff_wakimotoState, D.ncoeff_one_field_derivationState_add_oneFormState,
     (ncoeff_tmul_vacuum_couplingState D ω u).2 1 one_pos,
     (ncoeff_couplingState_tmul_vacuum E η t).2 1 one_pos,
-    (ncoeff_couplingState_couplingState hj t u).2.1,
-    map_sub γ _ (b • _), TensorProduct.sub_tmul, add_zero, add_zero, ← sub_eq_add_neg]
+    (ncoeff_couplingState_couplingState hj t u).2.1]
+  simp only [map_sub, map_add, TensorProduct.sub_tmul, TensorProduct.add_tmul]
+  abel
+
+/-- If the double pole of two Wakimoto states is a constant function, it is a multiple of the
+vacuum. -/
+theorem ncoeff_one_field_wakimotoState_eq_smul_vacuum (hj : IsAffineCurrentMap Ψ b B j)
+    {D E : 𝒟} {ω η : Ω[O⁄R]} {t u : O ⊗[R] 𝔟} {r : R}
+    (h : D.liftKaehlerDifferential η + E.liftKaehlerDifferential ω - D.doubleContraction E -
+      b • Ψ.baseChange O t u = C r) :
+    (((𝒜).field (wakimotoState B j ((D, ω), t)))[[1]]) (wakimotoState B j ((E, η), u)) =
+      r • (𝒜).vacuum := by
+  rw [ncoeff_one_field_wakimotoState hj, h, rename_C, C_eq_smul_vacuum,
+    FormalVertexAxioms.tensorProduct_vacuum, TensorProduct.smul_tmul']
 
 /-- The order of the pole between two Wakimoto states is at most two. -/
 theorem ncoeff_field_wakimotoState_of_two_le (hj : IsAffineCurrentMap Ψ b B j)
@@ -315,8 +334,8 @@ theorem ncoeff_field_wakimotoState_of_two_le (hj : IsAffineCurrentMap Ψ b B j)
   rw [ncoeff_wakimotoState, D.ncoeff_field_derivationState_add_oneFormState_of_two_le E ω η hn,
     (ncoeff_tmul_vacuum_couplingState D ω u).2 n (by omega),
     (ncoeff_couplingState_tmul_vacuum E η t).2 n (by omega),
-    (ncoeff_couplingState_couplingState hj t u).2.2 n hn,
-    TensorProduct.zero_tmul, add_zero, add_zero, add_zero]
+    (ncoeff_couplingState_couplingState hj t u).2.2 n hn]
+  simp only [TensorProduct.zero_tmul, add_zero]
 
 /-- **The criterion for a free-field realization of Wakimoto type.** Let `ρ` be an action of `L` by
 polynomial vector fields, `c` a correction with values in the currents `j` of `B`, and `φ` a
@@ -336,14 +355,16 @@ theorem isAffineCurrentMap_wakimotoState (hj : IsAffineCurrentMap Ψ b B j)
       (ρ x).doubleContraction (ρ y) - b • Ψ.baseChange O (c x) (c y) = C (-(a * Φ x y))) :
     IsAffineCurrentMap Φ a (𝒜) (wakimotoState B j ∘ₗ ((ρ : L →ₗ[R] 𝒟).prod φ).prod c) where
   ncoeff_zero_field_apply x y := by
-    simp [ncoeff_zero_field_wakimotoState hj, ← hφ, ← hc]
+    simp only [LinearMap.comp_apply, LinearMap.prod_apply, Function.prod_apply,
+      LieHom.coe_toLinearMap]
+    rw [ncoeff_zero_field_wakimotoState hj, ← hφ x y, ← hc x y, LieHom.map_lie]
   ncoeff_one_field_apply x y := by
     simp only [LinearMap.comp_apply, LinearMap.prod_apply, Function.prod_apply,
-      ncoeff_one_field_wakimotoState hj, LieHom.coe_toLinearMap, hΦ, C_eq_smul_one]
-    rw [map_smul, map_one, ← TensorProduct.smul_tmul', FormalVertexAxioms.tensorProduct_vacuum,
-      formalVertexAxioms_vacuum]
+      LieHom.coe_toLinearMap]
+    exact ncoeff_one_field_wakimotoState_eq_smul_vacuum hj (hΦ x y)
   ncoeff_field_apply_eq_zero_of_two_le x y n hn := by
-    simp [ncoeff_field_wakimotoState_of_two_le hj _ _ _ _ _ _ hn]
+    simp only [LinearMap.comp_apply, LinearMap.prod_apply, Function.prod_apply]
+    exact ncoeff_field_wakimotoState_of_two_le hj _ _ _ _ _ _ hn
 
 end Products
 

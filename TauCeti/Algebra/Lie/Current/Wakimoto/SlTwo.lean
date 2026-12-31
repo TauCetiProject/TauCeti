@@ -408,11 +408,7 @@ theorem isAffineCurrentMap_slTwoWakimotoCurrent
       zero_lie (L := MvPolynomial Unit R ⊗[R] R) (M := MvPolynomial Unit R ⊗[R] R)]
     all_goals ring
   · simp only [slTwoWakimotoCurrent_eq_wakimotoState]
-    rw [ncoeff_one_field_wakimotoState hj, mul_apply_slFinTwoBasis hk]
-    refine (congrArg (rename _ · ⊗ₜ[R] _)
-      (?_ : _ = C (k * ![![0, 1, 0], ![1, 0, 0], ![0, 0, 2] ] i j))).trans (by
-        rw [rename_C, C_eq_smul_one, ← TensorProduct.smul_tmul',
-          FormalVertexAxioms.tensorProduct_vacuum, formalVertexAxioms_vacuum])
+    rw [mul_apply_slFinTwoBasis hk, ncoeff_one_field_wakimotoState_eq_smul_vacuum hj]
     simp only [slTwoWakimotoData_slFinTwoBasis]
     fin_cases i <;> fin_cases j <;> simp [Derivation.doubleContraction_eq_sum, pderiv_X,
       Algebra.smul_def, h2] <;> ring

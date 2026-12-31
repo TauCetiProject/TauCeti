@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.RingTheory.Kaehler.LieDeriv
-public import TauCeti.RingTheory.Kaehler.MvPolynomial
+public import TauCeti.RingTheory.Kaehler.Trace.Basic
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.Derivation.Matrix.Basic
 
@@ -33,12 +33,11 @@ and `ι` the contraction,
 
 where `⟨D, E⟩ = tr (J_D J_E)` and `α(D, E) = tr (dJ_D · J_E)`. They follow from
 `J_{[D, E]} = D(J_E) - E(J_D) + [J_E, J_D]` (`Derivation.jacobianMatrix_lie`) and the calculus of
-the one-forms `tr (dM · N)` of square matrices over any commutative algebra
-(`KaehlerDifferential.traceDMul`).
+the one-forms `tr (N · dM)` of matrices over any commutative algebra (`Derivation.traceDerivForm`
+for the universal derivation).
 
 ## Main definitions
 
-* `KaehlerDifferential.traceDMul`: the one-form `tr (dM · N)` of two square matrices.
 * `Derivation.jacobianMatrix`: the Jacobian matrix of a polynomial derivation.
 * `Derivation.doubleContraction`: the pairing `tr (J_D J_E)`.
 * `Derivation.doubleContractionForm`: the one-form `tr (dJ_D · J_E)`.
@@ -56,61 +55,6 @@ public section
 noncomputable section
 
 open MvPolynomial
-
-/-! ### The one-form `tr (dM · N)` -/
-
-namespace KaehlerDifferential
-
-variable {R S n : Type*} [CommRing R] [CommRing S] [Algebra R S] [Fintype n]
-
-variable (R) in
-/-- The one-form `tr (dM · N) = ∑ a b, N b a • d (M a b)` of two square matrices `M` and `N`. -/
-def traceDMul : Matrix n n S →ₗ[R] Matrix n n S →ₗ[R] Ω[S⁄R] :=
-  LinearMap.mk₂ R (fun M N ↦ ∑ a, ∑ b, N b a • D R S (M a b))
-    (fun M M' N ↦ by simp [Finset.sum_add_distrib])
-    (fun r M N ↦ by simp [Finset.smul_sum, smul_comm r])
-    (fun M N N' ↦ by simp [Finset.sum_add_distrib, add_smul])
-    (fun r M N ↦ by simp [Finset.smul_sum])
-
-/-- The one-form `tr (dM · N)` in terms of the entries. -/
-theorem traceDMul_apply (M N : Matrix n n S) :
-    traceDMul R M N = ∑ a, ∑ b, N b a • D R S (M a b) := (rfl)
-
-/-- The Leibniz rule `tr (dM · N) + tr (dN · M) = d tr (M N)`. -/
-theorem traceDMul_add_swap (M N : Matrix n n S) :
-    traceDMul R M N + traceDMul R N M = D R S (M * N).trace := by
-  rw [traceDMul_apply, traceDMul_apply, Finset.sum_comm (f := fun a b ↦ M b a • D R S (N a b))]
-  simp [Matrix.trace, Matrix.mul_apply, map_sum, Finset.sum_add_distrib, add_comm]
-
-/-- The Leibniz rule in the first argument, with the factors rotated under the trace:
-`tr (d(M N) · P) = tr (dM · N P) + tr (dN · P M)`. -/
-theorem traceDMul_mul_left (M N P : Matrix n n S) :
-    traceDMul R (M * N) P = traceDMul R M (N * P) + traceDMul R N (P * M) := by
-  simp only [traceDMul_apply, Matrix.mul_apply, map_sum, Derivation.leibniz, smul_add,
-    Finset.smul_sum, Finset.sum_smul, Finset.sum_add_distrib, smul_smul]
-  rw [add_comm]
-  congr 1
-  · refine Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by rw [mul_comm]
-  · rw [Finset.sum_comm_cycle]
-    exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
-
-/-- The Lie derivative acts on `tr (dM · N)` through the entries of `M` and `N`. -/
-theorem _root_.Derivation.kaehlerLieDeriv_traceDMul (δ : Derivation R S S) (M N : Matrix n n S) :
-    δ.kaehlerLieDeriv δ.D_apply_algebraMap_eq_zero (traceDMul R M N) =
-      traceDMul R (M.map δ) N + traceDMul R M (N.map δ) := by
-  simp only [traceDMul_apply, map_sum, Derivation.kaehlerLieDeriv_smul,
-    Derivation.kaehlerLieDeriv_D, Finset.sum_add_distrib, Matrix.map_apply]
-  exact add_comm _ _
-
-/-- The contraction of `tr (dM · N)` with a derivation `δ` is `tr (δ(M) N)`. -/
-theorem _root_.Derivation.liftKaehlerDifferential_traceDMul (δ : Derivation R S S)
-    (M N : Matrix n n S) :
-    δ.liftKaehlerDifferential (traceDMul R M N) = (M.map δ * N).trace := by
-  simp [traceDMul_apply, Matrix.trace, Matrix.mul_apply, mul_comm]
-
-end KaehlerDifferential
 
 /-! ### Jacobian matrices and double contractions of polynomial derivations -/
 
@@ -179,23 +123,33 @@ theorem jacobianMatrix_lie (D E : 𝒟) :
 
 /-- The one-form `tr (dJ_D · J_E)` of two polynomial derivations. -/
 def doubleContractionForm : 𝒟 →ₗ[R] 𝒟 →ₗ[R] Ω[MvPolynomial ι R⁄R] :=
-  (KaehlerDifferential.traceDMul R).compl₁₂ jacobianMatrix jacobianMatrix
+  LinearMap.mk₂ R
+    (fun D E ↦ traceDerivForm (KaehlerDifferential.D R _) (jacobianMatrix E) (jacobianMatrix D))
+    (fun D D' E ↦ by rw [map_add, traceDerivForm_add_right])
+    (fun r D E ↦ by rw [_root_.map_smul, traceDerivForm_smul_right])
+    (fun D E E' ↦ by rw [map_add, traceDerivForm_add_left])
+    (fun r D E ↦ by
+      rw [_root_.map_smul, ← algebraMap_smul (MvPolynomial ι R) r, traceDerivForm_smul_left,
+        algebraMap_smul])
 
 /-- The one-form of the double contraction in terms of the Jacobian matrices. -/
 theorem doubleContractionForm_apply (D E : 𝒟) : doubleContractionForm D E =
-    KaehlerDifferential.traceDMul R (jacobianMatrix D) (jacobianMatrix E) := (rfl)
+    traceDerivForm (KaehlerDifferential.D R _) (jacobianMatrix E) (jacobianMatrix D) := (rfl)
 
 /-- The one-form of the double contraction in terms of partial derivatives. -/
 theorem doubleContractionForm_eq_sum (D E : 𝒟) : doubleContractionForm D E =
     ∑ a, ∑ b, pderiv a (E (X b)) • KaehlerDifferential.D R _ (pderiv b (D (X a))) := by
-  simp [doubleContractionForm_apply, KaehlerDifferential.traceDMul_apply, jacobianMatrix_apply]
+  rw [doubleContractionForm_apply, traceDerivForm_def, Finset.sum_comm]
+  simp only [jacobianMatrix_apply]
 
 /-- The one-form of the double contraction is antisymmetric up to the differential of the double
 contraction. -/
 theorem doubleContractionForm_add_swap (D E : 𝒟) :
     doubleContractionForm D E + doubleContractionForm E D =
-      KaehlerDifferential.D R _ (doubleContraction D E) :=
-  KaehlerDifferential.traceDMul_add_swap _ _
+      KaehlerDifferential.D R _ (doubleContraction D E) := by
+  classical
+  rw [doubleContraction_apply, ← traceDerivForm_one_left, traceDerivForm_mul_right, one_mul,
+    mul_one, add_comm, doubleContractionForm_apply, doubleContractionForm_apply]
 
 /-- The double contraction is invariant under derivations up to contractions of its one-form. -/
 theorem apply_doubleContraction (A D E : 𝒟) :
@@ -203,12 +157,12 @@ theorem apply_doubleContraction (A D E : 𝒟) :
       E.liftKaehlerDifferential (doubleContractionForm A D) +
       D.liftKaehlerDifferential (doubleContractionForm A E) := by
   simp only [doubleContraction_apply, doubleContractionForm_apply, jacobianMatrix_lie,
-    liftKaehlerDifferential_traceDMul]
+    liftKaehlerDifferential_traceDerivForm, traceDerivForm_eq_trace_mul]
   have h : A (jacobianMatrix D * jacobianMatrix E).trace =
       ((jacobianMatrix D * jacobianMatrix E).map A).trace := by simp [Matrix.trace]
   rw [h, map_matrix_mul]
   simp only [add_mul, sub_mul, mul_add, mul_sub, Matrix.trace_add, Matrix.trace_sub]
-  rw [Matrix.trace_mul_comm (jacobianMatrix D) ((jacobianMatrix A).map E),
+  rw [Matrix.trace_mul_comm (jacobianMatrix E) ((jacobianMatrix A).map D),
     ← mul_assoc (jacobianMatrix D) (jacobianMatrix E),
     Matrix.trace_mul_cycle (jacobianMatrix D) (jacobianMatrix E), mul_assoc (jacobianMatrix D)]
   ring
@@ -221,9 +175,12 @@ theorem doubleContractionForm_cocycle (A D E : 𝒟) :
       doubleContractionForm ⁅A, D⁆ E + doubleContractionForm D ⁅A, E⁆ +
         𝓛[D] (doubleContractionForm A E) - 𝓛[E] (doubleContractionForm A D) +
         KaehlerDifferential.D R _ (E.liftKaehlerDifferential (doubleContractionForm A D)) := by
-  simp only [doubleContractionForm_apply, jacobianMatrix_lie, liftKaehlerDifferential_traceDMul,
-    kaehlerLieDeriv_traceDMul, ← KaehlerDifferential.traceDMul_add_swap, map_add, map_sub,
-    LinearMap.add_apply, LinearMap.sub_apply, KaehlerDifferential.traceDMul_mul_left]
+  classical
+  simp only [doubleContractionForm_apply, jacobianMatrix_lie,
+    liftKaehlerDifferential_traceDerivForm, traceDerivForm_eq_trace_mul,
+    kaehlerLieDeriv_traceDerivForm, ← traceDerivForm_one_left, traceDerivForm_mul_right, one_mul,
+    mul_one, traceDerivForm_add_left, traceDerivForm_add_right, traceDerivForm_sub_left,
+    traceDerivForm_sub_right]
   abel
 
 end CommRing

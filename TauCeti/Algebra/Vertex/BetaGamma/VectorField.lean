@@ -388,25 +388,23 @@ private theorem modes_on_oneForms (D : 𝒟) (ω : Ω[MvPolynomial ι R⁄R]) :
   | D p =>
     have h (m : ℤ) := (formalVertexAxioms (R := R) (ι := ι)).ncoeff_field_apply_translation
       (derivationState D) (γ p) m
-    simp only [formalVertexAxioms_translation, Derivation.coeFn_coe, ← oneFormState_D] at h
+    simp only [formalVertexAxioms_translation, Derivation.coeFn_coe] at h
     refine ⟨fun m hm ↦ ?_, ?_, ?_⟩
-    · rw [h, D.ncoeff_field_derivationState_rename_of_pos p (by omega),
-        D.ncoeff_field_derivationState_rename_of_pos p (by omega), map_zero, smul_zero, add_zero]
-    · rw [h, D.ncoeff_zero_field_derivationState_rename, zero_smul, add_zero,
-        Derivation.kaehlerLieDeriv_D, oneFormState_D]
-    · rw [h, D.ncoeff_field_derivationState_rename_of_pos p one_pos, map_zero, zero_add, one_smul,
-        sub_self, D.ncoeff_zero_field_derivationState_rename,
-        Derivation.liftKaehlerDifferential_comp_D]
+    · simp [h, D.ncoeff_field_derivationState_rename_of_pos p (show 0 < m by omega),
+        D.ncoeff_field_derivationState_rename_of_pos p (show 0 < m - 1 by omega)]
+    · simp [h]
+    · simp [h]
   | smul p ω ih =>
     obtain ⟨h2, h0, h1⟩ := ih
     refine ⟨fun m hm ↦ ?_, ?_, ?_⟩
     · rw [oneFormState_smul, ncoeff_field_derivationState_mul D p (pderiv_inl_oneFormState ω)
-        (fun _ _ ↦ map_zero _) (h2 m hm), mul_zero, zero_add,
+        (fun _ _ ↦ map_zero _) (h2 m hm),
         ncoeff_field_rename_inr_zero_of_nonneg _ (pderiv_inl_oneFormState ω) (by omega)]
+      simp
     · rw [oneFormState_smul, ncoeff_field_derivationState_mul D p (pderiv_inl_oneFormState ω)
         (pderiv_inl_oneFormState _) h0, zero_sub,
-        ncoeff_neg_one_field_rename_inr_zero _ (pderiv_inl_oneFormState ω),
-        Derivation.kaehlerLieDeriv_smul, map_add, oneFormState_smul, oneFormState_smul, add_comm]
+        ncoeff_neg_one_field_rename_inr_zero _ (pderiv_inl_oneFormState ω)]
+      simp [add_comm]
     · rw [oneFormState_smul, ncoeff_field_derivationState_mul D p (pderiv_inl_oneFormState ω)
         (pderiv_inl_rename_inr_zero · _) h1, sub_self,
         ncoeff_field_rename_inr_zero_of_nonneg _ (pderiv_inl_oneFormState ω) le_rfl]
