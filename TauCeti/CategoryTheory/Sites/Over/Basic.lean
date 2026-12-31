@@ -102,7 +102,7 @@ variable {C : Type u} [Category.{v} C] {S : C} (P : (Over S)ᵒᵖ ⥤ Type w)
 
 /-- For `h = h'`, transporting `s ∈ P (T, h')` along the identity of `T`, viewed as a morphism
 `(T, h) ⟶ (T, h')` over `S`, does not change the pair `⟨h', s⟩`. -/
-private lemma sigma_mk_map_homMk_id {T : C} {h h' : T ⟶ S} (e : h = h') (s : P.obj (op (mk h'))) :
+lemma sigma_mk_map_homMk_id {T : C} {h h' : T ⟶ S} (e : h = h') (s : P.obj (op (mk h'))) :
     (⟨h, P.map (homMk (𝟙 T) (by simp [e]) : mk h ⟶ mk h').op s⟩ :
       Σ k : T ⟶ S, P.obj (op (mk k))) = ⟨h', s⟩ := by
   subst e
@@ -138,6 +138,11 @@ lemma sigmaPresheaf_map {T T' : Cᵒᵖ} (g : T ⟶ T') (h : T.unop ⟶ S)
     (sigmaPresheaf P).map g ⟨h, s⟩ =
       ⟨g.unop ≫ h, P.map (homMk g.unop rfl : mk (g.unop ≫ h) ⟶ mk h).op s⟩ := (rfl)
 
+/-- Pairs over the same morphism to `S` are equal exactly when their sections are. -/
+lemma sigmaPresheaf_mk_inj {T : Cᵒᵖ} {h : T.unop ⟶ S} {s t : P.obj (op (mk h))} :
+    (⟨h, s⟩ : (sigmaPresheaf P).obj T) = ⟨h, t⟩ ↔ s = t :=
+  sigma_mk_injective.eq_iff
+
 /-- Restricting the pair `⟨Y.hom, s⟩` along the underlying morphism of `f : Z ⟶ Y` over `S`
 gives the pair `⟨Z.hom, f^* s⟩`. -/
 @[simp]
@@ -164,6 +169,21 @@ lemma sigmaPresheafMap_app_apply {Q : (Over S)ᵒᵖ ⥤ Type w} (φ : P ⟶ Q) 
     (x : (sigmaPresheaf P).obj T) :
     (sigmaPresheafMap φ).app T x = ⟨x.1, φ.app (op (mk x.1)) x.2⟩ :=
   (rfl)
+
+/-- Pairs with the same image under two induced morphisms have the same morphism to `S`. -/
+lemma fst_eq_of_sigmaPresheafMap_app_eq {Q R : (Over S)ᵒᵖ ⥤ Type w} {φ : P ⟶ R} {ψ : Q ⟶ R}
+    {T : Cᵒᵖ} {x : (sigmaPresheaf P).obj T} {y : (sigmaPresheaf Q).obj T}
+    (h : (sigmaPresheafMap φ).app T x = (sigmaPresheafMap ψ).app T y) : x.1 = y.1 := by
+  simpa using congrArg Sigma.fst h
+
+/-- Two pairs over the same morphism to `S` have the same image under two induced morphisms exactly
+when their sections do. -/
+lemma sigmaPresheafMap_app_mk_eq_iff {Q R : (Over S)ᵒᵖ ⥤ Type w} {φ : P ⟶ R} {ψ : Q ⟶ R}
+    {T : Cᵒᵖ} {h : T.unop ⟶ S} {s : P.obj (op (mk h))} {t : Q.obj (op (mk h))} :
+    (sigmaPresheafMap φ).app T ⟨h, s⟩ = (sigmaPresheafMap ψ).app T ⟨h, t⟩ ↔
+      φ.app _ s = ψ.app _ t :=
+  (Eq.congr (sigmaPresheafMap_app_apply φ T ⟨h, s⟩)
+    (sigmaPresheafMap_app_apply ψ T ⟨h, t⟩)).trans sigmaPresheaf_mk_inj
 
 /-- The identity of `P` induces the identity of `sigmaPresheaf P`. -/
 @[simp]
