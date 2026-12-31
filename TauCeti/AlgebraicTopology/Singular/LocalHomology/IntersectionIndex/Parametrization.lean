@@ -118,18 +118,10 @@ theorem intersectionIndex_eq_localIndex_sub_of_parametrization (hG : finrank ℝ
     filter_upwards [hf, hg, hf'e, hg'e] with q h₁ h₂ h₃ h₄
     simp [h₁, h₂, φ, Lc, hτe, e.left_inv h₃, e.left_inv h₄]
   have h₀ : (f' - g') p = 0 := by simp [hfy, hgy]
-  have hδ' : ∀ᶠ q : (⊤ : Opens P) in 𝓝 ⟨p, mem_univ p⟩,
-      Lc ((f' - g') q) = φ (f q) - φ (g q) :=
-    (continuous_subtypeVal.tendsto (⟨p, mem_univ p⟩ : (⊤ : Opens P))).eventually hδ
-  rw [o.intersectionIndex_eq_localIndex_sub oX f g hX oF hSφ (fun _ ↦ rfl) (hfp ▸ hyS) hφp
-    (hfp.trans hgp.symm) (W := ⊤) (mem_univ p)
-    (δ := (Lc.comp (f' - g')).comp ⟨Subtype.val, continuous_subtypeVal⟩) hδ']
-  have h := o.localIndex_comap oF hX (⊤ : Opens P).isOpenEmbedding' .id
-    (f := (Lc.comp (f' - g')).comp ⟨Subtype.val, continuous_subtypeVal⟩) (g := Lc.comp (f' - g'))
-    (x := ⟨p, mem_univ _⟩) (.of_forall fun _ ↦ rfl)
-  rw [comap_id] at h
-  rw [h, localIndex_comp _ oG oF hX (eventually_nhdsWithin_of_forall
-    fun z hz h ↦ hz (L.injective h)), h₀, hL₀, one_mul]
+  rw [o.intersectionIndex_eq_localIndex_of_eventually_eq_sub oX f g hX oF hSφ (fun _ ↦ rfl)
+      (hfp ▸ hyS) hφp (hfp.trans hgp.symm) (δ := Lc.comp (f' - g')) hδ,
+    localIndex_comp _ oG oF hX (eventually_nhdsWithin_of_forall
+      fun z hz h ↦ hz (L.injective h)), h₀, hL₀, one_mul]
 
 end HomologicalOrientation
 

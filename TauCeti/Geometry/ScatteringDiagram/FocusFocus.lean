@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Transvection.Basic
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.AlgebraTower
 public import TauCeti.Geometry.ScatteringDiagram.SlabAlgebra.Chamber
@@ -40,6 +41,20 @@ With `BaseRing K k = K[t] / (t ^ (k + 1))` and `slabParam K k = t (1 + w)` in
 -/
 
 public section
+
+open LinearMap in
+/-- The focus-focus transport across the upper slab has coefficient one for the
+downward primitive edge and the conormal positive on the right half-plane.
+We use the sign convention of Gross–Siebert, *From real affine geometry to complex geometry*,
+equation (1.1), with conormal `du` and edge direction `(0, -1)`. -/
+theorem Int.focusFocus_transvection_iff (κ : ℤ) :
+    (∀ m : ℤ × ℤ, transvection (fst ℤ ℤ ℤ) (κ • ((0, -1) : ℤ × ℤ)) m =
+      (m.1, m.2 - m.1)) ↔ κ = 1 := by
+  constructor
+  · intro h
+    simpa [transvection.apply] using congrArg Prod.snd (h (1, 0))
+  · rintro rfl m
+    ext <;> simp [transvection.apply, sub_eq_add_neg]
 
 namespace TauCeti
 

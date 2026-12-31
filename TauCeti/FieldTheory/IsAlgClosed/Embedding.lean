@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import Mathlib.FieldTheory.AlgebraicClosure
 import TauCeti.Algebra.Ring.Subring.Countable
+import TauCeti.FieldTheory.Galois.Basic
 
 /-!
 # Embeddings into an algebraically closed field of large transcendence degree
@@ -49,6 +50,8 @@ of cardinality at most the continuum.
   isomorphisms from transcendence degrees over a commutative ring with faithful actions.
 * `Transcendental.exists_algHom_apply_eq`, `Transcendental.exists_algEquiv_apply_eq`: the same,
   sending a transcendental element to a prescribed transcendental element.
+* `Transcendental.exists_mem_fixingSubgroup_apply_eq`: the automorphisms fixing an intermediate
+  field `K` act transitively on the elements transcendental over `K`.
 * `IsAlgebraic.exists_algHom_apply_eq`: over a field, an algebraic element sent to a prescribed
   root of its minimal polynomial.
 * `TauCeti.IsAlgClosed.exists_algHom_injective_of_trdeg_lt_aleph0`: embedding a domain of finite
@@ -270,6 +273,16 @@ theorem exists_algEquiv_apply_eq {E : Type u} [Field E] [Algebra k E] [IsAlgClos
   -- Redefine the bijection of bases at `α` so that it sends `α` to `z`.
   obtain ⟨φ, hφ⟩ := hs.exists_algEquiv_apply_eq ht (e.setValue ⟨α, hαs⟩ ⟨z, hzt⟩)
   exact ⟨φ, (hφ ⟨α, hαs⟩).trans (congrArg Subtype.val (e.setValue_eq _ _))⟩
+
+/-- Let `Ω` be an algebraically closed extension of `F` and `K` an intermediate field. Any two
+elements of `Ω` transcendental over `K` are conjugate under the automorphisms of `Ω` over `F` that
+fix `K`. -/
+theorem exists_mem_fixingSubgroup_apply_eq {F Ω : Type*} [Field F] [Field Ω] [Algebra F Ω]
+    [IsAlgClosed Ω] {K : IntermediateField F Ω} {s t : Ω} (hs : Transcendental K s)
+    (ht : Transcendental K t) : ∃ g ∈ K.fixingSubgroup, g s = t := by
+  obtain ⟨φ, hφ⟩ := hs.exists_algEquiv_apply_eq ht rfl
+  exact ⟨φ.restrictScalars F, K.restrictScalars_mem_fixingSubgroup φ,
+    (AlgEquiv.restrictScalars_apply F φ s).trans hφ⟩
 
 end Transcendental
 
