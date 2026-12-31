@@ -96,7 +96,7 @@ private lemma quasiIso_preimage_subtypeVal_ι_iff_homOfLE {U W : Opens M} (h : U
             (toSSet.map (ofHom ⟨Opens.inclusion h, continuous_inclusion h⟩)))) R) := by
   have : Mono (ofHom ⟨Opens.inclusion h, continuous_inclusion h⟩) :=
     (TopCat.mono_iff_injective _).2 (Set.inclusion_injective h)
-  rw [← preimage_subtypeVal_preimage_inclusion S h]
+  rw [← S.preimage_subtypeVal_preimage_inclusion h]
   exact SSet.Subcomplex.morphismProperty_preimage_ι_iff
     ((HomologicalComplex.quasiIso C _).inverseImage ((SSet.chainComplexFunctor C).obj R)) _ _
 
@@ -147,7 +147,7 @@ theorem quasiIso_chainComplexMap_preimage_subtypeVal_ι_iSup {ι : Type u}
   let T (U : Opens M) := S.preimage (toSSet.map (ofHom (ContinuousMap.subtypeVal (U : Set M))))
   let j (i : ι) := toSSet.map (ofHom ⟨Opens.inclusion (le_iSup s i), continuous_inclusion _⟩)
   have hT (i : ι) : T (s i) = (T (⨆ i, s i)).preimage (j i) :=
-    (preimage_subtypeVal_preimage_inclusion S (le_iSup s i)).symm
+    (S.preimage_subtypeVal_preimage_inclusion (le_iSup s i)).symm
   let g (i : ι) : (T (s i) : SSet) ⟶ (T (⨆ i, s i) : SSet) :=
     SSet.Subcomplex.homOfLE (hT i).le ≫ SSet.Subcomplex.fromPreimage _ (j i)
   have hg (i : ι) : g i ≫ (T (⨆ i, s i)).ι = (T (s i)).ι ≫ j i := by simp [g]

@@ -16,7 +16,7 @@ This identifies the range subcomplex of a subspace inclusion in a singular simpl
 singular simplex whose image lies in an open set `V` corestricts to a singular simplex of `V`
 (`TopCat.toSSetObjCodRestrict`), inverse to the map induced by the inclusion of `V`. Restricting a
 subcomplex of singular simplices to open subsets is transitive
-(`TopCat.preimage_subtypeVal_preimage_inclusion`).
+(`SSet.Subcomplex.preimage_subtypeVal_preimage_inclusion`).
 -/
 
 public section
@@ -55,8 +55,8 @@ lemma mem_range_toSSet_map_inclusion_iff {M : Type*} [TopologicalSpace M] {V W :
 
 /-- For open sets `U ≤ W`, restricting a subcomplex of the singular simplices of `M` to `W` and then
 to `U` is restricting it to `U`. -/
-lemma preimage_subtypeVal_preimage_inclusion {M : Type u} [TopologicalSpace M]
-    (S : (toSSet.obj (of M)).Subcomplex) {U W : Opens M} (h : U ≤ W) :
+lemma _root_.SSet.Subcomplex.preimage_subtypeVal_preimage_inclusion {M : Type u}
+    [TopologicalSpace M] (S : (toSSet.obj (of M)).Subcomplex) {U W : Opens M} (h : U ≤ W) :
     (S.preimage (toSSet.map (ofHom (ContinuousMap.subtypeVal (W : Set M))))).preimage
         (toSSet.map (ofHom ⟨Opens.inclusion h, continuous_inclusion h⟩)) =
       S.preimage (toSSet.map (ofHom (ContinuousMap.subtypeVal (U : Set M)))) := by
