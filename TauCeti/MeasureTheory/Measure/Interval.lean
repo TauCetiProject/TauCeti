@@ -85,9 +85,10 @@ longer windows linearly in their length, and so makes the measure locally finite
 * `MeasureTheory.Measure.measure_Ici_eq_singleton_add_Ioi`,
   `MeasureTheory.Measure.measureReal_Ici_eq_singleton_add_Ioi`: on a partial order with measurable
   singletons, the mass of `[a, ∞)` is the mass of `{a}` plus the mass of `(a, ∞)`.
-* `MeasureTheory.Measure.exists_isProbabilityMeasure_forall_subset_Ioi`: a finite measure on a
-  linear order without a greatest element agrees on some `(x₁, ∞)` with a probability measure
-  without mass on a given `(-∞, a]`, so every tail behaviour at `∞` of a finite measure is that of a
+* `MeasureTheory.Measure.exists_isProbabilityMeasure_forall_subset_Ioi`: on a linear order
+  without a greatest element in which `atTop` is countably generated (that is, with a countable
+  cofinal subset), a finite measure agrees on some `(x₁, ∞)` with a probability measure without
+  mass on a given `(-∞, a]`, so there every tail behaviour at `∞` of a finite measure is that of a
   probability law.
 -/
 
@@ -545,9 +546,10 @@ theorem measureReal_Ici_eq_singleton_add_Ioi (μ : Measure α) (a : α)
 
 end SingletonAddIoi
 
-/-- On a linear order without a greatest element, a finite measure can be changed on some
-`(-∞, x₁]` into a probability measure without mass on a given `(-∞, a]`: the two agree on all
-subsets of `(x₁, ∞)`. -/
+/-- On a linear order without a greatest element in which `atTop` is countably generated (that is,
+with a countable cofinal subset), a finite measure can be changed on some `(-∞, x₁]` into a
+probability measure without mass on a given `(-∞, a]`: the two agree on all subsets of
+`(x₁, ∞)`. -/
 theorem exists_isProbabilityMeasure_forall_subset_Ioi {α : Type*} [LinearOrder α] [NoMaxOrder α]
     [TopologicalSpace α] [ClosedIicTopology α] [MeasurableSpace α] [OpensMeasurableSpace α]
     [(atTop : Filter α).IsCountablyGenerated] (μ : Measure α) [IsFiniteMeasure μ] (a : α) :
