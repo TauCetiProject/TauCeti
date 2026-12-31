@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Group.Arithmetic
+import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.MeasureTheory.Function.MeasurableLogarithm
 
 /-!
@@ -32,12 +33,15 @@ not identically zero is of this form after a nonzero rescaling of the auxiliary.
 * `TauCeti.IsSignedNull`: a measurable auxiliary that tends to zero and is eventually of one strict
   sign.
 * `TauCeti.IsSecondOrderRegularlyVarying`: the second-order expansion above.
+* `TauCeti.secondOrderSlowPart` and `TauCeti.secondOrderRemainder`: the slowly varying factor
+  `F(t) t^{-α}` and its normalized remainder.
 
 ## Main results
 
 * `secondOrderRate_mul`, `continuousOn_secondOrderRate`, `secondOrderRate_pos_of_one_lt` and
   `secondOrderRate_two_pos`: the multiplicative law, continuity and positivity of `K_ρ`.
 * `IsSignedNull.index_nonpos`: nonpositivity of the index of a signed null auxiliary.
+* `secondOrderRemainder_mul`: the multiplicative identity for normalized remainders.
 * `IsSecondOrderRegularlyVarying.isRegularlyVarying`,
   `IsSecondOrderRegularlyVarying.isRegularlyVarying_abs`,
   `IsSecondOrderRegularlyVarying.secondIndex_nonpos` and `IsSecondOrderRegularlyVarying.indices`:
@@ -62,7 +66,7 @@ namespace TauCeti
 
 /-- For second index `ρ` and multiplier `x`, this is `(x ^ ρ - 1) / ρ` if `ρ ≠ 0`,
 and `Real.log x` if `ρ = 0`. -/
-@[expose] noncomputable def secondOrderRate (ρ x : ℝ) : ℝ :=
+noncomputable def secondOrderRate (ρ x : ℝ) : ℝ :=
   if ρ = 0 then Real.log x else (x ^ ρ - 1) / ρ
 
 /-- For second index zero, `K_0(x) = log x`. -/
@@ -128,11 +132,16 @@ theorem isSignedNull_iff {A : ℝ → ℝ} :
   ⟨fun h ↦ ⟨h.measurable, h.tendsto, h.eventually_signed⟩,
     fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
 
+/-- A signed null auxiliary is eventually nonzero. -/
+theorem IsSignedNull.eventually_ne_zero {A : ℝ → ℝ} (h : IsSignedNull A) :
+    ∀ᶠ t in atTop, A t ≠ 0 :=
+  h.eventually_signed.elim (fun hp ↦ hp.mono fun _ ht ↦ ht.ne')
+    (fun hn ↦ hn.mono fun _ ht ↦ ht.ne)
+
 /-- The absolute value of a signed null auxiliary is eventually positive. -/
-theorem IsSignedNull.eventually_pos_abs {A : ℝ → ℝ} (h : IsSignedNull A) :
+theorem IsSignedNull.eventually_abs_pos {A : ℝ → ℝ} (h : IsSignedNull A) :
     ∀ᶠ t in atTop, 0 < |A t| :=
-  (h.eventually_signed.elim (fun hp ↦ hp.mono fun _ ht ↦ ht.ne')
-    (fun hn ↦ hn.mono fun _ ht ↦ ht.ne)).mono fun _ ht ↦ abs_pos.2 ht
+  h.eventually_ne_zero.mono fun _ ht ↦ abs_pos.2 ht
 
 /-- If `A` is a signed null auxiliary and `x > 0`, then eventually `A t` and `A (t * x)` have the
 same strict sign, so their ratio is nonnegative. -/
@@ -185,70 +194,57 @@ theorem isSecondOrderRegularlyVarying_iff {α ρ : ℝ} {F A : ℝ → ℝ} :
 
 /-- If `A` is a signed null auxiliary and `|A|` is regularly varying of index `ρ`, then `ρ ≤ 0`. -/
 theorem IsSignedNull.index_nonpos {ρ : ℝ} {A : ℝ → ℝ} (hA : IsSignedNull A)
-    (hRV : IsRegularlyVarying ρ fun t ↦ |A t|) : ρ ≤ 0 := by
-  by_contra! hρ
-  have h2 : 1 < (2 : ℝ) ^ ρ := Real.one_lt_rpow one_lt_two hρ
-  set r := (1 + (2 : ℝ) ^ ρ) / 2
-  have hr : 1 < r := by dsimp [r]; linarith
-  obtain ⟨T, hT⟩ := eventually_atTop.1 (hRV.eventually_pos.and
-    ((hRV.tendsto_div 2 two_pos).eventually
-      (lt_mem_nhds (by dsimp [r]; linarith : r < (2 : ℝ) ^ ρ))))
-  set t := max T 1
-  have ht : 0 < t := lt_max_of_lt_right one_pos
-  have hAt : 0 < |A t| := (hT t (le_max_left _ _)).1
-  have hiter : ∀ k : ℕ, r ^ k * |A t| ≤ |A (t * 2 ^ k)| := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      have htk : T ≤ t * 2 ^ k :=
-        (le_max_left T 1).trans (le_mul_of_one_le_right ht.le (one_le_pow₀ one_le_two))
-      obtain ⟨hpos, hlt⟩ := hT _ htk
-      rw [pow_succ, pow_succ, ← mul_assoc]
-      calc r ^ k * r * |A t| = r * (r ^ k * |A t|) := by ring
-        _ ≤ r * |A (t * 2 ^ k)| := mul_le_mul_of_nonneg_left ih (one_pos.trans hr).le
-        _ ≤ |A (t * 2 ^ k * 2)| := (le_div_iff₀ hpos).1 hlt.le
-  have htend : Tendsto (fun k : ℕ ↦ |A (t * 2 ^ k)|) atTop (𝓝 0) := by
-    simpa [Function.comp_def] using hA.tendsto.abs.comp
-      ((tendsto_pow_atTop_atTop_of_one_lt (one_lt_two : (1 : ℝ) < 2)).const_mul_atTop ht)
-  have hgrow : Tendsto (fun k : ℕ ↦ r ^ k * |A t|) atTop atTop :=
-    (tendsto_pow_atTop_atTop_of_one_lt hr).atTop_mul_const hAt
-  obtain ⟨k, hk1, hk2⟩ := ((hgrow.eventually_gt_atTop 1).and
-    (htend.eventually (gt_mem_nhds (zero_lt_one : (0 : ℝ) < 1)))).exists
-  exact (not_le_of_gt hk2) (hk1.le.trans (hiter k))
+    (hRV : IsRegularlyVarying ρ fun t ↦ |A t|) : ρ ≤ 0 :=
+  hRV.index_nonpos_of_tendsto_zero (by simpa only [abs_zero] using hA.tendsto.abs)
 
 /-- The slowly varying factor `F(t) t^{-α}`. -/
-private noncomputable def slowPart (α : ℝ) (F : ℝ → ℝ) (t : ℝ) : ℝ := F t * t ^ (-α)
+noncomputable def secondOrderSlowPart (α : ℝ) (F : ℝ → ℝ) (t : ℝ) : ℝ := F t * t ^ (-α)
 
-/-- The normalized second-order remainder of the slowly varying factor. -/
-private noncomputable def remainder (α : ℝ) (F A : ℝ → ℝ) (t x : ℝ) : ℝ :=
-  (slowPart α F (t * x) / slowPart α F t - 1) / A t
+/-- The slowly varying factor is `F(t) t^{-α}`. -/
+theorem secondOrderSlowPart_def (α : ℝ) (F : ℝ → ℝ) (t : ℝ) :
+    secondOrderSlowPart α F t = F t * t ^ (-α) := (rfl)
 
-private theorem slowPart_div_eq {α : ℝ} {F : ℝ → ℝ} {t x : ℝ} (ht : 0 < t) (hx : 0 < x)
-    (hFt : F t ≠ 0) :
-    slowPart α F (t * x) / slowPart α F t = F (t * x) / F t / x ^ α := by
+/-- The normalized second-order remainder `S_t(x) = (L(t x) / L(t) - 1) / A(t)` of the
+slowly varying factor `L(t) = F(t) t^{-α}`. -/
+noncomputable def secondOrderRemainder (α : ℝ) (F A : ℝ → ℝ) (t x : ℝ) : ℝ :=
+  (secondOrderSlowPart α F (t * x) / secondOrderSlowPart α F t - 1) / A t
+
+/-- The normalized second-order remainder in terms of the slowly varying factor. -/
+theorem secondOrderRemainder_def (α : ℝ) (F A : ℝ → ℝ) (t x : ℝ) :
+    secondOrderRemainder α F A t x =
+      (secondOrderSlowPart α F (t * x) / secondOrderSlowPart α F t - 1) / A t := (rfl)
+
+private theorem slowPart_div_eq {α : ℝ} {F : ℝ → ℝ} {t x : ℝ} (ht : 0 < t) (hx : 0 < x) :
+    secondOrderSlowPart α F (t * x) / secondOrderSlowPart α F t = F (t * x) / F t / x ^ α := by
+  rcases eq_or_ne (F t) 0 with hFt | hFt
+  · simp [secondOrderSlowPart, hFt]
   -- Expand the two normalized values and cancel the nonzero powers.
-  simp only [slowPart]
+  simp only [secondOrderSlowPart]
   rw [Real.mul_rpow ht.le hx.le, Real.rpow_neg hx.le]
   have := (Real.rpow_pos_of_pos ht (-α)).ne'
   have := (Real.rpow_pos_of_pos hx α).ne'
   field_simp
 
-private theorem remainder_eq {α : ℝ} {F A : ℝ → ℝ} {t x : ℝ} (ht : 0 < t) (hx : 0 < x)
-    (hFt : F t ≠ 0) :
-    remainder α F A t x = (F (t * x) / F t - x ^ α) / A t / x ^ α := by
-  simp only [remainder]
-  rw [slowPart_div_eq ht hx hFt]
+/-- For `t > 0` and `x > 0`, the normalized second-order remainder is
+`((F(t x) / F(t) - x ^ α) / A(t)) / x ^ α`. -/
+theorem secondOrderRemainder_eq {α : ℝ} {F A : ℝ → ℝ} {t x : ℝ} (ht : 0 < t) (hx : 0 < x) :
+    secondOrderRemainder α F A t x = (F (t * x) / F t - x ^ α) / A t / x ^ α := by
+  simp only [secondOrderRemainder]
+  rw [slowPart_div_eq ht hx]
+  have := (Real.rpow_pos_of_pos hx α).ne'
   field_simp
 
 /-- The remainder identity `S_t(x y) = S_t(x) + (L(t x) A(t x) / (L(t) A(t))) S_{t x}(y)`. -/
-private theorem remainder_mul {α : ℝ} {F A : ℝ → ℝ} {t x y : ℝ}
-    (hL : slowPart α F t ≠ 0) (hLx : slowPart α F (t * x) ≠ 0) (hA : A t ≠ 0)
-    (hAx : A (t * x) ≠ 0) :
-    remainder α F A t (x * y) = remainder α F A t x +
-        (slowPart α F (t * x) / slowPart α F t) * (A (t * x) / A t) *
-          remainder α F A (t * x) y := by
-  simp only [remainder, ← mul_assoc]
+theorem secondOrderRemainder_mul {α : ℝ} {F A : ℝ → ℝ} {t x y : ℝ}
+    (hLx : secondOrderSlowPart α F (t * x) ≠ 0) (hAx : A (t * x) ≠ 0) :
+    secondOrderRemainder α F A t (x * y) = secondOrderRemainder α F A t x +
+        (secondOrderSlowPart α F (t * x) / secondOrderSlowPart α F t) * (A (t * x) / A t) *
+          secondOrderRemainder α F A (t * x) y := by
+  by_cases hL : secondOrderSlowPart α F t = 0
+  · simp [secondOrderRemainder, hL]
+  by_cases hA : A t = 0
+  · simp [secondOrderRemainder, hA]
+  simp only [secondOrderRemainder, ← mul_assoc]
   field_simp; ring
 
 /-- If the normalized remainders converge, the original ratios tend to `x ^ α`. -/
@@ -258,59 +254,61 @@ private theorem tendsto_ratio_of_tendsto {α : ℝ} {F A : ℝ → ℝ} {x : ℝ
   have := (hlim.mul hA.tendsto).add_const (x ^ α)
   simp only [mul_zero, zero_add] at this
   refine this.congr' ?_
-  filter_upwards [hA.eventually_signed.elim (fun hp ↦ hp.mono fun _ ht ↦ ht.ne')
-    (fun hn ↦ hn.mono fun _ ht ↦ ht.ne)] with t hAt
+  filter_upwards [hA.eventually_ne_zero] with t hAt
   field_simp; ring
 
 private theorem eventually_pos_slowPart {α : ℝ} {F : ℝ → ℝ}
-    (hpos : ∀ᶠ t in atTop, 0 < F t) : ∀ᶠ t in atTop, 0 < slowPart α F t := by
+    (hpos : ∀ᶠ t in atTop, 0 < F t) : ∀ᶠ t in atTop, 0 < secondOrderSlowPart α F t := by
   filter_upwards [hpos, eventually_gt_atTop 0] with t hFt ht
-  rw [slowPart]
+  rw [secondOrderSlowPart]
   exact mul_pos hFt (Real.rpow_pos_of_pos ht _)
 
 private theorem tendsto_slowPart_div_of_ratio {α : ℝ} {F : ℝ → ℝ} {x : ℝ}
-    (hpos : ∀ᶠ t in atTop, 0 < F t) (hx : 0 < x)
+    (hx : 0 < x)
     (hratio : Tendsto (fun t ↦ F (t * x) / F t) atTop (𝓝 (x ^ α))) :
-    Tendsto (fun t ↦ slowPart α F (t * x) / slowPart α F t) atTop (𝓝 1) := by
+    Tendsto (fun t ↦ secondOrderSlowPart α F (t * x) / secondOrderSlowPart α F t) atTop (𝓝 1) := by
   have := hratio.div_const (x ^ α)
   rw [div_self (Real.rpow_pos_of_pos hx α).ne'] at this
   refine this.congr' ?_
-  filter_upwards [hpos, eventually_gt_atTop 0] with t hFt ht
-  exact (slowPart_div_eq ht hx hFt.ne').symm
+  filter_upwards [eventually_gt_atTop 0] with t ht
+  exact (slowPart_div_eq ht hx).symm
 
 private theorem tendsto_remainder_of_tendsto {α : ℝ} {F A : ℝ → ℝ} {x : ℝ}
-    (hpos : ∀ᶠ t in atTop, 0 < F t) (hx : 0 < x) {ℓ : ℝ}
+    (hx : 0 < x) {ℓ : ℝ}
     (hlim : Tendsto (fun t ↦ (F (t * x) / F t - x ^ α) / A t) atTop (𝓝 ℓ)) :
-    Tendsto (fun t ↦ remainder α F A t x) atTop (𝓝 (ℓ / x ^ α)) := by
+    Tendsto (fun t ↦ secondOrderRemainder α F A t x) atTop (𝓝 (ℓ / x ^ α)) := by
   refine (hlim.div_const (x ^ α)).congr' ?_
-  filter_upwards [hpos, eventually_gt_atTop 0] with t hFt ht
-  exact (remainder_eq ht hx hFt.ne').symm
+  filter_upwards [eventually_gt_atTop 0] with t ht
+  exact (secondOrderRemainder_eq ht hx).symm
 
 /-- Auxiliary ratios recovered from the remainder identity at a multiplier where the limiting
 remainder is nonzero. -/
 private theorem tendsto_aux_div_of_remainder {α : ℝ} {F A : ℝ → ℝ} {x y ℓx ℓxy ℓy : ℝ}
-    (hx : 0 < x) (hLpos : ∀ᶠ t in atTop, 0 < slowPart α F t) (hA0 : ∀ᶠ t in atTop, A t ≠ 0)
-    (hSx : Tendsto (fun t ↦ remainder α F A t x) atTop (𝓝 ℓx))
-    (hSxy : Tendsto (fun t ↦ remainder α F A t (x * y)) atTop (𝓝 ℓxy))
-    (hL : Tendsto (fun t ↦ slowPart α F (t * x) / slowPart α F t) atTop (𝓝 1))
-    (hSy : Tendsto (fun t ↦ remainder α F A (t * x) y) atTop (𝓝 ℓy)) (hℓy : ℓy ≠ 0) :
+    (hx : 0 < x) (hLpos : ∀ᶠ t in atTop, 0 < secondOrderSlowPart α F t)
+        (hA0 : ∀ᶠ t in atTop, A t ≠ 0)
+    (hSx : Tendsto (fun t ↦ secondOrderRemainder α F A t x) atTop (𝓝 ℓx))
+    (hSxy : Tendsto (fun t ↦ secondOrderRemainder α F A t (x * y)) atTop (𝓝 ℓxy))
+    (hL : Tendsto (fun t ↦ secondOrderSlowPart α F (t * x) / secondOrderSlowPart α F t) atTop (𝓝 1))
+    (hSy : Tendsto (fun t ↦ secondOrderRemainder α F A (t * x) y) atTop (𝓝 ℓy)) (hℓy : ℓy ≠ 0) :
     Tendsto (fun t ↦ A (t * x) / A t) atTop (𝓝 ((ℓxy - ℓx) / ℓy)) := by
   have hnum := hSxy.sub hSx
   have hden : Tendsto (fun t ↦
-      slowPart α F (t * x) / slowPart α F t * remainder α F A (t * x) y) atTop (𝓝 ℓy) := by
+      secondOrderSlowPart α F (t * x) / secondOrderSlowPart α F t * secondOrderRemainder α F A (t
+          * x) y) atTop (𝓝 ℓy) := by
     simpa using hL.mul hSy
   have hquot := hnum.div hden hℓy
   refine hquot.congr' ?_
   filter_upwards [hLpos, (tendsto_id.atTop_mul_const hx).eventually hLpos, hA0,
     (tendsto_id.atTop_mul_const hx).eventually hA0,
-    hSy.eventually (isOpen_ne.mem_nhds hℓy)] with t hLt hLtx hAt hAtx hSne
-  have hid := remainder_mul (α := α) (F := F) (A := A) hLt.ne' hLtx.ne' hAt hAtx (y := y)
-  have hden0 : slowPart α F (t * x) / slowPart α F t * remainder α F A (t * x) y ≠ 0 :=
+    hSy.eventually (isOpen_ne.mem_nhds hℓy)] with t hLt hLtx _ hAtx hSne
+  have hid := secondOrderRemainder_mul (α := α) (F := F) (A := A) (t := t) hLtx.ne' hAtx (y := y)
+  have hden0 : secondOrderSlowPart α F (t * x) / secondOrderSlowPart α F t
+      * secondOrderRemainder α F A (t * x) y ≠ 0 :=
     mul_ne_zero (div_ne_zero hLtx.ne' hLt.ne') hSne
   apply (div_eq_iff hden0).2; linarith [hid]
 
 /-- The signed auxiliary ratios tend to `x ^ ρ` once their absolute values do. -/
-private theorem tendsto_aux_div_of_abs {ρ : ℝ} {A : ℝ → ℝ} (hA : IsSignedNull A)
+theorem IsSignedNull.tendsto_div_of_isRegularlyVarying_abs {ρ : ℝ} {A : ℝ → ℝ} (hA : IsSignedNull A)
     (hRV : IsRegularlyVarying ρ fun t ↦ |A t|) {x : ℝ} (hx : 0 < x) :
     Tendsto (fun t ↦ A (t * x) / A t) atTop (𝓝 (x ^ ρ)) := by
   have habsρ : Tendsto (fun t ↦ |A (t * x) / A t|) atTop (𝓝 (x ^ ρ)) :=
@@ -334,8 +332,8 @@ theorem isRegularlyVarying (h : IsSecondOrderRegularlyVarying α ρ F A) :
 
 private theorem tendsto_slowRemainder (h : IsSecondOrderRegularlyVarying α ρ F A) {x : ℝ}
     (hx : 0 < x) :
-    Tendsto (fun t ↦ remainder α F A t x) atTop (𝓝 (secondOrderRate ρ x)) := by
-  have := tendsto_remainder_of_tendsto h.eventually_pos hx (h.tendsto_remainder x hx)
+    Tendsto (fun t ↦ secondOrderRemainder α F A t x) atTop (𝓝 (secondOrderRate ρ x)) := by
+  have := tendsto_remainder_of_tendsto hx (h.tendsto_remainder x hx)
   rwa [mul_div_cancel_left₀ _ (Real.rpow_pos_of_pos hx α).ne'] at this
 
 /-- If `F` is second-order regularly varying with second index `ρ` and auxiliary `A`, and `x > 0`,
@@ -343,10 +341,9 @@ then `A (t * x) / A t` tends to `x ^ ρ`. -/
 theorem tendsto_aux_div (h : IsSecondOrderRegularlyVarying α ρ F A) {x : ℝ} (hx : 0 < x) :
     Tendsto (fun t ↦ A (t * x) / A t) atTop (𝓝 (x ^ ρ)) := by
   have hLpos := eventually_pos_slowPart (α := α) h.eventually_pos
-  have hL := tendsto_slowPart_div_of_ratio h.eventually_pos hx (h.tendsto_div hx)
+  have hL := tendsto_slowPart_div_of_ratio hx (h.tendsto_div hx)
   have hquot := tendsto_aux_div_of_remainder (y := 2) hx hLpos
-    (h.signedNull.eventually_signed.elim (fun hp ↦ hp.mono fun _ ht ↦ ht.ne')
-      (fun hn ↦ hn.mono fun _ ht ↦ ht.ne))
+    (h.signedNull.eventually_ne_zero)
     (h.tendsto_slowRemainder hx) (h.tendsto_slowRemainder (mul_pos hx two_pos)) hL
     ((h.tendsto_slowRemainder two_pos).comp (tendsto_id.atTop_mul_const hx))
     (secondOrderRate_two_pos ρ).ne'
@@ -357,7 +354,7 @@ theorem tendsto_aux_div (h : IsSecondOrderRegularlyVarying α ρ F A) {x : ℝ} 
 regularly varying with index `ρ`. -/
 theorem isRegularlyVarying_abs (h : IsSecondOrderRegularlyVarying α ρ F A) :
     IsRegularlyVarying ρ fun t ↦ |A t| := by
-  refine ⟨h.signedNull.eventually_pos_abs, fun x hx ↦ ?_⟩
+  refine ⟨h.signedNull.eventually_abs_pos, fun x hx ↦ ?_⟩
   have habs := (h.tendsto_aux_div hx).abs
   rw [abs_of_nonneg (Real.rpow_nonneg hx.le _)] at habs
   exact habs.congr fun t ↦ abs_div _ _
@@ -377,10 +374,10 @@ theorem IsSecondOrderRegularlyVarying.indices {α ρ : ℝ} {F A : ℝ → ℝ}
 
 /-- A pointwise remainder limit is measurable on the positive half-line. -/
 private theorem measurable_domRestrict_remainder_limit {α : ℝ} {F A q : ℝ → ℝ} (hF : Measurable F)
-    (hSq : ∀ x > 0, Tendsto (fun t ↦ remainder α F A t x) atTop (𝓝 (q x))) :
+    (hSq : ∀ x > 0, Tendsto (fun t ↦ secondOrderRemainder α F A t x) atTop (𝓝 (q x))) :
     Measurable ((Ioi (0 : ℝ)).domRestrict q) := by
   refine measurable_of_tendsto_metrizable
-    (f := fun (n : ℕ) (x : Ioi (0 : ℝ)) ↦ remainder α F A n x) (fun n ↦ ?_)
+    (f := fun (n : ℕ) (x : Ioi (0 : ℝ)) ↦ secondOrderRemainder α F A n x) (fun n ↦ ?_)
     (tendsto_pi_nhds.2 fun x ↦ (hSq x x.property).comp tendsto_natCast_atTop_atTop)
   have hmul : Measurable fun x : Ioi (0 : ℝ) ↦ (n : ℝ) * (x : ℝ) :=
     measurable_const.mul measurable_subtypeVal
@@ -400,30 +397,30 @@ private theorem isSecondOrderRegularlyVarying_const_mul {α ρ c : ℝ} {F A h :
     field_simp [hc]
   rw [← hval]
   refine ((hlim x hx).div_const c).congr' ?_
-  filter_upwards [hA.eventually_signed.elim (fun hp ↦ hp.mono fun _ ht ↦ ht.ne')
-    (fun hn ↦ hn.mono fun _ ht ↦ ht.ne)] with t hAt
+  filter_upwards [hA.eventually_ne_zero] with t hAt
   field_simp [hc, hAt]
 
 /-- The increment equation of a remainder limit, once the auxiliary ratios are known. -/
 private theorem remainder_limit_mul {α ρ : ℝ} {F A q : ℝ → ℝ}
     (hpos : ∀ᶠ t in atTop, 0 < F t) (hA : IsSignedNull A)
-    (hSq : ∀ x > 0, Tendsto (fun t ↦ remainder α F A t x) atTop (𝓝 (q x))) (hLratio : ∀ x > 0,
-      Tendsto (fun t ↦ slowPart α F (t * x) / slowPart α F t) atTop (𝓝 1))
+    (hSq : ∀ x > 0, Tendsto (fun t ↦ secondOrderRemainder α F A t x) atTop (𝓝 (q x)))
+        (hLratio : ∀ x > 0,
+      Tendsto (fun t ↦ secondOrderSlowPart α F (t * x) / secondOrderSlowPart α F t) atTop (𝓝 1))
     (hauxρ : ∀ x > 0, Tendsto (fun t ↦ A (t * x) / A t) atTop (𝓝 (x ^ ρ)))
     {x z : ℝ} (hx : 0 < x) (hz : 0 < z) : q (x * z) = q x + x ^ ρ * q z := by
   have hLpos := eventually_pos_slowPart (α := α) hpos
-  have hsum : Tendsto (fun t ↦ remainder α F A t (x * z)) atTop (𝓝 (q x + x ^ ρ * q z)) := by
+  have hsum : Tendsto (fun t ↦ secondOrderRemainder α F A t (x * z)) atTop (𝓝 (q x + x ^ ρ
+      * q z)) := by
     have hprod := ((hLratio x hx).mul (hauxρ x hx)).mul
       ((hSq z hz).comp (tendsto_id.atTop_mul_const hx))
     have hsum0 := (hSq x hx).add hprod
     simp only [one_mul] at hsum0
     refine hsum0.congr' ?_
     have hAne : ∀ᶠ t in atTop, A t ≠ 0 :=
-      hA.eventually_signed.elim (fun hp ↦ hp.mono fun _ ht ↦ ht.ne')
-        (fun hn ↦ hn.mono fun _ ht ↦ ht.ne)
+      hA.eventually_ne_zero
     filter_upwards [hLpos, (tendsto_id.atTop_mul_const hx).eventually hLpos, hAne,
-      (tendsto_id.atTop_mul_const hx).eventually hAne] with t hLt hLtx hAt hAtx
-    exact (remainder_mul hLt.ne' hLtx.ne' hAt hAtx).symm
+      (tendsto_id.atTop_mul_const hx).eventually hAne] with t _ hLtx _ hAtx
+    exact (secondOrderRemainder_mul hLtx.ne' hAtx).symm
   exact tendsto_nhds_unique (hSq (x * z) (mul_pos hx hz)) hsum
 
 /-- From a nontrivial remainder limit, recover a nonpositive index for `|A|` and the increment
@@ -431,7 +428,8 @@ equation of the normalized limit. -/
 private theorem exists_remainder_increment {α : ℝ} {F A h : ℝ → ℝ}
     (hpos : ∀ᶠ t in atTop, 0 < F t) (hA : IsSignedNull A) {y : ℝ} (hy : 0 < y) (hhy : h y ≠ 0)
     (hlim : ∀ x > 0, Tendsto (fun t ↦ (F (t * x) / F t - x ^ α) / A t) atTop (𝓝 (h x))) :
-    ∃ ρ : ℝ, ρ ≤ 0 ∧ (∀ x > 0, Tendsto (fun t ↦ remainder α F A t x) atTop (𝓝 (h x / x ^ α))) ∧
+    ∃ ρ : ℝ, ρ ≤ 0 ∧ (∀ x > 0, Tendsto (fun t ↦ secondOrderRemainder α F A t x) atTop (𝓝 (h x
+        / x ^ α))) ∧
       h y / y ^ α ≠ 0 ∧ h 1 / (1 : ℝ) ^ α = 0 ∧ (∀ x > 0, ∀ z > 0, h (x * z) / (x * z) ^ α =
         h x / x ^ α + x ^ ρ * (h z / z ^ α)) ∧ Tendsto (fun t ↦ A (t * 2) / A t) atTop
         (𝓝 ((h (2 * y) / (2 * y) ^ α - h 2 / (2 : ℝ) ^ α) / (h y / y ^ α))) ∧
@@ -439,31 +437,29 @@ private theorem exists_remainder_increment {α : ℝ} {F A h : ℝ → ℝ}
   have hratio {x : ℝ} (hx : 0 < x) : Tendsto (fun t ↦ F (t * x) / F t) atTop (𝓝 (x ^ α)) :=
     tendsto_ratio_of_tendsto hA (hlim x hx)
   have hLpos := eventually_pos_slowPart (α := α) hpos
-  have hLratio {x : ℝ} (hx : 0 < x) := tendsto_slowPart_div_of_ratio hpos hx (hratio hx)
+  have hLratio {x : ℝ} (hx : 0 < x) := tendsto_slowPart_div_of_ratio hx (hratio hx)
   let q : ℝ → ℝ := fun x ↦ h x / x ^ α
-  have hSq {x : ℝ} (hx : 0 < x) := tendsto_remainder_of_tendsto hpos hx (hlim x hx)
+  have hSq {x : ℝ} (hx : 0 < x) := tendsto_remainder_of_tendsto hx (hlim x hx)
   have hqy : q y ≠ 0 := div_ne_zero hhy (Real.rpow_pos_of_pos hy α).ne'
   have haux {x : ℝ} (hx : 0 < x) :
       Tendsto (fun t ↦ A (t * x) / A t) atTop (𝓝 ((q (x * y) - q x) / q y)) :=
     tendsto_aux_div_of_remainder hx hLpos
-      (hA.eventually_signed.elim (fun hp ↦ hp.mono fun _ ht ↦ ht.ne')
-        (fun hn ↦ hn.mono fun _ ht ↦ ht.ne)) (hSq hx)
+      (hA.eventually_ne_zero) (hSq hx)
       (hSq (mul_pos hx hy)) (hLratio hx)
       ((hSq hy).comp (tendsto_id.atTop_mul_const hx)) hqy
   have habs {x : ℝ} (hx : 0 < x) :
       Tendsto (fun t ↦ |A (t * x)| / |A t|) atTop (𝓝 |(q (x * y) - q x) / q y|) :=
-    (haux hx).abs.congr' ((hA.eventually_signed.elim (fun hp ↦ hp.mono fun _ ht ↦ ht.ne')
-      (fun hn ↦ hn.mono fun _ ht ↦ ht.ne)).mono fun _ _ ↦ abs_div _ _)
+    (haux hx).abs.congr fun _ ↦ abs_div _ _
   obtain ⟨ρ, hρ⟩ := exists_rpow_of_tendsto_div (U := fun t ↦ |A t|)
     (h := fun x ↦ |(q (x * y) - q x) / q y|)
-    (continuous_abs.measurable.comp hA.measurable) hA.eventually_pos_abs fun x hx ↦ habs hx
+    (continuous_abs.measurable.comp hA.measurable) hA.eventually_abs_pos fun x hx ↦ habs hx
   have hRV : IsRegularlyVarying ρ fun t ↦ |A t| :=
-    ⟨hA.eventually_pos_abs, fun x hx ↦ by simpa [hρ x hx] using habs hx⟩
-  have hauxρ {x : ℝ} (hx : 0 < x) := tendsto_aux_div_of_abs hA hRV hx
+    ⟨hA.eventually_abs_pos, fun x hx ↦ by simpa [hρ x hx] using habs hx⟩
+  have hauxρ {x : ℝ} (hx : 0 < x) := hA.tendsto_div_of_isRegularlyVarying_abs hRV hx
   have hq1 : q 1 = 0 := by
     refine tendsto_nhds_unique (hSq one_pos) (tendsto_const_nhds.congr' ?_)
     filter_upwards [hLpos] with t hLt
-    simp [remainder, div_self hLt.ne']
+    simp [secondOrderRemainder, div_self hLt.ne']
   exact ⟨ρ, hA.index_nonpos hRV, fun x hx ↦ hSq hx, hqy, hq1,
     fun x hx z hz ↦ remainder_limit_mul hpos hA (fun x hx ↦ hSq hx) (fun x hx ↦ hLratio hx)
       (fun x hx ↦ hauxρ hx) hx hz,
@@ -513,7 +509,7 @@ theorem exists_secondOrderRate_of_tendsto {α : ℝ} {F A h : ℝ → ℝ} (hF :
       have hxα : h x = q x * x ^ α := by simp only [q]; field_simp
       rw [hxα, ha x hx, hr, secondOrderRate_of_ne hρne]
       field_simp [hρne]
-      simp [c, hr]
+      simp only [c, hr]
       ring
     exact ⟨ρ, c, hρ0, hc0, hh, isSecondOrderRegularlyVarying_const_mul hF hpos hA hc0 hlim hh⟩
 
