@@ -49,7 +49,7 @@ extensions of `K` whose image is the set of elements fixed by a family `S` of en
 * `AbelianVariety.Points.map_mapHom`: extension of scalars commutes with homomorphisms.
 * `AbelianVariety.Points.map_injective`: `A(L) → A(M)` is injective for an injective homomorphism
   `L → M`, so that the order of `A(L)` divides the order of `A(M)`
-  (`TauCeti.GroupScheme.natCard_points_dvd_natCard_points`, for all separated group schemes).
+  (`CategoryTheory.Over.natCard_points_dvd_natCard_points`, for all separated group schemes).
 * `AbelianVariety.Points.mem_range_map_iff`: Galois descent for points.
 * `AbelianVariety.Points.ker_mapHom_mulBy`: the kernel of `[n]` on `A(L)` is the `n`-torsion.
 * `AbelianVariety.Points.ker_mapHom_one_sub_pow_le_of_dvd`: the points fixed by `φ ^ m` are fixed

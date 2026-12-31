@@ -31,19 +31,19 @@ A group scheme over a field is automatically separated
 
 ## Main results
 
-* `TauCeti.GroupScheme.natCard_points_dvd_natCard_points`: the order of `G(L)` divides the order of
+* `CategoryTheory.Over.natCard_points_dvd_natCard_points`: the order of `G(L)` divides the order of
   `G(M)`.
-* `TauCeti.GroupScheme.pointCount_dvd_pointCount`: the number of points over the extension of degree
+* `CategoryTheory.Over.pointCount_dvd_pointCount`: the number of points over the extension of degree
   `d` divides the number of points over the extension of degree `r`, if `d ∣ r` and `r ≠ 0`.
-* `TauCeti.GroupScheme.pointCount_pos`: the point counts are positive.
+* `CategoryTheory.Over.pointCount_pos`: the point counts are positive.
 -/
 
 public section
 
-open CategoryTheory AlgebraicGeometry Polynomial
+open TauCeti TauCeti.AlgebraicGeometry AlgebraicGeometry Polynomial
 open scoped CategoryTheory.MonObj
 
-namespace TauCeti.GroupScheme
+namespace CategoryTheory.Over
 
 universe u
 
@@ -57,7 +57,7 @@ theorem natCard_points_dvd_natCard_points {R : Type u} [CommRing R] (G : Over (S
       Nat.card (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R M))) ⟶ G) :=
   -- By definition `yonedaGrpObj G` maps a morphism to precomposition with it.
   Subgroup.card_dvd_of_injective
-    ((yonedaGrpObj G).map (TauCeti.AlgebraicGeometry.specOverMap f).op).hom
+    ((yonedaGrpObj G).map (specOverMap f).op).hom
     (G.specOverMap_comp_injective f hf)
 
 variable {K : Type u} [Field K]
@@ -71,12 +71,12 @@ theorem pointCount_dvd_pointCount (G : Over (Spec (.of K))) [GrpObj G] {d r : �
   · simp only [Scheme.Hom.pointCount_def, Scheme.Hom.numberOfRationalPoints_def,
       ← Nat.card_congr (SchemePointTopology.overHomEquiv _ G)]
     -- The extension of degree `d` embeds in the extension of degree `r`.
-    obtain ⟨j⟩ := _root_.FiniteField.nonempty_algHom_of_finrank_dvd (F := K)
+    obtain ⟨j⟩ := FiniteField.nonempty_algHom_of_finrank_dvd (F := K)
       (K := (X ^ Nat.card K ^ d - X : K[X]).SplittingField)
       (L := (X ^ Nat.card K ^ r - X : K[X]).SplittingField) <| by
         rwa [finrank_splittingField_X_pow_card_pow_sub_X hr,
           finrank_splittingField_X_pow_card_pow_sub_X (ne_zero_of_dvd_ne_zero hr hdr)]
-    exact natCard_points_dvd_natCard_points G j j.injective
+    exact G.natCard_points_dvd_natCard_points j j.injective
   · have h : Nat.card K ^ d = Nat.card K ^ r := by
       rw [Nat.card_eq_zero_of_infinite, zero_pow (ne_zero_of_dvd_ne_zero hr hdr), zero_pow hr]
     rw [Scheme.Hom.pointCount_def, Scheme.Hom.pointCount_def, h]
@@ -87,4 +87,4 @@ theorem pointCount_pos [Finite K] (G : Over (Spec (.of K))) [MonObj G] [QuasiCom
   rw [Scheme.Hom.pointCount_def, Scheme.Hom.numberOfRationalPoints_pos_iff]
   exact ⟨_, Over.w (1 : Over.mk (Spec.algebraMap K _) ⟶ G)⟩
 
-end TauCeti.GroupScheme
+end CategoryTheory.Over

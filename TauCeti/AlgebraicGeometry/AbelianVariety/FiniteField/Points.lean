@@ -31,7 +31,7 @@ after base change to `L` this isogeny is, up to sign, the Lang map `F - 1` of `A
 is the number of `L`-rational points (`TauCeti.GroupScheme.isogenyOfDegree_langMap`). The order
 therefore depends only on `r`; it is the point count `A.toOver.hom.pointCount r` of the scheme `A`.
 The count for `d` divides the count for `r ≠ 0` when `d ∣ r`, as for every group scheme over `K`
-(`TauCeti.GroupScheme.pointCount_dvd_pointCount`). The counts are the same for
+(`CategoryTheory.Over.pointCount_dvd_pointCount`). The counts are the same for
 isogenous abelian varieties, because an isogeny intertwines the Frobenius endomorphisms.
 
 ## Main results
@@ -204,7 +204,7 @@ the Frobenius endomorphism, is an isogeny. -/
 theorem isIsogeny_one_sub_frobenius_pow {r : ℕ} (hr : r ≠ 0) :
     IsIsogeny (1 - A.frobenius ^ r).toHom := by
   refine not_not.mp ((deg_eq_zero_iff _).not.mp ?_)
-  exact pointCount_eq_deg_one_sub_frobenius_pow A hr ▸ (GroupScheme.pointCount_pos A.toOver r).ne'
+  exact pointCount_eq_deg_one_sub_frobenius_pow A hr ▸ (A.toOver.pointCount_pos r).ne'
 
 end Finite
 
