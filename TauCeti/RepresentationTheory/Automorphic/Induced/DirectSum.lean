@@ -137,6 +137,11 @@ private def mapFun (q : Module.End ℂ (adelicSmoothFunctions I' P D')) (s : G �
 variable {q : Module.End ℂ (adelicSmoothFunctions I' P D')} {s : G → P × K}
   {f : adelicSmoothFunctions I G D}
 
+/-- The definition of `mapFun`. -/
+private theorem mapFun_def (g : G) (t : D) :
+    mapFun κ φ ψ q s f (g, t) = (q (restr κ φ ψ (s g).2 t f)).val ((s g).1, 1) :=
+  rfl
+
 variable [LieGroup I' ∞ P] [ContinuousConstSMul (ConjAct D') D']
 
 private theorem mapFun_apply (hq : ∀ y : P × D', φ y.1 ∈ Set.range κ → ∀ w ∈ W,
@@ -156,7 +161,7 @@ private theorem mapFun_apply (hq : ∀ y : P × D', φ y.1 ∈ Set.range κ → 
       simp [mul_assoc])
   have h2 : φ (p'⁻¹ * x.1) ∈ Set.range κ :=
     ⟨k' * k⁻¹, by rw [map_mul, ← h', map_inv, mul_inv_cancel_right]⟩
-  simp only [mapFun, LinearMap.coe_mk, AddHom.coe_mk, hs']
+  simp only [mapFun_def, hs']
   rw [h1, hq _ h2 _ (hf k t), rightTranslate_apply]
   simp
 
@@ -171,6 +176,39 @@ private theorem finiteDimensional_span_restr [FiniteDimensional ℝ E] [Complete
   have := mem_kFiniteFunctions_iff_finiteDimensional_span.1 hf
   rw [h, Set.range_comp, ← Submodule.map_span]
   exact Module.Finite.map _ _
+
+omit [LieGroup I' ∞ P] [ContinuousConstSMul (ConjAct D') D'] in
+/-- If the restrictions of the translates of a `K`-finite function lie in a sum of spaces `U i`,
+then finitely many of the `U i` suffice for the translates by `K` and by a compact set of finite
+adelic points. -/
+private theorem exists_finset_forall_restr_mem [FiniteDimensional ℝ E] [CompleteSpace E]
+    [ContinuousConstSMul D D] {ι : Type*} {U : ι → Submodule ℂ (adelicSmoothFunctions I' P D')}
+    {C : Set D} (hC : IsCompact C) (hf : f ∈ kFiniteFunctions I D κ)
+    (hfU : ∀ k t, restr κ φ ψ k t f ∈ ⨆ i, U i) :
+    ∃ S : Finset ι, ∀ t ∈ C, ∀ k, restr κ φ ψ k t f ∈ ⨆ i ∈ S, U i := by
+  classical
+  refine hC.induction_on (p := fun C ↦ ∃ S : Finset ι, ∀ t ∈ C, ∀ k,
+    restr κ φ ψ k t f ∈ ⨆ i ∈ S, U i) ⟨∅, by simp⟩
+    (fun _ _ h ⟨S, hS⟩ ↦ ⟨S, fun t ht ↦ hS t (h ht)⟩) ?_ fun t _ ↦ ?_
+  · rintro C C' ⟨S, hS⟩ ⟨S', hS'⟩
+    refine ⟨S ∪ S', fun t ht k ↦ ht.elim (fun ht ↦ ?_) fun ht ↦ ?_⟩
+    · exact (biSup_mono fun i hi ↦ Finset.mem_union_left S' hi :
+        (⨆ i ∈ S, U i) ≤ _) (hS t ht k)
+    · exact (biSup_mono fun i hi ↦ Finset.mem_union_right S hi :
+        (⨆ i ∈ S', U i) ≤ _) (hS' t ht k)
+  · -- At one point `t` the restrictions span a finite-dimensional space, and `f` has a level.
+    have := finiteDimensional_span_restr (φ := φ) (ψ := ψ) hf t
+    obtain ⟨S, hS⟩ := ((Submodule.fg_iff_compact _).1
+      (Module.Finite.iff_fg.1 this)).exists_finset_of_le_iSup _
+        (Submodule.span_le.2 (Set.range_subset_iff.2 fun k ↦ hfU k t))
+    obtain ⟨J, hJ⟩ := mem_iff.1 f.property
+    refine ⟨(t⁻¹ • ·) ⁻¹' (J : Set D), mem_nhdsWithin_of_mem_nhds
+      ((J.isOpen.preimage (continuous_const_smul t⁻¹)).mem_nhds (by simp)), S, fun t' ht' k ↦ ?_⟩
+    have hu : t⁻¹ * t' ∈ J.toSubgroup := by
+      simpa only [Set.mem_preimage, smul_eq_mul, SetLike.mem_coe, OpenSubgroup.mem_toSubgroup]
+        using ht'
+    rw [← mul_inv_cancel_left t t', restr_mul_of_mem_level hJ k t hu]
+    exact hS (Submodule.subset_span ⟨k, rfl⟩)
 
 /-- The values of `mapFun` depend smoothly on the archimedean variable. -/
 private theorem contMDiff_mapFun [FiniteDimensional ℝ E] [CompleteSpace E]
@@ -223,7 +261,7 @@ private theorem mapFun_mem (hq : ∀ y : P × D', φ y.1 ∈ Set.range κ → �
   obtain ⟨J, hJ⟩ := mem_iff.1 f.property
   refine level_le J (mem_level_iff.2 ⟨contMDiff_mapFun hq hs hG hf hfW,
     fun g u hu ↦ mem_rightTranslationStabilizer.2 fun t ↦ ?_⟩)
-  simp only [mapFun, LinearMap.coe_mk, AddHom.coe_mk, restr_mul_of_mem_level hJ _ t hu]
+  rw [mapFun_def, mapFun_def, restr_mul_of_mem_level hJ _ t hu]
 
 /-- `mapFun` gives `K`-finite functions: the orbit under `K` is the image of the orbit of the
 original function. -/
@@ -321,35 +359,10 @@ theorem exists_finset_mem_induced_biSup [ContinuousConstSMul D D]
     {C : Set D} (hC : IsCompact C) (hD : ∀ t, ∃ d, ∃ c ∈ C, ψ d * c = t)
     {f : kFiniteFunctions I D κ} (hf : f ∈ induced κ φ ψ (⨆ i, (W i).toSubmodule)) :
     ∃ S : Finset ι, f ∈ induced κ φ ψ (⨆ i ∈ S, (W i).toSubmodule) := by
-  classical
   have hfW (k t) : restr κ φ ψ k t f.val ∈ ⨆ i, (W i).toSubmodule := by
     rw [restr_eq]
     exact comap_rightTranslate_mem_of_mem_induced hf k t
-  -- Compactness of `C` gives a finite set of indices that works for all `t ∈ C`.
-  obtain ⟨S, hS⟩ : ∃ S : Finset ι, ∀ t ∈ C, ∀ k,
-      restr κ φ ψ k t f.val ∈ ⨆ i ∈ S, (W i).toSubmodule := by
-    refine hC.induction_on (p := fun C ↦ ∃ S : Finset ι, ∀ t ∈ C, ∀ k,
-      restr κ φ ψ k t f.val ∈ ⨆ i ∈ S, (W i).toSubmodule) ⟨∅, by simp⟩
-      (fun _ _ h ⟨S, hS⟩ ↦ ⟨S, fun t ht ↦ hS t (h ht)⟩) ?_ fun t _ ↦ ?_
-    · rintro C C' ⟨S, hS⟩ ⟨S', hS'⟩
-      refine ⟨S ∪ S', fun t ht k ↦ ht.elim (fun ht ↦ ?_) fun ht ↦ ?_⟩
-      · exact (biSup_mono fun i hi ↦ Finset.mem_union_left S' hi :
-          (⨆ i ∈ S, (W i).toSubmodule) ≤ _) (hS t ht k)
-      · exact (biSup_mono fun i hi ↦ Finset.mem_union_right S hi :
-          (⨆ i ∈ S', (W i).toSubmodule) ≤ _) (hS' t ht k)
-    · -- At one point `t` the restrictions span a finite-dimensional space, and `f` has a level.
-      have := finiteDimensional_span_restr (φ := φ) (ψ := ψ) f.property t
-      obtain ⟨S, hS⟩ := ((Submodule.fg_iff_compact _).1
-        (Module.Finite.iff_fg.1 this)).exists_finset_of_le_iSup _
-          (Submodule.span_le.2 (Set.range_subset_iff.2 fun k ↦ hfW k t))
-      obtain ⟨J, hJ⟩ := mem_iff.1 f.val.property
-      refine ⟨(t⁻¹ • ·) ⁻¹' (J : Set D), mem_nhdsWithin_of_mem_nhds
-        ((J.isOpen.preimage (continuous_const_smul t⁻¹)).mem_nhds (by simp)), S, fun t' ht' k ↦ ?_⟩
-      have hu : t⁻¹ * t' ∈ J.toSubgroup := by
-        simpa only [Set.mem_preimage, smul_eq_mul, SetLike.mem_coe, OpenSubgroup.mem_toSubgroup]
-          using ht'
-      rw [← mul_inv_cancel_left t t', restr_mul_of_mem_level hJ k t hu]
-      exact hS (Submodule.subset_span ⟨k, rfl⟩)
+  obtain ⟨S, hS⟩ := exists_finset_forall_restr_mem hC f.property hfW
   refine ⟨S, ?_⟩
   simp only [← LieSubmodule.iSup_toSubmodule] at hS ⊢
   refine (mem_induced_iff h𝔤).2 fun k t ↦ ?_
@@ -411,9 +424,10 @@ private theorem induced_biSup_le (S : Finset ι) (hind : iSupIndep fun i ↦ (W 
   rw [hf_eq, ← GKSubmodule.mem_toLieSubmodule]
   exact sum_mem fun i _ ↦ le_iSup (fun i ↦ induced κ φ ψ (W i).toSubmodule) i (hf' i)
 
-/-- **The module induced from a direct sum is the sum of the induced modules.** Let `W i` be an independent family of spaces, each
-stable under the Lie algebra of `P` and under right translation by the elements of `P × D'` whose
-archimedean component maps into the image of `K`. Assume the Iwasawa conditions:
+/-- **The module induced from a direct sum is the sum of the induced modules.** Let `W i` be an
+independent family of spaces, each stable under the Lie algebra of `P` and under right translation
+by the elements of `P × D'` whose archimedean component maps into the image of `K`. Assume
+the Iwasawa conditions:
 
 * locally on `G`, every `g` is a product `φ p * κ k` with `p` depending smoothly on `g` (`hG`);
 * the Lie algebra of `G` is spanned by the image of that of `P` and by the directions whose

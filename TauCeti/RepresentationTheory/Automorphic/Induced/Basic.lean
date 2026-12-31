@@ -288,7 +288,7 @@ theorem mem_induced_iff [T2Space G]
           lie_mem {X f} hf k t := by
             have h := comap_lie_mem h𝔤 (rightTranslate_mem_kFiniteFunctions f.property k t)
               (fun k' ↦ by rw [hmul, one_mul]; exact hf (k' * k) t) (Lie.complexAd I G (κ k) X)
-            rwa [← rightTranslate_lie (κ k, t)] at h }
+            rwa [← rightTranslate_lie (κ k, t), ← LieSubmodule.coe_bracket] at h }
       apply_mem k f hf k' t := by
         rw [coe_kFiniteModule_ρ_apply, hmul, mul_one]
         exact hf (k' * k) t }
