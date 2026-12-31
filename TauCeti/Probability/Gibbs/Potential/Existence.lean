@@ -67,30 +67,6 @@ section Oscillation
 
 variable {Φ : Potential I E} {ρ : Measure E} [SigmaFinite ρ] [NeZero ρ]
 
-omit [StandardBorelSpace E] in
-private theorem map_restrict_le_of_crossing_oscillation (hΦ : Φ.IsAdmissible ρ) (ω : I → E)
-    {D : Finset I}
-    (hD : ∑' B : {B : Finset I // ¬Disjoint B D ∧ ¬B ⊆ D}, Φ.oscENNReal B ≠ ∞)
-    {μ : Measure (⊤ : Subshift Γ I E)} [IsProbabilityMeasure μ]
-    (hμ : μ.bind ((gibbsSpecificationWith Γ hΦ).kernel D) = μ) :
-    μ.map (D.restrict (π := fun _ ↦ E) ∘ Subtype.val) ≤
-      ENNReal.ofReal (Real.exp (2 *
-        (∑' B : {B : Finset I // ¬Disjoint B D ∧ ¬B ⊆ D}, Φ.oscENNReal B).toReal)) •
-        (Φ.gibbsDistributionWith ρ D ω).map (D.restrict (π := fun _ ↦ E)) := by
-  refine map_restrict_le_of_bind_kernel_eq_of_forall hΦ hμ fun η ↦
-    Measure.le_iff.2 fun A hA ↦ ?_
-  have hm := D.measurable_restrict (X := fun _ ↦ E)
-  rw [Measure.map_apply hm hA, _root_.smul_apply, smul_eq_mul, Measure.map_apply hm hA]
-  refine gibbsDistributionWith_apply_le_mul ρ (Λ := D) ?_ (hm hA) ?_
-  · intro ζ
-    refine (ENNReal.ofReal_le_iff_le_toReal hD).mp
-      (Φ.ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal_of_eq D
-        (s := {B | ¬B ⊆ D}) fun B _ hB ↦ Φ.dependsOn B fun i hi ↦ ?_)
-    have hiD := (not_not.mp (show ¬¬B ⊆ D from hB)) hi
-    rw [updateFinset_apply_of_mem hiD, updateFinset_apply_of_mem hiD]
-  · intro ζ
-    simp only [mem_preimage, restrict_updateFinset]
-
 /-- An admissible potential over a nonzero σ-finite measure on a standard Borel spin space
 has a Gibbs measure if the oscillations of interactions crossing each finite window have
 finite sum. In particular, one-site energies may be unbounded. -/

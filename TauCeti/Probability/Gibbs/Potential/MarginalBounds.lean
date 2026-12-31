@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Gibbs.Potential.APriori
+import TauCeti.Probability.Gibbs.Potential.Quasilocal
 
 /-!
 # Finite-window domination for Gibbs measures
@@ -121,6 +122,34 @@ public theorem map_restrict_le_of_bind_kernel_eq_of_forall [Countable I]
   refine lintegral_le_const (ae_of_all _ fun ω ↦ ?_)
   have h := hν ω.val A
   rwa [Measure.map_apply hD hA] at h
+
+/-- If the oscillations of interactions crossing `D` have finite sum `C`, the marginal of
+any probability measure invariant under `γ_D` is bounded by `exp (2 * C)` times the marginal
+of the Gibbs distribution at any fixed boundary `ω`. One-site energies may be unbounded. -/
+public theorem map_restrict_le_of_crossing_oscillation [Countable I]
+    [SigmaFinite ρ] [NeZero ρ] {Γ : Type*} [Group Γ] [MulAction Γ I] [TopologicalSpace E]
+    (hΦ : Φ.IsAdmissible ρ) (ω : I → E)
+    (hD : ∑' B : {B : Finset I // ¬Disjoint B D ∧ ¬B ⊆ D}, Φ.oscENNReal B ≠ ∞)
+    {μ : Measure (⊤ : Subshift Γ I E)} [IsProbabilityMeasure μ]
+    (hμ : μ.bind ((gibbsSpecificationWith Γ hΦ).kernel D) = μ) :
+    μ.map (D.restrict (π := fun _ ↦ E) ∘ Subtype.val) ≤
+      ENNReal.ofReal (Real.exp (2 *
+        (∑' B : {B : Finset I // ¬Disjoint B D ∧ ¬B ⊆ D}, Φ.oscENNReal B).toReal)) •
+        (Φ.gibbsDistributionWith ρ D ω).map (D.restrict (π := fun _ ↦ E)) := by
+  refine map_restrict_le_of_bind_kernel_eq_of_forall hΦ hμ fun η ↦
+    Measure.le_iff.2 fun A hA ↦ ?_
+  have hm := D.measurable_restrict (X := fun _ ↦ E)
+  rw [Measure.map_apply hm hA, _root_.smul_apply, smul_eq_mul, Measure.map_apply hm hA]
+  refine gibbsDistributionWith_apply_le_mul ρ (Λ := D) ?_ (hm hA) ?_
+  · intro ζ
+    refine (ENNReal.ofReal_le_iff_le_toReal hD).mp
+      (Φ.ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal_of_eq D
+        (s := {B | ¬B ⊆ D}) fun B _ hB ↦ Φ.dependsOn B fun i hi ↦ ?_)
+    simp only [mem_ofPred_eq, not_not] at hB
+    have hiD := hB hi
+    rw [updateFinset_apply_of_mem hiD, updateFinset_apply_of_mem hiD]
+  · intro ζ
+    simp only [mem_preimage, restrict_updateFinset]
 
 /-- A probability measure invariant under the kernel `γ_D` of an admissible potential has the same
 finite-window marginal bound on `D` as the conditional laws, when the Hamiltonian is bounded
