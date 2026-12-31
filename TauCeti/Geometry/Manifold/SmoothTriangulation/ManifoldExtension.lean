@@ -379,16 +379,12 @@ private theorem exists_comp_realizationMap_ofMapLE_eq_of_disjoint {G : Realizati
       ((hfJ u).symm.trans ((congrArg Subtype.val huu').trans (hfJ u')))))
   set gB : β ↪ V := g'.trans ⟨fJ, hfJi⟩
   have hgBc : ⇑gB = fJ ∘ g' := by rw [Embedding.coe_trans, Embedding.coeFn_mk]
-  set ψ := fJ.comp (SimplicialMap.ofMapLE g' hg')
-  have hψ : ⇑ψ = ⇑gB := by rw [SimplicialMap.coe_comp, SimplicialMap.coe_ofMapLE, hgBc]
   have hgB : B.toPreAbstractSimplicialComplex.map gB ≤ K''.toPreAbstractSimplicialComplex := by
-    rw [← hψ]
-    exact ψ.map_le
+    rw [hgBc]
+    exact fJ.map_comp_le hg'
   have hsq : H ∘ (SimplicialMap.ofMapLE gB hgB).realizationMap =
       G ∘ (SimplicialMap.ofMapLE fB hB).realizationMap := by
-    rw [show SimplicialMap.ofMapLE gB hgB = ψ from
-      DFunLike.coe_injective (by rw [SimplicialMap.coe_ofMapLE, hψ]),
-      SimplicialMap.realizationMap_comp, ContinuousMap.coe_comp, ← comp_assoc, hHJ, comp_assoc,
+    rw [SimplicialMap.realizationMap_ofMapLE_of_eq_comp fJ hg' hgBc, ← comp_assoc, hHJ, comp_assoc,
       hsqB]
   refine ⟨gB, hgB, hsq, fun v => ⟨?_, ?_⟩, fun ρ hρ hρB => ?_⟩
   · rintro ⟨b, rfl⟩

@@ -620,20 +620,13 @@ theorem exists_comp_realizationMap_ofMapLE_eq_of_imageComplex {γ : Type*}
   set q := imageComplexVertexEmbedding L₀ hp
   have hq : L₀.toPreAbstractSimplicialComplex.map q ≤ _ := map_imageComplexVertexEmbedding_le
   -- Relabelling along `q.trans g₀` is relabelling along `q` and then along `g₀`.
-  set φ := (SimplicialMap.ofMapLE g₀ hg₀).comp (SimplicialMap.ofMapLE q hq)
-  have hφ : ⇑φ = ⇑(q.trans g₀) := by
-    rw [SimplicialMap.coe_comp, SimplicialMap.coe_ofMapLE, SimplicialMap.coe_ofMapLE,
-      Embedding.coe_trans]
+  have hφ : ⇑(q.trans g₀) = SimplicialMap.ofMapLE g₀ hg₀ ∘ q := by
+    rw [SimplicialMap.coe_ofMapLE, Embedding.coe_trans]
   have hg : L₀.toPreAbstractSimplicialComplex.map (q.trans g₀) ≤
       J.vertexScheme.toPreAbstractSimplicialComplex := by
-    rw [← hφ]
-    exact φ.map_le
-  have hcomp : (SimplicialMap.ofMapLE (q.trans g₀) hg).realizationMap =
-      (SimplicialMap.ofMapLE g₀ hg₀).realizationMap ∘
-        (SimplicialMap.ofMapLE q hq).realizationMap := by
-    rw [show SimplicialMap.ofMapLE (q.trans g₀) hg = φ from
-      DFunLike.coe_injective (by rw [SimplicialMap.coe_ofMapLE, hφ]),
-      SimplicialMap.realizationMap_comp, ContinuousMap.coe_comp]
+    rw [hφ]
+    exact (SimplicialMap.ofMapLE g₀ hg₀).map_comp_le hq
+  have hcomp := SimplicialMap.realizationMap_ofMapLE_of_eq_comp _ hq hφ hg
   have hrange : range (q.trans g₀) = range g₀ := by
     rw [Embedding.coe_trans, imageComplexVertexEmbedding_surjective.range_comp]
   refine ⟨q.trans g₀, hg, ?_, fun v => ?_, fun ρ hρ hρg => ?_⟩
