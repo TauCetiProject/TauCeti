@@ -41,8 +41,6 @@ Infinity and Choice, and the upward absoluteness of Infinity, also apply to tran
 
 ## Main declarations
 
-* `ZFClass.IsTransitive.realize_isInductiveFormula`: in a transitive class,
-  `FirstOrder.Language.set.isInductiveFormula` characterizes inductive sets.
 * `ZFClass.realize_emptySet_iff`, `ZFClass.realize_pairing_iff`,
   `ZFClass.IsTransitive.realize_union_iff`, `ZFClass.IsTransitive.realize_powerSet_iff`,
   `ZFClass.IsTransitive.realize_infinity_iff`, `ZFClass.IsTransitive.realize_separation_iff`,
@@ -64,11 +62,9 @@ Infinity and Choice, and the upward absoluteness of Infinity, also apply to tran
   `ZFClass.IsTransitive.realize_infinity_iff_omega_mem`: a transitive class satisfying Separation
   and one of Pairing, Union, Power Set and Infinity contains the set that the axiom describes, and
   satisfies Infinity exactly when it contains `ω`.
-* `ZFSet.IsTransitive.realize_isInductiveFormula`,
-  `ZFSet.IsTransitive.sep_mem_of_realize_separation`,
+* `ZFSet.IsTransitive.sep_mem_of_realize_separation`,
   `ZFSet.IsTransitive.exists_mem_of_realize_infinity`, `ZFSet.IsTransitive.exists_selector_mem`: the
-  consequences of the criteria for Separation, Infinity and Choice in a transitive set, together
-  with the characterization of inductive sets.
+  consequences of the criteria for Separation, Infinity and Choice in a transitive set.
 * `ZFSet.IsTransitive.realize_infinity_substructure`: the upward absoluteness of Infinity from a
   transitive set.
 
@@ -135,39 +131,27 @@ theorem IsTransitive.realize_powerSet_iff (hC : C.IsTransitive) :
     forall₂_congr fun y hy ↦ imp_congr_left ?_
   exact ⟨fun h t ht ↦ h t (hC.mem_trans ht hy) ht, fun h t _ ht ↦ h ht⟩
 
-/-- In a transitive class `C`, `FirstOrder.Language.set.isInductiveFormula` holds of a member
-`z` of `C` exactly when `∅ ∈ z` and `z` is closed under the successor `y ↦ insert y y`. -/
-theorem IsTransitive.realize_isInductiveFormula (hC : C.IsTransitive) (v : Empty → C)
-    (xs : Fin 1 → C) :
-    set.isInductiveFormula.Realize v xs ↔
-      ∅ ∈ (xs 0 : ZFSet.{u}) ∧ ∀ y ∈ (xs 0 : ZFSet.{u}), insert y y ∈ (xs 0 : ZFSet.{u}) := by
-  simp only [set.realize_isInductiveFormula, relMap_mem, Matrix.cons_val_zero,
-    Matrix.cons_val_one, Subtype.forall, Subtype.exists, exists_prop, Subtype.mk.injEq]
-  refine and_congr ?_ ?_
+/-- A transitive class `C` satisfies Infinity exactly when some member of `C` contains `∅` and, with
+each of its members `y`, the successor `y ∪ {y}`. -/
+@[simp high]
+theorem IsTransitive.realize_infinity_iff (hC : C.IsTransitive) :
+    C ⊨ set.infinity ↔ ∃ z ∈ C, ∅ ∈ z ∧ ∀ y ∈ z, insert y y ∈ z := by
+  simp only [set.realize_infinity, relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Subtype.forall, Subtype.exists, exists_prop, Subtype.mk.injEq]
+  refine exists_congr fun z ↦ and_congr_right fun hz ↦ and_congr ?_ ?_
   · -- The empty set is recognised by its elements in `C`.
-    refine ⟨fun ⟨e, he, hez, h⟩ ↦ ?_,
-      fun h ↦ ⟨∅, hC.mem_trans h (xs 0).prop, h, fun t _ ↦ notMem_empty t⟩⟩
+    refine ⟨fun ⟨e, he, hez, h⟩ ↦ ?_, fun h ↦ ⟨∅, hC.mem_trans h hz, h, fun t _ ↦ notMem_empty t⟩⟩
     rwa [← (eq_empty e).2 fun t ht ↦ h t (hC.mem_trans ht he) ht]
-  · -- So is the successor of a member of `xs 0`.
-    refine ⟨fun h y hy ↦ ?_, fun h y _ hy ↦ ⟨insert y y, hC.mem_trans (h y hy) (xs 0).prop,
-      h y hy, fun t _ ↦ by rw [mem_insert_iff, or_comm]⟩⟩
-    have hyC := hC.mem_trans hy (xs 0).prop
+  · -- So is the successor of a member of `z`.
+    refine ⟨fun h y hy ↦ ?_, fun h y _ hy ↦ ⟨insert y y, hC.mem_trans (h y hy) hz, h y hy,
+      fun t _ ↦ by rw [mem_insert_iff, or_comm]⟩⟩
+    have hyC := hC.mem_trans hy hz
     obtain ⟨s, hsC, hsz, hs⟩ := h y hyC hy
     convert hsz
     ext t
     rw [mem_insert_iff, or_comm]
     refine ⟨fun ht ↦ (hs t ?_).2 ht, fun ht ↦ (hs t (hC.mem_trans ht hsC)).1 ht⟩
     exact ht.elim (hC.mem_trans · hyC) (· ▸ hyC)
-
-/-- A transitive class `C` satisfies Infinity exactly when some member of `C` contains `∅` and, with
-each of its members `y`, the successor `y ∪ {y}`. -/
-@[simp high]
-theorem IsTransitive.realize_infinity_iff (hC : C.IsTransitive) :
-    C ⊨ set.infinity ↔ ∃ z ∈ C, ∅ ∈ z ∧ ∀ y ∈ z, insert y y ∈ z := by
-  rw [set.realize_infinity]
-  have h (x : C) := (set.realize_isInductiveFormula Empty.elim ![x]).symm.trans
-    (hC.realize_isInductiveFormula Empty.elim ![x])
-  simpa only [Matrix.cons_val_zero, Subtype.exists, exists_prop] using exists_congr h
 
 /-- A transitive class `C` satisfies the Separation instance for a formula `φ` exactly when, for all
 values `v` of the parameters in `C` and each member `z` of `C`, the set of the elements of `z` at
@@ -372,7 +356,12 @@ theorem IsTransitive.sep_powerset_mem_of_powerSet (hP : C ⊨ set.powerSet) {x :
 ordinals is a member of the class. -/
 theorem IsTransitive.omega_mem_of_infinity (hI : C ⊨ set.infinity) : omega ∈ C := by
   obtain ⟨z, hz, h0, hs⟩ := hC.realize_infinity_iff.1 hI
-  have hω : omega ⊆ z := omega_subset_of_empty_mem_of_insert_self h0 hs
+  have hω : omega ⊆ z := fun x hx ↦ by
+    obtain ⟨n, rfl⟩ := mem_omega_iff.1 hx
+    clear hx
+    induction n with
+    | zero => simpa using h0
+    | succ n ih => simpa [Ordinal.toZFSet_add_one] using hs _ ih
   -- The ordinals that are both members and subsets of `z` form an ordinal, which includes `ω`.
   have ho : (z.sep fun x ↦ x.IsOrdinal ∧ x ⊆ z) ∈ C := by
     refine hC.sep_mem_of_realize_iff (set.realize_separation_of_forall_fin hsep <|
@@ -425,16 +414,6 @@ theorem IsTransitive.sep_mem_of_realize_separation (hM : M.IsTransitive) {α : T
     exact Subtype.ext (by simpa using (coe_coeClassEquiv_apply M ⟨x, hx⟩).symm)
   simpa only [SetLike.mem_coe, hφ] using (ZFClass.isTransitive_coe.2 hM).realize_separation_iff.1
     ((M.realize_sentence_coe_iff _).2 h) (M.coeClassEquiv ∘ v) z hz
-
-/-- In a transitive set `M`, `FirstOrder.Language.set.isInductiveFormula` holds of an element
-`z` of `M` exactly when `∅ ∈ z` and `z` is closed under the successor `y ↦ insert y y`. -/
-theorem IsTransitive.realize_isInductiveFormula (hM : M.IsTransitive) (v : Empty → M)
-    (xs : Fin 1 → M) :
-    set.isInductiveFormula.Realize v xs ↔
-      ∅ ∈ (xs 0 : ZFSet.{u}) ∧ ∀ y ∈ (xs 0 : ZFSet.{u}), insert y y ∈ (xs 0 : ZFSet.{u}) := by
-  rw [← StrongHomClass.realize_boundedFormula M.coeClassEquiv set.isInductiveFormula,
-    (ZFClass.isTransitive_coe.2 hM).realize_isInductiveFormula, Function.comp_apply,
-    coe_coeClassEquiv_apply]
 
 /-- A transitive set `M` satisfying Infinity has an element containing `∅` and closed under
 `y ↦ y ∪ {y}`. -/

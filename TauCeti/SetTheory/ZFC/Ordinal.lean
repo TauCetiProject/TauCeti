@@ -32,7 +32,6 @@ hierarchy `V_ α`.
 * `Ordinal.finite_toZFSet_natCast`: the von Neumann ordinal of a natural number is finite.
 * `ZFSet.mem_omega_iff`: the members of `ZFSet.omega` are the von Neumann ordinals of the
   natural numbers.
-* `ZFSet.omega_subset_of_empty_mem_of_insert_self`: every inductive set includes `ZFSet.omega`.
 * `ZFSet.mem_prod_toZFSet_omega0_iff`: the members of `ω × ω` are the ordered pairs of von
   Neumann ordinals of natural numbers.
 * `ZFSet.rank_omega`: the rank of `ZFSet.omega` is `ω`.
@@ -175,17 +174,6 @@ theorem mem_omega_iff {x : ZFSet.{u}} : x ∈ omega ↔ ∃ n : ℕ, (n : Ordina
     exact ⟨n, rfl⟩
   · rintro ⟨n, rfl⟩
     exact ⟨n, natCast_lt_omega0 n, rfl⟩
-
-/-- Every inductive set — one containing `∅` and closed under `y ↦ insert y y` — includes
-`ZFSet.omega`. -/
-theorem omega_subset_of_empty_mem_of_insert_self {z : ZFSet.{u}} (h0 : (∅ : ZFSet.{u}) ∈ z)
-    (hs : ∀ y ∈ z, insert y y ∈ z) : omega ⊆ z := by
-  intro x hx
-  obtain ⟨n, rfl⟩ := mem_omega_iff.1 hx
-  clear hx
-  induction n with
-  | zero => simpa using h0
-  | succ n ih => simpa [Ordinal.toZFSet_add_one] using hs _ ih
 
 @[simp]
 theorem omega_ne_empty : omega.{u} ≠ ∅ :=

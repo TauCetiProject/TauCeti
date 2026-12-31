@@ -50,18 +50,15 @@ satisfies the instances of the Separation schema with parameters indexed by any 
 
 * `FirstOrder.Language.set.extensionality`, `FirstOrder.Language.set.emptySet`,
   `FirstOrder.Language.set.pairing`, `FirstOrder.Language.set.union`,
-  `FirstOrder.Language.set.powerSet`, `FirstOrder.Language.set.isInductiveFormula`,
-  `FirstOrder.Language.set.infinity`, `FirstOrder.Language.set.foundation`,
-  `FirstOrder.Language.set.choice`: the single axioms, with the inductive-set formula used in
-  Infinity.
+  `FirstOrder.Language.set.powerSet`, `FirstOrder.Language.set.infinity`,
+  `FirstOrder.Language.set.foundation`, `FirstOrder.Language.set.choice`: the single axioms.
 * `FirstOrder.Language.set.separation`, `FirstOrder.Language.set.replacement`: the instances of
   the Separation and Replacement schemas for a formula.
 * `FirstOrder.Language.Theory.zf`, `FirstOrder.Language.Theory.zfc`: the theories ZF and ZFC.
 * `FirstOrder.Language.Theory.mem_zf_iff`, `FirstOrder.Language.Theory.mem_zfc_iff`: the sentences
   of ZF and ZFC.
-* `FirstOrder.Language.set.realize_extensionality`,
-  `FirstOrder.Language.set.realize_isInductiveFormula` and their siblings: satisfaction of each
-  axiom (and the inductive-set formula) in a structure for the language of set theory.
+* `FirstOrder.Language.set.realize_extensionality` and its siblings: satisfaction of each axiom in
+  a structure for the language of set theory.
 * `FirstOrder.Language.Theory.zf_model_iff`, `FirstOrder.Language.Theory.zfc_model_iff`: a
   structure models ZF, or ZFC, exactly when it satisfies each axiom and each schema instance.
 * `FirstOrder.Language.set.realize_separation_of_model_zf`,
@@ -120,17 +117,12 @@ def powerSet : Language.set.Sentence :=
   ∀' ∃' ∀' ((∀' (mem.boundedFormula₂ &3 &2 ⟹ mem.boundedFormula₂ &3 &0)) ⟹
     mem.boundedFormula₂ &2 &1)
 
-/-- The formula saying that a set (bound variable `0`) is inductive: it contains an empty set
-and, with each of its elements `y`, a successor `y ∪ {y}`. -/
-def isInductiveFormula : Language.set.BoundedFormula Empty 1 :=
-  (∃' (mem.boundedFormula₂ &1 &0 ⊓ ∀' ∼(mem.boundedFormula₂ &2 &1))) ⊓
-    ∀' (mem.boundedFormula₂ &1 &0 ⟹ ∃' (mem.boundedFormula₂ &2 &0 ⊓
-      ∀' (mem.boundedFormula₂ &3 &2 ⇔ (mem.boundedFormula₂ &3 &1 ⊔ &3 =' &1))))
-
 /-- The Axiom of Infinity: some set contains an empty set and, with each of its elements `y`, a
 successor of `y`, that is, a set whose elements are those of `y` and `y` itself. -/
 def infinity : Language.set.Sentence :=
-  ∃' isInductiveFormula
+  ∃' ((∃' (mem.boundedFormula₂ &1 &0 ⊓ ∀' ∼(mem.boundedFormula₂ &2 &1))) ⊓
+    ∀' (mem.boundedFormula₂ &1 &0 ⟹ ∃' (mem.boundedFormula₂ &2 &0 ⊓
+      ∀' (mem.boundedFormula₂ &3 &2 ⇔ (mem.boundedFormula₂ &3 &1 ⊔ &3 =' &1)))))
 
 /-- The Axiom of Foundation: every nonempty set `x` has an element `y` disjoint from `x`,
 `∀ x, (∃ y, y ∈ x) → ∃ y, y ∈ x ∧ ∀ z, z ∈ y → z ∉ x`. -/
@@ -204,17 +196,6 @@ elements all belong to `x` belong to a common element. -/
 theorem realize_powerSet : M ⊨ powerSet ↔
     ∀ x : M, ∃ y, ∀ z, (∀ u, RelMap mem ![u, z] → RelMap mem ![u, x]) → RelMap mem ![z, y] := by
   simp [powerSet, Sentence.Realize, Formula.Realize, Matrix.empty_eq (default : Fin 0 → M)]
-
-/-- A structure satisfies `isInductiveFormula` at `xs 0` when `xs 0` contains an element with no
-elements and, with each of its elements `y`, an element whose elements are those of `y` and `y`
-itself. -/
-@[simp]
-theorem realize_isInductiveFormula (v : Empty → M) (xs : Fin 1 → M) :
-    isInductiveFormula.Realize v xs ↔
-      (∃ e, RelMap mem ![e, xs 0] ∧ ∀ z, ¬RelMap mem ![z, e]) ∧
-        ∀ y, RelMap mem ![y, xs 0] → ∃ s, RelMap mem ![s, xs 0] ∧
-          ∀ z, RelMap mem ![z, s] ↔ RelMap mem ![z, y] ∨ z = y := by
-  simp [isInductiveFormula, Fin.snoc]
 
 /-- A structure satisfies Infinity when one of its elements contains an element with no elements
 and, with each of its elements `y`, an element whose elements are those of `y` and `y` itself. -/
