@@ -116,6 +116,15 @@ theorem degreeOf_linearForm_le (i : Fin 2) (abc : ℤ × ℤ × K) : (linearForm
   rw [linearForm]
   exact (degreeOf_add_le i _ _).trans (max_le h (by rw [degreeOf_C]; exact zero_le_one))
 
+/-- The affine form `a n + b k + c` has total degree at most `1`. -/
+theorem totalDegree_linearForm_le (abc : ℤ × ℤ × K) : (linearForm abc).totalDegree ≤ 1 := by
+  rw [linearForm, ← map_intCast (C : K →+* MvPolynomial (Fin 2) K),
+    ← map_intCast (C : K →+* MvPolynomial (Fin 2) K)]
+  have h (a : K) (i : Fin 2) : (C a * X i : MvPolynomial (Fin 2) K).totalDegree ≤ 1 :=
+    (totalDegree_mul _ _).trans (by rw [totalDegree_C, zero_add]; exact totalDegree_X_le i)
+  exact (totalDegree_add _ _).trans (max_le ((totalDegree_add _ _).trans (max_le (h _ _) (h _ _)))
+    (by rw [totalDegree_C]; exact zero_le_one))
+
 /-- Shifting `ℓ = a n + b k + c` by `(s, t)` adds `a s + b t`. -/
 @[simp]
 theorem polyShift_linearForm (s t : ℤ) (abc : ℤ × ℤ × K) :
