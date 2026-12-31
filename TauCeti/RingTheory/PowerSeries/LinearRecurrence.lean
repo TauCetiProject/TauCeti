@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.LinearRecurrence.NatShift
+import TauCeti.Algebra.LinearRecurrence.IntShift
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Trunc
@@ -45,6 +46,11 @@ the coefficient of `X ^ (n + d)` in this product. No condition on the coefficien
 * `PowerSeries.aeval_funLeft_succ_reflect_tail_eq_zero_iff`: if `(∑ f(n) Xⁿ) * Q = P`, then the
   recurrence read off from `Q` holds from index `k` on if and only if `P` has degree less than
   `d + k`.
+* `PowerSeries.aeval_funLeft_succ_reverse_eq_zero_iff`: if `(∑ f(n) Xⁿ) * Q = P` with `Q ≠ 0`, then
+  the reversed polynomial `Q.reverse`, evaluated at the shift, annihilates `f` if and only if
+  `deg P < deg Q`.
+* `Polynomial.aeval_funLeft_add_one_reflect_apply`: `Q.reflect d`, evaluated at the shift of
+  functions on `ℤ`, sends `f` to `n ↦ ∑_{i ≤ d} Qᵢ f(n + d - i)`.
 * `Finset.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_degree_lt`: over a commutative
   ring, `∏ i ∈ s, (X - a i) ^ m i`, evaluated at the shift, annihilates `f` if and only if
   `(∑ f(n) Xⁿ) * ∏ i ∈ s, (1 - a i X) ^ m i` is a polynomial of degree less than `∑ i ∈ s, m i`.
@@ -218,6 +224,33 @@ theorem aeval_funLeft_succ_reflect_tail_eq_zero_iff {P Q : R[X]} {d : ℕ} (hQ :
   rw [aeval_funLeft_succ_tail_eq_zero_iff_exists_degree_lt
     (Polynomial.natDegree_reflect_le_of_natDegree_le hQ), Polynomial.reflect_reflect, mul_comm, hf]
   simp
+
+/-- Let `(∑ f(n) Xⁿ) * Q = P` with `Q ≠ 0`. The reversed polynomial `Q.reverse`, evaluated at the
+shift of sequences, annihilates `f` if and only if `deg P < deg Q`. Here `P` and `Q` need not be
+coprime. -/
+theorem aeval_funLeft_succ_reverse_eq_zero_iff {P Q : R[X]} (hQ : Q ≠ 0) {f : ℕ → R}
+    (hf : mk f * (Q : R⟦X⟧) = P) :
+    Polynomial.aeval (LinearMap.funLeft R R Nat.succ) Q.reverse f = 0 ↔ P.degree < Q.degree := by
+  simpa [Polynomial.reverse, ← Polynomial.degree_eq_natDegree hQ] using
+    aeval_funLeft_succ_reflect_tail_eq_zero_iff le_rfl hf 0
+
+/-- Let `Q` be a polynomial of degree at most `d`. The reflection `Q.reflect d`, evaluated at the
+shift of functions on `ℤ`, sends `f` to `n ↦ ∑_{i ≤ d} Qᵢ f(n + d - i)`. So it annihilates `f` if
+and only if `f` satisfies the recurrence read off from `Q` at every integer. -/
+theorem _root_.Polynomial.aeval_funLeft_add_one_reflect_apply {Q : R[X]} {d : ℕ}
+    (hQ : Q.natDegree ≤ d) (f : ℤ → R) (n : ℤ) :
+    Polynomial.aeval (LinearMap.funLeft R R fun j : ℤ ↦ j + 1) (Q.reflect d) f n =
+      ∑ i ∈ range (d + 1), Q.coeff i * f (n + d - i) := by
+  -- Apply the functional `T ↦ T f n` to the reflected polynomial in the shift.
+  have h := Polynomial.linearMap_aeval_reflect (LinearMap.proj n ∘ₗ LinearMap.applyₗ f)
+    (LinearMap.funLeft R R fun j : ℤ ↦ j + 1) hQ
+  have h₀ := coeff_add_coe_mul_mk hQ (fun k ↦ f (n + k)) 0
+  simp only [LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, LinearMap.proj_apply,
+    TauCeti.funLeft_add_one_pow_apply] at h
+  simp only [Nat.zero_add] at h₀
+  rw [h, h₀]
+  exact sum_congr rfl fun i hi ↦ by
+    rw [Nat.cast_sub (Nat.lt_succ_iff.1 (mem_range.1 hi)), add_sub_assoc]
 
 end CommSemiring
 
