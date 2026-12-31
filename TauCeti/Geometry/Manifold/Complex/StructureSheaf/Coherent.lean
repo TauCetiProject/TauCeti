@@ -61,7 +61,7 @@ theorem mem_germRelations_iff_eventually {ι : Type*} [Fintype ι] {U : Opens X}
     c ∈ germRelations (M := SheafOfModules.unit (ringCatSheaf (holomorphicStructureSheaf I X)))
         s y hy ↔ ∀ᶠ z in 𝓝 y, ∑ i, g i z * extend (s i) z = 0 := by
   rw [germRelations_unit, LinearMap.mem_ker, Fintype.linearCombination_apply]
-  exact eq_zero_iff_of_toFilterGerm_eq (toFilterGerm_sum_mul le_rfl hc fun i ↦
+  exact eq_zero_iff_of_toFilterGerm_eq (toFilterGerm_sum_mul le_rfl (fun i _ ↦ hc i) fun i _ ↦
     toFilterGerm_germ le_rfl hy (s i) _ fun z ↦ (extend_apply _ z).symm)
 
 variable [I.Boundaryless] [FiniteDimensional ℂ E] [IsManifold I 1 X]
@@ -112,7 +112,7 @@ instance isCoherentRing : (holomorphicStructureSheaf I X).IsCoherentRing where
       refine (Submodule.mem_span_range_iff_exists_fun _).2 ⟨β, funext fun i ↦ ?_⟩
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
       refine toFilterGerm_nhds_injective y ?_
-      rw [toFilterGerm_sum_mul le_rfl hβ (hρ · i), hg i _ le_rfl, Germ.coe_eq]
+      rw [toFilterGerm_sum_mul le_rfl (fun j _ ↦ hβ j) fun j _ ↦ hρ j i, hg i _ le_rfl, Germ.coe_eq]
       filter_upwards [(e.continuousAt_extend hye).eventually (hgb i),
         e.open_source.mem_nhds hye] with z hz hz'
       exact hz.symm.trans (congrArg (g i) (e.extend_left_inv hz'))

@@ -49,7 +49,7 @@ theorem toFilterGerm_matrix_mul {m n p : Type*} [Fintype n] {x : X} {l : Filter 
     (i : m) (j : p) :
     toFilterGerm I X x l hl ((A * B) i j) = (fun z ↦ (F z * G z) i j) := by
   simp only [Matrix.mul_apply]
-  exact toFilterGerm_sum_mul hl (hF i) fun k ↦ hG k j
+  exact toFilterGerm_sum_mul hl (fun k _ ↦ hF i k) fun k _ ↦ hG k j
 
 end Manifold
 

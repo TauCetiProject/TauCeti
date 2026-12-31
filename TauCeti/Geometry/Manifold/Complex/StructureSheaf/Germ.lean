@@ -21,7 +21,7 @@ homomorphism `TauCeti.holomorphicStructureSheaf.toFilterGerm I X x l hl` and pro
 
 * `toFilterGerm_germ`: the germ of a section is the germ of any function agreeing with it on
   the domain of the section;
-* `toFilterGerm_sum_mul`: finite combinations `∑ i, c i * d i` of germs are computed on
+* `toFilterGerm_sum_mul`: finite combinations `∑ i ∈ s, c i * d i` of germs are computed on
   representatives;
 * `toFilterGerm_nhds_injective`: a holomorphic germ is determined by its germ along `𝓝 x`; in
   particular it vanishes exactly when a representative vanishes near `x`
@@ -138,14 +138,14 @@ theorem toFilterGerm_germ {x : X} {l : Filter X} (hl : l ≤ 𝓝 x) {U : Opens 
   rw [toFilterGerm, ← CommRingCat.comp_apply, germ_toFilterGermHom]
   exact coe_extend_eq I X hx hl f g hfg
 
-/-- A combination `∑ i, c i * d i` of holomorphic germs has the germ of the corresponding pointwise
-combination of functions representing the `c i` and the `d i`. -/
-theorem toFilterGerm_sum_mul {ι : Type*} [Fintype ι] {x : X} {l : Filter X} (hl : l ≤ 𝓝 x)
+/-- A combination `∑ i ∈ s, c i * d i` of holomorphic germs has the germ of the corresponding
+pointwise combination of functions representing the `c i` and the `d i`. -/
+theorem toFilterGerm_sum_mul {ι : Type*} {s : Finset ι} {x : X} {l : Filter X} (hl : l ≤ 𝓝 x)
     {c d : ι → (holomorphicStructureSheaf I X).presheaf.stalk x} {f g : ι → X → ℂ}
-    (hc : ∀ i, toFilterGerm I X x l hl (c i) = f i)
-    (hd : ∀ i, toFilterGerm I X x l hl (d i) = g i) :
-    toFilterGerm I X x l hl (∑ i, c i * d i) = fun z ↦ ∑ i, f i z * g i z := by
-  simp only [map_sum, map_mul, hc, hd, ← Germ.coe_mul]
+    (hc : ∀ i ∈ s, toFilterGerm I X x l hl (c i) = f i)
+    (hd : ∀ i ∈ s, toFilterGerm I X x l hl (d i) = g i) :
+    toFilterGerm I X x l hl (∑ i ∈ s, c i * d i) = fun z ↦ ∑ i ∈ s, f i z * g i z := by
+  rw [map_sum, Finset.sum_congr rfl fun i hi ↦ by rw [map_mul, hc i hi, hd i hi, ← Germ.coe_mul]]
   -- Mathlib states that coercion to germs commutes with finite sums for `Germ.coeRingHom`.
   rw [← Germ.coe_coeRingHom, ← map_sum]
   congr 1

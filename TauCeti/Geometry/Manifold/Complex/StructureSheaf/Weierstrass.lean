@@ -166,8 +166,8 @@ theorem toFilterGerm_evalVertical_sum_monomial {x₀ : E} {w₀ : ℂ} {d : ℕ}
   rw [map_sum]
   simp only [evalVertical_monomial]
   exact toFilterGerm_sum_mul le_rfl
-    (fun i ↦ by rw [toFilterGerm_stalkPrecomp, hC, Germ.coe_compTendsto, Function.comp_def])
-    fun i ↦ by rw [map_pow, toFilterGerm_germOfContMDiff, ← Germ.coe_pow, Pi.pow_def]
+    (fun i _ ↦ by rw [toFilterGerm_stalkPrecomp, hC, Germ.coe_compTendsto, Function.comp_def])
+    fun i _ ↦ by rw [map_pow, toFilterGerm_germOfContMDiff, ← Germ.coe_pow, Pi.pow_def]
 
 /-- If `C i` represents `c i` near `x₀`, then `(x, w) ↦ (monicOfCoeff (C · x)).eval (w - w₀)`
 represents `evalVertical x₀ w₀ (monicOfCoeff c)` near `(x₀, w₀)`. -/
@@ -255,14 +255,14 @@ def verticalPowerSeries (x₀ : E) (w₀ : ℂ) :
     rw [PowerSeries.coeff_mk,
       toFilterGerm_verticalCoeffFun (by rw [map_mul, hG₁, hG₂, ← Germ.coe_mul]) n,
       PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-        (fun i j ↦ PowerSeries.coeff i _ * PowerSeries.coeff j _) n, map_sum]
-    simp only [PowerSeries.coeff_mk, map_mul, toFilterGerm_verticalCoeffFun (hG₁ _ le_rfl),
-      toFilterGerm_verticalCoeffFun (hG₂ _ le_rfl), ← Germ.coe_mul]
-    refine (Germ.coe_eq.2 ?_).trans
-      (map_sum (Germ.coeAddHom (M := ℂ) (𝓝 x₀)) _ (Finset.range n.succ))
+        (fun i j ↦ PowerSeries.coeff i _ * PowerSeries.coeff j _) n]
+    simp only [PowerSeries.coeff_mk]
+    rw [toFilterGerm_sum_mul le_rfl
+      (fun i _ ↦ toFilterGerm_verticalCoeffFun (hG₁ _ le_rfl) i)
+      fun i _ ↦ toFilterGerm_verticalCoeffFun (hG₂ _ le_rfl) (n - i), Germ.coe_eq]
     filter_upwards [((by fun_prop : Continuous fun x : E ↦ (x, w₀)).tendsto x₀).eventually
       (hG₁_an.eventually_analyticAt.and hG₂_an.eventually_analyticAt)] with x ⟨h₁, h₂⟩
-    simp only [Pi.mul_apply, Finset.sum_apply]
+    simp only [Pi.mul_apply]
     rw [iteratedDeriv_fun_mul (h₁.curry_right.contDiffAt.of_le le_top)
       (h₂.curry_right.contDiffAt.of_le le_top), Finset.mul_sum]
     refine Finset.sum_congr rfl fun i hi ↦ ?_

@@ -184,7 +184,8 @@ theorem exists_eq_sum_holomorphicLinearCoordinateGerm_mul [Fintype ι] (hx : x �
   refine ⟨q, toFilterGerm_nhds_injective x ?_, fun i ↦ ?_⟩
   · -- Near `x`, Hadamard's identity expands in the basis `b`.
     rw [hφ, toFilterGerm_sum_mul le_rfl
-      (fun i ↦ toFilterGerm_holomorphicLinearCoordinateGerm e he x _ hx le_rfl) hq, Germ.coe_eq]
+      (fun i _ ↦ toFilterGerm_holomorphicLinearCoordinateGerm e he x _ hx le_rfl) fun i _ ↦ hq i,
+      Germ.coe_eq]
     filter_upwards [e.open_source.mem_nhds hx, (e.continuousAt hx).eventually hGeq]
       with y hy hyG
     simp only [Function.comp_apply, e.left_inv hy, e.left_inv hx, hφx, sub_zero] at hyG
