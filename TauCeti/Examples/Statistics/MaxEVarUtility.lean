@@ -10,6 +10,7 @@ public import TauCeti.Statistics.EValue.Utility.Maximal
 public import TauCeti.Topology.UnitInterval.Quarter
 import TauCeti.Examples.MeasureTheory.Integral.EReal.Jensen
 import TauCeti.Examples.Statistics.EValue
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
 # Checks of the maximal expected utility
@@ -58,12 +59,9 @@ theorem maxEVarUtility_log_symm_quarter_half :
     Ber(true, false, half).maxEVarUtility {Ber(true, false, σ quarter)} .log =
       ((Real.log (4 / 3) / 2 : ℝ) : EReal) := by
   -- The negation maps the law of parameter `p` to the law of parameter `1 - p`.
-  have h (p : I) : Ber(true, false, p).map not = Ber(true, false, σ p) := by
-    rw [map_bernoulliMeasure' _ _ .of_discrete, bernoulliMeasure_def, bernoulliMeasure_def,
-      add_comm]
-    simp
-  rw [← maxEVarUtility_log_quarter_half, ← h, ← image_singleton,
-    ← Bool.involutive_not.maxEVarUtility_map .of_discrete, h, symm_half]
+  rw [← maxEVarUtility_log_quarter_half, ← Probability.map_not_bernoulliMeasure, ← image_singleton,
+    ← Bool.involutive_not.maxEVarUtility_map .of_discrete, Probability.map_not_bernoulliMeasure,
+    symm_half]
 
 section Extreme
 

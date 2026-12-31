@@ -28,6 +28,9 @@ Comparisons between its values reduce to the unit interval by `simp`, with
 `unitInterval.toNNReal_le_toNNReal`, `unitInterval.toNNReal_lt_toNNReal` and
 `unitInterval.toNNReal_inj`.
 The lemma `unitInterval.coe_toNNReal_symm` computes the reversal after coercion to `ℝ≥0∞`.
+In `ℝ≥0∞`, the number `ENNReal.ofReal s` vanishes only for `s = 0`
+(`unitInterval.ofReal_eq_zero_iff`), and `ENNReal.ofReal (1 - s)` only for `s = 1`
+(`unitInterval.ofReal_one_sub_eq_zero_iff`).
 The times of the half-line whose clamping lies in a dense set containing `1` are dense
 (`Dense.preimage_projIcc_coe_nnreal`).
 The nonnegative real formulas let paths parametrized by the unit interval be reparametrized
@@ -142,6 +145,15 @@ theorem toNNReal_symm (s : I) : toNNReal (σ s) = 1 - toNNReal s :=
 Not a simp rule: keeping the coercion lets `ENNReal.toNNReal_coe` simplify Bernoulli atom masses. -/
 theorem coe_toNNReal_symm (s : I) : (toNNReal (σ s) : ℝ≥0∞) = ENNReal.ofReal (1 - (s : ℝ)) := by
   rw [← ENNReal.ofReal_coe_nnreal, coe_toNNReal, coe_symm_eq]
+
+/-- A point of the unit interval, read in `ℝ≥0∞`, is `0` exactly when the point is. -/
+theorem ofReal_eq_zero_iff {s : I} : ENNReal.ofReal s = 0 ↔ s = 0 := by
+  rw [ENNReal.ofReal_eq_zero, (nonneg s).ge_iff_eq', Icc.coe_eq_zero]
+
+/-- For a point `s` of the unit interval, `1 - s`, read in `ℝ≥0∞`, is `0` exactly when `s` is
+`1`. -/
+theorem ofReal_one_sub_eq_zero_iff {s : I} : ENNReal.ofReal (1 - s) = 0 ↔ s = 1 := by
+  rw [← coe_symm_eq, ofReal_eq_zero_iff, symm_eq_zero]
 
 /-- Clamping a real `t` to the unit interval, read back in `ℝ≥0`, is `min t.toNNReal 1`. -/
 @[simp]
