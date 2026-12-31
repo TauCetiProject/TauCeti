@@ -113,7 +113,7 @@ private theorem freeAmalgamGraph_def :
 
 /-- The free amalgam of models of the theory of simple graphs is again a model of that theory,
 when its vertices carry the structure of the free amalgam. -/
-instance freeAmalgamGraph_model :
+instance freeAmalgamGraphModel :
     @Theory.Model _ _ (freeAmalgamGraph f g).structure Theory.simpleGraph :=
   simpleGraph_model _
 
@@ -274,6 +274,6 @@ theorem strongAmalgamation_finiteGraphs :
     freeAmalgamEmbedding_comp f g, range_freeAmalgam_inter f g⟩
   rw [mem_ofPred_eq]
   exact ⟨inferInstanceAs (Finite (N ⊕ Σ _ : Unit, ↥(range g)ᶜ)),
-    freeAmalgamGraph_model f g⟩
+    freeAmalgamGraphModel f g⟩
 
 end FirstOrder.Language
