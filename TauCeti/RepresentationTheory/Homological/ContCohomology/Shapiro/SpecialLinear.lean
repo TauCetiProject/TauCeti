@@ -73,9 +73,11 @@ theorem isIso_map_coindEvalOne_toGL (X : TopRep.{max v₁ v₂ w} k (SpecialLine
       (TopRep.coindEvalOne SpecialLinearGroup.toGLContinuousMonoidHom X) i) := by
   have h := isIso_map_coindEvalOne_of_range_eq_ker (X := X) (n := i)
     SpecialLinearGroup.toGLContinuousMonoidHom
-    SpecialLinearGroup.isEmbedding_toGL
+    (by simpa using SpecialLinearGroup.isEmbedding_toGL)
     (⟨GeneralLinearGroup.det, GeneralLinearGroup.continuous_det⟩ : GL n R →ₜ* Rˣ)
-    SpecialLinearGroup.range_toGL_eq_ker_det
+    (by
+      rw [SpecialLinearGroup.toMonoidHom_toGLContinuousMonoidHom]
+      exact SpecialLinearGroup.range_toGL_eq_ker_det)
   rcases isEmpty_or_nonempty n with hn | hn
   -- without coordinates every invertible matrix has determinant `1`, so `1` is a section
   · refine h (fun _ ↦ 1) continuous_const fun g ↦ ?_
