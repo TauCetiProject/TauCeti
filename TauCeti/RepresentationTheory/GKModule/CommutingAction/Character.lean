@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Weights.Basic
+public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Equivalence
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Multiplicity
-public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Twist
 public import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
 public import TauCeti.RepresentationTheory.GKModule.Twist.Trivial
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
@@ -47,7 +47,7 @@ field these modules are then all the irreducible subquotients.
 * `TauCeti.GKModule.CommutingAction.multiplicity_ofCharacter`: the multiplicity of the
   one-dimensional module is the dimension of the joint eigenspace.
 * `TauCeti.GKModule.CommutingAction.exists_jointEigenspace_eq_top`: groups `K` and `G` act on a line
-  through characters, and `TauCeti.GKModule.CommutingAction.exists_bijective_ofCharacter_iff`
+  through characters, and `TauCeti.GKModule.CommutingAction.isEquivalent_ofCharacter_iff`
   identifies the line with the module of these characters.
 * `TauCeti.GKModule.CommutingAction.isSubquotientOf_ofCharacter_iff`: for commuting locally finite
   actions, with `K` acting trivially on `𝔤`, the one-dimensional module is a subquotient of `A`
@@ -244,12 +244,16 @@ theorem isSubquotientOf_ofCharacter (h : jointEigenspace M.ρ A.ρ χ ω ≠ ⊥
     (jointHomOfCharacterEquiv A χ ω).toEquiv.subsingleton_congr]
   rwa [Submodule.subsingleton_iff_eq_bot]
 
-/-- **Recognition of the one-dimensional joint modules.** A joint action on a line is isomorphic to
+/-- Twisting the one-dimensional module of `χ` and `ω` multiplies the characters. -/
+theorem isEquivalent_twist_ofCharacter (ψ : PairCharacter Ad) (η : G →* kˣ) :
+    ((ofCharacter χ ω).twist ψ η).IsEquivalent (ofCharacter (ψ * χ) (η * ω)) := by
+  simpa only [ofCharacter_def] using (trivial Ad G k).isEquivalent_twist_mul χ ψ ω η
+
+/-- **Recognition of the one-dimensional joint modules.** A joint action on a line is equivalent to
 the module of `χ` and `ω` exactly when `𝔤`, `K` and `G` act through these characters. -/
-theorem exists_bijective_ofCharacter_iff (h : finrank k V = 1) :
-    (∃ q : ((GKModule.trivial Ad k).twist χ).Hom M,
-      (ofCharacter χ ω).ρ.IsIntertwiningMap A.ρ q.toLieModuleHom.toLinearMap ∧
-        Function.Bijective q) ↔ jointEigenspace M.ρ A.ρ χ ω = ⊤ := by
+theorem isEquivalent_ofCharacter_iff (h : finrank k V = 1) :
+    (ofCharacter χ ω).IsEquivalent A ↔ jointEigenspace M.ρ A.ρ χ ω = ⊤ := by
+  rw [isEquivalent_iff]
   constructor
   · rintro ⟨q, hq, hb⟩
     refine eq_top_iff.2 fun v _ ↦ ?_

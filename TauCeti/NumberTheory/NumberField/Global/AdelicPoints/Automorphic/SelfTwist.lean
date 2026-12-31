@@ -23,9 +23,10 @@ over `K`, and let `π` be a `(𝔤, L)`-module with a commuting action of the fi
 `π ⊗ (η ∘ χ)`. The Hecke characters with `π ⊗ (η ∘ χ) ≅ π` form a group, the group of self-twists
 of `π` along `χ`.
 
-For `G = GL_n` and `χ = det`, comparison of central characters shows that a self-twist of an
-irreducible admissible `π` satisfies `η ^ n = 1`. Only the finite part of the central character is
-needed, as a Hecke character is determined by its restriction to the finite ideles.
+For `G = GL_n` and `χ = det`, suppose that the finite adelic scalar matrices act on `π` by scalars,
+as they do by Schur's lemma if `π` is irreducible and admissible. Twisting by `η` multiplies the
+scalar of the matrix `a` by `η (a ^ n)`, so a self-twist satisfies `η ^ n = 1`. The archimedean
+places are not needed, as a Hecke character is determined by its restriction to the finite ideles.
 
 For `G = GL₂` the representation `π` is called *non-CM* if it has no nontrivial self-twist. For
 irreducible admissible `π` it suffices to test the quadratic Hecke characters. The condition only
@@ -35,20 +36,26 @@ makes no reference to automorphic induction from quadratic extensions.
 
 ## Main definitions
 
-* `TauCeti.AdelicPoints.heckeTwist`: the twist `π ⊗ (η ∘ χ)`.
-* `TauCeti.AdelicPoints.heckeSelfTwists`: the group of Hecke characters `η` with
+* `GroupLike.heckeTwistCharacter`: the archimedean and the finite part of `η ∘ χ`.
+* `TauCeti.GKModule.CommutingAction.heckeTwist`: the twist `π ⊗ (η ∘ χ)`.
+* `TauCeti.GKModule.CommutingAction.heckeSelfTwists`: the group of Hecke characters `η` with
   `π ⊗ (η ∘ χ) ≅ π`.
-* `TauCeti.AdelicPoints.IsNonCM`: the non-CM condition for `GL₂`.
+* `TauCeti.GKModule.CommutingAction.IsNonCM`: the non-CM condition for `GL₂`.
 
 ## Main results
 
-* `TauCeti.AdelicPoints.pow_eq_one_of_mem_heckeSelfTwists`: self-twists for `GL_n` satisfy
-  `η ^ n = 1`.
-* `TauCeti.AdelicPoints.sq_eq_one_of_mem_heckeSelfTwists`: the case of `GL₂`.
-* `TauCeti.AdelicPoints.isNonCM_iff`: the self-twist criterion.
-* `TauCeti.AdelicPoints.isNonCM_heckeTwist_iff`: invariance under twisting.
-* `TauCeti.AdelicPoints.isNonCM_iff_forall_sq_eq_one`: for irreducible admissible modules only
-  quadratic characters have to be tested.
+All in the namespace `TauCeti.GKModule.CommutingAction`:
+
+* `isEquivalent_heckeTwist_one`, `isEquivalent_heckeTwist_mul`: the Hecke characters act by
+  twisting, up to equivalence.
+* `pow_eq_one_of_mem_heckeSelfTwists_of_forall_mem_center`,
+  `IsIrreducible.pow_eq_one_of_mem_heckeSelfTwists`: self-twists for `GL_n` satisfy `η ^ n = 1`, if
+  the centre acts by scalars, and in particular for irreducible admissible modules.
+* `IsIrreducible.sq_eq_one_of_mem_heckeSelfTwists`: the case of `GL₂`.
+* `isNonCM_iff`: the self-twist criterion.
+* `isNonCM_heckeTwist_iff`: invariance under twisting.
+* `IsIrreducible.isNonCM_iff_forall_sq_eq_one`: for irreducible admissible modules only quadratic
+  characters have to be tested.
 
 ## References
 
@@ -65,9 +72,9 @@ open NumberField IsDedekindDomain TauCeti.GlobalNumberFields
 open scoped NumberField ContDiff Manifold TensorProduct
 open scoped NumberField.InfinitePlace.Completion
 
-namespace TauCeti.AdelicPoints
+namespace TauCeti.GKModule.CommutingAction
 
-open PointTopology GKModule GKModule.CommutingAction
+open AdelicPoints PointTopology
 
 section
 
@@ -92,20 +99,21 @@ variable {K H : Type*} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
 variable (j) in
 /-- The archimedean and the finite part of the character `η ∘ χ` of `G(𝔸_K)`, the pair of characters
 by which `η` twists. It is a homomorphism in the Hecke character `η`. -/
-def heckeTwistCharacter : HeckeCharacter K →*
+def _root_.GroupLike.heckeTwistCharacter : HeckeCharacter K →*
     PairCharacter ((Lie.complexAd (infinitePointsModel K H)
       (∀ w, InfiniteLocalPoints K H w)).comp j) × (FiniteAdelicPoints (𝓞 K) K H →* ℂˣ) :=
   ((adelicSmoothFunctions.pairCharacter j).prod adelicSmoothFunctions.finitePart).comp
     χ.heckeCharacterComp
 
 @[simp]
-theorem heckeTwistCharacter_fst (η : HeckeCharacter K) : (heckeTwistCharacter j χ η).1 =
-    adelicSmoothFunctions.pairCharacter j (χ.heckeCharacterComp η) :=
+theorem _root_.GroupLike.heckeTwistCharacter_fst (η : HeckeCharacter K) :
+    (χ.heckeTwistCharacter j η).1 =
+      adelicSmoothFunctions.pairCharacter j (χ.heckeCharacterComp η) :=
   (rfl)
 
 @[simp]
-theorem heckeTwistCharacter_snd (η : HeckeCharacter K) : (heckeTwistCharacter j χ η).2 =
-    adelicSmoothFunctions.finitePart (χ.heckeCharacterComp η) :=
+theorem _root_.GroupLike.heckeTwistCharacter_snd (η : HeckeCharacter K) :
+    (χ.heckeTwistCharacter j η).2 = adelicSmoothFunctions.finitePart (χ.heckeCharacterComp η) :=
   (rfl)
 
 variable (A : M.CommutingAction (FiniteAdelicPoints (𝓞 K) K H))
@@ -114,41 +122,70 @@ variable (A : M.CommutingAction (FiniteAdelicPoints (𝓞 K) K H))
 /-- **The twist `π ⊗ (η ∘ χ)`** of a `(𝔤, L)`-module with a commuting action of the finite adelic
 points of `G`, for a character `χ : G → 𝔾ₘ` over `K` and a Hecke character `η`. -/
 abbrev heckeTwist (η : HeckeCharacter K) :
-    (M.twist (heckeTwistCharacter j χ η).1).CommutingAction (FiniteAdelicPoints (𝓞 K) K H) :=
-  A.twist (heckeTwistCharacter j χ η).1 (heckeTwistCharacter j χ η).2
+    (M.twist (χ.heckeTwistCharacter j η).1).CommutingAction (FiniteAdelicPoints (𝓞 K) K H) :=
+  A.twist (χ.heckeTwistCharacter j η).1 (χ.heckeTwistCharacter j η).2
 
 /-- **The group of self-twists along `χ`**: the Hecke characters `η` such that `π ⊗ (η ∘ χ)` is
 equivalent to `π`. -/
 def heckeSelfTwists : Subgroup (HeckeCharacter K) :=
-  A.selfTwists.comap (heckeTwistCharacter j χ)
+  A.selfTwists.comap (χ.heckeTwistCharacter j)
+
+/-- Twisting by the trivial Hecke character gives an equivalent module. -/
+@[simp]
+theorem isEquivalent_heckeTwist_one : (A.heckeTwist χ 1).IsEquivalent A :=
+  mem_selfTwists.1 (Subgroup.mem_comap.1 (one_mem (A.heckeSelfTwists χ)))
+
+/-- Twisting by `η` and then by `η'` is twisting by the product. -/
+theorem isEquivalent_heckeTwist_mul (η η' : HeckeCharacter K) :
+    ((A.heckeTwist χ η).heckeTwist χ η').IsEquivalent (A.heckeTwist χ (η' * η)) := by
+  rw [heckeTwist, heckeTwist, heckeTwist, map_mul]
+  exact A.isEquivalent_twist_mul _ _ _ _
 
 variable {χ A} {η : HeckeCharacter K}
 
+/-- A Hecke character `η` is a self-twist along `χ` exactly when `π ⊗ (η ∘ χ)` is equivalent to
+`π`. -/
+@[simp]
 theorem mem_heckeSelfTwists :
-    η ∈ heckeSelfTwists χ A ↔ (heckeTwist χ A η).IsEquivalent A :=
+    η ∈ A.heckeSelfTwists χ ↔ (A.heckeTwist χ η).IsEquivalent A :=
   Subgroup.mem_comap.trans mem_selfTwists
 
 /-- Equivalent modules have the same self-twists. -/
-theorem heckeSelfTwists_eq_of_isEquivalent (h : A.IsEquivalent B) :
-    heckeSelfTwists χ A = heckeSelfTwists χ B :=
+theorem IsEquivalent.heckeSelfTwists_eq (h : A.IsEquivalent B) :
+    A.heckeSelfTwists χ = B.heckeSelfTwists χ :=
   congrArg (Subgroup.comap _) h.selfTwists_eq
 
 /-- Twisting does not change the self-twists. -/
 @[simp]
 theorem heckeSelfTwists_heckeTwist (χ' : GroupLike K H) (η : HeckeCharacter K) :
-    heckeSelfTwists χ (heckeTwist χ' A η) = heckeSelfTwists χ A :=
+    (A.heckeTwist χ' η).heckeSelfTwists χ = A.heckeSelfTwists χ :=
   congrArg (Subgroup.comap _) (selfTwists_twist _ _)
+
+/-- A self-twist `η` along `χ` is trivial on the value of `χ` at every finite adelic point that acts
+by a scalar. -/
+theorem finitePart_characterValue_eq_one_of_mem_heckeSelfTwists_of_forall_apply_eq_smul
+    [Nontrivial V] (hη : η ∈ A.heckeSelfTwists χ) {z : FiniteAdelicPoints (𝓞 K) K H} {c : ℂ}
+    (hz : ∀ v, A.ρ z v = c • v) :
+    η.finitePart (χ.characterValue (FiniteAdeleRing (𝓞 K) K) z) = 1 := by
+  have h := snd_apply_eq_one_of_mem_selfTwists_of_forall_apply_eq_smul (Subgroup.mem_comap.1 hη) hz
+  rwa [GroupLike.heckeTwistCharacter_snd, GroupLike.finitePart_heckeCharacterComp] at h
+
+/-- The central finite adelic points act on an irreducible admissible module by scalars. -/
+theorem IsIrreducible.exists_forall_apply_eq_smul_of_mem_center (hA : A.IsIrreducible)
+    (hadm : A.IsAdmissible) {z : FiniteAdelicPoints (𝓞 K) K H}
+    (hz : z ∈ Subgroup.center (FiniteAdelicPoints (𝓞 K) K H)) : ∃ c : ℂ, ∀ v, A.ρ z v = c • v := by
+  obtain ⟨J⟩ := (inferInstance : Nonempty (CompactOpenSubgroup (FiniteAdelicPoints (𝓞 K) K H)))
+  exact hA.exists_forall_ρ_apply_eq_smul_of_mem_center hadm ⟨J.toOpenSubgroup, J.isCompact'⟩ hz
 
 /-- A self-twist `η` along `χ` of an irreducible admissible module is trivial on the values of `χ`
 at the central finite adelic points. -/
-theorem finitePart_characterValue_eq_one_of_mem_heckeSelfTwists
-    (hA : A.IsIrreducible) (hadm : A.IsAdmissible) (hη : η ∈ heckeSelfTwists χ A)
+theorem IsIrreducible.finitePart_characterValue_eq_one_of_mem_heckeSelfTwists
+    (hA : A.IsIrreducible) (hadm : A.IsAdmissible) (hη : η ∈ A.heckeSelfTwists χ)
     {z : FiniteAdelicPoints (𝓞 K) K H} (hz : z ∈ Subgroup.center (FiniteAdelicPoints (𝓞 K) K H)) :
     η.finitePart (χ.characterValue (FiniteAdeleRing (𝓞 K) K) z) = 1 := by
-  obtain ⟨J⟩ := (inferInstance : Nonempty (CompactOpenSubgroup (FiniteAdelicPoints (𝓞 K) K H)))
-  have h := hA.snd_apply_eq_one_of_mem_selfTwists hadm ⟨J.toOpenSubgroup, J.isCompact'⟩
-    (Subgroup.mem_comap.1 hη) hz
-  rwa [heckeTwistCharacter_snd, GroupLike.finitePart_heckeCharacterComp] at h
+  have := hA.nontrivial
+  obtain ⟨c, hc⟩ := hA.exists_forall_apply_eq_smul_of_mem_center hadm hz
+  exact finitePart_characterValue_eq_one_of_mem_heckeSelfTwists_of_forall_apply_eq_smul hη hc
 
 end
 
@@ -169,11 +206,12 @@ variable {K : Type*} [Field K] [NumberField K] {n : ℕ} {L : Type*} [Monoid L]
     (∀ w, InfiniteLocalPoints K (coordinateHopfAlgebra K n) w)).comp j) V}
   {A : M.CommutingAction (FiniteAdelicPoints (𝓞 K) K (coordinateHopfAlgebra K n))}
 
-/-- **A self-twist `η` of an irreducible admissible module for `GL_n` satisfies `η ^ n = 1`.** The
-central character of `π ⊗ (η ∘ det)` is `η ^ n` times that of `π`, because the determinant of the
-scalar matrix `a` is `a ^ n`. -/
-theorem pow_eq_one_of_mem_heckeSelfTwists (hA : A.IsIrreducible) (hadm : A.IsAdmissible)
-    {η : HeckeCharacter K} (hη : η ∈ heckeSelfTwists (determinantGroupLike K n) A) :
+/-- **A self-twist `η` for `GL_n` satisfies `η ^ n = 1`** if the centre of the group of finite
+adelic points acts by scalars. -/
+theorem pow_eq_one_of_mem_heckeSelfTwists_of_forall_mem_center [Nontrivial V]
+    (hA : ∀ z ∈ Subgroup.center (FiniteAdelicPoints (𝓞 K) K (coordinateHopfAlgebra K n)),
+      ∃ c : ℂ, ∀ v, A.ρ z v = c • v)
+    {η : HeckeCharacter K} (hη : η ∈ A.heckeSelfTwists (determinantGroupLike K n)) :
     η ^ n = 1 := by
   rw [← HeckeCharacter.finitePart_eq_one_iff]
   refine ContinuousMonoidHom.ext fun a ↦ ?_
@@ -181,10 +219,20 @@ theorem pow_eq_one_of_mem_heckeSelfTwists (hA : A.IsIrreducible) (hadm : A.IsAdm
   have hz : z ∈ Subgroup.center (FiniteAdelicPoints (𝓞 K) K (coordinateHopfAlgebra K n)) :=
     Subgroup.mem_center_iff.2 fun g ↦ (pointsMulEquiv n).injective <| by
       simp [z, Matrix.GeneralLinearGroup.scalar_commute]
-  have h := finitePart_characterValue_eq_one_of_mem_heckeSelfTwists hA hadm hη hz
+  obtain ⟨c, hc⟩ := hA z hz
+  -- The determinant of the scalar matrix `a` is `a ^ n`.
+  have h := finitePart_characterValue_eq_one_of_mem_heckeSelfTwists_of_forall_apply_eq_smul hη hc
   rw [characterValue_determinantGroupLike, MulEquiv.apply_symm_apply] at h
   rw [Matrix.GeneralLinearGroup.det_scalar, Fintype.card_fin] at h
   rw [map_pow, pow_apply, ← map_pow, h, one_apply]
+
+/-- **A self-twist `η` of an irreducible admissible module for `GL_n` satisfies `η ^ n = 1`.** -/
+theorem IsIrreducible.pow_eq_one_of_mem_heckeSelfTwists (hA : A.IsIrreducible)
+    (hadm : A.IsAdmissible) {η : HeckeCharacter K}
+    (hη : η ∈ A.heckeSelfTwists (determinantGroupLike K n)) : η ^ n = 1 :=
+  have := hA.nontrivial
+  pow_eq_one_of_mem_heckeSelfTwists_of_forall_mem_center
+    (fun _ ↦ hA.exists_forall_apply_eq_smul_of_mem_center hadm) hη
 
 end GeneralLinear
 
@@ -216,50 +264,50 @@ variable {K : Type*} [Field K] [NumberField K] {L : Type*} [Monoid L]
 
 /-- **Quadratic self-twists.** A self-twist of an irreducible admissible module for `GL₂` satisfies
 `η ^ 2 = 1`. -/
-theorem sq_eq_one_of_mem_heckeSelfTwists (hA : A.IsIrreducible) (hadm : A.IsAdmissible)
-    (hη : η ∈ heckeSelfTwists (determinantGroupLike K 2) A) : η ^ 2 = 1 :=
-  pow_eq_one_of_mem_heckeSelfTwists hA hadm hη
+theorem IsIrreducible.sq_eq_one_of_mem_heckeSelfTwists (hA : A.IsIrreducible)
+    (hadm : A.IsAdmissible) (hη : η ∈ A.heckeSelfTwists (determinantGroupLike K 2)) : η ^ 2 = 1 :=
+  hA.pow_eq_one_of_mem_heckeSelfTwists hadm hη
 
 /-- **The non-CM condition** for a module `π` of the kind of an automorphic representation of
 `GL₂(𝔸_K)`: the group of Hecke characters `η` with `π ⊗ (η ∘ det) ≅ π` is trivial. -/
 def IsNonCM (A : M.CommutingAction (FiniteAdelicPoints (𝓞 K) K (coordinateHopfAlgebra K 2))) :
     Prop :=
-  heckeSelfTwists (determinantGroupLike K 2) A = ⊥
+  A.heckeSelfTwists (determinantGroupLike K 2) = ⊥
 
-theorem isNonCM_def : IsNonCM A ↔ heckeSelfTwists (determinantGroupLike K 2) A = ⊥ :=
+theorem isNonCM_def : A.IsNonCM ↔ A.heckeSelfTwists (determinantGroupLike K 2) = ⊥ :=
   Iff.rfl
 
 /-- **The self-twist criterion**: `π` is non-CM exactly when `π ⊗ (η ∘ det) ≅ π` only for the
 trivial Hecke character `η`. -/
-theorem isNonCM_iff : IsNonCM A ↔
-    ∀ η : HeckeCharacter K, (heckeTwist (determinantGroupLike K 2) A η).IsEquivalent A → η = 1 :=
+theorem isNonCM_iff : A.IsNonCM ↔
+    ∀ η : HeckeCharacter K, (A.heckeTwist (determinantGroupLike K 2) η).IsEquivalent A → η = 1 :=
   isNonCM_def.trans <| (Subgroup.eq_bot_iff_forall _).trans <|
     forall_congr' fun _ ↦ imp_congr_left mem_heckeSelfTwists
 
 /-- A module with a nontrivial self-twist is not non-CM. -/
 theorem not_isNonCM_of_isEquivalent (hη : η ≠ 1)
-    (h : (heckeTwist (determinantGroupLike K 2) A η).IsEquivalent A) : ¬ IsNonCM A :=
+    (h : (A.heckeTwist (determinantGroupLike K 2) η).IsEquivalent A) : ¬ A.IsNonCM :=
   fun hA ↦ hη (isNonCM_iff.1 hA η h)
 
 /-- **The non-CM condition only depends on the equivalence class.** -/
-theorem isNonCM_iff_of_isEquivalent (h : A.IsEquivalent B) : IsNonCM A ↔ IsNonCM B := by
-  rw [isNonCM_def, isNonCM_def, heckeSelfTwists_eq_of_isEquivalent h]
+theorem IsEquivalent.isNonCM_iff (h : A.IsEquivalent B) : A.IsNonCM ↔ B.IsNonCM := by
+  rw [isNonCM_def, isNonCM_def, h.heckeSelfTwists_eq]
 
 /-- **The non-CM condition is invariant under twisting** by a Hecke character. -/
 @[simp]
 theorem isNonCM_heckeTwist_iff :
-    IsNonCM (heckeTwist (determinantGroupLike K 2) A η) ↔ IsNonCM A := by
+    (A.heckeTwist (determinantGroupLike K 2) η).IsNonCM ↔ A.IsNonCM := by
   rw [isNonCM_def, isNonCM_def, heckeSelfTwists_heckeTwist]
 
 /-- **For an irreducible admissible module it suffices to test quadratic characters**: `π` is non-CM
 exactly when `π ⊗ (η ∘ det)` is not equivalent to `π` for any quadratic Hecke character `η`. -/
-theorem isNonCM_iff_forall_sq_eq_one (hA : A.IsIrreducible) (hadm : A.IsAdmissible) :
-    IsNonCM A ↔ ∀ η : HeckeCharacter K, η ^ 2 = 1 → η ≠ 1 →
-      ¬ (heckeTwist (determinantGroupLike K 2) A η).IsEquivalent A := by
-  rw [isNonCM_iff]
+theorem IsIrreducible.isNonCM_iff_forall_sq_eq_one (hA : A.IsIrreducible)
+    (hadm : A.IsAdmissible) : A.IsNonCM ↔ ∀ η : HeckeCharacter K, η ^ 2 = 1 → η ≠ 1 →
+      ¬ (A.heckeTwist (determinantGroupLike K 2) η).IsEquivalent A := by
+  rw [CommutingAction.isNonCM_iff]
   exact ⟨fun h η _ hη hE ↦ hη (h η hE), fun h η hE ↦ by_contra fun hη ↦
-    h η (sq_eq_one_of_mem_heckeSelfTwists hA hadm (mem_heckeSelfTwists.2 hE)) hη hE⟩
+    h η (hA.sq_eq_one_of_mem_heckeSelfTwists hadm (mem_heckeSelfTwists.2 hE)) hη hE⟩
 
 end NonCM
 
-end TauCeti.AdelicPoints
+end TauCeti.GKModule.CommutingAction

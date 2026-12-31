@@ -30,6 +30,8 @@ acts trivially on `𝔤`, as for a torus, then `M` is a line.
 
 * `TauCeti.GKModule.CommutingAction.IsIrreducible.exists_forall_apply_eq_smul`: **Schur's lemma**
   for the joint action.
+* `exists_forall_ρ_apply_eq_smul_of_mem_center`, in the namespace
+  `TauCeti.GKModule.CommutingAction.IsIrreducible`: the centre of `G` acts by scalars.
 * `TauCeti.GKModule.CommutingAction.IsIrreducible.exists_hasInfinitesimalCharacter`: an irreducible
   admissible module for the joint action has an infinitesimal character.
 * `TauCeti.GKModule.CommutingAction.IsIrreducible.finrank_eq_one` and
@@ -90,6 +92,13 @@ theorem IsIrreducible.exists_forall_ρ_apply_eq_smul (hA : A.IsIrreducible) (had
     (C : CommutingAction M H) {h : H} (hC : ∀ g, Commute (C.ρ h) (A.ρ g)) :
     ∃ c : k, ∀ v, C.ρ h v = c • v := by
   simpa using hA.exists_forall_apply_eq_smul hadm hG (C.toHom h) (isIntertwiningMap_toHom C hC)
+
+/-- **The centre of `G` acts by scalars** on an irreducible admissible module. -/
+theorem IsIrreducible.exists_forall_ρ_apply_eq_smul_of_mem_center (hA : A.IsIrreducible)
+    (hadm : A.IsAdmissible) (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G)) {z : G}
+    (hz : z ∈ Subgroup.center G) : ∃ c : k, ∀ v, A.ρ z v = c • v :=
+  hA.exists_forall_ρ_apply_eq_smul hadm hG A fun g ↦
+    ((commute_iff_eq z g).2 (Subgroup.mem_center_iff.1 hz g).symm).map A.ρ
 
 /-- **An irreducible admissible module for the joint action has an infinitesimal character** when
 the centre of `U(𝔤)` commutes with `K`, as it does when `Ad(K)` fixes that centre

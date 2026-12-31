@@ -334,9 +334,7 @@ theorem isIrreducibleAdmissibleSubquotientOf_iff_existsUnique_smoothCharacter
     B.IsIrreducibleAdmissibleSubquotientOf A ↔
       ∃! χ : smoothCharacters I G D,
         (characterUnit χ : adelicSmoothFunctions I G D) ∈ r.range ∧
-          ∃ q : ((GKModule.trivial _ ℂ).twist (pairCharacter j χ)).Hom N,
-            (ofCharacter (pairCharacter j χ) (finitePart χ)).ρ.IsIntertwiningMap B.ρ
-              q.toLieModuleHom.toLinearMap ∧ Function.Bijective q := by
+          (ofCharacter (pairCharacter j χ) (finitePart χ)).IsEquivalent B := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   -- `K` acts through the commutative group `G`.
   have hcomm (a b : K) : Commute (M.ρ a) (M.ρ b) := LinearMap.ext fun v ↦ hr <| by
@@ -346,26 +344,27 @@ theorem isIrreducibleAdmissibleSubquotientOf_iff_existsUnique_smoothCharacter
   · intro h
     have h1 := h.isIrreducible.finrank_eq_one_of_isSubquotientOf h.isSubquotientOf hcomm h𝔤 hfin
     obtain ⟨ψ, η, htop⟩ := B.exists_jointEigenspace_eq_top h1
-    obtain ⟨q, hq, hb⟩ := (exists_bijective_ofCharacter_iff h1).2 htop
+    have he := (isEquivalent_ofCharacter_iff h1).2 htop
     have hne := (isSubquotientOf_ofCharacter_iff hcomm h𝔤 hfin).1
-      ((isSubquotientOf_iff_of_bijective q hq hb).2 h.isSubquotientOf)
+      (he.isSubquotientOf_iff.2 h.isSubquotientOf)
     obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).1 hne
     rw [jointEigenspace_eq_comap_eigenfunctions hr hK hD, Submodule.mem_comap,
       LieModuleHom.coe_toLinearMap] at hv
     obtain ⟨χ, rfl, rfl, hχ⟩ := exists_smoothCharacter_of_mem_eigenfunctions hj hv
       ((map_ne_zero_iff r hr).2 hv0)
-    refine ⟨χ, ⟨?_, q, hq, hb⟩, fun φ ⟨_, q', hq', hb'⟩ ↦ ?_⟩
+    refine ⟨χ, ⟨?_, he⟩, fun φ ⟨_, he'⟩ ↦ ?_⟩
     · have hc : (r v).val 1 ≠ 0 := fun h0 ↦
         (map_ne_zero_iff r hr).2 hv0 (hχ.trans (by rw [h0, zero_smul]))
       rw [← inv_smul_smul₀ hc (characterUnit χ : adelicSmoothFunctions I G D), ← hχ, ← map_smul]
       exact (LieModuleHom.mem_range _ _).2 ⟨_, rfl⟩
     · have := h.isIrreducible.nontrivial
       obtain ⟨w, hw⟩ := exists_ne (0 : W)
-      have htop' := (exists_bijective_ofCharacter_iff h1).1 ⟨q', hq', hb'⟩
+      have htop' := (isEquivalent_ofCharacter_iff h1).1 he'
       obtain ⟨h₁, h₂⟩ := GKModule.eq_and_eq_of_mem_jointEigenspace hw
         (htop' ▸ Submodule.mem_top) (htop ▸ Submodule.mem_top)
       exact pairCharacter_prod_finitePart_injective hj (Prod.ext h₁ h₂)
-  · rintro ⟨χ, ⟨hχ, q, hq, hb⟩, -⟩
+  · rintro ⟨χ, ⟨hχ, he⟩, -⟩
+    obtain ⟨q, hq, hb⟩ := isEquivalent_iff.1 he
     exact (isIrreducibleAdmissibleSubquotientOf_iff_of_bijective q hq hb).1
       (isIrreducibleAdmissibleSubquotientOf_ofCharacter hr hK hD χ hχ)
 

@@ -15,8 +15,9 @@ public import TauCeti.RepresentationTheory.GKModule.CommutingAction.SelfTwist
   twists of a line are equivalent only if the characters agree.
 * Let `G` act by right translation on the functions on `G`. Then every character of `G` is a
   self-twist, by multiplication. So a character of order three, for example a faithful character of
-  the cyclic group of order three, is a self-twist that is not quadratic. That self-twists are
-  quadratic is special to `GL₂`.
+  the cyclic group of order three, is a self-twist that is not quadratic. That self-twists along
+  the determinant are quadratic is a theorem about irreducible admissible modules for `GL₂`; the
+  module of functions on `G` is not irreducible.
 -/
 
 public section
@@ -67,20 +68,26 @@ theorem mem_selfTwists_functions (ω : G →* kˣ) : (1, ω) ∈ (functions Ad G
     (m.trans e.symm)
   have hq (f) (x : G) : e (q f) x = ω x * e (ofTwist f) x := by
     simp [q, m, LinearEquiv.smulOfUnit, Units.smul_def]
-  refine mem_selfTwists.2 <| isEquivalent_iff.2
-    ⟨⟨{ q.toLinearMap with map_lie' := fun {x f} ↦ ?_ }, fun a f ↦ ?_⟩, ⟨fun g f ↦ ?_⟩,
-      q.bijective⟩
-  · have hf : ⁅x, f⁆ = 0 := ofTwist_injective <| by
+  have h𝔤 (x f) : q ⁅x, f⁆ = ⁅x, q f⁆ := by
+    have hf : ⁅x, f⁆ = 0 := ofTwist_injective <| by
       simp [trivial_lie_zero 𝔤 (TrivialLieModule k 𝔤 (G → k))]
-    exact (congrArg q hf).trans <| (map_zero q).trans
-      (trivial_lie_zero 𝔤 (TrivialLieModule k 𝔤 (G → k)) x (q f)).symm
-  · rw [GKModule.trivial_ρ_apply]
-    exact congrArg q (ofTwist_injective (by simp))
-  · refine e.injective (funext fun x ↦ ?_)
-    refine (hq _ x).trans ?_
-    refine Eq.trans ?_ (equiv_functions_apply g (q f) x).symm
-    rw [hq, map_mul, Units.val_mul, CommutingAction.ofTwist_twist_ρ, map_smul, Pi.smul_apply,
-      equiv_functions_apply, smul_eq_mul, mul_assoc]
+    rw [hf, map_zero, trivial_lie_zero]
+  have hK (a f) : q (((GKModule.trivial Ad (G → k)).twist 1).ρ a f) =
+      (GKModule.trivial Ad (G → k)).ρ a (q f) := by
+    have hf : ((GKModule.trivial Ad (G → k)).twist 1).ρ a f = f := ofTwist_injective (by simp)
+    rw [hf, GKModule.trivial_ρ_apply]
+  have hG (g f) : q (((functions Ad G).twist 1 ω).ρ g f) = (functions Ad G).ρ g (q f) := by
+    refine e.injective (funext fun x ↦ ?_)
+    rw [hq, equiv_functions_apply, hq, map_mul, Units.val_mul, CommutingAction.ofTwist_twist_ρ,
+      map_smul, Pi.smul_apply, equiv_functions_apply, smul_eq_mul, mul_assoc]
+  let Q : ((GKModule.trivial Ad (G → k)).twist 1).Hom (GKModule.trivial Ad (G → k)) :=
+    ⟨{ q.toLinearMap with map_lie' := h𝔤 _ _ }, hK⟩
+  -- By definition of `Q`, its underlying map is `q`.
+  have hQ (f) : Q f = q f := rfl
+  refine mem_selfTwists.2 <| isEquivalent_iff.2 ⟨Q, ⟨fun g f ↦ ?_⟩, ?_⟩
+  · simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, hQ, hG]
+  · rw [funext hQ]
+    exact q.bijective
 
 /-- A self-twist need not be quadratic: a character of order three is a self-twist of the functions
 on `G`. -/
