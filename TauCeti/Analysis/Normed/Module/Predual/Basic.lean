@@ -27,7 +27,9 @@ field, `V` has a predual exactly when it is isometric to the dual of a Banach sp
 (`Submodule.exists_isPredual_iff`).
 
 Over a proper field, closed balls in a space with a predual are weak-* compact. This is stated for
-families of balls (`Submodule.IsPredual.nonempty_iInter_closedBall`) and for bounded nets
+the topology of pointwise convergence on the predual
+(`Submodule.IsPredual.isCompact_image_closedBall`), for families of balls
+(`Submodule.IsPredual.nonempty_iInter_closedBall`) and for bounded nets
 (`Submodule.IsPredual.exists_mapClusterPt`,
 `Submodule.IsPredual.tendsto_nhds_of_unique_mapClusterPt`). In particular bounded families converge
 weak-* along ultrafilters (`Submodule.IsPredual.exists_norm_le_and_forall_tendsto`).
@@ -114,6 +116,16 @@ theorem norm_sub_le_of_tendsto (hP : IsPredual P) {α : Type*} {l : Filter α} [
     mem_closure_of_tendsto ht <| hv.mono fun a ha => Set.mem_image_of_mem _ ((hb _).2 ha)
 
 variable [ProperSpace 𝕜]
+
+/-- **The Banach–Alaoglu theorem** for a normed space with a predual `P`: closed balls are compact
+for pointwise convergence on `P`. -/
+theorem isCompact_image_closedBall (hP : IsPredual P) (v : V) (r : ℝ) :
+    IsCompact ((fun w (φ : P) => (φ : StrongDual 𝕜 V) w) '' closedBall v r) := by
+  have h := ContinuousLinearMap.isCompact_image_coe_closedBall (hP.linearIsometryEquiv v) r
+  have he : (fun w (φ : P) => (φ : StrongDual 𝕜 V) w) = fun w => ⇑(hP.linearIsometryEquiv w) := by
+    ext
+    simp
+  rwa [← hP.linearIsometryEquiv.image_closedBall, Set.image_image, ← he] at h
 
 /-- Weak-* compactness of balls: in a normed space with a predual, a family of closed balls whose
 finite subfamilies have a common point has a common point. -/
