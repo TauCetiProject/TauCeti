@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Eigenspace.EquivariantBlock.Quotient
 public import TauCeti.RepresentationTheory.Langlands.BelongsToParameter.GeneralLinear
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Pseudocharacter
+import TauCeti.RingTheory.Finiteness.Action
 
 /-!
 # Parametrization of Hecke quotients of finite codimension
@@ -41,7 +42,8 @@ semisimple homomorphisms from `Γ` to `GL_d(K)`.
   general `N` and for `GL_d`.
 * `TauCeti.InvariantWordAlgebra.maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace` and
   `TauCeti.GeneralLinear.maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace_trace`: the
-  parameter gives the generalized eigenvalues of the Hecke operators.
+  parameter gives the generalized eigenvalues of the Hecke operators. This holds over every
+  commutative ring `K`.
 * `TauCeti.InvariantWordAlgebra.exists_crossedCocycle_of_finite_quotient` and
   `TauCeti.GeneralLinear.exists_isSemisimpleRepresentation_of_finite_quotient`: an `H`-module of
   finite dimension that receives a nonzero map from `V` has a parameter with the same Hecke
@@ -72,12 +74,40 @@ universe u v w b
 
 namespace TauCeti.InvariantWordAlgebra
 
-variable {Q : Type v} [Group Q] {Γ : Type w} [Group Γ] {q : Γ →* Q}
-  {K : Type u} [Field K] {N : CommAlgCat.{u} K ⥤ GrpCat.{b}} {φ : ∀ R, Q →* MulAut (N.obj R)}
+variable {Q : Type v} [Group Q] {Γ : Type w} [Group Γ] {q : Γ →* Q} {S H V M : Type*} [Ring H]
+  [AddCommGroup V] [Module H V]
+
+section CommRing
+
+variable {K : Type u} [CommRing K] {N : CommAlgCat.{u} K ⥤ GrpCat.{b}}
+  {φ : ∀ R, Q →* MulAut (N.obj R)}
   {hφ : ∀ ⦃R T : CommAlgCat.{u} K⦄ (a : R ⟶ T) (q : Q) (n : N.obj R),
     N.map a (φ R q n) = φ T q (N.map a n)}
-  {S H V M : Type*} [CommRing S] [Algebra K S] [Ring H] [Algebra K H] [Algebra S H]
-  [AddCommGroup V] [Module K V] [Module S V] [Module H V]
+  [Algebra K H] [Module K V] [IsScalarTower K H V]
+  {ρ : InvariantWordAlgebra N φ hφ q →ₐ[K] Module.End H V}
+
+/-- **The parameter gives the Hecke eigenvalues.** If the element `z` of `H` acts on `V` as the
+excursion operator of the invariant function `f` and the tuple `γ`, then the block of `V ⧸ I V` for
+the parameter `c` lies in the generalized eigenspace of `z` for the value of `f` at the tuple of the
+elements `c (γ i)`. -/
+theorem maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace {I : Ideal H}
+    (c : CrossedCocycle ((φ (.of K K)).comp q)) {n : ℕ} {γ : Fin n → Γ} {f : invariants N φ hφ n}
+    {z : H} (hz : ∀ v : V, z • v = ρ (ι N φ hφ q γ f) v) :
+    ((ρ.quotientSMulTop I).maxGenCharSubmodule (evalCocycle c)).restrictScalars K ≤
+      (Algebra.lsmul K K (V ⧸ I • (⊤ : Submodule H V)) z).maxGenEigenspace
+        (f.val (.of K K) (c.toSemidirectHom ∘ γ)) := by
+  rw [← evalCocycle_ι]
+  exact AlgHom.maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace hz _
+
+end CommRing
+
+section Field
+
+variable {K : Type u} [Field K] {N : CommAlgCat.{u} K ⥤ GrpCat.{b}}
+  {φ : ∀ R, Q →* MulAut (N.obj R)}
+  {hφ : ∀ ⦃R T : CommAlgCat.{u} K⦄ (a : R ⟶ T) (q : Q) (n : N.obj R),
+    N.map a (φ R q n) = φ T q (N.map a n)}
+  [CommRing S] [Algebra K S] [Algebra K H] [Algebra S H] [Module K V] [Module S V]
   [IsScalarTower K S V] [IsScalarTower K H V] [IsScalarTower S H V]
   {ρ : InvariantWordAlgebra N φ hφ q →ₐ[K] Module.End H V}
 
@@ -105,19 +135,6 @@ theorem exists_isInternal_quotientSMulTop [IsAlgClosed K] [Module.Finite S V] (J
   obtain rfl : (fun i ↦ evalCocycle (c i)) = χ := funext hc
   exact ⟨n, c, hinj, fun c' ↦ (Set.ext_iff.mp hrange (evalCocycle c')).symm, hint⟩
 
-/-- **The parameter gives the Hecke eigenvalues.** If the element `z` of `H` acts on `V` as the
-excursion operator of the invariant function `f` and the tuple `γ`, then the block of `V ⧸ I V` for
-the parameter `c` lies in the generalized eigenspace of `z` for the value of `f` at the tuple of the
-elements `c (γ i)`. -/
-theorem maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace {I : Ideal H}
-    (c : CrossedCocycle ((φ (.of K K)).comp q)) {n : ℕ} {γ : Fin n → Γ} {f : invariants N φ hφ n}
-    {z : H} (hz : ∀ v : V, z • v = ρ (ι N φ hφ q γ f) v) :
-    ((ρ.quotientSMulTop I).maxGenCharSubmodule (evalCocycle c)).restrictScalars K ≤
-      (Algebra.lsmul K K (V ⧸ I • (⊤ : Submodule H V)) z).maxGenEigenspace
-        (f.val (.of K K) (c.toSemidirectHom ∘ γ)) := by
-  rw [← evalCocycle_ι]
-  exact AlgHom.maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace hz _
-
 /-- **Finite quotients have a parameter.** Let `V` be finitely generated over the commutative ring
 `S`, and let `g : V →ₗ[H] M` be a nonzero map to an `H`-module of finite dimension. Let `J` be the
 annihilator of `M` in `S`, and suppose that each character of the invariant word algebra with a
@@ -137,6 +154,7 @@ theorem exists_crossedCocycle_of_finite_quotient [IsAlgClosed K] [Module.Finite 
         (evalCocycle c) →ₗ[H] M, h ≠ 0) ∧
       ∀ {a : InvariantWordAlgebra N φ hφ q} {z : H} {μ : K},
         (∀ v : V, z • v = ρ a v) → (∀ m : M, z • m = μ • m) → evalCocycle c a = μ := by
+  have : IsNoetherian K (S ⧸ annihilator S M) := isNoetherian_quotient_annihilator K S M
   obtain ⟨χ, ⟨h, hh⟩, hχ⟩ :=
     AlgHom.exists_maxGenCharSubmodule_quotientSMulTop_annihilator_linearMap_ne_zero (S := S)
       (fun a b ↦ (Commute.all a b).map ρ) hg
@@ -144,6 +162,8 @@ theorem exists_crossedCocycle_of_finite_quotient [IsAlgClosed K] [Module.Finite 
     have := Submodule.subsingleton_iff_eq_bot.mpr hbot
     exact Subsingleton.elim _ _
   exact ⟨c, ⟨h, hh⟩, hχ⟩
+
+end Field
 
 end TauCeti.InvariantWordAlgebra
 
@@ -153,9 +173,31 @@ open TauCeti.HopfAlgebra TauCeti.InvariantWordAlgebra
 open scoped MatrixGroups
 
 variable {Q : Type v} [Group Q] {Γ : Type w} [Group Γ] {q : Γ →* Q} {d : ℕ}
-  {K : Type u} [Field K] {S H V M : Type*} [CommRing S] [Algebra K S] [Ring H] [Algebra K H]
-  [Algebra S H] [AddCommGroup V] [Module K V] [Module S V] [Module H V]
-  [IsScalarTower K S V] [IsScalarTower K H V] [IsScalarTower S H V]
+  {S H V M : Type*} [Ring H] [AddCommGroup V] [Module H V]
+
+section CommRing
+
+variable {K : Type u} [CommRing K] [Algebra K H] [Module K V] [IsScalarTower K H V]
+  {ρ : InvariantWordAlgebra (pointsFunctor (R := K) (H := coordinateHopfAlgebra K d) :
+    CommAlgCat.{u} K ⥤ _) (fun _ ↦ (1 : Q →* _)) (map_one_apply _) q →ₐ[K] Module.End H V}
+
+/-- **Hecke eigenvalues are traces.** If the element `z` of `H` acts on `V` as the excursion
+operator of the trace at `γ`, then the block of `V ⧸ I V` for `σ` lies in the generalized eigenspace
+of `z` for the eigenvalue `tr (σ γ)`. -/
+theorem maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace_trace {I : Ideal H}
+    (σ : Γ →* GL (Fin d) K) {γ : Γ} {z : H}
+    (hz : ∀ v : V, z • v = ρ (ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant) v) :
+    ((ρ.quotientSMulTop I).maxGenCharSubmodule (evalInvariantWord K q σ)).restrictScalars K ≤
+      (Algebra.lsmul K K (V ⧸ I • (⊤ : Submodule H V)) z).maxGenEigenspace (σ γ).val.trace :=
+  evalInvariantWord_ι_traceInvariant (k := K) q σ γ ▸
+    AlgHom.maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace hz _
+
+end CommRing
+
+section Field
+
+variable {K : Type u} [Field K] [CommRing S] [Algebra K S] [Algebra K H] [Algebra S H]
+  [Module K V] [Module S V] [IsScalarTower K S V] [IsScalarTower K H V] [IsScalarTower S H V]
   {ρ : InvariantWordAlgebra (pointsFunctor (R := K) (H := coordinateHopfAlgebra K d) :
     CommAlgCat.{u} K ⥤ _) (fun _ ↦ (1 : Q →* _)) (map_one_apply _) q →ₐ[K] Module.End H V}
 
@@ -186,17 +228,6 @@ theorem exists_isInternal_quotientSMulTop [IsAlgClosed K] [CharZero K] [Module.F
   simp only [← evalInvariantWord_eq_iff_exists_conj_eq (O := K) (q := q) (hσ _) hτ]
   exact (Set.ext_iff.mp hrange (evalInvariantWord K q τ)).symm
 
-/-- **Hecke eigenvalues are traces.** If the element `z` of `H` acts on `V` as the excursion
-operator of the trace at `γ`, then the block of `V ⧸ I V` for `σ` lies in the generalized eigenspace
-of `z` for the eigenvalue `tr (σ γ)`. -/
-theorem maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace_trace {I : Ideal H}
-    (σ : Γ →* GL (Fin d) K) {γ : Γ} {z : H}
-    (hz : ∀ v : V, z • v = ρ (ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant) v) :
-    ((ρ.quotientSMulTop I).maxGenCharSubmodule (evalInvariantWord K q σ)).restrictScalars K ≤
-      (Algebra.lsmul K K (V ⧸ I • (⊤ : Submodule H V)) z).maxGenEigenspace (σ γ).val.trace :=
-  evalInvariantWord_ι_traceInvariant (k := K) q σ γ ▸
-    AlgHom.maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace hz _
-
 /-- **Finite quotients have a semisimple parameter.** Let `K` be algebraically closed of
 characteristic zero, let `V` be finitely generated over the commutative ring `S`, and let
 `g : V →ₗ[H] M` be a nonzero map to an `H`-module of finite dimension. Let `J` be the annihilator of
@@ -214,10 +245,13 @@ theorem exists_isSemisimpleRepresentation_of_finite_quotient [IsAlgClosed K] [Ch
         (evalInvariantWord K q σ) →ₗ[H] M, h ≠ 0) ∧
       ∀ {a} {z : H} {μ : K}, (∀ v : V, z • v = ρ a v) → (∀ m : M, z • m = μ • m) →
         evalInvariantWord K q σ a = μ := by
+  have : IsNoetherian K (S ⧸ annihilator S M) := isNoetherian_quotient_annihilator K S M
   obtain ⟨χ, hh, hχ⟩ :=
     AlgHom.exists_maxGenCharSubmodule_quotientSMulTop_annihilator_linearMap_ne_zero (S := S)
       (fun a b ↦ (Commute.all a b).map ρ) hg
   obtain ⟨σ, hσ, rfl, -⟩ := χ.exists_evalInvariantWord_eq_and_forall_exists_conj
   exact ⟨σ, hσ, hh, hχ⟩
+
+end Field
 
 end TauCeti.GeneralLinear

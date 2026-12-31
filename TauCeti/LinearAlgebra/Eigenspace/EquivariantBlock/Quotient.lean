@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.LinearAlgebra.Eigenspace.EquivariantBlock.Basic
 public import TauCeti.LinearAlgebra.End.QuotientSMulTop
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.RingTheory.Finiteness.Action
 
 /-!
@@ -36,6 +37,9 @@ algebra at one place, and `A` is the algebra of excursion operators.
 * `AlgHom.map_factor_maxGenCharSubmodule_quotientSMulTop`: let `R` be a domain, let `I ≤ I'`, and
   let `V ⧸ I' • ⊤` be torsion-free over `R`. If the blocks span `V ⧸ I • ⊤`, then the projection to
   `V ⧸ I' • ⊤` maps each block onto the block for the same character.
+* `AlgHom.maxGenCharSubmodule_ne_bot_iff_of_forall_sup_ker_eq_top`: let `R` be a domain, and let `V`
+  and `V'` be torsion-free over `R`. If the blocks span `V`, then an equivariant surjection `V → V'`
+  with superfluous kernel does not change which characters have a nonzero block.
 * `AlgHom.maxGenCharSubmodule_quotientSMulTop_pow_ne_bot_iff`: let `R` be a domain, and let
   `V ⧸ I ^ n • ⊤` and `V ⧸ I • ⊤` be torsion-free over `R`. If `n ≠ 0` and the blocks span
   `V ⧸ I ^ n • ⊤`, then the same characters have a nonzero block in both quotients.
@@ -50,8 +54,9 @@ algebra at one place, and `A` is the algebra of excursion operators.
 * `AlgHom.exists_fin_isInternal_maxGenCharSubmodule_quotientSMulTop`: in the main example, `V ⧸ J V`
   is the direct sum of finitely many nonzero blocks.
 * `AlgHom.exists_maxGenCharSubmodule_quotientSMulTop_annihilator_linearMap_ne_zero`: in the main
-  example, a quotient of `V` of finite dimension receives a nonzero map from a block of a quotient
-  `V ⧸ J V`, and the character gives the eigenvalues.
+  example, let `V` have a nonzero map to an `H`-module `M` whose annihilator `J` in `S` has finite
+  codimension. Then `M` receives a nonzero map from a block of `V ⧸ J V`, and the character gives
+  the eigenvalues.
 
 ## References
 
@@ -99,7 +104,7 @@ theorem apply_eq_zero_of_mem_of_maxGenCharSubmodule_quotientSMulTop_ne_bot {I : 
 ideal of `S` such that `V ⧸ J V` is torsion-free over `R`. Suppose that each `s` in `S` acts on `V`
 as the operator `ρ (e s)`, for a homomorphism `e : S →ₐ[R] A`. If the character `χ` of `A` has a
 nonzero block in `V ⧸ J V`, then the character `χ.comp e` of `S` is zero on `J`. -/
-theorem le_ker_comp_of_maxGenCharSubmodule_quotientSMulTop_ne_bot {S : Type*} [CommRing S]
+theorem le_ker_comp_of_maxGenCharSubmodule_quotientSMulTop_ne_bot {S : Type*} [CommSemiring S]
     [Algebra R S] [Algebra S H] [Module S V] [IsScalarTower S H V] {J : Ideal S}
     [IsTorsionFree R (V ⧸ J.map (algebraMap S H) • (⊤ : Submodule H V))] {χ : A →ₐ[R] R}
     (hχ : (ρ.quotientSMulTop (J.map (algebraMap S H))).maxGenCharSubmodule χ ≠ ⊥)
@@ -120,41 +125,30 @@ theorem map_factor_maxGenCharSubmodule_quotientSMulTop {I I' : Ideal H}
   map_maxGenCharSubmodule_of_surjective (Submodule.factor_surjective _)
     (factor_quotientSMulTop_apply h) hspan χ
 
-/-- **Nilpotent ideals do not change the characters.** Let `R` be a domain, and let `V` and `V'` be
-torsion-free over `R`. Let a power of the left ideal `I` of `H` kill `V`, and let the blocks for the
-characters of `A` span `V`. Let `φ : V →ₗ[H] V'` be a surjective map that commutes with the actions
-of `A`, with kernel in `I • ⊤`. Then a character has a nonzero block in `V` if and only if it has a
-nonzero block in `V'`. -/
-theorem maxGenCharSubmodule_ne_bot_iff_of_ker_le_smul_top {V' : Type*} [AddCommGroup V']
+/-- Let `R` be a domain, and let `V` and `V'` be torsion-free over `R`. Let the blocks for the
+characters of `A` span `V`, and let `φ : V →ₗ[H] V'` be a surjective map that commutes with the
+actions of `A`. Suppose that the kernel of `φ` is superfluous: a submodule of `V` that spans `V`
+together with the kernel is all of `V`. Then a character has a nonzero block in `V` if and only if
+it has a nonzero block in `V'`. -/
+theorem maxGenCharSubmodule_ne_bot_iff_of_forall_sup_ker_eq_top {V' : Type*} [AddCommGroup V']
     [Module R V'] [Module H V'] [IsScalarTower R H V'] [IsTorsionFree R V] [IsTorsionFree R V']
     {σ : A →ₐ[R] Module.End H V'} {φ : V →ₗ[H] V'} (hsurj : Function.Surjective φ)
     (hφ : ∀ a v, φ (ρ a v) = σ a (φ v)) (hspan : ⨆ χ : A →ₐ[R] R, ρ.maxGenCharSubmodule χ = ⊤)
-    {I : Ideal H} {n : ℕ} (hn : I ^ n • (⊤ : Submodule H V) = ⊥)
-    (hker : LinearMap.ker φ ≤ I • ⊤) (χ : A →ₐ[R] R) :
+    (hker : ∀ P : Submodule H V, P ⊔ LinearMap.ker φ = ⊤ → P = ⊤) (χ : A →ₐ[R] R) :
     ρ.maxGenCharSubmodule χ ≠ ⊥ ↔ σ.maxGenCharSubmodule χ ≠ ⊥ := by
   rw [← map_maxGenCharSubmodule_of_surjective hsurj hφ hspan χ, not_iff_not]
   refine ⟨fun h ↦ by rw [h, Submodule.map_bot], fun h ↦ ?_⟩
-  set B : (A →ₐ[R] R) → Submodule H V := fun χ ↦ ρ.maxGenCharSubmodule χ
-  have hB (ψ) : I • B ψ ≤ B ψ := Submodule.smul_le_right
-  -- The block lies in `I • ⊤`, which is the sum of the submodules `I • B ψ` of the blocks `B ψ`.
-  have hle : B χ ≤ I • B χ ⊔ ⨆ (ψ) (_ : ψ ≠ χ), I • B ψ := by
-    rw [← iSup_split_single (fun ψ ↦ I • B ψ) χ, ← Submodule.smul_iSup, hspan]
-    exact (LinearMap.le_ker_iff_map.mpr h).trans hker
-  -- The blocks are independent, so the block for `χ` is `I • B χ`.
-  have hdisj : Disjoint (B χ) (⨆ (ψ) (_ : ψ ≠ χ), I • B ψ) :=
-    (ρ.iSupIndep_maxGenCharSubmodule χ).mono_right (iSup₂_mono fun ψ _ ↦ hB ψ)
-  have hI : I • B χ = B χ :=
-    eq_of_le_of_inf_le_of_le_sup (hB χ) (hdisj.le_bot.trans bot_le) hle
-  have hpow (k : ℕ) : I ^ k • B χ = B χ := by
-    induction k with
-    | zero => rw [Submodule.pow_zero, Ideal.one_eq_top, Submodule.top_smul]
-    | succ k ih => rw [Submodule.pow_succ, Submodule.mul_smul, hI, ih]
-  exact le_bot_iff.mp <| (hpow n).ge.trans <| (smul_mono_right _ le_top).trans_eq hn
+  -- The block for `χ` lies in the kernel, so the other blocks span `V`. The blocks are independent.
+  have htop : ⨆ (ψ : A →ₐ[R] R) (_ : ψ ≠ χ), ρ.maxGenCharSubmodule ψ = ⊤ := by
+    refine hker _ (top_le_iff.mp ?_)
+    rw [← hspan, iSup_split_single _ χ, sup_comm]
+    exact sup_le_sup_left (LinearMap.le_ker_iff_map.mpr h) _
+  exact disjoint_top.mp (htop ▸ ρ.iSupIndep_maxGenCharSubmodule χ)
 
-/-- Let `R` be a domain, and let `V ⧸ I ^ n • ⊤` and `V ⧸ I • ⊤` be torsion-free over `R`. Let `n`
-be nonzero, and let the blocks for the characters of `A` span `V ⧸ I ^ n • ⊤`. Then a character has
-a nonzero block in `V ⧸ I ^ n • ⊤` if and only if it has one in `V ⧸ I • ⊤`. The blocks themselves
-can be different. -/
+/-- **Powers of an ideal have the same characters.** Let `R` be a domain, and let `V ⧸ I ^ n • ⊤`
+and `V ⧸ I • ⊤` be torsion-free over `R`. Let `n` be nonzero, and let the blocks for the characters
+of `A` span `V ⧸ I ^ n • ⊤`. Then a character has a nonzero block in `V ⧸ I ^ n • ⊤` if and only if
+it has one in `V ⧸ I • ⊤`. The blocks themselves can be different. -/
 theorem maxGenCharSubmodule_quotientSMulTop_pow_ne_bot_iff {I : Ideal H} {n : ℕ} (hn : n ≠ 0)
     [IsTorsionFree R (V ⧸ I ^ n • (⊤ : Submodule H V))]
     [IsTorsionFree R (V ⧸ I • (⊤ : Submodule H V))]
@@ -165,10 +159,11 @@ theorem maxGenCharSubmodule_quotientSMulTop_pow_ne_bot_iff {I : Ideal H} {n : �
   have hmap (J : Ideal H) : J • (⊤ : Submodule H (V ⧸ I ^ n • (⊤ : Submodule H V))) =
       (J • ⊤ : Submodule H V).map (Submodule.mkQ _) := by
     rw [Submodule.map_smul'', Submodule.map_top, Submodule.range_mkQ]
-  refine maxGenCharSubmodule_ne_bot_iff_of_ker_le_smul_top (Submodule.factor_surjective _)
-    (factor_quotientSMulTop_apply (Ideal.pow_le_self hn)) hspan (n := n) (I := I) ?_ ?_ χ
-  · rw [hmap, Submodule.mkQ_map_self]
-  · rw [hmap, Submodule.factor, Submodule.ker_mapQ, Submodule.comap_id]
+  refine maxGenCharSubmodule_ne_bot_iff_of_forall_sup_ker_eq_top (Submodule.factor_surjective _)
+    (factor_quotientSMulTop_apply (Ideal.pow_le_self hn)) hspan (fun P hP ↦ ?_) χ
+  rw [Submodule.factor, Submodule.ker_mapQ, Submodule.comap_id, ← hmap] at hP
+  simpa only [hmap, Submodule.mkQ_map_self, sup_bot_eq] using
+    Submodule.sup_pow_smul_top_eq_top hP n
 
 end Domain
 
@@ -208,21 +203,21 @@ theorem exists_fin_isInternal_maxGenCharSubmodule_quotientSMulTop
     isNoetherian_of_tower K inferInstance
   exists_fin_isInternal_maxGenCharSubmodule _ (iSup_maxGenCharSubmodule_quotientSMulTop_eq_top hρ J)
 
-/-- **Quotients of finite dimension have a character.** Let `V` be finitely generated over the
-commutative ring `S`, and let the operators `ρ a` commute with each other. Let `g : V →ₗ[H] M` be a
-nonzero map to an `H`-module of finite dimension over the algebraically closed field `K`, and let
-`J` be the annihilator of `M` in `S`. There is a character `χ` of `A` such that `M` receives a
-nonzero map from the block of `V ⧸ J V` for `χ`. If an element of `H` acts on `V` as `ρ a` and on
-`M` as a scalar, then the scalar is `χ a`. -/
+/-- **Finite quotients have a character.** Let `V` be finitely generated over the commutative ring
+`S`, and let the operators `ρ a` commute with each other. Let `g : V →ₗ[H] M` be a nonzero map to an
+`H`-module, let `J` be the annihilator of `M` in `S`, and let `S ⧸ J` have finite dimension over the
+algebraically closed field `K`. This holds if `M` has finite dimension, by
+`Module.isNoetherian_quotient_annihilator`. Then there is a character `χ` of `A` such that `M`
+receives a nonzero map from the block of `V ⧸ J V` for `χ`. If an element of `H` acts on `V` as
+`ρ a` and on `M` as a scalar, then the scalar is `χ a`. -/
 theorem exists_maxGenCharSubmodule_quotientSMulTop_annihilator_linearMap_ne_zero
     (hρ : ∀ a b, Commute (ρ a) (ρ b)) [AddCommGroup M] [Module K M] [Module S M] [Module H M]
-    [IsScalarTower K S M] [IsScalarTower K H M] [IsScalarTower S H M] [Module.Finite K M]
-    {g : V →ₗ[H] M} (hg : g ≠ 0) :
+    [IsScalarTower K S M] [IsScalarTower K H M] [IsScalarTower S H M]
+    [Module.Finite K (S ⧸ annihilator S M)] {g : V →ₗ[H] M} (hg : g ≠ 0) :
     ∃ χ : A →ₐ[K] K,
       (∃ h : (ρ.quotientSMulTop ((annihilator S M).map (algebraMap S H))).maxGenCharSubmodule χ
         →ₗ[H] M, h ≠ 0) ∧
       ∀ {a : A} {z : H} {μ : K}, (∀ v : V, z • v = ρ a v) → (∀ m : M, z • m = μ • m) → χ a = μ := by
-  have : IsNoetherian K (S ⧸ annihilator S M) := isNoetherian_quotient_annihilator K S M
   have hI : (annihilator S M).map (algebraMap S H) ≤ annihilator H M :=
     Ideal.map_le_iff_le_comap.mpr fun s hs ↦ mem_annihilator.mpr fun m ↦
       (algebraMap_smul H s m).trans (mem_annihilator.mp hs m)
