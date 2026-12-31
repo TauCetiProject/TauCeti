@@ -177,7 +177,8 @@ potential on the full shift over countably many sites with a nonempty finite spi
 the weighted sup-norm series
 `∑_{B ∋ i} (|B| - 1) ‖Φ_B‖∞` is summable at every site, with each sum at most a uniform
 real bound `b`. If `|β| b < 1`, the potential `βΦ` has exactly one Gibbs probability measure. This
-is the counting-measure case of `TauCeti.Potential.existsUnique_isGibbs_of_oscillation`. -/
+is a sup-norm corollary of `TauCeti.Potential.existsUnique_isGibbs_of_oscillation` for counting
+measure. The oscillation criterion is weaker since `δ(Φ_B) ≤ 2 ‖Φ_B‖∞`. -/
 theorem existsUnique_isGibbs_of_highTemperature [Nonempty S] {b β : ℝ}
     (hsum : ∀ i : I, Summable fun B : {B : Finset I // i ∈ B} ↦
       (((B : Finset I).card : ℝ) - 1) * Φ.supNorm B)
@@ -190,8 +191,8 @@ theorem existsUnique_isGibbs_of_highTemperature [Nonempty S] {b β : ℝ}
   classical
   have hΦ := isAbsSummable_of_weighted_summable hsum
   rw [← gibbsSpecificationWith_count Γ (hΦ.smul β)]
-  refine existsUnique_isGibbs_of_oscillation Γ (Φ.smul β).measurable_apply
-    (Φ.smul β).bddAbove_range_abs_apply (hΦ.smul β) ?_
+  refine existsUnique_isGibbs_of_oscillation Γ (hΦ.smul β).isAdmissible_count
+    (fun i ↦ (Φ.smul β).bddAbove_range_abs_apply {i}) ?_
   refine (iSup_le fun i ↦ ?_).trans_lt
     (ENNReal.ofReal_lt_ofNat.2 (by linarith : 2 * |β| * b < 2))
   have hc (B : {B : Finset I // i ∈ B}) : (0 : ℝ) ≤ ((B : Finset I).card : ℝ) - 1 :=

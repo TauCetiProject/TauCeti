@@ -28,8 +28,9 @@ unbounded.
 
 The criterion for the potential `βΦ` is `|β| sup_i ∑_{B ∋ i} (|B| - 1) δ(Φ_B) < 2`, which holds at
 high temperature, that is for small `|β|`, if the supremum is finite. For a standard Borel spin
-space, a finite nonzero a priori measure and an absolutely summable potential with bounded
-measurable energies, a Gibbs measure also exists and is therefore unique.
+space and a finite nonzero a priori measure, an admissible potential satisfying the criterion
+also has a Gibbs measure if each one-site energy is bounded. Indeed, the oscillations control
+the deviations from the energies at a fixed configuration, where admissibility gives summability.
 
 ## Main results
 
@@ -39,7 +40,7 @@ measurable energies, a Gibbs measure also exists and is therefore unique.
   one Gibbs measure.
 * `TauCeti.Potential.gibbsSet_subsingleton_smul`: the same for the potential `βΦ`.
 * `TauCeti.Potential.existsUnique_isGibbs_of_oscillation`: existence and uniqueness of the Gibbs
-  measure of an absolutely summable potential that satisfies the criterion.
+  measure under the criterion and the additional existence hypotheses above.
 
 ## References
 
@@ -104,18 +105,65 @@ theorem gibbsSet_subsingleton_smul {β : ℝ} (hΦ : (Φ.smul β).IsAdmissible �
 
 end SigmaFinite
 
+omit [DecidableEq I] [Countable I] [TopologicalSpace E] [MeasurableSpace E] in
+private theorem bddAbove_and_isAbsSummable_of_oscillation (η : I → E)
+    (hs : ∀ i, Summable fun B : {B : Finset I // i ∈ B} ↦ Φ B η)
+    (hself : ∀ i, BddAbove (range fun ω ↦ |Φ {i} ω|))
+    (hfin : ∀ i, ∑' B : {B : Finset I // i ∈ B},
+      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B ≠ ∞) :
+    (∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) ∧ Φ.IsAbsSummable := by
+  classical
+  let w (B : Finset I) := ((B.card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B
+  have bound (i : I) (B : {B : Finset I // i ∈ B}) (hne : B.val ≠ {i}) (ω : I → E) :
+      |Φ B ω| ≤ (w B).toReal + |Φ B η| := by
+    have hc : 2 ≤ B.val.card := by
+      by_contra! h
+      exact hne (Finset.eq_of_subset_of_card_le
+        (Finset.singleton_subset_iff.mpr B.property) (by simpa using Nat.le_of_lt_succ h)).symm
+    have hw : w B ≠ ∞ :=
+      ne_top_of_le_ne_top (hfin i) (le_tsum (fun C : {C : Finset I // i ∈ C} ↦ w C) B)
+    have hosc : Φ.oscENNReal B ≤ w B :=
+      le_mul_of_one_le_left' (Nat.one_le_cast.mpr (by omega))
+    calc
+      |Φ B ω| = |Φ B ω - Φ B η + Φ B η| := by rw [sub_add_cancel]
+      _ ≤ |Φ B ω - Φ B η| + |Φ B η| := abs_add_le _ _
+      _ ≤ _ := add_le_add_left ((ENNReal.ofReal_le_iff_le_toReal hw).mp
+        ((Φ.ofReal_abs_sub_le_oscENNReal B ω η).trans hosc)) _
+  constructor
+  · intro B
+    obtain rfl | ⟨i, hi⟩ := B.eq_empty_or_nonempty
+    · exact ⟨0, forall_mem_range.mpr fun ω ↦ by simp⟩
+    by_cases h : B = {i}
+    · exact h ▸ hself i
+    exact ⟨_, forall_mem_range.mpr (bound i ⟨B, hi⟩ h)⟩
+  rw [isAbsSummable_iff]
+  intro i
+  refine ((ENNReal.summable_toReal (hfin i)).add (hs i).abs).of_norm_bounded_eventually ?_
+  refine (Filter.eventually_cofinite_ne (⟨{i}, by simp⟩ : {B : Finset I // i ∈ B})).mono
+    fun B hB ↦ ?_
+  rw [Real.norm_of_nonneg (Φ.supNorm_nonneg B)]
+  exact Φ.supNorm_le (add_nonneg ENNReal.toReal_nonneg (abs_nonneg _))
+    (bound i B fun h ↦ hB (Subtype.ext h))
+
 /-- **Existence and uniqueness from the oscillations.** Over a standard Borel spin space with a
-finite nonzero a priori measure, an absolutely summable potential with bounded measurable energies
-and `sup_i ∑_{B ∋ i} (|B| - 1) δ(Φ_B) < 2` has exactly one Gibbs probability measure on the full
+finite nonzero a priori measure, an admissible potential with bounded one-site energies and
+`sup_i ∑_{B ∋ i} (|B| - 1) δ(Φ_B) < 2` has exactly one Gibbs probability measure on the full
 shift. -/
 theorem existsUnique_isGibbs_of_oscillation [StandardBorelSpace E] [IsFiniteMeasure ρ]
-    (hmeas : ∀ B, Measurable (Φ B)) (hbdd : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|))
-    (hΦ : Φ.IsAbsSummable)
+    (hΦ : Φ.IsAdmissible ρ) (hself : ∀ i, BddAbove (range fun ω ↦ |Φ {i} ω|))
     (hosc : ⨆ i, ∑' B : {B : Finset I // i ∈ B},
       (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B < 2) :
     ∃! μ : Measure (⊤ : Subshift Γ I E), IsProbabilityMeasure μ ∧
-      (gibbsSpecificationWith Γ (hΦ.isAdmissible (ρ := ρ) hmeas hbdd)).IsGibbs μ := by
-  obtain ⟨μ, hμ⟩ := gibbsSet_nonempty (Γ := Γ) Φ ρ hmeas hbdd hΦ
+      (gibbsSpecificationWith Γ hΦ).IsGibbs μ := by
+  obtain ⟨e⟩ := Measure.nonempty_of_neZero ρ
+  let η : I → E := fun _ ↦ e
+  have hs (i : I) : Summable fun B : {B : Finset I // i ∈ B} ↦ Φ B η := by
+    exact (hΦ.summable {i} η).comp_injective
+      (i := fun B : {B : Finset I // i ∈ B} ↦ ⟨B.val, by simp⟩)
+      (fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
+  obtain ⟨hbdd, hsum⟩ := bddAbove_and_isAbsSummable_of_oscillation η hs hself fun i ↦
+    ((le_iSup _ i).trans_lt (hosc.trans ENNReal.ofNat_lt_top)).ne
+  obtain ⟨μ, hμ⟩ := gibbsSet_nonempty (Γ := Γ) Φ ρ hΦ.measurable hbdd hsum
   refine ⟨μ, ⟨inferInstance, Specification.mem_gibbsSet_iff.1 hμ⟩, fun ν ⟨_, hν⟩ ↦ ?_⟩
   exact congrArg ProbabilityMeasure.toMeasure (gibbsSet_subsingleton_of_oscillation Γ _ hosc
     (Specification.mem_gibbsSet_iff (μ := ⟨ν, inferInstance⟩).2 hν) hμ)
