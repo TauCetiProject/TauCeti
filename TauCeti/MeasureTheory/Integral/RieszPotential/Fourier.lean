@@ -40,15 +40,17 @@ the Gaussian pairings `∫ exp(-π t ‖x‖²) φ x dx`. Since the Fourier tran
 the Gaussian `exp(-π ‖ξ‖² / t)` has Fourier transform `t ^ (n/2) exp(-π t ‖x‖²)`, each pairing is
 `t ^ (-n/2) ∫ exp(-π ‖ξ‖² / t) 𝓕 φ ξ dξ`. Exchanging the integrals again and using Euler's integral
 in the inverted variable `t ↦ 1 / t` gives `π ^ (-α/2) Γ(α/2) ‖ξ‖ ^ (-α)`. The absolute
-convergence that justifies both exchanges is the integrability of Schwartz functions against the
+convergence that justifies both exchanges is, for a Schwartz function, its integrability against the
 weights `‖x‖ ^ (α - n)` and `‖ξ‖ ^ (-α)`, both of order greater than `-n`.
 
 ## Main declarations
 
 * `TauCeti.rieszPotentialConst`: Landkof's constant `A(n, α)`, positive for `0 < α < n`
   (`TauCeti.rieszPotentialConst_pos`).
-* `TauCeti.integral_rpow_smul_eq_integral_fourier`: the Fourier transform of the Riesz kernel,
-  paired with a Schwartz function with values in a complex normed space.
+* `MeasureTheory.Integrable.integral_rpow_smul_eq_integral_fourier`: the Fourier transform of the
+  Riesz kernel, paired with an integrable function with values in a complex normed space for which
+  both sides converge absolutely.
+* `TauCeti.integral_rpow_smul_eq_integral_fourier`: the same for every Schwartz function.
 * `TauCeti.integral_rpow_mul_eq_integral_fourier`: the same for complex-valued Schwartz functions.
 
 ## References
@@ -92,11 +94,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 
 /-- **Pairing a power average.** Let `K x t ≥ 0` be a jointly measurable kernel such that, for
-`x ≠ 0`, `K x` is integrable on `(0, ∞)` with average `∫₀^∞ K x t dt = c ‖x‖ ^ p`, where
-`p > -n`. Then pairing `c ‖x‖ ^ p` with a Schwartz function `f` is the average over `t` of its
+`x ≠ 0`, `K x` is integrable on `(0, ∞)` with average `∫₀^∞ K x t dt = c ‖x‖ ^ p`. If
+`‖x‖ ^ p • f x` is integrable, then pairing `c ‖x‖ ^ p` with `f` is the average over `t` of its
 pairings with `K · t`. -/
-private theorem smul_integral_rpow_smul_eq_setIntegral_Ioi [Nontrivial E] (f : 𝓢(E, F))
-    {p c : ℝ} (hp : -(finrank ℝ E : ℝ) < p) {K : E → ℝ → ℝ}
+private theorem smul_integral_rpow_smul_eq_setIntegral_Ioi [Nontrivial E] {f : E → F}
+    {p c : ℝ} (hf : Integrable fun x ↦ ‖x‖ ^ p • f x) {K : E → ℝ → ℝ}
     (hK : Measurable (Function.uncurry K)) (hK₀ : ∀ x, ∀ t ∈ Ioi (0 : ℝ), 0 ≤ K x t)
     (hKint : ∀ x ≠ 0, IntegrableOn (K x) (Ioi 0))
     (hKk : ∀ x ≠ 0, ∫ t in Ioi (0 : ℝ), K x t = c * ‖x‖ ^ p) :
@@ -105,8 +107,7 @@ private theorem smul_integral_rpow_smul_eq_setIntegral_Ioi [Nontrivial E] (f : �
   simp_rw [smul_smul]
   refine integral_smul_eq_setIntegral_Ioi_integral_smul hK hK₀
     ((Measure.ae_ne volume 0).mono hKint) ((Measure.ae_ne volume 0).mono hKk) ?_
-  simpa only [Pi.smul_def, smul_smul] using
-    (f.integrable_norm_rpow_smul_of_neg_finrank_lt volume hp).smul c
+  simpa only [Pi.smul_def, smul_smul] using hf.smul c
 
 /-! ### The Fourier transform of the Riesz kernel -/
 
@@ -123,14 +124,18 @@ private theorem inv_mul_eq_inv_rieszPotentialConst {n : ℕ} {α : ℝ} (hα : 0
   rw [← Real.rpow_add Real.pi_pos]
   ring_nf
 
-/-- **The Fourier transform of the Riesz kernel** (Landkof, (1.1.1)–(1.1.2), p. 44). For
-`0 < α < n` and a Schwartz function `φ` with values in a complex normed space,
-`∫ ‖x‖ ^ (α - n) • φ x = A(n, α)⁻¹ • ∫ ‖ξ‖ ^ (-α) • 𝓕 φ ξ`, where `n = finrank ℝ E` and
-`A(n, α)` is `TauCeti.rieszPotentialConst`. Both integrals converge absolutely
-(`SchwartzMap.integrable_norm_rpow_smul_of_neg_finrank_lt`). In the language of tempered
-distributions, `A(n, α) ‖x‖ ^ (α - n)` has Fourier transform `‖ξ‖ ^ (-α)`. -/
-theorem integral_rpow_smul_eq_integral_fourier {α : ℝ} (hα : 0 < α)
-    (hαn : α < finrank ℝ E) (φ : 𝓢(E, F)) :
+/-- **The Fourier transform of the Riesz kernel** (Landkof, (1.1.1)–(1.1.2), p. 44), paired with
+an integrable function. For `0 < α < n` and an integrable `φ` with values in a complex normed space,
+
+`∫ ‖x‖ ^ (α - n) • φ x = A(n, α)⁻¹ • ∫ ‖ξ‖ ^ (-α) • 𝓕 φ ξ`,
+
+provided both integrals converge absolutely, where `n = finrank ℝ E` and `A(n, α)` is
+`TauCeti.rieszPotentialConst`. The transform `𝓕 φ` need not be integrable. For Schwartz functions,
+see `TauCeti.integral_rpow_smul_eq_integral_fourier`. -/
+theorem _root_.MeasureTheory.Integrable.integral_rpow_smul_eq_integral_fourier {α : ℝ}
+    (hα : 0 < α) (hαn : α < finrank ℝ E) {φ : E → F} (hφ : Integrable φ)
+    (hk : Integrable fun x ↦ ‖x‖ ^ (α - finrank ℝ E) • φ x)
+    (hk' : Integrable fun ξ ↦ ‖ξ‖ ^ (-α) • 𝓕 φ ξ) :
     ∫ x, ‖x‖ ^ (α - finrank ℝ E) • φ x =
       (rieszPotentialConst (finrank ℝ E) α)⁻¹ • ∫ ξ, ‖ξ‖ ^ (-α) • 𝓕 φ ξ := by
   set n : ℝ := (finrank ℝ E : ℝ) with hn
@@ -145,14 +150,14 @@ theorem integral_rpow_smul_eq_integral_fourier {α : ℝ} (hα : 0 < α)
   -- First exchange: write `‖x‖ ^ (α - n)` as an average of the Gaussians `exp(-π t ‖x‖²)`.
   have h₁ : c₁ • ∫ x, ‖x‖ ^ (α - n) • φ x = ∫ t in Ioi (0 : ℝ),
       ∫ x, (t ^ ((n - α) / 2 - 1) * Real.exp (-(π * ‖x‖ ^ 2 * t))) • φ x :=
-    smul_integral_rpow_smul_eq_setIntegral_Ioi φ (by linarith) (by fun_prop)
+    smul_integral_rpow_smul_eq_setIntegral_Ioi hk (by fun_prop)
       (fun _ t ht ↦ mul_nonneg (Real.rpow_nonneg (le_of_lt ht) _) (Real.exp_pos _).le)
       (fun _ _ ↦ integrableOn_rpow_mul_exp_neg_mul_Ioi (by positivity) (by positivity))
       (fun x _ ↦ by rw [hc₁, integral_rpow_mul_exp_neg_pi_mul_Ioi hs (norm_nonneg x), neg_sub])
   -- Second exchange: average the Fourier-side Gaussians `exp(-π ‖ξ‖² / t)`.
   have h₂ : c₂ • ∫ ξ, ‖ξ‖ ^ (-α) • 𝓕 φ ξ = ∫ t in Ioi (0 : ℝ),
       ∫ ξ, (t ^ (-(α / 2 + 1)) * Real.exp (-(π * ‖ξ‖ ^ 2 / t))) • 𝓕 φ ξ :=
-    smul_integral_rpow_smul_eq_setIntegral_Ioi (𝓕 φ) (by linarith) (by fun_prop)
+    smul_integral_rpow_smul_eq_setIntegral_Ioi hk' (by fun_prop)
       (fun _ t ht ↦ mul_nonneg (Real.rpow_nonneg (le_of_lt ht) _) (Real.exp_pos _).le)
       (fun _ _ ↦ integrableOn_rpow_mul_exp_neg_div_Ioi (by positivity) (by positivity))
       (fun ξ _ ↦ by rw [hc₂, integral_rpow_mul_exp_neg_pi_div_Ioi hα (norm_nonneg ξ)])
@@ -163,11 +168,26 @@ theorem integral_rpow_smul_eq_integral_fourier {α : ℝ} (hα : 0 < α)
         ∫ ξ, (t ^ (-(α / 2 + 1)) * Real.exp (-(π * ‖ξ‖ ^ 2 / t))) • 𝓕 φ ξ := by
     refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
     simp_rw [mul_smul]
-    rw [integral_smul, integral_smul, φ.integral_exp_smul_eq_integral_exp_smul_fourier ht,
+    rw [integral_smul, integral_smul, hφ.integral_exp_smul_eq_integral_exp_smul_fourier ht,
       smul_smul, ← Real.rpow_add ht, ← hn]
     congr 2
     ring
   rw [← hA, mul_smul, h₂, ← h₃, ← h₁, smul_smul, inv_mul_cancel₀ hc₁₀, one_smul]
+
+/-- **The Fourier transform of the Riesz kernel** (Landkof, (1.1.1)–(1.1.2), p. 44). For
+`0 < α < n` and a Schwartz function `φ` with values in a complex normed space,
+`∫ ‖x‖ ^ (α - n) • φ x = A(n, α)⁻¹ • ∫ ‖ξ‖ ^ (-α) • 𝓕 φ ξ`, where `n = finrank ℝ E` and
+`A(n, α)` is `TauCeti.rieszPotentialConst`. Both integrals converge absolutely
+(`SchwartzMap.integrable_norm_rpow_smul_of_neg_finrank_lt`). In the language of tempered
+distributions, `A(n, α) ‖x‖ ^ (α - n)` has Fourier transform `‖ξ‖ ^ (-α)`. -/
+theorem integral_rpow_smul_eq_integral_fourier {α : ℝ} (hα : 0 < α)
+    (hαn : α < finrank ℝ E) (φ : 𝓢(E, F)) :
+    ∫ x, ‖x‖ ^ (α - finrank ℝ E) • φ x =
+      (rieszPotentialConst (finrank ℝ E) α)⁻¹ • ∫ ξ, ‖ξ‖ ^ (-α) • 𝓕 φ ξ := by
+  have h := (𝓕 φ).integrable_norm_rpow_smul_of_neg_finrank_lt volume (t := -α) (by linarith)
+  simp only [SchwartzMap.fourier_coe] at h ⊢
+  exact φ.integrable.integral_rpow_smul_eq_integral_fourier hα hαn
+    (φ.integrable_norm_rpow_smul_of_neg_finrank_lt volume (by linarith)) h
 
 /-- **The Fourier transform of the Riesz kernel** for complex-valued Schwartz functions
 (Landkof, (1.1.1)–(1.1.2), p. 44): for `0 < α < n`,
