@@ -17,6 +17,7 @@ import TauCeti.Analysis.CStarAlgebra.Action.KMS.Dense
 import TauCeti.Analysis.CStarAlgebra.Action.KMS.Separating
 import TauCeti.Analysis.CStarAlgebra.Action.KMS.TomitaCommutation
 import TauCeti.Analysis.CStarAlgebra.GNS.Extreme
+import TauCeti.Analysis.CStarAlgebra.State.Pure
 import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
