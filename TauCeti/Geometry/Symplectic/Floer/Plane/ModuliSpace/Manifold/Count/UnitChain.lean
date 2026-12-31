@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Plane.End.Structure
 public import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Manifold.Count.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Differential
-import TauCeti.Geometry.Symplectic.Floer.Plane.End.Structure
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -224,13 +224,10 @@ end Chain
 
 section Differential
 
--- The properties of `J_e` follow from those of `J`
--- (`IsNondegenerate.contDiffOn_and_tames_and_periodic_endStructure_of_apply_eq`),
--- but the Floer differential takes them as arguments.
+-- The properties of `J_e` which the Floer differential takes as arguments follow from those of `J`,
+-- by `IsNondegenerate.contDiffOn_and_tames_and_periodic_endStructure_of_apply_eq`. The statements
+-- below use the proofs given by this lemma; by proof irrelevance they apply to any other proofs.
 variable
-  (hJₑ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α Jₑ)
-    (univ ×ˢ (extChartAt I α).target))
-  (hJₑper : Periodic Jₑ 1) (hJₑt : ∀ t x, (hσ.isNondegenerate.symplecticFormAt x).Tames (Jₑ t x))
   (hplane : ∀ q : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t),
     (rigidFloerPlaneSpace hσ hc hHs .negative K J q.2).Finite)
 
@@ -283,8 +280,11 @@ theorem floerDifferential_planeUnitChain_apply_val
     {p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)}
     (htraj : ∀ p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t),
       (rigidFloerTrajectorySpace hσ hc hHs Jₑ p₀.2 p₁.2 0).Finite) :
-    (floerDifferential hσ ha hc hHs hH hJₑ hJₑper hJₑt hnd
-      (planeUnitChain hσ ha hc hK hKH hH hHs hJ hJt hJe hnd)).val p₀ =
+    (floerDifferential hσ ha hc hHs hH
+      (hσ.isNondegenerate.contDiffOn_and_tames_and_periodic_endStructure_of_apply_eq hJ hJt hJe).1
+      (hσ.isNondegenerate.contDiffOn_and_tames_and_periodic_endStructure_of_apply_eq hJ hJt hJe).2.2
+      (hσ.isNondegenerate.contDiffOn_and_tames_and_periodic_endStructure_of_apply_eq hJ hJt hJe).2.1
+      hnd (planeUnitChain hσ ha hc hK hKH hH hHs hJ hJt hJe hnd)).val p₀ =
         Nat.card (BrokenPlaneSpace hσ hc hHs K J Jₑ p₀) := by
   have (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) := (htraj p₁).to_subtype
   have (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) := (hplane p₁).to_subtype
@@ -309,22 +309,25 @@ even. -/
 theorem floerDifferential_planeUnitChain_eq_zero_iff
     (htraj : ∀ p₀ p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t),
       (rigidFloerTrajectorySpace hσ hc hHs Jₑ p₀.2 p₁.2 0).Finite) :
-    floerDifferential hσ ha hc hHs hH hJₑ hJₑper hJₑt hnd
-        (planeUnitChain hσ ha hc hK hKH hH hHs hJ hJt hJe hnd) = 0 ↔
+    floerDifferential hσ ha hc hHs hH
+      (hσ.isNondegenerate.contDiffOn_and_tames_and_periodic_endStructure_of_apply_eq hJ hJt hJe).1
+      (hσ.isNondegenerate.contDiffOn_and_tames_and_periodic_endStructure_of_apply_eq hJ hJt hJe).2.2
+      (hσ.isNondegenerate.contDiffOn_and_tames_and_periodic_endStructure_of_apply_eq hJ hJt hJe).2.1
+      hnd (planeUnitChain hσ ha hc hK hKH hH hHs hJ hJt hJe hnd) = 0 ↔
       ∀ p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t),
         CappedOrbit.hamiltonianGrading hσ hc hHs p₀ = (Module.finrank ℝ E / 2 : ℕ) - 1 →
           Even (Nat.card (BrokenPlaneSpace hσ hc hHs K J Jₑ p₀)) := by
   simp_rw [← ZMod.natCast_eq_zero_iff_even]
   have hcount (p₀) := floerDifferential_planeUnitChain_apply_val hσ ha hc hK hKH hH hHs hJ hJt hJe
-    hnd hJₑ hJₑper hJₑt hplane (htraj p₀)
+    hnd hplane (htraj p₀)
   refine ⟨fun h p₀ _ ↦ by rw [← hcount, h, ZeroMemClass.coe_zero, Pi.zero_apply],
     fun h ↦ Subtype.ext (funext fun p₀ ↦ ?_)⟩
   rw [ZeroMemClass.coe_zero, Pi.zero_apply]
   by_cases hp₀ : CappedOrbit.hamiltonianGrading hσ hc hHs p₀ = (Module.finrank ℝ E / 2 : ℕ) - 1
   · exact (hcount p₀).trans (h p₀ hp₀)
   · -- The unit chain has cochain degree `0`, so its differential has cochain degree `1`.
-    refine val_eq_zero_of_mem_gradeBy (floerDifferential_mem_gradeBy hσ ha hc hHs hH hJₑ hJₑper hJₑt
-      hnd (planeUnitChain_mem_gradeBy hσ ha hc hK hKH hH hHs hJ hJt hJe hnd)) fun h₁ ↦ hp₀ ?_
+    refine val_eq_zero_of_mem_gradeBy (floerDifferential_mem_gradeBy hσ ha hc hHs hH _ _ _ hnd
+      (planeUnitChain_mem_gradeBy hσ ha hc hK hKH hH hHs hJ hJt hJe hnd)) fun h₁ ↦ hp₀ ?_
     linarith
 
 end Differential
