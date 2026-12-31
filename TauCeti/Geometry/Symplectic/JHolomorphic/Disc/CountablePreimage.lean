@@ -240,8 +240,7 @@ private theorem exists_pos_forall_exists_countable_of_apply_zero_eq [FiniteDimen
   obtain ⟨ρ, hρ, u, h1, h2, h3, h4, h5, h6⟩ := H V hV hVr hDV hcr P hP0
   obtain ⟨ρ', hρ', hfam, hclose⟩ := exists_pos_isNearLinearFamily hv hη hvη hlin
     (fun z hz ↦ hA z (ball_subset_closedBall hz)) hρ h1 h4 h5 h6 hs hδ
-  have hroots : {z | P.eval z = 0}.Countable :=
-    (P.roots.toFinset.finite_toSet.subset fun z hz ↦ by simpa [hP0] using hz).countable
+  have hroots : {z | P.eval z = 0}.Countable := (Polynomial.finite_setOfPred_isRoot hP0).countable
   obtain ⟨c, hc, hcount⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae
     (measure_ball_pos volume (0 : ℂ) hρ').ne' (ae_restrict_of_ae (hfam.ae_countable hZ hroots))
   exact ⟨u (c • η), h1 _, h2 _, fun a ha ↦ h3 _ a (hPT a ha), hclose c hc, hcount hc⟩

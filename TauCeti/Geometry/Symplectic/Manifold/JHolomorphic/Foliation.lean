@@ -59,9 +59,10 @@ in finitely many points if it meets `Z` in a compact set
 
 **In a chart.** Read in the chart at a point `y`, a foliation is `C¹` on the parameters that map
 into the chart (`TauCeti.IsDiscFoliation.chartSource`), and the derivative of its leaves
-(`TauCeti.IsDiscFoliation.leafDeriv`) satisfies the Cauchy–Riemann equation for `J` in that chart
-and does not vanish. Near the centre the leaves stay close to `e 0`, with derivative close to that
-of the central leaf (`TauCeti.IsDiscFoliation.exists_pos_forall_dist_leafDeriv_lt`).
+(`TauCeti.IsDiscFoliation.leafDeriv`) is continuous there, satisfies the Cauchy–Riemann equation for
+`J` in that chart and does not vanish. Near the centre the leaves stay close to `e 0`, with
+derivative close to that of the central leaf
+(`TauCeti.IsDiscFoliation.exists_pos_forall_dist_leafDeriv_lt`).
 
 ## Main definitions
 
@@ -164,6 +165,7 @@ def chartSource (I : ModelWithCorners ℝ E H) (e : OpenPartialHomeomorph (N × 
 omit [NormedSpace ℝ N] [IsManifold I ∞ Y] in
 /-- A parameter lies in `chartSource I e y` when it lies in the source of `e` and `e` maps it into
 the source of the chart at `y`. -/
+@[simp]
 theorem mem_chartSource_iff {p : N × ℂ} :
     p ∈ chartSource I e y ↔ p ∈ e.source ∧ e p ∈ (extChartAt I y).source :=
   Iff.rfl
@@ -186,6 +188,20 @@ at `p` in the direction of the disc factor `ℂ`. -/
 def leafDeriv (I : ModelWithCorners ℝ E H) (e : OpenPartialHomeomorph (N × ℂ) Y) (y : Y)
     (p : N × ℂ) : ℂ →L[ℝ] E :=
   fderiv ℝ (extChartAt I y ∘ e) p ∘L ContinuousLinearMap.inr ℝ N ℂ
+
+omit [IsManifold I ∞ Y] in
+/-- The derivative of the leaves in the direction `v` is the derivative of the foliation, read in
+the chart at `y`, in the direction `(0, v)`. -/
+theorem leafDeriv_apply (p : N × ℂ) (v : ℂ) :
+    leafDeriv I e y p v = fderiv ℝ (extChartAt I y ∘ e) p (0, v) := by
+  simp [leafDeriv]
+
+/-- The derivative of the leaves, read in the chart at `y`, is continuous on the parameters that map
+into the chart. -/
+theorem continuousOn_leafDeriv (h : IsDiscFoliation J e) :
+    ContinuousOn (leafDeriv I e y) (chartSource I e y) :=
+  (h.contDiffOn_chart.continuousOn_fderiv_of_isOpen isOpen_chartSource le_rfl).clm_comp
+    continuousOn_const
 
 /-- In the chart at `y`, the leaf `z ↦ e (w, z)` has derivative `leafDeriv I e y (w, z)` at `z`. -/
 theorem hasFDerivAt_leaf (h : IsDiscFoliation J e) {w : N} {z : ℂ}
@@ -233,7 +249,7 @@ theorem leafDeriv_ne_zero [I.Boundaryless] (h : IsDiscFoliation J e) {p : N × �
   have hcomp := hd.unique ((hasFDerivAt_id p).congr_of_eventuallyEq hid)
   intro h0
   have h1 : fderiv ℝ (extChartAt I y ∘ e) p (0, 1) = 0 := by
-    simpa [leafDeriv] using congrArg (fun T : ℂ →L[ℝ] E ↦ T 1) h0
+    rw [← leafDeriv_apply, h0, zero_apply]
   have h2 := DFunLike.congr_fun hcomp (0, 1)
   rw [ContinuousLinearMap.comp_apply, h1, map_zero] at h2
   exact zero_ne_one (α := ℂ) (congrArg Prod.snd h2)
@@ -249,17 +265,13 @@ theorem exists_pos_forall_dist_leafDeriv_lt (h : IsDiscFoliation J e) {r ε : �
     (hε : 0 < ε) :
     ∃ δ > 0, ∀ p ∈ ball (0 : N × ℂ) δ, p ∈ chartSource I e (e 0) ∧
       dist (extChartAt I (e 0) (e p)) (extChartAt I (e 0) (e 0)) < r ∧
-      dist (leafDeriv I e (e 0) p) (leafDeriv I e (e 0) 0) < 1 ∧
       dist (leafDeriv I e (e 0) p) (leafDeriv I e (e 0) 0) < ε := by
   have h0 := isOpen_chartSource.mem_nhds (h.zero_mem_chartSource)
-  have hcont : ContinuousAt (leafDeriv I e (e 0)) 0 :=
-    ((h.contDiffOn_chart.continuousOn_fderiv_of_isOpen isOpen_chartSource le_rfl).continuousAt
-      h0).clm_comp continuousAt_const
+  have hcont : ContinuousAt (leafDeriv I e (e 0)) 0 := h.continuousOn_leafDeriv.continuousAt h0
   have hG : ContinuousAt (extChartAt I (e 0) ∘ e) 0 :=
     h.contDiffOn_chart.continuousOn.continuousAt h0
   exact Metric.eventually_nhds_iff_ball.1 ((eventually_mem_set.2 h0).and
-    ((Metric.tendsto_nhds.1 hG r hr).and ((Metric.tendsto_nhds.1 hcont 1 one_pos).and
-      (Metric.tendsto_nhds.1 hcont ε hε))))
+    ((Metric.tendsto_nhds.1 hG r hr).and (Metric.tendsto_nhds.1 hcont ε hε)))
 
 end Chart
 

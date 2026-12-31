@@ -641,11 +641,9 @@ private theorem contDiffOn_solution (hV : IsSmallDisc J V R a ℓ b) (hρR : 4 *
     refine isWeakCauchyRiemannOn_iff_of_isOpen (Ω := ⟨ball (0 : ℂ) 1, isOpen_ball⟩) |>.2
       ⟨hcont, hcont.memLpLoc, _, hweak, hLp.memLpLoc, ?_⟩
     -- The polynomial `P` vanishes on a finite set only.
-    have hroots : ∀ᵐ z ∂volume.restrict (ball (0 : ℂ) 1), P.eval z ≠ 0 := by
-      refine ae_restrict_of_ae ?_
-      have := (P.roots.toFinset.finite_toSet.measure_zero (volume : Measure ℂ))
-      filter_upwards [measure_eq_zero_iff_ae_notMem.1 this] with z hz h0
-      exact hz (by simpa [hP0] using h0)
+    have hroots : ∀ᵐ z ∂volume.restrict (ball (0 : ℂ) 1), P.eval z ≠ 0 :=
+      ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1
+        ((Polynomial.finite_setOfPred_isRoot hP0).measure_zero volume))
     filter_upwards [hh, hroots, ae_restrict_mem measurableSet_ball] with z hz h0 hzD
     have key := add_apply_dt_eq_zero (g := c + cauchyTransform h z) (k := k z)
       h0 (hV.cauchyRiemann z hzD) (hV.apply_frameAlong hzD) (hV.frameAlong_apply z) hz

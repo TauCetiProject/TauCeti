@@ -283,7 +283,7 @@ theorem exists_pos_forall_finite_preimage_leaf (hE : 4 ≤ finrank ℝ E) (hZc :
   have h0 : (0 : N × ℂ) ∈ IsDiscFoliation.chartSource I e (e 0) := h.zero_mem_chartSource
   have hL : L ≠ 0 := h.leafDeriv_ne_zero h0
   obtain ⟨δ, hδ, hball⟩ := h.exists_pos_forall_dist_leafDeriv_lt hr
-    (ε := κ * ‖L‖) (by positivity)
+    (ε := min 1 (κ * ‖L‖)) (by positivity)
   refine ⟨min δ (min 1 (r / (‖L‖ + 1))), by positivity, fun w hw R hR hRδ σ hσ hK ↦ ?_⟩
   have hR1 : R * (‖L‖ + 1) ≤ r := by
     rw [← le_div_iff₀ (by positivity)]
@@ -307,7 +307,7 @@ theorem exists_pos_forall_finite_preimage_leaf (hE : 4 ≤ finrank ℝ E) (hZc :
   · exact (h.contDiffOn_chart (y := e 0)).comp
       (contDiff_const.prodMk (contDiff_const_smul R)).contDiffOn fun z hz ↦ (hp z hz).1
   · exact (dist_eq_norm _ _).symm.trans_lt (hp z hz).2.1
-  · have h1 := (hp z hz).2.2.1
+  · have h1 := (lt_min_iff.1 (hp z hz).2.2).1
     rw [dist_eq_norm] at h1
     rw [hd z hz, hRn]
     refine le_trans ?_ hR1
@@ -317,7 +317,7 @@ theorem exists_pos_forall_finite_preimage_leaf (hE : 4 ≤ finrank ℝ E) (hZc :
     rw [hd z hz]
     simp only [smul_apply, map_smul, ← smul_add]
     rw [h1, smul_zero]
-  · have h1 := (hp z hz).2.2.2
+  · have h1 := (lt_min_iff.1 (hp z hz).2.2).2
     rw [dist_eq_norm] at h1
     rw [hd z hz, ← smul_sub, hRn, hRn, mul_left_comm]
     gcongr
