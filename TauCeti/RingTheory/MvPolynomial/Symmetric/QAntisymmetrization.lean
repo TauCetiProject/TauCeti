@@ -26,7 +26,8 @@ the Hall–Littlewood polynomials, see `TauCeti.prod_qFactorial_smul_hallLittlew
 * `TauCeti.antisymmetrization_mul_prod_sub_eq_prod_qFactorial_smul`: the comparison, for the pairs
   within a finite set of variables.
 * `TauCeti.antisymmetrization_mul_prod_filter_sub`: the comparison for the pairs that contain a
-  given variable, with the scalar `1 + t + ⋯ + t^{m-1}` for a fiber of size `m`.
+  given variable, with the scalar `1 + t + ⋯ + t^{m-1}` for a fiber of size `m`. Here `F` need only
+  be fixed by the transpositions within the fiber of that variable.
 
 ## References
 
@@ -155,14 +156,15 @@ private theorem antisymmetrization_mul_prod_X_pow_mul_sub (t : R) {s : Finset σ
           congr 2
           ring
 
-/-- **Antisymmetrization of one variable against its fiber.** Let `F` be fixed by the transpositions
-within the fibers of `a` over `s ∪ {y}`, and let `B` be the part of the fiber of `y` in `s`. Under
+/-- **Antisymmetrization of one variable against its fiber.** Let `B` be the part in `s` of the
+fiber of `a` containing `y`, and let `F` be fixed by the transpositions of `B ∪ {y}`. Under
 antisymmetrization, the factors `X_k - t X_y` for `k ∈ B` contribute the variables `X_k` and the
 scalar `1 + t + ⋯ + t^#B`, in the presence of the factors `X_i` of the pairs `i < j` of `s` in the
 same fiber. -/
 theorem antisymmetrization_mul_prod_filter_sub [DecidableEq β] (t : R) (a : σ → β)
     {s : Finset σ} {y : σ} (hys : y ∉ s) {F : MvPolynomial σ R}
-    (hF : ∀ i ∈ insert y s, ∀ j ∈ insert y s, a i = a j → rename (swap i j) F = F) :
+    (hF : ∀ i ∈ insert y {k ∈ s | a k = a y}, ∀ j ∈ insert y {k ∈ s | a k = a y},
+      rename (swap i j) F = F) :
     antisymmetrization σ R (F * (∏ k ∈ s with a k = a y, (X k - C t * X y)) *
         ∏ i ∈ s, ∏ j ∈ s with i < j, if a i = a j then X i else 1) =
       (∑ k ∈ range (#{k ∈ s | a k = a y} + 1), t ^ k) • antisymmetrization σ R
@@ -181,7 +183,7 @@ theorem antisymmetrization_mul_prod_filter_sub [DecidableEq β] (t : R) (a : σ 
     exact prod_congr (by grind) fun _ _ ↦ rfl
   have hFQ : ∀ i ∈ insert y B, ∀ j ∈ insert y B, rename (swap i j) (F * Q) = F * Q := by
     intro i hi j hj
-    rw [map_mul, hF i (by grind) j (by grind) (by grind), hQ, map_prod]
+    rw [map_mul, hF i hi j hj, hQ, map_prod]
     congr 1
     refine prod_congr rfl fun k hk ↦ ?_
     simp only [map_prod, apply_ite (rename (swap i j)), map_one, rename_X,
@@ -225,6 +227,9 @@ theorem antisymmetrization_mul_prod_sub_eq_prod_qFactorial_smul [DecidableEq β]
       split_ifs
       · rw [card_insert_of_notMem (by simp [hys])]
       · rfl
+    have hFy : ∀ i ∈ insert y {k ∈ s | a k = a y}, ∀ j ∈ insert y {k ∈ s | a k = a y},
+        rename (swap i j) F = F := fun i hi j hj ↦
+      hF i (by grind) j (by grind) (by grind)
     calc _ = antisymmetrization σ R (F * (∏ k ∈ s with a k = a y, (X k - C t * X y)) *
               ∏ i ∈ s, ∏ j ∈ s with i < j, if a i = a j then X i - C t * X j else 1) := by
           rw [prod_prod_filter_lt_insert_of_forall_lt hy, ← prod_filter, mul_assoc]
@@ -235,7 +240,7 @@ theorem antisymmetrization_mul_prod_sub_eq_prod_qFactorial_smul [DecidableEq β]
       _ = (∏ b ∈ T, qFactorial t #{i ∈ insert y s | a i = b}) • antisymmetrization σ R
             (F * (∏ k ∈ s with a k = a y, X k) *
               ∏ i ∈ s, ∏ j ∈ s with i < j, if a i = a j then X i else 1) := by
-          rw [antisymmetrization_mul_prod_filter_sub t a hys hF, hv, mul_smul]
+          rw [antisymmetrization_mul_prod_filter_sub t a hys hFy, hv, mul_smul]
       _ = _ := by
           rw [prod_prod_filter_lt_insert_of_forall_lt hy, ← prod_filter, mul_assoc]
 

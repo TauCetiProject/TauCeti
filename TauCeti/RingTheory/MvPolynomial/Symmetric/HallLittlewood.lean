@@ -197,8 +197,8 @@ theorem hallLittlewood_const (t : R) (c : ℕ) :
     hallLittlewood t (fun _ : Fin N ↦ c) = (∏ i, X i) ^ c := by
   simpa using hallLittlewood_add_const t (0 : Fin N → ℕ) c
 
-/-- The factor `x^λ ∏_{λⱼ < λᵢ} (xᵢ - t xⱼ)` of the numerators, which is symmetric within each block
-of variables of equal weight. -/
+/-- The product `x^λ ∏_{λⱼ < λᵢ} (xᵢ - t xⱼ)`, which is symmetric within each block of variables of
+equal weight. For decreasing `λ` it is a factor of the numerator. -/
 private noncomputable def blockFactor (t : R) (lam : Fin N → ℕ) : MvPolynomial (Fin N) R :=
   (∏ i, X i ^ lam i) * ∏ i, ∏ j, if lam j < lam i then X i - C t * X j else 1
 
@@ -282,7 +282,7 @@ theorem symmetrizer_rename_castSucc_hallLittlewoodNumerator_mul (t : R) {lam : F
     simp only [↓reduceIte] at h
     rw [mul_assoc (blockFactor t L), prod_filter, ← h, prod_X_pow_mul_prod_ite_snoc]
   have key := antisymmetrization_mul_prod_filter_sub t L hs (F := blockFactor t L)
-    fun _ _ _ _ ↦ rename_swap_blockFactor t
+    fun i hi j hj ↦ rename_swap_blockFactor t (by grind)
   rw [← hsplit, ← hsplit fun k ↦ X k, ← hallLittlewoodNumerator_snoc] at key
   have hcard : #{k ∈ s | L k = L (Fin.last N)} = #{i | lam i = a} := by
     simp [s, filter_map, L, Function.comp_def]

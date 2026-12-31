@@ -15,9 +15,12 @@ import TauCeti.Combinatorics.Young.Partitions
 Setting the last variable to zero turns the Hall–Littlewood polynomial of the weight `(λ, 0)` in
 `N + 1` variables into the one of `λ` in `N` variables, over every commutative ring and for every
 `t`. If all the entries of the weight are positive, the polynomial is a multiple of the product of
-the variables and becomes zero. So the Hall–Littlewood polynomials of a partition in different
-numbers of variables are compatible, like its monomial symmetric polynomials
-(`TauCeti.aeval_snoc_zero_msymm`) and Schur polynomials (`TauCeti.aeval_snoc_zero_schurPoly`).
+the variables and becomes zero. So the Hall–Littlewood polynomials `P_μ` of a partition `μ` in
+different numbers of variables are compatible, with the convention that `P_μ = 0` in fewer variables
+than `μ` has parts, like its monomial symmetric polynomials (`TauCeti.aeval_snoc_zero_msymm`) and
+Schur polynomials (`TauCeti.aeval_snoc_zero_schurPoly`). The convention is not built into
+`TauCeti.hallLittlewood`: the weight `i ↦ μᵢ` in `N` variables only records the `N` largest parts of
+`μ`, and its polynomial is not zero in general if `μ` has more parts.
 
 ## Main results
 
@@ -78,8 +81,9 @@ theorem aeval_snoc_zero_hallLittlewood_of_forall_ne_zero (t : R) {lam : Fin (N +
   simp [Fin.prod_univ_castSucc]
 
 /-- **Stability of the Hall–Littlewood polynomials of a partition**: setting the last of `N + 1`
-variables to `0` turns the Hall–Littlewood polynomial of `μ` into the one in `N` variables if `μ`
-has at most `N` parts, and into `0` otherwise. -/
+variables to `0` turns the Hall–Littlewood polynomial of the weight of the `N + 1` largest parts of
+`μ`, completed by zeros, into the one of `μ` in `N` variables if `μ` has at most `N` parts, and into
+`0` otherwise. If `μ` has more than `N + 1` parts, the weight on the left omits some of them. -/
 theorem aeval_snoc_zero_hallLittlewood_rowLen {n : ℕ} (t : R) (μ : n.Partition) :
     aeval (Fin.snoc (X : Fin N → MvPolynomial (Fin N) R) 0)
         (hallLittlewood t fun i : Fin (N + 1) ↦ (ofPartition μ).rowLen i) =

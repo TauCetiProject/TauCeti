@@ -33,9 +33,9 @@ degree of a homogeneous polynomial by `n.choose 2` (`MvPolynomial.IsHomogeneous.
 
 Two results relate the alphabets of `n` and `n + 1` variables. Antisymmetrizing over all the
 variables is antisymmetrizing over the first `n` and then over the choice of the last variable
-(`TauCeti.antisymmetrization_rename_castSucc_mul`), and setting the last variable to zero commutes
-with the symmetrizer on the multiples of the product of the other variables
-(`TauCeti.aeval_snoc_zero_symmetrizer_prod_X_castSucc_mul`).
+(`MvPolynomial.antisymmetrization_rename_castSucc_mul`), and setting the last variable to zero turns
+the symmetrizer of `X 0 ⋯ X (n - 1) p` into the symmetrizer, in `n` variables, of `p` with its last
+variable set to zero (`MvPolynomial.aeval_snoc_zero_symmetrizer_prod_X_castSucc_mul`).
 
 The denominator is the alternant with exponents `n - 1, …, 0`; this chooses the sign convention
 of differences `X i - X j` for `i < j`.
@@ -109,25 +109,29 @@ theorem _root_.TauCeti.antisymmetrization_eq_zero_of_rename_swap {i j : σ} (hij
 and let `h` be fixed by the permutations of these `n` variables. The antisymmetrization of `p h` is
 the alternating sum, over the variable `X j` put in the last place while the others keep their
 order, of the antisymmetrization of `p` in the first `n` variables times `h`. -/
-theorem _root_.TauCeti.antisymmetrization_rename_castSucc_mul (p : MvPolynomial (Fin n) R)
+theorem antisymmetrization_rename_castSucc_mul (p : MvPolynomial (Fin n) R)
     {h : MvPolynomial (Fin (n + 1)) R}
     (hh : ∀ π : Perm (Fin n), rename (Perm.snocFin (Fin.last n) π) h = h) :
     antisymmetrization (Fin (n + 1)) R (rename Fin.castSucc p * h) =
       ∑ j : Fin (n + 1), (-1 : ℤˣ) ^ ((j : ℕ) + n) • rename (Perm.snocFin j 1)
         (rename Fin.castSucc (antisymmetrization (Fin n) R p) * h) := by
-  rw [antisymmetrization_apply, ← (Perm.snocFinEquiv n).sum_comp, Fintype.sum_prod_type]
-  refine sum_congr rfl fun j _ ↦ ?_
-  simp only [antisymmetrization_apply, map_sum, sum_mul, smul_sum]
-  refine sum_congr rfl fun π _ ↦ ?_
-  have hmul : ⇑(Perm.snocFin j π) = Perm.snocFin j 1 ∘ Perm.snocFin (Fin.last n) π := by
-    ext i
-    induction i using Fin.lastCases <;> simp
-  have hcomp : ⇑(Perm.snocFin (Fin.last n) π) ∘ Fin.castSucc = Fin.castSucc ∘ π := by
-    ext i
-    simp
-  rw [Perm.snocFinEquiv_apply, Perm.sign_snocFin, mul_smul, hmul, ← rename_rename, map_mul, hh,
-    rename_rename, hcomp, ← rename_rename]
-  simp only [Units.smul_def, map_zsmul, smul_mul_assoc]
+  -- A permutation of all the variables permutes the first `n`, and then moves the last one to `j`.
+  have hrename (j : Fin (n + 1)) (π : Perm (Fin n)) :
+      rename (Perm.snocFin j π) (rename Fin.castSucc p * h) =
+        rename (Perm.snocFin j 1) (rename Fin.castSucc (rename π p) * h) := by
+    have hmul : ⇑(Perm.snocFin j π) = Perm.snocFin j 1 ∘ Perm.snocFin (Fin.last n) π := by
+      ext i
+      induction i using Fin.lastCases <;> simp
+    have hcomp : ⇑(Perm.snocFin (Fin.last n) π) ∘ Fin.castSucc = Fin.castSucc ∘ π := by
+      ext i
+      simp
+    have hp : rename (Perm.snocFin (Fin.last n) π) (rename Fin.castSucc p) =
+        rename Fin.castSucc (rename π p) := by
+      simp only [rename_rename, hcomp]
+    rw [hmul, ← rename_rename, map_mul, hh, hp]
+  rw [antisymmetrization_apply, sum_sign_smul_eq_sum_snocFin]
+  simp only [antisymmetrization_apply, hrename, map_sum, sum_mul, Units.smul_def, map_zsmul,
+    smul_mul_assoc, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
 
 /-- Antisymmetrization preserves homogeneous polynomials of each degree. -/
 theorem IsHomogeneous.antisymmetrization {p : MvPolynomial σ R} {d : ℕ} (hp : p.IsHomogeneous d) :
@@ -337,7 +341,7 @@ theorem map_symmetrizer {S : Type*} [CommRing S] (f : R →+* S)
 /-- **Setting the last variable to zero in the symmetrizer**, on the multiples of the product of the
 other variables: the symmetrizer of `x₀ ⋯ x_{n-1} p` in `n + 1` variables becomes the symmetrizer in
 `n` variables of `p` with its last variable set to zero. -/
-theorem _root_.TauCeti.aeval_snoc_zero_symmetrizer_prod_X_castSucc_mul
+theorem aeval_snoc_zero_symmetrizer_prod_X_castSucc_mul
     (p : MvPolynomial (Fin (n + 1)) R) :
     aeval (Fin.snoc (X : Fin n → MvPolynomial (Fin n) R) 0)
         (symmetrizer (n + 1) R ((∏ i : Fin n, X i.castSucc) * p)) =
@@ -360,16 +364,21 @@ theorem _root_.TauCeti.aeval_snoc_zero_symmetrizer_prod_X_castSucc_mul
     rw [← AlgHom.comp_apply, hcomp, AlgHom.comp_apply, map_mul, map_mul]
     congr 1
     simpa [φ] using Equiv.prod_comp π (X : Fin n → MvPolynomial (Fin n) R)
+  have hanti : φ (antisymmetrization (Fin (n + 1)) R ((∏ i : Fin n, X i.castSucc) * p)) =
+      (∏ i, X i) * antisymmetrization (Fin n) R (φ p) := by
+    rw [antisymmetrization_apply, sum_sign_smul_eq_sum_snocFin, map_sum,
+      sum_eq_single_of_mem (Fin.last n) (mem_univ _) fun j _ hj ↦ ?_]
+    · simp only [Fin.val_last, Even.neg_one_pow ⟨n, rfl⟩, one_smul, Units.smul_def, map_sum,
+        map_zsmul, hlast, antisymmetrization_apply, mul_sum, mul_smul_comm]
+    · simp only [Units.smul_def, map_sum, map_zsmul, hzero j hj, smul_zero, sum_const_zero]
   apply ((isRegular_prod_X univ).mul isRegular_alternant_rev_fin_val).left
   dsimp only
-  rw [← hδ, ← map_mul, alternant_mul_symmetrizer, hδ, mul_assoc, alternant_mul_symmetrizer,
-    antisymmetrization_apply, ← (Perm.snocFinEquiv n).sum_comp, Fintype.sum_prod_type, map_sum,
-    sum_eq_single_of_mem (Fin.last n) (mem_univ _) fun j _ hj ↦ ?_]
-  · simp only [Perm.snocFinEquiv_apply, Units.smul_def, map_sum, map_zsmul, hlast,
-      antisymmetrization_apply, mul_sum, mul_smul_comm]
-    simp [← two_mul]
-  · simp only [Perm.snocFinEquiv_apply, Units.smul_def, map_sum, map_zsmul, hzero j hj, smul_zero,
-      sum_const_zero]
+  calc
+    _ = φ (alternant (Fin (n + 1)) R (fun i ↦ (Fin.rev i).val) *
+          symmetrizer (n + 1) R ((∏ i : Fin n, X i.castSucc) * p)) := by
+      rw [← hδ, ← map_mul]
+    _ = (∏ i, X i) * antisymmetrization (Fin n) R (φ p) := by rw [alternant_mul_symmetrizer, hanti]
+    _ = _ := by rw [← alternant_mul_symmetrizer, mul_assoc]
 
 /-- The symmetrizer lowers the degree of a homogeneous polynomial by `n.choose 2`, the degree of the
 staircase monomial. -/
