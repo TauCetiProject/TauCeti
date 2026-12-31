@@ -13,9 +13,23 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 /-!
 # Vanishing of triangular group kernels
 
-The kernel integral is zero by convention when it diverges absolutely at the origin,
-at the zero of the translated argument, or at infinity. We specialize these criteria
-to the equal translation and modulation elements used in the differential relations.
+Write `K_{εη}(w, z; g)` for the Mellin kernel `TauCeti.triangularKernel` with parameters `σ, ω`
+and signs `ε, η` at `g = (a, b, d, τ)`. A divergent integral gives zero by convention.
+The differential relations use `g_1(x) = (x, x²/2, x, 0)`
+(`TauCeti.TriangularGroup.equalTranslationModulation`).
+
+## Main results
+
+* `TauCeti.triangularKernel_of_re_nonpos` gives zero for `η a > 0` and `Re w ≤ 0`.
+* `TauCeti.triangularKernel_of_one_le_re` gives zero for `ε a < 0` and `Re z ≥ 1`.
+* `TauCeti.triangularKernel_self_of_pos` gives zero for equal signs and `Re σ · ε d > 0`.
+
+At `g_1(x)` with `η = 1`, the following conditions suffice for vanishing.
+
+* `TauCeti.triangularKernel_equalTranslationModulation_of_re_nonpos` uses `x ≥ 0` and `Re w ≤ 0`.
+* `TauCeti.triangularKernel_neg_one_one_equalTranslationModulation_of_one_le_re` uses `ε = -1`
+  and `Re z ≥ 1`.
+* `TauCeti.triangularKernel_equalTranslationModulation_of_nonpos` uses `x ≤ 0` and `Re σ < 0`.
 -/
 
 public section
@@ -28,8 +42,8 @@ open TriangularGroup
 
 variable {w z σ : ℂ} {ε η : ℤˣ} {g : TriangularGroup} {x : ℝ}
 
-/-- If the integration domain reaches zero, the factor `y^(w-1)` forces divergence
-there for `Re w ≤ 0`. -/
+/-- If `η a > 0` and `Re w ≤ 0`, then `K_{εη}(w, z; g) = 0` because the factor `y^(w-1)`
+forces divergence at zero. -/
 theorem triangularKernel_of_re_nonpos (σ ω : ℂ) (hw : w.re ≤ 0) (ha : 0 < (η : ℝ) * g.a) :
     triangularKernel σ ω ε η w z g = 0 := by
   have ha₀ := right_ne_zero_of_mul (ne_of_gt ha)
@@ -42,7 +56,7 @@ theorem triangularKernel_of_re_nonpos (σ ω : ℂ) (hw : w.re ≤ 0) (ha : 0 < 
   intro hint
   refine not_integrableOn_Ioo_cpow_mul hb (s := w - 1) (by simpa using hw)
     (h := fun y ↦ triangularCocycle σ ω g (ε * y) *
-      ((|Real.exp g.τ * (ε * y) + g.a| : ℝ) : ℂ) ^ (-z)) ?_ ?_ ?_
+      ((|Real.exp g.τ * (ε * y) + g.a| : ℝ) : ℂ) ^ (-z)) (ContinuousWithinAt.tendsto ?_) ?_ ?_
   · simp only [triangularCocycle_def]
     apply ContinuousAt.continuousWithinAt
     apply ContinuousAt.mul (by fun_prop)
@@ -52,8 +66,8 @@ theorem triangularKernel_of_re_nonpos (σ ω : ℂ) (hw : w.re ≤ 0) (ha : 0 < 
   · simpa only [mul_assoc] using IntegrableOn.mono_set hint
       (show Ioo 0 b ⊆ _ from fun _ hu ↦ ⟨hu.1, hpos hu⟩)
 
-/-- When the translated argument vanishes at a positive point, its power is not
-integrable there for `Re z ≥ 1`, on either side selected by the output sign. -/
+/-- If `ε a < 0` and `Re z ≥ 1`, then `K_{εη}(w, z; g) = 0` because the integral diverges
+at the positive zero of the translated argument. -/
 theorem triangularKernel_of_one_le_re (σ ω : ℂ) (hz : 1 ≤ z.re) (ha : (ε : ℝ) * g.a < 0) :
     triangularKernel σ ω ε η w z g = 0 := by
   let r := -((ε : ℝ) * g.a) / Real.exp g.τ
@@ -80,7 +94,7 @@ theorem triangularKernel_of_one_le_re (σ ω : ℂ) (hz : 1 ≤ z.re) (ha : (ε 
   have hi := (he.1.integrableOn_comp_preimage he.2).mpr hint
   refine not_integrableOn_Ioo_cpow_mul hb (s := -z) (by simpa using hz)
     (h := fun u ↦ (e u : ℂ) ^ (w - 1) * triangularCocycle σ ω g (ε * e u) *
-      (Real.exp g.τ : ℂ) ^ (-z)) ?_ ?_ ?_
+      (Real.exp g.τ : ℂ) ^ (-z)) (ContinuousWithinAt.tendsto ?_) ?_ ?_
   · simp only [triangularCocycle_def]
     exact ((ContinuousAt.cpow (continuous_ofReal.continuousAt.comp hc) continuousAt_const
       (ofReal_mem_slitPlane.mpr (he₀.symm ▸ hr))).mul
@@ -91,13 +105,13 @@ theorem triangularKernel_of_one_le_re (σ ω : ℂ) (hz : 1 ≤ z.re) (ha : (ε 
       refine ⟨hpos hu, ?_⟩
       rw [heq, ← mul_assoc, Int.cast_units_mul_self, one_mul]
       exact mul_pos (Real.exp_pos _) hu.1
-    · have hη : |(η : ℝ)| = 1 := by rcases Int.units_eq_one_or η with rfl | rfl <;> simp
-      simp only [Function.comp_apply, heq, abs_mul, hη, one_mul, abs_of_pos (Real.exp_pos _),
+    · simp only [Function.comp_apply, heq, abs_mul, abs_unit_intCast, one_mul,
+        abs_of_pos (Real.exp_pos _),
         abs_of_pos hu.1, ofReal_mul, ofReal_mul_cpow (Real.exp_pos _).le]
       ring
 
-/-- For equal signs, exponential growth of the cocycle at infinity forces divergence
-regardless of the two Mellin powers. -/
+/-- If `Re σ · ε d > 0`, then `K_{εε}(w, z; g) = 0` for all `w, z` because the cocycle
+grows exponentially at infinity. -/
 theorem triangularKernel_self_of_pos (ω : ℂ) (hd : 0 < σ.re * (ε : ℝ) * g.d) :
     triangularKernel σ ω ε ε w z g = 0 := by
   let a := (ε : ℝ) * g.a
@@ -123,8 +137,8 @@ theorem triangularKernel_self_of_pos (ω : ℂ) (hd : 0 < σ.re * (ε : ℝ) * g
   filter_upwards [h₁, h₂, eventually_ge_atTop b] with y h₁ h₂ hy
   obtain ⟨hy₀, hyx⟩ := hb y hy
   have habs : |Real.exp g.τ * (ε * y) + g.a| = Real.exp g.τ * y + a := by
-    have hε : |(ε : ℝ)| = 1 := by rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
-    simpa only [abs_mul, hε, one_mul] using (congrArg abs (heq y)).trans (abs_of_pos hyx)
+    simpa only [abs_mul, abs_unit_intCast, one_mul] using
+      (congrArg abs (heq y)).trans (abs_of_pos hyx)
   refine (le_mul_of_one_le_right (Real.exp_pos k).le
     (one_le_mul_of_one_le_of_one_le h₁ h₂)).trans_eq ?_
   simp only [Function.comp_apply, norm_mul, norm_triangularCocycle, habs,

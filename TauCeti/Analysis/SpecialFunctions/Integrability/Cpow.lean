@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 
@@ -17,6 +18,9 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 The weight `(1 - t) ^ s` is integrable up to one when `-1 < s.re`. On a positive interval
 `[ρ, 1]`, multiplying by an arbitrary complex power of `t` and a continuous kernel preserves
 integrability.
+
+The product `u^s h(u)` is not integrable at zero when `Re s ≤ -1` and `h` has a nonzero right
+limit at zero.
 
 A continuous multiplier times a principal power of a continuous nonvanishing base is
 integrable on a compact interval, including when the base crosses the branch cut.
@@ -137,21 +141,19 @@ theorem intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_o
 open Filter Topology
 
 /-- For `Re s ≤ -1`, the product `u^s h(u)` diverges in absolute integral at zero
-if `h` is right continuous and nonzero there. -/
+if `h` has a nonzero right limit there. -/
 theorem not_integrableOn_Ioo_cpow_mul {s : ℂ} {δ : ℝ} (hδ : 0 < δ) (hs : s.re ≤ -1)
-    {h : ℝ → ℂ} (hc : ContinuousWithinAt h (Ici 0) 0) (h₀ : h 0 ≠ 0) :
+    {h : ℝ → ℂ} {c : ℂ} (hc : Tendsto h (𝓝[>] 0) (𝓝 c)) (h₀ : c ≠ 0) :
     ¬ IntegrableOn (fun u : ℝ ↦ (u : ℂ) ^ s * h u) (Ioo 0 δ) := by
   intro hint
   have hp := norm_pos_iff.mpr h₀
   obtain ⟨b, hb, hbound⟩ := (nhdsGT_basis (0 : ℝ)).eventually_iff.mp
-    ((hc.norm.mono Ioi_subset_Ici_self).tendsto.eventually (lt_mem_nhds (half_lt_self hp)))
-  refine ((intervalIntegral.integrableOn_Ioo_cpow_iff (lt_min hb hδ)).1 ?_).not_ge hs
+    (hc.norm.eventually (lt_mem_nhds (half_lt_self hp)))
   have hi := hint.mono_set (Ioo_subset_Ioo_right (min_le_right b δ))
-  refine (hi.norm.div_const (‖h 0‖ / 2)).mono' ?_ ?_
-  · exact (ContinuousOn.cpow_const (by fun_prop) fun u (hu : u ∈ Ioo 0 (min b δ)) ↦
-      ofReal_mem_slitPlane.mpr hu.1).aestronglyMeasurable measurableSet_Ioo
+  refine not_integrableOn_Ioo_of_rpow_le_mul (C := (‖c‖ / 2)⁻¹) hs (lt_min hb hδ) ?_ hi.norm
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
-  rw [norm_mul, le_div_iff₀ (half_pos hp)]
-  exact mul_le_mul_of_nonneg_left (@hbound u ⟨hu.1, (lt_min_iff.mp hu.2).1⟩).le (norm_nonneg _)
+  rw [norm_mul, norm_cpow_eq_rpow_re_of_pos hu.1, ← div_eq_inv_mul, le_div_iff₀ (half_pos hp)]
+  exact mul_le_mul_of_nonneg_left (@hbound u ⟨hu.1, (lt_min_iff.mp hu.2).1⟩).le
+    (Real.rpow_nonneg hu.1.le _)
 
 end TauCeti

@@ -1045,7 +1045,7 @@ theorem eqOn_setOf_one_sub_pow_mem_slitPlane_of_eqOn_ball {E : Type*} [NormedAdd
 
 /-! ### The doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))` -/
 
-/-- The square of a nonzero real number lies in the slit plane. -/
+/-- For real `x`, the square `x²` lies in the slit plane if and only if `x ≠ 0`. -/
 @[simp] theorem ofReal_sq_mem_slitPlane_iff {x : ℝ} : (x : ℂ) ^ 2 ∈ slitPlane ↔ x ≠ 0 := by
   rw [← ofReal_pow, ofReal_mem_slitPlane, sq_pos_iff]
 

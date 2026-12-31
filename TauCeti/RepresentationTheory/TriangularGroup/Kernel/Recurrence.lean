@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.TriangularGroup.Kernel.Vanishing
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Whittaker.Recurrences
@@ -193,14 +194,23 @@ theorem hasDerivAt_triangularKernel_equalTranslationModulation_sub_one (ε : ℤ
       Int.cast_neg, Int.cast_one]
     ring
 
-/-- For `Re σ < 0`, the kernels vanish on `x ≤ 0`, so their derivative at zero is zero.
-At points of nondifferentiability this follows from the convention for `deriv`. -/
+/-- If `Re σ ≠ 0` or `ε = -1`, the derivative of `K_{ε+}(w, z; g_1(x))` at zero is zero.
+The kernel vanishes on one side of zero, and `deriv` is zero by convention when the kernel
+is not differentiable. -/
 @[simp] theorem deriv_triangularKernel_equalTranslationModulation_zero (ε : ℤˣ)
-    {σ : ℂ} (ω w z : ℂ) (hσ : σ.re < 0) :
+    {σ : ℂ} (ω w z : ℂ) (hσ : σ.re ≠ 0 ∨ ε = -1) :
     deriv (fun t : ℝ ↦ triangularKernel σ ω ε 1 w z (equalTranslationModulation t)) 0 = 0 := by
   apply deriv_zero_of_frequently_const (c := 0)
-  exact frequently_nhdsWithin_iff.mpr ((frequently_lt_nhds (0 : ℝ)).mono fun t ht ↦
-    ⟨triangularKernel_equalTranslationModulation_of_nonpos ω hσ ht.le, ht.ne⟩)
+  apply frequently_nhdsWithin_iff.mpr
+  rcases Int.units_eq_one_or ε with rfl | rfl
+  · rcases (hσ.resolve_right (by decide)).lt_or_gt with h | h
+    · exact (frequently_lt_nhds (0 : ℝ)).mono fun t ht ↦
+        ⟨triangularKernel_equalTranslationModulation_of_nonpos ω h ht.le, ht.ne⟩
+    exact (frequently_gt_nhds (0 : ℝ)).mono fun t ht ↦
+      ⟨triangularKernel_self_of_pos ω (by simpa using mul_pos h ht), ht.ne'⟩
+  refine (frequently_lt_nhds (0 : ℝ)).mono fun t ht ↦ ⟨?_, ht.ne⟩
+  simpa using triangularKernel_neg_eq_zero σ ω (-1) w z (g := equalTranslationModulation t)
+    (by simpa using ht.le)
 
 /-- **Differential relation (5)** (Vilenkin–Klimyk, §5.2.1 (5)) for the kernels `K_{ε+}` at
 `σ = -1`: `½ ∂ₓ K(w, z) + ((w - z)/(2x) - x/2) K(w, z) = -ε (w - 1) K(w - 1, z)` at `g_1(x)`, for
@@ -268,11 +278,9 @@ theorem hasDerivAt_deriv_triangularKernel_equalTranslationModulation (ε : ℤˣ
       (hasDerivAt_triangularKernel_equalTranslationModulation_add_one ε ω z ht hw).deriv
   refine (((hcoef.fun_mul hK).fun_sub (hK₁.const_mul (2 * ((ε : ℤ) : ℂ)))).congr_of_eventuallyEq
     heq).congr_deriv ?_
-  have hε : ((ε : ℤ) : ℂ) ^ 2 = 1 := by
-    rw [← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq, Units.val_one, Int.cast_one]
   rw [hK.deriv, add_sub_cancel_right]
   field_simp
   linear_combination 4 * (x : ℂ) ^ 2 * w *
-    triangularKernel (-1) ω ε 1 w z (equalTranslationModulation x) * hε
+    triangularKernel (-1) ω ε 1 w z (equalTranslationModulation x) * Int.cast_units_sq (R := ℂ) ε
 
 end TauCeti

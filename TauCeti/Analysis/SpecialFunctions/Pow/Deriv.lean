@@ -30,7 +30,14 @@ Gaussian exponential has derivative `(s + 2 * b * x ^ 2) * x ^ (s - 1) * exp (b 
 We also differentiate a complex power `(a - x) ^ s` along the real line, for complex `a`, and the
 product `x ^ γ (b - x) ^ δ (c - x) ^ ε` of three such powers, a weight of Jacobi type.
 
+For a complex differentiable function `f`, we differentiate `e^{δw/2} w^p f(w)` on the slit plane
+and use the substitution `s = x²` to recover derivatives of scaled compositions.
+
 ## Main results
+
+* `Complex.hasDerivAt_exp_mul_cpow_mul` gives the product derivative on the slit plane.
+* `Complex.hasDerivAt_of_eq_mul_comp_sq_div` gives the derivative of `C F(x²)/x` for `x > 0`
+  from the derivative of `e^{δs/2} s^{-μ-1/2} F(s)` at `s = x²`.
 
 * `Real.hasDerivAt_rpow_mul_log`: derivative of `y ↦ y ^ r * Real.log y` for any `r : ℝ` and
   `x ≠ 0`.
@@ -167,7 +174,9 @@ theorem continuousOn_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow {γ δ c : 
   simpa [Function.comp_def] using
     (continuous_ofReal_cpow_const hδ).comp (continuous_sub_left (1 : ℝ))
 
-/-- Differentiate the product `e^{δw/2} w^p f(w)` at a point of the slit plane. -/
+/-- If `f` has derivative `f'` at a point `z` of the slit plane, then `w ↦ e^{δw/2} w^p f(w)`
+has derivative `e^{δz/2} z^p ((p/z + δ/2) f(z) + f')` at `z`. The case `δ = -1` is used to
+pass from Kummer's equation to Whittaker's equation. -/
 theorem hasDerivAt_exp_mul_cpow_mul (δ : ℂ) {f : ℂ → ℂ} {f' p z : ℂ} (hf : HasDerivAt f f' z)
     (hz : z ∈ slitPlane) :
     HasDerivAt (fun w => exp (δ * w / 2) * w ^ p * f w)
