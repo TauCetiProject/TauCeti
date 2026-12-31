@@ -240,6 +240,7 @@ theorem LogSobolevInequality.apply_of_bounded [FiniteDimensional ℝ E] {μ : Me
   exact h.apply_of_contDiff_one hf
     (.of_bound hf.continuous.aestronglyMeasurable M (.of_forall hM))
     (MemLp.of_bound (hf.continuous_fderiv one_ne_zero).aestronglyMeasurable K (.of_forall hK)).norm
+
 /-- **The logarithmic Sobolev inequality for powers.** Let `μ` be a finite measure on a
 finite-dimensional space with a logarithmic Sobolev inequality of constant `C`. For a positive `C¹`
 function `u` and a real `q` such that `u ^ q` and `u ^ (q - 2) ‖∇u‖²` are integrable,
