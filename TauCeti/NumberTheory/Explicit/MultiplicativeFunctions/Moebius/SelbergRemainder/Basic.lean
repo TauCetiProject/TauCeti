@@ -15,6 +15,7 @@ import TauCeti.Analysis.Asymptotics.Integration
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt.Selberg
 import TauCeti.NumberTheory.Chebyshev.Basic
+import TauCeti.NumberTheory.Chebyshev.Integrability
 import TauCeti.NumberTheory.Chebyshev.LogFactorial
 import TauCeti.NumberTheory.Chebyshev.Mertens.WeightedTail
 import TauCeti.NumberTheory.Chebyshev.PrimeNumberTheorem
@@ -229,10 +230,7 @@ theorem selbergRemainder_eq_chebyshev (hD : 0 < D) :
   -- `∫_1^D ψ(t) dt / t = ∫_1^D (ψ(t) - t) dt / t + (D - 1)`; the interval lies in `(0, ∞)`.
   have hpos : ∀ t ∈ Set.uIcc 1 D, t ≠ 0 := fun t ht ↦
     (lt_of_lt_of_le (lt_min one_pos hD) ht.1).ne'
-  have hint : IntervalIntegrable (fun t ↦ (ψ t - t) / t) MeasureTheory.volume 1 D := by
-    simpa only [div_eq_mul_inv] using
-      (Chebyshev.psi_mono.intervalIntegrable.sub
-        intervalIntegral.intervalIntegrable_id).mul_continuousOn (continuousOn_inv₀.mono hpos)
+  have hint := Chebyshev.intervalIntegrable_psi_sub_div 1 D
   have hI : ∫ t in (1 : ℝ)..D, ψ t / t = (∫ t in (1 : ℝ)..D, (ψ t - t) / t) + (D - 1) := by
     rw [intervalIntegral.integral_congr (g := fun t ↦ (ψ t - t) / t + 1) fun t ht ↦ by
         field_simp [hpos t ht]; ring,
