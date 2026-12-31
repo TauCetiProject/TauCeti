@@ -12,7 +12,6 @@ import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Concave
-import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.EReal.Linear
 
 /-!

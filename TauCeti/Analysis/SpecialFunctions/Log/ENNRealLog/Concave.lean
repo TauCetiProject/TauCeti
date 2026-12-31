@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import TauCeti.Analysis.Convex.ENNReal
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # Concavity of the logarithm on `[0, ∞]`
@@ -50,11 +51,8 @@ theorem log_add_div_add_le_log_add (x y : ℝ≥0∞) :
   rw [log_pos_real hx hx', log_pos_real (by simp [hx]) (add_ne_top.2 ⟨hx', hy⟩),
     ← EReal.coe_ennreal_toReal hdiv, ← EReal.coe_add, EReal.coe_le_coe_iff, toReal_div,
     toReal_add hx' hy]
-  have h := Real.one_sub_inv_le_log_of_pos (div_pos hxy hx0)
-  rw [Real.log_div hxy.ne' hx0.ne', inv_div] at h
-  have : y.toReal / (x.toReal + y.toReal) = 1 - x.toReal / (x.toReal + y.toReal) := by
-    field_simp
-    ring
+  have h := Real.log_sub_log_le_sub_div hxy hx0
+  rw [sub_add_cancel_left, neg_div] at h
   linarith
 
 end ENNReal

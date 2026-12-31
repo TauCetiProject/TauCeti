@@ -10,12 +10,10 @@ public import TauCeti.InformationTheory.KullbackLeibler.Integral
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.Analysis.Convex.ENNReal
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Concave
-import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Function.Komlos
 import TauCeti.MeasureTheory.Integral.EReal.Concave
-import TauCeti.MeasureTheory.Integral.EReal.Linear
 import TauCeti.MeasureTheory.Integral.EReal.Log.Basic
-import TauCeti.MeasureTheory.Integral.EReal.Order
+import TauCeti.MeasureTheory.Integral.EReal.Log.Convex
 import TauCeti.MeasureTheory.Measure.WithDensity.Lintegral
 
 /-!
@@ -32,9 +30,10 @@ not be attained in `𝓔`. In hypothesis testing with e-values, the elements of 
 null hypothesis, and the measures `μ` on the right side are those against which no bet in `𝓔` is
 favorable.
 
-In `TauCeti.InformationTheory.KullbackLeibler.Integral` the same equality is proved for an arbitrary
-set `𝓔`, if some `X ∈ 𝓔` satisfies `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔`. Here such an `X` is not
-assumed to exist.
+In `TauCeti.InformationTheory.KullbackLeibler.Integral` the same equality is proved without the
+convexity of `𝓔`, but under the assumption that some `X ∈ 𝓔` satisfies `∫ Y / X dP ≤ P(𝓧)` for every
+`Y ∈ 𝓔`. There too, the elements of `𝓔` are almost everywhere measurable and `1 ∈ 𝓔`. Here such an
+`X` is not assumed to exist.
 
 ## Main results
 
@@ -51,7 +50,7 @@ in `𝓔`, with expected logarithm at least `v - (n + 1)⁻²`, converge almost 
 `Z`. Comparing `X n` with its combinations with `Y ∈ 𝓔` gives a bound on the integral of
 `Y / (X n + (n + 1)⁻¹ Y)`, and `∫ Y / Z dP ≤ P(𝓧)` by Fatou's lemma. So the measure with density
 `Z⁻¹` with respect to `P` satisfies the constraints. Its Kullback–Leibler integral is `∫ log Z dP`,
-which is at most `v` by Fatou's lemma for `log (1 + b X n)`, as `b` tends to `∞`.
+which is at most `v` by `Convex.erealIntegral_log_le_of_tendsto`.
 
 ## References
 
@@ -70,51 +69,6 @@ variable {𝓧 : Type*} {m𝓧 : MeasurableSpace 𝓧} {P : Measure 𝓧} {𝓔 
 
 namespace TauCeti
 
-/-- If the expected logarithms of the elements of a convex set `𝓔` are at most `v`, those of the
-combinations `a X + b Y` of two elements are at most `v + P(𝓧) log (a + b)`. -/
-private theorem erealIntegral_log_add_mul_le [IsFiniteMeasure P] (h𝓔 : Convex ℝ≥0∞ 𝓔) {v : EReal}
-    (hv : ∀ Y ∈ 𝓔, erealIntegral P (fun x ↦ ENNReal.log (Y x)) ≤ v) {X Y : 𝓧 → ℝ≥0∞} (hX : X ∈ 𝓔)
-    (hY : Y ∈ 𝓔) (h_meas : ∀ Y ∈ 𝓔, AEMeasurable Y P) (a b : ℝ≥0) :
-    erealIntegral P (fun x ↦ ENNReal.log (a * X x + b * Y x)) ≤
-      v + ((P.real univ * Real.log (a + b) : ℝ) : EReal) := by
-  rcases eq_or_ne (a + b) 0 with hab | hab
-  · obtain ⟨rfl, rfl⟩ : a = 0 ∧ b = 0 := by simpa using hab
-    refine (erealIntegral_mono fun x ↦ ENNReal.log_monotone (b := X x) (by simp)).trans ?_
-    simpa using hv X hX
-  have hab' : ((a + b : ℝ≥0) : ℝ≥0∞) ≠ 0 := by exact_mod_cast hab
-  set W : 𝓧 → ℝ≥0∞ := ((a / (a + b) : ℝ≥0) : ℝ≥0∞) • X + ((b / (a + b) : ℝ≥0) : ℝ≥0∞) • Y
-  have hW : W ∈ 𝓔 := h𝓔 hX hY zero_le zero_le (by
-    rw [← ENNReal.coe_add, ← add_div, div_self hab, ENNReal.coe_one])
-  have hlog : ENNReal.log ((a + b : ℝ≥0) : ℝ≥0∞) = (Real.log (a + b) : EReal) := by
-    rw [ENNReal.log_pos_real hab' ENNReal.coe_ne_top, ENNReal.coe_toReal, NNReal.coe_add]
-  have h_eq (x : 𝓧) : ENNReal.log (a * X x + b * Y x) =
-      ENNReal.log (W x) + (Real.log (a + b) : EReal) := by
-    rw [← hlog, ← ENNReal.log_mul_add]
-    simp only [W, Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_mul, mul_right_comm _ _
-      ((a + b : ℝ≥0) : ℝ≥0∞), ← ENNReal.coe_mul, div_mul_cancel₀ _ hab]
-  simp_rw [h_eq]
-  rw [erealIntegral_add_coe_const (f := fun x ↦ ENNReal.log (W x))
-    (ENNReal.measurable_log.comp_aemeasurable (h_meas W hW))]
-  gcongr
-  exact hv W hW
-
-/-- Fatou's lemma for the functions `log (1 + W n)`. -/
-private theorem erealIntegral_log_one_add_le_of_tendsto {W : ℕ → 𝓧 → ℝ≥0∞} {Z : 𝓧 → ℝ≥0∞}
-    {v : EReal} (hW : ∀ n, AEMeasurable (W n) P)
-    (hlim : ∀ᵐ x ∂P, Tendsto (W · x) atTop (𝓝 (Z x)))
-    (hv : ∀ n, erealIntegral P (fun x ↦ ENNReal.log (1 + W n x)) ≤ v) :
-    erealIntegral P (fun x ↦ ENNReal.log (1 + Z x)) ≤ v := by
-  have hcont : Continuous fun y : ℝ≥0∞ ↦ ENNReal.log (1 + y) :=
-    ENNReal.continuous_log.comp (by fun_prop)
-  calc erealIntegral P (fun x ↦ ENNReal.log (1 + Z x))
-    _ = erealIntegral P (fun x ↦ liminf (fun n ↦ ENNReal.log (1 + W n x)) atTop) :=
-      erealIntegral_congr_ae (hlim.mono fun x hx ↦ ((hcont.tendsto _).comp hx).liminf_eq.symm)
-    _ ≤ liminf (fun n ↦ erealIntegral P fun x ↦ ENNReal.log (1 + W n x)) atTop :=
-      erealIntegral_liminf_le (g := 0) (fun n ↦ hcont.measurable.comp_aemeasurable (hW n))
-        (.of_forall fun n ↦ .of_forall fun x ↦
-          ENNReal.log_one.symm.trans_le (ENNReal.log_monotone le_self_add)) (by simp)
-    _ ≤ v := liminf_le_of_frequently_le' (.of_forall hv)
-
 /-- First-order condition for an almost optimal `X`: if its expected logarithm is at most `s ^ 2`
 below an upper bound `v` for the elements of `𝓔`, the ratios `Y / (X + s Y)` have integral at most
 `P(𝓧) + s`. The bound is multiplied by `s`, so that `s = 0` is allowed. -/
@@ -130,11 +84,11 @@ private theorem mul_lintegral_div_add_mul_le (h𝓔 : Convex ℝ≥0∞ 𝓔)
   · simp [hP_top, ENNReal.mul_top, hs]
   have : IsFiniteMeasure P := ⟨hP_top.lt_top⟩
   have h1 := erealIntegral_log_add_lintegral_div_le (h_meas X hX) fun x ↦ s * Y x
-  have h2 := erealIntegral_log_add_mul_le h𝓔 hv hX hY h_meas 1 s
+  have h2 := h𝓔.erealIntegral_log_add_mul_le h_meas hv hX hY 1 s
   simp only [ENNReal.coe_one, one_mul, NNReal.coe_one] at h2
   have h3 := (add_le_add_left hXv _).trans (h1.trans h2)
-  have hlog : Real.log (1 + s) ≤ s := by
-    linarith [Real.log_le_sub_one_of_pos (show (0 : ℝ) < 1 + s by positivity)]
+  have hlog : Real.log (1 + s) ≤ s :=
+    Real.log_one_add_le_self (neg_one_lt_zero.trans_le s.coe_nonneg)
   have hI : ∫⁻ x, s * Y x / (X x + s * Y x) ∂P = s * ∫⁻ x, Y x / (X x + s * Y x) ∂P := by
     rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
     simp only [mul_div_assoc]
@@ -168,18 +122,8 @@ private theorem lintegral_div_le_of_tendsto (h𝓔 : Convex ℝ≥0∞ 𝓔)
     refine ENNReal.tendsto_coe.2 ?_
     simpa [s, Function.comp_def] using
       (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ≥0)).comp (tendsto_add_atTop_nat 1)
-  -- `X 0 + Y` has a finite expected logarithm, so `Y` is finite almost everywhere
-  have hY_top : ∀ᵐ x ∂P, Y x ≠ ∞ := by
-    have h_le := erealIntegral_log_add_mul_le h𝓔 hv (hX 0) hY h_meas 1 1
-    simp only [ENNReal.coe_one, one_mul] at h_le
-    have h_meas' := ENNReal.measurable_log.comp_aemeasurable ((h_meas _ (hX 0)).add (h_meas Y hY))
-    have h_ge := (hXv 0).trans (erealIntegral_mono (μ := P)
-      fun x ↦ ENNReal.log_monotone (le_self_add (a := X 0 x) (b := Y x)))
-    have h_int := mt (fun h ↦ erealIntegral_eq_top_iff.2 ⟨h, erealIntegral_eq_bot_iff.not.1
-      (ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) h_ge)⟩) (ne_top_of_le_ne_top (EReal.coe_ne_top _)
-        (h_le.trans_eq (EReal.coe_add _ _).symm))
-    filter_upwards [ae_lt_top' h_meas'.ereal_toENNReal h_int] with x hx h
-    simp [h] at hx
+  have hY_top : ∀ᵐ x ∂P, Y x ≠ ∞ := h𝓔.ae_ne_top_of_erealIntegral_log_le h_meas hv
+    (EReal.coe_ne_top v) (hX 0) (ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) (hXv 0)) hY
   calc ∫⁻ x, Y x / Z x ∂P
     _ = ∫⁻ x, liminf (fun n ↦ Y x / (X n x + s n * Y x)) atTop ∂P := by
       refine lintegral_congr_ae ?_
@@ -194,63 +138,6 @@ private theorem lintegral_div_le_of_tendsto (h𝓔 : Convex ℝ≥0∞ 𝓔)
       (ENNReal.mul_le_mul_iff_right (by simp [s]) ENNReal.coe_ne_top).1
         (mul_lintegral_div_add_mul_le h𝓔 h_meas hv (hX n) hY (hXv n))
     _ = P univ := by simpa using (tendsto_const_nhds.add hs).liminf_eq
-
-/-- If the integral of `log (1 + b Z)` is at most `v + P(𝓧) log (1 + b)` for every `b`, then the
-integral of `log Z` is at most `v`. -/
-private theorem erealIntegral_log_le_of_forall_log_one_add_mul_le
-    {Z : 𝓧 → ℝ≥0∞} (hZ : AEMeasurable Z P) {v : ℝ}
-    (h : ∀ b : ℝ≥0, erealIntegral P (fun x ↦ ENNReal.log (1 + b * Z x)) ≤
-      v + ((P.real univ * Real.log (1 + b) : ℝ) : EReal)) :
-    erealIntegral P (fun x ↦ ENNReal.log (Z x)) ≤ v := by
-  rcases eq_or_ne (P univ) ∞ with hP_top | hP_top
-  · refine (erealIntegral_mono fun x ↦ ENNReal.log_monotone le_add_self).trans
-      (by simpa [measureReal_def, hP_top] using h 1)
-  have : IsFiniteMeasure P := ⟨hP_top.lt_top⟩
-  refine EReal.le_of_forall_pos_le_add fun δ hδ ↦ ?_
-  have hP : 0 ≤ P.real univ := measureReal_nonneg
-  -- `Z ≤ b⁻¹ (1 + b Z)` for a large `b`
-  let b : ℝ≥0 := ⟨(P.real univ + 1) / δ, by positivity⟩
-  have hb : (0 : ℝ) < b := show 0 < (P.real univ + 1) / δ by positivity
-  have hb0 : b ≠ 0 := fun h0 ↦ by simp [h0] at hb
-  have hbδ : P.real univ * (b : ℝ)⁻¹ ≤ δ := by
-    rw [show (b : ℝ) = (P.real univ + 1) / δ from rfl, inv_div, mul_div_assoc', div_le_iff₀
-      (by positivity)]
-    nlinarith
-  have hlog : Real.log (1 + b) + -Real.log b ≤ (b : ℝ)⁻¹ := by
-    rw [← sub_eq_add_neg, ← Real.log_div (by positivity) hb.ne']
-    refine (Real.log_le_sub_one_of_pos (by positivity)).trans_eq ?_
-    field_simp
-    ring
-  have hle (x : 𝓧) : ENNReal.log (Z x) ≤
-      ENNReal.log (1 + b * Z x) + ((-Real.log b : ℝ) : EReal) := by
-    have hb1 : ENNReal.log ((b : ℝ≥0∞)⁻¹) = ((-Real.log b : ℝ) : EReal) := by
-      rw [ENNReal.log_inv, ENNReal.log_pos_real (by exact_mod_cast hb0) ENNReal.coe_ne_top,
-        ENNReal.coe_toReal, EReal.coe_neg]
-    rw [← hb1, ← ENNReal.log_mul_add]
-    refine ENNReal.log_monotone ?_
-    rw [← div_eq_mul_inv, ENNReal.le_div_iff_mul_le (.inl (by exact_mod_cast hb0))
-      (.inl ENNReal.coe_ne_top), mul_comm]
-    exact le_add_self
-  refine (erealIntegral_mono hle).trans ?_
-  rw [erealIntegral_add_coe_const (f := fun x ↦ ENNReal.log (1 + b * Z x))
-    (ENNReal.measurable_log.comp_aemeasurable ((hZ.const_mul _).const_add _))]
-  refine (add_le_add_left (h b) _).trans ?_
-  rw [add_assoc, ← EReal.coe_add, ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff]
-  nlinarith [mul_le_mul_of_nonneg_left hlog hP]
-
-/-- Let `𝓔` be a convex set which contains `1`. An upper bound for the expected logarithms of its
-elements is also one for the almost everywhere limits `Z` of its sequences. -/
-private theorem erealIntegral_log_le_of_tendsto [IsFiniteMeasure P] (h𝓔 : Convex ℝ≥0∞ 𝓔)
-    (h_meas : ∀ Y ∈ 𝓔, AEMeasurable Y P) (h_one : 1 ∈ 𝓔) {v : ℝ}
-    (hv : ∀ Y ∈ 𝓔, erealIntegral P (fun x ↦ ENNReal.log (Y x)) ≤ v) {X : ℕ → 𝓧 → ℝ≥0∞}
-    {Z : 𝓧 → ℝ≥0∞} (hX : ∀ n, X n ∈ 𝓔) (hlim : ∀ᵐ x ∂P, Tendsto (X · x) atTop (𝓝 (Z x))) :
-    erealIntegral P (fun x ↦ ENNReal.log (Z x)) ≤ v := by
-  refine erealIntegral_log_le_of_forall_log_one_add_mul_le
-    (aemeasurable_of_tendsto_metrizable_ae' (fun n ↦ h_meas _ (hX n)) hlim) fun b ↦ ?_
-  refine erealIntegral_log_one_add_le_of_tendsto (W := fun n x ↦ b * X n x)
-    (fun n ↦ (h_meas _ (hX n)).const_mul _)
-    (hlim.mono fun x hx ↦ ENNReal.Tendsto.const_mul hx (.inr ENNReal.coe_ne_top)) fun n ↦ ?_
-  simpa using erealIntegral_log_add_mul_le h𝓔 hv h_one (hX n) h_meas 1 b
 
 /-- The elements of a convex set `𝓔` whose expected logarithm is at least `c` form a convex set. -/
 private theorem convex_setOf_le_erealIntegral_log (h𝓔 : Convex ℝ≥0∞ 𝓔)
@@ -309,7 +196,8 @@ theorem Convex.isLeast_klIntegral_iSup_erealIntegral_log [IsFiniteMeasure P]
     (lintegral_withDensity_inv_le_lintegral_div hZ.aemeasurable Y).trans (hZ_le Y hY), ?_⟩
   rw [Measure.klIntegral_withDensity_inv hZ.aemeasurable
     (ne_top_of_le_ne_top (measure_ne_top P univ) (by simpa using hZ_le 1 h_one))]
-  exact TauCeti.erealIntegral_log_le_of_tendsto h𝓔 h_meas h_one hV (fun n ↦ (hX n).1) hlim
+  exact h𝓔.erealIntegral_log_le_of_tendsto h_meas hV h_one (by simp) (fun n ↦ (hX n).1)
+    hlim
 
 /-- **Strong duality** between expected logarithms and Kullback–Leibler integrals, as an equality of
 a supremum over a convex set `𝓔` which contains `1` and an infimum over the measures `μ` such that

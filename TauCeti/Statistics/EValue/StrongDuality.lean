@@ -14,12 +14,14 @@ import TauCeti.InformationTheory.KullbackLeibler.StrongDuality
 # Strong duality for expected logarithms of e-variables
 
 Let `S` be a set of measures of mass at most `1`, the null hypothesis, and let `P` be a probability
-measure, the alternative. The greatest expected logarithm under `P` of an e-variable for `S` is the
-least value of the Kullback–Leibler integral `∫ log (dP/dμ) dP` over the measures `μ` in the
-effective null of `S`, and this least value is attained. So the greatest growth rate of the evidence
-against `S` is the divergence from `P` to the effective null, in the sense of the integral without
-correction for the masses. Nothing else is assumed about `S`: there is no reference measure, and `S`
-is neither convex nor compact. Both values may be infinite.
+measure, the alternative. The supremum of the expected logarithms under `P` of the e-variables for
+`S` is the minimum of the Kullback–Leibler integral `∫ log (dP/dμ) dP` over the measures `μ` in the
+effective null of `S`. The minimum is attained by some `μ`; nothing is said here about an e-variable
+which attains the supremum. So the supremum of the growth rates of the evidence against `S` is the
+divergence from `P` to the effective null, in the sense of the integral without correction for the
+masses. Nothing else is assumed about `S`: no common reference measure, convexity or compactness is
+required. Both values may be infinite. The equality is also true for `P = 0`, where both values are
+`0`.
 
 The effective null cannot be replaced with `S`, and the Kullback–Leibler integral cannot be replaced
 with Mathlib's `klDiv`, which is strictly smaller if it is finite and `μ` has mass smaller than
@@ -27,20 +29,22 @@ with Mathlib's `klDiv`, which is strictly smaller if it is finite and `μ` has m
 
 If the alternative `P` is only finite, the same holds with `klIntegral P (P(𝓧) • μ)`.
 
-Two consequences do not mention the optimal measure. The greatest expected logarithm is infinite if
-and only if `P` has infinite divergence to all the measures of the effective null. No e-variable has
-a positive expected logarithm if and only if `P` is itself in the effective null.
+Two consequences do not mention the optimal measure. For a finite measure `P`, the supremum of the
+expected logarithms is infinite if and only if `P` has infinite divergence to all the measures of
+the effective null. For a probability measure `P`, or `P = 0`, no e-variable has a positive expected
+logarithm if and only if `P` is itself in the effective null.
 
 ## Main results
 
 * `MeasureTheory.Measure.isLeast_klIntegral_maxEVarUtility_log`,
   `MeasureTheory.Measure.maxEVarUtility_log_eq_iInf_klIntegral_effectiveSet`: strong duality, for a
-  probability measure `P`.
+  measure `P` which is a probability measure or `0`.
 * `MeasureTheory.Measure.isLeast_klIntegral_smul_maxEVarUtility_log`,
   `MeasureTheory.Measure.maxEVarUtility_log_eq_iInf_klIntegral_smul`: the same for a finite measure.
 * `MeasureTheory.Measure.maxEVarUtility_log_eq_top_iff`,
-  `MeasureTheory.Measure.maxEVarUtility_log_eq_zero_iff`: when the greatest expected logarithm is
-  infinite, and when it is `0`.
+  `MeasureTheory.Measure.maxEVarUtility_log_eq_zero_iff`: when the supremum of the expected
+  logarithms is infinite, for finite `P`, and when it is `0`, for a probability measure `P` or
+  `P = 0`.
 
 ## References
 
@@ -58,8 +62,9 @@ namespace MeasureTheory.Measure
 variable {𝓧 : Type*} {m𝓧 : MeasurableSpace 𝓧} {P : Measure 𝓧} {S : Set (Measure 𝓧)}
 
 /-- **Strong duality** for a finite alternative `P`. For a null `S` of measures of mass at most `1`,
-the greatest expected logarithm of an e-variable for `S` under `P` is the least value of
-`klIntegral P (P(𝓧) • μ)` over the measures `μ` in the effective null of `S`. -/
+the supremum of the expected logarithms under `P` of the e-variables for `S` is the least value of
+`klIntegral P (P(𝓧) • μ)` over the measures `μ` in the effective null of `S`. The least value is
+attained; the supremum need not be. -/
 theorem isLeast_klIntegral_smul_maxEVarUtility_log (P : Measure 𝓧) [IsFiniteMeasure P]
     (hS : ∀ μ ∈ S, μ univ ≤ 1) :
     IsLeast ((fun μ ↦ P.klIntegral (P univ • μ)) '' effectiveSet S) (maxEVarUtility P S .log) := by
@@ -81,13 +86,17 @@ theorem isLeast_klIntegral_smul_maxEVarUtility_log (P : Measure 𝓧) [IsFiniteM
   · rw [lintegral_smul_measure, smul_eq_mul]
     exact mul_le_of_le_one_right' (mem_effectiveSet_iff.1 hμ Y hY)
 
-/-- **Strong duality.** For a null `S` of measures of mass at most `1` and a probability measure
-`P`, the greatest expected logarithm of an e-variable for `S` under `P` is the least value of
-`klIntegral P` on the effective null of `S`. It is attained, also if it is infinite. -/
-theorem isLeast_klIntegral_maxEVarUtility_log (P : Measure 𝓧) [IsProbabilityMeasure P]
+/-- **Strong duality.** For a null `S` of measures of mass at most `1` and a measure `P` which is a
+probability measure or `0`, the supremum of the expected logarithms under `P` of the e-variables for
+`S` is the least value of `klIntegral P` on the effective null of `S`. The least value is attained,
+also if it is infinite; the supremum need not be. -/
+theorem isLeast_klIntegral_maxEVarUtility_log (P : Measure 𝓧) [IsZeroOrProbabilityMeasure P]
     (hS : ∀ μ ∈ S, μ univ ≤ 1) :
     IsLeast (P.klIntegral '' effectiveSet S) (maxEVarUtility P S .log) := by
-  simpa using isLeast_klIntegral_smul_maxEVarUtility_log P hS
+  have h := isLeast_klIntegral_smul_maxEVarUtility_log P hS
+  rcases eq_zero_or_isProbabilityMeasure P with rfl | _
+  · simpa only [klIntegral_zero_left] using h
+  · simpa using h
 
 /-- **Strong duality** for a finite alternative `P`, as an equality between a supremum over
 e-variables, which is `maxEVarUtility P S .log`, and an infimum over the effective null. The infimum
@@ -98,18 +107,19 @@ theorem maxEVarUtility_log_eq_iInf_klIntegral_smul (P : Measure 𝓧) [IsFiniteM
   rw [← sInf_image]
   exact (isLeast_klIntegral_smul_maxEVarUtility_log P hS).isGLB.sInf_eq.symm
 
-/-- **Strong duality.** For a null `S` of measures of mass at most `1` and a probability measure
-`P`, the greatest expected logarithm of an e-variable for `S` under `P` is the infimum of
-`klIntegral P` over the effective null of `S`. The infimum is attained: see
+/-- **Strong duality.** For a null `S` of measures of mass at most `1` and a measure `P` which is a
+probability measure or `0`, the supremum of the expected logarithms under `P` of the e-variables for
+`S` is the infimum of `klIntegral P` over the effective null of `S`. The infimum is attained: see
 `MeasureTheory.Measure.isLeast_klIntegral_maxEVarUtility_log`. -/
-theorem maxEVarUtility_log_eq_iInf_klIntegral_effectiveSet (P : Measure 𝓧) [IsProbabilityMeasure P]
-    (hS : ∀ μ ∈ S, μ univ ≤ 1) :
+theorem maxEVarUtility_log_eq_iInf_klIntegral_effectiveSet (P : Measure 𝓧)
+    [IsZeroOrProbabilityMeasure P] (hS : ∀ μ ∈ S, μ univ ≤ 1) :
     maxEVarUtility P S .log = ⨅ μ ∈ effectiveSet S, P.klIntegral μ := by
-  simpa using maxEVarUtility_log_eq_iInf_klIntegral_smul P hS
+  rw [← sInf_image]
+  exact (isLeast_klIntegral_maxEVarUtility_log P hS).isGLB.sInf_eq.symm
 
-/-- The greatest expected logarithm under `P` of an e-variable for `S` is infinite if and only if
-the Kullback–Leibler divergence from `P` to every measure of the effective null of `S` is
-infinite. -/
+/-- For a finite measure `P`, the supremum of the expected logarithms under `P` of the e-variables
+for `S` is infinite if and only if the Kullback–Leibler divergence from `P` to every measure of the
+effective null of `S` is infinite. -/
 theorem maxEVarUtility_log_eq_top_iff [IsFiniteMeasure P] (hS : ∀ μ ∈ S, μ univ ≤ 1) :
     maxEVarUtility P S .log = ⊤ ↔ ∀ μ ∈ effectiveSet S, klDiv P μ = ∞ := by
   rw [maxEVarUtility_log_eq_iInf_klIntegral_smul P hS]
@@ -125,13 +135,17 @@ theorem maxEVarUtility_log_eq_top_iff [IsFiniteMeasure P] (hS : ∀ μ ∈ S, μ
   rw [← not_iff_not, ← ne_eq, ← ne_eq, klDiv_ne_top_iff, klDiv_ne_top_iff, hac]
   refine and_congr_right fun h ↦ ?_
   rw [integrable_congr (llr_smul_right h _ hP0 (measure_ne_top P univ))]
-  exact integrable_add_const_iff (c := -Real.log (P univ).toReal)
+  simpa only [sub_eq_add_neg] using integrable_add_const_iff (c := -Real.log (P univ).toReal)
 
-/-- The greatest expected logarithm under `P` of an e-variable for `S` is `0`, the value for the
-constant e-variable `1`, if and only if `P` is in the effective null of `S`. -/
-theorem maxEVarUtility_log_eq_zero_iff [IsProbabilityMeasure P] (hS : ∀ μ ∈ S, μ univ ≤ 1) :
-    maxEVarUtility P S .log = 0 ↔ P ∈ effectiveSet S := by
+/-- For a measure `P` which is a probability measure or `0`, the supremum of the expected logarithms
+under `P` of the e-variables for `S` is `0`, the value for the constant e-variable `1`, if and only
+if `P` is in the effective null of `S`. -/
+theorem maxEVarUtility_log_eq_zero_iff [IsZeroOrProbabilityMeasure P]
+    (hS : ∀ μ ∈ S, μ univ ≤ 1) : maxEVarUtility P S .log = 0 ↔ P ∈ effectiveSet S := by
   have h := isLeast_klIntegral_maxEVarUtility_log P hS
+  rcases eq_zero_or_isProbabilityMeasure P with rfl | _
+  · obtain ⟨μ, -, hμ⟩ := h.1
+    exact iff_of_true (hμ.symm.trans (klIntegral_zero_left μ)) zero_mem_effectiveSet
   refine ⟨fun h0 ↦ ?_, fun hP ↦ (maxEVarUtility_log_nonneg P hS).antisymm'
     ((h.2 (mem_image_of_mem _ hP)).trans_eq (klIntegral_self P))⟩
   obtain ⟨μ, hμ, hμ0⟩ := h0 ▸ h.1
