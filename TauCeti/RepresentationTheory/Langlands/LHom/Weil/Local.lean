@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Norm
 public import TauCeti.RepresentationTheory.Langlands.LHom.Admissible
 import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
-import TauCeti.RepresentationTheory.Langlands.LGroup.Unipotent
+import TauCeti.RepresentationTheory.Langlands.LHom.Unipotent
 
 /-!
 # An L-homomorphism over the Weil group of a local field that is not admissible
@@ -51,17 +51,15 @@ theorem exists_not_isAdmissible_weilGroup {A : _root_.CommHopfAlgCat ℂ} (σ : 
   -- The logarithm of the norm is the unramified character with value `log q` at Frobenius lifts.
   let ν : WeilGroup K →ₜ* Multiplicative ℂ :=
     GaloisRep.weilUnramifiedCharacter K (.ofAdd (Real.log (Nat.card 𝓀[K]) : ℂ))
-  let f := GeneralLinear.rootSubgroupCoordinateMap (R := ℂ) (zero_ne_one' (Fin 2))
-  refine ⟨ofCocycle σ (LGroup.unipotentCocycle hτ f ν)
-    (LGroup.continuous_unipotentCocycle hτ f ν.continuous), fun h ↦ ?_, fun w ↦ ?_⟩
+  refine ⟨ofUnipotent σ hτ (GeneralLinear.rootSubgroupCoordinateMap (zero_ne_one' (Fin 2))) ν,
+    fun h ↦ ?_, fun w ↦ ?_⟩
   · -- The value at an element of degree `1` is not semisimple, because `log q ≠ 0`.
     obtain ⟨w, hw⟩ := surjective_weilDegree K (.ofAdd 1)
-    have hs := h.isSemisimple_pointHom_inr w
-    rw [pointHom_inr, ofCocycle_cocycle, LGroup.isSemisimple_unipotentCocycle_iff hτ
-      (GeneralLinear.rootSubgroupCoordinateMap_surjective _)] at hs
+    have hs := (isAdmissible_ofUnipotent_iff σ hτ
+      (GeneralLinear.rootSubgroupCoordinateMap_surjective _) ν).1 h w
     have hq := (Real.log_pos (Nat.one_lt_cast.2 (one_lt_natCard_residueField (K := K)))).ne'
     exact hq (Complex.ofReal_eq_zero.1 (by simpa [ν, hw] using hs))
-  · rw [ofCocycle_cocycle, LGroup.pointsMulEquiv_unipotentCocycle]
+  · rw [ofUnipotent_cocycle, LGroup.pointsMulEquiv_unipotentCocycle]
     simp [ν]
 
 end TauCeti.Langlands.LHom

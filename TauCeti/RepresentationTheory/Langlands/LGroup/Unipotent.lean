@@ -23,8 +23,8 @@ closed immersion, then the element `(a(w), w)` of the L-group is semisimple only
 So a nonzero continuous `ν` gives a continuous crossed cocycle `a` for which `(a(w), w)` is not
 always semisimple. Over `ℂ` there is no such `ν` if `W` is profinite, and then all continuous
 crossed cocycles have semisimple values, by `TauCeti.CrossedCocycle.isSemisimple_lGroup_mk`. Over
-`ℚ_p` there is one for the absolute Galois group of `ℚ_p`: see
-`TauCeti.Langlands.LGroup.exists_continuous_not_isSemisimple_padic`.
+`ℚ_p` there is one for the absolute Galois group of a number field and for that of `ℚ_p`: see
+`TauCeti.Langlands.LGroup.exists_continuous_isSemisimple_iff_padic`.
 
 ## Main definitions
 

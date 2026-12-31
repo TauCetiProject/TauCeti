@@ -10,10 +10,14 @@ import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Coproducts
 import TauCeti.Algebra.AlgebraicGroup.Torus.DualAction
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
+import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
+import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 import TauCeti.NumberTheory.Padics.UnitsCharacter
 import TauCeti.RepresentationTheory.Langlands.LHom.BaseChange
 import TauCeti.RepresentationTheory.Langlands.LHom.Diagonalizable
 import TauCeti.RepresentationTheory.Langlands.LHom.MultiplicativeGroup
+import TauCeti.RepresentationTheory.Langlands.LHom.Profinite
+import TauCeti.RepresentationTheory.Langlands.LHom.Unipotent.Padic
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 
 /-!
@@ -35,6 +39,12 @@ Checks for the L-homomorphisms `(f, a)` between L-groups over a topological grou
   L-homomorphism, because complex conjugation is not algebraic.
 * If `W` is nontrivial, a homomorphism with trivial component in `W`, such as `(z, w) ↦ (z, 1)`, is
   not the point homomorphism of an L-homomorphism, because it does not lie over `W`.
+* Inflation from the absolute Galois group of a nonarchimedean local field or a number field to its
+  Weil group is injective on L-homomorphisms, and the inflations of L-homomorphisms with complex
+  coefficients are admissible.
+* With coefficients in the algebraic closure of `ℚ_[p]`, an L-homomorphism over the absolute Galois
+  group of `ℚ` need not be admissible: the logarithm of the cyclotomic character gives one that is
+  not.
 
 ## References
 
@@ -83,6 +93,45 @@ example (p : ℕ) [Fact p.Prime] :
   simpa using DFunLike.congr_fun h σ
 
 end Characters
+
+section Inflation
+
+universe v
+
+variable {E : Type v} [CommRing E] [TopologicalSpace E] [T2Space E]
+  {A B : _root_.CommHopfAlgCat.{v} E}
+
+/-- Inflation to the Weil group of a nonarchimedean local field is injective. -/
+example (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    (σ : Field.absoluteGaloisGroup K →* Aut A) (τ : Field.absoluteGaloisGroup K →* Aut B) :
+    Function.Injective fun φ : LHom σ τ ↦
+      φ.comap ⟨ClassFieldTheory.weilToAbsolute K, ClassFieldTheory.continuous_weilToAbsolute K⟩ :=
+  comap_injective (ClassFieldTheory.denseRange_weilToAbsolute K)
+
+/-- Inflation to the Weil group of a number field is injective. -/
+example (K : Type) [Field K] [NumberField K] (σ : AbsoluteGaloisGroup K →* Aut A)
+    (τ : AbsoluteGaloisGroup K →* Aut B) :
+    Function.Injective fun φ : LHom σ τ ↦ φ.comap (ClassFieldTheory.globalWeilToAbsolute K) :=
+  comap_injective (ClassFieldTheory.denseRange_globalWeilToAbsolute K)
+
+/-- With complex coefficients, inflations to the Weil group of a number field are admissible. -/
+example (K : Type) [Field K] [NumberField K] {A B : _root_.CommHopfAlgCat ℂ}
+    [Algebra.FiniteType ℂ B] {σ : AbsoluteGaloisGroup K →* Aut A}
+    {τ : AbsoluteGaloisGroup K →* Aut B} [Finite τ.range]
+    [Finite (τ.comp (ClassFieldTheory.globalWeilToAbsolute K :
+      ClassFieldTheory.GlobalWeilGroup K →* AbsoluteGaloisGroup K)).range]
+    (φ : LHom σ τ) : (φ.comap (ClassFieldTheory.globalWeilToAbsolute K)).IsAdmissible :=
+  (isAdmissible_of_compactSpace φ).comap
+
+/-- With coefficients in the algebraic closure of `ℚ_[p]`, L-homomorphisms over the absolute Galois
+group of `ℚ` need not be admissible. -/
+example (p : ℕ) [Fact p.Prime] :
+    ∃ φ : LHom (1 : Field.absoluteGaloisGroup ℚ →* Aut (of (PadicAlgCl p) (PadicAlgCl p)))
+        (1 : Field.absoluteGaloisGroup ℚ →*
+          Aut (GeneralLinear.coordinateHopfAlgebra (PadicAlgCl p) 2)), ¬ φ.IsAdmissible :=
+  (exists_not_isAdmissible_padic p _ rfl).imp fun _ h ↦ h.1
+
+end Inflation
 
 section CharTwo
 

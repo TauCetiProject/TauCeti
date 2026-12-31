@@ -20,7 +20,8 @@ By `TauCeti.Langlands.LHom.IsAdmissible.comap` the pull-back along a continuous 
 `W' → W` is then admissible too. For the homomorphism from the Weil group of a field to its Galois
 group this is the inflation of an L-homomorphism of Galois forms. An L-homomorphism over the Weil
 group itself need not be admissible, and neither need one over the Galois group with `p`-adic
-coefficients: see `TauCeti.Langlands.LHom.isAdmissible_ofCocycle_unipotentCocycle_iff` and
+coefficients: see `TauCeti.Langlands.LHom.exists_not_isAdmissible_weilGroup`,
+`TauCeti.Langlands.LHom.exists_not_isAdmissible_globalWeilGroup` and
 `TauCeti.Langlands.LHom.exists_not_isAdmissible_padic`.
 
 ## Main results
