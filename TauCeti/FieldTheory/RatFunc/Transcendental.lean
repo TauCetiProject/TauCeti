@@ -473,6 +473,28 @@ theorem restrictScalars_adjoin_simple_of_aeval_eq
   · rw [IntermediateField.adjoin_simple_le_iff, IntermediateField.mem_restrictScalars]
     exact IntermediateField.mem_adjoin_simple_self _ _
 
+/-- If `t = q(x)` in an extension `F` of `k(t)`, there is an embedding of `k(X)` into `F`
+mapping `k(q)` onto `k(t)` and `k(X)` onto `k(t, x)`.
+
+Adapted from B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>),
+`POLY/Composition/Monodromy.lean` (`ratFuncLift`). -/
+theorem exists_algHom_map_adjoin_and_top_of_aeval_eq
+    (hq : algebraMap (RatFunc k) F RatFunc.X = Polynomial.aeval x q) :
+    ∃ ψ : RatFunc k →ₐ[k] F,
+      k⟮algebraMap k[X] (RatFunc k) q⟯.map ψ =
+          (⊥ : IntermediateField (RatFunc k) F).restrictScalars k ∧
+        (⊤ : IntermediateField k (RatFunc k)).map ψ = (RatFunc k)⟮x⟯.restrictScalars k := by
+  have hx₀ := transcendental_of_aeval_eq hq
+  let ψ : RatFunc k →ₐ[k] F := k⟮x⟯.val.comp (RatFunc.algEquivOfTranscendental x hx₀).toAlgHom
+  have hψX : ψ RatFunc.X = x := by simp [ψ]
+  have hψq : ψ (algebraMap k[X] (RatFunc k) q) = algebraMap (RatFunc k) F RatFunc.X := by
+    rw [hq, ← RatFunc.aeval_X_left_eq_algebraMap, ← Polynomial.aeval_algHom_apply, hψX]
+  refine ⟨ψ, ?_, ?_⟩
+  · rw [restrictScalars_bot_ratFunc, IntermediateField.adjoin_map,
+      Set.image_singleton, hψq]
+  · rw [restrictScalars_adjoin_simple_of_aeval_eq hq, ← RatFunc.adjoin_X,
+      IntermediateField.adjoin_map, Set.image_singleton, hψX]
+
 /-- **`k(x)` is finite over `k(t)`** when `t = q(x)`: `x` is a root of the nonzero polynomial
 `q(X) - t` over `k(t)`. -/
 theorem finiteDimensional_of_aeval_eq (hx : k⟮x⟯ = ⊤)

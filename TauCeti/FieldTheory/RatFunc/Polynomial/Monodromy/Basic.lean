@@ -47,8 +47,7 @@ polynomials `Y ^ 2 - t` and `Y ^ 4 - t` both have a single root.
 * A. Schinzel, *Polynomials with Special Regard to Reducibility*, Encyclopedia of Mathematics and
   its Applications 77, Cambridge University Press, 2000, §1.5, Lemma 4, p. 55.
 
-The embedding of `L(X)` in an extension of `L(t)` and the proof that the group is primitive for
-indecomposable `f` are adapted from B. Braams, `lean-POLY`
+The proof that the group is primitive for indecomposable `f` is adapted from B. Braams, `lean-POLY`
 (<https://github.com/bjbraams/lean-POLY>), file `POLY/Composition/Monodromy.lean`.
 -/
 
@@ -92,25 +91,6 @@ section Atom
 
 variable {E : Type*} [Field E] [Algebra L E] [Algebra (RatFunc L) E] [IsScalarTower L (RatFunc L) E]
 
-/-- Let `x` be an element of an extension `E` of `L(t)` with `f(x) = t`. An embedding `ψ` of `L(X)`
-in `E` maps `L(f)` onto `L(t)` and `L(X)` onto `L(t, x)`. -/
-private theorem exists_algHom_map_eq {f : L[X]} {x : E}
-    (hx : aeval x f = algebraMap (RatFunc L) E RatFunc.X) :
-    ∃ ψ : RatFunc L →ₐ[L] E,
-      L⟮algebraMap L[X] (RatFunc L) f⟯.map ψ =
-          (⊥ : IntermediateField (RatFunc L) E).restrictScalars L ∧
-        (⊤ : IntermediateField L (RatFunc L)).map ψ = (RatFunc L)⟮x⟯.restrictScalars L := by
-  have hx₀ := TauCeti.transcendental_of_aeval_eq hx.symm
-  let ψ : RatFunc L →ₐ[L] E := L⟮x⟯.val.comp (RatFunc.algEquivOfTranscendental x hx₀).toAlgHom
-  have hψX : ψ RatFunc.X = x := by simp [ψ]
-  have hψf : ψ (algebraMap L[X] (RatFunc L) f) = algebraMap (RatFunc L) E RatFunc.X := by
-    rw [← hx, ← RatFunc.aeval_X_left_eq_algebraMap, ← aeval_algHom_apply, hψX]
-  refine ⟨ψ, ?_, ?_⟩
-  · rw [TauCeti.restrictScalars_bot_ratFunc, IntermediateField.adjoin_map,
-      Set.image_singleton, hψf]
-  · rw [TauCeti.restrictScalars_adjoin_simple_of_aeval_eq hx.symm, ← RatFunc.adjoin_X,
-      IntermediateField.adjoin_map, Set.image_singleton, hψX]
-
 /-- Let `x` be an element of an extension of `L(t)` with `f(x) = t`. Then `L(t, x)` is a minimal
 extension of `L(t)` exactly when `f` is indecomposable. -/
 theorem isAtom_adjoin_simple_iff_indecomposable {f : L[X]} {x : E}
@@ -125,7 +105,8 @@ theorem isAtom_adjoin_simple_iff_indecomposable {f : L[X]} {x : E}
   · exact iff_of_false (fun h ↦ h.ne_bot (hbot.2 hf₁.symm))
       fun h ↦ absurd h.two_le_natDegree (by omega)
   -- the fields between `L(f)` and `L(X)` correspond to those between `L(t)` and `L(t, x)`
-  obtain ⟨ψ, hψbot, hψtop⟩ := exists_algHom_map_eq hx
+  obtain ⟨ψ, hψbot, hψtop⟩ :=
+    TauCeti.exists_algHom_map_adjoin_and_top_of_aeval_eq hx.symm
   rw [indecomposable_iff_forall_le hf₂]
   constructor
   · intro h K hK
