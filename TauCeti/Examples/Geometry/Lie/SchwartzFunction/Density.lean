@@ -67,33 +67,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {G : Type*} [TopologicalSpace G] [ChartedSpace M G] [Group G] [LieGroup I ∞ G]
   {H : GroupHeight G}
 
-omit [FiniteDimensional ℝ E] in
-/-- Constants are Schwartz functions relative to a bounded height. -/
-theorem const_mem_schwartzSubmodule (hH : BddAbove (range H)) (c : ℂ) :
-    ContMDiffMap.const c ∈ schwartzSubmodule I H := by
-  have h0 (V : GroupLieAlgebra I G → Π g : G, TangentSpace I g) (X : GroupLieAlgebra I G) (c : ℂ) :
-      frameDeriv I V X (fun _ ↦ c) = fun _ ↦ 0 := funext fun g ↦ by
-    rw [frameDeriv_apply, mvfderiv_const, zero_apply]
-  refine subset_schwartzSubmodule
-    (S := range ContMDiffMap.const) ?_ ?_ ?_ ⟨c, rfl⟩
-  · rintro X _ ⟨c, rfl⟩
-    refine ⟨0, ContMDiffMap.coe_injective ?_⟩
-    rw [coe_smoothLeftDeriv]
-    exact (h0 _ X c).symm
-  · rintro X _ ⟨c, rfl⟩
-    refine ⟨0, ContMDiffMap.coe_injective ?_⟩
-    rw [coe_smoothRightDeriv]
-    exact (h0 _ X c).symm
-  · rintro _ ⟨c, rfl⟩ r
-    obtain ⟨B, hB⟩ := hH
-    exact ⟨B ^ r * ‖c‖, fun g ↦ mul_le_mul_of_nonneg_right
-      (pow_le_pow_left₀ (H.nonneg g) (hB (mem_range_self g)) r) (norm_nonneg _)⟩
-
 /-- If `G` is not compact and the height is bounded, the test functions are not dense. -/
 theorem not_denseRange_ofTestFunction [NoncompactSpace G] (hH : BddAbove (range H)) :
     ¬ DenseRange (LieSchwartzFunction.ofTestFunction I H) := fun hd ↦ by
   let f : LieSchwartzFunction I H :=
-    LieSchwartzFunction.ofContMDiffMap _ (const_mem_schwartzSubmodule hH 1)
+    LieSchwartzFunction.ofContMDiffMap _ (LieSchwartzFunction.const_mem_schwartzSubmodule hH 1)
   have hcont : Continuous fun b ↦ LieSchwartzFunction.seminorm 0 [] [] (b - f) :=
     (LieSchwartzFunction.continuous_seminorm 0 [] []).comp (continuous_id.sub continuous_const)
   obtain ⟨a, ha⟩ := hd.exists_mem_open (isOpen_lt hcont (continuous_const (y := (1 : ℝ))))

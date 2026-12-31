@@ -56,6 +56,9 @@ The conventions are those of test functions on `G` (`TauCeti.LieTestFunction`).
 * `TauCeti.subset_schwartzSubmodule`: a set of smooth functions stable under left and right
   differentiation consists of Schwartz functions if each of them decreases faster than every power
   of the height.
+* `TauCeti.LieSchwartzFunction.const_mem_schwartzSubmodule`: if the height is bounded, constants are
+  Schwartz functions. For an unbounded height only zero is
+  (`TauCeti.LieSchwartzFunction.const_mem_schwartzSubmodule_iff`).
 
 ## References
 
@@ -193,6 +196,28 @@ theorem _root_.TauCeti.subset_schwartzSubmodule {S : Set C^∞⟮I, G; 𝓘(ℝ,
   refine mem_schwartzSubmodule.2 fun r w v ↦ ?_
   obtain ⟨f', hf', h⟩ := exists_mem_coe_eq_invariantDeriv hL hR hf w v
   simpa only [← h] using hb f' hf' r
+
+/-- **Constants are Schwartz functions** relative to a bounded height. For an unbounded height see
+`TauCeti.LieSchwartzFunction.const_mem_schwartzSubmodule_iff`. -/
+theorem const_mem_schwartzSubmodule (hH : BddAbove (range H)) (c : ℂ) :
+    ContMDiffMap.const c ∈ schwartzSubmodule I H := by
+  have h0 (V : GroupLieAlgebra I G → Π g : G, TangentSpace I g) (X : GroupLieAlgebra I G) (c : ℂ) :
+      frameDeriv I V X (fun _ ↦ c) = fun _ ↦ 0 := funext fun g ↦ by
+    rw [frameDeriv_apply, mvfderiv_const, zero_apply]
+  refine subset_schwartzSubmodule
+    (S := range ContMDiffMap.const) ?_ ?_ ?_ ⟨c, rfl⟩
+  · rintro X _ ⟨c, rfl⟩
+    refine ⟨0, ContMDiffMap.coe_injective ?_⟩
+    rw [coe_smoothLeftDeriv]
+    exact (h0 _ X c).symm
+  · rintro X _ ⟨c, rfl⟩
+    refine ⟨0, ContMDiffMap.coe_injective ?_⟩
+    rw [coe_smoothRightDeriv]
+    exact (h0 _ X c).symm
+  · rintro _ ⟨c, rfl⟩ r
+    obtain ⟨B, hB⟩ := hH
+    exact ⟨B ^ r * ‖c‖, fun g ↦ mul_le_mul_of_nonneg_right
+      (pow_le_pow_left₀ (H.nonneg g) (hB (mem_range_self g)) r) (norm_nonneg _)⟩
 
 section LeftDeriv
 
