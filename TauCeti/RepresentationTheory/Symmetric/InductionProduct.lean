@@ -41,6 +41,7 @@ union of the cycle types of its blocks, and the average splits as a product.
 
 ## Main results
 
+* `RingHom.map_inductionProduct`: changing coefficients commutes with the induction product.
 * `TauCeti.ofCharacter_ind_finSumPermHom_externalTensor`: the character of the representation
   induced from `ρ ⊠ σ` along the block embedding is the induction product `χ_ρ ∘ χ_σ`.
 * `TauCeti.frobeniusCharacteristic_indClassFunction`: for a subgroup `S` of `Sₙ`, the Frobenius
@@ -82,6 +83,22 @@ theorem inductionProduct_def (f : ClassFunction k (Perm (Fin m)))
       Subgroup.indClassFunction (Perm.finSumPermHom m n).range
         (comap (Perm.finSumPermEquivRange m n).symm.toMonoidHom (externalProduct f g)) :=
   (rfl)
+
+/-- Changing coefficients commutes with the induction product: the external product uses
+multiplication, and induction sums over the cosets without dividing by the subgroup order. -/
+@[simp]
+theorem _root_.RingHom.map_inductionProduct {k' : Type*} [Semiring k'] (σ : k →+* k')
+    (f : ClassFunction k (Perm (Fin m))) (g : ClassFunction k (Perm (Fin n))) :
+    map σ (inductionProduct f g) = inductionProduct (map σ f) (map σ g) := by
+  let e := (Perm.finSumPermEquivRange m n).symm.toMonoidHom
+  have h (F : ClassFunction k (Perm (Fin m) × Perm (Fin n))) :
+      (comap e (map σ F)).val = σ.toAddMonoidHom ∘ (comap e F).val := by
+    funext x
+    simp
+  rw [inductionProduct_def, inductionProduct_def, ← map_externalProduct]
+  ext π
+  rw [map_apply, Subgroup.indClassFunction_apply, Subgroup.indClassFunction_apply, h]
+  exact (congrFun (Subgroup.indClassFun_comp _ σ.toAddMonoidHom _) π).symm
 
 /-- The induction product with the zero class function on the left is zero. -/
 @[simp]

@@ -104,6 +104,15 @@ theorem character_spechtModuleℂ_intCast (μ : n.Partition) (σ : Equiv.Perm (F
     (spechtModuleℂ μ).character σ = (spechtChar μ σ : ℂ) := by
   simp [character_spechtModuleℂ]
 
+/-- Extending the rational Specht module to `ℂ` gives the same class function as constructing
+the Specht module over `ℂ` directly. -/
+theorem _root_.Nat.Partition.ofCharacter_spechtModuleℂ (μ : n.Partition) :
+    ClassFunction.ofCharacter (spechtModuleℂ μ).ρ =
+      ClassFunction.ofCharacter (spechtModule (R := ℂ) μ).ρ := by
+  refine Subtype.ext (funext fun σ => ?_)
+  rw [ClassFunction.ofCharacter_apply, ClassFunction.ofCharacter_apply, FDRep.character_ρ,
+    character_spechtModuleℂ_intCast, spechtChar_cast]
+
 /-- **Extending the scalars does not change the dimension.** -/
 theorem finrank_spechtModuleℂ (μ : n.Partition) :
     finrank ℂ (spechtModuleℂ μ) = finrank ℚ (spechtModule (R := ℚ) μ) := by

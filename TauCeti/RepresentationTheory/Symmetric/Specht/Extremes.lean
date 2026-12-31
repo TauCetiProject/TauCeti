@@ -302,6 +302,17 @@ theorem spechtChar_indiscrete (n : ℕ) (σ : Equiv.Perm (Fin n)) :
       rw [finrank_spechtModule_indiscrete]; norm_num)
   exact_mod_cast hcast
 
+/-- The one-row Specht module and the trivial representation on the coefficient ring have
+the same character, including for the empty partition. -/
+@[simp↓]
+theorem _root_.Nat.ofCharacter_spechtModule_indiscrete {R : Type*} [CommRing R] (n : ℕ) :
+    ClassFunction.ofCharacter (spechtModule (R := R) (Nat.Partition.indiscrete n)).ρ =
+      ClassFunction.ofCharacter (Representation.trivial R (Equiv.Perm (Fin n)) R) := by
+  ext σ
+  nontriviality R
+  rw [ClassFunction.ofCharacter_apply, ← spechtChar_cast]
+  simp
+
 /-- **`χ^{(1ⁿ)} = sgn`**: the character of the sign representation. -/
 @[simp]
 theorem spechtChar_ones (n : ℕ) (σ : Equiv.Perm (Fin n)) :
