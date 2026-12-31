@@ -16,7 +16,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.MeasureTheory.Group.TranslationStabilizer
+import TauCeti.MeasureTheory.Group.Translation.Stabilizer
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion

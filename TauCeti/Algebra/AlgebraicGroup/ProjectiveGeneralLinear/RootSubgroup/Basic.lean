@@ -69,6 +69,12 @@ theorem mapPointsFunctor_rootSubgroupCoordinateMap_app (A : CommAlgCat.{w} R)
     (CommHopfAlgCat.Hom.mapPointsFunctor (rootSubgroupCoordinateMap hij)).app A f =
       rootSubgroupPoints A hij f := (rfl)
 
+/-- Precomposition by the elementary root coordinate map is the elementary root homomorphism. -/
+theorem mapDomain_rootSubgroupCoordinateMap {A : Type w} [CommRing A] [Algebra R A] (hij : i ≠ j)
+    (f : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
+    (rootSubgroupCoordinateMap hij).hom.mapDomain f =
+      rootSubgroupPoints (CommAlgCat.of R A) hij f := (rfl)
+
 /-- In the matrix-unit representation, a root map is the conjugation matrix of
 `1 + X Eᵢⱼ` and `1 - X Eᵢⱼ`. -/
 theorem map_genericMatrix_rootSubgroupCoordinateMap (hij : i ≠ j) :

@@ -36,6 +36,9 @@ section operation.
   finite-dimensional fibre, an operation satisfying these laws and vanishing on constant sections
   vanishes, over any base.
 
+The simplest pointwise example is `LinearMap.tensorialAt_apply`: a linear map on the fibre at `x`,
+applied to the value of a section at `x`, is tensorial at `x`.
+
 It also extends Mathlib's two-argument criterion `TensorialAt.mkHom₂` to operations on families
 of sections indexed by a finite type `ι`, as needed for tensors with several arguments:
 
@@ -51,6 +54,21 @@ open Bundle FiberBundle Module
 open scoped ContDiff Manifold Topology
 
 noncomputable section
+
+/-! ### Linear maps on a fibre -/
+
+/-- Applying a linear map on the fibre at `x` to the value of a section at `x` is tensorial. -/
+theorem LinearMap.tensorialAt_apply {𝕜 E H M F A : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    [TopologicalSpace M] [ChartedSpace H M] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {V : M → Type*} [TopologicalSpace (Bundle.TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+    [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
+    [AddCommGroup A] [Module 𝕜 A] {x : M} (L : V x →ₗ[𝕜] A) :
+    TensorialAt I F (fun σ : Π y, V y ↦ L (σ x)) x where
+  smul _ _ := map_smul _ _ _
+  add _ _ := map_add _ _ _
+
+/-! ### Globally `C^n` operations -/
 
 namespace TauCeti.Manifold
 

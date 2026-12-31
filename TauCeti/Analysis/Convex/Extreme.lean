@@ -36,9 +36,11 @@ hull of the maximizers on `A` (`LinearMap.setOf_mem_convexHull_eq_of_le`), a poi
 strictly maximizes a linear functional on `A` is an extreme point of `convexHull 𝕜 A`
 (`TauCeti.mem_extremePoints_convexHull_of_strict_max`), and nonnegative finitely supported weight
 families supported in `s` form an extreme subset of all nonnegative finitely supported weight
-families (`TauCeti.isExtreme_Ici_zero_inter_supported`). The highest point of a set `C ⊆ E × F` over
-an extreme point of a set containing the projection of `C` to `E` is an extreme point of `C`
-(`TauCeti.mk_mem_extremePoints_of_forall_le`). Over a strictly ordered ring, every
+families (`TauCeti.isExtreme_Ici_zero_inter_supported`). Likewise the members of any set of
+nonnegative weight families with support in `I` form an extreme subset of that set, with no
+finiteness of the supports (`TauCeti.isExtreme_setOf_support_subset`). The highest point of a set
+`C ⊆ E × F` over an extreme point of a set containing the projection of `C` to `E` is an extreme
+point of `C` (`TauCeti.mk_mem_extremePoints_of_forall_le`). Over a strictly ordered ring, every
 subfamily of an affinely independent family spans an extreme subset of its convex hull
 (`AffineIndependent.isExtreme_convexHull`), with vertex-intersection form
 `AffineIndependent.isExtreme_convexHull_inter`; thus every face of a simplex is extreme without
@@ -322,6 +324,15 @@ theorem TauCeti.isExtreme_Ici_zero_inter_supported {ι : Type*} (s : Set ι) :
   have hmi : a * w₁ i + b * w₂ i = w₃ i := by simpa using Finsupp.ext_iff.1 hmix i
   have hpos : 0 < w₃ i := hmi ▸ add_pos_of_pos_of_nonneg (mul_pos ha hlt) (mul_nonneg hb.le hw₂i)
   exact hpos.ne' ((Finsupp.mem_supported' 𝕜 _).1 hw₃.2 i hi)
+
+/-- In a set `S` of nonnegative weight families, those with support in `I` form an extreme
+subset. -/
+theorem TauCeti.isExtreme_setOf_support_subset {ι : Type*} {S : Set (ι → 𝕜)} (hS : S ⊆ Ici 0)
+    (I : Set ι) : IsExtreme 𝕜 S {x ∈ S | ∀ i, x i ≠ 0 → i ∈ I} := by
+  refine ⟨fun x hx ↦ hx.1, ?_⟩
+  rintro x hx y hy _ ⟨-, h⟩ ⟨a, b, ha, hb, -, rfl⟩
+  exact ⟨hx, fun i hi ↦ h i (add_pos_of_pos_of_nonneg (mul_pos ha ((hS hx i).lt_of_ne' hi))
+    (mul_nonneg hb.le (hS hy i))).ne'⟩
 
 end StrictOrderedSemiring
 
