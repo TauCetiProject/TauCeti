@@ -43,6 +43,8 @@ because `|z| = 1` on the circle.
   `⟨z p, z q⟩ = ⟨p, q⟩` and `⟨zᵏ p, zᵏ q⟩ = ⟨p, q⟩`.
 * `TauCeti.polyInner_reversedPoly_reversedPoly`: `⟨p*, q*⟩ = ⟨q, p⟩` for polynomials of degree at
   most `n`.
+* `TauCeti.polyInner_reversedPoly_monicOP_of_natDegree_le`: for a finite measure `μ` and a
+  polynomial `p` of degree at most `n`, `⟨p, Φₙ*⟩ = conj p₀ ⟨Φₙ, Φₙ⟩` with `p₀ = p(0)`.
 * `TauCeti.monicOP_succ` and `TauCeti.reversedPoly_monicOP_succ`: the Szegő recursion
   `Φₙ₊₁ = z Φₙ - conj αₙ Φₙ*` and its reversed form `Φₙ₊₁* = Φₙ* - αₙ z Φₙ`.
 * `TauCeti.monicOP_succ_of_forall_degree_lt`: the Szegő recursion at the index `n`, for a measure
@@ -141,6 +143,19 @@ theorem polyInner_X_pow_reversedPoly_monicOP_eq_zero {n k : ℕ} (hk₀ : 0 < k)
   rw [hX, polyInner_reversedPoly_reversedPoly μ ((natDegree_X_pow_le _).trans (Nat.sub_le n k))
       (natDegree_monicOP μ n).le,
     ← polyInner_conj_symm, (monicOP_monic_and_orthogonal μ n).2.2 _ (by omega), map_zero]
+
+/-- For a finite measure and a polynomial `p` of degree at most `n`, the inner product `⟨p, Φₙ*⟩`
+only depends on the constant coefficient of `p`: `⟨p, Φₙ*⟩ = conj p₀ ‖Φₙ‖²`. In particular `Φₙ*` is
+orthogonal to the polynomials of degree at most `n` that vanish at `0`. -/
+theorem polyInner_reversedPoly_monicOP_of_natDegree_le [IsFiniteMeasure μ] {p : ℂ[X]} {n : ℕ}
+    (hp : p.natDegree ≤ n) :
+    polyInner μ p (reversedPoly n (monicOP μ n)) =
+      conj (p.coeff 0) * polyInner μ (monicOP μ n) (monicOP μ n) := by
+  conv_lhs => rw [← reversedPoly_reversedPoly n p]
+  rw [polyInner_reversedPoly_reversedPoly μ (natDegree_reversedPoly_le hp)
+      (natDegree_monicOP μ n).le, ← polyInner_conj_symm,
+    polyInner_monicOP_of_natDegree_le (natDegree_reversedPoly_le hp), map_mul, Complex.conj_conj,
+    polyInner_conj_symm, coeff_reversedPoly, revAt_le le_rfl, Nat.sub_self]
 
 /-- For a measure of infinite mass the Szegő recursion reads `Xⁿ⁺¹ = X Xⁿ`. -/
 private theorem monicOP_succ_of_not_isFiniteMeasure (hfin : ¬IsFiniteMeasure μ) (n : ℕ) :
