@@ -18,6 +18,10 @@ terminal-side and initial-side pentagons contribute, and those covering the bloc
 have zero weight. The specialization identity specifies this map on every chain, and the
 unblocked chain-map identity descends through the surjective specialization.
 
+The pentagon map of the reverse commutation carries multiples of `V_{σ i}` to multiples of `V_i`
+(`TauCeti.GridDiagram.commutationMap_reverse_X_smul`), so it carries chains whose boundary vanishes
+at `V_{σ i} = 0` to chains whose boundary vanishes at `V_i = 0`.
+
 The construction applies to one-variable specializations of arbitrary grid diagrams. For a
 knot grid, blocking one marking is the simply blocked theory `G-hat`; the induced map on `G-hat`
 is bijective by the hexagon homotopy identities
@@ -41,6 +45,7 @@ variable {n : ℕ} (G : GridDiagram n) (R : Type*) [CommSemiring R]
   (C : ColumnCommutationData G) (i : Fin n)
 
 local notation "σ" => Equiv.swap C.column (finRotate n C.column)
+local notation "G'" => G.swapColumns C.column (finRotate n C.column)
 local notation "S" => MvPolynomial {c : Fin n // c ≠ σ i} R
 
 /-- The pentagon map after blocking the `O`-marking in column `i`. Its scalar homomorphism
@@ -87,6 +92,14 @@ theorem simplyBlockedCommutationMap_simplyBlockedSpecialization (c : GridChainMi
   simpa only [RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, renameEquiv_apply] using
     (simplyBlockedRingHom_rename R σ i p).symm
 
+/-- The pentagon map of the reverse commutation carries multiples of `V_{σ i}` to multiples of
+`V_i`. -/
+theorem commutationMap_reverse_X_smul (Q : GridChainMinus R n) :
+    (G').commutationMap R C.reverse ((MvPolynomial.X (σ i) : MvPolynomial (Fin n) R) • Q) =
+      (MvPolynomial.X i : MvPolynomial (Fin n) R) • (G').commutationMap R C.reverse Q := by
+  rw [LinearMap.map_smulₛₗ]
+  simp
+
 variable [CharP R 2]
 
 /-- The simply blocked pentagon map intertwines the differentials. The blocked marking in the
@@ -99,5 +112,18 @@ theorem simplyBlockedCommutationMap_simplyBlockedDifferential (c : GridChainHat 
   · exact G.simplyBlockedCommutationMap_simplyBlockedSpecialization R C i
   · intro c
     exact LinearMap.congr_fun (G.commutationMap_comp_unblockedDifferential C R) c
+
+/-- If the boundary of an unblocked chain `Y` of the commuted diagram vanishes at `V_{σ i} = 0`,
+then the boundary of its image `Ψ Y` under the reverse pentagon map vanishes at `V_i = 0`. -/
+theorem simplyBlockedSpecialization_unblockedDifferential_commutationMap_reverse_eq_zero
+    {Y : GridChainMinus R n}
+    (hY : simplyBlockedSpecialization R (σ i) ((G').unblockedDifferential R Y) = 0) :
+    simplyBlockedSpecialization R i
+      (G.unblockedDifferential R ((G').commutationMap R C.reverse Y)) = 0 := by
+  obtain ⟨P, hP⟩ := (exact_X_smul_simplyBlockedSpecialization R (σ i) _).mp hY
+  have hΨ := LinearMap.congr_fun (G.commutationMap_reverse_comp_unblockedDifferential R C) Y
+  simp only [LinearMap.comp_apply] at hΨ
+  rw [← hΨ, ← hP, commutationMap_reverse_X_smul]
+  exact simplyBlockedSpecialization_X_smul R i _
 
 end TauCeti.GridDiagram

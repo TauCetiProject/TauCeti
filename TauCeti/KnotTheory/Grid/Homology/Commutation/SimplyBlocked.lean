@@ -8,7 +8,6 @@ module
 public import TauCeti.KnotTheory.Grid.Commutation.SimplyBlocked
 public import TauCeti.KnotTheory.Grid.Commutation.Components
 public import TauCeti.KnotTheory.Grid.Homology.SimplyBlocked.Basic
-import TauCeti.Algebra.CharP.Two
 import TauCeti.KnotTheory.Grid.Commutation.Homotopy.Equation
 
 /-!
@@ -36,9 +35,9 @@ to be compared across the identification of the doubly commuted diagram with the
 
 The same identities describe the inverse of the commutation isomorphism, which is induced by the
 reverse pentagon map `Ψ`, and show that the commutation map of a move followed by the commutation
-map of the reverse move is the identity on `G-hat`. The reverse move takes `G'` to the doubly
-commuted diagram `G'.swapColumns a b`, which is `G`, and moves the blocked marking back to the
-column `i`; the round trip sends the class of a cycle to the class of the same cycle there.
+map of the reverse move is the identity on `G-hat`. The reverse move takes `G'` to the diagram
+obtained by swapping the same two columns again, which is `G`, and moves the blocked marking back
+to the column `i`; the round trip sends the class of a cycle to the class of the same cycle there.
 
 ## Main definitions
 
@@ -79,15 +78,6 @@ variable {n : ℕ} (G : GridDiagram n) (R : Type*) [CommRing R] [CharP R 2]
 local notation "σ" => Equiv.swap C.column (finRotate n C.column)
 local notation "G'" => G.swapColumns C.column (finRotate n C.column)
 
-omit [CharP R 2] in
-/-- The pentagon map of the reverse commutation carries multiples of `V_{σ i}` to multiples of
-`V_i`. -/
-private theorem commutationMap_reverse_X_smul (Q : GridChainMinus R n) :
-    (G').commutationMap R C.reverse ((MvPolynomial.X (σ i) : MvPolynomial (Fin n) R) • Q) =
-      (MvPolynomial.X i : MvPolynomial (Fin n) R) • (G').commutationMap R C.reverse Q := by
-  rw [LinearMap.map_smulₛₗ]
-  simp
-
 /-- If the boundary of an unblocked chain `Z` vanishes at `V_i = 0`, and its pentagon image `Φ Z`
 is a boundary at `V_{σ i} = 0`, then `Z` itself is a boundary at `V_i = 0`. -/
 private theorem simplyBlockedSpecialization_mem_range_of_commutationMap
@@ -121,40 +111,6 @@ private theorem simplyBlockedSpecialization_mem_range_of_commutationMap
   rw [← simplyBlockedSpecialization_unblockedDifferential, key, map_add,
     simplyBlockedSpecialization_X_smul, add_zero]
 
-/-- If the boundary of an unblocked chain `Y` of the commuted diagram vanishes at `V_{σ i} = 0`,
-then the boundary of its image `Ψ Y` under the reverse pentagon map vanishes at `V_i = 0`. -/
-theorem simplyBlockedSpecialization_unblockedDifferential_commutationMap_reverse
-    {Y : GridChainMinus R n}
-    (hY : simplyBlockedSpecialization R (σ i) ((G').unblockedDifferential R Y) = 0) :
-    simplyBlockedSpecialization R i
-      (G.unblockedDifferential R ((G').commutationMap R C.reverse Y)) = 0 := by
-  obtain ⟨P, hP⟩ := (exact_X_smul_simplyBlockedSpecialization R (σ i) _).mp hY
-  have hΨ := LinearMap.congr_fun (G.commutationMap_reverse_comp_unblockedDifferential R C) Y
-  simp only [LinearMap.comp_apply] at hΨ
-  rw [← hΨ, ← hP, commutationMap_reverse_X_smul]
-  exact simplyBlockedSpecialization_X_smul R i _
-
-/-- A chain homotopy `H` on `GC⁻(K)` with `∂ H + H ∂ = 1 + f` in characteristic two: if the
-boundary of `Z` vanishes at `V_j = 0`, then at `V_j = 0` the chain `f Z` differs from `Z` by a
-boundary, since `f Z - Z = ∂ (H Z) + H (∂ Z)` and `∂ Z` is a multiple of `V_j`. -/
-private theorem simplyBlockedSpecialization_sub_mem_range_of_homotopy
-    (K : GridDiagram n) (j : Fin n)
-    (H : GridChainMinus R n →ₗ[MvPolynomial (Fin n) R] GridChainMinus R n)
-    {Z W : GridChainMinus R n}
-    (hH : K.unblockedDifferential R (H Z) + H (K.unblockedDifferential R Z) = Z + W)
-    (hZ : simplyBlockedSpecialization R j (K.unblockedDifferential R Z) = 0) :
-    simplyBlockedSpecialization R j W - simplyBlockedSpecialization R j Z ∈
-      LinearMap.range (K.simplyBlockedDifferential R j) := by
-  obtain ⟨P, hP⟩ := (exact_X_smul_simplyBlockedSpecialization R j _).mp hZ
-  rw [← hP, LinearMap.map_smul] at hH
-  have key : W - Z = K.unblockedDifferential R (H Z) +
-      (MvPolynomial.X j : MvPolynomial (Fin n) R) • H P := by
-    calc W - Z = (Z + W) - (Z + Z) := by abel
-      _ = _ := by rw [← hH, add_self_eq_zero_of_charTwo (MvPolynomial (Fin n) R) Z, sub_zero]
-  refine ⟨simplyBlockedSpecialization R j (H Z), ?_⟩
-  rw [← simplyBlockedSpecialization_unblockedDifferential, ← map_sub, key, map_add,
-    simplyBlockedSpecialization_X_smul, add_zero]
-
 /-- If the boundary of an unblocked chain `Y` of the commuted diagram vanishes at
 `V_{σ i} = 0`, then at `V_{σ i} = 0` the round trip `Φ Ψ Y` differs from `Y` by a boundary. -/
 private theorem simplyBlockedSpecialization_commutationMap_commutationMap_reverse_sub_mem_range
@@ -165,7 +121,7 @@ private theorem simplyBlockedSpecialization_commutationMap_commutationMap_revers
       simplyBlockedSpecialization R (σ i) Y ∈
         LinearMap.range ((G').simplyBlockedDifferential R (σ i)) :=
   -- The homotopy equation of the reverse commutation on `GC⁻(G')`.
-  simplyBlockedSpecialization_sub_mem_range_of_homotopy R (G') (σ i) _
+  (G').simplyBlockedSpecialization_sub_mem_range_of_homotopy R (σ i) _
     (G.unblockedDifferential_commutationHomotopy_reverse_add_eq C R Y) hY
 
 /-- If the boundary of an unblocked chain `Z` vanishes at `V_i = 0`, then at `V_i = 0` the
@@ -177,7 +133,7 @@ private theorem simplyBlockedSpecialization_commutationMap_reverse_commutationMa
         ((G').commutationMap R C.reverse (G.commutationMap R C Z)) -
       simplyBlockedSpecialization R i Z ∈ LinearMap.range (G.simplyBlockedDifferential R i) :=
   -- The homotopy equation of the commutation on `GC⁻(G)`.
-  simplyBlockedSpecialization_sub_mem_range_of_homotopy R G i _
+  G.simplyBlockedSpecialization_sub_mem_range_of_homotopy R i _
     (G.unblockedDifferential_commutationHomotopy_add_eq C R Z) hZ
 
 end Chain
@@ -256,7 +212,8 @@ theorem simplyBlockedHomologyCommutationMap_bijective :
     rw [← simplyBlockedSpecialization_unblockedDifferential] at hy
     refine ⟨simplyBlockedSpecialization R i ((G').commutationMap R C.reverse Y), ?_, ?_⟩
     · rw [← simplyBlockedSpecialization_unblockedDifferential]
-      exact G.simplyBlockedSpecialization_unblockedDifferential_commutationMap_reverse R C i hy
+      exact G.simplyBlockedSpecialization_unblockedDifferential_commutationMap_reverse_eq_zero
+        R C i hy
     · rw [simplyBlockedCommutationMap_simplyBlockedSpecialization, ← neg_sub]
       exact neg_mem
         (G.simplyBlockedSpecialization_commutationMap_commutationMap_reverse_sub_mem_range R C i hy)
@@ -293,7 +250,8 @@ theorem simplyBlockedHomologyCommutationEquiv_symm_oneVariableSpecializationHomo
           (simplyBlockedSpecialization R i ((G').commutationMap R C.reverse b)), by
           rw [G.mem_ker_simplyBlockedComplex_d_iff, LinearEquiv.apply_symm_apply,
             ← simplyBlockedSpecialization_unblockedDifferential]
-          refine G.simplyBlockedSpecialization_unblockedDifferential_commutationMap_reverse R C i ?_
+          refine G.simplyBlockedSpecialization_unblockedDifferential_commutationMap_reverse_eq_zero
+            R C i ?_
           rw [simplyBlockedSpecialization_unblockedDifferential, hb]
           exact ((G').mem_ker_simplyBlockedComplex_d_iff R (σ i) z).mp z.property⟩ := by
   refine (LinearEquiv.symm_apply_eq _).mpr ?_
@@ -314,11 +272,12 @@ local notation "G''" => GridDiagram.swapColumns C.reverse.column (finRotate n C.
 
 /-- **The commutation isomorphism of a move followed by that of its reverse is the identity on
 `G-hat`.** The map `Φ_*` induced on simply blocked grid homology by the pentagon map of a validated
-column commutation `G → G' = G.swapColumns a b`, followed by the map `Ψ_*` of the reverse
-commutation `G' → G'' = G'.swapColumns a b`, sends the class of a cycle `z` blocking the column
-`i` to the class of the same cycle in the doubly commuted diagram `G''`, which is `G`, blocking the
-twice transported column, which is `i` again. The cycle is given as the specialization at
-`V_i = 0` of an unblocked chain `b`. -/
+column commutation `G → G'`, which swaps the adjacent columns `C.column` and
+`finRotate n C.column`, followed by the map `Ψ_*` of the reverse commutation `G' → G''`, which
+swaps them back, sends the class of a cycle `z` blocking the column `i` to the class of the same
+cycle in the doubly commuted diagram `G''`, which is `G`, blocking the twice transported column,
+which is `i` again. The cycle is given as the specialization at `V_i = 0` of an unblocked
+chain `b`. -/
 theorem simplyBlockedHomologyCommutationMap_reverse_simplyBlockedHomologyCommutationMap
     (z : hG.simplyBlockedCycles R i) {b : GridChainMinus R n}
     (hb : simplyBlockedSpecialization R i b = G.simplyBlockedChainEquiv R i z) :
