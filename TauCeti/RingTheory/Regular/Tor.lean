@@ -20,7 +20,7 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Span.Singleton
-import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
+import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
 import TauCeti.RingTheory.Regular.Category
 
 /-!
