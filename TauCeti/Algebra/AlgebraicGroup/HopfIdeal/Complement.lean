@@ -113,8 +113,8 @@ section CoinvariantsIso
 variable {H : _root_.CommHopfAlgCat.{v} R} {I J : HopfIdeal R H} [Module.Flat R H]
   [Module.Flat R I.coinvariants] [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)]
 
-/-- A closed subgroup `L` of `G` is a complement of the normal closed subgroup `N` if and only if the
-coordinate map of the composite `L → G → G ⧸ N` is bijective. -/
+/-- A closed subgroup `L` of `G` is a complement of the normal closed subgroup `N` if and only if
+the coordinate map of the composite `L → G → G ⧸ N` is bijective. -/
 theorem isComplement_iff_bijective_coinvariantsι_comp_mkQuotient (hI : I.IsNormal) :
     I.IsComplement J ↔
       Function.Bijective (CommHopfAlgCat.coinvariantsι hI ≫ CommHopfAlgCat.mkQuotient H J).hom := by

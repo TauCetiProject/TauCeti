@@ -167,6 +167,23 @@ theorem coinvariantsIso_hom (h : P.IsLeviDecomposition N M) :
   rw [← Category.assoc, CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe,
     CommHopfAlgCat.Hom.mkQuotient_comp_quotientIsoQuotientQuotient_hom]
 
+/-- The composite `P ⧸ N → M → P → P ⧸ N` is the identity: a Levi decomposition gives a section of
+the projection `P → P ⧸ N`. -/
+@[reassoc (attr := simp)]
+theorem coinvariantsι_comp_quotientMapOfLe_comp_coinvariantsIso_inv
+    (h : P.IsLeviDecomposition N M) :
+    CommHopfAlgCat.coinvariantsι h.isNormal_map_mkQuotient ≫
+      CommHopfAlgCat.quotientMapOfLe G.obj h.le_right ≫ h.coinvariantsIso.inv = 𝟙 _ := by
+  rw [← Category.assoc, ← h.coinvariantsIso_hom, Iso.hom_inv_id]
+
+/-- The composite `M → P → P ⧸ N → M` is the identity: the reductive part is a retract of `P`. -/
+@[reassoc (attr := simp)]
+theorem coinvariantsIso_inv_comp_coinvariantsι_comp_quotientMapOfLe
+    (h : P.IsLeviDecomposition N M) :
+    h.coinvariantsIso.inv ≫ CommHopfAlgCat.coinvariantsι h.isNormal_map_mkQuotient ≫
+      CommHopfAlgCat.quotientMapOfLe G.obj h.le_right = 𝟙 _ := by
+  rw [← h.coinvariantsIso_hom, Iso.inv_hom_id]
+
 /-- The two parts of a Levi decomposition meet trivially: their Hopf ideals generate the
 augmentation ideal. -/
 theorem sup_eq_augmentation (h : P.IsLeviDecomposition N M) : N ⊔ M = augmentation k G := by
