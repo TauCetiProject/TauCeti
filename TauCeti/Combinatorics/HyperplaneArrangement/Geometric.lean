@@ -849,82 +849,89 @@ theorem isAtomistic :
   intro H hH
   exact isAtom_iff_space_covBy.2 hH.1
 
+omit [Finite ι] in
+/-- If two flats meet, the direction of their intersection is the intersection of their
+directions. -/
+theorem vectorSpan_inter_eq_inf_of_nonempty {X Y : A.IntersectionPoset}
+    (hne : (ofDual X.val ∩ ofDual Y.val).Nonempty) :
+    vectorSpan K (ofDual X.val ∩ ofDual Y.val) =
+      vectorSpan K (ofDual X.val) ⊓ vectorSpan K (ofDual Y.val) := by
+  obtain ⟨p, hpX, hpY⟩ := hne
+  ext v
+  constructor
+  · intro hv
+    exact ⟨vectorSpan_mono K inter_subset_left hv, vectorSpan_mono K inter_subset_right hv⟩
+  · rintro ⟨hvX, hvY⟩
+    have hpX' : p + v ∈ ofDual X.val :=
+      IntersectionPoset.add_mem_of_mem_vectorSpan X hpX hvX
+    have hpY' : p + v ∈ ofDual Y.val :=
+      IntersectionPoset.add_mem_of_mem_vectorSpan Y hpY hvY
+    simpa [vsub_eq_sub] using
+      vsub_mem_vectorSpan K (mem_inter hpX' hpY') (mem_inter hpX hpY)
+
+open Classical in
+/-- The direction of a flat is the dual coannihilator of the normal forms of all hyperplanes
+containing the flat. -/
+theorem vectorSpan_eq_dualCoannihilator_indicesContaining (X : A.IntersectionPoset) :
+    vectorSpan K (ofDual X.val) =
+      (span K (A.normalDual ''
+        (A.indicesContaining (ofDual X.val) : Set ι))).dualCoannihilator := by
+  have hflat := flat_indicesContaining X
+  have h := vectorSpan_flat_eq_dualCoannihilator (hflat ▸ IntersectionPoset.nonempty X)
+  rwa [hflat] at h
+
+open Classical in
+private lemma span_normalDual_indicesContaining (X : A.IntersectionPoset) :
+    span K (A.normalDual '' (A.indicesContaining (ofDual X.val) : Set ι)) =
+      (A.normalSpan (ofDual X.val)).map (dotProductEquiv K d).toLinearMap := by
+  rw [normalSpan, span_normalDual_eq_map]
+
+open Classical in
+private lemma normal_mem_sup_normalSpan {X Y : A.IntersectionPoset} {i : ι}
+    (horth : ∀ v ∈ vectorSpan K (ofDual X.val) ⊓ vectorSpan K (ofDual Y.val),
+      A.normal i ⬝ᵥ v = 0) :
+    A.normal i ∈ span K (A.normal '' (A.indicesContaining (ofDual X.val) : Set ι) ∪
+      A.normal '' (A.indicesContaining (ofDual Y.val) : Set ι)) := by
+  -- Orthogonality to the intersection of directions means the dual form lies in the sum of
+  -- the annihilators, which are the duals of the two normal spans.
+  have hdual : A.normalDual i ∈
+      (span K (A.normalDual ''
+        (A.indicesContaining (ofDual X.val) : Set ι))).dualCoannihilator.dualAnnihilator ⊔
+      (span K (A.normalDual ''
+        (A.indicesContaining (ofDual Y.val) : Set ι))).dualCoannihilator.dualAnnihilator := by
+    have hmem : A.normalDual i ∈
+        (vectorSpan K (ofDual X.val) ⊓ vectorSpan K (ofDual Y.val)).dualAnnihilator := by
+      rw [mem_dualAnnihilator]
+      intro v hv
+      simpa [normalDual_apply] using horth v hv
+    rwa [vectorSpan_eq_dualCoannihilator_indicesContaining X,
+      vectorSpan_eq_dualCoannihilator_indicesContaining Y, Subspace.dualAnnihilator_inf_eq] at hmem
+  -- Translate the dual statement back to normals.
+  rw [Subspace.dualCoannihilator_dualAnnihilator_eq,
+    Subspace.dualCoannihilator_dualAnnihilator_eq, span_normalDual_indicesContaining X,
+    span_normalDual_indicesContaining Y, ← Submodule.map_sup] at hdual
+  obtain ⟨w, hw, hwi⟩ := hdual
+  have : w = A.normal i := (dotProductEquiv K d).injective hwi
+  have hw' : w ∈ span K (A.normal '' (A.indicesContaining (ofDual X.val) : Set ι) ∪
+      A.normal '' (A.indicesContaining (ofDual Y.val) : Set ι)) := by
+    simpa [normalSpan, span_union] using hw
+  exact this ▸ hw'
+
 open Classical in
 /-- For a central arrangement, the normals of the hyperplanes containing `X ∩ Y` span
 `N(X) + N(Y)`. -/
 theorem normalSpan_inter_eq_sup (hA : A.IsCentral) (X Y : A.IntersectionPoset) :
     A.normalSpan (ofDual X.val ∩ ofDual Y.val) =
       A.normalSpan (ofDual X.val) ⊔ A.normalSpan (ofDual Y.val) := by
-  obtain ⟨p, hp⟩ := (isCentral_iff_exists A).1 hA
-  have hpX := IntersectionPoset.mem_of_forall_mem_hyperplane hp X
-  have hpY := IntersectionPoset.mem_of_forall_mem_hyperplane hp Y
-  have hdir : vectorSpan K (ofDual X.val ∩ ofDual Y.val) =
-      vectorSpan K (ofDual X.val) ⊓ vectorSpan K (ofDual Y.val) := by
-    ext v
-    constructor
-    · intro hv
-      exact ⟨vectorSpan_mono K inter_subset_left hv, vectorSpan_mono K inter_subset_right hv⟩
-    · rintro ⟨hvX, hvY⟩
-      have hpX' : p + v ∈ ofDual X.val :=
-        IntersectionPoset.add_mem_of_mem_vectorSpan X hpX hvX
-      have hpY' : p + v ∈ ofDual Y.val :=
-        IntersectionPoset.add_mem_of_mem_vectorSpan Y hpY hvY
-      simpa [vsub_eq_sub] using
-        vsub_mem_vectorSpan K (mem_inter hpX' hpY') (mem_inter hpX hpY)
+  have hne := nonempty_inter_of_isCentral hA X Y
+  have hdir := vectorSpan_inter_eq_inf_of_nonempty hne
   refine le_antisymm ?_ (sup_le ?_ ?_)
-  · -- A normal orthogonal to the direction of `X ∩ Y` lies in `N(X) + N(Y)`.
+  · -- A normal orthogonal to the direction of the intersection lies in the sum.
     rw [normalSpan, normalSpan, normalSpan, ← span_union, span_le]
     rintro _ ⟨i, hi, rfl⟩
     have hi' : ofDual X.val ∩ ofDual Y.val ⊆ A.hyperplane i := mem_indicesContaining.1 hi
-    have horth : ∀ v ∈ vectorSpan K (ofDual X.val) ⊓ vectorSpan K (ofDual Y.val),
-        A.normal i ⬝ᵥ v = 0 := fun v hv ↦
-      dotProduct_eq_zero_of_subset_hyperplane (nonempty_inter_of_isCentral hA X Y) hi'
-        (hdir ▸ hv)
-    -- Orthogonality to the intersection of directions means the dual form lies in the sum of
-    -- the annihilators, which are the duals of `N(X)` and `N(Y)`.
-    have hdual : A.normalDual i ∈
-        (span K (A.normalDual ''
-          (A.indicesContaining (ofDual X.val) : Set ι))).dualCoannihilator.dualAnnihilator ⊔
-        (span K (A.normalDual ''
-          (A.indicesContaining (ofDual Y.val) : Set ι))).dualCoannihilator.dualAnnihilator := by
-      have hflatX : A.flat (A.indicesContaining (ofDual X.val)) = ofDual X.val :=
-        flat_indicesContaining X
-      have hflatY : A.flat (A.indicesContaining (ofDual Y.val)) = ofDual Y.val :=
-        flat_indicesContaining Y
-      have hX : vectorSpan K (ofDual X.val) =
-          (span K (A.normalDual ''
-            (A.indicesContaining (ofDual X.val) : Set ι))).dualCoannihilator := by
-        have h := vectorSpan_flat_eq_dualCoannihilator
-          (hflatX ▸ IntersectionPoset.nonempty X)
-        rwa [hflatX] at h
-      have hY : vectorSpan K (ofDual Y.val) =
-          (span K (A.normalDual ''
-            (A.indicesContaining (ofDual Y.val) : Set ι))).dualCoannihilator := by
-        have h := vectorSpan_flat_eq_dualCoannihilator
-          (hflatY ▸ IntersectionPoset.nonempty Y)
-        rwa [hflatY] at h
-      have hmem : A.normalDual i ∈
-          (vectorSpan K (ofDual X.val) ⊓ vectorSpan K (ofDual Y.val)).dualAnnihilator := by
-        rw [mem_dualAnnihilator]
-        intro v hv
-        simpa [normalDual_apply] using horth v hv
-      rwa [hX, hY, Subspace.dualAnnihilator_inf_eq] at hmem
-    -- Translate the dual statement back to normals.
-    rw [Subspace.dualCoannihilator_dualAnnihilator_eq,
-      Subspace.dualCoannihilator_dualAnnihilator_eq] at hdual
-    have hspanX : span K (A.normalDual '' (A.indicesContaining (ofDual X.val) : Set ι)) =
-        (A.normalSpan (ofDual X.val)).map (dotProductEquiv K d).toLinearMap := by
-      rw [normalSpan, span_normalDual_eq_map]
-    have hspanY : span K (A.normalDual '' (A.indicesContaining (ofDual Y.val) : Set ι)) =
-        (A.normalSpan (ofDual Y.val)).map (dotProductEquiv K d).toLinearMap := by
-      rw [normalSpan, span_normalDual_eq_map]
-    rw [hspanX, hspanY, ← Submodule.map_sup] at hdual
-    obtain ⟨w, hw, hwi⟩ := hdual
-    have : w = A.normal i := (dotProductEquiv K d).injective hwi
-    have hw' : w ∈ span K (A.normal '' (A.indicesContaining (ofDual X.val) : Set ι) ∪
-        A.normal '' (A.indicesContaining (ofDual Y.val) : Set ι)) := by
-      simpa [normalSpan, span_union] using hw
-    exact this ▸ hw'
+    exact normal_mem_sup_normalSpan fun v hv ↦
+      dotProduct_eq_zero_of_subset_hyperplane hne hi' (hdir ▸ hv)
   · rw [normalSpan, span_le]
     rintro _ ⟨i, hi, rfl⟩
     exact subset_span ⟨i, mem_indicesContaining.2
