@@ -43,7 +43,9 @@ one.
 The file also records that continuous intertwiners from a finitely generated representation to a
 Noetherian one form a finitely generated module, over any commutative ring and without
 completeness; over a field, intertwiners between finite-dimensional representations thus form a
-finite-dimensional space.
+finite-dimensional space. Over a Noetherian ring, finite generation also passes from the
+intertwiners into a representation `τ` to those into a representation that embeds in `τ`
+(`ContIntertwiningMap.moduleFinite_of_injective`).
 -/
 
 public section
@@ -94,6 +96,20 @@ instance instModuleFinite [Module.Finite R V] [IsNoetherian R W] :
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
     fun _ _ h ↦ ContIntertwiningMap.ext (ContinuousLinearMap.coe_injective h)
+
+/-- Let `ι : ρ →ⁱL τ` be an injective continuous intertwiner. If the continuous intertwiners from
+`π` to `τ` form a Noetherian module, for instance a finitely generated one over a Noetherian ring,
+then those from `π` to `ρ` form a finitely generated module. -/
+theorem moduleFinite_of_injective {U : Type*} [AddCommGroup U] [Module R U] [TopologicalSpace U]
+    [IsTopologicalAddGroup U] [ContinuousConstSMul R U] {τ : ContRepresentation R G U}
+    [IsNoetherian R (ContIntertwiningMap π τ)] (ι : ContIntertwiningMap ρ τ)
+    (hι : Function.Injective ι) : Module.Finite R (ContIntertwiningMap π ρ) :=
+  .of_injective (σ := RingHom.id R)
+    { toFun f := ι.comp f
+      map_add' f g := comp_add ι f g
+      map_smul' c f := comp_smul c ι f }
+    fun f g h ↦ DFunLike.ext f g fun v ↦ hι <| by
+      simpa only [LinearMap.coe_mk, AddHom.coe_mk, comp_apply] using DFunLike.congr_fun h v
 
 end ContIntertwiningMap
 

@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 import TauCeti.MeasureTheory.Integral.PeakFunction
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.DiscreteDecomposition
 
@@ -395,14 +396,7 @@ theorem finiteDimensional_contIntertwiningMap_lpRightTranslation {W : Type*}
   have := EquivariantL2.finiteDimensional_contIntertwiningMap_rightTranslation (H := Γ) 1 ν hσ hirr
   obtain ⟨e⟩ := (ContRepresentation.unitarilyEquivalent_iff.2 ⟨EquivariantL2.equivLp (𝕜 := ℂ)
     (E := ℂ) ν, EquivariantL2.equivLp_rightTranslation (G := G)⟩).symm.nonempty_equiv
-  -- Composition with the equivalence `e` embeds the intertwining maps into those to `L²(Γ \ G, 1)`.
-  let F : (σ →ⁱL lpRightTranslation G ℂ ℂ 2 ν) →ₗ[ℂ]
-      (σ →ⁱL EquivariantL2.rightTranslation G ℂ (1 : Γ →* unitary ℂ) ν) :=
-    { toFun A := e.toContIntertwiningMap.comp A
-      map_add' A B := ContIntertwiningMap.comp_add _ A B
-      map_smul' c A := ContIntertwiningMap.comp_smul c _ A }
-  exact Module.Finite.of_injective F fun A B h ↦
-    DFunLike.ext _ _ fun w ↦ e.injective (DFunLike.congr_fun h w)
+  exact ContIntertwiningMap.moduleFinite_of_injective e.toContIntertwiningMap e.injective
 
 /-- For `Γ` closed with `Γ \ G` compact, every closed invariant subspace of `L²(Γ \ G)` is a Hilbert
 direct sum of closed irreducible subrepresentations. -/

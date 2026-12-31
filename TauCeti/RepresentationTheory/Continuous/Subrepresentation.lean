@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 
 /-!
@@ -148,13 +149,8 @@ theorem finite_contIntertwiningMap_subrepresentation {R G V U : Type*} [CommRing
   let ι : ContIntertwiningMap (π.subrepresentation W hW) π :=
     π.subrepresentationInclusion ⟨W, fun g v ↦ hW g v⟩
   have hι (w : W) : ι w = w := π.subrepresentationInclusion_apply ⟨W, fun g v ↦ hW g v⟩ w
-  let F : ContIntertwiningMap σ (π.subrepresentation W hW) →ₗ[R] ContIntertwiningMap σ π :=
-    { toFun A := ι.comp A
-      map_add' A B := ContIntertwiningMap.comp_add ι A B
-      map_smul' c A := by ext; simp [ι] }
-  refine Module.Finite.of_injective F fun A B h ↦ DFunLike.ext _ _ fun u ↦ Subtype.ext ?_
-  have hu : ι (A u) = ι (B u) := DFunLike.congr_fun h u
-  rwa [hι, hι] at hu
+  exact ContIntertwiningMap.moduleFinite_of_injective ι fun v w h ↦
+    Subtype.ext (by rwa [hι, hι] at h)
 
 end Restriction
 
