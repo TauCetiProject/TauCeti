@@ -81,7 +81,7 @@ variable {l : H →ₐc[R] LaurentPolynomial R} {f : H}
 
 /-- If `σ` fixes the cocharacter `l`, then a twisted class function that vanishes on `Z(l)` vanishes
 on `P(l)`. -/
-theorem apply_eq_zero_of_mem_parabolic_of_mem_twistedClassFunctions (hl : l.comp σ = l)
+theorem apply_eq_zero_of_mem_twistedClassFunctions_of_mem_leviDefiningHopfIdeal_of_mem_parabolic (hl : l.comp σ = l)
     (hf : f ∈ twistedClassFunctions σ) (h : f ∈ leviDefiningHopfIdeal l)
     {A : Type*} [CommRing A] [Algebra R A] {g : WithConv (H →ₐ[R] A)} (hg : g ∈ parabolic A l) :
     g.ofConv f = 0 := by
@@ -109,7 +109,7 @@ private theorem eq_zero_of_mem_unipotent_of_mem_parabolic (hl : l.comp σ = l)
   refine (injective_iff_map_eq_zero _).mp
     (l.ofPolyPoint_mul_genericPoint_ofConv_injective (F := F) (by rwa [hF])) f ?_
   rw [hFl, apply_mul_mul_inv_of_mem_twistedClassFunctions hf]
-  refine apply_eq_zero_of_mem_parabolic_of_mem_twistedClassFunctions
+  refine apply_eq_zero_of_mem_twistedClassFunctions_of_mem_leviDefiningHopfIdeal_of_mem_parabolic
     (l := l.oppositeCocharacter) (by rw [← oppositeCocharacter_comp, hl]) hf
     (by rwa [leviDefiningHopfIdeal_oppositeCocharacter])
     (mul_mem (constPoint_mem_parabolic hp) (levi_le_parabolic ?_))
