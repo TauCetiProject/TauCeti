@@ -13,8 +13,8 @@ public import TauCeti.NumberTheory.NumberField.CMType.Basic
 
 Let `F` be a CM field with maximal totally real subfield `F⁺`, let `n` be a natural number, and let
 `G` be the quasi-split unitary similitude group of the skew-hermitian form
-`⟨x, y⟩ = ∑ᵢ (x_i star y_(2n-1-i) - x_(2n-1-i) star y_i)` on `V = F^(2n)`. This file defines its symmetric
-space
+`⟨x, y⟩ = ∑ᵢ (x_i star y_(2n-1-i) - x_(2n-1-i) star y_i)` on `V = F^(2n)`, for the complex
+conjugation `x ↦ star x` of `F`. This file defines its symmetric space
 
 `X = ∏_τ X_(τ,+) ⊔ ∏_τ X_(τ,-)`,
 
