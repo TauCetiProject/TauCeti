@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Young.Schensted.Descent
 public import TauCeti.Combinatorics.Young.Schensted.GreeneTheorem
 import Mathlib.Data.List.Pairwise
 import TauCeti.Data.List.Sort
-import TauCeti.Combinatorics.Young.Schensted.Growth
 import TauCeti.Combinatorics.Young.Schensted.WordShape
 
 /-!
@@ -160,33 +159,16 @@ theorem card_perm_descentSet_pair_longest (n p q : ℕ) (S T : Finset ℕ) :
             (YoungDiagram.ofPartition μ).colLen 0 = q,
         standardDescentCount (YoungDiagram.ofPartition μ) S *
           standardDescentCount (YoungDiagram.ofPartition μ) T := by
-  simp only [longestIncreasingLength_eq_rowLen_zero, longestDecreasingLength_eq_colLen_zero]
-  have hfiber :
-      #{σ : Equiv.Perm (Fin n) |
-          descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T ∧
-            (YoungDiagram.ofPartition (rsk n σ).1).rowLen 0 = p ∧
-              (YoungDiagram.ofPartition (rsk n σ).1).colLen 0 = q} =
-        ∑ μ : n.Partition with
-            (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
-              (YoungDiagram.ofPartition μ).colLen 0 = q,
-          #{σ : Equiv.Perm (Fin n) |
-              (rsk n σ).1 = μ ∧ descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T} := by
-    rw [card_eq_sum_card_fiberwise (t := univ.filter fun μ : n.Partition =>
-        (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
-          (YoungDiagram.ofPartition μ).colLen 0 = q)]
-    · refine sum_congr rfl fun μ hμ => ?_
-      have hμ' := (Finset.mem_filter.1 hμ).2
-      congr 1
-      ext σ
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      constructor
-      · rintro ⟨⟨h1, h2, -, -⟩, h3⟩
-        exact ⟨h3, h1, h2⟩
-      · rintro ⟨rfl, h1, h2⟩
-        exact ⟨⟨h1, h2, hμ'⟩, rfl⟩
-    · intro σ hσ
-      exact Finset.mem_filter.2 ⟨mem_univ _, (Finset.mem_filter.1 hσ).2.2.2⟩
-  rw [hfiber]
-  exact sum_congr rfl fun μ _ => card_perm_rsk_fst_eq_descentSet_pair μ S T
+  classical
+  rw [card_filter, sum_perm_longestLength_descentSet n
+    fun p' q' A B => if A = S ∧ B = T ∧ p' = p ∧ q' = q then 1 else 0, sum_filter]
+  refine sum_congr rfl fun μ _ => ?_
+  split_ifs with h
+  · rw [← card_perm_rsk_fst_eq_descentSet_pair, card_filter,
+      sum_perm_descentSet_inv_descentSet n fun ν A B =>
+        if ν = μ ∧ A = S ∧ B = T then 1 else 0,
+      sum_eq_single μ (by simp +contextual) (by simp)]
+    simp only [h, and_true, true_and]
+  · simp only [h, and_false, ↓reduceIte, Finset.sum_const_zero]
 
 end TauCeti

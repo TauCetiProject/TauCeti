@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Complement
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Ribbon
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Schur
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy.Basic
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InverseDescent
 
 /-!
 # Quasisymmetric expansions of the Cauchy elements
