@@ -328,13 +328,13 @@ theorem IsHighestWeight.iff_exists_bijective
   obtain ⟨φ, hφ, -⟩ := hv.exists_bijective_apply_eq hψ hv'
   exact ⟨φ, hφ⟩
 
-omit [IsSimpleOrder (Subcomodule k H L')] in
 /-- **A representation with the highest weight of a simple one, and no larger, is isomorphic to
 it.** Let `G` be smooth and connected over a field, and let the image of `D(X)` contain the
 centralizer `Z(l)` of the cocharacter `l` given by `ψ`. Let `v` and `v'` be highest weight vectors
 of the same weight in a simple representation `L` and in a finite-dimensional representation `L'`
 with `dim L' ≤ dim L`. Then there is a bijective morphism `L → L'` taking `v` to `v'`. -/
-theorem IsHighestWeightVector.exists_bijective_apply_eq_of_finrank_le [Module.Finite k L']
+theorem IsHighestWeightVector.exists_bijective_apply_eq_of_finrank_le {L' : Type*}
+    [AddCommGroup L'] [Module k L'] [comoduleL' : Comodule k H L'] [Module.Finite k L']
     (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ)) {v : L} {v' : L'}
     (hv : π.IsHighestWeightVector ψ x v) (hv' : π.IsHighestWeightVector ψ x v')
     (hle : Module.finrank k L' ≤ Module.finrank k L) :
@@ -377,9 +377,8 @@ theorem IsHighestWeightVector.exists_rTensor_comp_coact_eq {σ : H →ₐc[k] H}
   rw [hx] at hv'
   have := Comodule.finite_of_isSimpleOrder (R := k) (C := H) (M := L)
   -- The target is `L` with the twisted coaction, which instance search would not choose.
-  obtain ⟨⟨F, hF⟩, -, hFv⟩ :=
-    @IsHighestWeightVector.exists_bijective_apply_eq_of_finrank_le k H _ _ _ X _ π ψ _ _ L L _ _ _ _
-      _ _ (Comodule.Corestrict σ.toCoalgHom) x _ hψ v v hv hv' le_rfl
+  obtain ⟨⟨F, hF⟩, -, hFv⟩ := IsHighestWeightVector.exists_bijective_apply_eq_of_finrank_le
+    (comoduleL' := Comodule.Corestrict σ.toCoalgHom) hψ hv hv' le_rfl
   exact ⟨F, by simpa only [LinearMap.rTensor_def, Comodule.corestrict_coact] using hF, hFv⟩
 
 end Simple

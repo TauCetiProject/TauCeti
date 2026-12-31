@@ -171,8 +171,11 @@ theorem corestrict {H' X' : Type*} [CommRing H'] [HopfAlgebra R H'] [CommGroup X
     have hgφ : g.toLinearMap ∘ₗ (Ideal.Quotient.mkₐ R
         ((π'.cocharacter ψ).comp φ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap =
         (Ideal.Quotient.mkₐ R (π'.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
-          φ.toCoalgHom.toLinearMap :=
-      LinearMap.ext fun _ ↦ Ideal.quotient_map_mkₐ (I := HopfIdeal.toIdeal _) _ _ hle
+          φ.toCoalgHom.toLinearMap := by
+      refine LinearMap.ext fun a ↦ ?_
+      have ha := DFunLike.congr_fun (Ideal.quotient_map_comp_mkₐ _ _ hle) a
+      simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, AlgHom.comp_apply,
+        CoalgHom.coe_toLinearMap, coe_toCoalgHom, coe_toAlgHom] using ha
     have hg := congrArg (g.toLinearMap.lTensor V) hu
     rw [LinearMap.lTensor_tmul, ← LinearMap.lTensor_comp_apply] at hg
     rw [Comodule.corestrict_coact_apply, ← LinearMap.lTensor_def, ← LinearMap.lTensor_comp_apply,
