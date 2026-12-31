@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Basic.Complex.Basic
 import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
@@ -37,7 +38,19 @@ term `Γ(a) z^{-a}`, and on the ray `θ = -arg z` the constant is `1` for `|arg 
 
 * `TauCeti.integrableOn_cexp_neg_mul_smul_ray_cpow_div_one_add_sq`: the integral converges.
 * `TauCeti.rayLaplace_cpow_div_one_add_sq_eq_sum_add`: the expansion with its exact remainder.
+* `TauCeti.rayLaplace_cpow_div_one_add_mul_sign_mul_I`: for `s = ±1`, the integral of
+  `t^{a - 1} / (1 + s i t)` in terms of those of `t^{a - 1} / (1 + t²)` and `t^a / (1 + t²)`.
 * `TauCeti.norm_rayLaplace_cpow_div_one_add_sq_le`: the bound along a ray.
+* `TauCeti.norm_rayLaplace_cpow_div_one_add_sq_sub_sum_le`: the remainder of the expansion along a
+  ray is bounded in the same way by the first neglected term.
+* `TauCeti.norm_rayLaplace_neg_im_cpow_div_one_add_sq_sub_sum_le`,
+  `TauCeti.norm_rayLaplace_neg_im_cpow_div_one_add_sq_sub_sum_le_div_abs_sin`: on the ray
+  `θ = -arg z` the constant is `1` for `|arg z| ≤ π / 4`, and `1 / |sin (2 arg z)|` for
+  `0 < |arg z| < π / 2`.
+* `TauCeti.norm_rayLaplace_neg_im_div_two_cpow_div_one_add_sq_sub_sum_le`: on the ray
+  `θ = -arg z / 2` the constant is uniform in the sector `|arg z| ≤ π - δ`.
+* `TauCeti.Gamma_natCast_add_one_mul_cexp_neg_mul_log`: for integer `a = k + 1` the terms of the
+  expansion are `k! / z^{k + 1}`.
 * `TauCeti.norm_integral_cexp_neg_mul_smul_pow_mul_inv_sq_add_one_sub_le`: for `x > 0`,
   `∫₀^∞ e^{-x t} tⁿ / (t² + 1) dt` differs from `n! / x^{n + 1}` by at most `(n + 2)! / x^{n + 3}`.
 * `TauCeti.tendsto_pow_mul_integral_cexp_neg_mul_smul_pow_mul_inv_sq_add_one_atTop`:
@@ -88,6 +101,36 @@ theorem integrableOn_cexp_neg_mul_smul_ray_cpow_div_one_add_sq {a : ℂ} (ha : 0
   rw [norm_smul, norm_div, norm_smul, div_eq_inv_mul, mul_left_comm]
   gcongr
   exact hbound r
+
+/-- **Splitting the kernel `t^{a - 1} / (1 + s i t)`.** For a sign `s = ±1`,
+`1 / (1 + s i t) = (1 - s i t) / (1 + t²)`. So for `Re a > 0` and a ray `|θ| < π / 2` with
+`|Im ζ + θ| < π / 2`, the Laplace integral of `t^{a - 1} / (1 + s i t)` is that of
+`t^{a - 1} / (1 + t²)` minus `s i` times the same integral with `a + 1` in place of `a`. -/
+theorem rayLaplace_cpow_div_one_add_mul_sign_mul_I {a : ℂ} (ha : 0 < a.re) {s : ℝ}
+    (hs : s = 1 ∨ s = -1) {θ : ℝ} (hθ : |θ| < π / 2) {ζ : ℂ} (hζ : |ζ.im + θ| < π / 2) :
+    rayLaplace (fun t => t ^ (a - 1) / (1 + t * (s * I))) θ ζ =
+      rayLaplace (fun t => t ^ (a - 1) / (1 + t ^ 2)) θ ζ -
+        s * I * rayLaplace (fun t => t ^ (a + 1 - 1) / (1 + t ^ 2)) θ ζ := by
+  have hj : (s * I : ℂ) ^ 2 = -1 := sign_mul_I_sq (by exact_mod_cast hs)
+  have hw : 0 < (cexp (ζ + θ * I)).re := re_exp_pos_of_abs_im_lt (by simpa using hζ)
+  have hG := integrableOn_cexp_neg_mul_smul_ray_cpow_div_one_add_sq (a := a + 1)
+    (by rw [add_re, one_re]; positivity) hθ hw
+  rw [← smul_eq_mul (s * I : ℂ), ← rayLaplace_const_smul,
+    ← rayLaplace_sub (integrableOn_cexp_neg_mul_smul_ray_cpow_div_one_add_sq ha hθ hw)
+      ((hG.smul (s * I : ℂ)).congr (.of_forall fun r => by
+        simp only [Pi.smul_apply, smul_comm (s * I : ℂ)]))]
+  refine rayLaplace_congr (fun r hr => ?_) ζ
+  obtain ⟨c, hc, hbound⟩ := exists_pos_le_norm_one_add_sq hθ
+  have h₁ : 1 + (r * cexp (θ * I)) ^ 2 ≠ 0 := norm_pos_iff.1 (hc.trans_le (hbound r))
+  have h₂ : r * cexp (θ * I) ≠ 0 := mul_ne_zero (ofReal_ne_zero.2 hr.ne') (exp_ne_zero _)
+  simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+  generalize r * cexp (θ * I) = t at h₁ h₂ ⊢
+  have hfac : 1 + t ^ 2 = (1 + t * (s * I)) * (1 - t * (s * I)) := by
+    linear_combination t ^ 2 * hj
+  have h₃ : 1 + t * (s * I) ≠ 0 := left_ne_zero_of_mul (hfac ▸ h₁)
+  rw [add_sub_right_comm, cpow_add _ _ h₂, cpow_one, ← mul_div_assoc, ← sub_div,
+    div_eq_div_iff h₃ h₁, hfac]
+  ring
 
 /-- One step of the expansion: `1 / (1 + t²) = 1 - t² / (1 + t²)`. -/
 private theorem rayLaplace_cpow_div_one_add_sq_eq_sub {a : ℂ} (ha : 0 < a.re) {θ : ℝ}
@@ -169,6 +212,90 @@ theorem norm_rayLaplace_cpow_div_one_add_sq_le {a : ℝ} (ha : 0 < a) {θ δ : �
     simp only [integral_const_mul, Real.integral_rpow_mul_exp_neg_mul_Ioi ha hw, hpow, norm_mul,
       hΓ, norm_exp, neg_re, re_ofReal_mul]
     ring
+
+/-- **The bound of the remainder along a ray.** Under the hypotheses of
+`TauCeti.norm_rayLaplace_cpow_div_one_add_sq_le`, the remainder of the expansion of the Laplace
+integral of `t^{a - 1} / (1 + t²)` after `n` terms is at most `cos (Im ζ + θ)^{-a - 2 n} / sin δ`
+times the first neglected term `Γ(a + 2 n) z^{-a - 2 n}`. -/
+theorem norm_rayLaplace_cpow_div_one_add_sq_sub_sum_le {a : ℝ} (ha : 0 < a) {θ δ : ℝ}
+    (hδ₀ : 0 < δ) (hδ : δ < π) (hθ : 2 * |θ| ≤ π - δ) {ζ : ℂ} (hζ : |ζ.im + θ| < π / 2) (n : ℕ) :
+    ‖rayLaplace (fun t => t ^ ((a : ℂ) - 1) / (1 + t ^ 2)) θ ζ -
+        ∑ m ∈ Finset.range n, (-1) ^ m * (Gamma (a + 2 * m) * cexp (-((a + 2 * m) * ζ)))‖ ≤
+      (Real.sin δ)⁻¹ * Real.cos (ζ.im + θ) ^ (-(a + 2 * n)) *
+        ‖Gamma (a + 2 * n) * cexp (-((a + 2 * n) * ζ))‖ := by
+  rw [rayLaplace_cpow_div_one_add_sq_eq_sum_add (by simpa using ha) (by linarith) hζ n,
+    add_sub_cancel_left, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
+  simpa using norm_rayLaplace_cpow_div_one_add_sq_le (a := a + 2 * n) (by positivity) hδ₀ hδ hθ hζ
+
+/-- The remainder bound on the ray `θ = -Im ζ`, where `z t` is positive, for `2 |Im ζ| ≤ π - δ`. -/
+private theorem norm_rayLaplace_neg_im_sub_sum_le_inv_sin_mul {a : ℝ} (ha : 0 < a) {δ : ℝ}
+    (hδ₀ : 0 < δ) (hδ : δ < π) {ζ : ℂ} (hζ : 2 * |ζ.im| ≤ π - δ) (n : ℕ) :
+    ‖rayLaplace (fun t => t ^ ((a : ℂ) - 1) / (1 + t ^ 2)) (-ζ.im) ζ -
+        ∑ m ∈ Finset.range n, (-1) ^ m * (Gamma (a + 2 * m) * cexp (-((a + 2 * m) * ζ)))‖ ≤
+      (Real.sin δ)⁻¹ * ‖Gamma (a + 2 * n) * cexp (-((a + 2 * n) * ζ))‖ := by
+  simpa only [add_neg_cancel, Real.cos_zero, Real.one_rpow, mul_one] using
+    norm_rayLaplace_cpow_div_one_add_sq_sub_sum_le ha hδ₀ hδ (θ := -ζ.im) (ζ := ζ)
+      (by rwa [abs_neg]) (by simp [Real.pi_pos]) n
+
+/-- **The remainder on the ray `θ = -arg z` for `|arg z| ≤ π / 4`.** With `z = e^ζ` and
+`|Im ζ| ≤ π / 4`, the remainder of the expansion of the Laplace integral of `t^{a - 1} / (1 + t²)`
+after `n` terms is at most the first neglected term in modulus. -/
+theorem norm_rayLaplace_neg_im_cpow_div_one_add_sq_sub_sum_le {a : ℝ} (ha : 0 < a) {ζ : ℂ}
+    (hζ : |ζ.im| ≤ π / 4) (n : ℕ) :
+    ‖rayLaplace (fun t => t ^ ((a : ℂ) - 1) / (1 + t ^ 2)) (-ζ.im) ζ -
+        ∑ m ∈ Finset.range n, (-1) ^ m * (Gamma (a + 2 * m) * cexp (-((a + 2 * m) * ζ)))‖ ≤
+      ‖Gamma (a + 2 * n) * cexp (-((a + 2 * n) * ζ))‖ := by
+  simpa only [Real.sin_pi_div_two, inv_one, one_mul] using
+    norm_rayLaplace_neg_im_sub_sum_le_inv_sin_mul ha (δ := π / 2) (by positivity)
+      (half_lt_self Real.pi_pos) (by linarith) n
+
+/-- **The remainder on the ray `θ = -arg z` for `0 < |arg z| < π / 2`.** With `z = e^ζ` and
+`0 < |Im ζ| < π / 2`, the remainder of the expansion of the Laplace integral of
+`t^{a - 1} / (1 + t²)` after `n` terms is at most `1 / |sin (2 Im ζ)|` times the first neglected
+term in modulus. For `|Im ζ| ≤ π / 4` the bound
+`TauCeti.norm_rayLaplace_neg_im_cpow_div_one_add_sq_sub_sum_le` is better. -/
+theorem norm_rayLaplace_neg_im_cpow_div_one_add_sq_sub_sum_le_div_abs_sin {a : ℝ} (ha : 0 < a)
+    {ζ : ℂ} (hζ₀ : ζ.im ≠ 0) (hζ : |ζ.im| < π / 2) (n : ℕ) :
+    ‖rayLaplace (fun t => t ^ ((a : ℂ) - 1) / (1 + t ^ 2)) (-ζ.im) ζ -
+        ∑ m ∈ Finset.range n, (-1) ^ m * (Gamma (a + 2 * m) * cexp (-((a + 2 * m) * ζ)))‖ ≤
+      ‖Gamma (a + 2 * n) * cexp (-((a + 2 * n) * ζ))‖ / |Real.sin (2 * ζ.im)| := by
+  have hpos := abs_pos.2 hζ₀
+  have habs : |2 * ζ.im| = 2 * |ζ.im| := by rw [abs_mul, abs_two]
+  have hsin : Real.sin (π - 2 * |ζ.im|) = |Real.sin (2 * ζ.im)| := by
+    rw [Real.sin_pi_sub, Real.abs_sin_eq_sin_abs_of_abs_le_pi (by linarith), habs]
+  simpa only [hsin, inv_mul_eq_div] using
+    norm_rayLaplace_neg_im_sub_sum_le_inv_sin_mul ha (δ := π - 2 * |ζ.im|) (by linarith)
+      (by linarith) (by linarith) n
+
+/-- **The remainder on the ray `θ = -arg z / 2`, uniformly in a sector.** With `z = e^ζ` and
+`|Im ζ| ≤ π - δ`, the remainder of the expansion of the Laplace integral of `t^{a - 1} / (1 + t²)`
+after `n` terms is at most `sin (δ / 2)^{-a - 2 n} / sin δ` times the first neglected term in
+modulus. -/
+theorem norm_rayLaplace_neg_im_div_two_cpow_div_one_add_sq_sub_sum_le {a : ℝ} (ha : 0 < a) {δ : ℝ}
+    (hδ₀ : 0 < δ) (hδ : δ < π) {ζ : ℂ} (hζ : |ζ.im| ≤ π - δ) (n : ℕ) :
+    ‖rayLaplace (fun t => t ^ ((a : ℂ) - 1) / (1 + t ^ 2)) (-(ζ.im / 2)) ζ -
+        ∑ m ∈ Finset.range n, (-1) ^ m * (Gamma (a + 2 * m) * cexp (-((a + 2 * m) * ζ)))‖ ≤
+      (Real.sin δ)⁻¹ * Real.sin (δ / 2) ^ (-(a + 2 * n)) *
+        ‖Gamma (a + 2 * n) * cexp (-((a + 2 * n) * ζ))‖ := by
+  have habs : |ζ.im / 2| = |ζ.im| / 2 := by rw [abs_div, abs_two]
+  have hadd : ζ.im + -(ζ.im / 2) = ζ.im / 2 := by ring
+  have hcos : Real.sin (δ / 2) ≤ Real.cos (ζ.im / 2) := by
+    rw [← Real.cos_pi_div_two_sub, ← Real.cos_abs (ζ.im / 2)]
+    exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) (by linarith) (by linarith)
+  have hb := norm_rayLaplace_cpow_div_one_add_sq_sub_sum_le ha hδ₀ hδ (θ := -(ζ.im / 2)) (ζ := ζ)
+    (by rw [abs_neg]; linarith) (by rw [hadd]; linarith) n
+  rw [hadd] at hb
+  refine hb.trans ?_
+  gcongr ?_ * ?_ * _
+  · exact (inv_pos.2 (Real.sin_pos_of_pos_of_lt_pi hδ₀ hδ)).le
+  · exact Real.rpow_le_rpow_of_nonpos (Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith))
+      hcos (neg_nonpos.2 (by positivity))
+
+/-- The terms of `TauCeti.rayLaplace_cpow_div_one_add_sq_eq_sum_add` at an integer exponent: for
+`z ≠ 0`, `Γ(k + 1) e^{-(k + 1) log z} = k! / z^{k + 1}`. -/
+theorem Gamma_natCast_add_one_mul_cexp_neg_mul_log {z : ℂ} (hz : z ≠ 0) (k : ℕ) :
+    Gamma (k + 1) * cexp (-((k + 1) * log z)) = k.factorial / z ^ (k + 1) := by
+  rw [Gamma_nat_eq_factorial, exp_neg, ← Nat.cast_succ, exp_natCast_mul, exp_log hz, div_eq_mul_inv]
 
 /-! ## The positive real ray and the closed right half-plane -/
 
