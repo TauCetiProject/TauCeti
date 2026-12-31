@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Geometry.Manifold.Sobolev.DifferentialNorm
+public import TauCeti.Geometry.Manifold.Orientation.Euclidean.Basic
 public import TauCeti.Geometry.Manifold.Sobolev.Map.Jacobian
 public import TauCeti.Geometry.Manifold.Sobolev.Map.PullbackForm
 import TauCeti.Analysis.InnerProductSpace.Euclidean.VolumeForm
@@ -80,21 +81,13 @@ section RadialSqrt
 
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
-/-- The standard orientation of the plane. -/
-noncomputable def planeOrientation : Manifold.Orientation 𝓘(ℝ, ℝ²) ℝ² (Fin 2) :=
-  .model (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.orientation (by simp)
-
-/-- `planeOrientation` is the constant orientation in which the standard basis is positive. -/
-theorem planeOrientation_def : planeOrientation =
-    .model (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.orientation (by simp) := by rfl
-
 /-- The volume form of the plane is `dx₀ ∧ dx₁`. -/
 theorem riemannianVolumeForm_plane_apply (x : ℝ²) (v : Fin 2 → TangentSpace 𝓘(ℝ, ℝ²) x) :
-    riemannianVolumeForm planeOrientation x v =
+    riemannianVolumeForm (.euclideanSpace 2) x v =
       (show ℝ² from v 0) 0 * (show ℝ² from v 1) 1 -
         (show ℝ² from v 1) 0 * (show ℝ² from v 0) 1 := by
   have : Fact (Module.finrank ℝ ℝ² = 2) := ⟨finrank_euclideanSpace_fin⟩
-  rw [planeOrientation, riemannianVolumeForm_model_eq_volumeFormL]
+  rw [Manifold.Orientation.euclideanSpace_eq_model, riemannianVolumeForm_model_eq_volumeFormL]
   -- The tangent space of the plane at `x` is a type synonym of the plane.
   exact (Orientation.volumeFormL_apply _ _).trans
     (EuclideanSpace.volumeForm_basisFun_orientation_two v)
@@ -181,10 +174,11 @@ theorem isSobolevMap_radialSqrt_iff {p : ℝ≥0∞} :
 theorem orientedJacobianAlong_radialSqrt_ae_eq
     (h : HasWeakMFDerivMap 𝓘(ℝ, ℝ²) 𝓘(ℝ, ℝ²) radialSqrt Df) :
     ∀ᶠ x in Manifold.ae 𝓘(ℝ, ℝ²) ℝ²,
-      orientedJacobianAlong planeOrientation planeOrientation radialSqrt Df x = ‖x‖⁻¹ / 2 := by
+      orientedJacobianAlong (.euclideanSpace 2) (.euclideanSpace 2) radialSqrt Df x =
+        ‖x‖⁻¹ / 2 := by
   rw [Manifold.ae_modelWithCornersSelf volume]
   filter_upwards [ae_ne_zero_and_eq_fderiv h] with x ⟨hx0, hx⟩
-  rw [planeOrientation, orientedJacobianAlong_model, hx]
+  rw [Manifold.Orientation.euclideanSpace_eq_model, orientedJacobianAlong_model, hx]
   refine (det_fderiv_norm_rpow_smul_self _ hx0).trans ?_
   rw [finrank_euclideanSpace_fin, ← Real.rpow_mul_natCast (norm_nonneg x), ← Real.rpow_neg_one]
   norm_num
@@ -195,8 +189,8 @@ theorem orientedJacobianAlong_radialSqrt_ae_eq
 theorem pullbackAlong_radialSqrt_ae_eq
     (h : HasWeakMFDerivMap 𝓘(ℝ, ℝ²) 𝓘(ℝ, ℝ²) radialSqrt Df) :
     ∀ᶠ x in Manifold.ae 𝓘(ℝ, ℝ²) ℝ²,
-      RoughForm.pullbackAlong radialSqrt Df (riemannianVolumeForm planeOrientation) x =
-        (‖x‖⁻¹ / 2) • riemannianVolumeForm planeOrientation x :=
+      RoughForm.pullbackAlong radialSqrt Df (riemannianVolumeForm (.euclideanSpace 2)) x =
+        (‖x‖⁻¹ / 2) • riemannianVolumeForm (.euclideanSpace 2) x :=
   (orientedJacobianAlong_radialSqrt_ae_eq h).mono fun _ hx ↦
     pullbackAlong_riemannianVolumeForm_apply_eq_smul_iff.2 hx
 
@@ -204,15 +198,17 @@ theorem pullbackAlong_radialSqrt_ae_eq
 theorem memLpLocForm_pullbackAlong_radialSqrt_iff {q : ℝ≥0∞}
     (h : HasWeakMFDerivMap 𝓘(ℝ, ℝ²) 𝓘(ℝ, ℝ²) radialSqrt Df) :
     MemLpLocForm 𝓘(ℝ, ℝ²) q
-      (RoughForm.pullbackAlong radialSqrt Df (riemannianVolumeForm planeOrientation)) ↔ q < 2 := by
+      (RoughForm.pullbackAlong radialSqrt Df (riemannianVolumeForm (.euclideanSpace 2))) ↔
+      q < 2 := by
   have : Fact (Module.finrank ℝ ℝ² = 2) := ⟨finrank_euclideanSpace_fin⟩
   -- The coefficients of the area form are constant.
   let L := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.orientation.volumeFormL
-  have hL (x : ℝ²) : riemannianVolumeForm planeOrientation x = L :=
-    riemannianVolumeForm_model_eq_volumeFormL _ _ x
+  have hL (x : ℝ²) : riemannianVolumeForm (.euclideanSpace 2) x = L := by
+    rw [Manifold.Orientation.euclideanSpace_eq_model]
+    exact riemannianVolumeForm_model_eq_volumeFormL _ _ x
   have hL0 : ‖L‖ ≠ 0 := norm_ne_zero_iff.2 fun h0 ↦
-    riemannianVolumeForm_apply_ne_zero planeOrientation 0 ((hL 0).trans h0)
-  have hω : RoughForm.pullbackAlong radialSqrt Df (riemannianVolumeForm planeOrientation)
+    riemannianVolumeForm_apply_ne_zero (.euclideanSpace 2) 0 ((hL 0).trans h0)
+  have hω : RoughForm.pullbackAlong radialSqrt Df (riemannianVolumeForm (.euclideanSpace 2))
       =ᵐ[volume.restrict univ] fun x ↦ (‖x‖⁻¹ / 2) • L := by
     rw [Measure.restrict_univ, ← Manifold.ae_modelWithCornersSelf]
     exact (pullbackAlong_radialSqrt_ae_eq h).mono fun x hx ↦

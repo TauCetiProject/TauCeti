@@ -31,19 +31,17 @@ theorem riemannianVolumeForm_model_eq_volumeFormL (o : _root_.Orientation ℝ V 
     (hn : Fintype.card (Fin n) = finrank ℝ V) (x : V) :
     riemannianVolumeForm (Manifold.Orientation.model (I := 𝓘(ℝ, V)) o hn) x = o.volumeFormL := by
   let := (Manifold.Orientation.model (I := 𝓘(ℝ, V)) o hn).fact_finrank_tangentSpace x
-  -- The identity of `V` is an isometry from the tangent space at `x`.
-  let e : TangentSpace 𝓘(ℝ, V) x ≃ₗᵢ[ℝ] V :=
-    ⟨LinearEquiv.refl ℝ V, fun v ↦ (norm_tangentSpace_vectorSpace (x := x) (v := v)).symm⟩
-  have he : _root_.Orientation.map (Fin n) e.toLinearEquiv
+  have he : _root_.Orientation.map (Fin n) (fromTangentSpaceₗᵢ x).toLinearEquiv
       ((Manifold.Orientation.model (I := 𝓘(ℝ, V)) o hn).orientationAt x) = o := by
-    rw [Manifold.Orientation.orientationAt_model]
+    rw [fromTangentSpaceₗᵢ_toLinearEquiv, Manifold.Orientation.orientationAt_model]
     exact Equiv.ext_iff.mp (_root_.Orientation.map_refl (R := ℝ) (M := V) (Fin n)) o
   ext v
-  have h := ((Manifold.Orientation.model (I := 𝓘(ℝ, V)) o hn).orientationAt x).volumeForm_map e
-    (e ∘ v)
+  have h := ((Manifold.Orientation.model (I := 𝓘(ℝ, V)) o hn).orientationAt x).volumeForm_map
+    (fromTangentSpaceₗᵢ x) (fromTangentSpaceₗᵢ x ∘ v)
   rw [he, ← Function.comp_assoc, LinearIsometryEquiv.symm_comp_self, Function.id_comp] at h
   rw [riemannianVolumeForm_apply]
-  -- `e ∘ v` is `v`, read in `V`.
-  exact h.symm.trans (o.volumeFormL_apply _).symm
+  -- `fromTangentSpaceₗᵢ x ∘ v` is `v`, read in `V`.
+  have hv : fromTangentSpaceₗᵢ x ∘ v = v := funext fun i ↦ fromTangentSpaceₗᵢ_apply x (v i)
+  exact h.symm.trans ((congrArg o.volumeForm hv).trans (o.volumeFormL_apply v).symm)
 
 end TauCeti
