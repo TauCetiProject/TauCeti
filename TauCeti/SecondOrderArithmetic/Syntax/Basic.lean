@@ -623,24 +623,21 @@ theorem relabel_substBoundN {m n s : ℕ} (f : α → α') (g : β → β')
     (τ : Fin m → L.Term (α ⊕ Fin n)) (φ : BoundedFormula L α β m s) :
     (φ.substBoundN τ).relabel f g =
       (φ.relabel f g).substBoundN fun i => (τ i).relabel (Sum.map f id) := by
-  have hterm {m n : ℕ} (τ : Fin m → L.Term (α ⊕ Fin n)) :
-      (fun x => (Sum.elim (Term.var ∘ Sum.inl) τ x).relabel (Sum.map f id)) =
-        (Sum.elim (Term.var ∘ Sum.inl) fun i => (τ i).relabel (Sum.map f id)) ∘ Sum.map f id := by
-    funext x; rcases x with a | i <;> rfl
-  have hlift {m n : ℕ} (τ : Fin m → L.Term (α ⊕ Fin n)) :
-      (fun i => (Term.liftSubst τ i).relabel (Sum.map f id)) =
-        Term.liftSubst fun i => (τ i).relabel (Sum.map f id) := by
-    funext i
-    induction i using Fin.lastCases with
-    | last => simp
-    | cast i => simp [Term.relabel_relabel, Sum.map_comp_map]
   induction φ generalizing n with
   | falsum => rfl
-  | equal => simp [hterm]
-  | rel => simp [hterm]
-  | mem => simp [hterm]
+  | equal =>
+    simp only [substBoundN_equal, relabel_equal, ← Term.subst_sumElim_var_eq_relabel,
+      Term.subst_sumElim_relabel_inl_subst_sumElim_var_inl]
+  | rel =>
+    simp only [substBoundN_rel, relabel_rel, ← Term.subst_sumElim_var_eq_relabel,
+      Term.subst_sumElim_relabel_inl_subst_sumElim_var_inl]
+  | mem =>
+    simp only [substBoundN_mem, relabel_mem, ← Term.subst_sumElim_var_eq_relabel,
+      Term.subst_sumElim_relabel_inl_subst_sumElim_var_inl]
   | imp _ _ ih₁ ih₂ => simp [ih₁, ih₂]
-  | allN _ ih => simp only [substBoundN_allN, relabel_allN, ih, hlift]
+  | allN _ ih =>
+    simp only [substBoundN_allN, relabel_allN, ih, ← Term.subst_sumElim_var_eq_relabel,
+      Term.subst_liftSubst_sumElim_relabel_inl]
   | allS _ ih => simp [ih]
 
 end SubstBoundNSimp
