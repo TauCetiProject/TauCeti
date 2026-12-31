@@ -134,4 +134,14 @@ theorem intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_o
   simp only [ofReal_one]
   ring
 
+/-- `u ↦ u^s h(u)` is not integrable near `0`, for `Re s ≤ -1` and `h` continuous without zeros. -/
+theorem not_integrableOn_Ioo_cpow_mul {s : ℂ} {δ : ℝ} (hδ : 0 < δ) (hs : s.re ≤ -1)
+    {h : ℝ → ℂ} (hc : ContinuousOn h (Icc 0 δ)) (h₀ : ∀ u ∈ Icc 0 δ, h u ≠ 0) :
+    ¬ IntegrableOn (fun u : ℝ ↦ (u : ℂ) ^ s * h u) (Ioo 0 δ) := by
+  intro hint
+  refine ((intervalIntegral.integrableOn_Ioo_cpow_iff hδ).1 ?_).not_ge hs
+  refine (hint.mul_continuousOn_of_subset (hc.inv₀ h₀) measurableSet_Ioo isCompact_Icc
+    Ioo_subset_Icc_self).congr_fun (fun u hu ↦ ?_) measurableSet_Ioo
+  exact mul_inv_cancel_right₀ (h₀ u (Ioo_subset_Icc_self hu)) _
+
 end TauCeti

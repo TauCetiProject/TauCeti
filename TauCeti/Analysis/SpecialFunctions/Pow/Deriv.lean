@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
@@ -165,5 +166,44 @@ theorem continuousOn_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow {γ δ c : 
     (continuousAt_const_sub_ofReal_cpow_const (hc t ht) ε).continuousWithinAt
   simpa [Function.comp_def] using
     (continuous_ofReal_cpow_const hδ).comp (continuous_sub_left (1 : ℝ))
+
+/-- If `K(t) = C F(t²)/t` for `t > 0`, and `s ↦ e^{δs/2} s^{-μ-1/2} F(s)` has the derivative
+`e^{δs/2} s^{-μ-1} G` at `s = x²`, then `K` has the derivative `(2μ/x - δx) K(x) + 2 C G/x` at
+`x`. -/
+theorem hasDerivAt_of_eq_mul_comp_sq_div {x : ℝ} {K : ℝ → ℂ} {F : ℂ → ℂ} {C G : ℂ} (δ μ : ℂ)
+    (hx : 0 < x) (hK : ∀ t : ℝ, 0 < t → K t = C * (F ((t : ℂ) ^ 2) / t))
+    (hF : DifferentiableAt ℂ F ((x : ℂ) ^ 2))
+    (h : deriv (fun s : ℂ ↦ cexp (δ * s / 2) * s ^ (-μ - 1 / 2) * F s) ((x : ℂ) ^ 2) =
+      cexp (δ * (x : ℂ) ^ 2 / 2) * ((x : ℂ) ^ 2) ^ (-μ - 1) * G) :
+    HasDerivAt K ((2 * μ / x - δ * x) * K x + 2 * (C * (G / x))) x := by
+  have hx₀ : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
+  have hz := ofReal_sq_mem_slitPlane hx.ne'
+  have hx₂ : (x : ℂ) ^ 2 ≠ 0 := slitPlane_ne_zero hz
+  set F' := deriv F ((x : ℂ) ^ 2) with hF'_def
+  -- The derivative of `F` at `x²`, from that of its product with the elementary factor.
+  have hexp : HasDerivAt (fun s : ℂ ↦ cexp (δ * s / 2)) (cexp (δ * (x : ℂ) ^ 2 / 2) * (δ / 2))
+      ((x : ℂ) ^ 2) := by
+    simpa using (((hasDerivAt_id ((x : ℂ) ^ 2)).const_mul δ).div_const 2).cexp
+  have hprod := ((hexp.fun_mul (hasStrictDerivAt_id _ |>.cpow_const
+    (c := -μ - 1 / 2) hz).hasDerivAt).fun_mul hF.hasDerivAt).deriv
+  have hpow : ((x : ℂ) ^ 2) ^ (-μ - 1) = ((x : ℂ) ^ 2) ^ (-μ - 1 / 2) / x := by
+    rw [show -μ - 1 = -μ - 1 / 2 - 2⁻¹ by ring, cpow_sub _ _ hx₂,
+      sq_cpow_two_inv (by simpa using hx)]
+  rw [hpow] at h
+  have hF' : F' = G / x - (δ / 2 + (-μ - 1 / 2) / (x : ℂ) ^ 2) * F ((x : ℂ) ^ 2) := by
+    refine mul_left_cancel₀ (a := cexp (δ * (x : ℂ) ^ 2 / 2) * ((x : ℂ) ^ 2) ^ (-μ - 1 / 2))
+      (mul_ne_zero (exp_ne_zero _)
+      fun h₀ ↦ hx₂ (cpow_eq_zero_iff _ _ |>.1 h₀).1) ?_
+    have key := hprod.symm.trans h
+    simp only [id_eq, mul_one, cpow_sub _ 1 hx₂, cpow_one, ← hF'_def] at key
+    linear_combination key
+  have hsq : HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ 2) (2 * x) x := by
+    simpa using (hasDerivAt_id x).ofReal_comp.fun_pow 2
+  have hmain := ((hF.hasDerivAt.comp x hsq).fun_div (hasDerivAt_id x).ofReal_comp hx₀).const_mul C
+  refine (hmain.congr_of_eventuallyEq ((eventually_gt_nhds hx).mono hK)).congr_deriv ?_
+  simp only [id_eq, ofReal_one, Function.comp_apply, ← hF'_def]
+  rw [hK x hx, hF']
+  field_simp
+  ring
 
 end Complex

@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.TriangularGroup.Kernel
+import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Whittaker.Recurrences
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.RepresentationTheory.TriangularGroup.WhittakerKernel
 
 /-!
@@ -36,15 +37,11 @@ for `ε = 1` and `𝐌_{κ,m}(x²)` for `ε = -1`, with `κ = (1 - w - z)/2` and
 Whittaker's equation DLMF 13.14.1 in the variable `x`. The relations are proved from these formulas.
 
 Where the integral of a kernel does not converge absolutely, the kernel is `0` by the convention for
-integrals. With this convention the relations need neither `x > 0` nor `Re z < 1`: outside this
-range all kernels in them are `0`. The lemmas on the vanishing of the kernels state this.
+integrals. All kernels in the relations vanish when `x ≤ 0` or when `ε = -1` and `Re z ≥ 1`.
 
 ## Main results
 
-* `TauCeti.triangularKernel_equalTranslationModulation_of_nonpos`,
-  `TauCeti.triangularKernel_equalTranslationModulation_of_re_nonpos`,
-  `TauCeti.triangularKernel_neg_one_one_equalTranslationModulation_of_one_le_re`: the kernels are
-  `0` for `x ≤ 0`, for `Re w ≤ 0` and `x > 0`, and, if `ε = -1`, for `Re z ≥ 1`.
+* `TauCeti.deriv_triangularKernel_equalTranslationModulation_zero`: the derivative at zero.
 * `TauCeti.hasDerivAt_triangularKernel_equalTranslationModulation_sub_one`,
   `TauCeti.deriv_triangularKernel_equalTranslationModulation_sub_one`: relation (5).
 * `TauCeti.hasDerivAt_triangularKernel_equalTranslationModulation_add_one`,
@@ -69,156 +66,7 @@ open TriangularGroup
 
 variable {w z : ℂ} {ε : ℤˣ} {x : ℝ}
 
-private theorem sq_mem_slitPlane (hx : x ≠ 0) : (x : ℂ) ^ 2 ∈ slitPlane := by
-  rw [← ofReal_pow, ofReal_mem_slitPlane]
-  positivity
-
-/-! ### Vanishing of the kernels -/
-
-/-- `u ↦ u^s h(u)` is not integrable near `0`, for `Re s ≤ -1` and `h` continuous without zeros. -/
-private theorem not_integrableOn_Ioo_cpow_mul {s : ℂ} {δ : ℝ} (hδ : 0 < δ) (hs : s.re ≤ -1)
-    {h : ℝ → ℂ} (hc : ContinuousOn h (Icc 0 δ)) (h₀ : ∀ u ∈ Icc 0 δ, h u ≠ 0) :
-    ¬ IntegrableOn (fun u : ℝ ↦ (u : ℂ) ^ s * h u) (Ioo 0 δ) := by
-  intro hint
-  refine ((intervalIntegral.integrableOn_Ioo_cpow_iff hδ).1 ?_).not_ge hs
-  refine (hint.mul_continuousOn_of_subset (hc.inv₀ h₀) measurableSet_Ioo isCompact_Icc
-    Ioo_subset_Icc_self).congr_fun (fun u hu ↦ ?_) measurableSet_Ioo
-  exact mul_inv_cancel_right₀ (h₀ u (Ioo_subset_Icc_self hu)) _
-
-/-- For `Re w ≤ 0` and `x > 0` the integral of the kernel `K_{ε+}(w, z; g_1(x))` diverges at `0`,
-and the kernel is `0` by the convention for integrals. -/
-theorem triangularKernel_equalTranslationModulation_of_re_nonpos (σ ω : ℂ) (hw : w.re ≤ 0)
-    (hx : 0 < x) :
-    triangularKernel σ ω ε 1 w z (equalTranslationModulation x) = 0 := by
-  have hpos {u : ℝ} (hu : u ∈ Icc 0 (x / 2)) : 0 < (ε : ℝ) * u + x := by
-    rcases Int.units_eq_one_or ε with rfl | rfl <;> simp <;> linarith [hu.1, hu.2]
-  rw [triangularKernel_def, integral_undef, zero_div]
-  intro hint
-  refine not_integrableOn_Ioo_cpow_mul (half_pos hx) (s := w - 1) (by simpa using hw)
-    (h := fun u ↦ triangularCocycle σ ω (equalTranslationModulation x) (ε * u) *
-      ((ε * u + x : ℝ) : ℂ) ^ (-z)) ?_ ?_ ?_
-  · simp only [triangularCocycle_def]
-    refine ContinuousOn.mul (by fun_prop)
-      (ContinuousOn.cpow_const (by fun_prop) fun u hu ↦ ofReal_mem_slitPlane.2 (hpos hu))
-  · intro u hu
-    rw [triangularCocycle_def]
-    exact mul_ne_zero (exp_ne_zero _) fun h ↦
-      (hpos hu).ne' (ofReal_eq_zero.1 (cpow_eq_zero_iff _ _ |>.1 h).1)
-  · have hsub : Ioo 0 (x / 2) ⊆ {y : ℝ | 0 < y ∧ 0 < ((1 : ℤˣ) : ℝ) *
-        (Real.exp (equalTranslationModulation x).τ * (ε * y) +
-          (equalTranslationModulation x).a)} := fun u hu ↦
-      ⟨hu.1, by simpa using hpos (Ioo_subset_Icc_self hu)⟩
-    refine (IntegrableOn.mono_set hint hsub).congr_fun (fun u hu ↦ ?_) measurableSet_Ioo
-    simp [abs_of_pos (hpos (Ioo_subset_Icc_self hu)), mul_assoc]
-
-/-- For `Re z ≥ 1` the kernel `K_{-+}(w, z; g_1(x))` is `0`: for `x > 0` its integral diverges at
-`x` and is `0` by convention, and for `x ≤ 0` the domain of integration is empty. -/
-theorem triangularKernel_neg_one_one_equalTranslationModulation_of_one_le_re (σ ω w : ℂ)
-    (hz : 1 ≤ z.re) (x : ℝ) :
-    triangularKernel σ ω (-1) 1 w z (equalTranslationModulation x) = 0 := by
-  rcases le_or_gt x 0 with hx | hx
-  · simpa using triangularKernel_neg_eq_zero σ ω (-1) w z (g := equalTranslationModulation x)
-      (by simpa using hx)
-  have hS : {y : ℝ | 0 < y ∧ 0 < ((1 : ℤˣ) : ℝ) * (Real.exp (equalTranslationModulation x).τ *
-      ((-1 : ℤˣ) * y) + (equalTranslationModulation x).a)} = Ioo 0 x := by
-    ext y
-    simp [neg_add_eq_sub]
-  rw [triangularKernel_def, hS, integral_undef, zero_div]
-  intro hint
-  have hint' := ((intervalIntegrable_iff_integrableOn_Ioo_of_le hx.le).2 hint).comp_sub_left x
-  rw [sub_zero, sub_self] at hint'
-  have hint₂ := (intervalIntegrable_iff_integrableOn_Ioo_of_le hx.le).1 hint'.symm
-  refine not_integrableOn_Ioo_cpow_mul (half_pos hx) (s := -z) (by simpa using hz)
-    (h := fun u ↦ ((x - u : ℝ) : ℂ) ^ (w - 1) *
-      triangularCocycle σ ω (equalTranslationModulation x) (-(x - u))) ?_ ?_ ?_
-  · simp only [triangularCocycle_def]
-    refine (ContinuousOn.cpow_const (by fun_prop) fun u hu ↦ ofReal_mem_slitPlane.2 ?_).mul
-      (by fun_prop)
-    linarith [hu.2]
-  · intro u hu
-    rw [triangularCocycle_def]
-    exact mul_ne_zero (fun h ↦ (by linarith [hu.2] : 0 < x - u).ne'
-      (ofReal_eq_zero.1 (cpow_eq_zero_iff _ _ |>.1 h).1)) (exp_ne_zero _)
-  · refine (hint₂.mono_set (Ioo_subset_Ioo_right (half_le_self hx.le))).congr_fun
-      (fun u hu ↦ ?_) measurableSet_Ioo
-    simp [abs_of_pos hu.1, mul_comm]
-
-/-- For `x ≤ 0` the kernels `K_{ε+}(w, z; g_1(x))` at `σ = -1` are `0`: for `ε = -1` the domain of
-integration is empty, for `ε = 1` and `x < 0` the integral diverges at `∞` and is `0` by convention,
-and `g_1(0)` is the identity. -/
-theorem triangularKernel_equalTranslationModulation_of_nonpos (ω : ℂ) (hx : x ≤ 0) :
-    triangularKernel (-1) ω ε 1 w z (equalTranslationModulation x) = 0 := by
-  rcases Int.units_eq_one_or ε with rfl | rfl
-  swap
-  · simpa using triangularKernel_neg_eq_zero (-1) ω (-1) w z (g := equalTranslationModulation x)
-      (by simpa using hx)
-  rcases hx.eq_or_lt with rfl | hx
-  · simp
-  have hS : {y : ℝ | 0 < y ∧ 0 < ((1 : ℤˣ) : ℝ) * (Real.exp (equalTranslationModulation x).τ *
-      ((1 : ℤˣ) * y) + (equalTranslationModulation x).a)} = Ioi (-x) := by
-    ext y
-    simp only [mem_ofPred_eq, mem_Ioi, Units.val_one, Int.cast_one, one_mul,
-      equalTranslationModulation_τ, equalTranslationModulation_a, Real.exp_zero]
-    exact ⟨fun h ↦ by linarith [h.2], fun h ↦ ⟨by linarith, by linarith⟩⟩
-  rw [triangularKernel_def, hS, integral_undef, zero_div]
-  refine MeasureTheory.not_integrableOn_Ioi_of_eventually_le_norm one_pos (-x) ?_
-  have hc : 0 < -x / 2 := by linarith
-  have h₁ := (tendsto_exp_mul_div_rpow_atTop (1 - w.re) _ hc).eventually_ge_atTop 1
-  have h₂ := ((tendsto_exp_mul_div_rpow_atTop z.re _ hc).comp
-    (tendsto_atTop_add_const_right _ x tendsto_id)).eventually_ge_atTop 1
-  filter_upwards [h₁, h₂, eventually_gt_atTop (-x)] with y h₁ h₂ hy
-  have hy₀ : 0 < y := by linarith
-  have hyx : 0 < y + x := by linarith
-  refine (one_le_mul_of_one_le_of_one_le h₁ h₂).trans_eq ?_
-  simp only [Function.comp_apply, id_eq, norm_mul, norm_triangularCocycle,
-    equalTranslationModulation_τ, equalTranslationModulation_a, equalTranslationModulation_b,
-    equalTranslationModulation_d, Real.exp_zero, Units.val_one, Int.cast_one, one_mul,
-    abs_of_pos hyx, norm_cpow_eq_rpow_re_of_pos hy₀, norm_cpow_eq_rpow_re_of_pos hyx, sub_re,
-    one_re, neg_re, mul_zero, zero_add]
-  rw [show w.re - 1 = -(1 - w.re) by ring, Real.rpow_neg hy₀.le, Real.rpow_neg hyx.le,
-    show -1 * (x * y + x ^ 2 / 2) = -x / 2 * y + -x / 2 * (y + x) by ring, Real.exp_add]
-  ring
-
 /-! ### The kernels as Whittaker functions -/
-
-/-- If `K(t) = C F(t²)/t` for `t > 0`, and `s ↦ e^{δs/2} s^{-μ-1/2} F(s)` has the derivative
-`e^{δs/2} s^{-μ-1} G` at `s = x²`, then `K` has the derivative `(2μ/x - δx) K(x) + 2 C G/x` at
-`x`. -/
-private theorem hasDerivAt_of_eq_mul_comp_sq_div {K : ℝ → ℂ} {F : ℂ → ℂ} {C G : ℂ} (δ μ : ℂ)
-    (hx : 0 < x) (hK : ∀ t : ℝ, 0 < t → K t = C * (F ((t : ℂ) ^ 2) / t))
-    (hF : DifferentiableAt ℂ F ((x : ℂ) ^ 2))
-    (h : deriv (fun s : ℂ ↦ cexp (δ * s / 2) * s ^ (-μ - 1 / 2) * F s) ((x : ℂ) ^ 2) =
-      cexp (δ * (x : ℂ) ^ 2 / 2) * ((x : ℂ) ^ 2) ^ (-μ - 1) * G) :
-    HasDerivAt K ((2 * μ / x - δ * x) * K x + 2 * (C * (G / x))) x := by
-  have hx₀ : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
-  have hz := sq_mem_slitPlane hx.ne'
-  have hx₂ : (x : ℂ) ^ 2 ≠ 0 := slitPlane_ne_zero hz
-  set F' := deriv F ((x : ℂ) ^ 2) with hF'_def
-  -- The derivative of `F` at `x²`, from that of its product with the elementary factor.
-  have hexp : HasDerivAt (fun s : ℂ ↦ cexp (δ * s / 2)) (cexp (δ * (x : ℂ) ^ 2 / 2) * (δ / 2))
-      ((x : ℂ) ^ 2) := by
-    simpa using (((hasDerivAt_id ((x : ℂ) ^ 2)).const_mul δ).div_const 2).cexp
-  have hprod := ((hexp.fun_mul (hasStrictDerivAt_id _ |>.cpow_const
-    (c := -μ - 1 / 2) hz).hasDerivAt).fun_mul hF.hasDerivAt).deriv
-  have hpow : ((x : ℂ) ^ 2) ^ (-μ - 1) = ((x : ℂ) ^ 2) ^ (-μ - 1 / 2) / x := by
-    rw [show -μ - 1 = -μ - 1 / 2 - 2⁻¹ by ring, cpow_sub _ _ hx₂,
-      sq_cpow_two_inv (by simpa using hx)]
-  rw [hpow] at h
-  have hF' : F' = G / x - (δ / 2 + (-μ - 1 / 2) / (x : ℂ) ^ 2) * F ((x : ℂ) ^ 2) := by
-    refine mul_left_cancel₀ (a := cexp (δ * (x : ℂ) ^ 2 / 2) * ((x : ℂ) ^ 2) ^ (-μ - 1 / 2))
-      (mul_ne_zero (exp_ne_zero _)
-      fun h₀ ↦ hx₂ (cpow_eq_zero_iff _ _ |>.1 h₀).1) ?_
-    have key := hprod.symm.trans h
-    simp only [id_eq, mul_one, cpow_sub _ 1 hx₂, cpow_one, ← hF'_def] at key
-    linear_combination key
-  have hsq : HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ 2) (2 * x) x := by
-    simpa using (hasDerivAt_id x).ofReal_comp.fun_pow 2
-  have hmain := ((hF.hasDerivAt.comp x hsq).fun_div (hasDerivAt_id x).ofReal_comp hx₀).const_mul C
-  refine (hmain.congr_of_eventuallyEq ((eventually_gt_nhds hx).mono hK)).congr_deriv ?_
-  simp only [id_eq, ofReal_one, Function.comp_apply, ← hF'_def]
-  rw [hK x hx, hF']
-  field_simp
-  ring
 
 /-- `K_{++}(w, z; g_1(t))` is a multiple of `W_{κ,m}(t²)/t`. -/
 private theorem triangularKernel_one_eq (ω : ℂ) (hw : 0 < w.re) {t : ℝ} (ht : 0 ≤ t) :
@@ -247,7 +95,7 @@ private theorem eventually_triangularKernel_eq_zero (ω w : ℂ) (hx : x ≠ 0)
     ∀ᶠ t in 𝓝 x, triangularKernel (-1) ω ε 1 w z (equalTranslationModulation t) = 0 := by
   rcases hx.lt_or_gt with hx | hx
   · exact (eventually_lt_nhds hx).mono fun t ht ↦
-      triangularKernel_equalTranslationModulation_of_nonpos ω ht.le
+      triangularKernel_equalTranslationModulation_of_nonpos ω (by simp) ht.le
   · simp only [hx, true_and, Classical.not_imp, not_lt] at h
     obtain ⟨rfl, hz⟩ := h
     exact .of_forall (triangularKernel_neg_one_one_equalTranslationModulation_of_one_le_re _ ω w hz)
@@ -266,7 +114,7 @@ theorem hasDerivAt_triangularKernel_equalTranslationModulation_add_one (ε : ℤ
     rw [h₀.self_of_nhds, (eventually_triangularKernel_eq_zero ω (w + 1) hx h).self_of_nhds]
     simp only [mul_zero, sub_zero]
   obtain ⟨hx, hz⟩ := h
-  have hx₂ := sq_mem_slitPlane hx.ne'
+  have hx₂ := ofReal_sq_mem_slitPlane hx.ne'
   have hw₁ : 0 < (w + 1).re := by simp only [add_re, one_re]; linarith
   have hΓ := Gamma_add_one w (ne_zero_of_re_pos hw)
   have hκ : (1 - (w + 1) - z) / 2 = (1 - w - z) / 2 - 1 / 2 := by ring
@@ -313,7 +161,7 @@ theorem hasDerivAt_triangularKernel_equalTranslationModulation_sub_one (ε : ℤ
     rw [h₀.self_of_nhds, (eventually_triangularKernel_eq_zero ω (w - 1) hx h).self_of_nhds]
     simp only [mul_zero, sub_zero]
   obtain ⟨hx, hz⟩ := h
-  have hx₂ := sq_mem_slitPlane hx.ne'
+  have hx₂ := ofReal_sq_mem_slitPlane hx.ne'
   have hw₀ : 0 < w.re := zero_lt_one.trans hw
   have hw₁ : 0 < (w - 1).re := by simpa using hw
   have hΓ : Gamma w = (w - 1) * Gamma (w - 1) := by
@@ -347,15 +195,11 @@ theorem hasDerivAt_triangularKernel_equalTranslationModulation_sub_one (ε : ℤ
 
 /-- The derivative of the kernels at `x = 0` is `0`, since they are `0` for `x ≤ 0`; where they are
 not differentiable this is the convention for `deriv`. -/
-private theorem deriv_triangularKernel_zero (ε : ℤˣ) (ω w z : ℂ) :
+@[simp] theorem deriv_triangularKernel_equalTranslationModulation_zero (ε : ℤˣ) (ω w z : ℂ) :
     deriv (fun t : ℝ ↦ triangularKernel (-1) ω ε 1 w z (equalTranslationModulation t)) 0 = 0 := by
-  by_cases h : DifferentiableAt ℝ
-      (fun t : ℝ ↦ triangularKernel (-1) ω ε 1 w z (equalTranslationModulation t)) 0
-  · refine (uniqueDiffWithinAt_Iic (0 : ℝ)).eq_deriv _ h.hasDerivAt.hasDerivWithinAt
-      ((hasDerivWithinAt_const _ _ 0).congr (fun t ht ↦ ?_) ?_)
-    · exact triangularKernel_equalTranslationModulation_of_nonpos ω ht
-    · exact triangularKernel_equalTranslationModulation_of_nonpos ω le_rfl
-  · exact deriv_zero_of_not_differentiableAt h
+  apply deriv_zero_of_frequently_const (c := 0)
+  exact frequently_nhdsWithin_iff.mpr ((frequently_lt_nhds (0 : ℝ)).mono fun t ht ↦
+    ⟨triangularKernel_equalTranslationModulation_of_nonpos ω (by simp) ht.le, ht.ne⟩)
 
 /-- **Differential relation (5)** (Vilenkin–Klimyk, §5.2.1 (5)) for the kernels `K_{ε+}` at
 `σ = -1`: `½ ∂ₓ K(w, z) + ((w - z)/(2x) - x/2) K(w, z) = -ε (w - 1) K(w - 1, z)` at `g_1(x)`, for
@@ -369,7 +213,7 @@ theorem deriv_triangularKernel_equalTranslationModulation_sub_one (ε : ℤˣ) (
       -(ε : ℤ) * (w - 1) *
         triangularKernel (-1) ω ε 1 (w - 1) z (equalTranslationModulation x) := by
   rcases eq_or_ne x 0 with rfl | hx
-  · simp [deriv_triangularKernel_zero]
+  · simp
   rw [(hasDerivAt_triangularKernel_equalTranslationModulation_sub_one ε ω z hx hw).deriv]
   ring
 
@@ -384,7 +228,7 @@ theorem deriv_triangularKernel_equalTranslationModulation_add_one (ε : ℤˣ) (
         triangularKernel (-1) ω ε 1 w z (equalTranslationModulation x) =
       -(ε : ℤ) * triangularKernel (-1) ω ε 1 (w + 1) z (equalTranslationModulation x) := by
   rcases eq_or_ne x 0 with rfl | hx
-  · simp [deriv_triangularKernel_zero]
+  · simp
   rw [(hasDerivAt_triangularKernel_equalTranslationModulation_add_one ε ω z hx hw).deriv]
   ring
 
@@ -403,7 +247,7 @@ theorem hasDerivAt_deriv_triangularKernel_equalTranslationModulation (ε : ℤˣ
   rcases le_or_gt w.re 0 with hw | hw
   · have h₀ : ∀ᶠ t in 𝓝 x,
         triangularKernel (-1) ω ε 1 w z (equalTranslationModulation t) = 0 := .of_forall fun t ↦
-      (le_or_gt t 0).elim (triangularKernel_equalTranslationModulation_of_nonpos ω)
+      (le_total t 0).elim (triangularKernel_equalTranslationModulation_of_nonpos ω (by simp))
         (triangularKernel_equalTranslationModulation_of_re_nonpos (-1) ω hw)
     have h₁ := EventuallyEq.deriv h₀
     simp only [deriv_const'] at h₁
