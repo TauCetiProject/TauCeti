@@ -249,16 +249,18 @@ theorem isUniformInducing_withValMap {K L Γ₀ Λ₀ : Type*} [DivisionRing K] 
 value group is Archimedean and the pulled-back valuation is equivalent to the source valuation.
 Powers of any element of value strictly between zero and one give coinitial image values. -/
 theorem isUniformEmbedding_toVal_comp_of_isEquiv {L Λ₀ : Type*} [DivisionRing L]
-    [LinearOrderedCommGroupWithZero Λ₀] [MulArchimedean Λ₀] [Valued K Γ₀]
-    (w : Valuation L Λ₀) (f : K →+* L)
+    [LinearOrderedCommGroupWithZero Λ₀] [Valued K Γ₀]
+    (w : Valuation L Λ₀) [MulArchimedean w.ValueGroup₀] (f : K →+* L)
     (he : (w.comap f).IsEquiv Valued.v) : IsUniformEmbedding (WithVal.toVal w ∘ f) := by
   have hu : IsUniformInducing (WithVal.map Valued.v w f) := by
     apply isUniformInducing_withValMap Valued.v w f he
     intro hv r hr
     obtain ⟨a, ha0, ha⟩ := hv.exists_lt_one
-    have hlt : w (f a) < 1 := he.lt_one_iff_lt_one.mpr ha
-    obtain ⟨n, hn⟩ := exists_pow_lt₀ hlt (Units.mk0 (w r) (w.ne_zero_iff.mpr hr))
-    exact ⟨a ^ n, pow_ne_zero _ ha0, by rw [map_pow, map_pow]; exact hn.le⟩
+    have hlt : w.restrict (f a) < 1 := w.restrict_lt_one_iff.mpr (he.lt_one_iff_lt_one.mpr ha)
+    obtain ⟨n, hn⟩ := exists_pow_lt₀ hlt (Units.mk0 (w.restrict r) (w.restrict.ne_zero_iff.mpr hr))
+    refine ⟨a ^ n, pow_ne_zero _ ha0, (w.restrict_lt_iff.mp ?_).le⟩
+    rw [map_pow, map_pow]
+    exact hn
   -- Transport through WithVal leaves the underlying ring map unchanged.
   have hcomp : WithVal.map Valued.v w f ∘ (WithVal.uniformEquiv rfl Valuation.IsEquiv.refl).symm =
       WithVal.toVal w ∘ f := funext fun _ ↦ rfl
