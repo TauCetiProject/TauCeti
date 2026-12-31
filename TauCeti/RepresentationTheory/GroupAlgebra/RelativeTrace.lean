@@ -19,6 +19,7 @@ import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.GroupTheory.DoubleCoset.Cover
+import TauCeti.GroupTheory.Index.Map
 
 /-!
 # Relative traces in a group algebra
@@ -93,6 +94,12 @@ are described through them.
   every conjugate `gPg⁻¹`.
 * `TauCeti.mapDomainRingHom_mem_conjInvariants_map`: a homomorphism `f` carries `R[H]^D` into
   `R[G]^{f(D)}`.
+* `TauCeti.mapDomainRingHom_relTrace`:
+  `f(Tr_Q^P(a)) = |f.ker ⊓ P : Q ⊓ f.ker| Tr_{f(Q)}^{f(P)}(f(a))` for `Q ≤ P`.
+* `TauCeti.mapDomainRingHom_relTrace_top`, `TauCeti.mapDomainRingHom_mem_relTraceIdeal_map`: for a
+  surjective homomorphism `f`, the pushforward of `Tr_Q^G(a)` and its trace-ideal form.
+* `TauCeti.not_dvd_relIndex_ker_inf_of_mem_relTraceIdeal`: in characteristic `p`, if the image of a
+  trace from `Q` to `P` is nonzero, then `p` does not divide `|f.ker ⊓ P : Q ⊓ f.ker|`.
 * `TauCeti.mapDomainRingHom_subtype_relTrace_top`: for `D ≤ N ≤ G`, pushing the trace
   `Tr_{D ∩ N}^N(a)` of `R[N]` forward to `R[G]` gives the trace `Tr_D^N` computed in `R[G]`.
 * `TauCeti.inclusion_relTrace_eq_sum_relTrace_conj`,
@@ -691,6 +698,120 @@ theorem mapDomainRingHom_mem_conjInvariants_map (f : H →* G) {D : Subgroup H}
   rw [mem_conjInvariants_iff] at hx ⊢
   rintro _ ⟨d, hd, rfl⟩
   rw [← mapDomainRingHom_conjRepresentation, hx d hd]
+
+attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex in
+/-- **Pushing a relative trace forward along a group homomorphism.** For `f : H →* G`, subgroups
+`Q ≤ P` of `H`, and `a ∈ R[H]^Q`, the image of `Tr_Q^P(a)` is
+`|ker f ⊓ P : Q ⊓ ker f| • Tr_{f(Q)}^{f(P)}(f(a))`. -/
+theorem mapDomainRingHom_relTrace (f : H →* G) {Q P : Subgroup H} (hQP : Q ≤ P)
+    [(Q.subgroupOf P).FiniteIndex] [((Q.map f).subgroupOf (P.map f)).FiniteIndex]
+    (a : conjInvariants R Q) :
+    mapDomainRingHom R f (relTrace R Q P a : MonoidAlgebra R H) =
+      Q.relIndex (f.ker ⊓ P) •
+        (relTrace R (Q.map f) (P.map f)
+          ⟨mapDomainRingHom R f a, mapDomainRingHom_mem_conjInvariants_map f a.property⟩ :
+            MonoidAlgebra R G) := by
+  classical
+  -- Factor `Tr_Q^P = Tr_M^P ∘ Tr_Q^M` through `M = Q ⊔ (ker f ⊓ P) = P ⊓ f⁻¹(f(Q))`.
+  set M : Subgroup H := Q ⊔ (f.ker ⊓ P)
+  have hQM : Q ≤ M := le_sup_left
+  have hMP : M ≤ P := sup_le hQP inf_le_right
+  have hmul : Q.relIndex M * M.relIndex P = Q.relIndex P :=
+    Subgroup.relIndex_mul_relIndex _ _ _ hQM hMP
+  have hne : Q.relIndex P ≠ 0 := Subgroup.FiniteIndex.index_ne_zero
+  have : (Q.subgroupOf M).FiniteIndex := ⟨left_ne_zero_of_mul (hmul.symm ▸ hne)⟩
+  have : (M.subgroupOf P).FiniteIndex := ⟨right_ne_zero_of_mul (hmul.symm ▸ hne)⟩
+  have hM_map : ∀ x ∈ M, f x ∈ Q.map f := fun x hx ↦
+    Subgroup.mem_comap.1 <| (sup_le (Subgroup.le_comap_map f Q) fun y hy ↦ by
+      rw [Subgroup.mem_comap, f.mem_ker.1 hy.1]; exact one_mem _) hx
+  have hnorm : Q ≤ Subgroup.normalizer ((f.ker ⊓ P : Subgroup H) : Set H) := fun q hq ↦
+    Subgroup.mem_normalizer_iff.2 fun h ↦ by
+      simp only [Subgroup.mem_inf, MonoidHom.mem_ker, map_mul, map_inv]
+      refine and_congr (by rw [mul_inv_eq_iff_eq_mul, one_mul, eq_comm, mul_eq_left, eq_comm])
+        ⟨fun hh ↦ P.mul_mem (P.mul_mem (hQP hq) hh) (P.inv_mem (hQP hq)),
+         fun hh ↦ by simpa [mul_assoc] using P.mul_mem (P.mul_mem (P.inv_mem (hQP hq)) hh) (hQP hq)⟩
+  have hfa := mapDomainRingHom_mem_conjInvariants_map f a.property
+  have hinner : mapDomainRingHom R f (relTrace R Q M a : MonoidAlgebra R H) =
+      Q.relIndex (f.ker ⊓ P) • mapDomainRingHom R f (a : MonoidAlgebra R H) := by
+    rw [coe_relTrace, map_sum, Finset.sum_congr rfl fun q _ ↦ by
+        rw [mapDomainRingHom_conjRepresentation,
+          mem_conjInvariants_iff.1 hfa _ (hM_map _ q.out.property)],
+      Finset.sum_const, Finset.card_univ, Fintype.card_eq_nat_card, ← Subgroup.index_eq_card,
+      ← Subgroup.relIndex, Subgroup.relIndex_sup_of_le_normalizer hnorm]
+  -- The coset representatives of `M` in `P` map bijectively onto those of `f(Q)` in `f(P)`.
+  let s : P ⧸ M.subgroupOf P → P.map f :=
+    fun q ↦ ⟨f q.out, Subgroup.mem_map_of_mem f q.out.property⟩
+  have hs : Function.Bijective fun q ↦ (s q : P.map f ⧸ (Q.map f).subgroupOf (P.map f)) := by
+    refine ⟨fun q₁ q₂ hq ↦ ?_, fun z ↦ QuotientGroup.induction_on z fun y ↦ ?_⟩
+    · rw [← q₁.out_eq', ← q₂.out_eq', QuotientGroup.eq]
+      obtain ⟨w, hwQ, hwf⟩ : f ((q₁.out : H)⁻¹ * q₂.out) ∈ Q.map f := by
+        simpa [s, QuotientGroup.eq, Subgroup.mem_subgroupOf, map_mul, map_inv] using hq
+      have hmem : w⁻¹ * ((q₁.out : H)⁻¹ * q₂.out) ∈ f.ker ⊓ P :=
+        ⟨by simp [hwf], P.mul_mem (P.inv_mem (hQP hwQ))
+          (P.mul_mem (P.inv_mem q₁.out.property) q₂.out.property)⟩
+      rw [Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv]
+      exact mul_inv_cancel_left w ((q₁.out : H)⁻¹ * q₂.out) ▸
+        M.mul_mem (hQM hwQ) (Subgroup.mem_sup_right hmem)
+    · obtain ⟨x, hxP, hxf⟩ := y.property
+      refine ⟨QuotientGroup.mk ⟨x, hxP⟩, ?_⟩
+      have hmx : ((QuotientGroup.mk (s := M.subgroupOf P) ⟨x, hxP⟩).out : H)⁻¹ * x ∈ M := by
+        simpa [Subgroup.mem_subgroupOf] using QuotientGroup.eq.1
+          (QuotientGroup.out_eq' (QuotientGroup.mk (s := M.subgroupOf P) ⟨x, hxP⟩))
+      simpa [s, QuotientGroup.eq, Subgroup.mem_subgroupOf, map_mul, map_inv, hxf] using
+        hM_map _ hmx
+  rw [← relTrace_relTrace hQM hMP a, coe_relTrace, map_sum,
+    Finset.sum_congr rfl fun q _ ↦ by rw [mapDomainRingHom_conjRepresentation, hinner, map_nsmul],
+    ← Finset.smul_sum, relTrace_apply_eq_sum_of_bijective s hs]
+
+/-- **Pushing a relative trace to `G` forward along a surjection.** For a surjective homomorphism
+`f : H →* G`, a subgroup `Q` of `H`, and `a ∈ R[H]^Q`, the image of `Tr_Q^H(a)` is
+`|ker f : Q ⊓ ker f| • Tr_{f(Q)}^G(f(a))`. -/
+theorem mapDomainRingHom_relTrace_top {f : H →* G} (hf : Function.Surjective f) {Q : Subgroup H}
+    [(Q.subgroupOf ⊤).FiniteIndex] [((Q.map f).subgroupOf ⊤).FiniteIndex]
+    (a : conjInvariants R Q) :
+    mapDomainRingHom R f (relTrace R Q ⊤ a : MonoidAlgebra R H) =
+      Q.relIndex f.ker •
+        (relTrace R (Q.map f) ⊤
+          ⟨mapDomainRingHom R f a, mapDomainRingHom_mem_conjInvariants_map f a.property⟩ :
+            MonoidAlgebra R G) := by
+  have : ((Q.map f).subgroupOf ((⊤ : Subgroup H).map f)).FiniteIndex := by
+    rwa [Subgroup.map_top_of_surjective f hf]
+  simpa only [inf_top_eq, coe_relTrace_of_eq (Subgroup.map_top_of_surjective f hf)] using
+    mapDomainRingHom_relTrace f le_top a
+
+/-- **Pushing a relative trace ideal forward along a surjection.** For a surjective homomorphism
+`f : H →* G`, if `x ∈ Tr_Q^H(R[H]^Q)`, then `f(x) ∈ Tr_{f(Q)}^G(R[G]^{f(Q)})`. -/
+theorem mapDomainRingHom_mem_relTraceIdeal_map {f : H →* G} (hf : Function.Surjective f)
+    {Q : Subgroup H} [(Q.subgroupOf ⊤).FiniteIndex] [((Q.map f).subgroupOf ⊤).FiniteIndex]
+    {x : conjInvariants R (⊤ : Subgroup H)} (hx : x ∈ relTraceIdeal R (le_top : Q ≤ ⊤)) :
+    (⟨mapDomainRingHom R f (x : MonoidAlgebra R H),
+      Subgroup.map_top_of_surjective f hf ▸
+        mapDomainRingHom_mem_conjInvariants_map f x.property⟩ :
+        conjInvariants R (⊤ : Subgroup G)) ∈
+      relTraceIdeal R (le_top : Q.map f ≤ ⊤) := by
+  obtain ⟨a, rfl⟩ := (mem_relTraceIdeal_iff _).1 hx
+  refine (mem_relTraceIdeal_iff _).2
+    ⟨Q.relIndex f.ker •
+        ⟨mapDomainRingHom R f a, mapDomainRingHom_mem_conjInvariants_map f a.property⟩,
+      Subtype.ext ?_⟩
+  rw [map_nsmul, AddSubmonoidClass.coe_nsmul, ← mapDomainRingHom_relTrace_top hf a]
+
+/-- **Nonvanishing pushforward forces index prime to `p`.** In characteristic `p`, if
+`x ∈ Tr_Q^P(R[H]^Q)` has nonzero image under `f : H →* G`, then `p` does not divide
+`|ker f ⊓ P : Q ⊓ ker f|`. -/
+theorem not_dvd_relIndex_ker_inf_of_mem_relTraceIdeal {p : ℕ} [CharP R p] (f : H →* G)
+    {Q P : Subgroup H} (hQP : Q ≤ P) [(Q.subgroupOf P).FiniteIndex]
+    {x : conjInvariants R P} (hx : x ∈ relTraceIdeal R hQP)
+    (hfx : mapDomainRingHom R f (x : MonoidAlgebra R H) ≠ 0) :
+    ¬ p ∣ Q.relIndex (f.ker ⊓ P) := by
+  have : ((Q.map f).subgroupOf (P.map f)).FiniteIndex :=
+    ⟨ne_zero_of_dvd_ne_zero Subgroup.FiniteIndex.index_ne_zero
+      (Subgroup.relIndex_map_map_dvd f Q P)⟩
+  obtain ⟨a, rfl⟩ := (mem_relTraceIdeal_iff hQP).1 hx
+  intro hdvd
+  apply hfx
+  rw [mapDomainRingHom_relTrace f hQP a, ← Nat.cast_smul_eq_nsmul R,
+    (CharP.cast_eq_zero_iff R p _).2 hdvd, zero_smul]
 
 variable {N : Subgroup G}
 
