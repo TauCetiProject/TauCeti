@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Action.TwistedConj
-public import TauCeti.Algebra.Quaternion.ComplexMatrix
+public import TauCeti.Algebra.Quaternion.ComplexGL
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
 import TauCeti.Algebra.Group.Units.Basic
@@ -65,12 +65,12 @@ open TauCeti Matrix
 
 /-- The Hamilton quaternion units are the twisted stabilizer of the Weyl element
 for the action of complex conjugation on GL₂. -/
-theorem range_units_map_toComplexMatrix_eq_stabilizer :
-    (Units.map (toComplexMatrix : ℍ[ℝ] →* Matrix (Fin 2) (Fin 2) ℂ)).range =
+theorem range_unitsToGL_eq_stabilizer :
+    unitsToGL.range =
       @MulAction.stabilizer _ _ _ (GeneralLinearGroup.map (starRingEnd ℂ)).twistedConjAction
         (transvectionWeylElement (A := ℂ) (zero_ne_one : (0 : Fin 2) ≠ 1)) := by
   ext M
-  rw [MonoidHom.mem_range, ← mem_range_iff_exists_units_map_eq toComplexMatrix M]
+  rw [unitsToGL_def, MonoidHom.mem_range, ← mem_range_iff_exists_units_map_eq toComplexMatrix M]
   rw [mem_range_toComplexMatrix_iff_mul_map_star,
     MonoidHom.mem_stabilizer_twistedConjAction_iff, mul_inv_eq_iff_eq_mul, Units.ext_iff,
     Units.val_mul, Units.val_mul, coe_transvectionWeylElement_fin_two,

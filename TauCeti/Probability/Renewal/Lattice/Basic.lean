@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.NumberTheory.FrobeniusNumber
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Topology.Algebra.Order.Archimedean
+import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.MeasureTheory.Measure.Multiples
 
 /-!
@@ -49,6 +50,8 @@ continuous part, such as an exponential law, is nonlattice, whatever atoms it ma
 
 * `MeasureTheory.Measure.IsLatticeSpan.measure_Ioc_mul_eq_measure_singleton`: an interval between
   consecutive lattice points carries only its right endpoint.
+* `MeasureTheory.Measure.IsLatticeSpan.measure_preimage_Ioc_sub_eq`: for a real `x`, the window
+  `(x - a, x]` carries only the lattice point `a ⌊x / a⌋`.
 * `MeasureTheory.Measure.IsLatticeSpan.measure_Iic_eq_of_mem_Ico`: cumulative mass is constant
   between consecutive lattice points.
 * `MeasureTheory.Measure.IsLattice.isLatticeSpan_iff`: for a lattice measure, `b` is a span
@@ -160,25 +163,32 @@ theorem IsLatticeSpan.measure_compl_range (h : μ.IsLatticeSpan a) :
     μ (range fun n : ℕ ↦ (n : ℝ≥0) * a)ᶜ = 0 :=
   mem_ae_iff.1 h.ae_mem_range
 
+/-- For a measure with span `a`, the window `(x - a, x]` contains exactly one point of `aℤ`, namely
+`a ⌊x / a⌋`, and carries only that point. -/
+theorem IsLatticeSpan.measure_preimage_Ioc_sub_eq (h : μ.IsLatticeSpan a) (x : ℝ) :
+    μ ((↑) ⁻¹' Ioc (x - a) x) = μ ((↑) ⁻¹' {(a * ⌊x / a⌋ : ℝ)}) := by
+  have hpos : (0 : ℝ) < a := NNReal.coe_pos.2 h.pos
+  refine measure_congr (Filter.eventuallyEqSet_iff.2 ?_)
+  filter_upwards [h.ae_mem_range] with p ⟨k, hk⟩
+  have hp : (p : ℝ) = a * (k : ℤ) := by rw [← hk]; push_cast; ring
+  rw [mem_preimage, mem_preimage, mem_singleton_iff, hp, TauCeti.mul_intCast_mem_Ioc_sub_iff hpos,
+    mul_right_inj' hpos.ne', Int.cast_inj]
+
 /-- An interval between consecutive lattice points carries only its right endpoint.
 The left endpoint is excluded, even when the measure has an atom there. -/
 theorem IsLatticeSpan.measure_Ioc_mul_eq_measure_singleton (h : μ.IsLatticeSpan a) (n : ℕ) :
     μ (Ioc ((n : ℝ≥0) * a) ((n + 1 : ℕ) * a)) = μ {((n + 1 : ℕ) : ℝ≥0) * a} := by
-  apply measure_congr
-  filter_upwards [h.ae_mem_range] with x hx
-  obtain ⟨k, rfl⟩ := hx
-  simp only [mem_Ioc, mem_singleton_iff]
-  have hle : (k : ℝ≥0) * a ≤ ((n + 1 : ℕ) : ℝ≥0) * a ↔ k ≤ n + 1 := by
-    rw [mul_le_mul_iff_left₀ h.pos]
-    exact Nat.cast_le
-  have hlt : (n : ℝ≥0) * a < (k : ℝ≥0) * a ↔ n < k := by
-    rw [mul_lt_mul_iff_left₀ h.pos]
-    exact Nat.cast_lt
-  have heq : (k : ℝ≥0) * a = ((n + 1 : ℕ) : ℝ≥0) * a ↔ k = n + 1 := by
-    rw [mul_left_inj' h.pos.ne']
-    exact Nat.cast_inj
-  rw [hle, hlt, heq]
-  omega
+  have ha : (a : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 h.pos.ne'
+  convert h.measure_preimage_Ioc_sub_eq (((n + 1 : ℕ) : ℝ) * a) using 2
+  · ext x
+    rw [mem_preimage, mem_Ioc, mem_Ioc, ← NNReal.coe_lt_coe, ← NNReal.coe_le_coe]
+    push_cast
+    ring_nf
+  · ext x
+    rw [mem_preimage, mul_div_cancel_right₀ _ ha, Int.floor_natCast, mem_singleton_iff,
+      mem_singleton_iff, ← NNReal.coe_inj]
+    push_cast
+    ring_nf
 
 /-- The cumulative mass of a lattice measure is constant between consecutive lattice points. -/
 theorem IsLatticeSpan.measure_Iic_eq_of_mem_Ico (h : μ.IsLatticeSpan a) {t : ℝ≥0} {n : ℕ}

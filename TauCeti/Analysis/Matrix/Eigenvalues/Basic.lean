@@ -983,6 +983,17 @@ theorem orderedEigenvalues_antitone (A : selfAdjoint.submodule ℝ (Matrix (Fin 
       (Fin.castOrderIso (Fintype.card_fin n))] using
         congrFun he (Fin.cast (Fintype.card_fin n).symm i)
 
+/-- The ordered eigenvalues of a real diagonal matrix do not depend on the order of its entries. -/
+@[simp] theorem orderedEigenvalues_selfAdjointDiagonal_comp_perm (d : Fin n → ℝ)
+    (σ : Equiv.Perm (Fin n)) :
+    orderedEigenvalues (TauCeti.selfAdjointDiagonal (𝕜 := 𝕜) (d ∘ σ)) =
+      orderedEigenvalues (TauCeti.selfAdjointDiagonal (𝕜 := 𝕜) d) := by
+  refine congrArg (· ∘ Fin.cast (Fintype.card_fin n).symm)
+    (((isHermitian_coe _).eigenvalues₀_eq_eigenvalues₀_iff (isHermitian_coe _)).2 ?_)
+  rw [TauCeti.coe_selfAdjointDiagonal, TauCeti.coe_selfAdjointDiagonal, charpoly_diagonal,
+    charpoly_diagonal]
+  exact Equiv.prod_comp σ fun i ↦ Polynomial.X - Polynomial.C (d i : 𝕜)
+
 open scoped TauCeti.SelfAdjointMatrix in
 /-- The squares of the ordered eigenvalues of a self-adjoint matrix sum to its squared Frobenius
 norm. -/
