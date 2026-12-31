@@ -17,8 +17,9 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemiInvariant.Integrality
 # The Iwasawa decomposition after a large extension of the base
 
 Let `R` be a noetherian domain with fraction field `K`, let `λ` be a cocharacter of a smooth affine
-group `G` over `R` with a separating parabolic semi-invariant function `f`, and let `g ∈ G(K)`. Let
-`ϖ ∈ R` be an element that is not invertible on `G`, for example a uniformizer when the special
+group `G` over `R` with a separating parabolic semi-invariant function `f`, and let `g ∈ G(K)`.
+Suppose that the coordinate ring of `G` is a domain; this is so if `G` has a generic point as below.
+Let `ϖ ∈ R` be an element that is not invertible on `G`, for example a uniformizer when the special
 fibre is nonempty. Then the function `x ↦ f(x g)` is `c F` for a constant `c ∈ Kˣ` and a function `F`
 on `G` that is not divisible by `ϖ`.
 
@@ -50,9 +51,9 @@ variable {R : Type u} [CommRing R] {H : Type u} [CommRing H] {K : Type u} [Field
   [Algebra R K] [IsFractionRing R K]
   [HopfAlgebra R H] {l : H →ₐc[R] LaurentPolynomial R} {f : H}
 
-/-- Let `ϖ` be an element of `R` whose image in the coordinate ring of `G` is not a unit. For
-`g ∈ G(K)`, the function `x ↦ f(x g)` is a nonzero constant times a function `F` on `G` that is not
-divisible by `ϖ`. -/
+/-- Suppose that the coordinate ring of `G` is a noetherian domain, and let `ϖ` be an element of `R`
+whose image in it is not a unit. For `g ∈ G(K)`, the function `x ↦ f(x g)` is a nonzero constant
+times a function `F` on `G` that is not divisible by `ϖ`. -/
 private theorem exists_primitive_translate [IsDomain H] [IsNoetherianRing H]
     (hf : IsSeparatingParabolicSemiInvariant l f) {ϖ : R}
     (hϖ : ¬ IsUnit (algebraMap R H ϖ)) (g : WithConv (H →ₐ[R] K)) :

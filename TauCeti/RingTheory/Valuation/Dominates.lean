@@ -52,8 +52,8 @@ and about `U ∩ κ(p)` on `R / p`, as in arguments by induction on the height.
 * `ValuationSubring.IsCenteredAt.dominates_of_isLocalization`: a valuation subring centred at `p`
   dominates the localization at `p`.
 * `Ideal.exists_valuationSubring_algHom_isUnit_iff`: for a prime `P` of an `R`-algebra `H` lying
-  over the maximal ideal of `R`, a valuation subring dominating `R` that contains the image of `H`,
-  with the elements outside `P` as units.
+  over the maximal ideal of `R` and containing the kernel of a map from `H` to a field, a valuation
+  subring dominating `R` that contains the image of `H`, with the elements outside `P` as units.
 * `IsLocalRing.exists_valuationSubring_algHom_isUnit_iff`: the case where `H` has an integral
   special fibre and `P` is the extension of the maximal ideal of `R`.
 * `ValuationSubring.Dominates.comap_dominates_quotient`: if `W ∘ U` dominates `R` and `W` is

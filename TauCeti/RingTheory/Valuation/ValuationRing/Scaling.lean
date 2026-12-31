@@ -20,9 +20,9 @@ Let `V` be a valuation ring with algebraically closed fraction field `L`. Finite
 `aᵢ` of `L` with positive weights `nᵢ`, not all in `V`, can be scaled by a nonzero `t` in the
 maximal ideal, so that all `aᵢ t ^ nᵢ` lie in `V` and one of them is `1`.
 
-Applied to the coefficients of a family of points `E : H → L[X]` of a finitely generated algebra
-`H`, this gives a substitution `X ↦ t X` after which the family is defined over `V` and its
-reduction is not constant.
+Let `E : H → L[X]` be a family of points of a finitely generated algebra `H` that is integral at
+`X = 0` and not integral at `X = 1`. Applied to the coefficients of `E`, the scaling gives a
+substitution `X ↦ t X` after which the family is defined over `V` and its reduction is not constant.
 
 ## Main statements
 

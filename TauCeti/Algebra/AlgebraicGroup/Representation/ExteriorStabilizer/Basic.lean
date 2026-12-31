@@ -14,13 +14,14 @@ public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.BaseChange
 # Exterior-line detection of closed subgroups
 
 A finite regular subcomodule `V` containing generators of a closed subgroup's ideal realizes that
-subgroup as the stabilizer of a submodule `W` of `V`. Suppose that `W` is finite free with free
-quotient, as is automatic over a field, and let `d` be its rank. Over every commutative value
-algebra `A`, the top-exterior-line criterion in the exterior algebra over `A` of `A ⊗ V`, together
-with compatibility of the exterior point action with scalar extension, turns the stabilizer of `W`
-into the stabilizer of a line in the exterior-power comodule `⋀ᵈ V`. This works for nonreduced value
-algebras and subgroup schemes. The existence of a stabilizing line is proved over a field, together
-with its unique subgroup character, in
+subgroup as the stabilizer of a submodule `W` of `V`, over flat value algebras, and over all value
+algebras if the subgroup is flat over the base, as is automatic over a field. Suppose that `W` is
+finite free with free quotient, as is automatic over a field, and let `d` be its rank. Over every
+commutative value algebra `A`, the top-exterior-line criterion in the exterior algebra over `A` of
+`A ⊗ V`, together with compatibility of the exterior point action with scalar extension, turns the
+stabilizer of `W` into the stabilizer of a line in the exterior-power comodule `⋀ᵈ V`. This works
+for nonreduced value algebras and subgroup schemes. The existence of a stabilizing line is proved
+over a field, together with its unique subgroup character, in
 `TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Character`, and over a principal
 ideal domain in
 `TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.PrincipalIdealRing`.
