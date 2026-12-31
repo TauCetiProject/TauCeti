@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Order.Filter.Cofinite
 public import TauCeti.RepresentationTheory.Langlands.LHom.AtPlace
-import TauCeti.GroupTheory.Subgroup.RangeConj
 
 /-!
 # Weak transfer of local classes along an L-homomorphism
@@ -52,6 +51,7 @@ functoriality. It is a definition, and nothing is claimed about its truth.
 * `TauCeti.Langlands.LHom.isWeakTransfer_congr`: weak transfer depends on the classes at almost all
   places only. So it does not change if the maximal compact subgroups with respect to which
   representations are spherical are changed at finitely many places.
+* `TauCeti.Langlands.LHom.IsWeaklyFunctorial.of_eventually_eq`: the same for weak functoriality.
 * `TauCeti.Langlands.LHom.isWeakTransfer_comap_iff`: compatibility with pull-back, for example from
   the Galois form to the Weil form.
 * `TauCeti.Langlands.LHom.IsWeakTransfer.eventually_exists_nonempty_inter`: two weak transfers of
@@ -136,14 +136,14 @@ theorem IsLocalTransfer.exists_nonempty_inter (h : φ.IsLocalTransfer ι I c d)
 theorem isLocalTransfer_id_iff :
     (LHom.id σ).IsLocalTransfer ι I c c ↔ ∃ hσ, (c hσ).Nonempty :=
   ⟨fun ⟨hσ, _, _, hc, _⟩ ↦ ⟨hσ, hc⟩, fun ⟨hσ, hc⟩ ↦
-    ⟨hσ, hσ, le_ker_cocycle_comap_id, hc, by simpa using Set.mapsTo_id _⟩⟩
+    ⟨hσ, hσ, le_ker_comap_cocycle_id, hc, by simpa using Set.mapsTo_id _⟩⟩
 
 /-- **Transfers at a place compose.** -/
 theorem IsLocalTransfer.comp (hψ : ψ.IsLocalTransfer ι I d e) (hφ : φ.IsLocalTransfer ι I c d) :
     (ψ.comp φ).IsLocalTransfer ι I c e := by
   obtain ⟨hσ, hτ, h, hc, hm⟩ := hφ
   obtain ⟨_, hυ, h', _, hm'⟩ := hψ
-  refine ⟨hσ, hυ, le_ker_cocycle_comap_comp h' h, hc, ?_⟩
+  refine ⟨hσ, hυ, le_ker_comap_cocycle_comp h' h, hc, ?_⟩
   rw [φ.atPlace_comp hσ hτ hυ h ψ h', mapConjClass_comp]
   exact hm'.comp hm
 
@@ -154,7 +154,7 @@ theorem isLocalTransfer_smul_iff [SeparatelyContinuousMul (LGroup τ E)]
     (g • φ).IsLocalTransfer ι I c d ↔ φ.IsLocalTransfer ι I c d := by
   refine exists_congr fun hσ ↦ exists_congr fun hτ ↦ ?_
   have hg : I ≤ ((g • φ).comap ι).cocycle.ker ↔ I ≤ (φ.comap ι).cocycle.ker :=
-    φ.le_ker_cocycle_comap_smul_iff hτ g
+    φ.le_ker_comap_cocycle_smul_iff hτ g
   exact ⟨fun ⟨h, hc, hm⟩ ↦ ⟨hg.1 h, hc, φ.mapConjClass_atPlace_smul hσ hτ g h ▸ hm⟩,
     fun ⟨h, hc, hm⟩ ↦ ⟨hg.2 h, hc, (φ.mapConjClass_atPlace_smul hσ hτ g (hg.2 h)).symm ▸ hm⟩⟩
 
@@ -197,7 +197,7 @@ theorem isLocalTransfer_conj_iff {u : W} (hι : ∀ w, ι' w = u * ι w * u⁻¹
   isLocalTransfer_iff_of_image
     (by rw [MonoidHom.ker_comp_eq_of_conj (f := (ι : W' →* W)) (f' := (ι' : W' →* W)) hι])
     (by rw [MonoidHom.ker_comp_eq_of_conj (f := (ι : W' →* W)) (f' := (ι' : W' →* W)) hι])
-    (φ.le_ker_cocycle_comap_conj_iff · hι)
+    (φ.le_ker_comap_cocycle_iff_of_conj · hι)
     (fun h h' ↦ unramifiedConjEquiv hι h h' E) (fun h h' ↦ unramifiedConjEquiv hι h h' E)
     (c.conj_apply hι) (d.conj_apply hι) (fun _ _ ↦ Equiv.injective _)
     fun hσ hτ h hσ' hτ' h' ↦ φ.mapConjClass_atPlace_unramifiedConjEquiv hσ hτ h hι hσ' hτ' h'
@@ -272,7 +272,7 @@ theorem isWeakTransfer_congr (hc : ∀ᶠ v in cofinite, c v = c' v)
   eventually_congr <| by filter_upwards [hc, hd] with v hc hd using by rw [hc, hd]
 
 /-- Along an L-homomorphism with a weak transfer, almost all places are unramified. -/
-theorem IsWeakTransfer.eventually_le_ker_cocycle_comap (h : φ.IsWeakTransfer ι I c d) :
+theorem IsWeakTransfer.eventually_le_ker_comap_cocycle (h : φ.IsWeakTransfer ι I c d) :
     ∀ᶠ v in cofinite, I v ≤ (φ.comap (ι v)).cocycle.ker :=
   h.mono fun _ ⟨_, _, h, _⟩ ↦ h
 
@@ -329,10 +329,23 @@ theorem isWeakTransfer_comap_iff {Q : Type*} [Group Q] [TopologicalSpace Q] {σ 
 
 /-! ### Weak functoriality -/
 
+/-- **Weak functoriality depends on the classes at almost all places only.** It passes to sets `𝒜'`
+and `ℬ'` if every system in `𝒜'` agrees at almost all places with a system in `𝒜`, and every system
+in `ℬ` with a system in `ℬ'`. -/
+theorem IsWeaklyFunctorial.of_eventually_eq (h : φ.IsWeaklyFunctorial ι I 𝒜 ℬ)
+    (h𝒜 : ∀ c' ∈ 𝒜', ∃ c ∈ 𝒜, ∀ᶠ v in cofinite, c v = c' v)
+    (hℬ : ∀ d ∈ ℬ, ∃ d' ∈ ℬ', ∀ᶠ v in cofinite, d v = d' v) :
+    φ.IsWeaklyFunctorial ι I 𝒜' ℬ' := fun c' hc' ↦
+  have ⟨c, hc, hcc'⟩ := h𝒜 c' hc'
+  have ⟨d, hd, hcd⟩ := h c hc
+  have ⟨d', hd', hdd'⟩ := hℬ d hd
+  ⟨d', hd', (isWeakTransfer_congr hcc' hdd').1 hcd⟩
+
 /-- Weak functoriality for fewer systems of the source and more systems of the target. -/
 theorem IsWeaklyFunctorial.mono (h : φ.IsWeaklyFunctorial ι I 𝒜 ℬ) (h𝒜 : 𝒜' ⊆ 𝒜) (hℬ : ℬ ⊆ ℬ') :
     φ.IsWeaklyFunctorial ι I 𝒜' ℬ' :=
-  fun c hc ↦ (h c (h𝒜 hc)).imp fun _ ↦ .imp_left (@hℬ _)
+  h.of_eventually_eq (fun c hc ↦ ⟨c, h𝒜 hc, .of_forall fun _ ↦ rfl⟩)
+    fun d hd ↦ ⟨d, hℬ hd, .of_forall fun _ ↦ rfl⟩
 
 /-- **Weak functoriality along the identity** holds if the systems have classes at almost all
 places: every system is a weak transfer of itself. -/

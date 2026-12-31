@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.CrossedCocycle.Inflation
 public import TauCeti.RepresentationTheory.Langlands.LHom.Admissible
+public import TauCeti.RepresentationTheory.Langlands.LHom.Unramified
 
 /-!
 # Descent of L-homomorphisms to a quotient
@@ -111,17 +112,9 @@ theorem pointHom_descend_map (x : LGroup σ E) :
       LGroup.map (σ' := τ') (𝟙 B) (QuotientGroup.mk' N) (fun w ↦ by simp [hτ]) E (φ.pointHom x) :=
   SemidirectProduct.ext (by simp) (by simp)
 
-omit [N.Normal] in
-/-- The composite of two L-homomorphisms with cocycles trivial on `N` has a cocycle that is trivial
-on `N`. -/
-theorem le_ker_cocycle_comp {ψ : LHom τ υ} {φ : LHom σ τ} (hψ : N ≤ ψ.cocycle.ker)
-    (hφ : N ≤ φ.cocycle.ker) : N ≤ (ψ.comp φ).cocycle.ker := fun w hw ↦ by
-  rw [CrossedCocycle.mem_ker, comp_cocycle_apply, CrossedCocycle.mem_ker.1 (hφ hw),
-    CrossedCocycle.mem_ker.1 (hψ hw), map_one, one_mul]
-
 /-- **The descent of a composite** is the composite of the descents. -/
 theorem descend_comp (ψ : LHom τ υ) (hψ : N ≤ ψ.cocycle.ker) :
-    (ψ.comp φ).descend hσ hυ (le_ker_cocycle_comp hψ h) =
+    (ψ.comp φ).descend hσ hυ (le_ker_comp_cocycle hψ h) =
       (ψ.descend hτ hυ hψ).comp (φ.descend hσ hτ h) :=
   (eq_descend hσ hυ _ _ (by simp) fun w ↦ by simp).symm
 
@@ -129,22 +122,12 @@ section Conj
 
 variable [SeparatelyContinuousMul (LGroup τ E)]
 
-omit [N.Normal] in
-/-- If `N` acts trivially on the target, then the cocycle of a conjugate of `φ` is trivial on `N`
-exactly when the cocycle of `φ` is. -/
-theorem le_ker_cocycle_smul_iff (hN : N ≤ τ.ker) (g : WithConv (B →ₐ[E] E)) :
-    N ≤ (g • φ).cocycle.ker ↔ N ≤ φ.cocycle.ker := by
-  have hN' := hN.trans (ker_le_ker_pointsAction τ E)
-  simp only [IsMemLE.le_iff_mem_imp_mem, CrossedCocycle.mem_ker, smul_cocycle]
-  refine ⟨fun hg w hw ↦ ?_, fun hφ w ↦ CrossedCocycle.smul_apply_eq_one_of_mem hN' (@hφ) g⟩
-  simpa using CrossedCocycle.smul_apply_eq_one_of_mem hN' (@hg) g⁻¹ hw
-
 /-- **The descent of a conjugate** is the conjugate of the descent. -/
 @[simp]
 theorem descend_smul [SeparatelyContinuousMul (LGroup τ' E)] (g : WithConv (B →ₐ[E] E))
     (hg : N ≤ (g • φ).cocycle.ker) :
     (g • φ).descend hσ hτ hg = g • φ.descend hσ hτ
-      ((φ.le_ker_cocycle_smul_iff (QuotientGroup.le_ker_of_forall_eq hτ) g).1 hg) :=
+      ((φ.le_ker_smul_cocycle_iff (QuotientGroup.le_ker_of_forall_eq hτ) g).1 hg) :=
   (eq_descend hσ hτ _ _ (by simp) fun w ↦ by
     simp [pointsAction_congr (hτ w) E]).symm
 

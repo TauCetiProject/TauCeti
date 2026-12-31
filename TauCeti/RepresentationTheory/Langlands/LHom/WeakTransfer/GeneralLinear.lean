@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Langlands.LHom.WeakLift
 public import TauCeti.RepresentationTheory.Langlands.LHom.WeakTransfer.Basic
+public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.LocalClasses
 import TauCeti.RepresentationTheory.Langlands.LGroup.Unramified.Global
 import TauCeti.RepresentationTheory.Langlands.LHom.Unramified
 
@@ -20,10 +21,6 @@ parameter at `v`. This file shows that weak transfer of these systems along an L
 the relation of weak lifts `TauCeti.Langlands.LHom.IsWeakLift`, together with the condition that `φ`
 is unramified at almost all places. Over a number field, for the Galois form of the L-group, this
 condition always holds.
-
-## Main definitions
-
-* `TauCeti.Langlands.satakeClasses`: the system of local classes of a representation of `GL_n(𝔸ᶠ)`.
 
 ## Main results
 
@@ -42,59 +39,18 @@ public section
 noncomputable section
 
 open CategoryTheory Filter IsDedekindDomain Matrix NumberField SemidirectProduct WithConv
-open TauCeti.CommHopfAlgCat (pointsAction_one)
 open TauCeti.GaloisRep
 open TauCeti.GeneralLinear (coordinateHopfAlgebra pointsMulEquiv)
 
 namespace TauCeti.Langlands
 
-open LGroup (LocalClasses)
-
 variable {O F : Type*} [CommRing O] [IsDedekindDomain O] [Ring.HasFiniteQuotients O] [Field F]
   [Algebra O F] [IsFractionRing O F] {V V' : Type*} [AddCommGroup V] [Module ℂ V]
   [AddCommGroup V'] [Module ℂ V'] {n m : ℕ} {W : Type*} [Group W] [TopologicalSpace W]
   {Wl : HeightOneSpectrum O → Type*} [∀ v, Group (Wl v)] [∀ v, TopologicalSpace (Wl v)]
-  (ι : ∀ v, Wl v →ₜ* W) (I : ∀ v, Subgroup (Wl v)) [∀ v, (I v).Normal] (Fr : ∀ v, Wl v ⧸ I v)
-
-/-- **The system of local classes of a representation of `GL_n(𝔸ᶠ)`**: at the place `v` it consists
-of the classes of `(t, Fr v)`, where `t` is a Satake parameter at `v`. There is at most one such
-class. -/
-def satakeClasses (π : Representation ℂ (GL (Fin n) (FiniteAdeleRing O F)) V)
-    (v : HeightOneSpectrum O) :
-    LocalClasses (1 : W →* Aut (coordinateHopfAlgebra ℂ n)) (ι v : Wl v →* W) (I v) ℂ :=
-  fun _ ↦ {x | ∃ t, π.HasSatakeParameterAt v t ∧ x = .mk ⟨(pointsMulEquiv n).symm t, Fr v⟩}
-
-variable {ι I Fr} {π : Representation ℂ (GL (Fin n) (FiniteAdeleRing O F)) V}
-  {P : Representation ℂ (GL (Fin m) (FiniteAdeleRing O F)) V'} {v : HeightOneSpectrum O}
-
-/-- The definition of the system of classes. -/
-theorem mem_satakeClasses_iff {h} {x} :
-    x ∈ satakeClasses ι I Fr π v h ↔
-      ∃ t, π.HasSatakeParameterAt v t ∧ x = .mk ⟨(pointsMulEquiv n).symm t, Fr v⟩ :=
-  .rfl
-
-/-- The class of `(g, Fr v)` belongs to `π` exactly if the matrix of `g` is a Satake parameter. The
-element is written as a product, which is the simp normal form of a pair. -/
-@[simp]
-theorem mk_mem_satakeClasses_iff {h} {g : WithConv (coordinateHopfAlgebra ℂ n →ₐ[ℂ] ℂ)} :
-    InlConjClasses.mk (inl g * inr (Fr v)) ∈ satakeClasses ι I Fr π v h ↔
-      π.HasSatakeParameterAt v (pointsMulEquiv n g) := by
-  rw [← mk_eq_inl_mul_inr]
-  refine ⟨fun ⟨t, ht, hx⟩ ↦ ht.congr_isConj ?_, fun hg ↦ ⟨_, hg, by simp⟩⟩
-  rw [InlConjClasses.mk_eq_mk_iff_isConj (by simp [pointsAction_one])] at hx
-  simpa using ((pointsMulEquiv n).toMonoidHom.map_isConj hx).symm
-
-/-- A representation has classes at `v` exactly if it has a Satake parameter at `v`. -/
-@[simp]
-theorem satakeClasses_nonempty_iff {h} :
-    (satakeClasses ι I Fr π v h).Nonempty ↔ ∃ t, π.HasSatakeParameterAt v t :=
-  ⟨fun ⟨_, t, ht, _⟩ ↦ ⟨t, ht⟩, fun ⟨t, ht⟩ ↦ ⟨_, t, ht, rfl⟩⟩
-
-/-- **A representation has at most one class at each place.** -/
-theorem subsingleton_satakeClasses {h} : (satakeClasses ι I Fr π v h).Subsingleton := by
-  rintro _ ⟨t, ht, rfl⟩ _ ⟨t', ht', rfl⟩
-  rw [InlConjClasses.mk_eq_mk_iff_isConj (by simp [pointsAction_one])]
-  exact (pointsMulEquiv n).symm.toMonoidHom.map_isConj (ht.isConj ht')
+  {ι : ∀ v, Wl v →ₜ* W} {I : ∀ v, Subgroup (Wl v)} [∀ v, (I v).Normal] {Fr : ∀ v, Wl v ⧸ I v}
+  {π : Representation ℂ (GL (Fin n) (FiniteAdeleRing O F)) V}
+  {P : Representation ℂ (GL (Fin m) (FiniteAdeleRing O F)) V'}
 
 namespace LHom
 
@@ -106,7 +62,8 @@ transfer of the system of `π` along `φ` exactly if `φ` is unramified at almos
 a weak lift of `π` along `φ`, where the Frobenius elements at `v` are the images in `W` of the
 elements of the class `Fr v`. -/
 theorem isWeakTransfer_satakeClasses_iff :
-    φ.IsWeakTransfer ι I (satakeClasses ι I Fr π) (satakeClasses ι I Fr P) ↔
+    φ.IsWeakTransfer ι I (fun v ↦ satakeClasses (ι v : Wl v →* W) (I v) (Fr v) π v)
+        (fun v ↦ satakeClasses (ι v : Wl v →* W) (I v) (Fr v) P v) ↔
       (∀ᶠ v in cofinite, I v ≤ (φ.comap (ι v)).cocycle.ker) ∧
         φ.IsWeakLift (fun v ↦ ι v '' {w | (w : Wl v ⧸ I v) = Fr v}) π P := by
   rw [isWeakLift_iff_forall, ← eventually_and, ← eventually_and, isWeakTransfer_iff]
@@ -119,14 +76,16 @@ theorem isWeakTransfer_satakeClasses_iff :
   -- Over a lift `w` of `Fr v`, the map on classes is given by the matrix part of `φ`.
   have key (t : GL (Fin n) ℂ) {w : Wl v} (hw : (w : Wl v ⧸ I v) = Fr v) :
       (φ.atPlace (hone n) (hone m) h).mapConjClass
-          (.mk ⟨(pointsMulEquiv n).symm t, Fr v⟩) ∈ satakeClasses ι I Fr P v (hone m) ↔
+          (.mk ⟨(pointsMulEquiv n).symm t, Fr v⟩) ∈
+            satakeClasses (ι v : Wl v →* W) (I v) (Fr v) P v (hone m) ↔
         P.HasSatakeParameterAt v (φ.generalLinearHom (t, ι v w)) := by
     rw [← hw, mapConjClass_mk, pointHom_atPlace_mk, hw, mk_eq_inl_mul_inr,
       mk_mem_satakeClasses_iff, generalLinearHom_apply, pointHom_left, map_mul]
   refine ⟨?_, ?_⟩
   · rintro hm t ht _ ⟨w, hw, rfl⟩
-    exact (key t hw).1 (hm ⟨t, ht, rfl⟩)
-  · rintro hP _ ⟨t, ht, rfl⟩
+    exact (key t hw).1 (hm (mem_satakeClasses_iff.2 ⟨t, ht, rfl⟩))
+  · intro hP x hx
+    obtain ⟨t, ht, rfl⟩ := mem_satakeClasses_iff.1 hx
     obtain ⟨w, hw⟩ := QuotientGroup.mk_surjective (Fr v)
     exact (key t hw).2 (hP t ht _ ⟨w, hw, rfl⟩)
 
@@ -147,8 +106,8 @@ theorem isWeakTransfer_satakeClasses_iff_isWeakLift_frobeniusSet {F : Type*} [Fi
     (hFr : ∀ v, IsArithFrobAtIntegralPrime (Fr v : Field.absoluteGaloisGroup F) (Q v).val) :
     φ.IsWeakTransfer (fun v ↦ ⟨(decompositionGroup F (Q v).val).subtype, continuous_subtypeVal⟩)
         (fun v ↦ (inertiaGroup F (Q v).val).subgroupOf (decompositionGroup F (Q v).val))
-        (satakeClasses _ _ (fun v ↦ (Fr v : _ ⧸ _)) π)
-        (satakeClasses _ _ (fun v ↦ (Fr v : _ ⧸ _)) P) ↔
+        (fun v ↦ satakeClasses _ _ (Fr v : _ ⧸ _) π v)
+        (fun v ↦ satakeClasses _ _ (Fr v : _ ⧸ _) P v) ↔
       φ.IsWeakLift (fun v ↦ frobeniusSet {v}) π P := by
   have hQ (v) : (Q v).val.under (𝓞 F) = v.asIdeal := (Ideal.over_def (Q v).val v.asIdeal).symm
   rw [isWeakTransfer_satakeClasses_iff, and_iff_right]

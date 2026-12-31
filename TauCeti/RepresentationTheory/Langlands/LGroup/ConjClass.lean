@@ -89,6 +89,16 @@ theorem congr_mk (x : LGroup σ K) :
     ConjClass.congr e f h K (.mk x) = .mk (LGroup.congr e f h K x) :=
   InlConjClasses.map_mk ..
 
+/-- The bijection of conjugacy classes is the map on classes induced by the homomorphism of L-groups
+for the inverse of `e` and `f`. So `TauCeti.Langlands.LGroup.ConjClass.IsSemisimple.map` and
+`TauCeti.Langlands.LGroup.ConjClass.isSemisimple_map_iff_of_surjective` apply to it. -/
+theorem congr_apply (c : ConjClass σ K) :
+    ConjClass.congr e f h K c = InlConjClasses.map
+      (LGroup.map e.inv f (fun w ↦ by exact (CommSq.mk (h w).symm).horiz_inv.w.symm) K)
+      (fun _ ↦ by simp) c := by
+  induction c using InlConjClasses.ind with | h x =>
+  rw [InlConjClasses.map_mk, ← LGroup.congr_apply, congr_mk]
+
 @[simp]
 theorem right_congr (c : ConjClass σ K) : (ConjClass.congr e f h K c).right = f c.right := by
   induction c using InlConjClasses.ind with | h x => simp

@@ -96,7 +96,7 @@ theorem atPlace_cocycle_mk (w : W') : (φ.atPlace hσ hτ h).cocycle w = φ.cocy
 
 omit [I.Normal] in
 /-- The identity is unramified at every place. -/
-theorem le_ker_cocycle_comap_id : I ≤ ((LHom.id σ).comap ι).cocycle.ker := by
+theorem le_ker_comap_cocycle_id : I ≤ ((LHom.id σ).comap ι).cocycle.ker := by
   simp
 
 /-- The restriction of the identity is the identity. -/
@@ -112,15 +112,15 @@ variable [IsTopologicalSemiring E]
 
 omit [I.Normal] in
 /-- A composite of L-homomorphisms that are unramified at a place is unramified there. -/
-theorem le_ker_cocycle_comap_comp {ψ : LHom τ υ} {φ : LHom σ τ}
+theorem le_ker_comap_cocycle_comp {ψ : LHom τ υ} {φ : LHom σ τ}
     (hψ : I ≤ (ψ.comap ι).cocycle.ker) (hφ : I ≤ (φ.comap ι).cocycle.ker) :
     I ≤ ((ψ.comp φ).comap ι).cocycle.ker := by
   rw [comp_comap]
-  exact le_ker_cocycle_comp hψ hφ
+  exact le_ker_comp_cocycle hψ hφ
 
 /-- **The restriction of a composite** is the composite of the restrictions. -/
 theorem atPlace_comp (ψ : LHom τ υ) (hψ : I ≤ (ψ.comap ι).cocycle.ker) :
-    (ψ.comp φ).atPlace hσ hυ (le_ker_cocycle_comap_comp hψ h) =
+    (ψ.comp φ).atPlace hσ hυ (le_ker_comap_cocycle_comp hψ h) =
       (ψ.atPlace hτ hυ hψ).comp (φ.atPlace hσ hτ h) :=
   LHom.ext (by simp) <| CrossedCocycle.ext fun q ↦ by
     induction q using QuotientGroup.induction_on with | H w => simp
@@ -133,12 +133,11 @@ theorem pointHom_atPlace_mk (g : WithConv (A →ₐ[E] E)) (w : W') :
 omit [I.Normal] in
 /-- If `I` acts trivially on the target, then a conjugate of `φ` is unramified at the place exactly
 when `φ` is. -/
-theorem le_ker_cocycle_comap_smul_iff [SeparatelyContinuousMul (LGroup τ E)]
+theorem le_ker_comap_cocycle_smul_iff [SeparatelyContinuousMul (LGroup τ E)]
     (hτ : I ≤ (τ.comp (ι : W' →* W)).ker) (g : WithConv (B →ₐ[E] E)) :
     I ≤ ((g • φ).comap ι).cocycle.ker ↔ I ≤ (φ.comap ι).cocycle.ker := by
-  refine forall₂_congr fun w hw ↦ ?_
-  have hw' : pointsAction τ E (ι w) = 1 := ker_le_ker_pointsAction τ E (hτ hw)
-  simp [CrossedCocycle.mem_ker, hw']
+  rw [← MonoidHom.comap_ker, ← Subgroup.map_le_iff_le_comap] at hτ
+  simp only [ker_comap_cocycle, ← Subgroup.map_le_iff_le_comap, φ.le_ker_smul_cocycle_iff hτ]
 
 /-- **The restriction of a conjugate** is the conjugate of the restriction. -/
 @[simp]
@@ -146,14 +145,14 @@ theorem atPlace_smul [SeparatelyContinuousMul (LGroup τ E)]
     [SeparatelyContinuousMul (LGroup (unramifiedAction τ (ι : W' →* W) I hτ) E)]
     (g : WithConv (B →ₐ[E] E)) (hg : I ≤ ((g • φ).comap ι).cocycle.ker) :
     (g • φ).atPlace hσ hτ hg =
-      g • φ.atPlace hσ hτ ((φ.le_ker_cocycle_comap_smul_iff hτ g).1 hg) :=
+      g • φ.atPlace hσ hτ ((φ.le_ker_comap_cocycle_smul_iff hτ g).1 hg) :=
   LHom.ext (by simp) <| CrossedCocycle.ext fun q ↦ by
     induction q using QuotientGroup.induction_on with | H w => simp
 
 omit [I.Normal] [IsTopologicalSemiring E] in
 /-- If `I` acts trivially on the target, then `φ` is unramified at the place for a conjugate of `ι`
 exactly when it is for `ι`. -/
-theorem le_ker_cocycle_comap_conj_iff (hτ : I ≤ (τ.comp (ι : W' →* W)).ker) {u : W}
+theorem le_ker_comap_cocycle_iff_of_conj (hτ : I ≤ (τ.comp (ι : W' →* W)).ker) {u : W}
     (hι : ∀ w, ι' w = u * ι w * u⁻¹) :
     I ≤ (φ.comap ι').cocycle.ker ↔ I ≤ (φ.comap ι).cocycle.ker := by
   refine forall₂_congr fun w hw ↦ ?_
@@ -167,7 +166,7 @@ Multiplication on the L-group over `W' ⧸ I` need not be separately continuous 
 theorem mapConjClass_atPlace_smul [SeparatelyContinuousMul (LGroup τ E)]
     (g : WithConv (B →ₐ[E] E)) (hg : I ≤ ((g • φ).comap ι).cocycle.ker) :
     ((g • φ).atPlace hσ hτ hg).mapConjClass =
-      (φ.atPlace hσ hτ ((φ.le_ker_cocycle_comap_smul_iff hτ g).1 hg)).mapConjClass := by
+      (φ.atPlace hσ hτ ((φ.le_ker_comap_cocycle_smul_iff hτ g).1 hg)).mapConjClass := by
   funext c
   induction c using InlConjClasses.ind with | h x =>
   obtain ⟨a, q⟩ := x
@@ -224,10 +223,10 @@ theorem mapConjClass_atPlace_comap {Q : Type*} [Group Q] [TopologicalSpace Q] {�
 omit [I.Normal] [IsTopologicalSemiring E] in
 /-- If `ι` is trivial on `I`, then every L-homomorphism is unramified at the place. For the Galois
 group `W` of a finite extension this holds at the places that are unramified in the extension. -/
-theorem le_ker_cocycle_comap_of_le_ker (hI : I ≤ (ι : W' →* W).ker) :
-    I ≤ (φ.comap ι).cocycle.ker := fun w hw ↦ by
-  have hw' : ι w = 1 := hI hw
-  rw [CrossedCocycle.mem_ker, comap_cocycle_apply, hw', CrossedCocycle.apply_one]
+theorem le_ker_comap_cocycle_of_le_ker (hI : I ≤ (ι : W' →* W).ker) :
+    I ≤ (φ.comap ι).cocycle.ker := by
+  rw [ker_comap_cocycle]
+  exact hI.trans (Subgroup.ker_le_comap _ _)
 
 /-- **The restriction to a place at finite level.** If `ι` is trivial on `I`, then it induces a
 homomorphism `W' ⧸ I → W`, and the map on classes over `W' ⧸ I` is compatible with the map on

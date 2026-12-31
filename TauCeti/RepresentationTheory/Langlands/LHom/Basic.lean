@@ -489,6 +489,12 @@ theorem comap_cocycle_apply (φ : LHom σ τ) (ι : W' →ₜ* W) (w : W') :
     (φ.comap ι).cocycle w = φ.cocycle (ι w) :=
   φ.cocycle.comapOfEq_apply _ _ w
 
+/-- The kernel of the cocycle of a pull-back is the preimage of the kernel of the cocycle. -/
+@[simp]
+theorem ker_comap_cocycle (φ : LHom σ τ) (ι : W' →ₜ* W) :
+    (φ.comap ι).cocycle.ker = φ.cocycle.ker.comap (ι : W' →* W) :=
+  φ.cocycle.ker_comapOfEq _ _
+
 /-- The point homomorphism of the pull-back of `(f, a)` is the restriction of the point
 homomorphism of `(f, a)`. -/
 @[simp]
