@@ -9,10 +9,13 @@ public import TauCeti.NumberTheory.LocalField.Haar.UpperUnitriangularQuotient
 public import TauCeti.NumberTheory.LocalField.RankinSelberg.EqualRank
 public import TauCeti.NumberTheory.LocalField.RankinSelberg.UnequalRank
 public import TauCeti.RepresentationTheory.Whittaker.Unramified
+import TauCeti.Algebra.BigOperators.GroupWithZero.Action
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Data.Fin.Extend
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Haar.AbsDet
+import TauCeti.Order.Fin.Antitone
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.HasSum
 import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 
@@ -242,38 +245,6 @@ section UnequalRank
 variable {m n : ℕ} {ψ : AddChar F ℂ} {W : GL (Fin (n + 1)) F → ℂ} {W' : GL (Fin (m + 1)) F → ℂ}
   {z : Fin (n + 1) → ℂ} {z' : Fin (m + 1) → ℂ} {s : ℂ}
 
-/-- The entries of the vector `(a₀, …, aₘ, 0, …, 0)`. -/
-private theorem extend_castLE_apply (h : m + 1 ≤ n + 1) (a : Fin (m + 1) → ℤ) (i : Fin (n + 1)) :
-    Function.extend (Fin.castLE h) a 0 i = if hi : (i : ℕ) < m + 1 then a ⟨i, hi⟩ else 0 := by
-  split_ifs with hi
-  · exact (Fin.castLE_injective h).extend_apply a 0 ⟨i, hi⟩
-  · exact Function.extend_apply' _ _ _ fun ⟨j, hj⟩ ↦ hi (hj ▸ j.is_lt)
-
-private theorem antitone_and_nonneg_of_antitone_extend (h : m + 1 < n + 1) {a : Fin (m + 1) → ℤ}
-    (ha : Antitone (Function.extend (Fin.castLE h.le) a 0)) : Antitone a ∧ ∀ i, 0 ≤ a i := by
-  have hinj := Fin.castLE_injective h.le
-  refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
-  · simpa only [hinj.extend_apply] using ha ((Fin.castLE_le_castLE_iff h.le).2 hij)
-  · have := ha (Fin.le_last (Fin.castLE h.le i))
-    rwa [hinj.extend_apply, extend_castLE_apply, dite_eq_right (by simp; omega)] at this
-
-private theorem sum_mul_extend (h : m + 1 ≤ n + 1) (a : Fin (m + 1) → ℤ) (c : ℕ → ℤ) :
-    ∑ i : Fin (n + 1), c i * Function.extend (Fin.castLE h) a 0 i =
-      ∑ i : Fin (m + 1), c i * a i :=
-  have hinj := Fin.castLE_injective h
-  (Fintype.sum_of_injective (Fin.castLE h) hinj _ _
-    (fun i hi ↦ by rw [Function.extend_apply' _ _ _ hi, Pi.zero_apply, mul_zero])
-    fun i ↦ by rw [hinj.extend_apply, Fin.val_castLE]).symm
-
-private theorem weightOfShape_shape_eq_extend (h : m + 1 ≤ n + 1) {l : DominantWeight (m + 1)}
-    (hl : l.IsPolynomial) :
-    (weightOfShape (n + 1) l.shape).val = Function.extend (Fin.castLE h) l.val 0 := by
-  ext i
-  rw [weightOfShape_apply, extend_castLE_apply]
-  split_ifs with hi
-  · exact DominantWeight.natCast_rowLen_shape hl ⟨i, hi⟩
-  · rw [l.rowLen_shape_eq_zero_of_le (not_lt.1 hi), Nat.cast_zero]
-
 private theorem unequalRankIntegrand_diagonal_zpow_mul (hπ : IsUniformizer F π)
     (h : m + 1 + 0 < n + 1)
     (hW : IsUnramifiedWhittakerFunction π ψ z W) (hW' : IsUnramifiedWhittakerFunction π ψ⁻¹ z' W')
@@ -291,7 +262,7 @@ private theorem unequalRankIntegrand_diagonal_zpow_mul (hπ : IsUniformizer F π
   have hdiag : (fun i : Fin (n + 1) ↦ if hi : (i : ℕ) < m + 1 then π ^ a ⟨i, hi⟩ else 1) =
       fun i ↦ π ^ Function.extend (Fin.castLE h.le) a 0 i := by
     ext i
-    rw [extend_castLE_apply]
+    rw [Fin.extend_castLE_apply]
     split_ifs <;> simp
   have hpow : (Nat.card 𝓀[F] : ℂ) ^ (-s) * ((√(Nat.card 𝓀[F]) : ℝ) : ℂ) ^ ((n : ℤ) - m) =
       (Nat.card 𝓀[F] : ℂ) ^ (-(s - ((n : ℤ) - m : ℤ) / 2)) := by
@@ -326,15 +297,17 @@ private theorem integrable_and_integral_unequalRankIntegrand_eq
   · obtain ⟨k, hk, rfl⟩ := mem_iwasawaCell.1 hq
     rw [unequalRankIntegrand_out_mk h hW.isWhittakerFunction hW'.isWhittakerFunction,
       unequalRankIntegrand_diagonal_zpow_mul hπ h hW hW' a hk]
-  · refine antitone_and_nonneg_of_antitone_extend h (not_not.1 fun hanti ↦ ?_)
+  · refine Fin.antitone_and_nonneg_of_antitone_extend_castLE h (not_not.1 fun hanti ↦ ?_)
     exact ha (by rw [hW.apply_diagonal_zpow_eq_zero hπ hψ hanti, zero_mul, zero_mul])
   · have hq : (0 : ℝ) < Nat.card 𝓀[F] := natCard_residueField_pos
     have hpow := zpow_mul_zpow_mul_zpow_mul_zpow_eq_one (Complex.ofReal_sqrt_ne_zero hq) m n l.val
     rw [Complex.sq_ofReal_sqrt hq.le] at hpow
     have hshape : l.shape.colLen 0 ≤ n + 1 := l.colLen_zero_shape_le.trans (by omega)
     have hzl := hW.apply_diagonal_zpow (isPolynomial_weightOfShape (n + 1) l.shape)
-    rw [weightOfShape_shape_eq_extend h.le hl, shape_weightOfShape hshape,
-      sum_mul_extend h.le l.val fun i ↦ 2 * (i : ℤ) - n] at hzl
+    have hsum := (Fin.castLE_injective h.le).sum_smul_extend_zero
+      (fun i : Fin (n + 1) ↦ 2 * (i : ℤ) - n) l.val
+    simp only [smul_eq_mul, Fin.val_castLE] at hsum
+    rw [weightOfShape_shape_eq_extend h.le hl, shape_weightOfShape hshape, hsum] at hzl
     rw [measureReal_iwasawaCell_fin hπ, hzl, hW'.apply_diagonal_zpow hl, mul_zpow]
     rw [← DominantWeight.natCast_card_shape hl, zpow_natCast] at hpow
     rw [← DominantWeight.natCast_card_shape hl, zpow_natCast, zpow_natCast]
