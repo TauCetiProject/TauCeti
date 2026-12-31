@@ -19,6 +19,8 @@ tensor product with sum grading and unit `K` in weight zero. The identity compar
 in `inducingFunctorData` make `forgetToEquivariant S ρ` monoidal
 (`instForgetToEquivariantMonoidal`). Its composite with the forgetful functor to
 `K`-spaces has the canonical tensor comparison and the identity unit comparison.
+The lemmas `tensor_ext` and `tensor_ext_threefold` reduce equality of morphisms from
+binary and left-associated triple tensor products to equality on pure tensors.
 
 ## References
 
@@ -91,6 +93,28 @@ theorem whiskerRight_tmul (f : V ⟶ V') (W : GerbRep.{f, k, x, e, k} S ρ)
     letI := MulSemiringAction.compHom K S.rightHom
     (f ▷ W).hom.hom (tmul K v w) = tmul K (f.hom.hom v) w :=
   tensorMap_tmul f (𝟙 W) v w
+
+/-- Morphisms of gerb representations out of a tensor product agree if they agree
+on pure tensors. -/
+theorem tensor_ext {U : GerbRep.{f, k, x, e, k} S ρ} {f g : V ⊗ W ⟶ U}
+    (h : letI := MulSemiringAction.compHom K S.rightHom
+         ∀ (v : V.toEquivariant) (w : W.toEquivariant),
+           f.hom.hom (tmul K v w) = g.hom.hom (tmul K v w)) : f = g := by
+  let := MulSemiringAction.compHom K S.rightHom
+  exact hom_ext (EquivariantModuleCat.tensor_ext
+    (X := V.toEquivariant) (Y := W.toEquivariant) h)
+
+/-- Morphisms of gerb representations out of a left-associated triple tensor product
+are determined by their values on pure tensors. -/
+theorem tensor_ext_threefold {U T : GerbRep.{f, k, x, e, k} S ρ}
+    {f g : (U ⊗ V) ⊗ W ⟶ T}
+    (h : letI := MulSemiringAction.compHom K S.rightHom
+         ∀ (u : U.toEquivariant) (v : V.toEquivariant) (w : W.toEquivariant),
+           f.hom.hom (tmul K (tmul K u v) w) = g.hom.hom (tmul K (tmul K u v) w)) :
+    f = g := by
+  let := MulSemiringAction.compHom K S.rightHom
+  exact hom_ext (EquivariantModuleCat.tensor_ext_threefold
+    (X := U.toEquivariant) (Y := V.toEquivariant) (Z := W.toEquivariant) h)
 
 variable (U V W : GerbRep.{f, k, x, e, k} S ρ)
 
@@ -172,8 +196,8 @@ def inducingFunctorData :
     have ha : a = (𝟙 (U.toEquivariant ⊗ V.toEquivariant) ⊗ₘ 𝟙 W.toEquivariant) ≫
         a ≫ (𝟙 U.toEquivariant ⊗ₘ 𝟙 (V.toEquivariant ⊗ W.toEquivariant)) := by simp
     refine Eq.trans ?_ ha
-    refine EquivariantModuleCat.hom_ext (SemilinearTensor.ext_threefold K
-      (D := U.toEquivariant) (D' := V.toEquivariant) (D'' := W.toEquivariant) fun u v w ↦ ?_)
+    refine EquivariantModuleCat.tensor_ext_threefold (X := U.toEquivariant)
+      (Y := V.toEquivariant) (Z := W.toEquivariant) fun u v w ↦ ?_
     exact (associator_hom_tmul U V W u v w).trans
       (EquivariantModuleCat.associator_hom_tmul
         U.toEquivariant V.toEquivariant W.toEquivariant u v w).symm
@@ -181,16 +205,16 @@ def inducingFunctorData :
     let l := (λ_ V.toEquivariant).hom
     have hl : l = (𝟙 (𝟙_ (GerbModule S)) ⊗ₘ 𝟙 V.toEquivariant) ≫ l := by simp
     refine Eq.trans ?_ hl
-    refine EquivariantModuleCat.hom_ext (SemilinearTensor.ext K
-      (D := K) (D' := V.toEquivariant) fun a v ↦ ?_)
+    refine EquivariantModuleCat.tensor_ext (X := 𝟙_ (GerbModule S))
+      (Y := V.toEquivariant) fun a v ↦ ?_
     exact (leftUnitor_hom_tmul V a v).trans
       (EquivariantModuleCat.leftUnitor_hom_tmul V.toEquivariant a v).symm
   · intro V
     let r := (ρ_ V.toEquivariant).hom
     have hr : r = (𝟙 V.toEquivariant ⊗ₘ 𝟙 (𝟙_ (GerbModule S))) ≫ r := by simp
     refine Eq.trans ?_ hr
-    refine EquivariantModuleCat.hom_ext (SemilinearTensor.ext K
-      (D := V.toEquivariant) (D' := K) fun v a ↦ ?_)
+    refine EquivariantModuleCat.tensor_ext (X := V.toEquivariant)
+      (Y := 𝟙_ (GerbModule S)) fun v a ↦ ?_
     exact (rightUnitor_hom_tmul V a v).trans
       (EquivariantModuleCat.rightUnitor_hom_tmul V.toEquivariant v a).symm
 

@@ -17,6 +17,8 @@ For equivariant modules in the universe of `A`, `instMonoidalCategoryStruct` and
 `instMonoidalCategory` give the diagonal tensor product with unit `A`.
 The comparisons in `inducingFunctorData` make `forget A Γ` monoidal
 (`instForgetMonoidal`). They identify the diagonal tensor with the ordinary tensor.
+The lemmas `tensor_ext` and `tensor_ext_threefold` reduce equality of morphisms from
+binary and left-associated triple tensor products to equality on pure tensors.
 
 ## References
 
@@ -89,6 +91,19 @@ theorem whiskerRight_tmul (f : X ⟶ X') (Y : EquivariantModuleCat.{u} A Γ) (x 
     (f ▷ Y).hom (tmul A x y) = tmul A (f.hom x) y :=
   (LinearMap.congr_fun (whiskerRight_hom f Y) _).trans (map_tmul A f.hom LinearMap.id x y)
 
+/-- Equivariant morphisms out of a tensor product agree if they agree on pure tensors. -/
+theorem tensor_ext {Z : EquivariantModuleCat.{u} A Γ} {f g : X ⊗ Y ⟶ Z}
+    (h : ∀ (x : X) (y : Y), f.hom (tmul A x y) = g.hom (tmul A x y)) : f = g :=
+  hom_ext (SemilinearTensor.ext A (D := X) (D' := Y) h)
+
+/-- Equivariant morphisms out of a left-associated triple tensor product are determined
+by their values on pure tensors. -/
+theorem tensor_ext_threefold {Z T : EquivariantModuleCat.{u} A Γ}
+    {f g : (X ⊗ Y) ⊗ Z ⟶ T}
+    (h : ∀ (x : X) (y : Y) (z : Z),
+      f.hom (tmul A (tmul A x y) z) = g.hom (tmul A (tmul A x y) z)) : f = g :=
+  hom_ext (SemilinearTensor.ext_threefold A (D := X) (D' := Y) (D'' := Z) h)
+
 variable (X Y Z : EquivariantModuleCat.{u} A Γ)
 
 @[simp] theorem associator_hom_hom :
@@ -130,6 +145,14 @@ theorem leftUnitor_hom_tmul (a : A) (x : X) :
 theorem rightUnitor_hom_tmul (x : X) (a : A) :
     (ρ_ X).hom.hom (tmul A x a) = a • x :=
   (LinearMap.congr_fun (rightUnitor_hom_hom X) _).trans (rid_tmul x a)
+
+@[simp↓]
+theorem leftUnitor_inv_apply (x : X) : (λ_ X).inv.hom x = tmul A (1 : A) x :=
+  (LinearMap.congr_fun (leftUnitor_inv_hom X) x).trans (lid_symm_apply x)
+
+@[simp↓]
+theorem rightUnitor_inv_apply (x : X) : (ρ_ X).inv.hom x = tmul A x (1 : A) :=
+  (LinearMap.congr_fun (rightUnitor_inv_hom X) x).trans (rid_symm_apply x)
 
 variable (A Γ)
 
