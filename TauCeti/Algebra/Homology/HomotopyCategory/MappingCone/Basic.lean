@@ -138,8 +138,8 @@ does for a single additive functor.
 * `NatTrans.mappingConeFunctorCompMapHomologicalComplexIso`: the resulting natural
   isomorphism for the mapping cone of a natural transformation.
 * `NatTrans.mapHomologicalComplexCompMappingConeFunctorIso`: precomposing the mapping cone functor
-  of a natural transformation of additive functors with an additive functor gives the mapping cone
-  functor of the whiskered transformation.
+  of a natural transformation with a functor gives the mapping cone functor of the whiskered
+  transformation, for functors preserving zero morphisms.
 * `CochainComplex.mappingCone.mapArrowHom_eq_map`: the cofiber arrow map and the standard
   cochain mapping cone map agree.
 * `NatTrans.mappingConeFunctorMapTriangleIso`: the image of a mapping cone triangle by the mapping
@@ -1051,15 +1051,16 @@ open CategoryTheory CochainComplex CochainComplex.mappingCone
 
 section Precomp
 
-variable {C₀ C₁ : Type*} [Category* C₀] [Category* C₁] [Preadditive C₀] [Preadditive C₁]
-  {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C] {H : C₀ ⥤ C₁}
-  {F G : C₁ ⥤ C} {F' G' : C₀ ⥤ C} [H.Additive] [F.Additive] [G.Additive] [F'.Additive]
-  [G'.Additive] {τ : F ⟶ G} {τ' : F' ⟶ G'} (e₁ : H ⋙ F ≅ F') (e₂ : H ⋙ G ≅ G')
+variable {C₀ C₁ : Type*} [Category* C₀] [Category* C₁] [HasZeroMorphisms C₀]
+  [HasZeroMorphisms C₁] {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C]
+  {H : C₀ ⥤ C₁} {F G : C₁ ⥤ C} {F' G' : C₀ ⥤ C} [H.PreservesZeroMorphisms]
+  [F.PreservesZeroMorphisms] [G.PreservesZeroMorphisms] [F'.PreservesZeroMorphisms]
+  [G'.PreservesZeroMorphisms] {τ : F ⟶ G} {τ' : F' ⟶ G'} (e₁ : H ⋙ F ≅ F') (e₂ : H ⋙ G ≅ G')
   (comm : Functor.whiskerLeft H τ ≫ e₂.hom = e₁.hom ≫ τ')
 
-/-- Precomposing the mapping cone functor of `τ : F ⟶ G` on complexes with an additive functor `H`
-gives the mapping cone functor of any `τ' : F' ⟶ G'` identified by `e₁ : H ⋙ F ≅ F'` and
-`e₂ : H ⋙ G ≅ G'` with the whiskering of `τ` by `H`. -/
+/-- Precomposing the mapping cone functor of `τ : F ⟶ G` on complexes with a functor `H` that
+preserves zero morphisms gives the mapping cone functor of any `τ' : F' ⟶ G'` identified by
+`e₁ : H ⋙ F ≅ F'` and `e₂ : H ⋙ G ≅ G'` with the whiskering of `τ` by `H`. -/
 noncomputable def mapHomologicalComplexCompMappingConeFunctorIso :
     H.mapHomologicalComplex (.up ℤ) ⋙ mappingConeFunctor (τ.mapHomologicalComplex (.up ℤ)) ≅
       mappingConeFunctor (τ'.mapHomologicalComplex (.up ℤ)) :=

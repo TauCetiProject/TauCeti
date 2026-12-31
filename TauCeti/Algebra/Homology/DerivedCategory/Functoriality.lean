@@ -631,7 +631,8 @@ variable {A B C : Type*} [Category* A] [Category* B] [Category* C]
 
 /-- If `e₁ : H ⋙ F ≅ F'` and `e₂ : H ⋙ G ≅ G'` identify the whiskering of `τ : F ⟶ G` by an exact
 functor `H` with `τ' : F' ⟶ G'`, then the induced identifications of derived functors identify the
-transformation induced by `τ` at the image of `H'` with the one induced by `τ'`. -/
+transformation induced by `τ` at the image of an object `X` under the derived functor of `H` with
+the one induced by `τ'` at `X`. -/
 @[reassoc]
 lemma mapDerivedCategory_app_comp_mapDerivedCategoryCompIso_trans_hom_app (e₁ : H ⋙ F ≅ F')
     (e₂ : H ⋙ G ≅ G') (comm : Functor.whiskerLeft H τ ≫ e₂.hom = e₁.hom ≫ τ')
