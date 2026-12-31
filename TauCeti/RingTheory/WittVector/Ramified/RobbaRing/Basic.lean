@@ -27,8 +27,9 @@ increasing union of its subrings `B_(0,r]` for `r → 0`: it consists of the ger
 the locus `π = 0`. The Frobenius of `ℛ` is bijective and carries `B_(0,q r]` onto `B_(0,r]`.
 
 This ring differs from the Robba ring `TauCeti.RobbaRing` of Laurent series in one variable: there
-is no variable here, and the Frobenius is an automorphism. This file constructs `ℛ` as a ring. It
-does not define a topology on `ℛ`; the Fréchet topologies are those of the rings `B_(0,r]`.
+is no variable here, and the Frobenius is an automorphism. This file constructs `ℛ` as a ring. The
+inductive limit topology is in
+`TauCeti.RingTheory.WittVector.Ramified.RobbaRing.Topology.Basic`.
 
 ## Main definitions
 

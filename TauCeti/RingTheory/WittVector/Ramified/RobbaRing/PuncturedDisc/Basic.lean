@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Topology.Algebra.LinearTopology
 import TauCeti.Topology.InverseSystem
 
 /-!
@@ -205,6 +206,14 @@ theorem continuous_puncturedDiscToInterval (hs : 0 < s) (hst : s ≤ t) (htr : t
   exact (continuous_intervalRingRestrict ..).comp
     ((continuous_apply _).comp continuous_subtypeVal)
 
+/-- The norm of the restriction to an annulus increases with the annulus. -/
+theorem norm_puncturedDiscToInterval_le (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) (h₁ : s ≤ s')
+    (h₁₂ : s' ≤ t') (h₂ : t' ≤ t) (x : D r) :
+    ‖puncturedDiscToInterval (hs.trans_le h₁) h₁₂ (h₂.trans htr) x‖ ≤
+      ‖puncturedDiscToInterval hs hst htr x‖ := by
+  rw [← intervalRingRestrict_puncturedDiscToInterval hs hst htr h₁ h₁₂ h₂]
+  exact norm_intervalRingRestrict_le ..
+
 /-- Functions on the punctured disc are equal if their restrictions to the annuli with exponents in
 `[s, r]` are. -/
 @[ext]
@@ -360,6 +369,13 @@ instance : IsCountablyGenerated (𝓤 (D r)) := by
     rw [← (isUniformInducing_puncturedDiscToInterval (fun n ↦ (hur n).1) (fun n ↦ (hur n).2.le)
       fun s hs _ ↦ (hu.eventually_le_const hs).exists).comap_uniformity]
     infer_instance
+
+/-- The topology of `B_(0,r]` is linear over `O`: the open `O`-submodules are a basis of the
+neighbourhoods of zero. -/
+instance : IsLinearTopology O (D r) :=
+  Topology.IsInducing.isLinearTopology (f := LinearMap.pi fun s : Ioc (0 : ℝ) r ↦
+    ((puncturedDiscToInterval s.property.1 s.property.2 le_rfl).restrictScalars O).toLinearMap)
+    isUniformInducing_puncturedDiscToInterval_all.isInducing
 
 /-- The norms of the restrictions to `[s, r]` increase if `s` decreases. -/
 private theorem monotone_comap_puncturedDiscToInterval :
