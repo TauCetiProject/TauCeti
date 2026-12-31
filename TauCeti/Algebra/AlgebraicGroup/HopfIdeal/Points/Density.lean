@@ -213,7 +213,7 @@ theorem vanishingIdeal_top_eq_bot_of_charZero {k H : Type u} [Field k] [CharZero
     (.of_connectedSpace k _) _ (eq_top_iff.mpr fun d _ ↦ ?_)
   obtain ⟨n, s, rfl, -, h⟩ := d.exists_isNilpotent_isSemisimple_differential
   refine add_mem (mem_lieSubalgebra_vanishingIdeal_top_of_forall_isNilpotent
-    fun N hN ↦ by have : Module.Finite k N := hN; exact (h N).1) ?_
+    fun N _ ↦ have : Module.Finite k N := .equiv N.toSubmoduleEquiv.symm; (h N).1) ?_
   obtain ⟨M, hM⟩ := Comodule.exists_isFaithful (k := k) (H := H)
   let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
   -- The hull `T` of `s` is a torus. So `T(k)` is dense in `T`, and `T` lies in the closure.

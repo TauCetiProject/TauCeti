@@ -268,12 +268,13 @@ theorem eq_of_forall_cocharacter_id_apply_eq
     by_contra hne
     refine hψ ⟨(x, y), by simpa [hne] using And.intro hx hy⟩ ?_
     rw [hf, map_div, hxy, div_self', toAdd_one]
+  have hc (x : MonoidAlgebra R X) : (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom
+      ((BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ.toMul x) =
+        MonoidAlgebra.mapDomain ψ.toMul x := by
+    rw [← BialgHom.comp_apply, toMultiplicativeBialgEquiv_comp_cocharacter, BialgHom.comp_id,
+      MonoidAlgebra.coe_mapDomainBialgHom]
   have hψ' : MonoidAlgebra.mapDomain ψ.toMul a = MonoidAlgebra.mapDomain ψ.toMul b := by
-    have h := h ψ.toMul
-    simp only [cocharacter, BialgHom.comp_apply, BialgHom.id_apply,
-      BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass,
-      MonoidAlgebra.coe_mapDomainBialgHom] at h
-    exact (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm.injective h
+    rw [← hc, h, hc]
   exact MonoidAlgebra.coeff_injective <| Finsupp.mapDomain_injOn _ hs
     (Finset.coe_subset.mpr Finset.subset_union_left)
     (Finset.coe_subset.mpr Finset.subset_union_right) <| by

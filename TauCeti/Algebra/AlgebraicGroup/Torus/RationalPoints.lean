@@ -83,15 +83,17 @@ theorem torusCommHopfAlgProperty.vanishingIdeal_top_eq_bot {k : Type u} [Field k
   let e := CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso i)
   let π : E ⊗[k] T →ₐc[E] MonoidAlgebra E (Multiplicative (ULift.{u} (Fin n) →₀ ℤ)) :=
     e.symm.toBialgHom
+  have hπ : Function.Injective π := by
+    rw [BialgEquiv.coe_toBialgHom]
+    exact e.symm.injective
   refine Algebra.TensorProduct.includeRight_injective (R := k) (A := E) (B := T)
-    (algebraMap k E).injective (.trans (e.symm.injective (a₂ := 0) ?_) (map_zero _).symm)
-  refine Eq.trans ?_ (map_zero π).symm
+    (algebraMap k E).injective ?_
+  rw [map_zero, Algebra.TensorProduct.includeRight_apply]
+  refine hπ ?_
   refine BialgHom.eq_of_forall_cocharacter_id_apply_eq
     (X := Multiplicative (ULift.{u} (Fin n) →₀ ℤ)) (fun χ hχ ↦ ?_) fun ψ ↦ ?_
   · refine Multiplicative.toAdd.injective (Finsupp.ext fun j ↦ ?_)
     simpa using hχ (FunLike.evalAddMonoidHom (ULift.{u} (Fin n) →₀ ℤ) j).toMultiplicative
-  · have h := key (BialgHom.cocharacter (R := E) (H := E ⊗[k] T) π ψ)
-    rw [← BialgHom.cocharacter_id_comp, BialgHom.comp_apply] at h
-    exact h.trans (map_zero _).symm
+  · rw [← BialgHom.comp_apply, BialgHom.cocharacter_id_comp, key, map_zero, map_zero]
 
 end TauCeti
