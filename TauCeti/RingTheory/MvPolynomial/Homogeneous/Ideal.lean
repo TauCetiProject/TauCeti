@@ -11,7 +11,14 @@ import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
-# Homogeneous ideals and the origin
+# Scaling and the origin for homogeneous ideals
+
+Scaling a common zero of a homogeneous ideal `I` gives another common zero
+(`Ideal.IsHomogeneous.aeval_smul_eq_zero`). This also applies to the images of the
+variables under an algebra homomorphism that vanishes on `I`
+(`Ideal.IsHomogeneous.aeval_smul_comp_X_eq_zero`). If a linear form `ℓ` has invertible
+value there, scaling by its inverse gives a zero of `I ⊔ Ideal.span {ℓ - 1}` in the
+affine chart `ℓ = 1` (`Ideal.IsHomogeneous.sup_span_le_ker_aeval`).
 
 A proper homogeneous ideal over a semifield contains no polynomial with nonzero
 constant term. Over a field, its minimal primes are homogeneous by
