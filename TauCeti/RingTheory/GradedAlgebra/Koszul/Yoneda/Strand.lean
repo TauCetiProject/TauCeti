@@ -158,6 +158,7 @@ theorem range_wordInclusion : ∀ n, ((wordInclusion G h n).restrictScalars k).r
     dsimp only [f]
     erw [BalancedTensorProduct.range_rTensor k V (M := (T (n + 1)).generators G)
       (P := (word G B (n + 1)).space) (wordInclusion G h (n + 1)), range_wordInclusion (n + 1)]
+    rfl
 
 variable (n : ℕ)
 
