@@ -41,6 +41,9 @@ trivial, that `f` is continuous (`TauCeti.continuousOn_of_tendsto_prod`).
 * `TauCeti.TendstoExpTail.exists_eventually_norm_comp_add_sub_le`,
   `TauCeti.TendstoExpTail.tendsto_comp_add_sub`: the majorant and the pointwise limit of small
   translates.
+* `TauCeti.TendstoExpTail.exists_eventually_ae_norm_le`,
+  `TauCeti.TendstoExpTail.exists_isCountablyGenerated_dominated_comp_add_sub`: the hypotheses of
+  dominated convergence on a half-line, for the functions and for their small translates.
 * `TauCeti.TendstoExpTail.integral_Ioi`: the tail integrals converge in the same sense.
 -/
 
@@ -140,6 +143,32 @@ theorem tendsto_comp_add_sub (h : TendstoExpTail a F f l) (t x : ℝ) :
     simpa using ((Filter.tendsto_snd (f := l) (g := 𝓝 t)).sub_const t).const_add x
   exact (h.tendsto x).comp (Filter.tendsto_fst.prodMk hs)
 
+/-- The common exponential majorant on `[s, ∞)`, almost everywhere on every half-line `(t, ∞)` with
+`s ≤ t`. -/
+theorem exists_eventually_ae_norm_le (h : TendstoExpTail a F f l) (s : ℝ) :
+    ∃ C, ∀ᶠ n in l, ∀ t, s ≤ t →
+      ∀ᵐ x ∂volume.restrict (Ioi t), ‖F n x‖ ≤ C * Real.exp (-(a * x)) :=
+  (h.exists_norm_le s).imp fun _ hC ↦ hC.mono fun _ hn _ ht ↦
+    ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ hn x (ht.trans (le_of_lt hx))
+
+/-- **The hypotheses of dominated convergence for small translates.** Along a countably generated
+filter coarser than `l ×ˢ 𝓝 t`, the translates `x ↦ F n (x + (t' - t))` are a.e. strongly measurable
+on `(t, ∞)`, have there a common exponential majorant of rate `a`, and tend to `f`. -/
+theorem exists_isCountablyGenerated_dominated_comp_add_sub (h : TendstoExpTail a F f l) (t : ℝ) :
+    ∃ k : Filter (ι × ℝ), k.IsCountablyGenerated ∧ l ×ˢ 𝓝 t ≤ k ∧
+      (∀ᶠ p in k, AEStronglyMeasurable (fun x ↦ F p.1 (x + (p.2 - t))) (volume.restrict (Ioi t))) ∧
+      (∃ C, ∀ᶠ p in k, ∀ᵐ x ∂volume.restrict (Ioi t),
+        ‖F p.1 (x + (p.2 - t))‖ ≤ C * Real.exp (-(a * x))) ∧
+      ∀ᵐ x ∂volume.restrict (Ioi t), Tendsto (fun p ↦ F p.1 (x + (p.2 - t))) k (𝓝 (f x)) := by
+  obtain ⟨l', _, hle, h'⟩ := h.exists_isCountablyGenerated
+  obtain ⟨C, hC⟩ := h'.exists_eventually_norm_comp_add_sub_le t
+  exact ⟨l' ×ˢ 𝓝 t, inferInstance, prod_mono_left _ hle,
+    .of_forall fun p ↦
+      ((h.superexponentialDecay p.1).comp_add_const _).continuous.aestronglyMeasurable,
+    ⟨C, hC.mono fun p hp ↦
+      ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ hp x (le_of_lt hx)⟩,
+    .of_forall (h'.tendsto_comp_add_sub t)⟩
+
 /-- **Convergence with an exponential tail passes to the tail integrals**: if `F n → f` with common
 tails `C e^{-at}`, `0 < a`, then the functions `t ↦ ∫ₜ^∞ F n` converge to `t ↦ ∫ₜ^∞ f` with common
 tails of the same rate. -/
@@ -147,18 +176,13 @@ theorem integral_Ioi [NormedSpace ℝ E] (ha : 0 < a) (h : TendstoExpTail a F f 
     TendstoExpTail a (fun n t ↦ ∫ x in Ioi t, F n x) (fun t ↦ ∫ x in Ioi t, f x) l where
   superexponentialDecay n := (h.superexponentialDecay n).integral_Ioi
   tendsto t := by
-    obtain ⟨l', _, hle, h'⟩ := h.exists_isCountablyGenerated
-    obtain ⟨C, hC⟩ := h'.exists_eventually_norm_comp_add_sub_le t
-    have hlim := tendsto_integral_Ioi_of_norm_le_mul_exp ha (.of_forall fun p : ι × ℝ ↦
-      ((h.superexponentialDecay p.1).comp_add_const _).continuous.aestronglyMeasurable)
-      (hC.mono fun p hp ↦ ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ hp x (le_of_lt hx))
-      (.of_forall (h'.tendsto_comp_add_sub t))
-    refine (hlim.mono_left (prod_mono_left _ hle)).congr fun p ↦ ?_
+    obtain ⟨k, _, hle, hm, ⟨C, hC⟩, hlim⟩ :=
+      h.exists_isCountablyGenerated_dominated_comp_add_sub t
+    refine ((tendsto_integral_Ioi_of_norm_le_mul_exp ha hm hC hlim).mono_left hle).congr fun p ↦ ?_
     rw [integral_comp_add_right_Ioi, add_sub_cancel]
   exists_norm_le s := by
-    obtain ⟨C, hC⟩ := h.exists_norm_le s
-    exact ⟨C / a, hC.mono fun n hn t ht ↦ norm_integral_Ioi_le_of_norm_le_mul_exp ha
-      (ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ hn x (ht.trans (le_of_lt hx)))⟩
+    obtain ⟨C, hC⟩ := h.exists_eventually_ae_norm_le s
+    exact ⟨C / a, hC.mono fun n hn t ht ↦ norm_integral_Ioi_le_of_norm_le_mul_exp ha (hn t ht)⟩
 
 end TendstoExpTail
 

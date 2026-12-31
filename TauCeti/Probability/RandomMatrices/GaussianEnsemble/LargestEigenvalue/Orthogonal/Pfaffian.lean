@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Determinantal.TracyWidom
 public import TauCeti.Probability.Pfaffian.AiryKernel
 public import TauCeti.Probability.Pfaffian.Ensemble
+import Mathlib.Algebra.Order.Group.CompleteLattice
+import TauCeti.MeasureTheory.Order.GapProbability
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.Orthogonal.EvenSize
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Orthogonal.EdgeLimit
 
@@ -60,9 +62,14 @@ theorem fredholmPfaffian_goeAiryKernel_Ioc_mem_Icc (s b : ℝ) :
     (fun m : ℕ ↦ (HasLaw.id (μ := Measure.pi fun _ : Fin (2 * m) × Fin (2 * m) ↦
       gaussianReal 0 1)).goeMatrix_goeMeasure) (measurableSet_Ioc (a := s) (b := b))
     (Metric.isBounded_Ioc s b)).comp (tendsto_add_atTop_nat 1)
-  have h (k : ℕ) := measureReal_forall_eigenvalues_gaussianEnsemble_notMem_Ioc_mem_Icc (β := 1)
-    (P := Measure.pi fun _ : Fin (2 * (k + 1)) × Fin (2 * (k + 1)) ↦ gaussianReal 0 1) id
-    (c := ((2 * (k + 1) : ℕ) : ℝ) ^ (2 / 3 : ℝ)) (by positivity) 2 s b
+  have h (k : ℕ) := measureReal_forall_notMem_Ioc_mem_Icc
+    (P := Measure.pi fun _ : Fin (2 * (k + 1)) × Fin (2 * (k + 1)) ↦ gaussianReal 0 1)
+    (X := fun ω i ↦ ((2 * (k + 1) : ℕ) : ℝ) ^ (2 / 3 : ℝ) *
+      ((isHermitian_gaussianEnsemble 1 (2 * (k + 1)) ω).eigenvalues i - 2))
+    (fun _ ↦ Finite.bddAbove_range _) s b
+  -- the rescaling is monotone, so the largest rescaled eigenvalue is the rescaled largest one
+  simp only [← Real.mul_iSup_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _),
+    ← ciSup_sub (Finite.bddAbove_range _)] at h
   refine ⟨le_of_tendsto_of_tendsto' (hF s) hgap fun k ↦ (h k).1,
     le_of_tendsto_of_tendsto' hgap ((hF s).add ((hF b).const_sub 1)) fun k ↦ (h k).2.trans_eq ?_⟩
   rw [← probReal_compl_eq_one_sub (measurableSet_le

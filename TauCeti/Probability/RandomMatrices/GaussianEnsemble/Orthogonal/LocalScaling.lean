@@ -34,12 +34,10 @@ follows from the convergence and the boundedness of each of the kernels. The lim
 skew and bounded on compact sets, so its Fredholm Pfaffian on a bounded measurable set is a
 convergent series (`TauCeti.hasSum_fredholmPfaffian`).
 
-The gap probabilities are treated as those of the Gaussian unitary ensemble in
-`TauCeti.Probability.RandomMatrices.GaussianEnsemble.BulkLimit`: the statements and proofs for the
-GOE measure and for GOE matrices are adapted from
+The determinantal counterparts for the Gaussian unitary ensemble in the bulk, with Fredholm
+determinants in place of Fredholm Pfaffians, are
 `TauCeti.Probability.tendsto_measureReal_gueMeasure_particleCount_bulk_eq_zero` and
-`TauCeti.Probability.tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_bulk_notMem`, with
-Fredholm Pfaffians in place of Fredholm determinants.
+`TauCeti.Probability.tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_bulk_notMem`.
 
 ## Main results
 

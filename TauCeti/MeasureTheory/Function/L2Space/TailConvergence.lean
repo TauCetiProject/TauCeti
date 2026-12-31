@@ -42,18 +42,14 @@ protected theorem tailTranslate (ha : 0 < a) (h : TendstoExpTail a F f l) :
     TendstoExpTail a (fun n ↦ tailTranslate (F n)) (tailTranslate f) l where
   superexponentialDecay n := (h.superexponentialDecay n).tailTranslate
   tendsto t := by
-    obtain ⟨l', _, hle, h'⟩ := h.exists_isCountablyGenerated
-    obtain ⟨C, hC⟩ := h'.exists_eventually_norm_comp_add_sub_le t
-    have hlim := tendsto_tailTranslate_of_norm_le_mul_exp ha (.of_forall fun p : ι × ℝ ↦
-      ((h.superexponentialDecay p.1).comp_add_const _).continuous.aestronglyMeasurable)
-      (hC.mono fun p hp ↦ ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ hp x (le_of_lt hx))
-      (.of_forall (h'.tendsto_comp_add_sub t))
-    refine (hlim.mono_left (prod_mono_left _ hle)).congr fun p ↦ ?_
+    obtain ⟨k, _, hle, hm, ⟨C, hC⟩, hlim⟩ :=
+      h.exists_isCountablyGenerated_dominated_comp_add_sub t
+    refine ((tendsto_tailTranslate_of_norm_le_mul_exp ha hm hC hlim).mono_left hle).congr fun p ↦ ?_
     rw [tailTranslate_comp_add_const, add_sub_cancel]
   exists_norm_le s := by
-    obtain ⟨C, hC⟩ := h.exists_norm_le s
-    exact ⟨C / √(2 * a), hC.mono fun n hn t ht ↦ norm_tailTranslate_le_of_norm_le_mul_exp ha
-      (ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ hn x (ht.trans (le_of_lt hx)))⟩
+    obtain ⟨C, hC⟩ := h.exists_eventually_ae_norm_le s
+    exact ⟨C / √(2 * a), hC.mono fun n hn t ht ↦
+      norm_tailTranslate_le_of_norm_le_mul_exp ha (hn t ht)⟩
 
 /-- **Convergence of the inner products of translates.** If `F n → f` and `G n → g` with common
 exponential tails, then `⟪F n (· + x'), G n (· + y')⟫` in `L²(0, ∞)`, the integral
