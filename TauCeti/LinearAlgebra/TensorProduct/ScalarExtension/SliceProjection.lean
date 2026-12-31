@@ -60,9 +60,8 @@ variable {W v} in
 /-- The projection fixes the points of `1 ⊗ v + W(B)`. -/
 theorem sliceProjection_eq_self {a : B ⊗[K] V} (ha : a - 1 ⊗ₜ v ∈ W.baseChange B) :
     W.sliceProjection v a = a := by
-  rw [sliceProjection, baseChange_apply_eq_smul (1 : K)
-    (fun x hx ↦ by simpa using hx) ha, map_one, one_smul,
-    add_sub_cancel]
+  rw [sliceProjection, baseChange_apply_eq_smul (1 : K) (fun x hx ↦ by simpa using hx) ha, map_one,
+    one_smul, add_sub_cancel]
 
 /-- The projection is idempotent. -/
 @[simp]

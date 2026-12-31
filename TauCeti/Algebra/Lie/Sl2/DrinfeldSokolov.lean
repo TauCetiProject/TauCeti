@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Slice
 public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 public import TauCeti.Algebra.Lie.Sl2.Principal
-public import TauCeti.LinearAlgebra.TensorProduct.SliceProjection
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.SliceProjection
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basic

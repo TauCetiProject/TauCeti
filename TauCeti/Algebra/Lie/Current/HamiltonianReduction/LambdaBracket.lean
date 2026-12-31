@@ -251,6 +251,13 @@ theorem extendSlicePolynomial_deriv (P : DifferentialPolynomial K ν) :
       deriv K ι (extendSlicePolynomial c hκb t p P) :=
   lift_deriv ..
 
+/-- The invariant extension commutes with the iterates of translation. -/
+@[simp]
+theorem extendSlicePolynomial_iterate_deriv (n : ℕ) (P : DifferentialPolynomial K ν) :
+    extendSlicePolynomial c hκb t p ((deriv K ν)^[n] P) =
+      (deriv K ι)^[n] (extendSlicePolynomial c hκb t p P) :=
+  Function.Semiconj.iterate_right (extendSlicePolynomial_deriv c hκb t p) n P
+
 /-- **The invariant extension is compatible with modes**: the invariant extension of the function
 `Res tᵐ P dt` is the mode of the invariant extension of `P`. -/
 @[simp]
