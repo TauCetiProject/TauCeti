@@ -192,9 +192,8 @@ theorem mk_g_mul_self (hz : algebraMap GenericRing S GenericRing.z = (q : S) - �
     (i : Fin (n - 1)) :
     (heckeIdeal S n).ringCon.mkₐ S (g i) * (heckeIdeal S n).ringCon.mkₐ S (g i) =
       ((q : S) - ↑q⁻¹) • (heckeIdeal S n).ringCon.mkₐ S (g i) + 1 := by
-  rw [← map_mul, g_mul_self, map_sub, map_add, map_one, map_smul, map_smul,
-    RingCon.mkₐ_apply, RingCon.mkₐ_apply, RingCon.mkₐ_apply, mk_e_eq_zero,
-    smul_zero, sub_zero, hz, add_comm]
+  rw [← map_mul, g_mul_self, map_sub, map_add, map_one, map_smul, map_smul]
+  simp only [RingCon.mkₐ_apply, mk_e_eq_zero, smul_zero, sub_zero, ← hz, add_comm]
 
 /-- The inverse of the Hecke quotient, from `H_n(q)` to the quotient of `BW_n(S)` by the ideal of
 cap-cups. -/
