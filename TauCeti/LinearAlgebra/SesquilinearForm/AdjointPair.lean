@@ -16,6 +16,7 @@ import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.Algebra.Polynomial.Inductions
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Generalized eigenspaces of adjoint and skew-adjoint endomorphisms
@@ -49,8 +50,9 @@ eigenspaces:
   (`LinearMap.IsAdjointPair.apply_ne_zero_of_rootMultiplicity_eq_one`). For the dot product this
   says that a left and a right eigenvector of a simple eigenvalue of a square matrix are not
   orthogonal;
-* over a field, if `y ↦ B (·) y` is bijective onto the dual, the vectors orthogonal to `ker g` form
-  the range of `f` (`LinearMap.IsAdjointPair.orthogonal_flip_ker`);
+* over a field, for an adjoint pair `f : V → W`, `g : W → V` of maps between two spaces with forms
+  which identify them with their duals, the vectors orthogonal to `ker g` form the range of `f`
+  (`LinearMap.IsAdjointPair.orthogonal_flip_ker`);
 * over a field, for nondegenerate `B` on a finite-dimensional space, `B` conjugates `g` to the
   transpose of `f` (`LinearMap.IsAdjointPair.conj_toDual_flip`). Hence `ker g` and `ker f` have
   the same dimension, so do all generalized eigenspaces of `f` and `g`
@@ -353,6 +355,24 @@ theorem apply_ne_zero_of_rootMultiplicity_eq_one (hB : B.SeparatingLeft)
 
 end Simple
 
+/-- **The orthogonal complement of the kernel of an adjoint is the range.** Let `f : V → W` and
+`g : W → V` be adjoint for forms `B` on `V` and `C` on `W` over a field, `C (f x) y = B x (g y)`,
+such that `y ↦ B (·) y` is injective and `y ↦ C (·) y` maps `W` onto its dual. Then `C w y = 0` for
+all `y ∈ ker g` exactly when `w` lies in the range of `f`. The forms need not be symmetric. -/
+theorem orthogonal_flip_ker {K V W : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [AddCommGroup W] [Module K W] {B : LinearMap.BilinForm K V} {C : LinearMap.BilinForm K W}
+    {f : V →ₗ[K] W} {g : W →ₗ[K] V} (hB : Function.Injective B.flip)
+    (hC : Function.Surjective C.flip) (h : IsAdjointPair B C f g) :
+    BilinForm.orthogonal C.flip (ker g) = range f := by
+  -- `y ↦ C (·) y` maps the kernel of `g` onto that of the transpose of `f`.
+  have hker : (ker g).map C.flip = (range f).dualAnnihilator := by
+    rw [← ker_dualMap_eq_dualAnnihilator_range]
+    exact map_ker_eq_ker_of_comp_eq g hC hB (ext₂ fun y x ↦ h x y)
+  rw [← Subspace.dualAnnihilator_dualCoannihilator_eq (W := range f), ← hker]
+  ext w
+  simp only [BilinForm.mem_orthogonal_iff, Submodule.mem_dualCoannihilator, Submodule.mem_map,
+    forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+
 section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
@@ -366,27 +386,6 @@ theorem conj_toDual_flip (hB : B.Nondegenerate) (h : IsAdjointPair B B f g) :
   obtain ⟨y, rfl⟩ := (B.flip.toDual hB.flip).surjective φ
   simp only [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, dualMap_apply]
   exact (h x y).symm
-
-omit [FiniteDimensional K V] in
-/-- **The orthogonal complement of the kernel of an adjoint is the range.** Let `f`, `g` be an
-adjoint pair for a form `B` over a field, such that `y ↦ B (·) y` identifies the space with its
-dual. Then `B x y = 0` for all `y ∈ ker g` exactly when `x` lies in the range of `f`. The form need
-not be symmetric. -/
-theorem orthogonal_flip_ker (hB : Function.Bijective B.flip) (h : IsAdjointPair B B f g) :
-    BilinForm.orthogonal B.flip (ker g) = range f := by
-  refine le_antisymm (fun x hx ↦ by_contra fun hxf ↦ ?_) ?_
-  · -- A functional which kills the range of `f` but not `x` is `B (·) y` for some `y ∈ ker g`.
-    obtain ⟨φ, hφx, hφ⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hxf inferInstance
-    obtain ⟨y, rfl⟩ := hB.surjective φ
-    refine hφx (BilinForm.mem_orthogonal_iff.1 hx y (mem_ker.2 ?_))
-    refine hB.injective (ext fun z ↦ ?_)
-    have hz : B.flip y (f z) = 0 := (Submodule.mem_bot K).1 <|
-      hφ ▸ Submodule.mem_map_of_mem (mem_range_self f z)
-    rw [BilinForm.flip_apply, ← h z y, ← BilinForm.flip_apply, hz, map_zero,
-      LinearMap.zero_apply]
-  · rintro _ ⟨x, rfl⟩
-    refine BilinForm.mem_orthogonal_iff.2 fun y hy ↦ ?_
-    rw [BilinForm.flip_apply, h x y, mem_ker.1 hy, map_zero]
 
 /-- For a nondegenerate bilinear form on a finite-dimensional space, adjoint endomorphisms have
 kernels of the same dimension: `B` identifies `g` with the transpose of `f`. -/

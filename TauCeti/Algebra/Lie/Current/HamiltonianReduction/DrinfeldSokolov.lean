@@ -168,11 +168,17 @@ theorem gradient_restrictSlice [Fintype ι] [DecidableEq ι] [DecidableEq ν] (h
     gradient q hq (restrictSlice c κ f p g) j =
       κ.baseChange K⸨X⸩ (gradientCurrent c κ (sliceConnection f p q) g) (1 ⊗ₜ p j) := by
   ext n
-  rw [coeff_gradient, evalFirstOrder_restrictSlice,
-    snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
-    Fintype.sum_eq_single j fun i hi ↦ by rw [Pi.single_eq_of_ne hi, TensorProduct.zero_tmul],
-    Pi.single_eq_same, ← (isSymm_residueProductPairing K 𝔤 hκs).eq,
-    residueProductPairing_single_tmul_right, one_mul, sub_sub_cancel, coeff_baseChange_one_tmul]
+  -- The coefficient of `tⁿ` is the linear term for the deformation of `q j` by `t^(-1-n)`.
+  have hsum : ∑ i, (Pi.single j (HahnSeries.single (-1 - n) 1) : ν → K⸨X⸩) i ⊗ₜ[K] p i =
+      HahnSeries.single (-1 - n) 1 ⊗ₜ p j := by
+    rw [Fintype.sum_eq_single j fun i hi ↦ by simp [hi], Pi.single_eq_same]
+  have hgrad : (gradient q hq (restrictSlice c κ f p g) j).coeff n =
+      residueProductPairing K 𝔤 κ (HahnSeries.single (-1 - n) 1 ⊗ₜ p j)
+        (gradientCurrent c κ (sliceConnection f p q) g) := by
+    rw [coeff_gradient, evalFirstOrder_restrictSlice, hsum,
+      snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent]
+  rw [hgrad, ← (isSymm_residueProductPairing K 𝔤 hκs).eq]
+  simp [residueProductPairing_single_tmul_right, coeff_baseChange_one_tmul]
 
 end Restrict
 

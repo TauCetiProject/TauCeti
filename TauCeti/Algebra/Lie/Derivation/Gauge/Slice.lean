@@ -58,8 +58,8 @@ conclusion holds for `B ⊗ 𝔤`, with the derivation `δ ⊗ 1`, for every fla
   the slice come from the same element, so the action is free and the slice meets each orbit at most
   once.
 * `LieDerivation.existsUnique_mem_layer_expGauge_sub_mem`: the slice theorem.
-* `TauCeti.adConnection_sub_lie_mem_baseChange_layer` and
-  `TauCeti.adConnection_mem_baseChange_layer`: the statements on the adjoint connection after
+* `Derivation.adConnection_sub_lie_mem_baseChange_layer` and
+  `Derivation.adConnection_mem_baseChange_layer`: the statements on the adjoint connection after
   extension of scalars to a differential algebra.
 * `TauCeti.expGauge_sub_mem_baseChange_layer_zero_iff`,
   `TauCeti.eq_of_expGauge_sub_expGauge_mem_baseChange` and
@@ -354,9 +354,9 @@ theorem expGauge_sub_mem_baseChange_layer_zero_iff (hd : 0 ≤ d) (hf : f ∈ F.
 omit [Algebra ℚ K] in
 /-- If `a - f` lies in the extension of layer `0`, then on the extension of layer `i` the adjoint
 connection of `δ + a` agrees with the bracket with `f` modulo the extension of layer `i`. -/
-theorem adConnection_sub_lie_mem_baseChange_layer {B : Type*} [CommRing B] [Algebra K B]
-    (δ : Derivation K B B) {a x : B ⊗[K] 𝔤} (ha : a - 1 ⊗ₜ f ∈ (F.layer 0).baseChange B) {i : ℤ}
-    (hx : x ∈ (F.layer i).baseChange B) :
+theorem _root_.Derivation.adConnection_sub_lie_mem_baseChange_layer {B : Type*} [CommRing B]
+    [Algebra K B] (δ : Derivation K B B) {a x : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ (F.layer 0).baseChange B) {i : ℤ} (hx : x ∈ (F.layer i).baseChange B) :
     (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x - ⁅(1 : B) ⊗ₜ[K] f, x⁆ ∈
       (F.layer i).baseChange B := by
   rw [← F.baseChange_layer B] at ha hx ⊢
@@ -367,8 +367,8 @@ theorem adConnection_sub_lie_mem_baseChange_layer {B : Type*} [CommRing B] [Alge
 omit [Algebra ℚ K] in
 /-- If `f` lies in layer `-d`, for `d ≥ 0`, and `a - f` in the extension of layer `0`, then the
 adjoint connection of `δ + a` maps the extension of layer `i` into that of layer `i - d`. -/
-theorem adConnection_mem_baseChange_layer (hd : 0 ≤ d) (hf : f ∈ F.layer (-d)) {B : Type*}
-    [CommRing B] [Algebra K B] (δ : Derivation K B B) {a x : B ⊗[K] 𝔤}
+theorem _root_.Derivation.adConnection_mem_baseChange_layer {B : Type*} [CommRing B] [Algebra K B]
+    (δ : Derivation K B B) (hd : 0 ≤ d) (hf : f ∈ F.layer (-d)) {a x : B ⊗[K] 𝔤}
     (ha : a - 1 ⊗ₜ f ∈ (F.layer 0).baseChange B) {i : ℤ} (hx : x ∈ (F.layer i).baseChange B) :
     (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x ∈ (F.layer (i - d)).baseChange B := by
   rw [← F.baseChange_layer B] at ha hx ⊢

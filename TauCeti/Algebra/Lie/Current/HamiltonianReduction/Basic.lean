@@ -77,6 +77,9 @@ level set has a unique Drinfeld–Sokolov normal form
   `TauCeti.CurrentAlgebra.mem_levelSet_iff_sub_mem_layer_zero` and
   `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_positiveNilradical`: the level set and the
   coisotropy of the Drinfeld–Sokolov reduction.
+* `TauCeti.CurrentAlgebra.adConnection_gradientCurrent_mem_baseChange_layer_zero`: at a connection
+  `d + A dt` in a level set for `𝔫((t))`, the gradient current `X` of a function in the normalizer
+  satisfies `X' + [A, X] ∈ 𝔟((t))`.
 
 ## References
 
@@ -560,6 +563,29 @@ theorem mem_levelSet_iff_sub_mem_layer_zero (hκ : κ.lieInvariant 𝔤) (hκi :
     ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra]
 
 variable (c : Basis ι K 𝔤) (hκ : κ.lieInvariant 𝔤) (hκs : κ.IsSymm) {f : 𝔤}
+
+variable {b} in
+/-- **The gradient current of an invariant function**: let `g` be a function on connections which
+lies in the normalizer of the ideal of the level set through `d + A₀ dt`, so that on the level set
+it is invariant under the infinitesimal gauge transformations by `𝔫((t))`. At a connection
+`d + A dt` in the level set, the covariant derivative `X' + [A, X]` of its gradient current `X` has
+nonnegative weight for the principal grading, that is, it has values in the Borel subalgebra. -/
+theorem adConnection_gradientCurrent_mem_baseChange_layer_zero [Fintype ι] [DecidableEq ι]
+    (hκi : Function.Injective κ) {A₀ : currentAlgebra K 𝔤} {g : LaurentCoordinateAlgebra ι K}
+    (hg : g ∈ (affinePoisson c hκ hκs).normalizer (levelIdeal c κ (positiveNilradical H b) A₀))
+    {A : currentAlgebra K 𝔤} (hA : A ∈ levelSet κ (positiveNilradical H b) A₀) :
+    (vectorFieldDerivation K 𝔤 1).adConnection A (gradientCurrent c κ A g) ∈
+      ((LieFiltration.ofEigenspaceAd K
+        ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 0).baseChange K⸨X⸩ := by
+  rw [← add_sub_cancel_left A ((vectorFieldDerivation K 𝔤 1).adConnection A _),
+    ← mem_levelSet_iff_sub_mem_layer_zero b hκ hκi, mem_levelSet_iff]
+  intro x hx
+  have h := congrArg snd
+    (evalFirstOrder_vectorFieldDerivation_add_lie_of_mem_normalizer c hκ hκs hg hA hx)
+  rw [snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
+    ← LieDerivation.adConnection_apply, residueProductPairing_adConnection_left_eq_neg_swap hκ hκs,
+    snd_inl, neg_eq_zero] at h
+  rwa [add_sub_cancel_left]
 
 /-- **The Drinfeld–Sokolov constraints are coisotropic.** If `f` is a sum of eigenvectors of
 `ad 2ρ^∨` with integer eigenvalues at least `-2`, the ideal of the level set through `d + f dt` of

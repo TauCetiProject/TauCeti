@@ -30,19 +30,20 @@ It defines a map from the continuous differentials to the fibre
 
 `ker (∇ : 𝔤((t)) / 𝔫((t)) → 𝔤((t)) / 𝔟((t)))`
 
-of the isomonodromy algebroid (`TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber`). The class of a
-current `x` is the image of `ξ` if the pairings `κ(x, p j)` are the negatives of the components of
-the value of `ξ` at the oper, that is, if `-x` acts on the tangent vectors `∑ j, r_j ⊗ p_j` as `ξ`
-does, by the residue pairing. The map is surjective, and its kernel consists of the differentials
-which vanish at the oper. It intertwines the anchors: the elements of the fibre are infinitesimal
-gauge transformations, and `x` changes `A` by `-∇ x = [x, A] - x'`. If the class of `x` is the image
-of `ξ`, and `∇ x` has values in `ker (ad e)`, then `-∇ x` is the value at the oper of the
-Hamiltonian vector field `ρ♯ξ`
+of the isomonodromy algebroid (`TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber`). Let `x` be a
+current with `∇ x ∈ 𝔟((t))`, so that its class lies in the fibre. This class is the image of `ξ`
+exactly when the pairings `κ(x, p j)` are the negatives of the components of the value of `ξ` at the
+oper, that is, when `-x` acts on the tangent vectors `∑ j, r_j ⊗ p_j` as `ξ` does, by the residue
+pairing. The map is surjective, and its kernel consists of the differentials which vanish at the
+oper. It intertwines the anchors: the elements of the fibre are infinitesimal gauge transformations,
+and `x` changes `A` by `-∇ x = [x, A] - x'`. If the class of `x` is the image of `ξ`, and `∇ x` has
+values in `ker (ad e)`, then `-∇ x` is the value at the oper of the Hamiltonian vector field `ρ♯ξ`
 (`TauCeti.CurrentAlgebra.evalFirstOrder_eq_of_neg_adConnection_eq_sum_tmul`).
 
-**Signs.** The Hamiltonian vector field of a function with gradient current `X` is `+∇ X`, and the
-gauge transformation labelled by `x` acts by `-∇ x`. So the image of the differential of this
-function is the class of `-X`, not of `X`.
+**Signs.** On the space of all connections, the Hamiltonian vector field of a function with gradient
+current `X` is `+∇ X`, and the gauge transformation labelled by `x` acts by `-∇ x`. So if `u` is a
+function on the opers and `X` is the gradient current at the oper of an extension of `u` which is
+invariant on the level set, the image of `du` is the class of `-X`, not of `X`.
 
 Only the anchor is treated here, at one oper with coefficients in `K` at a time. The brackets of the
 two algebroids are not compared.
@@ -62,9 +63,6 @@ follows by continuity.
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.adConnection_gradientCurrent_mem_baseChange_layer_zero`: at a connection
-  `d + A dt` in the level set, the gradient current `X` of a function which is invariant on the
-  level set satisfies `X' + [A, X] ∈ 𝔟((t))`.
 * `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_eq_mk_iff`: the characterization of the map.
 * `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_surjective`,
   `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_eq_zero_iff`: its image and its kernel.
@@ -130,9 +128,10 @@ variable {h : 𝔤} (t : IsSl2Triple h e f)
 differential `ξ` on the space of opers to the class of a current `x` in the kernel of
 `∇ : 𝔤((t)) / 𝔫((t)) → 𝔤((t)) / 𝔟((t))` at the oper with coordinates `q`, where `∇` is the adjoint
 connection of the oper. It is defined for an arbitrary `sl₂` triple `(h, e, f)`, with the elements
-of weight at least `2` and at least `0` in place of `𝔫` and `𝔟`. The class is determined by the
-condition that the pairings `κ(x, p j)` are the negatives of the components of the value of `ξ` at
-`q` (`TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_eq_mk_iff`). With this sign the Hamiltonian
+of weight at least `2` and at least `0` in place of `𝔫` and `𝔟`. For a current `x` such that `∇ x`
+has weight at least `0`, so that its class lies in the kernel, this class is the image of `ξ`
+exactly when the pairings `κ(x, p j)` are the negatives of the components of the value of `ξ` at `q`
+(`TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_eq_mk_iff`). With this sign the Hamiltonian
 vector field of `ξ` has the value `-∇ x` at the oper, which is the infinitesimal gauge
 transformation labelled by `x`, for a representative `x` with `∇ x` in `ker (ad e)((t))`
 (`TauCeti.CurrentAlgebra.evalFirstOrder_eq_of_neg_adConnection_eq_sum_tmul`). The class depends only
@@ -151,7 +150,8 @@ theorem algebroidFiberEquiv_cotangentToAlgebroidFiber (ξ : CompletedDifferentia
       -CompletedDifferential.valueAt q hq ξ := by
   simp [cotangentToAlgebroidFiber]
 
-/-- The class of the current `x` is the image of `ξ` if and only if the pairings `κ(x, p j)` are the
+/-- If the class of the current `x` lies in the kernel of the map induced by `∇`, that is, if `∇ x`
+has weight at least `0`, then it is the image of `ξ` if and only if the pairings `κ(x, p j)` are the
 negatives of the components of the value of `ξ` at `q`. -/
 theorem cotangentToAlgebroidFiber_eq_mk_iff {ξ : CompletedDifferential ν K}
     {x : currentAlgebra K 𝔤} (hx : Submodule.Quotient.mk x ∈
@@ -194,7 +194,7 @@ private theorem exists_adConnection_mem_and_forall_baseChange_apply_eq (g : ν �
   have := Basis.linearEquiv_dual_iff_finiteDimensional.1 ⟨.ofBijective κ hκb⟩
   obtain ⟨y, hy, hyg⟩ := t.exists_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq
     (δ := relativeLaurentSeriesDerivation K K)
-    (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q) hκ hκb p g
+    (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q) hκ hκb p.linearIndependent g
   rw [← vectorFieldDerivation_one] at hy
   exact ⟨y, hy, Submodule.baseChange_mono K⸨X⸩ t.ker_ad_e_le_layer_zero hy, hyg⟩
 
@@ -222,7 +222,7 @@ private theorem residueProductPairing_adConnection_congr_right {x y y' : current
 
 end Sl2Triple
 
-/-! ### The gradient current of an invariant function -/
+/-! ### The principal case: gradient currents of invariant functions -/
 
 variable [IsKilling K 𝔤] {H : LieSubalgebra K 𝔤} [H.IsCartanSubalgebra]
   [LieModule.IsTriangularizable K H 𝔤] {b : (rootSystem H).Base}
@@ -231,28 +231,6 @@ variable [IsKilling K 𝔤] {H : LieSubalgebra K 𝔤} [H.IsCartanSubalgebra]
 local notation "𝔟ₜ" => Submodule.baseChange K⸨X⸩ (LieFiltration.layer
   (LieFiltration.ofEigenspaceAd K
     (Subtype.val (twoWeylVector (RootPairing.flip (rootSystem H)) (RootPairing.Base.flip b)))) 0)
-
-include hκb in
-/-- **The gradient current of an invariant function**: let `g` be a function on connections which
-lies in the normalizer of the ideal of the level set, so that it is invariant on the level set under
-the gauge transformations by `𝔫((t))`. At a connection `d + A dt` in the level set, the covariant
-derivative `X' + [A, X]` of its gradient current `X` has values in the Borel subalgebra. So `X`
-defines an element of the algebroid fibre `ker (𝔤((t)) / 𝔫((t)) → 𝔤((t)) / 𝔟((t)))`. -/
-theorem adConnection_gradientCurrent_mem_baseChange_layer_zero [Fintype ι] [DecidableEq ι]
-    {g : LaurentCoordinateAlgebra ι K} (hg : g ∈ (affinePoisson c hκ hκs).normalizer
-      (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f))) {A : currentAlgebra K 𝔤}
-    (hA : A ∈ levelSet κ (positiveNilradical H b) (1 ⊗ₜ f)) :
-    (vectorFieldDerivation K 𝔤 1).adConnection A (gradientCurrent c κ A g) ∈ 𝔟ₜ := by
-  rw [← add_sub_cancel_left A ((vectorFieldDerivation K 𝔤 1).adConnection A _),
-    ← mem_levelSet_iff_sub_mem_layer_zero b hκ hκb.injective, mem_levelSet_iff]
-  intro x hx
-  have h := congrArg snd ((mem_normalizer_levelIdeal_iff_forall_evalFirstOrder c hκb hκ hκs).1
-    hg A hA x hx)
-  rw [snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
-    ← LieDerivation.adConnection_apply, residueProductPairing_adConnection_left_eq_neg_swap hκ hκs,
-    snd_inl, neg_eq_zero] at h
-  rw [add_sub_cancel_left]
-  exact h
 
 variable (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f)
 
@@ -270,7 +248,7 @@ theorem mk_gradientCurrent_mem_ker_quotientAdConnection {g : LaurentCoordinateAl
       (t.quotientAdConnection (relativeLaurentSeriesDerivation K K)
         (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q)).ker := by
   rw [t.mk_mem_ker_quotientAdConnection_iff, ← vectorFieldDerivation_one]
-  exact adConnection_gradientCurrent_mem_baseChange_layer_zero hκ hκs c hκb hg
+  exact adConnection_gradientCurrent_mem_baseChange_layer_zero c hκ hκs hκb.injective hg
     ((mem_levelSet_iff_sub_mem_layer_zero b hκ hκb.injective).2
       (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q))
 
@@ -310,7 +288,7 @@ theorem eval_drinfeldSokolovOperPoisson [DecidableEq ν] {u v : LaurentCoordinat
     (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q)
   -- The gradient currents of the invariant extensions represent the same classes as `x` and `y`.
   have hmem (w : LaurentCoordinateAlgebra ν K) :=
-    adConnection_gradientCurrent_mem_baseChange_layer_zero hκ hκs c hκb
+    adConnection_gradientCurrent_mem_baseChange_layer_zero c hκ hκs hκb.injective
       (extendSlice_mem_normalizer c hκ hκs hκb t p w) hA
   have hgrad (w : LaurentCoordinateAlgebra ν K) (j : ν) :
       κ.baseChange K⸨X⸩ (gradientCurrent c κ A_q (extendSlice c hκb t p w)) (1 ⊗ₜ (p j : 𝔤)) =

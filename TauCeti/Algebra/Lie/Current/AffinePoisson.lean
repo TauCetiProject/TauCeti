@@ -566,6 +566,58 @@ theorem ext_of_forall_evalConnection_eq [IsDomain k] [Infinite k] (hκb : Functi
     obtain ⟨A, hA⟩ := (connectionCoordinates_bijective (S := k) b hκb).2 q
     rw [← evalConnection_eq_eval b κ hA hq, h A]
 
+/-! ### The gradient current -/
+
+section Gradient
+
+variable [Fintype ι] [DecidableEq ι]
+
+/-- **The gradient current** of a function `g` on connections at `d + A dt`: the current
+`X = ∑ i, ∇_i g ⊗ b i`, where `∇_i g` are the components of the gradient of `g` in the coordinates
+`κ(A, b i)`. It satisfies `g(A + ε B) = g(A) + ε Res κ(B, X) dt` for all `B`
+(`TauCeti.CurrentAlgebra.snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent`). -/
+def gradientCurrent (A : currentAlgebra k L) :
+    LaurentCoordinateAlgebra ι k →ₗ[k] currentAlgebra k L :=
+  (∑ i, (TensorProduct.mk k k⸨X⸩ L).flip (b i) ∘ₗ LinearMap.proj i) ∘ₗ
+    gradient (connectionCoordinates b κ A) (exists_isPoleBound_connectionCoordinates b κ A)
+
+theorem gradientCurrent_apply (A : currentAlgebra k L) (g : LaurentCoordinateAlgebra ι k) :
+    gradientCurrent b κ A g = ∑ i, gradient (connectionCoordinates b κ A)
+      (exists_isPoleBound_connectionCoordinates b κ A) g i ⊗ₜ b i := by
+  simp [gradientCurrent]
+
+/-- The gradient current of the coordinate `q_(i,j)` is the mode `t^(-1-j) ⊗ b i`. -/
+@[simp]
+theorem gradientCurrent_coord (A : currentAlgebra k L) (i : ι) (j : ℤ) :
+    gradientCurrent b κ A (coord i j) = HahnSeries.single (-1 - j) 1 ⊗ₜ b i := by
+  rw [gradientCurrent_apply, gradient_coord, Fintype.sum_eq_single i fun i' hi ↦ by simp [hi],
+    Pi.single_eq_same]
+
+/-- The gradient current of a constant vanishes. -/
+@[simp]
+theorem gradientCurrent_algebraMap (A : currentAlgebra k L) (r : k) :
+    gradientCurrent b κ A (algebraMap k _ r) = 0 := by
+  simp [gradientCurrent_apply]
+
+/-- **The Leibniz rule** for gradient currents. -/
+theorem gradientCurrent_mul (A : currentAlgebra k L) (f g : LaurentCoordinateAlgebra ι k) :
+    gradientCurrent b κ A (f * g) = evalConnection b κ A f • gradientCurrent b κ A g +
+      evalConnection b κ A g • gradientCurrent b κ A f := by
+  simp [gradientCurrent_apply, gradient_mul, evalConnection, TensorProduct.add_tmul,
+    TensorProduct.smul_tmul', Finset.sum_add_distrib, Finset.smul_sum]
+
+/-- **The linear term of `g(A + ε B)` is the residue pairing of `B` with the gradient current**. -/
+theorem snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent (A B : currentAlgebra k L)
+    (g : LaurentCoordinateAlgebra ι k) :
+    (evalFirstOrder b κ A B g).snd = residueProductPairing k L κ B (gradientCurrent b κ A g) := by
+  rw [evalFirstOrder, snd_evalFirstOrder_eq_sum_residueProductPairing, gradientCurrent_apply,
+    map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [residueProductPairing_tmul_right, connectionCoordinates_apply,
+    LaurentSeries.residueProductPairing_apply, LaurentSeries.residueProductPairing_apply, mul_comm]
+
+end Gradient
+
 end Evaluation
 
 /-! ### The bracket at connections -/
@@ -696,50 +748,9 @@ theorem evalFirstOrder_vectorFieldDerivation_add_lie (A x : currentAlgebra k L)
     evalConnection_affinePoisson_hamiltonian_hamiltonian, residueProductPairing_single_tmul_right,
     one_mul, sub_sub_cancel]
 
-/-! ### The gradient current -/
-
 section Gradient
 
 variable [Fintype ι] [DecidableEq ι]
-
-variable (κ) in
-/-- **The gradient current** of a function `g` on connections at `d + A dt`: the current
-`X = ∑ i, ∇_i g ⊗ b i`, where `∇_i g` are the components of the gradient of `g` in the coordinates
-`κ(A, b i)`. It satisfies `g(A + ε B) = g(A) + ε Res κ(B, X) dt` for all `B`
-(`TauCeti.CurrentAlgebra.snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent`). -/
-def gradientCurrent (A : currentAlgebra k L) :
-    LaurentCoordinateAlgebra ι k →ₗ[k] currentAlgebra k L :=
-  (∑ i, (TensorProduct.mk k k⸨X⸩ L).flip (b i) ∘ₗ LinearMap.proj i) ∘ₗ
-    gradient (connectionCoordinates b κ A) (exists_isPoleBound_connectionCoordinates b κ A)
-
-variable (κ) in
-theorem gradientCurrent_apply (A : currentAlgebra k L) (g : LaurentCoordinateAlgebra ι k) :
-    gradientCurrent b κ A g = ∑ i, gradient (connectionCoordinates b κ A)
-      (exists_isPoleBound_connectionCoordinates b κ A) g i ⊗ₜ b i := by
-  simp [gradientCurrent]
-
-variable (κ) in
-/-- The gradient current of the coordinate `q_(i,j)` is the mode `t^(-1-j) ⊗ b i`. -/
-@[simp]
-theorem gradientCurrent_coord (A : currentAlgebra k L) (i : ι) (j : ℤ) :
-    gradientCurrent b κ A (coord i j) = HahnSeries.single (-1 - j) 1 ⊗ₜ b i := by
-  rw [gradientCurrent_apply, gradient_coord, Fintype.sum_eq_single i fun i' hi ↦ by simp [hi],
-    Pi.single_eq_same]
-
-variable (κ) in
-/-- The gradient current of a constant vanishes. -/
-@[simp]
-theorem gradientCurrent_algebraMap (A : currentAlgebra k L) (r : k) :
-    gradientCurrent b κ A (algebraMap k _ r) = 0 := by
-  simp [gradientCurrent_apply]
-
-variable (κ) in
-/-- **The Leibniz rule** for gradient currents. -/
-theorem gradientCurrent_mul (A : currentAlgebra k L) (f g : LaurentCoordinateAlgebra ι k) :
-    gradientCurrent b κ A (f * g) = evalConnection b κ A f • gradientCurrent b κ A g +
-      evalConnection b κ A g • gradientCurrent b κ A f := by
-  simp [gradientCurrent_apply, gradient_mul, evalConnection, TensorProduct.add_tmul,
-    TensorProduct.smul_tmul', Finset.sum_add_distrib, Finset.smul_sum]
 
 variable (κ) in
 /-- **The gradient current of the linear function `H_x` is `x`**, at every connection. -/
@@ -766,17 +777,6 @@ theorem gradientCurrent_hamiltonian (A x : currentAlgebra k L) :
   · rintro m _ ⟨i, rfl⟩
     obtain ⟨j, rfl⟩ : ∃ j, m = -1 - j := ⟨-1 - m, by ring⟩
     simp [hamiltonian_single_tmul]
-
-variable (κ) in
-/-- **The linear term of `g(A + ε B)` is the residue pairing of `B` with the gradient current**. -/
-theorem snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent (A B : currentAlgebra k L)
-    (g : LaurentCoordinateAlgebra ι k) :
-    (evalFirstOrder b κ A B g).snd = residueProductPairing k L κ B (gradientCurrent b κ A g) := by
-  rw [evalFirstOrder, snd_evalFirstOrder_eq_sum_residueProductPairing, gradientCurrent_apply,
-    map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [residueProductPairing_tmul_right, connectionCoordinates_apply,
-    LaurentSeries.residueProductPairing_apply, LaurentSeries.residueProductPairing_apply, mul_comm]
 
 /-- **The Hamiltonian vector field of a function is the covariant derivative of its gradient
 current.** Let `X` be the gradient current of `f` at `d + A dt`. Then

@@ -33,11 +33,11 @@ the `B`-dual bases (`LinearMap.BilinForm.equivFun_baseChange_apply_of_transpose`
 (`LinearMap.BilinForm.baseChange_eq_sum_dualBasis`). Here `R` need not be a field or a domain, for
 instance the adele ring of a number field.
 
-For a family `p` which spans a subspace `W`, the extension of the orthogonal complement of `W`
-consists of the `x` with `B_R x (1 ⊗ p j) = 0` for all `j`
-(`LinearMap.BilinForm.mem_baseChange_orthogonal_flip_iff`), and if `B` maps `V` onto its dual and
-`p` is linearly independent these pairings can be prescribed
-(`LinearMap.BilinForm.exists_forall_baseChange_apply_one_tmul_eq`).
+For a family `p` which spans a submodule `W`, the extension of the orthogonal complement of `W`
+consists of the `x` with `B_R x (1 ⊗ p j) = 0` for all `j`. This holds over every commutative ring
+`K` for which `R` is projective (`LinearMap.BilinForm.mem_baseChange_orthogonal_flip_iff`). Over a
+field, if `B` maps `V` onto its dual and `p` is linearly independent, these pairings can be
+prescribed (`LinearMap.BilinForm.exists_forall_baseChange_apply_one_tmul_eq`).
 
 Applied to a trace form, this compares complementary modules under scalar extension,
 including the semilocal scalar extensions used to study differents at completed places.
@@ -127,13 +127,14 @@ theorem baseChange_eq_sum_dualBasis {κ : Type*} [Fintype κ] [DecidableEq κ]
   simp only [_root_.map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
     Basis.baseChange_apply, baseChange_one_tmul_dualBasis, smul_eq_mul, Basis.equivFun_apply]
 
-omit [Finite ι] [DecidableEq ι] in
-/-- **The orthogonal complement of a subspace after base change**: for a family `p` which spans the
-subspace `W` of `V`, an element `x` of `R ⊗[K] V` lies in the extension of
-`{v | ∀ w ∈ W, B v w = 0}` exactly when `B_R (x, 1 ⊗ p j) = 0` for all `j`, over any commutative
-`K`-algebra `R`. -/
-theorem mem_baseChange_orthogonal_flip_iff (B : LinearMap.BilinForm K V) {W : Submodule K V}
-    {p : ι → V} (hp : Submodule.span K (Set.range p) = W) {x : R ⊗[K] V} :
+/-- **The orthogonal complement of a submodule after base change**: for a family `p` which spans the
+submodule `W` of `V`, an element `x` of `R ⊗[K] V` lies in the extension of
+`{v | ∀ w ∈ W, B v w = 0}` exactly when `B_R (x, 1 ⊗ p j) = 0` for all `j`. Here `K` is a
+commutative ring and `R` a commutative `K`-algebra which is projective as a `K`-module, for instance
+any commutative algebra over a field. -/
+theorem mem_baseChange_orthogonal_flip_iff {K V R ι : Type*} [CommRing K] [AddCommGroup V]
+    [Module K V] [CommRing R] [Algebra K R] [Module.Projective K R] (B : LinearMap.BilinForm K V)
+    {W : Submodule K V} {p : ι → V} (hp : Submodule.span K (Set.range p) = W) {x : R ⊗[K] V} :
     x ∈ (B.flip.orthogonal W).baseChange R ↔ ∀ j, B.baseChange R x (1 ⊗ₜ p j) = 0 := by
   have hW : B.flip.orthogonal W = ⨅ j, ker (B.flip (p j)) := by
     ext v

@@ -380,7 +380,7 @@ theorem orthogonal_flip_ker_ad {K L : Type*} [Field K] [LieRing L] [LieAlgebra K
   -- `LieAlgebra.ad K L` is by definition the action `LieModule.toEnd K L L` of `L` on itself.
   have h : LinearMap.IsAdjointPair κ κ (LieAlgebra.ad K L x)
       (-LieAlgebra.ad K L x : Module.End K L) := hκ.isSkewAdjoint_toEnd x
-  rw [← h.orthogonal_flip_ker hκb, LinearMap.ker_neg]
+  rw [← h.orthogonal_flip_ker hκb.injective hκb.surjective, LinearMap.ker_neg]
 
 open scoped TensorProduct in
 /-- **The range of the adjoint action after extension of scalars**: for a family `p` which

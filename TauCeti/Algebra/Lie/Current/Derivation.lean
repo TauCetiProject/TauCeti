@@ -266,11 +266,12 @@ theorem residueProductPairing_vectorFieldDerivation_one_left (Φ : LinearMap.Bil
     induction v using TensorProduct.inductionOn with
     | add v₁ v₂ h₁ h₂ => simp only [map_add, h₁, h₂, neg_add]
     | tmul g y =>
-      rw [vectorFieldDerivation_tmul, vectorFieldDerivation_tmul, one_mul, one_mul,
-        residueProductPairing_tmul, residueProductPairing_tmul,
-        ← LaurentSeries.residuePairing_eq_residueProductPairing, ← neg_mul,
-        ← LaurentSeries.residuePairing_eq_neg_swap, LaurentSeries.residuePairing_apply,
-        LaurentSeries.residueProductPairing_apply, mul_comm (LaurentSeries.derivative R f) g]
+      -- Integration by parts for the Laurent series: `Res g f' dt = -Res f g' dt`.
+      have h := LaurentSeries.residuePairing_eq_neg_swap R g f
+      simp only [LaurentSeries.residuePairing_apply] at h
+      simp only [vectorFieldDerivation_tmul, one_mul, residueProductPairing_tmul,
+        LaurentSeries.residueProductPairing_apply, mul_comm (LaurentSeries.derivative R f) g, h,
+        neg_mul]
 
 /-- **The covariant derivative is skew-adjoint for the residue product pairing** of an invariant
 form: `Res Φ(u' + [A, u], v) dt = -Res Φ(u, v' + [A, v]) dt`. The form need not be symmetric. -/

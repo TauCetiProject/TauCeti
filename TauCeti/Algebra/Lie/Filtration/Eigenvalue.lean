@@ -9,9 +9,9 @@ public import TauCeti.Algebra.Lie.Filtration.Basic
 public import TauCeti.Algebra.Lie.InvariantForm.Basic
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.WeightFiltration
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Dual
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.LinearAlgebra.Eigenspace.Smul
-import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.Order.SupIndep
 
 /-!
@@ -151,33 +151,27 @@ end LieFiltration
 
 end TauCeti
 
-open TauCeti LinearMap.BilinForm in
+open TauCeti in
 /-- **An invariant form pairs weights with positive sum to zero**: `Φ x y = 0` if `x` has weight at
 least `i` and `y` has weight at least `j` for `ad h`, where `0 < i + j`. -/
 theorem LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_ofEigenspaceAd_layer {R L : Type*}
-    [CommRing R] [IsDomain R] [CharZero R] [LieRing L] [LieAlgebra R L]
-    {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L) {h x y : L} {i j : ℤ} (hij : 0 < i + j)
+    [CommRing R] [HasUniqueDiv R] [LieRing L] [LieAlgebra R L] {Φ : LinearMap.BilinForm R L}
+    (hΦ : Φ.lieInvariant L) {h x y : L} {i j : ℤ} (hij : 0 < i + j)
     (hx : x ∈ (LieFiltration.ofEigenspaceAd R h).layer i)
     (hy : y ∈ (LieFiltration.ofEigenspaceAd R h).layer j) : Φ x y = 0 := by
-  suffices hle : (LieFiltration.ofEigenspaceAd R h).layer i ≤
-      Φ.flip.orthogonal ((LieFiltration.ofEigenspaceAd R h).layer j) by
-    simpa only [LinearMap.BilinForm.flip_apply] using mem_orthogonal_iff.1 (hle hx) y hy
-  refine LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun m hm u hu ↦
-    mem_orthogonal_iff.2 fun w hw ↦ ?_
-  rw [LinearMap.BilinForm.flip_apply]
-  suffices hle : (LieFiltration.ofEigenspaceAd R h).layer j ≤ LinearMap.ker (Φ u) from
-    LinearMap.mem_ker.1 (hle hw)
-  refine LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun n hn v hv ↦ LinearMap.mem_ker.2 ?_
-  rw [LieAlgebra.ad_eq_toEnd] at hu hv
-  exact (hΦ.isSkewAdjoint_toEnd h).apply_eq_zero_of_mem_genEigenspace
-    (.of_ne_zero (by exact_mod_cast (by omega : m + n ≠ 0))) hu hv
+  rw [LieFiltration.ofEigenspaceAd_layer_eq_weightFiltration] at hx hy
+  -- `Φ` is a map of modules from `L` to its dual, so it sends `x` into the dual filtration.
+  have hΦx := weightFiltration_dual_le_dualAnnihilator (-i) <|
+    map_weightFiltration_le_of_intertwine (map_lie_of_lieInvariant hΦ (-h)) (-i)
+      (Submodule.mem_map_of_mem hx)
+  exact (Submodule.mem_dualAnnihilator _).1 hΦx y (weightFiltration_mono (by omega) hy)
 
 open TauCeti TensorProduct in
 /-- **An invariant form pairs weights with positive sum to zero, after extension of scalars**: the
 extension of `Φ` to `A ⊗[R] L` vanishes on the extensions of the layers `i` and `j` if
 `0 < i + j`. -/
 theorem LinearMap.BilinForm.lieInvariant.baseChange_apply_eq_zero_of_mem_ofEigenspaceAd_layer
-    {R L A : Type*} [CommRing R] [IsDomain R] [CharZero R] [LieRing L] [LieAlgebra R L]
+    {R L A : Type*} [CommRing R] [HasUniqueDiv R] [LieRing L] [LieAlgebra R L]
     [CommRing A] [Algebra R A] {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L) {h : L}
     {i j : ℤ} (hij : 0 < i + j) {x y : A ⊗[R] L}
     (hx : x ∈ ((LieFiltration.ofEigenspaceAd R h).layer i).baseChange A)

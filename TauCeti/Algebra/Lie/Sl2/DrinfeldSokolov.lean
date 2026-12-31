@@ -314,14 +314,6 @@ theorem exists_mem_layer_inf_range_ad_e_add_lie_mem_ker_ad_e (t : IsSl2Triple h 
   rw [LinearMap.mem_ker, ad_apply] at hz
   exact ⟨y', hy', by rwa [add_lie, ← lie_skew z f, hz, neg_zero, add_zero] at hby⟩
 
-/-- **Transversality of the slice, uniqueness in `[e, 𝔤]`.** An element `y` of `[e, 𝔤]` vanishes if
-`⁅y, f⁆` lies in the centralizer of `e`. -/
-theorem eq_zero_of_mem_range_ad_e_of_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {y : 𝔤}
-    (hy : y ∈ (ad K 𝔤 e).range) (hyf : ⁅y, f⁆ ∈ (ad K 𝔤 e).ker) : y = 0 := by
-  refine Submodule.disjoint_def.1 t.isCompl_range_ad_e_ker_ad_f.disjoint y hy ?_
-  refine Submodule.disjoint_def.1 (t.disjoint_map_ad_f_ker_ad_e ⊤) _ ⟨y, trivial, rfl⟩ ?_
-  rwa [ad_apply, ← lie_skew, neg_mem_iff]
-
 /-- The elements of positive weight lie in `[e, 𝔤]`. -/
 theorem ofEigenspaceAd_layer_one_le_range_ad_e (t : IsSl2Triple h e f) :
     (LieFiltration.ofEigenspaceAd K h).layer 1 ≤ (ad K 𝔤 e).range := by
