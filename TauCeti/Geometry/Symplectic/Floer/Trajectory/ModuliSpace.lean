@@ -94,12 +94,19 @@ In the namespace `TauCeti.SmoothTwoForm`:
   run backwards.
 * `IsFloerTrajectory.tendstoUniformly_atBot`, `IsFloerTrajectory.tendstoUniformly_atTop`: the loops
   of a trajectory converge uniformly to its ends.
+* `IsFloerTrajectory.setIntegral_floerEnergyDensity_pos_of_exists_ne`: a trajectory which depends
+  on `s` has positive energy.
 * `IsFloerTrajectory.setIntegral_floerEnergyDensity`: the energy of a trajectory is the difference
   of the actions of its ends.
 * `IsFloerTrajectory.eq_or_contractibleLoopAction_lt_of_reflTransGen`: the action drops strictly
   along a nontrivial chain of trajectories.
 * `continuousOn_contractibleLoopAction_floerTrajectorySpace`: the action of the loop at height `s`
-  is continuous on the space of trajectories.
+  is continuous on the space of trajectories, and
+  `continuousWithinAt_contractibleLoopAction_floerTrajectorySpace`: it passes to limits of
+  trajectories in `C(ℝ × ℝ, M)`.
+* `exists_tendsto_translationFlow_of_contractibleLoopAction_eq`: if trajectories converge, so do
+  their translates whose loop at `s = 0` has a given action, even when the ends of the limit differ
+  from those of the trajectories.
 * `isProperMap_translationFlow_floerTrajectorySpace`: the translations act properly if `x₀ ≠ x₁`.
 * `metrizableSpace_floerModuliSpace`: the moduli space is metrizable.
 * `exists_subseq_forall_tendsto_translationFlow`: if `x₀ ≠ x₁`, sequences of trajectories converge
@@ -170,6 +177,16 @@ theorem tendsto_apply_atTop (hu : IsFloerTrajectory ω H J x₀ x₁ u) (t : ℝ
     Tendsto (fun s ↦ u (s, t)) atTop (𝓝 (x₁ t)) :=
   (hu.tendsto_atTop t).comp (tendsto_id.prodMk tendsto_const_nhds)
 
+/-- A Floer trajectory determines the loop from which it starts. -/
+theorem left_unique [T2Space M] {y₀ y₁ : ℝ → M} (hu : IsFloerTrajectory ω H J x₀ x₁ u)
+    (hu' : IsFloerTrajectory ω H J y₀ y₁ u) : x₀ = y₀ :=
+  funext fun t ↦ tendsto_nhds_unique (hu.tendsto_apply_atBot t) (hu'.tendsto_apply_atBot t)
+
+/-- A Floer trajectory determines the loop at which it ends. -/
+theorem right_unique [T2Space M] {y₀ y₁ : ℝ → M} (hu : IsFloerTrajectory ω H J x₀ x₁ u)
+    (hu' : IsFloerTrajectory ω H J y₀ y₁ u) : x₁ = y₁ :=
+  funext fun t ↦ tendsto_nhds_unique (hu.tendsto_apply_atTop t) (hu'.tendsto_apply_atTop t)
+
 /-- The loops of a Floer trajectory converge to `x₀` uniformly as `s → -∞`, after any continuous
 map `e` to a uniform space. -/
 theorem tendstoUniformly_atBot (hu : IsFloerTrajectory ω H J x₀ x₁ u)
@@ -229,6 +246,36 @@ theorem exists_apply_ne [T2Space M] (hu : IsFloerTrajectory ω H J x₀ x₁ u) 
     ∃ s t, u (s, t) ≠ u (0, t) := by
   by_contra! hst
   exact hne (hu.eq_of_forall_apply_eq hst).1
+
+/-- The lower integral of the energy density of a Floer trajectory over `ℝ × [0, 1]` is its energy,
+the integral over the strip `ℝ × [0, 1)`. -/
+theorem setLIntegral_ofReal_floerEnergyDensity_eq (hω : ω.IsNondegenerate)
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) (hu : IsFloerTrajectory ω H J x₀ x₁ u) :
+    ∫⁻ z in univ ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+      ENNReal.ofReal
+        (∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) := by
+  have hae : ((univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] univ ×ˢ Ico 0 1 :=
+    Measure.set_prod_ae_eq .rfl Ico_ae_eq_Icc.symm
+  rw [setLIntegral_congr hae, ← ofReal_integral_eq_lintegral_ofReal hu.integrableOn
+    (.of_forall fun z ↦ floerEnergyDensity_nonneg hω (hJt z.2 _) (hu.isComplexLinearMap z))]
+
+/-- **A Floer trajectory which depends on `s` has positive energy.** -/
+theorem setIntegral_floerEnergyDensity_pos_of_exists_ne [FiniteDimensional ℝ E]
+    (hω : ω.IsNondegenerate)
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
+    (hu : IsFloerTrajectory ω H J x₀ x₁ u) (hns : ∃ s t, u (s, t) ≠ u (0, t)) :
+    0 < ∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z := by
+  refine (integral_nonneg fun z ↦ floerEnergyDensity_nonneg hω (hJt z.2 _)
+    (hu.isComplexLinearMap z)).lt_of_ne' fun h₀ ↦ ?_
+  -- A trajectory of zero energy is stationary.
+  obtain ⟨s, t, hst⟩ := hns
+  refine hst (hω.forall_apply_eq_of_lintegral_floerEnergyDensity_eq_zero hH hu.contMDiff_one
+    hu.apply_add_one _ (fun z _ ↦ hJt z.2 _)
+    (fun z _ ↦ isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 (hu.isComplexLinearMap z)) ?_
+    s t)
+  rw [hu.setLIntegral_ofReal_floerEnergyDensity_eq hω hJt, h₀, ENNReal.ofReal_zero]
 
 end IsFloerTrajectory
 
@@ -355,10 +402,7 @@ theorem comp_neg (hHper : Periodic H 1) (hu : IsFloerTrajectory ω H J x₀ x₁
     IsFloerTrajectory ω (fun t x ↦ -H (-t) x) (fun t ↦ J (-t)) (fun t ↦ x₁ (-t))
       (fun t ↦ x₀ (-t)) fun z ↦ u (-z) where
   contMDiff_one := hu.contMDiff_one.comp contDiff_neg.contMDiff
-  apply_add_one s t := by
-    have h := hu.apply_add_one (-s) (-t - 1)
-    rw [sub_add_cancel] at h
-    rw [Prod.neg_mk, Prod.neg_mk, neg_add, ← sub_eq_add_neg, h]
+  apply_add_one s := Periodic.comp_neg (f := fun t ↦ u (-s, t)) (hu.apply_add_one (-s))
   isComplexLinearMap z := (ω.isComplexLinearMap_perturbedMFDeriv_comp_neg_iff u z _
     (by simp) fun _ _ ↦ rfl).2 (hu.isComplexLinearMap (-z))
   integrableOn := (ω.integrableOn_floerEnergyDensity_comp_neg_univ_prod_Ico_iff u (by simp)
@@ -635,26 +679,47 @@ theorem range_contractibleLoopAction (hu : IsFloerTrajectory ω H J x₀ x₁ u)
     (hu.tendsto_contractibleLoopAction_atBot hω hωe hH hHper hJ hJper hJt hJ₀)
     (hu.tendsto_contractibleLoopAction_atTop hω hωe hH hHper hJ hJper hJt hJ₀)
 
+/-- A translate of a Floer trajectory between different loops, on the level `a` of the action, has
+`a` strictly between the actions of the ends. -/
+theorem mem_Ioo_of_translationFlow_eq {u v : C(ℝ × ℝ, M)}
+    (hu : IsFloerTrajectory ω H J x₀ x₁ u) (hne : x₀ ≠ x₁) {a s : ℝ}
+    (hs : translationFlow ((1, 0) : ℝ × ℝ) s u = v)
+    (hv : contractibleLoopAction ω.val H (fun t ↦ v (0, t)) = a) :
+    a ∈ Ioo (contractibleLoopAction ω.val H x₁) (contractibleLoopAction ω.val H x₀) := by
+  rw [← hu.range_contractibleLoopAction hω hωe hH hHper hJ hJper hJt hJ₀ hne]
+  exact ⟨s, by simp [← hv, ← hs]⟩
+
 end IsFloerTrajectory
+
+/-- **The action along limits of Floer trajectories.** Let `v` be any point of `C(ℝ × ℝ, M)`, for
+instance a trajectory between other loops at which trajectories from `x₀` to `x₁` break. If Floer
+trajectories `u` from `x₀` to `x₁` tend to `v` in the compact-open topology, then the actions of
+their loops `u(s, ·)` at a fixed height `s` tend to that of `v(s, ·)`. -/
+theorem continuousWithinAt_contractibleLoopAction_floerTrajectorySpace (v : C(ℝ × ℝ, M)) (s : ℝ) :
+    ContinuousWithinAt
+      (fun u : C(ℝ × ℝ, M) ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t))
+      (floerTrajectorySpace ω H J x₀ x₁) v := by
+  have : MetrizableSpace M := Manifold.metrizableSpace I M
+  refine tendsto_of_subseq_tendsto fun ns hns ↦ ?_
+  obtain ⟨hv, hmem⟩ := tendsto_nhdsWithin_iff.1 hns
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hmem
+  have hu (k : ℕ) : IsFloerTrajectory ω H J x₀ x₁ (ns (k + N)) := hN _ (Nat.le_add_left N k)
+  obtain ⟨-, -, -, -, φ, -, hA⟩ :=
+    exists_subseq_tendsto_contractibleLoopAction_comp_add hω hωe hH hHper hJ hJper hJt hJ₀ hu
+      (fun k ↦ ((hu k).setIntegral_floerEnergyDensity hω hωe hH hHper hJ hJper hJt hJ₀).le)
+      (σ := fun _ ↦ 0) (v := v) fun z ↦ by
+        simpa [Function.comp_def, Prod.mk_zero_zero] using
+          ((continuous_eval_const z).tendsto v).comp (hv.comp (tendsto_add_atTop_nat N))
+  exact ⟨fun n ↦ φ n + N, by simpa [Function.comp_def] using hA s⟩
 
 /-- **The action is continuous on the space of Floer trajectories**, for the compact-open topology:
 the action of the loop `u(s, ·)` at a fixed height `s` depends continuously on the trajectory
 `u`. -/
 theorem continuousOn_contractibleLoopAction_floerTrajectorySpace (s : ℝ) :
     ContinuousOn (fun u : C(ℝ × ℝ, M) ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t))
-      (floerTrajectorySpace ω H J x₀ x₁) := by
-  have : MetrizableSpace M := Manifold.metrizableSpace I M
-  rw [continuousOn_iff_continuous_domRestrict, continuous_iff_continuousAt]
-  intro u
-  refine tendsto_of_subseq_tendsto fun ns hns ↦ ?_
-  have hu (k : ℕ) : IsFloerTrajectory ω H J x₀ x₁ (ns k) := (ns k).property
-  obtain ⟨-, -, -, -, φ, -, hA⟩ :=
-    exists_subseq_tendsto_contractibleLoopAction_comp_add hω hωe hH hHper hJ hJper hJt hJ₀ hu
-      (fun k ↦ ((hu k).setIntegral_floerEnergyDensity hω hωe hH hHper hJ hJper hJt hJ₀).le)
-      (σ := fun _ ↦ 0) (v := u.val) fun z ↦ by
-        simpa [Function.comp_def, Prod.mk_zero_zero] using
-          (((continuous_eval_const z).comp continuous_subtypeVal).tendsto u).comp hns
-  exact ⟨φ, by simpa [Function.comp_def, domRestrict] using hA s⟩
+      (floerTrajectorySpace ω H J x₀ x₁) := fun v _ ↦
+  continuousWithinAt_contractibleLoopAction_floerTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀
+    v s
 
 /-- There is at most one Floer trajectory from `x₀` to `x₁` when `A_H(x₀) ≤ A_H(x₁)`, since the
 action would drop along a trajectory that depends on `s`. -/
@@ -810,6 +875,50 @@ theorem isProperMap_translationFlow_floerTrajectorySpace :
     fun _ hu ↦ by
       have h := IsFloerTrajectory.contractibleLoopAction_lt hω hωe hH hHper hJ hJper hJt hJ₀ hu hne
       exact exists_translationFlow_eq hω hωe hH hHper hJ hJper hJt hJ₀ ⟨by linarith, by linarith⟩ hu
+
+/-- **Translates on a level of convergent trajectories converge.** Let trajectories `v a` from `x₀`
+to `x₁` tend to a trajectory `g` from `y₀` to `y₁`, and let `c` lie strictly between the actions of
+the ends of both. If `w a` is the translate of `v a` whose loop at `s = 0` has action `c`, then the
+`w a` tend to the translate of `g` with this property. The ends `y₀`, `y₁` may differ from `x₀`,
+`x₁`, as they do when the `v a` converge to a level of a broken trajectory. -/
+theorem exists_tendsto_translationFlow_of_contractibleLoopAction_eq {y₀ y₁ : ℝ → M} {α : Type*}
+    {l : Filter α} {v w : α → C(ℝ × ℝ, M)} {g : C(ℝ × ℝ, M)}
+    (hc : c ∈ Ioo (contractibleLoopAction ω.val H x₁) (contractibleLoopAction ω.val H x₀))
+    (hc' : c ∈ Ioo (contractibleLoopAction ω.val H y₁) (contractibleLoopAction ω.val H y₀))
+    (hv : ∀ a, v a ∈ floerTrajectorySpace ω H J x₀ x₁) (hg : g ∈ floerTrajectorySpace ω H J y₀ y₁)
+    (hlim : Tendsto v l (𝓝 g))
+    (hw : ∀ a, contractibleLoopAction ω.val H (fun t ↦ w a (0, t)) = c ∧
+      ∃ s, translationFlow ((1, 0) : ℝ × ℝ) s (v a) = w a) :
+    ∃ s, contractibleLoopAction ω.val H
+        (fun t ↦ translationFlow ((1, 0) : ℝ × ℝ) s g (0, t)) = c ∧
+      Tendsto w l (𝓝 (translationFlow ((1, 0) : ℝ × ℝ) s g)) := by
+  set S := floerTrajectorySpace ω H J x₀ x₁ ∪ floerTrajectorySpace ω H J y₀ y₁
+  set f := fun u : C(ℝ × ℝ, M) ↦ contractibleLoopAction ω.val H fun t ↦ u (0, t)
+  -- The translates cross the level at times that depend continuously on the point of `S`.
+  have hanti : ∀ u ∈ S, StrictAnti fun s ↦ f (translationFlow ((1, 0) : ℝ × ℝ) s u) :=
+    fun u hu ↦ hu.elim
+      (strictAnti_translationFlow hω hωe hH hJ hJt (ne_of_mem_Ioo_contractibleLoopAction hc))
+      (strictAnti_translationFlow hω hωe hH hJ hJt (ne_of_mem_Ioo_contractibleLoopAction hc'))
+  have hex : ∀ u ∈ S, ∃ s, f (translationFlow ((1, 0) : ℝ × ℝ) s u) = c := fun u hu ↦ hu.elim
+    (exists_translationFlow_eq hω hωe hH hHper hJ hJper hJt hJ₀ hc)
+    (exists_translationFlow_eq hω hωe hH hHper hJ hJper hJt hJ₀ hc')
+  have hcont := Flow.continuousOn_levelCrossingTime
+    (fun t ↦ (isInvariant_translationFlow_floerTrajectorySpace t).union_union
+      (isInvariant_translationFlow_floerTrajectorySpace t))
+    (fun u _ ↦ (continuousWithinAt_contractibleLoopAction_floerTrajectorySpace hω hωe hH hHper hJ
+      hJper hJt hJ₀ u 0).union (continuousWithinAt_contractibleLoopAction_floerTrajectorySpace hω
+        hωe hH hHper hJ hJper hJt hJ₀ u 0)) hanti hex
+  have hgS : g ∈ S := .inr hg
+  refine ⟨_, Flow.apply_flow_levelCrossingTime (hex g hgS), ?_⟩
+  have hτ : Tendsto (fun a ↦ Flow.levelCrossingTime (translationFlow ((1, 0) : ℝ × ℝ)) f c (v a)) l
+      (𝓝 (Flow.levelCrossingTime (translationFlow ((1, 0) : ℝ × ℝ)) f c g)) :=
+    (hcont g hgS).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hlim, .of_forall fun a ↦ .inl (hv a)⟩)
+  refine ((((translationFlow ((1, 0) : ℝ × ℝ)).continuous continuous_fst continuous_snd).tendsto
+    (_, g)).comp (hτ.prodMk_nhds hlim)).congr fun a ↦ ?_
+  obtain ⟨hwc, s, hs⟩ := hw a
+  have hsτ := (Flow.eq_levelCrossingTime_iff (hanti _ (.inl (hv a))) (hex _ (.inl (hv a)))).2
+    (show f (translationFlow ((1, 0) : ℝ × ℝ) s (v a)) = c from hs ▸ hwc)
+  simp only [Function.comp_apply, ← hsτ, hs]
 
 end Slice
 

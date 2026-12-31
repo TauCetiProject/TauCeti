@@ -254,6 +254,20 @@ theorem coefficient_sharpTerm_smul (c : ℂ) (a : Symbol n W U m') (b : Symbol n
     (a.sharpTerm (c • b) k).coefficient = c • (a.sharpTerm b k).coefficient := by
   simpa using coefficient_sharpTerm_eq_sum_right {()} (fun _ ↦ c) (fun _ ↦ b) (by simp) a k
 
+/-- The formal terms vanish if the first symbol is zero. -/
+@[simp]
+theorem sharpTerm_zero_left (b : Symbol n V W m) (k : ℕ) :
+    (0 : Symbol n W U m').sharpTerm b k = 0 := by
+  ext1
+  simpa using coefficient_smul_sharpTerm 0 (0 : Symbol n W U m') b k
+
+/-- The formal terms vanish if the second symbol is zero. -/
+@[simp]
+theorem sharpTerm_zero_right (a : Symbol n W U m') (k : ℕ) :
+    a.sharpTerm (0 : Symbol n V W m) k = 0 := by
+  ext1
+  simpa using coefficient_sharpTerm_smul 0 a (0 : Symbol n V W m) k
+
 /-- The formal terms are additive in the first symbol, for symbols of
 possibly different orders: if `a₀ = a₁ + a₂` coefficientwise, then
 `sharpTerm a₀ b k = sharpTerm a₁ b k + sharpTerm a₂ b k` coefficientwise. -/
@@ -323,7 +337,7 @@ theorem sharpTerm_succ_eq_zero_of_spatialDeriv_eq_zero {b : Symbol n V W m}
     a.sharpTerm b (k + 1) = 0 := by
   ext1
   funext ⟨x, ξ⟩
-  simp [coefficient_sharpTerm_succ, coefficient_sharpTerm, hb]
+  simp [coefficient_sharpTerm_succ, hb]
 
 /-- Every positive-index formal term vanishes when the right symbol is constant. -/
 @[simp]

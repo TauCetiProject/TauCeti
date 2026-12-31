@@ -8,8 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Conductor
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.ClassGroup
 
-import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.IdentityComponent
 
 /-!
 # Hecke characters trivial on the identity component
@@ -24,7 +23,7 @@ Conversely, the open kernel of a finite-order character contains the identity co
 
 The proof uses the profiniteness established in
 `TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.ClassGroup` and the
-open-kernel theorem `ContinuousMonoidHom.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace`.
+open-kernel theorem `ContinuousMonoidHom.isOpen_ker_iff_connectedComponentOfOne_le_ker`.
 
 ## References
 
@@ -47,18 +46,9 @@ of the idele class group. In particular, triviality on the identity component su
 theorem isFiniteOrder_iff_connectedComponentOfOne_le_ker (χ : HeckeCharacter K) :
     χ.IsFiniteOrder ↔
       Subgroup.connectedComponentOfOne (IdeleClassGroup (𝓞 K) K) ≤ χ.ker := by
-  refine ⟨fun hχ ↦ Subgroup.connectedComponentOfOne_le_of_isOpen
-    (isOpen_ker_of_isFiniteOrder hχ), fun hχ ↦ ?_⟩
-  let D := Subgroup.connectedComponentOfOne (IdeleClassGroup (𝓞 K) K)
-  let ψ := ContinuousMonoidHom.quotientLift χ D hχ
-  have hψ : IsOpen (ψ.ker : Set (IdeleClassGroup (𝓞 K) K ⧸ D)) :=
-    ψ.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace
-  apply (isFiniteOrder_iff_isOpen_ker χ).mpr
-  have hker : ψ.ker.comap (QuotientGroup.mk' D) = χ.ker := by
-    simp only [ψ, ContinuousMonoidHom.coe_quotientLift, MonoidHom.comap_ker,
-      QuotientGroup.lift_comp_mk', ContinuousMonoidHom.coe_toMonoidHom]
-  rw [← ContinuousMonoidHom.coe_toMonoidHom χ, ← hker, Subgroup.coe_comap]
-  exact hψ.preimage QuotientGroup.continuous_mk
+  rw [isFiniteOrder_iff_isOpen_ker]
+  exact ContinuousMonoidHom.isOpen_ker_iff_connectedComponentOfOne_le_ker χ
+    (hasNoSmallSubgroups_units ℂ)
 
 /-- A Hecke character trivial on the identity component has a unique least ray conductor:
 it comes from a ray class character of a modulus exactly when that conductor divides the

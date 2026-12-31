@@ -62,6 +62,8 @@ ground level of every layer `V ◁ G_K`, that is, of every finite Galois extensi
 * `TauCeti.ClassFieldTheory.coe_ideleClassLevelEquiv_ideleClassExtension` and
   `TauCeti.ClassFieldTheory.LayerRestriction.groundInclusion_ideleClassLevelEquiv`: extension of
   idele classes agrees with inclusion of levels.
+* `TauCeti.ClassFieldTheory.coe_ideleClassLevelEquiv_ideleClassExtension_eq_globalGroundEquiv`: the
+  same for extension of idele classes from `K`.
 
 ## References
 
@@ -267,6 +269,27 @@ theorem globalGroundEquiv_mk (a : IdeleGroup (𝓞 K) K) :
   simp only [globalGroundEquiv, AddEquiv.trans_apply, MulEquiv.toAdditive_apply_apply,
     toMul_ofMul, MulEquiv.ofBijective_apply, GlobalNumberFields.ideleClassExtension_mk,
     ideleClassLevelEquiv_mk, ideleCoeffOfIntermediateField_coe]
+
+variable {K} in
+/-- **Extension of idele classes from `K` is inclusion of the ground level**: for a finite
+subextension `E` of `Kˢ/K`, extending an idele class of `K` to `E` does not change its image in the
+ambient idele-class formation. -/
+theorem coe_ideleClassLevelEquiv_ideleClassExtension_eq_globalGroundEquiv
+    {E : IntermediateField K (SeparableClosure K)} [NumberField E]
+    {U : OpenSubgroup (AbsoluteGaloisGroup K)} (hE : fixedField U.toSubgroup = E)
+    (c : IdeleClassGroup (𝓞 K) K) :
+    (ideleClassLevelEquiv hE (.ofMul (GlobalNumberFields.ideleClassExtension K E c)) :
+        (globalFormation K).toRep.V) =
+      (globalGroundEquiv K (.ofMul c) : (globalFormation K).toRep.V) := by
+  let B : IntermediateField K (SeparableClosure K) := (⊥ : Ω)
+  have hB : NumberField B := inferInstanceAs (NumberField (⊥ : Ω))
+  let := (IntermediateField.inclusion (bot_le : B ≤ E)).toRingHom.toAlgebra
+  have : IsScalarTower B E (SeparableClosure K) := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower K B E := .of_algebraMap_eq fun _ ↦ rfl
+  rw [← GlobalNumberFields.ideleClassExtension_comp K B E, MonoidHom.comp_apply,
+    coe_ideleClassLevelEquiv_ideleClassExtension (F := B) (TauCeti.fixedField_toSubgroup_top K) hE]
+  -- `globalGroundEquiv K` is `ideleClassLevelEquiv` at `B` after extension from `K` to `B`.
+  rfl
 
 end Ground
 

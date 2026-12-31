@@ -15,7 +15,8 @@ The integrals `TauCeti.areaHom σ : H₂(X; ℤ) → ℝ` of a closed two-form `
 class, and by de Rham's theorem they determine that class
 (`TauCeti.mem_exactForms_iff_areaHom_eq_zero`). This file states both facts on cohomology: the map
 `TauCeti.deRhamCohomology.areaHom : H²(X) → Hom(H₂(X; ℤ), ℝ)` is well defined and linear, and it is
-injective.
+injective. Closed forms with prescribed periods exist
+(`TauCeti.exists_closedFormHomologyPeriod_eq`), so it is also surjective.
 
 ## Main definitions
 
@@ -26,6 +27,8 @@ injective.
 
 * `TauCeti.deRhamCohomology.areaHom_injective`: a degree-two de Rham class is determined by its
   integrals.
+* `TauCeti.deRhamCohomology.areaHom_surjective`: every homomorphism `H₂(X; ℤ) → ℝ` gives the
+  integrals of a degree-two de Rham class.
 -/
 
 public section
@@ -78,5 +81,15 @@ theorem areaHom_injective : Function.Injective (areaHom I X) :=
   (injective_iff_map_eq_zero _).2 fun c hc ↦ by
     obtain ⟨σ, rfl⟩ := mk_surjective I 2 c
     rwa [areaHom_mk, ← mem_exactForms_iff_areaHom_eq_zero, ← mk_eq_zero_iff] at hc
+
+variable (I X) in
+/-- **De Rham's theorem in degree two, with prescribed integrals.** Every homomorphism
+`H₂(X; ℤ) → ℝ` gives the integrals of a de Rham class of degree two. -/
+theorem areaHom_surjective : Function.Surjective (areaHom I X) := fun g ↦ by
+  obtain ⟨σ, hσ⟩ := exists_closedFormHomologyPeriod_eq (I := I) (M := X) (p := 2)
+    (g.comp (uliftIntHomologyIso (TopCat.of X) 2).inv.hom.toAddMonoidHom)
+  refine ⟨mk I 2 σ, AddMonoidHom.ext fun A ↦ ?_⟩
+  rw [areaHom_mk, TauCeti.areaHom_apply, hσ]
+  exact congrArg g ((uliftIntHomologyIso (TopCat.of X) 2).hom_inv_id_apply A)
 
 end TauCeti.deRhamCohomology

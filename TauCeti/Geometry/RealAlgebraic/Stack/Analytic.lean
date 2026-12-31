@@ -55,15 +55,15 @@ namespace Delineation
 variable {n d : ℕ} {S : Set (Fin n → ℝ)} {ι : Type*}
   {P : ι → (Fin n → ℝ) → ℝ[X]} (D : Delineation fun k (x : S) ↦ P k x)
 
-/-- The root functions of a delineation with intrinsically analytic coefficients over an
-analytic submanifold are intrinsically analytic, including roots of multiplicity greater than
-one. Any ambient extension of a root function gives the same conclusion. -/
-theorem analyticOnSubmanifold_root (hS : IsAnalyticSubmanifold d S)
-    (hcoeff : ∀ k j, AnalyticOnSubmanifold d (fun x ↦ (P k x).coeff j) S)
-    (i : Fin D.count) {r : (Fin n → ℝ) → ℝ} (hr : ∀ x : S, r x = D.root i x) :
+/-- A root function of a delineation over an analytic submanifold is intrinsically analytic as soon
+as some member with intrinsically analytic coefficients has positive multiplicity there, possibly
+greater than one. Any ambient extension of the root function gives the same conclusion. -/
+theorem analyticOnSubmanifold_root_of_multiplicity_pos (hS : IsAnalyticSubmanifold d S)
+    {k : ι} (hcoeff : ∀ j, AnalyticOnSubmanifold d (fun x ↦ (P k x).coeff j) S)
+    {i : Fin D.count} (hk : 0 < D.multiplicity k i)
+    {r : (Fin n → ℝ) → ℝ} (hr : ∀ x : S, r x = D.root i x) :
     AnalyticOnSubmanifold d r S := by
-  obtain ⟨k, hk⟩ := D.exists_multiplicity_pos i
-  apply hS.analyticOnSubmanifold_of_rootMultiplicity_eq (hcoeff k) ?_ ?_ ?_
+  apply hS.analyticOnSubmanifold_of_rootMultiplicity_eq hcoeff ?_ ?_ ?_
   · intro x hx
     refine ⟨(P k x).natDegree, ?_⟩
     filter_upwards [self_mem_nhdsWithin] with y hy
@@ -76,16 +76,36 @@ theorem analyticOnSubmanifold_root (hS : IsAnalyticSubmanifold d S)
     rw [hr ⟨y, hy⟩]
     exact D.rootMultiplicity_root k i ⟨y, hy⟩
 
+/-- The root functions of a delineation with intrinsically analytic coefficients over an
+analytic submanifold are intrinsically analytic, including roots of multiplicity greater than
+one. Any ambient extension of a root function gives the same conclusion. -/
+theorem analyticOnSubmanifold_root (hS : IsAnalyticSubmanifold d S)
+    (hcoeff : ∀ k j, AnalyticOnSubmanifold d (fun x ↦ (P k x).coeff j) S)
+    (i : Fin D.count) {r : (Fin n → ℝ) → ℝ} (hr : ∀ x : S, r x = D.root i x) :
+    AnalyticOnSubmanifold d r S :=
+  let ⟨k, hk⟩ := D.exists_multiplicity_pos i
+  D.analyticOnSubmanifold_root_of_multiplicity_pos hS (hcoeff k) hk hr
+
+/-- An ambient section of a delineation over an analytic submanifold is an analytic submanifold
+with the dimension of its base as soon as some member with intrinsically analytic coefficients has
+positive multiplicity there. -/
+theorem isAnalyticSubmanifold_sectionSet_of_multiplicity_pos (hS : IsAnalyticSubmanifold d S)
+    {k : ι} (hcoeff : ∀ j, AnalyticOnSubmanifold d (fun x ↦ (P k x).coeff j) S)
+    {i : Fin D.count} (hk : 0 < D.multiplicity k i) :
+    IsAnalyticSubmanifold d (cylinder S '' sectionSet D.root i) := by
+  let r := Function.extend Subtype.val (D.root i) (fun _ ↦ 0)
+  have hr (x : S) : r x = D.root i x := Subtype.val_injective.extend_apply _ _ x
+  exact isAnalyticSubmanifold_image_cylinder_sectionSet hS i hr
+    (D.analyticOnSubmanifold_root_of_multiplicity_pos hS hcoeff hk hr)
+
 /-- Every ambient section of a delineation with intrinsically analytic coefficients is an
 analytic submanifold with the dimension of its base. -/
 theorem isAnalyticSubmanifold_sectionSet (hS : IsAnalyticSubmanifold d S)
     (hcoeff : ∀ k j, AnalyticOnSubmanifold d (fun x ↦ (P k x).coeff j) S)
     (i : Fin D.count) :
-    IsAnalyticSubmanifold d (cylinder S '' sectionSet D.root i) := by
-  let r := Function.extend Subtype.val (D.root i) (fun _ ↦ 0)
-  have hr (x : S) : r x = D.root i x := Subtype.val_injective.extend_apply _ _ x
-  exact isAnalyticSubmanifold_image_cylinder_sectionSet hS i hr
-    (D.analyticOnSubmanifold_root hS hcoeff i hr)
+    IsAnalyticSubmanifold d (cylinder S '' sectionSet D.root i) :=
+  let ⟨k, hk⟩ := D.exists_multiplicity_pos i
+  D.isAnalyticSubmanifold_sectionSet_of_multiplicity_pos hS (hcoeff k) hk
 
 end Delineation
 end TauCeti
