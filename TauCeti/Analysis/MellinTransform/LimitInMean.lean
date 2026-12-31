@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.MellinTransform.WeightedPlancherel
 import TauCeti.Analysis.Fourier.FourierType.Mellin.Truncation
 import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.MellinTransform.Fourier
 import TauCeti.Analysis.MellinTransform.TruncatedInversion
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Restriction

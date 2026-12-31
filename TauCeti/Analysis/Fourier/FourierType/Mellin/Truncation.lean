@@ -41,27 +41,6 @@ open scoped ENNReal NNReal FourierTransform Real
 
 namespace TauCeti
 
-/-- A specified Fourier limit for logarithmic truncations gives the Mellin limit
-on the vertical line after rescaling frequency by `1 / (2π)`. -/
-theorem _root_.Filter.Tendsto.eLpNorm_mellin_indicator_Icc_of_fourier
-    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] {q : ℝ≥0∞}
-    {f v : ℝ → X} {σ : ℝ}
-    (hlim : Tendsto (fun ρ : ℝ ↦ eLpNorm
-      (𝓕 (fun u ↦ (Icc ρ⁻¹ ρ).indicator (fun t ↦ t ^ σ • f t) (Real.exp (-u))) - v)
-        q volume) atTop (𝓝 0)) :
-    Tendsto (fun ρ : ℝ ↦ eLpNorm (fun s : ℝ ↦
-      mellin ((Icc ρ⁻¹ ρ).indicator f) (σ + s * I) - v ((2 * π)⁻¹ • s)) q volume)
-        atTop (𝓝 0) := by
-  have h := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal ((2 * π) ^ (1 / q.toReal)))
-    hlim (.inr ENNReal.ofReal_ne_top)
-  rw [mul_zero] at h
-  refine h.congr fun ρ ↦ ?_
-  simpa only [mellin_eq_fourier_exp_neg, indicator_smul_apply, Module.finrank_self,
-    Nat.cast_one, abs_of_pos Real.two_pi_pos, Pi.sub_apply] using
-    (Measure.eLpNorm_comp_inv_smul volume
-      (𝓕 (fun u ↦ (Icc ρ⁻¹ ρ).indicator (fun t ↦ t ^ σ • f t) (Real.exp (-u))) - v)
-      Real.two_pi_pos.ne' q).symm
-
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] {A : ℝ≥0}
 
