@@ -52,10 +52,12 @@ Let `G` be a closed subgroup of `U(n)`, let `E` be a real inner product space of
   of a constant map (`ClosedSubgroup.MemWkpLoc.exists_sphereClass_eq_mk_const`). So a map on the
   annulus whose class is not that of a constant map has no extension of critical regularity to the
   ball. `G` is not assumed connected, and the constant need not be homotopic to `1`
-  (`ClosedSubgroup.sphereClass_const_eq_one_iff`). Conversely, a map whose class is that of a
-  constant map extends to the ball after a change near the inner sphere of the annulus; this is
-  `TauCeti.Analysis.PDE.YangMills.SobolevGauge.BallExtension`. The corresponding result for
-  exterior domains is in `TauCeti.Analysis.PDE.YangMills.SobolevGauge.ExteriorDomain`.
+  (`ClosedSubgroup.sphereClass_const_eq_one_iff`). On an exterior domain `{a < ‖x‖}` the class is
+  also that of a constant map if the weak derivative of `O` is in `L^d` there and `d ≠ 1`; see
+  `TauCeti.Analysis.PDE.YangMills.SobolevGauge.ExteriorDomain`;
+* conversely, for `1 ≤ k < d`, a map in `G^{k,d/k}_loc` whose class is that of a constant map
+  extends to the ball after a change near the inner sphere of the annulus; see
+  `TauCeti.Analysis.PDE.YangMills.SobolevGauge.BallExtension`.
 
 The relation `G.HasSphereClass a b O c`, that `O` has a continuous representative of class `c` on
 almost every sphere, makes sense for every map `O`. It determines `c`, and the statements about
