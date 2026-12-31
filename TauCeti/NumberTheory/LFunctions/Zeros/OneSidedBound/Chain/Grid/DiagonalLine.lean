@@ -28,7 +28,7 @@ subdiagonal node, `Y'^(j+1)_j` is `Y^(j+1)_j` with its basis renumbered (`subdia
 `frame_gridSpace_subdiag`).
 
 The line `L_j` enters the diagonal turn through the theta kernel `columnLineKernel` of `(L_j, S)`
-evaluated at `f ^ j` on the line, where `f = W.lineFlipScalar` is the flip scalar of the grid
+evaluated at `f ^ j` on the line, where `f = W.flipScalar Unit` is the flip scalar of the grid
 modulus `𝔪 = ϖ ^ b · Q(ξ)` (`gridRayModulus`), and `L_(j+1)` enters through `rowLineKernel` of
 `(S, L_(j+1))` at `f ^ (j + 1)`. This file establishes:
 
@@ -285,7 +285,7 @@ variable {ζ₄ ζ₇ : P.hostField (22 * D.e)} (h₄ : IsPrimitiveRoot ζ₄ 4)
 
 /-- The column line kernel on `G(Y'^(j+1)_j)`: the kernel modulo `gridRayModulus ξ` of the pair
 `(L_j, Y^(j+1)_j)` with characters `1` and `gridAutChar υ ξ false j`, evaluated at `f ^ j` on the
-line (where `f = W.lineFlipScalar`) and `subdiagGroupEquiv j g` on `Y^(j+1)_j`. -/
+line (where `f = W.flipScalar Unit`) and `subdiagGroupEquiv j g` on `Y^(j+1)_j`. -/
 def columnLineKernel {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
     (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
@@ -298,7 +298,7 @@ def columnLineKernel {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
     (P : MvPolynomial (InfinitePlace E × D.GridIndex false (j + 1) j × Unit) ℂ)
     (g : adelicUnitaryGroup E (D.gridSign true 0 j (j + 1))) : ℂ :=
   W.modKernel 1 (D.gridAutChar υ ξ false j _ hχ) h₄ h₇ θ (D.isConjFree_gridRayModulus ξ) Ψ P
-    (adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ j),
+    (adelicUnitaryGroup.ofFinite E _ (W.flipScalar Unit (D.gridRayModulus ξ) ^ j),
       D.subdiagGroupEquiv j g)
 
 /-- Unfolding lemma for `columnLineKernel`. -/
@@ -315,7 +315,7 @@ theorem columnLineKernel_def {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
     (g : adelicUnitaryGroup E (D.gridSign true 0 j (j + 1))) :
     D.columnLineKernel h₄ h₇ W j υ ξ hχ θ Ψ P g =
       W.modKernel 1 (D.gridAutChar υ ξ false j _ hχ) h₄ h₇ θ (D.isConjFree_gridRayModulus ξ) Ψ P
-        (adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ j),
+        (adelicUnitaryGroup.ofFinite E _ (W.flipScalar Unit (D.gridRayModulus ξ) ^ j),
           D.subdiagGroupEquiv j g) :=
   (rfl)
 
@@ -323,7 +323,7 @@ theorem columnLineKernel_def {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
 `(Y^(j+1)_j, L_(j+1))` with characters `gridAutChar υ ξ true j` and
 `normOneAutomorphicRestriction W.υ` (the restriction of the splitting character of `W`, independent
 of the argument `υ`), evaluated at `subdiagGroupEquiv j g` on `Y^(j+1)_j` and `f ^ (j + 1)` on the
-line, where `f = W.lineFlipScalar (D.gridRayModulus ξ)`. -/
+line, where `f = W.flipScalar Unit (D.gridRayModulus ξ)`. -/
 def rowLineKernel {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
     (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
     (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
@@ -338,7 +338,7 @@ def rowLineKernel {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
   W.modKernel (D.gridAutChar υ ξ true j _ hχ) (normOneAutomorphicRestriction W.υ) h₄ h₇ θ'
     (D.isConjFree_gridRayModulus ξ) Ψ P
     (D.subdiagGroupEquiv j g,
-      adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ (j + 1)))
+      adelicUnitaryGroup.ofFinite E _ (W.flipScalar Unit (D.gridRayModulus ξ) ^ (j + 1)))
 
 /-- Unfolding lemma for `rowLineKernel`. -/
 theorem rowLineKernel_def {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
@@ -356,7 +356,7 @@ theorem rowLineKernel_def {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
       W.modKernel (D.gridAutChar υ ξ true j _ hχ) (normOneAutomorphicRestriction W.υ) h₄ h₇ θ'
         (D.isConjFree_gridRayModulus ξ) Ψ P
         (D.subdiagGroupEquiv j g,
-          adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ (j + 1))) :=
+          adelicUnitaryGroup.ofFinite E _ (W.flipScalar Unit (D.gridRayModulus ξ) ^ (j + 1))) :=
   (rfl)
 
 /-- Helper for `exists_columnLineKernel_eq`, with the target line sign `r'` generalised so it can
@@ -411,14 +411,14 @@ private theorem exists_columnLineKernel_eq_aux {m : ℕ} (j : ℕ) (υ : U →�
                   (fun _ : Unit ↦ (-1 : ℤˣ) ^ j) (InfinitePlace E) ℂ P)
                 (D.subdiagGroupEquiv j g,
                   adelicUnitaryGroup.ofFinite E r'
-                    (W.lineFlipScalar (D.gridRayModulus ξ) ^ (j + 1))) := by
+                    (W.flipScalar Unit (D.gridRayModulus ξ) ^ (j + 1))) := by
   subst hr'
   obtain ⟨ψ, C, hC, hflip⟩ :=
     W.exists_modKernel_line_eq_mul_modKernel_line (D.isConjFree_gridRayModulus ξ)
       (P.star_frameUnit_mul_self (22 * D.e)) h₄ h₇ (fun _ : Unit ↦ (-1 : ℤˣ) ^ j)
       (D.gridSpace W 0 false (j + 1) j) hθ hθ'
       (D.gridAutChar υ ξ false j _ hχ_false) (D.gridAutChar υ ξ true j _ hχ_true)
-      (W.lineFlipScalar (D.gridRayModulus ξ) ^ j)
+      (W.flipScalar Unit (D.gridRayModulus ξ) ^ j)
   refine ⟨ψ, C, hC, fun v P g ↦ ?_⟩
   rw [columnLineKernel_def, hflip (Pi.single v 1) P (D.subdiagGroupEquiv j g), ← pow_succ]
   congr 1
@@ -481,7 +481,7 @@ theorem exists_columnLineKernel_eq {m : ℕ} (j : ℕ) (υ : U →ₜ* Circle)
     (funext fun _ ↦ by simp [pow_succ]) hθ'
 
 /-- **Factoring the edge kernel `Y'^j_j → Y'^(j+1)_j` at `h ⊕ f^j`.** For `j ≤ 2 ^ D.e`, the kernel
-modulo `gridRayModulus ξ` of `(Y'^j_j, Y'^(j+1)_j)` at `(h ⊕ f^j, g)` (with `f = W.lineFlipScalar`)
+modulo `gridRayModulus ξ` of `(Y'^j_j, Y'^(j+1)_j)` at `(h ⊕ f^j, g)` (with `f = W.flipScalar Unit`)
 factors, up to a constant `c` of modulus one, as `columnLineKernel` times the kernel of the edge
 `(Y^j_j, Y^(j+1)_j)` at `(h, subdiagGroupEquiv j g)`. -/
 theorem exists_norm_eq_one_modKernel_eq_columnLineKernel_mul {m : ℕ} {j : ℕ} (hj : j ≤ 2 ^ D.e)
@@ -530,7 +530,7 @@ theorem exists_norm_eq_one_modKernel_eq_columnLineKernel_mul {m : ℕ} {j : ℕ}
         adelicUnitaryGroup.reindexEquiv E (D.gridDiagEquiv hj)
           (Sum.elim (D.gridSign false 0 j j) (fun _ : Unit ↦ (-1 : ℤˣ) ^ j))
           (adelicUnitaryGroup.sumHom E _ _
-            (h, adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ j))) →
+            (h, adelicUnitaryGroup.ofFinite E _ (W.flipScalar Unit (D.gridRayModulus ξ) ^ j))) →
       W.modKernel
           (D.gridAutChar υ ξ false j (Fintype.card (D.GridIndex true j j))
             (by rwa [D.gridChar_false_diag_true υ ξ j j]))
@@ -577,14 +577,15 @@ theorem exists_norm_eq_one_modKernel_eq_columnLineKernel_mul {m : ℕ} {j : ℕ}
   rw [hreidx', hchar_diag, D.gridAutChar_subdiag υ ξ false j j hχ_sub,
     hsplit (D.gridAutChar υ ξ false j _ hχ_diag) 1
       (D.gridAutChar υ ξ false j _ hχ_sub) (D.gridRayModulus ξ) (D.isConjFree_gridRayModulus ξ)
-      Ψ₁ Ψ₂ P₁ P₂ h' h (adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ j))
+      Ψ₁ Ψ₂ P₁ P₂ h' h
+      (adelicUnitaryGroup.ofFinite E _ (W.flipScalar Unit (D.gridRayModulus ξ) ^ j))
       (D.subdiagGroupEquiv j g) hh', columnLineKernel_def]
   ring
 
 /-- **Factoring the edge kernel `Y'^(j+1)_j → Y'^(j+1)_(j+1)` at `(g, h ⊕ f^(j+1))`.** For
 `j < 2 ^ D.e`, when `υ` is the restriction to the norm-one ideles of the splitting character `W.υ`,
 the kernel modulo `gridRayModulus ξ` of `(Y'^(j+1)_j, Y'^(j+1)_(j+1))` at `(g, h ⊕ f^(j+1))`
-(with `f = W.lineFlipScalar`) factors, up to a constant `c` of modulus one, as `rowLineKernel`
+(with `f = W.flipScalar Unit`) factors, up to a constant `c` of modulus one, as `rowLineKernel`
 times the kernel of the edge `(Y^(j+1)_j, Y^(j+1)_(j+1))` at `(subdiagGroupEquiv j g, h)`. -/
 theorem exists_norm_eq_one_modKernel_eq_rowLineKernel_mul {m : ℕ} {j : ℕ} (hj : j < 2 ^ D.e)
     {ν : Measure (((D.GridIndex true (j + 1) (j + 1) × D.GridIndex true j (j + 1) →
@@ -643,7 +644,7 @@ theorem exists_norm_eq_one_modKernel_eq_rowLineKernel_mul {m : ℕ} {j : ℕ} (h
           (Sum.elim (D.gridSign false 0 (j + 1) (j + 1)) (fun _ : Unit ↦ (-1 : ℤˣ) ^ (j + 1)))
           (adelicUnitaryGroup.sumHom E _ _
             (h, adelicUnitaryGroup.ofFinite E _
-              (W.lineFlipScalar (D.gridRayModulus ξ) ^ (j + 1)))) →
+              (W.flipScalar Unit (D.gridRayModulus ξ) ^ (j + 1)))) →
       W.modKernel
           (D.gridAutChar υ ξ true j (Fintype.card (D.GridIndex true j (j + 1)))
             (by rwa [D.gridChar_subdiag υ ξ true j j]))
@@ -698,7 +699,7 @@ theorem exists_norm_eq_one_modKernel_eq_rowLineKernel_mul {m : ℕ} {j : ℕ} (h
     hsplit (D.gridAutChar υ ξ true j _ hχ_sub)
       (D.gridAutChar υ ξ true j _ hχ_diag) (normOneAutomorphicRestriction W.υ) (D.gridRayModulus ξ)
       (D.isConjFree_gridRayModulus ξ) Ψ₁ Ψ₂ P₁ P₂ (D.subdiagGroupEquiv j g) h' h
-      (adelicUnitaryGroup.ofFinite E _ (W.lineFlipScalar (D.gridRayModulus ξ) ^ (j + 1))) hh',
+      (adelicUnitaryGroup.ofFinite E _ (W.flipScalar Unit (D.gridRayModulus ξ) ^ (j + 1))) hh',
     rowLineKernel_def]
   ring
 
