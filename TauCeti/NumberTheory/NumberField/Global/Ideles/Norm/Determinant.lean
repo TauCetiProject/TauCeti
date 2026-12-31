@@ -15,8 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 For a number field `K` with adeles `𝔸` and a finite type `ι`, the function `g ↦ |det g|` on
 `GL_ι(𝔸)` is multiplicative, and by the product formula it is `1` on `GL_ι(K)`. On the
 scalar matrix of an idele `z` it is `|z| ^ #ι`, and it is inverted by `g ↦ ᵗg⁻¹`. This file records
-these facts in the form in which they are used for functions on `GL_ι(K) \ GL_ι(𝔸)`, the last
-three for complex powers `|det g| ^ s`.
+these facts in the form in which they are used for functions on `GL_ι(K) \ GL_ι(𝔸)`, all but
+the second for complex powers `|det g| ^ s`.
 
 ## Main results
 

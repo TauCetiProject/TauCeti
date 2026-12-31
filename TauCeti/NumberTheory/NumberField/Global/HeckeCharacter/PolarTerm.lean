@@ -111,9 +111,8 @@ theorem differentiableAt_polarTerm_mul_normPow {χ : HeckeCharacter K} {s : ℂ}
     fun_prop
   · push Not at h
     obtain ⟨w, rfl⟩ := (forall_apply_normOne_eq_one_iff χ).1 h
-    simp only [← normPow_add, polarTerm_normPow] at hs ⊢
-    have hws : w + s ≠ 0 := fun h0 ↦ hs (by rw [h0, normPow_zero])
-    fun_prop (disch := exact hws)
+    simp only [← normPow_add, polarTerm_normPow, ne_eq, normPow_eq_one_iff] at hs ⊢
+    fun_prop (disch := exact hs)
 
 /-- The polar term is odd: that of `χ⁻¹` is the negative of that of `χ`. -/
 @[simp]

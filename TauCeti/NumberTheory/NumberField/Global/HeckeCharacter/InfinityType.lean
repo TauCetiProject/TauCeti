@@ -457,6 +457,16 @@ theorem normPow_injective : Function.Injective (normPow K) := fun s t h ↦ by
   rw [sub_eq_add_neg, normPow_add, normPow_neg, h, mul_inv_cancel]
   exact IsOfFinOrder.one
 
+/-- Two complex powers of the idele class norm agree exactly when their exponents do. -/
+@[simp]
+theorem normPow_inj {s t : ℂ} : normPow K s = normPow K t ↔ s = t :=
+  normPow_injective.eq_iff
+
+/-- A complex power of the idele class norm is trivial exactly when its exponent is `0`. -/
+@[simp]
+theorem normPow_eq_one_iff {s : ℂ} : normPow K s = 1 ↔ s = 0 := by
+  rw [← normPow_zero, normPow_inj]
+
 /-! ### Absolute values of the components and the shift -/
 
 /-- **The absolute value of an infinite component is the shift-th power of the normalized
