@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Equivalence of norms on a finite-dimensional subspace
@@ -24,9 +25,9 @@ either Sobolev norm by the other. When `D` is a lower-order derivative and `L` a
 the statement is an inverse inequality: on a finite-dimensional space of polynomials, a lower
 derivative bounds a higher one.
 
-Applied to the linear combinations of a family, this bounds a family of operators `T i` by
-`C ‖f i‖` when every linear relation between vectors `f i` of a finite-dimensional space also holds
-between the `T i`: then `T i` is the image of `f i` under a bounded linear map.
+Similarly, when every linear relation between vectors `f i` of a finite-dimensional space also holds
+between operators `T i`, then `T i` is the image of `f i` under a continuous linear map
+(`TauCeti.exists_forall_apply_eq_of_ker_linearCombination_le`), so it is bounded by `C ‖f i‖`.
 
 ## Main results
 
@@ -86,12 +87,7 @@ theorem exists_forall_norm_apply_le_mul_of_ker_linearCombination_le {𝕜 ι V X
     (h : LinearMap.ker (Finsupp.linearCombination 𝕜 f) ≤
       LinearMap.ker (Finsupp.linearCombination 𝕜 T)) :
     ∃ C, ∀ i x, ‖T i x‖ ≤ C * ‖f i‖ * ‖x‖ := by
-  have : FiniteDimensional 𝕜 (Submodule.map (Finsupp.linearCombination 𝕜 f) ⊤) :=
-    FiniteDimensional.finiteDimensional_submodule _
-  obtain ⟨C, hC⟩ := LinearMap.exists_norm_le_mul_norm_of_inf_ker_le
-    (Finsupp.linearCombination 𝕜 T) (S := ⊤) (inf_le_right.trans h)
-  refine ⟨C, fun i ↦ (T i).le_of_opNorm_le ?_⟩
-  have hi := hC (Finsupp.single i 1) Submodule.mem_top
-  rwa [Finsupp.linearCombination_single, Finsupp.linearCombination_single, one_smul, one_smul] at hi
+  obtain ⟨L, hL⟩ := exists_forall_apply_eq_of_ker_linearCombination_le h
+  exact ⟨‖L‖, fun i ↦ (T i).le_of_opNorm_le (hL i ▸ L.le_opNorm (f i))⟩
 
 end TauCeti
