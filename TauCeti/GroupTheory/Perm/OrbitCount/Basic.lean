@@ -231,6 +231,15 @@ theorem _root_.Equiv.Perm.orbitCount_le_card [Finite α] (σ : Equiv.Perm α) :
     orbitCount σ ≤ Nat.card α :=
   Nat.card_le_card_of_surjective (Quotient.mk (SameCycle.setoid σ)) Quotient.mk_surjective
 
+/-- A permutation of a finite type has as many orbits as there are points only when it is the
+identity: then every orbit is a single point. -/
+theorem _root_.Equiv.Perm.orbitCount_eq_card_iff [Finite α] {σ : Equiv.Perm α} :
+    orbitCount σ = Nat.card α ↔ σ = 1 := by
+  refine ⟨fun h ↦ Equiv.ext fun x ↦ ?_, fun h ↦ h ▸ orbitCount_one⟩
+  have hinj := (Quotient.mk_surjective (s := SameCycle.setoid σ)).bijective_of_nat_card_le
+    h.symm.le
+  exact hinj.1 (Quotient.sound (SameCycle.refl σ x).apply_left)
+
 /-- A permutation of a finite nonempty type has a positive number of orbits. -/
 theorem _root_.Equiv.Perm.orbitCount_pos [Finite α] [Nonempty α] (σ : Equiv.Perm α) :
     0 < orbitCount σ := by
