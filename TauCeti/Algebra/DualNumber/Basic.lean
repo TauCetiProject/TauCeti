@@ -56,6 +56,16 @@ with values in Laurent series over `R[ε]`. -/
 instance DualNumber.instCommSemiring {R : Type*} [CommSemiring R] : CommSemiring (DualNumber R) :=
   TrivSqZeroExt.commSemiring
 
+namespace DualNumber
+
+/-- An element of `R[ε]` is annihilated by `ε` if and only if it is divisible by `ε`. -/
+theorem eps_mul_eq_zero_iff_eps_dvd {R : Type*} [Semiring R] {a : R[ε]} :
+    (ε : R[ε]) * a = 0 ↔ ε ∣ a := by
+  rw [← fst_eq_zero_iff_eps_dvd]
+  simp [TrivSqZeroExt.ext_iff]
+
+end DualNumber
+
 namespace TauCeti
 
 /-- The unit `1 + inr c` in the dual numbers, with inverse `1 - inr c`. -/
@@ -148,10 +158,8 @@ theorem dualNumber_mul_eps_exact {R : Type*} [Semiring R] :
       (LinearMap.toSpanSingleton (DualNumber R) (DualNumber R) DualNumber.eps)
       (LinearMap.toSpanSingleton (DualNumber R) (DualNumber R) DualNumber.eps) := by
   intro x
-  -- `x * ε = inr x.fst`, so both sides say that `ε` divides `x`.
-  have h : x * DualNumber.eps = 0 ↔ x.fst = 0 := by simp [TrivSqZeroExt.ext_iff]
-  simp only [LinearMap.toSpanSingleton_apply, smul_eq_mul, Set.mem_range, h,
-    DualNumber.fst_eq_zero_iff_eps_dvd, dvd_def]
+  simp only [LinearMap.toSpanSingleton_apply, smul_eq_mul, Set.mem_range,
+    ← (DualNumber.commute_eps_left x).eq, DualNumber.eps_mul_eq_zero_iff_eps_dvd, dvd_def]
   exact exists_congr fun y ↦ by rw [(DualNumber.commute_eps_left y).eq, eq_comm]
 
 end TauCeti
@@ -318,10 +326,5 @@ theorem linearMap_ext_fstHom_sndHom
     f = g :=
   LinearMap.ext fun a => TrivSqZeroExt.ext (LinearMap.congr_fun h₁ a) (LinearMap.congr_fun h₂ a)
 
-/-- An element of `R[ε]` is annihilated by `ε` if and only if it is divisible by `ε`. -/
-theorem eps_mul_eq_zero_iff_eps_dvd {R : Type*} [Semiring R] {a : R[ε]} :
-    (ε : R[ε]) * a = 0 ↔ ε ∣ a := by
-  rw [← fst_eq_zero_iff_eps_dvd]
-  simp [TrivSqZeroExt.ext_iff]
 
 end DualNumber

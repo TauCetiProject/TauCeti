@@ -200,7 +200,7 @@ theorem one_tmul_algebraMap_affineBlowup_eq_zero {κ : Type*} [CommRing κ] [Alg
     (1 : κ) ⊗ₜ[O] algebraMap A (I.affineBlowup (algebraMap O A ϖ) S) x = 0 := by
   obtain ⟨y, hy⟩ := exists_smul_eq_algebraMap_affineBlowup (ϖ := ϖ) (S := S) hx
   rw [← hy]
-  exact TensorProduct.one_tmul_smul_eq_zero_of_algebraMap_eq_zero κ h0 y
+  exact TensorProduct.tmul_smul_eq_zero_of_algebraMap_eq_zero κ h0 1 y
 
 end Base
 

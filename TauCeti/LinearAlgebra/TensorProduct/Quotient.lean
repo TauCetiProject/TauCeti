@@ -899,7 +899,7 @@ theorem baseChange_mkQ_bijective {r : R} (hr : algebraMap R A r = 0) :
     Function.Bijective ((r • ⊤ : Submodule R M).mkQ.baseChange A) :=
   Submodule.baseChange_mkQ_bijective fun x hx ↦ by
     obtain ⟨w, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
-    exact TensorProduct.one_tmul_smul_eq_zero_of_algebraMap_eq_zero A hr w
+    exact TensorProduct.tmul_smul_eq_zero_of_algebraMap_eq_zero A hr 1 w
 
 /-- **Finiteness of a base change killing a scalar.** If `r : R` maps to `0` in the `R`-algebra
 `A` and `M ⧸ rM` is finitely generated over `R`, then `A ⊗[R] M` is finitely generated over `A`:

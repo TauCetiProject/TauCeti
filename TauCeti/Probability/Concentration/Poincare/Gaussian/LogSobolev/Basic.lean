@@ -12,6 +12,7 @@ import TauCeti.Probability.Concentration.Poincare.Transport
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.Entropy.Convergence
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -424,23 +425,14 @@ theorem entropy_sq_le_two_mul_integral_deriv_sq_gaussianReal {f : ℝ → ℝ} (
       2 * ∫ x, deriv f x ^ 2 ∂(gaussianReal 0 1) := by
   obtain ⟨A, hA⟩ := hfb
   obtain ⟨B, hB⟩ := hdb
-  let g : ℕ → ℝ → ℝ := fun n x ↦ f x ^ 2 + ((n : ℝ) + 1)⁻¹
-  have hg_pos (n : ℕ) : 0 < ((n : ℝ) + 1)⁻¹ := by positivity
-  have hg_le (n : ℕ) (x : ℝ) : g n x ≤ A ^ 2 + 1 :=
-    add_le_add (sq_le_sq.2 ((hA x).trans (le_abs_self _)))
-      (inv_le_one_of_one_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) n]))
-  have hgpt (x : ℝ) : Tendsto (fun n ↦ g n x) atTop (𝓝 (f x ^ 2)) := by
-    simpa only [g, one_div, add_zero] using
-      (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_add (f x ^ 2)
-  have hent : Tendsto (fun n ↦ Measure.entropy γ (g n)) atTop
-      (𝓝 ((gaussianReal 0 1).entropy (fun x ↦ f x ^ 2))) :=
-    Measure.tendsto_entropy_of_dominated (fun _ ↦ A ^ 2 + 1)
-      (.of_forall fun _ ↦ ((hf.continuous.pow 2).add continuous_const).aestronglyMeasurable)
-      (.of_forall fun n ↦ .of_forall fun _ ↦ add_nonneg (sq_nonneg _) (hg_pos n).le)
-      (.of_forall fun n ↦ .of_forall (hg_le n))
-      (integrable_const _) (integrable_const _) (.of_forall hgpt)
-  exact le_of_tendsto hent (.of_forall fun n ↦
-    entropy_add_pos_le_two_mul_integral_deriv_sq_gaussianReal hf hA hB (hg_pos n))
+  have hent := Measure.tendsto_entropy_add_const γ (f := fun x ↦ f x ^ 2)
+    (hf.continuous.pow 2).aestronglyMeasurable (M := A ^ 2) (.of_forall fun x ↦ by
+      rw [abs_pow]
+      gcongr
+      exact hA x)
+  exact le_of_tendsto (hent.mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0)))
+    (eventually_mem_nhdsWithin.mono fun _ hε ↦
+      entropy_add_pos_le_two_mul_integral_deriv_sq_gaussianReal hf hA hB hε)
 
 /-- The standard Gaussian on `ℝ` satisfies the full smooth-test logarithmic Sobolev inequality
 with constant `1`. -/

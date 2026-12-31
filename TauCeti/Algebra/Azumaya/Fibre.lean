@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Azumaya.Basic
 public import Mathlib.Algebra.DualNumber
 public import Mathlib.Algebra.Quaternion
 public import TauCeti.RingTheory.LocalProperties.Fiber
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Azumaya algebras and their fibres
@@ -125,8 +126,8 @@ theorem finrank_residueField_ker_snd_tensorProduct_prod_fst :
     | tmul x y =>
       have hy : ((1, 0) : k × k) • y = y := by
         simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra]
-      rw [← hy, ← TensorProduct.smul_tmul, Algebra.smul_def, hP, zero_mul,
-        TensorProduct.zero_tmul]
+      rw [← hy]
+      exact TensorProduct.tmul_smul_eq_zero_of_algebraMap_eq_zero P.ResidueField hP x y
     | add t t' ht ht' => rw [ht, ht', add_zero]
   exact Module.finrank_zero_of_subsingleton
 

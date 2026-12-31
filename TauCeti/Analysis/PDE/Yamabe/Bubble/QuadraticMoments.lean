@@ -46,12 +46,9 @@ theorem setIntegral_ball_bilinear_self_mul_bubble_sq
     ∫ x in ball a R, B (x - a) (x - a) * bubble t a x ^ 2 ∂μ =
       ((∑ i, B (e i) (e i)) / (finrank ℝ E : ℝ)) *
         ∫ x in ball a R, ‖x - a‖ ^ 2 * bubble t a x ^ 2 ∂μ := by
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (by omega : 0 < finrank ℝ E)
   simp_rw [bubble_sq hn ht.le]
-  apply setIntegral_ball_bilinear_self_mul_radial μ e B a
-    (w := fun r ↦ (2 * t / (t ^ 2 + r ^ 2)) ^ (finrank ℝ E - 2))
-  exact ((continuous_const.div (continuous_const.add (continuous_id.pow 2))
-    (fun r ↦ ne_of_gt (by positivity : 0 < t ^ 2 + r ^ 2))).pow _).continuousOn
+  exact μ.setIntegral_ball_bilinear_self_mul_radial e B a
+    (fun r ↦ (2 * t / (t ^ 2 + r ^ 2)) ^ (finrank ℝ E - 2)) R
 
 /-- The exact logarithmic quadratic moment of a bubble square in dimension six. -/
 theorem setIntegral_ball_bilinear_self_mul_bubble_sq_of_finrank_eq_six

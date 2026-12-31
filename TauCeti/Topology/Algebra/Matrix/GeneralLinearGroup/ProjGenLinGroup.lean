@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
+import TauCeti.Topology.Algebra.Group.Strict
+import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
 /-!
 # The quotient topology on the projective general linear group
@@ -54,6 +56,8 @@ of the full isometry group `PGL(2, ℝ)`.
   `PSL(n, ℝ) → PGL(n, ℝ)` is an open embedding.
 * `Matrix.ProjectiveSpecialLinearGroup.discreteTopology_map_toPGL`: the image of a discrete
   subgroup under `toPGL` is discrete over `ℝ`.
+* `Matrix.SpecialLinearGroup.isProperMap_toPGL`: over `ℝ`, the map `SL n ℝ → PGL(n, ℝ)` is proper,
+  with open range (`Matrix.SpecialLinearGroup.isOpen_range_toPGL`).
 
 ## References
 
@@ -178,3 +182,26 @@ instance discreteTopology_map_toPGL (Γ : Subgroup (ProjectiveSpecialLinearGroup
 end Real
 
 end Matrix.ProjectiveSpecialLinearGroup
+
+namespace Matrix.SpecialLinearGroup
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Over `ℝ`, the image of `SL n ℝ` in `PGL(n, ℝ)` is open. -/
+theorem isOpen_range_toPGL : IsOpen (Set.range (toPGL : SpecialLinearGroup n ℝ → PGL(n, ℝ))) := by
+  rw [range_toPGL]
+  exact ProjGenLinGroup.isOpenQuotientMap_mk.isOpenMap _ GLPos.isOpen
+
+/-- **The homomorphism `SL n ℝ → PGL(n, ℝ)` is proper.** -/
+theorem isProperMap_toPGL : IsProperMap (toPGL : SpecialLinearGroup n ℝ → PGL(n, ℝ)) := by
+  -- It is the composite of two open continuous maps, hence strict, and its kernel is the finite
+  -- centre of `SL n ℝ`.
+  have hcomp : ⇑(toPGL : SpecialLinearGroup n ℝ →* PGL(n, ℝ)) =
+      ProjectiveSpecialLinearGroup.toPGL ∘ QuotientGroup.mk :=
+    funext fun g ↦ (ProjectiveSpecialLinearGroup.toPGL_mk g).symm
+  rw [MonoidHom.isProperMap_iff_isStrictMap_and_isCompact_ker, toPGL_ker, hcomp]
+  exact ⟨(ProjectiveSpecialLinearGroup.isOpenMap_toPGL.comp QuotientGroup.isOpenMap_coe).isStrictMap
+    (ProjectiveSpecialLinearGroup.continuous_toPGL.comp QuotientGroup.continuous_mk),
+    isCompact_center⟩
+
+end Matrix.SpecialLinearGroup

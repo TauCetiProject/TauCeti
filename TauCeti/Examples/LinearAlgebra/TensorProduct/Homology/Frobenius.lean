@@ -40,7 +40,7 @@ public theorem homologyBaseChange_eq_zero (hS : algebraMap A S t = 0)
   ext ⟨_, a, ha, rfl⟩
   obtain ⟨b, rfl⟩ := ht a (by simpa using ha)
   simpa [Algebra.smul_def] using
-    TensorProduct.one_tmul_smul_eq_zero_of_algebraMap_eq_zero S hS
+    TensorProduct.tmul_smul_eq_zero_of_algebraMap_eq_zero S hS 1
       ((range (0 : A →ₗ[A] A)).mkQ b)
 
 /-- If moreover `S ≠ 0`, the base change map is not surjective: the homology of `0 → S --0--> S` is
@@ -50,7 +50,7 @@ public theorem not_surjective_homologyBaseChange [Nontrivial S] (hS : algebraMap
     ¬ Function.Surjective (homologyBaseChange S (0 : A →ₗ[A] A) (lsmul A A t)) := by
   intro hsurj
   have hmem : (1 : S) ⊗ₜ[A] (1 : A) ∈ ker ((lsmul A A t).baseChange S) := by
-    simpa using TensorProduct.one_tmul_smul_eq_zero_of_algebraMap_eq_zero S hS (1 : A)
+    simpa using TensorProduct.tmul_smul_eq_zero_of_algebraMap_eq_zero S hS 1 (1 : A)
   obtain ⟨x, hx⟩ := hsurj ⟨_, _, hmem, rfl⟩
   have hx := congrArg Subtype.val
     (hx.symm.trans (LinearMap.congr_fun (homologyBaseChange_eq_zero S hS ht) x))
