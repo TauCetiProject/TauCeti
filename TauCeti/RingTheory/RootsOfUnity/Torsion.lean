@@ -72,8 +72,8 @@ theorem MonoidHom.isOfFinOrder_iff_finite_range {G R : Type*} [MulOneClass G] [C
     exact (Set.finite_coe_iff.1 this).subset
       (Set.range_subset_iff.2 fun x ↦ (mem_rootsOfUnity _ _).2 (h x))
   · have : Finite (mrange f) := (MonoidHom.coe_mrange f ▸ h : (mrange f : Set Rˣ).Finite).to_subtype
-    -- `Monoid.exponent_ne_zero_of_finite` needs this structure, which has no instance on submonoids.
-    -- It extends the existing monoid structure, so the exponent is the same.
+    -- `Monoid.exponent_ne_zero_of_finite` needs this structure, and submonoids have no instance of
+    -- it. It extends the existing monoid structure, so the exponent is the same.
     let _ : LeftCancelMonoid (mrange f) :=
       { (inferInstance : Monoid _), (inferInstance : IsLeftCancelMul _) with }
     exact orderOf_ne_zero_iff.1 (f.exponent_mrange_eq_orderOf ▸ Monoid.exponent_ne_zero_of_finite)
