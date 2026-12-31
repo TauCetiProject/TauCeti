@@ -43,12 +43,6 @@ universe u
 variable {K : Type u} [Field K] {A B C : AbelianVariety K}
 variable {L M : Type u} [Field L] [Algebra K L] [Field M] [Algebra K M]
 
-/-- A homomorphism `A_L ⟶ B_L`, as a morphism between the pullbacks of `A` and `B` to `Spec L`. -/
-private noncomputable def pullbackHom (f : A.baseChange L ⟶ B.baseChange L) :
-    (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).obj A.toOver ⟶
-      (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).obj B.toOver :=
-  eqToHom (baseChange_toOver A L).symm ≫ Hom.toOverHom f ≫ eqToHom (baseChange_toOver B L)
-
 variable (A B L) in
 /-- **Homomorphisms `A_L ⟶ B_L` of abelian varieties are homomorphisms between the base changes of
 the abelian schemes `A` and `B`** along `Spec L ⟶ Spec K`. This compares the base change of abelian
@@ -78,14 +72,6 @@ theorem toOverHom_homBaseChangeEquiv (f : A.baseChange L ⟶ B.baseChange L) :
   exact (AbelianScheme.toOverHom_comp _ _).trans <| congrArg₂ (· ≫ ·)
     (AbelianScheme.toOverHom_ofAbelianVarietyFunctor_map f)
     (eqToHom_map AbelianScheme.toOverFunctor (AbelianScheme.ofAbelianVariety_baseChange B L))
-
-/-- The morphism underlying `AbelianVariety.homBaseChangeEquiv`, between the pullbacks of `A` and
-`B` to `Spec L`. -/
-private theorem toOverHom_homBaseChangeEquiv_eq_pullbackHom (f : A.baseChange L ⟶ B.baseChange L) :
-    AbelianScheme.toOverHom (homBaseChangeEquiv A B L f) = pullbackHom f :=
-  -- The two sides differ only in how the pullbacks are written: `((ofAbelianVariety A).baseChange
-  -- q).toOver` is by definition `(Over.pullback q).obj A.toOver`.
-  toOverHom_homBaseChangeEquiv f
 
 /-- `AbelianVariety.homBaseChangeEquiv` preserves identities. -/
 @[simp]
@@ -130,14 +116,16 @@ to `L`. -/
 theorem homBaseChangeEquiv_baseChange (g : A ⟶ B) :
     homBaseChangeEquiv A B _ (Hom.baseChange g L) =
       (AbelianScheme.baseChangeFunctor _).map (AbelianScheme.ofAbelianVarietyFunctor.map g) := by
-  have h : pullbackHom (Hom.baseChange g L) =
-      (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).map (Hom.toOverHom g) := by
-    simp [pullbackHom]
+  have h : eqToHom (baseChange_toOver A L).symm ≫ Hom.toOverHom (Hom.baseChange g L) ≫
+      eqToHom (baseChange_toOver B L) =
+        (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).map (Hom.toOverHom g) := by
+    simp
   apply AbelianScheme.toOverHom_injective
-  rw [toOverHom_homBaseChangeEquiv_eq_pullbackHom, h]
-  -- As above, the pullbacks are written differently on the two sides, so `rw` fails here.
-  exact ((AbelianScheme.toOverHom_baseChangeFunctor_map _ _).trans <| congrArg (Over.pullback _).map
-    (AbelianScheme.toOverHom_ofAbelianVarietyFunctor_map g)).symm
+  rw [toOverHom_homBaseChangeEquiv]
+  -- `((ofAbelianVariety A).baseChange q).toOver` is by definition `(Over.pullback q).obj A.toOver`,
+  -- the form used in `h`; `rw` does not identify the two.
+  exact h.trans ((AbelianScheme.toOverHom_baseChangeFunctor_map _ _).trans <|
+    congrArg (Over.pullback _).map (AbelianScheme.toOverHom_ofAbelianVarietyFunctor_map g)).symm
 
 /-- The identification of the total spaces of `A_L`, constructed as an abelian scheme and as an
 abelian variety. -/
@@ -166,10 +154,12 @@ private theorem homBaseChangeEquiv_left_baseChangeπ (f : A.baseChange L ⟶ B.b
       totalIso A L ≫ Hom.toSchemeHom f ≫ B.baseChangeπ L := by
   have h : (AbelianScheme.toOverHom (homBaseChangeEquiv A B _ f)).left ≫ totalIso B L =
       totalIso A L ≫ Hom.toSchemeHom f := by
-    have h' : pullbackHom f ≫ eqToHom (baseChange_toOver B L).symm =
-        eqToHom (baseChange_toOver A L).symm ≫ Hom.toOverHom f := by simp [pullbackHom]
-    rw [toOverHom_homBaseChangeEquiv_eq_pullbackHom]
-    -- By definition, `totalIso` is the morphism of schemes underlying the `eqToHom` in `h'`.
+    have h' : (eqToHom (baseChange_toOver A L).symm ≫ Hom.toOverHom f ≫
+        eqToHom (baseChange_toOver B L)) ≫ eqToHom (baseChange_toOver B L).symm =
+          eqToHom (baseChange_toOver A L).symm ≫ Hom.toOverHom f := by simp
+    rw [toOverHom_homBaseChangeEquiv]
+    -- By definition, `totalIso` is the morphism of schemes underlying the `eqToHom` in `h'`; the
+    -- pullbacks are written in two forms, as in `homBaseChangeEquiv_baseChange`.
     exact congr(($h').left)
   -- Substitute `h` and `totalIso_baseChangeπ`, as terms because of the two forms of the pullback.
   exact congr(_ ≫ $(totalIso_baseChangeπ B L)).symm.trans <| (Category.assoc _ _ _).symm.trans <|
