@@ -124,6 +124,8 @@ series of a profinite group.
 * `Subgroup.instCompactSpace_of_isClosed`: a closed subgroup of a compact group is compact.
 * `Subgroup.topContinuousMulEquiv`: the top subgroup is isomorphic to the group as a topological
   group.
+* `IsOpenQuotientMap.comp_subgroupSubtype_top`: an open quotient map on a group is an open quotient
+  map on its top subgroup.
 * `Subgroup.piContinuousMulEquiv`: a product `Subgroup.pi Set.univ H` of subgroups, with the
   subspace topology of the product group, is the product of the subgroups `H i` with their
   subspace topologies; `Subgroup.prodContinuousMulEquiv`: likewise, the product `H₁.prod H₂` of
@@ -308,6 +310,15 @@ element to itself. -/]
 theorem coe_topContinuousMulEquiv_symm_apply (g : G) :
     (topContinuousMulEquiv.symm g : G) = g :=
   (rfl)
+
+/-- An open quotient map on `G` is still an open quotient map on `G` as a subgroup of itself. -/
+@[to_additive /-- An open quotient map on `G` is still an open quotient map on `G` as an additive
+subgroup of itself. -/]
+theorem _root_.IsOpenQuotientMap.comp_subgroupSubtype_top {Q : Type*} [Group Q] [TopologicalSpace Q]
+    {f : G →ₜ* Q} (hf : IsOpenQuotientMap f) :
+    IsOpenQuotientMap
+      (f.comp (⟨(⊤ : Subgroup G).subtype, continuous_subtypeVal⟩ : (⊤ : Subgroup G) →ₜ* G)) :=
+  hf.comp (topContinuousMulEquiv (G := G)).toHomeomorph.isOpenQuotientMap
 
 /-- A homomorphism of subgroups is continuous if its values are those of a continuous
 homomorphism of the ambient groups. -/

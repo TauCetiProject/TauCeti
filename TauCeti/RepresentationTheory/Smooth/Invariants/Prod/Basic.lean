@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Smooth.Res.Exact
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Level
 public import TauCeti.Topology.Algebra.Group.Subgroup
 

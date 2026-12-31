@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp.Basic
 public import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 public import TauCeti.RepresentationTheory.Smooth.Grothendieck
+public import TauCeti.RepresentationTheory.Smooth.Induction.Exact
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Level
-import TauCeti.RepresentationTheory.Smooth.Induction.Exact
 
 /-!
 # Invariants in two steps
@@ -33,11 +32,6 @@ the Hochschild–Serre spectral sequence.
 * `TauCeti.SmoothRep.smoothLevelInvariantsFunctorCompIso`: invariants in two steps.
 * `TauCeti.SmoothRep.smoothLevelInvariantsRightDerivedFunctorCompIso`: derived invariants in two
   steps.
-
-## Main results
-
-* `TauCeti.SmoothRep.isKInjective_smoothLevelInvariantsFunctor`: for open `U`, taking invariants
-  under `ker φ` preserves K-injective complexes.
 
 ## References
 
@@ -192,17 +186,6 @@ variable {A : Type u} [CommRing A] {G Q R : Type v} [Group G] [TopologicalSpace 
   [Group R] [TopologicalSpace R]
   {U U' : Subgroup G} {φ : U →ₜ* Q} (hφ : IsOpenQuotientMap φ)
 
-/-- For `U` open in `G`, the functor `V ↦ V^{ker φ}` sends K-injective complexes of smooth
-representations of `G` to K-injective complexes of smooth representations of `Q`. -/
-theorem isKInjective_smoothLevelInvariantsFunctor (hUo : IsOpen (U : Set G))
-    (I : CochainComplex (SmoothRep.{max u v} A G) ℤ) [I.IsKInjective] :
-    CochainComplex.IsKInjective
-      (((smoothLevelInvariantsFunctor A φ hφ).mapHomologicalComplex (.up ℤ)).obj I) :=
-  -- The functor is right adjoint to inflation followed by compact induction, which is exact.
-  have := OpenSubgroup.preservesFiniteLimits_cIndFunctor_openSubgroup.{u, v, u} (A := A) ⟨U, hUo⟩
-  CochainComplex.isKInjective_map_of_adjunction
-    (smoothLevelInvariantsAdjunction.{u, u, v, v} hφ hUo) I
-
 variable [SeparatelyContinuousMul R] [HasDerivedCategory.{w₁} (SmoothRep.{max u v} A G)]
   [HasDerivedCategory.{w₂} (SmoothRep.{max u v} A Q)]
   [HasDerivedCategory.{w₃} (SmoothRep.{max u v} A R)]
@@ -220,21 +203,24 @@ noncomputable def smoothLevelInvariantsRightDerivedFunctorCompIso :
     (smoothLevelInvariantsFunctor.{max u v} A χ hχ).rightDerivedFunctor ≅
       (smoothLevelInvariantsFunctor A φ hφ).rightDerivedFunctor ⋙
         (smoothLevelInvariantsFunctor A ψ hψ).rightDerivedFunctor :=
+  -- The left adjoint of `V ↦ V^{ker φ}` is inflation followed by compact induction, which is exact.
+  have := OpenSubgroup.preservesFiniteLimits_cIndFunctor_openSubgroup.{u, v, u} (A := A) ⟨U, hUo⟩
   NatIso.rightDerivedFunctor (smoothLevelInvariantsFunctorCompIso hφ hψ hχ hU hS h).symm ≪≫
-    (smoothLevelInvariantsFunctor A φ hφ).rightDerivedFunctorCompIso
-      (smoothLevelInvariantsFunctor A ψ hψ)
-        fun I _ ↦ isKInjective_smoothLevelInvariantsFunctor hφ hUo I
+    (smoothLevelInvariantsFunctor A φ hφ).rightDerivedFunctorCompIsoOfAdjunction
+      (smoothLevelInvariantsFunctor A ψ hψ) (smoothLevelInvariantsAdjunction.{u, u, v, v} hφ hUo)
 
 /-- The isomorphism of the derived invariants in two steps is induced by the isomorphism
 `smoothLevelInvariantsFunctorCompIso` of functors, followed by the general isomorphism for the right
-derived functor of a composite. So `CategoryTheory.NatIso.comp_rightDerivedFunctor_hom_app` and
+derived functor of a composite. So `CategoryTheory.NatIso.comp_rightDerivedFunctor_hom_app`,
+`CategoryTheory.Functor.rightDerivedFunctorCompIsoOfAdjunction_eq` and
 `CategoryTheory.Functor.comp_rightDerivedFunctorCompIso_hom_app` compute it on complexes. -/
 theorem smoothLevelInvariantsRightDerivedFunctorCompIso_eq :
+    haveI := OpenSubgroup.preservesFiniteLimits_cIndFunctor_openSubgroup.{u, v, u} (A := A) ⟨U, hUo⟩
     smoothLevelInvariantsRightDerivedFunctorCompIso hφ hψ hχ hU hS h hUo =
       NatIso.rightDerivedFunctor (smoothLevelInvariantsFunctorCompIso hφ hψ hχ hU hS h).symm ≪≫
-        (smoothLevelInvariantsFunctor A φ hφ).rightDerivedFunctorCompIso
+        (smoothLevelInvariantsFunctor A φ hφ).rightDerivedFunctorCompIsoOfAdjunction
           (smoothLevelInvariantsFunctor A ψ hψ)
-            fun I _ ↦ isKInjective_smoothLevelInvariantsFunctor hφ hUo I :=
+          (smoothLevelInvariantsAdjunction.{u, u, v, v} hφ hUo) :=
   (rfl)
 
 end Derived

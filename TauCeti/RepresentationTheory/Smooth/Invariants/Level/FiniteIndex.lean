@@ -115,8 +115,7 @@ private theorem homologyIn_rightDerivedFunctor_smoothLevelInvariantsFunctor_obj_
   -- `ρ` on `H` and on `Γ`.
   let e' := (smoothLevelInvariantsRightDerivedFunctorCompIso hq hρH hφ' hU
     (fun x hx ↦ (hHU x).1 hx) (fun x ↦ ⟨(hHU _).2 x.property, (h x).trans (hρq _).symm⟩) hUo).app L
-  let e := (smoothLevelInvariantsRightDerivedFunctorCompIso hq
-    (isOpenQuotientMap_comp_subtype_top hρ) hφ le_rfl
+  let e := (smoothLevelInvariantsRightDerivedFunctorCompIso hq hρ.comp_subgroupSubtype_top hφ le_rfl
     (fun x _ ↦ x.property) (fun x ↦ ⟨Subgroup.mem_top _, (hρq _).symm⟩) hUo).app L
   let eX (n : ℤ) := (E.rightDerivedFunctorCompHomologyFunctorIso n).app X
   have : X.IsGE a := (X.isGE_iff a).2 fun n hn ↦
