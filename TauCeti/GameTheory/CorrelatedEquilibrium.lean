@@ -170,10 +170,8 @@ theorem hasRange_deviationPayoff {u : N → (∀ i, A i) → ℝ} {σ : ℕ → 
     HasRange (deviationPayoff u σ i) Δ := by
   refine hasRange_iff.2 fun t b c ↦ ?_
   -- Compare the deviation to `b` with the mixed profile in which player `i` plays `c`.
-  have hτ : ∀ j, update (σ t) i (Pi.single c 1) j ∈ simplex (A j) := fun j ↦ by
-    rcases eq_or_ne j i with rfl | hj
-    · simpa only [update_self] using single_mem_simplex c
-    · simpa only [update_of_ne hj] using hσ t j hj
+  have hτ : ∀ j, update (σ t) i (Pi.single c 1) j ∈ simplex (A j) :=
+    (forall_update_iff (σ t) fun j x ↦ x ∈ simplex (A j)).2 ⟨single_mem_simplex c, hσ t⟩
   have h := sum_prod_mul_update_eq u (update (σ t) i (Pi.single c 1)) i fun _ ↦ b
   simp only [update_idem, update_self, ← sum_mul, sum_pi_single', mem_univ, ite_true,
     one_mul] at h

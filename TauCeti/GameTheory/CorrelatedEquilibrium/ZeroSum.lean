@@ -8,16 +8,17 @@ module
 public import TauCeti.GameTheory.CorrelatedEquilibrium.SelfPlay
 public import TauCeti.GameTheory.MatrixGame.SelfPlay
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # Coarse correlated equilibria of zero-sum games
 
 In a zero-sum game of two players, player `0` receives `M (a 0) (a 1)` and player `1` pays it. A
 coarse correlated equilibrium may correlate the two players, but its marginals already have a small
-duality gap: neither player gains from a constant deviation, and such a deviation is tested against
-the marginal of the other player only. The tolerances of the two players add up. Hence the marginals
-are an approximate Nash equilibrium, and those of a coarse correlated equilibrium with tolerances
-`0` are optimal strategies.
+duality gap: no player `i` gains more than its tolerance `ε i` from a constant deviation, and such a
+deviation is tested against the marginal of the other player only. The tolerances of the two players
+add up. Hence the marginals are an approximate Nash equilibrium, and those of a coarse correlated
+equilibrium with tolerances `0` are optimal strategies.
 
 Applied to the empirical distribution of play, whose marginals are the averaged strategies, this
 recovers the bound `(R₁ + R₂) / T` on the duality gap of no-regret play from the convergence of
@@ -59,10 +60,8 @@ theorem IsCoarseCorrelatedEq.payoff_sub_payoff_le {μ : (∀ i, A i) → ℝ} {�
   have hdev := (isCoarseCorrelatedEq_iff.1 h).2
   -- The average of a function of the action of one player is its average under the marginal.
   have hmarg (i : Fin 2) (f : A i → ℝ) :
-      (fun x ↦ ∑ a with a i = x, μ a) ⬝ᵥ f = ∑ a, μ a * f (a i) := by
-    rw [dotProduct, ← sum_fiberwise univ (fun a : ∀ i, A i ↦ a i)]
-    exact sum_congr rfl fun x _ ↦ by
-      rw [sum_mul]; exact sum_congr rfl fun a ha ↦ by rw [(mem_filter.1 ha).2]
+      (fun x ↦ ∑ a with a i = x, μ a) ⬝ᵥ f = ∑ a, μ a * f (a i) :=
+    sum_sum_filter_mul_eq_sum_mul_comp (fun _ _ ↦ mem_univ _) μ f
   have h₀ : M.payoff x' (fun y ↦ ∑ a with a 1 = y, μ a) ≤ ∑ a, μ a * M (a 0) (a 1) + ε 0 := by
     rw [payoff_def]
     refine dotProduct_le_of_mem_simplex hx' fun x ↦ ?_
@@ -98,16 +97,18 @@ theorem selfPlay_eq_jointPlay (alg : ∀ i, OnlineAlgorithm (A i)) (M : Matrix (
     (alg 0).selfPlay (alg 1) M t =
       (jointPlay (fun i a ↦ ![M, -M] i (a 0) (a 1)) alg t 0,
         jointPlay (fun i a ↦ ![M, -M] i (a 0) (a 1)) alg t 1) := by
-  induction t using Nat.strong_induction_on with
-  | _ t ih =>
-    rw [jointPlay_apply _ alg t 0, jointPlay_apply _ alg t 1]
-    refine Prod.ext ((OnlineAlgorithm.selfPlay_fst _ _ M t).trans ?_)
-      ((OnlineAlgorithm.selfPlay_snd _ _ M t).trans ?_)
-    · refine OnlineAlgorithm.play_congr _ fun s hs ↦ ?_
-      rw [deviationPayoff_fin_two_zero ![M, -M], ih s hs, cons_val_zero]
-    · refine OnlineAlgorithm.play_congr _ fun s hs ↦ ?_
-      rw [deviationPayoff_fin_two_one ![M, -M], ih s hs, cons_val_one, cons_val_fin_one,
-        vecMul_neg]
+  -- The self-play, as a sequence of profiles, satisfies the recursion of the joint play.
+  let σ (t : ℕ) : ∀ i, A i → ℝ :=
+    (piFinTwoEquiv fun i ↦ A i → ℝ).symm ((alg 0).selfPlay (alg 1) M t)
+  have hσ : σ = jointPlay (fun i a ↦ ![M, -M] i (a 0) (a 1)) alg := by
+    refine eq_jointPlay fun t ↦ Fin.forall_fin_two.2 ⟨?_, ?_⟩
+    · rw [funext (deviationPayoff_fin_two_zero ![M, -M] σ), cons_val_zero]
+      exact OnlineAlgorithm.selfPlay_fst _ _ M t
+    · rw [funext (deviationPayoff_fin_two_one ![M, -M] σ), cons_val_one, cons_val_fin_one]
+      simp only [vecMul_neg]
+      exact OnlineAlgorithm.selfPlay_snd _ _ M t
+  rw [← hσ]
+  exact ((piFinTwoEquiv fun i ↦ A i → ℝ).apply_symm_apply _).symm
 
 /-- The convergence of no-regret play to coarse correlated equilibria gives a second proof of
 `Matrix.payoff_sub_payoff_le_of_regret_le` for mixed strategies: if the regrets of the two players
@@ -121,11 +122,11 @@ example {σ : ℕ → ∀ i, A i → ℝ} {T : ℕ} (hT : 1 ≤ T) (hσ : ∀ t 
         M.payoff ((T : ℝ)⁻¹ • ∑ t ∈ range T, σ t 0) y' ≤ (R 0 + R 1) / T := by
   have h := (isCoarseCorrelatedEq_of_regret (fun i a ↦ ![M, -M] i (a 0) (a 1)) σ hσ hT R <| by
     refine Fin.forall_fin_two.2 ⟨fun x ↦ ?_, fun y ↦ ?_⟩
-    · convert h₀ x using 2
-      exact funext fun t ↦ deviationPayoff_fin_two_zero ![M, -M] σ t
-    · convert h₁ y using 2
-      exact funext fun t ↦ (deviationPayoff_fin_two_one ![M, -M] σ t).trans
-        (vecMul_neg _ _)).payoff_sub_payoff_le hx' hy'
+    · rw [funext (deviationPayoff_fin_two_zero ![M, -M] σ)]
+      simpa only [cons_val_zero] using h₀ x
+    · rw [funext (deviationPayoff_fin_two_one ![M, -M] σ)]
+      simpa only [cons_val_one, cons_val_fin_one, vecMul_neg] using
+        h₁ y).payoff_sub_payoff_le hx' hy'
   have hsum (t : ℕ) (ht : t < T) (j : Fin 2) := (mem_simplex_iff.1 (hσ t ht j)).2
   have h₀' : (fun x ↦ ∑ a with a 0 = x, empiricalDistribution σ T a) =
       (T : ℝ)⁻¹ • ∑ t ∈ range T, σ t 0 :=

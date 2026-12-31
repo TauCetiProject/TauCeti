@@ -19,6 +19,8 @@ payoffs of range `Δ` over `n` actions and `T` rounds.
 The state after `t` rounds depends only on the payoffs before `t`
 (`TauCeti.regretMatchingPlusState_congr`), so regret matching+ is an online algorithm,
 `TauCeti.regretMatchingPlus`, and `TauCeti.regret_regretMatchingPlus_play_le` gives its bound.
+Regret matching has the same bound, and `TauCeti.mem_simplex_and_regret_le_of_regretMatching`
+states the guarantees of both algorithms together.
 
 ## References
 
@@ -137,5 +139,15 @@ theorem regret_regretMatchingPlus_play_le {Δ : ℝ} (u : ℕ → ι → ℝ) (h
     (a : ι) : regret (regretMatchingPlus.play u) u T a ≤ Δ * √(Fintype.card ι * T) := by
   simpa only [← regretMatchingPlus_play] using
     regret_regretMatchingStrategy_regretMatchingPlusState_le u hu T a
+
+/-- Regret matching and regret matching+ play mixed strategies, and have regret at most
+`Δ √(n T)` after `T` rounds against every payoff sequence of range `Δ` over `n` actions. -/
+theorem mem_simplex_and_regret_le_of_regretMatching [Nonempty ι] {A : OnlineAlgorithm ι}
+    (hA : A = regretMatching ∨ A = regretMatchingPlus) (Δ : ℝ) (T : ℕ) :
+    (∀ t h, A t h ∈ simplex ι) ∧
+      ∀ u, HasRange u Δ → ∀ a, regret (A.play u) u T a ≤ Δ * √(Fintype.card ι * T) := by
+  rcases hA with rfl | rfl
+  · exact ⟨regretMatching_mem_simplex, fun u hu ↦ regret_regretMatching_play_le u hu T⟩
+  · exact ⟨regretMatchingPlus_mem_simplex, fun u hu ↦ regret_regretMatchingPlus_play_le u hu T⟩
 
 end TauCeti

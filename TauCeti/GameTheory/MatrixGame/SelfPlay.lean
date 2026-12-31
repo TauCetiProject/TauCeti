@@ -208,16 +208,6 @@ theorem payoff_sub_payoff_selfPlay_le {A : OnlineAlgorithm ι} {B : OnlineAlgori
 
 end OnlineAlgorithm
 
-/-- Regret matching and regret matching+ play mixed strategies, and have regret at most
-`Δ √(n T)` after `T` rounds against every payoff sequence of range `Δ` over `n` actions. -/
-private theorem mem_simplex_and_regret_le_of_regretMatching [Nonempty ι] {A : OnlineAlgorithm ι}
-    (hA : A = regretMatching ∨ A = regretMatchingPlus) (Δ : ℝ) (T : ℕ) :
-    (∀ t h, A t h ∈ simplex ι) ∧
-      ∀ u, HasRange u Δ → ∀ a, regret (A.play u) u T a ≤ Δ * √(Fintype.card ι * T) := by
-  rcases hA with rfl | rfl
-  · exact ⟨regretMatching_mem_simplex, fun u hu ↦ regret_regretMatching_play_le u hu T⟩
-  · exact ⟨regretMatchingPlus_mem_simplex, fun u hu ↦ regret_regretMatchingPlus_play_le u hu T⟩
-
 /-- **Regret-matching self-play.** Let the entries of `M` lie in the interval `[c, c + Δ]`, and let
 each player run regret matching or regret matching+ against the other. After `T` rounds the
 averages `xbar` and `ybar` of their plays satisfy

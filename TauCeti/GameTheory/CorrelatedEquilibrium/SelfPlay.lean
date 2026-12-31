@@ -29,8 +29,9 @@ procedures approximate coarse correlated equilibria of every finite game to any 
 
 ## Main definitions
 
-* `TauCeti.jointPlay u alg`: the mixed profiles that the online algorithms `alg i` play against
-  each other in the game `u`.
+* `TauCeti.jointPlay u alg`: the profiles that the online algorithms `alg i` play against each other
+  in the game `u`. They are mixed profiles when every algorithm plays mixed strategies
+  (`TauCeti.jointPlay_mem_simplex`).
 
 ## Main statements
 
@@ -64,10 +65,11 @@ variable {N : Type*} {A : N → Type*} [Fintype N] [DecidableEq N] [∀ i, Finty
 
 /-! ### The joint play of online algorithms -/
 
-/-- The mixed profiles that the online algorithms `alg i` play against each other in the game with
+/-- The profiles that the online algorithms `alg i` play against each other in the game with
 utilities `u`. At time `t`, player `i` plays the output of `alg i` on the payoffs of the rounds
 `s < t`, the payoff of an action `b` in round `s` being the expected utility of the deviation of
-player `i` to `b` from the profile played at time `s`. -/
+player `i` to `b` from the profile played at time `s`. An online algorithm may return any vector;
+the profiles are mixed when every algorithm returns mixed strategies (`jointPlay_mem_simplex`). -/
 noncomputable def jointPlay (u : N → (∀ i, A i) → ℝ) (alg : ∀ i, OnlineAlgorithm (A i)) (t : ℕ) :
     ∀ i, A i → ℝ := fun i ↦
   alg i t fun s b ↦ expectedUtility u (update (jointPlay u alg s) i (Pi.single b 1)) i
@@ -94,12 +96,12 @@ theorem eq_jointPlay {u : N → (∀ i, A i) → ℝ} {alg : ∀ i, OnlineAlgori
     funext b
     rw [deviationPayoff_apply, deviationPayoff_apply, ih s hs]
 
-/-- If the online algorithm of player `i` plays mixed strategies, so does player `i` in the joint
-play. -/
+/-- If the online algorithm of player `i` returns only mixed strategies at time `t`, player `i`
+plays a mixed strategy at time `t` of the joint play. -/
 theorem jointPlay_mem_simplex (u : N → (∀ i, A i) → ℝ) {alg : ∀ i, OnlineAlgorithm (A i)} {i : N}
-    (halg : ∀ t h, alg i t h ∈ simplex (A i)) (t : ℕ) : jointPlay u alg t i ∈ simplex (A i) := by
+    {t : ℕ} (halg : ∀ h, alg i t h ∈ simplex (A i)) : jointPlay u alg t i ∈ simplex (A i) := by
   rw [jointPlay_apply, OnlineAlgorithm.play_def]
-  exact halg _ _
+  exact halg _
 
 /-! ### Equilibria from regret bounds -/
 
@@ -107,33 +109,48 @@ section Equilibrium
 
 variable {u : N → (∀ i, A i) → ℝ} {alg : ∀ i, OnlineAlgorithm (A i)} {Δ : N → ℝ} {T : ℕ}
 
+/-- If the other players play mixed strategies in the rounds `t < T`, the payoff sequence of player
+`i` agrees in these rounds with a sequence of range `Δ i`, obtained by repeating round `T - 1`. -/
+private theorem exists_hasRange_eq_deviationPayoff {σ : ℕ → ∀ i, A i → ℝ} {i : N}
+    (hu : ∀ a b, u i (update a i b) - u i a ≤ Δ i) (hT : 1 ≤ T)
+    (hσ : ∀ t < T, ∀ j ≠ i, σ t j ∈ simplex (A j)) :
+    ∃ v, HasRange v (Δ i) ∧ ∀ t < T, deviationPayoff u σ i t = v t := by
+  refine ⟨_, hasRange_deviationPayoff (σ := fun t ↦ σ (min t (T - 1))) hu fun t ↦
+    hσ _ (by omega), fun t ht ↦ ?_⟩
+  funext b
+  rw [deviationPayoff_apply, deviationPayoff_apply, min_eq_left (by omega)]
+
 /-- **No-regret self-play gives a coarse correlated equilibrium.** Suppose that no change of its
 own action raises the utility of player `i` by more than `Δ i`, and that the online algorithm
-`alg i` plays mixed strategies and has regret at most `R i` after `T ≥ 1` rounds against every
-payoff sequence of range `Δ i`. Then the empirical distribution of the joint play is a coarse
-correlated equilibrium with tolerances `R i / T`. -/
+`alg i` plays mixed strategies in the rounds `t < T` and has regret at most `R i` after `T ≥ 1`
+rounds against every payoff sequence of range `Δ i`. Then the empirical distribution of the joint
+play is a coarse correlated equilibrium with tolerances `R i / T`. -/
 theorem isCoarseCorrelatedEq_jointPlay (hu : ∀ i a b, u i (update a i b) - u i a ≤ Δ i)
-    (halg : ∀ i t h, alg i t h ∈ simplex (A i)) (hT : 1 ≤ T) {R : N → ℝ}
+    (halg : ∀ i, ∀ t < T, ∀ h, alg i t h ∈ simplex (A i)) (hT : 1 ≤ T) {R : N → ℝ}
     (hR : ∀ i v, HasRange v (Δ i) → ∀ b, regret ((alg i).play v) v T b ≤ R i) :
     IsCoarseCorrelatedEq u (empiricalDistribution (jointPlay u alg) T) fun i ↦ R i / T := by
-  have hσ (t : ℕ) (i : N) := jointPlay_mem_simplex u (halg i) t
-  refine isCoarseCorrelatedEq_of_regret u _ (fun t _ ↦ hσ t) hT R fun i b ↦ ?_
-  simp only [jointPlay_apply u alg _ i]
-  exact hR i _ (hasRange_deviationPayoff (hu i) fun t j _ ↦ hσ t j) b
+  have hσ (t : ℕ) (ht : t < T) (i : N) := jointPlay_mem_simplex u (halg i t ht)
+  refine isCoarseCorrelatedEq_of_regret u _ hσ hT R fun i b ↦ ?_
+  obtain ⟨v, hv, h⟩ := exists_hasRange_eq_deviationPayoff (hu i) hT fun t ht j _ ↦ hσ t ht j
+  rw [regret_congr (fun t ht ↦ (jointPlay_apply u alg t i).trans <|
+    OnlineAlgorithm.play_congr _ fun s hs ↦ h s (hs.trans ht)) h]
+  exact hR i v hv b
 
 /-- **No-swap-regret self-play gives a correlated equilibrium.** Suppose that no change of its own
 action raises the utility of player `i` by more than `Δ i`, and that the online algorithm `alg i`
-plays mixed strategies and has swap regret at most `SR i` after `T ≥ 1` rounds against every payoff
-sequence of range `Δ i`. Then the empirical distribution of the joint play is a correlated
-equilibrium with tolerances `SR i / T`. -/
+plays mixed strategies in the rounds `t < T` and has swap regret at most `SR i` after `T ≥ 1` rounds
+against every payoff sequence of range `Δ i`. Then the empirical distribution of the joint play is a
+correlated equilibrium with tolerances `SR i / T`. -/
 theorem isCorrelatedEq_jointPlay (hu : ∀ i a b, u i (update a i b) - u i a ≤ Δ i)
-    (halg : ∀ i t h, alg i t h ∈ simplex (A i)) (hT : 1 ≤ T) {SR : N → ℝ}
+    (halg : ∀ i, ∀ t < T, ∀ h, alg i t h ∈ simplex (A i)) (hT : 1 ≤ T) {SR : N → ℝ}
     (hSR : ∀ i v, HasRange v (Δ i) → swapRegret ((alg i).play v) v T ≤ SR i) :
     IsCorrelatedEq u (empiricalDistribution (jointPlay u alg) T) fun i ↦ SR i / T := by
-  have hσ (t : ℕ) (i : N) := jointPlay_mem_simplex u (halg i) t
-  refine isCorrelatedEq_of_swapRegret u _ (fun t _ ↦ hσ t) hT SR fun i ↦ ?_
-  simp only [jointPlay_apply u alg _ i]
-  exact hSR i _ (hasRange_deviationPayoff (hu i) fun t j _ ↦ hσ t j)
+  have hσ (t : ℕ) (ht : t < T) (i : N) := jointPlay_mem_simplex u (halg i t ht)
+  refine isCorrelatedEq_of_swapRegret u _ hσ hT SR fun i ↦ ?_
+  obtain ⟨v, hv, h⟩ := exists_hasRange_eq_deviationPayoff (hu i) hT fun t ht j _ ↦ hσ t ht j
+  rw [swapRegret_congr (fun t ht ↦ (jointPlay_apply u alg t i).trans <|
+    OnlineAlgorithm.play_congr _ fun s hs ↦ h s (hs.trans ht)) h]
+  exact hSR i v hv
 
 /-- **Regret-matching self-play gives a coarse correlated equilibrium.** Suppose that no change of
 its own action raises the utility of player `i` by more than `Δ i`, and let each player run regret
@@ -148,11 +165,8 @@ theorem isCoarseCorrelatedEq_jointPlay_of_regretMatching [∀ i, Nonempty (A i)]
     rw [Real.sqrt_mul' _ T.cast_nonneg, Real.sqrt_div' _ T.cast_nonneg, mul_div_assoc,
       mul_div_assoc, Real.sqrt_div_self', mul_one_div]
   simp only [← e]
-  refine isCoarseCorrelatedEq_jointPlay hu (fun i t h ↦ ?_) hT fun i v hv ↦ ?_
-  · rcases halg i with e | e <;> rw [e]
-    exacts [regretMatching_mem_simplex t h, regretMatchingPlus_mem_simplex t h]
-  · rcases halg i with e | e <;> rw [e]
-    exacts [regret_regretMatching_play_le v hv T, regret_regretMatchingPlus_play_le v hv T]
+  have h (i : N) := mem_simplex_and_regret_le_of_regretMatching (halg i) (Δ i) T
+  exact isCoarseCorrelatedEq_jointPlay hu (fun i t _ ↦ (h i).1 t) hT fun i ↦ (h i).2
 
 end Equilibrium
 
