@@ -30,16 +30,16 @@ with the inertia group of `E`. Two facts are used.
 
 ## Main definitions
 
-* `TauCeti.MaxUnramifiedCompletion.separableClosureToBreve`: an embedding `Eˢ → Lˢ` over
+* `TauCeti.MaxUnramifiedCompletion.separableClosureMap`: an embedding `Eˢ → Lˢ` over
   `E^{ur}`.
 * `TauCeti.MaxUnramifiedCompletion.absoluteGaloisGroupBreveEquiv`: the isomorphism from the
   absolute Galois group of `L` to the inertia group of `E`.
 
 ## Main results
 
-* `TauCeti.MaxUnramifiedCompletion.adjoin_range_separableClosureToBreve`: `L` and `Eˢ` generate
+* `TauCeti.MaxUnramifiedCompletion.adjoin_range_separableClosureMap`: `L` and `Eˢ` generate
   `Lˢ`.
-* `TauCeti.MaxUnramifiedCompletion.separableClosureToBreve_mem_range_algebraMap_iff`: an element
+* `TauCeti.MaxUnramifiedCompletion.separableClosureMap_mem_range_algebraMap_iff`: an element
   of `Eˢ` lies in `L` exactly when it lies in `E^{ur}`.
 
 ## References
@@ -73,56 +73,55 @@ private theorem exists_algebraicClosureEmbedding :
   rw [AlgHom.comp_apply, coe_toAlgHom, IsScalarTower.coe_toAlgHom']
 
 /-- **An embedding of the separable closure of `E` into that of `Breve E`** over `E^{ur}`. It is
-chosen, and `separableClosureToBreve_of_mem` gives its values on `E^{ur}`. -/
-def separableClosureToBreve : SeparableClosure E →ₐ[E] SeparableClosure (Breve E) :=
+chosen, and `separableClosureMap_of_mem` gives its values on `E^{ur}`. -/
+def separableClosureMap : SeparableClosure E →ₐ[E] SeparableClosure (Breve E) :=
   (exists_algebraicClosureEmbedding E).choose.restrictSeparableClosure
 
 variable {E}
 
 /-- The embedding is the map `E^{ur} → Breve E` into the completion on `E^{ur}`. -/
-theorem separableClosureToBreve_of_mem {x : SeparableClosure E}
+theorem separableClosureMap_of_mem {x : SeparableClosure E}
     (hx : (x : AlgebraicClosure E) ∈ Unramified E) :
-    separableClosureToBreve E x =
+    separableClosureMap E x =
       algebraMap (Breve E) (SeparableClosure (Breve E)) ((⟨x, hx⟩ : Unramified E) : Breve E) :=
-  Subtype.ext <| (AlgHom.coe_restrictSeparableClosure_apply _ x).trans
-    ((exists_algebraicClosureEmbedding E).choose_spec ⟨x, hx⟩)
+  Subtype.ext <| (AlgHom.coe_restrictSeparableClosure_apply _ x).trans <|
+    ((exists_algebraicClosureEmbedding E).choose_spec ⟨x, hx⟩).trans
+      (IntermediateField.coe_algebraMap_apply _ _).symm
 
 /-- **The elements of `Eˢ` that lie in `Breve E` are the elements of `E^{ur}`.** -/
-theorem separableClosureToBreve_mem_range_algebraMap_iff {x : SeparableClosure E} :
-    separableClosureToBreve E x ∈
+theorem separableClosureMap_mem_range_algebraMap_iff {x : SeparableClosure E} :
+    separableClosureMap E x ∈
         Set.range (algebraMap (Breve E) (SeparableClosure (Breve E))) ↔
       (x : AlgebraicClosure E) ∈ Unramified E := by
-  refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun hx ↦ ⟨_, (separableClosureToBreve_of_mem hx).symm⟩⟩
+  refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun hx ↦ ⟨_, (separableClosureMap_of_mem hx).symm⟩⟩
   -- `y` is algebraic over `E`, so it is an element `z` of `E^{ur}`.
   have hy' : IsAlgebraic E y := by
-    have h : IsAlgebraic E (separableClosureToBreve E x) :=
+    have h : IsAlgebraic E (separableClosureMap E x) :=
       (Algebra.IsAlgebraic.isAlgebraic (R := E) x).algHom _
     rw [← hy] at h
     exact (isAlgebraic_algebraMap_iff (algebraMap (Breve E) _).injective).1 h
   obtain ⟨z, rfl⟩ := isAlgebraic_iff_mem_range_coe.1 hy'
   let z' : SeparableClosure E := ⟨z, le_separableClosure E _ _ z.property⟩
-  have hz : separableClosureToBreve E z' = separableClosureToBreve E x :=
-    (separableClosureToBreve_of_mem z.property).trans hy
-  exact (separableClosureToBreve E).injective hz ▸ z.property
+  have hz : separableClosureMap E z' = separableClosureMap E x :=
+    (separableClosureMap_of_mem z.property).trans hy
+  exact (separableClosureMap E).injective hz ▸ z.property
 
 variable (E) in
 /-- **`Breve E` and `Eˢ` generate the separable closure of `Breve E`.** -/
-theorem adjoin_range_separableClosureToBreve :
-    adjoin (Breve E) (Set.range (separableClosureToBreve E)) = ⊤ := by
+theorem adjoin_range_separableClosureMap :
+    adjoin (Breve E) (Set.range (separableClosureMap E)) = ⊤ := by
   let : Algebra (Unramified E) (SeparableClosure (Breve E)) :=
     ((algebraMap (Breve E) (SeparableClosure (Breve E))).comp
       (algebraMap (Unramified E) (Breve E))).toAlgebra
   have : IsScalarTower (Unramified E) (Breve E) (SeparableClosure (Breve E)) :=
     .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower E (Unramified E) (SeparableClosure (Breve E)) := .of_algebraMap_eq fun c ↦ by
-    rw [IsScalarTower.algebraMap_apply E (Breve E) (SeparableClosure (Breve E)),
-      IsScalarTower.algebraMap_apply E (Unramified E) (Breve E)]
-    rfl
+  have : IsScalarTower E (Unramified E) (SeparableClosure (Breve E)) :=
+    .to₁₂₄ E (Unramified E) (Breve E) (SeparableClosure (Breve E))
   -- `E^{ur}` is dense in `Breve E`, so the elements separable over `E^{ur}` generate.
   refine top_unique <| (TauCeti.IntermediateField.adjoin_separableClosure_eq_top_of_denseRange
     (K := Unramified E) (L := Breve E) Completion.denseRange_coe).ge.trans <|
       adjoin.mono _ _ _ fun y hy ↦ ?_
-  exact AlgHom.mem_fieldRange.1 <| (separableClosureToBreve E).separableClosure_le_fieldRange <|
+  exact AlgHom.mem_fieldRange.1 <| (separableClosureMap E).separableClosure_le_fieldRange <|
     separableClosure.eq_restrictScalars_of_isSeparable E (Unramified E)
       (SeparableClosure (Breve E)) ▸ hy
 
@@ -132,10 +131,10 @@ theorem adjoin_range_separableClosureToBreve :
 `Breve E` exactly when it lies in the inertia group of `E`. -/
 theorem absoluteGaloisGroupRestrictEquiv_mem_range_iff {σ : Field.absoluteGaloisGroup E} :
     absoluteGaloisGroupRestrictEquiv E σ ∈
-        Set.range (absoluteGaloisGroupMap (separableClosureToBreve E)) ↔
+        Set.range (absoluteGaloisGroupMap (separableClosureMap E)) ↔
       σ ∈ inertiaSubgroup E := by
   rw [AlgHom.mem_range_absoluteGaloisGroupMap_iff, mem_inertiaSubgroup_iff]
-  simp only [separableClosureToBreve_mem_range_algebraMap_iff]
+  simp only [separableClosureMap_mem_range_algebraMap_iff]
   refine ⟨fun h x hx ↦ ?_, fun h x hx ↦ Subtype.ext ?_⟩
   · have := h ⟨x, le_separableClosure E _ _ hx⟩ hx
     exact (coe_absoluteGaloisGroupRestrictEquiv_apply E σ _).symm.trans (congrArg Subtype.val this)
@@ -143,16 +142,16 @@ theorem absoluteGaloisGroupRestrictEquiv_mem_range_iff {σ : Field.absoluteGaloi
 
 variable (E) in
 /-- **The absolute Galois group of `Breve E` is the inertia group of `E`**, through restriction
-along the embedding `separableClosureToBreve E`. -/
+along the embedding `separableClosureMap E`. -/
 def absoluteGaloisGroupBreveEquiv : AbsoluteGaloisGroup (Breve E) ≃ₜ* inertiaSubgroup E :=
   let e := absoluteGaloisGroupRestrictEquiv E
-  let f := absoluteGaloisGroupMap (separableClosureToBreve E)
+  let f := absoluteGaloisGroupMap (separableClosureMap E)
   .ofBijectiveOfCompact
     ((e.symm.toMonoidHom.comp (f : _ →* _)).codRestrict (inertiaSubgroup E) fun g ↦
       absoluteGaloisGroupRestrictEquiv_mem_range_iff.1 ⟨g, (e.apply_symm_apply (f g)).symm⟩)
     ((e.symm.continuous.comp f.continuous).subtype_mk _)
-    ⟨fun _ _ h ↦ (separableClosureToBreve E).absoluteGaloisGroupMap_injective_of_adjoin_range_eq_top
-        (adjoin_range_separableClosureToBreve E) (e.symm.injective (congrArg Subtype.val h)),
+    ⟨fun _ _ h ↦ (separableClosureMap E).absoluteGaloisGroupMap_injective_of_adjoin_range_eq_top
+        (adjoin_range_separableClosureMap E) (e.symm.injective (congrArg Subtype.val h)),
       fun σ ↦ (absoluteGaloisGroupRestrictEquiv_mem_range_iff.2 σ.property).imp fun _ hg ↦
         Subtype.ext ((congrArg e.symm hg).trans (e.symm_apply_apply σ))⟩
 
@@ -161,7 +160,7 @@ def absoluteGaloisGroupBreveEquiv : AbsoluteGaloisGroup (Breve E) ≃ₜ* inerti
 theorem absoluteGaloisGroupRestrictEquiv_absoluteGaloisGroupBreveEquiv
     (g : AbsoluteGaloisGroup (Breve E)) :
     absoluteGaloisGroupRestrictEquiv E (absoluteGaloisGroupBreveEquiv E g) =
-      absoluteGaloisGroupMap (separableClosureToBreve E) g := by
+      absoluteGaloisGroupMap (separableClosureMap E) g := by
   simp [absoluteGaloisGroupBreveEquiv, ContinuousMulEquiv.coe_ofBijectiveOfCompact]
 
 end TauCeti.MaxUnramifiedCompletion

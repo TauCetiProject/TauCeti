@@ -118,8 +118,8 @@ theorem mem_range_breveInclusion_iff {x : GaloisPoints E H (SeparableClosure (Br
     x ∈ Set.range (breveInclusion E H) ↔ ∀ w, weilDegree E w = 1 → w • x = x := by
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨b, rfl⟩ w hw
-    rw [smul_breveInclusion, hw, toAdd_one, zpow_zero]
-    exact congrArg (breveInclusion E H) (DFunLike.congr_fun mapValue_id b)
+    rw [smul_breveInclusion, hw, toAdd_one, zpow_zero, AlgEquiv.aut_one, AlgEquiv.refl_toAlgHom,
+      mapValue_id, MonoidHom.id_apply]
   · obtain ⟨b, hb⟩ : (GaloisPoints.equiv E H _).symm x ∈ MonoidHom.mrange (mapValue (H := H)
         (IsScalarTower.toAlgHom E (Breve E) (SeparableClosure (Breve E)))) :=
       (mem_mrange_mapValue_iff (algebraMap (Breve E) (SeparableClosure (Breve E))).injective).2

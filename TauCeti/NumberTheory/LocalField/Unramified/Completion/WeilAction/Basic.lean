@@ -34,7 +34,7 @@ inertia are those of `L`, and that each element of `Lˢ` has an open stabilizer 
 ## Main results
 
 * `TauCeti.MaxUnramifiedCompletion.weilAction_algebraMap`,
-  `TauCeti.MaxUnramifiedCompletion.weilAction_separableClosureToBreve` and
+  `TauCeti.MaxUnramifiedCompletion.weilAction_separableClosureMap` and
   `TauCeti.MaxUnramifiedCompletion.eq_weilAction`: the action extends those on `L` and on `Eˢ`, and
   it is the only one that does.
 * `TauCeti.MaxUnramifiedCompletion.weilAction_inertiaToWeil`: inertia acts as the Galois group of
@@ -83,29 +83,29 @@ private theorem weilToSeparableClosure_apply (w : WeilGroup E) :
 
 /-- The actions on `Eˢ` and on `Breve E` agree on the elements that lie in both fields. -/
 private theorem weilToSeparableClosure_compatible (w : WeilGroup E) (x : SeparableClosure E)
-    (y : Breve E) (hxy : separableClosureToBreve E x = algebraMap (Breve E) _ y) :
-    separableClosureToBreve E (weilToSeparableClosure E w x) =
+    (y : Breve E) (hxy : separableClosureMap E x = algebraMap (Breve E) _ y) :
+    separableClosureMap E (weilToSeparableClosure E w x) =
       algebraMap (Breve E) _ (weilToBreve E w y) := by
   rw [weilToSeparableClosure_apply, weilToBreve_apply]
   -- `x` lies in `E^{ur}`, on which `w` acts as a power of the arithmetic Frobenius.
-  have hx := separableClosureToBreve_mem_range_algebraMap_iff.1 ⟨y, hxy.symm⟩
+  have hx := separableClosureMap_mem_range_algebraMap_iff.1 ⟨y, hxy.symm⟩
   obtain rfl : ((⟨x, hx⟩ : Unramified E) : Breve E) = y :=
     (algebraMap (Breve E) (SeparableClosure (Breve E))).injective <|
-      (separableClosureToBreve_of_mem hx).symm.trans hxy
+      (separableClosureMap_of_mem hx).symm.trans hxy
   have hw : (absoluteGaloisGroupRestrictEquiv E (weilToAbsolute E w) x : AlgebraicClosure E) =
       (unramifiedFrobenius E ^ (weilDegree E w).toAdd) ⟨x, hx⟩ := by
     rw [← restrictMaximalUnramifiedHom_weilToAbsolute, restrictMaximalUnramifiedHom_coe_apply]
     exact coe_absoluteGaloisGroupRestrictEquiv_apply E _ x
-  rw [separableClosureToBreve_of_mem (hw ▸ Subtype.property _), frobenius_zpow_coe]
+  rw [separableClosureMap_of_mem (hw ▸ Subtype.property _), frobenius_zpow_coe]
   exact congrArg (fun z : Unramified E ↦ algebraMap (Breve E) _ (z : Breve E)) (Subtype.ext hw)
 
 variable (E) in
 /-- **The action of the Weil group of `E` on the separable closure of `Breve E`.** It extends the
 action on `Breve E` by powers of Frobenius (`weilAction_algebraMap`) and the Galois action on `Eˢ`
-(`weilAction_separableClosureToBreve`), and `eq_weilAction` shows that these two properties
+(`weilAction_separableClosureMap`), and `eq_weilAction` shows that these two properties
 determine it. -/
 def weilAction : WeilGroup E →* (SeparableClosure (Breve E) ≃ₐ[E] SeparableClosure (Breve E)) :=
-  (separableClosureToBreve E).separableClosureAction (adjoin_range_separableClosureToBreve E)
+  (separableClosureMap E).separableClosureAction (adjoin_range_separableClosureMap E)
     (weilToBreve E) (weilToSeparableClosure E) weilToSeparableClosure_compatible
 
 /-- The Weil group acts on `Breve E` by powers of Frobenius. -/
@@ -117,8 +117,8 @@ theorem weilAction_algebraMap (w : WeilGroup E) (y : Breve E) :
 
 /-- The Weil group acts on `Eˢ` through the absolute Galois group of `E`. -/
 @[simp]
-theorem weilAction_separableClosureToBreve (w : WeilGroup E) (x : SeparableClosure E) :
-    weilAction E w (separableClosureToBreve E x) = separableClosureToBreve E
+theorem weilAction_separableClosureMap (w : WeilGroup E) (x : SeparableClosure E) :
+    weilAction E w (separableClosureMap E x) = separableClosureMap E
       (absoluteGaloisGroupRestrictEquiv E (weilToAbsolute E w) x) := by
   rw [weilAction, AlgHom.separableClosureAction_commutes, weilToSeparableClosure_apply]
 
@@ -128,9 +128,9 @@ theorem eq_weilAction {w : WeilGroup E}
     {g : SeparableClosure (Breve E) ≃ₐ[E] SeparableClosure (Breve E)}
     (hg : ∀ y, g (algebraMap (Breve E) _ y) =
       algebraMap (Breve E) _ ((frobenius E ^ (weilDegree E w).toAdd) y))
-    (hg' : ∀ x, g (separableClosureToBreve E x) = separableClosureToBreve E
+    (hg' : ∀ x, g (separableClosureMap E x) = separableClosureMap E
       (absoluteGaloisGroupRestrictEquiv E (weilToAbsolute E w) x)) : g = weilAction E w :=
-  (separableClosureToBreve E).eq_separableClosureAction _ _ _ _
+  (separableClosureMap E).eq_separableClosureAction _ _ _ _
     (by simpa only [weilToBreve_apply] using hg)
     (by simpa only [weilToSeparableClosure_apply] using hg')
 
@@ -148,9 +148,9 @@ theorem weilAction_inertiaToWeil (g : AbsoluteGaloisGroup (Breve E)) :
 theorem weilAction_injective : Function.Injective (weilAction E) := by
   refine fun w w' h ↦ injective_weilToAbsolute E <|
     (absoluteGaloisGroupRestrictEquiv E).injective <| AlgEquiv.ext fun x ↦
-      (separableClosureToBreve E).injective ?_
-  exact (weilAction_separableClosureToBreve w x).symm.trans
-    ((DFunLike.congr_fun h _).trans (weilAction_separableClosureToBreve w' x))
+      (separableClosureMap E).injective ?_
+  exact (weilAction_separableClosureMap w x).symm.trans
+    ((DFunLike.congr_fun h _).trans (weilAction_separableClosureMap w' x))
 
 /-- **The elements fixed by inertia**, the kernel of the degree, are those of `Breve E`. -/
 theorem forall_weilAction_eq_self_iff {x : SeparableClosure (Breve E)} :
