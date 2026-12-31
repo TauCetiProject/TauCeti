@@ -84,8 +84,9 @@ section LocallyBiLipschitz
 /-- Local bi-Lipschitz equivalence between extended charts and the manifold pseudometric `dist`.
 This property depends only on the manifold pseudometric and not on any tangent-bundle norm. -/
 abbrev ModelWithCorners.LocallyBiLipschitzExtChart
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H)
     (M : Type*) [PseudoMetricSpace M] [ChartedSpace H M] : Prop :=
   ∀ p q : M, q ∈ (extChartAt I p).source →
     ∃ W : Set M, IsOpen W ∧ q ∈ W ∧ W ⊆ (extChartAt I p).source ∧

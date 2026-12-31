@@ -93,11 +93,9 @@ on underlying vectors. -/
 theorem coe_restrictSubmoduleIsometry_symm_apply (U : V₁ ≃ₛₗᵢ[σ₁₂] V₂)
     (h1 : ∀ v : S₁, U (v : V₁) ∈ S₂) (h2 : ∀ v : S₂, U.symm (v : V₂) ∈ S₁) (v : S₂) :
     (((U.restrictSubmoduleIsometry h1 h2).symm v : S₁) : V₁) = U.symm (v : V₂) := by
-  have hsymm : (U.restrictSubmoduleIsometry h1 h2).symm.toLinearEquiv =
-      (U.restrictSubmoduleIsometry h1 h2).toLinearEquiv.symm := rfl
-  rw [← coe_toLinearEquiv, hsymm]
-  simp only [restrictSubmoduleIsometry, LinearEquiv.ofSubmodules_symm_apply]
-  rfl
+  rw [← coe_toLinearEquiv, toLinearEquiv_symm]
+  simp only [restrictSubmoduleIsometry, LinearEquiv.ofSubmodules_symm_apply,
+    coe_symm_toLinearEquiv]
 
 end RestrictSubmodule
 

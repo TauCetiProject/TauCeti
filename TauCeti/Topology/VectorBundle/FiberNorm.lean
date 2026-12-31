@@ -51,11 +51,11 @@ fibres but do not depend on the norm; nothing is claimed about how it varies wit
 * `TauCeti.isContinuousFiberNorm_trivial`: the norm of `F` on the trivial bundle.
 * `TauCeti.isContinuousFiberNorm_norm`: the norms of a continuous Riemannian bundle
   (`IsContinuousRiemannianBundle`).
+* `Bundle.ContinuousRiemannianMetric.isContinuousFiberNorm_seminorm`: the same for a continuous
+  Riemannian metric given as an argument, with the norms `Bundle.RiemannianMetric.seminorm`.
 * `IsCompact.exists_trivialization_norm_bounds`: uniform operator-norm bounds for an atlas
   trivialization and its inverse over a compact subset of its base set in a normed vector bundle
   with continuous fibre norms.
-* `Bundle.ContinuousRiemannianMetric.isContinuousFiberNorm_seminorm`: the same for a continuous
-  Riemannian metric given as an argument, with the norms `Bundle.RiemannianMetric.seminorm`.
 * `TauCeti.fiberNormedAddCommGroup` and `TauCeti.fiberNormedSpace`: a norm on a fibre inducing its
   topology, and the normed space structure for it. They are reducible definitions, not instances.
 -/

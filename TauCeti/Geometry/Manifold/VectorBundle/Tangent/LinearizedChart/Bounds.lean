@@ -7,37 +7,33 @@ module
 
 public import TauCeti.Geometry.Manifold.ExtChartAt.Lipschitz
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.LinearizedChart.Basic
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Data.Fintype.Order
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Data.Fintype.Lattice
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
-import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 
 /-!
 # Uniform bounds for linearized extended charts on compact sets
 
-Given a compact subset `K` of an extended chart source on a boundaryless real `C¹` manifold with a
-Riemannian bundle, this file establishes standalone uniform estimates for linearized extended charts
-and finite compact covers:
+Given a compact subset `K` of `I.interior M` and an extended chart source on a real `C¹` manifold
+with a Riemannian bundle, this file establishes standalone uniform estimates for linearized extended
+charts and finite compact covers:
 
-* `IsCompact.exists_tangentChart_c1_bound`: uniform `C¹` derivative-variation bounds for a map
-  `g : M → M'` that is `C¹` at every point of `K`, read in prescribed linearized charts over `K`,
-  assuming uniform operator-norm bounds on the forward source trivialization over `K` and the
-  inverse target trivialization over `g '' K`.
-* `TauCeti.mapsTo_tangentChart_of_fderiv_bound`: ball-mapping bound from a derivative-variation
-  bound in linearized charts.
+* `IsCompact.exists_tangentChart_c1_bound`: uniform `C¹` regularity, ball-mapping, and
+  derivative-variation bounds for a map `g : M → M'` that is `C¹` at every point of `K`, read in
+  prescribed linearized charts over `K`, assuming uniform operator-norm bounds on the forward source
+  trivialization over `K` and the inverse target trivialization over `g '' K`.
 * `IsCompact.exists_tangentChart_biLipschitz`: uniform admissible-displacement radius and
   bi-Lipschitz comparisons between `I.tangentChart` / `I.tangentChartInv` and a pseudometric
   locally bi-Lipschitz to `extChartAt I p` on `K`.
 * `TauCeti.tangentChartInv_mem_ball_of_le_of_le`: monotonicity of the inverse bi-Lipschitz ball
   inclusion in the radius and constant.
-* `TauCeti.exists_uniform_tangentChart_c1_radius`: uniform `C¹` radius over a finite compact cover,
-  assuming uniform operator-norm bounds on both the forward and inverse trivializations over each
-  cover piece.
+* `TauCeti.exists_uniform_tangentChart_c1_radius`: uniform `C¹` radius and ball-mapping bound over
+  a finite compact cover inside `I.interior M`, assuming uniform operator-norm bounds on both the
+  forward and inverse trivializations over each cover piece.
 * `TauCeti.exists_uniform_tangentChart_biLipschitz`: uniform admissible-displacement and
-  bi-Lipschitz bounds over a finite compact cover.
+  bi-Lipschitz bounds over a finite compact cover inside `I.interior M`.
 -/
 
 public section
@@ -81,22 +77,23 @@ private theorem norm_fderiv_tangentChart_sub_le {p : M} {q : M'} {x : M} {g : M 
     _ ≤ M₀ * (δ / (M₀ * M₀)) * M₀ := by gcongr
     _ = δ := by field_simp
 
-/-- Uniform `C¹` derivative-variation bound for a map `g : M → M'` that is `C¹` at every point of
-a compact set `K ⊆ (extChartAt I p).source`, read in prescribed linearized charts over `K` and
-assuming `[BoundarylessManifold I M]` on the source, together with uniform operator-norm bounds
+/-- Uniform `C¹` regularity, ball-mapping, and derivative-variation bound for a map `g : M → M'`
+that is `C¹` at every point of a compact set `K ⊆ I.interior M ∩ (extChartAt I p).source`, read in
+prescribed linearized charts over `K`, together with uniform operator-norm bounds
 `‖(trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x‖ ≤ M₀` for `x ∈ K` and
 `‖(trivializationAt E' (TangentSpace I') q).symmL ℝ y‖ ≤ M₀` for `y ∈ g '' K`. -/
-theorem IsCompact.exists_tangentChart_c1_bound [BoundarylessManifold I M]
-    {p : M} {q : M'} {g : M → M'} {K : Set M} (hK : IsCompact K)
+theorem IsCompact.exists_tangentChart_c1_bound
+    {p : M} {q : M'} {g : M → M'} {K : Set M} (hK : IsCompact K) (hKint : K ⊆ I.interior M)
     (hg : ∀ x ∈ K, ContMDiffAt I I' 1 g x)
     (hKp : K ⊆ (extChartAt I p).source) (hKq : MapsTo g K (extChartAt I' q).source)
     {M₀ : ℝ} (hM₀ : 0 < M₀)
     (hbdp : ∀ x ∈ K, ‖(trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x‖ ≤ M₀)
     (hbdq : ∀ y ∈ g '' K, ‖(trivializationAt E' (TangentSpace I') q).symmL ℝ y‖ ≤ M₀)
-    {δ : ℝ} (hδ : 0 < δ) :
+    {r_ch δ : ℝ} (hr_ch : 0 < r_ch) (hδ : 0 < δ) :
     ∃ r > 0, ∀ x ∈ K,
       (∀ v ∈ ball (0 : TangentSpace I x) r, g (I.tangentChart p x v) ∈ (extChartAt I' q).source) ∧
       ContDiffOn ℝ 1 (I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x) (ball 0 r) ∧
+      MapsTo (I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x) (ball 0 r) (ball 0 r_ch) ∧
       ∀ v ∈ ball (0 : TangentSpace I x) r,
         ‖fderiv ℝ (I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x) v -
           mfderiv I I' g x‖ ≤ δ := by
@@ -104,64 +101,38 @@ theorem IsCompact.exists_tangentChart_c1_bound [BoundarylessManifold I M]
   have hO : IsOpen O := TauCeti.isOpen_setOfPred_contMDiffAt (by simp)
   have hgO : ContMDiffOn I I' 1 g O := fun _ hx ↦ hx.contMDiffWithinAt
   obtain ⟨η, hnear, hη⟩ :=
-    ((hK.eventually_norm_fderiv_writtenInCharts_sub_lt hO hg hgO hKp hKq
-      (show 0 < δ / (M₀ * M₀) by positivity)).and self_mem_nhdsWithin).exists
+    ((hK.eventually_norm_fderiv_writtenInCharts_sub_lt hKint hO hg hgO hKp hKq
+      (lt_min (show 0 < δ / (M₀ * M₀) by positivity) (div_pos hr_ch hM₀))).and
+      self_mem_nhdsWithin).exists
   refine ⟨η / M₀, div_pos hη hM₀, fun x hx ↦ ?_⟩
   let Ap := (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x
+  let Bq := (trivializationAt E' (TangentSpace I') q).symmL ℝ (g x)
   have hmem {v : TangentSpace I x} (hv : v ∈ ball (0 : TangentSpace I x) (η / M₀)) :
       extChartAt I p x + Ap v ∈ ball (extChartAt I p x) η := by
     simpa only [mem_ball, dist_eq_norm, add_sub_cancel_left, sub_zero, map_zero] using
       Ap.mapsTo_ball_div_of_opNorm_le (κ := ⟨M₀, hM₀.le⟩) (hbdp x hx) 0 η hv
+  have hmap_val :
+      MapsTo Bq (ball (0 : E') (r_ch / M₀)) (ball (0 : TangentSpace I' (g x)) r_ch) := by
+    have h := Bq.mapsTo_ball_div_of_opNorm_le (κ := ⟨M₀, hM₀.le⟩)
+      (hbdq (g x) (mem_image_of_mem g hx)) 0 r_ch
+    rwa [map_zero] at h
   refine ⟨fun _ hv ↦ by
       rw [ModelWithCorners.tangentChart_def]; exact (hnear x hx _ (hmem hv)).2.1,
     fun v hv ↦ by
       rw [TauCeti.tangentChartInv_comp_comp_tangentChart_eq]
-      exact (((trivializationAt E' (TangentSpace I') q).symmL ℝ (g x)).contDiff.contDiffAt.comp v
+      exact (Bq.contDiff.contDiffAt.comp v
         (((hnear x hx _ (hmem hv)).2.2.1.comp v
           (contDiffAt_const.add Ap.contDiff.contDiffAt)).sub contDiffAt_const)).contDiffWithinAt,
+    fun v hv ↦ by
+      simp only [Function.comp_apply, ModelWithCorners.tangentChartInv_def,
+        ModelWithCorners.tangentChart_def]
+      exact hmap_val (mem_ball_zero_iff.2 <|
+        (hnear x hx _ (hmem hv)).2.2.2.1.trans_le (min_le_right _ _)),
     fun v hv ↦ norm_fderiv_tangentChart_sub_le hM₀
-      ((hg x hx).continuousAt.fderiv_tangentChartInv_comp_comp_tangentChart_zero (hKp hx) (hKq hx))
-      (hbdp x hx) (hbdq (g x) (mem_image_of_mem g hx)) (hnear x hx _ (hmem hv)).2.2.2.2.le⟩
-
-/-- A map `g : M → M'` read in linearized charts maps `ball 0 r` into `ball 0 r_ch` when its
-derivative differs from `mfderiv I I' g x` by at most `δ`, `‖mfderiv I I' g x‖ ≤ B`, and
-`r ≤ r_ch / (B + δ)`. -/
-theorem TauCeti.mapsTo_tangentChart_of_fderiv_bound
-    {p x : M} {q : M'} {g : M → M'} {r r_ch B δ : ℝ}
-    (hr_le : r ≤ r_ch / (B + δ)) (hx : x ∈ (extChartAt I p).source)
-    (hB : ‖mfderiv I I' g x‖ ≤ B)
-    (hd : DifferentiableOn ℝ (I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x) (ball 0 r))
-    (hfd : ∀ v ∈ ball (0 : TangentSpace I x) r,
-      ‖fderiv ℝ (I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x) v - mfderiv I I' g x‖ ≤ δ) :
-    MapsTo (I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x) (ball 0 r) (ball 0 r_ch) := by
-  intro v hv
-  have hrpos : 0 < r := (norm_nonneg v).trans_lt (mem_ball_zero_iff.1 hv)
-  have hBnn : 0 ≤ B + δ := by
-    have h0 := hfd 0 (mem_ball_self hrpos)
-    linarith [norm_nonneg (fderiv ℝ (I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x) 0),
-      norm_le_norm_add_norm_sub'
-        (fderiv ℝ (I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x) 0) (mfderiv I I' g x),
-      norm_sub_rev (mfderiv I I' g x)
-        (fderiv ℝ (I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x) 0)]
-  have hBpos : 0 < B + δ := hBnn.lt_of_ne' fun h0 ↦ by
-    rw [h0, div_zero] at hr_le; linarith
-  rw [mem_ball_zero_iff]
-  have hmv := Convex.norm_image_sub_le_of_norm_fderiv_le
-    (s := ball (0 : TangentSpace I x) r)
-    (f := I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x)
-    (fun z hz ↦ hd.differentiableAt (isOpen_ball.mem_nhds hz))
-    (C := B + δ) (fun z hz ↦ by
-      have := hfd z hz
-      linarith [norm_le_norm_add_norm_sub'
-        (fderiv ℝ (I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x) z) (mfderiv I I' g x),
-        norm_sub_rev (mfderiv I I' g x)
-          (fderiv ℝ (I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x) z)])
-    (convex_ball _ _) (mem_ball_self hrpos) hv
-  have hz0 : (I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x) 0 = 0 := by
-    simp [I.tangentChart_zero (show x ∈ (chartAt H p).source by rwa [← extChartAt_source I])]
-  rw [hz0, sub_zero, sub_zero] at hmv
-  exact hmv.trans_lt <| (mul_lt_mul_of_pos_left (mem_ball_zero_iff.1 hv) hBpos).trans_le <|
-    (mul_le_mul_of_nonneg_left hr_le hBpos.le).trans_eq (mul_div_cancel₀ _ hBpos.ne')
+      ((hg x hx).continuousAt.fderiv_tangentChartInv_comp_comp_tangentChart_zero
+        (hKp hx) (hKint hx) (hKq hx))
+      (hbdp x hx) (hbdq (g x) (mem_image_of_mem g hx))
+      ((hnear x hx _ (hmem hv)).2.2.2.2.le.trans (min_le_left _ _))⟩
 
 end C1Pair
 
@@ -218,19 +189,22 @@ private theorem tangentChart_biLipschitz_fwd_step {p x : M} {W : Set M} {M₀ C�
 
 private theorem tangentChartInv_mem_ball_of_biLipschitz {p x y : M} {W : Set M}
     {M₀ C₀ Cq L r : ℝ}
-    (hCpos : 0 < Cq) (hCq : Cq ≤ C₀) (hL : C₀ * M₀ ≤ L) (hLpos : 0 < L)
+    (hCpos : 0 < Cq) (hCq : Cq ≤ C₀) (hL : C₀ * M₀ ≤ L)
     (hWsub : W ⊆ (extChartAt I p).source) (hxW : x ∈ W) (hyW : y ∈ W)
     (hbd2 : ‖(trivializationAt E (TangentSpace I) p).symmL ℝ x‖ ≤ M₀)
     (hWbi : ∀ a ∈ W, ∀ b ∈ W, Cq⁻¹ * ‖extChartAt I p a - extChartAt I p b‖ ≤ dist a b)
     (hxy : dist x y < r / L) :
     y ∈ (extChartAt I p).source ∧ I.tangentChartInv p x y ∈ ball (0 : TangentSpace I x) r := by
+  have hM₀nn : 0 ≤ M₀ := (ContinuousLinearMap.opNorm_nonneg _).trans hbd2
+  have hLpos : 0 < L :=
+    ((mul_nonneg (hCpos.trans_le hCq).le hM₀nn).trans hL).lt_of_ne' fun h0 ↦ by
+      rw [h0, div_zero] at hxy; linarith [dist_nonneg (x := x) (y := y)]
   refine ⟨hWsub hyW, mem_ball_zero_iff.2 ?_⟩
   rw [ModelWithCorners.tangentChartInv_def]
   have hle_ext : ‖extChartAt I p x - extChartAt I p y‖ ≤ C₀ * dist x y := by
     have h1 := hWbi x hxW y hyW
     rw [inv_mul_le_iff₀ hCpos] at h1
     exact h1.trans (mul_le_mul_of_nonneg_right hCq dist_nonneg)
-  have hM₀nn : 0 ≤ M₀ := (ContinuousLinearMap.opNorm_nonneg _).trans hbd2
   calc ‖(trivializationAt E (TangentSpace I) p).symmL ℝ x (extChartAt I p y - extChartAt I p x)‖
       ≤ M₀ * ‖extChartAt I p x - extChartAt I p y‖ := by
         rw [← norm_sub_rev]; exact ContinuousLinearMap.le_of_opNorm_le _ hbd2 _
@@ -272,14 +246,14 @@ theorem TauCeti.tangentChartInv_mem_ball_of_le_of_le
   exact (hnorm.trans (mul_le_mul_of_nonneg_right hL_le dist_nonneg)).trans_lt <|
     (mul_lt_mul_of_pos_left hxy hLpos).trans_eq (mul_div_cancel₀ _ hLpos.ne')
 
-/-- On a compact set `K` of a boundaryless `C¹` manifold (`[BoundarylessManifold I M]`) equipped
-with a pseudometric locally bi-Lipschitz to `extChartAt I p` on `K` and uniform operator-norm bounds
-on the tangent-bundle trivialization at `p` and its inverse over `K`, there exist `r > 0` and
-`L ≥ 1` such that `ball 0 r ⊆ I.tangentChartDomain p x`, `I.tangentChart p x` is `L`-bi-Lipschitz
-on `ball 0 r` against `dist`, and points within distance `r / L` of `x` lie in
-`(extChartAt I p).source` and map into `ball 0 r` under `I.tangentChartInv p x`. -/
-theorem IsCompact.exists_tangentChart_biLipschitz [BoundarylessManifold I M]
-    {p : M} {K : Set M} (hK : IsCompact K)
+/-- On a compact set `K ⊆ I.interior M` equipped with a pseudometric locally bi-Lipschitz to
+`extChartAt I p` on `K` and uniform operator-norm bounds on the tangent-bundle trivialization at `p`
+and its inverse over `K`, there exist `r > 0` and `L ≥ 1` such that
+`ball 0 r ⊆ I.tangentChartDomain p x`, `I.tangentChart p x` is `L`-bi-Lipschitz on `ball 0 r`
+against `dist`, and points within distance `r / L` of `x` lie in `(extChartAt I p).source` and map
+into `ball 0 r` under `I.tangentChartInv p x`. -/
+theorem IsCompact.exists_tangentChart_biLipschitz
+    {p : M} {K : Set M} (hK : IsCompact K) (hKint : K ⊆ I.interior M)
     (hloc : ∀ q ∈ K, ∃ W : Set M, IsOpen W ∧ q ∈ W ∧ W ⊆ (extChartAt I p).source ∧
       ∃ C : ℝ, 0 < C ∧ ∀ y ∈ W, ∀ z ∈ W,
         C⁻¹ * ‖extChartAt I p y - extChartAt I p z‖ ≤ dist y z ∧
@@ -304,14 +278,14 @@ theorem IsCompact.exists_tangentChart_biLipschitz [BoundarylessManifold I M]
       let ⟨q, hqt, hyq⟩ := mem_iUnion₂.1 (ht hy); mem_iUnion.2 ⟨⟨q, hqt⟩, hyq⟩
   have hKimg := hK.image_of_continuousOn ((continuousOn_extChartAt p).mono hKsrc)
   obtain ⟨ρ₂, hρ₂, hleb₂⟩ := lebesgue_number_lemma_of_metric hKimg (ι := {q // q ∈ t})
-    (c := fun q ↦ extChartAt I p '' W q.val)
-    (fun q ↦ by
-      rw [← inter_eq_right.2 (hWsub q.val), (extChartAt I p).image_source_inter_eq']
-      exact (continuousOn_extChartAt_symm p).isOpen_inter_preimage
-        ((chartAt H p).isOpen_extend_target_of_mem_atlas (chart_mem_atlas H p)) (hWopen q.val))
+    (c := fun q ↦ interior (extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' W q.val)
+    (fun q ↦ ((continuousOn_extChartAt_symm p).mono interior_subset).isOpen_inter_preimage
+      isOpen_interior (hWopen q.val))
     fun _ ⟨y, hy, hyz⟩ ↦
       let ⟨q, hqt, hyq⟩ := mem_iUnion₂.1 (ht hy)
-      mem_iUnion.2 ⟨⟨q, hqt⟩, hyz ▸ mem_image_of_mem _ hyq⟩
+      mem_iUnion.2 ⟨⟨q, hqt⟩, hyz ▸ ⟨(I.isInteriorPoint_iff_of_mem_atlas (n := 1) one_ne_zero
+        (chart_mem_atlas H p) (extChartAt_source I p ▸ hKsrc hy)).1 (hKint hy),
+        by rwa [mem_preimage, (extChartAt I p).left_inv (hKsrc hy)]⟩⟩
   let L : ℝ := max 1 (C₀ * M₀)
   have hLpos : 0 < L := zero_lt_one.trans_le (le_max_left _ _)
   let r : ℝ := min (ρ₂ / M₀) (ρ₁ * L / 2)
@@ -321,17 +295,17 @@ theorem IsCompact.exists_tangentChart_biLipschitz [BoundarylessManifold I M]
           extChartAt I p '' W q.val := by
     obtain ⟨q, hqsub⟩ := hleb₂ (extChartAt I p x) (mem_image_of_mem _ hx)
     let Ax := (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x
-    refine ⟨q, fun u hu ↦ hqsub ?_⟩
+    refine ⟨q, fun u hu ↦ ?_⟩
     have hAu : Ax u ∈ ball (0 : E) ρ₂ := by
-      simpa only [map_zero] using
-        Ax.mapsTo_ball_div_of_opNorm_le (κ := ⟨M₀, hM₀.le⟩) (hbd x hx).1 0 ρ₂
-          (ball_subset_ball (min_le_left _ _) hu)
-    simpa only [mem_ball, dist_eq_norm, add_sub_cancel_left, sub_zero] using hAu
+      simpa only [map_zero] using Ax.mapsTo_ball_div_of_opNorm_le (κ := ⟨M₀, hM₀.le⟩)
+        (hbd x hx).1 0 ρ₂ (ball_subset_ball (min_le_left _ _) hu)
+    have hmem : extChartAt I p x + Ax u ∈ _ :=
+      hqsub (by simpa only [mem_ball, dist_eq_norm, add_sub_cancel_left, sub_zero] using hAu)
+    exact ⟨(extChartAt I p).symm _, hmem.2, (extChartAt I p).right_inv (interior_subset hmem.1)⟩
   refine ⟨r, lt_min (div_pos hρ₂ hM₀) (div_pos (mul_pos hρ₁ hLpos) two_pos), L, le_max_left _ _,
     fun x hx v hv ↦ by
       obtain ⟨q, hq⟩ := hmap_in hx; obtain ⟨_, hyW, hyeq⟩ := hq v hv
-      exact I.mem_tangentChartDomain.2
-        (hyeq ▸ (extChartAt I p).map_source (hWsub q.val hyW)),
+      exact I.mem_tangentChartDomain.2 (hyeq ▸ (extChartAt I p).map_source (hWsub q.val hyW)),
     fun x hx v hv w hw ↦ let ⟨q, hq⟩ := hmap_in hx
       tangentChart_biLipschitz_fwd_step hM₀ (hCpos q.val)
         ((hC₀' q).trans (le_max_right _ _)) (le_max_right _ _) (hKsrc hx) (hWsub q.val)
@@ -341,7 +315,7 @@ theorem IsCompact.exists_tangentChart_biLipschitz [BoundarylessManifold I M]
         hxy.trans_le ((div_le_iff₀ hLpos).2 (by nlinarith [min_le_right (ρ₂ / M₀) (ρ₁ * L / 2)]))
       obtain ⟨q, hqsub⟩ := hleb₁ x hx
       exact tangentChartInv_mem_ball_of_biLipschitz (hCpos q.val)
-        ((hC₀' q).trans (le_max_right _ _)) (le_max_right _ _) hLpos (hWsub q.val)
+        ((hC₀' q).trans (le_max_right _ _)) (le_max_right _ _) (hWsub q.val)
         (hqsub (mem_ball_self hρ₁)) (hqsub (by rwa [mem_ball, dist_comm])) (hbd x hx).2
         (fun a ha b hb ↦ (hWbi q.val a ha b hb).1) hxy⟩
 
@@ -354,19 +328,19 @@ section FiniteCover
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
 
-/-- Uniform `C¹` radius and derivative-variation bound for a map `g : M → M` preserving a subset
-`Λ` covered by finitely many compact sets `K c ⊆ (extChartAt I c).source` (`c ∈ t`) on a
-boundaryless manifold (`[BoundarylessManifold I M]`), assuming `g` is `C¹` at every point of each
-`K c` and uniform operator-norm bounds
+/-- Uniform `C¹` radius, ball-mapping, and derivative-variation bound for a map `g : M → M`
+preserving a subset `Λ` covered by finitely many compact sets
+`K c ⊆ I.interior M ∩ (extChartAt I c).source` (`c ∈ t`), assuming `g` is `C¹` at every point of
+each `K c` and uniform operator-norm bounds
 `‖(trivializationAt E (TangentSpace I) c).continuousLinearMapAt ℝ x‖ ≤ M₀` and
 `‖(trivializationAt E (TangentSpace I) c).symmL ℝ x‖ ≤ M₀` for all `c ∈ t` and `x ∈ K c`. -/
 theorem exists_uniform_tangentChart_c1_radius
     {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I 1 M]
-    [BoundarylessManifold I M]
     [RiemannianBundle (TangentSpace I : M → Type _)]
     {g : M → M} {Λ : Set M} (hgΛ : MapsTo g Λ Λ)
     {t : Finset M} {K : M → Set M}
     (hKcomp : ∀ c ∈ t, IsCompact (K c))
+    (hKint : ∀ c ∈ t, K c ⊆ I.interior M)
     (hKsub : ∀ c ∈ t, K c ⊆ (extChartAt I c).source)
     (hg : ∀ c ∈ t, ∀ x ∈ K c, ContMDiffAt I I 1 g x)
     {p : Λ → M} (hp_mem : ∀ x : Λ, p x ∈ t) (hp_in : ∀ x : Λ, (x : M) ∈ K (p x))
@@ -374,11 +348,12 @@ theorem exists_uniform_tangentChart_c1_radius
     (hM₀bd : ∀ c ∈ t, ∀ x ∈ K c,
       ‖(trivializationAt E (TangentSpace I) c).continuousLinearMapAt ℝ x‖ ≤ M₀ ∧
       ‖(trivializationAt E (TangentSpace I) c).symmL ℝ x‖ ≤ M₀)
-    {δ : ℝ} (hδ : 0 < δ) :
+    {r_ch δ : ℝ} (hr_ch : 0 < r_ch) (hδ : 0 < δ) :
     ∃ r > 0, ∀ x : Λ,
       let gx : Λ := ⟨g x, hgΛ x.property⟩
       let G := I.tangentChartInv (p gx) (g x) ∘ g ∘ I.tangentChart (p x) x
       ContDiffOn ℝ 1 G (ball 0 r) ∧
+      MapsTo G (ball 0 r) (ball 0 r_ch) ∧
       (∀ v ∈ ball (0 : TangentSpace I (x : M)) r,
         I.tangentChart (p gx) (g x) (G v) = g (I.tangentChart (p x) x v)) ∧
       (∀ v ∈ ball (0 : TangentSpace I (x : M)) r, ‖fderiv ℝ G v - mfderiv I I g x‖ ≤ δ) := by
@@ -390,33 +365,35 @@ theorem exists_uniform_tangentChart_c1_radius
       inter_subset_left
   choose rg hrgpos hrg using fun q : t × t ↦
     (hKpair q).exists_tangentChart_c1_bound
+      (inter_subset_left.trans (hKint q.1.val q.1.property))
       (fun x hx ↦ hg q.1.val q.1.property x hx.1)
       (inter_subset_left.trans (hKsub q.1.val q.1.property))
       (fun _ hx ↦ hKsub q.2.val q.2.property hx.2) hM₀pos
       (fun x hx ↦ (hM₀bd q.1.val q.1.property x hx.1).1)
-      (fun _ ⟨x, hx, hxy⟩ ↦ hxy ▸ (hM₀bd q.2.val q.2.property (g x) hx.2).2) hδ
+      (fun _ ⟨x, hx, hxy⟩ ↦ hxy ▸ (hM₀bd q.2.val q.2.property (g x) hx.2).2) hr_ch hδ
   obtain ⟨r, hrpos, hrle⟩ := Finite.exists_pos_forall_le_of_pos rg
   refine ⟨r, hrpos, fun x ↦ ?_⟩
   let gx : Λ := ⟨g x, hgΛ x.property⟩
   have hle : r ≤ rg (⟨p x, hp_mem x⟩, ⟨p gx, hp_mem gx⟩) := hrle _ (hrgpos _)
-  obtain ⟨hsrc, hcd, hfd⟩ :=
+  obtain ⟨hsrc, hcd, hmaps, hfd⟩ :=
     hrg (⟨p x, hp_mem x⟩, ⟨p gx, hp_mem gx⟩) x ⟨hp_in x, hp_in gx⟩
   exact ⟨hcd.mono (ball_subset_ball hle),
+    hmaps.mono_left (ball_subset_ball hle),
     fun v hv ↦ I.tangentChart_tangentChartInv
       (extChartAt_source I (p gx) ▸ hKsub (p gx) (hp_mem gx) (hp_in gx))
       (extChartAt_source I (p gx) ▸ hsrc v (ball_subset_ball hle hv)),
     fun v hv ↦ hfd v (ball_subset_ball hle hv)⟩
 
 /-- Uniform admissible-displacement radius and bi-Lipschitz estimates over a finite compact cover
-`K c ⊆ (extChartAt I c).source` (`c ∈ t`) of a subset `Λ`, given `I.LocallyBiLipschitzExtChart M`
-and uniform trivialization operator-norm bounds. -/
+`K c ⊆ I.interior M ∩ (extChartAt I c).source` (`c ∈ t`) of a subset `Λ`, given
+`I.LocallyBiLipschitzExtChart M` and uniform trivialization operator-norm bounds. -/
 theorem exists_uniform_tangentChart_biLipschitz
     {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-    [BoundarylessManifold I M]
     [RiemannianBundle (TangentSpace I : M → Type _)]
     (hloc : I.LocallyBiLipschitzExtChart M)
     {Λ : Set M} {t : Finset M} {K : M → Set M}
     (hKcomp : ∀ c ∈ t, IsCompact (K c))
+    (hKint : ∀ c ∈ t, K c ⊆ I.interior M)
     (hKsub : ∀ c ∈ t, K c ⊆ (extChartAt I c).source)
     {p : Λ → M} (hp_mem : ∀ x : Λ, p x ∈ t) (hp_in : ∀ x : Λ, (x : M) ∈ K (p x))
     {M₀ : ℝ} (hM₀pos : 0 < M₀)
@@ -434,6 +411,7 @@ theorem exists_uniform_tangentChart_biLipschitz
         I.tangentChartInv (p x) x y ∈ ball (0 : TangentSpace I (x : M)) r₀) := by
   choose r_bl hr_blpos L_c hL_c1 htarget hbl_fwd hbl_inv using fun c : t ↦
     (hKcomp c.val c.property).exists_tangentChart_biLipschitz
+      (hKint c.val c.property)
       (fun q hq ↦ hloc c.val q (hKsub c.val c.property hq)) hM₀pos
       (fun x hx ↦ hM₀bd c.val c.property x hx)
   obtain ⟨r₀, hr₀pos, hr₀le⟩ := Finite.exists_pos_forall_le_of_pos r_bl

@@ -27,11 +27,14 @@ Riemannian bundle, if `[IsManifold I n M]` (in addition to `[IsManifold I 1 M]`)
 any subset of `I.tangentChartDomain p x`; moreover, when `x ∈ (chartAt H p).source`, the manifold
 derivative of `I.tangentChartInv p x` at `x` is the identity.
 
-When the source manifold `M` is **boundaryless** (`[BoundarylessManifold I M]`),
-`I.tangentChartDomain p x` is open; under `[IsManifold I n M]`, `I.tangentChart p x` is `Cⁿ` at
-every admissible displacement. When moreover `x ∈ (chartAt H p).source`, `I.tangentChartDomain p x`
-is an open neighbourhood of `0`, `I.tangentChart p x` is locally invertible near `0` with identity
-manifold derivative at `0`, and its manifold derivative is injective on `I.tangentChartDomain p x`.
+When the translated chart coordinate lies in `interior (extChartAt I p).target`,
+`I.tangentChart p x` is `Cⁿ` at `v` under `[IsManifold I n M]` and its manifold derivative is given
+by the chain rule (and is injective when `x ∈ (extChartAt I p).source`). At an interior point
+`x : M` (`I.IsInteriorPoint x`) in the chart source, the manifold derivative of `I.tangentChart p x`
+at `0` is the identity, and a map `g : M → M'` read in linearized charts is `Cⁿ` at `0` when `g` is
+`Cⁿ` at `x` with derivative `mfderiv I I' g x` when `g` is continuous at `x`. When the source
+manifold `M` is **boundaryless** (`[BoundarylessManifold I M]`), `I.tangentChartDomain p x` is
+open.
 
 ## Main definitions
 
@@ -55,12 +58,13 @@ manifold derivative at `0`, and its manifold derivative is injective on `I.tange
 * `ModelWithCorners.contMDiffOn_tangentChart`, `ModelWithCorners.contMDiffAt_tangentChart`,
   `ModelWithCorners.hasMFDerivAt_tangentChart`, `ModelWithCorners.mfderiv_tangentChart_zero`,
   `ModelWithCorners.mfderiv_tangentChart_injective`: regularity and derivatives of
-  `I.tangentChart` over `ℝ` (pointwise and derivative results assume `[BoundarylessManifold I M]`).
+  `I.tangentChart` over `ℝ` (pointwise and derivative results assume interior target membership or
+  `I.IsInteriorPoint x`).
 * `ModelWithCorners.contMDiffOn_tangentChartInv`, `ModelWithCorners.contMDiffAt_tangentChartInv`,
   `ModelWithCorners.hasMFDerivAt_tangentChartInv`, `ModelWithCorners.mfderiv_tangentChartInv_self`:
   regularity and derivatives of `I.tangentChartInv` over `ℝ` (no boundarylessness needed).
 * `ContMDiffAt.contDiffAt_tangentChartInv_comp_comp_tangentChart`: `Cⁿ` regularity at `0` of a map
-  `g : M → M'` read in linearized charts (assuming `[BoundarylessManifold I M]` on the source).
+  `g : M → M'` read in linearized charts (assuming `I.IsInteriorPoint x`).
 -/
 
 public section
@@ -295,13 +299,18 @@ theorem contMDiffOn_tangentChart {n : WithTop ℕ∞} [IsManifold I n M]
     contMDiff_iff_contDiff.2 (contDiff_const.add A.contDiff)
   exact (contMDiffOn_extChartAt_symm p).comp haff.contMDiffOn hs
 
-/-- On a boundaryless `Cⁿ` manifold (`[BoundarylessManifold I M]`), `I.tangentChart p x` is `Cⁿ`
-at every admissible displacement `v ∈ I.tangentChartDomain p x`. -/
-theorem contMDiffAt_tangentChart [BoundarylessManifold I M] {n : WithTop ℕ∞} [IsManifold I n M]
-    {p x : M} {v : TangentSpace I x} (hv : v ∈ I.tangentChartDomain p x) :
-    ContMDiffAt 𝓘(ℝ, TangentSpace I x) I n (I.tangentChart p x) v :=
-  (I.contMDiffOn_tangentChart Subset.rfl).contMDiffAt
-    ((I.isOpen_tangentChartDomain p x).mem_nhds hv)
+/-- `I.tangentChart p x` is `Cⁿ` at `v` whenever its translated model coordinate lies in
+`interior (extChartAt I p).target`. -/
+theorem contMDiffAt_tangentChart {n : WithTop ℕ∞} [IsManifold I n M]
+    {p x : M} {v : TangentSpace I x}
+    (hv : extChartAt I p x + (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x v ∈
+      interior (extChartAt I p).target) :
+    ContMDiffAt 𝓘(ℝ, TangentSpace I x) I n (I.tangentChart p x) v := by
+  let A := (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x
+  have haff : ContMDiffAt 𝓘(ℝ, TangentSpace I x) 𝓘(ℝ, E) n
+      (fun w ↦ extChartAt I p x + A w) v :=
+    (contMDiff_iff_contDiff.2 (contDiff_const.add A.contDiff)).contMDiffAt
+  exact ((contMDiffOn_extChartAt_symm p).contMDiffAt (mem_interior_iff_mem_nhds.1 hv)).comp v haff
 
 /-- `I.tangentChartInv p x` is `Cⁿ` on `(extChartAt I p).source`. This holds on arbitrary `Cⁿ`
 manifolds, including manifolds with boundary. -/
@@ -352,10 +361,11 @@ theorem mfderiv_tangentChartInv_self {p x : M} (hx : x ∈ (chartAt H p).source)
   ext v
   exact (trivializationAt E (TangentSpace I) p).symmL_continuousLinearMapAt hbase v
 
-/-- On a boundaryless `C¹` manifold (`[BoundarylessManifold I M]`), the manifold derivative of
-`I.tangentChart p x` at an admissible displacement `v ∈ I.tangentChartDomain p x`. -/
-theorem hasMFDerivAt_tangentChart [BoundarylessManifold I M] {p x : M} {v : TangentSpace I x}
-    (hv : v ∈ I.tangentChartDomain p x) :
+/-- The manifold derivative of `I.tangentChart p x` at a displacement `v` whose translated model
+coordinate lies in `interior (extChartAt I p).target`. -/
+theorem hasMFDerivAt_tangentChart {p x : M} {v : TangentSpace I x}
+    (hv : extChartAt I p x + (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x v ∈
+      interior (extChartAt I p).target) :
     HasMFDerivAt 𝓘(ℝ, TangentSpace I x) I (I.tangentChart p x) v
       (mfderiv 𝓘(ℝ, E) I (extChartAt I p).symm
           (extChartAt I p x + (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x v)
@@ -364,45 +374,47 @@ theorem hasMFDerivAt_tangentChart [BoundarylessManifold I M] {p x : M} {v : Tang
   have haff : HasFDerivAt (fun w : TangentSpace I x ↦ extChartAt I p x + A w) A v :=
     A.hasFDerivAt.const_add (extChartAt I p x)
   have hnhds : (extChartAt I p).target ∈ 𝓝 (extChartAt I p x + A v) :=
-    ((chartAt H p).isOpen_extend_target_of_mem_atlas (chart_mem_atlas H p)).mem_nhds hv
+    mem_interior_iff_mem_nhds.1 hv
   have hsymm : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I p).symm (extChartAt I p x + A v) :=
     ((contMDiffOn_extChartAt_symm p).contMDiffAt hnhds).mdifferentiableAt one_ne_zero
   exact hsymm.hasMFDerivAt.comp v (hasMFDerivAt_iff_hasFDerivAt.2 haff)
 
-/-- On a boundaryless `C¹` manifold (`[BoundarylessManifold I M]`), the manifold derivative of
-`I.tangentChart p x` at `0` is the identity when `x` lies in the chart source. -/
+/-- At an interior point `x` (`I.IsInteriorPoint x`) in the chart source at `p`, the manifold
+derivative of `I.tangentChart p x` at `0` is the identity. -/
 @[simp]
-theorem mfderiv_tangentChart_zero [BoundarylessManifold I M] {p x : M}
-    (hx : x ∈ (chartAt H p).source) :
+theorem mfderiv_tangentChart_zero {p x : M}
+    (hx : x ∈ (chartAt H p).source) (hxint : I.IsInteriorPoint x) :
     mfderiv 𝓘(ℝ, TangentSpace I x) I (I.tangentChart p x) 0 =
       ContinuousLinearMap.id ℝ (TangentSpace I x) := by
   have hx' : x ∈ (extChartAt I p).source := by rwa [extChartAt_source I]
+  have hmem : extChartAt I p x ∈ interior (extChartAt I p).target :=
+    (I.isInteriorPoint_iff_of_mem_atlas (n := 1) one_ne_zero (chart_mem_atlas H p) hx).1 hxint
   have hrange : range I ∈ 𝓝 (extChartAt I p x) :=
-    Filter.mem_of_superset
-      (((chartAt H p).isOpen_extend_target_of_mem_atlas (chart_mem_atlas H p)).mem_nhds
-        ((extChartAt I p).map_source hx'))
-      (extChartAt_target_subset_range p)
-  rw [(I.hasMFDerivAt_tangentChart (I.zero_mem_tangentChartDomain hx)).mfderiv,
+    Filter.mem_of_superset (mem_interior_iff_mem_nhds.1 hmem) (extChartAt_target_subset_range p)
+  have hv : extChartAt I p x +
+      (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x 0 ∈
+        interior (extChartAt I p).target := by
+    simpa only [map_zero, add_zero] using hmem
+  rw [(I.hasMFDerivAt_tangentChart hv).mfderiv,
     map_zero, add_zero, ← mfderivWithin_of_mem_nhds hrange,
     TangentBundle.continuousLinearMapAt_trivializationAt hx]
   exact mfderivWithin_extChartAt_symm_comp_mfderiv_extChartAt' hx'
 
-/-- On a boundaryless `C¹` manifold (`[BoundarylessManifold I M]`), the manifold derivative of
-`I.tangentChart p x` is injective at every admissible displacement when `x` lies in the extended
-chart source. -/
-theorem mfderiv_tangentChart_injective [BoundarylessManifold I M] {p x : M} {v : TangentSpace I x}
-    (hx : x ∈ (extChartAt I p).source) (hv : v ∈ I.tangentChartDomain p x) :
+/-- The manifold derivative of `I.tangentChart p x` is injective at a displacement `v` whose
+translated model coordinate lies in `interior (extChartAt I p).target`, when `x` lies in the
+extended chart source. -/
+theorem mfderiv_tangentChart_injective {p x : M} {v : TangentSpace I x}
+    (hx : x ∈ (extChartAt I p).source)
+    (hv : extChartAt I p x + (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x v ∈
+      interior (extChartAt I p).target) :
     Function.Injective (mfderiv 𝓘(ℝ, TangentSpace I x) I (I.tangentChart p x) v) := by
   rw [(I.hasMFDerivAt_tangentChart hv).mfderiv,
     TangentBundle.continuousLinearMapAt_trivializationAt (extChartAt_source I p ▸ hx)]
   have hv' := hv
-  rw [mem_tangentChartDomain,
-    TangentBundle.continuousLinearMapAt_trivializationAt (extChartAt_source I p ▸ hx)] at hv'
-  have hinv := isInvertible_mfderivWithin_extChartAt_symm hv'
+  rw [TangentBundle.continuousLinearMapAt_trivializationAt (extChartAt_source I p ▸ hx)] at hv'
+  have hinv := isInvertible_mfderivWithin_extChartAt_symm (interior_subset hv')
   have hrange : range I ∈ 𝓝 _ :=
-    Filter.mem_of_superset
-      (((chartAt H p).isOpen_extend_target_of_mem_atlas (chart_mem_atlas H p)).mem_nhds hv')
-      (extChartAt_target_subset_range p)
+    Filter.mem_of_superset (mem_interior_iff_mem_nhds.1 hv') (extChartAt_target_subset_range p)
   rw [mfderivWithin_of_mem_nhds hrange] at hinv
   exact hinv.injective.comp (isInvertible_mfderiv_extChartAt hx).injective
 
@@ -412,12 +424,12 @@ end RealRegularity
 
 section DotNotation
 
-/-- On a boundaryless source manifold (`[BoundarylessManifold I M]`), a `Cⁿ` map `g : M → M'` read
-in linearized charts is `Cⁿ` at `0`. -/
+/-- At an interior point `x` (`I.IsInteriorPoint x`) of the source manifold, a `Cⁿ` map `g : M → M'`
+read in linearized charts is `Cⁿ` at `0`. -/
 theorem ContMDiffAt.contDiffAt_tangentChartInv_comp_comp_tangentChart
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [BoundarylessManifold I M]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
     {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
     {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
@@ -427,36 +439,40 @@ theorem ContMDiffAt.contDiffAt_tangentChartInv_comp_comp_tangentChart
     [RiemannianBundle (TangentSpace I' : M' → Type _)]
     {p : M} {q : M'} {x : M} {g : M → M'}
     (hg : ContMDiffAt I I' n g x) (hx : x ∈ (extChartAt I p).source)
-    (hgx : g x ∈ (extChartAt I' q).source) :
+    (hxint : I.IsInteriorPoint x) (hgx : g x ∈ (extChartAt I' q).source) :
     ContDiffAt ℝ n (I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x) 0 := by
   have hx' : x ∈ (chartAt H p).source := extChartAt_source I p ▸ hx
+  have hv : extChartAt I p x +
+      (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x 0 ∈
+        interior (extChartAt I p).target := by
+    rw [map_zero, add_zero]
+    exact (I.isInteriorPoint_iff_of_mem_atlas (n := 1) one_ne_zero
+      (chart_mem_atlas H p) hx').1 hxint
   exact contMDiffAt_iff_contDiffAt.1 <|
     ((I'.contMDiffAt_tangentChartInv hgx).comp x hg).comp_of_eq
-      (I.contMDiffAt_tangentChart (I.zero_mem_tangentChartDomain hx'))
-      (I.tangentChart_zero hx')
+      (I.contMDiffAt_tangentChart hv) (I.tangentChart_zero hx')
 
-/-- On a boundaryless source manifold (`[BoundarylessManifold I M]`), the derivative at `0` of a
-map `g : M → M'` continuous at `x`, read in linearized charts, is `mfderiv I I' g x`. -/
+/-- At an interior point `x` (`I.IsInteriorPoint x`) of the source manifold, the derivative at `0`
+of a map `g : M → M'` continuous at `x`, read in linearized charts, is `mfderiv I I' g x`. -/
 theorem ContinuousAt.fderiv_tangentChartInv_comp_comp_tangentChart_zero
     {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
     {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-    [BoundarylessManifold I M]
     {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
     {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
     {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M'] [IsManifold I' 1 M']
     {p : M} {q : M'} {x : M} {g : M → M'}
     (hg : ContinuousAt g x) (hx : x ∈ (extChartAt I p).source)
-    (hgx : g x ∈ (extChartAt I' q).source) :
+    (hxint : I.IsInteriorPoint x) (hgx : g x ∈ (extChartAt I' q).source) :
     fderiv 𝕜 (I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x) 0 =
       mfderiv I I' g x := by
   have hx' : x ∈ (chartAt H p).source := extChartAt_source I p ▸ hx
   have hgx' : g x ∈ (chartAt H' q).source := extChartAt_source I' q ▸ hgx
   have hrange : range I ∈ 𝓝 (extChartAt I p x) :=
     Filter.mem_of_superset
-      (((chartAt H p).isOpen_extend_target_of_mem_atlas (chart_mem_atlas H p)).mem_nhds
-        ((extChartAt I p).map_source hx))
+      (mem_interior_iff_mem_nhds.1 <|
+        (I.isInteriorPoint_iff_of_mem_atlas (n := 1) one_ne_zero (chart_mem_atlas H p) hx').1 hxint)
       (extChartAt_target_subset_range p)
   have h := hg.fderivWithin_extChartAt_comp_extChartAt_symm hx hgx
   rw [fderivWithin_of_mem_nhds hrange] at h

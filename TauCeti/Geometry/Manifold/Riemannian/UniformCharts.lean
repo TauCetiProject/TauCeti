@@ -183,7 +183,8 @@ theorem eventually_norm_fderiv_writtenInCharts_sub_lt [I.Boundaryless] {h : M �
     (eventually_all_finite A.finite_range_center).2 fun q _ ↦
       ((hN p).inter_right
         ((hN q).isClosed.preimage hh.continuous)).eventually_norm_fderiv_writtenInCharts_sub_lt
-        isOpen_univ (subset_univ _) hh.contMDiffOn (p := p) (q := q)
+        (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) isOpen_univ (subset_univ _) hh.contMDiffOn
+        (p := p) (q := q)
         (inter_subset_left.trans (A.closure_center_preimage_subset p))
         (fun _ hx ↦ A.closure_center_preimage_subset q hx.2) hε
   filter_upwards [key] with ρ hρ x a ha
