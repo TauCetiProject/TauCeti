@@ -58,18 +58,13 @@ theorem fiberDimAt_eq_of_smoothOfRelativeDimension (n : ℕ) (f : X ⟶ Y)
   have : Smooth f := SmoothOfRelativeDimension.smooth n f
   f.fiberDimAt_eq_of_pureRelativeDimension n x
 
-/-- Near every point of its source, a smooth morphism has some pure relative dimension. -/
-private theorem exists_pureRelativeDimension_ι_comp (f : X ⟶ Y) [Smooth f] (x : X) :
-    ∃ (V : X.Opens) (n : ℕ), x ∈ V ∧ PureRelativeDimension n (V.ι ≫ f) :=
-  have ⟨V, n, hx, hV⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
-  ⟨V, n, hx, ((smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension _).mp hV).2⟩
-
 /-- The local fibre dimension of a smooth morphism is locally constant on the source. -/
 theorem isLocallyConstant_fiberDimAt (f : X ⟶ Y) [Smooth f] : IsLocallyConstant f.fiberDimAt := by
   refine IsLocallyConstant.iff_exists_open _ |>.mpr fun x ↦ ?_
-  obtain ⟨V, n, hx, _⟩ := f.exists_pureRelativeDimension_ι_comp x
-  exact ⟨V, V.isOpen, hx, fun y hy ↦ (f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp hy).trans
-    (f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp hx).symm⟩
+  obtain ⟨V, n, hx, _⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
+  exact ⟨V, V.isOpen, hx, fun y hy ↦
+    (f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (V := V) hy).trans
+      (f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (V := V) hx).symm⟩
 
 /-- If `f` is smooth of relative dimension `n` and surjective onto a locally Noetherian scheme `Y`,
 then `dim X = dim Y + n`. -/
@@ -83,16 +78,16 @@ theorem topologicalKrullDim_eq_add_of_smoothOfRelativeDimension (n : ℕ) [IsLoc
 `dim_x X = dim_{f x} Y + dim_x X_{f x}`. -/
 theorem topologicalKrullDimAt_eq_add_fiberDimAt [IsLocallyNoetherian Y] (f : X ⟶ Y) [Smooth f]
     (x : X) : topologicalKrullDimAt X x = topologicalKrullDimAt Y (f x) + f.fiberDimAt x := by
-  obtain ⟨V, n, hx, _⟩ := f.exists_pureRelativeDimension_ι_comp x
-  rw [f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp hx]
+  obtain ⟨V, n, hx, _⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
+  rw [f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (V := V) hx]
   exact f.topologicalKrullDimAt_eq_add_of_flat_of_pureRelativeDimension hx
 
 /-- **Local fibre dimension of a composite.** For `f` smooth and `g` locally of finite type, the
 local fibre dimension of `f ≫ g` at `x` is that of `f` at `x` plus that of `g` at `f x`. -/
 theorem fiberDimAt_comp_eq_add (f : X ⟶ Y) (g : Y ⟶ Z) [Smooth f] [LocallyOfFiniteType g] (x : X) :
     (f ≫ g).fiberDimAt x = f.fiberDimAt x + g.fiberDimAt (f x) := by
-  obtain ⟨V, n, hx, _⟩ := f.exists_pureRelativeDimension_ι_comp x
-  rw [f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp hx, add_comm]
+  obtain ⟨V, n, hx, _⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
+  rw [f.fiberDimAt_eq_of_pureRelativeDimension_ι_comp (V := V) hx, add_comm]
   exact f.fiberDimAt_comp_eq_add_of_flat_of_pureRelativeDimension g hx
 
 end AlgebraicGeometry.Scheme.Hom

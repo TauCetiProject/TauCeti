@@ -43,6 +43,8 @@ ones, is `AlgebraicGeometry.Scheme.Hom.coheight_eq_coheight_add_coheight_preimag
   surjective, locally quasi-finite morphism of schemes preserves dimension.
 * `Scheme.Hom.topologicalKrullDim_opens_eq_of_flat_of_surjective_of_locallyQuasiFinite`: the
   condition that every nonempty open has a prescribed dimension descends along such a morphism.
+* `Scheme.Hom.topologicalKrullDimAt_eq_add_of_resLE`: the local dimension of the source of an open
+  morphism, from the dimensions of the sources and targets of its surjective restrictions to opens.
 * `Scheme.Hom.topologicalKrullDimAt_eq_of_flat_of_locallyQuasiFinite`: a flat, locally
   quasi-finite morphism locally of finite presentation preserves local dimension.
 * `Scheme.Hom.fiberDimAt_comp_of_flat_of_locallyQuasiFinite`: precomposing with such a morphism
@@ -93,9 +95,9 @@ theorem Scheme.Hom.topologicalKrullDim_opens_eq_of_flat_of_surjective_of_locally
   exact hd (f ⁻¹ᵁ U) inferInstance
 
 /-- Let `f` be open and let `V` be an open neighbourhood of `x`. If every surjective restriction
-`U ⟶ W` of `f` to opens with `U ≤ V` satisfies `dim U = dim W + d`, then the local dimensions at `x`
-and `f x` differ by `d`. -/
-private theorem Scheme.Hom.topologicalKrullDimAt_eq_add_of_resLE (f : X ⟶ Y) (hf : IsOpenMap f)
+`U ⟶ W` of `f` to opens with `U ≤ V` satisfies `dim U = dim W + d`, then
+`dim_x X = dim_{f x} Y + d`. -/
+theorem Scheme.Hom.topologicalKrullDimAt_eq_add_of_resLE (f : X ⟶ Y) (hf : IsOpenMap f)
     {V : X.Opens} {x : X} (hx : x ∈ V) {d : WithBot ℕ∞}
     (h : ∀ (U : X.Opens) (W : Y.Opens) (hUW : U ≤ f ⁻¹ᵁ W), U ≤ V → Surjective (f.resLE W U hUW) →
       topologicalKrullDim U = topologicalKrullDim W + d) :
