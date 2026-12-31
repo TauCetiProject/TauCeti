@@ -135,10 +135,11 @@ theorem TauCeti.eq_algebraMap_norm_of_nonneg {A : Type*} [CStarAlgebra A] [Parti
 open Filter in
 /-- A monotone net in a C⋆-algebra that is bounded above is bounded in norm from some index on. -/
 theorem Monotone.exists_eventually_norm_le {A ι : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
-    [StarOrderedRing A] [Preorder ι] [Nonempty ι] {v : ι → A} (hv : Monotone v)
+    [StarOrderedRing A] [Preorder ι] {v : ι → A} (hv : Monotone v)
     (hb : BddAbove (Set.range v)) : ∃ r, ∀ᶠ i in atTop, ‖v i‖ ≤ r := by
   obtain ⟨b, hb⟩ := hb
-  let i₀ := Classical.arbitrary ι
+  obtain _ | ⟨⟨i₀⟩⟩ := isEmpty_or_nonempty ι
+  · exact ⟨0, .of_forall isEmptyElim⟩
   refine ⟨‖b - v i₀‖ + ‖v i₀‖, (eventually_ge_atTop i₀).mono fun i hi ↦ ?_⟩
   refine (norm_le_norm_sub_add _ (v i₀)).trans (add_le_add_left ?_ _)
   exact CStarAlgebra.norm_le_norm_of_le_of_nonneg (sub_le_sub_right (hb ⟨i, rfl⟩) _)

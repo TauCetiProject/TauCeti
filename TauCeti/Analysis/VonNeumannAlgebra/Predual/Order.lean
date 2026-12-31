@@ -121,8 +121,6 @@ private theorem isLUB_of_mapClusterPt (hP : P.IsPredual) (hv : Monotone v)
 on every functional in a predual. -/
 theorem tendsto_atTop_isLUB (hP : P.IsPredual) (hv : Monotone v) (ha : IsLUB (range v) a)
     {φ : StrongDual ℂ A} (hφ : φ ∈ P) : Tendsto (fun i ↦ φ (v i)) atTop (𝓝 (φ a)) := by
-  cases isEmpty_or_nonempty ι
-  · exact tendsto_of_isEmpty
   obtain ⟨r, hr⟩ := hv.exists_eventually_norm_le ha.bddAbove
   exact hP.tendsto_nhds_of_unique_mapClusterPt hr
     (fun b hb ↦ (hP.isLUB_of_mapClusterPt hv hb).unique ha) hφ
