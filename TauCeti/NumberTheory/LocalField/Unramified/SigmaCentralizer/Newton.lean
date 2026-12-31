@@ -40,7 +40,8 @@ become isomorphic over `Breve E` if and only if the class of `b` is basic.
   `(J_b)_{Breve E}` to the centralizer of `ν_b`.
 * `WithConv.sigmaCentralizerNewtonHom`: the central Newton morphism `D → J_b` over `E`. Its base
   change is `ν_b` (`WithConv.monoidAlgebraBaseChange_sigmaCentralizerNewtonHom_comp`), and this
-  determines it (`TauCeti.MaxUnramifiedCompletion.eq_sigmaCentralizerNewtonHom_iff`).
+  determines it (`TauCeti.MaxUnramifiedCompletion.eq_sigmaCentralizerNewtonHom_iff`). For `b = 1` it
+  is trivial (`WithConv.sigmaCentralizerNewtonHom_one`).
 * `BialgHom.sigmaCentralizerNewtonHom_comp_twistedCentralizerMap`: it is functorial in the group.
 * `TauCeti.MaxUnramifiedCompletion.smooth_sigmaCentralizer`: `J_b` is smooth if `G` is.
 * `TauCeti.MaxUnramifiedCompletion.nonempty_baseChange_sigmaCentralizer_iso_iff_isBasic`: `J_b` is a
@@ -164,6 +165,15 @@ theorem _root_.WithConv.sigmaCentralizerNewtonHom_def : sigmaCentralizerNewtonHo
     (CommHopfAlgCat.twistedCentralizerPointsIso (σ := (frobenius E : Breve E →ₐ[E] Breve E))
       (fun _ ↦ frobenius_eq_self_iff.1) b).centralNewtonHom := (rfl)
 
+/-- For `b = 1` the central Newton morphism `D → J_b` is trivial. -/
+@[simp]
+theorem _root_.WithConv.sigmaCentralizerNewtonHom_one :
+    sigmaCentralizerNewtonHom (1 : WithConv (H →ₐ[E] Breve E)) =
+      (Bialgebra.unitBialgHom E _).comp
+        (Bialgebra.counitBialgHom E (sigmaCentralizer (1 : WithConv (H →ₐ[E] Breve E)))) := by
+  rw [sigmaCentralizerNewtonHom_def]
+  exact CategoryTheory.Iso.centralNewtonHom_one _
+
 /-- The morphism `D → J_b` is central, scheme-theoretically. -/
 theorem _root_.WithConv.isCentralPoint_sigmaCentralizerNewtonHom :
     HopfAlgebra.IsCentralPoint (toConv (sigmaCentralizerNewtonHom b).toAlgHom) :=
@@ -171,6 +181,9 @@ theorem _root_.WithConv.isCentralPoint_sigmaCentralizerNewtonHom :
 
 /-- **The morphism `D → J_b` descends `ν_b`**: over `Breve E`, the composite of `D → J_b` with the
 closed embedding `(J_b)_{Breve E} → G_{Breve E}` is the Newton morphism `ν_b`. -/
+-- `simp↓`: for `b = 1`, use this before `sigmaCentralizerNewtonHom_one` rewrites the morphism
+-- `D → J_b`.
+@[simp↓]
 theorem _root_.WithConv.monoidAlgebraBaseChange_sigmaCentralizerNewtonHom_comp :
     ((sigmaCentralizerNewtonHom b).monoidAlgebraBaseChange (Breve E)).comp
         (CommHopfAlgCat.toBaseChangeTwistedCentralizer

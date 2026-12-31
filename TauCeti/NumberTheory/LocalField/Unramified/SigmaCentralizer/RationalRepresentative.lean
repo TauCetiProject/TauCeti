@@ -240,6 +240,7 @@ theorem scalarConj_sigmaCentralizerBaseChangeIsoCentralizer_hom :
 /-- **Compatibility with the embeddings into `G`.** The composite of `ψ : Z_G(ν) ≅ J_b` with the
 embedding `J_b → G` over `Breve E` is the inclusion `Z_G(ν) → G` followed by `Ad(g⁻¹)`. The
 statement is in coordinates, which reverses the order of composition. -/
+@[simp]
 theorem toBaseChangeTwistedCentralizer_comp_sigmaCentralizerBaseChangeIsoCentralizer_hom :
     toBaseChangeTwistedCentralizer (σ := (frobenius E : Breve E →ₐ[E] Breve E))
         (fun _ ↦ frobenius_eq_self_iff.1) b ≫
@@ -284,6 +285,7 @@ theorem toBaseChangeTwistedCentralizer_comp_sigmaCentralizerBaseChangeIsoCentral
 /-- The reassociated form of
 `toBaseChangeTwistedCentralizer_comp_sigmaCentralizerBaseChangeIsoCentralizer_hom`, for a composite
 with a further homomorphism `k`. -/
+@[simp]
 theorem toBaseChangeTwistedCentralizer_comp_sigmaCentralizerBaseChangeIsoCentralizer_hom_assoc
     {Z : _root_.CommHopfAlgCat (Breve E)}
     (k : baseChange (K := Breve E)
@@ -300,6 +302,9 @@ theorem toBaseChangeTwistedCentralizer_comp_sigmaCentralizerBaseChangeIsoCentral
       Category.assoc _ _ _
 
 /-- **The isomorphism `ψ : Z_G(ν) ≅ J_b` carries `ν` to the central Newton morphism `D → J_b`.** -/
+-- `simp↓`: use this before `simp` unfolds the coordinate ring of `(J_b)_{Breve E}`, an implicit
+-- argument of `BialgHom.comp`, to a tensor product. After that the left side does not match.
+@[simp↓]
 theorem toCentralizer_comp_sigmaCentralizerBaseChangeIsoCentralizer_hom :
     (ν.toCentralizer.monoidAlgebraBaseChange (Breve E)).comp
         (sigmaCentralizerBaseChangeIsoCentralizer h hc).hom.hom =
