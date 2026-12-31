@@ -297,7 +297,7 @@ private theorem yun_state (hf : f ≠ 0)
 characteristic, their multiplicities are below the characteristic. The first polynomial retains
 one copy of each remaining factor and the second, after subtracting the derivative, has weights
 `j - i`. -/
-theorem yun_invariants_of_separable
+theorem yun_invariants_of_forall_separable_and_ringChar_eq_zero_or_count_lt
     (h : ∀ p ∈ normalizedFactors f, p.Separable ∧
       (ringChar F = 0 ∨ (normalizedFactors f).count p < ringChar F)) {i : ℕ} (hi : 1 ≤ i) :
     yunV f i = C f.leadingCoeff * ∏ j ∈ Icc i f.natDegree, squarefreeFactor f j ∧
@@ -314,7 +314,8 @@ theorem yun_invariants_of_separable
 /-- For `1 ≤ i`, Yun's algorithm recovers `squarefreeFactor f i` when `f` is nonzero, its
 irreducible factors are separable and, in positive characteristic, their multiplicities are
 below the characteristic. -/
-theorem yunFactor_eq_squarefreeFactor_of_separable (hf : f ≠ 0)
+theorem yunFactor_eq_squarefreeFactor_of_forall_separable_and_ringChar_eq_zero_or_count_lt
+    (hf : f ≠ 0)
     (h : ∀ p ∈ normalizedFactors f, p.Separable ∧
       (ringChar F = 0 ∨ (normalizedFactors f).count p < ringChar F)) {i : ℕ} (hi : 1 ≤ i) :
     yunFactor f i = squarefreeFactor f i := by
@@ -331,7 +332,7 @@ theorem yun_invariants (hchar : ringChar F = 0 ∨ f.natDegree < ringChar F)
         C f.leadingCoeff * ∑ j ∈ Icc i f.natDegree, ((j - i : ℕ) : F[X]) *
           derivative (squarefreeFactor f j) *
             ∏ k ∈ (Icc i f.natDegree).erase j, squarefreeFactor f k :=
-  yun_invariants_of_separable
+  yun_invariants_of_forall_separable_and_ringChar_eq_zero_or_count_lt
     (separable_and_ringChar_eq_zero_or_count_lt_of_mem_normalizedFactors hchar) hi
 
 /-- **Correctness of Yun's algorithm.** For a nonzero polynomial `f` in characteristic zero
@@ -340,7 +341,7 @@ factors of `f` of multiplicity `i`. -/
 theorem yunFactor_eq_squarefreeFactor (hf : f ≠ 0)
     (hchar : ringChar F = 0 ∨ f.natDegree < ringChar F) {i : ℕ} (hi : 1 ≤ i) :
     yunFactor f i = squarefreeFactor f i :=
-  yunFactor_eq_squarefreeFactor_of_separable hf
+  yunFactor_eq_squarefreeFactor_of_forall_separable_and_ringChar_eq_zero_or_count_lt hf
     (separable_and_ringChar_eq_zero_or_count_lt_of_mem_normalizedFactors hchar) hi
 
 end Polynomial
