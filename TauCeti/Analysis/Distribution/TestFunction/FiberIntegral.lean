@@ -546,10 +546,11 @@ theorem integral_complexFiberIntegralCLM_smul {W : Type*} [NormedAddCommGroup W]
   have hintI : Integrable (fun x ↦ Complex.I • (φi x • h (f x))) μ := (hint φi).smul _
   -- The defining identity of fibre integration, for the real and imaginary parts.
   have hpart (g : 𝓓(Ω, ℝ)) := integral_fiberIntegralCLM_smul μ ν hf hfΩ hsurj g hh
+  have hφr (x : E) : φr x = (φ x).re := by simp [φr]
+  have hφi (x : E) : φi x = (φ x).im := by simp [φi]
   have hφ (x : E) : φ x • h (f x) = φr x • h (f x) + Complex.I • (φi x • h (f x)) := by
-    rw [← Complex.re_add_im (φ x), add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul,
-      smul_comm (φ x).im]
-    rfl
+    rw [hφr, hφi, ← Complex.coe_smul, ← Complex.coe_smul, smul_smul, ← add_smul,
+      mul_comm Complex.I, Complex.re_add_im]
   have hψh (y : E') : complexFiberIntegralCLM μ ν f hf hfΩ hsurj φ y • h y =
       ψr y • h y + Complex.I • (ψi y • h y) := by
     rw [complexFiberIntegralCLM_apply, add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]

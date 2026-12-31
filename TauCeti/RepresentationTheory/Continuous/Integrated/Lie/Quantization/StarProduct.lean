@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Continuous.Integrated.Lie.Quantizatio
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.Geometry.Lie.Exponential.BCH.ModelSpace
 import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
-import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
