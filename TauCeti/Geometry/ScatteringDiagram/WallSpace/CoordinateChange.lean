@@ -308,6 +308,14 @@ theorem ofTangentEquiv_lieEquiv (d : PositiveDegrees Γ) (H : DirectedWallSpaces
 variable {d : PositiveDegrees Γ} {e : PositiveDegrees Γ'} {p : PositiveDegrees Γ''}
   {H : DirectedWallSpaces ρ ℒ} {H' : DirectedWallSpaces ρ' ℳ} {H'' : DirectedWallSpaces ρ'' ℋ}
 
+/-- Source cutoffs covering two successive target cutoffs cover that of the composite. -/
+theorem trans_degreeMap_modulus_le (E : CoordinateChange d e H H') (F : CoordinateChange e p H' H'')
+    {k l m : ℕ} (hE : E.degreeMap.modulus l ≤ m) (hF : F.degreeMap.modulus k ≤ l) :
+    (E.trans F).degreeMap.modulus k ≤ m := by
+  rw [degreeMap_modulus_le_iff] at hE hF ⊢
+  intro n hn hk
+  exact hE n hn (hF _ ((E.monoid_mem_iff n).mpr hn) (by simpa using hk))
+
 /-- The graded Lie homomorphism associated to a coordinate change, with its cutoff modulus. -/
 noncomputable def gradedLieHom (E : CoordinateChange d e H H') : GradedLieHom E.degreeMap ℒ ℳ where
   toLieHom := E.lieEquiv.toLieHom

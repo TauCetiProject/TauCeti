@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Graded.Quadratic.Power.Map
 public import TauCeti.CategoryTheory.Graded.Quadratic.Restriction.Basic
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Restriction of composable tensor powers
@@ -94,44 +95,76 @@ theorem incl_prepend (n : ℕ) (i j x : κ) (a : V (e i) (e x))
       prepend n (e j) a (incl e V R n x j t) :=
   map_prepend (W := V) e (fun _ _ => LinearMap.id) n i j x a t
 
+/-- The full-subquiver inclusion preserves concatenation. -/
+@[simp]
+theorem incl_comp {m n : ℕ} {i j k : κ} (u : Power R (restrictArrows e V) m j k)
+    (v : Power R (restrictArrows e V) n i j) :
+    incl e V R (n + 1 + m) i k (comp u v) =
+      comp (incl e V R m j k u) (incl e V R n i j v) :=
+  map_comp (W := V) e (fun _ _ => LinearMap.id) u v
+
+/-- Projection preserves composition when the joining vertex is retained. -/
+@[simp]
+theorem proj_comp {m n : ℕ} {i j k : κ} (u : Power R V m (e j) (e k))
+    (v : Power R V n (e i) (e j)) :
+    proj e V R (n + 1 + m) i k (comp u v) =
+      comp (proj e V R m j k u) (proj e V R n i j v) := by
+  induction m generalizing k with
+  | zero =>
+    obtain ⟨a, rfl⟩ := (arrow (V := V) (i := e j) (j := e k) R).surjective u
+    rw [arrow_comp, proj_step, proj_arrow, arrow_comp]
+  | succ m ih =>
+    induction u using step_induction_on with
+    | zero => simp
+    | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
+    | cons x a b =>
+      rw [step_comp]
+      -- The degree n + 1 + (m + 1) reduces to (n + 1 + m) + 1. Applying the step
+      -- formula directly uses this reduction even when rewriting cannot match the index.
+      by_cases hx : x ∈ Set.range e
+      · obtain ⟨y, rfl⟩ := hx
+        refine (proj_step e V R _ i k y a (comp b v)).trans ?_
+        rw [ih, proj_step, step_comp]
+      rw [proj_step_of_notMem e V R _ _ _ hx, map_zero, LinearMap.zero_apply]
+      exact proj_step_of_notMem e V R _ i k hx a (comp b v)
+
+/-- Projection kills every product through an omitted joining vertex. -/
+@[simp]
+theorem proj_comp_of_notMem {m n : ℕ} {i k : κ} {x : ι} (hx : x ∉ Set.range e)
+    (u : Power R V m x (e k)) (v : Power R V n (e i) x) :
+    proj e V R (n + 1 + m) i k (comp u v) = 0 := by
+  induction m generalizing k with
+  | zero =>
+    obtain ⟨a, rfl⟩ := (arrow (V := V) (i := x) (j := e k) R).surjective u
+    rw [arrow_comp, proj_step_of_notMem e V R _ _ _ hx]
+  | succ m ih =>
+    induction u using step_induction_on with
+    | zero => simp
+    | add y z hy hz => simp only [map_add, LinearMap.add_apply, hy, hz, add_zero]
+    | cons y a b =>
+      rw [step_comp]
+      -- The degree n + 1 + (m + 1) reduces to (n + 1 + m) + 1. Applying the step
+      -- formula directly uses this reduction even when rewriting cannot match the index.
+      by_cases hy : y ∈ Set.range e
+      · obtain ⟨z, rfl⟩ := hy
+        refine (proj_step e V R _ i k z a (comp b v)).trans ?_
+        rw [ih, map_zero]
+      exact proj_step_of_notMem e V R _ i k hy a (comp b v)
+
 @[simp]
 theorem proj_prepend (n : ℕ) (i j x : κ) (a : V (e i) (e x))
     (t : Power R V n (e x) (e j)) :
     proj e V R (n + 1) i j (prepend n (e j) a t) =
       prepend (V := restrictArrows e V) n j a (proj e V R n x j t) := by
-  induction n generalizing j with
-  | zero =>
-    obtain ⟨b, rfl⟩ := (arrow (V := V) (i := e x) (j := e j) R).surjective t
-    rw [prepend_arrow, proj_step, proj_arrow, proj_arrow, prepend_arrow]
-  | succ n ih =>
-    induction t using step_induction_on with
-    | zero => simp
-    | add _ _ h k => rw [map_add, map_add, h, k, map_add, map_add]
-    | cons y b t =>
-      rw [prepend_step]
-      by_cases hy : y ∈ Set.range e
-      · obtain ⟨z, rfl⟩ := hy
-        rw [proj_step, ih, proj_step, prepend_step]
-      rw [proj_step_of_notMem e V R _ _ _ hy, proj_step_of_notMem e V R _ _ _ hy, map_zero]
+  rw [← comp_arrow, LinearEquiv.map_cast (fun d => proj e V R d i j),
+    proj_comp, proj_arrow, comp_arrow]
 
 @[simp]
 theorem proj_prepend_of_notMem (n : ℕ) (i j : κ) {x : ι} (hx : x ∉ Set.range e)
     (a : V (e i) x) (t : Power R V n x (e j)) :
     proj e V R (n + 1) i j (prepend n (e j) a t) = 0 := by
-  induction n generalizing j with
-  | zero =>
-    obtain ⟨b, rfl⟩ := (arrow (V := V) (i := x) (j := e j) R).surjective t
-    rw [prepend_arrow, proj_step_of_notMem e V R _ _ _ hx]
-  | succ n ih =>
-    induction t using step_induction_on with
-    | zero => simp
-    | add _ _ h k => rw [map_add, map_add, h, k, add_zero]
-    | cons y b t =>
-      rw [prepend_step]
-      by_cases hy : y ∈ Set.range e
-      · obtain ⟨z, rfl⟩ := hy
-        rw [proj_step, ih, map_zero]
-      rw [proj_step_of_notMem e V R _ _ _ hy]
+  rw [← comp_arrow, LinearEquiv.map_cast (fun d => proj e V R d i j),
+    proj_comp_of_notMem e V R hx, map_zero]
 
 /-- Projecting after inclusion preserves every tensor of the full subquiver. -/
 @[simp]
@@ -197,8 +230,8 @@ theorem incl_trans (n : ℕ) (i j : σ) :
   -- break the types. Unfolding `Embedding.trans` gives `e (d x)`, and `restrictArrows`
   -- along the composite reduces to nested restriction. The arrow maps reduce by
   -- `LinearMap.id ∘ₗ LinearMap.id` being definitionally `LinearMap.id`.
-  map_comp (V := restrictArrows (d.trans e) V) (W := restrictArrows e V) (U := V)
-    d (fun _ _ => LinearMap.id) e (fun _ _ => LinearMap.id) n i j
+  (map_comp_map (V := restrictArrows (d.trans e) V) (W := restrictArrows e V) (U := V)
+    d (fun _ _ => LinearMap.id) e (fun _ _ => LinearMap.id) n i j).symm
 
 -- Induct with the nested restrictions as the codomain so the two projection
 -- formulas apply directly at every intermediate vertex. Each case uses the

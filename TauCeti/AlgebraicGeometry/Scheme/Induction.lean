@@ -111,14 +111,14 @@ theorem induction_on_isOpenImmersion_of_isCompact_isQuasiSeparated
   let B := j ⁻¹ᵁ W
   have hAB : A ⊔ B = ⊤ := by
     rw [← j.preimage_sup]
-    exact j.preimage_eq_top_of_opensRange_le hj.le
+    exact j.preimage_eq_top_iff_opensRange_le.mpr hj.le
   have range_preimage (Z : X.Opens) (hZ : Z ≤ V ⊔ W) :
       ((j ⁻¹ᵁ Z).ι ≫ j).opensRange = Z :=
     j.opensRange_preimage_ι_comp_of_le (hZ.trans hj.ge)
   have e : j ⁻¹ᵁ (V ⊓ W) = A ⊓ B := j.preimage_inf
-  have : CompactSpace A := (A.ι ≫ j).compactSpace_of_isCompact_opensRange
+  have : CompactSpace A := (A.ι ≫ j).compactSpace_iff_isCompact_opensRange.mpr
     (by rw [range_preimage V le_sup_left]; exact hV)
-  have : CompactSpace B := (B.ι ≫ j).compactSpace_of_isCompact_opensRange
+  have : CompactSpace B := (B.ι ≫ j).compactSpace_iff_isCompact_opensRange.mpr
     (by rw [range_preimage W le_sup_right]; exact hW)
   exact h_sup j A B (isCompact_iff_compactSpace.mpr ‹CompactSpace A›)
     (isCompact_iff_compactSpace.mpr ‹CompactSpace B›) hAB a b c

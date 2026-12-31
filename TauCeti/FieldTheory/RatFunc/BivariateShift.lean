@@ -205,6 +205,11 @@ theorem evalNK_polyShift (n : ℕ) (k : ℤ) (s : ℕ) (t : ℤ) (P : MvPolynomi
   simp only [evalNK, eval_polyShift, Nat.cast_add, Int.cast_add, Int.cast_natCast,
     Matrix.cons_val_zero, Matrix.cons_val_one]
 
+/-- The value of `P(n, k + 1)` at `(n, k)` is the value of `P` at `(n, k + 1)`. -/
+theorem evalNK_polyShift_zero_one (n : ℕ) (k : ℤ) (P : MvPolynomial (Fin 2) K) :
+    evalNK n k (polyShift 0 1 P) = evalNK n (k + 1) P := by
+  simpa using evalNK_polyShift n k 0 1 P
+
 end CommRing
 
 section IsDomain

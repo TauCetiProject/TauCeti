@@ -32,7 +32,9 @@ The relative diagonal of a single morphism is treated in
 ## Main declarations
 
 * `TauCeti.Stack.twoFiberProduct.ofPiDiagonal`: the comparison
-  `K ×_{H × H} H ⟶ F ×_H G`.
+  `K ×_{H × H} H ⟶ F ×_H G`, with projections
+  `TauCeti.Stack.twoFiberProduct.ofPiDiagonalCompFst` and
+  `TauCeti.Stack.twoFiberProduct.ofPiDiagonalCompSnd`.
 * `TauCeti.Stack.twoFiberProduct.isEquivalence_ofPiDiagonal_app`: its components are equivalences
   when `(p, q)` is an equivalence on fibres.
 -/
@@ -85,6 +87,42 @@ def ofPiDiagonal :
     twoFiberProduct (pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦ ![p ≫ α, q ≫ β] i.down)
       (pi.lift.{v'} fun _ ↦ 𝟙 H) ⟶ twoFiberProduct α β :=
   lift α β _ _ (ofPiDiagonalIso α β p q)
+
+/-- The first projection after the comparison `ofPiDiagonal` is the projection to `K` followed by
+`p`. -/
+def ofPiDiagonalCompFst :
+    ofPiDiagonal α β p q ≫ fst α β ≅
+      fst (pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦ ![p ≫ α, q ≫ β] i.down)
+        (pi.lift.{v'} fun _ ↦ 𝟙 H) ≫ p :=
+  liftCompFst α β _ _ (ofPiDiagonalIso α β p q)
+
+/-- The second projection after the comparison `ofPiDiagonal` is the projection to `K` followed by
+`q`. -/
+def ofPiDiagonalCompSnd :
+    ofPiDiagonal α β p q ≫ snd α β ≅
+      fst (pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦ ![p ≫ α, q ≫ β] i.down)
+        (pi.lift.{v'} fun _ ↦ 𝟙 H) ≫ q :=
+  liftCompSnd α β _ _ (ofPiDiagonalIso α β p q)
+
+@[simp]
+lemma ofPiDiagonalCompFst_hom_as_app (X : LocallyDiscrete Cᵒᵖ) :
+    (ofPiDiagonalCompFst α β p q).hom.as.app X = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+lemma ofPiDiagonalCompFst_inv_as_app (X : LocallyDiscrete Cᵒᵖ) :
+    (ofPiDiagonalCompFst α β p q).inv.as.app X = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+lemma ofPiDiagonalCompSnd_hom_as_app (X : LocallyDiscrete Cᵒᵖ) :
+    (ofPiDiagonalCompSnd α β p q).hom.as.app X = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+lemma ofPiDiagonalCompSnd_inv_as_app (X : LocallyDiscrete Cᵒᵖ) :
+    (ofPiDiagonalCompSnd α β p q).inv.as.app X = 𝟙 _ :=
+  (rfl)
 
 variable {α β p q} {X : LocallyDiscrete Cᵒᵖ}
   (k : (twoFiberProduct (pi.lift.{v'} fun i : ULift.{v'} (Fin 2) ↦ ![p ≫ α, q ≫ β] i.down)

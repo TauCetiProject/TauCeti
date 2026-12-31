@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # Differentiating an `Lᵖ` norm along a path of functions and exponents
