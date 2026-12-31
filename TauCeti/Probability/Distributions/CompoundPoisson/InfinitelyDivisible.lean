@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
+public import TauCeti.Probability.Distributions.CompoundPoisson.Intensity
 public import TauCeti.Probability.InfinitelyDivisible.Basic
 
 /-!
@@ -24,6 +25,8 @@ For the characteristic function in terms of a finite jump intensity, see
 
 * `TauCeti.Probability.isInfinitelyDivisible_compoundPoissonMeasure`: a compound Poisson law
   whose jump law is a probability measure is infinitely divisible.
+* `TauCeti.Probability.isInfinitelyDivisible_compoundPoissonMeasure_cond`: a compound Poisson
+  law with a finite jump intensity is infinitely divisible.
 
 ## References
 
@@ -36,7 +39,7 @@ For the characteristic function in terms of a finite jump intensity, see
 
 public section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory Set
 
 open scoped NNReal
 
@@ -51,5 +54,21 @@ theorem isInfinitelyDivisible_compoundPoissonMeasure {α : Type*} [MeasurableSpa
     ⟨compoundPoissonMeasure (r / n) μ, inferInstance, ?_⟩⟩
   rw [iidSumLaw_eq_convolutionPower, convolutionPower_compoundPoissonMeasure, nsmul_eq_mul,
     mul_div_cancel₀ r (Nat.cast_ne_zero.2 hn.ne')]
+
+/-- A compound Poisson law with a finite jump intensity is infinitely divisible. When the
+intensity vanishes the law is the point mass at zero. -/
+theorem isInfinitelyDivisible_compoundPoissonMeasure_cond {α : Type*} [MeasurableSpace α]
+    [AddCommMonoid α] [MeasurableAdd₂ α] (ν : Measure α) [IsFiniteMeasure ν] :
+    IsInfinitelyDivisible (compoundPoissonMeasure (ν univ).toNNReal (cond ν univ)) := by
+  by_cases hν : ν univ = 0
+  · have hzero : ν = 0 := Measure.measure_univ_eq_zero.mp hν
+    have hdirac : compoundPoissonMeasure (ν univ).toNNReal (cond ν univ) = Measure.dirac 0 := by
+      simp [hzero]
+    rw [hdirac]
+    refine isInfinitelyDivisible_iff.2 ⟨inferInstance, fun n _ ↦
+      ⟨Measure.dirac 0, inferInstance, ?_⟩⟩
+    rw [iidSumLaw_eq_convolutionPower, Measure.convolutionPower_dirac_zero]
+  · let _ := cond_isProbabilityMeasure hν
+    exact isInfinitelyDivisible_compoundPoissonMeasure _ _
 
 end TauCeti.Probability
