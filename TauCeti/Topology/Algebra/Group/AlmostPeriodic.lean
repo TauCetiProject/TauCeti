@@ -37,8 +37,8 @@ periodic functions.
 ## Main definitions
 
 * `BoundedContinuousFunction.IsAlmostPeriodic f`: the translates of `f` form a totally bounded set.
-* `BoundedContinuousFunction.almostPeriodicFunctions 𝕜 M`: the almost periodic functions
-  `M →ᵇ 𝕜`, as a star subalgebra.
+* `TauCeti.almostPeriodicFunctions 𝕜 M`: the almost periodic functions `M →ᵇ 𝕜`, as a star
+  subalgebra.
 
 ## Main results
 
@@ -46,8 +46,8 @@ periodic functions.
   translates.
 * `BoundedContinuousFunction.isAlmostPeriodic_iff_isCompact_closure`: for values in a complete
   space, `f` is almost periodic exactly when its translates have compact closure.
-* `BoundedContinuousFunction.isClosed_almostPeriodicFunctions`: uniform limits of almost periodic
-  functions are almost periodic.
+* `TauCeti.isClosed_almostPeriodicFunctions`: uniform limits of almost periodic functions are
+  almost periodic.
 * `BoundedContinuousFunction.IsAlmostPeriodic.compContinuous_mulLeft`,
   `BoundedContinuousFunction.IsAlmostPeriodic.compContinuous_mulRight`,
   `BoundedContinuousFunction.IsAlmostPeriodic.compContinuous_ofClass`: invariance under
@@ -55,8 +55,8 @@ periodic functions.
 * `BoundedContinuousFunction.IsAlmostPeriodic.continuous_compContinuous_mulLeft`: the translates
   of an almost periodic function depend continuously, in supremum norm, on the translating element.
 * `BoundedContinuousFunction.isAlmostPeriodic_of_compactSpace`,
-  `BoundedContinuousFunction.almostPeriodicFunctions_eq_top`: every continuous function on a
-  compact group is almost periodic.
+  `TauCeti.almostPeriodicFunctions_eq_top`: every continuous function on a compact group is almost
+  periodic.
 * `BoundedContinuousFunction.isAlmostPeriodic_of_forall_mem`: a function whose translates lie in a
   finite-dimensional space is almost periodic.
 
@@ -282,15 +282,15 @@ variable {𝕜 M E : Type*}
 theorem IsAlmostPeriodic.mul [Mul M] [TopologicalSpace M] [SeparatelyContinuousMul M]
     [NonUnitalSeminormedRing E] {f g : M →ᵇ E} (hf : f.IsAlmostPeriodic)
     (hg : g.IsAlmostPeriodic) : (f * g).IsAlmostPeriodic :=
-  -- The translates of `f * g` are by definition the products of the translates of `f` and `g`.
-  hf.range_mul_of_isTopologicalRing hg
+  (hf.range_mul_of_isTopologicalRing hg).subset
+    (by rintro _ ⟨x, rfl⟩; exact ⟨x, by ext; simp⟩)
 
 /-- The product of two almost periodic functions is almost periodic. -/
 theorem IsAddAlmostPeriodic.mul [Add M] [TopologicalSpace M] [SeparatelyContinuousAdd M]
     [NonUnitalSeminormedRing E] {f g : M →ᵇ E} (hf : f.IsAddAlmostPeriodic)
     (hg : g.IsAddAlmostPeriodic) : (f * g).IsAddAlmostPeriodic :=
-  -- The translates of `f * g` are by definition the products of the translates of `f` and `g`.
-  hf.range_mul_of_isTopologicalRing hg
+  (hf.range_mul_of_isTopologicalRing hg).subset
+    (by rintro _ ⟨x, rfl⟩; exact ⟨x, by ext; simp⟩)
 
 variable [Mul M] [TopologicalSpace M] [SeparatelyContinuousMul M]
 
@@ -328,7 +328,7 @@ theorem isAlmostPeriodic_of_forall_mem [NontriviallyNormedField 𝕜] [LocallyCo
 
 /-- A bounded multiplicative function, such as a unitary character, is almost periodic: its
 translates are scalar multiples of it. -/
-@[to_additive (dont_translate := 𝕜) isAddAlmostPeriodic_of_map_add
+@[to_additive (dont_translate := 𝕜) isAddAlmostPeriodic_of_map_add_eq_mul
   /-- A bounded function that turns addition into multiplication, such as a unitary additive
   character, is almost periodic: its translates are scalar multiples of it. -/]
 theorem isAlmostPeriodic_of_map_mul [NontriviallyNormedField 𝕜] [LocallyCompactSpace 𝕜]
@@ -336,7 +336,16 @@ theorem isAlmostPeriodic_of_map_mul [NontriviallyNormedField 𝕜] [LocallyCompa
   isAlmostPeriodic_of_forall_mem (𝕜 := 𝕜) (𝕜 ∙ f) fun x =>
     Submodule.mem_span_singleton.2 ⟨f x, by ext y; simp [hf]⟩
 
-variable [NormedField 𝕜] [StarRing 𝕜] [NormedStarGroup 𝕜]
+end Algebraic
+
+end BoundedContinuousFunction
+
+namespace TauCeti
+
+open BoundedContinuousFunction
+
+variable {𝕜 M : Type*} [Mul M] [TopologicalSpace M] [SeparatelyContinuousMul M]
+  [NormedField 𝕜] [StarRing 𝕜] [NormedStarGroup 𝕜]
 
 variable (𝕜 M) in
 /-- The almost periodic functions with values in `𝕜`, as a star subalgebra of the bounded
@@ -347,8 +356,10 @@ continuous functions. -/
 def almostPeriodicFunctions : StarSubalgebra 𝕜 (M →ᵇ 𝕜) where
   carrier := {f | f.IsAlmostPeriodic}
   -- The general lemma is used here because `to_additive` would turn `IsAlmostPeriodic.mul` into a
-  -- statement about sums of functions.
-  mul_mem' := TotallyBounded.range_mul_of_isTopologicalRing
+  -- statement about sums of functions. For the same reason the translates are compared pointwise by
+  -- `rfl`, and not by `simp`, which uses `mul_apply`.
+  mul_mem' hf hg := (TotallyBounded.range_mul_of_isTopologicalRing hf hg).subset
+    (by rintro _ ⟨x, rfl⟩; exact ⟨x, by ext; rfl⟩)
   add_mem' := IsAlmostPeriodic.add
   algebraMap_mem' := isAlmostPeriodic_const
   star_mem' := IsAlmostPeriodic.star
@@ -377,6 +388,4 @@ theorem almostPeriodicFunctions_eq_top {G : Type*} [Mul G] [TopologicalSpace G] 
   ext f
   simp
 
-end Algebraic
-
-end BoundedContinuousFunction
+end TauCeti

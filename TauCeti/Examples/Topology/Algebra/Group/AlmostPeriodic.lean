@@ -35,7 +35,7 @@ namespace BoundedContinuousFunction
 theorem isAddAlmostPeriodic_int_exp (θ : ℝ) :
     (ofNormedAddCommGroupDiscrete (fun n : ℤ => (Circle.exp (2 * Real.pi * (n * θ)) : ℂ)) 1
       fun _ => (Circle.norm_coe _).le).IsAddAlmostPeriodic :=
-  isAddAlmostPeriodic_of_map_add fun m n => by simp [add_mul, mul_add, Complex.exp_add]
+  isAddAlmostPeriodic_of_map_add_eq_mul fun m n => by simp [add_mul, mul_add, Complex.exp_add]
 
 /-- The indicator function of the identity of an infinite discrete group is not almost periodic. -/
 @[to_additive not_isAddAlmostPeriodic_indicator_singleton_zero
