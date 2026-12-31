@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Basic
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Pseudomanifold
 public import TauCeti.Geometry.Manifold.LocallyPlanar
 public import TauCeti.Topology.Triangulable.Basic
+import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Surface
 import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex.Basic
 import TauCeti.Topology.TameDisc.RegularCell
 import TauCeti.Topology.Triangulable.RegularCell
@@ -23,15 +26,19 @@ The surface has a finite regular cell decomposition into points, arcs and discs
 is triangulated by the chains of its cells
 (`TauCeti.RegularCellDecomposition.realizationHomeomorph`).
 
-The triangulation is by a finite simplicial complex of dimension at most two
-(`TauCeti.exists_finite_triangulation_of_finrank_eq_two_of_chartedSpace`). The theorem does not
-record that every edge lies in exactly two triangles, or that the links of the vertices are circles;
-and surfaces with boundary are not treated.
+The triangulation is by a finite simplicial complex of dimension at most two in which every edge
+lies in exactly two triangles and the link of every vertex is a circle
+(`TauCeti.exists_finite_triangulation_of_finrank_eq_two_of_chartedSpace`). The last two properties
+hold for every triangulation of a surface without boundary, by
+`AbstractSimplicialComplex.isPseudomanifoldOfDim_two_of_boundarylessManifold` and
+`AbstractSimplicialComplex.isCombinatorialSphere_link_singleton_of_boundarylessManifold`. Surfaces
+with boundary are not triangulated here.
 
 ## Main results
 
-* `TauCeti.exists_finite_triangulation_of_finrank_eq_two_of_chartedSpace`: a compact surface is
-  homeomorphic to the realization of a finite simplicial complex of dimension at most two.
+* `TauCeti.exists_finite_triangulation_of_finrank_eq_two_of_chartedSpace`: a compact surface
+  without boundary is homeomorphic to the realization of a finite simplicial complex of dimension at
+  most two, in which every edge lies in exactly two triangles and all vertex links are circles.
 * `TauCeti.isTriangulable_of_finrank_eq_two_of_chartedSpace`: **compact surfaces without boundary
   are triangulable**.
 
@@ -43,7 +50,8 @@ and surfaces with boundary are not treated.
 
 public section
 
-open Set
+open PreAbstractSimplicialComplex Set
+open scoped Manifold
 
 universe t u
 
@@ -52,12 +60,22 @@ namespace TauCeti
 variable {X : Type u} [TopologicalSpace X] [T2Space X]
 
 /-- A compact Hausdorff space that is locally planar is homeomorphic to the geometric realization of
-a finite simplicial complex, all of whose simplices have at most three vertices. -/
+a finite simplicial complex, all of whose simplices have at most three vertices. Every edge of the
+complex lies in exactly two triangles, and the link of every vertex is a combinatorial circle. -/
 theorem IsLocallyPlanar.exists_finite_triangulation [CompactSpace X] (hX : IsLocallyPlanar X) :
     ∃ (ι : Type u) (_ : Finite ι) (K : AbstractSimplicialComplex ι),
-      (∀ s ∈ K, s.card ≤ 3) ∧ Nonempty (AbstractSimplicialComplex.Realization K ≃ₜ X) := by
+      (∀ s ∈ K, s.card ≤ 3) ∧ IsPseudomanifoldOfDim K.toPreAbstractSimplicialComplex 2 ∧
+        (∀ [DecidableEq ι] (v : ι),
+          IsCombinatorialSphere (link K.toPreAbstractSimplicialComplex {v}) 1) ∧
+        Nonempty (AbstractSimplicialComplex.Realization K ≃ₜ X) := by
   obtain ⟨ι, hι, n, _, D, hmono, hn, -⟩ := hX.exists_regularCellDecomposition
+  obtain ⟨_⟩ := isLocallyPlanar_iff_nonempty_chartedSpace.1 hX
+  let := D.realizationHomeomorph.symm.chartedSpace (H := ℂ)
+  have h2 := Complex.finrank_real_complex
   refine ⟨ι, hι, AbstractSimplicialComplex.orderComplex ι, fun s hs ↦ ?_,
+    AbstractSimplicialComplex.isPseudomanifoldOfDim_two_of_boundarylessManifold 𝓘(ℝ, ℂ) h2,
+    AbstractSimplicialComplex.isCombinatorialSphere_link_singleton_of_boundarylessManifold
+      𝓘(ℝ, ℂ) h2,
     ⟨D.realizationHomeomorph⟩⟩
   -- The simplices are chains of cells, on which the dimension is injective.
   have hinj : InjOn n s := fun i hi j hj hij ↦ by
@@ -76,12 +94,16 @@ theorem IsLocallyPlanar.isTriangulable [CompactSpace X] (hX : IsLocallyPlanar X)
 
 /-- **Compact surfaces have finite triangulations** (Radó): a compact Hausdorff space charted on a
 two-dimensional real normed space is homeomorphic to the geometric realization of a finite
-simplicial complex, all of whose simplices have at most three vertices. -/
+simplicial complex, all of whose simplices have at most three vertices. Every edge of the complex
+lies in exactly two triangles, and the link of every vertex is a combinatorial circle. -/
 theorem exists_finite_triangulation_of_finrank_eq_two_of_chartedSpace [CompactSpace X]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (hE : Module.finrank ℝ E = 2)
     [ChartedSpace E X] :
     ∃ (ι : Type u) (_ : Finite ι) (K : AbstractSimplicialComplex ι),
-      (∀ s ∈ K, s.card ≤ 3) ∧ Nonempty (AbstractSimplicialComplex.Realization K ≃ₜ X) :=
+      (∀ s ∈ K, s.card ≤ 3) ∧ IsPseudomanifoldOfDim K.toPreAbstractSimplicialComplex 2 ∧
+        (∀ [DecidableEq ι] (v : ι),
+          IsCombinatorialSphere (link K.toPreAbstractSimplicialComplex {v}) 1) ∧
+        Nonempty (AbstractSimplicialComplex.Realization K ≃ₜ X) :=
   (isLocallyPlanar_of_chartedSpace hE X).exists_finite_triangulation
 
 /-- **Compact surfaces without boundary are triangulable** (Radó): a compact Hausdorff space charted

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialComplex.Basic
 public import Mathlib.Data.Set.Card
+public import TauCeti.AlgebraicTopology.SimplicialComplex.LinkStar
 
 /-!
 # The ridge condition of a pseudomanifold
@@ -19,6 +20,10 @@ and those conditions are stated separately where they are needed.
 Dimension `0` is included. The only ridge is then the empty set, which is not a face in Mathlib's
 convention, and the condition says that the complex has exactly two vertices
 (`isPseudomanifoldOfDim_zero_iff`).
+
+The faces that contain a given finite set and have one more vertex are counted by the vertices that
+can be added to it (`ncard_cofaces_eq_ncard_setOf_insert_mem`), that is, by the vertices of its link
+(`ncard_cofaces_eq_ncard_setOf_singleton_mem_link`).
 -/
 
 public section
@@ -28,6 +33,35 @@ open Finset
 namespace PreAbstractSimplicialComplex
 
 variable {ι : Type*} {K : PreAbstractSimplicialComplex ι} {d : ℕ}
+
+/-- The faces of a precomplex that contain a finite set `ρ` and have one more vertex are as many as
+the elements outside `ρ` that form a face together with `ρ`. -/
+theorem ncard_cofaces_eq_ncard_setOf_insert_mem [DecidableEq ι] (K : PreAbstractSimplicialComplex ι)
+    (ρ : Finset ι) :
+    {τ | τ ∈ K ∧ ρ ⊆ τ ∧ τ.card = ρ.card + 1}.ncard = {w | w ∉ ρ ∧ insert w ρ ∈ K}.ncard := by
+  have himage : {τ | τ ∈ K ∧ ρ ⊆ τ ∧ τ.card = ρ.card + 1} =
+      (fun w => insert w ρ) '' {w | w ∉ ρ ∧ insert w ρ ∈ K} := by
+    ext τ
+    constructor
+    · rintro ⟨hτ, hsub, hcard⟩
+      obtain ⟨w, hw, rfl⟩ := exists_eq_insert_iff.mpr ⟨hsub, hcard.symm⟩
+      exact ⟨w, ⟨hw, hτ⟩, rfl⟩
+    · rintro ⟨w, ⟨hw, hK⟩, rfl⟩
+      exact ⟨hK, subset_insert _ _, card_insert_of_notMem hw⟩
+  rw [himage, Set.InjOn.ncard_image]
+  exact fun w hw _ _ h => (insert_inj hw.1).mp h
+
+/-- The faces of a precomplex that contain a finite set `σ` and have one more vertex are as many as
+the vertices of the link of `σ`. -/
+theorem ncard_cofaces_eq_ncard_setOf_singleton_mem_link [DecidableEq ι]
+    (K : PreAbstractSimplicialComplex ι) (σ : Finset ι) :
+    {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = σ.card + 1}.ncard =
+      {w | ({w} : Finset ι) ∈ link K σ}.ncard := by
+  rw [ncard_cofaces_eq_ncard_setOf_insert_mem]
+  congr 1
+  ext w
+  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, mem_link_nonempty, disjoint_singleton_left,
+    ← insert_eq, and_iff_right (singleton_nonempty w)]
 
 /-- The **ridge condition** of a `d`-dimensional pseudomanifold: every face with `d` vertices, or
 the empty set if `d = 0`, lies in exactly two faces with `d + 1` vertices. Purity and strong
