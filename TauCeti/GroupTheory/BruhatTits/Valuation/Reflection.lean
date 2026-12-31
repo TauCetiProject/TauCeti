@@ -52,6 +52,9 @@ the roots at a vector.
 * `TauCeti.BruhatTits.Valuation.equipollent_smul`: `n • φ` is equipollent to `φ` for `n ∈ N`.
   Hence `n • φ` is compatible with the same maps from `T` to the coroot space as `φ`
   (`TauCeti.BruhatTits.Valuation.isCompatible_smul_iff`).
+* `TauCeti.BruhatTits.Valuation.IsCompatible.root'_apply_conj`: if `φ` is compatible with
+  `μ : T → N`, then the roots have the same values at `μ (n t n⁻¹)` and at the image of `μ t` under
+  the Weyl group element of `n ∈ N`.
 
 ## References
 
@@ -502,5 +505,21 @@ theorem equipollent_smul (n : D.weylNormalizer) (φ : Valuation D) : φ.Equipoll
 theorem isCompatible_smul_iff {n : D.weylNormalizer} {μ : D.T → N} :
     (n • φ).IsCompatible μ ↔ φ.IsCompatible μ :=
   (equipollent_smul n φ).isCompatible_iff.symm
+
+/-- If `φ` is compatible with `μ : T → N`, then `μ (n t n⁻¹)` and the image of `μ t` under the Weyl
+group element of `n ∈ N` have the same values at all roots. -/
+theorem IsCompatible.root'_apply_conj {μ : D.T → N} (hμ : φ.IsCompatible μ) (n : D.weylNormalizer)
+    {s t : D.T} (hst : (t : G) = n * s * (n : G)⁻¹) (i : ι) :
+    P.root' i (μ t) = P.root' i ((D.weylGroupHom n : P.Aut).coweightEquiv.symm (μ s)) := by
+  -- Compute `t n • φ = n s • φ` in two ways.
+  have hmul : Subgroup.inclusion D.T_le_weylNormalizer t * n =
+      n * Subgroup.inclusion D.T_le_weylNormalizer s := Subtype.ext (by simp [hst])
+  have key := congrArg (· • φ) hmul
+  simp only [mul_smul, isCompatible_iff_smul_eq_shift.mp hμ, smul_shift,
+    isCompatible_iff_smul_eq_shift.mp (isCompatible_smul_iff.mpr hμ)] at key
+  set v := (D.weylGroupHom n : P.Aut).coweightEquiv.symm (μ s)
+  have h := (((n • φ).shift v).shift_eq_self_iff (v := μ t - v)).mp (by
+    rw [shift_shift, add_sub_cancel, key]) i
+  rwa [map_sub, sub_eq_zero] at h
 
 end TauCeti.BruhatTits.Valuation
