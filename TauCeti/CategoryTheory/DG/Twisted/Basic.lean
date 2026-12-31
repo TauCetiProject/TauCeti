@@ -70,9 +70,11 @@ Every object `X` of `C` is a twisted object with zero twist, and `X ↦ (X, 0)` 
 ## References
 
 * A. I. Bondal and M. M. Kapranov, *Enhanced triangulated categories*, Section 1.
-* V. Drinfeld, *DG quotients of DG categories*, Section 2.4.
-* B. Keller, *Introduction to A-infinity algebras and modules*, Section 7.6, for the twisting
-  equation `d δ + δ ∘ δ = 0` in Keller's order.
+* V. Drinfeld, *DG quotients of DG categories*, Section 2.4, for the twisting equation
+  `d δ + δ ∘ δ = 0`.
+* B. Keller, *Introduction to A-infinity algebras and modules*, Section 7.6. For a differential
+  graded category his equation (7.1) is `d δ - δ ∘ δ = 0`, so that his `δ` is the negative of the
+  twist used here.
 -/
 
 public section
