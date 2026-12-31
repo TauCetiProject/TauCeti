@@ -18,7 +18,8 @@ public import TauCeti.Topology.VectorBundle.IsometricAction
 Let a group `G` act on a space `M`, and on a vector bundle `E → M` by linear isometries of the
 fibres covering this action (`TauCeti.IsometricBundleAction`), so that `g` moves a section `s` of
 `E` to the section `y ↦ Φ g y (s (g⁻¹ • y))`. The fibre maps are continuous in charts
-(`TauCeti.IsContinuousBundleMap`), which makes moved sections measurable.
+(`TauCeti.IsContinuousBundleMap`), which makes moved sections measurable
+(`TauCeti.IsometricBundleAction.aestronglyMeasurableBundleMap`).
 
 If the action of `G` on `M` preserves a measure `μ`, moving sections is a representation of `G` on
 the space `Lᵖ(E, μ)` of `Lᵖ` sections, by linear isometries
@@ -117,6 +118,14 @@ variable [MeasurableSpace M] [OpensMeasurableSpace M] [SecondCountableTopology M
   [ContinuousFiberNorm F E] {μ : Measure M} (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ)
   (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
+omit [ContinuousFiberNorm F E] in
+include hμ in
+/-- The bundle map `Φ g` of an isometric action, covering `y ↦ g⁻¹ • y`, is a.e.-strongly measurable
+when the action on the base is measure preserving. -/
+theorem aestronglyMeasurableBundleMap (g : G) :
+    AEStronglyMeasurableBundleMap 𝕜 F F (g⁻¹ • ·) μ fun y ↦ (Φ g y).toContinuousLinearMap :=
+  (Φ.isContinuousBundleMap g).aestronglyMeasurableBundleMap (hμ g⁻¹).aemeasurable
+
 /-- **The `Lᵖ`-section representation.** A measure-preserving action of `G` on `(M, μ)`, lifted to
 an isometric action `Φ` on the vector bundle `E`, acts on `Lᵖ(E, μ)` by moving sections:
 `(π g f)(y) = Φ g y (f (g⁻¹ • y))`. Each `π g` is the transport of `Lᵖ` sections along the bundle
@@ -124,21 +133,22 @@ map `Φ g` covering `y ↦ g⁻¹ • y` (`TauCeti.LpSection.compBundleMapₗᵢ
 def lpSectionRepresentation : ContRepresentation 𝕜 G (LpSection 𝕜 F E p μ) :=
   .ofMonoidHom
     { toFun g := (LpSection.compBundleMapₗᵢ p (hμ g⁻¹) (Φ g)
-          (Φ.isContinuousBundleMap g)).toContinuousLinearMap
+          (Φ.aestronglyMeasurableBundleMap hμ g)).toContinuousLinearMap
       map_one' := by
         refine ContinuousLinearMap.ext fun f ↦ LpSection.ext _ _ ?_
-        filter_upwards [LpSection.coeFn_compBundleMapₗᵢ (hμ 1⁻¹) (Φ.isContinuousBundleMap 1) f]
-          with y hy
+        filter_upwards [LpSection.coeFn_compBundleMapₗᵢ (hμ 1⁻¹)
+          (Φ.aestronglyMeasurableBundleMap hμ 1) f] with y hy
         rw [LinearIsometry.coe_toContinuousLinearMap, hy, one_apply_eq_self]
         exact Φ.map_one f y
       map_mul' g h := by
         refine ContinuousLinearMap.ext fun f ↦ LpSection.ext _ _ ?_
         filter_upwards [
-          LpSection.coeFn_compBundleMapₗᵢ (hμ (g * h)⁻¹) (Φ.isContinuousBundleMap (g * h)) f,
-          LpSection.coeFn_compBundleMapₗᵢ (hμ g⁻¹) (Φ.isContinuousBundleMap g)
-            (LpSection.compBundleMapₗᵢ p (hμ h⁻¹) (Φ h) (Φ.isContinuousBundleMap h) f),
+          LpSection.coeFn_compBundleMapₗᵢ (hμ (g * h)⁻¹)
+            (Φ.aestronglyMeasurableBundleMap hμ (g * h)) f,
+          LpSection.coeFn_compBundleMapₗᵢ (hμ g⁻¹) (Φ.aestronglyMeasurableBundleMap hμ g)
+            (LpSection.compBundleMapₗᵢ p (hμ h⁻¹) (Φ h) (Φ.aestronglyMeasurableBundleMap hμ h) f),
           (hμ g⁻¹).quasiMeasurePreserving.ae
-            (LpSection.coeFn_compBundleMapₗᵢ (hμ h⁻¹) (Φ.isContinuousBundleMap h) f)]
+            (LpSection.coeFn_compBundleMapₗᵢ (hμ h⁻¹) (Φ.aestronglyMeasurableBundleMap hμ h) f)]
           with y h₁ h₂ h₃
         simp only [mul_apply_eq_comp, LinearIsometry.coe_toContinuousLinearMap]
         rw [h₁, h₂, h₃]
@@ -149,19 +159,19 @@ variable {p}
 /-- `π g` is the transport of `Lᵖ` sections along the bundle map `Φ g`. -/
 theorem lpSectionRepresentation_apply (g : G) (f : LpSection 𝕜 F E p μ) :
     Φ.lpSectionRepresentation hμ p g f =
-      LpSection.compBundleMapₗᵢ p (hμ g⁻¹) (Φ g) (Φ.isContinuousBundleMap g) f :=
+      LpSection.compBundleMapₗᵢ p (hμ g⁻¹) (Φ g) (Φ.aestronglyMeasurableBundleMap hμ g) f :=
   (rfl)
 
 /-- `(π g f)(y) = Φ g y (f (g⁻¹ • y))` for almost every `y`. -/
 theorem coeFn_lpSectionRepresentation (g : G) (f : LpSection 𝕜 F E p μ) :
     ∀ᵐ y ∂μ, Φ.lpSectionRepresentation hμ p g f y = Φ g y (f (g⁻¹ • y)) :=
-  LpSection.coeFn_compBundleMapₗᵢ (hμ g⁻¹) (Φ.isContinuousBundleMap g) f
+  LpSection.coeFn_compBundleMapₗᵢ (hμ g⁻¹) (Φ.aestronglyMeasurableBundleMap hμ g) f
 
 /-- Each `π g` is an isometry. -/
 @[simp]
 theorem norm_lpSectionRepresentation_apply (g : G) (f : LpSection 𝕜 F E p μ) :
     ‖Φ.lpSectionRepresentation hμ p g f‖ = ‖f‖ :=
-  (LpSection.compBundleMapₗᵢ p (hμ g⁻¹) (Φ g) (Φ.isContinuousBundleMap g)).norm_map f
+  (LpSection.compBundleMapₗᵢ p (hμ g⁻¹) (Φ g) (Φ.aestronglyMeasurableBundleMap hμ g)).norm_map f
 
 /-- **The invariant sections.** A class `f ∈ Lᵖ(E, μ)` is fixed by every `π g` exactly when, for
 every `g`, the moved section `y ↦ Φ g y (f (g⁻¹ • y))` agrees with `f` almost everywhere. -/
@@ -232,7 +242,8 @@ theorem continuous_lpSectionRepresentation (hp : p ≠ ⊤)
     (hcont : ∀ u : Cₛ^∞⟮I; F, E⟯,
       Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (u (q.1⁻¹ • q.2)))) :
     Continuous fun q : LpSection 𝕜 F E p μ × G ↦ Φ.lpSectionRepresentation hμ p q.2 q.1 :=
-  LpSection.continuous_compBundleMapₗᵢ I (fun g ↦ hμ g⁻¹) Φ.isContinuousBundleMap hp hcont
+  LpSection.continuous_compBundleMapₗᵢ I (fun g ↦ hμ g⁻¹)
+    (Φ.aestronglyMeasurableBundleMap hμ) hp hcont
 
 /-- **Strong continuity of the `Lᵖ`-section representation.** Under the hypotheses of
 `TauCeti.IsometricBundleAction.continuous_lpSectionRepresentation`, every orbit `g ↦ π g f` is
@@ -241,7 +252,8 @@ theorem continuous_lpSectionRepresentation_apply (hp : p ≠ ⊤)
     (hcont : ∀ u : Cₛ^∞⟮I; F, E⟯,
       Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (u (q.1⁻¹ • q.2))))
     (f : LpSection 𝕜 F E p μ) : Continuous fun g ↦ Φ.lpSectionRepresentation hμ p g f :=
-  LpSection.continuous_compBundleMapₗᵢ_apply I (fun g ↦ hμ g⁻¹) Φ.isContinuousBundleMap hp hcont f
+  LpSection.continuous_compBundleMapₗᵢ_apply I (fun g ↦ hμ g⁻¹)
+    (Φ.aestronglyMeasurableBundleMap hμ) hp hcont f
 
 /-- **Density of the `G`-finite sections.** For a compact group acting continuously on a smooth
 bundle of finite rank over a compact manifold, preserving a finite measure, the sections whose

@@ -10,6 +10,7 @@ import Mathlib.Algebra.Order.Group.PosPart
 import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.ZMatrix
 
@@ -26,7 +27,9 @@ The file develops the elementary theory of `Φ` in layers of hypotheses.
 
 * For symmetric `B`, `⟪a + b, a + b⟫ = ⟪a, a⟫ + ⟪b, b⟫ + 2⟪a, b⟫`, so for `a, b ∈ Φ` the sum
   `a + b` lies in `Φ` exactly when `⟪a, b⟫ = -1`, and `a - b` exactly when `⟪a, b⟫ = 1`;
-  likewise the reflection `x ↦ x - ⟪x, a⟫ a` in a vector of `Φ` preserves `Φ`.
+  likewise the reflection `x ↦ x - ⟪x, a⟫ a` in a vector of `Φ` preserves `Φ`. Deleting an index
+  `i₀` from a null vector `δ` of `B` with `B i₀ i₀ * δ i₀ ^ 2 = 2` leaves a vector of the shell of
+  the principal submatrix on the other indices.
 * For positive definite `B`, two vectors of `Φ` pair to `2` exactly when they are equal and to `-2`
   exactly when they are opposite, and otherwise to `-1`, `0` or `1`. The shell is finite.
 * If in addition the diagonal is even, every nonzero vector has norm at least two. When also the
@@ -60,6 +63,9 @@ it, and `Matrix.mulVec_cramer` identifies its root pairings with determinant tim
 * `Matrix.IsSymm.add_mem_normTwoShell_iff`: for `a, b ∈ Φ`, `a + b ∈ Φ ↔ ⟪a, b⟫ = -1`.
 * `Matrix.IsSymm.dotProduct_mulVec_add_add_of_mem_normTwoShell`: the norm of `a + b + c` for
   `a, b, c ∈ Φ` in terms of their pairings.
+* `Matrix.IsSymm.comp_mem_normTwoShell_submatrix`: deleting an index `i₀` with
+  `C i₀ i₀ * δ i₀ ^ 2 = 2` from a null vector `δ` of a symmetric `C` leaves a vector of the shell of
+  the principal submatrix on the other indices.
 * `Matrix.PosDef.dotProduct_mulVec_eq_two_iff` and
   `Matrix.PosDef.dotProduct_mulVec_eq_neg_two_iff`: for `a, b ∈ Φ`, `⟪a, b⟫ = 2 ↔ a = b` and
   `⟪a, b⟫ = -2 ↔ a = -b`.
@@ -198,6 +204,17 @@ theorem sub_smul_mem_normTwoShell (hB : B.IsSymm) (ha : a ∈ B.normTwoShell)
   simp only [← dotProduct_mulVec] at h
   rw [mem_normTwoShell, h]
   exact hx
+
+/-- **The restriction of a null vector to the complement of one index is a root**: if `C` is a
+symmetric integer matrix with `C *ᵥ δ = 0` and `C i₀ i₀ * δ i₀ ^ 2 = 2`, for instance with
+`δ i₀ = 1` and `C i₀ i₀ = 2`, then for an injection `f` onto the indices other than `i₀`, the
+restriction `δ ∘ f` lies in the norm-two shell of the principal submatrix of `C` along `f`. -/
+theorem comp_mem_normTwoShell_submatrix {J : Type*} [Fintype J] {C : Matrix I I ℤ} {δ : I → ℤ}
+    (hC : C.IsSymm) (hδ : C *ᵥ δ = 0) {i₀ : I} (h₀ : C i₀ i₀ * δ i₀ ^ 2 = 2) {f : J → I}
+    (hf : Function.Injective f) (hrange : Set.range f = {i₀}ᶜ) :
+    δ ∘ f ∈ (C.submatrix f f).normTwoShell :=
+  mem_normTwoShell.mpr <| (comp_dotProduct_submatrix_mulVec_comp_of_mulVec_eq_zero hδ
+    (by rw [← mulVec_transpose, hC.eq, hδ]) hf hrange).trans h₀
 
 end IsSymm
 

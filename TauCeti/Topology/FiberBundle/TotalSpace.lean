@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Bundle
-public import Mathlib.Topology.Homeomorph.Defs
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
+public import Mathlib.Topology.FiberBundle.Basic
 
 /-!
-# Continuity of fibrewise maps conjugated by continuous maps of total spaces
+# Continuity of fibrewise maps of total spaces
 
 A fibrewise map `g` from the total space of `E₂` to that of `F₂` over a base `B` is often obtained
 from a continuous fibrewise map `f` from the total space of `E₁` to that of `F₁` by reading it
@@ -19,6 +19,11 @@ When those maps are continuous, lie over `B` and act fibrewise,
 arbitrary topologies: no fibre bundle structure is assumed.
 `Homeomorph.continuous_totalSpaceMap_of_apply` transfers continuity to the fibrewise
 formulas of a total-space homeomorphism and its inverse.
+
+Conversely, for fibre bundles, a fibrewise map which is continuous on total spaces is continuous on
+every fibre (`TauCeti.continuous_fiber_of_continuous_totalSpace`). So a family of linear maps
+between fibres which is continuous on total spaces consists of continuous linear maps
+(`TauCeti.fiberCLM`).
 -/
 
 public section
@@ -45,6 +50,48 @@ theorem continuous_totalSpace_conj
     Continuous fun p : TotalSpace M₂ E₂ ↦ (⟨p.proj, g p⟩ : TotalSpace N₂ F₂) :=
   (he'c.comp (hf.comp hec)).congr fun p ↦ by
     rw [Function.comp_apply, Function.comp_apply, he, he', hg]
+
+section Fiber
+
+variable {B F F' : Type*} {E E' : B → Type*}
+  [TopologicalSpace B] [TopologicalSpace F] [TopologicalSpace F']
+  [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)] [FiberBundle F E]
+  [TopologicalSpace (TotalSpace F' E')] [∀ x, TopologicalSpace (E' x)] [FiberBundle F' E']
+
+/-- A family of maps `φ x : E x → E' x` between the fibres of two fibre bundles over `B`, continuous
+as a map of total spaces, is continuous on every fibre. -/
+theorem continuous_fiber_of_continuous_totalSpace {φ : ∀ x, E x → E' x}
+    (hφ : Continuous fun p : TotalSpace F E ↦ TotalSpace.mk' F' p.proj (φ p.proj p.snd)) (x : B) :
+    Continuous (φ x) :=
+  (FiberBundle.totalSpaceMk_isInducing F' E' x).continuous_iff.2
+    (hφ.comp (FiberBundle.continuous_totalSpaceMk F E x))
+
+variable {𝕜 : Type*} [Semiring 𝕜] [∀ x, AddCommMonoid (E x)] [∀ x, Module 𝕜 (E x)]
+  [∀ x, AddCommMonoid (E' x)] [∀ x, Module 𝕜 (E' x)]
+
+/-- The member `ϕ x`, as a continuous linear map, of a family of linear maps between the fibres of
+two fibre bundles over `B` which is continuous as a map of total spaces. -/
+def fiberCLM (ϕ : ∀ x, E x →ₗ[𝕜] E' x)
+    (hϕ : Continuous fun p : TotalSpace F E ↦ TotalSpace.mk' F' p.proj (ϕ p.proj p.snd)) (x : B) :
+    E x →L[𝕜] E' x where
+  toLinearMap := ϕ x
+  cont := continuous_fiber_of_continuous_totalSpace (φ := fun x ↦ ⇑(ϕ x)) hϕ x
+
+/-- The continuous linear map `fiberCLM ϕ hϕ x` is `ϕ x`. -/
+@[simp]
+theorem fiberCLM_apply (ϕ : ∀ x, E x →ₗ[𝕜] E' x)
+    (hϕ : Continuous fun p : TotalSpace F E ↦ TotalSpace.mk' F' p.proj (ϕ p.proj p.snd)) (x : B)
+    (v : E x) : fiberCLM ϕ hϕ x v = ϕ x v :=
+  (rfl)
+
+/-- The linear map underlying `fiberCLM ϕ hϕ x` is `ϕ x`. -/
+@[simp]
+theorem toLinearMap_fiberCLM (ϕ : ∀ x, E x →ₗ[𝕜] E' x)
+    (hϕ : Continuous fun p : TotalSpace F E ↦ TotalSpace.mk' F' p.proj (ϕ p.proj p.snd)) (x : B) :
+    (fiberCLM ϕ hϕ x).toLinearMap = ϕ x :=
+  (rfl)
+
+end Fiber
 
 end TauCeti
 

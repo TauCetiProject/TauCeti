@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.OpenImmersion
 public import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Chart
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 
 /-!
@@ -27,6 +29,8 @@ does not vanish (`Ideal.range_map_ofRestrict_basicOpen`).
   analytic model of `I`.
 * `Ideal.specQuotientAnalytificationHomeomorph I`: the homeomorphism of its underlying space with
   the set of common zeros of `I` in `ℂⁿ`.
+* `TauCeti.specQuotientInclusion h`: for `I ≤ J`, the inclusion of the closed subscheme
+  `Spec (ℂ[X] ⧸ J)` into `Spec (ℂ[X] ⧸ I)`.
 
 ## Main results
 
@@ -34,6 +38,8 @@ does not vanish (`Ideal.range_map_ofRestrict_basicOpen`).
   model of `I` as an analytification of `Spec (ℂ[X] ⧸ I)`.
 * `Ideal.range_map_ofRestrict_basicOpen`: the analytification of `D(p)` is the open subset where
   `p` does not vanish.
+* `TauCeti.LocallyOfFiniteTypeComplexScheme.exists_isOpenImmersion_specQuotient`: every complex
+  scheme locally of finite type is locally of the form `Spec (ℂ[X] ⧸ I)`.
 
 ## References
 
@@ -138,3 +144,51 @@ theorem range_map_ofRestrict_basicOpen (p : MvPolynomial (Fin n) ℂ) :
   (range_map_ofRestrict_base _).trans (Set.ext fun x ↦ comparison_mem_basicOpen_iff I x p)
 
 end Ideal
+
+namespace TauCeti
+
+/-! ### Inclusions of closed subschemes, and charts -/
+
+section
+
+variable {n : ℕ} {I J : Ideal (MvPolynomial (Fin n) ℂ)} (h : I ≤ J)
+
+/-- The closed subscheme `Spec (ℂ[X] ⧸ J)` of `Spec (ℂ[X] ⧸ I)`, for polynomial ideals `I ≤ J`, as a
+morphism of complex schemes locally of finite type. -/
+def specQuotientInclusion : J.specQuotient.{u} ⟶ I.specQuotient.{u} :=
+  ObjectProperty.homMk (Over.homMk
+    (Spec.map (CommRingCat.ofHom (Ideal.Quotient.factor h).ulift)) (by
+      refine (Spec.map_comp _ _).symm.trans (congrArg Spec.map ?_)
+      -- `Ideal.Quotient.factor h` fixes the classes of constants by definition.
+      ext c
+      rfl))
+
+/-- The underlying morphism of schemes of the inclusion of `Spec (ℂ[X] ⧸ J)` is induced by the
+quotient map `ℂ[X] ⧸ I → ℂ[X] ⧸ J`. -/
+@[simp]
+theorem specQuotientInclusion_hom_left : (specQuotientInclusion.{u} h).hom.left =
+    Spec.map (CommRingCat.ofHom (Ideal.Quotient.factor h).ulift) :=
+  (rfl)
+
+/-- The inclusion of `Spec (ℂ[X] ⧸ J)` into `Spec (ℂ[X] ⧸ I)` is a closed immersion. -/
+instance isClosedImmersion_specQuotientInclusion :
+    IsClosedImmersion (specQuotientInclusion.{u} h).hom.left := by
+  rw [specQuotientInclusion_hom_left]
+  refine IsClosedImmersion.spec_of_surjective _ ?_
+  rintro ⟨x⟩
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.factor_surjective h x
+  exact ⟨⟨y⟩, rfl⟩
+
+end
+
+/-- Every point of a complex scheme locally of finite type has an open neighbourhood of the form
+`Spec (ℂ[X₀, …, Xₙ₋₁] ⧸ I)`. -/
+theorem LocallyOfFiniteTypeComplexScheme.exists_isOpenImmersion_specQuotient
+    {Y : LocallyOfFiniteTypeComplexScheme.{u}} (y : Y.obj.left) :
+    ∃ (n : ℕ) (I : Ideal (MvPolynomial (Fin n) ℂ)) (j : I.specQuotient.{u} ⟶ Y),
+      IsOpenImmersion j.hom.left ∧ y ∈ Set.range j.hom.left := by
+  obtain ⟨n, I, j, hj, hy, hw⟩ :=
+    Y.obj.hom.exists_isOpenImmersion_mvPolynomialQuotient.{u, 0} y
+  exact ⟨n, I, ObjectProperty.homMk (Over.homMk j hw), hj, hy⟩
+
+end TauCeti

@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
-public import TauCeti.Probability.Distributions.Rademacher.Basic
-public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
+public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Analysis.Normed.Module.RademacherSum.FiniteTest
 import TauCeti.Analysis.Normed.Module.TypeCotype.Block
 import TauCeti.Analysis.Normed.Module.TypeCotype.Moment
@@ -15,20 +14,24 @@ import TauCeti.Analysis.Normed.Module.TypeCotype.Realification
 import TauCeti.Analysis.Normed.Module.TypeCotype.SecondMoment
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Data.ENNReal.Mul
-import TauCeti.Probability.RandomSums.CoefficientLaw
+import TauCeti.Probability.RandomSums.CoefficientLaw.Unit
 
 /-!
 # Finite cotype from a strict gain at one length
 
-For real signs and for independent phases the optimal cotype-two constant at length `n`, taken
-at moment two, is at most `√n`. A strict improvement on this bound at a single length already
-forces finite cotype. For signs this restates
+For a unit probability law, that is, for real signs or independent phases, the optimal cotype-two
+constant at length `n`, taken at moment two, is at most `√n`. A strict improvement on this bound at
+a single length already forces finite cotype
+(`TauCeti.TypeCotype.exists_cot_lt_top_of_cotypeAt_lt_sqrt`). For signs this restates
 `TauCeti.exists_hasCotype_iff_exists_lt_sqrt_forall_norm_toLp_two_le` for the constants
 `TauCeti.TypeCotype.cotypeAt` and `TauCeti.TypeCotype.cot`.
 
 Passing from phases to signs costs a factor `π / 2`, which may destroy the improvement at
 length `n`. The phase constants are submultiplicative in the length, so the relative
 improvement at length `n ^ k` is geometric in `k` and absorbs this factor for large `k`.
+
+A unit probability law over any `RCLike` field is the sign or the phase law up to an isomorphism of
+the field, so the two cases give the test for every such law.
 
 ## References
 
@@ -48,7 +51,7 @@ variable {E : Type*} [NormedAddCommGroup E]
 /-- **Finite test for the optimal cotype constants.** If at one length `n` the optimal
 cotype-two constant for real signs is strictly below `√n`, the space has finite Rademacher
 cotype. The hypothesis excludes `n = 0`. -/
-theorem exists_cot_rademacherMeasure_lt_top_of_cotypeAt_lt_sqrt [NormedSpace ℝ E] {n : ℕ}
+private theorem exists_cot_rademacherMeasure_lt_top_of_cotypeAt_lt_sqrt [NormedSpace ℝ E] {n : ℕ}
     (h : cotypeAt E rademacherMeasure 2 2 n < ENNReal.ofReal √n) :
     ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E rademacherMeasure q q < ∞ := by
   have hn : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at h)
@@ -68,7 +71,7 @@ theorem exists_cot_rademacherMeasure_lt_top_of_cotypeAt_lt_sqrt [NormedSpace ℝ
 /-- **Finite test for phases.** If at one length `n` the optimal cotype-two constant for
 independent phases is strictly below `√n`, the complex space has finite phase cotype. The
 hypothesis excludes `n = 0`. -/
-theorem exists_cot_phaseLaw_lt_top_of_cotypeAt_lt_sqrt [NormedSpace ℂ E] {n : ℕ}
+private theorem exists_cot_phaseLaw_lt_top_of_cotypeAt_lt_sqrt [NormedSpace ℂ E] {n : ℕ}
     (h : cotypeAt E phaseLaw 2 2 n < ENNReal.ofReal √n) :
     ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E phaseLaw q q < ∞ := by
   have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨one_le_two⟩
@@ -99,5 +102,23 @@ theorem exists_cot_phaseLaw_lt_top_of_cotypeAt_lt_sqrt [NormedSpace ℂ E] {n : 
         Real.sqrt_pow (Nat.cast_nonneg n)]
   obtain ⟨q, hq, hq', hC⟩ := exists_cot_rademacherMeasure_lt_top_of_cotypeAt_lt_sqrt hsign
   exact ⟨q, hq, hq', cot_phaseLaw_le_rademacherMeasure.trans_lt hC⟩
+
+/-- **Finite test for unit laws.** Let `u` be a unit probability law over an `RCLike` field, that
+is, the law of uniform signs or phases. If at one length `n` the optimal cotype-two constant for
+`u` is strictly below `√n`, the space has finite cotype for `u`. The hypothesis excludes
+`n = 0`. -/
+theorem exists_cot_lt_top_of_cotypeAt_lt_sqrt {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
+    [BorelSpace 𝕜] [NormedSpace 𝕜 E] {u : Measure 𝕜} [IsProbabilityMeasure u]
+    (hu : IsUnitLaw u) {n : ℕ} (h : cotypeAt E u 2 2 n < ENNReal.ofReal √n) :
+    ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E u q q < ∞ := by
+  rcases IsUnitLaw.exists_lawNorm_eq_rademacherMeasure_or_phaseLaw.{0} hu E with
+    ⟨_, hE⟩ | ⟨_, hE⟩
+  · have hat (q : ℝ≥0∞) (m : ℕ) : cotypeAt E u q q m = cotypeAt E rademacherMeasure q q m := by
+      simp only [cotypeAt_def, hE]
+    simpa only [cot_def, hat] using
+      exists_cot_rademacherMeasure_lt_top_of_cotypeAt_lt_sqrt (hat 2 n ▸ h)
+  · have hat (q : ℝ≥0∞) (m : ℕ) : cotypeAt E u q q m = cotypeAt E phaseLaw q q m := by
+      simp only [cotypeAt_def, hE]
+    simpa only [cot_def, hat] using exists_cot_phaseLaw_lt_top_of_cotypeAt_lt_sqrt (hat 2 n ▸ h)
 
 end TauCeti.TypeCotype

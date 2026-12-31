@@ -43,7 +43,8 @@ witnessed chains commuting with reindexing, and a map `α` compatible with `from
 `CategoryTheory.Witnessed.map_cocycleClass` identifies the transported class with the cocycle class
 of the induced morphism on `coker(∂'_n)`. The connecting map of a short exact sequence of
 coefficients sends the class of a cocycle to the class of the boundary of a lift
-(`CategoryTheory.Witnessed.cocycleClass_comp_extClass`).
+(`CategoryTheory.Witnessed.cocycleClass_comp_extClass`), and the class of a coboundary vanishes
+(`CategoryTheory.Witnessed.cocycleClass_boundaryFromCoker_comp`).
 
 For graph relations `CategoryTheory.Subfunctor.graph q`, this file also provides:
 
@@ -618,6 +619,18 @@ lemma boundary_app_of {m : ℕ} {A : C} (t : (functor R (m + 1)).obj A) :
   rw [NatTrans.app_zsmul, Functor.whiskerRight_app]
   exact congrArg ((-1 : ℤ) ^ j.val • ·) (FreeAddCommGroup.map_of_apply t)
 
+/-- The boundary of a cochain `φ` on a point `t` is the alternating sum of the values of `φ` on the
+faces of `t`. -/
+lemma boundary_comp_app_freeMk {m : ℕ} {H : C ⥤ AddCommGrpCat.{w}}
+    (φ : functor R m ⋙ AddCommGrpCat.free ⟶ H) {A : C} (t : (functor R (m + 1)).obj A) :
+    (boundary R m ≫ φ).app A (AddCommGrpCat.freeMk t) =
+      ∑ j : Fin (m + 1), (-1 : ℤ) ^ j.val •
+        φ.app A (AddCommGrpCat.freeMk ((reindex R j.succAbove).app A t)) := by
+  rw [NatTrans.comp_app_apply, AddCommGrpCat.freeMk_eq_of, boundary_app_of]
+  refine (map_sum (φ.app A).hom _ _).trans (Finset.sum_congr rfl fun j _ ↦ ?_)
+  rw [AddCommGrpCat.freeMk_eq_of]
+  exact map_zsmul (φ.app A).hom _ _
+
 /-- A point of `V` admitting a witness maps to zero in `cokernel (boundary R 0)`. -/
 lemma cokernel_π_boundary_zero_of_exists {A : C} {t : (functor R 0).obj A}
     (h : ∃ l : L.obj A, (t.val.fst, l) ∈ R.obj A) :
@@ -844,6 +857,19 @@ lemma cocycleClass_apply (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x
     (F : C ⥤ AddCommGrpCat.{w}) (n : ℕ) (y : cokernel (boundary R n) ⟶ F) :
     cocycleClass hU F n y = (universalClass hU n).comp (Ext.mk₀ y) (add_zero n) :=
   (rfl)
+
+/-- **Coboundaries have zero class.** The cocycle `coker(∂_{n+1}) ⟶ F` induced by `∂_n ≫ c`, for a
+cochain `c : ℤ[functor R n] ⟶ F`, has cocycle class `0`. -/
+@[simp high]
+lemma cocycleClass_boundaryFromCoker_comp
+    (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A)
+    {F : C ⥤ AddCommGrpCat.{w}} {n : ℕ} (c : functor R n ⋙ AddCommGrpCat.free ⟶ F) :
+    cocycleClass hU F (n + 1) (boundaryFromCoker R n ≫ c) = 0 := by
+  have h : (shortExact_boundaryFromCoker (R := R) n).extClass.comp
+      ((Ext.mk₀ (boundaryFromCoker R n)).comp (Ext.mk₀ c) (zero_add 0)) (add_zero 1) = 0 :=
+    (shortExact_boundaryFromCoker (R := R) n).extClass_comp_assoc (Ext.mk₀ c)
+  rw [cocycleClass_apply, universalClass_succ, Ext.comp_assoc_of_third_deg_zero,
+    ← Ext.mk₀_comp_mk₀, h, Ext.comp_zero]
 
 /-- Compatibility of `universalClass` with an exact additive functor `Φ` and comparison maps `q`
 commuting with reindexing. -/

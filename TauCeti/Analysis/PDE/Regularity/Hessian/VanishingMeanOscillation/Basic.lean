@@ -19,7 +19,7 @@ import TauCeti.Analysis.PDE.Regularity.Hessian.Interior
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
 import TauCeti.Analysis.Sobolev.Wkp.Extension
 import TauCeti.MeasureTheory.Function.EssSup.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball.Basic
@@ -266,10 +266,12 @@ private theorem exists_lpNorm_iteratedGradient_le_of_mem_wkp0Submodule (hp : 1 <
   rw [← toReal_eLpNorm, ← toReal_eLpNorm, ← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hF.eLpNorm_ne_top) hkey
 
-/-- **The localized estimate for coefficients of small mean oscillation.** For `1 < p < ∞`, a
-coefficient field `a` of small mean oscillation at every scale, an open set `U ⊆ Ω` of finite
-measure, a smooth cutoff `ζ` with compact support in `U` and `‖∇ζ‖ ≤ M₁`, `‖D²ζ‖ ≤ M₂`, every
-`u ∈ W^{2,p}(Ω)` with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` on `U` satisfies
+/-- **The localized estimate for coefficients of small mean oscillation.** For `1 < p < ∞` and
+constants `λ, Λ` there are `C` and `δ > 0` as follows. Let the coefficient field `a` be measurable
+and uniformly elliptic with constants `λ, Λ` on the whole space, and on every ball within mean
+oscillation `δ` of a constant matrix that is uniformly elliptic with the same constants. Let
+`U ⊆ Ω` be open and `ζ` a smooth cutoff with compact support in `U` and `‖∇ζ‖ ≤ M₁`,
+`‖D²ζ‖ ≤ M₂`. Then every `u ∈ W^{2,p}(Ω)` with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` on `U` satisfies
 `‖ζ D²u‖ ≤ C ‖ζ f‖ + (C (n + 1)² Λ + 1) (2 M₁ ‖∇u‖ + M₂ ‖u‖)` in `Lᵖ(U)`. -/
 private theorem exists_lpNorm_smul_iteratedGradient_le (hp : 1 < p) (hp_top : p ≠ ⊤)
     (lam Lam : ℝ) :
@@ -281,12 +283,11 @@ private theorem exists_lpNorm_smul_iteratedGradient_le (hp : 1 < p) (hp_top : p 
             UniformlyEllipticOn (ball c r) (fun _ => A) lam Lam ∧
               ⨍ x in ball c r, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ) →
       ∀ {Omega U : Opens (EuclideanSpace ℝ (Fin (n + 1)))}, U ≤ Omega →
-        volume (U : Set (EuclideanSpace ℝ (Fin (n + 1)))) ≠ ⊤ →
       ∀ {ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {M₁ M₂ : ℝ}, ContDiff ℝ ∞ ζ →
         HasCompactSupport ζ → tsupport ζ ⊆ U → (∀ x, ‖∇ ζ x‖ ≤ M₁) →
         (∀ x, ‖fderiv ℝ (∇ ζ) x‖ ≤ M₂) →
       ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega p 2)
-        {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}, MemLp f p (volume.restrict U) →
+        {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ},
         (∀ᵐ x ∂volume.restrict U,
           Matrix.contraction (a x) (Wkp.iteratedGradient 1 u x) = f x) →
         lpNorm (fun x => ζ x • Wkp.iteratedGradient 1 u x) p (volume.restrict U) ≤
@@ -296,16 +297,20 @@ private theorem exists_lpNorm_smul_iteratedGradient_le (hp : 1 < p) (hp_top : p 
                 (volume.restrict U) + M₂ * lpNorm (Wkp.value 2 u) p (volume.restrict U)) := by
   obtain ⟨C, δ, hδ, hW0⟩ := exists_lpNorm_iteratedGradient_le_of_mem_wkp0Submodule (n := n) hp
     hp_top lam Lam
-  refine ⟨C, δ, hδ, fun {a} ha haΛ hosc {Omega U} hU hUfin {ζ M₁ M₂} hζ hcpt hζU hM₁ hM₂ u f hf
-    heq => ?_⟩
-  obtain ⟨w, hw0, hDw⟩ := Wkp.exists_mem_wkp0Submodule_iteratedGradient_ae_eq (q := p) le_rfl
-    hp_top hU hUfin hζ hcpt hζU u
+  refine ⟨C, δ, hδ, fun {a} ha haΛ hosc {Omega U} hU {ζ M₁ M₂} hζ hcpt hζU hM₁ hM₂ u f heq =>
+    ?_⟩
+  obtain ⟨w, hw0, -, hDw⟩ := Wkp.exists_mem_wkp0Submodule_iteratedGradient_ae_eq (q := p) le_rfl
+    hp_top hζ hcpt (hζU.trans hU) hζU u
   set T := fun x => leibnizRemainder ζ (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x)
     (Wkp.value 2 u x) x
   have hζ_top := hζ.continuous.memLp_top_of_hasCompactSupport hcpt
     (volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1)))))
   have hζH : MemLp (fun x => ζ x • Wkp.iteratedGradient 1 u x) p (volume.restrict U) :=
     hζ_top.smul ((Lp.memLp _).mono_measure (Measure.restrict_mono hU le_rfl))
+  have hf : MemLp f p (volume.restrict U) :=
+    memLp_of_ae_sum_mul_inner_eq U.isOpen.measurableSet hU u ha.restrict
+      (ae_of_all _ fun x _ => haΛ.abs_apply_le (mem_univ x))
+      (by simpa only [Matrix.contraction_apply] using heq)
   have hTm : AEStronglyMeasurable T (volume.restrict U) := by
     refine ((Lp.aestronglyMeasurable (Wkp.iteratedGradient 1 w)).sub
       hζH.aestronglyMeasurable).congr ?_
@@ -384,8 +389,8 @@ private theorem exists_lpNorm_iteratedGradient_ball_le_of_lt (hp : 1 < p) (hp_to
       volume.restrict (ball x₀ R) := Measure.restrict_mono hUR le_rfl
   have key := hloc' ha'm ha'Λ (fun c r hr => (ha'osc c r hr).imp fun A hA =>
       ⟨hA.1, hA.2.trans_eq (by field_simp)⟩) (Omega := Omega) (U := U)
-    (fun x hx => hR (hUR hx)) measure_ball_lt_top.ne hζ hζc
-    (hζts.trans (closedBall_subset_ball (by linarith))) hζg hζh u (hf.mono_measure hres) (by
+    (fun x hx => hR (hUR hx)) hζ hζc
+    (hζts.trans (closedBall_subset_ball (by linarith))) hζg hζh u (f := f) (by
       filter_upwards [ae_restrict_mem (measurableSet_ball (x := x₀) (ε := t)),
         ae_restrict_of_ae_restrict_of_subset hUR heq,
         ae_restrict_of_ae_restrict_of_subset hUR hell] with x hx h hax

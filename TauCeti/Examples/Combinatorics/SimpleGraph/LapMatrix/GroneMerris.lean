@@ -38,15 +38,12 @@ example {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRe
 
 -- The star `K_(1,3)`, with centre `0`, is a threshold graph. Its largest eigenvalue is the number
 -- of vertices of positive degree, and exceeds its largest degree.
-example : (fromRel fun a _ : Fin 4 ↦ a = 0).IsThreshold ∧
-    (fromRel fun a _ : Fin 4 ↦ a = 0).largestLapEigenvalue = 4 ∧
-    (fromRel fun a _ : Fin 4 ↦ a = 0).maxDegree = 3 := by
-  have hstar : (fromRel fun a _ : Fin 4 ↦ a = 0).IsThreshold :=
-    isThreshold_def.2 ⟨fun a ↦ if a = 0 then 1 else 0, 0, fun x y hxy ↦ by
-      by_cases hx : x = 0 <;> by_cases hy : y = 0 <;> simp_all⟩
-  refine ⟨hstar, ?_, by decide⟩
-  rw [largestLapEigenvalue_def, hstar.lapEigenvalues_eq, conjDegree_def]
-  exact_mod_cast (by decide : #{x | 0 + 1 ≤ (fromRel fun a _ : Fin 4 ↦ a = 0).degree x} = 4)
+example : (starGraph (0 : Fin 4)).IsThreshold ∧
+    (starGraph (0 : Fin 4)).largestLapEigenvalue = 4 ∧
+    (starGraph (0 : Fin 4)).maxDegree = 3 := by
+  refine ⟨isThreshold_starGraph 0, ?_, by decide⟩
+  rw [largestLapEigenvalue_def, (isThreshold_starGraph 0).lapEigenvalues_eq, conjDegree_def]
+  exact_mod_cast (by decide : #{x | 0 + 1 ≤ (starGraph (0 : Fin 4)).degree x} = 4)
 
 -- On the path with four vertices the inequality at `t = 1` is strict: `ν₁ < 4 = d*₁`, since the
 -- complement is connected.

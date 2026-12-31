@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
@@ -25,6 +26,8 @@ spectral integral `(A.spectralPVM hA).integral`:
   projection of a Borel set `B` acts as multiplication by `1_B(r)`.
 * `LinearPMap.spectralPVM_integral_eq_diagonal`: in any orthonormal eigenbasis of `A`,
   `(A.spectralPVM hA).integral g` is diagonal with entries `g (lam i)`.
+* `LinearPMap.spectralPVM_proj_eq_projection`: in such an eigenbasis, the spectral projection of a
+  Borel set `B` is the coordinate projection onto the indices with `lam i ∈ B`.
 * `LinearPMap.spectralPVM_integral_apply_of_anticommute`: on an eigenvector of `A` with real
   eigenvalue `r`, `(A.spectralPVM hA).integral g (γ x) = g (-r) • γ x` when `γ` preserves `D(A)`
   and anticommutes with `A`.
@@ -99,6 +102,18 @@ theorem spectralPVM_integral_eq_diagonal (hA : IsSelfAdjoint A)
   refine b.ext_inner_apply b fun i j ↦ ?_
   obtain ⟨hj, hAj⟩ := hb j
   rw [spectralPVM_integral_apply_of_apply_eq_smul hA g ⟨_, hj⟩ hAj, b.diagonal_apply_self, hm j]
+
+/-- In a Hilbert basis of eigenvectors of `A`, the spectral projection of a Borel set `B` is the
+coordinate projection onto the basis vectors whose eigenvalue lies in `B`. -/
+theorem spectralPVM_proj_eq_projection (hA : IsSelfAdjoint A) {ι : Type*}
+    (b : HilbertBasis ι ℂ H) {lam : ι → ℝ}
+    (hb : ∀ i, ∃ hi : b i ∈ A.domain, A ⟨b i, hi⟩ = (lam i : ℂ) • b i)
+    {B : Set ℝ} (hB : MeasurableSet B) :
+    (A.spectralPVM hA).proj B hB = b.projection (lam ⁻¹' B) := by
+  refine b.ext_continuousLinearMap fun i ↦ ?_
+  obtain ⟨hi, hAi⟩ := hb i
+  rw [spectralPVM_proj_apply_of_apply_eq_smul hA hB ⟨b i, hi⟩ hAi, b.projection_apply_self]
+  by_cases h : lam i ∈ B <;> simp [h]
 
 /-- If a bounded operator `γ` preserves `D(A)` and anticommutes with `A` on `D(A)`, then on an
 eigenvector `x` of `A` with real eigenvalue `r`,

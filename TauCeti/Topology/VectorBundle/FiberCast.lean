@@ -28,6 +28,8 @@ with every family of maps between the fibres of two families (`TauCeti.apply_fib
 * `TauCeti.mk_fiberCast`: `TauCeti.fiberCast` does not move points of the total space.
 * `TauCeti.fiberCast_apply`: `TauCeti.fiberCast` acts on a vector by transport along the
   equality.
+* `TauCeti.fiberCast_apply_section`: `TauCeti.fiberCast` carries the values of a section to each
+  other, and `TauCeti.fiberCast_apply_section_comp` is the same for a section along a map.
 -/
 
 public section
@@ -87,5 +89,18 @@ theorem apply_fiberCast {E' : X → Type*} [∀ x, AddCommMonoid (E' x)] [∀ x,
     φ b (fiberCast (R := R) h w) = fiberCast (R := R) h (φ a w) := by
   subst h
   rfl
+
+/-- The identification of the fibres over `f a` and `f b`, for `a = b`, carries the value at `a` of
+a section along `f` to its value at `b`. -/
+theorem fiberCast_apply_section_comp {Y : Type*} {f : Y → X} {a b : Y} (hab : a = b)
+    (h : f a = f b) (t : ∀ y, E (f y)) : fiberCast (R := R) h (t a) = t b := by
+  subst hab
+  rfl
+
+/-- The identification of the fibres over equal points `a = b` carries the value at `a` of a section
+to its value at `b`. -/
+theorem fiberCast_apply_section {a b : X} (h : a = b) (t : ∀ x, E x) :
+    fiberCast (R := R) h (t a) = t b :=
+  fiberCast_apply_section_comp (f := id) h h t
 
 end TauCeti

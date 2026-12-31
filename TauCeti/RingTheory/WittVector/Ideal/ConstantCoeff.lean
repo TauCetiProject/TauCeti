@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import Mathlib.RingTheory.WittVector.Basic
 import Mathlib.RingTheory.WittVector.Domain
@@ -16,12 +17,17 @@ import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 Let `k` be a commutative ring, of any characteristic. The kernel of the zeroth coordinate
 `W(k) → k` is the ideal `V(W(k))`, and `V x * V y = p V(x y)`, so its powers are contained in powers
-of `(p)`. Hence every prime of `W(k)` containing `p` contains this kernel, that is, comes from a
-prime of `k`.
+of `(p)`. Hence every radical ideal of `W(k)` containing `p` contains this kernel. In particular
+every prime of `W(k)` containing `p` comes from a prime of `k`, and for a field `k`, the integral
+elements of a domain over `W(k)` in which `p = 0` are integral over `k`.
 
 ## Main results
 
 * `TauCeti.WittVector.ker_constantCoeff_pow_succ_le`: `V(W(k)) ^ (n + 1) ⊆ (p ^ n)`.
+* `TauCeti.WittVector.ker_constantCoeff_le_of_natCast_mem`: a radical ideal of `W(k)` containing `p`
+  contains `V(W(k))`.
+* `TauCeti.WittVector.isUnit_of_isIntegral_of_natCast_eq_zero`: for a field `k`, the nonzero
+  elements that are integral over `W(k)` in a domain over `W(k)` with `p = 0` are units.
 * `TauCeti.WittVector.zeroLocus_p_subset_range_comap_constantCoeff`: the primes of `W(k)` containing
   `p` come from primes of `k`.
 * `TauCeti.WittVector.zeroLocus_p_subset_iUnion_range_comap_map`: if a family of ring maps `k → S x`
@@ -64,6 +70,26 @@ theorem ker_constantCoeff_pow_succ_le (n : ℕ) :
             rw [mul_assoc, pow_succ, mul_assoc]; exact Ideal.mul_mono_right hI
   exact hpow.trans (Ideal.mul_le_left.trans (Ideal.span_singleton_pow _ _).le)
 
+/-- Every radical ideal of `W(k)` containing `p` contains the kernel of the zeroth coordinate
+`W(k) → k`, for any commutative ring `k`. -/
+theorem ker_constantCoeff_le_of_natCast_mem {I : Ideal (𝕎 k)} (hI : I.IsRadical)
+    (h : (p : 𝕎 k) ∈ I) : RingHom.ker (constantCoeff : 𝕎 k →+* k) ≤ I := fun x hx ↦
+  hI ⟨2, ((ker_constantCoeff_pow_succ_le 1).trans (by simpa)) (Ideal.pow_mem_pow hx 2)⟩
+
+/-- Let `k` be a field and `A` a domain over `W(k)` in which `p = 0`. Then a nonzero element of `A`
+that is integral over `W(k)` is integral over the field `k`, and so it is a unit. -/
+theorem isUnit_of_isIntegral_of_natCast_eq_zero {k A : Type*} [Field k] [CommRing A] [IsDomain A]
+    [Algebra (𝕎 k) A] (hp : (p : A) = 0) {x : A} (hx : x ≠ 0) (h : IsIntegral (𝕎 k) x) :
+    IsUnit x := by
+  let g : k →+* A := RingHom.liftOfSurjective _ (constantCoeff_surjective p)
+    ⟨algebraMap (𝕎 k) A,
+      ker_constantCoeff_le_of_natCast_mem (RingHom.ker_isPrime _).isRadical (by simp [hp])⟩
+  have hg : g.comp constantCoeff = algebraMap (𝕎 k) A := RingHom.liftOfRightInverse_comp ..
+  obtain ⟨f, hf, hfx⟩ := h
+  let := g.toAlgebra
+  refine IsIntegral.isUnit (R := k) ⟨f.map constantCoeff, hf.map _, ?_⟩ hx
+  rw [Polynomial.eval₂_map, RingHom.algebraMap_toAlgebra, hg, hfx]
+
 /-- Every prime of `W(k)` containing `p` is the preimage of a prime of `k` under the zeroth
 coordinate `W(k) → k`, for any commutative ring `k`. -/
 theorem zeroLocus_p_subset_range_comap_constantCoeff :
@@ -71,8 +97,7 @@ theorem zeroLocus_p_subset_range_comap_constantCoeff :
       Set.range (PrimeSpectrum.comap (constantCoeff : 𝕎 k →+* k)) := by
   intro P hP
   rw [range_comap_of_surjective _ _ (constantCoeff_surjective p)]
-  refine P.isPrime.le_of_pow_le ((ker_constantCoeff_pow_succ_le 1).trans ?_)
-  rwa [pow_one, Ideal.span_le]
+  exact ker_constantCoeff_le_of_natCast_mem P.isPrime.isRadical (Set.singleton_subset_iff.mp hP)
 
 /-- If a family of ring maps `φ x : k → S x` is jointly surjective on spectra, then every prime of
 `W(k)` containing `p` is the preimage of a prime of some `W(S x)` under `W(φ x)`. -/

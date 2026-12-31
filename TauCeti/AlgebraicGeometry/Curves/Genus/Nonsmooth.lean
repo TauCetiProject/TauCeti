@@ -58,7 +58,7 @@ theorem exists_codimensionOnePoint_notMem_smoothLocus_of_genus_lt
     intro hs
     let : Smooth (X ↘ Spec (.of k)) := hs
     have := X.geometricallyIntegral_of_isIntegrallyClosedIn_functionField
-      (hk.of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes)
+      (e.isIntegrallyClosedIn.mp hk)
     have : SmoothOfRelativeDimension 1 (X ↘ Spec (.of k)) :=
       TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_of_topologicalKrullDim_eq _
         (IsCurveOver.topologicalKrullDim_eq_one k)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.NumberTheory.Real.Irrational
 import TauCeti.NumberTheory.Real.Irrational
 
@@ -34,6 +35,8 @@ This file develops their elementary properties, for every real slope.
   adds `i α` to the intercept.
 * `TauCeti.lowerMechanical_add_intCast`, `TauCeti.upperMechanical_add_intCast`: the words depend
   on the intercept modulo `1` only.
+* `TauCeti.MechanicalWord.periodic_ratCast`: the reduced denominator of a rational slope is a
+  period of both words.
 * `TauCeti.upperMechanical_eq_neg_lowerMechanical`: the upper word of slope `α` and intercept `ρ`
   is the negative of the lower word of slope `-α` and intercept `-ρ`.
 * `TauCeti.lowerMechanical_eq_upperMechanical_iff`: the two words agree at `n` exactly when
@@ -146,6 +149,18 @@ theorem upperMechanical_add_intCast (α ρ : ℝ) (z : ℤ) :
     upperMechanical α (ρ + z) = upperMechanical α ρ := by
   ext n
   simp [upperMechanical_def, ← add_assoc]
+
+/-- The reduced denominator of a rational slope is a period of either mechanical word,
+for every intercept. -/
+theorem MechanicalWord.periodic_ratCast {r : ℚ} {ρ : ℝ} {u : ℕ → ℤ}
+    (hu : u = lowerMechanical r ρ ∨ u = upperMechanical r ρ) :
+    Function.Periodic u r.den := by
+  have hr : (r.den : ℝ) * r = r.num := by exact_mod_cast r.den_mul_eq_num
+  intro i
+  rw [add_comm]
+  rcases hu with rfl | rfl
+  · rw [lowerMechanical_add, hr, lowerMechanical_add_intCast]
+  · rw [upperMechanical_add, hr, upperMechanical_add_intCast]
 
 /-- The lower mechanical word depends on the fractional part of the intercept only. -/
 @[simp]

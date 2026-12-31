@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.RungeKutta.Lipschitz
-public import TauCeti.Analysis.ODE.RungeKutta.StabilityFunction
+public import TauCeti.Analysis.ODE.RungeKutta.Stability.Function
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.RootLattice
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Root.Lattice
 public import TauCeti.RingTheory.HahnSeries.Cone
 public import TauCeti.RingTheory.HahnSeries.EmbDomain
 public import TauCeti.RingTheory.HahnSeries.Geometric

@@ -16,7 +16,7 @@ import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # The Leibniz rule for the weak gradient and the weak Hessian
@@ -60,11 +60,12 @@ gives `L(ζ u) = ζ L u + (terms in ∇u and u)`, so an estimate for compactly s
 applied to `ζ u`, controls `ζ D²u` by `ζ L u` and lower-order norms of `u`. In that form, for `ζ`
 compactly supported with `‖∇ζ‖ ≤ M₁` and `‖D²ζ‖ ≤ M₂`, the remainder is an element `T` of `Lᵖ`
 vanishing off the support of `ζ` with `‖T‖ ≤ 2 M₁ ‖∇u‖ + M₂ ‖u‖`, and `‖ζ D²u‖ = ‖D²w - T‖`
-(`TauCeti.Wkp.exists_iteratedGradient_one_ae_eq_smul_add_of_value_ae_eq_mul`). For `U ⊆ Ω` open
-of finite measure, `ζ` compactly supported in `U` and `q ≤ p` finite, the product `ζ u` lies in
-`W^{2,q}_0(U)` with weak Hessian `ζ D²u + T`
-(`TauCeti.Wkp.exists_mem_wkp0Submodule_iteratedGradient_ae_eq`), and the remainder lies in `Lᵖ(U)`
-with `‖T‖ ≤ 2 M₁ ‖∇u‖ + M₂ ‖u‖` (`TauCeti.Wkp.memLp_leibnizRemainder_and_lpNorm_le`). For `ζ`
+(`TauCeti.Wkp.exists_iteratedGradient_one_ae_eq_smul_add_of_value_ae_eq_mul`). For `U`
+open, `ζ` compactly supported in `U ∩ Ω` and `q ≤ p` finite, the product `ζ u` lies in
+`W^{2,q}_0(U)`: some `w ∈ W^{2,q}_0(U)` has value `ζ u` and weak Hessian `ζ D²u + T`
+(`TauCeti.Wkp.exists_mem_wkp0Submodule_iteratedGradient_ae_eq`). For `U ⊆ Ω` the remainder, when
+measurable, lies in `Lᵖ(U)` with `‖T‖ ≤ 2 M₁ ‖∇u‖ + M₂ ‖u‖`
+(`TauCeti.Wkp.memLp_leibnizRemainder_and_lpNorm_le`). For `ζ`
 compactly supported in a set `K ⊆ Ω` and `p < ∞`, the product `ζ u`, extended by zero, lies in
 `W^{2,p}(E)` with value `1_K ζ u` and weak Hessian `1_Ω (ζ D²u + T)`
 (`TauCeti.Wkp.exists_value_ae_eq_indicator_mul`).
@@ -314,35 +315,54 @@ theorem exists_iteratedGradient_one_ae_eq_smul_add_of_value_ae_eq_mul (hzeta : C
   · exact norm_iteratedGradient_one_sub_toLp_le_of_value_ae_eq_mul hzeta hM₁ hM₂ hζH hw
   · rw [sub_sub_cancel, Lp.norm_toLp, toReal_eLpNorm]
 
-/-- **The cutoff of a `W^{2,p}` function in `W^{2,q}_0`.** On an open set `U ⊆ Ω` of finite
-measure, for `q ≤ p` with `q < ∞` and a smooth `ζ` with compact support in `U`, the product `ζ u`
-of `u ∈ W^{2,p}(Ω)` lies in `W^{2,q}_0(U)`, with weak Hessian `ζ D²u + T` for the Leibniz
-remainder `T = ∇ζ ⊗ ∇u + ∇u ⊗ ∇ζ + u D²ζ` (`TauCeti.leibnizRemainder`). -/
+/-- **The cutoff of a `W^{2,p}` function in `W^{2,q}_0`.** Let `U` be an open set, `q ≤ p` with
+`q < ∞`, and `ζ` a smooth function with compact support in `U ∩ Ω`. For `u ∈ W^{2,p}(Ω)` the product
+`ζ u` lies in `W^{2,q}_0(U)`: some `w ∈ W^{2,q}_0(U)` has value `ζ u` almost everywhere on `U`. Its
+weak Hessian is `ζ D²u + T` for the Leibniz remainder `T = ∇ζ ⊗ ∇u + ∇u ⊗ ∇ζ + u D²ζ`
+(`TauCeti.leibnizRemainder`). The set `U` need not lie in `Ω` nor have finite measure, since `ζ`
+vanishes off a compact subset of `U ∩ Ω`. -/
 theorem exists_mem_wkp0Submodule_iteratedGradient_ae_eq {q : ENNReal} [Fact (1 ≤ q)]
-    (hqp : q ≤ p) (hq : q ≠ ⊤) {U : Opens E} (hU : U ≤ Omega) (hUfin : mu U ≠ ⊤)
-    (hzeta : ContDiff ℝ ∞ zeta) (hcpt : HasCompactSupport zeta) (hzetaU : tsupport zeta ⊆ U)
+    (hqp : q ≤ p) (hq : q ≠ ⊤) {U : Opens E} (hzeta : ContDiff ℝ ∞ zeta)
+    (hcpt : HasCompactSupport zeta) (hzetaO : tsupport zeta ⊆ Omega) (hzetaU : tsupport zeta ⊆ U)
     (u : Wkp mu Omega p 2) :
-    ∃ w ∈ wkp0Submodule mu U q 2, ∀ᵐ x ∂mu.restrict U,
-      iteratedGradient 1 w x = zeta x • iteratedGradient 1 u x +
+    ∃ w ∈ wkp0Submodule mu U q 2,
+      (value 2 w : E → ℝ) =ᵐ[mu.restrict U] (fun x => zeta x * value 2 u x) ∧
+      ∀ᵐ x ∂mu.restrict U, iteratedGradient 1 w x = zeta x • iteratedGradient 1 u x +
         leibnizRemainder zeta (iteratedGradient 0 (lowerOrder 1 u) x) (value 2 u x) x := by
-  have : IsFiniteMeasure (mu.restrict (U : Set E)) := isFiniteMeasure_restrict.2 hUfin
-  set v := ofExponentLEL hqp 2 (restrictL hU 2 u) with hv
-  obtain ⟨w, hw0, hwv⟩ := exists_mem_wkp0Submodule_value_ae_eq_mul hq hzeta hcpt hzetaU 2 v
-  refine ⟨w, hw0, ?_⟩
-  -- The weak derivatives of `v` are those of `u` on `U`.
-  have hHv : (iteratedGradient 1 v : E → _) =ᵐ[mu.restrict U] iteratedGradient 1 u :=
-    (iteratedGradient_ofExponentLEL_ae hqp 1 _).trans (iteratedGradient_restrictL_ae hU 1 u)
-  have hGv : (iteratedGradient 0 (lowerOrder 1 v) : E → _) =ᵐ[mu.restrict U]
+  -- Multiply on an open set `V ⊆ U ∩ Ω` of finite measure containing the support of `ζ`.
+  obtain ⟨V', hV'o, hts, hV'U, hV'c⟩ := exists_open_between_and_isCompact_closure hcpt.isCompact
+    (U ⊓ Omega).isOpen (Set.subset_inter hzetaU hzetaO)
+  let V : Opens E := ⟨V', hV'o⟩
+  have hVU : V ≤ U := (subset_closure.trans hV'U).trans Set.inter_subset_left
+  have hVO : V ≤ Omega := (subset_closure.trans hV'U).trans Set.inter_subset_right
+  have : IsFiniteMeasure (mu.restrict (V : Set E)) :=
+    isFiniteMeasure_restrict.2 (measure_ne_top_of_subset subset_closure hV'c.measure_ne_top)
+  set v := ofExponentLEL hqp 2 (restrictL hVO 2 u)
+  obtain ⟨w, hw0, hwv⟩ := exists_mem_wkp0Submodule_value_ae_eq_mul hq hzeta hcpt hts 2 v
+  -- The weak derivatives of `v` are those of `u` on `V`.
+  have hHv : (iteratedGradient 1 v : E → _) =ᵐ[mu.restrict V] iteratedGradient 1 u :=
+    (iteratedGradient_ofExponentLEL_ae hqp 1 _).trans (iteratedGradient_restrictL_ae hVO 1 u)
+  have hGv : (iteratedGradient 0 (lowerOrder 1 v) : E → _) =ᵐ[mu.restrict V]
       iteratedGradient 0 (lowerOrder 1 u) := by
-    rw [hv, lowerOrder_ofExponentLEL]
-    refine (iteratedGradient_ofExponentLEL_ae hqp 0 _).trans ?_
+    refine (iteratedGradient_lowerOrder_ofExponentLEL_ae hqp 0 _).trans ?_
     rw [lowerOrder_restrictL]
-    exact iteratedGradient_restrictL_ae hU 0 (lowerOrder 1 u)
-  have hVv : (value 2 v : E → ℝ) =ᵐ[mu.restrict U] value 2 u :=
-    (value_ofExponentLEL_ae hqp 2 _).trans (value_restrictL_ae hU 2 u)
-  filter_upwards [iteratedGradient_one_ae_eq_of_value_ae_eq_mul hzeta hwv, hHv, hGv, hVv]
-    with x h1 h2 h3 h4
-  rw [h1, h2, h3, h4]
+    exact iteratedGradient_restrictL_ae hVO 0 (lowerOrder 1 u)
+  have hVv : (value 2 v : E → ℝ) =ᵐ[mu.restrict V] value 2 u :=
+    (value_ofExponentLEL_ae hqp 2 _).trans (value_restrictL_ae hVO 2 u)
+  -- Extend the product by zero from `V` to `U`; off `V` both `ζ` and the remainder vanish.
+  have hz : ∀ x ∉ (V : Set E), x ∉ tsupport zeta := fun x hx h => hx (hts h)
+  refine ⟨Wkp0.extendByZeroₗᵢ hVU 2 ⟨w, hw0⟩, SetLike.coe_mem _, ?_, ?_⟩
+  · rw [Wkp0.value_extendByZeroₗᵢ]
+    exact coeFn_extendByZeroLpₗᵢ_of_ae_eq ℝ _ _ (ae_of_all _ (Function.support_subset_iff'.1
+        ((Function.support_mul_subset_left zeta _).trans ((subset_tsupport zeta).trans hts))))
+      (hwv.trans (hVv.mono fun x hx => congrArg (zeta x * ·) hx))
+  · rw [Wkp0.iteratedGradient_extendByZeroₗᵢ]
+    refine coeFn_extendByZeroLpₗᵢ_of_ae_eq ℝ _ _ (ae_of_all _ fun x hx => ?_) ?_
+    · rw [image_eq_zero_of_notMem_tsupport (hz x hx), zero_smul, zero_add,
+        leibnizRemainder_eq_zero_of_notMem_tsupport (hz x hx)]
+    · filter_upwards [iteratedGradient_one_ae_eq_of_value_ae_eq_mul hzeta hwv, hHv, hGv, hVv]
+        with x h1 h2 h3 h4
+      rw [h1, h2, h3, h4]
 
 /-- **The cutoff of a `W^{2,p}` function, extended by zero.** For `p < ∞` and a smooth `ζ` with
 compact support in a set `K ⊆ Ω`, some `w ∈ W^{2,p}(E)` has value `1_K ζ u` and weak Hessian
@@ -359,33 +379,20 @@ theorem exists_value_ae_eq_indicator_mul (hp_top : p ≠ ⊤) {K : Set E}
       AEStronglyMeasurable (fun x => leibnizRemainder zeta
         (iteratedGradient 0 (lowerOrder 1 u) x) (value 2 u x) x)
         (mu.restrict (Omega : Set E)) := by
-  have hΩm := Omega.isOpen.measurableSet
-  have hz : ∀ x ∉ K, zeta x = 0 := fun x hx => image_eq_zero_of_notMem_tsupport fun h => hx (hts h)
-  obtain ⟨w0, hw0, hwv⟩ :=
-    exists_mem_wkp0Submodule_value_ae_eq_mul hp_top hzeta hcpt (hts.trans hKΩ) 2 u
-  obtain ⟨W, rfl⟩ : ∃ W : Wkp0 mu Omega p 2, (W : Wkp mu Omega p 2) = w0 :=
-    ⟨⟨w0, hw0⟩, rfl⟩
-  have hD0 := iteratedGradient_one_ae_eq_of_value_ae_eq_mul hzeta hwv
-  have hv := coeFn_extendByZeroLpₗᵢ ℝ hΩm.nullMeasurableSet (SetLike.coe_subset_coe.mpr le_top)
-    (value 2 (W : Wkp mu Omega p 2))
-  have hD := Wkp0.iteratedGradient_extendByZeroₗᵢ_ae_eq_indicator le_top 1 W
-  rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top] at hv hD
-  refine ⟨Wkp0.extendByZeroₗᵢ le_top 2 W, ?_, ?_, ?_⟩
-  · rw [Wkp0.value_extendByZeroₗᵢ]
-    filter_upwards [hv, (ae_restrict_iff' hΩm).1 hwv] with x h₁ h₂
-    rw [h₁]
-    by_cases hxΩ : x ∈ (Omega : Set E)
-    · rw [Set.indicator_of_mem hxΩ, h₂ hxΩ]
-      by_cases hxK : x ∈ K
-      · rw [Set.indicator_of_mem hxK]
-      · rw [Set.indicator_of_notMem hxK, hz x hxK, zero_mul]
-    · rw [Set.indicator_of_notMem hxΩ, Set.indicator_of_notMem fun h => hxΩ (hKΩ h)]
-  · filter_upwards [hD, (ae_restrict_iff' hΩm).1 hD0] with x h₁ h₂
-    rw [h₁]
-    by_cases hxΩ : x ∈ (Omega : Set E)
-    · rw [Set.indicator_of_mem hxΩ, Set.indicator_of_mem hxΩ, h₂ hxΩ]
-    · rw [Set.indicator_of_notMem hxΩ, Set.indicator_of_notMem hxΩ]
-  · exact aestronglyMeasurable_leibnizRemainder_of_value_ae_eq_mul hzeta hwv
+  obtain ⟨w, -, hwv, hwD⟩ := exists_mem_wkp0Submodule_iteratedGradient_ae_eq (U := ⊤) le_rfl hp_top
+    hzeta hcpt (hts.trans hKΩ) (Set.subset_univ _) u
+  obtain ⟨w0, hw0⟩ := exists_value_ae_eq_of_le (le_top : Omega ≤ ⊤) ⟨w, hwv⟩
+  rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top] at hwv
+  rw [Measure.ae_restrict_coe_opens_top] at hwD
+  -- Off `K`, and so off `Ω`, both `ζ` and the remainder vanish.
+  have hz : ∀ x ∉ K, x ∉ tsupport zeta := fun x hx h => hx (hts h)
+  refine ⟨w, ?_, ?_, aestronglyMeasurable_leibnizRemainder_of_value_ae_eq_mul hzeta hw0⟩
+  · rwa [Set.indicator_eq_self.2
+      ((Function.support_mul_subset_left zeta _).trans ((subset_tsupport zeta).trans hts))]
+  · rwa [Set.indicator_eq_self.2 (Function.support_subset_iff'.2 fun x hx => ?_)]
+    have hxz := hz x fun h => hx (hKΩ h)
+    rw [image_eq_zero_of_notMem_tsupport hxz, zero_smul, zero_add,
+      leibnizRemainder_eq_zero_of_notMem_tsupport hxz]
 
 /-- **Multiplication by a `Cᵏ` function in `W^{k,p}`.** Let `Ω` have compact closure inside a set
 `U` of unique differentiability, for instance an open set. If `ψ` is `Cᵏ` on `U` and

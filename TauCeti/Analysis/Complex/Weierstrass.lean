@@ -50,8 +50,9 @@ vanishing `d` at `w₀`. This file proves the local analytic **Weierstrass prepa
 
 ## Proof outline
 
-After translating `(x₀, w₀)` to `(0, 0)`, choose `R > 0` so that `w ↦ f (0, w)` has `0` as its
-unique zero on `closedBall 0 R`, and then `δ > 0` so that `f (x, ·)` is analytic on
+After translating `(x₀, w₀)` to `(0, 0)`, choose `R > 0` so that `w ↦ f (0, w)` has no zero other
+than `0` on `closedBall 0 R` (`0` is a zero only when `d > 0`), and then `δ > 0` so that
+`f (x, ·)` is analytic on
 `closedBall 0 R` and nonvanishing on `sphere 0 R` for `x ∈ ball 0 δ`. For each such `x`, the
 residue theorem applied to `ζ ↦ ζ ^ k * logDeriv (f (x, ·)) ζ` expresses the `k`-th power sum of
 the zero multiset of `f (x, ·)` in `ball 0 R` (counted with multiplicity) as a contour integral
@@ -147,8 +148,8 @@ private theorem exists_slice_weierstrassFactor {g : ℂ → ℂ} {R : ℝ} (hR :
       inv_mul_cancel_left₀ two_pi_I_ne_zero]
 
 /-- On an open preconnected base `U` where `F` is jointly analytic on `U ×ˢ closedBall 0 R`,
-boundary-nonvanishing on `U ×ˢ sphere 0 R`, and has `0` as its unique zero of multiplicity `d` on
-`closedBall 0 R` over `x₀ ∈ U`, the symmetric zero-polynomial coefficients of `F (x, ·)` in
+boundary-nonvanishing on `U ×ˢ sphere 0 R`, and whose slice over `x₀ ∈ U` has order `d` at `0` and
+no other zero on `closedBall 0 R`, the symmetric zero-polynomial coefficients of `F (x, ·)` in
 `ball 0 R` depend analytically on `x ∈ U` and vanish at `x₀`. -/
 private theorem exists_analyticOnNhd_zeroPolynomial
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]

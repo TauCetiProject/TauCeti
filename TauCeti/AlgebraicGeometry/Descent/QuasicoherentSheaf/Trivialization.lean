@@ -98,7 +98,7 @@ def glueTrivialization (hd : Sieve.ofArrows Y d ∈ Scheme.fpqcTopology Z)
     (M : qcohPseudofunctor.obj (.mk (op Z)))
     (e : (qcohPseudofunctor.toDescentData d).obj M ≅
       (qcohPseudofunctor.toDescentData d).obj (qcohUnit Z)) : M.obj ≅ 𝟙_ Z.Modules :=
-  (SheafOfModules.isQuasicoherent Z.ringCatSheaf).ι.mapIso
+  (QuasicoherentSheaf.toModules Z).mapIso
     ((qcohPseudofunctor.fullyFaithfulToDescentData d hd).preimageIso e)
 
 /-- Pulling back a glued trivialization recovers the corresponding descent component. -/

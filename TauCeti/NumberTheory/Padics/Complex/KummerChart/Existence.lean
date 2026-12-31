@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Padics.Complex.KummerChart.Basic
 
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import TauCeti.FieldTheory.Galois.OpenSubgroup
+import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
 import TauCeti.NumberTheory.LocalField.Teichmuller
 import TauCeti.NumberTheory.Padics.Complex.IntegerEmbedding
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
@@ -43,6 +44,8 @@ local homomorphism. This is the unit series `A` of a chart with `z = [u]` and `E
   under `θ` contains `𝒪[K]`.
 * `TauCeti.PadicComplexInt.exists_chart_fontaineTheta_z_eq`: every uniformizer of `𝒪[K]` is
   `θ(z)` for a chart with the residue degree and the ramification index of `K`.
+* `TauCeti.PadicComplexInt.exists_chart_fontaineTheta_eq_pow_mul`: for `α ∈ PadicAlgCl p`, some
+  `p ^ n α` lies in `θ(S)` for the ring `S` of some chart.
 * `TauCeti.PadicComplexInt.KummerChart.exists_of_range_eq_embeddingSubgroup`: the Kummer chart of
   `(Γ, j)` when the image of `j` is `G_K`.
 * `TauCeti.PadicComplexInt.KummerChart.exists_of_isOpen_range`: the Kummer chart of `(Γ, j)` when
@@ -183,6 +186,38 @@ theorem KummerChart.exists_of_range_eq_embeddingSubgroup {Γ : Type*} [Group Γ]
 
 end LocalField
 
+/-- **Every algebraic number is seen by a chart.** For `α ∈ PadicAlgCl p`, some `p ^ n α` is the
+value of `θ` at an element of the ring `S` of some chart. -/
+theorem exists_chart_fontaineTheta_eq_pow_mul (α : PadicAlgCl p) :
+    ∃ (f : ℕ) (c : TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] f) (n : ℕ), ∃ s ∈ c.S,
+      ((fontaineTheta 𝓞_ℂ_[p] p s : 𝓞_ℂ_[p]) : ℂ_[p]) = p ^ n * (α : ℂ_[p]) := by
+  let K : IntermediateField ℚ_[p] (PadicAlgCl p) := IntermediateField.adjoin ℚ_[p] {α}
+  have : FiniteDimensional ℚ_[p] K :=
+    IntermediateField.adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral α)
+  let _ := algebraicExtensionValuativeRel ℚ_[p] K
+  let _ := algebraicExtensionNormedFieldTopology ℚ_[p] K
+  have := finiteExtension_isNonarchimedeanLocalField ℚ_[p] K
+  have := algebraicExtension_valuativeExtension ℚ_[p] K
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
+  obtain ⟨c, -, hz⟩ := exists_chart_fontaineTheta_z_eq (p := p) hπ
+  let a : K := ⟨α, IntermediateField.mem_adjoin_simple_self _ α⟩
+  obtain ⟨b, hb, hba⟩ := exists_algebraMap_mul_mem_integerRing ℚ_[p] K a
+  -- `b` divides a power of `p`
+  obtain ⟨n, d, hd⟩ := IsDiscreteValuationRing.associated_pow_irreducible hb
+    (Padic.irreducible_natCast_self p)
+  have hmem : (p : K) ^ n * a ∈ 𝒪[K] := by
+    have h : (p : K) ^ n * a = algebraMap 𝒪[ℚ_[p]] 𝒪[K] d * (algebraMap ℚ_[p] K b * a) := by
+      rw [Valuation.HasExtension.val_algebraMap, ← mul_assoc, ← map_mul, mul_comm (d.val : ℚ_[p]),
+        ← Subring.coe_mul, hd]
+      simp
+    exact h ▸ mul_mem (SetLike.coe_mem _) hba
+  obtain ⟨g, hg⟩ := exists_fontaineTheta_eq_algebraMap c.seriesMap_comp_C hπ
+    (by rw [c.seriesMap_X_eq_z, hz]) ⟨_, hmem⟩
+  refine ⟨_, c, n, c.seriesMap g, c.seriesMap_mem_S g, hg.trans ?_⟩
+  have h : algebraMap K (PadicAlgCl p) ((p : K) ^ n * a) = (p : PadicAlgCl p) ^ n * α := by
+    simp [a]
+  rw [h, PadicComplex.coe_eq, map_mul, map_pow, map_natCast, ← PadicComplex.coe_eq]
+
 /-- **Existence of Kummer charts.** Let `j : Γ →* G_p = Gal(PadicAlgCl p / ℚ_[p])` have open image
 and let `ε` be a compatible system of primitive `p ^ n`-th roots of unity. Then `(Γ, j)` has a
 Kummer chart, with residue degree `f` and ramification index `e`, such that
@@ -226,6 +261,7 @@ theorem KummerChart.exists_of_isOpen_range {Γ : Type*} [Group Γ]
       exact ⟨_, AlgEquiv.restrictScalarsHom_apply ℚ_[p] _⟩
     refine ⟨g, ?_⟩
     rw [hg, hf]
-    exact PadicAlgCl.isFrob_liftNormal_maximalUnramifiedFrobenius.restrictScalars
+    exact ValuationSubring.isFrob_restrictScalars_iff.mpr
+      PadicAlgCl.isFrob_liftNormal_maximalUnramifiedFrobenius
 
 end TauCeti.PadicComplexInt

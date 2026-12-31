@@ -12,6 +12,7 @@ public import TauCeti.Topology.CWComplex.Abstract.CellAttachment
 public import TauCeti.Topology.CWComplex.Abstract.ClosedEmbedding
 public import TauCeti.Topology.CWComplex.Abstract.Hausdorff
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
+import TauCeti.Topology.CWComplex.Abstract.OpenCell
 
 /-!
 # Attaching cells: homotopy groups below their dimension, and killing `π_n`
@@ -229,12 +230,32 @@ theorem bijective_homotopyGroupMap_cellAttachmentIncl (hN : Nat.card N < n) (x :
     Function.Bijective (HomotopyGroup.map (N := N) (x := x) (cellAttachmentIncl φ).hom rfl) :=
   (cellAttachmentAttachCells φ).bijective_homotopyGroupMap hN x
 
-/-- Attaching `(n + 1)`-cells to a Hausdorff, path-connected space `X` along any family of maps
-`Sⁿ → X` gives a path-connected space. -/
+omit [T2Space X] in
+/-- Attaching `(n + 1)`-cells to a path-connected space `X` along any family of maps `Sⁿ → X` gives
+a path-connected space: every point of a cell is joined inside the cell to its boundary sphere. -/
 theorem pathConnectedSpace_cellAttachment [PathConnectedSpace X] :
-    PathConnectedSpace (cellAttachment φ) :=
-  (cellAttachmentAttachCells φ).toRelativeCWComplex.pathConnectedSpace
-    ((cellAttachmentAttachCells φ).isEmpty_toRelativeCWComplex_attachCells_ι (by omega) _)
+    PathConnectedSpace (cellAttachment φ) := by
+  obtain ⟨x⟩ := ‹PathConnectedSpace X›.nonempty
+  have hX (y : X) : Joined (cellAttachmentIncl φ x) (cellAttachmentIncl φ y) :=
+    (PathConnectedSpace.joined x y).map (cellAttachmentIncl φ).hom.continuous
+  have h (z : cellAttachment φ) : Joined (cellAttachmentIncl φ x) z := by
+    by_cases hz : z ∈ range (cellAttachmentIncl φ)
+    · obtain ⟨y, rfl⟩ := hz
+      exact hX y
+    · rw [← mem_compl_iff, (cellAttachmentAttachCells φ).compl_range_eq_iUnion_image_cell,
+        mem_iUnion] at hz
+      obtain ⟨i, y, -, rfl⟩ := hz
+      -- The boundary sphere of the cell is not empty, and its points come from `X`.
+      let s : TopCat.diskBoundary.{u} (n + 1) := Classical.arbitrary _
+      have hs := ConcreteCategory.congr_hom (cellAttachment_boundary φ i) s
+      rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hs
+      -- The index type of the cells of `cellAttachmentAttachCells φ` is `ι` by definition.
+      have hc : (cellAttachmentAttachCells φ).cell i = cellAttachmentCell φ i :=
+        cellAttachmentAttachCells_cell φ i
+      rw [hc]
+      exact (hs ▸ hX (φ i s)).trans ((PathConnectedSpace.joined _ y).map
+        (cellAttachmentCell φ i).hom.continuous)
+  exact ⟨⟨cellAttachmentIncl φ x⟩, fun y z ↦ (h y).symm.trans (h z)⟩
 
 /-- For `n ≥ 2`, attaching `(n + 1)`-cells to a Hausdorff space `X` along any family of maps
 `Sⁿ → X` induces an isomorphism of fundamental groups `π₁(X, x) ≃* π₁(X ∪ eⁿ⁺¹, x)`. -/

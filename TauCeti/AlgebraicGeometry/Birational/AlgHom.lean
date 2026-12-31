@@ -38,6 +38,9 @@ are birational are isomorphic.
   functions along `homOfFunctionFieldAlgHom hX ψ` is `ψ`.
 * `AlgebraicGeometry.Scheme.eq_homOfFunctionFieldAlgHom_iff`: a dominant morphism is
   `homOfFunctionFieldAlgHom hX ψ` exactly when its pullback of rational functions is `ψ`.
+* `AlgebraicGeometry.Scheme.homOfFunctionFieldAlgHom_injective` and
+  `AlgebraicGeometry.Scheme.homOfFunctionFieldAlgHom_eq_id_iff`: distinct maps of function fields
+  induce distinct morphisms, and only the identity induces the identity.
 * `AlgebraicGeometry.Scheme.functionFieldAlgHom_homOfFunctionFieldAlgHom` and
   `AlgebraicGeometry.Scheme.homOfFunctionFieldAlgHom_functionFieldAlgHom`: the construction is
   inverse to the pullback of rational functions `AlgebraicGeometry.Scheme.Hom.functionFieldAlgHom`.
@@ -122,6 +125,14 @@ theorem functionFieldAlgHom_homOfFunctionFieldAlgHom :
   ext a
   simp
 
+/-- Distinct `k`-algebra maps of function fields induce distinct scheme morphisms. -/
+theorem homOfFunctionFieldAlgHom_injective :
+    Function.Injective (homOfFunctionFieldAlgHom hX :
+      (Y.functionField →ₐ[k] X.functionField) → (X ⟶ Y)) := by
+  intro φ ψ h
+  ext a
+  simpa using (eq_homOfFunctionFieldAlgHom_iff hX ψ _).mp h a
+
 /-- **A dominant morphism into a proper scheme is induced by its pullback of rational
 functions**: a dominant `k`-morphism `f : X ⟶ Y` is `homOfFunctionFieldAlgHom` of
 `f^* : k(Y) → k(X)`. -/
@@ -137,6 +148,14 @@ theorem homOfFunctionFieldAlgHom_functionFieldAlgHom (f : X ⟶ Y) [f.IsOver (Sp
 theorem homOfFunctionFieldAlgHom_id [IsProper (X ↘ Spec (.of k))] :
     homOfFunctionFieldAlgHom hX (AlgHom.id k X.functionField) = 𝟙 X :=
   ((eq_homOfFunctionFieldAlgHom_iff hX _ (𝟙 X)).mpr fun a ↦ by simp).symm
+
+/-- A map of function fields induces the identity morphism exactly when it is the identity. -/
+@[simp]
+theorem homOfFunctionFieldAlgHom_eq_id_iff [IsProper (X ↘ Spec (.of k))]
+    (ψ : X.functionField →ₐ[k] X.functionField) :
+    homOfFunctionFieldAlgHom hX ψ = 𝟙 X ↔ ψ = AlgHom.id k X.functionField := by
+  rw [← homOfFunctionFieldAlgHom_id (k := k) hX,
+    (homOfFunctionFieldAlgHom_injective hX).eq_iff]
 
 /-- `k`-algebra maps `k(Z) → k(Y) → k(X)` induce the composite `X ⟶ Y ⟶ Z`. -/
 @[reassoc]
