@@ -476,7 +476,7 @@ lemma LabelledBordism.id_comp_mapRel [Nonempty T] [Finite T] [Finite S]
     (F : t.LabelledBordism s L L' R) {a : T} {b : S}
     (h : Relation.Comp (· ≤ ·) R a b) (hR : R a b) :
     ((LabelledBordism.id t L).comp F).mapRel h = F.mapRel hR := by
-  obtain ⟨a', ha, ha'⟩ := id h
+  obtain ⟨a', ha, ha'⟩ : Relation.Comp (· ≤ ·) R a b := h
   refine (LabelledBordism.mapRel_comp (LabelledBordism.id t L) F h ha ha').trans ?_
   exact F.map_left ha ha'
 
@@ -485,7 +485,7 @@ lemma LabelledBordism.comp_id_mapRel [Nonempty S] [Finite T] [Finite S]
     (F : t.LabelledBordism s L L' R) {a : T} {b : S}
     (h : Relation.Comp R (· ≤ ·) a b) (hR : R a b) :
     (F.comp (LabelledBordism.id s L')).mapRel h = F.mapRel hR := by
-  obtain ⟨b', hb, hb'⟩ := id h
+  obtain ⟨b', hb, hb'⟩ : Relation.Comp R (· ≤ ·) a b := h
   refine (LabelledBordism.mapRel_comp F (LabelledBordism.id s L') h hb hb').trans ?_
   exact F.map_right hb hb'
 
@@ -497,8 +497,8 @@ lemma LabelledBordism.comp_assoc_mapRel [Finite T] [Finite S] [Finite U] {V : Ty
     (hL : Relation.Comp (Relation.Comp R R') R'' a d)
     (hR : Relation.Comp R (Relation.Comp R' R'') a d) :
     ((F.comp F').comp F'').mapRel hL = (F.comp (F'.comp F'')).mapRel hR := by
-  obtain ⟨c, hc, hc'⟩ := id hL
-  obtain ⟨b, hb, hb'⟩ := id hc
+  obtain ⟨c, hc, hc'⟩ : Relation.Comp (Relation.Comp R R') R'' a d := hL
+  obtain ⟨b, hb, hb'⟩ : Relation.Comp R R' a c := hc
   have hmid : Relation.Comp R' R'' b d := ⟨c, hb', hc'⟩
   calc ((F.comp F').comp F'').mapRel hL
       = (F.comp F').mapRel hc ≫ F''.mapRel hc' :=
@@ -814,7 +814,7 @@ variable {C : Type u} [Preorder C]
 
 /-- The category of `C`-labelled coordinate 1-trusses with **all** bordisms as morphisms, ignoring
 the labels. Its objects are those of `LBord C`, and a morphism is any morphism of `TBord`. -/
-def LBord.AllBordisms (C : Type u) [Preorder C] : Type u := LBord C
+@[expose] def LBord.AllBordisms (C : Type u) [Preorder C] : Type u := LBord C
 
 noncomputable instance : Category (LBord.AllBordisms C) where
   Hom X Y := (LBord.toTBord X : TBord) ⟶ (LBord.toTBord Y : TBord)
@@ -895,13 +895,11 @@ theorem existsUnique_constLabelled_zero_one :
       map_left := fun _ _ _ _ _ => Subsingleton.elim _ _
       map_right := fun _ _ _ _ _ => Subsingleton.elim _ _ }
   refine ⟨⟨g.rel, F⟩, trivial, fun f _ => ?_⟩
-  apply hom_ext
-  · funext a b
-    apply propext
-    exact ⟨fun _ => TBord.rel_of_trivialOpen g.isBordism a b,
+  have hr : f.rel = g.rel := by
+    funext a b
+    exact propext ⟨fun _ => TBord.rel_of_trivialOpen g.isBordism a b,
       fun _ => TBord.rel_of_trivialOpen f.labelled.isBordism a b⟩
-  · intro a b h
-    exact Subsingleton.elim _ _
+  exact hom_ext hr fun _ _ _ => Subsingleton.elim _ _
 
 /-- With the labels exchanged, there is no labelled bordism from the trivial open 1-truss labelled
 `1` to the trivial closed 1-truss labelled `0`. -/
