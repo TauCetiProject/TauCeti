@@ -92,6 +92,7 @@ theorem toAlgHom_map_comp_comulBialgHom {Q : Type*} [CommRing Q] [Bialgebra R Q]
     [Coalgebra.IsCocomm R G] (i : G ⟶ N) (r : G →ₐc[R] Q) :
     ((Bialgebra.TensorProduct.map i.hom r).comp (Bialgebra.comulBialgHom R G)).toAlgHom =
       i.sectionProductAlgHom r.toAlgHom := by
+  -- Mathlib defines `comulBialgHom` by extending `comulAlgHom`, with no lemma for this projection.
   have h : (Bialgebra.comulBialgHom R G).toAlgHom = Bialgebra.comulAlgHom R G := rfl
   rw [BialgHom.comp_toAlgHom, Bialgebra.TensorProduct.map_toAlgHom, h, sectionProductAlgHom_def]
 

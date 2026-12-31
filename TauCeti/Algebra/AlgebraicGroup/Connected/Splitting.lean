@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Complement
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Retraction
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Reduction
+-- Not used below: it supplies the instance by which the results apply over a perfect field.
 public import TauCeti.RingTheory.TensorProduct.Reduced
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import TauCeti.Algebra.AlgebraicGroup.Connected.Finite
