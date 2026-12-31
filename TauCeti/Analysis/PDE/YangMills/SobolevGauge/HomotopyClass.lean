@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
+public import TauCeti.Analysis.Sobolev.GraphStep.Convergence
 public import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Homotopy.HomotopyClassGroup.Basic
 import TauCeti.Analysis.Normed.Module.Ball.Opens
@@ -38,7 +39,9 @@ Let `G` be a closed subgroup of `U(n)`, let `E` be a real inner product space of
   (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq`), or only in `W^{1,p}` for some
   `p > d - 1` (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt_add_one`), nor, for
   `O ∈ G^{2,d/2}_loc`, under perturbations that are small in `W^{2,d/2}` there
-  (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two`);
+  (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two`). Along a family that
+  converges in `W^{k,d/k}_loc`, `1 ≤ k ≤ d`, it is eventually constant
+  (`ClosedSubgroup.MemWkpLoc.eventually_sphereClass_eq_of_tendstoWkpLoc`);
 * `[1] = 1`, `[O₁ O₂] = [O₁] [O₂]` and `[O⁻¹] = [O]⁻¹` (`ClosedSubgroup.sphereClass_one`,
   `ClosedSubgroup.MemWkpLoc.sphereClass_mul`, `ClosedSubgroup.sphereClass_inv`);
 * the class of `x ↦ O (t x)` is that of `O` on the dilated annulus, for `t > 0`
@@ -49,7 +52,9 @@ Let `G` be a closed subgroup of `U(n)`, let `E` be a real inner product space of
   of a constant map (`ClosedSubgroup.MemWkpLoc.exists_sphereClass_eq_mk_const`). So a map on the
   annulus whose class is not that of a constant map has no extension of critical regularity to the
   ball. `G` is not assumed connected, and the constant need not be homotopic to `1`
-  (`ClosedSubgroup.sphereClass_const_eq_one_iff`). The corresponding result for
+  (`ClosedSubgroup.sphereClass_const_eq_one_iff`). Conversely, a map whose class is that of a
+  constant map extends to the ball after a change near the inner sphere of the annulus; this is
+  `TauCeti.Analysis.PDE.YangMills.SobolevGauge.BallExtension`. The corresponding result for
   exterior domains is in `TauCeti.Analysis.PDE.YangMills.SobolevGauge.ExteriorDomain`.
 
 The relation `G.HasSphereClass a b O c`, that `O` has a continuous representative of class `c` on
@@ -772,6 +777,44 @@ theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two
     |>.exists_pos_forall_sphereClass_eq_of_lt_add_one hp ha haa' hab' hbb' hΩ D
   exact ⟨ε, hε, fun hO' hD' _ h₀ h₁ _ ↦
     hεO (hO'.memWkpLoc_one_of_finrank_eq_one hd1) hD' h₀ h₁⟩
+
+/-- **The class is eventually constant along critical convergence.** For `1 ≤ k ≤ d` in dimension
+`d`, let `O' i → O` in `W^{k,d/k}_loc(Ω)`, with `O` and eventually the `O' i` in `G^{k,d/k}_loc(Ω)`,
+where `Ω` contains the annulus `a < ‖x‖ < b`. Then eventually the class of `O' i` on the annulus is
+that of `O`. -/
+theorem MemWkpLoc.eventually_sphereClass_eq_of_tendstoWkpLoc {k : ℕ} (hk : 1 ≤ k)
+    (hkd : k ≤ finrank ℝ E) {ι : Type*} {l : Filter ι} {O' : ι → E → Matrix n n 𝕜}
+    (hO' : ∀ᶠ i in l, G.MemWkpLoc k (finrank ℝ E / k) Ω (O' i) μ)
+    (h : G.MemWkpLoc k (finrank ℝ E / k) Ω O μ)
+    (hlim : TendstoWkpLoc k (finrank ℝ E / k) Ω O' O l μ) (ha : 0 ≤ a)
+    (hΩ : (fun x : E ↦ ‖x‖) ⁻¹' Ioo a b ⊆ Ω) :
+    ∀ᶠ i in l, G.sphereClass a b (O' i) μ = G.sphereClass a b O μ := by
+  rcases le_or_gt b a with hba | hab
+  · simp only [sphereClass_eq_one_of_le hba, Filter.eventually_true]
+  -- The critical embedding reduces to `k = 1`.
+  have hO'₁ := hO'.mono fun _ hi ↦ hi.memWkpLoc_one_finrank hk hkd
+  have h₁ := h.memWkpLoc_one_finrank hk hkd
+  have hlim₁ : TendstoWkpLoc (0 + 1) (finrank ℝ E) Ω O' O l μ := by
+    simpa only [Nat.cast_one, div_one] using tendstoWkpLoc_critical_of_le le_rfl hk hkd hO' h hlim
+  obtain ⟨D, hD, -⟩ := (h₁.memW1pLoc le_rfl).exists_hasWeakFDerivOn
+  have hex (i : ι) : ∃ D', G.MemWkpLoc 1 (finrank ℝ E) Ω (O' i) μ →
+      TauCeti.HasWeakFDerivOn μ Ω (O' i) D' := by
+    by_cases hi : G.MemWkpLoc 1 (finrank ℝ E) Ω (O' i) μ
+    · obtain ⟨D', hD', -⟩ := (hi.memW1pLoc le_rfl).exists_hasWeakFDerivOn
+      exact ⟨D', fun _ ↦ hD'⟩
+    · exact ⟨0, fun h ↦ (hi h).elim⟩
+  choose D' hD' using hex
+  obtain ⟨a', haa', hab'⟩ := exists_between hab
+  obtain ⟨b', hab'', hbb'⟩ := exists_between hab'
+  obtain ⟨ε, hε, hεO⟩ := h₁.exists_pos_forall_sphereClass_eq ha haa'.le hab'' hbb'.le hΩ D
+  have hcl : closure (normShell E a' b' : Set E) ⊆ Ω :=
+    (closure_normShell_subset_normShell haa' hbb').trans ((coe_normShell E a b).subset.trans hΩ)
+  have h0 := (hlim₁.tendstoWkp isCompact_closure_normShell hcl).tendsto_eLpNorm
+  have h1 := ((hlim₁.of_hasWeakFDerivOn (hO'₁.mono hD') hD).tendstoWkp
+    isCompact_closure_normShell hcl).tendsto_eLpNorm
+  rw [coe_normShell] at h0 h1
+  filter_upwards [hO'₁, h0.eventually_lt_const hε, h1.eventually_lt_const hε] with i hi hi₀ hi₁
+  exact hεO hi (hD' i hi) hi₀ hi₁
 
 /-- **A critical gauge transformation on the whole ball has the class of a constant map.** If
 `O ∈ G^{1,d}_loc(Ω)` and the open set `Ω` contains the ball `‖x‖ < b`, then the class of `O` on
