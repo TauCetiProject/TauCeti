@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
-public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 
 /-!
 # Worked example: the indiscrete real line has no separating dual
