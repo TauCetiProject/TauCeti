@@ -32,6 +32,8 @@ comodule that it covers.
 ## Main results
 
 * `TauCeti.FGComoduleCat.exists_isLeftResolution`: left resolutions from covers.
+* `CoalgHom.exists_isLeftResolution_corestrict`: left resolutions of a corestricted comodule by
+  corestrictions.
 -/
 
 public section
@@ -124,5 +126,27 @@ theorem exists_isLeftResolution (T 𝒲 : ObjectProperty (FGComoduleCat.{u, v, w
   exact ⟨ChainComplex.of (fun n ↦ W (Z n)) d hzero, p (Z 0),
     IsLeftResolution.of (X := fun n ↦ W (Z n)) (d := d) (V := V) (ε := p (Z 0)) hzero (hp (Z 0))
       (hdp 0) hdd, fun n ↦ hW (Z n)⟩
+
+/-- **Left resolutions by corestrictions.** Let `f : C → D` be a coalgebra map, and let `𝒲` be a
+class of finitely generated `C`-comodules such that every finite projective `C`-comodule is a
+quotient of a finite projective one in `𝒲`. If a finite projective `D`-comodule `V` is the
+corestriction along `f` of a `C`-comodule, then it has a left resolution by corestrictions of finite
+projective comodules in `𝒲`. -/
+theorem _root_.CoalgHom.exists_isLeftResolution_corestrict {D : Type x} [AddCommMonoid D]
+    [Module R D] [Coalgebra R D] (f : C →ₗc[R] D) {𝒲 : ObjectProperty (FGComoduleCat.{u, v, w} R C)}
+    (hcover : ∀ X, isProjective R C X →
+      ∃ W, (isProjective R C W ∧ 𝒲 W) ∧ ∃ p : W ⟶ X, Function.Surjective p)
+    {W : FGComoduleCat.{u, v, w} R C} {V : FGComoduleCat.{u, x, w} R D}
+    (e : (FGComoduleCat.corestrict f).obj W ≅ V) (hV : isProjective R D V) :
+    ∃ (K : ChainComplex (FGComoduleCat.{u, v, w} R C) ℕ)
+      (ε : (((FGComoduleCat.corestrict f).mapHomologicalComplex _).obj K).X 0 ⟶ V),
+      IsLeftResolution ε ∧ ∀ n, isProjective R C (K.X n) ∧ 𝒲 (K.X n) := by
+  have hW : isProjective R C W :=
+    (f.isProjective_corestrict_obj_iff W).mp ((isProjective R D).prop_of_iso e.symm hV)
+  obtain ⟨K, ε, hε, hK⟩ := exists_isLeftResolution ⊤ (isProjective R C ⊓ 𝒲)
+    (fun _ _ _ _ _ ↦ trivial) (fun X hX ↦ ⟨hX.1, trivial⟩) (fun X hX _ ↦ hcover X hX) W hW trivial
+  refine ⟨K, (FGComoduleCat.corestrict f).map ε ≫ e.hom, ?_, hK⟩
+  rw [IsLeftResolution, Functor.map_comp]
+  exact ComoduleCat.IsLeftResolution.comp_iso (hε.corestrict f) (incl.mapIso e)
 
 end TauCeti.FGComoduleCat

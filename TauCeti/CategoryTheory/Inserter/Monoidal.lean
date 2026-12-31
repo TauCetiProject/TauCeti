@@ -300,6 +300,29 @@ theorem forget_comp_μ (E F : IsoInserter L R) :
 
 end ForgetComp
 
+section ForgetCompOplax
+
+variable {T : Type*} [Category* T] [MonoidalCategory T]
+  (H : C ⥤ T) [H.OplaxMonoidal]
+
+-- Use these identities explicitly since the composite comparison lemmas already simplify.
+/-- Precomposing with the iso-inserter projection preserves the oplax unit comparison. -/
+theorem forget_comp_η :
+    η (forget L R ⋙ H) = η H := by
+  rw [comp_η, forget_η]
+  -- The projection preserves the unit definitionally.
+  exact (congrArg (· ≫ η H) (H.map_id (𝟙_ C))).trans (Category.id_comp _)
+
+/-- The oplax tensor comparison after projection is the comparison on the underlying objects. -/
+theorem forget_comp_δ (E F : IsoInserter L R) :
+    δ (forget L R ⋙ H) E F = δ H E.obj.obj F.obj.obj := by
+  rw [comp_δ, forget_δ]
+  -- The projection preserves tensor objects definitionally.
+  exact (congrArg (· ≫ δ H E.obj.obj F.obj.obj)
+    (H.map_id (E.obj.obj ⊗ F.obj.obj))).trans (Category.id_comp _)
+
+end ForgetCompOplax
+
 /-- For monoidal functors the universal isomorphism has monoidal forward map. -/
 instance structureIso_hom_isMonoidal : NatTrans.IsMonoidal (structureIso L R).hom := by
   let i := ObjectProperty.ι (fun x : Inserter L R ↦ IsIso x.hom)
@@ -371,9 +394,7 @@ instance mapMonoidal : (map H G α β).Monoidal := by
 
 @[simp] theorem map_η_hom_hom : (η (map H G α β)).hom.hom = η H := by
   unfold mapMonoidal map
-  rw [lift_η_hom_hom, comp_η, forget_η]
-  -- The projection preserves the unit definitionally.
-  exact (congrArg (· ≫ η H) (H.map_id (𝟙_ C))).trans (Category.id_comp _)
+  rw [lift_η_hom_hom, forget_comp_η]
 
 @[simp] theorem map_μ_hom_hom (x y : IsoInserter L R) :
     (μ (map H G α β) x y).hom.hom = μ H x.obj.obj y.obj.obj := by
@@ -383,10 +404,7 @@ instance mapMonoidal : (map H G α β).Monoidal := by
 @[simp] theorem map_δ_hom_hom (x y : IsoInserter L R) :
     (δ (map H G α β) x y).hom.hom = δ H x.obj.obj y.obj.obj := by
   unfold mapMonoidal map
-  rw [lift_δ_hom_hom, comp_δ, forget_δ]
-  -- The projection preserves tensor objects definitionally.
-  exact (congrArg (· ≫ δ H x.obj.obj y.obj.obj)
-    (H.map_id (x.obj.obj ⊗ y.obj.obj))).trans (Category.id_comp _)
+  rw [lift_δ_hom_hom, forget_comp_δ]
 
 end Map
 
