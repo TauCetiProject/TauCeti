@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.TriangularGroup.Kernel
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.SpecialFunctions.Integrability.Cpow
+import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -72,16 +73,12 @@ theorem triangularKernel_of_one_le_re (σ ω : ℂ) (hz : 1 ≤ z.re) (ha : (ε 
     triangularKernel σ ω ε η w z g = 0 := by
   let r := -((ε : ℝ) * g.a) / Real.exp g.τ
   have hr : 0 < r := div_pos (neg_pos.mpr ha) (Real.exp_pos _)
-  let e (u : ℝ) := r + (ε : ℝ) * η * u
-  have he : MeasurePreserving e volume volume ∧ MeasurableEmbedding e := by
-    rcases Int.units_eq_one_or ε with rfl | rfl <;>
-      rcases Int.units_eq_one_or η with rfl | rfl <;> simp only [e, Units.val_one, Units.val_neg,
-        Int.cast_neg, Int.cast_one, neg_mul, mul_neg, one_mul, neg_neg, ← sub_eq_add_neg]
-    all_goals first
-      | exact ⟨measurePreserving_add_left volume r, measurableEmbedding_addLeft r⟩
-      | exact ⟨volume.measurePreserving_sub_left r, measurableEmbedding_subLeft r⟩
+  let L : ℝ ≃L[ℝ] ℝ := ContinuousLinearEquiv.smulLeft
+    (Units.mk0 ((ε : ℝ) * η) (mul_ne_zero (Int.cast_units_ne_zero ε) (Int.cast_units_ne_zero η)))
+  let e (u : ℝ) := r + L u
   have heq (u : ℝ) : Real.exp g.τ * (ε * e u) + g.a = (η : ℝ) * (Real.exp g.τ * u) := by
-    dsimp [e, r]
+    simp only [e, L, ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0,
+      smul_eq_mul, r]
     field_simp
     ring_nf
     simp [Int.cast_units_sq]
@@ -91,7 +88,12 @@ theorem triangularKernel_of_one_le_re (σ ω : ℂ) (hz : 1 ≤ z.re) (ha : (ε 
     (hc.continuousWithinAt.tendsto.eventually (lt_mem_nhds (he₀.symm ▸ hr : 0 < e 0)))
   rw [triangularKernel_def, integral_undef, zero_div]
   intro hint
-  have hi := (he.1.integrableOn_comp_preimage he.2).mpr hint
+  have hi := (L.integrableOn_image_affine_iff r _ (Ioo 0 b) volume).mp
+    (IntegrableOn.mono_set hint (show e '' Ioo 0 b ⊆ _ from image_subset_iff.mpr (by
+      intro u hu
+      refine ⟨hpos hu, ?_⟩
+      rw [heq, ← mul_assoc, Int.cast_units_mul_self, one_mul]
+      exact mul_pos (Real.exp_pos _) hu.1)))
   refine not_integrableOn_Ioo_cpow_mul hb (s := -z) (by simpa using hz)
     (h := fun u ↦ (e u : ℂ) ^ (w - 1) * triangularCocycle σ ω g (ε * e u) *
       (Real.exp g.τ : ℂ) ^ (-z)) (ContinuousWithinAt.tendsto ?_) ?_ ?_
@@ -100,15 +102,12 @@ theorem triangularKernel_of_one_le_re (σ ω : ℂ) (hz : 1 ≤ z.re) (ha : (ε 
       (ofReal_mem_slitPlane.mpr (he₀.symm ▸ hr))).mul
       (by unfold e; fun_prop) |>.mul continuousAt_const).continuousWithinAt
   · simp [he₀, triangularCocycle_def, exp_ne_zero, cpow_eq_zero_iff, hr.ne']
-  · refine (hi.mono_set ?_).congr_fun (fun u hu ↦ ?_) measurableSet_Ioo
-    · intro u hu
-      refine ⟨hpos hu, ?_⟩
-      rw [heq, ← mul_assoc, Int.cast_units_mul_self, one_mul]
-      exact mul_pos (Real.exp_pos _) hu.1
-    · simp only [Function.comp_apply, heq, abs_mul, abs_unit_intCast, one_mul,
-        abs_of_pos (Real.exp_pos _),
-        abs_of_pos hu.1, ofReal_mul, ofReal_mul_cpow (Real.exp_pos _).le]
-      ring
+  · refine hi.congr_fun (fun u hu ↦ ?_) measurableSet_Ioo
+    dsimp only [e] at heq ⊢
+    rw [heq]
+    simp only [abs_mul, abs_unit_intCast, one_mul, abs_of_pos (Real.exp_pos _),
+      abs_of_pos hu.1, ofReal_mul, ofReal_mul_cpow (Real.exp_pos _).le]
+    ring
 
 /-- If `Re σ · ε d > 0`, then `K_{εε}(w, z; g) = 0` for all `w, z` because the cocycle
 grows exponentially at infinity. -/

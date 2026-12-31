@@ -181,15 +181,9 @@ theorem hasDerivAt_exp_mul_cpow_mul (δ : ℂ) {f : ℂ → ℂ} {f' p z : ℂ} 
     (hz : z ∈ slitPlane) :
     HasDerivAt (fun w => exp (δ * w / 2) * w ^ p * f w)
       (exp (δ * z / 2) * z ^ p * ((p / z + δ / 2) * f z + f')) z := by
-  have hz0 := slitPlane_ne_zero hz
-  have he : HasDerivAt (fun w : ℂ => exp (δ * w / 2)) (exp (δ * z / 2) * (δ / 2)) z := by
-    simpa using (((hasDerivAt_id z).const_mul δ).div_const 2).cexp
-  have hc : HasDerivAt (fun w : ℂ => w ^ p) (p * z ^ (p - 1) * 1) z :=
-    (hasDerivAt_id z).cpow_const hz
-  convert (he.mul hc).mul hf using 1
-  simp only [Pi.mul_apply]
-  rw [cpow_sub _ _ hz0, cpow_one]
-  field_simp
+  have hp := hasDerivAt_add_cpow_mul_exp_mul p 0 (δ / 2) (z := z) (by rwa [add_zero])
+  simp only [add_zero, div_mul_eq_mul_div, mul_comm _ (exp _)] at hp
+  refine (hp.fun_mul hf).congr_deriv ?_
   ring
 
 open Filter Topology
