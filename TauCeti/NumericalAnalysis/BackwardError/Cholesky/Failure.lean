@@ -10,7 +10,7 @@ public import TauCeti.NumericalAnalysis.BackwardError.Cholesky.Basic
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.LinearAlgebra.Matrix.PosDef
-import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Demmel's failure criterion for Cholesky factorization
