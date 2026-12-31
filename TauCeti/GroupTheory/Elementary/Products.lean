@@ -7,6 +7,8 @@ module
 
 public import TauCeti.GroupTheory.Elementary
 
+import Mathlib.Data.Nat.Squarefree
+
 /-!
 # Elementary and hyperelementary prime products
 
@@ -23,21 +25,53 @@ variable {G : Type*} [Group G]
 
 /-- The product of the distinct prime divisors `p` of the group order for which `G` is
 `p`-elementary. -/
-@[expose] noncomputable def elementaryPrimeProduct (G : Type*) [Group G] : ℕ := by
+noncomputable def elementaryPrimeProduct (G : Type*) [Group G] : ℕ := by
   classical
   exact ∏ p ∈ (Nat.card G).primeFactors.filter (fun p ↦ IsPElementary p G), p
 
 /-- The product of the distinct prime divisors `p` of the group order for which `G` is
 `p`-hyperelementary. -/
-@[expose] noncomputable def hyperelementaryPrimeProduct (G : Type*) [Group G] : ℕ := by
+noncomputable def hyperelementaryPrimeProduct (G : Type*) [Group G] : ℕ := by
   classical
   exact ∏ p ∈ (Nat.card G).primeFactors.filter (fun p ↦ IsPHyperelementary p G), p
+
+open Classical in
+/-- The elementary prime product as a product over the qualifying prime divisors. -/
+theorem elementaryPrimeProduct_def :
+    elementaryPrimeProduct G =
+      ∏ p ∈ (Nat.card G).primeFactors.filter (fun p ↦ IsPElementary p G), p :=
+  (rfl)
+
+open Classical in
+/-- The hyperelementary prime product as a product over the qualifying prime divisors. -/
+theorem hyperelementaryPrimeProduct_def :
+    hyperelementaryPrimeProduct G =
+      ∏ p ∈ (Nat.card G).primeFactors.filter (fun p ↦ IsPHyperelementary p G), p :=
+  (rfl)
+
+/-- The prime divisors of the elementary prime product are exactly its indexing primes. -/
+@[simp high] theorem mem_primeFactors_elementaryPrimeProduct {p : ℕ} :
+    p ∈ (elementaryPrimeProduct G).primeFactors ↔
+      p ∈ (Nat.card G).primeFactors ∧ IsPElementary p G := by
+  classical
+  rw [elementaryPrimeProduct_def, Nat.primeFactors_prod]
+  · exact Finset.mem_filter
+  · exact fun _ hp ↦ Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1
+
+/-- The prime divisors of the hyperelementary prime product are exactly its indexing primes. -/
+@[simp high] theorem mem_primeFactors_hyperelementaryPrimeProduct {p : ℕ} :
+    p ∈ (hyperelementaryPrimeProduct G).primeFactors ↔
+      p ∈ (Nat.card G).primeFactors ∧ IsPHyperelementary p G := by
+  classical
+  rw [hyperelementaryPrimeProduct_def, Nat.primeFactors_prod]
+  · exact Finset.mem_filter
+  · exact fun _ hp ↦ Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1
 
 /-- The elementary prime product divides the hyperelementary prime product. -/
 theorem elementaryPrimeProduct_dvd_hyperelementaryPrimeProduct :
     elementaryPrimeProduct G ∣ hyperelementaryPrimeProduct G := by
   classical
-  unfold elementaryPrimeProduct hyperelementaryPrimeProduct
+  rw [elementaryPrimeProduct_def, hyperelementaryPrimeProduct_def]
   apply Finset.prod_dvd_prod_of_subset
   intro p hp
   obtain ⟨hcard, he⟩ := Finset.mem_filter.mp hp
@@ -48,32 +82,18 @@ order. -/
 theorem elementaryPrimeProduct_eq_prod_primeFactors [IsCyclic G] :
     elementaryPrimeProduct G = ∏ p ∈ (Nat.card G).primeFactors, p := by
   classical
-  unfold elementaryPrimeProduct
-  rw [Finset.filter_true_of_mem]
+  rw [elementaryPrimeProduct_def, Finset.filter_true_of_mem]
   intro p hp
   have : Finite G := Nat.finite_of_card_ne_zero (Nat.mem_primeFactors.mp hp).2.2
   have : Fact p.Prime := ⟨Nat.prime_of_mem_primeFactors hp⟩
   exact isPElementary_of_isCyclic p
 
-/-- A `p`-elementary group is cyclic if `p` is prime and does not divide its order. -/
-theorem IsPElementary.isCyclic_of_not_dvd_card {p : ℕ} [Fact p.Prime]
-    (h : IsPElementary p G) (hp : ¬ p ∣ Nat.card G) : IsCyclic G := by
-  have : Finite G := Nat.finite_of_card_ne_zero (by
-    intro hcard
-    exact hp (hcard ▸ dvd_zero p))
-  obtain ⟨C, P, hC, -, hP, -, hCP⟩ := isPElementary_def.mp h
-  have hPbot : P = ⊥ := Subgroup.card_eq_one.mp <|
-    hP.card_eq_or_dvd.resolve_right fun hd ↦ hp (hd.trans (Subgroup.card_subgroup_dvd_card P))
-  have hCtop : C = ⊤ := Subgroup.isComplement'_bot_right.mp (hPbot ▸ hCP)
-  have : IsCyclic (⊤ : Subgroup G) := hCtop ▸ hC
-  exact isCyclic_of_surjective Subgroup.topEquiv Subgroup.topEquiv.surjective
-
 /-- The elementary prime product is one exactly when the finite group is trivial or fails to
 be elementary. -/
-theorem elementaryPrimeProduct_eq_one_iff [Finite G] :
+@[simp] theorem elementaryPrimeProduct_eq_one_iff [Finite G] :
     elementaryPrimeProduct G = 1 ↔ Subsingleton G ∨ ¬ IsElementary G := by
   classical
-  unfold elementaryPrimeProduct
+  rw [elementaryPrimeProduct_def]
   constructor
   · intro h
     by_cases htrivial : Subsingleton G
@@ -85,7 +105,7 @@ theorem elementaryPrimeProduct_eq_one_iff [Finite G] :
       by_cases hpd : p ∣ Nat.card G
       · exact ⟨p, hp.mem_primeFactors hpd Nat.card_pos.ne', hep⟩
       have : Fact p.Prime := ⟨hp⟩
-      have : IsCyclic G := hep.isCyclic_of_not_dvd_card hpd
+      have : IsCyclic G := hep.isPHyperelementary.isCyclic_of_not_dvd_card hpd
       have hn : Nat.card G ≠ 1 :=
         fun hn ↦ htrivial (Nat.card_eq_one_iff_unique.mp hn).1
       obtain ⟨q, hq, hqd⟩ := Nat.exists_prime_and_dvd hn
