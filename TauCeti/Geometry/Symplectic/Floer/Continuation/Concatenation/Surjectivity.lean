@@ -9,21 +9,15 @@ public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Connecting
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Concatenation.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing
-import TauCeti.Algebra.Ring.Periodic
-import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Calculus.FDeriv.Comp
-import TauCeti.Analysis.Calculus.FDeriv.TranslateLimit
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Concatenation.Compactness
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Decay
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Reflection
-import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Neck
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.EndDecay
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.Surjectivity
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
-import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
 /-!
 # Continuation cylinders of long concatenations are glued ones
@@ -47,7 +41,8 @@ The point is that the difference `w_n - u #_{R_n} v` tends to zero in `W^{1,q}` 
 cylinder, while the hypothesis is only about compact sets. The limits `u` and `v` share the orbit
 `y`, and their outer ends are those of the `w_n`, so nothing breaks off: the `w_n` decay
 exponentially to `y` on the neck `|s| ≤ R_n - ρ`, to `x` below it and to `z` above it, at a rate
-that does not depend on `n`.
+that does not depend on `n`. The decay to `x` and `z` is the uniform decay at the ends of converging
+cylinders (`TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.EndDecay`).
 
 ## References
 
@@ -70,144 +65,6 @@ open StripSobolev (jet stripMeasure)
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {B : Set V} {S : ℝ} {R : ℕ → ℝ} {w : ℕ → ℝ × ℝ → V} {u v : ℝ × ℝ → V}
-
-section Ends
-
-variable {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {L : ℝ≥0}
-  {J₂ : ℝ × ℝ → V → AlmostComplexStructure V} {Ks₂ Kt₂ : ℝ × ℝ → V → ℝ}
-  {J' : ℕ → ℝ × ℝ → V → AlmostComplexStructure V} {Ks' Kt' : ℕ → ℝ × ℝ → V → ℝ}
-  {Jm Jm' : ℝ → V → AlmostComplexStructure V} {Hm Hm' : ℝ → V → ℝ} {u₀ u₀' : ℝ × ℝ → V}
-  (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
-  (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-  (hJper : Periodic J 1) (hB : IsCompact B) (hJt : ∀ t, ∀ x ∈ B, ω.Tames (J t x))
-  (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
-  (hnd : ∀ y : ℝ → V, Periodic y 1 →
-    (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
-    IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
-
-include hH hHper hJ hJper hB hJt hL hnd
-
-/-- **Uniform decay at the positive end.** If the translates by `R_n` of Floer cylinders with the
-end `x` converge to a cylinder `v` with the same end, for data with positive end `(J, H)` beyond
-`R_n + S`, then they decay to `x` at a uniform exponential rate beyond `R_n + ρ`. -/
-private theorem exists_pos_eventually_norm_sub_le_exp_atTop
-    (hcyl₂ : IsCylindricalNearEnds J₂ Ks₂ Kt₂ Jm J Hm H S u₀)
-    (hcyl' : ∀ n,
-      IsCylindricalNearEnds (J' n) (Ks' n) (Kt' n) Jm' J Hm' H (R n + S) u₀')
-    (hw : ∀ n, ∃ E, w n ∈ ω.floerCylinderSet (J' n) (Ks' n) (Kt' n) B E) {x : ℝ → V}
-    (hwx : ∀ n, TendstoUniformly (fun s t ↦ w n (s, t)) x atTop)
-    (hv : ∃ E, v ∈ ω.floerCylinderSet J₂ Ks₂ Kt₂ B E)
-    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atTop)
-    (hlim : TendstoLocallyUniformly (fun n z ↦ w n (z + (R n, 0))) v atTop)
-    (hdlim : TendstoLocallyUniformly (fun n z ↦ fderiv ℝ (w n) (z + (R n, 0))) (fderiv ℝ v)
-      atTop) :
-    ∃ C, ∃ κ > 0, ∃ ρ ≥ 0, ∀ᶠ n in atTop, ∀ s, R n + ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖w n (s, t) - x t‖ + ‖fderiv ℝ (w n) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
-          C * Real.exp (-(κ * (s - R n))) := by
-  obtain ⟨E, hv⟩ := hv
-  choose E' hw using hw
-  have hvc := isFloerHalfCylinder_of_mem_floerCylinderSet hcyl₂ hv hvx
-  have hwc (n : ℕ) := isFloerHalfCylinder_of_mem_floerCylinderSet (hcyl' n) (hw n) (hwx n)
-  have hH1 : ContDiff ℝ 1 (uncurry H) := hH.of_le (by simp)
-  have hH3 : ContDiff ℝ 3 (uncurry H) := hH.of_le (by simp)
-  have hJ2 := (hJ.of_le (m := 2) (by simp)).contDiffOn (s := univ)
-  have hx := hvc.end_hasDerivAt hH1 hHper hJ.continuous hB hJt hJper
-  have hxB := hvc.end_mem hB.isClosed
-  have hthin :=
-    eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd_of_Ioi
-      hH3 hHper isOpen_univ hJ2 hJper hB (subset_univ _) hJt hL hnd hvc.end_periodic hx hxB
-      (contDiff_of_mem_floerCylinderSet (n := 1) hv) (hvx.tendsto_at 0)
-      (hvc.tendsto_hamiltonianAction hH1 hHper hJ.continuous hB hJt hJper) (w := w) (R := R)
-      (S₀ := S) (fun n ↦ contDiff_of_mem_floerCylinderSet (n := 3) (hw n))
-      (fun n s ↦ periodic_of_mem_floerCylinderSet (hw n) s) (fun n s hs t ↦ (hwc n).mem s hs t)
-      (fun n ζ hζ ↦ (hwc n).isComplexLinearMap ζ ⟨hζ.1, mem_univ _⟩)
-      (.of_forall fun n ↦
-        (hwc n).tendsto_hamiltonianAction hH1 hHper hJ.continuous hB hJt hJper) hlim hdlim
-  -- The bound at the height `a` comes from the window `[R_n + T, 2 a - R_n - T]` centred at `a`,
-  -- uniformly in `a`.
-  obtain ⟨C, κ, hκ, ρ, hρ, h⟩ :=
-    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_thin
-      (l := comap (Prod.fst : ℕ × ℝ → ℕ) atTop) hH3 hHper isOpen_univ hJ2 hJper hB (subset_univ _)
-      hJt hx (by simpa using hvc.end_periodic 0)
-      (fun _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL (hH.of_le (by simp)) hx
-        (hnd x hvc.end_periodic hx hxB))
-      (w := fun k ↦ w k.1) (c := fun k ↦ k.2) (R := fun k ↦ k.2 - R k.1)
-      (U := fun k ↦ Ioi (R k.1 + S)) (fun _ ↦ isOpen_Ioi)
-      (.of_forall fun k ↦ (contDiff_of_mem_floerCylinderSet (n := 3) (hw k.1)).contDiffOn)
-      (.of_forall fun k s _ ↦ periodic_of_mem_floerCylinderSet (hw k.1) s)
-      (.of_forall fun k s hs t ↦ (hwc k.1).mem s hs t)
-      (.of_forall fun k ζ hζ ↦ (hwc k.1).isComplexLinearMap ζ ⟨hζ.1, mem_univ _⟩) fun δ hδ ↦ by
-        obtain ⟨T, hT, hTS⟩ := ((hthin δ hδ).and (eventually_gt_atTop S)).exists
-        refine ⟨T, eventually_comap.2 (hT.mono ?_)⟩
-        rintro _ hn ⟨n, a⟩ rfl
-        have ha : a - (a - R n - T) = R n + T := by ring
-        simp only [ha]
-        exact ⟨fun s hs ↦ mem_Ioi.2 (by linarith [hs.1]), hn _⟩
-  refine ⟨C, κ, hκ, ρ, hρ, (eventually_comap.1 h).mono fun n hn s hs t ht ↦ ?_⟩
-  -- The window centred at `s` itself.
-  have h := hn (n, s) rfl s (show |s - s| ≤ s - R n - ρ by rw [sub_self, abs_zero]; linarith) t ht
-  dsimp only at h
-  rwa [sub_self, abs_zero, sub_zero] at h
-
-/-- **Uniform decay at the negative end**, the counterpart of
-`exists_pos_eventually_norm_sub_le_exp_atTop`. -/
-private theorem exists_pos_eventually_norm_sub_le_exp_atBot
-    {Jp Jp' : ℝ → V → AlmostComplexStructure V} {Hp Hp' : ℝ → V → ℝ}
-    (hcyl₂ : IsCylindricalNearEnds J₂ Ks₂ Kt₂ J Jp H Hp S u₀)
-    (hKs₂ : ∀ s t, Ks₂ (s, t + 1) = Ks₂ (s, t)) (hKt₂ : ∀ s t, Kt₂ (s, t + 1) = Kt₂ (s, t))
-    (hcyl' : ∀ n,
-      IsCylindricalNearEnds (J' n) (Ks' n) (Kt' n) J Jp' H Hp' (R n + S) u₀')
-    (hKs' : ∀ n s t, Ks' n (s, t + 1) = Ks' n (s, t))
-    (hKt' : ∀ n s t, Kt' n (s, t + 1) = Kt' n (s, t))
-    (hw : ∀ n, ∃ E, w n ∈ ω.floerCylinderSet (J' n) (Ks' n) (Kt' n) B E) {x : ℝ → V}
-    (hwx : ∀ n, TendstoUniformly (fun s t ↦ w n (s, t)) x atBot)
-    (hv : ∃ E, v ∈ ω.floerCylinderSet J₂ Ks₂ Kt₂ B E)
-    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot)
-    (hlim : TendstoLocallyUniformly (fun n z ↦ w n (z - (R n, 0))) v atTop)
-    (hdlim : TendstoLocallyUniformly (fun n z ↦ fderiv ℝ (w n) (z - (R n, 0))) (fderiv ℝ v)
-      atTop) :
-    ∃ C, ∃ κ > 0, ∃ ρ ≥ 0, ∀ᶠ n in atTop, ∀ s ≤ -R n - ρ, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖w n (s, t) - x t‖ + ‖fderiv ℝ (w n) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
-          C * Real.exp (κ * (s + R n)) := by
-  have hd (f : ℝ × ℝ → V) (ζ : ℝ × ℝ) : fderiv ℝ (fun ζ ↦ f (-ζ)) ζ = -fderiv ℝ f (-ζ) :=
-    fderiv_comp_neg f ζ
-  obtain ⟨hlim', hdlim'⟩ := tendstoLocallyUniformly_comp_neg_add_of_comp_sub hlim hdlim
-  obtain ⟨C, κ, hκ, ρ, hρ, h⟩ := exists_pos_eventually_norm_sub_le_exp_atTop
-    (J := fun t ↦ J (-t)) (w := fun n ζ ↦ w n (-ζ)) (v := fun ζ ↦ v (-ζ)) (R := R)
-    hH.uncurry_neg_comp_neg ((Periodic.comp_neg hHper).comp Neg.neg)
-    (hJ.comp (contDiff_fst.neg.prodMk contDiff_snd)) (Periodic.comp_neg hJper) hB
-    (fun t ↦ hJt (-t)) (ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL)
-    (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL _
-      (hH.of_le (by simp)) hHper hnd) hcyl₂.comp_neg (fun n ↦ (hcyl' n).comp_neg)
-    (fun n ↦ (hw n).imp fun E hE ↦ comp_neg_mem_floerCylinderSet (hKs' n) (hKt' n) hE)
-    (fun n ↦ tendstoUniformly_atBot_iff_atTop_comp_neg.1 (hwx n))
-    (hv.imp fun E hE ↦ comp_neg_mem_floerCylinderSet hKs₂ hKt₂ hE)
-    (tendstoUniformly_atBot_iff_atTop_comp_neg.1 hvx) hlim' hdlim'
-  refine ⟨C, κ, hκ, ρ, hρ, h.mono fun n hn s hs t ht ↦ ?_⟩
-  -- The point `(s, t)` is the reflection of `(-s, 1 - t)`, up to a period.
-  obtain ⟨E, hE⟩ := hv
-  obtain ⟨E', hE'⟩ := hw n
-  have hwp : Periodic (w n) (0, 1) := fun ⟨s, t⟩ ↦ by
-    simpa using periodic_of_mem_floerCylinderSet hE' s t
-  have hz : -((-s, 1 - t) : ℝ × ℝ) + (0, 1) = (s, t) := by ext <;> simp
-  have hxp := periodic_of_tendsto_of_mem_floerCylinderSet hE hvx.tendsto_at
-  have ht' : -(1 - t) + 1 = t := by ring
-  have hw₁ : w n (-(-s, 1 - t)) = w n (s, t) := by rw [← hz, hwp]
-  have hw₂ : fderiv ℝ (w n) (-(-s, 1 - t)) = fderiv ℝ (w n) (s, t) := by
-    rw [← hz, ← fderiv_comp_add_right, funext hwp]
-  have hx₁ : x (-(1 - t)) = x t := by rw [← hxp, ht']
-  have hH₁ : H (-(1 - t)) = H t := by rw [← hHper, ht']
-  have hb := hn (-s) (by linarith) (1 - t) ⟨by linarith [ht.2], by linarith [ht.1]⟩
-  have hsm (y : V) : (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (-y) =
-      -(ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight y := by ext <;> simp
-  rw [hd, hw₁, hw₂, hx₁, ω.hamiltonianVectorField_reverse, hH₁, Pi.neg_apply, hsm, neg_sub_neg,
-    norm_sub_rev (_ : ℝ × ℝ →L[ℝ] V)] at hb
-  refine hb.trans_eq ?_
-  ring_nf
-
-end Ends
 
 section Concat
 
@@ -265,9 +122,9 @@ private theorem exists_pos_eventually_norm_sub_le_exp_neck :
   -- The cylinders translated by `-R_n` are necks over `(S, 2 R_n - S)`.
   have hneck (n : ℕ) : ω.IsFloerNeck H J B (Ew n) (Ioo S (2 * R n - S))
       fun ζ ↦ w n (ζ + (-R n, 0)) :=
-    ((isFloerNeck_of_mem_floerCylinderSet_concatHomotopy hcyl₁ hcyl₂ (hwE n)).comp_add_right
-      (-R n)).mono subset_rfl le_rfl fun s hs ↦
-        ⟨by linarith [hs.1], by linarith [hs.2]⟩
+    ((isFloerNeck_of_mem_floerCylinderSet_concatHomotopy hcyl₁ hcyl₂
+      (by simpa only [concatHomotopy_const] using hwE n)).comp_add_right (-R n)).mono
+        subset_rfl le_rfl fun s hs ↦ ⟨by linarith [hs.1], by linarith [hs.2]⟩
   have hw1 (n : ℕ) : ContDiff ℝ 1 (w n) := contDiff_of_mem_floerCylinderSet (hwE n)
   simp only [sub_eq_add_neg, Prod.neg_mk, neg_zero] at hwu hdwu
   have hadd (n : ℕ) (s : ℝ) : s + 2 * R n + -R n = s + R n := by ring
@@ -318,13 +175,15 @@ private theorem exists_pos_eventually_norm_sub_le_exp_concatHomotopy (hRS : ∀ 
   obtain ⟨hvE, -, hvp⟩ := mem_connectingCylinderSet.1 hv
   obtain ⟨C₀, κ₀, hκ₀, ρ₀, hρ₀, h₀⟩ := exists_pos_eventually_norm_sub_le_exp_neck hcyl₁ hcyl₂ hH₁
     hH₂ hJ₁ hJ₂ hH₁per hH₂per hJ₁per hB hJ₁t hJ₂t hL hnd hu hv hR hw hwu hdwu hwv hdwv
-  obtain ⟨C₁, κ₁, hκ₁, ρ₁, -, h₁⟩ := exists_pos_eventually_norm_sub_le_exp_atBot hHm
+  obtain ⟨C₁, κ₁, hκ₁, ρ₁, -, h₁⟩ :=
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_tendstoLocallyUniformly_atBot hHm
     (hcyl₁.periodic_hamiltonian_neg hH₁per) hJm (hcyl₁.periodic_almostComplex_neg hJ₁per) hB
     (hcyl₁.tames_almostComplex_neg hJ₁t) hLm hndm hcyl₁ (fun _ _ ↦ rfl) hH₁per hcyl
     (fun _ _ _ ↦ rfl) (fun _ ↦ concatHomotopy_add_one hH₁per hH₂per)
     (fun n ↦ (mem_connectingCylinderSet.1 (hw n)).1)
     (fun n ↦ (mem_connectingCylinderSet.1 (hw n)).2.1) huE hum hwu hdwu
-  obtain ⟨C₂, κ₂, hκ₂, ρ₂, -, h₂⟩ := exists_pos_eventually_norm_sub_le_exp_atTop hHp
+  obtain ⟨C₂, κ₂, hκ₂, ρ₂, -, h₂⟩ :=
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_tendstoLocallyUniformly_atTop hHp
     (hcyl₂.periodic_hamiltonian_pos hH₂per) hJp (hcyl₂.periodic_almostComplex_pos hJ₂per) hB
     (hcyl₂.tames_almostComplex_pos hJ₂t) hLp hndp hcyl₂ hcyl
     (fun n ↦ (mem_connectingCylinderSet.1 (hw n)).1)

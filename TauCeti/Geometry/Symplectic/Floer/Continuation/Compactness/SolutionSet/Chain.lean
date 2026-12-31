@@ -167,7 +167,7 @@ theorem reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_com
     (hdlim : TendstoLocallyUniformly (fun n z ↦ fderiv ℝ (w n) (z - (R n, 0))) (fderiv ℝ v)
       atTop) :
     Relation.ReflTransGen (ω.IsActionIncreasingConnection H J B) x y := by
-  obtain ⟨hlim', hdlim'⟩ := tendstoLocallyUniformly_comp_neg_add_of_comp_sub hlim hdlim
+  obtain ⟨hlim', hdlim'⟩ := hlim.comp_neg_add_and_fderiv_of_comp_sub hdlim
   -- The reflected cylinders have the reversed negative end as their positive end.
   exact (reflTransGen_isActionIncreasingConnection_comp_neg_iff hHper).1
     (reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_comp_add_atTop

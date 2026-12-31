@@ -26,8 +26,8 @@ families of points, and so do their derivatives at every point
 The reflection `z ↦ -z` exchanges translates by `b` and by `-b`: if the translates
 `z ↦ g i (z - b i)` converge to `f` with their derivatives, then the reflected maps `z ↦ g i (-z)`,
 translated by `b i`, converge to `z ↦ f (-z)` with their derivatives
-(`TauCeti.tendstoLocallyUniformly_comp_neg_add_of_comp_sub`). This turns statements about one end
-of a cylinder into statements about the other.
+(`TendstoLocallyUniformly.comp_neg_add_and_fderiv_of_comp_sub`). This turns statements about one
+end of a cylinder into statements about the other.
 
 This is how limits of glued maps are identified: the translates of solutions centred on one piece,
 minus a reference family of maps depending on the gluing parameter, converge along convergent
@@ -80,7 +80,8 @@ theorem tendsto_comp_sub_sub_of_tendstoLocallyUniformly_fderiv {W : P → E → 
 /-- **Reflected translates.** If the translates `z ↦ g i (z - b i)` converge locally uniformly to
 `f`, together with their derivatives, then the reflected maps `z ↦ g i (-z)`, translated by `b i`,
 converge locally uniformly to `z ↦ f (-z)`, together with their derivatives. -/
-theorem tendstoLocallyUniformly_comp_neg_add_of_comp_sub {g : ι → E → F} {f : E → F} {b : ι → E}
+theorem _root_.TendstoLocallyUniformly.comp_neg_add_and_fderiv_of_comp_sub {g : ι → E → F}
+    {f : E → F} {b : ι → E}
     (hlim : TendstoLocallyUniformly (fun i z ↦ g i (z - b i)) f l)
     (hdlim : TendstoLocallyUniformly (fun i z ↦ fderiv 𝕜 (g i) (z - b i)) (fderiv 𝕜 f) l) :
     TendstoLocallyUniformly (fun i z ↦ g i (-(z + b i))) (fun z ↦ f (-z)) l ∧

@@ -12,8 +12,8 @@ import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Chain
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Family
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Homotopy
 import TauCeti.Geometry.Symplectic.Floer.Cylinder.Chain
-import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -67,6 +67,42 @@ open Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {B : Set V}
+
+/-- Let the data `(J₁, K_{s,1}, K_{t,1})` and `(J₂, K_{s,2}, K_{t,2})` be cylindrical near the ends,
+the first with the positive end data `(J, H)` and the second with the negative end data `(J, H)`. A
+Floer cylinder for the data concatenated with the parameter `R`, with values in `B` and energy at
+most `E`, is a Floer neck over `(S - R, R - S)` for `(J, H)`. -/
+theorem isFloerNeck_of_mem_floerCylinderSet_concatHomotopy
+    {J₁ J₂ : ℝ × ℝ → V → AlmostComplexStructure V} {Ks₁ Ks₂ Kt₁ Kt₂ : ℝ × ℝ → V → ℝ}
+    {Jm J Jp : ℝ → V → AlmostComplexStructure V} {Hm H Hp : ℝ → V → ℝ} {S : ℝ} {w₁ w₂ : ℝ × ℝ → V}
+    (hcyl₁ : IsCylindricalNearEnds J₁ Ks₁ Kt₁ Jm J Hm H S w₁)
+    (hcyl₂ : IsCylindricalNearEnds J₂ Ks₂ Kt₂ J Jp H Hp S w₂) {R E : ℝ} {w : ℝ × ℝ → V}
+    (hw : w ∈ ω.floerCylinderSet (concatHomotopy J₁ J₂ R) (concatHomotopy Ks₁ Ks₂ R)
+      (concatHomotopy Kt₁ Kt₂ R) B E) :
+    ω.IsFloerNeck H J B E (Ioo (S - R) (R - S)) w := by
+  have hdata (ζ : ℝ × ℝ) (hζ : ζ.1 ∈ Ioo (S - R) (R - S)) :
+      concatHomotopy J₁ J₂ R ζ = J ζ.2 ∧ concatHomotopy Ks₁ Ks₂ R ζ = 0 ∧
+        concatHomotopy Kt₁ Kt₂ R ζ = H ζ.2 := by
+    have h : S ≤ (ζ + (R, 0)).1 := by simp only [Prod.fst_add]; linarith [hζ.1]
+    -- The `ds` parts vanish beyond the radius `S`.
+    have hKs₁ (z : ℝ × ℝ) (hz : S ≤ z.1) : Ks₁ z = 0 :=
+      hcyl₁.hamiltonianS_eq_zero z fun h ↦ hz.not_gt h.2
+    have hKs₂ (z : ℝ × ℝ) (hz : z.1 ≤ -S) : Ks₂ z = 0 :=
+      hcyl₂.hamiltonianS_eq_zero z fun h ↦ hz.not_gt h.1
+    rw [concatHomotopy_of_le_sub hcyl₁.almostComplex_eq_of_le hcyl₂.almostComplex_eq_of_le_neg
+      hζ.2.le, concatHomotopy_of_le_sub (D := fun _ ↦ 0) hKs₁ hKs₂ hζ.2.le,
+      concatHomotopy_of_le_sub hcyl₁.hamiltonianT_eq_of_le hcyl₂.hamiltonianT_eq_of_le_neg hζ.2.le,
+      hcyl₁.almostComplex_eq_of_le _ h, hKs₁ _ h, hcyl₁.hamiltonianT_eq_of_le _ h]
+    simp
+  refine ⟨(contDiff_of_mem_floerCylinderSet hw).contDiffOn,
+    fun s _ ↦ periodic_of_mem_floerCylinderSet hw s, fun s _ t ↦ mem_of_mem_floerCylinderSet hw _,
+    fun ζ hζ ↦ ?_, ?_⟩
+  · rw [← (hdata ζ hζ.1).1, ← ω.perturbedFDeriv_congr w (hdata ζ hζ.1).2.1 (hdata ζ hζ.1).2.2]
+    exact isComplexLinearMap_of_mem_floerCylinderSet hw ζ
+  · rw [setLIntegral_congr_fun (measurableSet_Ioo.prod measurableSet_Icc) fun ζ hζ ↦ by
+      rw [← ω.floerEnergyDensity_congr_perturbation w (hdata ζ hζ.1).2.1 (hdata ζ hζ.1).2.2]]
+    exact (lintegral_mono_set (prod_mono (subset_univ _) le_rfl)).trans
+      (setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet hw)
 
 section Concat
 
@@ -158,7 +194,8 @@ private theorem exists_subseq_tendstoLocallyUniformly_of_mem_floerCylinderSet_co
       concatHomotopy H₁ H₂ r ((s, t) + (a, 0)) := by
     simpa using concatHomotopy_add_one hH₁per hH₂per (R := r) (s + a) t
   obtain ⟨φ, hφ, u, hu, hwu, hdwu⟩ :=
-    exists_subseq_tendstoLocallyUniformly_of_eventually_eq_of_mem_floerCylinderSet hH₁ hJ₁ hB hJ₁t
+    exists_subseq_tendstoLocallyUniformly_of_eventually_eq_of_mem_floerCylinderSet
+      (Ks := fun _ _ ↦ 0) contDiff_const hH₁ hJ₁ hB hJ₁t (fun _ _ _ ↦ rfl)
       (fun n ↦ hper (R n) (-R n)) (fun r ↦
         (hR.eventually_ge_atTop (r + |S|)).mono fun n hn z hz ↦ by
         have h : (z + (-R n, 0)).1 ≤ R n - S := by
@@ -167,9 +204,10 @@ private theorem exists_subseq_tendstoLocallyUniformly_of_mem_floerCylinderSet_co
         rw [concatHomotopy_of_le_sub hcyl₁.almostComplex_eq_of_le hcyl₂.almostComplex_eq_of_le_neg
           h, concatHomotopy_of_le_sub hcyl₁.hamiltonianT_eq_of_le hcyl₂.hamiltonianT_eq_of_le_neg h,
           hneg, sub_add_cancel]
-        exact ⟨rfl, rfl⟩) fun n ↦ comp_add_right_mem_floerCylinderSet (hw n) (-R n)
+        exact ⟨rfl, rfl, rfl⟩) fun n ↦ comp_add_right_mem_floerCylinderSet (hw n) (-R n)
   obtain ⟨ψ, hψ, v, hv, hwv, hdwv⟩ :=
-    exists_subseq_tendstoLocallyUniformly_of_eventually_eq_of_mem_floerCylinderSet hH₂ hJ₂ hB hJ₂t
+    exists_subseq_tendstoLocallyUniformly_of_eventually_eq_of_mem_floerCylinderSet
+      (Ks := fun _ _ ↦ 0) contDiff_const hH₂ hJ₂ hB hJ₂t (fun _ _ _ ↦ rfl)
       (fun n ↦ hper (R (φ n)) (R (φ n))) (fun r ↦
         ((hR.comp hφ.tendsto_atTop).eventually_ge_atTop (r + |S|)).mono fun n hn z hz ↦ by
         have h : -(R (φ n) - S) ≤ (z + (R (φ n), 0)).1 := by
@@ -184,31 +222,6 @@ private theorem exists_subseq_tendstoLocallyUniformly_of_mem_floerCylinderSet_co
   replace hdwu := hdwu.congr fun n z ↦ fderiv_comp_sub (f := w (φ n)) (x := z) (R (φ n), 0)
   exact ⟨φ ∘ ψ, hφ.comp hψ, u, hu, v, hv, hwu.comp_tendsto hψ.tendsto_atTop,
     hdwu.comp_tendsto hψ.tendsto_atTop, hwv, hdwv.congr fun n z ↦ fderiv_comp_add_right _⟩
-
-omit hH₁ hH₂ hJ₁ hJ₂ hH₁per hH₂per hB hJ₁t hJ₂t in
-/-- A Floer cylinder for the concatenated data `(H₁ #_R H₂, J₁ #_R J₂)`, with values in `B` and
-energy at most `E`, is a Floer neck over `(S - R, R - S)` for the data `(J, H)` between the two
-homotopies. -/
-theorem isFloerNeck_of_mem_floerCylinderSet_concatHomotopy {R E : ℝ} {w : ℝ × ℝ → V}
-    (hw : w ∈ ω.floerCylinderSet (concatHomotopy J₁ J₂ R) (fun _ _ ↦ 0) (concatHomotopy H₁ H₂ R)
-      B E) :
-    ω.IsFloerNeck H J B E (Ioo (S - R) (R - S)) w := by
-  have hdata (ζ : ℝ × ℝ) (hζ : ζ.1 ∈ Ioo (S - R) (R - S)) :
-      concatHomotopy J₁ J₂ R ζ = J ζ.2 ∧ concatHomotopy H₁ H₂ R ζ = H ζ.2 := by
-    have h : S ≤ (ζ + (R, 0)).1 := by simp only [Prod.fst_add]; linarith [hζ.1]
-    rw [concatHomotopy_of_le_sub hcyl₁.almostComplex_eq_of_le hcyl₂.almostComplex_eq_of_le_neg
-      hζ.2.le, concatHomotopy_of_le_sub hcyl₁.hamiltonianT_eq_of_le hcyl₂.hamiltonianT_eq_of_le_neg
-      hζ.2.le, hcyl₁.almostComplex_eq_of_le _ h, hcyl₁.hamiltonianT_eq_of_le _ h]
-    simp
-  refine ⟨(contDiff_of_mem_floerCylinderSet hw).contDiffOn,
-    fun s _ ↦ periodic_of_mem_floerCylinderSet hw s, fun s _ t ↦ mem_of_mem_floerCylinderSet hw _,
-    fun ζ hζ ↦ ?_, ?_⟩
-  · rw [← (hdata ζ hζ.1).1, ω.perturbedFDeriv_congr w rfl (hdata ζ hζ.1).2.symm]
-    exact isComplexLinearMap_of_mem_floerCylinderSet hw ζ
-  · rw [setLIntegral_congr_fun (measurableSet_Ioo.prod measurableSet_Icc) fun ζ hζ ↦ by
-      rw [ω.floerEnergyDensity_congr_perturbation w rfl (hdata ζ hζ.1).2.symm]]
-    exact (lintegral_mono_set (prod_mono (subset_univ _) le_rfl)).trans
-      (setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet hw)
 
 variable (hJ₁per : ∀ s t, J₁ (s, t + 1) = J₁ (s, t)) (hJ₂per : ∀ s t, J₂ (s, t + 1) = J₂ (s, t))
   {Lm L Lp : ℝ≥0} (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
@@ -267,7 +280,8 @@ private theorem reflTransGen_of_mem_floerCylinderSet_concatHomotopy
     refine IsFloerNeck.reflTransGen_isActionIncreasingConnection_of_tendsto hH
       (hcyl₁.periodic_hamiltonian_pos hH₁per) hJ (hcyl₁.periodic_almostComplex_pos hJ₁per) hB
       (hcyl₁.tames_almostComplex_pos hJ₁t) hL hnd
-      (fun n ↦ isFloerNeck_of_mem_floerCylinderSet_concatHomotopy hcyl₁ hcyl₂ (hw n)) hR y y'
+      (fun n ↦ isFloerNeck_of_mem_floerCylinderSet_concatHomotopy hcyl₁ hcyl₂
+        (by simpa only [concatHomotopy_const] using hw n)) hR y y'
       (u := u) (v := v) (fun s ↦ by simpa [sub_eq_add_neg] using hwu.tendsto_at (s, 0))
       (fun s ↦ ω.tendsto_hamiltonianAction_comp_add hH.continuous (c := fun n ↦ -R n)
         (.of_forall fun n ↦ (hw1 n).contDiffOn) hu1 hwu hdwu)
