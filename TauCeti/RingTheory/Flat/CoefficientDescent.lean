@@ -278,7 +278,8 @@ private theorem flat_of_map_nonflat_eq_top {A C : Subalgebra R B} (hAC : A ≤ C
         PrimeSpectrum.zeroLocus (J : Set _) := by
       rw [hZ, Set.mem_compl_iff, mem_coefficientFlatLocus]
       exact fun _ ↦ hn <| baseChange_localizedModule_of_le_comap (Subalgebra.inclusion hAC)
-        (Localization.le_comap_primeCompl_iff.mpr (PrimeSpectrum.comap_asIdeal g.toRingHom _).ge)
+        (Localization.le_comap_primeCompl_iff.mpr
+          (PrimeSpectrum.comap_asIdeal g.toRingHom ⟨p, inferInstance⟩).ge)
     simpa only [PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe,
       PrimeSpectrum.comap_asIdeal] using hm
   exact hp.ne_top (top_le_iff.mp (hJ ▸ Ideal.map_le_iff_le_comap.mpr hle))

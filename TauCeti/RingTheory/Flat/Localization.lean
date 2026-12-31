@@ -282,7 +282,8 @@ theorem of_isLocalization_tensorProduct {R S R' : Type*} [CommSemiring R] [CommS
     (IsLocalizedModule.comp_iff_of_bijective_right N _
       (AlgebraTensorModule.rid S (R' ⊗[R] S) (R' ⊗[R] S)).bijective).2 inferInstance
   exact of_isPushout_isLocalizedModule (A := R) (B := R') (C := S) (D := R' ⊗[R] S)
-    (by rwa [Algebra.TensorProduct.algebraMap_eq_includeRight]) (Algebra.linearMap S L) g
+    (V := M) (U := N) (by rwa [Algebra.TensorProduct.algebraMap_eq_includeRight])
+    (Algebra.linearMap S L) g
 
 /-- Let `q` be a prime of the base change `R' ⊗[R] S`, and `q₀` its preimage in `S`. If `S_{q₀}` is
 flat over `R`, then the local ring of `R' ⊗[R] S` at `q` is flat over `R'`. -/
