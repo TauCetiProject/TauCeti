@@ -55,3 +55,11 @@ theorem StrictMono.minimalFor_covBy_iff [IsStronglyAtomic α] (hf : StrictMono f
     exact ht.2 ⟨hsu, fun _ hsx hxu => hsv.2 hsx (hxu.trans_le huv)⟩ hut
   · have hfvu : f v < f u := hf (hvu.lt_of_not_ge huv)
     exact (ht.2 hsv (hfvu.le.trans hut)).trans hfvu.le
+
+/-- If `x < y` and every element is `x` or `y`, then `x` is minimal. -/
+theorem isMin_of_forall_eq_or_eq {x y : α} (hxy : x < y)
+    (h : ∀ z, z = x ∨ z = y) : IsMin x := by
+  intro z hzx
+  rcases h z with rfl | rfl
+  · exact le_rfl
+  · exact (hxy.not_ge hzx).elim

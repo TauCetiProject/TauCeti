@@ -53,4 +53,16 @@ theorem Finite.toFinset_inter_Iic_inf {α : Type*} [SemilatticeInf α] {s : Set 
   simp only [Finite.mem_toFinset, mem_inter_iff, mem_Iic, le_inf_iff, Finset.mem_filter]
   tauto
 
+/-- If `x < y` and every element is `x` or `y`, then `x` is the unique strict predecessor of `y`. -/
+theorem Iio_eq_singleton_of_forall_eq_or_eq {α : Type*} [Preorder α] {x y : α} (hxy : x < y)
+    (h : ∀ z, z = x ∨ z = y) : Iio y = {x} := by
+  ext z
+  constructor
+  · intro hz
+    rcases h z with rfl | rfl
+    · exact mem_singleton _
+    · exact (lt_irrefl _ hz).elim
+  · rintro rfl
+    exact hxy
+
 end Set

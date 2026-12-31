@@ -88,6 +88,15 @@ theorem comp_mem_chainPolytope_iff {Q : Type*} [LE P] [LE Q] (σ : P ≃ Q)
     simp only [Set.Pairwise, Function.onFun_apply, hσ']
   · simp
 
+/-- The order polytope lies in the unit cube. -/
+theorem orderPolytope_subset_Icc [Preorder P] : orderPolytope P ⊆ Set.Icc 0 1 :=
+  fun _ hf ↦ ⟨fun x ↦ ((mem_orderPolytope.1 hf).1 x).1, fun x ↦ ((mem_orderPolytope.1 hf).1 x).2⟩
+
+/-- The chain polytope lies in the unit cube. -/
+theorem chainPolytope_subset_Icc [LE P] : chainPolytope P ⊆ Set.Icc 0 1 :=
+  fun _ hg ↦ ⟨(mem_chainPolytope.1 hg).1,
+    fun x ↦ by simpa using (mem_chainPolytope.1 hg).2 {x} (by simp)⟩
+
 /-- On an antichain every function is monotone, so the order polytope is the unit cube. -/
 theorem orderPolytope_eq_Icc_of_isAntichain [Preorder P]
     (hP : IsAntichain (· ≤ ·) (Set.univ : Set P)) : orderPolytope P = Set.Icc 0 1 := by
@@ -100,23 +109,19 @@ theorem orderPolytope_eq_Icc_of_isAntichain [Preorder P]
 cube. -/
 theorem chainPolytope_eq_Icc_of_isAntichain [LE P]
     (hP : IsAntichain (· ≤ ·) (Set.univ : Set P)) : chainPolytope P = Set.Icc 0 1 := by
-  ext g
-  constructor
-  · intro hg
-    refine ⟨(mem_chainPolytope.1 hg).1, fun x ↦ ?_⟩
-    simpa [Finset.sum_singleton] using (mem_chainPolytope.1 hg).2 {x} (by simp)
-  · intro hg
-    refine mem_chainPolytope.2 ⟨hg.1, fun s hs ↦ ?_⟩
-    have hsub : (s : Set P).Subsingleton :=
-      (isChain_and_isAntichain_iff_subsingleton (r := (· ≤ ·))).1
-        ⟨hs, hP.subset (Set.subset_univ _)⟩
-    rcases s.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
-    · simp
-    · have hsx : s = {x} :=
-        Finset.eq_singleton_iff_unique_mem.2 ⟨hx, fun y hy ↦ hsub hy hx⟩
-      simpa [hsx, Finset.sum_singleton] using hg.2 x
+  refine chainPolytope_subset_Icc.antisymm fun g hg ↦ ?_
+  refine mem_chainPolytope.2 ⟨hg.1, fun s hs ↦ ?_⟩
+  have hsub : (s : Set P).Subsingleton :=
+    (isChain_and_isAntichain_iff_subsingleton (r := (· ≤ ·))).1
+      ⟨hs, hP.subset (Set.subset_univ _)⟩
+  rcases s.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
+  · simp
+  · have hsx : s = {x} :=
+      Finset.eq_singleton_iff_unique_mem.2 ⟨hx, fun y hy ↦ hsub hy hx⟩
+    simpa [hsx, Finset.sum_singleton] using hg.2 x
 
 /-- The order polytope of the empty poset is the set of all real-valued functions. -/
+@[simp]
 theorem orderPolytope_eq_univ_of_isEmpty [Preorder P] [IsEmpty P] :
     orderPolytope P = Set.univ := by
   have hP : IsAntichain (· ≤ ·) (Set.univ : Set P) := fun a _ ↦ isEmptyElim a
@@ -124,6 +129,7 @@ theorem orderPolytope_eq_univ_of_isEmpty [Preorder P] [IsEmpty P] :
   exact Set.eq_univ_of_forall fun _ ↦ ⟨fun x ↦ isEmptyElim x, fun x ↦ isEmptyElim x⟩
 
 /-- The chain polytope of the empty poset is the set of all real-valued functions. -/
+@[simp]
 theorem chainPolytope_eq_univ_of_isEmpty [LE P] [IsEmpty P] :
     chainPolytope P = Set.univ := by
   have hP : IsAntichain (· ≤ ·) (Set.univ : Set P) := fun a _ ↦ isEmptyElim a
