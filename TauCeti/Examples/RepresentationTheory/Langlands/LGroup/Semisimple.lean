@@ -8,7 +8,6 @@ module
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Semisimple
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semisimple
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
 
@@ -51,13 +50,7 @@ example [PerfectField K] {σ : W →* Aut (coordinateHopfAlgebra k 2)} [Finite �
     ¬ IsSemisimple (⟨generalLinearToPoint 2 (upperRightHom t), w⟩ : LGroup σ K) := by
   rw [isSemisimple_iff_of_map_right_eq_one hw, isSemisimplePoint_iff_isSemisimple_toLin',
     pointToGeneralLinear_generalLinearToPoint]
-  intro hs
-  have hu : (toLin (upperRightHom t)).IsUnipotent :=
-    UpperUnitriangularGroup.isUnipotent_toLin
-      ⟨_, UpperUnitriangularGroup.upperRightHom_mem_upperUnitriangularGroup t⟩
-  have h1 : upperRightHom t = 1 := toLin.injective <| by
-    rw [((isSemisimple_toLin_iff _).mpr hs).eq_one_of_isUnipotent hu, map_one]
-  exact ht (injective_upperRightHom (h1.trans (AddChar.map_zero_eq_one _).symm))
+  exact UpperUnitriangularGroup.isSemisimple_upperRightHom_iff.not.mpr ht
 
 /-- If `G` is a torus and the order of `σ(W)` is nonzero in `K`, then every element of the L-group
 is semisimple. -/

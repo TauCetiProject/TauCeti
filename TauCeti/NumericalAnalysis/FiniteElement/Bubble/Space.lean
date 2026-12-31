@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Bubble.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Lp
 
 /-!

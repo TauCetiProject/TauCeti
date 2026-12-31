@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import TauCeti.MeasureTheory.Function.PolynomialMemLp
 
+import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 
 /-!
@@ -17,8 +18,9 @@ This file collects the family-agnostic facts that a real polynomial, evaluated p
 integrable and in every finite `Lᵖ` against a real Gaussian measure `gaussianReal μ v`, together
 with the companion statement that a polynomial times a Gaussian *envelope*
 `exp (-(x - μ)²/(2v))`, or times the Gaussian density `gaussianPDFReal μ v`, is
-Lebesgue-integrable and that a Gaussian weight has finite exponential moments. These hold for
-**any** `q : ℝ[X]` and feed the Hermite-specific `L²` membership in
+Lebesgue-integrable, that a polynomial times the Gaussian density tends to `0` at infinity, and
+that a Gaussian weight has finite exponential moments. These hold for **any** `q : ℝ[X]` and feed
+the Hermite-specific `L²` membership in
 `TauCeti.Probability.Distributions.Gaussian.Hermite.MemLp` and the Hermite-function integrability
 in `TauCeti.Analysis.SpecialFunctions.Hermite.Function.MemLp`.
 
@@ -43,9 +45,9 @@ public section
 
 namespace TauCeti
 
-open MeasureTheory ProbabilityTheory Polynomial
+open Filter MeasureTheory ProbabilityTheory Polynomial
 
-open scoped NNReal ENNReal
+open scoped NNReal ENNReal Topology
 
 /-! ## Exponential moments of Gaussian weights -/
 
@@ -117,6 +119,34 @@ theorem integrable_eval_mul_gaussianPDFReal (μ : ℝ) (v : ℝ≥0) (q : ℝ[X]
     integrable_withDensity_iff (measurable_gaussianPDF μ v)
       (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)] at hint
   simpa only [toReal_gaussianPDF] using hint
+
+/-- A real polynomial evaluated pointwise, times the Gaussian density `gaussianPDFReal μ v`, tends
+to `0` at infinity. At zero variance the density is `0`. -/
+theorem tendsto_eval_mul_gaussianPDFReal_cocompact (μ : ℝ) (v : ℝ≥0) (q : ℝ[X]) :
+    Tendsto (fun x : ℝ => q.eval x * gaussianPDFReal μ v x) (cocompact ℝ) (𝓝 0) := by
+  -- Expand `q` in powers of `x - μ`.
+  have hq (x : ℝ) : q.eval x * gaussianPDFReal μ v x =
+      ∑ k ∈ Finset.range ((q.comp (X + C μ)).natDegree + 1),
+        (q.comp (X + C μ)).coeff k * ((x - μ) ^ k * gaussianPDFReal μ v x) := by
+    simp only [← mul_assoc, ← Finset.sum_mul, ← eval_eq_sum_range]
+    simp
+  simp_rw [hq]
+  rw [← Finset.sum_const_zero (s := Finset.range ((q.comp (X + C μ)).natDegree + 1))]
+  refine tendsto_finsetSum _ fun k _ => ?_
+  rw [← mul_zero ((q.comp (X + C μ)).coeff k)]
+  refine Tendsto.const_mul _ (tendsto_zero_iff_norm_tendsto_zero.2 ?_)
+  simpa [Real.rpow_natCast, abs_of_nonneg (gaussianPDFReal_nonneg μ v _)] using
+    TauCeti.Probability.tendsto_rpow_abs_sub_mul_gaussianPDFReal_cocompact μ v k
+
+/-- A real polynomial times a Gaussian density is bounded in absolute value. -/
+theorem exists_abs_eval_mul_gaussianPDFReal_le (μ : ℝ) (v : ℝ≥0) (q : ℝ[X]) :
+    ∃ B : ℝ, ∀ x, |q.eval x * gaussianPDFReal μ v x| ≤ B := by
+  have hc : Continuous (gaussianPDFReal μ v) :=
+    continuous_iff_continuousAt.mpr fun x ↦
+      (Probability.hasDerivAt_gaussianPDFReal μ v x).continuousAt
+  have ht := (tendsto_eval_mul_gaussianPDFReal_cocompact μ v q).abs
+  obtain ⟨B, hB⟩ := (ht.isCompact_insert_range_of_cocompact (q.continuous.mul hc).abs).bddAbove
+  exact ⟨B, fun x ↦ hB (Set.mem_insert_of_mem _ (Set.mem_range_self x))⟩
 
 /-- A real polynomial evaluated pointwise, times a Gaussian envelope
 `exp (-(x - μ)²/(2v))` of positive variance `v` centered at `μ`, is Lebesgue-integrable:

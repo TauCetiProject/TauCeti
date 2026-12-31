@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NahmSeries.FormalSeries.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Log
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Cyclotomic
 public import Mathlib.RingTheory.MvPowerSeries.Expand
-import TauCeti.Algebra.Group.FreeAbelianCharacter
+import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Polynomial.Laurent.FractionRing

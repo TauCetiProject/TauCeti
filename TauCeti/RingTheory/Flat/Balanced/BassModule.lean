@@ -40,7 +40,7 @@ right ideal.
   Trans. Amer. Math. Soc. 95 (1960), 466–488, Lemma 1.1 (flatness, p. 468) and Lemma 1.3
   (the chain condition, p. 469).
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., Springer, 2001, (24.24),
-  pp. 367–368, for right modules.
+  pp. 356–357, for right modules.
 -/
 
 public section

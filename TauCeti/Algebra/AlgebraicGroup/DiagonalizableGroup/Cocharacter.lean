@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 
 /-!
 # Cocharacters through a diagonalizable subgroup
@@ -31,8 +32,12 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
 * `BialgHom.cocharacter_id_comp`: composition with a diagonalizable-group cocharacter.
 * `BialgHom.cocharacter_injective`: distinct cocharacters of a closed subgroup `D(X)` give distinct
   cocharacters of `G`.
+* `BialgHom.eq_of_forall_cocharacter_id_apply_eq`: the cocharacters of `D(X)` together separate the
+  functions on it, if they separate the elements of `X`.
 * `BialgHom.cocharacter_comp`: composition of a cocharacter through `D(X)` with a homomorphism of
   groups.
+* `BialgHom.cocharacter_comp_of_comp_eq`: the same for a homomorphism of groups that restricts to a
+  homomorphism `D(X) → D(Y)`.
 * `BialgHom.cocharacter_monoidAlgebraBaseChange`: the cocharacter of a fixed `ψ` commutes with base
   change.
 * `BialgHom.ker_le_ker_cocharacter`: the cocharacter kills the functions vanishing on `D(X)`.
@@ -130,6 +135,14 @@ theorem cocharacter_comp {H' : Type*} [CommRing H'] [Bialgebra R H'] (f : H' →
     (ψ : X →* Multiplicative ℤ) :
     (π.cocharacter ψ).comp f = (π.comp f).cocharacter ψ := by
   rw [← cocharacter_id_comp, ← cocharacter_id_comp (π.comp f), BialgHom.comp_assoc]
+
+/-- If `G → G'` restricts to the homomorphism `D(X) → D(Y)` with character map `f : Y → X`, then it
+carries the cocharacter of `D(X)` for `ψ` to the cocharacter of `D(Y)` for `ψ ∘ f`. -/
+theorem cocharacter_comp_of_comp_eq {H' Y : Type*} [CommRing H'] [Bialgebra R H'] [CommGroup Y]
+    {σ : H' →ₐc[R] H} {π' : H' →ₐc[R] MonoidAlgebra R Y} {f : Y →* X}
+    (h : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π') (ψ : X →* Multiplicative ℤ) :
+    (π.cocharacter ψ).comp σ = π'.cocharacter (ψ.comp f) := by
+  simp only [cocharacter, BialgHom.comp_assoc, h, MonoidAlgebra.mapDomainBialgHom_comp]
 
 /-- **The cocharacter of a homomorphism `ψ` of characters commutes with base change** along any ring
 map `R → S`: the cocharacter of `ψ` through the base change `D(X) → G_S` of `D(X) → G` is the base
@@ -265,6 +278,39 @@ theorem cocharacter_injective [Nontrivial R] {π : H →ₐc[R] MonoidAlgebra R 
     rw [← cocharacter_id_comp, comp_apply, hx, cocharacter_id_single]
   exact Multiplicative.toAdd.injective (AddMonoidAlgebra.single_left_injective one_ne_zero
     ((hsingle ψ).symm.trans ((DFunLike.congr_fun h x).trans (hsingle ψ'))))
+
+/-- **The cocharacters of a diagonalizable group separate the functions on it.** Suppose that `1` is
+the only character of `D(X)` on which all cocharacters are trivial, as for a torus. Then two
+functions on `D(X)` are equal if they have the same pullback to `𝔾ₘ` along every cocharacter. -/
+theorem eq_of_forall_cocharacter_id_apply_eq
+    (hX : ∀ x : X, (∀ ψ : X →* Multiplicative ℤ, DiagonalizableGroup.pairing x ψ = 0) → x = 1)
+    {a b : MonoidAlgebra R X}
+    (h : ∀ ψ : X →* Multiplicative ℤ, (BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ a =
+      (BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ b) : a = b := by
+  classical
+  -- Some cocharacter `ψ` takes distinct values at the finitely many characters in `a` and `b`.
+  let s := a.coeff.support ∪ b.coeff.support
+  obtain ⟨ψ, hψ⟩ := DiagonalizableGroup.exists_forall_pairing_ne_zero
+    (s.offDiag.image fun p ↦ p.1 / p.2).finite_toSet fun x hx ↦ by
+      obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx)
+      by_contra! h
+      exact (Finset.mem_offDiag.mp hp).2.2 (div_eq_one.mp (hX _ h))
+  have hs : Set.InjOn ψ (s : Set X) := fun x hx y hy hxy ↦ by
+    by_contra hne
+    refine hψ (x / y) (Finset.mem_coe.mpr <| Finset.mem_image.mpr
+      ⟨(x, y), Finset.mem_offDiag.mpr ⟨hx, hy, hne⟩, rfl⟩) ?_
+    rw [DiagonalizableGroup.pairing_div_left, DiagonalizableGroup.pairing_def,
+      DiagonalizableGroup.pairing_def, hxy, sub_self]
+  have hc (x : MonoidAlgebra R X) : (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom
+      ((BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ x) = MonoidAlgebra.mapDomain ψ x := by
+    rw [← BialgHom.comp_apply, toMultiplicativeBialgEquiv_comp_cocharacter, BialgHom.comp_id,
+      MonoidAlgebra.coe_mapDomainBialgHom]
+  have hψ' : MonoidAlgebra.mapDomain ψ a = MonoidAlgebra.mapDomain ψ b := by
+    rw [← hc, h, hc]
+  exact MonoidAlgebra.coeff_injective <| Finsupp.mapDomain_injOn _ hs
+    (Finset.coe_subset.mpr Finset.subset_union_left)
+    (Finset.coe_subset.mpr Finset.subset_union_right) <| by
+      rw [← MonoidAlgebra.coeff_mapDomain, hψ', MonoidAlgebra.coeff_mapDomain]
 
 /-- A vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the cocharacter of `ψ`. -/
 theorem weightSpace_le_cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V]
