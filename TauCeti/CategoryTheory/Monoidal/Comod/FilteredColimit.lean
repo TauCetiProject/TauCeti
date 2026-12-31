@@ -5,22 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.Action.Colimits
 public import TauCeti.CategoryTheory.Monoidal.Comod.Basic
-public import Mathlib.CategoryTheory.Limits.Preserves.Bifunctor
-public import Mathlib.CategoryTheory.Presentable.Finite
 
 /-!
 # Comodules over a filtered colimit of comonoids
 
 Let `H` be a filtered colimit of comonoid objects `K j` of a monoidal category `C`, which acts on a
-category `D`, where the action preserves filtered colimits in each variable. A comodule over `H`
-whose underlying object is finitely presentable is defined at a finite stage, and so is a morphism
-out of it:
+category `D`, where the action preserves filtered colimits in each variable. This file descends
+comodules over `H`, and morphisms between them, to a finite stage:
 
-* every such comodule is the corestriction of a comodule over some `K j`
-  (`TauCeti.Comod.exists_essImage_corestrict_of_isColimit`);
-* every morphism between the corestrictions to `H` of two comodules over `K j` is a morphism between
-  their corestrictions to some later `K k` (`TauCeti.Comod.exists_hom_corestrict_of_isColimit`).
+* every comodule over `H` whose underlying object is finitely presentable is the corestriction of a
+  comodule over some `K j` (`CategoryTheory.Limits.IsColimit.exists_essImage_corestrict`);
+* if `M` and `N` are comodules over the same `K j`, and the underlying object of `M` is finitely
+  presentable, then every morphism between their corestrictions to `H` is a morphism between their
+  corestrictions to some later `K k` (`CategoryTheory.Limits.IsColimit.exists_hom_corestrict`).
 
 For comodules over a coalgebra which is the union of finite-dimensional subcoalgebras, this is the
 statement that a finite-dimensional comodule is a comodule over one of them. It is the descent step
@@ -39,29 +38,6 @@ namespace TauCeti.Comod
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {D : Type u₂} [Category.{v₂} D] [MonoidalLeftAction C D]
 
-section Coassociativity
-
-variable {H K : C} (f : H ⟶ K) {X : D} (a : X ⟶ H ⊙ₗ X)
-
-/-- Comultiplying and then mapping along a morphism of comonoids `f`, or in the other order. -/
-private theorem comul_actionHomLeft_actionHomRight [ComonObj H] [ComonObj K] [IsComonHom f] :
-    (a ≫ Δ[H] ⊵ₗ X ≫ (αₗ H H X).hom) ≫ f ⊵ₗ (H ⊙ₗ X) ≫ K ⊴ₗ (f ⊵ₗ X) =
-      (a ≫ f ⊵ₗ X) ≫ Δ[K] ⊵ₗ X ≫ (αₗ K K X).hom := by
-  have h : Δ[H] ⊵ₗ X ≫ (f ⊗ₘ f) ⊵ₗ X = f ⊵ₗ X ≫ Δ[K] ⊵ₗ X := by
-    rw [← MonoidalLeftAction.comp_actionHomLeft, ← MonoidalLeftAction.comp_actionHomLeft,
-      IsComonHom.hom_comul]
-  rw [Category.assoc a (f ⊵ₗ X), ← reassoc_of% h, tensorHom_def]
-  simp
-
-/-- Applying a coaction twice and then mapping along `f`, or in the other order. -/
-private theorem actionHomRight_actionHomLeft_actionHomRight :
-    (a ≫ H ⊴ₗ a) ≫ f ⊵ₗ (H ⊙ₗ X) ≫ K ⊴ₗ (f ⊵ₗ X) =
-      (a ≫ f ⊵ₗ X) ≫ K ⊴ₗ (a ≫ f ⊵ₗ X) := by
-  rw [Category.assoc, Category.assoc, MonoidalLeftAction.action_exchange_assoc,
-    MonoidalLeftAction.actionHomRight_comp]
-
-end Coassociativity
-
 variable {J : Type w} [SmallCategory J] {K : J ⥤ Comon C} {c : Cocone K}
   (hc : IsColimit ((Comon.forget C).mapCocone c)) {j : J}
 
@@ -79,40 +55,14 @@ variable [IsFiltered J] {X : D} [IsFinitelyPresentable.{w} X]
 
 include hc
 
-variable {Y : D}
-
-/-- Two morphisms `X ⟶ K j ⊙ₗ Y` which agree over the colimit agree at a finite stage. -/
-private theorem exists_comp_actionHomLeft_eq
-    [PreservesColimitsOfShape J (MonoidalLeftAction.actionRight C Y)] (f g : X ⟶ (K.obj j).X ⊙ₗ Y)
-    (h : f ≫ coproj c j ⊵ₗ Y = g ≫ coproj c j ⊵ₗ Y) :
-    ∃ (k : J) (u : j ⟶ k), f ≫ (K.map u).hom ⊵ₗ Y = g ≫ (K.map u).hom ⊵ₗ Y :=
-  exists_eq_of_preservesColimit_coyoneda_self
-    (isColimitOfPreserves (MonoidalLeftAction.actionRight C Y) hc) f g h
-
-/-- Two morphisms `X ⟶ K j ⊙ₗ K j ⊙ₗ Y` which agree over the colimit agree at a finite stage. -/
-private theorem exists_comp_actionHomLeft_actionHomRight_eq
-    [∀ X : D, PreservesColimitsOfShape J (MonoidalLeftAction.actionRight C X)]
-    [∀ X : C, PreservesColimitsOfShape J (MonoidalLeftAction.actionLeft D X)]
-    (f g : X ⟶ (K.obj j).X ⊙ₗ (K.obj j).X ⊙ₗ Y)
-    (h : f ≫ coproj c j ⊵ₗ _ ≫ c.pt.X ⊴ₗ (coproj c j ⊵ₗ Y) =
-      g ≫ coproj c j ⊵ₗ _ ≫ c.pt.X ⊴ₗ (coproj c j ⊵ₗ Y)) :
-    ∃ (k : J) (u : j ⟶ k),
-      f ≫ (K.map u).hom ⊵ₗ _ ≫ (K.obj k).X ⊴ₗ ((K.map u).hom ⊵ₗ Y) =
-        g ≫ (K.map u).hom ⊵ₗ _ ≫ (K.obj k).X ⊴ₗ ((K.map u).hom ⊵ₗ Y) :=
-  -- The objects `K i ⊙ₗ K j ⊙ₗ Y` have colimit `c.pt ⊙ₗ c.pt ⊙ₗ Y` over `J × J`, hence also over
-  -- the diagonal, which is final.
-  exists_eq_of_preservesColimit_coyoneda_self
-    ((Functor.Final.isColimitWhiskerEquiv (Functor.diag J) _).symm
-      (isColimitOfPreserves₂ (MonoidalLeftAction.curriedAction C D) hc
-        (isColimitOfPreserves (MonoidalLeftAction.actionRight C Y) hc))) f g h
-
 variable {M N : Comod D (K.obj j).X}
 
 /-- Let `H` be the colimit of a filtered diagram of comonoids `K` of shape `J`, and let `M` and `N`
 be comodules over `K j`, where the underlying object of `M` is finitely presentable and
 `- ⊙ₗ N.X` preserves colimits of shape `J`. Every morphism between their corestrictions to `H` is a
 morphism between their corestrictions to some later `K k`. -/
-theorem exists_hom_corestrict_of_isColimit [IsFinitelyPresentable.{w} M.X]
+theorem _root_.CategoryTheory.Limits.IsColimit.exists_hom_corestrict
+    [IsFinitelyPresentable.{w} M.X]
     [PreservesColimitsOfShape J (MonoidalLeftAction.actionRight C N.X)]
     (f : (corestrict (c.ι.app j).hom).obj M ⟶ (corestrict (c.ι.app j).hom).obj N) :
     ∃ (k : J) (u : j ⟶ k)
@@ -124,22 +74,23 @@ theorem exists_hom_corestrict_of_isColimit [IsFinitelyPresentable.{w} M.X]
     rw [corestrict_obj_coact, corestrict_obj_coact] at h
     -- Corestriction does not change the underlying objects, by `corestrict_obj_X`.
     exact h
+  have h : (φ ≫ N.coact) ≫ coproj c j ⊵ₗ N.X =
+      (M.coact ≫ (K.obj j).X ⊴ₗ φ) ≫ coproj c j ⊵ₗ N.X := by
+    simpa [MonoidalLeftAction.action_exchange] using hφ
+  -- The diagram `K ⋙ Comon.forget C` consists of the `(K.obj j).X` and the `(K.map u).hom`.
   obtain ⟨k, u, hu⟩ : ∃ (k : J) (u : j ⟶ k), (φ ≫ N.coact) ≫ (K.map u).hom ⊵ₗ N.X =
       (M.coact ≫ (K.obj j).X ⊴ₗ φ) ≫ (K.map u).hom ⊵ₗ N.X :=
-    exists_comp_actionHomLeft_eq hc _ _ <| by
-      rw [Category.assoc, Category.assoc, hφ, Category.assoc, MonoidalLeftAction.action_exchange]
-  have hφ' : φ ≫ N.coact ≫ (K.map u).hom ⊵ₗ N.X =
-      (M.coact ≫ (K.map u).hom ⊵ₗ M.X) ≫ (K.obj k).X ⊴ₗ φ := by
-    rw [← Category.assoc, hu, Category.assoc, Category.assoc, MonoidalLeftAction.action_exchange]
+    hc.exists_comp_actionHomLeft_eq _ _ h
   refine ⟨k, u, { hom := φ, hom_coact := ?_ }, rfl⟩
   rw [corestrict_obj_coact, corestrict_obj_coact]
   -- Corestriction does not change the underlying objects, by `corestrict_obj_X`.
-  exact hφ'
+  change φ ≫ N.coact ≫ (K.map u).hom ⊵ₗ N.X = (M.coact ≫ (K.map u).hom ⊵ₗ M.X) ≫ (K.obj k).X ⊴ₗ φ
+  simpa [MonoidalLeftAction.action_exchange] using hu
 
 /-- Let `H` be the colimit of a filtered diagram of comonoids `K` of shape `J`, where the action
 preserves colimits of shape `J` in each variable. Every comodule over `H` whose
 underlying object is finitely presentable is the corestriction of a comodule over some `K j`. -/
-theorem exists_essImage_corestrict_of_isColimit
+theorem _root_.CategoryTheory.Limits.IsColimit.exists_essImage_corestrict
     [∀ X : D, PreservesColimitsOfShape J (MonoidalLeftAction.actionRight C X)]
     [∀ X : C, PreservesColimitsOfShape J (MonoidalLeftAction.actionLeft D X)] (M : Comod D c.pt.X)
     [IsFinitelyPresentable.{w} M.X] :
@@ -149,28 +100,38 @@ theorem exists_essImage_corestrict_of_isColimit
       a ≫ coproj c i ⊵ₗ M.X = M.coact :=
     IsFinitelyPresentable.exists_hom_of_isColimit
       (isColimitOfPreserves (MonoidalLeftAction.actionRight C M.X) hc) M.coact
-  -- It is coassociative after passing to some later `K k`.
-  obtain ⟨k, u, hu⟩ := exists_comp_actionHomLeft_actionHomRight_eq hc
-    (a ≫ Δ ⊵ₗ M.X ≫ (αₗ _ _ M.X).hom) (a ≫ (K.obj i).X ⊴ₗ a) <| by
-      rw [comul_actionHomLeft_actionHomRight, actionHomRight_actionHomLeft_actionHomRight, ha,
-        coact_comul_assoc, Iso.inv_hom_id, Category.comp_id]
-  rw [comul_actionHomLeft_actionHomRight, actionHomRight_actionHomLeft_actionHomRight] at hu
+  -- Both sides of the coassociativity law are natural in the comonoid.
+  have key {L : C} [ComonObj L] (f : (K.obj i).X ⟶ L) [IsComonHom f] :
+      (a ≫ Δ ⊵ₗ M.X ≫ (αₗ _ _ M.X).hom) ≫ f ⊵ₗ _ ≫ L ⊴ₗ f ⊵ₗ M.X =
+          (a ≫ (K.obj i).X ⊴ₗ a) ≫ f ⊵ₗ _ ≫ L ⊴ₗ f ⊵ₗ M.X ↔
+        (a ≫ f ⊵ₗ M.X) ≫ Δ ⊵ₗ M.X ≫ (αₗ _ _ M.X).hom =
+          (a ≫ f ⊵ₗ M.X) ≫ L ⊴ₗ (a ≫ f ⊵ₗ M.X) := by
+    simp only [Category.assoc, IsComonHom.hom_comul_actionHomLeft,
+      MonoidalLeftAction.actionHomRight_comp, MonoidalLeftAction.action_exchange_assoc]
+  -- So `a` is coassociative after passing to some later `K k`, because `M` is. The diagram
+  -- `K ⋙ Comon.forget C` consists of the `(K.obj j).X` and the `(K.map u).hom`.
+  obtain ⟨k, u, hu⟩ : ∃ (k : J) (u : i ⟶ k),
+      (a ≫ Δ ⊵ₗ M.X ≫ (αₗ _ _ M.X).hom) ≫ (K.map u).hom ⊵ₗ _ ≫
+          (K.obj k).X ⊴ₗ (K.map u).hom ⊵ₗ M.X =
+        (a ≫ (K.obj i).X ⊴ₗ a) ≫ (K.map u).hom ⊵ₗ _ ≫ (K.obj k).X ⊴ₗ (K.map u).hom ⊵ₗ M.X :=
+    hc.exists_comp_actionHomLeft_actionHomRight_eq _ _ <| (key (coproj c i)).2 <| by simp [ha]
+  rw [key] at hu
   let N : Comod D (K.obj k).X :=
     { X := M.X
       coact := a ≫ (K.map u).hom ⊵ₗ M.X
       coact_counit := by
-        rw [← M.coact_counit, ← ha, Category.assoc, Category.assoc,
-          ← MonoidalLeftAction.comp_actionHomLeft, ← MonoidalLeftAction.comp_actionHomLeft,
-          IsComonHom.hom_counit, IsComonHom.hom_counit]
+        rw [← M.coact_counit, ← ha]
+        simp only [Category.assoc, ← MonoidalLeftAction.comp_actionHomLeft, IsComonHom.hom_counit]
       coact_comul := by
-        rw [← Category.assoc _ _ (αₗ _ _ _).inv, Iso.eq_comp_inv, Category.assoc, hu] }
+        rw [← cancel_mono (αₗ _ _ M.X).hom]
+        simpa using hu }
   refine ⟨k, N, ⟨isoMk (M := (corestrict (c.ι.app k).hom).obj N) (N := M) (Iso.refl M.X) ?_⟩⟩
   -- Write out the corestricted coaction. After rewriting with `corestrict_obj_coact`, the source of
   -- `𝟙 M.X` would still be the underlying object of a corestriction, and `Category.id_comp` and
   -- `actionHomRight_id` would not apply.
   change 𝟙 M.X ≫ M.coact = ((a ≫ (K.map u).hom ⊵ₗ M.X) ≫ coproj c k ⊵ₗ M.X) ≫ _ ⊴ₗ 𝟙 M.X
-  rw [MonoidalLeftAction.actionHomRight_id, Category.comp_id, Category.id_comp, Category.assoc,
-    ← MonoidalLeftAction.comp_actionHomLeft, map_coproj, ha]
+  rw [← ha, ← map_coproj u]
+  simp
 
 end
 

@@ -80,7 +80,7 @@ noncomputable def internalEndOne : 𝟙_ C ⟶ R.obj m :=
   exact (adj.homEquiv _ _).symm_apply_apply _
 
 /-- Morphisms out of the representing object agree when they agree on the unit `𝟙_ C ⟶ R.obj m`. -/
-theorem hom_ext_of_internalEndOne_comp {n : M} {f g : m ⟶ n}
+theorem _root_.CategoryTheory.Adjunction.hom_ext_of_internalEndOne_comp {n : M} {f g : m ⟶ n}
     (h : internalEndOne adj ≫ R.map f = internalEndOne adj ≫ R.map g) : f = g := by
   have key (f : m ⟶ n) : (λₗ[C] m).hom ≫ f =
       (internalEndOne adj ≫ R.map f) ⊵ₗ m ≫ internalHomEval adj n := by

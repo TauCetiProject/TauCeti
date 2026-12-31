@@ -14,16 +14,17 @@ An oplax monoidal functor `F : C ⥤ D` sends a comodule over a comonoid object 
 comodule over the comonoid object `F.obj K` of `D`. This is the functor
 `F.mapComod K : Comod C K ⥤ Comod D (F.obj K)`, the dual of `CategoryTheory.Functor.mapMod`. It
 commutes with corestriction along morphisms of comonoids. If `F` is strong monoidal and fully
-faithful, then so is `F.mapComod K`, and its essential image consists of the comodules whose
-underlying object is in the essential image of `F`: for example, finite-dimensional comodules over
-a finite-dimensional coalgebra are the comodules over it in all vector spaces whose underlying
-vector space is finite-dimensional.
+faithful, then the functor `F.mapComod K` is fully faithful, and its essential image consists of the
+comodules whose underlying object is in the essential image of `F`: for example, finite-dimensional
+comodules over a finite-dimensional coalgebra are the comodules over it in all vector spaces whose
+underlying vector space is finite-dimensional.
 
 ## Main definitions and results
 
 * `CategoryTheory.Functor.mapComod`: the functor `Comod C K ⥤ Comod D (F.obj K)`.
 * `CategoryTheory.Functor.mapComodCorestrictIso`: compatibility with corestriction.
-* `CategoryTheory.Functor.essImage_mapComod_iff`: the essential image for `F` fully faithful.
+* `CategoryTheory.Functor.essImage_mapComod_iff`: the essential image, for `F` fully faithful and
+  strong monoidal.
 -/
 
 public section
@@ -50,15 +51,14 @@ variable [F.OplaxMonoidal] (K : C) [ComonObj K]
 private theorem map_comp_comul {X : C} (c : X ⟶ K ⊗ X) :
     (F.map c ≫ δ F K X) ≫ (F.map Δ[K] ≫ δ F K K) ▷ F.obj X =
       F.map (c ≫ Δ[K] ▷ X) ≫ δ F (K ⊗ K) X ≫ δ F K K ▷ F.obj X := by
-  rw [comp_whiskerRight, Category.assoc, δ_natural_left_assoc, F.map_comp, Category.assoc]
+  simp
 
 omit [ComonObj K] in
 /-- Applying twice the image under `F` of a morphism `c : X ⟶ K ⊗ X`. -/
 private theorem map_comp_whiskerLeft {X : C} (c : X ⟶ K ⊗ X) :
     (F.map c ≫ δ F K X) ≫ F.obj K ◁ (F.map c ≫ δ F K X) ≫ (α_ _ _ _).inv =
       F.map (c ≫ K ◁ c ≫ (α_ K K X).inv) ≫ δ F (K ⊗ K) X ≫ δ F K K ▷ F.obj X := by
-  rw [MonoidalCategory.whiskerLeft_comp, Category.assoc, Category.assoc, δ_natural_right_assoc,
-    associativity_inv, F.map_comp, F.map_comp, Category.assoc, Category.assoc]
+  simp
 
 /-- An oplax monoidal functor `F` sends `K`-comodules to `F.obj K`-comodules. The coaction on
 `F.obj M.X` is the image of the coaction on `M.X` followed by the cotensorator. -/
@@ -76,8 +76,8 @@ def mapComod : Comod C K ⥤ Comod D (F.obj K) where
   map {M N} f :=
     { hom := F.map f.hom
       hom_coact := by
-        rw [selfLeftAction_actionHomRight, ← F.map_comp_assoc, Comod.Hom.hom_coact_self, F.map_comp,
-          Category.assoc, Category.assoc, δ_natural_right] }
+        rw [← F.map_comp_assoc, Comod.Hom.hom_coact_self]
+        simp }
   map_id M := Comod.hom_ext (F.map_id _)
   map_comp f g := Comod.hom_ext (F.map_comp _ _)
 
@@ -127,11 +127,12 @@ instance [F.Full] [F.Faithful] : (F.mapComod K).Full where
       rw [hf]
       -- The coactions are those of `mapComod_obj_coact`.
       exact g.hom_coact_self
-    rw [selfLeftAction_actionHomRight, ← cancel_mono (δ F K N.X), F.map_comp, F.map_comp,
-      Category.assoc, Category.assoc, h, Category.assoc, δ_natural_right]
+    rw [← cancel_mono (δ F K N.X)]
+    simpa using h
 
 /-- For a fully faithful strong monoidal functor `F`, the comodules over `F.obj K` which come from
 comodules over `K` are those whose underlying object is in the essential image of `F`. -/
+@[simp]
 theorem essImage_mapComod_iff [F.Full] [F.Faithful] (N : Comod D (F.obj K)) :
     (F.mapComod K).essImage N ↔ F.essImage N.X := by
   refine ⟨fun ⟨M, ⟨e⟩⟩ => ⟨M.X, ⟨(Comod.forget D (F.obj K)).mapIso e⟩⟩, fun ⟨X, ⟨e⟩⟩ => ?_⟩

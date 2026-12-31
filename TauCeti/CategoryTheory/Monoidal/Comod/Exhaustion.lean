@@ -11,24 +11,24 @@ public import TauCeti.CategoryTheory.Monoidal.Comod.Map
 /-!
 # Gluing comodule structures along an exhaustion
 
-Let a monoidal category `C` act on `D`, let `K` be a system of comonoid objects of `C` indexed by a
-directed preorder `J`, and let `G : M ⥤ D` be a functor. Suppose that `M` is the union of an
-increasing family of full subcategories `P j`, and that the objects `G.obj X`, for `X` in `P j`, are
-comodules over `K j`, functorially in `X` and compatibly with the transition morphisms. These data
-form a `TauCeti.Comod.Exhaustion G K`. Then, for every cocone on `K` with point `H`, the functor `G`
-factors through a functor from `M` to comodules over `H`, the glued functor. It is faithful if the
-functors on the pieces are.
+Let a monoidal category `C` act on `D`, let `K` be a diagram of comonoid objects of `C` indexed by a
+preorder `J`, and let `G : M ⥤ D` be a functor. Suppose that `M` is the union of an increasing
+family of full subcategories `P j`, and that the objects `G.obj X`, for `X` in `P j`, are comodules
+over `K j`, functorially in `X` and compatibly with the transition morphisms. These data form a
+`TauCeti.Comod.Exhaustion G K`. From now on, let `J` be directed. Then, for every cocone on `K` with
+point `H`, the functor `G` factors through a functor from `M` to comodules over `H`, the glued
+functor. It is faithful if the functors on the pieces are.
 
 Suppose now that `H` is the colimit of `K`, that the functors on the pieces are full, that the
 objects `G.obj X` are finitely presentable, and that `- ⊙ₗ G.obj X` preserves colimits of shape `J`.
 Then the glued functor is full: a morphism of comodules over `H` is already a morphism over some
-`K j`. Suppose moreover that `J` is nonempty, that the action preserves colimits of shape `J` in
-each variable, and that every comodule over `K j` whose underlying object satisfies a property `Q`
-comes from the `j`-th piece, where `Q` holds for the objects `G.obj X` and implies finite
-presentability. If the functors on the pieces are also faithful, then `M` is equivalent to the
-category of comodules over `H` whose underlying object satisfies `Q`. This is the way in which a
-category with a fibre functor is reconstructed from its finite pieces in the relative reconstruction
-theorem of Fargues and Scholze.
+`K j`. Suppose moreover that `J` is nonempty and that the action preserves colimits of shape `J` in
+each variable. Let `Q` be a property of objects of `D`, closed under isomorphisms, which holds for
+the objects `G.obj X` and implies finite presentability, and suppose that every comodule over `K j`
+whose underlying object satisfies `Q` comes from the `j`-th piece. If the functors on the pieces are
+also faithful, then `M` is equivalent to the category of comodules over `H` whose underlying object
+satisfies `Q`. This is the way in which a category with a fibre functor is reconstructed from its
+finite pieces in the relative reconstruction theorem of Fargues and Scholze.
 
 ## Main definitions and results
 
@@ -60,10 +60,10 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {D : Type u₂} [Category.{v₂} D] [MonoidalLeftAction C D]
   {M : Type u₃} [Category.{v₃} M] {J : Type w} [Preorder J]
 
-/-- Let `G : M ⥤ D` be a functor and `K` a directed system of comonoid objects. An exhaustion of `M`
-by `K`-comodules consists of an increasing family of full subcategories `P j` with union `M` and
-functors from `P j` to comodules over `K j`, which have underlying functor `G` and are compatible
-with corestriction along the transition morphisms of `K`. -/
+/-- Let `G : M ⥤ D` be a functor and `K` a diagram of comonoid objects indexed by a preorder. An
+exhaustion of `M` by `K`-comodules consists of an increasing family of full subcategories `P j` with
+union `M` and functors from `P j` to comodules over `K j`, which have underlying functor `G` and are
+compatible with corestriction along the transition morphisms of `K`. -/
 structure Exhaustion (G : M ⥤ D) (K : J ⥤ Comon C) where
   /-- The full subcategories exhausting `M`. -/
   P : J → ObjectProperty M
@@ -313,7 +313,7 @@ theorem full_glue [∀ X : M, PreservesColimitsOfShape J
     have hφ := f.hom_coact
     rw [E.glue_obj_coact c hX, E.glue_obj_coact c hY] at hφ
     -- It is a morphism over some later `K l`, so it comes from the `l`-th subcategory.
-    obtain ⟨l, u, g, hg⟩ := exists_hom_corestrict_of_isColimit hc
+    obtain ⟨l, u, g, hg⟩ := hc.exists_hom_corestrict
       (M := E.comod hX) (N := E.comod hY) { hom := φ, hom_coact := hφ }
     replace hg : g.hom = φ := hg
     have hl : φ ≫ E.coact (E.monotone u.le Y hY) =
@@ -325,9 +325,8 @@ theorem full_glue [∀ X : M, PreservesColimitsOfShape J
     let ψ : E.comod (E.monotone u.le X hX) ⟶ E.comod (E.monotone u.le Y hY) :=
       { hom := φ, hom_coact := hl }
     obtain ⟨χ, hχ⟩ := (E.piece l).map_surjective ((E.comodIso _).inv ≫ ψ ≫ (E.comodIso _).hom)
-    refine ⟨χ.hom, hom_ext ((E.comodIso_conj_hom _ _ χ).symm.trans ?_)⟩
-    rw [hχ, Category.assoc, Category.assoc, Iso.hom_inv_id, Category.comp_id,
-      Iso.hom_inv_id_assoc]
+    have hψ : (E.comodIso _).hom ≫ (E.piece l).map χ ≫ (E.comodIso _).inv = ψ := by simp [hχ]
+    exact ⟨χ.hom, hom_ext ((E.comodIso_conj_hom _ _ χ).symm.trans (congrArg Hom.hom hψ))⟩
 
 variable [∀ X : D, PreservesColimitsOfShape J (MonoidalLeftAction.actionRight C X)]
   [∀ X : C, PreservesColimitsOfShape J (MonoidalLeftAction.actionLeft D X)] [Nonempty J]
@@ -338,14 +337,15 @@ variable [∀ X : D, PreservesColimitsOfShape J (MonoidalLeftAction.actionRight 
 include hQ hG hE
 
 /-- Let `c` be a colimit cocone, where `J` is nonempty, and suppose that the action preserves
-colimits of shape `J` in each variable. Let `Q` be a property of finitely presentable objects of `D`
-which holds for all `G.obj X`. If every comodule over `K j` whose underlying object satisfies `Q`
-comes from the `j`-th subcategory, for all `j`, then every comodule over the colimit whose
-underlying object satisfies `Q` comes from `M`. -/
+colimits of shape `J` in each variable. Let `Q` be a property of objects of `D`, closed under
+isomorphisms, which implies finite presentability and holds for all `G.obj X`. If every comodule
+over `K j` whose underlying object satisfies `Q` comes from the `j`-th subcategory, for all `j`,
+then a comodule over the colimit comes from `M` if and only if its underlying object satisfies
+`Q`. -/
 theorem essImage_glue_iff (N : Comod D c.pt.X) : (E.glue c).essImage N ↔ Q N.X := by
   refine ⟨fun ⟨X, ⟨e⟩⟩ => Q.prop_of_iso ((forget D c.pt.X).mapIso e) (hG X), fun hN => ?_⟩
   have : IsFinitelyPresentable.{w} N.X := hQ _ hN
-  obtain ⟨j, N', ⟨e⟩⟩ := exists_essImage_corestrict_of_isColimit hc N
+  obtain ⟨j, N', ⟨e⟩⟩ := hc.exists_essImage_corestrict N
   obtain ⟨X, ⟨e'⟩⟩ := hE j N' (Q.prop_of_iso ((forget D c.pt.X).mapIso e).symm hN)
   exact ⟨X.obj, ⟨E.glueObjIso c X.property ≪≫ (corestrict (c.ι.app j).hom).mapIso e' ≪≫ e⟩⟩
 

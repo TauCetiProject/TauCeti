@@ -21,22 +21,24 @@ that `M` is the union of an increasing family of full subcategories `P j`, stabl
 such that the restriction of `F` to `P j` is represented by an object `m j` of `P j`, in the
 `A`-enriched sense, and that `F.obj (m j)` has a right dual. The objects `F.obj (m j)` are then
 monoids, the internal endomorphisms of `m j`; by the Yoneda lemma there are transition morphisms
-`m k ⟶ m j` for `j ≤ k`, so that the duals of the `F.obj (m j)` form a directed system of comonoids.
+`m k ⟶ m j` for `j ≤ k`, so that the duals of the `F.obj (m j)` form a diagram of comonoids indexed
+by the same preorder as the family `P j`.
 
 Let `ι : A ⥤ D` be an oplax monoidal functor, such as the inclusion of `A` in its category of
-ind-objects, and let `H` be the point of a cocone on the image of this system in `D`. This file
-constructs a functor from `M` to right `H`-comodules in `D` with underlying functor `F ⋙ ι`. It is
-an equivalence onto the right `H`-comodules whose underlying object comes from `A`, when
+ind-objects, let the preorder be directed, and let `H` be the point of a cocone on the image of this
+diagram in `D`. This file constructs a functor from `M` to right `H`-comodules in `D` with
+underlying functor `F ⋙ ι`. It is an equivalence onto the right `H`-comodules whose underlying
+object comes from `A`, when
 
-* the family `P j` is indexed by a nonempty directed preorder `J`, and `H` is the colimit;
+* the preorder `J` which indexes the family `P j` is also nonempty, and `H` is the colimit;
 * `ι` is strong monoidal and fully faithful, with values `ι.obj X` finitely presentable in `D`;
 * `F` satisfies the monadicity hypotheses, on coequalizers of `F`-split pairs, on each `P j`;
 * the lineators of `F` at the objects `m j` are invertible, which is automatic when `A` is rigid;
 * the tensor product of `D` preserves colimits of shape `J` in each variable.
 
 This is the reconstruction of the coalgebra in the relative Tannakian theorem of Fargues and
-Scholze. The multiplication and the antipode of `H`, which come from a tensor structure on `M`, are
-not treated here.
+Scholze. The multiplication of `H`, which comes from compatible monoidal structures on `M` and `F`,
+and its antipode, which comes from the rigidity of `M`, are not treated here.
 
 As in `TauCeti.CategoryTheory.Monoidal.Action.InternalHom.Comod`, right comodules over `H` in `D`
 are the objects of `TauCeti.Comod Dᴹᵒᵖ (mop H)`.
@@ -48,9 +50,9 @@ All names are in the namespace `TauCeti`.
 * `RepresentableExhaustion`: the data of the subcategories `P j` and of the representing objects.
 * `RepresentableExhaustion.transition`: the morphism `m k ⟶ m j`, characterized by
   `RepresentableExhaustion.internalEndOne_comp_map_transition`.
-* `RepresentableExhaustion.endDual`: the directed system of comonoids.
+* `RepresentableExhaustion.endDual`: the diagram of comonoids formed by the duals.
 * `RepresentableExhaustion.toComod`: the functor to comodules over the point of a cocone on the
-  image of the system in `D`, with `RepresentableExhaustion.toComod_obj_coact` for its coaction.
+  image of this diagram in `D`, with `RepresentableExhaustion.toComod_obj_coact` for its coaction.
 * `RepresentableExhaustion.isEquivalence_lift_toComod`: the reconstruction theorem.
 * `RepresentableExhaustion.equivalenceComod`: the resulting equivalence, over the colimit comonoid.
 
@@ -144,7 +146,7 @@ theorem internalEndOne_comp_map_transition :
 theorem transition_refl_hom (j : J) : (E.transition (le_refl j)).hom = 𝟙 (E.obj j).obj := by
   -- The inclusion of `E.P j` in itself is the identity on objects.
   have : (E.transition (le_refl j) : E.obj j ⟶ E.obj j) = 𝟙 (E.obj j) :=
-    hom_ext_of_internalEndOne_comp (E.adj j) <| by
+    (E.adj j).hom_ext_of_internalEndOne_comp <| by
       rw [CategoryTheory.Functor.map_id, Category.comp_id]
       -- The functor `(E.P j).ι ⋙ F` is `F` on the underlying objects and morphisms.
       exact E.internalEndOne_comp_map_transition (le_refl j)
@@ -157,7 +159,7 @@ theorem transition_trans_hom {k : J} (h' : j ≤ k) :
   -- the inclusion of `E.P i` in `E.P k`.
   have : E.transition (h.trans h') =
       E.transition h' ≫ (ObjectProperty.ιOfLE (E.monotone h')).map (E.transition h) :=
-    hom_ext_of_internalEndOne_comp (E.adj k) <| by
+    (E.adj k).hom_ext_of_internalEndOne_comp <| by
       rw [Functor.map_comp]
       -- The functor `(E.P k).ι ⋙ F` is `F` on the underlying objects and morphisms, and the
       -- inclusion of `E.P j` in `E.P k` does not change the underlying morphisms.
@@ -208,8 +210,8 @@ private theorem internalEndDualTransition_transition :
 
 end Transition
 
-/-- The right duals of the internal endomorphism objects `F.obj (E.obj j).obj`, as a directed system
-of comonoids. -/
+/-- The right duals of the internal endomorphism objects `F.obj (E.obj j).obj`, as a diagram of
+comonoids indexed by the preorder `J`. -/
 @[expose, simps! obj_X map_hom]
 noncomputable def endDual : J ⥤ Comon Aᴹᵒᵖ where
   obj j :=
@@ -302,7 +304,7 @@ variable {D : Type u₃} [Category.{v₃} D] [MonoidalCategory D] (ι : A ⥤ D)
 
 -- The body is exposed because `toComod_map_hom` and `toComod_obj_coact` can only be stated when the
 -- underlying object of `(E.toComod ι c).obj X` unfolds to `mop (ι.obj (F.obj X))`.
-/-- The functor from `M` to right comodules in `D` over the point of a cocone `c` on the system of
+/-- The functor from `M` to right comodules in `D` over the point of a cocone `c` on the diagram of
 comonoids `ι.obj (E.dual j)`, for instance over its colimit. Its underlying functor is `F ⋙ ι`. -/
 @[expose]
 noncomputable def toComod : M ⥤ Comod Dᴹᵒᵖ c.pt.X :=

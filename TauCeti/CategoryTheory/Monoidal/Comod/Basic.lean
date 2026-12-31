@@ -29,6 +29,8 @@ identities and composition.
 * `TauCeti.Comod.isoMk`: an isomorphism of comodules from one of the underlying objects.
 * `TauCeti.Comod.transport`: transport of a comodule structure along an isomorphism.
 * `TauCeti.Comod.regular`: a comonoid as a comodule over itself.
+* `CategoryTheory.IsComonHom.hom_comul_actionHomLeft`: the iterated action of a comultiplication is
+  natural in the comonoid.
 * `TauCeti.Comod.corestrict`, `TauCeti.Comod.corestrictId`, `TauCeti.Comod.corestrictComp`:
   corestriction along morphisms of comonoids.
 
@@ -43,6 +45,17 @@ universe v₁ v₂ u₁ u₂
 
 open CategoryTheory MonoidalCategory ComonObj
 open scoped MonoidalLeftAction
+
+/-- For a comonoid object `H`, the morphism `H ⊙ₗ X ⟶ H ⊙ₗ H ⊙ₗ X` defined by the comultiplication
+is natural in `H`, for morphisms of comonoids. -/
+@[reassoc]
+theorem CategoryTheory.IsComonHom.hom_comul_actionHomLeft {C : Type u₁} [Category.{v₁} C]
+    [MonoidalCategory C] {D : Type u₂} [Category.{v₂} D] [MonoidalLeftAction C D] {H K : C}
+    [ComonObj H] [ComonObj K] (f : H ⟶ K) [IsComonHom f] (X : D) :
+    f ⊵ₗ X ≫ Δ[K] ⊵ₗ X ≫ (αₗ K K X).hom =
+      Δ[H] ⊵ₗ X ≫ (αₗ H H X).hom ≫ f ⊵ₗ (H ⊙ₗ X) ≫ K ⊴ₗ f ⊵ₗ X := by
+  rw [← MonoidalLeftAction.comp_actionHomLeft_assoc, IsComonHom.hom_comul, tensorHom_def]
+  simp
 
 namespace TauCeti
 
@@ -137,8 +150,7 @@ def transport (M : Comod D H) {X : D} (e : X ≅ M.X) : Comod D H where
   X := X
   coact := e.hom ≫ M.coact ≫ H ⊴ₗ e.inv
   coact_counit := by
-    rw [Category.assoc, Category.assoc, MonoidalLeftAction.action_exchange, coact_counit_assoc,
-      MonoidalLeftAction.actionUnitIso_inv_naturality, e.hom_inv_id_assoc]
+    simp [MonoidalLeftAction.action_exchange]
   coact_comul := by
     simp only [Category.assoc, MonoidalLeftAction.action_exchange, coact_comul_assoc,
       MonoidalLeftAction.tensor_actionHomRight, Iso.inv_hom_id_assoc,
@@ -150,8 +162,7 @@ def transportIso (M : Comod D H) {X : D} (e : X ≅ M.X) : M.transport e ≅ M :
     -- Write out the transported coaction, whose source is `X` and not `(M.transport e).X`, so that
     -- the terms can be reassociated.
     change e.hom ≫ M.coact = (e.hom ≫ M.coact ≫ H ⊴ₗ e.inv) ≫ H ⊴ₗ e.hom
-    rw [Category.assoc, Category.assoc, ← MonoidalLeftAction.actionHomRight_comp,
-      e.inv_hom_id, MonoidalLeftAction.actionHomRight_id, Category.comp_id]
+    simp
 
 @[simp]
 lemma transportIso_hom_hom (M : Comod D H) {X : D} (e : X ≅ M.X) :
@@ -188,12 +199,9 @@ def corestrict (f : H ⟶ K) [IsComonHom f] : Comod D H ⥤ Comod D K where
         rw [Category.assoc, ← MonoidalLeftAction.comp_actionHomLeft, IsComonHom.hom_counit,
           coact_counit]
       coact_comul := by
-        simp only [Category.assoc, ← MonoidalLeftAction.comp_actionHomLeft, IsComonHom.hom_comul]
-        simp only [tensorHom_def, MonoidalLeftAction.comp_actionHomLeft, coact_comul_assoc,
-          MonoidalLeftAction.whiskerRight_actionHomLeft, Iso.inv_hom_id_assoc,
-          MonoidalLeftAction.whiskerLeft_actionHomLeft, MonoidalLeftAction.actionHomRight_comp,
-          Category.assoc]
-        rw [MonoidalLeftAction.action_exchange_assoc] }
+        rw [← cancel_mono (αₗ K K M.X).hom]
+        simp [IsComonHom.hom_comul_actionHomLeft, MonoidalLeftAction.action_exchange_assoc,
+          -MonoidalLeftAction.actionHomLeft_action] }
   map g :=
     { hom := g.hom
       hom_coact := by
