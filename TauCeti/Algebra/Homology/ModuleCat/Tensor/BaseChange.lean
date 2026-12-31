@@ -32,14 +32,14 @@ variable {R S : Type u} [CommRing R] [CommRing S]
   [HasDerivedCategory.{w} (ModuleCat.{u} R)] [HasDerivedCategory.{w'} (ModuleCat.{u} S)]
   (f : R →+* S) {K : DerivedCategory (ModuleCat.{u} R)}
 
-/-- The projection formula for vanishing in a given degree, with arbitrary complexes
-as coefficients on the target. -/
-theorem isZero_homology_derivedTensor_derivedExtendScalars_iff
-    (K : DerivedCategory (ModuleCat.{u} R)) (L : DerivedCategory (ModuleCat.{u} S)) (i : ℤ) :
-    IsZero ((homologyFunctor _ i).obj
-      (((derivedTensor _).obj ((derivedExtendScalars f).obj K)).obj L)) ↔
-    IsZero ((homologyFunctor _ i).obj (((derivedTensor _).obj K).obj
-      ((ModuleCat.restrictScalars f).mapDerivedCategory.obj L))) := by
+/-- The derived projection formula for a ring map. Restricting the tensor product of
+the base change of `K` with `L` gives the tensor product of `K` with the restriction of `L`. -/
+noncomputable def derivedProjectionFormulaIso
+    (K : DerivedCategory (ModuleCat.{u} R)) (L : DerivedCategory (ModuleCat.{u} S)) :
+    (ModuleCat.restrictScalars f).mapDerivedCategory.obj
+      (((derivedTensor _).obj ((derivedExtendScalars f).obj K)).obj L) ≅
+    ((derivedTensor _).obj K).obj ((ModuleCat.restrictScalars f).mapDerivedCategory.obj L) := by
+  refine Classical.choice ?_
   obtain ⟨P, π, _, _, _⟩ := CochainComplex.exists_quasiIso_isKFlat_moduleCat (Q.objPreimage K)
   let e : Q.obj P ≅ K := asIso (Q.map π) ≪≫ Q.objObjPreimageIso K
   let E := Q.objPreimage L
@@ -48,9 +48,7 @@ theorem isZero_homology_derivedTensor_derivedExtendScalars_iff
   let P' := (complexBaseChange f).obj P
   let e' : (derivedExtendScalars f).obj K ≅ Q.obj P' :=
     (derivedExtendScalars f).mapIso e.symm ≪≫ derivedExtendScalarsKFlatIso f P
-  rw [← F.isZero_homologyFunctor_obj_mapDerivedCategory_obj_iff]
-  refine Iso.isZero_iff ((homologyFunctor _ i).mapIso ?_)
-  exact F.mapDerivedCategory.mapIso
+  exact ⟨F.mapDerivedCategory.mapIso
       (((derivedTensor _).mapIso e').app L ≪≫
         ((derivedTensor _).obj (Q.obj P')).mapIso d.symm ≪≫ P'.derivedTensorKFlatLeftIso E) ≪≫
     F.mapDerivedCategoryFactors.app _ ≪≫
@@ -59,7 +57,18 @@ theorem isZero_homology_derivedTensor_derivedExtendScalars_iff
     (P.derivedTensorKFlatLeftIso _).symm ≪≫
     ((derivedTensor _).mapIso e).app _ ≪≫
     ((derivedTensor _).obj K).mapIso
-      ((F.mapDerivedCategoryFactors.app E).symm ≪≫ F.mapDerivedCategory.mapIso d)
+      ((F.mapDerivedCategoryFactors.app E).symm ≪≫ F.mapDerivedCategory.mapIso d)⟩
+
+/-- The projection formula for vanishing in a given degree, with arbitrary complexes
+as coefficients on the target. -/
+theorem isZero_homology_derivedTensor_derivedExtendScalars_iff
+    (K : DerivedCategory (ModuleCat.{u} R)) (L : DerivedCategory (ModuleCat.{u} S)) (i : ℤ) :
+    IsZero ((homologyFunctor _ i).obj
+      (((derivedTensor _).obj ((derivedExtendScalars f).obj K)).obj L)) ↔
+    IsZero ((homologyFunctor _ i).obj (((derivedTensor _).obj K).obj
+      ((ModuleCat.restrictScalars f).mapDerivedCategory.obj L))) := by
+  rw [← (ModuleCat.restrictScalars f).isZero_homologyFunctor_obj_mapDerivedCategory_obj_iff]
+  exact Iso.isZero_iff ((homologyFunctor _ i).mapIso (f.derivedProjectionFormulaIso K L))
 
 /-- Tor amplitude after base change is detected by the underlying modules of all
 target modules. -/
