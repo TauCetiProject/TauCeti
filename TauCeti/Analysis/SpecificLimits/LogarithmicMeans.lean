@@ -20,8 +20,8 @@ moreover antitone then `μ` itself tends to `0`, so that every `μⱼ` is nonneg
 
 ## Main declarations
 
-* `TauCeti.tendsto_sum_div_zero_of_tendsto_sum_div_log`: if the logarithmic means converge, then
-  the arithmetic means tend to `0`.
+* `TauCeti.tendsto_sum_div_nhds_zero_of_tendsto_sum_div_log`: if the logarithmic means converge,
+  then the arithmetic means tend to `0`.
 * `Antitone.tendsto_zero_of_tendsto_sum_div_log`: an antitone sequence with convergent logarithmic
   means tends to `0`.
 * `Antitone.nonneg_of_tendsto_sum_div_log`: an antitone sequence with convergent logarithmic means
@@ -37,7 +37,7 @@ namespace TauCeti
 variable {μ : ℕ → ℝ} {L : ℝ}
 
 /-- If the logarithmic means converge, then the arithmetic means tend to `0`. -/
-theorem tendsto_sum_div_zero_of_tendsto_sum_div_log
+theorem tendsto_sum_div_nhds_zero_of_tendsto_sum_div_log
     (h : Tendsto (fun N : ℕ ↦ (∑ j ∈ range (N + 1), μ j) / log ((N : ℝ) + 2)) atTop (𝓝 L)) :
     Tendsto (fun N : ℕ ↦ (∑ j ∈ range (N + 1), μ j) / ((N : ℝ) + 1)) atTop (𝓝 0) := by
   have hlog : Tendsto (fun N : ℕ ↦ log ((N : ℝ) + 2) / ((N : ℝ) + 1)) atTop (𝓝 0) := by
@@ -53,7 +53,7 @@ theorem _root_.Antitone.tendsto_zero_of_tendsto_sum_div_log (hμ : Antitone μ)
     Tendsto μ atTop (𝓝 0) := by
   have hc : Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ i ∈ range N, -μ i) atTop (𝓝 0) := by
     refine (tendsto_add_atTop_iff_nat 1).1 ?_
-    have hneg := (tendsto_sum_div_zero_of_tendsto_sum_div_log h).neg
+    have hneg := (tendsto_sum_div_nhds_zero_of_tendsto_sum_div_log h).neg
     rw [neg_zero] at hneg
     refine hneg.congr fun N ↦ ?_
     rw [sum_neg_distrib, Nat.cast_add_one]
