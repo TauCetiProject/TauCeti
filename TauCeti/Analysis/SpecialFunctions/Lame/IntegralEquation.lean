@@ -9,9 +9,8 @@ public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.Analysis.SpecialFunctions.Lame.Polynomial
 import Mathlib.Algebra.Polynomial.Expand
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.RealDeriv
-import Mathlib.Topology.Algebra.Polynomial
+import Mathlib.Data.Nat.Factorial.Cast
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Polynomial.OfFn
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
@@ -83,12 +82,6 @@ section Helpers
 
 variable {k : ℝ}
 
-/-- The derivative of `A(sn z)` is `A'(sn z) cn z dn z`. -/
-private lemma hasDerivAt_eval_jacobiSn (hk : k ^ 2 < 1) (A : ℝ[X]) (x : ℝ) :
-    HasDerivAt (fun x ↦ A.eval (jacobiSn k x))
-      ((derivative A).eval (jacobiSn k x) * (jacobiCn k x * jacobiDn k x)) x :=
-  (A.hasDerivAt _).comp x (Real.hasDerivAt_jacobiSn hk x)
-
 /-- The second derivative of `A(sn z)` is `(L A)(sn z) + n(n + 1) k² sn² z A(sn z)`, with `L`
 Lamé's operator in the variable `sn`. -/
 private lemma hasDerivAt_eval_jacobiSn_deriv (hk : k ^ 2 < 1) (n : ℕ) (A : ℝ[X]) (x : ℝ) :
@@ -100,11 +93,6 @@ private lemma hasDerivAt_eval_jacobiSn_deriv (hk : k ^ 2 < 1) (n : ℕ) (A : ℝ
   simp only [lameSnOperator, eval_sub, eval_add, eval_mul, eval_C, eval_pow, eval_X]
   linear_combination (-(eval (jacobiSn k x) (derivative (derivative A)))) *
     Real.jacobiCn_mul_jacobiDn_sq hk.le x
-
-/-- The function `A(sn z)` is continuous. -/
-private lemma continuous_eval_jacobiSn (k : ℝ) (A : ℝ[X]) :
-    Continuous fun x ↦ A.eval (jacobiSn k x) :=
-  A.continuous.comp (Real.continuous_jacobiSn k)
 
 /-- **Lamé's operator is symmetric** over the period `[−2K, 2K]`: two integrations by parts give
 `∫ (L A)(sn) B(sn) = ∫ A(sn) (L B)(sn)`. -/
@@ -201,12 +189,6 @@ private lemma isHillSolution_of_lameSnOperator_eq (hk : k ^ 2 < 1) {A : ℝ[X]}
 private def lameMoment (k : ℝ) (R : ℝ[X]) (j : ℕ) : ℝ :=
   ∫ θ in (-2 * legendreK k)..(2 * legendreK k), jacobiSn k θ ^ j * R.eval (jacobiSn k θ)
 
-/-- The moments are interval integrable. -/
-private lemma intervalIntegrable_pow_mul_eval (k : ℝ) (R : ℝ[X]) (j : ℕ) (a b : ℝ) :
-    IntervalIntegrable (fun θ ↦ jacobiSn k θ ^ j * R.eval (jacobiSn k θ))
-      MeasureTheory.volume a b :=
-  (((Real.continuous_jacobiSn k).pow j).mul (continuous_eval_jacobiSn k R)).intervalIntegrable _ _
-
 /-- Expanding `A(c sn)` expresses its integral against `R(sn)` in terms of the moments. -/
 private lemma integral_eval_mul_eq_sum (k c : ℝ) (A R : ℝ[X]) {N : ℕ} (hN : A.natDegree < N) :
     ∫ θ in (-2 * legendreK k)..(2 * legendreK k),
@@ -214,7 +196,7 @@ private lemma integral_eval_mul_eq_sum (k c : ℝ) (A R : ℝ[X]) {N : ℕ} (hN 
       ∑ i ∈ Finset.range N, A.coeff i * c ^ i * lameMoment k R i := by
   simp_rw [eval_eq_sum_range' hN, Finset.sum_mul, mul_pow, ← mul_assoc, mul_assoc (_ * _)]
   rw [intervalIntegral.integral_finsetSum fun i _ ↦
-    (intervalIntegrable_pow_mul_eval k R i _ _).const_mul _]
+    (intervalIntegrable_jacobiSn_pow_mul_eval k R i _ _).const_mul _]
   simp_rw [intervalIntegral.integral_const_mul, lameMoment]
 
 /-- The image of `Xʲ` under Lamé's operator. -/
@@ -246,7 +228,7 @@ private lemma lameMoment_rec (hk : k ^ 2 < 1) {R : ℝ[X]} (hR : lameSnOperator 
       -h * lameMoment k R j := by
   have h1 := integral_lameSnOperator_mul hk n (X ^ j) R
   simp_rw [eval_lameSnOperator_X_pow, hR, eval_neg, eval_mul, eval_C, eval_pow, eval_X] at h1
-  have hi (j) := intervalIntegrable_pow_mul_eval k R j (-2 * legendreK k) (2 * legendreK k)
+  have hi (j) := intervalIntegrable_jacobiSn_pow_mul_eval k R j (-2 * legendreK k) (2 * legendreK k)
   have e1 : ∀ θ, ((j : ℝ) * (j - 1) * jacobiSn k θ ^ (j - 2) -
       (1 + k ^ 2) * j ^ 2 * jacobiSn k θ ^ j +
         k ^ 2 * (j * (j + 1) - n * (n + 1)) * jacobiSn k θ ^ (j + 2)) * R.eval (jacobiSn k θ) =
