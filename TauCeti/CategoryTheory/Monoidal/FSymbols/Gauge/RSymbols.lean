@@ -30,6 +30,7 @@ R-symbols for different F-symbols have different types, so the gauge group does 
 
 ## Main results
 
+* `TauCeti.PreRSymbols.changeGauge_R_mul`: the changed R-matrices, in a form without inverses.
 * `TauCeti.PreRSymbols.hexagonForwardAt_changeGauge_iff` and
   `TauCeti.PreRSymbols.hexagonReverseAt_changeGauge_iff`: a gauge change preserves and reflects each
   hexagon equation at fixed outer indices.
@@ -90,7 +91,9 @@ theorem changeGauge_mul_R : (X.changeGauge (g * h)).R = ((X.changeGauge h).chang
   simp only [changeGauge_R, Units.inv_eq_val_inv, Subgroup.coe_mul, Pi.mul_apply,
     _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc]
 
-private theorem changeGauge_R_mul (a b c : ι) :
+/-- The changed matrix `R'^{ab}_c` satisfies `R'^{ab}_c g^{ba}_c = g^{ab}_c R^{ab}_c`, a form of
+`TauCeti.PreRSymbols.changeGauge_R` without inverses. -/
+theorem changeGauge_R_mul (a b c : ι) :
     (X.changeGauge g).R a b c * (g.val b a c).val = (g.val a b c).val * X.R a b c := by
   rw [changeGauge_R, Matrix.mul_assoc, (g.val b a c).inv_val, Matrix.mul_one]
 
@@ -159,13 +162,6 @@ theorem hexagonReverseAt_changeGauge_iff {a b c : ι} :
 end PreRSymbols
 
 namespace RSymbols
-
-/-- Pairs of F-symbols and R-symbols for them are equal when their F-symbols and their R-matrices
-are. -/
-theorem sigma_ext {P' : FSymbols R N} {Q : RSymbols P} {Q' : RSymbols P'} (h : P = P')
-    (hR : Q.R = Q'.R) : (⟨P, Q⟩ : Σ P : FSymbols R N, RSymbols P) = ⟨P', Q'⟩ := by
-  subst h
-  rw [show Q = Q' from RSymbols.ext hR]
 
 variable (g h : N.gaugeGroup R) (Q : RSymbols P)
 

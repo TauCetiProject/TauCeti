@@ -7,9 +7,9 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Classification
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Equivariance
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Braiding.Change
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Reconstruction.Braided
 import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
-import TauCeti.CategoryTheory.Monoidal.Functor
 import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Braiding.Extraction
 
 /-!
@@ -19,19 +19,20 @@ Let `X` be R-symbols for F-symbols `P`, and `Y` R-symbols for F-symbols `Q`, ove
 commutative ring `R`. The models of `P` and `Q`, braided by `X` and `Y`, are related by an
 `R`-linear braided equivalence if and only if the pair `(Q, Y)` is obtained from `(P, X)` by a
 relabeling of the simple objects and a normalized gauge. This is the braided form of the
-classification in `TauCeti.CategoryTheory.Monoidal.FSymbols.Classification`.
+classification in `TauCeti.CategoryTheory.Monoidal.FSymbols.Classification`, and the proofs follow
+those of `TauCeti.FSymbols.Model.exists_eq_smul_reindex` and
+`TauCeti.FSymbols.Model.exists_linear_monoidal_equivalence_iff`.
 
 ## Main definitions
 
-* `TauCeti.FSymbols.Model.changeBraided`: for equal F-symbols and R-symbols with equal matrices, the
-  functor keeping graded bases and matrices is braided.
 * `TauCeti.FSymbols.Model.smulReindexEquivalenceBraided`: the equivalence from the model of `P` to
   the model of `g • P.reindex σ` is braided for `X` and its relabeling and gauge change.
 
 ## Main results
 
 * `TauCeti.FSymbols.Model.exists_sigma_eq_smul_reindex`: a linear braided equivalence of models
-  comes from a relabeling and a gauge.
+  induces a relabeling of the simple objects, under which the two pairs of F-symbols and R-symbols
+  are gauge equivalent.
 * `TauCeti.FSymbols.Model.exists_linear_braided_equivalence_iff`: the classification.
 
 ## References
@@ -53,41 +54,13 @@ namespace TauCeti.FSymbols.Model
 variable {ι : Type u} [Fintype ι] [DecidableEq ι] {ι' : Type u'} [Fintype ι'] [DecidableEq ι']
   {R : Type v} [CommRing R] {N : FusionRules ι} {N' : FusionRules ι'}
 
-/-- For equal F-symbols `P` and `Q`, and R-symbols for them with the same matrices, the functor
-`Model P ⥤ Model Q` keeping graded bases and matrices is braided. Its monoidal structure is
-`TauCeti.FSymbols.Model.changeMonoidal`. -/
-@[instance_reducible]
-def changeBraided {P Q : FSymbols R N} (h : P = Q) (X : RSymbols P) (Y : RSymbols Q)
-    (hR : X.R = Y.R) :
-    letI := X.braidedCategory
-    letI := Y.braidedCategory
-    (changeFunctor P.toPreFSymbols Q.toPreFSymbols).Braided :=
-  letI := X.braidedCategory
-  letI := Y.braidedCategory
-  { changeMonoidal h with
-    braided V W := by
-      subst h
-      obtain rfl : X = Y := RSymbols.ext hR
-      rw [changeMonoidal_μ, changeMonoidal_μ]
-      exact (Category.id_comp _).trans (Category.comp_id _).symm }
-
-/-- The monoidal structure of `TauCeti.FSymbols.Model.changeBraided` is
-`TauCeti.FSymbols.Model.changeMonoidal`. -/
-@[simp]
-theorem changeBraided_toMonoidal {P Q : FSymbols R N} (h : P = Q) (X : RSymbols P)
-    (Y : RSymbols Q) (hR : X.R = Y.R) :
-    letI := X.braidedCategory
-    letI := Y.braidedCategory
-    (changeBraided h X Y hR).toMonoidal = changeMonoidal h :=
-  (rfl)
-
 section Functor
 
 variable [Nontrivial R] {P : FSymbols R N} {Q : FSymbols R N'} (X : RSymbols P) (Y : RSymbols Q)
 
-/-- **A linear braided equivalence of models comes from a relabeling and a gauge**, which act on
-the F-symbols and on the R-symbols. The relabeling is the bijection that the equivalence induces
-between the simple objects. -/
+/-- **A linear braided equivalence of models induces a relabeling of the simple objects**, and after
+this relabeling the pairs of F-symbols and R-symbols of the two models differ by one normalized
+gauge. -/
 theorem exists_sigma_eq_smul_reindex (F : Model P.toPreFSymbols ⥤ Model Q.toPreFSymbols)
     [F.IsEquivalence] [F.Linear R]
     (hF : letI := X.braidedCategory; letI := Y.braidedCategory; F.Braided) :
@@ -158,6 +131,8 @@ def smulReindexEquivalenceBraided :
   letI := (smulReindexReconstruction (P := P) σ g).inverseBraided
   letI := changeBraided (smul_comap_standardFusionBasis_fSymbols (P := P) σ g) Z
     ((X.reindex σ).changeGauge g) (smul_comap_standardFusionBasis_rSymbols_R σ g X)
+  -- A braided structure is data. So it is moved along `smulReindexEquivalence_functor`, which holds
+  -- by definition, and not by rewriting, which would insert a cast into the comparison maps.
   inferInstanceAs ((smulReindexReconstruction σ g).inverse ⋙ changeFunctor _ _).Braided
 
 /-- The monoidal structure of `TauCeti.FSymbols.Model.smulReindexEquivalenceBraided` is
@@ -169,15 +144,23 @@ theorem smulReindexEquivalenceBraided_toMonoidal :
     (smulReindexEquivalenceBraided σ g X).toMonoidal =
       smulReindexEquivalenceMonoidal (P := P) σ g := by
   let := X.braidedCategory
-  -- Both sides are built in the same way from a monoidal structure on the reconstruction functor.
-  exact congrArg (fun m : (smulReindexReconstruction (P := P) σ g).functor.Monoidal ↦
+  -- Both sides are built in the same way from a monoidal structure on the reconstruction functor
+  -- and one on the functor that changes the F-symbols.
+  -- The type ascription uses that `smulReindexEquivalence_functor` holds by definition, as the
+  -- definitions of the two structures do.
+  exact congrArg₂ (fun (m : (smulReindexReconstruction (P := P) σ g).functor.Monoidal)
+      (n : (changeFunctor (((g • P.standardFusionBasis.comap σ.symm).fSymbols
+        (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv)).toPreFSymbols)
+        (g • P.reindex σ).toPreFSymbols).Monoidal) ↦
     letI := m
     letI := (smulReindexReconstruction (P := P) σ g).inverseMonoidal
-    letI := changeMonoidal (smul_comap_standardFusionBasis_fSymbols (P := P) σ g)
+    letI := n
     show (smulReindexEquivalence (P := P) σ g).functor.Monoidal from
       inferInstanceAs ((smulReindexReconstruction σ g).inverse ⋙ changeFunctor _ _).Monoidal)
     (Reconstruction.extractedBraided_toMonoidal _ (g • P.standardFusionBasis.comap σ.symm)
       (isSplitSimpleFamily_simple.comp_equiv σ.symm.toEquiv))
+    (changeBraided_toMonoidal (smul_comap_standardFusionBasis_fSymbols (P := P) σ g) _
+      ((X.reindex σ).changeGauge g) (smul_comap_standardFusionBasis_rSymbols_R σ g X))
 
 end SmulReindex
 

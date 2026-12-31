@@ -5,31 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasis.Functor.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Extraction
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.RSymbols
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.RSymbols.Extraction
-public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.RSymbols.Transport
 import TauCeti.LinearAlgebra.Matrix.Module
 
 /-!
-# Extracted R-symbols under gauges, relabelings and braided functors
+# Extracted R-symbols under gauges
 
-The R-symbols extracted from a fusion basis `φ` of a split simple family in a braided category
-follow the changes of `φ`:
+Let `φ` be a fusion basis of a split simple family in a braided category. For a normalized gauge
+`g`, the R-matrices extracted from `g • φ` are those extracted from `φ`, changed by `g`
+(`TauCeti.FusionBasis.smul_rSymbols_R`). The statement compares the matrices, because the two sides
+are R-symbols for F-symbols that are equal by a theorem and not by definition. The proof follows the
+one for F-symbols, `TauCeti.FusionBasis.smul_fSymbols`.
 
-* for a normalized gauge `g`, the R-matrices of `g • φ` are those of `φ` changed by `g`
-  (`TauCeti.FusionBasis.smul_rSymbols_R`);
-* for an isomorphism of fusion rules `σ`, the R-matrices of `φ.comap σ` are those of `φ` relabeled
-  along `σ⁻¹` (`TauCeti.FusionBasis.comap_rSymbols_R`);
-* for a fully faithful linear braided functor `F`, the R-matrices of `φ.map F` are those of `φ`
-  (`TauCeti.FusionBasis.map_rSymbols_R`).
-
-The statements compare the matrices, because the two sides are R-symbols for F-symbols that are
-equal by a theorem and not by definition.
-
-It follows that the F-symbols and R-symbols extracted in fusion bases of any two split simple
-families of one braided category differ by one relabeling and one normalized gauge, acting on both
+Take two split simple families of one braided category, indexed by finite types, over a commutative
+semiring with the strong rank condition. The F-symbols and R-symbols extracted in fusion bases of
+the two families differ by one relabeling and one normalized gauge, acting on both
 (`TauCeti.FusionBasis.exists_rSymbols_eq_smul_reindex`).
 
 ## References
@@ -44,7 +36,7 @@ noncomputable section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 
-universe w v v' u u' u₁ u₂
+universe w v u u₁ u₂
 
 namespace TauCeti
 
@@ -71,71 +63,26 @@ theorem smul_rSymbols_R (g : N.gaugeGroup R) :
   refine funext₃ fun a b c ↦ (g • φ).eq_rSymbols_R_of_basis_eq hS fun i ↦ ?_
   have h : ((φ.rSymbols hS).changeGauge g).R a b c * (g.val b a c).val =
       (g.val a b c).val * (φ.rSymbols hS).R a b c := by
-    rw [RSymbols.changeGauge_toPreRSymbols, PreRSymbols.changeGauge_R, Matrix.mul_assoc,
-      (g.val b a c).inv_val, Matrix.mul_one]
+    rw [RSymbols.changeGauge_toPreRSymbols]
+    exact (φ.rSymbols hS).toPreRSymbols.changeGauge_R_mul g a b c
   simp only [smul_basis, φ.basis_eq_rSymbols hS a b c, Preadditive.comp_sum, Linear.comp_smul,
     ← Matrix.sum_mul_apply_smul, h]
-
-variable [Fintype ι'] [DecidableEq ι']
-
-/-- **Extraction of R-symbols commutes with relabeling.** The R-matrices extracted from the fusion
-basis relabeled along `σ : N ≃ N'` are those extracted from the original one, relabeled along
-`σ⁻¹`. -/
-@[simp]
-theorem comap_rSymbols_R (ψ : FusionBasis R T N') (hT : IsSplitSimpleFamily R T)
-    (σ : N.Equiv N') :
-    ((ψ.comap σ).rSymbols (hT.comp_equiv σ.toEquiv)).R =
-      ((ψ.rSymbols hT).reindex σ.symm).R := by
-  symm
-  refine funext₃ fun a b c ↦ (ψ.comap σ).eq_rSymbols_R_of_basis_eq _ fun i ↦ ?_
-  rw [comap_basis, ψ.basis_eq_rSymbols hT, ← (σ.finCongr b a c).sum_comp]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [comap_basis, ← RSymbols.reindex_R_finCongr σ, RSymbols.reindex_reindex_symm_R]
-
-/-- **Extraction of R-symbols commutes with braided functors.** The R-matrices extracted from the
-image of a fusion basis under a fully faithful linear braided functor are those extracted from the
-original one. -/
-theorem map_rSymbols_R {D : Type u'} [Category.{v'} D] [Preadditive D] [Linear R D]
-    [MonoidalCategory D] [MonoidalPreadditive D] [MonoidalLinear R D] [HasFiniteBiproducts D]
-    [BraidedCategory D] (F : C ⥤ D) [F.Additive] [F.Linear R] [F.Full] [F.Faithful] [F.Braided]
-    (hFS : IsSplitSimpleFamily R fun a ↦ F.obj (S a)) :
-    ((φ.map F).rSymbols hFS).R = (φ.rSymbols hS).R := by
-  symm
-  refine funext₃ fun a b c ↦ (φ.map F).eq_rSymbols_R_of_basis_eq hFS fun i ↦ ?_
-  simp only [map_basis, φ.basis_eq_rSymbols hS a b c i, F.map_sum, F.map_smul, F.map_comp,
-    Preadditive.comp_sum, Linear.comp_smul, Functor.LaxBraided.braided_assoc]
 
 end Extraction
 
 variable [Fintype ι'] [DecidableEq ι'] [StrongRankCondition R] (φ : FusionBasis R S N)
   (ψ : FusionBasis R T N') (hS : IsSplitSimpleFamily R S) (hT : IsSplitSimpleFamily R T)
 
-omit [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] in
-include hS hT in
-/-- **Comparison of fusion bases of two families.** Any two split simple families `S` and `T` with
-fusion bases are related by an isomorphism of fusion rules `σ` with `S a ≅ T (σ a)`. Along suitable
-such isomorphisms, the fusion basis of `S` is a gauge transform of the relabeled fusion basis of
-`T`. -/
-theorem exists_congrIso_eq_smul_comap [Finite ι] [Finite ι'] :
-    ∃ (σ : N.Equiv N') (g : N.gaugeGroup R) (e : ∀ a, S a ≅ T (σ a)),
-      φ.congrIso e = g • ψ.comap σ := by
-  classical
-  have := Fintype.ofFinite ι
-  have := Fintype.ofFinite ι'
-  obtain ⟨σ, -, hσ, -⟩ := φ.exists_fSymbols_eq_smul_reindex hS ψ hT
-  obtain ⟨u, g, hg⟩ :=
-    (φ.congrIso fun a ↦ (hσ a).some).exists_congrIso_eq_smul (ψ.comap σ)
-  exact ⟨σ, g, fun a ↦ (hσ a).some ≪≫ u a, by rw [← congrIso_congrIso, hg]⟩
-
-/-- **Comparison of extracted braided data.** The F-symbols and R-symbols extracted in fusion bases
-of any two split simple families of a braided category differ by a relabeling and a normalized
-gauge, the same for both. The relabeling `σ` is the bijection of the labels for which `S a` is
-isomorphic to `T (σ a)`. -/
+/-- **Comparison of extracted braided data.** Over a commutative semiring with the strong rank
+condition, the F-symbols and R-symbols extracted in fusion bases of any two split simple families of
+a braided category, indexed by finite types, differ by a relabeling and a normalized gauge, the same
+for both. The relabeling `σ` is the bijection of the labels for which `S a` is isomorphic to
+`T (σ a)`. -/
 theorem exists_rSymbols_eq_smul_reindex [BraidedCategory C] :
     ∃ (σ : N.Equiv N') (g : N'.gaugeGroup R), (∀ a, Nonempty (S a ≅ T (σ a))) ∧
       (⟨ψ.fSymbols hT, ψ.rSymbols hT⟩ : Σ P : FSymbols R N', RSymbols P) =
         g • ⟨(φ.fSymbols hS).reindex σ, (φ.rSymbols hS).reindex σ⟩ := by
-  obtain ⟨τ, g, e, h⟩ := ψ.exists_congrIso_eq_smul_comap φ hT hS
+  obtain ⟨τ, g, e, h⟩ := ψ.exists_congrIso_eq_smul_comap hT φ hS
   have hSτ := hS.comp_equiv τ.toEquiv
   refine ⟨τ.symm, g, fun a ↦ ⟨eqToIso (congrArg S (τ.apply_symm_apply a).symm) ≪≫
     (e (τ.symm a)).symm⟩, ?_⟩
