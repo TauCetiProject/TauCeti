@@ -546,40 +546,41 @@ theorem passageTime_translate (z x y : ι → ℤ) :
   exact (Equiv.subtypeEquivRight fun p ↦ by rw [pathEnd_add, add_left_inj]).iInf_congr
     fun p ↦ rfl
 
+/-- **Transport of passage times along a lattice symmetry.** Let `f` be an equivalence of steps and
+`g` an injective map of lattices which sends the step `st` from `x` to the step `f st` from `g x`.
+If the weights `τ` and `τ'` agree on the edges crossed by corresponding steps, then the passage
+times of `τ` between points `g x` and `g y` are those of `τ'` between `x` and `y`. -/
+private theorem passageTime_map {κ : Type*} [DecidableEq κ] {τ : κ × (κ → ℤ) → ℝ≥0}
+    {τ' : ι × (ι → ℤ) → ℝ≥0} (f : ι × Bool ≃ κ × Bool) {g : (ι → ℤ) → κ → ℤ}
+    (hg : Function.Injective g)
+    (hstep : ∀ x st, g (x + stepVec st.1 st.2) = g x + stepVec (f st).1 (f st).2)
+    (hedge : ∀ x st, τ (stepEdge (g x) (f st)) = τ' (stepEdge x st)) (x y : ι → ℤ) :
+    passageTime τ (g x) (g y) = passageTime τ' x y := by
+  have hend (x : ι → ℤ) (p : List (ι × Bool)) : pathEnd (g x) (p.map f) = g (pathEnd x p) := by
+    induction p generalizing x with
+    | nil => simp
+    | cons st p ih => rw [List.map_cons, pathEnd_cons, pathEnd_cons, ← ih, hstep]
+  have hweight (x : ι → ℤ) (p : List (ι × Bool)) :
+      pathWeight τ (g x) (p.map f) = pathWeight τ' x p := by
+    induction p generalizing x with
+    | nil => simp
+    | cons st p ih => rw [List.map_cons, pathWeight_cons, pathWeight_cons, ← ih, hstep, hedge]
+  rw [passageTime_def, passageTime_def, eq_comm]
+  -- The list equivalence acts by mapping the equivalence of steps.
+  have hf (p : List (ι × Bool)) : f.listEquivOfEquiv p = p.map f := rfl
+  refine (f.listEquivOfEquiv.subtypeEquiv fun p ↦ ?_).iInf_congr fun p ↦ hweight x p.val
+  rw [hf, hend, hg.eq_iff]
+
 /-- Reindexing the coordinates of both endpoints amounts to reindexing all edge weights.
 The new axis of a step in direction `i` is `σ.symm i`. -/
 theorem passageTime_comp_equiv {κ : Type*} [DecidableEq κ]
     (τ : κ × (κ → ℤ) → ℝ≥0) (σ : κ ≃ ι) (x y : ι → ℤ) :
     passageTime τ (x ∘ σ) (y ∘ σ) =
       passageTime (fun e ↦ τ (σ.symm e.1, e.2 ∘ σ)) x y := by
-  let e := σ.symm.prodCongr (Equiv.refl Bool)
-  have hstep (i : ι) (b : Bool) : stepVec i b ∘ σ = stepVec (σ.symm i) b := by
-    cases b <;> simp only [stepVec_true, stepVec_false, Pi.neg_comp, Pi.single_comp_equiv]
-  have hend (x : ι → ℤ) (p : List (ι × Bool)) :
-      pathEnd (x ∘ σ) (p.map e) = pathEnd x p ∘ σ := by
-    induction p generalizing x with
-    | nil => simp
-    | cons s p ih =>
-      rw [List.map_cons, pathEnd_cons, pathEnd_cons]
-      simpa only [Pi.add_comp, hstep, e, Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd,
-        Equiv.refl_apply] using ih (x + stepVec s.1 s.2)
-  have hweight (p : List (ι × Bool)) : pathWeight τ (x ∘ σ) (p.map e) =
-      pathWeight (fun a ↦ τ (σ.symm a.1, a.2 ∘ σ)) x p := by
-    induction p generalizing x with
-    | nil => simp
-    | cons s p ih =>
-      have hr := ih (x + stepVec s.1 s.2)
-      rw [Pi.add_comp, hstep] at hr
-      rw [List.map_cons, pathWeight_cons, pathWeight_cons]
-      refine congrArg₂ (· + ·) ?_ hr
-      rcases s with ⟨i, _ | _⟩ <;>
-        simp [e, Equiv.prodCongr_apply, Pi.sub_comp, Pi.single_comp_equiv]
-  rw [passageTime_def, passageTime_def, eq_comm]
-  -- The list equivalence acts by mapping the equivalence of steps.
-  have he (p : List (ι × Bool)) : e.listEquivOfEquiv p = p.map e := rfl
-  refine (e.listEquivOfEquiv.subtypeEquiv fun p ↦ ?_).iInf_congr fun p ↦ ?_
-  · rw [he, hend, σ.surjective.injective_comp_right.eq_iff]
-  · exact hweight p.val
+  refine passageTime_map (g := (· ∘ σ)) (σ.symm.prodCongr (Equiv.refl Bool))
+    σ.surjective.injective_comp_right ?_ ?_ x y
+  · rintro x ⟨i, _ | _⟩ <;> simp [Pi.add_comp, Pi.neg_comp, Pi.single_comp_equiv]
+  · rintro x ⟨i, _ | _⟩ <;> simp [Pi.sub_comp, Pi.single_comp_equiv]
 
 /-- **Passage times under sign changes of the coordinates.** Changing the signs of the coordinates
 of both endpoints by `s : ι → ℤˣ` amounts to reflecting the edge weights by
@@ -591,22 +592,9 @@ theorem passageTime_smul (s : ι → ℤˣ) (x y : ι → ℤ) :
   have hf : Function.Involutive f := by
     rintro ⟨i, b⟩
     by_cases h : s i = 1 <;> simp [f, h]
-  have hend (x : ι → ℤ) (p : List (ι × Bool)) :
-      pathEnd (s • x) (p.map f) = s • pathEnd x p := by
-    induction p generalizing x with
-    | nil => simp
-    | cons st p ih => rw [List.map_cons, pathEnd_cons, pathEnd_cons, ← ih, smul_add, smul_stepVec]
-  have hweight (x : ι → ℤ) (p : List (ι × Bool)) :
-      pathWeight τ (s • x) (p.map f) = pathWeight (τ ∘ reflectEdge s) x p := by
-    induction p generalizing x with
-    | nil => simp
-    | cons st p ih =>
-      rw [List.map_cons, pathWeight_cons, pathWeight_cons, ← ih, smul_add, smul_stepVec,
-        stepEdge_smul, Function.comp_apply]
-  rw [passageTime_def, passageTime_def, eq_comm]
-  refine ((hf.list_map.toPerm _).subtypeEquiv fun p ↦ ?_).iInf_congr fun p ↦ ?_
-  · rw [Function.Involutive.coe_toPerm, hend, (MulAction.injective s).eq_iff]
-  · exact hweight x p.val
+  refine passageTime_map (hf.toPerm f) (MulAction.injective s) (fun x st ↦ ?_) (fun x st ↦ ?_) x y
+  · rw [Function.Involutive.coe_toPerm, smul_add, smul_stepVec]
+  · rw [Function.Involutive.coe_toPerm, stepEdge_smul, Function.comp_apply]
 
 /-- For constant weights `c`, the passage time from `0` to `n eᵢ` is `n c`. -/
 theorem passageTime_const_zero_nsmul_single (c : ℝ≥0) (i : ι) (n : ℕ) :

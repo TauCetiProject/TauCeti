@@ -30,8 +30,9 @@ Let `ι` be countable. Then the passage times are measurable functions of the we
 sequence `n ↦ T(0, n z)` is a subadditive process over the translation by `z`. If
 `E T(0, z) < ∞`, Kingman's subadditive ergodic theorem gives the almost sure convergence of
 `T(0, n z) / n` to the constant `μ(z) = inf_{n ≥ 1} E T(0, n z) / n`, also in `L¹`; on `ℤ^d` and
-for `z = e₀` this is the time constant. As a function of the direction, `μ` is homogeneous,
-subadditive, invariant under the symmetries of the lattice, and bounded by `‖x‖₁ E τ`.
+for `z = e₀` this is the time constant. As a function of the direction, `μ` is homogeneous and
+invariant under the symmetries of the lattice; for finite `ι` it is also subadditive and satisfies
+`μ(x) ≤ ‖x‖₁ E τ`.
 
 ## Main definitions
 
@@ -57,10 +58,11 @@ subadditive, invariant under the symmetries of the lattice, and bounded by `‖x
 * `TauCeti.FirstPassage.timeConstantAt_le_div` and `TauCeti.FirstPassage.le_timeConstantAt_iff`:
   the directional constant is the greatest lower bound of `E T(0, n x) / n` over `n ≥ 1`.
 * `TauCeti.FirstPassage.tendsto_passageTime_div`: if `E T(0, e₀) < ∞`, the time constant is finite
-  and `T(0, n e₀) / n` converges to it almost surely; by
-  `TauCeti.FirstPassage.tendsto_eLpNorm_passageTime_div_sub` it also converges in `L¹`.
+  and `T(0, n e₀) / n` converges to it almost surely.
 * `TauCeti.FirstPassage.tendsto_passageTime_div_of_lintegral_lt_top`: the same when the weights
   have finite mean, since `T(0, e₀)` is at most the weight of the edge from `0` to `e₀`.
+* `TauCeti.FirstPassage.tendsto_eLpNorm_passageTime_div_sub`: if `E T(0, e₀) < ∞`, then
+  `T(0, n e₀) / n` also converges to the time constant in `L¹`.
 * `TauCeti.FirstPassage.meanPassageTime_lt_top`: on a lattice with countably many axes,
   finite mean passage time along one axis gives finite means in all directions.
 * `TauCeti.FirstPassage.tendsto_meanPassageTime_nsmul_div`: for countable `ι`, the normalized
@@ -558,31 +560,15 @@ theorem tendsto_eLpNorm_passageTime_nsmul_div_sub [Countable ι] (ν : Measure �
       (μ := fun _ : ι × (ι → ℤ) ↦ ν) fun h ↦ hν (h (i, 0))]
     simp
   set μ := Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν
-  have hf := isSubadditiveProcess_passageTime μ z
   have hint (n : ℕ) (_ : 0 < n) := integrable_passageTime_nsmul ν hz n
-  have hγ : ⊥ < subadditiveRate μ fun n τ ↦ (passageTime τ 0 (n • z) : ℝ) :=
-    EReal.bot_lt_zero.trans_le
-      (subadditiveRate_nonneg fun _ _ ↦ .of_forall fun _ ↦ NNReal.coe_nonneg _)
-  obtain ⟨g, -, -, hg_lim, hL1, -⟩ :=
-    hf.exists_tendsto_integral_abs_sub_and_integral_eq_subadditiveRate
-      (measurePreserving_translateWeights ν z) hint hγ
-  obtain ⟨hfin, hae⟩ := tendsto_passageTime_nsmul_div ν hz
-  -- Kingman's `L¹` limit `g` is almost surely the almost sure limit, the time constant.
-  have hg : g =ᵐ[μ] fun _ ↦ (timeConstantAt ν z).toReal := by
-    filter_upwards [hg_lim, hae] with τ hgτ hτ
-    refine tendsto_nhds_unique hgτ (((ENNReal.tendsto_toReal hfin.ne).comp hτ).congr fun n ↦ ?_)
-    rw [Function.comp_apply, ENNReal.toReal_div, ENNReal.coe_toReal, ENNReal.toReal_natCast]
-  have hL1' := (ENNReal.continuous_ofReal.tendsto 0).comp hL1
-  rw [ENNReal.ofReal_zero] at hL1'
-  refine hL1'.congr fun n ↦ ?_
-  have hc : (fun τ ↦ |(passageTime τ 0 (n • z) : ℝ) / n - g τ|) =ᵐ[μ]
-      fun τ ↦ ‖(passageTime τ 0 (n • z) : ℝ) / n - (timeConstantAt ν z).toReal‖ :=
-    hg.mono fun τ hτ ↦ by simp only [hτ, Real.norm_eq_abs]
-  have hi : Integrable (fun τ ↦ (passageTime τ 0 (n • z) : ℝ) / n - (timeConstantAt ν z).toReal)
-      μ := ((integrable_passageTime_nsmul ν hz n).div_const _).sub (integrable_const _)
-  rw [Function.comp_apply, integral_congr_ae hc,
-    eLpNorm_one_eq_lintegral_eNorm hi.aestronglyMeasurable,
-    ofReal_integral_norm_eq_lintegral_eNorm hi]
+  have hnn : 0 ≤ subadditiveRate μ fun n τ ↦ (passageTime τ 0 (n • z) : ℝ) :=
+    subadditiveRate_nonneg fun _ _ ↦ .of_forall fun _ ↦ NNReal.coe_nonneg _
+  -- The time constant is the rate of the subadditive process `n ↦ T(0, n z)`.
+  simp only [timeConstantAt_def, meanPassageTime_def]
+  rw [iInf_lintegral_div_eq_ofReal_toReal_subadditiveRate hint,
+    ENNReal.toReal_ofReal (EReal.toReal_nonneg hnn)]
+  exact (isSubadditiveProcess_passageTime μ z).tendsto_eLpNorm_sub_subadditiveRate_of_ergodic
+    (ergodic_translateWeights_infinitePi ν hz0) hint (EReal.bot_lt_zero.trans_le hnn)
 
 /-! ### The time constant -/
 
