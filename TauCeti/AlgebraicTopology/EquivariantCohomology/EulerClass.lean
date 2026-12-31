@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Basic
-public import TauCeti.AlgebraicTopology.EquivariantCohomology.Torus
+public import TauCeti.AlgebraicTopology.EquivariantCohomology.Torus.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Character
 public import TauCeti.Topology.VectorBundle.Associated.EulerClass.Weight
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.EulerClass

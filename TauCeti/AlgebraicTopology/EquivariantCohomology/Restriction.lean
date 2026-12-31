@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Relative
-public import TauCeti.AlgebraicTopology.EquivariantCohomology.TorusBorel
+public import TauCeti.AlgebraicTopology.EquivariantCohomology.Torus.Borel
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.Topology.Algebra.GroupAction.SubMulAction
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
