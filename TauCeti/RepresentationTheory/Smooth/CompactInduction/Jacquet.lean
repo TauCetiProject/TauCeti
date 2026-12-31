@@ -51,8 +51,8 @@ that space. All inductions are unnormalised.
 
 * `TauCeti.SmoothRep.cIndFunctorJacquetIso_hom_app_hom_hom_apply_mk`: the value of the isomorphism
   at `l`, in terms of the average of `f` over a compact open subgroup of `N` which is large enough.
-* `TauCeti.SmoothRep.cIndFunctor_obj_exists_compactOpenSubgroup_forall_mul_inv_mem`: there is such
-  a subgroup.
+* `TauCeti.SmoothRep.exists_compactOpenSubgroup_forall_mul_inv_mem_of_cIndFunctor_obj`: there is
+  such a subgroup.
 
 ## References
 
@@ -219,7 +219,8 @@ include hι hN hHι hex in
 subgroup `U` of `N` of invertible pro-order. In particular `U` satisfies the hypothesis of
 `TauCeti.SmoothRep.cIndFunctorJacquetIso_hom_app_hom_hom_apply_mk`, where only the classes of the
 values in the coinvariants of `H ∩ N` matter. -/
-theorem cIndFunctor_obj_exists_compactOpenSubgroup_forall_mul_inv_mem (X : SmoothRep.{max v w} A H)
+theorem exists_compactOpenSubgroup_forall_mul_inv_mem_of_cIndFunctor_obj
+    (X : SmoothRep.{max v w} A H)
     (f : ((cIndFunctor.{u, v, w} A H).obj X).obj) (l : L) :
     ∃ U : CompactOpenSubgroup N, HasUnitProOrder A U.toSubgroup ∧
       ∀ n : N, f.val.val (n * ι l) ≠ 0 → ∃ u ∈ U, (n * (u : N)⁻¹ : G) ∈ H := by
@@ -814,7 +815,7 @@ omit [IsTopologicalGroup L] in
 of `H ∩ N`, its value at `l` is the volume of `(H ∩ N) \ (H ∩ N) U` times the class of the value at
 `1` of the average of `ι(l) f` over `U`. There is even a `U` such that `(H ∩ N) U` supports
 `n ↦ f (n ι(l))`, by
-`TauCeti.SmoothRep.cIndFunctor_obj_exists_compactOpenSubgroup_forall_mul_inv_mem`. -/
+`TauCeti.SmoothRep.exists_compactOpenSubgroup_forall_mul_inv_mem_of_cIndFunctor_obj`. -/
 theorem cIndFunctorJacquetIso_hom_app_hom_hom_apply_mk [WeaklyLocallyCompactSpace G]
     [SeparatelyContinuousMul L] (X : SmoothRep.{max v v' w} A H)
     (f : ((cIndFunctor.{u, v, max v' w} A H).obj X).obj) (l : L)
