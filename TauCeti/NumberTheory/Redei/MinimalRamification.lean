@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 public import TauCeti.NumberTheory.Redei.Ramification
 import TauCeti.NumberTheory.HilbertSymbol.RationalConic
+import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
 
 /-!
 # Minimally ramified conic fields
@@ -38,8 +39,14 @@ is `3 mod 4` and the other `5 mod 8`. Two-minimality says that `F = ℚ(√a, �
   point with no odd prime dividing all its coordinates, the conditions at odd primes hold
   automatically (`TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_of_squarefree`), so the conic field
   is minimally ramified exactly when the conditions at `2` hold.
+* `TauCeti.IsMinRamifiedOf.even_log_valuation_add_mul`: for a minimally ramified conic field with
+  `a` not a square, `x + y √a` has even valuation at the primes of `ℚ(√a)` above the odd primes not
+  dividing `b`.
 * `TauCeti.IsConicFieldOf.isTwoMinimalAt`: a conic field at a point with `x` odd and `y` even is
   two-minimal.
+* `TauCeti.IsMinRamified.isUnramifiedOverQuadAt_of_kroneckerSym_eq_one`: a field minimally ramified
+  for `(a, b)` is unramified over `ℚ(√(ab))` at a prime `p` such that if `p` ramifies in one of the
+  fields `ℚ(√a)`, `ℚ(√b)`, then it splits in the other.
 * `TauCeti.IsMinRamified.dvd_of_mem_ramifiedPrimes`: the primes ramified in a field minimally
   ramified for `(a, a)` divide `a`.
 * `TauCeti.IsConicFieldOf.isTwoMinimalAt_of_two_mul`: for `a ≡ 3 mod 4`, so is a conic field at a
@@ -175,13 +182,38 @@ theorem isMinRamified_comm (ha : ¬IsSquare a) (hb : ¬IsSquare b) :
   ⟨fun ⟨_, _, _, h⟩ ↦ (h.swap ha hb).isMinRamified,
     fun ⟨_, _, _, h⟩ ↦ (h.swap hb ha).isMinRamified⟩
 
+open Multiquadratic in
+/-- **Minimally ramified fields that are unramified at a prime.** Let `a` and `b` be integers and
+`p` a prime such that if `p` divides one of `fundamentalDiscriminant a` and
+`fundamentalDiscriminant b`, then the Kronecker symbol of the other one at `p` is `1`. Then a
+minimally ramified field for `(a, b)` is unramified over `ℚ(√(ab))` at `p`. For squarefree `a`
+and `b` the hypotheses say that if `p` ramifies in one of the fields `ℚ(√a)`, `ℚ(√b)`, then it
+splits in the other. -/
+theorem IsMinRamified.isUnramifiedOverQuadAt_of_kroneckerSym_eq_one (h : IsMinRamified a b F)
+    (p : ℕ) [hp : Fact p.Prime]
+    (hab : (p : ℤ) ∣ fundamentalDiscriminant a → kroneckerSym (fundamentalDiscriminant b) p = 1)
+    (hba : (p : ℤ) ∣ fundamentalDiscriminant b → kroneckerSym (fundamentalDiscriminant a) p = 1) :
+    IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F p := by
+  obtain ⟨x, y, z, h⟩ := isMinRamified_iff.mp h
+  rcases eq_or_ne p 2 with rfl | hp2
+  · refine h.isUnramifiedOverQuadAt_two ?_
+    by_cases h2a : (2 : ℤ) ∣ fundamentalDiscriminant a
+    · exact .inr (.inr (kroneckerSym_fundamentalDiscriminant_two_eq_one_iff.mp (hab h2a)))
+    by_cases h2b : (2 : ℤ) ∣ fundamentalDiscriminant b
+    · exact .inr (.inl (kroneckerSym_fundamentalDiscriminant_two_eq_one_iff.mp (hba h2b)))
+    · exact .inl ⟨(two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one a).mp h2a,
+        (two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one b).mp h2b⟩
+  · exact h.isUnramifiedOverQuadAt_of_ne_two p hp2 fun ⟨hpa, hpb⟩ ↦
+      not_dvd_of_kroneckerSym_fundamentalDiscriminant_ne_zero hp.out.ne_one
+        ((hab (hpa.trans (dvd_fundamentalDiscriminant a))).trans_ne one_ne_zero) hpb
+
 end Algebra
 
 /-! ### The conditions at odd primes for integral points -/
 
 namespace IsConicFieldOf
 
-variable [NumberField F]
+variable [Algebra ℚ F]
 
 /-- **Minimal ramification at integral points.** Let `a`, `b` be squarefree integers with `a ≠ 1`,
 and `F` a conic field of `(a, b)` at an integral point `(x, y, z)` such that no odd prime
@@ -203,6 +235,27 @@ theorem isMinRamifiedOf_iff {a b x y z : ℤ} (h : IsConicFieldOf (a : ℚ) b x 
 
 end IsConicFieldOf
 
+/-- **Even valuation of `x + y √a`.** Let `a` not be a square. For a minimally ramified conic field
+of `(a, b)` at `(x, y, z)`, the element `x + y √a` has even valuation at the primes of `ℚ(√a)` above
+the odd primes not dividing `b`. -/
+theorem IsMinRamifiedOf.even_log_valuation_add_mul [Algebra ℚ F] {a b : ℤ} {x y z : ℚ} {p : ℕ}
+    [Fact p.Prime] (hF : IsMinRamifiedOf a b x y z F) (hp2 : p ≠ 2) (ha : ¬IsSquare (a : ℚ))
+    (hpb : ¬(p : ℤ) ∣ b) {L : Type*} [Field L] [NumberField L] {s : L}
+    (hs : s ^ 2 = algebraMap ℚ L a) (hL : adjoin ℚ {s} = ⊤) (v : HeightOneSpectrum (𝓞 L))
+    [v.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] :
+    Even (log (v.valuation L (algebraMap ℚ L x + algebraMap ℚ L y * s))) := by
+  have ha0 : (a : ℚ) ≠ 0 := fun h ↦ ha ⟨0, by simp [h]⟩
+  have hb0 : (b : ℚ) ≠ 0 := by
+    rintro h
+    simp [Int.cast_eq_zero.mp h] at hpb
+  have hb : Even (padicValRat p b) := by simp [padicValInt.eq_zero_of_not_dvd hpb]
+  refine hF.isConicFieldOf.even_log_valuation_add_mul hp2 ha hb0 hb (fun hpa ↦ ?_) hs hL v
+  have hur := hF.isUnramifiedOverQuadAt_of_ne_two p hp2 fun h ↦ hpb h.2
+  rwa [isUnramifiedOverQuadAt_squarefreePart_iff hp2 (mul_ne_zero ha0 hb0),
+    ite_eq_right (by
+      rw [padicValRat.mul ha0 hb0, Int.not_odd_iff_even]
+      exact hpa.add hb)] at hur
+
 /-! ### Ramified primes in the diagonal case -/
 
 /-- If `(a, a)` has a conic field and `a ≠ 0`, the conic `a x² + a y² = 1` has a rational point. -/
@@ -220,9 +273,11 @@ private theorem IsConicFieldOf.conicSymbol_self_eq_one [Algebra ℚ F] {a x y z 
   linear_combination -hpt
 
 /-- The primes ramified in a field minimally ramified for `(a, a)` divide `a`. -/
-theorem IsMinRamified.dvd_of_mem_ramifiedPrimes [NumberField F] {a : ℤ}
+theorem IsMinRamified.dvd_of_mem_ramifiedPrimes [Algebra ℚ F] {a : ℤ}
     (hF : IsMinRamified a a F) {p : ℕ} (hp : p ∈ ramifiedPrimes F) : (p : ℤ) ∣ a := by
   obtain ⟨x, y, z, h⟩ := isMinRamified_iff.mp hF
+  have := h.isConicFieldOf.numberField
+  obtain rfl : ‹Algebra ℚ F› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
   have := h.isConicFieldOf.isGalois
   by_contra hpa
   have ha0 : (a : ℚ) ≠ 0 := Int.cast_ne_zero.mpr (by rintro rfl; exact hpa (dvd_zero _))

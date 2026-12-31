@@ -35,12 +35,17 @@ triangle on the right. -/
 def mapRightSquareIso : fst α β' ≫ α ≅ (snd α β' ≫ κ) ≫ β :=
   iso α β' ≪≫ whiskerLeftIso (snd α β') e ≪≫ (α_ _ _ _).symm
 
--- The body is exposed because the statements of `mapRight_app_obj_iso_hom` and of the component
--- lemmas below compare morphisms whose sources and targets agree only after unfolding `mapRight`.
 /-- Change the right factor of the 2-fibre product using an invertible triangle. -/
-@[expose]
 def mapRight : twoFiberProduct α β' ⟶ twoFiberProduct α β :=
   lift α β (fst α β') (snd α β' ≫ κ) (mapRightSquareIso α κ e)
+
+/-- The component of the comparison at `U` sends `(x, y, i)` to `(x, κ y, i')`, where `i'` is the
+component of `mapRightSquareIso` at `(x, y, i)`. -/
+@[simp]
+lemma mapRight_app_toFunctor (U : LocallyDiscrete Cᵒᵖ) :
+    ((mapRight α κ e).app U).toFunctor =
+      liftApp α β (fst α β') (snd α β' ≫ κ) (mapRightSquareIso α κ e) U :=
+  (rfl)
 
 /-- The left projection is preserved by the comparison. -/
 def mapRightCompFst : mapRight α κ e ≫ fst α β ≅ fst α β' :=
@@ -51,49 +56,13 @@ the chosen map of right-hand factors. -/
 def mapRightCompSnd : mapRight α κ e ≫ snd α β ≅ snd α β' ≫ κ :=
   liftCompSnd α β (fst α β') (snd α β' ≫ κ) (mapRightSquareIso α κ e)
 
-/-- The structure isomorphism of the image of `x` under the comparison is the component at `x` of
-the pasted 2-cell. -/
-lemma mapRight_app_obj_iso_hom (U : LocallyDiscrete Cᵒᵖ) (x : (twoFiberProduct α β').obj U) :
-    (((mapRight α κ e).app U).toFunctor.obj x).iso.hom =
-      ((mapRightSquareIso α κ e).hom.as.app U).toNatTrans.app x :=
-  (rfl)
-
-/-- The inverse of the structure isomorphism of the image of `x` under the comparison is the
-component at `x` of the inverse of the pasted 2-cell. -/
-lemma mapRight_app_obj_iso_inv (U : LocallyDiscrete Cᵒᵖ) (x : (twoFiberProduct α β').obj U) :
-    (((mapRight α κ e).app U).toFunctor.obj x).iso.inv =
-      ((mapRightSquareIso α κ e).inv.as.app U).toNatTrans.app x :=
-  (rfl)
-
-/-- The components of `mapRightCompFst` are identities. -/
-@[simp]
-lemma mapRightCompFst_hom_as_app_toNatTrans_app (U : LocallyDiscrete Cᵒᵖ)
-    (x : (twoFiberProduct α β').obj U) :
-    ((mapRightCompFst α κ e).hom.as.app U).toNatTrans.app x = 𝟙 x.fst :=
-  (rfl)
-
-/-- The components of the inverse of `mapRightCompFst` are identities. -/
-@[simp]
-lemma mapRightCompFst_inv_as_app_toNatTrans_app (U : LocallyDiscrete Cᵒᵖ)
-    (x : (twoFiberProduct α β').obj U) :
-    ((mapRightCompFst α κ e).inv.as.app U).toNatTrans.app x = 𝟙 x.fst :=
-  (rfl)
-
-/-- The components of `mapRightCompSnd` are identities. -/
-@[simp]
-lemma mapRightCompSnd_hom_as_app_toNatTrans_app (U : LocallyDiscrete Cᵒᵖ)
-    (x : (twoFiberProduct α β').obj U) :
-    ((mapRightCompSnd α κ e).hom.as.app U).toNatTrans.app x =
-      𝟙 ((κ.app U).toFunctor.obj x.snd) :=
-  (rfl)
-
-/-- The components of the inverse of `mapRightCompSnd` are identities. -/
-@[simp]
-lemma mapRightCompSnd_inv_as_app_toNatTrans_app (U : LocallyDiscrete Cᵒᵖ)
-    (x : (twoFiberProduct α β').obj U) :
-    ((mapRightCompSnd α κ e).inv.as.app U).toNatTrans.app x =
-      𝟙 ((κ.app U).toFunctor.obj x.snd) :=
-  (rfl)
+/-- The 2-cell `iso α β` restricted along `mapRight` is the pasted 2-cell `mapRightSquareIso`, up to
+the identifications `mapRightCompFst` and `mapRightCompSnd` of the projections. -/
+lemma whiskerLeft_mapRight_iso_hom :
+    mapRight α κ e ◁ (iso α β).hom =
+      (α_ _ _ _).inv ≫ (mapRightCompFst α κ e).hom ▷ α ≫ (mapRightSquareIso α κ e).hom ≫
+        (mapRightCompSnd α κ e).inv ▷ β ≫ (α_ _ _ _).hom :=
+  whiskerLeft_lift_iso_hom α β _ _ _
 
 /-- On each fibre, the comparison 2-cell pastes the original structure isomorphism with the
 component of the invertible triangle. -/

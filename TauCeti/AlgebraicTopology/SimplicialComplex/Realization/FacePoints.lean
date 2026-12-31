@@ -95,9 +95,8 @@ theorem facePoints_top : facePoints (⊤ : PreAbstractSimplicialComplex ι) = Se
 @[simp]
 theorem facePoints_sup : facePoints (L ⊔ L') = facePoints L ∪ facePoints L' :=
   Set.ext fun x ↦ by
-    rw [Set.mem_union, mem_facePoints, mem_facePoints, mem_facePoints]
-    -- The faces of the supremum are defined as the union of the two face sets.
-    exact Set.mem_union x.val.support L.faces L'.faces
+    rw [Set.mem_union, mem_facePoints, mem_facePoints, mem_facePoints,
+      PreAbstractSimplicialComplex.mem_sup]
 
 /-- The points of `L ⊓ L'` are the points common to `L` and `L'`. -/
 @[simp]

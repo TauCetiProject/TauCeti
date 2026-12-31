@@ -54,8 +54,6 @@ theorem isCentralPoint_of_forall_basePointsAdjointLieEquiv_eq_self
       simp only [zpow_zero]
       exact Units.ext (smul_left_injective k hv0 (heig.symm.trans (one_smul k v).symm)))
     exact hne (by simp [hn])
-  apply (HopfAlgebra.isCentralPoint_mapValue_iff (φ := e.toBialgHom.toAlgHom) e.injective).mp
-  rw [AlgHom.mapValue_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom]
-  exact hc
+  exact (HopfAlgebra.isCentralPoint_bialgEquiv_comp_iff e l).mp hc
 
 end BialgHom

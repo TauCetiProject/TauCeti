@@ -10,7 +10,8 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChain
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap
 public import TauCeti.Topology.PathSpace.Moore.OverMap
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Prism
-import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap.Fibration
+import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.TotalSpace
+import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.DirectMap.Fibration
 
 /-!
 # Functoriality of the DG Morse homology of regions over every commutative ring
@@ -46,6 +47,10 @@ homology (`TauCeti.DGMorseRegionDatum.DirectMapDatum.whiskerRight_hom`). In gene
 depends on the cell chains: over `ℤ`, changing the orientation of an unstable manifold changes signs
 in it.
 
+With coefficients in the DG local system of a map `p : Z → Y`, the direct map is the map which
+the map over `Y` induces on the homology of the homotopy pullbacks of `p`. This is proved in
+`TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectMap.Fibration`.
+
 ## Independence of the datum
 
 For two data of the same map `φ : W → Y`, with different Morse functions, pseudo-gradients,
@@ -76,6 +81,10 @@ In the namespace `TauCeti.DGMorseRegionDatum.CellChains`:
 
 In the namespace `TauCeti.DGMorseRegionDatum`:
 
+* `ofTrack_symm_comp_evalOverMap_homotopic`: up to homotopy, the map between evaluation maps
+  corresponds to the given map under the homotopies of the data.
+* `DirectMapDatum.augment_cellChainSystem_eq_sum`: the condition on augmentations at the critical
+  points of index `0`, for all cell chains of the two data of a direct map datum.
 * `DirectMapDatum.isDirectCocycle`: when `1` is the only unit, the continuation cocycle of a direct
   map datum is a direct cocycle.
 * `DirectMapDatum.whiskerRight_hom`: when `1` is the only unit, the morphism of DG Morse complexes
@@ -163,6 +172,16 @@ theorem evalOverMap_comp_homotopic (j : MooreOverMap φ₀ φ₁) (j' : MooreOve
     (j.comp (.ofTrack D₀.evalHomotopy.symm))).comp_right
       ((MooreOverMap.ofTrack D₂.evalHomotopy).comp j'))
   simpa only [evalOverMap, MooreOverMap.comp_assoc, MooreOverMap.id_comp] using h
+
+variable (D₀ D₁) in
+/-- The map between evaluation maps induced by `j`, followed by the homotopy of `D₁` backwards, is
+homotopic to the homotopy of `D₀` followed backwards and then `j`. -/
+theorem ofTrack_symm_comp_evalOverMap_homotopic (j : MooreOverMap φ₀ φ₁) :
+    ((MooreOverMap.ofTrack D₁.evalHomotopy.symm).comp (evalOverMap D₀ D₁ j)).Homotopic
+      (j.comp (.ofTrack D₀.evalHomotopy.symm)) := by
+  simpa only [evalOverMap_def, MooreOverMap.comp_assoc, MooreOverMap.id_comp] using
+    (MooreOverMap.homotopic_ofTrack_symm_comp_ofTrack D₁.evalHomotopy).comp_left
+      (j.comp (.ofTrack D₀.evalHomotopy.symm))
 
 /-- The map over `Y` of a direct map datum, which follows its homotopy of evaluation maps, is
 homotopic to the map between evaluation maps induced by the map `g : W₀ → W₁` and the homotopy `Hj`
@@ -266,6 +285,37 @@ theorem IsDirectCocycle.of_homotopic (h : Γ₀.IsDirectCocycle Γ₁ f ν) (hfg
   rwa [RowFiniteContinuationCocycle.refl_comp, ← isDirectCocycle_iff] at h₀
 
 end CellChains
+
+omit [DecidablePred (· ∈ W₀)] in
+/-- At a critical point `x` of index `0` in `W₀`, the chain of the Latour cell of `x` has the same
+augmentation as the chains of the continuation spaces leaving `x`, followed by the chains of the
+Latour cells of the critical points in `W₁`. This holds for all cell chains of `D₀` and `D₁`. -/
+theorem DirectMapDatum.augment_cellChainSystem_eq_sum [Subsingleton kˣ] {g : C(M, M')}
+    {hg : MapsTo g W₀ W₁} {Hj : φ₀.Homotopy (φ₁.comp (g.mapsToRestrict hg))}
+    (T : D₀.DirectMapDatum D₁ Hj) (Γ₀ : D₀.CellChains) (Γ₁ : D₁.CellChains)
+    (x : criticalPointsIn 𝓘(ℝ, E) D₀.morseFunction W₀)
+    (hx : manifoldMorseIndex 𝓘(ℝ, E) D₀.morseFunction x = 0) :
+    NormalizedCubicalChain.augment _ k (Γ₀.cellChainSystem.chain x 0) =
+      ∑ r : criticalPointsIn 𝓘(ℝ, E') D₁.morseFunction W₁,
+        NormalizedCubicalChain.augment _ k (T.continuation.chainSystem.chain x r 0) *
+          NormalizedCubicalChain.augment _ k (Γ₁.cellChainSystem.chain r 0) := by
+  classical
+  obtain ⟨ν₀, hν₀, hΓ₀⟩ := Γ₀.exists_isRepresenting
+  obtain ⟨ν₁, hν₁, hΓ₁⟩ := Γ₁.exists_isRepresenting
+  obtain ⟨μ, hμ, hT⟩ := (D₀.isAdapted.continuationRepresentsFundamentalClasses_iff _ _ _ _ _).1
+    T.continuation.representsFundamentalClasses
+  refine (T.continuation.isMorseSmaleMap.augment_chain_eq_sum_augment_mul_of_isRepresenting
+    D₀.isMorseSmale D₁.isMorseSmale D₀.isMorse D₁.isMorse D₀.level_ne D₁.level_ne
+    T.continuation.chainSystem Γ₀.cellChainSystem Γ₁.cellChainSystem hT (fun x y _ ↦ hμ x y)
+    (fun x _ ↦ hν₀ x) hΓ₀ (fun x _ ↦ hν₁ x) hΓ₁ hx).trans ?_
+  -- No continuation trajectory goes from `W₀` to a critical point outside `W₁`.
+  refine Finset.sum_congr_set (criticalPointsIn 𝓘(ℝ, E') D₁.morseFunction W₁) _ _
+    (fun _ _ ↦ rfl) fun r hr ↦ ?_
+  have := D₀.isAdapted.isEmpty_morseContinuationSpace_of_mem_of_notMem T.map D₁.isAdapted D₁.isMorse
+    D₀.isSublevelSaturated D₁.isSublevelSaturated T.mapsTo D₀.isMorseSmale D₁.isMorseSmale
+    D₀.isMorse D₀.level_ne D₁.level_ne D₀.subset_closure_range_level D₁.subset_closure_range_level
+    x r x.property hr
+  rw [Subsingleton.elim (T.continuation.chainSystem.chain x r 0) 0, map_zero, zero_mul]
 
 /-- **The cocycle of a direct map datum is a direct cocycle.** When `1` is the only unit of the
 coefficients, let `T` be a direct map datum, with a Morse–Smale map `ψ` and a homotopy `H` from the

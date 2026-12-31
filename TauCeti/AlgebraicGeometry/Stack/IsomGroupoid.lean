@@ -23,7 +23,7 @@ Lemma 94.16.1 (04T4)). It is the groupoid of the site-level construction
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isomGroupoid x`: the groupoid of isomorphisms of
-  `x`. Its presheaf of arrows is a sheaf (`TauCeti.CategoryTheory.GroupoidObject.isom.isSheaf_R`),
+  `x`. Its presheaf of arrows is a sheaf (`TauCeti.CategoryTheory.GroupoidObject.isSheaf_R`),
   and if `x` is a section of a morphism `X ⟶ U`, then its source and target agree
   (`TauCeti.CategoryTheory.GroupoidObject.isom.s_eq_t`).
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isAlgebraicSpace_isomGroupoid_R`: the presheaf of

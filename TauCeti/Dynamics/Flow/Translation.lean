@@ -16,6 +16,7 @@ public import TauCeti.Dynamics.Flow.ClosedOrbit
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Order.Filter.AtTopBot.Field
 import Mathlib.Topology.UniformSpace.CompactConvergence
+import TauCeti.Topology.CompactOpen
 
 /-!
 # Translation flows on spaces of maps, and periods of cylinders with a constant end
@@ -44,13 +45,14 @@ uniformly in `t`, that is, along the filter `atBot ×ˢ ⊤`.
   (`Function.Periodic.exists_periodic_iff_of_tendsto_atBot`): translations act freely, and the
   stabilizer of the action of `ℝ × ℝ / ℤ` is finite.
 
-Translation along `s` alone acts on the maps that are periodic in `s`. Its rest points are the maps
-that do not depend on `s` (`ContinuousMap.forall_translationFlow_apply_eq_iff`). If the translates
-of `u` converge to `v` as the time runs along a filter `l`, then the loops of `u` converge to the
-loop of `v` along `l` (`ContinuousMap.tendsto_of_tendsto_translationFlow`). For `G` as above and
-any vector of `G`, converging translates of maps `G → X` converge pointwise, and locally uniformly
-after a continuous map into a uniform space
-(`ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow`,
+Translation along `s` alone sends `u` to `z ↦ u (z + (τ, 0))`
+(`ContinuousMap.coe_translationFlow_one_zero`), and it acts on the maps that are periodic in `s`.
+Its rest points are the maps that do not depend on `s`
+(`ContinuousMap.forall_translationFlow_apply_eq_iff`). If the translates of `u` converge to `v` as
+the time runs along a filter `l`, then the loops of `u` converge to the loop of `v` along `l`
+(`ContinuousMap.tendsto_of_tendsto_translationFlow`). For `G` as above and any vector of `G`,
+converging translates of maps `G → X` converge pointwise, and locally uniformly after a continuous
+map into a uniform space (`ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow`,
 `ContinuousMap.tendstoLocallyUniformly_comp_of_tendsto_translationFlow`). Let `X` be a T₁
 space, so that a periodic map that depends on `s` has a least positive period. A map `u` of period
 `T > 0` in `s` that depends on `s` is a periodic trajectory of this flow
@@ -98,6 +100,8 @@ remaining results, among them those on converging translates, hold for any topol
   are the maps that do not depend on `s`.
 * `ContinuousMap.tendsto_of_tendsto_translationFlow`: the loops of a map converge to the loop of a
   limit of its translates.
+* `ContinuousMap.tendsto_translationFlow_iff`: the translates of a map converge to a rest point
+  exactly when its loops converge locally uniformly to the loop of the rest point.
 * `ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow` and
   `ContinuousMap.tendstoLocallyUniformly_comp_of_tendsto_translationFlow`: converging translates
   converge pointwise, and locally uniformly after a continuous map.
@@ -343,6 +347,12 @@ section CylinderTranslation
 
 variable {X : Type*} [TopologicalSpace X] {u : C(ℝ × ℝ, X)} {T : ℝ}
 
+/-- The translate of a map on the cylinder by `τ` along the first coordinate `s`, as a function:
+`z ↦ u (z + (τ, 0))`. -/
+theorem coe_translationFlow_one_zero (τ : ℝ) :
+    ⇑(translationFlow ((1, 0) : ℝ × ℝ) τ u) = fun z ↦ u (z + (τ, 0)) :=
+  funext fun z ↦ by simp
+
 /-- The translation by `τ` along the first coordinate `s` of the cylinder fixes a map exactly when
 `τ` is a period of the map in `s`. -/
 theorem translationFlow_one_zero_apply_eq_self_iff {τ : ℝ} :
@@ -368,6 +378,23 @@ theorem tendsto_of_tendsto_translationFlow {l : Filter ℝ} {v : C(ℝ × ℝ, X
       (l ×ˢ 𝓝 t) (𝓝 (v, (0, t))) :=
     (h.comp tendsto_fst).prodMk_nhds (tendsto_const_nhds.prodMk_nhds tendsto_snd)
   exact ((continuous_eval.tendsto (v, ((0 : ℝ), t))).comp h₁).congr fun z ↦ by simp
+
+/-- **Convergence of the translates to a rest point.** Let `v` be a map that does not depend on `s`,
+and let `l` be a filter such as `atBot` or `atTop`, which is preserved by bounded translations. The
+translates of `u` along `s` converge to `v` along `l` exactly when, for every `t`, `u (s, t')` tends
+to `v (0, t)` as `s` runs along `l` and `t'` tends to `t`. -/
+theorem tendsto_translationFlow_iff {l : Filter ℝ}
+    (hl : ∀ s, Tendsto (fun p : ℝ × ℝ ↦ p.1 + p.2) (l ×ˢ 𝓝 s) l) {v : C(ℝ × ℝ, X)}
+    (hv : ∀ s t, v (s, t) = v (0, t)) :
+    Tendsto (fun c ↦ translationFlow ((1, 0) : ℝ × ℝ) c u) l (𝓝 v) ↔
+      ∀ t, Tendsto u (l ×ˢ 𝓝 t) (𝓝 (v (0, t))) := by
+  refine ⟨tendsto_of_tendsto_translationFlow, fun h ↦ tendsto_nhds_of_forall_tendsto_prod ?_⟩
+  rintro ⟨s, t⟩
+  rw [hv, nhds_prod_eq]
+  -- At `(s', t')` the translate by `c` is `u (c + s', t')`.
+  refine ((h t).comp (((hl s).comp (tendsto_fst.prodMk (tendsto_fst.comp tendsto_snd))).prodMk
+    (tendsto_snd.comp tendsto_snd))).congr fun p ↦ ?_
+  simp [Prod.add_def, add_comm]
 
 /-- **A map periodic in `s` as a periodic trajectory of the translation in `s`.** A map `u` of the
 cylinder `ℝ × ℝ` that is periodic of period `T > 0` in its first coordinate `s` and depends on `s`

@@ -16,6 +16,7 @@ public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Algebra.Group.Units.Conjugation
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Algebra.Group.Action.MulDistribMulAction
 import TauCeti.GroupTheory.GroupAction.ConjAct
@@ -76,6 +77,9 @@ is `TauCeti.unitaryNormalizerPosDiagonal`.
 * `Subgroup.inv_mul_mul_mem_of_mem_orthogonalNormalizer`: `k⁻¹ * H * k ∈ 𝔞` for `k ∈ N_K(𝔞)` and
   `H ∈ 𝔞`.
 * `Subgroup.orthogonalCentralizer_le_orthogonalNormalizer`: `M ≤ N_K(𝔞)`.
+* `Subgroup.orthogonalNormalizer_eq_inf_conjStabilizer`,
+  `Subgroup.orthogonalNormalizer_le_inf_conjStabilizer`: `N_K(𝔞)` is the orthogonal part of the
+  conjugation stabilizer `G ⊓ 𝔞.conjStabilizer` of `𝔞` in `G`.
 * `Subgroup.ker_orthogonalNormalizerRepresentation`: the kernel of the action on `𝔞` is `M`;
   `Subgroup.ker_orthogonalNormalizerToLinearEquiv` is the same for the homomorphism to the linear
   automorphisms.
@@ -160,6 +164,20 @@ theorem orthogonalCentralizer_le (G : Subgroup (GL m ℝ)) (s : Set (Matrix m m 
 theorem orthogonalNormalizer_le (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
     G.orthogonalNormalizer 𝔞 ≤ G ⊓ unitarySubgroup (GL m ℝ) :=
   inf_le_left
+
+/-- `N_K(𝔞)` is the orthogonal part of the conjugation stabilizer `G ⊓ 𝔞.conjStabilizer` of `𝔞`
+in `G`. -/
+theorem orthogonalNormalizer_eq_inf_conjStabilizer (G : Subgroup (GL m ℝ))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
+    G.orthogonalNormalizer 𝔞 = G ⊓ unitarySubgroup (GL m ℝ) ⊓ 𝔞.conjStabilizer := by
+  rw [Submodule.conjStabilizer_eq_comap]
+  rfl
+
+/-- `N_K(𝔞)` lies in the conjugation stabilizer `G ⊓ 𝔞.conjStabilizer` of `𝔞` in `G`. -/
+theorem orthogonalNormalizer_le_inf_conjStabilizer (G : Subgroup (GL m ℝ))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
+    G.orthogonalNormalizer 𝔞 ≤ G ⊓ 𝔞.conjStabilizer :=
+  (orthogonalNormalizer_eq_inf_conjStabilizer G 𝔞).trans_le (inf_le_inf_right _ inf_le_left)
 
 /-- `M = Z_K(𝔞)` lies in `N_K(𝔞)`. -/
 theorem orthogonalCentralizer_le_orthogonalNormalizer (G : Subgroup (GL m ℝ))

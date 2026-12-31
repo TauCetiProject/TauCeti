@@ -165,6 +165,13 @@ theorem equiv_symm_map_apply (φ : A →ₐc[k] B) (x : GaloisPoints k B L) (a :
   rw [map_equiv, MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply,
     BialgHom.mapDomain_apply_apply]
 
+/-- The map on points with the discrete topology is injective exactly when the map on the
+convolution groups of points is. -/
+theorem map_injective_iff {φ : A →ₐc[k] B} :
+    Function.Injective (map L φ) ↔ Function.Injective (BialgHom.mapDomain (A := L) φ) := by
+  rw [← EquivLike.injective_comp (equiv k B L), ← EquivLike.comp_injective _ (equiv k A L)]
+  exact iff_of_eq (congrArg _ (funext (map_equiv φ)))
+
 variable (k A L) in
 /-- The identity of an affine group is the identity on points. -/
 @[simp]

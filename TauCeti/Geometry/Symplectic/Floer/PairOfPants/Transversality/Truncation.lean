@@ -8,8 +8,11 @@ module
 public import TauCeti.Analysis.Calculus.ContDiff.UniformFamily
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
+public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.CompactFamily
+import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent.Truncation
 
 /-!
 # Truncating Floer data on the pair of pants
@@ -36,6 +39,10 @@ of such maps. For the zeroth-order term, which has a factor `ρ^(-1/2)` for the 
   data equal to `(J, K)` near `B`, zero over the punctures, and bounded in `J`, for which `J` and
   the zeroth-order term of the Floer operator in the orthonormal frame are uniformly `C^n` in the
   target point for every `n`.
+* In the same namespace,
+  `exists_almostComplexStructure_pairOfPants_eventually_nhdsSet_eq_and_bounds`: truncated data which
+  are again a perturbation, Hamiltonians at the ends and almost complex structures, with globally
+  Lipschitz Hamiltonian vector fields and uniform bounds.
 
 ## References
 
@@ -194,9 +201,55 @@ private theorem exists_forall_norm_iteratedFDeriv_floerConformalZerothOrder_le
       ω.exists_floerConformalZerothOrder_eq_endModel (hKH r) (hH r) hζ hζ' (hJeq r ζ hζ) χ) k
 
 /-- Multiplying the Hamiltonians by a compactly supported function `χ` of the target point, and
-composing the endomorphisms with `y ↦ χ(y) y`, gives smooth data for which the endomorphisms and the
-zeroth-order term of the Floer operator in the orthonormal frame are uniformly `C^n` in the target
-point over the pair of pants, for every `n`. -/
+composing the endomorphisms with `y ↦ χ(y) y`, gives smooth data for which all derivatives in the
+target point of the endomorphisms and of the zeroth-order term of the Floer operator in the
+orthonormal frame are bounded over the pair of pants. -/
+private theorem contDiffOn_and_exists_forall_norm_iteratedFDeriv_cutoff_le (ω : SymplecticForm V)
+    (hKH : ∀ r w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K w x = H r (r.endCoord w).im x • r.endAngularForm w)
+    (hH : ∀ r, Periodic (H r) 1)
+    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry J) (thricePuncturedSphereReal ×ˢ univ))
+    (hχ : ContDiff ℝ (⊤ : ℕ∞) χ) (hχc : HasCompactSupport χ) :
+    let J₁ : ℝ × ℝ → V → V →L[ℝ] V := fun z y ↦ J z (χ y • y)
+    let K₁ : ℂ → ℝ × ℝ → V → ℝ := fun v z y ↦ χ y * K (Complex.equivRealProdCLM.symm z) y v
+    let G₁ := ω.floerConformalZerothOrder cylindricalWeight J₁ (K₁ 1) (K₁ Complex.I)
+    ContDiffOn ℝ (⊤ : ℕ∞) (uncurry J₁) (thricePuncturedSphereReal ×ˢ univ) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (K₁ 1)) (thricePuncturedSphereReal ×ˢ univ) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (K₁ Complex.I)) (thricePuncturedSphereReal ×ˢ univ) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞) (uncurry G₁) (thricePuncturedSphereReal ×ˢ univ) ∧
+      ∀ k, ∃ C : ℝ≥0, ∀ z ∈ thricePuncturedSphereReal, ∀ y,
+        ‖iteratedFDeriv ℝ k (J₁ z) y‖ ≤ C ∧ ‖iteratedFDeriv ℝ k (G₁ z) y‖ ≤ C := by
+  intro J₁ K₁ G₁
+  have hJ₁ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry J₁) (thricePuncturedSphereReal ×ˢ univ) :=
+    hJ.comp (contDiff_fst.prodMk ((hχ.comp contDiff_snd).smul contDiff_snd)).contDiffOn
+      fun q hq ↦ ⟨hq.1, mem_univ _⟩
+  have hKs₁ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (K₁ 1)) (thricePuncturedSphereReal ×ˢ univ) :=
+    (hχ.comp contDiff_snd).contDiffOn.mul hKs
+  have hKt₁ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (K₁ Complex.I)) (thricePuncturedSphereReal ×ˢ univ) :=
+    (hχ.comp contDiff_snd).contDiffOn.mul hKt
+  have hG₁ := ω.contDiffOn_uncurry_floerConformalZerothOrder (n := (⊤ : ℕ∞))
+    isOpen_thricePuncturedSphereReal contDiffOn_cylindricalWeight
+    (fun z hz ↦ isWeight_cylindricalWeight.pos z hz) hJ₁ (by simpa using hKs₁) (by simpa using hKt₁)
+  have hJe (r : Puncture) : ContDiff ℝ (⊤ : ℕ∞) (uncurry (Je r)) :=
+    contDiff_uncurry_of_forall_positiveEndChart_eq hJ (hJeq r)
+  refine ⟨hJ₁, hKs₁, hKt₁, hG₁, fun k ↦ ?_⟩
+  obtain ⟨C, hC⟩ := exists_forall_norm_iteratedFDeriv_comp_smul_le hJeq hJ₁ hJe hχ hχc k
+  obtain ⟨C', hC'⟩ := ω.exists_forall_norm_iteratedFDeriv_floerConformalZerothOrder_le hKH hH hJeq
+    hG₁ (fun r ↦ contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH r) (hH r) hKs hKt) hJe hχ
+    hχc k
+  exact ⟨C ⊔ C', fun z hz y ↦ ⟨(hC z hz y).trans (mod_cast le_sup_left),
+    (hC' z hz y).trans (mod_cast le_sup_right)⟩⟩
+
+/-- For the truncated data of
+`TauCeti.SymplecticForm.contDiffOn_and_exists_forall_norm_iteratedFDeriv_cutoff_le`, the
+endomorphisms and the zeroth-order term of the Floer operator in the orthonormal frame are uniformly
+`C^n` in the target point over the pair of pants, for every `n`. -/
 private theorem isUniformlyContDiffOn_cutoff (ω : SymplecticForm V)
     (hKH : ∀ r w x, T₀ ≤ r.endSign * (r.endCoord w).re →
       K w x = H r (r.endCoord w).im x • r.endAngularForm w)
@@ -220,27 +273,14 @@ private theorem isUniformlyContDiffOn_cutoff (ω : SymplecticForm V)
           (ω.floerConformalZerothOrder cylindricalWeight J₁ (K₁ 1) (K₁ Complex.I)) := by
   intro J₁ K₁
   have hSo := isOpen_thricePuncturedSphereReal
-  have hJ₁ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry J₁) (thricePuncturedSphereReal ×ˢ univ) :=
-    hJ.comp (contDiff_fst.prodMk ((hχ.comp contDiff_snd).smul contDiff_snd)).contDiffOn
-      fun q hq ↦ ⟨hq.1, mem_univ _⟩
-  have hKs₁ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (K₁ 1)) (thricePuncturedSphereReal ×ˢ univ) :=
-    (hχ.comp contDiff_snd).contDiffOn.mul hKs
-  have hKt₁ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (K₁ Complex.I)) (thricePuncturedSphereReal ×ˢ univ) :=
-    (hχ.comp contDiff_snd).contDiffOn.mul hKt
-  have hG₁ := ω.contDiffOn_uncurry_floerConformalZerothOrder (n := (⊤ : ℕ∞)) hSo
-    contDiffOn_cylindricalWeight (fun z hz ↦ isWeight_cylindricalWeight.pos z hz) hJ₁
-    (by simpa using hKs₁) (by simpa using hKt₁)
-  have hJe (r : Puncture) : ContDiff ℝ (⊤ : ℕ∞) (uncurry (Je r)) :=
-    contDiff_uncurry_of_forall_positiveEndChart_eq hJ (hJeq r)
-  have hJb := exists_forall_norm_iteratedFDeriv_comp_smul_le hJeq hJ₁ hJe hχ hχc
-  have hGb := ω.exists_forall_norm_iteratedFDeriv_floerConformalZerothOrder_le hKH hH hJeq hG₁
-    (fun r ↦ contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH r) (hH r) hKs hKt) hJe hχ hχc
-  refine ⟨hJ₁, hKs₁, hKt₁, (hJb 0).imp fun C hC z hz y ↦ by simpa using hC z hz y, fun n ↦
+  obtain ⟨hJ₁, hKs₁, hKt₁, hG₁, hb⟩ :=
+    ω.contDiffOn_and_exists_forall_norm_iteratedFDeriv_cutoff_le hKH hH hJeq hKs hKt hJ hχ hχc
+  refine ⟨hJ₁, hKs₁, hKt₁, (hb 0).imp fun C hC z hz y ↦ by simpa using (hC z hz y).1, fun n ↦
     ⟨.of_norm_iteratedFDeriv_le hSo isOpen_univ convex_univ (hJ₁.of_le (mod_cast le_top))
       fun k _ _ ↦ ?_, .of_norm_iteratedFDeriv_le hSo isOpen_univ convex_univ
         (hG₁.of_le (mod_cast le_top)) fun k _ _ ↦ ?_⟩⟩
-  · exact (hJb k).elim fun C h ↦ ⟨C, fun z hz y _ ↦ h z hz y⟩
-  · exact (hGb k).elim fun C h ↦ ⟨C, fun z hz y _ ↦ h z hz y⟩
+  · exact (hb k).elim fun C h ↦ ⟨C, fun z hz y _ ↦ (h z hz y).1⟩
+  · exact (hb k).elim fun C h ↦ ⟨C, fun z hz y _ ↦ (h z hz y).2⟩
 
 /-- **Truncated Floer data on the pair of pants.** Let `K` be a perturbation which is `H_r(t) dt`
 beyond the height `T₀` of every end `r` of the pair of pants `S = ℂ ∖ {0, 1}`, for one-periodic
@@ -302,5 +342,155 @@ theorem exists_pairOfPantsData_eventually_nhdsSet_eq_and_isUniformlyContDiffOn
   · exact (hu n).2.congr isOpen_univ fun z hz y _ ↦ by
       simp only [floerConformalZerothOrder_def, floerZerothOrder_def,
         indicator_of_mem (show z ∈ S from hz)]
+
+/-- Let `J₁`, `Ks₁`, `Kt₁` be families over the pair of pants `S = ℂ ∖ {0, 1}` for which `J₁` and
+the zeroth-order term of the Floer operator are smooth, with derivatives in `y` bounded uniformly
+over `S`. Extend `Ks₁` and `Kt₁` by zero over the punctures, and `J₁` by any of its slices. Then the
+slices of the extended family and of its zeroth-order term satisfy the same bounds for all `z`. -/
+private theorem forall_contDiff_and_exists_norm_iteratedFDeriv_le_of_eq_zero (ω : SymplecticForm V)
+    {J₁ J' : ℝ × ℝ → V → V →L[ℝ] V} {Ks₁ Kt₁ : ℝ × ℝ → V → ℝ} {K' : ℂ → V → ℂ →L[ℝ] ℝ}
+    (hJ₁ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry J₁) (thricePuncturedSphereReal ×ˢ univ))
+    (hKt₁ : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry Kt₁) (thricePuncturedSphereReal ×ˢ univ))
+    (hG₁ : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry (ω.floerConformalZerothOrder cylindricalWeight J₁ Ks₁ Kt₁))
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hb : ∀ k, ∃ C : ℝ≥0, ∀ z ∈ thricePuncturedSphereReal, ∀ y, ‖iteratedFDeriv ℝ k (J₁ z) y‖ ≤ C ∧
+      ‖iteratedFDeriv ℝ k (ω.floerConformalZerothOrder cylindricalWeight J₁ Ks₁ Kt₁ z) y‖ ≤ C)
+    (hJ' : ∀ z, ∃ w ∈ thricePuncturedSphereReal, J' z = J₁ w)
+    (hJ'S : ∀ z ∈ thricePuncturedSphereReal, J' z = J₁ z)
+    (hK'S : ∀ z ∈ thricePuncturedSphereReal, ∀ y,
+      K' (Complex.equivRealProdCLM.symm z) y 1 = Ks₁ z y ∧
+      K' (Complex.equivRealProdCLM.symm z) y Complex.I = Kt₁ z y)
+    (hK'0 : ∀ z ∉ thricePuncturedSphereReal, K' (Complex.equivRealProdCLM.symm z) = 0) :
+    letI G := ω.floerConformalZerothOrder cylindricalWeight J'
+      (fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x Complex.I)
+    (∀ z, ContDiff ℝ (⊤ : ℕ∞) (J' z) ∧ ContDiff ℝ (⊤ : ℕ∞) (G z) ∧
+      ContDiff ℝ (⊤ : ℕ∞) fun x ↦ K' (Complex.equivRealProdCLM.symm z) x Complex.I) ∧
+    ∀ k, ∃ C : ℝ≥0, ∀ z y, ‖iteratedFDeriv ℝ k (J' z) y‖ ≤ C ∧
+      ‖iteratedFDeriv ℝ k (G z) y‖ ≤ C := by
+  set G := ω.floerConformalZerothOrder cylindricalWeight J'
+    (fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x 1)
+    (fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x Complex.I)
+  have hGS (z) (hz : z ∈ thricePuncturedSphereReal) :
+      G z = ω.floerConformalZerothOrder cylindricalWeight J₁ Ks₁ Kt₁ z := by
+    funext y
+    simp only [G, floerConformalZerothOrder_def, floerZerothOrder_def, hJ'S z hz, hK'S z hz]
+  have hG0 (z) (hz : z ∉ thricePuncturedSphereReal) : G z = fun _ ↦ 0 := by
+    funext y
+    simp [G, floerConformalZerothOrder_def, floerZerothOrder_def, hK'0 z hz]
+  refine ⟨fun z ↦ ⟨?_, ?_⟩, fun k ↦ (hb k).imp fun C hC z y ↦ ⟨?_, ?_⟩⟩
+  · obtain ⟨w, hw, h⟩ := hJ' z
+    exact h ▸ contDiffOn_univ.1 (hJ₁.uncurry_left hw)
+  · by_cases hz : z ∈ thricePuncturedSphereReal
+    · rw [hGS z hz, funext fun x ↦ (hK'S z hz x).2]
+      exact ⟨contDiffOn_univ.1 (hG₁.uncurry_left hz), contDiffOn_univ.1 (hKt₁.uncurry_left hz)⟩
+    · simp only [hG0 z hz, hK'0 z hz, Pi.zero_apply, _root_.zero_apply]
+      exact ⟨contDiff_const, contDiff_const⟩
+  · obtain ⟨w, hw, h⟩ := hJ' z
+    exact h ▸ (hC w hw y).1
+  · by_cases hz : z ∈ thricePuncturedSphereReal
+    · exact hGS z hz ▸ (hC z hz y).2
+    · simp [hG0 z hz]
+
+/-- **Truncated Floer data that remain almost complex.** Let `K` be a perturbation which is
+`H_r(t) dt` beyond the height `T₀` of every end `r` of the pair of pants `S = ℂ ∖ {0, 1}`, for
+one-periodic Hamiltonians `H_r`, and let `J(z, y)` be almost complex structures which beyond `T₀`,
+read in the positive end charts, are `J_r(t, y)`; both are smooth on `S × V`. For a compact set `B`
+there are data `K'`, `H_r'`, `J'` and `J_r'` of the same kind, in the same relation beyond the
+height `max T₀ 2`, that agree with the given ones for `y` near `B`, and such that
+
+* the suspended Hamiltonian vector fields of the `H_r'` are globally Lipschitz;
+* for every `z`, also at the punctures, `J'(z, ·)`, the component `K'(z, ·) i` and the zeroth-order
+  term of the Floer operator, in the orthonormal frame of the cylindrical weight, are smooth;
+* all derivatives in `y` of `J'` and of the zeroth-order term are bounded uniformly in `z`.
+
+Unlike in
+`TauCeti.SymplecticForm.exists_pairOfPantsData_eventually_nhdsSet_eq_and_isUniformlyContDiffOn`, the
+truncated data are again a perturbation, Hamiltonians at the ends, and almost complex structures. -/
+theorem exists_almostComplexStructure_pairOfPants_eventually_nhdsSet_eq_and_bounds
+    (ω : SymplecticForm V) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V}
+    (hKH : ∀ r w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K w x = H r (r.endCoord w).im x • r.endAngularForm w)
+    (hH : ∀ r, Periodic (H r) 1)
+    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hB : IsCompact B) :
+    ∃ (K' : ℂ → V → ℂ →L[ℝ] ℝ) (H' : Puncture → ℝ → V → ℝ)
+      (J' : ℝ × ℝ → V → AlmostComplexStructure V)
+      (Je' : Puncture → ℝ → V → AlmostComplexStructure V),
+      (∀ r w x, max T₀ 2 ≤ r.endSign * (r.endCoord w).re →
+        K' w x = H' r (r.endCoord w).im x • r.endAngularForm w) ∧
+      (∀ r, Periodic (H' r) 1) ∧
+      (∀ r, ∀ ζ : ℝ × ℝ, max T₀ 2 ≤ ζ.1 → J' (positiveEndChart r ζ) = Je' r ζ.2) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x 1)
+        (thricePuncturedSphereReal ×ˢ univ) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x Complex.I)
+        (thricePuncturedSphereReal ×ˢ univ) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞)
+        (fun p : (ℝ × ℝ) × V ↦ (J' p.1 p.2).toLinearMap.toContinuousLinearMap)
+        (thricePuncturedSphereReal ×ˢ univ) ∧
+      (∀ᶠ y in 𝓝ˢ B, (∀ z ∈ thricePuncturedSphereReal, J' z y = J z y ∧
+          K' (Complex.equivRealProdCLM.symm z) y = K (Complex.equivRealProdCLM.symm z) y) ∧
+        ∀ r t, Je' r t y = Je r t y ∧ H' r t y = H r t y) ∧
+      (∀ r, ∃ L, LipschitzWith L (ω.timeDependentHamiltonianSuspension (H' r))) ∧
+      letI Jc : ℝ × ℝ → V → V →L[ℝ] V := fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap
+      letI G := ω.floerConformalZerothOrder cylindricalWeight Jc
+        (fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (∀ z, ContDiff ℝ (⊤ : ℕ∞) (Jc z) ∧ ContDiff ℝ (⊤ : ℕ∞) (G z) ∧
+        ContDiff ℝ (⊤ : ℕ∞) fun x ↦ K' (Complex.equivRealProdCLM.symm z) x Complex.I) ∧
+      ∀ k, ∃ C : ℝ≥0, ∀ z y, ‖iteratedFDeriv ℝ k (Jc z) y‖ ≤ C ∧
+        ‖iteratedFDeriv ℝ k (G z) y‖ ≤ C := by
+  classical
+  obtain ⟨χ, hχ, -, hχ1, hχc, -⟩ := hB.exists_contDiff_cutoff_eventuallyEq_one isOpen_univ
+    (subset_univ B)
+  set S := thricePuncturedSphereReal
+  obtain ⟨hJ₁, hKs₁, hKt₁, hG₁, hb⟩ :=
+    ω.contDiffOn_and_exists_forall_norm_iteratedFDeriv_cutoff_le
+      (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (Je := fun r t y ↦ (Je r t y).toLinearMap.toContinuousLinearMap) hKH hH
+      (fun r ζ hζ ↦ by simp only [hJeq r ζ hζ]) hKs hKt hJ hχ hχc
+  -- Over the punctures take `K' = 0`, and for `J'` its values over a point `z₀` of `S`.
+  obtain ⟨z₀, hz₀⟩ : S.Nonempty :=
+    ⟨_, positiveEndChart_mem_thricePuncturedSphereReal (q := .zero) (z := (1, 0)) one_pos⟩
+  let π (z : ℝ × ℝ) : ℝ × ℝ := if z ∈ S then z else z₀
+  have hπS (z : ℝ × ℝ) : π z ∈ S := by simp only [π]; split_ifs <;> assumption
+  have hπ {z : ℝ × ℝ} (hz : z ∈ S) : π z = z := ite_eq_left hz
+  let K' (w : ℂ) (y : V) : ℂ →L[ℝ] ℝ := if Complex.equivRealProdCLM w ∈ S then χ y • K w y else 0
+  have hK'S {z : ℝ × ℝ} (hz : z ∈ S) (y : V) : K' (Complex.equivRealProdCLM.symm z) y =
+      χ y • K (Complex.equivRealProdCLM.symm z) y := by simp [K', hz]
+  refine ⟨K', fun r t y ↦ χ y * H r t y, fun z y ↦ J (π z) (χ y • y), fun r t y ↦ Je r t (χ y • y),
+    fun r w x hw ↦ ?_, fun r t ↦ by simp only [hH r t], fun r ζ hζ ↦ ?_,
+    hKs₁.congr fun q hq ↦ ?_, hKt₁.congr fun q hq ↦ ?_, hJ₁.congr fun q hq ↦ ?_, ?_, fun r ↦ ?_,
+    ω.forall_contDiff_and_exists_norm_iteratedFDeriv_le_of_eq_zero hJ₁ hKt₁ hG₁ hb
+      (fun z ↦ ⟨π z, hπS z, rfl⟩) (fun z hz ↦ by simp only [hπ hz])
+      (fun z hz y ↦ by simp [K', show z ∈ S from hz])
+      fun z hz ↦ funext fun y ↦ by simp [K', show z ∉ S from hz]⟩
+  · have hwS : Complex.equivRealProdCLM w ∈ S :=
+      mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord (q := r) (by
+        rw [fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply]
+        exact two_pos.trans_le ((le_max_right _ _).trans hw))
+    simp only [K', hwS, ite_true, hKH r w x ((le_max_left _ _).trans hw), smul_smul]
+  · simp only [hπ (positiveEndChart_mem_thricePuncturedSphereReal
+      (two_pos.trans_le ((le_max_right _ _).trans hζ))), hJeq r ζ ((le_max_left _ _).trans hζ)]
+  · simp [uncurry_def, hK'S hq.1]
+  · simp [uncurry_def, hK'S hq.1]
+  · simp [uncurry_def, hπ hq.1]
+  · refine (eventually_nhdsSet_iff_forall.2 hχ1).mono fun y hy ↦ ⟨fun z hz ↦ ?_, fun r t ↦ ?_⟩
+    · simp [hK'S hz, hπ hz, hy]
+    · simp [hy]
+  · exact ω.exists_lipschitzWith_timeDependentHamiltonianSuspension_of_isCompact
+      (((hχ.comp contDiff_snd).mul (contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH r) (hH r)
+        hKs hKt)).of_le (by simp)) (fun t ↦ by simp only [hH r t]) hχc.isCompact fun t x hx ↦ by
+          simp [image_eq_zero_of_notMem_tsupport hx]
 
 end TauCeti.SymplecticForm

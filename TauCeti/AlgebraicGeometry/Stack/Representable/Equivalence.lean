@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
+public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftEquiv
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.RightEquiv
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
-import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftEquiv
 
 /-!
 # Representability under equivalence of the source and target

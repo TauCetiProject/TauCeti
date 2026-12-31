@@ -47,6 +47,8 @@ automorphism of `S ⧸ Q` over `R ⧸ P` is one over the residue ring of `S^H`, 
 * `Ideal.topologicalClosure_zpowers_mul_inertia_eq_stabilizer_of_isArithFrobAt` and
   `Ideal.topologicalClosure_zpowers_sup_inertia_eq_stabilizer_of_isArithFrobAt`:
   `D_Q = cl⟨σ⟩ · I_Q`.
+* `Ideal.apply_mem_zpowers_of_mem_stabilizer_of_isArithFrobAt`: a homomorphism out of `G` with
+  open kernel and trivial on `I_Q` sends `D_Q` into the powers of the image of a Frobenius.
 
 ## References
 
@@ -169,3 +171,26 @@ theorem Ideal.topologicalClosure_zpowers_sup_inertia_eq_stabilizer_of_isArithFro
   · rw [← SetLike.mem_coe, ← h] at hg
     obtain ⟨s, hs, i, hi, rfl⟩ := hg
     exact Subgroup.mul_mem_sup hs hi
+
+/-- **An unramified homomorphism with open kernel sends `D_Q` into the powers of a Frobenius.**
+Let `φ` be a homomorphism out of `G` with open kernel, trivial on the inertia group `I_Q` of a
+prime `Q`, and let `σ` be an arithmetic Frobenius at `Q`. Then `φ` sends every element of the
+decomposition group `D_Q` to an integer power of `φ σ`: the preimage of `⟨φ σ⟩` is open, hence
+closed, so it contains the closure of `⟨σ⟩`, and `D_Q = cl⟨σ⟩ · I_Q`. -/
+theorem Ideal.apply_mem_zpowers_of_mem_stabilizer_of_isArithFrobAt {H : Type*} [Group H]
+    {φ : G →* H} (hφ : IsOpen (φ.ker : Set G)) (Q : Ideal S) [Q.IsPrime]
+    (hI : Q.inertia G ≤ φ.ker) {σ : G} (hσ : IsArithFrobAt R σ Q) {τ : G}
+    (hτ : τ ∈ stabilizer G Q) : φ τ ∈ Subgroup.zpowers (φ σ) := by
+  have hopen : IsOpen ((Subgroup.zpowers (φ σ)).comap φ : Set G) :=
+    Subgroup.isOpen_mono (fun g hg ↦ by
+      rw [Subgroup.mem_comap, MonoidHom.mem_ker.1 hg]
+      exact one_mem _) hφ
+  have hcl : (Subgroup.zpowers σ).topologicalClosure ≤ (Subgroup.zpowers (φ σ)).comap φ :=
+    Subgroup.topologicalClosure_minimal _
+      (Subgroup.zpowers_le.2 (Subgroup.mem_zpowers (φ σ)))
+      (Subgroup.isClosed_of_isOpen _ hopen)
+  rw [← SetLike.mem_coe,
+    ← topologicalClosure_zpowers_mul_inertia_eq_stabilizer_of_isArithFrobAt Q hσ] at hτ
+  obtain ⟨s, hs, i, hi, rfl⟩ := Set.mem_mul.1 hτ
+  rw [map_mul, MonoidHom.mem_ker.1 (hI hi), mul_one]
+  exact hcl hs
