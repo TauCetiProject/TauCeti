@@ -28,7 +28,7 @@ uniformly for every total oracle.
 This gives the total-range and injective total-range characterizations of relative
 Σ⁰₁ sets, under nonemptiness and infinitude respectively, as well as Turing
 reducibility of the range of any strictly increasing oracle-computable sequence
-(`TauCeti.ArithmeticalHierarchy.turingReducible_range_of_strictMono_computableIn`).
+(`StrictMono.turingReducible_range_of_computableIn`).
 
 ## References
 
@@ -324,7 +324,7 @@ theorem exists_injective_computableIn_range_iff :
 
 /-- The range of a strictly increasing `Z`-computable sequence of naturals is Turing reducible
 to `Z`. -/
-theorem turingReducible_range_of_strictMono_computableIn {Z : Set ℕ} {seq : ℕ → ℕ}
+theorem _root_.StrictMono.turingReducible_range_of_computableIn {Z : Set ℕ} {seq : ℕ → ℕ}
     (hmono : StrictMono seq) (hseq : ComputableIn {Z.oracle} seq) :
     TuringReducible (Set.range seq).oracle Z.oracle := by
   have heq : IsSigma Z 0 fun p : ℕ × ℕ => seq p.2 = p.1 :=

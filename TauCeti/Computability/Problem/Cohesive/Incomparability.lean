@@ -19,21 +19,18 @@ This file establishes full `ω`-model and computable incomparability between `Pr
   (`Problem.wkl_admitsLowSolutions`) while `Problem.coh` does not
   (`Problem.coh_not_admitsLowSolutions`), and `≤_ω` transfers low solutions downward
   (`OmegaModelReducible.admitsLowSolutions`).
-* `WKL ≰_ω COH` (and hence `WKL ≰_c COH`): starting from any set `A` that is not of PA degree
-  over `∅`, `exists_isPAOver_jump_join_not_isPAOver` (in
-  `TauCeti.SecondOrderArithmetic.OmegaModels.PA`) produces a set `X` such that `(X ⊕ A)'` has PA
-  degree over `A'` while `X ⊕ A` is still not of PA degree over `∅`. By the Jockusch–Stephan
-  characterization, `COH` therefore preserves `{X | ¬ IsPAOver X ∅}`, whereas `WKL` does not
-  (`Problem.wkl_not_admitsPreservation_not_isPAOver` in
-  `TauCeti.Computability.Problem.WeakKonigLemma`).
-  The general `ω`-model separation theorem yields `WKL ≰_ω COH`.
+* `WKL ≰_ω COH` (and hence `WKL ≰_c COH`): `Problem.coh_admitsPreservation_not_isPAOver` (in
+  `TauCeti.Computability.Problem.Cohesive.JockuschStephan`) shows `COH` preserves
+  `{X | ¬ IsPAOver X ∅}` (via `exists_isPAOver_jump_join_not_isPAOver` in
+  `TauCeti.SecondOrderArithmetic.OmegaModels.PA` and the Jockusch–Stephan characterization), whereas
+  `WKL` does not (`Problem.wkl_not_admitsPreservation_not_isPAOver` in
+  `TauCeti.Computability.Problem.WeakKonigLemma`). The general `ω`-model separation theorem yields
+  `WKL ≰_ω COH`.
 
 ## Main results
 
 * `TauCeti.ReverseMathematics.not_coh_omegaModelReducible_wkl`,
   `TauCeti.ReverseMathematics.not_coh_computableReducible_wkl`: `COH ≰_ω WKL` and `COH ≰_c WKL`.
-* `TauCeti.ReverseMathematics.Problem.coh_admitsPreservation_not_isPAOver`: `COH` preserves
-  avoidance of PA degrees over `∅`.
 * `TauCeti.ReverseMathematics.not_wkl_omegaModelReducible_coh`,
   `TauCeti.ReverseMathematics.not_wkl_computableReducible_coh`: `WKL ≰_ω COH` and `WKL ≰_c COH`.
 
@@ -65,22 +62,6 @@ theorem not_coh_computableReducible_wkl : ¬ Problem.coh ≤_c Problem.wkl :=
   fun h => not_coh_omegaModelReducible_wkl h.omegaModelReducible
 
 /-! ### `WKL ≰_ω COH` -/
-
-namespace Problem
-
-/-- **PA avoidance of `COH`** (Dzhafarov–Mummert, Proposition 8.6.3): `COH` preserves the class of
-sets that are not of PA degree over `∅`. -/
-theorem coh_admitsPreservation_not_isPAOver :
-    coh.AdmitsPreservation {X : Set ℕ | ¬ IsPAOver X ∅} := by
-  refine admitsPreservation_iff.2 fun A hA R _ hRA => ?_
-  obtain ⟨X, hPA, hnot⟩ := exists_isPAOver_jump_join_not_isPAOver hA
-  obtain ⟨G, hG, hGred⟩ := exists_mem_solutions_coh_of_isPAOver_jump hPA hRA
-    (hRA.trans Set.turingReducible_join_right)
-  exact ⟨G, hG, fun hGPA =>
-    hnot (hGPA.mono (Set.join_turingReducible hGred Set.turingReducible_join_right)
-      (TuringReducible.refl _))⟩
-
-end Problem
 
 /-- Weak König's lemma is not `ω`-model reducible to cohesiveness (Dzhafarov–Mummert,
 Corollary 4.6.15 and Proposition 8.6.3). -/

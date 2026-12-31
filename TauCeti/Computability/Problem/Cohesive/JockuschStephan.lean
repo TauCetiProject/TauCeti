@@ -62,6 +62,8 @@ limit is `X'`-computable and `2`-valued diagonally non-computable over `A'`.
 * `TauCeti.ReverseMathematics.Problem.coh_not_admitsLowSolutions`,
   `TauCeti.ReverseMathematics.Problem.coh_not_admitsComputableSolutions`: `COH` admits neither low
   nor computable solutions.
+* `TauCeti.ReverseMathematics.Problem.coh_admitsPreservation_not_isPAOver`: `COH` preserves
+  avoidance of PA degrees over `∅`.
 * `TauCeti.ReverseMathematics.modelsProblem_coh_iff`: characterization of Turing ideals modelling
   `COH`.
 
@@ -70,7 +72,8 @@ limit is `X'`-computable and `2`-valued diagonally non-computable over `A'`.
 * C. G. Jockusch and F. Stephan, *A cohesive set which is not high*, Math. Log. Q. 39 (1993),
   515–530.
 * D. D. Dzhafarov and C. Mummert, *Reverse Mathematics: Problems, Reductions, and Proofs*,
-  Theory and Applications of Computability, Springer, 2022, Theorem 8.4.13 and Corollary 8.4.14.
+  Theory and Applications of Computability, Springer, 2022, Theorem 8.4.13, Corollary 8.4.14, and
+  Proposition 8.6.3.
 -/
 
 public section
@@ -238,7 +241,7 @@ theorem exists_mem_solutions_coh_of_isPAOver_jump {A X R : Set ℕ}
     isCohesive_range_of_cohStep hmono hconv fun s =>
       let hs := hspec (s, seq s)
       ⟨(Nat.find (hex (s, seq s))).unpair.1, hs.1, hs.2.2⟩
-  exact ⟨Set.range seq, hcoh, turingReducible_range_of_strictMono_computableIn hmono hseqC⟩
+  exact ⟨Set.range seq, hcoh, hmono.turingReducible_range_of_computableIn hseqC⟩
 
 /-! ### Universal `COH` instances and reverse direction -/
 
@@ -397,6 +400,18 @@ theorem coh_not_admitsLowSolutions : ¬ coh.AdmitsLowSolutions := by
 /-- Cohesiveness does not admit computable solutions. -/
 theorem coh_not_admitsComputableSolutions : ¬ coh.AdmitsComputableSolutions :=
   fun h => coh_not_admitsLowSolutions h.admitsLowSolutions
+
+/-- **PA avoidance of `COH`** (Dzhafarov–Mummert, Proposition 8.6.3): `COH` preserves the class of
+sets that are not of PA degree over `∅`. -/
+theorem coh_admitsPreservation_not_isPAOver :
+    coh.AdmitsPreservation {X : Set ℕ | ¬ IsPAOver X ∅} := by
+  refine admitsPreservation_iff.2 fun A hA R _ hRA => ?_
+  obtain ⟨X, hPA, hnot⟩ := exists_isPAOver_jump_join_not_isPAOver hA
+  obtain ⟨G, hG, hGred⟩ := exists_mem_solutions_coh_of_isPAOver_jump hPA hRA
+    (hRA.trans Set.turingReducible_join_right)
+  exact ⟨G, hG, fun hGPA =>
+    hnot (hGPA.mono (Set.join_turingReducible hGred Set.turingReducible_join_right)
+      (TuringReducible.refl _))⟩
 
 end Problem
 
