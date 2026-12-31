@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Homeomorph.Defs
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Shift
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided
 import TauCeti.Dynamics.SymbolicDynamics.Shift
@@ -13,7 +14,7 @@ import TauCeti.Dynamics.SymbolicDynamics.Shift
 # The shift of a two-sided subshift of finite type
 
 The shift `(σ x) k = x (k + 1)` is a permutation `TauCeti.sftTwoSidedShift A` of the two-sided
-subshift of finite type `sftTwoSided A`, and a homeomorphism
+subshift of finite type `sftTwoSided A`, and a homeomorphism `TauCeti.sftTwoSidedShiftHomeomorph A`
 (`TauCeti.continuous_sftTwoSidedShift`, `TauCeti.continuous_sftTwoSidedShift_symm`). Reading a point
 at the nonnegative coordinates is a map `TauCeti.sftFuture` to the one-sided subshift
 `sftOneSided A` that intertwines the shifts (`TauCeti.semiconj_sftFuture`).
@@ -30,6 +31,7 @@ right inverse of `TauCeti.sftFuture` on the range of `TauCeti.sftFuture`
 ## Main definitions
 
 * `TauCeti.sftTwoSidedShift A`: the shift as a permutation of `sftTwoSided A`.
+* `TauCeti.sftTwoSidedShiftHomeomorph A`: the shift as a homeomorphism of `sftTwoSided A`.
 * `TauCeti.sftFuture`: the map `sftTwoSided A → sftOneSided A` that forgets the negative
   coordinates.
 -/
@@ -68,6 +70,24 @@ theorem sftTwoSidedShift_symm_apply (x : sftTwoSided A) (k : ℤ) :
   obtain ⟨y, rfl⟩ := (sftTwoSidedShift A).surjective x
   simp
 
+/-- The subtype inclusion `Subtype.val` intertwines `sftTwoSidedShift A` with the full shift
+`shift 1`. -/
+theorem semiconj_val_sftTwoSidedShift :
+    Semiconj (Subtype.val : sftTwoSided A → ℤ → α) (sftTwoSidedShift A) (shift (1 : ℤ)) :=
+  fun x ↦ funext fun k ↦ by rw [sftTwoSidedShift_apply, shift_apply, add_comm]
+
+/-- The subtype inclusion `Subtype.val` intertwines `(sftTwoSidedShift A).symm` with the inverse
+full shift `shift (-1)`. -/
+theorem semiconj_val_sftTwoSidedShift_symm :
+    Semiconj (Subtype.val : sftTwoSided A → ℤ → α) (sftTwoSidedShift A).symm (shift (-1 : ℤ)) :=
+  fun x ↦ funext fun k ↦ by rw [sftTwoSidedShift_symm_apply, shift_apply, sub_eq_neg_add]
+
+@[simp]
+theorem sftTwoSidedShift_symm_iterate_apply (n : ℕ) (x : sftTwoSided A) (k : ℤ) :
+    ((sftTwoSidedShift A).symm^[n] x).val k = x.val (k - n) := by
+  have h := (semiconj_val_sftTwoSidedShift_symm (A := A)).iterate_right n x
+  rw [h, shift_iterate, shift_apply, nsmul_eq_mul, mul_neg, mul_one, sub_eq_neg_add]
+
 @[simp]
 theorem sftTwoSidedShift_iterate_apply (n : ℕ) (x : sftTwoSided A) (k : ℤ) :
     ((sftTwoSidedShift A)^[n] x).val k = x.val (k + n) := by
@@ -87,6 +107,28 @@ theorem continuous_sftTwoSidedShift : Continuous (sftTwoSidedShift A) :=
 @[fun_prop]
 theorem continuous_sftTwoSidedShift_symm : Continuous (sftTwoSidedShift A).symm :=
   (continuous_shift (-1 : ℤ)).restrict (mapsTo_shift_sftTwoSided A (-1))
+
+/-- The shift `(σ x) k = x (k + 1)` as a homeomorphism of the two-sided subshift of finite type of
+`A`. -/
+def sftTwoSidedShiftHomeomorph (A : α → α → Bool) : sftTwoSided A ≃ₜ sftTwoSided A where
+  toEquiv := sftTwoSidedShift A
+  continuous_toFun := continuous_sftTwoSidedShift
+  continuous_invFun := continuous_sftTwoSidedShift_symm
+
+@[simp]
+theorem coe_sftTwoSidedShiftHomeomorph :
+    ⇑(sftTwoSidedShiftHomeomorph A) = sftTwoSidedShift A :=
+  (rfl)
+
+@[simp]
+theorem coe_sftTwoSidedShiftHomeomorph_symm :
+    ⇑(sftTwoSidedShiftHomeomorph A).symm = (sftTwoSidedShift A).symm :=
+  (rfl)
+
+@[simp]
+theorem toEquiv_sftTwoSidedShiftHomeomorph :
+    (sftTwoSidedShiftHomeomorph A).toEquiv = sftTwoSidedShift A :=
+  (rfl)
 
 end Topology
 

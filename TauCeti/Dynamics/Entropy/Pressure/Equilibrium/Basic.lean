@@ -9,11 +9,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Dynamics.Entropy.Pressure
 public import TauCeti.Dynamics.Ergodic.InvariantProbabilities
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
-import TauCeti.Data.EReal.Operations
 import TauCeti.Dynamics.Entropy.Pressure.Perturbation
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Goodwyn
-import TauCeti.Dynamics.Ergodic.MeasureEntropy.Iterate
-import TauCeti.Dynamics.TopologicalEntropy.Iterate
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -26,8 +23,8 @@ use extended real equalities and retain their meaning when the pressure is infin
 
 public section
 
-open Dynamics Filter Function MeasureTheory Set
-open scoped ENNReal Topology
+open Dynamics Function MeasureTheory Set
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -183,29 +180,9 @@ theorem isMeasureOfMaximalEntropy_iff_mem_invariantProbabilities_of_coverEntropy
     IsMeasureOfMaximalEntropy T ν ↔ ν ∈ invariantProbabilities T := by
   refine ⟨IsMeasureOfMaximalEntropy.mem_invariantProbabilities, fun hν ↦ ?_⟩
   refine IsMeasureOfMaximalEntropy.of_mem_invariantProbabilities hν ?_
-  have hmp : MeasurePreserving T (ν : Measure X) (ν : Measure X) :=
-    mem_invariantProbabilities.1 hν
-  have hk (k : ℕ) (hk0 : k ≠ 0) :
-      measureEntropy (ν : Measure X) T ≤ ENNReal.ofReal (Real.log 2 / k) := by
-    have hcov : coverEntropy T^[k] univ ≤ 0 := by
-      simpa [h0] using coverEntropy_iterate_le hk0 T univ
-    have hle : (measureEntropy (ν : Measure X) T^[k] : EReal) ≤ Real.log 2 := by
-      simpa using (measureEntropy_le_log_two_add_coverEntropy (hmp.iterate k)).trans
-        (add_le_add_right hcov _)
-    rw [EReal.coe_ennreal_le_coe_iff_le_ofReal (Real.log_nonneg one_le_two),
-      measureEntropy_iterate hmp] at hle
-    rw [ENNReal.ofReal_div_of_pos (by exact_mod_cast Nat.pos_of_ne_zero hk0),
-      ENNReal.ofReal_natCast,
-      ENNReal.le_div_iff_mul_le (Or.inl (by simpa using hk0)) (Or.inl (ENNReal.natCast_ne_top k)),
-      mul_comm]
-    exact hle
-  have hlim : Tendsto (fun k : ℕ ↦ ENNReal.ofReal (Real.log 2 / k)) atTop (𝓝 0) := by
-    simpa only [ENNReal.ofReal_zero] using
-      ENNReal.tendsto_ofReal (tendsto_const_div_atTop_nhds_zero_nat (Real.log 2))
-  have hzero : measureEntropy (ν : Measure X) T = 0 :=
-    nonpos_iff_eq_zero.1 <| ge_of_tendsto hlim
-      (eventually_atTop.2 ⟨1, fun k hk1 ↦ hk k (by omega)⟩)
-  rw [hzero, h0, EReal.coe_ennreal_zero]
+  have hle := measureEntropy_le_coverEntropy (mem_invariantProbabilities.1 hν)
+  rw [h0] at hle ⊢
+  exact le_antisymm hle (EReal.coe_ennreal_nonneg _)
 
 /-- For a map of a compact uniform space with zero topological entropy, a weakly regular
 probability measure is an equilibrium state of the zero potential if and only if it is

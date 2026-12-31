@@ -38,7 +38,7 @@ theorem measureEntropy_eq_zero_of_uniformEquicontinuous (hT : MeasurePreserving 
     (he : UniformEquicontinuous fun n : ℕ ↦ T^[n]) : measureEntropy μ T = 0 := by
   have : Nonempty X := nonempty_of_isProbabilityMeasure μ
   -- Goodwyn's inequality bounds the measure entropy by the topological entropy, which vanishes.
-  have h := measureEntropy_le_coverEntropy hT (by simpa using (he.uniformContinuous 1).continuous)
+  have h := measureEntropy_le_coverEntropy hT
   rw [coverEntropy_eq_zero_of_uniformEquicontinuous he isCompact_univ.totallyBounded
     univ_nonempty] at h
   rw [← EReal.coe_ennreal_zero, EReal.coe_ennreal_le_coe_ennreal_iff] at h

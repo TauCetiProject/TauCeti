@@ -18,13 +18,11 @@ public import TauCeti.Dynamics.SymbolicDynamics.TwoSidedShift
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.Order.Int.ConditionallyCompleteOrder
-import Mathlib.Order.Monotone.Union
 import TauCeti.Analysis.Asymptotics.ExpGrowth
 import TauCeti.Dynamics.Ergodic.InvariantProbabilities.Extreme
-import TauCeti.Dynamics.LocalProduct.FullShift
+import TauCeti.Dynamics.LocalProduct.FiniteType
 import TauCeti.Dynamics.LocalProduct.PeriodicPts
 import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided.Shift
-import TauCeti.Dynamics.SymbolicDynamics.Shift
 import TauCeti.Dynamics.Transitive
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.Order.UpperLower
@@ -141,46 +139,28 @@ theorem switch_inj {k l : ℤ} : switch k = switch l ↔ k = l :=
   switch_injective.eq_iff
 
 /-- The monotone shift: the left shift restricted to `monotoneShiftSet`. -/
-def monotoneShift : monotoneShiftSet ≃ₜ monotoneShiftSet where
-  toEquiv := sftTwoSidedShift (fun i j : Bool ↦ decide (i ≤ j))
-  continuous_toFun := continuous_sftTwoSidedShift
-  continuous_invFun := continuous_sftTwoSidedShift_symm
+def monotoneShift : monotoneShiftSet ≃ₜ monotoneShiftSet :=
+  sftTwoSidedShiftHomeomorph fun i j : Bool ↦ decide (i ≤ j)
 
 @[simp]
 theorem monotoneShift_apply (x : monotoneShiftSet) (i : ℤ) :
-    (monotoneShift x : ℤ → Bool) i = (x : ℤ → Bool) (i + 1) :=
-  sftTwoSidedShift_apply x i
+    (monotoneShift x : ℤ → Bool) i = (x : ℤ → Bool) (i + 1) := by
+  rw [monotoneShift, coe_sftTwoSidedShiftHomeomorph, sftTwoSidedShift_apply]
 
 @[simp]
 theorem monotoneShift_symm_apply (x : monotoneShiftSet) (i : ℤ) :
-    (monotoneShift.symm x : ℤ → Bool) i = (x : ℤ → Bool) (i - 1) :=
-  sftTwoSidedShift_symm_apply x i
-
-private theorem val_iterate_monotoneShift (n : ℕ) (x : monotoneShiftSet) :
-    (monotoneShift^[n] x : ℤ → Bool) = (shiftHomeomorph (A := Bool) (1 : ℤ))^[n] x.val := by
-  rw [show (⇑monotoneShift) = ⇑(sftTwoSidedShift fun i j : Bool ↦ decide (i ≤ j)) from rfl,
-    coe_sftTwoSidedShift, coe_shiftHomeomorph]
-  exact (mapsTo_shift_sftTwoSided (fun i j : Bool ↦ decide (i ≤ j)) 1).coe_iterate_restrict x n
-
-private theorem val_symm_iterate_monotoneShift (n : ℕ) (x : monotoneShiftSet) :
-    (monotoneShift.symm^[n] x : ℤ → Bool) =
-      (shiftHomeomorph (A := Bool) (1 : ℤ)).symm^[n] x.val := by
-  rw [show (⇑monotoneShift.symm) =
-      (mapsTo_shift_sftTwoSided (fun i j : Bool ↦ decide (i ≤ j)) (-1)).restrict _ _ _ from
-      funext fun y ↦ Subtype.ext <| funext fun i ↦ by simp [shift_apply, sub_eq_neg_add],
-    shiftHomeomorph_symm, coe_shiftHomeomorph]
-  exact (mapsTo_shift_sftTwoSided (fun i j : Bool ↦ decide (i ≤ j)) (-1)).coe_iterate_restrict x n
+    (monotoneShift.symm x : ℤ → Bool) i = (x : ℤ → Bool) (i - 1) := by
+  rw [monotoneShift, coe_sftTwoSidedShiftHomeomorph_symm, sftTwoSidedShift_symm_apply]
 
 @[simp]
 theorem monotoneShift_iterate_apply (n : ℕ) (x : monotoneShiftSet) (i : ℤ) :
-    (monotoneShift^[n] x : ℤ → Bool) i = (x : ℤ → Bool) (i + n) :=
-  sftTwoSidedShift_iterate_apply n x i
+    (monotoneShift^[n] x : ℤ → Bool) i = (x : ℤ → Bool) (i + n) := by
+  rw [monotoneShift, coe_sftTwoSidedShiftHomeomorph, sftTwoSidedShift_iterate_apply]
 
 @[simp]
 theorem monotoneShift_symm_iterate_apply (n : ℕ) (x : monotoneShiftSet) (i : ℤ) :
     (monotoneShift.symm^[n] x : ℤ → Bool) i = (x : ℤ → Bool) (i - n) := by
-  rw [val_symm_iterate_monotoneShift]
-  simp [shift_apply, sub_eq_neg_add]
+  rw [monotoneShift, coe_sftTwoSidedShiftHomeomorph_symm, sftTwoSidedShift_symm_iterate_apply]
 
 @[simp]
 theorem monotoneShift_zpow_apply (n : ℤ) (x : monotoneShiftSet) (i : ℤ) :
@@ -251,52 +231,11 @@ theorem eq_constFalse_or_eq_constTrue_or_exists_switch (x : monotoneShiftSet) :
 
 /-! ### Hyperbolic local product structure -/
 
-private theorem mem_localStableSet_monotoneShift_iff {x y : monotoneShiftSet} {δ : ℝ} :
-    y ∈ localStableSet monotoneShift x δ ↔
-      y.val ∈ localStableSet (shiftHomeomorph (A := Bool) (1 : ℤ)) x.val δ := by
-  simp only [mem_localStableSet_iff, Subtype.dist_eq, val_iterate_monotoneShift]
-
-private theorem mem_localUnstableSet_monotoneShift_iff {x y : monotoneShiftSet} {δ : ℝ} :
-    y ∈ monotoneShift.localUnstableSet x δ ↔
-      y.val ∈ (shiftHomeomorph (A := Bool) (1 : ℤ)).localUnstableSet x.val δ := by
-  simp only [Homeomorph.mem_localUnstableSet_iff, Subtype.dist_eq,
-    val_symm_iterate_monotoneShift]
-
-/-- The monotone shift has hyperbolic local product structure, inheriting the metric and
-contraction constants from the full two-sided shift. -/
+/-- The monotone shift has hyperbolic local product structure as a two-sided one-step subshift of
+finite type. -/
 theorem hasHyperbolicLocalProductStructure_monotoneShift :
-    monotoneShift.HasHyperbolicLocalProductStructure where
-  inter_nonempty δ hδ := by
-    obtain ⟨ε, hεpos, hε⟩ :=
-      (hasHyperbolicLocalProductStructure_shiftHomeomorph (A := Bool)).inter_nonempty
-        (min δ (1 / 2)) (lt_min hδ (by norm_num))
-    refine ⟨ε, hεpos, fun x z hxz ↦ ?_⟩
-    obtain ⟨y, hys, hyu⟩ := hε hxz
-    have hys0 : ∀ i : ℤ, 0 ≤ i → x.val i = y i := by
-      have h : y ∈ localStableSet (shiftHomeomorph (A := Bool) (1 : ℤ)) x.val ((1 / 2) ^ (0 + 1)) :=
-        localStableSet_mono ((min_le_right δ (1 / 2)).trans_eq (by norm_num)) hys
-      simpa using (mem_localStableSet_shiftHomeomorph_iff (n := 0)).1 h
-    have hyu0 : ∀ i : ℤ, i ≤ 0 → z.val i = y i := by
-      have h : y ∈ (shiftHomeomorph (A := Bool) (1 : ℤ)).localUnstableSet z.val
-          ((1 / 2) ^ (0 + 1)) :=
-        Homeomorph.localUnstableSet_mono ((min_le_right δ (1 / 2)).trans_eq (by norm_num)) hyu
-      simpa using (mem_localUnstableSet_shiftHomeomorph_iff (n := 0)).1 h
-    have hymono : Monotone y :=
-      MonotoneOn.Iic_union_Ici
-        (((mem_monotoneShiftSet.1 z.property).monotoneOn (Iic 0)).congr fun i hi ↦ hyu0 i hi)
-        (((mem_monotoneShiftSet.1 x.property).monotoneOn (Ici 0)).congr fun i hi ↦ hys0 i hi)
-    refine ⟨⟨y, mem_monotoneShiftSet.2 hymono⟩,
-      mem_localStableSet_monotoneShift_iff.2 (localStableSet_mono (min_le_left _ _) hys),
-      mem_localUnstableSet_monotoneShift_iff.2
-        (Homeomorph.localUnstableSet_mono (min_le_left _ _) hyu)⟩
-  contraction := by
-    obtain ⟨δ, hδ, r, hr, c, hc, hs, hu⟩ :=
-      (hasHyperbolicLocalProductStructure_shiftHomeomorph (A := Bool)).contraction
-    refine ⟨δ, hδ, r, hr, c, hc, fun x y h n ↦ ?_, fun x y h n ↦ ?_⟩
-    · simpa only [Subtype.dist_eq, val_iterate_monotoneShift] using
-        hs (x := x.val) (y := y.val) (mem_localStableSet_monotoneShift_iff.1 h) n
-    · simpa only [Subtype.dist_eq, val_symm_iterate_monotoneShift] using
-        hu (x := x.val) (y := y.val) (mem_localUnstableSet_monotoneShift_iff.1 h) n
+    monotoneShift.HasHyperbolicLocalProductStructure :=
+  hasHyperbolicLocalProductStructure_sftTwoSidedShiftHomeomorph _
 
 /-! ### Signed transitivity, forward non-transitivity, and periodic points -/
 

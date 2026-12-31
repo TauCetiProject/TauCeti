@@ -17,8 +17,8 @@ import TauCeti.MeasureTheory.Measure.Regular
 /-!
 # Goodwyn's inequality
 
-For a continuous map `T` of a compact uniform space (for instance a compact metric space) and a
-`T`-invariant weakly regular Borel probability measure `μ`, the measure entropy is at most the
+For a measure-preserving map `T` of a compact uniform space (for instance a compact metric space)
+and a `T`-invariant weakly regular Borel probability measure `μ`, the measure entropy is at most the
 topological entropy: `h_μ(T) ≤ h_top(T)`, with `h_top(T) = coverEntropy T univ`
 (`TauCeti.measureEntropy_le_coverEntropy`). Finite Borel measures on pseudo-metrizable spaces are
 weakly regular, so the regularity hypothesis is automatic for compact metric spaces.
@@ -31,8 +31,8 @@ separates the `Sum.inl` values of `ζ`, so a dynamical cover of `X` by `U` at ti
 `log 2 + liminf (log r_n) / n` (`TauCeti.IsInlSeparated.partitionEntropyRate_le_log_two_add`).
 Adding the cost `H(a | ζ) ≤ δ log (card ι)` of the restriction and letting `δ → 0` gives
 `h_μ(T) ≤ log 2 + h_top(T)` for every measure-preserving `T`
-(`TauCeti.measureEntropy_le_log_two_add_coverEntropy`). Applied to `T^[k]`, whose measure and
-topological entropies are `k` times those of `T`, this gives
+(`TauCeti.measureEntropy_le_log_two_add_coverEntropy`). Applied to `T^[k]`, whose measure entropy is
+`k` times that of `T` and whose topological entropy is at most `k` times that of `T`, this gives
 `h_μ(T) ≤ (log 2) / k + h_top(T)` for all `k ≥ 1`.
 
 ## Main results
@@ -190,10 +190,10 @@ theorem measureEntropy_ne_top_of_coverEntropy_lt_top (hT : MeasurePreserving T �
   rw [h, EReal.coe_ennreal_top, top_le_iff, EReal.coe_add_eq_top_iff] at hle
   exact hfinite.ne hle
 
-/-- **Goodwyn's inequality.** For a continuous map `T` of a compact uniform space (for instance a
-compact metric space) and a `T`-invariant weakly regular Borel probability measure `μ`, the
-measure entropy is at most the topological entropy: `h_μ(T) ≤ coverEntropy T univ`. -/
-theorem measureEntropy_le_coverEntropy (hT : MeasurePreserving T μ μ) (hTc : Continuous T) :
+/-- **Goodwyn's inequality.** For a map `T` of a compact uniform space (for instance a compact
+metric space) and a `T`-invariant weakly regular Borel probability measure `μ`, the measure entropy
+is at most the topological entropy: `h_μ(T) ≤ coverEntropy T univ`. -/
+theorem measureEntropy_le_coverEntropy (hT : MeasurePreserving T μ μ) :
     (measureEntropy μ T : EReal) ≤ coverEntropy T univ := by
   have hX : Nonempty X := nonempty_of_isProbabilityMeasure μ
   obtain htop | ⟨t, ht0, ht⟩ := coverEntropy_eq_top_or_exists_eq_coe T univ_nonempty
@@ -204,10 +204,17 @@ theorem measureEntropy_le_coverEntropy (hT : MeasurePreserving T μ μ) (hTc : C
   have hk (k : ℕ) (hk0 : k ≠ 0) :
       measureEntropy μ T ≤ ENNReal.ofReal (Real.log 2 / k + t) := by
     have hkpos : (0 : ℝ) < k := by exact_mod_cast Nat.pos_of_ne_zero hk0
-    have htk : coverEntropy T^[k] univ = ((k * t : ℝ) : EReal) := by
-      rw [coverEntropy_iterate_of_compactSpace hTc hk0, ht]
+    have hcov : coverEntropy T^[k] univ ≤ ((k * t : ℝ) : EReal) := by
+      refine (coverEntropy_iterate_le hk0 T univ).trans_eq ?_
+      rw [ht]
       norm_cast
-    have h := measureEntropy_le_ofReal_log_two_add (hT.iterate k) htk
+    have hle : (measureEntropy μ T^[k] : EReal) ≤ ((Real.log 2 + k * t : ℝ) : EReal) := by
+      rw [EReal.coe_add]
+      exact (measureEntropy_le_log_two_add_coverEntropy (hT.iterate k)).trans
+        (add_le_add_right hcov _)
+    have h : measureEntropy μ T^[k] ≤ ENNReal.ofReal (Real.log 2 + k * t) :=
+      (EReal.coe_ennreal_le_coe_iff_le_ofReal
+        (add_nonneg (Real.log_nonneg one_le_two) (mul_nonneg k.cast_nonneg ht0))).1 hle
     rw [measureEntropy_iterate hT] at h
     have hdiv : Real.log 2 / k + t = (Real.log 2 + k * t) / k := by
       field_simp
