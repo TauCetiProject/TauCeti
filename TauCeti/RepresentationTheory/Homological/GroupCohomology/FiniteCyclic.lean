@@ -994,20 +994,21 @@ theorem prod_smul_eq_one_iff_exists_div_smul {G M : Type} [Group G] [Fintype G] 
     let := IsCyclic.commGroup (α := G)
     let a : Rep.ofMulDistribMulAction G M := Rep.toAdditive.symm (Additive.ofMul x)
     -- `Rep.toAdditive` reads the additive module of the representation in the group `M`.
-    have hact (h : G) (c : Rep.ofMulDistribMulAction G M) :
-        (Rep.toAdditive ((Rep.ofMulDistribMulAction G M).ρ h c)).toMul =
-          h • (Rep.toAdditive c).toMul :=
-      congrArg Additive.toMul (Rep.ofMulDistribMulAction_ρ_apply_apply h (Rep.toAdditive c))
     have ha : (Rep.ofMulDistribMulAction G M).norm.asHom.hom a = 0 := by
       apply Rep.toAdditive.injective
       apply Additive.toMul.injective
-      simpa [a, Representation.norm, hact, -Rep.toAdditive_apply] using hx
+      rw [Rep.norm_apply, map_zero, toMul_zero, ← hx]
+      exact Representation.norm_ofMulDistribMulAction_eq (Additive.ofMul x)
     obtain ⟨b, hb⟩ := (groupCohomologyπOdd_eq_zero_iff (Rep.ofMulDistribMulAction G M) g hg 1
       odd_one ⟨a, ha⟩).mp (Subsingleton.elim _ _)
     have hb' : (Rep.ofMulDistribMulAction G M).ρ g b - b = a := by simpa [Rep.sub_hom] using hb
+    have hact : (Rep.toAdditive ((Rep.ofMulDistribMulAction G M).ρ g b)).toMul =
+        g • (Rep.toAdditive b).toMul :=
+      congrArg Additive.toMul (Rep.ofMulDistribMulAction_ρ_apply_apply g (Rep.toAdditive b))
     refine ⟨(Rep.toAdditive b).toMul⁻¹, ?_⟩
     rw [smul_inv', inv_div_inv]
-    simpa [a, hact, -Rep.toAdditive_apply] using congrArg (fun c ↦ (Rep.toAdditive c).toMul) hb'
+    simpa only [map_sub, toMul_sub, hact, a, AddEquiv.apply_symm_apply, toMul_ofMul] using
+      congrArg (fun c ↦ (Rep.toAdditive c).toMul) hb'
   · rintro ⟨y, rfl⟩
     simp only [smul_div', Finset.prod_div_distrib, smul_smul]
     rw [div_eq_one]

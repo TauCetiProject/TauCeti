@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Dete
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Hilbert90
-import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IntermediateField.Reciprocity
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Coinduced
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.LinearCharacter
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Projection
@@ -175,26 +174,9 @@ theorem det_relativeGlobalWeilInd_apply (θ : IdeleClassGroup (𝓞 E) E →ₜ*
           ((relativeGlobalWeilSubgroup K E L).quotientSign w) *
         θ (ideleClassExtension K E (relativeGlobalWeilToIdeleClass K L w)) := by
   nontriviality A
-  have hθ : (relativeGlobalWeilSubgroupHomEquiv K L Aˣ θ : relativeGlobalWeilSubgroup K E L →* Aˣ) =
-      θ.toMonoidHom.comp ((relativeGlobalWeilToIdeleClass E L).toMonoidHom.comp
-        (relativeGlobalWeilSubgroupEquiv K L).toMulEquiv.symm.toMonoidHom) := by
-    refine MonoidHom.ext fun x ↦ ?_
-    obtain ⟨w, rfl⟩ := (relativeGlobalWeilSubgroupEquiv K L).surjective x
-    simp
-  have h : MonoidHom.transfer
-        (relativeGlobalWeilSubgroupHomEquiv K L Aˣ θ : relativeGlobalWeilSubgroup K E L →* Aˣ) w =
-      θ (ideleClassExtension K E (relativeGlobalWeilToIdeleClass K L w)) :=
-    calc _ = MonoidHom.transfer (θ.toMonoidHom.comp
-            ((relativeGlobalWeilToIdeleClass E L).toMonoidHom.comp
-              (relativeGlobalWeilSubgroupEquiv K L).toMulEquiv.symm.toMonoidHom)) w :=
-          congrArg (MonoidHom.transfer · w) hθ
-      _ = θ (MonoidHom.transfer _ w) :=
-          DFunLike.congr_fun
-            (MonoidHom.transfer_comp (A := IdeleClassGroup (𝓞 E) E) _ θ.toMonoidHom) w
-      _ = _ := congrArg θ (transfer_relativeGlobalWeilSubgroupEquiv_symm w)
-  rw [relativeGlobalWeilInd, ContinuousRep.det_ind _ (isOpen_relativeGlobalWeilSubgroup K E L),
-    finrank_self, ContinuousRep.det_ofCharacter, mul_apply, h, pow_apply, pow_one,
-    MonoidHom.comp_apply]
+  rw [ContinuousRep.det_ind _ (isOpen_relativeGlobalWeilSubgroup K E L), finrank_self,
+    ContinuousRep.det_ofCharacter]
+  simp [transfer_relativeGlobalWeilSubgroupHomEquiv]
 
 end Induction
 

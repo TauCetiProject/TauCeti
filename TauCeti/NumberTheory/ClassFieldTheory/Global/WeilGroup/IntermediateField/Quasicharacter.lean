@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IntermediateField
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Quasicharacter
+import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IntermediateField.Reciprocity
 
 /-!
 # Quasicharacters of the Weil group of an intermediate field
@@ -25,6 +26,8 @@ with the norm `N_{E/K}`.
 
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_comp_subgroupSubtype`: restriction of
   characters from `W_{L/K}` to `W_{L/E}` is composition with the norm.
+* `TauCeti.ClassFieldTheory.transfer_relativeGlobalWeilSubgroupHomEquiv`: the transfer to `W_{L/K}`
+  of a character of `W_{L/E}` is the restriction of the character of `C_E` to `C_K`.
 
 ## References
 
@@ -102,5 +105,26 @@ theorem relativeGlobalWeilHomEquiv_comp_subgroupSubtype (χ : IdeleClassGroup (�
     exact transfer_relativeGlobalWeilInclusion w
       (ideleClassExtension_relativeGlobalWeilToIdeleClass w).symm
   simp [h]
+
+/-- **The transfer of a character of `W_{L/E}` to `W_{L/K}` is restriction from `C_E` to `C_K`**: for
+a character `θ` of `C_E`, the transfer of the character of `W_{L/E}` attached to `θ` takes at `w` the
+value of `θ` at the image in `C_E` of the idele class of `w`. -/
+theorem transfer_relativeGlobalWeilSubgroupHomEquiv {A : Type*} [CommGroup A] [TopologicalSpace A]
+    [ContinuousMul A] (θ : IdeleClassGroup (𝓞 E) E →ₜ* A) (w : RelativeGlobalWeilGroup K L) :
+    MonoidHom.transfer
+        (relativeGlobalWeilSubgroupHomEquiv K L A θ : relativeGlobalWeilSubgroup K E L →* A) w =
+      θ (ideleClassExtension K E (relativeGlobalWeilToIdeleClass K L w)) := by
+  have hθ : (relativeGlobalWeilSubgroupHomEquiv K L A θ : relativeGlobalWeilSubgroup K E L →* A) =
+      θ.toMonoidHom.comp ((relativeGlobalWeilToIdeleClass E L).toMonoidHom.comp
+        (relativeGlobalWeilSubgroupEquiv K L).toMulEquiv.symm.toMonoidHom) := by
+    refine MonoidHom.ext fun x ↦ ?_
+    obtain ⟨w, rfl⟩ := (relativeGlobalWeilSubgroupEquiv K L).surjective x
+    simp
+  calc MonoidHom.transfer _ w = MonoidHom.transfer (θ.toMonoidHom.comp _) w :=
+        congrArg (MonoidHom.transfer · w) hθ
+    _ = θ (MonoidHom.transfer _ w) := DFunLike.congr_fun
+        (MonoidHom.transfer_comp (A := IdeleClassGroup (𝓞 E) E) _ θ.toMonoidHom) w
+    _ = θ (ideleClassExtension K E (relativeGlobalWeilToIdeleClass K L w)) :=
+        congrArg θ (transfer_relativeGlobalWeilSubgroupEquiv_symm w)
 
 end TauCeti.ClassFieldTheory
