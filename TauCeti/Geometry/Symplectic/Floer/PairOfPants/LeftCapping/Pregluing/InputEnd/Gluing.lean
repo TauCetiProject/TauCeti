@@ -270,7 +270,6 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_cap
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cappedCylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure cappedDomain cappedCylindricalWeight) →L[ℝ]
         W1p V cappedDomain cappedCylindricalWeight p,
@@ -303,7 +302,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_cap
   refine ω.exists_eventually_exists_norm_le_ae_floerConformal_add (Ks := fun _ ↦ Ks)
     (Kt := fun _ ↦ Kt) (G' := fun _ ↦ G') hasBoundedGeometry_cappedCylindricalWeight
     finite_compl_cappedDomain hκ ?_ hB' hp hpt hCF hJc (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ
-    hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ
+    hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKt) hQ
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact (contDiffOn_preglueEnd_one_cappedDomain (n := 0) (contDiff_zero.2 hxc) hxp
     (hv.of_le (by norm_num)) hvp hR1 (hu.of_le (by norm_num))).continuousOn
@@ -364,7 +363,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_cappedDomai
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cappedCylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure cappedDomain cappedCylindricalWeight) →L[ℝ]
         W1p V cappedDomain cappedCylindricalWeight p,
@@ -395,7 +393,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_cappedDomai
   refine ω.exists_eventually_exists_floerOperator_eq_zero (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt)
     (G' := fun _ ↦ G') hasBoundedGeometry_cappedCylindricalWeight finite_compl_cappedDomain hℓ hκ
     ?_ hB' hp hpt hCF hJℓ (fun _ ↦ hKsℓ) (fun _ ↦ hKtℓ) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L
-    (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ
+    (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKt) hQ
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact contDiffOn_preglueEnd_one_cappedDomain hxℓ hxp hv hvp hR1 hu
 
@@ -461,7 +459,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_cappedDomai
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cappedCylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {Qu : Lp V p (areaMeasure cappedDomain cappedCylindricalWeight) →L[ℝ]
       W1p V cappedDomain cappedCylindricalWeight p}
@@ -498,7 +495,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_cappedDomai
       hvp hvF hvBv hκ hux hdux hvx hdvx hM hp.le hpt hQu hQv
   exact exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_cappedDomain ω hℓ (hH one)
     hHs hJe.continuous hJeq hK hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp hpt hJℓ
-    hKsℓ hKtℓ hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+    hKsℓ hKtℓ hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
 
 end SymplecticForm
 

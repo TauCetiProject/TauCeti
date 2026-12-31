@@ -201,7 +201,8 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
   have hagree (z : Z) : (i ∣_ f ⁻¹ᵁ U z).appTop (uX z).val =
       (j.resLE (g ⁻¹ᵁ U z) (i ⁻¹ᵁ f ⁻¹ᵁ U z) (h.preimage_preimage_eq (U z)).le).appTop
         (uY z).val :=
-    units_agree_of_isCompatibleGluing h αX αY hα z ((ObjectProperty.ι _).mapIso (σQ z))
+    units_agree_of_isCompatibleGluing h αX αY hα z
+      ((QuasicoherentSheaf.toModules (U z).toScheme).mapIso (σQ z))
       ((huX z).trans (descentDataComparisonIso_hom_app
         fZ (fun a ↦ (f ⁻¹ᵁ U a).ι) f (fun a ↦ f ∣_ U a)
         (fun a ↦ morphismRestrict_ι f (U a)) Q₁ Q₂ hinv αX σQ z))
@@ -218,7 +219,7 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
     rw [UnitCocycle.smulToTwistHom_hom_hom]
     exact isIso_globalSectionsSmul_units _ (uZ z)
   let eD₂ : D₂ ≅ c.twist D₂ := Pseudofunctor.DescentData.isoMk (fun z ↦ asIso (ψZ.hom z)) ψZ.comm
-  exact ⟨(ObjectProperty.ι (SheafOfModules.isQuasicoherent Z.ringCatSheaf)).mapIso
+  exact ⟨(QuasicoherentSheaf.toModules Z).mapIso
     ((qcohPseudofunctor.fullyFaithfulToDescentData fZ
       (Scheme.ofArrows_opens_mem_fpqcTopology U hcov)).preimageIso
         (UnitCocycle.isoTwistOfIso D₁ D₂ σQ hinv ≪≫ eD₂.symm))⟩

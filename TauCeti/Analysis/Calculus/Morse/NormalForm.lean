@@ -32,7 +32,9 @@ on the whole of its source.  Nondegeneracy is the one from
 its dual, is a linear homeomorphism.  In finite dimensions that is the classical condition that
 the Hessian be a nondegenerate bilinear form, so this is the classical Morse lemma; in infinite
 dimensions it is the strong nondegeneracy of Morse theory on Banach and Hilbert manifolds, and
-the statement is the Morse--Palais lemma of Palais (1969).
+the statement is the Morse--Palais lemma of Palais (1969), for a function which is `C^{n+2}` on the
+whole space; Palais assumes this on a neighbourhood of the critical point.  In finite dimensions the
+local form is in `TauCeti.Analysis.Calculus.Morse.LocalNormalForm`.
 
 The proof is Palais's.  Write `f (x + v) - f x - fderiv ℝ f x v = 2⁻¹ * B v v v`, where `B v` is
 the **averaged Hessian** `TauCeti.hessianAverage f x v`, the average of the second derivative
@@ -45,9 +47,11 @@ the identity at `0`, so it is a chart by the inverse function theorem.
 
 The weight `2 * (1 - t)` is what makes `B 0` the Hessian on the nose.  Iterating the smooth
 Hadamard factorisation of `TauCeti.Analysis.Calculus.Hadamard.Basic` twice would also produce a
-smooth family with `f (x + v) - f x = B v v v` at a critical point, but its value at `0` is then the
-derivative of a parametrised integral rather than the Hessian, and it is not symmetric; both are
-needed here.  The averaged Hessian and its Taylor formula are stated for a map into an arbitrary
+smooth family with `f (x + v) - f x = B v v v` at a critical point.  It is
+`B v = ∫∫ s • D²f (x + s • t • v) ds dt` over the unit square, which is again symmetric, with value
+half the Hessian at `0`, but both facts need differentiation under the integral sign; for the
+averaged Hessian they can be read off the definition.  The averaged Hessian and its Taylor formula
+are stated for a map into an arbitrary
 Banach space, nothing in them being special to real-valued functions; only the congruence and the
 Morse lemma itself need `f` real-valued.
 

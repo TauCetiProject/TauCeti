@@ -96,14 +96,13 @@ private theorem two_mul_entropy_rpow_le_of_pos {q : ℝ} (hq : 1 ≤ q) (hu : Di
   obtain ⟨C₁, m₁, h₁⟩ := TauCeti.exists_norm_rpow_le_mul_one_add_norm_pow ha hau hu0 (q - 2)
   have hum := hu.continuous.aestronglyMeasurable (μ := γ)
   have hLS := (logSobolevInequality_stdGaussian (E := EuclideanSpace ℝ ι)).entropy_rpow_le hC1 hpos
-    (q := q)
+    (IsGaussian.integrable_rpow_of_norm_le hum ha hau hu0 q)
     (IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
       ((hu.continuous.rpow_const fun x ↦ .inl (hpos x).ne').mul
         ((hC1.continuous_fderiv one_ne_zero).norm.pow 2)).aestronglyMeasurable
       (TauCeti.norm_mul_le_mul_one_add_norm_pow_add h₁ (fun x ↦ by
         simpa only [norm_pow, norm_norm, mul_pow, ← pow_mul] using
           pow_le_pow_left₀ (norm_nonneg _) (hD x) 2)))
-    (IsGaussian.integrable_rpow_mul_log_of_norm_le hum ha hau hu0 q)
   -- Green's formula for `u ^ (q - 1)` and `u`.
   have h2 := integral_mul_ouGenerator (f := fun x ↦ u x ^ (q - 1)) (C₁ := |q - 1| * C₁ *
       (‖fderiv ℝ u 0‖ + K)) (m₁ := m₁ + (k + 1)) (fun x ↦ (hderiv _ x).differentiableAt)
@@ -168,9 +167,10 @@ theorem two_mul_entropy_rpow_le_neg_integral_rpow_mul_ouGenerator {q : ℝ} (hq 
   have hent := Measure.tendsto_entropy_of_dominated (μ := γ) (l := 𝓝[>] (0 : ℝ))
     (F := fun ε x ↦ (u x + ε) ^ q) (fun x ↦ (u x + 1) ^ q)
     (.of_forall fun ε ↦ (hc q (by linarith) ε).aestronglyMeasurable)
-    (hε.mono fun ε hε ↦ .of_forall fun x ↦ Real.rpow_nonneg (add_nonneg (hu0 x) hε.1.le) _)
-    (hε.mono fun ε hε ↦ .of_forall fun x ↦ Real.rpow_le_rpow (add_nonneg (hu0 x) hε.1.le)
-      (by linarith [hε.2]) (by linarith)) hint
+    (hε.mono fun ε hε ↦ .of_forall fun x ↦ by
+      have hx := add_nonneg (hu0 x) hε.1.le
+      rw [abs_of_nonneg (Real.rpow_nonneg hx q)]
+      exact Real.rpow_le_rpow hx (by linarith [hε.2]) (by linarith)) hint
     (by
       simp_rw [Real.log_rpow (zero_lt_one.trans_le (h1' _)), mul_left_comm]
       exact hintlog.const_mul q)

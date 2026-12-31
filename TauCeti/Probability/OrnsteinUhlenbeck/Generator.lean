@@ -10,6 +10,8 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+public import TauCeti.Analysis.PDE.FokkerPlanck.Generator.Basic
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
@@ -22,7 +24,9 @@ it leaves invariant. Some sources write the operator with the opposite sign, as 
 
 The drift term `⟪x, ∇ f x⟫` is the derivative of `f` at `x` in the direction `x`
 (`TauCeti.Probability.ouGenerator_eq_laplacian_sub_fderiv`), so `L` can be computed from Fréchet
-derivatives alone. On twice differentiable functions `L` is linear.
+derivatives alone. It is the generator `TauCeti.gibbsGenerator V` of the Gibbs law of the potential
+`V x = ‖x‖² / 2` (`TauCeti.Probability.ouGenerator_eq_gibbsGenerator`), from which it inherits
+linearity on twice differentiable functions.
 
 ## Main definitions
 
@@ -31,6 +35,8 @@ derivatives alone. On twice differentiable functions `L` is linear.
 ## Main statements
 
 * `TauCeti.Probability.ouGenerator_eq_laplacian_sub_fderiv`: `L f x = Δ f x - Df(x) x`.
+* `TauCeti.Probability.ouGenerator_eq_gibbsGenerator`: `L` is the generator of the Gibbs law of
+  `‖x‖² / 2`.
 * `TauCeti.Probability.ouGenerator_eq_sum`: `L f x = ∑ i, (∂ᵢ² f x - xᵢ ∂ᵢ f x)`.
 * `TauCeti.Probability.ouGenerator_add`, `TauCeti.Probability.ouGenerator_smul`,
   `TauCeti.Probability.ouGenerator_neg`, `TauCeti.Probability.ouGenerator_sub`: linearity on
@@ -66,6 +72,16 @@ noncomputable def ouGenerator (f : EuclideanSpace ℝ ι → ℝ) (x : Euclidean
 theorem ouGenerator_def (f : EuclideanSpace ℝ ι → ℝ) (x : EuclideanSpace ℝ ι) :
     ouGenerator f x = Δ f x - ⟪x, ∇ f x⟫ := (rfl)
 
+/-- The Ornstein–Uhlenbeck generator is the generator of the Gibbs law of the potential
+`x ↦ ‖x‖² / 2`. -/
+theorem ouGenerator_eq_gibbsGenerator (f : EuclideanSpace ℝ ι → ℝ) :
+    ouGenerator f = gibbsGenerator (fun y ↦ ‖y‖ ^ 2 / 2) f := by
+  have hV : (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2 / 2) = fun y ↦ 1 / 2 * ‖y‖ ^ 2 + 0 := by
+    ext y
+    ring
+  ext x
+  rw [ouGenerator_def, gibbsGenerator_apply, hV, gradient_mul_norm_sq_add, one_smul]
+
 /-- The drift term of the Ornstein–Uhlenbeck generator is the derivative of `f` at `x` in the
 direction `x`. -/
 theorem ouGenerator_eq_laplacian_sub_fderiv (f : EuclideanSpace ℝ ι → ℝ)
@@ -91,50 +107,39 @@ theorem ouGenerator_eq_sum [DecidableEq ι] (f : EuclideanSpace ℝ ι → ℝ)
 @[simp]
 theorem ouGenerator_const (c : ℝ) :
     ouGenerator (fun _ : EuclideanSpace ℝ ι ↦ c) = 0 := by
-  ext x
-  simp [ouGenerator_eq_laplacian_sub_fderiv]
+  rw [ouGenerator_eq_gibbsGenerator, gibbsGenerator_const]
 
 /-- The Ornstein–Uhlenbeck generator is additive on functions that are twice differentiable at
 the point. -/
 theorem ouGenerator_add {f g : EuclideanSpace ℝ ι → ℝ} {x : EuclideanSpace ℝ ι}
     (hf : ContDiffAt ℝ 2 f x) (hg : ContDiffAt ℝ 2 g x) :
     ouGenerator (f + g) x = ouGenerator f x + ouGenerator g x := by
-  simp only [ouGenerator_eq_laplacian_sub_fderiv, hf.laplacian_add hg,
-    fderiv_add (hf.differentiableAt two_ne_zero) (hg.differentiableAt two_ne_zero)]
-  simp only [FunLike.coe_add, Pi.add_apply]
-  ring
+  simp only [ouGenerator_eq_gibbsGenerator, gibbsGenerator_add hf hg]
 
-/-- The Ornstein–Uhlenbeck generator commutes with scalar multiplication on functions that are
-twice differentiable at the point. -/
-theorem ouGenerator_smul (c : ℝ) {f : EuclideanSpace ℝ ι → ℝ} {x : EuclideanSpace ℝ ι}
-    (hf : ContDiffAt ℝ 2 f x) :
-    ouGenerator (c • f) x = c * ouGenerator f x := by
-  simp only [ouGenerator_eq_laplacian_sub_fderiv, laplacian_smul c hf,
-    fderiv_const_smul_field, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
-  ring
+/-- The Ornstein–Uhlenbeck generator commutes with scalar multiplication. No regularity is
+needed. -/
+@[simp]
+theorem ouGenerator_smul (c : ℝ) (f : EuclideanSpace ℝ ι → ℝ) :
+    ouGenerator (c • f) = c • ouGenerator f := by
+  simp only [ouGenerator_eq_gibbsGenerator, gibbsGenerator_const_smul]
 
 /-- The Ornstein–Uhlenbeck generator commutes with negation. -/
 @[simp]
 theorem ouGenerator_neg (f : EuclideanSpace ℝ ι → ℝ) : ouGenerator (-f) = -ouGenerator f := by
-  ext x
-  simp only [ouGenerator_eq_laplacian_sub_fderiv, laplacian_neg, fderiv_neg, Pi.neg_apply,
-    FunLike.coe_neg]
-  ring
+  simp only [ouGenerator_eq_gibbsGenerator, gibbsGenerator_neg]
 
 /-- The Ornstein–Uhlenbeck generator commutes with subtraction of functions that are twice
 differentiable at the point. -/
 theorem ouGenerator_sub {f g : EuclideanSpace ℝ ι → ℝ} {x : EuclideanSpace ℝ ι}
     (hf : ContDiffAt ℝ 2 f x) (hg : ContDiffAt ℝ 2 g x) :
     ouGenerator (f - g) x = ouGenerator f x - ouGenerator g x := by
-  have hg' : ContDiffAt ℝ 2 (-g) x := hg.neg
-  rw [sub_eq_add_neg, ouGenerator_add hf hg', ouGenerator_neg, Pi.neg_apply, ← sub_eq_add_neg]
-
+  simp only [ouGenerator_eq_gibbsGenerator, gibbsGenerator_sub hf hg]
 
 /-- The Ornstein–Uhlenbeck generator of a function of class `C²` is continuous. -/
 theorem _root_.ContDiff.continuous_ouGenerator {f : EuclideanSpace ℝ ι → ℝ}
     (hf : ContDiff ℝ 2 f) : Continuous (ouGenerator f) := by
-  rw [funext (ouGenerator_eq_laplacian_sub_fderiv f)]
-  exact hf.continuous_laplacian.sub ((hf.continuous_fderiv two_ne_zero).clm_apply continuous_id)
+  rw [ouGenerator_eq_gibbsGenerator]
+  exact ((contDiff_norm_sq ℝ).div_const 2).continuous_gibbsGenerator hf
 
 /-- The image of any function under the Ornstein–Uhlenbeck generator is measurable. -/
 @[fun_prop]

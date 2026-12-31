@@ -9,9 +9,10 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
 
-import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.ParametricIntegral.Exponential
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.InformationTheory.KullbackLeibler.SmoothVariational
 import TauCeti.InformationTheory.KullbackLeibler.Tilted
 import TauCeti.InformationTheory.KullbackLeibler.Variational
@@ -199,21 +200,19 @@ private theorem hasDerivAt_partitionFlow (hf : ContDiff ℝ 2 f) (hC : ∀ x, |f
     refine h.congr_deriv ?_
     simp only [growingFlow, id]
     ring
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (s := Ioo 0 (s + 1))
-    (bound := fun _ ↦ Real.exp (Real.exp (2 * (s + 1)) * C) *
-      (2 * (Real.exp (2 * (s + 1)) * C) + Real.exp (2 * (s + 1)) * C))
+  refine (hasDerivAt_integral_exp (V := growingFlow f)
+    (V' := fun r x ↦ 2 * growingFlow f r x + growingFlow (ouGenerator f) r x)
+    (M := Real.exp (2 * (s + 1)) * C)
+    (M' := 2 * (Real.exp (2 * (s + 1)) * C) + Real.exp (2 * (s + 1)) * C)
     (Ioo_mem_nhds hs (lt_add_one s))
-    (.of_forall fun r ↦ (integrable_exp_growingFlow hf.continuous hC r).aestronglyMeasurable)
-    (integrable_exp_growingFlow hf.continuous hC s) ?_ (ae_of_all _ fun x r hr ↦ ?_)
-    (integrable_const _) (ae_of_all _ fun x r hr ↦ (hG hr.1 x).exp)).2
-  · have h := continuous_growingFlow hf.continuous hC s
-    exact (h.rexp.mul ((continuous_const.mul h).add
-      (continuous_growingFlow hf.continuous_ouGenerator hC₃ s))).aestronglyMeasurable
-  · rw [norm_mul]
-    refine mul_le_mul (norm_exp_growingFlow_le hC hr.2.le x) ?_ (norm_nonneg _) (Real.exp_pos _).le
-    refine (norm_add_le _ _).trans (add_le_add ?_ (abs_growingFlow_le hC₃ hr.2.le x))
-    rw [norm_mul, Real.norm_ofNat]
-    exact mul_le_mul_of_nonneg_left (abs_growingFlow_le hC hr.2.le x) zero_le_two
+    (.of_forall fun r ↦ (continuous_growingFlow hf.continuous hC r).aestronglyMeasurable)
+    ((continuous_const.mul (continuous_growingFlow hf.continuous hC s)).add
+      (continuous_growingFlow hf.continuous_ouGenerator hC₃ s)).aestronglyMeasurable
+    (ae_of_all _ fun x r hr ↦ le_of_abs_le (abs_growingFlow_le hC hr.2.le x))
+    (ae_of_all _ fun x r hr ↦ ?_) (ae_of_all _ fun x r hr ↦ hG hr.1 x)).2
+  refine (abs_add_le _ _).trans (add_le_add ?_ (abs_growingFlow_le hC₃ hr.2.le x))
+  rw [abs_mul, abs_two]
+  exact mul_le_mul_of_nonneg_left (abs_growingFlow_le hC hr.2.le x) zero_le_two
 
 /-- `G = e^(2s) P_s f` satisfies the assumptions of `integral_exp_mul_add_ouGenerator_le`, and
 `L G = e^(2s) P_s (L f)`. This bounds the derivative of the partition function. -/

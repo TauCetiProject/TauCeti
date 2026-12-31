@@ -218,14 +218,11 @@ theorem isLeviCivitaConnection_rescale_addOneForm
     IsContMDiffRiemannianBundle.of_le hn
   -- Unpack the hypothesis on `cov`, which does not mention the metric of `f g`.
   have hc := (isMetricCompatible_iff_inner g hn cov).1 hcov.isMetricCompatible
-  have ht : cov.torsion = 0 := hcov.torsion
   set A := conformalConnectionTensor I f
   -- The pairings of `A` with a third vector, written with the inner products of `g`.
   have hA : ∀ (x : M) (v w z : TangentSpace I x), g.inner x (A x v w) z =
       (2 * f x)⁻¹ * (mvfderiv I f x w * g.inner x v z + mvfderiv I f x v * g.inner x w z -
-        mvfderiv I f x z * g.inner x v w) := by
-    intro x v w z
-    exact inner_conformalConnectionTensor f x v w z
+        mvfderiv I f x z * g.inner x v w) := inner_conformalConnectionTensor f
   have hA' : ∀ (x : M) (v w z : TangentSpace I x), g.inner x z (A x v w) =
       (2 * f x)⁻¹ * (mvfderiv I f x w * g.inner x v z + mvfderiv I f x v * g.inner x w z -
         mvfderiv I f x z * g.inner x v w) := fun x v w z ↦ by rw [g.symm, hA]
@@ -236,8 +233,8 @@ theorem isLeviCivitaConnection_rescale_addOneForm
         (g.rescale f hf hf_pos).inner x ((cov.addOneForm A) σ x (X x)) (τ x) +
           (g.rescale f hf hf_pos).inner x (σ x) ((cov.addOneForm A) τ x (X x)) := by
     intro x X σ τ hX hσ hτ
-    have hg : MDiffAt (fun y ↦ g.inner y (σ y) (τ y)) x := by
-      exact mdifferentiableAt_inner hσ hτ
+    have hg : MDiffAt (fun y ↦ g.inner y (σ y) (τ y)) x :=
+      g.mdifferentiableAt_inner (one_pos.trans_le hn).ne' hσ hτ
     have hfx : MDiffAt f x := hf.mdifferentiableAt (one_pos.trans_le hn).ne'
     simp only [rescale_inner]
     rw [mvfderiv_fun_mul hfx hg]
@@ -249,7 +246,7 @@ theorem isLeviCivitaConnection_rescale_addOneForm
   -- Torsion-freeness: `A` is symmetric.
   have htA := (CovariantDerivative.isTorsionFree_iff_torsion_eq_zero _).1
     (CovariantDerivative.isTorsionFree_addOneForm
-      ((CovariantDerivative.isTorsionFree_iff_torsion_eq_zero _).2 ht)
+      ((CovariantDerivative.isTorsionFree_iff_torsion_eq_zero _).2 hcov.torsion)
       (conformalConnectionTensor_comm f))
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
     ⟨(g.rescale f hf hf_pos).toRiemannianMetric⟩

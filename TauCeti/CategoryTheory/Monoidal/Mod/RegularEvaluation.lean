@@ -39,12 +39,17 @@ to `Bimod.rightModTensor`, which sends a bimodule `V` to the module functor `M �
   `M ⊗_A F(A) ⟶ F(M)` (`Bimod.rightModTensorOfRightModFunctorHom`). It is left-linear, natural in
   `F`, and invertible at the regular module.
 
-For right exact `F` the comparison `M ⊗_A F(A) ⟶ F(M)` is invertible for every `M`, by presenting
-`M` as a coequalizer of free modules, and the two constructions are then mutually inverse
-(Etingof–Gelaki–Nikshych–Ostrik, Proposition 7.11.1). This file proves invertibility on the free
-module `A` itself. For modules over a preadditive category, rather than internal modules in a
-monoidal category, the same constructions are `TauCeti.ModCat.Bimod.eilenbergWatts` and
-`TauCeti.ModCat.Bimod.tensorLeftEilenbergWattsHom`.
+If `F` preserves coequalizers and its lineator is invertible on free modules `X ⊗ A` (for instance,
+a right exact module functor), the comparison `M ⊗_A F(A) ⟶ F(M)` is invertible for every `M`
+(`Bimod.rightModTensorOfRightModFunctorIso`): presenting `M` as the coequalizer of the free modules
+`(M ⊗ A) ⊗ A ⇉ M ⊗ A` (`Mod.isColimitRightModSmulHomCofork`), both sides are coequalizers of
+`(M ⊗ A) ⊗ F(A) ⇉ M ⊗ F(A)`. For such `F`, and more generally whenever the comparison is
+invertible, evaluation at `A` is moreover a bijection between left-linear natural transformations
+`F ⟶ G` and morphisms of bimodules `F(A) ⟶ G(A)` (`Bimod.ofRightModFunctorMapEquiv`). This is
+the module-functor/bimodule correspondence of Etingof–Gelaki–Nikshych–Ostrik, Proposition 7.11.1,
+for such functors `F` and for transformations out of them. For modules over a preadditive category,
+rather than internal modules in a monoidal category, the corresponding constructions are
+`TauCeti.ModCat.Bimod.eilenbergWatts` and `TauCeti.ModCat.Bimod.tensorLeftEilenbergWattsHom`.
 
 ## Main definitions
 
@@ -54,6 +59,10 @@ monoidal category, the same constructions are `TauCeti.ModCat.Bimod.eilenbergWat
   `τ : F ⟶ G`.
 * `Bimod.rightModTensorOfRightModFunctorHom F : rightModTensor (ofRightModFunctor F) ⟶ F`.
 * `Bimod.ofRightModFunctorRightModTensorIso V : ofRightModFunctor (rightModTensor V) ≅ V`.
+* `Bimod.rightModTensorOfRightModFunctorIso F : rightModTensor (ofRightModFunctor F) ≅ F`, for `F`
+  preserving coequalizers with lineator invertible on free modules.
+* `Bimod.ofRightModFunctorMapEquiv G`: when the comparison for `F` is invertible, left-linear
+  transformations `F ⟶ G` are morphisms of bimodules `F(A) ⟶ G(A)`.
 
 ## Main statements
 
@@ -61,6 +70,10 @@ monoidal category, the same constructions are `TauCeti.ModCat.Bimod.eilenbergWat
 * `Bimod.rightModTensorOfRightModFunctorHom_naturality`: it is
   natural in `F`.
 * `Bimod.isIso_rightModTensorOfRightModFunctorHom_app_regular`: it is invertible at `A`.
+* `Bimod.ofRightModFunctorMap_rightModTensorOfRightModFunctorHom`: at `A` it is the isomorphism
+  `A ⊗_A F(A) ≅ F(A)`.
+* `Bimod.isIso_rightModTensorOfRightModFunctorHom`: it is invertible when `F` preserves
+  coequalizers and its lineator is invertible on free modules.
 * `Bimod.ofRightModFunctorRightModTensorIso_hom_naturality`: `A ⊗_A V ≅ V` is natural in `V`.
 
 ## References
@@ -488,18 +501,31 @@ theorem ofRightModFunctorRightModTensorIso_hom_naturality (g : V ⟶ V') :
     rightModTensorπ_ofRightModFunctorRightModTensorIso_hom_hom_assoc]
   exact (Hom.left_act_hom g).symm
 
+/-- Evaluating the comparison `M ⊗_A F(A) ⟶ F(M)` at `A` gives the isomorphism `A ⊗_A F(A) ≅ F(A)`
+of bimodules induced by the action of `A` on `F(A)`. -/
+theorem ofRightModFunctorMap_rightModTensorOfRightModFunctorHom
+    (F : Mod Cᴹᵒᵖ (mop A.X) ⥤ Mod Cᴹᵒᵖ (mop B.X)) [F.LaxLeftLinear C] :
+    letI := rightModTensorLaxLeftLinear (ofRightModFunctor F)
+    haveI := isLeftLinear_rightModTensorOfRightModFunctorHom F
+    ofRightModFunctorMap (rightModTensorOfRightModFunctorHom F) =
+      (ofRightModFunctorRightModTensorIso (ofRightModFunctor F)).hom := by
+  let _ := rightModTensorLaxLeftLinear (ofRightModFunctor F)
+  have _ := isLeftLinear_rightModTensorOfRightModFunctorHom F
+  ext
+  apply rightModTensor_hom_ext (ofRightModFunctor F)
+  rw [ofRightModFunctorMap_hom, rightModTensorπ_rightModTensorOfRightModFunctorHom_app_hom,
+    rightModTensorπ_ofRightModFunctorRightModTensorIso_hom_hom, ofRightModFunctor_actLeft]
+  exact congrArg (fun s ↦ (μₗ F _ _ ≫ F.map s).hom.unmop) Mod.rightModSmulHom_regular
+
 /-- The comparison `M ⊗_A F(A) ⟶ F(M)` is invertible at the regular right module `M = A`. -/
 theorem isIso_rightModTensorOfRightModFunctorHom_app_regular
     (F : Mod Cᴹᵒᵖ (mop A.X) ⥤ Mod Cᴹᵒᵖ (mop B.X)) [F.LaxLeftLinear C] :
     IsIso ((rightModTensorOfRightModFunctorHom F).app (Mod.regular (mop A.X))) := by
   let _ := rightModTensorLaxLeftLinear (ofRightModFunctor F)
   have h : ((rightModTensorOfRightModFunctorHom F).app (Mod.regular (mop A.X))).hom =
-      ((ofRightModFunctorRightModTensorIso (ofRightModFunctor F)).hom.hom).mop := by
-    apply Quiver.Hom.unmop_inj
-    apply rightModTensor_hom_ext (ofRightModFunctor F)
-    rw [rightModTensorπ_rightModTensorOfRightModFunctorHom_app_hom, Quiver.Hom.unmop_mop,
-      rightModTensorπ_ofRightModFunctorRightModTensorIso_hom_hom, ofRightModFunctor_actLeft]
-    exact congrArg (fun s ↦ (μₗ F _ _ ≫ F.map s).hom.unmop) Mod.rightModSmulHom_regular
+      ((ofRightModFunctorRightModTensorIso (ofRightModFunctor F)).hom.hom).mop :=
+    Quiver.Hom.unmop_inj
+      (congrArg Hom.hom (ofRightModFunctorMap_rightModTensorOfRightModFunctorHom F))
   have : IsIso (ofRightModFunctorRightModTensorIso (ofRightModFunctor F)).hom.hom :=
     inferInstanceAs
       (IsIso ((Bimod.forget A).map (ofRightModFunctorRightModTensorIso (ofRightModFunctor F)).hom))
@@ -510,5 +536,184 @@ theorem isIso_rightModTensorOfRightModFunctorHom_app_regular
   exact isIso_of_reflects_iso _ (Mod.forget _)
 
 end Regular
+
+section RightExact
+
+/-! ### Right exact module functors
+
+A right `A`-module `M` is the coequalizer of the free right modules `(M ⊗ A) ⊗ A ⇉ M ⊗ A`
+(`Mod.isColimitRightModSmulHomCofork`). If `F` preserves coequalizers and its lineator is invertible
+on free modules, `F(M)` is therefore the coequalizer of `(M ⊗ A) ⊗ F(A) ⇉ M ⊗ F(A)`, as is
+`M ⊗_A F(A)`, and the comparison `M ⊗_A F(A) ⟶ F(M)` is invertible. -/
+
+variable (F : Mod Cᴹᵒᵖ (mop A.X) ⥤ Mod Cᴹᵒᵖ (mop B.X)) [F.LaxLeftLinear C]
+
+/-- The quotient map `M ⊗ F(A) ⟶ M ⊗_A F(A)` of right `B`-modules, `rightModTensorπHom`, with its
+source written as `M ⊗ F(A)`. -/
+private noncomputable abbrev πHom (M : Mod Cᴹᵒᵖ (mop A.X)) :
+    unmop M.X ⊙ₗ F.obj (Mod.regular (mop A.X)) ⟶ (rightModTensor (ofRightModFunctor F)).obj M :=
+  rightModTensorπHom (ofRightModFunctor F) M
+
+private theorem πHom_hom_ext {M : Mod Cᴹᵒᵖ (mop A.X)} {N : Mod Cᴹᵒᵖ (mop B.X)}
+    {f g : (rightModTensor (ofRightModFunctor F)).obj M ⟶ N}
+    (h : πHom F M ≫ f = πHom F M ≫ g) : f = g :=
+  rightModTensorπHom_hom_ext _ h
+
+@[reassoc]
+private theorem πHom_app (M : Mod Cᴹᵒᵖ (mop A.X)) :
+    πHom F M ≫ (rightModTensorOfRightModFunctorHom F).app M = ofRightModFunctorAct F M := by
+  ext
+  apply Quiver.Hom.unmop_inj
+  rw [Mod.comp_hom', unmop_comp, rightModTensorπHom_hom_unmop]
+  exact rightModTensorπ_rightModTensorOfRightModFunctorHom_app_hom F M
+
+/-- `rightModTensorπHom_condition` for `ofRightModFunctor F`, whose left action of `A` is the
+lineator of `F` followed by `F` of the multiplication of `A`. -/
+private theorem πHom_condition (M : Mod Cᴹᵒᵖ (mop A.X)) :
+    γ[mop A.X, M.X].unmop ⊵ₗ F.obj (Mod.regular (mop A.X)) ≫ πHom F M =
+      (αₗ (unmop M.X) A.X (F.obj (Mod.regular (mop A.X)))).hom ≫
+        unmop M.X ⊴ₗ (μₗ F A.X (Mod.regular (mop A.X)) ≫ F.map (Mod.rightModMulHom A.X)) ≫
+          πHom F M :=
+  rightModTensorπHom_condition (ofRightModFunctor F) M
+
+section Equiv
+
+variable [IsIso (rightModTensorOfRightModFunctorHom F)]
+
+variable {F} in
+/-- For a functor `F` from right `A`-modules to right `B`-modules whose comparison
+`M ⊗_A F(A) ⟶ F(M)` is invertible (for instance, if `F` preserves coequalizers and its lineator is
+invertible on free modules), and any lax left-linear `G`, evaluation at the regular module `A` is a
+bijection between left-linear natural transformations `F ⟶ G` and morphisms of bimodules
+`F(A) ⟶ G(A)`. The inverse sends `g` to `F ≅ - ⊗_A F(A) ⟶ - ⊗_A G(A) ⟶ G`. -/
+noncomputable def ofRightModFunctorMapEquiv (G : Mod Cᴹᵒᵖ (mop A.X) ⥤ Mod Cᴹᵒᵖ (mop B.X))
+    [G.LaxLeftLinear C] :
+    {τ : F ⟶ G // NatTrans.IsLeftLinear τ C} ≃ (ofRightModFunctor F ⟶ ofRightModFunctor G) where
+  toFun τ := haveI := τ.property; ofRightModFunctorMap τ.val
+  invFun g :=
+    letI := rightModTensorLaxLeftLinear (ofRightModFunctor F)
+    letI := rightModTensorLaxLeftLinear (ofRightModFunctor G)
+    haveI := isLeftLinear_rightModTensorOfRightModFunctorHom F
+    haveI := isLeftLinear_rightModTensorOfRightModFunctorHom G
+    haveI := isLeftLinear_rightModTensorMap g
+    ⟨inv (rightModTensorOfRightModFunctorHom F) ≫ rightModTensorMap g ≫
+      rightModTensorOfRightModFunctorHom G, inferInstance⟩
+  left_inv τ := by
+    have _ := τ.property
+    apply Subtype.ext
+    dsimp only
+    rw [rightModTensorOfRightModFunctorHom_naturality, IsIso.inv_hom_id_assoc]
+  right_inv g := by
+    let _ := rightModTensorLaxLeftLinear (ofRightModFunctor F)
+    let _ := rightModTensorLaxLeftLinear (ofRightModFunctor G)
+    have _ := isLeftLinear_rightModTensorOfRightModFunctorHom F
+    have _ := isLeftLinear_rightModTensorOfRightModFunctorHom G
+    have _ := isLeftLinear_rightModTensorMap g
+    dsimp only
+    rw [ofRightModFunctorMap_comp, ofRightModFunctorMap_comp,
+      ofRightModFunctorMap_rightModTensorOfRightModFunctorHom G,
+      ofRightModFunctorRightModTensorIso_hom_naturality,
+      ← ofRightModFunctorMap_rightModTensorOfRightModFunctorHom F]
+    simp only [← ofRightModFunctorMap_comp_assoc, IsIso.inv_hom_id, ofRightModFunctorMap_id,
+      Category.id_comp]
+
+variable {F} in
+/-- `ofRightModFunctorMapEquiv` is evaluation at the regular module. -/
+@[simp]
+theorem ofRightModFunctorMapEquiv_apply (G : Mod Cᴹᵒᵖ (mop A.X) ⥤ Mod Cᴹᵒᵖ (mop B.X))
+    [G.LaxLeftLinear C] (τ : {τ : F ⟶ G // NatTrans.IsLeftLinear τ C}) :
+    haveI := τ.property
+    ofRightModFunctorMapEquiv G τ = ofRightModFunctorMap τ.val := (rfl)
+
+variable {F} in
+/-- The inverse of `ofRightModFunctorMapEquiv` sends a morphism of bimodules `g : F(A) ⟶ G(A)` to
+the composite `F ≅ - ⊗_A F(A) ⟶ - ⊗_A G(A) ⟶ G`. -/
+@[simp]
+theorem ofRightModFunctorMapEquiv_symm_apply_val (G : Mod Cᴹᵒᵖ (mop A.X) ⥤ Mod Cᴹᵒᵖ (mop B.X))
+    [G.LaxLeftLinear C] (g : ofRightModFunctor F ⟶ ofRightModFunctor G) :
+    ((ofRightModFunctorMapEquiv G).symm g).val = inv (rightModTensorOfRightModFunctorHom F) ≫
+      rightModTensorMap g ≫ rightModTensorOfRightModFunctorHom G := (rfl)
+
+end Equiv
+
+variable [∀ X : C, IsIso (μₗ F X (Mod.regular (mop A.X)))]
+
+/-- The morphism `F(M ⊗ A) ≅ M ⊗ F(A) ⟶ M ⊗_A F(A)` coequalizes the images under `F` of the two
+morphisms `(M ⊗ A) ⊗ A ⇉ M ⊗ A` presenting `M`. -/
+private theorem inv_μₗ_πHom_condition (M : Mod Cᴹᵒᵖ (mop A.X)) :
+    F.map (γ[mop A.X, M.X].unmop ⊵ₗ Mod.regular (mop A.X)) ≫
+        inv (μₗ F (unmop M.X) (Mod.regular (mop A.X))) ≫ πHom F M =
+      F.map ((αₗ (unmop M.X) A.X (Mod.regular (mop A.X))).hom ≫
+          unmop M.X ⊴ₗ Mod.rightModMulHom A.X) ≫
+        inv (μₗ F (unmop M.X) (Mod.regular (mop A.X))) ≫ πHom F M := by
+  rw [← cancel_epi (μₗ F (unmop M.X ⊗ A.X) (Mod.regular (mop A.X))),
+    ← μₗ_naturality_left_assoc, IsIso.hom_inv_id_assoc, πHom_condition, F.map_comp_assoc,
+    μₗ_associativity_assoc, ← μₗ_naturality_right_assoc, IsIso.hom_inv_id_assoc,
+    actionHomRight_comp_assoc]
+
+variable [PreservesColimitsOfShape WalkingParallelPair F]
+
+/-- `F(M)` is the coequalizer of the images under `F` of the free modules presenting `M`. -/
+private noncomputable def isColimitMap (M : Mod Cᴹᵒᵖ (mop A.X)) :=
+  isColimitCoforkMapOfIsColimit F _ (Mod.isColimitRightModSmulHomCofork M)
+
+/-- The inverse `F(M) ⟶ M ⊗_A F(A)` of the comparison, induced by the coequalizer `F(M)`. -/
+private noncomputable def invApp (M : Mod Cᴹᵒᵖ (mop A.X)) :
+    F.obj M ⟶ (rightModTensor (ofRightModFunctor F)).obj M :=
+  Cofork.IsColimit.desc (isColimitMap F M)
+    (inv (μₗ F (unmop M.X) (Mod.regular (mop A.X))) ≫ πHom F M) (inv_μₗ_πHom_condition F M)
+
+@[reassoc]
+private theorem map_rightModSmulHom_invApp (M : Mod Cᴹᵒᵖ (mop A.X)) :
+    F.map (Mod.rightModSmulHom M) ≫ invApp F M =
+      inv (μₗ F (unmop M.X) (Mod.regular (mop A.X))) ≫ πHom F M :=
+  Cofork.IsColimit.π_desc' (isColimitMap F M) _ _
+
+/-- For a functor `F` from right `A`-modules to right `B`-modules that preserves coequalizers and
+whose lineator is invertible on free modules, the comparison `M ⊗_A F(A) ⟶ F(M)` is invertible
+for every right `A`-module `M`. -/
+instance isIso_rightModTensorOfRightModFunctorHom_app (M : Mod Cᴹᵒᵖ (mop A.X)) :
+    IsIso ((rightModTensorOfRightModFunctorHom F).app M) :=
+  ⟨invApp F M,
+    πHom_hom_ext F (by
+      rw [πHom_app_assoc, ofRightModFunctorAct_def, Category.assoc, map_rightModSmulHom_invApp,
+        IsIso.hom_inv_id_assoc, Category.comp_id]),
+    Cofork.IsColimit.hom_ext (isColimitMap F M) (by
+      simp only [Cofork.π_ofπ]
+      rw [map_rightModSmulHom_invApp_assoc, πHom_app, ofRightModFunctorAct_def,
+        IsIso.inv_hom_id_assoc]
+      exact (Category.comp_id _).symm)⟩
+
+/-- For a functor `F` from right `A`-modules to right `B`-modules that preserves coequalizers and
+whose lineator is invertible on free modules, the comparison `- ⊗_A F(A) ⟶ F` is a natural
+isomorphism. -/
+instance isIso_rightModTensorOfRightModFunctorHom :
+    IsIso (rightModTensorOfRightModFunctorHom F) :=
+  NatIso.isIso_of_isIso_app _
+
+/-- A functor `F` from right `A`-modules to right `B`-modules that preserves coequalizers and whose
+lineator is invertible on free modules is tensoring with the bimodule `F(A)`:
+`M ⊗_A F(A) ≅ F(M)`, naturally in `M`. This isomorphism is left-linear
+(`Bimod.isLeftLinear_rightModTensorOfRightModFunctorHom`). -/
+noncomputable def rightModTensorOfRightModFunctorIso :
+    rightModTensor (ofRightModFunctor F) ≅ F :=
+  asIso (rightModTensorOfRightModFunctorHom F)
+
+@[simp]
+theorem rightModTensorOfRightModFunctorIso_hom :
+    (rightModTensorOfRightModFunctorIso F).hom = rightModTensorOfRightModFunctorHom F := (rfl)
+
+/-- On representatives, the inverse `F(M) ⟶ M ⊗_A F(A)` of the comparison sends the action
+`ofRightModFunctorAct F M : M ⊗ F(A) ⟶ F(M)` to the quotient map `M ⊗ F(A) ⟶ M ⊗_A F(A)`. -/
+@[reassoc (attr := simp)]
+theorem ofRightModFunctorAct_hom_rightModTensorOfRightModFunctorIso_inv_app_hom
+    (M : Mod Cᴹᵒᵖ (mop A.X)) :
+    (ofRightModFunctorAct F M).hom.unmop ≫
+        ((rightModTensorOfRightModFunctorIso F).inv.app M).hom.unmop =
+      rightModTensorπ (ofRightModFunctor F) M := by
+  rw [← πHom_app, ← rightModTensorOfRightModFunctorIso_hom, ← unmop_comp, ← Mod.comp_hom',
+    Category.assoc, Iso.hom_inv_id_app, Category.comp_id, rightModTensorπHom_hom_unmop]
+
+end RightExact
 
 end Bimod

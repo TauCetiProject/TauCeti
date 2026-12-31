@@ -73,7 +73,6 @@ variable {T : Over (Spec (.of R))} (V W : Type u) [AddCommGroup V] [Module R V] 
 the tensor of its actions on the factors. -/
 @[reassoc]
 theorem tildeEnd_tensor_comp_δ (g : T ⟶ (Spec (.of H)).asOver (Spec (.of R))) :
-    letI : (tilde.functor (.of R)).Braided := TauCeti.AlgebraicGeometry.tildeBraided
     (letI : Comodule R H (V ⊗[R] W) := tensor R H V W
      tildeEnd (V ⊗[R] W) g) ≫
         δ (tilde.functor (.of R) ⋙ Scheme.Modules.pullback T.hom) (.of R V) (.of R W) =
@@ -87,7 +86,6 @@ theorem tildeEnd_tensor_comp_δ (g : T ⟶ (Spec (.of H)).asOver (Spec (.of R)))
 pullback along `T.hom` separated. -/
 @[reassoc]
 theorem tildeEnd_tensor_comp_map_δ (g : T ⟶ (Spec (.of H)).asOver (Spec (.of R))) :
-    letI : (tilde.functor (.of R)).Braided := TauCeti.AlgebraicGeometry.tildeBraided
     (letI : Comodule R H (V ⊗[R] W) := tensor R H V W
      tildeEnd (V ⊗[R] W) g) ≫
         (Scheme.Modules.pullback T.hom).map (δ (tilde.functor (.of R)) (.of R V) (.of R W)) =
