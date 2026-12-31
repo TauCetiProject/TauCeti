@@ -89,24 +89,6 @@ theorem crystalLattice_def :
 
 variable {D O lam}
 
-include hq in
-/-- The divided powers of `fᵢ` on the highest vector of `V(λ)` are nonzero precisely through
-degree `⟨λ, hᵢ⟩`. -/
-@[simp] theorem quantumDividedPower_normalizedF_smul_highestVector_ne_zero_iff
-    (hlam : D.IsDominant lam) (i : ι) (n : ℕ) :
-    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n •
-      highestVector D q lam ≠ 0 ↔ (n : ℤ) ≤ D.coweight lam i := by
-  have hlen := Int.toNat_of_nonneg (D.isDominant_iff.mp hlam i)
-  have hs := ((isIntegrable_irreducibleIntegrable (lam := lam) hq).isIntegrableAlong {i})
-    |>.isOperatorString_kashiwara (hq.pow (D.symmetrizer_pos i)) highestVector_mem_weightSpace
-      (e_smul_highestVector i) (by rw [← D.coweight_def]; exact hlen.symm :
-        D.pairing lam (D.coroot i) = (D.coweight lam i).toNat)
-  have hz := hs.pow_left_apply_mem_iff (S := {0}) (k := n) (n := 0) rfl
-    (by simp [Set.MapsTo]) (by simp [highestVector_ne_zero hq.ne_zero hlam])
-  rw [hs.pow_left_apply_zero, Set.mem_singleton_iff, zero_add] at hz
-  rw [ne_eq, hz, not_lt]
-  omega
-
 @[simp]
 theorem highestVector_mem_crystalLattice : highestVector D q lam ∈ crystalLattice D hq O lam :=
   mem_wordLattice_self
