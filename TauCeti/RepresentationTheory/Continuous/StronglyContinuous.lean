@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
@@ -13,6 +14,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.Instances.RealVectorSpace
 import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
@@ -35,6 +37,11 @@ continuous representations.
   representations.
 * `ContRepresentation.continuous_apply_of_continuous_apply_prod`: a jointly continuous action is
   strongly continuous.
+* `ContRepresentation.continuousAt_apply_prod_zero_of_withSeminorms`: if the operators are
+  equicontinuous near `g₀` for the seminorms of the space, the action is continuous at `(g₀, 0)`.
+* `ContRepresentation.continuous_apply_prod_of_continuousAt`: a representation of a group acts
+  jointly continuously if the action is continuous at `(1, 0)` and the orbit maps are continuous
+  at `1`.
 * `ContRepresentation.continuous_apply_prod_trivial` and `ContRepresentation.continuous_trivial`:
   the trivial representation acts jointly continuously, and is continuous into the operators.
 * `ContRepresentation.continuous_apply_prod_of_continuous`: a representation that is continuous in
@@ -110,7 +117,53 @@ theorem Equiv.continuous_apply {U : Type*} [AddCommGroup U] [TopologicalSpace U]
   (e.toContinuousLinearEquiv.continuous.comp (hπ (e.symm u))).congr fun g ↦
     (e.toContIntertwiningMap.isIntertwining g (e.symm u)).trans (congrArg _ (e.apply_symm_apply u))
 
+open Filter Topology in
+/-- **Continuity at `(g₀, 0)` from equicontinuity.** Let the topology of `V` be given by seminorms
+`p i`. If for each `i` the bound `p i (π g v) ≤ q v` holds for all `g` near `g₀` and all `v`, with a
+function `q` which tends to `0` at `0`, the action `(g, v) ↦ π g v` is continuous at `(g₀, 0)`. -/
+theorem continuousAt_apply_prod_zero_of_withSeminorms {𝕜 ι : Type*} [NormedField 𝕜] [Module 𝕜 V]
+    {p : SeminormFamily 𝕜 V ι} (hp : WithSeminorms p) {g₀ : G}
+    (h : ∀ i, ∃ q : V → ℝ, Tendsto q (𝓝 0) (𝓝 0) ∧ ∀ᶠ g in 𝓝 g₀, ∀ v, p i (π g v) ≤ q v) :
+    ContinuousAt (fun x : G × V ↦ π x.1 x.2) (g₀, 0) := by
+  rw [ContinuousAt, map_zero, hp.tendsto_nhds_iff_tendsto_zero]
+  intro i
+  obtain ⟨q, hq, hle⟩ := h i
+  refine squeeze_zero' (.of_forall fun _ ↦ apply_nonneg _ _) ?_
+    (hq.comp (continuous_snd.tendsto (g₀, 0)))
+  filter_upwards [(continuous_fst.tendsto (g₀, (0 : V))).eventually hle] with x hx
+  rw [sub_zero]
+  exact hx x.2
+
 end StrongContinuity
+
+section JointContinuityAtOne
+
+variable {R G V : Type*} [Ring R] [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
+  [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V]
+  {π : ContRepresentation R G V}
+
+open Filter Topology in
+/-- **Joint continuity from continuity at the identity.** A representation of a group acts jointly
+continuously if the action `(g, v) ↦ π g v` is continuous at `(1, 0)` and every orbit map
+`g ↦ π g v` is continuous at `1`. For the first condition see
+`ContRepresentation.continuousAt_apply_prod_zero_of_withSeminorms`. -/
+theorem continuous_apply_prod_of_continuousAt
+    (h₀ : ContinuousAt (fun p : G × V ↦ π p.1 p.2) (1, 0))
+    (h₁ : ∀ v, ContinuousAt (fun g ↦ π g v) 1) : Continuous fun p : G × V ↦ π p.1 p.2 := by
+  refine continuous_iff_continuousAt.2 fun ⟨g₀, v₀⟩ ↦ ?_
+  -- At `(1, v₀)` use `π g v = π g (v - v₀) + π g v₀`, then translate by `g₀`.
+  have hone : Tendsto (fun p : G × V ↦ π p.1 p.2) (𝓝 (1, v₀)) (𝓝 v₀) := by
+    have hsub : Tendsto (fun p : G × V ↦ (p.1, p.2 - v₀)) (𝓝 (1, v₀)) (𝓝 (1, 0)) :=
+      (continuous_fst.prodMk (continuous_snd.sub continuous_const)).tendsto' _ _ (by simp)
+    simpa [Function.comp_def] using
+      (h₀.tendsto.comp hsub).add ((h₁ v₀).tendsto.comp (continuous_fst.tendsto (1, v₀)))
+  have htranslate : Tendsto (fun p : G × V ↦ (g₀⁻¹ • p.1, p.2)) (𝓝 (g₀, v₀)) (𝓝 (1, v₀)) :=
+    ((continuous_fst.const_smul g₀⁻¹).prodMk continuous_snd).tendsto' _ _ (by simp)
+  refine (((π g₀).continuous.tendsto v₀).comp (hone.comp htranslate)).congr fun p ↦ ?_
+  simp only [Function.comp_apply, smul_eq_mul]
+  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+
+end JointContinuityAtOne
 
 section Trivial
 
