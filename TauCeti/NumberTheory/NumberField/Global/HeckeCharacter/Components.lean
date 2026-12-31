@@ -19,7 +19,7 @@ Let `χ` be a Hecke character of a number field `K`, with components `χ_v` at t
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.apply_mk_eq_prod_components`: on every idele, `χ` is
   the product of its local components, only finitely many of which contribute.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.isFiniteOrder_iff_forall_isOfFinOrder_infiniteComponent`:
+* `HeckeCharacter.isFiniteOrder_iff_forall_isOfFinOrder_infiniteComponent`:
   `χ` has finite order exactly when its infinite components do.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.finiteComponent_normPow`: the component of `‖·‖ ^ s`
   at a finite place is the local norm-power character.
