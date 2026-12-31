@@ -157,11 +157,14 @@ needed for `λ₁ > 0`.
   the energy, and for `-Δ_Γ` above `P⁻²` for a Poincaré–Friedrichs constant `P`
   (`TauCeti.PDE.mem_continuousResolventSet_mixedOperator_laplacian_of_lt`,
   `TauCeti.PDE.inv_sq_le_of_mem_spectrum_mixedOperator_laplacian`).
-* `TauCeti.PDE.exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDomain`,
-  `TauCeti.PDE.zero_mem_continuousResolventSet_mixedOperator_laplacian_of_isLipschitzDomain` and
-  `TauCeti.PDE.isCompactOperator_resolvent_mixedOperator_laplacian_of_isLipschitzDomain`:
+* `TauCeti.PDE.isCompactOperator_resolvent_mixedOperator_laplacian_of_isLipschitzDomain`: on a
+  bounded Lipschitz domain, the resolvent of `-Δ_Γ` is compact at every real scalar.
+* `TauCeti.PDE.exists_pos_spectrum_mixedOperator_laplacian_subset_Ici_of_isLipschitzDomain` and
+  `TauCeti.PDE.zero_mem_continuousResolventSet_mixedOperator_laplacian_of_isLipschitzDomain`:
   with a Dirichlet part of positive surface measure on a bounded connected Lipschitz domain, the
-  spectrum of `-Δ_Γ` is bounded away from `0` and `-Δ_Γ` has a compact self-adjoint inverse.
+  spectrum of `-Δ_Γ` is bounded away from `0`, and `0` is a resolvent point; with the compactness
+  above, `-Δ_Γ` has a compact inverse, which is self-adjoint
+  (`TauCeti.PDE.isSelfAdjoint_resolvent_mixedOperator_laplacian`).
 * `TauCeti.PDE.isCoercive_mixedForm_laplacian_of_isLipschitzDomain`: on a bounded connected
   Lipschitz domain with `Γ` of positive surface measure, `∫_Ω ∇u · ∇v` is coercive on `H¹_Γ(Ω)`.
 

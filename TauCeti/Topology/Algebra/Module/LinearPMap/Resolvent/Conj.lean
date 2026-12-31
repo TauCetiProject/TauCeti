@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Conj
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectrumParts
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining
 
 /-!
 # Resolvents of a partial linear map conjugated by a continuous linear equivalence
@@ -42,13 +43,8 @@ variable {A : E →ₗ.[R] E} (e : E ≃L[R] F)
 /-- If `T` inverts `z • I - A`, then `e T e⁻¹` inverts `z • I - e A e⁻¹`. -/
 theorem IsResolventAt.conj {z : R} {T : E →L[R] E} (h : A.IsResolventAt z T) :
     (A.conj (e : E ≃ₗ[R] F)).IsResolventAt z
-      ((e : E →L[R] F) ∘L T ∘L (e.symm : F →L[R] E)) := by
-  rw [isResolventAt_iff_forall_mem_graph] at h ⊢
-  refine ⟨fun y ↦ ?_, fun p hp ↦ ?_⟩
-  · rw [mem_graph_conj_iff]
-    simpa using h.1 (e.symm y)
-  · have := h.2 _ (mem_graph_conj_iff.1 hp)
-    simpa using congrArg e this
+      ((e : E →L[R] F) ∘L T ∘L (e.symm : F →L[R] E)) :=
+  h.map_continuousLinearEquiv e fun _ ↦ by simp
 
 /-- Conjugation by a continuous linear equivalence preserves the resolvent set. -/
 @[simp]
@@ -71,6 +67,7 @@ theorem spectrum_conj (A : E →ₗ.[R] E) : (A.conj (e : E ≃ₗ[R] F)).spectr
 
 /-- The resolvent of `e A e⁻¹` is `e R(z, A) e⁻¹`. This holds at every scalar: off the resolvent set
 both sides are `0`. -/
+@[simp]
 theorem resolvent_conj (A : E →ₗ.[R] E) (z : R) :
     (A.conj (e : E ≃ₗ[R] F)).resolvent z =
       (e : E →L[R] F) ∘L A.resolvent z ∘L (e.symm : F →L[R] E) := by

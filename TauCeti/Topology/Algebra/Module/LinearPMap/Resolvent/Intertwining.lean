@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Intertwining
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
 
@@ -19,7 +20,10 @@ resolvents characterize an intertwining relation between possibly unbounded oper
 
 The forward direction also holds for a map `X` that is semilinear over a ring homomorphism `σ`
 and carries the graph of `A` into that of `B`: it carries the resolvent of `A` at `z` to that of
-`B` at `σ z`.
+`B` at `σ z`. If `X` is a homeomorphism and `A` and `B` correspond under it, then it also carries
+inverses of `z • I - A` to inverses of `σ z • I - B`
+(`LinearPMap.IsResolventAt.map_continuousLinearEquiv`), so `σ z` is a resolvent point of `B` when
+`z` is one of `A`.
 
 The statements first use arbitrary inverse witnesses `LinearPMap.IsResolventAt` and
 then specialize to the chosen resolvents. They apply between different topological
@@ -62,6 +66,18 @@ theorem resolvent_map_apply_of_forall_mem_graph (X : 𝓕)
     (hz' : σ z ∈ B.continuousResolventSet) (x : E) :
     B.resolvent (σ z) (X x) = X (A.resolvent z x) :=
   (isResolventAt_resolvent hz).apply_map_eq (isResolventAt_resolvent hz') X hX x
+
+/-- Let `e` be a `σ`-semilinear homeomorphism under which the graphs of `A` and `B` correspond. If
+`R` inverts `z • I - A`, then `e R e⁻¹` inverts `σ z • I - B`. -/
+theorem IsResolventAt.map_continuousLinearEquiv {σ' : 𝕜' →+* 𝕜} [RingHomInvPair σ σ']
+    [RingHomInvPair σ' σ] {R : E →L[𝕜] E} (hR : A.IsResolventAt z R) (e : E ≃SL[σ] F)
+    (he : ∀ p, (e p.1, e p.2) ∈ B.graph ↔ p ∈ A.graph) :
+    B.IsResolventAt (σ z)
+      ((e : E →SL[σ] F).comp (R.comp (e.symm : F →SL[σ'] E))) := by
+  rw [isResolventAt_iff_forall_mem_graph] at hR ⊢
+  refine ⟨fun y ↦ ?_, fun p hp ↦ ?_⟩
+  · simpa using (he _).2 (hR.1 (e.symm y))
+  · simpa using congrArg e (hR.2 (e.symm p.1, e.symm p.2) ((he _).1 (by simpa using hp)))
 
 end Semilinear
 

@@ -55,8 +55,9 @@ inverse of the first positive eigenvalue of `A`
   positive `A`, the Green operator is a positive injective inverse of `A`.
 * `LinearPMap.eq_inverse_toPMap_top_greenOperator`: if `ker A = 0`, then `A` is the inverse of its
   Green operator `G`. So `z` is a resolvent point of `A` exactly when `1 - z G` is invertible
-  (`LinearPMap.mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator`), and then
-  `(z - A)⁻¹ = -G (1 - z G)⁻¹` (`LinearPMap.resolvent_eq_neg_greenOperator_mul_ringInverse`).
+  (`LinearPMap.mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator`), and the resolvent
+  is `-G (1 - z G)⁻¹` at every `z`, both sides being `0` when `z` is not a resolvent point
+  (`LinearPMap.resolvent_eq_neg_greenOperator_mul_ringInverse`).
 * `LinearPMap.Intertwines.comp_greenOperator`: if a bounded operator `X : H → K` intertwines
   self-adjoint operators with compact resolvent, `X A ⊆ B X`, then `X G_A = G_B X`, even with
   nontrivial kernels. The case `B = A` gives `LinearPMap.commute_greenOperator`.
@@ -404,10 +405,11 @@ theorem mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator (hker :
   rw [← ContinuousLinearMap.mem_continuousResolventSet_inverse_toPMap_top_iff _
     (greenOperator_injective hA h hker), ← eq_inverse_toPMap_top_greenOperator hA h hker]
 
-/-- **The resolvent through the Green operator.** If `ker A = 0` and `1 - z G` is invertible for
-the Green operator `G`, then the resolvent of `A` at `z` is `(z - A)⁻¹ = -G (1 - z G)⁻¹`; such a
-`z` is a resolvent point by
-`LinearPMap.mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator`. -/
+/-- **The resolvent through the Green operator.** If `ker A = 0`, then for every `z` the resolvent
+of `A` at `z` is `-G (1 - z G)⁻¹`, where `G` is the Green operator and the inverse is taken in the
+sense of `Ring.inverse`. If `1 - z G` is not invertible, then `z` is not a resolvent point
+(`LinearPMap.mem_continuousResolventSet_iff_isUnit_one_sub_smul_greenOperator`) and both sides are
+`0`. -/
 theorem resolvent_eq_neg_greenOperator_mul_ringInverse (hker : A.ker = ⊥) (z : ℂ) :
     A.resolvent z = -(A.greenOperator hA h * Ring.inverse (1 - z • A.greenOperator hA h)) := by
   have := ContinuousLinearMap.resolvent_inverse_toPMap_top _

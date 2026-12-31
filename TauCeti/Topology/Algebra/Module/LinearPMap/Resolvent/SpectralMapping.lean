@@ -37,22 +37,13 @@ noncomputable section
 
 namespace TauCeti.LinearPMap
 
-open _root_.LinearPMap (IsResolventAt resolvent_subScalar subScalar subScalar_apply)
+open _root_.LinearPMap (IsResolventAt resolvent_subScalar subScalar smul_id_vadd_eq_subScalar)
 
 section CommRing
 
 variable {𝕜 X : Type*} [CommRing 𝕜] [AddCommGroup X] [TopologicalSpace X]
   [Module 𝕜 X] [IsTopologicalAddGroup X] [ContinuousConstSMul 𝕜 X]
 variable {A : X →ₗ.[𝕜] X} {z w : 𝕜}
-
-omit [IsTopologicalAddGroup X] in
-/-- Adding the scalar operator `z - w` is the scalar shift by `w - z`. -/
-private theorem _root_.LinearPMap.smul_one_vadd_eq_subScalar (A : X →ₗ.[𝕜] X) (z w : 𝕜) :
-    ((((z - w) • 1 : X →L[𝕜] X) : X →ₗ[𝕜] X) +ᵥ A) = subScalar A (w - z) := by
-  refine _root_.LinearPMap.ext (by simp) fun x hx hy => ?_
-  rw [LinearPMap.vadd_apply, subScalar_apply]
-  simp only [ContinuousLinearMap.coe_coe, smul_apply, one_apply_eq_self]
-  module
 
 /-- An invertible scalar perturbation of a resolvent gives the inverse at the
 new spectral parameter, with no smallness assumption. -/
@@ -62,7 +53,9 @@ theorem isResolventAt_of_isUnit_one_sub_smul_resolvent (hz : z ∈ A.continuousR
       (A.resolvent z * Ring.inverse (1 - (z - w) • A.resolvent z)) := by
   rw [← smul_one_mul (z - w) (A.resolvent z)] at h ⊢
   have hp := ((z - w) • 1 : X →L[𝕜] X).isResolventAt_vadd_of_isUnit_one_sub_mul_resolvent hz h
-  rwa [LinearPMap.smul_one_vadd_eq_subScalar, isResolventAt_subScalar_iff, add_sub_cancel] at hp
+  rwa [ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.toLinearMap_one,
+    Module.End.one_eq_id, smul_id_vadd_eq_subScalar, neg_sub, isResolventAt_subScalar_iff,
+    add_sub_cancel] at hp
 
 /-- The exact invertibility criterion for changing a resolvent parameter. -/
 theorem mem_continuousResolventSet_iff_isUnit_one_sub_smul_resolvent
@@ -70,7 +63,9 @@ theorem mem_continuousResolventSet_iff_isUnit_one_sub_smul_resolvent
     w ∈ A.continuousResolventSet ↔ IsUnit (1 - (z - w) • A.resolvent z) := by
   rw [← smul_one_mul (z - w) (A.resolvent z),
     ← ContinuousLinearMap.mem_continuousResolventSet_vadd_iff_isUnit _ hz,
-    LinearPMap.smul_one_vadd_eq_subScalar, mem_continuousResolventSet_subScalar_iff, add_sub_cancel]
+    ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.toLinearMap_one,
+    Module.End.one_eq_id, smul_id_vadd_eq_subScalar, neg_sub,
+    mem_continuousResolventSet_subScalar_iff, add_sub_cancel]
 
 /-- The resolvent at a new parameter `w` is obtained from that at a resolvent point `z` by inverting
 the scalar perturbation, with no assumption on `w`: if the perturbation is not invertible, `w` is
@@ -79,7 +74,8 @@ theorem resolvent_eq_mul_inverse_one_sub_smul_resolvent (hz : z ∈ A.continuous
     (w : 𝕜) :
     A.resolvent w = A.resolvent z * Ring.inverse (1 - (z - w) • A.resolvent z) := by
   rw [← smul_one_mul (z - w) (A.resolvent z), ← ContinuousLinearMap.resolvent_vadd _ hz,
-    LinearPMap.smul_one_vadd_eq_subScalar, resolvent_subScalar, add_sub_cancel]
+    ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.toLinearMap_one,
+    Module.End.one_eq_id, smul_id_vadd_eq_subScalar, neg_sub, resolvent_subScalar, add_sub_cancel]
 
 /-- The inverse of the scalar perturbation relating two resolvent parameters. -/
 theorem inverse_one_sub_smul_resolvent (hz : z ∈ A.continuousResolventSet)

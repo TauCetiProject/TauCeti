@@ -85,15 +85,18 @@ variable {E : Type*} [AddCommGroup E] [TopologicalSpace E] [Module ℂ E] [IsTop
 def cayley (A : E →ₗ.[ℂ] E) : E →L[ℂ] E :=
   1 + (2 * I) • A.resolvent (-I)
 
+/-- The Cayley transform of `A` is `1 + 2i R(-i)`, as an equality of continuous linear maps. -/
+theorem cayley_def (A : E →ₗ.[ℂ] E) : A.cayley = 1 + (2 * I) • A.resolvent (-I) := (rfl)
+
 theorem cayley_apply (A : E →ₗ.[ℂ] E) (x : E) :
     A.cayley x = x + (2 * I) • A.resolvent (-I) x := by
-  simp [cayley]
+  simp [cayley_def]
 
 /-- If `-i` is not a resolvent point, the Cayley transform is the identity. -/
 @[simp]
 theorem cayley_of_notMem_continuousResolventSet (h : -I ∉ A.continuousResolventSet) :
     A.cayley = 1 := by
-  rw [cayley, resolvent_of_notMem_continuousResolventSet h, smul_zero, add_zero]
+  rw [cayley_def, resolvent_of_notMem_continuousResolventSet h, smul_zero, add_zero]
 
 /-- The Cayley transform sends `-i y - A y` to `i y - A y` on the domain of `A`. -/
 theorem cayley_neg_I_smul_sub_apply (h : -I ∈ A.continuousResolventSet) (y : A.domain) :

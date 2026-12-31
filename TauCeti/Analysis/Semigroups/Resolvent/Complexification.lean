@@ -108,6 +108,7 @@ theorem mem_continuousResolventSet_complexify_generator_iff (S : StronglyContinu
 /-- **The resolvent commutes with complexification**, read over the reals: at every real `lambda`,
 the resolvent of the generator of `S_ℂ` is the complexification of `R(lambda, A)`. Off the resolvent
 set both sides are `0`. -/
+@[simp]
 theorem resolvent_complexify_generator (S : StronglyContinuousSemigroup X) (lambda : ℝ) :
     LinearPMap.resolvent S.complexify.generator lambda =
       (LinearPMap.resolvent S.generator lambda).complexify.restrictScalars ℝ := by
@@ -135,6 +136,7 @@ theorem ofReal_mem_continuousResolventSet_complexify_complexGenerator_iff
 /-- **The complex resolvent on the real axis.** At every real `lambda`, the resolvent of the complex
 generator `A_ℂ` of the complexified semigroup is the complexification of `R(lambda, A)`. Off the
 resolvent set both sides are `0`. -/
+@[simp]
 theorem resolvent_complexify_complexGenerator_ofReal (S : StronglyContinuousSemigroup X)
     (lambda : ℝ) :
     LinearPMap.resolvent (S.complexify.complexGenerator S.isComplexLinear_complexify) lambda =

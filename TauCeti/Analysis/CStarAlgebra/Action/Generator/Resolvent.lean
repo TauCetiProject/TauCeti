@@ -97,20 +97,15 @@ private theorem star_mem_graph_generator (α : CStarAction (Multiplicative ℝ) 
   rw [← hx, ← hAx, ← α.generator_star]
   exact α.generator.mem_graph ⟨star (x : A), α.star_mem_generator_domain x.property⟩
 
-/-- If `R` inverts `z - δ`, then `star ∘ R ∘ star` inverts `star z - δ`, since the generator `δ`
-commutes with star. -/
+/-- The resolvent set of the generator `δ` is closed under complex conjugation, since `δ` commutes
+with star. -/
 private theorem star_mem_continuousResolventSet_generator (α : CStarAction (Multiplicative ℝ) A)
     {z : ℂ} (hz : z ∈ α.generator.continuousResolventSet) :
     star z ∈ α.generator.continuousResolventSet := by
   obtain ⟨R, hR⟩ := LinearPMap.mem_continuousResolventSet_iff.mp hz
-  rw [LinearPMap.isResolventAt_iff_forall_mem_graph] at hR
-  let S : A →L[ℂ] A := ((starL ℂ : A ≃L⋆[ℂ] A) : A →L⋆[ℂ] A).comp
-    (R.comp ((starL ℂ : A ≃L⋆[ℂ] A) : A →L⋆[ℂ] A))
-  have hS (y : A) : S y = star (R (star y)) := by simp [S]
-  refine LinearPMap.IsResolventAt.mem_continuousResolventSet (R := S)
-    (LinearPMap.isResolventAt_iff_forall_mem_graph.mpr ⟨fun y => ?_, fun p hp => ?_⟩)
-  · simpa [hS] using α.star_mem_graph_generator (hR.1 (star y))
-  · simpa [hS] using congrArg star (hR.2 _ (α.star_mem_graph_generator hp))
+  exact (hR.map_continuousLinearEquiv (starL ℂ : A ≃L⋆[ℂ] A) fun p =>
+    ⟨fun hp => by simpa using α.star_mem_graph_generator hp,
+      α.star_mem_graph_generator⟩).mem_continuousResolventSet
 
 /-- The resolvent set of the generator is stable under complex conjugation. -/
 @[simp]

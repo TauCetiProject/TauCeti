@@ -161,6 +161,7 @@ theorem _root_.IsSelfAdjoint.conj_mem_continuousResolventSet_iff (hA : IsSelfAdj
 
 /-- Taking the adjoint of a self-adjoint operator's resolvent conjugates the parameter. This holds
 at every `z`: off the resolvent set, which is stable under conjugation, both sides are `0`. -/
+@[simp]
 theorem _root_.IsSelfAdjoint.adjoint_resolvent (hA : IsSelfAdjoint A) (z : 𝕜) :
     (A.resolvent z).adjoint = A.resolvent ((starRingEnd 𝕜) z) := by
   by_cases hz : z ∈ A.continuousResolventSet

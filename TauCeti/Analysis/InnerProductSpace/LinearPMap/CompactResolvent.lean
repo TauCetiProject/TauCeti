@@ -26,9 +26,9 @@ for nonzero eigenvalues are finite-dimensional
 (`LinearPMap.HasCompactResolvent.finiteDimensional_eigenspace_invOneAddSq`) and, since `ker K = 0`,
 they span a dense subspace of the Hilbert space. Each of them lies in every iterated domain `D(Dⁿ)`
 and is invariant under `D` (`LinearPMap.eigenspace_invOneAddSq_le_domainPow`,
-`LinearPMap.apply_mem_eigenspace_invOneAddSq`). These are the ingredients for an orthonormal
-eigenbasis of `D`, obtained by diagonalizing `D` on each of these finite-dimensional invariant
-subspaces in `TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis`.
+`LinearPMap.apply_mem_eigenspace_invOneAddSq`), so they reduce `D` to finite-dimensional pieces. An
+orthonormal eigenbasis of `D` itself is constructed from the resolvent at one real point in
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis`.
 
 ## Main results
 

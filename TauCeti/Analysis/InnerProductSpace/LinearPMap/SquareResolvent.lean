@@ -58,7 +58,9 @@ open scoped InnerProductSpace
 
 namespace LinearPMap.IsFormalAdjoint
 
-variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+section Algebraic
+
+variable {𝕜 H : Type*} [Ring 𝕜] [AddCommGroup H] [TopologicalSpace H] [Module 𝕜 H]
   {A Q : H →ₗ.[𝕜] H} {t : 𝕜}
 
 /-- The resolvent of `A²` at `t ^ 2` takes values in the domain of `A²`. -/
@@ -76,7 +78,7 @@ private theorem applyResolvent_mem_domain (hQ : A.domainPow 2 = Q.domain) (t : �
   rw [compResolvent_apply]
   exact A.domainPow_succ_le_domain 0 (apply_mem_domainPow (resolvent_mem_domainPow_two hQ t y))
 
-variable (hA : A.IsFormalAdjoint A) (hQ : A.domainPow 2 = Q.domain)
+variable (hQ : A.domainPow 2 = Q.domain)
   (hAQ : ∀ x (hx : x ∈ A.domainPow 2),
     A ⟨A ⟨x, A.domainPow_succ_le_domain 1 hx⟩,
       A.domainPow_succ_le_domain 0 (apply_mem_domainPow hx)⟩ = Q ⟨x, hQ.le hx⟩)
@@ -89,6 +91,36 @@ private theorem apply_applyResolvent (y : H) :
       t ^ 2 • Q.resolvent (t ^ 2) y - y := by
   rw [← apply_resolvent hz y, ← hAQ _ (resolvent_mem_domainPow_two hQ t y)]
   exact congrArg (A ·) (Subtype.ext (compResolvent_apply _ _ y))
+
+include hAQ hz in
+/-- `t ^ 2 - A² = (t - A) (t + A)` leaves no kernel to `t - A`: if `A x = t • x`, then
+`A (A x) = t ^ 2 • x`, so `x = 0`. -/
+private theorem eq_zero_of_smul_sub_apply_eq_zero (x : A.domain) (hx : t • (x : H) - A x = 0) :
+    x = 0 := by
+  have hAx : A x = t • (x : H) := (sub_eq_zero.1 hx).symm
+  have hAx' : A x ∈ A.domain := hAx ▸ A.domain.smul_mem t x.property
+  have h2 : (x : H) ∈ A.domainPow 2 :=
+    mem_domainPow_succ.2 ⟨x.property, by rwa [domainPow_one]⟩
+  have hQx : Q ⟨x, hQ.le h2⟩ = t ^ 2 • (x : H) := by
+    rw [← hAQ x h2]
+    have : (⟨A ⟨x, A.domainPow_succ_le_domain 1 h2⟩,
+        A.domainPow_succ_le_domain 0 (apply_mem_domainPow h2)⟩ : A.domain) = t • x :=
+      Subtype.ext hAx
+    rw [this, LinearPMap.map_smul, hAx, smul_smul, sq]
+  have := congrArg Subtype.val (LinearPMap.eq_zero_of_apply_eq_smul hz ⟨x, hQ.le h2⟩ hQx)
+  ext
+  exact this
+
+end Algebraic
+
+variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+  {A Q : H →ₗ.[𝕜] H} {t : 𝕜}
+
+variable (hA : A.IsFormalAdjoint A) (hQ : A.domainPow 2 = Q.domain)
+  (hAQ : ∀ x (hx : x ∈ A.domainPow 2),
+    A ⟨A ⟨x, A.domainPow_succ_le_domain 1 hx⟩,
+      A.domainPow_succ_le_domain 0 (apply_mem_domainPow hx)⟩ = Q ⟨x, hQ.le hx⟩)
+  (hz : t ^ 2 ∈ Q.continuousResolventSet)
 
 include hA hAQ in
 /-- The interpolation inequality at `v = R(t ^ 2, A²) y`:
@@ -141,25 +173,6 @@ private theorem applyResolventCLM_apply (t : 𝕜) (y : H) :
 private theorem coe_applyResolventCLM (t : 𝕜) :
     ⇑(applyResolventCLM hA hQ hAQ t) = applyResolvent hQ t :=
   funext (applyResolventCLM_apply hA hQ hAQ t)
-
-include hAQ hz in
-/-- `t ^ 2 - A² = (t - A) (t + A)` leaves no kernel to `t - A`: if `A x = t • x`, then
-`A (A x) = t ^ 2 • x`, so `x = 0`. -/
-private theorem eq_zero_of_smul_sub_apply_eq_zero (x : A.domain) (hx : t • (x : H) - A x = 0) :
-    x = 0 := by
-  have hAx : A x = t • (x : H) := (sub_eq_zero.1 hx).symm
-  have hAx' : A x ∈ A.domain := hAx ▸ A.domain.smul_mem t x.property
-  have h2 : (x : H) ∈ A.domainPow 2 :=
-    mem_domainPow_succ.2 ⟨x.property, by rwa [domainPow_one]⟩
-  have hQx : Q ⟨x, hQ.le h2⟩ = t ^ 2 • (x : H) := by
-    rw [← hAQ x h2]
-    have : (⟨A ⟨x, A.domainPow_succ_le_domain 1 h2⟩,
-        A.domainPow_succ_le_domain 0 (apply_mem_domainPow h2)⟩ : A.domain) = t • x :=
-      Subtype.ext hAx
-    rw [this, LinearPMap.map_smul, hAx, smul_smul, sq]
-  have := congrArg Subtype.val (LinearPMap.eq_zero_of_apply_eq_smul hz ⟨x, hQ.le h2⟩ hQx)
-  ext
-  exact this
 
 include hA hAQ hz in
 /-- **`R(t, A) = (t + A) R(t ^ 2, A²)`.** -/

@@ -115,10 +115,7 @@ theorem _root_.IsSelfAdjoint.resolvent_eq_cfc_cayley (hA : IsSelfAdjoint A) {z :
   -- With `U = 1 + 2i R(-i)`, this is the resolvent identity `R(z) - R(-i) = (-i - z) R(z) R(-i)`.
   have h := resolvent_sub_resolvent hz hm
   rw [← ContinuousLinearMap.mul_def] at h
-  have hU : A.cayley = 1 + (2 * I) • A.resolvent (-I) := by
-    ext x
-    simp [cayley_apply]
-  simp only [hU, mul_sub, mul_add, mul_smul_comm, mul_one]
+  simp only [cayley_def, mul_sub, mul_add, mul_smul_comm, mul_one]
   linear_combination (norm := module) (-2 * I) • h
 
 /-- Away from `1`, a point `w` of the spectrum of the Cayley transform of a self-adjoint partial
