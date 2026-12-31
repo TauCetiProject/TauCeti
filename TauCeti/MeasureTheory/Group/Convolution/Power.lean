@@ -33,9 +33,9 @@ particular the masses of points
 times `(μ + ν)^{∗n} ∗ ν`. The file also records measure-theoretic, measurability,
 and integration properties of additive powers, the distributivity of convolution over countable sums
 (`conv_sum`), the bound of the mass of `Iic t` under a convolution in a canonically ordered monoid
-(`conv_Iic_le`), the compatibility of mixtures of a convolution-additive family with convolution
-(`bind_conv_bind`, and `convolutionPower_bind_convolutionPower` for the law of a randomly stopped
-sum) and of composition-products with a convolution-additive kernel
+(`conv_Iic_le`), the compatibility with convolution of mixtures of a family that turns addition of
+indices into convolution (`bind_mconv_bind`, and `mconvolutionPower_bind_mconvolutionPower` for the
+law of a randomly stopped product) and of composition-products with a convolution-additive kernel
 (`compProd_conv_compProd`), and the characteristic function of a convolution power
 (`charFun_convolutionPower`).
 -/
@@ -379,49 +379,64 @@ theorem conv_Iic_le {M : Type*} [MeasurableSpace M] [AddCommMonoid M] [PartialOr
         simp_rw [Set.mk_preimage_prod_right_eq_if, measure_if]
         rw [lintegral_indicator measurableSet_Iic, setLIntegral_const, mul_comm]
 
-/-- Mixing a family of measures indexed by `ℕ` that turns addition into convolution commutes
-with convolution: `(ρ.bind K) ∗ (σ.bind K) = (ρ ∗ σ).bind K` when
-`K (m + n) = K m ∗ K n`. -/
-theorem bind_conv_bind {E : Type*} [AddMonoid E] [MeasurableSpace E] [MeasurableAdd₂ E]
-    {K : ℕ → Measure E} [∀ n, SFinite (K n)] (hK : ∀ m n, K (m + n) = K m ∗ K n)
-    (ρ σ : Measure ℕ) :
-    ρ.bind K ∗ σ.bind K = (ρ ∗ σ).bind K := by
+/-- Mixing a family of measures indexed by `ℕ` that turns addition into multiplicative convolution
+commutes with convolution: `(ρ.bind K) ∗ₘ (σ.bind K) = (ρ ∗ σ).bind K` when
+`K (m + n) = K m ∗ₘ K n`. -/
+@[to_additive
+  /-- Mixing a family of measures indexed by `ℕ` that turns addition into convolution commutes
+  with convolution: `(ρ.bind K) ∗ (σ.bind K) = (ρ ∗ σ).bind K` when
+  `K (m + n) = K m ∗ K n`. -/]
+theorem bind_mconv_bind {E : Type*} [Monoid E] [MeasurableSpace E] [MeasurableMul₂ E]
+    {K : ℕ → Measure E} (hK : ∀ m n, K (m + n) = K m ∗ₘ K n) (ρ σ : Measure ℕ) :
+    ρ.bind K ∗ₘ σ.bind K = (ρ ∗ σ).bind K := by
+  -- `K n = K 0 ∗ₘ K n` vanishes if `K n` is not s-finite.
+  have hsf (n : ℕ) : SFinite (K n) := by
+    by_contra h
+    have h0 : K n = 0 := by
+      rw [← zero_add n, hK, mconv_eq_zero_of_not_sfinite_right _ h]
+    exact h (h0 ▸ inferInstance)
   have hKm : Measurable K := measurable_of_countable K
   have : SFinite (σ.bind K) := by
     rw [← σ.sum_smul_dirac, bind_sum _ _ hKm.aemeasurable]
     simp_rw [bind_smul _ _ hKm.aemeasurable, dirac_bind hKm]
     infer_instance
   refine ext_of_lintegral _ fun f hf => ?_
-  have hfx (x : E) : Measurable fun y => f (x + y) := hf.comp (measurable_const_add x)
-  have hint : Measurable fun x => ∫⁻ y, f (x + y) ∂σ.bind K :=
-    (hf.comp measurable_add).lintegral_prod_right'
-  rw [lintegral_conv hf, lintegral_bind hKm.aemeasurable hint.aemeasurable,
+  have hfx (x : E) : Measurable fun y => f (x * y) := hf.comp (measurable_const_mul x)
+  have hint : Measurable fun x => ∫⁻ y, f (x * y) ∂σ.bind K :=
+    (hf.comp measurable_mul).lintegral_prod_right'
+  rw [lintegral_mconv hf, lintegral_bind hKm.aemeasurable hint.aemeasurable,
     lintegral_bind hKm.aemeasurable hf.aemeasurable, lintegral_conv (by fun_prop)]
   refine lintegral_congr fun m => ?_
-  calc ∫⁻ x, ∫⁻ y, f (x + y) ∂σ.bind K ∂K m
-      = ∫⁻ x, ∫⁻ n, ∫⁻ y, f (x + y) ∂K n ∂σ ∂K m := by
+  calc ∫⁻ x, ∫⁻ y, f (x * y) ∂σ.bind K ∂K m
+      = ∫⁻ x, ∫⁻ n, ∫⁻ y, f (x * y) ∂K n ∂σ ∂K m := by
         refine lintegral_congr fun x => ?_
         rw [lintegral_bind hKm.aemeasurable (hfx x).aemeasurable]
-    _ = ∫⁻ n, ∫⁻ x, ∫⁻ y, f (x + y) ∂K n ∂K m ∂σ := by
+    _ = ∫⁻ n, ∫⁻ x, ∫⁻ y, f (x * y) ∂K n ∂K m ∂σ := by
         refine lintegral_lintegral_swap (Measurable.aemeasurable ?_)
         exact measurable_from_prod_countable_left fun n =>
-          (hf.comp measurable_add).lintegral_prod_right' (ν := K n)
+          (hf.comp measurable_mul).lintegral_prod_right' (ν := K n)
     _ = ∫⁻ n, ∫⁻ z, f z ∂K (m + n) ∂σ := by
         refine lintegral_congr fun n => ?_
-        rw [hK, lintegral_conv hf]
+        rw [hK, lintegral_mconv hf]
 
-/-- **Convolution powers of a randomly stopped sum.** The mixture `∑ k, ρ {k} • μ^{∗k}` of the
-convolution powers of `μ` is the law of a sum of `N` independent terms with law `μ`, where `N` is
-independent of them with law `ρ`. Its `n`-th convolution power is the mixture with weights `ρ^{∗n}`.
--/
-theorem convolutionPower_bind_convolutionPower {E : Type*} [AddMonoid E] [MeasurableSpace E]
-    [MeasurableAdd₂ E] (ρ : Measure ℕ) (μ : Measure E) (n : ℕ) :
-    (ρ.bind μ.convolutionPower).convolutionPower n =
-      (ρ.convolutionPower n).bind μ.convolutionPower := by
+/-- **Convolution powers of a randomly stopped product.** The mixture `∑ k, ρ {k} • μ^{∗k}` of the
+multiplicative convolution powers of `μ` is the law of a product of `N` independent factors with law
+`μ`, where `N` is independent of them with law `ρ`. Its `n`-th convolution power is the mixture with
+weights `ρ^{∗n}`. -/
+@[to_additive convolutionPower_bind_convolutionPower
+  /-- **Convolution powers of a randomly stopped sum.** The mixture `∑ k, ρ {k} • μ^{∗k}` of the
+  convolution powers of `μ` is the law of a sum of `N` independent terms with law `μ`, where `N` is
+  independent of them with law `ρ`. Its `n`-th convolution power is the mixture with weights
+  `ρ^{∗n}`. -/]
+theorem mconvolutionPower_bind_mconvolutionPower {E : Type*} [Monoid E] [MeasurableSpace E]
+    [MeasurableMul₂ E] (ρ : Measure ℕ) (μ : Measure E) (n : ℕ) :
+    (ρ.bind μ.mconvolutionPower).mconvolutionPower n =
+      (ρ.convolutionPower n).bind μ.mconvolutionPower := by
   induction n with
   | zero => simp [dirac_bind (measurable_of_countable _)]
   | succ n ih =>
-    rw [convolutionPower_succ, ih, bind_conv_bind (convolutionPower_add μ), convolutionPower_succ]
+    rw [mconvolutionPower_succ, ih, bind_mconv_bind (mconvolutionPower_add μ),
+      convolutionPower_succ]
 
 /-- Composition-products with a kernel that turns addition into convolution commute with
 convolution: `(ρ ⊗ₘ K) ∗ (σ ⊗ₘ K) = (ρ ∗ σ) ⊗ₘ K` when `K (a + a') = K a ∗ K a'`. The

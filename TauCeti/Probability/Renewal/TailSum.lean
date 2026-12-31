@@ -21,11 +21,13 @@ of indices beyond `1 / tailFn F (x / δ)` to the renewal mass of `[x, x + h]`, n
 by `x * tailFn F x`, is at most `C δ` for large `x`. This includes the singleton window
 `h = 0` needed in the arithmetic case.
 
-The key is to split off the same block of `N` gaps in every term. The uniform window
-estimate `MeasureTheory.Measure.exists_mul_measureReal_convolutionPower_Icc_le` applies
-to that block. Summing over the remaining gaps costs only the renewal mass up to
-`x + h`, controlled by `MeasureTheory.Measure.lintegral_tail_renewalMeasure`. Thus
-we need no comparison of normings over the infinite range of indices.
+The key is to split off the same block of `N` gaps in every term, where `N` is the first
+index beyond `1 / tailFn F y` and `y = x / δ`. The uniform window estimate
+`MeasureTheory.Measure.exists_eventually_mul_measureReal_convolutionPower_Icc_le` gives
+`y F^{∗N}([z, z + h]) ≤ C (1 + h)` for all `z`. Summing over the remaining gaps costs only
+the renewal mass up to `x + h`, controlled by
+`MeasureTheory.Measure.lintegral_tail_renewalMeasure`. Thus the window estimate is needed
+only at the single index `N`, and is not summed over the infinite range of indices.
 -/
 
 public section
