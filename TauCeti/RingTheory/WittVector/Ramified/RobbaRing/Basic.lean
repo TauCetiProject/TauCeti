@@ -147,6 +147,19 @@ theorem of_puncturedDiscRestrict {r' : ℝ} (hr' : 0 < r') (h : r' ≤ r) (x : D
     (i := toDual ⟨r, hr'.trans_le h⟩) (j := toDual ⟨r', hr'⟩)
     (toDual_le_toDual.2 (Subtype.mk_le_mk.2 h)) x
 
+/-- The inclusions of vectors of functions are compatible with restriction. -/
+@[simp]
+theorem of_comp_puncturedDiscRestrict_comp {κ : Type*} {r' : ℝ} (hr' : 0 < r') (h : r' ≤ r)
+    (y : κ → D r) : of hpow hπ hc hr' ∘ puncturedDiscRestrict hpow hπ hc h ∘ y =
+      of hpow hπ hc (hr'.trans_le h) ∘ y :=
+  funext fun k ↦ of_puncturedDiscRestrict hr' h (y k)
+
+/-- The inclusion `B_(0,r] → ℛ` commutes with the product of a matrix and a vector. -/
+theorem of_comp_mulVec {κ κ' : Type*} [Fintype κ] (hr : 0 < r) (M : Matrix κ' κ (D r))
+    (y : κ → D r) :
+    of hpow hπ hc hr ∘ (M *ᵥ y) = M.map (of hpow hπ hc hr) *ᵥ (of hpow hπ hc hr ∘ y) :=
+  funext fun k ↦ RingHom.map_mulVec (of hpow hπ hc hr).toRingHom M y k
+
 /-- **The map `B_(0,r] → ℛ` is injective.** -/
 theorem of_injective (hr : 0 < r) : Function.Injective (of hpow hπ hc hr) :=
   TauCeti.DirectLimit.Algebra.of_injective (f := extendedRobbaTransition hpow hπ hc)
@@ -294,6 +307,13 @@ theorem frobeniusEquiv_of (hr : 0 < r) (x : D (q * r)) :
       of hpow hπ hc hr (puncturedDiscFrobenius hpow hπ hc r x) :=
   (frobeniusEquiv_apply _).trans (frobeniusRingHom_of hr x)
 
+/-- On vectors over `B_(0,q r]`, the Frobenius is the Frobenius `B_(0,q r] → B_(0,r]`. -/
+@[simp]
+theorem frobeniusEquiv_comp_of_comp {κ : Type*} (hr : 0 < r) (y : κ → D (q * r)) :
+    frobeniusEquiv hpow hπ hc ∘ of hpow hπ hc (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr) ∘ y =
+      of hpow hπ hc hr ∘ puncturedDiscFrobenius hpow hπ hc r ∘ y :=
+  funext fun k ↦ frobeniusEquiv_of hr (y k)
+
 /-- The inverse of the Frobenius multiplies exponents by `q`. -/
 @[simp]
 theorem frobeniusEquiv_symm_of (hr : 0 < r) (x : D r) :
@@ -338,13 +358,12 @@ theorem exists_of_comp_eq_of_frobeniusEquiv_comp_eq_mulVec {κ : Type*} [Fintype
       (N.map (puncturedDiscRestrict hpow hπ hc hur) *ᵥ y), funext fun k ↦ ?_⟩
     rw [Function.comp_apply, Function.comp_apply, ← frobeniusEquiv_symm_of hu,
       AlgEquiv.symm_apply_eq]
-    refine Eq.trans ?_ (congrFun hv k).symm
-    refine (RingHom.map_mulVec (of hpow hπ hc hu).toRingHom _ y k).trans ?_
+    refine (congrFun (of_comp_mulVec hu _ y) k).trans (Eq.trans ?_ (congrFun hv k).symm)
     congr 1
     exact Matrix.ext fun i j ↦ of_puncturedDiscRestrict ..
   have mono {u u' : ℝ} (hu : 0 < u) (h : u ≤ u') : P u' → P u := by
     rintro ⟨_, y, rfl⟩
-    exact ⟨hu, puncturedDiscRestrict hpow hπ hc h ∘ y, funext fun k ↦ by simp⟩
+    exact ⟨hu, puncturedDiscRestrict hpow hπ hc h ∘ y, of_comp_puncturedDiscRestrict_comp hu h y⟩
   have hqr : 0 < q * r := mul_pos hq₀ hr
   obtain ⟨s, hs, y, hy⟩ := exists_lift v
   have hs' : 0 < min s (q * r) := lt_min hs hqr

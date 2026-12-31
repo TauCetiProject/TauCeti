@@ -132,6 +132,15 @@ theorem puncturedDiscToInterval_puncturedDiscRestrict (h : r' ≤ r) (hs : 0 < s
       puncturedDiscToInterval hs hst (htr.trans h) x := by
   simp [puncturedDiscRestrict]
 
+/-- Restricting a vector of functions to a smaller punctured disc and then to an annulus restricts
+it to the annulus. -/
+@[simp]
+theorem puncturedDiscToInterval_comp_puncturedDiscRestrict_comp {κ : Type*} (h : r' ≤ r)
+    (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r') (y : κ → D r) :
+    puncturedDiscToInterval hs hst htr ∘ puncturedDiscRestrict hpow hπ hc h ∘ y =
+      puncturedDiscToInterval hs hst (htr.trans h) ∘ y :=
+  funext fun k ↦ puncturedDiscToInterval_puncturedDiscRestrict h hs hst htr (y k)
+
 @[fun_prop]
 theorem continuous_puncturedDiscRestrict (h : r' ≤ r) :
     Continuous (puncturedDiscRestrict hpow hπ hc h) :=

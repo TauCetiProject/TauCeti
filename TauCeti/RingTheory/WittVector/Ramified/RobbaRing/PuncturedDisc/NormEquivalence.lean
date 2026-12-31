@@ -86,12 +86,6 @@ theorem norm_puncturedDiscToInterval_comp_mulVec_le {κ' : Type*} [Fintype κ'] 
   rw [h]
   exact elementwise_norm_mulVec_le_of_isUltrametricDist _ _
 
-private theorem comp_restrict {κ' : Type*} (h : r ≤ q * r) {s t : ℝ} (hs : 0 < s) (hst : s ≤ t)
-    (htr : t ≤ r) (y : κ' → D (q * r)) :
-    puncturedDiscToInterval hs hst htr ∘ puncturedDiscRestrict hpow hπ hc h ∘ y =
-      puncturedDiscToInterval hs hst (htr.trans h) ∘ y :=
-  funext fun k ↦ by simp
-
 /-- If `ρ(y) = M φ(y)`, then the norm of `y` on the annulus with exponents in `[s, t]` is at most
 `‖M‖` times its norm on the annulus with exponents in `[q s, q t]`, where `‖M‖` is the norm of `M`
 on the annulus with exponents in `[s, t]`. -/
@@ -103,7 +97,8 @@ private theorem norm_le_of_restrict_eq (h : r ≤ q * r) {M : Matrix κ κ (D r)
         ‖puncturedDiscToInterval (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs)
           (mul_le_mul_of_nonneg_left hst (Nat.cast_nonneg _))
           (mul_le_mul_of_nonneg_left htr (Nat.cast_nonneg _)) ∘ y‖ := by
-  rw [← comp_restrict h, hy, ← norm_puncturedDiscToInterval_comp_puncturedDiscFrobenius_comp]
+  rw [← puncturedDiscToInterval_comp_puncturedDiscRestrict_comp h, hy,
+    ← norm_puncturedDiscToInterval_comp_puncturedDiscFrobenius_comp]
   exact norm_puncturedDiscToInterval_comp_mulVec_le ..
 
 /-- If `φ(y) = N ρ(y)`, then the norm of `y` on the annulus with exponents in `[q s, q t]` is at
@@ -118,7 +113,7 @@ private theorem norm_le_of_frobenius_eq (h : r ≤ q * r) {N : Matrix κ κ (D r
       ‖N.map (puncturedDiscToInterval hs hst htr)‖ *
         ‖puncturedDiscToInterval hs hst (htr.trans h) ∘ y‖ := by
   rw [← norm_puncturedDiscToInterval_comp_puncturedDiscFrobenius_comp hs hst htr, hy,
-    ← comp_restrict h hs hst htr]
+    ← puncturedDiscToInterval_comp_puncturedDiscRestrict_comp h hs hst htr]
   exact norm_puncturedDiscToInterval_comp_mulVec_le ..
 
 /-- If the norms of `y` on the two boundary circles of an annulus are at most `C B` and `C' B`, then
