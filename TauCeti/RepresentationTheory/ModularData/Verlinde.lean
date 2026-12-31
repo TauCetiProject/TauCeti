@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import TauCeti.LinearAlgebra.Matrix.RowOrthogonal
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Verlinde coefficients of a raw `S`-matrix
@@ -81,20 +82,19 @@ theorem verlinde_comm (S : Matrix ι ι 𝕜) (o i j k : ι) :
 
 end Star
 
-section StarRing
+section StarMul
 
-variable [Field 𝕜] [StarRing 𝕜]
+variable [Field 𝕜] [StarMul 𝕜]
 
 /-- Verlinde coefficients do not change when `S` is multiplied by a nonzero scalar, so the
 unnormalized and normalized `S`-matrices have the same Verlinde coefficients. -/
 @[simp]
 theorem verlinde_smul {c : 𝕜} (hc : c ≠ 0) (S : Matrix ι ι 𝕜) (o i j k : ι) :
     (c • S).verlinde o i j k = S.verlinde o i j k := by
-  have hcc : c * star c ≠ 0 := mul_ne_zero hc (star_ne_zero.2 hc)
-  have hdot :
-      ∑ l, c * S o l * (star c * star (S o l)) = c * star c * ∑ l, S o l * star (S o l) := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun _ _ => by ring
+  have hcc : c * star c ≠ 0 := mul_ne_zero hc hc.isUnit.star.ne_zero
+  have hdot : (c • S) o ⬝ᵥ star ((c • S) o) = c * star c * (S o ⬝ᵥ star (S o)) := by
+    rw [dotProduct_comm, dotProduct_comm (S o)]
+    exact star_smul_dotProduct_smul c (S o) (S o)
   have hsum : ∑ l, c * S l i * (c * S l j) * (star c * star (S l k)) / (c * S o l) =
       c * star c * ∑ l, S l i * S l j * star (S l k) / S o l := by
     rw [Finset.mul_sum]
@@ -102,10 +102,11 @@ theorem verlinde_smul {c : 𝕜} (hc : c ≠ 0) (S : Matrix ι ι 𝕜) (o i j k
     rw [show c * S l i * (c * S l j) * (star c * star (S l k)) =
         c * (c * star c * (S l i * S l j * star (S l k))) by ring, mul_div_mul_left _ _ hc,
       mul_div_assoc]
-  simp only [verlinde_def, dotProduct, Pi.star_apply, Matrix.smul_apply, smul_eq_mul, star_mul']
-  rw [hdot, hsum, mul_inv, mul_mul_mul_comm, inv_mul_cancel₀ hcc, one_mul]
+  rw [verlinde_def, verlinde_def, hdot]
+  simp only [Matrix.smul_apply, smul_eq_mul, star_mul']
+  rw [hsum, mul_inv, mul_mul_mul_comm, inv_mul_cancel₀ hcc, one_mul]
 
-end StarRing
+end StarMul
 
 section RCLike
 

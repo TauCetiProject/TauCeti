@@ -475,7 +475,6 @@ theorem dimension_def (k : ℕ) (a : Labels k) :
   (rfl)
 
 /-- The entries of the unnormalized `S`-matrix. -/
-@[simp]
 theorem unnormalizedS_apply (k : ℕ) (a b : Labels k) :
     unnormalizedS k a b =
       ((sin (((a.val : ℝ) + 1) * ((b.val : ℝ) + 1) * angle k) / sin (angle k) : ℝ) : ℂ) :=
@@ -497,6 +496,7 @@ theorem totalDimension_pos (k : ℕ) : 0 < totalDimension k :=
   div_pos (sqrt_pos.2 (by positivity)) (sin_angle_pos k)
 
 /-- The unit row of the unnormalized `S`-matrix is the quantum dimensions. -/
+@[simp]
 theorem unnormalizedS_zero_apply (k : ℕ) (b : Labels k) :
     unnormalizedS k 0 b = dimension k b := by
   rw [unnormalizedS_apply, dimension_def, Fin.val_zero, Nat.cast_zero, zero_add, one_mul]
@@ -507,6 +507,7 @@ theorem isSymm_unnormalizedS (k : ℕ) : (unnormalizedS k).IsSymm :=
     rw [unnormalizedS_apply, unnormalizedS_apply, mul_comm ((b.val : ℝ) + 1)]
 
 /-- The unit column of the unnormalized `S`-matrix is the quantum dimensions. -/
+@[simp]
 theorem unnormalizedS_apply_zero (k : ℕ) (a : Labels k) :
     unnormalizedS k a 0 = dimension k a := by
   rw [← (isSymm_unnormalizedS k).apply a 0, unnormalizedS_zero_apply]
@@ -515,9 +516,7 @@ theorem unnormalizedS_apply_zero (k : ℕ) (a : Labels k) :
 `S (k - a) b = (-1) ^ b * S a b`. -/
 theorem unnormalizedS_rev_apply (k : ℕ) (a b : Labels k) :
     unnormalizedS k a.rev b = (-1) ^ b.val * unnormalizedS k a b := by
-  have h : (a.rev.val : ℝ) + a.val = k := by
-    have : a.rev.val + a.val = k := by rw [Fin.val_rev]; omega
-    exact_mod_cast this
+  have h : (a.rev.val : ℝ) + a.val = k := by exact_mod_cast Fin.rev_add_cast a
   have he : ((a.rev.val : ℝ) + 1) * ((b.val : ℝ) + 1) * angle k =
       ((b.val + 1 : ℕ) : ℝ) * π - ((a.val : ℝ) + 1) * ((b.val : ℝ) + 1) * angle k := by
     push_cast
@@ -585,11 +584,11 @@ theorem unnormalizedS_mul_conjTranspose (k : ℕ) :
 
 /-- **The total dimension squares to the sum of the squared dimensions**, `Δ² = ∑ a, d a ^ 2`. -/
 theorem totalDimension_sq (k : ℕ) : totalDimension k ^ 2 = ∑ a, dimension k a ^ 2 := by
-  have h := congrFun (congrFun (unnormalizedS_mul_self k) 0) 0
-  rw [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one] at h
-  simp_rw [unnormalizedS_zero_apply, unnormalizedS_apply_zero, ← Complex.ofReal_mul,
-    ← Complex.ofReal_sum, ← Complex.ofReal_pow, Complex.ofReal_inj, ← sq] at h
-  exact h.symm
+  have h := Matrix.ofReal_sum_norm_sq_eq_of_mul_conjTranspose_eq_smul_one
+    (unnormalizedS_mul_conjTranspose k) 0
+  simp only [unnormalizedS_zero_apply, Complex.norm_real, Real.norm_eq_abs, sq_abs,
+    ← Complex.ofReal_pow] at h
+  exact (RCLike.ofReal_injective h).symm
 
 /-- The columns of the unnormalized `S`-matrix diagonalize the type-A1 fusion rule:
 `S a z * S b z = S 0 z * ∑ c, N a b c * S c z`. -/
