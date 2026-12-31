@@ -11,7 +11,7 @@ import TauCeti.RingTheory.NormTrace.Pi
 /-!
 # Examples of the norm–trace identity for the étale Iwasawa logarithm
 
-For a finite extension `L` of `ℚ_[p]` of degree `d` and a nonzero `a ∈ ℚ_[p]`, both sides of
+For a finite extension `L` of `ℚ_[p]` of degree `d` and `a ∈ ℚ_[p]`, both sides of
 `log (N_{L/ℚ_[p]} a) = Tr_{L/ℚ_[p]} (log a)` equal `d · log a`; for an unramified quadratic
 extension of `ℚ_[5]` and `a = 6` this is `log 36 = 2 log 6`.
 
@@ -24,16 +24,13 @@ namespace TauCeti
 
 variable {p : ℕ} [Fact p.Prime]
 
-example {L : Type*} [Field L] [Algebra ℚ_[p] L] [FiniteDimensional ℚ_[p] L] {a : ℚ_[p]}
-    (ha : a ≠ 0) :
+example {L : Type*} [Field L] [Algebra ℚ_[p] L] [FiniteDimensional ℚ_[p] L] (a : ℚ_[p]) :
     etaleIwasawaLog p ℚ_[p] (Algebra.norm ℚ_[p] (algebraMap ℚ_[p] L a)) =
         Module.finrank ℚ_[p] L * etaleIwasawaLog p ℚ_[p] a ∧
       Algebra.trace ℚ_[p] L (etaleIwasawaLog p L (algebraMap ℚ_[p] L a)) =
         Module.finrank ℚ_[p] L * etaleIwasawaLog p ℚ_[p] a := by
   refine ⟨?_, ?_⟩
-  · rw [Algebra.norm_algebraMap, etaleIwasawaLog_eq_localIwasawaLog,
-      etaleIwasawaLog_eq_localIwasawaLog,
-      (isIwasawaLog_localIwasawaLog (hasIwasawaDecomposition_padic p)).map_pow ha]
+  · rw [Algebra.norm_algebraMap, etaleIwasawaLog_pow]
   · rw [← map_etaleIwasawaLog p (algebraMap ℚ_[p] L), Algebra.trace_algebraMap, nsmul_eq_mul]
 
 example (u : (Fin 2 → ℚ_[p])ˣ) :
