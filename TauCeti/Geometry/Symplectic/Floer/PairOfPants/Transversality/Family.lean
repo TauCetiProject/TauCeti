@@ -32,16 +32,20 @@ On the ends `K_p` is `H_q(t) dt` for one-periodic Hamiltonians `H_q`, whose susp
 vector fields are assumed to be globally Lipschitz. Let `B ⊆ F` be a compact set in which all
 one-periodic orbits of the end Hamiltonians are nondegenerate.
 
+The data at a parameter `p` are regular for `B` if the linearized operator
+`D_{p,u} : W^{1,2}_0(S) → L²(S)` is onto for every Floer pair of pants `u` in `B` for these data.
 The family is regular for `B` if at every pair of a parameter `p ∈ O` and a Floer pair of pants `u`
 in `B` for the data at `p` the extended operator
-`(ξ, μ) ↦ D_{p,u} ξ + S μ : W^{1,2}_0(S) × P → L²(S)` is onto. This file proves that, under these
-assumptions, a family becomes regular after an arbitrarily small perturbation, which may be required
-to vanish at parameters where the data are already regular.
+`(ξ, μ) ↦ D_{p,u} ξ + S μ : W^{1,2}_0(S) × P → L²(S)` is onto. This is weaker than regularity of the
+data at every `p`: the extended operator can be onto at `(p, u)` when `D_{p,u}` is not. This file
+proves that, under these assumptions, a family becomes regular after an arbitrarily small
+perturbation, which may be required to vanish at parameters where the data are already regular.
 
 * **Density.** Let the family and `B` be as above, let `C ⊆ S × F` be a compact set whose interior
   contains `{z₀} × B` for some `z₀ ∈ S`, and let `χ` be a smooth function on `O` such that the data
-  at every zero of `χ` are regular. Arbitrarily close to `0` in the `C^∞` topology there are
-  functions `h` supported in `C` for which the family `(K_p + χ(p) h ds, J_p)` is regular
+  at every zero of `χ` are regular, which means that the operators `D_{p,u}` themselves are onto
+  there. Arbitrarily close to `0` in the `C^∞` topology there are functions `h` supported in `C` for
+  which the family `(K_p + χ(p) h ds, J_p)` is regular
   (`frequently_nhds_zero_forall_surjective_floerPairOfPantsExtendedOperator`, in the namespace
   `TauCeti.SymplecticForm`). One `h` serves for all parameters, all asymptotic orbits, all energies
   and all indices.

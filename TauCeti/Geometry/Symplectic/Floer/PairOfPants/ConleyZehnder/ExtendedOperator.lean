@@ -21,16 +21,27 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 
 Let `F` be a finite-dimensional complex inner product space with the symplectic form
 `ω = Im ⟪·, ·⟫`, and let `(K_p, J_p)` be data on the pair of pants `S = ℂ ∖ {0, 1}` that depend on a
-parameter `p` in a finite-dimensional space `P`. This file proves that the extended operator
-`(ξ, μ) ↦ D_{p,v} ξ + S μ : W^{1,2}_0(S) × P → L²(S)` at a Floer pair of pants `v` for the data at
-`p`, with nondegenerate end orbits `y_r`, is Fredholm of index `∑ r, CZ(y_r) - dim_ℂ F + dim P`.
-When the family is regular this is the dimension of the kernel, which is the expected dimension of
-the space of pairs `(p, v)`.
+parameter `p` in a finite-dimensional space `P`. The data at `p` are smooth, the almost complex
+structures are compatible with `ω`, and on the ends the data are given by one-periodic Hamiltonians,
+whose suspended Hamiltonian vector fields are globally Lipschitz, and by almost complex structures
+that depend only on `t` and the target point. Let `B` be a compact set in which the one-periodic
+orbits of the end Hamiltonians are nondegenerate. This file proves that the extended operator
+`(ξ, μ) ↦ D_{p,v} ξ + S μ : W^{1,2}_0(S) × P → L²(S)` at a Floer pair of pants `v` in `B` for the
+data at `p`, with end orbits `y_r`, is Fredholm of index `∑ r, CZ(y_r) - dim_ℂ F + dim P`. When the
+family is regular this is the dimension of the kernel, which is the expected dimension of the space
+of pairs `(p, v)`.
 
-It also shows that for a family of data with fixed ends, with values in any finite-dimensional real
-inner product space with a symplectic form, the extended operator is onto if and only if
-the extended operator `W^{1,q}_0(S) × P → L^q(S)` is, for any `2 ≤ q < ∞`. So the regularity of a
-family may be studied on `W^{1,q}`, `q > 2`, where the Floer operator is a smooth section.
+It also shows that regularity does not depend on the exponent. Here the data take values in any
+finite-dimensional real inner product space with a symplectic form, and the family is smooth in
+`(p, z, x)`, for `p` in an open subset of a normed space, with the same ends for all `p`. The ends
+and `B` are as above, except that the almost complex structures need not be compatible with the
+symplectic form: those of the ends are only assumed to be tamed by it over `B`. Let `v` be a Floer
+pair of pants in `B` for the data at `p` whose linearized operator `D_{p,v}` is Fredholm on
+`W^{1,2}_0(S)`. Then the extended operator at `(p, v)` is onto if and only if the extended operator
+`W^{1,q}_0(S) × P → L^q(S)` is, for any `2 ≤ q < ∞`. That `D_{p,v}` is Fredholm is a hypothesis in
+this generality; for the compatible data of the index theorem, with `ω = Im ⟪·, ·⟫`, it always
+holds. So for such data the regularity of a family may be studied on `W^{1,q}`, `q > 2`, where the
+Floer operator is a smooth section.
 
 ## Main results
 
@@ -38,7 +49,8 @@ In the namespace `TauCeti.SymplecticForm`:
 
 * `isFredholm_floerPairOfPantsExtendedOperator_and_index_eq`: the index of the extended operator.
 * `surjective_floerConformalExtendedOperator_iff_of_mem_floerPairsOfPants`: surjectivity of the
-  extended operator does not depend on the exponent.
+  extended operator at a Floer pair of pants in `B` does not depend on the exponent, if `D_{p,v}` is
+  Fredholm on `W^{1,2}_0(S)`.
 
 ## References
 

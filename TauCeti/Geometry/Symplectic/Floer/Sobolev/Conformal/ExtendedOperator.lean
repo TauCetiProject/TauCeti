@@ -47,8 +47,10 @@ In the namespace `TauCeti.SymplecticForm`:
 * `isFredholm_floerConformalSobolevExtendedOperator_and_index_eq`: over a finite-dimensional
   parameter space the extended operator is Fredholm when `D_{q,u}` is, of index
   `ind D_{q,u} + dim P`.
-* `surjective_floerConformalExtendedOperator_iff`: the extended operator on `W^{1,p}`,
-  `2 ≤ p < ∞`, is onto if and only if the one on `W^{1,2}` is.
+* `surjective_floerConformalExtendedOperator_iff`: let `ρ` be a weight of bounded geometry with a
+  height function on `U`, let `D_{q,u}` be a Cauchy–Riemann operator that is Fredholm on `W^{1,2}`,
+  and let the parameter derivative, in the orthonormal frame, lie in `L²` and `Lᵖ`, `2 ≤ p < ∞`.
+  Then the extended operator on `W^{1,p}` is onto if and only if the one on `W^{1,2}` is.
 
 ## References
 
