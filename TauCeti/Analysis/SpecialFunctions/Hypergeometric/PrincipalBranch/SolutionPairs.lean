@@ -7,14 +7,13 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
-import TauCeti.Analysis.Complex.RealDeriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.AbelIdentity
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Derivative.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Infinity
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.DivSinPi
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ComplexLevelSet
 
 /-!
 # Solution pairs of the hypergeometric equation for the principal branch
@@ -92,20 +91,6 @@ open Filter Set Topology
 open scoped Real
 
 namespace Complex
-
-/-- Where `1 - z` is off the slit plane, a function that vanishes at all such points satisfies the
-hypergeometric equation, because the values of `deriv` are `0`. -/
-private theorem hypergeometricEquation_of_one_sub_notMem_slitPlane {a b c z : ℂ} {f : ℂ → ℂ}
-    (hf : ∀ w, 1 - w ∉ slitPlane → f w = 0) (hz : 1 - z ∉ slitPlane) :
-    z * (1 - z) * deriv^[2] f z + (c - (a + b + 1) * z) * deriv f z - a * b * f z = 0 := by
-  have hray {w : ℂ} (hw : 1 - w ∉ slitPlane) (t : ℝ) (ht : 0 ≤ t) : 1 - (w + t) ∉ slitPlane :=
-    fun h => hw (by
-      simpa only [sub_add_eq_sub_sub, sub_add_cancel] using TauCeti.add_ofReal_mem_slitPlane h ht)
-  have hd {w : ℂ} (hw : 1 - w ∉ slitPlane) : deriv f w = 0 :=
-    deriv_eq_zero_of_forall_add_ofReal fun t ht => hf _ (hray hw t ht)
-  rw [Function.iterate_succ_apply, Function.iterate_one,
-    deriv_eq_zero_of_forall_add_ofReal fun t ht => hd (hray hz t ht), hd hz, hf z hz]
-  ring
 
 /-! ### The pair at `0` -/
 

@@ -15,7 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Inversion
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.DivSinPi
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ComplexLevelSet
 
 /-!
 # The pair of local solutions of the hypergeometric equation at `∞`

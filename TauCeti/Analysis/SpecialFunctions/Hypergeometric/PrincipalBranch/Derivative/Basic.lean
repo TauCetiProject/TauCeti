@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import TauCeti.Analysis.Complex.RealDeriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
@@ -138,6 +139,20 @@ theorem hasDerivAt_gaussHypergeometric (a b c : ℂ) {z : ℂ} (hz : 1 - z ∈ s
       (a * b / c * gaussHypergeometric (a + 1) (b + 1) (c + 1) z) z := by
   rw [← deriv_gaussHypergeometric a b c hz]
   exact (analyticOnNhd_gaussHypergeometric a b c z hz).differentiableAt.hasDerivAt
+
+/-- Where `1 - z` is off the slit plane, a function that vanishes at all such points satisfies the
+hypergeometric equation, because the values of `deriv` are `0`. -/
+theorem hypergeometricEquation_of_one_sub_notMem_slitPlane {a b c z : ℂ} {f : ℂ → ℂ}
+    (hf : ∀ w, 1 - w ∉ slitPlane → f w = 0) (hz : 1 - z ∉ slitPlane) :
+    z * (1 - z) * deriv^[2] f z + (c - (a + b + 1) * z) * deriv f z - a * b * f z = 0 := by
+  have hray {w : ℂ} (hw : 1 - w ∉ slitPlane) (t : ℝ) (ht : 0 ≤ t) : 1 - (w + t) ∉ slitPlane :=
+    fun h => hw (by
+      simpa only [sub_add_eq_sub_sub, sub_add_cancel] using TauCeti.add_ofReal_mem_slitPlane h ht)
+  have hd {w : ℂ} (hw : 1 - w ∉ slitPlane) : deriv f w = 0 :=
+    deriv_eq_zero_of_forall_add_ofReal fun t ht => hf _ (hray hw t ht)
+  rw [Function.iterate_succ_apply, Function.iterate_one,
+    deriv_eq_zero_of_forall_add_ofReal fun t ht => hd (hray hz t ht), hd hz, hf z hz]
+  ring
 
 /-- **Gauss's hypergeometric equation** (DLMF 15.10.1) on the cut plane: `w = 𝐅(a, b; c; ·)`
 satisfies `z (1 - z) w''(z) + (c - (a + b + 1) z) w'(z) - a b w(z) = 0` at every `z` with

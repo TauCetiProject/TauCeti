@@ -13,7 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.AbelIdentity
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.DivSinPi
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ComplexLevelSet
 
 /-!
 # The pairs of local solutions of the hypergeometric equation at `0` and at `1`
