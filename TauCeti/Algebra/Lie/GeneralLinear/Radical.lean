@@ -64,9 +64,10 @@ larger than the centre. No invertibility of the size of the matrices is needed, 
 statement is proved uniformly in the index type, the case of at most one index being the abelian
 one, where the radical and the centre are both everything.
 
-The results about ideals are stated over a field, because the generation argument divides by an
-arbitrary nonzero matrix entry; only its first step, `TauCeti.single_mem_of_diagonal_mem`, is stated
-over a commutative ring, for two diagonal entries that differ by a unit. The matrix-unit bracket
+The results about ideals containing a non-central matrix are stated over a field, because extracting
+a first matrix unit divides by an arbitrary nonzero matrix entry or difference of diagonal entries.
+The steps that divide by units alone, `TauCeti.single_mem_of_diagonal_mem` and
+`TauCeti.slIdeal_le_of_single_mem`, are stated over a commutative ring. The matrix-unit bracket
 identities need only a ring, and perfectness of `sl n R` — which divides by `2` alone — is stated
 over a commutative ring in which `2` is a unit, non-solvability adding only `Nontrivial R`; the
 radical computation specialises these to a field.
@@ -120,6 +121,75 @@ private theorem single_mem_of_single_self_sub_single_self_mem [CommRing R]
   rw [diagonal_apply_eq, diagonal_apply_eq] at hpq
   exact single_mem_of_diagonal_mem I hmem hpq c
 
+/-- The off-diagonal case of `TauCeti.slIdeal_le_of_single_mem`: if `2` is invertible, a Lie ideal of
+`gl n R` containing `Eₐb` for some `a ≠ b` contains every trace-zero matrix. -/
+private theorem slIdeal_le_of_single_mem_of_ne [CommRing R] (I : LieIdeal R (Matrix n n R))
+    (htwo : IsUnit (2 : R)) {a b : n} (hab : a ≠ b) (hmem : single a b (1 : R) ∈ I) :
+    slIdeal R n ≤ I := by
+  -- The difference of diagonal units `E_bb - Eₐₐ` lies in the ideal.
+  have hsub : single b b (1 : R) - single a a (1 : R) ∈ I := by
+    have h := I.lie_mem (x := single b a (1 : R)) hmem
+    rwa [Matrix.lie_single_single_eq_sub b a 1] at h
+  -- Hence every matrix unit in the row and in the column of `b`.
+  have hrow : ∀ p : n, p ≠ b → ∀ c : R, single b p c ∈ I ∧ single p b c ∈ I := by
+    intro p hpb c
+    have hsep : IsUnit ((single b b (1 : R) - single a a (1 : R)) b b
+        - (single b b (1 : R) - single a a (1 : R)) p p) := by
+      rcases eq_or_ne p a with rfl | hpa
+      · simpa [hpb, hpb.symm, one_add_one_eq_two] using htwo
+      · simp [hab, hpb.symm, hpa.symm]
+    exact ⟨single_mem_of_single_self_sub_single_self_mem I hsub hsep c,
+      single_mem_of_single_self_sub_single_self_mem I hsub
+        (by simpa only [neg_sub] using hsep.neg) c⟩
+  -- Hence every difference of diagonal units.
+  have hdiff : ∀ (p q : n) (c : R), single p p c - single q q c ∈ I := by
+    have key : ∀ (p : n) (c : R), single p p c - single b b c ∈ I := by
+      intro p c
+      rcases eq_or_ne p b with hpb | hpb
+      · rw [hpb]
+        simp
+      · have h := I.lie_mem (x := single p b c) (hrow p hpb 1).1
+        rwa [Matrix.lie_single_single_eq_sub p b c] at h
+    intro p q c
+    have h := sub_mem (key p c) (key q c)
+    rwa [sub_sub_sub_cancel_right] at h
+  -- Hence every off-diagonal unit, and so all of `sl n R`.
+  have hoff : ∀ {p q : n}, p ≠ q → ∀ c : R, single p q c ∈ I := by
+    intro p q hpq c
+    rcases eq_or_ne q b with hqb | hqb
+    · rw [hqb] at hpq ⊢
+      exact (hrow p hpq c).2
+    rcases eq_or_ne p b with hpb | hpb
+    · rw [hpb] at hpq ⊢
+      exact (hrow q (Ne.symm hpq) c).1
+    have hsep : IsUnit ((single p p (1 : R) - single b b (1 : R)) p p
+        - (single p p (1 : R) - single b b (1 : R)) q q) := by
+      simp [hpb.symm, hqb.symm, hpq]
+    exact single_mem_of_single_self_sub_single_self_mem I (hdiff p b 1) hsep c
+  intro A hA
+  rw [← LieSubmodule.mem_toSubmodule]
+  exact mem_of_trace_eq_zero_of_single_mem (fun hpq c => hoff hpq c) (fun p q c => hdiff p q c)
+    (mem_slIdeal_iff.mp hA)
+
+/-- **One matrix unit generates `sl n R`** when `2` is invertible: a Lie ideal of `gl n R` containing
+any `Eₐb`, on or off the diagonal, contains every trace-zero matrix. -/
+theorem slIdeal_le_of_single_mem [CommRing R] (I : LieIdeal R (Matrix n n R))
+    (htwo : IsUnit (2 : R)) {a b : n} (hmem : single a b (1 : R) ∈ I) : slIdeal R n ≤ I := by
+  -- A diagonal unit `Eₐₐ` contributes `Eₚₐ = ⁅Eₚₐ, Eₐₐ⁆` for any other index `p`.
+  rcases eq_or_ne a b with rfl | hab
+  · rcases subsingleton_or_nontrivial n with hn | hn
+    · intro A hA
+      have hA0 : A = 0 := by
+        ext i j
+        obtain rfl := Subsingleton.elim i j
+        simpa [Matrix.trace, Fintype.sum_subsingleton _ i] using mem_slIdeal_iff.mp hA
+      exact hA0 ▸ zero_mem I
+    · obtain ⟨p, hp⟩ := exists_ne a
+      have h := I.lie_mem (x := single p a (1 : R)) hmem
+      rw [Matrix.lie_single_single] at h
+      exact slIdeal_le_of_single_mem_of_ne I htwo hp (by simpa [hp, hp.symm] using h)
+  · exact slIdeal_le_of_single_mem_of_ne I htwo hab hmem
+
 section Ideals
 
 variable {K : Type*} [Field K] (I : LieIdeal K (Matrix n n K))
@@ -136,65 +206,6 @@ theorem single_mem_of_apply_ne_zero (htwo : (2 : K) ≠ 0) {x : Matrix n n K} (h
     rw [mul_comm ((-(2 * x i j))⁻¹) c, mul_assoc, inv_mul_cancel₀ hne, mul_one]
   have h := SMulMemClass.smul_mem ((-(2 * x i j))⁻¹ * c) hmem
   rwa [smul_single, smul_eq_mul, hscal] at h
-
-/-- **One off-diagonal matrix unit generates `sl n K`**: a Lie ideal of `gl n K` containing `Eₐb`
-for some `a ≠ b` contains every trace-zero matrix. -/
-theorem slIdeal_le_of_single_mem (htwo : (2 : K) ≠ 0) {a b : n} (hab : a ≠ b)
-    (hmem : single a b (1 : K) ∈ I) : slIdeal K n ≤ I := by
-  -- The difference of diagonal units `E_bb - Eₐₐ` lies in the ideal.
-  have hsub : single b b (1 : K) - single a a (1 : K) ∈ I := by
-    have h := I.lie_mem (x := single b a (1 : K)) hmem
-    rwa [Matrix.lie_single_single_eq_sub b a 1] at h
-  -- Hence every matrix unit in the row and in the column of `b`.
-  have hrow : ∀ p : n, p ≠ b → ∀ c : K, single b p c ∈ I ∧ single p b c ∈ I := by
-    intro p hpb c
-    have hsep : (single b b (1 : K) - single a a (1 : K)) b b
-        ≠ (single b b (1 : K) - single a a (1 : K)) p p := by
-      have hlhs : (single b b (1 : K) - single a a (1 : K)) b b = 1 := by
-        simp [hab]
-      rw [hlhs]
-      rcases eq_or_ne p a with hpa | hpa
-      · rw [hpa]
-        have hrhs : (single b b (1 : K) - single a a (1 : K)) a a = -1 := by
-          simp [hab.symm]
-        rw [hrhs]
-        simpa only [ne_eq, eq_neg_iff_add_eq_zero, one_add_one_eq_two] using htwo
-      · have hrhs : (single b b (1 : K) - single a a (1 : K)) p p = 0 := by
-          simp [hpb.symm, hpa.symm]
-        rw [hrhs]
-        exact one_ne_zero
-    exact ⟨single_mem_of_single_self_sub_single_self_mem I hsub (sub_ne_zero.mpr hsep).isUnit c,
-      single_mem_of_single_self_sub_single_self_mem I hsub (sub_ne_zero.mpr hsep.symm).isUnit c⟩
-  -- Hence every difference of diagonal units.
-  have hdiff : ∀ (p q : n) (c : K), single p p c - single q q c ∈ I := by
-    have key : ∀ (p : n) (c : K), single p p c - single b b c ∈ I := by
-      intro p c
-      rcases eq_or_ne p b with hpb | hpb
-      · rw [hpb]
-        simp
-      · have h := I.lie_mem (x := single p b c) (hrow p hpb 1).1
-        rwa [Matrix.lie_single_single_eq_sub p b c] at h
-    intro p q c
-    have h := sub_mem (key p c) (key q c)
-    rwa [sub_sub_sub_cancel_right] at h
-  -- Hence every off-diagonal unit, and so all of `sl n K`.
-  have hoff : ∀ {p q : n}, p ≠ q → ∀ c : K, single p q c ∈ I := by
-    intro p q hpq c
-    rcases eq_or_ne q b with hqb | hqb
-    · rw [hqb] at hpq ⊢
-      exact (hrow p hpq c).2
-    rcases eq_or_ne p b with hpb | hpb
-    · rw [hpb] at hpq ⊢
-      exact (hrow q (Ne.symm hpq) c).1
-    have hsep : (single p p (1 : K) - single b b (1 : K)) p p
-        ≠ (single p p (1 : K) - single b b (1 : K)) q q := by
-      simp [hpb.symm, hqb.symm, hpq]
-    exact single_mem_of_single_self_sub_single_self_mem I (hdiff p b 1)
-      (sub_ne_zero.mpr hsep).isUnit c
-  intro A hA
-  rw [← LieSubmodule.mem_toSubmodule]
-  exact mem_of_trace_eq_zero_of_single_mem (fun hpq c => hoff hpq c) (fun p q c => hdiff p q c)
-    (mem_slIdeal_iff.mp hA)
 
 /-- **A Lie ideal of `gl n K` containing a non-central matrix contains `sl n K`.** -/
 theorem slIdeal_le_of_notMem_center (htwo : (2 : K) ≠ 0) {x : Matrix n n K} (hxI : x ∈ I)
@@ -215,10 +226,10 @@ theorem slIdeal_le_of_notMem_center (htwo : (2 : K) ≠ 0) {x : Matrix n n K} (h
         refine ⟨x k k, ?_⟩
         rw [Matrix.smul_one_eq_diagonal]
         exact hx'.trans (congrArg diagonal (funext fun i ↦ hall i k))
-    exact slIdeal_le_of_single_mem I htwo (fun h => hpq (by rw [h]))
+    exact slIdeal_le_of_single_mem I (isUnit_iff_ne_zero.mpr htwo)
       (single_mem_of_diagonal_mem I hxd (sub_ne_zero.mpr hpq).isUnit 1)
   · obtain ⟨i, j, hij, hxij⟩ : ∃ i j : n, i ≠ j ∧ x i j ≠ 0 := by simpa using hoff
-    exact slIdeal_le_of_single_mem I htwo hij.symm
+    exact slIdeal_le_of_single_mem I (isUnit_iff_ne_zero.mpr htwo)
       (single_mem_of_apply_ne_zero I htwo hxI hij hxij 1)
 
 /-- **The Lie ideals of `gl n K` are the scalar ones and those containing `sl n K`.** -/
