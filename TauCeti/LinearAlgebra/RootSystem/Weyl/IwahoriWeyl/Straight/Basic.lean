@@ -68,6 +68,10 @@ This file is about the Iwahori–Weyl group only. The statements on `I` and `φ`
   finite Weyl group is `1`, if `σ` maps the finite Weyl group into itself.
 * `RootPairing.Base.isStraight_cocharacterTranslation`: the translations by dominant cocharacters
   are straight.
+* `RootPairing.Base.isStraight_cocharacterTranslation_iff`: the translation by `x` is straight
+  exactly when every root which is positive on `x` is positive on its Newton point.
+* `RootPairing.Base.root'_eq_zero_of_isStraight_cocharacterTranslation`: **if the translation by `x`
+  is straight, the roots which vanish on its Newton point vanish on `x`.**
 
 ## References
 
@@ -354,6 +358,40 @@ theorem isStraight_cocharacterTranslation (hδ : δ ∈ b.basedAut)
       rw [h]
       push_cast
       ring
+
+/-- **The translation by `x` is straight exactly when every root which is positive on `x` is
+positive on its Newton point.** Here `σ` is conjugation by the based automorphism `δ`, and the
+translation is periodic under `σ`, so that its Newton point exists. This is automatic if `δ` has
+finite order. -/
+theorem isStraight_cocharacterTranslation_iff (hδ : δ ∈ b.basedAut)
+    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f)
+    (hx : P.cocharacterTranslation (.ofAdd x) ∈ periodicPts σ) :
+    σ.IsStraight b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) ↔
+      ∀ j, 0 < P.root' j x → 0 < (P.baseChange ℚ).root' j
+        (P.extendedAffineWeylGroup.subtype.newtonPoint σ
+          (P.cocharacterTranslation (.ofAdd x))) := by
+  rw [isStraight_iff_forall_alcoveShift_nonneg hδ hσ hx]
+  -- The shift of the translation along `αⱼ` is `αⱼ(x)`; apply each condition to `-αⱼ`.
+  refine ⟨fun h j hj ↦ ?_, fun h j hj ↦ ?_⟩ <;> by_contra! h0
+  · have := h (P.reflectionPerm j j) (by simpa using h0)
+    simp at this
+    omega
+  · have := h (P.reflectionPerm j j) (by simpa using h0)
+    simp at this
+    linarith
+
+/-- **Centrality in the Newton Levi.** If the translation by `x` is straight, every root which
+vanishes on its Newton point vanishes on `x`. Here `σ` is conjugation by the based automorphism
+`δ`, and the translation is periodic under `σ`, so that its Newton point exists. This is automatic
+if `δ` has finite order. -/
+theorem root'_eq_zero_of_isStraight_cocharacterTranslation (hδ : δ ∈ b.basedAut)
+    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f)
+    (hx : P.cocharacterTranslation (.ofAdd x) ∈ periodicPts σ)
+    (hs : σ.IsStraight b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)))
+    (hj : (P.baseChange ℚ).root' j (P.extendedAffineWeylGroup.subtype.newtonPoint σ
+      (P.cocharacterTranslation (.ofAdd x))) = 0) :
+    P.root' j x = 0 := by
+  simpa using ((isStraight_iff_alcoveShift hδ hσ hx).mp hs).1 j hj
 
 /-! ### The length and the Newton point -/
 

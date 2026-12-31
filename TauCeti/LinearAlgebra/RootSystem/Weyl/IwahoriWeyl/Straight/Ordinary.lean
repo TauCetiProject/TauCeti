@@ -7,9 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Admissible
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Classes
-import TauCeti.LinearAlgebra.RootSystem.Dominance.Rational
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.BaseChange
 
 /-!
 # Straight translations and ordinary elements of the admissible set
@@ -30,9 +28,9 @@ the `σ`-conjugacy class of the translation by `x⁺`.
 The translation by `x` itself has a dominant Newton point `ν⁺ ≤ x^◇`, because `ν⁺` is an average of
 Weyl conjugates of the `φⁱ x`, each of which has `Γ`-average at most `x^◇`. Equality holds exactly
 if `tₓ` is straight. In this case every root which vanishes on the Newton point of `tₓ` vanishes on
-`x`. In terms of the group, `x` is central in the centralizer of the Newton point, which is a Levi
-subgroup. The cocharacter `x` need not be central in the whole group. The corresponding statement
-for `x⁺` and `x^◇` is
+`x` (`RootPairing.Base.root'_eq_zero_of_isStraight_cocharacterTranslation`). In terms of the group,
+`x` is central in the centralizer of the Newton point, which is a Levi subgroup. The cocharacter `x`
+need not be central in the whole group. The corresponding statement for `x⁺` and `x^◇` is
 `RootPairing.Base.root'_dominantRepresentative_eq_zero_of_root'_hodgeDiamond_eq_zero`.
 
 Not every translation is straight: if `φ` exchanges the two factors of a product of two copies of
@@ -40,10 +38,6 @@ Not every translation is straight: if `φ` exchanges the two factors of a produc
 
 ## Main results
 
-* `RootPairing.Base.isStraight_cocharacterTranslation_iff`: `tₓ` is straight exactly when every root
-  which is positive on `x` is positive on the Newton point of `tₓ`.
-* `RootPairing.Base.root'_eq_zero_of_isStraight_cocharacterTranslation`: **if `tₓ` is straight, the
-  roots which vanish on its Newton point vanish on `x`.**
 * `RootPairing.Base.rootConeLE_dominantNewtonPoint_cocharacterTranslation_hodgeDiamond`: the
   dominant Newton point of `tₓ` is at most `x^◇`.
 * `RootPairing.Base.dominantNewtonPoint_cocharacterTranslation_eq_hodgeDiamond_iff`: **the
@@ -53,8 +47,8 @@ Not every translation is straight: if `φ` exchanges the two factors of a produc
 * `RootPairing.Base.twistedConjClasses_mk_eq_mk_cocharacterTranslation_iff_of_isStraight`: a
   straight element is `σ`-conjugate to the translation by `x⁺` exactly when its two invariants are
   `x^◇` and `x^♯`.
-* `RootPairing.Base.twistedConjClasses_mk_eq_mk_cocharacterTranslation_of_mem_admissibleSet`: the
-  ordinary elements of `Adm(x)` are `σ`-conjugate to the translation by `x⁺`.
+* `RootPairing.Base.twistedConjClasses_mk_eq_mk_cocharacterTranslation_of_dominantNewtonPoint_eq_hodgeDiamond`:
+  the ordinary elements of `Adm(x)` are `σ`-conjugate to the translation by `x⁺`.
 
 ## References
 
@@ -72,46 +66,6 @@ namespace RootPairing.Base
 
 variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
   {b : P.Base} {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup} [Finite ι]
-
-/-! ### Straight translations and their Newton points -/
-
-section Straight
-
-variable [Module.Free ℤ N] [Module.Finite ℤ N] [P.IsReduced] [DecidableEq ι]
-  [Fintype P.rationalRootSystem.Component] [DecidableEq P.rationalRootSystem.Component]
-  {δ : P.Aut} {x : N}
-
-/-- **The translation by `x` is straight exactly when every root which is positive on `x` is
-positive on its Newton point.** Here `σ` is conjugation by the based automorphism `δ`. -/
-theorem isStraight_cocharacterTranslation_iff (hδ : δ ∈ b.basedAut)
-    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f)
-    (hx : P.cocharacterTranslation (.ofAdd x) ∈ periodicPts σ) :
-    σ.IsStraight b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) ↔
-      ∀ j, 0 < P.root' j x → 0 < (P.baseChange ℚ).root' j
-        (P.extendedAffineWeylGroup.subtype.newtonPoint σ
-          (P.cocharacterTranslation (.ofAdd x))) := by
-  rw [isStraight_iff_forall_alcoveShift_nonneg hδ hσ hx]
-  refine ⟨fun h j hj ↦ ?_, fun h j hj ↦ ?_⟩ <;> by_contra! h0
-  · have := h (P.reflectionPerm j j) (by simpa using h0)
-    simp at this
-    omega
-  · have := h (P.reflectionPerm j j) (by simpa using h0)
-    simp at this
-    linarith
-
-/-- **Centrality in the Newton Levi.** If the translation by `x` is straight, every root which
-vanishes on its Newton point vanishes on `x`. Here `σ` is conjugation by the based automorphism
-`δ`. -/
-theorem root'_eq_zero_of_isStraight_cocharacterTranslation (hδ : δ ∈ b.basedAut)
-    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f)
-    (hx : P.cocharacterTranslation (.ofAdd x) ∈ periodicPts σ)
-    (hs : σ.IsStraight b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x))) {j : ι}
-    (hj : (P.baseChange ℚ).root' j (P.extendedAffineWeylGroup.subtype.newtonPoint σ
-      (P.cocharacterTranslation (.ofAdd x))) = 0) :
-    P.root' j x = 0 := by
-  simpa using ((isStraight_iff_alcoveShift hδ hσ hx).mp hs).1 j hj
-
-end Straight
 
 /-! ### Comparison with the rational Hodge invariant -/
 
@@ -150,16 +104,18 @@ theorem rootConeLE_dominantNewtonPoint_cocharacterTranslation_hodgeDiamond
       rw [pow_succ', mul_apply_eq_comp, ← ih, LinearEquiv.coe_toLinearMap,
         ← dualGaloisRepresentation_apply_eq_coweightEquiv_symm,
         b.hodgeDiamond_dualGaloisRepresentation hb]
-  -- Compare the `Γ`-average of each term `u (φⁱ x)` with `x^◇`.
+  have hν : b.dominantNewtonPoint σ (P.cocharacterTranslation (.ofAdd x)) =
+      (n : ℚ)⁻¹ • ∑ i ∈ Finset.range n, (1 : ℚ) ⊗ₜ[ℤ] (u • (T ^ i) x) := by
+    rw [b.dominantNewtonPoint_eq_tmul h, ← hu, Finset.smul_sum, ← tmul_sum, smul_tmul',
+      smul_eq_mul, mul_one]
+  have hx : b.hodgeDiamond μ x =
+      (n : ℚ)⁻¹ • ∑ i ∈ Finset.range n, b.hodgeDiamond μ (u • (T ^ i) x) := by
+    simp [hdiam, ← Nat.cast_smul_eq_nsmul ℚ, hn]
+  -- The Newton point is its own `Γ`-average. Compare the averages of the terms with `x^◇`.
   rw [← smoothAverage_apply_of_mem_invariants _ (hasUnitProOrder_of_algebra ℚ)
-    (dominantNewtonPoint_mem_invariants hφ hb hσ _), b.dominantNewtonPoint_eq_tmul h, ← hu,
-    ← mul_one (n : ℚ)⁻¹, ← smul_eq_mul, ← smul_tmul', map_smul, Finset.smul_sum, tmul_sum, map_sum,
-    ← inv_smul_smul₀ hn (b.hodgeDiamond μ x)]
+    (dominantNewtonPoint_mem_invariants hφ hb hσ _), hν, hx, map_smul, map_sum]
   refine rootConeLE_smul _ _ (by positivity) ?_
-  have hsum : (n : ℚ) • b.hodgeDiamond μ x =
-      ∑ i ∈ Finset.range n, b.hodgeDiamond μ (u • (T ^ i) x) := by
-    simp [hdiam, Nat.cast_smul_eq_nsmul]
-  rw [hsum, rootConeLE_iff_sub_mem_hull, ← Finset.sum_sub_distrib]
+  rw [rootConeLE_iff_sub_mem_hull, ← Finset.sum_sub_distrib]
   exact sum_mem fun i _ ↦ (rootConeLE_iff_sub_mem_hull _ _).mp
     (b.rootConeLE_smoothAverage_one_tmul_hodgeDiamond hμ _)
 
@@ -193,18 +149,14 @@ theorem dominantNewtonPoint_cocharacterTranslation_eq_hodgeDiamond_iff
     iwahoriWeylLength_cocharacterTranslation_eq_toLinearMap_hodgeDiamond hμ]
   refine ⟨fun h ↦ by rw [h], fun h ↦ ?_⟩
   -- The sum of the positive roots is strictly monotone for the dominance order.
-  have hflip (m : ℚ ⊗[ℤ] M) (n : ℚ ⊗[ℤ] N) :
-      (P.flip.baseChange ℚ).toLinearMap n m = (P.baseChange ℚ).toLinearMap m n := by
-    simpa using (LinearMap.congr_fun₂ (P.toLinearMap.flip_baseChangePairing ℚ) n m).symm
   by_contra hne
-  refine (((rootConeLE_iff_ratLE _).mp
+  have hle := (rootConeLE_iff_ratLE _).mp
     (rootConeLE_dominantNewtonPoint_cocharacterTranslation_hodgeDiamond hφ hb hσ x)
-      ).toLinearMap_apply_lt hne (c := twoWeylVector (P.baseChange ℚ) (b.baseChange ℚ))
-        fun i hi ↦ ?_).ne ?_
-  · have h2 := coroot'_twoWeylVector (P.baseChange ℚ) (b.baseChange ℚ) (i := i) (by simpa using hi)
-    rw [root', hflip]
-    exact two_pos.trans_eq (by simpa [coroot'] using h2.symm)
-  · rw [hflip, hflip, h]
+  refine (hle.toLinearMap_apply_lt hne (c := twoWeylVector (P.baseChange ℚ) (b.baseChange ℚ))
+    fun i hi ↦ ?_).ne ?_
+  · rw [root'_flip_baseChange, coroot'_twoWeylVector _ _ (by simpa using hi)]
+    exact two_pos
+  · rw [toLinearMap_flip_baseChange_apply, toLinearMap_flip_baseChange_apply, h]
 
 /-- **The ordinary elements of the admissible set are the straight translations by elements of the
 Weyl orbit.** An element of `Adm(x)` has dominant Newton point `x^◇` exactly when it is a straight
@@ -251,22 +203,19 @@ theorem twistedConjClasses_mk_eq_mk_cocharacterTranslation_iff_of_isStraight
     (dominantNewtonPoint_cocharacterTranslation_eq_hodgeDiamond_iff hφ hb hσ).mpr hd]
   simp
 
-/-- **The ordinary elements of the admissible set form one straight class**: an element of `Adm(x)`
+/-- **The ordinary elements of the admissible set lie in one straight class**: an element of `Adm(x)`
 with dominant Newton point `x^◇` is `σ`-conjugate to the translation by the dominant representative
 of `x`. Here `σ` is the action of `φ`, which preserves the base, and `Γ` acts through the powers of
 `φ`. -/
-theorem twistedConjClasses_mk_eq_mk_cocharacterTranslation_of_mem_admissibleSet
+theorem twistedConjClasses_mk_eq_mk_cocharacterTranslation_of_dominantNewtonPoint_eq_hodgeDiamond
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) (hb : μ φ ∈ b.basedAut)
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup (μ φ) f) (hw : w ∈ b.admissibleSet x)
     (h : b.dominantNewtonPoint σ w = b.hodgeDiamond μ x) :
     TwistedConjClasses.mk σ w = TwistedConjClasses.mk σ
       (P.cocharacterTranslation (.ofAdd (P.flip.dominantRepresentative b.flip x))) := by
-  obtain ⟨y, ⟨g, rfl⟩, rfl, hs⟩ :=
+  obtain ⟨y, hy, rfl, hs⟩ :=
     (dominantNewtonPoint_eq_hodgeDiamond_iff_of_mem_admissibleSet hφ hb hσ hw).mp h
-  refine (twistedConjClasses_mk_eq_mk_cocharacterTranslation_iff_of_isStraight hφ hb hσ hs).mpr
-    ⟨h, ?_⟩
-  obtain ⟨v, hv⟩ := P.exists_flip_weylGroup_smul_eq_of_mem_closure_range_coreflection g.property
-  have hg : g • x = v • x := (hv x).symm
-  simp [hg]
+  exact (twistedConjClasses_mk_eq_mk_cocharacterTranslation_iff_of_isStraight hφ hb hσ hs).mpr
+    ⟨h, by simpa using P.hodgeSharp_eq_of_mem_orbit μ hy⟩
 
 end RootPairing.Base
