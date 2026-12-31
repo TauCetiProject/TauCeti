@@ -7,10 +7,12 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
+import TauCeti.LinearAlgebra.Matrix.Block.FiberDiagonal
 
 /-!
-# The projection of a standard parabolic subgroup of `GL m R` onto its Levi subgroup
+# Levi subgroups of `GL m R` and the projections of the parabolic subgroups onto them
 
 Let `b : m → α` be a ranking of a finite index type by a linear order. The block upper triangular
 subgroup `P = TauCeti.blockTriangularGroup R b` of `GL m R` contains the block diagonal subgroup
@@ -18,11 +20,17 @@ subgroup `P = TauCeti.blockTriangularGroup R b` of `GL m R` contains the block d
 homomorphism `P → M`. It is the identity on `M`, and its kernel is the block upper unitriangular
 subgroup `N = TauCeti.unitriangularSubgroup b R`. So `P` is the semidirect product of `M` and `N`.
 
-The target is a subgroup of `GL m R`. The same projection with values in the product of the groups
-`GL {i // b i = a} R` is `TauCeti.BlockTriangularGroup.diagBlocks`.
+For a labelling `b` by any type with decidable equality, not necessarily ordered, the block diagonal
+subgroup is the product of the groups `GL {i // b i = a} R` of its diagonal blocks.
+
+The target of the projection is a subgroup of `GL m R`. The same projection with values in the
+product of the groups `GL {i // b i = a} R` is `TauCeti.BlockTriangularGroup.diagBlocks`.
 
 ## Main definitions
 
+* `TauCeti.BlockTriangularGroup.leviDiagBlock`: a diagonal block of a block diagonal matrix.
+* `TauCeti.leviSubgroupMulEquiv R b`: the isomorphism from `leviSubgroup b R` to the product of the
+  general linear groups of its diagonal blocks.
 * `TauCeti.leviProjection b R`: the homomorphism from `blockTriangularGroup R b` onto
   `leviSubgroup b R`.
 
@@ -39,6 +47,90 @@ The target is a subgroup of `GL m R`. The same projection with values in the pro
 public section
 
 open Matrix
+
+namespace TauCeti
+
+/-! ### The Levi subgroup as a product of general linear groups -/
+
+section Product
+
+variable {m α : Type*} [Fintype m] [DecidableEq m] [DecidableEq α] {R : Type*} [CommRing R]
+  {b : m → α}
+
+/-- The diagonal blocks of the product of a square matrix with a block diagonal invertible matrix
+are the products of the diagonal blocks. -/
+theorem _root_.Matrix.toSquareBlock_mul_of_mem_leviSubgroup (M : Matrix m m R) {C : GL m R}
+    (hC : C ∈ leviSubgroup b R) (a : α) :
+    (M * C.val).toSquareBlock b a = M.toSquareBlock b a * C.val.toSquareBlock b a := by
+  simpa [toSquareBlock_one] using toSquareBlock_mul_mul_of_blockDiagonal a 1 M C.val
+    (fun _ _ hij ↦ Matrix.one_apply_ne (ne_of_apply_ne b hij)) ((mem_leviSubgroup b).1 hC)
+
+namespace BlockTriangularGroup
+
+/-- The invertible diagonal block of a Levi matrix at the label `a`. -/
+def leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) : GL {i // b i = a} R where
+  val := C.val.toSquareBlock b a
+  inv := C⁻¹.val.toSquareBlock b a
+  val_inv := by
+    rw [← toSquareBlock_mul_of_mem_leviSubgroup _ (inv_mem hC), ← Units.val_mul, mul_inv_cancel,
+      Units.val_one, toSquareBlock_one]
+  inv_val := by
+    rw [← toSquareBlock_mul_of_mem_leviSubgroup _ hC, ← Units.val_mul, inv_mul_cancel,
+      Units.val_one, toSquareBlock_one]
+
+/-- The matrix of a Levi diagonal block is the corresponding square submatrix. -/
+@[simp]
+theorem coe_leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) :
+    (leviDiagBlock hC a).val = C.val.toSquareBlock b a :=
+  (rfl)
+
+/-- Entries of a Levi diagonal block are the corresponding entries of the original matrix. -/
+@[simp↓]
+theorem leviDiagBlock_val_apply {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α)
+    (i j : {i // b i = a}) : (leviDiagBlock hC a).val i j = C.val i.val j.val := by
+  rw [coe_leviDiagBlock, Matrix.toSquareBlock_def, Matrix.toBlock_apply]
+
+end BlockTriangularGroup
+
+variable (R b) in
+/-- **The Levi subgroup is the product of its diagonal blocks**: a block diagonal matrix corresponds
+to the family of its diagonal blocks. The labels are not ordered, and there may be infinitely many;
+all but finitely many blocks are then empty. -/
+noncomputable def leviSubgroupMulEquiv : leviSubgroup b R ≃* ∀ a, GL {i // b i = a} R where
+  toFun g := BlockTriangularGroup.leviDiagBlock g.property
+  invFun g := ⟨.mkOfMulEqOne
+      (reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv b)
+        (blockDiagonal' fun a ↦ (g a).val))
+      (reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv b)
+        (blockDiagonal' fun a ↦ (g a)⁻¹.val))
+      (by rw [reindex_blockDiagonal'_mul]; simp [← Pi.one_def]),
+    (mem_leviSubgroup b).2 fun _ _ ↦ reindex_blockDiagonal'_apply_ne _⟩
+  left_inv g := Subtype.ext <| Units.ext <|
+    reindex_blockDiagonal'_toBlock_eq_iff.2 ((mem_leviSubgroup b).1 g.property)
+  right_inv _ := funext fun a ↦ Units.ext <| toSquareBlock_reindex_blockDiagonal' _ a
+  map_mul' _ h := funext fun a ↦ Units.ext <|
+    toSquareBlock_mul_of_mem_leviSubgroup _ h.property a
+
+/-- The component at the label `a` of a block diagonal matrix is its diagonal block at `a`. -/
+@[simp]
+theorem leviSubgroupMulEquiv_apply (g : leviSubgroup b R) (a : α) :
+    leviSubgroupMulEquiv R b g a = BlockTriangularGroup.leviDiagBlock g.property a :=
+  (rfl)
+
+/-- The inverse sends a family of invertible matrices to the block diagonal matrix with these
+blocks. -/
+@[simp]
+theorem coe_leviSubgroupMulEquiv_symm_apply (g : ∀ a, GL {i // b i = a} R) :
+    (((leviSubgroupMulEquiv R b).symm g : GL m R) : Matrix m m R) =
+      reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv b)
+        (blockDiagonal' fun a ↦ (g a).val) :=
+  (rfl)
+
+end Product
+
+end TauCeti
+
+/-! ### The projection -/
 
 variable {m α : Type*} [LinearOrder α] {b : m → α} {R : Type*}
 

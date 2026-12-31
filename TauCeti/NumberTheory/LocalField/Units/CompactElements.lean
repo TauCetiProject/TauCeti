@@ -17,8 +17,8 @@ torsion-free. So the compact elements of `Kˣ` are the units of the valuation ri
 
 ## Main results
 
-* `TauCeti.compactElements_units_eq_unitFiltration_zero`: `U(K,0)` is the group of compact elements
-  of `Kˣ`.
+* `TauCeti.generatedByCompactSubgroups_units_eq_unitFiltration_zero`: `U(K,0)` is the group of
+  compact elements of `Kˣ`.
 -/
 
 public section
@@ -29,9 +29,10 @@ variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
 
 /-- The compact elements of `Kˣ` are the units `U(K,0) = 𝒪[K]ˣ` of the valuation ring. -/
-theorem compactElements_units_eq_unitFiltration_zero : compactElements Kˣ = unitFiltration K 0 :=
-  le_antisymm (((normalizedValuation K).compactElements_le_ker
+theorem generatedByCompactSubgroups_units_eq_unitFiltration_zero :
+    generatedByCompactSubgroups Kˣ = unitFiltration K 0 :=
+  le_antisymm (((normalizedValuation K).generatedByCompactSubgroups_le_ker
     (continuous_normalizedValuation K)).trans_eq (ker_normalizedValuation K))
-    ((unitFiltration K 0).le_compactElements (isCompact_unitFiltration 0))
+    ((unitFiltration K 0).le_generatedByCompactSubgroups (isCompact_unitFiltration 0))
 
 end TauCeti

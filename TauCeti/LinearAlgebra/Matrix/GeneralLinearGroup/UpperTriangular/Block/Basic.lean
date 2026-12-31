@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import TauCeti.GroupTheory.SemidirectProduct
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 -- Non-public: the counting argument passes through the quotient by the kernel.
@@ -141,29 +141,13 @@ theorem det_diagBlock_id {m : Type*} [Fintype m] [LinearOrder m] (i : m)
     rw [GeneralLinearGroup.val_det_apply, coe_diagBlock, det_toSquareBlock_id,
       UpperTriangularGroup.diag_apply_val, Subgroup.coe_inclusion]
 
-/-- The invertible diagonal block of a Levi matrix at the label `a`. -/
-def leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) : GL {i // b i = a} R :=
-  diagBlock b a ⟨C, leviSubgroup_le_blockTriangularGroup hC⟩
-
 /-- The diagonal blocks of a Levi matrix, viewed as a block triangular matrix, are its Levi diagonal
 blocks. -/
 @[simp]
 theorem diagBlock_inclusion_leviSubgroup (g : leviSubgroup b R) (a : α) :
     diagBlock b a (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup g) =
       leviDiagBlock g.property a :=
-  (rfl)
-
-/-- The matrix of a Levi diagonal block is the corresponding square submatrix. -/
-@[simp]
-theorem coe_leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) :
-    (leviDiagBlock hC a).val = C.val.toSquareBlock b a := by
-  rw [leviDiagBlock, coe_diagBlock]
-
-/-- Entries of a Levi diagonal block are the corresponding entries of the original matrix. -/
-@[simp↓]
-theorem leviDiagBlock_val_apply {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α)
-    (i j : {i // b i = a}) : (leviDiagBlock hC a).val i j = C.val i.val j.val := by
-  rw [coe_leviDiagBlock, Matrix.toSquareBlock_def, Matrix.toBlock_apply]
+  Units.ext <| by rw [coe_diagBlock, coe_leviDiagBlock, Subgroup.coe_inclusion]
 
 /-- The diagonal block `a` of an invertible block triangular matrix, with its indices numbered
 by `e`. -/
@@ -208,18 +192,13 @@ theorem diagBlocks_apply (g : blockTriangularGroup R b) (a : α) :
     diagBlocks R b g a = diagBlock b a g := by
   simp [diagBlocks]
 
-section Section
-
-variable [Fintype α]
-
 variable (R b) in
 /-- The block diagonal embedding of the Levi factor `∏ₐ GL {i // b i = a} R` in the parabolic
-subgroup, a section of `diagBlocks`: `blockDiagonal'` reindexed along `Equiv.sigmaFiberEquiv b`. -/
+subgroup, a section of `diagBlocks`: the inverse of `TauCeti.leviSubgroupMulEquiv`, followed by the
+inclusion of the Levi subgroup. -/
 noncomputable def blockDiagonalHom : ((a : α) → GL {i // b i = a} R) →* blockTriangularGroup R b :=
-  ((Units.map ((reindexRingEquiv R (Equiv.sigmaFiberEquiv b)).toMonoidHom.comp
-      (blockDiagonal'RingHom (fun a => {i // b i = a}) R).toMonoidHom)).comp
-    MulEquiv.piUnits.symm.toMonoidHom).codRestrict _ fun g =>
-      mem_blockTriangularGroup_iff.mpr <| blockTriangular_reindex_blockDiagonal' fun a => (g a).val
+  (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup).comp
+    (leviSubgroupMulEquiv R b).symm.toMonoidHom
 
 /-- The matrix of `blockDiagonalHom R b g` is the block diagonal matrix with the diagonal blocks
 `g a`, reindexed along `Equiv.sigmaFiberEquiv b`. -/
@@ -228,14 +207,7 @@ theorem coe_blockDiagonalHom (g : (a : α) → GL {i // b i = a} R) :
     ((blockDiagonalHom R b g : GL m R) : Matrix m m R) =
       reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv b)
         (blockDiagonal' fun a => (g a : Matrix {i // b i = a} {i // b i = a} R)) := by
-  rfl
-
-/-- The block diagonal embedding takes values in the Levi subgroup. -/
-theorem coe_blockDiagonalHom_mem_leviSubgroup (g : (a : α) → GL {i // b i = a} R) :
-    (blockDiagonalHom R b g : GL m R) ∈ leviSubgroup b R := by
-  refine (mem_leviSubgroup b).2 fun i j hij ↦ ?_
-  rw [coe_blockDiagonalHom, reindex_apply, submatrix_apply, blockDiagonal'_apply_ne]
-  simpa only [Equiv.sigmaFiberEquiv_symm_apply_fst] using hij
+  simp [blockDiagonalHom]
 
 /-- The block diagonal embedding is a section of the diagonal blocks. -/
 @[simp]
@@ -246,12 +218,9 @@ theorem diagBlocks_blockDiagonalHom (g : (a : α) → GL {i // b i = a} R) :
   rw [diagBlocks_apply, coe_diagBlock, coe_blockDiagonalHom]
   exact toSquareBlock_reindex_blockDiagonal' (fun a => (g a).val) a
 
-end Section
-
 /-- The diagonal blocks of the invertible block triangular matrices are arbitrary. -/
-theorem diagBlocks_surjective [Finite α] : Function.Surjective (diagBlocks R b) := by
-  have := Fintype.ofFinite α
-  exact fun g => ⟨blockDiagonalHom R b g, diagBlocks_blockDiagonalHom g⟩
+theorem diagBlocks_surjective : Function.Surjective (diagBlocks R b) :=
+  fun g => ⟨blockDiagonalHom R b g, diagBlocks_blockDiagonalHom g⟩
 
 /-- An invertible block triangular matrix lies in the kernel of `diagBlocks`, the unipotent
 radical, exactly when its diagonal blocks are identity matrices. -/

@@ -161,7 +161,7 @@ of `Kˣ` are the unramified characters `μ_a`. -/
 theorem mem_unramifiedCharacters_iff_exists_eq_unramifiedCharacter {G : Type*} [CommGroup G]
     [TopologicalSpace G] {δ : Kˣ →* G} :
     δ ∈ unramifiedCharacters Kˣ G ↔ ∃ a : G, δ = unramifiedCharacter K a := by
-  rw [mem_unramifiedCharacters_iff, compactElements_units_eq_unitFiltration_zero]
+  rw [mem_unramifiedCharacters_iff, generatedByCompactSubgroups_units_eq_unitFiltration_zero]
   refine ⟨fun hδ ↦ ?_, ?_⟩
   · obtain ⟨π, hπ⟩ := exists_isUniformizer K
     exact ⟨δ π, MonoidHom.ext <| apply_eq_unramifiedCharacter_of_isUniformizer
