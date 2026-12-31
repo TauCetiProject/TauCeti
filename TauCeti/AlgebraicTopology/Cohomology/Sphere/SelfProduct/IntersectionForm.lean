@@ -8,7 +8,9 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.IntersectionForm
 public import TauCeti.AlgebraicTopology.Cohomology.Sphere.SelfProduct
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Homological
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Degree
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Sphere
+import TauCeti.AlgebraicTopology.Disk
 
 /-!
 # The intersection form of a product of two `2`-spheres
@@ -33,7 +35,13 @@ intersection form of the four-manifold `M × N`
   `intersectionForm_prod_mapFundamentalClass_prodMk_const_const_prodMk`);
 * every class `y ∈ H₂(M × N; ℤ)` is `y = (B · y) A + (A · y) B`
   (`TauCeti.HomologicalOrientation.eq_intersectionForm_prod_smul_mapFundamentalClass_add_smul`),
-  so `A` and `B` span `H₂(M × N; ℤ)` and the intersection form is the hyperbolic plane in them.
+  so `A` and `B` span `H₂(M × N; ℤ)` and the intersection form is the hyperbolic plane in them;
+* the class of a map `f : P → M × N` from a closed oriented surface is
+  `f_*[P] = deg (pr₁ ∘ f) A + deg (pr₂ ∘ f) B`
+  (`TauCeti.HomologicalOrientation.mapFundamentalClass_eq_degree_smul_add_degree_smul`), so two
+  such maps have intersection number
+  `u_*[P] · v_*[P'] = deg (pr₁ ∘ u) deg (pr₂ ∘ v) + deg (pr₂ ∘ u) deg (pr₁ ∘ v)`
+  (`TauCeti.HomologicalOrientation.intersectionForm_prod_mapFundamentalClass_eq`).
 
 Two distinct leaves of one ruling are disjoint, and a leaf of one ruling meets a leaf of the other
 transversally in one point; these are the homological counterparts of those two facts, the
@@ -65,6 +73,11 @@ gives `aᵢ · aᵢ = 0` and `a₀ · a₁ = σ = ±1`. Evaluating `e₀` and `e
   the classes of two leaves of the two rulings have intersection number one.
 * `TauCeti.HomologicalOrientation.eq_intersectionForm_prod_smul_mapFundamentalClass_add_smul`: the
   classes of the two rulings span `H₂(M × N; ℤ)`, with coordinates given by intersection numbers.
+* `TauCeti.HomologicalOrientation.mapFundamentalClass_eq_degree_smul_add_degree_smul`: the
+  coordinates of the class of a map from a closed oriented surface are the degrees of its
+  components.
+* `TauCeti.HomologicalOrientation.intersectionForm_prod_mapFundamentalClass_eq`: the intersection
+  number of two maps from closed oriented surfaces in terms of the degrees of their components.
 
 ## References
 
@@ -405,6 +418,98 @@ theorem eq_intersectionForm_prod_smul_mapFundamentalClass_add_smul (q : N) (p : 
   conv_lhs => rw [eq_factorClass_decomposition o₁ o₂ hE hF h₁ h₂ y]
   rw [add_comm]
   congr 2 <;> ring
+
+omit [T2Space M] [CompactSpace M] [T2Space N] [CompactSpace N] in
+/-- Reading off a coefficient by a map `π : M × N → M'` to a compact connected oriented surface:
+if `y = α • A + β • B` where `π` sends `A` to `[M']` and `B` to `0`, and `y` to `d • [M']`, then
+`α = d`. -/
+private theorem eq_of_map_eq_zsmul_mapFundamentalClass_id {M' F' : Type} [TopologicalSpace M']
+    [T2Space M'] [CompactSpace M'] [ConnectedSpace M'] [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    [FiniteDimensional ℝ F'] [ChartedSpace F' M'] (o' : HomologicalOrientation M' F' 2)
+    (hF' : finrank ℝ F' = 2) (π : C(M × N, M')) {y A B : secondHomology (M × N)} {α β d : ℤ}
+    (hy : y = α • A + β • B)
+    (hA : (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
+      (TopCat.ofHom π)).hom A = o'.mapFundamentalClass hF' (ContinuousMap.id M'))
+    (hB : (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
+      (TopCat.ofHom π)).hom B = 0)
+    (hd : (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
+      (TopCat.ofHom π)).hom y = d • o'.mapFundamentalClass hF' (ContinuousMap.id M')) :
+    α = d := by
+  rw [hy, map_add, map_zsmul, map_zsmul, hA, hB, zsmul_zero, add_zero] at hd
+  refine (o'.fundamentalClassEquiv hF').injective ?_
+  rw [fundamentalClassEquiv_apply, fundamentalClassEquiv_apply, ← mapFundamentalClass_id]
+  exact hd
+
+include h₁ h₂ in
+/-- **The class of a map into a product of two spheres.** For closed oriented surfaces `M` and `N`
+homeomorphic to the `2`-sphere and a map `f : P → M × N` from a closed oriented surface, the class
+`f_*[P]` is `deg (pr₁ ∘ f) A + deg (pr₂ ∘ f) B` for the classes `A = [M × {q}]` and `B = [{p} × N]`
+of a horizontal and a vertical slice. -/
+theorem mapFundamentalClass_eq_degree_smul_add_degree_smul {P E' : Type} [TopologicalSpace P]
+    [T2Space P] [CompactSpace P] [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [FiniteDimensional ℝ E'] [ChartedSpace E' P] (o : HomologicalOrientation P E' 2)
+    (hP : finrank ℝ E' = 2) (q : N) (p : M) (f : C(P, M × N)) :
+    o.mapFundamentalClass hP f =
+      o.degree o₁ hP (ContinuousMap.fst.comp f) •
+          o₁.mapFundamentalClass hE ((ContinuousMap.id M).prodMk (ContinuousMap.const M q)) +
+        o.degree o₂ hP (ContinuousMap.snd.comp f) •
+          o₂.mapFundamentalClass hF ((ContinuousMap.const N p).prodMk (ContinuousMap.id N)) := by
+  have : ConnectedSpace M := h₁.symm.surjective.connectedSpace h₁.symm.continuous
+  have : ConnectedSpace N := h₂.symm.surjective.connectedSpace h₂.symm.continuous
+  have hy := eq_intersectionForm_prod_smul_mapFundamentalClass_add_smul o₁ o₂ hE hF h₁ h₂ q p
+    (o.mapFundamentalClass hP f)
+  -- The projections send the slice classes to the fundamental classes of the factors or to `0`:
+  -- the projection of a slice is the identity or a constant map, by definition of `prodMk`.
+  have hfst := eq_of_map_eq_zsmul_mapFundamentalClass_id o₁ hE ContinuousMap.fst hy
+    (by rw [← mapFundamentalClass_comp]; rfl)
+    (by rw [← mapFundamentalClass_comp]; exact o₂.mapFundamentalClass_const hF two_ne_zero p)
+    (by rw [← mapFundamentalClass_comp, ← o.mapFundamentalClass_comp_eq_degree_smul o₁ hP hE,
+      ContinuousMap.id_comp])
+  have hsnd := eq_of_map_eq_zsmul_mapFundamentalClass_id o₂ hF ContinuousMap.snd
+    (hy.trans (add_comm _ _))
+    (by rw [← mapFundamentalClass_comp]; rfl)
+    (by rw [← mapFundamentalClass_comp]; exact o₁.mapFundamentalClass_const hE two_ne_zero q)
+    (by rw [← mapFundamentalClass_comp, ← o.mapFundamentalClass_comp_eq_degree_smul o₂ hP hF,
+      ContinuousMap.id_comp])
+  rw [← hfst, ← hsnd]
+  exact hy
+
+include h₁ h₂ in
+/-- **The intersection number of two maps into a product of two spheres.** For closed oriented
+surfaces `M` and `N` homeomorphic to the `2`-sphere and maps `u : P → M × N`, `v : P' → M × N` from
+closed oriented surfaces,
+`u_*[P] · v_*[P'] = deg (pr₁ ∘ u) deg (pr₂ ∘ v) + deg (pr₂ ∘ u) deg (pr₁ ∘ v)` for the product
+orientation of `M × N`. -/
+theorem intersectionForm_prod_mapFundamentalClass_eq {P P' E' E'' : Type} [TopologicalSpace P]
+    [T2Space P] [CompactSpace P] [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [FiniteDimensional ℝ E'] [ChartedSpace E' P] [TopologicalSpace P'] [T2Space P']
+    [CompactSpace P'] [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
+    [ChartedSpace E'' P'] (o : HomologicalOrientation P E' 2) (o' : HomologicalOrientation P' E'' 2)
+    (hP : finrank ℝ E' = 2) (hP' : finrank ℝ E'' = 2) (u : C(P, M × N)) (v : C(P', M × N)) :
+    (prod hE o₁ o₂).intersectionForm (by rw [finrank_prod, hE, hF]) rfl
+        (o.mapFundamentalClass hP u) (o'.mapFundamentalClass hP' v) =
+      o.degree o₁ hP (ContinuousMap.fst.comp u) * o'.degree o₂ hP' (ContinuousMap.snd.comp v) +
+        o.degree o₂ hP (ContinuousMap.snd.comp u) *
+          o'.degree o₁ hP' (ContinuousMap.fst.comp v) := by
+  obtain ⟨q⟩ : Nonempty N := ⟨h₂.symm (Classical.arbitrary _)⟩
+  obtain ⟨p⟩ : Nonempty M := ⟨h₁.symm (Classical.arbitrary _)⟩
+  -- `B · A = 1`: pairing `A = (B · A) A + (A · A) B = (B · A) A` with `B` gives `1 = B · A`.
+  have hA := eq_intersectionForm_prod_smul_mapFundamentalClass_add_smul o₁ o₂ hE hF h₁ h₂ q p
+    (o₁.mapFundamentalClass hE ((ContinuousMap.id M).prodMk (ContinuousMap.const M q)))
+  rw [intersectionForm_prod_mapFundamentalClass_prodMk_const_prodMk_const o₁ o₂ hE hF h₁ h₂,
+    zero_smul, add_zero] at hA
+  have hBA := congrArg (fun z ↦ (prod hE o₁ o₂).intersectionForm (by rw [finrank_prod, hE, hF]) rfl
+    z (o₂.mapFundamentalClass hF ((ContinuousMap.const N p).prodMk (ContinuousMap.id N)))) hA
+  simp only [map_zsmul, LinearMap.smul_apply, smul_eq_mul,
+    intersectionForm_prod_mapFundamentalClass_prodMk_const_const_prodMk o₁ o₂ hE hF h₁ h₂,
+    mul_one] at hBA
+  rw [mapFundamentalClass_eq_degree_smul_add_degree_smul o₁ o₂ hE hF h₁ h₂ o hP q p u,
+    mapFundamentalClass_eq_degree_smul_add_degree_smul o₁ o₂ hE hF h₁ h₂ o' hP' q p v]
+  simp only [map_add, map_zsmul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+    intersectionForm_prod_mapFundamentalClass_prodMk_const_prodMk_const o₁ o₂ hE hF h₁ h₂,
+    intersectionForm_prod_mapFundamentalClass_const_prodMk_const_prodMk o₁ o₂ hE hF h₁ h₂,
+    intersectionForm_prod_mapFundamentalClass_prodMk_const_const_prodMk o₁ o₂ hE hF h₁ h₂, ← hBA]
+  ring
 
 end Product
 
