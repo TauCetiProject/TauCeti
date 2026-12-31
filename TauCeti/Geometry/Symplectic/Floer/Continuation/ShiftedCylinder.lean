@@ -9,7 +9,10 @@ public import TauCeti.Dynamics.Flow.Translation
 public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Topology.Instances.EReal.Clamp
 public import TauCeti.Topology.Instances.EReal.Flow
+import Mathlib.Topology.Metrizable.ContinuousMap
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Topology.CompactOpen
 
 /-!
 # The space of shifted continuation cylinders
@@ -30,8 +33,9 @@ shift `0` with these limits, see
 `TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder.ConnectingOrbit`.
 
 This file defines the space and its flow, and describes the rest points and the convergence of
-translates to them. Neither exactness of `ω` nor compactness of the set `Q` of values is needed
-here. For an exact form and a compact set `Q` the space is compact, see
+translates to them. Exactness of `ω` is not needed here, and compactness of the set `Q` of values
+only for metrizability of the space. For an exact form and a compact set `Q` the space is compact,
+see
 `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.ShiftedCylinder`.
 
 ## Main definitions
@@ -46,6 +50,9 @@ here. For an exact form and a compact set `Q` the space is compact, see
 
 ## Main results
 
+* `SmoothTwoForm.isInducing_postcomp_shiftedCylinderSpace`: if `Q` is compact, the topology of the
+  space can be tested after a continuous map that is injective on `Q`.
+* `SmoothTwoForm.metrizableSpace_shiftedCylinderSpace`: if `Q` is compact, the space is metrizable.
 * `SmoothTwoForm.IsNondegenerate.exists_isFloerHomotopy`: a homotopy that is constant for `s ≤ a`
   and for `s ≥ b` satisfies `IsFloerHomotopy` for some `r`.
 * `SmoothTwoForm.forall_shiftedCylinderFlow_eq_iff`: the rest points of the flow are the cylinders
@@ -107,6 +114,7 @@ theorem contDiff_shiftPoint : ContDiff ℝ (⊤ : ℕ∞) (shiftPoint r σ) := b
   | top => simpa only [funext shiftPoint_top] using contDiff_const.prodMk contDiff_snd
 
 /-- Shifting by `σ + c` is translating by `c` and then shifting by `σ`. -/
+@[simp]
 theorem shiftPoint_add_coe (c : ℝ) (z : ℝ × ℝ) :
     shiftPoint r (σ + c) z = shiftPoint r σ (z + (c, 0)) := by
   induction σ with
@@ -205,6 +213,30 @@ theorem isShiftedFloerCylinder_val (x : shiftedCylinderSpace ω r G J Q) :
 theorem shiftedCylinderSpace_ext {x y : shiftedCylinderSpace ω r G J Q} (hσ : x.val.1 = y.val.1)
     (hu : ∀ z, x.val.2 z = y.val.2 z) : x = y :=
   Subtype.ext (Prod.ext hσ (ContinuousMap.ext hu))
+
+/-- If `Q` is compact and `f` is continuous and injective on `Q`, the topology of the space of
+shifted cylinders with values in `Q` is that of convergence of the shifts and convergence, in the
+compact-open topology, of the maps after `f`. -/
+theorem isInducing_postcomp_shiftedCylinderSpace {X : Type*} [TopologicalSpace X] [T2Space X]
+    {f : M → X} (hQ : IsCompact Q) (hf : Continuous f) (hf_inj : InjOn f Q) :
+    IsInducing fun x : shiftedCylinderSpace ω r G J Q ↦
+      (x.val.1, (⟨f, hf⟩ : C(M, X)).comp x.val.2) := by
+  let S : Set C(ℝ × ℝ, M) := {u | ∀ z, u z ∈ Q}
+  let i (x : shiftedCylinderSpace ω r G J Q) : EReal × S :=
+    (x.val.1, ⟨x.val.2, (isShiftedFloerCylinder_val x).mem⟩)
+  have hi : IsInducing i := by
+    refine .of_comp (by fun_prop) (IsInducing.id.prodMap IsInducing.subtypeVal).continuous ?_
+    exact IsInducing.subtypeVal
+  exact (IsInducing.id.prodMap (ContinuousMap.isInducing_postcomp_of_injOn hQ (e := ⟨f, hf⟩) hf_inj
+    (S := S) fun _ hu ↦ hu)).comp hi
+
+/-- **The space of shifted cylinders with values in a compact set `Q` is metrizable**, since it
+embeds into `[-∞, ∞]` times a space of continuous maps to a Euclidean space. -/
+theorem metrizableSpace_shiftedCylinderSpace [FiniteDimensional ℝ E] [T2Space M]
+    (hQ : IsCompact Q) : TopologicalSpace.MetrizableSpace (shiftedCylinderSpace ω r G J Q) := by
+  obtain ⟨n, f, hf, hf_inj, -⟩ := hQ.exists_contMDiff_injOn_injective_mfderiv_euclidean (I := I)
+  exact (isInducing_postcomp_shiftedCylinderSpace hQ hf.continuous hf_inj).isEmbedding
+    |>.metrizableSpace
 
 /-- Translating a cylinder along `s` shifts its data. -/
 theorem isInvariant_shiftedCylinderSpace :

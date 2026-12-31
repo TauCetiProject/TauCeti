@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Flow.Stable
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Exact
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder
-import Mathlib.Topology.Metrizable.ContinuousMap
 import Mathlib.Topology.UniformSpace.CompactConvergence
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
+import TauCeti.Geometry.Symplectic.Floer.Compactness.Exact
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Order.Filter.AtTopBot
-import TauCeti.Topology.CompactOpen
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -26,7 +24,7 @@ Floer data that is constant for `s ≤ -r` and for `s ≥ r`. The space of shift
 a shift `σ ∈ [-∞, ∞]` and a solution `u`, with values in a set `Q ⊆ M`, of the Floer equation of the
 data shifted by `σ`. Translation in `s` is a flow on it.
 
-This file proves that, for compact `Q`, this space is compact and metrizable. The data shifted by
+This file proves that, for compact `Q`, this space is compact. The data shifted by
 `σₙ → ±∞` agree with those of the end on larger and larger windows, and exactness excludes bubbles.
 Convergence in this space is convergence of the shifts together with pointwise convergence of the
 maps, and it implies convergence in `C¹` on compact sets. In particular a cylinder tends to a rest
@@ -55,7 +53,7 @@ point of the flow exactly when its shift does and its loops converge pointwise.
 
 public section
 
-open Filter Function Set Topology TopologicalSpace
+open Filter Function Set Topology
 open scoped Manifold NNReal
 
 namespace TauCeti
@@ -69,22 +67,6 @@ variable {E H M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
   [NormedAddCommGroup V] [NormedSpace ℝ V] {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
   {G : ℝ × ℝ → M → ℝ} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {Q : Set M} {f : M → V} {r : ℝ≥0} {σ : EReal}
-
-omit [NormedSpace ℝ V] in
-/-- The topology of the space of shifted cylinders is that of convergence of the shifts and locally
-uniform convergence of the maps after `f`. -/
-private theorem isInducing_postcomp_shiftedCylinderSpace (hQ : IsCompact Q) (hf : Continuous f)
-    (hf_inj : InjOn f Q) :
-    IsInducing fun x : shiftedCylinderSpace ω r G J Q ↦
-      (x.val.1, (⟨f, hf⟩ : C(M, V)).comp x.val.2) := by
-  let S : Set C(ℝ × ℝ, M) := {u | ∀ z, u z ∈ Q}
-  let i (x : shiftedCylinderSpace ω r G J Q) : EReal × S :=
-    (x.val.1, ⟨x.val.2, (isShiftedFloerCylinder_val x).mem⟩)
-  have hi : IsInducing i := by
-    refine .of_comp (by fun_prop) (IsInducing.id.prodMap IsInducing.subtypeVal).continuous ?_
-    exact IsInducing.subtypeVal
-  exact (IsInducing.id.prodMap (ContinuousMap.isInducing_postcomp_of_injOn hQ (e := ⟨f, hf⟩) hf_inj
-    (S := S) fun _ hu ↦ hu)).comp hi
 
 /-! ### Compactness for data that converge on bounded windows -/
 
@@ -317,16 +299,6 @@ private theorem exists_subseq_tendstoC1 (h : hω.IsFloerHomotopy r G J)
     refine ⟨ψ ∘ φ, shiftedCylinderFlow ω r G J Q σ y, hψ.comp hφ, ?_⟩
     convert hy.shiftedCylinderFlow (ho.comp hφ.tendsto_atTop) using 2 with n
     simp [w, Flow.map_apply_map_neg]
-
-omit [I.Boundaryless] in
-include hQ in
-/-- **The space of shifted cylinders with values in a compact set `Q` is metrizable**, since it
-embeds into `[-∞, ∞]` times a space of continuous maps to a Euclidean space. -/
-theorem _root_.TauCeti.SmoothTwoForm.metrizableSpace_shiftedCylinderSpace :
-    MetrizableSpace (shiftedCylinderSpace ω r G J Q) := by
-  obtain ⟨n, f, hf, hf_inj, -⟩ := hQ.exists_contMDiff_injOn_injective_mfderiv_euclidean (I := I)
-  exact (isInducing_postcomp_shiftedCylinderSpace hQ hf.continuous hf_inj).isEmbedding
-    |>.metrizableSpace
 
 include hα hQ in
 /-- **The space of shifted cylinders with values in a compact set `Q` is compact.** The data shifted

@@ -138,7 +138,7 @@ theorem shiftedAction_shiftedCylinderFlow (c : ℝ) (x : shiftedCylinderSpace ω
     shiftedAction α r G (shiftedCylinderFlow ω r G J Q c x).val =
       -pathIntegral α.val (fun t ↦ x.val.2 (c, t)) 0 1 -
         ∫ t in 0..1, G (shiftPoint r x.val.1 (c, t)) (x.val.2 (c, t)) := by
-  simp [shiftedAction_def, shiftPoint_add_coe]
+  simp [shiftedAction_def]
 
 namespace IsNondegenerate.IsFloerHomotopy
 
