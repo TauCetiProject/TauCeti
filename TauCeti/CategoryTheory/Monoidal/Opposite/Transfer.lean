@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Opposite
-public import Mathlib.CategoryTheory.Presentable.Finite
+public import Mathlib.CategoryTheory.Presentable.Basic
 import Mathlib.CategoryTheory.Adjunction.Limits
 
 /-!

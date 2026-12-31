@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Comod.FilteredColimit
 public import TauCeti.CategoryTheory.Monoidal.Comod.Map
+import TauCeti.CategoryTheory.Monoidal.Comon.Colimits
 
 /-!
 # Gluing comodule structures along an exhaustion

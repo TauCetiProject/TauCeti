@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Action.Colimits
 public import TauCeti.CategoryTheory.Monoidal.Comod.Basic
-public import TauCeti.CategoryTheory.Monoidal.Comon.Colimits
+import TauCeti.CategoryTheory.Monoidal.Comon.Colimits
 
 /-!
 # Comodules over a filtered colimit of comonoids
