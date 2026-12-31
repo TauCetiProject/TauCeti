@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Analytic.OfScalars
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Ring.Basic
@@ -46,6 +47,7 @@ there jointly in `(λ, γ², z)`.
 * `AnalyticAt.eventuallyEq_mul_factorRegular`, `AnalyticOnNhd.eqOn_mul_factorRegular`: a solution
   `g` analytic at `1` is `g(1) h`, near `1` and on every preconnected set in the disc
   `|z - 1| < 2` that contains `1` and on which `g` is analytic.
+* `AnalyticAt.eventuallyEq_mul_factorRegular_neg`: the reflected uniqueness result at `-1`.
 * `TauCeti.analyticOnNhd_factorRegular`: joint analyticity in `(λ, γ², z)`.
 
 ## References
@@ -376,6 +378,28 @@ theorem _root_.AnalyticAt.eventuallyEq_mul_factorRegular {g : ℂ → ℂ} (hg :
   refine hsum.unique (((hasSum_factorRegular (mem_ball_iff_norm.1 hz2)).mul_left _).congr_fun
     fun k ↦ ?_)
   rw [hcoeff, h0, mul_assoc]
+
+variable {m lam c2} in
+/-- A function analytic at `-1` that solves the factor equation on a punctured neighbourhood
+of `-1` agrees near `-1` with its value there times the reflected regular solution. -/
+theorem _root_.AnalyticAt.eventuallyEq_mul_factorRegular_neg {g : ℂ → ℂ}
+    (hg : AnalyticAt ℂ g (-1))
+    (h : ∀ᶠ z in 𝓝[≠] (-1), (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) :
+    g =ᶠ[𝓝 (-1)] fun z ↦ g (-1) * factorRegular m lam c2 (-z) := by
+  have ha : AnalyticAt ℂ (fun z ↦ g (-z)) 1 := hg.comp_of_eq analyticAt_id.neg rfl
+  have he := ha.eventuallyEq_mul_factorRegular (m := m) (lam := lam) (c2 := c2) (by
+    have hn : Tendsto Neg.neg (𝓝[≠] (1 : ℂ)) (𝓝[≠] (-1)) :=
+      continuous_neg.continuousWithinAt.tendsto_nhdsWithin fun _ hz ↦
+        fun he ↦ hz (neg_injective he)
+    filter_upwards [hn.eventually h] with z hz
+    rw [show deriv (fun w ↦ g (-w)) = -(fun w ↦ deriv g (-w)) from
+      funext (deriv_comp_neg g), deriv.neg, deriv_comp_neg]
+    simpa [sub_eq_add_neg] using hz)
+  have ht : Tendsto Neg.neg (𝓝 (-1 : ℂ)) (𝓝 1) := by
+    simpa using continuous_neg.tendsto (-1 : ℂ)
+  filter_upwards [ht.eventually he] with z hz
+  simpa using hz
 
 variable {m lam c2} in
 /-- A function `g` that is analytic on a preconnected set `U` with `1 ∈ U` and `‖z - 1‖ < 2` on

@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
-import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
 import TauCeti.Analysis.SpecialFunctions.Spheroidal.RegularSolution
 
@@ -54,23 +53,6 @@ private theorem analyticAt_zerothCoeff {z : ℂ} (hz : 1 - z ^ 2 ≠ 0) :
     AnalyticAt ℂ (fun z : ℂ ↦ (lam - m * (m + 1) + c2 * (1 - z ^ 2)) / (1 - z ^ 2)) z := by
   fun_prop (disch := exact hz)
 
-/-- Reflection reduces the singular point at `-1` to the regular solution at `1`. -/
-private theorem eventuallyEq_mul_factorRegular_neg {g : ℂ → ℂ} (hg : AnalyticAt ℂ g (-1))
-    (h : ∀ᶠ z in 𝓝 (-1), (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) :
-    g =ᶠ[𝓝 (-1)] fun z ↦ g (-1) * factorRegular m lam c2 (-z) := by
-  have ha : AnalyticAt ℂ (fun z ↦ g (-z)) 1 := hg.comp_of_eq analyticAt_id.neg rfl
-  have he := ha.eventuallyEq_mul_factorRegular (m := m) (lam := lam) (c2 := c2) (by
-    apply Eventually.filter_mono nhdsWithin_le_nhds
-    filter_upwards [(continuous_neg.tendsto (1 : ℂ)).eventually h] with z hz
-    rw [show deriv (fun w ↦ g (-w)) = -(fun w ↦ deriv g (-w)) from
-      funext (deriv_comp_neg g), deriv.neg, deriv_comp_neg]
-    simpa [sub_eq_add_neg] using hz)
-  have ht : Tendsto Neg.neg (𝓝 (-1 : ℂ)) (𝓝 1) := by
-    simpa using continuous_neg.tendsto (-1 : ℂ)
-  filter_upwards [ht.eventually he] with z hz
-  simpa using hz
-
 variable {z₀ : ℂ}
 
 /-- Two functions holomorphic on a connected open set `U` that solve the factor equation near
@@ -92,9 +74,11 @@ theorem _root_.IsOpen.eqOn_of_spheroidal_factor_equation {g₁ g₂ : ℂ → �
         (h₁.filter_mono nhdsWithin_le_nhds)).trans ?_
       rw [h]
       exact ((hb _ hz₀).eventuallyEq_mul_factorRegular (h₂.filter_mono nhdsWithin_le_nhds)).symm
-    · refine (eventuallyEq_mul_factorRegular_neg (ha _ hz₀) h₁).trans ?_
+    · refine ((ha _ hz₀).eventuallyEq_mul_factorRegular_neg
+        (h₁.filter_mono nhdsWithin_le_nhds)).trans ?_
       rw [h]
-      exact (eventuallyEq_mul_factorRegular_neg (hb _ hz₀) h₂).symm
+      exact ((hb _ hz₀).eventuallyEq_mul_factorRegular_neg
+        (h₂.filter_mono nhdsWithin_le_nhds)).symm
   refine eqOn_of_deriv_deriv_add_mul_deriv_add_mul_eq hU hUc hz₀
     (analyticAt_firstCoeff (m := m) hn)
     (analyticAt_zerothCoeff (m := m) (lam := lam) (c2 := c2) hn) hg₁ hg₂ ?_ h h'
