@@ -70,9 +70,9 @@ continuous surjective homomorphism from `W` to the relative Weil group `W_{L/K}`
 for example the projection of the global Weil group `W_K`. The L-homomorphism of `ν = log ‖p ·‖` and
 a closed immersion `𝔾ₐ → G` is not admissible. -/
 theorem not_isAdmissible_ofUnipotent_relativeGlobalWeilAbsNorm [CharZero E]
-    (hp : Function.Surjective p) : ¬ (ofUnipotent σ hτ φ ((NNReal.logUnitsHom E).comp
+    (hp : Function.Surjective p) : ¬ (ofUnipotent σ hτ φ ((nnrealLogUnitsHom E).comp
       ((continuousRelativeGlobalWeilAbsNorm K L).comp p))).IsAdmissible := by
-  rw [isAdmissible_ofUnipotent_logUnitsHom_iff σ hτ hφ]
+  rw [isAdmissible_ofUnipotent_nnrealLogUnitsHom_iff σ hτ hφ]
   intro h
   -- The norm is surjective, so it has values different from `1`.
   obtain ⟨u, hu⟩ := exists_ne (1 : ℝ≥0ˣ)
@@ -89,9 +89,9 @@ theorem not_isSemisimple_mapConjClass_ofUnipotent_relativeGlobalWeilAbsNorm
     (hϖ : Valued.v (ϖ : v.adicCompletion K) = WithZero.exp (-1)) {c : LGroup.ConjClass σ E}
     (hc : relativeGlobalWeilToIdeleClass K L (p c.right) =
       IdeleClassGroup.ofAdicCompletion (𝓞 K) K v ϖ) :
-    ¬ ((ofUnipotent σ hτ φ ((NNReal.logUnitsHom E).comp
+    ¬ ((ofUnipotent σ hτ φ ((nnrealLogUnitsHom E).comp
       ((continuousRelativeGlobalWeilAbsNorm K L).comp p))).mapConjClass c).IsSemisimple := by
-  rw [isSemisimple_mapConjClass_ofUnipotent_logUnitsHom_iff σ hτ hφ,
+  rw [isSemisimple_mapConjClass_ofUnipotent_nnrealLogUnitsHom_iff σ hτ hφ,
     ContinuousMonoidHom.comp_toFun, continuousRelativeGlobalWeilAbsNorm_apply]
   intro h
   have hv := coe_relativeGlobalWeilAbsNorm_of_transfer_eq_ofAdicCompletion v hϖ

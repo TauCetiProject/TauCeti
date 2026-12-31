@@ -39,8 +39,8 @@ there is a nonzero `ν`, the logarithm of the cyclotomic character: see
   image are those over the `w` with `ν w = 0`.
 * `TauCeti.Langlands.LHom.isAdmissible_ofUnipotent_iff`: the L-homomorphism is admissible exactly
   for `ν = 0`.
-* `TauCeti.Langlands.LHom.isSemisimple_mapConjClass_ofUnipotent_logUnitsHom_iff` and
-  `TauCeti.Langlands.LHom.isAdmissible_ofUnipotent_logUnitsHom_iff`: the same criteria for
+* `TauCeti.Langlands.LHom.isSemisimple_mapConjClass_ofUnipotent_nnrealLogUnitsHom_iff` and
+  `TauCeti.Langlands.LHom.isAdmissible_ofUnipotent_nnrealLogUnitsHom_iff`: the same criteria for
   `ν = log N`, where `N` is a continuous homomorphism from `W` to the positive real numbers.
 
 ## References
@@ -154,18 +154,18 @@ variable [Algebra ℝ E] [ContinuousSMul ℝ E] (N : W →ₜ* ℝ≥0ˣ)
 /-- **The L-homomorphism of the logarithm of a norm.** Let `N` be a continuous homomorphism from `W`
 to the positive real numbers. The L-homomorphism of `ν = log N` and a closed immersion `𝔾ₐ → G` maps
 a class over `w` to a semisimple class exactly when `N w = 1`. -/
-theorem isSemisimple_mapConjClass_ofUnipotent_logUnitsHom_iff (c : LGroup.ConjClass σ E) :
-    ((ofUnipotent σ hτ φ ((NNReal.logUnitsHom E).comp N)).mapConjClass c).IsSemisimple ↔
+theorem isSemisimple_mapConjClass_ofUnipotent_nnrealLogUnitsHom_iff (c : LGroup.ConjClass σ E) :
+    ((ofUnipotent σ hτ φ ((nnrealLogUnitsHom E).comp N)).mapConjClass c).IsSemisimple ↔
       N c.right = 1 := by
   rw [isSemisimple_mapConjClass_ofUnipotent_iff σ hτ hφ, ContinuousMonoidHom.comp_toFun,
-    NNReal.logUnitsHom_eq_one_iff]
+    nnrealLogUnitsHom_eq_one_iff]
 
 /-- The L-homomorphism of `ν = log N` and a closed immersion `𝔾ₐ → G` is admissible exactly when `N`
 is trivial. -/
-theorem isAdmissible_ofUnipotent_logUnitsHom_iff [CharZero E] :
-    (ofUnipotent σ hτ φ ((NNReal.logUnitsHom E).comp N)).IsAdmissible ↔ ∀ w, N w = 1 := by
+theorem isAdmissible_ofUnipotent_nnrealLogUnitsHom_iff [CharZero E] :
+    (ofUnipotent σ hτ φ ((nnrealLogUnitsHom E).comp N)).IsAdmissible ↔ ∀ w, N w = 1 := by
   simp_rw [isAdmissible_ofUnipotent_iff σ hτ hφ, ContinuousMonoidHom.comp_toFun,
-    NNReal.logUnitsHom_eq_one_iff]
+    nnrealLogUnitsHom_eq_one_iff]
 
 end Semisimple
 

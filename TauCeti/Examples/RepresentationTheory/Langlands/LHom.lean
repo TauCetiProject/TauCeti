@@ -172,7 +172,7 @@ example (K : Type) [Field K] [NumberField K] :
           ((Algebra.ofId K (SeparableClosure K)).globalWeilToRelative w) : ℝ≥0) : ℂ); 0, 1]) ∧
       ¬ φ.IsAdmissible := by
   refine ⟨ofUnipotent 1 rfl (GeneralLinear.rootSubgroupCoordinateMap (zero_ne_one' (Fin 2)))
-    ((NNReal.logUnitsHom ℂ).comp ((ClassFieldTheory.continuousRelativeGlobalWeilAbsNorm K K).comp
+    ((nnrealLogUnitsHom ℂ).comp ((ClassFieldTheory.continuousRelativeGlobalWeilAbsNorm K K).comp
       (Algebra.ofId K (SeparableClosure K)).globalWeilToRelative)), fun w ↦ ?_,
     not_isAdmissible_ofUnipotent_relativeGlobalWeilAbsNorm 1 rfl
       (GeneralLinear.rootSubgroupCoordinateMap_surjective _) _
@@ -193,7 +193,7 @@ example (p : ℕ) [Fact p.Prime] :
         !![1, algebraMap ℚ_[p] _ (padicUnitLog p (localCyclotomicCharacter p ℚ w)); 0, 1]) ∧
       ¬ φ.IsAdmissible := by
   refine ⟨ofUnipotent 1 rfl (GeneralLinear.rootSubgroupCoordinateMap (zero_ne_one' (Fin 2)))
-    ((padicUnitLogHomBaseChange p _).comp (continuousLocalCyclotomicCharacter p ℚ)), fun w ↦ ?_,
+    ((padicUnitLogHom p _).comp (continuousLocalCyclotomicCharacter p ℚ)), fun w ↦ ?_,
     not_isAdmissible_ofUnipotent_localCyclotomicCharacter 1 rfl
       (GeneralLinear.rootSubgroupCoordinateMap_surjective _)⟩
   rw [pointsMulEquiv_ofUnipotent_cocycle]

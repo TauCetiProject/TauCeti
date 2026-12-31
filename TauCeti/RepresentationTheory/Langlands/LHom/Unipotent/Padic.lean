@@ -31,8 +31,8 @@ The criteria hold for every topological group `W` with a continuous homomorphism
 
 ## Main results
 
-* `TauCeti.Langlands.LHom.isSemisimple_mapConjClass_ofUnipotent_padicUnitLog_iff` and
-  `TauCeti.Langlands.LHom.isAdmissible_ofUnipotent_padicUnitLog_iff`: the classes with semisimple
+* `TauCeti.Langlands.LHom.isSemisimple_mapConjClass_ofUnipotent_padicUnitLogHom_iff` and
+  `TauCeti.Langlands.LHom.isAdmissible_ofUnipotent_padicUnitLogHom_iff`: the classes with semisimple
   image, and the criterion for admissibility, for the L-homomorphism of `log χ`.
 * `TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_localCyclotomicCharacter`: for the cyclotomic
   character of a number field, it is not admissible.
@@ -66,19 +66,19 @@ include hφ
 /-- **The L-homomorphism of the logarithm of a `p`-adic character.** Let `χ` be a continuous
 homomorphism from `W` to `ℤ_pˣ`. The L-homomorphism of `ν = log χ` and a closed immersion `𝔾ₐ → G`
 maps a class over `w` to a semisimple class exactly when `χ(w)` has finite order. -/
-theorem isSemisimple_mapConjClass_ofUnipotent_padicUnitLog_iff (c : LGroup.ConjClass σ E) :
-    ((ofUnipotent σ hτ φ ((padicUnitLogHomBaseChange p E).comp χ)).mapConjClass c).IsSemisimple ↔
+theorem isSemisimple_mapConjClass_ofUnipotent_padicUnitLogHom_iff (c : LGroup.ConjClass σ E) :
+    ((ofUnipotent σ hτ φ ((padicUnitLogHom p E).comp χ)).mapConjClass c).IsSemisimple ↔
       IsOfFinOrder (χ c.right) := by
   rw [isSemisimple_mapConjClass_ofUnipotent_iff σ hτ hφ, ContinuousMonoidHom.comp_toFun,
-    padicUnitLogHomBaseChange_eq_one_iff]
+    padicUnitLogHom_eq_one_iff]
 
 /-- The L-homomorphism of `ν = log χ` and a closed immersion `𝔾ₐ → G` is admissible exactly when all
 values of `χ` have finite order. -/
-theorem isAdmissible_ofUnipotent_padicUnitLog_iff [CharZero E] :
-    (ofUnipotent σ hτ φ ((padicUnitLogHomBaseChange p E).comp χ)).IsAdmissible ↔
+theorem isAdmissible_ofUnipotent_padicUnitLogHom_iff [CharZero E] :
+    (ofUnipotent σ hτ φ ((padicUnitLogHom p E).comp χ)).IsAdmissible ↔
       ∀ w, IsOfFinOrder (χ w) := by
   simp_rw [isAdmissible_ofUnipotent_iff σ hτ hφ, ContinuousMonoidHom.comp_toFun,
-    padicUnitLogHomBaseChange_eq_one_iff]
+    padicUnitLogHom_eq_one_iff]
 
 end Character
 
@@ -91,9 +91,9 @@ topological field over `ℚ_p`. The L-homomorphism of `ν = log χ` and a closed
 theorem not_isAdmissible_ofUnipotent_localCyclotomicCharacter {K : Type*} [Field K] [NumberField K]
     (σ : Field.absoluteGaloisGroup K →* Aut A) {τ : Field.absoluteGaloisGroup K →* Aut B}
     [Finite τ.range] (hτ : τ = 1) (hφ : Function.Surjective φ.hom) :
-    ¬ (ofUnipotent σ hτ φ ((padicUnitLogHomBaseChange p E).comp
+    ¬ (ofUnipotent σ hτ φ ((padicUnitLogHom p E).comp
       (continuousLocalCyclotomicCharacter p K))).IsAdmissible := by
-  rw [isAdmissible_ofUnipotent_padicUnitLog_iff σ hτ hφ]
+  rw [isAdmissible_ofUnipotent_padicUnitLogHom_iff σ hτ hφ]
   intro h
   obtain ⟨w, hw⟩ := exists_forall_localCyclotomicCharacter_zpow_ne_one p K
   obtain ⟨n, hn, h1⟩ := isOfFinOrder_iff_zpow_eq_one.1 (h w)
@@ -106,9 +106,9 @@ admissible. -/
 theorem not_isAdmissible_ofUnipotent_localCyclotomicCharacter_ratPadic
     (σ : Field.absoluteGaloisGroup ℚ_[p] →* Aut A) {τ : Field.absoluteGaloisGroup ℚ_[p] →* Aut B}
     [Finite τ.range] (hτ : τ = 1) (hφ : Function.Surjective φ.hom) :
-    ¬ (ofUnipotent σ hτ φ ((padicUnitLogHomBaseChange p E).comp
+    ¬ (ofUnipotent σ hτ φ ((padicUnitLogHom p E).comp
       (continuousLocalCyclotomicCharacter p ℚ_[p]))).IsAdmissible := by
-  rw [isAdmissible_ofUnipotent_padicUnitLog_iff σ hτ hφ]
+  rw [isAdmissible_ofUnipotent_padicUnitLogHom_iff σ hτ hφ]
   intro h
   obtain ⟨w, hw⟩ := surjective_localCyclotomicCharacter_ratPadic p (arithmeticGenerator p)
   refine padicUnitLog_arithmeticGenerator_ne_zero p (padicUnitLog_eq_zero_iff.2 ?_)

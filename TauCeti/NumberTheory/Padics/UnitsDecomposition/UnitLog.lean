@@ -38,11 +38,10 @@ so its restriction to units agrees with `padicUnitLog`.
 * `TauCeti.padicUnitLog p`: the logarithm `ℤ_pˣ → ℚ_p`, with its series form
   `TauCeti.padicUnitLog_eq_tsum`.
 * `TauCeti.localIwasawaLog_eq_padicUnitLog`: agreement with the Iwasawa logarithm on units.
-* `TauCeti.padicUnitLogHom p`: the same map as a continuous homomorphism
-  `ℤ_pˣ →ₜ* Multiplicative ℚ_p`, from the multiplicative to the additive group.
-* `TauCeti.padicUnitLogHomBaseChange p E`: the same map with values in a topological
-  `ℚ_p`-algebra `E`; its kernel is the group of roots of unity
-  (`TauCeti.padicUnitLogHomBaseChange_eq_one_iff`).
+* `TauCeti.padicUnitLogHom p E`: the same map as a continuous homomorphism
+  `ℤ_pˣ →ₜ* Multiplicative E`, from the multiplicative group to the additive group of a topological
+  `ℚ_p`-algebra `E`, for example `ℚ_p`; its kernel is the group of roots of unity
+  (`TauCeti.padicUnitLogHom_eq_one_iff`).
 * `TauCeti.padicUnitLog_eq_zero_iff`: the logarithm vanishes exactly on the roots of unity.
 * `TauCeti.padicUnitLog_eq_log`: on `1 + qℤ_p` the unit logarithm is the logarithm series
   itself; for odd `p` this is every `x ≡ 1 mod p` (`TauCeti.padicUnitLog_eq_log_of_ne_two`).
@@ -170,21 +169,26 @@ theorem continuous_padicUnitLog : Continuous (padicUnitLog p) := by
     (continuous_toAdd.comp (padicIntUnitsEquivZModUnitsProd p).continuous.snd))
 
 variable (p) in
-/-- **The unit logarithm as a continuous homomorphism** `ℤ_pˣ → ℚ_p`, from the multiplicative
-group of units to the additive group of `ℚ_p`. -/
-noncomputable def padicUnitLogHom : ℤ_[p]ˣ →ₜ* Multiplicative ℚ_[p] where
-  toFun x := .ofAdd (padicUnitLog p x)
-  map_one' := by rw [padicUnitLog_one, ofAdd_zero]
-  map_mul' x y := by rw [padicUnitLog_mul, ofAdd_add]
-  continuous_toFun := continuous_ofAdd.comp (continuous_padicUnitLog p)
+/-- **The unit logarithm as a continuous homomorphism** `ℤ_pˣ → E`, from the multiplicative group of
+units to the additive group of a topological `ℚ_p`-algebra `E`, for example `ℚ_p` or an algebraic
+closure of it. -/
+noncomputable def padicUnitLogHom (E : Type*) [Semiring E] [Algebra ℚ_[p] E] [TopologicalSpace E]
+    [ContinuousSMul ℚ_[p] E] : ℤ_[p]ˣ →ₜ* Multiplicative E where
+  toFun x := .ofAdd (algebraMap ℚ_[p] E (padicUnitLog p x))
+  map_one' := by rw [padicUnitLog_one, map_zero, ofAdd_zero]
+  map_mul' x y := by rw [padicUnitLog_mul, map_add, ofAdd_add]
+  continuous_toFun := continuous_ofAdd.comp <|
+    (continuous_algebraMap ℚ_[p] E).comp (continuous_padicUnitLog p)
 
 @[simp]
-theorem padicUnitLogHom_apply (x : ℤ_[p]ˣ) : padicUnitLogHom p x = .ofAdd (padicUnitLog p x) :=
+theorem padicUnitLogHom_apply {E : Type*} [Semiring E] [Algebra ℚ_[p] E] [TopologicalSpace E]
+    [ContinuousSMul ℚ_[p] E] (x : ℤ_[p]ˣ) :
+    padicUnitLogHom p E x = .ofAdd (algebraMap ℚ_[p] E (padicUnitLog p x)) :=
   (rfl)
 
 @[simp]
 theorem padicUnitLog_inv (x : ℤ_[p]ˣ) : padicUnitLog p x⁻¹ = -padicUnitLog p x := by
-  simpa using congrArg Multiplicative.toAdd (map_inv (padicUnitLogHom p) x)
+  simpa using congrArg Multiplicative.toAdd (map_inv (padicUnitLogHom p ℚ_[p]) x)
 
 @[simp]
 theorem padicUnitLog_div (x y : ℤ_[p]ˣ) :
@@ -194,7 +198,7 @@ theorem padicUnitLog_div (x y : ℤ_[p]ˣ) :
 @[simp]
 theorem padicUnitLog_zpow (x : ℤ_[p]ˣ) (n : ℤ) :
     padicUnitLog p (x ^ n) = n * padicUnitLog p x := by
-  simpa [zsmul_eq_mul] using congrArg Multiplicative.toAdd (map_zpow (padicUnitLogHom p) x n)
+  simpa [zsmul_eq_mul] using congrArg Multiplicative.toAdd (map_zpow (padicUnitLogHom p ℚ_[p]) x n)
 
 @[simp]
 theorem padicUnitLog_pow (x : ℤ_[p]ˣ) (n : ℕ) :
@@ -208,32 +212,12 @@ theorem padicUnitLog_eq_zero_iff {x : ℤ_[p]ˣ} : padicUnitLog p x = 0 ↔ IsOf
     or_iff_right pow_padicUnitsDepth_ne_zero, PadicInt.coe_eq_zero, toAdd_eq_zero,
     ← mem_torsion_padicIntUnits_iff, CommGroup.mem_torsion]
 
-section BaseChange
-
-variable (E : Type*) [Semiring E] [Algebra ℚ_[p] E] [TopologicalSpace E] [ContinuousSMul ℚ_[p] E]
-
-variable (p) in
-/-- **The unit logarithm with values in a `ℚ_p`-algebra.** For a topological `ℚ_p`-algebra `E`, for
-example an algebraic closure of `ℚ_p`, this is the continuous homomorphism `ℤ_pˣ → E` from the
-multiplicative group of units to the additive group of `E` that is the unit logarithm followed by
-`ℚ_p → E`. -/
-noncomputable def padicUnitLogHomBaseChange : ℤ_[p]ˣ →ₜ* Multiplicative E :=
-  (algebraMapCLM ℚ_[p] E).toContinuousAddMonoidHom.toMultiplicative.comp (padicUnitLogHom p)
-
-variable {E}
-
-@[simp]
-theorem padicUnitLogHomBaseChange_apply (x : ℤ_[p]ˣ) :
-    padicUnitLogHomBaseChange p E x = .ofAdd (algebraMap ℚ_[p] E (padicUnitLog p x)) := by
-  simp [padicUnitLogHomBaseChange]
-
 /-- The unit logarithm with values in a nontrivial `ℚ_p`-algebra vanishes exactly on the roots of
 unity. -/
-theorem padicUnitLogHomBaseChange_eq_one_iff [Nontrivial E] {x : ℤ_[p]ˣ} :
-    padicUnitLogHomBaseChange p E x = 1 ↔ IsOfFinOrder x := by
-  rw [padicUnitLogHomBaseChange_apply, ofAdd_eq_one, map_eq_zero, padicUnitLog_eq_zero_iff]
-
-end BaseChange
+theorem padicUnitLogHom_eq_one_iff {E : Type*} [Semiring E] [Nontrivial E] [Algebra ℚ_[p] E]
+    [TopologicalSpace E] [ContinuousSMul ℚ_[p] E] {x : ℤ_[p]ˣ} :
+    padicUnitLogHom p E x = 1 ↔ IsOfFinOrder x := by
+  rw [padicUnitLogHom_apply, ofAdd_eq_one, map_eq_zero, padicUnitLog_eq_zero_iff]
 
 variable (p) in
 @[simp]
