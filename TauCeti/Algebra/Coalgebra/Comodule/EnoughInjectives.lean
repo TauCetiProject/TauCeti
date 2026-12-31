@@ -111,15 +111,9 @@ theorem exists_hom_apply_one_eq_of_injective {B : Type v} [Semiring B] [Bialgebr
     ∃ γ : Comodule.Hom k B B V, γ 1 = x := by
   obtain ⟨r, hr⟩ := exists_retraction_of_injective V
   let g : Comodule.Hom k B B (V ⊗[k] B) :=
-    { toLinearMap := TensorProduct.mk k V B x
-      map_coact := by
-        ext b
-        rw [LinearMap.comp_apply, LinearMap.comp_apply, TensorProduct.mk_apply,
-          Comodule.cofree_coact, ← Comodule.cofreeCoact_def, Comodule.cofreeCoact_tmul]
-        induction Coalgebra.comul (R := k) b with
-        | add y z hy hz => simp [hy, hz, TensorProduct.tmul_add]
-        | tmul y z => simp }
-  exact ⟨r.comp g, (congrArg r hx.symm).trans (hr x)⟩
+    .cofreeLift (LinearMap.toSpanSingleton k V x ∘ₗ Coalgebra.counit)
+  have hg : g 1 = x ⊗ₜ[k] 1 := by simp [g, Algebra.TensorProduct.one_def]
+  exact ⟨r.comp g, by rw [Comodule.Hom.comp_apply, hg, ← hx, hr]⟩
 
 /-- Over a flat coalgebra, a comodule whose underlying module is injective and whose
 coaction has a comodule retraction is injective. -/

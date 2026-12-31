@@ -35,7 +35,7 @@ variable {R H K A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
   [Semiring K] [Bialgebra R K] [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
 
 /-- Corestriction of a comodule algebra along a bialgebra morphism. -/
-@[implicit_reducible]
+@[expose, implicit_reducible]
 noncomputable def Corestrict (f : H →ₐc[R] K) : ComoduleAlgebra R K A where
   toComodule := Comodule.Corestrict f.toCoalgHom
   coact_one := by

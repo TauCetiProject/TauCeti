@@ -94,10 +94,8 @@ theorem isGeometricallyReductive_of_leftColinear (f : H →ₐc[k] K)
     rw [LinearMap.rTensor_comp_apply, rTensor_inducedEval_coact, ← LinearMap.lTensor_rTensor_comm,
       hφ, hv, LinearMap.lTensor_tmul, h1]
   have hψ : ψ m = 1 := by
-    have h := congr((Coalgebra.counit (R := k) (A := H)).lTensor k $hm)
-    rw [LinearMap.lTensor_rTensor_comm, lTensor_counit_coact, LinearMap.rTensor_tmul,
-      LinearMap.lTensor_tmul, Bialgebra.counit_one] at h
-    simpa using congr(TensorProduct.rid k k $h)
+    rw [← counit_matrixCoefficient (C := H) ψ m, matrixCoefficient_def, ← LinearMap.rTensor_def, hm]
+    simp
   obtain ⟨d, hd, F, hF, hFd, hF1⟩ := hH.exists_lift_eq_apply_pow (hm.trans (by rw [hψ]))
   refine ⟨d, hd, SymmetricAlgebra.map k e.toLinearMap F,
     e.map_mem_coinvariants_symmetricAlgebra ?_,
@@ -122,29 +120,23 @@ theorem isGeometricallyReductive_of_comoduleHom {H : Type v} [CommSemiring H]
   let _ : Comodule k K H := Corestrict f.toCoalgHom
   refine f.isGeometricallyReductive_of_leftColinear hH
     (HopfAlgebra.antipode k ∘ₗ γ.toLinearMap ∘ₗ HopfAlgebra.antipode k) ?_ (by simp [h1])
-  -- The antipode exchanges the left and the right coaction of `K`.
-  have hcoactH (z : H ⊗[k] H) : (f.toCoalgHom : H →ₗ[k] K).rTensor H
-      (TensorProduct.map (HopfAlgebra.antipode k) (HopfAlgebra.antipode k)
-        (TensorProduct.comm k H H z)) =
-      TensorProduct.map (HopfAlgebra.antipode k) (HopfAlgebra.antipode k)
-        (TensorProduct.comm k H K (TensorProduct.map .id f.toCoalgHom.toLinearMap z)) := by
-    induction z with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul a b => simp
-  have hcoactK (z : K ⊗[k] K) : TensorProduct.map (HopfAlgebra.antipode k) (HopfAlgebra.antipode k)
-      (TensorProduct.comm k H K (TensorProduct.map γ.toLinearMap .id
-        (TensorProduct.map (HopfAlgebra.antipode k) (HopfAlgebra.antipode k)
-          (TensorProduct.comm k K K z)))) =
-      (HopfAlgebra.antipode k ∘ₗ γ.toLinearMap ∘ₗ HopfAlgebra.antipode k).lTensor K z := by
-    induction z with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul a b => simp
+  have hf : (f.toCoalgHom : H →ₗ[k] K) ∘ₗ HopfAlgebra.antipode k =
+      HopfAlgebra.antipode k ∘ₗ (f.toCoalgHom : H →ₗ[k] K) := LinearMap.ext fun _ ↦ by simp
+  have hS : HopfAlgebra.antipode k ∘ₗ HopfAlgebra.antipode k = (.id : K →ₗ[k] K) :=
+    LinearMap.ext fun _ ↦ by simp
   ext x
   have hx := γ.map_coact_apply (HopfAlgebra.antipode k x)
   rw [Comodule.corestrict_coact_apply, instSelf_coact, instSelf_coact,
     HopfAlgebra.antipode_comul_antidistrib_apply] at hx
-  simp only [LinearMap.comp_apply, HopfAlgebra.antipode_comul_antidistrib_apply]
-  rw [hcoactH, Comodule.Hom.coe_toLinearMap, ← hx, hcoactK]
+  -- The antipode exchanges the left and the right coaction of `K`.
+  have hx' := congr(TensorProduct.map (HopfAlgebra.antipode k) (HopfAlgebra.antipode k)
+    (TensorProduct.comm k H K $hx))
+  simp only [← TensorProduct.map_comm, TensorProduct.comm_comm, TensorProduct.map_map,
+    LinearMap.id_comp, hS, CoalgHom.toLinearMap_eq_ofClass] at hx'
+  simp only [LinearMap.comp_apply, HopfAlgebra.antipode_comul_antidistrib_apply,
+    LinearMap.rTensor_def, LinearMap.lTensor_def, TensorProduct.map_map, hf, LinearMap.id_comp,
+    Comodule.Hom.coe_toLinearMap]
+  exact hx'.symm
 
 /-- **Geometric reductivity passes to subgroups over which the group is injective.** Let
 `f : H → K` be a morphism of commutative Hopf algebras over a field. If `H` is geometrically
@@ -155,9 +147,9 @@ theorem isGeometricallyReductive_of_injective_corestrict {H K : Type v} [CommSem
     [Injective ((ComoduleCat.corestrict.{u, v, v, v} f.toCoalgHom).obj (.of k H H))] :
     IsGeometricallyReductive k K := by
   have hone : letI : Comodule k K H := Comodule.Corestrict f.toCoalgHom
-      coact (R := k) (C := K) (1 : H) = 1 ⊗ₜ[k] 1 := by
-    rw [Comodule.corestrict_coact_apply, coact_one, Algebra.TensorProduct.one_def]
-    simp
+      coact (R := k) (C := K) (1 : H) = 1 ⊗ₜ[k] 1 :=
+    letI := ComoduleAlgebra.Corestrict (A := H) f
+    coact_one
   obtain ⟨γ, h1⟩ := ComoduleCat.exists_hom_apply_one_eq_of_injective.{u, v, v}
     ((ComoduleCat.corestrict.{u, v, v, v} f.toCoalgHom).obj (.of k H H)) (x := (1 : H)) hone
   exact f.isGeometricallyReductive_of_comoduleHom hH γ h1

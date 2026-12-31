@@ -91,7 +91,7 @@ variable (R H M) in
 the multiplicative coaction `TauCeti.Comodule.symmetricAlgebraCoact`.
 
 Like `TauCeti.Comodule.symmetricAlgebra`, this is not a global instance. -/
-@[implicit_reducible]
+@[expose, implicit_reducible]
 noncomputable def symmetricAlgebra : ComoduleAlgebra R H (SymmetricAlgebra R M) where
   toComodule := Comodule.symmetricAlgebra R H M
   coact_one := by rw [Comodule.symmetricAlgebra_coact, AlgHom.toLinearMap_apply, map_one]
@@ -157,22 +157,6 @@ theorem rTensor_lift_coact_ι {A : Type*} [CommSemiring A] [Algebra R A] (f : M 
     ← AlgHom.rTensor_toLinearMap_apply, ← LinearMap.rTensor_comp_apply, AlgHom.toLinearMap_eq_coe,
     SymmetricAlgebra.lift_comp_ι]
 
-/-- If a functional `φ` on a comodule is invariant, then so is the evaluation of polynomial
-functions at `φ`. -/
-theorem rTensor_lift_coact {φ : Module.Dual R M}
-    (hφ : ∀ m : M, φ.rTensor H (Comodule.coact (R := R) (C := H) m) = φ m ⊗ₜ[R] 1)
-    (p : SymmetricAlgebra R M) :
-    Algebra.TensorProduct.rTensor H (SymmetricAlgebra.lift φ)
-        (Comodule.coact (R := R) (C := H) p) = SymmetricAlgebra.lift φ p ⊗ₜ[R] 1 := by
-  have h : (Algebra.TensorProduct.rTensor H (SymmetricAlgebra.lift φ)).comp
-      (coactAlgHom R H (SymmetricAlgebra R M)) =
-        (Algebra.TensorProduct.includeLeft : R →ₐ[R] R ⊗[R] H).comp (SymmetricAlgebra.lift φ) := by
-    refine SymmetricAlgebra.algHom_ext (LinearMap.ext fun m ↦ ?_)
-    simp only [← AlgHom.toLinearMap_eq_coe, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-      AlgHom.comp_apply, coactAlgHom_apply, rTensor_lift_coact_ι, hφ,
-      Algebra.TensorProduct.includeLeft_apply, SymmetricAlgebra.lift_ι_apply]
-  simpa using AlgHom.congr_fun h p
-
 end SymmetricAlgebra
 
 section HilbertIdeal
@@ -234,14 +218,10 @@ noncomputable def liftHom (f : Comodule.Hom R H M A) :
     have h : (Algebra.TensorProduct.map (SymmetricAlgebra.lift f.toLinearMap)
         (AlgHom.id R H)).comp (Comodule.symmetricAlgebraCoact R H M) =
         (coactAlgHom R H A).comp (SymmetricAlgebra.lift f.toLinearMap) := by
-      apply SymmetricAlgebra.algHom_ext
-      ext m
-      simp only [← AlgHom.toLinearMap_eq_coe, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-        AlgHom.comp_apply, Comodule.symmetricAlgebraCoact_ι, SymmetricAlgebra.lift_ι_apply,
-        coactAlgHom_apply]
-      rw [Comodule.Hom.coe_toLinearMap, ← f.map_coact_apply m, ← AlgHom.rTensor_toLinearMap_apply,
-        ← LinearMap.rTensor_comp_apply, AlgHom.toLinearMap_eq_coe, SymmetricAlgebra.lift_comp_ι,
-        LinearMap.rTensor_def]
+      refine SymmetricAlgebra.algHom_ext (LinearMap.ext fun m ↦ ?_)
+      have hm := rTensor_lift_coact_ι (H := H) f.toLinearMap m
+      rw [symmetricAlgebra_coact, LinearMap.rTensor_def, f.map_coact_apply] at hm
+      simpa using hm
     simpa [TensorProduct.AlgebraTensorModule.map_eq] using congrArg AlgHom.toLinearMap h
 
 /-- The underlying map of the equivariant lift is the symmetric-algebra lift. -/
@@ -270,6 +250,20 @@ theorem lift_mem_coinvariants (f : Comodule.Hom R H M A) {x : SymmetricAlgebra R
     (hx : x ∈ coinvariants R H (SymmetricAlgebra R M)) :
     SymmetricAlgebra.lift f.toLinearMap x ∈ coinvariants R H A := by
   exact map_mem_coinvariants _ (coact_lift f) hx
+
+/-- If a functional `φ` on a comodule is invariant, then so is the evaluation of polynomial
+functions at `φ`. -/
+theorem rTensor_lift_coact {φ : Module.Dual R M}
+    (hφ : ∀ m : M, φ.rTensor H (Comodule.coact (R := R) (C := H) m) = φ m ⊗ₜ[R] 1)
+    (p : SymmetricAlgebra R M) :
+    Algebra.TensorProduct.rTensor H (SymmetricAlgebra.lift φ)
+        (Comodule.coact (R := R) (C := H) p) = SymmetricAlgebra.lift φ p ⊗ₜ[R] 1 := by
+  -- An invariant functional is a comodule morphism to the trivial comodule algebra `R`.
+  let _ : ComoduleAlgebra R H R := .trivial
+  let f : Comodule.Hom R H M R :=
+    { toLinearMap := φ
+      map_coact := LinearMap.ext fun m ↦ (hφ m).trans (trivial_coact_apply (φ m)).symm }
+  exact (coact_lift f p).symm.trans (trivial_coact_apply _)
 
 end Lift
 

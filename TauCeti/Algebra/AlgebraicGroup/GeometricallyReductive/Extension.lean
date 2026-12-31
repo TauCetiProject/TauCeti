@@ -15,7 +15,6 @@ import TauCeti.Algebra.AlgebraicGroup.GeometricallyReductive.Finite
 import TauCeti.Algebra.AlgebraicGroup.GeometricallyReductive.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Components
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
-import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Geometric reductivity and extensions
@@ -78,39 +77,28 @@ theorem isGeometricallyReductive_quotient (h : IsShortExact p i)
     (hG : IsGeometricallyReductive k G) : IsGeometricallyReductive k Q :=
   p.hom.isGeometricallyReductive_of_injective h.faithfullyFlat.injective hG
 
-/-- The homogeneous polynomial functions of degree `d` on a representation of `G`, as a subcomodule
-of the comodule algebra of all polynomial functions. -/
-private noncomputable def homogeneousSubcomodule (G : _root_.CommHopfAlgCat.{v} k) (V : Type w)
-    [AddCommMonoid V] [Module k V] [Comodule k G V] (d : ℕ) :
-    Subcomodule k G (SymmetricAlgebra k V) :=
-  .ofSubmodule (SymmetricAlgebra.homogeneousSubmodule k V d) fun x hx ↦ by
-    rw [← LinearMap.rTensor_def, ← DirectSum.decomposeTensor_apply]
-    exact symmetricAlgebra_coact_mem_decomposeTensor hx
-
 /-- If `N` is geometrically reductive, then a nonzero `G`-invariant functional `φ` on `V` has an
 `N`-invariant polynomial function of positive degree that does not vanish at it. -/
 private theorem exists_mem_fixedSubcomodule (h : IsShortExact p i)
     (hN : IsGeometricallyReductive k N) {V : Type w} [AddCommGroup V] [Module k V] [Comodule k G V]
     [Module.Finite k V] {φ : Module.Dual k V} (h0 : φ ≠ 0)
     (hφ : ∀ v : V, φ.rTensor G (Comodule.coact (R := k) (C := G) v) = φ v ⊗ₜ[k] 1) :
-    ∃ d > 0, ∃ F ∈ h.fixedSubcomodule (homogeneousSubcomodule G V d),
+    ∃ d > 0, ∃ F ∈ h.fixedSubcomodule (Comodule.symmetricPowerSubcomodule k G V d),
       SymmetricAlgebra.lift φ (F : SymmetricAlgebra k V) ≠ 0 := by
   let _ : Comodule k N V := Comodule.Corestrict i.hom.toCoalgHom
   obtain ⟨d, hd, F, hF, hFd, hF0⟩ := hN.exists_lift_ne_zero h0 fun v ↦ by
     simpa [LinearMap.rTensor_def, TensorProduct.map_map] using
       congr(TensorProduct.map (.id : k →ₗ[k] k) i.hom.toCoalgHom.toLinearMap $(hφ v))
-  rw [i.hom.symmetricAlgebra_corestrict, mem_coinvariants_corestrict_iff] at hF
-  let D := homogeneousSubcomodule G V d
-  let F' : D := ⟨F, hFd⟩
-  refine ⟨d, hd, F', ?_, hF0⟩
+  rw [mem_coinvariants_iff_mem_fixedSubcomodule, i.hom.symmetricAlgebra_corestrict] at hF
+  let D := Comodule.symmetricPowerSubcomodule k G V d
+  let _ : Comodule k N D := Comodule.Corestrict i.hom.toCoalgHom
+  let _ : Comodule k N (SymmetricAlgebra k V) := Comodule.Corestrict i.hom.toCoalgHom
+  let F' : D := ⟨F, Comodule.mem_symmetricPowerSubcomodule.2 hFd⟩
   -- The invariance of `F` can be tested in the symmetric algebra.
-  rw [h.mem_fixedSubcomodule_iff]
-  apply Module.Flat.rTensor_preserves_injective_linearMap (M := N) (SMulMemClass.subtype D)
-    Subtype.val_injective
-  rw [← LinearMap.lTensor_rTensor_comm, Subcomodule.subtype_rTensor_coact, LinearMap.rTensor_tmul]
-  -- Both sides use the linear map that underlies `i`, reached through different coercions.
-  rwa [Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id, ← LinearMap.lTensor_def,
-    show (i.hom : G →ₐ[k] N).toLinearMap = i.hom from LinearMap.ext fun _ ↦ by simp] at hF
+  exact ⟨d, hd, F', h.mem_fixedSubcomodule_iff_mem_corestrict.2
+    (((Comodule.corestrictHom i.hom.toCoalgHom D.subtype).mem_fixedSubcomodule_iff_of_injective
+      D.subtype_injective F').1 (by
+        rwa [Comodule.corestrictHom_apply, Subcomodule.subtype_apply])), hF0⟩
 
 /-- **Invariants of an extension from invariants of the quotient.** Let `1 → N → G → Q → 1` be exact
 with `Q` geometrically reductive. Let `m` be an `N`-fixed vector of a representation `M` of `G`, and
@@ -124,10 +112,7 @@ theorem exists_lift_eq_apply_pow (h : IsShortExact p i) (hQ : IsGeometricallyRed
       E ∈ SymmetricAlgebra.homogeneousSubmodule k (h.fixedSubcomodule M) e ∧
         SymmetricAlgebra.lift (ψ ∘ₗ SMulMemClass.subtype (h.fixedSubcomodule M)) E = ψ m ^ e := by
   obtain ⟨σ, hσ, -⟩ := h.existsUnique_comoduleFactor (M := M)
-  have hσ' : Comodule.Corestrict p.hom.toCoalgHom =
-      (inferInstance : Comodule k G (h.fixedSubcomodule M)) := by
-    refine Comodule.ext ?_
-    rw [Comodule.corestrict_coact, Comodule.corestrictCoact_eq_lTensor, ← hσ]
+  have hσ' := CoalgHom.corestrict_eq_of_factor p.hom.toCoalgHom σ hσ
   obtain ⟨e, he, E, hE, hEe, hE0⟩ := hQ.exists_lift_eq_apply_pow (m := m)
     (ψ := ψ ∘ₗ SMulMemClass.subtype (h.fixedSubcomodule M)) <| by
       apply Module.Flat.lTensor_preserves_injective_linearMap (M := k) p.hom.toCoalgHom.toLinearMap
@@ -149,7 +134,7 @@ theorem _root_.TauCeti.Bialgebra.IsGeometricallyReductive.of_isShortExact (h : I
   let : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
   -- An `N`-invariant `F` of degree `d > 0` that does not vanish at `φ`.
   obtain ⟨d, hd, F, hF, hF0⟩ := h.exists_mem_fixedSubcomodule hN h0 hφ
-  let D := homogeneousSubcomodule G V d
+  let D := Comodule.symmetricPowerSubcomodule k G V d
   let ψ : Module.Dual k D := (SymmetricAlgebra.lift φ).toLinearMap ∘ₗ SMulMemClass.subtype D
   obtain ⟨e, he, E, hE, hEe, hE0⟩ := h.exists_lift_eq_apply_pow hQ (ψ := ψ) ⟨F, hF⟩ (by
     rw [LinearMap.rTensor_comp_apply, Subcomodule.subtype_rTensor_coact,
@@ -166,7 +151,8 @@ theorem _root_.TauCeti.Bialgebra.IsGeometricallyReductive.of_isShortExact (h : I
     SymmetricAlgebra.algHom_ext (LinearMap.ext fun x ↦ by
       simpa [j, SymmetricAlgebra.algebraMapInv_ι] using
         SymmetricAlgebra.mem_irrelevant_iff_algebraMapInv_eq_zero.mp
-          (HomogeneousIdeal.mem_irrelevant_of_mem _ hd (x : D).property))
+          (HomogeneousIdeal.mem_irrelevant_of_mem _ hd
+            (Comodule.mem_symmetricPowerSubcomodule.1 (x : D).property)))
   rw [← AlgHom.comp_apply, ← AlgHom.comp_apply, h1, h2, hE0,
     SymmetricAlgebra.mem_irrelevant_iff_algebraMapInv_eq_zero.mp
       (HomogeneousIdeal.mem_irrelevant_of_mem _ he hEe)]
