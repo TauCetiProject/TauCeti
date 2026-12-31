@@ -121,10 +121,7 @@ theorem hasCompactSpatialSupport_iff_exists_tsupport_quantizeSchwartzValue_subse
       ∀ (r : ℂ) (hr : r ∈ R) (u : 𝓢(CoordinateSpace n, V)), HasCompactSupport u →
         tsupport (quantizeSchwartzValue (a.toSymbol hr).coefficient u) ⊆ K := by
   have hiff {K : Set (CoordinateSpace n)} (hK : IsCompact K) {r : ℂ} (hr : r ∈ R) :=
-    tsupport_quantizeSchwartzValue_subset_iff (V := V) hK.isClosed
-      (fun x _ ↦ (a.toSymbol hr).continuous_coefficient_slice x)
-      (fun x _ ↦ ((a.toSymbol hr).exists_norm_coefficient_le {x} isCompact_singleton).imp
-        fun _ hC ↦ ⟨m, hC x rfl⟩)
+    (a.toSymbol hr).tsupport_quantizeSchwartzValue_subset_iff hK.isClosed
   rw [hasCompactSpatialSupport_iff_forall_mem]
   refine exists_congr fun K ↦ and_congr_right fun hK ↦ ⟨fun h r hr ↦ (hiff hK hr).2 fun x hx ξ ↦ ?_,
     fun h x hx ξ r hr ↦ ?_⟩

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.WeakParameter.Basic
 import TauCeti.Algebra.Module.LinearMap.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Composition
-import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Quantization
 
 /-!
 # Composition of weakly parametric pseudodifferential operators on a manifold
@@ -86,28 +85,9 @@ open scoped ContDiff Manifold Distributions SchwartzMap
 namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [T2Space M] {R : Opens ℂ} {d m m' : ℝ}
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [NeZero n] {R : Opens ℂ} {d m m' : ℝ}
   {P Q : R → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-
-/-- The weakly parameter-dependent symbol of the chart compressions of a family by `φ` and `ψ` has
-compact spatial support, since at every parameter the outputs of the compression are supported in
-the compact support of `φ`. -/
-theorem WeakParameterSymbol.hasCompactSpatialSupport_of_eq_complexChartCompression
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {b : WeakParameterSymbol n R ℂ ℂ d m}
-    (hb : ∀ (r : R) (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
-      quantizeSchwartzValue (b.toSymbol r.property).coefficient u y =
-        e.complexChartCompression he φ ψ (P r) (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y) :
-    b.HasCompactSpatialSupport := by
-  refine hasCompactSpatialSupport_iff_exists_tsupport_quantizeSchwartzValue_subset.2
-    ⟨tsupport φ, φ.hasCompactSupport.isCompact, fun r hr u _ ↦ closure_mono <|
-      Function.support_subset_iff'.2 fun y hy ↦ ?_⟩
-  rw [hb ⟨r, hr⟩, OpenPartialHomeomorph.complexChartCompression_apply,
-    Function.notMem_support.1 hy, zero_smul]
-
-variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [NeZero n]
 
 /-- **Composition of weakly parametric pseudodifferential operators.** On a manifold of positive
 dimension, if `P` is a weakly parametric pseudodifferential operator of frequency order `m'` and `Q`
@@ -174,7 +154,7 @@ theorem mulLeft_comp_comp_sub_comp_mulLeft_comp_mem_weakParameterPseudodifferent
       with r
   rw [LinearMap.comp_eq_comp_mulLeft_comp_add_comp_mulLeft_one_sub_comp (P r) (Q r) X,
     LinearMap.comp_add, add_sub_cancel_left]
-  rfl
+  simp only [LinearMap.comp_assoc]
 
 /-- **Powers of weakly parametric pseudodifferential operators.** If `P` is a weakly parametric
 pseudodifferential operator of frequency order `m`, then `(P(r) ^ k)` is one of frequency order
@@ -185,10 +165,12 @@ theorem pow_mem_weakParameterPseudodifferentialOperators
   induction k with
   | zero =>
     rw [pow_zero, Nat.cast_zero, zero_mul]
+    simp only [Pi.one_def, Module.End.one_eq_id]
     exact const_mem_weakParameterPseudodifferentialOperators
       id_mem_classicalPseudodifferentialOperators
   | succ k ih =>
     rw [pow_succ', Nat.cast_succ, add_one_mul, add_comm]
+    simp only [Pi.mul_def, Module.End.mul_eq_comp]
     exact comp_mem_weakParameterPseudodifferentialOperators hP ih
 
 /-- **The error of an approximate resolvent belongs to the calculus.** Let `P` be a weakly

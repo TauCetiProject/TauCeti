@@ -48,6 +48,8 @@ input but has output support in no proper subset
   functions (`TauCeti.Symbol.coefficient_eq_of_forall_testFunction_quantizeSchwartzValue_eq`)
   and, for values in a complex Hilbert space, by the pairings of its quantization
   (`TauCeti.Symbol.coefficient_eq_of_forall_integral_inner_eq`).
+* `TauCeti.Symbol.tsupport_quantizeSchwartzValue_subset_iff`: the same for the quantization of a
+  symbol, whose frequency slices are always continuous with polynomial growth.
 * `TauCeti.Symbol.hasCompactSpatialSupport_iff_exists_tsupport_quantizeSchwartzValue_subset`: a
   symbol has compact spatial support exactly when its quantization has output support in a
   compact set.
@@ -204,6 +206,17 @@ theorem quantizeSchwartzValue_injective :
   fun _ _ h ↦ Symbol.ext <| coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦
     congrFun h u
 
+/-- **Output support of a symbol.** For a closed set `K` of positions, `Op(a) u` is supported in
+`K` for every compactly supported Schwartz function `u` exactly when the coefficient of `a` vanishes
+at every position outside `K`. -/
+theorem tsupport_quantizeSchwartzValue_subset_iff (a : Symbol n V W m)
+    {K : Set (CoordinateSpace n)} (hK : IsClosed K) :
+    (∀ u : 𝓢(CoordinateSpace n, V), HasCompactSupport u →
+        tsupport (quantizeSchwartzValue a.coefficient u) ⊆ K) ↔
+      ∀ x ∉ K, ∀ ξ, a.coefficient (x, ξ) = 0 :=
+  TauCeti.tsupport_quantizeSchwartzValue_subset_iff hK (fun x _ ↦ a.continuous_coefficient_slice x)
+    fun x _ ↦ (a.exists_norm_coefficient_le {x} isCompact_singleton).imp fun _ hC ↦ ⟨m, hC x rfl⟩
+
 /-- A symbol has compact spatial support exactly when its quantization has output support in a
 compact set: `Op(a) u` is supported in one compact set `K` for every compactly supported
 Schwartz function `u`. -/
@@ -212,13 +225,9 @@ theorem hasCompactSpatialSupport_iff_exists_tsupport_quantizeSchwartzValue_subse
     a.HasCompactSpatialSupport ↔ ∃ K : Set (CoordinateSpace n), IsCompact K ∧
       ∀ u : 𝓢(CoordinateSpace n, V), HasCompactSupport u →
         tsupport (quantizeSchwartzValue a.coefficient u) ⊆ K := by
-  have hiff {K : Set (CoordinateSpace n)} (hK : IsCompact K) :=
-    tsupport_quantizeSchwartzValue_subset_iff (V := V) hK.isClosed
-      (fun x _ ↦ a.continuous_coefficient_slice x)
-      (fun x _ ↦ (a.exists_norm_coefficient_le {x} isCompact_singleton).imp fun _ hC ↦
-        ⟨m, hC x rfl⟩)
   rw [hasCompactSpatialSupport_iff]
-  exact exists_congr fun K ↦ and_congr_right fun hK ↦ (hiff hK).symm
+  exact exists_congr fun K ↦ and_congr_right fun hK ↦
+    (a.tsupport_quantizeSchwartzValue_subset_iff hK.isClosed).symm
 
 end Symbol
 

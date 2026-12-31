@@ -325,17 +325,21 @@ theorem comp_mem_classicalPseudodifferentialOperators_of_local_right {k m : ℝ}
 /-! ### The chart compressions of a composition -/
 
 /-- **Composing symbols read off from operators.** If `Op(a)` and `Op(b)` are given on Schwartz
-functions by operators `A` and `B` on smooth functions, and `b` has compact spatial support, then
+functions by maps `A` and `B` of smooth functions, and `b` has compact spatial support, then
 `Op(a # b)` is given by `A ∘ B`. -/
-theorem Symbol.quantizeSchwartzValue_sharp_eq_apply_apply {k m : ℝ} {a : Symbol n ℂ ℂ k}
-    {b : Symbol n ℂ ℂ m} (hbs : b.HasCompactSpatialSupport)
-    {A B : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, ℂ), ℂ⟯}
-    (ha : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+theorem Symbol.quantizeSchwartzValue_sharp_eq_apply_apply {V W U : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] [CompleteSpace W]
+    [NormedAddCommGroup U] [NormedSpace ℂ U] [CompleteSpace U] {k m : ℝ} {a : Symbol n W U k}
+    {b : Symbol n V W m} (hbs : b.HasCompactSpatialSupport)
+    {A : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, W), W⟯ →
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, U), U⟯}
+    {B : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, V), V⟯ →
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, W), W⟯}
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, W)) (y : CoordinateSpace n),
       quantizeSchwartzValue a.coefficient u y = A (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y)
-    (hb : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+    (hb : ∀ (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
       quantizeSchwartzValue b.coefficient u y = B (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y)
-    (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n) :
+    (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
     quantizeSchwartzValue (a.sharp b hbs).coefficient u x =
       A (B (ContMDiffMap.ofContDiff u (u.smooth ⊤))) x := by
   rw [Symbol.quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue, ha]
