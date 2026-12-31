@@ -35,7 +35,8 @@ coordinates of the torsion points.
   those over which every point of `A(Kˢ)[n]` is defined.
 * `AbelianVariety.divisionField_le_of_dvd` and `AbelianVariety.divisionField_congr`: monotonicity in
   `n` for divisibility, and invariance under isomorphisms of `A`.
-* `AbelianVariety.mem_fixingSubgroup_divisionField_iff`: the automorphisms that fix `K(A[n])`.
+* `AbelianVariety.mem_fixingSubgroup_divisionField_iff` and `AbelianVariety.mem_divisionField_iff`:
+  the automorphisms that fix `K(A[n])`, and the elements of `K(A[n])`.
 * `AbelianVariety.isGalois_divisionField` and `AbelianVariety.finiteDimensional_divisionField`:
   `K(A[n])` is Galois over `K`, and finite for `n ≠ 0`.
 
@@ -143,6 +144,16 @@ theorem mem_fixingSubgroup_divisionField_iff {σ : AbsoluteGaloisGroup K} :
     fixingSubgroup_fixedField_stabilizer,
     mem_stabilizer_pointCoeffEquiv_iff, Subtype.forall]
   exact forall₂_congr fun P _ ↦ Eq.congr_left (Points.map_congr (fun _ ↦ rfl) P)
+
+/-- An element of `Kˢ` lies in `K(A[n])` if and only if it is fixed by every automorphism of `Kˢ`
+over `K` that fixes every point of `A(Kˢ)` killed by `n`. -/
+theorem mem_divisionField_iff {x : SeparableClosure K} :
+    x ∈ A.divisionField n ↔ ∀ σ : AbsoluteGaloisGroup K,
+      (∀ P ∈ AddSubgroup.torsionBy (A.Points (SeparableClosure K)) n,
+        Points.map σ.toAlgHom P = P) → σ x = x := by
+  rw [← InfiniteGalois.fixedField_fixingSubgroup (A.divisionField n),
+    IntermediateField.mem_fixedField_iff]
+  exact forall_congr' fun _ ↦ imp_congr_left mem_fixingSubgroup_divisionField_iff
 
 variable (A n)
 

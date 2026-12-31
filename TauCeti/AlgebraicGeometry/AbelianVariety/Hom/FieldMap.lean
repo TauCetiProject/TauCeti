@@ -143,6 +143,12 @@ theorem homMapField_id (τ : L →ₐ[K] M) :
     homMapField τ (𝟙 (A.baseChange L)) = 𝟙 (A.baseChange M) := by
   rw [← Hom.baseChange_id, homMapField_baseChange, Hom.baseChange_id]
 
+/-- Transport preserves multiplication by `n`. -/
+@[simp]
+theorem homMapField_mulBy (τ : L →ₐ[K] M) (n : ℤ) :
+    homMapField τ (mulBy (A.baseChange L) n) = mulBy (A.baseChange M) n := by
+  rw [← baseChange_mulBy, homMapField_baseChange, baseChange_mulBy]
+
 /-- Transport preserves composition of homomorphisms. -/
 @[simp]
 theorem homMapField_comp (τ : L →ₐ[K] M) (f : A.baseChange L ⟶ B.baseChange L)

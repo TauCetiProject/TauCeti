@@ -71,7 +71,7 @@ namespace TauCeti.AlgebraicGeometry.AbelianVariety
 noncomputable section
 
 variable {K : Type u} [Field K] (A : AbelianVariety K) {B C : AbelianVariety K}
-  {L : Type u} [Field L] [Algebra K L]
+  {L M : Type u} [Field L] [Algebra K L] [Field M] [Algebra K M]
 
 /-! ### The action -/
 
@@ -139,12 +139,41 @@ theorem homMapField_algEquiv (σ : Gal(L/K)) (f : A.baseChange L ⟶ B.baseChang
     homMapField σ.toAlgHom f = σ • f :=
   (rfl)
 
+/-- Acting by an automorphism `σ` of `L / K` and then transporting along `τ : L →ₐ[K] M` is
+transport along `τ ∘ σ`. The priority is low so that `homMapField_algEquiv` applies first when `τ`
+is an automorphism. -/
+@[simp low]
+theorem homMapField_smul (τ : L →ₐ[K] M) (σ : Gal(L/K)) (f : A.baseChange L ⟶ B.baseChange L) :
+    homMapField τ (σ • f) = homMapField (τ.comp σ.toAlgHom) f := by
+  rw [← homMapField_algEquiv, homMapField_homMapField]
+
+/-- Transporting along `τ : L →ₐ[K] M` and then acting by an automorphism `σ` of `M / K` is
+transport along `σ ∘ τ`. -/
+@[simp]
+theorem smul_homMapField (σ : Gal(M/K)) (τ : L →ₐ[K] M) (f : A.baseChange L ⟶ B.baseChange L) :
+    σ • homMapField τ f = homMapField (σ.toAlgHom.comp τ) f := by
+  rw [← homMapField_algEquiv, homMapField_homMapField]
+
 /-- For an automorphism `σ` of `L / K`, the projection `A_L ⟶ A_L` attached to `σ` is
 `id × Spec σ`. -/
 @[simp]
 theorem baseChangeMap_algEquiv (A : AbelianVariety K) (σ : Gal(L/K)) :
     A.baseChangeMap σ.toAlgHom = A.baseChangeGalois σ :=
   (A.isPullback_baseChangeπ L).hom_ext (by simp) (by simp [specComap_algEquiv])
+
+/-- The projection `A_M ⟶ A_L` attached to `τ : L →ₐ[K] M`, followed by `id × Spec σ` for an
+automorphism `σ` of `L / K`, is the projection attached to `τ ∘ σ`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_comp_baseChangeGalois (A : AbelianVariety K) (τ : L →ₐ[K] M) (σ : Gal(L/K)) :
+    A.baseChangeMap τ ≫ A.baseChangeGalois σ = A.baseChangeMap (τ.comp σ.toAlgHom) := by
+  rw [← baseChangeMap_algEquiv, baseChangeMap_comp]
+
+/-- The automorphism `id × Spec σ` of `A_M` for an automorphism `σ` of `M / K`, followed by the
+projection `A_M ⟶ A_L` attached to `τ : L →ₐ[K] M`, is the projection attached to `σ ∘ τ`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeGalois_comp_baseChangeMap (A : AbelianVariety K) (σ : Gal(M/K)) (τ : L →ₐ[K] M) :
+    A.baseChangeGalois σ ≫ A.baseChangeMap τ = A.baseChangeMap (σ.toAlgHom.comp τ) := by
+  rw [← baseChangeMap_algEquiv, baseChangeMap_comp]
 
 /-- The action of `σ` on `f : A_L ⟶ B_L` precomposes the morphism `A_L ⟶ B_L ⟶ B` with
 `id × Spec σ`. This determines `σ • f`. -/
