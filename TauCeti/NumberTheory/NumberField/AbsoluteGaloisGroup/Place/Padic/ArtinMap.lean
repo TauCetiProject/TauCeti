@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.FixingSubgroupModel
+public import TauCeti.FieldTheory.SolvablyClosed
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.GeometricArtinMap
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Decomposition
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
@@ -18,9 +19,9 @@ import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobeniu
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 
 /-!
-# The local Artin map at a place of an algebraic closure
+# The local Artin map at a place of a solvably closed extension
 
-Let `K` be a number field, `Ω` an algebraically closed normal extension of `K`,
+Let `K` be a number field, `Ω` a solvably closed normal extension of `K`,
 `e : Ω →+* ℚ_pᵃˡᵍ` an embedding, and `A = e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` the place of `Ω` it induces, above the
 finite place `v` of `K` induced by `e` on `K`. For `Ω = AlgebraicClosure K`, every place of `Ω`
 above `p` is of this form (`ValuationSubring.LiesOver.exists_comap_integerValuationSubring_eq`).
@@ -217,7 +218,7 @@ theorem fixingSubgroup_fieldRange_algebraicClosureEquiv :
     IntermediateField.mem_fixingSubgroup_iff]
   simp
 
-variable [Normal K Ω] [IsAlgClosed Ω]
+variable [Normal K Ω] [IsSolvablyClosed Ω]
 
 /-- **The decomposition group at a place of `Ω` as the absolute Galois group of the completion.**
 For the place `A = e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` of `Ω` above the place `v` of `K` induced by `e`, the
@@ -323,7 +324,7 @@ private theorem apply_eq_pow_of_isFrob_restrictScalarsAutCongr {τ : Field.absol
     (by rw [ι.symm_apply_apply])).symm.trans ((hτ.smul_eq_pow_of_pow_eq_one _ _ hN hy).trans
       (map_pow ι x n).symm))
 
-variable [Normal K Ω] [IsAlgClosed Ω]
+variable [Normal K Ω] [IsSolvablyClosed Ω]
 
 /-- **Frobenius lifts go to Frobenius elements at `A`.** The image in `D_A` of an arithmetic
 Frobenius lift `τ ∈ G_{K_v}` acts on the residue field of `A` as `y ↦ y ^ q_v`, where `q_v` is the
@@ -370,7 +371,7 @@ end FrobeniusInertia
 section ArtinMap
 
 variable {p : ℕ} [Fact p.Prime] (K : Type) [Field K] [NumberField K] {Ω : Type*} [Field Ω]
-  [Algebra K Ω] [Normal K Ω] [IsAlgClosed Ω] (e : Ω →+* PadicAlgCl p)
+  [Algebra K Ω] [Normal K Ω] [IsSolvablyClosed Ω] (e : Ω →+* PadicAlgCl p)
 
 local notation "Kᵥ" =>
   HeightOneSpectrum.adicCompletion K (RingHom.padicPrime (RingHom.comp e (algebraMap K Ω)) p)
