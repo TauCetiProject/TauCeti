@@ -45,11 +45,15 @@ This file establishes the four structural properties of the Hodge–Tate map:
   `genericRingMap_genericScalar`): natural scalar family on Hodge–Tate pairs induced by
   `ψ : k →+* Localization.Away (p : R)`.
 * `TauCeti.PadicTest.HodgeTatePair.freeModuleULiftEquiv` (`freeModuleULiftEquiv_apply`,
-  `freeModuleULiftEquiv_symm_apply`): reindexing equivalence between
+  `freeModuleULiftEquiv_symm_apply`, `freeModuleULiftEquiv_single`): reindexing equivalence between
   `ULift (Fin P.rank) → P.GenericRing` and `P.FreeModule`.
 * `TauCeti.PadicTest.HodgeTatePair.toHodgePair` (`toHodgePair_obj_baseAlg`,
   `toHodgePair_obj_Index`, `toHodgePair_map_alg_apply`, `toHodgePair_map_mod_apply`): the functor
   `HodgeTatePair p R ⥤ CommAlgCat.HodgePair k` induced by `ψ : k →+* Localization.Away (p : R)`.
+* `TauCeti.PadicTest.HodgeTatePair.SqZeroRing`, `TauCeti.PadicTest.HodgeTatePair.sqZeroMap`
+  (`sqZeroMap_apply`, `sqZeroMap_id`, `sqZeroMap_comp`, `sqZeroMap_eq_sqZeroExt_map`): the trivial
+  square-zero extension `T ⊕ M` of a pair and the ring map `(s, m) ↦ (f(s), φ₁ m)` underlying
+  `toHodgePair ψ ⋙ CommAlgCat.HodgePair.sqZeroExt`, which does not depend on `ψ`.
 * `TauCeti.PadicTest.HodgeTatePair.toHodgePairExteriorHom` (`toHodgePairExteriorHom_app_apply`,
   `whiskerLeft_moduleScalarAction_comp_toHodgePairExteriorHom`,
   `whiskerLeft_whiskerRight_scaleEnd_comp_toHodgePairExteriorHom`):
@@ -59,6 +63,7 @@ This file establishes the four structural properties of the Hodge–Tate map:
 
 ## Main results
 
+* `TauCeti.PadicTest.HodgeTatePair.hodgeTateMap_def`: the unfolding of the definition.
 * `TauCeti.PadicTest.HodgeTatePair.hodgeTateMap_apply`: `hodgeTateMap` is pull-back along
   `toSqZero` followed by Yoneda composition with `contractionPow p R h`.
 * `TauCeti.PadicTest.HodgeTatePair.exists_hodgeTateMap_eq_directSumOf`: `hodgeTateMap` lands in
@@ -137,6 +142,15 @@ theorem freeModuleULiftEquiv_symm_apply (P : HodgeTatePair p R)
     (x : P.FreeModule) (i : ULift.{u} (Fin P.rank)) :
     P.freeModuleULiftEquiv.symm x i = x i.down := by
   simp [freeModuleULiftEquiv]
+
+/-- The basis vector `e_i` of `ULift (Fin n) → T` corresponds to the basis vector `e_i` of
+`T ^ n`. -/
+@[simp]
+theorem freeModuleULiftEquiv_single (P : HodgeTatePair p R) (i : Fin P.rank) :
+    P.freeModuleULiftEquiv (Pi.single (ULift.up i) 1) = Pi.single i 1 := by
+  ext j
+  rw [freeModuleULiftEquiv_apply]
+  exact congrFun (Pi.single_comp_equiv Equiv.ulift.symm (ULift.up i) 1) j
 
 end Scalar
 
@@ -342,6 +356,78 @@ theorem whiskerLeft_whiskerRight_scaleEnd_comp_toHodgePairExteriorHom
 
 end ToHodgePair
 
+section SqZeroRing
+
+open _root_.TrivSqZeroExt
+
+variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
+
+/-- The trivial square-zero extension `T ⊕ M` of a Hodge–Tate pair, with `M` indexed by
+`ULift (Fin r)` as in `toHodgePair`. -/
+abbrev SqZeroRing (P : HodgeTatePair p R) : Type u :=
+  TrivSqZeroExt P.GenericRing (ULift.{u} (Fin P.rank) → P.GenericRing)
+
+/-- The map `T ⊕ M → T' ⊕ M'`, `(s, m) ↦ (f(s), φ₁ m)`, of a map of pairs `(f, (φ₀, φ₁))`: the
+ring map underlying the map of `toHodgePair ψ ⋙ CommAlgCat.HodgePair.sqZeroExt`, which does not
+depend on `ψ` (`sqZeroMap_eq_sqZeroExt_map`); here `ψ` is the identity of `R[1/p]`. -/
+noncomputable def sqZeroMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) : P.SqZeroRing →+* Q.SqZeroRing :=
+  (CommAlgCat.HodgePair.sqZeroExt.map
+    ((toHodgePair p R (RingHom.id (Localization.Away (p : R)))).map f)).hom.toRingHom
+
+/-- `sqZeroMap f` sends `(s, m)` to `(f(s), φ₁ m)`. -/
+theorem sqZeroMap_apply {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : P.SqZeroRing) :
+    sqZeroMap f x = inl (genericRingMap (c := P.test) f.testHom x.fst) +
+      inr (Q.freeModuleULiftEquiv.symm (f.modHom (P.freeModuleULiftEquiv x.snd)).snd) :=
+  -- The carrier of `sqZeroExt.obj` is `P.SqZeroRing` only up to unfolding the `let` algebra
+  -- structure of `toHodgePair`, so the main lemma is applied as a term rather than rewritten.
+  CommAlgCat.HodgePair.sqZeroExt_map_hom_apply
+    ((toHodgePair p R (RingHom.id (Localization.Away (p : R)))).map f) x
+
+/-- The first component of `sqZeroMap f x` is the image of that of `x`. -/
+@[simp]
+theorem fst_sqZeroMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : P.SqZeroRing) :
+    (sqZeroMap f x).fst = genericRingMap (c := P.test) f.testHom x.fst := by
+  rw [sqZeroMap_apply, fst_add, fst_inl, fst_inr, add_zero]
+
+/-- The second component of `sqZeroMap f x` is `φ₁` of that of `x`. -/
+@[simp]
+theorem snd_sqZeroMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : P.SqZeroRing) :
+    (sqZeroMap f x).snd =
+      Q.freeModuleULiftEquiv.symm (f.modHom (P.freeModuleULiftEquiv x.snd)).snd := by
+  rw [sqZeroMap_apply, snd_add, snd_inl, snd_inr, zero_add]
+
+/-- `sqZeroMap` sends identities to identities. -/
+@[simp]
+theorem sqZeroMap_id (P : HodgeTatePair p R) : sqZeroMap (𝟙 P) = RingHom.id P.SqZeroRing := by
+  refine RingHom.ext fun x ↦ TrivSqZeroExt.ext ?_ ?_
+  · rw [fst_sqZeroMap, id_testHom, id_def, genericRingMap_id, AlgHom.id_apply, RingHom.id_apply]
+  · rw [snd_sqZeroMap, id_modHom_apply, LinearEquiv.symm_apply_apply, RingHom.id_apply]
+
+/-- `sqZeroMap` sends composites to composites. -/
+theorem sqZeroMap_comp {P Q W : HodgeTatePair p R} (f : P ⟶ Q) (g : Q ⟶ W) :
+    sqZeroMap (f ≫ g) = (sqZeroMap g).comp (sqZeroMap f) := by
+  refine RingHom.ext fun x ↦ TrivSqZeroExt.ext ?_ ?_
+  · rw [RingHom.comp_apply, fst_sqZeroMap, fst_sqZeroMap, fst_sqZeroMap, comp_testHom, comp_def,
+      genericRingMap_comp, AlgHom.comp_apply]
+  · rw [RingHom.comp_apply, snd_sqZeroMap, snd_sqZeroMap, snd_sqZeroMap, comp_modHom_apply,
+      LinearEquiv.apply_symm_apply]
+
+/-- `sqZeroMap` sends composites to composites, on elements. -/
+@[simp]
+theorem sqZeroMap_comp_apply {P Q W : HodgeTatePair p R} (f : P ⟶ Q) (g : Q ⟶ W)
+    (x : P.SqZeroRing) : sqZeroMap (f ≫ g) x = sqZeroMap g (sqZeroMap f x) := by
+  rw [sqZeroMap_comp, RingHom.comp_apply]
+
+/-- `sqZeroMap` is the map of trivial square-zero extensions of `toHodgePair ψ ⋙ sqZeroExt`. -/
+theorem sqZeroMap_eq_sqZeroExt_map {k : Type u} [CommRing k] (ψ : k →+* Localization.Away (p : R))
+    {P Q : HodgeTatePair p R} (f : P ⟶ Q)
+    (x : P.SqZeroRing) :
+    sqZeroMap f x = (CommAlgCat.HodgePair.sqZeroExt.map ((toHodgePair p R ψ).map f)).hom x := by
+  rw [sqZeroMap_apply]
+  exact (CommAlgCat.HodgePair.sqZeroExt_map_hom_apply ((toHodgePair p R ψ).map f) x).symm
+
+end SqZeroRing
+
 section HodgeTateMap
 
 variable {p : ℕ} [Fact p.Prime] {R k : Type u} [CommRing R] [CommRing k]
@@ -361,6 +447,18 @@ noncomputable def hodgeTateMap (ψ : k →+* Localization.Away (p : R))
       TotalExt.{w} (B ⋙ N) (genericAddCommGrp p R) :=
   Functor.weightedExtComparison (toHodgePair p R ψ) (toHodgePairExteriorHom p R ψ)
     (contractionCocycle p R).extClass (exteriorProj p R) (Functor.whiskerRight toSqZero N) h q
+
+/-- `hodgeTateMap` unfolded to `Functor.weightedExtComparison`: the definition is not exposed, so
+other modules rewrite with this lemma. -/
+theorem hodgeTateMap_def (ψ : k →+* Localization.Away (p : R))
+    {B : HodgeTatePair p R ⥤ CommAlgCat.{u} k}
+    (toSqZero : B ⟶ toHodgePair p R ψ ⋙ TauCeti.CommAlgCat.HodgePair.sqZeroExt)
+    (N : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (h q : ℕ) :
+    hodgeTateMap.{t, w} ψ toSqZero N h q =
+      Functor.weightedExtComparison (toHodgePair p R ψ) (toHodgePairExteriorHom p R ψ)
+        (contractionCocycle p R).extClass (exteriorProj p R) (Functor.whiskerRight toSqZero N)
+        h q := by
+  rw [hodgeTateMap]
 
 /-- Unfolding `hodgeTateMap` in terms of `totalExtComparison` and `contractionPow`. -/
 theorem hodgeTateMap_apply (ψ : k →+* Localization.Away (p : R))

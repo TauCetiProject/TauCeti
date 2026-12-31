@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.MeasureTheory.Function.LpSection.BundleMap
 public import TauCeti.Topology.VectorBundle.Riemannian.Induced.Metric
 
@@ -44,6 +45,11 @@ The file follows the `Lᵖ` companion of the Hermitian direct sum
   `TauCeti.LpSection.coeFn_withInducedMetricEquiv_symm`: its representatives, almost everywhere.
 * `TauCeti.LpSection.withInducedMetricEquiv_mk`,
   `TauCeti.LpSection.withInducedMetricEquiv_symm_mk`: its values on classes of sections.
+
+The adjoint of unbounded operators on `L²(E, h_G, μ)`, and with it their self-adjointness, is
+provided by an instance `TauCeti.LpSection.instStarLinearPMapWithInducedMetric` specialising
+Mathlib's `LinearPMap.instStar`, which instance search does not find through the general instances
+for this copy of `E`.
 -/
 
 public section
@@ -81,8 +87,10 @@ def withInducedMetricEquiv :
   compBundleMapEquiv p (MeasurePreserving.id μ) (MeasurePreserving.id μ)
     (fun x ↦ (linearIsometryEquiv G x).toLinearIsometry)
     (fun x ↦ (linearIsometryEquiv G x).symm.toLinearIsometry)
-    (WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv G hG)
-    (WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv_symm G hG')
+    ((WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv G
+      hG).aestronglyMeasurableBundleMap aemeasurable_id)
+    ((WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv_symm G
+      hG').aestronglyMeasurableBundleMap aemeasurable_id)
     (fun s x ↦ (linearIsometryEquiv G x).symm_apply_apply (s x))
     (fun t x ↦ (linearIsometryEquiv G x).apply_symm_apply (t x))
 
@@ -108,8 +116,8 @@ theorem withInducedMetricEquiv_mk {s : ∀ x, WithInducedMetric G x}
     (hs : AEStronglyMeasurableSection 𝕜 V μ s) (hsp : MemLp (fun x ↦ ‖s x‖) p μ) :
     withInducedMetricEquiv p μ hG hG' (mk s hs hsp) =
       mk (fun x ↦ linearIsometryEquiv G x (s x))
-        (hs.comp_bundleMap (WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv G hG)
-          (QuasiMeasurePreserving.id μ))
+        (hs.comp_bundleMap ((WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv G
+          hG).aestronglyMeasurableBundleMap aemeasurable_id) (QuasiMeasurePreserving.id μ))
         (by simpa only [LinearIsometryEquiv.norm_map] using hsp) :=
   -- `withInducedMetricEquiv` is the transport `compBundleMap` along `linearIsometryEquiv G`.
   (congrFun ((coe_compBundleMapEquiv ..).trans (coe_compBundleMapₗᵢ ..)) (mk s hs hsp)).trans <|
@@ -122,11 +130,23 @@ theorem withInducedMetricEquiv_symm_mk {t : ∀ x, E' x}
     (ht : AEStronglyMeasurableSection 𝕜 V' μ t) (htp : MemLp (fun x ↦ ‖t x‖) p μ) :
     (withInducedMetricEquiv p μ hG hG').symm (mk t ht htp) =
       mk (fun x ↦ (linearIsometryEquiv G x).symm (t x))
-        (ht.comp_bundleMap (WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv_symm G hG')
-          (QuasiMeasurePreserving.id μ))
+        (ht.comp_bundleMap ((WithInducedMetric.isContinuousBundleMap_linearIsometryEquiv_symm G
+          hG').aestronglyMeasurableBundleMap aemeasurable_id) (QuasiMeasurePreserving.id μ))
         (by simpa only [LinearIsometryEquiv.norm_map] using htp) :=
   (congrFun ((coe_compBundleMapEquiv_symm ..).trans (coe_compBundleMapₗᵢ ..)) _).trans <|
     compBundleMap_mk (MeasurePreserving.id μ) _ _ ht htp
+
+/-- The adjoint of unbounded operators on the `L²` sections of `E` for the metric induced by `G`,
+as a star operation: Mathlib's `LinearPMap.instStar` for this complete inner product space.
+
+Instance search does not find `LinearPMap.instStar` here by itself: it unifies the module structure
+of `L²(E, h_G, μ)` with that of an inner product space over a scalar field that is still unknown,
+and the resulting search for the fibre instances of the copy `TauCeti.WithInducedMetric G` gets
+stuck. This instance names the scalar field and the instances, so that statements such as the
+self-adjointness of a realization in `L²(E, h_G, μ)` elaborate. -/
+instance instStarLinearPMapWithInducedMetric [FiniteDimensional 𝕜 V] :
+    Star (LpSection 𝕜 V (WithInducedMetric G) 2 μ →ₗ.[𝕜] LpSection 𝕜 V (WithInducedMetric G) 2 μ) :=
+  @LinearPMap.instStar 𝕜 (LpSection 𝕜 V (WithInducedMetric G) 2 μ) _ _ inferInstance inferInstance
 
 end LpSection
 

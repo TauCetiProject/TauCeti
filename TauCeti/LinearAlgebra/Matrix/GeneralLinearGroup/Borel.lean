@@ -12,6 +12,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 -- The elliptic conjugacy obstruction is stated in terms of the characteristic polynomial.
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+-- `GroupExtension` occurs in the statements below.
+public import Mathlib.GroupTheory.GroupExtension.Defs
 -- `Subgroup.index` occurs in the statements below.
 public import Mathlib.GroupTheory.Index
 -- `Matrix.BlockTriangular` occurs in the statement of `TauCeti.blockTriangular_id_iff`.
@@ -21,7 +23,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 -- Non-public: the order of `GL₂` over a finite field, and the number of units of a finite field,
 -- are used only inside the counting proofs, so downstream importers do not pay for them.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Charpoly
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
 
 /-!
@@ -69,6 +71,8 @@ map onto the units under the determinant.
   section.
 * `TauCeti.GL2Borel.unipotentHom`: the unipotent radical, `Matrix.GeneralLinearGroup.upperRightHom`
   seen as an additive character valued in the Borel subgroup.
+* `TauCeti.GL2Borel.toGroupExtension`: the Borel subgroup as an extension of `Rˣ × Rˣ` by the
+  additive group of `R`, and `TauCeti.GL2Borel.splitting`, its splitting by the torus.
 * `TauCeti.GL2Borel.equivProd`: the bijection `B ≃ (Rˣ × Rˣ) × R`.
 * `TauCeti.GL2Gamma1 R`: the subgroup of `GL (Fin 2) R` of matrices `!![1, b; 0, d]`.
 
@@ -191,15 +195,9 @@ theorem mem_iff {g : GL (Fin 2) R} :
 characteristic polynomial lies in the upper-triangular subgroup. -/
 theorem conj_notMem_of_irreducible_charpoly {g : GL (Fin 2) R} (hg : Irreducible g.val.charpoly)
     (y : GL (Fin 2) R) : y * g * y⁻¹ ∉ GL2Borel R := by
-  intro hy
-  let A := (y * g * y⁻¹).val
-  have hA : Irreducible A.charpoly := by simpa [A, Matrix.coe_units_inv] using hg
-  obtain ⟨j, i, hj, hi, hne⟩ := Matrix.exists_ne_zero_of_irreducible_charpoly
-    (p := fun j : Fin 2 ↦ j = 1) hA ⟨1, rfl⟩ ⟨0, by decide⟩
-  have hi0 : i = 0 := by fin_cases i <;> simp_all
-  subst j
-  subst i
-  exact hne (mem_iff.mp hy)
+  rw [GL2Borel, ← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id]
+  exact conj_notMem_blockTriangularGroup_of_irreducible_charpoly (i := 0) (j := 1)
+    Fin.zero_lt_one hg y
 
 /-- The lower-left entry of an element of the Borel subgroup vanishes. -/
 @[simp]
@@ -289,6 +287,13 @@ theorem coe_torusHom (p : Rˣ × Rˣ) :
   rw [UpperTriangularGroup.coe_diagonalHom, coe_mk]
   fin_cases i <;> fin_cases j <;> simp
 
+/-- The split torus consists of diagonal matrices. -/
+theorem coe_torusHom_eq_diagonal (p : Rˣ × Rˣ) :
+    ((torusHom p : GL2Borel R) : GL (Fin 2) R) =
+      Matrix.GeneralLinearGroup.diagonal ![p.1, p.2] := by
+  rw [torusHom, MonoidHom.comp_apply, MonoidHom.mk'_apply]
+  exact UpperTriangularGroup.coe_diagonalHom _
+
 @[simp]
 theorem diag_torusHom (p : Rˣ × Rˣ) : diag (torusHom p) = p := by
   ext <;> simp
@@ -337,6 +342,60 @@ theorem mem_ker_diag_iff (g : GL2Borel R) :
       simp [Matrix.GeneralLinearGroup.upperRightHom, h₀, h₁, apply_one_zero g]
   · rintro ⟨b, rfl⟩
     exact MonoidHom.mem_ker.mpr (diag_unipotentHom b)
+
+/-- The unipotent radical is a copy of the additive group of `R`. -/
+theorem unipotentHom_injective : Function.Injective (unipotentHom (R := R)) := fun a b h ↦
+  Matrix.GeneralLinearGroup.injective_upperRightHom (by simpa using congrArg Subtype.val h)
+
+variable (R) in
+/-- The Borel subgroup of `GL₂` as an extension of `Rˣ × Rˣ` by the additive group of `R`. -/
+def toGroupExtension : GroupExtension (Multiplicative R) (GL2Borel R) (Rˣ × Rˣ) where
+  inl := unipotentHom.toMonoidHom
+  rightHom := diag
+  inl_injective := unipotentHom_injective.comp Multiplicative.toAdd.injective
+  range_inl_eq_ker_rightHom := by
+    ext g
+    rw [mem_ker_diag_iff]
+    exact ⟨fun ⟨b, hb⟩ ↦ ⟨b.toAdd, hb.symm⟩, fun ⟨b, hb⟩ ↦ ⟨.ofAdd b, hb.symm⟩⟩
+  rightHom_surjective := diag_surjective
+
+/-- The inclusion of the kernel of the extension `toGroupExtension` is `unipotentHom`. -/
+@[simp]
+theorem toGroupExtension_inl : (toGroupExtension R).inl = unipotentHom.toMonoidHom :=
+  (rfl)
+
+/-- The projection of the extension `toGroupExtension` is `diag`. -/
+@[simp]
+theorem toGroupExtension_rightHom : (toGroupExtension R).rightHom = diag :=
+  (rfl)
+
+variable (R) in
+/-- The split torus splits the extension `toGroupExtension`. -/
+def splitting : (toGroupExtension R).Splitting where
+  __ := torusHom
+  rightInverse_rightHom := diag_torusHom
+
+/-- The homomorphism underlying the splitting of `toGroupExtension` is `torusHom`. -/
+@[simp]
+theorem splitting_toMonoidHom : (splitting R).toMonoidHom = torusHom :=
+  (rfl)
+
+/-- The splitting of `toGroupExtension` sends `(a, d)` to the diagonal matrix
+`!![a, 0; 0, d]`. -/
+@[simp]
+theorem splitting_apply (p : Rˣ × Rˣ) : splitting R p = torusHom p :=
+  (rfl)
+
+/-- Conjugation by the diagonal matrix `!![a, 0; 0, d]` sends the unipotent matrix of `b` to that
+of `(a / d) b`. -/
+theorem unipotentHom_eq_conj (p : Rˣ × Rˣ) (b : R) :
+    unipotentHom (((p.1 / p.2 : Rˣ) : R) * b) =
+      torusHom p * unipotentHom b * (torusHom p)⁻¹ := by
+  have h : ((p.1 / p.2 : Rˣ) : R) * b * p.2 = p.1 * b := by
+    rw [mul_right_comm, ← Units.val_mul, div_mul_cancel]
+  rw [eq_mul_inv_iff_mul_eq]
+  refine Subtype.ext (Matrix.GeneralLinearGroup.ext fun i j ↦ ?_)
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, h]
 
 /-- **The Borel subgroup is `T U`**: every element of `B` is the diagonal matrix carrying its two
 torus coordinates times the unipotent matrix carrying the remaining upper-right coordinate. -/

@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.InductiveDimension.Classes
 public import TauCeti.Topology.Spectral.SpectralMap
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Spectral.Limits.Basic
+import TauCeti.Topology.Spectral.PatchCriterion
+import TauCeti.Topology.Spectral.Prespectral
 
 /-!
 # Locally spectral spaces and maps
@@ -35,12 +38,20 @@ spectral maps compose through a locally spectral middle space.
 * `TauCeti.spectralSpace_iff_isLocallySpectralSpace`: the global-to-local comparison for spaces.
 * `TauCeti.isLocallySpectralMap_iff_isSpectralMap`: the global-to-local comparison for maps
   between spectral spaces.
+* `TauCeti.IsLocallySpectralMap.isRetrocompact_preimage`: a locally spectral map between
+  locally spectral spaces pulls retrocompact opens back to retrocompact sets.
+* `TauCeti.IsLocallySpectralMap.isSpectralMap_of_compactSpace`: a locally spectral map from a
+  compact to a quasiseparated locally spectral space is spectral.
 * `TauCeti.IsLocallySpectralSpace.isTopologicalBasis`: the spectral open subsets of a locally
   spectral space form a basis.
+* `TauCeti.IsLocallySpectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace`: locally compact
+  T0 zero-dimensional spaces are locally spectral.
 * `Topology.IsOpenEmbedding.isLocallySpectralSpace`: open subspaces of locally spectral spaces are
   locally spectral.
 * `TauCeti.IsLocallySpectralSpace.prod`: binary products of locally spectral spaces are locally
   spectral.
+* `TopologicalSpace.IsTopologicalBasis.isLocallySpectralMap`: a continuous map is locally spectral
+  if the inverse image of each target basis member meets each spectral open in a compact set.
 * `TauCeti.IsLocallySpectralMap.of_forall_exists`: local spectrality of a map tested on one cover.
 * `TauCeti.IsLocallySpectralMap.comp`, `Homeomorph.isLocallySpectralMap_comp`,
   `Homeomorph.isLocallySpectralMap_comp_iff`: composition through a locally spectral middle space,
@@ -89,6 +100,17 @@ theorem IsLocallySpectralSpace.exists_mem_nhds (hX : IsLocallySpectralSpace X) (
 theorem _root_.SpectralSpace.isLocallySpectralSpace [SpectralSpace X] :
     IsLocallySpectralSpace X := fun x ↦
   ⟨univ, isOpen_univ, mem_univ x, spectralSpace_univ⟩
+
+/-- A locally compact T0 zero-dimensional space (in particular, every locally profinite space) is
+locally spectral. -/
+theorem IsLocallySpectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace
+    [LocallyCompactSpace X] [T0Space X] [ZeroDimensionalSpace X] : IsLocallySpectralSpace X := by
+  have := PrespectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace (X := X)
+  intro x
+  obtain ⟨U, ⟨hUo, hUc⟩, hxU, -⟩ :=
+    PrespectralSpace.isTopologicalBasis.exists_subset_of_mem_open (mem_univ x) isOpen_univ
+  have := isCompact_iff_compactSpace.mp hUc
+  exact ⟨U, hUo, hxU, spectralSpace_of_zeroDimensionalSpace U⟩
 
 /-- A locally spectral space has a basis of compact open subsets. -/
 theorem IsLocallySpectralSpace.prespectralSpace (hX : IsLocallySpectralSpace X) :
@@ -185,6 +207,21 @@ theorem IsLocallySpectralMap.of_isSpectralMap_restrict {f : X → Y} (hf : Conti
     IsLocallySpectralMap f :=
   ⟨hf, h⟩
 
+/-- A continuous map is locally spectral if the intersection of each spectral open in the
+source with the inverse image of each member of a target basis is compact. -/
+theorem _root_.TopologicalSpace.IsTopologicalBasis.isLocallySpectralMap
+    {f : X → Y} {B : Set (Set Y)}
+    (hB : IsTopologicalBasis B) (hf : Continuous f)
+    (hpre : ∀ (U : Set X), IsOpen U → SpectralSpace U → ∀ b ∈ B, IsCompact (U ∩ f ⁻¹' b)) :
+    IsLocallySpectralMap f := by
+  refine isLocallySpectralMap_iff.mpr ⟨hf, fun U V hUV hUo _ hUs _ ↦ ?_⟩
+  refine isSpectralMap_of_isTopologicalBasis (hB.induced (Subtype.val : V → Y))
+    (hf.restrict hUV) ?_
+  rintro _ ⟨b, hb, rfl⟩
+  rw [← preimage_comp, hUV.restrict_commutes, preimage_comp, Subtype.isCompact_iff,
+    Subtype.image_preimage_coe]
+  exact hpre U hUo hUs b hb
+
 /-- A locally spectral map is continuous. -/
 theorem IsLocallySpectralMap.continuous {f : X → Y} (hf : IsLocallySpectralMap f) : Continuous f :=
   hf.1
@@ -208,25 +245,39 @@ theorem isLocallySpectralMap_id : IsLocallySpectralMap (id : X → X) := by
   rw [heq]
   exact hemb.isSpectralMap
 
+/-- A locally spectral map between locally spectral spaces pulls retrocompact opens back to
+retrocompact sets. -/
+theorem IsLocallySpectralMap.isRetrocompact_preimage
+    {f : X → Y} (hf : IsLocallySpectralMap f) (hX : IsLocallySpectralSpace X)
+    (hY : IsLocallySpectralSpace Y) {K : Set Y} (hKo : IsOpen K) (hK : IsRetrocompact K) :
+    IsRetrocompact (f ⁻¹' K) := by
+  intro A hAc hAo
+  rw [inter_comm]
+  refine hAc.inter_of_forall_exists fun x hx ↦ ?_
+  obtain ⟨V, hVo, hxV, hVs⟩ := hY (f x)
+  obtain ⟨U, ⟨hUo, hUs⟩, hxU, hUsub⟩ := hX.isTopologicalBasis.exists_subset_of_mem_open
+    (⟨hx, hxV⟩ : x ∈ A ∩ f ⁻¹' V) (hAo.inter (hVo.preimage hf.continuous))
+  have hUV : MapsTo f U V := fun _ hy ↦ (hUsub hy).2
+  have hKV := hK (isCompact_iff_compactSpace.mpr hVs.toCompactSpace) hVo
+  have h := (hUV.isSpectralMap_restrict_iff hf.continuous.continuousOn hVo).mp
+    (hf.isSpectralMap_restrict hUV hUo hVo) (K ∩ V) inter_subset_right (hKo.inter hVo) hKV
+  refine ⟨U, hUsub.trans inter_subset_left, hUo, hxU, ?_⟩
+  rwa [preimage_inter, inter_comm (f ⁻¹' K), ← inter_assoc,
+    inter_eq_self_of_subset_left hUV.subset_preimage] at h
+
+/-- A locally spectral map from a compact space to a quasiseparated space is spectral, provided that
+both spaces are locally spectral. -/
+theorem IsLocallySpectralMap.isSpectralMap_of_compactSpace [CompactSpace X] [QuasiSeparatedSpace Y]
+    (hX : IsLocallySpectralSpace X) (hY : IsLocallySpectralSpace Y) {f : X → Y}
+    (hf : IsLocallySpectralMap f) : IsSpectralMap f :=
+  ⟨hf.continuous, fun _ hKo hKc ↦
+    (hf.isRetrocompact_preimage hX hY hKo (hKc.isRetrocompact hKo)).isCompact⟩
+
 /-- On spectral spaces, a locally spectral map is a spectral map. -/
 theorem IsLocallySpectralMap.isSpectralMap [SpectralSpace X] [SpectralSpace Y] {f : X → Y}
-    (hf : IsLocallySpectralMap f) : IsSpectralMap f := by
-  have _ : SpectralSpace (univ : Set X) := spectralSpace_univ
-  have _ : SpectralSpace (univ : Set Y) := spectralSpace_univ
-  have hrest := hf.isSpectralMap_restrict (Set.mapsTo_univ f univ) isOpen_univ isOpen_univ
-  refine ⟨hf.continuous, fun s hso hsc ↦ ?_⟩
-  let s' : Set (univ : Set Y) := Subtype.val ⁻¹' s
-  have hs'o : IsOpen s' := hso.preimage continuous_subtypeVal
-  have hs'c : IsCompact s' := by
-    rw [IsEmbedding.subtypeVal.isCompact_iff]
-    simpa [s'] using hsc
-  have hpre := hrest.isCompact_preimage_of_isOpen hs'o hs'c
-  have heq : Subtype.val '' ((Set.mapsTo_univ f univ).restrict f univ univ ⁻¹' s') =
-      f ⁻¹' s := by
-    rw [← preimage_comp, MapsTo.restrict_commutes, preimage_comp, Subtype.image_preimage_coe,
-      univ_inter]
-  rw [← heq]
-  exact hpre.image continuous_subtypeVal
+    (hf : IsLocallySpectralMap f) : IsSpectralMap f :=
+  hf.isSpectralMap_of_compactSpace SpectralSpace.isLocallySpectralSpace
+    SpectralSpace.isLocallySpectralSpace
 
 /-- A spectral map from a quasiseparated space is locally spectral. -/
 theorem _root_.IsSpectralMap.isLocallySpectralMap [QuasiSeparatedSpace X] {f : X → Y}

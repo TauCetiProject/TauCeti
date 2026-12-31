@@ -49,24 +49,22 @@ theorem isCentralPoint_tangentPoint_of_forall_adDerivation_eq_self
   rw [HopfAlgebra.isCentralPoint_def]
   intro A _ _ χ h
   let C := Bialgebra.CounitAlgebra R H B
-  let D := Bialgebra.CounitAlgebra R H A
   let φ : B →ₐ[R] A :=
     (χ.comp (inlAlgHom R C C)).comp (Bialgebra.CounitAlgebra.algEquivSelf R H B).symm.toAlgHom
   let g := AlgHom.mapValue (Bialgebra.CounitAlgebra.algEquivSelf R H A).symm.toAlgHom h
   -- Specialize the dual-number parameter to its image under χ. This factors every
   -- value map through a dual-number algebra over the final coefficient ring.
-  let e : DualNumber D →ₐ[R] A := DualNumber.lift
+  let e : DualNumber (Bialgebra.CounitAlgebra R H A) →ₐ[R] A := DualNumber.lift
     ⟨((Bialgebra.CounitAlgebra.algEquivSelf R H A).toAlgHom, χ DualNumber.eps),
       by rw [← map_mul, DualNumber.eps_mul_eps, map_zero], fun _ ↦ Commute.all _ _⟩
   have hc := ((adDerivation_eq_self_iff_commute_tangentPoint (mapValue φ d) g).mp
     (hd A φ g)).map (AlgHom.mapValue (H := H) e)
-  have hg : AlgHom.mapValue (H := H) e
-      (AlgHom.mapValue (inlAlgHom R D D) g) = h := by
+  have hg : AlgHom.mapValue (H := H) e (dualNumberConstantPoint R H A g) = h := by
     apply ofConv_injective
     apply AlgHom.ext
     intro x
     simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, e, g,
-      inlAlgHom_apply, DualNumber.lift_apply_inl, AlgEquiv.coe_toAlgHom,
+      dualNumberConstantPoint_apply, DualNumber.lift_apply_inl, AlgEquiv.coe_toAlgHom,
       AlgEquiv.apply_symm_apply]
   -- Under this specialization the constant point becomes h and the extended tangent
   -- point becomes the image of the original tangent point.

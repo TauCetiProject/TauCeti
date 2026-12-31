@@ -72,6 +72,8 @@ vacuum there.
 
 ## Main results
 
+* `TauCeti.staircaseMinor_eq_mvPolynomialMinor`: the staircase minor as the minor along any
+  enumeration of its rows and columns by position.
 * `TauCeti.staircaseMinor_ne_zero`, `TauCeti.staircaseProd_ne_zero`: nonvanishing.
 * `TauCeti.isColTermwiseHarmonic_staircaseProd`: termwise harmonicity for the columns.
 * `TauCeti.isKHighest_fockRowHom_staircaseProd`, `TauCeti.isKHighest_fockColHom_staircaseProd`:
@@ -210,6 +212,27 @@ theorem staircaseMinor_def (p : ℕ) :
       mvPolynomialMinor K (fun x : staircasePairs ε' l' l p ↦ x.val.1) (fun x ↦ x.val.2) :=
   (rfl)
 
+variable {ε' l' l} in
+/-- **The staircase minor along an enumeration by position.** If `row b` is the row at the position
+`b` in the decreasing order of `l'` and `col b` is the column at the position `b` among those with
+`ε'` in the decreasing order of `l`, for `b < p`, then `M_p` is the minor of the matrix of variables
+on the rows `row` and the columns `col`. -/
+theorem staircaseMinor_eq_mvPolynomialMinor {p : ℕ} (hl' : Injective l')
+    (hl : Set.InjOn l {c | ε' c}) {row : Fin p → I} {col : Fin p → I'} (hcol : ∀ b, ε' (col b))
+    (hrow_pos : ∀ b, #{a | l' (row b) < l' a} = (b : ℕ))
+    (hcol_pos : ∀ b, #{d | ε' d ∧ l (col b) < l d} = (b : ℕ)) :
+    staircaseMinor ε' l' l K p = mvPolynomialMinor K row col := by
+  let f (b : Fin p) : staircasePairs ε' l' l p := ⟨(row b, col b), (mem_staircasePairs ε' l' l).2
+    ⟨hcol b, (hcol_pos b).trans_lt b.isLt, (hrow_pos b).trans (hcol_pos b).symm⟩⟩
+  have hf : Bijective f := by
+    refine ⟨fun b b' h ↦ Fin.ext ?_, fun x ↦ ?_⟩
+    · rw [← hrow_pos b, ← hrow_pos b', show row b = row b' from congrArg (fun x ↦ x.val.1) h]
+    · have hx := (mem_staircasePairs ε' l' l).1 x.property
+      exact ⟨⟨_, hx.2.1⟩, injective_staircasePairs_fst hl <|
+        injOn_card_filter_apply_lt (s := univ) hl'.injOn (mem_univ _) (mem_univ _)
+          ((hrow_pos _).trans hx.2.2.symm)⟩
+  exact (mvPolynomialMinor_comp_equiv K (Equiv.ofBijective f hf) _ _).symm
+
 /-- **The staircase product** `∏_{p < |I|} M_{+,p} ^ k true p * ∏_{p < |I|} M_{-,p} ^ k false p`,
 where `M_{+,p}` is the staircase minor `TauCeti.staircaseMinor` on the first `p` rows in the
 decreasing order of `l'` and the first `p` columns of sign `true` in the decreasing order of `l`,
@@ -273,10 +296,8 @@ theorem isColTermwiseHarmonic_staircaseProd [CommRing K] (hl' : Injective l')
     ε' x.2 = true} ∪ {x | (∃ j ∈ range n, k false j ≠ 0 ∧ #{b | l' b < l' x.1} < j) ∧
     ε' x.2 = false}
   -- Splitting the rows at `a` in the order of `l'`.
-  have hsplit (a : I) : #{b | l' b < l' a} + #{b | l' a < l' b} + 1 = n := by
-    have h := card_filter_lt_add_card_filter_gt_add_one (mem_image_of_mem l' (mem_univ a))
-    rwa [filter_image, filter_image, card_image_of_injective _ hl', card_image_of_injective _ hl',
-      card_image_of_injective _ hl', card_univ] at h
+  have hsplit (a : I) : #{b | l' b < l' a} + #{b | l' a < l' b} + 1 = n :=
+    card_filter_apply_lt_add_card_filter_apply_gt_add_one hl'.injOn (mem_univ a)
   refine isColTermwiseHarmonic_of_mem_supported (V := V) ?_ ?_
   · rintro a c d (⟨⟨i, hin, hi, hai⟩, hc⟩ | ⟨⟨j, hjn, hj, haj⟩, hc⟩)
       (⟨⟨i', hin', hi', hai'⟩, hd⟩ | ⟨⟨j', hjn', hj', haj'⟩, hd⟩)

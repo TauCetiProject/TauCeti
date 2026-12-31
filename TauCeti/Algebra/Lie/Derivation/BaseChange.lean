@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Lie.AdjointAction.Derivation
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.LinearAlgebra.LinearMap.BaseChange
-public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Derivations after extension of scalars
@@ -57,6 +57,10 @@ and injectivity apply to
 any Lie `L`-module `M`. The comparison with Mathlib's endomorphism extension, the Lie-homomorphism
 bundle, inner derivations, and ideal descent specialize to `M = L`.
 
+The derivations of `A ⊗[R] L` that come from the coefficients preserve the extension of scalars of
+every submodule of `L` (`Lie.Derivation.ofDerivation_mem_baseChange`), and they are natural in the
+coefficient algebra with derivation and in `L` (`Lie.Derivation.ofDerivation_map`).
+
 ## Derivations of algebras
 
 The same extension applies to the derivations `TauCeti.derivationLieAlgebra R A` of an arbitrary
@@ -75,11 +79,34 @@ where `1 + ε D` is a first-order automorphism.
   derivation at `z` extends to the inner derivation at `1 ⊗ z`.
 * `TauCeti.derivationLieAlgebra.baseChange_injective`: over a faithfully flat coefficient algebra,
   no information is lost.
+* `TauCeti.derivationLieAlgebra.map_baseChange_apply`: along a homomorphism `g` of coefficient
+  algebras, `g ⊗ id` intertwines the two extensions of `D`.
 -/
 
 public section
 
 open TensorProduct
+
+/-- For a derivation `d` of the coefficient algebra `A`, the derivation `d ⊗ 1` of `A ⊗[R] L`
+preserves the extension of scalars of every submodule of `L`. -/
+theorem Lie.Derivation.ofDerivation_mem_baseChange {R A L : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [LieRing L] [LieAlgebra R L] (d : Derivation R A A) {p : Submodule R L}
+    {x : A ⊗[R] L} (hx : x ∈ p.baseChange A) :
+    Lie.Derivation.ofDerivation L d x ∈ p.baseChange A := by
+  simpa only [Lie.Derivation.ofDerivation_apply, LinearMap.rTensor_def, Submodule.map_id] using
+    Submodule.map_mem_baseChange p d.toLinearMap LinearMap.id hx
+
+/-- The derivations of the scalar extensions of `L` which come from the coefficients are natural in
+the coefficient algebra with derivation and in the Lie algebra `L`. -/
+theorem Lie.Derivation.ofDerivation_map {R A B L L' : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] [LieRing L']
+    [LieAlgebra R L'] {d : Derivation R A A} {d' : Derivation R B B} (g : A →ₐ[R] B)
+    (hg : ∀ a, d' (g a) = g (d a)) (f : L →ₗ⁅R⁆ L') (x : A ⊗[R] L) :
+    Lie.Derivation.ofDerivation L' d' (LieAlgebra.ExtendScalars.map g f x) =
+      LieAlgebra.ExtendScalars.map g f (Lie.Derivation.ofDerivation L d x) := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a y => simp [hg]
 
 namespace LieDerivation
 
@@ -381,6 +408,23 @@ variable (S : Type w) [CommRing S] [Algebra R S]
 theorem baseChange_innerDerivation (z : A) :
     baseChange S (innerDerivation R z) = innerDerivation S ((1 : S) ⊗ₜ[R] z) :=
   (eq_baseChange_iff.2 fun a => by simp [Ring.lie_def, tmul_sub]).symm
+
+/-- The extension of a derivation is natural in the coefficient algebra. -/
+theorem map_baseChange_apply {T : Type*} [CommRing T] [Algebra R T] {S : Type w} [CommRing S]
+    [Algebra R S] (g : S →ₐ[R] T) (D : derivationLieAlgebra R A) (x : S ⊗[R] A) :
+    Algebra.TensorProduct.map g (AlgHom.id R A) ((baseChange S D : Module.End S (S ⊗[R] A)) x) =
+      (baseChange T D : Module.End T (T ⊗[R] A))
+        (Algebra.TensorProduct.map g (AlgHom.id R A) x) := by
+  rw [coe_baseChange, coe_baseChange]
+  -- As a linear map, `g ⊗ id` is `g.toLinearMap.rTensor A`.
+  exact LinearMap.rTensor_baseChange g x (D : Module.End R A)
+
+/-- If two derivations differ by the inner derivation at `z`, their extensions differ by the inner
+derivation at `1 ⊗ z`. -/
+theorem baseChange_eq_add_innerDerivation {D E : derivationLieAlgebra R A} {z : A}
+    (h : E = D + innerDerivation R z) :
+    baseChange S E = baseChange S D + innerDerivation S ((1 : S) ⊗ₜ[R] z) := by
+  rw [h, baseChange_add, baseChange_innerDerivation]
 
 end Associative
 

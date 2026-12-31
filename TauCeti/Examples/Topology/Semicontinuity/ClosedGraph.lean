@@ -69,7 +69,7 @@ theorem upperHemicontinuous_Icc_zero : UpperHemicontinuous fun x : ℝ ↦ Icc 0
   refine fun x ↦ upperHemicontinuousAt_of_isClosed_graph hgraph
     (isCompact_Icc (a := 0) (b := x + 1)) ?_
   filter_upwards [eventually_lt_nhds (lt_add_one x)] with x' hx'
-  exact Icc_subset_Icc_right hx'.le
+  exact sdiff_subset.trans (Icc_subset_Icc_right hx'.le)
 
 /-- **Compactness of the codomain is needed for a closed graph to give upper hemicontinuity.** The
 correspondence `x ↦ {x⁻¹}` of `ℝ`, whose value at `0` is `{0}`, has the closed graph

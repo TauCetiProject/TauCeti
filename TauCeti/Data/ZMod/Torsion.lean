@@ -49,7 +49,7 @@ theorem natCast_mul_eq_zero_iff_exists_eq_mul {m k N : ℕ} (h : m * k = N) (hm 
   rw [natCast_mul_eq_zero_iff k h hm, exact_mulCastHom_castHom k h x, Set.mem_range,
     intCast_surjective.exists]
   exact exists_congr fun t ↦ by
-    rw [mulCastHom_intCast, Int.cast_mul, Int.cast_natCast, mul_comm, eq_comm]
+    rw [← intCast_natCast_mul_eq_mulCastHom k h, eq_comm]
 
 /-- For `N = m * k` with `N ≠ 0`, the representative of an element of `ZMod N` is divisible by `k`
 exactly when the element is killed by `m`. -/

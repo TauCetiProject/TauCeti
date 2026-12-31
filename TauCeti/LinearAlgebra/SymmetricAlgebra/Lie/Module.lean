@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Lie.Abelian
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.OfEnd
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.PDeriv
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # The symmetric algebra of a Lie module and its invariants
@@ -42,12 +44,17 @@ functions `S(L*)^L` with the Weyl-invariant polynomial functions on a Cartan sub
 * `TauCeti.SymmetricAlgebra.lieInvariants`: the subalgebra `S(M)^L` of Lie invariants.
 * `TauCeti.SymmetricAlgebra.homogeneousLieInvariant`: the homogeneous invariants `S^n(M)^L` of
   degree `n`.
+* `LieModuleEquiv.lieInvariantsEquiv`: `S(M)^L ≃ₐ S(N)^L` for a Lie module equivalence `M ≃ N`.
 * `TauCeti.SymmetricAlgebra.lieInvariantsCongr`: `S(L)^L ≃ₐ S(L')^{L'}` for a Lie algebra
   equivalence `L ≃ L'`.
 
 ## Main results
 
 * `TauCeti.SymmetricAlgebra.lieModuleDerivation_ι`: `x` sends a generator `ι m` to `ι ⁅x, m⁆`.
+* `TauCeti.SymmetricAlgebra.lieModuleDerivation_pderiv`: the commutator of the action of `x` with
+  the derivative along a linear form `φ` is the derivative along `⁅x, φ⁆`.
+* `TauCeti.SymmetricAlgebra.lift_lieModuleDerivation`: the derivative of a function along the
+  action of `x`, evaluated at a linear form.
 * `LieModuleHom.map_apply_lieModuleDerivation`: naturality under Lie module maps.
 * `LieHom.map_apply_lieModuleDerivation`: naturality of the adjoint action under Lie algebra maps.
 * `TauCeti.SymmetricAlgebra.lieModuleDerivation_mem_homogeneousSubmodule`: the action preserves
@@ -139,6 +146,31 @@ theorem lieModuleDerivation_decompose (x : L) (p : S) (n : ℕ) :
     Function.injective_id (fun _ _ hq ↦ lieModuleDerivation_mem_homogeneousSubmodule R L M x hq)
     n p
 
+section PDeriv
+
+variable {R L M}
+
+/-- The commutator of the action of `x : L` on `S(M)` with the derivative along a linear form `φ`
+on `M` is the derivative along `⁅x, φ⁆`. -/
+theorem lieModuleDerivation_pderiv (x : L) (φ : Module.Dual R M) (p : S) :
+    lieModuleDerivation R L M x (pderiv φ p) =
+      pderiv φ (lieModuleDerivation R L M x p) + pderiv ⁅x, φ⁆ p := by
+  have h : ⁅lieModuleDerivation R L M x, pderiv φ⁆ = pderiv ⁅x, φ⁆ :=
+    derivation_ext fun m ↦ by simp [Derivation.commutator_apply]
+  rw [← h, Derivation.commutator_apply, add_sub_cancel]
+
+/-- The action of `x : L` on a polynomial function, evaluated at a linear form `φ`, is minus the
+derivative along the infinitesimal motion `⁅x, φ⁆` of `φ`. -/
+theorem lift_lieModuleDerivation (x : L) (φ : Module.Dual R M) (p : S) :
+    lift φ (lieModuleDerivation R L M x p) = -lift φ (pderiv ⁅x, φ⁆ p) := by
+  induction p using _root_.SymmetricAlgebra.induction with
+  | algebraMap r => simp
+  | ι m => simp
+  | mul p q hp hq => simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, hp, hq]; ring
+  | add p q hp hq => simp only [map_add, hp, hq, neg_add]
+
+end PDeriv
+
 section Naturality
 
 variable {R L M}
@@ -177,18 +209,21 @@ end Naturality
 
 /-- The **Lie invariants** `S(M)^L`: the elements of the symmetric algebra killed by the action of
 every element of `L`. -/
-noncomputable def lieInvariants : Subalgebra R S where
-  carrier := {p | ∀ x : L, lieModuleDerivation R L M x p = 0}
-  mul_mem' {p q} hp hq x := by simp [Derivation.leibniz, hp x, hq x]
-  add_mem' {p q} hp hq x := by simp [hp x, hq x]
-  algebraMap_mem' r x := (lieModuleDerivation R L M x).map_algebraMap r
+noncomputable def lieInvariants : Subalgebra R S :=
+  ⨅ x : L, (lieModuleDerivation R L M x).kerSubalgebra
 
 variable {R L M}
 
 /-- Membership in the invariants: `p` is killed by the action of every element of `L`. -/
 theorem mem_lieInvariants {p : S} :
-    p ∈ lieInvariants R L M ↔ ∀ x : L, lieModuleDerivation R L M x p = 0 :=
-  Iff.rfl
+    p ∈ lieInvariants R L M ↔ ∀ x : L, lieModuleDerivation R L M x p = 0 := by
+  simp [lieInvariants, Algebra.mem_iInf]
+
+/-- The action of `L` kills the invariants. -/
+@[simp]
+theorem lieModuleDerivation_coe_lieInvariants (x : L) (p : lieInvariants R L M) :
+    lieModuleDerivation R L M x p = 0 :=
+  mem_lieInvariants.1 p.property x
 
 /-- The invariants of `S(M)` are the vectors of the Lie module `S(M)` killed by `L`. -/
 theorem mem_lieInvariants_iff_mem_maxTrivSubmodule {p : S} :
@@ -270,6 +305,32 @@ theorem _root_.LieModuleEquiv.map_lieInvariants (e : M ≃ₗ⁅R,L⁆ N) :
   have hq' : map R ((e : M ≃ₗ[R] N) : M →ₗ[R] N) ((mapEquiv R (e : M ≃ₗ[R] N)).symm q) = q := by
     rw [← mapEquiv_apply, AlgEquiv.apply_symm_apply]
   exact ⟨_, e.map_mem_lieInvariants_iff.mp (hq'.symm ▸ hq), hq'⟩
+
+/-- **Transport of invariants** along a Lie module equivalence `e : M ≃ N`: `S(M)^L ≃ₐ S(N)^L`, the
+restriction of `SymmetricAlgebra.mapEquiv` of `e`. -/
+noncomputable def _root_.LieModuleEquiv.lieInvariantsEquiv (e : M ≃ₗ⁅R,L⁆ N) :
+    lieInvariants R L M ≃ₐ[R] lieInvariants R L N :=
+  ((mapEquiv R (e : M ≃ₗ[R] N)).subalgebraMap _).trans
+    (Subalgebra.equivOfEq _ _ <| by rw [mapEquiv_toAlgHom, e.map_lieInvariants])
+
+/-- `e.lieInvariantsEquiv` is the symmetric-algebra map of `e`. -/
+@[simp]
+theorem _root_.LieModuleEquiv.coe_lieInvariantsEquiv_apply (e : M ≃ₗ⁅R,L⁆ N)
+    (p : lieInvariants R L M) :
+    (e.lieInvariantsEquiv p : SymmetricAlgebra R N) =
+      map R ((e : M ≃ₗ[R] N) : M →ₗ[R] N) p := by
+  rw [LieModuleEquiv.lieInvariantsEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
+    AlgEquiv.subalgebraMap_apply_coe, mapEquiv_apply]
+
+/-- The inverse of `e.lieInvariantsEquiv` is the restriction of the inverse of
+`SymmetricAlgebra.mapEquiv` of `e`. -/
+@[simp]
+theorem _root_.LieModuleEquiv.coe_lieInvariantsEquiv_symm_apply (e : M ≃ₗ⁅R,L⁆ N)
+    (q : lieInvariants R L N) :
+    (e.lieInvariantsEquiv.symm q : SymmetricAlgebra R M) =
+      (mapEquiv R (e : M ≃ₗ[R] N)).symm q := by
+  rw [AlgEquiv.eq_symm_apply, mapEquiv_apply, ← e.coe_lieInvariantsEquiv_apply,
+    AlgEquiv.apply_symm_apply]
 
 end Equiv
 

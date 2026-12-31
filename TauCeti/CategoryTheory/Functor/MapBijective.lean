@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.HomCongr
+public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
 public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
@@ -45,12 +46,17 @@ that `F` preserves.
 
 ## Main definitions
 
+* `CategoryTheory.Functor.mapAddEquivOfBijective`: an additive functor bijective on a single
+  Hom group identifies it with the corresponding Hom group in the target.
 * `CategoryTheory.Functor.leftMapBijective`: the objects from which `F` is bijective on
   morphisms to a given class.
 * `CategoryTheory.Functor.rightMapBijective`: the objects to which `F` is bijective on morphisms
   from a given class.
 
 ## Main results
+
+* `CategoryTheory.Functor.map_bijective_of_coequalizer`: descent to a coequalizer whose
+  projection remains epic after applying the functor.
 
 * `CategoryTheory.Functor.map_bijective_iff_of_iso`: bijectivity on morphisms `X ⟶ Y` only
   depends on `X` and `Y` up to isomorphism.
@@ -77,6 +83,31 @@ open Limits Opposite
 universe v₁ v₂
 
 variable {C D : Type*} [Category.{v₁} C] [Category.{v₂} D] (F : C ⥤ D)
+
+/-- Bijectivity on maps out of `V` descends to a coequalizer of `d₁ d₂ : U ⟶ V` if `F` is
+injective on maps out of `U` into the same target and maps the projection to an epimorphism. -/
+theorem map_bijective_of_coequalizer {U V X Y : C} {d₁ d₂ : U ⟶ V} {p : V ⟶ X}
+    {w : d₁ ≫ p = d₂ ≫ p} (hp : IsColimit (Cofork.ofπ p w)) [Epi (F.map p)]
+    (hU : Function.Injective (F.map : (U ⟶ Y) → _))
+    (hV : Function.Bijective (F.map : (V ⟶ Y) → _)) :
+    Function.Bijective (F.map : (X ⟶ Y) → _) := by
+  have : Epi p := epi_of_isColimit_cofork hp
+  constructor
+  · intro f g e
+    apply (cancel_epi p).1
+    apply hV.1
+    rw [Functor.map_comp, Functor.map_comp, e]
+  · intro φ
+    obtain ⟨f, hf⟩ := hV.2 (F.map p ≫ φ)
+    have hdf : d₁ ≫ f = d₂ ≫ f := by
+      apply hU
+      rw [F.map_comp, F.map_comp, hf, ← Category.assoc, ← F.map_comp, w,
+        F.map_comp, Category.assoc]
+    obtain ⟨g, hg⟩ := Cofork.IsColimit.desc' hp f hdf
+    -- The cofork projection is p by definition.
+    have hg : p ≫ g = f := hg
+    refine ⟨g, (cancel_epi (F.map p)).1 ?_⟩
+    rw [← F.map_comp, hg, hf]
 
 /-- Bijectivity of a functor on morphisms `X ⟶ Y` only depends on `X` and `Y` up to
 isomorphism. -/
@@ -129,6 +160,31 @@ theorem map_bijective_shift_iff {A : Type*} [AddGroup A] [HasShift C A] [HasShif
     Function.Bijective.of_comp_iff' e.bijective,
     Function.Bijective.of_comp_iff'
       ((FullyFaithful.ofFullyFaithful (shiftFunctor D a)).map_bijective _ _)]
+
+section
+
+variable [Preadditive C] [Preadditive D] [F.Additive] {X Y : C}
+
+/-- An additive functor bijective on morphisms from `X` to `Y` induces an additive equivalence
+of these Hom groups. No condition on the other Hom groups is required. -/
+noncomputable def mapAddEquivOfBijective
+    (hb : Function.Bijective (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y))) :
+    (X ⟶ Y) ≃+ (F.obj X ⟶ F.obj Y) :=
+  AddEquiv.ofBijective F.mapAddHom (by rwa [coe_mapAddHom])
+
+@[simp]
+theorem mapAddEquivOfBijective_apply
+    (hb : Function.Bijective (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y))) (f : X ⟶ Y) :
+    F.mapAddEquivOfBijective hb f = F.map f := by
+  rw [mapAddEquivOfBijective, AddEquiv.ofBijective_apply, mapAddHom_apply]
+
+@[simp]
+theorem map_mapAddEquivOfBijective_symm_apply
+    (hb : Function.Bijective (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y))) (g : F.obj X ⟶ F.obj Y) :
+    F.map ((F.mapAddEquivOfBijective hb).symm g) = g := by
+  rw [← F.mapAddEquivOfBijective_apply hb, AddEquiv.apply_symm_apply]
+
+end
 
 /-- If an additive functor `F` is bijective on morphisms `f j ⟶ Y` for every summand `f j` of a
 finite biproduct, then it is bijective on morphisms `⨁ f ⟶ Y`. -/

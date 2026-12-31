@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Algebra.Order.Antidiag.Pi
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Fintype.Prod
 public import TauCeti.Logic.Equiv.Fin.Basic
@@ -14,9 +15,11 @@ import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.OfFn
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
 import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.Logic.Equiv.Fin.Rotate
@@ -30,6 +33,11 @@ A finite power sum splits into its constant term and its tail multiplied by the 
 
 Successive differences along a finite sequence sum to the difference of its endpoints,
 including the empty edge sequence. Reversing every difference reverses the endpoint difference.
+The differences below an index `j` sum to the difference between `j` and `0`
+(`Fin.sum_filter_castSucc_lt_succ_sub_castSucc`).
+When `b ≤ a`, a product (sum) over the steps `k.castSucc → k.succ` from `a` to `b` is empty
+(`Fin.prod_filter_le_castSucc_and_succ_le_eq_one_of_le`, additively
+`Fin.sum_filter_le_castSucc_and_succ_le_eq_zero_of_le`).
 Sums over consecutive natural intervals along nondecreasing boundaries concatenate into
 the sum over the interval between the first and last boundaries (`Fin.sum_univ_sum_Ico`).
 Around a cycle, where the successor of the last index is the first one, the increments
@@ -59,6 +67,9 @@ A product over the indices `l` with `p l` and `l < j + 1` splits off its factor 
 holds (`Fin.prod_filter_and_val_lt_add_one`, additively `Fin.sum_filter_and_val_lt_add_one`).
 A partial product `∏_{l < j} f l` over `Fin n` gains the factor `f j` at the next step
 (`Fin.prod_filter_val_lt_succ`, additively `Fin.sum_filter_val_lt_succ`).
+In particular a product over `Fin (n + 1)` is the product over the indices below `n` times the last
+factor (`Fin.prod_univ_eq_prod_filter_val_lt_mul_last`, additively
+`Fin.sum_univ_eq_sum_filter_val_lt_add_last`).
 A product over `Fin i` through `Fin.castLE` is the product over the indices below `i : Fin n`
 (`Fin.prod_castLE_eq_prod_Iio`, additively `Fin.sum_castLE_eq_sum_Iio`).
 
@@ -73,14 +84,22 @@ Along a divisibility chain `d₀ ∣ d₁ ∣ ⋯`, the product of the first `k`
 product of the entries at any `k` distinct positions. This is what makes the leading `k × k`
 minors of a diagonal matrix with chained entries the smallest ones in divisibility.
 
-A tuple is determined by its leading partial sums `∑_{j < k} a j`, and in a canonically ordered
-monoid each of them is at most the total. These are the facts about the dominance order of
-exponent vectors (compare leading partial sums) that triangular expansions in Hecke rings use.
+A tuple is determined by its leading partial sums `∑_{j < k} a j`. In a canonically ordered
+monoid each leading partial sum is at most the total. These are the facts about the dominance order
+of exponent vectors (compare leading partial sums) that triangular expansions in Hecke rings use.
+
+In a commutative monoid with zero and cancellation by nonzero factors, a tuple of nonzero
+entries is determined by its leading partial products (`Fin.eq_of_forall_prod_castLE_eq₀`).
+In a commutative group with zero, the product of the first `m` quotients `f (j + 1) / f j`
+is `f m / f 0` if `f` does not vanish from `0` through `m` (`Fin.prod_castLE_div₀`).
+These identities are used to recover and prescribe parameters of bidiagonal products.
 
 A product over the pairs `Fin 2 → α` is the double product over their two entries, and a
 product over the triples `Fin 3 → α` is the triple product over their three entries. More
 generally, a product over the tuples on `Fin (n + 1)` splits off their first entry
-(`Fintype.prod_piFinSucc`). A product
+(`Fintype.prod_piFinSucc`), or the entry at any position `i`
+(`Fintype.prod_piFinSuccAbove`, adapted and generalized from
+https://github.com/TauCetiProject/TauCeti/pull/51071 by @AprilCrystal). A product
 (or sum) over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` reindexes as a double
 product (or sum) over `Finset.range R` and `Finset.range S` (`Fintype.prod_fin_prod_rev`,
 `Fintype.sum_fin_prod_rev`). A double sum over pairs of paths `Fin (i + 1) → X` and
@@ -103,7 +122,9 @@ compatibility between the two is needed) telescopes (`StrictMono.eq_add_sum_ite_
 
 Mathlib's `finSigmaFinEquiv` places the pair `⟨i, k⟩`, `k < m i`, at `∑_{i' < i} m i' + k`
 (`val_finSigmaFinEquiv_eq_sum_filter`), so pairs with an earlier first entry come earlier
-(`finSigmaFinEquiv_lt_of_fst_lt`). Read as the positions of `r` consecutive blocks of lengths
+(`finSigmaFinEquiv_lt_of_fst_lt`). For `k + l` blocks the first `k` blocks and the last `l` blocks
+are placed as for `k` and for `l` blocks alone (`finSigmaFinEquiv_castAdd`,
+`finSigmaFinEquiv_natAdd`). Read as the positions of `r` consecutive blocks of lengths
 `m i`, the cyclic successor `finRotate` moves inside a block to the next position of that block
 (`Fin.finRotate_finSigmaFinEquiv_of_lt`), and from the last position of a block to the first
 position of the cyclically next block, when that block is nonempty
@@ -115,6 +136,10 @@ For a multi-index `α : Fin n → ℕ`, the blocks of lengths `αᵢ` give the w
 (`TauCeti.card_filter_multiIndexWord_eq`); a product over its letters is the monomial
 `∏ᵢ gᵢ ^ αᵢ` (`TauCeti.prod_multiIndexWord`), and a sum over its letters is `∑ᵢ αᵢ • gᵢ`
 (`TauCeti.sum_multiIndexWord`).
+Conversely, a word `r : Fin k → Fin n` has the multi-index `TauCeti.wordMultiIndex r` counting
+the occurrences of each index; it has order `k` (`TauCeti.wordMultiIndex_mem_piAntidiag`), and
+`r` is a permutation of the ordered word of its multi-index
+(`TauCeti.ofFn_perm_ofFn_multiIndexWord`).
 
 The tuples `ω : ∀ i : Fin (n + 1), α i` with `P ω` are counted by their first entry
 (`Fin.card_filter_eq_sum_card_filter_cons`).
@@ -229,6 +254,27 @@ theorem sum_univ_succ_sub_castSucc {G : Type*} [AddCommGroup G] {n : ℕ}
   | succ n =>
     have hIic : Finset.Iic (last n) = Finset.univ := Finset.Iic_top
     simpa only [hIic, succ_last] using sum_Iic_sub (last n) f
+
+/-- The successive differences below the index `j` telescope to the difference of `f`
+between `j` and `0`. -/
+theorem sum_filter_castSucc_lt_succ_sub_castSucc {G : Type*} [AddCommGroup G] {n : ℕ}
+    (f : Fin (n + 1) → G) (j : Fin (n + 1)) :
+    ∑ i : Fin n with i.castSucc < j, (f i.succ - f i.castSucc) = f j - f 0 := by
+  refine cases ?_ (fun k ↦ ?_) j
+  · simp
+  · simpa only [castSucc_lt_succ_iff, ← Finset.filter_ge_eq_Iic] using sum_Iic_sub k f
+
+open Finset in
+/-- When `b ≤ a`, no `k : Fin n` has `a ≤ k.castSucc` and `k.succ ≤ b`, so a product over such
+`k` (the steps `k.castSucc → k.succ` from `a` to `b`) is `1`. -/
+@[to_additive /-- When `b ≤ a`, no `k : Fin n` has `a ≤ k.castSucc` and `k.succ ≤ b`, so a sum
+over such `k` (the steps `k.castSucc → k.succ` from `a` to `b`) is `0`. -/]
+theorem prod_filter_le_castSucc_and_succ_le_eq_one_of_le {M : Type*} [CommMonoid M] {n : ℕ}
+    {a b : Fin (n + 1)} (hba : b ≤ a) (g : Fin n → M) :
+    ∏ k : Fin n with a ≤ k.castSucc ∧ k.succ ≤ b, g k = 1 :=
+  prod_eq_one fun _ hk ↦
+    have hk := (mem_filter.mp hk).2
+    (castSucc_lt_succ.not_ge (hk.2.trans (hba.trans hk.1))).elim
 
 /-- Reversed successive differences telescope to the reversed endpoint difference. -/
 theorem sum_univ_castSucc_sub_succ {G : Type*} [AddCommGroup G] {n : ℕ}
@@ -369,6 +415,30 @@ theorem eq_of_forall_sum_castLE_eq {M : Type*} [AddCommMonoid M] [IsLeftCancelAd
   rw [h i i.isLt.le] at h₁
   exact (congrArg a (Fin.ext rfl)).trans ((add_left_cancel h₁).trans (congrArg b (Fin.ext rfl)))
 
+/-- **A tuple without zero entries is determined by its leading partial products.** If the products
+of the first `k` entries of `a` and `b` agree for every `k ≤ n` and no entry of `a` vanishes, then
+`a = b`. -/
+theorem eq_of_forall_prod_castLE_eq₀ {M : Type*} [CommMonoidWithZero M] [IsLeftCancelMulZero M]
+    {n : ℕ} {a b : Fin n → M} (h0 : ∀ i, a i ≠ 0)
+    (h : ∀ (k : ℕ) (hk : k ≤ n), ∏ j : Fin k, a (castLE hk j) = ∏ j : Fin k, b (castLE hk j)) :
+    a = b := by
+  funext i
+  have : Nontrivial M := ⟨_, _, h0 i⟩
+  have h₁ := h (i + 1) i.isLt
+  simp only [prod_univ_castSucc, castLE_castSucc] at h₁
+  rw [← h i i.isLt.le] at h₁
+  have hi : castLE i.isLt (last i) = i := Fin.ext (by simp)
+  simpa only [hi] using mul_left_cancel₀ (Finset.prod_ne_zero_iff.2 fun _ _ ↦ h0 _) h₁
+
+/-- **Telescoping product** in a commutative group with zero, for the leading partial products of
+the tuple `j ↦ f (j + 1) / f j` on `Fin n`: if `f` does not vanish on `0, …, m`, then the product of
+the first `m` entries is `f m / f 0`. -/
+theorem prod_castLE_div₀ {G₀ : Type*} [CommGroupWithZero G₀] {m n : ℕ} (h : m ≤ n) {f : ℕ → G₀}
+    (hf : ∀ i ≤ m, f i ≠ 0) :
+    ∏ j : Fin m, f (castLE h j + 1) / f (castLE h j) = f m / f 0 := by
+  simp only [val_castLE]
+  rw [prod_univ_eq_prod_range (fun i ↦ f (i + 1) / f i), Finset.prod_range_div₀ hf]
+
 /-- A product over `Fin i` through `Fin.castLE` is the product over the indices of `Fin n` below
 `i`. -/
 @[to_additive /-- A sum over `Fin i` through `Fin.castLE` is the sum over the indices of `Fin n`
@@ -471,6 +541,16 @@ theorem prod_filter_val_lt_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n 
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
     omega
   rw [hfilter, Finset.prod_insert (by simp), mul_comm]
+
+/-- A product over `Fin (n + 1)` is the product over the indices below `n` times the last factor.
+Compare `Fin.prod_univ_castSucc`, where the first product is over `Fin n`. -/
+@[to_additive /-- A sum over `Fin (n + 1)` is the sum over the indices below `n` plus the last
+term. Compare `Fin.sum_univ_castSucc`, where the first sum is over `Fin n`. -/]
+theorem prod_univ_eq_prod_filter_val_lt_mul_last {M : Type*} [CommMonoid M] {n : ℕ}
+    (f : Fin (n + 1) → M) :
+    ∏ i, f i = (∏ i with i.val < n, f i) * f (last n) := by
+  have h := prod_filter_val_lt_succ f n.lt_succ_self
+  rwa [Finset.filter_true_of_mem fun i _ ↦ i.isLt] at h
 
 /-- If two filtered products over `Fin (n + 1)` agree, and their first factors are nonzero and
 equal whenever the first index is selected, then the filtered products over the remaining indices
@@ -620,6 +700,18 @@ theorem _root_.Fin.card_filter_eq_sum_card_filter_cons {n : ℕ} {α : Fin (n + 
   simp only [card_filter]
   exact sum_piFinSucc _
 
+/-- **A product over the tuples on `Fin (n + 1)`**, split at any position `i`, is the product, over
+the tuples `v` of the other entries, of the product over the entry `a` at `i`. For `i = 0` this is
+`Fintype.prod_piFinSucc` with the two products in the other order. -/
+@[to_additive /-- **A sum over the tuples on `Fin (n + 1)`**, split at any position `i`, is the
+sum, over the tuples `v` of the other entries, of the sum over the entry `a` at `i`. For `i = 0`
+this is `Fintype.sum_piFinSucc` with the two sums in the other order. -/]
+theorem prod_piFinSuccAbove {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, Fintype (α i)] {M : Type*}
+    [CommMonoid M] (i : Fin (n + 1)) (f : (∀ j, α j) → M) :
+    ∏ w, f w = ∏ v : ∀ j : Fin n, α (i.succAbove j), ∏ a : α i, f (i.insertNth a v) := by
+  rw [← (Fin.insertNthEquiv α i).prod_comp, prod_prod_type_right]
+  simp only [Fin.insertNthEquiv_apply]
+
 /-- Reindexing a product over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` as a
 double product over `Finset.range R` and `Finset.range S`. -/
 @[to_additive sum_fin_prod_rev /-- Reindexing a sum over `Fin R × Fin S` with reversed second
@@ -659,6 +751,28 @@ theorem finSigmaFinEquiv_lt_of_fst_lt {r : ℕ} {m : Fin r → ℕ} {x y : (i : 
   rw [Finset.sum_insert (by simp)] at this
   have := x.2.isLt
   omega
+
+/-- Among `k + l` consecutive blocks, the positions in the first `k` blocks are the positions in
+these blocks alone. -/
+theorem finSigmaFinEquiv_castAdd {k l : ℕ} {n : Fin (k + l) → ℕ} (i : Fin k)
+    (j : Fin (n (Fin.castAdd l i))) :
+    finSigmaFinEquiv ⟨Fin.castAdd l i, j⟩ = Fin.cast (Fin.sum_univ_add n).symm
+      (Fin.castAdd _ (finSigmaFinEquiv (n := fun i ↦ n (Fin.castAdd l i)) ⟨i, j⟩)) := by
+  have h (x : Fin l) : ¬ k + (x : ℕ) < i := by omega
+  ext
+  simp [-finSigmaFinEquiv_apply, val_finSigmaFinEquiv_eq_sum_filter, Finset.sum_filter,
+    Fin.sum_univ_add, Fin.lt_def, h, -Fin.val_fin_lt]
+
+/-- Among `k + l` consecutive blocks, the positions in the last `l` blocks are the positions in
+these blocks alone, shifted by the total length of the first `k` blocks. -/
+theorem finSigmaFinEquiv_natAdd {k l : ℕ} {n : Fin (k + l) → ℕ} (i : Fin l)
+    (j : Fin (n (Fin.natAdd k i))) :
+    finSigmaFinEquiv ⟨Fin.natAdd k i, j⟩ = Fin.cast (Fin.sum_univ_add n).symm
+      (Fin.natAdd _ (finSigmaFinEquiv (n := fun i ↦ n (Fin.natAdd k i)) ⟨i, j⟩)) := by
+  have h (x : Fin k) : (x : ℕ) < k + i := by omega
+  ext
+  simp [-finSigmaFinEquiv_apply, val_finSigmaFinEquiv_eq_sum_filter, Finset.sum_filter,
+    Fin.sum_univ_add, Fin.lt_def, h, add_assoc, -Fin.val_fin_lt]
 
 namespace Fin
 
@@ -766,6 +880,43 @@ theorem prod_multiIndexWord {n : ℕ} {M : Type*} [CommMonoid M] (α : Fin n →
   rw [← Fintype.prod_equiv finSigmaFinEquiv (fun p ↦ g p.1) _ fun p ↦ by simp]
   simp [Fintype.prod_sigma]
 
+open Finset in
+/-- The multi-index of a word `r` of indices: the number of occurrences of each index in `r`. -/
+def wordMultiIndex {n k : ℕ} (r : Fin k → Fin n) (i : Fin n) : ℕ := #{j | r j = i}
+
+open Finset in
+/-- The `i`-th entry of the multi-index of a word `r` is the number of occurrences of `i`. -/
+theorem wordMultiIndex_apply {n k : ℕ} (r : Fin k → Fin n) (i : Fin n) :
+    wordMultiIndex r i = #{j | r j = i} :=
+  (rfl)
+
+/-- The entries of the multi-index of a word of length `k` sum to `k`. -/
+@[simp]
+theorem sum_wordMultiIndex {n k : ℕ} (r : Fin k → Fin n) : ∑ i, wordMultiIndex r i = k := by
+  have h := Finset.card_eq_sum_card_fiberwise (f := r) (s := Finset.univ) (t := Finset.univ)
+    fun _ _ ↦ Finset.mem_coe.2 (Finset.mem_univ _)
+  simpa only [wordMultiIndex_apply, Finset.card_univ, Fintype.card_fin] using h.symm
+
+/-- The multi-index of a word of length `k` has order `k`. -/
+theorem wordMultiIndex_mem_piAntidiag {n k : ℕ} (r : Fin k → Fin n) :
+    wordMultiIndex r ∈ Finset.piAntidiag (Finset.univ : Finset (Fin n)) k :=
+  Finset.mem_piAntidiag.2 ⟨sum_wordMultiIndex r, by simp⟩
+
+/-- The multi-index of the ordered word `TauCeti.multiIndexWord α` is `α`. In the other order, a
+word is only a permutation of the ordered word of its multi-index
+(`TauCeti.ofFn_perm_ofFn_multiIndexWord`). -/
+@[simp]
+theorem wordMultiIndex_multiIndexWord {n : ℕ} (α : Fin n → ℕ) :
+    wordMultiIndex (multiIndexWord α) = α := by
+  funext i
+  rw [wordMultiIndex_apply, card_filter_multiIndexWord_eq]
+
+/-- A word is a permutation of the ordered word `TauCeti.multiIndexWord` of its multi-index. -/
+theorem ofFn_perm_ofFn_multiIndexWord {n k : ℕ} (r : Fin k → Fin n) :
+    (List.ofFn r).Perm (List.ofFn (multiIndexWord (wordMultiIndex r))) := by
+  refine List.perm_iff_count.2 fun i ↦ ?_
+  rw [List.count_ofFn, List.count_ofFn, card_filter_multiIndexWord_eq, wordMultiIndex_apply]
+
 end TauCeti
 
 namespace StrictMono
@@ -777,14 +928,7 @@ theorem eq_add_sum_ite_sub {R : Type*} [AddCommGroup R] [Preorder R] [DecidableL
     (k : Fin (n + 1)) : a k = a 0 +
       ∑ j : Fin n, if a j.castSucc < a k then a j.succ - a j.castSucc else 0 := by
   simp_rw [ha.lt_iff_lt]
-  refine Fin.cases ?_ (fun k ↦ ?_) k
-  · simp
-  · simp only [Fin.castSucc_lt_succ_iff]
-    rw [← Finset.sum_filter]
-    have heq : Finset.univ.filter (fun j : Fin n ↦ j ≤ k) = Finset.Iic k := by
-      ext j; simp
-    rw [heq, Fin.sum_Iic_sub]
-    rw [add_sub_cancel]
+  rw [← Finset.sum_filter, Fin.sum_filter_castSucc_lt_succ_sub_castSucc, add_sub_cancel]
 
 /-- When a finite strictly increasing list in an additive group with a preorder contains the
 values of `c` on a finset `b`, the sum of `c` over `b` is its cardinality times `a 0` plus, for
@@ -877,5 +1021,13 @@ theorem sum_univ_finset_one {A : Type*} [AddCommMonoid A] (f : Finset (Fin 1) �
     ∑ s, f s = f ∅ + f {0} := by
   have h : (Finset.univ : Finset (Finset (Fin 1))) = {∅, {0}} := by decide
   rw [h, Finset.sum_pair (by simp)]
+
+/-- If the first `p` entries of `C` are the rows of `P` and the last `p` are their negatives,
+then a sum over `C` splits into a sum over the rows of `P` and a sum over their negatives. -/
+theorem sum_comp_eq_sum_add_sum_neg {α M : Type*} [Neg α] [AddCommMonoid M] {p : ℕ}
+    {C : Fin (p + p) → α} {P : Fin p → α} (hpos : ∀ k, C (Fin.castAdd p k) = P k)
+    (hneg : ∀ k, C (Fin.natAdd p k) = -P k) (f : α → M) :
+    ∑ k, f (C k) = ∑ k, f (P k) + ∑ k, f (-P k) := by
+  simp only [Fin.sum_univ_add, hpos, hneg]
 
 end Fin

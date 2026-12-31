@@ -90,7 +90,7 @@ periodic domains.
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *Combinatorial Heegaard Floer homology and nice Heegaard
   diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §3,
   opening paragraph (multipointed Heegaard diagrams of genus `g` with `g + b - 1` curves of each
-  kind and one basepoint in each component of `Σ - α` and of `Σ - β`), and §10 (a multipointed
+  kind and one basepoint in each component of `Σ - α` and of `Σ - β`), and §9 (a multipointed
   diagram of `Y` as a singly pointed diagram of `Y # (b - 1)(S¹ × S²)`).
 * P. Ozsváth and Z. Szabó, *Holomorphic disks, link invariants and the multi-variable Alexander
   polynomial*, Algebr. Geom. Topol. **8** (2008),
@@ -161,8 +161,8 @@ theorem genus_eq : g = n + 1 - Fintype.card Basepoint := by
   omega
 
 /-- The basepoints of a balanced diagram lie in distinct regions. -/
-theorem basepoint_injective : Injective H.basepoint := fun z z' h =>
-  hH.eq_of_sameAlphaComponent z z' (h ▸ .refl _)
+theorem basepoint_injective : Injective H.basepoint :=
+  basepoint_injective_of_sameAlphaComponent hH.eq_of_sameAlphaComponent
 
 /-- A balanced diagram has a basepoint, in the component of `Σ - α` of any region. -/
 theorem nonempty_basepoint : Nonempty Basepoint :=

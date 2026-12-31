@@ -7,12 +7,11 @@ module
 
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.Asymptotics.SecondOrder
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Rpow
-import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.Probability.Distributions.Steinhaus.Holomorphic
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -20,7 +19,10 @@ import TauCeti.RingTheory.Binomial
 
 For a uniform phase `z` (`TauCeti.Probability.phaseLaw`) and vectors `x`, `y` of a nonzero
 complex normed space, the dilation `x + z • y ↦ x + ρ z • y` is contractive from `Lᵖ` to `L^q`,
-`0 < p < q`, exactly when `ρ ^ 2 * q ≤ p`. This file proves that the condition is necessary.
+`0 < p < q`, exactly when `ρ ^ 2 * q ≤ p`. This file proves that the condition is necessary, and
+that it is sufficient when `q = k p` for a natural number `k`
+(`TauCeti.Probability.eLpNorm_add_mul_smul_phaseLaw_natCast_mul_le`). The sufficiency is the
+contractivity of dilations of holomorphic functions on the unit disc, applied to `x + z • y`.
 
 On the complex line through a unit vector the affine function `1 + t z` has moments
 `𝔼 |1 + t z| ^ p = 1 + p ^ 2 / 4 * t ^ 2 + O(t ^ 3)`
@@ -50,16 +52,10 @@ open Asymptotics Filter MeasureTheory Topology
 
 namespace TauCeti.Probability
 
-/-- A uniform phase is essentially bounded, having norm one almost surely. -/
-private lemma memLp_top_id_phaseLaw : MemLp (id : ℂ → ℂ) ⊤ phaseLaw :=
-  memLp_top_of_ae_norm_eq_one aestronglyMeasurable_id ae_norm_eq_one_phaseLaw
-
 /-- A quadratic polynomial in the real part of a uniform phase is integrable. -/
 private lemma integrable_add_mul_re_add_mul_re_sq_phaseLaw (α β γ : ℝ) :
-    Integrable (fun z : ℂ ↦ α + β * z.re + γ * z.re ^ 2) phaseLaw := by
-  have hre : MemLp (fun z : ℂ ↦ z.re) ⊤ phaseLaw := memLp_top_id_phaseLaw.re
-  exact ((integrable_const α).add ((hre.integrable le_top).const_mul β)).add
-    ((hre.mono_exponent (le_top : (2 : ENNReal) ≤ ⊤)).integrable_sq.const_mul γ)
+    Integrable (fun z : ℂ ↦ α + β * z.re + γ * z.re ^ 2) phaseLaw :=
+  memLp_one_iff_integrable.1 (ContinuousOn.memLp_phaseLaw (by fun_prop) 1)
 
 /-- The mean of a quadratic polynomial in the real part of a uniform phase. -/
 private lemma integral_add_mul_re_add_mul_re_sq_phaseLaw (α β γ : ℝ) :
@@ -124,11 +120,6 @@ theorem isBigO_integral_norm_one_add_mul_rpow_phaseLaw_sub (p : ℝ) :
     _ ≤ |p * (p - 2) / 8| * |t| ^ 3 + C * |t| ^ 3 := by gcongr
     _ = (C + |p * (p - 2) / 8|) * |t| ^ 3 := by ring
 
-/-- The affine function `1 + t z` of a uniform phase is in every `Lᵖ`. -/
-private lemma memLp_one_add_mul_phaseLaw (t : ℝ) (p : ENNReal) :
-    MemLp (fun z : ℂ ↦ 1 + (t : ℂ) * z) p phaseLaw :=
-  ((memLp_const 1).add (memLp_top_id_phaseLaw.const_mul (t : ℂ))).mono_exponent le_top
-
 /-- **Second-order expansion of the `Lᵖ` norm of an affine function of a uniform phase.** For
 `0 < p`, the `Lᵖ` norm of `1 + t z` is `1 + p / 4 * t ^ 2 + o(t ^ 2)` as `t → 0`. For `p < 1`
 this is the `Lᵖ` quasinorm. -/
@@ -141,8 +132,9 @@ theorem isLittleO_eLpNorm_one_add_mul_phaseLaw_sub {p : ℝ} (hp : 0 < p) :
   refine (hF.rpow_sub_one_add_mul
     ((isBigO_refl (fun t : ℝ ↦ t ^ 2) _).const_mul_left (p ^ 2 / 4))
     (by simpa using (continuous_pow 2).tendsto (0 : ℝ)) p⁻¹).congr_left fun t ↦ ?_
-  rw [(memLp_one_add_mul_phaseLaw t _).eLpNorm_eq_integral_rpow_norm (by simpa using hp)
-    ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal hp.le]
+  have hLp := ContinuousOn.memLp_phaseLaw (f := fun z : ℂ ↦ 1 + (t : ℂ) * z) (by fun_prop)
+  rw [(hLp _).eLpNorm_eq_integral_rpow_norm (by simpa using hp) ENNReal.ofReal_ne_top,
+    ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal hp.le]
   field_simp
 
 /-- **Necessity of the affine phase threshold.** If, on a complex seminormed space with a vector
@@ -179,10 +171,32 @@ theorem sq_mul_le_of_eLpNorm_add_mul_smul_phaseLaw_le {E : Type*} [SeminormedAdd
         (.of_forall fun z ↦ eNorm_eq_iff_norm_eq.2 (by simpa using hline 1 t z))
     have hvt := h v ((t : ℂ) • v)
     rw [hL, hR] at hvt
-    exact ENNReal.toReal_mono (memLp_one_add_mul_phaseLaw _ _).eLpNorm_ne_top hvt
+    refine ENNReal.toReal_mono ?_ hvt
+    exact (ContinuousOn.memLp_phaseLaw (by fun_prop) _).eLpNorm_ne_top
   -- Compare the second-order expansions at `ρ t` and `t`.
   have := (isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hp).sq_mul_le_of_le
     (isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hq) (.of_forall hle)
   linarith
+
+/-- **Affine phase estimate at integer ratios of the exponents.** For vectors `x`, `y` of a complex
+seminormed space, a uniform phase `z`, a natural number `k ≥ 1` and `k ‖c‖ ^ 2 ≤ 1`, the `L^(k p)`
+norm of `x + (c z) • y` is at most the `Lᵖ` norm of `x + z • y`, for every exponent `p`. -/
+theorem eLpNorm_add_mul_smul_phaseLaw_natCast_mul_le {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℂ E] {k : ℕ} (hk : k ≠ 0) {c : ℂ} (hc : k * ‖c‖ ^ 2 ≤ 1) (p : ENNReal)
+    (x y : E) :
+    eLpNorm (fun z : ℂ ↦ x + (c * z) • y) (k * p) phaseLaw ≤
+      eLpNorm (fun z : ℂ ↦ x + z • y) p phaseLaw := by
+  let L := SeparationQuotient.mkCLM ℂ E
+  have heq (a : ℂ) (r : ENNReal) :
+      eLpNorm (fun z : ℂ ↦ x + (a * z) • y) r phaseLaw =
+        eLpNorm (fun z : ℂ ↦ L x + (a * z) • L y) r phaseLaw := by
+    refine eLpNorm_congr_eNorm_ae (by fun_prop) (by fun_prop) (.of_forall fun z ↦ ?_)
+    rw [← map_smul, ← map_add, eNorm_eq_iff_norm_eq]
+    exact (SeparationQuotient.norm_mk _).symm
+  have h := heq 1 p
+  simp only [one_mul] at h
+  rw [heq, h]
+  exact (show Differentiable ℂ fun z : ℂ ↦ L x + z • L y by
+    fun_prop).diffContOnCl.eLpNorm_comp_mul_phaseLaw_le hk hc p
 
 end TauCeti.Probability

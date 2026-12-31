@@ -55,6 +55,7 @@ The maximal and minimal tensor products `TauCeti.MaxTensorProduct A B` and
 * `TauCeti.CStarTensorProduct N`: its completion, a C*-algebra.
 * `TauCeti.CStarTensorProduct.of`, `TauCeti.CStarTensorProduct.norm_of`,
   `TauCeti.CStarTensorProduct.of_injective`, `TauCeti.CStarTensorProduct.denseRange_of`,
+  `TauCeti.CStarTensorProduct.topologicalClosure_adjoin_tmul`,
   `TauCeti.CStarTensorProduct.starAlgHom_ext`,
   `TauCeti.CStarTensorProduct.continuousLinearMap_ext`.
 * `TauCeti.CStarTensorProduct.extend`: extension of star homomorphisms bounded by `N`, with
@@ -292,6 +293,16 @@ theorem denseRange_of : DenseRange (of N) := by
       fun x ↦ ((equiv N x : Completion (CStarTensorAlgebra N)) : CStarTensorProduct N) from
     funext fun x ↦ (coe_equiv_eq_of x).symm]
   exact Completion.denseRange_coe.comp (equiv N).surjective.denseRange (Completion.continuous_coe _)
+
+/-- The elementary tensors `a ⊗ b` generate `CStarTensorProduct N` as a C*-algebra. -/
+theorem topologicalClosure_adjoin_tmul :
+    (NonUnitalStarAlgebra.adjoin ℂ
+      (Set.range fun p : A × B ↦ of N (p.1 ⊗ₜ p.2))).topologicalClosure = ⊤ := by
+  refine eq_top_iff.2 fun u _ ↦ closure_mono ?_ (denseRange_of u)
+  rintro _ ⟨x, rfl⟩
+  induction x using TensorProduct.inductionOn with
+  | tmul a b => exact NonUnitalStarAlgebra.subset_adjoin ℂ _ ⟨(a, b), rfl⟩
+  | add x y hx hy => rw [map_add]; exact add_mem hx hy
 
 /-- To prove a closed property of every element of `CStarTensorProduct N`, it suffices to prove
 it on `A ⊗[ℂ] B`. -/

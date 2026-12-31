@@ -27,9 +27,17 @@ every summand is. For the ampliation `lp.ampliation ι 2 T` of a single operator
 
 ## Main results
 
+* `lp.orthogonalFamily_single`, `lp.orthogonalFamily_single_linearIsometry`,
+  `lp.isHilbertSum_single`, `lp.isHilbertSum_single_linearIsometryEquiv`: `lp E 2` is a Hilbert sum
+  of the summands `E i` along the coordinate isometries `lp.singleLI 𝕜 E 2 i`, with identity
+  synthesis map and equivalence.
 * `lp.adjoint_mapCLM`: `(⊕ T i)† = ⊕ (T i)†`.
 * `lp.star_mapCLM`: the same identity for families of endomorphisms, stated with `star`.
 * `lp.isSelfAdjoint_mapCLM_iff`: `⊕ T i` is self-adjoint iff every `T i` is.
+* `lp.adjoint_singleContinuousLinearMap`: the adjoint of the inclusion of a summand is
+  the evaluation at its coordinate.
+* `lp.inner_eq_sum_of_forall_notMem`: the inner product with a finitely supported element is a
+  finite sum.
 * `lp.inner_ampliation_apply`, `lp.adjoint_ampliation`: matrix coefficients and adjoints of
   ampliations.
 * `lp.ampliationStarAlgHom`: the ampliation as a star algebra homomorphism.
@@ -49,6 +57,47 @@ open scoped ENNReal InnerProduct InnerProductSpace lp
 
 namespace lp
 
+section HilbertSum
+
+variable {ι 𝕜 : Type*} [RCLike 𝕜] {E : ι → Type*}
+  [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace 𝕜 (E i)]
+
+/-- The single-coordinate isometries `lp.singleLI 𝕜 E 2 i` form an orthogonal family in `lp E 2`. -/
+theorem orthogonalFamily_single [DecidableEq ι] :
+    OrthogonalFamily 𝕜 E (fun i ↦ lp.singleLI 𝕜 E 2 i) := by
+  intro i j hij x y
+  simp [lp.inner_single_left, lp.single_apply_ne 2 j y hij]
+
+/-- The synthesis isometry associated with `lp.orthogonalFamily_single` is the identity on
+`lp E 2`. -/
+@[simp]
+theorem orthogonalFamily_single_linearIsometry [∀ i, CompleteSpace (E i)] [DecidableEq ι] :
+    (orthogonalFamily_single (𝕜 := 𝕜) (E := E)).linearIsometry = LinearIsometry.id :=
+  LinearIsometry.ext fun x ↦
+    ((orthogonalFamily_single (𝕜 := 𝕜) (E := E)).hasSum_linearIsometry x).unique
+      (by simpa [lp.singleLI_apply] using lp.hasSum_single (by norm_num) x)
+
+/-- `lp E 2` is a Hilbert sum of the family `E` along the coordinate isometries
+`lp.singleLI 𝕜 E 2 i`. -/
+theorem isHilbertSum_single [∀ i, CompleteSpace (E i)] [DecidableEq ι] :
+    IsHilbertSum 𝕜 E (fun i ↦ lp.singleLI 𝕜 E 2 i) :=
+  IsHilbertSum.ofSurjective orthogonalFamily_single fun x ↦
+    ⟨x, by simp [orthogonalFamily_single_linearIsometry]⟩
+
+/-- The canonical equivalence associated with `lp.isHilbertSum_single` is the identity on
+`lp E 2`. -/
+@[simp]
+theorem isHilbertSum_single_linearIsometryEquiv [∀ i, CompleteSpace (E i)] [DecidableEq ι] :
+    (isHilbertSum_single (𝕜 := 𝕜) (E := E)).linearIsometryEquiv =
+      LinearIsometryEquiv.refl 𝕜 (lp E 2) := by
+  refine LinearIsometryEquiv.ext fun x ↦ ?_
+  rw [LinearIsometryEquiv.coe_refl, id_eq, ← LinearIsometryEquiv.eq_symm_apply,
+    IsHilbertSum.linearIsometryEquiv_symm_apply,
+    ← (orthogonalFamily_single (𝕜 := 𝕜) (E := E)).linearIsometry_apply,
+    orthogonalFamily_single_linearIsometry, LinearIsometry.id_apply]
+
+end HilbertSum
+
 variable {ι 𝕜 : Type*} [RCLike 𝕜] {E F : ι → Type*}
   [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace 𝕜 (E i)] [∀ i, CompleteSpace (E i)]
   [∀ i, NormedAddCommGroup (F i)] [∀ i, InnerProductSpace 𝕜 (F i)] [∀ i, CompleteSpace (F i)]
@@ -60,6 +109,13 @@ theorem adjoint_mapCLM (T : ∀ i, E i →L[𝕜] F i) {K L : ℝ} (hK : 0 ≤ K
     (mapCLM 2 T hK hTK)† = mapCLM 2 (fun i ↦ (T i)†) hL hTL := by
   refine ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun x y ↦ ?_).symm
   simp [lp.inner_eq_tsum, ContinuousLinearMap.adjoint_inner_left]
+
+/-- The adjoint of the inclusion of the `i`-th summand is the evaluation at the `i`-th
+coordinate. -/
+@[simp]
+theorem adjoint_singleContinuousLinearMap [DecidableEq ι] (i : ι) :
+    (singleContinuousLinearMap 𝕜 E 2 i)† = evalCLM 𝕜 E 2 i :=
+  ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun x y ↦ by simp [lp.inner_single_right]).symm
 
 /-- **Star of a direct sum.** For families of endomorphisms, `star (⊕ T i) = ⊕ star (T i)`. -/
 theorem star_mapCLM (T : ∀ i, E i →L[𝕜] E i) {K L : ℝ} (hK : 0 ≤ K)
@@ -74,6 +130,20 @@ theorem isSelfAdjoint_mapCLM_iff (T : ∀ i, E i →L[𝕜] E i) {K : ℝ} (hK :
     IsSelfAdjoint (mapCLM 2 T hK hTK) ↔ ∀ i, IsSelfAdjoint (T i) := by
   have hTK' : ∀ i, ‖star (T i)‖ ≤ K := fun i ↦ (norm_star (T i)).trans_le (hTK i)
   simp only [isSelfAdjoint_iff, star_mapCLM T hK hTK hK hTK', mapCLM_inj, funext_iff]
+
+section FiniteSum
+
+variable {ι 𝕜 : Type*} [RCLike 𝕜] {G : ι → Type*} [∀ i, NormedAddCommGroup (G i)]
+  [∀ i, InnerProductSpace 𝕜 (G i)]
+
+/-- If `x ∈ ℓ²` vanishes outside a finite set `s`, then `⟪x, y⟫` is the finite sum
+`∑ i ∈ s, ⟪x i, y i⟫`. -/
+theorem inner_eq_sum_of_forall_notMem {s : Finset ι} {x : lp G 2} (hx : ∀ i ∉ s, x i = 0)
+    (y : lp G 2) : ⟪x, y⟫_𝕜 = ∑ i ∈ s, ⟪x i, y i⟫_𝕜 := by
+  rw [lp.inner_eq_tsum]
+  exact tsum_eq_sum fun i hi ↦ by rw [hx i hi, inner_zero_left]
+
+end FiniteSum
 
 section Ampliation
 

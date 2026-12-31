@@ -1,0 +1,85 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.KrullDimension.Basic
+
+/-!
+# Components of largest dimension along a chain of ideals
+
+Let `P` be a property of prime ideals that passes to smaller primes, such as `f ∉ q` for a fixed
+element `f`, which singles out the components of `Spec R` meeting the open set `D(f)`. For an
+ideal `I`, the primes `q ⊇ I` with `P q` are the irreducible closed subsets of `V(I) ∩ D(f)`; for
+a finitely generated algebra over a field, their largest `dim R ⧸ q` is the dimension of
+`V(I) ∩ D(f)`.
+
+This file proves the dimension count at the start of the proof of the zero estimate for
+commutative algebraic groups (Philippon, §5; W00, §8.4). Let `I₀, I₁, …, I_N` be ideals, in the
+application an increasing chain, such that every prime `q ⊇ I₀` with `P q` has `dim R ⧸ q < N`,
+and such that some prime `q ⊇ I_N` satisfies `P q`. Then there are `r < N` and a prime
+`p ⊇ I_{r+1}` with `P p` whose dimension is at least that of every prime `q ⊇ Iᵣ` with `P q`
+(`Ideal.exists_isPrime_forall_ringKrullDim_quotient_le`). Otherwise every such prime over
+`I_{r+1}` would have smaller dimension than some such prime over `Iᵣ`, so the dimensions of the
+primes over `Iᵣ` would be smaller than `N - r`, and there would be no prime over `I_N` at all.
+Geometrically, for an increasing chain, `V(p)` is an irreducible component of largest dimension of
+`V(Iᵣ) ∩ D(f)` which lies in `V(I_{r+1})`. A prime `p ⊇ I` of finite dimension that is at least
+that of every prime `q` with `I ⊆ q ⊆ p` is a minimal prime of `I`
+(`Ideal.mem_minimalPrimes_of_forall_ringKrullDim_quotient_le` in
+`TauCeti.RingTheory.KrullDimension.Quotient`); this applies in particular to a
+prime of largest dimension among the primes `q ⊇ I` with `P q`, when `P` passes to smaller
+primes.
+
+## Main results
+
+* `Ideal.exists_isPrime_forall_ringKrullDim_quotient_le`: along a sequence of ideals, some prime
+  `p ⊇ I_{r+1}` with `P p` has dimension at least that of every prime `q ⊇ Iᵣ` with `P q`. For an
+  increasing chain of finite dimension, `p` is then a minimal prime of `Iᵣ`, so that `V(I_{r+1})`
+  contains a component of `V(Iᵣ)` of largest dimension among the components satisfying `P`.
+
+## References
+
+* P. Philippon, *Lemmes de zéros dans les groupes algébriques commutatifs*, Bull. Soc. Math.
+  France 114 (1986), 355–383, §5.
+* M. Waldschmidt, *Diophantine Approximation on Linear Algebraic Groups*, Springer (2000),
+  §8.4 (chapter by D. Roy).
+-/
+
+public section
+
+namespace Ideal
+
+variable {R : Type*} [CommRing R]
+
+/-- **A common component of largest dimension along a chain of ideals** (Philippon, §5). Let `P`
+be a property of prime ideals and `I₀, I₁, …` a sequence of ideals, in the application an
+increasing one. Suppose that every prime `q ⊇ I₀` with `P q` has `dim R ⧸ q < N`, and that some
+prime `q ⊇ I_N` satisfies `P q`. Then there are `r < N` and a prime `p ⊇ I_{r+1}` with `P p` such
+that `dim R ⧸ q ≤ dim R ⧸ p` for every prime `q ⊇ Iᵣ` with `P q`. -/
+theorem exists_isPrime_forall_ringKrullDim_quotient_le {P : Ideal R → Prop}
+    {I : ℕ → Ideal R} {N : ℕ}
+    (h0 : ∀ q : Ideal R, q.IsPrime → P q → I 0 ≤ q → ringKrullDim (R ⧸ q) < N)
+    (hN : ∃ q : Ideal R, q.IsPrime ∧ P q ∧ I N ≤ q) :
+    ∃ r < N, ∃ p : Ideal R, p.IsPrime ∧ P p ∧ I (r + 1) ≤ p ∧
+      ∀ q : Ideal R, q.IsPrime → P q → I r ≤ q → ringKrullDim (R ⧸ q) ≤ ringKrullDim (R ⧸ p) := by
+  by_contra! H
+  -- Otherwise the dimension drops at every step, so it is less than `N - r` at step `r`.
+  have key : ∀ r ≤ N, ∀ q : Ideal R, q.IsPrime → P q → I r ≤ q →
+      ringKrullDim (R ⧸ q) < (N - r : ℕ) := by
+    intro r
+    induction r with
+    | zero => simpa using h0
+    | succ r ih =>
+      intro hr p hp hPp hIp
+      obtain ⟨q, hq, hPq, hIq, hlt⟩ := H r (by omega) p hp hPp hIp
+      have hq' := ih (by omega) q hq hPq hIq
+      rw [show N - r = N - (r + 1) + 1 by omega, Nat.cast_add_one,
+        ENat.WithBot.lt_add_one_iff] at hq'
+      exact hlt.trans_le hq'
+  -- At step `N` the dimension would be negative, but `R ⧸ q` is nontrivial.
+  obtain ⟨q, hq, hPq, hIq⟩ := hN
+  exact (key N le_rfl q hq hPq hIq).not_ge (by simpa using ringKrullDim_nonneg_of_nontrivial)
+
+end Ideal

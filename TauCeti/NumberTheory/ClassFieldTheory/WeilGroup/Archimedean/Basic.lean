@@ -14,9 +14,9 @@ public import Mathlib.Topology.Algebra.GroupWithZero
 import TauCeti.Algebra.Quaternion.ComplexSubfield
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
-import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 
 /-!
 # The archimedean Weil groups
@@ -580,15 +580,14 @@ theorem abelianizationEquiv_symm_norm (w : WeilGroupReal) :
 
 /-- The commutator subgroup of `W_ℝ` is closed. -/
 theorem isClosed_commutator : IsClosed (commutator WeilGroupReal : Set WeilGroupReal) := by
-  rw [← ker_norm, MonoidHom.coe_ker]
-  exact isClosed_singleton.preimage continuous_norm
+  refine TopologicalAbelianization.isClosed_commutator_of_ker_le normHom ?_
+  rw [toMonoidHom_normHom, ker_norm]
 
 /-- **The topological abelianization of `W_ℝ` is `ℝˣ`**, through the norm. -/
 def topologicalAbelianizationEquiv : TopologicalAbelianization WeilGroupReal ≃ₜ* ℝˣ :=
-  (Subgroup.quotientContinuousMulEquivOfEq
-      (isClosed_commutator.subgroup_topologicalClosure_eq.trans ker_norm.symm)).trans
-    (ContinuousMulEquiv.quotientKerEquivOfSurjective norm isQuotientMap_norm.isStrictMap
-      norm_surjective)
+  TopologicalAbelianization.equivOfIsQuotientMap normHom isQuotientMap_normHom <| by
+    rw [toMonoidHom_normHom, ker_norm]
+    exact Subgroup.le_topologicalClosure _
 
 /-- `topologicalAbelianizationEquiv` sends the class of `w` to its norm. -/
 @[simp]
@@ -636,11 +635,9 @@ theorem continuous_includeComplex : Continuous includeComplex :=
 
 /-- **A homomorphism out of `W_ℝ` is continuous exactly when it is continuous on `ℂˣ`.** -/
 theorem continuous_iff_continuous_comp_includeComplex {G : Type*} [MulOneClass G]
-    [TopologicalSpace G] [ContinuousMul G] (φ : WeilGroupReal →* G) :
+    [TopologicalSpace G] [ContinuousConstSMul G G] (φ : WeilGroupReal →* G) :
     Continuous φ ↔ Continuous (φ.comp includeComplex) := by
-  refine ⟨fun h ↦ h.comp continuous_includeComplex, fun h ↦ continuous_of_continuousAt_one φ ?_⟩
-  rw [← map_one includeComplex, ← isOpenEmbedding_includeComplex.continuousAt_iff]
-  exact h.continuousAt
+  exact φ.continuous_iff_continuous_comp_of_isOpenEmbedding isOpenEmbedding_includeComplex
 
 end WeilGroupReal
 

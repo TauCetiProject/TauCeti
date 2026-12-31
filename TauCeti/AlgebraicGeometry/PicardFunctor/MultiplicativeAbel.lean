@@ -35,19 +35,32 @@ noncomputable section
 
 variable {S X : Scheme.{u}} (f : X ⟶ S)
 
+/-- The empty divisor is the unit of the monoid of relative effective Cartier divisors, and its
+class is trivial. -/
+@[simp]
+theorem divisorBundleClass_one (T : (Over S)ᵒᵖ) :
+    divisorBundleClass f (1 : (relativeEffectiveCartierSubfunctor f).toFunctor.obj T) = 1 :=
+  divisorBundleClass_top f T
+
+/-- The class of `𝒪(D + E)` is the product of the classes of `𝒪(D)` and `𝒪(E)`. The sum of
+divisors is written multiplicatively, as the product of their ideal sheaves. -/
+@[simp]
+theorem divisorBundleClass_mul {T : (Over S)ᵒᵖ}
+    (D E : (relativeEffectiveCartierSubfunctor f).toFunctor.obj T) :
+    divisorBundleClass f (D * E) = divisorBundleClass f D * divisorBundleClass f E := by
+  have hD := ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp D.property).isEffectiveCartier
+  have hE := ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp E.property).isEffectiveCartier
+  rw [divisorBundleClass_def, divisorBundleClass_def, divisorBundleClass_def, ← mul_inv,
+    ← LineBundleClass.mk_toInvertibleSheaf_mul hD hE]
+
 /-- The Abel map sends a sum of relative effective Cartier divisors to the tensor product of
 their line-bundle classes in the relative Picard presheaf. -/
 theorem abelMap_app_mul (T : (Over S)ᵒᵖ)
     (D E : (relativeEffectiveCartierSubfunctor f).toFunctor.obj T) :
     (abelMap f).app T (ULift.up (D * E)) =
       (abelMap f).app T (ULift.up D) * (abelMap f).app T (ULift.up E) := by
-  have hD := ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp D.property).isEffectiveCartier
-  have hE := ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp E.property).isEffectiveCartier
-  rw [abelMap_app_apply, abelMap_app_apply, abelMap_app_apply]
-  rw [LineBundleClass.mk_toInvertibleSheaf_mul hD hE]
-  simp only [QuotientGroup.mk_mul, mul_inv_rev, mul_comm]
-  -- The two sides now differ only in proofs that the same ideals are Cartier.
-  rfl
+  rw [abelMap_app_apply, abelMap_app_apply, abelMap_app_apply, divisorBundleClass_mul]
+  exact QuotientGroup.mk_mul _ _ _
 
 /-- At every base change, the Abel map is a monoid homomorphism from effective Cartier divisors
 under addition to the relative Picard group under tensor product. -/

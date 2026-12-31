@@ -10,12 +10,20 @@ module
 -- and `QuaternionAlgebra.linearEquivTuple`, all of which occur in the statements below.
 public import Mathlib.Algebra.Quaternion
 public import Mathlib.Algebra.Star.Unitary
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 -- `Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv` is imported publicly for
 -- `QuadraticMap.IsometryEquiv` and `QuadraticMap.Equivalent`. It re-exports
 -- `Mathlib.LinearAlgebra.QuadraticForm.Basic`, hence `QuadraticForm`, `QuadraticMap.ofPolar`,
 -- `QuadraticMap.comp` and `QuadraticMap.weightedSumSquares`, which is why that file is not
 -- imported again here.
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
+-- `Mathlib.LinearAlgebra.QuadraticForm.Radical` is imported publicly for
+-- `QuadraticMap.Nondegenerate`.
+public import Mathlib.LinearAlgebra.QuadraticForm.Radical
+import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Complex
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
@@ -51,9 +59,20 @@ question about `⟨1, -a, -b, ab⟩`.
 * `QuaternionAlgebra.isUnit_iff_normForm_isUnit`: a quaternion is invertible exactly when its norm
   is, and `QuaternionAlgebra.anisotropic_normForm_iff`: over a field, a quaternion algebra is a
   division algebra exactly when its norm form is anisotropic.
+* `TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff`: a unit of `R`
+  is the norm of a unit exactly when it is a value of the norm form, and
+  `TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed`: over an
+  algebraically closed field every nonzero element is the norm of a unit.
+* `TauCeti.QuaternionAlgebra.mem_ker_units_map_normFormMonoidHom_iff`: the units in the kernel of
+  the norm are those of norm one, and `TauCeti.QuaternionAlgebra.exists_star_mul_eq`: Hilbert's
+  Theorem 90 for them.
+* `QuaternionAlgebra.isDomain_iff_anisotropic_normForm`: over a domain, a quaternion algebra has no
+  zero divisors exactly when its norm form is anisotropic.
 * `QuaternionAlgebra.equivalent_normForm_weightedSumSquares`: the norm form of `ℍ[R,a,b]` is the
   diagonal form `⟨1, -a, -b, ab⟩`, with the explicit isometry
   `QuaternionAlgebra.normFormIsometryEquivWeightedSumSquares`.
+* `QuaternionAlgebra.nondegenerate_normForm_iff`: when `2` is invertible, the norm form of
+  `ℍ[R,a,b]` is nondegenerate exactly when `a` and `b` are regular.
 * `QuaternionAlgebra.posDef_normForm_of_neg`: over a strictly ordered commutative ring, the norm
   form of `ℍ[R,a,b]` with `a < 0` and `b < 0` is positive definite, as for the Hamilton
   quaternions.
@@ -162,11 +181,90 @@ theorem isUnit_iff_normForm_isUnit (x : ℍ[R,c₁,c₂,c₃]) :
     · rw [mul_assoc, coe_commutes, ← mul_assoc, star_mul_self, ← hn, ← coe_mul, Units.mul_inv,
         coe_one]
 
+/-- Quaternion inversion is conjugation scaled by the inverse reduced norm.
+With `Ring.inverse` the formula also holds at nonunits, where both sides vanish. -/
+theorem ringInverse_eq_smul_star (x : ℍ[R,c₁,c₂,c₃]) :
+    Ring.inverse x = Ring.inverse (normForm c₁ c₂ c₃ x) • star x := by
+  by_cases hx : IsUnit x
+  · have hn := (isUnit_iff_normForm_isUnit c₁ c₂ c₃ x).mp hx
+    obtain ⟨u, rfl⟩ := hx
+    rw [Ring.inverse_unit]
+    apply Units.inv_eq_of_mul_eq_one_right
+    rw [Algebra.mul_smul_comm, self_mul_star, smul_coe, Ring.inverse_mul_cancel _ hn, coe_one]
+  · have hn := mt (isUnit_iff_normForm_isUnit c₁ c₂ c₃ x).mpr hx
+    rw [Ring.inverse_non_unit _ hx, Ring.inverse_non_unit _ hn, zero_smul]
+
+/-- A unit of `R` is the norm of a unit of the quaternion algebra exactly when it is a value of the
+norm form. -/
+theorem _root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff {u : Rˣ} :
+    u ∈ (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃)).range ↔
+      (u : R) ∈ Set.range (_root_.QuaternionAlgebra.normForm c₁ c₂ c₃) := by
+  have : IsLocalHom (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃) :=
+    ⟨fun x hx ↦ (_root_.QuaternionAlgebra.isUnit_iff_normForm_isUnit c₁ c₂ c₃ x).mpr
+      (by rwa [_root_.QuaternionAlgebra.normFormMonoidHom_apply] at hx)⟩
+  simpa only [MonoidHom.mem_range, Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass,
+    Set.mem_range, _root_.QuaternionAlgebra.normFormMonoidHom_apply] using
+    (TauCeti.mem_range_iff_exists_units_map_eq
+      (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃) u).symm
+
+/-- A unit of the quaternion algebra lies in the kernel of the norm exactly when its norm form is
+one. -/
+theorem _root_.TauCeti.QuaternionAlgebra.mem_ker_units_map_normFormMonoidHom_iff
+    {x : ℍ[R,c₁,c₂,c₃]ˣ} :
+    x ∈ (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃)).ker ↔
+      _root_.QuaternionAlgebra.normForm c₁ c₂ c₃ (x : ℍ[R,c₁,c₂,c₃]) = 1 := by
+  rw [Units.mem_ker_map, _root_.QuaternionAlgebra.normFormMonoidHom_apply]
+
+variable {c₁ c₂ c₃} in
+/-- **Hilbert's Theorem 90** for a quaternion `x` of norm one: there is a nonzero `y` with
+`star y * x = y`. -/
+theorem _root_.TauCeti.QuaternionAlgebra.exists_star_mul_eq [Nontrivial R] {x : ℍ[R,c₁,c₂,c₃]}
+    (hx : _root_.QuaternionAlgebra.normForm c₁ c₂ c₃ x = 1) :
+    ∃ y, y ≠ 0 ∧ star y * x = y := by
+  -- Take `y = 1` for `x = 1`, `y = i - star i` for `x = -1 ≠ 1`, and `y = 1 + x` otherwise.
+  rcases eq_or_ne x 1 with rfl | hx1
+  · exact ⟨1, one_ne_zero, by simp⟩
+  by_cases h : 1 + x = 0
+  · obtain rfl : x = -1 := (neg_eq_of_add_eq_zero_right h).symm
+    let i : ℍ[R,c₁,c₂,c₃] := ⟨0, 1, 0, 0⟩
+    refine ⟨i - star i, fun h0 ↦ hx1 ?_, by simp⟩
+    have h2 : (2 : R) = 0 := by simpa [i, one_add_one_eq_two] using congrArg imI h0
+    refine neg_eq_of_add_eq_zero_right ?_
+    rw [one_add_one_eq_two, ← coe_ofNat, h2, coe_zero]
+  · refine ⟨1 + x, h, ?_⟩
+    rw [star_add, star_one, add_mul, _root_.QuaternionAlgebra.star_mul_self, hx]
+    simp [add_comm]
+
+/-- Over an algebraically closed field every nonzero element is the norm of a unit of a quaternion
+algebra. -/
+@[simp]
+theorem _root_.TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed
+    {K : Type*} [Field K] [IsAlgClosed K] (c₁ c₂ c₃ : K) :
+    (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃)).range = ⊤ := by
+  have h0 : _root_.QuaternionAlgebra.normForm c₁ c₂ c₃ ≠ 0 := fun h ↦ one_ne_zero <|
+    (_root_.QuaternionAlgebra.normForm_one c₁ c₂ c₃).symm.trans (DFunLike.congr_fun h 1)
+  refine eq_top_iff.mpr fun u _ ↦ ?_
+  rw [_root_.TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff, ← represents_iff]
+  exact QuadraticForm.represents_of_ne_zero_of_isAlgClosed h0 _
+
 /-- **Division or not, by the norm form.** A quaternion algebra over a field is a division algebra,
 in the sense that every nonzero element is invertible, exactly when its norm form is anisotropic. -/
 theorem anisotropic_normForm_iff {K : Type*} [Field K] (c₁ c₂ c₃ : K) :
     (normForm c₁ c₂ c₃).Anisotropic ↔ ∀ x : ℍ[K,c₁,c₂,c₃], x ≠ 0 → IsUnit x := by
   simp only [Anisotropic, isUnit_iff_normForm_isUnit, isUnit_iff_ne_zero, ne_eq, not_imp_not]
+
+/-- **Zero divisors, by the norm form.** A quaternion algebra over a domain has no zero divisors
+exactly when its norm form is anisotropic. -/
+theorem isDomain_iff_anisotropic_normForm [IsDomain R] :
+    IsDomain ℍ[R,c₁,c₂,c₃] ↔ (normForm c₁ c₂ c₃).Anisotropic := by
+  refine ⟨fun _ x hx ↦ ?_, fun h ↦ ?_⟩
+  · have h : x * star x = 0 := by rw [self_mul_star, hx, coe_zero]
+    simpa using h
+  · have : NoZeroDivisors ℍ[R,c₁,c₂,c₃] := ⟨fun {x y} hxy ↦ by
+      have hn : normForm c₁ c₂ c₃ x * normForm c₁ c₂ c₃ y = 0 := by
+        rw [← normForm_mul, hxy, QuadraticMap.map_zero]
+      exact (mul_eq_zero.1 hn).imp (h x) (h y)⟩
+    exact NoZeroDivisors.to_isDomain _
 
 section Diagonal
 
@@ -214,6 +312,18 @@ theorem normFormIsometryEquivWeightedSumSquares_symm_apply (v : Fin 4 → R) :
 theorem equivalent_normForm_weightedSumSquares :
     (normForm a 0 b).Equivalent (weightedSumSquares R ![(1 : R), -a, -b, a * b]) :=
   ⟨normFormIsometryEquivWeightedSumSquares a b⟩
+
+/-- When two is invertible, the norm form of `ℍ[R,a,b]` is nondegenerate if and only if `a` and `b`
+are regular. Over a domain this says that `a` and `b` are nonzero (`isRegular_iff_ne_zero`). -/
+theorem nondegenerate_normForm_iff [Invertible (2 : R)] :
+    (normForm a 0 b).Nondegenerate ↔ IsRegular a ∧ IsRegular b := by
+  have hneg {x : R} (hx : IsRegular x) : IsRegular (-x) := by
+    simpa using (isUnit_one (M := R)).neg.isRegular.mul hx
+  rw [(normFormIsometryEquivWeightedSumSquares a b).nondegenerate_iff,
+    nondegenerate_weightedSumSquares_iff]
+  refine ⟨fun h ↦ ⟨by simpa using hneg (h 1), by simpa using hneg (h 2)⟩, fun ⟨ha, hb⟩ i ↦ ?_⟩
+  fin_cases i
+  exacts [isRegular_one, hneg ha, hneg hb, ha.mul hb]
 
 /-- The coordinates `i, j, k` are an isometry from the pure norm form of `ℍ[R,a,b]` to the
 diagonal form `⟨-a, -b, ab⟩`. -/

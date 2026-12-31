@@ -17,7 +17,8 @@ category of quasicoherent sheaves by a symmetric monoidal functor, compatibly wi
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.toQuasicoherent`: the fully faithful
-  symmetric monoidal inclusion;
+  symmetric monoidal inclusion, with its braided monoidal structure
+  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.toQuasicoherentBraided`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackToQuasicoherentIso`: the inclusion
   commutes with pullback;
 * `TauCeti.AlgebraicGeometry.QuasicoherentSheaf.isFiniteLocallyFree`: the property of a
@@ -43,7 +44,7 @@ variable (X : Scheme.{u})
 namespace FiniteLocallyFreeSheaf
 
 /-- The fully faithful symmetric monoidal inclusion of finite locally free sheaves into
-quasicoherent sheaves. -/
+quasicoherent sheaves. Its monoidal structure is `toQuasicoherentBraided`. -/
 abbrev toQuasicoherent : FiniteLocallyFreeSheaf X ⥤ QuasicoherentSheaf X :=
   ObjectProperty.ιOfLE fun E hE ↦ E.isQuasicoherent_of_isFiniteLocallyFree hE
 
@@ -60,6 +61,15 @@ particular it preserves finite biproducts, and so finite products and coproducts
 -- identify.
 instance : (toQuasicoherent X).Additive where
   map_add := rfl
+
+-- Quasi-coherence is a monoidal property for the category structure of `X.Modules`, which
+-- instance search does not find through `QuasicoherentSheaf X`, so it is passed explicitly, as in
+-- `InvertibleSheaf.toQuasicoherentBraided` in `TauCeti/AlgebraicGeometry/LineBundle/Monoidal.lean`.
+/-- The inclusion of finite locally free sheaves into quasicoherent sheaves is braided monoidal. -/
+instance toQuasicoherentBraided : (toQuasicoherent X).Braided :=
+  @ObjectProperty.instBraidedFullSubcategoryιOfLE X.Modules _ _ _ _ _ _
+    (Scheme.Modules.isMonoidal_isQuasicoherent X)
+    fun E hE ↦ E.isQuasicoherent_of_isFiniteLocallyFree hE
 
 @[simp]
 theorem toQuasicoherent_obj_obj (E : FiniteLocallyFreeSheaf X) :
@@ -79,26 +89,14 @@ def pullbackToQuasicoherentIso {Y : Scheme.{u}} (f : X ⟶ Y) :
   NatIso.ofComponents
     (fun E ↦ ObjectProperty.isoMk _ (eqToIso ((pullback_obj_obj f E).trans
       (QuasicoherentSheaf.pullback_obj_obj f ((toQuasicoherent Y).obj E)).symm)))
-    fun {E F} g ↦ by
-      ext1
-      simp only [Functor.comp_map, ObjectProperty.FullSubcategory.comp_hom, toQuasicoherent_map_hom,
-        pullback_map_hom, QuasicoherentSheaf.pullback_map_hom, ObjectProperty.isoMk_hom,
-        ObjectProperty.homMk_hom]
-      -- Both sides are `(Scheme.Modules.pullback f).map g.hom` between transports along
-      -- equalities of the same objects. The composites mix the instances of `SheafOfModules _`
-      -- and `_.Modules`, which `simp` does not identify, so the transports are cancelled
-      -- generically.
-      have key : ∀ {A₁ A₂ A₃ B₁ B₂ B₃ : X.Modules} (p₁ : A₁ = A₂) (p₂ : B₁ = B₂) (p₃ : B₂ = B₃)
-          (p₄ : A₁ = A₃) (p₅ : A₃ = A₂) (p₆ : B₁ = B₃) (M : A₂ ⟶ B₁),
-          (eqToHom p₁ ≫ M ≫ eqToHom p₂) ≫ eqToHom p₃ =
-            eqToHom p₄ ≫ eqToHom p₅ ≫ M ≫ eqToHom p₆ := by
-        intros
-        subst_vars
-        simp
-      exact key _ _ ((pullback_obj_obj f F).trans
-        (QuasicoherentSheaf.pullback_obj_obj f ((toQuasicoherent Y).obj F)).symm)
-        ((pullback_obj_obj f E).trans
-          (QuasicoherentSheaf.pullback_obj_obj f ((toQuasicoherent Y).obj E)).symm) _ _ _
+    -- The term below unfolds functor composition, full-subcategory composition, `isoMk`,
+    -- `homMk`, `eqToIso` and `toQuasicoherent` on morphisms to apply module naturality.
+    -- Definitional reduction bridges the `X.Modules` / `SheafOfModules _` instances,
+    -- which `simp` does not identify in these composites.
+    fun {E F} g ↦ ObjectProperty.hom_ext _
+      (QuasicoherentSheaf.comp_eqToHom_eq_eqToHom_comp_pullback_map_hom f
+        ((toQuasicoherent Y).map g) (pullback_obj_obj f E) (pullback_obj_obj f F) _
+        (pullback_map_hom f g))
 
 variable {X} in
 /-- The components of `pullbackToQuasicoherentIso` are identities of underlying sheaves, up to

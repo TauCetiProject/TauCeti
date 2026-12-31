@@ -11,7 +11,7 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
 import TauCeti.AlgebraicGeometry.IdealSheaf.Restriction
-import TauCeti.AlgebraicGeometry.IdealSheaf.TensorProduct
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
 import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType

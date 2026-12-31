@@ -9,6 +9,8 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.CategoryTheory.Monoidal.Mod
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
+public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 
 /-!
 # Linearised sheaves of modules
@@ -22,11 +24,16 @@ product over `S`). A `G`-linearisation of a sheaf of modules `M` on `X` is an is
 * the unit condition: the pullback of `φ` along the unit section `X ⟶ G × X` is the identity.
 
 The pullback of `φ` along a morphism `d : T ⟶ G × X` is read as a morphism
-`(d ≫ a)^* M ⟶ (d ≫ pr₂)^* M`, Mathlib's `Pseudofunctor.LocallyDiscreteOpToCat.pullHom` for the
-pseudofunctor of sheaves of modules, so that both conditions are plain equations of morphisms of
-sheaves of modules on `G × G × X` and on `X`. For a group scheme acting on `X` these are the
-`G`-linearised sheaves of Mumford's Geometric Invariant Theory; the line bundles among them are the
-`G`-linearised invertible sheaves, whose isomorphism classes form the equivariant Picard group.
+`(d ≫ a)^* M ⟶ (d ≫ pr₂)^* M`, `TauCeti.AlgebraicGeometry.Descent.modulesPullHom`, so that both
+conditions are plain equations of morphisms of sheaves of modules on `G × G × X` and on `X`. For a
+group scheme acting on `X` these are the `G`-linearised sheaves of Mumford's Geometric Invariant
+Theory; the line bundles among them are the `G`-linearised invertible sheaves, whose isomorphism
+classes form the equivariant Picard group.
+
+The four laws of `Linearization.ofIso` follow the comodule transport laws of the Tau Ceti
+contributors in `TauCeti.Algebra.Coalgebra.Comodule.Transport`: `TauCeti.Comodule.transport_refl`,
+`TauCeti.Comodule.transport_trans`, `TauCeti.Comodule.transport_symm` and
+`TauCeti.Comodule.transport_eq_iff`.
 
 ## Main declarations
 
@@ -40,9 +47,18 @@ sheaves of modules on `G × G × X` and on `X`. For a group scheme acting on `X`
 * `TauCeti.SchemeAction.Linearization.trivial`: the trivial linearisation of the structure sheaf,
   given by `a^* 𝒪_X ≅ 𝒪_{G × X} ≅ pr₂^* 𝒪_X`, and `LinearizedModules.trivial`, the structure sheaf
   with it;
+* `TauCeti.SchemeAction.Linearization.ofIso`: transport of a linearisation along an isomorphism `e`
+  of sheaves of modules, the only linearisation of the target for which `e` is equivariant
+  (`Linearization.ofIso_eq_iff`), with its laws for identities, composites and inverses
+  (`Linearization.ofIso_refl`, `Linearization.ofIso_trans`, `Linearization.ofIso_symm`), and
+  `LinearizedModules.isoOfIso`, `e` as an isomorphism between the linearised sheaves;
 * `TauCeti.SchemeAction.LinearizedInvertibleSheaf G X`: the full subcategory of linearised sheaves
   whose underlying sheaf is invertible, with its forgetful functor to `InvertibleSheaf X.left`.
-  Its isomorphisms are the isomorphisms of `G`-linearised invertible sheaves.
+  Its isomorphisms are the isomorphisms of `G`-linearised invertible sheaves;
+* `TauCeti.SchemeAction.LinearizedQuasicoherentSheaf G X` and
+  `TauCeti.SchemeAction.LinearizedFiniteLocallyFreeSheaf G X`: the full subcategories of
+  linearised sheaves whose underlying sheaf is quasi-coherent or finite locally free, with their
+  forgetful functors and the structure sheaf with its trivial linearisation.
 
 ## References
 
@@ -54,7 +70,7 @@ sheaves of modules on `G × G × X` and on `X`. For a group scheme acting on `X`
 public noncomputable section
 
 open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonObj AlgebraicGeometry
-  Scheme.Modules Pseudofunctor.LocallyDiscreteOpToCat TauCeti.AlgebraicGeometry.Descent
+  Scheme.Modules TauCeti.AlgebraicGeometry.Descent
 
 namespace TauCeti.SchemeAction
 
@@ -102,30 +118,27 @@ sheaves of modules on `G × X`, where `a` is the action and `pr₂` the projecti
 cocycle condition `pr₂₃^* φ ∘ (1 × a)^* φ = (m × 1)^* φ` on `G × G × X` and the unit condition
 that its pullback along the unit section `X ⟶ G × X` is the identity.
 
-The pullbacks of `φ` are `Pseudofunctor.LocallyDiscreteOpToCat.pullHom` for the pseudofunctor of
-sheaves of modules: the pullback of `φ` along `d : T ⟶ G × X` is read as a morphism
-`(d ≫ a)^* M ⟶ (d ≫ pr₂)^* M`, so that both conditions are equations without further
-identifications. -/
+The pullbacks of `φ` are `TauCeti.AlgebraicGeometry.Descent.modulesPullHom`: the pullback of `φ`
+along `d : T ⟶ G × X` is read as a morphism `(d ≫ a)^* M ⟶ (d ≫ pr₂)^* M` of sheaves of modules
+on `T`, so that both conditions are equations without further identifications. -/
 structure Linearization (M : X.left.Modules) where
   /-- The isomorphism `a^* M ≅ pr₂^* M` on `G × X`. -/
   iso : (pullback γ[G,X].left).obj M ≅ (pullback (snd G X).left).obj M
   /-- The cocycle condition on `G × G × X`. -/
   cocycle :
-    pullHom (F := modulesPseudofunctor) (X₁ := X.left) (X₂ := X.left) iso.hom
-        ((α_ G G X).hom ≫ G ◁ γ[G,X]).left ((μ ▷ X).left ≫ γ[G,X].left)
+    modulesPullHom iso.hom ((α_ G G X).hom ≫ G ◁ γ[G,X]).left ((μ ▷ X).left ≫ γ[G,X].left)
         (((α_ G G X).hom ≫ snd G (G ⊗ X)).left ≫ γ[G,X].left)
         (mul_smul_left G X) (whiskerLeft_smul_snd_left G X) ≫
-      pullHom (F := modulesPseudofunctor) (X₁ := X.left) (X₂ := X.left) iso.hom
-        ((α_ G G X).hom ≫ snd G (G ⊗ X)).left
+      modulesPullHom iso.hom ((α_ G G X).hom ≫ snd G (G ⊗ X)).left
         (((α_ G G X).hom ≫ snd G (G ⊗ X)).left ≫ γ[G,X].left) ((μ ▷ X).left ≫ (snd G X).left)
         rfl (associator_snd_snd_left G X) =
-    pullHom (F := modulesPseudofunctor) (X₁ := X.left) (X₂ := X.left) iso.hom (μ ▷ X).left
+    modulesPullHom iso.hom (μ ▷ X).left
       ((μ ▷ X).left ≫ γ[G,X].left) ((μ ▷ X).left ≫ (snd G X).left) rfl rfl
   /-- The unit condition along the unit section `X ⟶ G × X`. -/
   unit :
-    pullHom (F := modulesPseudofunctor) (X₁ := X.left) (X₂ := X.left) iso.hom
-      ((λ_ X).inv ≫ η ▷ X).left (𝟙 X.left) (𝟙 X.left) (one_smul_left G X) (one_snd_left G X) =
-    𝟙 _
+    modulesPullHom iso.hom ((λ_ X).inv ≫ η ▷ X).left (𝟙 X.left) (𝟙 X.left)
+        (one_smul_left G X) (one_snd_left G X) =
+      𝟙 _
 
 namespace Linearization
 
@@ -141,41 +154,15 @@ theorem ext {M : X.left.Modules} {φ ψ : Linearization G X M} (h : φ.iso.hom =
   rfl
 
 variable (G X) in
-/-- The cocycle condition for `a^* 𝒪_X ≅ 𝒪_{G × X} ≅ pr₂^* 𝒪_X`, stated as the field
-`Linearization.cocycle` with this isomorphism in place. -/
-private theorem trivial_cocycle :
-    pullHom (F := modulesPseudofunctor) (X₁ := X.left) (X₂ := X.left)
-        (pullbackObjUnitIso γ[G,X].left ≪≫ (pullbackObjUnitIso (snd G X).left).symm).hom
-        ((α_ G G X).hom ≫ G ◁ γ[G,X]).left
-        ((μ ▷ X).left ≫ γ[G,X].left) (((α_ G G X).hom ≫ snd G (G ⊗ X)).left ≫ γ[G,X].left)
-        (mul_smul_left G X) (whiskerLeft_smul_snd_left G X) ≫
-      pullHom (F := modulesPseudofunctor) (X₁ := X.left) (X₂ := X.left)
-        (pullbackObjUnitIso γ[G,X].left ≪≫ (pullbackObjUnitIso (snd G X).left).symm).hom
-        ((α_ G G X).hom ≫ snd G (G ⊗ X)).left
-        (((α_ G G X).hom ≫ snd G (G ⊗ X)).left ≫ γ[G,X].left) ((μ ▷ X).left ≫ (snd G X).left)
-        rfl (associator_snd_snd_left G X) =
-    pullHom (F := modulesPseudofunctor) (X₁ := X.left) (X₂ := X.left)
-      (pullbackObjUnitIso γ[G,X].left ≪≫ (pullbackObjUnitIso (snd G X).left).symm).hom
-      (μ ▷ X).left ((μ ▷ X).left ≫ γ[G,X].left) ((μ ▷ X).left ≫ (snd G X).left) rfl rfl :=
-  pullHom_pullbackObjUnitIso_comp_pullHom _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-variable (G X) in
-/-- The unit condition for `a^* 𝒪_X ≅ 𝒪_{G × X} ≅ pr₂^* 𝒪_X`. -/
-private theorem trivial_unit :
-    pullHom (F := modulesPseudofunctor)
-      ((pullbackObjUnitIso γ[G,X].left).hom ≫ (pullbackObjUnitIso (snd G X).left).inv :
-        (pullback γ[G,X].left).obj (𝟙_ X.left.Modules) ⟶
-          (pullback (snd G X).left).obj (𝟙_ X.left.Modules))
-      ((λ_ X).inv ≫ η ▷ X).left (𝟙 X.left) (𝟙 X.left) (one_smul_left G X) (one_snd_left G X) =
-    𝟙 _ :=
-  (pullHom_pullbackObjUnitIso _ _ _ _ _ _ _).trans (Iso.hom_inv_id _)
-
-variable (G X) in
 /-- The trivial linearisation of the structure sheaf, `a^* 𝒪_X ≅ 𝒪_{G × X} ≅ pr₂^* 𝒪_X`. -/
 def trivial : Linearization G X (𝟙_ X.left.Modules) where
   iso := pullbackObjUnitIso γ[G,X].left ≪≫ (pullbackObjUnitIso (snd G X).left).symm
-  cocycle := trivial_cocycle G X
-  unit := trivial_unit G X
+  cocycle := (modulesPullHom_comp_modulesPullHom_eq_iff _ _ _).mpr
+    (pullHom_pullbackObjUnitIso_comp_pullHom _ _ _ _ _ _ _ _ _ _ _ _ _ _)
+  -- The lemma is stated for `e.hom ≫ f.inv`, which is `(e ≪≫ f.symm).hom` by definition. The
+  -- identity of `modulesPseudofunctor.obj _` is, by definition, that of sheaves of modules.
+  unit := (modulesPullHom_eq_id_iff _).mpr
+    ((pullHom_pullbackObjUnitIso _ _ _ _ _ _ _).trans (Iso.hom_inv_id _))
 
 /-- The isomorphism of the trivial linearisation is `a^* 𝒪_X ≅ 𝒪_{G × X} ≅ pr₂^* 𝒪_X`. -/
 @[simp]
@@ -183,6 +170,53 @@ lemma trivial_iso :
     (trivial G X).iso =
       pullbackObjUnitIso γ[G,X].left ≪≫ (pullbackObjUnitIso (snd G X).left).symm :=
   (rfl)
+
+/-- Transport of a linearisation along an isomorphism `e : M ≅ N` of sheaves of modules: the
+isomorphism `a^* N ≅ a^* M ≅ pr₂^* M ≅ pr₂^* N`. -/
+def ofIso {M N : X.left.Modules} (ρ : Linearization G X M) (e : M ≅ N) : Linearization G X N where
+  iso := (pullback γ[G,X].left).mapIso e.symm ≪≫ ρ.iso ≪≫ (pullback (snd G X).left).mapIso e
+  cocycle := by
+    simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, modulesPullHom_map_comp_map,
+      ← ρ.cocycle, Category.assoc, Iso.hom_inv_id_map_assoc]
+  unit := by
+    simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, modulesPullHom_map_comp_map,
+      ρ.unit, Category.id_comp, Iso.inv_hom_id_map]
+
+/-- The isomorphism of the transported linearisation is that of `ρ` conjugated by the pullbacks of
+`e`. -/
+@[simp]
+lemma ofIso_iso {M N : X.left.Modules} (ρ : Linearization G X M) (e : M ≅ N) :
+    (ρ.ofIso e).iso =
+      (pullback γ[G,X].left).mapIso e.symm ≪≫ ρ.iso ≪≫ (pullback (snd G X).left).mapIso e :=
+  (rfl)
+
+/-- Transport along the identity of `M` leaves a linearisation of `M` unchanged. -/
+@[simp]
+lemma ofIso_refl {M : X.left.Modules} (ρ : Linearization G X M) : ρ.ofIso (Iso.refl M) = ρ := by
+  ext1
+  simp
+
+/-- Transport along a composite isomorphism is iterated transport. -/
+lemma ofIso_trans {M N K : X.left.Modules} (ρ : Linearization G X M) (e : M ≅ N) (f : N ≅ K) :
+    ρ.ofIso (e ≪≫ f) = (ρ.ofIso e).ofIso f := by
+  ext1
+  simp
+
+/-- Transport along an isomorphism and back along its inverse recovers the linearisation. -/
+@[simp]
+lemma ofIso_symm {M N : X.left.Modules} (ρ : Linearization G X M) (e : M ≅ N) :
+    (ρ.ofIso e).ofIso e.symm = ρ := by
+  rw [← ofIso_trans, Iso.self_symm_id, ofIso_refl]
+
+/-- The transport of `ρ` along `e : M ≅ N` is a given linearisation `σ` of `N` exactly when `e` is
+equivariant for `ρ` and `σ`: `pr₂^* e ∘ ρ = σ ∘ a^* e`. -/
+lemma ofIso_eq_iff {M N : X.left.Modules} (ρ : Linearization G X M) (e : M ≅ N)
+    (σ : Linearization G X N) :
+    ρ.ofIso e = σ ↔
+      ρ.iso.hom ≫ (pullback (snd G X).left).map e.hom =
+        (pullback γ[G,X].left).map e.hom ≫ σ.iso.hom := by
+  rw [Linearization.ext_iff, ← cancel_epi ((pullback γ[G,X].left).map e.hom)]
+  simp [Iso.hom_inv_id_map_assoc]
 
 end Linearization
 
@@ -303,6 +337,24 @@ lemma isoMk_inv_hom {A B : LinearizedModules G X} (e : A.obj ≅ B.obj)
     (isoMk e comm).inv.hom = e.inv :=
   (rfl)
 
+/-- An isomorphism `e : M ≅ N` of sheaves of modules is an isomorphism of linearised sheaves, for a
+linearisation of `M` and its transport along `e`. -/
+def isoOfIso {M N : X.left.Modules} (ρ : Linearization G X M) (e : M ≅ N) :
+    (⟨M, ρ⟩ : LinearizedModules G X) ≅ ⟨N, ρ.ofIso e⟩ :=
+  isoMk e ((ρ.ofIso_eq_iff e _).mp rfl)
+
+/-- The morphism of modules underlying `isoOfIso ρ e` is `e.hom`. -/
+@[simp]
+lemma isoOfIso_hom_hom {M N : X.left.Modules} (ρ : Linearization G X M) (e : M ≅ N) :
+    (isoOfIso ρ e).hom.hom = e.hom :=
+  isoMk_hom_hom _ _
+
+/-- The morphism of modules underlying the inverse of `isoOfIso ρ e` is `e.inv`. -/
+@[simp]
+lemma isoOfIso_inv_hom {M N : X.left.Modules} (ρ : Linearization G X M) (e : M ≅ N) :
+    (isoOfIso ρ e).inv.hom = e.inv :=
+  isoMk_inv_hom _ _
+
 variable (G X) in
 /-- The structure sheaf with its trivial linearisation. -/
 @[expose]
@@ -326,6 +378,24 @@ abbrev LinearizedModules.isInvertible : ObjectProperty (LinearizedModules G X) :
   (AlgebraicGeometry.SheafOfModules.isInvertible X.left).inverseImage
     (LinearizedModules.forget G X)
 
+/-- The linearised sheaves of modules whose underlying sheaf of modules is quasi-coherent. -/
+abbrev LinearizedModules.isQuasicoherent : ObjectProperty (LinearizedModules G X) :=
+  (Scheme.Modules.isQuasicoherent X.left).inverseImage (LinearizedModules.forget G X)
+
+/-- The linearised sheaves of modules whose underlying sheaf of modules is finite locally free. -/
+abbrev LinearizedModules.isFiniteLocallyFree : ObjectProperty (LinearizedModules G X) :=
+  (Scheme.Modules.isFiniteLocallyFree X.left).inverseImage (LinearizedModules.forget G X)
+
+/-- The category of `G`-linearised quasi-coherent sheaves on `X`, a full subcategory of the
+`G`-linearised sheaves of modules. -/
+abbrev LinearizedQuasicoherentSheaf : Type _ :=
+  (LinearizedModules.isQuasicoherent G X).FullSubcategory
+
+/-- The category of `G`-linearised finite locally free sheaves on `X`, a full subcategory of the
+`G`-linearised sheaves of modules. -/
+abbrev LinearizedFiniteLocallyFreeSheaf : Type _ :=
+  (LinearizedModules.isFiniteLocallyFree G X).FullSubcategory
+
 /-- The category of `G`-linearised invertible sheaves on `X`, a full subcategory of the
 `G`-linearised sheaves of modules. Its isomorphisms are the isomorphisms of invertible sheaves
 compatible with the linearisations. -/
@@ -338,6 +408,7 @@ variable {G X}
 
 variable (G X) in
 /-- The structure sheaf with its trivial linearisation, as a linearised invertible sheaf. -/
+@[expose]
 def trivial : LinearizedInvertibleSheaf G X :=
   ⟨LinearizedModules.trivial G X, AlgebraicGeometry.SheafOfModules.isInvertible_tensorUnit X.left⟩
 
@@ -345,7 +416,12 @@ def trivial : LinearizedInvertibleSheaf G X :=
 linearised sheaf. -/
 @[simp]
 lemma trivial_obj : (trivial G X).obj = LinearizedModules.trivial G X :=
-  (rfl)
+  rfl
+
+/-- The sheaf of modules underlying a linearised invertible sheaf is invertible. -/
+instance (L : LinearizedInvertibleSheaf G X) :
+    AlgebraicGeometry.SheafOfModules.isInvertible X.left L.obj.obj :=
+  L.property
 
 variable (G X) in
 /-- The forgetful functor from linearised invertible sheaves to invertible sheaves. -/
@@ -362,5 +438,78 @@ instance : (forget G X).ReflectsIsomorphisms :=
   reflectsIsomorphisms_of_comp _ (ObjectProperty.ι _)
 
 end LinearizedInvertibleSheaf
+
+namespace LinearizedQuasicoherentSheaf
+
+variable {G X}
+
+variable (G X) in
+/-- The structure sheaf with its trivial linearisation, as a linearised quasi-coherent sheaf. -/
+@[expose]
+def trivial : LinearizedQuasicoherentSheaf G X :=
+  ⟨LinearizedModules.trivial G X, AlgebraicGeometry.isQuasicoherent_unit X.left⟩
+
+/-- The underlying linearised sheaf of the trivial linearised quasi-coherent sheaf is the trivial
+linearised sheaf. -/
+@[simp]
+lemma trivial_obj : (trivial G X).obj = LinearizedModules.trivial G X :=
+  rfl
+
+variable (G X) in
+/-- The forgetful functor from linearised quasi-coherent sheaves to quasi-coherent sheaves. -/
+@[expose, simps!]
+def forget : LinearizedQuasicoherentSheaf G X ⥤ AlgebraicGeometry.QuasicoherentSheaf X.left :=
+  ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ LinearizedModules.forget G X) fun A ↦ A.property
+
+-- The modules underlying `QuasicoherentSheaf X.left` lie in `SheafOfModules X.left.ringCatSheaf`.
+-- Typeclass search does not identify its category structure with that of `X.left.Modules`.
+instance : (forget G X).Faithful :=
+  have : (forget G X ⋙ ObjectProperty.ι _).Faithful :=
+    inferInstanceAs ((LinearizedModules.isQuasicoherent G X).ι ⋙
+      LinearizedModules.forget G X).Faithful
+  Functor.Faithful.of_comp _ (ObjectProperty.ι _)
+
+instance : (forget G X).ReflectsIsomorphisms :=
+  have : (forget G X ⋙ ObjectProperty.ι _).ReflectsIsomorphisms :=
+    inferInstanceAs ((LinearizedModules.isQuasicoherent G X).ι ⋙
+      LinearizedModules.forget G X).ReflectsIsomorphisms
+  reflectsIsomorphisms_of_comp _ (ObjectProperty.ι _)
+
+end LinearizedQuasicoherentSheaf
+
+namespace LinearizedFiniteLocallyFreeSheaf
+
+variable {G X}
+
+variable (G X) in
+/-- The structure sheaf with its trivial linearisation, as a linearised finite locally free
+sheaf. -/
+@[expose]
+def trivial : LinearizedFiniteLocallyFreeSheaf G X :=
+  ⟨LinearizedModules.trivial G X, ObjectProperty.prop_unit _⟩
+
+/-- The underlying linearised sheaf of the trivial linearised finite locally free sheaf is the
+trivial linearised sheaf. -/
+@[simp]
+lemma trivial_obj : (trivial G X).obj = LinearizedModules.trivial G X :=
+  rfl
+
+variable (G X) in
+/-- The forgetful functor from linearised finite locally free sheaves to finite locally free
+sheaves. -/
+@[expose, simps!]
+def forget :
+    LinearizedFiniteLocallyFreeSheaf G X ⥤ AlgebraicGeometry.FiniteLocallyFreeSheaf X.left :=
+  ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ LinearizedModules.forget G X) fun A ↦ A.property
+
+instance : (forget G X).Faithful :=
+  ObjectProperty.instFaithfulFullSubcategoryLift _ _ _
+
+instance : (forget G X).ReflectsIsomorphisms :=
+  have : (forget G X ⋙ ObjectProperty.ι _).ReflectsIsomorphisms :=
+    reflectsIsomorphisms_of_iso (ObjectProperty.liftCompιIso _ _ _).symm
+  reflectsIsomorphisms_of_comp _ (ObjectProperty.ι _)
+
+end LinearizedFiniteLocallyFreeSheaf
 
 end TauCeti.SchemeAction

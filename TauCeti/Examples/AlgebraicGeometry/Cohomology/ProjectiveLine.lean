@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
-public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.NegativeTwist
-public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
+public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.TwistingSheaf.Basic
 
 /-!
 # Examples of quasi-coherent cohomology on the projective line
@@ -127,7 +126,8 @@ theorem cohomologyOneTwistingSheafNegTwoBaseChangeLinearEquiv_cohomologyPullback
 theorem cohomologyOneTwistingSheafNegTwoBaseChangeLinearEquiv_cohomologyBaseChange_tmul (b : B)
     (x : Cohomology (Proj.twistingSheaf (𝒜 R) (-2)) 1) :
     cohomologyOneTwistingSheafNegTwoBaseChangeLinearEquiv R B
-        (cohomologyBaseChange (projectiveLine.isPullback_baseChangeProjection R B) _ 1 (b ⊗ₜ x)) =
+        (cohomologyBaseChange (projectiveLine.isPullback_baseChangeProjection R B).toCommSq
+          _ 1 (b ⊗ₜ x)) =
       cohomologyOneTwistingSheafNegTwoLinearEquiv R x • b := by
   rw [cohomologyBaseChange_tmul, LinearEquiv.map_smul,
     cohomologyOneTwistingSheafNegTwoBaseChangeLinearEquiv_cohomologyPullback, smul_eq_mul,

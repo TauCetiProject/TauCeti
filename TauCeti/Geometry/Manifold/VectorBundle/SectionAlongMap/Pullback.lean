@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
+public import TauCeti.Topology.FiberBundle.Pullback.Section
 public import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 
@@ -20,7 +21,9 @@ coordinate reading `sectionCoord` in the trivialization of `B` at `f x`. Hence a
 (`TauCeti.Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback`). Conversely, a
 section of `B` along a map `g`, differentiable into the total space of `B`, is differentiable as a
 section of `g *ᵖ B`
-(`TauCeti.Manifold.mdifferentiableAt_pullback_of_mdifferentiableAt`). On a
+(`TauCeti.Manifold.mdifferentiableAt_pullback_of_mdifferentiableAt`); in particular the pullback
+of a section of `B` differentiable at `g x`, along a map `g` differentiable at `x`, is
+differentiable at `x` (`TauCeti.Manifold.mdifferentiableAt_sectionPullback`). On a
 boundaryless source, a section of `g *ᵖ B` along a `C^n` map `g`, `C^n` into the total space, read
 in any trivialization of `B` containing the image point through an inverse chart of the source, is
 `C^n` in the ordinary sense
@@ -128,6 +131,17 @@ theorem mdifferentiableAt_pullback_of_mdifferentiableAt (g : K) {σ : ∀ y, ((g
   simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
     Trivialization.pullback_apply]
   exact ⟨mdifferentiableAt_id, hσ.2⟩
+
+omit [∀ x, Module 𝕜 (B x)] [VectorBundle 𝕜 F₀ B] in
+/-- The pullback along a map `g` differentiable at `x` of a section of `B` differentiable at `g x`
+is differentiable at `x` as a section of `g *ᵖ B`. -/
+theorem mdifferentiableAt_sectionPullback (g : K) {s : ∀ y, B y} {x : N}
+    (hg : MDifferentiableAt J I g x)
+    (hs : MDifferentiableAt I (I.prod 𝓘(𝕜, F₀)) (fun y ↦ TotalSpace.mk' F₀ y (s y)) (g x)) :
+    MDifferentiableAt J (J.prod 𝓘(𝕜, F₀))
+      (fun y ↦ TotalSpace.mk' F₀ (E := (g : N → M) *ᵖ B) y (sectionPullback g s y)) x := by
+  simpa only [sectionPullback_apply] using
+    mdifferentiableAt_pullback_of_mdifferentiableAt g (hs.comp x hg)
 
 end Regularity
 

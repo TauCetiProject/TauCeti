@@ -11,6 +11,7 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.UniformConvergence
+import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Topology.UniformSpace.Equicontinuity
 
 /-!
@@ -40,6 +41,8 @@ family on a totally bounded set upgrades pointwise convergence on that set to un
 * `Metric.equicontinuous_of_forall_dist_le`: a family `F : ι → X → W` controlled linearly by every
   uniform `Y`-slice distance bound of a jointly continuous map `g : X × Y → Z` with `Y` compact is
   equicontinuous.
+* `Continuous.uniformEquicontinuous_of_isCompact`: a jointly continuous family of maps that vanish
+  off a common compact set is uniformly equicontinuous over a compact set of parameters.
 * `UniformEquicontinuous.exists_forall_lt_of_le_mul_add_mul`: a bound of the form
   `C (η + s L)` over a uniformly equicontinuous family gives uniform attainment as `s → 0`.
 * `LipschitzWith.uniformEquicontinuous_iterate`: the iterates of a `1`-Lipschitz map are uniformly
@@ -51,6 +54,8 @@ family on a totally bounded set upgrades pointwise convergence on that set to un
 * `TauCeti.tendsto_of_mem_closure_of_lipschitzWith`: pointwise convergence on a subset extends to
   a closure point where the pointwise limit has a within-set limit, for an eventually `K`-Lipschitz
   family.
+* `TauCeti.tendsto_of_tendsto_dist_of_mapClusterPt`: a family converges to a cluster point `z` as
+  soon as its distances to every point of a set whose closure contains `z` converge.
 * `TauCeti.tendstoUniformlyOn_of_lipschitzWith`: pointwise convergence on a totally bounded set
   upgrades to uniform convergence on that set for an eventually `K`-Lipschitz family.
 -/
@@ -103,6 +108,32 @@ theorem uniformEquicontinuousOn_iff {ι X W : Type*} [PseudoMetricSpace X] [Pseu
   exact ⟨fun h x hx y hy hxy ↦ h x y ⟨hxy, hx, hy⟩, fun h x y hxy ↦ h x hxy.2.1 y hxy.2.2 hxy.1⟩
 
 end Metric
+
+/-- **Continuous families with compact support over a compact parameter set are uniformly
+equicontinuous.** Let `f z y` be jointly continuous, and let `A` and `S` be compact sets such that
+`f z` vanishes off `S` for every `z ∈ A`. Then the maps `f (g i)` are uniformly equicontinuous, for
+every family `g` of parameters in `A`. -/
+theorem Continuous.uniformEquicontinuous_of_isCompact {X Y Z ι : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] [PseudoMetricSpace Z] [Zero Z] {f : X → Y → Z}
+    (hf : Continuous (Function.uncurry f)) {A : Set X} (hA : IsCompact A) {S : Set Y}
+    (hS : IsCompact S) (h0 : ∀ z ∈ A, ∀ y ∉ S, f z y = 0) {g : ι → X} (hg : ∀ i, g i ∈ A) :
+    UniformEquicontinuous fun i ↦ f (g i) := by
+  rw [Metric.uniformEquicontinuous_iff]
+  intro ε hε
+  -- `f` is uniformly continuous at the compact set `A × S`, and vanishes on `A × Sᶜ`.
+  obtain ⟨δ, hδ, h⟩ := Metric.mem_uniformity_dist.1
+    ((hA.prod hS).uniformContinuousAt_of_continuousAt (Function.uncurry f)
+      (fun _ _ ↦ hf.continuousAt) (Metric.dist_mem_uniformity hε))
+  refine ⟨δ, hδ, fun x y hxy i ↦ ?_⟩
+  have hd : dist (g i, x) (g i, y) < δ := by
+    rwa [Prod.dist_eq, dist_self, max_eq_right dist_nonneg]
+  by_cases hx : x ∈ S
+  · exact h hd ⟨hg i, hx⟩
+  by_cases hy : y ∈ S
+  · rw [dist_comm]
+    exact h (dist_comm (g i, x) (g i, y) ▸ hd) ⟨hg i, hy⟩
+  rw [h0 _ (hg i) x hx, h0 _ (hg i) y hy, dist_self]
+  exact hε
 
 namespace UniformEquicontinuous
 
@@ -172,6 +203,26 @@ theorem tendsto_of_mem_closure_of_lipschitzWith {ι X Y : Type*} [PseudoEMetricS
       fun j ↦ j.property).equicontinuous x).tendsto_of_mem_closure hf
       (fun y hy ↦ (hs y hy).comp tendsto_comap) hx
   rwa [← hmap, tendsto_map'_iff]
+
+/-- Let `z` be a cluster point of a family `x`, and `D` a set with `z ∈ closure D` such that
+`dist (x i) d` converges for every `d ∈ D`. Then `x` converges to `z`. Fejér-type estimates make
+the distances to the points of a countable dense subset of a target set converge, and this turns
+them into convergence of the family as soon as it has a cluster point in the target set. -/
+theorem tendsto_of_tendsto_dist_of_mapClusterPt {ι X : Type*} [PseudoMetricSpace X]
+    {l : Filter ι} {x : ι → X} {D : Set X} {z : X} (hz : z ∈ closure D)
+    (hD : ∀ d ∈ D, ∃ r, Tendsto (fun i ↦ dist (x i) d) l (𝓝 r)) (hcl : MapClusterPt z l x) :
+    Tendsto x l (𝓝 z) := by
+  -- Since `z` is a cluster point of `x`, the limit of `dist (x i) d` is `dist z d`.
+  have hlim (d : X) (hd : d ∈ D) : Tendsto (fun i ↦ dist (x i) d) l (𝓝 (dist z d)) := by
+    obtain ⟨r, hr⟩ := hD d hd
+    have hc : MapClusterPt (dist z d) l fun i ↦ dist (x i) d :=
+      hcl.continuousAt_comp (continuous_id.dist continuous_const).continuousAt
+    rwa [eq_of_nhds_neBot (hc.neBot.mono (inf_le_inf_left _ hr))]
+  have h := tendsto_of_mem_closure_of_lipschitzWith (K := 1)
+    (.of_forall fun i ↦ LipschitzWith.dist_right (x i))
+    (((continuous_const.dist continuous_id).tendsto z).mono_left nhdsWithin_le_nhds) hlim hz
+  rw [tendsto_iff_dist_tendsto_zero]
+  simpa only [id, dist_self] using h
 
 end TauCeti
 

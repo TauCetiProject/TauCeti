@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Existence
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 public import Mathlib.Geometry.Manifold.SmoothApprox
-public import Mathlib.Topology.Homotopy.Path
 public import TauCeti.Geometry.Manifold.Homotopy.TimeCollar
 public import Mathlib.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.ModelTransport.Interior
@@ -63,7 +62,12 @@ from `f` to `r ∘ G` which is constant on `S` and stays in `D`.
 The source `N` may have boundary or corners; it is Hausdorff and σ-compact, so that it has
 smooth partitions of unity. The target `M` has no boundary points: the embedded theorems in
 `TauCeti.SmoothEmbedding` assume that its model is boundaryless (`[J.Boundaryless]`), the
-theorems in `ContinuousMap` and `Path` only `[BoundarylessManifold J M]`.
+theorems in `ContinuousMap` only `[BoundarylessManifold J M]`.
+
+For path and loop classes, the universal cover gives smooth representatives even for targets
+with corners and without a separation assumption. See `Path.exists_homotopic_contMDiff_extend`
+and `FundamentalGroup.exists_contMDiff_ofCurve_eq` in
+`TauCeti.Geometry.Manifold.Instances.UniversalCover`.
 
 ## Main results
 
@@ -83,11 +87,14 @@ theorems in `ContinuousMap` and `Path` only `[BoundarylessManifold J M]`.
 * `ContinuousMap.exists_contMDiff_homotopyRel`, `ContinuousMap.exists_contMDiff_homotopicRel`,
   `ContinuousMap.exists_contMDiff_homotopic`, `ContinuousMap.Homotopic.exists_contMDiff_homotopy`:
   the same for a compact Hausdorff target without boundary points.
+* `ContinuousMap.Homotopy.exists_contMDiff_homotopicWith_of_isCompact_closure_range`,
+  `ContinuousMap.Homotopy.exists_contMDiff_homotopicWith`: a homotopy between `C^n` maps into a
+  Hausdorff target without boundary points, whose image has compact closure (for instance because
+  the target is compact), and which sends a compact set into an open set at every time, is
+  homotopic through such homotopies to a `C^n` one.
 * `ContinuousMap.Homotopic.exists_contMDiff_homotopy_Icc`: homotopic `C^n` maps from a compact
   manifold into a Hausdorff target without boundary points are joined by a `C^n` homotopy
   parametrized by `[0, 1]`.
-* `Path.exists_homotopic_contMDiff_extend`: every path in a Hausdorff manifold without boundary
-  points is homotopic, relative to its endpoints, to a path whose extension to `ℝ` is `C^n`.
 
 ## References
 
@@ -178,11 +185,12 @@ theorem exists_contMDiff_homotopy (e : SmoothEmbedding J 𝓘(ℝ, V) ∞ M V) (
     ∃ K : N × ℝ → M, ContMDiff (I.prod 𝓘(ℝ, ℝ)) J n K ∧ (∀ x, K (x, 0) = f₀ x) ∧
       ∀ x, K (x, 1) = f₁ x := by
   obtain ⟨H⟩ := h
-  obtain ⟨H', -, U, hU, hH'U, hH'⟩ := H.exists_timeCollar n hf₀ hf₁
+  obtain ⟨c, hc₀, hc₁, U, hU, hH'U⟩ := H.exists_timeCollar n hf₀ hf₁
+  let H' : C(N × ℝ, M) := ⟨fun p ↦ H (c p.2, p.1), by fun_prop⟩
   obtain ⟨K, hK, hK'⟩ := e.exists_contMDiff_homotopicRel n H'
     (isClosed_univ.prod (Finite.isClosed (by simp))) hU hH'U
-  exact ⟨K, hK, fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (hH' x).1,
-    fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (hH' x).2⟩
+  exact ⟨K, hK, fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (by simp [H', hc₀]),
+    fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (by simp [H', hc₁])⟩
 
 end Approximation
 
@@ -312,12 +320,86 @@ theorem Homotopy.exists_contMDiff_homotopy_of_isCompact_closure_range {f₀ f₁
     (hf₀ : ContMDiff I J n f₀) (hf₁ : ContMDiff I J n f₁) :
     ∃ K : N × ℝ → M, ContMDiff (I.prod 𝓘(ℝ, ℝ)) J n K ∧ (∀ x, K (x, 0) = f₀ x) ∧
       ∀ x, K (x, 1) = f₁ x := by
-  obtain ⟨H', hH'H, U, hU, hH'U, hH'⟩ := H.exists_timeCollar n hf₀ hf₁
+  obtain ⟨c, hc₀, hc₁, U, hU, hH'U⟩ := H.exists_timeCollar n hf₀ hf₁
+  let H' : C(N × ℝ, M) := ⟨fun p ↦ H (c p.2, p.1), by fun_prop⟩
   obtain ⟨K, hK, hK'⟩ := H'.exists_contMDiff_homotopicRel_of_isCompact_closure_range n
-    (hH.of_isClosed_subset isClosed_closure (closure_mono hH'H))
+    (hH.of_isClosed_subset isClosed_closure (closure_mono (range_subset_iff.2 fun _ ↦
+      mem_range_self _)))
     (isClosed_univ.prod (Finite.isClosed (by simp))) hU hH'U
-  exact ⟨K, hK, fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (hH' x).1,
-    fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (hH' x).2⟩
+  exact ⟨K, hK, fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (by simp [H', hc₀]),
+    fun x ↦ (hK'.fst_eq_snd (by simp)).symm.trans (by simp [H', hc₁])⟩
+
+/-- **Smoothing a homotopy with relatively compact image, with control on a compact set.** Let `H`
+be a homotopy between `C^n` maps `f₀` and `f₁` from a σ-compact Hausdorff manifold, possibly with
+corners, into a Hausdorff manifold without boundary points, whose image has compact closure and
+which sends a compact set `K` into an open set `U` at every time. Then `H` is homotopic, through
+homotopies from `f₀` to `f₁` sending `K` into `U` at every time, to the restriction to `[0, 1]` of
+a `C^n` family parametrized by `ℝ`. -/
+theorem Homotopy.exists_contMDiff_homotopicWith_of_isCompact_closure_range {f₀ f₁ : C(N, M)}
+    (H : f₀.Homotopy f₁) (hH : IsCompact (closure (range H))) (n : ℕ∞)
+    (hf₀ : ContMDiff I J n f₀) (hf₁ : ContMDiff I J n f₁)
+    {K : Set N} (hK : IsCompact K) {U : Set M} (hU : IsOpen U)
+    (hHU : ∀ t, ∀ x ∈ K, H (t, x) ∈ U) :
+    ∃ g : C(ℝ × N, M), ContMDiff (𝓘(ℝ).prod I) J n g ∧
+      H.toContinuousMap.HomotopicWith
+        (g.comp ((ContinuousMap.subtypeVal unitInterval).prodMap (.id N)))
+        fun f ↦ (∀ x, f (0, x) = f₀ x) ∧ (∀ x, f (1, x) = f₁ x) ∧ ∀ t, ∀ x ∈ K, f (t, x) ∈ U := by
+  obtain ⟨c, hc₀, hc₁, V, hV, hcV⟩ := H.exists_timeCollar n hf₀ hf₁
+  let f : C(N × ℝ, M) := ⟨fun p ↦ H (c p.2, p.1), by fun_prop⟩
+  -- Points close to the image of `K` under `H` lie in `U`.
+  have hC : IsCompact (H '' univ ×ˢ K) := (isCompact_univ.prod hK).image H.continuous
+  have hCU : H '' univ ×ˢ K ⊆ U := by
+    rintro _ ⟨⟨t, x⟩, hx, rfl⟩
+    exact hHU t x hx.2
+  have hD : {q : M × M | q.1 ∈ U ∨ q.2 ∉ H '' univ ×ˢ K} ∈ 𝓝ˢ (diagonal M) :=
+    ((hU.preimage continuous_fst).union
+      (hC.isClosed.isOpen_compl.preimage continuous_snd)).mem_nhdsSet.2 fun q hq ↦ by
+        by_cases h : q.2 ∈ H '' univ ×ˢ K
+        · exact .inl (show q.1 ∈ U from (mem_diagonal_iff.1 hq) ▸ hCU h)
+        · exact .inr h
+  obtain ⟨g, hg, G, hG⟩ := f.exists_contMDiff_homotopyRel_of_isCompact_closure_range n
+    (hH.of_isClosed_subset isClosed_closure (closure_mono (range_subset_iff.2 fun _ ↦
+      mem_range_self _)))
+    (isClosed_univ.prod (Finite.isClosed (by simp))) hV hcV hD
+  refine ⟨g.comp .prodSwap, hg.comp (contMDiff_snd.prodMk contMDiff_fst), ?_⟩
+  -- First the time of `H` is reparametrized, then `G` smooths the result.
+  let c' : C(unitInterval × unitInterval, unitInterval) :=
+    ⟨fun p ↦ Icc.convexComb p.2 (c p.2) p.1, by fun_prop⟩
+  let G₀ : H.toContinuousMap.HomotopyWith (f.comp (.comp .prodSwap
+      ((ContinuousMap.subtypeVal unitInterval).prodMap (.id N))))
+      fun f ↦ (∀ x, f (0, x) = f₀ x) ∧ (∀ x, f (1, x) = f₁ x) ∧ ∀ t, ∀ x ∈ K, f (t, x) ∈ U :=
+    { toFun p := H (c' (p.1, p.2.1), p.2.2)
+      map_zero_left p := by simp [c']
+      map_one_left p := by simp [c', f]
+      prop' s := ⟨fun x ↦ by simp [c', hc₀], fun x ↦ by simp [c', hc₁],
+        fun t x hx ↦ hHU _ x hx⟩ }
+  let G₁ : (f.comp (.comp .prodSwap
+      ((ContinuousMap.subtypeVal unitInterval).prodMap (.id N)))).HomotopyWith
+      ((g.comp .prodSwap).comp ((ContinuousMap.subtypeVal unitInterval).prodMap (.id N)))
+      fun f ↦ (∀ x, f (0, x) = f₀ x) ∧ (∀ x, f (1, x) = f₁ x) ∧ ∀ t, ∀ x ∈ K, f (t, x) ∈ U :=
+    { toFun p := G (p.1, (p.2.2, p.2.1))
+      map_zero_left p := by simp
+      map_one_left p := by simp
+      prop' s := ⟨fun x ↦ (G.eq_fst s (x := (x, (0 : ℝ))) (by simp)).trans (by simp [f, hc₀]),
+        fun x ↦ (G.eq_fst s (x := (x, (1 : ℝ))) (by simp)).trans (by simp [f, hc₁]),
+        fun t x hx ↦ (hG s (x, t)).resolve_right fun h ↦ h ⟨(c t, x), ⟨mem_univ _, hx⟩, rfl⟩⟩ }
+  exact ⟨G₀.trans G₁⟩
+
+/-- **Smoothing a homotopy with control on a compact set.** Let `H` be a homotopy between `C^n`
+maps `f₀` and `f₁` from a σ-compact Hausdorff manifold, possibly with corners, into a compact
+Hausdorff manifold without boundary points, sending a compact set `K` into an open set `U` at every
+time. Then `H` is homotopic, through homotopies from `f₀` to `f₁` sending `K` into `U` at every
+time, to the restriction to `[0, 1]` of a `C^n` family parametrized by `ℝ`. -/
+theorem Homotopy.exists_contMDiff_homotopicWith [CompactSpace M] {f₀ f₁ : C(N, M)}
+    (H : f₀.Homotopy f₁) (n : ℕ∞) (hf₀ : ContMDiff I J n f₀) (hf₁ : ContMDiff I J n f₁)
+    {K : Set N} (hK : IsCompact K) {U : Set M} (hU : IsOpen U)
+    (hHU : ∀ t, ∀ x ∈ K, H (t, x) ∈ U) :
+    ∃ g : C(ℝ × N, M), ContMDiff (𝓘(ℝ).prod I) J n g ∧
+      H.toContinuousMap.HomotopicWith
+        (g.comp ((ContinuousMap.subtypeVal unitInterval).prodMap (.id N)))
+        fun f ↦ (∀ x, f (0, x) = f₀ x) ∧ (∀ x, f (1, x) = f₁ x) ∧ ∀ t, ∀ x ∈ K, f (t, x) ∈ U :=
+  H.exists_contMDiff_homotopicWith_of_isCompact_closure_range isClosed_closure.isCompact n hf₀ hf₁
+    hK hU hHU
 
 /-- **Homotopic `C^n` maps into a compact manifold are `C^n` homotopic.** Two homotopic `C^n` maps
 from a σ-compact Hausdorff manifold, possibly with corners, into a compact Hausdorff manifold
@@ -348,76 +430,3 @@ theorem Homotopic.exists_contMDiff_homotopy_Icc [CompactSpace N] {f₀ f₁ : C(
 end Approximation
 
 end ContinuousMap
-
-namespace Path
-
-variable {F G M : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
-  [TopologicalSpace M] [ChartedSpace G M] [IsManifold J ∞ M] [BoundarylessManifold J M]
-  [T2Space M] {x y : M}
-
-/-- **Smooth representatives of path classes.** Every path in a Hausdorff manifold without boundary
-points is homotopic, relative to its endpoints, to a path whose extension to `ℝ`, constant before
-`0` and after `1`, is `C^n`. -/
-theorem exists_homotopic_contMDiff_extend (n : ℕ∞) (γ : Path x y) :
-    ∃ γ' : Path x y, γ.Homotopic γ' ∧ ContMDiff 𝓘(ℝ, ℝ) J n γ'.extend := by
-  -- Run through `γ` on `[1/3, 2/3]`, so that the map is constant near `(-∞, 0] ∪ [1, ∞)`, and
-  -- smooth it relative to that set.
-  let f : C(ℝ, M) := ⟨fun t ↦ γ.extend (3 * t - 1), by fun_prop⟩
-  have hf₀ {t : ℝ} (ht : t < 1 / 3) : f t = x := γ.extend_of_le_zero (by linarith)
-  have hf₁ {t : ℝ} (ht : 2 / 3 < t) : f t = y := γ.extend_of_one_le (by linarith)
-  set S : Set ℝ := Iic 0 ∪ Ici 1
-  set U : Set ℝ := Iio (1 / 3) ∪ Ioi (2 / 3)
-  have hSU : S ⊆ U := by
-    rintro t (ht | ht)
-    · exact Or.inl (lt_of_le_of_lt (mem_Iic.1 ht) (by norm_num))
-    · exact Or.inr (lt_of_lt_of_le (by norm_num) (mem_Ici.1 ht))
-  have hU : U ∈ 𝓝ˢ S := ((isOpen_Iio.union isOpen_Ioi).mem_nhdsSet).2 hSU
-  have hfU : ContMDiffOn 𝓘(ℝ, ℝ) J n f U := by
-    rintro t (ht | ht)
-    · refine (contMDiffAt_const (c := x)).congr_of_eventuallyEq ?_ |>.contMDiffWithinAt
-      filter_upwards [Iio_mem_nhds ht] with s hs using hf₀ hs
-    · refine (contMDiffAt_const (c := y)).congr_of_eventuallyEq ?_ |>.contMDiffWithinAt
-      filter_upwards [Ioi_mem_nhds ht] with s hs using hf₁ hs
-  have hrange : range f ⊆ range γ := by
-    rintro _ ⟨t, rfl⟩
-    exact γ.extend_range ▸ mem_range_self _
-  obtain ⟨g, hg, hfg⟩ := f.exists_contMDiff_homotopicRel_of_isCompact_closure_range
-    (I := 𝓘(ℝ, ℝ)) n ((isCompact_range γ.continuous).closure_of_subset hrange)
-    (isClosed_Iic.union isClosed_Ici) hU hfU
-  have hg₀ {t : ℝ} (ht : t ≤ 0) : g t = x :=
-    (hfg.fst_eq_snd (Or.inl ht)).symm.trans (hf₀ (by linarith))
-  have hg₁ {t : ℝ} (ht : 1 ≤ t) : g t = y :=
-    (hfg.fst_eq_snd (Or.inr ht)).symm.trans (hf₁ (by linarith))
-  let ι : C(unitInterval, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
-  let γ' : Path x y := ⟨g.comp ι, hg₀ le_rfl, hg₁ le_rfl⟩
-  have hext : γ'.extend = g := by
-    ext t
-    rcases le_or_gt t 0 with h₀ | h₀
-    · rw [γ'.extend_of_le_zero h₀, hg₀ h₀]
-    rcases le_or_gt 1 t with h₁ | h₁
-    · rw [γ'.extend_of_one_le h₁, hg₁ h₁]
-    exact γ'.extend_apply ⟨h₀.le, h₁.le⟩
-  refine ⟨γ', ?_, hext ▸ hg⟩
-  -- `f` on the unit interval is a reparametrization of `γ`, and it is homotopic to `γ'`.
-  let ρ : C(unitInterval, unitInterval) :=
-    ⟨fun t ↦ projIcc 0 1 zero_le_one (3 * t - 1), by fun_prop⟩
-  have hρ₀ : ρ 0 = 0 := Subtype.ext (by simp [ρ, projIcc_of_le_left])
-  have hρ₁ : ρ 1 = 1 := Subtype.ext (by norm_num [ρ, projIcc_of_right_le])
-  have hfx : f 0 = x := hf₀ (by norm_num)
-  have hfy : f 1 = y := hf₁ (by norm_num)
-  let γ₀ : Path x y := ⟨f.comp ι, hfx, hfy⟩
-  have hfγ : γ.reparam ρ ρ.continuous hρ₀ hρ₁ = γ₀ :=
-    -- `Path.extend` is defined as `IccExtend zero_le_one γ`, which `IccExtend_apply` rewrites as
-    -- `γ ∘ projIcc 0 1 zero_le_one`; Mathlib proves `Path.extend_apply` in the same way.
-    Path.ext (funext fun t ↦ by
-      change γ (ρ t) = γ.extend (3 * t - 1)
-      exact (IccExtend_apply zero_le_one γ _).symm)
-  -- A homotopy of paths is by definition a homotopy relative to the endpoints `{0, 1}`.
-  have hpath : γ₀.Homotopic γ' :=
-    (hfg.precomp ι).mono fun t ht ↦ by
-      rcases ht with rfl | rfl
-      exacts [Or.inl le_rfl, Or.inr le_rfl]
-  exact (hfγ ▸ ⟨Path.Homotopy.reparam γ ρ ρ.continuous hρ₀ hρ₁⟩ : γ.Homotopic γ₀).trans hpath
-
-end Path

@@ -51,6 +51,9 @@ energy is identified with the area of their domain.
 
 * `TauCeti.HeegaardRegionSystem.weaklyAdmissibleAt_iff`: equivalently, the only nonnegative
   periodic domain of Maslov index zero is zero.
+* `TauCeti.HeegaardRegionSystem.WeaklyAdmissibleAt.setOf_maslovIndex_eq_zero_self`: so the only
+  nonnegative domain of Maslov index zero from the generator to itself avoiding the basepoints is
+  zero.
 * `TauCeti.HeegaardRegionSystem.weaklyAdmissibleAt_iff_of_isDomainBetween`: the condition is
   the same at generators joined by a domain.
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.weaklyAdmissibleAt` and
@@ -114,6 +117,17 @@ theorem weaklyAdmissibleAt_iff :
     (H.periodicDomains ⊓ (H.maslovIndex χ x x).ker)
   simp only [AddSubgroup.mem_inf, AddMonoidHom.mem_ker, and_imp] at this
   exact this
+
+/-- In a diagram weakly admissible at `x`, the only nonnegative domain of Maslov index zero from
+`x` to itself avoiding the basepoints is the zero domain. -/
+theorem WeaklyAdmissibleAt.setOf_maslovIndex_eq_zero_self (hW : H.WeaklyAdmissibleAt χ x) :
+    {E | H.IsDomainBetween x x E ∧ (∀ z, E (H.basepoint z) = 0) ∧ 0 ≤ E ∧
+      H.maslovIndex χ x x E = 0} = {0} := by
+  ext E
+  refine ⟨fun ⟨hD, hz, hD0, hμ⟩ =>
+    weaklyAdmissibleAt_iff.mp hW E (isDomainBetween_self_iff.mp ⟨hD, hz⟩) hμ hD0, ?_⟩
+  rintro rfl
+  exact ⟨isDomainBetween_zero x, fun _ => rfl, le_rfl, map_zero _⟩
 
 /-- Weak admissibility at a generator is the same at generators joined by a domain: a periodic
 domain has the same Maslov index at both. -/

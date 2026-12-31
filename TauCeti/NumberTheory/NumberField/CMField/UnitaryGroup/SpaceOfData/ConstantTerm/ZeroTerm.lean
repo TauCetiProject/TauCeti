@@ -148,12 +148,8 @@ theorem constantTerm_eq_apply_zeroTerm (w : n → 𝔸[E]) (f : W.spaceOfData s)
     V.constantTerm W hdeg hθ ν w f =
       θ₀ (D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s (V.frameCoords.symm w) f)) := by
   have hθ' := (W.isLatticeInvariant_rationalVectors_iff V).2 hθ
-  have h := D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ' h₄ h₇ hθ₀
-    (W.dataHeisenbergRep s (V.frameCoords.symm w) f) 0
-  rw [HeisenbergDatum.Representation.zero_apply, map_zero,
-    HeisenbergDatum.Representation.zero_apply] at h
-  rw [h, FramedHermitianSpace.constantTerm_eq_subspaceMean,
-    D.subspaceMean_eq_kMean W hD _ _ hθ' ν μ]
+  rw [D.apply_zeroTerm_eq_kMean W μ hθ' h₄ h₇ hθ₀,
+    FramedHermitianSpace.constantTerm_eq_subspaceMean, D.subspaceMean_eq_kMean W hD _ _ hθ' ν μ]
 
 include h₄ h₇ hθ₀ hD in
 /-- **The constant term at a rational vector is the theta value of a rational slice**: for

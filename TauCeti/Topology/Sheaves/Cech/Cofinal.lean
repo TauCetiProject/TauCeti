@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Cofinal
 public import TauCeti.Topology.Sheaves.Cech.Colimit
+import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 
 /-!
 # Čech cohomology from arbitrary small covers, and finite covers of compact spaces
@@ -44,6 +45,10 @@ cover. No separation axiom is assumed.
   (`TauCeti.Topology.cechCohomologyZeroIso_hom_eq_toCechCohomology`).
 * `TauCeti.Topology.toCechCohomology_comp_finiteCechCohomologyIso_inv`: the inverse of
   `finiteCechCohomologyIso` on the image of the Čech cohomology of a small open cover.
+* `TauCeti.Topology.exists_toCechCohomology_rectangleOpens_eq`: on a product of two compact
+  spaces, every Čech cohomology class of a presheaf of modules comes from the rectangles
+  `U i × V j` of a finite open cover `U` of the first factor and a finite open cover `V` of the
+  second (`TauCeti.Topology.rectangleOpens`).
 
 ## References
 
@@ -262,5 +267,36 @@ theorem toCechCohomology_comp_finiteCechCohomologyIso_inv {ι : Type u} (U : ι 
   rw [finiteCechCohomologyIso, TauCeti.CategoryTheory.cechCohomologyIso_inv]
   exact (TauCeti.CategoryTheory.toCechCohomology_comp_cechCohomologyComparison A _ _ _ _ n _ _
     _).trans (TauCeti.CategoryTheory.toCechCohomology_eq A _ _ n _ W φ)
+
+end TauCeti.Topology
+
+universe v r
+
+namespace TauCeti.Topology
+
+variable {X₁ X₂ : TopCat.{u}} [CompactSpace X₁] [CompactSpace X₂] {R : Type r} [Ring R] {n : ℕ}
+
+/-- **Every Čech class of a product of compact spaces comes from rectangles.** For compact
+`X₁` and `X₂`, every Čech cohomology class of a presheaf of modules `P` on `X₁ × X₂` is the image
+of a class of the Čech complex of `P` for the rectangles of a finite open cover of `X₁` and a
+finite open cover of `X₂`. -/
+theorem exists_toCechCohomology_rectangleOpens_eq
+    (P : (Opens (TopCat.of (X₁ × X₂)))ᵒᵖ ⥤ ModuleCat.{max u v} R)
+    (x : (cechCohomology (TopCat.of (X₁ × X₂)) (ModuleCat.{max u v} R) n).obj P) :
+    ∃ (U : FiniteOpenCover X₁) (V : FiniteOpenCover X₂)
+      (c : ((cechComplexFunctor (rectangleOpens U.opens V.opens)).obj P).homology n),
+      ((toCechCohomology (ModuleCat.{max u v} R) n (rectangleOpens U.opens V.opens)
+        (isOpenCover_rectangleOpens U.isOpenCover V.isOpenCover)).app P).hom c = x := by
+  -- `TauCeti.CategoryTheory.exists_cechCohomologyι_app_eq` asks the modules to live in the
+  -- universe of the covers, so the filtered colimit is unfolded directly
+  obtain ⟨W, a, ha⟩ := TauCeti.ModuleCat.colimit_exists_rep
+    (F := (TauCeti.CategoryTheory.cechCohomologyDiagram (ModuleCat.{max u v} R)
+      PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n).flip.obj P) x
+  obtain ⟨U, V, ⟨φ⟩⟩ := exists_rectangleOpens_refinement W.isOpenCover
+  refine ⟨U, V,
+    (HomologicalComplex.homologyMap (TauCeti.CategoryTheory.cechComplexMap P φ) n).hom a, ?_⟩
+  rw [← ha, ← TauCeti.CategoryTheory.cechCohomologyι_app, ← toCechCohomology_opens]
+  exact ConcreteCategory.congr_hom (homologyMap_cechComplexMap_comp_toCechCohomology_app _ _ φ
+    W.isOpenCover (isOpenCover_rectangleOpens U.isOpenCover V.isOpenCover) P) a
 
 end TauCeti.Topology

@@ -24,7 +24,9 @@ commutative `p`-typical laws over `R` correspond bijectively to ring homomorphis
 `V = ℤ_(p)[v₁, v₂, …]`. This is the universal property of the ring `V` in Hazewinkel's generators
 (Ravenel, Theorem A2.1.25).
 
-Uniqueness holds over every commutative ring (`TauCeti.hazewinkelIntegralFormalGroup_injective`).
+Uniqueness holds over every commutative ring (`TauCeti.hazewinkelIntegralFormalGroup_injective`),
+so a ring homomorphism out of `ℤ[v₁, v₂, …]` is determined by the law it classifies
+(`TauCeti.ringHom_ext_universalHazewinkelIntegralFormalGroup`).
 Existence is proved first when `R` embeds in a `ℚ`-algebra `K`
 (`FormalGroup.IsPTypical.exists_eq_hazewinkelIntegralFormalGroup_of_injective`). Over `K` the law
 is Hazewinkel's for a unique `w : ℕ+ → K`, by the rational classification of `p`-typical laws
@@ -192,6 +194,16 @@ namespace TauCeti
 variable {R : Type*} [CommRing R] (p : ℕ) [Fact p.Prime]
   (hunit : ∀ q : ℕ, q.Prime → q ≠ p → IsUnit (q : R))
 
+variable {p} in
+/-- A ring homomorphism out of `ℤ[v₁, v₂, …]` is determined by the base change of the universal
+Hazewinkel law along it, over every commutative ring. -/
+theorem ringHom_ext_universalHazewinkelIntegralFormalGroup {f g : MvPolynomial ℕ+ ℤ →+* R}
+    (h : (universalHazewinkelIntegralFormalGroup p).map f =
+      (universalHazewinkelIntegralFormalGroup p).map g) : f = g := by
+  simp only [map_universalHazewinkelIntegralFormalGroup] at h
+  exact MvPolynomial.ringHom_ext (fun r ↦ by simp)
+    (congrFun (hazewinkelIntegralFormalGroup_injective p h))
+
 /-- **Universal property of `ℤ[v₁, v₂, …]` for `p`-typical laws.** If every prime `q ≠ p` is
 invertible in `R`, commutative `p`-typical formal group laws over `R` correspond bijectively to ring
 homomorphisms `ℤ[v₁, v₂, …] →+* R`, the inverse sending `f` to the base change of
@@ -201,10 +213,7 @@ def hazewinkelLift :
   (Equiv.ofBijective
     (fun f ↦ ⟨(universalHazewinkelIntegralFormalGroup p).map f, inferInstance,
       (isPTypical_universalHazewinkelIntegralFormalGroup p).map f⟩)
-    ⟨fun f g h ↦ by
-      have h' := hazewinkelIntegralFormalGroup_injective p <| by
-        simpa only [map_universalHazewinkelIntegralFormalGroup] using congrArg Subtype.val h
-      exact MvPolynomial.ringHom_ext (fun r ↦ by simp) fun i ↦ congrFun h' i,
+    ⟨fun _ _ h ↦ ringHom_ext_universalHazewinkelIntegralFormalGroup (congrArg Subtype.val h),
     fun F ↦ by
       have := F.property.1
       obtain ⟨v, hv⟩ := F.property.2.exists_eq_hazewinkelIntegralFormalGroup hunit
@@ -224,6 +233,13 @@ theorem hazewinkelIntegralFormalGroup_hazewinkelLift_comp_X
     (F : {F : FormalGroup R // ∃ (_ : F.IsComm), F.IsPTypical p}) :
     hazewinkelIntegralFormalGroup p (hazewinkelLift p hunit F ∘ MvPolynomial.X) = F.val := by
   rw [← coe_hazewinkelLift_symm p hunit, Equiv.symm_apply_apply]
+
+/-- The base change of the universal `p`-typical law along the classifying map of `F` is `F`. -/
+theorem map_universalHazewinkelIntegralFormalGroup_hazewinkelLift
+    (F : {F : FormalGroup R // ∃ (_ : F.IsComm), F.IsPTypical p}) :
+    (universalHazewinkelIntegralFormalGroup p).map (hazewinkelLift p hunit F) = F.val := by
+  rw [map_universalHazewinkelIntegralFormalGroup,
+    hazewinkelIntegralFormalGroup_hazewinkelLift_comp_X]
 
 /-- Hazewinkel's law at `v` is classified by evaluation at `v`. -/
 @[simp]

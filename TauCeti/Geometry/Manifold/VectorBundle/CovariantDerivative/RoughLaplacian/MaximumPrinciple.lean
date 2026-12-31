@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Hessian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
 /-!
 # The squared norm of a section and the maximum principle for the rough Laplacian
@@ -49,6 +50,8 @@ and the maximum principle gives `|α|² + |β|² ≤ 1 + 4 K / r` for `K ≥ 0`.
 
 * `CovariantDerivative.IsMetricCompatible.laplaceBeltrami_norm_sq`:
   `Δ |σ|² = 2 ∑ᵢ |∇_{eᵢ} σ|² - 2 ⟪∇*∇σ, σ⟫`.
+* `CovariantDerivative.IsMetricCompatible.laplaceBeltrami_inner`: the polarized identity
+  `Δ ⟪X, Y⟫ = 2 ∑ᵢ ⟪∇_{eᵢ} X, ∇_{eᵢ} Y⟫ - ⟪∇*∇X, Y⟫ - ⟪X, ∇*∇Y⟫`.
 * `CovariantDerivative.IsMetricCompatible.sum_norm_sq_le_inner_roughLaplacian_of_isLocalMax`: at a
   local maximum of `|σ|`, `∑ᵢ |∇_{eᵢ} σ|² ≤ ⟪∇*∇σ, σ⟫`.
 * `CovariantDerivative.IsMetricCompatible.exists_forall_norm_le_and_inner_roughLaplacian_nonneg`:
@@ -108,6 +111,54 @@ theorem laplaceBeltrami_norm_sq (hcov : cov.IsMetricCompatible) (hσ : CMDiff �
   simp only [hcov.hessian_norm_sq hσ x, real_inner_self_eq_norm_sq, inner_neg_left,
     sum_inner, Finset.sum_add_distrib, ← Finset.mul_sum]
   ring
+
+/-- The Laplace–Beltrami operator of the inner product of smooth sections is twice the
+orthonormal trace of the inner products of their covariant derivatives, minus the two rough
+Laplacian contributions. -/
+theorem laplaceBeltrami_inner (hcov : cov.IsMetricCompatible)
+    {X Y : Π y : M, V y} (hX : CMDiff ∞ (T% X)) (hY : CMDiff ∞ (T% Y))
+    (x : M) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
+    TauCeti.Manifold.laplaceBeltrami I (fun y ↦ ⟪X y, Y y⟫) x =
+      2 * (∑ i, ⟪cov X x (b i), cov Y x (b i)⟫) -
+        ⟪cov.roughLaplacian (leviCivitaConnection I M) X x, Y x⟫ -
+        ⟪X x, cov.roughLaplacian (leviCivitaConnection I M) Y x⟫ := by
+  let LC := leviCivitaConnection I M
+  have hsq {Z : Π y : M, V y} (hZ : CMDiff ∞ (T% Z)) :
+      ContMDiff I 𝓘(ℝ) 2 (fun y ↦ ‖Z y‖ ^ 2) :=
+    ((TauCeti.contMDiff_norm_sq_bundle I ∞ F V).comp hZ).of_le (by simp)
+  have hpol : (fun y ↦ ⟪X y, Y y⟫) = (1 / 4 : ℝ) •
+      ((fun y ↦ ‖(X + Y) y‖ ^ 2) - fun y ↦ ‖(X - Y) y‖ ^ 2) := by
+    funext y
+    simpa only [Pi.smul_apply, Pi.sub_apply, Pi.add_apply, smul_eq_mul, RCLike.re_to_real,
+      sq, div_eq_mul_inv, one_mul, mul_comm] using
+      re_inner_eq_norm_add_mul_self_sub_norm_sub_mul_self_div_four (𝕜 := ℝ) (X y) (Y y)
+  have hp := hsq (hX.add_section hY)
+  have hm := hsq (hX.sub_section hY)
+  have hd : ContMDiff I 𝓘(ℝ) 2 ((fun y ↦ ‖(X + Y) y‖ ^ 2) - fun y ↦ ‖(X - Y) y‖ ^ 2) :=
+    hp.sub hm
+  have hXd := hX.mdifferentiableAt (x := x) (by simp)
+  have hYd := hY.mdifferentiableAt (x := x) (by simp)
+  rw [hpol, TauCeti.Manifold.laplaceBeltrami_smul I _ hd,
+    TauCeti.Manifold.laplaceBeltrami_sub I hp hm,
+    hcov.laplaceBeltrami_norm_sq (hX.add_section hY) x b,
+    hcov.laplaceBeltrami_norm_sq (hX.sub_section hY) x b,
+    roughLaplacian_add cov LC hX hY, roughLaplacian_sub cov LC hX hY,
+    cov.isCovariantDerivativeOnUniv.add hXd hYd, cov.isCovariantDerivativeOnUniv.sub hXd hYd]
+  simp only [add_apply, sub_apply, norm_add_sq_real, norm_sub_sq_real, Finset.sum_add_distrib,
+    Finset.sum_sub_distrib, ← Finset.mul_sum, Pi.add_apply, Pi.sub_apply, inner_add_left,
+    inner_add_right, inner_sub_left, inner_sub_right]
+  rw [real_inner_comm (cov.roughLaplacian LC Y x) (X x)]
+  ring
+
+/-- At a point where the right section is parallel, the scalar Laplacian of the inner product
+is the negative sum of the two rough Laplacian contributions. -/
+theorem laplaceBeltrami_inner_of_cov_right_eq_zero (hcov : cov.IsMetricCompatible)
+    {X Y : Π y : M, V y} (hX : CMDiff ∞ (T% X)) (hY : CMDiff ∞ (T% Y))
+    {x : M} (hY₀ : cov Y x = 0) :
+    TauCeti.Manifold.laplaceBeltrami I (fun y ↦ ⟪X y, Y y⟫) x =
+      -⟪cov.roughLaplacian (leviCivitaConnection I M) X x, Y x⟫ -
+        ⟪X x, cov.roughLaplacian (leviCivitaConnection I M) Y x⟫ := by
+  simp [hcov.laplaceBeltrami_inner hX hY x (stdOrthonormalBasis ℝ (TangentSpace I x)), hY₀]
 
 variable [I.Boundaryless]
 

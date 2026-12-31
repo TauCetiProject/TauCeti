@@ -40,6 +40,11 @@ A point of a noncentral Whitney cube determines its scale and its shape
 places each coordinate of a Whitney cube in a unit interval depending only on its shape
 (`TauCeti.div_mem_Ico_of_mem_dyadicCube_whitneyPosition`).
 
+In finite dimension a frequency none of whose coordinates has absolute value `2 ^ k` is not on
+the frontier of the central cube of radius `2 ^ k`, and similarly for the shells
+(`TauCeti.notMem_frontier_dyadicFrequencyCube`, `TauCeti.notMem_frontier_dyadicFrequencyShell`):
+such frequencies are continuity points of the corresponding frequency projections.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -437,5 +442,69 @@ theorem eq_and_eq_of_mem_dyadicCube_whitneyPosition {s s' : ι → Fin 4}
   have h := (existsUnique_mem_dyadicCube_whitneyPosition_nonzero hx).unique
     (y₁ := (j, s)) (y₂ := (k, s')) ⟨hs, hj⟩ ⟨hs', hk⟩
   exact ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩
+
+/-- Groups of Whitney cubes, each in a single shell, are disjoint if each shape occurs
+at most once at each scale. -/
+theorem pairwise_disjoint_biUnion_dyadicWhitney {α : Type*} {k : α → ℤ}
+    {S : α → Finset (ι → Fin 4)} (hS : ∀ i, S i ⊆ dyadicWhitneyShapes)
+    (hk : ∀ s ∈ dyadicWhitneyShapes, InjOn k {i | s ∈ S i}) :
+    Pairwise fun i j ↦ Disjoint (⋃ s ∈ S i, dyadicCube (k i) (dyadicWhitneyPosition s))
+      (⋃ s ∈ S j, dyadicCube (k j) (dyadicWhitneyPosition s)) := by
+  intro i j hij
+  refine disjoint_left.mpr fun _ hi hj ↦ hij ?_
+  obtain ⟨s, hsi, hξ⟩ := mem_iUnion₂.mp hi
+  obtain ⟨r, hrj, hξ'⟩ := mem_iUnion₂.mp hj
+  obtain ⟨he, rfl⟩ := eq_and_eq_of_mem_dyadicCube_whitneyPosition
+    (hS i hsi) (hS j hrj) hξ hξ'
+  exact hk s (hS i hsi) hsi hrj he
+
+open Function in
+/-- A central frequency cube is disjoint from groups at or above its cutoff scale.
+Each shape may occur only once per scale among the groups. -/
+theorem pairwise_disjoint_cube_biUnion_dyadicWhitney
+    {n : ℕ} {l : ℤ} {k : Fin n → ℤ} {S : Fin n → Finset (ι → Fin 4)}
+    (hS : ∀ i, S i ⊆ dyadicWhitneyShapes)
+    (hk : ∀ s ∈ dyadicWhitneyShapes, InjOn k {i | s ∈ S i}) (hl : ∀ i, l ≤ k i) :
+    Pairwise (Disjoint on Fin.cons (dyadicFrequencyCube (ι := ι) l)
+      (fun i ↦ ⋃ s ∈ S i, dyadicCube (k i) (dyadicWhitneyPosition s))) := by
+  have hd (i : Fin n) : Disjoint (dyadicFrequencyCube l)
+      (⋃ s ∈ S i, dyadicCube (k i) (dyadicWhitneyPosition s)) := by
+    refine disjoint_left.mpr fun _ h₀ hi ↦ ?_
+    obtain ⟨s, hs, hξ⟩ := mem_iUnion₂.mp hi
+    exact (mem_frequencyCube_iff_of_mem_dyadicCube_whitneyPosition hξ).mp
+      (dyadicFrequencyCube_mono (hl i) h₀) (hS i hs)
+  simp only [pairwise_fin_succ_iff]
+  exact ⟨fun i ↦ (hd i).symm, hd, pairwise_disjoint_biUnion_dyadicWhitney hS hk⟩
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A frequency off the faces `ξᵢ = ±2 ^ k` is not on the frontier of the central cube of
+radius `2 ^ k`: it lies either in its interior or in the interior of its complement. -/
+theorem notMem_frontier_dyadicFrequencyCube [Finite ι] {k : ℤ} {x : ι → ℝ}
+    (hx : ∀ i, |x i| ≠ (2 : ℝ) ^ k) : x ∉ frontier (dyadicFrequencyCube (ι := ι) k) := by
+  have hne : -(2 : ℝ) ^ k ≠ (2 : ℝ) ^ k := by
+    have := zpow_pos (two_pos : (0 : ℝ) < 2) k
+    linarith
+  rintro ⟨hcl, hint⟩
+  rw [dyadicFrequencyCube, closure_pi_set, closure_Ico hne] at hcl
+  apply hint
+  rw [dyadicFrequencyCube, interior_pi_set finite_univ, interior_Ico]
+  intro i _
+  obtain ⟨hlo, hhi⟩ := hcl i (mem_univ i)
+  have hi := hx i
+  rw [Ne, abs_eq (zpow_pos two_pos k).le, not_or] at hi
+  exact ⟨lt_of_le_of_ne hlo (Ne.symm hi.2), lt_of_le_of_ne hhi hi.1⟩
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A frequency off the faces `ξᵢ = ±2 ^ k` and `ξᵢ = ±2 ^ (k + 1)` is not on the frontier
+of the cubic shell between these radii. -/
+theorem notMem_frontier_dyadicFrequencyShell [Finite ι] {k : ℤ} {x : ι → ℝ}
+    (hx : ∀ i, |x i| ≠ (2 : ℝ) ^ k ∧ |x i| ≠ (2 : ℝ) ^ (k + 1)) :
+    x ∉ frontier (dyadicFrequencyShell (ι := ι) k) := by
+  intro h
+  rw [dyadicFrequencyShell, sdiff_eq] at h
+  rcases frontier_inter_subset _ _ h with h | h
+  · exact notMem_frontier_dyadicFrequencyCube (fun i ↦ (hx i).2) h.1
+  · exact notMem_frontier_dyadicFrequencyCube (fun i ↦ (hx i).1)
+      (by simpa only [frontier_compl] using h.2)
 
 end TauCeti

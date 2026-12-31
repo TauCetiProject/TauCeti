@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import TauCeti.Algebra.DualNumber.Map
+import TauCeti.Algebra.DualNumber.Basic
 
 /-!
 # Points valued in the counit algebra
@@ -27,7 +28,8 @@ ordinary functor of points.
 For `H` a commutative Hopf algebra, a tangent vector `x` with values in the counit algebra of
 `B` gives the point `1 + ε x` of `G(B[ε])` (`Derivation.dualNumberPoint`), and these are exactly
 the points of `G(B[ε])` over the identity (`Derivation.mem_ker_mapValue_fstHom_iff`): this is
-`derivationMulEquivTangentKer` read through the identification of the counit algebra with `B`.
+`derivationMulEquivTangentKer` read through the identification of the counit algebra with `B`,
+and it is packaged as a group isomorphism (`TauCeti.derivationMulEquivKerMapValueFstHom`).
 Similarly, the tangent vectors with values in `B[ε]` are the sums `A + ε C` of tangent vectors
 `A` and `C` with values in `B` (`Derivation.dualNumberTangentEquiv`).
 
@@ -43,14 +45,21 @@ Similarly, the tangent vectors with values in `B[ε]` are the sums `A + ε C` of
 * `TauCeti.Bialgebra.CounitAlgebra.pointsMulEquiv_mapDomain`: the identification is natural
   in the bialgebra of the domain.
 * `Derivation.dualNumberPoint x`: the point `1 + ε x` of `G(B[ε])` of a tangent vector `x`.
+* `Derivation.dualNumberPoint_eq_one_iff`: the point `1 + ε x` is the identity exactly when `x = 0`.
+* `Derivation.toConv_toLinearMap_mapValue_dualNumberPoint`: a homomorphism `χ : B[ε] →ₐ[R] C`
+  carries `1 + ε x` to `1 + (χ ε) x`.
 * `Derivation.mem_ker_mapValue_fstHom_iff`: the points of `G(B[ε])` over the identity are the
   points `1 + ε x`.
+* `TauCeti.derivationMulEquivKerMapValueFstHom`: `x ↦ 1 + ε x` is a group isomorphism from the
+  tangent vectors onto the points of `G(B[ε])` over the identity.
 * `Derivation.dualNumberTangentEquiv`: the tangent vectors with values in `B[ε]` are the sums
   `A + ε C` of tangent vectors with values in `B`.
 * `Derivation.mapValue_dualNumberMap_dualNumberPoint`: the point `1 + ε x` is natural in the
   coefficient algebra.
 * `Derivation.mapDomain_dualNumberPoint`: a homomorphism of groups carries `1 + ε x` to
   `1 + ε dφ(x)`, for its differential `dφ` (`TauCeti.derivationComp`).
+* `WithConv.mapValue_inlAlgHom_mul_dualNumberPoint`: a point `g` conjugates `1 + ε x` to
+  `1 + ε Ad(g) x`.
 -/
 
 public section
@@ -125,6 +134,14 @@ theorem pointsMulEquiv_mapDomain {G : Type*} [Semiring G] [_root_.Bialgebra R G]
     exact (algEquivSelf_apply R G B x).trans (algEquivSelf_apply R H B x).symm
   rw [hCoeff]
   exact (BialgHom.mapDomain_mapValue_apply φ (algEquivSelf R H B).toAlgHom g).symm
+
+/-- Reading coefficient-valued points as counit-valued points commutes with changing the domain. -/
+@[simp]
+theorem mapDomain_pointsMulEquiv_symm_apply {G : Type*} [Semiring G] [_root_.Bialgebra R G]
+    (φ : G →ₐc[R] H) (f : WithConv (H →ₐ[R] B)) :
+    BialgHom.mapDomain (A := CounitAlgebra R G B) φ ((pointsMulEquiv R H B).symm f) =
+      (pointsMulEquiv R G B).symm (BialgHom.mapDomain φ f) := by
+  rw [MulEquiv.eq_symm_apply, pointsMulEquiv_mapDomain, MulEquiv.apply_symm_apply]
 
 section Naturality
 
@@ -225,6 +242,22 @@ theorem sndHom_comp_dualNumberPoint (x : Derivation R H (Bialgebra.CounitAlgebra
   ext a
   simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
 
+/-- **Specializing `ε`.** An algebra homomorphism `χ : B[ε] →ₐ[R] C` carries the point `1 + ε x` to
+the point `1 + s x` of `G(C)`, for `s = χ ε`: this is an identity in the convolution algebra of
+linear maps `H → C`, where `x` is read in `C` through the restriction of `χ` to `B`. -/
+theorem toConv_toLinearMap_mapValue_dualNumberPoint {C : Type*} [CommRing C] [Algebra R C]
+    (χ : B[ε] →ₐ[R] C) (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    toConv (AlgHom.mapValue χ x.dualNumberPoint).ofConv.toLinearMap =
+      1 + χ ε • ((χ.comp (inlAlgHom R B B)).comp
+        (Bialgebra.CounitAlgebra.algEquivSelf R H B).toAlgHom).convPostcomp
+          (toConv (x : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) := by
+  refine ofConv_injective (LinearMap.ext fun h ↦ ?_)
+  -- On the constants from `R`, `χ` is the structure map of `C`.
+  have hinl (r : R) : χ (inl (algebraMap R B r)) = algebraMap R C r := by
+    rw [← inlAlgHom_apply R B B, AlgHom.commutes, AlgHom.commutes]
+  simpa [hinl, mul_comm, -Bialgebra.CounitAlgebra.algEquivSelf_apply] using
+    AlgHom.apply_dualNumber χ (x.dualNumberPoint.ofConv h)
+
 /-- The point `1 + ε 0` is the identity. -/
 @[simp]
 theorem dualNumberPoint_zero :
@@ -238,6 +271,13 @@ theorem dualNumberPoint_add (x y : Derivation R H (Bialgebra.CounitAlgebra R H B
     (x + y).dualNumberPoint = x.dualNumberPoint * y.dualNumberPoint := by
   simp only [dualNumberPoint, ofAdd_add, map_mul, Subgroup.coe_mul]
 
+/-- Subtracting tangent vectors divides their dual-number points:
+`1 + ε (x - y) = (1 + ε x) (1 + ε y)⁻¹`. -/
+@[simp]
+theorem dualNumberPoint_sub (x y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    (x - y).dualNumberPoint = x.dualNumberPoint * y.dualNumberPoint⁻¹ :=
+  eq_mul_inv_of_mul_eq (by rw [← dualNumberPoint_add, sub_add_cancel])
+
 /-- A tangent vector is determined by its dual-number point. -/
 theorem dualNumberPoint_injective :
     Function.Injective (dualNumberPoint (R := R) (H := H) (B := B)) := by
@@ -246,6 +286,20 @@ theorem dualNumberPoint_injective :
   apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
   have := congrArg (fun g : WithConv (H →ₐ[R] B[ε]) => (g.ofConv a).snd) h
   simpa [-Bialgebra.CounitAlgebra.algEquivSelf_apply] using this
+
+/-- The point `1 + ε x` is the identity exactly when `x = 0`. -/
+@[simp]
+theorem dualNumberPoint_eq_one_iff {x : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
+    x.dualNumberPoint = 1 ↔ x = 0 :=
+  dualNumberPoint_injective.eq_iff' dualNumberPoint_zero
+
+/-- The dual-number point of a sum over a list is the product of the dual-number points. -/
+theorem _root_.List.dualNumberPoint_sum
+    (l : List (Derivation R H (Bialgebra.CounitAlgebra R H B))) :
+    l.sum.dualNumberPoint = (l.map dualNumberPoint).prod := by
+  induction l with
+  | nil => simp
+  | cons x l ih => simp [ih]
 
 /-- The classical part of `1 + ε x` is the identity point. -/
 theorem mapValue_fstHom_dualNumberPoint (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
@@ -272,6 +326,23 @@ theorem mapDomain_dualNumberPoint {H' : Type*} [CommRing H'] [HopfAlgebra R H']
   · simp only [BialgHom.mapDomain_apply_apply, dualNumberPoint_apply, snd_add, snd_inl, snd_inr,
       zero_add, algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom]
 
+/-- **The adjoint action by dual-number points**: `g (1 + ε x) = (1 + ε Ad(g) x) g` for a point
+`g` of `G(B)`, regarded as a point of `G(B[ε])`. -/
+theorem _root_.WithConv.mapValue_inlAlgHom_mul_dualNumberPoint (g : WithConv (H →ₐ[R] B))
+    (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    AlgHom.mapValue (inlAlgHom R B B) g * x.dualNumberPoint =
+      (adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) x).dualNumberPoint *
+        AlgHom.mapValue (inlAlgHom R B B) g := by
+  have hg : AlgHom.mapValue (inlAlgHom R B B) g =
+      AlgHom.mapValue (Bialgebra.CounitAlgebra.algEquivSelf R H B).toAlgHom.dualNumberMap
+        (dualNumberConstantPoint R H B
+          ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g)) := by
+    rw [dualNumberConstantPoint_def, AlgHom.mapValue_mapValue, AlgHom.dualNumberMap_comp_inlAlgHom,
+      ← AlgHom.mapValue_mapValue, ← Bialgebra.CounitAlgebra.pointsMulEquiv_eq_mapValue,
+      MulEquiv.apply_symm_apply]
+  rw [dualNumberPoint, dualNumberPoint, hg, ← map_mul, ← map_mul,
+    dualNumberConstantPoint_mul_tangentPoint]
+
 /-- **The points of `G(B[ε])` over the identity are the points `1 + ε x`** of tangent vectors. -/
 theorem mem_ker_mapValue_fstHom_iff {g : WithConv (H →ₐ[R] B[ε])} :
     g ∈ (AlgHom.mapValue (H := H) (fstHom R B B)).ker ↔ ∃ x, dualNumberPoint x = g := by
@@ -295,6 +366,57 @@ theorem mem_ker_mapValue_fstHom_iff {g : WithConv (H →ₐ[R] B[ε])} :
       -Bialgebra.CounitAlgebra.algEquivSelf_symm_apply]
 
 end Derivation
+
+section DualNumberPointKer
+
+open WithConv TrivSqZeroExt DualNumber
+
+namespace TauCeti
+
+variable (R H B : Type*) [CommRing R] [CommRing H] [_root_.HopfAlgebra R H] [CommRing B]
+  [Algebra R B]
+
+/-- **The tangent space at the identity as the points over the identity.** Sending a tangent
+vector `x` to the point `1 + ε x` of `G(B[ε])` is an isomorphism from the additive group of
+derivations at the identity onto the kernel of the reduction `G(B[ε]) → G(B)`. This is
+`TauCeti.derivationMulEquivTangentKer` read through the identification of the counit algebra
+with `B`. -/
+noncomputable def derivationMulEquivKerMapValueFstHom :
+    Multiplicative (Derivation R H (Bialgebra.CounitAlgebra R H B)) ≃*
+      MonoidHom.ker (G := WithConv (H →ₐ[R] B[ε])) (AlgHom.mapValue (fstHom R B B)) :=
+  MulEquiv.ofBijective
+    ({ toFun x := ⟨x.toAdd.dualNumberPoint, x.toAdd.mapValue_fstHom_dualNumberPoint⟩
+       map_one' := Subtype.ext Derivation.dualNumberPoint_zero
+       map_mul' x y := Subtype.ext (Derivation.dualNumberPoint_add x.toAdd y.toAdd) } :
+      Multiplicative (Derivation R H (Bialgebra.CounitAlgebra R H B)) →*
+        MonoidHom.ker (G := WithConv (H →ₐ[R] B[ε])) (AlgHom.mapValue (fstHom R B B)))
+    ⟨fun _ _ h ↦ Multiplicative.toAdd.injective <|
+        Derivation.dualNumberPoint_injective (congrArg Subtype.val h),
+      fun g ↦
+        let ⟨x, hx⟩ := Derivation.mem_ker_mapValue_fstHom_iff.1 g.property
+        ⟨.ofAdd x, Subtype.ext hx⟩⟩
+
+variable {R H B}
+
+/-- `derivationMulEquivKerMapValueFstHom` sends a tangent vector `x` to `1 + ε x`. -/
+@[simp]
+theorem coe_derivationMulEquivKerMapValueFstHom_apply
+    (x : Multiplicative (Derivation R H (Bialgebra.CounitAlgebra R H B))) :
+    (derivationMulEquivKerMapValueFstHom R H B x : WithConv (H →ₐ[R] B[ε])) =
+      x.toAdd.dualNumberPoint :=
+  (rfl)
+
+/-- The tangent vector of a point `g` of `G(B[ε])` over the identity has `g` as its point
+`1 + ε x`. -/
+@[simp]
+theorem dualNumberPoint_derivationMulEquivKerMapValueFstHom_symm_apply
+    (g : MonoidHom.ker (G := WithConv (H →ₐ[R] B[ε])) (AlgHom.mapValue (fstHom R B B))) :
+    ((derivationMulEquivKerMapValueFstHom R H B).symm g).toAdd.dualNumberPoint = g := by
+  rw [← coe_derivationMulEquivKerMapValueFstHom_apply, MulEquiv.apply_symm_apply]
+
+end TauCeti
+
+end DualNumberPointKer
 
 namespace Derivation
 
@@ -350,6 +472,11 @@ theorem dualNumberTangentEquiv_apply
     dualNumberTangentEquiv p =
       mapValue (inlAlgHom R B B) p.1 + (ε : B[ε]) • mapValue (inlAlgHom R B B) p.2 := by
   simp [dualNumberTangentEquiv]
+
+/-- The tangent vector `A + ε 0` is the constant tangent vector `A`. -/
+theorem dualNumberTangentEquiv_mk_zero (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    dualNumberTangentEquiv (A, 0) = mapValue (inlAlgHom R B B) A := by
+  rw [dualNumberTangentEquiv_apply, map_zero, smul_zero, add_zero]
 
 /-- A tangent vector over `B[ε]` splits into its classical and its first-order part. -/
 @[simp]

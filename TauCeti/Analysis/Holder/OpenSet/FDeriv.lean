@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.OpenSet.Basic
+import TauCeti.Analysis.Calculus.ContDiff.FTaylorSeries
+import TauCeti.Analysis.Holder.OpenSet.Zero
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -31,8 +33,18 @@ controls the `C^{k+1,α}` norm once its lower order part is controlled.
 * `TauCeti.CkHolderSpaceOn.fderivL`: the derivative `C^{k+1,α}(Ω, F) → C^{k,α}(Ω, E →L[ℝ] F)`,
   with `TauCeti.CkHolderSpaceOn.fderivL_apply` and the bound
   `TauCeti.CkHolderSpaceOn.norm_fderivL_le_one`.
+* `TauCeti.CkHolderSpaceOn.secondFDerivL`: the second derivative
+  `C^{k+2,α}(Ω, F) → C^{k,α}(Ω, E →L[ℝ] E →L[ℝ] F)`, with
+  `TauCeti.CkHolderSpaceOn.secondFDerivL_apply` and the bound
+  `TauCeti.CkHolderSpaceOn.norm_secondFDerivL_le_one`.
 * `TauCeti.CkHolderSpaceOn.norm_eq_norm_toBoundedContinuousFunction_add_norm_fderivL`: the norm of
   `f` is the supremum norm of `f` plus the norm of its derivative.
+* `TauCeti.CkHolderSpaceOn.exists_apply_eq_of_forall_fderiv_eq`: a bounded differentiable function
+  whose derivative is `C^{k,α}` on `Ω` is `C^{k+1,α}` on `Ω`, with the case `k = 0` for `α > 0` and
+  bounded `Ω` in the form
+  `TauCeti.CkHolderSpaceOn.exists_apply_eq_of_differentiableOn_of_holderOnWith`: a bounded
+  function that is differentiable on `Ω` with an `α`-Hölder derivative on `Ω` defines an element of
+  `C^{1,α}(Ω)`.
 -/
 
 public section
@@ -56,9 +68,8 @@ private theorem iteratedFDeriv_fderiv_extend (f : CkHolderSpaceOn (k + 1) α Ω 
     _root_.iteratedFDeriv ℝ i (fderiv ℝ f.extend) x =
       continuousMultilinearCurryRightEquiv' ℝ i E F (f.iteratedFDeriv i.succ x) := by
   rw [← f.iteratedFDeriv_extend]
-  -- `i.succ` is `i + 1` by definition; unfold the top derivative through `fderiv`.
-  exact ((continuousMultilinearCurryRightEquiv' ℝ i E F).apply_symm_apply _).symm.trans
-    (congrArg _ iteratedFDeriv_succ_eq_comp_right.symm)
+  -- `i.succ` is `i + 1` by definition.
+  exact TauCeti.iteratedFDeriv_fderiv _ _ _
 
 /-- The `k`-th derivative of `Df` on `Ω` is the top derivative field of `f`, with the last
 variable separated. -/
@@ -159,6 +170,19 @@ theorem fderivL_apply_eq_fderiv (f : CkHolderSpaceOn (k + 1) α Ω F) {g : E →
   refine (Filter.eventuallyEq_of_mem (Ω.isOpen.mem_nhds x.property) fun y hy ↦ ?_).fderiv_eq
   rw [f.extend_apply_of_mem hy, hg ⟨y, hy⟩]
 
+variable (k α Ω F) in
+/-- The second Fréchet derivative, with values in curried continuous bilinear maps. -/
+def secondFDerivL : CkHolderSpaceOn (k + 2) α Ω F →L[ℝ]
+    CkHolderSpaceOn k α Ω (E →L[ℝ] E →L[ℝ] F) :=
+  fderivL k α Ω (E →L[ℝ] F) ∘L fderivL (k + 1) α Ω F
+
+/-- In the domain, the second derivative agrees with the second derivative of the extension. -/
+@[simp]
+theorem secondFDerivL_apply (u : CkHolderSpaceOn (k + 2) α Ω F) (x : Ω) :
+    secondFDerivL k α Ω F u x = fderiv ℝ (fderiv ℝ u.extend) x := by
+  rw [secondFDerivL, ContinuousLinearMap.comp_apply]
+  exact fderivL_apply_eq_fderiv _ (fun y ↦ (fderivL_apply u y).symm) x
+
 /-- The derivative fields of `fderivL f` are those of `f` of one order more, with the last
 variable separated. -/
 @[simp]
@@ -171,6 +195,11 @@ theorem iteratedFDeriv_fderivL (f : CkHolderSpaceOn (k + 1) α Ω F) (i : Fin (k
 theorem norm_fderivL_le_one : ‖fderivL k α Ω F‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
 
+/-- The second derivative has operator norm at most one. -/
+theorem norm_secondFDerivL_le_one : ‖secondFDerivL k α Ω F‖ ≤ 1 :=
+  (ContinuousLinearMap.opNorm_comp_le _ _).trans
+    ((mul_le_of_le_one_left (norm_nonneg _) norm_fderivL_le_one).trans norm_fderivL_le_one)
+
 /-- **The norm through the derivative.** The `C^{k+1,α}(Ω)` norm of `f` is the supremum norm of
 `f` plus the `C^{k,α}(Ω)` norm of its derivative `Df`. -/
 theorem norm_eq_norm_toBoundedContinuousFunction_add_norm_fderivL
@@ -178,6 +207,47 @@ theorem norm_eq_norm_toBoundedContinuousFunction_add_norm_fderivL
     ‖f‖ = ‖f.toBoundedContinuousFunction‖ + ‖fderivL k α Ω F f‖ := by
   rw [norm_toBoundedContinuousFunction]
   exact norm_eq_norm_iteratedFDeriv_zero_add_norm_fderivAux f
+
+/-! ### Regularity from the derivative -/
+
+/-- **A function with `C^{k,α}` derivative is `C^{k+1,α}`.** A function that is differentiable and
+bounded on `Ω`, and whose derivative agrees on `Ω` with an element of `C^{k,α}(Ω)`, agrees on `Ω`
+with an element of `C^{k+1,α}(Ω)`. -/
+theorem exists_apply_eq_of_forall_fderiv_eq {g : E → F} (hg : DifferentiableOn ℝ g Ω)
+    (hgb : ∃ C, ∀ x : Ω, ‖g x‖ ≤ C) {g' : CkHolderSpaceOn k α Ω (E →L[ℝ] F)}
+    (hg' : ∀ x : Ω, fderiv ℝ g x = g' x) :
+    ∃ f : CkHolderSpaceOn (k + 1) α Ω F, ∀ x : Ω, f x = g x := by
+  have hc : ContDiffOn ℝ (k + 1 : ℕ) g Ω := by
+    push_cast
+    exact (contDiffOn_succ_iff_fderiv_of_isOpen Ω.isOpen).2 ⟨hg, by simp, g'.contDiffOn hg'⟩
+  -- The derivatives of `g` of positive order are those of `g'`, with the last variable separated.
+  have hsucc (i : ℕ) (hi : i < k + 1) (x : Ω) : _root_.iteratedFDeriv ℝ (i + 1) g x =
+      (continuousMultilinearCurryRightEquiv' ℝ i E F).symm (g'.iteratedFDeriv ⟨i, hi⟩ x) := by
+    rw [← g'.iteratedFDeriv_eq hg' ⟨i, hi⟩ x, iteratedFDeriv_succ_eq_comp_right,
+      Function.comp_apply]
+  refine ⟨ofContDiffOn g hc (fun i hi ↦ ?_) ?_, ofContDiffOn_apply _ _ _ _⟩
+  · cases i with
+    | zero => simpa using hgb
+    | succ i =>
+      exact ⟨‖g'‖, fun x ↦ by
+        rw [hsucc i (by omega) x, LinearIsometryEquiv.norm_map]
+        exact ((g'.iteratedFDeriv _).norm_coe_le_norm x).trans (g'.norm_iteratedFDeriv_le _)⟩
+  · rw [funext (hsucc k k.lt_succ_self)]
+    exact ((continuousMultilinearCurryRightEquiv' ℝ k E F).symm.isometry.holderWith_comp_iff.mpr
+      g'.memHolder_iteratedFDeriv.holderWith).memHolder
+
+/-- **A criterion for `C^{1,α}(Ω)`.** Let `α > 0`. On a bounded open set `Ω`, a function that is
+differentiable and bounded on `Ω`, with derivative equal on `Ω` to a map `g'` which is `α`-Hölder
+on `Ω`, defines an element of `C^{1,α}(Ω)`. This is the case `k = 0` of
+`TauCeti.CkHolderSpaceOn.exists_apply_eq_of_forall_fderiv_eq`. -/
+theorem exists_apply_eq_of_differentiableOn_of_holderOnWith (hα : 0 < α) {g : E → F}
+    {g' : E → E →L[ℝ] F} {K : ℝ≥0} (hΩ : Bornology.IsBounded (Ω : Set E))
+    (hg : DifferentiableOn ℝ g Ω) (hgb : ∃ C, ∀ x ∈ Ω, ‖g x‖ ≤ C) (hg' : HolderOnWith K α g' Ω)
+    (hfd : ∀ x ∈ Ω, fderiv ℝ g x = g' x) : ∃ f : CkHolderSpaceOn 1 α Ω F, ∀ x : Ω, f x = g x :=
+  let ⟨C, hC⟩ := hgb
+  exists_apply_eq_of_forall_fderiv_eq (k := 0) hg ⟨C, fun x ↦ hC x x.property⟩
+    (g' := zeroEquivHolderSpace.symm (HolderSpace.ofHolderOnWith hα hΩ hg')) fun x ↦ by
+      rw [zeroEquivHolderSpace_symm_apply, HolderSpace.ofHolderOnWith_apply, hfd x x.property]
 
 end CkHolderSpaceOn
 

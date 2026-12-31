@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Opposite
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Complex.Basic
+public import Mathlib.Data.Matrix.Mul
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # The conjugate opposite of a complex algebra
@@ -15,7 +18,9 @@ For a complex algebra `A`, `TauCeti.ConjOpposite A` is the opposite ring `Aᵐ�
 scalars act through complex conjugation, `r • x = conj r • x`. A complex algebra map
 `B →ₐ[ℂ] ConjOpposite A` is the same as a conjugate-linear antimultiplicative map `B → A`, so star
 structures on algebras given by a presentation are obtained from the universal property of the
-presentation as complex algebra maps into `ConjOpposite`.
+presentation as complex algebra maps into `ConjOpposite`. For matrices, transposing a product and
+passing entrywise to the conjugate opposite algebra reverses the factors
+(`Matrix.transpose_mul_map_toConj`).
 
 ## Main definitions
 
@@ -65,6 +70,10 @@ instance : Ring (ConjOpposite A) := inferInstanceAs (Ring Aᵐᵒᵖ)
 instance [Algebra ℂ A] : Algebra ℂ (ConjOpposite A) :=
   Algebra.compHom Aᵐᵒᵖ (starRingEnd ℂ)
 
+@[simp] theorem toConj_zero : toConj (0 : A) = 0 := (rfl)
+
+@[simp] theorem toConj_one : toConj (1 : A) = 1 := (rfl)
+
 @[simp] theorem ofConj_zero : ofConj (0 : ConjOpposite A) = 0 := (rfl)
 
 @[simp] theorem ofConj_one : ofConj (1 : ConjOpposite A) = 1 := (rfl)
@@ -77,6 +86,18 @@ instance [Algebra ℂ A] : Algebra ℂ (ConjOpposite A) :=
 
 /-- Multiplication in the conjugate opposite algebra is reversed. -/
 @[simp] theorem ofConj_mul (x y : ConjOpposite A) : ofConj (x * y) = ofConj y * ofConj x := (rfl)
+
+/-- `ofConj` commutes with finite sums. -/
+@[simp] theorem ofConj_sum {ι : Type*} (s : Finset ι) (f : ι → ConjOpposite A) :
+    ofConj (∑ i ∈ s, f i) = ∑ i ∈ s, ofConj (f i) :=
+  Finset.unop_sum s f
+
+open scoped Matrix in
+/-- Transposing a product of matrices and passing entrywise to the conjugate opposite algebra
+reverses the factors: the form of `Matrix.transpose_mul_map_op` for `toConj`. -/
+theorem _root_.Matrix.transpose_mul_map_toConj {m n p : Type*} [Fintype n] (M : Matrix m n A)
+    (N : Matrix n p A) : (M * N)ᵀ.map toConj = Nᵀ.map toConj * Mᵀ.map toConj :=
+  Matrix.transpose_mul_map_op M N
 
 variable [Algebra ℂ A]
 

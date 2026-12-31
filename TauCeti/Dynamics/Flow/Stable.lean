@@ -52,6 +52,9 @@ its limiting point is fixed by the flow.  Time reversal exchanges the two constr
   the set.
 * `Flow.eq_of_mem_stableSet` and `Flow.eq_of_mem_unstableSet`: a fixed point lies on no stable
   (respectively unstable) set but its own.
+* `Flow.exists_tendsto_of_mem_stableSet` and `Flow.exists_tendsto_of_mem_unstableSet`: orbits
+  converging forward (respectively backward) to a point, one for each `n`, converge to it at
+  suitable times arbitrarily far after (respectively before) prescribed ones.
 * `Flow.stableSet_reverse` and `Flow.unstableSet_reverse`: time reversal exchanges
   stable and unstable sets.
 * `Flow.stableSet_timeChange` and `Flow.unstableSet_timeChange`: a positive time change keeps the
@@ -290,11 +293,17 @@ theorem limUnder_atBot_mem_of_mem_biUnion_unstableSet [T2Space α] [Nonempty α]
   obtain ⟨x, hx, hyx⟩ := mem_iUnion₂.1 hy
   rwa [limUnder_atBot_eq_of_mem_unstableSet hyx]
 
-/-- Time reversal is an involution. -/
-@[simp]
-theorem reverse_reverse {τ : Type*} [TopologicalSpace τ] [SubtractionCommMonoid τ]
-    [ContinuousNeg τ] (φ : _root_.Flow τ α) : φ.reverse.reverse = φ :=
-  _root_.Flow.ext fun t _ ↦ by simp only [_root_.Flow.reverse_apply, neg_neg]
+/-- Along points whose orbits all start at `p`, there are times before any prescribed times, by
+margins tending to infinity, at which the orbits converge to `p`. -/
+theorem exists_tendsto_of_mem_unstableSet [FirstCountableTopology α] {φ : _root_.Flow ℝ α}
+    {x : ℕ → α} {p : α} (hp : ∀ n, x n ∈ unstableSet φ p) (σ : ℕ → ℝ) :
+    ∃ σ' : ℕ → ℝ, Tendsto (fun n ↦ σ n - σ' n) atTop atTop ∧
+      Tendsto (fun n ↦ φ (σ' n) (x n)) atTop (𝓝 p) := by
+  obtain ⟨U, hU⟩ := (𝓝 p).exists_antitone_basis
+  choose σ' hσ' hσ'U using fun n ↦ ((eventually_le_atBot (σ n - n)).and
+    ((mem_unstableSet.1 (hp n)).eventually (hU.mem n))).exists
+  exact ⟨σ', tendsto_atTop_mono (fun n ↦ by linarith [hσ' n]) tendsto_natCast_atTop_atTop,
+    hU.tendsto hσ'U⟩
 
 /-- Time reversal exchanges stable and unstable sets. -/
 @[simp]
@@ -312,7 +321,18 @@ theorem stableSet_reverse (φ : _root_.Flow ℝ α) (x : α) :
 @[simp]
 theorem unstableSet_reverse (φ : _root_.Flow ℝ α) (x : α) :
     unstableSet φ.reverse x = stableSet φ x := by
-  rw [← stableSet_reverse φ.reverse x, reverse_reverse]
+  rw [← stableSet_reverse φ.reverse x, _root_.Flow.reverse_reverse]
+
+/-- Along points whose orbits all end at `q`, there are times after any prescribed times, by
+margins tending to infinity, at which the orbits converge to `q`. This is the time reversal of
+`Flow.exists_tendsto_of_mem_unstableSet`. -/
+theorem exists_tendsto_of_mem_stableSet [FirstCountableTopology α] {φ : _root_.Flow ℝ α}
+    {x : ℕ → α} {q : α} (hq : ∀ n, x n ∈ stableSet φ q) (σ : ℕ → ℝ) :
+    ∃ σ' : ℕ → ℝ, Tendsto (fun n ↦ σ' n - σ n) atTop atTop ∧
+      Tendsto (fun n ↦ φ (σ' n) (x n)) atTop (𝓝 q) := by
+  obtain ⟨σ', hσ', hlim⟩ := exists_tendsto_of_mem_unstableSet (φ := φ.reverse)
+    (by simpa only [unstableSet_reverse] using hq) fun n ↦ -σ n
+  exact ⟨fun n ↦ -σ' n, by simpa only [neg_sub_comm] using hσ', hlim⟩
 
 /-- **A positive time change keeps the stable sets.** For `c > 0` the flow `t ↦ φ (c * t)` has the
 same stable set as `φ` at every point. -/
@@ -420,6 +440,18 @@ theorem antitone_reverse_neg {β : Type*} [AddCommGroup β] [PartialOrder β]
   fun _ _ hst ↦ by
   simp only [_root_.Flow.reverse_apply, Pi.neg_apply]
   exact neg_le_neg (hanti (neg_le_neg hst))
+
+/-- Reversing time and negating a strict Lyapunov function preserves strict decrease
+along nonconstant orbits. -/
+theorem lt_reverse_neg {β : Type*} [AddCommGroup β] [PartialOrder β]
+    [IsOrderedAddMonoid β] {φ : Flow ℝ α} {g : α → β}
+    (hlt : ∀ y t, 0 < t → φ t y ≠ y → g (φ t y) < g y)
+    (y : α) (t : ℝ) (ht : 0 < t) (hne : φ.reverse t y ≠ y) :
+    (-g) (φ.reverse t y) < (-g) y := by
+  rw [Pi.neg_apply, Pi.neg_apply, neg_lt_neg_iff, reverse_apply]
+  simpa only [map_apply_map_neg] using hlt (φ (-t) y) t ht (by
+    rw [map_apply_map_neg]
+    exact Ne.symm hne)
 
 /-- Under the identity flow, the stable set of `x` is the singleton `{x}`. -/
 @[simp]

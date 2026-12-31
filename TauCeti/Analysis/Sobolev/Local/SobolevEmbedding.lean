@@ -8,11 +8,10 @@ module
 public import TauCeti.Analysis.Sobolev.Local.Morrey
 public import TauCeti.Analysis.Sobolev.Local.Norm
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.Sobolev.Local.W1p
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.Morrey.Exponent
 import TauCeti.Analysis.Sobolev.W1p.SobolevEmbedding
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Sets.Opens
@@ -42,11 +41,10 @@ supremum, so convergence of continuous maps in `W^{k,p}` on compact subsets of `
 uniform on `Ω`. These continuity and `L^∞` results hold for every
 `1 ≤ p ≤ ∞` with `kp > 2`; Hölder and higher `C^{m,α}` regularity are not treated here.
 
-The scalar estimate is the interior Sobolev embedding of `TauCeti.W1p`
-(`TauCeti.W1p.exists_eLpNorm_value_le_of_inv_sub_inv_le`), applied on `W` through
-`TauCeti.exists_w1p_enorm_le_eLpNormWkp`; for `q > 2` the `L^∞` bound uses
-`TauCeti.W1p.exists_lpInftyEmbeddingL_of_isCompact_closure` in the same way. The vector-valued
-estimates follow in a basis of `F`.
+The estimate comes from the interior Sobolev embedding of the real space `TauCeti.W1p` on `W`
+(`TauCeti.W1p.exists_eLpNorm_value_le_of_inv_sub_inv_le`), which passes to values in `F` by
+`TauCeti.exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p`; for `q > 2` the `L^∞` bound uses
+`TauCeti.W1p.exists_lpInftyEmbeddingL_of_isCompact_closure` in the same way.
 
 ## Main declarations
 
@@ -54,7 +52,8 @@ estimates follow in a basis of `F`.
   `‖u‖_{L^s(V)} ≤ C ‖u‖_{W^{1,q}(W)}`.
 * `TauCeti.exists_eLpNorm_le_mul_eLpNormWkp_one_of_ne_top`: the same with exponents in `ℝ≥0∞`.
 * `TauCeti.exists_eLpNorm_top_le_mul_eLpNormWkp_one`: the order-one `L^∞` bound for `q > 2`.
-* `TauCeti.MemWkpLoc.memLpLoc_of_inv_sub_inv_le`: the embedding `W^{1,q}_loc ⊂ L^s_loc`, and
+* `TauCeti.MemWkpLoc.memLpLoc_of_inv_sub_inv_le`: the embedding `W^{1,q}_loc ⊂ L^s_loc`, the planar
+  case of `TauCeti.MemW1pLoc.memLpLoc_of_inv_sub_inv_le`, and
   `TauCeti.MemWkpLoc.memLpLoc_of_inv_sub_inv_le_of_ne_top`, the same with exponents in `ℝ≥0∞`.
 * `TauCeti.MemWkpLoc.of_succ_of_inv_sub_inv_le`: order lowering `W^{k+1,q}_loc ⊂ W^{k,s}_loc`.
 * `TauCeti.MemWkpLoc.of_le_of_inv_sub_inv_le`: its iterate `W^{k,q}_loc ⊂ W^{m,s}_loc` for
@@ -97,62 +96,25 @@ namespace TauCeti
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {q s : ℝ≥0}
   {Ω W : Opens ℂ} {V : Set ℂ} {k : ℕ} {u : ℂ → F}
 
-/-- A bound for the values of `W1p volume W q` in `L^t(V)` passes to real functions, with their
-`W^{1,q}(W)` norm on the right. -/
-private theorem exists_eLpNorm_le_mul_eLpNormWkp_one_real [Fact (1 ≤ (q : ℝ≥0∞))] {t : ℝ≥0∞}
-    (hVW : closure V ⊆ W) (hW1p : ∃ C : ℝ≥0, ∀ v : W1p volume W (q : ℝ≥0∞),
+variable [FiniteDimensional ℝ F]
+
+/-- A bound for the values of `W1p volume W q` in `L^t(V)`, with `1 ≤ t`, passes to functions
+valued in `F`, with their `W^{1,q}(W)` norm on the right. -/
+private theorem exists_eLpNorm_le_mul_eLpNormWkp_one_of_w1p [Fact (1 ≤ (q : ℝ≥0∞))] {t : ℝ≥0∞}
+    (ht : 1 ≤ t) (hVW : closure V ⊆ W) (hW1p : ∃ C : ℝ≥0, ∀ v : W1p volume W (q : ℝ≥0∞),
       eLpNorm (W1p.value v) t (volume.restrict V) ≤ C * ‖v‖ₑ) :
-    ∃ C : ℝ≥0, ∀ u : ℂ → ℝ, eLpNorm u t (volume.restrict V) ≤ C * eLpNormWkp q W 1 u := by
-  obtain ⟨C, hC⟩ := hW1p
+    ∃ C : ℝ≥0, ∀ u : ℂ → F, eLpNorm u t (volume.restrict V) ≤ C * eLpNormWkp q W 1 u := by
+  obtain ⟨C, hC⟩ := exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_w1p (F := F) ht
+    (subset_closure.trans hVW) hW1p
   -- `C + 1` is nonzero, so that it absorbs an infinite right-hand side: `0 * ∞ = 0` in `ℝ≥0∞`.
   refine ⟨C + 1, fun u => ?_⟩
   by_cases hfin : eLpNormWkp q W 1 u = ∞
   · rw [hfin, ENNReal.mul_top (by simp)]
     exact le_top
-  obtain ⟨v, hv, hnorm⟩ := exists_w1p_enorm_le_eLpNormWkp hfin
-  calc eLpNorm u t (volume.restrict V)
-      = eLpNorm (W1p.value v) t (volume.restrict V) :=
-        eLpNorm_congr_ae (Filter.EventuallyEq.symm
-          (ae_restrict_of_ae_restrict_of_subset (subset_closure.trans hVW) hv))
-    _ ≤ C * ‖v‖ₑ := hC v
-    _ ≤ (C + 1 : ℝ≥0) * eLpNormWkp q W 1 u := by
-        gcongr
-        exact_mod_cast le_self_add
-
-variable [FiniteDimensional ℝ F]
-
-/-- A bound for the values of `W1p volume W q` in `L^t(V)`, with `1 ≤ t`, passes to functions
-valued in `F` coordinatewise in a basis of `F`. -/
-private theorem exists_eLpNorm_le_mul_eLpNormWkp_one_of_w1p [Fact (1 ≤ (q : ℝ≥0∞))] {t : ℝ≥0∞}
-    (ht : 1 ≤ t) (hVW : closure V ⊆ W) (hW1p : ∃ C : ℝ≥0, ∀ v : W1p volume W (q : ℝ≥0∞),
-      eLpNorm (W1p.value v) t (volume.restrict V) ≤ C * ‖v‖ₑ) :
-    ∃ C : ℝ≥0, ∀ u : ℂ → F, eLpNorm u t (volume.restrict V) ≤ C * eLpNormWkp q W 1 u := by
-  obtain ⟨C, hC⟩ := exists_eLpNorm_le_mul_eLpNormWkp_one_real hVW hW1p
-  set b := Module.finBasis ℝ F
-  set ℓ : Fin (finrank ℝ F) → F →L[ℝ] ℝ := fun i => (b.coord i).toContinuousLinearMap
-  set A : Fin (finrank ℝ F) → ℝ →L[ℝ] F := fun i => (ContinuousLinearMap.id ℝ ℝ).smulRight (b i)
-  refine ⟨∑ i, ‖A i‖₊ * C * ‖ℓ i‖₊, fun u => ?_⟩
-  have hsum : u = ∑ i, fun z => A i (ℓ i (u z)) := by
-    funext z
-    simp only [Finset.sum_apply, A, ℓ, ContinuousLinearMap.smulRight_apply,
-      ContinuousLinearMap.id_apply, LinearMap.coe_toContinuousLinearMap', Basis.coord_apply]
-    exact (b.sum_repr (u z)).symm
-  calc eLpNorm u t (volume.restrict V)
-      = eLpNorm (∑ i, fun z => A i (ℓ i (u z))) t (volume.restrict V) := by rw [← hsum]
-    _ ≤ ∑ i, eLpNorm (fun z => A i (ℓ i (u z))) t (volume.restrict V) :=
-        eLpNorm_sum_le ht
-    _ ≤ ∑ i, ‖A i‖ₑ * eLpNorm (fun z => ℓ i (u z)) t (volume.restrict V) := by
-        gcongr with i
-        exact (A i).eLpNorm_comp_le
-    _ ≤ ∑ i, ‖A i‖ₑ * (C * (‖ℓ i‖ₑ * eLpNormWkp q W 1 u)) := by
-        gcongr with i
-        exact (hC _).trans (by gcongr; exact eLpNormWkp_clm_comp_le (ℓ i))
-    _ = (∑ i, ‖A i‖₊ * C * ‖ℓ i‖₊ : ℝ≥0) * eLpNormWkp q W 1 u := by
-        push_cast
-        rw [Finset.sum_mul]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        simp only [eNorm_eq_nnNorm]
-        ring
+  obtain ⟨D, hD, -, hu⟩ := exists_hasWeakFDerivOn_eLpNormWkp_succ_eq_of_ne_top (k := 0) hfin
+  rw [zero_add, eLpNormWkp_zero] at hu
+  rw [hu]
+  exact (hC hD).trans (by gcongr; exact le_self_add)
 
 /-- **The local Sobolev inequality.** Let `1 ≤ q ≤ s < ∞` with `1/q - 1/s ≤ 1/2`, and let `V` have
 compact closure inside the open set `W ⊆ ℂ`. There is a constant `C` such that every
@@ -188,11 +150,12 @@ theorem exists_eLpNorm_top_le_mul_eLpNormWkp_one {q : ℝ≥0∞} (hq : 2 < q)
 
 /-- **The local Sobolev embedding.** If `1 ≤ q ≤ s < ∞` and `1/q - 1/s ≤ 1/2`, every
 `u ∈ W^{1,q}_loc(Ω, F)` is locally `L^s` on `Ω`. This includes the critical exponent
-`1/s = 1/q - 1/2` for `q < 2`. -/
+`1/s = 1/q - 1/2` for `q < 2`. It is the planar case of
+`TauCeti.MemW1pLoc.memLpLoc_of_inv_sub_inv_le`. -/
 theorem MemWkpLoc.memLpLoc_of_inv_sub_inv_le (hu : MemWkpLoc q Ω 1 u) (hq : 1 ≤ q)
     (hqs : q ≤ s) (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ 2⁻¹) : MemLpLoc s Ω u :=
-  hu.memLpLoc_of_forall_exists_eLpNorm_le fun hVc hVW =>
-    exists_eLpNorm_le_mul_eLpNormWkp_one hq hqs hgap hVc hVW
+  (memWkpLoc_one_iff_memW1pLoc.1 hu).memLpLoc_of_inv_sub_inv_le hq hqs
+    (by rwa [Complex.finrank_real_complex, Nat.cast_ofNat])
 
 /-- The local Sobolev inequality for exponents in `ℝ≥0∞`: if `1 ≤ r ≤ t < ∞` and
 `1/r - 1/t ≤ 1/2`, and `V` has compact closure inside the open set `W`, there is a constant `C`

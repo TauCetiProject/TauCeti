@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import TauCeti.MeasureTheory.MeasurableSpace.Option
 
 /-! # Probability measure support lemmas
 
@@ -28,10 +30,20 @@ simplifies totalized distribution laws that reduce to zero outside their paramet
 
 ## Main results
 
-* `MeasureTheory.Measure.one_sub_measure_compl_le`
+* `MeasureTheory.Measure.one_sub_measure_compl_le` and its real-valued form
+  `MeasureTheory.Measure.one_sub_measureReal_compl_le`
+* `MeasureTheory.Measure.measure_ne_zero_and_measure_compl_div_le`: if `μ sᶜ ≤ a < 1`, then
+  `μ s ≠ 0` and `μ sᶜ / μ s ≤ a / (1 - a)`, again for an arbitrary set `s`.
 * `MeasureTheory.Measure.measure_singleton_add_measure_singleton_le`: the masses of two distinct
   points add up to at most one.
 * `MeasureTheory.not_isProbabilityMeasure_zero`
+* `MeasureTheory.eventually_isProbabilityMeasure_of_tendsto_measureReal_univ`: measures that are
+  zero or probability measures and whose masses converge to `1` are eventually probability measures.
+* `MeasureTheory.Measure.ext_of_singleton_of_ne`: on a countable space, probability measures that
+  agree on all singletons but one are equal.
+* `MeasureTheory.Measure.measure_mem_eq_of_forall_eq_some`: two partially defined random variables
+  with countably many values have the same law as soon as they take each value with the same
+  probability.
 * `Finset.norm_prod_measureReal_le_one`: a finite product of real masses of a zero-or-probability
   measure has norm at most one.
 
@@ -55,6 +67,18 @@ theorem not_isProbabilityMeasure_zero {α : Type*} [MeasurableSpace α] :
     ¬ IsProbabilityMeasure (0 : Measure α) :=
   fun _ ↦ IsProbabilityMeasure.ne_zero (0 : Measure α) rfl
 
+open Filter Topology in
+/-- If measures that are each zero or a probability measure have total masses converging to `1`,
+they are eventually probability measures. -/
+theorem eventually_isProbabilityMeasure_of_tendsto_measureReal_univ {ι : Type*} {l : Filter ι}
+    {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)}
+    [∀ i, IsZeroOrProbabilityMeasure (μ i)]
+    (h : Tendsto (fun i ↦ (μ i).real Set.univ) l (𝓝 1)) :
+    ∀ᶠ i in l, IsProbabilityMeasure (μ i) := by
+  filter_upwards [h.eventually_ne one_ne_zero] with i hi
+  refine (eq_zero_or_isProbabilityMeasure (μ i)).resolve_left fun h0 ↦ hi ?_
+  rw [h0, measureReal_zero_apply]
+
 end MeasureTheory
 
 namespace MeasureTheory.Measure
@@ -69,6 +93,23 @@ on `s`: this is `μ univ ≤ μ s + μ sᶜ` (`MeasureTheory.measure_univ_le_add
 theorem one_sub_measure_compl_le {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
     [IsProbabilityMeasure μ] (s : Set Ω) : 1 - μ sᶜ ≤ μ s :=
   tsub_le_iff_right.mpr (by simpa using measure_univ_le_add_compl (μ := μ) s)
+
+/-- For a probability measure, `1 - μ.real sᶜ ≤ μ.real s`, with no measurability assumption on
+`s`: the real-valued form of `MeasureTheory.Measure.one_sub_measure_compl_le`. -/
+theorem one_sub_measureReal_compl_le {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsProbabilityMeasure μ] (s : Set Ω) : 1 - μ.real sᶜ ≤ μ.real s := by
+  have h := measureReal_union_le (μ := μ) s sᶜ
+  rw [Set.union_compl_self, probReal_univ] at h
+  linarith
+
+/-- Under a probability measure, a set whose complement has mass at most `a < 1` has positive
+mass, and its complement has at most `a / (1 - a)` times its mass. No measurability assumption on
+`s` is needed. -/
+theorem measure_ne_zero_and_measure_compl_div_le {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {s : Set Ω} {a : ℝ≥0∞} (ha : a < 1)
+    (hsc : μ sᶜ ≤ a) : μ s ≠ 0 ∧ μ sᶜ / μ s ≤ a / (1 - a) := by
+  have hs : 1 - a ≤ μ s := (tsub_le_tsub_left hsc 1).trans (one_sub_measure_compl_le μ s)
+  exact ⟨((tsub_pos_of_lt ha).trans_le hs).ne', ENNReal.div_le_div hsc hs⟩
 
 /-- Under a probability measure on a space with measurable singletons, the masses of two distinct
 points add up to at most `1`. -/
@@ -116,6 +157,46 @@ theorem ext_of_singleton_of_tsum_eq_one {β : Type*} [MeasurableSpace β]
     rw [hts, hsum (hS.mono Set.inter_subset_right)]
   refine Measure.ext fun t ht => ?_
   rw [key μ hμ t ht, key ν hν t ht]
+
+/-- On a countable space, two probability measures are equal as soon as they agree on all singletons
+but one: the mass of the remaining point is one minus the mass of the others. Singletons need not be
+measurable. -/
+theorem ext_of_singleton_of_ne {β : Type*} [MeasurableSpace β] [Countable β] {μ ν : Measure β}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (a : β) (h : ∀ b ≠ a, μ {b} = ν {b}) :
+    μ = ν := by
+  -- On a measurable set without `a`, both measures restrict to the same measure.
+  have key {s : Set β} (hs : MeasurableSet s) (ha : a ∉ s) : μ s = ν s := by
+    have hrestrict : μ.restrict s = ν.restrict s := ext_of_singleton fun b ↦ by
+      rw [restrict_apply' hs, restrict_apply' hs]
+      by_cases hb : b ∈ s
+      · rw [Set.inter_eq_left.2 (Set.singleton_subset_iff.2 hb)]
+        exact h b (ne_of_mem_of_not_mem hb ha)
+      · simp [Set.singleton_inter_eq_empty.2 hb]
+    simpa using congrArg (· Set.univ) hrestrict
+  ext s hs
+  by_cases ha : a ∈ s
+  · rw [← compl_compl s, prob_compl_eq_one_sub hs.compl, prob_compl_eq_one_sub hs.compl,
+      key hs.compl fun ha' ↦ ha' ha]
+  · exact key hs ha
+
+/-- Two partially defined random variables with values in a countable type have the same law as soon
+as they take each value with the same probability. -/
+theorem measure_mem_eq_of_forall_eq_some {Ω Ω' β : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] [Countable β] {μ : Measure Ω} {μ' : Measure Ω'} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure μ'] {f : Ω → Option β} {g : Ω' → Option β}
+    (hf : ∀ b, MeasurableSet {ω | f ω = some b}) (hg : ∀ b, MeasurableSet {ω | g ω = some b})
+    (h : ∀ b, μ {ω | f ω = some b} = μ' {ω | g ω = some b}) (S : Set (Option β)) :
+    μ {ω | f ω ∈ S} = μ' {ω | g ω ∈ S} := by
+  let : MeasurableSpace (Option β) := ⊤
+  have hf : Measurable f := Option.measurable_of_measurableSet_eq_some hf
+  have hg : Measurable g := Option.measurable_of_measurableSet_eq_some hg
+  have hmap : μ.map f = μ'.map g := ext_of_singleton_of_ne none fun o ho ↦ by
+    obtain ⟨b, rfl⟩ := Option.ne_none_iff_exists'.1 ho
+    rw [map_apply hf (measurableSet_singleton _), map_apply hg (measurableSet_singleton _)]
+    exact h b
+  have hS : MeasurableSet S := .of_discrete
+  have := congrArg (· S) hmap
+  rwa [map_apply hf hS, map_apply hg hS] at this
 
 end MeasureTheory.Measure
 

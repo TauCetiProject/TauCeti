@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Lie.Exponential.Circle
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Commutative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Circle.Surface
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
 import TauCeti.Geometry.Lie.MaurerCartan.Circle
 import TauCeti.Geometry.Lie.Subgroup.Commutative
 
@@ -17,12 +17,12 @@ import TauCeti.Geometry.Lie.Subgroup.Commutative
 # The moduli torus of flat connections on a principal circle bundle
 
 Let `P → B` be a smooth principal circle bundle, with structure group `U(1) = Circle`, over a
-finite-dimensional boundaryless manifold `B`, and suppose that `P` carries a flat connection form
+finite-dimensional Hausdorff manifold `B` without boundary, and suppose `P` has a flat connection
 `A₀`. This holds for the trivial bundle, and over a closed oriented surface it holds exactly for
 the bundles of degree zero, by Chern–Weil theory (which is not used here). This file identifies
 the moduli space `TauCeti.PrincipalBundle.flatModuli` of flat connections on `P` modulo the gauge
 group of `P` with the moduli space of flat connections on the trivial bundle, and hence with the
-torus `H¹_dR(B) / 2π H¹(B; ℤ)`.
+quotient `H¹_dR(B) / 2π H¹(B; ℤ)`.
 
 Write `ξ` for the generator of `t ↦ exp (i t)` in the Lie algebra of the circle.
 
@@ -37,6 +37,11 @@ Write `ξ` for the generator of `t ↦ exp (i t)` in the Lie algebra of the circ
   real logarithmic derivative, `w^* θ = λ_w ξ` with `w⁻¹ dw = i λ_w`
   (`ContMDiffMap.mpullback_leftMaurerCartanForm_circle`). So `u` acts on the closed form `a` by
   `a ↦ a - λ_ū`, which is the gauge action `TauCeti.circleGaugeAction` on the trivial bundle.
+  The translation formula `TauCeti.gaugeGroup_smul_add_mpullback_proj_eq_circleGaugeAction`
+  holds for arbitrary connection forms and real one-forms, including over bases with corners.
+  For any connection form `A₀`, the gauge orbits of its translates by closed forms are
+  determined by the logarithmic derivatives
+  (`TauCeti.exists_gaugeGroup_smul_add_mpullback_proj_eq_iff_mem_circleLogDerivSubgroup`).
 
 Hence the gauge orbits of flat connections on `P` are the classes of closed forms modulo the real
 logarithmic derivatives (`TauCeti.flatModuliCircleEquivClosedFormsQuotient`), that is
@@ -89,10 +94,9 @@ local notation "κ₁" => (circleGroupLieAlgebraEquiv : EuclideanSpace ℝ (Fin 
 variable {B : Type} [TopologicalSpace B]
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [ChartedSpace HB B]
-  [IsManifold IB ∞ B] [IB.Boundaryless]
+  [IsManifold IB ∞ B]
   {P : B → Type*} [TopologicalSpace (TotalSpace Circle P)] [∀ b, TopologicalSpace (P b)]
-  [FiberBundle Circle P] [∀ b, MulAction Circleᵐᵒᵖ (P b)] [PrincipalBundle Circle P]
-  [ContMDiffFiberBundle ∞ Circle P IB (𝓡 1)]
+  [FiberBundle Circle P] [ContMDiffFiberBundle ∞ Circle P IB (𝓡 1)]
   {β : 𝔲₁ →L[ℝ] 𝔲₁ →L[ℝ] 𝔲₁} (hβ : ∀ a b : GroupLieAlgebra (𝓡 1) Circle, β a b = ⁅a, b⁆)
   {A₀ : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle P) 𝔲₁ 1}
 
@@ -102,20 +106,12 @@ local notation "liftξ " a:max =>
   SmoothForm.mpullback (proj Circle P) (ManifoldTotalSpace.contMDiff_proj ∞ Circle P IB (𝓡 1))
     (SmoothForm.mapCoeff ι₁ a)
 
-omit [IB.Boundaryless] [∀ b, MulAction Circleᵐᵒᵖ (P b)]
-  [PrincipalBundle Circle P] in
 /-- The real forms on the base embed into the forms on the total space by `a ↦ π^* (a ξ)`. -/
 private theorem lift_injective {k : ℕ} : Injective fun a : SmoothForm IB B ℝ k ↦ liftξ a := by
-  have hsub := ManifoldTotalSpace.isSubmersion_proj ∞ Circle P IB (𝓡 1)
-  refine (SmoothForm.mpullback_injective_of_surjective hsub.contMDiff
-    (ManifoldTotalSpace.proj_surjective Circle P) (hsub.surjective_mfderiv (by simp))).comp ?_
-  intro a a' h
-  simpa [SmoothForm.mapCoeff_mapCoeff, ContinuousLinearEquiv.coe_comp_coe_symm,
-    SmoothForm.mapCoeff_id] using congrArg (SmoothForm.mapCoeff κ₁) h
+  simpa only [realToCircleLieAlgebra_eq_coe_circleGroupLieAlgebraEquiv_symm] using
+    mpullback_proj_mapCoeff_realToCircleLieAlgebra_injective (IB := IB) (P := P) (k := k)
 
 include hβ in
-omit [IB.Boundaryless] [∀ b, MulAction Circleᵐᵒᵖ (P b)]
-  [PrincipalBundle Circle P] in
 /-- The curvature of `A₀ + π^* (a ξ)` is `π^* (da ξ)` when `A₀` is flat: the Lie algebra of the
 circle is commutative, so the curvature is the exterior derivative. -/
 private theorem gaugeCurvature_add_lift (hA₀ : gaugeCurvature β A₀ = 0)
@@ -128,8 +124,6 @@ private theorem gaugeCurvature_add_lift (hA₀ : gaugeCurvature β A₀ = 0)
   rw [map_add, hA₀, zero_add, SmoothForm.mextDerivₗ_mpullback, SmoothForm.mextDerivₗ_mapCoeff]
 
 include hβ in
-omit [IB.Boundaryless] [∀ b, MulAction Circleᵐᵒᵖ (P b)]
-  [PrincipalBundle Circle P] in
 /-- When `A₀` is flat, `A₀ + π^* (a ξ)` is flat exactly when `a` is closed. -/
 private theorem gaugeCurvature_add_lift_eq_zero_iff (hA₀ : gaugeCurvature β A₀ = 0)
     (a : SmoothForm IB B ℝ 1) :
@@ -139,7 +133,44 @@ private theorem gaugeCurvature_add_lift_eq_zero_iff (hA₀ : gaugeCurvature β A
   · simpa using h
   · rw [h, map_zero, map_zero]
 
+variable [∀ b, MulAction Circleᵐᵒᵖ (P b)] [PrincipalBundle Circle P]
+
+/-- **The gauge action on translates of a connection form `A₀`.** A gauge function `u`,
+with smooth map `ū : B → U(1)` on the base, sends `A₀ + π^* (a ξ)` to `A₀ + π^* ((a - λ_ū) ξ)`,
+where `λ_ū` is the real logarithmic derivative of `ū`, `ū⁻¹ dū = i λ_ū`. This is the gauge
+action `TauCeti.circleGaugeAction` of `ū` on the connection `d + i a` of the trivial bundle. -/
+theorem gaugeGroup_smul_add_mpullback_proj_eq_circleGaugeAction
+    (hA₀ : PrincipalBundle.IsConnectionForm A₀) (u : gaugeGroup Circle P IB (𝓡 1))
+    (a : SmoothForm IB B ℝ 1) :
+    u • (A₀ + liftξ a) =
+      A₀ + liftξ (circleGaugeAction (gaugeGroupEquivContMDiffMap Circle P IB (𝓡 1) u) a) := by
+  rw [(hA₀.add_mpullback_proj (SmoothForm.mapCoeff ι₁ a)).gaugeGroup_smul_eq_add_mpullback_proj u,
+    ContMDiffMap.mpullback_leftMaurerCartanForm_circle, map_inv, ContMDiffMap.circleLogDeriv_inv,
+    circleGaugeAction_apply]
+  simp only [map_sub, map_neg]
+  abel
+
+/-- Two translates of a connection form `A₀` by closed one-forms are related by a gauge
+transformation exactly when the one-forms differ by the real logarithmic derivative of a
+circle-valued map. -/
+theorem exists_gaugeGroup_smul_add_mpullback_proj_eq_iff_mem_circleLogDerivSubgroup
+    (hA₀ : PrincipalBundle.IsConnectionForm A₀)
+    (a b : closedForms IB B 1) :
+    (∃ u : gaugeGroup Circle P IB (𝓡 1), u • (A₀ + liftξ a.val) = A₀ + liftξ b.val) ↔
+      -b + a ∈ circleLogDerivSubgroup IB B := by
+  rw [mem_circleLogDerivSubgroup_iff,
+    (gaugeGroupEquivContMDiffMap Circle P IB (𝓡 1)).surjective.exists]
+  refine exists_congr fun u ↦ ?_
+  rw [gaugeGroup_smul_add_mpullback_proj_eq_circleGaugeAction hA₀, add_right_inj,
+    lift_injective.eq_iff, circleGaugeAction_apply]
+  push_cast
+  constructor <;> intro h
+  · rw [← h]; abel
+  · rw [h]; abel
+
 /-! ### Flat connections as closed forms -/
+
+variable [IB.Boundaryless]
 
 /-- The translate `A₀ + π^* (a ξ)` of a flat connection form by a closed one-form `a` is a flat
 connection form. -/
@@ -201,38 +232,6 @@ theorem add_mpullback_proj_closedFormsEquivFlatCircleConnectionForms_symm
       A :=
   congrArg Subtype.val ((closedFormsEquivFlatCircleConnectionForms hβ hA₀).apply_symm_apply A)
 
-/-- **The gauge action on the translates of `A₀`.** A gauge function `u` of the circle bundle,
-with smooth map `ū : B → U(1)` on the base, sends `A₀ + π^* (a ξ)` to `A₀ + π^* ((a - λ_ū) ξ)`,
-where `λ_ū` is the real logarithmic derivative of `ū`, `ū⁻¹ dū = i λ_ū`. This is the gauge
-action `TauCeti.circleGaugeAction` of `ū` on the connection `d + i a` of the trivial bundle. -/
-theorem gaugeGroup_smul_add_mpullback_proj_eq_circleGaugeAction
-    (hA₀ : PrincipalBundle.IsConnectionForm A₀) (u : gaugeGroup Circle P IB (𝓡 1))
-    (a : SmoothForm IB B ℝ 1) :
-    u • (A₀ + liftξ a) =
-      A₀ + liftξ (circleGaugeAction (gaugeGroupEquivContMDiffMap Circle P IB (𝓡 1) u) a) := by
-  rw [(hA₀.add_mpullback_proj (SmoothForm.mapCoeff ι₁ a)).gaugeGroup_smul_eq_add_mpullback_proj u,
-    ContMDiffMap.mpullback_leftMaurerCartanForm_circle, map_inv, ContMDiffMap.circleLogDeriv_inv,
-    circleGaugeAction_apply]
-  simp only [map_sub, map_neg]
-  abel
-
-/-- Two translates of a connection form `A₀` by closed one-forms are related by a gauge
-transformation exactly when the one-forms differ by the real logarithmic derivative of a
-circle-valued map. -/
-private theorem exists_smul_add_lift_eq_iff (hA₀ : PrincipalBundle.IsConnectionForm A₀)
-    (a b : closedForms IB B 1) :
-    (∃ u : gaugeGroup Circle P IB (𝓡 1), u • (A₀ + liftξ a.val) = A₀ + liftξ b.val) ↔
-      -b + a ∈ circleLogDerivSubgroup IB B := by
-  rw [mem_circleLogDerivSubgroup_iff,
-    (gaugeGroupEquivContMDiffMap Circle P IB (𝓡 1)).surjective.exists]
-  refine exists_congr fun u ↦ ?_
-  rw [gaugeGroup_smul_add_mpullback_proj_eq_circleGaugeAction hA₀, add_right_inj,
-    lift_injective.eq_iff, circleGaugeAction_apply]
-  push_cast
-  constructor <;> intro h
-  · rw [← h]; abel
-  · rw [h]; abel
-
 /-! ### The moduli space -/
 
 /-- **Flat connections on a principal circle bundle modulo gauge are closed one-forms modulo the
@@ -245,7 +244,8 @@ def flatModuliCircleEquivClosedFormsQuotient (hA₀ : A₀ ∈ flatConnectionFor
     flatModuli Circle P IB (𝓡 1) hβ ≃ closedForms IB B 1 ⧸ circleLogDerivSubgroup IB B :=
   (Quotient.congr (closedFormsEquivFlatCircleConnectionForms hβ hA₀) fun a b ↦ by
     rw [QuotientAddGroup.leftRel_apply, MulAction.orbitRel_apply, MulAction.mem_orbit_iff,
-      ← exists_smul_add_lift_eq_iff ((mem_flatConnectionForms_iff hβ).1 hA₀).1 b a]
+      ← exists_gaugeGroup_smul_add_mpullback_proj_eq_iff_mem_circleLogDerivSubgroup
+        ((mem_flatConnectionForms_iff hβ).1 hA₀).1 b a]
     simp only [Subtype.ext_iff, SubMulAction.val_smul,
       coe_closedFormsEquivFlatCircleConnectionForms_apply]).symm
 

@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
+import TauCeti.Algebra.GroupWithZero.Pi
 
 /-!
 # Kronecker products: distributivity, entrywise maps, and block identities
@@ -32,6 +34,7 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
 
 * `Matrix.add_kroneckerTMul'`: `(A₁ + A₂) ⊗ₖₜ[R] B = A₁ ⊗ₖₜ[R] B + A₂ ⊗ₖₜ[R] B`.
 * `Matrix.map_kronecker`: `(A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f` for multiplicative `f`.
+* `Matrix.kronecker_pow`: `(A ⊗ₖ B) ^ k = (A ^ k) ⊗ₖ (B ^ k)` over a commutative semiring.
 * `Matrix.mul_kronecker_mul_of_commute`: `(A * B) ⊗ₖ (C * D) = (A ⊗ₖ C) * (B ⊗ₖ D)` over a
   noncommutative semiring when the entries of `B` commute with those of `C`.
 * `Matrix.mul_mul_apply_eq_sum_kronecker_transpose`: entrywise expansion of `A * X * B` as a sum
@@ -40,8 +43,21 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
   pairings for `A` on its blocks.
 * `Matrix.one_kronecker_mulVec_apply`: entrywise evaluation of `(1 ⊗ₖ A) *ᵥ w`.
 * `Matrix.kronecker_mulVec_mul`: `A ⊗ₖ B` acts on a product vector componentwise.
+* `Matrix.forall_mulVec_mul_eq_iff_eq`: matrices which agree on all product vectors are equal.
+* `Matrix.mul_kronecker_one_add_one_kronecker_mulVec_mul`: `N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)` acts on a
+  product vector by the two terms of the Leibniz rule.
+* `Matrix.forall_mulVec_mulVecLin₂_eq_iff_mul_eq_mul_kronecker`: the bilinear product with matrix
+  `N` satisfies the Leibniz rule for `A`, `A₀` and `A₁` if and only if
+  `A * N = N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)`.
+* `Matrix.forall_mulVecLin₂_eq_add_iff_eq_add_mul_kronecker`: the bilinear products with matrices
+  `N₀` and `N₁` differ by the homotopy with matrix `T` if and only if
+  `N₁ = N₀ + (A * T + T * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁))`.
+* `Matrix.mul_kronecker_one_add_one_kronecker_apply`: the entries of `N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)`.
 * `Matrix.kronecker_mulVec_apply`: `A ⊗ₖ B` acts by `B` along the second coordinate and then
   by `A` along the first.
+* `Matrix.of_curry_kronecker_one_mulVec`, `Matrix.of_curry_one_kronecker_transpose_mulVec`: on
+  the entries of a matrix, `A ⊗ₖ 1` acts as left multiplication by `A`, and `1 ⊗ₖ Bᵀ` as right
+  multiplication by `B`.
 * `Matrix.sum_sum_kronecker`: the entry sum of `A ⊗ₖ B` is the product of the entry sums.
 * `Matrix.single_one_kronecker_mul_single_one_kronecker`: two block matrices multiply blockwise.
 * `Matrix.list_prod_ofFn_single_kronecker`: the product of the block matrices along a chain.
@@ -59,11 +75,14 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
   is upper triangular for the lexicographic order.
 * `Matrix.IsUpperTriangular.kronecker_one_add_one_kronecker`: the Kronecker sum of two upper
   triangular matrices is upper triangular for the lexicographic order.
+* `TauCeti.pairSigns_comp_sumProdDistrib`, `TauCeti.pairSigns_comp_prodSumDistrib`: splitting the
+  rows or the columns splits the product signs `(r, c) ↦ ε r * ε' c`.
 * `TauCeti.diagonal_pairSigns`: the diagonal matrix of the product signs `(r, c) ↦ ε r * ε' c` is
   the Kronecker product of the diagonal matrices of `ε` and `ε'`.
 
 ## Main definitions
 
+* `Matrix.mulVecLin₂`: the bilinear map `(a, b) ↦ N *ᵥ (a ⊗ b)` with matrix `N`.
 * `TauCeti.pairSigns ε ε'`: the signs `(r, c) ↦ ε r * ε' c` on the entries of `R × C` matrices.
 -/
 
@@ -72,6 +91,18 @@ public section
 open scoped Kronecker
 
 namespace Matrix
+
+/-- A Kronecker product over a type without zero divisors vanishes exactly when a factor does. -/
+@[simp]
+theorem kronecker_eq_zero_iff {R l m n p : Type*} [MulZeroClass R] [NoZeroDivisors R]
+    (A : Matrix l m R) (B : Matrix n p R) : A ⊗ₖ B = 0 ↔ A = 0 ∨ B = 0 := by
+  refine ⟨fun h ↦ ?_, by rintro (h | h) <;> simp [h]⟩
+  simp only [← Matrix.ext_iff, Matrix.zero_apply]
+  by_contra! hne
+  obtain ⟨⟨i, j, hij⟩, k, l, hkl⟩ := hne
+  have he := Matrix.ext_iff.mpr h (i, k) (j, l)
+  simp only [Matrix.kronecker_apply, Matrix.zero_apply] at he
+  exact mul_ne_zero hij hkl he
 
 /-- The matrix of a product equivalence is the Kronecker product of its two matrices. -/
 theorem _root_.PEquiv.toMatrix_toPEquiv_kronecker_toMatrix_toPEquiv
@@ -104,6 +135,14 @@ theorem map_kronecker {R S l m n p F : Type*} [Mul R] [Mul S] [FunLike F R S]
     [MulHomClass F R S] (A : Matrix l m R) (B : Matrix n p R) (f : F) :
     (A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f :=
   Matrix.ext fun ⟨i, k⟩ ⟨j, l⟩ ↦ map_mul f (A i j) (B k l)
+
+/-- Powers of a Kronecker product of square matrices are computed factorwise. -/
+theorem kronecker_pow {R m n : Type*} [CommSemiring R] [Fintype m] [DecidableEq m] [Fintype n]
+    [DecidableEq n] (A : Matrix m m R) (B : Matrix n n R) (k : ℕ) :
+    (A ⊗ₖ B) ^ k = (A ^ k) ⊗ₖ (B ^ k) := by
+  induction k with
+  | zero => simp only [pow_zero, one_kronecker_one]
+  | succ k ih => rw [pow_succ, ih, ← mul_kronecker_mul, ← pow_succ, ← pow_succ]
 
 /-- The mixed-product property `(A * B) ⊗ₖ (C * D) = (A ⊗ₖ C) * (B ⊗ₖ D)` over a
 noncommutative semiring, when every entry of `B` commutes with every entry of `C`. Mathlib's
@@ -154,6 +193,111 @@ theorem kronecker_mulVec_mul {R m n m' n' : Type*} [CommSemiring R] [Fintype n] 
   simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_mul_mul_comm _ _ _ _
 
+/-- **Matrices are determined by their action on product vectors**: `X` and `Y` are equal if and
+only if `X *ᵥ (a ⊗ b) = Y *ᵥ (a ⊗ b)` for all `a` and `b`. -/
+theorem forall_mulVec_mul_eq_iff_eq {R l m n : Type*} [NonAssocSemiring R] [Fintype m] [Fintype n]
+    {X Y : Matrix l (m × n) R} :
+    (∀ (a : m → R) (b : n → R), X *ᵥ (fun p ↦ a p.1 * b p.2) = Y *ᵥ (fun p ↦ a p.1 * b p.2)) ↔
+      X = Y := by
+  classical
+  refine ⟨fun h ↦ Matrix.ext_col fun p ↦ ?_, fun h a b ↦ by rw [h]⟩
+  simpa only [Pi.single_mul_single_prod, mul_one, mulVec_single_one] using
+    h (Pi.single p.1 1) (Pi.single p.2 1)
+
+/-- The product `N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)` with a Kronecker sum acts on a product vector `a ⊗ b` by
+`N *ᵥ ((A₀ *ᵥ a) ⊗ b) + N *ᵥ (a ⊗ (A₁ *ᵥ b))`. -/
+theorem mul_kronecker_one_add_one_kronecker_mulVec_mul {R l m n : Type*} [CommSemiring R]
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] (N : Matrix l (m × n) R)
+    (A₀ : Matrix m m R) (A₁ : Matrix n n R) (a : m → R) (b : n → R) :
+    (N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)) *ᵥ (fun p ↦ a p.1 * b p.2) =
+      N *ᵥ (fun p ↦ (A₀ *ᵥ a) p.1 * b p.2) + N *ᵥ (fun p ↦ a p.1 * (A₁ *ᵥ b) p.2) := by
+  simp only [← mulVec_mulVec, add_mulVec, mulVec_add, kronecker_mulVec_mul, one_mulVec]
+
+/-- **The bilinear map with matrix `N`**, for a matrix `N` whose columns are indexed by pairs: it
+takes `a` and `b` to `N *ᵥ (a ⊗ b)`, for the coordinate tensor `a ⊗ b = fun p ↦ a p.1 * b p.2`
+(`Matrix.mulVecLin₂_apply`). It is the bilinear map which Mathlib attaches to the `m × n` matrix of
+the columns of `N`, with entries in `l → R` (`Matrix.toLinearMap₂'`). -/
+def mulVecLin₂ {R l m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
+    (N : Matrix l (m × n) R) : (m → R) →ₗ[R] (n → R) →ₗ[R] l → R :=
+  toLinearMap₂'Aux (RingHom.id R) (RingHom.id R) (of fun i j ↦ N.col (i, j))
+
+/-- The bilinear map with matrix `N` is `N` applied to the coordinate tensor. -/
+theorem mulVecLin₂_apply {R l m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
+    (N : Matrix l (m × n) R) (a : m → R) (b : n → R) :
+    N.mulVecLin₂ a b = N *ᵥ fun p ↦ a p.1 * b p.2 := by
+  classical
+  ext k
+  rw [mulVecLin₂, toLinearMapₛₗ₂'_aux_eq (R := R), toLinearMapₛₗ₂'_apply]
+  simp only [RingHom.id_apply, of_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, col_apply,
+    mulVec, dotProduct, Fintype.sum_prod_type]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- On basis vectors, the bilinear map with matrix `N` takes the entries of `N` as values. -/
+@[simp]
+theorem mulVecLin₂_single_one_single_one {R l m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] (N : Matrix l (m × n) R) (i : m) (j : n) (k : l) :
+    N.mulVecLin₂ (Pi.single i 1) (Pi.single j 1) k = N k (i, j) := by
+  rw [mulVecLin₂, toLinearMap₂'Aux_single, of_apply, col_apply]
+
+/-- A matrix whose columns are indexed by pairs is determined by its bilinear map. -/
+theorem mulVecLin₂_injective {R l m n : Type*} [CommSemiring R] [Fintype m] [Fintype n] :
+    Function.Injective (mulVecLin₂ : Matrix l (m × n) R → _) := by
+  refine fun M N h ↦ forall_mulVec_mul_eq_iff_eq.1 fun a b ↦ ?_
+  rw [← mulVecLin₂_apply, h, mulVecLin₂_apply]
+
+/-- The bilinear map with matrix `A * N` is that with matrix `N`, followed by `A`. -/
+theorem mulVecLin₂_mul {R k l m n : Type*} [CommSemiring R] [Fintype l] [Fintype m] [Fintype n]
+    (A : Matrix k l R) (N : Matrix l (m × n) R) (a : m → R) (b : n → R) :
+    (A * N).mulVecLin₂ a b = A *ᵥ N.mulVecLin₂ a b := by
+  simp only [mulVecLin₂_apply, mulVec_mulVec]
+
+/-- The bilinear map with a given matrix is additive in the matrix. -/
+theorem mulVecLin₂_add {R l m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
+    (M N : Matrix l (m × n) R) : (M + N).mulVecLin₂ = M.mulVecLin₂ + N.mulVecLin₂ :=
+  LinearMap.ext₂ fun a b ↦ by simp only [LinearMap.add_apply, mulVecLin₂_apply, add_mulVec]
+
+/-- The matrix `N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)` is that of the bilinear map
+`(a, b) ↦ (A₀ a) · b + a · (A₁ b)`, where `a · b` is the bilinear map with matrix `N`. -/
+theorem mulVecLin₂_mul_kronecker_one_add_one_kronecker {R l m n : Type*} [CommSemiring R]
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] (N : Matrix l (m × n) R)
+    (A₀ : Matrix m m R) (A₁ : Matrix n n R) (a : m → R) (b : n → R) :
+    (N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)).mulVecLin₂ a b =
+      N.mulVecLin₂ (A₀ *ᵥ a) b + N.mulVecLin₂ a (A₁ *ᵥ b) := by
+  simp only [mulVecLin₂_apply, mul_kronecker_one_add_one_kronecker_mulVec_mul]
+
+/-- **The Leibniz rule for a bilinear product, in terms of its matrix.** The product
+`(a, b) ↦ N *ᵥ (a ⊗ b)` with matrix `N` satisfies the Leibniz rule
+`A (a · b) = (A₀ a) · b + a · (A₁ b)` if and only if `N` intertwines `A` with the Kronecker sum of
+`A₀` and `A₁`: `A * N = N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)`. -/
+theorem forall_mulVec_mulVecLin₂_eq_iff_mul_eq_mul_kronecker {R l m n : Type*} [CommSemiring R]
+    [Fintype l] [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] {A : Matrix l l R}
+    {A₀ : Matrix m m R} {A₁ : Matrix n n R} {N : Matrix l (m × n) R} :
+    (∀ (a : m → R) (b : n → R), A *ᵥ N.mulVecLin₂ a b =
+      N.mulVecLin₂ (A₀ *ᵥ a) b + N.mulVecLin₂ a (A₁ *ᵥ b)) ↔
+      A * N = N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁) := by
+  simp only [← mulVecLin₂_injective.eq_iff, LinearMap.ext_iff₂,
+    mulVecLin₂_mul_kronecker_one_add_one_kronecker, mulVecLin₂_mul A]
+
+/-- **Homotopies of bilinear products, in terms of their matrices.** The products with matrices `N₀`
+and `N₁` satisfy `N₁(a, b) = N₀(a, b) + A (T(a, b)) + T(A₀ a, b) + T(a, A₁ b)`, for the bilinear map
+with matrix `T`, if and only if `N₁ = N₀ + (A * T + T * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁))`. -/
+theorem forall_mulVecLin₂_eq_add_iff_eq_add_mul_kronecker {R l m n : Type*} [CommSemiring R]
+    [Fintype l] [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] {A : Matrix l l R}
+    {A₀ : Matrix m m R} {A₁ : Matrix n n R} {N₀ N₁ T : Matrix l (m × n) R} :
+    (∀ (a : m → R) (b : n → R), N₁.mulVecLin₂ a b = N₀.mulVecLin₂ a b + (A *ᵥ T.mulVecLin₂ a b +
+      (T.mulVecLin₂ (A₀ *ᵥ a) b + T.mulVecLin₂ a (A₁ *ᵥ b)))) ↔
+      N₁ = N₀ + (A * T + T * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)) := by
+  simp only [← mulVecLin₂_injective.eq_iff, LinearMap.ext_iff₂, mulVecLin₂_add,
+    LinearMap.add_apply, mulVecLin₂_mul A, mulVecLin₂_mul_kronecker_one_add_one_kronecker]
+
+/-- The entries of the product `N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)` with a Kronecker sum. -/
+theorem mul_kronecker_one_add_one_kronecker_apply {R l m n : Type*} [NonAssocSemiring R]
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] (N : Matrix l (m × n) R)
+    (A₀ : Matrix m m R) (A₁ : Matrix n n R) (k : l) (i : m) (j : n) :
+    (N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁) : Matrix l (m × n) R) k (i, j) =
+      ∑ i', N k (i', j) * A₀ i' i + ∑ j', N k (i, j') * A₁ j' j := by
+  simp [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.one_apply, mul_add, Finset.sum_add_distrib]
+
 /-- A Kronecker product acts on a vector on `m × p` by applying `B` along the second coordinate
 and then `A` along the first: `((A ⊗ₖ B) *ᵥ x) (i, k)` is `A *ᵥ y` at `i`, where `y j` is
 `(B *ᵥ x (j, ·)) k`. This is the entrywise form of Mathlib's `Matrix.kronecker_mulVec_vec`. -/
@@ -162,6 +306,25 @@ theorem kronecker_mulVec_apply {R l m n p : Type*} [NonUnitalSemiring R] [Fintyp
     ((A ⊗ₖ B) *ᵥ x) (i, k) = (A *ᵥ fun j ↦ (B *ᵥ fun q ↦ x (j, q)) k) i := by
   simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Finset.mul_sum,
     mul_assoc]
+
+/-- On the vector `x` of entries of an `m × n` matrix, `A ⊗ₖ 1` acts as left multiplication
+by `A`: the matrix of `(A ⊗ₖ 1) *ᵥ x` is `A` times the matrix of `x`. -/
+theorem of_curry_kronecker_one_mulVec {R l m n : Type*} [Semiring R] [Fintype m] [Fintype n]
+    [DecidableEq n] (A : Matrix l m R) (x : m × n → R) :
+    of (Function.curry ((A ⊗ₖ (1 : Matrix n n R)) *ᵥ x)) = A * of (Function.curry x) := by
+  ext i k
+  rw [of_apply, Function.curry_apply, kronecker_mulVec_apply, Matrix.mul_apply]
+  simp_rw [one_mulVec]
+  simp only [mulVec, dotProduct, of_apply, Function.curry_apply]
+
+/-- On the vector `x` of entries of an `m × n` matrix, `1 ⊗ₖ Bᵀ` acts as right multiplication
+by `B`: the matrix of `(1 ⊗ₖ Bᵀ) *ᵥ x` is the matrix of `x` times `B`. -/
+theorem of_curry_one_kronecker_transpose_mulVec {R m n p : Type*} [CommSemiring R] [Fintype m]
+    [DecidableEq m] [Fintype n] (B : Matrix n p R) (x : m × n → R) :
+    of (Function.curry (((1 : Matrix m m R) ⊗ₖ Bᵀ) *ᵥ x)) = of (Function.curry x) * B := by
+  ext i k
+  rw [of_apply, Function.curry_apply, kronecker_mulVec_apply, one_mulVec, Matrix.mul_apply]
+  simp only [mulVec, dotProduct, transpose_apply, of_apply, Function.curry_apply, mul_comm]
 
 /-- The sum of the entries of a Kronecker product is the product of the sums of the entries of
 the two factors. -/
@@ -329,6 +492,26 @@ theorem pairSigns_apply (ε : R → ℤˣ) (ε' : C → ℤˣ) (r : R) (c : C) :
 theorem pairSigns_comp_prodMap {R' C' : Type*} (ε : R → ℤˣ) (ε' : C → ℤˣ) (f : R' → R)
     (g : C' → C) : pairSigns ε ε' ∘ Prod.map f g = pairSigns (ε ∘ f) (ε' ∘ g) :=
   (rfl)
+
+/-- **Splitting the rows splits the pair signs**: if `e : R₁ ⊕ R₂ ≃ R` carries the signs `ε` to
+`ε₁` followed by `ε₂`, the induced splitting `(R₁ × C) ⊕ (R₂ × C) ≃ R × C` carries the pair signs
+of `ε` and `ε'` to those of `ε₁` and `ε'` followed by those of `ε₂` and `ε'`. -/
+theorem pairSigns_comp_sumProdDistrib {R₁ R₂ : Type*} {ε : R → ℤˣ} {ε₁ : R₁ → ℤˣ}
+    {ε₂ : R₂ → ℤˣ} {e : R₁ ⊕ R₂ ≃ R} (h : ε ∘ e = Sum.elim ε₁ ε₂) (ε' : C → ℤˣ) :
+    pairSigns ε ε' ∘ (Equiv.sumProdDistrib R₁ R₂ C).symm.trans (e.prodCongr (.refl C)) =
+      Sum.elim (pairSigns ε₁ ε') (pairSigns ε₂ ε') := by
+  have h' (i : R₁ ⊕ R₂) : ε (e i) = Sum.elim ε₁ ε₂ i := congrFun h i
+  ext (⟨i, j⟩ | ⟨i, j⟩) : 1 <;> simp [h']
+
+/-- **Splitting the columns splits the pair signs**: if `e : C₁ ⊕ C₂ ≃ C` carries the signs `ε'` to
+`ε₁` followed by `ε₂`, the induced splitting `(R × C₁) ⊕ (R × C₂) ≃ R × C` carries the pair signs
+of `ε` and `ε'` to those of `ε` and `ε₁` followed by those of `ε` and `ε₂`. -/
+theorem pairSigns_comp_prodSumDistrib {C₁ C₂ : Type*} (ε : R → ℤˣ) {ε' : C → ℤˣ}
+    {ε₁ : C₁ → ℤˣ} {ε₂ : C₂ → ℤˣ} {e : C₁ ⊕ C₂ ≃ C} (h : ε' ∘ e = Sum.elim ε₁ ε₂) :
+    pairSigns ε ε' ∘ (Equiv.prodSumDistrib R C₁ C₂).symm.trans ((Equiv.refl R).prodCongr e) =
+      Sum.elim (pairSigns ε ε₁) (pairSigns ε ε₂) := by
+  have h' (i : C₁ ⊕ C₂) : ε' (e i) = Sum.elim ε₁ ε₂ i := congrFun h i
+  ext (⟨i, j⟩ | ⟨i, j⟩) : 1 <;> simp [h']
 
 /-- Transposing the indices exchanges the two sign vectors. -/
 @[simp]

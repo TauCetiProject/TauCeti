@@ -29,23 +29,19 @@ namespace TauCeti.Examples.FinitePairIdentityPlus
 variable {K : Type*} [CommRing K] [UniformSpace K] [IsUniformAddGroup K] [IsTopologicalRing K]
   [IsTateRing K] [CompleteSpace K] [T2Space K] (S T : Pair K)
 
-/-- The identity of `K` as a morphism of Huber pairs `(K, K⁺₁) → (K, K⁺₂)` for `K⁺₁ ≤ K⁺₂`. -/
-def idHom (h : S.plus ≤ T.plus) : Pair.Hom S T where
-  toRingHom := RingHom.id K
-  continuous_toRingHom := continuous_id
-  map_mem_plus _ ha := h ha
-
 variable {S T} (hST : S.plus < T.plus)
 include hST
 
 /-- The ring map of the finite factor is finite and étale. -/
-example : (idHom S T hST.le).toRingHom.Finite ∧ (idHom S T hST.le).toRingHom.Etale :=
-  ⟨RingHom.Finite.id K, .of_bijective Function.bijective_id⟩
+example : (Pair.Hom.ofLE hST.le).toRingHom.Finite ∧ (Pair.Hom.ofLE hST.le).toRingHom.Etale :=
+  by
+    rw [Pair.Hom.toRingHom_ofLE]
+    exact ⟨RingHom.Finite.id K, .of_bijective Function.bijective_id⟩
 
 /-- The plus ring of the finite factor is not the integral closure of `K⁺₁`, so the identity
 `(K, K⁺₁) → (K, K⁺₂)` is not finite étale. -/
-example : ¬ (idHom S T hST.le).IsFiniteEtale := fun h ↦
-  hST.ne (h.isFinite.plus_eq_of_toRingHom_eq_id rfl).symm
+example : ¬ (Pair.Hom.ofLE hST.le).IsFiniteEtale := fun h ↦
+  hST.ne (h.isFinite.plus_eq_of_toRingHom_eq_id (Pair.Hom.toRingHom_ofLE hST.le)).symm
 
 /-- The completed tensor product is `K` with plus ring `K⁺₂`. -/
 example :

@@ -5,7 +5,7 @@ Authors: Bora Basa
 -/
 module
 
-public import TauCeti.Geometry.Manifold.CurveJet
+public import TauCeti.Geometry.Manifold.Curve.Jet
 public import TauCeti.Geometry.Manifold.FiberBundle.Jet.Trivial
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 

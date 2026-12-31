@@ -9,8 +9,11 @@ public import TauCeti.RepresentationTheory.Compact.UnitaryModel
 public import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Continuous.Character
+public import TauCeti.RepresentationTheory.Continuous.GFinite.Algebraic
 
+import TauCeti.RepresentationTheory.Continuous.GFinite.Model
 import TauCeti.RepresentationTheory.Semisimple
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Complete reducibility for compact groups
@@ -26,7 +29,8 @@ stated through linear functionals: `g ↦ f (ρ g v)` is continuous for every ve
 linear functional `f`.
 
 The proof transports the representation, along a basis, to a continuous representation on the
-Euclidean space `EuclideanSpace 𝕜 (Fin d)`. The unitarian trick
+Euclidean space `EuclideanSpace 𝕜 (Fin d)`
+(`Representation.exists_equiv_contRepresentation_euclideanSpace_of_continuous`). The unitarian trick
 (`ContRepresentation.exists_isUnitary_congr`) conjugates that one into a unitary representation,
 in which the orthogonal complement of a subrepresentation is invariant
 (`ContRepresentation.IsUnitary.isCompl_orthogonalSubrepresentation`); pulling that complement back
@@ -43,8 +47,12 @@ is determined up to equivalence by its character.
   of a compact group with continuous matrix coefficients is semisimple.
 * `ContRepresentation.isSemisimpleRepresentation_of_continuous`: so is a representation on a
   finite-dimensional normed space that is continuous in operator norm.
+* `ContRepresentation.exists_isCompl_contRepresentation_of_continuous`: an invariant submodule of
+  such a representation has a complement on which the group acts by a continuous representation.
 * `ContRepresentation.nonempty_equiv_iff_character_eq`: such representations are determined up to
   equivalence by their characters.
+* `Representation.IsContinuousGFinite.isSemisimpleRepresentation`: a continuous locally finite
+  representation of a compact group, on a vector space of any dimension, is semisimple.
 
 ## References
 
@@ -66,21 +74,7 @@ subrepresentation has an invariant complement. -/
 theorem isSemisimpleRepresentation_of_continuous (ρ : Representation 𝕜 G V)
     (hρ : ∀ (f : Module.Dual 𝕜 V) (v : V), Continuous fun g => f (ρ g v)) :
     ρ.IsSemisimpleRepresentation := by
-  let b := Module.finBasis 𝕜 V
-  -- Transport `ρ` to a continuous representation on a Euclidean space along the basis `b`.
-  let T : V ≃ₗ[𝕜] EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 V)) :=
-    b.equivFun.trans (EuclideanSpace.equiv _ 𝕜).symm.toLinearEquiv
-  let π : ContRepresentation 𝕜 G (EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 V))) := .ofMonoidHom
-    { toFun g := LinearMap.toContinuousLinearMap (T.conj (ρ g))
-      map_one' := by ext; simp
-      map_mul' g h := by ext; simp }
-  have hπT (g : G) (v : V) : π g (T v) = T (ρ g v) :=
-    -- `π g` is `T ∘ ρ g ∘ T⁻¹` by definition.
-    congrArg (fun w => T (ρ g w)) (T.symm_apply_apply v)
-  have hπ : Continuous π := by
-    refine continuous_clm_apply.mpr fun y => ?_
-    refine (EuclideanSpace.equiv _ 𝕜).symm.continuous.comp (continuous_pi fun i => ?_)
-    exact hρ (b.coord i) (T.symm y)
+  obtain ⟨T, π, hπ, hπT⟩ := exists_equiv_contRepresentation_euclideanSpace_of_continuous ρ hρ
   obtain ⟨e, he⟩ := exists_isUnitary_congr π hπ
   -- The composite equivalence intertwines `ρ` with the unitary model `e.congr π`.
   let T' := T.trans (e : _ ≃L[𝕜] _).toLinearEquiv
@@ -105,6 +99,18 @@ theorem isSemisimpleRepresentation_of_continuous (ρ : Representation 𝕜 G V)
   simpa [S, q, Submodule.comap_map_eq_of_injective T'.injective] using
     (Submodule.orderIsoMapComap T').symm.isCompl hc
 
+/-- **Complete reducibility.** A continuous locally finite representation of a compact group is
+semisimple. -/
+theorem IsContinuousGFinite.isSemisimpleRepresentation {V : Type*} [AddCommGroup V] [Module 𝕜 V]
+    {ρ : Representation 𝕜 G V} (hρ : ρ.IsContinuousGFinite) : ρ.IsSemisimpleRepresentation := by
+  refine isSemisimpleRepresentation_of_iSup_eq_top (σ := ρ.cyclicSubrepresentation)
+    (fun v ↦ ?_) (eq_top_iff.2 fun v _ ↦
+      Submodule.mem_iSup_of_mem v (ρ.mem_cyclicSubrepresentation_self v))
+  have : FiniteDimensional 𝕜 (ρ.cyclicSubrepresentation v).toSubmodule := by
+    rw [toSubmodule_cyclicSubrepresentation]
+    exact (ρ.isGFinite_iff v).1 (hρ.isGFinite v)
+  exact isSemisimpleRepresentation_of_continuous _ (hρ.subrepresentation _).continuous_dual_apply
+
 /-- **Complete reducibility for continuous representations of compact groups.** A representation
 of a compact group on a finite-dimensional normed space over `ℝ` or `ℂ`, continuous in operator
 norm, is semisimple. -/
@@ -114,6 +120,23 @@ theorem _root_.ContRepresentation.isSemisimpleRepresentation_of_continuous {V : 
     π.toRepresentation.IsSemisimpleRepresentation :=
   Representation.isSemisimpleRepresentation_of_continuous _ fun f v ↦
     (LinearMap.continuous_of_finiteDimensional f).comp (continuous_clm_apply.mp hπ v)
+
+/-- **Invariant complements for continuous representations of compact groups.** Let `π` be a
+representation of a compact group on a finite-dimensional normed space over `ℝ` or `ℂ`, continuous
+in operator norm. Then every invariant submodule `W` has a complement `Z` carrying a continuous
+representation of the group that is the restriction of `π`. -/
+theorem _root_.ContRepresentation.exists_isCompl_contRepresentation_of_continuous {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
+    (π : ContRepresentation 𝕜 G V) (hπ : Continuous π) {W : Submodule 𝕜 V}
+    (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) :
+    ∃ (Z : Submodule 𝕜 V) (ρ : ContRepresentation 𝕜 G Z), Continuous ρ ∧ IsCompl W Z ∧
+      ∀ g (z : Z), (ρ g z : V) = π g z := by
+  have := π.isSemisimpleRepresentation_of_continuous hπ
+  obtain ⟨Z, hZ⟩ := exists_isCompl
+    (⟨W, fun g _ hv ↦ hW g _ hv⟩ : Subrepresentation π.toRepresentation)
+  exact ⟨Z.toSubmodule, π.subrepresentation _ Z.contRepresentation_apply_mem_toSubmodule,
+    continuous_subrepresentation hπ, Subrepresentation.isCompl_toSubmodule.mpr hZ,
+    fun _ _ ↦ coe_subrepresentation_apply _ _⟩
 
 /-- **Continuous representations of a compact group are determined by their characters.** Two
 representations of a compact group on finite-dimensional normed spaces over `ℝ` or `ℂ`, continuous

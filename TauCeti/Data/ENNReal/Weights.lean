@@ -29,20 +29,26 @@ may be infinite.
 A weighted sum with weights summing to one is at most twice its part over the large terms, as
 soon as it is at least twice the threshold separating large terms from small ones.
 
-Rounding to a common denominator `M` cannot be done pointwise, since the weights have to keep
+Rounding to a common denominator `M > 0` cannot be done pointwise, since the weights have to keep
 summing to one.  `TauCeti.exists_nat_weights_of_sum_eq_one` rounds every weight but the one at
 `x₀` down to a multiple of `1 / M` and lets `x₀` absorb the slack; the rounded weights are then
-dominated away from `x₀` and lose less than `1 / M` each.
+dominated away from `x₀` and lose at most `1 / M` each.
 
 ## Main results
 
-* `ENNReal.toReal_sub_add_toReal_sub` -- the excesses in both directions add up to the distance;
+* `ENNReal.toReal_sub_add_toReal_sub` -- the excesses of two finite values in both directions add
+  up to their distance;
+* `ENNReal.toReal_add_toReal_eq_one` -- the real parts of two weights with sum one have sum one;
 * `ENNReal.sum_ofReal_div_eq_one` -- nonnegative reals divided by their positive sum form a weight
   vector;
+* `ENNReal.eq_of_convex_combination_eq` -- two values at most `m < ∞` with a convex combination
+  equal to `m` are equal to `m` where the weight is positive;
 * `TauCeti.sum_mul_le_two_mul_sum_mul_ite` -- a weighted sum is dominated by its large terms;
-* `TauCeti.le_of_sum_eq_of_forall_ne_le` -- an atom dominating everywhere else can only gain;
+* `TauCeti.le_of_sum_eq_of_forall_ne_le` -- for equal total masses, with `g ≤ f < ∞` away from
+  `x₀`, the atom `x₀` can only gain;
 * `TauCeti.add_sum_tsub_eq_of_forall_ne_le` -- it gains exactly the total excess;
-* `TauCeti.exists_nat_weights_of_sum_eq_one` -- rounding a weight vector to a common denominator.
+* `TauCeti.exists_nat_weights_of_sum_eq_one` -- rounding a weight vector to a common denominator
+  `M`, stated multiplicatively, so that it also covers `M = 0`.
 -/
 
 public section
@@ -63,6 +69,12 @@ theorem _root_.ENNReal.toReal_sub_add_toReal_sub {a b : ℝ≥0∞} (ha : a ≠ 
   · rw [tsub_eq_zero_of_le h, ENNReal.toReal_sub_of_le h ha, ENNReal.toReal_zero, add_zero,
       abs_of_nonneg (sub_nonneg.2 (ENNReal.toReal_mono ha h))]
 
+/-- The real parts of two weights with sum `1` have sum `1`. -/
+theorem _root_.ENNReal.toReal_add_toReal_eq_one {a b : ℝ≥0∞} (hab : a + b = 1) :
+    a.toReal + b.toReal = 1 := by
+  obtain ⟨ha, hb⟩ := ENNReal.add_ne_top.1 (hab ▸ ENNReal.one_ne_top)
+  rw [← ENNReal.toReal_add ha hb, hab, ENNReal.toReal_one]
+
 /-- Nonnegative reals with positive sum `c`, divided by `c`, form a weight vector: their masses add
 up to `1`. -/
 theorem _root_.ENNReal.sum_ofReal_div_eq_one {ι : Type*} {s : Finset ι} {f : ι → ℝ} {c : ℝ}
@@ -70,6 +82,22 @@ theorem _root_.ENNReal.sum_ofReal_div_eq_one {ι : Type*} {s : Finset ι} {f : �
     ∑ i ∈ s, ENNReal.ofReal (f i / c) = 1 := by
   rw [← ENNReal.ofReal_sum_of_nonneg fun i hi => div_nonneg (hf i hi) hc.le, ← Finset.sum_div, hs,
     div_self hc.ne', ENNReal.ofReal_one]
+
+/-- If `a x + b y = m` with `a > 0`, `a + b = 1` and `x, y ≤ m < ∞`, then `x = m`: a convex
+combination attains an upper bound of its terms only if every term of positive weight does. -/
+theorem _root_.ENNReal.eq_of_convex_combination_eq {a b x y m : ℝ≥0∞} (ha : 0 < a)
+    (hab : a + b = 1) (hm : m ≠ ⊤) (hx : x ≤ m) (hy : y ≤ m) (h : a * x + b * y = m) : x = m := by
+  by_contra hne
+  have ha' : a ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add)
+  have hb' : b ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self)
+  have hlt : a * x < a * m := by
+    rw [mul_comm a x, mul_comm a m]
+    exact ENNReal.mul_lt_mul_left ha.ne' ha' (lt_of_le_of_ne hx hne)
+  have : a * x + b * y < a * m + b * m :=
+    ENNReal.add_lt_add_of_lt_of_le (ENNReal.mul_ne_top hb' (ne_top_of_le_ne_top hm hy)) hlt
+      (by gcongr)
+  rw [← add_mul, hab, one_mul, h] at this
+  exact lt_irrefl _ this
 
 /-- For weights summing to `1` and a threshold `t` with `2 t ≤ ∑ j, w j * a j`, the weighted sum is
 at most twice its part over the indices with `t ≤ a j`: the other terms contribute at most `t`. -/
@@ -115,7 +143,8 @@ theorem sum_mul_le_two_mul_sum_mul_ite {J : Type*} [Fintype J] {w : J → ℝ≥
 
 variable {s : Finset X} {f g : X → ℝ≥0∞} {x₀ : X}
 
-/-- The total weight of `g` away from `x₀` is finite and at most that of `f`. -/
+/-- If `g ≤ f < ∞` away from `x₀`, the total weight of `g` away from `x₀` is finite and at most
+that of `f`. -/
 private theorem sum_erase_le_and_ne_top [DecidableEq X] (hne : ∀ x ∈ s, x ≠ x₀ → f x ≠ ⊤)
     (hdom : ∀ x ∈ s, x ≠ x₀ → g x ≤ f x) :
     ∑ x ∈ s.erase x₀, g x ≤ ∑ x ∈ s.erase x₀, f x ∧ ∑ x ∈ s.erase x₀, g x ≠ ⊤ := by
@@ -124,8 +153,8 @@ private theorem sum_erase_le_and_ne_top [DecidableEq X] (hne : ∀ x ∈ s, x �
   refine ⟨hle, ne_top_of_le_ne_top (ENNReal.sum_ne_top.2 fun x hx => ?_) hle⟩
   exact hne x (Finset.mem_of_mem_erase hx) (Finset.ne_of_mem_erase hx)
 
-/-- Away from `x₀` the smaller of two weight vectors of equal total mass is `g`, and `f` is finite
-there, so the designated atom `x₀` can only gain weight. -/
+/-- If `f` and `g` have equal total mass and `g ≤ f < ∞` away from `x₀`, then the designated atom
+`x₀` can only gain weight: `f x₀ ≤ g x₀`. -/
 theorem le_of_sum_eq_of_forall_ne_le (hx₀ : x₀ ∈ s) (hfg : ∑ x ∈ s, f x = ∑ x ∈ s, g x)
     (hne : ∀ x ∈ s, x ≠ x₀ → f x ≠ ⊤) (hdom : ∀ x ∈ s, x ≠ x₀ → g x ≤ f x) : f x₀ ≤ g x₀ := by
   classical
@@ -134,7 +163,8 @@ theorem le_of_sum_eq_of_forall_ne_le (hx₀ : x₀ ∈ s) (hfg : ∑ x ∈ s, f 
   calc f x₀ + ∑ x ∈ s.erase x₀, g x ≤ f x₀ + ∑ x ∈ s.erase x₀, f x := by gcongr
     _ = g x₀ + ∑ x ∈ s.erase x₀, g x := by simpa only [Finset.add_sum_erase _ _ hx₀] using hfg
 
-/-- The designated atom `x₀` absorbs exactly the total weight transferred onto it. -/
+/-- If `f` and `g` have equal total mass and `g ≤ f < ∞` away from `x₀`, then the designated atom
+`x₀` absorbs exactly the total weight transferred onto it. -/
 theorem add_sum_tsub_eq_of_forall_ne_le (hx₀ : x₀ ∈ s) (hfg : ∑ x ∈ s, f x = ∑ x ∈ s, g x)
     (hne : ∀ x ∈ s, x ≠ x₀ → f x ≠ ⊤) (hdom : ∀ x ∈ s, x ≠ x₀ → g x ≤ f x) :
     f x₀ + ∑ x ∈ s, (f x - g x) = g x₀ := by
@@ -149,13 +179,13 @@ theorem add_sum_tsub_eq_of_forall_ne_le (hx₀ : x₀ ∈ s) (hfg : ∑ x ∈ s,
     Finset.add_sum_erase _ _ hx₀, hfg, Finset.add_sum_erase _ _ hx₀]
 
 /-- **Rounding a weight vector to a common denominator.**  A weight vector of total mass one is
-turned into one whose entries are the multiples `m x / M` of `1 / M`, by rounding every weight but
-the one at a designated atom `x₀` down and letting `x₀` absorb the slack.  Away from `x₀` the
-rounded weight is below the original one and within `1 / M` of it; at `x₀` nothing is claimed,
-since that is where all the slack goes.
+turned, for `M > 0`, into one whose entries are the multiples `m x / M` of `1 / M`, by rounding
+every weight but the one at a designated atom `x₀` down and letting `x₀` absorb the slack. Away from
+`x₀` the rounded weight is below the original one and within `1 / M` of it; at `x₀` nothing is
+claimed, since that is where all the slack goes.
 
 The conclusion is stated multiplicatively, as `m x ≤ M * f x` and `M * f x ≤ m x + 1`, so that it
-holds with no inequality between `M` and the size of the weights. -/
+holds with no inequality between `M` and the size of the weights, and also for `M = 0`. -/
 theorem exists_nat_weights_of_sum_eq_one (hx₀ : x₀ ∈ s) (hf : ∑ x ∈ s, f x = 1) (M : ℕ) :
     ∃ m : X → ℕ, ∑ x ∈ s, m x = M ∧ (∀ x ∈ s, x ≠ x₀ → (m x : ℝ≥0∞) ≤ M * f x) ∧
       ∀ x ∈ s, x ≠ x₀ → (M : ℝ≥0∞) * f x ≤ (m x : ℝ≥0∞) + 1 := by

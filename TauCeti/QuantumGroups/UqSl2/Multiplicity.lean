@@ -29,8 +29,8 @@ consequences.
   multiplicity spaces where the source multiplicity is nonzero,
   `dim Hom_U(V, W) = ∑_(m,ε) dim Hom_U(L_m^ε, V) · dim Hom_U(L_m^ε, W)`.
 
-Both are the specializations of the general statements for a semisimple module over an
-algebraically closed field, `TauCeti.endAlgEquivPiEnd`,
+Both are the specializations of the general statements for a semisimple module whose simple
+submodules have scalar endomorphisms, `TauCeti.endAlgEquivPiEnd`,
 `TauCeti.nonempty_end_algEquiv_pi_matrix` and `TauCeti.finrank_linearMap_eq_finsum`, to the
 complete list of finite-dimensional simple `UqSl2 q`-modules supplied by the classification.
 
@@ -78,6 +78,7 @@ noncomputable def linearMapEquivPiLinearMapLadderModule (hq : IsGenericQuantumPa
     LadderModule.isSimpleModule (m := p.1) (ε := p.2)
       (quantumFactorial_ne_zero hq _)
   linearMapEquivPiLinearMap ℂ (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
+    (fun _ => (IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed ℂ).2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
     (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N))
 
@@ -106,6 +107,7 @@ theorem linearMapEquivPiLinearMapLadderModule_symm_apply_apply (hq : IsGenericQu
       (quantumFactorial_ne_zero hq _)
   exact linearMapEquivPiLinearMap_symm_apply_apply ℂ
     (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
+    (fun _ => (IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed ℂ).2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
     (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N)) T
     (j := (m, ε)) φ v
@@ -160,6 +162,7 @@ theorem nonempty_end_algEquiv_pi_matrix_ladderModule (hq : IsGenericQuantumParam
     LadderModule.isSimpleModule (m := p.1) (ε := p.2)
       (quantumFactorial_ne_zero hq _)
   exact nonempty_end_algEquiv_pi_matrix ℂ (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
+    (fun _ => (IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed ℂ).2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
     (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N))
 
@@ -179,6 +182,7 @@ theorem finrank_linearMap_eq_finsum_ladderModule (hq : IsGenericQuantumParameter
     LadderModule.isSimpleModule (m := p.1) (ε := p.2)
       (quantumFactorial_ne_zero hq _)
   exact finrank_linearMap_eq_finsum ℂ (fun p : ℕ × ℤˣ => LadderModule q p.1 p.2)
+    (fun _ => (IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed ℂ).2)
     (fun _ _ => LadderModule.eq_of_nonempty_linearEquiv hq)
     (fun N _ => exists_linearEquiv_ladderModule_of_isLocallyFiniteModule hq (V := N)) hW
 

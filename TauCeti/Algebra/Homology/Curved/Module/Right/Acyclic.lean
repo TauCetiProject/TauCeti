@@ -52,6 +52,8 @@ particular its preimage in the closed category is extension-closed in the sense 
   `TauCeti.CurvedDGRightModuleCat.prop_X₁_of_shortExact`: an isomorphism-closed triangulated
   subcategory containing all totalizations is closed under extensions, cokernels of
   monomorphisms and kernels of epimorphisms.
+* `TauCeti.CurvedDGRightModuleCat.prop_cone_iff_prop_cokernelObj`: such a subcategory contains the
+  cone of an injective closed map exactly when it contains its cokernel.
 * `TauCeti.CurvedDGRightModuleCat.absolutelyAcyclic_le_coacyclic`: absolutely acyclic modules are
   coacyclic, because the curved homotopy category has coproducts.
 * `TauCeti.CurvedDGRightModuleCat.absolutelyAcyclic_le_contraacyclic`: absolutely acyclic modules
@@ -153,6 +155,18 @@ theorem prop_cone_iff_of_shortExact :
   have hT := hQ _ (totalizations_totalization hS)
   exact ⟨fun hC ↦ prop_target_of_prop_cone _ Q hC hT,
     fun h₃ ↦ prop_source_of_prop_cone _ Q h₃ hT⟩
+
+omit hS in
+/-- For an injective closed map `f`, an isomorphism-closed triangulated subcategory containing the
+totalizations of short exact sequences contains the cone of `f` exactly when it contains its
+cokernel. -/
+theorem prop_cone_iff_prop_cokernelObj {M N : CurvedDGRightModuleCat.{u, u, u} h}
+    {f : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N}
+    (hf : Function.Injective (closedHom f)) :
+    Q (DGHomotopyCategory.of R (cone f)) ↔ Q (DGHomotopyCategory.of R (cokernelObj f)) :=
+  prop_cone_iff_of_shortExact Q hQ (S := ShortComplex.mk f (cokernelπ f) (comp_cokernelπ f)) <|
+    shortExact_iff.2 ⟨hf, closedHom_cokernelπ_surjective f, closedHom_cokernelπ_eq_zero_iff f⟩
 
 /-- **Closure under extensions.** An isomorphism-closed triangulated subcategory of the curved
 homotopy category containing all totalizations contains the middle term of a short exact

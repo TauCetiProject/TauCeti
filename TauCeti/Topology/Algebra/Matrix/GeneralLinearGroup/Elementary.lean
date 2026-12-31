@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.Topology.Homotopy.HomotopyClassGroup.Basic
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Elementary matrices of continuous functions are nullhomotopic
@@ -40,6 +41,9 @@ real circle.
 
 * `TauCeti.continuous_transvectionUnit`: the elementary matrix `1 + a Eᵢⱼ` depends continuously
   on `a`.
+* `ContinuousMap.exists_evalGL_prodMk_eq`: over a weakly locally compact `X`, a continuous family of
+  invertible matrices over `C(X, R)` with parameter in `T`, for instance a path, is the family of
+  slices of an invertible matrix over `C(X × T, R)`.
 * `ContinuousMap.evalGL_homotopic_one_of_mem_elementarySubgroup`: the evaluation of an elementary
   matrix over `C(X, R)` is homotopic to the constant map `1`.
 * `ContinuousMap.evalGL_homotopicRel_one_of_mem_elementarySubgroup`: if moreover it equals `1`
@@ -75,6 +79,18 @@ theorem continuous_transvectionUnit {i j : n} (hij : i ≠ j) :
     · simp only [h, ite_false, add_zero]
       fun_prop
 
+/-- A ring homomorphism with dense range approximates every elementary matrix by invertible
+matrices over its source ring. -/
+theorem _root_.DenseRange.elementarySubgroup_le_topologicalClosure_range_map {A : Type*} [Ring A]
+    {S : Type*} [Ring S] [TopologicalSpace S] [IsTopologicalRing S] {f : A →+* S}
+    (hf : DenseRange f) {ι : Type*} [Fintype ι] [DecidableEq ι] :
+    elementarySubgroup ι S ≤
+      (Units.map (f.mapMatrix (m := ι)).toMonoidHom).range.topologicalClosure := by
+  refine elementarySubgroup_le_iff.2 fun i j hij c ↦
+    map_mem_closure (continuous_transvectionUnit hij) (hf c) ?_
+  rintro _ ⟨a, rfl⟩
+  exact ⟨transvectionUnit hij a, f.unitsMap_mapMatrix_transvectionUnit hij a⟩
+
 end TauCeti
 
 namespace ContinuousMap
@@ -92,8 +108,8 @@ def evalGL : GL n C(X, R) →* C(X, GL n R) where
     { toFun x :=
         Units.map ((Pi.evalRingHom _ x).comp (FunLike.coeRingHom C(X, R))).mapMatrix.toMonoidHom g
       continuous_toFun := Units.continuous_iff.2
-        ⟨continuous_matrix fun i j ↦ by simpa using (g.val i j).continuous,
-          continuous_matrix fun i j ↦ by simpa using (g⁻¹.val i j).continuous⟩ }
+        ⟨g.val.continuous_map_evalRingHom.congr fun x ↦ by ext; simp,
+          g⁻¹.val.continuous_map_evalRingHom.congr fun x ↦ by ext; simp⟩ }
   map_one' := by ext; simp
   map_mul' g h := by ext; simp
 
@@ -110,6 +126,37 @@ theorem coe_inv_evalGL_apply (g : GL n C(X, R)) (x : X) (i j : n) :
     (((evalGL g x)⁻¹ : GL n R) : Matrix n n R) i j =
       ((g⁻¹ : GL n C(X, R)) : Matrix n n C(X, R)) i j x :=
   (rfl)
+
+/-- The evaluation of an invertible matrix of continuous functions at `x` is its image under
+evaluation of functions at `x`. This is not a simp lemma, because `ContinuousMap.coe_evalGL_apply`
+is. -/
+theorem coe_evalGL (g : GL n C(X, R)) (x : X) :
+    (evalGL g x : Matrix n n R) = g.val.map (FunLike.evalRingHom C(X, R) x) := by
+  ext
+  simp
+
+/-- The inverse of the evaluation at `x` is the image of the inverse matrix under evaluation of
+functions at `x`. -/
+theorem coe_inv_evalGL (g : GL n C(X, R)) (x : X) :
+    ((evalGL g x)⁻¹ : GL n R).val = g⁻¹.val.map (FunLike.evalRingHom C(X, R) x) := by
+  ext
+  simp
+
+/-- **Uncurrying a family of invertible matrices.** Let `X` be weakly locally compact. A
+continuous family of invertible matrices of functions on `X` with parameter in `T`, for instance a
+path, comes from an invertible matrix of functions on `X × T`. -/
+theorem exists_evalGL_prodMk_eq [WeaklyLocallyCompactSpace X] {T : Type*} [TopologicalSpace T]
+    (γ : C(T, GL n C(X, R))) :
+    ∃ w : GL n C(X × T, R), ∀ x t, evalGL w (x, t) = evalGL (γ t) x := by
+  have hc (v : C(T, Matrix n n C(X, R))) (i j : n) :
+      Continuous fun p : X × T ↦ v p.2 i j p.1 := by fun_prop
+  refine ⟨⟨.of fun i j ↦ ⟨_, hc ⟨_, Units.continuous_val.comp γ.continuous⟩ i j⟩,
+    .of fun i j ↦ ⟨_, hc ⟨_, Units.continuous_coe_inv.comp γ.continuous⟩ i j⟩,
+    Matrix.ext_map_evalRingHom fun p ↦ ?_, Matrix.ext_map_evalRingHom fun p ↦ ?_⟩,
+    fun x t ↦ by ext; simp⟩ <;>
+    rw [Matrix.map_mul, Matrix.map_one _ (map_zero _) (map_one _)]
+  · exact (congrArg₂ (· * ·) (by ext; simp) (by ext; simp)).trans (evalGL (γ p.2) p.1).mul_inv
+  · exact (congrArg₂ (· * ·) (by ext; simp) (by ext; simp)).trans (evalGL (γ p.2) p.1).inv_mul
 
 /-- An elementary matrix of continuous functions evaluates to the elementary matrix of the value
 of its coefficient. -/

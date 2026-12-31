@@ -12,7 +12,9 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 # Reducing subspaces of inner-product spaces
 
 A subspace reduces an endomorphism when both it and its orthogonal complement are invariant.
-For a symmetric endomorphism, invariance of the subspace alone is enough. When an orthogonal
+For a symmetric endomorphism, invariance of the subspace alone is enough; in particular a symmetric
+endomorphism preserves the orthogonal complement of each of its eigenvectors
+(`LinearMap.IsSymmetric.orthogonal_span_singleton_mem_invtSubmodule`). When an orthogonal
 projection exists, reduction is equivalently commutation with that projection; in particular the
 orthogonal projection onto a subspace invariant under a symmetric endomorphism commutes with it.
 More generally, an idempotent whose range and kernel are orthogonal both for the inner product and
@@ -30,6 +32,10 @@ and its adjoint, the adjoint of the restriction of `A` is the restriction of the
 subspace is self-adjoint (`IsSelfAdjoint.restrict`). The formula for the adjoint of a restriction
 also holds for an endomorphism of a finite-dimensional space and a subspace invariant under it and
 its adjoint (`LinearMap.adjoint_restrict`).
+
+A subspace invariant under a star homomorphism into the bounded operators on a Hilbert space is
+reducing, so its orthogonal projection commutes with every operator in the image
+(`NonUnitalStarAlgHom.commute_starProjection_of_forall_apply_mem`).
 
 For a kernel, `Commute.starProjection_ker` deduces projection commutation
 from commutation with the operator and its adjoint. This kernel-projection argument is adapted
@@ -79,6 +85,15 @@ theorem _root_.LinearMap.IsSymmetric.isReducing_iff_mem_invtSubmodule {A : Modul
     U.IsReducing A ↔ U ∈ A.invtSubmodule :=
   ⟨IsReducing.mem_invtSubmodule, fun hU ↦
     ⟨hU, hA.orthogonalComplement_mem_invtSubmodule hU⟩⟩
+
+/-- A symmetric endomorphism preserves the orthogonal complement of each of its eigenvectors. -/
+theorem _root_.LinearMap.IsSymmetric.orthogonal_span_singleton_mem_invtSubmodule
+    {A : Module.End 𝕜 E} (hA : A.IsSymmetric) {e : E} {c : 𝕜} (he : A e = c • e) :
+    (𝕜 ∙ e)ᗮ ∈ A.invtSubmodule :=
+  hA.orthogonalComplement_mem_invtSubmodule <| (mem_invtSubmodule A).2 fun x hx ↦ by
+    obtain ⟨d, rfl⟩ := mem_span_singleton.1 hx
+    rw [mem_comap, map_smul, he, smul_smul]
+    exact smul_mem _ _ (mem_span_singleton_self e)
 
 /-- A subspace admitting an orthogonal projection reduces an endomorphism exactly when its
 orthogonal projection commutes with that endomorphism. -/
@@ -211,6 +226,17 @@ theorem ContinuousLinearMap.isReducing_adjoint_iff [CompleteSpace E] [U.HasOrtho
     {A : E →L[𝕜] E} : U.IsReducing A.adjoint ↔ U.IsReducing A := by
   rw [isReducing_iff_mem_invtSubmodule_adjoint, isReducing_iff_mem_invtSubmodule_adjoint,
     adjoint_adjoint, and_comm]
+
+/-- A subspace invariant under a star representation `π` on a Hilbert space is reducing: its
+orthogonal projection commutes with every operator `π a`. -/
+theorem NonUnitalStarAlgHom.commute_starProjection_of_forall_apply_mem {D : Type*}
+    [NonUnitalNonAssocSemiring D] [Module 𝕜 D] [Star D] [CompleteSpace E]
+    [U.HasOrthogonalProjection] {π : D →⋆ₙₐ[𝕜] (E →L[𝕜] E)} (hU : ∀ a, ∀ x ∈ U, π a x ∈ U)
+    (a : D) : Commute U.starProjection (π a) := by
+  refine isReducing_coe_iff_commute_starProjection.1
+    (ContinuousLinearMap.isReducing_iff_mem_invtSubmodule_adjoint.2 ⟨hU a, ?_⟩)
+  rw [← ContinuousLinearMap.star_eq_adjoint, ← map_star]
+  exact hU (star a)
 
 /-- A kernel invariant under an operator and its adjoint has a commuting projection. -/
 theorem Commute.starProjection_ker [CompleteSpace E] {B T : E →L[𝕜] E}

@@ -594,7 +594,7 @@ theorem contDiff_quantizationKernel (b : Symbol n V W m) (k : ℕ) (hk : m + k <
     fun i hi x hx ξ ↦ ?_⟩
   have hslice : ContDiff ℝ i fun y ↦ b.coefficient (y, ξ) :=
     (b.contDiff_coefficient_slice ξ).of_le (mod_cast le_top)
-  refine (norm_iteratedFDeriv_le_sum_coordinateDeriv hslice x).trans ?_
+  refine (norm_iteratedFDeriv_le_sum_coordinateDeriv hslice.contDiffAt).trans ?_
   calc ∑ r : Fin i → Fin n, ‖coordinateDeriv (List.ofFn r) (fun y ↦ b.coefficient (y, ξ)) x‖
       ≤ ∑ r : Fin i → Fin n, C (List.ofFn r) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) :=
         Finset.sum_le_sum fun r _ ↦ by simpa [mixedDeriv_def] using hC (List.ofFn r) x hx ξ
