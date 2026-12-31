@@ -55,6 +55,8 @@ of `M` with `chi_lam = χ`: the intersection of the flag of `M` with `M_χ`
   `U(𝔟)`-module with a finite basis of weight vectors.
 * `TauCeti.exists_hasVermaFlag_balancedExtension`: for a finite-dimensional `U(𝔟)`-module which is
   the sum of its weight spaces, the Verma module `M(χ)` occurs `dim E_χ` times.
+* `TauCeti.HasVermaFlag.iSup_generalizedCharacter_eq_top`: a module with a Verma flag is the sum of
+  the generalized eigenspaces of the centre.
 * `TauCeti.HasVermaFlag.hasFiltrationFactors_generalizedCharacter`: the generalized eigenspace `M_χ`
   has a filtration whose factors are the factors `M(lam)` of the flag of `M` with `chi_lam = χ`, and
   `TauCeti.HasVermaFlag.hasFiltrationFactors_generalizedCharacter_subtype`, the same for a flag
@@ -256,6 +258,23 @@ open TauCeti.UniversalEnvelopingAlgebra
 variable {b} {M : Type*} [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
   [Module (_root_.UniversalEnvelopingAlgebra K L) M]
   [IsScalarTower K (_root_.UniversalEnvelopingAlgebra K L) M]
+
+/-- **A module with a Verma flag is the sum of the generalized eigenspaces of the centre.** It is
+killed by the product of the kernels of the central characters `chi_lam` of the factors `M(lam)` of
+its flag. -/
+theorem HasVermaFlag.iSup_generalizedCharacter_eq_top {s : Multiset (Dual K H)}
+    (h : HasVermaFlag b M s)
+    (hcompat : ∀ (x : L) (m : M), _root_.UniversalEnvelopingAlgebra.ι K x • m = ⁅x, m⁆) :
+    ⨆ χ, generalizedCharacter K L M χ = ⊤ := by
+  refine iSup_generalizedCharacter_eq_top_of_forall_mem_prod (s.map (vermaCentralCharacter b))
+    fun z hz ↦ LinearMap.ext fun m ↦ ?_
+  rw [Multiset.map_map] at hz
+  rw [centralAction_apply, representation_apply_eq_smul hcompat, LinearMap.zero_apply,
+    ← Subalgebra.smul_def]
+  -- The centre acts on `M(lam)` through `chi_lam`.
+  exact h.smul_eq_zero_of_mem_prod (fun lam _ ↦
+    (VermaModule.hasInfinitesimalCharacter b lam).ker_le_annihilator (cyclicModule_ι_smul _)) hz
+    Submodule.mem_top
 
 /-- **The generalized eigenspaces of the centre inherit Verma flags.** Let `M` be a `U(L)`-module
 whose action extends the Lie action of `L` on `M`, with a Verma flag with factors `M(lam)`,

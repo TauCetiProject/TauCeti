@@ -39,6 +39,8 @@ of the facts that make it a Hopf algebra over `ℤ`
 * `TauCeti.UniversalEnvelopingAlgebra.comul_ι_dividedPower` and
   `TauCeti.UniversalEnvelopingAlgebra.comul_ι_choose`: the coefficient-one coproduct formulas
   for the two families of Kostant generators.
+* `TauCeti.UniversalEnvelopingAlgebra.counit_map`: the induced algebra homomorphisms preserve
+  the counit.
 * `TauCeti.UniversalEnvelopingAlgebra.mapBialgHom_id` and
   `TauCeti.UniversalEnvelopingAlgebra.mapBialgHom_comp`: the induced bialgebra homomorphisms are
   functorial.
@@ -316,6 +318,12 @@ theorem mapBialgHom_toAlgHom (f : LieHom R L₁ L₂) :
     (mapBialgHom R f : _root_.UniversalEnvelopingAlgebra R L₁ →ₐ[R]
       _root_.UniversalEnvelopingAlgebra R L₂) = map R f :=
   AlgHom.ext fun _ => rfl
+
+/-- **The algebra homomorphism induced by a Lie homomorphism preserves the counit.** -/
+@[simp]
+theorem counit_map (f : LieHom R L₁ L₂) (u : _root_.UniversalEnvelopingAlgebra R L₁) :
+    Coalgebra.counit (R := R) (map R f u) = Coalgebra.counit (R := R) u :=
+  CoalgHomClass.counit_comp_apply (mapBialgHom R f) u
 
 /-- The bialgebra homomorphism induced by a Lie homomorphism agrees with it on Lie generators. -/
 -- `simp`-normal form is `mapBialgHom_ι'`, since `simp` unfolds `ι` through `ι_apply`.
