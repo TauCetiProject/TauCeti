@@ -55,7 +55,7 @@ namespace LinearMap
 
 /-- A bilinear map that is skew-symmetric on the vectors of a basis is skew-symmetric. -/
 theorem apply_eq_neg_apply_of_basis {ι R M P : Type*} [CommSemiring R] [AddCommMonoid M]
-    [AddCommGroup P] [Module R M] [Module R P] (b : Module.Basis ι R M) {B : M →ₗ[R] M →ₗ[R] P}
+    [AddCommGroup P] [Module R M] [Module R P] (B : M →ₗ[R] M →ₗ[R] P) (b : Module.Basis ι R M)
     (h : ∀ i j, B (b i) (b j) = -B (b j) (b i)) (x y : M) : B x y = -B y x := by
   have hB : B = -B.flip := ext_basis b b fun i j ↦ by simpa using h i j
   exact congr_fun₂ hB x y

@@ -67,7 +67,7 @@ def ofBasis : SkewLatticeDatum N where
     have := Module.Finite.finite_basis b
     b.finiteIndex_span_range_nsmul w fun i ↦ (hw i).ne'
   form := b.constr₂ b ω
-  form_skew := LinearMap.apply_eq_neg_apply_of_basis b fun i j ↦ by simpa using hskew i j
+  form_skew := LinearMap.apply_eq_neg_apply_of_basis _ b fun i j ↦ by simpa using hskew i j
   form_unfrozen_dualSublattice_den_eq_one := LinearMap.den_apply_apply_eq_one_of_mem_span _ <| by
     rintro _ ⟨i, hi, rfl⟩ _ ⟨j, rfl⟩
     rw [constr₂_basis_nsmul]
