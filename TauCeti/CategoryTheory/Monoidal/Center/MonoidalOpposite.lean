@@ -57,6 +57,14 @@ braiding, the braiding condition of `toMop` holds at `Z, Z'` exactly when the do
   `CategoryTheory.Center.fromMopBraided_toMonoidal`) and
   `CategoryTheory.Center.toMop_μ_comp_map_braiding_eq_iff`: compatibility with the reverse
   braiding, and the obstruction for the ordinary braiding.
+
+## References
+
+* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], Definition 7.13.1
+  for the Drinfeld centre and Exercise 7.13.5 for the tensor equivalence obtained by inverting
+  half-braidings. The book's half-braiding `U ⊗ Z ≅ Z ⊗ U` is inverse to Mathlib's
+  `β U : Z ⊗ U ≅ U ⊗ Z`. The two braiding formulas and the double-braiding obstruction are
+  separate arguments here.
 -/
 
 public section
