@@ -482,10 +482,29 @@ theorem abs_re_apply_self_le {σ₁ σ₂ : 𝕜 →+* 𝕜} [RingHomIsometric �
   (RCLike.abs_re_le_norm (a u u)).trans ((a.le_opNorm₂ u u).trans_eq (by ring))
 
 /-- The diagonal square-root expression `√(RCLike.re (a u u))` of a continuous map
-`a : V →SL[σ₁] V →SL[σ₂] 𝕜` with isometric scalar maps is bounded above by `√‖a‖ * ‖u‖`. -/
-theorem sqrt_re_apply_self_le_mul_norm {σ₁ σ₂ : 𝕜 →+* 𝕜} [RingHomIsometric σ₁]
-    [RingHomIsometric σ₂] (a : V →SL[σ₁] V →SL[σ₂] 𝕜) (u : V) :
+`a : V →SL[σ₁] V →SL[σ₂] 𝕜` with isometric `σ₂` is bounded above by `√‖a‖ * ‖u‖`. -/
+theorem sqrt_re_apply_self_le_mul_norm {σ₁ σ₂ : 𝕜 →+* 𝕜} [RingHomIsometric σ₂]
+    (a : V →SL[σ₁] V →SL[σ₂] 𝕜) (u : V) :
     Real.sqrt (RCLike.re (a u u)) ≤ Real.sqrt ‖a‖ * ‖u‖ := by
+  rcases eq_or_ne (a u u) 0 with h0 | hne
+  · simp only [h0, map_zero, Real.sqrt_zero]
+    positivity
+  have hcont : Continuous σ₁ := by
+    have h : Continuous fun c : 𝕜 ↦ a (c • u) u * (a u u)⁻¹ := by fun_prop
+    exact h.congr fun c ↦ by simp [map_smulₛₗ, mul_inv_cancel_right₀ hne]
+  have hreal (r : ℝ) : σ₁ (r : 𝕜) = (r : 𝕜) := by
+    simpa [RCLike.real_smul_eq_coe_mul] using map_real_smul σ₁ hcont r 1
+  have hI : σ₁ RCLike.I = RCLike.I ∨ σ₁ RCLike.I = -RCLike.I := by
+    rcases RCLike.I_mul_I_ax (K := 𝕜) with hI | hI
+    · exact Or.inl (by simp [hI])
+    · exact sq_eq_sq_iff_eq_or_eq_neg.mp <| by
+        rw [sq, ← map_mul, hI, map_neg, map_one, sq, hI]
+  have : RingHomIsometric σ₁ := ⟨fun {z} ↦ by
+    rw [← RCLike.re_add_im z, map_add, map_mul, hreal, hreal]
+    rcases hI with hI | hI
+    · rw [hI]
+    · rw [hI, mul_neg, ← sub_eq_add_neg, ← RCLike.conj_eq_re_sub_im, RCLike.norm_conj,
+        RCLike.re_add_im]⟩
   rw [← Real.sqrt_sq (norm_nonneg u), ← Real.sqrt_mul' _ (sq_nonneg _)]
   exact Real.sqrt_le_sqrt ((le_abs_self _).trans (a.abs_re_apply_self_le u))
 
