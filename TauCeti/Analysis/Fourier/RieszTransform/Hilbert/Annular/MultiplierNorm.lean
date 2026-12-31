@@ -65,8 +65,8 @@ theorem fourierMultiplierNorm_hilbert_gaussianComplexification_eq_iInf
       eLpNorm_congr_ae (ae_eq_of_tendsto_eLpNorm_sub hp0 le_rfl (hlim f) hfg)]
     exact hg
   · -- The operator norm of H is itself an admissible principal-value bound.
-    refine iInf₂_le_of_le ‖H‖₊ (fun _ hf ↦ ?_) le_rfl
+    refine iInf₂_le_of_le ‖H‖₊ (fun f hf ↦ ?_) le_rfl
     exact exists_memLp_tendsto_eLpNorm_ae_tendsto_integral_hilbertKernel_of_tendsto_eLpNorm
-      hp ht (hr false) (hr true) hf H hlim
+      hp ht (hr false) (hr true) hf H (hlim (hf.toLp f))
 
 end TauCeti
