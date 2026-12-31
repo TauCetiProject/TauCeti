@@ -42,7 +42,8 @@ property holding almost surely in the localized form, no completeness is needed
 (`ProbabilityTheory.locally_ae_iff_ae`). In particular, on a complete filtration, having càdlàg
 paths locally and having almost surely càdlàg paths locally are equivalent
 (`ProbabilityTheory.locally_isCadlag_iff_locally_ae`). Without completeness, almost every path of a
-process which has locally càdlàg paths is càdlàg (`ProbabilityTheory.Locally.ae_isCadlag`), and for
+process which has locally càdlàg paths is càdlàg (`ProbabilityTheory.Locally.ae_isCadlag`), and
+likewise for right-continuous paths (`ProbabilityTheory.Locally.ae_isRightContinuous`), and for
 a process with càdlàg paths, adding the càdlàg property of all paths to a local property does not
 change it (`ProbabilityTheory.locally_and_isCadlag_iff`).
 
@@ -152,16 +153,26 @@ theorem locally_ae_bot_eq_zero_and_iff {p : (ι → Ω → E) → Prop} :
 
 variable [TopologicalSpace E]
 
+omit [OrderBot ι] [Zero E] in
+/-- Right continuity of a path at a time `i` only depends on the path up to some time `k`. -/
+private theorem exists_forall_eqOn_Iic_continuousWithinAt_Ioi (i : ι) :
+    ∃ k, ∀ f g : ι → E, EqOn f g (Iic k) → ContinuousWithinAt f (Ioi i) i →
+      ContinuousWithinAt g (Ioi i) i :=
+  (isBounded_le_nhds i).imp fun _ hk _ _ hfg hf ↦
+    have h := eventuallyEq_of_mem hk hfg.symm
+    hf.congr_of_eventuallyEq (nhdsWithin_le_nhds h) h.eq_of_nhds
+
+/-- Almost every path of a process which has locally right-continuous paths is right-continuous. -/
+theorem Locally.ae_isRightContinuous (hX : Locally (fun Y ↦ ∀ ω, IsRightContinuous (Y · ω)) 𝓕 X P) :
+    ∀ᵐ ω ∂P, IsRightContinuous (X · ω) :=
+  hX.ae exists_forall_eqOn_Iic_continuousWithinAt_Ioi
+
 /-- On a complete filtration, a process has locally right-continuous paths iff almost all its
 paths are right-continuous. -/
 theorem locally_isRightContinuous_iff [𝓕.IsComplete P] :
     Locally (fun Y ↦ ∀ ω, IsRightContinuous (Y · ω)) 𝓕 X P ↔
       ∀ᵐ ω ∂P, IsRightContinuous (X · ω) :=
-  locally_iff_ae (p := fun f i ↦ ContinuousWithinAt f (Ioi i) i)
-    (fun i ↦ (isBounded_le_nhds i).imp fun _ hk _ _ hfg hf ↦
-      have h := eventuallyEq_of_mem hk hfg.symm
-      hf.congr_of_eventuallyEq (nhdsWithin_le_nhds h) h.eq_of_nhds)
-    fun _ ↦ continuousWithinAt_const
+  locally_iff_ae exists_forall_eqOn_Iic_continuousWithinAt_Ioi fun _ ↦ continuousWithinAt_const
 
 /-- On a complete filtration, a process has locally continuous paths iff almost all its paths are
 continuous. -/

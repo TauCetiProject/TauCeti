@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.WanderingSet
 public import TauCeti.Topology.Homeomorph.PreservingSet
 public import TauCeti.Topology.Spectral.LocallySpectral
 public import TauCeti.Topology.Spectral.Taut
+import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Maps.IsOpenMap
@@ -372,21 +373,17 @@ passes through `W ∖ γ(W)`, for every quasi-compact open neighbourhood `W` of 
 theorem exists_zpow_apply_mem_sdiff_image (hWo : IsOpen W) (hWc : IsCompact W)
     (hfW : fixedPoints γ ⊆ W) (hx : x ∉ fixedPoints γ) :
     ∃ m : ℤ, (γ ^ m) x ∈ W \ γ '' W := by
-  have hbdd : ∃ b : ℤ, ∀ m : ℤ, (γ ^ m) x ∈ W → b ≤ m := by
-    obtain ⟨N, hN⟩ := eventually_atTop.1 (hγ.eventually_symm_iterate_notMem hx hWo hWc)
-    refine ⟨-N, fun m hm ↦ ?_⟩
-    by_contra! hlt
-    obtain ⟨k, rfl⟩ : ∃ k : ℕ, m = -k := ⟨m.natAbs, by lia⟩
-    exact hN k (by lia) (by simpa [← coe_pow] using hm)
   obtain ⟨n, hn⟩ := (hγ.eventually_iterate_mem x hWo hfW).exists
-  -- take the first time at which the orbit is in `W`
-  obtain ⟨m, hm, hmin⟩ := Int.exists_least_of_bdd hbdd ⟨n, by simpa using hn⟩
+  -- take a time at which the orbit enters `W`
+  obtain ⟨m, hm, hm'⟩ := Int.exists_and_not_sub_one (P := fun m ↦ (γ ^ m) x ∈ W)
+    ⟨n, by simpa using hn⟩ ((hγ.eventually_symm_iterate_notMem hx hWo hWc).mono fun k hk ↦ by
+      simpa [← coe_pow] using hk)
   refine ⟨m, hm, ?_⟩
   rintro ⟨v, hv, hvm⟩
   have hv' : (γ ^ (m - 1)) x = v := by
     rw [sub_eq_neg_add, zpow_add_apply, ← hvm]
     simp
-  exact absurd (hmin (m - 1) (hv' ▸ hv)) (by lia)
+  exact hm' (hv' ▸ hv)
 
 /-- The orbit space of the complement of the fixed locus is quasi-compact, for a homeomorphism of a
 prespectral space that is contracting to its fixed points. -/

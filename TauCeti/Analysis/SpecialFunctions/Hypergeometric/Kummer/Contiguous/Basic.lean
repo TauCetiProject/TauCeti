@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Contiguous relations and derivative of the regularized Kummer function
@@ -29,6 +30,8 @@ Kummer solution of the incomplete Gamma continued fraction (DLMF 8.9.1).
 
 ## Main results
 
+* `Complex.hasSum_Gamma_mul_regularizedHGFun_singleton_prod_div` — the ordinary Kummer series
+  sums to `Γ(β) 𝐌(α, β, z)` when `β` is not a nonpositive integer.
 * `Complex.regularizedHGFun_zero_singleton` — `𝐌(0, b, z) = (Γ b)⁻¹`.
 * `Complex.hasDerivAt_regularizedHGFun_singleton`, `Complex.deriv_regularizedHGFun_singleton` —
   `∂𝐌(a, b, z)/∂z = a 𝐌(a + 1, b + 1, z)` (DLMF 13.3.15).
@@ -75,6 +78,19 @@ are `(a)ₙ / (n! Γ(b + n))`. -/
 theorem regularizedHGFunCoeff_singleton (a b : ℂ) (n : ℕ) :
     regularizedHGFunCoeff {a} {b} n = (ascPochhammer ℂ n).eval a / (n ! * Gamma (b + n)) := by
   simp [regularizedHGFunCoeff]
+
+/-- If `β` is not a nonpositive integer, the ordinary Kummer series
+`∑ₙ (∏_{j < n} (α + j) / (β + j)) zⁿ / n!` converges to `Γ(β) 𝐌(α, β, z)`. -/
+theorem hasSum_Gamma_mul_regularizedHGFun_singleton_prod_div (α z : ℂ) {β : ℂ}
+    (hβ : ∀ m : ℕ, β ≠ -m) :
+    HasSum (fun n : ℕ => (∏ j ∈ Finset.range n, (α + j) / (β + j)) / n ! * z ^ n)
+      (Gamma β * regularizedHGFun {α} {β} z) := by
+  refine ((hasSum_regularizedHGFun (by simp) z).mul_left (Gamma β)).congr_fun fun n => ?_
+  have hG := Gamma_ne_zero hβ
+  rw [regularizedHGFunCoeff_singleton, Gamma_add_natCast_eq_ascPochhammer_eval_mul hβ,
+    Finset.prod_div_distrib, ← TauCeti.ascPochhammer_eval_eq_prod_range,
+    ← TauCeti.ascPochhammer_eval_eq_prod_range]
+  field_simp
 
 /-- The constant term of the regularized Kummer series `𝐌(a, b, z)` is `(Γ b)⁻¹`. -/
 @[simp]

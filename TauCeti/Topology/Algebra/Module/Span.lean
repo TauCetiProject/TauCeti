@@ -28,11 +28,12 @@ are dense (`DenseRange.finset_sum_smul`). Over a separable scalar ring, a module
 countable densely spanning family is separable (`TopologicalSpace.SeparableSpace.of_dense_span`),
 and so is one containing a separable densely spanning set
 (`TopologicalSpace.IsSeparable.separableSpace_of_dense_span`). A linear map has dense range when no
-proper closed submodule contains its range (`DenseRange.of_forall_isClosed_submodule_eq_top`), and
-a dense range together with any open submodule spans the target
-(`LinearMap.range_sup_eq_top_of_denseRange`). For linear maps with open kernels from a module with
-separately continuous addition, agreement on a densely spanning family implies equality
-(`LinearMap.eq_of_isOpen_ker_of_dense`). The target can be purely algebraic.
+proper closed submodule contains its range (`DenseRange.of_forall_isClosed_submodule_eq_top`), or
+when the images of some family have dense span (`DenseRange.of_dense_span`), and a dense range
+together with any open submodule spans the target (`LinearMap.range_sup_eq_top_of_denseRange`). For
+linear maps with open kernels from a module with separately continuous addition, agreement on a
+densely spanning family implies equality (`LinearMap.eq_of_isOpen_ker_of_dense`). The target can be
+purely algebraic.
 -/
 
 public section
@@ -166,6 +167,16 @@ theorem DenseRange.of_forall_isClosed_submodule_eq_top {R M N F : Type*} [Semiri
       (Submodule.isClosed_topologicalClosure _)
       fun x ↦ Submodule.le_topologicalClosure _ (LinearMap.mem_range_self (LinearMap.ofClass f) x)
   rwa [LinearMap.coe_range, LinearMap.coe_ofClass] at hd
+
+/-- A linear map has dense range if the images of some family of vectors have dense span. -/
+theorem DenseRange.of_dense_span {R M N F ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] [TopologicalSpace N] [FunLike F M N] [LinearMapClass F R M N]
+    {f : F} {g : ι → M} (h : Dense (Submodule.span R (Set.range fun i ↦ f (g i)) : Set N)) :
+    DenseRange f := by
+  rw [DenseRange, ← LinearMap.coe_ofClass (f := f), ← LinearMap.coe_range]
+  refine h.mono (SetLike.coe_subset_coe.2 (Submodule.span_le.2 ?_))
+  rintro _ ⟨i, rfl⟩
+  exact ⟨g i, congrFun (LinearMap.coe_ofClass (f := f)) _⟩
 
 /-- The range of a linear map with dense range and an open submodule span the target. -/
 theorem LinearMap.range_sup_eq_top_of_denseRange {R M N : Type*} [Semiring R] [AddCommMonoid M]
