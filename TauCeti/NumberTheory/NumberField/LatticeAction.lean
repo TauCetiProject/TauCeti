@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.FractionalIdeal.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.LinearAlgebra.Dimension.Domain
 import Mathlib.LinearAlgebra.Dimension.Localization
-import Mathlib.NumberTheory.NumberField.FractionalIdeal
 import Mathlib.RingTheory.Algebraic.Integral
 import TauCeti.Algebra.Module.Torsion.GenericRankOne
 import TauCeti.RingTheory.Algebraic.IntegerDivisors

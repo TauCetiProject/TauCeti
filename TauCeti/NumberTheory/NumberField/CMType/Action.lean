@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.FractionalIdeal.Basic
+public import TauCeti.LinearAlgebra.Eigenspace.Action
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Representation
-public import TauCeti.NumberTheory.NumberField.EmbeddingSplitting
 public import TauCeti.NumberTheory.NumberField.LatticeAction
 import TauCeti.NumberTheory.NumberField.CMType.RealTensor
 import TauCeti.NumberTheory.NumberField.CyclicAction
