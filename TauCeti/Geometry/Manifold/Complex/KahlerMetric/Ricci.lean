@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Determinant
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.SelfModel
+import TauCeti.Geometry.Manifold.MFDeriv.Germ
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.Riemannian.Scaling
 
@@ -88,18 +89,15 @@ private theorem injective_mfderiv_and_injective_fderiv_of_comp {ψ ψ₀ : E →
     (hψ₀ : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) ψ₀ (τ w)) (hτ : DifferentiableAt ℂ τ w)
     (hψτ : ψ =ᶠ[𝓝 w] ψ₀ ∘ τ) (hinj : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)) :
     Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ₀ (τ w)) ∧ Injective (fderiv ℂ τ w) := by
-  have hψ₀ℝ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) ψ₀ (τ w) := by
-    simpa only [modelWithCornersSelf_restrictScalars] using hψ₀.restrictScalars ℝ
   have hcomp : ⇑(mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (ψ₀ ∘ τ) w) =
       mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ₀ (τ w) ∘ fderiv ℂ τ w := by
     funext a
-    refine (mfderiv_comp_apply w hψ₀ℝ (hτ.restrictScalars ℝ).mdifferentiableAt a).trans ?_
+    refine (mfderiv_comp_apply w (hψ₀.restrictScalars_modelWithCornersSelf ℝ)
+      (hτ.restrictScalars ℝ).mdifferentiableAt a).trans ?_
     rw [mfderiv_eq_fderiv, hτ.fderiv_restrictScalars ℝ]
     -- Restricting the scalars of `fderiv ℂ τ w` does not change its values.
     rfl
-  have h : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (ψ₀ ∘ τ) w) := by
-    simpa only [hψτ.mfderiv_eq, ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe,
-      EquivLike.comp_injective] using hinj
+  have h := hψτ.injective_mfderiv_iff.1 hinj
   rw [hcomp] at h
   have hτinj : Injective (fderiv ℂ τ w) := h.of_comp
   exact ⟨h.of_comp_right (LinearMap.injective_iff_surjective
@@ -145,6 +143,14 @@ private def ricciRoughForm : RoughForm 𝓘(ℝ, E) M ℝ 2 := fun x ↦
   -(ddbarForm E (g.logDet (finBasis ℂ E) (chartAt E x).symm) (chartAt E x x) :
     E [⋀^Fin 2]→L[ℝ] ℝ)
 
+/-- The value of the rough Ricci form on a pair of vectors of `E`. -/
+private theorem ricciRoughForm_apply_vecCons (x : M) (v w : E) :
+    g.ricciRoughForm x ![v, w] =
+      -ddbarForm E (g.logDet (finBasis ℂ E) (chartAt E x).symm) (chartAt E x x) ![v, w] :=
+  -- The form on the right is stated on `E`, which is by definition the tangent space of `M` at `x`.
+  _root_.neg_apply (ddbarForm E (g.logDet (finBasis ℂ E) (chartAt E x).symm) (chartAt E x x) :
+    E [⋀^Fin 2]→L[ℝ] ℝ) ![v, w]
+
 variable {g} in
 include hg in
 private theorem ricciRoughForm_apply_mfderiv (b : Basis ι ℂ E) {ψ : E → M} {w : E}
@@ -177,9 +183,8 @@ private theorem ricciRoughForm_apply_mfderiv (b : Basis ι ℂ E) {ψ : E → M}
   have key (a a' : E) := leviForm_logDet_apply_fderiv hg b ((finBasis ℂ E).reindex e)
     (contMDiffAt_symm_of_mem_maximalAtlas hc hτw) hτ hψτ hinj a a'
   rw [hL] at key
-  refine (congrArg₂ (fun a a' : E ↦ -(ddbarForm E (g.logDet (finBasis ℂ E) c.symm) (τ w)
-    ![a, a'])) (hd u) (hd v)).trans ?_
-  rw [ddbarForm_modelSpace_apply, ddbarForm_modelSpace_apply, key, key]
+  rw [hd, hd, ricciRoughForm_apply_vecCons, show chartAt E (ψ w) (ψ w) = τ w from rfl,
+    ddbarForm_modelSpace_apply, ddbarForm_modelSpace_apply, key, key]
 
 include hg in
 /-- The rough Ricci form in the preferred chart at `x₀`. -/
@@ -279,7 +284,8 @@ theorem val_ricciForm_apply_of_mem_maximalAtlas (b : Basis ι ℂ E) {e : OpenPa
   have h₂ := ddbarForm_comp_apply hu (hψ.of_le (by simp)) a a'
   rw [ddbarForm_congr_of_eventuallyEq hcomp] at h₂
   rw [ha, ha'] at h₁ h₂
-  exact h₁.trans (congrArg Neg.neg h₂)
+  rw [h₂] at h₁
+  exact h₁.trans (_root_.neg_apply _ _).symm
 
 /-- **The Ricci form is closed.** -/
 theorem isClosed_ricciForm : (g.ricciForm hg).IsClosed := by
@@ -301,8 +307,8 @@ theorem isClosed_ricciForm : (g.ricciForm hg).IsClosed := by
 @[simp]
 theorem ricciForm_apply_I_smul_I_smul (x : M) (v w : E) :
     (g.ricciForm hg).val x ![Complex.I • v, Complex.I • w] = (g.ricciForm hg).val x ![v, w] := by
-  rw [val_ricciForm_apply]
-  exact congrArg Neg.neg (ddbarForm_apply_I_smul _ _ v w)
+  rw [val_ricciForm, ricciRoughForm_apply_vecCons, ricciRoughForm_apply_vecCons,
+    ddbarForm_apply_I_smul]
 
 /-- **The Ricci form has type (1,1)**: it is invariant under the almost complex structure of the
 manifold. -/
@@ -423,9 +429,11 @@ theorem ricciForm_eq_of_inner_eq_smul {c : ℝ} (h : ∀ x, g'.inner x = c • g
     exact (h0 _).trans (h0 _).symm
   have hω : ∀ x, (g'.fundamentalForm hg').val x = c • (g.fundamentalForm hg).val x := fun x ↦ by
     refine _root_.ContinuousAlternatingMap.ext fun (v : Fin 2 → E) ↦ ?_
-    refine (g'.fundamentalForm_apply_eq_inner_I_smul hg' x v).trans ((congrArg
-      (fun B : E →L[ℝ] E →L[ℝ] ℝ ↦ B (Complex.I • v 0) (v 1)) (h x)).trans ?_)
-    exact congrArg (c * ·) (g.fundamentalForm_apply_eq_inner_I_smul hg x v).symm
+    have hs (a b : TangentSpace 𝓘(ℝ, E) x) : g'.inner x a b = c • g.inner x a b := by
+      rw [h, _root_.smul_apply, _root_.smul_apply]
+    refine (g'.fundamentalForm_apply_eq_inner_I_smul hg' x v).trans ((hs _ _).trans ?_)
+    rw [← g.fundamentalForm_apply_eq_inner_I_smul hg x v]
+    exact (_root_.smul_apply ((g.fundamentalForm hg).val x : E [⋀^Fin 2]→L[ℝ] ℝ) c v).symm
   -- The volume forms satisfy `ω'^n = e^F ω^n` for the constant function `F = n log c`.
   rw [ricciForm_eq_sub_ddbarSmoothForm hg hg' (F := fun _ ↦ finrank ℂ E * Real.log c)
     contMDiff_const fun x ↦ ?_, ddbarSmoothForm_const, sub_zero]

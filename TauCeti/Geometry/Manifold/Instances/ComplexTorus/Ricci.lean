@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Ricci
-public import TauCeti.Geometry.Manifold.Instances.ComplexTorus.Kahler
+public import TauCeti.Geometry.Symplectic.Manifold.Quotient.Lattice
 
 /-!
 # Flat complex tori are Ricci flat

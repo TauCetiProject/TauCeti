@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.InnerProductSpace.RelativeEigenvalues.Vector
 import TauCeti.Geometry.Manifold.Complex.EigenvalueFunction.TopPower
 import TauCeti.Geometry.Manifold.Immersion.Family
+import TauCeti.Geometry.Manifold.MFDeriv.Germ
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 
@@ -261,10 +262,8 @@ theorem eventually_logDet_eq (b b₀ : Basis ι ℂ E) {ψ ψ₀ : E → M} {τ 
   have hc : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) 1 (ψ₀ ∘ τ) w := by
     simpa only [modelWithCornersSelf_restrictScalars] using
       (hψ₀.comp w hτ.contMDiffAt).restrictScalars ℝ
-  have hinj₀ : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (ψ₀ ∘ τ) w) := by
-    simpa only [hψτ.mfderiv_eq, ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe,
-      EquivLike.comp_injective] using hinj
-  have hinje := hc.eventually_injective_mfderiv_of_injective le_rfl hinj₀
+  have hinje := hc.eventually_injective_mfderiv_of_injective le_rfl
+    (hψτ.injective_mfderiv_iff.1 hinj)
   filter_upwards [hψτ.logDet g b, hψ₀e, hτ.eventually (by simp), hinje] with y hy hψy hτy hiy
   rw [hy, logDet_comp hg b b₀ hψy (hτy.differentiableAt one_ne_zero).hasFDerivAt hiy]
 

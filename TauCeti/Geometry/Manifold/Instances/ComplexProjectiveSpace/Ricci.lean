@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Ricci
-public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Kahler
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplectic
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.FubiniStudy
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Potential
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
