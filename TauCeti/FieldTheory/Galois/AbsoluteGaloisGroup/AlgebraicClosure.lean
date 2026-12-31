@@ -141,9 +141,8 @@ theorem bijective_autCongr_leftTransversalRep_smul [FiniteDimensional K L]
   convert ((AlgEquiv.refl (R := K) (A₁ := L)).arrowCongr
     (algebraicClosureAlgEquivOfEmbedding K L σ).symm).bijective.comp
       (bijective_leftTransversalRep_smul σ hU s) using 2 with t
+  rw [Function.comp_apply, smul_algHom_def]
   ext x
   simp
-  -- `toAlgEquiv` is the identity
-  rfl
 
 end TauCeti

@@ -41,6 +41,8 @@ separable because `σ` exists. For groups of multiplicative type and their cocha
 
 * `TauCeti.CommHopfAlgCat.val_weilRestrictionCharacterEquiv`: the character of a family, as a
   product of conjugates of pullbacks along the projection `(Res_{L/K} G)_L → G`.
+* `TauCeti.CommHopfAlgCat.val_weilRestrictionCharacterEquiv_symm`: the family of a character, by
+  restriction of its conjugates along the inclusion of the factor `G` of `Res_{L/K} G` over `Lᵃˡ`.
 * `TauCeti.CommHopfAlgCat.weilRestrictionCharacterEquiv_symm_smul`: the Galois action.
 
 ## References
@@ -81,7 +83,7 @@ coordinate ring `H`. Let `σ` be an embedding of `L` in a separable closure of `
 the image of the absolute Galois group of `L` in that of `K`. The geometric characters of
 `Res_{L/K} G` are the families of geometric characters of `G` indexed by the cosets of `U`. The
 isomorphism depends on `σ` and on the representatives `s` of the cosets. See
-`val_weilRestrictionCharacterEquiv` for a formula. -/
+`val_weilRestrictionCharacterEquiv` and `val_weilRestrictionCharacterEquiv_symm` for formulas. -/
 noncomputable def weilRestrictionCharacterEquiv :
     (Field.absoluteGaloisGroup K ⧸ U → additiveCharacterGroup H) ≃ₗ[ℤ]
       additiveCharacterGroup (.of K (Algebra.WeilRestriction K L H)) :=
@@ -134,6 +136,24 @@ theorem val_weilRestrictionCharacterEquiv [Fintype (Field.absoluteGaloisGroup K 
   refine (ScalarAut.val_smul _ _).trans (congrArg (_ • ·) ?_)
   rw [val_groupLikeScalarCongr, BialgHom.val_mapGroupLike]
 
+/-- The family of characters of `G` attached to a character `χ` of `Res_{L/K} G`. Its member at the
+coset `t` is the restriction of the conjugate of `χ` by `(s t)⁻¹` along the inclusion
+`factorInclusion` of the factor `G` over `Lᵃˡ`. Here the isomorphism of `Kᵃˡ` with `Lᵃˡ` attached to
+`σ` transports a character over `Kᵃˡ` to one over `Lᵃˡ`. -/
+@[simp]
+theorem val_weilRestrictionCharacterEquiv_symm [Algebra.IsSeparable K L]
+    (χ : additiveCharacterGroup (.of K (Algebra.WeilRestriction K L H)))
+    (t : Field.absoluteGaloisGroup K ⧸ U) :
+    ((weilRestrictionCharacterEquiv σ hU H s).symm χ t).toMul.val =
+      factorInclusion K L H (AlgebraicClosure L)
+        (Algebra.TensorProduct.map (algebraicClosureAlgEquivOfEmbedding K L σ).symm.toAlgHom
+          (AlgHom.id K _) ((toAlgEquiv (leftTransversalRep U s t))⁻¹ • χ.toMul.val)) := by
+  have : U.FiniteIndex := hU ▸ inferInstance
+  let _ := Fintype.ofFinite (Field.absoluteGaloisGroup K ⧸ U)
+  rw [toMul_weilRestrictionCharacterEquiv_symm, groupLikeEquiv_symm_apply, ← map_inv,
+    groupLikeScalarCongr_symm, ← groupLikeScalarCongr_smul]
+  simp only [BialgHom.val_mapGroupLike, val_groupLikeScalarCongr, ScalarAut.val_smul]
+
 /-- **The character group of `Res_{L/K} G` is the Galois module induced from that of `G`.** The
 member at `t` of the family of `γ • χ` is the member at `γ⁻¹ • t` of the family of `χ`, moved by the
 element `(s t)⁻¹ * γ * s (γ⁻¹ • t)` of `U`. -/
@@ -146,27 +166,26 @@ theorem weilRestrictionCharacterEquiv_symm_smul (γ : Field.absoluteGaloisGroup 
   have : U.FiniteIndex := hU ▸ inferInstance
   have : Algebra.IsSeparable K L := .of_algHom K _ σ
   let _ := Fintype.ofFinite (Field.absoluteGaloisGroup K ⧸ U)
-  let e := algebraicClosureAlgEquivOfEmbedding K L σ
   let v := (absoluteGaloisGroupExtendEquiv K L σ hU).symm ((U.monomialHom s γ).left t)
   have hv : absoluteGaloisGroupExtend K L σ v = (U.monomialHom s γ).left t := by
     rw [← coe_absoluteGaloisGroupExtendEquiv_apply K L σ hU]
     exact congrArg Subtype.val ((absoluteGaloisGroupExtendEquiv K L σ hU).apply_symm_apply _)
-  -- the relation `γ * s (γ⁻¹ • t) = s t * v`, read on `Lᵃˡ`
-  have hγ : e.symm.autCongr (toAlgEquiv γ) *
-      e.symm.autCongr (toAlgEquiv (leftTransversalRep U s (γ⁻¹ • t))) =
-      e.symm.autCongr (toAlgEquiv (leftTransversalRep U s t)) *
-        (toAlgEquiv v).restrictScalars K := by
-    rw [← autCongr_absoluteGaloisGroupExtend, hv, monomialHom_left, ← map_mul, ← map_mul,
-      ← map_mul, ← map_mul, transversal_mul_lWord]
-  have hy : (groupLikeScalarCongr e).symm (toAlgEquiv γ • χ.toMul) =
-      e.symm.autCongr (toAlgEquiv γ) • (groupLikeScalarCongr e).symm χ.toMul := by
-    rw [groupLikeScalarCongr_symm, groupLikeScalarCongr_smul]
+  have hs : γ * leftTransversalRep U s (γ⁻¹ • t) =
+      leftTransversalRep U s t * absoluteGaloisGroupExtend K L σ v := by
+    rw [hv, monomialHom_left, transversal_mul_lWord]
+  -- the same relation, read on `Lᵃˡ`
+  have hγ := congrArg
+    (fun g ↦ (algebraicClosureAlgEquivOfEmbedding K L σ).symm.autCongr (toAlgEquiv g)) hs
+  simp only [map_mul, autCongr_absoluteGaloisGroupExtend] at hγ
+  -- the absolute Galois groups act on characters through `toAlgEquiv`
+  have hK (y : geometricCharacterGroup (.of K (Algebra.WeilRestriction K L H))) :
+      γ • y = toAlgEquiv γ • y := by
+    rw [← AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, MulEquiv.symm_apply_apply]
+  have hL (y : geometricCharacterGroup H) : v • y = toAlgEquiv v • y := by
+    rw [← AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, MulEquiv.symm_apply_apply]
   refine Additive.toMul.injective ?_
-  rw [toMul_smul, toMul_weilRestrictionCharacterEquiv_symm,
-    toMul_weilRestrictionCharacterEquiv_symm, toMul_smul]
-  -- the absolute Galois groups act on characters through `toAlgEquiv` by definition
-  exact (congrArg (fun y ↦ (groupLikeEquiv (bijective_autCongr_leftTransversalRep_smul σ hU
-    s)).symm y t) hy).trans
-      (groupLikeEquiv_symm_smul (bijective_autCongr_leftTransversalRep_smul σ hU s) hγ _)
+  simp only [toMul_smul, toMul_weilRestrictionCharacterEquiv_symm]
+  rw [hK, hL, groupLikeScalarCongr_symm, groupLikeScalarCongr_smul]
+  exact groupLikeEquiv_symm_smul (bijective_autCongr_leftTransversalRep_smul σ hU s) hγ _
 
 end TauCeti.CommHopfAlgCat

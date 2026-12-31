@@ -267,12 +267,13 @@ def diagonalizableMulEquivInducedAction : LGroup (β.diagonalizableAction R) A �
     refine MulEquiv.ext fun p ↦ (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A)
       (fun _ : W ⧸ U ↦ .of R (MonoidAlgebra R M))).injective (funext fun t ↦ ?_)
     refine (DiagonalizableGroup.pointsMulEquiv (R := R)).injective (MonoidHom.ext fun m ↦ ?_)
-    rw [MulEquiv.trans_apply, MulEquiv.trans_apply, MulEquiv.refl_apply,
-      ← MonoidHom.diagonalizableAction_comp, pointsMulEquiv_mapDomainMulEquiv_piMonoidAlgebraIso,
+    simp only [MulEquiv.trans_apply, MulEquiv.refl_apply]
+    rw [← MonoidHom.diagonalizableAction_comp, pointsMulEquiv_mapDomainMulEquiv_piMonoidAlgebraIso,
+      iteratedTensorProductPointsMulEquiv_pointsAction_inducedAction,
       β.pointsMulEquiv_pointsAction_diagonalizableAction,
-      iteratedTensorProductPointsMulEquiv_pointsAction_inducedAction.{u, w, u},
-      (δ.comp f).pointsMulEquiv_pointsAction_diagonalizableAction, MonoidHom.dualAction_apply,
-      MonoidHom.dualAction_apply, pointsMulEquiv_mapDomainMulEquiv_piMonoidAlgebraIso]
+      (δ.comp f).pointsMulEquiv_pointsAction_diagonalizableAction]
+    simp only [MonoidHom.dualAction_apply]
+    rw [pointsMulEquiv_mapDomainMulEquiv_piMonoidAlgebraIso]
     refine congrArg _ ((MulEquiv.symm_apply_eq _).2 (e.injective (funext fun t' ↦ ?_)))
     rw [he, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply]
     obtain rfl | h := eq_or_ne t' t

@@ -127,6 +127,14 @@ theorem weilRestrictionCharacterEquiv_apply
     weilRestrictionCharacterEquiv σ hU T s x =
       CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU T.obj.obj s x := (rfl)
 
+/-- On characters of `Res_{L/K} T` the inverse of `weilRestrictionCharacterEquiv` is the inverse of
+the isomorphism for affine group schemes. So
+`TauCeti.CommHopfAlgCat.val_weilRestrictionCharacterEquiv_symm` gives the family of a character. -/
+theorem weilRestrictionCharacterEquiv_symm_apply
+    (χ : CommHopfAlgCat.additiveCharacterGroup (T.weilRestriction K).obj.obj) :
+    (weilRestrictionCharacterEquiv σ hU T s).symm χ =
+      (CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU T.obj.obj s).symm χ := (rfl)
+
 /-- The character group of `Res_{L/K} T` is the Galois module induced from that of `T`, see
 `TauCeti.CommHopfAlgCat.weilRestrictionCharacterEquiv_symm_smul`. -/
 theorem weilRestrictionCharacterEquiv_symm_smul (γ : Field.absoluteGaloisGroup K)

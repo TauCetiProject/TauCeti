@@ -320,9 +320,8 @@ private theorem component_inclusionPoint_of_ne {φ : B →ₐ[K] Ω}
       viaCounit ((IsScalarTower.toAlgHom K Ω _).comp φ) := by
   ext h
   rw [component_apply, inclusionPoint, Equiv.apply_symm_apply,
-    IsFiniteSplit.productMap_algHomTensorProductEquivPi_symm_apply, dite_eq_right hφ,
-    RingHom.comp_apply, viaCounit_apply, viaCounit_apply, AlgHom.comp_apply,
-    IsScalarTower.toAlgHom_apply]
+    IsFiniteSplit.productMap_algHomTensorProductEquivPi_symm_apply, dite_eq_right hφ]
+  simp [viaCounit_apply]
 
 /-- The point of the Weil restriction whose component at the structure map is `x`, and whose other
 components are the identity. -/
@@ -345,8 +344,8 @@ private theorem component_extendByOne_of_ne (x : WithConv (Ω ⊗[B] H →ₐ[Ω
       viaCounit ((IsScalarTower.toAlgHom K Ω T).comp φ) := by
   ext h
   rw [extendByOne, ofConv_toConv, component_comp_of_algebraMap _ fun b ↦ x.ofConv.commutes (φ b),
-    component_inclusionPoint_of_ne hφ, viaCounit_apply, viaCounit_apply, AlgHom.comp_apply,
-    AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, IsScalarTower.toAlgHom_apply,
+    component_inclusionPoint_of_ne hφ]
+  simp only [viaCounit_apply, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply,
     AlgHom.restrictScalars_apply, AlgHom.commutes]
 
 private theorem extendByOne_mul (x y : WithConv (Ω ⊗[B] H →ₐ[Ω] T)) :
@@ -480,9 +479,8 @@ private theorem map_comp_inclusionPoint {Ω' : Type*} [Field Ω'] [Algebra K Ω'
     simp
   · have h2 : (g.restrictScalars K).comp φ ≠ IsScalarTower.toAlgHom K B Ω' := fun h ↦
       h1 (AlgHom.ext fun b ↦ g.toRingHom.injective (DFunLike.congr_fun (h.trans hst.symm) b))
-    rw [component_inclusionPoint_of_ne h1, component_inclusionPoint_of_ne h2, viaCounit_apply,
-      viaCounit_apply]
-    simp
+    rw [component_inclusionPoint_of_ne h1, component_inclusionPoint_of_ne h2]
+    simp [viaCounit_apply]
 
 /-- **The inclusion of a factor is natural in the field `Ω` over `B`.** -/
 theorem factorInclusion_map {Ω' : Type*} [Field Ω'] [Algebra K Ω']
@@ -495,8 +493,8 @@ theorem factorInclusion_map {Ω' : Type*} [Field Ω'] [Algebra K Ω']
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a w =>
     rw [Algebra.TensorProduct.map_tmul, factorInclusion_tmul, factorInclusion_tmul,
-      ← map_comp_inclusionPoint g, AlgHom.id_apply, AlgHom.comp_apply,
-      AlgHom.restrictScalars_apply, AlgHom.restrictScalars_apply]
+      ← map_comp_inclusionPoint g]
+    simp only [AlgHom.id_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply]
     generalize inclusionPoint K B H Ω w = y
     induction y with
     | add y z hy hz => simp only [map_add, smul_add, hy, hz]
@@ -525,10 +523,8 @@ private theorem baseChangePointsMulEquiv_factorPoint (σ : Ω ≃ₐ[K] Ω) :
       toConv (((factorProjection K B H Ω).comp (factorInclusion K B H Ω) :
         Ω ⊗[K] WeilRestriction K B H →ₐ[Ω] Ω ⊗[K] WeilRestriction K B H).scalarConj σ) := by
   refine WithConv.ext (Algebra.TensorProduct.ext' fun a w ↦ ?_)
-  rw [AlgHom.baseChangePointsMulEquiv_apply_ofConv, AlgHom.liftEquiv_tmul, ofConv_toConv,
-    AlgHom.scalarConj_tmul, BialgHom.coe_toAlgHom, BialgHom.comp_apply,
-    factorInclusion_tmul, one_smul, ← ScalarAut.algebraTensorProductMap_eq_smul]
-  simp [factorPoint, extendByOne]
+  simp [factorPoint, extendByOne, factorInclusion_tmul,
+    ← ScalarAut.algebraTensorProductMap_eq_smul]
 
 /-- At `σ ∘ (B → Ω)`, `factorPoint K B H Ω σ` has the component of the universal point. -/
 private theorem component_factorPoint_self (σ : Ω ≃ₐ[K] Ω) (h : H) :
@@ -553,8 +549,8 @@ private theorem component_factorPoint_of_ne (σ : Ω ≃ₐ[K] Ω) {φ : B →�
   ext h
   rw [factorPoint, ofConv_toConv, component_comp_of_algebraMap (φ := φ) _ fun b ↦ by
       simp [Algebra.TensorProduct.algebraMap_apply],
-    component_extendByOne_of_ne _ (by simpa using hφ), viaCounit_apply, viaCounit_apply]
-  simp [Algebra.TensorProduct.algebraMap_apply]
+    component_extendByOne_of_ne _ (by simpa using hφ)]
+  simp [viaCounit_apply, Algebra.TensorProduct.algebraMap_apply]
 
 /-- **Over `Ω` the Weil restriction is the product of its factors.** Let `s i` be automorphisms of
 `Ω` over `K` such that the composites `s i ∘ (B → Ω)` are the distinct maps `B →ₐ[K] Ω`. The
