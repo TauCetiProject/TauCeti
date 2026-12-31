@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 public import Mathlib.Topology.VectorBundle.Riemannian
+public import TauCeti.Analysis.LocallyConvex.Normable
 public import TauCeti.Analysis.Normed.Module.Seminorm.Comparison
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 public import TauCeti.Topology.VectorBundle.Trivialization
@@ -99,8 +100,7 @@ noncomputable abbrev fiberNormedAddCommGroup (b : B) : NormedAddCommGroup (E b) 
   haveI : IsNormableSpace ℝ (E b) :=
     (VectorBundle.continuousLinearEquivAt ℝ F E b).isNormableSpace
   haveI : T2Space (E b) := FiberBundle.t2Space F E b
-  letI : SeminormedAddCommGroup (E b) := IsNormableSpace.toSeminormedAddCommGroup ℝ (E b)
-  NormedAddCommGroup.ofSeparation fun _ hv ↦ (inseparable_zero_iff_norm.2 hv).eq
+  IsNormableSpace.toNormedAddCommGroup ℝ (E b)
 
 variable (F) in
 /-- The fibre `E b` of a real vector bundle is a normed space for the norm

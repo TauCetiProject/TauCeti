@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.DualCenter
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.DualCenter
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Vanishing
 import TauCeti.GroupTheory.SemidirectProduct
@@ -20,8 +20,8 @@ points of `G` fixed by `W`.
 
 Let `G'` be the pinned dual group of a reductive group with algebraic fundamental group `π₁`, with
 the action of `W` through automorphisms that preserve the pinning, as in
-`TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.DualCenter`. Then the elements of `G'(A)` that are
-central in `G'(A) ⋊ W` are the homomorphisms `(π₁)_W → Aˣ`, where `(π₁)_W` is the group of
+`TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.DualCenter`. Then the elements of `G'(A)` that
+are central in `G'(A) ⋊ W` are the homomorphisms `(π₁)_W → Aˣ`, where `(π₁)_W` is the group of
 coinvariants of `W` on `π₁`. This assumes that the maximal torus of `G'` contains the centre, which
 holds in characteristic zero (`TauCeti.SplitMaximalTorus.definingIdeal_le_of_isCentral`), and that
 `G'(k)` is Zariski dense, which holds if `k` is algebraically closed
