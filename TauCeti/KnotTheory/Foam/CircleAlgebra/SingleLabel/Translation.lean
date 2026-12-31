@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Foam.CircleAlgebra.SingleLabel.Specialization
-import TauCeti.Algebra.Polynomial.BigOperators
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
-import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
+import TauCeti.Algebra.Polynomial.Taylor
 
 /-!
 # Translating the universal circle polynomial
@@ -20,7 +18,7 @@ coefficients. The grading is preserved when the scalar has degree `d` and the co
 `e_k` has degree `k • d`. In particular, take foam degree `d = 2` or quantum degree `d = -2`.
 
 The construction uses `coefficientSpecialization` and Mathlib's `Polynomial.taylor`.
-The generator formula uses `TauCeti.eval_add_smul_one_esymm` after passing to root variables.
+The generator formula uses the Taylor coefficient expansion `Polynomial.coeff_taylor_eq_sum`.
 For the affine action on elementary coefficients, see H. Wu, *Generic deformations of the
 colored sl(N)-homology for links*, arXiv:1011.2254, §3.3, Lemma 3.4.
 -/
@@ -129,57 +127,6 @@ theorem coefficientTranslation_trans (a b : R) :
       coefficientTranslation R N (a + b) p := by
   rw [← AlgEquiv.trans_apply, coefficientTranslation_trans]
 
-/-- The coefficient automorphism sends each elementary generator to its signed binomial
-translation, where the constant coefficient of the Chern polynomial is one. -/
-theorem coefficientTranslation_X (a : R) (i : Fin N) :
-    coefficientTranslation R N a (X i) =
-      ∑ j ∈ Finset.range (i.val + 2), (N - j).choose (i.val + 1 - j) •
-        ((-C a) ^ (i.val + 1 - j) *
-          (chernPolynomial (X : Fin N → MvPolynomial (Fin N) R)).coeff j) := by
-  let e : MvPolynomial (Fin N) R →ₐ[R] MvPolynomial (Fin N) R :=
-    aeval fun j : Fin N ↦ esymm (Fin N) R (j.val + 1)
-  have he : Function.Injective e :=
-    algebraicIndependent_iff_injective_aeval.mp
-      (algebraicIndependent_esymm R (by simp : N ≤ Fintype.card (Fin N)))
-  have hsplit : Polynomial.taylor (C a)
-      (∏ j : Fin N, (Polynomial.X - Polynomial.C (X j))) =
-        ∏ j : Fin N, (Polynomial.X - Polynomial.C (X j - C a)) := by
-    simpa only [Finset.prod, Multiset.map_map, Function.comp_apply] using
-      (Polynomial.multiset_prod_X_sub_C_map_sub
-        (Finset.univ.val.map (X : Fin N → MvPolynomial (Fin N) R)) (C a)).symm
-  have hchern (j : ℕ) :
-      e ((chernPolynomial (X : Fin N → MvPolynomial (Fin N) R)).coeff j) =
-        esymm (Fin N) R j := by
-    have h := e.toRingHom.map_elementaryCoefficient (X : Fin N → MvPolynomial (Fin N) R) (j : ℤ)
-    simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, e, aeval_X,
-      elementaryCoefficient_esymm, esymmInt_natCast] at h
-    simpa only [e, elementaryCoefficient_of_nonneg _ (Int.natCast_nonneg j),
-      Int.toNat_natCast] using h
-  have heval (μ : Fin N → MvPolynomial (Fin N) R) (j : ℕ) :
-      eval μ (esymm (Fin N) (MvPolynomial (Fin N) R) j) = aeval μ (esymm (Fin N) R j) := by
-    rw [← aeval_eq_eval, aeval_esymm_eq_multiset_esymm, aeval_esymm_eq_multiset_esymm]
-  have hmap : (singleLabelPolynomial R N).map
-      (e : MvPolynomial (Fin N) R →+* MvPolynomial (Fin N) R) =
-      ∏ j : Fin N, (Polynomial.X - Polynomial.C (X j)) := by
-    simpa only [e] using map_singleLabelPolynomial_aeval_esymm R N
-  have hshift :
-      (e.comp (coefficientTranslation R N a).toAlgHom) (X i) =
-        aeval (fun j : Fin N ↦ X j - C a) (esymm (Fin N) R (i.val + 1)) := by
-    rw [comp_coefficientTranslation, MvPolynomial.algebraMap_eq, hmap, hsplit,
-      coefficientSpecialization_prod_X_sub_C, aeval_X]
-  apply he
-  rw [← AlgEquiv.toAlgHom_apply, ← AlgHom.comp_apply, hshift, ← heval]
-  rw [show (fun j : Fin N ↦ X j - C a) = X + (-C a : MvPolynomial (Fin N) R) • 1 by
-    ext j
-    simp [sub_eq_add_neg], TauCeti.eval_add_smul_one_esymm]
-  have hC : e (C a) = C a := by
-    rw [← MvPolynomial.algebraMap_eq]
-    exact e.commutes a
-  simp only [Fintype.card_fin, map_sum, map_nsmul, map_mul, map_pow, map_neg, hC]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [hchern, heval, aeval_X_left_apply, nsmul_eq_mul]
-  ac_rfl
-
 /-- If the original elementary coefficients are `e_j` with `e₀ = 1`, the translated
 coefficient `e_k` is the sum of `(N-j).choose (k-j) • ((-a)^(k-j) * e_j)` over `0 ≤ j ≤ k`. -/
 theorem coefficientSpecialization_taylor_X {S : Type*} [CommRing S] [Algebra R S]
@@ -189,30 +136,60 @@ theorem coefficientSpecialization_taylor_X {S : Type*} [CommRing S] [Algebra R S
         (X i) =
       ∑ j ∈ Finset.range (i.val + 2), (N - j).choose (i.val + 1 - j) •
         ((-a) ^ (i.val + 1 - j) * (chernPolynomial fun l : Fin N ↦ φ (X l)).coeff j) := by
-  let P := coefficientSpecializationEquiv R N S φ
-  let ψ := coefficientSpecialization S N P.val
-  have hpoly : (singleLabelPolynomial S N).map (ψ : MvPolynomial (Fin N) S →+* S) =
-      (singleLabelPolynomial R N).map (φ : MvPolynomial (Fin N) R →+* S) := by
-    simpa only [coe_coefficientSpecializationEquiv_apply, coefficientSpecializationEquiv_symm_apply,
-      P, ψ] using
-      congrArg Subtype.val ((coefficientSpecializationEquiv S N S).apply_symm_apply P)
-  have hX (l : Fin N) : ψ (X l) = φ (X l) := calc
-    ψ (X l) = coefficientSpecialization R N P.val (X l) := by
-      simp only [ψ, coefficientSpecialization_X]
-    _ = φ (X l) := by
-      simp only [P, coe_coefficientSpecializationEquiv_apply,
-        coefficientSpecialization_map_singleLabelPolynomial]
-  have hcoeff (j : ℕ) :
-      ψ ((chernPolynomial (X : Fin N → MvPolynomial (Fin N) S)).coeff j) =
-        (chernPolynomial fun l : Fin N ↦ φ (X l)).coeff j := by
-    rw [← AlgHom.coe_toRingHom ψ, ← Polynomial.coeff_map, RingHom.map_chernPolynomial]
-    simp only [AlgHom.coe_toRingHom, hX]
-  have h := congrArg ψ (coefficientTranslation_X S N a i)
-  rw [← AlgEquiv.toAlgHom_apply, ← AlgHom.comp_apply, comp_coefficientTranslation, hpoly,
-    Algebra.algebraMap_self_apply, coefficientSpecialization_X] at h
-  rw [coefficientSpecialization_X]
-  simpa only [map_sum, map_nsmul, map_mul, map_pow, map_neg, ← MvPolynomial.algebraMap_eq,
-    AlgHom.commutes, Algebra.algebraMap_self_apply, hcoeff] using h
+  let k := i.val + 1
+  let m := N - k
+  let P := (singleLabelPolynomial R N).map (φ : MvPolynomial (Fin N) R →+* S)
+  have hk : k ≤ N := Nat.succ_le_of_lt i.isLt
+  have hm : m + k = N := Nat.sub_add_cancel hk
+  have hdeg : P.natDegree < N + 1 := by
+    nontriviality S
+    let : Nontrivial R := (algebraMap R S).domain_nontrivial
+    exact Polynomial.natDegree_map_le.trans_lt (by simp)
+  let term (j : ℕ) := (j + m).choose m • (P.coeff (j + m) * a ^ j)
+  have hsum : ∑ j ∈ Finset.range (k + 1), term j = ∑ j ∈ Finset.range (N + 1), term j := by
+    refine Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ hk)) fun j _ hj ↦ ?_
+    have hj' : N < j + m := by
+      rw [Finset.mem_range, not_lt] at hj
+      omega
+    simp [term, P, Polynomial.coeff_map, singleLabelPolynomial_coeff_eq_zero R N hj']
+  change coefficientSpecialization R N (Polynomial.taylor a P) (X i) = _
+  rw [coefficientSpecialization_X, Polynomial.coeff_taylor_eq_sum hdeg]
+  change (-1 : S) ^ k * (∑ j ∈ Finset.range (N + 1), term j) = _
+  rw [← hsum, ← Finset.sum_range_reflect term, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  have hjk : j ≤ k := Nat.le_of_lt_succ (Finset.mem_range.mp hj)
+  have hindex : k - j + m = N - j := by omega
+  have hchoose : (N - j).choose m = (N - j).choose (k - j) :=
+    Nat.choose_symm_of_eq_add (by omega)
+  simp only [term, Nat.add_sub_cancel, hindex, hchoose, P]
+  rw [Polynomial.coeff_map, singleLabelPolynomial_coeff R N _ (Nat.sub_le _ _),
+    Nat.sub_sub_self (hjk.trans hk), map_mul, map_pow, map_neg, map_one, ← Polynomial.coeff_map,
+    RingHom.map_chernPolynomial]
+  change _ = (N - j).choose (k - j) •
+    ((-a) ^ (k - j) * (chernPolynomial fun l : Fin N ↦ φ (X l)).coeff j)
+  rw [neg_pow a, show (-1 : S) ^ k = (-1) ^ (k - j) * (-1) ^ j by
+    rw [← pow_add, Nat.sub_add_cancel hjk]]
+  simp only [nsmul_eq_mul, AlgHom.coe_toRingHom]
+  have hsign : (-1 : S) ^ j * (-1) ^ j = 1 := by
+    rw [← mul_pow]
+    simp
+  calc
+    _ = (-1 : S) ^ (k - j) * ((-1) ^ j * (-1) ^ j) *
+        ((N - j).choose (k - j) : S) * a ^ (k - j) *
+        (chernPolynomial fun l : Fin N ↦ φ (X l)).coeff j := by ring
+    _ = _ := by rw [hsign, mul_one]; ac_rfl
+
+/-- The coefficient automorphism sends each elementary generator to its signed binomial
+translation, where the constant coefficient of the Chern polynomial is one. -/
+theorem coefficientTranslation_X (a : R) (i : Fin N) :
+    coefficientTranslation R N a (X i) =
+      ∑ j ∈ Finset.range (i.val + 2), (N - j).choose (i.val + 1 - j) •
+        ((-C a) ^ (i.val + 1 - j) *
+          (chernPolynomial (X : Fin N → MvPolynomial (Fin N) R)).coeff j) := by
+  have h := coefficientSpecialization_taylor_X R N (AlgHom.id R _) (C a) i
+  rw [← AlgEquiv.toAlgHom_apply, ← AlgHom.id_comp (coefficientTranslation R N a).toAlgHom,
+    comp_coefficientTranslation]
+  simpa only [MvPolynomial.algebraMap_eq, AlgHom.id_apply] using h
 
 /-- Translating by a parameter of degree `d` preserves the degree `(i+1) • d` of each
 elementary generator. Take `d = 2` for foam grading and `d = -2` for quantum grading. -/

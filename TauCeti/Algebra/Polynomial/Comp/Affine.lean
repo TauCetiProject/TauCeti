@@ -69,6 +69,16 @@ theorem affineChange_def (p : R[X]) (u : Rˣ) (b : R) :
     p.affineChange u 0 = p.scaleRoots (↑u⁻¹ : R) := by
   simp [affineChange]
 
+/-- Normalized affine substitution of a monic polynomial commutes with coefficient maps. -/
+theorem Monic.map_affineChange {S : Type*} [Semiring S] {p : R[X]} (hp : p.Monic)
+    (f : R →+* S) (u : Rˣ) (b : R) :
+    (p.affineChange u b).map f = (p.map f).affineChange (Units.map (f : R →* S) u) (f b) := by
+  nontriviality S
+  have h : f (taylor b p).leadingCoeff ≠ 0 := by
+    simp [leadingCoeff_taylor, hp.leadingCoeff]
+  rw [affineChange_def, affineChange_def, map_scaleRoots _ _ _ h, map_taylor]
+  simp
+
 end Semiring
 
 variable {R : Type*} [CommSemiring R]
@@ -99,5 +109,40 @@ theorem affineChange_affineChange (p : R[X]) (u v : Rˣ) (b c : R) :
     affineChange_eq_C_mul_comp p u b, affineChange_eq_C_mul_comp p (u * v)]
   simp only [mul_comp, C_comp, comp_assoc, hcomp, mul_inv_rev, Units.val_mul, mul_pow, C_mul]
   ac_rfl
+
+section CommRing
+
+variable {A : Type*} [CommRing A]
+
+/-- The root of a linear factor transforms by subtracting the translation and dividing by
+the slope. -/
+@[simp] theorem affineChange_X_sub_C (u : Aˣ) (b r : A) :
+    (X - C r).affineChange u b = X - C ((↑u⁻¹ : A) * (r - b)) := by
+  have h : taylor b (X - C r) = X - C (r - b) := by
+    rw [map_sub, taylor_X, taylor_C, C_sub]
+    abel
+  rw [affineChange_def, h, X_sub_C_scaleRoots, mul_comm (r - b)]
+
+/-- Normalized affine substitution of a split monic polynomial transforms each linear factor
+by the inverse affine map on its root. -/
+theorem affineChange_multiset_prod_X_sub_C (s : Multiset A) (u : Aˣ) (b : A) :
+    (s.map fun r ↦ X - C r).prod.affineChange u b =
+      (s.map fun r ↦ X - C ((↑u⁻¹ : A) * (r - b))).prod := by
+  nontriviality A
+  induction s using Multiset.induction_on with
+  | empty => simp [affineChange_def]
+  | cons r s ih =>
+    have hs : ((s.map fun r ↦ X - C r).prod).Monic :=
+      monic_multiset_prod_of_monic _ _ fun r _ ↦ monic_X_sub_C r
+    have h : (taylor b (X - C r)).leadingCoeff *
+        (taylor b (s.map fun r ↦ X - C r).prod).leadingCoeff ≠ 0 := by
+      rw [leadingCoeff_taylor, leadingCoeff_taylor, (monic_X_sub_C r).leadingCoeff, hs.leadingCoeff,
+        one_mul]
+      exact one_ne_zero
+    rw [Multiset.map_cons, Multiset.prod_cons, Multiset.map_cons, Multiset.prod_cons,
+      affineChange_def, taylor_mul, mul_scaleRoots' _ _ _ h, ← affineChange_def,
+      ← affineChange_def, affineChange_X_sub_C, ih]
+
+end CommRing
 
 end Polynomial
