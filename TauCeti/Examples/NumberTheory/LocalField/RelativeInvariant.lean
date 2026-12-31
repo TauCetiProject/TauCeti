@@ -63,7 +63,8 @@ example {n : ℕ} {t : Fin n → Eˣ} (ht : Function.Injective t)
     IsConj (AlgHom.mapValue (Algebra.ofId E (Breve E)) (GeneralLinear.diagonalPoint t)) x :=
   ((GeneralLinear.isStronglyRegular_diagonal ht).isConj_mapValue_breve_iff _).1 hx
 
--- In `SL_n(E)` every torsion class of `B(T)` comes from a rational class in the stable class.
+-- In `SL_n(E)` every torsion class of `B(T)` comes from a rational class in the stable class. The
+-- coordinate ring of `hg.centralizerTorus` is by definition the one of the centralizer of `g`.
 example {n : ℕ} {g : WithConv (SpecialLinear.coordinateHopfAlgebra E n →ₐ[E] E)}
     (hg : IsStronglyRegular g) {c : KottwitzSet E hg.centralizerTorus.obj}
     (hc : c ∈ CommGroup.torsion (KottwitzSet E hg.centralizerTorus.obj)) :

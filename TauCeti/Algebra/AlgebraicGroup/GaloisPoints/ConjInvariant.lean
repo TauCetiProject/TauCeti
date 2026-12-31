@@ -233,8 +233,9 @@ noncomputable def conjClassesEquivKerMap :
         (ConjClasses.map_eq_mk_iff_isConj_out.1 hq) h).2 ?_)⟩
       rw [← ConjClasses.mk_eq_mk_iff_isConj, ConjClasses.mk_out]⟩
 
-/-- The bijection sends the class of `g'` to the invariant `inv(g, g')`. -/
-@[simp]
+/-- The bijection sends the class of `g'` to the invariant `inv(g, g')`. This is a `simp↓` lemma for
+the same reason as `map_conjInvariant`. -/
+@[simp↓]
 theorem coe_conjClassesEquivKerMap_mk
     (hq : ConjClasses.map (AlgHom.mapValue (Algebra.ofId R L)) (.mk g') =
       .mk (AlgHom.mapValue (Algebra.ofId R L) g)) :

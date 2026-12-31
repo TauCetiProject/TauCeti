@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.NormCoinvar
 public import TauCeti.NumberTheory.LocalField.Unramified.Torus.GaloisCohomology
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.Finiteness
 
 /-!
@@ -228,8 +229,8 @@ noncomputable def galoisH1MulEquivTorsionCoinvariants :
     GaloisH1 E T.obj ≃*
       CommGroup.torsion (Multiplicative (cocharacterRepresentation E M T.obj).Coinvariants) :=
   (galoisH1MulEquivTorsion T).trans <|
-    ((torusNormKottwitzMulEquiv hsplit hφ).subgroupMap (CommGroup.torsion _)).trans <|
-      MulEquiv.subgroupCongr (torusNormKottwitzMulEquiv hsplit hφ).map_torsion
+    Subgroup.congrOfMapEq (torusNormKottwitzMulEquiv hsplit hφ)
+      (torusNormKottwitzMulEquiv hsplit hφ).map_torsion
 
 /-- The isomorphism is the Kottwitz map of the class in `B(T)`. -/
 @[simp]

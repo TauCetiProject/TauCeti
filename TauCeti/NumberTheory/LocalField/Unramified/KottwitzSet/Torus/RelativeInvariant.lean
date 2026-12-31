@@ -39,6 +39,11 @@ cocharacters of `T`. In particular there are finitely many of them.
 
 The group `G` need not be reductive or connected, and `E` can have any characteristic.
 
+The invariants take values in the cohomology and in the Kottwitz set of the centralizer of `g`, with
+coordinate ring `CommHopfAlgCat.quotient (.of E H) (pointCentralizer {g})`. The results on tori are
+applied to `WithConv.IsStronglyRegular.centralizerTorus`, which has this coordinate ring by
+definition. The statements below use this definitional equality.
+
 ## Main definitions
 
 * `WithConv.IsStronglyRegular.conjClassesEquivImageCoinvariants`: the bijection from the rational
@@ -106,6 +111,7 @@ theorem galoisH1ToKottwitzSet_conjInvariant
   have hur := hg.isConj_mapValue_of_isConj_mapValue (Unramified E) 𝒪[Unramified E] _ h
   have τ : Unramified E →ₐ[E] SeparableClosure E := IsSepClosed.lift
   rw [← GaloisPoints.infl_conjInvariant τ hur, ← nonabelianH1ToKottwitzSet_conjInvariant hur]
+  -- The coordinate ring of `hg.centralizerTorus` is by definition the one of the centralizer.
   exact galoisH1ToKottwitzSet_infl hg.centralizerTorus τ _
 
 include hg in
@@ -116,6 +122,7 @@ theorem finite_conjClasses_map_eq :
       ConjClasses.map (mapValue (Algebra.ofId E (SeparableClosure E))) q =
         .mk (mapValue (Algebra.ofId E (SeparableClosure E)) g)} :=
   have : Finite (GaloisH1 E (CommHopfAlgCat.quotient (.of E H) (pointCentralizer {g}))) :=
+    -- The coordinate ring of `hg.centralizerTorus` is by definition the one of the centralizer.
     inferInstanceAs (Finite (GaloisH1 E hg.centralizerTorus.obj))
   .of_equiv _ (GaloisPoints.conjClassesEquivKerMap (SeparableClosure E) g).symm
 
@@ -158,7 +165,10 @@ theorem coe_conjClassesEquivImageCoinvariants_mk
             (ConjClasses.map_mk_eq_mk_iff_isConj.1 hq))) := by
   rw [← hg.galoisH1ToKottwitzSet_conjInvariant (ConjClasses.map_mk_eq_mk_iff_isConj.1 hq),
     ← GaloisPoints.coe_conjClassesEquivKerMap_mk hq]
-  -- The other two bijections in the definition do not change the underlying cohomology class.
+  -- The bijection is a composite of three. The last two are `Equiv.subtypeEquivRight`, which does not
+  -- change the cohomology class, and `Equiv.Set.image`, which applies the map to it. Their evaluation
+  -- lemmas do not rewrite here, since the types mention both the centralizer and
+  -- `hg.centralizerTorus`, whose coordinate rings are equal only by unfolding the latter.
   rfl
 
 end WithConv.IsStronglyRegular

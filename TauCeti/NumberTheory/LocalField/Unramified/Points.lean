@@ -185,8 +185,9 @@ theorem coe_rationalPointsEquivTwistedCentralizer_apply (x : WithConv (H →ₐ[
       mapValue (Algebra.ofId E (Breve E)) x :=
   coe_rationalPointsContinuousMulEquiv E H x
 
-/-- The rational point of an element of `J_1(E)` extends to that element. -/
-@[simp]
+/-- The rational point of an element of `J_1(E)` extends to that element. This is a `simp↓` lemma so
+that it fires before `simp` unfolds `mapValue` with `mapValue_apply`. -/
+@[simp↓]
 theorem mapValue_rationalPointsEquivTwistedCentralizer_symm
     (x : AlgHom.twistedCentralizer (frobenius E : Breve E →ₐ[E] Breve E)
       (1 : WithConv (H →ₐ[E] Breve E))) :

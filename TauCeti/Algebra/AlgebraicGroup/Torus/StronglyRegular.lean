@@ -141,7 +141,10 @@ variable (hg : IsStronglyRegular g)
 
 include hg
 
-/-- The centralizer of a strongly regular element, as an object of the category of tori. -/
+/-- The centralizer of a strongly regular element, as an object of the category of tori. Its
+coordinate ring is by definition the quotient `CommHopfAlgCat.quotient` of `H` by the Hopf ideal
+`HopfIdeal.pointCentralizer {g}`. The definition is exposed so that statements about this quotient
+and statements about the torus can be combined. -/
 @[expose] noncomputable def centralizerTorus : TorusCommHopfAlgCat K :=
   ⟨FiniteTypeCommHopfAlgCat.quotient
     ⟨.of K H, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩
