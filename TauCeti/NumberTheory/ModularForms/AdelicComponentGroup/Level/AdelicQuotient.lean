@@ -289,6 +289,15 @@ theorem adelicQuotientHomeomorph_symm_mk (z : ℍ) (a : GL (Fin 2) (FiniteAdeleR
   rw [← adelicQuotientHomeomorph_symm_mk_smul_I (det_sectionGL_ofUpperHalfPlane_pos z),
     sectionGL_ofUpperHalfPlane_smul_I]
 
+/-- `adelicQuotientHomeomorph` sends the class of `(!![y, x; 0, 1], a)` to that of `(x + i y, a)`,
+for `y > 0`. -/
+@[simp]
+theorem adelicQuotientHomeomorph_mk_sectionGL (z : ℍ) (a : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
+    adelicQuotientHomeomorph U (DoubleCoset.mk ofRat.range (adelicLevel U)
+        (glEquiv.symm (sectionGL (ofUpperHalfPlane z), a))) =
+      Quotient.mk _ (z, a) := by
+  rw [← adelicQuotientHomeomorph_symm_mk, Homeomorph.apply_symm_apply]
+
 /-! ### Change of level and right translation -/
 
 /-- **`adelicQuotientHomeomorph` commutes with change of level**: the map
