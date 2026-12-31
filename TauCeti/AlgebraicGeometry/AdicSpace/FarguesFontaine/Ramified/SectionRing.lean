@@ -55,7 +55,7 @@ without this hypothesis, is in
 
 ## Main results
 
-* `TauCeti.FarguesFontaine.map_ramifiedNonvanishingLocus`: the preimage of `D(f)` in `𝒴` is the
+* `TauCeti.FarguesFontaine.preimage_ramifiedNonvanishingLocus`: the preimage of `D(f)` in `𝒴` is the
   locus where the function `f` is invertible.
 * `TauCeti.FarguesFontaine.ramifiedNonvanishingLocus_mul`,
   `TauCeti.FarguesFontaine.ramifiedNonvanishingLocus_pow`: `D(f g) = D(f) ∩ D(g)` and
@@ -172,13 +172,13 @@ theorem le_ramifiedNonvanishingLocus_iff {d : ℕ} {f : ramifiedSectionRing P hI
     le_top (eigensectionRing.coeff d f)
 
 /-- **The preimage of `D(f)` in `𝒴`** is the locus where the function `f` is invertible. -/
-theorem map_ramifiedNonvanishingLocus (d : ℕ) (f : ramifiedSectionRing P hI hπ hR h) :
+theorem preimage_ramifiedNonvanishingLocus (d : ℕ) (f : ramifiedSectionRing P hI hπ hR h) :
     (Opens.map (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom.base).obj
         (ramifiedNonvanishingLocus d f) =
       RingedSpace.basicOpen (ramifiedSpaYRingSheafedSpace P hI h)
         (pushforwardSheafRestrict (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h) le_rfl
           (eigensectionRing.coeff d f)) :=
-  map_basicOpen_pushforwardRingedSpace_eq
+  preimage_basicOpen_pushforwardRingedSpace
     (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
       (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h))

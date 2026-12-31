@@ -42,8 +42,8 @@ the maps that come with it:
   `AlgebraicGeometry.SheafedSpace.pushforwardSheafEnd_hom_app_sheafMap` says so on sections.
 * `AlgebraicGeometry.SheafedSpace.le_basicOpen_pushforwardRingedSpace_iff`: the characterization of
   the basic opens of `q_* 𝒪_X` in terms of those of `X`.
-* `AlgebraicGeometry.SheafedSpace.inf_map_basicOpen_eq_basicOpen_pushforwardSheafEnd`: if `φ` is
-  local on stalks, then on `q⁻¹ U` the preimage under `φ` of the basic open of a function is the
+* `AlgebraicGeometry.SheafedSpace.inf_preimage_basicOpen_eq_basicOpen_pushforwardSheafEnd`: if `φ`
+  is local on stalks, then on `q⁻¹ U` the preimage under `φ` of the basic open of a function is the
   basic open of its image under the endomorphism given by `φ`.
 -/
 
@@ -189,7 +189,7 @@ theorem le_basicOpen_pushforwardRingedSpace_iff (hVU : V ≤ U)
 
 /-- The function `s` on `q⁻¹ U` is invertible on the preimage of the basic open of `s` as a section
 of `q_* 𝒪_X`. -/
-theorem map_basicOpen_pushforwardRingedSpace_le (s : (pushforwardSheaf q).obj.obj (op U)) :
+theorem preimage_basicOpen_pushforwardRingedSpace_le (s : (pushforwardSheaf q).obj.obj (op U)) :
     (Opens.map q.hom.base).obj ((pushforwardRingedSpace q).basicOpen s) ≤
       X.basicOpen (pushforwardSheafRestrict q le_rfl s) :=
   (le_basicOpen_pushforwardRingedSpace_iff q ((pushforwardRingedSpace q).basicOpen_le s) s).mp
@@ -200,7 +200,7 @@ variable {q}
 /-- If `φ` is local on stalks, then on `q⁻¹ U` the preimage under `φ` of the locus where the
 function `s` is invertible is the locus where its image under `pushforwardSheafEnd` is
 invertible. -/
-theorem inf_map_basicOpen_eq_basicOpen_pushforwardSheafEnd {φ : X ⟶ X}
+theorem inf_preimage_basicOpen_eq_basicOpen_pushforwardSheafEnd {φ : X ⟶ X}
     [∀ x, IsLocalHom (φ.hom.stalkMap x).hom]
     (w : 𝟙 X.toPresheafedSpace ≫ q.hom = φ.hom ≫ q.hom)
     (s : (pushforwardSheaf q).obj.obj (op U)) :
@@ -210,7 +210,7 @@ theorem inf_map_basicOpen_eq_basicOpen_pushforwardSheafEnd {φ : X ⟶ X}
         (pushforwardSheafRestrict q le_rfl ((pushforwardSheafEnd w).hom.app (op U) s)) := by
   rw [pushforwardSheafRestrict_le_rfl, pushforwardSheafRestrict_le_rfl,
     pushforwardSheafEnd_hom_app]
-  exact RingedSpace.inf_map_basicOpen_eq_basicOpen_appLE φ
+  exact RingedSpace.inf_preimage_basicOpen_eq_basicOpen_appLE φ
     (PresheafedSpace.map_base_obj_le_of_comp_eq w U) s
 
 end BasicOpen

@@ -118,6 +118,7 @@ theorem algebraMap_apply (r : A.obj.obj (op T)) :
       of ι hT U (ι.hom.app U (A.obj.map (hT.from U.unop).op r)) :=
   (rfl)
 
+@[simp]
 theorem of_symm_smul (r : A.obj.obj (op T)) (s : SectionAlgebra ι hT U) :
     (of ι hT U).symm (r • s) =
       ι.hom.app U (A.obj.map (hT.from U.unop).op r) * (of ι hT U).symm s := by
@@ -140,8 +141,8 @@ theorem restrict_of {U V : Cᵒᵖ} (i : U ⟶ V) (s : B.obj.obj U) :
   (rfl)
 
 /-- The ring `B(U)` as an algebra over the ring `B(T)` of global sections, through restriction. It
-is not a global instance, as for `U = T` it is not by definition the algebra structure of a ring over
-itself. -/
+is not a global instance, as for `U = T` it is not by definition the algebra structure of a ring
+over itself. -/
 abbrev restrictionAlgebra (U : Cᵒᵖ) :
     Algebra (SectionAlgebra ι hT (op T)) (SectionAlgebra ι hT U) :=
   (restrict ι hT (hT.from U.unop).op).toRingHom.toAlgebra
@@ -261,7 +262,7 @@ theorem isEigensection_coeff (n : ℕ) (f : eigensectionRing hφ hT a) :
 @[simp]
 theorem coeff_smul (n : ℕ) (r : A.obj.obj (op T)) (f : eigensectionRing hφ hT a) :
     coeff n (r • f) = ι.hom.app (op T) r * coeff n f := by
-  simp [coeff, SectionAlgebra.of_symm_smul]
+  simp [coeff]
 
 @[simp]
 theorem coeff_zero_algebraMap (r : A.obj.obj (op T)) :
@@ -321,7 +322,7 @@ def eigensectionRingGradeEquiv (hb : b = a ^ n) :
           rw [RingEquiv.apply_symm_apply]; exact s.property))
       map_add' s t := Subtype.ext (by simp)
       map_smul' r s := Subtype.ext <| (SectionAlgebra.of ι hT (op T)).symm.injective <| by
-        simp [SectionAlgebra.of_symm_smul]
+        simp
       left_inv s := eigensheaf.ext (by simp)
       right_inv s := Subtype.ext (by simp) }
     (coeffSubalgebra.gradeEquiv _ n)
@@ -335,6 +336,7 @@ theorem coeff_eigensectionRingGradeEquiv (hb : b = a ^ n)
 
 /-- The global section of the eigensheaf attached to an element of degree `n` is its `n`-th
 coefficient. -/
+@[simp]
 theorem coe_eigensectionRingGradeEquiv_symm (hb : b = a ^ n) (f : eigensectionRingGrade hφ hT a n) :
     eigensheaf.coe ((eigensectionRingGradeEquiv hφ hT hb).symm f) =
       eigensectionRing.coeff n (f : eigensectionRing hφ hT a) := by

@@ -56,7 +56,7 @@ a hypothesis, so the results apply to every construction of the quotient.
 * `TauCeti.SheafOfModules.bijective_eigensheafRestrict`: if `φ` is an automorphism, restriction
   to a wandering open `V` is bijective on the eigensections over an open whose preimage is the union
   of the translates of `V`.
-* `TauCeti.SheafOfModules.map_basicOpen_pushforwardRingedSpace_eq`: if `φ` is an automorphism and
+* `TauCeti.SheafOfModules.preimage_basicOpen_pushforwardRingedSpace`: if `φ` is an automorphism and
   `q` is the quotient on points, then the locus in `X` where an eigensection is invertible is the
   preimage of an open of `Z`.
 
@@ -248,7 +248,7 @@ theorem bijective_eigensheafRestrict [IsIso φ] {e : X ≃ₜ X} (he : ⇑φ.hom
 /-! ### The nonvanishing locus of an eigensection -/
 
 /-- The locus where an eigensection is invertible is stable under `φ`. -/
-private theorem map_basicOpen_eq_of_isEigensection [IsIso φ.hom.base]
+private theorem preimage_basicOpen_eq_of_isEigensection [IsIso φ.hom.base]
     [∀ x, IsLocalHom (φ.hom.stalkMap x).hom] {U : Opens Z}
     {s : (pushforwardSheaf q).obj.obj (op U)}
     (hs : IsEigensection (sheafMap q) (pushforwardSheafEnd w) isTerminalTop c s) :
@@ -258,9 +258,9 @@ private theorem map_basicOpen_eq_of_isEigensection [IsIso φ.hom.base]
   rw [isEigensection_iff] at hs
   -- the locus `D` where the eigenvalue is invertible satisfies `q⁻¹ U ⊓ φ⁻¹ D = D`, and the locus
   -- `W` where `s` is invertible satisfies `q⁻¹ U ⊓ φ⁻¹ W = D ⊓ W`
-  have hc := inf_map_basicOpen_eq_basicOpen_pushforwardSheafEnd w
+  have hc := inf_preimage_basicOpen_eq_basicOpen_pushforwardSheafEnd w
     ((sheafMap q).hom.app (op U) (Z.sheaf.obj.map (isTerminalTop.from U).op c))
-  have h := inf_map_basicOpen_eq_basicOpen_pushforwardSheafEnd w s
+  have h := inf_preimage_basicOpen_eq_basicOpen_pushforwardSheafEnd w s
   rw [pushforwardSheafEnd_hom_app_sheafMap] at hc
   rw [hs, map_mul, RingedSpace.basicOpen_mul] at h
   -- `φ⁻¹ W ⊆ q⁻¹ U`, as `W ⊆ q⁻¹ U` and `φ` is a map over `Z`
@@ -277,7 +277,7 @@ private theorem map_basicOpen_eq_of_isEigensection [IsIso φ.hom.base]
 local on stalks, for instance an automorphism, let `q` be the quotient by `φ` on points, and let `s`
 be a function on `q⁻¹ U` with `φ s = c * s`. Then the locus in `q⁻¹ U` where `s` is invertible is
 the preimage of an open of `Z`, the basic open of `s` as a section of `q_* 𝒪_X`. -/
-theorem map_basicOpen_pushforwardRingedSpace_eq [IsIso φ.hom.base]
+theorem preimage_basicOpen_pushforwardRingedSpace [IsIso φ.hom.base]
     [∀ x, IsLocalHom (φ.hom.stalkMap x).hom]
     (hq : IsColimit (Cofork.ofπ (f := 𝟙 _) (g := φ.hom.base) q.hom.base
       (congrArg PresheafedSpace.Hom.base w)))
@@ -285,10 +285,10 @@ theorem map_basicOpen_pushforwardRingedSpace_eq [IsIso φ.hom.base]
     (hs : IsEigensection (sheafMap q) (pushforwardSheafEnd w) isTerminalTop c s) :
     (Opens.map q.hom.base).obj ((pushforwardRingedSpace q).basicOpen s) =
       RingedSpace.basicOpen X (pushforwardSheafRestrict q le_rfl s) := by
-  refine le_antisymm (map_basicOpen_pushforwardRingedSpace_le q s) ?_
+  refine le_antisymm (preimage_basicOpen_pushforwardRingedSpace_le q s) ?_
   set W := RingedSpace.basicOpen X (pushforwardSheafRestrict q le_rfl s)
   have hW : φ.hom.base ⁻¹' W = W :=
-    congrArg (fun V : Opens X ↦ (V : Set X)) (map_basicOpen_eq_of_isEigensection hs)
+    congrArg (fun V : Opens X ↦ (V : Set X)) (preimage_basicOpen_eq_of_isEigensection hs)
   -- the open set `W` is stable under `φ`, so it is the preimage of its image `V`, which is open
   have hopen : IsOpenQuotientMap q.hom.base :=
     -- the function underlying the homeomorphism given by `φ` is `φ.hom.base` by definition

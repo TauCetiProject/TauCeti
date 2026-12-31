@@ -20,10 +20,10 @@ invertible, and compares it with the basic open of the pullback of `f` along a m
 
 * `AlgebraicGeometry.RingedSpace.le_basicOpen_iff`: an open `V ⊆ U` lies in the basic open of `f`
   exactly when the restriction of `f` to `V` is invertible.
-* `AlgebraicGeometry.RingedSpace.inf_map_basicOpen_le_basicOpen_appLE`: where `f` is invertible, so
-  is its pullback.
-* `AlgebraicGeometry.RingedSpace.inf_map_basicOpen_eq_basicOpen_appLE`: the converse, for morphisms
-  that are local on stalks, for instance isomorphisms.
+* `AlgebraicGeometry.RingedSpace.inf_preimage_basicOpen_le_basicOpen_appLE`: where `f` is
+  invertible, so is its pullback.
+* `AlgebraicGeometry.RingedSpace.inf_preimage_basicOpen_eq_basicOpen_appLE`: the converse, for
+  morphisms that are local on stalks, for instance isomorphisms.
 -/
 
 public section
@@ -51,7 +51,7 @@ theorem le_basicOpen_iff (X : RingedSpace.{v, v}) {U V : Opens X} (hVU : V ≤ U
 /-- For an open `V ⊆ g⁻¹ U`, the part in `V` of the preimage of the basic open of `f` lies in the
 basic open of the pullback of `f` to `V`. It can be smaller, as a morphism of ringed spaces need not
 be local on stalks. -/
-theorem inf_map_basicOpen_le_basicOpen_appLE (g : X ⟶ Y) {U : Opens Y} {V : Opens X}
+theorem inf_preimage_basicOpen_le_basicOpen_appLE (g : X ⟶ Y) {U : Opens Y} {V : Opens X}
     (hVU : V ≤ (Opens.map g.hom.base).obj U) (f : Y.presheaf.obj (op U)) :
     V ⊓ (Opens.map g.hom.base).obj (Y.basicOpen f) ≤ X.basicOpen (g.hom.appLE U V hVU f) := by
   rw [X.le_basicOpen_iff inf_le_left]
@@ -62,11 +62,11 @@ theorem inf_map_basicOpen_le_basicOpen_appLE (g : X ⟶ Y) {U : Opens Y} {V : Op
 
 /-- For a morphism `g` that is local on stalks and an open `V ⊆ g⁻¹ U`, the part in `V` of the
 preimage of the basic open of `f` is the basic open of the pullback of `f` to `V`. -/
-theorem inf_map_basicOpen_eq_basicOpen_appLE (g : X ⟶ Y)
+theorem inf_preimage_basicOpen_eq_basicOpen_appLE (g : X ⟶ Y)
     [∀ x, IsLocalHom (g.hom.stalkMap x).hom] {U : Opens Y} {V : Opens X}
     (hVU : V ≤ (Opens.map g.hom.base).obj U) (f : Y.presheaf.obj (op U)) :
     V ⊓ (Opens.map g.hom.base).obj (Y.basicOpen f) = X.basicOpen (g.hom.appLE U V hVU f) := by
-  refine le_antisymm (inf_map_basicOpen_le_basicOpen_appLE g hVU f) fun x hx ↦ ?_
+  refine le_antisymm (inf_preimage_basicOpen_le_basicOpen_appLE g hVU f) fun x hx ↦ ?_
   have hxV := X.basicOpen_le _ hx
   refine ⟨hxV, (Y.mem_basicOpen f _ (hVU hxV)).mpr ?_⟩
   refine (isUnit_map_iff (g.hom.stalkMap x).hom _).mp ?_
