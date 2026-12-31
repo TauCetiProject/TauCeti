@@ -149,6 +149,16 @@ theorem baseChange_comp_algEquiv (τ : L →ₐ[k] M) (σ : L ≃ₐ[k] L) (x : 
       GaloisPoints.baseChange K A τ (σ • x) :=
   ext_one_tmul K fun a ↦ by simp
 
+variable (k A M) in
+/-- The base change along the identity of `M` is a bijection of `G(M)` with `G_K(M)`. -/
+theorem baseChange_id_bijective : Function.Bijective (GaloisPoints.baseChange K A (.id k M)) := by
+  let e : GaloisPoints k A M ≃* GaloisPoints K (K ⊗[k] A) M :=
+    (equiv k A M).symm.trans (AlgHom.baseChangePointsMulEquiv.trans (equiv K (K ⊗[k] A) M))
+  have h : ⇑(GaloisPoints.baseChange K A (.id k M)) = e := by
+    funext x
+    simp [e, baseChange_apply]
+  exact h ▸ e.bijective
+
 /-- The base change is natural in the group. -/
 theorem map_baseChange {B : Type*} [Semiring B] [_root_.HopfAlgebra k B] (φ : A →ₐc[k] B)
     (τ : L →ₐ[k] M) (x : GaloisPoints k B L) :

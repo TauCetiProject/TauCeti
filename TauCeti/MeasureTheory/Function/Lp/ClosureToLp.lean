@@ -26,7 +26,8 @@ subset is extended by zero (`ContinuousMap.extendZero`).
 
 For the exponent `∞` neither the open set nor the finiteness of the measure is needed: the extension
 by zero of a continuous function on a compact null-measurable set is essentially bounded, by the
-sup norm, for every measure.
+sup norm, for every measure. So a continuous function on such a set, for example an operator-valued
+coefficient, acts on `Lᵖ` of the whole space by pointwise multiplication.
 
 Compare `ContinuousMap.toLp`, for the continuous functions on a compact space with a finite
 measure.
@@ -49,6 +50,8 @@ measure.
   norm.
 * `ContinuousMap.coeFn_closureToLp`: the class of `u` is represented by its extension by zero.
 * `ContinuousLinearMap.coeFn_extendZeroHolderL`: the pairing is computed pointwise.
+* `ContinuousLinearMap.norm_extendZeroHolderL_apply_le`: pairing with `u` under `B` has operator
+  norm at most `‖B‖ ‖u‖`.
 -/
 
 public section
@@ -84,6 +87,12 @@ theorem eLpNorm_top_extendZero_le [SeminormedAddCommGroup F] (hs : NullMeasurabl
   exact eLpNormEssSup_le_of_ae_eNorm_bound
     (.of_forall fun x ↦ eNorm_le_iff_norm_le.2 (u.norm_extendZero_le x))
 
+private theorem norm_toLp_extendZero_le [NormedAddCommGroup F] (hs : NullMeasurableSet s μ)
+    (u : C(s, F)) : ‖(u.memLp_top_extendZero hs).toLp _‖ ≤ ‖u‖ := by
+  rw [Lp.norm_toLp]
+  exact ENNReal.toReal_le_of_le_ofReal (norm_nonneg u)
+    ((u.eLpNorm_top_extendZero_le hs).trans_eq (ofReal_norm u).symm)
+
 /-- The extension by zero of the continuous functions on a compact null-measurable set, as a
 continuous linear map to `L^∞`, for every measure. -/
 def extendZeroToLpTopL (𝕜 : Type*) [NormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -96,16 +105,19 @@ def extendZeroToLpTopL (𝕜 : Type*) [NormedField 𝕜] [NormedAddCommGroup F] 
       map_smul' := fun c u ↦ by
         simp only [extendZero_smul, RingHom.id_apply]
         exact MemLp.toLp_const_smul _ _ }
-    1 fun u ↦ by
-      rw [one_mul, LinearMap.coe_mk, AddHom.coe_mk, Lp.norm_toLp]
-      exact ENNReal.toReal_le_of_le_ofReal (norm_nonneg u)
-        ((u.eLpNorm_top_extendZero_le hs).trans_eq (ofReal_norm u).symm)
+    1 fun u ↦ (norm_toLp_extendZero_le hs u).trans_eq (one_mul _).symm
 
 /-- The class of `u` in `L^∞` is represented by the extension of `u` by zero. -/
 theorem coeFn_extendZeroToLpTopL (𝕜 : Type*) [NormedField 𝕜] [NormedAddCommGroup F]
     [NormedSpace 𝕜 F] (hs : NullMeasurableSet s μ) (u : C(s, F)) :
     extendZeroToLpTopL 𝕜 hs u =ᵐ[μ] u.extendZero :=
   (u.memLp_top_extendZero hs).coeFn_toLp
+
+/-- Taking the class in `L^∞` of the extension by zero does not increase the norm. -/
+theorem norm_extendZeroToLpTopL_apply_le (𝕜 : Type*) [NormedField 𝕜] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (hs : NullMeasurableSet s μ) (u : C(s, F)) :
+    ‖extendZeroToLpTopL 𝕜 hs u‖ ≤ ‖u‖ :=
+  norm_toLp_extendZero_le hs u
 
 end Top
 
@@ -173,5 +185,12 @@ theorem coeFn_extendZeroHolderL (B : F →L[𝕜] F' →L[𝕜] G) (hs : NullMea
   filter_upwards [B.coeFn_holder (r := p) (ContinuousMap.extendZeroToLpTopL 𝕜 hs u) v,
     ContinuousMap.coeFn_extendZeroToLpTopL 𝕜 hs u] with x hx hu
   exact hx.trans (by rw [hu])
+
+/-- Pairing with `u` under `B` has operator norm at most `‖B‖ ‖u‖` on `Lᵖ`. -/
+theorem norm_extendZeroHolderL_apply_le (B : F →L[𝕜] F' →L[𝕜] G) (hs : NullMeasurableSet s μ)
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (u : C(s, F)) : ‖B.extendZeroHolderL hs p u‖ ≤ ‖B‖ * ‖u‖ :=
+  opNorm_le_bound _ (by positivity) fun v ↦ (B.norm_holder_apply_apply_le _ v).trans <| by
+    gcongr
+    exact ContinuousMap.norm_extendZeroToLpTopL_apply_le 𝕜 hs u
 
 end ContinuousLinearMap

@@ -98,7 +98,7 @@ theorem isIso_fppfHomogeneousQuotientToCoinvariantsPoints_baseChangeHopfIdeal
       (faithfullyFlat_coinvariants_of_isLinearlyReductive I hlr))
     (CommHopfAlgCat.property_val_coinvariants_baseChangeHopfIdeal
       RingHom.finitePresentation_respectsIso RingHom.finitePresentation_isStableUnderBaseChange I
-      (I.finitePresentation_coinvariants_of_isLinearlyReductive hlr))
+      (I.finitePresentation_coinvariants_of_isGeometricallyReductive hlr.isGeometricallyReductive))
 
 /-- **The affine homogeneous quotient commutes with extension of scalars.** For a linearly
 reductive closed subgroup `N` of a geometrically reduced affine group `G` of finite type over a

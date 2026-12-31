@@ -358,6 +358,20 @@ theorem prefixSum_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Per
   simpa only [← prefixSum_val_add_one_eq_sum_Iic, Fin.val_castSucc] using
     sum_Iic_kuhnVertex_castSucc v σ t i
 
+/-- Each prefix sum of a later vertex of a staircase chain exceeds that of an earlier vertex by `0`
+or `1`. -/
+theorem prefixSum_kuhnVertex_eq_or_eq_add_one {n : ℕ} (v : Fin (n + 1) → ℤ)
+    (σ : Equiv.Perm (Fin n)) {s t : Fin (n + 1)} (hst : s ≤ t) (k : ℕ) :
+    prefixSum k (kuhnVertex v σ t) = prefixSum k (kuhnVertex v σ s) ∨
+      prefixSum k (kuhnVertex v σ t) = prefixSum k (kuhnVertex v σ s) + 1 := by
+  obtain _ | k := k
+  · simp
+  by_cases hk : k < n
+  · have := prefixSum_kuhnVertex v σ s ⟨k, hk⟩
+    have := prefixSum_kuhnVertex v σ t ⟨k, hk⟩
+    grind
+  · simp [prefixSum_of_le (show n + 1 ≤ k + 1 by omega)]
+
 /-- A staircase with a nonnegative base point can contain a multiple `a • e_n` of the last unit
 vector only as that base point. -/
 theorem kuhnVertex_eq_single_last_iff {n : ℕ} {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
@@ -380,14 +394,9 @@ private theorem sum_Iic_kuhnVertex_sub_mem_Icc {n : ℕ}
     (i : Fin (n + 1)) :
     (∑ k ∈ Iic i, kuhnVertex v σ t k) - (∑ k ∈ Iic i, kuhnVertex v σ s k) ∈
       Icc (0 : ℤ) 1 := by
-  refine Fin.lastCases ?_ (fun j => ?_) i
-  · simp [← Fin.top_eq_last]
-  · rw [sum_Iic_kuhnVertex_castSucc, sum_Iic_kuhnVertex_castSucc, mem_Icc]
-    split_ifs with ht hs hs
-    · omega
-    · omega
-    · exact (ht (hs.trans_le hst)).elim
-    · omega
+  rw [← prefixSum_val_add_one_eq_sum_Iic, ← prefixSum_val_add_one_eq_sum_Iic, mem_Icc]
+  have := prefixSum_kuhnVertex_eq_or_eq_add_one v σ hst (i.val + 1)
+  omega
 
 private theorem sum_Iio_kuhnVertex_sub_mem_Icc {n : ℕ}
     (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) {s t : Fin (n + 1)} (hst : s ≤ t)

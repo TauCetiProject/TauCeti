@@ -33,6 +33,10 @@ presented partial function.
 * `TauCeti.Oracle.Single.Code.exists_code_answers`: a single oracle program computes the encoded
   finite prefix `v 0, …, v (k - 1)` from `Nat.pair a k`, uniformly for every partial oracle `O`
   supplying `v j ∈ O j` for all `j < k`.
+* `TauCeti.Oracle.Single.Code.exists_code_answers_apply_bound`: a single oracle program applies
+  any computable function `g : α → List ℕ → σ` (for `Primcodable α σ`) to an encoded input
+  `a : α` and the finite oracle prefix `O 0, …, O (b a - 1)` of computable length `b a`,
+  uniformly for every total oracle `O`.
 * `TauCeti.Oracle.Single.Code.exists_code_answers_apply`: a single oracle program applies any
   computable function to `(n, k)` and the finite prefix `v 0, …, v (k - 1)`, uniformly for every
   partial oracle `O` supplying `v j ∈ O j` for all `j < k`.
@@ -228,6 +232,22 @@ theorem exists_code_answers : ∃ c : Code, ∀ (O : ℕ →. ℕ) (v : ℕ → 
     | nil => simp
     | cons x xs ih => intro acc; simp [ih]
   rwa [hfold, List.nil_append] at h
+
+/-- A program applying a computable function `g` to an encoded input `a : α` and the finite
+oracle string `O 0, …, O (b a - 1)` of computable length `b a`, relative to every total
+oracle `O`. -/
+theorem exists_code_answers_apply_bound {α σ : Type*} [Primcodable α] [Primcodable σ]
+    {b : α → ℕ} {g : α → List ℕ → σ} (hb : Computable b) (hg : Computable₂ g) :
+    ∃ c : Code, ∀ (O : ℕ → ℕ) (a : α),
+      eval (O : ℕ →. ℕ) c (encode a) = Part.some (encode (g a ((List.range (b a)).map O))) := by
+  obtain ⟨ca, hca⟩ := exists_code_answers
+  obtain ⟨pad, hpad⟩ := exists_forall_eval_eq_of_partrec
+    (Partrec.bind_decode₂_iff.1 (Primrec₂.natPair.to_comp.comp Computable.encode hb).partrec)
+  obtain ⟨cg, hcg⟩ := exists_code_of_computable₂ hg
+  refine ⟨comp cg (pair (pair left right) (comp ca pad)), fun O a => ?_⟩
+  rw [eval_comp, eval_pair_of_left_eq_some (eval_pair_left_right _), eval_comp, hpad]
+  simp only [decode₂_encode, Part.coe_some, Part.bind_some, PFun.coe_val,
+    Part.map_some, encode_nat, PFun.some_bind, hca (O : ℕ →. ℕ) O (encode a) (b a) (fun _ _ => by simp), hcg]
 
 /-- A program applying a computable function `g` to `(n, k, [v 0, …, v (k - 1)])` on the
 input `Nat.pair n k`, relative to every partial oracle `O` supplying `v j ∈ O j` for all `j < k`. -/

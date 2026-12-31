@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Iso
 
 /-!
 # Isomorphisms in preadditive categories
@@ -18,7 +19,9 @@ are finite sums of composites through its members
 (`CategoryTheory.Preadditive.isIso_of_bijective_comp_of_sum_comp_eq_id`).
 
 The direct sum of two morphisms, formed with any choice of binary biproducts, is an isomorphism if
-and only if both morphisms are (`CategoryTheory.Preadditive.isIso_add_iff_of_isBilimit`).
+and only if both morphisms are (`CategoryTheory.Preadditive.isIso_add_iff_of_isBilimit`). For
+the chosen biproducts, `biprod.map f f' + biprod.map g g'` is an isomorphism if `f + g` and
+`f' + g'` are (`CategoryTheory.Preadditive.isIso_biprod_map_add_biprod_map`).
 -/
 
 public section
@@ -77,5 +80,14 @@ theorem isIso_add_iff_of_isBilimit {X₁ X₂ Y₁ Y₂ : C} {b : BinaryBicone X
     · simpa using congr(b'.inr ≫ $h₂ ≫ b'.snd)
   · simpa using IsBilimit.binary_total hb
   · simpa using IsBilimit.binary_total hb'
+
+/-- If `f + g` and `f' + g'` are isomorphisms, so is the sum of `f ⊞ f'` and `g ⊞ g'`. -/
+instance isIso_biprod_map_add_biprod_map {X₁ X₂ Y₁ Y₂ : C} [HasBinaryBiproduct X₁ X₂]
+    [HasBinaryBiproduct Y₁ Y₂] (f g : X₁ ⟶ Y₁) (f' g' : X₂ ⟶ Y₂) [IsIso (f + g)]
+    [IsIso (f' + g')] : IsIso (biprod.map f f' + biprod.map g g') := by
+  have h : biprod.map f f' + biprod.map g g' = biprod.map (f + g) (f' + g') := by
+    apply biprod.hom_ext <;> simp
+  rw [h]
+  infer_instance
 
 end CategoryTheory.Preadditive

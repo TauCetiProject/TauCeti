@@ -322,16 +322,17 @@ private theorem exists_identDistrib_indicator_compProd [SigmaFinite ν] [Measura
   have hS : MeasurableSet[ℱ.predictable.prod mE] S :=
     ((ℱ.measurable_fst_predictable.comp measurable_fst).prodMk measurable_snd) hK
   have hind := hh.indicator hS
-  have hSK (q : Ω × (ℝ≥0 × E)) :
-      S.indicator (fun p ↦ h p.1.1 p.1.2 p.2) ((q.2.1, q.1), q.2.2) =
-        K.indicator (fun p ↦ h p.1 q.1 p.2) q.2 := by
+  have hSK (ω : Ω) (z : ℝ≥0 × E) :
+      S.indicator (fun p ↦ h p.1.1 p.1.2 p.2) ((z.1, ω), z.2) =
+        K.indicator (fun p ↦ h p.1 ω p.2) z := by
     classical simp only [S, indicator_apply, mem_preimage]
   have hid := hN.identDistrib_of_measurable_predictable hκ hind.measurable
-  have hmeas := hind.comp_measurable (ℱ.measurable_prodMk_predictable_prod (E := E))
-  simp only [Function.comp_def, hSK] at hid hmeas
-  refine ⟨κ, inferInstance, hκ, ⟨hmeas.aestronglyMeasurable, ?_⟩, hid⟩
-  rw [hasFiniteIntegral_def, lintegral_prod _ hmeas.eNorm.aemeasurable]
-  simpa only [eNorm_indicator_eq_indicator_eNorm, lintegral_indicator hK] using hfin.lt_top
+  have hint := ℱ.integrable_prod_of_stronglyMeasurable_predictable (P := P)
+    (μ := nnvolume.prod ν) hind (by
+      simp only [hSK]
+      simpa only [eNorm_indicator_eq_indicator_eNorm, lintegral_indicator hK] using hfin)
+  simp only [hSK] at hid hint
+  exact ⟨κ, inferInstance, hκ, hint, hid⟩
 
 /-- Let `h` be predictable with `𝔼 ∫_K ‖h‖ ds dν < ∞`. Then almost surely `h` is integrable over
 `K` against `N`. -/

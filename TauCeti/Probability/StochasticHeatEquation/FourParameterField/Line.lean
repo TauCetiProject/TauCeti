@@ -133,8 +133,6 @@ theorem integral_integral_mul_eq_heatKernel (hZ : IsLineFourParameterField κ β
     (hr : ∀ᵐ z : ℝ, HasHeatKernelSecondMoment κ P (t - r).toNNReal z (forwardSection Z (z, r))) :
     ∫ z, ∫ ω, Z ⟨((x, s), (z, r)), hsr⟩ ω * Z ⟨((z, r), (y, t)), hrt⟩ ω ∂P =
       heatKernel (κ * (t - s) / 2) (y - x) := by
-  have hsr' := sub_pos.2 hsr
-  have := sub_pos.2 hrt
   have hz : ∀ᵐ z : ℝ, ∫ ω, Z ⟨((x, s), (z, r)), hsr⟩ ω * Z ⟨((z, r), (y, t)), hrt⟩ ω ∂P =
       heatKernel (κ * (r - s) / 2) (z - x) * heatKernel (κ * (t - r) / 2) (y - z) := by
     filter_upwards [hr] with z hz
@@ -143,16 +141,7 @@ theorem integral_integral_mul_eq_heatKernel (hZ : IsLineFourParameterField κ β
       ((pairwise_disjoint_on _).2 (by simp [Fin.forall_fin_two]))
       (by simp [Fin.forall_fin_two, hx, hz])
     simpa [Fin.prod_univ_two] using h
-  rw [integral_congr_ae hz]
-  rcases le_or_gt κ 0 with hκ | hκ
-  · have h₀ {u : ℝ} (hu : 0 < u) : κ * u / 2 ≤ 0 := by
-      linarith [mul_nonpos_of_nonpos_of_nonneg hκ hu.le]
-    simp [h₀ hsr', h₀ (hsr'.trans (sub_lt_sub_right hrt s))]
-  have hconv := congrFun (heatKernel_convolution_heatKernel (t := κ * (r - s) / 2)
-    (s := κ * (t - r) / 2) (by positivity) (by positivity)) (y - x)
-  have htime : κ * (r - s) / 2 + κ * (t - r) / 2 = κ * (t - s) / 2 := by ring
-  rw [convolution_def, ← integral_sub_right_eq_self _ x, htime] at hconv
-  simpa only [ContinuousLinearMap.lsmul_apply, smul_eq_mul, sub_sub_sub_cancel_right] using hconv
+  rw [integral_congr_ae hz, integral_heatKernel_sub_mul_heatKernel_sub_of_lt κ hsr hrt]
 
 end IsFourParameterField
 

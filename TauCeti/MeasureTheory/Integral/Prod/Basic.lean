@@ -1126,3 +1126,44 @@ theorem Integrable.integral_norm_mul_mul_prod_le {𝕜 X Y : Type*} [NonUnitalNo
 end MeasureTheory
 
 end WeightedProduct
+
+namespace MeasureTheory.AEStronglyMeasurable
+
+open Set
+
+variable {X E : Type*} [MeasurableSpace X] {ν : Measure X} [SFinite ν]
+  [NormedAddCommGroup E] {B : ℝ}
+
+/-- Almost every slice of an essentially bounded measurable function on a product is
+locally integrable in the second variable for a locally finite measure. -/
+theorem ae_locallyIntegrable_prodMk_left [TopologicalSpace X] [IsLocallyFiniteMeasure ν]
+    {Y : Type*} [MeasurableSpace Y] {μ : Measure Y} {v : Y → X → E}
+    (hv : AEStronglyMeasurable (Function.uncurry v) (μ.prod ν))
+    (hB : ∀ᵐ z ∂μ.prod ν, ‖v z.1 z.2‖ ≤ B) :
+    ∀ᵐ t ∂μ, LocallyIntegrable (v t) ν := by
+  filter_upwards [hv.prodMk_left, Measure.ae_ae_of_ae_prod hB] with t h1 h2
+  exact (locallyIntegrable_const B).mono h1 (h2.mono fun x hx ↦ hx.trans (le_abs_self B))
+
+variable {Y : Type*} [MeasurableSpace Y] {μ : Measure Y} [IsFiniteMeasure μ] {v : Y → X → E}
+  (hv : AEStronglyMeasurable (Function.uncurry v) (μ.prod ν))
+  (hB : ∀ᵐ z ∂μ.prod ν, ‖v z.1 z.2‖ ≤ B)
+
+include hv hB
+
+omit [SFinite ν] in
+/-- For a finite first measure, weighting an essentially bounded function by an integrable
+function of the second variable gives an integrable function on the product. -/
+theorem integrable_smul_prod {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {ψ : X → 𝕜} (hψ : Integrable ψ ν) :
+    Integrable (fun p : Y × X ↦ ψ p.2 • v p.1 p.2) (μ.prod ν) := by
+  have hi : Integrable (fun p : Y × X ↦ ψ p.2) (μ.prod ν) := by
+    simpa only [one_mul] using (integrable_const (μ := μ) (1 : 𝕜)).mul_prod hψ
+  exact hi.smul_bdd B hv hB
+
+/-- Almost every slice of an essentially bounded measurable function is integrable
+in the first variable when the first measure is finite. -/
+theorem ae_integrable_prodMk_right : ∀ᵐ x ∂ν, Integrable (fun y ↦ v y x) μ := by
+  filter_upwards [hv.prodMk_right, Measure.ae_ae_snd_of_ae_prod _ _ hB] with x h1 h2
+  exact .of_bound h1 B h2
+
+end MeasureTheory.AEStronglyMeasurable

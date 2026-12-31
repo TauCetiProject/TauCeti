@@ -16,10 +16,11 @@ import TauCeti.Algebra.Group.Action.List
 import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.HopfLine
 import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.Prod
 import TauCeti.AlgebraicTopology.Cohomology.Cup.Even
-import TauCeti.AlgebraicTopology.Cohomology.Fibration.FiniteBase
+import TauCeti.AlgebraicTopology.Cohomology.Fibration.FiberBundle
 import TauCeti.AlgebraicTopology.Cohomology.TorusBorel.Homotopy
 import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
+import TauCeti.AlgebraicTopology.Singular.BettiNumber.Field
 import TauCeti.Analysis.Fourier.Pontryagin.Torus
 import TauCeti.LinearAlgebra.Dimension.SumInjective
 import TauCeti.Topology.Algebra.GroupAction.CharacterAverage
@@ -28,6 +29,7 @@ import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Principal
 import TauCeti.Topology.FiberBundle.Associated.FiberInclusion
 import TauCeti.Topology.FiberBundle.Associated.TrivialAction
 import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle
+import TauCeti.Topology.Instances.Shrink
 import TauCeti.Topology.VectorBundle.Associated.Circle.Cover
 
 /-!
@@ -69,12 +71,19 @@ rational Betti number `4`, while that of `ℝP³` is `2`.
 
 Comparing the two bounds and letting `J` grow gives the inequality.
 
+This argument is carried out for spaces and fields in `Type`. The results hold in every universe for
+a space `M` homeomorphic to one in `Type` (`Small.{0} M`), such as a compact manifold, since Betti
+numbers over fields of characteristic zero are rational Betti numbers
+(`TauCeti.bettiNumber_eq_bettiNumber_rat_of_homeomorph`).
+
 ## Main results
 
 * `TauCeti.finite_singularHomology_of_torus_homotopy`: the homology of `A` is finite-dimensional.
 * `TauCeti.sum_bettiNumber_filter_modEq_le_of_torus_homotopy`: the inequality in the degrees of a
   given parity.
 * `TauCeti.sum_bettiNumber_le_of_torus_homotopy`: the inequality for the total Betti numbers.
+* `TauCeti.sum_bettiNumber_le_of_isOpenEmbedding_of_torus_homotopy`: the same, for a space `Y`
+  that embeds equivariantly as an open neighbourhood of the fixed locus.
 
 ## References
 
@@ -89,6 +98,8 @@ Comparing the two bounds and letting `J` grow gives the inequality.
 public section
 
 noncomputable section
+
+universe u
 
 open Bundle CategoryTheory CartesianMonoidalCategory ContinuousMap DirectSum Module MonoidalCategory
   TauCeti.AssociatedBundle Topology
@@ -116,32 +127,17 @@ private theorem finite_and_finrank_borel_le (n m : ℕ)
       ∑ x ∈ Finset.antidiagonal m with Even x.1, finrank k Hk[x.2, TopCat.of M] := by
   let := cwComplex n
   have := finite_cwComplex (n := n)
-  have hp := TopCat.mem_serreFibrations_proj M
-    (AssociatedBundle Circle (MapFiber (ComplexProjectiveSpace.mk n)) M)
-  -- Every fibre is homeomorphic to `M`.
-  let f (b : ComplexProjectiveSpace n) :
-      (projHom Circle (MapFiber (ComplexProjectiveSpace.mk n)) M).fiber b ≅ TopCat.of M :=
-    (trivializationAt M (AssociatedBundle Circle (MapFiber (ComplexProjectiveSpace.mk n)) M)
-      b).fiberIso (FiberBundle.mem_baseSet_trivializationAt' b)
-  let e (b : ComplexProjectiveSpace n) (q : ℕ) := (asIso (_root_.TopCat.singularCohomologyMap
-    (R := 𝟙_ (ModuleCat.{0} k)) (k := k) (M := 𝟙_ (ModuleCat.{0} k)) (f b).hom q)).toLinearEquiv
-  have hfin (b : ComplexProjectiveSpace n) (q : ℕ) :=
-    have := hM q
-    Module.Finite.equiv (e b q)
-  refine ⟨TopCat.finite_singularCohomology_of_mem_serreFibrations hp k k (𝟙_ (ModuleCat.{0} k))
-    fun _ q _ _ ↦ hfin _ q, (TopCat.finrank_singularCohomology_le_sum_of_mem_serreFibrations hp k k
-      (𝟙_ (ModuleCat.{0} k)) fun _ q _ _ ↦ hfin _ q).trans ?_⟩
+  -- The coefficients `𝟙_ (ModuleCat k)` are `ModuleCat.of k k` by definition.
+  refine ⟨TopCat.finite_singularCohomology_totalSpace k k (𝟙_ (ModuleCat.{0} k)) fun q _ ↦ hM q,
+    (TopCat.finrank_singularCohomology_totalSpace_le_sum k k (𝟙_ (ModuleCat.{0} k))
+      fun q _ ↦ hM q).trans ?_⟩
   rw [Finset.sum_filter]
   refine Finset.sum_le_sum fun x _ ↦ ?_
-  have hx (j : RelCWComplex.cell (Set.univ : Set (ComplexProjectiveSpace n)) x.1) :=
-    (e (RelCWComplex.map x.1 j 0) x.2).finrank_eq
-  refine (finsum_congr fun j ↦ (hx j).symm).trans_le ?_
-  have : _root_.Finite (RelCWComplex.cell (Set.univ : Set (ComplexProjectiveSpace n)) x.1) :=
-    RelCWComplex.FiniteType.finite_cell (D := ∅) x.1
-  have := Fintype.ofFinite (RelCWComplex.cell (Set.univ : Set (ComplexProjectiveSpace n)) x.1)
-  rw [finsum_eq_sum_of_fintype, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card,
-    nat_card_cell_cwComplex, smul_eq_mul]
-  split_ifs with h₁ h₂ h₂ <;> simp_all
+  rw [nat_card_cell_cwComplex]
+  split_ifs with h₁ h₂ h₂
+  · exact (one_mul _).le
+  · exact absurd h₁.1 h₂
+  all_goals exact (zero_mul _).trans_le (Nat.zero_le _)
 
 /-- In characteristic zero, the class of a nontrivial character of the circle is a nonzero multiple
 of the class of the Hopf line. -/
@@ -378,11 +374,12 @@ private theorem finite_and_sum_bettiNumber_le_circle [CharZero k] [CompactSpace 
   obtain ⟨L, hL⟩ := exists_forall_finite_and_sum_finrank_le k V hV hfix hA i r hi hr hri H hH
     fun q ↦ (TopCat.finite_singularCohomology_iff _ q).2 (hM q)
   refine ⟨fun q ↦ (TopCat.finite_singularCohomology_iff _ q).1 (hL q).1, fun s D p hD ↦ ?_⟩
-  have hb (X : Type) [TopologicalSpace X] (q : ℕ) :
-      finrank k Hk[q, TopCat.of X] = bettiNumber k X q :=
-    (TopCat.finrank_singularCohomology _ q).trans (bettiNumber_def k X q).symm
   -- The degrees of `s` of the parity of `p` are at most `J`, which has this parity.
   have hle := (hL (2 * s.sup id + p)).2
+  -- The coefficients `𝟙_ (ModuleCat k)` of `Hk` are `ModuleCat.of k k` by definition.
+  have hb (X : Type) [TopologicalSpace X] (q : ℕ) :
+      finrank k Hk[q, TopCat.of X] = bettiNumber k X q :=
+    finrank_singularCohomology_eq_bettiNumber X q
   simp only [hb, Finset.Nat.sum_antidiagonal_filter_even_eq_sum_range_filter_modEq] at hle
   refine (Finset.sum_le_sum_of_subset fun q hq ↦ ?_).trans (hle.trans
     (Finset.sum_le_sum_of_ne_zero fun q hq hq₀ ↦ ?_))
@@ -447,45 +444,95 @@ private theorem finite_and_sum_bettiNumber_le :
   rw [hv'] at h
   exact (mul_right_cancel₀ hxv ((one_mul _).trans h)).symm
 
-/-- **The homology of the fixed locus of a torus action is finite-dimensional.** Let the torus `T =
-(S¹)^ι` act continuously on a compact Hausdorff space `M`, let `V ⊆ M` be an invariant open set
-containing the fixed locus, and let `T` act trivially on a space `A`. Let `i : A → V` and `r : V →
-A` be continuous equivariant maps with `r ∘ i = id` and `i ∘ r` joined to the identity of `V` by a
-homotopy through equivariant maps, as for an equivariant deformation retraction of `V` onto `A =
-M^T`. If the homology of `M` over a field `k` of characteristic zero is finite-dimensional in every
-degree, then so is that of `A`. -/
-theorem finite_singularHomology_of_torus_homotopy (q : ℕ) :
-    Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} k) q).obj
-      (ModuleCat.of k k)).obj (TopCat.of A)) :=
-  (finite_and_sum_bettiNumber_le k hV hfix hA i r hi hr hri H hH hM).1 q
+end Torus
 
-/-- **The Betti numbers of the fixed locus of a torus action, in degrees of one parity.** Let the
-torus `T = (S¹)^ι` act continuously on a compact Hausdorff space `M` with finite-dimensional
-homology over a field `k` of characteristic zero. Let `V` be an invariant open neighbourhood of the
-fixed locus and `A` a space with trivial action, with continuous equivariant maps `i : A → V` and
-`r : V → A` such that `r ∘ i = id` and `i ∘ r` is equivariantly homotopic to the identity of `V`, as
-in `TauCeti.finite_singularHomology_of_torus_homotopy`. If the Betti numbers of `M` vanish outside
-the finite set `D`, then the sum of the Betti numbers of `A` in finitely many degrees congruent to
-`p` modulo `2` is at most the sum of those of `M` in the degrees of `D` congruent to `p`. -/
-theorem sum_bettiNumber_filter_modEq_le_of_torus_homotopy {D : Finset ℕ}
-    (hD : ∀ q ∉ D, bettiNumber k M q = 0) (s : Finset ℕ) (p : ℕ) :
-    ∑ q ∈ s with q ≡ p [MOD 2], bettiNumber k A q ≤
-      ∑ q ∈ D with q ≡ p [MOD 2], bettiNumber k M q :=
-  (finite_and_sum_bettiNumber_le k hV hfix hA i r hi hr hri H hH hM).2 s D p hD
+section Universe
 
-/-- **The total Betti number of the fixed locus of a torus action is at most that of the space.**
-Let the torus `T = (S¹)^ι` act continuously on a compact Hausdorff space `M` with finite-dimensional
-homology over a field `k` of characteristic zero. Let `V` be an invariant open neighbourhood of the
-fixed locus and `A` a space with trivial action, with continuous equivariant maps `i : A → V` and
-`r : V → A` such that `r ∘ i = id` and `i ∘ r` is equivariantly homotopic to the identity of `V`, as
-in `TauCeti.finite_singularHomology_of_torus_homotopy`. If the Betti numbers of `M` vanish outside
-the finite set `D`, then the sum of finitely many Betti numbers of `A` is at most the sum of the
-Betti numbers of `M` in the degrees of `D`. -/
-theorem sum_bettiNumber_le_of_torus_homotopy {D : Finset ℕ}
+variable {ι : Type*} [Finite ι] {M : Type u} [TopologicalSpace M] [MulAction (ι → Circle) M]
+  [ContinuousSMul (ι → Circle) M] {A : Type u} [TopologicalSpace A] [MulAction (ι → Circle) A]
+  [ContinuousSMul (ι → Circle) A] (k : Type u) [Field k] [CharZero k] [CompactSpace M] [T2Space M]
+  [Small.{0} M]
+
+section Embedding
+
+variable {Y : Type u} [TopologicalSpace Y] [MulAction (ι → Circle) Y] (j : Y →[ι → Circle] M)
+  (hj : IsOpenEmbedding j) (hfix : ∀ x : M, (∀ t : ι → Circle, t • x = x) → x ∈ Set.range j)
+  (hA : ∀ (t : ι → Circle) (v : A), t • v = v) (i : A →[ι → Circle] Y) (r : Y →[ι → Circle] A)
+  (hi : Continuous i) (hr : Continuous r) (hri : ∀ v, r (i v) = v)
+  (H : Homotopy ⟨i ∘ r, hi.comp hr⟩ (ContinuousMap.id Y))
+  (hH : ∀ (s : unitInterval) (t : ι → Circle) (v : Y), H (s, t • v) = t • H (s, v))
+  (hM : ∀ q, Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) q).obj
+    (ModuleCat.of k k)).obj (TopCat.of M)))
+
+include hj hfix hA hri hH hM
+
+/-- The finiteness and the inequalities in every universe, for an equivariant open embedding
+`j : Y → M` whose range contains the fixed locus: `M`, and so `A`, is homeomorphic to a space in
+`Type`, in which the range of `j` is an invariant open subspace homeomorphic to `Y`, and the field
+`k` can be replaced by `ℚ`. -/
+private theorem finite_and_sum_bettiNumber_le_of_isOpenEmbedding :
+    (∀ q, Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) q).obj
+      (ModuleCat.of k k)).obj (TopCat.of A))) ∧
+    ∀ (s D : Finset ℕ) (p : ℕ), (∀ q ∉ D, bettiNumber k M q = 0) →
+      ∑ q ∈ s with q ≡ p [MOD 2], bettiNumber k A q ≤
+        ∑ q ∈ D with q ≡ p [MOD 2], bettiNumber k M q := by
+  have : Small.{0} A := small_of_injective (hj.injective.comp (Function.LeftInverse.injective hri))
+  let e : Shrink.{0} M ≃ₜ M := (Shrink.homeomorph M).symm
+  let a : Shrink.{0} A ≃ₜ A := (Shrink.homeomorph A).symm
+  -- `Shrink.homeomorph` is defined as `equivShrink` with its continuity, so these maps are
+  -- equivariant because `equivShrink` is.
+  have he (t : ι → Circle) (x : Shrink.{0} M) : e (t • x) = t • e x := equivShrink_symm_smul t x
+  have ha (t : ι → Circle) (x : Shrink.{0} A) : a (t • x) = t • a x := equivShrink_symm_smul t x
+  have : ContinuousSMul (ι → Circle) (Shrink.{0} M) :=
+    e.isInducing.continuousSMul continuous_id fun {t x} ↦ he t x
+  have : ContinuousSMul (ι → Circle) (Shrink.{0} A) :=
+    a.isInducing.continuousSMul continuous_id fun {t x} ↦ ha t x
+  -- Transport `Y` to the invariant open subspace `W = e⁻¹(range j)` and the retraction with it.
+  let W : SubMulAction (ι → Circle) (Shrink.{0} M) :=
+    ⟨e ⁻¹' Set.range j, fun t x ⟨y, hy⟩ ↦ ⟨t • y, by rw [map_smul, hy, he]⟩⟩
+  let ψ : W ≃ₜ Y := (e.subtype fun _ ↦ Iff.rfl).trans hj.isEmbedding.toHomeomorph.symm
+  have hjψ (w : W) : j (ψ w) = e w :=
+    congrArg Subtype.val (hj.isEmbedding.toHomeomorph.apply_symm_apply ⟨e w, w.property⟩)
+  have hψ (t : ι → Circle) (w : W) : ψ (t • w) = t • ψ w :=
+    hj.injective (by rw [hjψ, map_smul, hjψ]; exact he t w)
+  have hψ' (t : ι → Circle) (y : Y) : ψ.symm (t • y) = t • ψ.symm y := by
+    rw [ψ.symm_apply_eq, hψ, ψ.apply_symm_apply]
+  have h := finite_and_sum_bettiNumber_le ℚ (V := W) (hj.isOpen_range.preimage e.continuous)
+    (fun x hx ↦ hfix (e x) fun t ↦ by rw [← he, SubMulAction.mem_fixedPoints.1 hx t])
+    (A := Shrink.{0} A) (fun t x ↦ a.injective (by rw [ha, hA]))
+    ⟨fun x ↦ ψ.symm (i (a x)), fun t x ↦ by rw [ha, map_smul, hψ']; rfl⟩
+    ⟨fun w ↦ a.symm (r (ψ w)), fun t w ↦ by
+      rw [hψ, map_smul, a.symm_apply_eq, id, ha, a.apply_symm_apply]⟩
+    (ψ.symm.continuous.comp (hi.comp a.continuous))
+    (a.symm.continuous.comp (hr.comp ψ.continuous))
+    (fun x ↦ a.symm_apply_eq.2 ((congrArg r (ψ.apply_symm_apply _)).trans (hri _)))
+    { toFun := fun x ↦ ψ.symm (H (x.1, ψ x.2))
+      map_zero_left := fun w ↦ by
+        rw [H.apply_zero]
+        exact congrArg (fun x ↦ ψ.symm (i x)) (a.apply_symm_apply (r (ψ w))).symm
+      map_one_left := fun w ↦ by
+        rw [H.apply_one]
+        exact ψ.symm_apply_apply w }
+    (fun s t w ↦ (congrArg ψ.symm ((congrArg (fun v ↦ H (s, v)) (hψ t w)).trans
+      (hH s t (ψ w)))).trans (hψ' t _))
+    fun q ↦ (finite_singularHomology_iff_rat_of_homeomorph k e q).1 (hM q)
+  simpa only [bettiNumber_eq_bettiNumber_rat_of_homeomorph k e,
+    bettiNumber_eq_bettiNumber_rat_of_homeomorph k a,
+    finite_singularHomology_iff_rat_of_homeomorph k a] using h
+
+/-- **Borel's inequality for an equivariant open embedding.** Let the torus `T = (S¹)^ι` act
+continuously on a compact Hausdorff space `M`, homeomorphic to a space in `Type`, with
+finite-dimensional homology over a field `k` of characteristic zero. Let `j : Y → M` be an
+equivariant open embedding whose range contains the fixed locus, and let `A` be a space with trivial
+action, with continuous equivariant maps `i : A → Y` and `r : Y → A` such that `r ∘ i = id` and
+`i ∘ r` is equivariantly homotopic to the identity of `Y`. If the Betti numbers of `M` vanish
+outside the finite set `D`, then the sum of finitely many Betti numbers of `A` is at most the sum of
+the Betti numbers of `M` in the degrees of `D`. -/
+theorem sum_bettiNumber_le_of_isOpenEmbedding_of_torus_homotopy {D : Finset ℕ}
     (hD : ∀ q ∉ D, bettiNumber k M q = 0) (s : Finset ℕ) :
     ∑ q ∈ s, bettiNumber k A q ≤ ∑ q ∈ D, bettiNumber k M q := by
-  have h := sum_bettiNumber_filter_modEq_le_of_torus_homotopy k hV hfix hA i r hi hr hri H hH hM
-    hD s
+  have h (p : ℕ) := (finite_and_sum_bettiNumber_le_of_isOpenEmbedding k j hj hfix hA i r hi hr hri
+    H hH hM).2 s D p hD
   have hodd (q : ℕ) : q ≡ 1 [MOD 2] ↔ ¬q ≡ 0 [MOD 2] := by
     simp only [Nat.ModEq]
     omega
@@ -495,6 +542,65 @@ theorem sum_bettiNumber_le_of_torus_homotopy {D : Finset ℕ}
     ← Finset.sum_filter_add_sum_filter_not D (· ≡ 0 [MOD 2])]
   exact add_le_add (h 0) h₁
 
-end Torus
+end Embedding
+
+variable {V : SubMulAction (ι → Circle) M} (hV : IsOpen (V : Set M))
+  (hfix : SubMulAction.fixedPoints (ι → Circle) M ≤ V)
+  (hA : ∀ (t : ι → Circle) (v : A), t • v = v) (i : A →[ι → Circle] V) (r : V →[ι → Circle] A)
+  (hi : Continuous i) (hr : Continuous r) (hri : ∀ v, r (i v) = v)
+  (H : Homotopy ⟨i ∘ r, hi.comp hr⟩ (ContinuousMap.id V))
+  (hH : ∀ (s : unitInterval) (t : ι → Circle) (v : V), H (s, t • v) = t • H (s, v))
+  (hM : ∀ q, Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) q).obj
+    (ModuleCat.of k k)).obj (TopCat.of M)))
+
+include hV hfix hA hri hH hM
+
+/-- **The homology of the fixed locus of a torus action is finite-dimensional.** Let the torus `T =
+(S¹)^ι` act continuously on a compact Hausdorff space `M`, homeomorphic to a space in `Type`, let
+`V ⊆ M` be an invariant open set containing the fixed locus, and let `T` act trivially on a space
+`A`. Let `i : A → V` and `r : V → A` be continuous equivariant maps with `r ∘ i = id` and `i ∘ r`
+joined to the identity of `V` by a homotopy through equivariant maps, as for an equivariant
+deformation retraction of `V` onto `A = M^T`. If the homology of `M` over a field `k` of
+characteristic zero is finite-dimensional in every degree, then so is that of `A`. -/
+theorem finite_singularHomology_of_torus_homotopy (q : ℕ) :
+    Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) q).obj
+      (ModuleCat.of k k)).obj (TopCat.of A)) :=
+  (finite_and_sum_bettiNumber_le_of_isOpenEmbedding k V.subtype hV.isOpenEmbedding_subtypeVal
+    (fun x hx ↦ ⟨⟨x, hfix (SubMulAction.mem_fixedPoints.2 hx)⟩, rfl⟩) hA i r hi hr hri H hH hM).1 q
+
+/-- **The Betti numbers of the fixed locus of a torus action, in degrees of one parity.** Let the
+torus `T = (S¹)^ι` act continuously on a compact Hausdorff space `M`, homeomorphic to a
+space in `Type`, with finite-dimensional homology over a field `k` of characteristic zero. Let `V`
+be an invariant open neighbourhood of the fixed locus and `A` a space with trivial action, with
+continuous equivariant maps `i : A → V` and `r : V → A` such that `r ∘ i = id` and `i ∘ r` is
+equivariantly homotopic to the identity of `V`, as in
+`TauCeti.finite_singularHomology_of_torus_homotopy`. If the Betti numbers of `M` vanish outside the
+finite set `D`, then the sum of the Betti numbers of `A` in finitely many degrees congruent to `p`
+modulo `2` is at most the sum of those of `M` in the degrees of `D` congruent to `p`. -/
+theorem sum_bettiNumber_filter_modEq_le_of_torus_homotopy {D : Finset ℕ}
+    (hD : ∀ q ∉ D, bettiNumber k M q = 0) (s : Finset ℕ) (p : ℕ) :
+    ∑ q ∈ s with q ≡ p [MOD 2], bettiNumber k A q ≤
+      ∑ q ∈ D with q ≡ p [MOD 2], bettiNumber k M q :=
+  (finite_and_sum_bettiNumber_le_of_isOpenEmbedding k V.subtype hV.isOpenEmbedding_subtypeVal
+    (fun x hx ↦ ⟨⟨x, hfix (SubMulAction.mem_fixedPoints.2 hx)⟩, rfl⟩) hA i r hi hr hri H hH hM).2
+    s D p hD
+
+/-- **The total Betti number of the fixed locus of a torus action is at most that of the space.**
+Let the torus `T = (S¹)^ι` act continuously on a compact Hausdorff space `M`, homeomorphic to a
+space in `Type`, with finite-dimensional homology over a field `k` of characteristic zero. Let `V`
+be an invariant open neighbourhood of the fixed locus and `A` a space with trivial action, with
+continuous equivariant maps `i : A → V` and `r : V → A` such that `r ∘ i = id` and `i ∘ r` is
+equivariantly homotopic to the identity of `V`, as in
+`TauCeti.finite_singularHomology_of_torus_homotopy`. If the Betti numbers of `M` vanish outside the
+finite set `D`, then the sum of finitely many Betti numbers of `A` is at most the sum of the Betti
+numbers of `M` in the degrees of `D`. -/
+theorem sum_bettiNumber_le_of_torus_homotopy {D : Finset ℕ}
+    (hD : ∀ q ∉ D, bettiNumber k M q = 0) (s : Finset ℕ) :
+    ∑ q ∈ s, bettiNumber k A q ≤ ∑ q ∈ D, bettiNumber k M q :=
+  sum_bettiNumber_le_of_isOpenEmbedding_of_torus_homotopy k V.subtype
+    hV.isOpenEmbedding_subtypeVal (fun x hx ↦ ⟨⟨x, hfix (SubMulAction.mem_fixedPoints.2 hx)⟩, rfl⟩)
+    hA i r hi hr hri H hH hM hD s
+
+end Universe
 
 end TauCeti
