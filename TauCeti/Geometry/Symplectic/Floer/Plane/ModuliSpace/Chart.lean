@@ -335,9 +335,10 @@ theorem eventually_nhds_floerPlaneSpace_exists_eq_add_continuousValue (hp : 2 < 
     ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 (continuous_subtypeVal.tendsto w)
   have hdconv := IsFloerPlane.tendstoLocallyUniformly_fderiv hKH hH hB hJt hJeq hKs hKt hJ
     isFloerPlane_val fun z ↦ hconv.tendsto_at z
-  have hsob := eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlanes hKH hH hB
-    hJet hJeq hL hnd hKs hKt hJ (hE x _ (isFloerPlane_val w))
-    (fun u ↦ hE x _ (isFloerPlane_val u)) hconv hdconv p hpt
+  have hsob := eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlanes
+    (K := fun _ : Unit ↦ K) (J := fun _ ↦ J) (fun _ ↦ hKH) hH hB hJet (fun _ ↦ hJeq) hL hnd
+    (fun _ ↦ hKs) (fun _ ↦ hKt) (fun _ ↦ hJ) (c₀ := ()) (hE x _ (isFloerPlane_val w))
+    (c := fun _ ↦ ()) (fun u ↦ hE x _ (isFloerPlane_val u)) hconv hdconv p hpt
   have hsm (u : ω.floerPlaneSpace K J B x) : ContDiff ℝ 2 u.val :=
     ((isFloerPlane_val u).contDiff_of_contDiff (hKs.of_le (by simp)) (hKt.of_le (by simp))
       hJ).of_le (hle (n := 2))

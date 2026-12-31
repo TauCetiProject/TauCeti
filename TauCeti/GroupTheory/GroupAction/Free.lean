@@ -64,6 +64,8 @@ at it and `G ⧸ H` acts freely at its `H`-orbit.
 * `IsCancelSMul.of_smul_eq`: freeness pulls back along an injective map intertwining two actions.
 * `MulActionHom.isCancelSMul`: freeness pulls back along a map equivariant along an injective map
   of acting types.
+* `MulAction.injective_of_map_smul`: a map from a pretransitive action to a free action
+  that is equivariant along an injective function on scalars is injective.
 * `MulAction.isCancelSMul_compHom`, `IsCancelSMul.of_le`, `Subgroup.isCancelSMul_subgroupOf`:
   freeness pulls back along an injective homomorphism, descends to smaller subobjects of the
   acting monoid, and passes from a subgroup `V` to its preimage `V.subgroupOf U`.
@@ -104,6 +106,20 @@ theorem _root_.IsCancelSMul.of_smul_eq {M N X : Type*} [SMul M X] [SMul N X] [Is
   left_cancel' c x y e := IsCancelSMul.left_cancel (f c) x y (h.trans (e.trans h.symm))
   right_cancel' c d x e :=
     hf (IsCancelSMul.right_cancel (f c) (f d) x (h.trans (e.trans h.symm)))
+
+/-- A map from a pretransitive action to a free action is injective if it intertwines the
+actions along an injective function on scalars. -/
+theorem injective_of_map_smul {M N X Y : Type*} [SMul M X]
+    [MulAction.IsPretransitive M X] [SMul N Y] [IsCancelSMul N Y]
+    (φ : M → N) (f : X → Y) (hφ : Function.Injective φ)
+    (hf : ∀ (g : M) (x : X), f (g • x) = φ g • f x) : Function.Injective f := by
+  intro x y h
+  obtain ⟨g, hg⟩ := MulAction.exists_smul_eq M x x
+  obtain ⟨k, hk⟩ := MulAction.exists_smul_eq M x y
+  have he : φ g • f x = φ k • f x := by
+    rw [← hf, ← hf, hg, hk, h]
+  obtain rfl := hφ (IsCancelSMul.right_cancel _ _ (f x) he)
+  exact hg.symm.trans hk
 
 section Monoid
 
