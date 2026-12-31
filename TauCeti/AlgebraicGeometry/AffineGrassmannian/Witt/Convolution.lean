@@ -82,41 +82,38 @@ variable (p n d k) in
 /-- The map `Gr^d ⟶ Gr^(d+1)` which puts the standard lattice in front of a tuple of lattices. -/
 noncomputable def wittConsStandard :
     (FunctorToTypes.pi fun _ : Fin d ↦ perfectAlgebraWittLatticeFunctor.{u, w} p n k) ⟶
-      FunctorToTypes.pi fun _ : Fin (d + 1) ↦ perfectAlgebraWittLatticeFunctor.{u, w} p n k where
-  app S := ↾fun Λ ↦ Fin.cons
-    (standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n)) Λ
-  naturality S T f := by
-    refine ConcreteCategory.hom_ext _ _ fun Λ ↦ funext fun i ↦ ?_
-    -- The values of `FunctorToTypes.pi` are tuples, and Lean unfolds this, `↾` and `Fin.cons`
-    -- definitionally. Rewriting is not possible, since `Fin.cons` is applied to such a value.
-    cases i using Fin.cases with
-    | zero =>
-      exact (awayNatCastBaseChange_standard
-        (WittVector.map (f.hom.hom : S.obj →+* T.obj))).symm.trans
-          (perfectAlgebraWittLatticeFunctor_map_apply f _).symm
-    | succ i => exact FunctorToTypes.pi_map_apply _ f Λ i
-
-/-- `wittConsStandard p k n d Λ` is the tuple `Λ` with the standard lattice in front. -/
-theorem wittConsStandard_app_apply
-    (Λ : (FunctorToTypes.pi fun _ : Fin d ↦ perfectAlgebraWittLatticeFunctor.{u, w} p n k).obj S) :
-    (wittConsStandard p k n d).app S Λ =
-      Fin.cons (standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n)) Λ :=
-  (rfl)
+      FunctorToTypes.pi fun _ : Fin (d + 1) ↦ perfectAlgebraWittLatticeFunctor.{u, w} p n k :=
+  FunctorToTypes.pi.lift <| Fin.cons
+    ({ app _ := ↾fun _ ↦ PUnit.unit } ≫ (perfectForgetToRing p k).whiskerLeft
+      ((ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra).whiskerLeft
+        (wittLatticeFunctorStandard p n)))
+    (FunctorToTypes.pi.π _)
 
 /-- The first lattice of `wittConsStandard p k n d Λ` is the standard lattice. -/
 @[simp]
 theorem wittConsStandard_app_apply_zero
     (Λ : (FunctorToTypes.pi fun _ : Fin d ↦ perfectAlgebraWittLatticeFunctor.{u, w} p n k).obj S) :
     (wittConsStandard p k n d).app S Λ 0 =
-      standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n) :=
-  (congrFun (wittConsStandard_app_apply Λ) 0).trans (Fin.cons_zero _ _)
+      standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n) := by
+  rw [wittConsStandard, FunctorToTypes.pi.lift_app_apply, Fin.cons_zero,
+    NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerLeft_app,
+    Functor.whiskerLeft_app]
+  exact wittLatticeFunctorStandard_app p n _ _
 
 /-- The remaining lattices of `wittConsStandard p k n d Λ` are those of `Λ`. -/
 @[simp]
 theorem wittConsStandard_app_apply_succ
     (Λ : (FunctorToTypes.pi fun _ : Fin d ↦ perfectAlgebraWittLatticeFunctor.{u, w} p n k).obj S)
-    (i : Fin d) : (wittConsStandard p k n d).app S Λ i.succ = Λ i :=
-  (congrFun (wittConsStandard_app_apply Λ) i.succ).trans (Fin.cons_succ _ _ i)
+    (i : Fin d) : (wittConsStandard p k n d).app S Λ i.succ = Λ i := by
+  rw [wittConsStandard, FunctorToTypes.pi.lift_app_apply, Fin.cons_succ,
+    FunctorToTypes.pi.π_app_apply]
+
+/-- `wittConsStandard p k n d Λ` is the tuple `Λ` with the standard lattice in front. -/
+theorem wittConsStandard_app_apply
+    (Λ : (FunctorToTypes.pi fun _ : Fin d ↦ perfectAlgebraWittLatticeFunctor.{u, w} p n k).obj S) :
+    (wittConsStandard p k n d).app S Λ =
+      Fin.cons (standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n)) Λ :=
+  funext <| Fin.cases (wittConsStandard_app_apply_zero Λ) (wittConsStandard_app_apply_succ Λ)
 
 /-- A tuple of lattices starts with the standard lattice exactly when it is of the form
 `wittConsStandard p k n d Λ`. -/

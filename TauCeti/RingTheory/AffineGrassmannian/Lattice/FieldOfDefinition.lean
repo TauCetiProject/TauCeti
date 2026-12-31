@@ -42,15 +42,18 @@ to steps whose bound has values in `{m, m + 1}` for some `m`. So let `Λ'` be a 
 such that `Λ₀` and `Λ'` (in this order) are in relative position `l`, for antitone `l`, and let `Λ`
 be a lattice over `W(M)` such that the relative position of `Λ` and `Λ'` (in this order) has values
 in `{m, m + 1}`. Such lattices `Λ` correspond to subspaces of `Mⁿ`, and the reduced echelon form of
-the subspace gives a set `P` of pivots and coordinates `c i j ∈ M` for `i ∈ P`, `j ∉ P` and
-`i < j`. In terms of `Λ₀`, the lattice `Λ` is
+a matrix of equations for the subspace gives a set `P` of pivots and coordinates `c i j ∈ M` for
+`i ∈ P`, `j ∉ P` and `i < j`: the subspace consists of the vectors `v` with `v i = ∑ j, c i j * v j`
+for `i ∈ P`. In terms of `Λ₀`, the lattice `Λ` is
 `g · u · diag(p ^ (l - b)) W(M)ⁿ`, for a matrix `g` over `W(E)[1/p]`, the vector `b` with entries
 `m` on `P` and `m + 1` outside `P`, and a unipotent matrix `u` with the entries
 `p ^ (l i - l j) [c i j]`, which are integral because `l` is antitone. So `Λ` is defined over every
 field containing `E` and the `c i j`, and `Λ₀` and `Λ` are in relative position `l - b`. The
-number `N` of the pairs `(i, j)` satisfies `2 N = #P · #Pᶜ - ⟨2ρ, b⟩`, so the defect `2 N` is
-exactly accounted for by the relative position of `Λ₀` and `Λ`. In the end, `E` is a perfect field
-which contains all the coordinates and has at most their number as transcendence degree over `K`.
+number `N` of the pairs `(i, j)` satisfies `2 N = #P · #Pᶜ - ⟨2ρ, b⟩`. If the step has the antitone
+bound `μ` with values in `{m, m + 1}`, then `⟨2ρ, μ⟩ = #P · #Pᶜ`. So `2 N` is the sum of `⟨2ρ, μ⟩`
+and the change `⟨2ρ, l - b⟩ - ⟨2ρ, l⟩` of the pairing for the relative position to `Λ₀`. In the end,
+`E` is a perfect field which contains all the coordinates and has at most their number as
+transcendence degree over `K`.
 
 ## References
 
@@ -328,8 +331,8 @@ private def IsDefinedOverAdjoin (s : Finset M) (l : Fin n → ℤ)
 
 /-- **A step with values in `{m, m + 1}`.** If the relative position of `Λ` and `Λ'` is at most `μ`
 and `Λ'` is defined over the fields containing `s`, then `Λ` is defined over the fields containing a
-larger set `s'`, and the growth of `s` is bounded by the change of the relative position of `Λ₀` and
-these lattices. -/
+larger set `s'`. Twice the growth of `s` is at most `⟨2ρ, μ⟩` plus the change `⟨2ρ, l'⟩ - ⟨2ρ, l⟩`,
+for the relative positions `l` of `Λ₀` and `Λ'` and `l'` of `Λ₀` and `Λ`. -/
 private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE_of_forall_eq_or_eq
     {Λ₀ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
       (Fin n → Localization.Away (p : 𝕎 K))} {μ : Fin n → ℤ} (hμ : Antitone μ) {m : ℤ}
@@ -378,8 +381,8 @@ private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE_of_forall_eq
 
 /-- **One step of a chain.** If the relative position of `Λ` and `Λ'` is at most `μ` and `Λ'` is
 defined over the fields containing `s`, then `Λ` is defined over the fields containing a larger set
-`s'`, and the growth of `s` is bounded by the change of the relative position of `Λ₀` and these
-lattices. -/
+`s'`. Twice the growth of `s` is at most `⟨2ρ, μ⟩` plus the change `⟨2ρ, l'⟩ - ⟨2ρ, l⟩`, for the
+relative positions `l` of `Λ₀` and `Λ'` and `l'` of `Λ₀` and `Λ`. -/
 private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE
     {Λ₀ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
       (Fin n → Localization.Away (p : 𝕎 K))} {μ : Fin n → ℤ} (hμ : Antitone μ) :
