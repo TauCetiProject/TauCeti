@@ -356,9 +356,7 @@ theorem exists_isTransversal [FiniteDimensional ℝ E] [I.Boundaryless]
   let m' : ℕ∞ := max 1 m
   have hm'1 : 1 ≤ m' := le_max_left 1 m
   have hm'n : (m' : ℕ∞ω) ≤ n := by
-    change ((max 1 m : ℕ∞) : ℕ∞ω) ≤ n
-    rw [WithTop.coe_max, WithTop.coe_one]
-    exact max_le F.one_le hmn
+    simpa only [m', WithTop.coe_max, WithTop.coe_one] using max_le F.one_le hmn
   have : IsManifold I m' M := .of_le (n := n + 1) (hm'n.trans le_self_add)
   have hm'0 : (m' : ℕ∞ω) ≠ 0 := (zero_lt_one.trans_le (by exact_mod_cast hm'1 : (1 : ℕ∞ω) ≤ m')).ne'
   obtain ⟨φ, -, hφ, hx, -⟩ := F.exists_isFoliationChart (P := Fin k → ℝ) (Q := Q) hm'1 hm'n
