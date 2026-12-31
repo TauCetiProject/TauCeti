@@ -12,8 +12,10 @@ public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Localization.Completion
+import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
 # The ring of functions on a relative period annulus
@@ -277,6 +279,13 @@ theorem norm_algebraMap_intervalRing_le_one (a : O) : ‖algebraMap O B a‖ ≤
         (gaussNorm_one_le hρ (by simpa using hO 1))
   rw [IsScalarTower.algebraMap_apply O Wᵇ B, norm_algebraMap_intervalRing]
   exact max_le (key hr) (key hs)
+
+/-- The topology of `B_[r,s]` is linear over `O`: the open balls about zero are `O`-submodules. -/
+instance : IsLinearTopology O B :=
+  isLinearTopology_of_norm_smul_le fun a x ↦ by
+    rw [Algebra.smul_def]
+    exact (norm_mul_le _ _).trans
+      (mul_le_of_le_one_left (norm_nonneg _) (norm_algebraMap_intervalRing_le_one a))
 
 /-- Multiplication by `π` multiplies the norm of `B_[r,s]` by `c`. -/
 @[simp]
