@@ -164,8 +164,11 @@ lemma isomGroupoidRepresentableBy_homEquiv {V : Scheme.{u}} (y : (ofScheme V).Ho
 /-- The isomorphism between the image of the identity of `V` under `V ⟶ [V/R] ⟶ X` and the object
 of `X(V)` given by `x : V ⟶ X`, where `R` is `V ×_X V`: the evaluation of the isomorphism
 `TauCeti.Stack.quotient.πCompIsomDescIso` at the identity of `V`. -/
+-- The groupoid is written as in the type of `πCompIsomDescIso`, not as `isomGroupoid x`: otherwise
+-- checking the statements of `coverObjIso_hom` and `coverObjIso_inv` unfolds the quotient stack.
 def coverObjIso {V : Scheme.{u}} (x : (ofScheme V).Hom X) :
-    ((Stack.quotient.π Scheme.fppfTopology (isomGroupoid x) ≫
+    ((Stack.quotient.π Scheme.fppfTopology
+          (GroupoidObject.isom (P := (Scheme.fppfTopology.yoneda.obj V).obj) x) ≫
         Stack.quotient.isomDesc (P := (Scheme.fppfTopology.yoneda.obj V).obj)
           Scheme.fppfTopology x).app (.mk (op V))).toFunctor.obj
             ((ofScheme.objEquiv V V).symm (𝟙 V)) ≅

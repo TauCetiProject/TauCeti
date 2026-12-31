@@ -124,10 +124,12 @@ lemma coverDescentEquiv_functor :
 
 /-- The quasi-coherent module on `U` underlying the descent datum of a quasi-coherent module `F` on
 `X` is the value of `F` at the image of the identity of `U` under `U ⟶ [U/V] ⟶ X`. -/
+-- The groupoid is written as in the type of `coverObjIso`, with which this is combined below.
 lemma coverDescentEquiv_functor_comp_forget :
     (coverDescentEquiv x hV).functor ⋙
         GroupoidObject.DescentDatum.forget (isomGroupoidRepresentableBy x) hV _ =
-      evaluation (((Stack.quotient.π Scheme.fppfTopology (isomGroupoid x) ≫
+      evaluation (((Stack.quotient.π Scheme.fppfTopology
+          (GroupoidObject.isom (P := (Scheme.fppfTopology.yoneda.obj U).obj) x) ≫
         Stack.quotient.isomDesc (P := (Scheme.fppfTopology.yoneda.obj U).obj)
           Scheme.fppfTopology x).app (.mk (op U))).toFunctor.obj
             ((ofScheme.objEquiv U U).symm (𝟙 U))) := by
