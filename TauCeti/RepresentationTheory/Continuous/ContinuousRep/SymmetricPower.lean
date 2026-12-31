@@ -32,6 +32,8 @@ for joint continuity.
 ## Main results
 
 * `TauCeti.ContinuousRep.res_symmetricPower`: restriction commutes with symmetric powers.
+* `TauCeti.ContinuousRep.symmetricPower_twist`: a twist by a character induces a twist by
+  its `d`-th power on the `d`-th symmetric power.
 * `TauCeti.ContinuousRep.isSemisimpleRepresentation_symmetricPower`: the underlying
   representation of `ρ.symmetricPower d` is semisimple whenever the symmetric power of the
   underlying representation of `ρ` is.
@@ -88,6 +90,20 @@ theorem res_symmetricPower {Γ' : Type*} [Monoid Γ'] [TopologicalSpace Γ']
     (ρ : ContinuousRep Γ A M) (φ : Γ' →ₜ* Γ) :
     (ρ.symmetricPower d).res φ = (ρ.res φ).symmetricPower d :=
   ext fun _ _ ↦ by simp
+
+/-- Taking a symmetric power raises a continuous twisting character to the same
+power. In particular any quadratic twist disappears on the symmetric square. -/
+@[simp]
+theorem symmetricPower_twist
+    (ρ : ContinuousRep Γ A M) (χ : Γ →ₜ* Aˣ) (d : ℕ) [TopologicalSpace (Sym[A]^d M)]
+    [IsModuleTopology A (Sym[A]^d M)] :
+    haveI := IsModuleTopology.toContinuousSMul A M
+    haveI := IsModuleTopology.toContinuousSMul A (Sym[A]^d M)
+    (ρ.twist χ).symmetricPower d = (ρ.symmetricPower d).twist (χ ^ d) := by
+  have := IsModuleTopology.toContinuousSMul A M
+  have := IsModuleTopology.toContinuousSMul A (Sym[A]^d M)
+  refine ext fun g x ↦ ?_
+  simp [twist_apply_eq_smul]
 
 section Semisimple
 

@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Hom
 public import TauCeti.RepresentationTheory.LinHom.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.RepresentationTheory.Character.Twist.Equality
 
 /-!
 # Operations on jointly continuous representations
@@ -391,6 +392,16 @@ theorem twist_apply (ρ : ContinuousRep Γ A M) (χ : Γ →ₜ* Aˣ) (g : Γ) (
 theorem twist_apply_eq_smul (ρ : ContinuousRep Γ A M) (χ : Γ →ₜ* Aˣ) (g : Γ) :
     ρ.twist χ g = (χ g : A) • ρ g :=
   LinearMap.ext (twist_apply ρ χ g)
+
+/-- A twist of a continuous group representation on a faithful module determines the
+continuous character. -/
+theorem twist_injective {G : Type*} [Group G] [TopologicalSpace G] [FaithfulSMul A M]
+    (ρ : ContinuousRep G A M) : Function.Injective ρ.twist := by
+  intro χ ψ h
+  apply ContinuousMonoidHom.toMonoidHom_injective
+  apply ρ.toRepresentation.charTwist_left_injective
+  simpa only [toRepresentation_twist, ContinuousMonoidHom.coe_toMonoidHom] using
+    congrArg toRepresentation h
 
 /-- **Twisting by the trivial character changes nothing**: `M(1) = M`. -/
 @[simp]
