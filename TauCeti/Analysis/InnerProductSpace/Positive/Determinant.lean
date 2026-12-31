@@ -31,6 +31,8 @@ trace, then `‖A‖` is at least a multiple of `‖L‖²`.
 ## Main declarations
 
 * `LinearMap.IsPositive.finrank_mul_re_det_rpow_le_re_trace`: `n * (det A) ^ (1 / n) ≤ tr A`.
+* `LinearMap.IsPositive.re_det_le_one_of_re_trace_le_finrank`: a positive operator of trace at most
+  `n` has determinant at most `1`.
 * `LinearMap.IsPositive.eq_one_of_re_det_eq_one_of_re_trace_le_finrank`: a positive operator of
   determinant one and trace at most `n` is the identity.
 * `ContinuousLinearMap.IsPositive.det_nonneg`: a positive continuous linear operator on a
@@ -190,6 +192,18 @@ theorem LinearMap.IsPositive.finrank_mul_re_det_rpow_le_re_trace {𝕜 E : Type*
   have h := ((LinearMap.posSemidef_toMatrix_iff b).2 hA).card_mul_re_det_rpow_le_re_trace
   rwa [LinearMap.det_toMatrix b.toBasis A, ← LinearMap.trace_eq_matrix_trace 𝕜 b.toBasis A,
     Fintype.card_fin] at h
+
+/-- A positive operator on an `n`-dimensional inner product space whose trace has real part at most
+`n` has a determinant of real part at most `1`. -/
+theorem LinearMap.IsPositive.re_det_le_one_of_re_trace_le_finrank {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    {A : E →ₗ[𝕜] E} (hA : A.IsPositive) (htr : re (LinearMap.trace 𝕜 E A) ≤ finrank 𝕜 E) :
+    re A.det ≤ 1 := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · simp [LinearMap.det_eq_one_of_subsingleton]
+  have hn : (0 : ℝ) < finrank 𝕜 E := Nat.cast_pos.2 finrank_pos
+  refine not_lt.1 fun hlt ↦ (hA.finrank_mul_re_det_rpow_le_re_trace.trans htr).not_gt ?_
+  exact lt_mul_of_one_lt_right hn (Real.one_lt_rpow hlt (by positivity))
 
 /-- A positive operator on an `n`-dimensional inner product space whose determinant has real part
 one and whose trace has real part at most `n` is the identity. -/

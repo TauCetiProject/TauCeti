@@ -59,7 +59,9 @@ sum of squares of a linear model are in `TauCeti.Statistics.LinearModel.Residual
   `∫ ⟪μ + ε, A (μ + ε)⟫ ∂P = tr (A S) + ⟪μ, A μ⟫`; and
   `TauCeti.IsCenteredWithCovariance.integral_norm_sq`: `∫ ‖ε‖² ∂P = tr S`.
 * `TauCeti.IsCenteredWithCovariance.integral_norm_sq_comp_affineMap`: the mean squared norm of an
-  affine image `T ε` with linear part `B` is `tr (B S B†) + ‖T 0‖²`.
+  affine image `T ε` with linear part `B` is `tr (B S B†) + ‖T 0‖²`; for `S = c • id` it is
+  `c * tr (B B†) + ‖T 0‖²`
+  (`TauCeti.IsCenteredWithCovariance.integral_norm_sq_comp_affineMap_of_smul_id`).
 * `TauCeti.IsCenteredWithCovariance.integral_norm_starProjection_add_sq`: for white noise of
   variance `σ²`, `∫ ‖P_K (μ + ε)‖² ∂P = σ² dim K + ‖P_K μ‖²`.
 
@@ -272,6 +274,16 @@ theorem integral_norm_sq_comp_affineMap [FiniteDimensional ℝ F] [FiniteDimensi
   have h' := (h.comp T.linear).integral_inner_apply_add LinearMap.id (T 0)
   simp only [LinearMap.id_apply, real_inner_self_eq_norm_sq, ← hT, LinearMap.id_comp] at h'
   exact h'
+
+/-- The mean squared norm of an affine image of a centred random vector `ε` whose covariance
+operator is a multiple `c • id` of the identity: if `B` is the linear part of `T`, then
+`∫ ‖T ε‖² ∂P = c * tr (B B†) + ‖T 0‖²`. -/
+theorem integral_norm_sq_comp_affineMap_of_smul_id [FiniteDimensional ℝ F]
+    [FiniteDimensional ℝ G] [IsProbabilityMeasure P] {c : ℝ}
+    (h : IsCenteredWithCovariance ε (c • LinearMap.id) P) (T : F →ᵃ[ℝ] G) :
+    ∫ ω, ‖T (ε ω)‖ ^ 2 ∂P =
+      c * LinearMap.trace ℝ G (T.linear ∘ₗ T.linear.adjoint) + ‖T 0‖ ^ 2 := by
+  simp [h.integral_norm_sq_comp_affineMap, LinearMap.smul_comp, LinearMap.comp_smul]
 
 /-- A centred random vector with covariance operator `0` vanishes almost surely. -/
 theorem ae_eq_zero [FiniteDimensional ℝ F] [IsProbabilityMeasure P]
