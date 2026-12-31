@@ -122,17 +122,17 @@ namespace IsNearlyEquivalent
 variable (τ) in
 /-- Near equivalence is reflexive. -/
 @[refl]
-theorem refl : IsNearlyEquivalent τ τ :=
+protected theorem refl : IsNearlyEquivalent τ τ :=
   isNearlyEquivalent_def.2 (.of_forall fun _ ↦ ⟨.refl _⟩)
 
 /-- Near equivalence is symmetric. -/
 @[symm]
-theorem symm (h : IsNearlyEquivalent τ τ') : IsNearlyEquivalent τ' τ :=
+protected theorem symm (h : IsNearlyEquivalent τ τ') : IsNearlyEquivalent τ' τ :=
   isNearlyEquivalent_def.2 ((isNearlyEquivalent_def.1 h).mono fun _ ↦ Nonempty.map .symm)
 
 /-- Near equivalence is transitive. -/
 @[trans]
-theorem trans (h : IsNearlyEquivalent τ τ') (h' : IsNearlyEquivalent τ' τ'') :
+protected theorem trans (h : IsNearlyEquivalent τ τ') (h' : IsNearlyEquivalent τ' τ'') :
     IsNearlyEquivalent τ τ'' := by
   rw [isNearlyEquivalent_def] at *
   filter_upwards [h, h'] with v ⟨e⟩ ⟨e'⟩

@@ -383,11 +383,13 @@ theorem nonempty_equiv_localFactor_of_equiv [τ.IsIrreducible] {U' : Type*} [Add
   · -- Neither representation has a factorizable vector, so both local factors are `0`.
     rw [localFactor_eq_bot h, localFactor_eq_bot fun ⟨u, hu⟩ ↦ h ⟨_, hu.map e.symm⟩]
     have : Subsingleton (⊥ : Subrepresentation
-        (τ.comp (RestrictedProduct.mulSingleMonoidHom K i))).toSubmodule :=
-      inferInstanceAs (Subsingleton (⊥ : Submodule k U))
+        (τ.comp (RestrictedProduct.mulSingleMonoidHom K i))).toSubmodule := by
+      rw [Subrepresentation.toSubmodule_bot]
+      infer_instance
     have : Subsingleton (⊥ : Subrepresentation
-        (τ'.comp (RestrictedProduct.mulSingleMonoidHom K i))).toSubmodule :=
-      inferInstanceAs (Subsingleton (⊥ : Submodule k U'))
+        (τ'.comp (RestrictedProduct.mulSingleMonoidHom K i))).toSubmodule := by
+      rw [Subrepresentation.toSubmodule_bot]
+      infer_instance
     exact ⟨.ofSubsingleton _ _⟩
 
 variable [IsAdmissible τ] [τ.IsIrreducible]
