@@ -82,13 +82,27 @@ variable {G H : Over S} [GrpObj G] [MonObj H] {L : InvertibleSheaf G.left}
   (hq : ∀ ⦃T : Over S⦄ (a : T ⟶ G), a ≫ q = 1 →
     a ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) T)
 
+/-! The general descent of `TauCeti.CategoryTheory.Sites.DescHom` is about presheaves with values in
+`GrpCat`, so this file applies it to `rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat`.
+By definition, the values of this functor are the groups `Pic⁰(T)`, and its composite with
+`forget GrpCat` is `rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat`. The next two lemmas give the
+sheaf conditions for the composite through `GrpCat`. The applications of the general descent below
+rely on the identification, for the values of `Pic⁰` and for its representations. -/
+
+include hF in
+/-- If `Pic⁰` is an fpqc sheaf, its underlying presheaf of sets, formed through `GrpCat`, is one
+too. -/
+private lemma isSheaf_forget : Presieve.IsSheaf (Scheme.fpqcTopology.over S)
+    ((rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat) ⋙ forget GrpCat) :=
+  Sheaf.isSheaf_obj_comp ((sheafCompose _ (forget₂ CommGrpCat GrpCat)).obj ⟨_, hF⟩) (forget GrpCat)
+
 omit [MonObj H] [IsMonHom q] in
 include hcov hF in
 /-- An fpqc sheaf `Pic⁰` satisfies the sheaf condition for `q`. -/
 private lemma isSheafFor_forget : Presieve.IsSheafFor
-    (rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat) (Presieve.singleton q) :=
-  (Presieve.isSheafFor_iff_generate _).2
-    (Sheaf.isSheaf_obj_comp ⟨_, hF⟩ (forget CommGrpCat) _ hcov)
+    ((rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat) ⋙ forget GrpCat)
+    (Presieve.singleton q) :=
+  (Presieve.isSheafFor_iff_generate _).2 (isSheaf_forget hF _ hcov)
 
 /-- **The descended Mumford homomorphism.** Let `q : G ⟶ H` be a homomorphism from the
 group scheme `G` to a monoid scheme that generates an fpqc covering sieve and whose kernel lies in
@@ -97,9 +111,8 @@ Mumford homomorphism `φ_L` factors. For an abelian variety `A` and `H = A/K(L)`
 with the dual of `A`. -/
 noncomputable def mumfordPicardZeroDescHom (T : Over S) :
     (T ⟶ H) →* (rigidifiedPicardZeroFunctor G).obj (op T) :=
-  (isSheafFor_forget q hcov hF).descHom
-    (F := rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat)
-    (Sheaf.isSheaf_obj_comp ⟨_, hF⟩ (forget CommGrpCat)).isSeparated hcov (mumfordPicardZeroHom hc)
+  (isSheafFor_forget q hcov hF).descHom (isSheaf_forget hF).isSeparated hcov
+    (mumfordPicardZeroHom hc)
     (fun _ _ ↦ rigidifiedPicardZeroFunctor_map_mumfordPicardZeroHom hc)
     (fun _ a ha ↦ (mumfordPicardZeroHom_eq_one_iff hc a).2 (hq a ha)) T
 
@@ -189,9 +202,7 @@ theorem exists_mumfordPicardZeroMorphism_eq_iff :
       Presheaf.IsLocallySurjective (Scheme.fpqcTopology.over S) (mumfordPicardZeroMap hc) := by
   simp only [← mumfordPicardZeroHom_eq_one_iff hc, isLocallySurjective_mumfordPicardZeroMap_iff]
   refine Iff.trans (exists_congr fun hP ↦ ?_) <|
-    (isSheafFor_forget q hcov hF).exists_representableBy_iff
-      (F := rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat)
-      (Sheaf.isSheaf_obj_comp ⟨_, hF⟩ (forget CommGrpCat)).isSeparated hcov
+    (isSheafFor_forget q hcov hF).exists_representableBy_iff (isSheaf_forget hF).isSeparated hcov
       (mumfordPicardZeroHom hc)
       (fun _ _ ↦ rigidifiedPicardZeroFunctor_map_mumfordPicardZeroHom hc)
   -- a representation is compatible with `q` on all points if it is so at the universal point `𝟙 G`
