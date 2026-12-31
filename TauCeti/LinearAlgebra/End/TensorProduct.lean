@@ -37,6 +37,8 @@ one-sided tensor endomorphism acts componentwise.
   exponentials is the exponential of `f ⊗ 1 + 1 ⊗ g`.
 * `Module.End.exists_pow_apply_eq_zero_of_tmul`: an endomorphism of a tensor product is locally
   nilpotent if every pure tensor is killed by one of its powers.
+* `Module.End.exists_pow_baseChange_apply_eq_zero`: the scalar extension of a locally nilpotent
+  endomorphism is locally nilpotent.
 * `Module.End.iSup_wordKer_lTensor_eq_top`: the family `1 ⊗ f i` is locally nilpotent when the
   family `f i` is.
 * `Module.End.tmul_mem_wordKer_rTensor_add_lTensor`,
@@ -237,6 +239,17 @@ theorem _root_.Module.End.exists_pow_apply_eq_zero_of_tmul {D : _root_.Module.En
     obtain ⟨m, hm⟩ := hb
     exact ⟨max n m, by rw [map_add, Module.End.pow_map_zero_of_le (le_max_left n m) hn,
       Module.End.pow_map_zero_of_le (le_max_right n m) hm, add_zero]⟩
+
+/-- The scalar extension of a locally nilpotent endomorphism is locally nilpotent. -/
+theorem _root_.Module.End.exists_pow_baseChange_apply_eq_zero {A : Type*} [Semiring A]
+    [Algebra K A] {f : _root_.Module.End K V} (hf : ∀ x, ∃ n, (f ^ n) x = 0) (t : A ⊗[K] V) :
+    ∃ n, ((f.baseChange A) ^ n) t = 0 :=
+  (_root_.Module.End.exists_pow_apply_eq_zero_of_tmul (D := (f.baseChange A).restrictScalars K)
+    (fun a x ↦ (hf x).imp fun n hn ↦ by
+      rw [← _root_.Module.End.restrictScalars_pow, LinearMap.restrictScalars_apply,
+        ← LinearMap.baseChange_pow, LinearMap.baseChange_tmul, hn, TensorProduct.tmul_zero]) t).imp
+    fun n hn ↦ by
+      rwa [← _root_.Module.End.restrictScalars_pow, LinearMap.restrictScalars_apply] at hn
 
 end LocallyNilpotent
 
