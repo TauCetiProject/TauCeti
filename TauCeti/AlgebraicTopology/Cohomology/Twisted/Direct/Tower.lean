@@ -396,10 +396,9 @@ theorem isIso_cohomologyPullback_ι_app_of_quasiIsoAt (k : ℕ) {j : ℕ}
     (hj : ∀ i, j ≤ i → QuasiIsoAt ((cochainComplexTower c L).map (homOfLE (Nat.le_succ i)).op) k)
     (hi : ∀ i, i + 1 = k → Subsingleton ((cochainComplexTower c L).homology i).limOne) :
     IsIso (cohomologyPullback (c.ι.app j) L k) := by
-  rw [cohomologyPullback_eq]
-  -- The leg of the limit cone of restrictions at `j` is the restriction to `F j`.
+  rw [cohomologyPullback_eq, ← cochainComplexCone_π_app]
   exact (quasiIsoAt_iff_isIso_homologyMap _ _).1 <|
-    ComplexTower.quasiIsoAt_π_app_of_subsingleton_limOne (isLimitCochainComplexCone L hc hK)
+    (isLimitCochainComplexCone L hc hK).quasiIsoAt_π_app_of_subsingleton_limOne
       (cochainComplexTower_shift_surjective_of_injective L fun n ↦ (hc n).injective) k hj hi
 
 end Milnor

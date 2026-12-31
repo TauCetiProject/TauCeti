@@ -783,9 +783,9 @@ theorem constToLim_natural {M N : ModuleCat.{v} R} (f : M ⟶ N) :
     Functor.const_map_app]
 
 /-- Every element of the limit of a constant tower is a constant family. -/
-theorem constToLim_bijective : Function.Bijective (constToLim M) :=
-  -- `constToLim M` is by definition the `limLift` of the identities of `M`.
-  limLift_bijective _ _ _ (N := 0) Function.injective_id fun m ↦
+theorem constToLim_bijective : Function.Bijective (constToLim M) := by
+  rw [constToLim]
+  exact limLift_bijective _ _ _ (N := 0) Function.injective_id fun m ↦
     ⟨m, le_rfl, Function.surjective_id⟩
 
 end Const

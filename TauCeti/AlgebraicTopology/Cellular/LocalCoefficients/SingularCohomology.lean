@@ -31,7 +31,7 @@ limit of the tower of cochain complexes of the stages `skeletonLT C j`
 is surjective in every degree, as it is for this one, the projection from a limit of the tower to
 one of its terms is an isomorphism on cohomology in degree `k` once the transitions of the tower are
 isomorphisms on cohomology in degree `k` from that term on and `lim¹` of the cohomology in degree
-`k - 1` vanishes (`TauCeti.ComplexTower.quasiIsoAt_π_app_of_subsingleton_limOne`), so the
+`k - 1` vanishes (`CategoryTheory.Limits.IsLimit.quasiIsoAt_π_app_of_subsingleton_limOne`), so the
 restriction to such a stage is too
 (`TauCeti.LocalCoefficientSystem.isIso_cohomologyPullback_ι_app_of_quasiIsoAt`). The
 background argument packaged in these lemmas is the Milnor sequence of the skeleta

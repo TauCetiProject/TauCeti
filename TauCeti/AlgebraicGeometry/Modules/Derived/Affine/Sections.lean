@@ -156,7 +156,7 @@ private lemma GoodTower.quasiIsoAt_map_π {X : Scheme.{u}} [IsAffine X]
   have hE (i : ℤ) (k : ℕ) (h : QuasiIsoAt (D.map (homOfLE (Nat.le_succ k)).op) i) :
       QuasiIsoAt (E.map (homOfLE (Nat.le_succ k)).op) i :=
     HomologicalComplex.quasiIsoAt_map_of_preservesLeftHomologyOf G _ i
-  exact E.quasiIsoAt_π_app_of_epi (isLimitOfPreserves (G.mapHomologicalComplex _) hc)
+  exact (isLimitOfPreserves (G.mapHomologicalComplex _) hc).quasiIsoAt_π_app_of_epi (C := E)
     (fun i ↦ (E.term i).shift_surjective (hD.surjective_transition i))
     j (fun k hk ↦ hE j k (hj k hk)) fun i hij ↦ by
       obtain rfl : i = j - 1 := by simp at hij; lia

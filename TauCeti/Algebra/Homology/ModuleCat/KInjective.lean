@@ -62,10 +62,10 @@ theorem exists_quasiIso_isKInjective :
       inferInstance
   refine ⟨C.limComplex, C.isLimitLimComplexCone.lift K.truncGETowerCone, ?_,
     C.isKInjective_limComplex hsplit⟩
-  apply C.quasiIso_lift C.isLimitLimComplexCone hsurj
-  intro j m
-  -- The leg of `K.truncGETowerCone` at `n` is `K.truncGETowerι n`.
-  exact ⟨max m j.natAbs, le_max_left _ _, K.quasiIsoAt_truncGETowerι (max m j.natAbs) j (by omega)⟩
+  refine C.isLimitLimComplexCone.quasiIso_lift hsurj _ fun j m ↦
+    ⟨max m j.natAbs, le_max_left _ _, ?_⟩
+  rw [K.truncGETowerCone_π_app]
+  exact K.quasiIsoAt_truncGETowerι (max m j.natAbs) j (by omega)
 
 end CochainComplex
 
