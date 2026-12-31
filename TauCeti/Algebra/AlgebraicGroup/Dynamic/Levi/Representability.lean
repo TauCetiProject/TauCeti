@@ -102,7 +102,7 @@ theorem leviDefiningHopfIdeal_le_ker_symm {l m : H →ₐc[R] LaurentPolynomial 
     rw [BialgHom.mem_levi_iff_toIdeal_le_ker]
     intro x hx
     have hx' : m x = 0 := RingHom.mem_ker.mp (h hx)
-    change (genericPoint (LaurentPolynomial R) m).ofConv x = 0
+    rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
     rw [genericPoint_ofConv, AlgHom.comp_apply]
     simp [hx']
   apply (m.mem_levi_iff_toIdeal_le_ker (toConv l.toAlgHom)).mp
