@@ -59,6 +59,14 @@ theorem complexAd_tmul (g : G) (c : ℂ) (Y : GroupLieAlgebra I G) :
     (LinearMap.baseChange_tmul ..).trans <| by
       rw [adjointRepresentation_apply, tangentAd_apply]
 
+/-- The complexified adjoint representation acts by the extensions of scalars of the adjoint
+automorphisms, as an equality of values. -/
+theorem complexAd_apply (g : G) (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) :
+    complexAd I G g X = (tangentAd (I := I) g).baseChange ℂ X := by
+  induction X with
+  | tmul c Y => rw [complexAd_tmul, LieEquiv.baseChange_tmul]
+  | add X Y hX hY => rw [map_add, map_add, hX, hY]
+
 /-- The complexified adjoint representation acts by Lie algebra endomorphisms. -/
 instance instIsLieActionComplexAd : (complexAd I G).IsLieAction :=
   .of_lieHom (fun g ↦ (tangentAd (I := I) g).toLieHom.baseChange ℂ) fun g x ↦ by

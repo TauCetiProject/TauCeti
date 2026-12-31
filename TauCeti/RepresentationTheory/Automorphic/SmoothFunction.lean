@@ -421,6 +421,11 @@ theorem rightTranslate_one_mk (t : D) :
   refine LinearMap.ext fun f ↦ Subtype.ext (funext fun p ↦ ?_)
   simp only [rightTranslate_apply, mul_one, finiteRightTranslate_apply]
 
+/-- Translating twice is translating by the product. -/
+theorem rightTranslate_rightTranslate (y z : G × D) (f : adelicSmoothFunctions I G D) :
+    rightTranslate I G D y (rightTranslate I G D z f) = rightTranslate I G D (y * z) f := by
+  rw [map_mul, mul_apply_eq_comp]
+
 /-- Right translations in the finite and in the archimedean variable commute. -/
 theorem finiteRightTranslate_rightTranslate (t : D) (g : G) (f : adelicSmoothFunctions I G D) :
     finiteRightTranslate I G D t (rightTranslate I G D (g, 1) f) =

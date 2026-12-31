@@ -295,8 +295,7 @@ theorem rightTranslate_lie (y : G × D) (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
     (f : adelicSmoothFunctions I G D) :
     rightTranslate I G D y ⁅X, f⁆ = ⁅Lie.complexAd I G y.1 X, rightTranslate I G D y f⁆ := by
   rw [lie_eq_derivedAction, lie_eq_derivedAction, rightTranslate_derivedAction,
-    ← Representation.toLieHom_apply (Lie.complexAd I G), Lie.toLieHom_complexAd,
-    ← LieEquiv.toLieHom_baseChange, LieEquiv.coe_toLieHom]
+    Lie.complexAd_apply]
 
 /-- Right translation in the finite variable commutes with the complexified Lie algebra. -/
 theorem finiteRightTranslate_lie (t : D) (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)

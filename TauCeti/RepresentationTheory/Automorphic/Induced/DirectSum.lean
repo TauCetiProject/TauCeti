@@ -43,8 +43,10 @@ decomposition that the proofs use.
 
 ## Main results
 
-* `TauCeti.adelicSmoothFunctions.exists_mem_induced_of_map`: a linear map from `W` to `W'` that is
-  equivariant for the translations that preserve the restrictions induces a map of induced modules.
+* `TauCeti.adelicSmoothFunctions.exists_mem_induced_of_map`: let `q` be a linear map that sends `W`
+  to `W'` and commutes on `W` with right translation by the elements of `P × D'` whose archimedean
+  component maps into the image of `K`. Then each member of the module induced from `W` has a
+  counterpart in the module induced from `W'`, with restrictions transformed by `q`.
 * `TauCeti.adelicSmoothFunctions.exists_finset_mem_induced_biSup`: a member of the module induced
   from a sum is induced from a finite partial sum. This does not use `hind` and `hG`, and of `hW`
   only the stability under `D'`.
@@ -111,8 +113,8 @@ private theorem restr_apply (k : K) (t : D) (f : adelicSmoothFunctions I G D) (x
   rw [restr_eq, comap_rightTranslate_apply]
 
 private theorem restr_rightTranslate (k a : K) (t u : D) (f : adelicSmoothFunctions I G D) :
-    restr κ φ ψ k t (rightTranslate I G D (κ a, u) f) = restr κ φ ψ (k * a) (t * u) f :=
-  Subtype.ext (funext fun x ↦ by simp [restr_apply, mul_assoc])
+    restr κ φ ψ k t (rightTranslate I G D (κ a, u) f) = restr κ φ ψ (k * a) (t * u) f := by
+  rw [restr_eq, restr_eq, rightTranslate_rightTranslate, Prod.mk_mul_mk, map_mul]
 
 /-- The restriction of the translate by `(κ k, t)` only depends on `t` up to the level. -/
 private theorem restr_mul_of_mem_level {J : Subgroup D} {f : adelicSmoothFunctions I G D}
@@ -291,7 +293,7 @@ theorem exists_mem_induced_of_map
   have hF := mapFun_mem hq hs hG f.property hfW
   have hFK := mapFun_mem_kFiniteFunctions hq hs hG f.property hfW
   have key (k t) : comap φ ψ (rightTranslate I G D (κ k, t) ⟨_, hF⟩) = q (restr κ φ ψ k t f.val) :=
-    Subtype.ext (funext fun x ↦ (comap_rightTranslate_apply _ k t x).trans
+    Subtype.ext (funext fun x ↦ (comap_rightTranslate_apply _ (κ k) t x).trans
       (mapFun_apply hq hs hfW x k t))
   exact ⟨⟨_, hFK⟩, (mem_induced_iff h𝔤).2 fun k t ↦ (key k t).symm ▸ hqW _ (hfW k t),
     fun k t ↦ (key k t).trans (by rw [restr_eq])⟩
@@ -352,8 +354,9 @@ theorem exists_finset_mem_induced_biSup [ContinuousConstSMul D D]
   refine (mem_induced_iff h𝔤).2 fun k t ↦ ?_
   obtain ⟨d, c, hc, rfl⟩ := hD t
   have h : restr κ φ ψ k (ψ d * c) f.val =
-      finiteRightTranslate I' P D' d (restr κ φ ψ k c f.val) :=
-    Subtype.ext (funext fun x ↦ by simp [restr_apply, mul_assoc])
+      finiteRightTranslate I' P D' d (restr κ φ ψ k c f.val) := by
+    rw [restr_eq, restr_eq, ← comap_finiteRightTranslate, ← rightTranslate_one_mk,
+      rightTranslate_rightTranslate, Prod.mk_mul_mk, one_mul]
   have hle : (⨆ i ∈ S, W i).toSubmodule ≤
       (⨆ i ∈ S, W i).toSubmodule.comap (finiteRightTranslate I' P D' d) := by
     simp only [LieSubmodule.iSup_toSubmodule]

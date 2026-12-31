@@ -26,7 +26,7 @@ automorphic forms on `M(𝔸)`, this is the space of functions that Langlands in
 The definition gives the universal property at once: a jointly stable space of functions lies in
 the induced module exactly when its members restrict to elements of `W`
 (`le_induced_iff`), and a joint intertwiner `F` takes values in the induced module exactly when the
-restrictions of the `F v` lie in `W` (`range_le_induced_iff`, Frobenius reciprocity for functions).
+restrictions of the `F v` lie in `W` (`range_le_induced_iff`).
 
 The classical description is by restrictions of translates. If `W` is stable under the Lie algebra
 of `P`, and the Lie algebra of `G` is spanned by the image of that of `P` and by the directions
@@ -110,7 +110,7 @@ theorem le_induced_iff {U : GKSubmodule (kFiniteModule I D κ)}
     U ≤ induced κ φ ψ W ↔ ∀ f ∈ U, comap φ ψ f.val ∈ W :=
   ⟨fun h _ hf ↦ comap_mem_of_mem_induced (h hf), fun h ↦ le_sSup ⟨hU, h⟩⟩
 
-/-- **Frobenius reciprocity for functions**: a joint intertwiner takes values in the induced module
+/-- **Intertwiners into the induced module**: a joint intertwiner takes values in the induced module
 exactly when the restrictions of its values lie in `W`. -/
 theorem range_le_induced_iff {V : Type*} [AddCommGroup V] [Module ℂ V]
     [LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) V] [LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) V]
@@ -155,7 +155,7 @@ theorem comap_rightTranslate_mem_of_mem_induced {f : kFiniteFunctions I D κ}
     ((GKModule.CommutingAction.isStable_iff _).1 (isStable_induced κ φ ψ W) t
       ((induced κ φ ψ W).apply_mem k hf))
   rwa [coe_kFiniteAction_ρ_apply, coe_kFiniteModule_ρ_apply, ← rightTranslate_one_mk,
-    ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, one_mul, mul_one] at h
+    rightTranslate_rightTranslate, Prod.mk_mul_mk, one_mul, mul_one] at h
 
 end Definition
 
@@ -163,24 +163,6 @@ section Values
 
 variable [Monoid P] {φ : ContMDiffMonoidMorphism I' I ∞ P G} {ψ : D' →ₜ* D}
   {W : Submodule ℂ (adelicSmoothFunctions I' P D')}
-
-omit [FiniteDimensional ℝ E] [CompleteSpace E] in
-/-- The restrictions of the translates of `f` give the values of `f`. -/
-theorem comap_rightTranslate_apply (f : adelicSmoothFunctions I G D) (k : K) (t : D)
-    (x : P × D') :
-    (comap φ ψ (rightTranslate I G D (κ k, t) f)).val x = f.val (φ x.1 * κ k, ψ x.2 * t) := by
-  simp
-
-omit [FiniteDimensional ℝ E] [CompleteSpace E] in
-/-- If `G` is the product of the images of `P` and `K`, a function on `G × D` is determined by the
-restrictions of its translates by `K` and by the finite adelic points. -/
-theorem ext_of_comap_rightTranslate_eq (hG : ∀ g : G, ∃ p k, φ p * κ k = g)
-    {f f' : adelicSmoothFunctions I G D}
-    (h : ∀ k t, comap φ ψ (rightTranslate I G D (κ k, t) f) =
-      comap φ ψ (rightTranslate I G D (κ k, t) f')) : f = f' := by
-  refine Subtype.ext (funext fun ⟨g, t⟩ ↦ ?_)
-  obtain ⟨p, k, rfl⟩ := hG g
-  simpa using congrFun (congrArg Subtype.val (h k t)) (p, 1)
 
 /-- Induction from the zero space gives the zero module. -/
 theorem induced_bot (hG : ∀ g : G, ∃ p k, φ p * κ k = g) :
@@ -243,9 +225,8 @@ private theorem comap_lie_mem [T2Space G]
   -- This is the definition of the carrier of `M`.
   have hM (X) : X ∈ M ↔ comap φ ψ ⁅X, f⁆ ∈ W := Iff.rfl
   have hM' (Y) : Y ∈ (M.restrictScalars ℝ).comap (TensorProduct.mk ℝ ℂ (GroupLieAlgebra I G) 1) ↔
-      comap φ ψ (derivedAction I G D (1 ⊗ₜ[ℝ] Y) f) ∈ W := by
-    rw [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply, hM,
-      lie_eq_derivedAction]
+      comap φ ψ ⁅(1 : ℂ) ⊗ₜ[ℝ] Y, f⁆ ∈ W := by
+    rw [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply, hM]
   have h : ⊤ ≤ (M.restrictScalars ℝ).comap (TensorProduct.mk ℝ ℂ (GroupLieAlgebra I G) 1) := by
     rw [← h𝔤, sup_le_iff, Submodule.span_le]
     constructor
@@ -254,7 +235,7 @@ private theorem comap_lie_mem [T2Space G]
       have h1 := hW 1
       rw [map_one, ← Prod.one_eq_mk, map_one, one_apply_eq_self] at h1
       have h2 := W.lie_mem (x := 1 ⊗ₜ[ℝ] Z) h1
-      rw [lie_eq_derivedAction, ← comap_derivedAction_one_tmul] at h2
+      rw [← comap_lie, LinearMap.baseChange_tmul] at h2
       exact (hM' _).2 h2
     · -- Directions from `K`: the span of the `K`-orbit is finite-dimensional.
       intro Y hY
@@ -272,7 +253,8 @@ private theorem comap_lie_mem [T2Space G]
           refine Submodule.span_le.2 (Set.range_subset_iff.2 fun k' ↦ Submodule.mem_comap.2 ?_)
           exact Submodule.subset_span ⟨k * k', Subtype.ext (funext fun x ↦ by simp [mul_assoc])⟩
         exact fun w hw ↦ Submodule.mem_comap.1 (hk' hw)
-      exact (hM' Y).2 (by simpa using hFW hY')
+      rw [SetLike.mem_coe, hM', lie_eq_derivedAction]
+      simpa using hFW hY'
   rw [← hM]
   induction X using TensorProduct.inductionOn with
   | tmul z X =>
@@ -296,7 +278,7 @@ theorem mem_induced_iff [T2Space G]
   have hmul (k k' : K) (t t' : D) (f : adelicSmoothFunctions I G D) :
       rightTranslate I G D (κ k, t) (rightTranslate I G D (κ k', t') f) =
         rightTranslate I G D (κ (k * k'), t * t') f := by
-    rw [← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, map_mul]
+    rw [rightTranslate_rightTranslate, Prod.mk_mul_mk, map_mul]
   let U : GKSubmodule (kFiniteModule I D κ) :=
     { toLieSubmodule :=
         { carrier := {f | ∀ k t, comap φ ψ (rightTranslate I G D (κ k, t) f.val) ∈ W}

@@ -21,7 +21,7 @@ its Levi quotient, and the map is inflation.
 The pullback `TauCeti.adelicSmoothFunctions.comap` is a homomorphism of complex algebras. It
 intertwines right translation by the image of `y` with right translation by `y`
 (`comap_rightTranslate`), and right differentiation along `dφ X` with right differentiation along
-`X` (`comap_derivedAction`).
+`X` (`comap_derivedAction`, and `comap_lie` for the bracket of the Lie module).
 -/
 
 public section
@@ -98,6 +98,32 @@ theorem comap_rightTranslate [ContMDiffMul I ∞ G] [ContMDiffMul I' ∞ P]
       rightTranslate I' P D' y (comap φ ψ f) :=
   Subtype.ext (funext fun x ↦ by simp)
 
+/-- Pullback intertwines right translations in the finite variable. -/
+theorem comap_finiteRightTranslate [ContinuousConstSMul (ConjAct D) D]
+    [ContinuousConstSMul (ConjAct D') D'] (t : D') (f : adelicSmoothFunctions I G D) :
+    comap φ ψ (finiteRightTranslate I G D (ψ t) f) =
+      finiteRightTranslate I' P D' t (comap φ ψ f) :=
+  Subtype.ext (funext fun x ↦ by simp)
+
+variable [ContMDiffMul I ∞ G] [ContinuousConstSMul (ConjAct D) D] {φ ψ}
+
+/-- The pullbacks of the translates of `f` give the values of `f`. -/
+theorem comap_rightTranslate_apply (f : adelicSmoothFunctions I G D) (g : G) (t : D)
+    (x : P × D') :
+    (comap φ ψ (rightTranslate I G D (g, t) f)).val x = f.val (φ x.1 * g, ψ x.2 * t) := by
+  simp
+
+/-- If every element of `G` is the product of an element of the image of `P` and a member of a
+family `κ`, then a function on `G × D` is determined by the pullbacks of its translates by the
+members of the family and by `D`. -/
+theorem ext_of_comap_rightTranslate_eq {K : Type*} {κ : K → G}
+    (hG : ∀ g : G, ∃ p k, φ p * κ k = g) {f f' : adelicSmoothFunctions I G D}
+    (h : ∀ k t, comap φ ψ (rightTranslate I G D (κ k, t) f) =
+      comap φ ψ (rightTranslate I G D (κ k, t) f')) : f = f' := by
+  refine Subtype.ext (funext fun ⟨g, t⟩ ↦ ?_)
+  obtain ⟨p, k, rfl⟩ := hG g
+  simpa using congrFun (congrArg Subtype.val (h k t)) (p, 1)
+
 end Monoid
 
 section Group
@@ -140,6 +166,13 @@ theorem comap_derivedAction (X : ℂ ⊗[ℝ] GroupLieAlgebra I' P)
     simp only [map_smul, LinearMap.smul_apply]
     exact congrArg (z • ·) (comap_derivedAction_one_tmul φ ψ X f)
   | add X Y hX hY => simp only [map_add, LinearMap.add_apply, hX, hY]
+
+/-- Pullback intertwines the actions of the complexified Lie algebras: the form of
+`comap_derivedAction` for the brackets of the Lie modules. -/
+theorem comap_lie (X : ℂ ⊗[ℝ] GroupLieAlgebra I' P) (f : adelicSmoothFunctions I G D) :
+    comap φ ψ ⁅(φ.toMonoidHom.groupLieAlgebraMap I' I).toLinearMap.baseChange ℂ X, f⁆ =
+      ⁅X, comap φ ψ f⁆ := by
+  rw [lie_eq_derivedAction, lie_eq_derivedAction, comap_derivedAction]
 
 end Group
 

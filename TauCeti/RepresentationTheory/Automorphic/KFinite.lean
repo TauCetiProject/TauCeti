@@ -58,12 +58,12 @@ variable (I D) in
 space, as a module for the complexified Lie algebra. -/
 def kFiniteFunctions (κ : K →* G) :
     LieSubmodule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D) where
-  toSubmodule := Representation.gFiniteSubmodule
-    ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp κ))
+  toSubmodule := (Representation.gFiniteSubrepresentation
+    ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp κ))).toSubmodule
   lie_mem {X f} hf := by
-    refine (Representation.mem_gFiniteSubmodule _).2 (Representation.IsGFinite.lie
+    refine (Representation.mem_gFiniteSubrepresentation _).2 (Representation.IsGFinite.lie
       (Ad := (Lie.complexAd I G).comp κ) (fun k X f ↦ ?_)
-      ((Representation.mem_gFiniteSubmodule _).1 hf) X)
+      ((Representation.mem_gFiniteSubrepresentation _).1 hf) X)
     simpa using rightTranslate_lie (κ k, 1) X f
 
 variable {κ : K →* G} {f : adelicSmoothFunctions I G D}
@@ -71,7 +71,7 @@ variable {κ : K →* G} {f : adelicSmoothFunctions I G D}
 @[simp]
 theorem mem_kFiniteFunctions : f ∈ kFiniteFunctions I D κ ↔
     Representation.IsGFinite ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp κ)) f :=
-  Representation.mem_gFiniteSubmodule _
+  Representation.mem_gFiniteSubrepresentation _
 
 /-- Compact-finiteness means that the right translates by `K` span a finite-dimensional space. -/
 theorem mem_kFiniteFunctions_iff_finiteDimensional_span : f ∈ kFiniteFunctions I D κ ↔
@@ -84,7 +84,7 @@ theorem rightTranslate_mem_kFiniteFunctions (hf : f ∈ kFiniteFunctions I D κ)
     rightTranslate I G D (κ k, t) f ∈ kFiniteFunctions I D κ := by
   have h : rightTranslate I G D (κ k, t) f =
       rightTranslate I G D (κ k, 1) (rightTranslate I G D (1, t) f) := by
-    rw [← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
+    rw [rightTranslate_rightTranslate, Prod.mk_mul_mk, mul_one, one_mul]
   rw [mem_kFiniteFunctions] at hf ⊢
   rw [h]
   refine Representation.IsGFinite.apply (ρ := (rightTranslate I G D).comp
@@ -92,21 +92,14 @@ theorem rightTranslate_mem_kFiniteFunctions (hf : f ∈ kFiniteFunctions I D κ)
   exact (((MonoidHom.commute_inl_inr (κ a) t).symm).map (rightTranslate I G D)).eq
 
 variable (I D) in
-/-- The compact-finite functions as a representation of `K`. -/
-private def kFiniteSubrepresentation (κ : K →* G) :
-    Subrepresentation ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp κ)) where
-  toSubmodule := (kFiniteFunctions I D κ).toSubmodule
-  apply_mem_toSubmodule k f hf := by simpa using rightTranslate_mem_kFiniteFunctions hf k 1
-
-variable (I D) in
 /-- The compact-finite smooth functions of finite level as a `(𝔤, K)`-module: `𝔤` acts by right
 differentiation and `K` by right translation. -/
 def kFiniteModule (κ : K →* G) :
     GKModule ((Lie.complexAd I G).comp κ) (kFiniteFunctions I D κ) where
-  ρ := (kFiniteSubrepresentation I D κ).toRepresentation
+  ρ := (Representation.gFiniteSubrepresentation
+    ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp κ))).toRepresentation
   map_lie k X f := Subtype.ext (rightTranslate_lie (κ k, 1) X f.val)
-  isGFinite f := ((kFiniteSubrepresentation I D κ).isGFinite_toRepresentation_iff f).2
-    (mem_kFiniteFunctions.1 f.property)
+  isGFinite := Representation.isGFinite_gFiniteSubrepresentation _
 
 @[simp]
 theorem coe_kFiniteModule_ρ_apply (k : K) (f : kFiniteFunctions I D κ) :
