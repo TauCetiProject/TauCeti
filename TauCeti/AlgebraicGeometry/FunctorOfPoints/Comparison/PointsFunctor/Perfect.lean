@@ -54,10 +54,10 @@ equality is a closed condition is represented by a closed subscheme of their pro
 * `TauCeti.CommAlgCat.perfectPointsFunctor_obj_map_apply_left`,
   `TauCeti.CommAlgCat.perfectPointsFunctor_map_app_apply_left`: maps of algebras act on points by
   precomposition, and morphisms of schemes by postcomposition.
-* `TauCeti.CommAlgCat.exists_perfectPointsFunctor_map_app_eq_iff`: a point lifts along a morphism of
-  schemes exactly when it factors through it.
-* `TauCeti.CommAlgCat.isIso_perfectPointsFunctor_map_of_mono`: a monomorphism through which all
-  points over perfect algebras factor is bijective on these points.
+* `CategoryTheory.Over.Hom.exists_perfectPointsFunctor_map_app_eq_iff`: a point lifts along a
+  morphism of schemes exactly when it factors through it.
+* `CategoryTheory.Over.Hom.isIso_perfectPointsFunctor_map_of_forall_exists_comp_eq`: a
+  monomorphism through which all points over perfect algebras factor is bijective on these points.
 * `CategoryTheory.Over.map_fromSpecOver_left`: a map `φ : Γ(X, U) ⟶ A` sends the inclusion
   `AlgebraicGeometry.IsAffineOpen.fromSpecOver` of an affine open `U`, as a point of `X` with values
   in `Γ(X, U)`, to the morphism `Spec A ⟶ Spec Γ(X, U) ⟶ X`.
@@ -69,6 +69,8 @@ equality is a closed condition is represented by a closed subscheme of their pro
 * `AlgebraicGeometry.IsAffineOpen.exists_map_fromSpecOver_eq_iff_closedPoint_mem`: a point with
   values in a local ring factors through the chart of `U` exactly when it sends the closed point
   into `U`.
+* `CategoryTheory.Over.exists_affineOpens_map_fromSpecOver_eq`: a point with values in a local ring
+  factors through the chart of some affine open.
 * `TauCeti.CommAlgCat.perfectPointsFunctor_obj_hom_ext`,
   `TauCeti.CommAlgCat.bijective_perfectPointsFunctor_map`: maps from the functor of points of a
   perfect scheme `X` to a Zariski separated presheaf are determined on the affine opens of `X`, and
@@ -131,8 +133,9 @@ theorem perfectPointsFunctor_map_app_apply_left {X Y : Over (Spec (CommRingCat.o
 variable {p R} in
 /-- A point `y` of `Y` over `A` comes from a point of `X` exactly when the morphism of schemes
 `Spec A ⟶ Y` factors through `X`. -/
-theorem exists_perfectPointsFunctor_map_app_eq_iff {X Y : Over (Spec (CommRingCat.of R))}
-    (f : X ⟶ Y) {A : PerfectFpAlgCat.{u} p R} (y : ((perfectPointsFunctor p R).obj Y).obj A) :
+theorem _root_.CategoryTheory.Over.Hom.exists_perfectPointsFunctor_map_app_eq_iff
+    {X Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y) {A : PerfectFpAlgCat.{u} p R}
+    (y : ((perfectPointsFunctor p R).obj Y).obj A) :
     (∃ z, ((perfectPointsFunctor p R).map f).app A z = y) ↔
       ∃ g : Spec (.of A.obj) ⟶ X.left, g ≫ f.left = Over.Hom.left y := by
   refine ⟨?_, fun ⟨g, hg⟩ ↦ ⟨Over.homMk g ?_, ?_⟩⟩
@@ -145,15 +148,15 @@ theorem exists_perfectPointsFunctor_map_app_eq_iff {X Y : Over (Spec (CommRingCa
 variable {p R} in
 /-- A monomorphism of schemes over `R` through which every point of the target over a perfect
 algebra factors is bijective on points over perfect algebras. -/
-theorem isIso_perfectPointsFunctor_map_of_mono {X Y : Over (Spec (CommRingCat.of R))} (i : X ⟶ Y)
-    [Mono i.left]
+theorem _root_.CategoryTheory.Over.Hom.isIso_perfectPointsFunctor_map_of_forall_exists_comp_eq
+    {X Y : Over (Spec (CommRingCat.of R))} (i : X ⟶ Y) [Mono i.left]
     (h : ∀ {A : PerfectFpAlgCat.{u} p R} (y : ((perfectPointsFunctor p R).obj Y).obj A),
       ∃ g : Spec (.of A.obj) ⟶ X.left, g ≫ i.left = Over.Hom.left y) :
     IsIso ((perfectPointsFunctor p R).map i) := by
   have := Over.mono_of_mono_left i
   exact (NatTrans.isIso_iff_isIso_app _).2 fun A ↦ (isIso_iff_bijective _).2
     ⟨(mono_iff_injective (((perfectPointsFunctor p R).map i).app A)).1 inferInstance,
-      fun y ↦ (exists_perfectPointsFunctor_map_app_eq_iff i y).2 (h y)⟩
+      fun y ↦ (i.exists_perfectPointsFunctor_map_app_eq_iff y).2 (h y)⟩
 
 section
 
@@ -188,7 +191,7 @@ theorem isIso_perfectPointsFunctor_map_specMap_quotientMk :
   have : IsClosedImmersion j := .spec_of_surjective _ Ideal.Quotient.mk_surjective
   let i : Over.mk j ⟶ Over.mk (𝟙 (Spec (.of R))) := Over.homMk j
   have : Mono i.left := inferInstanceAs (Mono j)
-  refine isIso_perfectPointsFunctor_map_of_mono i fun {A} y ↦ ?_
+  refine i.isIso_perfectPointsFunctor_map_of_forall_exists_comp_eq fun {A} y ↦ ?_
   -- The structure map of `A` factors through `R ⧸ p`.
   let ρ : R ⧸ I →+* A.obj := Ideal.Quotient.lift I (algebraMap R A.obj) fun a ha ↦ by
     obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.1 ha
@@ -209,7 +212,8 @@ theorem exists_isClosedImmersion_isIso_perfectPointsFunctor_map
   obtain ⟨X₀, j, hj, hX₀, hfac⟩ := X.left.exists_isClosedImmersion_natCast_eq_zero p
   let i : Over.mk (j ≫ X.hom) ⟶ X := Over.homMk j rfl
   have : Mono i.left := inferInstanceAs (Mono j)
-  refine ⟨_, i, hj, hX₀, isIso_perfectPointsFunctor_map_of_mono i fun {A} y ↦ ?_⟩
+  refine ⟨_, i, hj, hX₀,
+    i.isIso_perfectPointsFunctor_map_of_forall_exists_comp_eq fun {A} y ↦ ?_⟩
   -- `p = 0` on `Spec A`, so every point over `A` factors through the closed subscheme.
   have hA : (p : Γ(Spec (.of A.obj), ⊤)) = 0 := by
     rw [← map_natCast (Scheme.ΓSpecIso (.of A.obj)).inv.hom]
@@ -251,7 +255,7 @@ theorem isIso_perfectPointsFunctor_map_fromPerfection :
   exact ⟨fun a b hab ↦ Over.OverMorphism.ext <| h.1 <|
     (perfectPointsFunctor_map_app_apply_left _ a).symm.trans <|
       congr(Over.Hom.left $hab).trans (perfectPointsFunctor_map_app_apply_left _ b),
-    fun g ↦ (exists_perfectPointsFunctor_map_app_eq_iff _ g).2 (h.2 (Over.Hom.left g))⟩
+    fun g ↦ (Over.Hom.exists_perfectPointsFunctor_map_app_eq_iff _ g).2 (h.2 (Over.Hom.left g))⟩
 
 /-- A scheme over `R` in which `p = 0` and its perfection have the same points over perfect
 `R`-algebras. -/
@@ -369,6 +373,18 @@ theorem exists_map_fromSpecOver_eq_iff_closedPoint_mem {A : PerfectFpAlgCat.{u} 
   exact (Scheme.range_subset_range_of_closedPoint_mem f hU.fromSpec
     (hU.range_fromSpec.superset h)).trans hU.range_fromSpec.subset
 
+variable (X) in
+/-- Every point of a perfect scheme with values in a local ring factors through the chart of an
+affine open. -/
+theorem _root_.CategoryTheory.Over.exists_affineOpens_map_fromSpecOver_eq
+    {A : PerfectFpAlgCat.{u} p R} [IsLocalRing A.obj]
+    (y : ((perfectPointsFunctor p R).obj X).obj A) :
+    ∃ (U : X.left.affineOpens) (φ : X.perfectSectionsAlg U.val ⟶ A),
+      ((perfectPointsFunctor p R).obj X).map φ (U.property.fromSpecOver (R := R)) = y := by
+  obtain ⟨U, hU, hyU, -⟩ := exists_isAffineOpen_mem_and_subset
+    (TopologicalSpace.Opens.mem_top (Over.Hom.left y (IsLocalRing.closedPoint A.obj)))
+  exact ⟨⟨U, hU⟩, hU.exists_map_fromSpecOver_eq_iff_closedPoint_mem.2 hyU⟩
+
 /-- The inclusion of an affine open is an open chart of the functor of points. -/
 theorem isOpenChart_fromSpecOver :
     TauCeti.FunctorOfPoints.Perfect.IsOpenChart (F := (perfectPointsFunctor p R).obj X)
@@ -406,9 +422,7 @@ theorem perfectPointsFunctor_obj_hom_ext {X : Over (Spec (CommRingCat.of R))}
   refine IsOpenChart.hom_ext (fun U : X.left.affineOpens ↦
     U.property.isOpenChart_fromSpecOver (p := p) (R := R)) (fun K hK y ↦ ?_) hF h
   let := hK.toField
-  obtain ⟨U, hU, hyU, -⟩ := exists_isAffineOpen_mem_and_subset
-    (TopologicalSpace.Opens.mem_top (Over.Hom.left y (IsLocalRing.closedPoint K.obj)))
-  exact ⟨⟨U, hU⟩, hU.exists_map_fromSpecOver_eq_iff_closedPoint_mem.2 hyU⟩
+  exact X.exists_affineOpens_map_fromSpecOver_eq y
 
 variable (p) in
 /-- **Perfect schemes are determined by their points over perfect algebras.** For schemes `X` and
@@ -521,10 +535,8 @@ private theorem exists_closeds_forall_mem_iff_of_isPerfect [Scheme.IsPerfect X.l
       obtain ⟨φ, hφ⟩ := U.property.exists_map_fromSpecOver_eq_iff_closedPoint_mem.2
         (hq ▸ U.property.range_fromSpec.le ⟨q, rfl⟩)
       exact (hU U φ hφ).1 hz h
-    · obtain ⟨U, hUa, hsU, -⟩ := exists_isAffineOpen_mem_and_subset
-        (TopologicalSpace.Opens.mem_top (Over.Hom.left z (IsLocalRing.closedPoint K.obj)))
-      obtain ⟨φ, hφ⟩ := hUa.exists_map_fromSpecOver_eq_iff_closedPoint_mem.2 hsU
-      exact (hU ⟨U, hUa⟩ φ hφ).2 (h _)
+    · obtain ⟨U, φ, hφ⟩ := X.exists_affineOpens_map_fromSpecOver_eq z
+      exact (hU U φ hφ).2 (h _)
   -- Test at a map to a perfect field with a given kernel.
   constructor
   · rintro hy _ ⟨s, rfl⟩ h
@@ -628,7 +640,7 @@ theorem exists_isClosedImmersion_range_eq
       (Scheme.Hom.range_comp_subset_range (Over.Hom.left z) ι)
   · intro hy
     let f : Spec (.of A.obj) ⟶ X.left := Over.Hom.left y
-    exact (exists_perfectPointsFunctor_map_app_eq_iff _ y).2
+    exact (Over.Hom.exists_perfectPointsFunctor_map_app_eq_iff _ y).2
       (f.exists_comp_eq_of_isImmersion_of_range_subset ι hy)
 
 variable {F : PerfectFpAlgCat.{u} p R ⥤ Type u}
