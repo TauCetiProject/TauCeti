@@ -88,7 +88,7 @@ theorem exists_isConj_of_orderOf_eq [Finite (Sylow p G)] (P : Sylow p G) {g : G}
 /-- If a Sylow `p`-subgroup `P` has at most one element of order `p`, and there are finitely many
 Sylow `p`-subgroups (for instance, the group is finite), then any two elements of order `p` are
 conjugate. For `p = 2`: all involutions are conjugate. -/
-theorem isConj_of_subsingleton_orderOf_eq [Finite (Sylow p G)] {P : Sylow p G}
+theorem isConj_of_subsingleton_orderOf_eq [Finite (Sylow p G)] (P : Sylow p G)
     (hP : {x : P | orderOf x = p}.Subsingleton) {g h : G} (hg : orderOf g = p)
     (hh : orderOf h = p) : IsConj g h := by
   obtain ⟨x, hx, hxg⟩ := P.exists_isConj_of_orderOf_eq hg

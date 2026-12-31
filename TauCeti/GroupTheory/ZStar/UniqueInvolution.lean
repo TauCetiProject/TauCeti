@@ -58,7 +58,7 @@ namespace Sylow
 /-- **Every involution is isolated.** If a Sylow `2`-subgroup `S` of a finite group `G` has at
 most one involution, then every involution of `G` commutes with no other involution of `G`
 conjugate to it. -/
-theorem isIsolatedInvolution_of_subsingleton_orderOf_eq_two [Finite G] {S : Sylow 2 G}
+theorem isIsolatedInvolution_of_subsingleton_orderOf_eq_two [Finite G] (S : Sylow 2 G)
     (hS : {s : S | orderOf s = 2}.Subsingleton) (hx : orderOf x = 2) :
     IsIsolatedInvolution x := by
   obtain ⟨x', hx'2, hx'⟩ := S.exists_isConj_of_orderOf_eq hx
@@ -73,20 +73,20 @@ theorem isIsolatedInvolution_of_subsingleton_orderOf_eq_two [Finite G] {S : Sylo
 /-- **Products of two involutions have odd order.** If a Sylow `2`-subgroup `S` of a finite group
 `G` has at most one involution, then the product of two involutions of `G` has odd order: it is
 trivial when they coincide. In particular no element of even order is such a product. -/
-theorem odd_orderOf_mul_of_subsingleton_orderOf_eq_two [Finite G] {S : Sylow 2 G}
+theorem odd_orderOf_mul_of_subsingleton_orderOf_eq_two [Finite G] (S : Sylow 2 G)
     (hS : {s : S | orderOf s = 2}.Subsingleton) (hx : orderOf x = 2) (hy : orderOf y = 2) :
     Odd (orderOf (x * y)) :=
-  (isIsolatedInvolution_of_subsingleton_orderOf_eq_two hS hx).odd_orderOf_mul
-    (isConj_of_subsingleton_orderOf_eq hS hx hy) (isOfFinOrder_of_finite _)
+  (S.isIsolatedInvolution_of_subsingleton_orderOf_eq_two hS hx).odd_orderOf_mul
+    (S.isConj_of_subsingleton_orderOf_eq hS hx hy) (isOfFinOrder_of_finite _)
 
 /-- **Commuting involutions coincide.** If a Sylow `2`-subgroup `S` of a finite group `G` has at
 most one involution, then two commuting involutions of `G` are equal: `G` contains no Klein
 four-group. -/
-theorem eq_of_commute_of_subsingleton_orderOf_eq_two [Finite G] {S : Sylow 2 G}
+theorem eq_of_commute_of_subsingleton_orderOf_eq_two [Finite G] (S : Sylow 2 G)
     (hS : {s : S | orderOf s = 2}.Subsingleton) (hx : orderOf x = 2) (hy : orderOf y = 2)
     (hxy : Commute x y) : x = y :=
-  (isIsolatedInvolution_of_subsingleton_orderOf_eq_two hS hy).eq_of_commute
-    (isConj_of_subsingleton_orderOf_eq hS hy hx) hxy
+  (S.isIsolatedInvolution_of_subsingleton_orderOf_eq_two hS hy).eq_of_commute
+    (S.isConj_of_subsingleton_orderOf_eq hS hy hx) hxy
 
 end Sylow
 
@@ -103,7 +103,7 @@ theorem isConj_symm_quaternionGroup_a_self_of_orderOf_eq_two [Finite G] {S : Syl
     IsConj ((e.symm (.a m) : S) : G) x := by
   have := Finite.of_equiv _ e.toEquiv
   have := neZero_of_finite_quaternionGroup m
-  refine Sylow.isConj_of_subsingleton_orderOf_eq
+  refine S.isConj_of_subsingleton_orderOf_eq
     e.subsingleton_orderOf_eq_two_of_quaternionGroup ?_ hx
   rw [orderOf_coe, e.symm.orderOf_eq, orderOf_quaternionGroup_a_self]
 
