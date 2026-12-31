@@ -135,13 +135,13 @@ theorem _root_.ContinuousMonoidHom.exists_ofGL_eq_of_charpoly_eq_mul {ι n : Typ
   obtain ⟨τ', hτ'⟩ := exists_toRepresentation_eq_of_charpoly_eq_mul (ofFramed R)
     τ.semisimplification σ'.toRepresentation fun g ↦ (h g).trans (mul_comm _ _)
   rw [← hτ'] at h
+  simp only [coe_toRepresentation] at h
   -- The determinants of `σ` divide those of `R`, with the determinants of `τ'` as quotients.
   have hdet (g : Γ) : LinearMap.det (σ' g) * LinearMap.det (τ' g) =
       (Matrix.GeneralLinearGroup.det (R g) : k) := by
     rw [← LinearMap.det_prodMap, Matrix.GeneralLinearGroup.val_det_apply, ← Matrix.det_mulVecLin,
       ← Matrix.toLin'_apply', ← ofFramed_apply_eq_toLin']
-    exact LinearMap.det_eq_of_charpoly_eq <|
-      (Representation.charpoly_prod_apply _ _ g).trans (h g).symm
+    exact LinearMap.det_eq_of_charpoly_eq ((LinearMap.charpoly_prodMap _ _).trans (h g).symm)
   obtain ⟨r, rfl⟩ := exists_ofFramed_eq_of_det_mul_eq σ'
     (Matrix.GeneralLinearGroup.continuous_det.comp R.continuous)
     (by simpa only [LinearMap.projectiveDet_eq_det] using τ'.continuous_projectiveDet_apply) hdet

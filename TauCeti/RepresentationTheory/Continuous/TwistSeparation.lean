@@ -68,6 +68,11 @@ namespace TauCeti
 variable {G K ι : Type*} [Monoid G] [TopologicalSpace G] [Field K] [TopologicalSpace K]
   [IsTopologicalRing K] [Fintype ι] [DecidableEq ι]
 
+/-- The integer powers of a continuous character are continuous. -/
+private theorem continuous_coe_zpow {μ : G →* Kˣ} (hμ : Continuous μ) (n : ℤ) :
+    Continuous ⇑(μ ^ n) :=
+  (hμ.zpow n).congr fun _ ↦ (Pi.pow_apply ..).trans (pow_apply ..).symm
+
 /-- The three-term relation between the characteristic polynomials of the twists of the `R m`
 holds everywhere, because it holds on a dense set. -/
 private theorem charpoly_smul_threeTerm [T2Space K] {a b : ℕ} {D : Set G} (hD : Dense D)
@@ -84,7 +89,7 @@ private theorem charpoly_smul_threeTerm [T2Space K] {a b : ℕ} {D : Set G} (hD 
         (((μ g ^ (m : ℤ) : Kˣ) : K) • (R q g : Matrix ι ι K)).charpoly := by
   -- `ρ m n` is the continuous representation `R m ⊗ μ ^ n`
   let ρ (m : M) (n : ℤ) : ContinuousRep G K (ι → K) :=
-    (ContinuousRep.ofFramed ⟨R m, hR m⟩).twist ⟨μ ^ n, hμ.zpow n⟩
+    (ContinuousRep.ofFramed ⟨R m, hR m⟩).twist ⟨μ ^ n, continuous_coe_zpow hμ n⟩
   have hρ (n : ℤ) (m : M) (g : G) :
       (ρ m n g).charpoly = (((μ g ^ n : Kˣ) : K) • (R m g : Matrix ι ι K)).charpoly := by
     rw [ContinuousRep.charpoly_twist_apply, ContinuousRep.charpoly_ofFramed_apply,
@@ -117,9 +122,10 @@ private theorem exists_representation_charpoly_eq [T2Space K] {a b : ℕ} {D : S
       ∀ g : D, (σ g).charpoly = ∏ i, (X - C (α g i)) ∧ (τ g).charpoly = ∏ i, (X - C (β g i)) := by
   obtain ⟨g₀, hg₀⟩ := hD.nonempty
   obtain ⟨m₀, hm₀⟩ := hM.nonempty
+  have hμ₀ : ¬ IsOfFinOrder μ := fun h ↦ hμD g₀ hg₀ <| by
+    simpa only [MonoidHom.eval_apply_apply] using (MonoidHom.eval g₀).isOfFinOrder h
   obtain ⟨a', b', σ, τ, hσ, hτ, hστ⟩ :=
-    Representation.exists_charpoly_eq_mul_charpoly_charTwist_zpow
-      (fun h ↦ hμD g₀ hg₀ ((MonoidHom.eval g₀).isOfFinOrder h)) hM
+    Representation.exists_charpoly_eq_mul_charpoly_charTwist_zpow hμ₀ hM
       (fun m ↦ Representation.ofGL (R m)) (fun m g ↦ by simp [Representation.ofGL_apply])
       fun m p q g ↦ by
         simpa only [Representation.charTwist_apply, LinearMap.charpoly_smul_eq_scaleRoots,
@@ -187,7 +193,7 @@ theorem _root_.Dense.exists_charpoly_eq_prod_of_charpoly_eq_prod_mul_prod_zpow [
   subst hr₂
   simp only [Representation.ofGL_apply, toLin'_apply', charpoly_mulVecLin] at hD'
   refine ⟨r₁, _, r₁.continuous, ?_, hσ, hτ, hD'⟩
-  rw [MonoidHom.coe_charTwist]
-  exact (GeneralLinearGroup.continuous_scalar.comp (hμ.zpow m).inv).mul r.continuous
+  rw [MonoidHom.coe_charTwist, FunLike.coe_inv]
+  exact (GeneralLinearGroup.continuous_scalar.comp (continuous_coe_zpow hμ m).inv).mul r.continuous
 
 end TauCeti
