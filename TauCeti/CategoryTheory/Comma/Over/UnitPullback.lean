@@ -22,11 +22,13 @@ back to `Y` gives a relative version of the unit for each `X ⟶ Y`.
   relative unit when it preserves this pullback and `L η` is invertible at `X` and `Y`.
 * Under the same assumptions, `CategoryTheory.Over.isLocal_homMk_of_preservesLimit`
   gives unique extension along the relative unit into objects with cartesian unit square.
-* `CategoryTheory.Over.comp_map_lift_of_preservesLimit` identifies the composite with
-  the unit at the pullback when `L` preserves it, sends the unit at `Y` to a monomorphism
-  and `L η = η L` at `X`.
-* If moreover `L η = η L` at `X`, `CategoryTheory.Over.isPullback_unit_of_preservesLimit`
-  shows that the new projection has cartesian unit square.
+* When `L` preserves this pullback, `L η` is invertible at `X` and `Y`, and `L η = η L`
+  at `X`, `CategoryTheory.Over.isPullback_unit_of_preservesLimit` shows that the new
+  projection has cartesian unit square.
+* When `L` preserves this pullback, `L η` at `Y` is mono, and `L η = η L` at `X`,
+  `CategoryTheory.Over.comp_map_lift_of_preservesLimit` shows that the first projection
+  followed by the image under `L` of any lift of the unit at `X` along that projection
+  is the unit at the pullback.
 
 ## References
 
