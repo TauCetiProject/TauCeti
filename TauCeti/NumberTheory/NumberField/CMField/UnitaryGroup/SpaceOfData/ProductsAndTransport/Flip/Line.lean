@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport.Flip.Move
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SignedSpace
-import TauCeti.Algebra.Star.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
 # The flip of a line
@@ -90,23 +90,20 @@ theorem op_flipMove_smul_signed (r : Unit → ℤˣ) :
     rw [Pi.neg_apply, Units.val_neg, Int.cast_neg]
   · rw [FramedHermitianSpace.frame_smul_ofFinite_fst, FramedHermitianSpace.frame_fst_signed,
       frame_fst_pairFlipSpace, FramedHermitianSpace.frame_fst_signed]
-  · rw [FramedHermitianSpace.frame_smul_ofFinite_snd, Units.val_mul,
-      FramedHermitianSpace.val_frame_snd_signed, coe_flipMove, GeneralLinearGroup.coe_scalar,
-      scalar_apply, val_frame_snd_pairFlipSpace, FramedHermitianSpace.val_frame_snd_signed,
-      diagonal_mul_diagonal, ← diagonal_smul]
+  · rw [FramedHermitianSpace.frame_smul_ofFinite_snd, coe_flipMove,
+      GeneralLinearGroup.coe_mul_scalar, FramedHermitianSpace.val_frame_snd_signed,
+      val_frame_snd_pairFlipSpace, FramedHermitianSpace.val_frame_snd_signed,
+      ← diagonal_smul, ← diagonal_smul]
     congr 1
     funext i
-    have hν' := coe_star_mul_self_eq_neg_one hν
-    rw [Pi.smul_apply, smul_eq_mul, pairFlipScalar_def, Pi.neg_apply]
+    rw [Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, Pi.neg_apply,
+      Subsingleton.elim i ()]
     rcases Int.units_eq_one_or (r ()) with h | h
-    · rw [Subsingleton.elim i (), h, ite_eq_right (by decide : ¬(-1 : ℤˣ) = 1), ite_eq_left rfl,
-        lineFlipUnit_of_eq_one ν h]
+    · rw [h, ite_eq_right (by decide : ¬(-1 : ℤˣ) = 1), ite_eq_left rfl,
+        lineFlipUnit_of_eq_one ν h, mul_one, pairFlipScalar_def]
       simp only [Units.val_mul, Units.coe_star, star_mul', star_star, coe_star_integralAdeles]
       ring
-    · rw [Subsingleton.elim i (), h, neg_neg, ite_eq_left rfl,
-        ite_eq_right (by decide : ¬(-1 : ℤˣ) = 1), lineFlipUnit_of_eq_neg_one ν h]
-      simp only [Units.val_mul, Units.coe_star, Units.val_neg, star_mul', star_star, star_neg,
-        NegMemClass.coe_neg]
-      linear_combination (star (W.α : 𝔸ᶠ[E]) * ((W.α⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) * hν'
+    · rw [h, neg_neg, ite_eq_left rfl, ite_eq_right (by decide : ¬(-1 : ℤˣ) = 1),
+        lineFlipUnit_of_eq_neg_one ν h, mul_one, W.star_pairFlipScalar_neg_mul hν]
 
 end TauCeti.WeilData

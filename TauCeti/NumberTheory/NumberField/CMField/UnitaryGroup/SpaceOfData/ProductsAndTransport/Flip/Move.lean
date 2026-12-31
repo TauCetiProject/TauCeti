@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.UnitaryGenerator
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DivConj
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport.Flip.ThetaFunctional
-import TauCeti.Algebra.Star.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
@@ -28,6 +27,8 @@ generator `z = t / conj t` (`Modulus.unitaryGenerator`), the flip scalar of `�
 
 ## Main results
 
+* `TauCeti.WeilData.star_pairFlipScalar_neg_mul`: `conj (W.pairFlipScalar (-u)) · u = conj α / α`
+  for a unit `u` of `Ô` with `conj u · u = -1`.
 * `TauCeti.WeilData.op_flipMove_smul_eq_pairFlipSpace_neg`: `V` moved by `conj α / α` is the
   flipped space of `V⁻`.
 * `TauCeti.WeilData.ofFinite_flipMove_mul_negEquiv`: the move `conj α / α` times `(g z⁻¹)⁻` is
@@ -99,6 +100,17 @@ theorem coe_flipScalar (𝔪 : Modulus E) :
 
 end Scalars
 
+/-- For a unit `u` of `Ô` with `conj u · u = -1`, `conj (W.pairFlipScalar (-u)) · u = conj α / α`.
+-/
+theorem star_pairFlipScalar_neg_mul {u : (integralAdeles (𝓞 E) E)ˣ} (hu : star u * u = -1) :
+    star (W.pairFlipScalar (-u)) * ((u : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) =
+      ((star W.α * W.α⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) := by
+  rw [pairFlipScalar_def]
+  simp only [Units.val_mul, Units.coe_star, Units.val_neg, star_mul', star_star, star_neg,
+    NegMemClass.coe_neg]
+  linear_combination -(star (W.α : 𝔸ᶠ[E]) * ((W.α⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) *
+    coe_star_mul_self_eq_neg_one hu
+
 variable {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
 
 /-- **The flipped space of a negative.** For a unit `u` of `Ô` with `conj u · u = -1`, the space
@@ -115,12 +127,7 @@ theorem op_flipMove_smul_eq_pairFlipSpace_neg {u : (integralAdeles (𝓞 E) E)ˣ
   · rw [FramedHermitianSpace.frame_smul_ofFinite_snd, coe_flipMove,
       GeneralLinearGroup.coe_mul_scalar, FramedHermitianSpace.frame_castSigns,
       val_frame_snd_pairFlipSpace, FramedHermitianSpace.val_frame_snd_neg, smul_smul,
-      pairFlipScalar_def]
-    congr 1
-    simp only [Units.val_mul, Units.coe_star, Units.val_neg, star_mul', star_star, star_neg,
-      NegMemClass.coe_neg]
-    linear_combination (star (W.α : 𝔸ᶠ[E]) * ((W.α⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) *
-      coe_star_mul_self_eq_neg_one hu
+      W.star_pairFlipScalar_neg_mul hu]
 
 /-- On the space of signs `-s`, the move `conj α / α` times `g z⁻¹` moved from the space of signs
 `s` is `g⁻` times the flip scalar of `𝔪`, where `z = t / conj t` is the unitary generator of

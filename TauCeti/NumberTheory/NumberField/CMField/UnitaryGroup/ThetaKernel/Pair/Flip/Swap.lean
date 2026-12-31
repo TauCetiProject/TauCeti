@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport.Flip.Move
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Flip.Modulus
-import TauCeti.Algebra.Star.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Neg
 
 /-!
@@ -38,13 +37,17 @@ Since `conj (-u) · u = 1`, the flipped space `(V⁻)^♭` is `V` moved by `conj
 
 ## Main results
 
+* `TauCeti.WeilData.exists_modKernel_neg_eq_mul_modKernel_swap`:
+  `θ^{V⁻,T}_{a,b}[Ψ, P](g⁻, h) = C θ^{T,V}_{b⁻¹ υ₁^{|n′|}, a⁻¹ υ₁^{|n|}}[Ψ̂, P′](h, g · f)`
+  with `|C|² · #(R_𝔪^{n′ × n}) = 1`.
 * `TauCeti.WeilData.exists_conj_modKernel_eq_swap`:
   `conj θ^{V,T}_{a,b}[Ψ, P](g, h) = C θ^{T,V}_{b,a}[Ψ̂, P′](h, g · f)` with
   `|C|² · #(R_𝔪^{n′ × n}) = 1`.
 
 ## Attribution
 
-Adapted from `New.Exchange.exists_conj_modKernel_eq_swap` in `src/Lib/Weil/DualPair/Flip.lean` of
+Adapted from `New.Modulus.exists_modKernel_flip` and `New.Exchange.exists_conj_modKernel_eq_swap`
+in `src/Lib/Weil/DualPair/Flip.lean` of
 https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). There the theta
 functionals are fixed by the spaces and `normNegOne` is chosen globally; here the theta functionals
@@ -97,7 +100,7 @@ private theorem fourier_conj_cancel {u : (integralAdeles (𝓞 E) E)ˣ} (hu : st
     eq_inv_of_mul_eq_one_left (by rw [Units.star_neg, neg_mul, hu, neg_neg])
   refine Fintype.sum_equiv (MulAction.toPerm uq⁻¹) _ _ fun x ↦ ?_
   rw [← Units.coe_star, hstar, hinv]
-  rfl
+  simp only [MulAction.toPerm_apply, Units.smul_def, Pi.smul_apply, smul_eq_mul]
 
 variable [DecidableEq (InfinitePlace E)] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7)
@@ -147,6 +150,56 @@ private theorem exists_modKernel_eq_mul_modKernel_pairFlip_of_eq {s₁ s₂ : n 
   rw [ofFinite_flipMove_mul_negEquiv, ContinuousMulEquiv.apply_symm_apply] at h'
   rwa [adelicUnitaryGroup.negEquivOfEq_rfl]
 
+/-- **Flipping the negative of a space in a dual pair modulo `𝔪`.** Let `E` contain a primitive
+fourth and a primitive seventh root of unity, `V` and `T` be framed hermitian spaces of signs `s`
+and `s′` on `n` and `n′`, `u` be a unit of `Ô` with `conj u · u = -1`, `V⁻` be the negative of `V`
+with finite frame multiplied by `u`, and `𝔪` be a conjugation-free modulus. For theta functionals
+`θ₁` of `Hom(V⁻, T)` and `θ₂` of `Hom(T, V)`, each normalized by a right-invariant probability
+measure on the quotient of the adelic space by its rational vectors, and a character `b` of
+`[U(1)]`, there is `C` with `|C|² · #(R_𝔪^{n′ × n}) = 1` such that for every character `a`,
+function `Ψ` on `n′ × n` matrices over `R_𝔪 = Ô / 𝔪 Ô`, polynomial `P`, and
+`(g, h) ∈ G(s) × G(s′)`:
+`θ^{V⁻,T}_{a,b}[Ψ, P](g⁻, h) = C θ^{T,V}_{b⁻¹ υ₁^{|n′|}, a⁻¹ υ₁^{|n|}}[Ψ̂, P′](h, g · f)`,
+where `Ψ̂(y) = Σ_x Ψ(x) · ψ_𝔪(y · (conj (-u) · xᵀ))` for the primitive character `ψ_𝔪` of `R_𝔪`,
+`P′` is the signed transpose `Fock.pairFlipPoly s′ (-s)` of `P`, and `f = W.flipScalar n 𝔪` is
+the flip scalar of `𝔪`. -/
+theorem exists_modKernel_neg_eq_mul_modKernel_swap {u : (integralAdeles (𝓞 E) E)ˣ}
+    (hu : star u * u = -1) (V : FramedHermitianSpace E s) (T : FramedHermitianSpace E s')
+    {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree)
+    {ν₁ : Measure (((n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) ⧸
+      ((V.neg (coe_star_mul_self_eq_neg_one hu)).hom T).rationalVectors.range)}
+    [IsProbabilityMeasure ν₁] [ν₁.IsAddRightInvariant]
+    {θ₁ : W.spaceOfData (pairSigns s' (-s)) →L[ℂ] ℂ}
+    (hθ₁ : IsThetaFunctional ((V.neg (coe_star_mul_self_eq_neg_one hu)).hom T).rationalVectors
+      ν₁ θ₁)
+    {ν₂ : Measure (((n × n' → InfiniteAdeleRing E) × (n × n' → 𝔸ᶠ[E])) ⧸
+      (T.hom V).rationalVectors.range)} [IsProbabilityMeasure ν₂] [ν₂.IsAddRightInvariant]
+    {θ₂ : W.spaceOfData (pairSigns s s') →L[ℂ] ℂ}
+    (hθ₂ : IsThetaFunctional (T.hom V).rationalVectors ν₂ θ₂)
+    (b : normOneAutomorphicCharacters E)
+    [Fintype (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart)] :
+    ∃ C : ℂ, ‖C‖ ^ 2 * Fintype.card (n' × n → integralAdeles (𝓞 E) E ⧸
+      completedIdeal E 𝔪.finitePart) = 1 ∧
+      ∀ (a : normOneAutomorphicCharacters E)
+        (Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+        (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) (g : adelicUnitaryGroup E s)
+        (h : adelicUnitaryGroup E s'),
+        W.modKernel a b h₄ h₇ θ₁ h𝔪 Ψ P (adelicUnitaryGroup.negEquiv E s g, h) =
+          C * W.modKernel (b⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n')
+            (a⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n) h₄ h₇ θ₂ h𝔪
+            (fun y ↦ ∑ x, Ψ x * (completedIdealAddChar W.selfDualAddChar
+              W.forall_selfDualAddChar_mul_eq_one_iff 𝔪.finitePart_ne_bot
+                𝔪.toFractionalIdeal_generator
+              (y ⬝ᵥ fun q : n × n' ↦
+                Ideal.Quotient.mk _ (star ((-u : (integralAdeles (𝓞 E) E)ˣ) :
+                  integralAdeles (𝓞 E) E)) * x q.swap) : ℂ))
+            (Fock.pairFlipPoly s' (-s) (InfinitePlace E) ℂ P)
+            (h, g * adelicUnitaryGroup.ofFinite E s (W.flipScalar n 𝔪)) := by
+  simpa only [adelicUnitaryGroup.symm_negEquivOfEq_neg_neg] using
+    W.exists_modKernel_eq_mul_modKernel_pairFlip_of_eq h₄ h₇ (neg_neg s).symm
+      ((Units.star_neg_mul_neg u).trans hu) h𝔪 b (V.neg (coe_star_mul_self_eq_neg_one hu)) T V
+      (W.op_flipMove_smul_eq_pairFlipSpace_neg hu V) hθ₁ hθ₂
+
 /-- **Reversal of a dual pair for theta kernels modulo `𝔪`.** Let `E` contain a primitive fourth
 and a primitive seventh root of unity, `V` and `T` be framed hermitian spaces of signs `s` and `s′`
 on `n` and `n′`, and `𝔪` be a conjugation-free modulus. For theta functionals `θ` of `Hom(V, T)`
@@ -189,13 +242,11 @@ theorem exists_conj_modKernel_eq_swap (V : FramedHermitianSpace E s)
   obtain ⟨ν₁, θ₁, _, _, hθ₁⟩ := W.exists_isProbabilityMeasure_isThetaFunctional (V₁.hom T)
   obtain ⟨c, hc, hneg⟩ := W.exists_norm_eq_one_conj_modKernel_eq_mul_modKernel_neg hu V T h₄ h₇
     hθ hθ₁
-  obtain ⟨C, hC, hflip⟩ := W.exists_modKernel_eq_mul_modKernel_pairFlip_of_eq h₄ h₇
-    (neg_neg s).symm ((Units.star_neg_mul_neg u).trans hu) h𝔪
-    (b⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n') V₁ T V
-    (W.op_flipMove_smul_eq_pairFlipSpace_neg hu V) hθ₁ hθ'
+  obtain ⟨C, hC, hflip⟩ := W.exists_modKernel_neg_eq_mul_modKernel_swap h₄ h₇ hu V T h𝔪 hθ₁ hθ'
+    (b⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n')
   refine ⟨c * C, ?_, fun a Ψ P g h ↦ ?_⟩
   · rw [norm_mul, hc, one_mul, hC]
-  · rw [hneg a b 𝔪 h𝔪 Ψ P g h, ← adelicUnitaryGroup.symm_negEquivOfEq_neg_neg,
+  · rw [hneg a b 𝔪 h𝔪 Ψ P g h,
       hflip (a⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n)
         (fun r ↦ conj (Ψ (Ideal.Quotient.mk (completedIdeal E 𝔪.finitePart) ↑u⁻¹ • r)))
         (MvPolynomial.map (starRingEnd ℂ) P) g h,
