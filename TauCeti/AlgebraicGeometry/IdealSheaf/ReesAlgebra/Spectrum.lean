@@ -71,6 +71,24 @@ theorem isPullback_comp_eqToHom_reesSpecToBase {P Z : Scheme.{u}}
 instance isAffineHom_reesSpecToBase : IsAffineHom I.reesSpecToBase :=
   inferInstanceAs (IsAffineHom ((total).obj I.reesAlgebra).obj.relativeSpecToBase)
 
+/-- The total Rees algebra identifies with the function algebra of the Rees projection. -/
+def reesSpecPushforwardIso :
+    ((total).obj I.reesAlgebra).obj ≅ I.reesSpecToBase.pushforwardStructureAlgebra :=
+  have : IsIso (Hom.pushforwardStructureAlgebraMap (eqToHom I.reesSpec_def)
+      I.reesSpecToBase_def.symm) :=
+    (Hom.isIso_pushforwardStructureAlgebraMap_iff _ _).mpr fun _ ↦ by infer_instance
+  ((total).obj I.reesAlgebra).obj.relativeSpecPushforwardIso.symm ≪≫
+    asIso (Hom.pushforwardStructureAlgebraMap (eqToHom I.reesSpec_def)
+      I.reesSpecToBase_def.symm)
+
+/-- The forward map sends a Rees section to the corresponding regular function via
+the unit of the relative spectrum equivalence. -/
+theorem reesSpecPushforwardIso_hom :
+    I.reesSpecPushforwardIso.hom =
+      ((total).obj I.reesAlgebra).obj.relativeSpecPushforwardIso.inv ≫
+        Hom.pushforwardStructureAlgebraMap (eqToHom I.reesSpec_def) I.reesSpecToBase_def.symm :=
+  (rfl)
+
 /-- For `f : Y ⟶ X`, the projection to the affine Rees scheme of `I` from the relative spectrum of
 the pullback `⨁ₙ f^* Iⁿ` of the Rees algebra. -/
 def reesSpecPullbackFst :

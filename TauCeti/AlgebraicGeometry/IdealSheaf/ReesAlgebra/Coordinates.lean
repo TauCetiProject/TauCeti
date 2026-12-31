@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.Module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.TensorProduct
-public import TauCeti.AlgebraicGeometry.RelativeSpec.Unit
 import TauCeti.AlgebraicGeometry.Modules.Algebra.Pushforward.Pullback
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
@@ -37,44 +36,7 @@ variable {X : Scheme.{u}} (I : X.IdealSheafData)
 
 local notation "total" => GradedQuasicoherentAlgebra.toQuasicoherentAlgebra
 
-/-- The total Rees algebra identifies with the function algebra of the Rees projection. -/
-def reesSpecPushforwardIso :
-    ((total).obj I.reesAlgebra).obj ≅ I.reesSpecToBase.pushforwardStructureAlgebra :=
-  have : IsIso (Hom.pushforwardStructureAlgebraMap (eqToHom I.reesSpec_def)
-      I.reesSpecToBase_def.symm) :=
-    (Hom.isIso_pushforwardStructureAlgebraMap_iff _ _).mpr fun _ ↦ by infer_instance
-  ((total).obj I.reesAlgebra).obj.relativeSpecPushforwardIso.symm ≪≫
-    asIso (Hom.pushforwardStructureAlgebraMap (eqToHom I.reesSpec_def)
-      I.reesSpecToBase_def.symm)
-
-/-- The forward map sends a Rees section to the corresponding regular function via
-the unit of the relative spectrum equivalence. -/
-theorem reesSpecPushforwardIso_hom :
-    I.reesSpecPushforwardIso.hom =
-      ((total).obj I.reesAlgebra).obj.relativeSpecPushforwardIso.inv ≫
-        Hom.pushforwardStructureAlgebraMap (eqToHom I.reesSpec_def) I.reesSpecToBase_def.symm :=
-  (rfl)
-
-variable {I} {J : X.IdealSheafData} (h : I ≤ J)
-
-/-- Under the function algebra identifications, comparison pulls functions back by
-the inclusion of total Rees algebras. -/
-@[reassoc]
-theorem reesSpecPushforwardIso_hom_naturality :
-    I.reesSpecPushforwardIso.hom ≫
-      Hom.pushforwardStructureAlgebraMap (reesSpecMapOfLE h) (reesSpecMapOfLE_toBase h) =
-    ((total).map (reesAlgebraHomOfLE h)).hom ≫ J.reesSpecPushforwardIso.hom := by
-  let f := ((total).map (reesAlgebraHomOfLE h)).hom
-  have he : reesSpecMapOfLE h ≫ eqToHom I.reesSpec_def =
-      eqToHom J.reesSpec_def ≫ CommMon.relativeSpecMap f := by
-    simp [reesSpecMapOfLE_def, f]
-  rw [reesSpecPushforwardIso_hom, reesSpecPushforwardIso_hom, Category.assoc,
-    ← Hom.pushforwardStructureAlgebraMap_comp, Iso.inv_comp_eq, ← Category.assoc,
-    ← CommMon.relativeSpecPushforwardIso_hom_naturality, Category.assoc,
-    Iso.hom_inv_id_assoc, ← Hom.pushforwardStructureAlgebraMap_comp]
-  congr 1
-
-variable (I) (M : X.Modules) [M.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U)
+variable (M : X.Modules) [M.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U)
 
 /-- On an affine open, the direct image of the pullback to the Rees scheme is extension
 of scalars to the total Rees algebra. -/
@@ -157,35 +119,9 @@ theorem reesModuleComparison_app_reesPullbackSectionsEquiv
     have hn := congrArg (fun f ↦ CommMon.sectionsAlgHom f U x)
       (reesSpecPushforwardIso_hom_naturality (I := I) le_top)
     simp only [CommMon.sectionsAlgHom_comp, AlgHom.comp_apply] at hn
-    erw [Hom.pushforwardComp_app_smul_pullbackSectionsLE I.reesSpecToBase q M
+    erw [Hom.pullbackSectionsLE_apply, Hom.pushforwardComp_app_smul I.reesSpecToBase q _
       (reesSpecMapOfLE_toBase le_top), hn, CommMon.sectionsAlgHom_apply
       ((total).map (reesAlgebraHomOfLE (I := I) le_top)).hom]
-
-/-- The direct image of the Rees module sits in the direct image from the affine line. -/
-def reesModuleSheafToLine :
-    (Modules.pushforward I.reesSpecToBase).obj (I.reesModuleSheaf M) ⟶
-      (Modules.pushforward (T).reesSpecToBase).obj
-        ((Modules.pullback (T).reesSpecToBase).obj M) :=
-  let N := (Modules.pullback (T).reesSpecToBase).obj M
-  (Modules.pushforward I.reesSpecToBase).map (I.reesModuleSheafι M) ≫
-    ((Modules.pushforwardComp q I.reesSpecToBase).app N ≪≫
-      (Modules.pushforwardCongr (reesSpecMapOfLE_toBase (I := I) le_top)).app N).hom
-
-omit [M.IsQuasicoherent] in
-/-- The inclusion on the base is the direct image of the Rees sheaf inclusion,
-followed by the canonical identification of direct images. -/
-theorem reesModuleSheafToLine_def :
-    let N := (Modules.pullback (T).reesSpecToBase).obj M
-    I.reesModuleSheafToLine M =
-      (Modules.pushforward I.reesSpecToBase).map (I.reesModuleSheafι M) ≫
-        ((Modules.pushforwardComp q I.reesSpecToBase).app N ≪≫
-          (Modules.pushforwardCongr (reesSpecMapOfLE_toBase (I := I) le_top)).app N).hom :=
-  (rfl)
-
-omit [M.IsQuasicoherent] in
-instance mono_reesModuleSheafToLine : Mono (I.reesModuleSheafToLine M) := by
-  rw [reesModuleSheafToLine_def]
-  infer_instance
 
 /-- The image on an affine open is the image of the tensor comparison, expressed in
 the coordinates of the affine line. -/
@@ -201,9 +137,8 @@ theorem range_reesModuleSheafToLine_appₗ :
       I.reesTensorComparison U Γ(M, U) =
       (c ≫ e.hom).appₗ U ∘ₗ (I.reesPullbackSectionsEquiv M hU).toLinearMap :=
     LinearMap.ext fun z ↦ (I.reesModuleComparison_app_reesPullbackSectionsEquiv M hU z).symm
-  rw [← LinearMap.range_comp, hc, LinearMap.range_comp, LinearEquiv.range, Submodule.map_top,
-    reesModuleSheafToLine_def, Modules.Hom.appₗ_comp, Modules.Hom.appₗ_comp,
-    LinearMap.range_comp, LinearMap.range_comp]
+  rw [← LinearMap.range_comp, hc, LinearEquiv.range_comp, reesModuleSheafToLine_def]
+  simp only [Modules.Hom.appₗ_comp, LinearMap.range_comp]
   congr 1
   apply SetLike.coe_injective
   simp only [LinearMap.coe_range, Modules.Hom.coe_appₗ, c, Modules.pushforward_map_app]
@@ -214,7 +149,10 @@ open DirectSum
 /-- Over an affine open, sections of the direct image of the Rees sheaf decompose
 as the direct sum of the powers of the ideal acting on sections of the module. -/
 def reesModuleSheafSectionsEquiv :
-    Γ((Modules.pushforward I.reesSpecToBase).obj (I.reesModuleSheaf M), U) ≃ₗ[Γ(X, U)]
+    letI : Module Γ(X, U) Γ(I.reesModuleSheaf M, I.reesSpecToBase ⁻¹ᵁ U) :=
+      inferInstanceAs (Module Γ(X, U)
+        Γ((Modules.pushforward I.reesSpecToBase).obj (I.reesModuleSheaf M), U))
+    Γ(I.reesModuleSheaf M, I.reesSpecToBase ⁻¹ᵁ U) ≃ₗ[Γ(X, U)]
       ⨁ n : ℕ, ↥((I.ideal ⟨U, hU⟩) ^ n • (⊤ : Submodule Γ(X, U) Γ(M, U))) :=
   (LinearEquiv.ofInjective ((I.reesModuleSheafToLine M).appₗ U) (by
     rw [Modules.Hom.coe_appₗ]
@@ -224,15 +162,16 @@ def reesModuleSheafSectionsEquiv :
       (I.rangeReesTensorComparisonEquiv hU Γ(M, U))
 
 /-- The degree-`n` component is the coefficient of the section on the affine line. -/
-@[simp↓]
+@[simp]
 theorem reesModuleSheafSectionsEquiv_apply
     (s : Γ((Modules.pushforward I.reesSpecToBase).obj (I.reesModuleSheaf M), U)) (n : ℕ) :
     (I.reesModuleSheafSectionsEquiv M hU s n : Γ(M, U)) =
       (hU.reesTopTensorEquiv Γ(M, U) (((T).reesPullbackSectionsEquiv M hU).symm
         ((I.reesModuleSheafToLine M).app U s))).coeff n := by
-  rw [reesModuleSheafSectionsEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    rangeReesTensorComparisonEquiv_apply, LinearEquiv.ofSubmodules_symm_apply,
-    LinearEquiv.ofInjective_apply, Modules.Hom.appₗ_apply]
+  erw [reesModuleSheafSectionsEquiv, LinearEquiv.trans_apply]
+  simp only [LinearEquiv.trans_apply, rangeReesTensorComparisonEquiv_apply,
+    LinearEquiv.ofSubmodules_symm_apply]
+  erw [LinearEquiv.ofInjective_apply, Modules.Hom.appₗ_apply]
 
 /-- A homogeneous summand maps to its monomial on the affine line. -/
 @[simp↓]
@@ -243,10 +182,10 @@ theorem reesTopTensorEquiv_reesModuleSheafSectionsEquiv_symm_lof (n : ℕ)
         (lof Γ(X, U) ℕ (fun i ↦ ↥((I.ideal ⟨U, hU⟩) ^ i •
           (⊤ : Submodule Γ(X, U) Γ(M, U)))) n m)))) =
       PolynomialModule.single Γ(X, U) n (m : Γ(M, U)) := by
-  rw [← Modules.Hom.appₗ_apply, reesModuleSheafSectionsEquiv, LinearEquiv.symm_trans_apply,
-    LinearEquiv.symm_trans_apply, LinearEquiv.ofInjective_symm_apply, LinearEquiv.symm_symm,
-    LinearEquiv.ofSubmodules_apply, LinearEquiv.symm_apply_apply,
-    reesTopTensorEquiv_rangeReesTensorComparisonEquiv_symm_lof]
+  rw [← I.reesTopTensorEquiv_rangeReesTensorComparisonEquiv_symm_lof hU Γ(M, U) n m]
+  ext k
+  erw [← reesModuleSheafSectionsEquiv_apply, ← rangeReesTensorComparisonEquiv_apply]
+  simp only [LinearEquiv.apply_symm_apply]
 
 end
 
