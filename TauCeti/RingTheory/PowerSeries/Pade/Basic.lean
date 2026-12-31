@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.Hankel
 public import TauCeti.RingTheory.PowerSeries.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.OffsetSign
 
 /-!
 # Padé pairs and the Padé approximant of a formal power series
@@ -87,6 +88,28 @@ end Semiring
 section CommRing
 
 variable {R : Type*} [CommRing R] {f : PowerSeries R} {m n : ℕ} {p q P Q A B : R[X]}
+
+/-- Substituting `uX` for `X` scales the Padé Hankel determinant of type `(m, n)` by
+`u^(m * n)`, including when the matrix has negative coefficient indices. -/
+theorem det_padeHankel_rescale (u : R) (f : PowerSeries R) (m n : ℕ) :
+    (padeHankel (rescale u f) m n).det = u ^ (m * n) * (padeHankel f m n).det := by
+  let p : Fin n → ℤ := fun i ↦ m - (i.rev.val : ℤ)
+  let q : Fin n → ℤ := fun j ↦ j.val
+  have hoff (i j : Fin n) : (m : ℤ) - n + i + j + 1 = p i + q j := by
+    simp only [p, q, Fin.val_rev]
+    omega
+  have hz (i j : Fin n) (h : p i + q j < 0) : padeHankel f m n i j = 0 := by
+    rw [padeHankel_apply, hoff, coeffZ_of_neg _ h]
+  have hmat : padeHankel (rescale u f) m n =
+      Matrix.of fun i j ↦ u ^ (p i + q j).toNat * padeHankel f m n i j := by
+    ext i j
+    simp only [Matrix.of_apply, padeHankel_apply, hoff, coeffZ_def, coeff_rescale]
+    split <;> simp
+  -- Pair each row with the reversed column to get constant total offset m.
+  have hsum : (∑ i, p i + ∑ j, q j) = ((m * n : ℕ) : ℤ) := by
+    rw [← Equiv.sum_comp Fin.revPerm q, ← Finset.sum_add_distrib]
+    simp [p, q, mul_comm]
+  rw [hmat, Matrix.det_pow_toNat_mul _ p q hz, hsum, Int.toNat_natCast]
 
 /-- `(p, q)` is a Padé pair of type `(m, n)` for the power series `f`: `deg p ≤ m`,
 `deg q ≤ n`, `q ≠ 0` and `p − f q = O(X^{m+n+1})`. -/
