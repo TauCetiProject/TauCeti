@@ -8,10 +8,8 @@ module
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
-public import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
-public import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
-import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
-import TauCeti.Algebra.Homology.DerivedCategory.MappingCone
+public import TauCeti.Algebra.Homology.DerivedCategory.MappingCone.Functor
+public import TauCeti.CategoryTheory.Shift.Translation
 
 /-!
 # The filtered derived category
@@ -32,14 +30,16 @@ objects is an isomorphism exactly when each `F^i` is
 (`TauCeti.FilteredDerivedCategory.isIso_iff_forall_isIso_filtrationAt_map`).
 
 The quotient `F^i / F^j` for `i ≤ j` is the cofibre of `F^j → F^i`. It is the functor
-`TauCeti.FilteredDerivedCategory.quotient C h : DF(C) ⥤ D(C)` induced by the mapping cones of the
-transition maps of complexes of diagrams; together with
-`TauCeti.FilteredDerivedCategory.toQuotient C h : F^i ⟶ F^i / F^j` and the connecting morphism
-`TauCeti.FilteredDerivedCategory.quotientδ C h : F^i / F^j ⟶ F^j⟦1⟧` it forms the triangle
-`F^j → F^i → F^i / F^j → F^j⟦1⟧` (`TauCeti.FilteredDerivedCategory.quotientTriangle C h`), which
-is distinguished (`TauCeti.FilteredDerivedCategory.quotientTriangle_obj_distinguished`). On the
-class of a complex of diagrams it is the mapping cone triangle of the transition map
-(`TauCeti.FilteredDerivedCategory.quotientTriangleObjQIso`). The graded piece
+`TauCeti.FilteredDerivedCategory.quotient C h : DF(C) ⥤ D(C)`, the derived mapping cone
+(`CategoryTheory.NatTrans.derivedMappingCone`) of the transition map between the evaluation
+functors; together with `TauCeti.FilteredDerivedCategory.toQuotient C h : F^i ⟶ F^i / F^j` and the
+connecting morphism `TauCeti.FilteredDerivedCategory.quotientδ C h : F^i / F^j ⟶ F^j⟦1⟧` it forms
+the triangle `F^j → F^i → F^i / F^j → F^j⟦1⟧`
+(`TauCeti.FilteredDerivedCategory.quotientTriangle C h`), which is distinguished
+(`TauCeti.FilteredDerivedCategory.quotientTriangle_obj_distinguished`). These are abbreviations, so
+the general results on derived mapping cones apply to them; for instance, on the class of a complex
+of diagrams the triangle is the mapping cone triangle of the transition map
+(`CategoryTheory.NatTrans.derivedMappingConeTriangleObjQIso`). The graded piece
 `gr^i F = cofib(F^(i+1) → F^i)` is the case `j = i + 1`
 (`TauCeti.FilteredDerivedCategory.gr C i`). The quotient vanishes exactly when the transition map
 is an isomorphism (`TauCeti.FilteredDerivedCategory.isZero_quotient_obj_iff`). For
@@ -52,7 +52,8 @@ Reindexing along `i ↦ i + n` gives the filtration shift
 (`TauCeti.FilteredDerivedCategory.filteredShiftCompFiltrationAtIso`), which shifts the quotients
 and graded pieces by the same convention
 (`TauCeti.FilteredDerivedCategory.filteredShiftCompQuotientIso`,
-`TauCeti.FilteredDerivedCategory.filteredShiftCompGrIso`).
+`TauCeti.FilteredDerivedCategory.filteredShiftCompGrIso`). These isomorphisms are compatible with
+the transition maps, the projections to the quotients and the connecting morphisms.
 
 ## References
 
@@ -126,221 +127,167 @@ end Filtration
 
 section Quotient
 
-variable {C} {i j : ℤ} (h : i ≤ j)
+variable [HasDerivedCategory.{w} (ℤᵒᵖ ⥤ C)] [HasDerivedCategory.{w'} C] {i j : ℤ} (h : i ≤ j)
 
-/-- The transition maps `K^j ⟶ K^i` of a complex of diagrams `K`, as a natural transformation of
-functors to complexes. -/
-noncomputable abbrev transitionComplex :
-    ((evaluation ℤᵒᵖ C).obj (op j)).mapHomologicalComplex (.up ℤ) ⟶
-      ((evaluation ℤᵒᵖ C).obj (op i)).mapHomologicalComplex (.up ℤ) :=
-  NatTrans.mapHomologicalComplex ((evaluation ℤᵒᵖ C).map (homOfLE h).op) (.up ℤ)
+/-- The quotient `F^i / F^j = cofib(F^j → F^i)` of a filtered object, for `i ≤ j`: the derived
+mapping cone of the transition map between the evaluation functors. -/
+noncomputable abbrev quotient : FilteredDerivedCategory C ⥤ DerivedCategory C :=
+  NatTrans.derivedMappingCone ((evaluation ℤᵒᵖ C).map (homOfLE h).op)
 
-/-- The mapping cone of the transition map `K^j ⟶ K^i` of a complex of diagrams `K`. -/
-noncomputable abbrev quotientComplex : CochainComplex (ℤᵒᵖ ⥤ C) ℤ ⥤ CochainComplex C ℤ :=
-  NatTrans.mappingConeFunctor (transitionComplex h)
+/-- The projection `F^i ⟶ F^i / F^j`. -/
+noncomputable abbrev toQuotient : filtrationAt C i ⟶ quotient C h :=
+  NatTrans.derivedMappingConeInr ((evaluation ℤᵒᵖ C).map (homOfLE h).op)
 
-/-- The mapping cones of the transition maps preserve quasi-isomorphisms, since evaluation is
-exact. -/
-lemma quasiIso_isInvertedBy_quotientComplex_comp_Q [HasDerivedCategory.{w'} C] :
-    (HomologicalComplex.quasiIso (ℤᵒᵖ ⥤ C) (.up ℤ)).IsInvertedBy (quotientComplex h ⋙ Q) := by
-  intro K L f (hf : QuasiIso f)
-  have : QuasiIso ((((evaluation ℤᵒᵖ C).obj (op j)).mapHomologicalComplex (.up ℤ)).map f) :=
-    HomologicalComplex.quasiIso_map_of_preservesHomology f _
-  have : QuasiIso ((((evaluation ℤᵒᵖ C).obj (op i)).mapHomologicalComplex (.up ℤ)).map f) :=
-    HomologicalComplex.quasiIso_map_of_preservesHomology f _
-  exact (isIso_Q_map_iff_quasiIso _ _).2
-    (mappingCone.quasiIso_map _ _ _ _ ((transitionComplex h).naturality f).symm)
+/-- The connecting morphism `F^i / F^j ⟶ F^j⟦1⟧`. -/
+noncomputable abbrev quotientδ : quotient C h ⟶ filtrationAt C j ⋙ shiftFunctor _ (1 : ℤ) :=
+  NatTrans.derivedMappingConeδ ((evaluation ℤᵒᵖ C).map (homOfLE h).op)
 
-variable [HasDerivedCategory.{w} (ℤᵒᵖ ⥤ C)] [HasDerivedCategory.{w'} C]
-
-variable (C) in
-/-- The quotient `F^i / F^j = cofib(F^j → F^i)` of a filtered object, for `i ≤ j`, induced by
-the mapping cones of the transition maps of complexes of diagrams. -/
-noncomputable def quotient : FilteredDerivedCategory C ⥤ DerivedCategory C :=
-  Localization.lift _ (quasiIso_isInvertedBy_quotientComplex_comp_Q h) Q
-
-/-- The quotient functor is induced by the mapping cones of the transition maps. -/
-@[no_expose]
-noncomputable instance : Localization.Lifting Q (HomologicalComplex.quasiIso (ℤᵒᵖ ⥤ C) (.up ℤ))
-    (quotientComplex h ⋙ Q) (quotient C h) :=
-  Localization.liftingLift _ (quasiIso_isInvertedBy_quotientComplex_comp_Q h) _
-
-/-- On the class of a complex of diagrams `K`, the quotient `F^i / F^j` is the mapping cone of
-the transition map `K^j ⟶ K^i`. -/
-noncomputable def quotientFactors : Q ⋙ quotient C h ≅ quotientComplex h ⋙ Q :=
-  Localization.Lifting.iso Q (HomologicalComplex.quasiIso _ _) _ _
-
-variable (C) in
-/-- The projection `F^i ⟶ F^i / F^j`, induced by the inclusions of complexes into the mapping
-cones. -/
-noncomputable def toQuotient : filtrationAt C i ⟶ quotient C h :=
-  Localization.liftNatTrans Q (HomologicalComplex.quasiIso (ℤᵒᵖ ⥤ C) (.up ℤ)) _ _ _ _
-    (Functor.whiskerRight (G := ((evaluation ℤᵒᵖ C).obj (op i)).mapHomologicalComplex (.up ℤ))
-      (H := quotientComplex h) (NatTrans.mappingConeInrShortComplex (transitionComplex h)).f Q)
-
-variable (C) in
-/-- The connecting morphism `F^i / F^j ⟶ F^j⟦1⟧`, induced by the third morphisms of the mapping
-cone triangles. -/
-noncomputable def quotientδ : quotient C h ⟶ filtrationAt C j ⋙ shiftFunctor _ (1 : ℤ) :=
-  Localization.liftNatTrans Q (HomologicalComplex.quasiIso (ℤᵒᵖ ⥤ C) (.up ℤ))
-    (quotientComplex h ⋙ Q)
-    ((((evaluation ℤᵒᵖ C).obj (op j)).mapHomologicalComplex (.up ℤ) ⋙ Q) ⋙
-      shiftFunctor _ (1 : ℤ)) _ _
-    (Functor.whiskerRight (G := quotientComplex h)
-        (H := ((evaluation ℤᵒᵖ C).obj (op j)).mapHomologicalComplex (.up ℤ) ⋙
-          CategoryTheory.shiftFunctor (CochainComplex C ℤ) (1 : ℤ))
-        (NatTrans.mappingConeInrShortComplex (transitionComplex h)).g Q ≫
-      (Functor.associator _ _ _).hom ≫
-      Functor.whiskerLeft (((evaluation ℤᵒᵖ C).obj (op j)).mapHomologicalComplex (.up ℤ))
-        (Q.commShiftIso (1 : ℤ)).hom ≫ (Functor.associator _ _ _).inv)
-
-variable (C) in
 /-- The triangle `F^j ⟶ F^i ⟶ F^i / F^j ⟶ F^j⟦1⟧` of a filtered object, for `i ≤ j`. It is
 distinguished (`TauCeti.FilteredDerivedCategory.quotientTriangle_obj_distinguished`). -/
-noncomputable def quotientTriangle : FilteredDerivedCategory C ⥤ Triangle (DerivedCategory C) :=
-  Triangle.functorMk (transition C h) (toQuotient C h) (quotientδ C h)
+noncomputable abbrev quotientTriangle :
+    FilteredDerivedCategory C ⥤ Triangle (DerivedCategory C) :=
+  NatTrans.derivedMappingConeTriangle ((evaluation ℤᵒᵖ C).map (homOfLE h).op)
 
-/-- The objects and morphisms of `TauCeti.FilteredDerivedCategory.quotientTriangle`. -/
-@[simp]
-lemma quotientTriangle_obj (F : FilteredDerivedCategory C) :
-    (quotientTriangle C h).obj F =
-      Triangle.mk ((transition C h).app F) ((toQuotient C h).app F) ((quotientδ C h).app F) :=
-  (rfl)
+/-- The graded piece `gr^i F = cofib(F^(i+1) → F^i)` of a filtered object. -/
+noncomputable abbrev gr (i : ℤ) : FilteredDerivedCategory C ⥤ DerivedCategory C :=
+  quotient C (Int.le_add_one (le_refl i))
 
-/-- The lifting isomorphism of `filtrationAt C i` is Mathlib's comparison isomorphism
-`Functor.mapDerivedCategoryFactors`. -/
-private lemma liftingIso_filtrationAt (i : ℤ) :
-    Localization.Lifting.iso Q (HomologicalComplex.quasiIso (ℤᵒᵖ ⥤ C) (.up ℤ))
-      (((evaluation ℤᵒᵖ C).obj (op i)).mapHomologicalComplex (.up ℤ) ⋙ Q) (filtrationAt C i) =
-      ((evaluation ℤᵒᵖ C).obj (op i)).mapDerivedCategoryFactors :=
-  (rfl)
-
-/-- On the class of a complex of diagrams `K`, the projection `F^i ⟶ F^i / F^j` is the inclusion
-of `K^i` into the mapping cone of `K^j ⟶ K^i`. -/
-@[reassoc]
-lemma toQuotient_app_Q_obj (K : CochainComplex (ℤᵒᵖ ⥤ C) ℤ) :
-    (toQuotient C h).app (Q.obj K) ≫ (quotientFactors h).hom.app K =
-      ((evaluation ℤᵒᵖ C).obj (op i)).mapDerivedCategoryFactors.hom.app K ≫
-        Q.map (((NatTrans.mappingConeInrShortComplex (transitionComplex h)).f).app K) := by
-  rw [toQuotient, Localization.liftNatTrans_app]
-  simp [quotientFactors, liftingIso_filtrationAt]
-  -- The source and target of `NatTrans.mappingConeInrShortComplex` are the stage and quotient
-  -- functors only by definition, so `Functor.whiskerRight_app` is closed by `rfl`.
-  rfl
-
-/-- On the class of a complex of diagrams `K`, the connecting morphism `F^i / F^j ⟶ F^j⟦1⟧` is
-the third morphism of the mapping cone triangle of `K^j ⟶ K^i`. -/
-@[reassoc]
-lemma quotientδ_app_Q_obj (K : CochainComplex (ℤᵒᵖ ⥤ C) ℤ) :
-    (quotientδ C h).app (Q.obj K) ≫
-        (((evaluation ℤᵒᵖ C).obj (op j)).mapDerivedCategoryFactors.hom.app K)⟦(1 : ℤ)⟧' =
-      (quotientFactors h).hom.app K ≫
-        Q.map (((NatTrans.mappingConeInrShortComplex (transitionComplex h)).g).app K) ≫
-          (Q.commShiftIso (1 : ℤ)).hom.app _ := by
-  rw [quotientδ, Localization.liftNatTrans_app]
-  simp [quotientFactors, liftingIso_filtrationAt, ← Functor.map_comp]
-  -- As in `toQuotient_app_Q_obj`, `Functor.whiskerRight_app` is closed by `rfl`.
-  rfl
-
-/-- On the class of a complex of diagrams `K`, the triangle `F^j ⟶ F^i ⟶ F^i / F^j ⟶ F^j⟦1⟧`
-is the image of the mapping cone triangle of the transition map `K^j ⟶ K^i`. -/
-noncomputable def quotientTriangleObjQIso (K : CochainComplex (ℤᵒᵖ ⥤ C) ℤ) :
-    (quotientTriangle C h).obj (Q.obj K) ≅
-      Q.mapTriangle.obj (mappingCone.triangle ((transitionComplex h).app K)) :=
-  Triangle.isoMk _ _ (((evaluation ℤᵒᵖ C).obj (op j)).mapDerivedCategoryFactors.app K)
-    (((evaluation ℤᵒᵖ C).obj (op i)).mapDerivedCategoryFactors.app K) ((quotientFactors h).app K)
-    (by simp [quotientTriangle, NatTrans.mapDerivedCategory_app_Q_obj])
-    (toQuotient_app_Q_obj h K)
-    (quotientδ_app_Q_obj h K)
+variable {C}
 
 /-- The triangle `F^j ⟶ F^i ⟶ F^i / F^j ⟶ F^j⟦1⟧` of a filtered object is distinguished. -/
 theorem quotientTriangle_obj_distinguished (F : FilteredDerivedCategory C) :
     (quotientTriangle C h).obj F ∈ distTriang _ :=
-  isomorphic_distinguished _ (mappingCone_triangle_distinguished _) _
-    ((quotientTriangle C h).mapIso (Q.objObjPreimageIso F).symm ≪≫ quotientTriangleObjQIso h _)
+  NatTrans.derivedMappingConeTriangle_obj_distinguished _ F
 
 /-- The quotient `F^i / F^j` vanishes exactly when the transition map `F^j ⟶ F^i` is an
 isomorphism. -/
 lemma isZero_quotient_obj_iff (F : FilteredDerivedCategory C) :
     IsZero ((quotient C h).obj F) ↔ IsIso ((transition C h).app F) :=
-  Triangle.isZero₃_iff_isIso₁ _ (quotientTriangle_obj_distinguished h F)
+  NatTrans.isZero_derivedMappingCone_obj_iff _ F
 
 /-- For a diagram `X` placed in degree `n`, the quotient `F^i / F^j` vanishes exactly when the
 transition map `X^j ⟶ X^i` of the diagram is an isomorphism. -/
 lemma isZero_quotient_singleFunctor_obj_iff (X : ℤᵒᵖ ⥤ C) (n : ℤ) :
     IsZero ((quotient C h).obj ((DerivedCategory.singleFunctor (ℤᵒᵖ ⥤ C) n).obj X)) ↔
       IsIso (X.map (homOfLE h).op) := by
-  rw [isZero_quotient_obj_iff, transition, NatTrans.mapDerivedCategory_app_singleFunctor_obj,
-    isIso_comp_left_iff, isIso_comp_right_iff, evaluation_map_app]
-  exact ⟨fun _ ↦ isIso_of_fully_faithful (DerivedCategory.singleFunctor C n) _,
-    fun _ ↦ inferInstance⟩
-
-variable (C) in
-/-- The graded piece `gr^i F = cofib(F^(i+1) → F^i)` of a filtered object. -/
-noncomputable abbrev gr (i : ℤ) : FilteredDerivedCategory C ⥤ DerivedCategory C :=
-  quotient C (Int.le_add_one (le_refl i))
+  rw [NatTrans.isZero_derivedMappingCone_obj_singleFunctor_obj_iff, evaluation_map_app]
 
 end Quotient
 
 section Shift
 
-/-- The reindexing `i ↦ i + n` of `ℤᵒᵖ`. -/
-@[expose]
-def translate (n : ℤ) : ℤᵒᵖ ⥤ ℤᵒᵖ :=
-  (Monotone.functor (f := fun i : ℤ ↦ i + n) fun _ _ hab ↦ Int.add_le_add_right hab n).op
+/-- Reindexing a diagram along `i ↦ i + n` and then evaluating at `i` is evaluating at
+`i' = i + n`. -/
+noncomputable def translationCompEvaluationIso (n : ℤ) {i i' : ℤ} (hi : i + n = i') :
+    (Functor.whiskeringLeft ℤᵒᵖ ℤᵒᵖ C).obj (Shift.translation n).op ⋙
+      (evaluation ℤᵒᵖ C).obj (op i) ≅ (evaluation ℤᵒᵖ C).obj (op i') :=
+  whiskeringLeftCompEvaluation (Shift.translation n).op (op i) ≪≫
+    (evaluation ℤᵒᵖ C).mapIso (eqToIso (congrArg op hi))
 
-/-- The reindexing sends `i` to `i + n`. -/
+omit [Abelian C] in
+/-- The isomorphism `translationCompEvaluationIso` at a diagram `F` is the identification
+`F^(i+n) = F^i'`. -/
 @[simp]
-lemma translate_obj (n i : ℤ) : (translate n).obj (op i) = op (i + n) :=
-  (rfl)
+lemma translationCompEvaluationIso_hom_app (n : ℤ) {i i' : ℤ} (hi : i + n = i') (F : ℤᵒᵖ ⥤ C) :
+    (translationCompEvaluationIso C n hi).hom.app F =
+      F.map (eqToHom (congrArg op hi) : op (i + n) ⟶ op i') :=
+  -- The component of `whiskeringLeftCompEvaluation` is an identity, by definition.
+  Category.id_comp _
+
+variable {i j i' j' : ℤ} (h : i ≤ j) (n : ℤ) (hi : i + n = i') (hj : j + n = j')
+
+omit [Abelian C] in
+/-- The transition maps of a reindexed diagram are those of the diagram. -/
+lemma whiskerLeft_evaluation_map_comp_translationCompEvaluationIso_hom :
+    Functor.whiskerLeft ((Functor.whiskeringLeft ℤᵒᵖ ℤᵒᵖ C).obj (Shift.translation n).op)
+        ((evaluation ℤᵒᵖ C).map (homOfLE h).op) ≫ (translationCompEvaluationIso C n hi).hom =
+      (translationCompEvaluationIso C n hj).hom ≫
+        (evaluation ℤᵒᵖ C).map (homOfLE (by lia : i' ≤ j')).op := by
+  ext F
+  simp only [NatTrans.comp_app, translationCompEvaluationIso_hom_app]
+  -- Morphisms of the preorder category `ℤᵒᵖ` are equal as soon as they have the same source and
+  -- target.
+  exact (F.map_comp _ _).symm.trans
+    ((congrArg F.map (Subsingleton.elim _ _)).trans (F.map_comp _ _))
 
 variable [HasDerivedCategory.{w} (ℤᵒᵖ ⥤ C)] [HasDerivedCategory.{w'} C]
 
 /-- The filtration shift `F ↦ F{n}`, with `(F{n})^i = F^(i+n)`, induced by the exact functor of
 reindexing diagrams along `i ↦ i + n`. -/
-noncomputable abbrev filteredShift (n : ℤ) :
-    FilteredDerivedCategory C ⥤ FilteredDerivedCategory C :=
-  ((Functor.whiskeringLeft ℤᵒᵖ ℤᵒᵖ C).obj (translate n)).mapDerivedCategory
+noncomputable abbrev filteredShift : FilteredDerivedCategory C ⥤ FilteredDerivedCategory C :=
+  ((Functor.whiskeringLeft ℤᵒᵖ ℤᵒᵖ C).obj (Shift.translation n).op).mapDerivedCategory
 
-/-- The stages of the shifted filtration: `(F{n})^i ≅ F^(i+n)`. -/
-noncomputable def filteredShiftCompFiltrationAtIso (n i : ℤ) :
-    filteredShift C n ⋙ filtrationAt C i ≅ filtrationAt C (i + n) :=
-  Functor.mapDerivedCategoryCompIso _ _ ≪≫ NatIso.mapDerivedCategory (Iso.refl _)
+/-- The stages of the shifted filtration: `(F{n})^i ≅ F^(i+n)`. The index `i' = i + n` is a
+variable so that no transport is needed when it is given in another form. -/
+noncomputable abbrev filteredShiftCompFiltrationAtIso :
+    filteredShift C n ⋙ filtrationAt C i ≅ filtrationAt C i' :=
+  Functor.mapDerivedCategoryCompIso _ _ ≪≫
+    NatIso.mapDerivedCategory (translationCompEvaluationIso C n hi)
 
-variable {C} {i j : ℤ} (h : i ≤ j)
+/-- On the class of a complex of diagrams `K`, the isomorphism `(F{n})^i ≅ F^(i+n)` is the
+termwise identification of `K^(i+n)` with itself. -/
+@[reassoc]
+lemma filteredShiftCompFiltrationAtIso_hom_app_Q_obj (K : CochainComplex (ℤᵒᵖ ⥤ C) ℤ) :
+    (filteredShiftCompFiltrationAtIso C n hi).hom.app (Q.obj K) =
+      (filtrationAt C i).map (Functor.mapDerivedCategoryFactors _ |>.hom.app K) ≫
+        ((evaluation ℤᵒᵖ C).obj (op i)).mapDerivedCategoryFactors.hom.app _ ≫
+          Q.map ((NatTrans.mapHomologicalComplex
+            (translationCompEvaluationIso C n hi).hom (.up ℤ)).app K) ≫
+            ((evaluation ℤᵒᵖ C).obj (op i')).mapDerivedCategoryFactors.inv.app K := by
+  rw [Iso.trans_hom, NatTrans.comp_app, NatIso.mapDerivedCategory_hom,
+    Functor.mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj]
 
-/-- The composite of the filtration shift with a quotient functor is induced by the mapping cones
-of the transition maps of the reindexed complexes of diagrams. -/
-noncomputable instance (n : ℤ) :
-    Localization.Lifting Q (HomologicalComplex.quasiIso (ℤᵒᵖ ⥤ C) (.up ℤ))
-      (((Functor.whiskeringLeft ℤᵒᵖ ℤᵒᵖ C).obj (translate n)).mapHomologicalComplex (.up ℤ) ⋙
-        quotientComplex h ⋙ Q)
-      (filteredShift C n ⋙ quotient C h) :=
-  ⟨(Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight
-    ((((Functor.whiskeringLeft ℤᵒᵖ ℤᵒᵖ C).obj (translate n))).mapDerivedCategoryFactors) _ ≪≫
-    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ (quotientFactors h)⟩
+/-- The transition maps of the shifted filtration are those of the filtration. -/
+@[reassoc]
+lemma transition_app_comp_filteredShiftCompFiltrationAtIso_hom_app
+    (F : FilteredDerivedCategory C) :
+    (transition C h).app ((filteredShift C n).obj F) ≫
+        (filteredShiftCompFiltrationAtIso C n hi).hom.app F =
+      (filteredShiftCompFiltrationAtIso C n hj).hom.app F ≫
+        (transition C (by lia : i' ≤ j')).app F := by
+  have h₁ := congr_app (Functor.mapDerivedCategoryCompIso_hom_naturality_right
+    ((Functor.whiskeringLeft ℤᵒᵖ ℤᵒᵖ C).obj (Shift.translation n).op)
+    ((evaluation ℤᵒᵖ C).map (homOfLE h).op)) F
+  have h₂ := congr_app (congrArg NatTrans.mapDerivedCategory
+    (whiskerLeft_evaluation_map_comp_translationCompEvaluationIso_hom C h n hi hj)) F
+  simp only [NatTrans.mapDerivedCategory_comp, NatTrans.comp_app, Functor.whiskerLeft_app]
+    at h₁ h₂
+  simp only [Iso.trans_hom, NatTrans.comp_app, NatIso.mapDerivedCategory_hom, Category.assoc,
+    ← reassoc_of% h₁, h₂]
 
-/-- The quotients of the shifted filtration: `(F{n})^i / (F{n})^j ≅ F^(i+n) / F^(j+n)`. -/
-noncomputable def filteredShiftCompQuotientIso (n : ℤ) :
-    filteredShift C n ⋙ quotient C h ≅ quotient C (Int.add_le_add_right h n) :=
-  Localization.liftNatIso Q (HomologicalComplex.quasiIso (ℤᵒᵖ ⥤ C) (.up ℤ))
-    (((Functor.whiskeringLeft ℤᵒᵖ ℤᵒᵖ C).obj (translate n)).mapHomologicalComplex (.up ℤ) ⋙
-        quotientComplex h ⋙ Q)
-    (quotientComplex (Int.add_le_add_right h n) ⋙ Q) _ _
-    -- On a complex of diagrams `K`, both sides are the mapping cone of `K^(j+n) ⟶ K^(i+n)`.
-    (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦
-      (Category.comp_id _).trans (Category.id_comp _).symm)
+/-- The quotients of the shifted filtration: `(F{n})^i / (F{n})^j ≅ F^(i+n) / F^(j+n)`. On the
+class of a complex of diagrams it is described by
+`CategoryTheory.NatTrans.derivedMappingConeCompIso_hom_app_Q_obj`. -/
+noncomputable abbrev filteredShiftCompQuotientIso :
+    filteredShift C n ⋙ quotient C h ≅ quotient C (by lia : i' ≤ j') :=
+  NatTrans.derivedMappingConeCompIso _ _ (translationCompEvaluationIso C n hj)
+    (translationCompEvaluationIso C n hi)
+    (whiskerLeft_evaluation_map_comp_translationCompEvaluationIso_hom C h n hi hj)
 
-/-- The quotient `F^i / F^j` only depends on the indices `i ≤ j`. -/
-lemma quotient_congr {j' : ℤ} (h' : i ≤ j') (hj : j = j') : quotient C h = quotient C h' := by
-  subst hj
-  rfl
+/-- The projections to the quotients of the shifted filtration are those of the filtration. -/
+@[reassoc]
+lemma toQuotient_app_comp_filteredShiftCompQuotientIso_hom_app (F : FilteredDerivedCategory C) :
+    (toQuotient C h).app ((filteredShift C n).obj F) ≫
+        (filteredShiftCompQuotientIso C h n hi hj).hom.app F =
+      (filteredShiftCompFiltrationAtIso C n hi).hom.app F ≫
+        (toQuotient C (by lia : i' ≤ j')).app F :=
+  NatTrans.derivedMappingConeInr_app_comp_derivedMappingConeCompIso_hom_app ..
 
-variable (C) in
-/-- The graded pieces of the shifted filtration: `gr^i (F{n}) ≅ gr^(i+n) F`. -/
-noncomputable def filteredShiftCompGrIso (n i : ℤ) :
+/-- The connecting morphisms of the shifted filtration are those of the filtration. -/
+@[reassoc]
+lemma filteredShiftCompQuotientIso_hom_app_comp_quotientδ_app (F : FilteredDerivedCategory C) :
+    (filteredShiftCompQuotientIso C h n hi hj).hom.app F ≫
+        (quotientδ C (by lia : i' ≤ j')).app F =
+      (quotientδ C h).app ((filteredShift C n).obj F) ≫
+        ((filteredShiftCompFiltrationAtIso C n hj).hom.app F)⟦(1 : ℤ)⟧' :=
+  NatTrans.derivedMappingConeCompIso_hom_app_comp_derivedMappingConeδ_app ..
+
+/-- The graded pieces of the shifted filtration: `gr^i (F{n}) ≅ gr^(i+n) F`. This is a case of
+`TauCeti.FilteredDerivedCategory.filteredShiftCompQuotientIso`, whose compatibilities with the
+projections and the connecting morphisms therefore apply. -/
+noncomputable abbrev filteredShiftCompGrIso (i : ℤ) :
     filteredShift C n ⋙ gr C i ≅ gr C (i + n) :=
-  filteredShiftCompQuotientIso _ n ≪≫ eqToIso (quotient_congr _ _ (Int.add_right_comm i 1 n))
+  filteredShiftCompQuotientIso C _ n rfl (Int.add_right_comm i 1 n)
 
 end Shift
 
