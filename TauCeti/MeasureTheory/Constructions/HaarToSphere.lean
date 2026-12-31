@@ -16,7 +16,6 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.OddSymmetric
-import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -60,16 +59,14 @@ Public formalization references:
   transport to the product of the unit sphere and the positive half-line is integrable.
 * `MeasureTheory.Integrable.ae_toSphere_integrableOn_Ioi_pow_smul`: for an integrable function,
   the weighted restriction `r ↦ r ^ (d - 1) • f (r • u)` to almost every ray is integrable.
-* `TauCeti.lintegral_eq_lintegral_prod_toSphere`: the lower integral of any `[0, ∞]`-valued
-  function, measurable or not, is that of its transport to the same product.
 * `TauCeti.lintegral_volumeIoiPow`, `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`: the
   analogues of the first two for nonnegative functions, with no integrability hypothesis.
 * `TauCeti.setIntegral_eq_integral_toSphere_integral_Ioo` and
   `TauCeti.setLIntegral_eq_lintegral_toSphere_lintegral_Ioo`: polar integration over a measurable
   set whose positive radial sections are intervals, with a direction-dependent upper endpoint.
 * `TauCeti.lintegral_fun_norm_addHaar`: the lower integral of a radial function `x ↦ f ‖x‖` is
-  `d μ(ball 0 1) ∫⁻ r in (0, ∞), rᵈ⁻¹ f r`, with no measurability hypothesis;
-  `TauCeti.setLIntegral_preimage_norm_Ioo_le` bounds its integral over an annulus.
+  `d μ(ball 0 1) ∫⁻ r in (0, ∞), rᵈ⁻¹ f r`; `TauCeti.setLIntegral_preimage_norm_Ioo_le` bounds its
+  integral over an annulus.
 * `TauCeti.quasiMeasurePreserving_norm`: the norm maps `μ` to a measure absolutely continuous with
   respect to Lebesgue measure on `ℝ`, so almost-everywhere properties of radii hold at almost every
   point; `TauCeti.ae_restrict_preimage_norm` is the restricted form.
@@ -85,7 +82,7 @@ Public formalization references:
   `TauCeti.integral_Ioo_pow_mul_toSphere_real_univ`: integration over a ball about the origin in
   polar coordinates, and the corresponding formula for the measure of the ball.
   `TauCeti.setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo` is the `ℝ≥0∞` version,
-  requiring almost everywhere measurability of the density only on the ball.
+  requiring measurability only of the ball indicator of the density.
 * `TauCeti.mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere`,
   `TauCeti.setIntegral_ball_zero_le_mul_of_forall_integral_toSphere_le`: a lower or upper bound on
   the sphere integrals at every smaller radius gives the same bound on the ball integral.
@@ -176,76 +173,69 @@ theorem ae_volumeIoiPow_iff (k : ℕ) (P : ℝ → Prop) :
     imp_iff_right (ENNReal.ofReal_pos.mpr (pow_pos t.property _)).ne')).trans ?_
   exact (ae_restrict_iff_subtype measurableSet_Ioi).symm.trans (ae_restrict_iff' measurableSet_Ioi)
 
-/-- The lower integral of `f : E → ℝ≥0∞`, measurable or not, is the lower integral of
-`(u, r) ↦ f (r • u)` against the product of the surface measure on the unit sphere and the radial
-measure on `(0, ∞)`. -/
-theorem lintegral_eq_lintegral_prod_toSphere (f : E → ℝ≥0∞) :
-    ∫⁻ x, f x ∂μ = ∫⁻ p : sphere (0 : E) 1 × Ioi (0 : ℝ), f ((p.2 : ℝ) • (p.1 : E))
-      ∂(μ.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) := by
-  rw [← μ.measurePreserving_homeomorphUnitSphereProd.lintegral_comp_emb
-    (homeomorphUnitSphereProd E).measurableEmbedding]
-  simp only [homeomorphUnitSphereProd_snd_smul_fst]
-  rw [lintegral_subtype_comap (measurableSet_singleton _).compl, restrict_compl_singleton]
-
-/-- **Integration in polar coordinates**, for nonnegative functions. An almost everywhere measurable
-function `f : E → ℝ≥0∞` on a finite-dimensional real normed space is integrated by first integrating
-along each ray `r ↦ r • u`, against the radial Jacobian `r ^ (d - 1)`, and then over the unit sphere
+/-- **Integration in polar coordinates**, for nonnegative functions. A measurable function
+`f : E → ℝ≥0∞` on a finite-dimensional real normed space is integrated by first integrating along
+each ray `r ↦ r • u`, against the radial Jacobian `r ^ (d - 1)`, and then over the unit sphere
 against `μ.toSphere`. No integrability hypothesis is needed. -/
-theorem lintegral_eq_lintegral_toSphere_lintegral_Ioi {f : E → ℝ≥0∞} (hf : AEMeasurable f μ) :
+theorem lintegral_eq_lintegral_toSphere_lintegral_Ioi {f : E → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ x, f x ∂μ = ∫⁻ u : sphere (0 : E) 1, (∫⁻ r in Ioi (0 : ℝ),
       ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f (r • (u : E))) ∂μ.toSphere := by
-  have hm : AEMeasurable (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ f ((p.2 : ℝ) • (p.1 : E)))
-      (μ.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) := by
-    rw [← μ.measurePreserving_homeomorphUnitSphereProd.aemeasurable_comp_iff
-      (homeomorphUnitSphereProd E).measurableEmbedding]
-    simpa only [Function.comp_def, homeomorphUnitSphereProd_snd_smul_fst] using
-      (aemeasurable_restrict_iff_comap_subtype (measurableSet_singleton _).compl).1 hf.restrict
-  rw [lintegral_eq_lintegral_prod_toSphere]
-  refine (lintegral_prod _ hm).trans ?_
-  exact lintegral_congr fun u ↦ lintegral_volumeIoiPow _ fun r ↦ f (r • (u : E))
+  calc ∫⁻ x, f x ∂μ = ∫⁻ x : ({0}ᶜ : Set E), f x ∂(μ.comap Subtype.val) := by
+        rw [lintegral_subtype_comap (measurableSet_singleton _).compl, restrict_compl_singleton]
+    _ = ∫⁻ p : sphere (0 : E) 1 × Ioi (0 : ℝ), f ((p.2 : ℝ) • (p.1 : E))
+          ∂(μ.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) := by
+        rw [← μ.measurePreserving_homeomorphUnitSphereProd.lintegral_comp_emb
+          (homeomorphUnitSphereProd E).measurableEmbedding]
+        refine lintegral_congr fun x ↦ ?_
+        exact (congrArg f (homeomorphUnitSphereProd_snd_smul_fst x)).symm
+    _ = _ := by
+        have hm : Measurable fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ (p.2 : ℝ) • (p.1 : E) := by
+          fun_prop
+        refine (lintegral_prod _ (hf.comp hm).aemeasurable).trans (lintegral_congr fun u ↦ ?_)
+        exact lintegral_volumeIoiPow _ fun r ↦ f (r • (u : E))
 
 /-- **Integration in polar coordinates against a power weight**, for nonnegative functions: for
-an almost everywhere measurable `f : E → ℝ≥0∞` and a real `a`, the weight `‖x‖ ^ a` combines with
-the radial Jacobian into `r ^ (d - 1 + a)` on each ray. No integrability hypothesis is needed. -/
+a measurable `f : E → ℝ≥0∞` and a real `a`, the weight `‖x‖ ^ a` combines with the radial
+Jacobian into `r ^ (d - 1 + a)` on each ray. No integrability hypothesis is needed. -/
 theorem lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi {f : E → ℝ≥0∞}
-    (hf : AEMeasurable f μ) (a : ℝ) :
+    (hf : Measurable f) (a : ℝ) :
     ∫⁻ x, f x * ENNReal.ofReal (‖x‖ ^ a) ∂μ = ∫⁻ u : sphere (0 : E) 1, (∫⁻ r in Ioi (0 : ℝ),
       f (r • (u : E)) * ENNReal.ofReal (r ^ ((Module.finrank ℝ E : ℝ) - 1 + a))) ∂μ.toSphere := by
   rw [lintegral_eq_lintegral_toSphere_lintegral_Ioi
     (f := fun x ↦ f x * ENNReal.ofReal (‖x‖ ^ a))
-    (hf.mul (measurable_norm.pow_const a).ennreal_ofReal.aemeasurable)]
+    (hf.mul (measurable_norm.pow_const a).ennreal_ofReal)]
   refine lintegral_congr fun u ↦ setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
   rw [norm_smul_of_mem_sphere hr.le u, mul_left_comm, ← Real.rpow_natCast,
     ← ENNReal.ofReal_rpow_add hr, Nat.cast_sub Module.finrank_pos, Nat.cast_one]
 
-/-- **Integration of a radial function in polar coordinates**, for nonnegative functions: for every
-`f : ℝ → ℝ≥0∞`, measurable or not,
+/-- **Integration of a radial function in polar coordinates**, for nonnegative functions: for a
+measurable `f : ℝ → ℝ≥0∞`,
 `∫⁻ x, f ‖x‖ ∂μ = d μ(ball 0 1) ∫⁻ r in (0, ∞), r ^ (d - 1) f r`. This is the lower-integral
 analogue of Mathlib's `MeasureTheory.integral_fun_norm_addHaar`, which stays meaningful (possibly
 `∞`) when `f ∘ ‖·‖` is not integrable. -/
-theorem lintegral_fun_norm_addHaar (f : ℝ → ℝ≥0∞) :
+theorem lintegral_fun_norm_addHaar {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ x, f ‖x‖ ∂μ = Module.finrank ℝ E * μ (ball 0 1) *
       ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f r := by
-  calc ∫⁻ x, f ‖x‖ ∂μ = ∫⁻ p : sphere (0 : E) 1 × Ioi (0 : ℝ), f p.2
-          ∂(μ.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) := by
-        rw [lintegral_eq_lintegral_prod_toSphere fun x ↦ f ‖x‖]
-        exact lintegral_congr fun p ↦ by rw [norm_smul_of_mem_sphere (le_of_lt p.2.property) p.1]
-    _ = (∫⁻ r : Ioi (0 : ℝ), f r ∂(Measure.volumeIoiPow (Module.finrank ℝ E - 1))) *
-          ∫⁻ _ : sphere (0 : E) 1, 1 ∂μ.toSphere := by
-        rw [← lintegral_prod_swap, ← lintegral_prod_mul_of_ne_top_right aemeasurable_const
-          (by rw [lintegral_one]; exact measure_ne_top _ _)]
-        simp
-    _ = _ := by rw [lintegral_volumeIoiPow, lintegral_one, μ.toSphere_apply_univ, mul_comm]
+  rw [lintegral_eq_lintegral_toSphere_lintegral_Ioi (f := fun x ↦ f ‖x‖)
+    (hf.comp measurable_norm)]
+  -- Along every unit ray the integrand is `r ^ (d - 1) f r`, independently of the direction.
+  have hray (u : sphere (0 : E) 1) :
+      ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f ‖r • (u : E)‖ =
+        ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f r :=
+    setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ by
+      rw [norm_smul, norm_eq_of_mem_sphere u, mul_one, Real.norm_of_nonneg (le_of_lt hr)]
+  simp_rw [hray, lintegral_const, μ.toSphere_apply_univ]
+  exact mul_comm _ _
 
-/-- **The polar bound on an annulus.** For `f : ℝ → ℝ≥0∞`, the integral of `f ‖x‖` over the annulus
-`a < ‖x‖ < b` is at most `d μ(ball 0 1) bᵈ⁻¹ ∫_a^b f`. -/
-theorem setLIntegral_preimage_norm_Ioo_le (a b : ℝ) (f : ℝ → ℝ≥0∞) :
+/-- **The polar bound on an annulus.** For measurable `f : ℝ → ℝ≥0∞`, the integral of `f ‖x‖` over
+the annulus `a < ‖x‖ < b` is at most `d μ(ball 0 1) bᵈ⁻¹ ∫_a^b f`. -/
+theorem setLIntegral_preimage_norm_Ioo_le {a b : ℝ} {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ x in (fun x : E ↦ ‖x‖) ⁻¹' Ioo a b, f ‖x‖ ∂μ ≤
       Module.finrank ℝ E * μ (ball 0 1) * ENNReal.ofReal (b ^ (Module.finrank ℝ E - 1)) *
         ∫⁻ r in Ioo a b, f r := by
   rw [← lintegral_indicator (measurableSet_Ioo.preimage measurable_norm)]
   simp only [← Function.comp_apply (f := f), indicator_comp_right]
-  rw [lintegral_fun_norm_addHaar, mul_assoc _ (ENNReal.ofReal _),
+  rw [lintegral_fun_norm_addHaar (hf.indicator measurableSet_Ioo), mul_assoc _ (ENNReal.ofReal _),
     ← lintegral_indicator measurableSet_Ioo, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   gcongr _ * ?_
   -- On `(0, ∞)` the weight `rᵈ⁻¹` is at most `bᵈ⁻¹` wherever the integrand is nonzero.
@@ -264,7 +254,7 @@ theorem quasiMeasurePreserving_norm : QuasiMeasurePreserving (fun x : E ↦ ‖x
   refine ⟨measurable_norm.aemeasurable, Measure.AbsolutelyContinuous.mk fun s hs hs0 ↦ ?_⟩
   rw [Measure.map_apply measurable_norm hs, ← lintegral_indicator_one (measurable_norm hs)]
   simp only [← Pi.one_comp (fun x : E ↦ ‖x‖), indicator_comp_right]
-  rw [lintegral_fun_norm_addHaar]
+  rw [lintegral_fun_norm_addHaar (measurable_one.indicator hs)]
   -- The radial integrand vanishes off the null set `s`.
   have h0 : ∫⁻ r in Ioi (0 : ℝ),
       ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * s.indicator 1 r = 0 :=
@@ -696,17 +686,15 @@ theorem setIntegral_eq_integral_toSphere_integral_Ioo {s : Set E} (hs : Measurab
   dsimp only
   rw [indicator_smul_apply (Ioo 0 (τ u)), indicator_smul_eq_indicator_Ioo hray g u ht]
 
-/-- Polar integration of a nonnegative function, almost everywhere measurable on `s`, over a
-null-measurable set `s` whose positive radial sections are the intervals `(0, τ u)`. The integral
-may be infinite. -/
-theorem setLIntegral_eq_lintegral_toSphere_lintegral_Ioo {s : Set E} (hs : NullMeasurableSet s μ)
+/-- Polar integration of a nonnegative function over a measurable set whose positive radial
+sections are the intervals `(0, τ u)`. The integral may be infinite. -/
+theorem setLIntegral_eq_lintegral_toSphere_lintegral_Ioo {s : Set E} (hs : MeasurableSet s)
     {τ : sphere (0 : E) 1 → ℝ}
     (hray : ∀ u : sphere (0 : E) 1, ∀ t > 0, t • (u : E) ∈ s ↔ t < τ u)
-    {g : E → ℝ≥0∞} (hg : AEMeasurable g (μ.restrict s)) :
+    {g : E → ℝ≥0∞} (hg : Measurable (s.indicator g)) :
     ∫⁻ x in s, g x ∂μ = ∫⁻ u : sphere (0 : E) 1, (∫⁻ t in Ioo 0 (τ u),
       ENNReal.ofReal (t ^ (Module.finrank ℝ E - 1)) * g (t • (u : E))) ∂μ.toSphere := by
-  rw [← lintegral_indicator₀ hs,
-    lintegral_eq_lintegral_toSphere_lintegral_Ioi ((aemeasurable_indicator_iff₀ hs).2 hg)]
+  rw [← lintegral_indicator hs, lintegral_eq_lintegral_toSphere_lintegral_Ioi hg]
   apply lintegral_congr
   intro u
   rw [← show Ioo 0 (τ u) ∩ Ioi 0 = Ioo 0 (τ u) from inter_eq_left.mpr fun _ h ↦ h.1,
@@ -716,17 +704,17 @@ theorem setLIntegral_eq_lintegral_toSphere_lintegral_Ioo {s : Set E} (hs : NullM
   dsimp only
   rw [indicator_mul_right (Ioo 0 (τ u)), indicator_smul_eq_indicator_Ioo hray g u ht]
 
-/-- Polar integration on a ball for a density almost everywhere measurable on that ball. -/
+/-- Polar integration on a ball for a density measurable on that ball. -/
 theorem setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     [MeasurableSpace F] [BorelSpace F] [Nontrivial F]
     {μ : Measure F} [μ.IsAddHaarMeasure] {g : F → ℝ≥0∞} {r : ℝ}
-    (hg : AEMeasurable g (μ.restrict (Metric.ball (0 : F) r))) :
+    (hg : Measurable ((Metric.ball (0 : F) r).indicator g)) :
     ∫⁻ x in Metric.ball (0 : F) r, g x ∂μ =
       ∫⁻ u : Metric.sphere (0 : F) 1, (∫⁻ t in Ioo (0 : ℝ) r,
         ENNReal.ofReal (t ^ (Module.finrank ℝ F - 1)) * g (t • (u : F)))
           ∂μ.toSphere := by
-  refine setLIntegral_eq_lintegral_toSphere_lintegral_Ioo measurableSet_ball.nullMeasurableSet
+  refine setLIntegral_eq_lintegral_toSphere_lintegral_Ioo measurableSet_ball
     (τ := fun _ ↦ r) (fun u t ht ↦ ?_) hg
   rw [mem_ball_zero_iff, norm_smul_of_mem_sphere ht.le u]
 
@@ -864,17 +852,16 @@ theorem IsRadialGraph.mono {A B : Set E} (hA : IsRadialGraph A) (h : B ⊆ A) :
     IsRadialGraph B :=
   fun u hu r₁ r₂ h₁ h₂ hr₁ hr₂ ↦ hA u hu r₁ r₂ h₁ h₂ (h hr₁) (h hr₂)
 
-/-- In a nontrivial space, a null-measurable set with almost-everywhere volume-null positive-ray
+/-- In a nontrivial space, a measurable set with almost-everywhere volume-null positive-ray
 slices is Haar-null. -/
 theorem _root_.MeasureTheory.Measure.addHaar_eq_zero_of_ae_ray_notMem
     [Nontrivial E] (μ : Measure E) [μ.IsAddHaarMeasure]
-    {A : Set E} (hAmeas : NullMeasurableSet A μ)
+    {A : Set E} (hAmeas : MeasurableSet A)
     (hslice : ∀ᵐ ω : sphere (0 : E) 1 ∂μ.toSphere,
       volume {t : ℝ | 0 < t ∧ t • (ω : E) ∈ A} = 0) :
     μ A = 0 := by
-  rw [← lintegral_indicator_one₀ hAmeas,
-    lintegral_eq_lintegral_toSphere_lintegral_Ioi (f := A.indicator 1)
-      ((aemeasurable_indicator_iff₀ hAmeas).2 aemeasurable_one)]
+  rw [← lintegral_indicator_one hAmeas,
+    lintegral_eq_lintegral_toSphere_lintegral_Ioi (measurable_one.indicator hAmeas)]
   apply lintegral_eq_zero_of_ae_eq_zero
   filter_upwards [hslice] with ω hω
   apply lintegral_eq_zero_of_ae_eq_zero
@@ -882,10 +869,10 @@ theorem _root_.MeasureTheory.Measure.addHaar_eq_zero_of_ae_ray_notMem
     ae_restrict_mem measurableSet_Ioi] with t ht htpos
   simp only [indicator_of_notMem fun h ↦ ht ⟨htpos, h⟩, mul_zero, Pi.zero_apply]
 
-/-- In a nontrivial space, a null-measurable radial graph has zero additive Haar measure. -/
+/-- In a nontrivial space, a measurable radial graph has zero additive Haar measure. -/
 theorem _root_.MeasureTheory.Measure.addHaar_eq_zero_of_isRadialGraph
     [Nontrivial E] (μ : Measure E) [μ.IsAddHaarMeasure]
-    {A : Set E} (hAmeas : NullMeasurableSet A μ) (hray : IsRadialGraph A) :
+    {A : Set E} (hAmeas : MeasurableSet A) (hray : IsRadialGraph A) :
     μ A = 0 := by
   refine μ.addHaar_eq_zero_of_ae_ray_notMem hAmeas (.of_forall fun ω ↦ ?_)
   -- Each positive-ray slice of a radial graph has at most one point.

@@ -9,12 +9,11 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Analysis.Calculus.SegmentIncrement
 import TauCeti.Analysis.Inequalities.Hardy.Strict
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Integral.Hardy
 import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.RayBound
 import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.WeightedEqZero
-import TauCeti.MeasureTheory.Integral.NormRpow.Divergence
+import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # Hardy's inequality with power weights in a finite-dimensional space
@@ -43,9 +42,7 @@ integral diverges whenever the function is continuous and nonzero at the origin.
   `TauCeti.Analysis.Inequalities.Hardy.Euclidean.Equality`.
 * `TauCeti.ofReal_mul_lintegral_inv_enorm_sq_mul_sq_le`: Hardy's inequality in dimension `n ≥ 3`.
 * `TauCeti.lintegral_inv_enorm_sq_mul_sq_eq_top`: `∫ |x|⁻² ζ² = ∞` in dimension at most two
-  when `ζ` is continuous at the origin and `ζ(0) ≠ 0`. More generally, for `n ≥ 1` the left side
-  `∫ ‖u‖^p ‖x‖^(s - p)` is infinite when `p ≥ n + s`, `u` is continuous at the origin and
-  `u 0 ≠ 0`, by `MeasureTheory.Measure.lintegral_enorm_rpow_mul_ofReal_norm_sub_rpow_eq_top`.
+  when `ζ(0) ≠ 0`, the case `m = 2` of `LowerSemicontinuousAt.lintegral_div_enorm_pow_eq_top`.
 
 ## Method
 
@@ -178,9 +175,9 @@ theorem hardy_fderiv_rpow_weight_le {p s : ℝ} (hp : 1 ≤ p) (hu : ContDiff �
       rw [Real.zero_rpow (sub_pos.2 hps).ne', ENNReal.ofReal_zero, mul_zero]
     · rw [h0, eNorm_zero, ENNReal.zero_rpow_of_pos hp0, zero_mul]
   rw [lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi
-      (hu.continuous.eNorm.measurable.pow_const p).aemeasurable,
+      (hu.continuous.eNorm.measurable.pow_const p),
     lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi
-      ((hu.continuous_fderiv one_ne_zero).eNorm.measurable.pow_const p).aemeasurable,
+      ((hu.continuous_fderiv one_ne_zero).eNorm.measurable.pow_const p),
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   exact lintegral_mono fun ω ↦ (hardy_ray hp hu (norm_eq_of_mem_sphere ω) h).1
 
@@ -218,9 +215,9 @@ theorem hardy_fderiv_rpow_weight_lt [Nontrivial E] {p s : ℝ} (hp : 1 < p) (hu 
     refine ⟨q.1, mem_iUnion₂.2 ⟨q.2, q.2.property, ?_⟩⟩
     rwa [mem_ofPred_eq, homeomorphUnitSphereProd_snd_smul_fst]
   rw [lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi
-      (hu.continuous.eNorm.measurable.pow_const p).aemeasurable,
+      (hu.continuous.eNorm.measurable.pow_const p),
     lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi
-      ((hu.continuous_fderiv one_ne_zero).eNorm.measurable.pow_const p).aemeasurable,
+      ((hu.continuous_fderiv one_ne_zero).eNorm.measurable.pow_const p),
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_strict_mono_of_ae_le_of_ae_lt_on ?_ ?_ (ae_of_all _ fun ω ↦ (hray ω).1)
     (hUo.measure_ne_zero _ hUne) (ae_of_all _ fun ω hω ↦ (hray ω).2 hp (by simpa [U] using hω)
@@ -286,33 +283,15 @@ theorem ofReal_mul_lintegral_inv_enorm_sq_mul_sq_le (μ : Measure E) [μ.IsAddHa
     _ = _ := by rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), hC, ENNReal.ofReal_one,
       one_mul]
 
-omit [BorelSpace E] [FiniteDimensional ℝ E] [Nontrivial E] in
+omit [Nontrivial E] in
 /-- **Divergence of the inverse-square integral in dimension at most two.** If `ζ` is
 continuous at the origin with `ζ 0 ≠ 0`, then `∫ |x|⁻² ζ² = ∞` in a space of dimension
-at most two, for every translation-invariant measure that is positive on nonempty open sets. It is
-also infinite in infinite dimension, where `Module.finrank ℝ E = 0`. -/
-theorem lintegral_inv_enorm_sq_mul_sq_eq_top [OpensMeasurableSpace E] (μ : Measure E)
-    [μ.IsAddLeftInvariant] [μ.IsOpenPosMeasure] (hn : finrank ℝ E ≤ 2) {ζ : E → ℝ}
-    (hζ : ContinuousAt ζ 0) (h0 : ζ 0 ≠ 0) :
+at most two. -/
+theorem lintegral_inv_enorm_sq_mul_sq_eq_top (μ : Measure E) [μ.IsAddHaarMeasure]
+    (hn : finrank ℝ E ≤ 2) {ζ : E → ℝ} (hζ : ContinuousAt ζ 0) (h0 : ζ 0 ≠ 0) :
     ∫⁻ x, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) ∂μ = ∞ := by
-  by_cases hE : Nontrivial E
-  · have ha : (-2 : ℝ) ≤ -(finrank ℝ E : ℝ) := neg_le_neg (by exact_mod_cast hn)
-    refine top_unique ((μ.lintegral_enorm_rpow_mul_ofReal_norm_sub_rpow_eq_top 2 ha hζ h0).ge.trans
-      (lintegral_mono fun x ↦ ?_))
-    have hx : ENNReal.ofReal (‖x‖ ^ (-2 : ℝ)) ≤ ‖x‖ₑ⁻¹ ^ 2 := by
-      simpa [ENNReal.rpow_neg, ENNReal.inv_pow] using
-        ENNReal.ofReal_rpow_le (p := -2) (norm_nonneg x)
-    have hζx : ‖ζ x‖ₑ ^ (2 : ℝ) = ENNReal.ofReal (ζ x ^ 2) := by
-      simp [← ofReal_norm, ← ENNReal.ofReal_pow]
-    rw [hζx, sub_zero, mul_comm]
-    gcongr
-  · have : Subsingleton E := not_nontrivial_iff_subsingleton.mp hE
-    have hpos : 0 < ENNReal.ofReal (ζ 0 ^ 2) := ENNReal.ofReal_pos.mpr (sq_pos_of_ne_zero h0)
-    have heq : ∀ x : E, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) = ∞ := by
-      intro x
-      rw [Subsingleton.elim x 0]
-      simp [hpos.ne']
-    simpa only [heq, lintegral_const] using
-      ENNReal.top_mul (Measure.measure_univ_ne_zero.mpr (NeZero.ne μ))
+  have h := (ENNReal.continuous_ofReal.continuousAt.comp (hζ.pow 2)).lowerSemicontinuousAt
+    |>.lintegral_div_enorm_pow_eq_top (mu := μ) (by simpa using h0) two_ne_zero hn
+  simpa only [Function.comp_apply, Pi.pow_apply, div_eq_mul_inv, ENNReal.inv_pow, mul_comm] using h
 
 end TauCeti

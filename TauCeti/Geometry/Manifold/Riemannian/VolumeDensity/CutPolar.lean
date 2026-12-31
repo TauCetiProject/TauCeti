@@ -172,9 +172,9 @@ theorem _root_.Module.Basis.setLIntegral_ball_eq_lintegral_toSphere_lintegral_Io
     · rw [domRestrict_piecewise_compl]
       exact measurable_const.comp measurable_subtypeVal
   rw [b.setLIntegral_ball_eq_setLIntegral_nonterminalMinimizingVectors hcover φ]
-  exact setLIntegral_eq_lintegral_toSphere_lintegral_Ioo hS.nullMeasurableSet
+  exact setLIntegral_eq_lintegral_toSphere_lintegral_Ioo hS
     (fun u _ hr ↦ smul_mem_nonterminalMinimizingVectors_iff_lt_rayCutTime
-      (norm_eq_of_mem_sphere u) hr) ((aemeasurable_indicator_iff hS).1 hf.aemeasurable)
+      (norm_eq_of_mem_sphere u) hr) hf
 
 /-- Polar integration over the capped cut times of the radial geodesics, for integrable
 normed-space valued functions on a metric ball. -/

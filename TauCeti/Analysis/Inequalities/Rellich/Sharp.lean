@@ -61,11 +61,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- The square integral of `‖x‖ ^ (-b) g(log ‖x‖)` against `‖x‖ ^ (-m)`, for the exponent with
 `2 b + m = n`, is the area of the unit sphere times the square integral of `g`. -/
 private theorem lintegral_radialLogProfile_norm_sq_div {b : ℝ} {m : ℕ}
-    (hb : 2 * b + m = finrank ℝ E) (g : ℝ → ℝ) :
+    (hb : 2 * b + m = finrank ℝ E) {g : ℝ → ℝ} (hg : Continuous g) :
     ∫⁻ x, ‖radialLogProfile b g ‖x‖‖ₑ ^ 2 / ‖x‖ₑ ^ m ∂μ =
       finrank ℝ E * μ (ball 0 1) * ∫⁻ t, ‖g t‖ₑ ^ 2 := by
   rw [← funext fun t ↦ ENNReal.rpow_two ‖g t‖ₑ, ← lintegral_radialLogProfile_norm_rpow_mul μ
-    g (a := b) (w := -m) (by linarith)]
+    hg.aemeasurable (a := b) (w := -m) (by linarith)]
   refine lintegral_congr_ae ?_
   filter_upwards [μ.ae_ne 0] with x hx
   have hr : 0 < ‖x‖ := norm_pos_iff.2 hx
@@ -87,12 +87,15 @@ theorem rellich_sharp {c : ℝ≥0∞}
   obtain ⟨φ, hφ, hφc, hlt⟩ := exists_lintegral_sum_mul_iteratedDeriv_lt two_pos ![-k, 2, 1]
     (c := c) (by simpa [← ofReal_norm, ← ENNReal.ofReal_pow] using hc)
   have hφ2 : ContDiff ℝ 2 φ := hφ.of_le (by simp)
+  have hL : Continuous fun t ↦ -k * φ t + 2 * deriv φ t + deriv (deriv φ) t :=
+    ((hφ.continuous.const_mul _).add ((hφ.continuous_deriv (by simp)).const_mul _)).add
+      (by simpa [iteratedDeriv_succ] using hφ2.continuous_iteratedDeriv 2 le_rfl)
   refine ⟨fun x ↦ radialLogProfile a φ ‖x‖, hφ.radialLogProfile_norm hφc a,
     (hφc.radialLogProfile a).comp_norm, hφc.zero_notMem_tsupport_radialLogProfile_norm a, ?_⟩
   have hΔ : ∫⁻ x, ‖Δ (fun y : E ↦ radialLogProfile a φ ‖y‖) x‖ₑ ^ 2 ∂μ =
       finrank ℝ E * μ (ball 0 1) * ∫⁻ t, ‖-k * φ t + 2 * deriv φ t + deriv (deriv φ) t‖ₑ ^ 2 := by
     rw [← lintegral_radialLogProfile_norm_sq_div μ (b := a + 2) (m := 0)
-      (by rw [ha, ← hn]; push_cast; ring)]
+      (by rw [ha, ← hn]; push_cast; ring) hL]
     refine lintegral_congr_ae ?_
     filter_upwards [μ.ae_ne 0] with x hx
     rw [laplacian_radialLogProfile_norm a hφ2.contDiffAt hx, pow_zero, div_one, ← hn]
@@ -100,7 +103,7 @@ theorem rellich_sharp {c : ℝ≥0∞}
     rw [hk, ha]
     ring
   rw [hΔ, lintegral_radialLogProfile_norm_sq_div μ (m := 4)
-    (by rw [ha, ← hn]; push_cast; ring), mul_left_comm]
+    (by rw [ha, ← hn]; push_cast; ring) hφ.continuous, mul_left_comm]
   refine (finrank_mul_measure_ball_mul_lt_mul_iff μ).2 ?_
   simpa [Fin.sum_univ_three, iteratedDeriv_succ, add_assoc] using hlt
 

@@ -46,6 +46,21 @@ theorem lintegral_fun_norm_addHaar_of_ae_lt_eq_zero {f : ℝ → ℝ≥0∞} {R 
     ∫⁻ x, f ‖x‖ ∂μ =
       Module.finrank ℝ E * μ (ball 0 1) * ENNReal.ofReal (∫ r in 0..R, q r) := by
   have hq' : IntegrableOn q (Ioc 0 R) := (intervalIntegrable_iff_integrableOn_Ioc_of_le hR).1 hq
+  -- On `(0, ∞)`, `f` is almost everywhere equal to a measurable function: up to `R` the quotient of
+  -- `q` by the weight, and `0` beyond `R`.
+  have hfm : AEMeasurable f (volume.restrict (Ioi 0)) := by
+    rw [← Ioc_union_Ioi_eq_Ioi hR, aemeasurable_union_iff]
+    refine ⟨(hq'.aemeasurable.ennreal_ofReal.div (g := fun r ↦
+      ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1))) (by fun_prop)).congr
+        ((ae_restrict_iff' measurableSet_Ioc).2 (hfq.mono fun r hr hr0 ↦ ?_)),
+      aemeasurable_const.congr
+        ((ae_restrict_iff' measurableSet_Ioi).2 (hfR.mono fun r h hr ↦ (h hr).symm))⟩
+    rw [Pi.div_apply, ← hr hr0, mul_comm, ENNReal.mul_div_cancel_right
+      (ENNReal.ofReal_pos.2 (pow_pos hr0.1 _)).ne' ENNReal.ofReal_ne_top]
+  have hnorm : ∀ᵐ x ∂μ, f ‖x‖ = hfm.mk f ‖x‖ := by
+    filter_upwards [quasiMeasurePreserving_norm.ae
+      ((ae_restrict_iff' measurableSet_Ioi).1 hfm.ae_eq_mk), μ.ae_ne 0] with x hx hx0
+      using hx (norm_pos_iff.2 hx0)
   have hout : ∫⁻ r in Ioi R, ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f r = 0 :=
     (setLIntegral_congr_fun_ae measurableSet_Ioi
       (hfR.mono fun r h hr ↦ by rw [h hr, mul_zero])).trans lintegral_zero
@@ -54,7 +69,8 @@ theorem lintegral_fun_norm_addHaar_of_ae_lt_eq_zero {f : ℝ → ℝ≥0∞} {R 
     rw [setLIntegral_congr_fun_ae measurableSet_Ioc hfq, intervalIntegral.integral_of_le hR]
     exact (ofReal_integral_eq_lintegral_ofReal hq'
       ((ae_restrict_iff' measurableSet_Ioc).2 hq0)).symm
-  rw [lintegral_fun_norm_addHaar, ← Ioc_union_Ioi_eq_Ioi hR,
+  rw [lintegral_congr_ae hnorm, lintegral_fun_norm_addHaar hfm.measurable_mk,
+    ← lintegral_congr_ae (hfm.ae_eq_mk.mono fun r hr ↦ congrArg _ hr), ← Ioc_union_Ioi_eq_Ioi hR,
     lintegral_union measurableSet_Ioi (Ioc_disjoint_Ioi le_rfl), hin, hout, add_zero]
 
 end TauCeti

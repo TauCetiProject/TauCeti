@@ -235,15 +235,14 @@ private theorem hasWeakFDerivOn_const_add_intervalIntegral_comp_norm_of_continuo
     rwa [map_smul, map_smul]
 
 /-- On the annulus `a < ‖x‖ < b`, the radial field `x ↦ g ‖x‖ ‖x‖⁻¹ x` is integrable in every
-direction when `g` is integrable on `(a, b)`: it is `g ‖x‖` times a factor bounded
+direction when `g` is measurable and integrable on `(a, b)`: it is `g ‖x‖` times a factor bounded
 by `‖v‖`, and `g ∘ ‖·‖` is integrable on the annulus by polar integration. -/
-private theorem integrableOn_innerSL_smul_comp_norm {a b : ℝ} {g : ℝ → ℝ}
+private theorem integrableOn_innerSL_smul_comp_norm {a b : ℝ} {g : ℝ → ℝ} (hgm : Measurable g)
     (hg : IntegrableOn g (Ioo a b)) (v : E) :
     IntegrableOn (fun x ↦ innerSL ℝ (g ‖x‖ • ‖x‖⁻¹ • x) v) ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) := by
   have hgA : IntegrableOn (fun x : E ↦ g ‖x‖) ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b) :=
-    ⟨hg.aestronglyMeasurable.comp_quasiMeasurePreserving
-        (quasiMeasurePreserving_norm.restrict (mapsTo_preimage _ _)),
-      (setLIntegral_preimage_norm_Ioo_le a b fun r ↦ ‖g r‖ₑ).trans_lt (ENNReal.mul_lt_top
+    ⟨(hgm.comp measurable_norm).aestronglyMeasurable,
+      (setLIntegral_preimage_norm_Ioo_le hgm.eNorm).trans_lt (ENNReal.mul_lt_top
         (by simp [ENNReal.mul_lt_top, measure_ball_lt_top]) hg.2)⟩
   refine (hgA.mul_bdd (c := ‖v‖) (g := fun x : E ↦ inner ℝ (‖x‖⁻¹ • x) v) (by fun_prop)
     (ae_of_all _ fun x ↦ ?_)).congr (ae_of_all _ fun x ↦ ?_)
@@ -251,19 +250,19 @@ private theorem integrableOn_innerSL_smul_comp_norm {a b : ℝ} {g : ℝ → ℝ
       (mul_le_of_le_one_left (norm_nonneg _) (norm_inv_norm_smul_le_one x))
   · simp [innerSL_apply_apply, real_inner_smul_left]
 
-/-- **Weak gradient of a radial primitive on an annulus.** For `0 ≤ a` and `g` integrable on
-`(a, b)`, the function `x ↦ c + ∫ s in a..‖x‖, g s` has weak gradient
+/-- **Weak gradient of a radial primitive on an annulus.** For `0 ≤ a ≤ b` and `g` measurable and
+integrable on `(a, b)`, the function `x ↦ c + ∫ s in a..‖x‖, g s` has weak gradient
 `x ↦ g ‖x‖ ‖x‖⁻¹ x` on the annulus `a < ‖x‖ < b`. It is the `L¹` limit of the same construction
 for continuous approximations of `g`. -/
 private theorem hasWeakFDerivOn_const_add_intervalIntegral_comp_norm {a b : ℝ} (c : ℝ)
-    {g : ℝ → ℝ} (ha : 0 ≤ a) (hg : IntegrableOn g (Ioo a b)) :
+    {g : ℝ → ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hgm : Measurable g) (hg : IntegrableOn g (Ioo a b)) :
     HasWeakFDerivOn volume ⟨(fun x : E ↦ ‖x‖) ⁻¹' Ioo a b, isOpen_Ioo.preimage continuous_norm⟩
       (fun x ↦ c + ∫ s in a..‖x‖, g s) (fun x ↦ innerSL ℝ (g ‖x‖ • ‖x‖⁻¹ • x)) := by
   set A : Opens E := ⟨(fun x : E ↦ ‖x‖) ⁻¹' Ioo a b, isOpen_Ioo.preimage continuous_norm⟩
   have hmem (x : E) : x ∈ A ↔ ‖x‖ ∈ Ioo a b := Opens.mem_mk.trans mem_preimage
   have hAfin : volume (A : Set E) ≠ (∞ : ℝ≥0∞) :=
-    (isBounded_ball.subset (s := (A : Set E)) (t := ball 0 b) fun x hx ↦
-      mem_ball_zero_iff.2 ((hmem x).1 hx).2).measure_lt_top.ne
+    ((measure_mono (fun x hx ↦ mem_ball_zero_iff.2 ((hmem x).1 hx).2 :
+      (A : Set E) ⊆ ball 0 b)).trans_lt measure_ball_lt_top).ne
   have hC : (finrank ℝ E * volume (ball (0 : E) 1) * ENNReal.ofReal (b ^ (finrank ℝ E - 1)) :
       ℝ≥0∞) ≠ (∞ : ℝ≥0∞) := by simp [ENNReal.mul_eq_top, measure_ball_lt_top.ne]
   -- Approximate `f = 1_(a, b) g` in `L¹(ℝ)` by continuous functions `g' k`.
@@ -275,14 +274,13 @@ private theorem hasWeakFDerivOn_const_add_intervalIntegral_comp_norm {a b : ℝ}
     (u := fun k x ↦ c + ∫ s in a..‖x‖, g' k s) (U := fun k x ↦ innerSL ℝ (g' k ‖x‖ • ‖x‖⁻¹ • x))
     ?_ (fun v ↦ ?_) (fun k ↦ ?_) ?_ ?_
   · -- The primitive of `g` is continuous on `[a, b]`, so the limit is continuous on the annulus.
-    have hcont : ContinuousOn (fun r ↦ ∫ s in a..r, g s) (Icc a b) := by
-      rcases lt_or_ge b a with hab | hab
-      · simp [Icc_eq_empty_of_lt hab]
-      rw [← integrableOn_Icc_iff_integrableOn_Ioo, ← uIcc_of_le hab] at hg
-      exact uIcc_of_le hab ▸ intervalIntegral.continuousOn_primitive_interval hg
+    have hcont : ContinuousOn (fun r ↦ ∫ s in a..r, g s) (uIcc a b) :=
+      intervalIntegral.continuousOn_primitive_interval (by
+        rwa [uIcc_of_le hab, integrableOn_Icc_iff_integrableOn_Ioo])
     exact (continuousOn_const.add (hcont.comp continuous_norm.continuousOn
-      fun x hx ↦ Ioo_subset_Icc_self hx)).locallyIntegrableOn A.isOpen.measurableSet
-  · exact (integrableOn_innerSL_smul_comp_norm hg v).locallyIntegrableOn
+      fun x hx ↦ Icc_subset_uIcc (Ioo_subset_Icc_self hx))).locallyIntegrableOn
+        A.isOpen.measurableSet
+  · exact (integrableOn_innerSL_smul_comp_norm hgm hg v).locallyIntegrableOn
   · exact (hasWeakFDerivOn_const_add_intervalIntegral_comp_norm_of_continuous a c (hg'c k)).mono
       fun x hx ↦ norm_ne_zero_iff.1 (ha.trans_lt ((hmem x).1 hx).1).ne'
   · -- On the annulus the primitives differ by at most `‖f - g' k‖_{L¹} ≤ k⁻¹`.
@@ -303,7 +301,8 @@ private theorem hasWeakFDerivOn_const_add_intervalIntegral_comp_norm {a b : ℝ}
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa using ENNReal.Tendsto.const_mul ENNReal.tendsto_inv_nat_nhds_zero (Or.inr hC))
       (fun _ ↦ bot_le) fun k ↦ (setLIntegral_mono' A.isOpen.measurableSet fun x hx ↦ ?_).trans
-        ((setLIntegral_preimage_norm_Ioo_le a b fun r ↦ ‖f r - g' k r‖ₑ).trans
+        ((setLIntegral_preimage_norm_Ioo_le (f := fun r ↦ ‖f r - g' k r‖ₑ)
+          ((hgm.indicator measurableSet_Ioo).sub (hg'c k).measurable).eNorm).trans
           (mul_le_mul' le_rfl ((setLIntegral_le_lintegral _ _).trans (hg'le k))))
     rw [← map_sub, ← sub_smul, show f ‖x‖ = g ‖x‖ from indicator_of_mem ((hmem x).1 hx) g,
       ← ofReal_norm, ← ofReal_norm, innerSL_apply_norm, norm_smul, norm_sub_rev]
@@ -320,20 +319,32 @@ theorem HasWeakLineDerivOn.hasWeakFDerivOn_comp_norm {V V' : ℝ → ℝ}
     (h : HasWeakLineDerivOn volume ⟨Ioi 0, isOpen_Ioi⟩ V V' 1) :
     HasWeakFDerivOn volume ⟨{0}ᶜ, isOpen_compl_singleton⟩ (fun x : E ↦ V ‖x‖)
       (fun x ↦ innerSL ℝ (V' ‖x‖ • ‖x‖⁻¹ • x)) := by
-  refine hasWeakFDerivOn_iff_locally.2 fun x₀ hx₀ ↦ ?_
-  -- Near `x₀`, on the annulus `‖x₀‖ / 2 < ‖x‖ < 2 ‖x₀‖`, `V` is a constant plus a primitive.
-  have hr₀ : 0 < ‖x₀‖ := norm_pos_iff.2 hx₀
-  have ha : 0 < ‖x₀‖ / 2 := half_pos hr₀
-  have hIcc : Icc (‖x₀‖ / 2) (2 * ‖x₀‖) ⊆ Ioi 0 := fun r hr ↦ ha.trans_le hr.1
-  have hint : IntegrableOn V' (Ioo (‖x₀‖ / 2) (2 * ‖x₀‖)) :=
-    (h.locallyIntegrableOn_deriv.integrableOn_compact_subset hIcc isCompact_Icc).mono_set
-      Ioo_subset_Icc_self
-  obtain ⟨c, hc⟩ := (h.mono (Ω' := ⟨Ioo (‖x₀‖ / 2) (2 * ‖x₀‖), isOpen_Ioo⟩)
-    (Ioo_subset_Icc_self.trans hIcc)).exists_ae_eq_add_intervalIntegral_left hint
-  refine ⟨⟨(fun x : E ↦ ‖x‖) ⁻¹' Ioo (‖x₀‖ / 2) (2 * ‖x₀‖),
-    isOpen_Ioo.preimage continuous_norm⟩,
-    Opens.mem_mk.2 (mem_preimage.2 ⟨half_lt_self hr₀, by linarith⟩), ?_⟩
-  exact (hasWeakFDerivOn_const_add_intervalIntegral_comp_norm c ha.le hint).congr_ae
-    ((ae_restrict_preimage_norm measurableSet_Ioo hc).mono fun x hx ↦ hx.symm)
+  -- Replace `V'` by a Borel measurable representative `W`.
+  have hm := h.locallyIntegrableOn_deriv.aestronglyMeasurable
+  have hW : HasWeakLineDerivOn volume ⟨Ioi 0, isOpen_Ioi⟩ V (hm.mk V') 1 :=
+    h.congr_ae_deriv hm.ae_eq_mk
+  have hcompl : (fun x : E ↦ ‖x‖) ⁻¹' Ioi 0 = {0}ᶜ := by
+    ext x
+    simp [norm_pos_iff]
+  refine (hasWeakFDerivOn_iff_locally.2 fun x₀ hx₀ ↦ ?_).congr_ae_deriv ?_
+    (U := fun x ↦ innerSL ℝ (hm.mk V' ‖x‖ • ‖x‖⁻¹ • x))
+  · -- Near `x₀`, on the annulus `‖x₀‖ / 2 < ‖x‖ < 2 ‖x₀‖`, `V` is a constant plus a primitive.
+    have hr₀ : 0 < ‖x₀‖ := norm_pos_iff.2 hx₀
+    have ha : 0 < ‖x₀‖ / 2 := half_pos hr₀
+    have hIcc : Icc (‖x₀‖ / 2) (2 * ‖x₀‖) ⊆ Ioi 0 := fun r hr ↦ ha.trans_le hr.1
+    have hint : IntegrableOn (hm.mk V') (Ioo (‖x₀‖ / 2) (2 * ‖x₀‖)) :=
+      (hW.locallyIntegrableOn_deriv.integrableOn_compact_subset hIcc isCompact_Icc).mono_set
+        Ioo_subset_Icc_self
+    obtain ⟨c, hc⟩ := (hW.mono (Ω' := ⟨Ioo (‖x₀‖ / 2) (2 * ‖x₀‖), isOpen_Ioo⟩)
+      (Ioo_subset_Icc_self.trans hIcc)).exists_ae_eq_add_intervalIntegral_left hint
+    refine ⟨⟨(fun x : E ↦ ‖x‖) ⁻¹' Ioo (‖x₀‖ / 2) (2 * ‖x₀‖),
+      isOpen_Ioo.preimage continuous_norm⟩,
+      Opens.mem_mk.2 (mem_preimage.2 ⟨half_lt_self hr₀, by linarith⟩), ?_⟩
+    exact (hasWeakFDerivOn_const_add_intervalIntegral_comp_norm c ha.le (by linarith)
+      hm.stronglyMeasurable_mk.measurable hint).congr_ae
+      ((ae_restrict_preimage_norm measurableSet_Ioo hc).mono fun x hx ↦ hx.symm)
+  · have := ae_restrict_preimage_norm (μ := (volume : Measure E)) measurableSet_Ioi hm.ae_eq_mk
+    rw [hcompl] at this
+    exact this.mono fun x hx ↦ by simp only [hx]
 
 end TauCeti

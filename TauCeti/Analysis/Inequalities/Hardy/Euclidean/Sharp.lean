@@ -94,9 +94,8 @@ private theorem exists_mul_lintegral_fderiv_rpow_weight_lt {p s : ℝ} (hp : 0 <
   obtain ⟨φ, hφ, hφc, hlt⟩ := exists_mul_lintegral_deriv_sub_mul_lt hp hc h
   refine ⟨fun x ↦ radialLogProfile a φ ‖x‖, hφ.radialLogProfile_norm hφc a,
     (hφc.radialLogProfile a).comp_norm, hφc.zero_notMem_tsupport_radialLogProfile_norm a, ?_⟩
-  rw [lintegral_radialLogProfile_norm_rpow_mul μ φ (by linarith),
-    lintegral_fderiv_radialLogProfile_norm_rpow_mul μ
-      (ae_of_all _ (hφ.differentiable (by simp))) (by linarith),
+  rw [lintegral_radialLogProfile_norm_rpow_mul μ hφ.continuous.aemeasurable (by linarith),
+    lintegral_fderiv_radialLogProfile_norm_rpow_mul μ (hφ.differentiable (by simp)) (by linarith),
     mul_left_comm]
   exact (finrank_mul_measure_ball_mul_lt_mul_iff μ).2 hlt
 

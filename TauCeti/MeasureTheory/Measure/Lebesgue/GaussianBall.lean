@@ -47,8 +47,8 @@ no Gamma function and no closed form for the radius of the ball of volume one is
 
 * `TauCeti.setLIntegral_comp_norm_le_measure_inter_closedBall`: for a radial density bounded by
   one away from the origin whose total mass is at most the measure of a closed ball, its integral
-  over a null-measurable set star-shaped about the origin is at most the measure of the set inside
-  the ball. The density need not be measurable.
+  over a measurable set star-shaped about the origin is at most the measure of the set inside
+  the ball.
 * `TauCeti.lintegral_ofReal_exp_neg_pi_mul_sq_norm`: the Gauss density `exp (-π ‖x‖ ^ 2)` has
   total mass one.
 * `TauCeti.lintegral_ofReal_exp_neg_pi_mul_sum_sq_norm`: so does its product
@@ -135,18 +135,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
 /-- **The Gauss measure against a ball, for radial densities.** Let `μ` be an additive Haar
-measure on a finite-dimensional real normed space, and `φ : ℝ → ℝ≥0∞` a function, measurable or
-not, bounded by `1` at positive radii such that the radial density `φ ‖x‖` has total mass at most
-that of the closed ball `closedBall 0 ρ`. Then for every null-measurable set `A` that is star-shaped
-about the origin, the mass of `φ ‖x‖` on `A` is at most `μ (A ∩ closedBall 0 ρ)`.
+measure on a finite-dimensional real normed space, and `φ : ℝ → ℝ≥0∞` a measurable function
+bounded by `1` at positive radii such that the radial density `φ ‖x‖` has total mass at most that
+of the closed ball `closedBall 0 ρ`. Then for every measurable set `A` that is star-shaped about
+the origin, the mass of `φ ‖x‖` on `A` is at most `μ (A ∩ closedBall 0 ρ)`.
 
 With `φ r = exp (-π r ^ 2)` and `μ` the volume of an inner product space this is the case of a
 single block in Bombieri–Gubler's Lemma C.3.7; see
 `TauCeti.setLIntegral_ofReal_exp_neg_pi_mul_sq_norm_le_volume_inter_closedBall`. -/
-theorem setLIntegral_comp_norm_le_measure_inter_closedBall {φ : ℝ → ℝ≥0∞}
+theorem setLIntegral_comp_norm_le_measure_inter_closedBall {φ : ℝ → ℝ≥0∞} (hφm : Measurable φ)
     (hφ : ∀ r ∈ Ioi (0 : ℝ), φ r ≤ 1) {ρ : ℝ}
     (hmass : ∫⁻ x, φ ‖x‖ ∂μ ≤ μ (closedBall 0 ρ)) {A : Set E}
-    (hA : NullMeasurableSet A μ) (hA₀ : StarConvex ℝ 0 A) :
+    (hA : MeasurableSet A) (hA₀ : StarConvex ℝ 0 A) :
     ∫⁻ x in A, φ ‖x‖ ∂μ ≤ μ (A ∩ closedBall 0 ρ) := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · -- In the zero space `A` is empty or everything.
@@ -158,6 +158,9 @@ theorem setLIntegral_comp_norm_le_measure_inter_closedBall {φ : ℝ → ℝ≥0
   set w : ℝ → ℝ≥0∞ := fun r ↦ ENNReal.ofReal (r ^ k)
   set c := ∫⁻ r in Ioi (0 : ℝ), w r * φ r
   set d := ∫⁻ r in Ioi (0 : ℝ), (Iic ρ).indicator w r
+  have hc (u : sphere (0 : E) 1) : ∫⁻ r in Ioi (0 : ℝ), w r * φ ‖r • (u : E)‖ = c :=
+    setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ by
+      rw [norm_smul_of_mem_sphere (le_of_lt hr) u]
   have hd (u : sphere (0 : E) 1) :
       ∫⁻ r in Ioi (0 : ℝ), w r * (closedBall (0 : E) ρ).indicator 1 (r • (u : E)) = d := by
     refine setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
@@ -166,33 +169,30 @@ theorem setLIntegral_comp_norm_le_measure_inter_closedBall {φ : ℝ → ℝ≥0
   -- The two total masses are `μ.toSphere univ * c` and `μ.toSphere univ * d`, so `c ≤ d`.
   have hcd : c ≤ d := by
     have h₁ : ∫⁻ x, φ ‖x‖ ∂μ = μ.toSphere univ * c := by
-      rw [lintegral_fun_norm_addHaar, toSphere_apply_univ]
+      rw [lintegral_eq_lintegral_toSphere_lintegral_Ioi (f := fun x ↦ φ ‖x‖)
+        (hφm.comp measurable_norm), lintegral_congr hc, lintegral_const, mul_comm]
     have h₂ : μ (closedBall 0 ρ) = μ.toSphere univ * d := by
       rw [← lintegral_indicator_one measurableSet_closedBall,
         lintegral_eq_lintegral_toSphere_lintegral_Ioi
-          (measurable_one.indicator measurableSet_closedBall).aemeasurable, lintegral_congr hd,
+          (measurable_one.indicator measurableSet_closedBall), lintegral_congr hd,
         lintegral_const, mul_comm]
     rw [h₁, h₂] at hmass
     refine (ENNReal.mul_le_mul_iff_right ?_ (measure_ne_top _ _)).1 hmass
     rw [Ne, measure_univ_eq_zero]
     exact toSphere_ne_zero μ
-  have hAB := hA.inter (measurableSet_closedBall (x := (0 : E)) (ε := ρ)).nullMeasurableSet
   -- Compare ray by ray.
   calc ∫⁻ x in A, φ ‖x‖ ∂μ = ∫⁻ x, A.indicator (fun x ↦ φ ‖x‖) x ∂μ :=
-        (lintegral_indicator₀ hA _).symm
-    _ ≤ ∫⁻ u : sphere (0 : E) 1, (∫⁻ r in Ioi (0 : ℝ),
-          w r * A.indicator (fun x ↦ φ ‖x‖) (r • (u : E))) ∂μ.toSphere := by
-        -- `φ` need not be measurable, so only this inequality is available.
-        rw [lintegral_eq_lintegral_prod_toSphere]
-        exact (lintegral_prod_le _).trans_eq <| lintegral_congr fun u ↦
-          lintegral_volumeIoiPow _ fun r ↦ A.indicator (fun x ↦ φ ‖x‖) (r • (u : E))
+        (lintegral_indicator hA _).symm
+    _ = ∫⁻ u : sphere (0 : E) 1, (∫⁻ r in Ioi (0 : ℝ),
+          w r * A.indicator (fun x ↦ φ ‖x‖) (r • (u : E))) ∂μ.toSphere :=
+        lintegral_eq_lintegral_toSphere_lintegral_Ioi ((hφm.comp measurable_norm).indicator hA)
     _ ≤ ∫⁻ u : sphere (0 : E) 1, (∫⁻ r in Ioi (0 : ℝ),
           w r * (A ∩ closedBall 0 ρ).indicator 1 (r • (u : E))) ∂μ.toSphere :=
         lintegral_mono fun u ↦ lintegral_ray_le hφ hcd hA₀ u
     _ = μ (A ∩ closedBall 0 ρ) := by
-        rw [← lintegral_eq_lintegral_toSphere_lintegral_Ioi (f := (A ∩ closedBall 0 ρ).indicator 1)
-            ((aemeasurable_indicator_iff₀ hAB).2 aemeasurable_one),
-          lintegral_indicator_one₀ hAB]
+        rw [← lintegral_eq_lintegral_toSphere_lintegral_Ioi
+            (measurable_one.indicator (hA.inter measurableSet_closedBall)),
+          lintegral_indicator_one (hA.inter measurableSet_closedBall)]
 
 end Radial
 
@@ -225,10 +225,10 @@ theorem setLIntegral_ofReal_exp_neg_pi_mul_sq_norm_le_volume_inter_closedBall {�
     (hA₀ : StarConvex ℝ 0 A) :
     ∫⁻ x in A, ENNReal.ofReal (Real.exp (-π * ‖x‖ ^ 2)) ≤ volume (A ∩ closedBall 0 ρ) :=
   setLIntegral_comp_norm_le_measure_inter_closedBall (φ := fun r ↦ ENNReal.ofReal
-      (Real.exp (-π * r ^ 2)))
+      (Real.exp (-π * r ^ 2))) (by fun_prop)
     (fun r _ ↦ ENNReal.ofReal_le_one.2 <| Real.exp_le_one_iff.2 <|
       mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 Real.pi_pos.le) (sq_nonneg r))
-    (lintegral_ofReal_exp_neg_pi_mul_sq_norm.le.trans hρ) hA.nullMeasurableSet hA₀
+    (lintegral_ofReal_exp_neg_pi_mul_sq_norm.le.trans hρ) hA hA₀
 
 end Gauss
 

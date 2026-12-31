@@ -13,7 +13,6 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Integral.HaarToSphere.FinThree
 import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.RayBound
 import TauCeti.MeasureTheory.Integral.NormRpow
-import TauCeti.MeasureTheory.Integral.NormRpow.Divergence
 
 /-!
 # Hardy's inequality with power weights: its hypotheses, and an explicit function
@@ -84,9 +83,15 @@ example [Nontrivial E] {p s : ℝ} (hp : 0 < p) (hps : finrank ℝ E + s < p) :
   let u : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
   have hu : ContDiff ℝ ∞ u := u.contDiff
   refine ⟨u, hu, u.hasCompactSupport, ?_, ?_⟩
-  · simpa only [sub_zero] using μ.lintegral_enorm_rpow_mul_ofReal_norm_sub_rpow_eq_top p
-      (by linarith : s - p ≤ -(finrank ℝ E : ℝ)) (hu.continuous.continuousAt (x := 0))
-      (by simp [u.eventuallyEq_one.eq_of_nhds])
+  · have hn : (0 : ℝ) < finrank ℝ E := by exact_mod_cast finrank_pos
+    have hlsc : LowerSemicontinuousAt (fun x ↦ ‖u x‖ₑ ^ p) 0 :=
+      (ENNReal.continuous_rpow_const.comp hu.continuous.eNorm).continuousAt.lowerSemicontinuousAt
+    rw [← hlsc.lintegral_enorm_sub_rpow_mul_eq_top (mu := μ) (s := s - p)
+      (by simp [u.eventuallyEq_one.eq_of_nhds]) (by linarith) (by linarith)]
+    refine lintegral_congr_ae ?_
+    filter_upwards [μ.ae_ne 0] with x hx
+    rw [zero_sub, eNorm_neg, mul_comm, ← ENNReal.ofReal_rpow_of_pos (norm_pos_iff.2 hx),
+      ofReal_norm]
   · have hu' : Continuous (fderiv ℝ u) := hu.continuous_fderiv (by simp)
     have h0 : (0 : E) ∉ tsupport (fderiv ℝ u) := by
       rw [notMem_tsupport_iff_eventuallyEq]
@@ -95,7 +100,7 @@ example [Nontrivial E] {p s : ℝ} (hp : 0 < p) (hps : finrank ℝ E + s < p) :
     obtain ⟨K, hK, hb⟩ := exists_forall_lintegral_Ioi_enorm_smul_rpow_le
       (a := (finrank ℝ E : ℝ) - 1 + s) hp hu' (u.hasCompactSupport.fderiv (𝕜 := ℝ)) (.inr h0)
     rw [lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi
-      (hu'.eNorm.measurable.pow_const p).aemeasurable]
+      (hu'.eNorm.measurable.pow_const p)]
     refine ne_top_of_le_ne_top ?_ (lintegral_mono hb)
     rw [lintegral_const]
     exact ENNReal.mul_ne_top hK (measure_ne_top _ _)

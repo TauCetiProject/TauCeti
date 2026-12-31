@@ -86,8 +86,8 @@ private theorem lintegral_enorm_mul_eq_of_ray [FiniteDimensional ℝ E] [Nontriv
   have : BorelSpace E := ⟨rfl⟩
   have hu' := measurable_fderiv ℝ u
   rw [← lintegral_trim hm (by fun_prop), ← lintegral_trim hm (by fun_prop),
-    lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi hu.eNorm.aemeasurable,
-    lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi hu'.eNorm.aemeasurable,
+    lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi hu.eNorm,
+    lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi hu'.eNorm,
     ← lintegral_const_mul' _ _ hC]
   exact lintegral_congr fun ω ↦ h ω (norm_eq_of_mem_sphere ω)
 

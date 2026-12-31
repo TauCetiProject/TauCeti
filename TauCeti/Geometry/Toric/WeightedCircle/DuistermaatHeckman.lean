@@ -185,6 +185,7 @@ private theorem lintegral_eq_ofReal_two_pi_mul_lintegral_setLIntegral_Ioi [NeZer
       ENNReal.ofReal (2 * π) * ∫⁻ w, ∫⁻ ρ in Ioi 0, ENNReal.ofReal ρ * F ((ρ : ℂ), w) := by
   have hFρ : Measurable fun p : ℝ × ℂ ↦ F ((p.1 : ℂ), p.2) :=
     hF.comp ((Complex.measurable_ofReal.comp measurable_fst).prodMk measurable_snd)
+  have hΦ : Measurable fun ρ : ℝ ↦ ∫⁻ w, F ((ρ : ℂ), w) := hFρ.lintegral_prod_right'
   have hfin : (Module.finrank ℝ ℂ : ℝ≥0∞) * volume (ball (0 : ℂ) 1) = ENNReal.ofReal (2 * π) := by
     simp [Complex.volume_ball, ENNReal.ofReal_mul, ← NNReal.coe_real_pi]
   calc ∫⁻ z, F z = ∫⁻ z₁ : ℂ, ∫⁻ z₂, F (z₁, z₂) := by
@@ -192,8 +193,7 @@ private theorem lintegral_eq_ofReal_two_pi_mul_lintegral_setLIntegral_Ioi [NeZer
     _ = ∫⁻ z₁ : ℂ, ∫⁻ w, F ((‖z₁‖ : ℂ), w) :=
         lintegral_congr fun z₁ ↦ lintegral_apply_prodMk_eq_norm hinv z₁
     _ = ENNReal.ofReal (2 * π) * ∫⁻ ρ in Ioi 0, ∫⁻ w, ENNReal.ofReal ρ * F ((ρ : ℂ), w) := by
-        rw [lintegral_fun_norm_addHaar fun ρ ↦ ∫⁻ w, F ((ρ : ℂ), w), hfin,
-          Complex.finrank_real_complex]
+        rw [lintegral_fun_norm_addHaar hΦ, hfin, Complex.finrank_real_complex]
         congr 1
         refine setLIntegral_congr_fun measurableSet_Ioi fun ρ _ ↦ ?_
         rw [pow_one, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]

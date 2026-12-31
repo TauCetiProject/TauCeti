@@ -319,7 +319,7 @@ theorem ESubharmonicOn.erealIntegral_toSphere_ne_bot (hu : ESubharmonicOn u U) (
     indicator_congr fun y hy ↦ (hgK (ball_subset_closedBall hy)).symm,
     ← lintegral_add_left_eq_self _ x,
     lintegral_eq_lintegral_toSphere_lintegral_Ioi (f := fun y ↦ (ball x R).indicator g (x + y))
-      (hf.comp (measurable_const_add x)).aemeasurable]
+      (hf.comp (measurable_const_add x))]
   calc ⊤ = ∫⁻ r in Ioo 0 R, ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) *
         ∫⁻ θ, (-u (x + r • (θ : E))).toENNReal ∂(volume : Measure E).toSphere := by
         rw [setLIntegral_congr_fun measurableSet_Ioo fun r hr' ↦ by

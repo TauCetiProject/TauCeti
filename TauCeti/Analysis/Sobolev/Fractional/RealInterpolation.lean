@@ -131,8 +131,12 @@ theorem slobodeckijEnergy_le_kMethodENorm_lpWeakDerivStep (hp : p ≠ ∞) (s : 
   have hd : 1 ≤ finrank ℝ E := Module.finrank_pos
   -- the radial majorant `r ↦ (2 K(r, f)) ^ p / r ^ (d + s p)`
   set K : ℝ → ℝ := fun r ↦ C.kFunctional (max r 0) (C.fstToSum f)
+  have hK : Measurable K := Monotone.measurable fun a b hab ↦
+    C.kFunctional_mono (le_max_right a 0) (max_le_max_right 0 hab) _
   set σ : ℝ := (finrank ℝ E : ℝ) + s * p.toReal
   set G : ℝ → ℝ≥0∞ := fun r ↦ ENNReal.ofReal (2 * K r) ^ p.toReal / ENNReal.ofReal r ^ σ
+  have hG : Measurable G :=
+    ((hK.const_mul 2).ennreal_ofReal.pow_const _).div (measurable_id.ennreal_ofReal.pow_const _)
   have hbound (h : E) :
       eLpNorm (fun x ↦ f (x + h) - f x) p μ ^ p.toReal / ‖h‖ₑ ^ σ ≤ G ‖h‖ := by
     have hKh : K ‖h‖ = C.kFunctional ‖h‖ (C.fstToSum f) := by
@@ -154,7 +158,7 @@ theorem slobodeckijEnergy_le_kMethodENorm_lpWeakDerivStep (hp : p ≠ ∞) (s : 
     _ ≤ ∫⁻ h, G ‖h‖ ∂μ := lintegral_mono hbound
     _ = finrank ℝ E * μ (ball 0 1) *
           ∫⁻ r in Ioi 0, ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * G r :=
-        lintegral_fun_norm_addHaar G
+        lintegral_fun_norm_addHaar hG
     _ = finrank ℝ E * μ (ball 0 1) * (2 ^ p.toReal *
           ∫⁻ r, ‖r ^ (-s) * C.kFunctional r (C.fstToSum f)‖ₑ ^ p.toReal ∂multHaar)
           := by

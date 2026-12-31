@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.Calculus.Hardy.Radial.LogProfile
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Calculus.Deriv.PositivePart
 import TauCeti.Analysis.Calculus.Hardy.Radial.Integral
 import TauCeti.Analysis.Normed.Group.CompactSupport
@@ -163,8 +162,7 @@ theorem lintegral_testFunction_sq (μ : Measure E) [μ.IsAddHaarMeasure] (s : �
         ENNReal.ofReal (‖x‖ ^ (s - 2)) ∂μ =
       finrank ℝ E * μ (ball 0 1) * ENNReal.ofReal (256 / 315 * R) := by
   simp_rw [testFunction_def]
-  rw [lintegral_radialLogProfile_norm_sq_mul μ (memLp_bump_div hR.ne').integrable_sq
-      (by ring),
+  rw [lintegral_radialLogProfile_norm_sq_mul μ (memLp_bump_div hR.ne') (by ring),
     integral_bump_div_sq hR]
 
 /-- The weighted Dirichlet integral on the right-hand side of Hardy's inequality with exponent two,
