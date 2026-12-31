@@ -14,16 +14,17 @@ import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
 /-!
 # Closed orbits of vectors
 
-Let `G = Spec H` be an affine group of finite type over a commutative ring `k`, and let `v` be a
-vector of a projective representation `V` of `G`. The orbit map `g ↦ g • v` is a morphism
-from `G` to the affine space `V`, given on functions by `TauCeti.Comodule.orbitCoordinates v`. The
-orbit of `v` is closed when the image of this morphism is a closed subset of the prime spectrum of
-the polynomial functions on `V`.
+Let `G = Spec H` be an affine monoid of finite type over a commutative ring `k`, for instance an
+affine group, and let `v` be a vector of a projective representation `V` of `G`. The orbit map
+`g ↦ g • v` is a morphism from `G` to the affine space `V`, given on functions by
+`TauCeti.Comodule.orbitCoordinates v`. The orbit of `v` is closed when the image of this morphism is
+a closed subset of the prime spectrum of the polynomial functions on `V`.
 
 This file describes the points of a closed orbit over an algebraically closed field `K` over `k`.
 The orbit of `v` under `G(K)` consists of all points of `K ⊗ V` at which the polynomials that vanish
 on the orbit vanish. So if `K` is a topological field, for instance `ℂ`, then the orbit of `v` under
-`G(K)` is a closed subset of the topological vector space `K ⊗ V`.
+`G(K)` is a closed subset of `K ⊗ V` with the module topology over `K`, which is the usual topology
+if `K ⊗ V` is finite-dimensional.
 
 The statement for the points over `K` does not hold over a field that is not algebraically closed.
 For the action of `𝔾ₘ` on a line with weight `2`, plus its dual, the orbit of `(1, 1)` is the
@@ -35,7 +36,7 @@ hyperbola `x y = 1`, and over `ℝ` the real points with `x < 0` are not in the 
 * `TauCeti.Comodule.range_endOfPoint_tmul_of_isClosed`: the orbit of `v` under `G(K)` is the set of
   zeros of the polynomials that vanish on the orbit.
 * `TauCeti.Comodule.isClosed_range_endOfPoint_tmul`: the orbit of `v` under `G(K)` is closed in
-  `K ⊗ V`.
+  the module topology of `K ⊗ V`.
 
 ## References
 
@@ -49,7 +50,7 @@ open scoped TensorProduct TauCeti.PointTopology
 
 namespace TauCeti.Comodule
 
-variable {k H V : Type*} [CommRing k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+variable {k H V : Type*} [CommRing k] [CommRing H] [Bialgebra k H] [Algebra.FiniteType k H]
   [AddCommGroup V] [Module k V] [Comodule k H V] [Module.Projective k V] {v : V}
   {K : Type*} [Field K] [IsAlgClosed K] [Algebra k K]
 
@@ -82,9 +83,9 @@ theorem range_endOfPoint_tmul_of_isClosed
       ((comp_orbitCoordinates_eq_lift_flip_baseChange v g).symm.trans hg)⟩
 
 /-- **A closed orbit is closed in the topology of the field.** If the orbit of `v` is closed, then
-the translates of `v` by the points of the group with values in an algebraically closed topological
-field `K` form a closed subset of `K ⊗ V`, for the topology of a finite-dimensional vector space
-over `K`. -/
+the translates of `v` by the points of the monoid with values in an algebraically closed topological
+field `K` form a closed subset of `K ⊗ V`, for the module topology over `K`. This is the usual
+topology if `K ⊗ V` is finite-dimensional. -/
 theorem isClosed_range_endOfPoint_tmul [TopologicalSpace K] [IsTopologicalRing K] [T1Space K]
     [TopologicalSpace (K ⊗[k] V)] [IsModuleTopology K (K ⊗[k] V)]
     (hv : IsClosed

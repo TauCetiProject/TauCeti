@@ -52,6 +52,13 @@ theorem comp_orbitCoordinates (m : M) (g : WithConv (H →ₐ[R] R)) :
   ext φ
   simp
 
+end Coordinates
+
+section Bialgebra
+
+variable {R H M : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
+variable [AddCommMonoid M] [Module R M] [Comodule R H M]
+
 /-- Evaluating orbit coordinates at a point with values in an algebra `A` evaluates polynomial
 functions on the translate of the scalar extension of the vector. -/
 theorem comp_orbitCoordinates_eq_lift_flip_baseChange {A : Type*} [CommSemiring A] [Algebra R A]
@@ -63,7 +70,7 @@ theorem comp_orbitCoordinates_eq_lift_flip_baseChange {A : Type*} [CommSemiring 
     ← orbitCoordinates_ι]
   exact AlgHom.comp_apply _ _ _
 
-end Coordinates
+end Bialgebra
 
 variable {k H M : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
 variable [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
