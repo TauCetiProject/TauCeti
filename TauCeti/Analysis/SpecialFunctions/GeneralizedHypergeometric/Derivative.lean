@@ -264,7 +264,8 @@ theorem hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric {γ : ℂ} {a b
       rw [h₀ _ (slitPlane_ne_zero hz), mul_zero]
       exact (hasDerivAt_const z (0 : ℂ)).congr_of_eventuallyEq hev
     · obtain ⟨_, hk, k, rfl⟩ := ha
-      exact hasDerivAt_cpow_mul_regularizedHGFun_of_neg_natCast_mem hk γ hz
+      exact hasDerivAt_cpow_mul_regularizedHGFun hz
+        (by simp [radius_regularizedHGFunSeries_eq_top_of_finite hk rfl])
   have hF := hasDerivAt_regularizedGeneralizedHypergeometric (by simpa using h) hz'
   have hθ := thetaShift_regularizedGeneralizedHypergeometric_bottom h hz'
   rw [thetaShift_apply] at hθ

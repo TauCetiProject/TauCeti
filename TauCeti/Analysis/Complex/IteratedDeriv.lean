@@ -18,7 +18,6 @@ import Mathlib.Analysis.Normed.Group.FunctionSeries
 import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
-import Mathlib.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Analysis.Complex.Basic
 
 /-!
@@ -275,20 +274,17 @@ that the derivative is `0` where it does not exist. -/
 theorem iteratedDeriv_eq_zero_of_one_sub_notMem_slitPlane {f : ℂ → E}
     (hf : ∀ w, 1 - w ∉ slitPlane → f w = 0) (n : ℕ) :
     ∀ w, 1 - w ∉ slitPlane → iteratedDeriv n f w = 0 := by
-  induction n with
-  | zero => simpa using hf
-  | succ n ih =>
+  have hs : Preperfect {w : ℂ | 1 - w ∉ slitPlane} := by
     intro w hw
-    rw [iteratedDeriv_succ]
+    change 1 - w ∉ slitPlane at hw
     have hw' : 1 ≤ w.re ∧ w.im = 0 := by simpa [mem_slitPlane_iff] using hw
     have hwr : w = (w.re : ℂ) := ext rfl (by simp [hw'.2])
-    rw [hwr]
-    apply deriv_zero_of_frequently_const (c := 0)
+    rw [hwr, accPt_iff_frequently_nhdsNE]
     apply (tendsto_ofReal_nhdsGT_nhdsNE w.re).frequently
     refine Filter.Eventually.frequently ?_
     filter_upwards [self_mem_nhdsWithin] with t ht
-    apply ih
     simpa [mem_slitPlane_iff] using hw'.1.trans (Set.mem_Ioi.mp ht).le
+  exact fun _ hw => hs.iteratedDeriv_eqOn_zero (f := f) (fun w => hf w) n hw
 
 end Complex
 

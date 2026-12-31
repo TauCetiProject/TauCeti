@@ -339,11 +339,11 @@ theorem iterate_mul_deriv_mul_cpow_mul_gaussHypergeometric (n : ℕ) (a b c : �
         (fun t => t ^ (a - 1) * gaussHypergeometric a b c t) z =
       (ascPochhammer ℂ n).eval a *
         (z ^ (a + n - 1) * gaussHypergeometric (a + n) b c z) := by
-  rw [mul_gaussHypergeometric_eq (fun t => t ^ (a - 1)),
-    TauCeti.iterate_weight_mul_deriv_mul_const_mul (fun t => t),
-    iterate_mul_deriv_mul_cpow_mul_regularizedGaussHypergeometric n a b c hz hz₁,
-    gaussHypergeometric_def]
-  ring
+  have hd : z ∈ hgDomain (a ::ₘ {b}) {c} := by
+    rw [hgDomain_of_card_eq (by simp)]
+    exact hz₁
+  simpa only [← Multiset.insert_eq_cons, generalizedHypergeometric_pair_singleton, mul_assoc]
+    using iterate_cpow_mul_generalizedHypergeometric_16_3_3 (by simp) n hz hd
 
 /-- **DLMF 15.5.4**: `(d/dz)ⁿ (z^{c - 1} F(a, b; c; z))
 = (c - n)ₙ z^{c - n - 1} F(a, b; c - n; z)`, for `(c - n)ₙ ≠ 0`. -/
