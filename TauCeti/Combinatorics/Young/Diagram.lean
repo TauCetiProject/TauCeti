@@ -485,6 +485,10 @@ theorem mem_cells_sdiff {μ ν : YoungDiagram} {i j : ℕ} :
   simp only [Finset.mem_sdiff, mem_cells, mem_iff_lt_rowLen]
   exact ⟨fun h => ⟨Nat.not_lt.mp h.2, h.1⟩, fun h => ⟨h.2, Nat.not_lt.mpr h.1⟩⟩
 
+/-- A sub-diagram with at least as many cells is the whole diagram. -/
+theorem eq_of_le_of_card_le {μ ν : YoungDiagram} (h : μ ≤ ν) (hc : ν.card ≤ μ.card) : μ = ν :=
+  YoungDiagram.ext (Finset.eq_of_subset_of_card_le (cells_subset_iff.mpr h) hc)
+
 /-- A column of a sub-diagram is no longer than the corresponding column. -/
 theorem colLen_le_of_le {μ ν : YoungDiagram} (h : ν ≤ μ) (j : ℕ) : ν.colLen j ≤ μ.colLen j := by
   rw [← rowLen_transpose, ← rowLen_transpose]

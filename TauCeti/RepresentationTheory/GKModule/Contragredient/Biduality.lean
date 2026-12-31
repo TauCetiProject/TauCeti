@@ -205,7 +205,7 @@ theorem contragredientAnnihilator_bot : (⊥ : GKSubmodule M).contragredientAnni
 
 @[simp]
 theorem contragredientAnnihilator_top : (⊤ : GKSubmodule M).contragredientAnnihilator = ⊥ :=
-  eq_bot_iff.2 fun _ hf ↦ mem_bot.2 <| Subtype.ext <| LinearMap.ext fun v ↦
+  eq_bot_iff.2 fun _ hf ↦ Subtype.ext <| LinearMap.ext fun v ↦
     mem_contragredientAnnihilator.1 hf v (mem_top v)
 
 @[simp]
