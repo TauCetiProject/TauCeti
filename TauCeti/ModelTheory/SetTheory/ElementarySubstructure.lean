@@ -89,6 +89,21 @@ theorem empty_mem {M : ZFSet.{u}} (X : Language.set.ElementarySubstructure M)
   X.mem_of_unique_realize_formula set.emptyFormula fun z ↦ by
     rw [hM.realize_emptyFormula, Matrix.cons_val_zero, Subtype.ext_iff]
 
+/-- Fixing two parameters `a, b ∈ A` in a definable ternary predicate `r z a b` yields a
+`Definable₁` set `{z | r z a b}`. -/
+private theorem definable₁_of_ternary {M : ZFSet.{u}} {A : Set M} {r : M → M → M → Prop}
+    (hr : A.Definable Language.set {w : Fin 3 → M | r (w 0) (w 1) (w 2)})
+    {a b : M} (ha : a ∈ A) (hb : b ∈ A) :
+    A.Definable₁ Language.set {z : M | r z a b} := by
+  rw [Set.Definable₁]
+  simp only [Set.mem_ofPred_eq]
+  refine Set.Definable.ofPred_const (L := Language.set)
+    (p := fun (v : Fin 1 → M) (x : M) ↦ r (v 0) x b) ?_ ha
+  refine Set.Definable.ofPred_const (L := Language.set)
+    (p := fun (v : Fin 1 ⊕ Unit → M) (y : M) ↦ r (v (Sum.inl 0)) (v (Sum.inr ())) y) ?_ hb
+  simpa using hr.preimage_comp
+    ![(Sum.inl (Sum.inl 0) : (Fin 1 ⊕ Unit) ⊕ Unit), Sum.inl (Sum.inr ()), Sum.inr ()]
+
 /-- Every elementary substructure of a transitive set `M` is closed under `insert` (for results
 remaining in `M`). -/
 theorem insert_mem {M : ZFSet.{u}} (X : Language.set.ElementarySubstructure M)
@@ -96,17 +111,10 @@ theorem insert_mem {M : ZFSet.{u}} (X : Language.set.ElementarySubstructure M)
     (hab : insert (a : ZFSet.{u}) (b : ZFSet.{u}) ∈ M) :
     (⟨insert (a : ZFSet.{u}) (b : ZFSet.{u}), hab⟩ : M) ∈ X := by
   let D : Set M := {z : M | (z : ZFSet.{u}) = insert (a : ZFSet.{u}) (b : ZFSet.{u})}
-  have hD : (X : Set M).Definable₁ Language.set D := by
-    change (X : Set M).Definable Language.set
-      {v : Fin 1 → M | (v 0 : ZFSet.{u}) = insert (a : ZFSet.{u}) (b : ZFSet.{u})}
-    refine Set.Definable.ofPred_const (L := Language.set)
-      (p := fun (v : Fin 1 → M) (x : M) ↦
-        (v 0 : ZFSet.{u}) = insert (x : ZFSet.{u}) (b : ZFSet.{u})) ?_ ha
-    exact Set.Definable.ofPred_const (L := Language.set)
-      (p := fun (v : Fin 1 ⊕ Unit → M) (y : M) ↦
-        (v (Sum.inl 0) : ZFSet.{u}) = insert (v (Sum.inr ()) : ZFSet.{u}) (y : ZFSet.{u}))
-      (hM.definable_eq_insert (X : Set M) (Sum.inl (Sum.inr ())) (Sum.inr ())
-        (Sum.inl (Sum.inl 0))) hb
+  have hD : (X : Set M).Definable₁ Language.set D :=
+    definable₁_of_ternary
+      (r := fun z x y ↦ (z : ZFSet.{u}) = insert (x : ZFSet.{u}) (y : ZFSet.{u}))
+      (hM.definable_eq_insert (X : Set M) (1 : Fin 3) 2 0) ha hb
   obtain ⟨z, hzD, hzX⟩ := X.meetsDefinable D ⟨⟨_, hab⟩, rfl⟩ hD
   exact (Subtype.ext hzD : z = ⟨_, hab⟩) ▸ hzX
 
@@ -143,17 +151,10 @@ theorem mem_of_isFunction_of_pair_mem {M : ZFSet.{u}}
     (hb : b ∈ X) (hf : f ∈ X) (hfun : (f : ZFSet.{u}).IsFunction)
     (hpair : ZFSet.pair (b : ZFSet.{u}) (y : ZFSet.{u}) ∈ (f : ZFSet.{u})) : y ∈ X := by
   let D : Set M := {z : M | ZFSet.pair (b : ZFSet.{u}) (z : ZFSet.{u}) ∈ (f : ZFSet.{u})}
-  have hD : (X : Set M).Definable₁ Language.set D := by
-    change (X : Set M).Definable Language.set
-      {v : Fin 1 → M | ZFSet.pair (b : ZFSet.{u}) (v 0 : ZFSet.{u}) ∈ (f : ZFSet.{u})}
-    refine Set.Definable.ofPred_const (L := Language.set)
-      (p := fun (v : Fin 1 → M) (x : M) ↦
-        ZFSet.pair (x : ZFSet.{u}) (v 0 : ZFSet.{u}) ∈ (f : ZFSet.{u})) ?_ hb
-    exact Set.Definable.ofPred_const (L := Language.set)
-      (p := fun (v : Fin 1 ⊕ Unit → M) (g : M) ↦
-        ZFSet.pair (v (Sum.inr ()) : ZFSet.{u}) (v (Sum.inl 0) : ZFSet.{u}) ∈ (g : ZFSet.{u}))
-      (hM.definable_pair_mem (X : Set M) (Sum.inl (Sum.inr ())) (Sum.inl (Sum.inl 0))
-        (Sum.inr ())) hf
+  have hD : (X : Set M).Definable₁ Language.set D :=
+    definable₁_of_ternary
+      (r := fun z x g ↦ ZFSet.pair (x : ZFSet.{u}) (z : ZFSet.{u}) ∈ (g : ZFSet.{u}))
+      (hM.definable_pair_mem (X : Set M) (1 : Fin 3) 0 2) hb hf
   obtain ⟨z, hzD, hzX⟩ := X.meetsDefinable D ⟨y, hpair⟩ hD
   exact Subtype.ext (hfun.eq_of_pair_mem hzD hpair) ▸ hzX
 
@@ -519,10 +520,10 @@ private theorem supTransfiniteIterate_elemStep_spec {κ : Cardinal.{u}} (hκ : �
     let S : Set.Iio o → Language.set.ElementarySubstructure (H_ θ) :=
       fun i ↦ ⟨supTransfiniteIterate (elemStep hκ hκ' hκθ) i.val X₀.toSubstructure,
         (ih i.val i.property (i.property.trans ho)).1⟩
-    have hdir : Directed (· ≤ ·) S := fun i j ↦
-      ⟨max i j,
-        supTransfiniteIterate_mono _ (le_elemStep hκ hκ' hκθ) (le_max_left i.val j.val),
-        supTransfiniteIterate_mono _ (le_elemStep hκ hκ' hκθ) (le_max_right i.val j.val)⟩
+    have hS : Monotone S :=
+      (supTransfiniteIterate_monotone _ (le_elemStep hκ hκ' hκθ)).comp
+        (Set.subtypeVal_monotone (Set.Iio o))
+    have hdir : Directed (· ≤ ·) S := hS.directed_le
     have hlim_eq : supTransfiniteIterate (elemStep hκ hκ' hκθ) o X₀.toSubstructure =
         (ElementarySubstructure.iSup S hdir).toSubstructure := by
       rw [supTransfiniteIterate_limit _ _ hlim, ElementarySubstructure.toSubstructure_iSup]
@@ -578,9 +579,8 @@ private theorem isNormal_supOrdBelow_supTransfiniteIterate {κ : Cardinal.{u}} (
     have : Nonempty (Set.Iio o.val) := ⟨⟨0, hlim.pos⟩⟩
     have hdir : Directed (· ≤ ·)
         (fun i : Set.Iio o.val ↦ supTransfiniteIterate step i.val X₀.toSubstructure) :=
-      fun i j ↦ ⟨max i j,
-        supTransfiniteIterate_mono _ (le_elemStep hκ hκ' hκθ) (le_max_left i.val j.val),
-        supTransfiniteIterate_mono _ (le_elemStep hκ hκ' hκθ) (le_max_right i.val j.val)⟩
+      ((supTransfiniteIterate_monotone _ (le_elemStep hκ hκ' hκθ)).comp
+        (Set.subtypeVal_monotone (Set.Iio o.val))).directed_le
     rw [supTransfiniteIterate_limit _ _ hlim, Substructure.mem_iSup_of_directed hdir] at hx
     obtain ⟨⟨η, hηo⟩, hηx⟩ := hx
     exact (le_ciSup Ordinal.bddAbove_of_small

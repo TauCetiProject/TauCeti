@@ -40,11 +40,15 @@ formula `ψ` into the formula asserting that a variable is the least ordinal sat
   ordinal satisfying a given unary bounded formula.
 * `FirstOrder.Language.set.realize_subsetFormula`: the meaning of the formula `x ⊆ y` in a structure
   for the language of set theory.
+* `FirstOrder.Language.set.realize_isLeastOrdFormula`: the meaning of `isLeastOrdFormula` in any
+  structure for the language of set theory.
 * `FirstOrder.Language.set.isDeltaZero_*`: each formula is `Δ₀`.
-* `ZFSet.realize_*`: their satisfaction in the universe of sets.
+* `ZFSet.realize_*`: their satisfaction in the universe of sets, together with
+  `ZFSet.realize_isLeastOrdFormula`.
 * `ZFSet.IsTransitive.realize_*`: absoluteness of all nine formulas for a transitive set, together
   with `ZFSet.IsTransitive.realize_isLeastOrdFormula`.
-* `ZFClass.IsTransitive.realize_*`: absoluteness of all nine formulas for a transitive class.
+* `ZFClass.IsTransitive.realize_*`: absoluteness of all nine formulas for a transitive class,
+  together with `ZFClass.IsTransitive.realize_isLeastOrdFormula`.
 
 ## References
 
@@ -169,6 +173,26 @@ def isLeastOrdFormula (ψ : Language.set.BoundedFormula α 1) :
     Language.set.BoundedFormula α 1 :=
   BoundedFormula.relabel (k := 0) (Sum.inr : Fin 1 → α ⊕ Fin 1) isOrdinalFormula ⊓ ψ ⊓
     (∼(ψ.liftAt 1 0)).allMem &0
+
+/-- In any structure for the language of set theory, `isLeastOrdFormula ψ` holds of `xs` under
+parameters `v` exactly when `xs 0` satisfies `isOrdinalFormula`, `ψ` holds at `(v, xs)`, and no
+element standing in the membership relation to `xs 0` satisfies `ψ` under `v`. -/
+theorem realize_isLeastOrdFormula {N : Type*} [Language.set.Structure N]
+    (ψ : Language.set.BoundedFormula α 1) (v : α → N) (xs : Fin 1 → N) :
+    (isLeastOrdFormula ψ).Realize v xs ↔
+      isOrdinalFormula.Realize xs ∧ ψ.Realize v xs ∧
+        ∀ w : N, Structure.RelMap mem ![w, xs 0] → ¬ ψ.Realize v ![w] := by
+  simp only [isLeastOrdFormula, realize_inf, realize_allMem, realize_not,
+    Formula.boundedFormula_realize_relabel, Sum.elim_comp_inr,
+    BoundedFormula.realize_liftAt_one (Nat.zero_le 1), and_assoc]
+  refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ forall_congr' fun w ↦
+    imp_congr_right fun _ ↦ not_congr ?_
+  have hidx : (Fin.snoc xs w ∘
+      fun i : Fin 1 ↦ if (i : ℕ) < 0 then Fin.castSucc i else i.succ) = ![w] := by
+    funext i
+    rw [Fin.eq_zero i]
+    exact Fin.snoc_last (α := fun _ ↦ N) w xs
+  rw [hidx]
 
 end set
 
@@ -323,6 +347,15 @@ theorem realize_omegaFormula (v : Fin 1 → ZFSet.{u}) :
     rw [h, ← Ordinal.toZFSet_omega0]
     exact ⟨⟨ω, Ordinal.isSuccLimit_omega0, rfl⟩, fun y hy ↦ hy⟩
 
+/-- In the universe of sets, `isLeastOrdFormula ψ` holds of `xs` under parameters `v` exactly
+when `xs 0` is a von Neumann ordinal satisfying `ψ` and no member of `xs 0` satisfies `ψ`. -/
+@[simp]
+theorem realize_isLeastOrdFormula (ψ : Language.set.BoundedFormula α 1)
+    (v : α → ZFSet.{u}) (xs : Fin 1 → ZFSet.{u}) :
+    (set.isLeastOrdFormula ψ).Realize v xs ↔
+      (xs 0).IsOrdinal ∧ ψ.Realize v xs ∧ ∀ w ∈ xs 0, ¬ ψ.Realize v ![w] := by
+  simp [set.realize_isLeastOrdFormula, relMap_mem]
+
 /-- **Absoluteness of inclusion**: in a transitive set, two elements satisfy the formula `x ⊆ y`
 exactly when the first is a subset of the second. -/
 theorem IsTransitive.realize_subsetFormula (hM : M.IsTransitive) (v : α → M) (i j : α) :
@@ -399,17 +432,7 @@ theorem IsTransitive.realize_isLeastOrdFormula (hM : M.IsTransitive)
     (set.isLeastOrdFormula ψ).Realize v xs ↔
       (xs 0 : ZFSet.{u}).IsOrdinal ∧ ψ.Realize v xs ∧
         ∀ w : M, (w : ZFSet.{u}) ∈ (xs 0 : ZFSet.{u}) → ¬ ψ.Realize v ![w] := by
-  simp only [set.isLeastOrdFormula, realize_inf, realize_allMem, realize_not,
-    ZFSet.relMap_mem_coe, Formula.boundedFormula_realize_relabel, Sum.elim_comp_inr,
-    hM.realize_isOrdinalFormula, BoundedFormula.realize_liftAt_one (Nat.zero_le 1), and_assoc]
-  refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ forall_congr' fun w ↦
-    imp_congr_right fun _ ↦ not_congr ?_
-  have hidx : (Fin.snoc xs w ∘
-      fun i : Fin 1 ↦ if (i : ℕ) < 0 then Fin.castSucc i else i.succ) = ![w] := by
-    funext i
-    rw [Fin.eq_zero i]
-    exact Fin.snoc_last (α := fun _ ↦ M) w xs
-  rw [hidx]
+  simp [set.realize_isLeastOrdFormula, hM.realize_isOrdinalFormula]
 
 end ZFSet
 
@@ -480,5 +503,15 @@ theorem IsTransitive.realize_omegaFormula (hC : C.IsTransitive) (v : Fin 1 → C
     set.omegaFormula.Realize v ↔ (v 0 : ZFSet.{u}) = ZFSet.omega := by
   rw [← hC.formula_realize_val_comp set.isDeltaZero_omegaFormula, ZFSet.realize_omegaFormula]
   rfl
+
+/-- In a transitive class `C`, `isLeastOrdFormula ψ` holds of `xs` under parameters `v` exactly
+when `xs 0` is a von Neumann ordinal satisfying `ψ` and no member of `xs 0` in `C` satisfies
+`ψ`. -/
+theorem IsTransitive.realize_isLeastOrdFormula (hC : C.IsTransitive)
+    (ψ : Language.set.BoundedFormula α 1) (v : α → C) (xs : Fin 1 → C) :
+    (set.isLeastOrdFormula ψ).Realize v xs ↔
+      (xs 0 : ZFSet.{u}).IsOrdinal ∧ ψ.Realize v xs ∧
+        ∀ w : C, (w : ZFSet.{u}) ∈ (xs 0 : ZFSet.{u}) → ¬ ψ.Realize v ![w] := by
+  simp [set.realize_isLeastOrdFormula, hC.realize_isOrdinalFormula]
 
 end ZFClass
