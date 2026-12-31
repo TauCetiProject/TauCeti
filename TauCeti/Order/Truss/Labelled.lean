@@ -61,6 +61,10 @@ is a bordism. -/
   /-- The underlying element of the disjoint union. -/
   val : T ⊕ S
 
+/-- A collage element is the element built from its underlying sum element. -/
+theorem Collage_def (x : Collage R) : x = ⟨x.val⟩ :=
+  (rfl)
+
 namespace Collage
 
 variable {R : T → S → Prop}
@@ -204,6 +208,11 @@ structure LabelledBordism (t : OneTruss T) (s : OneTruss S) (L : T ⥤ C) (L' : 
   /-- Compatibility with face maps of the target. -/
   map_right : ∀ ⦃a : T⦄ ⦃b b' : S⦄ (hR : R a b) (hb : b ≤ b'),
     mapRel hR ≫ L'.map (homOfLE hb) = mapRel (isBordism.mono le_rfl hR hb)
+
+/-- A labelled bordism is determined by its bordism proof and its label morphisms. -/
+theorem LabelledBordism_def (F : LabelledBordism t s L L' R) :
+    F = ⟨F.isBordism, F.mapRel, F.map_left, F.map_right⟩ :=
+  (rfl)
 
 namespace LabelledBordism
 
@@ -527,6 +536,10 @@ functor from its face order to the category `C` of labels. Its morphisms are lab
   /-- The labelling of the face order. -/
   label : toTBord.Carrier ⥤ C
 
+/-- A labelled coordinate 1-truss is the object built from its underlying 1-truss and its labelling. -/
+theorem LBord_def (X : LBord C) : X = ⟨X.toTBord, X.label⟩ :=
+  (rfl)
+
 namespace LBord
 
 variable {C : Type u} [Category.{v} C]
@@ -544,6 +557,10 @@ theorem truss_def (X : LBord C) : X.truss = X.toTBord.truss :=
   rel : X.toTBord.Carrier → Y.toTBord.Carrier → Prop
   /-- The relation is a labelled bordism. -/
   labelled : X.truss.LabelledBordism Y.truss X.label Y.label rel
+
+/-- A morphism of labelled coordinate 1-trusses is the morphism built from its relation and its labelled bordism. -/
+theorem Hom_def {X Y : LBord C} (f : Hom X Y) : f = ⟨f.rel, f.labelled⟩ :=
+  (rfl)
 
 /-- Morphisms of `LBord C` are equal when their relations and label morphisms agree. -/
 lemma hom_ext {X Y : LBord C} {f g : Hom X Y} (hrel : f.rel = g.rel)
