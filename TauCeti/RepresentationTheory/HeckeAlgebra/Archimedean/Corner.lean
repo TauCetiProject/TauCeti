@@ -166,11 +166,9 @@ theorem mem_finiteTypePart_iff
     (isIdempotentElem_ofCompact_finiteTypeIdempotent (I := I) h S)).mem_smul_top_iff_smul_eq_self
 
 /-- The part `e_S M` grows with `S`. -/
-theorem finiteTypePart_mono : Monotone (finiteTypePart I models M) := fun S T hST m hm ↦ by
-  obtain ⟨a, ha⟩ := exists_finiteTypeIdempotent_mul_eq_of_subset models hST
-  obtain ⟨m, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hm
-  rw [← ha, map_mul, Unitization.inr_mul, mul_smul]
-  exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
+theorem finiteTypePart_mono : Monotone (finiteTypePart I models M) := fun _ _ hST ↦
+  have ⟨_, ha⟩ := exists_finiteTypeIdempotent_mul_eq_of_subset models hST
+  inr_smul_top_le_inr_smul_top (by rw [← map_mul, ha])
 
 /-- **The parts `e_S M` exhaust a nondegenerate module**: finitely many vectors lie in a common
 part. -/
@@ -214,7 +212,7 @@ theorem cornerAction_finiteTypeCornerInclusion
     cornerAction M h T (finiteTypeCornerInclusion I h hST b)
         (Submodule.inclusion (finiteTypePart_mono hST) m) =
       Submodule.inclusion (finiteTypePart_mono hST) (cornerAction M h S b m) :=
-  Subtype.ext <| by simp
+  IsIdempotentElem.inclusion_smul_inclusion _ _ _ _ b m
 
 end Module
 

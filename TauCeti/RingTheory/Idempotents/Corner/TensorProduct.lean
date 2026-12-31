@@ -77,11 +77,7 @@ private noncomputable def cornerTensorLinearEquiv :
 
 private theorem val_cornerTensorLinearEquiv_tmul (x : he.Corner) (y : hf.Corner) :
     (he.cornerTensorLinearEquiv (R := R) hf (x ⊗ₜ y)).val = x.val ⊗ₜ y.val := by
-  rw [cornerTensorLinearEquiv, LinearEquiv.coe_ofLinearMap, LinearMap.comp_apply,
-    compressLinearMap_apply, val_compress, TensorProduct.map_tmul, cornerValLinearMap_apply,
-    cornerValLinearMap_apply, Algebra.TensorProduct.tmul_mul_tmul,
-    Algebra.TensorProduct.tmul_mul_tmul, mul_corner_val, mul_corner_val, corner_val_mul,
-    corner_val_mul]
+  simp [cornerTensorLinearEquiv, val_compress, Algebra.TensorProduct.tmul_mul_tmul]
 
 /-- **The corner of a tensor product at a pure tensor of idempotents is the tensor product of the
 corners**: `eAe ⊗ fBf ≃ (e ⊗ f) (A ⊗ B) (e ⊗ f)`, induced by the inclusions of the corners. -/

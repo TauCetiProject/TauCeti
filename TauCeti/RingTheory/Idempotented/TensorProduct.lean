@@ -212,7 +212,7 @@ variable {A H H' : Type*} [CommSemiring A] [NonUnitalSemiring H] [Module A H]
 
 /-- **Local units of a tensor product.** For finitely many elements `t` of `H ⊗ H'` there are finite
 subsets `u` of `H` and `v` of `H'` such that `e ⊗ f` is a two-sided local unit of all `t` as soon as
-`e` is one of the elements of `u` and `f` of those of `v`. -/
+`e` is a two-sided local unit of all elements of `u` and `f` of all elements of `v`. -/
 theorem exists_finset_forall_tmul_mul_eq_self (s : Finset (H ⊗[A] H')) :
     ∃ (u : Finset H) (v : Finset H'), ∀ (e : H) (f : H'), (∀ x ∈ u, e * x = x ∧ x * e = x) →
       (∀ y ∈ v, f * y = y ∧ y * f = y) →

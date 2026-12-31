@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Unitization
 public import TauCeti.RingTheory.Idempotents.Corner.Inclusion
 public import TauCeti.RingTheory.Idempotents.Module
+import TauCeti.Algebra.Algebra.Unitization
 import TauCeti.RingTheory.Idempotents.Corner.Simple
 
 /-!
@@ -30,6 +31,8 @@ inclusion is compatible with the inclusion `eHe → fHf`.
 
 ## Main results
 
+* `TauCeti.inr_smul_top_le_inr_smul_top`: `eM` is contained in `fM` if `e` is a right multiple
+  of `f`.
 * `IsIdempotentElem.isSimpleModule_corner_inr_smul_top`: for simple `M`, a nonzero `eM` is a simple
   `eHe`-module.
 * `IsIdempotentElem.nonempty_linearEquiv_of_corner_inr`: simple modules with isomorphic nonzero
@@ -47,6 +50,15 @@ public section
 open Unitization
 open scoped Pointwise
 
+/-- If `e` is a right multiple of `f` in a nonunital algebra `H`, then `eM` is contained in `fM`
+for every `H`-module `M`. -/
+theorem TauCeti.inr_smul_top_le_inr_smul_top {A H S M : Type*} [CommSemiring A]
+    [NonUnitalSemiring H] [Module A H] [IsScalarTower A H H] [SMulCommClass A H H] [Semiring S]
+    [AddCommMonoid M] [Module (Unitization A H) M] [Module S M]
+    [SMulCommClass (Unitization A H) S M] {e f a : H} (h : f * a = e) :
+    (e : Unitization A H) • (⊤ : Submodule S M) ≤ (f : Unitization A H) • ⊤ :=
+  Submodule.smul_top_le_smul_top_of_dvd (.intro (a : Unitization A H) (by rw [← inr_mul, h]))
+
 namespace IsIdempotentElem
 
 variable {A H : Type*} [CommRing A] [NonUnitalRing H] [Module A H] [IsScalarTower A H H]
@@ -58,7 +70,7 @@ private def cornerInrAlgHom : he.Corner →ₐ[A] (IsIdempotentElem.inr A he).Co
   .mk'
     { toFun x := ⟨x.val, (Subsemigroup.mem_corner_iff (IsIdempotentElem.inr A he)).2
         ⟨by rw [← inr_mul, he.mul_corner_val], by rw [← inr_mul, he.corner_val_mul]⟩⟩
-      map_one' := rfl
+      map_one' := Subtype.ext (by simp)
       map_mul' x y := Subtype.ext (inr_mul A x.val y.val)
       map_zero' := Subtype.ext (inr_zero A)
       map_add' x y := Subtype.ext (inr_add A x.val y.val) }
@@ -75,9 +87,8 @@ private theorem cornerInrAlgHom_bijective : Function.Bijective (cornerInrAlgHom 
   · -- an element of the corner of the unitization has scalar part zero
     have h0 : x.val.fst = 0 := by
       rw [← (IsIdempotentElem.inr A he).mul_corner_val x, fst_mul, fst_inr, zero_mul]
-    have hx : (x.val.snd : Unitization A H) = x.val := Unitization.ext h0.symm rfl
-    rw [val_cornerInrAlgHom_apply, val_compress, inr_mul, inr_mul, hx, mul_corner_val,
-      corner_val_mul]
+    rw [val_cornerInrAlgHom_apply, val_compress, inr_mul, inr_mul, inr_snd_of_fst_eq_zero h0,
+      mul_corner_val, corner_val_mul]
 
 variable (A) in
 /-- **The corner `eHe` of a nonunital algebra `H` is the corner at `e` of its unitization.** -/
@@ -161,23 +172,13 @@ theorem nonempty_linearEquiv_of_corner_inr [IsSimpleModule (Unitization A H) M]
         obtain ⟨b, rfl⟩ := (he.cornerInrEquiv A).surjective b
         exact φ.map_smul b x }
 
-omit [SMulCommClass (Unitization A H) S N] in
-include S in
-/-- If `f e = e`, then `eM` is contained in `fM`. -/
-theorem inr_smul_top_le_inr_smul_top (hfe : f * e = e) :
-    (e : Unitization A H) • (⊤ : Submodule S M) ≤ (f : Unitization A H) • ⊤ := by
-  intro x hx
-  obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
-  rw [← hfe, inr_mul, mul_smul]
-  exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
-
 /-- **Enlarging the idempotent.** If `e f = e = f e`, the inclusion of `eM` in `fM` is compatible
 with the inclusion of `eHe` in `fHf`. -/
 theorem inclusion_smul_inclusion (hef : e * f = e) (hfe : f * e = e) (b : he.Corner)
     (x : ↥((e : Unitization A H) • (⊤ : Submodule S M))) :
     he.cornerInclusion A hf hef hfe b •
-        Submodule.inclusion (inr_smul_top_le_inr_smul_top hfe) x =
-      Submodule.inclusion (inr_smul_top_le_inr_smul_top (S := S) (M := M) hfe) (b • x) :=
+        Submodule.inclusion (TauCeti.inr_smul_top_le_inr_smul_top hfe) x =
+      Submodule.inclusion (TauCeti.inr_smul_top_le_inr_smul_top (S := S) (M := M) hfe) (b • x) :=
   Subtype.ext <| by simp
 
 end Module

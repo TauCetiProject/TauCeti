@@ -89,8 +89,8 @@ theorem heckeAction_compactTypeIdempotent_apply_mem (hρ : ρ.IsContinuousGFinit
     simpa using apply_mem_isotypicComponent (f.comp φ.toIntertwiningMap) (φ.symm w)
   rw [compactTypeIdempotent_eq_of_equiv hσ hτ φ, heckeAction_eq_integratedAction,
     toContinuousMap_compactTypeIdempotent, isotypicKernel_eq_smul_star_character,
-    star_character _ hτ (stdOrthonormalBasis 𝕜 _), map_smul, map_sum, LinearMap.smul_apply,
-    LinearMap.sum_apply]
+    star_character _ hτ (stdOrthonormalBasis 𝕜 _)]
+  simp only [map_smul, map_sum, LinearMap.smul_apply, LinearMap.sum_apply]
   exact hle <| Submodule.smul_mem _ _ <| sum_mem fun i _ ↦
     hρ.integratedAction_matrixCoeff_apply_mem hτ hu _ _ v
 
