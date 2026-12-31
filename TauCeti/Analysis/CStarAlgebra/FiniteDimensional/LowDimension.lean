@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Defs
-public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Analysis.CStarAlgebra.FiniteDimensional.Classification
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
@@ -24,22 +22,12 @@ isomorphic (`TauCeti.CStarAlgebra.isEmpty_pi_fin_four_starAlgEquiv_cstarMatrix`)
 The `n × n` matrices over a field contain at most `n` nonzero orthogonal idempotents
 (`Matrix.OrthogonalIdempotents.card_le_card`). So a three-dimensional C⋆-algebra does not embed in
 `M_2(ℂ)`, even if the embedding is not required to preserve the unit
-(`TauCeti.CStarAlgebra.not_injective_of_finrank_eq_three`).
+(`TauCeti.CStarAlgebra.not_injective_nonUnitalStarAlgHom_cstarMatrix_fin_two_of_finrank_eq_three`).
 -/
 
 public section
 
 open Module
-
-/-- There are at most `n` nonzero orthogonal idempotents in the `n × n` matrices over a field. -/
-theorem Matrix.OrthogonalIdempotents.card_le_card {K ι n : Type*} [Field K] [Fintype ι] [Fintype n]
-    [DecidableEq n] {e : ι → Matrix n n K} (he : OrthogonalIdempotents e) (h0 : ∀ i, e i ≠ 0) :
-    Fintype.card ι ≤ Fintype.card n :=
-  calc Fintype.card ι = ∑ _i : ι, 1 := by simp
-    _ ≤ ∑ i, (e i).rank :=
-      Finset.sum_le_sum fun i _ ↦ Nat.one_le_iff_ne_zero.2 fun h ↦ h0 i (rank_eq_zero_iff.1 h)
-    _ = (∑ i, e i).rank := (OrthogonalIdempotents.rank_sum he _).symm
-    _ ≤ _ := rank_le_card_width _
 
 namespace TauCeti.CStarAlgebra
 
@@ -85,7 +73,8 @@ theorem nonempty_starAlgEquiv_pi_fin_three (h : finrank ℂ A = 3) :
 
 omit [FiniteDimensional ℂ A] in
 /-- A three-dimensional C⋆-algebra does not embed in `M_2(ℂ)`, not even with a different unit. -/
-theorem not_injective_of_finrank_eq_three (h : finrank ℂ A = 3)
+theorem not_injective_nonUnitalStarAlgHom_cstarMatrix_fin_two_of_finrank_eq_three
+    (h : finrank ℂ A = 3)
     (f : A →⋆ₙₐ[ℂ] CStarMatrix (Fin 2) (Fin 2) ℂ) : ¬ Function.Injective f := by
   intro hf
   obtain ⟨e⟩ := nonempty_starAlgEquiv_pi_fin_three h
@@ -97,8 +86,7 @@ theorem not_injective_of_finrank_eq_three (h : finrank ℂ A = 3)
         (h1.idem i).eq]
     · beta_reduce
       rw [← CStarMatrix.ofMatrix_symm_mul, ← map_mul f, ← map_mul e.symm, h1.ortho hij,
-        map_zero, map_zero]
-      rfl
+        map_zero, map_zero, CStarMatrix.ofMatrix_symm_zero]
   have := Matrix.OrthogonalIdempotents.card_le_card he fun i h0 ↦ by
     have h1 : f (e.symm (Pi.single i 1)) = 0 := CStarMatrix.ofMatrix.symm.injective h0
     have h2 := EquivLike.injective e.symm

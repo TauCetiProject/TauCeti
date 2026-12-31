@@ -14,7 +14,7 @@ public import TauCeti.Analysis.CStarAlgebra.FiniteDimensional.Trace
 * The zero algebra is the direct sum of no matrix algebras (`eq_zero_of_subsingleton`).
 * For `A = ℂ ⊕ M_2(ℂ)`, the subalgebra of block-diagonal matrices of `M_3(ℂ)`: the dimension is
   `1² + 2² = 5` (`finrank_blocks`), `A` is not commutative (`not_forall_mul_comm_blocks`), and the
-  restriction of the normalized trace of `M_3(ℂ)` is the tracial state with weights `1/3` and `2/3`
+  restriction of the normalized trace of `M_3(ℂ)` is a tracial state
   (`isTracialState_of_forall_eq`).
 -/
 
@@ -64,20 +64,18 @@ theorem isTracialState_of_forall_eq {A : Type*} [NonUnitalCStarAlgebra A] [Parti
   refine (CStarAlgebra.isTracialState_iff_exists_weights e).2
     ⟨![1 / 3, 2 / 3], fun i ↦ by fin_cases i <;> norm_num, by norm_num [Fin.sum_univ_two],
       fun a ↦ ?_⟩
-  have h0 (x : Blocks) : CStarMatrix.normalizedTrace (x 0) = x 0 0 0 := by
-    rw [CStarMatrix.normalizedTrace_eq_sum]
-    change ((Fintype.card (Fin 1) : ℕ) : ℂ)⁻¹ * ∑ i : Fin 1, x 0 i i = _
-    simp
-    rfl
-  have h1 (x : Blocks) : CStarMatrix.normalizedTrace (x 1) = 2⁻¹ * (x 1 0 0 + x 1 1 1) := by
-    rw [CStarMatrix.normalizedTrace_eq_sum]
-    change ((Fintype.card (Fin 2) : ℕ) : ℂ)⁻¹ * ∑ i : Fin 2, x 1 i i = _
-    simp [Fin.sum_univ_two]
-    rfl
-  rw [hτ, Fin.sum_univ_two]
-  change _ = (((1 / 3 : ℝ)) : ℂ) * CStarMatrix.normalizedTrace (e a 0) +
-    ((2 / 3 : ℝ) : ℂ) * CStarMatrix.normalizedTrace (e a 1)
-  rw [h0, h1]
+  -- The sizes are variables here, so that `simp` can rewrite the traces.
+  have h0 {n : ℕ} [NeZero n] (hn : n = 1) (x : CStarMatrix (Fin n) (Fin n) ℂ) :
+      CStarMatrix.normalizedTrace x = x 0 0 := by
+    subst hn
+    simp [CStarMatrix.normalizedTrace_eq_sum]
+  have h1 {n : ℕ} [NeZero n] (hn : n = 2) (x : CStarMatrix (Fin n) (Fin n) ℂ) :
+      CStarMatrix.normalizedTrace x = 2⁻¹ * (x 0 0 + x 1 1) := by
+    subst hn
+    simp [CStarMatrix.normalizedTrace_eq_sum, Fin.sum_univ_two]
+  have h0' := h0 (n := size 0) rfl (e a 0)
+  have h1' := h1 (n := size 1) rfl (e a 1)
+  rw [hτ, Fin.sum_univ_two, h0', h1', Matrix.cons_val_zero, Matrix.cons_val_one]
   push_cast
   ring
 

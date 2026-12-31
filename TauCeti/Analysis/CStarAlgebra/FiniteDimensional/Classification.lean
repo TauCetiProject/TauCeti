@@ -11,6 +11,7 @@ public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 import Mathlib.LinearAlgebra.Matrix.StdBasis
+import TauCeti.Algebra.Star.Pi
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Category.Karoubi
 import TauCeti.Analysis.CStarAlgebra.Category.Simple.EndMatrix
@@ -34,12 +35,12 @@ right Hilbert module `A`. The dagger Karoubi envelope of the C⋆-category of Hi
 unitary splittings, so there the module is an orthogonal sum of objects with scalar endomorphisms,
 and `TauCeti.CStarCategory.exists_nonempty_end_starAlgEquiv_pi_cstarMatrix` applies.
 
-An isomorphism `e : A ≃⋆ₐ[ℂ] ∀ i, CStarMatrix (m i) (m i) ℂ` gives matrix units in `A`, which form
-a linear basis (`TauCeti.CStarAlgebra.matrixUnitBasis`). So the dimension of `A` is the sum of the
-squares of the block sizes (`TauCeti.CStarAlgebra.finrank_eq_sum_card_sq`), and `A` is commutative
-exactly when every block has size at most one
-(`TauCeti.CStarAlgebra.forall_mul_comm_iff_forall_subsingleton`). Hence a commutative
-finite-dimensional C⋆-algebra is `ℂ^d`, with `d` its dimension
+For a star algebra `A`, an isomorphism `e : A ≃⋆ₐ[ℂ] ∀ i, CStarMatrix (m i) (m i) ℂ` gives matrix
+units in `A`, which form a linear basis (`TauCeti.CStarAlgebra.matrixUnitBasis`). So the dimension
+of `A` is the sum of the squares of the block sizes
+(`TauCeti.CStarAlgebra.finrank_eq_sum_card_sq`), and `A` is commutative exactly when every block has
+size at most one (`TauCeti.CStarAlgebra.forall_mul_comm_iff_forall_subsingleton`). Hence a
+commutative finite-dimensional C⋆-algebra is `ℂ^d`, with `d` its dimension
 (`TauCeti.CStarAlgebra.nonempty_starAlgEquiv_pi_of_mul_comm`).
 -/
 
@@ -49,11 +50,11 @@ open CategoryTheory Filter Module Topology
 
 namespace TauCeti.CStarAlgebra
 
-variable {A : Type*} [NonUnitalCStarAlgebra A]
+variable {A : Type*}
 
 section Classification
 
-variable [FiniteDimensional ℂ A]
+variable [NonUnitalCStarAlgebra A] [FiniteDimensional ℂ A]
 
 variable (A) in
 /-- A finite-dimensional C⋆-algebra has a unit. -/
@@ -112,10 +113,12 @@ end Classification
 
 section Blocks
 
-variable {ι : Type*} [Fintype ι] {m : ι → Type*} [∀ i, Fintype (m i)]
+-- Only the operations that `e` transports are used, not the norm of a C⋆-algebra.
+variable [NonUnitalNonAssocSemiring A] [Star A] [Module ℂ A]
+  {ι : Type*} [Fintype ι] {m : ι → Type*} [∀ i, Fintype (m i)]
   (e : A ≃⋆ₐ[ℂ] ∀ i, CStarMatrix (m i) (m i) ℂ)
 
-/-- The **matrix units** of a C⋆-algebra `A` with an isomorphism `e` to a direct sum of matrix
+/-- The **matrix units** of a star algebra `A` with an isomorphism `e` to a direct sum of matrix
 algebras, as a linear basis of `A`. The vector at `⟨i, p, q⟩` corresponds under `e` to the matrix
 unit `e_{pq}` of the block `i` (`TauCeti.CStarAlgebra.map_matrixUnitBasis_apply`). -/
 noncomputable def matrixUnitBasis : Basis (Σ i, m i × m i) ℂ A :=
@@ -228,33 +231,19 @@ end Blocks
 
 section Commutative
 
-/-- A direct sum of matrix algebras of size one is a direct sum of copies of `ℂ`. -/
-private def piUniqueStarAlgEquiv {ι κ : Type*} {m : ι → Type*} [∀ i, Fintype (m i)]
-    [∀ i, Unique (m i)] (σ : κ ≃ ι) :
-    (∀ i, CStarMatrix (m i) (m i) ℂ) ≃⋆ₐ[ℂ] (κ → ℂ) where
-  toFun x k := x (σ k) default default
-  invFun f i := .ofMatrix (.of fun _ _ ↦ f (σ.symm i))
-  left_inv x := by
-    ext i p q
-    simp only [Subsingleton.elim p default, Subsingleton.elim q default]
-    exact congrArg (fun j ↦ x j default default) (σ.apply_symm_apply i)
-  right_inv f := by ext; simp
-  map_mul' x y := by ext; simp [CStarMatrix.mul_apply]
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  map_star' x := by ext; simp [CStarMatrix.star_apply]
-
-variable [FiniteDimensional ℂ A]
+variable [NonUnitalCStarAlgebra A] [FiniteDimensional ℂ A]
 
 /-- **Commutative finite-dimensional C⋆-algebras.** A commutative C⋆-algebra of finite dimension `d`
 is isomorphic, as a star algebra, to `ℂ^d`. -/
 theorem nonempty_starAlgEquiv_pi_of_mul_comm (h : ∀ a b : A, a * b = b * a) :
     Nonempty (A ≃⋆ₐ[ℂ] (Fin (finrank ℂ A) → ℂ)) := by
   obtain ⟨k, n, hn, ⟨e⟩⟩ := exists_nonempty_starAlgEquiv_pi_cstarMatrix A
-  have := (forall_mul_comm_iff_forall_subsingleton e).1 h
-  have (i : Fin k) : Unique (Fin (n i)) := uniqueOfSubsingleton ⟨0, hn i⟩
+  have hs := (forall_mul_comm_iff_forall_subsingleton e).1 h
+  obtain rfl : n = fun _ ↦ 1 := funext fun i ↦
+    le_antisymm (by simpa using Fintype.card_le_one_iff_subsingleton.2 (hs i)) (hn i)
   have hd : finrank ℂ A = k := by simp [finrank_eq_sum_card_sq e]
-  exact ⟨e.trans (piUniqueStarAlgEquiv (finCongr hd))⟩
+  rw [hd]
+  exact ⟨e.trans (.piCongrRight fun _ ↦ (CStarMatrix.toOneByOne (Fin 1) ℂ ℂ).symm)⟩
 
 end Commutative
 
