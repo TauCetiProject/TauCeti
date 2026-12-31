@@ -42,6 +42,15 @@ or with Mathlib's structure on the sphere of a finite-dimensional space, which i
   map into the sphere.
 * `TauCeti.contMDiff_normalize_unitSphere`: the radial map `z ↦ z / ‖z‖` from `E ∖ {0}` to the
   sphere is analytic.
+
+## References
+
+The charts, the proof that the atlas is analytic, and the smoothness of the inclusion and of the
+codomain restriction follow `stereographic'`, `EuclideanSpace.instChartedSpaceSphere`,
+`EuclideanSpace.instIsManifoldSphere`, `contMDiff_coe_sphere` and `ContMDiff.codRestrict_sphere` in
+Mathlib's `Mathlib/Geometry/Manifold/Instances/Sphere.lean` (Heather Macbeth). The isometry from
+`(ℝ ∙ v)ᗮ` to the model space is here the reflection `TauCeti.orthogonalUnitIsometry v v₀`, in place
+of an orthonormal basis.
 -/
 
 public section
@@ -78,8 +87,11 @@ theorem stereographicHyperplane_apply (v₀ v x : sphere (0 : E) 1) :
 
 theorem coe_stereographicHyperplane_symm_apply (v₀ v : sphere (0 : E) 1) (y : (ℝ ∙ (v₀ : E))ᗮ) :
     ((stereographicHyperplane v₀ v).symm y : E) =
-      stereoInvFunAux (v : E) ((orthogonalUnitIsometry v v₀).symm y : E) :=
-  (rfl)
+      stereoInvFunAux (v : E) (orthogonalUnitIsometry v₀ v y : E) := by
+  rw [← orthogonalUnitIsometry_symm]
+  -- The inverse of `stereographicHyperplane v₀ v` is by definition the inverse of the isometry
+  -- followed by the inverse of `stereographic`, whose formula is `stereoInvFunAux`.
+  rfl
 
 /-- The unit sphere of a real inner product space `E` is a charted space modelled on the hyperplane
 orthogonal to a given point `v₀` of the sphere. -/
@@ -99,19 +111,18 @@ theorem contDiff_coe_stereographicHyperplane_symm {m : ℕ∞ω} (v₀ v : spher
     ContDiff ℝ m fun y ↦ ((stereographicHyperplane v₀ v).symm y : E) := by
   simp only [coe_stereographicHyperplane_symm_apply]
   exact (contDiff_stereoInvFunAux.comp (ℝ ∙ (v : E))ᗮ.subtypeL.contDiff).comp
-    (orthogonalUnitIsometry v v₀).symm.contDiff
+    (orthogonalUnitIsometry v₀ v).contDiff
 
-/-- The formula for a chart of the unit sphere defines an analytic function on an open subset of the
-ambient space. -/
-private theorem contDiffOn_stereographicHyperplane {m : ℕ∞ω} (v₀ v : sphere (0 : E) 1) :
-    ContDiffOn ℝ m (fun z : E ↦ orthogonalUnitIsometry v v₀ (stereoToFun (v : E) z))
-      {z | innerSL ℝ (v : E) z ≠ 1} :=
-  (orthogonalUnitIsometry v v₀).contDiff.comp_contDiffOn contDiffOn_stereoToFun
-
-/-- A point of the sphere other than `v` lies in the domain of the formula for the chart. -/
-private theorem innerSL_ne_one {v x : sphere (0 : E) 1} (h : x ≠ v) :
-    innerSL ℝ (v : E) x ≠ 1 := by
-  rwa [innerSL_apply_apply, real_inner_comm, ne_eq, ← sphere_ext_iff]
+/-- The formula for a chart of the unit sphere defines a function on the ambient space which is
+analytic at the points of the chart domain. -/
+private theorem contDiffAt_stereographicHyperplane {m : ℕ∞ω} (v₀ : sphere (0 : E) 1)
+    {v x : sphere (0 : E) 1} (h : x ≠ v) :
+    ContDiffAt ℝ m (fun z : E ↦ orthogonalUnitIsometry v v₀ (stereoToFun (v : E) z)) x := by
+  have hx : innerSL ℝ (v : E) x ≠ 1 := by
+    rwa [innerSL_apply_apply, real_inner_comm, ne_eq, ← sphere_ext_iff]
+  exact (orthogonalUnitIsometry v v₀).contDiff.contDiffAt.comp (x : E)
+    (contDiffOn_stereoToFun.contDiffAt
+      ((isOpen_ne.preimage (innerSL ℝ (v : E)).continuous).mem_nhds hx))
 
 /-- The unit sphere of a real inner product space is an analytic manifold. -/
 instance instIsManifoldUnitSphere (v₀ : sphere (0 : E) 1) :
@@ -124,8 +135,8 @@ instance instIsManifoldUnitSphere (v₀ : sphere (0 : E) 1) :
         (fun z : E ↦ orthogonalUnitIsometry w v₀ (stereoToFun (w : E) z)) ∘ (↑) :=
       funext fun x ↦ by rw [stereographicHyperplane_apply, comp_apply]
     rw [hw, comp_assoc]
-    refine (contDiffOn_stereographicHyperplane v₀ w).comp
-      (contDiff_coe_stereographicHyperplane_symm v₀ v).contDiffOn fun y hy ↦ innerSL_ne_one ?_
+    refine fun y hy ↦ (contDiffAt_stereographicHyperplane v₀ ?_).comp_contDiffWithinAt y
+      (contDiff_coe_stereographicHyperplane_symm v₀ v).contDiffWithinAt
     simpa using hy
 
 /-- The inclusion of the unit sphere into the ambient inner product space is analytic. -/
@@ -146,8 +157,6 @@ theorem _root_.ContMDiff.codRestrict_unitSphere (v₀ : sphere (0 : E) 1) {f : M
     ContMDiff I 𝓘(ℝ, (ℝ ∙ (v₀ : E))ᗮ) m (codRestrict f (sphere (0 : E) 1) hf') := by
   refine fun x ↦ contMDiffAt_iff_target.2 ⟨(hf.continuous.codRestrict hf').continuousAt, ?_⟩
   set y := codRestrict f (sphere (0 : E) 1) hf' x
-  have hopen : IsOpen {z | innerSL ℝ ((-y : sphere (0 : E) 1) : E) z ≠ 1} :=
-    isOpen_ne.preimage (innerSL ℝ _).continuous
   have hchart : extChartAt 𝓘(ℝ, (ℝ ∙ (v₀ : E))ᗮ) y ∘ codRestrict f (sphere (0 : E) 1) hf' =
       (fun z : E ↦ orthogonalUnitIsometry (-y) v₀ (stereoToFun ((-y : sphere (0 : E) 1) : E) z)) ∘
         f := by
@@ -155,8 +164,8 @@ theorem _root_.ContMDiff.codRestrict_unitSphere (v₀ : sphere (0 : E) 1) {f : M
     rw [comp_apply, extChartAt_coe, modelWithCornersSelf_coe, id_comp, chartAt_unitSphere,
       stereographicHyperplane_apply, val_codRestrict_apply, comp_apply]
   rw [hchart]
-  exact ((contDiffOn_stereographicHyperplane v₀ (-y)).contDiffAt (hopen.mem_nhds
-    (innerSL_ne_one (x := y) (ne_neg_of_mem_unit_sphere ℝ y)))).contMDiffAt.comp x (hf x)
+  exact (contDiffAt_stereographicHyperplane v₀
+    (ne_neg_of_mem_unit_sphere ℝ y)).contMDiffAt.comp x (hf x)
 
 /-- The radial projection of the punctured space onto the unit sphere is smooth for the manifold
 structure of the sphere modelled on the hyperplane orthogonal to `v₀`. -/
@@ -179,6 +188,11 @@ theorem coe_unitSphereModelDiffeomorph (v₀ v₁ : sphere (0 : E) 1) :
     ⇑(unitSphereModelDiffeomorph v₀ v₁) = id :=
   (rfl)
 
+@[simp]
+theorem unitSphereModelDiffeomorph_symm (v₀ v₁ : sphere (0 : E) 1) :
+    (unitSphereModelDiffeomorph v₀ v₁).symm = unitSphereModelDiffeomorph v₁ v₀ :=
+  (rfl)
+
 /-- The identity of the unit sphere of an `n + 1`-dimensional space, as a diffeomorphism from the
 manifold structure modelled on the hyperplane orthogonal to `v₀` onto Mathlib's structure modelled
 on `EuclideanSpace ℝ (Fin n)`. -/
@@ -192,6 +206,11 @@ def unitSphereModelDiffeomorphEuclidean (n : ℕ) [Fact (finrank ℝ E = n + 1)]
 @[simp]
 theorem coe_unitSphereModelDiffeomorphEuclidean (n : ℕ) [Fact (finrank ℝ E = n + 1)]
     (v₀ : sphere (0 : E) 1) : ⇑(unitSphereModelDiffeomorphEuclidean n v₀) = id :=
+  (rfl)
+
+@[simp]
+theorem coe_unitSphereModelDiffeomorphEuclidean_symm (n : ℕ) [Fact (finrank ℝ E = n + 1)]
+    (v₀ : sphere (0 : E) 1) : ⇑(unitSphereModelDiffeomorphEuclidean n v₀).symm = id :=
   (rfl)
 
 end TauCeti

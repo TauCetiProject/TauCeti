@@ -66,6 +66,11 @@ theorem nhd_parabolaRetractiveEmbedding (n : ℕ∞ω) : (parabolaRetractiveEmbe
   SmoothRetractiveEmbedding.nhd_ofContMDiffOn
 
 @[simp]
+theorem retract_parabolaRetractiveEmbedding (n : ℕ∞ω) (z : (parabolaRetractiveEmbedding n).nhd) :
+    (parabolaRetractiveEmbedding n).retract z = (z : EuclideanSpace ℝ (Fin 2)) 0 :=
+  SmoothRetractiveEmbedding.retract_ofContMDiffOn z
+
+@[simp]
 theorem projection_parabolaRetractiveEmbedding (n : ℕ∞ω) (z : EuclideanSpace ℝ (Fin 2)) :
     (parabolaRetractiveEmbedding n).projection z = !₂[z 0, z 0 ^ 2] :=
   SmoothRetractiveEmbedding.projection_ofContMDiffOn (Opens.mem_top z)

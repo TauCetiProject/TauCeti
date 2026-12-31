@@ -16,7 +16,8 @@ hyperplanes `(ℝ ∙ v)ᗮ` and `(ℝ ∙ w)ᗮ`, in every dimension.
 
 ## Main definitions
 
-* `TauCeti.orthogonalUnitIsometry v w`: the isometry `(ℝ ∙ v)ᗮ ≃ₗᵢ[ℝ] (ℝ ∙ w)ᗮ`.
+* `TauCeti.orthogonalUnitIsometry v w`: the isometry `(ℝ ∙ v)ᗮ ≃ₗᵢ[ℝ] (ℝ ∙ w)ᗮ`. Its inverse is
+  `TauCeti.orthogonalUnitIsometry w v`.
 -/
 
 public section
@@ -43,5 +44,14 @@ def orthogonalUnitIsometry (v w : sphere (0 : E) 1) : (ℝ ∙ (v : E))ᗮ ≃�
 theorem coe_orthogonalUnitIsometry_apply (v w : sphere (0 : E) 1) (x : (ℝ ∙ (v : E))ᗮ) :
     (orthogonalUnitIsometry v w x : E) = (ℝ ∙ (v - w : E))ᗮ.reflection x :=
   (rfl)
+
+@[simp]
+theorem orthogonalUnitIsometry_symm (v w : sphere (0 : E) 1) :
+    (orthogonalUnitIsometry v w).symm = orthogonalUnitIsometry w v := by
+  refine LinearIsometryEquiv.ext fun x ↦
+    (orthogonalUnitIsometry v w).symm_apply_eq.2 (Subtype.ext ?_)
+  have h : (ℝ ∙ (w - v : E)) = ℝ ∙ (v - w : E) := by
+    rw [← neg_sub, ← neg_singleton, Submodule.span_neg]
+  simp only [coe_orthogonalUnitIsometry_apply, h, Submodule.reflection_reflection]
 
 end TauCeti

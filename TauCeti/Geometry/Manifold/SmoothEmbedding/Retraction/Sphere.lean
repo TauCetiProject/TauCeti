@@ -246,6 +246,24 @@ theorem coe_unitSphereRetractiveEmbedding (n : ℕ∞ω) (v₀ : sphere (0 : E) 
     ⇑(unitSphereRetractiveEmbedding n v₀) = ((↑) : sphere (0 : E) 1 → E) := by
   rw [unitSphereRetractiveEmbedding, coe_sphereRetractiveEmbedding]
 
+@[simp]
+theorem nhd_unitSphereRetractiveEmbedding (n : ℕ∞ω) (v₀ : sphere (0 : E) 1) :
+    (unitSphereRetractiveEmbedding n v₀).nhd = puncturedSpace E := by
+  rw [unitSphereRetractiveEmbedding, nhd_sphereRetractiveEmbedding]
+
+@[simp]
+theorem coe_retract_unitSphereRetractiveEmbedding (n : ℕ∞ω) (v₀ : sphere (0 : E) 1)
+    (z : (unitSphereRetractiveEmbedding n v₀).nhd) :
+    ((unitSphereRetractiveEmbedding n v₀).retract z : E) = normalize (z : E) :=
+  coe_retract_sphereRetractiveEmbedding (contMDiff_coe_unitSphere v₀)
+    (contMDiff_normalize_unitSphere v₀) z
+
+/-- The ambient form of the radial retraction is the normalization, also at the origin. -/
+@[simp]
+theorem projection_unitSphereRetractiveEmbedding (n : ℕ∞ω) (v₀ : sphere (0 : E) 1) (z : E) :
+    (unitSphereRetractiveEmbedding n v₀).projection z = normalize z := by
+  rw [unitSphereRetractiveEmbedding, projection_sphereRetractiveEmbedding]
+
 /-- For the manifold structure modelled on the hyperplane orthogonal to `v₀`, the tangent space of
 the unit sphere at `y` is the hyperplane orthogonal to `y`. -/
 theorem range_mvfderiv_coe_unitSphere (v₀ y : sphere (0 : E) 1) :
@@ -293,6 +311,24 @@ theorem euclideanSphereRetractiveEmbedding_eq (n : ℕ∞ω) (k : ℕ) [Fact (fi
 theorem coe_euclideanSphereRetractiveEmbedding (n : ℕ∞ω) (k : ℕ) [Fact (finrank ℝ E = k + 1)] :
     ⇑(euclideanSphereRetractiveEmbedding E n k) = ((↑) : sphere (0 : E) 1 → E) := by
   rw [euclideanSphereRetractiveEmbedding, coe_sphereRetractiveEmbedding]
+
+@[simp]
+theorem nhd_euclideanSphereRetractiveEmbedding (n : ℕ∞ω) (k : ℕ) [Fact (finrank ℝ E = k + 1)] :
+    (euclideanSphereRetractiveEmbedding E n k).nhd = puncturedSpace E := by
+  rw [euclideanSphereRetractiveEmbedding, nhd_sphereRetractiveEmbedding]
+
+@[simp]
+theorem coe_retract_euclideanSphereRetractiveEmbedding (n : ℕ∞ω) (k : ℕ)
+    [Fact (finrank ℝ E = k + 1)] (z : (euclideanSphereRetractiveEmbedding E n k).nhd) :
+    ((euclideanSphereRetractiveEmbedding E n k).retract z : E) = normalize (z : E) :=
+  coe_retract_sphereRetractiveEmbedding contMDiff_coe_sphere contMDiff_normalize_sphere z
+
+/-- The ambient form of the radial retraction is the normalization, also at the origin. -/
+@[simp]
+theorem projection_euclideanSphereRetractiveEmbedding (n : ℕ∞ω) (k : ℕ)
+    [Fact (finrank ℝ E = k + 1)] (z : E) :
+    (euclideanSphereRetractiveEmbedding E n k).projection z = normalize z := by
+  rw [euclideanSphereRetractiveEmbedding, projection_sphereRetractiveEmbedding]
 
 end FiniteDimensional
 

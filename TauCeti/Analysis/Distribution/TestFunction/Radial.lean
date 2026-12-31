@@ -28,6 +28,8 @@ weak derivative of the profile `V` on `(0, ∞)`, as in
 ## Main declarations
 
 * `ContDiff.comp_norm_smul_self`: the radial vector field `x ↦ k ‖x‖ • x` is smooth.
+* `DifferentiableAt.hasFDerivAt_comp_norm_smul_self`: its derivative at `z ≠ 0`, for any `k`
+  differentiable at `‖z‖`.
 * `ContDiff.exists_norm_fderiv_comp_norm_smul_self_le`: its derivative is bounded when `k`
   is `C¹` with compact support.
 * `TauCeti.radialTestField`: the radial test vector field `x ↦ k ‖x‖ • x` in `𝓓(⊤, E)`.
@@ -62,9 +64,10 @@ theorem ContDiff.comp_norm_smul_self (hk : ContDiff ℝ ∞ k) (hks : tsupport k
       (eventuallyEq_zero_comp_norm_smul_self hks)
   · exact (hk.contDiffAt.comp x (contDiffAt_norm ℝ hx)).smul contDiffAt_id
 
-/-- The derivative of the radial vector field `y ↦ k ‖y‖ • y` at a point `z ≠ 0`. -/
-private theorem hasFDerivAt_comp_norm_smul_self {z : E} (hk : DifferentiableAt ℝ k ‖z‖)
-    (hz : z ≠ 0) :
+/-- The derivative of the radial vector field `y ↦ k ‖y‖ • y` at a point `z ≠ 0`, for `k`
+differentiable at `‖z‖`. -/
+theorem DifferentiableAt.hasFDerivAt_comp_norm_smul_self {z : E}
+    (hk : DifferentiableAt ℝ k ‖z‖) (hz : z ≠ 0) :
     HasFDerivAt (fun y : E ↦ k ‖y‖ • y)
       (k ‖z‖ • ContinuousLinearMap.id ℝ E +
         (deriv k ‖z‖ • fderiv ℝ (‖·‖) z).smulRight z) z :=
@@ -97,7 +100,7 @@ theorem ContDiff.exists_norm_fderiv_comp_norm_smul_self_le (hk : ContDiff ℝ 1 
     exact mul_le_mul_of_nonneg_right (hA _) (norm_nonneg y)
   have hle : ‖fderiv ℝ (fun y : E ↦ ‖y‖) z‖ ≤ 1 := by
     simpa using norm_fderiv_le_of_lipschitz ℝ (lipschitzWith_one_norm (E := E)) (x₀ := z)
-  rw [(hasFDerivAt_comp_norm_smul_self (hk.differentiable one_ne_zero ‖z‖) hz).fderiv]
+  rw [((hk.differentiable one_ne_zero ‖z‖).hasFDerivAt_comp_norm_smul_self hz).fderiv]
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
   · refine (norm_smul_le _ _).trans ?_
     calc ‖k ‖z‖‖ * ‖ContinuousLinearMap.id ℝ E‖ ≤ A * 1 := by
@@ -141,7 +144,7 @@ theorem divergenceCLM_radialTestField {hk : ContDiff ℝ ∞ k}
     simp
   have hn : DifferentiableAt ℝ (‖·‖) x :=
     (contDiffAt_norm (n := 1) ℝ hx).differentiableAt one_ne_zero
-  rw [(hasFDerivAt_comp_norm_smul_self (hk.differentiable (by simp) ‖x‖) hx).fderiv]
+  rw [((hk.differentiable (by simp) ‖x‖).hasFDerivAt_comp_norm_smul_self hx).fderiv]
   simp only [ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul, map_add,
     map_smul, ContinuousLinearMap.coe_id, LinearMap.trace_id, ContinuousLinearMap.coe_smulRight,
     LinearMap.trace_smulRight, LinearMap.smul_apply, ContinuousLinearMap.coe_coe,
