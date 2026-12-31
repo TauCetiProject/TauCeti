@@ -26,8 +26,8 @@ import TauCeti.LinearAlgebra.Submodule.EqOn
 Let `l` be a cocharacter of an affine monoid over a commutative semiring. Its generic point
 `l(T)` acts on the weight space of weight `n` by multiplication by `Tⁿ`
 (`BialgHom.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace`). Conversely, over a domain,
-a vector `v` whose line is stable under `l(T)`, and on which some functional takes the value `1`, is
-a weight vector
+a vector `v` whose line is stable under `l(T)`, and on which some functional does not vanish, is a
+weight vector
 (`BialgHom.exists_mem_cocharacterWeightSpace_of_endOfPoint_genericPoint_eq`). On an arbitrary
 vector, taking the coefficient of `Tʲ` after applying `l(T)` to `a Tᵏ ⊗ v` gives
 `a ⊗ pⱼ₋ₖ(v)`, where `pⱼ₋ₖ` is the weight projection
@@ -417,9 +417,9 @@ theorem endOfPoint_evalZeroPoint_tmul_of_mem_cocharacterWeightSpace
     l.rTensor_coeff_endOfPoint_genericPoint_mul_oppositeCocharacter_tmul l' a hv, add_zero]
 
 /-- **A vector spanning a line stable under a cocharacter is a weight vector**, over a domain and
-for a vector on which some functional takes the value `1`. -/
+for a vector on which some functional does not vanish. -/
 theorem exists_mem_cocharacterWeightSpace_of_endOfPoint_genericPoint_eq [IsDomain R]
-    (l : H →ₐc[R] LaurentPolynomial R) {v : V} {φ : Module.Dual R V} (hφ : φ v = 1)
+    (l : H →ₐc[R] LaurentPolynomial R) {v : V} {φ : Module.Dual R V} (hφ : φ v ≠ 0)
     {c : LaurentPolynomial R}
     (hc : Comodule.endOfPoint V (genericPoint R l).ofConv (1 ⊗ₜ v) = c ⊗ₜ v) :
     ∃ n, v ∈ l.cocharacterWeightSpace V n := by
@@ -436,8 +436,9 @@ theorem exists_mem_cocharacterWeightSpace_of_endOfPoint_genericPoint_eq [IsDomai
     (v := v) (by rintro rfl; simp at hφ)
   have hn0 : c.coeff n ≠ 0 := fun h ↦ hn (by rw [hproj, h, zero_smul])
   have h := congrArg φ (l.cocharacterWeightProj_cocharacterWeightProj_self n v)
-  simp only [hproj, map_smul, hφ, smul_eq_mul, mul_one] at h
-  have h1 : c.coeff n = 1 := mul_left_cancel₀ hn0 (by rw [h, mul_one])
+  simp only [hproj, map_smul, smul_eq_mul] at h
+  have h1 : c.coeff n = 1 :=
+    mul_right_cancel₀ hφ ((mul_left_cancel₀ hn0 h).trans (one_mul _).symm)
   exact ⟨n, by simpa [hproj, h1] using l.cocharacterWeightProj_mem n v⟩
 
 end GenericPoint

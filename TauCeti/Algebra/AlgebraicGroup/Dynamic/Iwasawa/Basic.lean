@@ -130,9 +130,12 @@ private theorem IsSeparatingParabolicSemiInvariant.exists_inv_mul_mapValue_mem_p
         baseChangePointsMulEquiv_mem_parabolic_iff]
       exact hP)
   obtain ⟨y, rfl⟩ := b.surjective y
+  have hι : (Algebra.ofId κ k).restrictScalars R = IsScalarTower.toAlgHom R κ k := by
+    ext
+    simp
   refine ⟨y, ?_⟩
   rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal,
-    AlgHom.mapValue_baseChangePointsMulEquiv, ← map_inv, ← map_mul,
+    AlgHom.mapValue_baseChangePointsMulEquiv, hι, ← map_inv, ← map_mul,
     baseChangePointsMulEquiv_mem_parabolic_iff] at hy
   exact hy
 
@@ -163,6 +166,7 @@ private theorem exists_mapValue_mul_eq_of_mapValue_residue [Algebra.Smooth R H]
   have hyh : (AlgHom.mapValue (Algebra.ofId R V) y)⁻¹ * h ∈
       parabolicCongruenceSubgroup l (maximalIdeal V) := by
     rw [← inv_mem_iff, mul_inv_rev, inv_inv]
+    -- The residue field of `V` is by definition `V ⧸ maximalIdeal V`, with the quotient map.
     exact mem_parabolicCongruenceSubgroup_iff.mpr hy
   obtain ⟨v, ⟨-, hv⟩, z, hz, w, hw, hvzw⟩ :=
     (mem_parabolicCongruenceSubgroup_iff_exists_mul_mul_eq (maximalIdeal_le_jacobson _)).mp hyh

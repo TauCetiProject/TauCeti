@@ -326,7 +326,8 @@ theorem exists_isSeparatingParabolicSemiInvariant [IsDomain R] [IsPrincipalIdeal
   obtain ⟨c, hcl⟩ := Submodule.map_baseChange_span_singleton_le_iff.mp
     ((hP _).mp (levi_le_parabolic (genericPoint_mem_levi (A := R) l))).le
   obtain ⟨φ, hφ⟩ := Module.isUnimodular_iff.mp hv
-  obtain ⟨n, hvn⟩ := l.exists_mem_cocharacterWeightSpace_of_endOfPoint_genericPoint_eq hφ hcl
+  obtain ⟨n, hvn⟩ :=
+    l.exists_mem_cocharacterWeightSpace_of_endOfPoint_genericPoint_eq (φ := φ) (by simp [hφ]) hcl
   exact ⟨_, isSeparatingParabolicSemiInvariant_matrixCoefficient hl (fun A _ _ p ↦ hP p) hvn hφ⟩
 
 end TauCeti.Cocharacter

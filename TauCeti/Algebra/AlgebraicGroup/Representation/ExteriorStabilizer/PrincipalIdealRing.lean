@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Basic
 import TauCeti.Algebra.Coalgebra.Subcomodule.Noetherian
 import TauCeti.LinearAlgebra.ExtensionBasis
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Subspace
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Chevalley's theorem over a principal ideal domain
@@ -81,8 +82,7 @@ theorem exists_comodule_mem_quotientPointsSubgroup_iff [IsDomain R] [IsPrincipal
     -- The coordinate ring of the subgroup is by definition the quotient of `H` by `I`.
     exact Ideal.Quotient.eq_zero_iff_mem.trans (I.mem_definingSubspace W x).symm
   have : Module.IsTorsionFree R (W ⧸ I.definingSubspace W) :=
-    Function.Injective.moduleIsTorsionFree _ (LinearMap.ker_eq_bot.mp
-      ((I.definingSubspace W).ker_liftQ_eq_bot q hq.ge hq.le)) (map_smul _)
+    hq ▸ LinearMap.isTorsionFree_quotient_ker q
   obtain ⟨n, b, s, hbs, hs⟩ := (I.definingSubspace W).exists_basis_span_image_eq_of_free
   let d := Module.finrank R (I.definingSubspace W)
   let := Comodule.exteriorPower R H W d
