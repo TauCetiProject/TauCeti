@@ -62,8 +62,9 @@ generation passes to finite direct sums and quotients.
 * `Representation.exists_isOpen_forall_apply_eq_of_forall_mem`: a linear map between smooth
   representations that is equivariant for a normal subgroup `Z` is equivariant for an open subgroup
   containing `Z`, if the source is finitely generated over `Z`.
-* `Representation.finite_asModule_compactInduction`: compact induction from an open subgroup of a
-  smooth finitely generated module is finitely generated.
+* `Representation.finite_asModule_compactInduction`: compact induction from an open subgroup `H`
+  of a smooth representation which is finitely generated over `A[H]` is finitely generated over
+  `A[G]`.
 * `Representation.finite_asModule_iff_exists_compactInduction_surjective`: when the group has a
   compact open subgroup and the finitely generated submodules of a smooth representation have
   finite length, finite type is equivalent to being a quotient of compact induction from a
@@ -328,7 +329,7 @@ length, for instance a torsion one over a Noetherian ring of dimension at most o
 generated over `A[G]` exactly when it is a quotient of compact induction from a compact open
 subgroup acting trivially on a finite-length module. The forward direction is
 `Representation.exists_compactInduction_surjective_isFiniteLength`; the converse holds for every
-open subgroup and every smooth finitely generated coefficient module
+open subgroup `U` and every smooth representation of `U` which is finitely generated over `A[U]`
 (`Representation.finite_asModule_compactInduction`). See Colmez–Dospinescu–Nizioł (2023), §1.1.2,
 p. 10. -/
 theorem finite_asModule_iff_exists_compactInduction_surjective [IsSmooth ρ]

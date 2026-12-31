@@ -45,8 +45,8 @@ theorem BlockUnitriangular.pow_eq_one [DecidableEq m] {α : Type*} [LinearOrder 
 
 /-- An upper-unitriangular `m × m` matrix over a ring of prime characteristic `p` has order
 dividing `p ^ Fintype.card m`. -/
-theorem IsUpperUnitriangular.pow_eq_one [LinearOrder m] [Ring R] {p : ℕ} [Fact p.Prime] [CharP R p]
-    {M : Matrix m m R} (hM : M.IsUpperUnitriangular) : M ^ p ^ Fintype.card m = 1 := by
+theorem IsUpperUnitriangular.pow_eq_one [LinearOrder m] [Ring R] {p : ℕ} [Fact p.Prime]
+    [CharP R p] {M : Matrix m m R} (hM : M.IsUpperUnitriangular) : M ^ p ^ Fintype.card m = 1 := by
   obtain ⟨htri, hdiag⟩ := (isUpperUnitriangular_def _).mp hM
   refine BlockUnitriangular.pow_eq_one (b := id) (blockUnitriangular_iff.mpr ⟨htri, ?_⟩)
   rintro i _ rfl
@@ -61,14 +61,15 @@ variable {m R : Type*} [Fintype m]
 /-- Over a commutative ring of prime characteristic `p`, the block upper unitriangular matrices form
 a `p`-group. -/
 theorem isPGroup_unitriangularSubgroup [DecidableEq m] {α : Type*} [LinearOrder α] (b : m → α)
-    [CommRing R] {p : ℕ} [Fact p.Prime] [CharP R p] : IsPGroup p (unitriangularSubgroup b R) :=
-  fun g ↦ ⟨Fintype.card m, Subtype.ext (Units.ext (by
+    [CommRing R] {p : ℕ} [Fact p.Prime] [CharP R p] :
+    IsPGroup p (unitriangularSubgroup b R) := fun g ↦
+  ⟨Fintype.card m, Subtype.ext (Units.ext (by
     rw [Subgroup.coe_pow, Units.val_pow_eq_pow_val]
     exact ((mem_unitriangularSubgroup b).mp g.property).pow_eq_one))⟩
 
 /-- Over a ring of prime characteristic `p`, the upper-unitriangular group is a `p`-group. -/
-theorem isPGroup_upperUnitriangularGroup [LinearOrder m] [Ring R] {p : ℕ} [Fact p.Prime] [CharP R p] :
-    IsPGroup p (upperUnitriangularGroup m R) := fun g ↦
+theorem isPGroup_upperUnitriangularGroup [LinearOrder m] [Ring R] {p : ℕ} [Fact p.Prime]
+    [CharP R p] : IsPGroup p (upperUnitriangularGroup m R) := fun g ↦
   ⟨Fintype.card m, Subtype.ext (Units.ext (by
     rw [Subgroup.coe_pow, Units.val_pow_eq_pow_val]
     exact (UpperUnitriangularGroup.isUpperUnitriangular g).pow_eq_one))⟩

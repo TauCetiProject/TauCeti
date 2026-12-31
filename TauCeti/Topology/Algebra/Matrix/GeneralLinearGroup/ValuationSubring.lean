@@ -31,8 +31,6 @@ generally, the principal congruence subgroup `ker (GL_n(𝒪) → GL_n(k))` and 
 
 * `Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring`: `GL_n(𝒪) → GL_n(K)` is an
   open embedding. So its range `GL_n(𝒪)` is open, and compact when `𝒪` is.
-* `ValuationSubring.isOpen_of_range_generalLinearGroup_map_subtype_le`: a subgroup of `GL_n(K)`
-  containing `GL_n(A)`, for an open valuation subring `A` of a topological field `K`, is open.
 * `Valued.isCompact_of_isOpen_of_le_range_generalLinearGroup_map_valuationSubring`: an open
   subgroup of `GL_n(K)` contained in `GL_n(𝒪)` is compact when `𝒪` is.
 * `Valued.maximal_isCompact_range_generalLinearGroup_map_valuationSubring`: `GL_n(𝒪)` is a maximal
@@ -59,15 +57,6 @@ Apache 2.0, Copyright 2026 Anthropic PBC), `src/Lib/LocalGL/Iwahori/ParahoricStr
 public section
 
 open Matrix Topology
-
-/-- Let `A` be an open valuation subring of a topological field `K`. A subgroup of `GL_n(K)`
-containing `GL_n(A)` is open. -/
-theorem ValuationSubring.isOpen_of_range_generalLinearGroup_map_subtype_le {K ι : Type*} [Field K]
-    [TopologicalSpace K] [IsTopologicalRing K] [Fintype ι] [DecidableEq ι]
-    {A : ValuationSubring K} (hA : IsOpen (A : Set K)) {H : Subgroup (GL ι K)}
-    (h : (GeneralLinearGroup.map A.subtype).range ≤ H) : IsOpen (H : Set (GL ι K)) :=
-  Subgroup.isOpen_mono h
-    (IsOpenEmbedding.generalLinearGroup_map hA.isOpenEmbedding_subtypeVal).isOpen_range
 
 namespace Valued
 

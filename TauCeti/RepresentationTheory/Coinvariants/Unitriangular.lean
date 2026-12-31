@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.Valuation.ValuationSubring
@@ -20,20 +19,22 @@ This file gives two criteria for a representation to have no nonzero coinvariant
 block unitriangular matrices, that is, under the unipotent radical of a standard parabolic subgroup
 of a general linear group.
 
-Over a finite ring of prime characteristic `p` this group is a finite `p`-group, so it is enough
-that it fixes no nonzero vector. For a valuation ring `O` of a field `F`, the block unitriangular
-matrices over `O` map onto those over the residue field. So for a representation of a subgroup of
-`GL_m(F)` which contains the block unitriangular matrices over `O`, and is inflated from the residue
-field on the integral matrices, the vanishing of the coinvariants can be checked over the residue
-field.
+Over a finite ring of prime characteristic `p` this group is a finite `p`-group. So for a
+representation on a vector space, over a field of any characteristic, it is enough that the group
+fixes no nonzero vector.
+
+For a valuation ring `O` of a field `F`, the block unitriangular matrices over `O` map onto those
+over the residue field. Take a representation, over any commutative ring, of a subgroup of `GL_m(F)`
+which contains the block unitriangular matrices over `O`. If it is inflated from the residue field
+on the integral matrices, the vanishing of its coinvariants can be checked over the residue field.
 
 ## Main results
 
 * `Representation.coinvariantsKer_unitriangularSubgroup_eq_top`: the criterion in terms of fixed
-  vectors, over a finite ring of prime characteristic, and
-  `Representation.coinvariantsKer_unitriangularSubgroup_fin_two_eq_top`: the case of `GL₂`.
+  vectors, for a representation of `GL_m` of a finite ring of prime characteristic on a vector
+  space.
 * `Representation.coinvariantsKer_unitriangularSubgroup_subgroupOf_eq_top_of_residue`: the criterion
-  in terms of the residue field, for any valuation subring.
+  in terms of the residue field, for any valuation subring and any commutative coefficient ring.
 -/
 
 public section
@@ -43,32 +44,16 @@ open Matrix TauCeti
 namespace Representation
 
 /-- **Coinvariants under block unitriangular matrices over a finite ring.** Let `R` be a finite
-commutative ring of prime characteristic `p`, for instance a finite field. If the block unitriangular
-matrices over `R` fix no nonzero vector of a representation of `GL_m(R)` on a vector space, then its
-coinvariants under these matrices are zero. There is no condition on the characteristic of the
-coefficient field. -/
+commutative ring of prime characteristic `p`, for instance a finite field. If the block
+unitriangular matrices over `R` fix no nonzero vector of a representation of `GL_m(R)` on a vector
+space, then its coinvariants under these matrices are zero. There is no condition on the
+characteristic of the coefficient field. -/
 theorem coinvariantsKer_unitriangularSubgroup_eq_top {k V R α m : Type*} [Field k] [AddCommGroup V]
     [Module k V] [CommRing R] [Finite R] (p : ℕ) [Fact p.Prime] [CharP R p] [Fintype m]
     [DecidableEq m] [LinearOrder α] {b : m → α} {τ : Representation k (GL m R) V}
     (h : invariants (τ.comp (unitriangularSubgroup b R).subtype) = ⊥) :
     Coinvariants.ker (τ.comp (unitriangularSubgroup b R).subtype) = ⊤ :=
   coinvariantsKer_eq_top_of_isPGroup _ (isPGroup_unitriangularSubgroup (p := p) b) h
-
-/-- **Coinvariants under the upper unitriangular matrices of `GL₂` over a finite ring.** Let `R` be a
-finite commutative ring of prime characteristic `p`. If the matrices `[1, x; 0, 1]` over `R` fix no
-nonzero vector of a representation of `GL₂(R)` on a vector space, then its coinvariants under these
-matrices are zero. -/
-theorem coinvariantsKer_unitriangularSubgroup_fin_two_eq_top {k V R : Type*} [Field k]
-    [AddCommGroup V] [Module k V] [CommRing R] [Finite R] (p : ℕ) [Fact p.Prime] [CharP R p]
-    {τ : Representation k (GL (Fin 2) R) V}
-    (h : ∀ v, (∀ x, τ (GeneralLinearGroup.upperRightHom x) v = v) → v = 0) :
-    Coinvariants.ker
-      (τ.comp (unitriangularSubgroup (fun a : Fin 2 ↦ decide (1 ≤ a)) R).subtype) = ⊤ := by
-  refine coinvariantsKer_unitriangularSubgroup_eq_top p ((Submodule.eq_bot_iff _).mpr fun v hv ↦
-    h v fun x ↦ hv ⟨GeneralLinearGroup.upperRightHom x, (mem_unitriangularSubgroup _).mpr
-      (blockUnitriangular_iff_forall_le.mpr fun i j hij ↦ ?_)⟩)
-  revert hij
-  fin_cases i <;> fin_cases j <;> simp
 
 variable {A F V α m : Type*} [CommRing A] [Field F] [AddCommGroup V] [Module A V] [Fintype m]
   [DecidableEq m] [LinearOrder α] {O : ValuationSubring F} {H : Subgroup (GL m F)}

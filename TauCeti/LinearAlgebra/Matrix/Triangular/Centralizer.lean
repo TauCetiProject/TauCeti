@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The centralizer of the invertible upper triangular matrices
@@ -34,12 +35,10 @@ theorem exists_eq_smul_one_of_forall_commute_blockTriangular {ι R : Type*} [Fin
     ∃ c : R, T = c • 1 := by
   obtain ⟨t, ht⟩ := exists_ne (1 : Rˣ)
   -- Commuting with the diagonal matrix with one entry `t ≠ 1` kills the off-diagonal entries.
-  have hoff (i j : ι) (hij : i ≠ j) : T i j = 0 := by
-    have h := congrFun₂ (hT (diagonal (Function.update 1 j t.val))
-      (by simp [Finset.prod_update_of_mem]) (blockTriangular_diagonal _)).eq i j
-    rw [mul_diagonal, diagonal_mul, Function.update_self, Function.update_of_ne hij,
-      Pi.one_apply, one_mul] at h
-    exact (mul_right_eq_self₀.mp h).resolve_left (by simpa using ht)
+  have hoff (i j : ι) (hij : i ≠ j) : T i j = 0 :=
+    TauCeti.apply_eq_zero_of_commute_diagonal (hT (diagonal (Function.update 1 j t.val))
+      (by simp [Finset.prod_update_of_mem]) (blockTriangular_diagonal _)).symm
+      fun h ↦ ht (by simpa [Function.update_of_ne hij] using h.symm)
   -- Commuting with a transvection makes two diagonal entries equal.
   have hdiag (i j : ι) (hij : i < j) : T i i = T j j := by
     have h := congrFun₂ (hT (transvection i j 1) (by simp [det_transvection_of_ne i j hij.ne])
