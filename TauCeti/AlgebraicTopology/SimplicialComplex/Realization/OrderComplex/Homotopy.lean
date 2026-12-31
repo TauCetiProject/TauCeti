@@ -60,8 +60,7 @@ universe u v
 private theorem homotopicRel_classifyingSpaceMap_of_le {P Q : Type u} [PartialOrder P] [Preorder Q]
     {f g : P →o Q} (hfg : f ≤ g) :
     f.toFunctor.classifyingSpaceMap.hom.HomotopicRel g.toFunctor.classifyingSpaceMap.hom
-      ((orderComplexRealizationHomeomorph P).toContinuousMap ⁻¹'
-        {x | ∀ p ∈ x.val.support, f p = g p}) := by
+      (orderComplexRealizationHomeomorph P ⁻¹' {x | ∀ p ∈ x.val.support, f p = g p}) := by
   classical
   let η : f.toFunctor ⟶ g.toFunctor := { app p := homOfLE (hfg p) }
   refine ⟨⟨η.classifyingSpaceHomotopy, fun t x hx ↦ ?_⟩⟩
@@ -81,7 +80,8 @@ private theorem homotopicRel_classifyingSpaceMap_of_le {P Q : Type u} [PartialOr
     rw [orderComplexRealizationHomeomorph_apply] at hz ⊢
     exact (orderComplexRealizationMap_naturality_apply i w).trans hz
   have h : i.toFunctor ⋙ f.toFunctor = i.toFunctor ⋙ g.toFunctor :=
-    Functor.ext (fun p ↦ hx p.val p.property) (fun _ _ _ ↦ Subsingleton.elim _ _)
+    CategoryTheory.Functor.ext (fun p : y.val.support ↦ hx p.val p.property)
+      (fun _ _ _ ↦ Subsingleton.elim _ _)
   have hη : Functor.whiskerLeft i.toFunctor η = eqToHom h :=
     NatTrans.ext (funext fun _ ↦ Subsingleton.elim _ _)
   rw [← hw]
@@ -108,14 +108,15 @@ theorem homotopicRel_realizationMap_orderComplexMap_of_le [DecidableEq Q] {f g :
       exact (le_or_le_of_mem_orderComplex hσ hp hq).elim (he' p q) fun h ↦ (he' q p h).symm⟩⟩
   let d : ULift.{u} Q →o Q := ⟨ULift.down, fun _ _ h ↦ h⟩
   let lift (h : P →o Q) : P' →o ULift.{u} Q := (h.comp ⟨e, he⟩).uliftRightMap
-  have hlift (h : P →o Q) (p : P) : lift h (ι p) = ULift.up (h p) := by
-    simp [lift, ι]
+  have hlift (h : P →o Q) (p : P) : lift h (ι p) = ULift.up (h p) :=
+    congrArg (fun q ↦ ULift.up (h q)) (e.apply_symm_apply p)
   have key (h : P →o Q) : (orderComplexMap h).realizationMap =
       (orderComplexMap d).realizationMap.comp
         ((orderComplexMap (lift h)).realizationMap.comp ι.realizationMap) := by
     rw [← SimplicialMap.realizationMap_comp, ← SimplicialMap.realizationMap_comp]
     refine congrArg _ (DFunLike.ext _ _ fun p ↦ ?_)
-    simp [hlift, d]
+    have hd (q : ULift.{u} Q) : d q = q.down := rfl
+    simp [hlift, hd]
   have naturality (k : P' →o ULift.{u} Q) :
       (orderComplexRealizationMap (ULift.{u} Q)).hom.comp k.toFunctor.classifyingSpaceMap.hom =
         (orderComplexMap k).realizationMap.comp
