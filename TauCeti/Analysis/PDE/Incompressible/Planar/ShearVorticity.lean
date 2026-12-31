@@ -27,8 +27,8 @@ open Set
 /-- A differentiable shear without interior stagnation has a strictly monotone stream
 function and a Borel vorticity law `γ`. On the interior stream range this law is
 `-U′` evaluated at the unique corresponding height. No wall velocity is prescribed. -/
-theorem Convex.exists_shearVorticity_of_ne_zero {I : Set ℝ} {ψ U : ℝ → ℝ}
-    (hI : Convex ℝ I) (hc : ContinuousOn ψ I)
+theorem Convex.strictMonoOn_or_strictAntiOn_and_exists_measurable_hasDerivAt_neg_of_ne_zero
+    {I : Set ℝ} {ψ U : ℝ → ℝ} (hI : Convex ℝ I) (hc : ContinuousOn ψ I)
     (hd : ∀ y ∈ interior I, HasDerivAt ψ (U y) y) (hne : ∀ y ∈ interior I, U y ≠ 0)
     (hU : ∀ y ∈ interior I, DifferentiableAt ℝ U y) :
     (StrictMonoOn ψ I ∨ StrictAntiOn ψ I) ∧
