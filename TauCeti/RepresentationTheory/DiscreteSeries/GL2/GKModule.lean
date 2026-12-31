@@ -30,7 +30,7 @@ applies. Hence it is finitely generated over `𝔤𝔩₂(ℂ)`.
 
 ## Main statements
 
-* `TauCeti.discreteSeriesGKModule_ρ_neg_one`: the element `-1` of `O(2)` acts on `D_k(μ)` by
+* `TauCeti.discreteSeriesGKModule_ρ_neg_one_apply`: the element `-1` of `O(2)` acts on `D_k(μ)` by
   `(-1) ^ k`.
 * `TauCeti.isIrreducible_discreteSeriesGKModule`: for `k ≥ 1`, `D_k(μ)` is an irreducible
   `(𝔤𝔩₂(ℂ), O(2))`-module.
@@ -82,7 +82,7 @@ theorem discreteSeriesGKModule_ρ_apply_coe (k : ℕ) (μ : ℂ) (g : Matrix.ort
 
 /-- The central element `-1` of `O(2)` acts on `D_k(μ)` by `(-1) ^ k`, the common parity of its
 weights. -/
-theorem discreteSeriesGKModule_ρ_neg_one (k : ℕ) (μ : ℂ) (v : discreteSeries k μ) :
+theorem discreteSeriesGKModule_ρ_neg_one_apply (k : ℕ) (μ : ℂ) (v : discreteSeries k μ) :
     (discreteSeriesGKModule k μ).ρ (-1) v = (-1 : ℂ) ^ k • v := by
   have hv : CompactWeightModule.equivFinsupp (k : ℂ) μ v ∈
       Finsupp.supported ℂ ℂ {ℓ : ℤ | (ℓ : ZMod 2) = (k : ZMod 2)} :=

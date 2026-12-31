@@ -39,7 +39,7 @@ The limit `D_1` of the discrete series corresponds to no representation of `ℍ�
 ## Main results
 
 * `TauCeti.hamiltonSymPower_map_algebraMap_apply_of_two_le` and
-  `TauCeti.discreteSeriesGKModule_ρ_neg_one_eq_realUnitsCharacter`: the central characters.
+  `TauCeti.discreteSeriesGKModule_ρ_neg_one_apply_eq_realUnitsCharacter`: the central characters.
 * `TauCeti.hasSum_discreteSeriesGKModule_neg_integral_character_hamiltonSymPower`: the character
   identity, integrated over the angle.
 * `TauCeti.exists_bijective_discreteSeriesGKModuleHom_iff_nonempty_equiv_hamiltonSymPower`: the
@@ -73,10 +73,10 @@ theorem hamiltonSymPower_map_algebraMap_apply_of_two_le (hk : 2 ≤ k) (s : ℂ)
 /-- **The sign of the central character of `D_k(μ)`**: the element `-1` acts by the value at `-1` of
 the character `t ↦ |t| ^ μ * sgn(t) ^ k`. The derivative of this character along the positive
 scalars is `μ`, the scalar by which the identity matrix acts (`TauCeti.one_lie_discreteSeries`). -/
-theorem discreteSeriesGKModule_ρ_neg_one_eq_realUnitsCharacter (k : ℕ) (μ : ℂ)
+theorem discreteSeriesGKModule_ρ_neg_one_apply_eq_realUnitsCharacter (k : ℕ) (μ : ℂ)
     (v : discreteSeries k μ) :
     (discreteSeriesGKModule k μ).ρ (-1) v = (realUnitsCharacter μ k (-1) : ℂ) • v := by
-  rw [discreteSeriesGKModule_ρ_neg_one, realUnitsCharacter_neg_one, ZMod.val_natCast,
+  rw [discreteSeriesGKModule_ρ_neg_one_apply, realUnitsCharacter_neg_one, ZMod.val_natCast,
     ← neg_one_pow_eq_pow_mod_two]
 
 /-- **The character identity of the Jacquet--Langlands correspondence at the real place.** Let
