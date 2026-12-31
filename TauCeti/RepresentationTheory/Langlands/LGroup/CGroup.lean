@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Points
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Inclusion
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients.Basic
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Topology

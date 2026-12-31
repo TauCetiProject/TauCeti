@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
+import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 
 /-!
 # Reductive models and hyperspecial subgroups
@@ -19,7 +21,8 @@ connected reductive groups. When `O` is a discrete valuation ring with fraction 
 are the generic and special fibers of `Spec O[𝒢] → Spec O`. For general `O` other fibers are not
 tested, so this is weaker than asking `O[𝒢]` to be a reductive group scheme over `O` in the sense
 of `TauCeti.reductiveCommHopfAlgPropertyOver`, whose every geometric fiber is connected reductive;
-such a group scheme gives a reductive model.
+such a group scheme gives a reductive model. The two notions agree when `O` has dimension at most
+one and `K` is its fraction field, because then there are no other fibers.
 
 The predicate `IsHyperspecialSubgroup O P` says that a subgroup `P` of `G(K)` is the group of
 integral points of some reductive model over `O`. It is a generalization, to an arbitrary local
@@ -31,6 +34,8 @@ local field `K` with valuation ring `O`.
 * `TauCeti.IntegralModel.SmoothModel.IsReductive`: the condition on the two selected base changes.
 * `TauCeti.IntegralModel.SmoothModel.isReductive_of_reductiveCommHopfAlgPropertyOver`: a reductive
   group scheme over `O` gives a reductive model.
+* `TauCeti.IntegralModel.SmoothModel.isReductive_iff_reductiveCommHopfAlgPropertyOver`: over a
+  local ring of dimension at most one with fraction field `K`, these are the same.
 * `TauCeti.IntegralModel.IsHyperspecialSubgroup`: the integral points of some reductive model.
 * `TauCeti.IntegralModel.IsHyperspecialSubgroup.comap_mapDomain`,
   `TauCeti.IntegralModel.IsHyperspecialSubgroup.map_conj`: hyperspecial subgroups are carried to
@@ -100,6 +105,39 @@ theorem isReductive_of_reductiveCommHopfAlgPropertyOver
     (h𝒢 : reductiveCommHopfAlgPropertyOver O 𝒢.coord) : 𝒢.IsReductive :=
   ⟨(reductiveCommHopfAlgProperty K).prop_of_iso 𝒢.genericFiberIso (h𝒢.fiber K),
     h𝒢.fiber (IsLocalRing.ResidueField O)⟩
+
+/-- **Reductivity of a model is tested on its generic and special fibers.** Let `O` be a local ring
+of dimension at most one with fraction field `K`, such as a discrete valuation ring. A smooth model
+over `O` is reductive exactly when its coordinate algebra is a reductive group scheme over `O`, that
+is, when every geometric fiber is connected reductive ([Conrad], Definition 3.1.1). -/
+theorem isReductive_iff_reductiveCommHopfAlgPropertyOver [Ring.DimensionLEOne O]
+    [IsFractionRing O K] (𝒢 : SmoothModel O K H) :
+    𝒢.IsReductive ↔ reductiveCommHopfAlgPropertyOver O 𝒢.coord := by
+  refine ⟨fun h ↦ (reductiveCommHopfAlgPropertyOver_iff O _).2 ⟨𝒢.smooth, fun k _ _ _ ↦ ?_⟩,
+    isReductive_of_reductiveCommHopfAlgPropertyOver⟩
+  have := (IsFractionRing.injective O K).isDomain (algebraMap O K)
+  have hprime : (RingHom.ker (algebraMap O k)).IsPrime := RingHom.ker_isPrime _
+  by_cases hker : RingHom.ker (algebraMap O k) = ⊥
+  · have hinj : Function.Injective (algebraMap O k) := (RingHom.injective_iff_ker_eq_bot _).2 hker
+    let : Algebra K k := (IsFractionRing.lift hinj).toAlgebra
+    have : IsScalarTower O K k := .of_algebraMap_eq fun x ↦
+      (IsFractionRing.lift_algebraMap hinj x).symm
+    have hK : reductiveCommHopfAlgProperty K
+        (FiniteTypeCommHopfAlgCat.baseChange (K := K) 𝒢.coord) :=
+      (reductiveCommHopfAlgProperty K).prop_of_iso 𝒢.genericFiberIso.symm h.genericFiber
+    exact (reductiveCommHopfAlgProperty k).prop_of_iso
+      (FiniteTypeCommHopfAlgCat.baseChangeTowerIso O k 𝒢.coord) (hK.baseChange (K := k))
+  · have hmax := IsLocalRing.eq_maximalIdeal (hprime.isMaximal hker)
+    have : IsLocalHom (algebraMap O k) := ⟨fun a ha ↦ by
+      rwa [← IsLocalRing.notMem_maximalIdeal, ← hmax, RingHom.mem_ker, ← ne_eq,
+        ← isUnit_iff_ne_zero]⟩
+    let : Algebra (IsLocalRing.ResidueField O) k :=
+      (IsLocalRing.ResidueField.lift (algebraMap O k)).toAlgebra
+    have : IsScalarTower O (IsLocalRing.ResidueField O) k :=
+      .of_algebraMap_eq fun x ↦ (IsLocalRing.ResidueField.lift_residue_apply _ x).symm
+    exact (reductiveCommHopfAlgProperty k).prop_of_iso
+      (FiniteTypeCommHopfAlgCat.baseChangeTowerIso O k 𝒢.coord)
+      (h.specialFiber.baseChange (K := k))
 
 end SmoothModel
 
