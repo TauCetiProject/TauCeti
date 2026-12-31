@@ -36,6 +36,8 @@ measures (`TauCeti.Probability.not_isMomentDeterminate_logNormalMeasure`).
 * `TauCeti.exists_represents_iff_forall_exists_representsUpTo`: a sequence has a representing
   measure iff it has one up to every degree.
 * `TauCeti.posSemidef_hankel_iff_exists_represents`: Hamburger's theorem.
+* `TauCeti.exists_represents_of_tendsto`: a pointwise limit of represented sequences is
+  represented.
 
 ## References
 
@@ -109,6 +111,17 @@ theorem posSemidef_hankel_iff_exists_represents (m : ℕ → ℝ) :
     obtain ⟨s, w, -, hw, hmk, -⟩ := exists_atomic_of_not_posDef hm hn
     rw [funext hmk]
     exact ⟨_, represents_sum_smul_dirac s fun x hx => (hw x hx).le⟩
+
+/-- **Limits of moment sequences are moment sequences.** If `μ i` represents `m' i` for every `i`
+and `m' i n → m n` for every `n`, then some measure represents `m`: positive semidefiniteness of the
+Hankel matrices passes to the limit, and Hamburger's theorem applies. -/
+theorem exists_represents_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] {μ : ι → Measure ℝ}
+    {m' : ι → ℕ → ℝ} (h : ∀ i, Represents (μ i) (m' i))
+    (hm : ∀ n, Tendsto (fun i => m' i n) l (𝓝 (m n))) : ∃ ρ : Measure ℝ, Represents ρ m :=
+  (posSemidef_hankel_iff_exists_represents m).1 <| isClosed_setOfPred_posSemidef.mem_of_tendsto
+    (f := fun i => Matrix.of fun j k : ℕ => m' i (j + k))
+    (tendsto_pi_nhds.2 fun j => tendsto_pi_nhds.2 fun k => hm (j + k))
+    (Eventually.of_forall fun i => (h i).posSemidef_hankel)
 
 /-! ### Checks -/
 

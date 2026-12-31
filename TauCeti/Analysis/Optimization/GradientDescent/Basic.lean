@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.Gradient
 
 /-!
@@ -137,9 +138,9 @@ theorem LipschitzSmoothWith.apply_gradientDescent_succ_le_sub_mul
 theorem LipschitzSmoothWith.apply_gradientStep_le (hf : LipschitzSmoothWith ℝ K f) (hη : 0 ≤ η)
     (hηK : η * K ≤ 1) (x : E) : f (gradientStep f η x) ≤ f x - η / 2 * ‖∇ f x‖ ^ 2 := by
   have h := hf.apply_gradientStep_le_sub_mul η x
-  have : 0 ≤ η * (1 - η * K) * ‖∇ f x‖ ^ 2 :=
-    mul_nonneg (mul_nonneg hη (sub_nonneg.2 hηK)) (sq_nonneg _)
-  linarith
+  rw [mul_comm (K : ℝ) η] at h
+  exact h.trans (sub_le_sub_left
+    (mul_le_mul_of_nonneg_right (div_two_le_mul_one_sub_mul_div_two hη hηK) (sq_nonneg _)) _)
 
 /-- For a `K`-smooth function, `0 ≤ η` and `η * K ≤ 2`, the values of `f` along gradient descent
 are nonincreasing. -/

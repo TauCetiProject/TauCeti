@@ -26,6 +26,9 @@ compatible with the transitions between charts.
 ## Main definitions
 
 * `AlgebraicGeometry.Proj.veroneseIso`: the isomorphism `Proj A^{(d)} ≅ Proj A`.
+* `AlgebraicGeometry.Proj.isoOfVeroneseEquiv`: the isomorphism `Proj B ≅ Proj A` for a graded
+  algebra `B` isomorphic to `A^{(d)}` by an isomorphism sending the degree `k` part of `B` onto
+  `𝒜 (d k)`.
 
 ## Main results
 
@@ -49,6 +52,8 @@ compatible with the transitions between charts.
   `AlgebraicGeometry.Proj.veroneseIso_inv_toSpecZero` and
   `AlgebraicGeometry.Proj.veroneseIso_hom_toSpecCoeff`: the isomorphism lies over
   `Spec A₀ ≅ Spec A^{(d)}_0`, the degree-zero parts being identified, and over `Spec R`.
+* `AlgebraicGeometry.Proj.isoOfVeroneseEquiv_hom_toSpecCoeff`: the isomorphism
+  `Proj B ≅ Proj A` induced by a graded isomorphism `B ≃ A^{(d)}` lies over `Spec R`.
 
 ## References
 
@@ -503,5 +508,39 @@ theorem veroneseIso_hom_toSpecCoeff :
 theorem veroneseIso_inv_toSpecCoeff :
     (veroneseIso 𝒜 d).inv ≫ toSpecCoeff (veroneseGrading 𝒜 d) = toSpecCoeff 𝒜 := by
   rw [Iso.inv_comp_eq, veroneseIso_hom_toSpecCoeff]
+
+section Equiv
+
+variable {B : Type u} [CommRing B] [Algebra R B] {ℬ : ℕ → Submodule R B} [GradedAlgebra ℬ]
+  (e : B ≃ₐ[R] veronese 𝒜 d) (he : ∀ k x, e x ∈ veroneseGrading 𝒜 d k ↔ x ∈ ℬ k)
+
+/-- **The projective spectrum of a graded algebra isomorphic to a Veronese subalgebra.** If an
+`ℕ`-graded `R`-algebra `B` is isomorphic to the Veronese subalgebra `A^{(d)} = ⨁ₖ 𝒜 (d k)`,
+`d ≠ 0`, by an `R`-algebra isomorphism `e` sending the degree `k` part of `B` onto `𝒜 (d k)`,
+then `Proj B ≅ Proj A`, over `Spec R` (`isoOfVeroneseEquiv_hom_toSpecCoeff`). -/
+noncomputable def isoOfVeroneseEquiv : Proj ℬ ≅ Proj 𝒜 :=
+  isoOfAlgEquiv e he ≪≫ veroneseIso 𝒜 d
+
+/-- The isomorphism `Proj B ≅ Proj A` induced by `e : B ≃ A^{(d)}` is the isomorphism
+`Proj B ≅ Proj A^{(d)}` induced by `e`, followed by `veroneseIso`. -/
+theorem isoOfVeroneseEquiv_def :
+    isoOfVeroneseEquiv 𝒜 d e he = isoOfAlgEquiv e he ≪≫ veroneseIso 𝒜 d :=
+  (rfl)
+
+/-- The isomorphism `Proj B ≅ Proj A` induced by a graded isomorphism `B ≃ A^{(d)}` lies over the
+coefficient ring. -/
+@[reassoc (attr := simp)]
+theorem isoOfVeroneseEquiv_hom_toSpecCoeff :
+    (isoOfVeroneseEquiv 𝒜 d e he).hom ≫ toSpecCoeff 𝒜 = toSpecCoeff ℬ := by
+  rw [isoOfVeroneseEquiv, Iso.trans_hom, Category.assoc, veroneseIso_hom_toSpecCoeff,
+    isoOfAlgEquiv_hom_toSpecCoeff]
+
+/-- The inverse isomorphism `Proj A ≅ Proj B` lies over the coefficient ring. -/
+@[reassoc (attr := simp)]
+theorem isoOfVeroneseEquiv_inv_toSpecCoeff :
+    (isoOfVeroneseEquiv 𝒜 d e he).inv ≫ toSpecCoeff ℬ = toSpecCoeff 𝒜 := by
+  rw [Iso.inv_comp_eq, isoOfVeroneseEquiv_hom_toSpecCoeff]
+
+end Equiv
 
 end AlgebraicGeometry.Proj

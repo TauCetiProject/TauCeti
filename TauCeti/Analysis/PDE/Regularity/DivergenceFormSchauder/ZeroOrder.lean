@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryDat
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
 import TauCeti.Analysis.PDE.Regularity.FrozenCoefficient
 import TauCeti.Data.ENNReal.Inv
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # Global Schauder theory for divergence-form equations with a zero-order term

@@ -215,6 +215,8 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
 * `Continuous.integrable_inner_of_hasCompactSupport_left` and
   `Continuous.integrable_inner_of_hasCompactSupport_right`: the pairing of two continuous
   functions, one of them compactly supported, is integrable.
+* `MeasureTheory.LocallyIntegrableOn.integrable_inner_left_of_memLp_top`: the pairing of a locally
+  integrable field on `s` with an essentially bounded one compactly supported in `s` is integrable.
 * `Continuous.integrable_mul_of_continuousOn`: a continuous function compactly supported in
   a set `U`, times a function continuous on `U`, is integrable.
 * `Continuous.integrable_smul_of_continuousOn`: the same for a scalar multiple of a continuous
@@ -237,6 +239,10 @@ compactly supported weight `ψ`
 (`exists_lintegral_ofReal_mul_enorm_eq_top_of_not_locallyIntegrable`).
 
 ## Attribution
+
+The half-line equivalences `locallyIntegrableOn_Ici_comp_smul_iff` and
+`locallyIntegrableOn_Ici_comp_add_right_iff` adapt B. Braams’s local integrability lemmas
+in `lean-SFIT`, `SFIT/Laplace/Substitution.lean`.
 
 The characterization uses Mathlib's `exists_open_between_and_isCompact_closure`
 to find relatively compact open neighborhoods of individual points.
@@ -392,6 +398,37 @@ theorem LocallyIntegrableOn.integrable_smul_comp_add_smul {G : Type*} [NormedAdd
     mul_le_mul_of_nonneg_left hzR hε.le)]
 
 end MeasureTheory
+
+/-- For an additive Haar measure and `c > 0`, the dilated function `x ↦ f (c • x)` is locally
+integrable on `[a, ∞)` if and only if `f` is locally integrable on `[c • a, ∞)`. -/
+theorem MeasureTheory.locallyIntegrableOn_Ici_comp_smul_iff {X E : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
+    [MeasurableSpace X] [BorelSpace X] [Preorder X] [PosSMulMono ℝ X]
+    [TopologicalSpace E] [ESeminormedAddMonoid E] {μ : Measure X} [μ.IsAddHaarMeasure]
+    {f : X → E} {a : X} {c : ℝ} (hc : 0 < c) :
+    LocallyIntegrableOn (fun x ↦ f (c • x)) (Ici a) μ ↔
+      LocallyIntegrableOn f (Ici (c • a)) μ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_smul_of_mapsTo hc.ne' fun x hx ↦
+    smul_le_smul_of_nonneg_left (mem_Ici.1 hx) hc.le⟩
+  have := h.comp_smul_of_mapsTo (inv_ne_zero hc.ne') (V := Ici (c • a)) fun x hx ↦
+    mem_Ici.2 (by simpa only [inv_smul_smul₀ hc.ne'] using
+      smul_le_smul_of_nonneg_left (mem_Ici.1 hx) (inv_nonneg.2 hc.le))
+  simpa only [smul_inv_smul₀ hc.ne'] using this
+
+/-- For a right-translation-invariant measure, the translated
+function `x ↦ f (x + c)` is locally integrable on `[a, ∞)` if and only if `f`
+is locally integrable on `[a + c, ∞)`. -/
+theorem MeasureTheory.locallyIntegrableOn_Ici_comp_add_right_iff {X E : Type*}
+    [MeasurableSpace X] [AddGroup X] [TopologicalSpace X] [ContinuousAdd X] [BorelSpace X]
+    [Preorder X] [AddRightMono X] [TopologicalSpace E] [ContinuousENorm E]
+    {μ : Measure X} [μ.IsAddRightInvariant] {f : X → E} {a c : X} :
+    LocallyIntegrableOn (fun x ↦ f (x + c)) (Ici a) μ ↔
+      LocallyIntegrableOn f (Ici (a + c)) μ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_add_right_of_mapsTo fun x hx ↦
+    add_le_add_left (mem_Ici.1 hx) c⟩
+  have := h.comp_add_right_of_mapsTo (h := -c) (V := Ici (a + c)) fun x hx ↦
+    le_add_neg_iff_add_le.2 hx
+  simpa only [neg_add_cancel_right] using this
 
 namespace MeasureTheory
 
@@ -1219,6 +1256,22 @@ theorem integrable_inner_left_of_hasCompactSupport {f g : X → E}
     (hf.integrableOn_compact_subset hgs h'g).continuousOn_clm_apply_of_ae_mem
       ((innerSL 𝕜).continuous.comp_continuousOn hg) h'g.isCompact
       (ae_restrict_mem (isClosed_tsupport g).measurableSet)
+
+omit [OpensMeasurableSpace X] in
+/-- If `f` is locally integrable on `s` and `g` is essentially bounded with compact support
+contained in `s`, then `⟪g, f⟫` is integrable. In contrast to
+`MeasureTheory.LocallyIntegrableOn.integrable_inner_left_of_hasCompactSupport`, the field `g` need
+not be continuous. -/
+theorem integrable_inner_left_of_memLp_top {f g : X → E} (hf : LocallyIntegrableOn f s μ)
+    (hg : MemLp g ⊤ μ) (h'g : HasCompactSupport g) (hgs : tsupport g ⊆ s) :
+    Integrable (fun x ↦ ⟪g x, f x⟫_𝕜) μ := by
+  refine IntegrableOn.integrable_of_forall_notMem_eq_zero (s := tsupport g) ?_
+    fun x hx ↦ by simp [image_eq_zero_of_notMem_tsupport hx]
+  have hfK := hf.integrableOn_compact_subset hgs h'g
+  have hgK := hg.restrict (tsupport g)
+  exact (hgK.norm.integrable_mul (memLp_one_iff_integrable.2 hfK.norm)).mono'
+    (hgK.aestronglyMeasurable.inner hfK.aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ norm_inner_le_norm (g x) (f x))
 
 end MeasureTheory.LocallyIntegrableOn
 

@@ -22,9 +22,8 @@ The other pinning data already commute with base change:
 `GeneralLinear.splitMaximalTorus_baseChange_comapOfIso` treats the parametrized torus,
 and `GeneralLinear.UpperTriangular.map_baseChangeHopfIdeal_definingHopfIdeal` treats
 its Borel. The computation rules `standardPinning_torus` and `standardPinning_borel`
-identify those data in the assembled pinning. Together these results identify the root
-spaces, torus and Borel of the integral pinning after extension to any nontrivial ring with
-connected spectrum. Along an injective map `R → K` they identify the whole pinning:
+identify those data in the assembled pinning. Together these results identify the whole pinning
+after extension along any map `R → K` of rings with connected spectra, for instance `ℤ → 𝔽_p`:
 `GeneralLinear.comapOfIso_baseChange_standardPinning` shows that the base change
 `Pinning.baseChange` of the standard pinning over `R`, transported along the coordinate
 base-change isomorphism, is the standard pinning over `K`.
@@ -115,7 +114,7 @@ end
 
 section Pinning
 
-variable (R K : Type u) [CommRing R] [CommRing K] [Algebra R K] [FaithfulSMul R K]
+variable (R K : Type u) [CommRing R] [CommRing K] [Algebra R K]
   [Nontrivial R] [Nontrivial K]
   [ConnectedSpace (PrimeSpectrum R)] [ConnectedSpace (PrimeSpectrum K)] (r : ℕ)
 

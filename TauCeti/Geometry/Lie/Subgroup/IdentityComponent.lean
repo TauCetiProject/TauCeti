@@ -25,6 +25,7 @@ preserved even by automorphisms that are not continuous
 
 ## Main results
 
+* `Subgroup.isOpen_connectedComponentOfOne`: the identity component of a real Lie group is open.
 * `Subgroup.locallyPathConnectedSpace_of_isClosed`: a closed subgroup of a finite-dimensional real
   Lie group is locally path connected.
 * `Topology.IsClosedEmbedding.locallyPathConnectedSpace_of_lieGroup` gives local path
@@ -53,6 +54,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {K : Subgroup G}
+
+omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] in
+include I in
+/-- The identity component of a real Lie group is open. -/
+theorem isOpen_connectedComponentOfOne [IsTopologicalGroup G] :
+    IsOpen (connectedComponentOfOne G : Set G) :=
+  have := I.locallyPathConnectedSpace_of_chartedSpace G
+  isOpen_connectedComponent
 
 include I in
 /-- A closed subgroup of a finite-dimensional real Lie group is locally path connected, being

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Signature
+public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Basic
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Geometry.Manifold.DeRham.Harmonic.PrescribedSelfDualPart
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
+import TauCeti.Geometry.Manifold.Riemannian.L2Form.Adjoint
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 import TauCeti.Topology.Algebra.Affine.Span
 
@@ -44,6 +46,8 @@ equations.
 * `TauCeti.selfDualHarmonicProjection_surjective`: `H⁺` is onto the harmonic self-dual forms.
 * `TauCeti.selfDualHarmonicProjection_eq_zero_iff`,
   `TauCeti.selfDualHarmonicProjection_eq_zero_iff_exists`: the kernel of `H⁺`.
+* `TauCeti.selfDualHarmonicProjection_eq_zero_iff_inner_eq_zero`: in positive rank one,
+  testing against one nonzero closed self-dual form suffices.
 * `TauCeti.deRhamCohomology.mem_selfDualWall_mk_iff`: the equation of the wall.
 * `TauCeti.deRhamCohomology.finrank_quotient_direction_selfDualWall`: its codimension is `b⁺`.
 * `TauCeti.deRhamCohomology.dense_compl_selfDualWall`,
@@ -234,6 +238,34 @@ theorem selfDualHarmonicProjection_eq_zero_iff
     ext1; ext1
     exact (SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_eq_zero_iff o rfl
       (by simp [compactlySupportedForms_eq_top])).1 h₀
+
+open compactlySupportedForms
+open scoped InnerProductSpace
+
+local notation "L" => (toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1) ∘ₗ
+  (LinearEquiv.toLinearMap (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1))))
+
+/-- When the self-dual harmonic space is a line, its projection vanishes exactly on
+forms orthogonal to a single nonzero closed self-dual form. -/
+theorem selfDualHarmonicProjection_eq_zero_iff_inner_eq_zero
+    (hb : finrank ℝ (deRhamCohomology.selfDualClasses o) = 1)
+    {γ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)}
+    (hc : γ ∈ closedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1))
+    (hs : γ ∈ SmoothForm.selfDualForms o) (hne : γ ≠ 0)
+    (α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+    selfDualHarmonicProjection o hk α = 0 ↔ ⟪L α, L γ⟫_ℝ = 0 := by
+  have pairing (δ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
+        (k + 1) (α.val x) (δ.val x) • riemannianVolumeForm o x) = ⟪L α, L δ⟫_ℝ := by
+    simpa only [coe_ofCompactSpace, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
+      integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o
+        (ofCompactSpace _ _ _ α) (ofCompactSpace _ _ _ δ)
+  simp only [selfDualHarmonicProjection_eq_zero_iff, pairing]
+  refine ⟨fun h ↦ h γ hc hs, fun h δ hd hδ ↦ ?_⟩
+  obtain ⟨r, hr⟩ := deRhamCohomology.exists_eq_smul_of_finrank_selfDualClasses_eq_one o hb
+    (γ₀ := ⟨γ, hc⟩) (γ := ⟨δ, hd⟩) hs (fun h₀ ↦ hne (congrArg Subtype.val h₀)) hδ
+  have he : δ = r • γ := congrArg Subtype.val hr
+  rw [he, map_smul, real_inner_smul_right, h, mul_zero]
 
 /-- **`H⁺ φ = 0` exactly when `φ⁺` is the self-dual part of an exact form.** -/
 theorem selfDualHarmonicProjection_eq_zero_iff_exists

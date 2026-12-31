@@ -35,6 +35,8 @@ sign of a degenerate determinant.
 * `Module.Ray.detLineSign_eq_one_iff`, `Module.Ray.detLineSign_eq_neg_one_iff`: the sign is `1`
   for the orientation given by bijectivity and `-1` for the opposite one.
 * `Module.Ray.detLineSign_neg`: the opposite orientation has the opposite sign.
+* `Module.Ray.detLineSign_units_smul`: scaling an orientation by a unit multiplies its sign by the
+  sign of the unit.
 * `Module.Ray.detLineSign_map_detLineCongrOfEq`: the sign does not change under the identification
   of the determinant lines of equal maps.
 * `Module.Ray.detLineSign_map_detLineCongrKerCoker`: the sign does not change under the
@@ -100,6 +102,16 @@ theorem detLineSign_neg (o : Module.Ray K f.detLine) : (-o).detLineSign = -o.det
     rw [neg_rayOfNeZero, detLineSign_rayOfNeZero hf, detLineSign_rayOfNeZero hf, map_neg,
       Left.sign_neg]
   · rw [detLineSign_of_not_bijective hf, detLineSign_of_not_bijective hf, neg_zero]
+
+/-- **Scaling an orientation by a unit** multiplies its sign by the sign of the unit. -/
+@[simp]
+theorem detLineSign_units_smul (u : Kˣ) (o : Module.Ray K f.detLine) :
+    (u • o).detLineSign = SignType.sign (u : K) * o.detLineSign := by
+  by_cases hf : Function.Bijective f
+  · induction o using Module.Ray.ind with | h x hx => ?_
+    rw [smul_rayOfNeZero, detLineSign_rayOfNeZero hf, detLineSign_rayOfNeZero hf, Units.smul_def,
+      map_smul, smul_eq_mul, sign_mul]
+  · rw [detLineSign_of_not_bijective hf, detLineSign_of_not_bijective hf, mul_zero]
 
 /-- The sign of an orientation is unchanged when the orientation is carried to the determinant
 line of an equal map (`LinearMap.detLineCongrOfEq`). -/
