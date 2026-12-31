@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectMap
+public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectLimit
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.Fibration
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit
 
@@ -42,6 +42,13 @@ in the DG local system (`TauCeti.Manifold.FreeLoopDGMorseCellSystem.homologyFunc
 induced by the direct maps of the identities of the regions, and these isomorphisms are compatible
 with each other: the one from a system to itself is the identity, and they compose.
 
+The direct limit and these isomorphisms are the constructions of
+`TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectLimit` for an arbitrary
+sequence of regions. The universal property, the description of the elements and the invariance
+under quasi-isomorphisms of DG local systems are proved there, in the namespace
+`TauCeti.DGMorseRegionDatum.CellChains`, and apply here since the declarations below are
+abbreviations.
+
 When `1` is the only unit of the ring, the homology is that of the DG Morse systems of the file
 cited above (`TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctorIsoCellSystem`). So the
 homology of these does not depend on the DG Morse data either
@@ -54,14 +61,12 @@ proved here.
 
 * `TauCeti.Manifold.FreeLoopDGMorseCellSystem`: DG Morse data with cell chains on the finite
   approximations of a component of the free loop space.
-* `TauCeti.Manifold.FreeLoopDGMorseCellSystem.homologySequence`: the sequence of the DG Morse
-  homologies of the finite approximations.
+* `TauCeti.Manifold.FreeLoopDGMorseCellSystem.transition`: the direct maps between the DG Morse
+  homologies of consecutive finite approximations.
 * `TauCeti.Manifold.FreeLoopDGMorseCellSystem.homologyFunctor`: the DG Morse homology of the free
   loop space, as a functor of the DG local system.
 * `TauCeti.Manifold.FreeLoopDGMorseCellSystem.toHomology`: the map to it from the DG Morse homology
   of a finite approximation.
-* `TauCeti.Manifold.FreeLoopDGMorseCellSystem.desc`: the map out of it induced by compatible maps
-  out of the DG Morse homologies of the finite approximations.
 * `TauCeti.Manifold.FreeLoopDGMorseCellSystem.homologyFunctorIso`: the isomorphism between the DG
   Morse homologies of two systems.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.toCellSystem`: the cell system of a DG Morse system, over
@@ -72,12 +77,6 @@ proved here.
 * `TauCeti.Manifold.exists_freeLoopDGMorseCellSystem`,
   `TauCeti.Manifold.exists_nonempty_freeLoopDGMorseCellSystem`: existence over every commutative
   ring.
-* `TauCeti.Manifold.FreeLoopDGMorseCellSystem.homologyFunctorIso_refl`,
-  `TauCeti.Manifold.FreeLoopDGMorseCellSystem.homologyFunctorIso_symm`,
-  `TauCeti.Manifold.FreeLoopDGMorseCellSystem.homologyFunctorIso_trans`: compatibility of the
-  isomorphisms between the homologies of different systems.
-* `TauCeti.Manifold.FreeLoopDGMorseCellSystem.isIso_homologyFunctor_map`: invariance under
-  quasi-isomorphisms of DG local systems.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctorIsoCellSystem`: comparison with the direct
   limit along counts of continuation trajectories.
 
@@ -92,7 +91,7 @@ public section
 
 noncomputable section
 
-open Bundle CategoryTheory CategoryTheory.Limits Metric Set
+open Bundle CategoryTheory Metric Set TauCeti.DGMorseRegionDatum.CellChains
 open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold
@@ -127,58 +126,31 @@ namespace FreeLoopDGMorseCellSystem
 
 variable {hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)} {c : ℝ} {hc : √(2 * c) < r}
   {γ₀ : MooreFreeLoopSpace M} {k : Type} [CommRing k]
-  (S S' S'' : FreeLoopDGMorseCellSystem hr hc γ₀ k)
+  (S S' : FreeLoopDGMorseCellSystem hr hc γ₀ k)
 
 /-! ### The DG Morse homology -/
 
 open scoped Classical in
 /-- **The direct map between consecutive stages** in DG Morse homology, natural in the DG local
 system: the direct map in homology, for the cell chains of the system, of the map repeating the base
-vertex. The DG Morse complexes are graded cohomologically, so that their homology in degree `p` is
-their cohomology in degree `-p`. -/
-def transition (p : ℤ) (n : ℕ) :
+vertex, along the constant homotopy of the broken geodesic maps. The DG Morse complexes are graded
+cohomologically, so that their homology in degree `p` is their cohomology in degree `-p`. -/
+abbrev transition (p : ℤ) (n : ℕ) :
     (S.datum n).complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ (-p) ⟶
       (S.datum (n + 1)).complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ (-p) :=
   (S.cellChains n).directHomologyMap (S.cellChains (n + 1)) (S.isSublevelRegion (n + 1))
     (.ofHomotopy _ (repeatFirstVertexHomotopy hr hc n (pathComponent γ₀))) (-p)
 
 open scoped Classical in
-/-- The direct map between consecutive stages is the direct map in homology of the map repeating the
-base vertex, along the constant homotopy of the broken geodesic maps. -/
-theorem transition_def (p : ℤ) (n : ℕ) :
-    S.transition.{uM} p n =
-      (S.cellChains n).directHomologyMap (S.cellChains (n + 1)) (S.isSublevelRegion (n + 1))
-        (.ofHomotopy _ (repeatFirstVertexHomotopy hr hc n (pathComponent γ₀))) (-p) :=
-  (rfl)
-
-open scoped Classical in
-/-- **The sequence of the DG Morse homologies of the finite approximations** in degree `p`, along
-the direct maps, as functors of the DG local system. It is exposed so that the direct maps
-`TauCeti.Manifold.FreeLoopDGMorseCellSystem.transition` typecheck as maps between its objects. -/
-@[expose] def homologySequence (p : ℤ) :
-    ℕ ⥤ DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k ⥤ ModuleCat.{uM} k :=
-  Functor.ofSequence
-    (X := fun n ↦ (S.datum n).complexFunctor ⋙ HomologicalComplex.homologyFunctor _ _ (-p))
-    (S.transition p)
-
-open scoped Classical in
-@[simp]
-theorem homologySequence_obj (p : ℤ) (n : ℕ) :
-    (S.homologySequence.{uM} p).obj n =
-      (S.datum n).complexFunctor ⋙ HomologicalComplex.homologyFunctor _ _ (-p) :=
-  (rfl)
-
-@[simp]
-theorem homologySequence_map_succ (p : ℤ) (n : ℕ) :
-    (S.homologySequence.{uM} p).map (homOfLE n.le_succ) = S.transition p n :=
-  Functor.ofSequence_map_homOfLE_succ _ n
-
 /-- **The DG Morse homology of the free loop space** in degree `p` over the component of `γ₀`, with
 coefficients in any commutative ring, as a functor of the DG local system on `(𝓛M, γ₀)`: the direct
-limit, over the number of vertices, of the DG Morse homologies of the finite approximations. -/
+limit, over the number of vertices, of the DG Morse homologies of the finite approximations along
+the direct maps `transition`. Its universal property, its elements and its invariance under
+quasi-isomorphisms are those of `TauCeti.DGMorseRegionDatum.CellChains.directLimitHomology`. -/
 abbrev homologyFunctor (p : ℤ) :
     DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k ⥤ ModuleCat.{uM} k :=
-  colimit (S.homologySequence.{uM} p)
+  directLimitHomology S.cellChains S.isSublevelRegion
+    (fun n ↦ .ofHomotopy _ (repeatFirstVertexHomotopy hr hc n (pathComponent γ₀))) (-p)
 
 open scoped Classical in
 /-- **The map from a finite approximation**: the natural map from the DG Morse homology of the
@@ -186,173 +158,23 @@ region with `n + 1` vertices to the DG Morse homology of the free loop space. -/
 abbrev toHomology (n : ℕ) (p : ℤ) :
     (S.datum n).complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ (-p) ⟶
       S.homologyFunctor p :=
-  colimit.ι (S.homologySequence.{uM} p) n
+  toDirectLimitHomology S.cellChains S.isSublevelRegion _ (-p) n
 
+open scoped Classical in
 /-- The maps from the finite approximations are compatible with the direct maps. -/
 @[reassoc (attr := simp)]
 theorem transition_comp_toHomology (n : ℕ) (p : ℤ) :
-    S.transition.{uM} p n ≫ S.toHomology (n + 1) p = S.toHomology n p := by
-  rw [← homologySequence_map_succ]
-  exact colimit.w (S.homologySequence.{uM} p) (homOfLE n.le_succ)
-
-section UniversalProperty
-
-variable {S} {p : ℤ} {G : DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k ⥤ ModuleCat.{uM} k}
+    S.transition.{uM} p n ≫ S.toHomology (n + 1) p = S.toHomology n p :=
+  directHomologyMap_comp_toDirectLimitHomology ..
 
 open scoped Classical in
-/-- **The universal property of the DG Morse homology of the free loop space**: natural maps out of
-the DG Morse homologies of the finite approximations, compatible with the direct maps, induce a
-natural map out of the DG Morse homology of the free loop space. -/
-def desc
-    (f : ∀ n, (S.datum n).complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ (-p) ⟶ G)
-    (hf : ∀ n, S.transition p n ≫ f (n + 1) = f n) : S.homologyFunctor p ⟶ G :=
-  colimit.desc (S.homologySequence.{uM} p)
-    { pt := G
-      ι := NatTrans.ofSequence f fun n ↦ by
-        rw [homologySequence_map_succ]
-        exact (hf n).trans (Category.comp_id _).symm }
-
-open scoped Classical in
-/-- The map induced by compatible maps out of the homologies of the finite approximations restricts
-to each of them. -/
-@[reassoc (attr := simp)]
-theorem toHomology_desc
-    (f : ∀ n, (S.datum n).complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ (-p) ⟶ G)
-    (hf : ∀ n, S.transition p n ≫ f (n + 1) = f n) (n : ℕ) : S.toHomology n p ≫ desc f hf = f n :=
-  colimit.ι_desc _ n
-
-/-- Natural maps out of the DG Morse homology of the free loop space are determined by the finite
-approximations. -/
-theorem hom_ext {g h : S.homologyFunctor p ⟶ G}
-    (H : ∀ n, S.toHomology n p ≫ g = S.toHomology n p ≫ h) : g = h :=
-  colimit.hom_ext H
-
-end UniversalProperty
-
-/-- **Invariance under quasi-isomorphisms**: a quasi-isomorphism of DG local systems on the free
-loop space induces an isomorphism of the DG Morse homologies. -/
-theorem isIso_homologyFunctor_map {𝓕 𝓖 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k}
-    {f : 𝓕 ⟶ 𝓖} (hf : DGRightModuleCat.IsQuasiIso f) (p : ℤ) :
-    IsIso ((S.homologyFunctor p).map f) := by
-  classical
-  let F := S.homologySequence.{uM} p
-  let α : F ⋙ (evaluation _ _).obj 𝓕 ⟶ F ⋙ (evaluation _ _).obj 𝓖 :=
-    Functor.whiskerLeft F ((evaluation _ _).map f)
-  have (n : ℕ) : IsIso (α.app n) := by
-    have := (S.datum n).quasiIso_complexFunctor_map hf
-    -- By `homologySequence_obj`, the component at `n` is the map induced by `f` in the homology of
-    -- the DG Morse complexes of `S.datum n`.
-    exact inferInstanceAs
-      (IsIso (HomologicalComplex.homologyMap ((S.datum n).complexFunctor.map f) (-p)))
-  have := NatIso.isIso_of_isIso_app α
-  have h𝓕 := isColimitOfPreserves ((evaluation _ (ModuleCat.{uM} k)).obj 𝓕) (colimit.isColimit F)
-  have h𝓖 := isColimitOfPreserves ((evaluation _ (ModuleCat.{uM} k)).obj 𝓖) (colimit.isColimit F)
-  have h : (S.homologyFunctor p).map f = (h𝓕.coconePointsIsoOfNatIso h𝓖 (asIso α)).hom :=
-    h𝓕.hom_ext fun n ↦ by
-      rw [IsColimit.comp_coconePointsIsoOfNatIso_hom]
-      exact ((colimit.ι F n).naturality f).symm
-  rw [h]
-  infer_instance
-
-/-! ### Independence of the choices -/
-
-open scoped Classical in
-/-- The direct maps of the identities of the regions commute with the direct maps between
-consecutive stages. -/
-private theorem transition_comp_directHomologyMap_id (p : ℤ) (n : ℕ) :
-    S.transition.{uM} p n ≫ (S.cellChains (n + 1)).directHomologyMap (S'.cellChains (n + 1))
-        (S'.isSublevelRegion (n + 1)) (.id _) (-p) =
-      (S.cellChains n).directHomologyMap (S'.cellChains n) (S'.isSublevelRegion n) (.id _) (-p) ≫
-        S'.transition p n := by
-  rw [transition_def, transition_def, DGMorseRegionDatum.CellChains.directHomologyMap_comp,
-    DGMorseRegionDatum.CellChains.directHomologyMap_comp, MooreOverMap.id_comp,
-    MooreOverMap.comp_id]
-
-open scoped Classical in
-/-- The map between the sequences of DG Morse homologies of two systems, given by the direct maps of
-the identities of the regions. -/
-private def homologySequenceMap (p : ℤ) :
-    S.homologySequence.{uM} p ⟶ S'.homologySequence p :=
-  NatTrans.ofSequence
-    (fun n ↦ (S.cellChains n).directHomologyMap (S'.cellChains n) (S'.isSublevelRegion n)
-      (.id _) (-p))
-    fun n ↦ by
-      rw [homologySequence_map_succ, homologySequence_map_succ]
-      exact S.transition_comp_directHomologyMap_id S' p n
-
-private theorem homologySequenceMap_self (p : ℤ) :
-    S.homologySequenceMap.{uM} S p = 𝟙 _ := by
-  classical
-  ext1
-  ext1 n
-  exact DGMorseRegionDatum.CellChains.directHomologyMap_id (S.cellChains n) _ _
-
-private theorem homologySequenceMap_comp (p : ℤ) :
-    S.homologySequenceMap.{uM} S' p ≫ S'.homologySequenceMap S'' p =
-      S.homologySequenceMap S'' p := by
-  classical
-  ext1
-  ext1 n
-  refine (DGMorseRegionDatum.CellChains.directHomologyMap_comp (Γ₀ := S.cellChains n)
-    (Γ₁ := S'.cellChains n) (Γ₂ := S''.cellChains n) _ _ _ _ _).trans ?_
-  rw [MooreOverMap.id_comp]
-  -- Both sides are the component at `n` of `homologySequenceMap`, which is given by `ofSequence`.
-  rfl
-
 /-- **The DG Morse homology of the free loop space does not depend on the choices**, over every
 commutative ring: the isomorphism, natural in the DG local system, between the DG Morse homologies
 of two DG Morse cell systems with the same cut-off. On the finite approximations it is the direct
-map of the identity (`toHomology_comp_homologyFunctorIso_hom`). -/
-def homologyFunctorIso (p : ℤ) : S.homologyFunctor.{uM} p ≅ S'.homologyFunctor p :=
-  HasColimit.isoOfNatIso
-    { hom := S.homologySequenceMap S' p
-      inv := S'.homologySequenceMap S p
-      hom_inv_id := by rw [homologySequenceMap_comp, homologySequenceMap_self]
-      inv_hom_id := by rw [homologySequenceMap_comp, homologySequenceMap_self] }
-
-private theorem ι_homologyFunctorIso_hom_eq (p : ℤ) (n : ℕ) :
-    colimit.ι (S.homologySequence.{uM} p) n ≫ (S.homologyFunctorIso S' p).hom =
-      (S.homologySequenceMap S' p).app n ≫ colimit.ι (S'.homologySequence.{uM} p) n :=
-  HasColimit.ι_isoOfNatIso_hom _ n
-
-private theorem ι_homologyFunctorIso_inv_eq (p : ℤ) (n : ℕ) :
-    colimit.ι (S'.homologySequence.{uM} p) n ≫ (S.homologyFunctorIso S' p).inv =
-      (S'.homologySequenceMap S p).app n ≫ colimit.ι (S.homologySequence.{uM} p) n :=
-  HasColimit.ι_isoOfNatIso_inv _ n
-
-open scoped Classical in
-/-- On the finite approximations, the isomorphism between the DG Morse homologies of two systems is
-the direct map of the identity of the region. -/
-@[reassoc]
-theorem toHomology_comp_homologyFunctorIso_hom (n : ℕ) (p : ℤ) :
-    S.toHomology.{uM} n p ≫ (S.homologyFunctorIso S' p).hom =
-      (S.cellChains n).directHomologyMap (S'.cellChains n) (S'.isSublevelRegion n) (.id _) (-p) ≫
-        S'.toHomology n p :=
-  S.ι_homologyFunctorIso_hom_eq S' p n
-
-/-- The isomorphism from the DG Morse homology of a system to itself is the identity. -/
-@[simp]
-theorem homologyFunctorIso_refl (p : ℤ) : S.homologyFunctorIso.{uM} S p = Iso.refl _ :=
-  Iso.ext <| colimit.hom_ext fun n ↦ by
-    rw [ι_homologyFunctorIso_hom_eq, homologySequenceMap_self, NatTrans.id_app, Category.id_comp,
-      Iso.refl_hom, Category.comp_id]
-
-/-- The inverse of the isomorphism between the DG Morse homologies of two systems is the isomorphism
-for the systems exchanged. -/
-@[simp]
-theorem homologyFunctorIso_symm (p : ℤ) :
-    (S.homologyFunctorIso.{uM} S' p).symm = S'.homologyFunctorIso S p :=
-  Iso.ext <| colimit.hom_ext fun n ↦ by
-    rw [Iso.symm_hom, ι_homologyFunctorIso_inv_eq, ι_homologyFunctorIso_hom_eq]
-
-/-- The isomorphisms between the DG Morse homologies of three systems compose. -/
-@[simp]
-theorem homologyFunctorIso_trans (p : ℤ) :
-    S.homologyFunctorIso.{uM} S' p ≪≫ S'.homologyFunctorIso S'' p = S.homologyFunctorIso S'' p :=
-  Iso.ext <| colimit.hom_ext fun n ↦ by
-    rw [Iso.trans_hom, ← Category.assoc, ι_homologyFunctorIso_hom_eq, Category.assoc,
-      ι_homologyFunctorIso_hom_eq, ι_homologyFunctorIso_hom_eq, ← homologySequenceMap_comp S S' S'',
-      NatTrans.comp_app, Category.assoc]
+map of the identity
+(`TauCeti.DGMorseRegionDatum.CellChains.toDirectLimitHomology_comp_iso_hom`). -/
+abbrev homologyFunctorIso (p : ℤ) : S.homologyFunctor.{uM} p ≅ S'.homologyFunctor p :=
+  directLimitHomologyIso S.cellChains S'.cellChains S.isSublevelRegion S'.isSublevelRegion _ (-p)
 
 end FreeLoopDGMorseCellSystem
 
@@ -378,10 +200,9 @@ of its cell system. -/
 theorem toCellSystem_transition_app (p : ℤ) (n : ℕ)
     (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k) :
     (S.toCellSystem.transition p n).app 𝓕 =
-      HomologicalComplex.homologyMap ((S.directMapDatum n).hom.app 𝓕) (-p) := by
-  rw [FreeLoopDGMorseCellSystem.transition_def]
+      HomologicalComplex.homologyMap ((S.directMapDatum n).hom.app 𝓕) (-p) :=
   -- The direct map datum acts on complexes; `whiskerRight` applies the homology functor to it.
-  exact (congrArg (fun α ↦ α.app 𝓕) ((S.directMapDatum n).whiskerRight_hom
+  (congrArg (fun α ↦ α.app 𝓕) ((S.directMapDatum n).whiskerRight_hom
     (S.toCellSystem.cellChains n) (S.toCellSystem.cellChains (n + 1))
     (S.toCellSystem.isSublevelRegion (n + 1)) (-p))).symm
 
@@ -404,25 +225,27 @@ def homologyFunctorIsoCellSystem (p : ℤ) :
     S.homologyFunctor.{uM} p ≅ S.toCellSystem.homologyFunctor p where
   hom :=
     { app := fun 𝓕 ↦ S.desc (fun n ↦ (S.toCellSystem.toHomology n p).app 𝓕) fun n ↦ by
-          rw [← toCellSystem_transition_app]
-          exact congrArg (fun α ↦ α.app 𝓕) (S.toCellSystem.transition_comp_toHomology n p)
+          rw [← toCellSystem_transition_app, ← NatTrans.comp_app,
+            FreeLoopDGMorseCellSystem.transition_comp_toHomology]
       naturality := fun 𝓕 𝓖 f ↦ S.hom_ext fun n ↦ by
-        rw [← (S.toHomology n p).naturality_assoc, toHomology_desc, toHomology_desc_assoc]
-        exact (S.toCellSystem.toHomology n p).naturality f }
-  inv := FreeLoopDGMorseCellSystem.desc (fun n ↦ S.toHomology n p)
+        rw [← (S.toHomology n p).naturality_assoc, toHomology_desc, toHomology_desc_assoc,
+          (S.toCellSystem.toHomology n p).naturality] }
+  inv := directLimitHomologyDesc (fun n ↦ S.toHomology n p)
     (S.toCellSystem_transition_comp_toHomology p)
   hom_inv_id := by
     ext1
     ext1 𝓕
     refine S.hom_ext fun n ↦ ?_
-    rw [NatTrans.comp_app, toHomology_desc_assoc, ← NatTrans.comp_app,
-      FreeLoopDGMorseCellSystem.toHomology_desc]
-    exact (Category.comp_id _).symm
+    rw [NatTrans.comp_app, toHomology_desc_assoc, ← NatTrans.comp_app, toDirectLimitHomology_desc,
+      NatTrans.id_app, Category.comp_id]
   inv_hom_id := by
-    refine FreeLoopDGMorseCellSystem.hom_ext fun n ↦ ?_
-    rw [FreeLoopDGMorseCellSystem.toHomology_desc_assoc, Category.comp_id]
+    refine directLimitHomology_hom_ext fun n ↦ ?_
+    rw [toDirectLimitHomology_desc_assoc, Category.comp_id]
     ext1
     ext1 𝓕
+    rw [NatTrans.comp_app]
+    -- The component at `𝓕` of the map in the field `hom` is `S.desc` by definition. Rewriting with
+    -- `toHomology_desc` would first have to unfold this field, and times out.
     exact S.toHomology_desc _ _ n
 
 open scoped Classical in
@@ -434,7 +257,19 @@ theorem toHomology_comp_homologyFunctorIsoCellSystem_hom (n : ℕ) (p : ℤ) :
       S.toCellSystem.toHomology n p := by
   ext1
   ext1 𝓕
+  rw [NatTrans.comp_app, homologyFunctorIsoCellSystem]
+  -- The component at `𝓕` of the map in the field `hom` is `S.desc` by definition. Rewriting with
+  -- `toHomology_desc` would first have to unfold this field, and times out.
   exact S.toHomology_desc _ _ n
+
+open scoped Classical in
+/-- The inverse of the comparison of the two DG Morse homologies is compatible with the maps from
+the finite approximations. -/
+@[reassoc (attr := simp)]
+theorem toHomology_comp_homologyFunctorIsoCellSystem_inv (n : ℕ) (p : ℤ) :
+    S.toCellSystem.toHomology n p ≫ (S.homologyFunctorIsoCellSystem.{uM} p).inv =
+      S.toHomology n p := by
+  rw [homologyFunctorIsoCellSystem, toDirectLimitHomology_desc]
 
 /-- **The DG Morse homology of a DG Morse system depends only on its cut-off**, over a ring whose
 only unit is `1`: two DG Morse systems with the same cut-off, and with arbitrary DG Morse data and
