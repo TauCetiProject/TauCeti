@@ -43,6 +43,8 @@ Compactness enters only through Frostman's lemma.
 * `TauCeti.capacity_ne_zero_of_nonempty_interior`: a set with nonempty interior in a space of
   dimension `n` has nonzero `t`-capacity for every `t < n`. For sets of nonnegative reals this is
   `NNReal.capacity_ne_zero_of_nonempty_interior`, with `n = 1`.
+* `TauCeti.capacity_Icc_ne_zero_iff`: a nondegenerate compact interval has nonzero `s`-capacity
+  exactly when `s < 1`.
 * `IsCompact.exists_isProbabilityMeasure_energy_lt_top`: a compact set of positive
   `s`-dimensional Hausdorff measure carries a probability measure of finite `t`-energy for every
   `t < s`.
@@ -136,6 +138,17 @@ theorem capacity_ne_zero_of_nonempty_interior {A : Set E} (hA : (interior A).Non
     rw [Real.dimH_of_nonempty_interior ⟨x, hxK⟩, ← ENNReal.ofReal_natCast]
     exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg ht0.le).2 ht)
   exact fun h0 ↦ h (nonpos_iff_eq_zero.1 (h0 ▸ capacity_mono (hKA.trans interior_subset)))
+
+/-- A nondegenerate compact interval of the line has nonzero `s`-capacity exactly when `s < 1`:
+for `s < 1` because it has nonempty interior, for `s ≥ 1` because its `s`-dimensional Hausdorff
+measure is finite. -/
+theorem capacity_Icc_ne_zero_iff {a b s : ℝ} (hab : a < b) : capacity s (Icc a b) ≠ 0 ↔ s < 1 := by
+  refine ⟨fun h => ?_, fun hs => capacity_ne_zero_of_nonempty_interior (by simpa using hab)
+    (by simpa using hs)⟩
+  by_contra! hs
+  refine h (capacity_eq_zero_of_hausdorffMeasure_ne_top (zero_lt_one.trans_le hs) ?_)
+  refine ne_top_of_le_ne_top ?_ (Measure.hausdorffMeasure_mono hs _)
+  simp [hausdorffMeasure_real]
 
 /-- A set of nonnegative reals with nonempty interior has nonzero `t`-capacity for every real
 `t < 1`. -/
