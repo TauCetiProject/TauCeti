@@ -508,8 +508,7 @@ def contractedProductSectionsEquiv : (P.contractedProduct X).obj.sections ≃
     · have h' : homOfContractedProductSection s = homOfContractedProductSection t :=
         congrArg Subtype.val h
       -- Sections which agree over every object over which `P` has a section are equal.
-      refine P.coversTop.ext_of_sheaf (P.contractedProduct X) fun V a i b ↦ ?_
-      have p := P.sheaf.obj.map b.op i.property.some
+      refine P.eq_of_forall_map_eq fun V a p ↦ ?_
       rw [s.property, t.property, (homOfContractedProductSection_eq_iff s p _).1 rfl,
         (homOfContractedProductSection_eq_iff t p _).1 rfl, h']
     · -- The morphism `p ↦ [p, f p]` is `G`-invariant, so it is given by a global section.

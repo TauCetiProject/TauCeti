@@ -79,6 +79,8 @@ subsingleton or the local homology of `M` vanishes). If instead `‖g z - f z‖
   value at `x` only at `x` have the same local index at `x`.
 * `TauCeti.HomologicalOrientation.localIndex_comap`: the local index is natural under open
   embeddings of the source and target, with the pulled-back orientations.
+* `TauCeti.HomologicalOrientation.localIndex_comap_comp`: composing with an open embedding into the
+  source, such as the restriction to an open subset, does not change the local index.
 * `TauCeti.HomologicalOrientation.localIndex_comap_opens`: the local index of a map defined on an
   open subset is unchanged by restriction to a smaller one.
 * `TauCeti.HomologicalOrientation.localHomologyMap_codRestrict_localOrientationEquiv_symm`: the
@@ -481,6 +483,17 @@ theorem localIndex_comap (hF : finrank ℝ F = n) {U V : Type} [TopologicalSpace
     rw [(o.comap hj).localIndex_of_frequently_eq (o'.comap hk) f hf,
       o.localIndex_of_frequently_eq o' g hg]
 
+/-- **The local index is unchanged by an open embedding into the source.** Let `j : U → M` be an
+open embedding. The local index of `f ∘ j` at `x`, for the orientation of `U` pulled back from `M`,
+is that of `f` at `j x`. For the inclusion of an open subset `U` this says that restricting `f` to
+`U` does not change its local index at the points of `U`. -/
+theorem localIndex_comap_comp (hF : finrank ℝ F = n) {U : Type} [TopologicalSpace U] [T2Space U]
+    [ChartedSpace E U] {j : U → M} (hj : IsOpenEmbedding j) (f : C(M, N)) (x : U) :
+    (o.comap hj).localIndex o' (f.comp ⟨j, hj.continuous⟩) x = o.localIndex o' f (j x) := by
+  have h := o.localIndex_comap o' hF hj IsOpenEmbedding.id (f := f.comp ⟨j, hj.continuous⟩)
+    (g := f) (x := x) (.of_forall fun _ ↦ rfl)
+  rwa [comap_id] at h
+
 /-- **The local index of a map of an open subset, restricted further.** Let `f` be defined on an
 open subset `U` of `M`, and let `i : W → U` lift an open embedding `j : W → M`. The local index of
 `f ∘ i` at `w` is that of `f` at `i w`, for the orientations of `W` and `U` pulled back from
@@ -666,10 +679,7 @@ theorem localIndex_eq_localDegree_comp (hE : finrank ℝ E = n) (hF : finrank �
       (o.comap hj).localDegree o' hE (f.comp ⟨j, hj.continuous⟩) (f (j u)) := by
   have hfib : f.comp ⟨j, hj.continuous⟩ ⁻¹' {f (j u)} = {u} :=
     Set.ext fun z ↦ ⟨hu z, fun hz ↦ by rw [mem_singleton_iff.1 hz]; rfl⟩
-  have h := o.localIndex_comap o' hF hj IsOpenEmbedding.id (f := f.comp ⟨j, hj.continuous⟩)
-    (g := f) (x := u) (Eventually.of_forall fun _ ↦ rfl)
-  rw [comap_id] at h
-  rw [(o.comap hj).localDegree_eq_localIndex o' hE hF _ hfib, h]
+  rw [(o.comap hj).localDegree_eq_localIndex o' hE hF _ hfib, o.localIndex_comap_comp o' hF hj]
 
 /-- The identity has local index `1` at every point. -/
 @[simp]

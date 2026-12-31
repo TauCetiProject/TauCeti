@@ -7,11 +7,14 @@ module
 
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Hessian
+public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.FDeriv.Homothety
 import TauCeti.Analysis.InnerProductSpace.LinearMap
+import TauCeti.Analysis.Normed.Group.Lipschitz
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Restrictions and `Lᵖ` bounds for changes of variables in `W^{k,p}`
@@ -25,7 +28,8 @@ and weak Hessian of `u ∘ Φ`, and the transfer of local `W^{k,p}` regularity o
 
 ## Main declarations
 
-* `TauCeti.Wkp.IsChangeOfVariables.smul_add_const`: a homothety is a change of variables.
+* `TauCeti.Wkp.IsChangeOfVariables.smul_add_const`: a homothety is a change of variables, and
+  `TauCeti.Wkp.IsChangeOfVariables.smul_add_const_inv`: so is its inverse.
 * `TauCeti.Wkp.IsChangeOfVariables.mono_const` and
   `TauCeti.Wkp.IsChangeOfVariables.norm_fderiv_fderiv_le`: weakening the constants of a change of
   variables, and the bound `L` on its second derivative.
@@ -56,6 +60,15 @@ and weak Hessian of `u ∘ Φ`, and the transfer of local `W^{k,p}` regularity o
   `TauCeti.Wkp.norm_iteratedGradient_compOfLipschitzFDerivL_le_ae` its form
   `‖D²(u ∘ Φ)‖ ≤ L² ‖D²u(Φ ·)‖ + M ‖∇u(Φ ·)‖` along a change of variables whose derivative is
   `M`-Lipschitz.
+* `TauCeti.Wkp.IsChangeOfVariables.gradient_w1pCompL_smul_add_const_ae`: the weak gradient under a
+  homothety, and
+  `TauCeti.Wkp.IsChangeOfVariables.exists_holderOnWith_gradient_of_w1pCompL_smul_add_const`:
+  a Hölder and a sup bound for `∇u` from those for `∇(u ∘ Φ)`.
+* `TauCeti.Wkp.IsChangeOfVariables.value_ae_eq_value_w1pCompL_comp`: if `Φ ∘ Ψ = id`, then `u` is
+  `(u ∘ Φ) ∘ Ψ`. Hence `u` inherits `L^q` membership from `u ∘ Φ`
+  (`TauCeti.Wkp.IsChangeOfVariables.memLp_value_of_memLp_value_w1pCompL`), and `u - v` inherits a
+  bound from `u ∘ Φ - v ∘ Φ`
+  (`TauCeti.Wkp.IsChangeOfVariables.abs_value_sub_value_le_of_w1pCompL`).
 * `TauCeti.Wkp.iteratedGradient_compL_smul_add_const_ae`: the weak Hessian under a homothety
   `Φ y = R y + a` is `R² D²u ∘ Φ`.
 * `TauCeti.Wkp.value_eq_value_restrictL_of_ae_eq_comp` and
@@ -140,6 +153,20 @@ theorem smul_add_const {ε : ℝ} (hε : 0 < ε) (a : E) (hA : MapsTo (fun x : E
           simpa using hε.le
       pos := pow_pos hε _
       le_abs_det := fun x _ => (abs_det_fderiv_smul_add_const hε a x).ge }
+
+/-- **The inverse of a homothety.** If the homothety `x ↦ ε x + a`, `ε > 0`, maps `U` onto `V`, then
+`y ↦ ε⁻¹ y - ε⁻¹ a` is a change of variables of every order from `V` into `U`, with constants `ε⁻¹`
+and `ε⁻¹ ^ finrank ℝ E`, and it is a two-sided inverse of the homothety. -/
+theorem smul_add_const_inv {ε : ℝ} (hε : 0 < ε) {a : E}
+    (hUV : (fun x : E => ε • x + a) '' U = V) :
+    IsChangeOfVariables k V U (fun y : E => ε⁻¹ • y + -(ε⁻¹ • a)) ε⁻¹
+        (ε⁻¹ ^ Module.finrank ℝ E) ∧
+      LeftInvOn (fun y : E => ε⁻¹ • y + -(ε⁻¹ • a)) (fun x => ε • x + a) U ∧
+      RightInvOn (fun y : E => ε⁻¹ • y + -(ε⁻¹ • a)) (fun x => ε • x + a) V := by
+  have hleft : LeftInvOn (fun y : E => ε⁻¹ • y + -(ε⁻¹ • a)) (fun x => ε • x + a) U :=
+    fun x _ => by simp [smul_add, smul_smul, inv_mul_cancel₀ hε.ne']
+  exact ⟨smul_add_const (inv_pos.2 hε) _ (hUV ▸ hleft.mapsTo (surjOn_image _ _)), hleft,
+    fun y _ => by simp [smul_add, smul_smul, mul_inv_cancel₀ hε.ne']⟩
 
 /-- **The chart between the two sides.** If mutually inverse changes of variables `Φ` and `Ψ`
 between `U` and `V` satisfy `Φ '' (H ∩ U) = Ω ∩ V`, then `Φ` restricts to a change of variables
@@ -365,6 +392,87 @@ theorem norm_iteratedGradient_compOfLipschitzFDerivL_le_ae (h : IsChangeOfVariab
     ae_restrict_mem U.isOpen.measurableSet] with x hx hxU
   exact ContinuousLinearMap.opNorm_le_of_forall_inner_eq hx (h.norm_fderiv_le x hxU)
     (norm_fderiv_le_of_lipschitzOn ℝ (U.isOpen.mem_nhds hxU) hM)
+
+/-- **The gradient under a homothety.** For a homothety `Φ y = R y + a` and `1 ≤ p < ∞`, the weak
+gradient of `u ∘ Φ` is `∇(u ∘ Φ) = R ∇u ∘ Φ` almost everywhere on `U`. -/
+theorem IsChangeOfVariables.gradient_w1pCompL_smul_add_const_ae (hp : p ≠ ⊤) {R : ℝ} {a : E}
+    (h : IsChangeOfVariables (k + 1) U V (fun y => R • y + a) L c) (u : W1p mu V p) :
+    W1p.gradient (h.w1pCompL hp u) =ᵐ[mu.restrict U]
+      fun y => R • W1p.gradient u (R • y + a) := by
+  filter_upwards [W1p.gradient_compL_ae _ hp h.differentiableOn h.injOn h.mapsTo h.norm_fderiv_le
+    h.pos h.le_abs_det u] with y hy
+  rw [hy, fderiv_smul_add_const]
+  simp [ContinuousLinearMap.adjoint_id]
+
+/-- **Undoing a homothety in a gradient estimate.** Let `Φ y = R y + a`, `R > 0`, map `U` onto `V`,
+and let `1 ≤ p < ∞`. If `∇(u ∘ Φ)` agrees almost everywhere on `U` with a function that is
+`β`-Hölder with constant `K` and bounded by `M` on `closure U`, then `∇u` agrees almost everywhere
+on `V` with a function `g` that is `β`-Hölder with constant `K R^{-(1+β)}` and satisfies
+`R ‖g‖ ≤ M` on `closure V`. -/
+theorem IsChangeOfVariables.exists_holderOnWith_gradient_of_w1pCompL_smul_add_const (hp : p ≠ ⊤)
+    {R : ℝ} (hR : 0 < R) {a : E} (hUV : (fun y => R • y + a) '' U = V)
+    (h : IsChangeOfVariables (k + 1) U V (fun y => R • y + a) L c) {u : W1p mu V p} {f : E → E}
+    {K β : ℝ≥0} {M : ℝ} (hf : W1p.gradient (h.w1pCompL hp u) =ᵐ[mu.restrict U] f)
+    (hK : HolderOnWith K β f (closure (U : Set E))) (hM : ∀ y ∈ closure (U : Set E), ‖f y‖ ≤ M) :
+    ∃ g : E → E, W1p.gradient u =ᵐ[mu.restrict V] g ∧
+      HolderOnWith (K * (R ^ (-(1 + (β : ℝ)))).toNNReal) β g (closure (V : Set E)) ∧
+      ∀ x ∈ closure (V : Set E), R * ‖g x‖ ≤ M := by
+  obtain ⟨hS, -, hΦS⟩ := IsChangeOfVariables.smul_add_const_inv (k := 1) hR hUV
+  have hmaps : MapsTo (fun x => R⁻¹ • x + -(R⁻¹ • a)) (closure (V : Set E)) (closure (U : Set E)) :=
+    hS.mapsTo.closure (by fun_prop)
+  refine ⟨fun x => R⁻¹ • f (R⁻¹ • x + -(R⁻¹ • a)), ?_, ?_, fun x hx => ?_⟩
+  · filter_upwards [hS.ae_comp hf, hS.ae_comp (h.gradient_w1pCompL_smul_add_const_ae hp u),
+      ae_restrict_mem V.isOpen.measurableSet] with x h1 h2 hx
+    have hx' : R • (R⁻¹ • x + -(R⁻¹ • a)) + a = x := hΦS hx
+    rw [← h1, h2, hx', inv_smul_smul₀ hR.ne']
+  · have hLip : LipschitzWith ‖R⁻¹‖₊ (fun x => R⁻¹ • x + -(R⁻¹ • a)) := by
+      simpa [sub_eq_add_neg] using LipschitzWith.id.const_smul_sub_const R⁻¹ (R⁻¹ • a)
+    -- The two factors `R⁻¹` and `R^{-β}` of the Hölder constant.
+    have hscale : (R ^ (-(1 + (β : ℝ)))).toNNReal = ‖R⁻¹‖₊ ^ (β : ℝ) * ‖R⁻¹‖₊ := by
+      ext
+      have hpos : 0 ≤ R⁻¹ * (R ^ (β : ℝ))⁻¹ := by positivity
+      simp [Real.rpow_add hR, Real.rpow_neg hR.le, Real.inv_rpow hR.le, abs_of_pos hR, hpos,
+        mul_comm]
+    rw [hscale, ← mul_assoc]
+    exact (hK.comp_lipschitzOnWith hLip.lipschitzOnWith hmaps).smul R⁻¹
+  · rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hR.le), mul_inv_cancel_left₀ hR.ne']
+    exact hM _ (hmaps hx)
+
+/-- **Undoing a change of variables in the value.** Let `Φ` be a change of variables from `U` into
+`V`, and `Ψ` one of any order from `V` into `U` with `Φ ∘ Ψ = id` on `V`. Then `u` is
+`(u ∘ Φ) ∘ Ψ` almost everywhere on `V`, for `u ∈ W^{1,p}(V)` and `1 ≤ p < ∞`. -/
+theorem IsChangeOfVariables.value_ae_eq_value_w1pCompL_comp
+    (h : IsChangeOfVariables (k + 1) U V Φ L c) (hp : p ≠ ⊤) {Ψ : E → E} {j : ℕ} {L' c' : ℝ}
+    (hΨ : IsChangeOfVariables j V U Ψ L' c') (hΦΨ : RightInvOn Ψ Φ V) (u : W1p mu V p) :
+    W1p.value u =ᵐ[mu.restrict V] fun x => W1p.value (h.w1pCompL hp u) (Ψ x) := by
+  filter_upwards [hΨ.ae_comp (h.value_w1pCompL_ae hp u),
+    ae_restrict_mem V.isOpen.measurableSet] with x h1 hx
+  rw [h1, hΦΨ hx]
+
+/-- **Undoing a change of variables in `L^q` membership.** Let `Φ` be a change of variables from `U`
+into `V`, and `Ψ` one of any order from `V` into `U` with `Φ ∘ Ψ = id` on `V`. If the value of
+`u ∘ Φ` lies in `L^q(U)`, then that of `u ∈ W^{1,p}(V)` lies in `L^q(V)`, for any exponent `q`. -/
+theorem IsChangeOfVariables.memLp_value_of_memLp_value_w1pCompL
+    (h : IsChangeOfVariables (k + 1) U V Φ L c) (hp : p ≠ ⊤) {Ψ : E → E} {j : ℕ} {L' c' : ℝ}
+    (hΨ : IsChangeOfVariables j V U Ψ L' c') (hΦΨ : RightInvOn Ψ Φ V) {u : W1p mu V p} {q : ℝ≥0∞}
+    (hu : MemLp (W1p.value (h.w1pCompL hp u)) q (mu.restrict U)) :
+    MemLp (W1p.value u) q (mu.restrict V) :=
+  (hΨ.memLp_comp V.isOpen.measurableSet subset_rfl hΨ.mapsTo hu).ae_eq
+    (h.value_ae_eq_value_w1pCompL_comp hp hΨ hΦΨ u).symm
+
+/-- **Undoing a change of variables in a sup estimate.** Let `Φ` be a change of variables from `U`
+into `V`, and `Ψ` one of any order from `V` into `U` with `Φ ∘ Ψ = id` on `V`. If
+`|u ∘ Φ - v ∘ Φ| ≤ M` almost everywhere on `U`, then `|u - v| ≤ M` almost everywhere on `V`, for
+`u, v ∈ W^{1,p}(V)`. -/
+theorem IsChangeOfVariables.abs_value_sub_value_le_of_w1pCompL
+    (h : IsChangeOfVariables (k + 1) U V Φ L c) (hp : p ≠ ⊤) {Ψ : E → E} {j : ℕ} {L' c' : ℝ}
+    (hΨ : IsChangeOfVariables j V U Ψ L' c') (hΦΨ : RightInvOn Ψ Φ V) {u v : W1p mu V p} {M : ℝ}
+    (huv : ∀ᵐ y ∂mu.restrict U,
+      |W1p.value (h.w1pCompL hp u) y - W1p.value (h.w1pCompL hp v) y| ≤ M) :
+    ∀ᵐ x ∂mu.restrict V, |W1p.value u x - W1p.value v x| ≤ M := by
+  filter_upwards [hΨ.ae_comp huv, h.value_ae_eq_value_w1pCompL_comp hp hΨ hΦΨ u,
+    h.value_ae_eq_value_w1pCompL_comp hp hΨ hΦΨ v] with x h1 h2 h3
+  rwa [h2, h3]
 
 /-- **The Hessian under a homothety.** For a homothety `Φ y = R y + a` and `1 ≤ p < ∞`, the weak
 Hessian of `u ∘ Φ` is `D²(u ∘ Φ) = R² D²u ∘ Φ` almost everywhere on `U`. -/

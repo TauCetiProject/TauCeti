@@ -46,7 +46,7 @@ A generalized inverse `G` of `P` with kernel `D` is a classical pseudodifferenti
 it is bounded on the Besov scales. A functional `T` vanishing on `D` is `(T ∘ P) ∘ G`, and a
 distributional section `u` orthogonal to the kernel of `P` is `G (P u)` for a suitable `G`. This
 uses neither the compactness of inclusions between Besov spaces nor the density of the smooth
-sections, which fails when `p` or `q` is infinite.
+sections, which fails when `q = ∞`.
 
 ## References
 

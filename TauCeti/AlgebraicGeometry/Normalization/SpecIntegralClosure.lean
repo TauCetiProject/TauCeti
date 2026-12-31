@@ -8,7 +8,9 @@ module
 public import Mathlib.AlgebraicGeometry.Normalization
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Normalization.IsIso
+import TauCeti.RingTheory.IntegralClosure.FiniteType
 
 /-!
 # Relative normalization of a morphism of affine schemes
@@ -24,6 +26,9 @@ import TauCeti.AlgebraicGeometry.Normalization.IsIso
   isomorphism of schemes over `Spec A`, for any morphism equal to the structure morphism, and
   `TauCeti.AlgebraicGeometry.toNormalization_overNormalizationSpecIso_hom_left` computes it on the
   map from `Spec B`.
+* `TauCeti.AlgebraicGeometry.not_locallyOfFiniteType_spec_algebraMap_integralClosure_of_not_finite`
+  shows that relative normalization in an algebraic algebra of infinite dimension over the
+  fraction field fails to be locally of finite type over the base ring.
 
 The comparison uses Mathlib's `Scheme.Hom.normalizationDesc`, `Scheme.ΓSpecIso`,
 and `arrowIsoSpecΓOfIsAffine`, together with Tau Ceti's
@@ -217,5 +222,23 @@ theorem exists_normalizationIso_of_isFractionRing (A B : Type u)
   have : IsIntegralClosure B A F := IsIntegralClosure.of_algEquiv B e fun _ ↦ rfl
   let i := overNormalizationSpecIso A F B hg
   exact ⟨(Over.forget _).mapIso i.symm, Over.w i.inv⟩
+
+end TauCeti.AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry
+
+universe u
+
+/-- Let `F` be the fraction field of a commutative ring `A`, and `L` an algebraic commutative
+`F`-algebra with compatible `A`-algebra structure. If `L` is not a finite `F`-module, the morphism
+`Spec (integralClosure A L) ⟶ Spec A` is not locally of finite type. -/
+theorem not_locallyOfFiniteType_spec_algebraMap_integralClosure_of_not_finite
+    (A L : Type u) (F : Type*) [CommRing A] [Field F] [Algebra A F] [IsFractionRing A F]
+    [CommRing L] [Algebra A L] [Algebra F L] [IsScalarTower A F L] [Algebra.IsAlgebraic F L]
+    (hL : ¬ Module.Finite F L) :
+    ¬ LocallyOfFiniteType (Spec.algebraMap A (integralClosure A L)) := by
+  intro hType
+  exact not_finiteType_integralClosure_of_not_finite hL
+    (LocallyOfFiniteType.Spec_algebraMap_iff.mp hType)
 
 end TauCeti.AlgebraicGeometry
