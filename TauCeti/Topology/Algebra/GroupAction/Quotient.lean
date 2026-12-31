@@ -55,6 +55,9 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   a continuous equivariant map descends to a continuous map of orbit spaces.
 * `MulActionHom.compactSpace_orbitRelQuotient` and `AddActionHom.compactSpace_orbitRelQuotient`:
   compactness of the orbit space passes to the target of a continuous surjective equivariant map.
+* `MulActionHom.isProperMap_orbitRelQuotientMap` and `AddActionHom.isProperMap_orbitRelQuotientMap`:
+  a proper equivariant map descends to a proper map of orbit spaces when the acting-group map is
+  surjective.
 * `SubMulAction.continuous_orbitRelQuotientMap` and `SubAddAction.continuous_orbitRelQuotientMap`:
   the map `S / H → X / G` of orbit spaces induced by an `H`-invariant subset is continuous.
 * `MulActionHom.isEmbedding_orbitRelQuotientMap`: an equivariant embedding descends to an
@@ -303,6 +306,42 @@ theorem _root_.MulActionHom.compactSpace_orbitRelQuotient
     [CompactSpace (MulAction.orbitRel.Quotient G X)] (hφ : Continuous φ)
     (hφs : Function.Surjective φ) : CompactSpace (MulAction.orbitRel.Quotient H Y) :=
   (φ.orbitRelQuotientMap_surjective hφs).compactSpace (φ.continuous_orbitRelQuotientMap hφ)
+
+/-- **Proper equivariant maps descend to proper maps of orbit spaces.** The acting groups may
+differ, as long as the map between them is surjective. No continuity of the actions is assumed. -/
+@[to_additive /-- **Proper equivariant maps descend to proper maps of orbit spaces.** The acting
+additive groups may differ, as long as the map between them is surjective. No continuity of the
+actions is assumed. -/]
+theorem _root_.MulActionHom.isProperMap_orbitRelQuotientMap
+    {G H X Y : Type*} [Group G] [Group H] [MulAction G X] [MulAction H Y]
+    [TopologicalSpace X] [TopologicalSpace Y] {σ : G → H} (φ : X →ₑ[σ] Y)
+    (hφ : IsProperMap φ) (hσ : Function.Surjective σ) : IsProperMap φ.orbitRelQuotientMap := by
+  -- The orbits over the orbit of `y` are the orbits of the points over `y` itself.
+  have key (q : MulAction.orbitRel.Quotient G X) (y : Y) :
+      φ.orbitRelQuotientMap q = Quotient.mk _ y ↔ ∃ x, φ x = y ∧ Quotient.mk _ x = q := by
+    refine ⟨fun h ↦ ?_, ?_⟩
+    · induction q using Quotient.inductionOn with | h x => ?_
+      rw [φ.orbitRelQuotientMap_mk] at h
+      obtain ⟨g', hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact h.symm)
+      obtain ⟨g, rfl⟩ := hσ g'
+      exact ⟨g • x, (map_smulₛₗ φ g x).trans hg, MulAction.orbitRel.Quotient.quotient_smul_eq⟩
+    · rintro ⟨x, rfl, rfl⟩
+      exact φ.orbitRelQuotientMap_mk x
+  refine isProperMap_iff_isClosedMap_and_compact_fibers.2
+    ⟨φ.continuous_orbitRelQuotientMap hφ.continuous, fun C hC ↦ ?_,
+      Quotient.mk_surjective.forall.2 fun y ↦ ?_⟩
+  · rw [← isQuotientMap_quotient_mk'.isClosed_preimage]
+    convert hφ.isClosedMap _ (hC.preimage continuous_quotient_mk')
+    ext y
+    constructor
+    · rintro ⟨q, hq, hqy⟩
+      obtain ⟨x, hx, rfl⟩ := (key q y).1 hqy
+      exact ⟨x, hq, hx⟩
+    · rintro ⟨x, hx, hxy⟩
+      exact ⟨_, hx, (key _ y).2 ⟨x, hxy, rfl⟩⟩
+  · convert (hφ.isCompact_preimage (isCompact_singleton (x := y))).image continuous_quotient_mk'
+    ext q
+    exact key q y
 
 /-- The map `S / H → X / G` of orbit spaces induced by an `H`-invariant subset `S` of `X` is
 continuous. -/

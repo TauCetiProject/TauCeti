@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.ProperAction.Orbit
 public import TauCeti.Topology.Covering.Quotient
 import TauCeti.GroupTheory.DoubleCoset.Fiber
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Covering.BalancedProduct.Basic
 import TauCeti.Topology.Covering.Proper
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Topology.Maps.Proper.LocallyCompact
@@ -37,8 +38,10 @@ The condition on stabilizers cannot be dropped. For the sign action of `{1, -1}`
 trivial subgroup, the projection `ℝ → ℝ ⧸ {1, -1}` is not a covering map at the fixed point `0`.
 
 The second kind of map is the map `X ⧸ G → Y ⧸ G` induced by a `G`-equivariant map `φ : X → Y`. It
-is proper when `φ` is. When `G` acts freely and properly discontinuously on `Y` it is a local
-homeomorphism when `φ` is, and so a covering map when `φ` is a proper local homeomorphism.
+is proper when `φ` is (`MulActionHom.isProperMap_orbitRelQuotientMap`). Let `Y` be locally compact
+and Hausdorff, and let `G` act on `X` and `Y` by homeomorphisms, freely and properly discontinuously
+on `Y`. Then the induced map is a local homeomorphism when `φ` is. If moreover `X` is Hausdorff, it
+is a covering map when `φ` is a proper local homeomorphism.
 
 ## Main results
 
@@ -49,12 +52,11 @@ homeomorphism when `φ` is, and so a covering map when `φ` is a proper local ho
 * `TauCeti.isQuotientCoveringMap_map_of_le_orbitRel`, `TauCeti.isFiniteCover_map_of_le_orbitRel`:
   the versions for subgroups `H ≤ K` of `G`: a torsor for `K ⧸ H` when `H` is open and normal in
   `K`, and a finite cover when `H` is open and of finite index in `K`.
-* `MulActionHom.isProperMap_orbitRelQuotientMap`: a proper equivariant map descends to a proper map
-  of orbit spaces.
 * `MulActionHom.isLocalHomeomorph_orbitRelQuotientMap`,
-  `MulActionHom.isCoveringMap_orbitRelQuotientMap`: for a free properly discontinuous action on the
-  target, an equivariant local homeomorphism descends to a local homeomorphism of orbit spaces, and
-  to a covering map if it is proper.
+  `MulActionHom.isCoveringMap_orbitRelQuotientMap`: for actions by homeomorphisms, free and properly
+  discontinuous on a locally compact Hausdorff target, an equivariant local homeomorphism descends
+  to a local homeomorphism of orbit spaces, and to a covering map if it is proper with Hausdorff
+  domain.
 -/
 
 public section
@@ -173,82 +175,47 @@ end TauCeti
 
 namespace MulActionHom
 
-variable {G X Y : Type*} [Group G] [MulAction G X] [TopologicalSpace X] [TopologicalSpace Y]
-
-/-- **Proper equivariant maps descend to proper maps of orbit spaces.** The acting groups may
-differ, as long as the map between them is surjective. No continuity of the actions is assumed. -/
-@[to_additive /-- **Proper equivariant maps descend to proper maps of orbit spaces.** The acting
-additive groups may differ, as long as the map between them is surjective. No continuity of the
-actions is assumed. -/]
-theorem isProperMap_orbitRelQuotientMap {H : Type*} [Group H] [MulAction H Y] {σ : G → H}
-    (hσ : Function.Surjective σ) (φ : X →ₑ[σ] Y) (hφ : IsProperMap φ) :
-    IsProperMap φ.orbitRelQuotientMap := by
-  -- The orbits over the orbit of `y` are the orbits of the points over `y` itself.
-  have key (q : orbitRel.Quotient G X) (y : Y) :
-      φ.orbitRelQuotientMap q = Quotient.mk _ y ↔ ∃ x, φ x = y ∧ Quotient.mk _ x = q := by
-    refine ⟨fun h ↦ ?_, ?_⟩
-    · induction q using Quotient.inductionOn with | h x => ?_
-      rw [orbitRelQuotientMap_mk] at h
-      obtain ⟨g', hg⟩ := orbitRel_apply.1 (Quotient.exact h.symm)
-      obtain ⟨g, rfl⟩ := hσ g'
-      exact ⟨g • x, (map_smulₛₗ φ g x).trans hg, orbitRel.Quotient.quotient_smul_eq⟩
-    · rintro ⟨x, rfl, rfl⟩
-      exact φ.orbitRelQuotientMap_mk x
-  refine isProperMap_iff_isClosedMap_and_compact_fibers.2
-    ⟨φ.continuous_orbitRelQuotientMap hφ.continuous, fun C hC ↦ ?_,
-      Quotient.mk_surjective.forall.2 fun y ↦ ?_⟩
-  · rw [← isQuotientMap_quotient_mk'.isClosed_preimage]
-    convert hφ.isClosedMap _ (hC.preimage continuous_quotient_mk')
-    ext y
-    constructor
-    · rintro ⟨q, hq, hqy⟩
-      obtain ⟨x, hx, rfl⟩ := (key q y).1 hqy
-      exact ⟨x, hq, hx⟩
-    · rintro ⟨x, hx, hxy⟩
-      exact ⟨_, hx, (key _ y).2 ⟨x, hxy, rfl⟩⟩
-  · convert (hφ.isCompact_preimage (isCompact_singleton (x := y))).image continuous_quotient_mk'
-    ext q
-    exact key q y
-
-variable [MulAction G Y] [ContinuousConstSMul G X] [ContinuousConstSMul G Y] [LocallyCompactSpace Y]
+variable {G X Y : Type*} [Group G] [MulAction G X] [MulAction G Y] [TopologicalSpace X]
+  [TopologicalSpace Y] [ContinuousConstSMul G X] [ContinuousConstSMul G Y] [LocallyCompactSpace Y]
   [T2Space Y] [IsCancelSMul G Y] [ProperlyDiscontinuousSMul G Y]
 
-/-- **Equivariant local homeomorphisms descend to orbit spaces.** If `G` acts freely and properly
-discontinuously on `Y`, then a `G`-equivariant local homeomorphism `X → Y` induces a local
-homeomorphism `X ⧸ G → Y ⧸ G`. -/
-@[to_additive /-- **Equivariant local homeomorphisms descend to orbit spaces.** If `G` acts freely
-and properly discontinuously on `Y`, then a `G`-equivariant local homeomorphism `X → Y` induces a
-local homeomorphism `X ⧸ G → Y ⧸ G`. -/]
+/-- **Equivariant local homeomorphisms descend to orbit spaces.** Let `Y` be locally compact and
+Hausdorff, and let `G` act on `X` and `Y` by homeomorphisms, freely and properly discontinuously on
+`Y`. Then a `G`-equivariant local homeomorphism `X → Y` induces a local homeomorphism
+`X ⧸ G → Y ⧸ G`. -/
+@[to_additive /-- **Equivariant local homeomorphisms descend to orbit spaces.** Let `Y` be locally
+compact and Hausdorff, and let `G` act on `X` and `Y` by homeomorphisms, freely and properly
+discontinuously on `Y`. Then a `G`-equivariant local homeomorphism `X → Y` induces a local
+homeomorphism `X ⧸ G → Y ⧸ G`. -/]
 theorem isLocalHomeomorph_orbitRelQuotientMap (φ : X →[G] Y) (hφ : IsLocalHomeomorph φ) :
     IsLocalHomeomorph φ.orbitRelQuotientMap := by
   -- The projection `X → X ⧸ G` is a covering map: neighbourhoods in `Y` which are disjoint from
   -- their translates pull back to `X`.
-  have hX : IsQuotientCoveringMap (Quotient.mk (orbitRel G X)) G :=
-    { isQuotientMap_quotient_mk' with
-      continuous_const_smul := continuous_const_smul
-      apply_eq_iff_mem_orbit := Quotient.eq''
-      disjoint x := by
-        obtain ⟨U, hU, h⟩ :=
-          (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := G)).disjoint (φ x)
-        refine ⟨φ ⁻¹' U, hφ.continuous.continuousAt hU, fun g hg ↦ h g ?_⟩
-        obtain ⟨_, ⟨y, hy, rfl⟩, hgy⟩ := hg
-        exact ⟨_, ⟨φ y, hy, rfl⟩, by simpa using hgy⟩ }
+  have hX : IsQuotientCoveringMap (Quotient.mk (orbitRel G X)) G := by
+    refine TauCeti.isQuotientCoveringMap_quotientMk_of_smul_disjoint fun x ↦ ?_
+    obtain ⟨U, hU, h⟩ :=
+      (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := G)).disjoint (φ x)
+    refine ⟨φ ⁻¹' U, hφ.continuous.continuousAt hU, fun g hg ↦ h g ?_⟩
+    obtain ⟨_, ⟨y, hy, rfl⟩, hgy⟩ := hg
+    exact ⟨_, ⟨φ y, hy, rfl⟩, by simpa using hgy⟩
   refine .of_comp_of_surjective (f := Quotient.mk (orbitRel G X)) ?_ hX.isLocalHomeomorph
     Quotient.mk_surjective
   rw [φ.orbitRelQuotientMap_comp_mk]
   exact isLocalHomeomorph_quotientMk_of_properlyDiscontinuousSMul.comp hφ
 
-/-- **Proper equivariant local homeomorphisms descend to covering maps of orbit spaces.** If `G`
-acts freely and properly discontinuously on `Y`, then a `G`-equivariant proper local homeomorphism
-`X → Y` with Hausdorff domain induces a covering map `X ⧸ G → Y ⧸ G`. -/
+/-- **Proper equivariant local homeomorphisms descend to covering maps of orbit spaces.** Let `X` be
+Hausdorff and `Y` locally compact and Hausdorff, and let `G` act on `X` and `Y` by homeomorphisms,
+freely and properly discontinuously on `Y`. Then a `G`-equivariant proper local homeomorphism
+`X → Y` induces a covering map `X ⧸ G → Y ⧸ G`. -/
 @[to_additive /-- **Proper equivariant local homeomorphisms descend to covering maps of orbit
-spaces.** If `G` acts freely and properly discontinuously on `Y`, then a `G`-equivariant proper
-local homeomorphism `X → Y` with Hausdorff domain induces a covering map `X ⧸ G → Y ⧸ G`. -/]
+spaces.** Let `X` be Hausdorff and `Y` locally compact and Hausdorff, and let `G` act on `X` and `Y`
+by homeomorphisms, freely and properly discontinuously on `Y`. Then a `G`-equivariant proper local
+homeomorphism `X → Y` induces a covering map `X ⧸ G → Y ⧸ G`. -/]
 theorem isCoveringMap_orbitRelQuotientMap [T2Space X] (φ : X →[G] Y) (hφ : IsLocalHomeomorph φ)
     (hφp : IsProperMap φ) : IsCoveringMap φ.orbitRelQuotientMap := by
   have := hφ.continuous.properlyDiscontinuousSMul (map_smul φ)
   have := hφp.weaklyLocallyCompactSpace
   exact (φ.isLocalHomeomorph_orbitRelQuotientMap hφ).isCoveringMap_of_isProperMap
-    (φ.isProperMap_orbitRelQuotientMap Function.surjective_id hφp)
+    (φ.isProperMap_orbitRelQuotientMap hφp Function.surjective_id)
 
 end MulActionHom

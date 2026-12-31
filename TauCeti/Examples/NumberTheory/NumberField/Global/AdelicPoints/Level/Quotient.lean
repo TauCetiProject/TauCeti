@@ -81,12 +81,6 @@ example {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
 
 section SpecialLinear
 
-/-- `SLₙ` has no nontrivial rational character. -/
-theorem subsingleton_groupLike_specialLinear (k : Type*) [Field k] (n : ℕ) :
-    Subsingleton (GroupLike k (SpecialLinear.coordinateHopfAlgebra k n)) :=
-  ⟨fun χ ψ ↦ (SpecialLinear.groupLike_eq_one k n χ).trans
-    (SpecialLinear.groupLike_eq_one k n ψ).symm⟩
-
 variable {K : Type*} [Field K] [NumberField K] {n : ℕ}
   {U U' : Subgroup (FiniteAdelicPoints (𝓞 K) K (SpecialLinear.coordinateHopfAlgebra K n))}
   {Kinf : Subgroup (InfinitePoints K (SpecialLinear.coordinateHopfAlgebra K n))}
@@ -98,7 +92,6 @@ example
       (U : Set (FiniteAdelicPoints (𝓞 K) K (SpecialLinear.coordinateHopfAlgebra K n))))
     (hK : IsCompact (Kinf : Set (InfinitePoints K (SpecialLinear.coordinateHopfAlgebra K n)))) :
     T2Space (LevelQuotient U Kinf) :=
-  have := subsingleton_groupLike_specialLinear K n
   LevelQuotient.t2Space hU hK.isClosed (isCompact_levelSubgroup_bot_inf_normOne hK)
     (levelSubgroup_bot_sup_normOne_eq_top Kinf)
 
@@ -112,7 +105,6 @@ example {L : Type*} [Field L] [Algebra K L] [IsAlgClosed L] [CharZero L] (hn : I
     (hK : IsCompact (Kinf : Set (InfinitePoints K (SpecialLinear.coordinateHopfAlgebra K n)))) :
     IsFiniteCover (LevelQuotient.levelMap h (le_refl Kinf)) ∧
       ∀ q, Nat.card (LevelQuotient.levelMap h (le_refl Kinf) ⁻¹' {q}) = U'.relIndex U :=
-  have := subsingleton_groupLike_specialLinear K n
   ⟨LevelQuotient.isFiniteCover_levelMap hn.isMulTorsionFree h hU hU' hK.isClosed
       (isCompact_levelSubgroup_bot_inf_normOne hK) (levelSubgroup_bot_sup_normOne_eq_top Kinf),
     LevelQuotient.natCard_preimage_levelMap hn.isMulTorsionFree h hU

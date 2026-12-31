@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.Topology.Algebra.Group.DoubleCoset
+import TauCeti.GroupTheory.Index.Pi
 
 /-!
 # Level quotients
@@ -51,6 +52,10 @@ class set is a point, while `X_U` is `SL₂(ℤ)\SL₂(ℝ)`.
   with `TauCeti.AdelicPoints.LevelQuotient.mk_diagonal_mul`: `[γ x] = [x]` for `γ ∈ G(K)`, and
   `TauCeti.AdelicPoints.LevelQuotient.mk_eq_mk_iff_projection`, the description of the fibres in
   components.
+* `TauCeti.AdelicPoints.instMulActionRational`: the action of `G(K)` on `G(𝔸_K)` by left
+  multiplication through the diagonal. It descends to every coset space of `G(𝔸_K)`.
+* `TauCeti.AdelicPoints.LevelQuotient.homeomorphOrbitRelQuotient`: `X_U` is the orbit space of
+  `G(K)` on `G(𝔸_K)/K_∞U`.
 * `TauCeti.AdelicPoints.LevelQuotient.levelMap`: the level map `X_{U'} → X_U`.
 * `TauCeti.AdelicPoints.LevelQuotient.translate`: the Hecke translation `X_{g U g⁻¹} ≃ₜ X_U`.
 * `TauCeti.AdelicPoints.LevelQuotient.toClassSet`,
@@ -66,7 +71,7 @@ class set is a point, while `X_U` is `SL₂(ℤ)\SL₂(ℝ)`.
 
 public section
 
-open IsDedekindDomain
+open IsDedekindDomain MulAction
 
 namespace TauCeti.AdelicPoints
 
@@ -126,15 +131,51 @@ theorem isCompact_levelSubgroup (hU : IsCompact (U : Set (FiniteAdelicPoints R K
 theorem relIndex_levelSubgroup (U U' : Subgroup (FiniteAdelicPoints R K H))
     (Kinf : Subgroup (InfinitePoints K H)) :
     (levelSubgroup U' Kinf).relIndex (levelSubgroup U Kinf) = U'.relIndex U := by
-  have h₁ : levelSubgroup U' Kinf ⊓ levelSubgroup U Kinf =
-      U'.comap (finiteProjection R K H) ⊓ levelSubgroup U Kinf := by
+  have h (V : Subgroup (FiniteAdelicPoints R K H)) : levelSubgroup V Kinf =
+      (Kinf.prod V).comap (prodContinuousMulEquiv R K H : AdelicPoints R K H →* _) := by
     ext
-    simp only [Subgroup.mem_inf, mem_levelSubgroup_iff, Subgroup.mem_comap]
-    tauto
-  have h₂ : (levelSubgroup U Kinf).map (finiteProjection R K H) = U :=
-    le_antisymm (Subgroup.map_le_iff_le_comap.2 inf_le_right) fun u hu ↦
-      ⟨finiteEmbed R K H u, by simpa [Kinf.one_mem] using hu, finiteProjection_finiteEmbed u⟩
-  rw [← Subgroup.inf_relIndex_right, h₁, Subgroup.inf_relIndex_right, Subgroup.relIndex_comap, h₂]
+    simp [Subgroup.mem_prod]
+  rw [h, h, Subgroup.relIndex_comap,
+    Subgroup.map_comap_eq_self_of_surjective (prodContinuousMulEquiv R K H).surjective,
+    Subgroup.relIndex_prod, Subgroup.relIndex_self, one_mul]
+
+/-! ### The rational action on the adelic points -/
+
+/-- The rational points `G(K)` act on the adelic points `G(𝔸_K)` by left multiplication through the
+rational diagonal. -/
+noncomputable instance instMulActionRational :
+    MulAction (WithConv (H →ₐ[K] K)) (AdelicPoints R K H) :=
+  MulAction.compHom _ (diagonal R K H)
+
+/-- A rational point acts on the adelic points by multiplication with its diagonal image. -/
+theorem rational_smul_eq_diagonal_mul (γ : WithConv (H →ₐ[K] K)) (x : AdelicPoints R K H) :
+    γ • x = diagonal R K H γ * x :=
+  (rfl)
+
+/-- The action of the rational points descends to the coset spaces of `G(𝔸_K)`. -/
+instance (L : Subgroup (AdelicPoints R K H)) : QuotientAction (WithConv (H →ₐ[K] K)) L :=
+  ⟨fun γ a a' h ↦ by simpa [rational_smul_eq_diagonal_mul, mul_assoc] using h⟩
+
+/-- On a coset space of `G(𝔸_K)` a rational point `γ` sends the coset `x L` to `γ x L`. -/
+theorem rational_smul_coset (L : Subgroup (AdelicPoints R K H)) (γ : WithConv (H →ₐ[K] K))
+    (x : AdelicPoints R K H) :
+    γ • (x : AdelicPoints R K H ⧸ L) =
+      ((diagonal R K H γ * x : AdelicPoints R K H) : AdelicPoints R K H ⧸ L) :=
+  (rfl)
+
+instance : ContinuousConstSMul (WithConv (H →ₐ[K] K)) (AdelicPoints R K H) :=
+  ⟨fun γ ↦ continuous_const_mul (diagonal R K H γ)⟩
+
+instance (L : Subgroup (AdelicPoints R K H)) :
+    ContinuousConstSMul (WithConv (H →ₐ[K] K)) (AdelicPoints R K H ⧸ L) :=
+  ⟨fun γ ↦ continuous_const_smul (diagonal R K H γ)⟩
+
+/-- A rational point `γ` fixes the coset `x L` exactly when `x⁻¹ γ x ∈ L`. -/
+theorem mem_stabilizer_coset_iff {L : Subgroup (AdelicPoints R K H)} {x : AdelicPoints R K H}
+    {γ : WithConv (H →ₐ[K] K)} :
+    γ ∈ stabilizer (WithConv (H →ₐ[K] K)) (x : AdelicPoints R K H ⧸ L) ↔
+      x⁻¹ * diagonal R K H γ * x ∈ L := by
+  rw [mem_stabilizer_iff, rational_smul_coset, eq_comm, QuotientGroup.eq, mul_assoc]
 
 /-! ### The level quotient -/
 
@@ -221,6 +262,30 @@ the class. -/
 theorem mk_mul_finiteEmbed_of_mem {x : AdelicPoints R K H} {u : FiniteAdelicPoints R K H}
     (hu : u ∈ U) : mk U Kinf (x * finiteEmbed R K H u) = mk U Kinf x :=
   mk_mul_of_mem (by simp [hu, Kinf.one_mem])
+
+/-! ### The level quotient as an orbit space -/
+
+variable (U Kinf) in
+/-- **The level quotient as an orbit space**: `X_U = G(K)\G(𝔸_K)/K_∞U` is homeomorphic to the
+orbit space of `G(K)` on `G(𝔸_K)/K_∞U`. -/
+noncomputable def homeomorphOrbitRelQuotient :
+    LevelQuotient U Kinf ≃ₜ
+      orbitRel.Quotient (WithConv (H →ₐ[K] K)) (AdelicPoints R K H ⧸ levelSubgroup U Kinf) :=
+  doubleCosetRangeHomeomorphOrbitRelQuotient (diagonal R K H) (rational_smul_coset _)
+
+/-- The class of `x` in the level quotient corresponds to the orbit of the coset `x K_∞U`. -/
+@[simp]
+theorem homeomorphOrbitRelQuotient_mk (x : AdelicPoints R K H) :
+    homeomorphOrbitRelQuotient U Kinf (mk U Kinf x) =
+      Quotient.mk _ (x : AdelicPoints R K H ⧸ levelSubgroup U Kinf) :=
+  mk_def U Kinf x ▸ doubleCosetRangeHomeomorphOrbitRelQuotient_mk _ (rational_smul_coset _) x
+
+/-- The orbit of the coset `x K_∞U` corresponds to the class of `x` in the level quotient. -/
+@[simp]
+theorem homeomorphOrbitRelQuotient_symm_mk (x : AdelicPoints R K H) :
+    (homeomorphOrbitRelQuotient U Kinf).symm
+        (Quotient.mk _ (x : AdelicPoints R K H ⧸ levelSubgroup U Kinf)) = mk U Kinf x := by
+  rw [Homeomorph.symm_apply_eq, homeomorphOrbitRelQuotient_mk]
 
 /-! ### Level maps -/
 

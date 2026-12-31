@@ -56,16 +56,13 @@ logarithm, so that `H_G` is the sum of the coordinates. The totally positive uni
 
 ## Main declarations
 
-* `TauCeti.AdelicPoints.instMulActionRational`: the action of `G(K)` on `G(𝔸_K)`.
-* `TauCeti.AdelicPoints.LevelQuotient.homeomorphOrbitRelQuotient`: `X_U` is the orbit space of
-  `G(K)` on `G(𝔸_K)/K_∞U`.
 * `TauCeti.AdelicPoints.finite_stabilizer_coset_levelSubgroup`: rational stabilizers are finite.
 * `TauCeti.AdelicPoints.properSMul_normOne_coset_levelSubgroup`: `G(𝔸_K)^1` acts properly on
   `G(𝔸_K)/K_∞U`.
 * `TauCeti.AdelicPoints.properlyDiscontinuousSMul_coset_levelSubgroup`: `G(K)` acts properly
   discontinuously on `G(𝔸_K)/K_∞U`.
 * `TauCeti.AdelicPoints.LevelQuotient.t2Space`: `X_U` is Hausdorff. It is locally compact without
-  any condition on the levels.
+  any condition on the levels, by the instance `DoubleCoset.instLocallyCompactSpaceQuotient`.
 
 ## References
 
@@ -83,50 +80,11 @@ open scoped Pointwise
 
 namespace TauCeti.AdelicPoints
 
-section Action
+section Stabilizer
 
 variable {R K H : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] [Semiring H] [HopfAlgebra K H]
-
-/-! ### The rational action on the adelic points -/
-
-/-- The rational points `G(K)` act on the adelic points `G(𝔸_K)` by left multiplication through the
-rational diagonal. -/
-noncomputable instance instMulActionRational :
-    MulAction (WithConv (H →ₐ[K] K)) (AdelicPoints R K H) :=
-  MulAction.compHom _ (diagonal R K H)
-
-/-- A rational point acts on the adelic points by multiplication with its diagonal image. -/
-theorem rational_smul_eq_diagonal_mul (γ : WithConv (H →ₐ[K] K)) (x : AdelicPoints R K H) :
-    γ • x = diagonal R K H γ * x :=
-  (rfl)
-
-/-- The action of the rational points descends to the coset spaces of `G(𝔸_K)`. -/
-instance (L : Subgroup (AdelicPoints R K H)) : QuotientAction (WithConv (H →ₐ[K] K)) L :=
-  ⟨fun γ a a' h ↦ by simpa [rational_smul_eq_diagonal_mul, mul_assoc] using h⟩
-
-/-- On a coset space of `G(𝔸_K)` a rational point `γ` sends the coset `x L` to `γ x L`. -/
-theorem rational_smul_coset (L : Subgroup (AdelicPoints R K H)) (γ : WithConv (H →ₐ[K] K))
-    (x : AdelicPoints R K H) :
-    γ • (x : AdelicPoints R K H ⧸ L) =
-      ((diagonal R K H γ * x : AdelicPoints R K H) : AdelicPoints R K H ⧸ L) :=
-  (rfl)
-
-instance : ContinuousConstSMul (WithConv (H →ₐ[K] K)) (AdelicPoints R K H) :=
-  ⟨fun γ ↦ continuous_const_mul (diagonal R K H γ)⟩
-
-instance (L : Subgroup (AdelicPoints R K H)) :
-    ContinuousConstSMul (WithConv (H →ₐ[K] K)) (AdelicPoints R K H ⧸ L) :=
-  ⟨fun γ ↦ continuous_const_smul (diagonal R K H γ)⟩
-
-/-- A rational point `γ` fixes the coset `x L` exactly when `x⁻¹ γ x ∈ L`. -/
-theorem mem_stabilizer_coset_iff {L : Subgroup (AdelicPoints R K H)} {x : AdelicPoints R K H}
-    {γ : WithConv (H →ₐ[K] K)} :
-    γ ∈ stabilizer (WithConv (H →ₐ[K] K)) (x : AdelicPoints R K H ⧸ L) ↔
-      x⁻¹ * diagonal R K H γ * x ∈ L := by
-  rw [mem_stabilizer_iff, rational_smul_coset, eq_comm, QuotientGroup.eq, mul_assoc]
-
-variable {U : Subgroup (FiniteAdelicPoints R K H)} {Kinf : Subgroup (InfinitePoints K H)}
+  {U : Subgroup (FiniteAdelicPoints R K H)} {Kinf : Subgroup (InfinitePoints K H)}
 
 /-- The rational stabilizer of the coset `x K_∞U` is contained in the arithmetic group
 `Γ_{x_f,U}` of the finite component of `x`. -/
@@ -135,29 +93,7 @@ theorem stabilizer_coset_levelSubgroup_le (x : AdelicPoints R K H) :
       levelArithmetic (finiteProjection R K H x) U := fun γ hγ ↦ by
   simpa using (mem_levelSubgroup_iff.1 (mem_stabilizer_coset_iff.1 hγ)).2
 
-variable (U Kinf) in
-/-- **The level quotient as an orbit space**: `X_U = G(K)\G(𝔸_K)/K_∞U` is homeomorphic to the
-orbit space of `G(K)` on `G(𝔸_K)/K_∞U`. -/
-noncomputable def LevelQuotient.homeomorphOrbitRelQuotient :
-    LevelQuotient U Kinf ≃ₜ
-      orbitRel.Quotient (WithConv (H →ₐ[K] K)) (AdelicPoints R K H ⧸ levelSubgroup U Kinf) :=
-  doubleCosetRangeHomeomorphOrbitRelQuotient (diagonal R K H) (rational_smul_coset _)
-
-/-- The class of `x` in the level quotient corresponds to the orbit of the coset `x K_∞U`. -/
-@[simp]
-theorem LevelQuotient.homeomorphOrbitRelQuotient_mk (x : AdelicPoints R K H) :
-    homeomorphOrbitRelQuotient U Kinf (mk U Kinf x) =
-      Quotient.mk _ (x : AdelicPoints R K H ⧸ levelSubgroup U Kinf) :=
-  mk_def U Kinf x ▸ doubleCosetRangeHomeomorphOrbitRelQuotient_mk _ (rational_smul_coset _) x
-
-/-- The orbit of the coset `x K_∞U` corresponds to the class of `x` in the level quotient. -/
-@[simp]
-theorem LevelQuotient.homeomorphOrbitRelQuotient_symm_mk (x : AdelicPoints R K H) :
-    (homeomorphOrbitRelQuotient U Kinf).symm
-        (Quotient.mk _ (x : AdelicPoints R K H ⧸ levelSubgroup U Kinf)) = mk U Kinf x := by
-  rw [Homeomorph.symm_apply_eq, homeomorphOrbitRelQuotient_mk]
-
-end Action
+end Stabilizer
 
 variable {K : Type*} [Field K] [NumberField K]
 
@@ -285,10 +221,6 @@ theorem properlyDiscontinuousSMul_coset_levelSubgroup
     rational_smul_coset, Quotient.smul_coe, smul_eq_mul]
 
 /-! ### Topology of the level quotient -/
-
-/-- Level quotients are locally compact, for all levels `U` and `K_∞`. -/
-instance LevelQuotient.instLocallyCompactSpace : LocallyCompactSpace (LevelQuotient U Kinf) :=
-  inferInstance
 
 /-- **Level quotients are Hausdorff.** Let `U` be compact and let `K_∞` be closed, with
 `K_∞ ∩ G(𝔸_K)^1` compact, and such that `K_∞` and `G(𝔸_K)^1` generate `G(𝔸_K)`. Then
