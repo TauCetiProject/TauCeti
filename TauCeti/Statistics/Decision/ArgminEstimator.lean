@@ -227,7 +227,7 @@ theorem Kernel.exists_measurable_forall_mul_rnDeriv_le [Countable Θ] (P : Kerne
       π {z} * (P z).rnDeriv (P ∘ₘ π) x ≤ π {f x} * (P (f x)).rnDeriv (P ∘ₘ π) x := by
   obtain ⟨f, hf, hfle⟩ := (P†π).exists_measurable_forall_singleton_le
   refine ⟨f, hf, ?_⟩
-  filter_upwards [P.posterior_apply_singleton_ae_eq_mul_rnDeriv π] with x hx z
+  filter_upwards [P.ae_forall_posterior_apply_singleton_eq_mul_rnDeriv π] with x hx z
   simpa only [hx] using hfle x z
 
 end ProbabilityTheory

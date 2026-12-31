@@ -10,6 +10,7 @@ public import Mathlib.Probability.Kernel.Posterior
 public import TauCeti.MeasureTheory.Measure.Mixture.Basic
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.Probability.Kernel.Disintegration.WithDensity
 
 /-!
@@ -43,11 +44,14 @@ density too, `ProbabilityTheory.ae_eq_posterior_of_mul_eq_mul` identifies the po
 Markov kernel whose density is proportional to prior times likelihood. Conjugate updates are
 instances of this.
 
-On a countable parameter space the marginal law `κ ∘ₘ μ` itself is a reference measure:
-`ProbabilityTheory.Kernel.posterior_apply_singleton_ae_eq_mul_rnDeriv` gives the posterior mass of
-each parameter `ω` as `μ {ω}` times the Radon–Nikodym derivative `(κ ω).rnDeriv (κ ∘ₘ μ)`. This
-derivative is a density of the whole law `κ ω` if `μ {ω}` is positive. If `μ {ω} = 0`, the law `κ ω`
-may have a part singular to `κ ∘ₘ μ`, but then both sides vanish.
+The marginal law `κ ∘ₘ μ` itself serves as a reference measure at parameter atoms: for a fixed
+parameter `ω`, `ProbabilityTheory.Kernel.posterior_apply_singleton_ae_eq_mul_rnDeriv` gives the
+posterior mass of `ω`, at almost every observation, as `μ {ω}` times the Radon–Nikodym derivative
+`(κ ω).rnDeriv (κ ∘ₘ μ)`. This derivative is a density of the whole law `κ ω` if `μ {ω}` is
+positive. If `μ {ω} = 0`, the law `κ ω` may have a part singular to `κ ∘ₘ μ`, but then both sides
+vanish. On a countable parameter space, the formula holds at almost every observation for all
+parameters simultaneously
+(`ProbabilityTheory.Kernel.ae_forall_posterior_apply_singleton_eq_mul_rnDeriv`).
 
 Bayes' formula at parameter atoms (`posterior_apply_singleton_eq_div`) uses Mathlib's joint-law
 identity `compProd_posterior_eq_map_swap`, while `posterior_apply_of_ne_zero` is read off from
@@ -67,10 +71,12 @@ transition matrix.
 
 ## Provenance
 
-`ProbabilityTheory.Kernel.posterior_apply_singleton_ae_eq_mul_rnDeriv` is adapted from Statlib
-(https://github.com/stat-lib/statlib), commit `8c95743db43600d829d675bf3f8675be65e1ef10`, Apache
-2.0, Copyright (c) 2026 Rémy Degenne: file `Statlib/ForMathlib/Probability/Kernel/Posterior.lean` by
-Rémy Degenne, declaration `posterior_singleton_ae_eq`.
+`ProbabilityTheory.Kernel.ae_forall_posterior_apply_singleton_eq_mul_rnDeriv` is adapted from
+Statlib (https://github.com/stat-lib/statlib), commit `8c95743db43600d829d675bf3f8675be65e1ef10`,
+Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`Statlib/ForMathlib/Probability/Kernel/Posterior.lean` by Rémy Degenne, declaration
+`posterior_singleton_ae_eq`. The version for a fixed parameter of an arbitrary standard Borel space
+is not in that file.
 -/
 
 public section
@@ -109,17 +115,40 @@ theorem posterior_apply_singleton_eq_div [MeasurableSingletonClass X] {x : X}
   rw [posterior_apply_eq_setLIntegral_div hx (measurableSet_singleton ω), lintegral_singleton,
     mul_comm]
 
+/-- **Bayes' formula from densities, at a parameter atom.** For a fixed parameter `ω`, at almost every
+observation, the posterior mass of `ω` is its prior mass times the Radon–Nikodym derivative of its
+sampling law `κ ω` with respect to the marginal law `κ ∘ₘ μ` of the observations. If `ω` has positive
+prior mass, this derivative is a density of `κ ω`; if it has zero prior mass, `κ ω` need not be
+absolutely continuous with respect to `κ ∘ₘ μ`, and both sides vanish. Neither space needs to be
+countable, and no atom of the observation space is needed. -/
+theorem Kernel.posterior_apply_singleton_ae_eq_mul_rnDeriv (κ : Kernel Ω X) [IsFiniteKernel κ]
+    (μ : Measure Ω) [IsFiniteMeasure μ] (ω : Ω) :
+    ∀ᵐ x ∂(κ ∘ₘ μ), (κ†μ) x {ω} = μ {ω} * (κ ω).rnDeriv (κ ∘ₘ μ) x := by
+  refine ae_eq_of_forall_setLIntegral_eq_of_sigmaFinite
+    ((κ†μ).measurable_coe (measurableSet_singleton ω))
+    ((Measure.measurable_rnDeriv _ _).const_mul _) fun s hs _ ↦ ?_
+  -- By the joint-law identity, both sides integrate over `s` to the joint mass of `{ω} × s`.
+  have h := congrArg (fun ν : Measure (X × Ω) ↦ ν (s ×ˢ {ω}))
+    (compProd_posterior_eq_map_swap (κ := κ) (μ := μ))
+  simp only [Measure.map_apply measurable_swap (hs.prod (measurableSet_singleton ω)),
+    Set.preimage_swap_prod, Measure.compProd_apply_prod hs (measurableSet_singleton ω),
+    Measure.compProd_apply_prod (measurableSet_singleton ω) hs, lintegral_singleton] at h
+  rw [h, lintegral_const_mul _ (Measure.measurable_rnDeriv _ _), mul_comm]
+  rcases eq_or_ne (μ {ω}) 0 with hω | hω
+  · simp [hω]
+  · have h_ac : κ ω ≪ κ ∘ₘ μ := Measure.AbsolutelyContinuous.mk fun t ht h0 ↦ by
+      rw [Measure.bind_apply ht κ.aemeasurable, lintegral_eq_zero_iff (κ.measurable_coe ht)] at h0
+      exact Filter.Eventually.self_of_ae_of_measure_singleton_ne_zero h0 hω
+    rw [Measure.setLIntegral_rnDeriv h_ac]
+
 /-- **Bayes' formula from densities, on a countable parameter space.** At almost every observation,
-the posterior mass of each parameter `ω` is its prior mass times the Radon–Nikodym derivative of its
-sampling law `κ ω` with respect to the marginal law `κ ∘ₘ μ` of the observations. For a parameter of
-positive prior mass, this derivative is a density of `κ ω`; for a parameter of zero prior mass,
-`κ ω` need not be absolutely continuous with respect to `κ ∘ₘ μ`, and both sides vanish. No atom of
-the observation space is needed. -/
-theorem Kernel.posterior_apply_singleton_ae_eq_mul_rnDeriv [Countable Ω] (κ : Kernel Ω X)
+the formula of `Kernel.posterior_apply_singleton_ae_eq_mul_rnDeriv` holds for all parameters `ω`
+simultaneously: the posterior mass of `ω` is its prior mass times the Radon–Nikodym derivative of
+its sampling law `κ ω` with respect to the marginal law `κ ∘ₘ μ`. -/
+theorem Kernel.ae_forall_posterior_apply_singleton_eq_mul_rnDeriv [Countable Ω] (κ : Kernel Ω X)
     [IsFiniteKernel κ] (μ : Measure Ω) [IsFiniteMeasure μ] :
-    ∀ᵐ x ∂(κ ∘ₘ μ), ∀ ω, (κ†μ) x {ω} = μ {ω} * (κ ω).rnDeriv (κ ∘ₘ μ) x := by
-  filter_upwards [posterior_eq_withDensity_of_countable κ μ] with x hx ω
-  rw [hx, withDensity_apply _ (measurableSet_singleton ω), lintegral_singleton, mul_comm]
+    ∀ᵐ x ∂(κ ∘ₘ μ), ∀ ω, (κ†μ) x {ω} = μ {ω} * (κ ω).rnDeriv (κ ∘ₘ μ) x :=
+  ae_all_iff.2 (κ.posterior_apply_singleton_ae_eq_mul_rnDeriv μ)
 
 /-- **Bayes' formula at an observation atom.** At an observation with nonzero marginal mass, the
 posterior is the prior weighted by the likelihood of that observation and normalized by its
