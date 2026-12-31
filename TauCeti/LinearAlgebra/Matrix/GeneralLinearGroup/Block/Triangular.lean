@@ -45,6 +45,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
 
 * `TauCeti.comap_generalLinearGroupMap_unitriangularSubgroup`: along an injective ring
   homomorphism, a matrix is block upper unitriangular exactly when its image is.
+* `TauCeti.map_generalLinearGroupMap_unitriangularSubgroup`: along a surjective ring
+  homomorphism, the block upper unitriangular matrices map onto the block upper unitriangular
+  matrices.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
 * `TauCeti.conj_mem_unitriangularSubgroup`,
@@ -179,6 +182,24 @@ theorem comap_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing 
   ext g
   simp only [Subgroup.mem_comap, mem_unitriangularSubgroup, GeneralLinearGroup.val_map_apply,
     blockUnitriangular_map_iff f hf]
+
+/-- Along a surjective ring homomorphism, the block upper unitriangular subgroup maps onto the block
+upper unitriangular subgroup. -/
+theorem map_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing S] {f : R →+* S}
+    (hf : Function.Surjective f) :
+    (unitriangularSubgroup lev R).map (GeneralLinearGroup.map f) = unitriangularSubgroup lev S := by
+  refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr fun g hg ↦ Subgroup.mem_comap.mpr
+    (hg.map f)) fun g hg ↦ ?_
+  -- Lift the entries above the diagonal blocks.
+  choose q hq using hf
+  let Z : Matrix n n R := Matrix.of fun i j ↦
+    if lev j ≤ lev i then (1 : Matrix n n R) i j else q (g i j)
+  have hZ : Z.BlockUnitriangular lev :=
+    blockUnitriangular_iff_forall_le.mpr fun i j hij ↦ by simp [Z, hij]
+  refine ⟨GeneralLinearGroup.mk'' Z hZ.isUnit_det, hZ, GeneralLinearGroup.ext fun i j ↦ ?_⟩
+  by_cases hij : lev j ≤ lev i
+  · simp [Z, hij, blockUnitriangular_iff_forall_le.mp hg i j hij, Matrix.one_apply, apply_ite f]
+  · simp [Z, hij, hq]
 
 variable {lev}
 
