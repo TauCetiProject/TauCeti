@@ -27,12 +27,14 @@ subgroup of pro-order invertible in the coefficient ring `A`, that `P` is closed
 compact, that `φ` is a continuous open homomorphism with kernel `N`, that `G` and `M` are
 unimodular, and that the modulus of conjugation on `N` takes values in the powers of `q`, where
 `q = r²` for a unit `r` of `A`. Unimodularity is only needed for the elements of `P` and for their
-images in `M`, except in the formula for the pairing. The statement for two characters `δ`, `δ'` of
-`P` whose product is the relative modulus `δ_P / δ_G` needs no unimodularity.
+images in `M`; for unimodular `G` the formula for the pairing is simpler. The statement for two
+characters `δ`, `δ'` of `P` whose product is the relative modulus `δ_P / δ_G` needs no
+unimodularity.
 
 The isomorphism comes from a `G`-invariant pairing of `i_P^G(σ^∨)` with `i_P^G(σ)`. For functions
 `ψ` and `f` fixed by a small compact open subgroup `K` it is the sum of `ψ(g)(f(g))` over
-representatives `g` of `P \ G / K`, weighted by the volumes `μ_G(K) / μ_P(P ∩ g K g⁻¹)`.
+representatives `g` of `P \ G / K`, weighted by the volumes `μ_G(g K g⁻¹) / μ_P(P ∩ g K g⁻¹)`. If
+`G` is unimodular, `μ_G(g K g⁻¹) = μ_G(K)`.
 
 ## Main definitions
 
@@ -46,6 +48,8 @@ representatives `g` of `P \ G / K`, weighted by the volumes `μ_G(K) / μ_P(P �
 ## Main results
 
 * `TauCeti.SmoothRep.smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val`: the pairing.
+* `TauCeti.SmoothRep.smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val_of_unimodular`: its
+  simpler form for unimodular `G`.
 
 ## References
 
@@ -306,12 +310,36 @@ theorem smoothDualNormalizedParabolicIndIso_hom_hom_hom_apply_val_val_val
   rw [smoothDualNormalizedParabolicIndIso,
     smoothDualTwistedParabolicIndIso_hom_hom_hom_apply_val_val_val]
 
-/-- **The pairing of `i_P^G(W^∨)` with `i_P^G(W)`**, for unimodular `G`. Let `K` be a compact open
-subgroup of invertible pro-order that fixes `ψ` and `f`, let `c q` represent the double coset
+/-- **The pairing of `i_P^G(W^∨)` with `i_P^G(W)`.** Let `K` be a compact open subgroup of
+invertible pro-order that fixes `ψ` and `f`, let `c q` represent the double coset
 `q ∈ P \ G / K`, and let `P_q = P ∩ c q K (c q)⁻¹`. The linear form attached to `ψ` takes at `f` the
-value `∑_q μ_G(K) μ_P(P_q)⁻¹ ψ(c q)(f(c q))`, for the Haar measures of `G` and `P` normalised on
-`U₀` and `U₀ ∩ P`. -/
-theorem smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val
+value `∑_q μ_G(c q K (c q)⁻¹) μ_P(P_q)⁻¹ ψ(c q)(f(c q))`, for the Haar measures of `G` and `P`
+normalised on `U₀` and `U₀ ∩ P`. -/
+theorem smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val (W : SmoothRep.{max u v w} A M)
+    {K : OpenSubgroup G} (hK : IsCompact (K : Set G))
+    (hKA : HasUnitProOrder A K) {c : DoubleCoset.Quotient (P : Set G) (K : Subgroup G) → G}
+    (hc : ∀ q, DoubleCoset.mk P (K : Subgroup G) (c q) = q)
+    (ψ : ((normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).obj
+      (smoothDualObj.{max v w} W)).obj)
+    (hψ : ∀ k ∈ K, ∀ g, ψ.val.val (g * k) = ψ.val.val g)
+    (f : ((normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).obj W).obj)
+    (hf : ∀ k ∈ K, ∀ g, f.val.val (g * k) = f.val.val g) :
+    ((smoothDualNormalizedParabolicIndIso.{w} hU₀ hA hP hGP hNP hM hφ hN hPN hq hmod hr
+        W).inv.hom.hom ψ).val f =
+      ∑ᶠ q, normalized A U₀ hU₀ hA (K.toCompactOpens hK) *
+        ((rightTranslationCharacter A hU₀ hA (c q))⁻¹ : Aˣ) *
+          Ring.inverse (normalized A (U₀.comap P.subtype continuous_subtypeVal)
+            (OpenSubgroup.isCompact_comap_subtype hU₀ hP) (hA.comap_subtype hU₀ P)
+            (CompactOpens.subgroupInvTransporter hP (c q • K.toCompactOpens hK) (c q))) *
+              (ψ.val.val (c q)).val (f.val.val (c q)) := by
+  rw [smoothDualNormalizedParabolicIndIso,
+    smoothDualTwistedParabolicIndIso_inv_hom_hom_apply_val.{w} hU₀ hA hP hφ _ _ _ W hK
+      hKA hc ψ hψ f hf]
+
+/-- **The pairing of `i_P^G(W^∨)` with `i_P^G(W)` for unimodular `G`.** In the notation of
+`smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val`, the linear form attached to `ψ` takes
+at `f` the value `∑_q μ_G(K) μ_P(P_q)⁻¹ ψ(c q)(f(c q))`. -/
+theorem smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val_of_unimodular
     (hG : rightTranslationCharacter A hU₀ hA = 1) (W : SmoothRep.{max u v w} A M)
     {K : OpenSubgroup G} (hK : IsCompact (K : Set G))
     (hKA : HasUnitProOrder A K) {c : DoubleCoset.Quotient (P : Set G) (K : Subgroup G) → G}
@@ -328,9 +356,8 @@ theorem smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val
           (OpenSubgroup.isCompact_comap_subtype hU₀ hP) (hA.comap_subtype hU₀ P)
           (CompactOpens.subgroupInvTransporter hP (c q • K.toCompactOpens hK) (c q))) *
             (ψ.val.val (c q)).val (f.val.val (c q)) := by
-  rw [smoothDualNormalizedParabolicIndIso,
-    smoothDualTwistedParabolicIndIso_inv_hom_hom_apply_val.{w} hU₀ hA hP hφ _ _ _ W hK
-      hKA hc ψ hψ f hf]
+  rw [smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val.{w} hU₀ hA hP _ hNP hM hφ hN hPN hq
+    hmod hr W hK hKA hc ψ hψ f hf]
   refine finsum_congr fun q ↦ ?_
   rw [hG, one_apply, inv_one, Units.val_one, mul_one]
 

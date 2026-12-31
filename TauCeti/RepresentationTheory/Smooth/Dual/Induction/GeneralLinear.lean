@@ -126,8 +126,8 @@ theorem smoothDualNormalizedParabolicIndGLIso_inv_hom_hom_apply_val
             (c q • K.toCompactOpens hK) (c q))) *
               (ψ.val.val (c q)).val (f.val.val (c q)) := by
   rw [smoothDualNormalizedParabolicIndGLIso]
-  exact smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val.{w, u, max v v', max v v'} hU₀ hA
-    _ _ _ _ _ _ _ _ hr
+  exact smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val_of_unimodular.{w, u, max v v',
+    max v v'} hU₀ hA _ _ _ _ _ _ _ _ hr
     (rightTranslationCharacter_eq_one hU₀ hA GeneralLinearGroup.modulus_conj_eq_one) W hK hKA hc ψ
     hψ f hf
 
