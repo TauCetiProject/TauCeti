@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.MetricSpace.AsymptoticDimension.CoarseEmbedding
-import Mathlib.Order.SuccPred.Relation
 
 /-!
 # Asymptotic dimension of the natural squares
@@ -80,13 +79,13 @@ theorem reflTransGen_dist_le_range_natCast_sq_iff {x y : ℝ} (hx : x ∈ S) (hy
       (fun i hi ↦ (dist_comm _ _).trans_le (step i (hi.2.trans_le (le_N hx'))))
 
 /-- The set of natural squares in the real line is unbounded. -/
-theorem not_isBounded_range_natCast_sq : ¬ Bornology.IsBounded S := by
+@[simp] theorem not_isBounded_range_natCast_sq : ¬ Bornology.IsBounded S := by
   intro h
   exact not_bddAbove_of_tendsto_atTop
     ((tendsto_pow_atTop (by decide : 2 ≠ 0)).comp tendsto_natCast_atTop_atTop) h.bddAbove
 
 /-- The subspace of natural squares in the real line has asymptotic dimension zero. -/
-theorem asdim_range_natCast_sq : asdim S = 0 := by
+@[simp] theorem asdim_range_natCast_sq : asdim S = 0 := by
   rw [asdim_eq_zero_iff, asdimLE_zero_iff]
   intro r
   rw [← isometry_subtypeVal.hasDimZeroAtScale_image_iff, image_univ, Subtype.range_coe]
