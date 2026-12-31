@@ -7,14 +7,13 @@ module
 
 public import TauCeti.FieldTheory.RatFunc.Derivation
 public import TauCeti.FieldTheory.RatFunc.Specialization
-import TauCeti.FieldTheory.RatFunc.RegularAlgebra
 
 /-!
-# First-order expansions of rational functions at zero
+# First-order expansions of rational functions
 
 Formal differentiation preserves regularity of rational functions at a point. If a rational
-function is a + b T + T² h with h regular at zero, then its value at zero is a and the
-value of its formal derivative at zero is b.
+function is a + b (T - t) + (T - t)² h with h regular at t, then its value at t is a and the
+value of its formal derivative at t is b.
 -/
 
 public section
@@ -28,7 +27,7 @@ variable {K : Type*} [Field K]
 /-- Formal differentiation preserves regularity of a rational function at a point. -/
 theorem ratFuncD_mem_regularSubring {t : K} {f : RatFunc K} (hf : f ∈ regularSubring t) :
     ratFuncD K f ∈ regularSubring t := by
-  rw [ratFuncD_eq_div]
+  rw [RatFunc.ratFuncD_eq_div]
   apply div_mem_regularSubring (algebraMap_mem_regularSubring t _)
   have ht := mem_regularSubring_iff.mp hf
   have he : RatFunc.eval (RingHom.id K) t (algebraMap K[X] (RatFunc K) (f.denom ^ 2)) =
@@ -38,69 +37,75 @@ theorem ratFuncD_mem_regularSubring {t : K} {f : RatFunc K} (hf : f ∈ regularS
   rw [he]
   exact pow_ne_zero 2 ht
 
-private theorem C_mem_regularSubring_zero (c : K) : RatFunc.C c ∈ regularSubring (0 : K) := by
-  simpa only [RatFunc.algebraMap_C] using algebraMap_mem_regularSubring (0 : K) (Polynomial.C c)
+variable {f h : RatFunc K} {a b t : K}
 
-variable {f h : RatFunc K} {a b : K}
+private theorem X_sub_C_mem_regularSubring :
+    (RatFunc.X - RatFunc.C t : RatFunc K) ∈ regularSubring t := by
+  have hx : (RatFunc.X : RatFunc K) ∈ regularSubring t := by
+    simpa only [RatFunc.algebraMap_X] using algebraMap_mem_regularSubring t (X : K[X])
+  exact sub_mem hx (C_mem_regularSubring t t)
 
-/-- A rational function whose remainder after its first-order terms at zero is regular at zero
-is itself regular at zero. -/
-theorem mem_regularSubring_zero_of_eq_add_mul_X_add_X_sq_mul (hh : h ∈ regularSubring 0)
-    (hf : f = RatFunc.C a + RatFunc.C b * RatFunc.X + RatFunc.X ^ 2 * h) :
-    f ∈ regularSubring 0 := by
+-- Adding a regular multiple of `T - t` does not change the value at `t`.
+private theorem eval_add_X_sub_C_mul {p g : RatFunc K} (hp : p ∈ regularSubring t)
+    (hg : g ∈ regularSubring t) :
+    RatFunc.eval (RingHom.id K) t (p + (RatFunc.X - RatFunc.C t) * g) =
+      RatFunc.eval (RingHom.id K) t p := by
+  have hx := X_sub_C_mem_regularSubring (t := t)
+  have hd : ∀ {z : RatFunc K}, z ∈ regularSubring t →
+      Polynomial.eval₂ (RingHom.id K) t z.denom ≠ 0 := fun hz ↦ by
+    simpa only [Polynomial.eval₂_id] using mem_regularSubring_iff.mp hz
+  have hxv : RatFunc.eval (RingHom.id K) t (RatFunc.X - RatFunc.C t : RatFunc K) = 0 := by
+    have he : (RatFunc.X - RatFunc.C t : RatFunc K) =
+        algebraMap K[X] (RatFunc K) (X - Polynomial.C t) := by
+      simp only [map_sub, RatFunc.algebraMap_X, RatFunc.algebraMap_C]
+    rw [he, RatFunc.eval_algebraMap]
+    simp
+  rw [RatFunc.eval_add _ _ (hd hp) (hd (mul_mem hx hg)),
+    RatFunc.eval_mul _ _ (hd hx) (hd hg), hxv, zero_mul, add_zero]
+
+/-- A rational function whose remainder after its first-order terms at `t` is regular at `t`
+is itself regular at `t`. -/
+theorem mem_regularSubring_of_eq_add_mul_X_add_X_sq_mul (hh : h ∈ regularSubring t)
+    (hf : f = RatFunc.C a + RatFunc.C b * (RatFunc.X - RatFunc.C t) +
+      (RatFunc.X - RatFunc.C t) ^ 2 * h) :
+    f ∈ regularSubring t := by
+  have hx := X_sub_C_mem_regularSubring (t := t)
   rw [hf]
-  exact add_mem (add_mem (C_mem_regularSubring_zero a)
-    (mul_mem (C_mem_regularSubring_zero b) X_mem_regularSubring_zero))
-    (mul_mem (pow_mem X_mem_regularSubring_zero 2) hh)
+  exact add_mem (add_mem (C_mem_regularSubring t a)
+    (mul_mem (C_mem_regularSubring t b) hx))
+    (mul_mem (pow_mem hx 2) hh)
 
-/-- If `f = a + b T + T² h` with `h` regular at zero, then `f` takes the value `a` at zero. -/
-theorem eval_zero_of_eq_add_mul_X_add_X_sq_mul (hh : h ∈ regularSubring 0)
-    (hf : f = RatFunc.C a + RatFunc.C b * RatFunc.X + RatFunc.X ^ 2 * h) :
-    RatFunc.eval (RingHom.id K) 0 f = a := by
-  let x : regularSubring (0 : K) := ⟨RatFunc.X, X_mem_regularSubring_zero⟩
-  let A : regularSubring (0 : K) := ⟨RatFunc.C a, C_mem_regularSubring_zero a⟩
-  let B : regularSubring (0 : K) := ⟨RatFunc.C b, C_mem_regularSubring_zero b⟩
-  let H : regularSubring (0 : K) := ⟨h, hh⟩
-  have e : (⟨f, mem_regularSubring_zero_of_eq_add_mul_X_add_X_sq_mul hh hf⟩ :
-      regularSubring (0 : K)) = A + B * x + x ^ 2 * H :=
-    Subtype.ext hf
-  calc
-    RatFunc.eval (RingHom.id K) 0 f = regularEval 0 (A + B * x + x ^ 2 * H) :=
-      (regularEval_apply (0 : K) _).symm.trans
-        (congrArg (regularEval (0 : K)) e)
-    _ = a := by
-      simp only [map_add, map_mul, map_pow]
-      simp [A, B, x]
+/-- If `f = a + b (T - t) + (T - t)² h` with `h` regular at `t`, then `f` takes the value `a`
+at `t`. -/
+theorem eval_of_eq_add_mul_X_add_X_sq_mul (hh : h ∈ regularSubring t)
+    (hf : f = RatFunc.C a + RatFunc.C b * (RatFunc.X - RatFunc.C t) +
+      (RatFunc.X - RatFunc.C t) ^ 2 * h) :
+    RatFunc.eval (RingHom.id K) t f = a := by
+  rw [hf, show RatFunc.C a + RatFunc.C b * (RatFunc.X - RatFunc.C t) +
+      (RatFunc.X - RatFunc.C t) ^ 2 * h =
+      RatFunc.C a + (RatFunc.X - RatFunc.C t) *
+        (RatFunc.C b + (RatFunc.X - RatFunc.C t) * h) by ring]
+  rw [eval_add_X_sub_C_mul (C_mem_regularSubring t a)
+    (add_mem (C_mem_regularSubring t b) (mul_mem X_sub_C_mem_regularSubring hh))]
+  simp
 
-/-- If `f = a + b T + T² h` with `h` regular at zero, then the formal derivative of `f` takes
-the value `b` at zero. -/
-theorem eval_ratFuncD_zero_of_eq_add_mul_X_add_X_sq_mul (hh : h ∈ regularSubring 0)
-    (hf : f = RatFunc.C a + RatFunc.C b * RatFunc.X + RatFunc.X ^ 2 * h) :
-    RatFunc.eval (RingHom.id K) 0 (ratFuncD K f) = b := by
+/-- If `f = a + b (T - t) + (T - t)² h` with `h` regular at `t`, then the formal derivative of
+`f` takes the value `b` at `t`. -/
+theorem eval_ratFuncD_of_eq_add_mul_X_add_X_sq_mul (hh : h ∈ regularSubring t)
+    (hf : f = RatFunc.C a + RatFunc.C b * (RatFunc.X - RatFunc.C t) +
+      (RatFunc.X - RatFunc.C t) ^ 2 * h) :
+    RatFunc.eval (RingHom.id K) t (ratFuncD K f) = b := by
   have hdh := ratFuncD_mem_regularSubring hh
   have hder : ratFuncD K f =
-      RatFunc.C b + 2 * RatFunc.X * h + RatFunc.X ^ 2 * ratFuncD K h := by
+      RatFunc.C b + (RatFunc.X - RatFunc.C t) *
+        (2 * h + (RatFunc.X - RatFunc.C t) * ratFuncD K h) := by
     rw [hf]
-    simp only [Derivation.map_add, Derivation.leibniz, Derivation.leibniz_pow, ratFuncD_C,
-      ratFuncD_X, smul_eq_mul, mul_zero, add_zero, mul_one, nsmul_eq_mul]
+    simp only [Derivation.map_add, map_sub, Derivation.leibniz, Derivation.leibniz_pow, ratFuncD_C,
+      ratFuncD_X, smul_eq_mul, mul_zero, add_zero, sub_zero, mul_one, nsmul_eq_mul]
     norm_num
     ring
-  let x : regularSubring (0 : K) := ⟨RatFunc.X, X_mem_regularSubring_zero⟩
-  let B : regularSubring (0 : K) := ⟨RatFunc.C b, C_mem_regularSubring_zero b⟩
-  let H : regularSubring (0 : K) := ⟨h, hh⟩
-  let H' : regularSubring (0 : K) := ⟨ratFuncD K h, hdh⟩
-  have hreg := ratFuncD_mem_regularSubring
-    (mem_regularSubring_zero_of_eq_add_mul_X_add_X_sq_mul hh hf)
-  have e : (⟨ratFuncD K f, hreg⟩ : regularSubring (0 : K)) =
-      B + 2 * x * H + x ^ 2 * H' :=
-    Subtype.ext hder
-  calc
-    RatFunc.eval (RingHom.id K) 0 (ratFuncD K f) =
-        regularEval 0 (B + 2 * x * H + x ^ 2 * H') :=
-      (regularEval_apply (0 : K) _).symm.trans
-        (congrArg (regularEval (0 : K)) e)
-    _ = b := by
-      simp only [map_add, map_mul, map_pow]
-      simp [B, x]
+  rw [hder, eval_add_X_sub_C_mul (C_mem_regularSubring t b)
+    (add_mem (mul_mem (ofNat_mem _ 2) hh) (mul_mem X_sub_C_mem_regularSubring hdh))]
+  simp
 
 end TauCeti.RationalSpecialization

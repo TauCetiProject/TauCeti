@@ -128,7 +128,7 @@ theorem eval_one_reducedCharacteristicPolynomial_add_sum_contract :
 /-- At `1`, the reduced characteristic polynomials of the contractions by nonempty proper flats,
 each weighted by the size of its flat, sum to the size of the ground set times one less than
 the rank. -/
-theorem eval_one_sum_ncard_mul_reducedCharacteristicPolynomial_contract :
+theorem sum_ncard_mul_eval_one_reducedCharacteristicPolynomial_contract :
     ∑ F ∈ Ioo (⊥ : M.Flat) ⊤,
       ((F : Set α).ncard : ℤ) * (M ／ (F : Set α)).reducedCharacteristicPolynomial.eval 1 =
         (M.E.ncard : ℤ) * ((M.eRank.toNat - 1 : ℕ) : ℤ) := by
