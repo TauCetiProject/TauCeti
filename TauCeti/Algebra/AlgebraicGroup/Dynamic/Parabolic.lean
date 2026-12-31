@@ -69,6 +69,7 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
 * `TauCeti.Cocharacter.unipotent_sup_levi`, `TauCeti.Cocharacter.unipotent_inf_levi`,
   `TauCeti.Cocharacter.conj_mem_unipotent` and
   `TauCeti.Cocharacter.eq_of_unipotent_mul_levi_eq`: the Levi decomposition.
+* `TauCeti.Cocharacter.parabolic_le_normalizer_unipotent`: `P(l)(A)` normalizes `U(l)(A)`.
 * `TauCeti.Cocharacter.parabolic_le_comap`, `TauCeti.Cocharacter.levi_le_comap` and
   `TauCeti.Cocharacter.unipotent_le_comap`: the three subgroups are subgroup functors.
 
@@ -641,6 +642,12 @@ theorem conj_mem_unipotent {p u : WithConv (H →ₐ[R] A)} (hp : p ∈ paraboli
   have hsplit : (⟨p * u * p⁻¹, hmem⟩ : parabolic A l) =
       (⟨p, hp⟩ : parabolic A l) * ⟨u, huP⟩ * (⟨p, hp⟩ : parabolic A l)⁻¹ := rfl
   rw [hsplit, map_mul, map_mul, map_inv, hu1, mul_one, mul_inv_cancel]
+
+/-- The points of the dynamic parabolic `P(l)`, with values in any algebra, normalize those of the
+dynamic unipotent subgroup `U(l)`. -/
+theorem parabolic_le_normalizer_unipotent :
+    parabolic A l ≤ Subgroup.normalizer (unipotent A l : Set (WithConv (H →ₐ[R] A))) :=
+  Subgroup.le_normalizer_iff.mpr fun _ hp _ hu ↦ conj_mem_unipotent hp hu
 
 /-- Generic conjugation carries a dynamic unipotent point to a dynamic unipotent point
 with Laurent-polynomial values. -/

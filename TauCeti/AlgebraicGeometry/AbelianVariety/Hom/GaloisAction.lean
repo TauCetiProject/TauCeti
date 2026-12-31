@@ -121,10 +121,8 @@ private theorem one_comp_symm_galoisOver_comp (σ : Gal(L/K))
     η[(A.baseChange L).toOver] ≫ (baseChangePointMulEquiv B L _).symm
         (galoisOver A σ ≫ compBaseChangeπMonoidHom _ _ f) = η[(B.baseChange L).toOver] := by
   refine Over.hom_ext_of_isPullback (B.isPullback_baseChangeπ L) ?_
-  have h := baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ B L _
-    ((baseChangePointMulEquiv B L _).symm (galoisOver A σ ≫ compBaseChangeπMonoidHom _ _ f))
-  rw [MulEquiv.apply_symm_apply, Over.comp_left, compBaseChangeπMonoidHom_apply_left] at h
-  rw [Over.comp_left, Category.assoc, ← h]
+  rw [Over.comp_left, Category.assoc, Over.homMulEquivOfIsPullback_symm_apply_left_comp,
+    Over.comp_left, compBaseChangeπMonoidHom_apply_left]
   -- The unit of an abelian variety and its zero section are the same morphism.
   exact (A.zeroSection_comp_baseChangeGalois_assoc σ _).trans (by simp)
 

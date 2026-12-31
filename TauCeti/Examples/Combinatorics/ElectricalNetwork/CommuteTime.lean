@@ -112,6 +112,10 @@ theorem unitTriangle_preconnected : unitTriangle.graph.Preconnected :=
 theorem lazyUnitPath_preconnected : lazyUnitPath.graph.Preconnected :=
   graph_preconnected_of_adj (by simp [lazyUnitPath]) (by simp [lazyUnitPath])
 
+/-- The weights of the unit path are the degrees `1, 2, 1` of its vertices. -/
+theorem weight_unitPath (i : Fin 3) : unitPath.weight i = ![1, 2, 1] i := by
+  fin_cases i <;> norm_num [weight_eq_sum, Fin.sum_univ_three, unitPath_cond]
+
 /-- The unit path has total weight `4`, twice its number of edges. -/
 theorem totalWeight_unitPath : unitPath.totalWeight = 4 := by
   rw [unitPath_eq_pathGraph_unitNetwork, SimpleGraph.totalWeight_unitNetwork_pathGraph 2]
