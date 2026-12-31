@@ -314,10 +314,9 @@ theorem isTrivialOn_iff_not_isNontrivial_comp {v : Place K} :
   simp [AbsoluteValue.IsNontrivial, isTrivialOn_def]
 
 /-- Every place is trivial on a finite field, whose nonzero elements have finite order. -/
-theorem isTrivialOn_of_finite [Finite k] (v : Place K) : v.IsTrivialOn k := fun c hc ↦ by
-  obtain ⟨n, hn, hcn⟩ := hc.isUnit.isOfFinOrder.exists_pow_eq_one
-  exact v.rep.map_eq_one_of_isOfFinOrder
-    (isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, by rw [← map_pow, hcn, map_one]⟩)
+theorem isTrivialOn_of_finite [Finite k] (v : Place K) : v.IsTrivialOn k := fun _ hc ↦
+  v.rep.map_eq_one_of_isOfFinOrder
+    ((algebraMap k K : k →* K).isOfFinOrder hc.isUnit.isOfFinOrder)
 
 end IsTrivialOn
 

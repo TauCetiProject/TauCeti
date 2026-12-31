@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.RatFunc.Valuation
 public import TauCeti.FieldTheory.Place.HeightOneSpectrum
 
 import Mathlib.NumberTheory.RatFunc.Ostrowski
+import TauCeti.FieldTheory.RatFunc.Valuation
 
 /-!
 # Places of the rational function field
@@ -102,13 +103,8 @@ theorem isDiscrete_inftyPlace : (inftyPlace k).IsDiscrete := by
 /-- The normalized valuation of the place at infinity is the valuation at infinity. -/
 theorem valuation_inftyPlace [DecidableEq (RatFunc k)] :
     (inftyPlace k).valuation (isDiscrete_inftyPlace k) = RatFunc.inftyValuation k := by
-  have hsurj : Function.Surjective (RatFunc.inftyValuation k) := fun γ ↦ by
-    rcases eq_or_ne γ 0 with rfl | hγ
-    · exact ⟨0, map_zero _⟩
-    · exact ⟨RatFunc.X ^ WithZero.log γ, by
-        rw [RatFunc.inftyValuation.X_zpow, WithZero.exp_log hγ]⟩
   simp_rw [inftyPlace_def]
-  exact Valuation.valuation_fieldPlace _ hsurj
+  exact Valuation.valuation_fieldPlace _ (RatFunc.inftyValuation_surjective k)
 
 /-- The order of a nonzero rational function at the place at infinity is minus its degree. -/
 theorem ord_inftyPlace (f : (RatFunc k)ˣ) :
@@ -141,16 +137,16 @@ theorem one_lt_rep_inftyPlace_polynomial {f : k[X]} (hf : 0 < f.natDegree) :
     1 < (inftyPlace k).rep (algebraMap k[X] (RatFunc k) f) := by
   classical
   have hf0 : f ≠ 0 := ne_zero_of_natDegree_gt hf
-  rw [← (inftyPlace k).rep.map_one, rep_inftyPlace_lt_iff, map_one, RatFunc.inftyValuation_apply,
-    RatFunc.inftyValuation.polynomial k hf0, ← WithZero.exp_zero, WithZero.exp_lt_exp]
+  rw [← (inftyPlace k).rep.map_one, rep_inftyPlace_lt_iff, map_one,
+    RatFunc.inftyValuation_algebraMap hf0, ← WithZero.exp_zero, WithZero.exp_lt_exp]
   exact_mod_cast hf
 
 /-- At the place at infinity a nonzero polynomial has value at least `1`. -/
 theorem one_le_rep_inftyPlace_polynomial {f : k[X]} (hf : f ≠ 0) :
     1 ≤ (inftyPlace k).rep (algebraMap k[X] (RatFunc k) f) := by
   classical
-  rw [← (inftyPlace k).rep.map_one, rep_inftyPlace_le_iff, map_one, RatFunc.inftyValuation_apply,
-    RatFunc.inftyValuation.polynomial k hf, ← WithZero.exp_zero, WithZero.exp_le_exp]
+  rw [← (inftyPlace k).rep.map_one, rep_inftyPlace_le_iff, map_one,
+    RatFunc.inftyValuation_algebraMap hf, ← WithZero.exp_zero, WithZero.exp_le_exp]
   exact_mod_cast f.natDegree.zero_le
 
 variable (k)
@@ -164,6 +160,7 @@ theorem isTrivialOn_inftyPlace : (inftyPlace k).IsTrivialOn k := by
 
 /-- The place at infinity is not the place of a height one prime of `k[X]`: the variable `X` has
 value greater than `1` at the former and at most `1` at the latter. -/
+@[simp]
 theorem inftyPlace_ne_fieldPlace (p : HeightOneSpectrum k[X]) :
     inftyPlace k ≠ p.fieldPlace (RatFunc k) := fun h ↦ by
   have hX := one_lt_rep_inftyPlace_polynomial (k := k) (f := X) (by simp)
@@ -171,6 +168,7 @@ theorem inftyPlace_ne_fieldPlace (p : HeightOneSpectrum k[X]) :
   exact hX.not_ge (p.rep_fieldPlace_algebraMap_le_one (RatFunc k) X)
 
 /-- The place of a height one prime of `k[X]` is not the place at infinity. -/
+@[simp]
 theorem fieldPlace_ne_inftyPlace (p : HeightOneSpectrum k[X]) :
     p.fieldPlace (RatFunc k) ≠ inftyPlace k :=
   (inftyPlace_ne_fieldPlace k p).symm
@@ -227,8 +225,7 @@ theorem rep_polynomial_lt_one_iff {v : Place (RatFunc k)} (hv : v.IsTrivialOn k)
     v.rep (algebraMap k[X] (RatFunc k) f) < 1 ↔
       ∃ p : HeightOneSpectrum k[X], v = p.fieldPlace (RatFunc k) ∧ f ∈ p.asIdeal := by
   rcases eq_inftyPlace_or_eq_fieldPlace hv with rfl | ⟨q, rfl⟩
-  · simp only [(one_le_rep_inftyPlace_polynomial hf).not_gt, false_iff, not_exists, not_and]
-    exact fun p h ↦ absurd h (inftyPlace_ne_fieldPlace k p)
+  · simp [(one_le_rep_inftyPlace_polynomial hf).not_gt]
   · simp
 
 /-- **The places at which a polynomial is not a unit.** A polynomial `f` of positive degree has
@@ -254,13 +251,7 @@ def ratFuncPlaceEquiv :
     (fun o ↦ o.elim ⟨inftyPlace k, isTrivialOn_inftyPlace k⟩
       fun p ↦ ⟨p.fieldPlace (RatFunc k), p.isTrivialOn_fieldPlace (RatFunc k) k⟩) <| by
     constructor
-    · rintro (_ | p) (_ | q) h <;>
-        simp only [Option.elim_none, Option.elim_some, Subtype.mk.injEq,
-          HeightOneSpectrum.fieldPlace_inj] at h
-      · rfl
-      · exact absurd h (inftyPlace_ne_fieldPlace k q)
-      · exact absurd h (fieldPlace_ne_inftyPlace k p)
-      · rw [h]
+    · rintro (_ | p) (_ | q) h <;> simp_all
     · rintro ⟨v, hv⟩
       rcases eq_inftyPlace_or_eq_fieldPlace hv with rfl | ⟨p, rfl⟩
       · exact ⟨none, rfl⟩
