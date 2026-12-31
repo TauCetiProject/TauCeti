@@ -45,6 +45,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
 
 * `TauCeti.comap_generalLinearGroupMap_unitriangularSubgroup`: along an injective ring
   homomorphism, a matrix is block upper unitriangular exactly when its image is.
+* `TauCeti.map_generalLinearGroupMap_unitriangularSubgroup`: for any ring homomorphism, a block
+  upper unitriangular matrix in the image of `GL n R` is the image of a block upper unitriangular
+  matrix.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
 * `TauCeti.conj_mem_unitriangularSubgroup`,
@@ -179,6 +182,34 @@ theorem comap_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing 
   ext g
   simp only [Subgroup.mem_comap, mem_unitriangularSubgroup, GeneralLinearGroup.val_map_apply,
     blockUnitriangular_map_iff f hf]
+
+/-- Let `f` be a ring homomorphism. The block upper unitriangular matrices that are images under `f`
+of invertible matrices are the images under `f` of block upper unitriangular matrices. -/
+theorem map_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing S] (f : R →+* S) :
+    (unitriangularSubgroup lev R).map (GeneralLinearGroup.map f) =
+      (GeneralLinearGroup.map (n := n) f).range ⊓ unitriangularSubgroup lev S := by
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨u, hu, rfl⟩
+    exact ⟨⟨u, rfl⟩,
+      (mem_unitriangularSubgroup _).mpr (((mem_unitriangularSubgroup _).mp hu).map f)⟩
+  rintro _ ⟨⟨q, rfl⟩, hq⟩
+  replace hq := (mem_unitriangularSubgroup _).mp hq
+  -- Keep the entries of `q` above the diagonal blocks, and replace the others by those of `1`.
+  set U : Matrix n n R := of fun i j ↦ if lev i < lev j then q i j else (1 : Matrix n n R) i j
+  have hU : U.BlockUnitriangular lev := blockUnitriangular_iff.mpr
+    ⟨fun i j h ↦ by simp [U, h.not_gt, one_apply_ne (ne_of_apply_ne lev h.ne')],
+      fun i j h ↦ by simp [U, h]⟩
+  refine ⟨GeneralLinearGroup.mk'' U hU.isUnit_det, (mem_unitriangularSubgroup _).mpr <| by
+    rwa [GeneralLinearGroup.val_mk''], Units.ext <| Matrix.ext fun i j ↦ ?_⟩
+  rw [GeneralLinearGroup.map_apply, GeneralLinearGroup.val_mk'']
+  rcases lt_trichotomy (lev i) (lev j) with h | h | h
+  · simp [U, h]
+  · rw [hq.apply_of_eq h]
+    obtain rfl | hij := eq_or_ne i j
+    · simp [U]
+    · simp [U, h, one_apply_ne hij]
+  · rw [hq.blockTriangular h]
+    simp [U, h.not_gt, one_apply_ne (ne_of_apply_ne lev h.ne')]
 
 variable {lev}
 
