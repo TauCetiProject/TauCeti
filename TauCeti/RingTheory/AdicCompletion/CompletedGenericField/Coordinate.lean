@@ -15,7 +15,7 @@ import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
 import TauCeti.RingTheory.Derivation.FormallyEtale
 import TauCeti.RingTheory.Kaehler.FormallyEtale
 import TauCeti.RingTheory.LocalRing.Module
-import TauCeti.RingTheory.TensorProduct.Quotient
+import TauCeti.RingTheory.LocalRing.ResidueField.BaseChange
 
 /-!
 # Coordinate derivations of the completed generic field
@@ -71,22 +71,7 @@ private theorem genericLocalRing_residue_isPushout [IsLocalHom (algebraMap R L)]
       simp only [hmax, Ideal.map_span, Set.image_singleton]
     _ = _ := by
       rw [IsScalarTower.algebraMap_apply R A L, hϖ, maximalIdeal_genericLocalRing]
-  let : Algebra k (L ⧸ (maximalIdeal R).map (algebraMap R L)) :=
-    Ideal.Quotient.algebraQuotientOfLEComap Ideal.le_comap_map
-  have : IsScalarTower R k (L ⧸ (maximalIdeal R).map (algebraMap R L)) :=
-    inferInstanceAs (IsScalarTower R (R ⧸ maximalIdeal R) _)
-  have : Algebra.IsPushout R k L (L ⧸ (maximalIdeal R).map (algebraMap R L)) :=
-    (quotient_map_isPushout L (maximalIdeal R)).symm
-  let e : (L ⧸ (maximalIdeal R).map (algebraMap R L)) ≃ₐ[k] F :=
-    AlgEquiv.extendScalarsOfSurjective (residue_surjective (R := R))
-      (Ideal.quotientEquivAlgOfEq R heq)
-  refine Algebra.IsPushout.of_equiv e ?_
-  ext1 a
-  -- The algebra maps from `L` are the canonical projections to the two quotients.
-  -- Scalar extension to `k` uses the same underlying quotient equivalence.
-  change Ideal.quotientEquivAlgOfEq R heq (Ideal.Quotient.mk _ a) =
-    Ideal.Quotient.mk (maximalIdeal L) a
-  exact Ideal.quotientEquivAlgOfEq_mk R heq a
+  exact (TauCeti.IsLocalRing.isPushout_residueField_of_map_maximalIdeal heq).symm
 
 /-- If the generic local ring of a smooth affine lift has the same uniformizer as the base,
 a coordinate with nonzero differential in the one-dimensional space of residue differentials
