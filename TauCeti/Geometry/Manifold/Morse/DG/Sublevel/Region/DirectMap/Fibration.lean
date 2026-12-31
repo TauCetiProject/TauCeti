@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.CellHomotopy
-public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Fibration
+public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.CellEvaluation
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Track
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Contractible
 public import TauCeti.Topology.PathSpace.Moore.OverMap
+public import TauCeti.Topology.PathSpace.Moore.Replacement.Basic
 
 /-!
 # Continuation maps between saturated regions and pulled-back path fibrations
