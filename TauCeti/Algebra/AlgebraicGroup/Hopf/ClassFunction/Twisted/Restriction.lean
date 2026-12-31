@@ -30,10 +30,16 @@ its invariants in `R[X ^ f]`.
 
 Let `G` be a connected reductive group over an algebraically closed field with a pinning, and let
 `σ` be an automorphism of `G` that preserves this pinning. For the maximal torus of the pinning this
-map is an isomorphism. That theorem is not proved here. The file only contains a criterion for
-injectivity: it is enough that the coordinate map of `(t, g) ↦ g⁻¹ t σ(g)`, from `D(X) × G` to `G`,
-is injective. In characteristic zero, injectivity for reductive groups is proved in
-`TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Reductive`.
+map is an isomorphism. That theorem is not proved here. The file contains two criteria. For
+injectivity it is enough that the coordinate map of `(t, g) ↦ g⁻¹ t σ(g)`, from `D(X) × G` to `G`,
+is injective. For surjectivity it is enough that there are a set `Δ` of characters, for instance the
+dominant ones, that meets the orbit of every character fixed by `f` under
+`weylGroupOfFixedPoints σ π`, and an integral height, nonnegative on the fixed characters in `Δ`,
+for which each of these is the leading character of a twisted class function. In characteristic
+zero, injectivity for reductive groups is proved in
+`TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Reductive`. Surjectivity for the torus of
+a based root datum is proved, under explicit hypotheses, in
+`TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.HighestWeight`.
 
 ## Main definitions
 
@@ -45,6 +51,7 @@ is injective. In characteristic zero, injectivity for reductive groups is proved
 * `BialgHom.ConjugatesBy.algebraMap_coeff_apply_of_mem_twistedClassFunctions`: the relation between
   the coefficients at `x` and `w x`.
 * `BialgHom.twistedClassFunctionsRestrict_injective`: the criterion for injectivity.
+* `BialgHom.twistedClassFunctionsRestrict_surjective`: the criterion for surjectivity.
 
 ## References
 
@@ -208,5 +215,93 @@ theorem twistedClassFunctionsRestrict_injective
   twistedClassFunctionsRestrictFixed_injective π hσ h (congrArg Subtype.val hpq)
 
 end
+
+/-! ### Surjectivity -/
+
+section Surjective
+
+variable {R H X : Type*} [CommGroup X] {f : X →* X}
+variable [CommRing R] [CommSemiring H] [HopfAlgebra R H] {σ : H →ₐc[R] H}
+
+/-- Correct the coefficients of largest height: suppose that `q` has no coefficient in `Δ` of height
+greater than `n`. Then some twisted class function restricts to a function with the same
+coefficients as `q` at the characters in `Δ` of height at least `n`. -/
+private theorem exists_mem_twistedClassFunctions_coeff_eq {π : H →ₐc[R] MonoidAlgebra R X}
+    {ht : X → ℤ} {Δ : Set X}
+    (hex : ∀ x ∈ Δ, f x = x → ∃ p ∈ twistedClassFunctions σ, (π p).coeff x = 1 ∧
+      ∀ y ∈ Δ, f y = y → y ≠ x → (π p).coeff y ≠ 0 → ht y < ht x) {n : ℤ}
+    {q : MonoidAlgebra R (fixedSubgroup f)}
+    (hq : ∀ y : fixedSubgroup f, (y : X) ∈ Δ → n < ht y → q.coeff y = 0) :
+    ∃ r ∈ twistedClassFunctions σ, ∀ y : fixedSubgroup f, (y : X) ∈ Δ → n ≤ ht y →
+      (π r).coeff y = q.coeff y := by
+  classical
+  choose! p hpσ hpx hpy using hex
+  let S : Finset (fixedSubgroup f) := {y ∈ q.coeff.support | (y : X) ∈ Δ ∧ ht y = n}
+  refine ⟨∑ y ∈ S, q.coeff y • p y, sum_mem fun y hy ↦ Subalgebra.smul_mem _
+    (hpσ y (Finset.mem_filter.mp hy).2.1 y.property) _, fun y hy hny ↦ ?_⟩
+  -- At characters of height at least `n`, only the function attached to `y` contributes at `y`.
+  have hp : ∀ z ∈ S, q.coeff z * (π (p z)).coeff y = if y = z then q.coeff z else 0 := by
+    intro z hz
+    obtain ⟨-, hzΔ, hzn⟩ := Finset.mem_filter.mp hz
+    split_ifs with hyz
+    · rw [hyz, hpx z hzΔ z.property, mul_one]
+    · rw [by_contra fun h0 ↦ (hpy z hzΔ z.property y hy y.property
+        (fun h ↦ hyz (Subtype.ext h)) h0).not_ge (hzn.trans_le hny), mul_zero]
+  simp only [map_sum, map_smul, MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.coeff_smul,
+    smul_apply, smul_eq_mul]
+  rw [Finset.sum_congr rfl hp, Finset.sum_ite_eq]
+  split_ifs with hyS
+  · rfl
+  · by_contra h0
+    have hy0 := Ne.symm h0
+    exact hyS (Finset.mem_filter.mpr ⟨Finsupp.mem_support_iff.mpr hy0, hy,
+      le_antisymm (not_lt.mp fun h ↦ hy0 (hq y hy h)) hny⟩)
+
+variable (π : H →ₐc[R] MonoidAlgebra R X)
+  (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π)
+
+/-- **A criterion for surjectivity.** Let `Δ` be a set of characters, for instance the dominant
+ones, that meets the orbit of every character fixed by `f` under the Weyl group of the fixed points
+of `σ`. Let `ht` be an integral height that is nonnegative on the fixed characters in `Δ`. Suppose
+that every fixed `x` in `Δ` is the leading character of a twisted class function: its restriction
+has coefficient `1` at `x`, and its other fixed characters in `Δ` have smaller height. Then the
+twisted Chevalley restriction map is surjective. -/
+theorem twistedClassFunctionsRestrict_surjective {ht : X → ℤ} {Δ : Set X}
+    (hΔ : ∀ x, f x = x → ∃ w ∈ weylGroupOfFixedPoints σ π, w x ∈ Δ)
+    (hpos : ∀ x ∈ Δ, f x = x → 0 ≤ ht x)
+    (hex : ∀ x ∈ Δ, f x = x → ∃ p ∈ twistedClassFunctions σ, (π p).coeff x = 1 ∧
+      ∀ y ∈ Δ, f y = y → y ≠ x → (π p).coeff y ≠ 0 → ht y < ht x) :
+    Function.Surjective (twistedClassFunctionsRestrict π hσ) := by
+  -- Induct on a strict upper bound for the heights of the characters of the invariant in `Δ`.
+  suffices h : ∀ (n : ℕ) (q : weylInvariantsOfFixedPoints σ π f),
+      (∀ y : fixedSubgroup f, (y : X) ∈ Δ → n ≤ ht y → q.val.coeff y = 0) →
+        q ∈ (twistedClassFunctionsRestrict π hσ).range by
+    intro q
+    obtain ⟨n, hn⟩ := (q.val.coeff.support.image fun y : fixedSubgroup f ↦ ht y).bddAbove
+    refine h (n + 1).toNat q fun y _ hy ↦ by_contra fun h0 ↦ ?_
+    have := hn (Finset.mem_image_of_mem _ (Finsupp.mem_support_iff.mpr h0))
+    omega
+  intro n
+  induction n with
+  | zero =>
+    intro q hq
+    suffices h0 : q = 0 from h0 ▸ zero_mem _
+    refine Subtype.ext (MonoidAlgebra.ext <| Finsupp.ext fun x ↦ by_contra fun hx ↦ ?_)
+    obtain ⟨w, hw, hwx⟩ := hΔ x x.property
+    obtain ⟨y, hy, hyx⟩ :=
+      exists_coe_eq_apply_and_coeff_eq_of_mem_weylInvariantsOfFixedPoints q.property hw hx
+    rw [← hy] at hwx
+    exact hx (hyx.symm.trans (hq y hwx (hpos y hwx y.property)))
+  | succ n ih =>
+    intro q hq
+    obtain ⟨r, hr, hrq⟩ := exists_mem_twistedClassFunctions_coeff_eq hex (n := n) (q := q)
+      fun y hy h ↦ hq y hy (by push_cast; omega)
+    rw [← sub_add_cancel q (twistedClassFunctionsRestrict π hσ ⟨r, hr⟩)]
+    refine add_mem (ih _ fun y hy hny ↦ ?_) ⟨_, rfl⟩
+    rw [AddSubgroupClass.coe_sub, MonoidAlgebra.coeff_sub, sub_apply,
+      coe_twistedClassFunctionsRestrict, coeff_twistedClassFunctionsRestrictFixed, hrq y hy hny,
+      sub_self]
+
+end Surjective
 
 end BialgHom

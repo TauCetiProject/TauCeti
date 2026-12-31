@@ -41,6 +41,7 @@ For the split torus `D(Multiplicative (σ →₀ ℤ))`, whose cocharacters are 
 * `RootPairing.twoWeylCocharacter`: the cocharacter `2ρ^∨` of `D(M)`.
 * `RootPairing.pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum`: `⟨m, 2ρ^∨⟩` is the sum of the
   pairings of `m` with the positive coroots.
+* `RootPairing.pairing_ofAdd_twoWeylCocharacter_nonneg`: `0 ≤ ⟨m, 2ρ^∨⟩` for a dominant `m`.
 * `RootPairing.pairing_ofAdd_root_twoWeylCocharacter`: `⟨α, 2ρ^∨⟩ = 2 ht(α)`.
 * `RootPairing.pairing_ofAdd_neg_root_twoWeylCocharacter_of_mem_support`: `⟨-α, 2ρ^∨⟩ = -2` for a
   simple root `α`.
@@ -102,6 +103,14 @@ theorem pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum (m : M) :
   have := b.isReduced
   simp only [pairing_ofAdd_twoWeylCocharacter, twoWeylVector_flip, map_sum, posCorootSum_def,
     coroot', LinearMap.flip_apply]
+
+/-- **A dominant character pairs nonnegatively with `2ρ^∨`.** -/
+theorem pairing_ofAdd_twoWeylCocharacter_nonneg {m : M} (hm : m ∈ dominantChamber P b) :
+    0 ≤ DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.twoWeylCocharacter b) := by
+  have := b.isReduced
+  have := P.flip_isReduced
+  rw [pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum, posCorootSum_def]
+  exact Finset.sum_nonneg fun i hi ↦ coroot'_nonneg_of_mem_posRoots P b hm (by simpa using hi)
 
 /-- **A root pairs with `2ρ^∨` to twice its height**, `⟨α, 2ρ^∨⟩ = 2 ht(α)`, the height being
 taken relative to `b`. -/
