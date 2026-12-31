@@ -82,13 +82,6 @@ variable {F : Type*} [Field F] {n : ℕ} {A : Type*} [CommGroup A] {ψ : AddChar
 
 local notation "N" => (upperUnitriangularGroup (Fin (n + 1)) F)
 
-/-- The generic character takes the value `ψ c` at the transvection `1 + c E_{i,i+1}`. -/
-private theorem adjacentChar_one_transvection {i j : Fin (n + 1)} (hij : i < j)
-    (h : (i : ℕ) + 1 = j) (c : F) : adjacentChar ψ 1 (transvection hij c) = ψ c := by
-  obtain ⟨l, rfl⟩ : ∃ l : Fin n, l.castSucc = i := ⟨⟨i, by omega⟩, rfl⟩
-  obtain rfl : l.succ = j := Fin.ext h
-  rw [adjacentChar_transvection, Pi.one_apply, one_mul]
-
 /-- Test the hypothesis of `antitranspose_monomial_eq` on the matrices `1 + y E_{i,i+1}`. -/
 private theorem adjacentChar_step {w : Equiv.Perm (Fin (n + 1))} {d : Fin (n + 1) → Fˣ}
     (h : ∀ u u' : N, (u : GL (Fin (n + 1)) F) * (permutationGL w * GeneralLinearGroup.diagonal d) =
@@ -98,7 +91,9 @@ private theorem adjacentChar_step {w : Equiv.Perm (Fin (n + 1))} {d : Fin (n + 1
     ψ y = adjacentChar ψ 1
       (transvection hlt (((d (w.symm i))⁻¹ : Fˣ) * y * d (w.symm j))) := by
   have hij' : i < j := Fin.lt_def.2 (by omega)
-  rw [← adjacentChar_one_transvection hij' hij]
+  have hy : adjacentChar ψ 1 (transvection hij' y) = ψ y := by
+    rw [adjacentChar_transvection_of_add_one_eq ψ 1 hij' hij, Pi.one_apply, one_mul]
+  rw [← hy]
   refine h _ _ ?_
   rw [coe_transvection, coe_transvection, permutationGL_mul_diagGL, eq_comm,
     ← eq_inv_mul_iff_mul_eq, ← mul_assoc, diagGL_mul_permutationGL_inv_mul_transvectionUnit_mul]
@@ -124,8 +119,8 @@ private theorem symm_add_one_eq_of_lt (hψ : ψ ≠ 1) {w : Equiv.Perm (Fin (n +
       rw [he, sub_eq_zero, eq_comm, Units.inv_mul_eq_iff_eq_mul, mul_one] at h'
       exact h'
     have := key (e⁻¹ * x)
-    rw [adjacentChar_one_transvection hlt hadj, ← mul_inv_eq_one, ← AddChar.map_neg_eq_inv,
-      ← AddChar.map_add_eq_mul] at this
+    rw [adjacentChar_transvection_of_add_one_eq ψ 1 hlt hadj, Pi.one_apply, one_mul,
+      ← mul_inv_eq_one, ← AddChar.map_neg_eq_inv, ← AddChar.map_add_eq_mul] at this
     refine hx (Eq.trans (congrArg ψ ?_) this)
     calc x = e * (e⁻¹ * x) := (mul_inv_cancel_left₀ he0 x).symm
       _ = _ := by rw [he]; ring

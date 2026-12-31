@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
+import TauCeti.Topology.Algebra.Group.Conjugacy
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -120,24 +121,16 @@ theorem UpperUnitriangularGroup.exists_mem_compactOpenSubgroup {ι R : Type*} [F
     (u : upperUnitriangularGroup ι R) :
     ∃ L : CompactOpenSubgroup (upperUnitriangularGroup ι R), u ∈ L := by
   obtain ⟨K⟩ : Nonempty (CompactOpenSubgroup (upperUnitriangularGroup ι R)) := inferInstance
-  have hcont (t : ι → Rˣ) : Continuous (diagGLConj t : MulAut (upperUnitriangularGroup ι R)) :=
-    continuous_induced_rng.2 <| ((continuous_const.mul continuous_subtypeVal).mul
-      continuous_const).congr fun v ↦ (coe_diagGLConj_apply t v).symm
+  let e (k : ℕ) := (upperUnitriangularGroup ι R).normalizerConj
+    (⟨GeneralLinearGroup.diagonal s, diagGL_mem_normalizer s⟩ ^ k)
   -- a power of `diag(s)` conjugates `u` into `K`
-  have htend : Tendsto (fun k : ℕ ↦ diagGLConj (s ^ k) u) atTop (𝓝 1) := by
+  have htend : Tendsto (fun k ↦ e k u) atTop (𝓝 1) := by
     refine tendsto_subtype_rng.2 ((tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup
       hs u.property).congr fun k ↦ ?_)
-    rw [coe_diagGLConj_apply, map_pow]
+    simp [e]
   obtain ⟨k, hk⟩ := (htend.eventually K.mem_nhds_one).exists
-  let e : upperUnitriangularGroup ι R ≃ₜ* upperUnitriangularGroup ι R :=
-    { toMulEquiv := diagGLConj (s ^ k)
-      continuous_toFun := hcont _
-      continuous_invFun := by
-        convert hcont (s ^ k)⁻¹ using 1
-        rw [map_inv, MulAut.inv_def]
-        simp }
-  exact ⟨e.compactOpenSubgroupOrderIso.symm K,
-    (e.mem_compactOpenSubgroupOrderIso_symm K).2 hk⟩
+  exact ⟨(e k).compactOpenSubgroupOrderIso.symm K,
+    ((e k).mem_compactOpenSubgroupOrderIso_symm K).2 hk⟩
 
 end TauCeti
 
