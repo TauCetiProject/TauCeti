@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.Algebra.Hom
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Nilpotent.Lemmas
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Functoriality of the affine point topology
@@ -22,6 +23,8 @@ and preserves open embeddings when the coordinate algebra is of finite type. Alo
 map of coefficients `R → S`, with no topology on `R`, the points with values in `R` form a closed
 subset of those with values in `S` when the image of `R` is closed, and a discrete subset when it
 is discrete and the coordinate algebra is commutative of finite type.
+Finiteness of the set of connected components of the points passes along a continuous map of
+coefficients with a section.
 Over a reduced ring, passing to the quotient by the nilradical does not change the point space.
 Tensor products give products of point spaces, and base change does not alter the point topology.
 
@@ -83,6 +86,15 @@ theorem isEmbedding_comap_of_surjective (φ : B →ₐ[k] A) (hφ : Function.Sur
 theorem continuous_map_codomain (ψ : R →ₐ[k] S) (hψ : Continuous ψ) :
     Continuous fun x : A →ₐ[k] R ↦ ψ.comp x :=
   continuous_iff.2 fun a ↦ hψ.comp (continuous_eval a)
+
+/-- If `ψ : R → S` is a continuous algebra map with a section `σ`, which need not be continuous, and
+the space of points with values in `R` has finitely many connected components, then so does the
+space of points with values in `S`. -/
+theorem finite_connectedComponents_of_comp_eq_id [Finite (ConnectedComponents (A →ₐ[k] R))]
+    (ψ : R →ₐ[k] S) (hψ : Continuous ψ) (σ : S →ₐ[k] R) (h : ψ.comp σ = .id k S) :
+    Finite (ConnectedComponents (A →ₐ[k] S)) :=
+  (continuous_map_codomain ψ hψ).finite_connectedComponents_of_surjective fun x ↦
+    ⟨σ.comp x, by simp [← AlgHom.comp_assoc, h]⟩
 
 /-- An embedding of coefficient rings induces an embedding of point spaces. -/
 theorem isEmbedding_map_codomain (ψ : R →ₐ[k] S) (hψ : IsEmbedding ψ) :

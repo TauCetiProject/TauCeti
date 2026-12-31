@@ -70,15 +70,6 @@ private theorem finite_connectedComponents_moduleTopology (k A B : Type*) [CommS
     (baseChangeHomeomorph k B A B)
   exact e.continuous.finite_connectedComponents_of_surjective e.surjective
 
-/-- Finiteness of the set of connected components of the points passes along a continuous
-isomorphism of value algebras, whose inverse need not be continuous. -/
-private theorem finite_connectedComponents_of_algEquiv {k A B B' : Type*} [CommSemiring k]
-    [Semiring A] [Algebra k A] [Semiring B] [Algebra k B] [_σ : TopologicalSpace B] [Semiring B']
-    [Algebra k B'] [TopologicalSpace B'] (e : B ≃ₐ[k] B') (he : Continuous e)
-    (_h : Finite (ConnectedComponents (A →ₐ[k] B))) : Finite (ConnectedComponents (A →ₐ[k] B')) :=
-  (continuous_map_codomain e.toAlgHom he).finite_connectedComponents_of_surjective fun x ↦
-    ⟨e.symm.toAlgHom.comp x, by ext; simp⟩
-
 /-- **The points with values in a finite-dimensional commutative real algebra `B` have finitely many
 connected components** whenever the coordinate algebra is of finite type after extension of scalars
 to `B`. The cases `B = ℝ` and `B = ℂ` are the real and the complex points. The topology of `B` can
@@ -89,8 +80,9 @@ instance instFiniteConnectedComponentsPoints (k A B : Type*) [CommSemiring k] [C
     [Algebra.FiniteType B (B ⊗[k] A)] : Finite (ConnectedComponents (A →ₐ[k] B)) := by
   -- The module topology is the finest topology on `B` compatible with the vector space structure,
   -- so the identity of `B` is continuous from the module topology to the given one.
-  exact finite_connectedComponents_of_algEquiv (_σ := moduleTopology ℝ B) .refl
-    (continuous_id_iff_le.2 (moduleTopology_le ℝ B))
-    (finite_connectedComponents_moduleTopology k A B)
+  -- The topologies are given explicitly because there are two of them on `B`.
+  exact @finite_connectedComponents_of_comp_eq_id k A B B _ _ _ _ _ _ _ (moduleTopology ℝ B) _
+    (finite_connectedComponents_moduleTopology k A B) (.id k B)
+    (continuous_id_iff_le.2 (moduleTopology_le ℝ B)) (.id k B) (AlgHom.id_comp _)
 
 end TauCeti.PointTopology

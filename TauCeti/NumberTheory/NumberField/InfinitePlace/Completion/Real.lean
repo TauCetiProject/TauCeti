@@ -155,8 +155,8 @@ theorem isometry_ofReal : Isometry (ofReal w) :=
 theorem continuous_ofReal : Continuous (ofReal w) :=
   (isometry_ofReal w).continuous
 
-/-- The embeddings of `ℝ` into archimedean completions are compatible with the maps of completions
-attached to an extension of fields: both sides are continuous in `r` and agree on `ℚ`. -/
+/-- For an infinite place `v` of `L` over `w`, the map of completions `K_w → L_v` sends `ofReal w r`
+to `ofReal v r`. -/
 @[simp]
 theorem map_ofReal {L : Type*} [Field L] [Algebra K L] (v : InfinitePlace L) [v.LiesOver w]
     (r : ℝ) : AbsoluteValue.Completion.map w.val v.val (ofReal w r) = ofReal v r :=

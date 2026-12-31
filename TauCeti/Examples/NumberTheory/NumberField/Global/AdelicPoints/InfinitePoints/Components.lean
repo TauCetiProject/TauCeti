@@ -25,8 +25,9 @@ import TauCeti.Topology.Algebra.PointTopology.Separation
   component is an open subgroup of finite index. Here `G` need not be smooth or connected.
 * The group `𝔾ₘ(K_∞) = K_∞ˣ` has `2 ^ r₁` connected components, for `r₁` the number of real places
   of `K`: two for each real place, and one for each complex place.
-* The discrete group `ℤ` has infinitely many connected components, so it is not the group of real
-  points of an affine group of finite type over `ℝ`, although it is a closed subgroup of `ℝ`.
+* The discrete group `ℤ` has infinitely many connected components, so it is not isomorphic, as a
+  topological group, to the group of real points of an affine group of finite type over `ℝ`,
+  although it is a closed subgroup of `ℝ`.
 -/
 
 public section
@@ -105,8 +106,8 @@ example [NumberField K] :
 
 end MultiplicativeGroup
 
-/-- The discrete group `ℤ` has infinitely many connected components, so it is not isomorphic to
-the group of real points of an affine group of finite type over `ℝ`. -/
+/-- The discrete group `ℤ` has infinitely many connected components, so it is not isomorphic, as
+a topological group, to the group of real points of an affine group of finite type over `ℝ`. -/
 example (H : Type*) [CommRing H] [HopfAlgebra ℝ H] [Algebra.FiniteType ℝ H] :
     IsEmpty (WithConv (H →ₐ[ℝ] ℝ) ≃ₜ* Multiplicative ℤ) := by
   refine ⟨fun e ↦ ?_⟩
