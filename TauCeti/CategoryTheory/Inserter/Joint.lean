@@ -54,6 +54,11 @@ variable {F G : ∀ i, K ⥤ L i}
 /-- The `i`-th structure map of an object of the joint inserter. -/
 def str (E : JointInserter F G) (i : ι) : (F i).obj E.obj ⟶ (G i).obj E.obj := E.hom i
 
+/-- The components of the structure map of `E`, as an object of the inserter of the two functors to
+the product, are the structure maps `E.str i`. -/
+@[simp]
+lemma hom_apply (E : JointInserter F G) (i : ι) : E.hom i = E.str i := (rfl)
+
 /-- The object of the joint inserter given by an object of `K` and a family of structure maps. The
 body is exposed since the statement of `mk_str` needs the value of the underlying object. -/
 @[expose]
@@ -73,7 +78,7 @@ maps. -/
 lemma mk_obj_str (E : JointInserter F G) : mk E.obj E.str = E := (rfl)
 
 /-- A morphism of the joint inserter commutes with every structure map. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp, grind _=_)]
 lemma map_hom_comp_str {E E' : JointInserter F G} (f : E ⟶ E') (i : ι) :
     (F i).map f.hom ≫ E'.str i = E.str i ≫ (G i).map f.hom :=
   congrFun (Inserter.comm f) i

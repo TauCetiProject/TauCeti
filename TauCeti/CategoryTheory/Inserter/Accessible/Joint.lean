@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Inserter.Limits
 public import TauCeti.CategoryTheory.Inserter.Accessible.Limits
 public import TauCeti.CategoryTheory.Inserter.Joint
 public import TauCeti.CategoryTheory.Presentable.Pi
