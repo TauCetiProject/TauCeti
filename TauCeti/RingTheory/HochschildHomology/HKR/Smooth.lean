@@ -38,6 +38,9 @@ localizing at the members of a family generating the unit ideal, and therefore i
 ## Main results
 
 * `TauCeti.formsToHochschildCommHomology_bijective`: `εₙ` is bijective for smooth algebras.
+* `TauCeti.hochschildCommHomologyEquivForms_homologyπ_hochschildCommAntisymmetrizedCycle`: the
+  isomorphism sends the class of `∑_σ sgn(σ) a₀ ⊗ a_σ(1) ⊗ ⋯ ⊗ a_σ(n)` to `a₀ da₁ ∧ ⋯ ∧ daₙ`.
+* `TauCeti.hochschildCommHomologyEquivForms_eq_pullback`: the isomorphism is natural in `A`.
 
 ## References
 
@@ -48,7 +51,7 @@ localizing at the members of a family generating the unit ideal, and therefore i
 
 public section
 
-open Function
+open CategoryTheory Function
 open scoped KaehlerDifferential
 
 universe u
@@ -98,6 +101,17 @@ theorem hochschildCommHomologyEquivForms_formsToHochschildCommHomology (ω : ⋀
     hochschildCommHomologyEquivForms k A n (formsToHochschildCommHomology k A n ω) = ω :=
   (hochschildCommHomologyEquivForms k A n).apply_symm_apply ω
 
+/-- The isomorphism `HHₙ(A, A) ≃ Ωⁿ` sends the class of `∑_σ sgn(σ) a₀ ⊗ a_σ(1) ⊗ ⋯ ⊗ a_σ(n)` to
+`a₀ da₁ ∧ ⋯ ∧ daₙ`. -/
+@[simp]
+theorem hochschildCommHomologyEquivForms_homologyπ_hochschildCommAntisymmetrizedCycle (a₀ : A)
+    (a : Fin n → A) :
+    hochschildCommHomologyEquivForms k A n ((hochschildCommChainComplex k A A).homologyπ n
+        (hochschildCommAntisymmetrizedCycle k a₀ a)) =
+      a₀ • exteriorPower.ιMulti A n fun i ↦ KaehlerDifferential.D k A (a i) := by
+  rw [← formsToHochschildCommHomology_smul_ιMulti,
+    hochschildCommHomologyEquivForms_formsToHochschildCommHomology]
+
 /-- The antisymmetrization map undoes `hochschildCommHomologyEquivForms`. -/
 @[simp]
 theorem formsToHochschildCommHomology_hochschildCommHomologyEquivForms
@@ -114,5 +128,23 @@ theorem hochschildCommHomologyToForms_eq_factorial_smul
   obtain ⟨ω, rfl⟩ := (hochschildCommHomologyEquivForms k A n).symm.surjective x
   rw [LinearEquiv.apply_symm_apply, hochschildCommHomologyEquivForms_symm_apply,
     hochschildCommHomologyToForms_formsToHochschildCommHomology]
+
+/-- **Naturality of the isomorphism with forms**: if the map induced by `φ : A → B` on Hochschild
+homology sends `x` to `y`, then the form of `y` is the pullback along `φ` of the form of `x`. The
+map induced by `φ` is defined on Hochschild homology over `k`, so `x` and `y` are read there through
+`TauCeti.hochschildCommHomologyRestrictScalarsIso`. -/
+theorem hochschildCommHomologyEquivForms_eq_pullback {B : Type u} [CommRing B] [Algebra k B]
+    [Algebra.Smooth k B] (φ : A →ₐ[k] B) {x : hochschildCommHomology k A A n}
+    {y : hochschildCommHomology k B B n}
+    (h : hochschildHomologyMap φ φ.toLinearMap (map_mul φ) (fun a m ↦ map_mul φ m a) n
+        ((hochschildCommHomologyRestrictScalarsIso k A A n).hom x) =
+      (hochschildCommHomologyRestrictScalarsIso k B B n).hom y) :
+    hochschildCommHomologyEquivForms k B n y =
+      DeRham.pullback φ n (hochschildCommHomologyEquivForms k A n x) := by
+  rw [← LinearEquiv.eq_symm_apply, hochschildCommHomologyEquivForms_symm_apply]
+  refine (ConcreteCategory.bijective_of_isIso
+    (hochschildCommHomologyRestrictScalarsIso k B B n).hom).injective (h.symm.trans ?_)
+  rw [← hochschildHomologyMap_formsToHochschildCommHomology,
+    formsToHochschildCommHomology_hochschildCommHomologyEquivForms]
 
 end TauCeti

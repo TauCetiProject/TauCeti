@@ -67,6 +67,20 @@ theorem hochschildCommHomologyBaseChange_tmul_formsToHochschildCommHomology (b :
     exact hochschildHomologyMap_formsToHochschildCommHomology _ ω
   rw [map_smul, ← h, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
+/-- The comparison `B ⊗[A] HHₙ(A, A) → HHₙ(B, B)` sends `b ⊗ [∑_σ sgn(σ) a₀ ⊗ a_σ(1) ⊗ ⋯ ⊗ a_σ(n)]`
+to the class of the antisymmetrized cycle of `b φ(a₀); φ(a₁), …, φ(aₙ)`, where `φ : A → B`. -/
+@[simp]
+theorem hochschildCommHomologyBaseChange_tmul_homologyπ_hochschildCommAntisymmetrizedCycle (b : B)
+    (a₀ : A) (a : Fin n → A) :
+    hochschildCommHomologyBaseChange k A B n (b ⊗ₜ (hochschildCommChainComplex k A A).homologyπ n
+        (hochschildCommAntisymmetrizedCycle k a₀ a)) =
+      (hochschildCommChainComplex k B B).homologyπ n
+        (hochschildCommAntisymmetrizedCycle k (b * algebraMap A B a₀) (algebraMap A B ∘ a)) := by
+  rw [← formsToHochschildCommHomology_smul_ιMulti,
+    hochschildCommHomologyBaseChange_tmul_formsToHochschildCommHomology, ← DeRham.elementary_def,
+    DeRham.pullback_elementary, DeRham.elementary_def, smul_smul,
+    formsToHochschildCommHomology_smul_ιMulti, IsScalarTower.coe_toAlgHom']
+
 variable [Algebra.WeaklyEtale A B]
 
 variable (k A B) in

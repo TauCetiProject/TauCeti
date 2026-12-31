@@ -329,6 +329,16 @@ theorem hochschildCommHomologyOneEquiv_formsToHochschildCommHomology (ω : ⋀[R
       exteriorPower.oneEquiv R (Ω[R⁄k]) ω := by
   simp [hochschildCommHomologyOneEquiv_apply]
 
+/-- The isomorphism `HH₁(R, R) ≃ Ω[R⁄k]` sends the class of the antisymmetrized cycle of `r₀; r`,
+which is `r₀ ⊗ r`, to `r₀ dr`. -/
+@[simp]
+theorem hochschildCommHomologyOneEquiv_homologyπ_hochschildCommAntisymmetrizedCycle (r₀ : R)
+    (a : Fin 1 → R) :
+    hochschildCommHomologyOneEquiv k R ((hochschildCommChainComplex k R R).homologyπ 1
+      (hochschildCommAntisymmetrizedCycle k r₀ a)) = r₀ • KaehlerDifferential.D k R (a 0) := by
+  rw [hochschildCommAntisymmetrizedCycle_one,
+    hochschildCommHomologyOneEquiv_homologyπ_hochschildCommTmulCycle]
+
 /-- The inverse of `HH₁(R, R) ≃ Ω[R⁄k]` sends `r₀ dr` to the class of `r₀ ⊗ r`. -/
 theorem hochschildCommHomologyOneEquiv_symm_smul_D (r₀ r : R) :
     (hochschildCommHomologyOneEquiv k R).symm (r₀ • KaehlerDifferential.D k R r) =
