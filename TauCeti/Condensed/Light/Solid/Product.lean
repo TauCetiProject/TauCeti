@@ -10,7 +10,6 @@ public import TauCeti.Condensed.Light.NullSequence.Discrete.Families
 public import TauCeti.Condensed.Light.Solid.Basic
 
 import TauCeti.Condensed.Light.Basic
-import TauCeti.Condensed.Light.Monoidal
 import TauCeti.Condensed.Light.NullSequence.Projective
 import TauCeti.Condensed.Light.Solid.Discrete
 import TauCeti.Condensed.Light.Solid.Summation
@@ -42,9 +41,7 @@ Rodríguez Camargo, *Notes on Solid Geometry*,
 The product `∏_ℕ R` is not the discrete module on the product module: when `R` is nontrivial, the
 comparison map from the latter is not an epimorphism
 (`TauCeti.not_epi_piComparison_locallyConstant`), since the null sequence of unit vectors does not
-lift to a discrete module, where null sequences have finitely supported coefficients. Its cokernel
-receives no nonzero map from the discrete module `R`
-(`TauCeti.hom_cokernel_piComparison_locallyConstant_eq_zero`).
+lift to a discrete module, where null sequences have finitely supported coefficients.
 
 Uniqueness writes every family of coefficient vectors as an infinite sum of unit vectors. Let
 `n : S → ℕ^ℕ` be a family over a light profinite set `S` for which each coordinate `n_k : S → ℕ` is
@@ -238,23 +235,6 @@ theorem not_epi_piComparison_locallyConstant [Nontrivial R] :
     (g ≫ Pi.π _ n)) hℓ) n
   rw [Category.assoc, piComparison_comp_π, ModuleCat.nullSeqHomEquivFinsupp_postcomp] at h
   simp [Finsupp.notMem_support_iff.mp hn] at h
-
-/-- Every map from the discrete module `R` to the cokernel of the comparison map from the
-discrete module on a product `∏ᵢ Mᵢ` to the product of the discrete modules `Mᵢ` is zero. -/
-theorem hom_cokernel_piComparison_locallyConstant_eq_zero {ι : Type*} (M : ι → ModuleCat.{u} R)
-    [HasProduct M] [HasProduct fun i ↦ (LightCondMod.LocallyConstant.functor R).obj (M i)]
-    (g : (LightCondMod.LocallyConstant.functor R).obj (ModuleCat.of R R) ⟶
-      cokernel (piComparison (LightCondMod.LocallyConstant.functor R) M)) :
-    g = 0 := by
-  -- Lift `g` to the product, as the discrete module `R` is projective. Since the discrete module
-  -- functor is fully faithful, the lift factors through the comparison map.
-  obtain ⟨g', rfl⟩ : ∃ g', g' ≫ cokernel.π _ = g := ⟨_, Projective.factorThru_comp _ _⟩
-  have hg' : (LightCondMod.LocallyConstant.functor R).map
-      (Pi.lift fun n ↦ (LightCondMod.LocallyConstant.functor R).preimage (g' ≫ Pi.π _ n)) ≫
-        piComparison _ _ = g' := by
-    rw [map_lift_piComparison]
-    exact Pi.hom_ext _ _ fun n ↦ by rw [Pi.lift_comp_π, Functor.map_preimage]
-  rw [← hg', Category.assoc, cokernel.condition, comp_zero]
 
 open Classical LightProfinite in
 /-- The coordinates of the composite of a map to the null sequence with `nullSeqToPi` are the

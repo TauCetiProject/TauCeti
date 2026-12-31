@@ -12,6 +12,7 @@ import Mathlib.CategoryTheory.Generator.Preadditive
 import Mathlib.CategoryTheory.Presentable.Retracts
 import TauCeti.CategoryTheory.Generator.GeneratorCogenerator
 import TauCeti.CategoryTheory.Limits.Shapes.Products
+import TauCeti.Condensed.Light.Monoidal
 import TauCeti.Condensed.Light.Solid.Discrete
 import TauCeti.Condensed.Light.Solid.Separator
 
