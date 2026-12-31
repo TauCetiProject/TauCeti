@@ -47,30 +47,6 @@ variable {K : Type*} [Field K] {Γ : Type*} [Group Γ]
 
 /-! ### Lifting orthogonal transformations by left multiplication -/
 
-private theorem exists_lift_list
-    (l : List (QuadraticMap.orthogonalGroup ((normQuadraticForm K).restrict (imaginary K))))
-    (hl : ∀ r ∈ l, ∃ (u : imaginary K)
-      (_ : Invertible ((normQuadraticForm K).restrict (imaginary K) u)),
-      QuadraticMap.reflectionOrthogonal ((normQuadraticForm K).restrict (imaginary K)) u = r) :
-    ∃ (T : Octonion K ≃ₗ[K] Octonion K) (a : K), norm (T 1) ≠ 0 ∧
-      ∀ (x : imaginary K) (y : Octonion K),
-        T (x * y) = (↑(a • l.prod.val x) : Octonion K) * T y := by
-  induction l with
-  | nil => exact ⟨LinearEquiv.refl K _, 1, by simp, by simp⟩
-  | cons r l ih =>
-    obtain ⟨u, hu, rfl⟩ := hl r (List.mem_cons_self ..)
-    obtain ⟨T, a, ht, hT⟩ := ih (fun s hs ↦ hl s (List.mem_cons_of_mem _ hs))
-    have hn : IsUnit (norm (u : Octonion K)) :=
-      by simpa using isUnit_of_invertible ((normQuadraticForm K).restrict (imaginary K) u)
-    obtain ⟨L, hL⟩ := exists_mulLeft_equiv hn
-    refine ⟨T.trans L, -a, ?_, fun x y ↦ ?_⟩
-    · rw [LinearEquiv.trans_apply, hL, norm_mul]
-      exact mul_ne_zero hn.ne_zero ht
-    simp only [LinearEquiv.trans_apply, hL, hT, List.prod_cons, Subgroup.coe_mul,
-      mul_apply_eq_comp, QuadraticMap.coe_reflectionOrthogonal]
-    rw [mul_mul_eq_neg_reflection_mul u (a • l.prod.val x)]
-    simp
-
 variable [NeZero (2 : K)]
 
 private theorem exists_lift [IsAlgClosed K]
@@ -100,25 +76,11 @@ private theorem exists_lift [IsAlgClosed K]
       (isUnit_iff_ne_zero.mpr two_ne_zero |>.isSMulRegular K)).2 fun x y ↦ g.map_app y x
   obtain ⟨l, hl, -, hprod⟩ := QuadraticMap.exists_reflectionOrthogonal_list_prod_eq Q
     (QuadraticMap.nondegenerate_of_nondegenerate_polarBilin hB) ⟨_, hgQ⟩
-  obtain ⟨T, a, ht, hT⟩ := exists_lift_list l hl
+  obtain ⟨T, a, ht, hT⟩ := exists_lift_of_prod_reflections hl
   rw [hprod] at hT
-  exact ⟨T, fun x ↦ a • g x, ht, hT, fun γ x ↦ by simp only [hg, _root_.map_smul]⟩
+  exact ⟨T, fun x ↦ a • g x, ht.ne_zero, hT, fun γ x ↦ by simp only [hg, _root_.map_smul]⟩
 
 /-! ### Uniqueness up to scalars -/
-
-private theorem exists_smul_of_lifts {T U : Octonion K ≃ₗ[K] Octonion K}
-    {f : imaginary K → imaginary K}
-    (hT : ∀ (x : imaginary K) (y : Octonion K), T (x * y) = (f x : Octonion K) * T y)
-    (hU : ∀ (x : imaginary K) (y : Octonion K), U (x * y) = (f x : Octonion K) * U y) :
-    ∃ a : K, ∀ y, U y = a • T y := by
-  let := invertibleOfNonzero (two_ne_zero : (2 : K) ≠ 0)
-  obtain ⟨a, ha⟩ := (forall_map_mul_imaginary_eq_iff
-    (T := (U.trans T.symm).toLinearMap)).mp (fun x y ↦ by
-      apply T.injective
-      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
-        hU, hT])
-  refine ⟨a, fun y ↦ ?_⟩
-  simpa using congrArg T (LinearMap.congr_fun ha y)
 
 variable {ρ ρ' : Γ →* automorphismGroup K (Octonion K)}
   {T : Octonion K ≃ₗ[K] Octonion K} {f : imaginary K → imaginary K}
@@ -127,6 +89,7 @@ private theorem exists_smul_of_intertwine
     (hT : ∀ (x : imaginary K) (y : Octonion K), T (x * y) = (f x : Octonion K) * T y)
     (hf : ∀ γ x, f (imaginaryRep ρ γ x) = imaginaryRep ρ' γ (f x)) (γ : Γ) :
     ∃ a : K, ∀ y, (ρ' γ).val (T y) = a • T ((ρ γ).val y) := by
+  let := invertibleOfNonzero (two_ne_zero : (2 : K) ≠ 0)
   apply exists_smul_of_lifts (T := (ρ γ).val.trans T) (U := T.trans (ρ' γ).val)
     (f := fun x ↦ f (imaginaryRep ρ γ x))
   · intro x y

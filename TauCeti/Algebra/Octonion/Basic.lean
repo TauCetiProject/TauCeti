@@ -1112,6 +1112,13 @@ theorem separatingLeft_polarBilin_restrict_imaginary [Invertible (2 : R)] :
     QuadraticMap.polarBilin_apply_apply, polar_sub_smul_one_of_mem_imaginary x.property] at h
   rw [associated_normQuadraticForm_apply, trace_mul_conj, h, mul_zero]
 
+/-- The polar form of the restricted norm is nondegenerate when two is invertible. -/
+theorem nondegenerate_polarBilin_restrict_imaginary [Invertible (2 : R)] :
+    ((normQuadraticForm R).restrict (imaginary R)).polarBilin.Nondegenerate := by
+  refine ⟨separatingLeft_polarBilin_restrict_imaginary, fun x hx ↦ ?_⟩
+  apply separatingLeft_polarBilin_restrict_imaginary x
+  exact fun y ↦ (QuadraticMap.polar_comm (normQuadraticForm R) x y).trans (hx y)
+
 /-- **The nucleus of the split octonions is the scalars**: an octonion `c` associates with every
 pair of octonions in the middle position, `(x c) y = x (c y)`, if and only if it is a scalar
 multiple of `1`. -/
