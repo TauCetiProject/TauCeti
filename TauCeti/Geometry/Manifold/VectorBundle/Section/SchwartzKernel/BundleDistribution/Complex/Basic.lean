@@ -135,6 +135,7 @@ theorem sectionKernelOperatorComplex_eq_iff
   rw [sectionKernelOperatorComplex_apply, h]
 
 /-- **The operator with a complex Schwartz kernel is complex-linear.** -/
+@[simp]
 theorem sectionKernelOperatorComplex_apply_smul (K : BundleDistribution (I.prod J) (M × N) PKC KerC)
     (c : ℂ) (t : BundleTest J G W) :
     sectionKernelOperatorComplex I J F V G W K (c • t) =
@@ -145,6 +146,7 @@ theorem sectionKernelOperatorComplex_apply_smul (K : BundleDistribution (I.prod 
 
 /-- **The operator depends complex-linearly on its kernel**: the operator with kernel `c K` is `c`
 times the operator with kernel `K`. -/
+@[simp]
 theorem sectionKernelOperatorComplex_constSMulCLM (c : ℂ)
     (K : BundleDistribution (I.prod J) (M × N) PKC KerC) :
     sectionKernelOperatorComplex I J F V G W (constSMulCLM c K) =
@@ -272,12 +274,17 @@ def sectionSchwartzKernelDistributionComplex (B : BundleTest J G W →L[ℂ] Bun
   (2⁻¹ : ℝ) • (ofKernelCoeffComplexCLM I J F V G W).precompCompactConvergenceCLM ℝ
     (B.restrictScalars ℝ).sectionSchwartzKernelDistribution
 
-/-- The distributional section of the multiple `c s` of a test `s` is the multiple by `c` of the
-distributional section of `s`. -/
-private theorem ofSection_smul_test (c : ℂ) (s : BundleTest I F V) :
-    ofSection I F (⇑(c • s)) = constSMulCLM c (ofSection I F (⇑s)) := by
-  rw [constSMulCLM_ofSection _ (s.contMDiff.continuous.locallyIntegrableSection I)]
-  exact congrArg (ofSection I F) (funext (BundleTest.smul_apply_of_normedAlgebra c s))
+/-- The kernel of `B` on a test `τ` of the complex coefficient bundle is half the real kernel of `B`
+on the image of `τ` in the tests of the real coefficient bundle
+(`TauCeti.BundleTest.ofKernelCoeffComplexCLM`). -/
+theorem sectionSchwartzKernelDistributionComplex_apply
+    (B : BundleTest J G W →L[ℂ] BundleTest I F V)
+    (τ : DualDensityTest (I.prod J) (M × N) PKC KerC) :
+    B.sectionSchwartzKernelDistributionComplex τ =
+      2⁻¹ * (B.restrictScalars ℝ).sectionSchwartzKernelDistribution
+        (ofKernelCoeffComplexCLM I J F V G W τ) := by
+  rw [sectionSchwartzKernelDistributionComplex, _root_.smul_apply,
+    ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, smul_eq_mul]
 
 /-- The defining property of the kernel of `B`: on the product `φ ⊗ t` it is the distributional
 section `B t` evaluated on `φ`. -/
@@ -289,7 +296,7 @@ theorem sectionSchwartzKernelDistributionComplex_dualDensityProdComplex
       ofSection I F (⇑(B t)) φ :=
   two_inv_smul_apply_dualDensityProdComplex (A := fun t ↦ ofSection I F (⇑(B t)))
     (sectionSchwartzKernelDistribution_dualDensityProd (B.restrictScalars ℝ))
-    (fun t ↦ by rw [map_smul, ofSection_smul_test])
+    (fun t ↦ by rw [map_smul, ofSection_coe_smul])
     φ t
 
 /-- A distributional section of `V ⊠ Hom_ℂ(W, ℂ ⊗ |Λ|_N)` is the kernel of `B` exactly when it takes
@@ -319,7 +326,7 @@ theorem sectionSchwartzKernelDistributionComplex_smul (c : ℂ)
   (eq_sectionSchwartzKernelDistributionComplex_iff.2 fun φ t ↦ by
     rw [constSMulCLM_apply, precompCLM_fiberSMulCLM_dualDensityProdComplex,
       sectionSchwartzKernelDistributionComplex_dualDensityProdComplex, _root_.smul_apply,
-      ofSection_smul_test, constSMulCLM_apply]).symm
+      ofSection_coe_smul, constSMulCLM_apply]).symm
 
 /-- The kernel of the zero operator is zero. -/
 @[simp]

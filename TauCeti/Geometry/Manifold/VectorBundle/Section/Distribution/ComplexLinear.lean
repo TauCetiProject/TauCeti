@@ -118,6 +118,16 @@ theorem constSMulCLM_ofSection [I.Boundaryless] [T2Space M] [SigmaCompactSpace M
     constSMulCLM c (ofSection I F u) = ofSection I F fun x ↦ c • u x := by
   simp only [constSMulCLM_eq_mapCLM, mapCLM_ofSection _ hu, fiberSMulCLM_apply]
 
+/-- The distributional section of the multiple `c s` of a test `s` is the multiple by `c` of the
+distributional section of `s`. -/
+theorem ofSection_coe_smul [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
+    [MeasurableSpace E] [BorelSpace E] (c : ℂ) (s : BundleTest I F V) :
+    ofSection I F (⇑(c • s)) = constSMulCLM c (ofSection I F (⇑s)) := by
+  ext τ
+  rw [constSMulCLM_apply, ofSection_apply ((c • s).contMDiff.continuous.locallyIntegrableSection I),
+    ofSection_apply (s.contMDiff.continuous.locallyIntegrableSection I)]
+  simp [BundleTest.smul_apply_of_normedAlgebra]
+
 /-- The zero multiple of a distributional section is zero. -/
 @[simp]
 theorem constSMulCLM_zero : constSMulCLM (0 : ℂ) = (0 : BundleDistribution I M F V →L[ℝ] _) := by

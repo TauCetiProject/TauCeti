@@ -203,6 +203,7 @@ theorem ofKernelCoeffComplexCLM_dualDensityProdComplex (φ : DualDensityTest I M
 
 /-- **The product is complex-bilinear**, first form: multiplying the test `t` by a complex number
 `c` is precomposing the dual-density test `φ` with `v ↦ c v`. -/
+@[simp]
 theorem dualDensityProdComplex_smul_eq_precompCLM_fiberSMulCLM (c : ℂ)
     (φ : DualDensityTest I M F V) (t : BundleTest J G W) :
     φ.dualDensityProdComplex (c • t) =
@@ -220,6 +221,7 @@ theorem dualDensityProdComplex_smul_eq_precompCLM_fiberSMulCLM (c : ℂ)
 /-- **The product is complex-bilinear**, second form: precomposing the product `φ ⊗ t` with
 multiplication by a complex number `c` on the coefficient bundle is precomposing `φ` with
 `v ↦ c v`. -/
+@[simp]
 theorem precompCLM_fiberSMulCLM_dualDensityProdComplex (c : ℂ) (φ : DualDensityTest I M F V)
     (t : BundleTest J G W) :
     precompCLM (contMDiff_fiberSMulCLM PKC KerC c) (φ.dualDensityProdComplex t) =
