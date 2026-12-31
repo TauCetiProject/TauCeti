@@ -168,14 +168,16 @@ noncomputable def homPairShortComplexMap (q : G' →* G)
         ⟨congrArg (·.τ₃) (b.comm g)⟩ u⟩
   comm₁₂ := by
     refine Rep.hom_ext (DFunLike.ext _ _ fun φ ↦ ?_)
-    refine Eq.trans ?_ (Rep.resMap_comp_hom_apply q (S.homPairShortComplex T).f _ φ).symm
+    refine Eq.trans ?_ ((S.homPairShortComplex T).X₁.resMap_comp_hom_apply q
+      (S.homPairShortComplex T).f _ φ).symm
     refine (S'.homPairShortComplex_f_hom_apply T' (a.hom ≫ φ ≫ b.hom)).trans ?_
     exact (congrArg (fun p : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃) ↦
       (a.hom.τ₂ ≫ p.1 ≫ b.hom.τ₂, a.hom.τ₃ ≫ p.2 ≫ b.hom.τ₃))
       (S.homPairShortComplex_f_hom_apply T φ)).symm
   comm₂₃ := by
     refine Rep.hom_ext (DFunLike.ext _ _ fun p ↦ ?_)
-    refine Eq.trans ?_ (Rep.resMap_comp_hom_apply q (S.homPairShortComplex T).g _ p).symm
+    refine Eq.trans ?_ ((S.homPairShortComplex T).X₂.resMap_comp_hom_apply q
+      (S.homPairShortComplex T).g _ p).symm
     refine (S'.homPairShortComplex_g_hom_apply T'
       (a.hom.τ₂ ≫ p.1 ≫ b.hom.τ₂, a.hom.τ₃ ≫ p.2 ≫ b.hom.τ₃)).trans ?_
     refine Eq.trans ?_ (congrArg (fun u : S.V.X₂ ⟶ T.V.X₃ ↦ a.hom.τ₂ ≫ u ≫ b.hom.τ₃)
@@ -241,8 +243,8 @@ lemma homPairShortComplexMap_comp {G'' : Type*} [Group G'']
     simp only [Category.assoc]
   apply ShortComplex.hom_ext
   · refine Rep.hom_ext (DFunLike.ext _ _ fun x : S.V ⟶ T.V ↦ ?_)
-    refine (Rep.resMap_comp_hom_apply r (S.homPairShortComplexMap q a b).τ₁
-      (S'.homPairShortComplexMap r c d).τ₁ x).trans ?_
+    refine ((Rep.res q (S.homPairShortComplex T).X₁).resMap_comp_hom_apply r
+      (S.homPairShortComplexMap q a b).τ₁ (S'.homPairShortComplexMap r c d).τ₁ x).trans ?_
     refine (congrArg (S'.homPairShortComplexMap r c d).τ₁.hom
       (S.homPairShortComplexMap_τ₁_hom_apply q a b x)).trans ?_
     refine (S'.homPairShortComplexMap_τ₁_hom_apply r c d
@@ -254,8 +256,8 @@ lemma homPairShortComplexMap_comp {G'' : Type*} [Group G'']
     intro i j k l
     simp only [Category.assoc]
   · refine Rep.hom_ext (DFunLike.ext _ _ fun x : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃) ↦ ?_)
-    refine (Rep.resMap_comp_hom_apply r (S.homPairShortComplexMap q a b).τ₂
-      (S'.homPairShortComplexMap r c d).τ₂ x).trans ?_
+    refine ((Rep.res q (S.homPairShortComplex T).X₂).resMap_comp_hom_apply r
+      (S.homPairShortComplexMap q a b).τ₂ (S'.homPairShortComplexMap r c d).τ₂ x).trans ?_
     refine (congrArg (S'.homPairShortComplexMap r c d).τ₂.hom
       (S.homPairShortComplexMap_τ₂_hom_apply q a b x)).trans ?_
     refine (S'.homPairShortComplexMap_τ₂_hom_apply r c d
@@ -265,8 +267,8 @@ lemma homPairShortComplexMap_comp {G'' : Type*} [Group G'']
     exact Prod.ext (assoc c.hom.τ₂ a.hom.τ₂ x.1 b.hom.τ₂ d.hom.τ₂)
       (assoc c.hom.τ₃ a.hom.τ₃ x.2 b.hom.τ₃ d.hom.τ₃)
   · refine Rep.hom_ext (DFunLike.ext _ _ fun x : S.V.X₂ ⟶ T.V.X₃ ↦ ?_)
-    refine (Rep.resMap_comp_hom_apply r (S.homPairShortComplexMap q a b).τ₃
-      (S'.homPairShortComplexMap r c d).τ₃ x).trans ?_
+    refine ((Rep.res q (S.homPairShortComplex T).X₃).resMap_comp_hom_apply r
+      (S.homPairShortComplexMap q a b).τ₃ (S'.homPairShortComplexMap r c d).τ₃ x).trans ?_
     refine (congrArg (S'.homPairShortComplexMap r c d).τ₃.hom
       (S.homPairShortComplexMap_τ₃_hom_apply q a b x)).trans ?_
     refine (S'.homPairShortComplexMap_τ₃_hom_apply r c d
