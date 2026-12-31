@@ -9,8 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
-import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -23,7 +24,8 @@ saddle and positive elsewhere in `(-π, π)`. This gives a uniform integrable bo
 exponential in Temme's integral on the closed right half-plane.
 
 `Complex.tendsto_integral_exp_temmePath_mul_deriv` evaluates the symmetric limit along the
-normalized path in terms of the angular integral. The horizontal velocity cancels by parity.
+normalized path `exp (Real.temmePath t)` in terms of the angular integral. The horizontal
+velocity cancels by parity.
 `Complex.analyticOnNhd_integral_exp_neg_mul_temmePhi` gives holomorphy in the open right
 half-plane.
 
@@ -53,16 +55,12 @@ theorem temmePhi_of_ne_zero {t : ℝ} (ht : t ≠ 0) :
     ← inv_div (sin t) t, log_inv]
   ring
 
-private theorem analyticAt_temmeAbscissa {t : ℝ} (ht : |t| < π) :
-    AnalyticAt ℝ (fun u => Real.cos u / Real.sinc u) t := by
-  exact Real.analyticAt_cos.div (Real.analyticAt_sinc t) (Real.sinc_pos ht).ne'
-
 /-- The phase is analytic across the saddle at zero. -/
 theorem analyticOnNhd_temmePhi : AnalyticOnNhd ℝ temmePhi (Ioo (-π) π) := by
   intro t ht
   have hs := analyticAt_sinc t
   have hp := sinc_pos (abs_lt.mpr ht)
-  exact (analyticAt_const.sub (analyticAt_temmeAbscissa (abs_lt.mpr ht))).sub (hs.log hp)
+  exact (analyticAt_const.sub (analyticAt_cos_div_sinc (abs_lt.mpr ht))).sub (hs.log hp)
 
 /-- The angular part of the phase is nonnegative, leaving the logarithmic radial term. -/
 theorem neg_log_sinc_le_temmePhi {t : ℝ} (ht : |t| < π) :
@@ -96,9 +94,8 @@ open Real (temmePhi)
 /-- The modulus of the exponential in Temme's integral is at most one even on the
 imaginary axis. -/
 theorem norm_exp_neg_mul_temmePhi_le_one {z : ℂ} (hz : 0 ≤ z.re) {t : ℝ} (ht : |t| < π) :
-    ‖exp (-z * temmePhi t)‖ ≤ 1 := by
-  rw [norm_exp, Real.exp_le_one_iff, mul_re, neg_re, ofReal_re, ofReal_im, mul_zero, sub_zero]
-  exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hz) (Real.temmePhi_nonneg ht)
+    ‖exp (-z * temmePhi t)‖ ≤ 1 :=
+  norm_exp_neg_mul_ofReal_le_one hz (Real.temmePhi_nonneg ht)
 
 private theorem measurable_temmeIntegrand (z : ℂ) :
     AEStronglyMeasurable (fun t => exp (-z * temmePhi t))
@@ -130,12 +127,18 @@ theorem analyticOnNhd_integral_exp_neg_mul_temmePhi :
     exact fun _ hy => norm_exp_neg_mul_temmePhi_le_one (le_of_lt hy) (abs_lt.mpr ht)
   · exact Filter.Eventually.of_forall fun _ => by fun_prop
 
+end Complex
+
+namespace Real
+
+open Complex (I)
+
 /-- Logarithmic coordinates on the normalized steepest descent path through `1`.
-The actual path in the punctured plane is `exp (temmePath t)`. -/
-noncomputable def temmePath (t : ℝ) : ℂ := -(Real.log (Real.sinc t) : ℂ) + t * I
+The actual path in the punctured plane is `Complex.exp (temmePath t)`. -/
+noncomputable def temmePath (t : ℝ) : ℂ := -(log (sinc t) : ℂ) + t * I
 
 theorem temmePath_eq (t : ℝ) :
-    temmePath t = -(Real.log (Real.sinc t) : ℂ) + t * I := (rfl)
+    temmePath t = -(log (sinc t) : ℂ) + t * I := (rfl)
 
 @[simp] theorem temmePath_zero : temmePath 0 = 0 := by simp [temmePath_eq]
 
@@ -143,42 +146,49 @@ theorem temmePath_eq (t : ℝ) :
 theorem contDiffOn_temmePath {n : WithTop ℕ∞} :
     ContDiffOn ℝ n temmePath (Ioo (-π) π) := by
   intro t ht
-  have hp := Real.sinc_pos (abs_lt.mpr ht)
-  have hl := ((Real.analyticAt_sinc t).log hp).contDiffAt (n := n)
+  have hp := sinc_pos (abs_lt.mpr ht)
+  have hl := ((analyticAt_sinc t).log hp).contDiffAt (n := n)
   simp_rw [funext temmePath_eq]
   exact ((Complex.ofRealCLM.contDiff.comp_contDiffAt t hl).neg.add
     (Complex.ofRealCLM.contDiff.contDiffAt.mul contDiffAt_const)).contDiffWithinAt
 
 /-- Cartesian coordinates of the contour, with imaginary coordinate exactly `t`. -/
 theorem exp_temmePath {t : ℝ} (ht : |t| < π) :
-    exp (temmePath t) = ↑(Real.cos t / Real.sinc t) + t * I := by
-  have hp := Real.sinc_pos ht
-  rw [temmePath_eq, exp_add, exp_neg, ← ofReal_exp, Real.exp_log hp, exp_ofReal_mul_I,
-    ← Real.mul_sinc t]
+    Complex.exp (temmePath t) = ↑(cos t / sinc t) + t * I := by
+  have hp := sinc_pos ht
+  rw [temmePath_eq, Complex.exp_add, Complex.exp_neg,
+    ← Complex.ofReal_exp, exp_log hp, Complex.exp_ofReal_mul_I, ← mul_sinc t]
   push_cast
-  have hn := ofReal_ne_zero.mpr hp.ne'
+  have hn := Complex.ofReal_ne_zero.mpr hp.ne'
   field_simp
 
 /-- On the descent path the normalized Hankel exponent is real and equals minus
 Temme's phase. -/
 theorem exp_temmePath_sub_one_sub_temmePath {t : ℝ} (ht : |t| < π) :
-    exp (temmePath t) - 1 - temmePath t = -(temmePhi t : ℂ) := by
-  rw [exp_temmePath ht, temmePath_eq, Real.temmePhi_eq]
+    Complex.exp (temmePath t) - 1 - temmePath t = -(temmePhi t : ℂ) := by
+  rw [exp_temmePath ht, temmePath_eq, temmePhi_eq]
   push_cast
   ring
 
 /-- The velocity of the contour splits into an odd horizontal component and constant
 vertical component. -/
 theorem deriv_exp_temmePath {t : ℝ} (ht : |t| < π) :
-    deriv (fun u => exp (temmePath u)) t =
-      ↑(deriv (fun u => Real.cos u / Real.sinc u) t) + I := by
-  have he : (fun u => exp (temmePath u)) =ᶠ[nhds t]
-      fun u => ↑(Real.cos u / Real.sinc u) + (u : ℂ) * I := by
+    deriv (fun u => Complex.exp (temmePath u)) t =
+      ↑(deriv (fun u => cos u / sinc u) t) + I := by
+  have he : (fun u => Complex.exp (temmePath u)) =ᶠ[nhds t]
+      fun u => ↑(cos u / sinc u) + (u : ℂ) * I := by
     filter_upwards [isOpen_lt continuous_abs continuous_const |>.mem_nhds ht] with u hu
     exact exp_temmePath hu
   rw [he.deriv_eq]
-  have hd := (Real.analyticAt_temmeAbscissa ht).differentiableAt.hasDerivAt
+  have hd := (analyticAt_cos_div_sinc ht).differentiableAt.hasDerivAt
   simpa using (hd.ofReal_comp.fun_add ((hasDerivAt_id' t).ofReal_comp.mul_const I)).deriv
+
+end Real
+
+namespace Complex
+
+open scoped Real
+open Real (temmePhi temmePath)
 
 /-- On any symmetric truncation of the descent path, the normalized Hankel integral
 reduces by symmetry to `I` times the angular integral. -/
@@ -198,13 +208,11 @@ theorem integral_exp_temmePath_mul_deriv (z : ℂ) {r : ℝ} (hr : |r| < π) :
       (fun t h => abs_lt.mp (ht t h))
     exact (continuousOn_const.mul (continuous_ofReal.comp_continuousOn hp)).cexp
   have ha : ContinuousOn (deriv a) (uIcc (-r) r) := fun t h =>
-    (Real.analyticAt_temmeAbscissa (ht t h)).deriv.continuousAt.continuousWithinAt
+    (Real.analyticAt_cos_div_sinc (ht t h)).deriv.continuousAt.continuousWithinAt
   have hzero : (∫ t in -r..r, f t * ↑(deriv a t)) = 0 := by
-    have he : (fun t => a (-t)) = a := by funext t; simp [a, Real.sinc_neg]
-    have hd (t : ℝ) : deriv a (-t) = -deriv a t := by
-      have h := deriv_comp_neg a t
-      rw [he] at h
-      simp [h]
+    have hd (t : ℝ) : deriv a (-t) = -deriv a t :=
+      TauCeti.deriv_neg_eq_neg_of_eventually_even
+        (Filter.Eventually.of_forall fun u => by simp [a, Real.sinc_neg])
     apply intervalIntegral.integral_eq_zero_of_odd
     exact Filter.Eventually.of_forall fun t => by simp [f, hd]
   calc
@@ -212,8 +220,8 @@ theorem integral_exp_temmePath_mul_deriv (z : ℂ) {r : ℝ} (hr : |r| < π) :
       apply intervalIntegral.integral_congr
       intro t h
       dsimp only
-      rw [exp_temmePath_sub_one_sub_temmePath (ht t h), mul_neg, ← neg_mul,
-        deriv_exp_temmePath (ht t h), mul_add]
+      rw [Real.exp_temmePath_sub_one_sub_temmePath (ht t h), mul_neg, ← neg_mul,
+        Real.deriv_exp_temmePath (ht t h), mul_add]
     _ = _ := by
       rw [intervalIntegral.integral_add, hzero, zero_add, intervalIntegral.integral_mul_const]
       · exact (hc.mul (continuous_ofReal.comp_continuousOn ha)).intervalIntegrable
