@@ -257,6 +257,10 @@ variable (M) in
 `τ_σ`. Its inverse is `toSignTwist`, and `M` need not be given as a `K`-module. -/
 noncomputable def ofSignTwist : SignTwist D q σ M ≃ₛₗ[
     (signTwist D q σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q)] M :=
+  -- `SignTwist D q σ M` and the restriction of scalars of `M` along `f` are both `M` by definition,
+  -- and on both of them `u` acts as `f u` does on `M` (`Module.compHom`). Also by definition,
+  -- `RingHomInvPair.toRingEquiv f f`, coerced to a ring homomorphism, is `f = signTwist D q σ`. No
+  -- lemma rewrites one of the two types into the other, so we rely on unfolding here.
   let f : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q := signTwist D q σ
   (RingHomInvPair.toRingEquiv f f).restrictScalarsSemilinearEquiv
     (ModuleCat.of (QuantizedEnvelopingAlgebra D q) M)
@@ -264,6 +268,10 @@ noncomputable def ofSignTwist : SignTwist D q σ M ≃ₛₗ[
 @[simp]
 theorem ofSignTwist_toSignTwist (m : M) :
     ofSignTwist D q σ M (toSignTwist D q σ M m) = m := by
+  -- The lemma is on the restriction of scalars of `M` along `f`, which has the same carrier and
+  -- the same action as `SignTwist D q σ M` by definition (see `ofSignTwist`), and `toSignTwist` is
+  -- the identity of `M`. Its left-hand side does not occur in the goal as stated, so we use
+  -- `exact`, which unfolds these definitions, and not a rewrite.
   let f : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q := signTwist D q σ
   exact RingEquiv.restrictScalarsSemilinearEquiv_apply (RingHomInvPair.toRingEquiv f f)
     (ModuleCat.of (QuantizedEnvelopingAlgebra D q) M) m
@@ -271,6 +279,10 @@ theorem ofSignTwist_toSignTwist (m : M) :
 @[simp]
 theorem ofSignTwist_symm_apply (m : M) :
     (ofSignTwist D q σ M).symm m = toSignTwist D q σ M m := by
+  -- The lemma is on the restriction of scalars of `M` along `f`, which has the same carrier and
+  -- the same action as `SignTwist D q σ M` by definition (see `ofSignTwist`), and `toSignTwist` is
+  -- the identity of `M`. Its left-hand side does not occur in the goal as stated, so we use
+  -- `exact`, which unfolds these definitions, and not a rewrite.
   let f : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q := signTwist D q σ
   exact RingEquiv.restrictScalarsSemilinearEquiv_symm_apply (RingHomInvPair.toRingEquiv f f)
     (ModuleCat.of (QuantizedEnvelopingAlgebra D q) M) m
