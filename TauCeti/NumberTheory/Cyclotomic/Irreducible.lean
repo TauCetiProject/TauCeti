@@ -13,6 +13,7 @@ import Mathlib.FieldTheory.LinearDisjoint
 import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.FieldTheory.Kummer.Capelli
 import TauCeti.FieldTheory.Minpoly.Lifts
+import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.CompatibleRoots
@@ -234,10 +235,8 @@ theorem finrank_prime_pow_eq_finrank_mul_pow_sub {p : ℕ} (hp : p.Prime) {k a �
   -- The field `E(μ_{p ^ ν})` is a `p ^ ν`-th cyclotomic extension of `F`.
   let M := CyclotomicField (p ^ ν) E
   have : IsCyclotomicExtension {p ^ ν} E M := CyclotomicField.isCyclotomicExtension _ _
-  have : IsCyclotomicExtension {p ^ ν} F M := by
-    have := IsCyclotomicExtension.trans {p ^ k} {p ^ ν} F E M (algebraMap E M).injective
-    rwa [Set.union_comm, ← IsCyclotomicExtension.iff_union_of_dvd] at this
-    exact ⟨_, rfl, NeZero.ne _, pow_dvd_pow p hkν⟩
+  have : IsCyclotomicExtension {p ^ ν} F M :=
+    trans_of_dvd (pow_dvd_pow p hkν) (NeZero.ne _) F E M
   rw [(algEquiv {p ^ ν} F L M).toLinearEquiv.finrank_eq, ← Module.finrank_mul_finrank F E M,
     finrank_prime_pow_eq_pow_sub (ν := ν) hp hζ (by omega) (by grind) hmax M]
 

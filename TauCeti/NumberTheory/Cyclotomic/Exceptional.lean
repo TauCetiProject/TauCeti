@@ -8,7 +8,9 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 import Mathlib.Algebra.CharP.Two
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.Cyclotomic.Aut
+import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 
 /-!
@@ -44,6 +46,9 @@ fields (a real place, a totally real intersection with `ℚ(μ_{2^∞})`, an odd
   extension has noncyclic Galois group.
 * `TauCeti.IsExceptional.exists_apply_eq_inv`: over an exceptional field, every two-power
   cyclotomic extension has an automorphism inverting the roots of unity.
+* `TauCeti.IsExceptional.apply_eq_inv_of_ne_one`: over an exceptional field `F`, the nontrivial
+  automorphism of `F(μ₄) / F` inverts the two-power roots of unity of `F(μ₄)`; in existence form,
+  with its fixed field `F`, `TauCeti.IsExceptional.exists_apply_eq_inv_and_mem_range_of_apply_eq`.
 * `TauCeti.IsExceptional.of_extension`: exceptionality descends from an extension to its base.
 * `TauCeti.IsExceptional.of_irreducible_cyclotomic`, `TauCeti.IsExceptional.rat`: a field over
   which `Φ_{2^ν}` is irreducible for some `ν ≥ 3` is exceptional; so is `ℚ`.
@@ -199,6 +204,61 @@ theorem not_of_sqrt_neg_two_mem (h : IsSquare (-2 : F)) : ¬ IsExceptional F := 
   rw [h0, zero_pow two_ne_zero, eq_comm, pow_eq_zero_iff two_ne_zero, map_eq_zero] at ht
   rw [ht, mul_zero] at hs
   norm_num at hs
+
+/-- **The involution of `F(μ₄)`.** Over an exceptional field `F`, let `E` be a fourth cyclotomic
+extension of `F`. As `-1` is not a square in `F`, the extension `E / F` has degree two, and its
+nontrivial automorphism `ρ` inverts every two-power root of unity of `E`.
+
+The roots of unity of `E` can have larger two-power order than four: for `F = ℚ(√2)`,
+`E = ℚ(μ₈)`, and `ρ` inverts all of its eighth roots of unity. -/
+theorem apply_eq_inv_of_ne_one (h : IsExceptional F) {E : Type*} [Field E] [Algebra F E]
+    [IsCyclotomicExtension {4} F E] {ρ : Gal(E/F)} (hρ : ρ ≠ 1) {ν : ℕ} {ζ : E}
+    (hζ : ζ ^ 2 ^ ν = 1) : ρ ζ = ζ⁻¹ := by
+  have := h.charZero
+  have : CharZero E := charZero_of_injective_algebraMap (algebraMap F E).injective
+  -- Restrict an automorphism of `L = E(μ_{2 ^ (ν + 2)}) = F(μ_{2 ^ (ν + 2)})` inverting its
+  -- `2 ^ (ν + 2)`-th roots of unity.
+  let L := CyclotomicField (2 ^ (ν + 2)) E
+  have : IsCyclotomicExtension {2 ^ (ν + 2)} F L :=
+    IsCyclotomicExtension.trans_of_dvd (k := 4) (Dvd.intro_left (2 ^ ν) (by ring)) (by positivity)
+      F E L
+  obtain ⟨σ, hσ⟩ := h.exists_apply_eq_inv (ν + 2) L
+  have : IsGalois F E := IsCyclotomicExtension.isGalois {4} F E
+  let σ' := σ.restrictNormal E
+  have hσ' : ∀ ζ : E, ζ ^ 2 ^ (ν + 2) = 1 → σ' ζ = ζ⁻¹ := fun ζ hζ ↦
+    (algebraMap E L).injective <| by
+      rw [AlgEquiv.restrictNormal_commutes, hσ _ (by rw [← map_pow, hζ, map_one]), map_inv₀]
+  -- `σ'` inverts a primitive fourth root of unity, so it is the nontrivial automorphism `ρ` of the
+  -- quadratic extension `E / F`.
+  have hζ4 := IsCyclotomicExtension.zeta_spec 4 F E
+  have hσ'1 : σ' ≠ 1 := by
+    intro h1
+    have h4 := hσ' _ ((hζ4.pow_eq_one_iff_dvd _).2 (Dvd.intro_left (2 ^ ν) (by ring)))
+    rw [h1, AlgEquiv.one_apply] at h4
+    refine hζ4.pow_ne_one_of_pos_of_lt two_ne_zero (by norm_num) ?_
+    rw [sq]
+    nth_rw 2 [h4]
+    exact mul_inv_cancel₀ (hζ4.ne_zero (by norm_num))
+  have : Algebra.IsQuadraticExtension F E :=
+    ⟨IsCyclotomicExtension.finrank_four_eq_two (fun hs ↦ not_of_sqrt_neg_one_mem hs h) E⟩
+  rw [(Algebra.IsQuadraticExtension.algEquiv_eq_one_or_eq F E hσ'1 ρ).resolve_left hρ]
+  exact hσ' ζ (by rw [pow_add, pow_mul, hζ, one_pow])
+
+/-- **The involution of `F(μ₄)`, existence form.** Over an exceptional field `F`, a fourth
+cyclotomic extension `E` of `F` has an automorphism `ρ` that inverts every two-power root of unity
+of `E` and whose fixed points lie in `F`: the nontrivial automorphism of the quadratic extension
+`E / F` (`apply_eq_inv_of_ne_one`). -/
+theorem exists_apply_eq_inv_and_mem_range_of_apply_eq (h : IsExceptional F) (E : Type*)
+    [Field E] [Algebra F E] [IsCyclotomicExtension {4} F E] :
+    ∃ ρ : Gal(E/F), (∀ (ν : ℕ) (ζ : E), ζ ^ 2 ^ ν = 1 → ρ ζ = ζ⁻¹) ∧
+      ∀ z : E, ρ z = z → z ∈ Set.range (algebraMap F E) := by
+  have := h.charZero
+  have : IsGalois F E := IsCyclotomicExtension.isGalois {4} F E
+  have : Algebra.IsQuadraticExtension F E :=
+    ⟨IsCyclotomicExtension.finrank_four_eq_two (fun hs ↦ not_of_sqrt_neg_one_mem hs h) E⟩
+  obtain ⟨ρ, hρ⟩ := Algebra.IsQuadraticExtension.exists_algEquiv_ne_one F E
+  exact ⟨ρ, fun _ _ hζ ↦ h.apply_eq_inv_of_ne_one hρ hζ,
+    fun _ hz ↦ (Algebra.IsQuadraticExtension.mem_range_algebraMap_iff_apply_eq_self F E hρ).2 hz⟩
 
 open scoped IsMulCommutative in
 /-- **The exponents of the two-power cyclotomic Galois groups of an exceptional field.** Let `F` be
