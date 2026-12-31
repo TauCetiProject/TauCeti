@@ -43,7 +43,7 @@ change of `X → Spec k`.
 * `TauCeti.AffineGrassmannian.surjective_of_isPullback_perfectAlgebraWittDemazureResolution`: if
   `p = 0` in all residue fields of `Y`, every morphism of schemes `Z ⟶ Y` which represents the base
   change is surjective.
-* `CategoryTheory.IsPullback.isIso_perfection_perfectAlgebraWittDemazureResolution`: if `Y` maps to
+* `isIso_perfection_perfectAlgebraWittDemazureResolution_of_mem_schubertCell`: if `Y` maps to
   `Gr_μ` and `p = 0` on `Y`, the perfection of every such morphism is an isomorphism.
 
 ## References
@@ -149,8 +149,9 @@ open TauCeti.AffineGrassmannian
 /-- **The Demazure resolution is an isomorphism over the exact type.** If `Y` maps to the locus
 `Gr_μ` of exact type and `p = 0` on `Y`, then every morphism `f : Z ⟶ Y` of `k`-schemes whose points
 are those of `D_μ ×_{Gr_{≤μ}} Y` becomes an isomorphism after perfection. -/
-theorem isIso_perfection_perfectAlgebraWittDemazureResolution {p n : ℕ} [Fact p.Prime]
-    {μ : Fin n → ℕ} {k : Type u} [CommRing k] {Z Y : Over (Spec (.of k))} {f : Z ⟶ Y}
+theorem isIso_perfection_perfectAlgebraWittDemazureResolution_of_mem_schubertCell
+    {p n : ℕ} [Fact p.Prime] {μ : Fin n → ℕ} {k : Type u} [CommRing k]
+    {Z Y : Over (Spec (.of k))} {f : Z ⟶ Y}
     {x : (perfectPointsFunctor p k).obj Z ⟶ perfectAlgebraWittDemazureResolution p n μ k}
     {y : (perfectPointsFunctor p k).obj Y ⟶ perfectAlgebraSchubertWittLattice p n μ k}
     (h : IsPullback x ((perfectPointsFunctor p k).map f)
@@ -159,6 +160,7 @@ theorem isIso_perfection_perfectAlgebraWittDemazureResolution {p n : ℕ} [Fact 
       (y.app S a).val ∈ (schubertCellWittLatticeSubfunctor p n μ).obj _)
     (hY : (p : Γ(Y.left, ⊤)) = 0) :
     IsIso (f.left.perfection p (Scheme.natCast_eq_zero_of_hom f.left hY) hY) :=
-  (f.isIso_perfectPointsFunctor_map_iff hY).1 (h.isIso_snd_perfectAlgebraWittDemazureResolution hy)
+  (f.isIso_perfectPointsFunctor_map_iff hY).1 <|
+    h.isIso_snd_perfectAlgebraWittDemazureResolution_of_mem_schubertCell hy
 
 end CategoryTheory.IsPullback

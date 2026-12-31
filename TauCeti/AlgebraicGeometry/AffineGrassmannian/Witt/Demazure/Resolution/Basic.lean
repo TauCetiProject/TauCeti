@@ -80,9 +80,9 @@ criterion for this map is
   injective over `Gr_μ`, for every reduced ring `A` with `p = 0`.
 * `TauCeti.AffineGrassmannian.isIso_whiskerLeft_fromPreimage_schubertCellWittLatticeSubfunctor`: on
   perfect rings, the map is an isomorphism over `Gr_μ`.
-* `CategoryTheory.IsPullback.isIso_snd_perfectAlgebraWittDemazureResolution`: on perfect
-  `k`-algebras, its base change along every map of functors `Y ⟶ Gr_{≤μ}` with values in `Gr_μ` is
-  an isomorphism.
+* `CategoryTheory.IsPullback.isIso_snd_perfectAlgebraWittDemazureResolution_of_mem_schubertCell`:
+  on perfect `k`-algebras, its base change along every map of functors `Y ⟶ Gr_{≤μ}` with values in
+  `Gr_μ` is an isomorphism.
 * `TauCeti.AffineGrassmannian.perfectAlgebraWittDemazureResolutionToSchubert_ι`: on perfect
   `k`-algebras, the map to `Gr_{≤μ}` lifts the map to the functor of lattices.
 * `TauCeti.AffineGrassmannian.awayNatCastBaseChange_lattice_eq_of_map_eq`: a map of perfect
@@ -382,8 +382,9 @@ universe v u
 /-- **The Demazure resolution is an isomorphism over the exact type, after any base change.** Let
 `Y` be a functor on perfect `k`-algebras with a map to `Gr_{≤μ}` whose values lie in the locus
 `Gr_μ` of exact type. Then the base change `D_μ ×_{Gr_{≤μ}} Y ⟶ Y` is an isomorphism. -/
-theorem isIso_snd_perfectAlgebraWittDemazureResolution {p n : ℕ} [Fact p.Prime] {μ : Fin n → ℕ}
-    {k : Type v} [CommRing k] {Z Y : CommAlgCat.PerfectFpAlgCat.{u} p k ⥤ Type u} {f : Z ⟶ Y}
+theorem isIso_snd_perfectAlgebraWittDemazureResolution_of_mem_schubertCell
+    {p n : ℕ} [Fact p.Prime] {μ : Fin n → ℕ} {k : Type v} [CommRing k]
+    {Z Y : CommAlgCat.PerfectFpAlgCat.{u} p k ⥤ Type u} {f : Z ⟶ Y}
     {x : Z ⟶ perfectAlgebraWittDemazureResolution p n μ k}
     {y : Y ⟶ perfectAlgebraSchubertWittLattice p n μ k}
     (h : IsPullback x f (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y)
