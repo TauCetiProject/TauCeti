@@ -67,9 +67,9 @@ the exponential of their sum is the product of their exponentials.
   `ad X` preserves.
 * `TauCeti.Lie.Ad_lieExp_sub_self_mem_of_forall_lie_mem`: if moreover `⁅X, Y⁆` is in the subspace,
   then so is `Ad (lieExp X) Y - Y`.
-* `TauCeti.Lie.Ad_lieExp_apply_of_lie_eq_smul`: `Ad (lieExp X) Y = exp c • Y` if `⁅X, Y⁆ = c • Y`.
 * `LeftInvariantDerivation.Ad_lieExp_eq_normedExp`: `Ad (lieExp X) = e^{ad X}` as automorphisms of
   the Lie algebra, `e^{ad X}` being the norm-free exponential `LieDerivation.normedExp` of `ad X`.
+* `TauCeti.Lie.Ad_lieExp_apply_of_lie_eq_smul`: `Ad (lieExp X) Y = exp c • Y` if `⁅X, Y⁆ = c • Y`.
 
 ## References
 
@@ -403,19 +403,6 @@ theorem Ad_lieExp_sub_self_mem_of_forall_lie_mem [T2Space G]
   | zero => rwa [Function.iterate_zero_apply, hT]
   | succ n hn => rw [Function.iterate_succ_apply', hT]; exact hX _ hn
 
-/-- **An eigenvector of `ad X` is an eigenvector of `Ad (lieExp X)`**: if `⁅X, Y⁆ = c • Y`, then
-`Ad (lieExp X) Y = exp c • Y`. -/
-theorem Ad_lieExp_apply_of_lie_eq_smul [T2Space G] {X Y : LeftInvariantDerivation I G} {c : ℝ}
-    (h : ⁅X, Y⁆ = c • Y) : Ad (I := I) (lieExp X) Y = Real.exp c • Y := by
-  have _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  have := FiniteDimensional.completeSpace ℝ (LeftInvariantDerivation I G)
-  have hAd := LeftInvariantDerivation.Ad_lieExp_apply (I := I) X Y
-  dsimp only at hAd
-  rw [hAd, Real.exp_eq_exp_ℝ]
-  refine ContinuousLinearMap.exp_apply_of_apply_eq_smul _ ?_
-  rw [LinearMap.coe_toContinuousLinearMap', LieAlgebra.ad_apply, h]
-
 /-- **The adjoint-exponential formula**, as an identity of automorphisms of the Lie algebra:
 `Ad (lieExp X)` is the exponential `e^{ad X}` of the inner derivation `ad X`. -/
 theorem _root_.LeftInvariantDerivation.Ad_lieExp_eq_normedExp [T2Space G]
@@ -424,6 +411,15 @@ theorem _root_.LeftInvariantDerivation.Ad_lieExp_eq_normedExp [T2Space G]
   refine LieEquiv.ext fun Y ↦ (X.Ad_lieExp_apply Y).trans ?_
   exact ((LieDerivation.ad ℝ (LeftInvariantDerivation I G) X).linearEquiv_normedExp_apply
     (.refl ℝ _) (by simp) Y).symm
+
+/-- **An eigenvector of `ad X` is an eigenvector of `Ad (lieExp X)`**: if `⁅X, Y⁆ = c • Y`, then
+`Ad (lieExp X) Y = exp c • Y`. -/
+theorem Ad_lieExp_apply_of_lie_eq_smul [T2Space G] {X Y : LeftInvariantDerivation I G} {c : ℝ}
+    (h : ⁅X, Y⁆ = c • Y) : Ad (I := I) (lieExp X) Y = Real.exp c • Y := by
+  have _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  rw [LeftInvariantDerivation.Ad_lieExp_eq_normedExp, Real.exp_eq_exp_ℝ]
+  exact LieDerivation.normedExp_apply_of_apply_eq_smul _ (by simpa using h)
 
 /-- On any term of the derived series, the adjoint action of the exponential of an
 element of that term is the exponential of its inner derivation there. -/
