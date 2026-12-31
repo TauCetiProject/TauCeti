@@ -201,7 +201,7 @@ private theorem hasAsymptoticExpansion_kummerLargeFun (a b : ℂ) {δ : ℝ} (h�
       have h₁ := ih (b + 1) (by rw [add_re, one_re]; push_cast at hn; linarith)
       have h₂ := ih (b + 1 + 1) (by simp only [add_re, one_re]; push_cast at hn; linarith)
       have h := (h₁.const_smul b).sub (h₂.const_smul (b + 1 - a))
-      refine ((h₁.add (h.pow_X_mul (hw.isBigO_one ℂ))).congr_coeff fun s => ?_).congr'
+      refine ((h₁.add (h.smul_of_pow (hw.isBigO_one ℂ))).congr_coeff fun s => ?_).congr'
           (hz.mono fun z hz => ?_)
       · cases s with
         | zero => simp [kummerLargeCoeff_zero]
@@ -214,7 +214,7 @@ private theorem hasAsymptoticExpansion_kummerLargeFun (a b : ℂ) {δ : ℝ} (h�
   | succ n ih =>
     have hn' : -(a + 1).re < n := by rw [add_re, one_re]; push_cast at hn; linarith
     have h := (ih (a + 1) b hn').sub (ih (a + 1) (b + 1) hn')
-    refine ((h.pow_X_inv_mul (hz.mono fun _ => inv_ne_zero) ?_).congr_coeff fun s => ?_).congr'
+    refine ((h.inv_smul_of_pow (hz.mono fun _ => inv_ne_zero) ?_).congr_coeff fun s => ?_).congr'
         (hz.mono fun z hz => ?_)
     · simp [kummerLargeCoeff_zero]
     · simpa using (kummerLargeCoeff_sub_one_left (a + 1) b s).symm

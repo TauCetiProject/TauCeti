@@ -253,7 +253,7 @@ theorem const_smul {R : Type*} [SeminormedRing R] [Module R E] [IsBoundedSMul R 
     exact congrArg _ (sum_congr rfl fun n _ => (smul_comm (φ n x) c (a n)).symm)
 
 /-- Multiplication by a bounded variable inserts a zero before the first coefficient. -/
-theorem pow_X_mul {w : α → 𝕜}
+theorem smul_of_pow {w : α → 𝕜}
     (hf : HasAsymptoticExpansion l (fun n x => w x ^ n) a f) (hw : w =O[l] fun _ => (1 : 𝕜)) :
     HasAsymptoticExpansion l (fun n x => w x ^ n) (fun n => if n = 0 then 0 else a (n - 1))
       fun x => w x • f x := by
@@ -265,7 +265,7 @@ theorem pow_X_mul {w : α → 𝕜}
       (isBigO_refl w l).smul (hf.isBigO k)
 
 /-- If the leading coefficient vanishes, division by the variable shifts the coefficients down. -/
-theorem pow_X_inv_mul {w : α → 𝕜}
+theorem inv_smul_of_pow {w : α → 𝕜}
     (hf : HasAsymptoticExpansion l (fun n x => w x ^ n) a f)
     (hw : ∀ᶠ x in l, w x ≠ 0) (ha : a 0 = 0) :
     HasAsymptoticExpansion l (fun n x => w x ^ n) (fun n => a (n + 1))
