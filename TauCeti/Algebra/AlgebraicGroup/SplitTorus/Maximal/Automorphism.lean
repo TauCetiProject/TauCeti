@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Endomorphism
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
@@ -120,6 +121,18 @@ theorem mem_fixingAut_iff_coordinateMap_comp_eq {σ : Aut H} :
 /-- An automorphism which is the identity on `T` preserves `T`. -/
 theorem fixingAut_le_stabilizerAut : T.fixingAut ≤ T.stabilizerAut := fun _ hσ ↦
   T.mem_stabilizerAut_iff.mpr (congrArg definingIdeal (T.mem_fixingAut_iff.mp hσ))
+
+/-- The differential of an automorphism which is the identity on `T` preserves the weight spaces
+of `T`. -/
+theorem dualCotangentMap_mem_adjointWeightSpace_of_mem_fixingAut
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] {T : SplitMaximalTorus R H r} {σ : Aut H}
+    (hσ : σ ∈ T.fixingAut)
+    {α : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)} {x : Module.Dual R (Bialgebra.CotangentSpace R H)}
+    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom α) :
+    Derivation.dualCotangentMap σ.asIso.hom.hom x ∈
+      Derivation.adjointWeightSpace T.coordinateMap.hom α := by
+  have h := BialgHom.dualCotangentMap_mem_adjointWeightSpace σ.asIso.hom.hom _ α hx
+  rwa [T.mem_fixingAut_iff_coordinateMap_comp_eq.mp hσ] at h
 
 /-- **Two isomorphisms have the same restriction to a split maximal torus** exactly when they differ
 by an automorphism which is the identity on this torus. -/

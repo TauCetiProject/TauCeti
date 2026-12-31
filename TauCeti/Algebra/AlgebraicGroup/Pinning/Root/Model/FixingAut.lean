@@ -12,9 +12,10 @@ import TauCeti.Algebra.AlgebraicGroup.Pinning.Existence
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Rescale
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.IsomorphismTheorem
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
+import TauCeti.Algebra.AlgebraicGroup.Reductive.FixingAut
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Automorphism.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
+import TauCeti.Algebra.Lie.EigenbasisScale
 import TauCeti.LinearAlgebra.Basis.IntegralCharacter
 
 /-!
@@ -92,17 +93,6 @@ end CommRing
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
   {T : SplitMaximalTorus k H r} {σ : Aut H}
 
-omit [Algebra.FiniteType k H] in
-/-- Eigenvalues of the differential are multiplicative on brackets which are not zero. -/
-private theorem mul_eq_of_lie_ne_zero {x y : Dual k (Bialgebra.CotangentSpace k H)} {a b c : kˣ}
-    (hx : Derivation.dualCotangentMap σ.asIso.hom.hom x = a • x)
-    (hy : Derivation.dualCotangentMap σ.asIso.hom.hom y = b • y)
-    (hxy : Derivation.dualCotangentMap σ.asIso.hom.hom ⁅x, y⁆ = c • ⁅x, y⁆) (h₀ : ⁅x, y⁆ ≠ 0) :
-    a * b = c := by
-  refine Units.ext (smul_left_injective k h₀ ?_)
-  rw [Derivation.dualCotangentMap_lie, hx, hy] at hxy
-  simpa only [Units.smul_def, smul_lie, lie_smul, smul_smul, Units.val_mul, mul_comm] using hxy
-
 namespace RootModel
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {P : RootDatum ι X Y} {b : P.Base}
@@ -116,6 +106,19 @@ private theorem exists_forall_dualCotangentMap_eq_smul (hσ : σ ∈ T.fixingAut
       Derivation.dualCotangentMap σ.asIso.hom.hom x = χ (.ofAdd (P.rootSpanMem ℤ i)) • x := by
   choose c hc using fun i ↦
     exists_units_dualCotangentMap_eq_smul hH hσ (M.characterEquiv_root_ne_zero i)
+  -- The units are multiplicative on nonzero brackets of root vectors.
+  have hmul {i j : ι} {x y : Dual k (Bialgebra.CotangentSpace k H)} {a : kˣ}
+      (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom
+        (.ofAdd (M.characterEquiv (P.root i))))
+      (hy : y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom
+        (.ofAdd (M.characterEquiv (P.root j))))
+      (h : Derivation.dualCotangentMap σ.asIso.hom.hom ⁅x, y⁆ = a • ⁅x, y⁆) (h₀ : ⁅x, y⁆ ≠ 0) :
+      c i * c j = a := by
+    have hi := hc i x hx
+    have hj := hc j y hy
+    rw [Units.smul_def] at hi hj h
+    exact Units.ext ((Units.val_mul ..).trans
+      (LieAlgebra.mul_eq_of_lie_ne_zero (Derivation.dualCotangentMap_lie ..) hi hj h h₀))
   let χ := (b.toWeightBasisInt.charEquiv kˣ).symm fun i ↦ c i
   have hχ {i : ι} (hi : i ∈ b.support) : χ (.ofAdd (P.rootSpanMem ℤ i)) = c i := by
     rw [← (b.toWeightBasisInt.charEquiv_symm_apply_ofAdd_self (fun i ↦ c i) ⟨i, hi⟩)]
@@ -133,8 +136,7 @@ private theorem exists_forall_dualCotangentMap_eq_smul (hσ : σ ∈ T.fixingAut
         (add_neg_cancel (M.characterEquiv (P.root i))) hx hy)
     rw [← map_neg, ← P.root_reflectionPerm_self] at hy
     rw [P.rootSpanMem_reflectionPerm_self, ofAdd_neg, map_inv, hi]
-    exact inv_eq_of_mul_eq_one_right
-      (mul_eq_of_lie_ne_zero (hc _ x hx) (hc _ y hy) (h.trans (one_smul ..).symm) hxy)
+    exact inv_eq_of_mul_eq_one_right (hmul hx hy (h.trans (one_smul ..).symm) hxy)
   · have hadd : P.rootSpanMem ℤ l = P.rootSpanMem ℤ i + P.rootSpanMem ℤ j := Subtype.ext hl
     have hl' : M.characterEquiv (P.root i) + M.characterEquiv (P.root j) =
         M.characterEquiv (P.root l) := by rw [hl, map_add]
@@ -144,8 +146,7 @@ private theorem exists_forall_dualCotangentMap_eq_smul (hσ : σ ∈ T.fixingAut
       (M.characterEquiv_root_ne_zero j) (hl' ▸ ((Derivation.mem_nontrivialAdjointWeights ..).mp
         (M.root_mem_nontrivialAdjointWeights l)).2) hx hx₀ hy hy₀
     rw [hadd, ofAdd_add, map_mul, hi, hχ hj]
-    exact mul_eq_of_lie_ne_zero (hc i x hx) (hc j y hy)
-      (hc l _ (Derivation.lie_mem_adjointWeightSpace_ofAdd hl' hx hy)) hxy
+    exact hmul hx hy (hc l _ (Derivation.lie_mem_adjointWeightSpace_ofAdd hl' hx hy)) hxy
 
 omit [CharZero k] in
 /-- A character of the root lattice is determined by the scalars by which it multiplies the simple

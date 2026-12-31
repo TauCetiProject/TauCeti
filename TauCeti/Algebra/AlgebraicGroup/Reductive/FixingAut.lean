@@ -12,19 +12,17 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
 /-!
 # The differential of an automorphism which is the identity on a maximal torus
 
-Let `T` be a split maximal torus of an affine group `G`, and let `σ` be an automorphism of `G` which
-is the identity on `T` (`TauCeti.SplitMaximalTorus.fixingAut`). The differential of `σ` preserves
-the weight spaces of `T` on `Lie G`. If `G` is reductive over a field of characteristic zero, then
-the differential is the identity on `Lie T`, and it multiplies each root space by a unit, since the
-root spaces are lines.
+Let `T` be a split maximal torus of a reductive group `G`, and let `σ` be an automorphism of `G`
+which is the identity on `T` (`TauCeti.SplitMaximalTorus.fixingAut`). The differential of `σ`
+preserves the weight spaces of `T` on `Lie G`
+(`TauCeti.SplitMaximalTorus.dualCotangentMap_mem_adjointWeightSpace_of_mem_fixingAut`). Over a field
+of characteristic zero, it is the identity on `Lie T`, and it multiplies each root space by a unit,
+since the root spaces are lines.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.dualCotangentMap_mem_adjointWeightSpace_of_mem_fixingAut`: the
-  differential preserves the weight spaces, over any base ring over which the cotangent space of `G`
-  at the identity is projective.
-* `TauCeti.SplitMaximalTorus.dualCotangentMap_eq_self_of_mem_fixingAut`: it is the identity on
-  `Lie T`.
+* `TauCeti.SplitMaximalTorus.dualCotangentMap_eq_self_of_mem_fixingAut`: the differential is
+  the identity on `Lie T`.
 * `TauCeti.SplitMaximalTorus.exists_units_dualCotangentMap_eq_smul`: it multiplies each weight space
   of nonzero weight by a unit.
 
@@ -41,27 +39,9 @@ namespace TauCeti.SplitMaximalTorus
 
 universe u
 
-section CommRing
-
-variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)] {r : ℕ} {T : SplitMaximalTorus R H r}
-
-/-- The differential of an automorphism which is the identity on `T` preserves the weight spaces
-of `T`. -/
-theorem dualCotangentMap_mem_adjointWeightSpace_of_mem_fixingAut {σ : Aut H} (hσ : σ ∈ T.fixingAut)
-    {α : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)} {x : Dual R (Bialgebra.CotangentSpace R H)}
-    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom α) :
-    Derivation.dualCotangentMap σ.asIso.hom.hom x ∈
-      Derivation.adjointWeightSpace T.coordinateMap.hom α := by
-  have h := BialgHom.dualCotangentMap_mem_adjointWeightSpace σ.asIso.hom.hom _ α hx
-  rwa [T.mem_fixingAut_iff_coordinateMap_comp_eq.mp hσ] at h
-
-end CommRing
-
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
-  {T : SplitMaximalTorus k H r} {σ : Aut H}
-
-variable [CharZero k] (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+  {T : SplitMaximalTorus k H r} {σ : Aut H} [CharZero k]
+  (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
 include hH
 
 /-- The differential of an automorphism which is the identity on `T` is the identity on the weight
