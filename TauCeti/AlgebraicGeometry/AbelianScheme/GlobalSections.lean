@@ -65,7 +65,7 @@ variable {S : Scheme.{u}}
 /-- The structure morphism of an abelian scheme over an affine scheme is a contraction. -/
 private theorem isContraction_toOver_hom_of_isAffine [IsAffine S] (A : AbelianScheme S) :
     IsContraction A.toOver.hom := by
-  -- `S` is a limit of Noetherian schemes, and `A` comes from an abelian scheme `B` over one of them.
+  -- `S` is a limit of Noetherian schemes, and `A` comes from an abelian scheme over one of them.
   obtain ⟨I, _, _, D, π, ⟨hc⟩, hD, hN⟩ := S.exists_isLimit_noetherian_of_isAffine
   have (i j : I) (f : i ⟶ j) : IsAffineHom (D.map f) := hD f
   have (i : I) : IsNoetherian (D.obj i) := (hN i).2.1
