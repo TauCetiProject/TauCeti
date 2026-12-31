@@ -136,32 +136,33 @@ theorem MeasureTheory.UniformIntegrable.ae_mono {α β γ ι : Type*}
       (le_iSup (fun i ↦ eLpNorm (D i) p μ) i)) hUI.iSup_eLpNorm_lt
 
 /-- A family that can be approximated in `Lᵖ`, uniformly and up to every `ε > 0`, by uniformly
-integrable families is uniformly integrable, including the uniform `Lᵖ` bound. -/
+integrable families is uniformly integrable, including the uniform `Lᵖ` bound. All exponents and
+arbitrary measures are allowed. -/
 theorem MeasureTheory.uniformIntegrable_of_forall_exists_eLpNorm_sub_le {α β ι : Type*}
-    [MeasurableSpace α] [NormedAddCommGroup β] {μ : Measure α} {p : ℝ≥0∞} (hp : 1 ≤ p)
-    {f : ι → α → β}
+    [MeasurableSpace α] [NormedAddCommGroup β] {μ : Measure α} {p : ℝ≥0∞} {f : ι → α → β}
     (h : ∀ ε > 0, ∃ g : ι → α → β, UniformIntegrable g p μ ∧ ∀ i, eLpNorm (f i - g i) p μ ≤ ε) :
     UniformIntegrable f p μ := by
   have hle (g : ι → α → β) (i : ι) (s : Set α) : eLpNorm (f i) p (μ.restrict s) ≤
-      eLpNorm (f i - g i) p μ + eLpNorm (g i) p (μ.restrict s) := by
+      p.LpAddConst * (eLpNorm (f i - g i) p μ + eLpNorm (g i) p (μ.restrict s)) := by
     calc eLpNorm (f i) p (μ.restrict s) = eLpNorm (f i - g i + g i) p (μ.restrict s) := by
           rw [sub_add_cancel]
-      _ ≤ eLpNorm (f i - g i) p (μ.restrict s) + eLpNorm (g i) p (μ.restrict s) :=
-          eLpNorm_add_le hp
+      _ ≤ p.LpAddConst * (eLpNorm (f i - g i) p (μ.restrict s) + eLpNorm (g i) p (μ.restrict s)) :=
+          eLpNorm_add_le' p
       _ ≤ _ := by gcongr; exact Measure.restrict_le_self
   constructor
   · refine unifIntegrable_iff.2 fun ε hε ↦ ?_
-    obtain ⟨g, hg, hfg⟩ := h (ε / 2) (ENNReal.half_pos hε.ne')
-    obtain ⟨δ, hδ, hbound⟩ :=
-      unifIntegrable_iff.1 hg.unifIntegrable (ε / 2) (ENNReal.half_pos hε.ne')
+    have hε' : 0 < ε / p.LpAddConst / 2 :=
+      ENNReal.half_pos (ENNReal.div_pos hε.ne' p.LpAddConst_lt_top.ne).ne'
+    obtain ⟨g, hg, hfg⟩ := h _ hε'
+    obtain ⟨δ, hδ, hbound⟩ := unifIntegrable_iff.1 hg.unifIntegrable _ hε'
     refine ⟨δ, hδ, fun i s hs ↦ (hle g i s).trans ?_⟩
-    exact (add_le_add (hfg i) (hbound i s hs)).trans (ENNReal.add_halves ε).le
+    grw [hfg i, hbound i s hs, ENNReal.add_halves, ENNReal.mul_div_le]
   · obtain ⟨g, hg, hfg⟩ := h 1 one_pos
-    refine (iSup_le fun i ↦ ?_).trans_lt (ENNReal.add_lt_top.2 ⟨ENNReal.one_lt_top,
-      hg.iSup_eLpNorm_lt⟩)
+    refine (iSup_le fun i ↦ ?_).trans_lt (ENNReal.mul_lt_top p.LpAddConst_lt_top
+      (ENNReal.add_lt_top.2 ⟨ENNReal.one_lt_top, hg.iSup_eLpNorm_lt⟩))
     have := hle g i univ
     rw [Measure.restrict_univ] at this
-    exact this.trans (add_le_add (hfg i) (le_iSup (fun i ↦ eLpNorm (g i) p μ) i))
+    grw [this, hfg i, le_iSup (fun i ↦ eLpNorm (g i) p μ) i]
 
 /-- Uniform integrability, including a uniform `Lᵖ` bound, passes to a reindexed family. -/
 protected theorem MeasureTheory.UniformIntegrable.comp {α β ι ι' : Type*} [MeasurableSpace α]

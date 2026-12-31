@@ -119,7 +119,7 @@ theorem uniformIntegrable_sum_norm_sub_sq {M : ι → Ω → H} (hM : Martingale
     (hr : ∀ k, r ≤ τ k 0) (ht : ∀ k, τ k (n k) ≤ t) :
     UniformIntegrable (fun k ω ↦ ∑ i ∈ range (n k), ‖M (τ k (i + 1)) ω - M (τ k i) ω‖ ^ 2)
       1 P := by
-  refine uniformIntegrable_of_forall_exists_eLpNorm_sub_le le_rfl fun ε hε ↦ ?_
+  refine uniformIntegrable_of_forall_exists_eLpNorm_sub_le fun ε hε ↦ ?_
   -- A bounded approximation `g` of the increment, with an error small in `L²`.
   obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_ne_zero_mul_pow_le (c := 2) ENNReal.ofNat_ne_top
     two_ne_zero hε.ne'
