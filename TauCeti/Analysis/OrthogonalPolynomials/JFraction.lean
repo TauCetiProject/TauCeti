@@ -48,6 +48,8 @@ satisfy it for `n` up to the number of points of the support.
   `∫ (p_n(x) - p_n(y)) / (x - y) dμ(x) = μ(ℝ) p_n^{(0)}(y)`.
 * `TauCeti.OrthogonalPolynomials.sum_christoffelNumber_mul_divByMonic_of_le_encard`:
   `Σ_i w_i p_n / (X - x_i) = μ(ℝ) p_n^{(0)}`.
+* `TauCeti.OrthogonalPolynomials.convs_jFraction_eq_aeval_div_aeval_of_le_encard`:
+  `F_n(z) = p_n^{(0)}(z) / p_n(z)`.
 * `TauCeti.OrthogonalPolynomials.sum_christoffelNumber_div_eq_convs_of_le_encard`: the partial
   fraction expansion of the `n`-th convergent of the J-fraction, over any field containing `ℝ`.
 * `TauCeti.OrthogonalPolynomials.integral_inv_sub_gaussMeasure_eq_convs_of_le_encard`: the same
@@ -110,6 +112,18 @@ theorem sum_christoffelNumber_mul_divByMonic_of_le_encard {n : ℕ}
   exact Finset.sum_congr rfl fun i _ ↦ by
     rw [eval_mul, eval_C, eval_divByMonic_X_sub_C_comm]
 
+/-- **The convergents of the J-fraction as quotients of polynomials.** If `μ` has finite moments and
+its support has at least `n` points, then at every point `z` of a field containing `ℝ` the `n`-th
+convergent of the J-fraction of the recurrence coefficients of `μ` is `p_n^{(0)}(z) / p_n(z)`, the
+quotient of the corecursive polynomial and `p_n = monic μ n`. -/
+theorem convs_jFraction_eq_aeval_div_aeval_of_le_encard {K : Type*} [Field K] [Algebra ℝ K] {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) (z : K) :
+    (jFraction (fun k ↦ algebraMap ℝ K (alpha μ k)) (fun k ↦ algebraMap ℝ K (beta μ k)) z).convs n =
+      aeval z (corecursive (alpha μ) (beta μ) n) / aeval z (monic μ n) := by
+  rw [convs_jFraction, monic_eq_monicThreeTerm_of_le_encard hint hn, aeval_def, eval₂_eq_eval_map,
+    map_corecursive, aeval_def, eval₂_eq_eval_map, map_monicThreeTerm]
+  simp only [Function.comp_def]
+
 /-- **The convergents of the J-fraction as partial fractions** (Chihara, Ch. III, Theorem 4.3;
 Gautschi, Theorem 1.47; DLMF 18.2.35–18.2.36). If `μ` has finite moments and its support has at
 least `n` points, then at every point `z` of a field containing `ℝ` with `p_n(z) ≠ 0`, the sum
@@ -121,17 +135,10 @@ theorem sum_christoffelNumber_div_eq_convs_of_le_encard {K : Type*} [Field K] [A
       algebraMap ℝ K (μ.real Set.univ) *
         (jFraction (fun k ↦ algebraMap ℝ K (alpha μ k)) (fun k ↦ algebraMap ℝ K (beta μ k))
           z).convs n := by
-  have hden : (monicThreeTerm (fun k ↦ algebraMap ℝ K (alpha μ k))
-      (fun k ↦ algebraMap ℝ K (beta μ k)) n).eval z = aeval z (monic μ n) := by
-    rw [monic_eq_monicThreeTerm_of_le_encard hint hn, aeval_def, eval₂_eq_eval_map,
-      map_monicThreeTerm, Function.comp_def, Function.comp_def]
-  have hnum : (corecursive (fun k ↦ algebraMap ℝ K (alpha μ k))
-      (fun k ↦ algebraMap ℝ K (beta μ k)) n).eval z =
-        aeval z (corecursive (alpha μ) (beta μ) n) := by
-    rw [aeval_def, eval₂_eq_eval_map, map_corecursive, Function.comp_def, Function.comp_def]
   have h := congrArg (aeval z) (sum_christoffelNumber_mul_divByMonic_of_le_encard hint hn)
   simp only [map_sum, map_mul, aeval_C] at h
-  rw [convs_jFraction, hden, hnum, ← mul_div_assoc, ← h, Finset.sum_div]
+  rw [convs_jFraction_eq_aeval_div_aeval_of_le_encard hint hn, ← mul_div_assoc, ← h,
+    Finset.sum_div]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hzi : z - algebraMap ℝ K (zeros μ n i) ≠ 0 := fun h0 ↦
     hz ((aeval_monic_eq_zero_iff_of_le_encard hint hn).2 ⟨i, (sub_eq_zero.1 h0).symm⟩)

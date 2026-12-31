@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Fibration.QuasiIso
+public import TauCeti.Topology.PathSpace.Moore.Track.Homotopy
 
 /-!
 # The fibration theorem for a DG Morse datum of a region
@@ -18,7 +19,9 @@ function of the datum. This file states the fibration theorem for a region
 (`TauCeti.IsAdaptedPseudoGradient.quasiIso_dgMorseRegionFibrationHom_of_isRepresenting`) for such a
 datum, over every commutative ring: the DG Morse homology of the datum with coefficients in the DG
 local system of a map `p : Z → Y`, the chains on the homotopy fibre of `p` over `y₀`, is the
-homology of the homotopy pullback of `θ` and `p`.
+homology of the homotopy pullback of `θ` and `p`. The homotopy between `φ` and `θ` identifies it
+with the homology of the homotopy pullback of the given map `φ` and `p`, which does not depend on
+the datum.
 
 The comparison uses cell chains of the datum (`TauCeti.DGMorseRegionDatum.CellChains`), chains of
 the Latour cells which represent their fundamental classes, and is stated for all of them. A datum
@@ -35,6 +38,8 @@ homotopy pullbacks, as is proved in the file
 * `TauCeti.DGMorseRegionDatum.CellChains.fibrationHomologyMap`: the comparison of the DG Morse
   homology of the datum with the homology of the homotopy pullback, for given cell chains.
 * `TauCeti.DGMorseRegionDatum.CellChains.fibrationHomologyIso`: the comparison, as an isomorphism.
+* `TauCeti.DGMorseRegionDatum.CellChains.homotopyPullbackHomologyMap`: the comparison with the
+  homology of the homotopy pullback of the given map `φ` and `p`.
 
 ## Main results
 
@@ -43,6 +48,9 @@ homotopy pullbacks, as is proved in the file
 * `TauCeti.DGMorseRegionDatum.CellChains.isIso_fibrationHomologyMap`: the comparison is an
   isomorphism, when the region is a sublevel region (`TauCeti.DGMorseRegionDatum.IsSublevelRegion`),
   a union of path components of a strict sublevel.
+* `homologyMap_complexFunctor_map_homotopyPullbackHomologyMap` and
+  `isIso_homotopyPullbackHomologyMap`, in the namespace `TauCeti.DGMorseRegionDatum.CellChains`: the
+  same two statements for the comparison with the homotopy pullback of the given map.
 
 ## References
 
@@ -120,6 +128,44 @@ theorem homologyMap_complexFunctor_map_fibrationHomologyMap {Z'' : Type} [Topolo
     D.isMorse D.subset_closure_range_level D.isSublevelSaturated D.level_ne D.isMorseSmale
     D.eval_eq Γ.cellChainSystem l hl n
 
+/-- **The fibration comparison of a DG Morse datum for its given map** `φ : W → Y`, for cell
+chains `Γ` of the datum: the comparison
+`TauCeti.DGMorseRegionDatum.CellChains.fibrationHomologyMap`, with values in the homology of the
+homotopy pullback `W ×_Y Z'` of the evaluation map of the datum and `p`, followed by
+the map to the homology of the homotopy pullback of `φ` and `p` which the homotopy between `φ` and
+the evaluation map induces. -/
+def homotopyPullbackHomologyMap (p : C(Z, Y)) (n : ℕ) :
+    (D.complexFunctor.obj (fibrationLocalSystem k p y₀)).homology (-n) ⟶
+      ((normalizedCubicalChainComplex k).obj
+        (TopCat.of (MooreReplacementPullback p φ))).homology n :=
+  Γ.fibrationHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom
+    (MooreReplacementPullback.homotopyEquivOfHomotopy p D.evalHomotopy.symm).toFun)) n
+
+/-- The comparison of a DG Morse datum for its given map is the fibration comparison followed by the
+map which the homotopy between the given map and the evaluation map induces. -/
+theorem homotopyPullbackHomologyMap_def (p : C(Z, Y)) (n : ℕ) :
+    Γ.homotopyPullbackHomologyMap p n = Γ.fibrationHomologyMap p n ≫
+      homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom
+        (MooreReplacementPullback.homotopyEquivOfHomotopy p D.evalHomotopy.symm).toFun)) n :=
+  (rfl)
+
+/-- **Naturality in maps over `Y`** of the comparison of a DG Morse datum for its given map: for a
+map `l : Z → Z''` over `Y`, the map of DG Morse homology induced by the morphism of DG local systems
+of `l` corresponds to the map which `l` induces on the homology of the homotopy pullbacks. -/
+@[reassoc]
+theorem homologyMap_complexFunctor_map_homotopyPullbackHomologyMap {Z'' : Type}
+    [TopologicalSpace Z''] {p : C(Z, Y)} {q : C(Z'', Y)} (l : C(Z, Z'')) (hl : q.comp l = p)
+    (n : ℕ) :
+    homologyMap (D.complexFunctor.map (fibrationLocalSystemMap k l hl)) (-n) ≫
+        Γ.homotopyPullbackHomologyMap q n =
+      Γ.homotopyPullbackHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map
+        (TopCat.ofHom (MooreReplacementPullback.mapOver φ l hl))) n := by
+  rw [homotopyPullbackHomologyMap_def, homotopyPullbackHomologyMap_def,
+    homologyMap_complexFunctor_map_fibrationHomologyMap_assoc, Category.assoc]
+  simp only [← homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp,
+    MooreReplacementPullback.homotopyEquivOfHomotopy_toFun,
+    MooreOverMap.mapOver_comp_pullbackMap]
+
 variable (hD : D.IsSublevelRegion)
 
 include hD
@@ -156,6 +202,19 @@ def fibrationHomologyIso (p : C(Z, Y)) (n : ℕ) :
 theorem fibrationHomologyIso_hom (p : C(Z, Y)) (n : ℕ) :
     (Γ.fibrationHomologyIso hD p n).hom = Γ.fibrationHomologyMap p n :=
   (rfl)
+
+/-- **The fibration theorem for a DG Morse datum and its given map.** Let `W` be a sublevel
+region, a union of path components of a strict sublevel of the Morse function of the datum. For all
+cell chains of the datum, the comparison for the given map `φ : W → Y` is an isomorphism from its DG
+Morse homology, with coefficients in the DG local system of a map `p : Z → Y`, to the homology of
+the homotopy pullback of `p` and `φ`. -/
+theorem isIso_homotopyPullbackHomologyMap (p : C(Z, Y)) (n : ℕ) :
+    IsIso (Γ.homotopyPullbackHomologyMap p n) := by
+  have := Γ.isIso_fibrationHomologyMap hD p n
+  have := (MooreReplacementPullback.homotopyEquivOfHomotopy p
+    D.evalHomotopy.symm).quasiIso_normalizedCubicalChainComplex_map (k := k)
+  rw [homotopyPullbackHomologyMap_def]
+  infer_instance
 
 end CellChains
 
