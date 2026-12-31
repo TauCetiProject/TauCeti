@@ -12,6 +12,7 @@ import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Restrict
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Periodic
 import TauCeti.MeasureTheory.Function.AEEqFun
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence.Smul
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 
 /-!
@@ -355,34 +356,6 @@ section Parameter
 variable {ι : Type*} {l : Filter ι} {c : ι → EuclideanSpace ℝ (Fin n) → ℝ}
   {x : ι → sobolevSpace Λ 0} {x₀ : sobolevSpace Λ 0}
 
-private theorem tendsto_mulL_zero [l.IsCountablyGenerated] {C : ℝ}
-    (hc : ∀ᶠ s in l, IsMultiplier Λ (c s)) (hC : ∀ᶠ s in l, ∀ᵐ z, |c s z| ≤ C)
-    (hlim : ∀ᵐ z, Tendsto (fun s ↦ c s z) l (𝓝 0)) (y : sobolevSpace Λ 0) :
-    Tendsto (fun s ↦ mulL (c s) y) l (𝓝 0) := by
-  obtain ⟨F, hF⟩ := (Λ.hasAddFundamentalDomain_add_left volume).ExistsIsAddFundamentalDomain
-  have hym : AEStronglyMeasurable (y : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) volume :=
-    AEEqFun.aestronglyMeasurable _
-  have h : Tendsto (fun s ↦ ∫ z in F, (c s z * (y : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z) ^ 2)
-      l (𝓝 (∫ _ in F, (0 : ℝ))) := by
-    refine tendsto_integral_filter_of_dominated_convergence
-      (fun z ↦ C ^ 2 * (y : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z ^ 2)
-      (hc.mono fun s hs ↦ ((hs.aestronglyMeasurable.mul hym).pow 2).restrict)
-      (hC.mono fun s hs ↦ ae_restrict_of_ae ?_)
-      ((memLp_two_restrict hF y).integrable_sq.const_mul _) (ae_restrict_of_ae ?_)
-    · filter_upwards [hs] with z hz
-      rw [mul_pow, Real.norm_of_nonneg (by positivity)]
-      exact mul_le_mul_of_nonneg_right (sq_le_sq' (abs_le.1 hz).1 (abs_le.1 hz).2) (sq_nonneg _)
-    · filter_upwards [hlim] with z hz
-      simpa using (hz.mul_const _).pow 2
-  have hn : Tendsto (fun s ↦ ‖mulL (c s) y‖ ^ 2) l (𝓝 0) := by
-    rw [integral_zero] at h
-    refine h.congr' (hc.mono fun s hs ↦ ?_)
-    simp only [← real_inner_self_eq_norm_sq, inner_eq_setIntegral hF]
-    refine integral_congr_ae (ae_restrict_of_ae ?_)
-    filter_upwards [mulL_ae_eq hs y] with z hz
-    rw [hz, sq]
-  exact tendsto_zero_iff_norm_tendsto_zero.2 (by simpa using hn.sqrt)
-
 /-- **Strong convergence of multiplication operators.** If the multipliers `c s` are uniformly
 bounded and converge almost everywhere to `b`, and `x s → x₀` in `L²_Λ`, then
 `c s • x s → b • x₀` in `L²_Λ`. The convergence of the coefficients need not be uniform. -/
@@ -390,24 +363,24 @@ theorem tendsto_mulL [l.IsCountablyGenerated] {C : ℝ} (hc : ∀ᶠ s in l, IsM
     (hC : ∀ᶠ s in l, ∀ᵐ z, |c s z| ≤ C) (hlim : ∀ᵐ z, Tendsto (fun s ↦ c s z) l (𝓝 (b z)))
     (hx : Tendsto x l (𝓝 x₀)) :
     Tendsto (fun s ↦ mulL (c s) (x s)) l (𝓝 (mulL b x₀)) := by
-  rcases l.eq_or_neBot with rfl | _
-  · exact tendsto_bot
+  obtain ⟨F, hF⟩ := (Λ.hasAddFundamentalDomain_add_left volume).ExistsIsAddFundamentalDomain
+  -- Along a sequence, from some index on, all the coefficients are multipliers bounded by `C`.
+  refine tendsto_of_seq_tendsto fun u hu ↦ ?_
+  have : l.NeBot := hu.neBot
   have hb : IsMultiplier Λ b := .of_tendsto hc hC hlim
-  obtain ⟨D, hD⟩ := hb.exists_bound
-  have h₁ : Tendsto (fun s ↦ mulL (c s) (x s - x₀)) l (𝓝 0) := by
-    refine squeeze_zero_norm' (a := fun s ↦ C * ‖x s - x₀‖)
-      (hC.mono fun s hs ↦ norm_mulL_apply_le hs _) ?_
-    simpa using (tendsto_iff_norm_sub_tendsto_zero.1 hx).const_mul C
-  have h₂ : Tendsto (fun s ↦ mulL (fun z ↦ c s z - b z) x₀) l (𝓝 0) := by
-    refine tendsto_mulL_zero (C := C + D) (hc.mono fun s hs ↦ hs.sub hb) (hC.mono fun s hs ↦ ?_) ?_
-      x₀
-    · filter_upwards [hs, hD] with z hz hz' using (abs_sub _ _).trans (add_le_add hz hz')
-    · filter_upwards [hlim] with z hz using by simpa using hz.sub_const (b z)
-  have h₃ := (h₁.add h₂).add_const (mulL b x₀)
-  rw [add_zero, zero_add] at h₃
-  refine h₃.congr' (hc.mono fun s hs ↦ ?_)
-  rw [mulL_sub hs hb, sub_apply, map_sub]
-  abel
+  obtain ⟨k, hk⟩ := eventually_atTop.1 (hu.eventually (hc.and hC))
+  have hu' : Tendsto (fun m ↦ u (m + k)) atTop l := hu.comp (tendsto_add_atTop_nat k)
+  have hv (m : ℕ) := hk (m + k) (Nat.le_add_left k m)
+  rw [← tendsto_add_atTop_iff_nat k, tendsto_iff_tendsto_eLpNorm_sub hF]
+  refine (tendsto_eLpNorm_smul_sub_smul_of_ae_tendsto one_le_two ENNReal.ofNat_ne_top
+    (fun m ↦ (hv m).1.aestronglyMeasurable.restrict) (fun m ↦ ae_restrict_of_ae (hv m).2)
+    (ae_restrict_of_ae (hlim.mono fun z hz ↦ hz.comp hu'))
+    (fun m ↦ (memLp_two_restrict hF (x (u (m + k)))).aestronglyMeasurable)
+    (memLp_two_restrict hF x₀)
+    ((tendsto_iff_tendsto_eLpNorm_sub hF).1 (hx.comp hu'))).congr fun m ↦ eLpNorm_congr_ae ?_
+  filter_upwards [ae_restrict_of_ae (mulL_ae_eq (hv m).1 (x (u (m + k)))),
+    ae_restrict_of_ae (mulL_ae_eq hb x₀)] with z h₁ h₂
+  simp only [Pi.sub_apply, comp_apply, smul_eq_mul, h₁, h₂]
 
 /-- **The product rule for multiplication operators.** Let `x` be a differentiable curve in `L²_Λ`
 and let `c s` be multipliers for `s` near `t`. Suppose that, at almost every point of space, `c s`

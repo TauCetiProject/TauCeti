@@ -152,6 +152,33 @@ theorem inclusionVec_injective (h : l ≤ k) :
     Function.Injective (inclusionVec (Λ := Λ) N h) := fun v w hvw ↦
   PiLp.ext fun j ↦ inclusion_injective h (by simpa only [inclusionVec_apply] using congr($hvw j))
 
+/-- The inclusion of `Hᵏ_Λ(ℝᴺ)` in itself is the identity. -/
+@[simp]
+theorem inclusionVec_self (w : sobolevSpaceVec Λ k N) : inclusionVec N le_rfl w = w :=
+  PiLp.ext fun j ↦ by rw [inclusionVec_apply, inclusion_self]
+
+/-- The inclusions compose. -/
+@[simp]
+theorem inclusionVec_inclusionVec {m : ℕ} (h : m ≤ l) (h' : l ≤ k) (w : sobolevSpaceVec Λ k N) :
+    inclusionVec N h (inclusionVec N h' w) = inclusionVec N (h.trans h') w :=
+  PiLp.ext fun j ↦ by simp only [inclusionVec_apply, inclusion_inclusion]
+
+/-- The weak partial derivatives commute with the inclusions. -/
+theorem inclusionVec_weakDerivVec (h : l ≤ k) (i : Fin n) (w : sobolevSpaceVec Λ (k + 1) N) :
+    inclusionVec N h (weakDerivVec N i w) =
+      weakDerivVec N i (inclusionVec N (Nat.succ_le_succ h) w) :=
+  PiLp.ext fun j ↦ by simp only [inclusionVec_apply, weakDerivVec_apply, inclusion_weakDeriv]
+
+/-- The inclusion does not increase the norm. -/
+theorem norm_inclusionVec_le (h : l ≤ k) (w : sobolevSpaceVec Λ k N) :
+    ‖inclusionVec N h w‖ ≤ ‖w‖ :=
+  PiLp.norm_mono fun j ↦ by simpa only [inclusionVec_apply] using norm_inclusion_le h (w j)
+
+/-- The weak partial derivatives do not increase the norm. -/
+theorem norm_weakDerivVec_le (i : Fin n) (w : sobolevSpaceVec Λ (k + 1) N) :
+    ‖weakDerivVec N i w‖ ≤ ‖w‖ :=
+  PiLp.norm_mono fun j ↦ by simpa only [weakDerivVec_apply] using norm_weakDeriv_le i (w j)
+
 /-- The weak partial derivatives of an element whose values are given by a `C¹` field are the
 classical partial derivatives of that field. -/
 theorem toField_weakDerivVec_ae_eq_fderiv {w : sobolevSpaceVec Λ (k + 1) N}
