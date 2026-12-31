@@ -122,14 +122,14 @@ private theorem apply_closedPoint_eq_of_comp_eq {X W Z Γ : Scheme.{u}} [IsReduc
 /-- **A modification separating the contracted curves factors through.** Let `p : W ⟶ X` be a
 modification from a normal Noetherian scheme of dimension at most two and `q : Z ⟶ X` a
 modification from a normal Noetherian scheme, over an integral `X`; both sources are then
-integral. Suppose that for every non-closed point `η` of codimension one of `W` over the centre of
+integral. Suppose that for every non-closed point `η` of codimension one in the exceptional locus of
 `p`, the morphism `Spec 𝒪_{W,η} ⟶ X` lifts to `Z` with a centre which is not closed. Then `q`
 factors through `p`. -/
 theorem Scheme.Hom.exists_comp_eq_of_forall_lift_not_isClosed {X W Z : Scheme.{u}}
     [IsIntegral X] [IsNoetherian W] [IsNormalScheme W]
     (hW : topologicalKrullDim W ≤ 2) (p : W ⟶ X) [IsModification p]
     [IsNoetherian Z] [IsNormalScheme Z] (q : Z ⟶ X) [IsModification q]
-    (hq : ∀ η : W, p η ∈ p.centre → coheight η = 1 → ¬ IsClosed ({η} : Set W) →
+    (hq : ∀ η : W, η ∈ p.exceptionalLocus → coheight η = 1 → ¬ IsClosed ({η} : Set W) →
       ∃ t : Spec (W.presheaf.stalk η) ⟶ Z, t ≫ q = W.fromSpecStalk η ≫ p ∧
         ¬ IsClosed {t (closedPoint (W.presheaf.stalk η))}) :
     ∃ g : Z ⟶ W, g ≫ p = q := by
@@ -181,7 +181,7 @@ theorem Scheme.Hom.exists_comp_eq_of_forall_lift_not_isClosed {X W Z : Scheme.{u
         (by exact_mod_cast h)))) ?_
     exact Order.one_le_iff_pos.mpr (coheight_pos.mpr (not_isMax_iff.mpr
       ⟨_, lt_of_le_of_ne (genericPoint_specializes _) hgen⟩))
-  obtain ⟨t, ht, htcl⟩ := hq _ hwc hcoh1 hw
+  obtain ⟨t, ht, htcl⟩ := hq _ (p.mem_exceptionalLocus_iff_mem_centre.mpr hwc) hcoh1 hw
   have : IsModification (snd ≫ p) := by rw [← hcomm]; infer_instance
   have := IsModification.of_comp snd p
   exact htcl ((apply_closedPoint_eq_of_comp_eq hcomm hcoh1 ht).symm ▸ hzcl)

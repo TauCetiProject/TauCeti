@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
 public import TauCeti.AlgebraicGeometry.Blowup.Pullback
+public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Small
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import TauCeti.AlgebraicGeometry.Blowup.Modification
 import TauCeti.AlgebraicGeometry.Blowup.StrictTransform.Reduced
@@ -64,6 +65,8 @@ generic point.
   and
   `AlgebraicGeometry.Scheme.vanishingIdeal_closure_pointBlowupCodimensionOnePointEquiv_symm_some`:
   the reduced prime divisors of the blowup are the exceptional divisor and the strict transforms.
+* `IdealSheafData.isDivisorial_blowupToBase_ker_fromSpecResidueField`: the blowup at `p` is
+  divisorial, so it is not small.
 * `IdealSheafData.coheight_blowup_ker_fromSpecResidueField_le_two`: point blowups of a scheme whose
   points have codimension at most two again have this property.
 * `AlgebraicGeometry.Scheme.finite_preimage_singleton_subschemeι_comp_blowupToBase`: a prime
@@ -188,6 +191,18 @@ theorem existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_e
   rw [← Set.mem_singleton_iff, ← Set.mem_preimage,
     ← P.blowupToBase.coe_support_comap_ker_fromSpecResidueField hp]
   exact E.range_subschemeι.le (Set.mem_range_self _)
+
+/-- **Point blowups of surfaces are divisorial.** The blowup at a closed point whose local ring is
+regular of dimension two contracts a prime divisor, the exceptional curve. In particular it is not
+small, although its centre `{p}` has codimension two in `X`. -/
+theorem isDivisorial_blowupToBase_ker_fromSpecResidueField (hp : IsClosed ({p} : Set X))
+    (hdim : ringKrullDim (X.presheaf.stalk p) = 2) :
+    IsDivisorial (X.fromSpecResidueField p).ker.blowupToBase := by
+  obtain ⟨y, hy, -⟩ :=
+    existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_eq hp hdim
+  refine ⟨y, ?_, y.property⟩
+  rw [Hom.exceptionalLocus_def, Set.mem_preimage, hy,
+    centre_blowupToBase_ker_fromSpecResidueField hp hdim, Set.mem_singleton_iff]
 
 /-- **Point blowups keep codimensions at most two.** If every point of `X` has codimension at most
 two, so has every point of the blowup of `X` at a closed point `p` whose local ring is regular of
