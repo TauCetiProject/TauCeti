@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.Invariants
 public import TauCeti.RepresentationTheory.Continuous.Unitary.PositiveDefinite
 import TauCeti.Analysis.InnerProductSpace.Continuous
 import TauCeti.MeasureTheory.Integral.Pettis.InnerProduct
+import TauCeti.RepresentationTheory.Continuous.Average
 import TauCeti.RepresentationTheory.Continuous.Unitary.Averaging
 
 /-!
