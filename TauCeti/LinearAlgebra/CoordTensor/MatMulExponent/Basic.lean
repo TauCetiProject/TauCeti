@@ -41,6 +41,10 @@ products give `R(⟨2, 2, 2⟩) ≤ 7`, hence `ω ≤ log₂ 7`.
   `⟨n m, n m, n m⟩`, and `⟨n, n, n⟩` is a restriction of `⟨n', n', n'⟩` for `n ≤ n'`.
 * `TauCeti.CoordTensor.tensorRank_mmTensor_pow_le`, `TauCeti.CoordTensor.tensorRank_mmTensor_mono`:
   the tensor rank of `⟨n, n, n⟩` is submultiplicative along powers of `n` and monotone in `n`.
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_npowRec_mmTensor`,
+  `TauCeti.CoordTensor.tensorRank_npowRec_mmTensor`: the `k`-th Kronecker power of `⟨n, n, n⟩` is
+  equivalent to `⟨nᵏ, nᵏ, nᵏ⟩`, so the two tensors have the same rank.
+* `TauCeti.CoordTensor.one_restrictLE_mmTensor`: `⟨n, n, n⟩` contains the unit tensor if `n ≠ 0`.
 * `TauCeti.CoordTensor.mmTensor_one`: `⟨1, 1, 1⟩` is the unit tensor `⟨1⟩`.
 * `TauCeti.CoordTensor.sq_le_tensorRank_mmTensor`: `n ^ 2 ≤ R(⟨n, n, n⟩)`.
 * `TauCeti.CoordTensor.tensorRank_mmTensor_two_le`: Strassen's bound `R(⟨2, 2, 2⟩) ≤ 7`.
@@ -137,6 +141,28 @@ theorem tensorRank_mmTensor_pow_le (n k : ℕ) :
 /-- The tensor rank of `⟨n, n, n⟩` is monotone in `n`. -/
 theorem tensorRank_mmTensor_mono : Monotone fun n => (mmTensor F n).tensorRank :=
   fun _ _ h => tensorRank_le_of_restrictLE (mmTensor_restrictLE_mmTensor F h)
+
+/-- Over a commutative semiring F, for any natural numbers n and k, the k-th Kronecker power of the
+matrix multiplication tensor ⟨n, n, n⟩ and the tensor ⟨nᵏ, nᵏ, nᵏ⟩ are restrictions of each other.
+This transfers the growth of tensor ranks along Kronecker powers to matrix multiplication tensors
+with growing dimension. -/
+theorem antisymmRel_restrictLE_npowRec_mmTensor (n k : ℕ) :
+    AntisymmRel restrictLE (npowRec k (mmTensor F n)) (mmTensor F (n ^ k)) := by
+  simpa [mmTensor_eq_mmRect] using antisymmRel_restrictLE_npowRec_mmRect F n n n k
+
+/-- Over a commutative semiring F, for any natural numbers n and k, the tensor rank of the k-th
+Kronecker power of ⟨n, n, n⟩ equals the tensor rank of ⟨nᵏ, nᵏ, nᵏ⟩. This computes the ranks
+occurring in the definition of the asymptotic rank of ⟨n, n, n⟩. -/
+theorem tensorRank_npowRec_mmTensor (n k : ℕ) :
+    (npowRec k (mmTensor F n)).tensorRank = (mmTensor F (n ^ k)).tensorRank :=
+  tensorRank_eq_of_antisymmRel (antisymmRel_restrictLE_npowRec_mmTensor F n k)
+
+/-- Over a commutative semiring F, if n ≠ 0, the unit tensor is a restriction of ⟨n, n, n⟩. The
+assumption n ≠ 0 is necessary for the tensor to be nonzero over a nontrivial semiring; the lemma
+allows the asymptotic rank of ⟨n, n, n⟩ to be attained on the asymptotic spectrum. -/
+theorem one_restrictLE_mmTensor {n : ℕ} (hn : n ≠ 0) :
+    (1 : CoordTensor F (Fin 3)).restrictLE (mmTensor F n) :=
+  one_restrictLE_mmRect F hn hn hn
 
 /-- The exponent `ω` of matrix multiplication over `F`: the infimum of the `τ` such that
 `R(⟨n, n, n⟩) ≤ C * n ^ τ` for some constant `C` and every `n ≥ 1`, where `R` is the tensor
