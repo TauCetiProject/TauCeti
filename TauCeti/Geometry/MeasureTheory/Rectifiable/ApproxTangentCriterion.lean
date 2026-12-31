@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.Geometry.MeasureTheory.ApproximateTangentSpace
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Basic
 import TauCeti.Analysis.Convex.Cone.InfDist
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Geometry.MeasureTheory.Rectifiable.ConeCriterion
 import TauCeti.Geometry.MeasureTheory.Rectifiable.RadonNikodym
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite

@@ -266,14 +266,6 @@ end AffineSubspace
 
 namespace MeasureTheory.Measure
 
-/-- For small `r > 0`, dilation by `r` takes all norms `a ≤ R` below a given `δ > 0`. -/
-private theorem eventually_forall_mul_lt {δ : ℝ} (hδ : 0 < δ) (R : ℝ) :
-    ∀ᶠ r in 𝓝[>] (0 : ℝ), 0 < r ∧ ∀ a ≤ R, r * a < δ := by
-  have h : Tendsto (· * R) (𝓝[>] (0 : ℝ)) (𝓝 0) :=
-    ((continuous_mul_const R).tendsto' 0 0 (zero_mul R)).mono_left nhdsWithin_le_nhds
-  filter_upwards [self_mem_nhdsWithin, h.eventually_lt_const hδ] with r (hr : 0 < r) hrR
-  exact ⟨hr, fun a ha ↦ (mul_le_mul_of_nonneg_left ha hr.le).trans_lt hrR⟩
-
 section ApproxTangentSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -310,23 +302,26 @@ theorem congr_restrict {ν : Measure E} {U : Set E} (hU : U ∈ 𝓝 x)
     ν.HasApproxTangentSpace x T θ := by
   refine ⟨h.ne_zero, fun f ↦ (h.tendsto_integral f).congr' ?_⟩
   obtain ⟨δ, hδ, hδU⟩ := Metric.mem_nhds_iff.mp hU
-  obtain ⟨R, hR⟩ := f.hasCompactSupport.isCompact.isBounded.subset_closedBall 0
-  filter_upwards [eventually_forall_mul_lt hδ R] with r ⟨hr, hrδ⟩
+  -- at small scales, dilation by `r` maps the support of `f` into `ball 0 δ`
+  have hsmall := (NormedSpace.isVonNBounded_of_isBounded ℝ f.hasCompactSupport.isCompact.isBounded
+    (ball_mem_nhds 0 hδ)).eventually_nhdsNE_zero
+  filter_upwards [self_mem_nhdsWithin, hsmall.filter_mono (nhdsGT_le_nhdsNE 0)]
+    with r (hr : 0 < r) hrδ
   -- the dilated integrand vanishes outside `ball x δ ⊆ U`
   have hsupp : ∀ y ∉ U, f (r⁻¹ • (y - x)) = 0 := by
     intro y hyU
     by_contra hy
     refine hyU (hδU (mem_ball_iff_norm.mpr ?_))
-    simpa [norm_smul, abs_of_pos hr, hr.ne'] using
-      hrδ _ (mem_closedBall_zero_iff.mp (hR (subset_tsupport _ hy)))
+    simpa [hr.ne'] using hrδ (subset_tsupport _ hy)
   rw [integral_blowUp hr, integral_blowUp hr,
     ← setIntegral_eq_integral_of_forall_compl_eq_zero (μ := μ) hsupp,
     ← setIntegral_eq_integral_of_forall_compl_eq_zero (μ := ν) hsupp, hμν]
 
-/-- A measure with an approximate tangent space at `x` is finite near `x`: otherwise all integrals
-against its blow-ups of a function that is positive near `0` would vanish by convention, while their
-limit is positive. -/
+/-- A measure with an approximate tangent space at `x` is finite near `x`. So the results on
+approximate tangent spaces need no assumption of local finiteness. -/
 theorem finiteAt_nhds (h : μ.HasApproxTangentSpace x T θ) : μ.FiniteAtFilter (𝓝 x) := by
+  -- Otherwise all integrals against the blow-ups of a function that is positive near `0` would
+  -- vanish by convention, while their limit is positive.
   set ν := μHE[finrank ℝ T].restrict (T : Set E)
   -- A tent function that is at least `1` on the unit ball.
   let f : C_c(E, ℝ) :=
@@ -394,11 +389,13 @@ theorem tendsto_blowUp_apply (h : μ.HasApproxTangentSpace x T θ) {s : Set E}
   have h' : (μ.restrict (ball x δ)).HasApproxTangentSpace x T θ :=
     h.congr_restrict (ball_mem_nhds x hδ) (by rw [restrict_restrict measurableSet_ball, inter_self])
   refine (h'.tendsto_blowUp_apply_of_isLocallyFiniteMeasure hs hsb hfr).congr' ?_
-  obtain ⟨R, hR⟩ := hsb.subset_closedBall 0
-  filter_upwards [eventually_forall_mul_lt hδ R] with r ⟨hr, hrδ⟩
+  have hsmall :=
+    (NormedSpace.isVonNBounded_of_isBounded ℝ hsb (ball_mem_nhds 0 hδ)).eventually_nhdsNE_zero
+  filter_upwards [self_mem_nhdsWithin, hsmall.filter_mono (nhdsGT_le_nhdsNE 0)]
+    with r (hr : 0 < r) hrδ
   rw [blowUp_restrict hr.ne']
   refine restrict_eq_self _ fun z hz ↦ ?_
-  simpa [dist_eq_norm, norm_smul, abs_of_pos hr] using hrδ _ (mem_closedBall_zero_iff.1 (hR hz))
+  simpa [dist_eq_norm] using hrδ hz
 
 private theorem tendsto_blowUp_closedBall (h : μ.HasApproxTangentSpace x T θ) :
     Tendsto (fun r ↦ μ.blowUp (finrank ℝ T) x r (closedBall 0 1)) (𝓝[>] 0)
