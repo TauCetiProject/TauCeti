@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.ObjectProperty.CompleteLattice
+public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
 public import Mathlib.Data.Set.Basic
 public import Mathlib.Data.Set.CoeSort
 public import Mathlib.Order.Monotone.Defs
-import Mathlib.Order.BooleanAlgebra.Set
 
 /-!
 # Objects of a family over a set of indices
@@ -44,21 +43,6 @@ theorem ofObjOn_monotone : Monotone (ofObjOn F) := by
   intro s t h M hM
   obtain ⟨j, hj, e⟩ := (ofObjOn_iff F).mp hM
   exact (ofObjOn_iff F).mpr ⟨j, h hj, e⟩
-
-/-- Restricting a family to a union gives the join of the two restricted classes. -/
-theorem ofObjOn_union (s t : Set I) :
-    ofObjOn F (s ∪ t) = ofObjOn F s ⊔ ofObjOn F t := by
-  unfold ofObjOn
-  rw [← isoClosure_sup]
-  apply congrArg ObjectProperty.isoClosure
-  funext M
-  simp only [prop_sup_iff, ofObj_iff, Subtype.exists, exists_prop, Set.mem_union,
-    or_and_right, exists_or]
-
-/-- Split the family into the indices in a set and those outside it. -/
-theorem ofObjOn_univ_eq_sup_compl (s : Set I) :
-    ofObjOn F Set.univ = ofObjOn F s ⊔ ofObjOn F sᶜ := by
-  rw [← ofObjOn_union, Set.union_compl_self]
 
 /-- Pointwise isomorphisms on the allowed labels preserve the restricted family
 up to isomorphism. -/

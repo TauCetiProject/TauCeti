@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.CategoryTheory.Exact.ExtOrthogonal
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
+import TauCeti.CategoryTheory.ObjectProperty.OfObjOn.Union
 
 /-!
 # Extensions and factors of finite flags
