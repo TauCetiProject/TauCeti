@@ -159,6 +159,8 @@ topology. -/
 theorem isOpen_stabilizer {G : Type v} [Group G] [TopologicalSpace G]
     (S : ContAction FintypeCat.{u} G) (s : (fiberFunctor G).obj S) :
     IsOpen (MulAction.stabilizer G s : Set G) :=
+  -- `g` acts on `(fiberFunctor G).obj S` and on the underlying space of `S.obj` by the map of
+  -- `S.obj.ρ g`, and both sets are `S.obj.V`. Hence the two stabilizers agree by definition.
   have : ContinuousSMul G ((forget₂ (Action FintypeCat.{u} G) TopCat).obj S.obj) := S.property
   stabilizer_isOpen G (X := (forget₂ (Action FintypeCat.{u} G) TopCat).obj S.obj) s
 
@@ -177,6 +179,9 @@ noncomputable def toContAction (ρ : G →* Equiv.Perm A) (hρ : IsOpen (ρ.ker 
     ContAction FintypeCat.{u} G :=
   have : Fintype A := Fintype.ofFinite A
   let : MulAction G A := .compHom A ρ
+  -- By `Action.FintypeCat.ofMulAction_apply`, `g` acts on the underlying space by `ρ g`. This lemma
+  -- is stated for the finite set `A` and does not rewrite the action on the space, whose points are
+  -- those of `A` by definition of `forget₂`; so the last argument is an equation in `A`.
   ⟨Action.FintypeCat.ofMulAction G (FintypeCat.of A), TauCeti.continuousSMul_of_isOpen_subgroup hρ
     fun _ hg (a : A) ↦ DFunLike.congr_fun (MonoidHom.mem_ker.1 hg) a⟩
 
@@ -192,6 +197,8 @@ noncomputable def toContActionFiberEquiv : (fiberFunctor G).obj (ρ.toContAction
 unfolds the abbreviation `ContAction.fiberFunctor`. -/
 theorem toContActionFiberEquiv_smul (g : G) (x : (fiberFunctor G).obj (ρ.toContAction hρ)) :
     ρ.toContActionFiberEquiv hρ (g • x) = ρ g (ρ.toContActionFiberEquiv hρ x) :=
+  -- This is `Action.FintypeCat.ofMulAction_apply`, where `A` is written as the underlying set of
+  -- `ρ.toContAction hρ`. The two agree by definition, and `toContActionFiberEquiv` is the identity.
   (rfl)
 
 /-- A map `f : A → B` that intertwines `ρ` and `ρ'` is a morphism from `ρ.toContAction hρ` to
