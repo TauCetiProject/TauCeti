@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.EigenvalueGroup
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Semisimple
 import TauCeti.LinearAlgebra.Eigenspace.Smul
+import TauCeti.NumberTheory.WeilNumber.Twist
 
 /-!
 # Purity of a parameter from its irreducible constituents
@@ -89,27 +90,6 @@ section Iota
 
 variable {ι : k →+* ℂ} {q : ℝ}
 
-omit [IsAlgClosed k] in
-/-- The units of `ι`-weight zero form a saturated subgroup. -/
-private theorem exists_powSaturated_mem_iff_iotaWeight_eq_zero (ι : k →+* ℂ) (q : ℝ) :
-    ∃ U : Subgroup kˣ, U.PowSaturated ∧ ∀ z : kˣ, z ∈ U ↔ iotaWeight ι q z = 0 := by
-  let w : kˣ →* Multiplicative ℝ := AddMonoidHom.toMultiplicativeRight <|
-    .mk' (fun z ↦ iotaWeight ι q (z.toMul : k)) fun z z' ↦ by
-      rw [toMul_add, Units.val_mul, iotaWeight_mul (Units.ne_zero _) (Units.ne_zero _)]
-  have hw (z : kˣ) : z ∈ w.ker ↔ iotaWeight ι q z = 0 := by
-    simp [w, MonoidHom.mem_ker]
-  refine ⟨w.ker, fun n z hz ↦ ?_, hw⟩
-  rw [Subgroup.mem_toSubmonoid, hw, Units.val_pow_eq_pow_val, iotaWeight_pow, mul_eq_zero,
-    Nat.cast_eq_zero] at hz
-  exact hz.imp_right (hw z).mpr
-
-omit [IsAlgClosed k] in
-/-- Two `ι`-pure units of the same weight have ratio of `ι`-weight zero. -/
-private theorem iotaWeight_div_eq_zero {β : ℝ} {z z' : kˣ} (hz : IsIotaPure ι q β (z : k))
-    (hz' : IsIotaPure ι q β (z' : k)) : iotaWeight ι q ((z / z' : kˣ) : k) = 0 := by
-  rw [Units.val_div_eq_div_val, iotaWeight_div z.ne_zero z'.ne_zero, (isIotaPure_iff.mp hz).2,
-    (isIotaPure_iff.mp hz').2, sub_self]
-
 /-- **`ι`-purity of weight zero.** Let `V` be a faithful representation of `G` with `V ∘ σ`
 semisimple, and let `g` be `ι`-pure of some weight on each irreducible subrepresentation of `V ∘ σ`.
 If the image of `σ` lies in no Levi subgroup of a nontrivial cocharacter, then `σ g` is `ι`-pure of
@@ -125,13 +105,12 @@ theorem isIotaPure_zero_of_forall_range_le_levi_imp_eq_trivialCocharacter
     {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M] {μ : k}
     (hμ : (Comodule.basePointsRepresentation (R := k) (H := H) M (σ g)).HasEigenvalue μ) :
     IsIotaPure ι q 0 μ := by
-  obtain ⟨U, hU, hmem⟩ := exists_powSaturated_mem_iff_iotaWeight_eq_zero ι q
   obtain ⟨z, rfl⟩ := exists_eigenvalueSubgroup_eq_of_hasEigenvalue hμ
-  refine isIotaPure_iff.mpr ⟨(z : kˣ).ne_zero, (hmem z).mp ?_⟩
-  refine eigenvalueSubgroup_le_of_forall_range_le_levi_imp_eq_trivialCocharacter hσ hV hss hU
-    (fun τ hτ x x' hx hx' ↦ ?_) z.property
+  refine mem_iotaWeightZeroUnits_iff.mp <|
+    eigenvalueSubgroup_le_of_forall_range_le_levi_imp_eq_trivialCocharacter hσ hV hss
+      powSaturated_iotaWeightZeroUnits (fun τ hτ x x' hx hx' ↦ ?_) z.property
   obtain ⟨β, hβ⟩ := hg τ hτ
-  exact (hmem _).mpr (iotaWeight_div_eq_zero (hβ _ hx) (hβ _ hx'))
+  simpa using (hβ _ hx).div (hβ _ hx')
 
 /-- **A common `ι`-weight on a simple representation.** Let `V` be a faithful representation of `G`
 with `V ∘ σ` semisimple, and let `g` be `ι`-pure of some weight on each irreducible
@@ -152,18 +131,15 @@ theorem exists_isIotaPure_of_forall_range_le_levi_imp_eq_bot
     ∃ β : ℝ, ∀ μ : k,
       (Comodule.basePointsRepresentation (R := k) (H := H) M (σ g)).HasEigenvalue μ →
         IsIotaPure ι q β μ := by
-  obtain ⟨U, hU, hmem⟩ := exists_powSaturated_mem_iff_iotaWeight_eq_zero ι q
   by_cases h : ∃ μ, (Comodule.basePointsRepresentation (R := k) (H := H) M (σ g)).HasEigenvalue μ
   · obtain ⟨μ₀, hμ₀⟩ := h
     refine ⟨iotaWeight ι q μ₀, fun μ hμ ↦ ?_⟩
     obtain ⟨z₀, rfl⟩ := exists_eigenvalueSubgroup_eq_of_hasEigenvalue hμ₀
     obtain ⟨z, rfl⟩ := exists_eigenvalueSubgroup_eq_of_hasEigenvalue hμ
-    refine isIotaPure_iff.mpr ⟨(z : kˣ).ne_zero, ?_⟩
-    have h := (hmem _).mp <| div_mem_of_forall_range_le_levi_imp_eq_bot hσ hV hss hU
-      (fun τ hτ x x' hx hx' ↦ (hmem _).mpr <| (hg τ hτ).elim fun β hβ ↦
-        iotaWeight_div_eq_zero (hβ _ hx) (hβ _ hx')) hμ hμ₀
-    rwa [Units.val_div_eq_div_val, iotaWeight_div (Units.ne_zero _) (Units.ne_zero _),
-      sub_eq_zero] at h
+    have h := div_mem_of_forall_range_le_levi_imp_eq_bot hσ hV hss
+      (powSaturated_iotaWeightZeroUnits (ι := ι) (q := q)) (fun τ hτ x x' hx hx' ↦
+        (hg τ hτ).elim fun β hβ ↦ by simpa using (hβ _ hx).div (hβ _ hx')) hμ hμ₀
+    simpa using (mem_iotaWeightZeroUnits_iff.mp h).mul (isIotaPure_iotaWeight (z₀ : kˣ).ne_zero)
   · exact ⟨0, fun μ hμ ↦ (h ⟨μ, hμ⟩).elim⟩
 
 end Iota
@@ -171,31 +147,6 @@ end Iota
 section WeilNumber
 
 variable [Algebra ℚ k] {q : ℝ}
-
-omit [IsAlgClosed k] in
-/-- For `q > 1` the Weil `q`-numbers of weight zero form a saturated subgroup. -/
-private theorem exists_powSaturated_mem_iff_isWeilNumber_zero (hq : 1 < q) :
-    ∃ U : Subgroup kˣ, U.PowSaturated ∧ ∀ z : kˣ, z ∈ U ↔ IsWeilNumber q 0 (z : k) := by
-  refine ⟨{ carrier := {z | IsWeilNumber q 0 (z : k)}
-            one_mem' := by simpa using isWeilNumber_one hq
-            mul_mem' := fun hz hz' ↦ by simpa using hz.mul hz'
-            inv_mem' := fun hz ↦ by simpa using hz.inv }, fun n z hz ↦ ?_, fun z ↦ Iff.rfl⟩
-  refine or_iff_not_imp_left.mpr fun hn ↦ (isWeilNumber_zero_pow_iff hn).mp ?_
-  simpa using hz
-
-omit [IsAlgClosed k] in
-/-- If a scalar multiple of an endomorphism is pure of weight zero, then the ratio of any two of its
-eigenvalues is a Weil number of weight zero. -/
-private theorem isWeilNumber_zero_div {W : Type*} [AddCommGroup W] [Module k W]
-    [FiniteDimensional k W] {F : End k W} {c : kˣ} (hF : IsPure q 0 ((c : k) • F)) {z z' : kˣ}
-    (hz : F.HasEigenvalue (z : k)) (hz' : F.HasEigenvalue (z' : k)) :
-    IsWeilNumber q 0 ((z / z' : kˣ) : k) := by
-  have h {x : kˣ} (hx : F.HasEigenvalue (x : k)) : IsWeilNumber q 0 ((c : k) * x) :=
-    hF.isWeilNumber_of_hasEigenvalue
-      ((End.hasEigenvalue_smul_iff F (.of_ne_zero c.ne_zero) _).mpr hx)
-  have h' := (h hz).mul (h hz').inv
-  rwa [neg_zero, add_zero, ← div_eq_mul_inv, mul_div_mul_left _ _ c.ne_zero,
-    ← Units.val_div_eq_div_val] at h'
 
 /-- **Purity of weight zero.** Let `V` be a faithful representation of `G` with `V ∘ σ` semisimple,
 and suppose that on each irreducible subrepresentation of `V ∘ σ` a scalar multiple of the action of
@@ -212,12 +163,12 @@ theorem isPure_zero_of_forall_range_le_levi_imp_eq_trivialCocharacter [FiniteDim
         ∃ c : kˣ, IsPure q 0 ((c : k) • τ.toRepresentation g))
     (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M] [FiniteDimensional k M] :
     IsPure q 0 (Comodule.basePointsRepresentation (R := k) (H := H) M (σ g)) := by
-  obtain ⟨U, hU, hmem⟩ := exists_powSaturated_mem_iff_isWeilNumber_zero (k := k) hq
   refine isPure_iff_forall_hasEigenvalue.mpr fun μ hμ ↦ ?_
   obtain ⟨z, rfl⟩ := exists_eigenvalueSubgroup_eq_of_hasEigenvalue hμ
-  exact (hmem z).mp <| eigenvalueSubgroup_le_of_forall_range_le_levi_imp_eq_trivialCocharacter hσ hV
-    hss hU (fun τ hτ x x' hx hx' ↦ (hmem _).mpr <|
-      (hg τ hτ).elim fun c hc ↦ isWeilNumber_zero_div hc hx hx') z.property
+  exact mem_weilNumberZeroUnits_iff.mp <|
+    eigenvalueSubgroup_le_of_forall_range_le_levi_imp_eq_trivialCocharacter hσ hV hss
+      (powSaturated_weilNumberZeroUnits hq) (fun τ hτ x x' hx hx' ↦ (hg τ hτ).elim fun c hc ↦ by
+        simpa using hc.isWeilNumber_zero_div_of_smul hx hx') z.property
 
 /-- **Purity up to a scalar on a simple representation.** Let `V` be a faithful representation of
 `G` with `V ∘ σ` semisimple, and suppose that on each irreducible subrepresentation of `V ∘ σ` a
@@ -239,7 +190,6 @@ theorem exists_isPure_zero_smul_of_forall_range_le_levi_imp_eq_bot [FiniteDimens
     [IsSimpleOrder (Subcomodule k H M)] :
     ∃ c : kˣ, IsPure q 0
       ((c : k) • Comodule.basePointsRepresentation (R := k) (H := H) M (σ g)) := by
-  obtain ⟨U, hU, hmem⟩ := exists_powSaturated_mem_iff_isWeilNumber_zero (k := k) hq
   have := Comodule.nontrivial_of_isSimpleOrder k H M
   obtain ⟨μ₀, hμ₀⟩ := End.exists_eigenvalue
     (Comodule.basePointsRepresentation (R := k) (H := H) M (σ g))
@@ -248,9 +198,9 @@ theorem exists_isPure_zero_smul_of_forall_range_le_levi_imp_eq_bot [FiniteDimens
   rw [End.hasEigenvalue_smul_iff_div _ (Units.ne_zero _)] at hμ
   obtain ⟨z, hz⟩ := exists_eigenvalueSubgroup_eq_of_hasEigenvalue hμ
   rw [← hz] at hμ
-  have h := (hmem _).mp <| div_mem_of_forall_range_le_levi_imp_eq_bot hσ hV hss hU
-    (fun τ hτ x x' hx hx' ↦ (hmem _).mpr <|
-      (hg τ hτ).elim fun c hc ↦ isWeilNumber_zero_div hc hx hx') hμ hμ₀
+  have h := mem_weilNumberZeroUnits_iff.mp <| div_mem_of_forall_range_le_levi_imp_eq_bot hσ hV hss
+    (powSaturated_weilNumberZeroUnits hq) (fun τ hτ x x' hx hx' ↦ (hg τ hτ).elim fun c hc ↦ by
+      simpa using hc.isWeilNumber_zero_div_of_smul hx hx') hμ hμ₀
   rw [Units.val_div_eq_div_val, hz] at h
   simpa using h
 

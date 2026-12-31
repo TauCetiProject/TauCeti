@@ -13,7 +13,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Subcomodule
 import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.CyclicClosure
-import TauCeti.GroupTheory.QuotientGroup.Torsion
+import TauCeti.LinearAlgebra.Dual.SaturatedSubmodule
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
@@ -49,8 +49,6 @@ eigenvalues of its elements are arbitrary.
 
 ## Main results
 
-* `TauCeti.HopfAlgebra.exists_le_cocharacterWeightSpace_eigenvalueCocharacter`: a subspace stable
-  under `γ` on which `ψ` is constant lies in a single weight space.
 * `TauCeti.HopfAlgebra.le_levi_eigenvalueCocharacter`: the cocharacter of `ψ` is centralized by a
   subgroup that preserves subspaces spanning `V` on which `ψ` is constant.
 * `TauCeti.HopfAlgebra.eigenvalueSubgroup_le_of_forall_range_le_levi_imp_eq_trivialCocharacter`: the
@@ -84,42 +82,6 @@ section Family
 variable {Γ : Subgroup (WithConv (H →ₐ[k] k))} {γ : WithConv (H →ₐ[k] k)} {ι : Type*}
   {W : ι → Submodule k V}
 
-/-- Let `W` be a subspace of a finite-dimensional representation that is stable under `γ`. If
-`ψ : Λ_γ → ℤ` is constant on the eigenvalues of `γ` on `W`, then `W` lies in a single weight space
-of the cocharacter of `ψ`. -/
-theorem exists_le_cocharacterWeightSpace_eigenvalueCocharacter [FiniteDimensional k V]
-    {W : Submodule k V}
-    (hγ : ∀ v ∈ W, Comodule.basePointsRepresentation (R := k) (H := H) V γ v ∈ W)
-    {ψ : eigenvalueSubgroup γ →* Multiplicative ℤ}
-    (hψ : ∀ z z' : eigenvalueSubgroup γ,
-      End.HasEigenvalue (LinearMap.restrict _ hγ) ((z : kˣ) : k) →
-      End.HasEigenvalue (LinearMap.restrict _ hγ) ((z' : kˣ) : k) → ψ z = ψ z') :
-    ∃ n, W ≤ (eigenvalueCocharacter γ ψ).cocharacterWeightSpace V n := by
-  set F := Comodule.basePointsRepresentation (R := k) (H := H) V γ
-  have hsup : W = ⨆ μ, W ⊓ F.maxGenEigenspace μ :=
-    Submodule.eq_iSup_inf_genEigenspace ⊤ hγ (End.iSup_maxGenEigenspace_eq_top F)
-  -- The generalized eigenspaces that meet `W` belong to eigenvalues of `γ` on `W`.
-  have hμ (μ : k) (h : W ⊓ F.maxGenEigenspace μ ≠ ⊥) : ∃ z : eigenvalueSubgroup γ,
-      ((z : kˣ) : k) = μ ∧ End.HasEigenvalue (F.restrict hγ) ((z : kˣ) : k) := by
-    obtain ⟨z, rfl⟩ := exists_eigenvalueSubgroup_eq_of_hasEigenvalue
-      (End.maxGenEigenspace_ne_bot_iff.mp (ne_bot_of_le_ne_bot h inf_le_right))
-    refine ⟨z, rfl, End.maxGenEigenspace_ne_bot_iff.mp fun h' ↦ h ?_⟩
-    rw [Submodule.inf_genEigenspace _ _ hγ]
-    exact (congrArg _ h').trans (Submodule.map_bot _)
-  by_cases h : ∀ μ, W ⊓ F.maxGenEigenspace μ = ⊥
-  · exact ⟨0, hsup.trans_le (by simp [h])⟩
-  push Not at h
-  obtain ⟨μ₀, hμ₀⟩ := h
-  obtain ⟨z₀, -, hz₀⟩ := hμ μ₀ hμ₀
-  refine ⟨DiagonalizableGroup.pairing z₀ ψ, hsup.trans_le (iSup_le fun μ ↦ ?_)⟩
-  by_cases h : W ⊓ F.maxGenEigenspace μ = ⊥
-  · exact h ▸ bot_le
-  · obtain ⟨z, rfl, hz⟩ := hμ μ h
-    have hzz : DiagonalizableGroup.pairing z₀ ψ = DiagonalizableGroup.pairing z ψ := by
-      simp only [DiagonalizableGroup.pairing_def, hψ z z₀ hz hz₀]
-    exact hzz ▸ inf_le_right.trans
-      (maxGenEigenspace_le_cocharacterWeightSpace_eigenvalueCocharacter γ ψ V z)
-
 /-- **A criterion for a subgroup to lie in a Levi subgroup.** Let a faithful representation `V` be
 the sum of subspaces `W i` that are stable under `Γ` and `γ`. If the homomorphism `ψ : Λ_γ → ℤ` is
 constant on the eigenvalues of `γ` on each `W i`, then `Γ` centralizes the cocharacter of `ψ`. -/
@@ -132,7 +94,6 @@ theorem le_levi_eigenvalueCocharacter (hV : Comodule.IsFaithful (k := k) (H := H
       End.HasEigenvalue (LinearMap.restrict _ (hγ i)) ((z : kˣ) : k) →
       End.HasEigenvalue (LinearMap.restrict _ (hγ i)) ((z' : kˣ) : k) → ψ z = ψ z') :
     Γ ≤ levi k (eigenvalueCocharacter γ ψ) := by
-  have := hV.finite
   set l := eigenvalueCocharacter γ ψ
   choose n hn using fun i ↦
     exists_le_cocharacterWeightSpace_eigenvalueCocharacter (hγ i) (hψ i)
@@ -166,18 +127,27 @@ theorem exists_le_levi_eigenvalueCocharacter_and_apply_ne_one
     ∃ ψ : eigenvalueSubgroup γ →* Multiplicative ℤ,
       Γ ≤ levi k (eigenvalueCocharacter γ ψ) ∧ ψ z ≠ 1 := by
   have := hV.finiteType
-  let B : AddSubgroup (Additive (eigenvalueSubgroup γ)) :=
-    (U.subgroupOf (eigenvalueSubgroup γ)).toAddSubgroup
+  have : Module.Finite ℤ (Additive (eigenvalueSubgroup γ)) :=
+    Module.Finite.iff_addGroup_fg.2 inferInstance
+  let B : Submodule ℤ (Additive (eigenvalueSubgroup γ)) :=
+    (U.subgroupOf (eigenvalueSubgroup γ)).toAddSubgroup.toIntSubmodule
   have hmem (x : eigenvalueSubgroup γ) : Additive.ofMul x ∈ B ↔ (x : kˣ) ∈ U := by
-    simp [B, Subgroup.mem_subgroupOf]
-  have hB : B.NSMulSaturated := fun n x hx ↦ by
-    rw [← ofMul_toMul x, ← ofMul_pow, AddSubgroup.mem_toAddSubmonoid, hmem, Subgroup.coe_pow] at hx
-    exact (hU hx).imp_right (hmem x.toMul).mpr
-  rw [← hmem, AddSubgroup.NSMulSaturated.mem_iff_forall_addMonoidHom_int hB] at hz
+    rw [← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule]
+    simp [Subgroup.mem_subgroupOf]
+  have hB : (Submodule.saturation (nonZeroDivisors ℤ)).IsClosed B :=
+    Submodule.isClosed_saturation_iff.mpr fun n hn x hx ↦ by
+      rw [← ofMul_toMul x, ← ofMul_zpow, hmem, Subgroup.coe_zpow] at hx
+      exact (hmem x.toMul).mpr <|
+        (Subgroup.saturated_iff_zpow.mp hU n _ hx).resolve_left (nonZeroDivisors.ne_zero hn)
+  -- An element of `Λ_γ` lies in the saturated subgroup `B` if all functionals vanishing on `B`
+  -- vanish at it.
+  have hdual := Submodule.mem_sup_smul_top_iff_forall_dual_apply_mem hB ⊥ (v := .ofMul z)
+  rw [Submodule.bot_smul, sup_bot_eq, hmem] at hdual
+  rw [hdual] at hz
   push Not at hz
   obtain ⟨f, hf, hfz⟩ := hz
-  refine ⟨f.toMultiplicativeRight, le_levi_eigenvalueCocharacter hV hW hΓ hγ fun i x y hx hy ↦ ?_,
-    by simpa using hfz⟩
+  refine ⟨f.toAddMonoidHom.toMultiplicativeRight,
+    le_levi_eigenvalueCocharacter hV hW hΓ hγ fun i x y hx hy ↦ ?_, by simpa using hfz⟩
   have h : f (.ofMul (x / y)) = 0 := hf ((hmem _).mpr (hγU i x y hx hy))
   rw [ofMul_div, map_sub, sub_eq_zero] at h
   simp [h]

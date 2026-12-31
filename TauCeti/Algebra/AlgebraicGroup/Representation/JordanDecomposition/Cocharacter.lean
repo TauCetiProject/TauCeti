@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Eigenvalue
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Diagonalizable
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 
 /-!
@@ -39,6 +40,8 @@ eigenvalues of `γ` that is additive on products is the grading by the weights o
   filtration, in terms of the generalized eigenspaces of `γ`.
 * `TauCeti.HopfAlgebra.maxGenEigenspace_le_cocharacterWeightSpace_eigenvalueCocharacter`: a
   generalized eigenvector for the eigenvalue `z` has weight `ψ z`.
+* `TauCeti.HopfAlgebra.exists_le_cocharacterWeightSpace_eigenvalueCocharacter`: a subspace stable
+  under `γ` on which `ψ` is constant lies in a single weight space.
 * `TauCeti.HopfAlgebra.eigenvalueCocharacter_eq_trivialCocharacter_iff`: only `ψ = 0` defines the
   trivial cocharacter.
 
@@ -49,7 +52,7 @@ eigenvalues of `γ` that is additive on products is the grading by the weights o
 
 public section
 
-open WithConv TauCeti.Cocharacter
+open WithConv TauCeti.Cocharacter Module
 
 namespace TauCeti
 
@@ -135,6 +138,42 @@ theorem maxGenEigenspace_le_cocharacterWeightSpace_eigenvalueCocharacter
       (eigenvalueCocharacter γ ψ).cocharacterWeightSpace M (DiagonalizableGroup.pairing z ψ) := by
   rw [cocharacterWeightSpace_eigenvalueCocharacter]
   exact le_iSup₂_of_le z rfl le_rfl
+
+variable {γ ψ M} in
+/-- Let `W` be a subspace of a representation that is stable under `γ`. If `ψ : Λ_γ → ℤ` is constant
+on the eigenvalues of `γ` on `W`, then `W` lies in a single weight space of the cocharacter of
+`ψ`. -/
+theorem exists_le_cocharacterWeightSpace_eigenvalueCocharacter {W : Submodule k M}
+    (hγ : ∀ v ∈ W, Comodule.basePointsRepresentation (R := k) (H := H) M γ v ∈ W)
+    (hψ : ∀ z z' : eigenvalueSubgroup γ,
+      End.HasEigenvalue (LinearMap.restrict _ hγ) ((z : kˣ) : k) →
+      End.HasEigenvalue (LinearMap.restrict _ hγ) ((z' : kˣ) : k) → ψ z = ψ z') :
+    ∃ n, W ≤ (eigenvalueCocharacter γ ψ).cocharacterWeightSpace M n := by
+  set F := Comodule.basePointsRepresentation (R := k) (H := H) M γ
+  have hF : LinearMap.IsLocallyFinite (F.restrict hγ) :=
+    (Comodule.isLocallyFinite_basePointsRepresentation γ).of_injective W.injective_subtype
+      fun v ↦ by rw [LinearMap.restrict_apply, W.subtype_apply, W.subtype_apply]
+  -- `W` is the sum of the generalized eigenspaces of `γ` on `W`.
+  have hle (n : ℤ) (h : ∀ z : eigenvalueSubgroup γ,
+      End.HasEigenvalue (F.restrict hγ) ((z : kˣ) : k) → DiagonalizableGroup.pairing z ψ = n) :
+      W ≤ (eigenvalueCocharacter γ ψ).cocharacterWeightSpace M n := by
+    rw [← W.map_subtype_top, ← hF.iSup_maxGenEigenspace_eq_top, Submodule.map_iSup]
+    refine iSup_le fun μ ↦ ?_
+    by_cases hμ : End.HasEigenvalue (F.restrict hγ) μ
+    · have hμF := (Submodule.inf_genEigenspace F W hγ (k := ⊤) (μ := μ)).ge.trans inf_le_right
+      obtain ⟨z, rfl⟩ := exists_eigenvalueSubgroup_eq_of_hasEigenvalue <|
+        End.maxGenEigenspace_ne_bot_iff.mp <| ne_bot_of_le_ne_bot
+          (((Submodule.map_injective_of_injective W.injective_subtype).ne_iff'
+            (Submodule.map_bot _)).mpr (End.maxGenEigenspace_ne_bot_iff.mpr hμ)) hμF
+      exact h z hμ ▸ hμF.trans
+        (maxGenEigenspace_le_cocharacterWeightSpace_eigenvalueCocharacter γ ψ M z)
+    · rw [not_ne_iff.mp (mt End.maxGenEigenspace_ne_bot_iff.mp hμ), Submodule.map_bot]
+      exact bot_le
+  by_cases h : ∃ z : eigenvalueSubgroup γ, End.HasEigenvalue (F.restrict hγ) ((z : kˣ) : k)
+  · obtain ⟨z₀, hz₀⟩ := h
+    exact ⟨DiagonalizableGroup.pairing z₀ ψ, hle _ fun z hz ↦ by
+      simp only [DiagonalizableGroup.pairing_def, hψ z z₀ hz hz₀]⟩
+  · exact ⟨0, hle 0 fun z hz ↦ (h ⟨z, hz⟩).elim⟩
 
 /-- **The weight filtration of `eigenvalueCocharacter γ ψ`.** On every representation, its step at
 `a` is the sum of the generalized eigenspaces of `γ` for the `z ∈ Λ_γ` with `a ≤ ψ z`. -/

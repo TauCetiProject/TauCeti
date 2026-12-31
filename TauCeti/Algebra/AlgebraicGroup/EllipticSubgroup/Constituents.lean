@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Point
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
 public import TauCeti.GroupTheory.Subgroup.Elliptic
@@ -16,11 +15,8 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Eigenvalue
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Purity
 import TauCeti.Algebra.AlgebraicGroup.EllipticSubgroup.Levi
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Eigenvalue
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.FieldTheory.IsAlgClosed.Units
-import TauCeti.GroupTheory.Divisible.Basic
 
 /-!
 # Purity for elliptic parameters from their irreducible constituents
@@ -53,9 +49,6 @@ the point `q` has weight `2` on the standard representation.
 
 ## Main results
 
-* `Subgroup.IsEllipticIn.eq_trivialCocharacter_of_le_levi` and
-  `Subgroup.IsEllipticIn.parabolicDefiningHopfIdeal_eq_bot_of_le_levi`: the cocharacters whose Levi
-  subgroup contains an elliptic subgroup.
 * `Subgroup.IsEllipticIn.exists_isIotaPure_of_forall_exists_isIotaPure`: a single weight on each
   simple representation.
 * `Subgroup.IsEllipticIn.isIotaPure_zero_of_forall_exists_isIotaPure` and
@@ -86,29 +79,6 @@ namespace IsEllipticIn
 variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgebra k H]
   {N : Subgroup (WithConv (H →ₐ[k] k))} [N.FiniteIndex]
 
-/-- **An elliptic subgroup lies in no Levi subgroup of a nontrivial cocharacter.** Let `N` have
-finite index in `J(k)`, with only finitely many elements that are central in `J(k)`, and let `Γ` be
-elliptic in `N`. If the Levi subgroup `Z(λ)` of a cocharacter `λ` of `J` contains `Γ`, then `λ` is
-trivial. -/
-theorem eq_trivialCocharacter_of_le_levi {Γ : Subgroup (WithConv (H →ₐ[k] k))}
-    (h : IsEllipticIn Γ N) (hZ : Finite ↥(center (WithConv (H →ₐ[k] k)) ⊓ N))
-    {l : H →ₐc[k] LaurentPolynomial k} (hΓ : Γ ≤ levi k l) : l = trivialCocharacter k H :=
-  eq_trivialCocharacter_of_finite_centralizer_of_le_levi (finite_centralizer_inf_iff.mpr ⟨h, hZ⟩)
-    ((pointsHom k l).range_le_of_isRootableBy _) hΓ
-
-/-- **The dynamic parabolic of a cocharacter centralized by an elliptic subgroup.** Let `J` be of
-finite type over a field of characteristic zero, and let `Γ` be elliptic in a subgroup of finite
-index in `J(k)`. If the Levi subgroup `Z(λ)` of a cocharacter `λ` of `J` contains `Γ`, then `P(λ)`
-is all of `J`, as a closed subgroup scheme. -/
-theorem parabolicDefiningHopfIdeal_eq_bot_of_le_levi [CharZero k] [Algebra.FiniteType k H]
-    {Γ : Subgroup (WithConv (H →ₐ[k] k))} (h : IsEllipticIn Γ N)
-    {l : H →ₐc[k] LaurentPolynomial k} (hΓ : Γ ≤ levi k l) : parabolicDefiningHopfIdeal l = ⊥ := by
-  have : IsReduced H := HopfAlgebra.isReduced_of_charZero k H
-  refine HopfIdeal.eq_bot_of_quotientPointsSubgroup_eq_top (H := .of k H) (K := k) ?_
-  rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal, eq_top_iff,
-    ← h.levi_eq_top ((pointsHom k l).range_le_of_isRootableBy _) hΓ]
-  exact levi_le_parabolic
-
 variable {V : Type u} [AddCommGroup V] [Module k V] [Comodule k H V] {Γ : Type*} [Group Γ]
   {σ : Γ →* WithConv (H →ₐ[k] k)}
 
@@ -134,6 +104,7 @@ theorem exists_isIotaPure_of_forall_exists_isIotaPure (h : IsEllipticIn σ.range
         IsIotaPure ι q β μ :=
   have : CharZero k := ι.charZero
   have := hV.finiteType
+  have : IsReduced H := HopfAlgebra.isReduced_of_charZero k H
   exists_isIotaPure_of_forall_range_le_levi_imp_eq_bot
     (fun _ ↦ h.parabolicDefiningHopfIdeal_eq_bot_of_le_levi) hV hss hg M
 
