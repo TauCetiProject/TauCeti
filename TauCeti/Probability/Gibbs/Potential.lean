@@ -183,6 +183,25 @@ theorem isAbsSummable_iff :
     Φ.IsAbsSummable ↔ ∀ i : I, Summable fun B : {B : Finset I | i ∈ B} ↦ Φ.supNorm B :=
   Iff.rfl
 
+variable {Φ} in
+/-- Summability with weight `|B| - 1` implies absolute summability, since only the singleton
+at each site has weight less than one. -/
+theorem isAbsSummable_of_weighted_summable
+    (hsum : ∀ i : I, Summable fun B : {B : Finset I // i ∈ B} ↦
+      (((B : Finset I).card : ℝ) - 1) * Φ.supNorm B) :
+    Φ.IsAbsSummable := by
+  rw [isAbsSummable_iff]
+  intro i
+  refine (hsum i).of_norm_bounded_eventually ?_
+  refine (Filter.eventually_cofinite_ne (⟨{i}, by simp⟩ : {B : Finset I // i ∈ B})).mono
+    fun B hB ↦ ?_
+  have hc : 2 ≤ B.val.card :=
+    ((Finset.eq_singleton_or_nontrivial B.property).resolve_left
+      fun h ↦ hB (Subtype.ext h)).two_le_card
+  rw [Real.norm_of_nonneg (Φ.supNorm_nonneg B)]
+  exact le_mul_of_one_le_left (Φ.supNorm_nonneg B)
+    (le_sub_iff_add_le.mpr (by norm_num; exact_mod_cast hc))
+
 /-! ### The oscillation and multiples of a potential -/
 
 /-- The oscillation `δ(Φ_B) = sup_{ω, η} |Φ_B(ω) - Φ_B(η)|` of the energy of `B`. It is the junk
@@ -582,13 +601,11 @@ theorem isQuasilocalFun_hamiltonian_of_oscENNReal {Λ : Finset I}
   · exact Finset.mem_union_left _ (hB hi)
   · exact Finset.mem_union_right _ (Finset.mem_sup.2 ⟨B, hB, hi⟩)
 
-/-- The Hamiltonian of an absolutely summable potential with bounded energies is quasilocal: for
-every `ε > 0` there is a finite set `Δ` of sites such that `H_Λ` moves by at most `ε` between
-configurations that agree on `Δ`. -/
-theorem IsAbsSummable.isQuasilocalFun_hamiltonian (hΦ : Φ.IsAbsSummable)
+/-- For an absolutely summable potential with bounded energies, the oscillations of
+interactions crossing any finite window have finite sum. -/
+theorem IsAbsSummable.tsum_crossing_oscENNReal_ne_top (hΦ : Φ.IsAbsSummable)
     (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) :
-    IsQuasilocalFun (Φ.hamiltonian Λ) := by
-  apply isQuasilocalFun_hamiltonian_of_oscENNReal
+    ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ ¬B ⊆ Λ}, Φ.oscENNReal B ≠ ∞ := by
   refine ne_top_of_le_ne_top ((hΦ.summable_supNorm Λ).mul_left 2).tsum_ofReal_ne_top ?_
   refine (tsum_mono_subtype Φ.oscENNReal
     (s := {B : Finset I | ¬Disjoint B Λ ∧ ¬B ⊆ Λ})
@@ -596,6 +613,14 @@ theorem IsAbsSummable.isQuasilocalFun_hamiltonian (hΦ : Φ.IsAbsSummable)
   refine tsum_le_tsum fun B ↦ ?_
   rw [Φ.oscENNReal_eq_ofReal_osc (hb B)]
   exact ENNReal.ofReal_le_ofReal (Φ.osc_le_two_mul_supNorm B)
+
+/-- The Hamiltonian of an absolutely summable potential with bounded energies is quasilocal: for
+every `ε > 0` there is a finite set `Δ` of sites such that `H_Λ` moves by at most `ε` between
+configurations that agree on `Δ`. -/
+theorem IsAbsSummable.isQuasilocalFun_hamiltonian (hΦ : Φ.IsAbsSummable)
+    (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) :
+    IsQuasilocalFun (Φ.hamiltonian Λ) :=
+  isQuasilocalFun_hamiltonian_of_oscENNReal (hΦ.tsum_crossing_oscENNReal_ne_top hb Λ)
 
 /-- Over a discrete spin space, the Hamiltonian of an absolutely summable potential with bounded
 energies is a continuous function of the configuration, since it is quasilocal. -/
