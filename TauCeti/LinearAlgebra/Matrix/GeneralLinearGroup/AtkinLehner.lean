@@ -52,9 +52,7 @@ attached to an integer matrix of a prescribed shape.
 * `TauCeti.atkinLehnerUnitGL_mul_diagonal_mul_inv`: conjugation by `w_u` exchanges the entries of a
   diagonal matrix.
 * `TauCeti.permutationGL_swap_mul_atkinLehnerUnitGL`: `(0 1; 1 0) w_u = diag(u, 1)`.
-* `TauCeti.inv_diagonal_fin_two`, `TauCeti.diagonal_pow_fin_two`: the inverse and the powers of
-  `diag(u, 1)`.
-* `TauCeti.diagonal_zpow_eq_atkinLehnerUnitGL_zpow_mul`: `diag(u ^ a, u ^ b)` as a product of
+* `TauCeti.diagonal_vec2_zpow_eq_atkinLehnerUnitGL_zpow_mul`: `diag(u ^ a, u ^ b)` as a product of
   powers of `w_u` and `diag(u, 1)`.
 * `TauCeti.det_coe_atkinLehnerUnitGL`: the determinant of `w_u` is `-u`.
 
@@ -147,25 +145,10 @@ theorem inv_mul_mul_atkinLehnerUnitGL (u : Kˣ) (x : Matrix (Fin 2) (Fin 2) K) :
 
 end CommSemiring
 
-/-- The inverse of `diag(u, 1)` is `diag(u⁻¹, 1)`. -/
-theorem inv_diagonal_fin_two {K : Type*} [Semiring K] (u : Kˣ) :
-    (GeneralLinearGroup.diagonal ![u, 1])⁻¹ = GeneralLinearGroup.diagonal ![u⁻¹, 1] := by
-  rw [← map_inv]
-  congr 1
-  ext i
-  fin_cases i <;> simp
-
-/-- The powers of `diag(u, 1)` are `diag(u ^ n, 1)`. -/
-theorem diagonal_pow_fin_two {K : Type*} [Semiring K] (u : Kˣ) (n : ℕ) :
-    GeneralLinearGroup.diagonal ![u, 1] ^ n = GeneralLinearGroup.diagonal ![u ^ n, 1] := by
-  rw [← map_pow]
-  congr 1
-  ext i
-  fin_cases i <;> simp
-
 /-- The diagonal matrix `diag(u ^ a, u ^ b)` is a product of powers of the Atkin–Lehner element
 `w_u` and of `diag(u, 1)`. -/
-theorem diagonal_zpow_eq_atkinLehnerUnitGL_zpow_mul {K : Type*} [CommRing K] (u : Kˣ) (a b : ℤ) :
+theorem diagonal_vec2_zpow_eq_atkinLehnerUnitGL_zpow_mul {K : Type*} [CommRing K] (u : Kˣ)
+    (a b : ℤ) :
     GeneralLinearGroup.diagonal ![u ^ a, u ^ b] =
       atkinLehnerUnitGL u ^ (2 * b) * GeneralLinearGroup.diagonal ![u, 1] ^ (a - b) := by
   have h : GeneralLinearGroup.scalar (Fin 2) u = GeneralLinearGroup.diagonal ![u, u] := by

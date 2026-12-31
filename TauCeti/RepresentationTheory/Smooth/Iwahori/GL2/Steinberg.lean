@@ -325,7 +325,7 @@ private theorem exists_rep_orbitFun_apply_mk (hϖ : IsUniformizer F ϖ)
     obtain ⟨h00, h01, -, h11⟩ := mem_map_iwahori_fin_two_iff.1 <|
       (valuation F).mem_map_iwahori_integer_iff.2 ⟨hle, by simp [Fin.forall_fin_two, h10], hdet⟩
     have hI : t * y * t⁻¹ ∈ 𝓘 := by
-      rw [diagonal_mul_mul_inv_mem_map_iwahori_fin_two_iff]
+      rw [diagonal_vec2_one_mul_mul_inv_mem_map_iwahori_iff]
       refine ⟨h00, ?_, ?_, h11⟩
       · rw [Units.val_pow_eq_pow_val, map_mul, map_pow]
         exact (mul_le_of_le_one_left' hpow).trans h01
@@ -428,15 +428,16 @@ private theorem exists_uOperator_apply_one_eq (hϖ : IsUniformizer F ϖ)
   let σ := locallyConstantRep k (GL (Fin 2) F) (GL (Fin 2) F ⧸ B) k
   obtain ⟨n, hn⟩ := exists_forall_apply_mul_transvectionUnit hϖ f (isCompact_singleton (x := g))
   let t : GL (Fin 2) F := GeneralLinearGroup.diagonal ![ϖ ^ n, 1]
-  have ht : t⁻¹ = GeneralLinearGroup.diagonal ![(ϖ ^ n)⁻¹, 1] := inv_diagonal_fin_two _
+  have ht : t⁻¹ = GeneralLinearGroup.diagonal ![ϖ ^ n, 1]⁻¹ := (map_inv _ _).symm
   let ev := FunLike.evalLinearMap k (LocallyConstant (GL (Fin 2) F ⧸ B) k)
     ((1 : GL (Fin 2) F) : GL (Fin 2) F ⧸ B)
   have hev (d : GL (Fin 2) F) (hd : d ∈ 𝓘) :
       ev (σ d (σ (t * g⁻¹) f)) = f (g : GL (Fin 2) F ⧸ B) := by
     obtain ⟨h00, -, h10, -⟩ := mem_map_iwahori_fin_two_iff.1 (inv_mem hd)
-    have h1 : (t⁻¹ * d⁻¹) 1 0 = d⁻¹ 1 0 := by simp [ht, Matrix.mul_apply, -coe_units_inv]
+    have h1 : (t⁻¹ * d⁻¹) 1 0 = d⁻¹ 1 0 := by
+      simp [ht, Matrix.mul_apply, -map_inv, -coe_units_inv]
     have h2 : (t⁻¹ * d⁻¹) 0 0 = ((ϖ : F) ^ n)⁻¹ * d⁻¹ 0 0 := by
-      simp [ht, Matrix.mul_apply, -coe_units_inv]
+      simp [ht, Matrix.mul_apply, -map_inv, -coe_units_inv]
     have h3 := apply_mk_mul_eq_of_valuation_lt hB hn (Set.mem_singleton g) (y := t⁻¹ * d⁻¹) <| by
       rw [h1, h2, map_mul, h00, mul_one, map_inv₀, map_pow, mul_inv_cancel₀ (by simp)]
       exact h10
@@ -527,11 +528,8 @@ omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
 triangular subgroup. -/
 private theorem mem_standardParabolic_empty_iff (g : GL (Fin 2) F) :
     g ∈ (glTitsSystem F 1).standardParabolic ∅ ↔ g 1 0 = 0 := by
-  rw [TitsSystem.standardParabolic_empty, glTitsSystem_subgroupB, UpperTriangularGroup.mem_iff]
-  refine ⟨fun h ↦ h Fin.zero_lt_one, fun h i j hij ↦ ?_⟩
-  obtain rfl : i = 1 := Fin.eq_one_of_ne_zero i (Fin.ne_zero_of_lt hij)
-  obtain rfl : j = 0 := Fin.lt_one_iff j |>.1 hij
-  exact h
+  rw [TitsSystem.standardParabolic_empty, glTitsSystem_subgroupB]
+  exact GL2Borel.mem_iff
 
 /-- The projective line `GL₂(F) ⧸ B` is compact, so that the Steinberg representation is smooth. -/
 private instance : CompactSpace (GL (Fin (1 + 1)) F ⧸ (glTitsSystem F 1).subgroupB) := by
@@ -670,15 +668,14 @@ theorem IsIrreducible.nonempty_equiv_generalizedSteinberg_empty_iff
   have := isIrreducible_generalizedSteinberg_empty k F
   constructor
   · rintro ⟨e⟩
-    refine ⟨(Submodule.eq_bot_iff _).2 fun v hv ↦ e.injective ?_, e.symm v₀, ?_, fun c ↦ ?_, ?_⟩
+    refine ⟨(Submodule.eq_bot_iff _).2 fun v hv ↦ EquivLike.injective e ?_, e.symm v₀, ?_,
+      by simpa only [Equiv.res_apply] using
+        (e.symm.res (𝓘).subtype).apply_mem_invariants_iff.2 hv₀I, ?_⟩
     · rw [map_zero]
-      refine (Submodule.eq_bot_iff _).1
-        (invariants_integralGL_generalizedSteinberg_empty k F) _ fun c ↦ ?_
-      exact (IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap c.val v).symm.trans
-        (congrArg e (hv c))
+      refine (Submodule.eq_bot_iff _).1 (invariants_integralGL_generalizedSteinberg_empty k F) _ ?_
+      simpa only [Equiv.res_apply] using
+        (e.res (𝓚).subtype).apply_mem_invariants_iff.2 hv
     · exact fun h ↦ hv₀ (e.symm.injective (h.trans (map_zero e.symm).symm))
-    · exact (IntertwiningMap.isIntertwining _ _ e.symm.toIntertwiningMap c.val v₀).symm.trans
-        (congrArg e.symm (hv₀I c))
     · refine (IntertwiningMap.isIntertwining _ _ e.symm.toIntertwiningMap _ v₀).symm.trans ?_
       rw [hwv₀]
       exact map_neg e.symm v₀
@@ -710,8 +707,7 @@ theorem IsIrreducible.finrank_eigenspace_neg_one_inf_invariants_iwahori_add_eq_f
   by_cases hK : invariants (ρ.comp (𝓚).subtype) = ⊥
   · have hnt : ¬ ρ.IsTrivial := fun h ↦ by
       have := IsIrreducible.nontrivial ‹ρ.IsIrreducible›
-      obtain ⟨x, hx⟩ := exists_ne (0 : V)
-      exact hx ((Submodule.eq_bot_iff _).1 hK x fun c ↦ isTrivial_apply ρ c.val x)
+      exact bot_ne_top (hK.symm.trans (invariants_eq_top _))
     rw [hK, finrank_bot, ite_eq_right hnt]
     by_cases hE0 : E = ⊥
     · rw [hE0, finrank_bot, ite_eq_right]
@@ -731,8 +727,7 @@ theorem IsIrreducible.finrank_eigenspace_neg_one_inf_invariants_iwahori_add_eq_f
         have h1 := ((hE x).1 hx).2
         rw [isTrivial_apply, eq_neg_iff_add_eq_zero, ← two_smul k] at h1
         exact (smul_eq_zero.1 h1).resolve_left two_ne_zero
-      have hKtop : invariants (ρ.comp (𝓚).subtype) = ⊤ :=
-        eq_top_iff.2 fun x _ c ↦ isTrivial_apply ρ c.val x
+      have hKtop : invariants (ρ.comp (𝓚).subtype) = ⊤ := invariants_eq_top _
       have hinv : ρ.invariants ≠ ⊥ := by
         rw [invariants_eq_top, ← hKtop]
         exact hK

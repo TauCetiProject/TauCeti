@@ -8,9 +8,9 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Level
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
+import TauCeti.RepresentationTheory.Smooth.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation.Core
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
-import TauCeti.RepresentationTheory.Smooth.UOperator.Irreducible
 
 /-!
 # Hecke corners at a compact open level of invertible pro-order

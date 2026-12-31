@@ -15,6 +15,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.GeneralLinear
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.Smooth.Irreducible
 import TauCeti.RepresentationTheory.Smooth.UOperator.Irreducible
 import TauCeti.RepresentationTheory.Stabilizer
 
@@ -40,17 +41,18 @@ of `V^I` stable under `w`, `w⁻¹` and `e_K` is all of `V^I`. There are two cas
 
 ## Main results
 
-* `Representation.uOperator_mem_of_atkinLehnerUnitGL_mem`: stability under `w` and `U_s` implies
-  stability under every `U_g`.
+* `Representation.uOperator_mem_of_atkinLehnerUnitGL_mem`: stability under `w`, `w⁻¹` and `U_s`
+  implies stability under every `U_g`.
 * `Representation.IsIrreducible.eq_invariants_iwahori_of_forall_mem`: a nonzero subspace of `V^I`
   stable under `w`, `w⁻¹` and `e_K` is `V^I`.
 * `Representation.IsIrreducible.invariants_iwahori_eq_sup`: `V^I = V^K + w V^K` if `V^K ≠ 0`.
 * `finrank_eigenspace_neg_one_inf_invariants_iwahori_eq_finrank_spherical`, in the namespace
   `Representation.IsIrreducible`: if `V^K ≠ 0`, `ϖ` acts trivially and `ρ` is not trivial, the
-  `-1`-eigenspace of `w` on `V^I` has the dimension of `V^K`.
+  `-1`-eigenspace of `w` on `V^I` has the same `Module.finrank` as `V^K`.
 * `Representation.IsIrreducible.invariants_iwahori_eq_span_singleton`: if `V^K = 0`, every nonzero
   eigenvector of `w` in `V^I` spans `V^I`.
-* `Representation.IsIrreducible.finrank_invariants_iwahori_le_two`: `V^I` has dimension at most two.
+* `Representation.IsIrreducible.finrank_invariants_iwahori_le_two`: `Module.finrank` of `V^I` is at
+  most two over an algebraically closed field.
 * `Representation.IsIrreducible.nonempty_equiv_of_invariants_integralGL_eq_bot`: two irreducible
   representations with `V^K = 0` and the same eigenvalue of `w` on `V^I ≠ 0` are equivalent.
 
@@ -129,8 +131,9 @@ theorem uOperator_mem_of_atkinLehnerUnitGL_mem (hϖ : IsUniformizer F ϖ)
   exact hz i _ (ht n _ (hz j v hv))
 
 /-- If `ϖ` acts trivially, the Atkin–Lehner element `w` acts as an involution. -/
-theorem atkinLehnerUnitGL_apply_apply {G : Type*} [Field G] {A W : Type*} [CommRing A]
-    [AddCommGroup W] [Module A W] {σ : Representation A (GL (Fin 2) G) W} {u : Gˣ}
+theorem apply_atkinLehnerUnitGL_apply_atkinLehnerUnitGL_of_apply_scalar_eq_one {G : Type*}
+    [Field G] {A W : Type*} [CommRing A] [AddCommGroup W] [Module A W]
+    {σ : Representation A (GL (Fin 2) G) W} {u : Gˣ}
     (hσ : σ (GeneralLinearGroup.scalar (Fin 2) u) = 1) (v : W) :
     σ (atkinLehnerUnitGL u) (σ (atkinLehnerUnitGL u) v) = v := by
   rw [← mul_apply_eq_comp, ← map_mul, atkinLehnerUnitGL_mul_self_eq_scalar, hσ, one_apply_eq_self]
@@ -251,17 +254,18 @@ theorem IsIrreducible.invariants_iwahori_eq_sup [ρ.IsIrreducible] (hϖ : IsUnif
     exact Submodule.add_mem_sup hy (Submodule.mem_map_of_mem (hz hx))
 
 omit [IsSmooth ρ] in
-/-- **The Atkin–Lehner element has a `-1`-eigenspace of the size of the spherical vectors.** Let `ρ`
-be an irreducible representation of `GL₂(F)`, not trivial, on which `ϖ` acts trivially and
-which has a nonzero `GL₂(𝒪[F])`-fixed vector. On its Iwahori-fixed vectors, the `-1`-eigenspace of
-the Atkin–Lehner element `w` is the isomorphic image of the `GL₂(𝒪[F])`-fixed vectors under `v ↦ v -
-w v`, so the two have the same dimension. -/
+/-- **The Atkin–Lehner element has a `-1`-eigenspace of the dimension of the spherical vectors.**
+Let `ρ` be an irreducible representation of `GL₂(F)`, not trivial, on which `ϖ` acts trivially and
+which has a nonzero `GL₂(𝒪[F])`-fixed vector. The `-1`-eigenspace of the Atkin–Lehner element on
+the Iwahori-fixed vectors has the same dimension (`Module.finrank`) as the space of
+`GL₂(𝒪[F])`-fixed vectors. -/
 theorem IsIrreducible.finrank_eigenspace_neg_one_inf_invariants_iwahori_eq_finrank_spherical
     [ρ.IsIrreducible] (hϖ : IsUniformizer F ϖ) (hρ : ρ (GeneralLinearGroup.scalar (Fin 2) ϖ) = 1)
     (h : invariants (ρ.comp (𝓚).subtype) ≠ ⊥) (hnt : ¬ ρ.IsTrivial) :
     Module.finrank k ↥(Module.End.eigenspace (ρ (atkinLehnerUnitGL ϖ)) (-1) ⊓
       invariants (ρ.comp (𝓘).subtype)) =
         Module.finrank k (invariants (ρ.comp (𝓚).subtype)) := by
+  -- The map `v ↦ v - w v` sends the spherical vectors isomorphically onto the eigenspace.
   let φ : invariants (ρ.comp (𝓚).subtype) →ₗ[k] V :=
     (LinearMap.id - ρ (atkinLehnerUnitGL ϖ)) ∘ₗ Submodule.subtype _
   have hφ (v) : φ v = v - ρ (atkinLehnerUnitGL ϖ) v := rfl
@@ -281,7 +285,7 @@ theorem IsIrreducible.finrank_eigenspace_neg_one_inf_invariants_iwahori_eq_finra
     rw [SetLike.mem_coe, IsIrreducible.invariants_iwahori_eq_sup hϖ h] at hxI
     obtain ⟨a, ha, _, ⟨b, hb, rfl⟩, rfl⟩ := Submodule.mem_sup.1 hxI
     rw [SetLike.mem_coe, Module.End.mem_eigenspace_iff, LinearMap.map_add,
-      atkinLehnerUnitGL_apply_apply hρ] at hx
+      apply_atkinLehnerUnitGL_apply_atkinLehnerUnitGL_of_apply_scalar_eq_one hρ] at hx
     -- For `x = a + w b`, `2 x = x - w x = (a - b) - w (a - b)`.
     refine ⟨(2⁻¹ : k) • (⟨a, ha⟩ - ⟨b, hb⟩), ?_⟩
     rw [map_smul, hφ, inv_smul_eq_iff₀ two_ne_zero, AddSubgroupClass.coe_sub, map_sub]
@@ -291,7 +295,8 @@ theorem IsIrreducible.finrank_eigenspace_neg_one_inf_invariants_iwahori_eq_finra
     refine ⟨Module.End.mem_eigenspace_iff.2 ?_,
       sub_mem hvI (apply_mem_invariants_of_mem_normalizer
         (atkinLehnerUnitGL_mem_normalizer_map_iwahori hϖ) hvI)⟩
-    rw [hφ, map_sub, atkinLehnerUnitGL_apply_apply hρ, neg_one_smul, neg_sub]
+    rw [hφ, map_sub, apply_atkinLehnerUnitGL_apply_atkinLehnerUnitGL_of_apply_scalar_eq_one hρ,
+      neg_one_smul, neg_sub]
 
 omit [IsSmooth ρ] in
 /-- **The Iwahori-fixed vectors of a representation without spherical vector.** Let `ρ` be an
@@ -357,13 +362,12 @@ theorem IsIrreducible.nonempty_equiv_of_invariants_integralGL_eq_bot {W : Type*}
   have := IsIrreducible.isSmooth_of_invariants_ne_bot (isOpen_map_iwahori_integer F (Fin 2))
     ((Submodule.ne_bot_iff _).2 ⟨y, hy, hy0⟩)
   have hI : HasUnitProOrder k 𝓘 := hasUnitProOrder_of_algebra ℚ
-  have hxy : (x, y) ∈ invariants ((ρ.prod σ).comp (𝓘).subtype) := fun c ↦
-    Prod.ext (hx c) (hy c)
+  have hxy : (x, y) ∈ invariants ((ρ.prod σ).comp (𝓘).subtype) := by
+    rw [prod_comp, invariants_prod]
+    exact ⟨hx, hy⟩
   have hw : (ρ.prod σ) (atkinLehnerUnitGL ϖ) (x, y) = ε • (x, y) := Prod.ext hwx hwy
   have hKbot : invariants ((ρ.prod σ).comp (𝓚).subtype) = ⊥ := by
-    refine (Submodule.eq_bot_iff _).2 fun z hz ↦ Prod.ext ?_ ?_
-    · exact (Submodule.eq_bot_iff _).1 hρK _ fun c ↦ congrArg Prod.fst (hz c)
-    · exact (Submodule.eq_bot_iff _).1 hσK _ fun c ↦ congrArg Prod.snd (hz c)
+    rw [prod_comp, invariants_prod, hρK, hσK, Submodule.prod_bot]
   refine IsIrreducible.nonempty_equiv_of_forall_uOperator_mem_span (hC := hI) hx0 hy0 hx hy
     fun g ↦ uOperator_mem_span_singleton hϖ hI hKbot hxy hw g (Submodule.mem_span_singleton_self _)
 

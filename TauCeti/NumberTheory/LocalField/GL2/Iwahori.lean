@@ -64,16 +64,17 @@ variable {F : Type*} [Field F]
 
 /-- Every integral power of `diag(ϖ, 1)` is `wⁱ diag(ϖ, 1)ⁿ wʲ` with `n ≥ 0`, for the Atkin–Lehner
 element `w`: the negative powers are obtained from `w diag(ϖ, 1)ⁿ w⁻¹ = diag(1, ϖⁿ)`. -/
-private theorem diagonal_zpow_eq (ϖ : Fˣ) (m : ℤ) : ∃ (i j : ℤ) (n : ℕ),
+private theorem diagonal_vec2_one_zpow_eq (ϖ : Fˣ) (m : ℤ) : ∃ (i j : ℤ) (n : ℕ),
     GeneralLinearGroup.diagonal ![ϖ, 1] ^ m = atkinLehnerUnitGL ϖ ^ i *
       GeneralLinearGroup.diagonal ![ϖ, 1] ^ n * atkinLehnerUnitGL ϖ ^ j := by
   obtain ⟨n, rfl | rfl⟩ := m.eq_nat_or_neg
   · exact ⟨0, 0, n, by simp⟩
   · refine ⟨-(2 * n) + 1, -1, n, ?_⟩
-    have h1 := diagonal_zpow_eq_atkinLehnerUnitGL_zpow_mul ϖ 0 n
-    have h2 := atkinLehnerUnitGL_mul_diagonal_mul_inv ϖ ![ϖ ^ n, 1]
-    rw [← diagonal_pow_fin_two] at h2
-    simp only [zpow_zero, zero_sub, zpow_natCast, cons_val_zero, cons_val_one] at h1 h2
+    have h1 := diagonal_vec2_zpow_eq_atkinLehnerUnitGL_zpow_mul ϖ 0 n
+    have h2 := atkinLehnerUnitGL_mul_diagonal_mul_inv ϖ (![ϖ, 1] ^ n)
+    rw [map_pow] at h2
+    simp only [zpow_zero, zero_sub, zpow_natCast, Pi.pow_apply, cons_val_zero, cons_val_one,
+      one_pow] at h1 h2
     rw [_root_.zpow_add, zpow_one, _root_.zpow_neg_one, mul_assoc _ _ (_ ^ n), mul_assoc, h2, h1,
       _root_.zpow_neg _ (2 * _), inv_mul_cancel_left]
 
@@ -139,12 +140,12 @@ theorem mem_map_iwahori_or_mem_doubleCoset {k : GL (Fin 2) F} (hk : k ∈ integr
 
 /-- Conjugation by `diag(t, 1)` multiplies the upper right entry by `t` and the lower left entry by
 `t⁻¹`, which gives the condition for the conjugate to lie in the Iwahori subgroup. -/
-theorem diagonal_mul_mul_inv_mem_map_iwahori_fin_two_iff {t : Fˣ} {g : GL (Fin 2) F} :
+theorem diagonal_vec2_one_mul_mul_inv_mem_map_iwahori_iff {t : Fˣ} {g : GL (Fin 2) F} :
     GeneralLinearGroup.diagonal ![t, 1] * g * (GeneralLinearGroup.diagonal ![t, 1])⁻¹ ∈ 𝓘 ↔
       valuation F (g 0 0) = 1 ∧ valuation F (t * g 0 1) ≤ 1 ∧ valuation F (g 1 0 / t) < 1 ∧
       valuation F (g 1 1) = 1 := by
-  rw [mem_map_iwahori_fin_two_iff, inv_diagonal_fin_two]
-  simp [Matrix.mul_apply, div_eq_mul_inv, mul_right_comm]
+  simp only [mem_map_iwahori_fin_two_iff, diagGL_mul_mul_inv_apply]
+  simp [div_eq_mul_inv, mul_right_comm]
 
 /-- **The Iwahori factorization along `diag(t, 1)`**, for `t` integral: every `c ∈ I` is a
 product `a b` such that `diag(t, 1) a diag(t, 1)⁻¹` and all `diag(t, 1)⁻ⁿ b diag(t, 1)ⁿ` lie in
@@ -167,12 +168,10 @@ theorem exists_eq_mul_diagonal_conj_mem_map_iwahori {t : Fˣ} (ht : valuation F 
       simp [Matrix.mul_apply, GeneralLinearGroup.mkOfDetNeZero, det_fin_two]
     all_goals field_simp
     ring
-  · rw [diagonal_mul_mul_inv_mem_map_iwahori_fin_two_iff]
+  · rw [diagonal_vec2_one_mul_mul_inv_mem_map_iwahori_iff]
     simpa [GeneralLinearGroup.mkOfDetNeZero, hdet, h11] using
       (mul_le_of_le_one_left' ht).trans h01
-  · rw [← inv_inv (GeneralLinearGroup.diagonal ![t, 1] ^ n), inv_inv (_ ^ n)⁻¹,
-      diagonal_pow_fin_two, inv_diagonal_fin_two,
-      diagonal_mul_mul_inv_mem_map_iwahori_fin_two_iff]
+  · simp only [← map_pow, mem_map_iwahori_fin_two_iff, diagGL_inv_mul_mul_apply]
     simpa [GeneralLinearGroup.mkOfDetNeZero, h11] using
       mul_lt_one_of_lt_of_le h10 (pow_le_one₀ zero_le ht)
 
@@ -227,12 +226,12 @@ theorem exists_eq_mul_atkinLehnerUnitGL_zpow_mul_mem_map_iwahori (hϖ : IsUnifor
         GeneralLinearGroup.diagonal ![ϖ, 1] ^ n * atkinLehnerUnitGL ϖ ^ j by
     obtain ⟨i, j, n, h⟩ := H
     exact ⟨i, j, n, by rw [h]⟩
-  rw [diagonal_zpow_eq_atkinLehnerUnitGL_zpow_mul]
+  rw [diagonal_vec2_zpow_eq_atkinLehnerUnitGL_zpow_mul]
   have hσ : σ = 1 ∨ σ = Equiv.swap 0 1 := by revert σ; decide
   rcases hσ with rfl | rfl
-  · obtain ⟨i, j, n, h⟩ := diagonal_zpow_eq ϖ (e 0 - e 1)
+  · obtain ⟨i, j, n, h⟩ := diagonal_vec2_one_zpow_eq ϖ (e 0 - e 1)
     exact ⟨2 * e 1 + i, j, n, by rw [h, _root_.zpow_add]; simp [mul_assoc]⟩
-  · obtain ⟨i, j, n, h⟩ := diagonal_zpow_eq ϖ (e 0 - e 1 + 1)
+  · obtain ⟨i, j, n, h⟩ := diagonal_vec2_one_zpow_eq ϖ (e 0 - e 1 + 1)
     refine ⟨2 * e 1 + i, j - 1, n, ?_⟩
     rw [_root_.zpow_add_one, ← eq_mul_inv_iff_mul_eq] at h
     rw [h, eq_mul_inv_of_mul_eq (permutationGL_swap_mul_atkinLehnerUnitGL ϖ), _root_.zpow_add,
