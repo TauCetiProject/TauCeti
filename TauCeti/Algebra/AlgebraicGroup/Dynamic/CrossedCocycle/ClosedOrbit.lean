@@ -34,7 +34,7 @@ The limit of a crossed cocycle `c` along a cocharacter `λ` is the limit of the 
 `λ(t) • c` as `t → 0`. The group acts on the scheme of crossed cocycles from the right, by the
 inverse of the gauge action. So the limit of `c` along `λ` corresponds to the limit of the point of
 `c` along the opposite cocharacter `λ⁻¹`
-(`CategoryTheory.Functor.CorepresentableBy.isCocharacterLimit_homEquiv_symm_iff`). By the
+(`CategoryTheory.Functor.CorepresentableBy.isCocharacterLimit_oppositeCocharacter_iff`). By the
 Hilbert–Mumford criterion, the orbit of `c` is closed if and only if each such limit is in the
 orbit. By the criterion of semisimplicity by limits, each limit of a semisimple `c` is the gauge
 transform of `c` by a point of the dynamic unipotent subgroup `U(λ)`.
@@ -90,7 +90,7 @@ theorem IsCocharacterLimit.exists_smul_eq_of_hasClosedGaugeOrbit {Γ : Type w} [
   obtain ⟨A, e, x, hx, h⟩ := (hasClosedGaugeOrbit_def _ _ _ _).mp hc
   let := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
   exact (e.exists_pointAct_homEquiv_symm_eq_iff).mp
-    ((e.isCocharacterLimit_homEquiv_symm_iff.mpr hd).exists_pointAct_eq_of_isClosed_orbit hx h)
+    ((e.isCocharacterLimit_oppositeCocharacter_iff.mpr hd).exists_pointAct_eq_of_isClosed_orbit hx h)
 
 variable {X : Type x} [CommGroup X] [Group.FG X]
   {π : H →ₐc[k] MonoidAlgebra k X} {Γ : Type w} [Group Γ] [Group.FG Γ]
@@ -120,7 +120,7 @@ theorem hasClosedGaugeOrbit_iff_forall_isCocharacterLimit (hπ : π.HasCartanDec
   obtain rfl : r = ((e.homEquiv (Y := .of k k)).symm d).hom := congrArg CommAlgCat.Hom.hom hd.symm
   rw [← BialgHom.oppositeCocharacter_oppositeCocharacter l] at hr
   exact (e.exists_pointAct_homEquiv_symm_eq_iff).mpr
-    (h _ d (e.isCocharacterLimit_homEquiv_symm_iff.mp hr))
+    (h _ d (e.isCocharacterLimit_oppositeCocharacter_iff.mp hr))
 
 /-- **Semisimple crossed cocycles have closed gauge orbits.** Here `G = Spec H` is of finite type
 over an algebraically closed field and `D(X) → G` has a Cartan decomposition, where the character

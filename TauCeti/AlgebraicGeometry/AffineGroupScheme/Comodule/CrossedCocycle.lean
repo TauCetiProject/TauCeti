@@ -144,10 +144,8 @@ theorem smul_eq_iff_smul_eq {c c' : CrossedCocycle ((φ (.of k k)).comp θ)}
   let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
   have hν : ((ν.app (.of k k)).hom (toConv u)⁻¹)⁻¹ = (ν.app (.of k k)).hom (toConv u) :=
     inv_eq_iff_eq_inv.2 (map_inv (ν.app (.of k k)).hom (toConv u))
-  rw [ComoduleAlgebra.smul_eq_iff_pointAct_inv_eq hx hx' hg,
-    ComoduleAlgebra.NaturalAction.pointAct_toComoduleAlgebra, ← hν]
-  exact (Eq.congr_left (gaugeAction_act_homEquiv_symm N φ hφ ν θ e c (toConv u)⁻¹)).trans <|
-    CommAlgCat.hom_ext_iff.symm.trans (e.homEquiv (Y := .of k k)).symm.injective.eq_iff
+  rw [ComoduleAlgebra.smul_eq_iff_pointAct_inv_eq hx hx' hg, ← hν]
+  exact e.pointAct_homEquiv_symm_eq_iff_inv_smul_eq
 
 /-- **The action on rational points is the gauge action.** Let the rational point `x` correspond to
 the crossed cocycle `c`, and let the rational point `g` of `Spec H` correspond to `u : H →ₐ[k] k`.

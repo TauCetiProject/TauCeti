@@ -23,11 +23,10 @@ the opposite cocharacter `λ⁻¹`.
 
 ## Main results
 
-* `CategoryTheory.Functor.CorepresentableBy.pointAct_homEquiv_symm_eq_iff_inv_smul_eq` and
-  `CategoryTheory.Functor.CorepresentableBy.exists_pointAct_homEquiv_symm_eq_iff`: translates of
+* `CategoryTheory.Functor.CorepresentableBy.exists_pointAct_homEquiv_symm_eq_iff`: translates of
   points are gauge transforms of crossed cocycles.
-* `CategoryTheory.Functor.CorepresentableBy.isCocharacterLimit_homEquiv_symm_iff`: limits of crossed
-  cocycles are limits of points of the representing scheme, along the opposite cocharacter.
+* `CategoryTheory.Functor.CorepresentableBy.isCocharacterLimit_oppositeCocharacter_iff`: limits of
+  crossed cocycles are limits of points of the representing scheme, along the opposite cocharacter.
 
 ## References
 
@@ -69,33 +68,31 @@ private theorem comp_homEquiv_symm_hom_eq_iff (f : S →ₐ[k] T)
       forall_congr' fun γ ↦
         Eq.congr_left (HopfAlgebra.pointsFunctor_map_eq_mapValue (CommAlgCat.ofHom f) (c γ))
 
-/-- **Translates of points and gauge transforms.** The translate by `g` of the point of `c` is the
-point of `d` if and only if the gauge transform of `c` by `g⁻¹` is `d`. -/
-theorem pointAct_homEquiv_symm_eq_iff_inv_smul_eq
-    {c d : CrossedCocycle ((pointsAction ρ S).comp η)} {g : WithConv (H →ₐ[k] S)} :
+/-- The case `ν = 𝟙 _` of the comparison of translates with gauge transforms. -/
+private theorem pointAct_homEquiv_symm_eq_iff {c d : CrossedCocycle ((pointsAction ρ S).comp η)}
+    {g : WithConv (H →ₐ[k] S)} :
     letI := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
     ((e.homEquiv (Y := .of k S)).symm c).hom.pointAct g = ((e.homEquiv (Y := .of k S)).symm d).hom ↔
-      g⁻¹ • c = d := by
-  rw [NaturalAction.pointAct_toComoduleAlgebra]
+      g⁻¹ • c = d :=
   -- The component of the identity `𝟙 _` at `S` sends `g` to `g`, by definition.
-  refine (Eq.congr_left (gaugeAction_act_homEquiv_symm (S := .of k S) 𝐏[k, H]
-    (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e c g)).trans ?_
-  exact CommAlgCat.hom_ext_iff.symm.trans (e.homEquiv (Y := .of k S)).symm.injective.eq_iff
+  e.pointAct_homEquiv_symm_eq_iff_inv_smul_eq (S := .of k S) (φ := fun R ↦ pointsAction ρ R)
+    (ν := 𝟙 _)
 
-/-- The point of `d` is a translate of the point of `c` if and only if `d` is a gauge transform of
+/-- **Translates of points and gauge transforms.** The point of `d` is a translate of the point of `c`
+if and only if `d` is a gauge transform of
 `c`. -/
 theorem exists_pointAct_homEquiv_symm_eq_iff
     {c d : CrossedCocycle ((pointsAction ρ S).comp η)} :
     letI := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
     (∃ g : WithConv (H →ₐ[k] S), ((e.homEquiv (Y := .of k S)).symm c).hom.pointAct g =
       ((e.homEquiv (Y := .of k S)).symm d).hom) ↔ ∃ g : WithConv (H →ₐ[k] S), g • c = d :=
-  (Equiv.inv _).exists_congr fun _ ↦ e.pointAct_homEquiv_symm_eq_iff_inv_smul_eq
+  (Equiv.inv _).exists_congr fun _ ↦ pointAct_homEquiv_symm_eq_iff e
 
 /-- **Limits of crossed cocycles and limits of points.** Let `Spec A` represent the crossed cocycles
 of `Γ` with values in `Spec H`. The crossed cocycle `d` is the limit of `c` along the cocharacter
 `λ` if and only if the point of `d` in `Spec A` is the limit of the point of `c` along the opposite
 cocharacter: the group acts on `Spec A` from the right, by the inverse of the gauge action. -/
-theorem isCocharacterLimit_homEquiv_symm_iff {l : H →ₐc[k] LaurentPolynomial k}
+theorem isCocharacterLimit_oppositeCocharacter_iff {l : H →ₐc[k] LaurentPolynomial k}
     {c d : CrossedCocycle ((pointsAction ρ S).comp η)} :
     letI := (gaugeAction 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _) η e).toComoduleAlgebra
     l.oppositeCocharacter.IsCocharacterLimit
@@ -111,7 +108,7 @@ theorem isCocharacterLimit_homEquiv_symm_iff {l : H →ₐc[k] LaurentPolynomial
   have hpoint : (i.comp ((e.homEquiv (Y := .of k S)).symm c).hom).pointAct
       (genericPoint S l.oppositeCocharacter) =
         ((e.homEquiv (Y := .of k (LaurentPolynomial S))).symm (genericPoint S l • ci)).hom := by
-    rw [hci, genericPoint_oppositeCocharacter, pointAct_homEquiv_symm_eq_iff_inv_smul_eq, inv_inv]
+    rw [hci, genericPoint_oppositeCocharacter, pointAct_homEquiv_symm_eq_iff, inv_inv]
   have hval (γ : Γ) : (genericPoint S l • ci) γ = genericPoint S l * constPoint S (c γ) *
       (pointsAction ρ (LaurentPolynomial S) (η γ) (genericPoint S l))⁻¹ := by
     rw [CrossedCocycle.smul_apply, map_apply, MonoidHom.comp_apply, constPoint_apply,
