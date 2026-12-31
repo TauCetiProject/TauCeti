@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Groupoid.Bibundle
 public import TauCeti.Geometry.Manifold.Submersion.LocalSection
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Gluing.Basic
-import TauCeti.Topology.CategoryTheory.Groupoid.BalancedProduct
+import TauCeti.Topology.CategoryTheory.Groupoid.Bibundle.BalancedProduct
 
 /-!
 # The balanced product of Lie groupoid actions is a smooth manifold
@@ -43,12 +43,13 @@ projection is. The projection `[x, y] ↦ a x` to `B` is a submersion.
 
 **Topology.** The projection is an open quotient map, and the balanced product is second countable
 when `X` and `Y` are; neither needs `q` to be a submersion. These are the cases of smooth actions of
-the results for continuous actions in `TauCeti.Topology.CategoryTheory.Groupoid.BalancedProduct`. No
-separation hypothesis is made on `X`, `Y` or `B`, as bibundles need not be Hausdorff: the unit
-bibundle of a Lie groupoid is its arrow manifold. A manifold is locally Hausdorff
-(`ChartedSpace.exists_opens_mem_t2Space`), and this applies to the balanced product. If `B` and `Y`
-are Hausdorff, then the orbit relation of the diagonal action is closed and the balanced product is
-Hausdorff, even when the arrow manifold is not.
+the results for continuous actions in
+`TauCeti.Topology.CategoryTheory.Groupoid.Bibundle.BalancedProduct`. No separation hypothesis is
+made on `X`, `Y` or `B`, as bibundles need not be Hausdorff: the unit bibundle of a Lie groupoid is
+its arrow manifold. A manifold is locally Hausdorff (`ChartedSpace.exists_opens_mem_t2Space`), and
+this applies to the balanced product. If `B` and `Y` are Hausdorff, then the orbit relation of the
+diagonal action is closed and the balanced product is Hausdorff, even when the arrow manifold is
+not.
 
 ## Main definitions
 
