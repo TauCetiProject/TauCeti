@@ -64,9 +64,9 @@ theorem Topology.IsQuotientMap.properSMul_of_isCompact_stabilizer {G X : Type*} 
 open MulAction in
 open scoped Pointwise in
 /-- **Proper actions of a complementary subgroup.** Let `N` and `K` be subgroups of a topological
-group `G` with `N K = G` and `N ∩ K` compact. If `N` is σ-compact and `G ⧸ K` is a Hausdorff Baire
-space, for instance if `G` is locally compact and `K` is closed, then `N` acts properly on
-`G ⧸ K`. -/
+group `G` with `N K = G` and `N ∩ K` compact. Suppose that `N` is σ-compact and that `G ⧸ K` is a
+Hausdorff Baire space; the second condition holds if `G` is locally compact and `K` is closed. Then
+`N` acts properly on `G ⧸ K`. -/
 theorem QuotientGroup.properSMul_of_mul_eq_univ_of_isCompact_inf {G : Type*} [Group G]
     [TopologicalSpace G] [IsTopologicalGroup G] {N K : Subgroup G} [SigmaCompactSpace N]
     [BaireSpace (G ⧸ K)] [T2Space (G ⧸ K)] (h : (N : Set G) * (K : Set G) = Set.univ)
