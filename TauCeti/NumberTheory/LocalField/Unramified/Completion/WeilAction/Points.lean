@@ -64,7 +64,7 @@ theorem weilGroup_smul_galoisPoints_def (w : WeilGroup E)
 
 /-- The Weil group acts on points by applying `weilAction` to the values. -/
 @[simp]
-theorem equiv_symm_weilGroup_smul_apply (w : WeilGroup E)
+theorem galoisPointsEquiv_symm_weilGroup_smul_apply (w : WeilGroup E)
     (x : GaloisPoints E H (SeparableClosure (Breve E))) (a : H) :
     ((GaloisPoints.equiv E H _).symm (w • x)).ofConv a =
       weilAction E w (((GaloisPoints.equiv E H _).symm x).ofConv a) := by
@@ -93,7 +93,7 @@ noncomputable def breveInclusion :
 
 /-- The point of `G(Lˢ)` underlying `breveInclusion E H b` is `b` followed by `Breve E → Lˢ`. -/
 @[simp]
-theorem _root_.WithConv.equiv_symm_breveInclusion (b : WithConv (H →ₐ[E] Breve E)) :
+theorem _root_.WithConv.galoisPointsEquiv_symm_breveInclusion (b : WithConv (H →ₐ[E] Breve E)) :
     (GaloisPoints.equiv E H _).symm (breveInclusion E H b) =
       mapValue (IsScalarTower.toAlgHom E (Breve E) (SeparableClosure (Breve E))) b :=
   (GaloisPoints.equiv E H _).symm_apply_apply _
@@ -124,7 +124,7 @@ theorem mem_range_breveInclusion_iff {x : GaloisPoints E H (SeparableClosure (Br
         (IsScalarTower.toAlgHom E (Breve E) (SeparableClosure (Breve E)))) :=
       (mem_mrange_mapValue_iff (algebraMap (Breve E) (SeparableClosure (Breve E))).injective).2
         fun a ↦ forall_weilAction_eq_self_iff.1 fun w hw ↦ by
-          rw [← equiv_symm_weilGroup_smul_apply, h w hw]
+          rw [← galoisPointsEquiv_symm_weilGroup_smul_apply, h w hw]
     exact ⟨b, (congrArg (GaloisPoints.equiv E H _) hb).trans (MulEquiv.apply_symm_apply _ x)⟩
 
 /-- The inclusion of `G(Breve E)` into `G(Lˢ)` is natural in `G`. -/
