@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.FirstOrderPoint
 public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Completion
 public import TauCeti.Algebra.Lie.Current.AdjointLift.FirstOrder
 public import TauCeti.Algebra.Lie.Current.MaurerCartan.FirstOrder
+import TauCeti.Algebra.Central.TensorProduct
 
 /-!
 # First-order loops with coefficients in an algebra
@@ -33,6 +34,8 @@ These loops preserve every invariant form, and they are natural in `S`. The firs
 * `TauCeti.CurrentAlgebra.baseChangeFirstOrderLoop`: the loop `1 + e x`.
 * `TauCeti.CurrentAlgebra.baseChangeFirstOrderLoopHom`: the group homomorphism `z ↦ 1 + e z`, from
   `S ⊗[R] 𝔤((t))` to the loops preserving `Φ`.
+* `TauCeti.CurrentAlgebra.baseChangeFirstOrderLoopCompletedEnvelopingRingAut`: the action of the
+  loops `1 + e z` on `S ⊗[R] Û`.
 
 ## Main results
 
@@ -44,6 +47,8 @@ These loops preserve every invariant form, and they are natural in `S`. The firs
 * `TauCeti.CurrentAlgebra.mapValue_baseChangeFirstOrderLoop`: naturality in the coefficients.
 * `TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingAut_baseChangeFirstOrderLoopHom`: the
   action on `S ⊗[R] Û`.
+* `TauCeti.CurrentAlgebra.baseChangeFirstOrderLoopCompletedEnvelopingRingAut_one_tmul_center`: these
+  loops fix the center of `Û`.
 
 ## References
 
@@ -229,5 +234,65 @@ theorem baseChangeLoopCompletedEnvelopingRingAut_baseChangeFirstOrderLoopHom
           envelopingι (twoCocycleOfBilinear R 𝔤 Φ hΦ hΦs) a).baseChange S z.toAdd)) y := by
   rw [baseChangeLoopCompletedEnvelopingRingAut_apply,
     baseChangeLoopCompletedEnvelopingAut_baseChangeFirstOrderLoopHom]
+
+section RingAut
+
+variable {hΦ hΦs a} {f : S} (hf : f * f = 0)
+
+local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
+local notation "ιS" => LinearMap.baseChange S (LinearMap.comp
+  (AlgHom.toLinearMap (toCompletedEnveloping Φ hΦ hΦs a))
+    (envelopingι (twoCocycleOfBilinear R 𝔤 Φ hΦ hΦs) a))
+local notation "γ" => baseChangeFirstOrderLoopHom f hf hΦ
+local notation "ρ" => baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a
+
+variable (S hΦ hΦs a) in
+/-- The action of the infinitesimal loops `1 + f z` on `S ⊗[R] Û`: the restriction of the loop
+action `TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingRingAut` along
+`TauCeti.CurrentAlgebra.baseChangeFirstOrderLoopHom`. -/
+def baseChangeFirstOrderLoopCompletedEnvelopingRingAut :
+    Multiplicative (S ⊗[R] currentAlgebra R 𝔤) →* RingAut (S ⊗[R] Û) :=
+  (ρ).comp γ
+
+local notation "ργ" => baseChangeFirstOrderLoopCompletedEnvelopingRingAut S hΦ hΦs a hf
+
+/-- The element `z` acts on `S ⊗[R] Û` as the loop `1 + f z`. -/
+@[simp]
+theorem baseChangeFirstOrderLoopCompletedEnvelopingRingAut_apply
+    (z : Multiplicative (S ⊗[R] currentAlgebra R 𝔤)) : ργ z = (ρ) (γ z) :=
+  (rfl)
+
+/-- The infinitesimal loop `1 + f z` acts on `S ⊗[R] Û` by `1 + f • ad (ι z)`. -/
+theorem baseChangeFirstOrderLoopCompletedEnvelopingRingAut_eq_firstOrderAlgEquiv
+    (z : Multiplicative (S ⊗[R] currentAlgebra R 𝔤)) (x : S ⊗[R] Û) :
+    ργ z x = derivationLieAlgebra.firstOrderAlgEquiv f hf
+      (innerDerivation S (ιS z.toAdd)) x :=
+  baseChangeLoopCompletedEnvelopingRingAut_baseChangeFirstOrderLoopHom f hf hΦ hΦs a z x
+
+/-- Infinitesimal loops fix the coefficients `S`. -/
+theorem baseChangeFirstOrderLoopCompletedEnvelopingRingAut_algebraMap
+    (z : Multiplicative (S ⊗[R] currentAlgebra R 𝔤)) (s : S) :
+    ργ z (algebraMap S (S ⊗[R] Û) s) = algebraMap S (S ⊗[R] Û) s := by
+  rw [baseChangeFirstOrderLoopCompletedEnvelopingRingAut_apply]
+  exact baseChangeLoopCompletedEnvelopingRingAut_algebraMap _ s
+
+/-- The inverses of the actions of infinitesimal loops on `S ⊗[R] Û` are coefficientwise
+continuous. -/
+theorem isCoefficientwiseContinuous_baseChangeFirstOrderLoopCompletedEnvelopingRingAut_symm
+    (z : Multiplicative (S ⊗[R] currentAlgebra R 𝔤)) :
+    IsCoefficientwiseContinuous fun x : Û ↦ (ργ z).symm ((1 : S) ⊗ₜ[R] x) := by
+  rw [baseChangeFirstOrderLoopCompletedEnvelopingRingAut_apply]
+  exact isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingRingAut_symm _
+
+/-- **Infinitesimal loops fix the center of `Û`**, for every group and every level. -/
+theorem baseChangeFirstOrderLoopCompletedEnvelopingRingAut_one_tmul_center
+    (z : Multiplicative (S ⊗[R] currentAlgebra R 𝔤)) (w : Subalgebra.center R Û) :
+    ργ z ((1 : S) ⊗ₜ[R] (w : Û)) = 1 ⊗ₜ[R] (w : Û) := by
+  have hw : (1 : S) ⊗ₜ[R] (w : Û) ∈ Subalgebra.center S (S ⊗[R] Û) :=
+    Algebra.TensorProduct.tmul_mem_center_baseChange 1 w.property
+  rw [baseChangeFirstOrderLoopCompletedEnvelopingRingAut_eq_firstOrderAlgEquiv]
+  simp [Ring.lie_def, Subalgebra.mem_center_iff.1 hw]
+
+end RingAut
 
 end TauCeti.CurrentAlgebra

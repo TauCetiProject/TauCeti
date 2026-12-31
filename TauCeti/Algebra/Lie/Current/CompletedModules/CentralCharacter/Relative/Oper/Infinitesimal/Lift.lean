@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.Lift
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.OperFamily
-public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.FirstOrder
+public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.FirstOrder.Basic
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.LoopEquivariance
 
 /-!
