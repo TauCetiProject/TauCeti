@@ -12,6 +12,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Field
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 
 /-!
 # The Weyl element and the open big cell of `GL₂`
@@ -41,11 +43,6 @@ section BigCell
 
 variable {F : Type*} [Field F]
 
-private theorem mem_blockTriangularGroup_id_iff {g : GL (Fin 2) F} :
-    g ∈ blockTriangularGroup F (id : Fin 2 → Fin 2) ↔ g 1 0 = 0 := by
-  rw [show blockTriangularGroup F (id : Fin 2 → Fin 2) = GL2Borel F from
-    blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id, GL2Borel.mem_iff]
-
 private theorem mem_unitriangularSubgroup_id_iff {g : GL (Fin 2) F} :
     g ∈ unitriangularSubgroup (id : Fin 2 → Fin 2) F ↔ g 1 0 = 0 ∧ g 0 0 = 1 ∧ g 1 1 = 1 := by
   rw [mem_unitriangularSubgroup, blockUnitriangular_iff]
@@ -57,30 +54,26 @@ private def unipotentPart (g : GL (Fin 2) F) : unitriangularSubgroup (id : Fin 2
   ⟨GeneralLinearGroup.upperRightHom (g 1 1 / g 1 0),
     mem_unitriangularSubgroup_id_iff.2 (by simp)⟩
 
-private theorem apply_one_one_ne_zero (p : blockTriangularGroup F (id : Fin 2 → Fin 2)) :
-    (p : GL (Fin 2) F) 1 1 ≠ 0 := fun h ↦ by
-  have := (Matrix.isUnit_iff_isUnit_det _).1 (p : GL (Fin 2) F).isUnit
-  rw [Matrix.det_fin_two, mem_blockTriangularGroup_id_iff.1 p.property, h] at this
-  simp at this
-
 private theorem mul_weyl_mul_apply_one_zero (p : blockTriangularGroup F (id : Fin 2 → Fin 2))
     (n : unitriangularSubgroup (id : Fin 2 → Fin 2) F) :
     (p * GL2WeylElement F * n : GL (Fin 2) F) 1 0 = (p : GL (Fin 2) F) 1 1 := by
-  simp [Matrix.mul_apply, Fin.sum_univ_two, mem_blockTriangularGroup_id_iff.1 p.property,
+  simp [Matrix.mul_apply, Fin.sum_univ_two,
+    blockTriangular_id_iff.1 (mem_blockTriangularGroup_iff.1 p.property),
     mem_unitriangularSubgroup_id_iff.1 n.property]
 
 private theorem unipotentPart_mul_weyl_mul (p : blockTriangularGroup F (id : Fin 2 → Fin 2))
     (n : unitriangularSubgroup (id : Fin 2 → Fin 2) F) :
     unipotentPart (p * GL2WeylElement F * n : GL (Fin 2) F) = n := by
-  have hp := mem_blockTriangularGroup_id_iff.1 p.property
+  have hp := blockTriangular_id_iff.1 (mem_blockTriangularGroup_iff.1 p.property)
   have hn := mem_unitriangularSubgroup_id_iff.1 n.property
+  have hp₁ := apply_self_ne_zero_of_mem_blockTriangularGroup F p.property Function.injective_id 1
   have h : (p * GL2WeylElement F * n : GL (Fin 2) F) 1 1 =
       (p : GL (Fin 2) F) 1 1 * (n : GL (Fin 2) F) 0 1 := by
     simp [Matrix.mul_apply, Fin.sum_univ_two, hp, hn]
   refine Subtype.ext (Units.ext ?_)
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [unipotentPart, mul_weyl_mul_apply_one_zero, h, apply_one_one_ne_zero, hn,
+    simp [unipotentPart, mul_weyl_mul_apply_one_zero, h, hp₁, hn,
       -Units.val_mul]
 
 private theorem mul_inv_weyl_mul_unipotentPart_mem {g : GL (Fin 2) F} (hg : g 1 0 ≠ 0) :
@@ -89,7 +82,7 @@ private theorem mul_inv_weyl_mul_unipotentPart_mem {g : GL (Fin 2) F} (hg : g 1 
   have hi : (GL2WeylElement F * unipotentPart g : GL (Fin 2) F)⁻¹ =
       GeneralLinearGroup.upperRightHom (-(g 1 1 / g 1 0)) * GL2WeylElement F := by
     rw [_root_.mul_inv_rev, gl2WeylElement_inv, AddChar.map_neg_eq_inv, unipotentPart]
-  rw [hi, mem_blockTriangularGroup_id_iff]
+  rw [hi, mem_blockTriangularGroup_iff, blockTriangular_id_iff]
   simp [Matrix.mul_apply, Fin.sum_univ_two, mul_div_cancel₀ _ hg]
 
 variable [TopologicalSpace F] [IsTopologicalDivisionRing F] [T1Space F]
@@ -112,7 +105,8 @@ theorem isBigCell_gl2WeylElement :
   -- The inverse of `(p, n) ↦ p * w * n` on the big cell.
   let e : P × N ≃ₜ {g : GL (Fin 2) F | g 1 0 ≠ 0} :=
     { toFun x := ⟨x.1 * w * x.2,
-        (mul_weyl_mul_apply_one_zero x.1 x.2).trans_ne (apply_one_one_ne_zero x.1)⟩
+        (mul_weyl_mul_apply_one_zero x.1 x.2).trans_ne
+          (apply_self_ne_zero_of_mem_blockTriangularGroup F x.1.property Function.injective_id 1)⟩
       invFun g := (⟨g * (w * unipotentPart g.val)⁻¹,
         mul_inv_weyl_mul_unipotentPart_mem g.property⟩, unipotentPart g.val)
       left_inv x := Prod.ext (Subtype.ext <| by
@@ -125,7 +119,7 @@ theorem isBigCell_gl2WeylElement :
   refine ⟨unitriangularSubgroup_le_blockTriangularGroup _,
     (isOpen_ne.preimage (hcont 1 0)).isOpenEmbedding_subtypeVal.comp e.isOpenEmbedding, ?_⟩
   refine (e.surjective.range_comp Subtype.val).trans (Subtype.range_val.trans ?_)
-  exact Set.ext fun _ ↦ mem_blockTriangularGroup_id_iff.not.symm
+  exact Set.ext fun _ ↦ (mem_blockTriangularGroup_iff.trans blockTriangular_id_iff).not.symm
 
 end BigCell
 
@@ -136,9 +130,8 @@ variable (F : Type*) [Field F]
 /-- The Weyl element of `GL₂` normalizes the diagonal matrices. -/
 theorem gl2WeylElement_mem_normalizer_leviSubgroup : GL2WeylElement F ∈
     Subgroup.normalizer (leviSubgroup (id : Fin 2 → Fin 2) F : Set (GL (Fin 2) F)) := by
-  refine Subgroup.mem_normalizer_iff.2 fun g ↦ ?_
-  simpa [Fin.forall_fin_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.vecMul, vecHead, vecTail]
-    using and_comm
+  rw [leviSubgroup_eq_diagonalTorus_of_injective Function.injective_id]
+  exact gl2WeylElement_mem_normalizer_diagonalTorus F
 
 variable [TopologicalSpace F] [IsTopologicalRing F]
 

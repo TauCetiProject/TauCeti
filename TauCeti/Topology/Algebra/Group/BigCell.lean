@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
-import TauCeti.GroupTheory.Coset.InvPreimage
 import TauCeti.Topology.Algebra.Group.Quotient.RightRel
+import TauCeti.Topology.Algebra.GroupAction.SliceChart
 
 /-!
 # Open big cells of topological groups
@@ -70,22 +70,15 @@ theorem isClosed : IsClosed (P : Set G) :=
 /-- The map `n ↦ (w * n)⁻¹ P` is an open embedding of `N` in `G ⧸ P`. -/
 theorem isOpenEmbedding_mk [IsTopologicalGroup G] :
     IsOpenEmbedding fun n : N ↦ (((w * n : G)⁻¹ : G) : G ⧸ P) := by
-  refine .of_continuous_injective_isOpenMap ?_ ?_ ?_
-  · exact QuotientGroup.continuous_mk.comp (by fun_prop)
-  · intro n n' hn
-    have hmem := QuotientGroup.mk_inv_eq_mk_inv_iff.1 hn
-    have := @h.isOpenEmbedding.injective (1, n) (⟨_, hmem⟩, n') (by simp [mul_assoc])
-    exact congrArg Prod.snd this
-  · intro V hV
-    have h₁ := (QuotientGroup.isOpenQuotientMap_mk_inv (K := P)).isOpenMap _
-      (h.isOpenEmbedding.isOpenMap _ (isOpen_univ.prod hV))
-    convert h₁ using 1
-    ext q
-    constructor
-    · rintro ⟨n, hn, rfl⟩
-      exact ⟨w * n, ⟨(1, n), ⟨trivial, hn⟩, by simp⟩, rfl⟩
-    · rintro ⟨_, ⟨⟨p, n⟩, ⟨-, hn⟩, rfl⟩, rfl⟩
-      exact ⟨n, hn, QuotientGroup.mk_inv_eq_mk_inv_iff.2 (by simp [mul_assoc])⟩
+  have he : IsOpenEmbedding fun x : P × N ↦ x.1 • (w * x.2) := by
+    simpa only [Subgroup.smul_def, smul_eq_mul, mul_assoc] using h.isOpenEmbedding
+  -- `n ↦ w * n` is a slice for left multiplication by `P`, whose orbits are the right cosets.
+  convert (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel P).isOpenEmbedding.comp <|
+    (TauCeti.MulAction.isOpenEmbedding_quotientMk_slice (σ := fun n : N ↦ w * (n : G)) isOpen_univ
+      he.injective.injOn (he.isLocalHomeomorph.isLocalHomeomorphOn.mono (Set.subset_univ _))).comp
+        (Homeomorph.Set.univ N).symm.isOpenEmbedding using 1
+  exact funext fun n ↦
+    (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel_mk P (w * n : G)).symm
 
 /-- For an open subgroup `U` of `N`, `(p, u) ↦ p w u` is an open embedding of `P × U`. -/
 theorem isOpenEmbedding_of_isOpen {U : Subgroup G} (hUN : U ≤ N)

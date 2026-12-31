@@ -74,17 +74,10 @@ private theorem mk_subgroupOf_eq_iff (V : SmoothRep.{max v w'} A G) (hNP : N ≤
   refine (Coinvariants.mk_eq_iff _).trans (Iff.trans ?_ (Coinvariants.mk_eq_iff _).symm)
   exact iff_of_eq (congrArg (f - f' ∈ ·) (coinvariantsKer_comp_subtype_subgroupOf V.obj.ρ hNP))
 
-/-- The class of a vector of a representation `V` of `G` in the coinvariants of `N`, for `N` seen as
-a subgroup of `P`. -/
-private noncomputable def mkP (V : SmoothRep.{max v w'} A G) (P N : Subgroup G) :
-    V.obj →ₗ[A] Coinvariants (((resFunctor A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj
-      V).obj.ρ.comp (N.subgroupOf P).subtype) where
-  toFun v := Coinvariants.mk (((resFunctor A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj
-      V).obj.ρ.comp (N.subgroupOf P).subtype) v
-  map_add' := map_add (Coinvariants.mk (((resFunctor A
-    (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj V).obj.ρ.comp (N.subgroupOf P).subtype))
-  map_smul' := map_smul (Coinvariants.mk (((resFunctor A
-    (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj V).obj.ρ.comp (N.subgroupOf P).subtype))
+-- The class of a vector of a representation `ρ` of `G` in the coinvariants of `N`, for `N` seen as
+-- a subgroup of `P`.
+local notation "mk[" ρ ", " P ", " N "]" => Coinvariants.mk (MonoidHom.comp
+  (MonoidHom.comp ρ (Subgroup.subtype P)) (Subgroup.subtype (Subgroup.subgroupOf N P)))
 
 variable [(N.subgroupOf P).Normal] {M : Type v'} [Group M] [TopologicalSpace M]
   [SeparatelyContinuousMul M]
@@ -93,13 +86,13 @@ variable [(N.subgroupOf P).Normal] {M : Type v'} [Group M] [TopologicalSpace M]
 private theorem twist_jacquetFunctor_ρ_apply_mk (ι : M →ₜ* P) (V : SmoothRep.{max v w'} A G)
     {ε : M →* Aˣ} (hε : IsSmoothCharacter ε) (m : M) (v : V.obj) :
     ((twist ε hε).obj ((jacquetFunctor A (N.subgroupOf P) ι).obj ((resFunctor A
-      (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj V))).obj.ρ m (mkP V P N v) =
-      mkP V P N ((ε m : A) • V.obj.ρ (ι m) v) :=
+      (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj V))).obj.ρ m (mk[V.obj.ρ, P, N] v) =
+      mk[V.obj.ρ, P, N] ((ε m : A) • V.obj.ρ (ι m) v) :=
   have h₁ := twist_obj_obj_ρ_apply ε hε ((jacquetFunctor A (N.subgroupOf P) ι).obj ((resFunctor A
-    (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj V)) m (mkP V P N v)
+    (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj V)) m (mk[V.obj.ρ, P, N] v)
   have h₂ := jacquetFunctor_obj_obj_ρ_apply_mk (N.subgroupOf P) ι ((resFunctor A
     (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj V) m v
-  (h₁.trans (congrArg (ε m • ·) h₂)).trans (map_smul (mkP V P N) (ε m : A) _).symm
+  (h₁.trans (congrArg (ε m • ·) h₂)).trans (map_smul mk[V.obj.ρ, P, N] (ε m : A) _).symm
 
 variable [WeaklyLocallyCompactSpace N]
   [CompactSpace (G ⧸ P)]
@@ -114,10 +107,10 @@ variable [WeaklyLocallyCompactSpace N]
 
 omit [(N.subgroupOf P).Normal] [SeparatelyContinuousMul M] in
 include hU ha hα in
-private theorem mkP_ρ_cellSection {X : SmoothRep.{max v w'} A P} (m : M) (x : X.obj) :
-    mkP ((indFunctor.{u, v, w'} A P).obj X) P N
+private theorem mk_subgroupOf_ρ_cellSection {X : SmoothRep.{max v w'} A P} (m : M) (x : X.obj) :
+    mk[((indFunctor.{u, v, w'} A P).obj X).obj.ρ, P, N]
         (((indFunctor.{u, v, w'} A P).obj X).obj.ρ (ι m) (cellSection h hUN ho hc x)) =
-      mkP ((indFunctor.{u, v, w'} A P).obj X) P N (cellSection h hUN ho hc
+      mk[((indFunctor.{u, v, w'} A P).obj X).obj.ρ, P, N] (cellSection h hUN ho hc
         ((N.modulusChar hP hq hmod a (ι m) : A) • X.obj.ρ (ι (α m)) x)) := by
   obtain ⟨k, hk⟩ := hmod (ι m)
   have key := mk_ρ_cellSection h hUN ho hc hU (ι m).property (hP (ι m).property) (hα m)
@@ -127,35 +120,23 @@ private theorem mkP_ρ_cellSection {X : SmoothRep.{max v w'} A P} (m : M) (x : X
   exact (mk_subgroupOf_eq_iff _ h.le).2 key
 
 include hU hι ha hα hχδ in
-private theorem twist_ρ_mkP_cellSection (W : SmoothRep.{max v w'} A M)
+private theorem twist_ρ_mk_cellSection (W : SmoothRep.{max v w'} A M)
     {X : SmoothRep.{max v w'} A P} (e : W.obj →ₗ[A] X.obj)
     (he : ∀ p x, X.obj.ρ p (e x) = e ((δ p : A) • W.obj.ρ (φ p) x)) (m : M) (x : W.obj) :
     ((twist (δ.comp (ι : M →* P))⁻¹ (hδ.comp ι.continuous).inv).obj
       ((jacquetFunctor A (N.subgroupOf P) ι).obj ((resFunctor A
         (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj
           ((indFunctor.{u, v, w'} A P).obj X)))).obj.ρ m
-            (mkP ((indFunctor.{u, v, w'} A P).obj X) P N (cellSection h hUN ho hc (e x))) =
-      mkP ((indFunctor.{u, v, w'} A P).obj X) P N
+            (mk[((indFunctor.{u, v, w'} A P).obj X).obj.ρ, P, N] (cellSection h hUN ho hc (e x))) =
+      mk[((indFunctor.{u, v, w'} A P).obj X).obj.ρ, P, N]
         (cellSection h hUN ho hc (e ((χ m : A) • W.obj.ρ (α m) x))) := by
   refine (twist_jacquetFunctor_ρ_apply_mk ι _ _ m _).trans ?_
-  rw [map_smul, mkP_ρ_cellSection h hUN ho hc hU ι hP hq hmod ha α hα, ← map_smul, ← map_smul, he,
-    hι, ← map_smul, ← map_smul, smul_smul, smul_smul, ← Units.val_mul, ← Units.val_mul]
+  rw [map_smul, mk_subgroupOf_ρ_cellSection h hUN ho hc hU ι hP hq hmod ha α hα, ← map_smul,
+    ← map_smul, he, hι, ← map_smul, ← map_smul, smul_smul, smul_smul, ← Units.val_mul,
+    ← Units.val_mul]
   have hχ' : (δ.comp (ι : M →* P))⁻¹ m * (N.modulusChar hP hq hmod a (ι m) * δ (ι (α m))) = χ m :=
     inv_mul_eq_iff_eq_mul.2 (by rw [← hχδ, mul_comm]; rfl)
   rw [mul_assoc, hχ']
-
-/-- The identity map from `W` to the twist by `δ` of its inflation. -/
-private def inflateTwist (W : SmoothRep.{max v w'} A M) :
-    W.obj →ₗ[A] ((twist δ hδ).obj ((resFunctor A φ).obj W)).obj where
-  toFun x := x
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-omit [SeparatelyContinuousMul M] [CompactSpace (G ⧸ P)] in
-private theorem ρ_inflateTwist (W : SmoothRep.{max v w'} A M) (p : P) (x : W.obj) :
-    ((twist δ hδ).obj ((resFunctor A φ).obj W)).obj.ρ p (inflateTwist φ hδ W x) =
-      inflateTwist φ hδ W ((δ p : A) • W.obj.ρ (φ p) x) :=
-  twist_obj_obj_ρ_apply δ hδ ((resFunctor A φ).obj W) p x
 
 /-- **The big cell in the Jacquet module of a twisted induced representation.** The natural
 transformation sends a vector `x` of `W` to the class of the cell section `f_{U,x}`. Its source is
@@ -168,35 +149,37 @@ noncomputable def twistedBigCellHom :
         jacquetFunctor A (N.subgroupOf P) ι ⋙
           twist (δ.comp (ι : M →* P))⁻¹ (hδ.comp ι.continuous).inv where
   app W := ObjectProperty.homMk <| Rep.ofHom <|
-    { toLinearMap := mkP ((twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W) P N ∘ₗ
-        cellSection h hUN ho hc ∘ₗ inflateTwist φ hδ W
+    { toLinearMap := mk[((twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W).obj.ρ, P, N] ∘ₗ
+        cellSection (X := (twist δ hδ).obj ((resFunctor A φ).obj W)) h hUN ho hc
       isIntertwining' m := LinearMap.ext fun x ↦ by
         have h₁ : ((resFunctor A α ⋙ twist χ hχ).obj W).obj.ρ m x =
           (χ m : A) • W.obj.ρ (α m) x := twist_obj_obj_ρ_apply χ hχ ((resFunctor A α).obj W) m x
-        have h₂ := twist_ρ_mkP_cellSection h hUN ho hc hU φ ι hι hP hq hmod ha hδ α hα hχδ W
-          (inflateTwist φ hδ W) (ρ_inflateTwist φ hδ W) m x
+        have h₂ := twist_ρ_mk_cellSection h hUN ho hc hU φ ι hι hP hq hmod ha hδ α hα hχδ W
+          (X := (twist δ hδ).obj ((resFunctor A φ).obj W)) LinearMap.id
+            (twist_obj_obj_ρ_apply δ hδ ((resFunctor A φ).obj W)) m x
         refine Eq.trans ?_ h₂.symm
-        exact congrArg (mkP ((twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W) P N ∘ₗ
-          cellSection h hUN ho hc ∘ₗ inflateTwist φ hδ W) h₁ }
+        exact congrArg (mk[((twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W).obj.ρ, P, N] ∘ₗ
+          cellSection (X := (twist δ hδ).obj ((resFunctor A φ).obj W)) h hUN ho hc) h₁ }
   naturality W W' g := hom_ext_apply fun x ↦ by
-    have h₁ := indFunctor_map_cellSection h hUN ho hc ((twist δ hδ).map ((resFunctor A φ).map g))
-      (inflateTwist φ hδ W x)
-    have h₂ : ((twist δ hδ).map ((resFunctor A φ).map g)).hom.hom (inflateTwist φ hδ W x) =
-      inflateTwist φ hδ W' (g.hom.hom x) := twist_map_hom_hom_apply δ hδ _ _
+    let V := (twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W
+    let V' := (twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W'
+    have h₁ := indFunctor_map_cellSection h hUN ho hc ((twist δ hδ).map ((resFunctor A φ).map g)) x
+    have h₂ : ((twist δ hδ).map ((resFunctor A φ).map g)).hom.hom x = g.hom.hom x :=
+      twist_map_hom_hom_apply δ hδ _ _
     let F := (twistedParabolicInd.{u, v, v', w'} A P φ hδ).map g
     let i : P →ₜ* G := ⟨P.subtype, continuous_subtypeVal⟩
     have h₃ : ((resFunctor A α ⋙ twist χ hχ).map g).hom.hom x = g.hom.hom x :=
       twist_map_hom_hom_apply χ hχ ((resFunctor A α).map g) x
-    have h₄ (f : ((twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W).obj) :
+    have h₄ (f : V.obj) :
         ((resFunctor A i ⋙ jacquetFunctor A (N.subgroupOf P) ι ⋙
-          twist (δ.comp (ι : M →* P))⁻¹ (hδ.comp ι.continuous).inv).map F).hom.hom (mkP _ P N f) =
-            mkP _ P N (F.hom.hom f) :=
+          twist (δ.comp (ι : M →* P))⁻¹ (hδ.comp ι.continuous).inv).map F).hom.hom
+            (mk[V.obj.ρ, P, N] f) = mk[V'.obj.ρ, P, N] (F.hom.hom f) :=
       (twist_map_hom_hom_apply (δ.comp (ι : M →* P))⁻¹ (hδ.comp ι.continuous).inv
-        ((jacquetFunctor A (N.subgroupOf P) ι).map ((resFunctor A i).map F)) (mkP _ P N f)).trans
+        ((jacquetFunctor A (N.subgroupOf P) ι).map ((resFunctor A i).map F)) _).trans
         (jacquetFunctor_map_hom_hom_apply_mk (N.subgroupOf P) ι ((resFunctor A i).map F) f)
-    exact (congrArg (fun y ↦ mkP ((twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W') P N
-      (cellSection h hUN ho hc (inflateTwist φ hδ W' y))) h₃).trans <|
-        (congrArg (mkP ((twistedParabolicInd.{u, v, v', w'} A P φ hδ).obj W') P N)
+    exact (congrArg (fun y ↦ mk[V'.obj.ρ, P, N] (cellSection
+      (X := (twist δ hδ).obj ((resFunctor A φ).obj W')) h hUN ho hc y)) h₃).trans <|
+        (congrArg mk[V'.obj.ρ, P, N]
           (h₁.trans (congrArg (cellSection h hUN ho hc) h₂))).symm.trans (h₄ _).symm
 
 /-- The morphism `twistedBigCellHom` sends `x` to the class of the cell section `f_{U,x}`. -/

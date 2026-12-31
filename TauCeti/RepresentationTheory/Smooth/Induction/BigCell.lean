@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.Smooth.Induction
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants.Exact
 public import TauCeti.Topology.Algebra.Group.BigCell
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
+import TauCeti.Logic.Function.Extend
+import TauCeti.RepresentationTheory.EquivariantExtension
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
@@ -66,34 +68,40 @@ variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
 section CellFun
 
 /-- The function on `G` with value `ρ p x` at `p * w * u`, for `p ∈ P` and `u ∈ U`, and with value
-`0` outside `P w U`. -/
-private noncomputable def cellFun (X : SmoothRep.{max v w'} A P) (w : G) (U : Subgroup G)
+`0` outside `P w U`: the equivariant extension of the value `x` at `w`. -/
+private noncomputable abbrev cellFun (X : SmoothRep.{max v w'} A P) (w : G) (U : Subgroup G)
     (x : X.obj) : G → X.obj :=
-  extend (fun y : P × U ↦ (y.1 : G) * w * y.2) (fun y ↦ X.obj.ρ y.1 x) 0
+  X.obj.ρ.cosetExtension P.subtype (fun _ : Unit ↦ w) U fun _ ↦ x
 
 variable (h : P.IsBigCell N w) (hUN : U ≤ N) (x : X.obj)
 
 include h hUN
 
 omit [IsTopologicalGroup G] in
-private theorem cellFun_apply_of_mem (p : P) {n : G} (hn : n ∈ U) :
-    cellFun X w U x (p * w * n) = X.obj.ρ p x := by
-  have hinj : Injective fun y : P × U ↦ (y.1 : G) * w * y.2 :=
-    h.isOpenEmbedding.injective.comp (injective_id.prodMap (Subgroup.inclusion_injective hUN))
-  exact hinj.extend_apply _ _ (p, ⟨n, hn⟩)
+private theorem cosetCompatible_cellFun :
+    X.obj.ρ.CosetCompatible P.subtype (fun _ : Unit ↦ w) U fun _ ↦ x := by
+  refine (X.obj.ρ.cosetCompatible_iff _ _ _ _).2 fun p _ _ hp ↦ ?_
+  have := @h.isOpenEmbedding.injective (p, 1) (1, ⟨_, hUN hp⟩) (by simp [mul_assoc])
+  have hp₁ : p = 1 := congrArg Prod.fst this
+  rw [hp₁, map_one, one_apply_eq_self]
 
 omit [IsTopologicalGroup G] in
-private theorem cellFun_apply_of_notMem (p : P) {n : G} (hn : n ∈ N) (hnU : n ∉ U) :
-    cellFun X w U x (p * w * n) = 0 := by
-  refine extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hnU ?_
-  have hyn := h.isOpenEmbedding.injective (a₁ := (y.1, ⟨y.2, hUN y.2.property⟩))
-    (a₂ := (p, ⟨n, hn⟩)) hy
-  have hyn' : (y.2 : G) = n := congrArg (fun z ↦ (z.2 : G)) hyn
-  exact hyn' ▸ y.2.property
+private theorem cellFun_apply_of_mem (p : P) {n : G} (hn : n ∈ U) :
+    cellFun X w U x (p * w * n) = X.obj.ρ p x :=
+  X.obj.ρ.cosetExtension_eq_of_mk_eq P.subtype _ U _ (cosetCompatible_cellFun h hUN x) (h := ())
+    (QuotientGroup.mk_mul_of_mem _ hn).symm
+
+omit [IsTopologicalGroup G] in
+omit h hUN in
+private theorem cellFun_apply_eq_zero_of_forall_ne {g : G}
+    (hg : ∀ (p : P) (u : U), (p : G) * w * u ≠ g) : cellFun X w U x g = 0 :=
+  X.obj.ρ.cosetExtension_eq_zero_of_not_exists P.subtype _ U _ fun ⟨p, _, hp⟩ ↦
+    hg p ⟨_, QuotientGroup.eq.1 hp⟩ (mul_inv_cancel_left _ _)
 
 omit [IsTopologicalGroup G] in
 private theorem cellFun_apply_eq_zero {g : G} (hg : g ∈ P) : cellFun X w U x g = 0 :=
-  extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ h.mul_mul_notMem y.1 ⟨y.2, hUN y.2.property⟩ (hy ▸ hg)
+  cellFun_apply_eq_zero_of_forall_ne x fun p u hu ↦
+    h.mul_mul_notMem p ⟨u, hUN u.property⟩ (hu ▸ hg)
 
 omit [IsTopologicalGroup G] in
 private theorem cellFun_weyl_mul_of_mem {n : G} (hn : n ∈ U) : cellFun X w U x (w * n) = x := by
@@ -101,30 +109,23 @@ private theorem cellFun_weyl_mul_of_mem {n : G} (hn : n ∈ U) : cellFun X w U x
 
 omit [IsTopologicalGroup G] in
 private theorem cellFun_weyl_mul_of_notMem {n : G} (hn : n ∈ N) (hnU : n ∉ U) :
-    cellFun X w U x (w * n) = 0 := by
-  simpa using cellFun_apply_of_notMem.{u, v, w'} h hUN x 1 hn hnU
-
-omit [IsTopologicalGroup G] in
-private theorem cellFun_apply_mul (p : P) (g : G) :
-    cellFun X w U x (p * g) = X.obj.ρ p (cellFun X w U x g) := by
-  by_cases hg : g ∈ P
-  · rw [cellFun_apply_eq_zero h hUN x hg, map_zero,
-      cellFun_apply_eq_zero h hUN x (P.mul_mem p.property hg)]
-  · obtain ⟨p', n, rfl⟩ := h.exists_eq_of_notMem hg
-    have hp : (p : G) * (p' * w * n) = (p * p' : P) * w * n := by simp [mul_assoc]
-    rw [hp]
-    by_cases hn : (n : G) ∈ U
-    · rw [cellFun_apply_of_mem h hUN x _ hn, cellFun_apply_of_mem h hUN x _ hn, map_mul,
-        mul_apply_eq_comp]
-    · rw [cellFun_apply_of_notMem h hUN x _ n.property hn,
-        cellFun_apply_of_notMem h hUN x _ n.property hn, map_zero]
+    cellFun X w U x (w * n) = 0 :=
+  cellFun_apply_eq_zero_of_forall_ne x fun p u hu ↦ hnU <| by
+    have := @h.isOpenEmbedding.injective (p, ⟨u, hUN u.property⟩) (1, ⟨n, hn⟩) (by simpa using hu)
+    have hun : (u : G) = n := congrArg (fun z ↦ (z.2 : G)) this
+    exact hun ▸ u.property
 
 private theorem isLocallyConstant_cellFun (ho : IsOpen (U.subgroupOf N : Set N))
     (hc : IsCompact (U : Set G)) : IsLocallyConstant (cellFun X w U x) := by
   have := X.property
-  refine IsLocallyConstant.extend_zero
-    ((isLocallyConstant_orbit X.obj.ρ x).comp_continuous continuous_fst)
-    (h.isOpenEmbedding_of_isOpen hUN ho) ?_
+  -- On the open set `P w U` the function is an orbit map of `X`.
+  rw [← extend_comp_eq_of_forall_notMem_range (f := fun y : P × U ↦ (y.1 : G) * w * y.2)
+    (v := cellFun X w U x) (e := 0) fun g hg ↦
+      cellFun_apply_eq_zero_of_forall_ne x fun p u hu ↦ hg ⟨(p, u), hu⟩]
+  refine IsLocallyConstant.extend_zero ?_ (h.isOpenEmbedding_of_isOpen hUN ho) ?_
+  · have he : cellFun X w U x ∘ (fun y : P × U ↦ (y.1 : G) * w * y.2) = fun y ↦ X.obj.ρ y.1 x :=
+      funext fun y ↦ cellFun_apply_of_mem h hUN x y.1 y.2.property
+    exact he ▸ (isLocallyConstant_orbit X.obj.ρ x).comp_continuous continuous_fst
   -- The range is `P w U`, the product of a closed and of a compact set.
   convert h.isClosed.mul_right_of_isCompact (hc.image (continuous_const_mul w)) using 1
   ext g
@@ -133,8 +134,9 @@ private theorem isLocallyConstant_cellFun (ho : IsOpen (U.subgroupOf N : Set N))
 
 private theorem cellFun_mem_smoothVectors [CompactSpace (G ⧸ P)]
     (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G)) :
-    (⟨cellFun X w U x, mem_coindV.2 (cellFun_apply_mul h hUN x)⟩ : X.obj.ρ.coindV P.subtype) ∈
-      (X.obj.ρ.coind P.subtype).smoothVectors := by
+    (⟨cellFun X w U x, mem_coindV.2 <|
+      X.obj.ρ.cosetExtension_mul_left P.subtype _ U _ (cosetCompatible_cellFun h hUN x)⟩ :
+        X.obj.ρ.coindV P.subtype) ∈ (X.obj.ρ.coind P.subtype).smoothVectors := by
   have hl := isLocallyConstant_cellFun h hUN x ho hc
   refine (mem_compactInduction_iff.1 <| mem_compactInduction_iff_isLocallyConstant.2 ⟨hl, ?_⟩).1
   -- The support modulo `P` is closed in the compact space `G ⧸ P`.
@@ -174,18 +176,10 @@ variable [CompactSpace (G ⧸ P)] (hUN : U ≤ N) (ho : IsOpen (U.subgroupOf N :
 with `f_{U,x} (w * u) = x` for `u` in the compact open subgroup `U` of `N`. -/
 noncomputable def cellSection : X.obj →ₗ[A] ((indFunctor.{u, v, w'} A P).obj X).obj where
   toFun x := ⟨⟨cellFun X w U x, _⟩, cellFun_mem_smoothVectors h hUN x ho hc⟩
-  map_add' x y := by
-    refine indFunctor_obj_ext_of_isBigCell h ?_ fun n hn ↦ ?_
-    · simp [cellFun_apply_eq_zero h hUN _ P.one_mem]
-    · by_cases hnU : n ∈ U
-      · simp [cellFun_weyl_mul_of_mem h hUN _ hnU]
-      · simp [cellFun_weyl_mul_of_notMem h hUN _ hn hnU]
-  map_smul' a x := by
-    refine indFunctor_obj_ext_of_isBigCell h ?_ fun n hn ↦ ?_
-    · simp [cellFun_apply_eq_zero h hUN _ P.one_mem]
-    · by_cases hnU : n ∈ U
-      · simp [cellFun_weyl_mul_of_mem h hUN _ hnU]
-      · simp [cellFun_weyl_mul_of_notMem h hUN _ hn hnU]
+  map_add' x y := indFunctor_obj_ext fun g ↦
+    X.obj.ρ.cosetExtension_add P.subtype _ U (fun _ ↦ x) (fun _ ↦ y) g
+  map_smul' a x := indFunctor_obj_ext fun g ↦
+    X.obj.ρ.cosetExtension_smul P.subtype _ U a (fun _ ↦ x) g
 
 variable (x : X.obj)
 
@@ -307,18 +301,8 @@ private theorem smoothAverage_cellSection [CompactSpace V] (hUV : U ≤ V) (hVN 
   -- The value at `w` of the translate of `f` by `v` is `x` if `v ∈ U`, and `0` otherwise.
   have hev (v : V) : evalAt X w (ρ v f) = f.val.val (w * v) := rfl
   have hstab : U.subgroupOf V ≤ stabilizer (ρ.comp V.subtype) f := fun u hu ↦
-    mem_stabilizer.2 <| by
-      have hu : (u : G) ∈ U := hu
-      refine indFunctor_obj_ext_of_isBigCell h ?_ fun n hn ↦ ?_
-      · exact (cellFun_apply_eq_zero h hUN x (P.mul_mem P.one_mem (h.le (hUN hu)))).trans
-          (cellSection_apply_one h hUN ho hc x).symm
-      · refine (congrArg f.val.val (mul_assoc w n u)).trans ?_
-        by_cases hnU : n ∈ U
-        · exact (cellSection_apply_of_mem h _ _ _ _ (U.mul_mem hnU hu)).trans
-            (cellSection_apply_of_mem h _ _ _ _ hnU).symm
-        · exact (cellSection_apply_of_notMem h _ _ _ _ (N.mul_mem hn (hUN hu))
-            (mt (U.mul_mem_cancel_right hu).1 hnU)).trans
-              (cellSection_apply_of_notMem h _ _ _ _ hn hnU).symm
+    mem_stabilizer.2 <| indFunctor_obj_ext fun g ↦
+      X.obj.ρ.cosetExtension_mul_right P.subtype _ U (fun _ ↦ x) g (Subgroup.mem_subgroupOf.1 hu)
   have key : evalAt X w (smoothAverage (ρ.comp V.subtype) hV f) =
       Ring.inverse (U.relIndex V : A) • x := by
     rw [smoothAverage_apply_of_le (ρ.comp V.subtype) hV hH hstab, map_smul,

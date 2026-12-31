@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
 
 /-!
@@ -34,8 +35,8 @@ The target is a subgroup of `GL m R`. The same projection with values in the pro
   `TauCeti.leviProjection_mem_unitriangularSubgroup_iff`: for a finer ranking `b'`, a block
   triangular matrix lies in the parabolic subgroup of `b'`, or in its unipotent radical, exactly
   when its projection does.
-* `TauCeti.isMulCommutative_leviSubgroup_of_injective`: the Levi subgroup is commutative if the
-  ranking is injective.
+* `TauCeti.leviSubgroup_eq_diagonalTorus_of_injective`: the Levi subgroup is the diagonal torus if
+  the ranking is injective.
 -/
 
 public section
@@ -141,14 +142,9 @@ theorem ker_leviProjection :
   Subgroup.ext leviProjection_eq_one_iff
 
 omit [LinearOrder α] in
-/-- If the ranking is injective, then the Levi subgroup consists of diagonal matrices, and so it is
-commutative. -/
-theorem isMulCommutative_leviSubgroup_of_injective (hb : Function.Injective b) :
-    IsMulCommutative (leviSubgroup b R) := by
-  have hd {g : GL m R} (hg : g ∈ leviSubgroup b R) : (g : Matrix m m R).IsDiag := fun i j hij ↦
-    (mem_leviSubgroup b).1 hg i j (hb.ne hij)
-  refine .of_setLike_mul_comm fun g hg h hh ↦ Units.ext ?_
-  rw [Units.val_mul, Units.val_mul, ← (hd hg).diagonal_diag, ← (hd hh).diagonal_diag]
-  exact commute_diagonal _ _
+/-- If the ranking of `Fin n` is injective, then the Levi subgroup is the diagonal torus. -/
+theorem leviSubgroup_eq_diagonalTorus_of_injective {n : ℕ} {b : Fin n → α}
+    (hb : Function.Injective b) : leviSubgroup b R = diagonalTorus R n :=
+  Subgroup.ext fun g ↦ by simp [IsDiag, Pairwise, hb.ne_iff]
 
 end TauCeti

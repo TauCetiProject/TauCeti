@@ -9,9 +9,9 @@ public import TauCeti.RepresentationTheory.Smooth.Abelian
 public import TauCeti.RepresentationTheory.Smooth.Character
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Normalized.GeneralLinear
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.BigCell
-import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.CompactExhaustion
 import TauCeti.Algebra.Homology.Ext.Realization
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.RepresentationTheory.Smooth.Center.Ext
@@ -94,14 +94,6 @@ universe u v w
 variable {F : Type v} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
   {A : Type u} [CommRing A] {r : Aˣ}
 
-/-- If the order of the residue field is a unit, then so is the residue characteristic. -/
-private theorem isUnit_ringChar_residueField (hr : (r : A) ^ 2 = Nat.card 𝓀[F]) :
-    IsUnit (ringChar 𝓀[F] : A) := by
-  have := Fintype.ofFinite 𝓀[F]
-  obtain ⟨n, -, hn⟩ := FiniteField.card 𝓀[F] (ringChar 𝓀[F])
-  rw [Nat.card_eq_fintype_card, hn, Nat.cast_pow, ← Units.val_pow_eq_pow_val] at hr
-  exact (isUnit_pow_iff n.ne_zero).1 (hr ▸ (r ^ 2).isUnit)
-
 private theorem mul_eq_gl2WeylConj_mul (t : leviSubgroup (id : Fin 2 → Fin 2) F) :
     GL2WeylElement F * (t : GL (Fin 2) F) = gl2WeylConj F t * GL2WeylElement F := by
   rw [coe_gl2WeylConj_apply, inv_mul_cancel_right]
@@ -118,7 +110,7 @@ theorem exists_shortExact_normalizedJacquetFunctorGL_fin_two (hr : (r : A) ^ 2 =
       ∀ W, (ShortComplex.mk _ _ (hf W)).ShortExact := by
   obtain ⟨K, hK, hNK, hKi⟩ :=
     exists_monotone_isOpen_isCompact_hasUnitProOrder_unitriangularSubgroup_eq_iSup (F := F)
-      (id : Fin 2 → Fin 2) (isUnit_ringChar_residueField hr)
+      (id : Fin 2 → Fin 2) (FiniteField.isUnit_natCast_natCard_iff.1 (hr ▸ r.isUnit.pow 2))
   have hN : (unitriangularSubgroup (id : Fin 2 → Fin 2) F).subgroupOf (blockTriangularGroup F id) =
       (continuousLeviProjection (id : Fin 2 → Fin 2) F : blockTriangularGroup F (id : Fin 2 → Fin 2)
         →* leviSubgroup (id : Fin 2 → Fin 2) F).ker := by
@@ -181,7 +173,9 @@ theorem nonempty_normalizedJacquetFunctorGL_iso_biprod_of_isUnit_sub
         ((normalizedParabolicIndGL.{max v w, v, 0, w} A (id : Fin 2 → Fin 2) r).obj hχ.smoothRep) ≅
       (hχ.comp (gl2WeylConj F).continuous).smoothRep ⊞ hχ.smoothRep) := by
   obtain ⟨f, g, hfg, hS⟩ := exists_shortExact_normalizedJacquetFunctorGL_smoothRep.{v, w} hr hχ
-  have := isMulCommutative_leviSubgroup_of_injective (R := F) (Function.injective_id (α := Fin 2))
+  have : IsMulCommutative (leviSubgroup (id : Fin 2 → Fin 2) F) := by
+    rw [leviSubgroup_eq_diagonalTorus_of_injective Function.injective_id]
+    infer_instance
   let : CommGroup (leviSubgroup (id : Fin 2 → Fin 2) F) :=
     { (inferInstance : Group (leviSubgroup (id : Fin 2 → Fin 2) F)) with
       mul_comm := mul_comm' }
