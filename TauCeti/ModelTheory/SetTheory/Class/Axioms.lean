@@ -9,6 +9,7 @@ public import TauCeti.ModelTheory.SetTheory.Class
 public import TauCeti.ModelTheory.SetTheory.Ordinal
 public import TauCeti.SetTheory.ZFC.Ordinal
 import Mathlib.Basic.Finite.Sum
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # The axioms of ZFC in a transitive class
@@ -438,10 +439,8 @@ theorem IsTransitive.union_mem {x y : ZFSet.{u}} (hx : x ∈ C) (hy : y ∈ C) :
   sUnion_pair x y ▸ hC.sUnion_mem (hC.insert_singleton_mem hx hy)
 
 /-- A transitive class satisfying ZF contains the intersection of any two of its members. -/
-theorem IsTransitive.inter_mem {x y : ZFSet.{u}} (hx : x ∈ C) (hy : y ∈ C) : x ∩ y ∈ C := by
-  have heq : x ∩ y = x.sep (· ∈ y) := by ext t; simp
-  rw [heq]
-  refine hC.sep_mem_of_formula (α := Unit)
+theorem IsTransitive.inter_mem {x y : ZFSet.{u}} (hx : x ∈ C) (hy : y ∈ C) : x ∩ y ∈ C :=
+  sep_mem x y ▸ hC.sep_mem_of_formula (α := Unit)
     (mem.formula₂ (var (.inr 0)) (var (.inl ()))) (fun _ ↦ ⟨y, hy⟩) hx fun t _ ↦ by simp
 
 /-- A transitive class satisfying ZF is closed under `insert`. -/
@@ -487,17 +486,11 @@ theorem IsTransitive.range_mem_of_formula [Finite α]
   let ψ : Language.set.Formula ((α ⊕ Unit) ⊕ Fin 1) :=
     (BoundedFormula.relabel (k := 0) g φ).exMem (var (Sum.inl (Sum.inl (Sum.inr ()))))
   refine hC.sep_mem_of_formula ψ (Sum.elim v fun _ ↦ ⟨A, hA⟩) hz fun y _ ↦ ?_
-  have hval (x : C) :
-      Sum.elim (Sum.elim (Sum.elim v fun _ ↦ ⟨A, hA⟩) ![y]) (Fin.snoc (default : Fin 0 → C) x) ∘
-        g = Sum.elim v ![x, y] := by
-    ext (a | i)
-    · rfl
-    · match i with
-      | 0 => simp [g, Fin.snoc]
-      | 1 => simp [g]
-  simp only [ψ, Formula.Realize, realize_exMem, relMap_mem, Term.realize_var, Sum.elim_inl,
-    Sum.elim_inr, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Formula.boundedFormula_realize_relabel, hval]
+  rw [Formula.Realize, Matrix.empty_eq (default : Fin 0 → C)]
+  simp only [ψ, g, realize_exMem, relMap_mem, Term.realize_var,
+    Formula.boundedFormula_realize_relabel, Matrix.Fin.snoc_vecEmpty, Sum.comp_elim,
+    ← Function.comp_assoc, Sum.elim_comp_inl, Matrix.comp_vec2, Sum.elim_inl, Sum.elim_inr,
+    Matrix.cons_val_zero, Matrix.cons_val_one]
   constructor
   · rintro ⟨x, hxA, hxφ⟩
     exact ⟨x, hxA, (h x y hxA).1 hxφ⟩
@@ -508,10 +501,7 @@ end ModelZF
 
 /-- The universe class `Set.univ` is a model of ZFC. -/
 instance model_zfc_univ : (Set.univ : ZFClass.{u}) ⊨ Theory.zfc :=
-  (Theory.model_iff Theory.zfc).2 fun φ hφ ↦
-    (StrongHomClass.realize_sentence
-      (Substructure.topEquiv (L := Language.set) (M := ZFSet.{u})) φ).2
-      (Theory.realize_sentence_of_mem Theory.zfc hφ)
+  StrongHomClass.theory_model (Substructure.topEquiv (L := Language.set) (M := ZFSet.{u})).symm
 
 end ZFClass
 
