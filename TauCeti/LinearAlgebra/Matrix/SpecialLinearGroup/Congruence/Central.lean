@@ -20,23 +20,27 @@ import TauCeti.RingTheory.StableRange.Commutative
 /-!
 # Centrality and prime-order characters of the congruence kernel of SL₂
 
-Let `A` be a domain with finite quotients and `Γ = SL₂(A)`. Let `C` be the kernel of the map
-from the profinite completion of `Γ` to its congruence completion. Write `Γ(I)` for the
-principal congruence subgroup at level `I`, and
-`Eˢ(I)` for the normal closure in `Γ` of the upper transvections of level `I`.
+Let `A` be a commutative ring with finite quotients and `Γ = SL₂(A)`. Let `C` be the kernel
+of the map from the profinite completion of `Γ` to its congruence completion. Write `Γ(I)` for
+the principal congruence subgroup at level `I`, and `Eˢ(I)` for the normal closure in `Γ` of the
+upper transvections of level `I`.
 
-In a finite quotient killing `Eˢ(I)` for a nonzero ideal `I`, the image of `C` equals that of
-`Γ(I)`. Indeed, `FiniteIndexNormalSubgroup.map_congruenceKernel_coordinateHom` identifies the
-image with the intersection of the images of all nonzero levels. Serre's transition formula
+When `A` is a domain, the images of `C` and `Γ(I)` coincide in any finite quotient killing
+`Eˢ(I)` for a nonzero ideal `I`. Indeed,
+`FiniteIndexNormalSubgroup.map_congruenceKernel_coordinateHom` identifies the image of `C`
+with the intersection of the images of all nonzero levels. Serre's transition formula
 `Ideal.serreElementarySubgroup_sup_ker_map_quotientMk` shows that these images stabilize.
 
-Given a unit of infinite order, `Subgroup.exists_serreElementarySubgroup_le_of_not_isOfFinOrder`
-provides such a level in every finite quotient. Thus the commutator bound
+For centrality it suffices that the image of `C` lies in that of `Γ(I)`, which holds over any
+such ring. Every finite quotient kills some `Eˢ(I)` of nonzero level in characteristic zero
+by `Subgroup.exists_serreElementarySubgroup_le`, or given a unit of infinite order by
+`Subgroup.exists_serreElementarySubgroup_le_of_not_isOfFinOrder`. Thus the commutator bound
 `⁅Γ, Γ(I)⁆ ≤ Eˢ(I)` at every nonzero level implies centrality of `C`. For localizations of `ℤ`, see
 `Ideal.commutator_top_ker_map_quotientMk_le_serreElementarySubgroup_of_isLocalization_int`.
 
-In characteristic zero, when `C` is central and the natural number `p` is invertible in `A`,
-we test the congruence subgroup property by prime-order characters at levels prime to `p`.
+In characteristic zero, suppose the natural number `p` is invertible in `A` and the image of
+`C` in every finite quotient is nilpotent, as happens when `C` is central. We test the
+congruence subgroup property by prime-order characters at levels prime to `p`.
 `Subgroup.exists_serreElementarySubgroup_le_of_isUnit_natCast` obtains these levels from
 `Subgroup.exists_normalClosure_transvection_span_le`. A nontrivial finite image of `C` yields
 a character by `TauCeti.exists_surjective_hom_zmod_of_prime_dvd_card`. Conversely,
@@ -74,19 +78,23 @@ theorem map_congruenceKernel_coordinateHom_of_serreElementarySubgroup_le [IsDoma
     Ideal.mul_le_left, Subgroup.map_sup, hbot, bot_sup_eq]
   exact Subgroup.map_mono (ker_map_quotientMk_mono Ideal.mul_le_right)
 
-/-- **Centrality of the congruence kernel** for `SL₂` over a ring with finite quotients and
-a unit of infinite order, assuming the principal subgroup at each nonzero level is central
-modulo Serre's elementary subgroup at that level. -/
+/-- **Centrality of the congruence kernel** for `SL₂` over a ring with finite quotients.
+Suppose every finite quotient kills Serre's elementary subgroup at some nonzero level and
+the principal subgroup at each nonzero level is central modulo its elementary subgroup.
+Then the congruence kernel is central in the profinite completion. -/
 theorem congruenceKernel_le_center_of_commutator_le_serreElementarySubgroup
-    {u : Aˣ} (hu : ¬ IsOfFinOrder u)
+    (hlevel : ∀ H : FiniteIndexNormalSubgroup (SpecialLinearGroup (Fin 2) A),
+      ∃ I : Ideal A, I ≠ ⊥ ∧ I.serreElementarySubgroup ≤ H.toSubgroup)
     (h : ∀ I : Ideal A, I ≠ ⊥ → ⁅(⊤ : Subgroup (SpecialLinearGroup (Fin 2) A)),
       (map (Ideal.Quotient.mk I)).ker⁆ ≤ I.serreElementarySubgroup) :
     congruenceKernel (Fin 2) A ≤ Subgroup.center _ := by
-  have : Infinite A := not_finite_iff_infinite.mp fun _ ↦ hu (isOfFinOrder_of_finite u)
-  have := Ring.HasFiniteQuotients.isDomain_of_infinite A
   refine le_center_iff_map_coordinateHom.2 fun H ↦ ?_
-  obtain ⟨I, hI, hH⟩ := H.toSubgroup.exists_serreElementarySubgroup_le_of_not_isOfFinOrder hu
-  rw [map_congruenceKernel_coordinateHom_of_serreElementarySubgroup_le hI hH,
+  obtain ⟨I, hI, hH⟩ := hlevel H
+  have hker : congruenceKernel (Fin 2) A ≤
+      (coordinateHom _ (principalCongruenceSubgroup (Fin 2) A hI)).ker :=
+    fun _ hx ↦ MonoidHom.mem_ker.mpr (mem_congruenceKernel_iff.mp hx I hI)
+  refine (Subgroup.map_mono hker).trans ?_
+  rw [FiniteIndexNormalSubgroup.map_ker_coordinateHom, toSubgroup_principalCongruenceSubgroup,
     Subgroup.map_mk'_le_center_iff]
   exact (h I hI).trans hH
 
@@ -118,13 +126,16 @@ theorem exists_surjective_character_of_map_congruenceKernel_ne_bot [IsDomain A]
   rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.mem_ker.mp (hker hg), map_one]
 
 /-- **Prime character criterion for the congruence subgroup property of SL₂.**
-Suppose `A` has characteristic zero and finite quotients, the congruence kernel is central,
-and the natural number `p` is a unit in `A`. Every finite-index subgroup contains a principal
-subgroup of positive integer level prime to `p` exactly when every prime-order character of
-such a principal subgroup killing Serre's elementary subgroup at the same level is trivial.
+Suppose `A` has characteristic zero and finite quotients, the natural number `p` is a unit in
+`A`, and the congruence kernel has nilpotent image in every finite quotient of `SL₂(A)`.
+Every finite-index subgroup contains a principal subgroup of positive integer level prime to
+`p` exactly when every prime-order character of such a principal subgroup killing Serre's
+elementary subgroup at the same level is trivial.
 The coefficient prime `q` may divide `p`, including `q = p` when `p` is prime. -/
 theorem forall_finiteIndex_exists_ker_map_le_iff_forall_character_eq_one [CharZero A]
-    {p : ℕ} (hu : IsUnit (p : A)) (hc : congruenceKernel (Fin 2) A ≤ Subgroup.center _) :
+    {p : ℕ} (hu : IsUnit (p : A))
+    (hnil : ∀ H : FiniteIndexNormalSubgroup (SpecialLinearGroup (Fin 2) A),
+      Group.IsNilpotent ((congruenceKernel (Fin 2) A).map (coordinateHom _ H))) :
     (∀ H : Subgroup (SpecialLinearGroup (Fin 2) A), H.FiniteIndex →
       ∃ m : ℕ, 0 < m ∧ m.Coprime p ∧ (map (Ideal.Quotient.mk (Ideal.span {(m : A)}))).ker ≤ H) ↔
     ∀ m : ℕ, 0 < m → m.Coprime p → ∀ q : ℕ, q.Prime →
@@ -153,8 +164,7 @@ theorem forall_finiteIndex_exists_ker_map_le_iff_forall_character_eq_one [CharZe
       (Ideal.ker_map_quotientMk_le_serreElementarySubgroup_sup
         (hasStableRangeLE_one_of_krullDimLE_zero _)).trans (sup_le hE hsub)
     exact MonoidHom.ker_eq_top_iff.mp (hker.symm.trans (Subgroup.subgroupOf_eq_top.mpr hΓ))
-  · -- Pass to the normal core so that the finite image of the congruence kernel detects
-    -- whether the elementary level can be replaced by the full principal level.
+  · -- In the quotient by the normal core, vanishing forces the principal level to die.
     intro h H _
     let K := FiniteIndexNormalSubgroup.ofSubgroup H.normalCore
     obtain ⟨m, hm, hmp, hK⟩ :=
@@ -165,8 +175,7 @@ theorem forall_finiteIndex_exists_ker_map_le_iff_forall_character_eq_one [CharZe
         Subgroup.map_eq_bot_iff, QuotientGroup.ker_mk'] at hbot
       exact hbot
     by_contra hne
-    have : IsMulCommutative ((congruenceKernel (Fin 2) A).map (coordinateHom _ K)) :=
-      isMulCommutative_anti (le_center_iff_map_coordinateHom.1 hc K)
+    have := hnil K
     obtain ⟨q, hq, χ, hsurj, hχ⟩ :=
       exists_surjective_character_of_map_congruenceKernel_ne_bot (hlevel m hm) hK hne
     have : Fact q.Prime := ⟨hq⟩

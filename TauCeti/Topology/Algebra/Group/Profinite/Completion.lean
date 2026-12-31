@@ -442,7 +442,8 @@ def familyKernel (𝒩 : Set (FiniteIndexNormalSubgroup G)) :
 variable {G}
 
 /-- The family kernel is the intersection of the coordinate kernels of its members. -/
-theorem familyKernel_eq_iInf_ker_coordinateHom (𝒩 : Set (FiniteIndexNormalSubgroup G)) :
+theorem _root_.Set.familyKernel_eq_iInf_ker_coordinateHom
+    (𝒩 : Set (FiniteIndexNormalSubgroup G)) :
     familyKernel G 𝒩 = ⨅ H ∈ 𝒩, (coordinateHom G H).ker :=
   MonoidHom.kerOn_eq_iInf _ _
 
@@ -506,7 +507,7 @@ theorem map_familyKernel_coordinateHom {𝒩 : Set (FiniteIndexNormalSubgroup G)
     hdir.directed_val.mono_comp (g := fun N ↦ (coordinateHom G N).ker) (· ≥ ·)
       (fun _ _ h ↦ ker_coordinateHom_mono G h)
   have hker : familyKernel G 𝒩 = ⨅ N : 𝒩, (coordinateHom G N).ker := by
-    rw [familyKernel_eq_iInf_ker_coordinateHom, iInf_subtype]
+    rw [𝒩.familyKernel_eq_iInf_ker_coordinateHom, iInf_subtype]
   rw [hker,
     MonoidHom.map_iInf_of_isClosed _ (continuous_coordinateHom G H) _
       (fun N : 𝒩 ↦ isClosed_ker_coordinateHom G N) hd]
