@@ -20,19 +20,20 @@ joined by the earlier ones. For a well-order, for instance a strict total order 
 it is a spanning forest of `G`, and it is the only spanning forest whose forest paths between the
 ends of a non-forest edge `uv` consist of edges before `uv`. When the order refines the weights,
 that is, lighter edges of `G` come first, this path condition yields the cycle optimality
-criterion, so Kruskal's forest is a minimum spanning forest. The cut property with ties broken by
-`lt` needs neither an order nor finiteness: an edge of `G` leaving a set `S` of vertices that comes
-before every other edge leaving `S` is selected.
+criterion, so on a finite vertex type Kruskal's forest is a minimum spanning forest. The cut
+property with ties broken by `lt` needs no finiteness, and of the order axioms only asymmetry: an
+edge of `G` leaving a set `S` of vertices that comes before every other edge leaving `S` is
+selected.
 
 ## Main results
 
-* `SimpleGraph.kruskalForest_adj_of_cut`: the cut property with ties broken by `lt`.
+* `SimpleGraph.kruskalForest_adj_of_cut`: the cut property with ties broken by an asymmetric `lt`.
 * `SimpleGraph.reachable_kruskalForest_deleteEdges_iff`: for a transitive well-founded `lt`, the
   edges of Kruskal's forest before any `e` join the same vertices as the edges of `G` before `e`.
 * `SimpleGraph.isAcyclic_kruskalForest`: for a strict total order, Kruskal's forest is acyclic.
 * `SimpleGraph.isSpanningForest_kruskalForest`: for a well-order, it is a spanning forest.
-* `SimpleGraph.IsSpanningForest.eq_kruskalForest_iff`: it is the only spanning forest whose forest
-  paths precede the non-forest edges joining their ends.
+* `SimpleGraph.IsSpanningForest.eq_kruskalForest_iff`: for a well-order, it is the only spanning
+  forest whose forest paths precede the non-forest edges joining their ends.
 * `SimpleGraph.isMinSpanningForest_kruskalForest`: **Kruskal's theorem.** On a finite vertex type,
   for a strict total order in which lighter edges of `G` come first, Kruskal's forest is a
   minimum spanning forest.

@@ -17,8 +17,9 @@ spanning forest. The weights may lie in any linearly ordered commutative monoid 
 addition; cancellation is not required, and the graph need not be connected.
 
 The invariant is Tarjan's blue and red rule theorem, from *Data Structures and Network
-Algorithms* (1983), Chapter 6, §6.2. Its proof exchanges an edge across the blue rule's cut
-or along the red rule's cycle, preserving all earlier colour choices.
+Algorithms* (1983), Chapter 6, §6.1, Theorem 6.1, stated there for connected graphs. Its proof
+exchanges an edge across the blue rule's cut or along the red rule's cycle, preserving all earlier
+colour choices.
 -/
 
 public section
