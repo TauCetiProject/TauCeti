@@ -35,10 +35,10 @@ section computes the action on these cocharacters.
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_cocharacter_iff` and
-  `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_restrictRootsOfUnity_cocharacter_iff`: the
-  criteria for a cocharacter and its restriction to `μ_n` to be central.
-* `TauCeti.SplitMaximalTorus.RootModel.restrictRootsOfUnity_cocharacter_eq_iff`: the criterion for
-  two cocharacters to have the same restriction to `μ_n`.
+  `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_restrictToRootsOfUnityGroup_cocharacter_iff`:
+  the criteria for a cocharacter and its restriction to `μ_n` to be central.
+* `TauCeti.SplitMaximalTorus.RootModel.restrictToRootsOfUnityGroup_cocharacter_eq_iff`: the
+  criterion for two cocharacters to have the same restriction to `μ_n`.
 * `TauCeti.SplitMaximalTorus.RootModel.cocharacter_injective`: an element of the lattice is
   determined by its cocharacter.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.cocharacter_comp_coordinate`: a lift of the dual
@@ -73,16 +73,18 @@ theorem toConv_cocharacter (y : Y) :
 
 /-- Two cocharacters of the maximal torus have the same restriction to `μ_n` exactly when they are
 congruent modulo `n`. -/
-theorem restrictRootsOfUnity_cocharacter_eq_iff {n : ℕ} {y y' : Y} :
-    (M.cocharacter y).restrictRootsOfUnity n = (M.cocharacter y').restrictRootsOfUnity n ↔
+theorem restrictToRootsOfUnityGroup_cocharacter_eq_iff {n : ℕ} {y y' : Y} :
+    (M.cocharacter y).restrictToRootsOfUnityGroup n =
+        (M.cocharacter y').restrictToRootsOfUnityGroup n ↔
       ∃ z, y - y' = n • z := by
   have : Nontrivial k := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-  have h : (M.cocharacter y).restrictRootsOfUnity n = (M.cocharacter y').restrictRootsOfUnity n ↔
+  have h : (M.cocharacter y).restrictToRootsOfUnityGroup n =
+        (M.cocharacter y').restrictToRootsOfUnityGroup n ↔
       ∀ x, (n : ℤ) ∣ P.toLinearMap x (y - y') := by
     -- Compare the values at the generator of `k[ℤ/n]`, which has order `n`. The sides are exchanged
     -- because `Int.modEq_iff_dvd` turns `a ≡ b` into a statement on `b - a`.
     rw [eq_comm]
-    simp [BialgHom.restrictRootsOfUnity_eq_iff, cocharacterPoints_apply,
+    simp [BialgHom.restrictToRootsOfUnityGroup_eq_iff, cocharacterPoints_apply,
       M.torusPoints_injective.eq_iff, MonoidHom.ext_iff, zpow_eq_zpow_iff_modEq, Int.modEq_iff_dvd]
   rw [h]
   refine ⟨fun h ↦ ?_, fun ⟨z, hz⟩ x ↦ ⟨P.toLinearMap x z, by simp [hz]⟩⟩
@@ -95,8 +97,8 @@ theorem restrictRootsOfUnity_cocharacter_eq_iff {n : ℕ} {y y' : Y} :
 /-- Distinct elements of the cocharacter lattice give distinct cocharacters of the group. -/
 theorem cocharacter_injective : Function.Injective M.cocharacter := fun y y' h ↦ by
   -- For `n = 0` the group `μ_n` is `𝔾ₘ`, and congruence modulo `n` is equality.
-  obtain ⟨z, hz⟩ := (M.restrictRootsOfUnity_cocharacter_eq_iff (n := 0)).mp <|
-    congrArg (BialgHom.restrictRootsOfUnity 0) h
+  obtain ⟨z, hz⟩ := (M.restrictToRootsOfUnityGroup_cocharacter_eq_iff (n := 0)).mp <|
+    congrArg (BialgHom.restrictToRootsOfUnityGroup 0) h
   rwa [zero_smul, sub_eq_zero] at hz
 
 end CommRing
@@ -127,10 +129,10 @@ theorem isCentralPoint_cocharacter_iff {y : Y} :
 
 /-- **The restriction of a cocharacter of the maximal torus to `μ_n` is central exactly when its
 pairings with the roots are divisible by `n`.** -/
-theorem isCentralPoint_restrictRootsOfUnity_cocharacter_iff {n : ℕ} {y : Y} :
-    HopfAlgebra.IsCentralPoint (toConv ((M.cocharacter y).restrictRootsOfUnity n).toAlgHom) ↔
+theorem isCentralPoint_restrictToRootsOfUnityGroup_cocharacter_iff {n : ℕ} {y : Y} :
+    HopfAlgebra.IsCentralPoint (toConv ((M.cocharacter y).restrictToRootsOfUnityGroup n).toAlgHom) ↔
       ∀ i, (n : ℤ) ∣ P.root' i y := by
-  rw [BialgHom.toConv_restrictRootsOfUnity, pointsHom_cocharacter,
+  rw [BialgHom.toConv_restrictToRootsOfUnityGroup, pointsHom_cocharacter,
     isCentralPoint_cocharacterPoints_iff]
   simp only [← orderOf_dvd_iff_zpow_eq_one, orderOf_toHomUnits_generator]
 

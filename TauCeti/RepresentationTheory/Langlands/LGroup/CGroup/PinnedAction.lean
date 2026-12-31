@@ -138,13 +138,13 @@ variable {θ : X} (hθ : b.IsTwistingElement (b.basedAut.subtype.comp a) θ)
 isomorphism is given by the central cocharacter `2ρ - 2θ` of the dual group. -/
 def prodMulEquiv : LGroup L.coordinate K × Kˣ ≃* L.CGroup K :=
   Langlands.CGroup.prodMulEquiv _ _ _
-    (N.restrictRootsOfUnity_cocharacter_twoWeylVector_sub θ) K
+    (N.restrictToRootsOfUnityGroup_cocharacter_twoWeylVector_sub θ) K
     (L.isTwistingElement_iff.mp hθ).1 (L.isTwistingElement_iff.mp hθ).2
 
 /-- The definition of `prodMulEquiv`: the isomorphism given by the cocharacter `2ρ - 2θ`. -/
 theorem prodMulEquiv_def : prodMulEquiv L K hθ =
     Langlands.CGroup.prodMulEquiv _ _ _
-      (N.restrictRootsOfUnity_cocharacter_twoWeylVector_sub θ) K
+      (N.restrictToRootsOfUnityGroup_cocharacter_twoWeylVector_sub θ) K
       (L.isTwistingElement_iff.mp hθ).1 (L.isTwistingElement_iff.mp hθ).2 :=
   (rfl)
 
@@ -154,7 +154,7 @@ value at `u` of the section of `d` given by the cocharacter `2ρ - 2θ`. -/
 theorem prodMulEquiv_apply (x : LGroup L.coordinate K × Kˣ) :
     prodMulEquiv L K hθ x = Langlands.CGroup.ofLGroup _ _ _ K x.1 *
       Langlands.CGroup.ofCocharacter _ _ _
-        (N.restrictRootsOfUnity_cocharacter_twoWeylVector_sub θ) K x.2 := by
+        (N.restrictToRootsOfUnityGroup_cocharacter_twoWeylVector_sub θ) K x.2 := by
   rw [prodMulEquiv_def, Langlands.CGroup.prodMulEquiv_apply]
 
 /-- The second component of the inverse isomorphism is `d`. -/

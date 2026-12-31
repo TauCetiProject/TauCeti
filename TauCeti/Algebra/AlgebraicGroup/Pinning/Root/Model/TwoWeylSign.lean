@@ -41,8 +41,8 @@ by `W`.
   field and for connected `G'`.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.twoWeylSign_comp_coordinate`: `ε` is fixed by
   `W`.
-* `TauCeti.SplitMaximalTorus.RootModel.restrictRootsOfUnity_cocharacter_smul_twoWeylVector`: `ε`
-  is unchanged when `2ρ` is replaced by `w (2ρ)`, for `w` in the Weyl group.
+* `TauCeti.SplitMaximalTorus.RootModel.restrictToRootsOfUnityGroup_cocharacter_smul_twoWeylVector`:
+  `ε` is unchanged when `2ρ` is replaced by `w (2ρ)`, for `w` in the Weyl group.
 * `TauCeti.SplitMaximalTorus.RootModel.twoWeylSign_eq_unitBialgHom_comp_counitBialgHom_iff`: `ε` is
   trivial exactly when `2ρ` is divisible by `2`.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.isTwistingElement_iff`: twisting elements in
@@ -75,11 +75,11 @@ variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {k : Typ
 /-- The coordinate map of the homomorphism `ε : μ₂ → G'` given by restricting to `μ₂` the
 cocharacter `2ρ` of the dual torus, where `2ρ` is the sum of the positive roots of `P`. -/
 def twoWeylSign : H →ₐc[k] MonoidAlgebra k (Multiplicative (ZMod 2)) :=
-  (N.cocharacter (twoWeylVector P b)).restrictRootsOfUnity 2
+  (N.cocharacter (twoWeylVector P b)).restrictToRootsOfUnityGroup 2
 
 /-- The definition of `twoWeylSign`: the restriction of the cocharacter `2ρ` to `μ₂`. -/
 theorem twoWeylSign_def :
-    N.twoWeylSign = (N.cocharacter (twoWeylVector P b)).restrictRootsOfUnity 2 :=
+    N.twoWeylSign = (N.cocharacter (twoWeylVector P b)).restrictToRootsOfUnityGroup 2 :=
   (rfl)
 
 /-- The value of `ε` at a square root of unity `ζ` is `(2ρ)(ζ)`. -/
@@ -87,42 +87,42 @@ theorem twoWeylSign_def :
 theorem mapDomain_twoWeylSign {A : Type*} [CommRing A] [Algebra k A] (ζ : rootsOfUnity 2 A) :
     BialgHom.mapDomain N.twoWeylSign ((RootsOfUnityGroup.pointsMulEquiv 2).symm ζ) =
       N.cocharacterPoints (twoWeylVector P b) (ζ : Aˣ) := by
-  rw [twoWeylSign_def, BialgHom.mapDomain_restrictRootsOfUnity, pointsHom_cocharacter]
+  rw [twoWeylSign_def, BialgHom.mapDomain_restrictToRootsOfUnityGroup, pointsHom_cocharacter]
 
 /-- A cocharacter `x` of the dual torus restricts to `ε` on `μ₂` exactly when `x` and `2ρ` are
 congruent modulo `2`. -/
-theorem restrictRootsOfUnity_cocharacter_eq_twoWeylSign_iff {x : X} :
-    (N.cocharacter x).restrictRootsOfUnity 2 = N.twoWeylSign ↔
+theorem restrictToRootsOfUnityGroup_cocharacter_eq_twoWeylSign_iff {x : X} :
+    (N.cocharacter x).restrictToRootsOfUnityGroup 2 = N.twoWeylSign ↔
       ∃ z, x - twoWeylVector P b = 2 • z :=
-  N.restrictRootsOfUnity_cocharacter_eq_iff
+  N.restrictToRootsOfUnityGroup_cocharacter_eq_iff
 
 /-- **The homomorphism `ε` is unchanged when `2ρ` is replaced by `w (2ρ)`**, for `w` in the Weyl
 group. -/
-theorem restrictRootsOfUnity_cocharacter_smul_twoWeylVector (w : P.weylGroup) :
-    (N.cocharacter (w • twoWeylVector P b)).restrictRootsOfUnity 2 = N.twoWeylSign := by
+theorem restrictToRootsOfUnityGroup_cocharacter_smul_twoWeylVector (w : P.weylGroup) :
+    (N.cocharacter (w • twoWeylVector P b)).restrictToRootsOfUnityGroup 2 = N.twoWeylSign := by
   have := b.isReduced
-  refine N.restrictRootsOfUnity_cocharacter_eq_twoWeylSign_iff.mpr
+  refine N.restrictToRootsOfUnityGroup_cocharacter_eq_twoWeylSign_iff.mpr
     ⟨-∑ i ∈ inversionsFinset P b w⁻¹, P.root i, ?_⟩
   rw [smul_twoWeylVector_sub_twoWeylVector, neg_smul, smul_neg, ofNat_smul_eq_nsmul]
 
 /-- The cocharacter `2ρ - 2θ` of the dual torus extends `ε : μ₂ → G'`. -/
-theorem restrictRootsOfUnity_cocharacter_twoWeylVector_sub (θ : X) :
-    (N.cocharacter (twoWeylVector P b - 2 • θ)).restrictRootsOfUnity 2 = N.twoWeylSign :=
-  N.restrictRootsOfUnity_cocharacter_eq_twoWeylSign_iff.mpr ⟨-θ, by simp⟩
+theorem restrictToRootsOfUnityGroup_cocharacter_twoWeylVector_sub (θ : X) :
+    (N.cocharacter (twoWeylVector P b - 2 • θ)).restrictToRootsOfUnityGroup 2 = N.twoWeylSign :=
+  N.restrictToRootsOfUnityGroup_cocharacter_eq_twoWeylSign_iff.mpr ⟨-θ, by simp⟩
 
 /-- **The homomorphism `ε` is trivial exactly when `2ρ` is divisible by `2`** in the character
 lattice, that is, when the half sum `ρ` of the positive roots is a character. -/
 theorem twoWeylSign_eq_unitBialgHom_comp_counitBialgHom_iff :
     N.twoWeylSign = (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H) ↔
       ∃ z, twoWeylVector P b = 2 • z := by
-  have h : (N.cocharacter 0).restrictRootsOfUnity 2 =
+  have h : (N.cocharacter 0).restrictToRootsOfUnityGroup 2 =
       (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H) := by
     refine BialgHom.coe_toAlgHom_injective <| toConv_injective ?_
-    rw [BialgHom.toConv_restrictRootsOfUnity, pointsHom_cocharacter, cocharacterPoints_apply,
+    rw [BialgHom.toConv_restrictToRootsOfUnityGroup, pointsHom_cocharacter, cocharacterPoints_apply,
       RootPairing.cocharacterHom_zero]
     ext h
     simp [one_apply]
-  rw [← h, twoWeylSign_def, restrictRootsOfUnity_cocharacter_eq_iff, sub_zero]
+  rw [← h, twoWeylSign_def, restrictToRootsOfUnityGroup_cocharacter_eq_iff, sub_zero]
 
 end CommRing
 
@@ -139,7 +139,7 @@ height of the coroot. -/
 theorem isCentralPoint_twoWeylSign :
     HopfAlgebra.IsCentralPoint (toConv N.twoWeylSign.toAlgHom) := by
   have := b.isReduced
-  rw [twoWeylSign_def, isCentralPoint_restrictRootsOfUnity_cocharacter_iff]
+  rw [twoWeylSign_def, isCentralPoint_restrictToRootsOfUnityGroup_cocharacter_iff]
   intro i
   rw [RootPairing.flip_root', coroot'_twoWeylVector_eq_two_mul_height_flip]
   exact ⟨b.flip.height i, by simp⟩
@@ -165,7 +165,7 @@ theorem PinnedAction.cocharacter_twoWeylVector_comp_coordinate (w : W) :
 @[simp]
 theorem PinnedAction.twoWeylSign_comp_coordinate (w : W) :
     N.twoWeylSign.comp (L.coordinate w).asIso.hom.hom = N.twoWeylSign := by
-  rw [twoWeylSign_def, ← BialgHom.restrictRootsOfUnity_comp,
+  rw [twoWeylSign_def, ← BialgHom.restrictToRootsOfUnityGroup_comp,
     L.cocharacter_twoWeylVector_comp_coordinate]
 
 end PinnedAction
@@ -189,7 +189,7 @@ variable {N : p.torus.RootModel p.borel b.flip} {W : Type*} [Group W] {a : W →
 /-- **Twisting elements and central cocharacters.** A character `θ` is a twisting element for the
 action of `W` exactly when the cocharacter `2ρ - 2θ` of the dual torus is central in `G'` and fixed
 by `W`. This cocharacter extends `ε : μ₂ → G'` for every `θ`: see
-`restrictRootsOfUnity_cocharacter_twoWeylVector_sub`. -/
+`restrictToRootsOfUnityGroup_cocharacter_twoWeylVector_sub`. -/
 theorem PinnedAction.isTwistingElement_iff {θ : X} :
     b.IsTwistingElement (b.basedAut.subtype.comp a) θ ↔
       HopfAlgebra.IsCentralPoint

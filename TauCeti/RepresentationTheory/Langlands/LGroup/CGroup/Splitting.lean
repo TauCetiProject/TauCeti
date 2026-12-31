@@ -76,7 +76,7 @@ variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} [Module.Fla
   {W : Type v} [Group W] {ε : H →ₐc[k] MonoidAlgebra k (Multiplicative (ZMod 2))}
   (hε : HopfAlgebra.IsCentralPoint (toConv ε.toAlgHom)) (σ : W →* Aut H)
   (hσ : ∀ w, ε.comp (σ w).asIso.hom.hom = ε)
-  {f : H →ₐc[k] LaurentPolynomial k} (hf : f.restrictRootsOfUnity 2 = ε)
+  {f : H →ₐc[k] LaurentPolynomial k} (hf : f.restrictToRootsOfUnityGroup 2 = ε)
 
 private theorem powMonoidHom_two_injective :
     Function.Injective (powMonoidHom 2 : Multiplicative ℤ →* Multiplicative ℤ) :=
@@ -97,7 +97,7 @@ def splittingCoordinate :
         MonoidHom.ext_mint (by
           simp only [inv_apply, toMultiplicativeZMod_ofAdd, Int.cast_one]
           decide)
-      rw [h, ← BialgHom.restrictRootsOfUnity_def, hf]
+      rw [h, ← BialgHom.restrictToRootsOfUnityGroup_def, hf]
 
 /-- The composite of the squaring map `𝔾ₘ → 𝔾ₘ` with the homomorphism given by `f` is
 `z ↦ [(f z, z)]`, on the functions `h ⊗ y`. These functions span the coordinate ring of
@@ -126,10 +126,10 @@ it is fixed by the automorphisms of `G` that fix the cocharacter. -/
 theorem splittingCoordinate_comp_map {H' : _root_.CommHopfAlgCat.{u} k} [Module.Flat k H']
     {ε' : H' →ₐc[k] MonoidAlgebra k (Multiplicative (ZMod 2))}
     (hε' : HopfAlgebra.IsCentralPoint (toConv ε'.toAlgHom)) {f' : H' →ₐc[k] LaurentPolynomial k}
-    (hf' : f'.restrictRootsOfUnity 2 = ε') (g : H →ₐc[k] H') (hg : ε'.comp g = ε) :
+    (hf' : f'.restrictToRootsOfUnityGroup 2 = ε') (g : H →ₐc[k] H') (hg : ε'.comp g = ε) :
     (splittingCoordinate hε' hf').comp (CentralPushout.map hε hε' _ g hg) =
       splittingCoordinate hε (f := f'.comp g)
-        (by rw [BialgHom.restrictRootsOfUnity_comp, hf', hg]) := by
+        (by rw [BialgHom.restrictToRootsOfUnityGroup_comp, hf', hg]) := by
   simp only [splittingCoordinate, CentralPushout.splitting_comp_map, BialgHom.comp_assoc]
 
 /-- The homomorphism `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by `f` is central if `f` is central. -/

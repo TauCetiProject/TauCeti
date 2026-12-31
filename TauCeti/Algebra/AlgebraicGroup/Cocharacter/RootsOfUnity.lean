@@ -23,16 +23,17 @@ A cocharacter of a diagonalizable group `D(X)` is a homomorphism `X → ℤ`, an
 
 ## Main definitions
 
-* `BialgHom.restrictRootsOfUnity`: the coordinate map of the restriction to `μ_n`.
+* `BialgHom.restrictToRootsOfUnityGroup`: the coordinate map of the restriction to `μ_n`.
 
 ## Main results
 
-* `BialgHom.mapDomain_restrictRootsOfUnity`: the values at the roots of unity.
-* `BialgHom.toConv_restrictRootsOfUnity`: the restriction is the value of the cocharacter at the
-  tautological root of unity.
-* `BialgHom.restrictRootsOfUnity_eq_iff`: two cocharacters have the same restriction exactly when
-  their values at the tautological root of unity are equal.
-* `BialgHom.restrictRootsOfUnity_cocharacter`: the case of a cocharacter of a diagonalizable group.
+* `BialgHom.mapDomain_restrictToRootsOfUnityGroup`: the values at the roots of unity.
+* `BialgHom.toConv_restrictToRootsOfUnityGroup`: the restriction is the value of the cocharacter
+  at the tautological root of unity.
+* `BialgHom.restrictToRootsOfUnityGroup_eq_iff`: two cocharacters have the same restriction exactly
+  when their values at the tautological root of unity are equal.
+* `BialgHom.restrictToRootsOfUnityGroup_cocharacter`: the case of a cocharacter of a diagonalizable
+  group.
 -/
 
 public section
@@ -46,27 +47,29 @@ section Semiring
 variable {R H : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
 
 /-- The coordinate map of the restriction to `μ_n` of a cocharacter with coordinate map `l`. -/
-noncomputable def restrictRootsOfUnity (n : ℕ) (l : H →ₐc[R] LaurentPolynomial R) :
+noncomputable def restrictToRootsOfUnityGroup (n : ℕ) (l : H →ₐc[R] LaurentPolynomial R) :
     H →ₐc[R] MonoidAlgebra R (Multiplicative (ZMod n)) :=
   (MonoidAlgebra.mapDomainBialgHom R (toMultiplicativeZMod n)).comp
     ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)
 
-/-- The definition of `restrictRootsOfUnity`: compose with the coordinate map of `μ_n → 𝔾ₘ`. -/
-theorem restrictRootsOfUnity_def (n : ℕ) (l : H →ₐc[R] LaurentPolynomial R) :
-    l.restrictRootsOfUnity n = (MonoidAlgebra.mapDomainBialgHom R (toMultiplicativeZMod n)).comp
-      ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l) :=
+/-- The definition of `restrictToRootsOfUnityGroup`: compose with the coordinate map of
+`μ_n → 𝔾ₘ`. -/
+theorem restrictToRootsOfUnityGroup_def (n : ℕ) (l : H →ₐc[R] LaurentPolynomial R) :
+    l.restrictToRootsOfUnityGroup n =
+      (MonoidAlgebra.mapDomainBialgHom R (toMultiplicativeZMod n)).comp
+        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l) :=
   (rfl)
 
 /-- Restriction to `μ_n` commutes with composition with a homomorphism `G → G'`. -/
-theorem restrictRootsOfUnity_comp {H' : Type*} [Semiring H'] [Bialgebra R H'] (n : ℕ)
+theorem restrictToRootsOfUnityGroup_comp {H' : Type*} [Semiring H'] [Bialgebra R H'] (n : ℕ)
     (l : H →ₐc[R] LaurentPolynomial R) (f : H' →ₐc[R] H) :
-    (l.comp f).restrictRootsOfUnity n = (l.restrictRootsOfUnity n).comp f := by
-  simp only [restrictRootsOfUnity_def, comp_assoc]
+    (l.comp f).restrictToRootsOfUnityGroup n = (l.restrictToRootsOfUnityGroup n).comp f := by
+  simp only [restrictToRootsOfUnityGroup_def, comp_assoc]
 
 /-- **The restriction to `μ_n` is the value of the cocharacter at the tautological root of unity**,
 the generator of the group algebra of `ℤ/n`. -/
-theorem toConv_restrictRootsOfUnity (n : ℕ) (l : H →ₐc[R] LaurentPolynomial R) :
-    toConv (l.restrictRootsOfUnity n).toAlgHom = Cocharacter.pointsHom _ l
+theorem toConv_restrictToRootsOfUnityGroup (n : ℕ) (l : H →ₐc[R] LaurentPolynomial R) :
+    toConv (l.restrictToRootsOfUnityGroup n).toAlgHom = Cocharacter.pointsHom _ l
       ((MonoidAlgebra.of R (Multiplicative (ZMod n))).toHomUnits (generator n)) := by
   have h : ((MonoidAlgebra.mapDomainBialgHom R (toMultiplicativeZMod n)).comp
       (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom).toAlgHom =
@@ -78,24 +81,25 @@ theorem toConv_restrictRootsOfUnity (n : ℕ) (l : H →ₐc[R] LaurentPolynomia
 
 /-- Two cocharacters have the same restriction to `μ_n` exactly when their values at the
 tautological root of unity are equal. -/
-theorem restrictRootsOfUnity_eq_iff {n : ℕ} {l l' : H →ₐc[R] LaurentPolynomial R} :
-    l.restrictRootsOfUnity n = l'.restrictRootsOfUnity n ↔
+theorem restrictToRootsOfUnityGroup_eq_iff {n : ℕ} {l l' : H →ₐc[R] LaurentPolynomial R} :
+    l.restrictToRootsOfUnityGroup n = l'.restrictToRootsOfUnityGroup n ↔
       Cocharacter.pointsHom _ l
           ((MonoidAlgebra.of R (Multiplicative (ZMod n))).toHomUnits (generator n)) =
         Cocharacter.pointsHom _ l'
           ((MonoidAlgebra.of R (Multiplicative (ZMod n))).toHomUnits (generator n)) := by
-  simp only [← toConv_restrictRootsOfUnity, toConv_injective.eq_iff,
+  simp only [← toConv_restrictToRootsOfUnityGroup, toConv_injective.eq_iff,
     BialgHom.coe_toAlgHom_injective.eq_iff]
 
 /-- **The restriction of a cocharacter to `μ_n` has the same values as the cocharacter** at the
 `n`th roots of unity. -/
 @[simp high] -- Apply before `BialgHom.mapDomain_apply` unfolds the left side.
-theorem mapDomain_restrictRootsOfUnity {A : Type*} [CommSemiring A] [Algebra R A] (n : ℕ)
+theorem mapDomain_restrictToRootsOfUnityGroup {A : Type*} [CommSemiring A] [Algebra R A] (n : ℕ)
     (l : H →ₐc[R] LaurentPolynomial R) (ζ : rootsOfUnity n A) :
-    BialgHom.mapDomain (l.restrictRootsOfUnity n) ((RootsOfUnityGroup.pointsMulEquiv n).symm ζ) =
+    BialgHom.mapDomain (l.restrictToRootsOfUnityGroup n)
+        ((RootsOfUnityGroup.pointsMulEquiv n).symm ζ) =
       Cocharacter.pointsHom A l ζ := by
   have h := congrArg (AlgHom.mapValue ((RootsOfUnityGroup.pointsMulEquiv (R := R) n).symm ζ).ofConv)
-    (l.toConv_restrictRootsOfUnity n)
+    (l.toConv_restrictToRootsOfUnityGroup n)
   rw [Cocharacter.mapValue_pointsHom] at h
   convert h using 2
   · simp [BialgHom.mapDomain_apply, AlgHom.mapValue_apply]
@@ -108,10 +112,10 @@ variable {R H X : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [CommGroup X]
 
 /-- The restriction to `μ_n` of the cocharacter of `D(X)` given by `ψ : X → ℤ` is given by the
 reduction of `ψ` modulo `n`. -/
-theorem restrictRootsOfUnity_cocharacter (n : ℕ) (ψ : X →* Multiplicative ℤ) :
-    (π.cocharacter ψ).restrictRootsOfUnity n =
+theorem restrictToRootsOfUnityGroup_cocharacter (n : ℕ) (ψ : X →* Multiplicative ℤ) :
+    (π.cocharacter ψ).restrictToRootsOfUnityGroup n =
       (MonoidAlgebra.mapDomainBialgHom R ((toMultiplicativeZMod n).comp ψ)).comp π := by
-  rw [restrictRootsOfUnity_def, toMultiplicativeBialgEquiv_comp_cocharacter, ← comp_assoc,
+  rw [restrictToRootsOfUnityGroup_def, toMultiplicativeBialgEquiv_comp_cocharacter, ← comp_assoc,
     MonoidAlgebra.mapDomainBialgHom_comp]
 
 end BialgHom
