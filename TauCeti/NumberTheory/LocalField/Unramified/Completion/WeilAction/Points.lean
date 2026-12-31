@@ -30,7 +30,7 @@ its degree.
   power of Frobenius.
 * `TauCeti.MaxUnramifiedCompletion.mem_range_breveInclusion_iff`: the points of `G(Lˢ)` fixed by
   inertia are those of `G(L)`.
-* `TauCeti.MaxUnramifiedCompletion.map_breveInclusion`: naturality of the inclusion in `G`.
+* `BialgHom.map_breveInclusion`: naturality of the inclusion in `G`.
 
 ## References
 
@@ -77,7 +77,7 @@ instance [Algebra.FiniteType E H] :
   refine continuousSMul_iff_stabilizer_isOpen.2 fun x ↦ ?_
   let φ := ((GaloisPoints.equiv E H (SeparableClosure (Breve E))).symm x).ofConv
   convert φ.isOpen_setOf_eq_of_finiteType (f := fun w ↦ weilAction E w • φ) fun a ↦ by
-    simpa only [AlgEquiv.smul_algHom_apply] using isOpen_setOf_weilAction_eq_self (φ a) using 1
+    simpa only [AlgEquiv.smul_algHom_apply] using (φ a).isOpen_setOf_weilAction_eq_self using 1
   ext w
   rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, weilGroup_smul_galoisPoints_def,
     GaloisPoints.smul_eq_self_iff, Set.mem_ofPred_eq]
@@ -93,7 +93,7 @@ noncomputable def breveInclusion :
 
 /-- The point of `G(Lˢ)` underlying `breveInclusion E H b` is `b` followed by `Breve E → Lˢ`. -/
 @[simp]
-theorem equiv_symm_breveInclusion (b : WithConv (H →ₐ[E] Breve E)) :
+theorem _root_.WithConv.equiv_symm_breveInclusion (b : WithConv (H →ₐ[E] Breve E)) :
     (GaloisPoints.equiv E H _).symm (breveInclusion E H b) =
       mapValue (IsScalarTower.toAlgHom E (Breve E) (SeparableClosure (Breve E))) b :=
   (GaloisPoints.equiv E H _).symm_apply_apply _
@@ -129,8 +129,8 @@ theorem mem_range_breveInclusion_iff {x : GaloisPoints E H (SeparableClosure (Br
 
 /-- The inclusion of `G(Breve E)` into `G(Lˢ)` is natural in `G`. -/
 @[simp]
-theorem map_breveInclusion {H' : Type*} [Semiring H'] [HopfAlgebra E H'] (φ : H →ₐc[E] H')
-    (b : WithConv (H' →ₐ[E] Breve E)) :
+theorem _root_.BialgHom.map_breveInclusion {H' : Type*} [Semiring H'] [HopfAlgebra E H']
+    (φ : H →ₐc[E] H') (b : WithConv (H' →ₐ[E] Breve E)) :
     GaloisPoints.map _ φ (breveInclusion E H' b) =
       breveInclusion E H (BialgHom.mapDomain φ b) :=
   (GaloisPoints.map_equiv φ _).trans

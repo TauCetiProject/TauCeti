@@ -42,7 +42,7 @@ inertia are those of `L`, and that each element of `Lˢ` has an open stabilizer 
 * `TauCeti.MaxUnramifiedCompletion.weilAction_injective`: the action is faithful.
 * `TauCeti.MaxUnramifiedCompletion.forall_weilAction_eq_self_iff`: the elements fixed by inertia are
   those of `L`.
-* `TauCeti.MaxUnramifiedCompletion.isOpen_setOf_weilAction_eq_self`: stabilizers are open.
+* `SeparableClosure.isOpen_setOf_weilAction_eq_self`: stabilizers are open.
 
 ## References
 
@@ -162,7 +162,7 @@ theorem forall_weilAction_eq_self_iff {x : SeparableClosure (Breve E)} :
   rwa [weilAction_inertiaToWeil] at this
 
 /-- **The action is smooth**: each element has an open stabilizer in the Weil group. -/
-theorem isOpen_setOf_weilAction_eq_self (x : SeparableClosure (Breve E)) :
+theorem _root_.SeparableClosure.isOpen_setOf_weilAction_eq_self (x : SeparableClosure (Breve E)) :
     IsOpen {w | weilAction E w x = x} := by
   let S : Subgroup (WeilGroup E) := (MulAction.stabilizer _ x).comap (weilAction E)
   let T : Subgroup (AbsoluteGaloisGroup (Breve E)) := MulAction.stabilizer _ x

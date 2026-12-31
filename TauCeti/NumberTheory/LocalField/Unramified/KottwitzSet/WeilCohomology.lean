@@ -47,7 +47,7 @@ values in the constant group `ℤ/2` that is not trivial on inertia.
 * `TauCeti.MaxUnramifiedCompletion.kottwitzSetToWeilH1_mk`: the value of the map on the class of
   `b` is the class of any cocycle that is trivial on inertia and has the value `b` at an element of
   degree `1`.
-* `TauCeti.MaxUnramifiedCompletion.map_kottwitzSetToWeilH1`: naturality in `G`.
+* `BialgHom.map_kottwitzSetToWeilH1`: naturality in `G`.
 * `TauCeti.MaxUnramifiedCompletion.kottwitzSetToWeilH1_injective`: the map is injective.
 * `TauCeti.MaxUnramifiedCompletion.mem_range_kottwitzSetToWeilH1_iff`: its image consists of the
   classes with trivial restriction to inertia.
@@ -138,15 +138,15 @@ theorem kottwitzSetToWeilH1_one :
   simp [kottwitzSetToWeilH1]
 
 /-- **Naturality in `G`** of the map `B(G) → H¹(W_E, G(Lˢ))`. -/
-theorem map_kottwitzSetToWeilH1 {H' : Type*} [Semiring H'] [HopfAlgebra E H'] (φ : H →ₐc[E] H')
-    (x : KottwitzSet E H') :
+theorem _root_.BialgHom.map_kottwitzSetToWeilH1 {H' : Type*} [Semiring H'] [HopfAlgebra E H']
+    (φ : H →ₐc[E] H') (x : KottwitzSet E H') :
     NonabelianH1.map (.id _) (GaloisPoints.map _ φ)
         (fun w x ↦ GaloisPoints.map_smul φ (weilAction E w) x) (kottwitzSetToWeilH1 E H' x) =
       kottwitzSetToWeilH1 E H
         (AlgHom.TwistedConjClasses.mapDomain (frobenius E : Breve E →ₐ[E] Breve E) φ x) := by
   rw [AlgHom.TwistedConjClasses.mapDomain_eq_map, kottwitzSetToWeilH1, kottwitzSetToWeilH1]
   exact NonabelianH1.map_ofTwistedConjClasses _ _ _ _ _ _ (.id _) (fun _ ↦ rfl)
-    (GaloisPoints.map _ φ) _ _ _ (fun b ↦ (map_breveInclusion φ b).symm) x
+    (GaloisPoints.map _ φ) _ _ _ (fun b ↦ (φ.map_breveInclusion b).symm) x
 
 variable (E H) in
 /-- **`B(G) → H¹(W_E, G(Lˢ))` is injective.** -/

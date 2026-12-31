@@ -75,10 +75,9 @@ theorem _root_.AlgHom.existsUnique_extends_algEquiv_separableClosure
     refine τ.mem_range_absoluteGaloisGroupMap_iff.2 fun x ⟨y, hy⟩ ↦ ?_
     have : h x = h₀ x := τ.injective <|
       (hσ x y hy.symm).trans ((hg₀ y).symm.trans ((congrArg g₀ hy).trans (hh₀ x)))
-    rw [AlgEquiv.mul_apply, this, ← AlgEquiv.mul_apply, inv_mul_cancel, AlgEquiv.one_apply]
+    simp [this]
   refine ⟨(g₁.restrictScalars K).trans g₀, fun y ↦ by simp [hg₀], fun x ↦ ?_⟩
-  rw [AlgEquiv.trans_apply, AlgEquiv.restrictScalars_apply, ← absoluteGaloisGroupMap_commutes τ,
-    hh₀, hg₁, ← AlgEquiv.mul_apply, mul_inv_cancel_left]
+  simp [(absoluteGaloisGroupMap_eq_iff τ).1 hg₁, hh₀]
 
 section Action
 

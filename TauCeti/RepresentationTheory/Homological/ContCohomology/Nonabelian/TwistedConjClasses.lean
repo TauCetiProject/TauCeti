@@ -13,6 +13,7 @@ import TauCeti.GroupTheory.CrossedCocycle.Cyclic
 import TauCeti.GroupTheory.CrossedCocycle.Inflation
 import TauCeti.GroupTheory.CrossedCocycle.Int
 import TauCeti.GroupTheory.CrossedCocycle.NonabelianH1
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Inflation
 import TauCeti.Topology.Algebra.Group.Profinite.Generation
 
@@ -293,20 +294,15 @@ private theorem exists_apply_eq_of_degree (hφ : deg φ = .ofAdd 1) {a : A}
     ∃ c : Cocycle Γ A, c φ = a ∧ ∀ γ, deg γ = 1 → c γ = 1 := by
   let f : Γ →* Multiplicative ℤ := deg
   have hf : Function.Surjective f := fun n ↦ ⟨φ ^ n.toAdd, by simp [f, hφ, ← ofAdd_zsmul]⟩
-  -- The kernel of the degree acts trivially on its fixed points in `A`, so the action of `Γ` on
-  -- these fixed points factors through the degree.
-  let ρ := MulDistribMulAction.toMulAut Γ (FixedPoints.subgroup f.ker A)
-  have hρ_apply (γ : Γ) (x : FixedPoints.subgroup f.ker A) : (ρ γ x : A) = γ • (x : A) := by
-    simp [ρ]
-  have hρ : f.ker ≤ ρ.ker := fun γ hγ ↦ MulEquiv.ext fun x ↦ Subtype.ext <| by
-    rw [hρ_apply, MulAut.one_apply]
-    exact (FixedPoints.mem_subgroup _ _ _).1 x.property ⟨γ, hγ⟩
+  -- The action of `Γ` on the elements of `A` fixed by the kernel of the degree factors through the
+  -- quotient by this kernel, which is `ℤ`.
   let α : Multiplicative ℤ →* MulAut (FixedPoints.subgroup f.ker A) :=
-    f.liftOfSurjective hf ⟨ρ, hρ⟩
+    (MulDistribMulAction.toMulAut (Γ ⧸ f.ker) _).comp
+      (QuotientGroup.quotientKerEquivOfSurjective f hf).symm.toMonoidHom
   have hα (γ : Γ) (x : FixedPoints.subgroup f.ker A) : (α (deg γ) x : A) = γ • (x : A) := by
-    have h : α (f γ) = ρ γ := f.liftOfRightInverse_comp_apply _ _ ⟨ρ, hρ⟩ γ
-    rw [← hρ_apply, ← h]
-    simp [f]
+    have h : (QuotientGroup.quotientKerEquivOfSurjective f hf).symm (deg γ) = γ :=
+      TauCeti.QuotientGroup.quotientKerEquivOfSurjective_symm_apply f hf γ
+    simp [α, h]
   let c := CrossedCocycle.ofMint (α := α) ⟨a, fun γ ↦ ha γ γ.property⟩
   refine ⟨⟨fun γ ↦ (c (deg γ) : A), ?_, fun γ δ ↦ ?_⟩, ?_, fun γ hγ ↦ ?_⟩
   · exact (continuous_of_discreteTopology (f := fun n ↦ (c n : A))).comp deg.continuous
