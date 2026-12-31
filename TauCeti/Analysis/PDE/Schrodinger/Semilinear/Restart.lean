@@ -148,31 +148,23 @@ theorem IsNLSSolution.comp_add_const (hu : IsNLSSolution μ α T u)
 `T'' < t₀ + T'`: split the interval at `t₀` and translate the second piece back to
 `[0, T'' - t₀)`. -/
 private theorem eLpNorm_eLpNorm_ite_le_lt_top (hu : IsNLSSolution μ α T u)
-    (hv : IsNLSSolution μ α T' v) (ht₀ : t₀ ∈ Ico 0 T) (h0 : v 0 = u t₀)
-    (hw : ContinuousOn (fun t ↦ if t ≤ t₀ then u t else v (t - t₀)) (Ico 0 (t₀ + T'))) {T'' : ℝ}
+    (hv : IsNLSSolution μ α T' v) (ht₀ : t₀ ∈ Ico 0 T) (h0 : v 0 = u t₀) {T'' : ℝ}
     (hT'' : T'' < t₀ + T') :
     eLpNorm (fun t ↦ eLpNorm (if t ≤ t₀ then u t else v (t - t₀) : Lp ℂ 2 (volume : Measure E))
       R volume) Q (volume.restrict (Ico 0 T'')) < ∞ := by
-  rcases eq_or_ne Q 0 with hQ | hQ
-  · have hm := (hw.mono (Ico_subset_Ico_right hT''.le)).aestronglyMeasurable (μ := volume)
-      measurableSet_Ico
-    rw [hQ, eLpNorm_exponent_zero (hm.aemeasurable_eLpNorm_Lp .rfl R).aestronglyMeasurable]
-    exact ENNReal.zero_lt_top
-  have hsplit : volume.restrict (Ico 0 T'') ≤
-      volume.restrict (Ico 0 t₀) + volume.restrict (Ico t₀ T'') :=
-    (Measure.restrict_mono Ico_subset_Ico_union_Ico le_rfl).trans (Measure.restrict_union_le _ _)
-  refine (eLpNorm_mono_measure _ hsplit).trans_lt ?_
-  have hQr : 0 < (Q).toReal := ENNReal.toReal_pos hQ ENNReal.ofReal_ne_top
-  refine (ENNReal.rpow_lt_top_iff_of_pos hQr).1
-    ((eLpNorm_add_measure_rpow_le _ _ _).trans_lt (ENNReal.add_lt_top.2
-      ⟨ENNReal.rpow_lt_top_of_nonneg hQr.le ?_, ENNReal.rpow_lt_top_of_nonneg hQr.le ?_⟩))
-  · refine ne_of_lt <| (eLpNorm_congr_ae ?_).trans_lt (hu.eLpNorm_eLpNorm_lt_top t₀ ht₀.2)
+  refine memLp_iff_eLpNorm_of_isFiniteMeasure.1 <| MemLp.restrict_of_subset_iUnion
+    (t := ![Ico 0 t₀, Ico t₀ T'']) (fun s hs ↦ ?_) (Fin.forall_fin_two.2
+      ⟨(memLp_iff_eLpNorm_of_isFiniteMeasure (μ := volume.restrict (Ico 0 t₀))).2 ?_,
+        (memLp_iff_eLpNorm_of_isFiniteMeasure (μ := volume.restrict (Ico t₀ T''))).2 ?_⟩)
+  · rcases Ico_subset_Ico_union_Ico hs with h | h
+    exacts [mem_iUnion.2 ⟨0, h⟩, mem_iUnion.2 ⟨1, h⟩]
+  · refine (eLpNorm_congr_ae ?_).trans_lt (hu.eLpNorm_eLpNorm_lt_top t₀ ht₀.2)
     filter_upwards [ae_restrict_mem measurableSet_Ico] with s hs
     rw [ite_eq_left hs.2.le]
   · have htr := eLpNorm_comp_add_right_restrict_preimage (mu := volume) (p := Q)
       (fun s ↦ eLpNorm (v s) R volume) (-t₀) (Ico 0 (T'' - t₀))
     rw [preimage_add_const_Ico, sub_neg_eq_add, sub_neg_eq_add, zero_add, sub_add_cancel] at htr
-    refine ne_of_lt <| (eLpNorm_congr_ae ?_).trans_lt
+    refine (eLpNorm_congr_ae ?_).trans_lt
       (htr.trans_lt (hv.eLpNorm_eLpNorm_lt_top _ (sub_lt_iff_lt_add'.2 hT'')))
     filter_upwards [ae_restrict_mem measurableSet_Ico] with s hs
     simp only [eqOn_ite_le_Ici (f := u) (g := fun s ↦ v (s - t₀)) (by rw [sub_self, h0]) hs.1]
@@ -237,7 +229,7 @@ theorem IsNLSSolution.glue (hu : IsNLSSolution μ α T u)
     · rw [hgt, closure_Ioi]
       exact hv.continuousOn.comp (continuous_id.sub continuous_const).continuousOn
         fun s hs ↦ ⟨sub_nonneg.2 hs.2, sub_lt_iff_lt_add'.2 hs.1.2⟩
-  refine ⟨hw, fun T'' hT'' ↦ eLpNorm_eLpNorm_ite_le_lt_top hu hv ht₀ h0 hw hT'', fun φ t ht ↦ ?_⟩
+  refine ⟨hw, fun T'' hT'' ↦ eLpNorm_eLpNorm_ite_le_lt_top hu hv ht₀ h0 hT'', fun φ t ht ↦ ?_⟩
   rcases lt_or_ge t t₀ with htt₀ | htt₀
   · -- Before the gluing time the curve is `u`.
     exact ((hu.mono ht₀.2.le).congr (v := fun t ↦ if t ≤ t₀ then u t else v (t - t₀))
