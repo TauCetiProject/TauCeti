@@ -17,7 +17,7 @@ import TauCeti.Topology.Algebra.InfiniteSum.Real
 /-!
 # Termwise differentiation of series of monotone functions
 
-Fubini's theorem on termwise differentiation: if a series of monotone functions converges at every
+Fubini's theorem on termwise differentiation: if a family of monotone functions is summable at every
 point, then at almost every point its sum is differentiable and the derivative of the sum is the sum
 of the derivatives. Nothing is assumed about the convergence of the series of derivatives, which is
 part of the conclusion.
@@ -25,12 +25,16 @@ part of the conclusion.
 ## Main results
 
 * `TauCeti.ae_hasDerivAt_tsum_of_monotoneOn_Icc`: the theorem on an interval `[a, b]`, where
-  convergence of the series is only needed at the two endpoints, since it extends to `[a, b]` by
+  summability is only needed at the two endpoints, since it extends to `[a, b]` by
   `TauCeti.summable_of_monotoneOn_Icc`.
 * `TauCeti.ae_hasDerivAt_tsum_of_monotone`: the theorem on the real line.
 
-The index type is arbitrary. This is no real gain in generality over a sequence: when the series
-converges at `a` and at `b`, all but countably many of the functions vanish on `[a, b]`.
+Convergence always means `Summable`, that is unconditional convergence, which for real series is
+absolute convergence. Convergence of the partial sums of a sequence of functions in a given order is
+not enough for the hypotheses below.
+
+The index type is arbitrary. This is no real gain in generality over a sequence: when the family is
+summable at `a` and at `b`, all but countably many of the functions vanish on `[a, b]`.
 
 ## Implementation notes
 
@@ -80,9 +84,9 @@ private theorem ae_forall_differentiableAt (hf : ∀ i, MonotoneOn (f i) (Icc a 
   exact h0.differentiableAt_iff.2 (differentiableAt_const 0)
 
 /-- **Fubini's theorem on termwise differentiation**, on an interval. If the functions `f i` are
-monotone on `[a, b]` and the series `∑ f i` converges at `a` and at `b`, then at almost every point
-`x` of `(a, b)` the series of the derivatives converges and its sum is the derivative of
-`∑' i, f i` at `x`. -/
+monotone on `[a, b]` and the family `f i` is summable at `a` and at `b`, then at almost every point
+`x` of `(a, b)` the family of the derivatives is summable and its sum is the derivative of
+`fun y ↦ ∑' i, f i y` at `x`. -/
 theorem ae_hasDerivAt_tsum_of_monotoneOn_Icc (hf : ∀ i, MonotoneOn (f i) (Icc a b))
     (ha : Summable fun i ↦ f i a) (hb : Summable fun i ↦ f i b) :
     ∀ᵐ x, x ∈ Ioo a b → Summable (fun i ↦ deriv (f i) x) ∧
@@ -119,8 +123,8 @@ theorem ae_hasDerivAt_tsum_of_monotoneOn_Icc (hf : ∀ i, MonotoneOn (f i) (Icc 
   exact hdF.hasDerivAt
 
 /-- **Fubini's theorem on termwise differentiation.** If the functions `f i` are monotone and the
-series `∑ f i x` converges at every `x`, then at almost every `x` the series of the derivatives
-converges and its sum is the derivative of `∑' i, f i` at `x`. -/
+family `f i x` is summable at every `x`, then at almost every `x` the family of the derivatives is
+summable and its sum is the derivative of `fun y ↦ ∑' i, f i y` at `x`. -/
 theorem ae_hasDerivAt_tsum_of_monotone (hf : ∀ i, Monotone (f i))
     (hs : ∀ x, Summable fun i ↦ f i x) :
     ∀ᵐ x, Summable (fun i ↦ deriv (f i) x) ∧

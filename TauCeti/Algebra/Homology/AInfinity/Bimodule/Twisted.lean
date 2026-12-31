@@ -28,7 +28,8 @@ inputs; their terms in the right inputs combine into insertions of the curvature
 hypothesis: the operations vanish from some number of right inputs on, for each number of left
 inputs, on the tuples of elements of a set containing `β` and `d β`. For an element `β` that is
 not a Maurer–Cartan element, the same computation expresses the relations of the twisted operations
-through the insertions of its curvature
+through the insertions of its curvature, as soon as the operations that occur in it vanish from
+some number of right inputs on
 (`TauCeti.UngradedAInfinityBimodule.twistedLeftAct_stasheff_add_sum_eq_zero`).
 
 A left `A∞` module over `B` is a right `A∞` module over the opposite algebra `Bᵐᵒᵖ`, with the order
@@ -284,49 +285,44 @@ end Families
 
 variable (β) in
 /-- **The relations of the twisted operations plus the insertions of the curvature sum to zero.**
-Let `β ∈ A` be any element, and suppose that the operations `m_{p,1,n}` with `p ≤ i` left inputs
-vanish for `n ≥ K` on every tuple of elements of a set `U` containing `β`, `d β` and the curvature
-`d β + β * β`. Then the left-hand side of the relation of length `i` of a left `A∞` module for the
-twisted operations `m^β`, plus the sum over `n < K` and the `n` slots of
+Let `β ∈ A` be any element, and suppose that for `n ≥ K` the operations `m_{p,1,n}` with `p ≤ i`
+left inputs vanish on the right inputs `β, …, β`, and that `m_{i,1,n}(b₁, …, bᵢ, ·)` vanishes also
+after replacing one of these copies of `β` by `d β` or by the curvature `d β + β * β`. Then the
+left-hand side of the relation of length `i` of a left `A∞` module for the twisted operations
+`m^β`, plus the sum over `n < K` and the `n` slots of
 `m_{i,1,n}(b₁, …, bᵢ, m, β, …, β, d β + β * β, β, …, β)`, the curvature inserted once, is zero. When
 `β` is a Maurer–Cartan element these insertions vanish
 (`TauCeti.UngradedAInfinityBimodule.twistedLeftAct_stasheff`). -/
-theorem twistedLeftAct_stasheff_add_sum_eq_zero {U : Set A} (hβU : β ∈ U) (hdβU : dA β ∈ U)
-    (hcU : dA β + β * β ∈ U) {i K : ℕ}
-    (hU : ∀ p ≤ i, ∀ n, K ≤ n → ∀ (b : Fin p → B) (u : Fin n → A), (∀ l, u l ∈ U) →
-      Mm.act p n b u = 0)
-    (b : Fin i → B) (m : M) :
+theorem twistedLeftAct_stasheff_add_sum_eq_zero {i K : ℕ}
+    (hβ : ∀ p ≤ i, ∀ n, K ≤ n → ∀ b : Fin p → B, Mm.act p n b (fun _ => β) = 0)
+    (b : Fin i → B)
+    (hd : ∀ n, K ≤ n → ∀ l : Fin n, Mm.act i n b (Function.update (fun _ => β) l (dA β)) = 0)
+    (hc : ∀ n, K ≤ n → ∀ l : Fin n,
+      Mm.act i n b (Function.update (fun _ => β) l (dA β + β * β)) = 0)
+    (m : M) :
     ∑ p : Fin (i + 1), Mm.twistedLeftAct β p (fun l => b ⟨l, by omega⟩)
         (Mm.twistedLeftAct β (i - p) (fun l => b ⟨p + l, by omega⟩) m) +
       ungradedStasheffDiff (Mm.twistedLeftAct β) dB i b m +
       ungradedStasheffMul (Mm.twistedLeftAct β) i b m +
       ∑ n ∈ range K, ∑ l : Fin n,
         Mm.act i n b (Function.update (fun _ => β) l (dA β + β * β)) m = 0 := by
-  have hupd {n : ℕ} (l : Fin n) {c : A} (hc : c ∈ U) (t : Fin n) :
-      Function.update (fun _ => β) l c t ∈ U := by
-    rcases eq_or_ne t l with rfl | ht
-    · rwa [Function.update_self]
-    · rwa [Function.update_of_ne ht]
-  have hc (p : ℕ) (hp : p ≤ i) (n : ℕ) (hn : K ≤ n) (b' : Fin p → B) :
-      Mm.act p n b' (fun _ => β) = 0 :=
-    hU p hp n hn b' _ fun _ => hβU
   have hT (N₀ : ℕ) (hN₀ : K ≤ N₀) (p : ℕ) (hp : p ≤ i) :
       Mm.twistedLeftAct β p = ∑ n ∈ range N₀, ungradedBimoduleLeftFamily Mm.act n (fun _ => β) p :=
-    Mm.twistedLeftAct_eq_sum β fun n hn => hc p hp n (hN₀.trans hn)
+    Mm.twistedLeftAct_eq_sum β fun n hn => hβ p hp n (hN₀.trans hn)
   -- The relations with at most `2 K` right inputs `β`, summed.
   have h := sum_eq_zero (s := range (2 * K + 1)) fun N _ => Mm.stasheff i N b (fun _ => β) m
   simp only [sum_add_distrib] at h
-  rw [sum_ungradedBimoduleComp_const _ _ _ _ hc hc (hT K le_rfl) (hT K le_rfl),
+  rw [sum_ungradedBimoduleComp_const _ _ _ _ hβ hβ (hT K le_rfl) (hT K le_rfl),
     sum_stasheffDiff_left_const _ _ (hT _ (by omega) i le_rfl),
     sum_stasheffMul_left_const _ _ (hT _ (by omega)), add_assoc, ← sum_add_distrib,
-    sum_stasheff_right_const_eq_sum _ (fun l => hU i le_rfl _ (by omega) b _ (hupd l hdβU))] at h
+    sum_stasheff_right_const_eq_sum _ (hd _ (by omega))] at h
   -- The curvature insertions into at least `K` right inputs vanish.
   have hK : ∑ n ∈ range (2 * K), ∑ l : Fin n,
       Mm.act i n b (Function.update (fun _ => β) l (dA β + β * β)) m =
         ∑ n ∈ range K, ∑ l : Fin n,
           Mm.act i n b (Function.update (fun _ => β) l (dA β + β * β)) m :=
     (sum_subset (range_subset_range.mpr (by omega)) fun n _ hn => sum_eq_zero fun l _ => by
-      rw [hU i le_rfl n (by simpa using hn) b _ (hupd l hcU), LinearMap.zero_apply]).symm
+      rw [hc n (by simpa using hn) l, LinearMap.zero_apply]).symm
   rwa [hK] at h
 
 variable (β) in
@@ -347,16 +343,11 @@ theorem twistedLeftAct_stasheff (hβ : dA β + β * β = 0) {U : Set A} (hβU : 
       ungradedStasheffMul (Mm.twistedLeftAct β) i b m = 0 := by
   -- One bound `K` serves for all numbers of left inputs up to `i`.
   obtain ⟨K, hv⟩ := exists_forall_le_forall_ge_act_apply_eq_zero Mm.act hU i
-  -- A tuple with a zero entry is killed by multilinearity, so `0` may join `U`.
-  have hv' (p : ℕ) (hp : p ≤ i) (n : ℕ) (hn : K ≤ n) (b' : Fin p → B) (u : Fin n → A)
-      (hu : ∀ l, u l ∈ insert 0 U) : Mm.act p n b' u = 0 := by
-    by_cases h0 : ∃ l, u l = 0
-    · obtain ⟨l, hl⟩ := h0
-      exact (Mm.act p n b').map_coord_zero l hl
-    · push Not at h0
-      exact hv p hp n hn b' u fun l => (hu l).resolve_left (h0 l)
-  have h := Mm.twistedLeftAct_stasheff_add_sum_eq_zero β (Set.mem_insert_of_mem _ hβU)
-    (Set.mem_insert_of_mem _ hdβU) (hβ ▸ Set.mem_insert _ _) hv' b m
+  have h := Mm.twistedLeftAct_stasheff_add_sum_eq_zero β
+    (fun p hp n hn b' => hv p hp n hn b' _ fun _ => hβU) b
+    (fun n hn l => hv i le_rfl n hn b _ <|
+      (Function.forall_update_iff _ fun _ x => x ∈ U).2 ⟨hdβU, fun _ _ => hβU⟩)
+    (fun n _ l => by rw [hβ, MultilinearMap.map_update_zero]) m
   simpa only [hβ, MultilinearMap.map_update_zero, LinearMap.zero_apply, sum_const_zero,
     add_zero] using h
 

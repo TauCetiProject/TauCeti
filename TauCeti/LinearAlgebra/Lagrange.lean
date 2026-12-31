@@ -112,6 +112,9 @@ squares.
   maps the nodes.
 * `Lagrange.eval_map_nodal` and `Lagrange.eval_map_basis`: with the nodes mapped, the value at
   the image of a point is the image of the value.
+* `Polynomial.exists_map_eq_of_forall_eval_mem_range`: a polynomial over a commutative ring taking
+  values in the image of a field `F` at the images of more elements of `F` than its degree is the
+  image of a polynomial over `F`.
 * `Lagrange.eval_basis_id_self` and `Lagrange.eval_basis_id_of_ne`: `Lagrange.eval_basis_self`
   and `Lagrange.eval_basis_of_ne` for nodes `s : Finset F` taken as themselves, stated at `μ`
   rather than `id μ` so that they rewrite.
@@ -598,6 +601,30 @@ the image of a point gives the image of its value there. -/
 theorem eval_map_basis {ι : Type*} [DecidableEq ι] (s : Finset ι) (v : ι → F) (i : ι) (x : F) :
     (Lagrange.basis s (fun i ↦ f (v i)) i).eval (f x) = f ((Lagrange.basis s v i).eval x) := by
   rw [← map_basis, eval_map_apply]
+
+/-- A polynomial over a commutative ring that takes values in the image of a field `F` at the images
+of more elements of `F` than its degree is the image of a polynomial over `F`. -/
+theorem _root_.Polynomial.exists_map_eq_of_forall_eval_mem_range {F R : Type*} [Field F]
+    [CommRing R] (φ : F →+* R) {P : R[X]} {s : Finset F} (hP : P.degree < #s)
+    (h : ∀ x ∈ s, P.eval (φ x) ∈ φ.range) : ∃ q : F[X], q.map φ = P := by
+  classical
+  nontriviality R
+  choose! y hy using h
+  let q := interpolate s id y
+  -- The nodal polynomial of the points divides the difference, which has a smaller degree.
+  have hdvd : (nodal s id).map φ ∣ P - q.map φ := by
+    rw [map_nodal, nodal_eq]
+    refine Finset.prod_dvd_of_coprime (fun x _ z _ hxz ↦ ?_) fun x hx ↦ ?_
+    · refine isCoprime_X_sub_C_of_isUnit_sub ?_
+      rw [id, id, ← map_sub]
+      exact (sub_ne_zero.2 hxz).isUnit.map φ
+    · rw [dvd_iff_isRoot, IsRoot, eval_sub, id, eval_map_apply, ← hy x hx, sub_eq_zero,
+        ← eval_interpolate_at_node y Function.injective_id.injOn hx, id]
+  refine ⟨q, (sub_eq_zero.1 (by_contra fun hne ↦ (nodal_monic.map φ).not_dvd_of_degree_lt hne ?_
+    hdvd)).symm⟩
+  rw [nodal_monic.degree_map, degree_nodal]
+  exact (degree_sub_le _ _).trans_lt (max_lt hP
+    (degree_map_le.trans_lt (degree_interpolate_lt y Function.injective_id.injOn)))
 
 end Map
 

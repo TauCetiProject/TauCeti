@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Base.Basic
+import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
 # Sets of weights and the weights killed by every coroot
@@ -16,8 +17,14 @@ weights modulo `P.corootKer`. If membership in `S` depends only on the values of
 `S` is a union of cosets of `P.corootKer`. If the simple coroots of a base take natural number
 values below fixed bounds on `S`, then `S` has a finite image in the quotient by `P.corootKer`.
 
+Over a domain the module `P.corootKer` is reflexive if the weights are finitely
+generated, so it is in perfect duality with its dual. For a root datum these are the character and
+cocharacter lattices of a torus.
+
 ## Main results
 
+* `RootPairing.isReflexive_corootKer`: over a domain, `P.corootKer` is reflexive if the weights are
+  finitely generated.
 * `RootPairing.add_corootKer_eq_of_forall_mem_iff`: `S + P.corootKer = S` when membership in `S`
   depends only on the values of the coroots.
 * `RootPairing.Base.finite_image_mkQ_corootKer`: the image of `S` modulo `P.corootKer` is finite
@@ -30,6 +37,14 @@ namespace RootPairing
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] {P : RootPairing ι R M N}
+
+/-- Over a domain, the weights killed by every coroot form a reflexive module if the weights are
+finitely generated. -/
+instance isReflexive_corootKer [IsDomain R] [Module.Finite R M] :
+    Module.IsReflexive R P.corootKer := by
+  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
+  rw [corootKer_def, iInf_ker_coroot'_eq]
+  exact Submodule.isReflexive_dualCoannihilator _
 
 /-- If membership in `S` depends only on the values of the coroots, then adding a weight killed by
 every coroot does not change it. -/

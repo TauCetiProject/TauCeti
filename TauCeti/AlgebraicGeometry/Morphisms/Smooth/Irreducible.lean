@@ -10,16 +10,18 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 
 /-!
-# Connected smooth schemes over a regular base are irreducible
+# Connected smooth schemes over a regular base are integral
 
 A connected scheme that is smooth over a locally Noetherian scheme with regular local rings is
-irreducible. In particular a connected scheme smooth over a field is irreducible, and so is the
+integral. In particular a connected scheme smooth over a field is irreducible, and so is the
 base change to `AlgebraicClosure K` of a smooth `K`-scheme whenever that base change is connected.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.Smooth.irreducibleSpace_of_connectedSpace`: a connected scheme smooth
-  over a locally Noetherian scheme with regular local rings is irreducible.
+* `TauCeti.AlgebraicGeometry.Smooth.isIntegral_of_connectedSpace`: a connected scheme smooth over a
+  locally Noetherian scheme with regular local rings is integral.
+* `TauCeti.AlgebraicGeometry.Smooth.irreducibleSpace_of_connectedSpace`: in particular it is
+  irreducible.
 * `TauCeti.AlgebraicGeometry.Smooth.irreducibleSpace_baseChange_algebraicClosure_of_connectedSpace`:
   for a smooth morphism `X ⟶ Spec K`, the base change of `X` to `AlgebraicClosure K` is
   irreducible if it is connected.
@@ -50,13 +52,21 @@ namespace AlgebraicGeometry
 universe u
 
 /-- A connected scheme smooth over a locally Noetherian scheme with regular local rings is
+integral. In particular, a connected scheme smooth over a field is integral. -/
+theorem Smooth.isIntegral_of_connectedSpace {X S : Scheme.{u}} (f : X ⟶ S) [Smooth f]
+    [IsLocallyNoetherian S] [∀ s : S, IsRegularLocalRing (S.presheaf.stalk s)] [ConnectedSpace X] :
+    IsIntegral X :=
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  have := isRegularLocalRing_stalk_of_smooth f
+  isIntegral_of_connected_of_isRegularLocalRing_stalk X
+
+/-- A connected scheme smooth over a locally Noetherian scheme with regular local rings is
 irreducible. In particular, a connected scheme smooth over a field is irreducible. -/
 theorem Smooth.irreducibleSpace_of_connectedSpace {X S : Scheme.{u}} (f : X ⟶ S) [Smooth f]
     [IsLocallyNoetherian S] [∀ s : S, IsRegularLocalRing (S.presheaf.stalk s)] [ConnectedSpace X] :
     IrreducibleSpace X :=
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
-  have := isRegularLocalRing_stalk_of_smooth f
-  irreducibleSpace_of_connected_of_isDomain_stalk X fun _ ↦ inferInstance
+  have := isIntegral_of_connectedSpace f
+  inferInstance
 
 /-- If `f : X ⟶ Spec K` is smooth and the base change of `X` to `AlgebraicClosure K` is connected,
 then that base change is irreducible. -/

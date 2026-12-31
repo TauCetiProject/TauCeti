@@ -23,11 +23,12 @@ topology. A semilinear representation `ρ` of `Gal(L/k)` on an `L`-vector space 
 (or *discrete*, `Representation.IsSmooth ρ`) when every vector `v ∈ V` has an open stabilizer
 `ρ.stabilizer v` in `Gal(L/k)`.
 
-This file extends the three steps of semilinear Galois descent from finite Galois groups
-(`TauCeti.RepresentationTheory.GaloisDescent.Injective`,
-`TauCeti.RepresentationTheory.GaloisDescent.Range`, and
+Injectivity of the scalar extension of the invariants holds for any group acting with fixed field
+`k` (`TauCeti.RepresentationTheory.GaloisDescent.Injective`). This file extends the other two steps
+of semilinear Galois descent from finite Galois groups
+(`TauCeti.RepresentationTheory.GaloisDescent.Range` and
 `TauCeti.RepresentationTheory.GaloisDescent.Span`) to arbitrary Galois extensions `L / k`.
-Injectivity and recognition of invariants require no topological hypothesis on `ρ`, because any
+Recognition of invariants requires no topological hypothesis on `ρ`, because any
 tensor in `L ⊗[k] W` involves only finitely many scalars in `L` and therefore lives over a finite
 Galois subextension. Spanning (Speiser's theorem) holds if and only if `ρ` is smooth.
 No characteristic restriction and no finite-dimensionality of `V` over `L` is assumed.
@@ -40,9 +41,6 @@ No characteristic restriction and no finite-dimensionality of `V` over `L` is as
 
 ## Main results
 
-* `TauCeti.GaloisDescent.liftBaseChange_injective_of_invariant_of_isGalois`: an injective
-  `k`-linear map into `V` whose `L`-multiples transform semilinearly remains injective after
-  extending scalars to `L`.
 * `TauCeti.GaloisDescent.range_eq_invariants_of_liftBaseChange_surjective_of_isGalois`: an
   invariant `k`-linear map whose scalar extension to `L` is surjective has range equal to
   `ρ.invariants`.
@@ -238,27 +236,6 @@ private theorem exists_finite_isGalois_descentRep [IsGalois k L]
   rw [LinearMap.codRestrict_apply]
   simpa using hsemi g 1 w
 
-/-- **Injectivity in semilinear Galois descent for arbitrary Galois extensions.** Let `L / k` be a
-Galois extension, possibly infinite, and `ρ` a `k`-linear representation of `Gal(L/k)` on an
-`L`-vector space `V`. An injective `k`-linear map `f : W →ₗ[k] V` whose `L`-multiples transform
-semilinearly remains injective after extending scalars to `L`. No open-stabilizer hypothesis on `ρ`
-and no dimension bound on `V` or `W` is required. -/
-theorem liftBaseChange_injective_of_invariant_of_isGalois [IsGalois k L]
-    {ρ : Representation k Gal(L/k) V} {f : W →ₗ[k] V} (hf : Function.Injective f)
-    (hsemi : ∀ (g : Gal(L/k)) (a : L) (w : W), ρ g (a • f w) = g a • f w) :
-    Function.Injective (f.liftBaseChange L) := by
-  refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
-  obtain ⟨E, _, _, z₀, ρE, rfl, hval, _, hρE_smul, hρE_f⟩ :=
-    exists_finite_isGalois_descentRep hsemi z
-  have hfE : Function.Injective (codRestrictRangeSpan f E) :=
-    fun _ _ h ↦ hf (congrArg Subtype.val h)
-  have hinj := liftBaseChange_injective_of_invariant (ρ := ρE) hfE fun σ a w ↦ by
-    rw [hρE_smul, hρE_f]
-  have hz₀ : z₀ = 0 := hinj <| by
-    rw [map_zero]
-    exact Subtype.ext (by rw [hval, hz, ZeroMemClass.coe_zero])
-  rw [hz₀, map_zero]
-
 /-- **Recognizing invariant vectors for arbitrary Galois extensions.** Let `L / k` be a Galois
 extension, possibly infinite, and `ρ` a semilinear representation of `Gal(L/k)` on `V`. An
 invariant `k`-linear map `f : W →ₗ[k] V` whose scalar extension to `L` is surjective has range
@@ -415,8 +392,6 @@ theorem liftBaseChange_invariants_bijective [IsGalois k L]
     (hsemi : ∀ (g : Gal(L/k)) (a : L) (v : V), ρ g (a • v) = g a • ρ g v) :
     Function.Bijective (ρ.invariants.subtype.liftBaseChange L) :=
   liftBaseChange_invariants_bijective_of_span_eq_top hsemi
-    (fun hs ↦ liftBaseChange_injective_of_invariant_of_isGalois (f := ρ.invariants.subtype)
-      Subtype.val_injective hs)
     (span_invariants_eq_top_of_isSmooth hsemi)
 
 /-- **Smooth semilinear Galois descent from a `Gal(E/k)`-semilinear group action.** For a Galois

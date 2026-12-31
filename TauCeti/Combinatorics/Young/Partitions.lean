@@ -29,7 +29,8 @@ exactly when it holds for all parts (`YoungDiagram.forall_rowLen_ofPartition_iff
 rows hold the `k` largest parts, and any `k` rows numbered by parts hold at most as much as the
 first `k`), row- and column-length bounds for the special shapes `Nat.Partition.ones`,
 `Nat.Partition.indiscrete` and `Nat.Partition.singletonSecondRow`, the parts of
-`YoungDiagram.toPartition`, the injectivity of `YoungDiagram.ofPartition`, the equivalence that
+`YoungDiagram.toPartition`, the injectivity of `YoungDiagram.ofPartition` (partitions of the same
+number with nested diagrams are equal, `YoungDiagram.eq_of_ofPartition_le`), the equivalence that
 indexes a family over the Young diagrams with `k` cells by the partitions of `k`
 (`YoungDiagram.sigmaPartitionEquiv`), the resulting rewriting
 of a sum over Young diagrams as a sum over the partitions of each size
@@ -87,8 +88,7 @@ theorem rowLen_ofPartition_pos_iff {n : ℕ} {ν : n.Partition} {i : ℕ} :
 `ν` add up to the total length of the first `k` rows of its Young diagram. -/
 theorem sum_range_rowLen_ofPartition {n : ℕ} (ν : n.Partition) (k : ℕ) :
     ∑ i ∈ Finset.range k, (ofPartition ν).rowLen i = ((ν.parts.sort (· ≥ ·)).take k).sum := by
-  rw [← rowLens_ofPartition_eq_sort_parts, sum_take_rowLens_eq_card_filter_fst,
-    sum_range_rowLen_eq_card_filter_fst]
+  rw [← rowLens_ofPartition_eq_sort_parts, sum_take_rowLens]
 
 /-- The row lengths of the Young diagram of a partition, listed over its rows, are its parts. -/
 theorem map_univ_rowLen_ofPartition {n : ℕ} (ν : n.Partition) :
@@ -190,6 +190,11 @@ theorem _root_.Nat.Partition.mem_restricted_le_iff_rowLen_zero_ofPartition_le {n
 /-- The Young diagram construction is injective on partitions of a fixed size. -/
 theorem ofPartition_injective {n : ℕ} : Function.Injective (ofPartition (n := n)) :=
   fun _ _ h => equivPartition.symm.injective (Subtype.ext h)
+
+/-- Two partitions of the same number whose Young diagrams are nested are equal. -/
+theorem eq_of_ofPartition_le {n : ℕ} {μ ν : n.Partition} (h : ofPartition μ ≤ ofPartition ν) :
+    μ = ν :=
+  ofPartition_injective (eq_of_le_of_card_le h (by rw [card_ofPartition, card_ofPartition]))
 
 /-- **Families over the Young diagrams with `k` cells.** For a family of types `β` indexed by Young
 diagrams, the elements of `β` over the diagrams of the partitions of `k` are the elements over the

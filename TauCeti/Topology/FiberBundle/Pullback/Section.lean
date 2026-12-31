@@ -12,6 +12,8 @@ public import Mathlib.Data.Bundle
 
 A section `σ` of a family `E` over `B` pulls back along any map `f : B' → B` to the section
 `y ↦ σ (f y)` of Mathlib's pullback family `f *ᵖ E` (`TauCeti.sectionPullback`).
+If `f` is injective and the members of the family are nonempty, every section of `f *ᵖ E` arises in
+this way (`TauCeti.sectionPullback_surjective`).
 
 This needs no structure on the fibres. Like `TauCeti.Topology.FiberBundle.Pullback.Atlas`, it is
 kept apart from `TauCeti.Topology.FiberBundle.Pullback`, whose scalar action instances on the
@@ -36,5 +38,21 @@ def sectionPullback (f : B' → B) (σ : ∀ b, E b) : ∀ y, (f *ᵖ E) y :=
 theorem sectionPullback_apply (f : B' → B) (σ : ∀ b, E b) (y : B') :
     sectionPullback f σ y = σ (f y) :=
   (rfl)
+
+/-- Every section of the pullback of a family of nonempty types along an injective map is the
+pullback of a section. This is the version of `Function.Injective.surjective_comp_right` for
+dependent functions. -/
+theorem sectionPullback_surjective [∀ b, Nonempty (E b)] {f : B' → B}
+    (hf : Function.Injective f) : Function.Surjective (sectionPullback (E := E) f) := by
+  intro t
+  have h (b : B) : ∃ v : E b, ∀ (y : B') (hy : f y = b), v = (hy ▸ t y : E b) := by
+    by_cases hb : ∃ y, f y = b
+    · obtain ⟨y, rfl⟩ := hb
+      refine ⟨t y, fun y' hy' ↦ ?_⟩
+      obtain rfl := hf hy'
+      rfl
+    · exact ⟨Classical.arbitrary _, fun y hy ↦ (hb ⟨y, hy⟩).elim⟩
+  choose σ hσ using h
+  exact ⟨σ, funext fun y ↦ (sectionPullback_apply f σ y).trans (hσ (f y) y rfl)⟩
 
 end TauCeti

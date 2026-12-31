@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Sqrt
 public import Mathlib.Basic.Real.Sign
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 
 /-!
 # The principal square root and the slit plane
@@ -134,13 +135,9 @@ theorem ofReal_mul_I_cpow_one_half (c : ℝ) :
 argument `(arg τ - π / 2) / 2`. -/
 theorem sqrt_neg_I_mul {τ : ℂ} (hτ : 0 < τ.im) : sqrt (-I * τ) = (sqrt I)⁻¹ * sqrt τ := by
   have hτ₀ : τ ≠ 0 := fun h ↦ by simp [h] at hτ
-  have hlog : log (-I * τ) = log (-I) + log τ := by
-    refine (log_mul_eq_add_log_iff (neg_ne_zero.2 I_ne_zero) hτ₀).2 ?_
-    rw [arg_neg_I]
-    have h₀ : 0 ≤ arg τ := arg_nonneg_iff.2 hτ.le
-    constructor <;> linarith [arg_le_pi τ, Real.pi_pos]
+  have hlog := log_neg_I_mul hτ₀ (by linarith [arg_nonneg_iff.2 hτ.le, Real.pi_pos])
   rw [sqrt_eq_exp (mul_ne_zero (neg_ne_zero.2 I_ne_zero) hτ₀), sqrt_eq_exp I_ne_zero,
-    sqrt_eq_exp hτ₀, hlog, log_neg_I, log_I, ← exp_neg, ← exp_add]
+    sqrt_eq_exp hτ₀, hlog, log_I, ← exp_neg, ← exp_add]
   congr 1
   ring
 
@@ -295,6 +292,11 @@ theorem exists_sq_eq_and_star_mul_self_eq_one {z : ℂˣ} (hz : normSq z = 1) :
 theorem ofReal_sqrt_ne_zero {x : ℝ} (hx : 0 < x) : (√x : ℂ) ≠ 0 := by
   exact_mod_cast (Real.sqrt_pos.mpr hx).ne'
 
+/-- For `j ≤ n`, the real square root of the binomial coefficient `n.choose j` is nonzero
+after casting to `ℂ`. -/
+theorem ofReal_sqrt_choose_ne_zero {n j : ℕ} (hj : j ≤ n) : (√(n.choose j) : ℂ) ≠ 0 :=
+  ofReal_sqrt_ne_zero (Nat.cast_pos.2 (Nat.choose_pos hj))
+
 /-- The real square root of a nonnegative real, cast to `ℂ`, squares back to it:
 `(√x : ℂ) ^ 2 = x`. -/
 theorem sq_ofReal_sqrt {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) ^ 2 = x := by
@@ -358,6 +360,14 @@ theorem sqrt_ofReal_of_nonpos {x : ℝ} (hx : x ≤ 0) : sqrt x = √(-x) * I :=
 /-- The complex number `1 + i` is nonzero. -/
 theorem one_add_I_ne_zero : 1 + I ≠ 0 := fun h ↦ by
   simpa using congrArg re h
+
+/-- `(1 + √(1 − z))/2` has positive real part. -/
+theorem half_add_sqrt_one_sub_re_pos (z : ℂ) : 0 < (1 / 2 + sqrt (1 - z) / 2).re := by
+  have h := sqrt_re_nonneg (1 - z)
+  have h2 : (1 / 2 + sqrt (1 - z) / 2).re = (1 + (sqrt (1 - z)).re) / 2 := by
+    rw [← add_div, div_ofNat_re, add_re, one_re]
+  rw [h2]
+  positivity
 
 end Complex
 
