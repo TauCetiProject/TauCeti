@@ -44,7 +44,9 @@ from left to right, each from the bottom up. The column word is
 `T.transpose.rowsKnuthReadingWord.reverse`. Inserting it gives back the tableau
 (`List.IsTableauRows.robinsonSchensted_reverse_rowsKnuthReadingWord_transpose`), so it is Knuth
 equivalent to the reading word
-(`List.IsTableauRows.knuthEquiv_reverse_rowsKnuthReadingWord_transpose`).
+(`List.IsTableauRows.knuthEquiv_reverse_rowsKnuthReadingWord_transpose`). In particular every word
+is Knuth equivalent to the column word of its insertion tableau
+(`List.knuthEquiv_reverse_rowsKnuthReadingWord_transpose_robinsonSchensted`).
 
 ## Main definitions
 
@@ -245,6 +247,14 @@ theorem _root_.List.IsTableauRows.knuthEquiv_reverse_rowsKnuthReadingWord_transp
     KnuthEquiv rows.transpose.rowsKnuthReadingWord.reverse rows.rowsKnuthReadingWord :=
   h.knuthEquiv_rowsKnuthReadingWord_iff.mpr
     h.robinsonSchensted_reverse_rowsKnuthReadingWord_transpose
+
+/-- **Every word is Knuth equivalent to the column word of its insertion tableau**, which reads the
+columns from left to right, each from the bottom up. -/
+theorem _root_.List.knuthEquiv_reverse_rowsKnuthReadingWord_transpose_robinsonSchensted
+    (w : List α) :
+    KnuthEquiv w (robinsonSchensted w).1.transpose.rowsKnuthReadingWord.reverse :=
+  (knuthEquiv_rowsKnuthReadingWord_robinsonSchensted w).trans
+    (isTableauRows_robinsonSchensted_fst w).knuthEquiv_reverse_rowsKnuthReadingWord_transpose.symm
 
 /-! ### Column insertion puts a letter in front of a word -/
 
