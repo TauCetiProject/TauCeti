@@ -156,7 +156,7 @@ private noncomputable def mulₗ (a : EuclideanSpace ℝ (Fin n) → ℝ) :
           with z h₁ h₂ h₃ h₄ h₅
         refine h₁.trans (Eq.trans ?_ h₅.symm)
         rw [Pi.add_apply, h₂, h₃, Pi.mul_apply, Submodule.coe_add, h₄, Pi.add_apply, mul_add]
-        rfl
+        rfl -- the values of a product of functions
       map_smul' c x := sobolevSpace.ext <| by
         filter_upwards [AEEqFun.coeFn_mk _ (ha.aestronglyMeasurable.mul
             (AEEqFun.aestronglyMeasurable (c • x : sobolevSpace Λ 0).val)),

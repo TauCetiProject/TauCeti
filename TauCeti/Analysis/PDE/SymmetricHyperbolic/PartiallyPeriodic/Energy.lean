@@ -11,7 +11,6 @@ public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Weighted
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Matrix.QuadraticBounds
-import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 
 /-!
 # The Friedrichs energy identity in partially periodic Sobolev spaces

@@ -8,10 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Multiplier.Matrix
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # Linear symmetric hyperbolic operators on curves in partially periodic Sobolev spaces

@@ -68,7 +68,7 @@ theorem toField_finsetSum_ae_eq {ι : Type*} (s : Finset ι) (w : ι → sobolev
   ext j
   rw [toField_apply, WithLp.ofLp_sum, Finset.sum_apply, AddSubmonoidClass.coe_finsetSum, hx,
     Finset.sum_apply]
-  rfl
+  rfl -- `toField_apply`, under the sum
 
 /-- The field given by a mixed Sobolev field `u` is `u`. -/
 theorem MemSobolev.toField_toSobolevSpaceVec (hF : IsAddFundamentalDomain Λ F volume)

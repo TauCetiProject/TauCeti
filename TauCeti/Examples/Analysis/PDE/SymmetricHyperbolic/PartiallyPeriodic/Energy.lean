@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.PartiallyPeriodic.Energy
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Multiplier.Matrix
 
 /-!
 # The energy identity in `L²_Λ`: damped transport and a system that is not symmetric
