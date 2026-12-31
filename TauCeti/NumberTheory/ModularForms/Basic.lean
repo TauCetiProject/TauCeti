@@ -676,7 +676,8 @@ end restrictₗ
 /-- Translation by a positive-determinant matrix as a complex-linear map on cusp forms. The target
 level is written `(toConjAct g)⁻¹ • Γ`, the `simp`-normal form (`ConjAct.toConjAct_inv`) of the
 level `toConjAct g⁻¹ • Γ` of Mathlib's `translate`, so that `simp` can evaluate the map with
-`coe_translateₗ`. -/
+`coe_translateₗ`. The map transports `translate` to that level with `mcast` along
+`ConjAct.toConjAct_inv`. -/
 noncomputable def translateₗ [Γ.HasDetOne] (g : GL (Fin 2) ℝ) (hg : 0 < g.det.val) :
     CuspForm Γ k →ₗ[ℂ] CuspForm ((ConjAct.toConjAct g)⁻¹ • Γ) k where
   toFun f := mcast rfl (translate f g) (by rw [ConjAct.toConjAct_inv])
@@ -688,10 +689,6 @@ noncomputable def translateₗ [Γ.HasDetOne] (g : GL (Fin 2) ℝ) (hg : 0 < g.d
     simp only [mcast_apply, coe_translate, FunLike.coe_smul, RingHom.id_apply,
       ModularForm.smul_slash_of_det_pos k hg, Pi.smul_apply]
 
-/-- Linear cusp-form translation is Mathlib's `translate`. -/
-lemma translateₗ_apply [Γ.HasDetOne] (g : GL (Fin 2) ℝ) (hg : 0 < g.det.val)
-    (f : CuspForm Γ k) : translateₗ g hg f = translate f g := (rfl)
-
 /-- Linear cusp-form translation acts on underlying functions by the weight-`k` slash. -/
 @[simp]
 theorem coe_translateₗ [Γ.HasDetOne] (g : GL (Fin 2) ℝ) (hg : 0 < g.det.val)
@@ -702,8 +699,9 @@ theorem coe_translateₗ [Γ.HasDetOne] (g : GL (Fin 2) ℝ) (hg : 0 < g.det.val
 /-- Slash by a positive-determinant normalizer as a complex-linear endomorphism of cusp forms. -/
 noncomputable def normalizerSlashₗ [Γ.HasDetOne] {g : GL (Fin 2) ℝ} (hdet : 0 < g.det.val)
     (hn : g ∈ Subgroup.normalizer (Γ : Set (GL (Fin 2) ℝ))) : Module.End ℂ (CuspForm Γ k) :=
-  (restrictₗ k ℂ (show Γ ≤ (ConjAct.toConjAct g)⁻¹ • Γ from
-    (Subgroup.conjAct_pointwise_smul_eq_self (inv_mem hn)).ge)).comp (translateₗ g hdet)
+  (restrictₗ k ℂ (by
+    rw [← ConjAct.toConjAct_inv]
+    exact (Subgroup.conjAct_pointwise_smul_eq_self (inv_mem hn)).ge)).comp (translateₗ g hdet)
 
 /-- The cusp-form normalizer endomorphism acts by the weight-`k` slash on functions. -/
 @[simp]
