@@ -7,19 +7,21 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
-public import TauCeti.Algebra.Polynomial.Laurent.Units
+public import TauCeti.Algebra.Polynomial.Laurent.Units.Connected
 
 /-!
 # Power classes of units of Laurent polynomials
 
-Over a domain `R`, every unit of `R[T;T⁻¹]` is a unit monomial `C r * T m`
-(`LaurentPolynomial.isUnit_iff`), and the pair `(r, m)` is determined by the unit. So the units
-form the group `Rˣ × ℤ` (`LaurentPolynomial.unitsMulEquiv`), and their classes modulo `n`-th powers
-form `Rˣ ⧸ (Rˣ)ⁿ × ℤ/n` (`LaurentPolynomial.powerClassUnitsMulEquiv`): the class of `C r * T m`
-is the pair of the class of `r` and `m mod n`.
+Over a reduced ring `R` with connected spectrum, every unit of `R[T;T⁻¹]` is a unit monomial
+`C r * T m`: one coefficient is a unit and the others are nilpotent
+(`LaurentPolynomial.exists_isUnit_coeff_of_isUnit`), hence zero. The pair `(r, m)` is determined by
+the unit. So the units form the group `Rˣ × ℤ` (`LaurentPolynomial.unitsMulEquiv`), with `(1, 1)`
+the generic unit `T`, and their classes modulo `n`-th powers form `Rˣ ⧸ (Rˣ)ⁿ × ℤ/n`
+(`LaurentPolynomial.powerClassUnitsMulEquiv`): the class of `C r * T m` is the pair of the class of
+`r` and `m mod n`.
 
 This is the group of units modulo `n`-th powers that the Kummer sequences attach to the
-multiplicative group `Spec R[T;T⁻¹]`: over a field `K` it gives
+multiplicative group `Spec R[T;T⁻¹]`: over a field `K` and for `n ≠ 0` it gives
 `H¹_fppf(Spec K[T;T⁻¹], μ_n) ≅ Kˣ ⧸ (Kˣ)ⁿ × ℤ/n`, since the Picard group of `K[T;T⁻¹]` is trivial.
 
 ## Main declarations
@@ -35,38 +37,39 @@ open scoped LaurentPolynomial
 
 namespace LaurentPolynomial
 
-variable (R : Type*) [CommRing R] [IsDomain R]
+variable (R : Type*) [CommRing R] [IsReduced R] [ConnectedSpace (PrimeSpectrum R)]
 
-/-- The unit monomial `C r * T m` attached to a unit `r` and an exponent `m`. -/
-private noncomputable def unitsHom : Rˣ × Multiplicative ℤ →* (R[T;T⁻¹])ˣ where
-  toFun x := ⟨C (x.1 : R) * T x.2.toAdd, C ((x.1⁻¹ : Rˣ) : R) * T (-x.2.toAdd),
-    by rw [mul_mul_mul_comm, ← map_mul, ← T_add, Units.mul_inv, add_neg_cancel, T_zero, map_one,
-      mul_one],
-    by rw [mul_mul_mul_comm, ← map_mul, ← T_add, Units.inv_mul, neg_add_cancel, T_zero, map_one,
-      mul_one]⟩
-  map_one' := Units.ext (by simp)
-  map_mul' x y := Units.ext (by
-    simp only [Prod.fst_mul, Prod.snd_mul, Units.val_mul, map_mul, toAdd_mul, T_add]
-    ring)
+/-- The unit monomial `C r * T m` attached to a unit `r` and an exponent `m`, as the product of the
+constant unit `r` and the `m`-th power of the generic unit `T`. -/
+private noncomputable def unitsHom : Rˣ × Multiplicative ℤ →* (R[T;T⁻¹])ˣ :=
+  (Units.map (C : R →+* R[T;T⁻¹]).toMonoidHom).coprod (zpowersHom _ (genericUnit R))
 
-omit [IsDomain R] in
+omit [IsReduced R] [ConnectedSpace (PrimeSpectrum R)] in
 private theorem val_unitsHom (x : Rˣ × Multiplicative ℤ) :
-    (unitsHom R x : R[T;T⁻¹]) = C (x.1 : R) * T x.2.toAdd :=
-  rfl
+    (unitsHom R x : R[T;T⁻¹]) = C (x.1 : R) * T x.2.toAdd := by
+  rw [unitsHom, MonoidHom.coprod_apply, zpowersHom_apply, Units.val_mul, Units.coe_map,
+    genericUnit_zpow_val, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
 
 private theorem unitsHom_bijective : Function.Bijective (unitsHom R) := by
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.1 inferInstance
   refine ⟨(injective_iff_map_eq_one _).2 fun x hx ↦ ?_, fun u ↦ ?_⟩
   · have h := congrArg Units.val hx
     rw [val_unitsHom, Units.val_one, ← single_eq_C_mul_T, AddMonoidAlgebra.one_def,
       AddMonoidAlgebra.single_inj] at h
     obtain ⟨h₁, h₂⟩ := h.resolve_right fun h ↦ one_ne_zero h.2
-    exact Prod.ext (Units.ext h₂) h₁
-  · obtain ⟨r, hr, m, hm⟩ := isUnit_iff.1 u.isUnit
-    exact ⟨(hr.unit, .ofAdd m), Units.ext (by rw [val_unitsHom]; exact hm)⟩
+    exact Prod.ext (Units.ext h₂) (toAdd_eq_zero.1 h₁)
+  · obtain ⟨m, hm, hnil⟩ := exists_isUnit_coeff_of_isUnit (u : R[T;T⁻¹]) u.isUnit
+    refine ⟨(hm.unit, .ofAdd m), Units.ext ?_⟩
+    rw [val_unitsHom, IsUnit.unit_spec, toAdd_ofAdd, ← single_eq_C_mul_T]
+    refine AddMonoidAlgebra.ext (Finsupp.ext fun i ↦ ?_)
+    rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+    split_ifs with h
+    · rw [h]
+    · exact ((hnil i h).eq_zero).symm
 
-/-- **The units of a Laurent polynomial ring over a domain** are the unit monomials: the pair of a
-unit `r` of `R` and an exponent `m` gives the unit `C r * T m` (`val_unitsMulEquiv_apply`), and
-every unit of `R[T;T⁻¹]` arises from exactly one such pair. -/
+/-- **The units of a Laurent polynomial ring over a reduced ring with connected spectrum** are the
+unit monomials: the pair of a unit `r` of `R` and an exponent `m` gives the unit `C r * T m`
+(`val_unitsMulEquiv_apply`), and every unit of `R[T;T⁻¹]` arises from exactly one such pair. -/
 noncomputable def unitsMulEquiv : Rˣ × Multiplicative ℤ ≃* (R[T;T⁻¹])ˣ :=
   MulEquiv.ofBijective (unitsHom R) (unitsHom_bijective R)
 
@@ -76,7 +79,14 @@ theorem val_unitsMulEquiv_apply (x : Rˣ × Multiplicative ℤ) :
     (unitsMulEquiv R x : R[T;T⁻¹]) = C (x.1 : R) * T x.2.toAdd := by
   rw [unitsMulEquiv, MulEquiv.ofBijective_apply, val_unitsHom]
 
+/-- The unit attached to `(1, m)` is the `m`-th power of the generic unit `T`. -/
+@[simp]
+theorem unitsMulEquiv_one_ofAdd (m : ℤ) : unitsMulEquiv R (1, .ofAdd m) = genericUnit R ^ m :=
+  Units.ext (by rw [val_unitsMulEquiv_apply, genericUnit_zpow_val, Units.val_one, map_one,
+    one_mul, toAdd_ofAdd])
+
 /-- A unit of `R[T;T⁻¹]` is the monomial attached to its pair. -/
+@[simp]
 theorem C_mul_T_unitsMulEquiv_symm (u : (R[T;T⁻¹])ˣ) :
     (C (((unitsMulEquiv R).symm u).1 : R) * T ((unitsMulEquiv R).symm u).2.toAdd : R[T;T⁻¹]) =
       u := by
@@ -120,26 +130,45 @@ private theorem ker_powerClassUnitsHom :
 private theorem powerClassUnitsHom_surjective : Function.Surjective (powerClassUnitsHom R n) := by
   rintro ⟨r, m⟩
   obtain ⟨r, rfl⟩ := QuotientGroup.mk_surjective r
-  obtain ⟨m, rfl⟩ := ZMod.intCast_surjective m.toAdd
-  exact ⟨unitsMulEquiv R (r, .ofAdd m), powerClassUnitsHom_unitsMulEquiv R n r m⟩
+  obtain ⟨k, hk⟩ := ZMod.intCast_surjective m.toAdd
+  exact ⟨unitsMulEquiv R (r, .ofAdd k), by rw [powerClassUnitsHom_unitsMulEquiv, hk, ofAdd_toAdd]⟩
 
-/-- **Power classes of Laurent units.** Over a domain `R`, the units of `R[T;T⁻¹]` modulo `n`-th
-powers are the units of `R` modulo `n`-th powers times `ℤ/n`: the class of `C r * T m` is the pair
-of the class of `r` and `m mod n` (`powerClassUnitsMulEquiv_mk`). -/
+private theorem powerClassLift_powerClassUnitsHom_bijective :
+    Function.Bijective
+      (TauCeti.powerClassLift (powerClassUnitsHom R n) (powerClassUnitsHom_pow R n)) :=
+  ⟨(TauCeti.powerClassLift_injective_iff _).2 (ker_powerClassUnitsHom R n), fun y ↦ by
+    obtain ⟨x, rfl⟩ := powerClassUnitsHom_surjective R n y
+    exact ⟨QuotientGroup.mk x, TauCeti.powerClassLift_mk _ x⟩⟩
+
+/-- **Power classes of Laurent units.** Over a reduced ring `R` with connected spectrum, the units
+of `R[T;T⁻¹]` modulo `n`-th powers are the units of `R` modulo `n`-th powers times `ℤ/n`: the class
+of `C r * T m` is the pair of the class of `r` and `m mod n` (`powerClassUnitsMulEquiv_mk`). -/
 noncomputable def powerClassUnitsMulEquiv :
     TauCeti.powerClassQuotient (R[T;T⁻¹])ˣ n ≃*
       TauCeti.powerClassQuotient Rˣ n × Multiplicative (ZMod n) :=
-  MulEquiv.ofBijective
-    (TauCeti.powerClassLift (powerClassUnitsHom R n) (powerClassUnitsHom_pow R n))
-    ⟨(TauCeti.powerClassLift_injective_iff _).2 (ker_powerClassUnitsHom R n), fun y ↦ by
-      obtain ⟨x, rfl⟩ := powerClassUnitsHom_surjective R n y
-      exact ⟨QuotientGroup.mk x, TauCeti.powerClassLift_mk _ x⟩⟩
+  MulEquiv.ofBijective _ (powerClassLift_powerClassUnitsHom_bijective R n)
 
 /-- The class of the unit `C r * T m` is the pair of the class of `r` and `m mod n`. -/
 @[simp]
 theorem powerClassUnitsMulEquiv_mk (r : Rˣ) (m : ℤ) :
     powerClassUnitsMulEquiv R n (QuotientGroup.mk (unitsMulEquiv R (r, .ofAdd m))) =
-      (QuotientGroup.mk r, .ofAdd (m : ZMod n)) :=
-  (TauCeti.powerClassLift_mk _ _).trans (powerClassUnitsHom_unitsMulEquiv R n r m)
+      (QuotientGroup.mk r, .ofAdd (m : ZMod n)) := by
+  rw [powerClassUnitsMulEquiv, MulEquiv.ofBijective_apply, TauCeti.powerClassLift_mk,
+    powerClassUnitsHom_unitsMulEquiv]
+
+/-- The class of the generic unit `T` is the pair of the trivial class and `1 mod n`. -/
+@[simp]
+theorem powerClassUnitsMulEquiv_mk_genericUnit :
+    powerClassUnitsMulEquiv R n (QuotientGroup.mk (genericUnit R)) = (1, .ofAdd 1) := by
+  rw [← zpow_one (genericUnit R), ← unitsMulEquiv_one_ofAdd, powerClassUnitsMulEquiv_mk,
+    QuotientGroup.mk_one, Int.cast_one]
+
+/-- The inverse equivalence sends the pair of the class of `r` and `m mod n` to the class of the
+unit `C r * T m`. -/
+@[simp]
+theorem powerClassUnitsMulEquiv_symm_mk (r : Rˣ) (m : ℤ) :
+    (powerClassUnitsMulEquiv R n).symm (QuotientGroup.mk r, .ofAdd (m : ZMod n)) =
+      QuotientGroup.mk (unitsMulEquiv R (r, .ofAdd m)) :=
+  (MulEquiv.symm_apply_eq _).2 (powerClassUnitsMulEquiv_mk R n r m).symm
 
 end LaurentPolynomial

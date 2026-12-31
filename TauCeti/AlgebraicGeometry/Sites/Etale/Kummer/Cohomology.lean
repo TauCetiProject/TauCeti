@@ -103,6 +103,28 @@ lemma etaleMuH1MulEquivPowerClassQuotient_symm_apply
     (etaleMuH1MulEquivPowerClassQuotient X hn).symm q = etaleKummerBoundary X hn q :=
   H.kummerBoundaryMulEquiv_apply _ _ _ _ _ q
 
+/-- The equivalence cancels the Kummer boundary. -/
+@[simp↓]
+lemma etaleMuH1MulEquivPowerClassQuotient_apply_boundary
+    (q : TauCeti.powerClassQuotient Γ(X, ⊤)ˣ n) :
+    etaleMuH1MulEquivPowerClassQuotient X hn (etaleKummerBoundary X hn q) = q :=
+  H.kummerBoundaryMulEquiv_symm_kummerBoundary _ _ _ _ _ q
+
+/-- The Kummer boundary cancels the equivalence. -/
+@[simp↓]
+lemma etaleKummerBoundary_apply_etaleMuH1MulEquivPowerClassQuotient
+    (y : Multiplicative ((muEtale X n).H 1)) :
+    etaleKummerBoundary X hn (etaleMuH1MulEquivPowerClassQuotient X hn y) = y :=
+  H.kummerBoundary_kummerBoundaryMulEquiv_symm _ _ _ _ _ y
+
+/-- The Kummer connecting class of a global unit maps to its class modulo powers. -/
+@[simp↓]
+lemma etaleMuH1MulEquivPowerClassQuotient_apply_δ (x : Γ(X, ⊤)ˣ) :
+    etaleMuH1MulEquivPowerClassQuotient X hn (.ofAdd
+      (H.δ (shortExact_muToGmEtale_powHomEtale X hn) 0 1 rfl
+        (unitsMulEquivEtaleH0 X x).toAdd)) = QuotientGroup.mk x :=
+  H.kummerBoundaryMulEquiv_symm_δ _ _ _ _ _ x
+
 end PowerClass
 
 section Spec
@@ -121,6 +143,18 @@ def etaleMuH1MulEquivPowerClassQuotientSpec (hn : IsUnit (n : R)) :
     (powHomEtale_eq_nsmul_id _ n) 0
     ((Units.mapEquiv (ΓSpecIso (.of R)).commRingCatIsoToRingEquiv.symm.toMulEquiv).trans
       (unitsMulEquivEtaleH0 (Spec (.of R)))) (hilbert90 (Spec (.of R)))).symm
+
+/-- On a spectrum the Kummer connecting class of a unit maps to its class modulo powers. -/
+@[simp↓]
+lemma etaleMuH1MulEquivPowerClassQuotientSpec_apply_δ (hn : IsUnit (n : R)) (x : Rˣ) :
+    etaleMuH1MulEquivPowerClassQuotientSpec R hn (.ofAdd
+      (H.δ (shortExact_muToGmEtale_powHomEtale (Spec (.of R))
+        (by simpa using hn.map (ΓSpecIso (.of R)).inv.hom)) 0 1 rfl
+        (unitsMulEquivEtaleH0 (Spec (.of R)) (Units.mapEquiv
+          (ΓSpecIso (.of R)).commRingCatIsoToRingEquiv.symm.toMulEquiv x)).toAdd)) =
+      QuotientGroup.mk x :=
+  -- `MulEquiv.trans_apply` identifies the two maps applied to `x` with their composite.
+  H.kummerBoundaryMulEquiv_symm_δ _ _ _ _ _ x
 
 /-- On a spectrum the inverse equivalence sends the class of a unit to its Kummer connecting
 class. -/
