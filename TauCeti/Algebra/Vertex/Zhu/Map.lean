@@ -85,19 +85,18 @@ theorem map_mk (f : A.Hom B.toFormalVertexAxioms)
 
 /-- The identity morphism induces the identity of `A(V)`. -/
 @[simp]
-theorem map_id
-    (h : ∀ d u, u ∈ A.grading d → FormalVertexAxioms.Hom.id A.toFormalVertexAxioms u ∈
-      A.grading d) :
-    map (FormalVertexAxioms.Hom.id A.toFormalVertexAxioms) h = AlgHom.id K A.ZhuAlgebra := by
+theorem map_id :
+    map (FormalVertexAxioms.Hom.id A.toFormalVertexAxioms) (fun _ _ hu ↦ by simpa using hu) =
+      AlgHom.id K A.ZhuAlgebra := by
   ext u
   simp
 
 /-- The homomorphism induced by a composite is the composite of the induced homomorphisms. -/
 theorem map_comp (g : B.Hom C.toFormalVertexAxioms)
     (hg : ∀ d u, u ∈ B.grading d → g u ∈ C.grading d) (f : A.Hom B.toFormalVertexAxioms)
-    (hf : ∀ d u, u ∈ A.grading d → f u ∈ B.grading d)
-    (hgf : ∀ d u, u ∈ A.grading d → g.comp f u ∈ C.grading d) :
-    map (g.comp f) hgf = (map g hg).comp (map f hf) := by
+    (hf : ∀ d u, u ∈ A.grading d → f u ∈ B.grading d) :
+    map (g.comp f) (fun d u hu ↦ by simpa using hg d _ (hf d u hu)) =
+      (map g hg).comp (map f hf) := by
   ext u
   simp
 
@@ -147,35 +146,37 @@ theorem mapAlgEquiv_symm_mk (e : A.Equiv B.toFormalVertexAxioms)
 
 /-- The induced equivalence, as a homomorphism, is the homomorphism induced by `e`. -/
 theorem toAlgHom_mapAlgEquiv (e : A.Equiv B.toFormalVertexAxioms)
-    (he : ∀ d u, u ∈ A.grading d → e u ∈ B.grading d)
-    (h : ∀ d u, u ∈ A.grading d → e.toHom u ∈ B.grading d) :
-    (mapAlgEquiv e he : A.ZhuAlgebra →ₐ[K] B.ZhuAlgebra) = map e.toHom h := by
+    (he : ∀ d u, u ∈ A.grading d → e u ∈ B.grading d) :
+    (mapAlgEquiv e he : A.ZhuAlgebra →ₐ[K] B.ZhuAlgebra) =
+      map e.toHom (fun d u hu ↦ by simpa using he d u hu) := by
   ext u
   simp
 
 /-- The identity isomorphism induces the identity of `A(V)`. -/
 @[simp]
-theorem mapAlgEquiv_refl
-    (h : ∀ d u, u ∈ A.grading d → FormalVertexAxioms.Equiv.refl A.toFormalVertexAxioms u ∈
-      A.grading d) :
-    mapAlgEquiv (FormalVertexAxioms.Equiv.refl A.toFormalVertexAxioms) h = AlgEquiv.refl := by
+theorem mapAlgEquiv_refl :
+    mapAlgEquiv (FormalVertexAxioms.Equiv.refl A.toFormalVertexAxioms)
+        (fun _ _ hu ↦ by simpa using hu) =
+      AlgEquiv.refl := by
   ext u
   simp
 
 /-- The inverse of the induced equivalence is induced by the inverse isomorphism. -/
 theorem mapAlgEquiv_symm (e : A.Equiv B.toFormalVertexAxioms)
-    (he : ∀ d u, u ∈ A.grading d → e u ∈ B.grading d)
-    (he' : ∀ d w, w ∈ B.grading d → e.symm w ∈ A.grading d) :
-    (mapAlgEquiv e he).symm = mapAlgEquiv e.symm he' := by
+    (he : ∀ d u, u ∈ A.grading d → e u ∈ B.grading d) :
+    (mapAlgEquiv e he).symm =
+      mapAlgEquiv e.symm fun _ _ hw ↦ by
+        simpa [← FormalVertexAxioms.Equiv.toLinearEquiv_symm] using
+          symm_apply_mem_grading (e := e.toLinearEquiv) (by simpa using he) hw := by
   ext w
   simp
 
 /-- The equivalence induced by a composite is the composite of the induced equivalences. -/
 theorem mapAlgEquiv_trans (e : A.Equiv B.toFormalVertexAxioms)
     (he : ∀ d u, u ∈ A.grading d → e u ∈ B.grading d) (e' : B.Equiv C.toFormalVertexAxioms)
-    (he' : ∀ d u, u ∈ B.grading d → e' u ∈ C.grading d)
-    (hee' : ∀ d u, u ∈ A.grading d → e.trans e' u ∈ C.grading d) :
-    mapAlgEquiv (e.trans e') hee' = (mapAlgEquiv e he).trans (mapAlgEquiv e' he') := by
+    (he' : ∀ d u, u ∈ B.grading d → e' u ∈ C.grading d) :
+    mapAlgEquiv (e.trans e') (fun d u hu ↦ by simpa using he' d _ (he d u hu)) =
+      (mapAlgEquiv e he).trans (mapAlgEquiv e' he') := by
   ext u
   simp
 
