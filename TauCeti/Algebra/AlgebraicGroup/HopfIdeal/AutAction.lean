@@ -140,11 +140,9 @@ theorem pointsAction_smul_quotientPointsSubgroup {Θ : Type w} [Monoid Θ] (ρ :
 element of `W` fixes its Hopf ideal. -/
 theorem isStable_iff_forall_smul_eq {W : Type w} [Group W] {σ : W →* Aut H} {I : HopfIdeal R H} :
     I.IsStable σ ↔ ∀ w, σ w • I = I := by
-  refine ⟨fun hI w ↦ HopfIdeal.ext fun x ↦ ?_, fun h ↦ isStable_iff.mpr fun w x hx ↦ ?_⟩
-  · rw [mem_aut_smul_iff, ← hI.apply_mem_iff w]
-    simp
-  · rw [← h w, mem_aut_smul_iff]
-    simpa using hx
+  rw [isStable_iff_comapOfSurjective_eq]
+  exact forall_congr' fun w ↦ by
+    rw [← aut_inv_smul_eq_comapOfSurjective, inv_smul_eq_iff, eq_comm]
 
 end Basic
 

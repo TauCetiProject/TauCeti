@@ -253,16 +253,6 @@ theorem isParabolic_semidirectSubgroup (hQ : IsParabolicOverAlgClosed k H Q) (hQ
   (isParabolic_iff_of_isBorelOverAlgClosed hB hN).mpr
     ⟨hQσ.map_rightHom_semidirectSubgroup k, Q, hQ, hQσ.comap_inl_semidirectSubgroup k⟩
 
-/-- Suppose that some Borel subgroup of `G` is its own normalizer on rational points. If `Q` is a
-stable closed subgroup of `G` containing a Borel subgroup `C`, for example a stable parabolic
-subgroup, then `Q(k) ⋊ W` consists of the elements of the L-group whose action on `G` preserves
-`Q`. -/
-theorem mem_semidirectSubgroup_iff_conjAut_smul_eq_of_isBorelOverAlgClosed {C : HopfIdeal k H.obj}
-    (hC : IsBorelOverAlgClosed k H C) (hQC : Q ≤ C) (hQσ : Q.IsStable σ) (x : LGroup σ k) :
-    x ∈ hQσ.semidirectSubgroup k ↔ conjAut σ x • Q = Q :=
-  mem_semidirectSubgroup_iff_conjAut_smul_eq
-    (fun g ↦ (hB.conjugate_eq_self_iff_of_le hN hC hQC g).mp) hQσ x
-
 /-- **When a parabolic subgroup of `G` extends to the L-group.** Suppose that some Borel subgroup of
 `G` is its own normalizer on rational points, and let `Q` be a parabolic subgroup of `G`. The
 normalizer of `Q(k)` in the L-group is parabolic exactly when `w Q` is conjugate to `Q` under `G(k)`

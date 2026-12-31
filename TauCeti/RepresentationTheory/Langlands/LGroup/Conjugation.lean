@@ -142,7 +142,11 @@ theorem mem_normalizer_map_inl_of_smul_eq {I : HopfIdeal k H} {x : LGroup σ k}
 
 /-- Let `Q` be a stable closed subgroup of `G` such that every element of `G(k)` whose conjugation
 action preserves `Q` lies in `Q(k)`; this holds if `Q(k)` is its own normalizer in `G(k)`. Then
-`Q(k) ⋊ W` consists of the elements of the L-group whose action on `G` preserves `Q`. -/
+`Q(k) ⋊ W` consists of the elements of the L-group whose action on `G` preserves `Q`.
+
+If some Borel subgroup of `G` is its own normalizer on rational points, the hypothesis holds for
+every `Q` containing a Borel subgroup, by
+`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_le`. -/
 theorem mem_semidirectSubgroup_iff_conjAut_smul_eq {Q : HopfIdeal k H}
     (hQ : ∀ g : WithConv (H →ₐ[k] k), Q.conjugate g = Q →
       g ∈ quotientPointsSubgroup H Q (CommAlgCat.of k k))
