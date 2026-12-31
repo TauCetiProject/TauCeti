@@ -293,7 +293,7 @@ theorem _root_.IsPowMul.isNonarchimedean_of_algebraMap_eq_zero {O F : Type*} [Co
     [AddGroupSeminormClass F R ℝ] {μ : F} (hμ : IsPowMul μ) {π : O}
     (hπ : IsLocalRing.maximalIdeal O ≤ Ideal.span {π}) (h0 : algebraMap O R π = 0) :
     IsNonarchimedean μ :=
-  hμ.isNonarchimedean_of_maximalIdeal_le_ker (IsLocalRing.maximalIdeal_le_ker_algebraMap hπ h0)
+  hμ.isNonarchimedean_of_maximalIdeal_le_ker (TauCeti.maximalIdeal_le_ker_algebraMap hπ h0)
 
 end CommRing
 

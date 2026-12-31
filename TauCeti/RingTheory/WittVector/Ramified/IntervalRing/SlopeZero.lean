@@ -37,7 +37,7 @@ field of `O`. This file computes the kernel and the cokernel of `φ - 1` on thes
 `φ` is the Frobenius.
 
 Let `A₀` be the subalgebra of solutions of `a ^ q = a` in `A`
-(`IsLocalRing.frobeniusFixedSubalgebra`).
+(`TauCeti.IsLocalRing.frobeniusFixedSubalgebra`).
 
 * If `A` is complete for the norm `f`, then the functions `b` with `φ(b) = b` form the ring
   `W_π(A₀)[1/π]`, and the functions of norm at most `1` among them form `W_π(A₀)`. If `O` is

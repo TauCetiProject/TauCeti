@@ -15,22 +15,24 @@ Let `O` be a local ring whose residue field is finite with `q` elements, and let
 seminorm on `A`. This file defines the ring seminorm `f ^ (1 / qⁿ)`. If `f` is power-multiplicative,
 then the `qⁿ`-th power map of `A` is isometric from `f` to `f ^ (1 / qⁿ)`. If `A` is an `O`-algebra
 in which the maximal ideal of `O` vanishes, then this power map is the `n`-th iterate of the
-Frobenius `IsLocalRing.frobeniusAlgHom`.
+Frobenius `TauCeti.IsLocalRing.frobeniusAlgHom`.
 
 ## Main definition
 
-* `IsLocalRing.rootSeminorm`: the seminorm `f ^ (1 / qⁿ)`.
+* `TauCeti.IsLocalRing.rootSeminorm`: the seminorm `f ^ (1 / qⁿ)`.
 
 ## Main results
 
-* `IsLocalRing.isPowMul_rootSeminorm`: it is power-multiplicative if `f` is.
-* `IsLocalRing.rootSeminorm_pow`, `IsLocalRing.rootSeminorm_frobeniusAlgHom_pow`: the `qⁿ`-th power
-  map is isometric.
+* `TauCeti.IsLocalRing.isPowMul_rootSeminorm`: it is power-multiplicative if `f` is.
+* `TauCeti.IsLocalRing.rootSeminorm_pow`,
+  `TauCeti.IsLocalRing.rootSeminorm_frobeniusAlgHom_pow`: the `qⁿ`-th power map is isometric.
 -/
 
 public section
 
-namespace IsLocalRing
+open IsLocalRing
+
+namespace TauCeti.IsLocalRing
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)]
   {A : Type*} {F : Type*} [FunLike F A ℝ] {f : F}
@@ -85,4 +87,4 @@ theorem rootSeminorm_frobeniusAlgHom_pow (h : maximalIdeal O ≤ RingHom.ker (al
     (n : ℕ) (a : A) : rootSeminorm O f n ((frobeniusAlgHom h ^ n) a) = f a := by
   rw [frobeniusAlgHom_pow_apply, rootSeminorm_pow hpow]
 
-end IsLocalRing
+end TauCeti.IsLocalRing

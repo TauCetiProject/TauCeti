@@ -19,8 +19,8 @@ residue field of `O`. If the `q`-th power map of `A` is surjective, then the fin
 Teichmüller monomials `πⁱ [a]` are dense in `B_[r,s]`. For a general `A` they are not.
 
 The `qⁿ`-th power map of `A` is isometric from the seminorm `f` to the seminorm `f ^ (1 / qⁿ)`
-(`IsLocalRing.rootSeminorm`). So it induces an isometric map `Ψₙ` from `B_[r,s]` to the interval
-ring of `A` for the seminorm `f ^ (1 / qⁿ)`. The source should be seen as a subring of the target,
+(`TauCeti.IsLocalRing.rootSeminorm`). So it induces an isometric map `Ψₙ` from `B_[r,s]` to the
+interval ring of `A` for the seminorm `f ^ (1 / qⁿ)`. The source should be seen as a subring of the target,
 which contains the `qⁿ`-th roots of the elements of `A`: for perfect `A`, the element `V ^ n [a]` of
 `B_[r,s]` is `πⁿ [a ^ (1 / qⁿ)]`, and for every `A`, its image under `Ψₙ` is the monomial `πⁿ [a]`.
 In this way every element of `B_[r,s]` is approximated by a finite sum of monomials in the larger

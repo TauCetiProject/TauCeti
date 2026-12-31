@@ -25,7 +25,7 @@ solution of `e ^ q = e` at distance at most `f(a ^ q - a)`. If `f(a ^ q - a) < 1
 point of the `q`-th power map, which is a contraction of the ball of radius `f(a ^ q - a)` around
 `a`. Otherwise one can take `e = 0`.
 
-The solutions form the subalgebra `IsLocalRing.frobeniusFixedSubalgebra`.
+The solutions form the subalgebra `TauCeti.IsLocalRing.frobeniusFixedSubalgebra`.
 
 ## Main result
 
@@ -35,7 +35,7 @@ The solutions form the subalgebra `IsLocalRing.frobeniusFixedSubalgebra`.
 
 public section
 
-open IsLocalRing Topology
+open IsLocalRing TauCeti.IsLocalRing Topology
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {A : Type*}
 

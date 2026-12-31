@@ -31,16 +31,16 @@ solutions, see `IsPowMul.exists_mem_frobeniusFixedSubalgebra_apply_sub_le`.
 
 ## Main definitions
 
-* `IsLocalRing.frobeniusAlgHom`: the `q`-th power map as a map of `O`-algebras.
-* `IsLocalRing.frobeniusFixedSubalgebra`: the subalgebra of solutions of `a ^ q = a`.
-* `IsLocalRing.frobeniusFixedSubalgebraMap`: its functoriality in `A`.
+* `TauCeti.IsLocalRing.frobeniusAlgHom`: the `q`-th power map as a map of `O`-algebras.
+* `TauCeti.IsLocalRing.frobeniusFixedSubalgebra`: the subalgebra of solutions of `a ^ q = a`.
+* `TauCeti.IsLocalRing.frobeniusFixedSubalgebraMap`: its functoriality in `A`.
 
 ## Main results
 
-* `IsLocalRing.restrictScalars_frobeniusFixedSubalgebra`: the comparison with
+* `TauCeti.IsLocalRing.restrictScalars_frobeniusFixedSubalgebra`: the comparison with
   `TauCeti.FiniteField.frobeniusFixedSubalgebra` over the residue field.
-* `IsLocalRing.frobeniusFixedSubalgebra_eq_bot`: if the spectrum of `A` is connected, then the
-  solutions are the images of the elements of `O`.
+* `TauCeti.IsLocalRing.frobeniusFixedSubalgebra_eq_bot`: if the spectrum of `A` is connected, then
+  the solutions are the images of the elements of `O`.
 * `IsPowMul.apply_le_one_of_mem_frobeniusFixedSubalgebra`: a power-multiplicative function is at
   most `1` on the solutions.
 -/
@@ -53,7 +53,7 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {A :
 
 local notation "q" => Nat.card (ResidueField O)
 
-namespace IsLocalRing
+namespace TauCeti.IsLocalRing
 
 section CommSemiring
 
@@ -61,7 +61,7 @@ variable [CommSemiring A] [Algebra O A]
 
 /-- **The Frobenius `a ↦ a ^ q`** of an algebra `A` over a local ring `O`, whose residue field is
 finite with `q` elements and whose maximal ideal vanishes in `A`, as a map of `O`-algebras. If the
-maximal ideal is given by a generator, see `IsLocalRing.maximalIdeal_le_ker_algebraMap`. -/
+maximal ideal is given by a generator, see `TauCeti.maximalIdeal_le_ker_algebraMap`. -/
 def frobeniusAlgHom (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)) : A →ₐ[O] A where
   __ := powMonoidHom q
   map_zero' := zero_pow Nat.card_pos.ne'
@@ -173,7 +173,9 @@ theorem frobeniusFixedSubalgebra_eq_bot [PreconnectedSpace (PrimeSpectrum A)] :
 
 end CommRing
 
-end IsLocalRing
+end TauCeti.IsLocalRing
+
+open TauCeti.IsLocalRing
 
 /-- A power-multiplicative function is at most `1` on the solutions of `a ^ q = a`. -/
 theorem IsPowMul.apply_le_one_of_mem_frobeniusFixedSubalgebra [CommSemiring A] [Algebra O A]
