@@ -129,7 +129,7 @@ theorem isNewtonNondegenerate_iff_forall_faceEval [CommRing R]
     have ht1 : l' (latticePoint t) = 1 := (hl' _).2 htσ.2
     refine (l'.faceEval_basis_ne_zero_iff hl z (m := ⟨t, htC⟩)).2 ?_
       (h l' hl z (fun i ↦ ?_) ⟨t, htC⟩ fun h0 ↦ ?_)
-    · refine (apply_latticePoint_le_gauge_newtonPolytope hl ⟨t, htC⟩).antisymm ?_
+    · refine (apply_le_gauge_newtonPolytope hl (mem_newtonConeMonoid.1 htC)).antisymm ?_
       rw [ht1]
       exact gauge_le_one_of_mem htσ.1
     · simpa only [Module.Dual.faceEval_newtonEulerForm, hl'] using hz i

@@ -86,9 +86,9 @@ private theorem faceEvalLinear_mul (x y : NewtonGraded φ) :
     faceEvalLinear l z (x * y) = faceEvalLinear l z x * faceEvalLinear l z y := by
   refine (LinearMap.map_mul_iff (faceEvalLinear l z)).2
     ((basis φ).ext fun m ↦ (basis φ).ext fun m' ↦ ?_) x y
-  have hm := apply_latticePoint_le_gauge_newtonPolytope hl m
-  have hm' := apply_latticePoint_le_gauge_newtonPolytope hl m'
-  have hadd := apply_latticePoint_le_gauge_newtonPolytope hl (m + m')
+  have hm := apply_le_gauge_newtonPolytope hl (mem_newtonConeMonoid.1 m.property)
+  have hm' := apply_le_gauge_newtonPolytope hl (mem_newtonConeMonoid.1 m'.property)
+  have hadd := apply_le_gauge_newtonPolytope hl (mem_newtonConeMonoid.1 (m + m').property)
   have hsub := gauge_add_le_of_mem_hull (convex_newtonPolytope φ)
     (mem_newtonConeMonoid.1 m.property) (mem_newtonConeMonoid.1 m'.property)
   have hz : aeval z (single ((m : K →₀ ℤ) + m') 1 : LaurentRing R K) =
@@ -149,7 +149,7 @@ theorem _root_.Module.Dual.faceEval_newtonSymbol_one (f : newtonFiltration φ 1)
   rw [hsum, map_sum, map_sum, ← hsum, hface, map_sum]
   refine sum_congr rfl fun ⟨m, hm⟩ _ ↦ ?_
   have hmC := mem_newtonConeMonoid.2 (hf' m hm).1
-  have hle := apply_latticePoint_le_gauge_newtonPolytope hl ⟨m, hmC⟩
+  have hle := apply_le_gauge_newtonPolytope hl (hf' m hm).1
   have hiff : (latticePoint m ∈ {x | x ∈ newtonPolytope φ ∧ l x = 1}) ↔
       gauge (newtonPolytope φ) (latticePoint m) = 1 ∧
         l (latticePoint m) = gauge (newtonPolytope φ) (latticePoint m) := by
@@ -207,8 +207,9 @@ private theorem gauge_sum_of_mem_nonvanishing {ι : Type*} (s : Finset ι)
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih =>
-    rw [sum_insert hi, sum_insert hi, (gauge_add_of_ne_zero χ (hm i (mem_insert_self i s))
-      (sum_mem fun j hj ↦ hm j (mem_insert_of_mem hj))).1,
+    rw [sum_insert hi, sum_insert hi, (gauge_add_of_ne_zero χ
+      ((mem_nonvanishing χ).1 (hm i (mem_insert_self i s)))
+      ((mem_nonvanishing χ).1 (sum_mem fun j hj ↦ hm j (mem_insert_of_mem hj)))).1,
       ih fun j hj ↦ hm j (mem_insert_of_mem hj)]
 
 /-- An exponent of `φ` occurring in a combination which realizes the height of a point `m` of
@@ -356,6 +357,7 @@ private theorem fg_span_range_nonvanishingHom :
     (fun t ht ↦ Finsupp.notMem_support_iff.1 fun h ↦ hiJ (mem_biUnion.2 ⟨t, ht, h⟩))
     (mem_newtonConeMonoid.1 m.val.property)
   rw [latticePoint_apply] at h0
+  rw [nonvanishingHom_apply]
   exact_mod_cast h0
 
 /-- The span of `S` is saturated in the exponent lattice, since `S` consists of the lattice points
@@ -411,12 +413,13 @@ theorem _root_.AlgHom.exists_eq_faceEval :
   obtain ⟨l, hl, h⟩ := exists_dual_eq_one_iff χ
   have hS := mem_nonvanishing_iff_apply_eq_gauge χ hl h
   have hf : Function.Injective (nonvanishingHom χ) :=
-    Subtype.val_injective.comp Subtype.val_injective
+    fun a b h ↦ Subtype.ext (Subtype.ext (by simpa only [nonvanishingHom_apply] using h))
   let u : nonvanishing χ →+ Additive Ωˣ :=
-    { toFun m := .ofMul (Units.mk0 (χ (basis φ m)) m.property)
+    { toFun m := .ofMul (Units.mk0 (χ (basis φ m)) ((mem_nonvanishing χ).1 m.property))
       map_zero' := congrArg Additive.ofMul (Units.ext (by simp [basis_zero]))
       map_add' m m' := congrArg Additive.ofMul
-        (Units.ext (gauge_add_of_ne_zero χ m.property m'.property).2) }
+        (Units.ext (gauge_add_of_ne_zero χ ((mem_nonvanishing χ).1 m.property)
+          ((mem_nonvanishing χ).1 m'.property)).2) }
   have := isTorsionFree_quotient_span_range_nonvanishingHom χ
   obtain ⟨ψ, hψ⟩ := AddMonoidHom.exists_comp_eq_of_injective_of_isTorsionFree hf
     (fg_span_range_nonvanishingHom χ) u

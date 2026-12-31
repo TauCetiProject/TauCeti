@@ -84,8 +84,8 @@ filtration by the ℓ¹ degree (`TauCeti.LaurentRing.mem_newtonFiltration_sum_X_
 * `TauCeti.LaurentRing.gauge_newtonPolytope_nsmul`: the Newton height is homogeneous.
 * `TauCeti.LaurentRing.exists_dual_apply_eq_gauge_newtonPolytope`: the Newton height of a point of
   the cone is the value there of a linear functional which is at most `1` on the exponents of `φ`.
-* `TauCeti.LaurentRing.apply_latticePoint_le_gauge_newtonPolytope`: such functionals are at most the
-  Newton height on the lattice points of the cone.
+* `TauCeti.LaurentRing.apply_le_gauge_newtonPolytope`: such functionals are at most the Newton
+  height on the whole cone.
 * `TauCeti.LaurentRing.mem_newtonFiltration_iff` and
   `TauCeti.LaurentRing.mem_newtonFiltration_iff_mem_smul`: membership in the Newton filtration,
   through the height and through the dilates of the polytope.
@@ -249,6 +249,14 @@ theorem exists_dual_apply_eq_gauge_newtonPolytope {φ : LaurentRing R K} {p : K 
       ∀ t ∈ φ.coeff.support, l (latticePoint t) = 1 → 0 < b t := by
   rw [newtonPolytope_def] at hp ⊢
   exact exists_dual_apply_eq_gauge_and_sum_smul_eq hp
+
+/-- A linear functional which is at most `1` on the exponents of `φ` is at most the Newton height
+on the cone over the Newton polytope. -/
+theorem apply_le_gauge_newtonPolytope {φ : LaurentRing R K} {l : Module.Dual ℝ (K → ℝ)}
+    (hl : ∀ t ∈ φ.coeff.support, l (latticePoint t) ≤ 1) {p : K → ℝ}
+    (hp : p ∈ ConvexCone.hull ℝ (newtonPolytope φ)) : l p ≤ gauge (newtonPolytope φ) p := by
+  rw [newtonPolytope_def] at hp ⊢
+  simpa using l.apply_le_mul_gauge_convexHull_insert_zero hl hp
 
 end Polytope
 
@@ -526,17 +534,6 @@ theorem mem_newtonReesMonoid {p : (K →₀ ℤ) × ℝ} :
     p ∈ newtonReesMonoid φ ↔
       p.1 ∈ newtonConeMonoid φ ∧ gauge (newtonPolytope φ) (latticePoint p.1) ≤ p.2 :=
   Iff.rfl
-
-variable {φ} in
-/-- A linear functional which is at most `1` on the exponents of `φ` is at most the Newton height
-on the lattice points of the Newton cone. -/
-theorem apply_latticePoint_le_gauge_newtonPolytope
-    {l : Module.Dual ℝ (K → ℝ)} (hl : ∀ t ∈ φ.coeff.support, l (latticePoint t) ≤ 1)
-    (m : newtonConeMonoid φ) :
-    l (latticePoint (m : K →₀ ℤ)) ≤ gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) := by
-  have hm := mem_newtonConeMonoid.1 m.property
-  rw [newtonPolytope_def] at hm ⊢
-  simpa using l.apply_le_mul_gauge_convexHull_insert_zero hl hm
 
 end Monoids
 
