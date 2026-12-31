@@ -156,8 +156,9 @@ theorem blochWignerDesc_comp_baseChange_map_eq_zero_of_isReal {σ : K →+* ℂ}
 coordinate `[x]₂ ↦ D(σ x)`. -/
 theorem blochWignerDesc_comp_baseChange_map_conjugate (σ : K →+* ℂ) :
     blochWignerDesc ∘ₗ (map (ComplexEmbedding.conjugate σ)).toIntLinearMap.baseChange ℚ =
-      -(blochWignerDesc ∘ₗ (map σ).toIntLinearMap.baseChange ℚ) :=
-  blochWignerDesc_comp_baseChange_map_starRingEnd_comp σ
+      -(blochWignerDesc ∘ₗ (map σ).toIntLinearMap.baseChange ℚ) := by
+  rw [ComplexEmbedding.conjugate, RingHom.star_def]
+  exact blochWignerDesc_comp_baseChange_map_starRingEnd_comp σ
 
 variable (K) in
 /-- The **embedding regulator** of a field `K` in weight two: the `ℚ`-linear map

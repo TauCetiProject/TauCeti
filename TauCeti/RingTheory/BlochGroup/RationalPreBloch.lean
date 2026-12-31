@@ -132,6 +132,8 @@ theorem baseChange_map_comp {C R : Type*} [CommRing C] [CommRing R] (g : B →+*
     (map (g.comp f)).toIntLinearMap.baseChange R =
       (map g).toIntLinearMap.baseChange R ∘ₗ (map f).toIntLinearMap.baseChange R := by
   rw [map_comp, ← LinearMap.baseChange_comp]
+  -- `AddMonoidHom.toIntLinearMap` keeps the underlying function, so it commutes with `comp`
+  -- by definition: `(g.comp f).toIntLinearMap = g.toIntLinearMap ∘ₗ f.toIntLinearMap`.
   rfl
 
 variable (A) in
