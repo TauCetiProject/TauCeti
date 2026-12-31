@@ -9,34 +9,29 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
-import TauCeti.AlgebraicGeometry.AbelianScheme.SpreadingOut
+import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.One
-import TauCeti.AlgebraicGeometry.Curves.Genus.One.LocalModel.Presentation
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
+import TauCeti.AlgebraicGeometry.Curves.Genus.One.Presentation
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Genus
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SpreadingOut
-import TauCeti.AlgebraicGeometry.Limits.Noetherian.Approximation
 
 /-!
 # Abelian schemes of relative dimension one
 
 An abelian scheme of relative dimension one is an elliptic curve over any base scheme.
-Its field-valued fibres are abelian varieties of dimension one, hence curves of genus one.
-Over a local ring, descend the abelian scheme to a Noetherian stage and localise at the image
-of the closed point. There the genus of the closed fibre gives a Weierstrass equation, which
-pulls back to the original local ring. Spreading out these equations gives a pointed atlas.
+Its field-valued fibres are abelian varieties of dimension one, hence curves of genus one. So it
+is a smooth proper curve with geometrically connected fibres of genus one and a section, and the
+Weierstrass-presentation theorem
+`TauCeti.AlgebraicGeometry.nonempty_pointedWeierstrassAtlas_of_forall_genus_eq_one` gives a
+pointed atlas.
 
 Applied to the abelian scheme quotient of an elliptic curve, this works even when the order
 of the subgroup is not invertible on the base.
 
 ## Provenance
 
-The fibre and local model arguments generalise SmwYin's proofs for subgroup quotients in
+The fibre arguments generalise SmwYin's proofs for subgroup quotients in
 [#71205](https://github.com/TauCetiProject/TauCeti/pull/71205) and
 [#72081](https://github.com/TauCetiProject/TauCeti/pull/72081).
-The construction of a pointed atlas from equations over the stalks follows an unpublished
-draft by SmwYin. It uses the spreading-out theorem from
-[#71262](https://github.com/TauCetiProject/TauCeti/pull/71262).
 
 ## References
 
@@ -97,56 +92,21 @@ theorem exists_iso_projModel_of_isLocalRing_of_relativeDimension_eq_one
     (A : AbelianScheme (Spec (.of R))) (h : A.relativeDimension (IsLocalRing.closedPoint R) = 1) :
     ∃ (W : WeierstrassCurve R) (_ : W.IsElliptic) (e : A.toScheme ≅ W.projModel),
       e.hom ≫ W.projModelOver = A.toOver.hom := by
-  obtain ⟨I, _, _, D, π, ⟨hc⟩, htrans, hstage⟩ :=
-    (Spec (.of R)).exists_isLimit_noetherian_of_isAffine
-  have (i : I) : IsNoetherian (D.obj i) := (hstage i).2.1
-  obtain ⟨i, B, ⟨e⟩⟩ := exists_baseChange_iso_of_isLimit hc A
-  -- Localise the model at the image of the closed point.
-  let f : Spec (.of R) ⟶ D.obj i := π.app i
-  let p := f (IsLocalRing.closedPoint R)
-  let T := (D.obj i).presheaf.stalk p
-  have hT : IsLocalRing T := inferInstanceAs (IsLocalRing ((D.obj i).presheaf.stalk p))
-  have hN : IsNoetherianRing T := inferInstanceAs (IsNoetherianRing ((D.obj i).presheaf.stalk p))
-  let C := B.baseChange ((D.obj i).fromSpecStalk p)
-  have hp : B.relativeDimension p = 1 :=
-    (B.relativeDimension_baseChange f (IsLocalRing.closedPoint R)).symm.trans
-      ((congrFun (relativeDimension_eq_of_iso (toOverFunctor.mapIso e)) _).trans h)
-  have hd : C.relativeDimension (IsLocalRing.closedPoint T) = 1 :=
-    (B.relativeDimension_baseChange ((D.obj i).fromSpecStalk p) (IsLocalRing.closedPoint T)).trans
-      ((congrArg B.relativeDimension Scheme.fromSpecStalk_closedPoint).trans hp)
-  have hs : SmoothOfRelativeDimension 1 C.toOver.hom := by
-    rw [← hd]
-    exact @smoothOfRelativeDimension_closedPoint T _ hT C
-  obtain ⟨W, _, d, hd'⟩ :=
-    @exists_iso_projModel_of_isLocalRing_of_genus_eq_one T _ hT hN C.toScheme ⟨C.toOver.hom⟩
-      C.isProper hs C.geometricallyConnected C.zeroSection C.zeroSection_comp_toOver_hom
-      (C.fiberCohomologyFinrank_one_trivial_eq_one_of_relativeDimension_eq_one _ hd)
-  -- Pull the equation and the isomorphism back along the induced map of local rings.
-  let ρ := Scheme.stalkClosedPointTo f
-  let a : C.toOver ≅ Over.mk W.projModelOver := Over.isoMk d hd'
-  let b : C.baseChange (Spec.map ρ) ≅ A :=
-    B.baseChangeCompIsoOfEq _ (Scheme.Spec_stalkClosedPointTo_fromSpecStalk f) ≪≫ e
-  let u := (toOverFunctor.mapIso b).symm ≪≫ (Over.pullback (Spec.map ρ)).mapIso a ≪≫
-    (W.projModelOverBaseChangeIso ρ.hom).symm
-  exact ⟨W.map ρ.hom, inferInstance, (Over.forget _).mapIso u, Over.w u.hom⟩
+  have hs : SmoothOfRelativeDimension 1 A.toOver.hom := h ▸ A.smoothOfRelativeDimension_closedPoint
+  exact @exists_iso_projModel_of_isLocalRing_of_genus_eq_one R _ _ A.toScheme ⟨A.toOver.hom⟩
+    A.isProper hs A.geometricallyConnected A.zeroSection A.zeroSection_comp_toOver_hom
+    (A.fiberCohomologyFinrank_one_trivial_eq_one_of_relativeDimension_eq_one _ h)
 
 /-- An abelian scheme of relative dimension one has a pointed Weierstrass atlas with its
 identity section as origin, over an arbitrary base scheme. -/
 theorem nonempty_pointedWeierstrassAtlas_of_relativeDimension_eq_one
     (h : ∀ s, A.relativeDimension s = 1) :
-    Nonempty (PointedWeierstrassAtlas A.toOver.hom A.zeroSection) := by
-  apply nonempty_pointedWeierstrassAtlas_of_forall_isPullback_fromSpecStalk
-    A.zeroSection_comp_toOver_hom
-  intro p
-  let t := S.fromSpecStalk p
-  have hR : IsLocalRing (S.presheaf.stalk p) := inferInstance
-  obtain ⟨W, _, e, he⟩ :=
-    @exists_iso_projModel_of_isLocalRing_of_relativeDimension_eq_one (S.presheaf.stalk p) _ hR
-      (A.baseChange t) ((A.relativeDimension_baseChange t _).trans (h _))
-  -- `baseChange_toScheme` gives the source of `e` and `baseChange_toOver` gives `snd` in `he`.
-  refine ⟨W, inferInstance, e.inv ≫ pullback.fst A.toOver.hom t, ?_⟩
-  exact (IsPullback.of_hasPullback A.toOver.hom t).of_iso e (.refl _) (.refl _) (.refl _)
-    ((Category.comp_id _).trans (e.hom_inv_id_assoc _).symm) ((Category.comp_id _).trans he.symm)
-    (by simp) (by simp [t])
+    Nonempty (PointedWeierstrassAtlas A.toOver.hom A.zeroSection) :=
+  have := A.isProper
+  have := A.geometricallyConnected
+  have := (A.smoothOfRelativeDimension_iff 1).mpr h
+  nonempty_pointedWeierstrassAtlas_of_forall_genus_eq_one A.toOver.hom
+    A.zeroSection_comp_toOver_hom fun s ↦
+      A.fiberCohomologyFinrank_one_trivial_eq_one_of_relativeDimension_eq_one s (h s)
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

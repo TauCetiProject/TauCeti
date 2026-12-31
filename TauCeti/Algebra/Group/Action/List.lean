@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
+public import Mathlib.Data.Nat.Count
 import Mathlib.Data.Nat.Order.Lemmas
 import TauCeti.Algebra.Group.Action.SemiconjBy
 
@@ -15,7 +16,8 @@ import TauCeti.Algebra.Group.Action.SemiconjBy
 # Actions of list products
 
 Evaluation of a list product and its inverse in a monoid or group action as a right fold and a
-left fold of inverse actions (`List.prod_smul`, `List.inv_prod_smul`).
+left fold of inverse actions (`List.prod_smul`, `List.inv_prod_smul`). Scalars factor out of a
+product of multiples of a single element (`List.prod_map_smul_eq_prod_map_smul_pow`).
 
 For a family `g i` that acts on a type with a zero, nilpotence at a point is expressed by words: all
 products of `t` of the `g i` kill the point.
@@ -31,6 +33,8 @@ products of `t` of the `g i` kill the point.
 * `TauCeti.exists_list_prod_smul_ne_zero_and_forall_smul_eq_zero`: if all words of some length send
   `v ≠ 0` to zero, then some word sends `v` to a nonzero element that every `g i` sends to zero.
   Raising operators of representations use this to produce highest-weight vectors.
+* `List.prod_smul_mem_of_length_eq_count`: a product traverses a filtration using one
+  factor per marked step. Steps with unchanged filtration need no factor.
 -/
 
 public section
@@ -44,6 +48,32 @@ theorem prod_smul {M α : Type*} [Monoid M] [MulAction M α] (l : List M) (a : �
   | nil => simp
   | cons m l ih => simp [mul_smul, ih]
 
+/-- A word takes `F 0` into `F n` if each letter advances every marked step, the other
+steps allow inclusion, and the length counts the marked steps below `n`. For the
+Deligne–Katz bound, mark the indices with nonzero terms on the initial page, so that
+the filtration is unchanged at each unmarked index. -/
+theorem prod_smul_mem_of_length_eq_count {M α : Type*} [Monoid M] [MulAction M α]
+    (l : List M) {F : ℕ → Set α} {P : ℕ → Prop} [DecidablePred P] {n : ℕ}
+    (hlen : l.length = Nat.count P n)
+    (hstep : ∀ i < n, P i → ∀ a ∈ l, ∀ y ∈ F i, a • y ∈ F (i + 1))
+    (hskip : ∀ i < n, ¬ P i → F i ⊆ F (i + 1)) {x : α} (hx : x ∈ F 0) :
+    l.prod • x ∈ F n := by
+  induction n generalizing l with
+  | zero =>
+    have : l = [] := by simpa using hlen
+    simpa [this] using hx
+  | succ n ih =>
+    have skip := fun i (hi : i < n) ↦ hskip i (Nat.lt_succ_of_lt hi)
+    by_cases hn : P n
+    · obtain ⟨a, t, rfl, ht⟩ := List.length_eq_succ_iff.mp
+        (hlen.trans (Nat.count_succ_eq_succ_count hn))
+      rw [prod_cons, mul_smul]
+      refine hstep n n.lt_succ_self hn a (by simp) _ (ih t ht ?_ skip)
+      exact fun i hi h b hb ↦ hstep i (Nat.lt_succ_of_lt hi) h b (mem_cons_of_mem _ hb)
+    · apply hskip n n.lt_succ_self hn
+      exact ih l (hlen.trans (Nat.count_succ_eq_count hn))
+        (fun i hi ↦ hstep i (Nat.lt_succ_of_lt hi)) skip
+
 /-- Evaluating the inverse of a list product in a group action applies the inverse factors from
 left to right. -/
 theorem inv_prod_smul {G α : Type*} [Group G] [MulAction G α] (l : List G) (a : α) :
@@ -51,6 +81,16 @@ theorem inv_prod_smul {G α : Type*} [Group G] [MulAction G α] (l : List G) (a 
   induction l generalizing a with
   | nil => simp
   | cons g l ih => simp [mul_inv_rev, mul_smul, ih]
+
+/-- Scalars factor out of a product of multiples of a single element:
+`∏ (aₓ • c) = (∏ aₓ) • c ^ length`. -/
+theorem prod_map_smul_eq_prod_map_smul_pow {ι M R : Type*} [Monoid M] [Monoid R]
+    [MulAction M R] [IsScalarTower M R R] [SMulCommClass M R R] (l : List ι) (a : ι → M) (c : R) :
+    (l.map fun x ↦ a x • c).prod = (l.map a).prod • c ^ l.length := by
+  induction l with
+  | nil => simp
+  | cons x l ih => rw [map_cons, prod_cons, ih, smul_mul_smul_comm, map_cons, prod_cons,
+      length_cons, pow_succ']
 
 end List
 

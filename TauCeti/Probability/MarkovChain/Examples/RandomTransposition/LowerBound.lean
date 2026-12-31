@@ -218,9 +218,7 @@ theorem ceil_le_mixingTime_randomTransposition {ε : ℝ} (hε : ε < 1) :
     (⌈(n - 1 : ℝ) / 2 * Real.log ((1 - ε) * n / 6)⌉₊ : ℕ∞) ≤
       (randomTransposition n).multiplicativeWalk.mixingTime
         (Measure.uniformOfFinset Finset.univ) ε := by
-  rw [Kernel.mixingTime_def]
-  refine le_iInf₂ fun t ht ↦ Nat.cast_le.2 (Nat.ceil_le.2 ?_)
-  by_contra! hlt
+  refine Kernel.ceil_le_mixingTime_of_forall_lt_tvToStationary fun t hlt ↦ ?_
   linarith [one_sub_six_div_le_tvToStationary_randomTransposition (two_le_of_lt_mul_log hlt) t,
     six_div_lt_one_sub hε hlt]
 
