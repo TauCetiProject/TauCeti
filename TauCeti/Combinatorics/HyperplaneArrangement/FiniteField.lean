@@ -44,7 +44,7 @@ namespace TauCeti.Arrangement
 
 section Semiring
 
-variable {K ι d : Type*} [Semiring K] [Finite K] [Fintype d] (A : Arrangement K ι d)
+variable {K ι d : Type*} [Semiring K] [Fintype d] (A : Arrangement K ι d)
 
 open Classical in
 /-- The points of the complement, as a finite intersection of the complements of the
@@ -61,6 +61,8 @@ private theorem inf_toFinset_hyperplane [Fintype K] (B : Finset ι) :
   ext x
   simp [mem_flat, mem_hyperplane, mem_inf]
 
+variable [Finite K]
+
 /-- **Inclusion–exclusion for the complement.** Over a finite semiring `K`, for an arrangement
 `A` with finitely many hyperplanes, indexed by `ι`, the number of points on no hyperplane is the
 alternating sum over all sets `B` of indices of the numbers of points of the flat `A.flat B`, the
@@ -71,7 +73,7 @@ theorem card_complement_eq_sum [Fintype ι] :
   classical
   have := Fintype.ofFinite K
   have hcard (s : Set (d → K)) : (Nat.card s : ℤ) = #s.toFinset := by
-    rw [Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card]
+    rw [Nat.card_eq_fintype_card, ← Set.toFinset_card]
   rw [hcard A.complement, toFinset_complement, inclusion_exclusion_card_inf_compl, powerset_univ]
   refine sum_congr rfl fun B _ ↦ ?_
   rw [inf_toFinset_hyperplane, ← hcard]
