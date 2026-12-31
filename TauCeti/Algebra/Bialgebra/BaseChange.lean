@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.BaseChange
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Base change of bialgebras
@@ -52,6 +53,9 @@ Galois extension be recognised over an algebraic closure.
 * `TensorProduct.baseChangeTowerBialgEquiv_symm_map`: its inverse is natural in the outer ring.
 * `BialgHom.ofBaseChange`: an algebra map `H →ₐ[R] G` into a flat bialgebra is a bialgebra map
   as soon as its scalar extension along an injective map `R → T` is one.
+* `BialgHom.existsUnique_one_tmul_eq_of_adjoin_eq_top`: a bialgebra map between scalar extensions
+  along an injective map `R → T` descends to `R`, uniquely, as soon as it carries generators of the
+  source into the target over `R`.
 
 ## References
 
@@ -178,6 +182,25 @@ theorem _root_.BialgHom.ofBaseChange_apply (hT : Function.Injective (algebraMap 
     (f : H →ₐ[R] G) (F : T ⊗[R] H →ₐc[T] T ⊗[R] G) (hF : ∀ h, F (1 ⊗ₜ h) = 1 ⊗ₜ f h) (h : H) :
     BialgHom.ofBaseChange hT f F hF h = f h :=
   (rfl)
+
+/-- **Descent of bialgebra morphisms is tested on generators.** Let `R → T` be injective and `G` a
+flat bialgebra over `R`. A bialgebra homomorphism `F : T ⊗[R] H →ₐc[T] T ⊗[R] G` that sends `1 ⊗ h`
+into the image of `G`, for `h` in a generating family of `H`, is the scalar extension of a unique
+bialgebra homomorphism `H →ₐc[R] G`. -/
+theorem _root_.BialgHom.existsUnique_one_tmul_eq_of_adjoin_eq_top
+    (hT : Function.Injective (algebraMap R T)) {s : Set H} (hs : Algebra.adjoin R s = ⊤)
+    (F : T ⊗[R] H →ₐc[T] T ⊗[R] G) (hF : ∀ h ∈ s, ∃ g : G, F (1 ⊗ₜ h) = 1 ⊗ₜ g) :
+    ∃! f : H →ₐc[R] G, ∀ h, F (1 ⊗ₜ h) = 1 ⊗ₜ f h := by
+  have hinj : Function.Injective (Algebra.TensorProduct.includeRight : G →ₐ[R] T ⊗[R] G) :=
+    Algebra.TensorProduct.includeRight_injective hT
+  let x : H →ₐ[R] T ⊗[R] G :=
+    ((F : T ⊗[R] H →ₐ[T] T ⊗[R] G).restrictScalars R).comp Algebra.TensorProduct.includeRight
+  obtain ⟨f, hf⟩ : x ∈ Set.range fun f : H →ₐ[R] G ↦ Algebra.TensorProduct.includeRight.comp f := by
+    rw [AlgHom.range_comp_left_eq_of_adjoin_eq_top _ hinj (a := ((↑) : s → H)) (by simpa using hs)]
+    exact fun h ↦ (hF h h.property).imp fun g hg ↦ by simpa [x] using hg.symm
+  have hf' (h : H) : F (1 ⊗ₜ h) = 1 ⊗ₜ f h := by simpa [x] using (DFunLike.congr_fun hf h).symm
+  exact ⟨.ofBaseChange hT f F hf', fun h ↦ by simpa using hf' h, fun f' hf₁ ↦
+    BialgHom.ext fun h ↦ hinj <| by simpa using (hf₁ h).symm.trans (hf' h)⟩
 
 end Descent
 

@@ -159,41 +159,6 @@ theorem continuousOn_chartFrameReading
     continuousOn_finsetSum Finset.univ fun j _ ↦ (hcoord j).smul continuousOn_const
   exact hsum.congr fun q _ ↦ (b.sum_repr _).symm
 
-omit [T2Space M] in
-include hc in
-/-- **A uniform margin of invertibility.** If the readings of a family `H p` of linear maps are
-continuous, and `H p` is bijective at every nonzero covector for `p ∈ [0, 1]`, then every map
-within some fixed distance `δ > 0` of a reading at a unit frequency over the support of `θ` is
-invertible. -/
-private theorem exists_forall_dist_chartFrameReading_lt_isInvertible
-    (hθT : c.symm '' tsupport θ ⊆ t.baseSet ∩ t'.baseSet)
-    {H : ℝ → (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
-    (hHc : ContinuousOn (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
-      chartFrameReading t t' c (H q.1) q.2) (Icc 0 1 ×ˢ (tsupport θ ×ˢ sphere 0 1)))
-    (hHb : ∀ p ∈ Icc (0 : ℝ) 1, ∀ x ξ, ξ ≠ 0 → Function.Bijective (H p x ξ)) :
-    ∃ δ > 0, ∀ p ∈ Icc (0 : ℝ) 1, ∀ y ∈ tsupport θ, ∀ u : CoordinateSpace n, ‖u‖ = 1 →
-      ∀ B : V →L[ℂ] W, dist B (chartFrameReading t t' c (H p) (y, u)) < δ → B.IsInvertible := by
-  have hc₁ : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by simp) hc
-  -- The readings over the compact set form a compact set of invertible maps.
-  have hK := (isCompact_Icc.prod (θ.hasCompactSupport.isCompact.prod
-    (isCompact_sphere 0 1))).image_of_continuousOn hHc
-  have hKinv : (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
-      chartFrameReading t t' c (H q.1) q.2) '' (Icc (0 : ℝ) 1 ×ˢ (tsupport θ ×ˢ
-        sphere (0 : CoordinateSpace n) 1)) ⊆ {B : V →L[ℂ] W | B.IsInvertible} := by
-    rintro _ ⟨⟨p, y, u⟩, ⟨hp, hy, hu⟩, rfl⟩
-    have hb := hθT (mem_image_of_mem _ hy)
-    have hx : c.symm y ∈ c.source := c.map_target (θ.tsupport_subset hy)
-    refine t.isInvertible_of_bijective_conj hb.1 hb.2
-      (hHb p hp _ ((innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c (c.symm y))) ?_)
-      fun v ↦ by simp only [chartFrameReading_apply, frameReading_apply, t.symmL_apply hb.1]
-    rw [Ne, innerSL_comp_mvfderiv_eq_zero_iff hc₁ hx]
-    exact ne_zero_of_mem_unit_sphere ⟨u, hu⟩
-  obtain ⟨δ, hδ, hδK⟩ := hK.exists_thickening_subset_open
-    ContinuousLinearMap.isOpen_setOfPred_isInvertible hKinv
-  refine ⟨δ, hδ, fun p hp y hy u hu B hB ↦ hδK (mem_thickening_iff.2 ?_)⟩
-  exact ⟨_, ⟨(p, y, u), ⟨hp, hy, by simpa using hu⟩, rfl⟩, hB⟩
-
 omit [FiniteDimensional ℂ W] [T2Space M] in
 /-- **Uniform continuity in the parameter.** If the readings of a family `H p` are continuous, then
 for every `ε > 0` parameters closer than some `δ > 0` give readings within `ε` of each other at
@@ -319,8 +284,8 @@ private theorem exists_bijective_smul_add_smul_chain {N : ℕ}
   -- A margin of invertibility `δᵢ`, a step `1 / (L + 1)` over which the readings of `H` move by
   -- less than `εᵢ' / 2` for `εᵢ' = min δᵢ εᵢ`, and symbols `a k` within `εᵢ' / 2` of
   -- `H (k / (L + 1))`.
-  choose δ hδ hδinv using fun i ↦ exists_forall_dist_chartFrameReading_lt_isInvertible (hc i)
-    (T i) (T' i) (hθT i) (hHc i) hHb
+  choose δ hδ hδinv using fun i ↦ exists_forall_isInvertible_of_dist_chartFrameReading_lt (hc i)
+    (T i) (T' i) (hθT i) isCompact_Icc (hHc i) fun p hp _ _ ↦ hHb p hp _
   have hε' (i : Fin N) : 0 < min (δ i) (ε i) := lt_min (hδ i) (hε i)
   choose η hη hηH using fun i ↦ exists_forall_dist_chartFrameReading_lt (T i) (T' i) (hHc i)
     (half_pos (hε' i))

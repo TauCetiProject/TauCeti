@@ -25,7 +25,9 @@ condition on the actual elements, and not only on the inner derivations `ad (b h
 comparisons of modules twisted by `H` and deformed along `δ` compose coherently.
 
 The pairs `(δ, b)` are closed under sums and under multiplication by the central elements which `H`
-fixes. Replacing `δ` by `δ + ad c` replaces `b h` by `b h + (a h c - c)`
+fixes. Two such pairs `(δ, b)` and `(δ', c)` have the bracket `⁅δ, δ'⁆` with the correction
+`h ↦ δ (c h) - δ' (b h) + ⁅b h, c h⁆` (`IsInnerCorrection.lie`). Replacing `δ` by
+`δ + ad c` replaces `b h` by `b h + (a h c - c)`
 (`IsInnerCorrection.add_innerDerivation`), and a central cocycle can be added to `b`
 (`IsInnerCorrection.add_center`). Conversely two corrections of `δ` differ by a central cocycle
 (`IsInnerCorrection.sub_mem_center`). If `H` is a group which fixes the center, this cocycle is a
@@ -33,7 +35,8 @@ homomorphism to a commutative group, so the corrections agree on the commutator 
 (`IsInnerCorrection.apply_eq_of_mem_commutator`). If `A` has a topology and `H` acts continuously,
 the pairs are also closed under convergent series (`IsInnerCorrection.of_hasSum`), and a continuous
 derivation has a correction as soon as another one with the same outer class has
-(`IsInnerCorrection.exists_of_mkQ_eq`).
+(`IsInnerCorrection.exists_of_mkQ_eq`). They can be transported along isomorphisms of rings
+(`IsInnerCorrection.of_ringEquiv`).
 
 Such pairs come from deformations (`isInnerCorrection_of_mul_eq`). Let `π : B → A` be a surjective
 ring homomorphism, equivariant for actions of `H`, and let `t : B` be central, left-regular and
@@ -143,6 +146,21 @@ theorem center_smul (hb : IsInnerCorrection a δ b) (z : Subalgebra.center R A)
   simp only [center_smul_apply, map_mul, hz, hb.conj_apply, mul_add, Ring.lie_def, mul_sub,
     ← mul_assoc, Subalgebra.mem_center_iff.mp z.property (a h x)]
 
+/-- **The correction of a bracket.** If `b` and `c` are corrections of `δ` and `δ'`, then
+`δ (c h) - δ' (b h) + ⁅b h, c h⁆` is a correction of `⁅δ, δ'⁆`. -/
+theorem lie {c : H → A} (hb : IsInnerCorrection a δ b) (hc : IsInnerCorrection a δ' c) :
+    IsInnerCorrection a ⁅δ, δ'⁆ fun h ↦
+      (δ : Module.End R A) (c h) - (δ' : Module.End R A) (b h) + ⁅b h, c h⁆ := by
+  refine .of_apply_mul (fun h x ↦ ?_) fun g h ↦ ?_
+  · simp only [LieSubalgebra.coe_bracket, Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
+      map_sub, map_add, hb.conj_apply, hc.conj_apply, derivationLieAlgebra.leibniz]
+    noncomm_ring
+  · have hlie : a g ⁅b h, c h⁆ = ⁅a g (b h), a g (c h)⁆ := by simp [Ring.lie_def]
+    simp only [hb.apply_mul, hc.apply_mul, map_add, map_sub, hb.conj_apply, hc.conj_apply, hlie,
+      add_lie, lie_add]
+    rw [← lie_skew (a g (b h)) (c g)]
+    abel
+
 /-- For an action by automorphisms which fix the scalars, a scalar multiplies a derivation and its
 correction. -/
 theorem smul (hb : IsInnerCorrection a δ b)
@@ -194,6 +212,19 @@ theorem apply_eq_of_mem_commutator {G : Type*} [Group G] {a : G →* RingAut A} 
   exact sub_eq_zero.1 (Group.Abelianization.commutator_le_ker d hg)
 
 end IsInnerCorrection
+
+/-- **Transport of inner corrections.** Let `e : A ≃ B` be an isomorphism of rings which intertwines
+actions of `H` and derivations `δ` and `δ'`, which may be linear over different rings. A correction
+`b` of `δ'` gives the correction `e⁻¹ ∘ b` of `δ`. -/
+theorem IsInnerCorrection.of_ringEquiv {S B : Type*} [CommRing S] [Ring B] [Algebra S B]
+    {a : H →* RingAut A} {a' : H →* RingAut B} {δ : derivationLieAlgebra R A}
+    {δ' : derivationLieAlgebra S B} {b : H → B} (hb : IsInnerCorrection a' δ' b) (e : A ≃+* B)
+    (ha : ∀ h x, e (a h x) = a' h (e x))
+    (hδ : ∀ x, e ((δ : Module.End R A) x) = (δ' : Module.End S B) (e x)) :
+    IsInnerCorrection a δ fun h ↦ e.symm (b h) := by
+  refine .of_apply_mul (fun h x ↦ e.injective ?_) fun g h ↦ e.injective ?_
+  · simp [ha, hδ, hb.conj_apply, Ring.lie_def]
+  · simp [ha, hb.apply_mul]
 
 /-- **Corrections of a convergent series.** Let `H` act on `A` by continuous automorphisms. If the
 derivations `δ i` have the corrections `b i`, and the series `δ x = ∑ δ i x` and `b h = ∑ b i h`

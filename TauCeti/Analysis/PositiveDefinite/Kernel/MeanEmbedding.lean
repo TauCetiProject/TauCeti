@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Universal
+public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.MeasureTheory.Function.L2Space
@@ -67,6 +68,8 @@ Gibbs kernels `exp (-c / ε)` are required to be positive definite and universal
   is integrable exactly when `x ↦ √(re (k x x))` is.
 * `Matrix.PosSemidef.integrable_kolmogorovFeature_of_le`: on a second-countable space the feature
   map of a continuous kernel with bounded diagonal is integrable for every finite measure.
+* `Matrix.PosSemidef.integrable_kolmogorovFeature_kronecker_of_le`: the feature map of the product
+  of two bounded continuous kernels is integrable for every finite measure.
 * `TauCeti.IsUniversalKernel.ext_of_forall_integral_eq`: on a compact metrizable space, finite
   Borel measures with the same integrals of the sections of a universal kernel are equal.
 * `Matrix.PosSemidef.kernelMeanEmbedding_inj`: for a continuous universal positive-definite kernel
@@ -177,6 +180,29 @@ theorem integrable_kolmogorovFeature_of_le {𝕜 : Type*} [RCLike 𝕜] [Topolog
     Integrable hk.kolmogorovFeature μ :=
   .of_bound (hk.continuous_kolmogorovFeature hkc).aestronglyMeasurable √C <|
     .of_forall fun x ↦ (hk.norm_kolmogorovFeature x).trans_le (Real.sqrt_le_sqrt (hC x))
+
+/-- The canonical feature map of the product `k ⊗ l` of two bounded continuous kernels on
+second-countable spaces is integrable for every finite measure. -/
+theorem integrable_kolmogorovFeature_kronecker_of_le {𝕜 : Type*} [RCLike 𝕜]
+    [TopologicalSpace X] [SecondCountableTopology X] [OpensMeasurableSpace X]
+    {Y : Type*} [MeasurableSpace Y] [TopologicalSpace Y]
+    [SecondCountableTopology Y] [OpensMeasurableSpace Y]
+    {k : X → X → 𝕜} {l : Y → Y → 𝕜} (hk : Matrix.PosSemidef k) (hl : Matrix.PosSemidef l)
+    (hkc : Continuous (uncurry k)) (hlc : Continuous (uncurry l)) {C D : ℝ}
+    (hC : ∀ x, RCLike.re (k x x) ≤ C) (hD : ∀ y, RCLike.re (l y y) ≤ D) (ρ : Measure (X × Y))
+    [IsFiniteMeasure ρ] : Integrable (hk.kronecker hl).kolmogorovFeature ρ := by
+  refine (hk.kronecker hl).integrable_kolmogorovFeature_of_le (C := C * D) ?_ (fun p ↦ ?_) ρ
+  · refine Continuous.congr
+      ((hkc.comp (by fun_prop : Continuous fun q : (X × Y) × X × Y ↦ (q.1.1, q.2.1))).mul
+        (hlc.comp (by fun_prop : Continuous fun q : (X × Y) × X × Y ↦ (q.1.2, q.2.2)))) ?_
+    exact fun q ↦ Matrix.kroneckerMap_apply (· * ·) k l q.1 q.2 |>.symm
+  · have hk0 := RCLike.nonneg_iff.1 (hk.diag_nonneg (i := p.1))
+    have hl0 := RCLike.nonneg_iff.1 (hl.diag_nonneg (i := p.2))
+    refine (congrArg RCLike.re (Matrix.kroneckerMap_apply (· * ·) k l p p)).trans_le ?_
+    calc RCLike.re (k p.1 p.1 * l p.2 p.2)
+        = RCLike.re (k p.1 p.1) * RCLike.re (l p.2 p.2) := by
+          rw [RCLike.mul_re, hk0.2, zero_mul, sub_zero]
+      _ ≤ C * D := mul_le_mul (hC _) (hD _) hl0.1 (hk0.1.trans (hC p.1))
 
 variable {k : X → X → ℝ}
 

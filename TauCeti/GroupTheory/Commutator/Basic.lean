@@ -74,7 +74,9 @@ comparison to generators on both sides.
 * `QuotientGroup.commute_mk_iff`: two classes in `G ⧸ N` commute exactly when the commutator of
   representatives lies in `N`.
 * `MonoidHom.commutatorElement_mem_ker_iff`: the images of two elements under a homomorphism
-  into a monoid commute exactly when their commutator lies in the kernel.
+  into a monoid commute exactly when their commutator lies in the kernel; in particular a
+  homomorphism into a commutative monoid is trivial at commutators
+  (`MonoidHom.map_commutatorElement_eq_one`).
 * `MonoidHom.commutator_top_ker_comp_le_ker`: if `p` has central kernel, then `φ` kills the
   commutators of arbitrary elements with the kernel of `p ∘ φ`.
 * `MonoidHom.commutatorElement_eq_of_ker_le_center`,
@@ -110,6 +112,8 @@ comparison to generators on both sides.
   the collection formulas `⁅a ^ n, b⁆ = ⁅a, b⁆ ^ n * ⁅a, ⁅a, b⁆⁆ ^ (n choose 2)` and
   `⁅a, b ^ n⁆ = ⁅a, b⁆ ^ n * ⁅b, ⁅a, b⁆⁆ ^ (n choose 2)` when the iterated commutator commutes
   with `⁅a, b⁆` and with the powered input, for instance when it is central.
+* `Commute.of_commute_commutatorElement_of_coprime`: elements `a` and `b` commute if `a` commutes
+  with `⁅a, b⁆` and the orders of `a` and `⁅a, b⁆` are coprime.
 * `TauCeti.commute_commutatorElement_of_inv_mul_mul_mem_zpowers`: two elements conjugating `g`
   into `⟨g⟩` have a commutator that centralizes `g`.
 * `Subgroup.mem_of_adjacent_of_commutator`: a structure-constant-one family indexed by ordered
@@ -139,6 +143,16 @@ open Subgroup
 open scoped commutatorElement Pointwise
 
 variable {G : Type*} [Group G] {X Y : Set G} {N : Subgroup G}
+
+/-- If `a` commutes with `⁅a, b⁆` and the orders of `a` and `⁅a, b⁆` are coprime, then `a` commutes
+with `b`. -/
+theorem _root_.Commute.of_commute_commutatorElement_of_coprime {a b : G} (h : Commute a ⁅a, b⁆)
+    (hcop : (orderOf a).Coprime (orderOf ⁅a, b⁆)) : Commute a b := by
+  -- The powers of `⁅a, b⁆` are the commutators `⁅a ^ n, b⁆`, so its order divides that of `a`.
+  have hpow : ⁅a, b⁆ ^ orderOf a = 1 := by
+    rw [h.commutatorElement_pow_left, pow_orderOf_eq_one, commutatorElement_one_left]
+  have hone := Nat.eq_one_of_dvd_coprimes hcop (orderOf_dvd_of_pow_eq_one hpow) dvd_rfl
+  exact commutatorElement_eq_one_iff_commute.mp (orderOf_eq_one_iff.mp hone)
 
 /-- The commutator of two paired products splits into the product of the same-position
 commutators when the cross terms commute and `c * a` commutes with `⁅b, d⁆`. -/
@@ -499,6 +513,14 @@ theorem _root_.MonoidHom.commutatorElement_mem_ker_iff {M : Type*} [Monoid M] (f
     commutatorElement_eq_one_iff_commute, ← Commute.units_val_iff, MonoidHom.coe_toHomUnits,
     MonoidHom.coe_toHomUnits]
 
+-- `high`, as for a target group Mathlib's simp lemma `map_commutatorElement` applies as well, and
+-- leaves `⁅f a, f b⁆`, which `simp` does not reduce to `1`
+/-- A homomorphism into a commutative monoid is trivial at commutators. -/
+@[simp high]
+theorem _root_.MonoidHom.map_commutatorElement_eq_one {M : Type*} [CommMonoid M] (f : G →* M)
+    (a b : G) : f ⁅a, b⁆ = 1 :=
+  MonoidHom.mem_ker.mp (f.commutatorElement_mem_ker_iff.mpr (Commute.all _ _))
+
 /-- **A subdirect product with a commutative factor contains the commutators.** If a subgroup
 `I` of `G × A`, with `A` commutative, projects onto `G`, then `(c, 1) ∈ I` for every `c` in the
 commutator subgroup of `G`: lifting `g₁` and `g₂` to `I`, the commutator of the lifts is
@@ -653,7 +675,7 @@ theorem isMulCommutative_of_forall_exists_monoidHom_apply_ne_one {A : Type*} [Co
   refine IsMulCommutative.of_comm fun a b ↦ commutatorElement_eq_one_iff_mul_comm.mp ?_
   by_contra hne
   obtain ⟨φ, hφ⟩ := h _ hne
-  exact hφ (φ.commutatorElement_mem_ker_iff.mpr (Commute.all _ _))
+  exact hφ (φ.map_commutatorElement_eq_one a b)
 
 /-- A product of `n` commutators lies in the commutator subgroup. -/
 theorem commutatorSet_pow_subset_commutator (n : ℕ) : commutatorSet G ^ n ⊆ commutator G :=

@@ -47,7 +47,12 @@ associated bundle: it is nondegenerate when `β` is
 (`ContMDiff.bilinMap_associatedBundle`). It is `ad`-invariant on each fibre,
 `β_b (⁅x, y⁆, z) = -β_b (y, ⁅x, z⁆)` (`TauCeti.AdjointBundle.bilinMap_lie_eq_neg_bilinMap_lie`).
 In particular the bracket is skew-adjoint for the fibre metric of an `Ad`-invariant inner product
-(`TauCeti.AdjointBundle.inner_lie_left`).
+(`TauCeti.AdjointBundle.inner_lie_left`). Like the bracket, the fibre pairing of an `Ad`-invariant
+real bilinear form `κ` is a smooth section of the bundle of bilinear forms of `ad(P)`
+(`TauCeti.AssociatedBundle.adPairingSection`), with `κ ([p, u], [p, v]) = κ (u, v)`
+(`TauCeti.AssociatedBundle.adPairingSection_mk_mk`). It is symmetric when `κ` is
+(`TauCeti.AssociatedBundle.adPairingSection_comm`), and the pairing of `⁅x, z⁆` and `y` is
+antisymmetric in `x` and `y` (`TauCeti.AssociatedBundle.adPairingSection_lie_swap`).
 
 ## References
 
@@ -249,6 +254,57 @@ theorem AdjointBundle.lieSection_apply_apply (b : B) (x y : AdjointBundle I G P 
   obtain ⟨Y, rfl⟩ := (AssociatedBundle.mk_bijective (G := G) (F := AdjointModule I G) p).2 y
   rw [lieSection, AssociatedBundle.bilinearSection_apply, AssociatedBundle.bilinearMap_mk, lie_mk,
     lieL_apply]
+
+/-! ### The fibre pairing of an invariant bilinear form -/
+
+namespace AssociatedBundle
+
+variable {κ : E →L[ℝ] E →L[ℝ] ℝ}
+  (hκ : ∀ (g : G) (u v : E), κ (Lie.adjointContinuousLinearMap (I := I) g u)
+    (Lie.adjointContinuousLinearMap (I := I) g v) = κ u v)
+
+variable (P IB κ) in
+/-- The **fibre pairing on the adjoint bundle** induced by a bilinear form `κ` on the Lie algebra
+which is invariant under the adjoint action, as a smooth section. -/
+def adPairingSection :
+    Cₛ^∞⟮IB; AdjointModule I G →L[ℝ] AdjointModule I G →L[ℝ] ℝ,
+      fun b ↦ AdjointBundle I G P b →L[ℝ] AdjointBundle I G P b →L[ℝ] Trivial B ℝ b⟯ :=
+  bilinMapSection ∞ IB P (AdjointModule.adjointForm I G κ)
+    (AdjointModule.adjointForm_smul_smul hκ)
+
+/-- The fibre pairing of `ad(P)` is the fibre map `bilinMap` of the form `κ` on the adjoint
+module. -/
+theorem adPairingSection_apply {b : B} (x y : AdjointBundle I G P b) :
+    adPairingSection P IB κ hκ b x y =
+      bilinMap G P (AdjointModule.adjointForm I G κ) b x y := by
+  rw [adPairingSection, bilinMapSection_apply_apply]
+
+/-- The fibre pairing on `ad(P)` in a principal frame: `κ ([p, u], [p, v]) = κ (u, v)`. -/
+@[simp]
+theorem adPairingSection_mk_mk {b : B} (p : P b) (u v : E) :
+    adPairingSection P IB κ hκ b (mk G p (AdjointModule.of (I := I) (G := G) u))
+      (mk G p (AdjointModule.of (I := I) (G := G) v)) = κ u v := by
+  rw [adPairingSection_apply, bilinMap_mk (AdjointModule.adjointForm_smul_smul hκ)]
+  -- `u` and `v` are elements of the Lie algebra only up to unfolding `TangentSpace`.
+  exact AdjointModule.adjointForm_of κ u v
+
+/-- The fibre pairing of `ad(P)` is symmetric when `κ` is. -/
+theorem adPairingSection_comm (hκs : ∀ u v, κ u v = κ v u) {b : B}
+    (x y : AdjointBundle I G P b) :
+    adPairingSection P IB κ hκ b x y = adPairingSection P IB κ hκ b y x := by
+  rw [adPairingSection_apply, adPairingSection_apply,
+    bilinMap_comm (AdjointModule.adjointForm_comm hκs)]
+
+/-- **The fibre pairing of `ad(P)` is invariant under the bracket**: the pairing of `⁅x, z⁆` and
+`y` is antisymmetric in `x` and `y`. -/
+theorem adPairingSection_lie_swap {b : B} (x y z : AdjointBundle I G P b) :
+    adPairingSection P IB κ hκ b ⁅x, z⁆ y = -adPairingSection P IB κ hκ b ⁅y, z⁆ x := by
+  have hκG := AdjointModule.adjointForm_smul_smul hκ
+  rw [adPairingSection_apply, adPairingSection_apply,
+    AdjointBundle.bilinMap_lie_eq_neg_bilinMap_lie hκG x z y,
+    AdjointBundle.bilinMap_lie_eq_neg_bilinMap_lie hκG y z x, ← lie_skew x y, map_neg, neg_neg]
+
+end AssociatedBundle
 
 end Smooth
 
