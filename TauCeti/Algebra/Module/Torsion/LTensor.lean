@@ -91,10 +91,9 @@ theorem ker_lTensor_eq_span_of_injective [IsDomain R] [IsPrincipalIdealRing R]
     let q : (Fin k → R) →ₗ[R] P := Fintype.linearCombination R y
     have hq (i : Fin d) : q (a i) = f (n i) := (hy i).symm
     let K := (LinearMap.range f).comap q
-    let g : K →ₗ[R] N :=
-      (LinearEquiv.ofInjective f hf).symm.toLinearMap ∘ₗ q.restrict fun _ h ↦ h
+    let g : K →ₗ[R] N := (q.domRestrict K).codRestrictOfInjective f hf fun v ↦ v.property
     have hg (v : K) : f (g v) = q v :=
-      congrArg Subtype.val ((LinearEquiv.ofInjective f hf).apply_symm_apply _)
+      LinearMap.codRestrictOfInjective_comp_apply _ f hf _ v
     obtain ⟨l, B⟩ := K.smithNormalForm (Pi.basisFun R (Fin k))
     let v (i : Fin d) : K := ⟨a i, n i, (hq i).symm⟩
     obtain ⟨c, hc⟩ := eq_repr_basis_right B.bN (∑ i, m i ⊗ₜ[R] v i)
