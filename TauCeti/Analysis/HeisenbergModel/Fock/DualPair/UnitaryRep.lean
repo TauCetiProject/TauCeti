@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Highest
-public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Representation
+public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.HilbertCompletion
 
 /-!
 # The two factors of the pair action as unitary representations
@@ -18,7 +18,8 @@ is a unitary representation of exponent `|R × C|` (`TauCeti.DiscreteSeries.IsUn
 bounded positive definite form `ReproducingModel.innerSL` of the Fock model. The derivative of the
 row action along the polynomial vectors `P ↦ v_P` is the `𝔤𝔩_R`-module
 `TauCeti.Fock.pairRowHom`, `Y ↦ fockRowHom Y + (γ - |C| / 2) tr Y`; that of the column action is
-`TauCeti.Fock.pairColHom` (`TauCeti.Fock.isDerivedAction_pairWeil_right`).
+`TauCeti.Fock.pairColHom` (`TauCeti.Fock.isDerivedAction_pairWeil_right`). The two actions commute
+on the common Hilbert space completion for `ReproducingModel.innerSL`.
 
 ## Main definitions
 
@@ -30,6 +31,7 @@ row action along the polynomial vectors `P ↦ v_P` is the `𝔤𝔩_R`-module
   and the column actions are unitary representations of exponent `|R × C|`.
 * `TauCeti.Fock.isDerivedAction_pairWeil_left`: the derivative of the row action along the
   polynomial vectors is `TauCeti.Fock.pairRowHom`.
+* `TauCeti.Fock.hilbertRep_pairWeil_commute`: the completed row and column actions commute.
 
 ## Attribution
 
@@ -104,5 +106,15 @@ theorem isUnitaryRep_pairWeil_right (γ γ' : ℤ) :
   conj_symm v w := ReproducingModel.conj_innerSL v w
   pos := ReproducingModel.re_innerSL_self_pos
   growth := ⟨_, norm_pairWeil_right_le ε ε' γ γ'⟩
+
+/-- The row and column factors of the determinant-twisted Weil action commute on the Hilbert
+completion of the Fock space for its bounded positive definite form. -/
+theorem hilbertRep_pairWeil_commute (γ γ' : ℤ) (h : unitaryGroup ε) (g : unitaryGroup ε') :
+    Commute ((isUnitaryRep_pairWeil_left (ε := ε) (ε' := ε') γ γ').hilbertRep h)
+      ((isUnitaryRep_pairWeil_right (ε := ε) (ε' := ε') γ γ').hilbertRep g) := by
+  refine ((isUnitaryRep_pairWeil_left (ε := ε) (ε' := ε') γ γ').commute_hilbertRep_iff
+    (isUnitaryRep_pairWeil_right (ε := ε) (ε' := ε') γ γ') h g).2 ?_
+  simpa only [MonoidHom.comp_apply, MonoidHom.inl_apply, MonoidHom.inr_apply] using
+    pairWeil_commute ε ε' γ γ' h g
 
 end TauCeti.Fock

@@ -298,10 +298,8 @@ theorem exists_mem_nhdsSet_mem_residual_forall_bijective_fderiv_floerConformalSe
   have hbij (x : X) (hxc : (x, c) ∈ N) (h0 : f (x, c) = 0) : Bijective (fderiv ℝ
       (ω.floerConformalSection ρ e J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x) := by
     obtain ⟨hs, hF, hle⟩ := hc x (hNU hxc) h0
-    refine ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hF.finite_ker hs
-      (le_antisymm (by simpa using hle) ?_)
-    rw [ContinuousLinearMap.index_of_surjective _ hs]
-    exact Int.natCast_nonneg _
+    exact ContinuousLinearMap.bijective_of_surjective_of_index_nonpos _ hF.finite_ker hs
+      (by simpa using hle)
   refine ⟨hfin 0 c _ fun x hxc h0 ↦ ⟨?_, (hbij x hxc h0).injective, ?_⟩, hbij⟩
   · rw [← hDf]
     exact (hf.differentiable one_ne_zero (x, c)).hasFDerivAt.comp x (hasFDerivAt_prodMk_left x c)

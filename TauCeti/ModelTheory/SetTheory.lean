@@ -19,6 +19,7 @@ lifting and substitution of variables come from Mathlib's syntax.
 
 * `FirstOrder.Language.set`: the language of set theory.
 * `FirstOrder.Language.mem`: its membership symbol.
+* `FirstOrder.Language.card_set_le_aleph0`: the language of set theory has countably many symbols.
 -/
 
 @[expose] public section
@@ -46,6 +47,10 @@ instance instSubsingletonRelations {n : ℕ} : Subsingleton (Language.set.Relati
   ⟨by rintro ⟨⟩ ⟨⟩; rfl⟩
 
 end set
+
+/-- The language of set theory has countably many symbols. -/
+theorem card_set_le_aleph0 : Language.set.card ≤ Cardinal.aleph0 :=
+  Cardinal.mk_le_aleph0
 
 end Language
 

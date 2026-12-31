@@ -48,12 +48,15 @@ Substitution fixes constants and acts argument by argument on unary and binary a
   `FirstOrder.Language.Term.liftSubst_last`, `FirstOrder.Language.Term.liftSubst_var`:
   lifting a bound-variable substitution past a binder.
 * `FirstOrder.Language.Term.liftAt_self`, `FirstOrder.Language.Term.liftAt_one_self`,
+  `FirstOrder.Language.Term.liftAt_add_one`,
   `FirstOrder.Language.Term.exists_liftAt_self_var_inr_iff`,
   `FirstOrder.Language.Term.exists_liftAt_func_iff`,
+  `FirstOrder.Language.Term.relabel_liftAt`,
   `FirstOrder.Language.Term.subst_liftAt`,
   `FirstOrder.Language.Term.subst_liftAt_one_self_liftSubst`:
-  expressing `Term.liftAt` at the boundary as relabelling, characterizing its image on variables
-  and function applications, and commuting it with substitution.
+  expressing `Term.liftAt` at the boundary as relabelling, composing lifts, characterizing its
+  image on variables and function applications, and commuting it with relabelling and
+  substitution.
 * `FirstOrder.Language.Term.subst_sumElim_var_eq_relabel`: substituting variables for the left
   summand of the variables is relabelling it.
 * `FirstOrder.Language.Term.relabel_injective`: relabelling along an injective map is injective.
@@ -446,6 +449,22 @@ theorem liftAt_one_self {n : ℕ} (t : L.Term (α ⊕ Fin n)) :
     funext fun i => Fin.ext (by simp)
   rw [liftAt_self, h]
 
+/-- Lifting a term by `d + 1` at `m` is lifting by `d` at `m` and then by `1` at `m + d`. -/
+theorem liftAt_add_one {n : ℕ} (d m : ℕ) (t : L.Term (α ⊕ Fin n)) :
+    t.liftAt (d + 1) m = (t.liftAt d m).liftAt 1 (m + d) := by
+  rw [liftAt, liftAt, liftAt, relabel_relabel, Sum.map_comp_map, Function.comp_id]
+  congr 1
+  funext x
+  rcases x with a | i
+  · rfl
+  · simp only [Sum.map_inr, Function.comp_apply]
+    congr 1
+    split_ifs with h₁ h₂ h₂
+    · exact Fin.ext rfl
+    · exact absurd (Nat.lt_of_lt_of_le h₁ (Nat.le_add_right m d)) h₂
+    · exact absurd (by simpa [Nat.add_lt_add_iff_right] using h₂) h₁
+    · exact Fin.ext (by simp [Nat.add_assoc])
+
 /-- A bound variable `var (Sum.inr i)` is in the image of `Term.liftAt k n` exactly when
 `i.val < n`. -/
 theorem exists_liftAt_self_var_inr_iff {n k : ℕ} (i : Fin (n + k)) :
@@ -466,6 +485,11 @@ theorem exists_liftAt_func_iff {n n' m l : ℕ} (f : L.Functions l)
     (∃ t : L.Term (α ⊕ Fin n), t.liftAt n' m = func f ts) ↔
       ∀ i : Fin l, ∃ t : L.Term (α ⊕ Fin n), t.liftAt n' m = ts i := by
   simpa only [liftAt] using exists_relabel_func_iff f ts
+
+/-- Relabelling the free variables of a term commutes with `Term.liftAt`. -/
+theorem relabel_liftAt {n : ℕ} (n' m : ℕ) (f : α → β) (t : L.Term (α ⊕ Fin n)) :
+    (t.liftAt n' m).relabel (Sum.map f id) = (t.relabel (Sum.map f id)).liftAt n' m := by
+  simp [liftAt, relabel_relabel, Sum.map_comp_map]
 
 /-- Substituting terms over `β` for the free variables and keeping the bound positions commutes
 with `Term.liftAt`. -/
