@@ -18,7 +18,8 @@ import TauCeti.Topology.Constructions.SumProd
 /-!
 # Local-coordinate linearization of the inhomogeneous Floer equation
 
-The nonlinear operator is `∂s u - X_Ks + J(z,u)(∂t u - X_Kt)`. For the cylindrical datum
+The nonlinear operator is `∂s u - X_Ks + J(z,u)(∂t u - X_Kt)`; for `K_s = 0` it is
+`∂s u + J(z,u)(∂t u - X_Kt)` (`floerOperator_zero_left`). For the cylindrical datum
 `K = H_t dt` and `J_t` independent of `s` it commutes with translations in `s`
 (`floerOperator_comp_sub`). It is quasilinear: it is `∂s u + J(z, u) ∂t u + G(z, u)` for the
 zeroth-order term `G = -X_Ks - J X_Kt` (`floerZerothOrder`,
@@ -202,6 +203,15 @@ theorem floerOperator_def (ω : SymplecticForm V)
       fderiv ℝ u z stdComplexLineReal - ω.hamiltonianVectorField (Ks z) (u z) +
         J z (u z) (fderiv ℝ u z stdComplexLineImag - ω.hamiltonianVectorField (Kt z) (u z)) :=
   (rfl)
+
+/-- **The Floer operator with `K_s = 0`** is `∂_s u + J (∂_t u - X_{K_t}(u))`. This is the case
+of the Floer equation of the data `(J, 0, H_t)` solved by Floer trajectories. -/
+theorem floerOperator_zero_left (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    ω.floerOperator J (fun _ _ ↦ 0) Kt u z = fderiv ℝ u z (1, 0) +
+      J z (u z) (fderiv ℝ u z (0, 1) - ω.hamiltonianVectorField (Kt z) (u z)) := by
+  simp only [floerOperator_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
+    hamiltonianVectorField_const, Pi.zero_apply, sub_zero]
 
 /-- The Floer operator at `z` depends on the Floer data `J`, `Ks`, `Kt` only through their values
 at `z`, as functions of the target point. -/

@@ -36,10 +36,11 @@ when the linearized operators of these planes, and of the nonstationary connecti
   value of `M c` at an orbit `z` of degree `n - 1` is the number of once-broken planes with end `z`
   (`TauCeti.SymplecticForm.floerMatrix_mulVec_pssUnitChain_apply`).
 * **The cycle condition.** Hence the unit chain is a cycle exactly when all these numbers are even
-  (`TauCeti.SymplecticForm.floerMatrix_mulVec_pssUnitChain_eq_zero_iff`). That they are even when
-  `B` satisfies an a priori bound is a statement about the ends of the one-dimensional spaces of
-  planes with end `z`, and is not proved here. For an arbitrary compact set `B` planes may leave
-  `B`, and the numbers need not be even.
+  (`TauCeti.SymplecticForm.floerMatrix_mulVec_pssUnitChain_eq_zero_iff`). For an arbitrary compact
+  set `B` planes may leave `B`, and the numbers need not be even. When the planes and trajectories
+  involved satisfy an a priori bound, the unit chain is a cycle
+  (`TauCeti.SymplecticForm.floerMatrix_mulVec_pssUnitChain_eq_zero`, in
+  `TauCeti.Geometry.Symplectic.Floer.Plane.UnitChain.Gluing`).
 
 ## Main results
 

@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.GroupAction.AlgHom
 import TauCeti.Algebra.Group.Subgroup.Ker
+import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Inclusion
@@ -72,6 +73,13 @@ restriction, and conjugation transport properties.
 * `IntermediateField.exists_restrictScalars_eq_conj`: hence for a normal intermediate field `L`,
   conjugation by `Gal(K/F)` preserves `Gal(K/L)`.
 * `AlgHom.normal_fieldRange`: the image of a normal extension is normal.
+* `AlgHom.continuous_restrictNormalHom` and `AlgHom.restrictNormalContinuousMonoidHom`: restriction
+  along an embedding of a normal extension into any extension of `F` is continuous for the Krull
+  topologies, and the resulting continuous homomorphism, which is surjective if the larger extension
+  is normal (`AlgHom.restrictNormalContinuousMonoidHom_surjective`).
+* `AlgHom.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom`: restriction of `Gal(Ω/F)` to
+  `Gal(L/K)` along an embedding of a normal extension `L/K` into an extension `Ω` of `F` has open
+  kernel if `Gal(L/K)` is discrete, for instance if `L/K` is finite.
 * `AlgHom.restrictNormalHomOfLE`: in the other direction, restriction `Gal(M/F) →* Gal(N/F)` to a
   normal intermediate field `N` of `K` lying in the image of `f`, with
   `AlgHom.coe_restrictNormalHomOfLE_apply` and `AlgHom.restrictNormalHomOfLE_surjective`.
@@ -345,6 +353,62 @@ theorem AlgHom.restrictNormalHomOfLE_surjective (f : M →ₐ[F] K) [Normal F M]
     {N : IntermediateField F K} [Normal F N] (h : N ≤ f.fieldRange) :
     Function.Surjective (f.restrictNormalHomOfLE h) :=
   AlgHom.restrictNormalHom_surjective _
+
+/-- **Restriction along an embedding of a normal extension is continuous** for the Krull
+topologies. The larger extension `K/F` need not be normal or algebraic. -/
+theorem AlgHom.continuous_restrictNormalHom (f : M →ₐ[F] K) [Normal F M] :
+    Continuous f.restrictNormalHom := by
+  have h : ⇑f.restrictNormalHom = f.equivFieldRange.symm.autCongrContinuousMulEquiv ∘
+      AlgEquiv.restrictNormalHom f.fieldRange := by
+    funext σ
+    apply f.restrictNormalHom_eq_iff.mpr
+    intro x
+    simpa only [Function.comp_apply, AlgEquiv.autCongrContinuousMulEquiv_apply,
+      AlgEquiv.autCongr_apply, AlgEquiv.symm_symm, AlgEquiv.trans_apply,
+      ← AlgHom.equivFieldRange_apply_coe, AlgEquiv.apply_symm_apply] using
+      (AlgEquiv.restrictNormalHom_apply f.fieldRange σ (f.equivFieldRange x)).symm
+  rw [h]
+  exact f.equivFieldRange.symm.autCongrContinuousMulEquiv.continuous.comp
+    (InfiniteGalois.restrictNormalHom_continuous f.fieldRange)
+
+/-- Restriction of automorphisms along an embedding `f : M →ₐ[F] K` of a normal extension `M/F`, as
+a continuous homomorphism for the Krull topologies. It is `AlgHom.restrictNormalHom` with its
+continuity recorded. -/
+noncomputable def AlgHom.restrictNormalContinuousMonoidHom (f : M →ₐ[F] K) [Normal F M] :
+    Gal(K/F) →ₜ* Gal(M/F) where
+  toMonoidHom := f.restrictNormalHom
+  continuous_toFun := f.continuous_restrictNormalHom
+
+/-- The function underlying `f.restrictNormalContinuousMonoidHom` is `f.restrictNormalHom`. -/
+@[simp]
+theorem AlgHom.coe_restrictNormalContinuousMonoidHom (f : M →ₐ[F] K) [Normal F M] :
+    ⇑f.restrictNormalContinuousMonoidHom = f.restrictNormalHom :=
+  (rfl)
+
+/-- The homomorphism underlying `f.restrictNormalContinuousMonoidHom` is `f.restrictNormalHom`. -/
+@[simp]
+theorem AlgHom.toMonoidHom_restrictNormalContinuousMonoidHom (f : M →ₐ[F] K) [Normal F M] :
+    (f.restrictNormalContinuousMonoidHom : Gal(K/F) →* Gal(M/F)) = f.restrictNormalHom :=
+  (rfl)
+
+/-- Restriction along an embedding of normal extensions, as a continuous homomorphism, is
+surjective. -/
+theorem AlgHom.restrictNormalContinuousMonoidHom_surjective (f : M →ₐ[F] K) [Normal F M]
+    [Normal F K] : Function.Surjective f.restrictNormalContinuousMonoidHom := by
+  rw [f.coe_restrictNormalContinuousMonoidHom]
+  exact f.restrictNormalHom_surjective
+
+/-- Let `F/K` be an extension, `Ω` an extension of `F` and `K`, and `L/K` a normal extension whose
+Galois group is discrete, for instance a finite normal extension. Restriction of `Gal(Ω/F)` to
+`Gal(L/K)` along a `K`-embedding `j : L →ₐ[K] Ω` has open kernel, because it is continuous. -/
+theorem AlgHom.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom
+    {K F L Ω : Type*} [Field K] [Field F] [Field L] [Field Ω] [Algebra K F] [Algebra K L]
+    [Algebra F Ω] [Algebra K Ω] [IsScalarTower K F Ω]
+    [DiscreteTopology Gal(L/K)] [Normal K L] (j : L →ₐ[K] Ω) :
+    IsOpen ((j.restrictNormalHom.comp
+      (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K))).ker : Set Gal(Ω/F)) :=
+  (MonoidHom.continuous_iff_isOpen_ker _).1 <|
+    j.continuous_restrictNormalHom.comp (AlgEquiv.continuous_restrictScalarsHom K F Ω)
 
 end RestrictAlong
 

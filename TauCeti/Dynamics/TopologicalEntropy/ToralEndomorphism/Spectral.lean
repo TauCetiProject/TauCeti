@@ -123,10 +123,11 @@ theorem coverEntropy_toralEndomorphism (A : Matrix ι ι ℤ) :
   obtain ⟨r₀, hr₀, h⟩ := exists_forall_expGrowth_volume_bowenBall_toralEndomorphism A
   refine (Measure.coverEntropy_eq_iSup_expGrowthSup_inv_measure_dynEntourage_ball
     (volume : Measure (UnitAddTorus ι)) (toralEndomorphism A).toAddMonoidHom
-    (toralEndomorphism A).continuous).trans
-    (Antitone.biSup_gt_eq_of_eqOn_Ioc (fun r r' hr ↦ expGrowthSup_monotone fun n ↦
+    (toralEndomorphism A).continuous).trans (biSup_gt_eq_of_eqOn_Ioc hr₀ ?_ fun r hr ↦ ?_)
+  · intro r hr
+    exact expGrowthSup_monotone fun n ↦
       ENNReal.inv_le_inv.2 (measure_mono (SetRel.ball_mono (dynEntourage_monotone _ n
-        fun _ hp ↦ lt_of_lt_of_le hp hr) 0))) hr₀ fun r hr ↦ ?_)
+        fun _ hp ↦ lt_trans hp hr) 0))
   have hrate := (h 0 r hr.1 hr.2).1
   simp only [← ball_dynEntourage_eq_setOf_forall_dist_lt] at hrate
   exact (expGrowthSup_inv (u := fun n ↦ volume
