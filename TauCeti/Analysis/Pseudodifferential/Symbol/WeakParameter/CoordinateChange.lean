@@ -43,7 +43,13 @@ The leading term is `φ(x) ψ(x) a(κ x, (Dκ(x)*)⁻¹ ξ, r)`, a cutoff of the
 * `TauCeti.WeakParameterSymbol.coordinateChangeTerm`: the terms `φ Tₖ(a)`, with leading term
   `TauCeti.WeakParameterSymbol.coefficient_coordinateChangeTerm_zero`.
 * `TauCeti.WeakParameterSymbol.isAsymptoticSum_coordinateChange`: the complete expansion.
+* `TauCeti.WeakParameterSymbol.exists_coefficient_eq_coordinateChange_of_disjoint`: between cutoffs
+  with disjoint supports, the change of coordinates has every frequency order.
+* `TauCeti.WeakParameterSymbol.exists_quantizeSchwartzValue_eq_smul_of_disjoint`: for cutoffs `φ`,
+  `ψ` with disjoint supports, `φ Op(a(r)) ψ` is a quantization of every frequency order.
 * `TauCeti.WeakParameterSymbol.IsAsymptoticSum.coordinateChange`: asymptotic sums are preserved.
+* `TauCeti.WeakParameterSymbol.IsAsymptoticSum.coordinateChange_diagonalTerms`: the expansion of the
+  changed symbol in terms of an expansion of the symbol.
 * `TauCeti.WeakParameterSymbol.coordinateChange_coordinateChange`: changes of coordinates compose.
 
 ## References
@@ -235,6 +241,68 @@ theorem isAsymptoticSum_coordinateChange (a : WeakParameterSymbol n R V W d m) :
     ⟨symbolMap (s := fun μ ↦ μ - N) (fun _ ↦ Symbol.coordinateChangeRemainderCLM hκ hκ' φ ψ N)
       (fun _ _ h b ↦ funext fun p ↦ by simp) (fun j ↦ by linarith) a,
       funext fun p ↦ funext fun r ↦ by simp⟩
+
+/-- **Changes of coordinates between separated cutoffs.** If the supports of the cutoffs `φ` and `ψ`
+are disjoint, every term `φ Tₖ(a)` of the expansion vanishes, so the change of coordinates of `a` is
+a weakly parameter-dependent symbol of every frequency order `m'`, with the same anisotropy. This is
+pseudolocality, uniformly in the parameter and for every parameter derivative. -/
+theorem exists_coefficient_eq_coordinateChange_of_disjoint
+    (hφψ : Disjoint (tsupport φ) (tsupport ψ)) (a : WeakParameterSymbol n R V W d m) (m' : ℝ) :
+    ∃ b : WeakParameterSymbol n R V W d m',
+      b.coefficient = (coordinateChange hκ hκ' φ ψ a).coefficient := by
+  obtain ⟨N, hN⟩ := exists_nat_ge (m - m')
+  obtain ⟨c, hc⟩ := isAsymptoticSum_iff.1 (isAsymptoticSum_coordinateChange hκ hκ' φ ψ a) N
+  have hterm (k : ℕ) : (coordinateChangeTerm hκ hκ' φ ψ k a).coefficient = 0 := by
+    funext p r
+    rw [coefficient_coordinateChangeTerm]
+    by_cases hp : p.1 ∈ tsupport φ
+    · rw [kuranishiTerm_eq_zero_of_notMem_tsupport _ _ _ (hφψ.notMem_of_mem_left hp), smul_zero]
+      rfl
+    · rw [image_eq_zero_of_notMem_tsupport hp, zero_smul]
+      rfl
+  refine ⟨inclusion (by linarith) le_rfl c, ?_⟩
+  rw [coefficient_inclusion, ← hc]
+  simp [hterm]
+
+/-- **Pseudolocality of the quantization.** If the supports of the cutoffs `φ` and `ψ` are disjoint,
+the operators `u ↦ φ · Op(a(r)) (ψ u)` are the quantizations of a weakly parameter-dependent symbol
+of every frequency order `m'`, with the same anisotropy: the change of coordinates of `a` by the
+identity of `ℝⁿ`. -/
+theorem exists_quantizeSchwartzValue_eq_smul_of_disjoint
+    {Ω : TopologicalSpace.Opens (CoordinateSpace n)} {φ ψ : 𝓓(Ω, ℝ)}
+    (hφψ : Disjoint (tsupport φ) (tsupport ψ)) (a : WeakParameterSymbol n R V W d m) (m' : ℝ) :
+    ∃ b : WeakParameterSymbol n R V W d m',
+      ∀ (r : ℂ) {u v : 𝓢(CoordinateSpace n, V)}, (∀ y, v y = ψ y • u y) →
+        ∀ x, quantizeSchwartzValue (b.eval r).coefficient u x =
+          φ x • quantizeSchwartzValue (a.eval r).coefficient v x := by
+  -- Read `φ` and `ψ` as cutoffs in the source `ℝⁿ` of the identity.
+  set κ := OpenPartialHomeomorph.refl (CoordinateSpace n)
+  have hκ : ContDiffOn ℝ ∞ κ κ.source := contDiff_id.contDiffOn
+  have hκ' : ContDiffOn ℝ ∞ κ.symm κ.target := contDiff_id.contDiffOn
+  let φ' : 𝓓(⟨κ.source, κ.open_source⟩, ℝ) :=
+    ⟨φ, φ.contDiff, φ.hasCompactSupport, subset_univ _⟩
+  let ψ' : 𝓓(⟨κ.source, κ.open_source⟩, ℝ) :=
+    ⟨ψ, ψ.contDiff, ψ.hasCompactSupport, subset_univ _⟩
+  obtain ⟨b, hb⟩ := exists_coefficient_eq_coordinateChange_of_disjoint hκ hκ' φ' ψ' hφψ a m'
+  refine ⟨b, fun r u v hv x ↦ ?_⟩
+  have hbr : (b.eval r).coefficient = ((coordinateChange hκ hκ' φ' ψ' a).eval r).coefficient :=
+    funext fun p ↦ by rw [coefficient_eval, coefficient_eval, hb]
+  rw [hbr]
+  exact quantizeSchwartzValue_coordinateChange hκ hκ' φ' ψ' a r (fun y _ ↦ hv y)
+    (fun z hz ↦ absurd (mem_univ z) hz) x
+
+/-- **The change of coordinates of an expansion.** If `a ∼ ∑ⱼ aⱼ` with `aⱼ` of order `m - j`, the
+change of coordinates of `a` is an asymptotic sum of the symbols `∑_{j + k = l} φ Tₖ(aⱼ)` of orders
+`m - l`. -/
+theorem IsAsymptoticSum.coordinateChange_diagonalTerms {a : WeakParameterSymbol n R V W d m}
+    {t : ∀ j : ℕ, WeakParameterSymbol n R V W d (m - j)}
+    (h : IsAsymptoticSum (m := fun j : ℕ ↦ m - j) (inclusion (by simp) le_rfl a) t) :
+    IsAsymptoticSum (m := fun l : ℕ ↦ m - l)
+      (inclusion (by simp) le_rfl (WeakParameterSymbol.coordinateChange hκ hκ' φ ψ a))
+      (WeakParameterSymbol.diagonalTerms fun j k ↦ coordinateChangeTerm hκ hκ' φ ψ k (t j)) :=
+  IsAsymptoticSum.diagonalTerms
+    (by simpa only [coordinateChange_inclusion] using h.coordinateChange hκ hκ' φ ψ)
+    fun j ↦ isAsymptoticSum_coordinateChange hκ hκ' φ ψ (t j)
 
 end WeakParameterSymbol
 

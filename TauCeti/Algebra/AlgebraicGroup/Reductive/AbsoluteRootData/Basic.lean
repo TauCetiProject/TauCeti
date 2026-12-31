@@ -140,9 +140,9 @@ namespace AbsoluteRootData
 
 attribute [instance] isReduced
 
-variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+variable {k : Type u} [Field k] {H H' : FiniteTypeCommHopfAlgCat.{u, u} k}
   {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X'] [AddCommGroup Y']
-  (D : AbsoluteRootData H ι X Y) (D' : AbsoluteRootData H ι' X' Y')
+  (D : AbsoluteRootData H ι X Y) (D' : AbsoluteRootData H' ι' X' Y')
 
 /-! ### The torus and its lattices -/
 
@@ -248,11 +248,11 @@ theorem characterEquiv_weightAction (σ : Field.absoluteGaloisGroup k) (x : X) :
     D.characterEquiv (D.weightAction σ x) = σ • D.characterEquiv x := by
   simp [weightAction]
 
-/-- A linear equivalence between the weights of two absolute root data, as an isomorphism between
-the characters of their tori. -/
+/-- A linear equivalence between the weights of two absolute root data, possibly of different
+groups, as an isomorphism between the characters of their tori. -/
 noncomputable def characterMulEquiv (g : X ≃ₗ[ℤ] X') :
     CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) ≃*
-      CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D'.torus) :=
+      CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H'.obj D'.torus) :=
   MulEquiv.toAdditive.symm (D.characterEquiv.symm.trans (g.trans D'.characterEquiv)).toAddEquiv
 
 /-- The isomorphism of characters attached to `g` sends the character of `x` to that of `g x`. -/
@@ -265,7 +265,7 @@ theorem characterMulEquiv_apply (g : X ≃ₗ[ℤ] X') (x : X) :
 to that of `g x`. -/
 theorem characterMulEquiv_eq_iff {g : X ≃ₗ[ℤ] X'}
     {u : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) ≃*
-      CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D'.torus)} :
+      CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H'.obj D'.torus)} :
     D.characterMulEquiv D' g = u ↔
       ∀ x, (D'.characterEquiv (g x)).toMul = u (D.characterEquiv x).toMul := by
   refine ⟨fun h x ↦ by rw [← h, characterMulEquiv_apply], fun h ↦ MulEquiv.ext fun χ ↦ ?_⟩
@@ -285,8 +285,9 @@ theorem characterMulEquiv_refl : D.characterMulEquiv D (.refl ℤ X) = .refl _ :
   (D.characterMulEquiv_eq_iff D).mpr fun x ↦ by simp
 
 /-- The isomorphism of characters attached to a composite is the composite. -/
-theorem characterMulEquiv_trans {ι'' X'' Y'' : Type*} [AddCommGroup X''] [AddCommGroup Y'']
-    (D'' : AbsoluteRootData H ι'' X'' Y'') (g : X ≃ₗ[ℤ] X') (g' : X' ≃ₗ[ℤ] X'') :
+theorem characterMulEquiv_trans {H'' : FiniteTypeCommHopfAlgCat.{u, u} k} {ι'' X'' Y'' : Type*}
+    [AddCommGroup X''] [AddCommGroup Y''] (D'' : AbsoluteRootData H'' ι'' X'' Y'')
+    (g : X ≃ₗ[ℤ] X') (g' : X' ≃ₗ[ℤ] X'') :
     D.characterMulEquiv D'' (g.trans g') =
       (D.characterMulEquiv D' g).trans (D'.characterMulEquiv D'' g') :=
   (D.characterMulEquiv_eq_iff D'').mpr fun x ↦ by simp

@@ -41,10 +41,7 @@ is proper, so properness is partial properness together with quasi-compactness
   `TauCeti.AdicSpace.IsProper.universallyClosed`,
   `TauCeti.AdicSpace.IsProper.isWeaklyFiniteType`: the conditions making up properness, and their
   consequences.
-* `TauCeti.AdicSpace.IsProper.comp_of_isClosedMap_or_surjective`: proper `f : X ⟶ Y` and
-  `g : Y ⟶ Z` with self-products `X ×_Y X` and `X ×_Z X` compose if the comparison is closed on
-  points or the diagonal of `f` is surjective on points. Under the same pullback assumptions,
-  `IsProper.comp_of_isEmbedding_or_mono` covers a comparison embedding or a mono first factor.
+* `TauCeti.AdicSpace.IsProper.comp`: proper morphisms compose.
 * `TauCeti.AdicSpace.IsProper.isClosedMap`: a proper morphism to a locally stably sheafy adic space
   has closed underlying map.
 * `TauCeti.AdicSpace.IsPartiallyProper.specializingMap`: a partially proper morphism to a locally
@@ -186,32 +183,12 @@ theorem IsProper.of_isEmpty (f : X ⟶ Y) [IsEmpty X.obj] : IsProper f :=
   ⟨QuasiCompact.of_isEmpty f, (LocallyOfFiniteType.of_isEmpty f).locallyOfPlusWeaklyFiniteType,
     IsSeparated.of_isEmpty f, UniversallyClosed.of_isEmpty f⟩
 
-section Composition
-
-open Topology
-
-variable {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
-  [HasPullback f f] [HasPullback (f ≫ g) (f ≫ g)]
-
-/-- Suppose `f` and `g` are proper and the self-products of `f` and `f ≫ g` exist. If the comparison
-is closed on points or the first diagonal is surjective on points, the composite is proper. -/
-theorem IsProper.comp_of_isClosedMap_or_surjective (hf : IsProper f) (hg : IsProper g)
-    (h : IsClosedMap (pullback.mapDesc f f g).hom.base ∨
-      Function.Surjective (pullback.diagonal f).hom.base) : IsProper (f ≫ g) :=
+/-- The composite of two proper morphisms of adic spaces is proper. -/
+theorem IsProper.comp {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hf : IsProper f) (hg : IsProper g) : IsProper (f ≫ g) :=
   (isProper_iff _).mpr ⟨QuasiCompact.isMultiplicative.comp_mem _ _ hf.quasiCompact hg.quasiCompact,
     hf.locallyOfPlusWeaklyFiniteType.comp hg.locallyOfPlusWeaklyFiniteType,
-    hf.isSeparated.comp_of_isClosedMap_or_surjective hg.isSeparated h,
-    hf.universallyClosed.comp hg.universallyClosed⟩
-
-/-- For proper `f` and `g` with self-products of `f` and `f ≫ g`, the composite is proper if
-the comparison is a topological embedding or `f` is mono. -/
-theorem IsProper.comp_of_isEmbedding_or_mono (hf : IsProper f) (hg : IsProper g)
-    (h : IsEmbedding (pullback.mapDesc f f g).hom.base ∨ Mono f) :
-    IsProper (f ≫ g) :=
-  hf.comp_of_isClosedMap_or_surjective hg
-    (hg.isSeparated.isClosedMap_mapDesc_or_surjective_diagonal hf.locallyOfWeaklyFiniteType h)
-
-end Composition
+    hf.isSeparated.comp hg.isSeparated, hf.universallyClosed.comp hg.universallyClosed⟩
 
 /-- **Properness descends along surjections**: let `f : X ⟶ Y` be surjective on points and let
 `g : Y ⟶ Z` be separated, quasi-compact and locally of +weakly finite type. If `f ≫ g` is
