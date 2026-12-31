@@ -19,10 +19,7 @@ import Mathlib.Tactic.Abel
 In any semiring, if `x * x = 0` and `x` commutes with `y`, then only the terms of degree at most
 one in `x` survive in the binomial expansion:
 `(x + y) ^ (n + 1) = y ^ (n + 1) + (n + 1) • (x * y ^ n)`. In particular an element `x` with
-`x ^ 2 = 0` satisfies `(1 + x) ^ n = 1 + n • x`. Hence, in a ring, `1 + x` has order dividing `n`
-only when `n • x = 0`, so `x = 0` whenever `n` is invertible. For an endomorphism `1 + N` with
-`N ∘ N = 0`, this says that a unipotent element of order invertible in the base field is the
-identity.
+`x ^ 2 = 0` satisfies `(1 + x) ^ n = 1 + n • x`.
 
 Also, in a ring, `1 + x` is a unit with inverse `1 - x` when `x * x = 0`, and its integer powers
 are `(1 + x) ^ n = 1 + n • x`. For scalars `s` and `t` of square zero, the factors `1 + s • X` and

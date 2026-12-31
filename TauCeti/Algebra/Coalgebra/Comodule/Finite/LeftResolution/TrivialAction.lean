@@ -68,7 +68,6 @@ theorem IsEquivariantlyExact.trivialOnSet_of_isLeftResolution (hF : IsEquivarian
     (hconv : ∃ n : ℕ, ∀ (Z : (isProjective.{u, v, w} R D).FullSubcategory) (i : Z.obj ⟶ K.X n),
       Function.Injective i → ∀ f : (F.obj V).V ⟶ (F.obj Z).V⟦((n + 1 : ℕ) : ℤ)⟧, f = 0) :
     Action.trivialOnSet C S (F.obj V) := by
-  rw [isEquivariantlyExact_iff] at hF
   choose hKp hKt using fun n ↦ ObjectProperty.prop_map_ι_iff.mp (hK n)
   obtain ⟨Z, i, p, hZ, -, h₀, h₁⟩ := h.exists_syzygies hKp V.property
   obtain ⟨n, hn⟩ := hconv
@@ -84,10 +83,8 @@ theorem IsEquivariantlyExact.trivialOnSet_of_isLeftResolution (hF : IsEquivarian
       (q : F.obj ⟨K.X n, hKp n⟩ ⟶ M n)
       (δ : M n ⟶ ((shiftFunctor C (1 : ℤ)).mapAction G).obj (M (n + 1))),
         Triangle.mk j q.hom δ.hom ∈ distTriang C := match n with
-    | 0 => ⟨_, _, hF (X := ⟨Z 0, hZ 0⟩) (Y := ⟨K.X 0, hKp 0⟩) (ObjectProperty.homMk (i 0))
-        (ObjectProperty.homMk ε) h₀⟩
-    | n + 1 => ⟨_, _, hF (X := ⟨Z (n + 1), hZ (n + 1)⟩) (Y := ⟨K.X (n + 1), hKp (n + 1)⟩)
-        (Z := ⟨Z n, hZ n⟩) (ObjectProperty.homMk (i (n + 1))) (ObjectProperty.homMk (p n)) (h₁ n)⟩
+    | 0 => ⟨_, _, hF.exists_distTriang (hZ 0) (hKp 0) V.property h₀⟩
+    | n + 1 => ⟨_, _, hF.exists_distTriang (hZ (n + 1)) (hKp (n + 1)) (hZ n) (h₁ n)⟩
   choose j q δ hT using hT
   exact Action.trivialOnSet_of_resolution (M := M) q δ hT hKt hfin
     ⟨n + 1, hn ⟨Z n, hZ n⟩ (i n) hi⟩

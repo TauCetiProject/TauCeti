@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Action.TrivialOn.Extension
+import TauCeti.CategoryTheory.Endomorphism.Power.Basic
+import TauCeti.CategoryTheory.Preadditive.Endomorphism
 import TauCeti.RingTheory.Nilpotent.GeomSum
 
 /-!
@@ -49,22 +51,7 @@ open CategoryTheory Limits Pretriangulated TauCeti
 namespace Action
 
 variable {C : Type*} [Category* C] {G : Type*} [Monoid G] {S : Set G} [Preadditive C]
-
-/-- An equivariant morphism to a value of an additive functor `F` intertwines the powers of
-`ρ g - 1` on the source with the images of these powers under `F`. -/
-theorem hom_comp_map_ρ_sub_one_pow {D : Type*} [Category* D] [Preadditive D] (F : D ⥤ C)
-    [F.Additive] {M : Action C G} {N : Action D G} (f : M ⟶ (F.mapAction G).obj N) (g : G) (n : ℕ) :
-    f.hom ≫ F.map ((N.ρ g - 1) ^ n).asHom = ((M.ρ g - 1) ^ n).asHom ≫ f.hom := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have h : f.hom ≫ F.map (N.ρ g - 1).asHom = (M.ρ g - 1).asHom ≫ f.hom := by
-      simpa [Preadditive.comp_sub, Preadditive.sub_comp, Functor.mapAction_obj_ρ_apply_asHom,
-        sub_left_inj] using (f.comm g).symm
-    rw [pow_succ, pow_succ, End.mul_asHom, End.mul_asHom, F.map_comp, reassoc_of% h, ih,
-      Category.assoc]
-
-variable [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive]
+  [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive]
 
 /-- Let `δ n : M n ⟶ (M (n + 1))⟦1⟧` be a sequence of equivariant morphisms, such that the
 endomorphism `ρ g - 1` of `M n` factors through `δ n`. Then the `n`-th power of the endomorphism
@@ -79,12 +66,17 @@ theorem exists_ρ_sub_one_pow_eq_comp {g : G} {M : ℕ → Action C G}
   | succ n ih =>
     obtain ⟨a, ha⟩ := h 0
     obtain ⟨b, c, hbc⟩ := ih (fun n ↦ δ (n + 1)) (fun n ↦ h (n + 1))
+    -- The equivariant morphism `δ 0` intertwines `ρ g - 1`, and so it intertwines the powers.
+    let F := (shiftFunctor C (1 : ℤ)).mapEndRingHom (M 1).V
+    have hδ := End.pow_asHom_comm_of_comp_eq (F ((M 1).ρ g - 1)) ((M 0).ρ g - 1) (h := (δ 0).hom)
+      (by simpa [F, Preadditive.comp_sub, Preadditive.sub_comp, Functor.mapAction_obj_ρ_apply_asHom,
+        sub_left_inj] using ((δ 0).comm g).symm) n
+    rw [← map_pow, Functor.mapEndRingHom_apply_asHom] at hδ
     let e : (M (n + 1)).V⟦((n + 1 : ℕ) : ℤ)⟧ ≅ (M (n + 1)).V⟦(n : ℤ)⟧⟦(1 : ℤ)⟧ :=
       (shiftFunctorAdd' C (n : ℤ) 1 _ (by simp)).app _
     refine ⟨(δ 0).hom ≫ b⟦(1 : ℤ)⟧' ≫ e.inv, e.hom ≫ c⟦(1 : ℤ)⟧' ≫ a, ?_⟩
     simp only [Category.assoc, Iso.inv_hom_id_assoc]
-    rw [← Functor.map_comp_assoc, ← hbc, pow_succ', End.mul_asHom, ha,
-      reassoc_of% hom_comp_map_ρ_sub_one_pow _ (δ 0) g n]
+    rw [← Functor.map_comp_assoc, ← hbc, pow_succ', End.mul_asHom, ha, reassoc_of% hδ]
 
 variable [HasZeroObject C] [Pretriangulated C]
 

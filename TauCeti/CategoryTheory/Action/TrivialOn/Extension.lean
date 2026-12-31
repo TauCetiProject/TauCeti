@@ -45,8 +45,8 @@ of `ℤ_ℓ` is invertible in `ℚ_ℓ`, and `ℤ_ℓ` acts continuously on `ℚ
   on both ends of an extension acts trivially on the middle, if each of its elements acts on the
   middle with a finite order dividing an integer which is invertible in the endomorphisms.
 * `Action.trivialOnSet_of_distTriang_left` and `Action.trivialOnSet_of_distTriang_right`: the same
-  for the first and the third object of a distinguished triangle, if the connecting morphism is also
-  equivariant.
+  for the first and the third object of a distinguished triangle, if the connecting morphism and
+  the other morphism at this object are equivariant.
 * `Action.trivialOnSet_range_of_distTriang`: the same for the image of a group of invertible
   pro-order which acts continuously on the middle, over a noetherian `I`-adic ring with `I` in the
   Jacobson radical.
@@ -123,24 +123,24 @@ theorem trivialOnSet_of_distTriang (f : M' ⟶ M) (q : M ⟶ M'') {δ : M''.V �
     (h' : trivialOnSet C S M') (h'' : trivialOnSet C S M'') : trivialOnSet C S M :=
   trivialOnSet_of_exact f q (Triangle.coyoneda_exact₂ _ hT) hfin h' h''
 
-/-- **Triviality on the third object of a distinguished triangle.** Let all morphisms of the
-distinguished triangle `M' ⟶ M ⟶ M'' ⟶ M'⟦1⟧` be equivariant. If `S` acts trivially on `M'` and `M`,
-and each element of `S` acts on `M''` with a finite order dividing an integer which is invertible in
-the endomorphisms, then `S` acts trivially on `M''`. -/
-theorem trivialOnSet_of_distTriang_right (f : M' ⟶ M) (q : M ⟶ M'')
+/-- **Triviality on the third object of a distinguished triangle.** Let the second and the third
+morphism of the distinguished triangle `M' ⟶ M ⟶ M'' ⟶ M'⟦1⟧` be equivariant. If `S` acts trivially
+on `M'` and `M`, and each element of `S` acts on `M''` with a finite order dividing an integer which
+is invertible in the endomorphisms, then `S` acts trivially on `M''`. -/
+theorem trivialOnSet_of_distTriang_right {f : M'.V ⟶ M.V} (q : M ⟶ M'')
     (δ : M'' ⟶ ((shiftFunctor C (1 : ℤ)).mapAction G).obj M')
-    (hT : Triangle.mk f.hom q.hom δ.hom ∈ distTriang C)
+    (hT : Triangle.mk f q.hom δ.hom ∈ distTriang C)
     (hfin : ∀ g ∈ S, ∃ n : ℕ, IsUnit (n : End M''.V) ∧ M''.ρ g ^ n = 1)
     (h' : trivialOnSet C S M') (h : trivialOnSet C S M) : trivialOnSet C S M'' :=
   trivialOnSet_of_distTriang q δ (rot_of_distTriang _ hT) hfin h (trivialOnSet_mapAction_obj _ h')
 
-/-- **Triviality on the first object of a distinguished triangle.** Let all morphisms of the
-distinguished triangle `M' ⟶ M ⟶ M'' ⟶ M'⟦1⟧` be equivariant. If `S` acts trivially on `M` and
-`M''`, and each element of `S` acts on `M'` with a finite order dividing an integer which is
-invertible in the endomorphisms, then `S` acts trivially on `M'`. -/
-theorem trivialOnSet_of_distTriang_left (f : M' ⟶ M) (q : M ⟶ M'')
+/-- **Triviality on the first object of a distinguished triangle.** Let the first and the third
+morphism of the distinguished triangle `M' ⟶ M ⟶ M'' ⟶ M'⟦1⟧` be equivariant. If `S` acts trivially
+on `M` and `M''`, and each element of `S` acts on `M'` with a finite order dividing an integer which
+is invertible in the endomorphisms, then `S` acts trivially on `M'`. -/
+theorem trivialOnSet_of_distTriang_left (f : M' ⟶ M) {q : M.V ⟶ M''.V}
     (δ : M'' ⟶ ((shiftFunctor C (1 : ℤ)).mapAction G).obj M')
-    (hT : Triangle.mk f.hom q.hom δ.hom ∈ distTriang C)
+    (hT : Triangle.mk f.hom q δ.hom ∈ distTriang C)
     (hfin : ∀ g ∈ S, ∃ n : ℕ, IsUnit (n : End M'.V) ∧ M'.ρ g ^ n = 1)
     (h : trivialOnSet C S M) (h'' : trivialOnSet C S M'') : trivialOnSet C S M' :=
   -- After the shift, `M'` is the middle object of the triangle, rotated twice.

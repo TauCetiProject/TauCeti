@@ -71,7 +71,7 @@ theorem isTrivialOn_repFactorProjective_iff
   rw [← isTrivialOn_repPullbackProjective_iff (f := fun _ : Unit ↦ i)
     (Function.injective_of_subsingleton _)]
   exact ((T.isTrivialOn P I A).prop_iff_of_iso
-    ((repFactorProjectiveCompPullback R H (fun _ : Unit ↦ i) ()).app V)).symm
+    ((repFactorProjectivePullbackIso R H (fun _ : Unit ↦ i) ()).app V)).symm
 
 section Continuous
 

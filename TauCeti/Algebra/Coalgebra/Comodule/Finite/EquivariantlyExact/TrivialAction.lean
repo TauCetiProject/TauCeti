@@ -54,24 +54,21 @@ theorem IsEquivariantlyExact.isLinearlySplitThick_trivialOnSet (hF : IsEquivaria
     obtain ⟨hX, hX'⟩ := hX
     obtain ⟨hZ, hZ'⟩ := hZ
     have hY := ObjectProperty.IsLinearlySplitThick.prop_of_extension h hX hZ
-    obtain ⟨δ, hT⟩ := isEquivariantlyExact_iff.mp hF (X := ⟨X, hX⟩) (Y := ⟨Y, hY⟩) (Z := ⟨Z, hZ⟩)
-      (ObjectProperty.homMk f) (ObjectProperty.homMk g) h
+    obtain ⟨δ, hT⟩ := hF.exists_distTriang hX hY hZ h
     exact ⟨hY, Action.trivialOnSet_of_distTriang _ _ hT (hfin _) hX' hZ'⟩
   prop_of_kernel {X Y Z f g} h hY hZ := by
     rw [ObjectProperty.prop_map_ι_iff] at hY hZ ⊢
     obtain ⟨hY, hY'⟩ := hY
     obtain ⟨hZ, hZ'⟩ := hZ
     have hX := ObjectProperty.IsLinearlySplitThick.prop_of_kernel h hY hZ
-    obtain ⟨δ, hT⟩ := isEquivariantlyExact_iff.mp hF (X := ⟨X, hX⟩) (Y := ⟨Y, hY⟩) (Z := ⟨Z, hZ⟩)
-      (ObjectProperty.homMk f) (ObjectProperty.homMk g) h
-    exact ⟨hX, Action.trivialOnSet_of_distTriang_left _ _ δ hT (hfin _) hY' hZ'⟩
+    obtain ⟨δ, hT⟩ := hF.exists_distTriang hX hY hZ h
+    exact ⟨hX, Action.trivialOnSet_of_distTriang_left _ δ hT (hfin _) hY' hZ'⟩
   prop_of_cokernel {X Y Z f g} h hX hY := by
     rw [ObjectProperty.prop_map_ι_iff] at hX hY ⊢
     obtain ⟨hX, hX'⟩ := hX
     obtain ⟨hY, hY'⟩ := hY
     have hZ := ObjectProperty.IsLinearlySplitThick.prop_of_cokernel h hX hY
-    obtain ⟨δ, hT⟩ := isEquivariantlyExact_iff.mp hF (X := ⟨X, hX⟩) (Y := ⟨Y, hY⟩) (Z := ⟨Z, hZ⟩)
-      (ObjectProperty.homMk f) (ObjectProperty.homMk g) h
-    exact ⟨hZ, Action.trivialOnSet_of_distTriang_right _ _ δ hT (hfin _) hX' hY'⟩
+    obtain ⟨δ, hT⟩ := hF.exists_distTriang hX hY hZ h
+    exact ⟨hZ, Action.trivialOnSet_of_distTriang_right _ δ hT (hfin _) hX' hY'⟩
 
 end TauCeti.FGComoduleCat

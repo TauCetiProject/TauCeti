@@ -23,7 +23,7 @@ equivalent, by the functor for `I = Unit`.
 
 * `CommHopfAlgCat.repFactorProjective R H i`: the representations of `G` as representations of the
   factor `i` of `G^I`. This functor is monoidal, additive and `R`-linear.
-* `CommHopfAlgCat.repFactorProjectiveCompPullback`: the pullback along a map of finite types
+* `CommHopfAlgCat.repFactorProjectivePullbackIso`: the pullback along a map of finite types
   `f : I → J` carries the factor `i` to the factor `f i`. The comparison is monoidal.
 
 ## Main results
@@ -49,7 +49,9 @@ variable (R : Type u) [CommRing R] (H : CommHopfAlgCat.{u} R) {I J : Type*} [Fin
 
 /-- The representations of `G` on finite projective modules, as representations of `G^I` through the
 projection to the factor `i`. -/
--- Exposed: the statements on `repFactorProjective` use that it does not change the modules.
+-- Exposed: the statements of `repFactorProjective_map_toLinearMap`, of the lemmas on `ε`, `η`, `μ`,
+-- `δ` and of those on `repFactorProjectivePullbackIso` typecheck only if the module of the image
+-- unfolds to the original module.
 @[expose]
 noncomputable def repFactorProjective (i : I) :
     (isProjective.{u, u, u} R H).FullSubcategory ⥤ PowerRep R H I :=
@@ -127,19 +129,19 @@ private theorem hom_reindex_comp_includeFactor (f : I → J) (i : I) :
 
 /-- The pullback of representations along `f : I → J` carries the representations of the factor `i`
 of `G^I` to the representations of the factor `f i` of `G^J`. -/
-noncomputable def repFactorProjectiveCompPullback (f : I → J) (i : I) :
+noncomputable def repFactorProjectivePullbackIso (f : I → J) (i : I) :
     repFactorProjective R H i ⋙ repPullbackProjective R H f ≅ repFactorProjective R H (f i) :=
   (BialgHom.corestrictProjectiveCompIso (includeFactor R (fun _ : I ↦ H) i).hom
       (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom).symm ≪≫
     corestrictProjectiveCongr
       (congrArg BialgHom.toCoalgHom (hom_reindex_comp_includeFactor R H f i))
 
-/-- The comparison `repFactorProjectiveCompPullback` acts by the identity on the underlying
+/-- The comparison `repFactorProjectivePullbackIso` acts by the identity on the underlying
 modules. -/
 @[simp]
-theorem repFactorProjectiveCompPullback_hom_app_toLinearMap (f : I → J) (i : I)
+theorem repFactorProjectivePullbackIso_hom_app_toLinearMap (f : I → J) (i : I)
     (V : (isProjective.{u, u, u} R H).FullSubcategory) :
-    ((repFactorProjectiveCompPullback R H f i).hom.app V).hom.hom.toLinearMap = LinearMap.id := by
+    ((repFactorProjectivePullbackIso R H f i).hom.app V).hom.hom.toLinearMap = LinearMap.id := by
   have h₁ := (congrArg (·.hom.toLinearMap) (BialgHom.corestrictProjectiveCompIso_inv_app_hom
     (includeFactor R (fun _ : I ↦ H) i).hom
     (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom V)).trans
@@ -151,22 +153,22 @@ theorem repFactorProjectiveCompPullback_hom_app_toLinearMap (f : I → J) (i : I
   exact (toLinearMap_comp _ _).trans
     ((congrArg₂ LinearMap.comp h₂ h₁).trans (LinearMap.id_comp _))
 
-/-- The inverse of `repFactorProjectiveCompPullback` acts by the identity on the underlying
+/-- The inverse of `repFactorProjectivePullbackIso` acts by the identity on the underlying
 modules. -/
 @[simp]
-theorem repFactorProjectiveCompPullback_inv_app_toLinearMap (f : I → J) (i : I)
+theorem repFactorProjectivePullbackIso_inv_app_toLinearMap (f : I → J) (i : I)
     (V : (isProjective.{u, u, u} R H).FullSubcategory) :
-    ((repFactorProjectiveCompPullback R H f i).inv.app V).hom.hom.toLinearMap = LinearMap.id := by
-  let e := (repFactorProjectiveCompPullback R H f i).app V
+    ((repFactorProjectivePullbackIso R H f i).inv.app V).hom.hom.toLinearMap = LinearMap.id := by
+  let e := (repFactorProjectivePullbackIso R H f i).app V
   have h : e.inv.hom.hom.toLinearMap ∘ₗ e.hom.hom.hom.toLinearMap = LinearMap.id :=
     (toLinearMap_comp e.hom.hom e.inv.hom).symm.trans <|
       congrArg (·.hom.hom.toLinearMap) e.hom_inv_id
-  rw [Iso.app_hom, repFactorProjectiveCompPullback_hom_app_toLinearMap] at h
+  rw [Iso.app_hom, repFactorProjectivePullbackIso_hom_app_toLinearMap] at h
   exact (LinearMap.comp_id _).symm.trans h
 
-/-- The comparison `repFactorProjectiveCompPullback` is monoidal. -/
-instance isMonoidal_repFactorProjectiveCompPullback_hom (f : I → J) (i : I) :
-    NatTrans.IsMonoidal (repFactorProjectiveCompPullback R H f i).hom :=
+/-- The comparison `repFactorProjectivePullbackIso` is monoidal. -/
+instance isMonoidal_repFactorProjectivePullbackIso_hom (f : I → J) (i : I) :
+    NatTrans.IsMonoidal (repFactorProjectivePullbackIso R H f i).hom :=
   have := isMonoidal_corestrictProjectiveCongr_hom (hom_reindex_comp_includeFactor R H f i)
   inferInstanceAs (NatTrans.IsMonoidal
     ((BialgHom.corestrictProjectiveCompIso (includeFactor R (fun _ : I ↦ H) i).hom

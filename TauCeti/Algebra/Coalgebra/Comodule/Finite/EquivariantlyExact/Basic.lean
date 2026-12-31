@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
 public import Mathlib.CategoryTheory.Action.Basic
+public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
 
 /-!
@@ -18,7 +18,8 @@ exact sequence `0 → X → Y → Z → 0` to a distinguished triangle whose con
 equivariant. This is what remains of a `G`-equivariant exact functor of stable `∞`-categories on
 the homotopy category of `C`. The value on an exact sequence is only required to have some
 equivariant connecting morphism: no choice of these morphisms and no naturality is part of the
-definition.
+definition. Exact functors to abelian categories are examples, by
+`TauCeti.FGComoduleCat.isEquivariantlyExact_comp_singleFunctor`.
 
 ## Main definitions
 
@@ -26,8 +27,7 @@ definition.
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.isEquivariantlyExact_comp_singleFunctor`: an exact functor to the objects
-  with an action in an abelian category is equivariantly exact as a functor to the derived category.
+* `TauCeti.FGComoduleCat.IsEquivariantlyExact.exists_distTriang`: the triangle of an exact sequence.
 * `TauCeti.FGComoduleCat.IsEquivariantlyExact.corestrict`: corestriction along a morphism of
   coalgebras, followed by an equivariantly exact functor, is equivariantly exact.
 
@@ -69,40 +69,16 @@ theorem isEquivariantlyExact_iff
             Triangle.mk (F.map f).hom (F.map g).hom δ.hom ∈ distTriang C :=
   Iff.rfl
 
-/-- **Exact functors to abelian categories.** Let `F` be a functor to the objects of an abelian
-category with an action of `G`, which takes exact sequences of finite projective comodules to short
-exact sequences. Then its composite with the inclusion into the derived category is equivariantly
-exact. -/
-theorem isEquivariantlyExact_comp_singleFunctor {E : Type*} [Category* E] [Abelian E]
-    [HasDerivedCategory E] (F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action E G)
-    (hF : ∀ ⦃X Y Z : (isProjective.{u, v, w} R D).FullSubcategory⦄ (f : X ⟶ Y) (g : Y ⟶ Z),
-      IsLinearlySplitExact f.hom g.hom → ∃ h : (F.map f).hom ≫ (F.map g).hom = 0,
-        (ShortComplex.mk _ _ h).ShortExact) :
-    IsEquivariantlyExact (F ⋙ (DerivedCategory.singleFunctor E 0).mapAction G) := by
-  intro X Y Z f g hfg
-  obtain ⟨h, hS⟩ := hF f g hfg
-  -- The triangle of the images is `hS.singleTriangle`, by definition.
-  refine ⟨⟨hS.singleδ, fun a ↦ ?_⟩, hS.singleTriangle_distinguished⟩
-  -- The connecting morphism is natural in the exact sequence, and `a` acts on the sequence.
-  let ρ : ShortComplex.mk _ _ h ⟶ ShortComplex.mk _ _ h :=
-    { τ₁ := ((F.obj X).ρ a).asHom
-      τ₂ := ((F.obj Y).ρ a).asHom
-      τ₃ := ((F.obj Z).ρ a).asHom
-      comm₁₂ := (F.map f).comm a
-      comm₂₃ := (F.map g).comm a }
-  have h₃ : (DerivedCategory.singleFunctor E 0).map ((F.obj Z).ρ a).asHom ≫ hS.singleδ =
-      hS.singleδ ≫ ((DerivedCategory.singleFunctor E 0).map ((F.obj X).ρ a).asHom)⟦(1 : ℤ)⟧' :=
-    (ShortComplex.ShortExact.singleTriangle.map hS hS ρ).comm₃.symm
-  have hZ : ((((DerivedCategory.singleFunctor E 0).mapAction G).obj (F.obj Z)).ρ a).asHom =
-      (DerivedCategory.singleFunctor E 0).map ((F.obj Z).ρ a).asHom :=
-    Functor.mapAction_obj_ρ_apply_asHom ..
-  have hX : ((((shiftFunctor _ (1 : ℤ)).mapAction G).obj
-      (((DerivedCategory.singleFunctor E 0).mapAction G).obj (F.obj X))).ρ a).asHom =
-        ((DerivedCategory.singleFunctor E 0).map ((F.obj X).ρ a).asHom)⟦(1 : ℤ)⟧' := by
-    rw [Functor.mapAction_obj_ρ_apply_asHom, Functor.mapAction_obj_ρ_apply_asHom]
-  -- `hS.singleδ` is a morphism between the images of `(F.obj Z).V` and `(F.obj X).V`. These are the
-  -- objects under the images of `F.obj Z` and `F.obj X` only by definition, so `rw` does not apply.
-  exact (congrArg (· ≫ hS.singleδ) hZ).trans (h₃.trans (congrArg (hS.singleδ ≫ ·) hX.symm))
+/-- An equivariantly exact functor sends a linearly split exact sequence of finite projective
+comodules to a distinguished triangle with an equivariant connecting morphism. -/
+theorem IsEquivariantlyExact.exists_distTriang
+    {F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G} (hF : IsEquivariantlyExact F)
+    {X Y Z : FGComoduleCat.{u, v, w} R D} (hX : isProjective R D X) (hY : isProjective R D Y)
+    (hZ : isProjective R D Z) {f : X ⟶ Y} {g : Y ⟶ Z} (h : IsLinearlySplitExact f g) :
+    ∃ δ : F.obj ⟨Z, hZ⟩ ⟶ ((shiftFunctor C (1 : ℤ)).mapAction G).obj (F.obj ⟨X, hX⟩),
+      Triangle.mk (F.map (X := ⟨X, hX⟩) (Y := ⟨Y, hY⟩) (ObjectProperty.homMk f)).hom
+        (F.map (X := ⟨Y, hY⟩) (Y := ⟨Z, hZ⟩) (ObjectProperty.homMk g)).hom δ.hom ∈ distTriang C :=
+  hF _ _ h
 
 /-- Corestriction along a morphism of coalgebras, followed by an equivariantly exact functor, is
 equivariantly exact. -/
