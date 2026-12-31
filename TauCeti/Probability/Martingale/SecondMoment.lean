@@ -39,8 +39,10 @@ controls a stochastic integral.
 ## Main results
 
 * `MeasureTheory.Martingale.condExp_bilin_sub_sub`,
-  `MeasureTheory.Martingale.integral_smul_bilin_sub_sub`: the product of two increments, given the
-  past and integrated against a bounded weight known at time `i`.
+  `MeasureTheory.Martingale.integral_smul_bilin_sub_sub`,
+  `MeasureTheory.Martingale.setIntegral_bilin_sub_sub`: the product of two increments, given the
+  past, integrated against a bounded weight known at time `i`, and integrated over an event known at
+  time `i`.
 * `MeasureTheory.Martingale.integral_trilin_sub_eq_sub_sub`: in the integral of the product of a
   bounded weight known at time `i`, of `X j - X i` and of a later value `Y k`, this value can be
   replaced by the increment `Y j - Y i`.
@@ -160,6 +162,21 @@ theorem integral_smul_bilin_sub_sub (hX : Martingale X ℱ μ) (hY : Martingale 
   exact h₁.trans ((congrArg (g ω • ·) (h₃.trans h₄.symm)).trans h₂.symm)
 
 omit [CompleteSpace G] in
+/-- **The product of two martingale increments, on an event known at the start.** For martingales
+`X` and `Y` that are in `L^p` and `L^q` at time `j` for Hölder conjugate exponents `p` and `q`, a
+continuous bilinear map `B`, `i ≤ j` and an event `A` known at time `i`,
+`∫_A B (X j - X i) (Y j - Y i) = ∫_A (B (X j) (Y j) - B (X i) (Y i))`. -/
+theorem setIntegral_bilin_sub_sub (hX : Martingale X ℱ μ) (hY : Martingale Y ℱ μ)
+    (B : E →L[ℝ] F →L[ℝ] G) (hij : i ≤ j) (hXj : MemLp (X j) p μ) (hYj : MemLp (Y j) q μ)
+    {A : Set Ω} (hA : MeasurableSet[ℱ i] A) :
+    ∫ ω in A, B (X j ω - X i ω) (Y j ω - Y i ω) ∂μ =
+      ∫ ω in A, (B (X j ω) (Y j ω) - B (X i ω) (Y i ω)) ∂μ := by
+  have h := hX.integral_smul_bilin_sub_sub hY B hij hXj hYj (g := A.indicator fun _ ↦ 1) (C := 1)
+    (stronglyMeasurable_const.indicator hA).aestronglyMeasurable
+    (.of_forall fun ω ↦ (norm_indicator_le_norm_self _ _).trans (by simp))
+  simpa only [TauCeti.integral_indicator_one_smul (ℱ.le i A hA)] using h
+
+omit [CompleteSpace G] in
 /-- **Only the increment of `Y` over the same interval contributes.** Let `X` and `Y` be martingales
 and `i ≤ j ≤ k`, such that `X j - X i` is in `L^p` and `Y k` is in `L^q` for Hölder conjugate
 exponents `p` and `q`. Let `v` be a bounded weight known at time `i`. For a continuous trilinear map
@@ -249,10 +266,8 @@ of a Hilbert-valued martingale is the integral of `‖X j‖² - ‖X i‖²`. -
 theorem setIntegral_norm_sub_sq (hX : Martingale X ℱ μ) (hij : i ≤ j) (hj : MemLp (X j) 2 μ)
     {A : Set Ω} (hA : MeasurableSet[ℱ i] A) :
     ∫ ω in A, ‖X j ω - X i ω‖ ^ 2 ∂μ = ∫ ω in A, (‖X j ω‖ ^ 2 - ‖X i ω‖ ^ 2) ∂μ := by
-  have h := hX.integral_mul_norm_sub_sq hij hj (g := A.indicator fun _ ↦ 1) (C := 1)
-    (stronglyMeasurable_const.indicator hA).aestronglyMeasurable
-    (.of_forall fun ω ↦ (norm_indicator_le_norm_self _ _).trans (by simp))
-  simpa only [← smul_eq_mul, TauCeti.integral_indicator_one_smul (ℱ.le i A hA)] using h
+  simpa only [innerSL_real_apply_apply, real_inner_self_eq_norm_sq] using
+    hX.setIntegral_bilin_sub_sub hX (innerSL ℝ) hij hj hj hA
 
 /-- If `X` is a Hilbert-valued martingale that is square integrable at time `j` and `‖X‖² - A` is a
 martingale, then for `i ≤ j` the increment `A j - A i` and the squared norm of `X j - X i` have the

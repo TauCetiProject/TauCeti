@@ -21,11 +21,15 @@ Scaling a real function by a constant `s ≥ 0` scales its positive part, and he
 seminorm of the positive part, by `s`. This is how the right-hand side of an equation enters
 after the solution is normalised by a level.
 
+The level may also be a function `A`. Truncating `f` from above at `A` removes the positive part of
+`f - A`, so it changes `f` in `L^q` by at most the seminorm of any `D` with `f ≤ A + D`.
+
 ## Main declarations
 
 * `TauCeti.eLpNorm_sub_const_le_add`: `‖f - m‖_q ≤ ‖(f - m)⁺‖_q + ‖(m - f)⁺‖_q` for `q ≥ 1`.
 * `TauCeti.eLpNorm_posPart_const_mul`: `‖(s f)⁺‖_q = s ‖f⁺‖_q` for `s ≥ 0`.
 * `TauCeti.eLpNorm_negPart_le`: `‖f⁻‖_q ≤ ‖f‖_q`.
+* `TauCeti.eLpNorm_sub_inf_le`: `‖f - min f A‖_q ≤ ‖D‖_q` if `f ≤ A + D` almost everywhere.
 -/
 
 public section
@@ -70,5 +74,15 @@ theorem eLpNorm_negPart_le {α : Type*} [MeasurableSpace α] {ν : Measure α} {
   eLpNorm_mono (continuous_negPart.comp_aestronglyMeasurable hf) fun x => by
     rw [Real.norm_of_nonneg (negPart_nonneg _), Real.norm_eq_abs]
     exact sup_le (neg_le_abs (f x)) (abs_nonneg _)
+
+/-- **Truncation error.** If `f ≤ A + D` almost everywhere, then truncating `f` from above at `A`
+changes it by at most `‖D‖_q` in `L^q`. -/
+theorem eLpNorm_sub_inf_le {α : Type*} [MeasurableSpace α] {ν : Measure α} {f A D : α → ℝ}
+    (hf : AEStronglyMeasurable f ν) (hA : AEStronglyMeasurable A ν) (hle : f ≤ᵐ[ν] A + D)
+    (q : ℝ≥0∞) : eLpNorm (f - f ⊓ A) q ν ≤ eLpNorm D q ν := by
+  refine eLpNorm_mono_ae (hf.sub (hf.inf hA)) (hle.mono fun x hx ↦ ?_)
+  rw [Pi.sub_apply, Pi.inf_apply, Real.norm_of_nonneg (sub_nonneg.2 inf_le_left), Real.norm_eq_abs]
+  exact sub_le_comm.1 (le_inf (sub_le_self _ (abs_nonneg _))
+    (sub_le_iff_le_add.2 (hx.trans (add_le_add_right (le_abs_self (D x)) (A x)))))
 
 end TauCeti

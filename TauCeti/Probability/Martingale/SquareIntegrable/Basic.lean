@@ -248,7 +248,7 @@ variable [LinearOrder ι] [TopologicalSpace ι] {ℱ : Filtration ι mΩ} {X : �
 /-- A martingale with càdlàg paths, stopped at a fixed time `T` at which its value is in `L²`, is a
 square-integrable martingale. -/
 theorem _root_.MeasureTheory.Martingale.isSquareIntegrable_const_min [OrderClosedTopology ι]
-    [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] (hX : Martingale X ℱ μ)
+    [CompleteSpace E] (hX : Martingale X ℱ μ)
     (hc : ∀ ω, IsCadlag (X · ω)) {T : ι} (hT : MemLp (X T) 2 μ) :
     IsSquareIntegrable (fun t ↦ X (min T t)) ℱ μ :=
   (hX.const_min T).isSquareIntegrable_of_eLpNorm_le
