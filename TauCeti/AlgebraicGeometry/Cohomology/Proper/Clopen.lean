@@ -30,9 +30,9 @@ those of `X₀`.
 
 Injectivity holds because `X ⟶ Spec R` is a closed map: every point of `X` specializes to a point of
 the closed fibre. For surjectivity, let `C ⊆ X₀` be open and closed, and let `m` be the maximal
-ideal of `R`. The infinitesimal neighbourhoods `Y = X ×_R (R ⧸ m ^ n)` of the closed fibre have the
-same underlying space, so `C` is cut out by an idempotent function `t` on `Y`. For large `n` there is a
-global function `s` on `X` which has the same values as `t` at all points of `Y`
+ideal of `R`. The infinitesimal neighbourhoods `Y = X ×_R (R ⧸ m ^ n)` of the closed fibre have
+the same underlying space, so `C` is cut out by an idempotent function `t` on `Y`. For large `n`
+there is a global function `s` on `X` which has the same values as `t` at all points of `Y`
 (`TauCeti.AlgebraicGeometry.exists_forall_basicOpen_sub_appTop_eq_bot`); this is a form of the
 theorem on formal functions, which is proved from the Artin–Rees lemma for a finite complex of
 projective modules computing the cohomology of all base changes of `𝒪_X`. The ring `Γ(X, 𝒪_X)` is
