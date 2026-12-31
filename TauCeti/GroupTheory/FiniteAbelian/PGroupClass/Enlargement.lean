@@ -130,17 +130,16 @@ theorem IsEnlargement.ofPartition_le (hp : 1 < p) (h : IsEnlargement p s B A) :
 
 /-- **Composition of enlargements.** An `s`-enlargement of a `t`-enlargement of `A` is an
 `(s + t)`-enlargement of `A`. -/
-theorem IsEnlargement.trans [NeZero p] (hCB : IsEnlargement p s C B)
-    (hBA : IsEnlargement p t B A) : IsEnlargement p (s + t) C A := by
+theorem IsEnlargement.trans (hCB : IsEnlargement p s C B) (hBA : IsEnlargement p t B A) :
+    IsEnlargement p (s + t) C A := by
   obtain ⟨f, hf, hfk⟩ := hBA
   obtain ⟨g, hg, hgk⟩ := hCB
-  have hfg : Surjective (f.comp g) := by
-    rw [AddMonoidHom.coe_comp]
-    exact hf.comp hg
-  refine ⟨f.comp g, hfg, Nat.eq_of_mul_eq_mul_right (pow_pos (NeZero.pos p) A.1) ?_⟩
-  rw [natCard_ker_mul_pow hfg, ← natCard_ker_mul_pow hg, hgk,
-    ← natCard_ker_mul_pow hf, hfk, pow_add]
-  ring
+  refine ⟨f.comp g, by simpa only [AddMonoidHom.coe_comp] using hf.comp hg, ?_⟩
+  -- `ker (f ∘ g) = g⁻¹ (ker f)` contains `ker g`, with quotient `ker f`.
+  have h := AddSubgroup.relIndex_mul_relIndex ⊥ g.ker (f.ker.comap g) bot_le (g.ker_le_comap _)
+  rw [AddSubgroup.relIndex_bot_left, AddSubgroup.relIndex_bot_left, AddSubgroup.relIndex_ker,
+    AddSubgroup.map_comap_eq_self_of_surjective hg, hgk, hfk] at h
+  rw [← AddMonoidHom.comap_ker, ← h, pow_add]
 
 /-- Two classes of the same size whose diagrams are nested are equal: the class-level form of
 `YoungDiagram.eq_of_ofPartition_le`. -/
