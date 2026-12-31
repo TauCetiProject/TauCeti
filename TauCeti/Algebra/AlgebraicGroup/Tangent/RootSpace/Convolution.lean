@@ -36,13 +36,13 @@ namespace BialgHom
 
 variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)] {π : H →ₐc[R] MonoidAlgebra R X}
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
 /-- **Weights of tangent vectors in the convolution algebra.** Regard a tangent vector `D` of `G` as
 a linear functional on the coordinate ring. If `φ * D = D * (β · φ)` for all linear functionals `φ`
 on `R[X]`, pulled back to the coordinate ring of `G`, then `D` has weight `β`. Here `β · φ` is `φ`
 precomposed with multiplication by `β`. -/
-theorem mem_adjointWeightSpace_of_convPrecomp (β : X)
+theorem mem_adjointWeightSpace_of_convPrecomp (π : H →ₐc[R] MonoidAlgebra R X) (β : X)
     (D : Module.Dual R (Bialgebra.CotangentSpace R H))
     (h : ∀ φ : MonoidAlgebra R X →ₗ[R] R,
       π.toCoalgHom.convPrecomp (toConv φ) * toConv (D ∘ₗ Bialgebra.cotangentMap R H) =

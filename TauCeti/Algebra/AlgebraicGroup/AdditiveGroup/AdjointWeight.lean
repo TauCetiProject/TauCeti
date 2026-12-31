@@ -44,7 +44,7 @@ root of a split reductive group over a base with connected spectrum.
   `𝔾ₐ → G` of weight `α` has its image in the weight space of `α`**.
 * `BialgHom.HasConjugationWeight.range_dualCotangentMap_eq`: the image is the whole weight space if
   this is invertible and `x` induces a surjection on cotangent spaces.
-* `BialgHom.exists_dual_cotangentMap_eq_coeff_sub`: the first difference of the coefficients of two
+* `BialgHom.exists_comp_cotangentMap_eq_coeff_sub`: the first difference of the coefficients of two
   homomorphisms `𝔾ₐ → G` is a tangent vector.
 * `BialgHom.HasConjugationWeight.eq_of_coeff_one`: **two homomorphisms `𝔾ₐ → G` of weight `α` with
   the same differential are equal if no `αⁿ` with `n ≥ 2` is a weight on `Lie G`**.
@@ -133,7 +133,7 @@ namespace BialgHom
 homomorphisms from `𝔾ₐ` to an affine monoid `G`. If their coefficients agree in all degrees less
 than `n`, then the difference of their coefficients in degree `n` comes from a linear functional on
 the cotangent space of `G`. -/
-theorem exists_dual_cotangentMap_eq_coeff_sub {R H : Type*} [CommRing R] [CommRing H]
+theorem exists_comp_cotangentMap_eq_coeff_sub {R H : Type*} [CommRing R] [CommRing H]
     [Bialgebra R H] {x x' : H →ₐc[R] SymmetricAlgebra R R} {n : ℕ}
     (h : ∀ m < n, ∀ a, coeff R m (x a) = coeff R m (x' a)) :
     ∃ D : Module.Dual R (Bialgebra.CotangentSpace R H), D ∘ₗ Bialgebra.cotangentMap R H =
@@ -191,9 +191,9 @@ theorem HasConjugationWeight.eq_of_coeff_one {R H X : Type*} [CommRing R] [CommR
   · intro a
     rw [coeff_zero_eq_counit, CoalgHomClass.counit_comp_apply, CoalgHomClass.counit_comp_apply]
   · exact h
-  · obtain ⟨D, hD⟩ := exists_dual_cotangentMap_eq_coeff_sub ih
+  · obtain ⟨D, hD⟩ := exists_comp_cotangentMap_eq_coeff_sub ih
     have hmem : D ∈ Derivation.adjointWeightSpace π (α ^ n) := by
-      refine mem_adjointWeightSpace_of_convPrecomp _ _ fun φ ↦ ?_
+      refine π.mem_adjointWeightSpace_of_convPrecomp _ _ fun φ ↦ ?_
       have hδ : toConv (coeff R n ∘ₗ x.toCoalgHom.toLinearMap -
           coeff R n ∘ₗ x'.toCoalgHom.toLinearMap) = x.toCoalgHom.convPrecomp (toConv (coeff R n)) -
             x'.toCoalgHom.convPrecomp (toConv (coeff R n)) := by
