@@ -26,11 +26,10 @@ fibers. For the constant weight one, the speed integrates to the length, and the
 the Lipschitz case of the Banach indicatrix formula `ContinuousOn.eVariationOn_eq_lintegral_encard`,
 which holds for every continuous curve in an extended metric space.
 
-When the curve is injective on the open interval `(a, b)` — covering both injective arcs and
-simple closed curves — pushing forward the speed-weighted interval measure `(‖deriv γ ·‖ₑ) dt` on
-`[a, b]` along `γ` yields `μHE[1].restrict (γ '' Icc a b)`
-(`LipschitzOnWith.map_withDensity_enorm_deriv_eq_euclideanHausdorffMeasure_restrict`). For a curve
-of constant speed `l` in any extended metric space, this becomes
+For a curve of constant speed `l` in any extended metric space, the pushforward of Lebesgue
+measure scaled by `l` counts visits to each point of the trace
+(`HasConstantSpeedOnWith.smul_map_restrict_Icc_eq_withDensity_encard`). When the curve is
+injective on the open interval `(a, b)` this becomes
 `(l : ℝ≥0∞) • (volume.restrict (Icc a b)).map γ = μHE[1].restrict (γ '' Icc a b)`
 (`HasConstantSpeedOnWith.smul_map_restrict_Icc_eq_euclideanHausdorffMeasure_restrict`). For a
 unit-speed curve `HasUnitSpeedOn γ (Icc a b)`, Lebesgue measure on `[a, b]` (or on `(a, b)` via
@@ -58,7 +57,7 @@ open scoped ENNReal NNReal Topology
 
 /-- Away from the endpoint values, a curve injective on the interior visits each point
 of its trace exactly once. -/
-private theorem Set.InjOn.ae_encard_fiber_eq_indicator {V : Type*} [EMetricSpace V]
+theorem Set.InjOn.ae_encard_fiber_eq_indicator {V : Type*} [EMetricSpace V]
     [MeasurableSpace V] [BorelSpace V] {γ : ℝ → V} {a b : ℝ} (hinj : InjOn γ (Ioo a b)) :
     (fun y ↦ ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞)) =ᵐ[μHE[1]] (γ '' Icc a b).indicator 1 := by
   rw [Measure.euclideanHausdorffMeasure_one]
@@ -111,40 +110,6 @@ theorem lintegral_enorm_deriv_mul_eq_lintegral_tsum (hγ : LipschitzOnWith K γ 
       rw [ofReal_norm, ContinuousLinearMap.coe_coe, fderiv_apply_one_eq_deriv]
     _ = ∫⁻ y, ∑' t : ↥(Icc a b ∩ f ⁻¹' {y}), g t ∂μHE[1] := harea
     _ = _ := lintegral_congr hfibers
-
-/-- A Lipschitz curve pushes the speed-weighted interval measure forward to one-dimensional
-Hausdorff measure weighted by the number of visits to each point. -/
-theorem map_withDensity_enorm_deriv_eq_withDensity_encard (hγ : LipschitzOnWith K γ (Icc a b)) :
-    ((volume.restrict (Icc a b)).withDensity fun t ↦ ‖deriv γ t‖ₑ).map γ =
-      μHE[1].withDensity fun y ↦ ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) := by
-  obtain ⟨g, hg, he⟩ := hγ.extend_finite_dimension
-  have heq : γ =ᵐ[volume.restrict (Icc a b)] g := ae_restrict_of_forall_mem measurableSet_Icc he
-  rw [Measure.map_congr (heq.filter_mono (withDensity_absolutelyContinuous _ _).ae_le)]
-  refine Measure.ext fun S hS ↦ ?_
-  let w := S.indicator (1 : V → ℝ≥0∞)
-  have hw : Measurable w := measurable_one.indicator hS
-  have hcomp : Measurable (fun t ↦ w (g t)) := hw.comp hg.continuous.measurable
-  rw [← lintegral_indicator_one hS, lintegral_map hw hg.continuous.measurable,
-    withDensity_apply _ hS, ← lintegral_indicator hS,
-    lintegral_withDensity_eq_lintegral_mul _ (measurable_deriv γ).eNorm hcomp]
-  refine (hγ.lintegral_enorm_deriv_mul_eq_lintegral_tsum hcomp).trans ?_
-  apply lintegral_congr
-  intro y
-  have hty (t : ↥(Icc a b ∩ γ ⁻¹' {y})) : g t = y :=
-    (he t.property.1).symm.trans t.property.2
-  simp only [hty, ENNReal.tsum_set_const]
-  by_cases hy : y ∈ S <;> simp [w, hy]
-
-/-- For a Lipschitz curve on `[a, b]` injective on `(a, b)` (such as an injective arc or a simple
-closed curve), pushing forward the speed-weighted measure `(‖deriv γ ·‖ₑ) dt` on `[a, b]` along `γ`
-yields `μHE[1]` restricted to `γ '' Icc a b`. -/
-theorem map_withDensity_enorm_deriv_eq_euclideanHausdorffMeasure_restrict
-    (hγ : LipschitzOnWith K γ (Icc a b)) (hinj : InjOn γ (Ioo a b)) :
-    ((volume.restrict (Icc a b)).withDensity fun t => ‖deriv γ t‖ₑ).map γ =
-      μHE[1].restrict (γ '' Icc a b) := by
-  rw [hγ.map_withDensity_enorm_deriv_eq_withDensity_encard,
-    withDensity_congr_ae hinj.ae_encard_fiber_eq_indicator,
-    withDensity_indicator_one (isCompact_Icc.image_of_continuousOn hγ.continuousOn).measurableSet]
 
 end LipschitzOnWith
 
@@ -215,35 +180,11 @@ theorem smul_map_restrict_Icc_eq_withDensity_encard (hγ : HasConstantSpeedOnWit
     Measure.restrict_apply' measurableSet_Icc, inter_comm]
   exact hγ.lipschitzOnWith.setLIntegral_encard_le hK
 
-/-- For a curve of constant speed `l` on `[a, b]` injective on `(a, b)`, `l` times the pushforward
-of Lebesgue measure on `[a, b]` equals `μHE[1]` restricted to `γ '' Icc a b`. -/
-theorem smul_map_restrict_Icc_eq_euclideanHausdorffMeasure_restrict
-    (hγ : HasConstantSpeedOnWith γ (Icc a b) l) (hinj : InjOn γ (Ioo a b)) :
-    (l : ℝ≥0∞) • (volume.restrict (Icc a b)).map γ = μHE[1].restrict (γ '' Icc a b) := by
-  rw [hγ.smul_map_restrict_Icc_eq_withDensity_encard,
-    withDensity_congr_ae hinj.ae_encard_fiber_eq_indicator,
-    withDensity_indicator_one
-      (isCompact_Icc.image_of_continuousOn hγ.lipschitzOnWith.continuousOn).measurableSet]
-
-end HasConstantSpeedOnWith
-
-namespace HasUnitSpeedOn
-
-variable {V F : Type*} [EMetricSpace V]
-  [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F]
-  {γ : ℝ → V} {a b : ℝ}
-
-/-- A unit-speed curve pushes Lebesgue measure forward to one-dimensional Hausdorff
-measure weighted by the number of visits to each point. -/
-theorem map_restrict_Icc_eq_withDensity_encard (hγ : HasUnitSpeedOn γ (Icc a b)) :
-    (volume.restrict (Icc a b)).map γ =
-      μHE[1].withDensity fun y ↦ ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) := by
-  simpa using hγ.smul_map_restrict_Icc_eq_withDensity_encard
-
-/-- Integrating an arbitrary nonnegative density along a unit-speed curve counts every
+/-- Integrating an arbitrary nonnegative density against constant speed `l` counts every
 traversal, with an infinite fibre counted by infinity. -/
-theorem setLIntegral_eq_lintegral_encard_mul (hγ : HasUnitSpeedOn γ (Icc a b)) (f : V → ℝ≥0∞) :
-    (∫⁻ t in Icc a b, f (γ t)) =
+theorem mul_setLIntegral_eq_lintegral_encard_mul (hγ : HasConstantSpeedOnWith γ (Icc a b) l)
+    (f : V → ℝ≥0∞) :
+    (l : ℝ≥0∞) * (∫⁻ t in Icc a b, f (γ t)) =
       ∫⁻ y, ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) * f y ∂μHE[1] := by
   let n := fun y ↦ ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞)
   have hc := hγ.lipschitzOnWith.continuousOn
@@ -252,8 +193,8 @@ theorem setLIntegral_eq_lintegral_encard_mul (hγ : HasUnitSpeedOn γ (Icc a b))
     simpa only [n, domRestrict_eq, preimage_comp, ← Subtype.image_preimage_val,
       Subtype.val_injective.injOn.encard_image] using hm
   have hfin : ∫⁻ y, n y ∂μHE[1] ≠ ∞ := by
-    rw [← isFiniteMeasure_withDensity_iff, ← hγ.map_restrict_Icc_eq_withDensity_encard]
-    infer_instance
+    rw [← isFiniteMeasure_withDensity_iff, ← hγ.smul_map_restrict_Icc_eq_withDensity_encard]
+    exact Measure.smul_finite _ ENNReal.coe_ne_top
   have hm := hc.aemeasurable (μ := volume) measurableSet_Icc
   -- The compact trace is countably separated even when the ambient space is not.
   let T := γ '' Icc a b
@@ -269,9 +210,40 @@ theorem setLIntegral_eq_lintegral_encard_mul (hγ : HasUnitSpeedOn γ (Icc a b))
       ← hg.aemeasurable.lintegral_comp_of_standardBorel rfl,
       ← lintegral_subtype_comap measurableSet_Icc (fun t ↦ f (γ t))]
     simp only [g, MapsTo.val_restrict_apply]
-  refine hmap.trans ?_
-  rw [hγ.map_restrict_Icc_eq_withDensity_encard]
+  rw [hmap, ← smul_eq_mul, ← lintegral_smul_measure, hγ.smul_map_restrict_Icc_eq_withDensity_encard]
   exact lintegral_withDensity_eq_lintegral_mul_non_measurable _ hn (ae_lt_top hn hfin) f
+
+/-- For a curve of constant speed `l` on `[a, b]` injective on `(a, b)`, `l` times the pushforward
+of Lebesgue measure on `[a, b]` equals `μHE[1]` restricted to `γ '' Icc a b`. -/
+theorem smul_map_restrict_Icc_eq_euclideanHausdorffMeasure_restrict
+    (hγ : HasConstantSpeedOnWith γ (Icc a b) l) (hinj : InjOn γ (Ioo a b)) :
+    (l : ℝ≥0∞) • (volume.restrict (Icc a b)).map γ = μHE[1].restrict (γ '' Icc a b) := by
+  rw [hγ.smul_map_restrict_Icc_eq_withDensity_encard,
+    withDensity_congr_ae hinj.ae_encard_fiber_eq_indicator,
+    withDensity_indicator_one
+      (isCompact_Icc.image_of_continuousOn hγ.lipschitzOnWith.continuousOn).measurableSet]
+
+end HasConstantSpeedOnWith
+
+namespace HasUnitSpeedOn
+
+variable {V F : Type*} [EMetricSpace V]
+  [MeasurableSpace V] [BorelSpace V]
+  {γ : ℝ → V} {a b : ℝ}
+
+/-- A unit-speed curve pushes Lebesgue measure forward to one-dimensional Hausdorff
+measure weighted by the number of visits to each point. -/
+theorem map_restrict_Icc_eq_withDensity_encard (hγ : HasUnitSpeedOn γ (Icc a b)) :
+    (volume.restrict (Icc a b)).map γ =
+      μHE[1].withDensity fun y ↦ ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) := by
+  simpa using hγ.smul_map_restrict_Icc_eq_withDensity_encard
+
+/-- Integrating an arbitrary nonnegative density along a unit-speed curve counts every
+traversal, with an infinite fibre counted by infinity. -/
+theorem setLIntegral_eq_lintegral_encard_mul (hγ : HasUnitSpeedOn γ (Icc a b)) (f : V → ℝ≥0∞) :
+    (∫⁻ t in Icc a b, f (γ t)) =
+      ∫⁻ y, ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) * f y ∂μHE[1] := by
+  simpa using hγ.mul_setLIntegral_eq_lintegral_encard_mul f
 
 /-- For a unit-speed curve on `[a, b]` injective on `(a, b)`, the pushforward of Lebesgue measure
 on `[a, b]` along `γ` is `μHE[1]` restricted to `γ '' Icc a b`. -/
@@ -309,7 +281,7 @@ theorem setLIntegral_euclideanHausdorffMeasure_image_eq
 /-- **Bochner line-integrability along a unit-speed curve.** For a unit-speed curve on `[a, b]`
 injective on `(a, b)` and any `f : V → F`, `f` is `μHE[1]`-integrable on `γ '' Icc a b` if and only
 if `t ↦ f (γ t)` is Lebesgue integrable on `Icc a b`. -/
-theorem integrableOn_image_euclideanHausdorffMeasure_iff
+theorem integrableOn_image_euclideanHausdorffMeasure_iff [TopologicalSpace F] [ContinuousENorm F]
     (hγ : HasUnitSpeedOn γ (Icc a b)) (hinj : InjOn γ (Ioo a b)) (f : V → F) :
     IntegrableOn f (γ '' Icc a b) μHE[1] ↔ IntegrableOn (fun t => f (γ t)) (Icc a b) := by
   have he := ContinuousOn.measurableEmbedding measurableSet_Ioo
@@ -325,7 +297,7 @@ theorem integrableOn_image_euclideanHausdorffMeasure_iff
 /-- **Bochner line-integral transport along a unit-speed curve.** For a unit-speed curve on `[a, b]`
 injective on `(a, b)` and any `f : V → F`, the `μHE[1]`-integral of `f` over `γ '' Icc a b` equals
 `∫ t in Icc a b, f (γ t)`. -/
-theorem setIntegral_euclideanHausdorffMeasure_image_eq [NormedSpace ℝ F]
+theorem setIntegral_euclideanHausdorffMeasure_image_eq [NormedAddCommGroup F] [NormedSpace ℝ F]
     (hγ : HasUnitSpeedOn γ (Icc a b)) (hinj : InjOn γ (Ioo a b)) (f : V → F) :
     ∫ y in γ '' Icc a b, f y ∂μHE[1] = ∫ t in Icc a b, f (γ t) := by
   have he := ContinuousOn.measurableEmbedding measurableSet_Ioo

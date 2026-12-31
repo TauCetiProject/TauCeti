@@ -28,7 +28,11 @@ problem, even for the zero density.
 For absolutely continuous curves the density in the original parameter is weighted by the
 metric derivative. The nonnegative speed and multiplicity formulas hold for arbitrary
 densities. In extended metric spaces the area formula for curves gives the Hausdorff integral
-weighted by fibre cardinality. The Bochner version `TauCeti.arclengthIntegral` uses the same
+weighted by fibre cardinality. In finite-dimensional real normed spaces these formulas
+identify the pushforward of the speed-weighted parameter measure under an absolutely
+continuous curve with Hausdorff measure weighted by multiplicity.
+
+The Bochner version `TauCeti.arclengthIntegral` uses the same
 natural parametrization on compact intervals. Its speed formula also holds for arbitrary
 densities because cumulative length is injective off a set of zero arclength measure.
 
@@ -758,3 +762,48 @@ theorem _root_.BoundedVariationOn.arclengthIntegral_eq_setIntegral_image
 end Injective
 
 end TauCeti
+
+namespace AbsolutelyContinuousOnInterval
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] {η : ℝ → V} {a b : ℝ}
+
+/-- An absolutely continuous curve pushes the speed-weighted interval measure forward to
+one-dimensional Hausdorff measure weighted by the number of visits to each point. -/
+theorem map_withDensity_enorm_deriv_eq_withDensity_encard
+    (hη : AbsolutelyContinuousOnInterval η a b) :
+    ((volume.restrict (Icc a b)).withDensity fun t ↦ ‖deriv η t‖ₑ).map η =
+      μHE[1].withDensity fun y ↦ ((Icc a b ∩ η ⁻¹' {y}).encard : ℝ≥0∞) := by
+  have hc := hη.continuousOn'.mono Icc_subset_uIcc
+  have hbv := hη.boundedVariationOn'.mono Icc_subset_uIcc
+  have hm := hc.aemeasurable (μ := volume) measurableSet_Icc
+  refine Measure.ext fun S hS ↦ ?_
+  let w := S.indicator (1 : V → ℝ≥0∞)
+  have hw : Measurable w := measurable_one.indicator hS
+  rw [← lintegral_indicator_one hS,
+    lintegral_map' hw.aemeasurable (hm.mono_ac (withDensity_absolutelyContinuous _ _)),
+    lintegral_withDensity_eq_lintegral_mul₀ (g := fun t ↦ w (η t))
+      (measurable_deriv η).eNorm.aemeasurable (hw.comp_aemeasurable hm),
+    withDensity_apply _ hS, ← lintegral_indicator hS]
+  calc
+    _ = TauCeti.arclengthLIntegral η (Icc a b) w := by
+      rw [hη.arclengthLIntegral_eq_lintegral_enorm_deriv]
+      exact lintegral_congr fun t ↦ mul_comm _ _
+    _ = _ := by
+      rw [hbv.arclengthLIntegral_eq_lintegral_encard_mul hc]
+      apply lintegral_congr
+      intro y
+      by_cases hy : y ∈ S <;> simp [w, hy]
+
+/-- For an absolutely continuous curve injective on the open interval, the speed-weighted
+measure pushes forward to one-dimensional Hausdorff measure on the trace. -/
+theorem map_withDensity_enorm_deriv_eq_euclideanHausdorffMeasure_restrict
+    (hη : AbsolutelyContinuousOnInterval η a b) (hinj : InjOn η (Ioo a b)) :
+    ((volume.restrict (Icc a b)).withDensity fun t ↦ ‖deriv η t‖ₑ).map η =
+      μHE[1].restrict (η '' Icc a b) := by
+  have hc := hη.continuousOn'.mono Icc_subset_uIcc
+  rw [hη.map_withDensity_enorm_deriv_eq_withDensity_encard,
+    withDensity_congr_ae hinj.ae_encard_fiber_eq_indicator,
+    withDensity_indicator_one (isCompact_Icc.image_of_continuousOn hc).measurableSet]
+
+end AbsolutelyContinuousOnInterval

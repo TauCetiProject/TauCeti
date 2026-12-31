@@ -12,6 +12,7 @@ import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Geometry.Euclidean.Volume.Sphere
+import TauCeti.MeasureTheory.Integral.CurveIntegral.Density
 import TauCeti.Topology.Circle.Metric
 import TauCeti.Topology.EMetricSpace.CurveLength
 
@@ -174,8 +175,9 @@ theorem smul_map_volume_restrict_circleMap (c : ℂ) (R a : ℝ) :
     simpa using hausdorffMeasure_sphere_zero c
   have himage : circleMap c R '' Icc a (a + 2 * π) = sphere c |R| := by
     rw [(periodic_circleMap c R).image_Icc two_pi_pos a, range_circleMap]
-  have h := LipschitzOnWith.map_withDensity_enorm_deriv_eq_euclideanHausdorffMeasure_restrict
-    ((lipschitzWith_circleMap c R).lipschitzOnWith (s := Icc a (a + 2 * π)))
+  have hac : AbsolutelyContinuousOnInterval (circleMap c R) a (a + 2 * π) :=
+    (lipschitzWith_circleMap c R).lipschitzOnWith.absolutelyContinuousOnInterval
+  have h := hac.map_withDensity_enorm_deriv_eq_euclideanHausdorffMeasure_restrict
     ((injOn_circleMap_of_abs_sub_le' hR (by simp)).mono Ioo_subset_Ico_self)
   have hd : (fun t ↦ ‖deriv (circleMap c R) t‖ₑ) = fun _ ↦ ENNReal.ofReal |R| :=
     funext fun t ↦ by simp [deriv_circleMap, ← ofReal_norm]
