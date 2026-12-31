@@ -347,8 +347,9 @@ noncomputable def functorOpensRangeIso :
         ((hk.isHomeomorph_toOpensRange.homeomorph _).apply_symm_apply x)⟩
     · rintro ⟨y, hy, rfl⟩
       refine ⟨hk.isHomeomorph_toOpensRange.homeomorph _ y, ?_, rfl⟩
-      change (hk.isHomeomorph_toOpensRange.homeomorph _).symm _ ∈ V
-      rwa [Homeomorph.symm_apply_apply]
+      rwa [OrderIso.equivalence_functor, Monotone.functor_obj, Homeomorph.opensCongr_apply,
+        SetLike.mem_coe, Opens.mem_comap, Homeomorph.coe_toContinuousMap,
+        Homeomorph.symm_apply_apply]
 
 end Topology.IsOpenEmbedding
 

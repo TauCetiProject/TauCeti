@@ -165,10 +165,15 @@ induces an isomorphism of stalks at each point `k y` of the range of `k`. -/
 theorem isIso_stalkFunctor_map_of_isIso_sheafPullback_map {F G : Z.Sheaf A} (c : F ⟶ G)
     [IsIso ((hk.sheafPullback A).map c)] (y : Y) :
     IsIso ((TopCat.Presheaf.stalkFunctor A (k y)).map c.hom) :=
-  -- the underlying map of the restriction is whiskering by the image functor of `k`
-  (NatIso.isIso_map_iff (hk.isOpenMap.whiskeringLeftCompStalkFunctorIso (C := A) y) c.hom).1 <|
-    inferInstanceAs (IsIso ((TopCat.Sheaf.forget A Y ⋙ TopCat.Presheaf.stalkFunctor A y).map
-      ((hk.sheafPullback A).map c)))
+  -- restriction along `k` is restriction to the open range followed by an equivalence, so `c` is an
+  -- isomorphism over the open range
+  have h := (NatIso.isIso_map_iff (hk.sheafRestrictCompSheafPullbackIso A) c).2 inferInstance
+  have : IsIso (hk.opensRange.sheafRestrict.map c) :=
+    (isIso_iff_of_reflects_iso _
+      ((hk.isHomeomorph_toOpensRange.homeomorph _).opensCongr.equivalence.sheafCongr
+        (Opens.grothendieckTopology Y)
+        (Opens.grothendieckTopology ((Opens.toTopCat Z).obj hk.opensRange)) A).inverse).1 h
+  hk.opensRange.isIso_stalkFunctor_map_of_isIso_sheafRestrict_map c ⟨y, rfl⟩
 
 open TopCat.Presheaf in
 variable [HasLimits A] [HasZeroObject A]
