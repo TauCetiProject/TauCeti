@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Ring.Hom.Defs
 
 import Mathlib.Tactic
+import TauCeti.Algebra.Field.Basic
 
 /-!
 # Quantum integers
@@ -394,17 +395,13 @@ theorem IsGenericQuantumParameter.quantumInteger_natCast_injective {q : K}
   have h1 : q ^ a - q⁻¹ ^ a = q ^ b - q⁻¹ ^ b := by
     rw [← sub_inv_mul_quantumInteger_natCast, ← sub_inv_mul_quantumInteger_natCast]
     exact congrArg _ h
-  -- `(q ^ a - q ^ b) (q ^ (a + b) + 1) = 0`
-  have h2 : (q ^ a - q ^ b) * (q ^ (a + b) + 1) = 0 := by
-    have ha : q ^ a * q⁻¹ ^ a = 1 := by rw [← mul_pow, mul_inv_cancel₀ hq0, one_pow]
-    have hb : q ^ b * q⁻¹ ^ b = 1 := by rw [← mul_pow, mul_inv_cancel₀ hq0, one_pow]
-    rw [pow_add]
-    linear_combination q ^ a * q ^ b * h1 + q ^ b * ha - q ^ a * hb
-  rcases mul_eq_zero.mp h2 with h3 | h3
-  · exact hq.pow_injective (sub_eq_zero.mp h3)
-  · have h4 : q ^ ((a + b) * 2) = q ^ 0 := by
-      rw [pow_mul, eq_neg_of_add_eq_zero_left h3, neg_one_sq, pow_zero]
-    have := hq.pow_injective h4
+  -- `t ↦ t - t⁻¹` identifies only `t` and `-t⁻¹`.
+  rcases (add_div_eq_add_div_iff (q := -1) (pow_ne_zero b hq0) (pow_ne_zero a hq0)).mp
+    (by simpa only [neg_div, one_div, inv_pow, ← sub_eq_add_neg] using h1) with h2 | h2
+  · exact hq.pow_injective h2
+  · have h3 : q ^ ((a + b) * 2) = q ^ 0 := by
+      rw [pow_mul, pow_add, h2, neg_one_sq, pow_zero]
+    have := hq.pow_injective h3
     omega
 
 section Map

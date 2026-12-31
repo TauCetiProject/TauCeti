@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.StringLift
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.GroupWithZero.Power
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Ring.Parity
@@ -121,44 +122,39 @@ theorem moduleBraidOperator_quantumDividedPower_f_smul_of_e_smul_f_smul
       ((-1) ^ m * (q ^ D.symmetrizer i) ^ (m * (n + 1))) •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) m • w := by
   classical
-  have hw : w ∈ ⨆ mu, weightSpace D q M mu := by
-    rw [isTypeOneWeightModule_iff.mp hM.isTypeOneWeightModule]
-    exact Submodule.mem_top
-  obtain ⟨x, hx⟩ := (Submodule.mem_iSup_iff_exists_dfinsupp' _ _).mp hw
-  rw [DFinsupp.sum] at hx
-  have hind := iSupIndep_weightSpace (D := D) (M := M) hgen.of_pow
+  let _ := (hM.isTypeOneWeightModule.isInternal_weightSpace hgen.of_pow).chooseDecomposition
+  let x (mu : X) : M := DirectSum.decompose (weightSpace D q M) w mu
+  have hxmem (mu : X) : x mu ∈ weightSpace D q M mu := SetLike.coe_mem _
   -- The weight components of `w` have the same two properties.
-  have hex (mu : X) (hmu : mu ∈ x.support) : e D q i • (x mu : M) = 0 :=
-    (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp
-      (hind.comp (add_left_injective (D.root i))) x.support (fun mu => e D q i • (x mu : M))
-      (fun mu _ => e_smul_mem_weightSpace (x mu).property i)
-      (by rw [← Finset.smul_sum, hx, he]) mu hmu
-  have hstring (mu : X) (hmu : mu ∈ x.support) : e D q i • f D q i • (x mu : M) =
-      quantumInteger (q ^ D.symmetrizer i) (D.pairing mu (D.coroot i)) • (x mu : M) := by
-    simpa [quantumInteger_one hgen.sub_inv_ne_zero] using
-      e_smul_f_pow_succ_smul_of_e_smul_eq_zero i (x mu).property (hex mu hmu) 0
-  have hint (mu : X) (hmu : mu ∈ x.support) : e D q i • f D q i • (x mu : M) =
-      quantumInteger (q ^ D.symmetrizer i) (n + m : ℕ) • (x mu : M) :=
-    (iSupIndep_iff_finsetSum_eq_imp_eq _).mp hind x.support
-      (fun mu => e D q i • f D q i • (x mu : M)) (fun mu => quantumInteger _ _ • (x mu : M))
-      (fun mu hmu => ⟨by rw [hstring mu hmu]; exact Submodule.smul_mem _ _ (x mu).property,
-        Submodule.smul_mem _ _ (x mu).property⟩)
-      (by simp only [← Finset.smul_sum, hx, hef]) mu hmu
-  -- So all of them have the weight `n + m` for `hᵢ`, and the string formula applies to each.
-  have hpair (mu : X) (hmu : mu ∈ x.support) : D.pairing mu (D.coroot i) = n + m := by
-    have hx0 : (x mu : M) ≠ 0 := by simpa using hmu
+  have hex (mu : X) : e D q i • x mu = 0 := by
+    simpa [he] using DirectSum.map_decompose_shift (weightSpace D q M) (weightSpace D q M)
+      (DistribSMul.toAddMonoidHom M (e D q i)) (· + D.root i) (add_left_injective _)
+      (fun _ _ hv => e_smul_mem_weightSpace hv i) mu w
+  have hint (mu : X) : e D q i • f D q i • x mu =
+      quantumInteger (q ^ D.symmetrizer i) (n + m : ℕ) • x mu := by
+    simpa [x, hef, DirectSum.decompose_smul, DirectSum.smul_apply] using
+      DirectSum.map_decompose_shift (weightSpace D q M) (weightSpace D q M)
+        ((DistribSMul.toAddMonoidHom M (e D q i)).comp (DistribSMul.toAddMonoidHom M (f D q i)))
+        id Function.injective_id
+        (fun mu v hv => by simpa using e_smul_mem_weightSpace (f_smul_mem_weightSpace hv i) i) mu w
+  -- So the nonzero ones have the weight `n + m` for `hᵢ`, and the string formula applies to each.
+  have hpair (mu : X) (hx0 : x mu ≠ 0) : D.pairing mu (D.coroot i) = n + m := by
     have h0 : 0 ≤ D.pairing mu (D.coroot i) := by
-      simpa only [D.coweight_def] using coweight_nonneg_of_e_smul_eq_zero i hgen (x mu).property hx0
-        (hex mu hmu) (hM.exists_pow_f_smul_eq_zero rfl _)
+      simpa only [D.coweight_def] using coweight_nonneg_of_e_smul_eq_zero i hgen (hxmem mu) hx0
+        (hex mu) (hM.exists_pow_f_smul_eq_zero rfl _)
+    have hstring : e D q i • f D q i • x mu =
+        quantumInteger (q ^ D.symmetrizer i) (D.pairing mu (D.coroot i)) • x mu := by
+      simpa [quantumInteger_one hgen.sub_inv_ne_zero] using
+        e_smul_f_pow_succ_smul_of_e_smul_eq_zero i (hxmem mu) (hex mu) 0
     obtain ⟨l, hl⟩ := Int.eq_ofNat_of_zero_le h0
-    have h := smul_left_injective K hx0 ((hstring mu hmu).symm.trans (hint mu hmu))
+    have h := smul_left_injective K hx0 (hstring.symm.trans (hint mu))
     rw [hl] at h ⊢
     exact_mod_cast congrArg (Nat.cast : ℕ → ℤ) (hgen.quantumInteger_natCast_injective h)
-  rw [← hx]
+  rw [← DirectSum.sum_support_decompose (weightSpace D q M) w]
   simp only [Finset.smul_sum, map_sum]
   exact Finset.sum_congr rfl fun mu hmu =>
-    moduleBraidOperator_quantumDividedPower_f_smul hM hgen (x mu).property (hex mu hmu)
-      (hpair mu hmu)
+    moduleBraidOperator_quantumDividedPower_f_smul hM hgen (hxmem mu) (hex mu)
+      (hpair mu (by simpa [x] using hmu))
 
 /-- **The string formula for `Tᵢ⁻¹`**: `Tᵢ⁻¹ (Fᵢ^(m) u) = ((-1)^m qᵢ^(m(n+1)))⁻¹ Fᵢ^(n) u` for
 `u ∈ M_λ` with `Eᵢ u = 0` and `n + m = ⟨λ, hᵢ⟩`. -/
@@ -358,15 +354,16 @@ theorem moduleBraidOperator_apply_of_intertwines {N : Type*} [AddCommGroup N] [M
   suffices h : (moduleBraidOperator D q N y hy hgy).toLinearMap ∘ₗ Θ =
       Θ ∘ₗ (moduleBraidOperator D q M i hi hgi).toLinearMap from LinearMap.congr_fun h m
   refine hi.linearMap_ext hgi fun lam u n m hu hu0 hnm => ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  rw [moduleBraidOperator_quantumDividedPower_f_smul hi hgi hu hu0 hnm, hdiv,
-    LinearMap.map_smul, hdiv,
-    moduleBraidOperator_quantumDividedPower_f_smul_of_e_smul_f_smul hy hgy (m := m)
-      (by rw [← he, hu0, map_zero]) ?_, hd]
+  -- `Θ u` satisfies the hypotheses of the string formula for `T_y`.
   have h := e_smul_f_pow_succ_smul_of_e_smul_eq_zero i hu hu0 0
   simp only [zero_add, pow_one, pow_zero, one_smul, Nat.cast_zero, sub_zero, hnm,
     quantumInteger_one hgi.sub_inv_ne_zero, one_mul] at h
-  rw [← hf, ← he, h, LinearMap.map_smul, hd, Nat.cast_add]
+  have hT := moduleBraidOperator_quantumDividedPower_f_smul_of_e_smul_f_smul hy hgy
+    (w := Θ u) (n := n) (m := m) (by rw [← he, hu0, map_zero])
+    (by simpa only [he, hf, LinearMap.map_smul, hd, Nat.cast_add] using congrArg Θ h)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    moduleBraidOperator_quantumDividedPower_f_smul hi hgi hu hu0 hnm, hdiv, LinearMap.map_smul, hT]
+  rw [hd]
 
 /-- **Naturality**: `Tᵢ` commutes with `U`-linear maps between modules integrable along `i`, for
 generic `qᵢ`. -/

@@ -73,22 +73,25 @@ private theorem f_eq_and_symmetrizer_eq
   have hp : D.pairing (D.root y) v = 2 * D.symmetrizer i := by
     have h := congrArg (w.map (braidOperator hgen)).prod
       (k_mul_e_mul_k_neg D q (D.simpleTorus i) i)
-    rw [map_mul, map_mul, map_smul, he, hk, hk, map_neg, ← hv,
-      k_mul_e_mul_k_neg_eq_smul_iff D hq.ne_zero, D.pairing_root_simpleTorus_self] at h
-    exact (hq.zpow_injective h).symm
+    simp only [map_mul, map_smul, map_neg, he, hk, ← hv] at h
+    rw [← hq.zpow_injective ((k_mul_e_mul_k_neg_eq_smul_iff D hq.ne_zero _ _ _).mp h),
+      D.pairing_root_simpleTorus_self]
   obtain ⟨a, ha, hω⟩ :=
     exists_list_prod_map_braidOperator_chevalleyInvolution hgen w (Finsupp.single i 1)
   have hf : (w.map (braidOperator hgen)).prod (f D q i) = a • f D q y := by
     simpa only [chevalleyInvolution_e, he] using hω _ (e_mem_gradedPiece i)
   have hy := D.pairing_root_simpleTorus_self y
   have hpos := D.symmetrizer_pos i
+  -- The image of the commutator `[Eᵢ, Fᵢ]`.
+  have hcomm : e D q y * a • f D q y - a • f D q y * e D q y =
+      (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ • (k D q v - k D q (-v)) := by
+    simpa only [map_sub, map_mul, map_smul, map_neg, simpleK_def, simpleKInv_def, he, hf, hk,
+      ← hv] using congrArg (w.map (braidOperator hgen)).prod (e_mul_f_sub_f_mul_e_self D q i)
   have hc : (a * (q ^ D.symmetrizer y - (q ^ D.symmetrizer y)⁻¹)⁻¹) •
         (simpleK D q y - simpleKInv D q y) =
       (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ • (k D q v - k D q (-v)) := by
-    rw [mul_smul, ← e_mul_f_sub_f_mul_e_self, smul_sub a, ← mul_smul_comm a (e D q y),
-      ← smul_mul_assoc a (f D q y), ← hf, ← he, ← map_mul, ← map_mul, ← map_sub,
-      e_mul_f_sub_f_mul_e_self, map_smul, map_sub, simpleK_def, simpleKInv_def, hk, hk, map_neg,
-      ← hv]
+    rw [← hcomm, mul_smul, ← e_mul_f_sub_f_mul_e_self]
+    simp only [mul_smul_comm, smul_mul_assoc, smul_sub]
   rcases eq_or_neg_eq_of_smul_sub_eq (mul_ne_zero ha (inv_ne_zero (hgen y).sub_inv_ne_zero)) hc with
     ⟨h, hab⟩ | h
   · have hd : D.symmetrizer i = D.symmetrizer y := by rw [h] at hp; omega

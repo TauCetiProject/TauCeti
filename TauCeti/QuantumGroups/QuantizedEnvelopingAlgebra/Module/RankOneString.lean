@@ -302,9 +302,12 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul_eq_zero (he : e D 
     {a b : ℕ} (hab : b < a) (c d : K) :
     quantumDividedPower c (e D q i) a • quantumDividedPower d (f D q i) b • m = 0 := by
   -- Collect the scalars in `U`, since `K` need not act on `M`.
-  rw [quantumDividedPower_def, quantumDividedPower_def, ← mul_smul, smul_mul_assoc, mul_smul_comm,
-    smul_smul, Algebra.smul_def, mul_smul, mul_smul, e_pow_smul_f_pow_smul_eq_zero i he hab,
-    smul_zero]
+  have h : quantumDividedPower c (e D q i) a * quantumDividedPower d (f D q i) b =
+      algebraMap K _ ((quantumFactorial c a)⁻¹ * (quantumFactorial d b)⁻¹) *
+        (e D q i ^ a * f D q i ^ b) := by
+    rw [quantumDividedPower_def, quantumDividedPower_def, smul_mul_smul_comm, Algebra.smul_def]
+  rw [← mul_smul, h]
+  simp only [mul_smul, e_pow_smul_f_pow_smul_eq_zero i he hab, smul_zero]
 
 /-- For generic `qᵢ`, a vector `m ∈ M_λ` with `Eᵢm = 0` on which `Fᵢ` is nilpotent is killed by
 `Fᵢ ^ (p + 1).toNat`, `p = ⟨λ, hᵢ⟩` (so `m = 0` when `p < 0`). -/
@@ -379,9 +382,14 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul_quantumDividedPowe
       (quantumBinomial (q ^ D.symmetrizer i) (b + c) b *
           quantumBinomial (q ^ D.symmetrizer i) k a) •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • m := by
-  rw [← mul_smul (quantumDividedPower _ (f D q i) b), quantumDividedPower_mul_quantumDividedPower _
-    hfac, smul_assoc, smul_comm (quantumDividedPower _ (e D q i) a) (_ : K), hbc,
-    quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq i (hbc ▸ hfac) hm he hp,
+  have hF : quantumDividedPower (q ^ D.symmetrizer i) (f D q i) b •
+      quantumDividedPower (q ^ D.symmetrizer i) (f D q i) c • m =
+        quantumBinomial (q ^ D.symmetrizer i) (b + c) b •
+          quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + c) • m := by
+    rw [← mul_smul, quantumDividedPower_mul_quantumDividedPower _ hfac, smul_assoc]
+  rw [hbc] at hfac hF ⊢
+  rw [hF, smul_comm (quantumDividedPower _ (e D q i) a) (_ : K),
+    quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq i hfac hm he hp,
     smul_smul (M := K)]
 
 /-- For generic `qᵢ`, a nonzero vector of weight `λ` killed by `Eᵢ` on which `Fᵢ` is nilpotent
