@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.Basic
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.RealCokernel
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Real.Cokernel
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Basic
 import Mathlib.Analysis.Normed.Module.Complemented
 import TauCeti.Analysis.Fredholm.ClosedRange
@@ -75,7 +75,7 @@ splitting is stated first under these hypotheses
 
 The realizations of a real elliptic operator on another scale of real Sobolev spaces, the fixed
 points of conjugation in complex ones, are studied in
-`TauCeti/Analysis/Pseudodifferential/Manifold/VectorBundle/Elliptic/RealRealization.lean`.
+`TauCeti/Analysis/Pseudodifferential/Manifold/VectorBundle/Elliptic/Real/Realization.lean`.
 
 ## Main results
 

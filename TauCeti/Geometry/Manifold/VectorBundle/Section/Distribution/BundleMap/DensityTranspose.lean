@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Hom.TotalSpace
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DensityTranspose
 
@@ -42,7 +42,7 @@ section NormedSpace
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
@@ -60,7 +60,7 @@ bundle `Hom(V, W)`, `∫ (φ ∘ A) (s) = ∫ φ (A s)` for every dual-density t
 test `s` of `V`. -/
 theorem isDensityTranspose_mapCLM :
     (mapCLM (fun x ↦ (A x).toLinearMap)
-      (contMDiff_totalSpace_of_contMDiff_hom hA)).IsDensityTranspose (precompCLM hA) :=
+      ((contMDiff_hom_bundle_iff A).1 hA)).IsDensityTranspose (precompCLM hA) :=
   ContinuousLinearMap.isDensityTranspose_iff.2 fun φ s ↦ by simp
 
 end NormedSpace
@@ -85,7 +85,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- The density transpose of a smooth bundle map is precomposition of dual-density tests with it. -/
 theorem densityTranspose_mapCLM :
     (mapCLM (fun x ↦ (A x).toLinearMap)
-      (contMDiff_totalSpace_of_contMDiff_hom hA)).densityTranspose = precompCLM hA :=
+      ((contMDiff_hom_bundle_iff A).1 hA)).densityTranspose = precompCLM hA :=
   (isDensityTranspose_mapCLM hA).densityTranspose_eq
 
 /-- **The two actions of a bundle map on distributional sections agree**: extending the operator
@@ -93,7 +93,7 @@ theorem densityTranspose_mapCLM :
 `TauCeti.BundleDistribution.mapCLM` of `A`. -/
 theorem extendBundleDistributionCLM_mapCLM [FiniteDimensional ℝ G] :
     (mapCLM (fun x ↦ (A x).toLinearMap)
-      (contMDiff_totalSpace_of_contMDiff_hom hA)).extendBundleDistributionCLM =
+      ((contMDiff_hom_bundle_iff A).1 hA)).extendBundleDistributionCLM =
       BundleDistribution.mapCLM hA := by
   ext T φ
   rw [ContinuousLinearMap.extendBundleDistributionCLM_apply, densityTranspose_mapCLM hA,

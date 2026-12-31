@@ -34,10 +34,10 @@ support. So conjugation preserves them, and so does `v ↦ 1 ⊗ v`, whose left 
 part. This is how regularity statements for complex bundles are applied to real ones.
 
 The same bundle maps act on bundle tests (`TauCeti.BundleTest.conjCLM`,
-`TauCeti.BundleTest.realPartCLM`, `TauCeti.BundleTest.oneTmulCLM`), and the operations on
-distributional sections extend these actions through their density transposes. This is the form in
-which conjugation is compared with operators which act on distributional sections through a density
-transpose.
+`TauCeti.BundleTest.realPartCLM`, `TauCeti.BundleTest.imaginaryPartCLM`,
+`TauCeti.BundleTest.oneTmulCLM`), and the operations on distributional sections extend these actions
+through their density transposes. This is the form in which conjugation is compared with operators
+which act on distributional sections through a density transpose.
 
 ## Main definitions
 
@@ -46,8 +46,9 @@ transpose.
   real and imaginary parts of a distributional section of `ℂ ⊗ V`.
 * `TauCeti.BundleDistribution.oneTmulCLM`: the inclusion of the distributional sections of `V` into
   those of `ℂ ⊗ V`.
-* `TauCeti.BundleTest.conjCLM`, `TauCeti.BundleTest.realPartCLM`, `TauCeti.BundleTest.oneTmulCLM`:
-  the same operations on bundle tests.
+* `TauCeti.BundleTest.conjCLM`, `TauCeti.BundleTest.realPartCLM`,
+  `TauCeti.BundleTest.imaginaryPartCLM`, `TauCeti.BundleTest.oneTmulCLM`: the same operations on
+  bundle tests.
 
 ## Main results
 
@@ -59,6 +60,7 @@ transpose.
   `TauCeti.BundleDistribution.singularSupport_oneTmulCLM`: `1 ⊗ v` is as regular as `v`.
 * `TauCeti.BundleTest.extendBundleDistributionCLM_conjCLM`,
   `TauCeti.BundleTest.extendBundleDistributionCLM_realPartCLM`,
+  `TauCeti.BundleTest.extendBundleDistributionCLM_imaginaryPartCLM`,
   `TauCeti.BundleTest.extendBundleDistributionCLM_oneTmulCLM`: the operations on bundle tests extend
   to those on distributional sections.
 
@@ -356,18 +358,26 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 @[simp]
 theorem waveFrontSet_conjCLM
     (u : BundleDistribution I M (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) 𝕜) :
-    waveFrontSet I (conjCLM u) = waveFrontSet I u := by
-  refine (waveFrontSet_mapCLM_subset _ u).antisymm ?_
-  conv_lhs => rw [← conjCLM_conjCLM u]
-  exact waveFrontSet_mapCLM_subset _ (conjCLM u)
+    waveFrontSet I (conjCLM u) = waveFrontSet I u :=
+  waveFrontSet_mapCLM _ contMDiff_tmulConjCLM_bundle (fun _ _ ↦ by simp) u
 
 /-- The distributional section `1 ⊗ v` has the wave front set of `v`. -/
 @[simp]
 theorem waveFrontSet_oneTmulCLM (v : BundleDistribution I M F V 𝕜) :
-    waveFrontSet I (oneTmulCLM v) = waveFrontSet I v := by
-  refine (waveFrontSet_mapCLM_subset _ v).antisymm ?_
-  conv_lhs => rw [← realPartCLM_oneTmulCLM v]
-  exact waveFrontSet_mapCLM_subset _ (oneTmulCLM v)
+    waveFrontSet I (oneTmulCLM v) = waveFrontSet I v :=
+  waveFrontSet_mapCLM _ contMDiff_realPartCLM_bundle (fun _ _ ↦ by simp) v
+
+/-- Taking the real part does not enlarge the wave front set of a distributional section. -/
+theorem waveFrontSet_realPartCLM_subset
+    (u : BundleDistribution I M (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) 𝕜) :
+    waveFrontSet I (realPartCLM u) ⊆ waveFrontSet I u :=
+  waveFrontSet_mapCLM_subset _ u
+
+/-- Taking the imaginary part does not enlarge the wave front set of a distributional section. -/
+theorem waveFrontSet_imaginaryPartCLM_subset
+    (u : BundleDistribution I M (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) 𝕜) :
+    waveFrontSet I (imaginaryPartCLM u) ⊆ waveFrontSet I u :=
+  waveFrontSet_mapCLM_subset _ u
 
 variable [MeasurableSpace E] [BorelSpace E]
 
@@ -375,31 +385,52 @@ variable [MeasurableSpace E] [BorelSpace E]
 @[simp]
 theorem sobolevWaveFrontSet_conjCLM (s : ℝ)
     (u : BundleDistribution I M (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) 𝕜) :
-    sobolevWaveFrontSet I s (conjCLM u) = sobolevWaveFrontSet I s u := by
-  refine (sobolevWaveFrontSet_mapCLM_subset _ s u).antisymm ?_
-  conv_lhs => rw [← conjCLM_conjCLM u]
-  exact sobolevWaveFrontSet_mapCLM_subset _ s (conjCLM u)
+    sobolevWaveFrontSet I s (conjCLM u) = sobolevWaveFrontSet I s u :=
+  sobolevWaveFrontSet_mapCLM _ contMDiff_tmulConjCLM_bundle (fun _ _ ↦ by simp) s u
 
 /-- The distributional section `1 ⊗ v` has the `H^s` wave front set of `v`. -/
 @[simp]
 theorem sobolevWaveFrontSet_oneTmulCLM (s : ℝ) (v : BundleDistribution I M F V 𝕜) :
-    sobolevWaveFrontSet I s (oneTmulCLM v) = sobolevWaveFrontSet I s v := by
-  refine (sobolevWaveFrontSet_mapCLM_subset _ s v).antisymm ?_
-  conv_lhs => rw [← realPartCLM_oneTmulCLM v]
-  exact sobolevWaveFrontSet_mapCLM_subset _ s (oneTmulCLM v)
+    sobolevWaveFrontSet I s (oneTmulCLM v) = sobolevWaveFrontSet I s v :=
+  sobolevWaveFrontSet_mapCLM _ contMDiff_realPartCLM_bundle (fun _ _ ↦ by simp) s v
+
+/-- Taking the real part does not enlarge the `H^s` wave front set of a distributional section. -/
+theorem sobolevWaveFrontSet_realPartCLM_subset (s : ℝ)
+    (u : BundleDistribution I M (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) 𝕜) :
+    sobolevWaveFrontSet I s (realPartCLM u) ⊆ sobolevWaveFrontSet I s u :=
+  sobolevWaveFrontSet_mapCLM_subset _ s u
+
+/-- Taking the imaginary part does not enlarge the `H^s` wave front set of a distributional
+section. -/
+theorem sobolevWaveFrontSet_imaginaryPartCLM_subset (s : ℝ)
+    (u : BundleDistribution I M (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) 𝕜) :
+    sobolevWaveFrontSet I s (imaginaryPartCLM u) ⊆ sobolevWaveFrontSet I s u :=
+  sobolevWaveFrontSet_mapCLM_subset _ s u
 
 /-- Conjugation of the fibres preserves the singular support of a distributional section. -/
 @[simp]
 theorem singularSupport_conjCLM
     (u : BundleDistribution I M (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) 𝕜) :
-    singularSupport I (conjCLM u) = singularSupport I u := by
-  rw [← proj_image_waveFrontSet, ← proj_image_waveFrontSet, waveFrontSet_conjCLM]
+    singularSupport I (conjCLM u) = singularSupport I u :=
+  singularSupport_mapCLM _ contMDiff_tmulConjCLM_bundle (fun _ _ ↦ by simp) u
 
 /-- The distributional section `1 ⊗ v` has the singular support of `v`. -/
 @[simp]
 theorem singularSupport_oneTmulCLM (v : BundleDistribution I M F V 𝕜) :
-    singularSupport I (oneTmulCLM v) = singularSupport I v := by
-  rw [← proj_image_waveFrontSet, ← proj_image_waveFrontSet, waveFrontSet_oneTmulCLM]
+    singularSupport I (oneTmulCLM v) = singularSupport I v :=
+  singularSupport_mapCLM _ contMDiff_realPartCLM_bundle (fun _ _ ↦ by simp) v
+
+/-- Taking the real part does not enlarge the singular support of a distributional section. -/
+theorem singularSupport_realPartCLM_subset
+    (u : BundleDistribution I M (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) 𝕜) :
+    singularSupport I (realPartCLM u) ⊆ singularSupport I u :=
+  singularSupport_mapCLM_subset _ u
+
+/-- Taking the imaginary part does not enlarge the singular support of a distributional section. -/
+theorem singularSupport_imaginaryPartCLM_subset
+    (u : BundleDistribution I M (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) 𝕜) :
+    singularSupport I (imaginaryPartCLM u) ⊆ singularSupport I u :=
+  singularSupport_mapCLM_subset _ u
 
 end TauCeti.BundleDistribution
 
@@ -412,7 +443,7 @@ section NormedSpace
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
   [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
   [∀ x, ContinuousSMul ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
@@ -423,20 +454,24 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 def conjCLM : BundleTest I (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) →L[ℝ]
     BundleTest I (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
   mapCLM (fun x ↦ (tmulConjCLM (V x)).toLinearMap)
-    (contMDiff_totalSpace_of_contMDiff_hom (A := fun x ↦ tmulConjCLM (V x))
-      contMDiff_tmulConjCLM_bundle)
+    ((contMDiff_hom_bundle_iff fun x ↦ tmulConjCLM (V x)).1 contMDiff_tmulConjCLM_bundle)
 
 /-- The **real part** of a bundle test of `ℂ ⊗ V`, a bundle test of `V`. -/
 def realPartCLM : BundleTest I (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) →L[ℝ] BundleTest I F V :=
   mapCLM (fun x ↦ (TauCeti.realPartCLM (V x)).toLinearMap)
-    (contMDiff_totalSpace_of_contMDiff_hom (A := fun x ↦ TauCeti.realPartCLM (V x))
-      contMDiff_realPartCLM_bundle)
+    ((contMDiff_hom_bundle_iff fun x ↦ TauCeti.realPartCLM (V x)).1 contMDiff_realPartCLM_bundle)
+
+/-- The **imaginary part** of a bundle test of `ℂ ⊗ V`, a bundle test of `V`. -/
+def imaginaryPartCLM :
+    BundleTest I (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) →L[ℝ] BundleTest I F V :=
+  mapCLM (fun x ↦ (TauCeti.imaginaryPartCLM (V x)).toLinearMap)
+    ((contMDiff_hom_bundle_iff fun x ↦ TauCeti.imaginaryPartCLM (V x)).1
+      contMDiff_imaginaryPartCLM_bundle)
 
 /-- The bundle test `1 ⊗ s` of `ℂ ⊗ V` for a bundle test `s` of the real bundle `V`. -/
 def oneTmulCLM : BundleTest I F V →L[ℝ] BundleTest I (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
   mapCLM (fun x ↦ (TauCeti.oneTmulCLM (V x)).toLinearMap)
-    (contMDiff_totalSpace_of_contMDiff_hom (A := fun x ↦ TauCeti.oneTmulCLM (V x))
-      contMDiff_oneTmulCLM_bundle)
+    ((contMDiff_hom_bundle_iff fun x ↦ TauCeti.oneTmulCLM (V x)).1 contMDiff_oneTmulCLM_bundle)
 
 /-- The conjugate of a bundle test is its pointwise conjugate. -/
 theorem conjCLM_apply (s : BundleTest I (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x) (x : M) :
@@ -448,10 +483,60 @@ theorem realPartCLM_apply (s : BundleTest I (Complexification F) fun x ↦ ℂ �
     realPartCLM s x = realPart (V x) (s x) :=
   (mapCLM_apply _ _ s x).trans (TauCeti.realPartCLM_apply _)
 
+/-- The imaginary part of a bundle test is its pointwise imaginary part. -/
+theorem imaginaryPartCLM_apply (s : BundleTest I (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x)
+    (x : M) : imaginaryPartCLM s x = imaginaryPart (V x) (s x) :=
+  (mapCLM_apply _ _ s x).trans (TauCeti.imaginaryPartCLM_apply _)
+
 /-- The bundle test `1 ⊗ s` has the value `1 ⊗ s x` at `x`. -/
 theorem oneTmulCLM_apply (s : BundleTest I F V) (x : M) :
     oneTmulCLM s x = 1 ⊗ₜ[ℝ] s x :=
   (mapCLM_apply _ _ s x).trans (TauCeti.oneTmulCLM_apply _)
+
+/-- Conjugation of bundle tests is an involution. -/
+@[simp]
+theorem conjCLM_conjCLM (s : BundleTest I (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x) :
+    conjCLM (conjCLM s) = s := by
+  ext x
+  simp [conjCLM_apply]
+
+/-- The real part of `1 ⊗ s` is `s`. -/
+@[simp]
+theorem realPartCLM_oneTmulCLM (s : BundleTest I F V) : realPartCLM (oneTmulCLM s) = s := by
+  ext x
+  simp [realPartCLM_apply, oneTmulCLM_apply]
+
+/-- The imaginary part of `1 ⊗ s` vanishes. -/
+@[simp]
+theorem imaginaryPartCLM_oneTmulCLM (s : BundleTest I F V) :
+    imaginaryPartCLM (oneTmulCLM s) = 0 := by
+  ext x
+  simp [imaginaryPartCLM_apply, oneTmulCLM_apply]
+
+/-- A bundle test of `V` is determined by its inclusion into those of `ℂ ⊗ V`. -/
+theorem oneTmulCLM_injective :
+    Function.Injective (oneTmulCLM (I := I) (F := F) (V := V)) :=
+  Function.LeftInverse.injective realPartCLM_oneTmulCLM
+
+/-- The bundle tests `1 ⊗ s` are fixed by conjugation. -/
+@[simp]
+theorem conjCLM_oneTmulCLM (s : BundleTest I F V) : conjCLM (oneTmulCLM s) = oneTmulCLM s := by
+  ext x
+  simp [conjCLM_apply, oneTmulCLM_apply]
+
+/-- Conjugation does not change the real part. -/
+@[simp]
+theorem realPartCLM_conjCLM (s : BundleTest I (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x) :
+    realPartCLM (conjCLM s) = realPartCLM s := by
+  ext x
+  simp [realPartCLM_apply, conjCLM_apply]
+
+/-- Conjugation changes the sign of the imaginary part. -/
+@[simp]
+theorem imaginaryPartCLM_conjCLM (s : BundleTest I (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x) :
+    imaginaryPartCLM (conjCLM s) = -imaginaryPartCLM s := by
+  ext x
+  simp [imaginaryPartCLM_apply, conjCLM_apply]
 
 /-- The section underlying the conjugate of a bundle test is the conjugate section. -/
 @[simp]
@@ -473,6 +558,17 @@ theorem coe_ofCompactlySupported_symm_realPartCLM
   ContMDiffSection.ext fun x ↦
     (realPartCLM_apply s x).trans (ContMDiffSection.realPartLinearMap_apply _ x).symm
 
+/-- The section underlying the imaginary part of a bundle test is the imaginary part of its
+section. -/
+@[simp]
+theorem coe_ofCompactlySupported_symm_imaginaryPartCLM
+    (s : BundleTest I (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x) :
+    ((ofCompactlySupported I F V).symm (imaginaryPartCLM s)).val =
+      ContMDiffSection.imaginaryPartLinearMap I F ∞ V
+        ((ofCompactlySupported I (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x).symm s).val :=
+  ContMDiffSection.ext fun x ↦
+    (imaginaryPartCLM_apply s x).trans (ContMDiffSection.imaginaryPartLinearMap_apply _ x).symm
+
 /-- The section underlying the bundle test `1 ⊗ s` is `1 ⊗ s`. -/
 @[simp]
 theorem coe_ofCompactlySupported_symm_oneTmulCLM (s : BundleTest I F V) :
@@ -490,6 +586,12 @@ theorem isDensityTranspose_conjCLM : (conjCLM (I := I) (F := F) (V := V)).IsDens
 theorem isDensityTranspose_realPartCLM :
     (realPartCLM (I := I) (F := F) (V := V)).IsDensityTranspose
       (precompCLM contMDiff_realPartCLM_bundle) :=
+  isDensityTranspose_mapCLM _
+
+/-- The imaginary part of bundle tests has a density transpose. -/
+theorem isDensityTranspose_imaginaryPartCLM :
+    (imaginaryPartCLM (I := I) (F := F) (V := V)).IsDensityTranspose
+      (precompCLM contMDiff_imaginaryPartCLM_bundle) :=
   isDensityTranspose_mapCLM _
 
 /-- The inclusion of bundle tests of `V` into those of `ℂ ⊗ V` has a density transpose. -/
@@ -523,6 +625,13 @@ theorem extendBundleDistributionCLM_conjCLM :
 theorem extendBundleDistributionCLM_realPartCLM :
     (realPartCLM (I := I) (F := F) (V := V)).extendBundleDistributionCLM =
       BundleDistribution.realPartCLM :=
+  extendBundleDistributionCLM_mapCLM _
+
+/-- The imaginary part of bundle tests extends to the imaginary part of distributional sections. -/
+@[simp]
+theorem extendBundleDistributionCLM_imaginaryPartCLM :
+    (imaginaryPartCLM (I := I) (F := F) (V := V)).extendBundleDistributionCLM =
+      BundleDistribution.imaginaryPartCLM :=
   extendBundleDistributionCLM_mapCLM _
 
 /-- The inclusion `s ↦ 1 ⊗ s` of bundle tests extends to that of distributional sections. -/

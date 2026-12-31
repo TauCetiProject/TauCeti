@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.AlternatingForm
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.RealCokernel
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Real.Cokernel
 import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.BundleMap
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity

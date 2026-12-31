@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Conjugation.BundleDistribution
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.BundleDistribution
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Fredholm
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Real.Cokernel
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.WaveFrontSet.BundleDistribution
 
 /-!
@@ -204,14 +203,15 @@ theorem range_extendBundleDistributionCLM_real_sup_range_ofContMDiffSection_eq_t
   refine Submodule.mem_sup.2 ⟨_, ⟨BundleDistribution.realPartCLM u, rfl⟩, _,
     ⟨realPartLinearMap 𝓘(ℝ, CoordinateSpace n) G ∞ W f, rfl⟩, ?_⟩
   have h' := congrArg BundleDistribution.realPartCLM h
-  rw [map_add, realPartCLM_oneTmulCLM, ofContMDiffSection_apply, realPartCLM_ofSection,
-    ContinuousLinearMap.coe_coe,
+  rw [map_add, BundleDistribution.realPartCLM_oneTmulCLM, ofContMDiffSection_apply,
+    BundleDistribution.realPartCLM_ofSection, ContinuousLinearMap.coe_coe,
     realPartCLM_extendBundleDistributionCLM_complexifyLinearMap] at h'
   simpa using h'
 
 /-- **The index of a real elliptic operator on distributional sections** is its index
 `dim ker D - dim (Γ(W) ⧸ D Γ(V))` on smooth sections. If `M` is compact, these dimensions are
-finite. -/
+finite (`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_of_complexifyLinearMap`,
+`TauCeti.IsSectionClassicalElliptic.finiteDimensional_coker_of_complexifyLinearMap`). -/
 theorem index_extendBundleDistributionCLM_real
     (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
     (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D)) :
@@ -235,8 +235,7 @@ theorem finiteDimensional_ker_extendBundleDistributionCLM_real
     (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D)) :
     FiniteDimensional ℝ (LinearMap.ker
       (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM.toLinearMap) := by
-  have : FiniteDimensional ℝ (LinearMap.ker D) := finiteDimensional_ker_of_complexifyLinearMap
-    (hDe.finiteDimensional_ker_restrictScalars hD)
+  have := hDe.finiteDimensional_ker_of_complexifyLinearMap hD
   rw [← hDe.map_ker_extendBundleDistributionCLM_real hD]
   infer_instance
 
@@ -247,12 +246,7 @@ theorem finiteDimensional_quotient_range_extendBundleDistributionCLM_real
     (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D)) :
     FiniteDimensional ℝ (BundleDistribution 𝓘(ℝ, CoordinateSpace n) M G W ⧸ LinearMap.range
       (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM.toLinearMap) := by
-  have := hDe.finiteDimensional_coker hD
-  have : FiniteDimensional ℝ (_ ⧸ LinearMap.range (complexifyLinearMap D)) :=
-    Module.Finite.trans ℂ _
-  have : FiniteDimensional ℝ (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ ⧸ LinearMap.range D) :=
-    finiteDimensional_quotient_range_of_complexifyLinearMap
-      (Submodule.Quotient.restrictScalarsEquiv ℝ _).symm.finiteDimensional
+  have := hDe.finiteDimensional_coker_of_complexifyLinearMap hD
   exact (LinearMap.cokerEquivOfRegularity (extendBundleDistributionCLM_real_ofContMDiffSection hD)
     ofContMDiffSection_injective
     (fun _ _ ↦ hDe.exists_ofContMDiffSection_eq_of_extendBundleDistributionCLM_real_eq hD)
@@ -283,6 +277,7 @@ theorem mem_range_extendBundleDistributionCLM_real_iff
         rw [← precompCLM_oneTmulCLM_densityTranspose_complexifyLinearMap, hψ, map_zero]
     refine ⟨BundleDistribution.realPartCLM u, ?_⟩
     rw [ContinuousLinearMap.coe_coe] at hu ⊢
-    rw [← realPartCLM_extendBundleDistributionCLM_complexifyLinearMap, hu, realPartCLM_oneTmulCLM]
+    rw [← realPartCLM_extendBundleDistributionCLM_complexifyLinearMap, hu,
+      BundleDistribution.realPartCLM_oneTmulCLM]
 
 end TauCeti.IsSectionClassicalElliptic

@@ -489,6 +489,21 @@ theorem mapCLM_comp
   ext x
   simp [ContinuousLinearMap.comp_assoc]
 
+/-- If `B` is a fibrewise left inverse of `A`, then acting by `A` and then by `B` is the identity on
+distributional sections. -/
+theorem mapCLM_mapCLM_of_leftInverse
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [FiniteDimensional ℝ F]
+    {B : ∀ x, W x →L[ℝ] V x}
+    (hB : ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (G →L[ℝ] F) (E := fun x ↦ W x →L[ℝ] V x) x (B x)))
+    (hBA : ∀ x, Function.LeftInverse (B x) (A x)) (T : BundleDistribution I M F V U) :
+    mapCLM hB (mapCLM hA T) = T := by
+  refine DFunLike.ext _ _ fun τ ↦ ?_
+  simp only [mapCLM_apply]
+  congr 1
+  ext x v
+  simp [hBA x v]
+
 /-- Bundle maps that agree at every point act equally on distributional sections. -/
 theorem mapCLM_congr {B : ∀ x, V x →L[ℝ] W x}
     (hB : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
