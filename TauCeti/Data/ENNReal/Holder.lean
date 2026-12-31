@@ -389,7 +389,8 @@ theorem conjExponent_le_conjExponent (hpq : p ≤ q) : q.conjExponent ≤ p.conj
   rw [ENNReal.conjExponent, ENNReal.conjExponent]
   gcongr
 
-/-- If `p ≥ 1`, and the exponents `q` and `r` satisfy `1/p = 1/r + 1/q` (hence `q ≥ 1`), then the Hölder conjugate
+/-- If `p ≥ 1`, and the exponents `q` and `r` satisfy `1/p = 1/r + 1/q` (hence `q ≥ 1`), then the
+Hölder conjugate
 exponents `p'` and `q'` satisfy `1/q' = 1/r + 1/p'` with the same `r`. Thus transpose duality
 preserves the exponent of a diagonal map. The endpoint exponents `1` and `∞` are included. -/
 theorem holderTriple_conjExponent {r : ℝ≥0∞} (hp : 1 ≤ p) [r.HolderTriple q p] :
