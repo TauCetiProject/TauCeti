@@ -20,13 +20,13 @@ is open as soon as its trace on each of them is open there.
 
 Connectedness of the intersection is needed: the circle is the union of two closed arcs that meet in
 two points (`TauCeti.exists_isClosed_unicoherentSpace_union_eq_univ_circle`). Some local
-connectedness is needed as well. In the closed annulus `{z : ℂ | 1 ≤ ‖z‖ ≤ 2}`, take the two arcs of
-the curves `z = (1 + e ^ (-t)) * e ^ (i * t)` and `z = -(1 + e ^ (-t)) * e ^ (i * t)`, for `0 ≤ t`,
-which start on the outer circle and wind towards the inner one. They cut the annulus without its
-inner circle into two strips. The closure of each strip is its union with the two curves and the
-inner circle, and is unicoherent although it is not locally connected. The two closures cover the
-annulus and meet in the union of the two curves and the inner circle, which is connected. But the
-annulus is not unicoherent.
+connectedness is needed as well. In the closed annulus `{z : ℂ | 1 ≤ ‖z‖ ≤ 2}`, take the two spiral
+rays `z = (1 + e ^ (-t)) * e ^ (i * t)` and `z = -(1 + e ^ (-t)) * e ^ (i * t)`, for `0 ≤ t`, which
+start on the outer circle and wind towards the inner one. They cut the annulus without its inner
+circle into two strips. The closure of each strip is its union with the two rays and the inner
+circle, and is unicoherent although it is not locally connected. The two closures cover the annulus
+and meet in the union of the two rays and the inner circle, which is connected. But the annulus is
+not unicoherent.
 
 ## Main statements
 
@@ -40,10 +40,12 @@ annulus is not unicoherent.
 
 ## Implementation notes
 
-The proof uses cocycles. A cocycle of a cover of the space by two open sets is a coboundary on each
-of the two subspaces (`IsOpen.exists_continuousOn_inter_eq_add`). On the connected intersection the
-two solutions differ by a constant (`IsPreconnected.exists_eq_add_of_eq_add`), so after adding it to
-one of them they glue to a solution on the whole space.
+The proof uses cocycles with values in `ℤ`. A `ℤ`-valued cocycle of a cover of the space by two open
+sets, that is, a function to `ℤ` which is continuous on the intersection of the two open sets, is a
+coboundary on each of the two subspaces (`IsOpen.exists_continuousOn_inter_eq_add`). On the
+connected intersection of the subspaces the two solutions differ by a constant
+(`IsPreconnected.exists_eq_add_of_eq_add`), so after adding it to one of them they glue to a
+solution on the whole space.
 
 ## References
 

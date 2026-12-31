@@ -21,14 +21,15 @@ and locally path-connected. The circle is connected and locally path-connected b
 its closed upper and lower half-circles are connected and cover it, and they meet in the two points
 `1` and `-1`. So unicoherence does not follow from connectedness, even for a compact manifold.
 
-Arcs in Hausdorff spaces are unicoherent. The two half-circles are arcs, so a union of two closed,
-unicoherent, locally connected subspaces need not be unicoherent when they meet in two points.
+Arcs that are Hausdorff as subspaces are unicoherent. The two half-circles are such arcs, so a union
+of two closed, unicoherent, locally connected subspaces need not be unicoherent when they meet in
+two points.
 
 ## Main statements
 
 * `Convex.unicoherentSpace`: a nonempty convex set in a real topological vector space is
   unicoherent.
-* `TauCeti.IsArcBetween.unicoherentSpace`: an arc in a Hausdorff space is unicoherent.
+* `TauCeti.IsArcBetween.unicoherentSpace`: an arc that is Hausdorff as a subspace is unicoherent.
 * `TauCeti.not_unicoherentSpace_circle`: the circle is not unicoherent.
 * `TauCeti.exists_isClosed_unicoherentSpace_union_eq_univ_circle`: the circle is the union of two
   closed subsets, unicoherent and locally connected as subspaces, which meet in two points.
@@ -65,9 +66,10 @@ example : UnicoherentSpace ℝ := inferInstance
 
 example : UnicoherentSpace ℂ := inferInstance
 
-/-- An arc in a Hausdorff space is unicoherent. -/
-theorem IsArcBetween.unicoherentSpace {X : Type*} [TopologicalSpace X] [T2Space X] {x y : X}
-    {σ : Set X} (h : IsArcBetween x y σ) : UnicoherentSpace σ := by
+/-- An arc that is Hausdorff as a subspace, for example any arc in a Hausdorff space, is
+unicoherent. -/
+theorem IsArcBetween.unicoherentSpace {X : Type*} [TopologicalSpace X] {x y : X} {σ : Set X}
+    [T2Space σ] (h : IsArcBetween x y σ) : UnicoherentSpace σ := by
   obtain ⟨e, -⟩ := Path.exists_injective_path_range_eq_iff_exists_homeomorph.1
     (isArcBetween_iff.1 h)
   exact e.symm.unicoherentSpace

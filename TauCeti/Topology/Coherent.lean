@@ -53,8 +53,9 @@ Finally, a set is closed as soon as it meets every member of the family in a clo
 
 A function is continuous on an open set `U` as soon as it is continuous on the intersection of `U`
 with every member of the family (`Topology.IsCoherentWith.continuousOn_iff_of_isOpen`). So, for a
-family of two sets, two functions which agree on the overlap glue to a function that is continuous
-on `U` (`Topology.IsCoherentWith.continuousOn_piecewise`).
+family of two sets `A` and `B`, a function continuous on `A ∩ U` and a function continuous on
+`B ∩ U` which agree on `A ∩ B ∩ U` glue to a function that is continuous on `U`
+(`Topology.IsCoherentWith.continuousOn_piecewise`).
 
 A space carries the topology coherent with every locally finite family of closed sets covering it
 (`Topology.IsCoherentWith.of_locallyFinite_closed_cover`), so continuous maps on the members of
