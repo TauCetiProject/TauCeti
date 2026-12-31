@@ -188,10 +188,12 @@ theorem isPushout_baseChange (h : IsDeltaMap p (algebraMap A A')) :
           refine (CommaMorphism.w s.inr).trans ?_
           exact congr($(H.inl_desc _ _ _)).symm })
     (fun s ↦ ?_) (fun s ↦ ?_) fun s m hl hr ↦ ?_
-  · refine Comma.hom_ext _ _ congr(CommaMorphism.left $(s.condition)).symm ?_
-    exact H.inr_desc _ _ _
-  · refine Comma.hom_ext _ _ (Category.id_comp _) ?_
-    exact H.inl_desc _ _ _
+  -- In the first entry, `(A, A) → (A, R)` and `(A', A') → (A', A' ⊗[A] R)` are
+  -- `DeltaRingCat.ofHom (RingHom.id _) _`, which is `𝟙 _` by definition (`DeltaRingCat.ofHom_id`),
+  -- so composing with them changes nothing. The second entry is the pushout `H` of rings.
+  · refine Comma.hom_ext _ _ ?_ (H.inr_desc _ _ _)
+    exact congr(CommaMorphism.left $(s.condition)).symm.trans (Category.id_comp _)
+  · exact Comma.hom_ext _ _ (Category.id_comp _) (H.inl_desc _ _ _)
   · refine Comma.hom_ext _ _ ?_ (H.hom_ext ?_ ?_)
     · exact (Category.id_comp _).symm.trans (congrArg CommaMorphism.left hr)
     · exact (congrArg CommaMorphism.right hr).trans (H.inl_desc _ _ _).symm

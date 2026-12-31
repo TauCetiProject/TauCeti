@@ -648,28 +648,29 @@ instance expChar [IsHausdorff I R] (p : ℕ) [ExpChar R p] :
   expChar_of_injective_algebraMap (of_injective I R) p
 
 /-- The projection `R̂ → R ⧸ I` from the completion of a commutative ring along any ideal `I` is a
-local homomorphism: an element that is invertible modulo `I` is invertible modulo every `I ^ n`, and
-the inverses are compatible. -/
+local homomorphism. -/
 instance isLocalHom_evalOneₐ (I : Ideal R) :
     IsLocalHom (evalOneₐ I).toRingHom where
   map_nonunit x hx := by
+    -- `x` is invertible modulo every `I ^ n`, and the inverses are compatible.
     have hu (n : ℕ) : IsUnit (x.val n) := by
       obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (x.val (n + 1))
       have h₁ : (evalOneₐ I).toRingHom x = Ideal.Quotient.mk I r := by
-        have h := x.property (Nat.le_add_left 1 n)
-        rw [← hr] at h
         rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← factorₐ_evalₐ_one,
-          ← factor_eval_eq_evalₐ I x (by simp)]
-        exact congr(Ideal.Quotient.factor _ (Ideal.Quotient.factor (by simp) $h)).symm
+          ← factor_eval_eq_evalₐ I x (by simp), eval_apply,
+          ← transitionMap_comp_eval_apply I R (Nat.le_add_left 1 n) x, ← hr, transitionMap_ideal_mk,
+          ← Ideal.Quotient.mk_eq_mk, ← Submodule.mkQ_apply, Submodule.factor_mk, Submodule.mkQ_apply,
+          Ideal.Quotient.mk_eq_mk, Ideal.Quotient.factor_mk]
       rw [h₁, Ideal.Quotient.isUnit_mk_iff] at hx
-      rw [← x.property n.le_succ, ← hr]
+      rw [← transitionMap_comp_eval_apply I R n.le_succ x, ← hr, transitionMap_ideal_mk]
       refine Ideal.Quotient.isUnit_mk_iff.mpr ?_
       rw [smul_eq_mul, Ideal.mul_top]
       exact Ideal.sup_pow_eq_top hx
     refine IsUnit.of_mul_eq_one ⟨fun n ↦ Ring.inverse (x.val n), fun {m n} h ↦ ?_⟩
       (ext fun n ↦ Ring.mul_inverse_cancel _ (hu n))
-    exact ((hu n).map_ringInverse (transitionMapₐ I h)).trans
-      congr(Ring.inverse $(x.property h))
+    -- `transitionMapₐ` is `transitionMap` with its algebra structure, so they agree by definition.
+    have hₐ (y : R ⧸ (I ^ n • ⊤ : Ideal R)) : transitionMapₐ I h y = transitionMap I R h y := rfl
+    rw [← hₐ, (hu n).map_ringInverse (transitionMapₐ I h), hₐ, transitionMap_comp_eval_apply]
 
 /-- **Units of a completion are detected modulo the ideal**: an element of `R` becomes a unit in the
 `I`-adic completion exactly when it is a unit modulo `I`. -/

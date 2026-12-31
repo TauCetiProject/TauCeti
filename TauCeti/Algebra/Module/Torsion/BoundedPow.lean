@@ -139,10 +139,10 @@ theorem hasBoundedPowTorsion_iff_torsion'_le :
   simp only [hasBoundedPowTorsion_iff, IsMemLE.le_iff_mem_imp_mem,
     Submodule.mem_torsion'_powers_iff, Submodule.mem_torsionBy_iff, forall_exists_index]
 
-/-- Noetherian modules have bounded power torsion: the submodules of elements killed by `a ^ k`
-form an increasing sequence, which is stationary. -/
+/-- Noetherian modules have bounded power torsion. -/
 theorem HasBoundedPowTorsion.of_isNoetherian [IsNoetherian R M] (a : R) :
     HasBoundedPowTorsion M a := by
+  -- The submodules of elements killed by `a ^ k` form an increasing sequence, which is stationary.
   let chain : ℕ →o Submodule R M := ⟨_, TauCeti.Submodule.monotone_torsionBy_pow R M a⟩
   obtain ⟨n, hn⟩ := monotone_stabilizes_iff_noetherian.mpr ‹_› chain
   refine ⟨n, fun x k hx ↦ (Submodule.mem_torsionBy_iff (a ^ n) x).mp ?_⟩
@@ -157,18 +157,19 @@ section Flat
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {a : R}
 
-/-- **Bounded power torsion passes to the tensor product with a flat module**: for `N` flat, the
-elements of `M ⊗[R] N` killed by `a ^ k` come from `M[a ^ k] ⊗[R] N`. -/
+/-- **Bounded power torsion passes to the tensor product with a flat module.** -/
 theorem HasBoundedPowTorsion.tensorProduct (h : HasBoundedPowTorsion M a) [Flat R N] :
     HasBoundedPowTorsion (M ⊗[R] N) a := by
   obtain ⟨n, hn⟩ := h
   refine ⟨n, fun x k hx ↦ ?_⟩
+  -- As `N` is flat, the elements of `M ⊗[R] N` killed by `a ^ k` come from `M[a ^ k] ⊗[R] N`.
+  have hsmul : (LinearMap.lsmul R M (a ^ k)).rTensor N = a ^ k • LinearMap.id :=
+    TensorProduct.ext' fun m b ↦ by simp [TensorProduct.smul_tmul']
   have hexact : Function.Exact (Submodule.torsionBy R M (a ^ k)).subtype
       (LinearMap.lsmul R M (a ^ k)) := by
     rw [LinearMap.exact_iff, Submodule.range_subtype, Submodule.torsionBy_eq_ker_lsmul]
   obtain ⟨y, rfl⟩ := (Flat.rTensor_exact N hexact x).mp <| by
-    rw [← hx]
-    exact congr($(LinearMap.rTensor_smul N (a ^ k) LinearMap.id) x).trans (by simp)
+    rw [hsmul, LinearMap.smul_apply, LinearMap.id_apply, hx]
   clear hx
   induction y with
   | add y z hy hz => rw [map_add, smul_add, hy, hz, add_zero]

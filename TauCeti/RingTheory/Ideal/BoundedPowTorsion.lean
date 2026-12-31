@@ -144,8 +144,7 @@ theorem HasBoundedPowTorsion.isArtinRees {f : R} (hf : HasBoundedPowTorsion f) :
   rw [pow_add, mul_smul]
   exact Submodule.smul_mem_pointwise_smul _ _ _ hy
 
-/-- Every element of a noetherian ring has bounded power torsion: the submodules killed by
-`f ^ k` form an increasing chain in a noetherian module, which stabilizes. -/
+/-- Every element of a noetherian ring has bounded power torsion. -/
 theorem hasBoundedPowTorsion_of_isNoetherianRing [IsNoetherianRing R] (f : R) :
     HasBoundedPowTorsion f :=
   hasBoundedPowTorsion_iff_forall_module.mpr fun _ _ _ _ ↦ .of_isNoetherian f

@@ -28,9 +28,9 @@ The theorems hold for every model `C` of the field `R[1/π]`. If `R` is a valuat
 is not zero, then `R[1/π]` is the fraction field of `R`, and the structure on `B_dR⁺` and `B_dR` is
 available as instances.
 
-The descriptions of the maximal ideal and of the units of `B_dR⁺` only need that `θ_Q` is surjective
-and that the ideal of the untilt is finitely generated, and the one of the residue field only needs
-the first of these. They apply for example to `R = O = ℤ_p`, where `B_dR⁺` is the field `ℚ_p`.
+The descriptions of the units and of the residue field of `B_dR⁺` only need that `θ_Q` is
+surjective, and the one of the maximal ideal also that the ideal of the untilt is finitely
+generated. They apply for example to `R = O = ℤ_p`, where `B_dR⁺` is the field `ℚ_p`.
 
 ## Main definitions
 

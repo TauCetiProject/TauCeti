@@ -37,7 +37,8 @@ an open prime `𝔭`, which have the dimension, regularity and Cohen–Macaulayn
 
 * `TauCeti.AdicCompletion.isLocalRing_of_le`: the completion of a local ring along an
   ideal `I ⊆ 𝔪` is a local ring.
-* `TauCeti.AdicCompletion.maximalIdeal_eq_map_of_le`: its maximal ideal is `𝔪 R̂`.
+* `TauCeti.AdicCompletion.maximalIdeal_eq_map_of_le`: if `I` is finitely generated, its maximal
+  ideal is `𝔪 R̂`.
 * `TauCeti.AdicCompletion.isLocalRing_of_isMaximal`: the completion of any commutative ring at a
   maximal ideal `J` is a local ring. If `J` is finitely generated, its maximal ideal is `J R̂`
   (`TauCeti.AdicCompletion.maximalIdeal_eq_map_of_isMaximal`), and it is complete for it
@@ -74,8 +75,7 @@ section
 
 variable {R : Type*} [CommRing R] [IsLocalRing R] {I : Ideal R}
 
-/-- The completion of a local ring along an ideal contained in the maximal ideal is a local ring:
-units are detected by the projection to the local ring `R ⧸ I`. -/
+/-- The completion of a local ring along an ideal contained in the maximal ideal is a local ring. -/
 theorem isLocalRing_of_le (hI : I ≤ maximalIdeal R) :
     IsLocalRing (AdicCompletion I R) := by
   have : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr
@@ -97,8 +97,7 @@ section IsMaximal
 
 variable {R : Type*} [CommRing R] (J : Ideal R) [J.IsMaximal]
 
-/-- The completion of a commutative ring at a maximal ideal `J` is a local ring: units are detected
-by the projection to the field `R ⧸ J`. -/
+/-- The completion of a commutative ring at a maximal ideal `J` is a local ring. -/
 instance isLocalRing_of_isMaximal : IsLocalRing (AdicCompletion J R) :=
   letI := Ideal.Quotient.field J
   (AdicCompletion.evalOneₐ J).toRingHom.domain_isLocalRing
