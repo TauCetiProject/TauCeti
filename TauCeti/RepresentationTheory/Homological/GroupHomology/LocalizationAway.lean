@@ -62,6 +62,7 @@ theorem isZero_groupHomology_localizationAway {A : Rep k (Multiplicative L)} {n 
   exact isZero_groupHomology_of_directed_zpowers (A := A) (not_isOfFinOrder_ofAdd_invSelf_pow hm)
     monotone_zpowers_ofAdd_invSelf_pow.directed_le iSup_zpowers_ofAdd_invSelf_pow hn
 
+variable {m} in
 /-- **The first homology of `ℤ[1/m]`.** The additive group of a localization `L = ℤ[1/m]` has
 vanishing first homology with coefficients in any trivial representation `A` killed by `m`:
 the tensor product `L ⊗[ℤ] A` vanishes since `L` is `m`-divisible. -/
