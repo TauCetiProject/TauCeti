@@ -30,6 +30,9 @@ connected.
 * `TauCeti.GeneralLinear.diagonalExtendedAffineWeylGroupMulEquiv_inr_typeAWeylGroupEquiv`: the
   labelled isomorphism of the finite Weyl group with `S_(n+1)` is compatible with the coordinates
   of the extended affine Weyl group.
+* `TauCeti.GeneralLinear.iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr` and
+  `TauCeti.GeneralLinear.ncard_inversions_diagonalExtendedAffineWeylGroupMulEquiv_inr`: the
+  Iwahori–Matsumoto length of a permutation and its number of inversions are its Coxeter length.
 * `TauCeti.GeneralLinear.exists_hasReductionPath_isTwistedCoxeterElement`: the reduction path from
   `a t_λ` to `t_λ c`.
 
@@ -85,6 +88,18 @@ theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr (n : ℕ)
   rw [diagonalExtendedAffineWeylGroupMulEquiv_inr_typeAWeylGroupEquiv,
     RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine,
     length_typeAWeylGroupEquiv, length_weylCoxeterSystem_eq]
+
+/-- The number of inversions of a permutation, as an element of the finite Weyl group, is its
+Coxeter length. -/
+theorem ncard_inversions_diagonalExtendedAffineWeylGroupMulEquiv_inr (w : Perm (Fin (n + 1))) :
+    (inversions (diagonalRootDatum.{u} (n + 1)) (diagonalRootBase n)
+      ((diagonalRootDatum _).extendedAffineWeylGroupToWeylGroup
+        (diagonalExtendedAffineWeylGroupMulEquiv _ (.inr w)))).ncard =
+      (permCoxeterSystem (n + 1)).length w := by
+  classical
+  rw [← iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr.{u},
+    ← RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine]
+  simp
 
 /-- **Reduction of `a t_λ` to a Coxeter element in `ℤ ^ (n + 1) ⋊ S_(n+1)`.** Let `λ` be
 nonincreasing and not constant, and let `a` be a permutation which lies in no proper standard

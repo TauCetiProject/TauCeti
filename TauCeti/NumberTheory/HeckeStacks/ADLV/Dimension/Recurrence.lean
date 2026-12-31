@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Basic
+public import TauCeti.GroupTheory.TwistedReduction
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Iwahori
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.PanelLine
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Dimension.Affine
@@ -73,7 +74,11 @@ conjugate to such a transposition by an element of length zero.
 * `TauCeti.ADLV.dimension_wittIwahoriLocus_mul_mul_inv_of_length_eq_zero`: conjugation by an element
   of length zero preserves the dimension.
 * `TauCeti.ADLV.dimension_wittIwahoriLocus_eq_max_add_one_of_lt` and
-  `TauCeti.ADLV.dimension_wittIwahoriLocus_eq_of_eq`: the dimension recurrence.
+  `TauCeti.ADLV.dimension_wittIwahoriLocus_eq_of_eq`: the dimension recurrence. The lower bound for
+  `dim X_w(b)` that it gives when the length drops is
+  `TauCeti.ADLV.natCast_add_one_le_dimension_wittIwahoriLocus_of_lt`.
+* `TauCeti.ADLV.exists_natCast_le_dimension_wittIwahoriLocus_of_twistedReduces`: if `w` reduces to
+  `y` by conjugations, then `dim X_y(b) + (ℓ(w) - ℓ(y)) / 2 ≤ dim X_w(b)`.
 
 ## References
 
@@ -700,6 +705,24 @@ theorem dimension_wittIwahoriLocus_eq_max_add_one_of_lt {t : Option (Fin n)}
   rw [h₂, h₁] at key
   simpa only [dimension_wittIwahoriLocus_mul_mul_inv_of_length_eq_zero hτ] using key
 
+/-- **A lower bound for the dimension when the length drops.** Let `s` be a simple reflection of the
+affine Weyl group, possibly the affine one, and `w` an element of the Iwahori–Weyl group with
+`ℓ(s w s) < ℓ(w)`. If a natural number `d` is at most `dim X_{s w}(b)` or at most
+`dim X_{s w s}(b)`, then `d + 1 ≤ dim X_w(b)`. -/
+theorem natCast_add_one_le_dimension_wittIwahoriLocus_of_lt {t : Option (Fin n)}
+    (hw : (diagonalRootBase.{v} n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv
+        (n + 1) (affineSimpleReflection n t * w * affineSimpleReflection n t)) <
+      (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w))
+    {d : ℕ} (hd : (d : WithBot ℕ∞) ≤
+        dimension (wittIwahoriLocus.{w} r b (affineSimpleReflection n t * w)).toFunctor ∨
+      (d : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{w} r b
+        (affineSimpleReflection n t * w * affineSimpleReflection n t)).toFunctor) :
+    ((d + 1 : ℕ) : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{w} r b w).toFunctor := by
+  rw [dimension_wittIwahoriLocus_eq_max_add_one_of_lt hw, Nat.cast_add, Nat.cast_one]
+  gcongr
+  exact le_max_iff.2 hd
+
 /-- **The dimension recurrence when the length does not change.** Let `s` be a simple reflection of
 the affine Weyl group, possibly the affine one, and `w` an element of the Iwahori–Weyl group with
 `ℓ(s w s) = ℓ(w)`. Then `X_w(b)` and `X_{s w s}(b)` have the same dimension. In particular one of
@@ -731,6 +754,39 @@ theorem dimension_wittIwahoriLocus_eq_of_eq {t : Option (Fin n)}
     rw [hr, ← mul_assoc] at this
     exact this.symm
   · rw [h, hr]
+
+/-- **Lower bounds for the dimension along reductions.** Suppose that `w` is carried to `y` by
+conjugations with simple reflections of the affine Weyl group, none of which increases the length.
+Then `dim X_y(b) + (ℓ(w) - ℓ(y)) / 2 ≤ dim X_w(b)`: for every natural number `d ≤ dim X_y(b)` there
+is a natural number `d' ≤ dim X_w(b)` with `2 d + ℓ(w) ≤ 2 d' + ℓ(y)`. -/
+theorem exists_natCast_le_dimension_wittIwahoriLocus_of_twistedReduces
+    (h : (MonoidHom.id _).TwistedReduces
+      (fun w ↦ (diagonalRootBase.{v} n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w))
+      (affineSimpleReflection n) w y)
+    {d : ℕ} (hd : (d : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{w} r b y).toFunctor) :
+    ∃ d' : ℕ, (d' : WithBot ℕ∞) ≤ dimension (wittIwahoriLocus.{w} r b w).toFunctor ∧
+      2 * d + (diagonalRootBase.{v} n).iwahoriWeylLength
+          (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) ≤
+        2 * d' + (diagonalRootBase.{v} n).iwahoriWeylLength
+          (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) y) := by
+  rw [MonoidHom.twistedReduces_iff_reflTransGen] at h
+  induction h using Relation.ReflTransGen.head_induction_on with
+  | refl => exact ⟨d, hd, le_rfl⟩
+  | @head w w' hstep _ ih =>
+    obtain ⟨d', hd', hle⟩ := ih
+    obtain ⟨t, rfl, ht⟩ := MonoidHom.twistedReductionStep_iff.1 hstep
+    simp only [MonoidHom.id_apply, inv_affineSimpleReflection] at ht hd' hle
+    obtain heq | hlt := ht.eq_or_lt
+    · exact ⟨d', hd'.trans_eq (dimension_wittIwahoriLocus_eq_of_eq heq).symm, heq ▸ hle⟩
+    · -- The length drops by two, and the dimension by at least one.
+      have hn : n ≠ 0 := by
+        rintro rfl
+        simp at hlt
+      have h₁ := iwahoriWeylLength_affineSimpleReflection_mul_eq_or.{v} hn t w
+      have h₂ := iwahoriWeylLength_mul_affineSimpleReflection_eq_or.{v} hn t
+        (affineSimpleReflection n t * w)
+      exact ⟨d' + 1, natCast_add_one_le_dimension_wittIwahoriLocus_of_lt hlt (.inr hd'), by omega⟩
 
 end Dimension
 
