@@ -45,7 +45,9 @@ and the conditional nonnegativity `E[⟪DF, −DL⁻¹F⟫ | F] ≥ 0` of the ra
   `G = δ(u)` and `F ∈ 𝔻^{1,2}`, the counterpart of the previous formula for a divergence.
 * `TauCeti.IsIsonormal.condExp_inner_nonneg`: `E[⟪DF, −DL⁻¹F⟫ | F] ≥ 0` almost surely.
 
-No centring is needed anywhere, since `D` and `L⁻¹` do not see constants, and `G` need not be a
+The integration-by-parts formulas and the conditional nonnegativity need no centring, since `D`
+and `L⁻¹` do not see constants. Centring is needed only for `G` to be a divergence of `−DL⁻¹G`,
+since every divergence has mean zero. In the integration-by-parts formula, `G` need not be a
 functional of `W`: only its projection onto the functionals of `W` enters both sides. For
 `F ∉ 𝔻^{1,2}` the conditional nonnegativity is trivial, as `DF = 0` by convention.
 

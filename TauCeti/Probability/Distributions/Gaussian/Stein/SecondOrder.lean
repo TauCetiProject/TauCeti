@@ -80,9 +80,7 @@ theorem _root_.ContDiff.tvDist_map_stdGaussian_le_integral_gaussianSteinFactor {
       4 / v * ∫ x, |v - gaussianSteinFactor g x| ∂stdGaussian E := by
   obtain ⟨C, m, hC⟩ := hg'
   exact tvDist_map_le_of_integral_mul_comp_eq
-    (IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow hg.continuous.aestronglyMeasurable
-      ((hg.differentiable one_ne_zero).norm_le_mul_one_add_norm_pow_succ hC))
-    (integrable_gaussianSteinFactor ⟨C, m, hC⟩)
+    hg.continuous.aemeasurable (integrable_gaussianSteinFactor ⟨C, m, hC⟩)
     (fun _ hf _ hf' ↦ hg.integral_mul_comp_stdGaussian ⟨C, m, hC⟩ hg0 hf hf') hv
 
 /-- **Wasserstein distance to the standard normal law through the Stein factor.** For a centred
@@ -97,9 +95,7 @@ theorem _root_.ContDiff.wassersteinEDist_map_stdGaussian_le_integral_gaussianSte
       ENNReal.ofReal (√(2 / π) * ∫ x, |1 - gaussianSteinFactor g x| ∂stdGaussian E) := by
   obtain ⟨C, m, hC⟩ := hg'
   exact wassersteinEDist_map_le_of_integral_mul_comp_eq
-    (IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow hg.continuous.aestronglyMeasurable
-      ((hg.differentiable one_ne_zero).norm_le_mul_one_add_norm_pow_succ hC))
-    (integrable_gaussianSteinFactor ⟨C, m, hC⟩)
+    hg.continuous.aemeasurable (integrable_gaussianSteinFactor ⟨C, m, hC⟩)
     (fun _ hf _ hf' ↦ hg.integral_mul_comp_stdGaussian ⟨C, m, hC⟩ hg0 hf hf')
 
 /-- **The second-order Poincaré inequality in total variation.** For a centred `C²` function `g`

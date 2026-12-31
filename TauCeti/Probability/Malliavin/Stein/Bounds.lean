@@ -113,7 +113,7 @@ theorem tvDist_map_le_of_isDivergence (hW : IsIsonormal W P) (hu : IsDivergence 
   have := hW.isProbabilityMeasure
   by_cases hF : F ∈ sobolev12 W P
   · exact Probability.tvDist_map_le_of_integral_mul_comp_eq
-      ((Lp.memLp F).integrable one_le_two) (L2.integrable_inner _ _)
+      (Lp.aestronglyMeasurable F).aemeasurable (L2.integrable_inner _ _)
       (fun _ hg _ hg' ↦ hu.integral_mul_comp hW hF hg hg') hv
   · exact tvDist_map_le_of_notMem hF _ hv
 
@@ -128,7 +128,7 @@ theorem abs_cdf_map_sub_le_of_isDivergence (hW : IsIsonormal W P) (hu : IsDiverg
   have := hW.isProbabilityMeasure
   by_cases hF : F ∈ sobolev12 W P
   · exact Probability.abs_cdf_map_sub_le_of_integral_mul_comp_eq
-      ((Lp.memLp F).integrable one_le_two) (L2.integrable_inner _ _)
+      (Lp.aestronglyMeasurable F).aemeasurable (L2.integrable_inner _ _)
       (fun _ hg _ hg' ↦ hu.integral_mul_comp hW hF hg hg') hv z
   · exact abs_cdf_map_sub_le_of_notMem hF _ hv z
 
@@ -141,7 +141,7 @@ theorem wassersteinEDist_map_le_of_isDivergence (hW : IsIsonormal W P) (hF : F �
       ENNReal.ofReal (√(2 / π) * ∫ ω, |1 - ⟪malliavinDeriv W P F ω, u ω⟫| ∂P) := by
   have := hW.isProbabilityMeasure
   exact Probability.wassersteinEDist_map_le_of_integral_mul_comp_eq
-    ((Lp.memLp F).integrable one_le_two) (L2.integrable_inner _ _)
+    (Lp.aestronglyMeasurable F).aemeasurable (L2.integrable_inner _ _)
     (fun _ hg _ hg' ↦ hu.integral_mul_comp hW hF hg hg')
 
 /-! ### Centred functionals -/

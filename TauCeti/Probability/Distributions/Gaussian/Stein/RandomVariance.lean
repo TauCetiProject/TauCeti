@@ -11,7 +11,8 @@ public import TauCeti.Probability.Distributions.Gaussian.Stein.Wasserstein
 /-!
 # Normal approximation through a random variance
 
-Let `X` and `T` be integrable random variables on a probability space such that
+Let `X` be an almost everywhere measurable and `T` an integrable random variable on a probability
+space such that
 
 `E[X f(X)] = E[f′(X) T]`
 
@@ -62,16 +63,18 @@ namespace TauCeti.Probability
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
   {X T : Ω → ℝ}
 
-/-- **The Stein operator through a random variance.** Let `T` be integrable and `f` a `C¹`
-function with `|f′| ≤ B` such that `X f(X)` is integrable and `E[X f(X)] = E[f′(X) T]`. Then for
-any `v`, `|E[v f′(X) - X f(X)]| ≤ B E|v - T|`. -/
-theorem abs_integral_stein_map_le_of_integral_mul_comp_eq (hX : AEMeasurable X P)
-    (hT : Integrable T P) {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f)
-    (hXf : Integrable (fun ω ↦ X ω * f (X ω)) P)
+omit [IsProbabilityMeasure P] in
+/-- **The Stein operator through a random variance.** On a finite measure space, let `T` be
+integrable, `X` almost everywhere measurable and `f` a `C¹` function with `|f′| ≤ B` such that
+`E[X f(X)] = E[f′(X) T]`. Then for any `v`, `|E[v f′(X) - X f(X)]| ≤ B E|v - T|`. When `X f(X)` is
+not integrable, neither is the Stein operator, and the left side is `0`. -/
+theorem abs_integral_stein_map_le_of_integral_mul_comp_eq [IsFiniteMeasure P]
+    (hX : AEMeasurable X P) (hT : Integrable T P) {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f)
     (h : ∫ ω, X ω * f (X ω) ∂P = ∫ ω, deriv f (X ω) * T ω ∂P) (v : ℝ) {B : ℝ}
     (hB : ∀ x, |deriv f x| ≤ B) :
     |∫ x, (v * deriv f x - x * f x) ∂P.map X| ≤ B * ∫ ω, |v - T ω| ∂P := by
   have hf'c : Continuous (deriv f) := hf.continuous_deriv le_rfl
+  have hfc := hf.continuous
   have hd : AEStronglyMeasurable (fun ω ↦ deriv f (X ω)) P :=
     hf'c.comp_aestronglyMeasurable hX.aestronglyMeasurable
   have hB' : ∀ᵐ ω ∂P, ‖deriv f (X ω)‖ ≤ B := .of_forall fun ω ↦ hB (X ω)
@@ -79,15 +82,20 @@ theorem abs_integral_stein_map_le_of_integral_mul_comp_eq (hX : AEMeasurable X P
   have hvf : Integrable (fun ω ↦ v * deriv f (X ω)) P :=
     ((integrable_const v).bdd_mul hd hB').congr (.of_forall fun _ ↦ mul_comm _ _)
   have hfT : Integrable (fun ω ↦ deriv f (X ω) * T ω) P := hT.bdd_mul hd hB'
+  have hS : AEStronglyMeasurable (fun y ↦ v * deriv f y - y * f y) (P.map X) :=
+    (by fun_prop : Continuous fun y ↦ v * deriv f y - y * f y).aestronglyMeasurable
+  by_cases hXf : Integrable (fun ω ↦ X ω * f (X ω)) P
+  swap
+  · -- the Stein operator is not integrable either, so the left side is `0`
+    rw [integral_undef fun hi ↦ hXf ((hvf.sub ((integrable_map_measure hS hX).1 hi)).congr
+      (.of_forall fun ω ↦ by simp)), abs_zero]
+    exact mul_nonneg ((abs_nonneg _).trans (hB 0)) (integral_nonneg fun _ ↦ abs_nonneg _)
   -- the identity turns the Stein operator into `E[f′(X) (v - T)]`
   have heq : ∫ ω, (v * deriv f (X ω) - X ω * f (X ω)) ∂P =
       ∫ ω, deriv f (X ω) * (v - T ω) ∂P := by
     rw [integral_sub hvf hXf, h, ← integral_sub hvf hfT]
     exact integral_congr_ae (.of_forall fun ω ↦ by ring)
-  have hfc := hf.continuous
-  rw [integral_map hX
-    (by fun_prop : Continuous fun y ↦ v * deriv f y - y * f y).aestronglyMeasurable,
-    heq, ← integral_const_mul, ← Real.norm_eq_abs]
+  rw [integral_map hX hS, heq, ← integral_const_mul, ← Real.norm_eq_abs]
   refine norm_integral_le_of_norm_le (((integrable_const v).sub hT).abs.const_mul B)
     (hB'.mono fun ω hω ↦ ?_)
   rw [norm_mul, Real.norm_eq_abs (v - _)]
@@ -95,22 +103,19 @@ theorem abs_integral_stein_map_le_of_integral_mul_comp_eq (hX : AEMeasurable X P
 
 /-- The Stein operator bound for a bounded test function, when the identity holds for every
 bounded `C¹` function with bounded derivative. -/
-private theorem abs_integral_stein_map_le_of_forall (hX : Integrable X P) (hT : Integrable T P)
+private theorem abs_integral_stein_map_le_of_forall (hX : AEMeasurable X P) (hT : Integrable T P)
     (hXT : ∀ f : ℝ → ℝ, ContDiff ℝ 1 f → (∃ C, ∀ x, |f x| ≤ C) → (∃ C, ∀ x, |deriv f x| ≤ C) →
       ∫ ω, X ω * f (X ω) ∂P = ∫ ω, deriv f (X ω) * T ω ∂P)
     (v : ℝ) {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f) {A : ℝ} (hA : ∀ x, |f x| ≤ A) {B : ℝ}
     (hB : ∀ x, |deriv f x| ≤ B) :
     |∫ x, (v * deriv f x - x * f x) ∂P.map X| ≤ B * ∫ ω, |v - T ω| ∂P :=
-  abs_integral_stein_map_le_of_integral_mul_comp_eq hX.aemeasurable hT hf
-    (hX.mul_bdd (hf.continuous.comp_aestronglyMeasurable hX.aestronglyMeasurable)
-      (.of_forall fun ω ↦ (Real.norm_eq_abs _).trans_le (hA (X ω))))
-    (hXT f hf ⟨A, hA⟩ ⟨B, hB⟩) v hB
+  abs_integral_stein_map_le_of_integral_mul_comp_eq hX hT hf (hXT f hf ⟨A, hA⟩ ⟨B, hB⟩) v hB
 
-/-- **Total variation to a normal law through a random variance.** Let `X` and `T` be integrable
-with `E[X f(X)] = E[f′(X) T]` for every bounded `C¹` function `f` with bounded derivative. Then for
-every `v > 0`, the total variation distance from the law of `X` to `N(0, v)` is at most
-`(4 / v) E|v - T|`. -/
-theorem tvDist_map_le_of_integral_mul_comp_eq (hX : Integrable X P) (hT : Integrable T P)
+/-- **Total variation to a normal law through a random variance.** Let `X` be almost everywhere
+measurable and `T` integrable, with `E[X f(X)] = E[f′(X) T]` for every bounded `C¹` function `f`
+with bounded derivative. Then for every `v > 0`, the total variation distance from the law of `X`
+to `N(0, v)` is at most `(4 / v) E|v - T|`. -/
+theorem tvDist_map_le_of_integral_mul_comp_eq (hX : AEMeasurable X P) (hT : Integrable T P)
     (hXT : ∀ f : ℝ → ℝ, ContDiff ℝ 1 f → (∃ C, ∀ x, |f x| ≤ C) → (∃ C, ∀ x, |deriv f x| ≤ C) →
       ∫ ω, X ω * f (X ω) ∂P = ∫ ω, deriv f (X ω) * T ω ∂P)
     {v : ℝ≥0} (hv : v ≠ 0) :
@@ -126,11 +131,11 @@ theorem tvDist_map_le_of_integral_mul_comp_eq (hX : Integrable X P) (hT : Integr
   rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul zero_le_two]
   ring_nf
 
-/-- **The Kolmogorov bound through a random variance.** Let `X` and `T` be integrable with
-`E[X f(X)] = E[f′(X) T]` for every bounded `C¹` function `f` with bounded derivative. Then for
-every `v > 0` and every `z`, the cumulative distribution functions of the law of `X` and of
-`N(0, v)` differ at `z` by at most `(1 / v) E|v - T|`. -/
-theorem abs_cdf_map_sub_le_of_integral_mul_comp_eq (hX : Integrable X P) (hT : Integrable T P)
+/-- **The Kolmogorov bound through a random variance.** Let `X` be almost everywhere measurable
+and `T` integrable, with `E[X f(X)] = E[f′(X) T]` for every bounded `C¹` function `f` with bounded
+derivative. Then for every `v > 0` and every `z`, the cumulative distribution functions of the law
+of `X` and of `N(0, v)` differ at `z` by at most `(1 / v) E|v - T|`. -/
+theorem abs_cdf_map_sub_le_of_integral_mul_comp_eq (hX : AEMeasurable X P) (hT : Integrable T P)
     (hXT : ∀ f : ℝ → ℝ, ContDiff ℝ 1 f → (∃ C, ∀ x, |f x| ≤ C) → (∃ C, ∀ x, |deriv f x| ≤ C) →
       ∫ ω, X ω * f (X ω) ∂P = ∫ ω, deriv f (X ω) * T ω ∂P)
     {v : ℝ≥0} (hv : v ≠ 0) (z : ℝ) :
@@ -145,10 +150,10 @@ theorem abs_cdf_map_sub_le_of_integral_mul_comp_eq (hX : Integrable X P) (hT : I
     ((abs_cdf_sub_le_iSup_kolSteinClass _ hv z).trans hsup)
 
 /-- **The Wasserstein distance to the standard normal law through a random variance.** Let `X`
-and `T` be integrable with `E[X f(X)] = E[f′(X) T]` for every bounded `C¹` function `f` with
-bounded derivative. Then the Wasserstein distance `W₁` from the law of `X` to `N(0, 1)` is at most
-`√(2/π) E|1 - T|`. -/
-theorem wassersteinEDist_map_le_of_integral_mul_comp_eq (hX : Integrable X P)
+be almost everywhere measurable and `T` integrable, with `E[X f(X)] = E[f′(X) T]` for every
+bounded `C¹` function `f` with bounded derivative. Then the Wasserstein distance `W₁` from the law
+of `X` to `N(0, 1)` is at most `√(2/π) E|1 - T|`. -/
+theorem wassersteinEDist_map_le_of_integral_mul_comp_eq (hX : AEMeasurable X P)
     (hT : Integrable T P)
     (hXT : ∀ f : ℝ → ℝ, ContDiff ℝ 1 f → (∃ C, ∀ x, |f x| ≤ C) → (∃ C, ∀ x, |deriv f x| ≤ C) →
       ∫ ω, X ω * f (X ω) ∂P = ∫ ω, deriv f (X ω) * T ω ∂P) :
