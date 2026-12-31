@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Polar.NewtonSchulz
 public import TauCeti.Analysis.Matrix.Polar.Rectangular
 public import TauCeti.LinearAlgebra.Matrix.NewtonSchulz
-import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # Odd polynomial iterations of Newton–Schulz type on matrices
@@ -41,6 +41,7 @@ factor is a question about the scalar orbits of the singular values, which
 ## Main definitions
 
 * `Matrix.oddStep c X`: the odd polynomial step `∑ⱼ cⱼ X (Xᴴ X)ʲ` on matrices.
+* `Matrix.muonDirection k A`: `k` Muon steps starting from the Frobenius normalization of `A`.
 
 ## Main statements
 
@@ -63,6 +64,12 @@ factor is a question about the scalar orbits of the singular values, which
 * `Matrix.not_newtonSchulz_iterate_mulVec_injective_of_singularValues_eq_sqrt_three`: the bound
   `√3` is sharp, because a singular value `√3` makes every Newton–Schulz iterate after at least
   one step lose column rank.
+* `Matrix.polarFactor_muonDirection`, `Matrix.opNorm_muonDirection_le`: every Muon direction
+  keeps the polar factor and has spectral norm at most `5/4`.
+* `Matrix.opNorm_muonDirection_five_sub_polarFactor_le`,
+  `Matrix.mul_nuclear_le_re_trace_conjTranspose_mul_muonDirection_five`: if every nonzero
+  singular value is at least `‖A‖_F / 270`, five steps give spectral error at most `8/25`
+  and a real trace pairing of at least `(17/25) ‖A‖₁`.
 
 ## References
 
@@ -227,5 +234,79 @@ theorem opNorm_newtonSchulz_iterate_le_one {A : Matrix m n ℝ}
   rw [← TauCeti.UnitarilyInvariantSeminorm.opNorm_apply] at hA ⊢
   rw [← oddStep_cubicCoeffs, toEuclideanLin_oddStep_iterate]
   exact TauCeti.opNorm_oddStep_cubicCoeffs_iterate_le_one hA hk
+
+/-! ### Muon directions -/
+
+section Muon
+
+open scoped Matrix.Norms.Frobenius
+
+/-- The **Muon direction** after `k` quintic steps from the Frobenius normalization of `A`. -/
+def muonDirection (k : ℕ) (A : Matrix m n 𝕜) : Matrix m n 𝕜 :=
+  (oddStep TauCeti.muonCoeffs)^[k] (((‖A‖⁻¹ : ℝ) : 𝕜) • A)
+
+/-- The defining formula for the matrix Muon direction. -/
+theorem muonDirection_def (k : ℕ) (A : Matrix m n 𝕜) :
+    muonDirection k A = (oddStep TauCeti.muonCoeffs)^[k] (((‖A‖⁻¹ : ℝ) : 𝕜) • A) :=
+  (rfl)
+
+/-- The Euclidean linear map of the matrix Muon direction is the operator Muon direction. -/
+@[simp]
+theorem toEuclideanLin_muonDirection (k : ℕ) (A : Matrix m n 𝕜) :
+    (muonDirection k A).toEuclideanLin = TauCeti.muonDirection k A.toEuclideanLin := by
+  rw [muonDirection_def, toEuclideanLin_oddStep_iterate, map_smul, TauCeti.muonDirection_def,
+    frobenius_toEuclideanLin]
+
+end Muon
+
+/-- The Muon direction of the zero matrix is zero. -/
+@[simp]
+theorem muonDirection_zero (k : ℕ) : muonDirection k (0 : Matrix m n 𝕜) = 0 :=
+  toEuclideanLin.injective <| by simp
+
+/-- Positive real scaling leaves the Muon direction unchanged. -/
+theorem muonDirection_ofReal_smul (k : ℕ) {t : ℝ} (ht : 0 < t) (A : Matrix m n 𝕜) :
+    muonDirection k ((t : 𝕜) • A) = muonDirection k A :=
+  toEuclideanLin.injective <| by
+    rw [toEuclideanLin_muonDirection, map_smul, TauCeti.muonDirection_ofReal_smul k ht,
+      toEuclideanLin_muonDirection]
+
+/-- Every Muon direction has the same polar factor as its input. -/
+theorem polarFactor_muonDirection (k : ℕ) (A : Matrix m n 𝕜) :
+    (muonDirection k A).polarFactor = A.polarFactor :=
+  toEuclideanLin.injective <| by
+    rw [toEuclideanLin_polarFactor, toEuclideanLin_muonDirection,
+      TauCeti.polarFactor_muonDirection, toEuclideanLin_polarFactor]
+
+open scoped Matrix.Norms.L2Operator
+
+/-- The spectral norm of every Muon direction is at most `5/4`. -/
+theorem opNorm_muonDirection_le (k : ℕ) (A : Matrix m n 𝕜) :
+    ‖muonDirection k A‖ ≤ 5 / 4 := by
+  rw [← opNorm_toEuclideanLin, toEuclideanLin_muonDirection]
+  exact TauCeti.opNorm_muonDirection_le k A.toEuclideanLin
+
+/-- Five Muon steps approximate the polar factor to spectral error `8/25` if every nonzero
+singular value is at least `‖A‖_F / 270`. -/
+theorem opNorm_muonDirection_five_sub_polarFactor_le {A : Matrix m n 𝕜}
+    (hA : ∀ i, A.toEuclideanLin.singularValues i ≠ 0 →
+      (open scoped Matrix.Norms.Frobenius in ‖A‖) / 270 ≤ A.toEuclideanLin.singularValues i) :
+    ‖muonDirection 5 A - A.polarFactor‖ ≤ 8 / 25 := by
+  rw [← opNorm_toEuclideanLin, map_sub, toEuclideanLin_muonDirection, toEuclideanLin_polarFactor]
+  exact TauCeti.opNorm_muonDirection_five_sub_polarFactor_le (by
+    rwa [frobenius_toEuclideanLin])
+
+/-- Five Muon steps capture at least `17/25` of the nuclear norm in the real trace pairing
+if every nonzero singular value is at least `‖A‖_F / 270`. -/
+theorem mul_nuclear_le_re_trace_conjTranspose_mul_muonDirection_five {A : Matrix m n 𝕜}
+    (hA : ∀ i, A.toEuclideanLin.singularValues i ≠ 0 →
+      (open scoped Matrix.Norms.Frobenius in ‖A‖) / 270 ≤ A.toEuclideanLin.singularValues i) :
+    17 / 25 * TauCeti.UnitarilyInvariantSeminorm.nuclear 𝕜
+      (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m) A.toEuclideanLin ≤
+        RCLike.re (Aᴴ * muonDirection 5 A).trace := by
+  rw [← trace_adjoint_comp_toEuclideanLin, toEuclideanLin_muonDirection]
+  rw [← LinearMap.traceInner_def]
+  apply TauCeti.mul_nuclear_le_traceInner_muonDirection_five
+  rwa [frobenius_toEuclideanLin]
 
 end Matrix
