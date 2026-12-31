@@ -74,7 +74,7 @@ variable {k : Type u} [Field k] {Q G N : _root_.CommHopfAlgCat.{v} k} {p : Q ⟶
 
 /-- In a short exact sequence `1 → N → G → Q → 1`, the quotient `Q` is geometrically reductive if
 `G` is. -/
-theorem isGeometricallyReductive_quotient (h : IsShortExact p i)
+theorem isGeometricallyReductive_left (h : IsShortExact p i)
     (hG : IsGeometricallyReductive k G) : IsGeometricallyReductive k Q :=
   p.hom.isGeometricallyReductive_of_injective h.faithfullyFlat.injective hG
 
@@ -164,7 +164,7 @@ theorem _root_.TauCeti.Bialgebra.IsGeometricallyReductive.of_isShortExact (h : I
 
 /-- In a short exact sequence `1 → N → G → Q → 1`, the subgroup `N` is geometrically reductive if
 `G` is. -/
-theorem isGeometricallyReductive_subgroup (h : IsShortExact p i)
+theorem isGeometricallyReductive_right (h : IsShortExact p i)
     (hG : IsGeometricallyReductive k G) : IsGeometricallyReductive k N :=
   h.kernelIso.inv.hom.isGeometricallyReductive_of_injective
     (CommHopfAlgCat.ofIso h.kernelIso.symm).injective
@@ -177,7 +177,7 @@ sequence of affine groups over a field, then `G` is geometrically reductive exac
 are. -/
 theorem isGeometricallyReductive_iff (h : IsShortExact p i) :
     IsGeometricallyReductive k G ↔ IsGeometricallyReductive k Q ∧ IsGeometricallyReductive k N :=
-  ⟨fun hG ↦ ⟨h.isGeometricallyReductive_quotient hG, h.isGeometricallyReductive_subgroup hG⟩,
+  ⟨fun hG ↦ ⟨h.isGeometricallyReductive_left hG, h.isGeometricallyReductive_right hG⟩,
     fun hQN ↦ IsGeometricallyReductive.of_isShortExact h hQN.1 hQN.2⟩
 
 /-- If the quotient `Q` in a short exact sequence `1 → N → G → Q → 1` is a finite group scheme, then
