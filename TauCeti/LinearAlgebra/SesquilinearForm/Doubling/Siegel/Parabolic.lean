@@ -659,6 +659,14 @@ theorem form_siegelLeviAntidiag (d : V ≃ₗ[K] V) (k : Kˣ) (x y : V) :
     LinearMap.pairingContragredient_apply_right, LinearMap.flip_apply]
 
 omit [Invertible (2 : K)] in
+/-- In the second argument the antidiagonal block scales the pairing by `k` itself. -/
+@[simp]
+theorem form_siegelLeviAntidiag_right (d : V ≃ₗ[K] V) (k : Kˣ) (x y : V) :
+    H.form x (H.siegelLeviAntidiag hH d k y) = k * H.form (d.symm x) y := by
+  rw [H.form_swap _ x, H.form_siegelLeviAntidiag, map_mul, RingHomInvPair.comp_apply_eq₂,
+    ← mul_smul_comm, ← H.form_swap]
+
+omit [Invertible (2 : K)] in
 /-- The cross pairing characterizes the antidiagonal block. -/
 theorem eq_siegelLeviAntidiag_iff (a d : V ≃ₗ[K] V) (k : Kˣ) :
     a = H.siegelLeviAntidiag hH d k ↔ ∀ x y, H.form (a x) (d y) = σ k * H.form x y := by
@@ -701,11 +709,7 @@ the conjugate of the first. -/
 theorem siegelLeviAntidiag_siegelLeviAntidiag (d : V ≃ₗ[K] V) (k : Kˣ) :
     H.siegelLeviAntidiag hH (H.siegelLeviAntidiag hH d k) (Units.map σ k) = d := by
   symm
-  rw [eq_siegelLeviAntidiag_iff]
-  intro x y
-  rw [H.form_swap _ (d x), H.form_siegelLeviAntidiag, LinearEquiv.symm_apply_apply,
-    map_mul, ← mul_smul_comm, ← H.form_swap]
-  rfl
+  simp [eq_siegelLeviAntidiag_iff]
 
 /-- The two blocks `c (d*)⁻¹` and `d` give a Levi element with multiplier `c` whenever the
 involution fixes its image in the coefficient ring. -/

@@ -216,6 +216,13 @@ theorem siegelDiagHom_siegelLeviSection (p : (V ≃ₗ[K] V) × Sˣ) :
     H.form.siegelDiagHom S (H.siegelLeviSection hH S hS p) = p.1 :=
   congrArg Prod.fst (H.siegelLeviProjection_siegelLeviSection hH S hS p)
 
+/-- The section acts by the scaled inverse adjoint on the antidiagonal and by `p.1` on the
+diagonal. -/
+@[simp]
+theorem coe_siegelLeviSection_fst (p : (V ≃ₗ[K] V) × Sˣ) :
+    (H.siegelLeviSection hH S hS p).val.1 = siegelLeviHom K V
+      (H.siegelLeviAntidiag hH p.1 (Units.map (algebraMap S K : S →* K) p.2), p.1) := (rfl)
+
 @[simp]
 theorem coe_siegelLeviSection_snd (p : (V ≃ₗ[K] V) × Sˣ) :
     (H.siegelLeviSection hH S hS p).val.2 = p.2 := (rfl)
