@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Scheme
 public import Mathlib.CategoryTheory.Sites.LocalSite
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.LocalSite
 import TauCeti.Topology.Sheaves.Stalks.OnePoint
 
 /-!
@@ -17,25 +18,25 @@ import TauCeti.Topology.Sheaves.Stalks.OnePoint
 For a local ring `A`, the only open subset of `PrimeSpectrum A` (the underlying space of
 `Spec A`) containing the closed point is the whole space, so every covering of the whole space
 in the small Zariski site has the whole space as a member. So the site is local
-(`PrimeSpectrum.isLocalSite_grothendieckTopology`): every abelian sheaf on it has vanishing
-cohomology in positive degrees, by `CategoryTheory.Sheaf.subsingleton_H_succ_of_isLocalSite`.
-Likewise every torsor under a sheaf of groups on this site has a global section, and
-`NonabelianH1 G` is a point for every sheaf of groups `G`.
+(`PrimeSpectrum.isLocalSite_grothendieckTopology`, and
+`CommRingCat.isLocalSite_grothendieckTopology` for the scheme `Spec A`). Hence every abelian
+sheaf on it has vanishing cohomology in positive degrees, by
+`CategoryTheory.Sheaf.subsingleton_H_succ_of_isLocalSite`, and every torsor under a sheaf of
+groups on it is trivial, by `CategoryTheory.Sheaf.NonabelianH1.subsingleton_of_isLocalSite`.
 
 ## Main declarations
 
 * `PrimeSpectrum.isLocalSite_grothendieckTopology`: the small Zariski site of the spectrum of a
   local ring is a local site.
-* `CategoryTheory.Sheaf.NonabelianH1.subsingleton_of_isLocalRing`: for a local ring `A` and a
-  sheaf of groups `G` on the small Zariski site of `PrimeSpectrum A`, `NonabelianH1 G` is a
-  subsingleton.
+* `CommRingCat.isLocalSite_grothendieckTopology`: the same for the underlying space of the scheme
+  `Spec R` of a local ring `R`.
 -/
 
 public section
 
 open CategoryTheory TopologicalSpace
 
-universe w u
+universe u
 
 /-- **The small Zariski site of a local ring is local**: a covering of the whole space has a member
 containing the closed point, and that member is the whole space. -/
@@ -44,18 +45,8 @@ instance PrimeSpectrum.isLocalSite_grothendieckTopology (A : Type u) [CommRing A
   TopCat.isLocalSite_of_forall_eq_top (X := .of (PrimeSpectrum A)) (x := IsLocalRing.closedPoint A)
     fun V hV ↦ (IsLocalRing.closedPoint_mem_iff V).1 hV
 
-namespace CategoryTheory.Sheaf.NonabelianH1
-
-/-- On the small Zariski site of the spectrum of a local ring, every torsor under a sheaf of
-groups is trivial: a covering of the whole space has a member containing the closed point, and
-that member is the whole space. -/
-instance subsingleton_of_isLocalRing (A : Type u) [CommRing A] [IsLocalRing A]
-    (G : Sheaf (Opens.grothendieckTopology (PrimeSpectrum A)) GrpCat.{w}) :
-    Subsingleton (NonabelianH1 G) :=
-  subsingleton_of_isTerminal_of_id_mem Limits.isTerminalTop fun S hS ↦ by
-    obtain ⟨V, f, hf, hV⟩ :=
-      (Opens.mem_grothendieckTopology _).1 hS (IsLocalRing.closedPoint A) trivial
-    obtain rfl := (IsLocalRing.closedPoint_mem_iff V).1 hV
-    rwa [Subsingleton.elim f (𝟙 ⊤)] at hf
-
-end CategoryTheory.Sheaf.NonabelianH1
+/-- **The small Zariski site of the spectrum of a local ring is local**, stated for the underlying
+space of the scheme `Spec R`, which is `PrimeSpectrum R` by definition. -/
+instance CommRingCat.isLocalSite_grothendieckTopology (R : CommRingCat.{u}) [IsLocalRing R] :
+    (Opens.grothendieckTopology (AlgebraicGeometry.Spec R)).IsLocalSite :=
+  PrimeSpectrum.isLocalSite_grothendieckTopology R

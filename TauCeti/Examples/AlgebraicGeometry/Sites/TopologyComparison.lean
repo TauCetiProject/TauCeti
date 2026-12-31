@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import TauCeti.Algebra.Polynomial.Laurent.PrincipalIdealRing
 public import TauCeti.Algebra.Polynomial.Laurent.Units.PowerClass
+public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Affine.Picard
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Kummer.Cohomology
@@ -17,7 +18,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Fppf.Kummer
 public import TauCeti.AlgebraicGeometry.Sites.TopologyComparison
 public import TauCeti.AlgebraicGeometry.Sites.Zariski.LocalRing
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.LocalSite
-import TauCeti.Algebra.Group.PowerClassGroup.ZMod
+import TauCeti.Algebra.Group.PowerClassGroup.Perfect
 import TauCeti.Data.ZMod.Two
 import TauCeti.FieldTheory.SquareClassGroup.Real
 
@@ -65,8 +66,6 @@ the étale sheaf `μ_2`, has vanishing cohomology in positive degrees. -/
 theorem subsingleton_zariskiH_one_muEtale_real :
     Subsingleton (((etaleToZariskiPushforward (Spec (.of ℝ)) AddCommGrpCat.{0}).obj
       (muEtale (Spec (.of ℝ)) 2)).H 1) :=
-  have : (Opens.grothendieckTopology (Spec (.of ℝ))).IsLocalSite :=
-    PrimeSpectrum.isLocalSite_grothendieckTopology ℝ
   inferInstance
 
 /-- **`H¹_ét(Spec ℝ, μ_2) ≅ ℝˣ ⧸ (ℝˣ)²`**, by the étale Kummer sequence: `2` is invertible in `ℝ`,
@@ -75,16 +74,12 @@ noncomputable def etaleMuTwoH1MulEquivPowerClassQuotientReal :
     Multiplicative ((muEtale (Spec (.of ℝ)) 2).H 1) ≃* TauCeti.powerClassQuotient ℝˣ 2 :=
   etaleMuH1MulEquivPowerClassQuotientSpec ℝ (by norm_num)
 
-/-- `2` is invertible in the global sections of `Spec ℝ`. -/
-theorem isUnit_two_Γ_spec_real : IsUnit ((2 : ℕ) : Γ(Spec (.of ℝ), ⊤)) := by
-  rw [← map_natCast (ΓSpecIso (.of ℝ)).inv.hom]
-  exact (show IsUnit ((2 : ℕ) : ℝ) by norm_num).map _
-
 /-- The étale Kummer class of a real unit `x` is sent to the square class of `x`. -/
 @[simp↓]
 theorem etaleMuTwoH1MulEquivPowerClassQuotientReal_apply_δ (x : ℝˣ) :
     etaleMuTwoH1MulEquivPowerClassQuotientReal (.ofAdd
-      (Sheaf.H.δ (shortExact_muToGmEtale_powHomEtale (Spec (.of ℝ)) isUnit_two_Γ_spec_real) 0 1 rfl
+      (Sheaf.H.δ (shortExact_muToGmEtale_powHomEtale (Spec (.of ℝ))
+          ((CommRingCat.isUnit_natCast_ΓSpec_iff (.of ℝ) 2).2 (by norm_num))) 0 1 rfl
         (unitsMulEquivEtaleH0 (Spec (.of ℝ)) (Units.mapEquiv
           (ΓSpecIso (.of ℝ)).commRingCatIsoToRingEquiv.symm.toMulEquiv x)).toAdd)) =
       QuotientGroup.mk x :=
@@ -104,7 +99,8 @@ noncomputable def etaleMuTwoH1AddEquivZModTwo :
 sent to `1`, as `-1` is not a real square. -/
 theorem etaleMuTwoH1AddEquivZModTwo_δ_neg_one :
     etaleMuTwoH1AddEquivZModTwo
-      (Sheaf.H.δ (shortExact_muToGmEtale_powHomEtale (Spec (.of ℝ)) isUnit_two_Γ_spec_real) 0 1 rfl
+      (Sheaf.H.δ (shortExact_muToGmEtale_powHomEtale (Spec (.of ℝ))
+          ((CommRingCat.isUnit_natCast_ΓSpec_iff (.of ℝ) 2).2 (by norm_num))) 0 1 rfl
         (unitsMulEquivEtaleH0 (Spec (.of ℝ)) (Units.mapEquiv
           (ΓSpecIso (.of ℝ)).commRingCatIsoToRingEquiv.symm.toMulEquiv (-1))).toAdd) = 1 := by
   refine ZMod.ne_zero_iff_eq_one.1 fun h ↦ ?_
