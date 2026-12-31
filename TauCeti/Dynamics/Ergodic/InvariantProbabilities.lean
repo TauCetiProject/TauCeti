@@ -8,8 +8,6 @@ module
 public import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 public import Mathlib.Analysis.Convex.Basic
-import Mathlib.MeasureTheory.Measure.DiracProba
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 
 /-!
 # Invariant probability measures of a map
@@ -38,20 +36,16 @@ singleton.
 * `TauCeti.convex_setOf_measurePreserving` — the invariant probabilities form a convex subset of
   `Measure X` over `ℝ≥0∞`, the set whose extreme points are the ergodic measures by Mathlib's
   `Ergodic.iff_mem_extremePoints`.
-* `TauCeti.infinite_invariantProbabilities_of_nontrivial` — two distinct invariant probability
-  measures produce infinitely many invariant probability measures.
-* `TauCeti.infinite_invariantProbabilities_of_isFixedPt` — a measurable map with two distinct fixed
-  points has infinitely many invariant probability measures when measurable sets separate points.
 * `TauCeti.not_uniquelyErgodic_id_bool` — the identity of a two-point space is not uniquely
   ergodic.
 -/
 
 public section
 
+namespace TauCeti
+
 open MeasureTheory Set
 open scoped ENNReal
-
-namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] {T : X → X}
 
@@ -125,29 +119,6 @@ theorem convex_setOf_measurePreserving :
   · rw [Measure.map_add _ _ hT, Measure.map_smul, Measure.map_smul, hμ.map_eq, hν.map_eq]
     all_goals exact hT.aemeasurable
   · simp [hab]
-
-/-- If a map has two distinct invariant probability measures, then it has infinitely many
-invariant probability measures. -/
-theorem infinite_invariantProbabilities_of_nontrivial
-    (h : (invariantProbabilities T).Nontrivial) : (invariantProbabilities T).Infinite := by
-  refine TauCeti.MeasureTheory.infinite_of_convex_of_nontrivial ?_ h
-  rintro _ ⟨μ, hμ, rfl⟩ _ ⟨ν, hν, rfl⟩ a b ha hb hab
-  have hconv := convex_setOf_measurePreserving (T := T)
-    ⟨mem_invariantProbabilities.1 hμ, inferInstance⟩
-    ⟨mem_invariantProbabilities.1 hν, inferInstance⟩ ha hb hab
-  exact ⟨⟨_, hconv.2⟩, mem_invariantProbabilities.2 hconv.1, rfl⟩
-
-/-- A measurable map with two distinct fixed points on a space whose measurable sets separate
-points has infinitely many invariant probability measures. -/
-theorem infinite_invariantProbabilities_of_isFixedPt [MeasurableSpace.SeparatesPoints X]
-    (hT : Measurable T) {x y : X} (hxy : x ≠ y) (hx : Function.IsFixedPt T x)
-    (hy : Function.IsFixedPt T y) : (invariantProbabilities T).Infinite :=
-  infinite_invariantProbabilities_of_nontrivial
-    ⟨diracProba x, mem_invariantProbabilities.2
-      ⟨hT, by simp [diracProba, Measure.map_dirac' hT, hx.eq]⟩,
-     diracProba y, mem_invariantProbabilities.2
-      ⟨hT, by simp [diracProba, Measure.map_dirac' hT, hy.eq]⟩,
-     injective_diracProba.ne hxy⟩
 
 section Topology
 

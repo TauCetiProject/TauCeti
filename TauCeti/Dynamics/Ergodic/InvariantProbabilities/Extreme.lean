@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Dynamics.Ergodic.InvariantProbabilities
 public import Mathlib.Dynamics.Ergodic.Extreme
+import Mathlib.MeasureTheory.Measure.DiracProba
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 
 /-!
 # Ergodic invariant probabilities are the extreme points
@@ -20,7 +22,11 @@ it is an extreme point of this set
 (`TauCeti.ergodic_iff_mem_extremePoints_invariantProbabilities`). In particular the unique
 invariant probability of a uniquely ergodic map is ergodic (`TauCeti.UniquelyErgodic.ergodic`),
 and the Dirac mass at a fixed point of a measurable map is an ergodic invariant probability
-(`TauCeti.ergodic_dirac_of_isFixedPt`).
+(`TauCeti.ergodic_dirac_of_isFixedPt`). By convexity, any two distinct invariant probabilities—in
+particular the Dirac masses at two distinct fixed points when measurable sets separate
+points—generate infinitely many invariant probabilities
+(`TauCeti.infinite_invariantProbabilities_of_nontrivial`,
+`TauCeti.infinite_invariantProbabilities_of_isFixedPt`).
 -/
 
 public section
@@ -64,5 +70,24 @@ theorem ergodic_dirac_of_isFixedPt (hT : Measurable T) {x : X} (hx : Function.Is
     Ergodic T (Measure.dirac x) where
   toMeasurePreserving := ⟨hT, by rw [Measure.map_dirac' hT, hx.eq]⟩
   aeconst_set _ hs _ := eventuallyEmptyOrUniv_ae_dirac hs
+
+/-- If a map has two distinct invariant probability measures, then it has infinitely many
+invariant probability measures. -/
+theorem infinite_invariantProbabilities_of_nontrivial
+    (h : (invariantProbabilities T).Nontrivial) : (invariantProbabilities T).Infinite :=
+  TauCeti.MeasureTheory.infinite_of_convex_of_nontrivial
+    (by rw [toMeasure_image_invariantProbabilities]; exact convex_setOf_measurePreserving) h
+
+/-- A measurable map with two distinct fixed points on a space whose measurable sets separate
+points has infinitely many invariant probability measures. -/
+theorem infinite_invariantProbabilities_of_isFixedPt [MeasurableSpace.SeparatesPoints X]
+    (hT : Measurable T) {x y : X} (hxy : x ≠ y) (hx : Function.IsFixedPt T x)
+    (hy : Function.IsFixedPt T y) : (invariantProbabilities T).Infinite :=
+  infinite_invariantProbabilities_of_nontrivial
+    ⟨diracProba x,
+      mem_invariantProbabilities.2 (ergodic_dirac_of_isFixedPt hT hx).toMeasurePreserving,
+     diracProba y,
+      mem_invariantProbabilities.2 (ergodic_dirac_of_isFixedPt hT hy).toMeasurePreserving,
+     injective_diracProba.ne hxy⟩
 
 end TauCeti
