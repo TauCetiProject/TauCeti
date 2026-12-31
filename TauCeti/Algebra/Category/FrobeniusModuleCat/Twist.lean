@@ -64,8 +64,8 @@ theorem isFiniteProjective_twist {M : FrobeniusModuleCat σ} (hM : isFiniteProje
   -- The linear equivalence `smulOfUnit` acts by the underlying scalar of `b`.
   rfl
 
-/-- The vectors fixed by the Frobenius twisted by `b⁻¹` are the eigenvectors of the original
-Frobenius for the unit `b`. -/
+/-- The vectors `x` fixed by the Frobenius twisted by `b⁻¹` are those with `F x = b x` for the
+original Frobenius `F`. -/
 theorem twist_inv_frobenius_apply_eq_self_iff (M : FrobeniusModuleCat σ) (b : Rˣ) (x : M.carrier) :
     (M.twist b⁻¹).frobenius x = x ↔ M.frobenius x = (b : R) • x := by
   rw [twist_frobenius, LinearMap.smul_apply, ← Units.smul_def, ← Units.smul_def, inv_smul_eq_iff]

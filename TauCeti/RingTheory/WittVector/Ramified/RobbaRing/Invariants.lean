@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.FixedVectors.Eigenvectors
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.FixedVectors.Eigenspace
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 
@@ -46,10 +46,10 @@ The constants in the equivalences of norms depend on `n`.
 
 * `TauCeti.RamifiedWittVector.instTopologicalSpaceFixedVectors`: the canonical topology on the fixed
   vectors of a finite projective Frobenius module over `ℛ`.
-* `TauCeti.RamifiedWittVector.twistedInvariants`: the module `Γ_n(M)`. It is the module of
-  eigenvectors of the Frobenius for `πⁿ`, so its image in `M` is given by
-  `TauCeti.FrobeniusModuleCat.mem_range_eigenvectorsι_iff` and its universal property by
-  `TauCeti.FrobeniusModuleCat.eigenvectorsLift`.
+* `TauCeti.RamifiedWittVector.twistedInvariants`: the module `Γ_n(M)`. It is the eigenspace of the
+  Frobenius for `πⁿ`, so its image in `M` is given by
+  `TauCeti.FrobeniusModuleCat.mem_range_eigenspaceι_iff` and its universal property by
+  `TauCeti.FrobeniusModuleCat.eigenspaceLift`.
 * `TauCeti.RamifiedWittVector.twistedInvariantsFunctor`: the functor `M ↦ Γ_n(M)`.
 
 ## Main results
@@ -536,21 +536,21 @@ variable (M : FrobeniusModuleCat
     (RingHomClass.toRingHom (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc))) (n : ℤ)
 
 /-- **The twisted invariants** `Γ_n(M) = ker (F - πⁿ)` of a Frobenius module over the relative Robba
-ring: the eigenvectors of the Frobenius for `πⁿ`. The inclusion in `M`, its image and the universal
-property are those of `TauCeti.FrobeniusModuleCat.eigenvectors`. For finite projective `M` it has
+ring: the eigenspace of the Frobenius for `πⁿ`. The inclusion in `M`, its image and the universal
+property are those of `TauCeti.FrobeniusModuleCat.eigenspace`. For finite projective `M` it has
 the canonical topology of the fixed vectors, of the twist of `M` by `π⁻ⁿ`. -/
 abbrev twistedInvariants : ModuleCat K :=
-  M.eigenvectors e he (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)
+  M.eigenspace e he (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)
 
 /-- The invariants `Γ_0(M)` are the Frobenius-fixed vectors of `M`. -/
 @[simp]
 theorem twistedInvariants_zero : twistedInvariants e he M 0 = (fixedVectors e he).obj M := by
-  rw [twistedInvariants, zpow_zero, eigenvectors_one]
+  rw [twistedInvariants, zpow_zero, eigenspace_one]
 
 /-- **The functor `Γ_n`** from Frobenius modules over the relative Robba ring to `K`-modules, with
 values `TauCeti.RamifiedWittVector.twistedInvariants`. -/
 abbrev twistedInvariantsFunctor : FrobeniusModuleCat φ ⥤ ModuleCat K :=
-  eigenvectorsFunctor e he (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)
+  eigenspaceFunctor e he (ExtendedRobbaRing.isUnit_algebraMap_self.unit ^ n)
 
 variable {M} {M' : FrobeniusModuleCat
   (RingHomClass.toRingHom (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc))} (g : M ⟶ M')
@@ -563,7 +563,7 @@ theorem continuous_twistedInvariantsFunctor_map [Module.Finite ℛ M.carrier]
     Continuous (X := twistedInvariants e he M n) (Y := twistedInvariants e he M' n)
       ((twistedInvariantsFunctor e he n).map g) :=
   LinearMap.continuous_of_fixedVectorsι_apply_eq (M := M.twist _) (M' := M'.twist _) g.hom.f.hom
-    (eigenvectorsι_map e he _ g)
+    (eigenspaceι_map e he _ g)
 
 end Twisted
 
