@@ -24,6 +24,8 @@ every matrix is the product of a scalar matrix and a matrix of determinant one.
 * `TauCeti.monoidHom_generalLinearGroup_eq_one_of_scalar`: over a commutative ring where the
   transvections generate the matrices of determinant one, such as a field, a homomorphism from
   `GLₙ` to a torsion-free monoid is trivial if it is trivial on the scalar matrices.
+* `TauCeti.monoidHom_pi_generalLinearGroup_eq_one_of_mulSingle_scalar`: the same for a finite
+  product of general linear groups, with the scalar matrices of each factor.
 -/
 
 public section
@@ -80,5 +82,19 @@ theorem monoidHom_generalLinearGroup_eq_one_of_scalar {R : Type*} [CommRing R]
     simp [z]
   rw [map_mul, ← map_inv, hf, mul_one, map_pow] at hg
   exact (pow_eq_one_iff_left Fintype.card_ne_zero).1 hg
+
+/-- Let `R` be a commutative ring over which, in each of the finitely many sizes `n k`, the
+transvections generate the matrices of determinant one, such as a field or a semilocal ring. A
+homomorphism from the product `∏ₖ GL (n k) R` to a torsion-free monoid is trivial as soon as it is
+trivial on the scalar matrices of each factor. Such products are the Levi subgroups of the standard
+parabolic subgroups of `GLₙ(R)`. -/
+theorem monoidHom_pi_generalLinearGroup_eq_one_of_mulSingle_scalar {κ : Type*} [Finite κ]
+    [DecidableEq κ] {n : κ → Type*} [∀ k, Fintype (n k)] [∀ k, DecidableEq (n k)] {R : Type*}
+    [CommRing R] (h : ∀ k, elementarySubgroup (n k) R = GeneralLinearGroup.det.ker) {N : Type*}
+    [Monoid N] [IsMulTorsionFree N] {f : ((k : κ) → GL (n k) R) →* N}
+    (hf : ∀ k (c : Rˣ), f (Pi.mulSingle k (GeneralLinearGroup.scalar (n k) c)) = 1) : f = 1 :=
+  MonoidHom.pi_ext fun k x ↦
+    DFunLike.congr_fun (monoidHom_generalLinearGroup_eq_one_of_scalar (h k)
+      (f := f.comp (MonoidHom.mulSingle (fun k ↦ GL (n k) R) k)) (hf k)) x
 
 end TauCeti

@@ -197,11 +197,10 @@ theorem monoidHom_leviSubgroup_eq_one_of_center
   let ψ := (leviProjection b R).comp (blockDiagonalHom R b)
   have hψ : Function.Surjective ψ := leviProjection_comp_blockDiagonalHom_surjective
   -- It suffices to consider one block, where the scalar matrices map to the centre.
-  refine (MonoidHom.cancel_right hψ).1 <| MonoidHom.pi_ext fun a x ↦ ?_
-  refine DFunLike.congr_fun (monoidHom_generalLinearGroup_eq_one_of_scalar (h a)
-    (f := (f.comp ψ).comp (MonoidHom.mulSingle (fun a ↦ GL {i // b i = a} R) a)) fun u ↦
-      hf _ <| Subgroup.map_center_le_center hψ <| Subgroup.mem_map_of_mem ψ ?_) x
-  rw [MonoidHom.mulSingle_apply, Subgroup.center_pi, Subgroup.mulSingle_mem_pi]
+  refine (MonoidHom.cancel_right hψ).1 <|
+    monoidHom_pi_generalLinearGroup_eq_one_of_mulSingle_scalar (fun a ↦ h a) fun a u ↦
+      hf _ <| Subgroup.map_center_le_center hψ <| Subgroup.mem_map_of_mem ψ ?_
+  rw [Subgroup.center_pi, Subgroup.mulSingle_mem_pi]
   exact fun _ ↦ scalar_mem_center u
 
 end Blocks
