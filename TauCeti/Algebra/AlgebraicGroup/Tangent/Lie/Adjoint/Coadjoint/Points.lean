@@ -203,10 +203,11 @@ theorem liftBaseChange_mem_coadjointNilpotentConePoints_iff_forall_isAlgClosed {
   rw [liftBaseChange_mem_coadjointNilpotentConePoints_iff, coadjointNilpotentConeIdeal_def]
   exact Subalgebra.symmetricAlgebraHilbertIdeal_le_ker_iff_forall_isAlgClosed
 
-/-- **The geometric points of a nilpotent covector lie on the cone.** If every value of the covector `ψ` is
-nilpotent, then the image of `ψ` in every reduced algebra lies on the coadjoint nilpotent cone,
-because it is `0`. But `ψ` itself need not lie on the cone: if `G` is commutative, then `0` is the
-only point of the cone by `TauCeti.coadjointNilpotentConePoints_eq_singleton_zero_of_isCocomm`. -/
+/-- **The geometric points of a nilpotent covector lie on the cone.** If every value of the covector
+`ψ` is nilpotent, then the image of `ψ` in every reduced algebra lies on the coadjoint nilpotent
+cone, because it is `0`. But `ψ` itself need not lie on the cone: if `G` is commutative, then `0` is
+the only point of the cone by
+`TauCeti.coadjointNilpotentConePoints_eq_singleton_zero_of_isCocomm`. -/
 theorem liftBaseChange_comp_mem_coadjointNilpotentConePoints_of_isNilpotent {ψ : 𝔤 →ₗ[R] A}
     (hψ : ∀ x, IsNilpotent (ψ x)) {B : Type*} [CommRing B] [IsReduced B] [Algebra R B]
     (f : A →ₐ[R] B) :
