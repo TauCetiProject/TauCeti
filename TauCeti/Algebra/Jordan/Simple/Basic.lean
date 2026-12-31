@@ -83,7 +83,8 @@ theorem IsSimpleJordan.of_linearEquiv {J' : Type*} [AddCommMonoid J'] [Module R 
     (hs : IsSimpleJordan R J) (e : J ≃ₗ[R] J') (he : ∀ x y, e (x * y) = e x * e y) :
     IsSimpleJordan R J' := by
   rw [isSimpleJordan_iff_isMinimalNonzeroIdeal_top] at hs ⊢
-  exact hs.comap_equiv e.symm (MulEquiv.mk e.toEquiv he).symm_map_mul
+  simpa only [Submodule.comap_top] using
+    hs.comap_equiv e.symm (MulEquiv.mk e.toEquiv he).symm_map_mul
 
 end Basic
 

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.NonUnitalSubalgebra
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+import Mathlib.LinearAlgebra.Pi
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
@@ -19,12 +21,19 @@ For a commutative product, a Jordan ideal is a submodule stable under every
 left multiplication. Arbitrary intersections preserve this property. Binary sums
 preserve it under left distributivity. In a nonunital nonassociative commutative
 semiring, arbitrary sums preserve it as well. Every nonzero Jordan ideal that is
-Artinian as a module contains a minimal nonzero ideal.
+Artinian as a module contains a minimal nonzero ideal. Preimages of Jordan ideals
+under multiplicative linear maps are Jordan ideals (`Submodule.IsJordanIdeal.comap`),
+and isomorphisms preserve minimal nonzero ideals
+(`Submodule.IsMinimalNonzeroIdeal.comap_equiv`).
 
 Distinct minimal nonzero Jordan ideals are disjoint and annihilate one another.
+If only zero annihilates every member of a family of minimal nonzero ideals, there
+are no other minimal nonzero ideals (`TauCeti.Jordan.minimalNonzeroIdeals_eq_range`).
 In a nonunital nonassociative commutative semiring where only zero has square zero,
 these ideals are independent and there are finitely many of them whenever their
-sum is finitely generated.
+sum is finitely generated. Finitely many pairwise disjoint ideals that span an
+algebra in which only zero annihilates every element give an isomorphism with
+their product (`TauCeti.Jordan.exists_linearEquiv_pi_of_iSup_eq_top`).
 
 A Jordan ideal with a complementary Jordan ideal annihilates that complement, so a
 submodule of it stable under multiplication by its own elements is a Jordan ideal of
@@ -280,6 +289,24 @@ theorem mem_minimalNonzeroIdeals {R J : Type*} [Semiring R] [AddCommMonoid J] [M
     [CommMagma J] {I : Submodule R J} :
     I ∈ minimalNonzeroIdeals R J ↔ I.IsMinimalNonzeroIdeal := Iff.rfl
 
+/-- If only zero annihilates every member of a family of minimal nonzero ideals, the family
+contains every minimal nonzero ideal. -/
+theorem minimalNonzeroIdeals_eq_range {R J ι : Type*} [Semiring R] [AddCommMonoid J]
+    [Module R J] [CommMagma J] {I : ι → Submodule R J}
+    (hI : ∀ i, (I i).IsMinimalNonzeroIdeal)
+    (hann : ∀ x : J, (∀ i, ∀ y ∈ I i, x * y = 0) → x = 0) :
+    minimalNonzeroIdeals R J = Set.range I := by
+  refine Set.Subset.antisymm (fun L hL ↦ ?_)
+    (Set.range_subset_iff.2 fun i ↦ mem_minimalNonzeroIdeals.2 (hI i))
+  rw [mem_minimalNonzeroIdeals] at hL
+  by_contra hne
+  -- An ideal that is not in the family annihilates every member of it.
+  refine hL.ne_bot ((Submodule.eq_bot_iff _).2 fun x hx ↦ hann x fun i y hy ↦ ?_)
+  exact hL.isJordanIdeal.mul_eq_zero_of_disjoint (hI i).isJordanIdeal
+    (hL.disjoint_of_ne (hI i) fun h ↦ hne ⟨i, h.symm⟩) hx hy
+
+section
+
 variable (R : Type*) [Semiring R] {J : Type*}
   [NonUnitalNonAssocCommSemiring J] [Module R J]
 
@@ -313,6 +340,44 @@ theorem finite_minimalNonzeroIdeals [Module.Finite R ↥(sSup (minimalNonzeroIde
     exact Submodule.FG.of_finite)
   rw [← Set.finite_coe_iff, ← Set.finite_univ_iff]
   exact hf.subset fun i _ ↦ (mem_minimalNonzeroIdeals.mp i.property).ne_bot
+
+end
+
+/-- If finitely many ideals are pairwise disjoint and span an algebra in which only zero
+annihilates every element, the algebra is isomorphic to their product, and every element is
+the sum of its components. -/
+theorem exists_linearEquiv_pi_of_iSup_eq_top {R J ι : Type*} [CommRing R]
+    [NonUnitalNonAssocCommSemiring J] [Module R J] [Fintype ι] {A : ι → NonUnitalSubalgebra R J}
+    (hann : ∀ x : J, (∀ y, x * y = 0) → x = 0) (hA : ∀ i, (A i).toSubmodule.IsJordanIdeal)
+    (hd : Pairwise fun i j ↦ Disjoint (A i).toSubmodule (A j).toSubmodule)
+    (htop : ⨆ i, (A i).toSubmodule = ⊤) :
+    ∃ e : J ≃ₗ[R] ∀ i, A i, (∀ x y, e (x * y) = e x * e y) ∧ ∀ x, ∑ i, (e x i : J) = x := by
+  classical
+  let S : (∀ i, A i) →ₗ[R] J :=
+    LinearMap.lsum R (fun i ↦ A i) ℕ fun i ↦
+      (NonUnitalSubalgebraClass.subtype (A i)).toLinearMap
+  have hS (x : ∀ i, A i) : S x = ∑ i, (x i : J) := by simp [S]
+  -- The sum of the components is multiplicative, because different ideals annihilate each other.
+  have hmul (x : ∀ i, A i) (i) (y : A i) : (y : J) * S x = y * x i := by
+    rw [hS, Finset.mul_sum]
+    exact Finset.sum_eq_single i (fun j _ hj ↦ (hA i).mul_eq_zero_of_disjoint (hA j) (hd hj.symm)
+      y.property (x j).property) (by simp)
+  have hSmul (x y : ∀ i, A i) : S (x * y) = S x * S y := by
+    rw [hS, hS x, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun i _ ↦ (hmul y i (x i)).symm
+  have hsurj : Function.Surjective S := by
+    rw [← LinearMap.range_eq_top, eq_top_iff, ← htop]
+    exact iSup_le fun i x hx ↦ ⟨Pi.single i ⟨x, hx⟩, LinearMap.lsum_piSingle ..⟩
+  have hinj : Function.Injective S := by
+    -- The kernel argument uses additive inverses from `R`, keeping the original addition.
+    let : AddCommGroup (∀ i, A i) := Module.addCommMonoidToAddCommGroup R
+    exact (injective_iff_map_eq_zero S).2 fun x hx ↦ funext fun i ↦
+      Subtype.ext <| hann _ fun y ↦ by
+        obtain ⟨z, rfl⟩ := hsurj y
+        rw [hmul, mul_comm, ← hmul, hx, mul_zero]
+  let e : (∀ i, A i) ≃ₗ[R] J := .ofBijective S ⟨hinj, hsurj⟩
+  exact ⟨e.symm, (MulEquiv.mk e.toEquiv hSmul).symm_map_mul,
+    fun x ↦ (hS _).symm.trans (e.apply_symm_apply x)⟩
 
 end TauCeti.Jordan
 
