@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Retraction.Controlled
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Geometry.Manifold.WhitneyEmbedding
+public import TauCeti.Topology.MetricSpace.Reach
 import TauCeti.Analysis.InnerProductSpace.Projection.NearestPoint
 import TauCeti.Geometry.Manifold.TubularNeighborhood.NearestPoint
 
@@ -29,6 +30,8 @@ such an embedding into a Euclidean space.
 
 ## Main results
 
+* `TauCeti.SmoothRetractiveEmbedding.IsNearestPoint.projection_mem_nearestPoints`: for a
+  nearest-point retraction, `e (r z)` belongs to `TauCeti.nearestPoints (range e) z`.
 * `TauCeti.SmoothRetractiveEmbedding.IsNearestPoint.fderiv_projection`: the differential of a
   nearest-point retraction at a point of the image is the orthogonal projection onto the tangent
   space.
@@ -71,14 +74,18 @@ theorem isNearestPoint_iff :
   simp only [IsNearestPoint, isMinOn_univ_iff, Subtype.forall, dist_eq_norm]
   exact forall₂_congr fun z hz ↦ by rw [e.projection_of_mem hz]
 
+/-- For a nearest-point retraction `r`, the point `e (r z)` is a nearest point of the image of `e`
+to `z`. -/
+theorem IsNearestPoint.projection_mem_nearestPoints (h : e.IsNearestPoint) {z : F}
+    (hz : z ∈ e.nhd) : e.projection z ∈ nearestPoints (range e) z :=
+  mem_nearestPoints_iff_forall_dist_le.2 ⟨e.projection_mem_range hz, forall_mem_range.2 fun y ↦ by
+    simpa only [dist_eq_norm] using isNearestPoint_iff.1 h z hz y⟩
+
 /-- The distance from `z` to its retraction is the distance from `z` to the image. -/
 theorem IsNearestPoint.norm_sub_projection (h : e.IsNearestPoint) {z : F} (hz : z ∈ e.nhd) :
     ‖z - e.projection z‖ = infDist z (range e) := by
   rw [← dist_eq_norm]
-  refine le_antisymm ((le_infDist ⟨_, e.projection_mem_range hz⟩).2 ?_)
-    (infDist_le_dist_of_mem (e.projection_mem_range hz))
-  rintro _ ⟨y, rfl⟩
-  simpa only [dist_eq_norm] using isNearestPoint_iff.1 h z hz y
+  exact (mem_nearestPoints_iff.1 (h.projection_mem_nearestPoints hz)).2
 
 end NormedSpace
 

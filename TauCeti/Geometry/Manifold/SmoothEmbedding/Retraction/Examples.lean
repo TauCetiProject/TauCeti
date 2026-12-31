@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Retraction.NearestPoint
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Module.FiniteDimension.LocallyCompact
 
 /-!
@@ -37,7 +38,7 @@ public section
 noncomputable section
 
 open Function Manifold Metric Module Set TopologicalSpace
-open scoped ContDiff InnerProductSpace Manifold
+open scoped ContDiff Manifold
 
 namespace TauCeti
 
@@ -131,15 +132,7 @@ theorem not_isNearestPoint_parabolaRetractiveEmbedding (n : ℕ∞ω) :
 
 /-- The unit sphere of `ℓ²` is not compact. -/
 theorem not_compactSpace_unitSphere_l2 :
-    ¬ CompactSpace (sphere (0 : lp (fun _ : ℕ ↦ ℝ) 2) 1) := by
-  intro h
-  have := finiteDimensional_of_compactSpace_sphere h
-  have hb : Orthonormal ℝ fun i : ℕ ↦ lp.single (E := fun _ : ℕ ↦ ℝ) 2 i (1 : ℝ) := by
-    classical
-    refine orthonormal_iff_ite.2 fun i j ↦ ?_
-    rw [lp.inner_single_left]
-    simp [Pi.single_apply]
-  have := hb.linearIndependent.finite
-  exact not_finite ℕ
+    ¬ CompactSpace (sphere (0 : lp (fun _ : ℕ ↦ ℝ) 2) 1) := fun h ↦
+  lp.not_finite (finiteDimensional_of_compactSpace_sphere h)
 
 end TauCeti

@@ -9,7 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.Normalize
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Distribution.TestFunction.Radial
+import TauCeti.Analysis.InnerProductSpace.Radial.Rescale
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Normalization cut off to an annulus
@@ -20,7 +21,7 @@ smooth away from the origin, but it does not extend continuously to the origin. 
 `k t = t⁻¹` on `[a, b]`, is smooth on all of `E`, agrees with the normalization on the annulus
 `a ≤ ‖z‖ ≤ b`, vanishes near the origin and outside a ball, and has bounded derivative. Its support
 is bounded but not compact when `E` is infinite-dimensional, so the bound on the derivative comes
-from the bounds on the profile `k`, in `ContDiff.exists_norm_fderiv_comp_norm_smul_self_le`.
+from the profile `k`, by `TauCeti.exists_norm_fderiv_radialRescale_le`.
 
 ## Main results
 
@@ -29,7 +30,7 @@ from the bounds on the profile `k`, in `ContDiff.exists_norm_fderiv_comp_norm_sm
 
 public section
 
-open Metric Set
+open Metric Set TauCeti
 open scoped ContDiff
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -55,10 +56,12 @@ theorem NormedSpace.exists_contDiff_eq_normalize {a b ε : ℝ} (hε : 0 < ε) (
   have hks : (tsupport fun t ↦ ψ t • t⁻¹) ⊆ Ioi 0 := (tsupport_smul_subset_left _ _).trans hψ0
   have hzero : ∀ t, t ∉ Ioo (a - ε) (b + ε) → ψ t = 0 := fun t ht ↦
     image_eq_zero_of_notMem_tsupport fun h ↦ ht (hψU h)
-  refine ⟨fun z ↦ (ψ ‖z‖ • ‖z‖⁻¹) • z, hk.comp_norm_smul_self hks,
-    (hk.of_le (by simp)).exists_norm_fderiv_comp_norm_smul_self_le hkc, fun z h1 h2 ↦ ?_,
+  refine ⟨radialRescale fun t ↦ ψ t • t⁻¹,
+    contDiff_radialRescale hk.contDiffOn
+      ((eventuallyEq_zero_of_tsupport_subset_Ioi hks le_rfl).filter_mono nhdsWithin_le_nhds),
+    exists_norm_fderiv_radialRescale_le (hk.of_le (by simp)) hkc, fun z h1 h2 ↦ ?_,
     fun z h ↦ ?_, fun z h ↦ ?_⟩
   · have : ψ ‖z‖ = 1 := interior_subset (hψ1 ⟨h1, h2⟩)
-    simp [this, NormedSpace.normalize]
-  · simp [hzero ‖z‖ fun h' ↦ h'.1.not_ge h]
-  · simp [hzero ‖z‖ fun h' ↦ h'.2.not_ge h]
+    simp [radialRescale_apply, this, NormedSpace.normalize]
+  · exact radialRescale_of_eq_zero (by simp [hzero ‖z‖ fun h' ↦ h'.1.not_ge h])
+  · exact radialRescale_of_eq_zero (by simp [hzero ‖z‖ fun h' ↦ h'.2.not_ge h])
