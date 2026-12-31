@@ -78,8 +78,14 @@ theorem IsAffineOpen.reesTopTensorEquiv_tmul
     hU.reesTopTensorEquiv M (x ⊗ₜ m) =
       ((J₀).reesAlgebraTotalSectionsEquiv hU x : Polynomial Γ(X, U)) •
         single Γ(X, U) 0 m := by
-  exact polynomialTensorProductLEquivPolynomialModule_tmul
-    ((J₀).reesAlgebraTotalSectionsEquiv hU x : Polynomial Γ(X, U)) m
+  simp only [IsAffineOpen.reesTopTensorEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.restrictScalars_apply]
+  conv_lhs =>
+    arg 2
+    apply LinearEquiv.rTensor_tmul
+  erw [LinearEquiv.trans_apply, LinearEquiv.ofTop_apply,
+    polynomialTensorProductLEquivPolynomialModule_tmul]
+  rfl
 
 namespace Scheme.IdealSheafData
 
@@ -102,8 +108,10 @@ theorem map_range_reesTensorComparison :
     intro x m
     erw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, reesTensorComparison_tmul,
       IsAffineOpen.reesTopTensorEquiv_tmul, coe_reesAlgebraTotalSectionsEquiv_homOfLE]
-    exact (polynomialTensorProductLEquivPolynomialModule_tmul
-      (I.reesAlgebraTotalSectionsEquiv hU x : Polynomial Γ(X, U)) m).symm
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.rTensor_tmul,
+      v, LinearMap.rTensor_tmul, p, LinearEquiv.restrictScalars_apply,
+      polynomialTensorProductLEquivPolynomialModule_tmul]
+    rfl
   rw [← LinearMap.range_comp, h, LinearMap.range_comp, LinearEquiv.range,
     Submodule.map_top, LinearMap.range_comp]
   exact (I.ideal ⟨U, hU⟩).map_range_rTensor_reesAlgebra_val M
