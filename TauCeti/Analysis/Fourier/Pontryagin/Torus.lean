@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.Fourier.AddCircle
 public import TauCeti.Topology.Algebra.PontryaginDual
 import Mathlib.Algebra.BigOperators.Pi
+import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Algebra.Module.Submodule.Union
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Integer characters of finite-dimensional tori
@@ -23,6 +26,15 @@ The one-circle classification is transported from the Fourier character classifi
 product step uses `Finset.univ_prod_mulSingle`, so no lifting of a torus character to a chosen
 real-valued argument is needed. The integer weight lattice, including negative weights, is
 identified with the character group of the torus.
+
+Consequently every continuous homomorphism of tori `(κ → Circle) → (ι → Circle)`, for finite `κ`,
+is `z ↦ (∏ j, z j ^ A i j)ᵢ` for exactly one integer matrix `A`
+(`ContinuousMonoidHom.existsUnique_apply_apply_eq_prod_zpow`): its `i`-th coordinate is a
+character of `κ → Circle`, with weight vector the `i`-th row of `A`.
+
+Finitely many nontrivial characters of the torus are all nontrivial on some circle `z ↦ (z ^ c i)ᵢ`
+in it (`TauCeti.exists_continuousMonoidHom_forall_comp_ne_one`): the integral vector `c` has to
+avoid finitely many hyperplanes, which `AddMonoidHom.exists_forall_apply_ne_zero` provides.
 
 ## References
 
@@ -163,4 +175,64 @@ theorem _root_.PontryaginDual.apply_mulSingle_eq_zpow_finiteProductCircleCharact
     (Pi.mulSingle i z)
   exact h.symm.trans (circleProductCharacter_mulSingle _ i z)
 
+omit [Fintype ι] in
+/-- **A circle in general position in a torus.** Given finitely many nontrivial continuous
+characters of the torus `ι → Circle`, there is a homomorphism from the circle to the torus on which
+none of them is trivial. -/
+theorem exists_continuousMonoidHom_forall_comp_ne_one [Finite ι] {κ : Type*} [Finite κ]
+    (χ : κ → (ι → Circle) →ₜ* Circle) (hχ : ∀ j, χ j ≠ 1) :
+    ∃ ψ : Circle →ₜ* (ι → Circle), ∀ j, (χ j).comp ψ ≠ 1 := by
+  classical
+  have := Fintype.ofFinite ι
+  choose m hm using fun j ↦ circleProductCharacter_surjective (χ j)
+  -- `PontryaginDual (ι → Circle)` is by definition the type `(ι → Circle) →ₜ* Circle`, so `hm j`
+  -- evaluates `χ j` through its weight vector `m j`.
+  have hχm (j : κ) (z : ι → Circle) : χ j z = ∏ i, z i ^ m j i :=
+    (congrArg (fun φ : PontryaginDual (ι → Circle) ↦ φ z) (hm j)).symm.trans
+      (circleProductCharacter_apply (m j) z)
+  -- The weight vector `m j` of `χ j` is nonzero, so the linear form `c ↦ ∑ i, c i * m j i` is too.
+  have hf (j : κ) : (AddMonoidHom.mk' (fun c : ι → ℤ ↦ ∑ i, c i * m j i) fun c d ↦ by
+      simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib]) ≠ 0 := fun h ↦ by
+    have hm₀ : m j = 0 := funext fun i ↦ by
+      simpa [Pi.single_apply] using DFunLike.congr_fun h (Pi.single i 1)
+    refine hχ j (ContinuousMonoidHom.ext fun z ↦ (hχm j z).trans ?_)
+    simp [hm₀]
+  obtain ⟨c, hc⟩ := AddMonoidHom.exists_forall_apply_ne_zero _ hf
+  refine ⟨⟨MonoidHom.mk' (fun z i ↦ z ^ c i) fun z w ↦ funext fun i ↦ mul_zpow z w (c i),
+    continuous_pi fun i ↦ continuous_zpow (c i)⟩, fun j h ↦ hc j ?_⟩
+  have h₁ (z : Circle) : (1 : Circle →ₜ* Circle) z = z ^ ∑ i, c i * m j i := by
+    rw [← h, ← Finset.prod_zpow_eq_zpow_sum]
+    refine (hχm j fun i ↦ z ^ c i).trans ?_
+    simp [zpow_mul]
+  exact (1 : Circle →ₜ* Circle).existsUnique_circle_eq_zpow.unique h₁ fun z ↦ (zpow_zero z).symm
+
 end TauCeti
+
+namespace ContinuousMonoidHom
+
+variable {ι κ : Type*} [Fintype κ]
+
+/-- **Continuous homomorphisms between tori are integer matrices.** Every continuous homomorphism
+`φ` from the torus `κ → Circle`, for finite `κ`, to the torus `ι → Circle` is
+`z ↦ (∏ j, z j ^ A i j)ᵢ` for exactly one integer matrix `A`. For `κ = Fin n` and `ι = Fin m`
+these are the continuous homomorphisms `𝕋ⁿ → 𝕋^m`. -/
+theorem existsUnique_apply_apply_eq_prod_zpow (φ : (κ → Circle) →ₜ* (ι → Circle)) :
+    ∃! A : Matrix ι κ ℤ, ∀ z i, φ z i = ∏ j, z j ^ A i j := by
+  -- The `i`-th coordinate of `φ`, as a character of the torus `κ → Circle`.
+  let χ (i : ι) : PontryaginDual (κ → Circle) := (proj i).comp φ
+  have hχ (i : ι) (z : κ → Circle) : χ i z = φ z i := proj_apply i (φ z)
+  -- Its weight vector is the `i`-th row of the matrix.
+  have hrow (m : κ → ℤ) (i : ι) :
+      TauCeti.circleProductCharacter m = χ i ↔ ∀ z, φ z i = ∏ j, z j ^ m j := by
+    refine ⟨fun h z ↦ ?_, fun h ↦ PontryaginDual.ext fun z ↦ ?_⟩
+    · rw [← hχ, ← h, TauCeti.circleProductCharacter_apply]
+    · rw [TauCeti.circleProductCharacter_apply, hχ, h]
+  choose A hA using fun i ↦ TauCeti.circleProductCharacter_surjective (χ i)
+  refine ⟨Matrix.of A, fun z i ↦ ?_, fun B hB ↦ ?_⟩
+  · simpa only [Matrix.of_apply] using (hrow (A i) i).1 (hA i) z
+  · ext i j
+    rw [Matrix.of_apply]
+    exact congrFun (TauCeti.circleProductCharacter_injective
+      (((hrow (B i) i).2 fun z ↦ hB z i).trans (hA i).symm)) j
+
+end ContinuousMonoidHom

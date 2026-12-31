@@ -91,7 +91,7 @@ theorem toSymbol_sharpTerm (b : ParameterSymbol n Λ W U m') (a : ParameterSymbo
   by_cases hz : z ∈ Λ
   · rw [coefficient_toSymbol, coefficient_sharpTerm b a k x ξ hz, Symbol.coefficient_sharpTerm]
     simp [mixedDeriv_def]
-  · simp [Symbol.coefficient_sharpTerm, toSymbol_of_notMem _ hz, mixedDeriv_def, ← Pi.zero_def]
+  · simp [toSymbol_of_notMem _ hz]
 
 /-- The orders of the composition terms in the remainders of the truncated parametrices: for a
 symbol `a` of order `m` and a parametrix term `bⱼ` of order `-m - j`, the terms `sharpTerm a bⱼ k`

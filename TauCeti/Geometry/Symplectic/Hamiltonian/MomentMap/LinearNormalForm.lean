@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Slice
 public import TauCeti.Geometry.Symplectic.Lagrangian.CoisotropicModel.Equivariant
 
 import Mathlib.RepresentationTheory.Maschke
+import TauCeti.Geometry.Lie.FundamentalVectorField.FixedTangentSubspace
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
 import TauCeti.Order.ModularLattice.Basic
@@ -649,18 +650,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 namespace SmoothTwoForm.IsNondegenerate
 
-/-- The orbit map at `x` intertwines the adjoint action of the stabilizer of `x` with its tangent
-representation. -/
-private theorem eval_adjointRepresentation (k : stabilizer G x) (ξ : GroupLieAlgebra I G) :
-    (InfinitesimalAction.fundamental I G I' M).eval x
-        ((Lie.adjointRepresentation ℝ I G).comp (stabilizer G x).subtype k ξ) =
-      ((tangentRepresentation fun (g : G) _ ↦ ContMDiffSMul.mdifferentiable_const_smul (I := I)
-        (n := ∞) (by simp) g x).toRepresentation : Representation ℝ _ _) k
-        ((InfinitesimalAction.fundamental I G I' M).eval x ξ) := by
-  simp only [InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply,
-    MonoidHom.comp_apply, Subgroup.coe_subtype, Lie.adjointRepresentation_apply]
-  exact (tangentRepresentation_fundamentalVectorField _ k ξ).symm
-
 omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [FiniteDimensional ℝ E'] in
 /-- The stabilizer of `x` acts on `T_x M` by linear symplectic maps of `σ_x`. -/
 private theorem isInvariantForm_tangentRepresentation (hσ : σ.IsNondegenerate)
@@ -712,8 +701,8 @@ theorem exists_subrepresentation_complements :
   have := Lie.isSemisimpleRepresentation_adjointRepresentation_comp_subtype (I := I) hx
   rw [InfinitesimalAction.isotropy_toSubmodule]
   exact SymplecticForm.exists_subrepresentation_isCompl_lieAnnihilator
-    (isInvariantForm_tangentRepresentation (I := I) hσ hσG) eval_adjointRepresentation
-    (symplecticFormAt_eval_eval hσ hc)
+    (isInvariantForm_tangentRepresentation (I := I) hσ hσG)
+    (eval_fundamental_adjointRepresentation _) (symplecticFormAt_eval_eval hσ hc)
 
 /-- **The equivariant linear normal form at a point with compact stabilizer.** Let the stabilizer
 `H = G_x` of `x` be compact and preserve a nondegenerate two-form `σ`, and let the cocycle of `μ`
@@ -788,7 +777,8 @@ theorem exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_symp
   obtain ⟨e, he, h₁, h₂, h₃, h₄⟩ :=
     SymplecticForm.exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_reduction
       (hσ.symplecticFormAt x) _ (μ x) (isInvariantForm_tangentRepresentation (I := I) hσ hσG)
-      eval_adjointRepresentation (symplecticFormAt_eval_eval hσ hc) h𝔪 h𝔪' h𝔮 hπV
+      (eval_fundamental_adjointRepresentation _) (symplecticFormAt_eval_eval hσ hc) h𝔪 h𝔪' h𝔮
+      hπV
   exact ⟨e, he, fun ξ ↦ (h₁ ξ).trans (InfinitesimalAction.eval_apply _ x _),
     fun ζ ↦ (h₂ ζ).trans (InfinitesimalAction.eval_apply _ x _), h₃, h₄⟩
 
@@ -808,9 +798,8 @@ stabilizers have equal Lie algebras, so the two orbit maps have the same kernel.
 theorem exists_continuousLinearEquiv_of_symplecticSlice
     {E₂ H₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂]
     [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂}
-    {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂] [T2Space M₂]
-    [BoundarylessManifold I₂ M₂] [MulAction G M₂] [ContMDiffSMul I I₂ ∞ G M₂]
-    [T2Space M] [BoundarylessManifold I' M]
+    {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
+    [MulAction G M₂] [ContMDiffSMul I I₂ ∞ G M₂]
     {σ₂ : SmoothTwoForm I₂ M₂} {μ₂ : M₂ → Dual ℝ (GroupLieAlgebra I G)} {x₂ : M₂}
     (hσ₂ : σ₂.IsNondegenerate)
     (hσG₂ : ∀ g ∈ stabilizer G x₂, SmoothForm.mpullback (fun y : M₂ ↦ g • y)
@@ -849,17 +838,17 @@ theorem exists_continuousLinearEquiv_of_symplecticSlice
   -- Equal stabilizers have equal isotropy algebras, the kernels of the two orbit maps.
   have hker : LinearMap.ker ((InfinitesimalAction.fundamental I G I' M).eval x) =
       LinearMap.ker ((InfinitesimalAction.fundamental I G I₂ M₂).eval x₂) := by
-    rw [← InfinitesimalAction.isotropy_toSubmodule, ← InfinitesimalAction.isotropy_toSubmodule]
-    ext ξ
-    simp only [LieSubalgebra.mem_toSubmodule, Lie.mem_isotropy_fundamental_iff, hstab]
+    rw [← InfinitesimalAction.isotropy_toSubmodule, ← InfinitesimalAction.isotropy_toSubmodule,
+      Lie.isotropy_fundamental_eq_of_stabilizer_eq (I' := I') (I₂ := I₂) hstab]
   obtain ⟨A, hA, hAρ, hAK⟩ :=
     SymplecticForm.exists_equivariant_isSymplectomorphism_apply_eq_of_reduction_of_eq
       (hσ.symplecticFormAt x) _ (μ x) (isInvariantForm_tangentRepresentation (I := I) hσ hσG)
-      eval_adjointRepresentation (symplecticFormAt_eval_eval hσ hc)
+      (eval_fundamental_adjointRepresentation _) (symplecticFormAt_eval_eval hσ hc)
       (InfinitesimalAction.orbitTangent_eq_range _ x)
       (toLinearMapMonoidHom_comp_symplecticSliceRepresentation_mk hσ hσG)
       (hσ₂.symplecticFormAt x₂) _ ((isInvariantForm_tangentRepresentation (I := I) hσ₂ hσG₂).comp f)
-      (fun k ξ ↦ eval_adjointRepresentation (f k) ξ) (hμ ▸ symplecticFormAt_eval_eval hσ₂ hc₂)
+      (fun k ξ ↦ eval_fundamental_adjointRepresentation _ (f k) ξ)
+      (hμ ▸ symplecticFormAt_eval_eval hσ₂ hc₂)
       (InfinitesimalAction.orbitTangent_eq_range _ x₂)
       (πV₂ := (LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp
         (hσ₂.symplecticSliceRepresentation hσG₂)).comp f)

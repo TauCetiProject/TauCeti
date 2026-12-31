@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.HomotopySequence
-import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Basic
+import TauCeti.AlgebraicTopology.Quasicategory.Core
 
 /-!
 # Homotopy groups of fibres of Kan fibrations
@@ -47,7 +47,8 @@ lemma nonempty_fiber_of_surjective_mapπ₀ (p : X ⟶ Y) [RightFibration p] [Ka
   obtain ⟨x, rfl⟩ := π₀.mk_surjective c
   obtain ⟨e⟩ := (π₀.mk_eq_mk_iff_nonempty_edge y (p.app _ x)).1 hc.symm
   have := (rightFibration_iff_hasLiftingProperty p).1 inferInstance (1 : Fin 2) (by decide)
-  obtain ⟨g, -, hgp⟩ := Edge.exists_edge_of_hasLiftingProperty_horn₁₁ p x e.edge e.tgt_eq
+  obtain ⟨g, -, hgp⟩ := Edge.exists_edge_of_hasLiftingProperty_horn_one p (i := 1) (j := 0)
+    (by decide) x e.edge e.tgt_eq
   exact ⟨fiber.basePoint p (x := X.δ 1 g)
     (by rw [δ_naturality_apply p 1 g, hgp, e.src_eq])⟩
 

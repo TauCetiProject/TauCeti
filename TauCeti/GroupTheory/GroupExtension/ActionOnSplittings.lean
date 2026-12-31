@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupExtension.Basic
+public import TauCeti.GroupTheory.GroupExtension.Splitting
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.GroupExtension.Basic
 
 /-!
 # The action of the middle group on splittings
@@ -39,6 +41,8 @@ on sections by conjugation on both sides. The continuous form of this descriptio
 * `GroupExtension.Splitting.smul_self`: a splitting is fixed by its own image.
 * `GroupExtension.Splitting.mem_orbit_iff_isConj`: two splittings lie in one orbit of `E` exactly
   when they are `N`-conjugate.
+* `GroupExtension.Splitting.mapOfMulEquiv_eq_smul`: conjugating a homomorphism of extensions by an
+  element of the target translates the images of splittings by that element.
 
 ## References
 
@@ -107,11 +111,30 @@ theorem mem_orbit_iff_isConj {t s : S.Splitting} :
   refine ⟨?_, fun ⟨n, hn⟩ ↦ ⟨S.inl n, hn⟩⟩
   rintro ⟨γ, rfl⟩
   -- Factor `γ` through the kernel and the image of `s`.
-  have hγ : γ * (s (S.rightHom γ))⁻¹ ∈ S.rightHom.ker := by simp
-  rw [← S.range_inl_eq_ker_rightHom] at hγ
-  obtain ⟨n, hn⟩ := hγ
+  obtain ⟨n, hn⟩ := S.exists_eq_inl_mul_of_rightHom_eq (s.rightHom_splitting (S.rightHom γ)).symm
   refine ⟨n, ?_⟩
-  rw [hn, mul_smul, ← map_inv, smul_self]
+  change S.inl n • s = γ • s
+  rw [hn, mul_smul, smul_self]
+
+/-- A splitting is `N`-conjugate to each of its translates by elements of `E`. -/
+theorem isConj_smul (γ : E) (s : S.Splitting) : S.IsConj (γ • s) s :=
+  mem_orbit_iff_isConj.1 ⟨γ, rfl⟩
+
+/-- Conjugating a homomorphism `φ` of extensions by an element `γ` of the target translates the
+images of splittings by `γ`. The isomorphism of the quotients changes by the image of `γ`. -/
+theorem mapOfMulEquiv_eq_smul {N' E' G' : Type*} [Group N'] [Group E'] [Group G']
+    {T : GroupExtension N' E' G'} {φ φ' : E →* E'} {q q' : G ≃* G'}
+    (h : ∀ e, T.rightHom (φ e) = q (S.rightHom e))
+    (h' : ∀ e, T.rightHom (φ' e) = q' (S.rightHom e)) (γ : E')
+    (hγ : ∀ e, φ' e = γ * φ e * γ⁻¹) (s : S.Splitting) :
+    s.mapOfMulEquiv φ' q' h' = γ • s.mapOfMulEquiv φ q h := by
+  have hq (g : G) : q' g = T.rightHom γ * q g * (T.rightHom γ)⁻¹ := by
+    obtain ⟨e, rfl⟩ := S.rightHom_surjective g
+    rw [← h', ← h, hγ, map_mul, map_mul, map_inv]
+  refine DFunLike.ext _ _ fun g ↦ ?_
+  obtain ⟨g, rfl⟩ := q'.surjective g
+  have hg : q.symm ((T.rightHom γ)⁻¹ * q' g * T.rightHom γ) = g := by simp [hq, mul_assoc]
+  rw [smul_apply, mapOfMulEquiv_apply, mapOfMulEquiv_apply, hg, q'.symm_apply_apply, hγ]
 
 /-- The orbit relation of the action of `E` on splittings is `N`-conjugacy. -/
 theorem orbitRel_eq_isConjSetoid :

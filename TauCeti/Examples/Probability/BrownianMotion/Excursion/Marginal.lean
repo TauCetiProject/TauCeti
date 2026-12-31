@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Bridge.Standard
 public import TauCeti.Probability.BrownianMotion.Excursion.Marginal
-import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Topology.UnitInterval.Half
 
 /-!
@@ -18,16 +17,13 @@ Let `e` be a normalized Brownian excursion and `b` a Brownian bridge.
 * At time `1 / 2`, `e` has the density `(8 √2 / √π) x² exp (-2x²)` on `(0, ∞)` and the mean
   `√(2 / π)`, while `b` is centred Gaussian of variance `1 / 4`. In particular a normalized
   excursion is not a Brownian bridge.
-* At each time `s` of `(0, 1)`, `e(s)` has the law of the Euclidean norm of the values at `s` of
-  three independent Brownian bridges.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory Real Set TauCeti TauCeti.Probability unitInterval
 
-variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {e : Ω → C(I, ℝ)}
-  {P : Measure Ω} {P' : Measure Ω'}
+variable {Ω : Type*} [MeasurableSpace Ω] {e : Ω → C(I, ℝ)} {P : Measure Ω}
 
 /-- The density of the normalized excursion at time `1 / 2`. -/
 example (he : IsNormalizedExcursion e P) :
@@ -63,17 +59,3 @@ example (he : IsNormalizedExcursion e P) : ¬ IsBrownianBridge e P := fun hb ↦
     rw [coe_half]
     positivity
   exact hpos.ne' h
-
-/-- At each time `s` of `(0, 1)`, the normalized excursion has the law of the Euclidean norm of the
-values at `s` of three independent Brownian bridges. -/
-example (he : IsNormalizedExcursion e P) {b : Fin 3 → Ω' → C(I, ℝ)}
-    (hb : ∀ i, IsBrownianBridge (b i) P') (hindep : iIndepFun b P') {s : I} (h0 : 0 < s)
-    (h1 : s < 1) :
-    IdentDistrib (fun ω ↦ e ω s)
-      (fun ω ↦ ‖(WithLp.toLp 2 fun i ↦ b i ω s : EuclideanSpace ℝ (Fin 3))‖) P P' := by
-  have hv : unitInterval.toNNReal s * unitInterval.toNNReal (σ s) ≠ 0 := by
-    simp [← NNReal.coe_ne_zero, h0.ne', sub_ne_zero.2 (coe_lt_one.2 h1).ne']
-  have h := (hindep.comp (fun _ x ↦ x s) fun _ ↦
-    ContinuousMap.measurable_eval s).hasLaw_norm_gaussianReal hv fun i ↦
-      (hasLaw_eval_standardBrownianBridgeMeasure s).fun_comp (hb i).hasLaw
-  exact (he.hasLaw_eval h0 h1).identDistrib (by simpa using h)

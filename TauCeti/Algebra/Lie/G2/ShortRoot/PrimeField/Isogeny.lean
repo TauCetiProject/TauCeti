@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.Finite
 public import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.Smooth
-public import TauCeti.Algebra.AlgebraicGroup.Isogeny.GeometricallyReduced
+public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Dominant
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -15,7 +15,7 @@ import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 The exceptional endomorphism of the short-root G₂ carrier over `𝔽₃` is finite and faithfully
 flat. Its Frobenius-square identity gives dominance, and smoothness of the carrier makes its
-coordinate algebra geometrically reduced; the finite dominant homomorphism criterion then gives
+coordinate algebra reduced; the finite dominant homomorphism criterion then gives
 faithful flatness. The result is stated both on coordinate Hopf algebras and on the carrier group
 scheme.
 
@@ -46,6 +46,7 @@ local notation "𝔽₃" => ZMod 3
 /-- The exceptional coordinate endomorphism of the short-root G₂ carrier is an isogeny. -/
 theorem isIsogeny_specialIsogenyCoordinateMap :
     CommHopfAlgCat.IsIsogeny specialIsogenyCoordinateMap :=
+  have : IsReduced carrierAlgebra := isReduced_of_smooth 𝔽₃ carrierAlgebra
   (CommHopfAlgCat.isIsogeny_iff_finite_and_dominant specialIsogenyCoordinateMap).2
     ⟨finite_specialIsogenyCoordinateMap,
       comap_specialIsogenyCoordinateMap_involutive.surjective.denseRange⟩

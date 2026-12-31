@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Contact.Gray
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.Opens
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
 
 /-!
 # The Gray vector field of a family of contact structures
@@ -349,9 +349,9 @@ theorem contMDiffAt_distributionGrayVectorField (hα : IsLocalContactFormFamily 
     by simpa only [grayVectorField_def] using
       contMDiffOn_contactMoserVectorField_mpullback_prodMk α α.timeDeriv hTo fun t ht ↦ (hT t ht).1
   -- On `T × U`, the glued field is the local field pushed forward to `M`.
-  exact contMDiffAt_timeDependentField_of_opens hTo hloc
+  exact hloc.contMDiffAt_timeDependentField_of_opens
     (fun t ht z ↦ distributionGrayVectorField_eq
-      (Filter.eventually_of_mem (hTo.mem_nhds ht) hT) z.property) ht₀ hx₀
+      (Filter.eventually_of_mem (hTo.mem_nhds ht) hT) z.property) (hTo.mem_nhds ht₀) hx₀
 
 end IsLocalContactFormFamily
 

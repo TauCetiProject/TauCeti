@@ -11,8 +11,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.RingTheory.Bialgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Complex
-public import TauCeti.Algebra.Coalgebra.Comodule.Hom
+public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Resolution
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
@@ -44,7 +43,6 @@ That comparison, which needs the acyclicity of cofree comodules, is not part of 
 ## Main definitions
 
 * `TauCeti.Comodule.Cohomology.cohomology`: the cohomology of the Hochschild complex.
-* `TauCeti.Comodule.Cohomology.cochainsMap`: the map on cochains induced by a comodule morphism.
 * `TauCeti.Comodule.Cohomology.cochainComplexMap`: the cochain map induced by a comodule morphism.
 * `TauCeti.Comodule.Cohomology.cocyclesMk`: a cochain with zero differential, as a cocycle.
 * `TauCeti.Comodule.Cohomology.cohomologyZeroIso`: the degree-zero cohomology is `Mᴴ`.
@@ -65,10 +63,9 @@ That comparison, which needs the acyclicity of cofree comodules, is not part of 
 
 ## Implementation notes
 
-The naturality of the differential in the comodule is proved by recursion on the degree:
-`TauCeti.Comodule.hochschildDifferential_succ_tmul` expresses the differential in degree `n + 1`
-through the differential in degree `n` and the reduced comultiplication
-`h ↦ Δ h - 1 ⊗ h - h ⊗ 1` of the last factor, which is natural in the other factors.
+The cobar differential is natural in the coefficient comodule by recursion on the degree.
+Naturality of the Hochschild differential follows by appending the signed last coface, since
+the coefficient map leaves the appended unit fixed.
 
 The coefficient universe may be larger than the universe of `H`.
 
@@ -88,46 +85,12 @@ universe u v w
 -- Instantiate the recursive cochain API at the carrier universe `max v w`, so that the
 -- cohomology functor and the cofree vanishing theorem use the same universe parameters.
 
-variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
+variable (R : Type u) [CommRing R]
+
+section HochschildComplex
+
+variable (H : Type v) [Semiring H] [Bialgebra R H]
 variable (M : Type (max v w)) [AddCommGroup M] [Module R M] [Comodule R H M]
-
-/-! ### The reduced comultiplication of the last factor -/
-
-section LastFactor
-
-variable {X Y : Type*} [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
-
-variable (X) in
-/-- The reduced comultiplication of the last tensor factor of `X ⊗ H`. -/
-private noncomputable def lastComul : X ⊗[R] H →ₗ[R] (X ⊗[R] H) ⊗[R] H :=
-  cofreeCoact R H X - ((TensorProduct.mk R X H).flip 1).rTensor H -
-    (TensorProduct.mk R (X ⊗[R] H) H).flip 1
-
-private theorem lastComul_tmul (x : X) (h : H) :
-    lastComul R H X (x ⊗ₜ h) =
-      (TensorProduct.assoc R X H H).symm (x ⊗ₜ Coalgebra.comul h) - (x ⊗ₜ 1) ⊗ₜ h -
-        (x ⊗ₜ h) ⊗ₜ 1 := by
-  simp [lastComul, cofreeCoact_tmul]
-
-/-- The reduced comultiplication of the last factor is natural in the other factors. -/
-private theorem lastComul_comp_rTensor (f : X →ₗ[R] Y) :
-    lastComul R H Y ∘ₗ f.rTensor H = (f.rTensor H).rTensor H ∘ₗ lastComul R H X := by
-  refine TensorProduct.ext' fun x h ↦ ?_
-  simp only [LinearMap.comp_apply, lastComul_tmul, LinearMap.rTensor_tmul, map_sub]
-  rw [LinearMap.rTensor_def, LinearMap.rTensor_def, TensorProduct.map_map_assoc_symm]
-  simp
-
-end LastFactor
-
-/-- The Hochschild differential in degree `n + 1` is the differential in degree `n` tensored
-with `H`, plus `(-1)ⁿ⁺¹` times the reduced comultiplication of the last factor. -/
-private theorem hochschildDifferential_succ_eq (n : ℕ) :
-    hochschildDifferential.{u, v, max v w} R H M (n + 1) = (hochschildDifferential.{u, v, max v w} R
-      H M n).rTensor H +
-      ((-1 : R) ^ (n + 1)) • lastComul R H (hochschildCochains.{u, v, max v w} R H M n) :=
-  TensorProduct.ext' fun x h ↦ by
-    rw [hochschildDifferential_succ_tmul]
-    simp [lastComul_tmul]
 
 /-! ### The cohomology of the Hochschild complex -/
 
@@ -270,107 +233,27 @@ theorem homologyπ_cocyclesMk_zero (m : fixedSubcomodule R H M) :
 
 end Cocycles
 
+end HochschildComplex
+
 /-! ### Functoriality in the coefficients -/
+
+variable (H : Type v) [Semiring H] [Bialgebra R H]
+variable (M : Type (max v w)) [AddCommGroup M] [Module R M] [Comodule R H M]
 
 section Functoriality
 
 variable {R H M} {N P : Type (max v w)} [AddCommGroup N] [Module R N] [Comodule R H N]
   [AddCommGroup P] [Module R P] [Comodule R H P]
 
-/-- The map `f ⊗ id : M ⊗ H^⊗n → N ⊗ H^⊗n` induced on Hochschild cochains by a comodule morphism
-`f : M → N`, which acts on the first tensor factor. -/
-noncomputable def cochainsMap (f : Hom R H M N) :
-    (n : ℕ) → (hochschildCochains.{u, v, max v w} R H M n →ₗ[R] hochschildCochains.{u, v, max v w} R
-      H N n)
-  | 0 => f.toLinearMap
-  | n + 1 => (cochainsMap f n).rTensor H
-
-/-- In degree zero, the induced map on cochains is the comodule morphism itself. -/
-theorem cochainsMap_zero (f : Hom R H M N) : cochainsMap f 0 = f.toLinearMap :=
-  (rfl)
-
-/-- In degree `n + 1`, the induced map on cochains is the map in degree `n` tensored with the
-identity of `H`. -/
-theorem cochainsMap_succ (f : Hom R H M N) (n : ℕ) :
-    cochainsMap f (n + 1) = (cochainsMap f n).rTensor H :=
-  (rfl)
-
-/-- In degree zero, the induced map on cochains is the comodule morphism itself. -/
-@[simp]
-theorem cochainsMap_zero_apply (f : Hom R H M N) (m : M) : cochainsMap f 0 m = f m :=
-  (rfl)
-
-/-- In degree `n + 1`, the induced map on cochains is the map in degree `n` tensored with the
-identity of `H`. -/
-@[simp]
-theorem cochainsMap_succ_tmul (f : Hom R H M N) (n : ℕ) (x : hochschildCochains.{u, v, max v w} R H
-  M n) (h : H) :
-    cochainsMap f (n + 1) (x ⊗ₜ h) = (cochainsMap f n x ⊗ₜ h : hochschildCochains.{u, v, max v w} R
-      H N (n + 1)) :=
-  (rfl)
-
-/-- The identity comodule morphism induces the identity on cochains. -/
--- Simplify before `ComoduleCat.ofHom_id` and `ComoduleCat.ofHom_comp` rewrite the bare
--- comodule morphism in categorical form.
-@[simp↓]
-theorem cochainsMap_id (n : ℕ) : cochainsMap (Hom.id R H M) n = LinearMap.id := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [cochainsMap_succ, ih, LinearMap.rTensor_id]
-
-/-- The map induced on cochains by a composite is the composite of the induced maps. -/
--- Simplify before `ComoduleCat.ofHom_id` and `ComoduleCat.ofHom_comp` rewrite the bare
--- comodule morphism in categorical form.
-@[simp↓]
-theorem cochainsMap_comp (g : Hom R H N P) (f : Hom R H M N) (n : ℕ) :
-    cochainsMap (g.comp f) n = cochainsMap g n ∘ₗ cochainsMap f n := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [cochainsMap_succ, cochainsMap_succ, cochainsMap_succ, ih, LinearMap.rTensor_comp]
-
-/-- The map induced on cochains by a sum of comodule morphisms is the sum of the induced maps. -/
-@[simp]
-theorem cochainsMap_add (f f' : Hom R H M N) (n : ℕ) :
-    cochainsMap (f + f') n = cochainsMap f n + cochainsMap f' n := by
-  induction n with
-  | zero =>
-    rw [cochainsMap_zero, cochainsMap_zero, cochainsMap_zero]
-    exact Hom.add_toLinearMap f f'
-  | succ n ih =>
-    rw [cochainsMap_succ, cochainsMap_succ, cochainsMap_succ, ih, LinearMap.rTensor_add]
-
-/-- The map induced on cochains by a scalar multiple of a comodule morphism is the scalar
-multiple of the induced map. -/
-@[simp]
-theorem cochainsMap_smul (r : R) (f : Hom R H M N) (n : ℕ) :
-    cochainsMap (r • f) n = r • cochainsMap f n := by
-  induction n with
-  | zero =>
-    rw [cochainsMap_zero, cochainsMap_zero]
-    exact Hom.smul_toLinearMap r f
-  | succ n ih => rw [cochainsMap_succ, cochainsMap_succ, ih, LinearMap.rTensor_smul]
-
 /-- The map induced by a comodule morphism commutes with the Hochschild differential. -/
 theorem hochschildDifferential_comp_cochainsMap (f : Hom R H M N) (n : ℕ) :
     hochschildDifferential.{u, v, max v w} R H N n ∘ₗ cochainsMap f n =
       cochainsMap f (n + 1) ∘ₗ hochschildDifferential.{u, v, max v w} R H M n := by
-  induction n with
-  | zero =>
-    refine LinearMap.ext fun (m : M) ↦ ?_
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, hochschildDifferential_zero_apply,
-      hochschildDifferential_zero_apply, cochainsMap_succ, cochainsMap_zero]
-    simp [LinearMap.rTensor_def]
-  | succ n ih =>
-    have h₁ : (hochschildDifferential.{u, v, max v w} R H N n).rTensor H ∘ₗ cochainsMap f (n + 1) =
-        cochainsMap f (n + 2) ∘ₗ (hochschildDifferential.{u, v, max v w} R H M n).rTensor H :=
-      by simpa only [cochainsMap_succ, LinearMap.rTensor_comp] using congrArg (·.rTensor H) ih
-    have h₂ : lastComul R H (hochschildCochains.{u, v, max v w} R H N n) ∘ₗ cochainsMap f (n + 1) =
-        cochainsMap f (n + 2) ∘ₗ lastComul R H (hochschildCochains.{u, v, max v w} R H M n) :=
-      lastComul_comp_rTensor R H (cochainsMap f n)
-    rw [hochschildDifferential_succ_eq, hochschildDifferential_succ_eq, LinearMap.add_comp,
-      LinearMap.comp_add, LinearMap.smul_comp, LinearMap.comp_smul, h₁, h₂]
+  ext x : 1
+  rw [LinearMap.comp_apply, LinearMap.comp_apply,
+    hochschildDifferential_apply_eq_cobarDifferential_add R H N,
+    hochschildDifferential_apply_eq_cobarDifferential_add R H M, map_add, map_smul,
+    cobarDifferential_cochainsMap_apply, cochainsMap_succ_tmul]
 
 /-- The Hochschild differential commutes with the map on individual cochains. -/
 theorem hochschildDifferential_cochainsMap_apply (f : Hom R H M N) (n : ℕ)
@@ -456,10 +339,8 @@ theorem homologyMap_comp_cohomologyZeroIso_hom (f : Hom R H M N) :
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hx ⊢
   rw [coe_cohomologyZeroIso_hom_homologyπ, ModuleCat.hom_ofHom, Hom.fixedMap_apply,
     coe_cohomologyZeroIso_hom_homologyπ]
-  -- `hx`, with `(cochainComplexMap f).f 0` unfolded to `f` (`cochainComplexMap_f`,
-  -- `cochainsMap_zero_apply`) up to the identification of
-  -- `(hochschildComplex R H M).X 0` with `M`.
-  exact hx
+  rw [cochainComplexMap_f] at hx
+  exact hx.trans (cochainsMap_zero_apply f _)
 
 end Functoriality
 

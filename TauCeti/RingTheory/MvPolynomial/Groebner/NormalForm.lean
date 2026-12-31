@@ -9,6 +9,7 @@ public import Mathlib.Order.UpperLower.Closure
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Basic
 public import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
+import TauCeti.Data.Finsupp.Order
 
 /-!
 # Standard monomials and normal forms
@@ -32,6 +33,8 @@ coefficients, and constructs the corresponding linear normal-form map.
 
 * `MonomialOrder.standardMonomials_top`: the unit ideal has no standard monomials over a
   nontrivial commutative semiring.
+* `MonomialOrder.standardMonomials_eq_empty_of_degree_eq_zero`: more generally, a nonzero member
+  of `I` with leading monomial `1` leaves no standard monomials.
 * `MonomialOrder.disjoint_restrictSupport_standardMonomials`: no nonzero polynomial supported on
   the standard monomials of `I` lies in `I`. This holds for every ideal, with no Gröbner basis.
 * `MonomialOrder.standardMonomials_span_leadingTerm`: `I` and its ideal of leading terms have the
@@ -91,13 +94,18 @@ theorem mem_standardMonomials_iff :
     c ∈ m.standardMonomials I ↔ ∀ p ∈ I, p ≠ 0 → ¬ m.degree p ≤ c :=
   Iff.rfl
 
+/-- A nonzero member of `I` whose leading monomial is `1` leaves no standard monomials. -/
+theorem standardMonomials_eq_empty_of_degree_eq_zero {p : MvPolynomial σ R} (hp : p ∈ I)
+    (hp₀ : p ≠ 0) (hdeg : m.degree p = 0) : m.standardMonomials I = ∅ :=
+  Set.eq_empty_of_forall_notMem fun c hc ↦
+    mem_standardMonomials_iff.mp hc p hp hp₀ (hdeg ▸ (_root_.zero_le : 0 ≤ c))
+
 variable (m) in
 /-- The unit ideal over a nontrivial commutative semiring has no standard monomials. -/
 @[simp]
 theorem standardMonomials_top [Nontrivial R] :
-    m.standardMonomials (⊤ : Ideal (MvPolynomial σ R)) = ∅ := by
-  refine Set.eq_empty_of_forall_notMem fun c hc ↦ ?_
-  exact mem_standardMonomials_iff.mp hc 1 Submodule.mem_top one_ne_zero (by simp)
+    m.standardMonomials (⊤ : Ideal (MvPolynomial σ R)) = ∅ :=
+  standardMonomials_eq_empty_of_degree_eq_zero Submodule.mem_top one_ne_zero (by simp)
 
 variable (m I) in
 /-- The standard monomials of `I` form a lower set: a divisor of a standard monomial is
@@ -128,6 +136,28 @@ theorem IsGroebnerBasis.mem_standardMonomials_iff (h : m.IsGroebnerBasis G I) :
   refine ⟨fun hc g hg ↦ hc g (h.subset hg), fun hc p hp hp0 hpc ↦ ?_⟩
   obtain ⟨g, hgG, hg0, hgp⟩ := h.exists_degree_le_degree hp hp0
   exact hc g hgG hg0 (hgp.trans hpc)
+
+/-- The standard monomials are empty exactly when a nonzero basis element has leading
+monomial `1`. -/
+theorem IsGroebnerBasis.standardMonomials_eq_empty_iff (h : m.IsGroebnerBasis G I) :
+    m.standardMonomials I = ∅ ↔ ∃ g ∈ G, g ≠ 0 ∧ m.degree g = 0 := by
+  rw [← (m.isLowerSet_standardMonomials I).bot_notMem, h.mem_standardMonomials_iff]
+  push Not
+  simp [_root_.bot_eq_zero]
+
+/-- A power of `X i` is nonstandard precisely when a nonzero basis element has a
+pure leading power of `X i` with no larger exponent. The exponent may be zero. -/
+theorem IsGroebnerBasis.single_notMem_standardMonomials_iff
+    (h : m.IsGroebnerBasis G I) {i : σ} {n : ℕ} :
+    Finsupp.single i n ∉ m.standardMonomials I ↔
+      ∃ k ≤ n, ∃ g ∈ G, g ≠ 0 ∧ m.degree g = Finsupp.single i k := by
+  rw [h.mem_standardMonomials_iff]
+  push Not
+  constructor
+  · rintro ⟨g, hg, hg₀, hle⟩
+    exact ⟨m.degree g i, by simpa using hle i, g, hg, hg₀, Finsupp.eq_single_of_le_single hle⟩
+  · rintro ⟨k, hkn, g, hg, hg₀, hk⟩
+    exact ⟨g, hg, hg₀, hk.trans_le (Finsupp.single_le_single.mpr hkn)⟩
 
 variable (m) in
 /-- The leading exponents of nonzero elements of an ideal are nonstandard. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Chebyshev
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Integrating weights against the Chebyshev function
@@ -36,12 +37,7 @@ open MeasureTheory Set
 theorem IntervalIntegrable.mul_chebyshevTheta {w : ℝ → ℝ} {μ : Measure ℝ} {a b : ℝ}
     (hw : IntervalIntegrable w μ a b) :
     IntervalIntegrable (fun t ↦ w t * Chebyshev.theta t) μ a b := by
-  rw [intervalIntegrable_iff] at hw ⊢
-  refine Integrable.mul_bdd (c := Chebyshev.theta (max a b)) hw
-    Chebyshev.theta_mono.measurable.aestronglyMeasurable ?_
-  filter_upwards [ae_restrict_mem measurableSet_uIoc] with t ht
-  rw [Real.norm_eq_abs, abs_of_nonneg (Chebyshev.theta_nonneg t)]
-  exact Chebyshev.theta_mono ht.2
+  simpa only [mul_comm (w _)] using (Chebyshev.theta_mono.monotoneOn _).intervalIntegrable_mul hw
 
 namespace Chebyshev
 

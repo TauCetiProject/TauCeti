@@ -59,6 +59,8 @@ non-integral `ι`-weight that is not pure in the sense of Weil numbers.
   Weil `q`-number of weight `m`.
 * `TauCeti.isMixed_smul_one_iff`: the line `K^{(b)}` is mixed exactly when `b` is a Weil `q`-number
   of some integer weight.
+* `TauCeti.IsMixed.isMixed_smul_iff_exists_isWeilNumber`: the twist by `b` of a mixed endomorphism
+  of a nonzero space is mixed exactly when `b` is a Weil `q`-number of some integer weight.
 * `TauCeti.weightPart_smul`: the weight decomposition of `b • F` is that of `F`, translated.
 * `TauCeti.isMixed_smul_iff`, `TauCeti.weightMultiset_smul`: mixedness and the weight multiset.
 * `TauCeti.map_iotaWeight_aroots_charpoly_smul`: the `ι`-weights of the characteristic roots of
@@ -158,6 +160,24 @@ theorem isMixed_smul_iff (hb : IsWeilNumber q m b) : IsMixed q (b • F) ↔ IsM
     LinearMap.aroots_charpoly_smul F hb'.ne_zero.isUnit, Multiset.forall_mem_map_iff]
   refine forall₂_congr fun α _ ↦ ⟨fun ⟨k, hk⟩ ↦ ⟨k - m, ?_⟩, fun ⟨k, hk⟩ ↦ ⟨m + k, hb'.mul hk⟩⟩
   rwa [← hb'.mul_left_iff, add_sub_cancel]
+
+/-- On a nonzero space, the twist `b • F` of a mixed endomorphism `F` is mixed exactly when `b` is a
+Weil `q`-number of some integer weight. -/
+theorem IsMixed.isMixed_smul_iff_exists_isWeilNumber [Nontrivial V] (hF : IsMixed q F) :
+    IsMixed q (b • F) ↔ ∃ m : ℤ, IsWeilNumber q m b := by
+  refine ⟨fun h ↦ ?_, fun ⟨m, hm⟩ ↦ (isMixed_smul_iff hm).2 hF⟩
+  rcases eq_or_ne b 0 with rfl | hb
+  · rwa [zero_smul, ← zero_smul K (1 : End K V), isMixed_smul_one_iff] at h
+  -- For a characteristic root `α` of `F`, both `α` and `b * α` are Weil numbers.
+  obtain ⟨α, hα⟩ := Multiset.card_pos_iff_exists_mem.1
+    ((F.card_aroots_charpoly (AlgebraicClosure K)).symm ▸ finrank_pos)
+  have hb' : IsUnit (algebraMap K (AlgebraicClosure K) b) := by simpa using hb
+  obtain ⟨m, hm⟩ := h.exists_isWeilNumber_of_mem_aroots (α := algebraMap K _ b * α) <| by
+    rw [LinearMap.aroots_charpoly_smul F hb']
+    exact Multiset.mem_map_of_mem _ hα
+  obtain ⟨n, hn⟩ := hF.exists_isWeilNumber_of_mem_aroots hα
+  refine ⟨m + -n, (isWeilNumber_map_iff (algebraMap K (AlgebraicClosure K))).1 ?_⟩
+  simpa only [mul_inv_cancel_right₀ hn.ne_zero] using hm.mul hn.inv
 
 /-- If `F` is mixed and `b` is a Weil `q`-number of weight `m`, then the weight multiset of the
 twist `b • F` is that of `F` translated by `m`. Mixedness is needed: a characteristic root that is

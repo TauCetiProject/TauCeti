@@ -30,6 +30,9 @@ Induction on the length shows that each rescaled coefficient is the image of a p
 `q` under the injective substitution `q ↦ v ^ 2`. This defines `CoxeterSystem.rPolynomial`,
 which satisfies `TauCeti.RConditions` (`CoxeterSystem.rConditions_rPolynomial`); with the
 uniqueness already established this gives `CoxeterSystem.existsUnique_rConditions`.
+The recursion then computes the first values `R(e, s) = q - 1` and, for distinct simple
+reflections `s` and `t`, `R(e, s t) = (q - 1) ^ 2`
+(`CoxeterSystem.rPolynomial_one_simple_mul_simple`).
 
 ## Main definitions
 
@@ -263,6 +266,19 @@ theorem rPolynomial_eq_of_not_isRightDescent {u w : W} {i : B} (hw : cs.IsRightD
     rPolynomial cs u w = X * rPolynomial cs (u * cs.simple i) (w * cs.simple i) +
       (X - 1) * rPolynomial cs u (w * cs.simple i) :=
   (rConditions_rPolynomial cs).ascent u w i hw hu
+
+/-- The R-polynomial from the identity to a product `s t` of two distinct simple reflections is
+`(q - 1) ^ 2`. -/
+theorem rPolynomial_one_simple_mul_simple {i j : B} (hij : i ≠ j) :
+    rPolynomial cs 1 (cs.simple i * cs.simple j) = (X - 1) ^ 2 := by
+  have hred : cs.IsReduced [i, j] := cs.isReduced_pair_iff.2 hij
+  have hj : cs.IsRightDescent (cs.simple i * cs.simple j) j := by
+    simpa [wordProd_cons] using hred.isRightDescent_wordProd_concat (ω := [i])
+  have hji : ¬cs.BruhatLE (cs.simple j) (cs.simple i) := by
+    simpa using (cs.simple_injective.ne hij).symm
+  rw [rPolynomial_eq_of_not_isRightDescent hj (cs.not_isRightDescent_one j),
+    simple_mul_simple_cancel_right, one_mul]
+  simp [hji, sq]
 
 end CoxeterSystem
 

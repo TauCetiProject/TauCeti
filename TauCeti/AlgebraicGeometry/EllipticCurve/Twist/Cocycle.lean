@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.KrullTopology
+public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Aut
 import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisDescent
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Galois
@@ -25,6 +26,11 @@ trivial exactly when `V` is isomorphic to `W` over `K`.
 The construction applies in every characteristic, including over a separable closure of
 an imperfect field. It does not assume ellipticity: the equation-level construction also
 makes sense for singular Weierstrass cubics.
+
+## Main definitions
+
+* `WeierstrassCurve.SemilinearAut W L`: the group `Aut(W_L) ⋊ Gal(L/K)` of `K`-semilinear
+  automorphisms of `W_L`, for the Galois action on the coefficients of automorphisms.
 
 ## Main results
 
@@ -99,6 +105,14 @@ instance : MulDistribMulAction Gal(L/K) (W.AutCoeff L) where
   smul_mul σ a b := by
     apply AutCoeff.ext
     simp
+
+variable (L) in
+/-- The group `Aut(W_L) ⋊ Gal(L/K)` of `K`-semilinear automorphisms of a Weierstrass curve `W`
+over `K` after base change to `L`, where `Gal(L/K)` acts on `Aut(W_L)` by applying `σ` to the
+coefficients of a change of variables (`WeierstrassCurve.autCoeffEquiv_symm_smul`). The product
+is `(α, σ) (β, τ) = (α * σ(β), σ τ)`. -/
+abbrev SemilinearAut : Type _ :=
+  W.AutCoeff L ⋊[MulDistribMulAction.toMulAut Gal(L/K) (W.AutCoeff L)] Gal(L/K)
 
 /-- Over an algebraic extension the discrete automorphism group has a continuous Galois
 action: its orbit maps depend on only four algebraic coefficients. -/

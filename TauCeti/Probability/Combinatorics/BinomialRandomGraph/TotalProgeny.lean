@@ -25,6 +25,7 @@ size of a component of a sparse random graph is compared with a single branching
 
 Both bounds are stated for a whole range of numbers of trials: any `m ≥ |V| - 1` above and any
 `m ≤ |V| + 1 - k` below. In particular they hold with `Bin(n, p)` above and `Bin(n - k, p)` below.
+For `0 < p < 1` the range above is the largest possible.
 
 ## Main results
 
@@ -32,6 +33,8 @@ Both bounds are stated for a whole range of numbers of trials: any `m ≥ |V| - 
   size.
 * `SimpleGraph.le_binomialRandom_le_componentSize`: the lower bound on the tail of the component
   size.
+* `SimpleGraph.forall_binomialRandom_le_componentSize_le_iff`: for `0 < p < 1` the upper bound holds
+  at every level exactly for `m ≥ |V| - 1` trials.
 
 ## References
 
@@ -72,5 +75,28 @@ theorem le_binomialRandom_le_componentSize (p : I) (v : V) {m k : ℕ}
   have hiid := Measure.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ) Bin(m, p)
   rw [markovChainLaw_gwKernel_le_totalProgeny_eq hiid.iIndepFun hiid.hasLaw]
   exact infinitePi_binomial_le_binomialRandom_le_componentSize p v hm
+
+/-- **The number of trials in the upper bound is sharp.** For `0 < p < 1`, the total progeny of a
+Galton–Watson process with offspring law `Bin(m, p)` dominates the size of the component of a vertex
+of `G(V, p)` at every level `k` exactly when `m ≥ |V| - 1`. For smaller `m` the bound already fails
+at `k = 2`. -/
+theorem forall_binomialRandom_le_componentSize_le_iff {p : I} (hp0 : 0 < p) (hp1 : p < 1) (v : V)
+    {m : ℕ} :
+    (∀ k : ℕ, G(V, p) {G | k ≤ G.componentSize v} ≤
+      markovChainLaw (dirac 1) (gwKernel Bin(m, p)) {x | (k : ℕ∞) ≤ totalProgeny x}) ↔
+        Fintype.card V - 1 ≤ m := by
+  refine ⟨fun h ↦ ?_, binomialRandom_le_componentSize_le p v⟩
+  -- The total progeny is at least `2` unless the first individual has no children.
+  have htail (l : ℕ) : (markovChainLaw (dirac 1) (gwKernel Bin(l, p))).real
+      {x | ((2 : ℕ) : ℕ∞) ≤ totalProgeny x} = 1 - (1 - p : ℝ) ^ l := by
+    simpa [binomial_real_singleton] using
+      isGaltonWatson_coord.measureReal_le_totalProgeny_eq_one_sub_sum (ν := Bin(l, p)) 2
+  have h2 := ENNReal.toReal_mono (measure_ne_top _ _)
+    ((le_binomialRandom_le_componentSize p v (m := Fintype.card V - 1) (k := 2) (by omega)).trans
+      (h 2))
+  rw [← measureReal_def, ← measureReal_def, htail, htail, sub_le_sub_iff_left] at h2
+  have hp0' : (0 : ℝ) < p := hp0
+  have hp1' : (p : ℝ) < 1 := hp1
+  exact (pow_le_pow_iff_right_of_lt_one₀ (sub_pos.2 hp1') (sub_lt_self 1 hp0')).1 h2
 
 end SimpleGraph

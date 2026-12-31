@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.Truncated.Basic
+public import TauCeti.RingTheory.WittVector.Truncated.Frobenius
 public import TauCeti.RingTheory.WittVector.Teichmuller.Basic
+
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # Teichmüller representatives in finite Witt rings
 
 The finite Teichmüller map is the truncation of the full Witt representative.
-Multiplication by `[a]` scales coordinate `i` by `a ^ p ^ i`.
+Multiplication by `[a]` scales coordinate `i` by `a ^ p ^ i`, and Frobenius
+sends `[a]` to `[a] ^ p`.
 -/
 
 public section
@@ -51,6 +54,13 @@ theorem map_teichmuller (f : A →+* B) (a : A) :
     map n f (teichmuller p n a) = teichmuller p n (f a) := by
   rw [← wittVector_truncate_teichmuller, map_wittVector_truncate,
     WittVector.map_teichmuller, wittVector_truncate_teichmuller]
+
+/-- The finite Frobenius sends a Teichmüller representative `[a]` to `[a] ^ p = [a ^ p]`. -/
+@[simp]
+theorem frobenius_teichmuller (a : A) :
+    frobenius n (teichmuller p (n + 1) a) = teichmuller p n a ^ p := by
+  rw [← wittVector_truncate_teichmuller, frobenius_wittVector_truncate,
+    WittVector.frobenius_teichmuller, map_pow, wittVector_truncate_teichmuller]
 
 /-- The coordinates of a finite Teichmüller representative. -/
 @[simp]

@@ -341,9 +341,7 @@ theorem exists_associated_untilt_pow_natCast :
   obtain ⟨t, ht⟩ := exists_associated_untilt_natCast (p := p) (A := A)
   obtain ⟨s, rfl⟩ := (frobeniusEquiv (PreTilt A p) p).surjective t
   rw [_root_.frobeniusEquiv_apply, frobenius_def, map_pow] at ht
-  exact ⟨s, ht, .of_span_singleton_pow_eq hp.out.ne_zero <| le_antisymm
-    (span_singleton_le_span_singleton.mpr ht.symm.dvd)
-    (span_singleton_le_span_singleton.mpr ht.dvd)⟩
+  exact ⟨s, ht, .span_singleton_of_pow_mem (mem_span_singleton.mpr ht.symm.dvd)⟩
 
 /-- **The sharp map preserves the Jacobson radical.** If `e` lies in the Jacobson radical of the
 tilt of an integral perfectoid ring `A`, then `e♯` lies in the Jacobson radical of `A`. -/
@@ -364,13 +362,9 @@ of `p` (`associated_untilt_coeff_zero`; Česnavičius–Scholze, *Purity for fla
 §2.1.2). -/
 theorem isAdicComplete_span_coeff_zero {g : WittVector p (PreTilt A p)}
     (hg : RingHom.ker (fontaineTheta A p) = span {g}) :
-    IsAdicComplete (span {g.coeff 0}) (PreTilt A p) := by
-  have h := associated_untilt_coeff_zero hg
-  have : IsAdicComplete (span {(g.coeff 0).untilt}) A := by
-    obtain ⟨u, hu⟩ := h
-    rw [← span_singleton_mul_right_unit u.isUnit, hu]
-    infer_instance
-  exact PreTilt.isAdicComplete_span_singleton h.dvd
+    IsAdicComplete (span {g.coeff 0}) (PreTilt A p) :=
+  WittVector.isAdicComplete_span_coeff_zero_of_mem_ker_fontaineTheta
+    (hg ▸ mem_span_singleton_self g)
 
 /-- For `t` in the tilt of an integral perfectoid ring with `t♯ ∣ p`, the tilt is `t`-adically
 complete if and only if the ring is `t♯`-adically complete. -/

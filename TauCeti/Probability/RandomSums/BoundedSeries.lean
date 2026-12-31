@@ -14,6 +14,7 @@ import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.Probability.ProductMeasure
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.BoundedInProbability
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Sign
 import TauCeti.Probability.IndependentSeries.LevyEquivalence
@@ -158,13 +159,9 @@ private theorem exists_forall_measure_le_norm_partialSum_sub_le_of_separable
     exact Finset.measurable_sum _ fun i _ ↦ hZ i
   -- The blocks read disjoint sets of summands, so they are independent.
   have hYi : iIndepFun Y μ := by
-    have hblock := hi.iIndep_blockSigma (fun _ i _ ↦ hZ i)
-      (B := fun j ↦ Set.Ico (c j) (c (j + 1))) (Monotone.pairwise_disjoint_on_Ico_succ hmono)
-    rw [iIndepFun_iff_iIndep]
-    refine iIndep_of_iIndep_of_le hblock fun j ↦ Measurable.comap_le ?_
-    rw [hYsum j]
-    exact Finset.measurable_sum _ fun i hi' ↦
-      measurable_blockSigma_of_mem (Finset.coe_Ico (c j) (c (j + 1)) ▸ hi')
+    rw [funext hYsum]
+    exact hi.finsetSum_of_pairwise_disjoint (fun i ↦ (hZ i).aemeasurable) fun j k hjk ↦ by
+      simpa [← Finset.disjoint_coe] using hmono.pairwise_disjoint_on_Ico_succ hjk
   have hYs (j : ℕ) : IdentDistrib (fun ω ↦ -Y j ω) (Y j) μ μ := by
     rw [hYsum j]
     exact hi.identDistrib_neg_finsetSum _ fun i _ ↦ hs i
@@ -257,9 +254,7 @@ theorem exists_ae_tendsto_partialSum_of_ae_bounded (hi : iIndepFun Z μ)
   have hiV : iIndepFun Z' μ :=
     (iIndepFun.congr (fun i ↦ (hZ i).ae_eq_mk) hi).comp (fun _ ↦ r) fun _ ↦ hr
   have hsV (i : ℕ) : IdentDistrib (fun ω ↦ -Z' i ω) (Z' i) μ μ :=
-    (IdentDistrib.of_ae_eq (hr.comp_aemeasurable (hZ i).aemeasurable.neg) (hretneg i)).symm.trans
-      (((hs i).comp hr).trans
-        (IdentDistrib.of_ae_eq (hr.comp_aemeasurable (hZ i).aemeasurable) (hret i)))
+    ((hs i).comp hr).congr (hretneg i) (hret i)
   have hbV : ∀ᵐ ω ∂μ, ∃ M : ℝ, ∀ n, ‖partialSum Z' n ω‖ ≤ M := by
     filter_upwards [hb, hsum] with ω ⟨M, hM⟩ hω
     exact ⟨M, fun n ↦ by rw [← Submodule.norm_coe, hω n]; exact hM n⟩

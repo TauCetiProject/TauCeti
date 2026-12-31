@@ -37,11 +37,19 @@ separated over a base that agree over the base and on `D₊(Z)` are equal.
 
 * `WeierstrassCurve.opensRange_chartι`: the image of the chart `chartι W i` is the standard affine
   open `D₊(Xᵢ)`.
-* `WeierstrassCurve.exists_mem_range_chartι`: the three charts cover the projective model.
+* `WeierstrassCurve.iSup_opensRange_chartι` and `WeierstrassCurve.exists_mem_range_chartι`: the
+  three charts cover the projective model; `WeierstrassCurve.iSup_basicOpen_coord_down` is the
+  same cover by the standard opens `D₊(Xᵢ)`, indexed by `ULift (Fin 3)`.
+* `WeierstrassCurve.chartι_eq_SpecMap_fromSpec`: the chart `D₊(Xᵢ)` is the inclusion of the
+  affine open `D₊(Xᵢ)`, precomposed with `Spec` of a ring isomorphism.
 * `WeierstrassCurve.isSchemeTheoreticallyDominant_chartι_two`: the chart `D₊(Z)` is
   scheme-theoretically dense in the projective model.
 * `WeierstrassCurve.chartι_projModelOver`: on the chart `D₊(Xᵢ)`, the structure morphism of the
   projective model is `Spec` of the structure map `R → ChartRing i`.
+* `WeierstrassCurve.projModelOver_iff_forall_chart`: a property of morphisms of schemes that is
+  local on the source and on the target holds for the structure morphism of the projective model
+  exactly when the corresponding property of ring homomorphisms holds for the three maps
+  `R → ChartRing i`.
 * `WeierstrassCurve.chartPairι_fst` and `WeierstrassCurve.chartPairι_snd`: the two projections of
   `E ×_S E` on the product of two charts.
 * `WeierstrassCurve.SpecMap_desc_chartPairι`: the point of the product of two charts given by two
@@ -112,15 +120,37 @@ theorem opensRange_chartι (i : Fin 3) :
     (W.chartι i).opensRange = Proj.basicOpen W.toProjective.grading (W.toProjective.coord i) :=
   (Scheme.Hom.opensRange_comp_of_isIso _ _).trans (Proj.opensRange_awayι _ _ _ _)
 
+/-- The images of the charts `D₊(X₀)`, `D₊(X₁)` and `D₊(X₂)` cover the projective model. -/
+theorem iSup_opensRange_chartι : ⨆ i, (W.chartι i).opensRange = ⊤ := by
+  rw [iSup_congr W.opensRange_chartι,
+    Proj.iSup_basicOpen_eq_top _ _ W.toProjective.irrelevant_le_span_range_coord]
+
 /-- The charts `D₊(X₀)`, `D₊(X₁)` and `D₊(X₂)` cover the projective model. -/
 theorem exists_mem_range_chartι (y : W.projModel) : ∃ i, y ∈ Set.range (W.chartι i) := by
-  -- the opens `D₊(Xᵢ)` cover the projective model, and `D₊(Xᵢ)` is the image of the chart `i`
-  have hy : y ∈ ⨆ i, (W.chartι i).opensRange := by
-    rw [iSup_congr W.opensRange_chartι,
-      Proj.iSup_basicOpen_eq_top _ _ W.toProjective.irrelevant_le_span_range_coord]
-    exact TopologicalSpace.Opens.mem_top y
+  have hy : y ∈ ⨆ i, (W.chartι i).opensRange :=
+    W.iSup_opensRange_chartι ▸ TopologicalSpace.Opens.mem_top y
   obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp hy
   exact ⟨i, Set.mem_range.mpr (Scheme.Hom.mem_opensRange.mp hi)⟩
+
+/-- The standard opens of the three homogeneous coordinates cover the projective model. The
+coordinates are indexed by `ULift (Fin 3)`, in the universe of the coefficient ring. -/
+theorem iSup_basicOpen_coord_down :
+    ⨆ i : ULift.{u} (Fin 3), Proj.basicOpen W.toProjective.grading (W.toProjective.coord i.down) =
+      ⊤ := by
+  rw [iSup_ulift, ← W.iSup_opensRange_chartι]
+  exact (iSup_congr W.opensRange_chartι).symm
+
+/-- The chart `D₊(Xᵢ)` is the inclusion of the affine open `D₊(Xᵢ)`, precomposed with `Spec` of the
+ring map from its sections to the chart ring. -/
+theorem chartι_eq_SpecMap_fromSpec (i : Fin 3) :
+    W.chartι i = Spec.map ((Proj.basicOpenIsoAway W.toProjective.grading
+        (W.toProjective.coord i) (W.toProjective.coord_mem_grading i) one_pos).inv ≫
+          CommRingCat.ofHom (W.toProjective.awayEquivChartRing i : _ →+* _)) ≫
+      (Proj.isAffineOpen_basicOpen W.toProjective.grading (W.toProjective.coord i)
+        (W.toProjective.coord_mem_grading i) one_pos).fromSpec := by
+  rw [Proj.fromSpec_basicOpen (W.toProjective.coord_mem_grading i) one_pos, chartι_def,
+    ← Proj.basicOpenIsoAway_hom _ _ (W.toProjective.coord_mem_grading i) one_pos,
+    ← Category.assoc, ← Spec.map_comp, Iso.hom_inv_id_assoc]
 
 /-- The standard affine chart `D₊(Z)` is scheme-theoretically dense in the projective Weierstrass
 model: the open immersion `chartι W 2` is scheme-theoretically dominant. -/
@@ -140,6 +170,24 @@ theorem chartι_projModelOver (i : Fin 3) : W.chartι i ≫ W.projModelOver =
   congr 1
   ext
   simp
+
+/-- **Properties of the structure morphism are checked on the charts.** If the property `P` of
+morphisms of schemes is given locally by the property `Q` of ring homomorphisms, then the structure
+morphism of the projective model satisfies `P` exactly when the structure maps `R → ChartRing i` of
+the three charts satisfy `Q`. -/
+theorem projModelOver_iff_forall_chart {P : MorphismProperty Scheme.{u}}
+    {Q : ∀ {A B : Type u} [CommRing A] [CommRing B], (A →+* B) → Prop} [HasRingHomProperty P Q] :
+    P W.projModelOver ↔ ∀ i, Q (algebraMap R (W.toProjective.ChartRing i)) := by
+  have : IsZariskiLocalAtSource P :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (P := P) (Q := Q)
+  rw [IsZariskiLocalAtSource.iff_of_iSup_eq_top (P := P) _ W.iSup_opensRange_chartι]
+  refine forall_congr' fun i ↦ ?_
+  have h := HasRingHomProperty.Spec_iff (P := P)
+    (φ := CommRingCat.ofHom (algebraMap R (W.toProjective.ChartRing i)))
+  rw [← chartι_projModelOver] at h
+  refine Iff.trans ?_ h
+  rw [← MorphismProperty.cancel_left_of_respectsIso P (W.chartι i).isoOpensRange.hom,
+    ← Category.assoc, Scheme.Hom.isoOpensRange_hom_ι]
 
 /-- The product `D₊(Xᵢ) ×_S D₊(Xⱼ)` of two standard affine charts of `E = projModel W` over
 `S = Spec R`, as a morphism `Spec (ChartRing i ⊗[R] ChartRing j) ⟶ E ×_S E`. It is an open

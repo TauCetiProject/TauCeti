@@ -21,7 +21,8 @@ product space `E` satisfies the logarithmic Sobolev inequality
 `Ent(f²) ≤ 2 ∫ ‖∇f‖² d(stdGaussian E)` for the full smooth test class, with a constant that does
 not depend on the dimension. On a nontrivial space the admissible constants are exactly those at
 least `1`. As a consequence, every `K`-Lipschitz function `f` satisfies the Gaussian
-concentration inequality `P(|f - E f| ≥ t) ≤ 2 exp (-t² / (2 K²))` for every `t ≥ 0`.
+concentration inequality `P(|f - E f| ≥ t) ≤ 2 exp (-t² / (2 K²))` for every `t ≥ 0`, and the
+one-sided bound `P(f - E f ≥ t) ≤ exp (-t² / (2 K²))`.
 
 The one-dimensional inequality is `TauCeti.Probability.logSobolevInequality_gaussianReal_zero_one`.
 Tensorization (`MeasureTheory.Measure.LogSobolevInequality.piLp`) gives the product of standard
@@ -39,6 +40,9 @@ marginal, which is the one-dimensional standard Gaussian, so it is at least `1` 
   constant `C` is admissible iff `1 ≤ C`.
 * `TauCeti.Probability.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_stdGaussian`:
   Gaussian concentration of Lipschitz functions about their mean.
+* `TauCeti.Probability.measureReal_sub_integral_ge_le_of_lipschitzWith_stdGaussian` and
+  `TauCeti.Probability.measureReal_integral_sub_ge_le_of_lipschitzWith_stdGaussian`: the one-sided
+  bounds `P(f - E f ≥ t) ≤ exp (-t² / (2 K²))` and `P(E f - f ≥ t) ≤ exp (-t² / (2 K²))`.
 * `ProbabilityTheory.HasLaw.toLp_stdGaussian`: an array with independent standard Gaussian
   coordinates, viewed in Euclidean space, has the standard Gaussian law.
 * `ProbabilityTheory.HasLaw.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_pi`:
@@ -102,6 +106,28 @@ theorem measureReal_abs_sub_integral_ge_le_of_lipschitzWith_stdGaussian {f : E �
       2 * Real.exp (-t ^ 2 / (2 * (K : ℝ) ^ 2)) := by
   simpa only [one_mul] using
     (logSobolevInequality_stdGaussian E).measureReal_abs_sub_integral_ge_le_of_lipschitzWith hf ht
+
+/-- **One-sided Gaussian concentration of Lipschitz functions.** Under the standard Gaussian on a
+finite-dimensional real inner product space, a `K`-Lipschitz function exceeds its mean by at
+least `t ≥ 0` with probability at most `exp (-t² / (2 K²))`, whatever the dimension. For `K = 0`
+the right side is `1`. -/
+theorem measureReal_sub_integral_ge_le_of_lipschitzWith_stdGaussian {f : E → ℝ} {K : ℝ≥0}
+    (hf : LipschitzWith K f) {t : ℝ} (ht : 0 ≤ t) :
+    (stdGaussian E).real {x | t ≤ f x - ∫ y, f y ∂stdGaussian E} ≤
+      Real.exp (-t ^ 2 / (2 * (K : ℝ) ^ 2)) := by
+  simpa only [one_mul] using
+    (logSobolevInequality_stdGaussian E).measureReal_sub_integral_ge_le_of_lipschitzWith hf ht
+
+/-- **One-sided Gaussian concentration of Lipschitz functions below the mean.** Under the
+standard Gaussian on a finite-dimensional real inner product space, a `K`-Lipschitz function
+falls below its mean by at least `t ≥ 0` with probability at most `exp (-t² / (2 K²))`, whatever
+the dimension. -/
+theorem measureReal_integral_sub_ge_le_of_lipschitzWith_stdGaussian {f : E → ℝ} {K : ℝ≥0}
+    (hf : LipschitzWith K f) {t : ℝ} (ht : 0 ≤ t) :
+    (stdGaussian E).real {x | t ≤ (∫ y, f y ∂stdGaussian E) - f x} ≤
+      Real.exp (-t ^ 2 / (2 * (K : ℝ) ^ 2)) := by
+  simpa only [one_mul] using
+    (logSobolevInequality_stdGaussian E).measureReal_integral_sub_ge_le_of_lipschitzWith hf ht
 
 end TauCeti.Probability
 

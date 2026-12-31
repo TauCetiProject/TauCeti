@@ -61,9 +61,10 @@ theorem resistance_eq_effResistance (m : ℕ) {x y : Plane} (hx : x ∈ vertices
 /-- Distinct corners are at resistance `2/3`. -/
 theorem resistance_corner {i j : Fin 3} (hij : i ≠ j) :
     resistance (corner i) (corner j) = 2 / 3 := by
-  rw [resistance_eq_effResistance 0 (corner_mem_vertices 0 i) (corner_mem_vertices 0 j),
-    effResistance_levelNetwork_zero_corner hij, ENNReal.ofReal_div_of_pos (by norm_num)]
-  simp
+  have h := resistance_eq_effResistance 0 (cornerVertex 0 i).property (cornerVertex 0 j).property
+  rw [effResistance_levelNetwork_corner 0 hij, coe_cornerVertex, coe_cornerVertex,
+    ENNReal.ofReal_div_of_pos (by norm_num)] at h
+  simpa using h
 
 /-- Resistance separates points. -/
 @[simp]

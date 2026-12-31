@@ -8,6 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Schrodinger.Sobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.FormalAdjoint
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.InnerProduct
+import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Differential
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.BesselPotential
+import TauCeti.Topology.Algebra.Module.Complement
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 
 /-!
@@ -39,14 +42,18 @@ operator whose potential is only `H^s`, and `⟪i ψ, i ψ⟫ = ⟪ψ, ψ⟫` if
 multiplication by `i`
 (`TauCeti.SquareChartPartition.sobolevInnerL_sobolevComplexStructureL_sobolevComplexStructureL`).
 
-If `M` is connected and `ψ ≠ 0`, this operator is an isomorphism `H^(s + 1) → H^(s - 1)`. Hence the
-gauge directions and the **linear slice** `ker d₀*` are complementary closed subspaces,
+If `M` is connected and `ψ ≠ 0`, this operator is an isomorphism `H^(s + 1) → H^(s - 1)`. At
+`ψ = 0` it is `4 Δ⁺`, which is not invertible: the infinitesimal stabilizer `ker d₀` of a reducible
+configuration is the line of constant functions
+(`TauCeti.SeibergWitten.ker_sobolevGaugeDirection_zero`), and the functions of mean value zero are a
+complement
+(`TauCeti.SeibergWitten.isTopCompl_ker_sobolevIntegralL_ker_sobolevGaugeDirection_zero`). In both
+cases the gauge directions and the **linear slice** `ker d₀*` are complementary closed subspaces,
 
 `H^s(T*M) × H^s(W) = d₀ H^(s + 1) ⊕ ker d₀*`,
 
-the splitting that the implicit function theorem needs to construct local slices for the gauge
-action at `ψ`. At `ψ = 0` the operator is `4 Δ⁺`, which is not invertible: its kernel is the
-constants, the infinitesimal stabilizer of a reducible configuration.
+the splitting that the inverse function theorem needs to construct local slices for the gauge
+action at `ψ` (`TauCeti.Analysis.PDE.SeibergWitten.GaugeLaplacian.NonlinearSlice`).
 
 ## Main definitions
 
@@ -62,9 +69,14 @@ constants, the infinitesimal stabilizer of a reducible configuration.
 * `TauCeti.SeibergWitten.isInvertible_sobolevGaugeAdjoint_comp_sobolevGaugeDirection`: for `ψ ≠ 0`
   on a connected manifold, `d₀* d₀ : H^(s + 1) → H^(s - 1)` is an isomorphism.
 * `TauCeti.SeibergWitten.isTopCompl_range_sobolevGaugeDirection_ker_sobolevGaugeAdjoint`: the
-  splitting into the gauge directions and the linear slice.
-* `TauCeti.SeibergWitten.existsUnique_sobolevGaugeAdjoint_sub_sobolevGaugeDirection_eq_zero`: every
-  variation of the configuration is moved into the slice by exactly one gauge direction.
+  splitting into the gauge directions and the linear slice, for every `ψ`.
+* `TauCeti.SeibergWitten.ker_sobolevGaugeDirection_zero`: for `ψ = 0`, the infinitesimal stabilizer
+  `ker d₀` is the line of constant functions.
+* `TauCeti.SeibergWitten.isTopCompl_ker_sobolevIntegralL_ker_sobolevGaugeDirection_zero`: for
+  `ψ = 0`, the functions of mean value zero are a complement of the infinitesimal stabilizer.
+* `TauCeti.SeibergWitten.existsUnique_sobolevGaugeAdjoint_sub_sobolevGaugeDirection_eq_zero`:
+  for `ψ ≠ 0`, every variation of the configuration is moved into the slice by exactly one
+  gauge direction.
 
 ## References
 
@@ -157,6 +169,27 @@ theorem sobolevGaugeAdjoint_apply (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
 
 variable {A B C}
 
+omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F W] in
+/-- At the zero spinor, `d₀ f = (-2 df, 0)`. -/
+@[simp]
+theorem sobolevGaugeDirection_zero_apply (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
+    (f : A.sobolevSpace (s + 1)) :
+    sobolevGaugeDirection A B C hs 0 f = ((-2 : ℝ) • (CovariantDerivative.trivial (I := I₀)
+      (M := M) ℝ).sobolevCovariantDerivativeCLM A B le_rfl f, 0) := by
+  rw [sobolevGaugeDirection_apply, map_zero, map_zero]
+
+/-- At the zero spinor, `d₀*(a, φ) = -2 d*a`. -/
+@[simp]
+theorem sobolevGaugeAdjoint_zero_apply (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
+    (p : B.sobolevSpace s × C.sobolevSpace s) :
+    sobolevGaugeAdjoint A B C hs 0 p = (-2 : ℝ) • (CovariantDerivative.trivial (I := I₀)
+      (M := M) ℝ).sobolevFormalAdjointCLM A B (leviCivitaConnection I₀ M)
+        (sub_add_cancel s 1).le p.1 := by
+  rw [sobolevGaugeAdjoint_apply, map_zero, ContinuousLinearMap.map_zero₂, map_zero, add_zero]
+
 /-- On a one-form `a ∈ H^(s + 1)(T*M)`, the value `d₀*(a, φ) = -2 d*a + ⟪i ψ, φ⟫ ∈ H^(s - 1)` is
 the function computed in `H^s`. -/
 theorem sobolevGaugeAdjoint_inclusion (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
@@ -198,16 +231,8 @@ theorem sobolevGaugeAdjoint_sobolevGaugeDirection (hs : finrank ℝ (CoordinateS
       (4 : ℝ) • sobolevSchrodinger A hs
         ((4⁻¹ : ℝ) • A.sobolevInnerL C hs (C.sobolevComplexStructureL s ψ)
           (C.sobolevComplexStructureL s ψ)) f := by
-  have hΔ : (CovariantDerivative.trivial (I := I₀) (M := M) ℝ).sobolevFormalAdjointCLM A B
-      (leviCivitaConnection I₀ M) (sub_add_cancel s 1).le
-        ((CovariantDerivative.trivial (I := I₀) (M := M) ℝ).sobolevCovariantDerivativeCLM A B
-          le_rfl f) = sobolevLaplacian A (by linarith) f := by
-    rw [sobolevLaplacian_def]
-    exact DFunLike.congr_fun ((CovariantDerivative.trivial (I := I₀) (M := M)
-      ℝ).sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM A B
-        (leviCivitaConnection I₀ M) (sub_add_cancel s 1).le le_rfl) f
   rw [sobolevGaugeDirection_apply, sobolevGaugeAdjoint_apply, sobolevSchrodinger_apply]
-  simp only [map_smul, smul_apply, smul_add, hΔ]
+  simp only [map_smul, smul_apply, smul_add, sobolevFormalAdjointCLM_sobolevCovariantDerivativeCLM]
   rw [sobolevInnerL_sobolevSMulL_right, sobolevSMulL_comm, smul_smul, smul_smul]
   norm_num
 
@@ -240,14 +265,82 @@ theorem sobolevGaugeDirection_injective [PreconnectedSpace M]
   .of_comp (f := sobolevGaugeAdjoint A B C hs ψ)
     (isInvertible_sobolevGaugeAdjoint_comp_sobolevGaugeDirection hs hψ).injective
 
-/-- **The linear gauge slice on Sobolev spaces.** At a spinor `ψ ≠ 0` of class `H^s` on a connected
+/-- If `Y = D X ⊕ ker S`, then `Y × Z` is the direct sum of the range of `f ↦ (-2 D f, 0)` and the
+kernel of `(a, φ) ↦ -2 S a`. -/
+private theorem isTopCompl_range_ker_of_eq_neg_two_smul {X Y Z R : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    [NormedAddCommGroup Z] [NormedSpace ℝ Z] [NormedAddCommGroup R] [NormedSpace ℝ R]
+    {D : X →L[ℝ] Y} {S : Y →L[ℝ] R} (h : D.range.IsTopCompl S.ker) {T : X →L[ℝ] Y × Z}
+    {P : Y × Z →L[ℝ] R} (hT : ∀ f, T f = ((-2 : ℝ) • D f, 0))
+    (hP : ∀ p, P p = (-2 : ℝ) • S p.1) : T.range.IsTopCompl P.ker := by
+  have hr : T.range = D.range.prod ⊥ := by
+    ext ⟨a, φ⟩
+    simp only [LinearMap.mem_range, Submodule.mem_prod, Submodule.mem_bot,
+      ContinuousLinearMap.coe_coe, hT, Prod.mk.injEq]
+    refine ⟨fun ⟨f, hf, hφ⟩ ↦ ⟨⟨(-2 : ℝ) • f, by rw [map_smul, hf]⟩, hφ.symm⟩,
+      fun ⟨⟨f, hf⟩, hφ⟩ ↦ ⟨(-2 : ℝ)⁻¹ • f, ?_, hφ.symm⟩⟩
+    rw [map_smul, smul_smul, hf]
+    norm_num
+  have hk : P.ker = S.ker.prod ⊤ := by
+    ext p
+    simp [hP]
+  rw [hr, hk]
+  exact h.prod Submodule.isTopCompl_bot_top
+
+/-- **The linear gauge slice on Sobolev spaces.** At every spinor `ψ` of class `H^s` on a connected
 manifold, `H^s(T*M) × H^s(W)` is the topological direct sum of the gauge directions
 `d₀ H^(s + 1)` and the slice `ker d₀*`. -/
 theorem isTopCompl_range_sobolevGaugeDirection_ker_sobolevGaugeAdjoint [PreconnectedSpace M]
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) {ψ : C.sobolevSpace s} (hψ : ψ ≠ 0) :
-    (sobolevGaugeDirection A B C hs ψ).range.IsTopCompl (sobolevGaugeAdjoint A B C hs ψ).ker :=
-  ContinuousLinearMap.isTopCompl_range_ker_of_isInvertible_comp
-    (isInvertible_sobolevGaugeAdjoint_comp_sobolevGaugeDirection hs hψ)
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ψ : C.sobolevSpace s) :
+    (sobolevGaugeDirection A B C hs ψ).range.IsTopCompl (sobolevGaugeAdjoint A B C hs ψ).ker := by
+  obtain rfl | hψ := eq_or_ne ψ 0
+  · -- The splitting of one-forms into exact and coclosed ones, and all spinors.
+    exact isTopCompl_range_ker_of_eq_neg_two_smul
+      ((isMetricCompatible_trivial (I := I₀) (M := M)
+        (F := ℝ)).isTopCompl_range_ker_sobolevCovariantDerivativeCLM A B s)
+      (sobolevGaugeDirection_zero_apply hs) (sobolevGaugeAdjoint_zero_apply hs)
+  · exact ContinuousLinearMap.isTopCompl_range_ker_of_isInvertible_comp
+      (isInvertible_sobolevGaugeAdjoint_comp_sobolevGaugeDirection hs hψ)
+
+omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F W] in
+/-- At the spinor `ψ = 0`, the kernel of the infinitesimal gauge action `d₀ f = (-2 df, 0)` is that
+of the differential. -/
+private theorem ker_sobolevGaugeDirection_zero_eq_ker
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) :
+    (sobolevGaugeDirection A B C hs 0).ker =
+      ((CovariantDerivative.trivial (I := I₀) (M := M) ℝ).sobolevCovariantDerivativeCLM A B
+        le_rfl).ker := by
+  ext f
+  simp [sobolevGaugeDirection_zero_apply]
+
+omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F W] in
+/-- **The infinitesimal stabilizer of a reducible configuration.** At the spinor `ψ = 0` on a
+connected manifold, the kernel of the infinitesimal gauge action `d₀ f = (-2 df, 0)` is the line of
+constant functions. -/
+theorem ker_sobolevGaugeDirection_zero [PreconnectedSpace M]
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) :
+    (sobolevGaugeDirection A B C hs 0).ker =
+      ℝ ∙ A.ofContMDiffSection (s + 1) ⟨fun _ ↦ (1 : ℝ), Trivial.contMDiff_mk_const 1⟩ := by
+  rw [ker_sobolevGaugeDirection_zero_eq_ker, ker_sobolevCovariantDerivativeCLM_trivial]
+  exact congrArg (fun σ ↦ ℝ ∙ A.ofContMDiffSection (s + 1) σ)
+    (ContMDiffSection.ext fun _ ↦ by simp)
+
+omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F W] in
+/-- **A complement of the infinitesimal stabilizer of a reducible configuration.** At the spinor
+`ψ = 0` on a connected manifold, the functions of mean value zero are a closed complement of the
+kernel of the infinitesimal gauge action, which is the line of constant functions by
+`TauCeti.SeibergWitten.ker_sobolevGaugeDirection_zero`. -/
+theorem isTopCompl_ker_sobolevIntegralL_ker_sobolevGaugeDirection_zero [PreconnectedSpace M]
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) :
+    (A.sobolevIntegralL (s + 1)).ker.IsTopCompl (sobolevGaugeDirection A B C hs 0).ker := by
+  rw [ker_sobolevGaugeDirection_zero_eq_ker]
+  exact isTopCompl_ker_sobolevIntegralL_ker_sobolevCovariantDerivativeCLM_trivial A B le_rfl
 
 /-- **Moving a variation into the slice.** At a spinor `ψ ≠ 0` of class `H^s` on a connected
 manifold, for every variation `p = (a, φ)` of class `H^s` there is exactly one `f ∈ H^(s + 1)` such

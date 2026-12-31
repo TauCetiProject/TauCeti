@@ -106,9 +106,7 @@ theorem mem_centerOrderIdeal_iff_coe_mem {n : ℕ} {z : Subalgebra.center R Û} 
 
 /-- The ideals `Z ∩ ker (Û → U / I_n)` decrease as `n` grows. -/
 theorem centerOrderIdeal_antitone : Antitone (centerOrderIdeal Φ hΦ hΦs a) :=
-  fun _ _ h ↦ Ideal.comap_mono fun _ hx ↦ mem_completedOrderLeftIdeal.2 <| LinearMap.mem_ker.1 <|
-    (orderQuotientTower Φ hΦ hΦs a).ker_limπ_antitone h <|
-      LinearMap.mem_ker.2 (mem_completedOrderLeftIdeal.1 hx)
+  fun _ _ h ↦ Ideal.comap_mono (completedOrderLeftIdeal_antitone Φ hΦ hΦs a h)
 
 /-- The ideals `Z ∩ ker (Û → U / I_n)` form a basis of neighbourhoods of zero in the completed
 center. -/

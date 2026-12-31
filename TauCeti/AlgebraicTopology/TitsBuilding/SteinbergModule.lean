@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.RepresentationTheory.Basic
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced.Basic
 public import TauCeti.AlgebraicTopology.TitsBuilding.Basic
 public import TauCeti.LinearAlgebra.Basis.Semilinear
-import Mathlib.AlgebraicTopology.SimplicialSet.Homology.Nondegenerate
 
 /-!
 # The Steinberg module of a vector space
@@ -93,13 +92,11 @@ theorem exactAt_augmentedChainComplex_titsBuilding {k : ℕ} (hk : k ≠ finrank
       exact mono_of_mono_fac (SSet.homologyMap_homology₀ε R (terminal.from (titsBuilding K V)))
     · have := solomonTits K V R hn
       infer_instance
-  · have : (titsBuilding K V).HasDimensionLT 0 :=
-      (SSet.notNonempty_iff_hasDimensionLT_zero _).1 (mt titsBuilding.nonempty_iff.1 h)
-    obtain _ | n := k
+  · obtain _ | n := k
     · have := finrank_le_of_rank_le (n := 1) (by simpa using h)
       lia
-    · rw [SSet.augmentedChainComplex_exactAt_succ_iff]
-      exact ⟨fun _ _ _ ↦ (SSet.isZero_homology_of_hasDimensionLT _ R n 0).eq_of_tgt _ _⟩
+    · exact SSet.augmentedChainComplex_exactAt_succ_of_not_nonempty _
+        (mt titsBuilding.nonempty_iff.1 h) R n
 
 end SolomonTits
 

@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.SimilarityClass.InvariantFactors
 import TauCeti.Algebra.Group.Conj
 import TauCeti.Combinatorics.Enumerative.Partition.Multiplicity
 import TauCeti.RingTheory.Polynomial.DegreeLT
-import TauCeti.RingTheory.QCalculus.FormalProduct
 
 /-!
 # The number of conjugacy classes of square matrices over a finite field
@@ -198,7 +197,6 @@ theorem mk_natCard_conjClasses_matrix_mul_tprod (K R : Type*) [Field K] [CommRin
     [TopologicalSpace R] [T2Space R] :
     PowerSeries.mk (fun n ↦ (Nat.card (ConjClasses (Matrix (Fin n) (Fin n) K)) : R)) *
       ∏' j : ℕ, (1 - PowerSeries.C (Nat.card K : R) * PowerSeries.X ^ (j + 1)) = 1 := by
-  rw [mk_natCard_conjClasses_matrix, (hasProd_formalQPochhammerTail _).tprod_eq,
-    Nat.Partition.partCountGenFun_mul_formalQPochhammerTail]
+  rw [mk_natCard_conjClasses_matrix, Nat.Partition.partCountGenFun_mul_tprod_one_sub]
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.LinearAlgebra.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InvariantLine
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 public import TauCeti.RepresentationTheory.OfGL
@@ -24,7 +25,8 @@ condition with irreducibility after extension of scalars, which is how absolute 
 residual Galois representation is usually stated.
 
 * The span criterion is unchanged by any field extension `K / k`: the matrices `ρ g` span `M_n(k)`
-  exactly when they span `M_n(K)`.
+  exactly when they span `M_n(K)`. It is also unchanged by conjugating `ρ` by a matrix of
+  `GL(n, k)`.
 * Over an algebraically closed field `K`, Burnside's theorem identifies spanning with
   irreducibility. Hence `ρ` is absolutely irreducible exactly when its extension of scalars to `K`
   is irreducible, for any algebraically closed extension `K`, such as an algebraic closure of `k`.
@@ -43,9 +45,14 @@ dimension. In dimension two, two anticommuting values already suffice away from 
   of the matrices `ρ g`.
 * `Representation.isAbsolutelyIrreducible_ofGL_map_iff`: absolute irreducibility is preserved and
   reflected by every field extension.
+* `Representation.isAbsolutelyIrreducible_ofGL_conj_iff`: absolute irreducibility is invariant
+  under conjugation by `GL(n, k)`.
 * `Representation.isAbsolutelyIrreducible_ofGL_iff_isIrreducible_map`: `ρ` is absolutely
   irreducible exactly when its extension of scalars to an algebraically closed field is
   irreducible.
+* `Representation.isAbsolutelyIrreducible_of_forall_specialLinearGroup_exists`: a representation on
+  a nonzero finite-dimensional space `V` is absolutely irreducible if every element of `SL(V)` is
+  the action of some element.
 * `MonoidHom.isAbsolutelyIrreducible_ofGL_of_mrange_toGL_le` gives absolute irreducibility
   when the image contains the special linear group.
 * `MonoidHom.HasInvariantLine.not_isIrreducible_ofGL`: an invariant line rules out irreducibility
@@ -101,6 +108,16 @@ theorem isAbsolutelyIrreducible_ofGL_map_iff {K : Type*} [Field K] [Algebra k K]
     GeneralLinearGroup.val_map_apply]
   exact and_congr_right fun _ ↦ span_range_map_algebraMap_eq_top_iff
 
+/-- **Absolute irreducibility is invariant under conjugation.** For `P ∈ GL(n, k)`, the
+representation `g ↦ P ρ(g) P⁻¹` is absolutely irreducible exactly when `ρ` is, because `P` is an
+equivalence between the two. -/
+@[simp]
+theorem isAbsolutelyIrreducible_ofGL_conj_iff {ρ : G →* GL n k} (P : GL n k) :
+    (ofGL ((MulAut.conj P : GL n k →* GL n k).comp ρ)).IsAbsolutelyIrreducible ↔
+      (ofGL ρ).IsAbsolutelyIrreducible :=
+  (P.ofGLIntertwiner (ρ := ρ) (σ := (MulAut.conj P : GL n k →* GL n k).comp ρ)
+    fun g ↦ by simp).isAbsolutelyIrreducible_iff.symm
+
 /-- **Absolute irreducibility is irreducibility over an algebraic closure.** For an algebraically
 closed extension `K` of `k`, the representation `ofGL ρ` is absolutely irreducible exactly when its
 extension of scalars to `K` is irreducible. -/
@@ -110,6 +127,23 @@ theorem isAbsolutelyIrreducible_ofGL_iff_isIrreducible_map {K : Type*} [Field K]
       (ofGL ((GeneralLinearGroup.map (algebraMap k K)).comp ρ)).IsIrreducible := by
   rw [← isAbsolutelyIrreducible_ofGL_map_iff (K := K)]
   exact ⟨IsAbsolutelyIrreducible.isIrreducible, IsIrreducible.isAbsolutelyIrreducible⟩
+
+/-- A representation of a monoid on a nonzero finite-dimensional space `V` is absolutely irreducible
+if every automorphism of `V` of determinant one is the action of some element. -/
+theorem isAbsolutelyIrreducible_of_forall_specialLinearGroup_exists {G V : Type*} [Monoid G]
+    [AddCommGroup V] [Module k V] [FiniteDimensional k V] [Nontrivial V] {ρ : Representation k G V}
+    (h : ∀ A : _root_.SpecialLinearGroup k V, ∃ g, ρ g = (A : V ≃ₗ[k] V)) :
+    ρ.IsAbsolutelyIrreducible := by
+  -- Read in a basis, the operators `ρ g` include the matrices of determinant one.
+  let b := finBasis k V
+  refine isAbsolutelyIrreducible_iff.2 ⟨finrank_pos, top_unique ?_⟩
+  rw [← Submodule.map_le_map_iff_of_injective (LinearMap.toMatrix b b).injective, Submodule.map_top,
+    LinearEquiv.range, ← SpecialLinearGroup.span_range_coe_eq_top, Submodule.map_span,
+    ← Set.range_comp]
+  refine Submodule.span_mono ?_
+  rintro _ ⟨A, rfl⟩
+  obtain ⟨g, hg⟩ := h (SpecialLinearGroup.toLin_equiv b A)
+  exact ⟨g, by simp [hg, SpecialLinearGroup.toLin_equiv.toLinearMap_eq]⟩
 
 end Representation
 
@@ -125,12 +159,12 @@ group is absolutely irreducible. -/
 theorem isAbsolutelyIrreducible_ofGL_of_mrange_toGL_le [Nonempty n]
     (h : MonoidHom.mrange SpecialLinearGroup.toGL ≤ MonoidHom.mrange ρ) :
     (Representation.ofGL ρ).IsAbsolutelyIrreducible := by
-  refine Representation.isAbsolutelyIrreducible_ofGL_iff.mpr ⟨inferInstance, top_unique ?_⟩
-  rw [← SpecialLinearGroup.span_range_coe_eq_top n K]
-  apply Submodule.span_mono
-  rintro _ ⟨A, rfl⟩
-  obtain ⟨g, hg⟩ := MonoidHom.mem_mrange.mp <| h (MonoidHom.mem_mrange.mpr ⟨A, rfl⟩)
-  exact ⟨g, (congrArg Units.val hg).trans (SpecialLinearGroup.coe_GL_coe_matrix A)⟩
+  refine Representation.isAbsolutelyIrreducible_of_forall_specialLinearGroup_exists fun A ↦ ?_
+  obtain ⟨B, rfl⟩ := (SpecialLinearGroup.toLin_equiv (Pi.basisFun K n)).surjective A
+  obtain ⟨g, hg⟩ := MonoidHom.mem_mrange.mp <| h (MonoidHom.mem_mrange.mpr ⟨B, rfl⟩)
+  refine ⟨g, ?_⟩
+  rw [Representation.ofGL_apply, hg, SpecialLinearGroup.coe_GL_coe_matrix,
+    SpecialLinearGroup.toLin_equiv.toLinearMap_eq, Matrix.toLin_eq_toLin']
 
 /-- An invariant line of `ρ` as a subrepresentation of `ofGL ρ`. -/
 private theorem hasInvariantLine_iff_exists_subrepresentation :

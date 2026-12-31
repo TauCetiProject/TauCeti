@@ -5,10 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Order
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.WeightedGeometricMean
 
+import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Analysis.Matrix.Kronecker
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.Rpow
@@ -23,14 +29,22 @@ import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 For a positive definite first argument and a positive semidefinite second argument, the
 determinant of the weighted geometric mean is the weighted product of the determinants. On the
 commuting tensor pair `1 ⊗ₖ B`, `A ⊗ₖ 1`, the weighted geometric mean is the Kronecker product
-of real powers `A ^ p ⊗ₖ B ^ (1 - p)`.
+of real powers `A ^ p ⊗ₖ B ^ (1 - p)`. A single congruence carries the real powers of
+`A^(-1/2) B A^(-1/2)` to the weighted geometric means of `A` and `B` at all weights.
 
 ## Main results
 
 * `Matrix.PosDef.wgm_eq_rpow_mul_rpow`: the usual product formula for commuting arguments.
 * `Matrix.PosDef.det_wgm`: determinant of the weighted geometric mean.
+* `Matrix.PosDef.exists_isUnit_conjTranspose_mul_mul_eq_wgm`: one congruence carries `P^(r - t)` to
+  `A #ᵣ B` for every `r`, where `P = A^(-1/2) B A^(-1/2)`.
 * `Matrix.PosDef.wgm_one_kronecker_kronecker_one`: the commuting pair `1 ⊗ₖ B` and `A ⊗ₖ 1` of
   positive definite matrices has weighted geometric mean `A ^ p ⊗ₖ B ^ (1 - p)`.
+* `Matrix.PosSemidef.wgm_eq_conjTranspose_mul_rpow_mul`: `A #ᵣ B` is the congruence by `A^(1/2)`
+  of the real power `P ^ r` of `P = A^(-1/2) B A^(-1/2)`.
+* `Matrix.PosDef.wgm_eq_sqrt_mul_exp_smul_mul_sqrt` and `Matrix.PosDef.hasDerivAt_wgm`: for
+  positive definite `A` and `B`, `A #ₜ B = S e^(t L) S` with `S = A^(1/2)` and `L = log P`, so
+  `t ↦ A #ₜ B` has derivative `S e^(t L) L S`.
 -/
 
 public section
@@ -118,6 +132,29 @@ theorem PosDef.det_wgm (hA : A.PosDef) (hB : B.PosSemidef) (t : ℝ) :
   simp only [RCLike.ofReal_re]
   exact_mod_cast Real.mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow t hAd
 
+/-- **Simultaneous congruence along the geodesic.** For positive definite `A` and `B`, every weight
+`t` and `P = A^(-1/2) B A^(-1/2)`, there is an invertible matrix `Y` whose congruence
+`X ↦ Yᴴ X Y` carries `P^(r - t)` to `A #ᵣ B` for every `r`. At `r = t`, `0` and `1` it carries
+`1`, `P^(-t)` and `P^(1-t)` to `A #ₜ B`, `A` and `B`. -/
+theorem PosDef.exists_isUnit_conjTranspose_mul_mul_eq_wgm (hA : A.PosDef) (hB : B.PosDef) (t : ℝ) :
+    ∃ Y : Matrix n n 𝕜, IsUnit Y ∧ ∀ r : ℝ,
+      Yᴴ * ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) ^ (r - t) * Y = wgm r A B := by
+  set S := CFC.sqrt A
+  have hS : S.PosDef := isStrictlyPositive_iff_posDef.1 (hA.isStrictlyPositive.sqrt A)
+  set P := S⁻¹ * B * S⁻¹
+  have hPs := (hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB).isStrictlyPositive
+  set F := P ^ (t / 2)
+  have hF : F.PosDef := isStrictlyPositive_iff_posDef.1 (hPs.rpow P _)
+  have hYh : (F * S)ᴴ = S * F := by rw [conjTranspose_mul, hF.isHermitian.eq, hS.isHermitian.eq]
+  refine ⟨F * S, hF.isUnit.mul hS.isUnit, fun r ↦ ?_⟩
+  calc (F * S)ᴴ * P ^ (r - t) * (F * S) = S * (F * P ^ (r - t) * F) * S := by
+        simp only [hYh, Matrix.mul_assoc]
+    _ = S * P ^ r * S := by
+        rw [← CFC.rpow_add hPs.isUnit, ← CFC.rpow_add hPs.isUnit,
+          show t / 2 + (r - t) + t / 2 = r by ring]
+    _ = wgm r A B := by
+        rw [wgm_eq_sqrt_mul_rpow_mul_sqrt r hB.posSemidef.nonneg, ← nonsing_inv_eq_ringInverse]
+
 open scoped Kronecker in
 /-- **The commuting perspective at a tensor pair.** For positive definite `A` and `B`, the
 weighted geometric mean of the commuting pair `1 ⊗ₖ B` and `A ⊗ₖ 1` is
@@ -132,5 +169,38 @@ theorem PosDef.wgm_one_kronecker_kronecker_one {ι κ : Type*} [Fintype ι] [Dec
   rw [hD.wgm_eq_rpow_mul_rpow hC (commute_kronecker_one_one_kronecker A B).symm p,
     CFC.rpow_eq_cfc_real hD.posSemidef.nonneg, CFC.rpow_eq_cfc_real hC.nonneg, cfc_one_kronecker,
     cfc_kronecker_one, ← mul_kronecker_mul, one_mul, mul_one]
+
+
+/-- The weighted geometric mean `A #ᵣ B` is the congruence by `A^(1/2)` of the real power `P ^ r`
+of `P = A^(-1/2) B A^(-1/2)`. -/
+theorem PosSemidef.wgm_eq_conjTranspose_mul_rpow_mul (hB : B.PosSemidef) (r : ℝ) :
+    wgm r A B = (CFC.sqrt A)ᴴ * ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) ^ r * CFC.sqrt A := by
+  rw [wgm_eq_sqrt_mul_rpow_mul_sqrt r hB.nonneg,
+    (LE.le.posSemidef (CFC.sqrt_nonneg A)).isHermitian.eq, nonsing_inv_eq_ringInverse]
+
+section Exp
+
+open NormedSpace
+open scoped Matrix.Norms.Frobenius
+
+/-- The weighted geometric means `A #ₜ B` are `S e^(t L) S` with `S = A^(1/2)` and
+`L = log (A^(-1/2) B A^(-1/2))`. -/
+theorem PosDef.wgm_eq_sqrt_mul_exp_smul_mul_sqrt (hA : A.PosDef) (hB : B.PosDef) (t : ℝ) :
+    wgm t A B = CFC.sqrt A *
+      exp (t • cfc Real.log ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)) * CFC.sqrt A := by
+  rw [hB.posSemidef.wgm_eq_conjTranspose_mul_rpow_mul,
+    (hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB).rpow_eq_exp_smul_cfc_log,
+    (LE.le.posSemidef (CFC.sqrt_nonneg A)).isHermitian.eq]
+
+/-- The derivative of `t ↦ A #ₜ B` is `S e^(t L) L S`, with `S` and `L` as in
+`Matrix.PosDef.wgm_eq_sqrt_mul_exp_smul_mul_sqrt`. -/
+theorem PosDef.hasDerivAt_wgm (hA : A.PosDef) (hB : B.PosDef) (t : ℝ) :
+    HasDerivAt (fun s ↦ wgm s A B) (CFC.sqrt A *
+      (exp (t • cfc Real.log ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)) *
+        cfc Real.log ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)) * CFC.sqrt A) t := by
+  simp only [hA.wgm_eq_sqrt_mul_exp_smul_mul_sqrt hB]
+  exact ((hasDerivAt_exp_smul_const _ t).const_mul _).mul_const _
+
+end Exp
 
 end Matrix

@@ -9,9 +9,14 @@ public import TauCeti.Combinatorics.SimpleGraph.Exploration.Component
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ExtensionWitness
 public import TauCeti.Probability.Distributions.Binomial.StochasticOrder
 public import TauCeti.Probability.ProductMeasure
+import TauCeti.Combinatorics.SimpleGraph.Exploration.History
+import TauCeti.Probability.Distributions.Binomial.TwoRounds
 
 /-!
-# The component of a vertex of a binomial random graph between two binomial walks
+# The size of the component of a vertex of a binomial random graph
+
+This file bounds the tail of the size of the component of a vertex of `G(V, p)` from both sides by
+binomial walks, and its point masses by binomial laws.
 
 Explore the component of a vertex `v` of `G(V, p)` one vertex at a time: the current vertex
 reveals its edges to the `n` vertices not yet seen, and the number of new vertices it discovers
@@ -31,6 +36,15 @@ Conversely, as long as fewer than `k` vertices have been found, at least `|V| + 
 unseen, so for `m ≤ |V| + 1 - k` the numbers of discoveries dominate `Bin(m, p)` until the component
 is known to have at least `k` vertices, and the inequality is reversed.
 
+The probability that the component has exactly `t` vertices, that is, that the exploration from `v`
+first runs out of waiting vertices at time `t`, is bounded by a binomial mass:
+
+  `P(componentSize G v = t) ≤ P(Bin(|V| - 1, 1 - (1 - p) ^ t) = t - 1)`.
+
+The binomial law belongs to an auxiliary experiment and not to the exploration, which can run out of
+waiting vertices before time `t`: each of `|V| - 1` items is tried up to `t` times, independently
+and with success probability `p`, so that it succeeds with probability `1 - (1 - p) ^ t`.
+
 ## Main results
 
 * `SimpleGraph.hasLaw_card_discoveries_binomialRandom`: the number of vertices discovered by the
@@ -39,16 +53,20 @@ is known to have at least `k` vertices, and the inequality is reversed.
   the discoveries of the current vertex are independent of the exploration from the next state.
 * `SimpleGraph.binomialRandom_setOf_forall_waiting_nonempty_succ`: the first-step decomposition
   of the event that the exploration keeps a waiting vertex.
+* `SimpleGraph.sum_binomialRandom_setOf_discoveries_eq_mul`: averaging a function of the number of
+  discoveries over the discovered set integrates it against `Bin(n, p)`.
 * `SimpleGraph.binomialRandom_le_componentSize_le_infinitePi_binomial`: the domination of the
   component of a vertex of `G(V, p)` by the walk of independent `Bin(m, p)` variables, for
   `|V| - 1 ≤ m`.
 * `SimpleGraph.infinitePi_binomial_le_binomialRandom_le_componentSize`: the walk of independent
   `Bin(m, p)` variables is dominated by the component of a vertex of `G(V, p)`, for
   `m ≤ |V| + 1 - k`.
+* `SimpleGraph.binomialRandom_componentSize_eq_le_binomial`: the comparison of the law of the size
+  of a component with binomial laws.
 
 ## Implementation notes
 
-The proof is by induction on the horizon, over all states of the exploration of
+The proof of the domination is by induction on the horizon, over all states of the exploration of
 `TauCeti.ExplorationState.step`, without coupling. From a state with a waiting vertex `w`, the
 survival event splits according to the set `N` of vertices that `w` discovers. That set is read
 off the pairs joining `w` to the unseen vertices, while the future of the exploration from the
@@ -66,10 +84,14 @@ at most as many waiting vertices as steps to go, and then at least `m` vertices 
 more waiting vertices the exploration keeps one until the horizon, as each step uses up only one
 (`TauCeti.ExplorationState.card_waiting_le_card_waiting_iterate_step_add`).
 
+The comparison with a binomial mass is again proved by this induction. It is stated there as an
+upper bound for the probability that some vertex is still waiting after `j` steps by the same
+probability for `j + 1` steps plus a binomial mass, which avoids subtraction.
+
 ## References
 
 * R. van der Hofstad, *Random Graphs and Complex Networks*, Volume 1, Cambridge University Press
-  (2017), §4.1.1 and the proofs of Theorems 4.2 and 4.3.
+  (2017), §4.1.1, the proofs of Theorems 4.2 and 4.3, and Proposition 4.6.
 -/
 
 public section
@@ -132,31 +154,22 @@ theorem binomialRandom_setOf_discoveries_eq_inter_setOf_forall_waiting_nonempty_
   rcases Set.eq_empty_or_nonempty {G : SimpleGraph V | s.discoveries G = N} with hE | ⟨G₀, rfl⟩
   · simp [hE]
   rw [← step_def]
-  -- The discoveries are read off the pairs joining the current vertex to the unseen vertices.
-  set S₁ : Set (Sym2 V) := {e | ∃ u ∈ s.current, ∃ x ∈ s.unseen, e = s(u, x)}
-  -- The exploration from the next state only reads pairs of unprocessed vertices.
+  -- The discoveries are read off the pairs tested by the current vertex, while the exploration from
+  -- the next state only reads pairs of unprocessed vertices.
   set S₂ : Set (Sym2 V) := {e | ∀ x ∈ e, x ∉ s.processed ∪ s.current}
-  have hS : Disjoint S₁ S₂ := by
-    refine Set.disjoint_left.2 ?_
-    rintro _ ⟨u, hu, x, -, rfl⟩ h
+  have hS : Disjoint (s.testedPairs : Set (Sym2 V)) S₂ := by
+    refine Set.disjoint_left.2 fun e he h ↦ ?_
+    obtain ⟨u, hu, x, -, rfl⟩ := mem_testedPairs.1 he
     exact h u (Sym2.mem_mk_left u x) (mem_union_right _ hu)
-  refine (Indep_iff _ _ _).1 (indep_blockSigma_of_disjoint
-    (iIndepFun_mem_edgeSet_binomialRandom p) measurable_mem_edgeSet_apply hS) _ _
-    (measurableSet_blockSigma_of_determined (Set.toFinite _) ?_)
-    (measurableSet_blockSigma_of_determined (Set.toFinite _) ?_)
-  · rintro G G' hGG' hG
-    simp only [Set.mem_ofPred_eq] at hG ⊢
-    rw [← hG]
-    ext x
-    simp only [mem_discoveries]
-    refine and_congr_right fun hx ↦ exists_congr fun u ↦ and_congr_right fun hu ↦ ?_
-    simpa [← mem_edgeSet] using (hGG' _ ⟨u, hu, x, hx, rfl⟩).symm
-  · intro G G' hGG' hG t ht
-    rw [← iterate_step_eq_of_adj_iff (s := s.step G₀) (disjoint_step hd G₀) (G := G)
-      (fun x hx y hy ↦ ?_) t]
-    · exact hG t ht
-    simp only [step_processed, mem_union, not_or] at hx hy
-    simpa [← mem_edgeSet] using hGG' s(x, y) (by simpa [S₂] using ⟨hx, hy⟩)
+  refine binomialRandom_inter_eq_mul_of_disjoint p hS
+    (fun G G' hGG' hG ↦
+      (discoveries_eq_discoveries_iff.2 fun e he ↦ (hGG' e he).symm).trans hG)
+    fun G G' hGG' hG t ht ↦ ?_
+  rw [← iterate_step_eq_of_adj_iff (s := s.step G₀) (disjoint_step hd G₀) (G := G)
+    (fun x hx y hy ↦ ?_) t]
+  · exact hG t ht
+  simp only [step_processed, mem_union, not_or] at hx hy
+  simpa using hGG' s(x, y) (by simpa [S₂] using ⟨hx, hy⟩)
 
 /-- **Splitting the survival event at the first step.** From a state `s` with a waiting vertex,
 the exploration of `G(V, p)` keeps a waiting vertex for `j + 1` steps with the probability
@@ -192,7 +205,7 @@ theorem binomialRandom_setOf_forall_waiting_nonempty_succ (p : I)
 
 /-- Summing a function of the number of discoveries against the law of the discovered set
 integrates it against `Bin(n, p)`, where `n` is the number of unseen vertices. -/
-private theorem sum_binomialRandom_setOf_discoveries_eq_mul (p : I) (s : ExplorationState V)
+theorem sum_binomialRandom_setOf_discoveries_eq_mul (p : I) (s : ExplorationState V)
     (g : ℕ → ℝ≥0∞) :
     ∑ N : Finset V, G(V, p) {G | s.discoveries G = N} * g #N =
       ∫⁻ r, g r ∂Bin(#s.unseen, p) := by
@@ -336,5 +349,85 @@ theorem infinitePi_binomial_le_binomialRandom_le_componentSize (p : I) (v : V) {
   simp_rw [le_componentSize_iff_forall_waiting_nonempty]
   simpa using le_binomialRandom_setOf_forall_waiting_nonempty p k ⟨∅, {v}⟩ (by simp)
     (by simpa using hm)
+
+/-- From a state `s` with `u` vertices neither processed nor waiting, the exploration of `G(V, p)`
+first runs out of waiting vertices at time `j` with at most the probability that
+`Bin(u, 1 - (1 - p) ^ j)` is `j - #s.waiting`. This binomial law counts the successes among `u`
+items that are each tried up to `j` times, independently and with success probability `p`. -/
+private theorem binomialRandom_setOf_forall_waiting_nonempty_le_add (p : I) (j : ℕ) :
+    ∀ s : ExplorationState V, Disjoint s.processed s.waiting →
+      G(V, p) {G | ∀ t < j, ((fun s : ExplorationState V ↦ s.step G)^[t] s).waiting.Nonempty} ≤
+        Bin(Fintype.card V - #s.processed - #s.waiting, σ (σ p ^ j)) {r | r + #s.waiting = j} +
+          G(V, p) {G | ∀ t < j + 1,
+            ((fun s : ExplorationState V ↦ s.step G)^[t] s).waiting.Nonempty} := by
+  induction j with
+  | zero =>
+    intro s _
+    rcases s.waiting.eq_empty_or_nonempty with he | hne
+    · simp [he]
+    · simp [hne]
+  | succ j ih =>
+    intro s hd
+    rcases s.waiting.eq_empty_or_nonempty with he | hne
+    · have h : {G : SimpleGraph V | ∀ t < j + 1,
+          ((fun s : ExplorationState V ↦ s.step G)^[t] s).waiting.Nonempty} = ∅ :=
+        Set.eq_empty_of_forall_notMem fun G hG ↦ by simpa [he] using hG 0 j.succ_pos
+      rw [h, measure_empty]
+      exact zero_le
+    have hcur : #s.current = 1 := by
+      rw [current_eq_singleton_min' (candidates_eq_waiting hne ▸ hne), card_singleton]
+    have hslots := slots_eq_card_waiting_sub_one (s := s)
+    have hpos := hne.card_pos
+    have hcard := card_unseen_add hd
+    -- The binomial mass left for `j` further rounds of trials when `r` items succeed in the first.
+    set g : ℕ → ℝ≥0∞ := fun r ↦
+      Bin(#s.unseen - r, σ (σ p ^ j)) {x | r + x ∈ {y | y + #s.waiting = j + 1}}
+    have hg : ∑ N : Finset V, G(V, p) {G | s.discoveries G = N} * g #N =
+        Bin(#s.unseen, σ (σ p ^ (j + 1))) {r | r + #s.waiting = j + 1} := by
+      rw [sum_binomialRandom_setOf_discoveries_eq_mul, lintegral_binomial_sub_setOf_add_mem,
+        symm_symm, pow_succ']
+    rw [binomialRandom_setOf_forall_waiting_nonempty_succ p hd hne,
+      binomialRandom_setOf_forall_waiting_nonempty_succ p hd hne,
+      show Fintype.card V - #s.processed - #s.waiting = #s.unseen by omega, ← hg,
+      ← sum_add_distrib]
+    refine sum_le_sum fun N _ ↦ ?_
+    rcases Set.eq_empty_or_nonempty {G : SimpleGraph V | s.discoveries G = N} with hE | ⟨G₀, rfl⟩
+    · simp [hE]
+    -- The next state is the step of the exploration of any graph with these discoveries.
+    have hnext := ih (s.step G₀) (disjoint_step hd G₀)
+    rw [card_step_waiting, card_step_processed hd, hcur, step_def,
+      show Fintype.card V - (#s.processed + 1) - (s.slots + #(s.discoveries G₀)) =
+        #s.unseen - #(s.discoveries G₀) by omega,
+      show {r | r + (s.slots + #(s.discoveries G₀)) = j} =
+        {x | #(s.discoveries G₀) + x ∈ {y | y + #s.waiting = j + 1}} by
+        ext x; simp only [Set.mem_ofPred_eq]; omega] at hnext
+    rw [← mul_add]
+    gcongr
+
+omit [LinearOrder V] in
+/-- **The law of the size of a component.** The component of a vertex of `G(V, p)` has exactly `t`
+vertices with at most the probability that `Bin(|V| - 1, 1 - (1 - p) ^ t)` takes the value `t - 1`.
+This binomial law counts the successes among `|V| - 1` items that are each tried up to `t` times,
+independently and with success probability `p`. -/
+theorem binomialRandom_componentSize_eq_le_binomial (p : I) (v : V) (t : ℕ) :
+    G(V, p) {G | G.componentSize v = t} ≤ Bin(Fintype.card V - 1, σ (σ p ^ t)) {t - 1} := by
+  -- The exploration needs a linear order on the vertices; any one will do.
+  let : LinearOrder V := LinearOrder.lift' (Fintype.equivFin V) (Fintype.equivFin V).injective
+  rcases t.eq_zero_or_pos with rfl | ht
+  · simp [componentSize_pos.ne']
+  have hdiff : {G : SimpleGraph V | G.componentSize v = t} =
+      {G | t ≤ G.componentSize v} \ {G | t + 1 ≤ G.componentSize v} := by
+    ext G
+    simp only [Set.mem_ofPred_eq, Set.mem_sdiff]
+    omega
+  rw [hdiff, measure_sdiff (fun G hG ↦ Nat.le_of_succ_le hG)
+    (Set.toFinite _).measurableSet.nullMeasurableSet (measure_ne_top _ _), tsub_le_iff_right]
+  simp_rw [le_componentSize_iff_forall_waiting_nonempty]
+  have h := binomialRandom_setOf_forall_waiting_nonempty_le_add p t ⟨∅, {v}⟩ (by simp)
+  have hset : {r | r + 1 = t} = {t - 1} := by
+    ext r
+    simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
+    omega
+  rwa [card_empty, card_singleton, tsub_zero, hset] at h
 
 end SimpleGraph

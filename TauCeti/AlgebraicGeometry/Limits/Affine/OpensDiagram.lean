@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
+public import TauCeti.CategoryTheory.Limits.Constructions.Slice
 
 /-!
 # Functions on opens, and open covers, of a limit of schemes
@@ -24,6 +25,9 @@ a stage whose preimage in the limit is affine has affine preimage at some later 
 Mathlib's `AlgebraicGeometry.Scheme.exists_isQuasiAffine_of_isLimit` gives the same for
 quasi-affine preimages.
 
+The stages over `i₀` also form the diagram `F.sliceDiagram i₀` of schemes over `F i₀`
+(`CategoryTheory.Functor.sliceDiagram`), whose members are affine over `F i₀`.
+
 Finally, opens of various stages over a quasi-compact `i₀` whose preimages cover the limit already
 cover some stage: finitely many of them suffice, they have preimages in one common stage, and
 Mathlib's `AlgebraicGeometry.exists_map_eq_top` applies to the union of these.
@@ -37,6 +41,10 @@ Mathlib's `AlgebraicGeometry.exists_map_eq_top` applies to the union of these.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.exists_map_of_isOpenCover` and
+  `TauCeti.AlgebraicGeometry.exists_map_of_forall_isAffineOpen`: a property of schemes over a stage
+  which is local on the source holds at a later stage if it does so over a finite open cover, and
+  for a property of the limit this reduces to the preimages of affine opens.
 * `CategoryTheory.Limits.IsLimit.exists_forall_appTop_resLE_eq`: finitely many functions on the
   preimages in the limit of quasi-compact opens of a stage come from one common stage.
 * `CategoryTheory.Limits.IsLimit.exists_forall_appTop_resLE_eq_and_iSup_basicOpen_eq_top`:
@@ -110,6 +118,91 @@ lemma appTop_opensConeResLE_appTop_opensDiagramResLE {j j' : Over i₀} (g : j' 
   -- The composite is a composite in the cone `opensCone F c i₀ A`.
   exact congrArg (fun φ ↦ φ.appTop x) ((opensCone F c i₀ A).w g)
 
+/-- The preimage of `A` in the limit maps to the stage `i₀` through its preimage in any stage over
+`i₀`. -/
+@[reassoc]
+lemma opensCone_π_app_ι_map (A : (F.obj i₀).Opens) (j : Over i₀) :
+    (opensCone F c i₀ A).π.app j ≫ (F.map j.hom ⁻¹ᵁ A).ι ≫ F.map j.hom =
+      (c.π.app i₀ ⁻¹ᵁ A).ι ≫ c.π.app i₀ :=
+  -- The leg of `opensCone` at `j` is the restriction `opensConeResLE j A` by definition.
+  (Scheme.Hom.resLE_comp_ι_assoc _ _ _).trans (congrArg (_ ≫ ·) (c.w j.hom))
+
+/-- The preimage of `A` in a stage over `i₀` maps to `i₀` through its preimage in any earlier stage
+over `i₀`. -/
+@[reassoc]
+lemma opensDiagram_map_ι_map (A : (F.obj i₀).Opens) {j j' : Over i₀} (g : j' ⟶ j) :
+    (opensDiagram F i₀ A).map g ≫ (F.map j.hom ⁻¹ᵁ A).ι ≫ F.map j.hom =
+      (F.map j'.hom ⁻¹ᵁ A).ι ≫ F.map j'.hom :=
+  -- The transition map of `opensDiagram` along `g` is `opensDiagramResLE g A` by definition.
+  (Scheme.Hom.resLE_comp_ι_assoc _ _ _).trans
+    (congrArg (_ ≫ ·) ((F.map_comp _ _).symm.trans (congrArg F.map (Over.w g))))
+
+/-- If the transition morphisms are quasi-compact, for instance affine, then the preimages of a
+quasi-compact open of a stage in the later stages are quasi-compact. -/
+lemma compactSpace_opensDiagram_obj [∀ {i j} (f : i ⟶ j), QuasiCompact (F.map f)]
+    {A : (F.obj i₀).Opens} (hA : IsCompact (A : Set (F.obj i₀))) (j : Over i₀) :
+    CompactSpace ((opensDiagram F i₀ A).obj j) :=
+  isCompact_iff_compactSpace.mp (QuasiCompact.isCompact_preimage _ A.isOpen hA)
+
+/-- The preimages of an open in quasi-separated stages are quasi-separated. -/
+instance quasiSeparatedSpace_opensDiagram_obj (A : (F.obj i₀).Opens) (j : Over i₀)
+    [QuasiSeparatedSpace (F.obj j.left)] :
+    QuasiSeparatedSpace ((opensDiagram F i₀ A).obj j) :=
+  (isQuasiSeparated_iff_quasiSeparatedSpace _ (F.map _ ⁻¹ᵁ A).isOpen).mp
+    (.of_quasiSeparatedSpace _)
+
+/-- If the transition morphisms of `F` are affine, then the stages over `i₀` are affine over
+`F.obj i₀`. -/
+instance isAffineHom_sliceDiagram_obj_hom [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)]
+    (j : (Over i₀)ᵒᵖᵒᵖ) : IsAffineHom ((F.sliceDiagram i₀).obj j).hom := by
+  rw [Functor.sliceDiagram_obj_hom]
+  infer_instance
+
+section Local
+
+open TopologicalSpace
+
+variable [IsCofiltered I] (P : ∀ ⦃Z : Scheme.{u}⦄, (Z ⟶ F.obj i₀) → Prop)
+  (hcomp : ∀ ⦃Z W : Scheme.{u}⦄ (h : W ⟶ Z) (g : Z ⟶ F.obj i₀), P g → P (h ≫ g))
+  (hloc : ∀ ⦃Z : Scheme.{u}⦄ (g : Z ⟶ F.obj i₀), (∀ z, ∃ U : Z.Opens, z ∈ U ∧ P (U.ι ≫ g)) → P g)
+
+include hcomp hloc
+
+/-- **Local properties hold at a stage if they do so over a finite open cover.** Let `P` be a
+property of schemes over the stage `i₀` which is stable under precomposition and local on the
+source. If for each member `V a` of a finite open cover of `i₀` the preimage of `V a` in some stage
+over `i₀` satisfies `P`, then some stage over `i₀` satisfies `P`. -/
+theorem exists_map_of_isOpenCover {σ : Type*} [Finite σ] {V : σ → (F.obj i₀).Opens}
+    (hV : IsOpenCover V)
+    (h : ∀ a, ∃ (j : I) (f : j ⟶ i₀), P ((F.map f ⁻¹ᵁ V a).ι ≫ F.map f)) :
+    ∃ (j : I) (f : j ⟶ i₀), P (F.map f) := by
+  choose j f hf using h
+  obtain ⟨l, t, g, hg⟩ := IsCofiltered.wideCospan f
+  refine ⟨l, t, hloc _ fun z ↦ ?_⟩
+  obtain ⟨a, ha⟩ := hV.exists_mem (F.map t z)
+  -- The preimage of `V a` in the stage `l` maps to its preimage in the stage `j a`.
+  exact ⟨F.map t ⁻¹ᵁ V a, ha, opensDiagram_map_ι_map (V a) (Over.homMk (g a) (hg a) :
+    Over.mk t ⟶ Over.mk (f a)) ▸ hcomp _ _ (hf a)⟩
+
+/-- **Descent of local properties from a limit reduces to affine stages.** Let `P` be a property of
+schemes over a quasi-compact stage `i₀` which is stable under precomposition and local on the
+source, and which the limit satisfies. To show that some stage over `i₀` satisfies `P`, it is enough
+to find, for each affine open `V` of `i₀` over whose preimage in the limit `P` holds, a stage over
+`i₀` in which `P` holds over the preimage of `V`. -/
+theorem exists_map_of_forall_isAffineOpen [CompactSpace (F.obj i₀)] (hc : P (c.π.app i₀))
+    (h : ∀ V : (F.obj i₀).Opens, IsAffineOpen V →
+      P ((c.π.app i₀ ⁻¹ᵁ V).ι ≫ c.π.app i₀) →
+      ∃ (j : I) (f : j ⟶ i₀), P ((F.map f ⁻¹ᵁ V).ι ≫ F.map f)) :
+    ∃ (j : I) (f : j ⟶ i₀), P (F.map f) := by
+  obtain ⟨s, hs, hcover⟩ := (isCompact_iff_finite_and_eq_biUnion_affineOpens
+    (U := (⊤ : (F.obj i₀).Opens))).mp isCompact_univ
+  have := hs.to_subtype
+  exact exists_map_of_isOpenCover P hcomp hloc (V := fun U : s ↦ U.val.val)
+    (IsOpenCover.mk (by rw [iSup_subtype]; exact hcover.symm)) fun a ↦
+      h a.val.val a.val.property (hcomp _ _ hc)
+
+end Local
+
 end TauCeti.AlgebraicGeometry
 
 namespace CategoryTheory.Limits.IsLimit
@@ -118,21 +211,6 @@ open TauCeti.AlgebraicGeometry
 
 variable {I : Type u} [Category.{u} I] [IsCofiltered I] {F : I ⥤ Scheme.{u}}
   [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)] {c : Cone F} {i₀ : I}
-
-omit [IsCofiltered I] in
-/-- The preimages of a quasi-compact open of a stage in the later stages are quasi-compact. -/
-private lemma compactSpace_opensDiagram_obj {A : (F.obj i₀).Opens}
-    (hA : IsCompact (A : Set (F.obj i₀))) (j : Over i₀) :
-    CompactSpace ((opensDiagram F i₀ A).obj j) :=
-  isCompact_iff_compactSpace.mp (QuasiCompact.isCompact_preimage _ A.isOpen hA)
-
-omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)] in
-/-- The preimages of an open in quasi-separated stages are quasi-separated. -/
-private lemma quasiSeparatedSpace_opensDiagram_obj (A : (F.obj i₀).Opens) (j : Over i₀)
-    [QuasiSeparatedSpace (F.obj j.left)] :
-    QuasiSeparatedSpace ((opensDiagram F i₀ A).obj j) :=
-  (isQuasiSeparated_iff_quasiSeparatedSpace _ (F.map _ ⁻¹ᵁ A).isOpen).mp
-    (.of_quasiSeparatedSpace _)
 
 /-- **Finitely many functions on preimages of opens in a limit come from one stage.** For a
 cofiltered diagram `F` of quasi-separated schemes with affine transition morphisms and a limit cone
@@ -147,7 +225,6 @@ theorem exists_forall_appTop_resLE_eq [∀ i, QuasiSeparatedSpace (F.obj i)] (hc
   have key (x : κ) : ∃ (j : Over i₀) (y : Γ((opensDiagram F i₀ (A x)).obj j, ⊤)),
       ((opensCone F c i₀ (A x)).π.app j).appTop y = v x := by
     have := compactSpace_opensDiagram_obj (hA x)
-    have := quasiSeparatedSpace_opensDiagram_obj (F := F) (A x)
     obtain ⟨j, y, hy⟩ := exists_appTop_π_eq_of_isLimit _ _ (isLimitOpensCone F c hc i₀ (A x)) (v x)
     exact ⟨j, y, hy.symm⟩
   choose j y hy using key
@@ -269,7 +346,6 @@ theorem exists_isAffineOpen_map_preimage [∀ i, QuasiSeparatedSpace (F.obj i)] 
     (hA' : IsAffineOpen (c.π.app i₀ ⁻¹ᵁ A)) :
     ∃ (j : I) (f : j ⟶ i₀), IsAffineOpen (F.map f ⁻¹ᵁ A) := by
   have := compactSpace_opensDiagram_obj (F := F) hA
-  have := quasiSeparatedSpace_opensDiagram_obj (F := F) A
   -- The cone point is the open subscheme `c.π.app i₀ ⁻¹ᵁ A`; its affineness is
   -- definitionally `IsAffineOpen` of that open.
   have : IsAffine (opensCone F c i₀ A).pt := hA'
@@ -287,7 +363,6 @@ theorem exists_isQuasiAffine_map_preimage [∀ i, QuasiSeparatedSpace (F.obj i)]
     (hA' : (c.π.app i₀ ⁻¹ᵁ A).toScheme.IsQuasiAffine) :
     ∃ (j : I) (f : j ⟶ i₀), (F.map f ⁻¹ᵁ A).toScheme.IsQuasiAffine := by
   have := compactSpace_opensDiagram_obj (F := F) hA
-  have := quasiSeparatedSpace_opensDiagram_obj (F := F) A
   -- The cone point and the diagram objects are the open subschemes `c.π.app i₀ ⁻¹ᵁ A` and
   -- `F.map j.hom ⁻¹ᵁ A`.
   have : (opensCone F c i₀ A).pt.IsQuasiAffine := hA'
