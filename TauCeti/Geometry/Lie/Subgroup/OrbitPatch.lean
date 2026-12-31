@@ -108,15 +108,18 @@ theorem _root_.Subgroup.IsTangentFrame.exists_expPatch_cover {H : Subgroup G}
   rw [← mul_smul, ← he]
   exact MonoidHom.mem_expPatch_iff.mpr ⟨z, hsub hz, rfl⟩
 
-/-- Suppose `ρ` induces the topology of `G` and the action is continuous. For a continuous
-family of tangent vectors, a compact parameter set gives a compact exponential patch. -/
+/-- Suppose `ρ` induces the topology of `G` and the action is continuous. If `B` is continuous
+on a compact set `A` and takes tangent values there, its exponential patch is compact. -/
 theorem _root_.Topology.IsInducing.isCompact_expPatch [TopologicalSpace X]
     [ContinuousSMul G X] {E : Type*} [TopologicalSpace E] {H : Subgroup G}
-    {B : E → R} {x : X} {A : Set E} (hρ : IsInducing ρ) (hc : Continuous B)
-    (hb : ∀ z, B z ∈ linearTangent ρ H) (ha : IsCompact A) :
+    {B : E → R} {x : X} {A : Set E} (hρ : IsInducing ρ) (hc : ContinuousOn B A)
+    (hb : ∀ z ∈ A, B z ∈ linearTangent ρ H) (ha : IsCompact A) :
     IsCompact (ρ.expPatch B x A) := by
   rw [expPatch_def]
-  exact ha.image ((hρ.continuous_linearExp hc hb).smul continuous_const)
+  apply ha.image_of_continuousOn
+  intro z hz
+  exact (hρ.tendsto_linearExp (hc z hz)
+    (eventually_mem_nhdsWithin.mono hb)).smul tendsto_const_nhds
 
 /-- There is a neighborhood `U` of the identity that works for every subgroup `H`,
 every frame dimension and every tangent frame `B` of norm at most `N`.

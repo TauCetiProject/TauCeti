@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Derivative
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Einstein
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Divergence
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Derivative.Trace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.DifferentiatedSymmetries
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Symmetry
@@ -29,6 +31,11 @@ The first contraction needs no metric: `tr (z ↦ (∇_z R)(u, v)w) = (∇_u Ric
 over a basis and its `g`-dual basis. The right side becomes `dS(u) - (div Ric)(u)`, and since
 `(∇_z R)(u, v)` is skew-adjoint for `g`, the left side becomes `(div Ric)(u)`.
 
+If `Ric = a g` for a function `a` on a manifold of dimension `d`, then `div Ric = da` and
+`S = d a`, so the identity reads `(d - 2) da = 0`. Hence `a` is constant on a preconnected manifold
+of dimension `d ≠ 2`. In dimension two every Riemannian metric has `Ric = K g` for its Gaussian
+curvature `K`, which need not be constant.
+
 ## Main results
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
@@ -38,6 +45,11 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `IsMetricCompatible.two_smul_divergenceBilinearTensor_ricciTensor_eq_mvfderiv_scalarCurvature`:
   the contracted Bianchi identity `2 div Ric = dS`.
 * `IsMetricCompatible.divergenceBilinearTensor_einsteinTensor`: `div G = 0`.
+* `IsMetricCompatible.hasMFDerivAt_zero_of_ricciTensor_eq_smul` and
+  `IsMetricCompatible.eq_of_ricciTensor_eq_smul`: constancy of the Einstein factor, at a point and
+  on a preconnected manifold.
+* `IsMetricCompatible.isVacuumEinstein_of_ricciTensor_eq_smul`: `Ric = a g` implies the vacuum
+  Einstein equations with a cosmological constant, on a preconnected manifold.
 
 ## References
 
@@ -48,7 +60,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 public section
 
 open Bundle FiberBundle Module
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 noncomputable section
 
@@ -172,5 +184,68 @@ theorem IsMetricCompatible.divergenceBilinearTensor_einsteinTensor
     ← hcov.two_smul_divergenceBilinearTensor_ricciTensor_eq_mvfderiv_scalarCurvature hk ht,
     smul_smul]
   norm_num
+
+/-! ### Constancy of the Einstein factor -/
+
+variable {a : M → ℝ} {x : M}
+
+/-- **Constancy of the Einstein factor**, at a point. Let a torsion-free connection compatible with
+a nondegenerate metric `g` have Ricci tensor `Ric = a g` near `x`, in dimension other than two. Then
+`a` has derivative `0` at `x`. -/
+theorem IsMetricCompatible.hasMFDerivAt_zero_of_ricciTensor_eq_smul
+    (hcov : g.IsMetricCompatible cov) (hk : 2 ≤ k) (ht : cov.torsion = 0)
+    (hd : finrank ℝ E ≠ 2)
+    (ha : ∀ᶠ y in 𝓝 x, cov.ricciTensor y = a y • (g y).toBilinForm) :
+    HasMFDerivAt I 𝓘(ℝ) a x 0 := by
+  have hk0 : k ≠ 0 := (zero_lt_two.trans_le hk).ne'
+  have hax : MDiffAt a x :=
+    (g.contMDiffAt_of_eventually_ricciTensor_eq_smul cov (n := 1) (one_le_two.trans hk) (by simp)
+      ha).mdifferentiableAt one_ne_zero
+  have hS : g.scalarCurvature cov =ᶠ[𝓝 x] fun y ↦ (finrank ℝ E : ℝ) • a y :=
+    ha.mono fun y hy ↦ g.scalarCurvature_eq_of_ricciTensor_eq_smul cov hy
+  have hd' : (finrank ℝ E : ℝ) - 2 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hd)
+  -- The divergence of `Ric = a g` is `da`.
+  have hdiv : g.divergenceBilinearTensor cov
+      (fun y ↦ (cov.ricciTensor y).toContinuousBilinearMap) x = mvfderiv I a x := by
+    rw [← hcov.divergenceBilinearTensor_smul_self hk0 hax]
+    refine g.divergenceBilinearTensor_congr_of_eventuallyEq cov (ha.mono fun y hy ↦ ?_)
+    ext u v
+    simp [hy]
+  have hzero : ((finrank ℝ E : ℝ) - 2) • mvfderiv I a x = 0 := by
+    rw [sub_smul, ← mvfderiv_fun_const_smul, ← hS.mvfderiv_eq, ← hdiv,
+      hcov.two_smul_divergenceBilinearTensor_ricciTensor_eq_mvfderiv_scalarCurvature hk ht,
+      sub_self]
+  have h0 : mfderiv I 𝓘(ℝ) a x = 0 :=
+    mvfderiv_eq_zero_iff.1 ((smul_eq_zero.1 hzero).resolve_left hd')
+  simpa [h0] using hax.hasMFDerivAt
+
+/-- **Constancy of the Einstein factor.** Let a torsion-free connection compatible with a
+nondegenerate metric `g`, on a preconnected manifold of dimension other than two, have Ricci tensor
+`Ric = a g` for a function `a`. Then `a` is constant. -/
+theorem IsMetricCompatible.eq_of_ricciTensor_eq_smul [PreconnectedSpace M]
+    (hcov : g.IsMetricCompatible cov) (hk : 2 ≤ k) (ht : cov.torsion = 0)
+    (hd : finrank ℝ E ≠ 2) (ha : ∀ y, cov.ricciTensor y = a y • (g y).toBilinForm) (x y : M) :
+    a x = a y :=
+  have h (z : M) : HasMFDerivAt I 𝓘(ℝ) a z 0 :=
+    hcov.hasMFDerivAt_zero_of_ricciTensor_eq_smul hk ht hd (.of_forall ha)
+  MDifferentiable.apply_eq_of_mfderiv_eq_zero (fun z ↦ (h z).mdifferentiableAt)
+    (fun z ↦ (h z).mfderiv) x y
+
+/-- Let a torsion-free connection compatible with a nondegenerate metric `g`, on a preconnected
+manifold of dimension `d`, have Ricci tensor `Ric = a g` for a function `a`. Then it satisfies the
+vacuum Einstein equations with cosmological constant `(d - 2) a(x₀) / 2`, for every point `x₀`. In
+dimension two this constant is `0`, although `a` need not be constant. -/
+theorem IsMetricCompatible.isVacuumEinstein_of_ricciTensor_eq_smul [PreconnectedSpace M]
+    (hcov : g.IsMetricCompatible cov) (hk : 2 ≤ k) (ht : cov.torsion = 0)
+    (ha : ∀ y, cov.ricciTensor y = a y • (g y).toBilinForm) (x₀ : M) :
+    g.IsVacuumEinstein cov ((finrank ℝ E - 2) * a x₀ / 2) := by
+  refine (g.isVacuumEinstein_def cov _).2 fun x ↦ ?_
+  have h : ((finrank ℝ E : ℝ) - 2) * a x₀ = (finrank ℝ E - 2) * a x := by
+    by_cases hd : finrank ℝ E = 2
+    · simp [hd]
+    · rw [hcov.eq_of_ricciTensor_eq_smul hk ht hd ha x₀ x]
+  ext u v
+  simp [h, ha x, g.scalarCurvature_eq_of_ricciTensor_eq_smul cov (ha x)]
+  ring
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

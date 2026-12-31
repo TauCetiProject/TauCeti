@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.Ergodic.OrbitChart.Patch.Rank
 public import TauCeti.Dynamics.Ergodic.OrbitChart.Patch.Volume
 import TauCeti.Dynamics.Ergodic.Action.Map
 public import TauCeti.Geometry.Lie.Subgroup.OrbitPatch.Convergence
-public import TauCeti.MeasureTheory.Measure.Vague.Symmetries
+public import TauCeti.MeasureTheory.Measure.Vague.LinearTangent
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
@@ -54,38 +54,6 @@ namespace MeasureTheory.HasVagueLimit
 variable [MeasurableSpace X] [BorelSpace X] [LocallyCompactSpace X]
   {μ : ι → Measure X} {ν : Measure X} [ν.Regular] [IsTopologicalGroup G]
 
-/-- Suppose the representation induces the topology of the group. If the corresponding
-translations frequently preserve the measures, each limiting direction is tangent to
-the connected stabilizer of the vague limit. -/
-theorem mem_linearTangent {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    {F : ι → E →L[ℝ] R} {B : E →L[ℝ] R} (hv : HasVagueLimit μ l ν) (hρ : IsInducing ρ)
-    (ht : ∀ w, Tendsto (fun i ↦ F i w) l (𝓝 (B w)))
-    (hm : ∀ z, ∀ᶠ i in l, F i z ∈ linearTangent ρ ⊤)
-    (hp : ∀ z, ∃ᶠ i in l, MeasurePreserving (linearExp ρ (F i z) • ·) (μ i) (μ i))
-    (z : E) : B z ∈ linearTangent ρ (ν.connectedSMulStabilizer G) := by
-  have := (hp 0).neBot
-  have hb (w) : B w ∈ linearTangent ρ ⊤ :=
-    (linearTangent ρ ⊤).isClosed_of_finiteDimensional.mem_of_tendsto
-      (ht w) (hm w)
-  let f (w) := linearExp ρ (B w)
-  have hf : Continuous f := hρ.continuous_linearExp B.continuous hb
-  have hfH (w) : f w ∈ ν.smulStabilizer G :=
-    Measure.mem_smulStabilizer.mpr
-      (hv.measurePreserving_smul (hρ.tendsto_linearExp (ht w) (hm w)) (hp w))
-  -- The lift at zero can be a nontrivial element of the kernel.
-  let u (w : E) := f w * (f 0)⁻¹
-  have hu : Continuous u := hf.mul continuous_const
-  have huH (w) : u w ∈ ν.smulStabilizer G :=
-    (ν.smulStabilizer G).mul_mem (hfH w) ((ν.smulStabilizer G).inv_mem (hfH 0))
-  apply mem_linearTangent_iff.mpr
-  intro t
-  rw [← map_smul, Measure.connectedSMulStabilizer_def]
-  refine ⟨u (t • z), Subgroup.mem_ambientConnectedComponentOfOne_of_continuous hu huH
-    (x₀ := 0) (mul_inv_cancel _) (t • z), ?_⟩
-  dsimp only [u, f]
-  rw [map_mul, map_inv, map_linearExp (hb (t • z)), map_linearExp (hb 0),
-    map_zero, TauCeti.expUnit_zero, inv_one, mul_one]
-
 /-- Assume the translations in each direction frequently preserve the measures.
 Assume also that for each positive radius, the patch masses have a strictly positive
 lower bound independent of the indices in a frequent set. Then the orbit of the
@@ -106,16 +74,18 @@ theorem measure_orbit_pos_and_range_eq_linearTangent [T2Space X]
   let H := ν.connectedSMulStabilizer G
   have hH : IsClosed (H : Set G) := ν.isClosed_connectedSMulStabilizer_of_regular G
   have hb (z) : B z ∈ linearTangent ρ H :=
-    hv.mem_linearTangent hρ.isInducing (fun w ↦ ht.eval_const w)
+    hv.mem_linearTangent (F := fun i ↦ F i) (B := B) hρ.isInducing (fun w ↦ ht.eval_const w)
       (fun w ↦ hm.mono fun _ hi ↦ hi w) hp z
   have hpos (r : ℝ) (hr : 0 < r) : 0 < ν (ρ.expPatch B x (closedBall 0 r)) := by
     obtain ⟨c, hc', hc''⟩ := hl r hr
     have hcmp : IsCompact (ρ.expPatch B x (closedBall 0 r)) :=
-      hρ.isInducing.isCompact_expPatch B.continuous hb (isCompact_closedBall _ _)
+      hρ.isInducing.isCompact_expPatch B.continuous.continuousOn (fun z _ ↦ hb z)
+        (isCompact_closedBall _ _)
     refine hc'.trans_le ((le_limsup_of_frequently_le hc'').trans
       (hv.limsup_measure_le_of_eventually_subset hcmp ?_))
     exact fun _ ho hs ↦
-      hρ.isInducing.eventually_expPatch_subset ht hy hm (isCompact_closedBall _ _) ho hs
+      hρ.isInducing.eventually_expPatch_subset ht hy
+        (hm.mono fun _ hi z _ ↦ hi z) (isCompact_closedBall _ _) ho hs
   have hsub : ρ.expPatch B x (closedBall 0 1) ⊆ orbit H x :=
     hρ.injective.expPatch_subset_orbit (fun z _ ↦ hb z)
   have := hρ.isEmbedding.secondCountableTopology

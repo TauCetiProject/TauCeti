@@ -32,8 +32,9 @@ infinity is `w = -z⁻¹` rather than `z⁻¹`: the map `w ↦ -w⁻¹` is holom
 and preserves both the closed upper half-plane (`TauCeti.im_neg_inv_nonneg`) and the real
 axis, so the end at infinity of a half-plane becomes a boundary puncture at `0`. The inverted
 map satisfies the hypotheses of the removal of a finite-energy boundary puncture,
-`TauCeti.SymplecticForm.exists_contDiffOn_update_inter_of_finite_energy`
-(`TauCeti.SymplecticForm.contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy`):
+`TauCeti.SymplecticForm.exists_contDiffOn_update_inter_of_finite_energy`. The first two of the
+following are part of `TauCeti.contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy`, which
+involves no symplectic form:
 
 * it is `C³` and solves the Cauchy–Riemann equation with derivatives within `H`, since the
   derivative of `w ↦ -w⁻¹` is multiplication by `(w ^ 2)⁻¹`, which commutes with `I`
@@ -41,7 +42,9 @@ map satisfies the hypotheses of the removal of a finite-energy boundary puncture
 * its energy is finite: the Cauchy–Riemann equation bounds `‖du‖` by `(1 + M) ‖∂ₛu‖` with `M` a
   bound for `J` on `K`, and the change of variables `z = -w⁻¹` multiplies the area by
   `‖w‖⁻⁴`, the square of the factor `‖w‖⁻²` by which it scales derivatives
-  (`TauCeti.integrableOn_norm_fderivWithin_comp_neg_inv_apply_one_sq`).
+  (`TauCeti.integrableOn_norm_fderivWithin_comp_neg_inv_apply_one_sq`);
+* `ω` tames `J` along it with the same constant as along `u`, since `w ↦ -w⁻¹` maps the punctured
+  half-disc into the domain of `u` (`TauCeti.mapsTo_neg_inv_inter_ball_diff_singleton`).
 
 Composing with the Cayley transform `ζ ↦ I (1 + ζ) / (1 - ζ)`, which maps the closed unit disc
 minus `1` onto the closed upper half-plane, this identifies the end of a finite-energy half-plane
@@ -57,10 +60,11 @@ there the map is the filled end of the theorem above; away from `1` it is `u` it
 
 ## Main results
 
+* `TauCeti.contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy`: the inverted end of a
+  finite-energy half-plane, with values in a normed space, is a finite-energy boundary puncture.
+
 In the namespace `TauCeti.SymplecticForm`:
 
-* `contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy`: the inverted end of a
-  finite-energy half-plane is a finite-energy boundary puncture.
 * `exists_contDiffOn_update_comp_neg_inv_inter_of_finite_energy`: the end at infinity of a
   finite-energy half-plane is removable, in the coordinate `w = -z⁻¹`.
 * `exists_contDiffOn_closedBall_update_of_finite_energy`: a finite-energy half-plane extends to a
@@ -78,32 +82,29 @@ public section
 open Complex Filter MeasureTheory Metric Set Topology
 open scoped RealInnerProductSpace
 
-namespace TauCeti.SymplecticForm
+namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-  [FiniteDimensional ℝ V] {ω : SymplecticForm V} {J₀ : AlmostComplexStructure V}
-  {u : ℂ → V} {J : V → V →L[ℝ] V} {R c : ℝ} {W K : Set V} {L : Submodule ℝ V}
-
-omit [FiniteDimensional ℝ V] in
 /-- **The inverted end of a half-plane is a finite-energy boundary puncture.** Let `u` be a `C³`
-solution of `∂ₜu = J(u) ∂ₛu` on `{0 ≤ im z} ∩ {‖z‖ > R}`, with derivatives within the closed
-upper half-plane, mapping the real axis into `L` and the whole set into a compact set `K` on which
-`J` is continuous and `J² = -1`, tamed by `ω` with constant `c`, and of finite energy. Then the
+solution of `∂ₜu = J(u) ∂ₛu` on `{0 ≤ im z} ∩ {‖z‖ > R}`, with values in a real normed space and
+derivatives within the closed upper half-plane, mapping the real axis into a set `L` and the whole
+set into a compact set `K` on which `J` is continuous and `J² = -1`, and of finite energy. Then the
 map `w ↦ u (-w⁻¹)` satisfies the same hypotheses on the punctured half-disc
 `{0 ≤ im w} ∩ B(0, R⁻¹) \ {0}`: it is `C³`, solves the Cauchy–Riemann equation with derivatives
 within the closed upper half-plane, maps the real axis into `L` and the punctured half-disc into
-`K`, is tamed by `ω` with the same constant, and has finite energy on the half-disc. These are the
-hypotheses of `TauCeti.SymplecticForm.exists_contDiffOn_update_inter_of_finite_energy` at the
-puncture `0`. -/
-theorem contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy
-    (hJ : ContinuousOn J K) (hK : IsCompact K) (hJsq : ∀ x ∈ K, ∀ v, J x (J x v) = -v)
+`K`, and has finite energy on the half-disc. These are the hypotheses on the curve in
+`TauCeti.exists_contDiffOn_update_inter_of_finite_energy_of_flatChart`, at the puncture `0`. The
+theorem `TauCeti.SymplecticForm.exists_contDiffOn_update_inter_of_finite_energy` requires in
+addition that a symplectic form tame `J` along `w ↦ u (-w⁻¹)`; this is not part of the conclusion
+here, and follows from taming along `u` by `TauCeti.mapsTo_neg_inv_inter_ball_diff_singleton`. -/
+theorem contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {u : ℂ → E} {J : E → E →L[ℝ] E} {R : ℝ}
+    {K L : Set E} (hJ : ContinuousOn J K) (hK : IsCompact K)
+    (hJsq : ∀ x ∈ K, ∀ v, J x (J x v) = -v)
     (hu : ContDiffOn ℝ 3 u ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ))
     (hCR : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ,
       fderivWithin ℝ u {z | 0 ≤ z.im} z I = J (u z) (fderivWithin ℝ u {z | 0 ≤ z.im} z 1))
     (huL : ∀ z ∈ (closedBall (0 : ℂ) R)ᶜ, z.im = 0 → u z ∈ L)
     (huK : MapsTo u ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ) K)
-    (htame : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ, ∀ v : V,
-      c * ‖v‖ ^ 2 ≤ ω v (J (u z) v))
     (henergy : IntegrableOn (fun z ↦ ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2)
       ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ)) :
     ContDiffOn ℝ 3 (fun w ↦ u (-w⁻¹)) ({z | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0})) ∧
@@ -112,14 +113,12 @@ theorem contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy
           J (u (-w⁻¹)) (fderivWithin ℝ (fun w ↦ u (-w⁻¹)) {z | 0 ≤ z.im} w 1)) ∧
       (∀ w ∈ ball (0 : ℂ) R⁻¹ \ {0}, w.im = 0 → u (-w⁻¹) ∈ L) ∧
       MapsTo (fun w ↦ u (-w⁻¹)) ({z | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0})) K ∧
-      (∀ w ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0}), ∀ v : V,
-        c * ‖v‖ ^ 2 ≤ ω v (J (u (-w⁻¹)) v)) ∧
       IntegrableOn (fun w ↦ ‖fderivWithin ℝ (fun w ↦ u (-w⁻¹)) {z | 0 ≤ z.im} w 1‖ ^ 2)
         ({z | 0 ≤ z.im} ∩ ball 0 R⁻¹) := by
   have hDS := mapsTo_neg_inv_inter_ball_diff_singleton R
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hJ
   refine ⟨hu.comp_neg_inv_inter_ball_diff_singleton, fun w hw ↦ ?_,
-    fun w hw hw0 ↦ ?_, huK.comp hDS, fun w hw ↦ htame _ (hDS hw),
+    fun w hw hw0 ↦ ?_, huK.comp hDS,
     integrableOn_norm_fderivWithin_comp_neg_inv_apply_one_sq (hu.of_le (by norm_num)) hCR
       (fun z hz ↦ hM _ (huK hz)) henergy⟩
   · exact fderivWithin_comp_neg_inv_apply_I_eq hw.2.2
@@ -127,6 +126,12 @@ theorem contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy
       (fun _ hz ↦ im_neg_inv_nonneg.2 hz)
       (uniqueDiffOn_setOfPred_le_im 0 w hw.1) (hCR _ (hDS hw)) (hJsq _ (huK (hDS hw)))
   · exact huL _ (hDS ⟨(hw0.symm.le : 0 ≤ w.im), hw⟩).2 (by simp [Complex.inv_im, hw0])
+
+namespace SymplecticForm
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [FiniteDimensional ℝ V] {ω : SymplecticForm V} {J₀ : AlmostComplexStructure V}
+  {u : ℂ → V} {J : V → V →L[ℝ] V} {R c : ℝ} {W K : Set V} {L : Submodule ℝ V}
 
 open Classical in
 /-- **Removal of the singularity at the end of a half-plane.** Let `J` be `C^ℓ`, `2 ≤ ℓ ≤ ∞`,
@@ -176,12 +181,13 @@ theorem exists_contDiffOn_update_comp_neg_inv_inter_of_finite_energy {ℓ : ℕ�
       rw [ball_eq_empty.2 (inv_nonpos.2 (not_lt.1 hR)), inter_empty]
     exact ⟨q, hq, hlim, hB ▸ mapsTo_empty _ _, hB ▸ contDiffOn_empty, by simp [hB]⟩
   -- The inverted map is a finite-energy boundary puncture at `0`.
-  obtain ⟨hv, hCRv, hvL, hvK, hvtame, hvenergy⟩ :=
+  obtain ⟨hv, hCRv, hvL, hvK, hvenergy⟩ :=
     contDiffOn_comp_neg_inv_and_integrableOn_of_finite_energy (hJ.continuousOn.mono hKW) hK
-      hJsq hu hCR huL huK htame henergy
+      hJsq hu hCR huL huK henergy
   obtain ⟨q, hq, hlim, hmaps, hf, hCRf⟩ :=
     ω.exists_contDiffOn_update_inter_of_finite_energy hℓ hg hc (inv_pos.2 hR) hW hJ hK hKW hJsq
-      hJL hJLperp hLω (by simp) hv hCRv hvL hvK hvtame hvenergy
+      hJL hJLperp hLω (by simp) hv hCRv hvL hvK
+      (fun w hw ↦ htame _ (mapsTo_neg_inv_inter_ball_diff_singleton R hw)) hvenergy
   refine ⟨q, hq, ?_, hmaps, hf, hCRf⟩
   -- `u z = v (-z⁻¹)` for `z ≠ 0`, and `z ↦ -z⁻¹` tends to `0` within the punctured half-plane.
   rw [← Metric.cobounded_eq_cocompact]
@@ -255,4 +261,6 @@ theorem exists_contDiffOn_closedBall_update_of_finite_energy {ℓ : ℕ∞} (h�
       bijOn_I_mul_one_add_div_one_sub_closedBall_sdiff.mapsTo hζ).congr fun ζ hζ ↦ ?_
     rw [Function.comp_apply, Function.update_of_ne hζ.2]
 
-end TauCeti.SymplecticForm
+end SymplecticForm
+
+end TauCeti
