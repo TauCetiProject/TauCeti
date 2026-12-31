@@ -25,6 +25,9 @@ base points.
 
 ## References
 
+* The germ sections and their open-embedding proof adapt
+  `TauCeti.Topology.Sheaves.EtaleSpace` from presheaf stalks to function germs of
+  pseudogroup members.
 * M. Crainic and I. Moerdijk, *Foliation groupoids and their cyclic homology*, pp. 4, 10
   of arXiv:math/0003119v2.
 -/
@@ -65,6 +68,10 @@ theorem Germ.target_def (g : G.Germ) : g.target = g.germ.value := (rfl)
 @[simp]
 theorem source_germSection (he : e ∈ G) (x : e.source) :
     (G.germSection he x).source = x := (rfl)
+
+@[simp]
+theorem germ_germSection (he : e ∈ G) (x : e.source) :
+    (G.germSection he x).germ = ⇑e := (rfl)
 
 /-- A germ section pairs the base point with the function germ of its representative. -/
 theorem germSection_apply (he : e ∈ G) (x : e.source) :

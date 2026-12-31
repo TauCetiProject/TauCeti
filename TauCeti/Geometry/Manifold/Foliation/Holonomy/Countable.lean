@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Foliation.Pseudogroup
 public import TauCeti.Geometry.Manifold.Foliation.Holonomy.Germ
 public import TauCeti.Geometry.Manifold.StructureGroupoid.Germ
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
 # Countably many representatives of holonomy germs
@@ -52,15 +53,29 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] {ι : N → M} {m : ℕ∞ω}
 
 /-- A countable good cover gives a second-countable space of holonomy germs on any
-second-countable transversal modelled on a finite-dimensional space. -/
+transversal modelled on a finite-dimensional space. -/
 theorem IsGoodFoliationCover.secondCountableTopology_germ_holonomyPseudogroup
     {P Q : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
     [NormedAddCommGroup Q] [NormedSpace ℝ Q] {r : ℕ∞ω} {α : Type*} [Countable α]
-    {φ : α → PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) r}
-    [SecondCountableTopology N] [FiniteDimensional ℝ G]
+    {φ : α → PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) r} [FiniteDimensional ℝ G]
     (hc : F.IsGoodFoliationCover φ) (hr : r ≠ 0) (hι : F.IsTransversal J m ι) (hm : m ≠ 0) :
     SecondCountableTopology (F.holonomyPseudogroup hι.continuous).Germ := by
-  refine StructureGroupoid.Germ.secondCountableTopology_iff.2 ⟨inferInstance, ?_⟩
+  have hN : SecondCountableTopology N := by
+    rcases isEmpty_or_nonempty N with h | h
+    · infer_instance
+    obtain ⟨z⟩ := h
+    obtain ⟨i, hi⟩ := iUnion_eq_univ_iff.mp hc.iUnion_source (ι z)
+    let _ : IsManifold I 1 M := IsManifold.of_le (n := n + 1) le_add_self
+    obtain ⟨U, -, hz, X, hX⟩ := isContMDiffDistribution_iff.mp F.isContMDiffDistribution (ι z)
+    have := (hX.isSubbundleFrameOn.basis hz).finiteDimensional_of_finite
+    have := (Submodule.prodEquivOfIsCompl _ _ (hι.isCompl z)).finiteDimensional
+    obtain ⟨e, -⟩ := (φ i).isInvertible_mfderiv hr hi
+    have : FiniteDimensional ℝ (P × Q) := e.toLinearEquiv.finiteDimensional
+    have (j : α) : SecondCountableTopology (φ j).source :=
+      (φ j).toOpenPartialHomeomorph.secondCountableTopology_source
+    have := secondCountableTopology_of_countable_cover (fun j ↦ (φ j).open_source) hc.iUnion_source
+    exact hι.isSmoothEmbedding.isEmbedding.secondCountableTopology
+  refine StructureGroupoid.Germ.secondCountableTopology_iff.2 ⟨hN, ?_⟩
   have hb := isBasis_countableBasis N
   have := (countable_countableBasis N).to_subtype
   -- Choose one member for every realizable chain and pair of basic open sets.
@@ -99,9 +114,6 @@ variable [T2Space M] [SigmaCompactSpace M] [FiniteDimensional ℝ E] [I.Boundary
 σ-compact finite-dimensional manifold without boundary is second countable. -/
 theorem secondCountableTopology_germ_holonomyPseudogroup (hι : F.IsTransversal J m ι)
     (hm : m ≠ 0) : SecondCountableTopology (F.holonomyPseudogroup hι.continuous).Germ := by
-  have := I.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact H M
-  have := hι.isSmoothEmbedding.isEmbedding.secondCountableTopology
   rcases isEmpty_or_nonempty N with h | h
   · have : IsEmpty (F.holonomyPseudogroup hι.continuous).Germ :=
       ⟨fun g ↦ isEmptyElim g.source⟩
