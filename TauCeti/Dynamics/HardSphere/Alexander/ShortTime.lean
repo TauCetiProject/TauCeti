@@ -16,18 +16,22 @@ import TauCeti.Dynamics.HardSphere.PositionSpace.RelativeState
 
 In a system of `N` hard spheres of diameter `ε` whose velocities satisfy `∑ i, ‖v_i‖² ≤ R²`, two
 particles that collide within a time `δ` are at distance at most `ε + 2 R δ` at the start: they form
-a near pair. The set `S_{δ,R}` (`TauCeti.HardSphere.shortTimeSet`) collects the weakly separated
-configurations with such velocities in which no particle is near to two others, every contact is
-outgoing, and the free relative motion of no near pair grazes within `[0, δ]`. On this set the
-motion for the time `δ` splits into independent two-body problems. It is the domain of the time step
-in the proof of Alexander's theorem, that almost every configuration has a hard-sphere trajectory
-for all times.
+a near pair (`TauCeti.HardSphere.nearPairs`). The set `S_{δ,R}`
+(`TauCeti.HardSphere.shortTimeSet`) collects the weakly separated configurations with such
+velocities in which no particle is near to two others, every contact is outgoing, and the free
+relative motion of no near pair grazes within `[0, δ]`. On this set the motion for the
+time `δ` splits into independent two-body problems. It is the domain of the time step in the proof
+of Alexander's theorem, that almost every configuration has a hard-sphere trajectory for all
+times.
 
 ## Main results
 
 * `TauCeti.HardSphere.eq_of_dist_le_of_mem_shortTimeSet`: in a configuration of `S_{δ,R}` a particle
-  has at most one near partner, so the near pairs form a matching. In particular, for `0 ≤ R δ`, the
-  contact pairs do (`TauCeti.HardSphere.isContactMatching_of_mem_shortTimeSet`).
+  has at most one near partner, so the near pairs form a matching
+  (`TauCeti.HardSphere.pairwise_nearPairs_of_mem_shortTimeSet`). In particular, for `0 ≤ R δ`, the
+  contact pairs do (`TauCeti.HardSphere.isContactMatching_of_mem_shortTimeSet`), and so do the
+  contact pairs of every configuration in which only near pairs are at contact
+  (`TauCeti.HardSphere.isContactMatching_of_dist_le_of_mem_shortTimeSet`).
 * `TauCeti.HardSphere.measurableSet_shortTimeSet`: `S_{δ,R}` is a Borel set.
 * `TauCeti.HardSphere.volume_sdiff_shortTimeSet_le`: the weakly separated configurations with
   positions in `K` and velocities in the ball of radius `R` that are not in `S_{δ,R}` have volume
@@ -49,6 +53,35 @@ open MeasureTheory Set
 namespace TauCeti.HardSphere
 
 open _root_.HardSphere FlatPositionSpace
+
+section NearPairs
+
+variable {N : ℕ} {X V : Type*} [PseudoMetricSpace X] {r : ℝ} {Z : Fin N → X × V}
+
+/-- The unordered pairs of different particles at distance at most `r`. -/
+def nearPairs (r : ℝ) (Z : Fin N → X × V) : Set (Sym2 (Fin N)) :=
+  Sym2.fromRel (r := fun i j ↦ i ≠ j ∧ dist (Z i).1 (Z j).1 ≤ r)
+    ⟨fun _ _ h ↦ ⟨h.1.symm, (dist_comm _ _).trans_le h.2⟩⟩
+
+/-- A pair is near when its members are different and at distance at most `r`. -/
+@[simp]
+theorem mk_mem_nearPairs {i j : Fin N} :
+    s(i, j) ∈ nearPairs r Z ↔ i ≠ j ∧ dist (Z i).1 (Z j).1 ≤ r :=
+  Sym2.fromRel_prop
+
+/-- The set of the near pairs is a Borel function of the configuration. -/
+@[fun_prop]
+theorem measurable_nearPairs [MeasurableSpace X] [OpensMeasurableSpace X]
+    [SecondCountableTopology X] [MeasurableSpace V] (r : ℝ) :
+    Measurable (nearPairs r : (Fin N → X × V) → Set (Sym2 (Fin N))) := by
+  refine measurable_set_iff.2 fun p ↦ ?_
+  induction p using Sym2.ind with
+  | mk i j =>
+    simp only [mk_mem_nearPairs]
+    exact measurable_const.and
+      (measurableSet_setOfPred.1 (measurableSet_le (by fun_prop) measurable_const))
+
+end NearPairs
 
 variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X]
   [BorelSpace X] [FlatPositionSpace d X] {ε δ R : ℝ} {K : Set X}
@@ -88,20 +121,29 @@ theorem eq_of_dist_le_of_mem_shortTimeSet (hZ : Z ∈ shortTimeSet (X := X) d ε
     (hk : dist (Z i).1 (Z k).1 ≤ ε + 2 * R * δ) : j = k :=
   by_contra fun hjk ↦ (hZ.2.2.1 i j k hij hik hjk hj).not_ge hk
 
+/-- The near pairs of a configuration of `S_{δ,R}` form a matching. -/
+theorem pairwise_nearPairs_of_mem_shortTimeSet (hZ : Z ∈ shortTimeSet (X := X) d ε δ R N) :
+    (nearPairs (ε + 2 * R * δ) Z).Pairwise fun p q ↦ ∀ i, i ∈ p → i ∉ q := by
+  rintro p hp q hq hpq i ⟨j, rfl⟩ ⟨k, rfl⟩
+  have hj := mk_mem_nearPairs.1 hp
+  have hk := mk_mem_nearPairs.1 hq
+  exact hpq (by rw [eq_of_dist_le_of_mem_shortTimeSet hZ hj.1 hk.1 hj.2 hk.2])
+
+/-- If only near pairs of a configuration of `S_{δ,R}` are at contact in `Z'`, then the contact
+pairs of `Z'` form a matching. -/
+theorem isContactMatching_of_dist_le_of_mem_shortTimeSet
+    {Z' : Fin N → X × EuclideanSpace ℝ (Fin d)} (hZ : Z ∈ shortTimeSet (X := X) d ε δ R N)
+    (hZ' : ∀ i j, s(i, j) ∈ contactPairs ε Z' → dist (Z i).1 (Z j).1 ≤ ε + 2 * R * δ) :
+    IsContactMatching ε Z' := by
+  refine (isContactMatching_iff _ _).2 ((pairwise_nearPairs_of_mem_shortTimeSet hZ).mono fun p ↦ ?_)
+  induction p using Sym2.ind with
+  | mk i j => exact fun h ↦ mk_mem_nearPairs.2 ⟨(mk_mem_contactPairs.1 h).1, hZ' i j h⟩
+
 /-- For `0 ≤ R δ`, the contact pairs of a configuration of `S_{δ,R}` form a matching. -/
 theorem isContactMatching_of_mem_shortTimeSet (hRδ : 0 ≤ R * δ)
-    (hZ : Z ∈ shortTimeSet (X := X) d ε δ R N) : IsContactMatching ε Z := by
-  have hnear {i j : Fin N} (h : s(i, j) ∈ contactPairs ε Z) :
-      i ≠ j ∧ dist (Z i).1 (Z j).1 ≤ ε + 2 * R * δ := by
-    obtain ⟨hij, h⟩ := mk_mem_contactPairs.1 h
-    exact ⟨hij, by linarith⟩
-  rw [isContactMatching_iff]
-  intro p hp q hq hpq i hip hiq
-  obtain ⟨j, rfl⟩ := hip
-  obtain ⟨k, rfl⟩ := hiq
-  obtain ⟨hij, hj⟩ := hnear hp
-  obtain ⟨hik, hk⟩ := hnear hq
-  exact hpq (by rw [eq_of_dist_le_of_mem_shortTimeSet hZ hij hik hj hk])
+    (hZ : Z ∈ shortTimeSet (X := X) d ε δ R N) : IsContactMatching ε Z :=
+  isContactMatching_of_dist_le_of_mem_shortTimeSet hZ fun i j h ↦ by
+    linarith [(mk_mem_contactPairs.1 h).2]
 
 /-- The configurations of `S_{δ,R}` with positions in `K` are not in the near-triple set. -/
 theorem disjoint_shortTimeSet_nearTripleSet :
