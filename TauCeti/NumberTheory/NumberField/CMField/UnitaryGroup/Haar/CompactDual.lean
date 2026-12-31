@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.TotalMass
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FockUnitary
-import TauCeti.MeasureTheory.Measure.Haar.ContinuousMulEquiv
 
 /-!
 # The compact-dual Haar measure on the archimedean adelic unitary group
