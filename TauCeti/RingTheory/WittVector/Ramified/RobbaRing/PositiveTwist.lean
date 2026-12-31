@@ -145,7 +145,7 @@ theorem _root_.Matrix.GeneralLinearGroup.exists_forall_mulVec_extendedRobbaRingF
     (U : GL κ R) :
     ∃ N : ℕ, ∀ n : ℤ, N ≤ n → ∀ y : κ → R, ∃ x : κ → R,
       uniformizer hpow hπ hc ^ (-n) • U.val *ᵥ (frobeniusEquiv hpow hπ hc ∘ x) - x = y := by
-  obtain ⟨r, hr, V, rfl⟩ := U.exists_map_extendedRobbaRing_of_eq
+  obtain ⟨r, hr, V, rfl⟩ := U.exists_extendedRobbaRing_lift
   have hq1 : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
   have hq : (0 : ℝ) < q := one_pos.trans hq1
   obtain ⟨r, rfl⟩ : ∃ r₀, r = q * r₀ := ⟨r / q, (mul_div_cancel₀ r hq.ne').symm⟩

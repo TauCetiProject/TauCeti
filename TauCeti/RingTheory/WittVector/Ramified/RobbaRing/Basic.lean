@@ -49,7 +49,7 @@ does not define a topology on `ℛ`; the Fréchet topologies are those of the ri
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.of_injective`,
   `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of`: `ℛ` is the union of the rings
   `B_(0,r]`.
-* `Matrix.GeneralLinearGroup.exists_map_extendedRobbaRing_of_eq`: an invertible matrix over `ℛ`
+* `Matrix.GeneralLinearGroup.exists_extendedRobbaRing_lift`: an invertible matrix over `ℛ`
   comes from one over some `B_(0,r]`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.map_uniformizer_zpow`: `O`-algebra maps between the
   rings `ℛ` preserve the integer powers of `π`.
@@ -285,7 +285,7 @@ end Uniformizer
 
 open CategoryTheory Limits in
 /-- **An invertible matrix over `ℛ` is an invertible matrix over some punctured disc.** -/
-theorem _root_.Matrix.GeneralLinearGroup.exists_map_extendedRobbaRing_of_eq {κ : Type*} [Fintype κ]
+theorem _root_.Matrix.GeneralLinearGroup.exists_extendedRobbaRing_lift {κ : Type*} [Fintype κ]
     [DecidableEq κ] (U : GL κ R) :
     ∃ (r : ℝ) (hr : 0 < r) (V : GL κ (D r)),
       Matrix.GeneralLinearGroup.map (of hpow hπ hc hr : D r →+* R) V = U := by
