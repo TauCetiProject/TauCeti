@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Order.AsymptoticSpectrum.Rank
 public import TauCeti.LinearAlgebra.CoordTensor.MatMulExponent.Basic
 public import TauCeti.LinearAlgebra.CoordTensor.StrassenPreorder
 
-import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecificLimits.NatPowLe
 
 /-!
 # Asymptotic rank of matrix multiplication
@@ -17,8 +17,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 Over a semifield and with at least two parties (here the three parties of `⟨n, n, n⟩`), restriction
 of coordinate tensors is a Strassen preorder whose rank is the tensor rank. The asymptotic rank of a
 tensor is the infimum of `R(tᵏ)^{1/k}` over `k ≥ 1`. For the `n × n` matrix multiplication tensor
-`⟨n, n, n⟩` with `n ≥ 2`, over a nontrivial commutative semiring, this is `n^ω`, where `ω` is the
-exponent of matrix multiplication.
+`⟨n, n, n⟩`, over a nontrivial commutative semiring, this is `n^ω` for every `n ≠ 0`, where `ω`
+is the exponent of matrix multiplication.
 
 Since `⟨n, n, n⟩` contains the unit tensor for `n ≠ 0`, over a semifield `n^ω` is also the largest
 value at `⟨n, n, n⟩` of a point of the asymptotic spectrum of restriction.
@@ -26,7 +26,7 @@ value at `⟨n, n, n⟩` of a point of the asymptotic spectrum of restriction.
 ## Main results
 
 * `TauCeti.CoordTensor.rpow_matMulExponent_eq_asympRank_mmTensor`: `n^ω` is the asymptotic rank
-  of `⟨n, n, n⟩` for `n ≥ 2`.
+  of `⟨n, n, n⟩` for `n ≠ 0`.
 * `TauCeti.CoordTensor.isGreatest_rpow_matMulExponent`: `n^ω` is the largest spectral value at
   `⟨n, n, n⟩` for `n ≠ 0`.
 
@@ -75,20 +75,12 @@ theorem asympRank_mmTensor_le_rpow {n : ℕ} {τ C : ℝ} (hn : 1 ≤ n)
     intro k
     have hk := h (n ^ k) (Nat.one_le_pow _ _ hn)
     rwa [Nat.cast_pow, ← Real.rpow_pow_comm (Nat.cast_nonneg n), mul_comm] at hk
-  have hC0 : 0 ≤ C := by
-    simpa using (Nat.cast_nonneg _).trans (h 1 le_rfl)
-  rcases hC0.eq_or_lt with rfl | hC
-  · refine (asympRank_le_rpow restrictLE (mmTensor F n) one_ne_zero).trans ?_
-    have hz : ((mmTensor F (n ^ 1)).tensorRank : ℝ) = 0 :=
-      le_antisymm (by simpa using hle 1) (Nat.cast_nonneg _)
-    rw [abstractRank_npowRec_mmTensor, hz, Real.zero_rpow (by norm_num)]
-    positivity
-  · refine ge_of_tendsto (Real.tendsto_pow_mul_const_rpow_one_div_natCast_atTop
-      (c := (n : ℝ) ^ τ) (by positivity) hC.ne') ?_
-    filter_upwards [eventually_ne_atTop 0] with k hk
-    refine (asympRank_le_rpow restrictLE (mmTensor F n) hk).trans ?_
-    rw [abstractRank_npowRec_mmTensor, one_div]
-    exact Real.rpow_le_rpow (Nat.cast_nonneg _) (hle k) (by positivity)
+  refine Real.le_of_eventually_pow_le_mul_pow_mul_pow (k := 0) (C := C)
+    (by positivity) ?_
+  filter_upwards [eventually_ne_atTop 0] with k hk
+  refine (asympRank_pow_le_abstractRank restrictLE _ hk).trans ?_
+  rw [abstractRank_npowRec_mmTensor, pow_zero, mul_one, mul_comm]
+  exact hle k
 
 end CommSemiring
 
@@ -110,12 +102,21 @@ theorem sq_le_asympRank_mmTensor (n : ℕ) :
   rw [this]
   exact_mod_cast hsq
 
-/-- Over a nontrivial commutative semiring F, for every n ≥ 2, n ^ ω equals the asymptotic rank for
-restriction of the matrix multiplication tensor ⟨n, n, n⟩, where ω = matMulExponent F is the
-exponent of matrix multiplication over F. -/
-theorem rpow_matMulExponent_eq_asympRank_mmTensor {n : ℕ} (hn : 2 ≤ n) :
+/-- Over a nontrivial commutative semiring F, for every natural number n ≠ 0, n ^ ω equals the
+asymptotic rank for restriction of the matrix multiplication tensor ⟨n, n, n⟩, where
+ω = matMulExponent F is the exponent of matrix multiplication over F. -/
+theorem rpow_matMulExponent_eq_asympRank_mmTensor {n : ℕ} (hn : n ≠ 0) :
     (n : ℝ) ^ matMulExponent F = asympRank restrictLE (mmTensor F n) := by
-  have hb : (1 : ℝ) < n := by exact_mod_cast hn
+  rcases Nat.lt_or_ge n 2 with h | h2
+  · obtain rfl : n = 1 := by omega
+    apply le_antisymm
+    · simpa using sq_le_asympRank_mmTensor F 1
+    · refine (asympRank_le_rpow restrictLE (mmTensor F 1) one_ne_zero).trans ?_
+      rw [abstractRank_npowRec_mmTensor, one_pow, mmTensor_one,
+        ← tensorRank_eq_of_antisymmRel antisymmRel_restrictLE_unaryCast_one,
+        tensorRank_unaryCast]
+      simp
+  have hb : (1 : ℝ) < n := by exact_mod_cast h2
   have hn0 : (0 : ℝ) < n := zero_lt_one.trans hb
   refine le_antisymm ?_ ?_
   · refine (le_asympRank_iff (Real.rpow_nonneg hn0.le _)).2 fun k _ => ?_
@@ -125,7 +126,7 @@ theorem rpow_matMulExponent_eq_asympRank_mmTensor {n : ℕ} (hn : 2 ≤ n) :
     have hτ0 : 0 < τ := (Real.rpow_pos_of_pos hn0 _).trans hτ
     obtain ⟨C, hC⟩ := exists_tensorRank_mmTensor_le_of_matMulExponent_lt F
       ((Real.lt_logb_iff_rpow_lt hb hτ0).2 hτ)
-    have := asympRank_mmTensor_le_rpow F (le_trans (by norm_num) hn) hC
+    have := asympRank_mmTensor_le_rpow F (le_trans (by norm_num) h2) hC
     rwa [Real.rpow_logb hn0 hb.ne' hτ0] at this
 
 /-- Over a nontrivial commutative semiring F, 2 ^ ω equals the asymptotic rank for restriction of
@@ -133,7 +134,7 @@ the 2 × 2 matrix multiplication tensor ⟨2, 2, 2⟩, where ω = matMulExponent
 matrix multiplication over F. -/
 theorem two_rpow_matMulExponent_eq_asympRank_mmTensor_two :
     (2 : ℝ) ^ matMulExponent F = asympRank restrictLE (mmTensor F 2) := by
-  simpa using rpow_matMulExponent_eq_asympRank_mmTensor F (n := 2) le_rfl
+  simpa using rpow_matMulExponent_eq_asympRank_mmTensor F (n := 2) two_ne_zero
 
 end Nontrivial
 
@@ -147,19 +148,8 @@ matrix multiplication over F. -/
 theorem isGreatest_rpow_matMulExponent {n : ℕ} (hn : n ≠ 0) :
     IsGreatest ((fun φ => φ (mmTensor F n)) '' asymptoticSpectrum restrictLE)
       ((n : ℝ) ^ matMulExponent F) := by
-  suffices h : (n : ℝ) ^ matMulExponent F = asympRank restrictLE (mmTensor F n) by
-    rw [h]
-    exact isGreatest_asympRank isStrassenPreorder_restrictLE (one_restrictLE_mmTensor F hn)
-  rcases Nat.lt_or_ge n 2 with h | h
-  · obtain rfl : n = 1 := by omega
-    apply le_antisymm
-    · simpa using sq_le_asympRank_mmTensor F 1
-    · refine (asympRank_le_rpow restrictLE (mmTensor F 1) one_ne_zero).trans ?_
-      rw [abstractRank_npowRec_mmTensor, one_pow, mmTensor_one,
-        ← tensorRank_eq_of_antisymmRel antisymmRel_restrictLE_unaryCast_one,
-        tensorRank_unaryCast]
-      simp
-  · exact rpow_matMulExponent_eq_asympRank_mmTensor F h
+  rw [rpow_matMulExponent_eq_asympRank_mmTensor F hn]
+  exact isGreatest_asympRank isStrassenPreorder_restrictLE (one_restrictLE_mmTensor F hn)
 
 /-- Over a semifield F, 2 ^ ω is the largest value that a point of the asymptotic spectrum of tensor
 restriction takes at ⟨2, 2, 2⟩, where ω = matMulExponent F is the exponent of matrix multiplication
