@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Current.Euclidean
 public import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
+import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
 # Change of charts for currents
@@ -96,11 +97,9 @@ theorem toChart_comp_monoCLM_eq_comp_pullbackCLM (T : Current I M k)
     refine .trans ?_ (congrArg (fun a : A ↦ a.compContinuousLinearMap _)
       (TestFunction.pullbackCLM_apply_of_mem _ hz).symm)
     -- Both sides are `φ` at the image of `z`, pulled back along the derivative of the chart at `x`
-    -- followed by that of the transition map: once in one step, once in two. These agree
-    -- definitionally, as do `(extChartAt I y ∘ (extChartAt I x).symm) z` and
-    -- `extChartAt I y ((extChartAt I x).symm z)`. For the same reason as above, rewriting with
-    -- `ContinuousAlternatingMap.compContinuousLinearMap_apply` is not possible.
-    rfl
+    -- followed by that of the transition map: once in one step, once in two. For the same reason as
+    -- above the lemma is applied as a term.
+    exact (ContinuousAlternatingMap.compContinuousLinearMap_compContinuousLinearMap _ _ _).symm
   · rw [TestForm.formEquiv_chartExtendCLM_monoCLM_apply_of_notMem x h₁ _ hp,
       TestForm.formEquiv_chartExtendCLM_monoCLM_apply_of_notMem y h₂ _ (h ▸ hp)]
 
