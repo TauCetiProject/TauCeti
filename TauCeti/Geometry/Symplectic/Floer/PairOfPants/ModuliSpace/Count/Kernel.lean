@@ -24,8 +24,9 @@ This file turns such a function into the kernel of a product on completed combin
 orbits. The coefficient of the capped orbit `(x_∞, κ_∞)` in the product of `(x_0, κ_0)` and
 `(x_1, κ_1)` is `N(x, κ, 0)`: the count of the maps along which `κ_∞` is glued from `κ_0` and `κ_1`.
 The recapping law makes the kernel invariant under recapping an input together with the output,
-which gives a product that is bilinear over the Novikov ring. If only finitely many classes below
-each area level have a nonzero count, then the kernel has completed outputs.
+which gives a product that is bilinear over the Novikov ring. If there are finitely many
+contractible output orbits and only finitely many classes below each area level have a nonzero
+count, then the kernel has completed outputs.
 
 The pair-of-pants product and the operations of families of data on the pair of pants, which are
 candidates for homotopies between products, are of this form.
@@ -149,10 +150,11 @@ theorem classCountKernel_vadd_inf {x : ∀ q, contractiblePeriodicSolutions (X q
       N x κ (-B) := by
   simpa using classCountKernel_vadd hN κ 0 0 B
 
-/-- **The kernel has completed outputs.** If for all orbits and cap classes only finitely many
-classes below every area level have a nonzero count, and the potential `F` of the output orbits
-increases by the area under recapping, then only finitely many outputs above every level of `F` have
-a nonzero coefficient in the product of two given capped orbits. -/
+/-- **The kernel has completed outputs.** If there are finitely many contractible output orbits,
+for all orbits and cap classes only finitely many classes below every area level have a nonzero
+count, and the potential `F` of the output orbits increases by the area under recapping, then only
+finitely many outputs above every level of `F` have a nonzero coefficient in the product of two
+given capped orbits. -/
 theorem classCountKernel_mem_novikovModule [Semiring R]
     [Finite (contractiblePeriodicSolutions (X .inf) 1)] {F : CappedOrbit a c (X .inf) → ℝ}
     (hF : ∀ (y : contractiblePeriodicSolutions (X .inf) 1) (B : SphericalPeriodGroup a c)

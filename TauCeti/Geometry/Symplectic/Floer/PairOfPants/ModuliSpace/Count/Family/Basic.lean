@@ -35,9 +35,10 @@ regular paths with finitely many rigid solutions, and the homotopy equation is n
   single choice of data.
 * For a smooth tame family over a compact set `C`, with nondegenerate orbits, only finitely many
   classes of area less than a given `L` have a nonzero count.
-* If `M` is moreover positively spherically monotone, there are finitely many rigid solutions,
-  provided that they are isolated and that the solutions of the family and the Floer trajectories of
-  the ends have the indices of regular data. These are hypotheses here.
+* If `M` is moreover positively spherically monotone and the family is smooth and tame over an open
+  neighbourhood of `C`, there are finitely many rigid solutions, provided that they are isolated and
+  that the solutions of the family and the Floer trajectories of the ends have the indices of
+  regular data. These are hypotheses here.
 
 The count is `Set.ncard`, which is `0` for an infinite set.
 
@@ -334,10 +335,12 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-- **Finiteness of the rigid solutions of a family in a monotone manifold.** Let `σ` be positively
 spherically monotone, `σ = τ c₁` on spherical classes with `τ > 0`, let the one-periodic orbits of
-the `H_q` be nondegenerate, and let the family be smooth and tame over a compact set `C` in a space
-`P` of finite dimension. Suppose that the Floer pairs of pants for the data at `p ∈ C` have index at
-least `-dim P`, that Floer trajectories of the ends have nonnegative index and that trajectories of
-index `0` have equal ends, as for a regular family. If the solutions `(p, u)` of index `-dim P` with
+the `H_q` be nondegenerate, and let `P` be a space of finite dimension. Let `K_p` and `J_p` be
+smooth in the parameter and `J_p` be tamed by `σ` over an open set `O ⊆ P`, and let `C ⊆ O` be
+compact, such that for `p ∈ C` the data are `H_q(t) dt` and `J_q(t)` beyond a common height on the
+ends. Suppose that the Floer pairs of pants for the data at `p ∈ C` have index at least `-dim P`,
+that Floer trajectories of the ends have nonnegative index and that trajectories of index `0` have
+equal ends, as for a regular family. If the solutions `(p, u)` of index `-dim P` with
 the orbits `x_q` are isolated, then in every class there are finitely many, so
 `TauCeti.SmoothTwoForm.pairOfPantsFamilyCount` is their number. -/
 theorem finite_rigidFloerPairOfPantsFamilySpace (hσ : σ.IsSymplectic)
