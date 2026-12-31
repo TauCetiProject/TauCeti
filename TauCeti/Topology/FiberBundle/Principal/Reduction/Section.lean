@@ -61,7 +61,7 @@ variable [ContinuousMul G]
 /-- The class of `(p • g, H)` in `P ×_G (G ⧸ H)` is that of `(p, gH)`. -/
 theorem mk_op_smul_coe_one {b : B} (p : P b) (g : G) :
     AssociatedBundle.mk G (op g • p) ((1 : G) : G ⧸ H) = AssociatedBundle.mk G p (g : G ⧸ H) := by
-  rw [mk_smul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
+  simp [mk_smul]
 
 /-- The classes of `(p, H)` and `(q, H)` in `P ×_G (G ⧸ H)` agree exactly when the element of `G`
 carrying `p` to `q` lies in `H`. -/
@@ -69,8 +69,8 @@ carrying `p` to `q` lies in `H`. -/
 theorem mk_coe_one_eq_mk_coe_one_iff {b : B} {p q : P b} :
     AssociatedBundle.mk G p ((1 : G) : G ⧸ H) = AssociatedBundle.mk G q ((1 : G) : G ⧸ H) ↔
       PrincipalBundle.division G p q ∈ H := by
-  rw [mk_eq_mk_iff, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one, QuotientGroup.eq, inv_one,
-    one_mul]
+  rw [mk_eq_mk_iff]
+  simp [QuotientGroup.eq]
 
 end AssociatedBundle
 
@@ -107,8 +107,8 @@ theorem op_smul_mem_reductionOfSection_iff {s : ∀ b, AssociatedBundle G P (G �
     op g • p ∈ reductionOfSection s ↔ g ∈ H := by
   obtain ⟨b, p⟩ := p
   rw [mem_reductionOfSection_iff_sectionFunction] at hp
-  rw [TotalSpace.smul_mk, mem_reductionOfSection_iff_sectionFunction, sectionFunction_smul, hp,
-    MulAction.Quotient.smul_coe, smul_eq_mul, mul_one, QuotientGroup.eq, inv_inv, mul_one]
+  rw [TotalSpace.smul_mk, mem_reductionOfSection_iff_sectionFunction, sectionFunction_smul, hp]
+  simp [QuotientGroup.eq]
 
 /-- The set `TauCeti.PrincipalBundle.reductionOfSection s` meets every fibre of `P`. -/
 theorem exists_mk_mem_reductionOfSection (s : ∀ b, AssociatedBundle G P (G ⧸ H) b) (b : B) :

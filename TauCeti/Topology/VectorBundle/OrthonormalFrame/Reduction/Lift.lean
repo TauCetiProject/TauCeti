@@ -10,7 +10,6 @@ public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Topology.FiberBundle.MapFiber
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Basic
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Reduction.Basic
-import TauCeti.Topology.FiberBundle.Principal.Reduction
 
 /-!
 # Reductions of the orthonormal frame bundle as principal bundles

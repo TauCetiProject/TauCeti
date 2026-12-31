@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal
 public import TauCeti.Topology.FiberBundle.Principal.Section.Atlas
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.SmoothOfComp
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
-import TauCeti.Topology.FiberBundle.Principal.Reduction
 
 /-!
 # Smooth principal bundles from local sections

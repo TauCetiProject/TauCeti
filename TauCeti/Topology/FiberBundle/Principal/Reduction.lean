@@ -57,8 +57,6 @@ from the action of `G`.
   equivariantly, over every open set on which it has a continuous section.
 * `TauCeti.PrincipalBundle.isLocallyTrivialReduction_of_forall_exists_section`: such a set with
   continuous local sections near every point is a locally trivial reduction to `H`.
-* `TauCeti.PrincipalBundle.map_division`: a map between fibres of principal bundles, equivariant
-  along a map of the structure groups, carries the division map to the division map.
 
 ## References
 
@@ -111,22 +109,6 @@ theorem isLocallyTrivialReduction_of_forall_exists_section {H : Subgroup G}
   obtain ⟨U, hU, hbU, τ, hτS, hτ⟩ := hsec b
   obtain ⟨t, ht, hteq⟩ := exists_trivialization_of_continuousOn_section_mem hS hτS hU hτ hbU
   exact ⟨t, ht ▸ hbU, fun g p hgp hp ↦ hteq g p hgp (ht ▸ hp)⟩
-
-/-! ### Division and equivariant maps -/
-
-/-- **Equivariant maps preserve division.** If a map `φ` from a fibre of a principal `H`-bundle to a
-fibre of a principal `G`-bundle is equivariant along `ψ : H → G`, then `ψ` sends the element of `H`
-carrying `p` to `q` to the element of `G` carrying `φ p` to `φ q`. -/
-theorem map_division {B B' G H : Type*} [TopologicalSpace B] [TopologicalSpace B']
-    [Group G] [TopologicalSpace G] [Group H] [TopologicalSpace H]
-    {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
-    [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
-    {Q : B' → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
-    [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
-    {b : B} {b' : B'} {φ : Q b' → P b} {ψ : H → G}
-    (hφ : ∀ (q : Q b') (h : H), φ (op h • q) = op (ψ h) • φ q) (p q : Q b') :
-    ψ (division H p q) = division G (φ p) (φ q) :=
-  (division_eq_iff.2 <| (hφ _ _).symm.trans <| congrArg φ (smul_division p q)).symm
 
 /-! ### The fibres of a reduction -/
 
