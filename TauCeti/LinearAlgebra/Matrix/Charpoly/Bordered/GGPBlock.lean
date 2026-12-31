@@ -71,6 +71,11 @@ theorem ggpBlock_injective [Zero R] [One R] :
   fun _ _ h => (fromBlocks_inj.1 h).1
 
 @[simp]
+theorem ggpBlock_inj [Zero R] [One R] {h h' : Matrix ι ι R} :
+    ggpBlock h = ggpBlock h' ↔ h = h' :=
+  ggpBlock_injective.eq_iff
+
+@[simp]
 theorem ggpBlock_one [DecidableEq ι] [Zero R] [One R] : ggpBlock (1 : Matrix ι ι R) = 1 :=
   fromBlocks_one
 
@@ -84,6 +89,7 @@ section NonAssocSemiring
 
 variable [Fintype ι] [NonAssocSemiring R]
 
+@[simp]
 theorem ggpBlock_mul (h h' : Matrix ι ι R) : ggpBlock (h * h') = ggpBlock h * ggpBlock h' := by
   simp [ggpBlock_def, fromBlocks_multiply]
 
@@ -147,15 +153,20 @@ variable [Fintype ι] [DecidableEq ι] [CommRing R]
 theorem det_ggpBlock (h : Matrix ι ι R) : (ggpBlock h).det = h.det := by
   simp [ggpBlock_def]
 
-/-- Conjugation by `diag(h, 1)` preserves the characteristic polynomial. The simplifier applies this
-before rewriting the coerced inverse. -/
-@[simp↓]
+/-- `Matrix.ggpBlock` commutes with inversion of invertible matrices. For a singular `h` this fails
+in general: the matrix inverse of `0` is `0`, but `ggpBlock 0` is not `0`. -/
+@[simp]
+theorem GeneralLinearGroup.inv_ggpBlock (h : GL ι R) :
+    (ggpBlock (h : Matrix ι ι R))⁻¹ = ggpBlock (h : Matrix ι ι R)⁻¹ := by
+  refine inv_eq_right_inv ?_
+  rw [← ggpBlock_mul, ← coe_units_inv, Units.mul_inv, ggpBlock_one]
+
+/-- Conjugation by `diag(h, 1)` preserves the characteristic polynomial. -/
+@[simp]
 theorem GeneralLinearGroup.charpoly_ggpBlock_mul_mul_ggpBlock_inv (h : GL ι R)
     (x : Matrix (ι ⊕ Unit) (ι ⊕ Unit) R) :
-    (ggpBlock (h : Matrix ι ι R) * x * ggpBlock (h⁻¹ : GL ι R)).charpoly = x.charpoly := by
-  have hinv : (h⁻¹, (1 : GL Unit R)) = (h, 1)⁻¹ := by simp
-  rw [← h.coe_fromBlocksGL_one_right, ← h⁻¹.coe_fromBlocksGL_one_right, hinv, map_inv,
-    coe_units_inv, charpoly_units_conj]
+    (ggpBlock (h : Matrix ι ι R) * x * ggpBlock (h : Matrix ι ι R)⁻¹).charpoly = x.charpoly := by
+  rw [← h.inv_ggpBlock, ← h.coe_fromBlocksGL_one_right, charpoly_units_conj]
 
 end CommRing
 
@@ -216,7 +227,7 @@ theorem existsUnique_ggpBlock_mul_mul_ggpBlock_inv_eq {x x' : Matrix (ι ⊕ Uni
       · simp [vecMulVec_apply]
     have hzero := (existsUnique_charpoly_add_vecMulVec x' _ hx' _ x'.charpoly_monic
       (charpoly_natDegree_eq_dim x')).unique (y₁ := (y - x') (Sum.inr ())) (y₂ := 0)
-      (by rw [hy, g.charpoly_ggpBlock_mul_mul_ggpBlock_inv, h]) (by simp)
+      (by rw [hy, ← h]; simp [y]) (by simp)
     exact hy.symm.trans (by rw [hzero, vecMulVec_zero, add_zero])
   · rw [← hg', toBlocks₁₁_ggpBlock_mul_mul_ggpBlock]
   · have hb := congrArg toBlocks₁₂ hg'
@@ -227,7 +238,8 @@ theorem existsUnique_ggpBlock_mul_mul_ggpBlock_inv_eq {x x' : Matrix (ι ⊕ Uni
 /-- The stabilizer of a bordered matrix with a cyclic last basis vector is trivial. -/
 theorem ggpBlock_mul_mul_ggpBlock_inv_eq_self_iff {x : Matrix (ι ⊕ Unit) (ι ⊕ Unit) R}
     (hx : IsControllable x (replicateCol Unit (Pi.single (Sum.inr ()) 1))) {h : GL ι R} :
-    ggpBlock (h : Matrix ι ι R) * x * ggpBlock (h⁻¹ : GL ι R) = x ↔ h = 1 := by
+    ggpBlock (h : Matrix ι ι R) * x * ggpBlock (h : Matrix ι ι R)⁻¹ = x ↔ h = 1 := by
+  rw [← coe_units_inv]
   refine ⟨fun hh => ?_, fun hh => by simp [hh]⟩
   exact (existsUnique_ggpBlock_mul_mul_ggpBlock_inv_eq hx hx rfl rfl).unique hh (by simp)
 

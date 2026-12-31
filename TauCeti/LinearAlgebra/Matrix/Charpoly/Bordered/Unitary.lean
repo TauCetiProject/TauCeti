@@ -98,8 +98,7 @@ theorem setOf_ggpBlock_mul_mul_ggpBlock_inv_eq {x : Matrix (ι ⊕ Unit) (ι ⊕
   ext w
   constructor
   · rintro ⟨h, rfl⟩
-    exact ⟨h.charpoly_ggpBlock_mul_mul_ggpBlock_inv x, by
-      rw [toBlocks₁₁_ggpBlock_mul_mul_ggpBlock, coe_units_inv, charpoly_units_conj]⟩
+    simp
   · rintro ⟨hw, hw₁₁⟩
     obtain ⟨h, hh, -⟩ :=
       existsUnique_ggpBlock_mul_mul_ggpBlock_inv_eq_of_isCoprime hx hw.symm hw₁₁.symm
@@ -303,8 +302,7 @@ theorem isStable_iff_isCoprime_unitary (x : Matrix (ι ⊕ Unit) (ι ⊕ Unit) K
       exact (Polynomial.isAlgebraicSet_setOf_charpoly_eq _).inter
         ((Polynomial.isAlgebraicSet_setOf_charpoly_eq _).preimage (f := toBlocks₁₁) fun ij =>
           ⟨.X (.inl ij.1, .inl ij.2), fun y => by simp [toBlocks₁₁]⟩)
-    · simp [ggpBlock_mul_mul_ggpBlock_inv_eq_self_iff (isControllable_of_isCoprime hx),
-        -coe_units_inv]
+    · simp [ggpBlock_mul_mul_ggpBlock_inv_eq_self_iff (isControllable_of_isCoprime hx)]
 
 /-- **Joint fibres are nonempty, unitary case** (Nelson–Venkatesh, Lemma 14.6). Over an infinite
 field, for every `y` indexed by `ι ⊕ Unit` and every `z` indexed by `ι` there is `x` with the same
@@ -336,8 +334,7 @@ theorem stableFiber_isTorsor_unitary (y : Matrix (ι ⊕ Unit) (ι ⊕ Unit) K) 
   refine ⟨jointFiber_nonempty_unitary y z, ?_, ?_⟩ <;>
     simp only [invariantlyEquivalent_univ_iff_charpoly_eq, Set.mem_ofPred_eq]
   · rintro x ⟨hx, hx₁₁⟩ h
-    exact ⟨(h.charpoly_ggpBlock_mul_mul_ggpBlock_inv x).trans hx, by
-      rw [toBlocks₁₁_ggpBlock_mul_mul_ggpBlock, coe_units_inv, charpoly_units_conj, hx₁₁]⟩
+    simp [hx, hx₁₁]
   · rintro x ⟨hx, hx₁₁⟩ x' ⟨hx', hx'₁₁⟩
     simp only [eq_comm (a := x')]
     exact existsUnique_ggpBlock_mul_mul_ggpBlock_inv_eq_of_isCoprime (by rwa [hx, hx₁₁])

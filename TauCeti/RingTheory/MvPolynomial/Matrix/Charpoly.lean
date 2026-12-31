@@ -34,8 +34,12 @@ theorem isAlgebraicSet_setOf_charpoly_eq (p : R[X]) :
       {x : Matrix n n R | x.charpoly = p} := by
   have h (x : Matrix n n R) (i : ℕ) :
       MvPolynomial.eval (fun ij => x ij.1 ij.2) ((Matrix.charpoly.univ R n).coeff i) =
-        x.charpoly.coeff i :=
-    Matrix.charpoly.univ_coeff_eval₂Hom n (RingHom.id R) (fun ij => x ij.1 ij.2) i
+        x.charpoly.coeff i := by
+    have hx : Matrix.of (fun ij : n × n => x ij.1 ij.2).curry = x := by
+      ext
+      simp
+    rw [← MvPolynomial.eval₂_id, ← MvPolynomial.coe_eval₂Hom, Matrix.charpoly.univ_coeff_eval₂Hom,
+      hx]
   convert isAlgebraicSet_iInter fun i : ℕ => isAlgebraicSet_setOf_eval_eq_zero
     (fun (x : Matrix n n R) (ij : n × n) => x ij.1 ij.2)
     ((Matrix.charpoly.univ R n).coeff i - MvPolynomial.C (p.coeff i)) using 1
