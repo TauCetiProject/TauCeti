@@ -41,35 +41,38 @@ The first rules of the upper price follow.
   the upper price is at most `p` (`TauCeti.HasExactSupply.upperPrice_le`). In particular the
   tensor of a wire system has upper price at most its cost
   (`TauCeti.WireSystem.upperPrice_tensor_le`).
-
-* *The star bound.* If `T` is a restriction of the unit tensor `⟨r⟩`, then for every site `s`, `T`
-  has an exact supply of cost `(∑_{t ∈ S} d(t, s)) · log₂ r`
-  (`TauCeti.hasExactSupply_of_restrictLE_unaryCast`): `⟨r⟩` is the label `Δ_S(r)`, which is read
-  off the star of wires of `r` letters from `s` to the sites of `S` by equating the indices at `s`.
-  Hence `upperPrice T ≤ (∑_{t ∈ S} d(t, s)) · log₂ R(T)` with `R(T)` the tensor rank
-  (`TauCeti.upperPrice_le_mul_logb_tensorRank`). On two sites `a`, `b` this is the bound
-  `UP(T) ≤ d(a, b) · log₂ R(T)` (`TauCeti.upperPrice_pair_le`), the easy half of rule (R10). A
-  tensor of rank one has upper price `0` (`TauCeti.upperPrice_eq_zero_of_restrictLE_one`, part of
-  rule (R4)), and every finite set `A` has the width `∑_{a ∈ A} d(a, s)` for every site `s`
-  (`TauCeti.isWidth_sum_dist`); in particular `{a, b}` has the width `d(a, b)`
+* *The format bound.* For every site `s`, `T` has an exact supply of cost
+  `∑_{t ∈ S} d(t, s) · log₂ (T.dim t)` (`TauCeti.hasExactSupply_sum_dist_mul_logb_dim`): the star of
+  wires from `s` to the sites `t` of `S`, with `T.dim t` letters each, carries every index to `s`,
+  where the coordinates of `T` are read off. So this cost bounds the upper price
+  (`TauCeti.upperPrice_le_sum_dist_mul_logb_dim`), and every finite set `A` has the width
+  `∑_{a ∈ A} d(a, s)` (`TauCeti.isWidth_sum_dist`); in particular `{a, b}` has the width `d(a, b)`
   (`TauCeti.isWidth_pair`).
-* *Rule (R1).* Restriction does not raise the upper price
+* *The rank bound.* If `T` is a restriction of the unit tensor `⟨r⟩`, the format bound for `⟨r⟩`
+  gives `T` an exact supply of cost `(∑_{t ∈ S} d(t, s)) · log₂ r`
+  (`TauCeti.hasExactSupply_of_restrictLE_unaryCast`). Hence
+  `upperPrice T ≤ (∑_{t ∈ S} d(t, s)) · log₂ R(T)` with `R(T)` the tensor rank
+  (`TauCeti.upperPrice_le_mul_logb_tensorRank`), and `upperPrice T ≤ d(a, b) · log₂ R(T)` on two
+  sites `a`, `b` (`TauCeti.upperPrice_pair_le`). A tensor of rank one has upper price `0`
+  (`TauCeti.upperPrice_eq_zero_of_restrictLE_one`).
+* *Monotonicity.* Restriction does not raise the upper price
   (`TauCeti.upperPrice_le_of_restrictLE`): exact supplies, short supplies and asymptotic supplies
   pass to restrictions, summand by summand, since padding preserves restriction
   (`TauCeti.CoordTensor.restrictLE.pad`).
-* *Rule (R3), first half.* The upper price of a Kronecker product is at most the sum of the upper
+* *Subadditivity.* The upper price of a Kronecker product is at most the sum of the upper
   prices (`TauCeti.upperPrice_mul_le`): the wire systems are appended and the sums are multiplied
-  out. Hence `UP(npowRec n T) ≤ n · UP(T)` (`TauCeti.upperPrice_npowRec_le`).
-
+  out. Hence `upperPrice (npowRec n T) ≤ n · upperPrice T` (`TauCeti.upperPrice_npowRec_le`).
 * *Padding.* Supplies and the upper price do not change when `T` is padded with sites of
   dimension `1` (`TauCeti.hasExactSupply_pad_iff`, `TauCeti.hasShortSupply_pad_iff`,
-  `TauCeti.upperPrice_pad`), so the upper price of a placed tensor does not depend on the finite
-  set of sites on which its grouped tensor is viewed.
+  `TauCeti.hasAsymptoticSupply_pad_iff`, `TauCeti.upperPrice_pad`), so the upper price of a placed
+  tensor does not depend on the finite set of sites on which its grouped tensor is viewed.
 
-The upper price is nonnegative (`TauCeti.upperPrice_nonneg`). If there is a site, every tensor has
-an asymptotic supply, by the star bound after padding (`TauCeti.exists_hasAsymptoticSupply`), so
-the infimum is over a nonempty set. If there is no site, there is no wire, and every upper price is
-`0` (`TauCeti.upperPrice_eq_zero_of_isEmpty`).
+The upper price is nonnegative (`TauCeti.upperPrice_nonneg`). If `X` is nonempty, every tensor has
+an asymptotic supply, by the format bound (`TauCeti.exists_hasAsymptoticSupply`), so the infimum is
+over a nonempty set. If `X` is empty, a scalar may have no asymptotic supply (over `ℚ`, the scalar
+`2` has none), and its upper price is `0` by the convention `sInf ∅ = 0`. So the upper price of a
+tensor on the empty set of sites is always `0` (`TauCeti.upperPrice_eq_zero_of_isEmpty`), partly by
+this convention.
 
 ## Main definitions
 
@@ -84,28 +87,26 @@ the infimum is over a nonempty set. If there is no site, there is no wire, and e
 
 * `TauCeti.HasExactSupply.upperPrice_le`, `TauCeti.WireSystem.upperPrice_tensor_le`: the upper
   price is at most the cost of an exact supply, and that of a wire system.
-* `TauCeti.hasExactSupply_of_restrictLE_unaryCast`: the star bound.
+* `TauCeti.hasExactSupply_sum_dist_mul_logb_dim`, `TauCeti.upperPrice_le_sum_dist_mul_logb_dim`:
+  the format bound.
 * `TauCeti.upperPrice_le_mul_logb_tensorRank`, `TauCeti.upperPrice_pair_le`: the upper price is at
   most the cost of a star of wires carrying the tensor rank.
 * `TauCeti.upperPrice_eq_zero_of_restrictLE_one`: tensors of rank one have upper price `0`.
-* `TauCeti.upperPrice_le_of_restrictLE`: rule (R1).
-* `TauCeti.upperPrice_mul_le`, `TauCeti.upperPrice_npowRec_le`: rule (R3) for products, and its
-  consequence for powers.
+* `TauCeti.upperPrice_le_of_restrictLE`: the upper price is monotone under restriction.
+* `TauCeti.upperPrice_mul_le`, `TauCeti.upperPrice_npowRec_le`: the upper price is subadditive under
+  the Kronecker product, and its consequence for powers.
 * `TauCeti.upperPrice_pad`: padding does not change the upper price.
 * `TauCeti.isWidth_sum_dist`, `TauCeti.isWidth_pair`: widths of finite sets and of pairs.
 
 ## References
 
-* TauCetiRoadmap, *Spectral points of placed tensors*, README, Sections 6.1–6.4. The definitions
-  and the routes of the rules are given there in full, without a published source.
 * OpenAI, *Euclidean geometry in the asymptotic spectrum of tensors*, preprint dated November 24,
   2026, in the repository [openai/math](https://github.com/openai/math); not peer reviewed. Its
   formal library defines wire systems with their cost, exact and short supplies, the asymptotic
-  supply bound and widths (file Tensor/Price.lean), for tensors over `ℂ`; context only, no
-  declaration is taken from it.
+  supply bound and widths for tensors over `ℂ` (file Tensor/Price.lean).
 -/
 
-@[expose] public section
+public section
 
 open Filter
 open scoped Matrix
@@ -120,6 +121,7 @@ variable {X : Type*}
 
 /-- A wire on a finite set `S` of sites: two endpoints in `S` and an alphabet of `size ≥ 1`
 letters. -/
+@[ext]
 structure Wire (S : Finset X) where
   /-- The first endpoint. -/
   src : S
@@ -144,9 +146,21 @@ wire `E_ab(size)`. -/
 def tensor [DecidableEq X] (K : Type*) [CommSemiring K] (w : Wire S) : CoordTensor K S :=
   CoordTensor.pad w.pair_subset (diagonal (fun _ => w.size) (1 : Fin w.size → K))
 
+/-- The tensor of a wire is the label on its endpoints, padded to `S`. -/
+theorem tensor_def [DecidableEq X] (K : Type*) [CommSemiring K] (w : Wire S) :
+    w.tensor K =
+      CoordTensor.pad w.pair_subset (diagonal (fun _ => w.size) (1 : Fin w.size → K)) :=
+  (rfl)
+
 /-- The cost of a wire: the distance of its endpoints times `log₂` of the size of its alphabet. -/
 noncomputable def cost [PseudoMetricSpace X] (w : Wire S) : ℝ :=
   dist (w.src : X) w.tgt * Real.logb 2 w.size
+
+/-- The cost of a wire is the distance of its endpoints times `log₂` of the size of its
+alphabet. -/
+theorem cost_def [PseudoMetricSpace X] (w : Wire S) :
+    w.cost = dist (w.src : X) w.tgt * Real.logb 2 w.size :=
+  (rfl)
 
 /-- A wire costs a nonnegative amount, since its alphabet is nonempty. -/
 theorem cost_nonneg [PseudoMetricSpace X] (w : Wire S) : 0 ≤ w.cost :=
@@ -156,22 +170,42 @@ theorem cost_nonneg [PseudoMetricSpace X] (w : Wire S) : 0 ≤ w.cost :=
 def pad (h : S ⊆ S') (w : Wire S) : Wire S' :=
   ⟨⟨w.src, h w.src.property⟩, ⟨w.tgt, h w.tgt.property⟩, w.size, w.one_le_size⟩
 
+/-- Moving a wire to a larger set of sites keeps its endpoints and its alphabet. -/
+theorem pad_def (h : S ⊆ S') (w : Wire S) :
+    w.pad h =
+      ⟨⟨w.src, h w.src.property⟩, ⟨w.tgt, h w.tgt.property⟩, w.size, w.one_le_size⟩ :=
+  (rfl)
+
+/-- Moving a wire to a larger set of sites keeps its first endpoint. -/
+@[simp]
+theorem coe_src_pad (h : S ⊆ S') (w : Wire S) : ((w.pad h).src : X) = w.src := by
+  rw [pad_def]
+
+/-- Moving a wire to a larger set of sites keeps its second endpoint. -/
+@[simp]
+theorem coe_tgt_pad (h : S ⊆ S') (w : Wire S) : ((w.pad h).tgt : X) = w.tgt := by
+  rw [pad_def]
+
+/-- Moving a wire to a larger set of sites keeps its alphabet. -/
+@[simp]
+theorem size_pad (h : S ⊆ S') (w : Wire S) : (w.pad h).size = w.size := by
+  rw [pad_def]
+
 /-- Moving a wire to a larger set of sites pads its tensor. -/
 @[simp]
 theorem tensor_pad [DecidableEq X] (K : Type*) [CommSemiring K] (h : S ⊆ S') (w : Wire S) :
     (w.pad h).tensor K = CoordTensor.pad h (w.tensor K) := by
-  rw [tensor, tensor, pad_pad]
-  -- Both sides pad the same label on the same endpoints; only the proofs of inclusion differ.
-  rfl
+  rw [pad_def, tensor_def, tensor_def, pad_pad]
 
 /-- Moving a wire to a larger set of sites does not change its cost. -/
 @[simp]
-theorem cost_pad [PseudoMetricSpace X] (h : S ⊆ S') (w : Wire S) : (w.pad h).cost = w.cost :=
-  rfl
+theorem cost_pad [PseudoMetricSpace X] (h : S ⊆ S') (w : Wire S) : (w.pad h).cost = w.cost := by
+  simp [cost_def]
 
 end Wire
 
 /-- A wire system on a finite set `S` of sites: a finite list of wires on `S`. -/
+@[ext]
 structure WireSystem (S : Finset X) where
   /-- The wires. -/
   wires : List (Wire S)
@@ -184,9 +218,19 @@ variable {S S' : Finset X}
 def tensor [DecidableEq X] (K : Type*) [CommSemiring K] (𝒲 : WireSystem S) : CoordTensor K S :=
   (𝒲.wires.map (Wire.tensor K)).prod
 
+/-- The tensor of a wire system is the Kronecker product of the tensors of its wires. -/
+theorem tensor_def [DecidableEq X] (K : Type*) [CommSemiring K] (𝒲 : WireSystem S) :
+    𝒲.tensor K = (𝒲.wires.map (Wire.tensor K)).prod :=
+  (rfl)
+
 /-- The cost of a wire system: the sum of the costs of its wires. -/
 noncomputable def cost [PseudoMetricSpace X] (𝒲 : WireSystem S) : ℝ :=
   (𝒲.wires.map Wire.cost).sum
+
+/-- The cost of a wire system is the sum of the costs of its wires. -/
+theorem cost_def [PseudoMetricSpace X] (𝒲 : WireSystem S) :
+    𝒲.cost = (𝒲.wires.map Wire.cost).sum :=
+  (rfl)
 
 /-- A wire system costs a nonnegative amount. -/
 theorem cost_nonneg [PseudoMetricSpace X] (𝒲 : WireSystem S) : 0 ≤ 𝒲.cost :=
@@ -198,19 +242,19 @@ theorem cost_nonneg [PseudoMetricSpace X] (𝒲 : WireSystem S) : 0 ≤ 𝒲.cos
 @[simp]
 theorem tensor_mk_nil [DecidableEq X] (K : Type*) [CommSemiring K] :
     (⟨[]⟩ : WireSystem S).tensor K = 1 :=
-  rfl
+  (rfl)
 
 /-- The wire system with no wires costs nothing. -/
 @[simp]
 theorem cost_mk_nil [PseudoMetricSpace X] : (⟨[]⟩ : WireSystem S).cost = 0 :=
-  rfl
+  (rfl)
 
 /-- Adding a wire multiplies the tensor by the tensor of the wire. -/
 @[simp]
 theorem tensor_mk_cons [DecidableEq X] (K : Type*) [CommSemiring K] (w : Wire S)
     (ws : List (Wire S)) :
     (⟨w :: ws⟩ : WireSystem S).tensor K = w.tensor K * (⟨ws⟩ : WireSystem S).tensor K :=
-  rfl
+  (rfl)
 
 /-- Adding a wire adds its cost. -/
 @[simp]
@@ -225,13 +269,19 @@ instance : Append (WireSystem S) :=
 /-- The wires of the union of two wire systems. -/
 @[simp]
 theorem wires_append (𝒲 𝒲' : WireSystem S) : (𝒲 ++ 𝒲').wires = 𝒲.wires ++ 𝒲'.wires :=
-  rfl
+  (rfl)
+
+/-- The union of two wire systems given by lists of wires is given by the appended list. -/
+@[simp]
+theorem mk_append_mk (ws ws' : List (Wire S)) :
+    (⟨ws⟩ ++ ⟨ws'⟩ : WireSystem S) = ⟨ws ++ ws'⟩ :=
+  (rfl)
 
 /-- The cost of the union of two wire systems is the sum of their costs. -/
 @[simp]
 theorem cost_append [PseudoMetricSpace X] (𝒲 𝒲' : WireSystem S) :
     (𝒲 ++ 𝒲').cost = 𝒲.cost + 𝒲'.cost := by
-  simp [cost]
+  simp [cost_def]
 
 /-- The tensor of the union of two wire systems is the Kronecker product of their tensors, up to
 equivalence. -/
@@ -239,14 +289,12 @@ theorem antisymmRel_restrictLE_tensor_append [DecidableEq X] (K : Type*) [CommSe
     (𝒲 𝒲' : WireSystem S) :
     AntisymmRel restrictLE ((𝒲 ++ 𝒲').tensor K) (𝒲.tensor K * 𝒲'.tensor K) := by
   obtain ⟨ws⟩ := 𝒲
+  obtain ⟨ws'⟩ := 𝒲'
   induction ws with
-  | nil =>
-    rw [tensor_mk_nil, one_mul]
-    rfl
+  | nil => rw [mk_append_mk, List.nil_append, tensor_mk_nil, one_mul]
   | cons w ws ih =>
-    -- `⟨w :: ws⟩ ++ 𝒲'` is `⟨w :: (ws ++ 𝒲'.wires)⟩` by the definition of `List.append`.
-    change AntisymmRel restrictLE (w.tensor K * (⟨ws⟩ ++ 𝒲' : WireSystem S).tensor K)
-      (w.tensor K * (⟨ws⟩ : WireSystem S).tensor K * 𝒲'.tensor K)
+    rw [mk_append_mk] at ih
+    rw [mk_append_mk, List.cons_append, tensor_mk_cons, tensor_mk_cons]
     exact (antisymmRel_restrictLE_mul_congr ⟨restrictLE_refl _, restrictLE_refl _⟩ ih).trans
       (antisymmRel_restrictLE_mul_assoc _ _ _).symm
 
@@ -254,23 +302,28 @@ theorem antisymmRel_restrictLE_tensor_append [DecidableEq X] (K : Type*) [CommSe
 def pad (h : S ⊆ S') (𝒲 : WireSystem S) : WireSystem S' :=
   ⟨𝒲.wires.map (Wire.pad h)⟩
 
+/-- Moving a wire system to a larger set of sites moves each of its wires. -/
+@[simp]
+theorem wires_pad (h : S ⊆ S') (𝒲 : WireSystem S) :
+    (𝒲.pad h).wires = 𝒲.wires.map (Wire.pad h) :=
+  (rfl)
+
 /-- Moving a wire system to a larger set of sites pads its tensor. -/
 @[simp]
 theorem tensor_pad [DecidableEq X] (K : Type*) [CommSemiring K] (h : S ⊆ S') (𝒲 : WireSystem S) :
     (𝒲.pad h).tensor K = CoordTensor.pad h (𝒲.tensor K) := by
-  obtain ⟨ws⟩ := 𝒲
-  induction ws with
+  rw [tensor_def, tensor_def, wires_pad]
+  induction 𝒲.wires with
   | nil => exact (pad_one h).symm
   | cons w ws ih =>
-    -- `pad h ⟨w :: ws⟩` is `⟨w.pad h :: (pad h ⟨ws⟩).wires⟩` by the definition of `List.map`.
-    change (w.pad h).tensor K * (pad h ⟨ws⟩).tensor K = _
-    rw [ih, Wire.tensor_pad, tensor_mk_cons, pad_mul]
+    rw [List.map_cons, List.map_cons, List.map_cons, List.prod_cons, List.prod_cons, ih,
+      Wire.tensor_pad, pad_mul]
 
 /-- Moving a wire system to a larger set of sites does not change its cost. -/
 @[simp]
 theorem cost_pad [PseudoMetricSpace X] (h : S ⊆ S') (𝒲 : WireSystem S) :
     (𝒲.pad h).cost = 𝒲.cost := by
-  simp [pad, cost, Function.comp_def]
+  simp [cost_def, Function.comp_def]
 
 end WireSystem
 
@@ -285,11 +338,23 @@ def HasExactSupply (T : CoordTensor K S) (p : ℝ) : Prop :=
   ∃ (S' : Finset X) (h : S ⊆ S') (𝒲 : WireSystem S'), 𝒲.cost ≤ p ∧
     (CoordTensor.pad h T).restrictLE (𝒲.tensor K)
 
+/-- An exact supply, unfolded. -/
+theorem hasExactSupply_iff {T : CoordTensor K S} {p : ℝ} :
+    HasExactSupply T p ↔ ∃ (S' : Finset X) (h : S ⊆ S') (𝒲 : WireSystem S'), 𝒲.cost ≤ p ∧
+      (CoordTensor.pad h T).restrictLE (𝒲.tensor K) :=
+  Iff.rfl
+
 /-- A short supply of cost `p` with `r` bits of a tensor `T`: `T` is an ordinary sum,
 coordinatewise, of at most `2 ^ r` tensors of its format, each with an exact supply of cost `p`. -/
 def HasShortSupply (T : CoordTensor K S) (p r : ℝ) : Prop :=
   ∃ (m : ℕ) (f : Fin m → (∀ s, Fin (T.dim s)) → K), (m : ℝ) ≤ 2 ^ r ∧ T.coeff = ∑ k, f k ∧
     ∀ k, HasExactSupply (⟨T.dim, f k⟩ : CoordTensor K S) p
+
+/-- A short supply, unfolded. -/
+theorem hasShortSupply_iff {T : CoordTensor K S} {p r : ℝ} :
+    HasShortSupply T p r ↔ ∃ (m : ℕ) (f : Fin m → (∀ s, Fin (T.dim s)) → K), (m : ℝ) ≤ 2 ^ r ∧
+      T.coeff = ∑ k, f k ∧ ∀ k, HasExactSupply (⟨T.dim, f k⟩ : CoordTensor K S) p :=
+  Iff.rfl
 
 /-- An asymptotic supply of cost `p ≥ 0` of a tensor `T`: for every `ε > 0` and all large `n`, the
 Kronecker power `npowRec n T` has a short supply of cost `(p + ε) n` with `ε n` bits. -/
@@ -297,9 +362,22 @@ def HasAsymptoticSupply (T : CoordTensor K S) (p : ℝ) : Prop :=
   0 ≤ p ∧ ∀ ε : ℝ, 0 < ε →
     ∀ᶠ n : ℕ in atTop, HasShortSupply (npowRec n T) ((p + ε) * n) (ε * n)
 
-/-- The upper price of a tensor `T`: the infimum of the costs of its asymptotic supplies. -/
+/-- An asymptotic supply, unfolded. -/
+theorem hasAsymptoticSupply_iff {T : CoordTensor K S} {p : ℝ} :
+    HasAsymptoticSupply T p ↔ 0 ≤ p ∧ ∀ ε : ℝ, 0 < ε →
+      ∀ᶠ n : ℕ in atTop, HasShortSupply (npowRec n T) ((p + ε) * n) (ε * n) :=
+  Iff.rfl
+
+/-- The upper price of a tensor `T`: the infimum of the costs of its asymptotic supplies. It is `0`,
+the infimum of the empty set in `ℝ`, if `T` has no asymptotic supply; this happens only if the space
+`X` of sites is empty (`TauCeti.exists_hasAsymptoticSupply`). -/
 noncomputable def upperPrice (T : CoordTensor K S) : ℝ :=
   sInf {p : ℝ | HasAsymptoticSupply T p}
+
+/-- The upper price is the infimum of the costs of the asymptotic supplies. -/
+theorem upperPrice_def (T : CoordTensor K S) :
+    upperPrice T = sInf {p : ℝ | HasAsymptoticSupply T p} :=
+  (rfl)
 
 variable (K) in
 /-- A number `w ≥ 0` is a width of a set `A` of sites when, on every nonempty finite `S ⊆ A` and
@@ -308,6 +386,12 @@ coordinate `1` where all indices agree, has upper price at most `w · log₂ q`.
 def IsWidth (A : Set X) (w : ℝ) : Prop :=
   0 ≤ w ∧ ∀ S : Finset X, S.Nonempty → (S : Set X) ⊆ A → ∀ q : ℕ, 1 ≤ q →
     upperPrice (diagonal (fun _ : S => q) (1 : Fin q → K)) ≤ w * Real.logb 2 q
+
+/-- A width, unfolded. -/
+theorem isWidth_iff {A : Set X} {w : ℝ} :
+    IsWidth K A w ↔ 0 ≤ w ∧ ∀ S : Finset X, S.Nonempty → (S : Set X) ⊆ A → ∀ q : ℕ, 1 ≤ q →
+      upperPrice (diagonal (fun _ : S => q) (1 : Fin q → K)) ≤ w * Real.logb 2 q :=
+  Iff.rfl
 
 /-! ### Exact supplies -/
 
@@ -386,6 +470,7 @@ theorem WireSystem.hasExactSupply_tensor (𝒲 : WireSystem S) :
 
 /-- **Padding does not change exact supplies.** A supply of the padding of `T` to `S' ⊇ S` is one
 of `T`, and a supply of `T` on `S''` gives one of the padding on `S'' ∪ S'`. -/
+@[simp]
 theorem hasExactSupply_pad_iff {S' : Finset X} (h : S ⊆ S') {T : CoordTensor K S} {p : ℝ} :
     HasExactSupply (CoordTensor.pad h T) p ↔ HasExactSupply T p := by
   refine ⟨fun ⟨S'', h', 𝒲, hc, hr⟩ => ⟨S'', h.trans h', 𝒲, hc, by rwa [pad_pad] at hr⟩,
@@ -396,73 +481,144 @@ theorem hasExactSupply_pad_iff {S' : Finset X} (h : S ⊆ S') {T : CoordTensor K
   rwa [pad_pad, WireSystem.tensor_pad]
 
 omit [PseudoMetricSpace X] in
-/-- On a finite set `S'` of sites, the label `Δ_V(q)` on a set `V ⊆ S'` of the sites `s` and those
-of a list `L`, padded to `S'`, is a restriction of the tensor of the star of wires of `q` letters
-from `s` to the sites of `L`: each wire is equated with the index at `s`. -/
-private theorem pad_diagonal_restrictLE_star {S' : Finset X} (s : S') {q : ℕ} (hq : 1 ≤ q)
-    (L : List S') : ∀ (V : Finset X) (hV : V ⊆ S'), (∀ x, x ∈ V ↔ x = s ∨ ∃ t ∈ L, (t : X) = x) →
-      (CoordTensor.pad hV (diagonal (fun _ : V => q) (1 : Fin q → K))).restrictLE
-        (WireSystem.tensor K ⟨L.map fun t => ⟨s, t, q, hq⟩⟩) := by
+/-- The coordinates of a wire: if every site `u` holds a letter `y u`, mapped to the index
+`e u (y u)`, the coordinate is `1` where the letters at the two endpoints agree. -/
+private theorem exists_coeff_wire_tensor (w : Wire S) :
+    ∃ e : ∀ u, Fin w.size → Fin ((w.tensor K).dim u), ∀ y : S → Fin w.size,
+      (w.tensor K).coeff (fun u => e u (y u)) = if y w.src = y w.tgt then 1 else 0 := by
+  rw [Wire.tensor_def]
+  generalize hD : (diagonal (fun _ => w.size) (1 : Fin w.size → K) :
+    CoordTensor K ({(w.src : X), (w.tgt : X)} : Finset X)) = D
+  have hd (v) : w.size = D.dim v := by simp [← hD]
+  refine ⟨fun u i => (padEquiv w.pair_subset D).symm (fun v => Fin.cast (hd v) i) u, fun y => ?_⟩
+  have hy : padEquiv w.pair_subset D
+      (fun u => (padEquiv w.pair_subset D).symm (fun v => Fin.cast (hd v) (y u)) u) =
+        fun v => Fin.cast (hd v) (y ⟨v, w.pair_subset v.property⟩) :=
+    funext fun v => Fin.ext (by simp)
+  rw [coeff_pad, hy]
+  subst hD
+  rw [coeff_diagonal_eq_ite _ ⟨w.src, Finset.mem_insert_self _ _⟩]
+  refine if_congr ⟨fun h => ?_, fun h => ?_⟩ rfl rfl
+  · exact Fin.ext (h ⟨w.tgt, Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩).symm
+  · rintro ⟨v, hv⟩
+    rcases Finset.mem_insert.1 hv with rfl | hv
+    · rfl
+    · obtain rfl := Finset.mem_singleton.1 hv
+      exact congrArg Fin.val h.symm
+
+omit [PseudoMetricSpace X] in
+/-- The coordinates of the star of wires from `s` to the sites `t` of a list `L`, with `q t` letters
+each: if every site `u` holds a tuple `Y u` of letters, mapped to the index `e u (Y u)`, the
+coordinate is `1` where, for every `t` in `L`, the tuples at `s` and at `t` have the same letter
+at `t`. -/
+private theorem exists_coeff_tensor_star (s : S) (q : S → ℕ) (hq : ∀ t, 1 ≤ q t) (L : List S) :
+    ∃ e : ∀ u, (∀ t, Fin (q t)) →
+        Fin ((WireSystem.tensor K ⟨L.map fun t => ⟨s, t, q t, hq t⟩⟩).dim u),
+      ∀ Y : S → ∀ t, Fin (q t),
+        (WireSystem.tensor K ⟨L.map fun t => ⟨s, t, q t, hq t⟩⟩).coeff (fun u => e u (Y u)) =
+          if ∀ t ∈ L, Y s t = Y t t then 1 else 0 := by
   induction L with
   | nil =>
-    intro V hV hmem
-    -- A label on one site has all coordinates `1`, so it is a restriction of `⟨1⟩ ≈ 1`.
-    obtain rfl : V = {(s : X)} := Finset.ext fun x => by simpa using hmem x
-    refine (restrictLE_unaryCast_iff.2 (hasDecomposition_iff.2 ⟨fun _ _ _ => 1,
-      funext fun x => ?_⟩)).trans
-      antisymmRel_restrictLE_unaryCast_one.1
-    have hsub (a b : ({(s : X)} : Finset X)) : a = b :=
-      Subtype.ext ((Finset.mem_singleton.1 a.property).trans
-        (Finset.mem_singleton.1 b.property).symm)
-    rw [coeff_pad, coeff_diagonal_eq_ite _ ⟨s, Finset.mem_singleton_self _⟩]
-    split_ifs with hc
-    · simp
-    · exact absurd (fun t => by rw [hsub t ⟨s, Finset.mem_singleton_self _⟩]) hc
+    rw [List.map_nil, WireSystem.tensor_mk_nil]
+    exact ⟨fun u _ => Fin.cast (dim_one u).symm 0, fun Y => by simp⟩
   | cons t L ih =>
-    intro V hV hmem
-    set V' : Finset X := insert (s : X) ((L.map Subtype.val).toFinset) with hV'
-    have hV'S : V' ⊆ S' := Finset.insert_subset s.property fun x hx => by
-      obtain ⟨t, -, rfl⟩ := List.mem_map.1 (List.mem_toFinset.1 hx)
-      exact t.property
-    have hmem' (x : X) : x ∈ V' ↔ x = s ∨ ∃ t ∈ L, (t : X) = x := by
-      simp [hV', eq_comm]
-    obtain rfl : V = {(s : X), (t : X)} ∪ V' := Finset.ext fun x => by
-      rw [hmem, Finset.mem_union, hmem']
-      simp only [Finset.mem_insert, Finset.mem_singleton, List.mem_cons, exists_eq_or_imp]
-      tauto
-    have hu := (restrictLE_diagonal_union (K := K) (S₁ := {(s : X), (t : X)}) (S₂ := V')
-      ⟨s, by simp [hV']⟩ (1 : Fin q → K) 1).pad hV
-    rw [mul_one, pad_mul, pad_pad, pad_pad] at hu
-    exact hu.trans ((restrictLE_refl _).mul (ih V' hV'S hmem'))
+    obtain ⟨e, he⟩ := ih
+    obtain ⟨e', he'⟩ := exists_coeff_wire_tensor (K := K) ⟨s, t, q t, hq t⟩
+    rw [List.map_cons, WireSystem.tensor_mk_cons]
+    refine ⟨fun u y => finProdFinEquiv (e' u (y t), e u y), fun Y => ?_⟩
+    simp only [coeff_mul, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv]
+    rw [he, he' fun u => Y u t]
+    simp only [List.forall_mem_cons, ite_and, ite_mul, one_mul, zero_mul]
 
-/-- **The star bound.** If `T` is a restriction of the unit tensor `⟨r⟩`, then for every site `s`,
-`T` has an exact supply of cost `(∑_{t ∈ S} d(t, s)) · log₂ r`: on `S ∪ {s}`, the padding of `T`
-is a restriction of the label `Δ(r)`, and that of the star of wires of `r` letters from `s` to the
-sites of `S`. -/
+omit [PseudoMetricSpace X] in
+/-- A tensor `T` on `S` with positive dimensions is a restriction of the tensor of the star of wires
+from a site `s ∈ S` to all sites `t` of `S`, with `T.dim t` letters each. -/
+private theorem restrictLE_tensor_star (T : CoordTensor K S) (s : S) (hq : ∀ t, 1 ≤ T.dim t) :
+    T.restrictLE (WireSystem.tensor K
+      ⟨(Finset.univ.toList : List S).map fun t => ⟨s, t, T.dim t, hq t⟩⟩) := by
+  obtain ⟨e, he⟩ := exists_coeff_tensor_star (K := K) s T.dim hq Finset.univ.toList
+  let E := Fintype.equivFin (∀ t, Fin (T.dim t))
+  -- `P` is the star with a full index tuple of `T` at every site.
+  let P : CoordTensor K S := ⟨fun _ => Fintype.card (∀ t, Fin (T.dim t)),
+    fun Y => if ∀ t, E.symm (Y s) t = E.symm (Y t) t then 1 else 0⟩
+  refine restrictLE.trans (t := P) ?_ (restrictLE_of_coeff_eq (fun u i => e u (E.symm i))
+    fun Y => (Eq.trans (he _) (by simp [P])).symm)
+  -- At `u ≠ s` an index `i` of `T` selects the tuple with entry `i` at `u` and `0` elsewhere.
+  -- At `s` the tuples `y` with `y s = i` are summed with the coefficients `T.coeff y`.
+  let y₀ (u : S) (i : Fin (T.dim u)) : ∀ t, Fin (T.dim t) :=
+    Function.update (fun t => ⟨0, hq t⟩) u i
+  let A (u : S) : Matrix (Fin (T.dim u)) (Fin (P.dim u)) K := Matrix.of fun i j =>
+    if u = s then if E.symm j u = i then T.coeff (E.symm j) else 0
+    else if j = E (y₀ u i) then 1 else 0
+  refine restrictLE_iff.2 ⟨A, funext fun x => ?_⟩
+  rw [Matrix.mulVec, dotProduct,
+    Finset.sum_eq_single (fun u => if u = s then E x else E (y₀ u (x u)))]
+  · rw [Matrix.kroneckerPi_apply, Fintype.prod_eq_single s fun u hu => by simp [A, hu]]
+    have hP (t : S) : E.symm (if t = s then E x else E (y₀ t (x t))) t = x t := by
+      split_ifs <;> simp [y₀]
+    simp [A, P, hP]
+  · intro Y _ hY
+    by_contra h
+    rw [Matrix.kroneckerPi_apply] at h
+    have hprod := left_ne_zero_of_mul h
+    have hP : ∀ t, E.symm (Y s) t = E.symm (Y t) t := by
+      by_contra hc
+      exact right_ne_zero_of_mul h (ite_eq_right hc)
+    have hne (u : S) (hu : u ≠ s) : Y u = E (y₀ u (x u)) := by
+      by_contra hc
+      exact hprod (Finset.prod_eq_zero (Finset.mem_univ u) (by simp [A, hu, hc]))
+    have hs : E.symm (Y s) s = x s := by
+      by_contra hc
+      exact hprod (Finset.prod_eq_zero (Finset.mem_univ s) (by simp [A, hc]))
+    refine hY (funext fun u => ?_)
+    split_ifs with hu
+    · subst hu
+      refine E.symm_apply_eq.1 (funext fun t => ?_)
+      rcases eq_or_ne t u with rfl | ht
+      · exact hs
+      · simp [hP t, hne t ht, y₀]
+    · exact hne u hu
+  · simp
+
+/-- **The format bound.** For every site `s`, a tensor `T` on `S` has an exact supply of cost
+`∑_{t ∈ S} d(t, s) · log₂ (T.dim t)`, that of the star of wires from `s` to the sites `t` of `S`
+with `T.dim t` letters each. -/
+theorem hasExactSupply_sum_dist_mul_logb_dim (T : CoordTensor K S) (s : X) :
+    HasExactSupply T (∑ t : S, dist (t : X) s * Real.logb 2 (T.dim t)) := by
+  -- Pad `T` to a set of sites with `s`; the wire from `s` to itself costs nothing.
+  have hS : S ⊆ insert s S := Finset.subset_insert s S
+  let s' : ↥(insert s S) := ⟨s, Finset.mem_insert_self s S⟩
+  let T' := CoordTensor.pad hS T
+  have hcost : ∑ t : ↥(insert s S), dist (t : X) s * Real.logb 2 (T'.dim t) =
+      ∑ t : S, dist (t : X) s * Real.logb 2 (T.dim t) := by
+    refine (Fintype.sum_of_injective (fun t : S => (⟨t, hS t.property⟩ : ↥(insert s S)))
+      (fun t u htu => Subtype.ext (congrArg Subtype.val htu :)) _ _ (fun t ht => ?_)
+      fun t => ?_).symm
+    · have ht' : (t : X) ∉ S := fun h => ht ⟨⟨t, h⟩, rfl⟩
+      simp [T', ht']
+    · simp [T']
+  rw [← hasExactSupply_pad_iff hS, ← hcost]
+  by_cases hq : ∀ t, 1 ≤ T'.dim t
+  · refine ⟨_, subset_rfl, _, le_of_eq ?_, by rw [pad_refl]; exact restrictLE_tensor_star T' s' hq⟩
+    simp [WireSystem.cost_def, Wire.cost_def, Function.comp_def, s', dist_comm]
+  · -- A tensor with a dimension `0` has no coordinates, so it is a restriction of `1`.
+    push Not at hq
+    obtain ⟨t, ht⟩ := hq
+    have : Nonempty ↥(insert s S) := ⟨s'⟩
+    have h0 : T'.coeff = 0 := funext fun x => absurd (x t).isLt (by omega)
+    refine (hasExactSupply_of_restrictLE_one
+      ((restrictLE_zero_iff.2 h0).trans (zero_restrictLE 1))).mono (Finset.sum_nonneg fun t _ => ?_)
+    exact mul_nonneg dist_nonneg
+      (div_nonneg (Real.log_natCast_nonneg _) (Real.log_nonneg one_le_two))
+
+/-- **The rank bound.** If `T` is a restriction of the unit tensor `⟨r⟩`, then for every site `s`,
+`T` has an exact supply of cost `(∑_{t ∈ S} d(t, s)) · log₂ r`. -/
 theorem hasExactSupply_of_restrictLE_unaryCast {T : CoordTensor K S} (s : X) {r : ℕ}
     (hT : T.restrictLE (Nat.unaryCast r)) :
     HasExactSupply T ((∑ t ∈ S, dist t s) * Real.logb 2 r) := by
-  have hS : S ⊆ insert s S := Finset.subset_insert s S
-  have : Nonempty (insert s S : Finset X) := ⟨⟨s, Finset.mem_insert_self s S⟩⟩
-  rcases Nat.eq_zero_or_pos r with rfl | hr
-  · -- A restriction of `⟨0⟩ = 0` is a zero tensor, a restriction of the empty wire system.
-    refine ⟨insert s S, hS, ⟨[]⟩, by simp, ?_⟩
-    have h0 : (CoordTensor.pad hS T).coeff = 0 :=
-      (coeff_pad_eq_zero_iff hS T).2 (restrictLE_zero_iff.1 hT)
-    exact (restrictLE_zero_iff.2 h0).trans (zero_restrictLE _)
-  let L : List ↥(insert s S) := S.attach.toList.map fun t : S => ⟨t, hS t.property⟩
-  refine ⟨insert s S, hS, ⟨L.map fun t => ⟨⟨s, Finset.mem_insert_self s S⟩, t, r, hr⟩⟩,
-    le_of_eq ?_, ?_⟩
-  · simp only [WireSystem.cost, L, List.map_map, Function.comp_def, Wire.cost,
-      Finset.sum_map_toList, Finset.sum_mul]
-    rw [Finset.sum_attach S fun t => dist s t * Real.logb 2 r]
-    exact Finset.sum_congr rfl fun t _ => by rw [dist_comm]
-  · rw [← diagonal_one_eq_unaryCast] at hT
-    refine ((hT.pad hS).trans (restrictLE_iff.2 ⟨_, coeff_pad_diagonal_eq_kroneckerPi_mulVec hS
-      (1 : Fin r → K)⟩)).trans ?_
-    have h := pad_diagonal_restrictLE_star (K := K) ⟨s, Finset.mem_insert_self s S⟩ hr L
-      (insert s S) subset_rfl fun x => by simp [L, eq_comm]; tauto
-    rwa [pad_refl] at h
+  have h := (hasExactSupply_sum_dist_mul_logb_dim (Nat.unaryCast r) s).of_restrictLE hT
+  simp only [dim_unaryCast] at h
+  rwa [← Finset.sum_mul, Finset.sum_coe_sort S fun t => dist t s] at h
 
 /-! ### Short supplies -/
 
@@ -502,6 +658,7 @@ end HasShortSupply
 
 /-- **Padding does not change short supplies.** The summands of a short supply of the padding of
 `T` are the paddings of the summands of one of `T`. -/
+@[simp]
 theorem hasShortSupply_pad_iff {S' : Finset X} (h : S ⊆ S') {T : CoordTensor K S} {p r : ℝ} :
     HasShortSupply (CoordTensor.pad h T) p r ↔ HasShortSupply T p r := by
   refine ⟨fun ⟨m, f, hm, hf, hs⟩ => ⟨m, fun k => f k ∘ (padEquiv h T).symm, hm, funext fun y => ?_,
@@ -529,6 +686,12 @@ variable {T U : CoordTensor K S} {p p' : ℝ}
 theorem nonneg (hT : HasAsymptoticSupply T p) : 0 ≤ p :=
   hT.1
 
+/-- For every `ε > 0`, the large powers of a tensor with an asymptotic supply of cost `p` have short
+supplies of cost `(p + ε) n` with `ε n` bits. -/
+theorem eventually_hasShortSupply (hT : HasAsymptoticSupply T p) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop, HasShortSupply (npowRec n T) ((p + ε) * n) (ε * n) :=
+  hT.2 ε hε
+
 /-- An asymptotic supply of cost `p` is one of every larger cost. -/
 theorem mono (hT : HasAsymptoticSupply T p) (hp : p ≤ p') : HasAsymptoticSupply T p' :=
   ⟨hT.1.trans hp, fun ε hε => (hT.2 ε hε).mono fun n hn =>
@@ -551,6 +714,7 @@ end HasAsymptoticSupply
 
 /-- **Padding does not change asymptotic supplies**, since the powers of the padding are the
 paddings of the powers. -/
+@[simp]
 theorem hasAsymptoticSupply_pad_iff {S' : Finset X} (h : S ⊆ S') {T : CoordTensor K S} {p : ℝ} :
     HasAsymptoticSupply (CoordTensor.pad h T) p ↔ HasAsymptoticSupply T p := by
   simp only [HasAsymptoticSupply, ← pad_npowRec, hasShortSupply_pad_iff]
@@ -562,22 +726,10 @@ theorem upperPrice_pad {S' : Finset X} (h : S ⊆ S') (T : CoordTensor K S) :
     upperPrice (CoordTensor.pad h T) = upperPrice T := by
   simp only [upperPrice, hasAsymptoticSupply_pad_iff]
 
-/-- **The star bound for the upper price.** If `T` is a restriction of the unit tensor `⟨r⟩`, then
-for every site `s`, `T` has an asymptotic supply of cost `(∑_{t ∈ S} d(t, s)) · log₂ r`. -/
-theorem hasAsymptoticSupply_of_restrictLE_unaryCast {T : CoordTensor K S} (s : X) {r : ℕ}
-    (hT : T.restrictLE (Nat.unaryCast r)) :
-    HasAsymptoticSupply T ((∑ t ∈ S, dist t s) * Real.logb 2 r) :=
-  (hasExactSupply_of_restrictLE_unaryCast s hT).hasAsymptoticSupply
-
-/-- If there is a site, every tensor has an asymptotic supply: pad it to a nonempty set of sites
-and apply the star bound with its tensor rank there. -/
+/-- If `X` is nonempty, every tensor has an asymptotic supply. -/
 theorem exists_hasAsymptoticSupply [Nonempty X] (T : CoordTensor K S) :
-    ∃ p, HasAsymptoticSupply T p := by
-  obtain ⟨x⟩ := ‹Nonempty X›
-  have : Nonempty (insert x S : Finset X) := ⟨⟨x, Finset.mem_insert_self x S⟩⟩
-  exact ⟨_, (hasAsymptoticSupply_pad_iff (Finset.subset_insert x S)).1
-    (hasAsymptoticSupply_of_restrictLE_unaryCast x
-      (restrictLE_unaryCast_tensorRank _))⟩
+    ∃ p, HasAsymptoticSupply T p :=
+  ‹Nonempty X›.elim fun x => ⟨_, (hasExactSupply_sum_dist_mul_logb_dim T x).hasAsymptoticSupply⟩
 
 /-- The upper price is nonnegative. -/
 theorem upperPrice_nonneg (T : CoordTensor K S) : 0 ≤ upperPrice T :=
@@ -597,7 +749,7 @@ theorem HasExactSupply.upperPrice_le {T : CoordTensor K S} {p : ℝ} (hT : HasEx
 theorem WireSystem.upperPrice_tensor_le (𝒲 : WireSystem S) : upperPrice (𝒲.tensor K) ≤ 𝒲.cost :=
   𝒲.hasExactSupply_tensor.upperPrice_le
 
-/-- If there is a site, every cost above the upper price is that of an asymptotic supply. -/
+/-- If `X` is nonempty, every cost above the upper price is that of an asymptotic supply. -/
 theorem hasAsymptoticSupply_of_upperPrice_lt [Nonempty X] {T : CoordTensor K S} {p : ℝ}
     (hp : upperPrice T < p) : HasAsymptoticSupply T p := by
   obtain ⟨q, hq, hqp⟩ := exists_lt_of_csInf_lt (s := {p | HasAsymptoticSupply T p})
@@ -606,24 +758,45 @@ theorem hasAsymptoticSupply_of_upperPrice_lt [Nonempty X] {T : CoordTensor K S} 
 
 /-! ### The first rules of the upper price -/
 
-/-- **The star bound with the tensor rank.** For every site `s`,
-`upperPrice T ≤ (∑_{t ∈ S} d(t, s)) · log₂ R(T)`, where `R(T)` is the tensor rank of `T`. With no
-site in `S`, both sides are `0`: padded to `{s}`, `T` is a vector at `s`, carried by no wire. -/
+/-- **The format bound for the upper price.** For every site `s`,
+`upperPrice T ≤ ∑_{t ∈ S} d(t, s) · log₂ (T.dim t)`. -/
+theorem upperPrice_le_sum_dist_mul_logb_dim (T : CoordTensor K S) (s : X) :
+    upperPrice T ≤ ∑ t : S, dist (t : X) s * Real.logb 2 (T.dim t) :=
+  (hasExactSupply_sum_dist_mul_logb_dim T s).upperPrice_le
+
+/-- On the empty set of sites, every upper price is `0`. If `X` is nonempty, or if the scalar `T`
+has an asymptotic supply, then it has one of cost `0`; otherwise the upper price is `0` as the
+infimum of the empty set. -/
+theorem upperPrice_eq_zero_of_isEmpty [IsEmpty S] (T : CoordTensor K S) : upperPrice T = 0 := by
+  refine le_antisymm ?_ (upperPrice_nonneg T)
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨x⟩⟩
+  swap
+  · simpa using upperPrice_le_sum_dist_mul_logb_dim T x
+  -- With `X` empty there are no wires, so every exact supply is one of cost `0`.
+  have h0 {U : CoordTensor K S} {p : ℝ} (hU : HasExactSupply U p) : HasExactSupply U 0 := by
+    obtain ⟨S', h, ⟨ws⟩, -, hr⟩ := hU
+    obtain rfl : ws = [] := List.eq_nil_iff_forall_not_mem.2 fun w _ => isEmptyElim (w.src : X)
+    exact ⟨S', h, ⟨[]⟩, WireSystem.cost_mk_nil.le, hr⟩
+  rcases Set.eq_empty_or_nonempty {p | HasAsymptoticSupply T p} with he | ⟨p, hp⟩
+  · rw [upperPrice_def, he, Real.sInf_empty]
+  refine HasAsymptoticSupply.upperPrice_le ⟨le_rfl, fun ε hε => (hp.2 ε hε).mono fun n hn => ?_⟩
+  obtain ⟨m, f, hm, hf, hs⟩ := hn
+  exact ⟨m, f, hm, hf, fun k => (h0 (hs k)).mono (by positivity)⟩
+
+/-- **The rank bound for the upper price.** For every site `s`,
+`upperPrice T ≤ (∑_{t ∈ S} d(t, s)) · log₂ R(T)`, where `R(T)` is the tensor rank
+`TauCeti.CoordTensor.tensorRank` of `T`. -/
 theorem upperPrice_le_mul_logb_tensorRank (T : CoordTensor K S) (s : X) :
     upperPrice T ≤ (∑ t ∈ S, dist t s) * Real.logb 2 T.tensorRank := by
   rcases S.eq_empty_or_nonempty with rfl | hS
-  · have : Nonempty ({s} : Finset X) := ⟨⟨s, Finset.mem_singleton_self s⟩⟩
-    rw [← upperPrice_pad (Finset.empty_subset {s}) T]
-    simpa using (hasAsymptoticSupply_of_restrictLE_unaryCast (T := CoordTensor.pad
-      (Finset.empty_subset {s}) T) s
-      (restrictLE_unaryCast_tensorRank _)).upperPrice_le
+  · simp [upperPrice_eq_zero_of_isEmpty T]
   · have : Nonempty S := hS.to_subtype
-    exact (hasAsymptoticSupply_of_restrictLE_unaryCast s
-      (restrictLE_unaryCast_tensorRank _)).upperPrice_le
+    exact (hasExactSupply_of_restrictLE_unaryCast s
+      (restrictLE_unaryCast_tensorRank T)).upperPrice_le
 
-/-- **The upper price on two sites is at most the cost of a wire carrying the rank**, the easy
-half of rule (R10): a tensor `T` on two sites `a`, `b` has `upperPrice T ≤ d(a, b) · log₂ R(T)`,
-where the tensor rank `R(T)` is the rank of `T` as a matrix. -/
+/-- **The upper price on two sites is at most the cost of a wire carrying the tensor rank**: a
+tensor `T` on two sites `a`, `b` has `upperPrice T ≤ d(a, b) · log₂ R(T)`, where `R(T)` is the tensor rank
+`TauCeti.CoordTensor.tensorRank` of `T`. -/
 theorem upperPrice_pair_le (a b : X) (T : CoordTensor K ({a, b} : Finset X)) :
     upperPrice T ≤ dist a b * Real.logb 2 T.tensorRank := by
   refine (upperPrice_le_mul_logb_tensorRank T a).trans_eq ?_
@@ -631,40 +804,28 @@ theorem upperPrice_pair_le (a b : X) (T : CoordTensor K ({a, b} : Finset X)) :
   · simp
   · rw [Finset.sum_pair hab, dist_self, zero_add, dist_comm]
 
-/-- **Tensors of rank one have upper price `0`**, part of rule (R4): a restriction of the unit
-tensor has an exact supply of cost `0`. -/
+/-- **Tensors of rank at most one have upper price `0`**, that is, the restrictions of the unit
+tensor `1`. -/
 theorem upperPrice_eq_zero_of_restrictLE_one {T : CoordTensor K S} (hT : T.restrictLE 1) :
     upperPrice T = 0 :=
   le_antisymm (hasExactSupply_of_restrictLE_one hT).upperPrice_le (upperPrice_nonneg T)
 
-/-- With no site, every upper price is `0`: there are no wires, so every exact supply costs `0`, and
-an asymptotic supply of any cost is one of cost `0`. -/
-theorem upperPrice_eq_zero_of_isEmpty [IsEmpty X] (T : CoordTensor K S) : upperPrice T = 0 := by
-  have h0 {U : CoordTensor K S} {p : ℝ} (hU : HasExactSupply U p) : HasExactSupply U 0 := by
-    obtain ⟨S', h, ⟨ws⟩, -, hr⟩ := hU
-    obtain rfl : ws = [] := List.eq_nil_iff_forall_not_mem.2 fun w _ => isEmptyElim (w.src : X)
-    exact ⟨S', h, ⟨[]⟩, le_rfl, hr⟩
-  refine le_antisymm ?_ (upperPrice_nonneg T)
-  rcases Set.eq_empty_or_nonempty {p | HasAsymptoticSupply T p} with he | ⟨p, hp⟩
-  · rw [upperPrice, he, Real.sInf_empty]
-  refine HasAsymptoticSupply.upperPrice_le ⟨le_rfl, fun ε hε => (hp.2 ε hε).mono fun n hn => ?_⟩
-  obtain ⟨m, f, hm, hf, hs⟩ := hn
-  exact ⟨m, f, hm, hf, fun k => (h0 (hs k)).mono (by positivity)⟩
-
-/-- **Rule (R1): restriction does not raise the upper price.** -/
+/-- **Monotonicity: restriction does not raise the upper price.** -/
 theorem upperPrice_le_of_restrictLE {T U : CoordTensor K S} (hUT : U.restrictLE T) :
     upperPrice U ≤ upperPrice T := by
   rcases isEmpty_or_nonempty X with hX | hX
-  · rw [upperPrice_eq_zero_of_isEmpty U]
+  · have : IsEmpty S := ⟨fun s => isEmptyElim (s : X)⟩
+    rw [upperPrice_eq_zero_of_isEmpty U]
     exact upperPrice_nonneg T
   · exact csInf_le_csInf ⟨0, fun _ hq => hq.1⟩ (exists_hasAsymptoticSupply T)
       fun _ hp => HasAsymptoticSupply.of_restrictLE hp hUT
 
-/-- **Rule (R3) for products: the upper price is subadditive under the Kronecker product.** -/
+/-- **Subadditivity: the upper price is subadditive under the Kronecker product.** -/
 theorem upperPrice_mul_le (T U : CoordTensor K S) :
     upperPrice (T * U) ≤ upperPrice T + upperPrice U := by
   rcases isEmpty_or_nonempty X with hX | hX
-  · rw [upperPrice_eq_zero_of_isEmpty (T * U)]
+  · have : IsEmpty S := ⟨fun s => isEmptyElim (s : X)⟩
+    rw [upperPrice_eq_zero_of_isEmpty (T * U)]
     exact add_nonneg (upperPrice_nonneg T) (upperPrice_nonneg U)
   refine le_of_forall_pos_le_add fun ε hε => ?_
   have hT := hasAsymptoticSupply_of_upperPrice_lt (lt_add_of_pos_right (upperPrice T)
@@ -694,6 +855,19 @@ variable {A B : Set X} {w w' : ℝ}
 theorem nonneg (h : IsWidth K A w) : 0 ≤ w :=
   h.1
 
+/-- If `w` is a width of `A`, the label `Δ_S(q)` on a finite `S ⊆ A` has upper price at most
+`w · log₂ q`. This includes `S = ∅` and `q = 0`, where both sides are nonnegative and the left side
+is `0`. -/
+theorem upperPrice_diagonal_le (h : IsWidth K A w) (hSA : (S : Set X) ⊆ A) (q : ℕ) :
+    upperPrice (diagonal (fun _ : S => q) (1 : Fin q → K)) ≤ w * Real.logb 2 q := by
+  rcases Nat.eq_zero_or_pos q with rfl | hq <;> rcases isEmpty_or_nonempty S with hS | hS
+  · simp [upperPrice_eq_zero_of_isEmpty]
+  · simpa using upperPrice_le_sum_dist_mul_logb_dim (diagonal (fun _ : S => 0) (1 : Fin 0 → K))
+      (hS.some : X)
+  · rw [upperPrice_eq_zero_of_isEmpty]
+    exact mul_nonneg h.1 (Real.logb_nonneg one_lt_two (by exact_mod_cast hq))
+  · exact h.2 S (Finset.nonempty_coe_sort.1 hS) hSA q hq
+
 /-- Every number above a width is a width. -/
 theorem mono (h : IsWidth K A w) (hw : w ≤ w') : IsWidth K A w' :=
   ⟨h.1.trans hw, fun S hS hSA q hq => (h.2 S hS hSA q hq).trans
@@ -705,13 +879,12 @@ theorem subset (h : IsWidth K A w) (hBA : B ⊆ A) : IsWidth K B w :=
 
 end IsWidth
 
-/-- **Every finite set of sites has the width `∑_{a ∈ A} d(a, s)`**, for every site `s`: a label on
-`S ⊆ A` is carried by the star of wires from `s` to the sites of `S`. -/
+/-- **Every finite set `A` of sites has the width `∑_{a ∈ A} d(a, s)`**, for every site `s`. -/
 theorem isWidth_sum_dist (A : Finset X) (s : X) : IsWidth K (A : Set X) (∑ a ∈ A, dist a s) := by
   refine ⟨Finset.sum_nonneg fun _ _ => dist_nonneg, fun S _ hSA q hq => ?_⟩
-  have hΔ : (diagonal (fun _ : S => q) (1 : Fin q → K)).restrictLE (Nat.unaryCast q) := by
-    rw [diagonal_one_eq_unaryCast]
-  refine ((hasAsymptoticSupply_of_restrictLE_unaryCast s hΔ).upperPrice_le).trans ?_
+  refine (upperPrice_le_sum_dist_mul_logb_dim _ s).trans ?_
+  simp only [dim_diagonal]
+  rw [← Finset.sum_mul, Finset.sum_coe_sort S fun t => dist t s]
   exact mul_le_mul_of_nonneg_right
     (Finset.sum_le_sum_of_subset_of_nonneg (Finset.coe_subset.1 hSA) fun _ _ _ => dist_nonneg)
     (Real.logb_nonneg one_lt_two (by exact_mod_cast hq))

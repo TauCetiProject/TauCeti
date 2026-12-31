@@ -85,10 +85,9 @@ width function `W` of a local price: for nonempty `S`, `W S` is the value of the
   is an integral restriction of it.
 * `TauCeti.CoordTensor.exists_injective_coeff_pad_diagonal_eq_comp`: for nonempty `S`, the
   coordinates of that padded tensor are distinct coordinates of the diagonal tensor on `S'`.
-* `TauCeti.CoordTensor.restrictLE_diagonal_union`,
-  `TauCeti.CoordTensor.isIntegralRestriction_diagonal_union`: a diagonal tensor on `S₁ ∪ S₂`, for
-  `S₁` and `S₂` that meet, is a restriction, and an integral restriction, of the product of
-  diagonal tensors on `S₁` and on `S₂`.
+* `TauCeti.CoordTensor.isIntegralRestriction_diagonal_union`: a diagonal tensor on `S₁ ∪ S₂`, for
+  `S₁` and `S₂` that meet, is an integral restriction of the product of diagonal tensors on `S₁`
+  and on `S₂`.
 * `TauCeti.CoordTensor.IsBlockFamily.entrySize_sum_eq_sup`: the entry size of the sum.
 * `TauCeti.CoordTensor.IsBlockFamily.pairwise_disjoint_support_row_flattening`,
   `TauCeti.CoordTensor.IsBlockFamily.pairwise_disjoint_support_col_flattening`: across a cut that
@@ -454,24 +453,26 @@ theorem isIntegralRestriction_pad_diagonal (v : AbsoluteValue K ℝ) {S S' : Fin
   simp only [Matrix.of_apply]
   split_ifs <;> simp
 
-/-- The index maps behind `TauCeti.CoordTensor.restrictLE_diagonal_union`: `i ↦ (i, i)` at the
-sites of `S₁ ∩ S₂`, `i ↦ (i, 0)` at the other sites of `S₁` and `i ↦ (0, i)` at the other sites of
-`S₂` read the diagonal tensor on `S₁ ∪ S₂` off the product of the padded diagonal tensors. -/
-private theorem exists_coeff_diagonal_union_eq {S₁ S₂ : Finset X} (h : (S₁ ∩ S₂).Nonempty) {q : ℕ}
-    (c c' : Fin q → K) :
-    ∃ f : ∀ s, Fin ((diagonal (fun _ : ↥(S₁ ∪ S₂) => q) (c * c')).dim s) →
-        Fin ((pad Finset.subset_union_left (diagonal (fun _ => q) c) *
-          pad Finset.subset_union_right (diagonal (fun _ => q) c')).dim s),
-      ∀ x, (diagonal (fun _ : ↥(S₁ ∪ S₂) => q) (c * c')).coeff x =
-        (pad Finset.subset_union_left (diagonal (fun _ => q) c) *
-          pad Finset.subset_union_right (diagonal (fun _ => q) c')).coeff fun s => f s (x s) := by
+/-- **A diagonal tensor on a union is read from a product.** If the finite sets `S₁` and `S₂` of
+sites meet, the diagonal tensor with diagonal `c * c'` on `S₁ ∪ S₂` is read off the Kronecker
+product of the diagonal tensors with diagonals `c` on `S₁` and `c'` on `S₂`, both padded to
+`S₁ ∪ S₂`, by the maps of indices `i ↦ (i, i)` at the sites of `S₁ ∩ S₂`, `i ↦ (i, 0)` at the other
+sites of `S₁` and `i ↦ (0, i)` at the other sites of `S₂`. So it is an integral restriction of that
+product for every absolute value. -/
+theorem isIntegralRestriction_diagonal_union (v : AbsoluteValue K ℝ)
+    {S₁ S₂ : Finset X} (h : (S₁ ∩ S₂).Nonempty) {q : ℕ} (c c' : Fin q → K) :
+    IsIntegralRestriction v (diagonal (fun _ : ↥(S₁ ∪ S₂) => q) (c * c'))
+      (pad Finset.subset_union_left (diagonal (fun _ => q) c) *
+        pad Finset.subset_union_right (diagonal (fun _ => q) c')) := by
+  rcases subsingleton_or_nontrivial K with hK | hK
+  · exact isIntegralRestriction_iff.2 ⟨fun _ _ _ => 0, fun _ _ _ => by simp, Subsingleton.elim _ _⟩
   obtain ⟨b, hb⟩ := h
   rw [Finset.mem_inter] at hb
   have hi (s) (i : Fin ((diagonal (fun _ : ↥(S₁ ∪ S₂) => q) (c * c')).dim s)) : (i : ℕ) < q :=
     i.isLt.trans_eq (congrFun (dim_diagonal _) s)
-  refine ⟨fun s i => finProdFinEquiv
+  refine isIntegralRestriction_of_coeff_eq v (fun s i => finProdFinEquiv
     (⟨if (s : X) ∈ S₁ then i else 0, by split_ifs with hs <;> simp [hs, hi s i]⟩,
-      ⟨if (s : X) ∈ S₂ then i else 0, by split_ifs with hs <;> simp [hs, hi s i]⟩), fun x => ?_⟩
+      ⟨if (s : X) ∈ S₂ then i else 0, by split_ifs with hs <;> simp [hs, hi s i]⟩)) fun x => ?_
   simp only [coeff_mul, coeff_pad, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv]
   rw [coeff_diagonal_eq_ite (c * c') ⟨b, Finset.mem_union_left _ hb.1⟩,
     coeff_diagonal_eq_ite c ⟨b, hb.1⟩, coeff_diagonal_eq_ite c' ⟨b, hb.2⟩]
@@ -489,33 +490,6 @@ private theorem exists_coeff_diagonal_union_eq {S₁ S₂ : Finset X} (h : (S₁
   simp only [hb.1, hb.2, ↓reduceIte, key, ite_zero_mul_ite_zero, Fin.cast_mk]
   exact if_congr Iff.rfl (congrArg₂ _ (congrArg c (Fin.ext (Fin.val_cast _ _)))
     (congrArg c' (Fin.ext (Fin.val_cast _ _)))) rfl
-
-/-- **A diagonal tensor on a union is read from a product.** If the finite sets `S₁` and `S₂` of
-sites meet, the diagonal tensor with diagonal `c * c'` on `S₁ ∪ S₂` is a restriction of the
-Kronecker product of the diagonal tensors with diagonals `c` on `S₁` and `c'` on `S₂`, both padded
-to `S₁ ∪ S₂`, by the maps of indices `i ↦ (i, i)` at the sites of `S₁ ∩ S₂`, `i ↦ (i, 0)` at the
-other sites of `S₁` and `i ↦ (0, i)` at the other sites of `S₂`. -/
-theorem restrictLE_diagonal_union {S₁ S₂ : Finset X} (h : (S₁ ∩ S₂).Nonempty) {q : ℕ}
-    (c c' : Fin q → K) :
-    (diagonal (fun _ : ↥(S₁ ∪ S₂) => q) (c * c')).restrictLE
-      (pad Finset.subset_union_left (diagonal (fun _ => q) c) *
-        pad Finset.subset_union_right (diagonal (fun _ => q) c')) := by
-  obtain ⟨f, hf⟩ := exists_coeff_diagonal_union_eq h c c'
-  exact restrictLE_of_coeff_eq f hf
-
-/-- **A diagonal tensor on a union is an integral restriction of a product.** The maps of indices
-of `TauCeti.CoordTensor.restrictLE_diagonal_union` make the diagonal tensor with diagonal `c * c'`
-on `S₁ ∪ S₂` an integral restriction, for every absolute value, of the Kronecker product of the
-diagonal tensors with diagonals `c` on `S₁` and `c'` on `S₂`, padded to `S₁ ∪ S₂`. -/
-theorem isIntegralRestriction_diagonal_union (v : AbsoluteValue K ℝ)
-    {S₁ S₂ : Finset X} (h : (S₁ ∩ S₂).Nonempty) {q : ℕ} (c c' : Fin q → K) :
-    IsIntegralRestriction v (diagonal (fun _ : ↥(S₁ ∪ S₂) => q) (c * c'))
-      (pad Finset.subset_union_left (diagonal (fun _ => q) c) *
-        pad Finset.subset_union_right (diagonal (fun _ => q) c')) := by
-  rcases subsingleton_or_nontrivial K with hK | hK
-  · exact isIntegralRestriction_iff.2 ⟨fun _ _ _ => 0, fun _ _ _ => by simp, Subsingleton.elim _ _⟩
-  obtain ⟨f, hf⟩ := exists_coeff_diagonal_union_eq h c c'
-  exact isIntegralRestriction_of_coeff_eq v f hf
 
 end Restriction
 
