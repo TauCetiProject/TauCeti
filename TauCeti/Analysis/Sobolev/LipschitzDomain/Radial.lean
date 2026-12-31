@@ -17,10 +17,10 @@ we parametrize the entire region above a graph inside a product cylinder. Both t
 parametrization and its inverse are globally Lipschitz on the ambient Euclidean space.
 
 A boundary chart may have to be narrowed first. A graph reaching the top of a cylinder
-can disconnect the part lying above it. When `3 L b < a`, where `L` is the graph bound
-and `a`, `b` the normal and tangential radii, a whole ball near the top consists of star
-centres by `Set.IsLipschitzChart.starConvex_inter_preimage_normalCylinder`. Radial rescaling
-then gives quantitative bounds for a patch with a flat upper face.
+can disconnect the part lying above it. For a centred chart (`φ 0 = 0`), let `L` be the graph's
+Lipschitz bound and `a`, `b` the normal and tangential radii. If `3 L b < a`, a whole ball near
+the top consists of star centres by `Set.IsLipschitzChart.starConvex_inter_preimage_normalCylinder`.
+Radial rescaling then gives quantitative bounds for a patch with a flat upper face.
 -/
 
 public section
