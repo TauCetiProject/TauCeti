@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
 public import TauCeti.LinearAlgebra.Eigenspace.Diagonal
 import TauCeti.Algebra.Lie.Weights.Eigenvector
+import TauCeti.Algebra.Lie.Weights.Semisimple
 import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -15,7 +16,7 @@ import TauCeti.LinearAlgebra.Pi
 
 Let `gl n R = Matrix n n R` carry the commutator bracket and let `diagonalCartan R n` be its
 diagonal Cartan subalgebra. This file computes the weight spaces of `gl n R` for that Cartan
-subalgebra: *without zero divisors*, a matrix lies in the root space of a functional `χ` exactly
+subalgebra: *without zero divisors*, a matrix lies in the root space of a function `χ` exactly
 when it is supported on the pairs `(a, b)` with `εₐ - ε_b = χ`. Since the matrix unit `Eₐ_b` lies in
 the root space of `εₐ - ε_b` and every matrix is a sum of matrix units, those root spaces span
 `gl n R` (`TauCeti.iSup_rootSpace_glWeightSub_eq_top`), and hence so do all the root spaces
@@ -64,7 +65,7 @@ so triangularizability holds over an arbitrary commutative ring with no algebrai
 * `TauCeti.rootSpace_glWeightSub_eq_span`: over a ring in which `2` is regular, the root space of
   `εᵢ - εⱼ`, for `i ≠ j`, is the line spanned by the matrix unit `Eᵢⱼ`, and
   `TauCeti.finrank_rootSpace_glWeightSub_eq_one` records that its rank is one.
-* `TauCeti.rootSpace_diagonalCartan_eq_bot`: without zero divisors, a functional that is not one of
+* `TauCeti.rootSpace_diagonalCartan_eq_bot`: without zero divisors, a function that is not one of
   the `εₐ - ε_b` has trivial root space, so the roots of `gl n R` are exactly the `εᵢ - εⱼ` with
   `i ≠ j` (`TauCeti.exists_glWeightSub_eq_of_rootSpace_ne_bot`).
 
@@ -147,54 +148,44 @@ abstract Jordan decomposition; here it is a diagonal-operator computation applie
 `[IsReduced R]` is not decorative: over a ring with nilpotents a generalized eigenspace of a
 diagonal operator can be strictly larger than the eigenspace. -/
 theorem rootSpace_diagonalCartan_eq_weightSpace [IsReduced R]
-    (χ : Module.Dual R (diagonalCartan R n)) :
-    LieAlgebra.rootSpace (diagonalCartan R n) χ
-      = LieModule.weightSpace (Matrix n n R) (χ : diagonalCartan R n → R) := by
-  refine le_antisymm (fun B hB => ?_) (LieModule.weightSpace_le_genWeightSpace _ _)
-  rw [LieModule.mem_weightSpace]
-  intro A
-  have hB' : B ∈ Module.End.maxGenEigenspace
-      (LieModule.toEnd R (diagonalCartan R n) (Matrix n n R) A) (χ A) := by
-    have := LieModule.genWeightSpace_le_genWeightSpaceOf (Matrix n n R) A _ hB
-    rwa [LieModule.mem_genWeightSpaceOf, ← Module.End.mem_maxGenEigenspace] at this
-  rw [toEnd_diagonalCartan_eq_toLin_diagonal,
-    maxGenEigenspace_toLin_diagonal_eq_eigenspace_of_isReduced,
-    Module.End.mem_eigenspace_iff, ← toEnd_diagonalCartan_eq_toLin_diagonal,
-    LieModule.toEnd_apply_apply] at hB'
-  exact hB'
+    (χ : diagonalCartan R n → R) :
+    LieAlgebra.rootSpace (diagonalCartan R n) χ = LieModule.weightSpace (Matrix n n R) χ :=
+  genWeightSpace_eq_weightSpace_of_maxGenEigenspace_eq_eigenspace (fun A μ => by
+    rw [toEnd_diagonalCartan_eq_toLin_diagonal,
+      maxGenEigenspace_toLin_diagonal_eq_eigenspace_of_isReduced]) χ
+
+/-- Reading off the `(a, b)` entry of a matrix turns the action of the diagonal Cartan subalgebra
+into scaling by `εₐ - ε_b`. -/
+private theorem entryLinearMap_diagonalCartan_lie (A : diagonalCartan R n) (B : Matrix n n R)
+    (a b : n) :
+    entryLinearMap R R a b ⁅A, B⁆ = glWeightSub R n a b A • entryLinearMap R R a b B := by
+  rw [entryLinearMap_apply, entryLinearMap_apply, LieSubalgebra.coe_bracket_of_module,
+    lie_apply_of_isDiag (mem_diagonalCartan_iff_isDiag.mp A.property), glWeightSub_apply,
+    smul_eq_mul]
 
 /-- A matrix supported on the pairs `(a, b)` with `εₐ - ε_b = χ` lies in the root space of `χ`. It
 lies in the honest weight space, in fact: the matrix units are eigenvectors of the diagonal Cartan
 subalgebra. -/
-theorem mem_rootSpace_diagonalCartan_of_forall {χ : Module.Dual R (diagonalCartan R n)}
-    {B : Matrix n n R} (h : ∀ a b, glWeightSub R n a b ≠ χ → B a b = 0) :
-    B ∈ LieAlgebra.rootSpace (diagonalCartan R n) χ := by
-  refine LieModule.weightSpace_le_genWeightSpace _ _ ?_
-  rw [LieModule.mem_weightSpace]
-  intro A
-  ext a b
-  rw [LieSubalgebra.coe_bracket_of_module,
-    lie_apply_of_isDiag (mem_diagonalCartan_iff_isDiag.mp A.property),
-    Matrix.smul_apply, smul_eq_mul]
-  by_cases hab : glWeightSub R n a b = χ
-  · rw [← glWeightSub_apply a b A, hab]
-  · rw [h a b hab, mul_zero, mul_zero]
+theorem mem_rootSpace_diagonalCartan_of_forall {χ : diagonalCartan R n → R} {B : Matrix n n R}
+    (h : ∀ a b, (glWeightSub R n a b : diagonalCartan R n → R) ≠ χ → B a b = 0) :
+    B ∈ LieAlgebra.rootSpace (diagonalCartan R n) χ :=
+  LieModule.weightSpace_le_genWeightSpace _ _ <|
+    mem_weightSpace_of_forall_apply_eq_zero (φ := fun p : n × n => entryLinearMap R R p.1 p.2)
+      (fun p A Y => entryLinearMap_diagonalCartan_lie A Y p.1 p.2)
+      (fun _ hm => Matrix.ext fun a b => hm (a, b)) fun p => h p.1 p.2
 
 /-- An entry of a generalized root vector vanishes when its weight difference from the root is
 regular at some element of the diagonal Cartan subalgebra. No reducedness or domain hypothesis is
 needed. -/
 theorem rootSpace_diagonalCartan_apply_eq_zero_of_isRegular
-    {χ : Module.Dual R (diagonalCartan R n)} {B : Matrix n n R}
+    {χ : diagonalCartan R n → R} {B : Matrix n n R}
     (hB : B ∈ LieAlgebra.rootSpace (diagonalCartan R n) χ) (a b : n) (A : diagonalCartan R n)
-    (hreg : IsRegular (glWeightSub R n a b A - χ A)) : B a b = 0 := by
-  refine apply_eq_zero_of_mem_genWeightSpace hB A (entryLinearMap R R a b) (fun Y => ?_)
-    hreg.left.isSMulRegular
-  rw [entryLinearMap_apply, entryLinearMap_apply, LieSubalgebra.coe_bracket_of_module,
-    lie_apply_of_isDiag (mem_diagonalCartan_iff_isDiag.mp A.property), glWeightSub_apply,
-    smul_eq_mul]
+    (hreg : IsRegular (glWeightSub R n a b A - χ A)) : B a b = 0 :=
+  apply_eq_zero_of_mem_genWeightSpace hB A (entryLinearMap R R a b)
+    (fun Y => entryLinearMap_diagonalCartan_lie A Y a b) hreg.left.isSMulRegular
 
 /-- **The weight spaces of `gl n R`, without zero divisors**: for `[NoZeroDivisors R]`, a matrix
-lies in the root space of a functional `χ` on the diagonal Cartan subalgebra exactly when its
+lies in the root space of a function `χ` on the diagonal Cartan subalgebra exactly when its
 `(a, b)` entry vanishes for every pair with `εₐ - ε_b ≠ χ`. The hypothesis on zero divisors is used
 only for the forward implication, where it makes a nonzero value of `εₐ - ε_b - χ` regular
 (`TauCeti.rootSpace_diagonalCartan_apply_eq_zero_of_isRegular`). The converse is
@@ -202,18 +193,14 @@ only for the forward implication, where it makes a nonzero value of `εₐ - ε_
 hypothesis on the characteristic is needed, since the statement does not separate `εᵢ - εⱼ` from
 `εⱼ - εᵢ`. -/
 @[simp]
-theorem mem_rootSpace_diagonalCartan_iff [NoZeroDivisors R] (χ : Module.Dual R (diagonalCartan R n))
+theorem mem_rootSpace_diagonalCartan_iff [NoZeroDivisors R] (χ : diagonalCartan R n → R)
     (B : Matrix n n R) :
     B ∈ LieAlgebra.rootSpace (diagonalCartan R n) χ ↔
-      ∀ a b, glWeightSub R n a b ≠ χ → B a b = 0 := by
+      ∀ a b, (glWeightSub R n a b : diagonalCartan R n → R) ≠ χ → B a b = 0 := by
   refine ⟨fun hB a b hab => ?_, mem_rootSpace_diagonalCartan_of_forall⟩
-  obtain ⟨k, hk⟩ : ∃ k, glWeightSub R n a b (diagonalCartanBasis R n k)
-      ≠ χ (diagonalCartanBasis R n k) := by
-    by_contra hcon
-    push Not at hcon
-    exact hab ((diagonalCartanBasis R n).ext hcon)
-  exact rootSpace_diagonalCartan_apply_eq_zero_of_isRegular hB a b _
-    (IsRegular.of_ne_zero (sub_ne_zero.mpr hk))
+  obtain ⟨A, hA⟩ := Function.ne_iff.mp hab
+  exact rootSpace_diagonalCartan_apply_eq_zero_of_isRegular hB a b A
+    (IsRegular.of_ne_zero (sub_ne_zero.mpr hA))
 
 /-! ### The root space decomposition -/
 
@@ -320,10 +307,11 @@ theorem finrank_rootSpace_glWeightSub_eq_one (h2 : IsRegular (2 : R)) {i j : n} 
   rw [rootSpace_glWeightSub_eq_span h2 hij, ← LinearMap.range_toSpanSingleton,
     LinearMap.finrank_range_of_inj hinj, Module.finrank_self]
 
-/-- For `[NoZeroDivisors R]`, a functional on the diagonal Cartan subalgebra that is not one of
-the `εₐ - ε_b` has trivial root space. -/
+/-- For `[NoZeroDivisors R]`, a function on the diagonal Cartan subalgebra, linear or not, that is
+not one of the `εₐ - ε_b` has trivial root space. -/
 theorem rootSpace_diagonalCartan_eq_bot [NoZeroDivisors R]
-    {χ : Module.Dual R (diagonalCartan R n)} (h : ∀ a b, glWeightSub R n a b ≠ χ) :
+    {χ : diagonalCartan R n → R}
+    (h : ∀ a b, (glWeightSub R n a b : diagonalCartan R n → R) ≠ χ) :
     LieAlgebra.rootSpace (diagonalCartan R n) χ = ⊥ := by
   refine le_antisymm (fun B hB => ?_) bot_le
   rw [LieSubmodule.mem_bot]
@@ -331,19 +319,19 @@ theorem rootSpace_diagonalCartan_eq_bot [NoZeroDivisors R]
   rw [Matrix.zero_apply]
   exact (mem_rootSpace_diagonalCartan_iff _ _).mp hB a b (h a b)
 
-/-- **The roots of `gl n R`**: for `[NoZeroDivisors R]`, a nonzero functional `χ` with a
-nonzero root space is `εᵢ - εⱼ` for some `i ≠ j`. The hypothesis `χ ≠ 0` is what rules out the
-diagonal pairs, since every `εₐ - ε_a` is the zero functional and the zero root space contains the
-whole diagonal Cartan subalgebra. -/
+/-- **The roots of `gl n R`**: for `[NoZeroDivisors R]`, a nonzero function `χ` with a nonzero root
+space is `εᵢ - εⱼ` for some `i ≠ j`; in particular it is linear. The hypothesis `χ ≠ 0` is what
+rules out the diagonal pairs, since every `εₐ - ε_a` is the zero functional and the zero root space
+contains the whole diagonal Cartan subalgebra. -/
 theorem exists_glWeightSub_eq_of_rootSpace_ne_bot [NoZeroDivisors R]
-    {χ : Module.Dual R (diagonalCartan R n)} (hχ : χ ≠ 0)
+    {χ : diagonalCartan R n → R} (hχ : χ ≠ 0)
     (h : LieAlgebra.rootSpace (diagonalCartan R n) χ ≠ ⊥) :
-    ∃ i j, i ≠ j ∧ glWeightSub R n i j = χ := by
+    ∃ i j, i ≠ j ∧ (glWeightSub R n i j : diagonalCartan R n → R) = χ := by
   by_contra hcon
   push Not at hcon
   refine h (rootSpace_diagonalCartan_eq_bot fun a b hab => ?_)
   by_cases hab' : a = b
-  · exact hχ (by rw [← hab, hab', glWeightSub_self])
+  · exact hχ (by rw [← hab, hab', glWeightSub_self]; rfl)
   · exact hcon a b hab' hab
 
 end TauCeti

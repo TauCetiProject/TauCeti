@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.Pi
 This file classifies the nonzero roots of the split type-`D` Lie algebra relative to its diagonal
 Cartan. The coordinate-difference root `εᵢ - εⱼ` is spanned by the standard paired diagonal-block
 matrix, while `εᵢ + εⱼ` and `-εᵢ - εⱼ` are spanned by the standard skew matrices in the two
-off-diagonal blocks. Conversely, every nonzero functional whose root space is nontrivial belongs
+off-diagonal blocks. Conversely, every nonzero function whose root space is nontrivial belongs
 to one of these three families.
 
 These line descriptions provide the concrete root spaces needed to describe the positive
@@ -352,11 +352,12 @@ theorem rootSpace_neg_typeDWeightAdd_eq_span
 
 /-- If the root space of the diagonal Cartan for `chi` is nontrivial, then some element of the
 even orthogonal Lie algebra has a nonzero entry at a position whose weight is `chi`. -/
-private theorem exists_entry_weight_eq_of_rootSpace_ne_bot [IsDomain K]
-    (chi : Module.Dual K (typeDDiagonalCartan K ι))
+private theorem exists_entry_weight_eq_of_rootSpace_ne_bot [NoZeroDivisors K]
+    (chi : typeDDiagonalCartan K ι → K)
     (hroot : LieAlgebra.rootSpace (typeDDiagonalCartan K ι) chi ≠ ⊥) :
     ∃ (X : LieAlgebra.Orthogonal.typeD ι K) (a b : ι ⊕ ι),
-      (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) a b ≠ 0 ∧ typeDMatrixWeight (K := K) a b = chi := by
+      (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) a b ≠ 0 ∧
+        (typeDMatrixWeight a b : typeDDiagonalCartan K ι → K) = chi := by
   rw [ne_eq, ← LieSubmodule.toSubmodule_eq_bot] at hroot
   obtain ⟨X, hX, hX0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hroot
   rw [LieSubmodule.mem_toSubmodule] at hX
@@ -365,22 +366,24 @@ private theorem exists_entry_weight_eq_of_rootSpace_ne_bot [IsDomain K]
     exact hX0 (Subtype.ext hzero)
   obtain ⟨a, ha⟩ := Function.ne_iff.mp hmatrix
   obtain ⟨b, hab⟩ := Function.ne_iff.mp ha
-  have hweight : typeDMatrixWeight (K := K) a b = chi := by
+  have hweight : (typeDMatrixWeight a b : typeDDiagonalCartan K ι → K) = chi := by
     by_contra hne
     exact hab ((mem_rootSpace_typeDDiagonalCartan_iff chi X).mp hX a b hne)
   exact ⟨X, a, b, hab, hweight⟩
 
 /-- **The nonzero roots of the split even orthogonal Lie algebra are exactly the type-`D` roots.**
 
-Over a domain, a nonzero functional on the diagonal Cartan has a
-nontrivial root space precisely when it is `εᵢ - εⱼ`, `εᵢ + εⱼ`, or `-εᵢ - εⱼ` for two
+Over a commutative ring without zero divisors, a nonzero function on the diagonal Cartan, linear or
+not, has a nontrivial root space precisely when it is `εᵢ - εⱼ`, `εᵢ + εⱼ`, or `-εᵢ - εⱼ` for two
 distinct coordinates. -/
-theorem rootSpace_typeDDiagonalCartan_ne_bot_iff [IsDomain K]
-    (chi : Module.Dual K (typeDDiagonalCartan K ι)) (hchi : chi ≠ 0) :
+theorem rootSpace_typeDDiagonalCartan_ne_bot_iff [NoZeroDivisors K]
+    (chi : typeDDiagonalCartan K ι → K) (hchi : chi ≠ 0) :
     LieAlgebra.rootSpace (typeDDiagonalCartan K ι) chi ≠ ⊥ ↔
       ∃ i j : ι, i ≠ j ∧
         (chi = typeDWeightSub i j ∨ chi = typeDWeightAdd i j ∨
-          chi = -typeDWeightAdd i j) := by
+          chi = -⇑(typeDWeightAdd i j)) := by
+  obtain ⟨A₀, hA₀⟩ := Function.ne_iff.mp hchi
+  have : Nontrivial K := nontrivial_of_ne _ _ hA₀
   constructor
   · intro hroot
     obtain ⟨X, a, b, hab, hweight⟩ := exists_entry_weight_eq_of_rootSpace_ne_bot chi hroot
@@ -392,7 +395,7 @@ theorem rootSpace_typeDDiagonalCartan_ne_bot_iff [IsDomain K]
     · refine ⟨i, j, ?_, Or.inl ?_⟩
       · intro hij
         subst j
-        exact hchi (hweight.symm.trans (typeDMatrixWeight_self _))
+        exact hchi (by rw [← hweight, typeDMatrixWeight_self]; rfl)
       · simpa using hweight.symm
     · refine ⟨i, j, ?_, Or.inr (Or.inl ?_)⟩
       · intro hij
@@ -417,7 +420,7 @@ theorem rootSpace_typeDDiagonalCartan_ne_bot_iff [IsDomain K]
     · refine ⟨j, i, ?_, Or.inl ?_⟩
       · intro hij
         subst j
-        exact hchi (hweight.symm.trans (typeDMatrixWeight_self _))
+        exact hchi (by rw [← hweight, typeDMatrixWeight_self]; rfl)
       · simpa using hweight.symm
   · rintro ⟨i, j, hij, rfl | rfl | rfl⟩ <;>
       intro hbot
@@ -427,7 +430,9 @@ theorem rootSpace_typeDDiagonalCartan_ne_bot_iff [IsDomain K]
     · have hmem := sumRootGenerator_mem_rootSpace (K := K) i j
       rw [hbot] at hmem
       exact sumRootGenerator_ne_zero i j hij (by simpa using hmem)
-    · have hmem := negSumRootGenerator_mem_rootSpace (K := K) i j
+    · have hmem : negSumRootGenerator i j ∈
+          LieAlgebra.rootSpace (typeDDiagonalCartan K ι) (-⇑(typeDWeightAdd i j)) :=
+        negSumRootGenerator_mem_rootSpace i j
       rw [hbot] at hmem
       exact negSumRootGenerator_ne_zero i j hij (by simpa using hmem)
 

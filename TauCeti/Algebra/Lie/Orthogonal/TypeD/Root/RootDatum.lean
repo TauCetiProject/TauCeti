@@ -19,8 +19,8 @@ For a classical root vector `x`, the corresponding Cartan functional has diagona
 `x`. Evaluating it on the numbered Cartan generator associated to a simple root `αⱼ` therefore
 gives the dot product `x · αⱼ`. These are exactly the fundamental-weight coordinates used by the
 pinned root datum. Over a nontrivial coefficient ring, every enumerated functional has a nonzero
-root space. The enumeration is injective when `2 ≠ 0`, and over an integral domain with `2 ≠ 0`
-it exhausts every nonzero concrete root.
+root space. The enumeration is injective when `2 ≠ 0`, and over a ring without zero divisors it
+exhausts every nonzero concrete root.
 
 ## Main declarations
 
@@ -208,20 +208,22 @@ private theorem exists_typeDRootWeight_eq_neg_typeDWeightAdd
 type-`D` root datum.** The index on the right is the datum's full root index, and
 `typeDRootWeight_apply_cartanGenerator` identifies its fundamental-weight coordinates. -/
 theorem rootSpace_typeDDiagonalCartan_ne_bot_iff_exists_eq_typeDRootWeight
-    (n : ℕ) (hn : 4 ≤ n) (chi : Module.Dual K (typeDDiagonalCartan K (Fin n)))
-    [IsDomain K] (hchi : chi ≠ 0) :
+    (n : ℕ) (hn : 4 ≤ n) (chi : typeDDiagonalCartan K (Fin n) → K)
+    [NoZeroDivisors K] (hchi : chi ≠ 0) :
     LieAlgebra.rootSpace (typeDDiagonalCartan K (Fin n)) chi ≠ ⊥ ↔
       ∃ k, chi = typeDRootWeight n hn k := by
+  obtain ⟨A₀, hA₀⟩ := Function.ne_iff.mp hchi
+  have : Nontrivial K := nontrivial_of_ne _ _ hA₀
   constructor
   · intro hroot
     obtain ⟨i, j, hij, hchi | hchi | hchi⟩ :=
       (rootSpace_typeDDiagonalCartan_ne_bot_iff chi hchi).mp hroot
     · obtain ⟨k, hk⟩ := exists_typeDRootWeight_eq_typeDWeightSub (K := K) n hn hij
-      exact ⟨k, hchi.trans hk.symm⟩
+      exact ⟨k, hchi.trans (congrArg DFunLike.coe hk.symm)⟩
     · obtain ⟨k, hk⟩ := exists_typeDRootWeight_eq_typeDWeightAdd (K := K) n hn hij
-      exact ⟨k, hchi.trans hk.symm⟩
+      exact ⟨k, hchi.trans (congrArg DFunLike.coe hk.symm)⟩
     · obtain ⟨k, hk⟩ := exists_typeDRootWeight_eq_neg_typeDWeightAdd (K := K) n hn hij
-      exact ⟨k, hchi.trans hk.symm⟩
+      exact ⟨k, hchi.trans (congrArg DFunLike.coe hk.symm)⟩
   · rintro ⟨k, rfl⟩
     exact rootSpace_typeDRootWeight_ne_bot (K := K) n hn k
 

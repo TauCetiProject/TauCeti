@@ -113,7 +113,7 @@ private theorem exists_lieBasis_e_mem_of_cartan_mem
 private theorem exists_lieBasis_e_mem_of_root_inf_ne_bot
     (n : ℕ) (hn : 4 ≤ n)
     (I : LieIdeal K (LieAlgebra.Orthogonal.typeD (Fin n) K))
-    (chi : Module.Dual K (typeDDiagonalCartan K (Fin n))) (hchi : chi ≠ 0)
+    (chi : typeDDiagonalCartan K (Fin n) → K) (hchi : chi ≠ 0)
     (hcomp : I.restr (typeDDiagonalCartan K (Fin n)) ⊓
       LieAlgebra.rootSpace (typeDDiagonalCartan K (Fin n)) chi ≠ ⊥) :
     ∃ i, (lieBasis (K := K) n hn).e i ∈ I := by
@@ -155,14 +155,12 @@ private theorem exists_lieBasis_e_mem_of_root_inf_ne_bot
     exact exists_lieBasis_e_mem_of_cartan_mem n hn I hdiagI hdiag.property
       (fun hzero => typeDDiagonalEquiv_add_neg_ne_zero (K := K) i j hij (Subtype.ext hzero))
   · subst chi
-    have hxroot' : x ∈ LieAlgebra.rootSpace H (-⇑(typeDWeightAdd i j)) := by
-      simpa using hxroot
     -- The root-space classification is stated for the underlying submodule membership.
-    change x ∈ (LieAlgebra.rootSpace H (-⇑(typeDWeightAdd i j))).toSubmodule at hxroot'
+    change x ∈ (LieAlgebra.rootSpace H (-⇑(typeDWeightAdd i j))).toSubmodule at hxroot
     rw [rootSpace_neg_typeDWeightAdd_eq_span
-        (IsRegular.of_ne_zero two_ne_zero) hij] at hxroot'
+        (IsRegular.of_ne_zero two_ne_zero) hij] at hxroot
     have hgenI : negSumRootGenerator (K := K) i j ∈ I :=
-      Submodule.mem_of_mem_span_singleton_of_ne_zero I.toSubmodule hxI hx0 hxroot'
+      Submodule.mem_of_mem_span_singleton_of_ne_zero I.toSubmodule hxI hx0 hxroot
     let hdiag : H := typeDDiagonalEquiv (Pi.single i (-1) + Pi.single j (-1))
     have hdiagI : (hdiag : L) ∈ I := by
       rw [← lie_sumRootGenerator_negSumRootGenerator _ _ hij]
@@ -212,8 +210,7 @@ private theorem exists_lieBasis_e_mem_of_ne_bot
       intro hα
       exact not_ne_iff.mp (hnone alpha hα)
     obtain ⟨alpha, hα, hcomp⟩ := hex
-    exact exists_lieBasis_e_mem_of_root_inf_ne_bot n hn I alpha
-      (LieModule.Weight.coe_toLinear_ne_zero_iff.mpr hα) hcomp
+    exact exists_lieBasis_e_mem_of_root_inf_ne_bot n hn I alpha hα hcomp
   · have hcart' : (I.restr H ⊓ H.toLieSubmodule).toSubmodule ≠ ⊥ :=
       fun hbot => hcart (LieSubmodule.toSubmodule_injective hbot)
     obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hcart'

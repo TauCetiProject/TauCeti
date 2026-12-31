@@ -15,7 +15,8 @@ Generalized and honest weight spaces of a nilpotent Lie algebra agree whenever t
 generalized eigenspaces of every acting endomorphism are its eigenspaces, in particular whenever
 every acting endomorphism is finitely semisimple: its restriction to every finitely generated
 invariant submodule is semisimple. This uses Mathlib's equality for generalized eigenspaces over a
-commutative ring and needs neither a splitting field nor finite-dimensionality.
+commutative ring and needs neither a splitting field nor finite-dimensionality. The agreement passes
+to every Lie module that embeds into the given one.
 -/
 
 public section
@@ -47,5 +48,16 @@ theorem genWeightSpace_eq_weightSpace_of_isFinitelySemisimple
     genWeightSpace M χ = weightSpace M χ :=
   genWeightSpace_eq_weightSpace_of_maxGenEigenspace_eq_eigenspace
     (fun x ↦ (h x).maxGenEigenspace_eq_eigenspace) χ
+
+/-- If the generalized weight space of `χ` in a Lie module is the honest weight space, then so is
+the one in every Lie module that embeds into it. -/
+theorem genWeightSpace_eq_weightSpace_of_injective {M' : Type*} [AddCommGroup M'] [Module R M']
+    [LieRingModule L M'] [LieModule R L M'] {f : M →ₗ⁅R,L⁆ M'} (hf : Function.Injective f)
+    {χ : L → R} (h : genWeightSpace M' χ = weightSpace M' χ) :
+    genWeightSpace M χ = weightSpace M χ := by
+  refine le_antisymm (fun m hm ↦ (mem_weightSpace χ m).mpr fun x ↦ hf ?_)
+    (weightSpace_le_genWeightSpace M χ)
+  have hfm : f m ∈ weightSpace M' χ := h ▸ map_genWeightSpace_le f ⟨m, hm, rfl⟩
+  rw [f.map_lie, map_smul, (mem_weightSpace χ _).mp hfm x]
 
 end TauCeti

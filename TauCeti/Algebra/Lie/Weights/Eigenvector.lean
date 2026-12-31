@@ -73,6 +73,9 @@ explicit model.
   family by a coreflection carries simultaneous eigenspaces to those of the reflected eigenvalues.
 * `TauCeti.mem_genWeightSpace_of_forall_lie_eq_smul`: a simultaneous eigenvector of `H` lies in the
   generalized weight space of its eigenvalue, at nilpotency index one.
+* `TauCeti.mem_weightSpace_of_forall_apply_eq_zero`: for a jointly injective family of linear maps
+  that the action scales, a vector lies in the weight space of `chi` if only the maps of weight
+  `chi` are nonzero on it.
 * `TauCeti.exists_dual_eq_of_forall_lie_eq_smul`: the eigenvalue of a nonzero simultaneous
   eigenvector of a submodule of `L`, over a domain acting on a torsion-free module, is linear.
 * `TauCeti.finite_setOf_exists_mem_lie_eq_smul`: over a field, only finitely many eigenvalues occur
@@ -229,6 +232,20 @@ theorem mem_genWeightSpace_of_forall_lie_eq_smul {chi : H → R} {v : M}
   weightSpace_le_genWeightSpace (M := M) chi <| (mem_weightSpace chi v).mpr fun x => by
     rw [LieSubalgebra.coe_bracket_of_module]
     exact hv x
+
+/-- **A vector supported on the coordinates of weight `chi` lies in the weight space of `chi`.**
+Let `φ i` be a jointly injective family of linear maps, each scaled by precomposition with the
+action through a function `w i`, such as the coordinates for a basis of weight vectors. If `φ i v`
+vanishes for every `i` with `w i ≠ chi`, then `v` lies in the weight space of `chi`. -/
+theorem mem_weightSpace_of_forall_apply_eq_zero {ι : Type*} {N : ι → Type*}
+    [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)] {φ : ∀ i, M →ₗ[R] N i} {w : ι → L → R}
+    (hφ : ∀ i x m, φ i ⁅x, m⁆ = w i x • φ i m) (hinj : ∀ m, (∀ i, φ i m = 0) → m = 0)
+    {chi : L → R} {v : M} (hv : ∀ i, w i ≠ chi → φ i v = 0) : v ∈ weightSpace M chi := by
+  refine (mem_weightSpace chi v).mpr fun x => sub_eq_zero.mp (hinj _ fun i => ?_)
+  rw [map_sub, hφ, map_smul, ← sub_smul]
+  by_cases hi : w i = chi
+  · rw [hi, sub_self, zero_smul]
+  · rw [hv i hi, smul_zero]
 
 /-- **Applying an adjoint eigenvector shifts the weight.** If `H` acts on `f` through `psi` under
 the adjoint action and `v` lies in the weight space of `chi`, then `⁅f, v⁆` lies in the weight space
