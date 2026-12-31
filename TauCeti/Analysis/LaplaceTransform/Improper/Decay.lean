@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.Analysis.LaplaceTransform.Improper.Abscissa
 import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.Asymptotics.VectorPolynomial
+import TauCeti.Analysis.Complex.HalfPlane.Cocompact
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.LaplaceTransform.Decay
@@ -138,12 +139,9 @@ theorem ImproperLaplaceConvergent.tendsto_improperLaplace_sector
 some point, then `improperLaplace f x → 0` as `x → +∞` through real values. -/
 theorem ImproperLaplaceConvergent.tendsto_improperLaplace_ofReal_atTop
     (hf : ImproperLaplaceConvergent f s₀) :
-    Tendsto (fun x : ℝ ↦ improperLaplace f x) atTop (𝓝 0) := by
-  refine (hf.tendsto_improperLaplace_sector 0 one_pos).comp (tendsto_inf.mpr
-    ⟨Metric.cobounded_eq_cocompact (α := ℂ) ▸ RCLike.tendsto_ofReal_atTop_cobounded ℂ,
-      tendsto_principal.mpr ?_⟩)
-  filter_upwards [eventually_ge_atTop 0] with x hx
-  simp [abs_of_nonneg hx]
+    Tendsto (fun x : ℝ ↦ improperLaplace f x) atTop (𝓝 0) :=
+  (hf.tendsto_improperLaplace_sector 0 one_pos).comp
+    (by simpa only [sub_zero] using tendsto_ofReal_atTop_cocompact_inf_sector le_rfl)
 
 /-- **Decay in a half-plane of absolute convergence** (Doetsch, Theorems 23.6 and 23.7). If the
 Laplace integral of `f` converges absolutely at `s₀`, then `improperLaplace f s → 0` as `|s| → ∞`
