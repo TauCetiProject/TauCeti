@@ -339,12 +339,14 @@ theorem polytabloid_ne_zero [Nontrivial R] (t : YoungTableau μ) : polytabloid (
   rw [h] at this
   simp at this
 
-/-- **The tabloid form pairs `e_s` with `e_t` to a signed sum over the column group of `s`**: the
-sum, over `q ∈ C_s`, of `sgn q` times the coefficient in `e_t` of the tabloid `q {s}`. -/
-theorem tabloidForm_polytabloid_eq_sum (s t : YoungTableau μ) :
-    tabloidForm (R := R) (shapePartition μ) (polytabloid (R := R) s) (polytabloid (R := R) t) =
+/-- **The tabloid form pairs `e_s` with a vector `v` of `M^μ` to a signed sum over the column group
+of `s`**: the sum, over `q ∈ C_s`, of `sgn q` times the coefficient in `v` of the tabloid
+`q {s}`. -/
+theorem tabloidForm_polytabloid_eq_sum (s : YoungTableau μ)
+    (v : (permutationModule (R := R) (shapePartition μ)).V) :
+    tabloidForm (R := R) (shapePartition μ) (polytabloid (R := R) s) v =
       ∑ q : colSubgroup s, ((Equiv.Perm.sign (q : Equiv.Perm (Fin μ.card)) : ℤ) : R) *
-        (polytabloid (R := R) t).coeff ((q : Equiv.Perm (Fin μ.card)) • tabloid s) := by
+        v.coeff ((q : Equiv.Perm (Fin μ.card)) • tabloid s) := by
   rw [polytabloid_eq_sum s, map_sum, LinearMap.sum_apply]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   rw [map_smul, LinearMap.smul_apply, tabloidForm, permutationForm_single_left, one_mul,
