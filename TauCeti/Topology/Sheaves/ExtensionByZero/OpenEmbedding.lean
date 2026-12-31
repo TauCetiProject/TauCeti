@@ -160,31 +160,33 @@ theorem isZero_stalk_extendByZero_obj [HasZeroObject A] (F : Y.Sheaf A) {z : Z}
     (hz : z ∉ Set.range k) : IsZero (((hk.extendByZero A).obj F).presheaf.stalk z) :=
   hk.opensRange.isZero_stalk_extendByZero_obj _ hz
 
-open TopCat.Presheaf in
 variable [HasLimits A] [HasZeroObject A]
   {FC : A → A → Type*} {CC : A → Type u} [∀ B D, FunLike (FC B D) (CC B) (CC D)]
   [instCC : ConcreteCategory.{u} A FC] [PreservesFilteredColimits (forget A)]
-  [PreservesLimits (forget A)] [(forget A).ReflectsIsomorphisms] in
+  [PreservesLimits (forget A)] [(forget A).ReflectsIsomorphisms]
+
 include instCC in
 /-- The counit `k_! (F|_Y) ⟶ F` of extension by zero along `k` is an isomorphism exactly when the
 stalks of `F` off the range of `k` vanish. -/
 theorem isIso_extendByZeroAdjunction_counit_app_iff (F : Z.Sheaf A) :
     IsIso ((hk.extendByZeroAdjunction A).counit.app F) ↔
       ∀ z ∉ Set.range k, IsZero (F.presheaf.stalk z) := by
-  rw [isIso_iff_stalkFunctor_map_iso]
-  constructor
-  · intro h z hz
-    have := h z
-    exact (hk.isZero_stalk_extendByZero_obj ((hk.sheafPullback A).obj F) hz).of_iso
-      (asIso ((stalkFunctor _ z).map ((hk.extendByZeroAdjunction A).counit.app F).hom)).symm
-  · intro h z
-    by_cases hz : z ∈ Set.range k
-    · obtain ⟨y, rfl⟩ := hz
-      -- the restriction of the counit along `k` is inverse to the unit
-      have : IsIso ((hk.sheafPullback A).map ((hk.extendByZeroAdjunction A).counit.app F)) :=
-        IsIso.of_isIso_fac_left ((hk.extendByZeroAdjunction A).right_triangle_components F)
-      exact hk.isIso_stalkFunctor_map_of_isIso_sheafPullback_map _ y
-    · exact (hk.isZero_stalk_extendByZero_obj _ hz).isIso (h z hz) _
+  -- transport to the open range is the functor of an equivalence, so extension by zero along `k`
+  -- and extension by zero from the open range have the same essential image
+  have : (TopCat.Sheaf.pushforward A hk.toOpensRange).EssSurj :=
+    inferInstanceAs ((hk.isHomeomorph_toOpensRange.homeomorph _).opensCongr.equivalence.sheafCongr
+      (Opens.grothendieckTopology Y)
+      (Opens.grothendieckTopology ((Opens.toTopCat Z).obj hk.opensRange)) A).functor.EssSurj
+  have h := (hk.extendByZeroAdjunction A).fullyFaithfulLOfIsIsoUnit
+  have := h.full
+  have := h.faithful
+  have h' := (hk.opensRange.extendByZeroAdjunction A).fullyFaithfulLOfIsIsoUnit
+  have := h'.full
+  have := h'.faithful
+  exact (hk.extendByZeroAdjunction A).isIso_counit_app_iff_mem_essImage.trans <|
+    Functor.essImage_comp_apply_of_essSurj.trans <|
+      (hk.opensRange.extendByZeroAdjunction A).isIso_counit_app_iff_mem_essImage.symm.trans <|
+        hk.opensRange.isIso_extendByZeroAdjunction_counit_app_iff F
 
 end Stalks
 
