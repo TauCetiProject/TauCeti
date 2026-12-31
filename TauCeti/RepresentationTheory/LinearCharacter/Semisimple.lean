@@ -43,6 +43,25 @@ public section
 
 namespace Representation
 
+open scoped Pointwise
+
+variable {K I M : Type*} [CommRing K] [IsDomain K] [Group I] [AddCommGroup M] [Module K M]
+  [Module.IsTorsionFree K M]
+
+/-- If each group element moves `ℓ` by a multiple of itself, it acts on `ℓ` by a character. -/
+theorem exists_character_of_sub_mem_span_singleton (τ : Representation K I M)
+    {ℓ : M} (hτ : ∀ g, ℓ - τ g ℓ ∈ K ∙ ℓ) :
+    ∃ χ : I →* K, ∀ g, τ g ℓ = χ g • ℓ := by
+  by_cases hℓ : ℓ = 0
+  · exact ⟨1, by simp [hℓ]⟩
+  have h (g : I) : ∃ a : K, τ g ℓ = a • ℓ := by
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hτ g)
+    exact ⟨1 - c, by rw [sub_smul, one_smul, hc, sub_sub_cancel]⟩
+  choose χ hχ using h
+  refine ⟨(Units.coeHom K).comp (τ.unitHomOfJointEigenvector χ ℓ hℓ
+    fun g ↦ Module.End.mem_eigenspace_iff.mpr (hχ g)), fun g ↦ ?_⟩
+  rw [MonoidHom.comp_apply, Units.coeHom_apply, MonoidHom.unitHomOfJointEigenvector_apply, hχ]
+
 variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
 
 /-- **Splitting off a line.** A semisimple representation `ρ` with a nonzero vector on which `G`

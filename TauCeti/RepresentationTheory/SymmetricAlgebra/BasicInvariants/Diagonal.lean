@@ -15,6 +15,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Data.Finsupp.DivMod
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Diagonal
+import TauCeti.RepresentationTheory.LinearCharacter.Semisimple
 import TauCeti.RepresentationTheory.Pseudoreflection
 import Mathlib.RepresentationTheory.Maschke
 
@@ -208,7 +209,7 @@ the order `e` of `I` is invertible, then `(Sym M)^I` has polynomial generators `
 the other vectors of some basis containing `ℓ`. -/
 theorem exists_basis_bijective_aeval_of_sub_mem_span_singleton
     [DecidableEq n] {I : Type*} [Group I]
-    {τ : Representation K I M} (hinj : Function.Injective τ) (hI : (Nat.card I : K) ≠ 0)
+    (τ : Representation K I M) (hinj : Function.Injective τ) (hI : (Nat.card I : K) ≠ 0)
     (b₀ : Basis n K M) {ℓ : M} (hℓ : ℓ ≠ 0) (hτ : ∀ g m, m - τ g m ∈ K ∙ ℓ) :
     ∃ (b : Basis n K M) (i₀ : n) (c : n → τ.symmetricAlgebraInvariants), b i₀ = ℓ ∧
       Function.Bijective (aeval (R := K) c) ∧
@@ -218,7 +219,7 @@ theorem exists_basis_bijective_aeval_of_sub_mem_span_singleton
   obtain ⟨b, i₀, hb, hfix⟩ :=
     τ.exists_basis_forall_apply_eq_of_sub_mem_span_singleton b₀ hℓ hτ
   obtain ⟨χ, hχ⟩ := τ.exists_character_of_sub_mem_span_singleton (hτ · ℓ)
-  have hdvd := forall_pow_eq_one_iff_card_dvd_of_fixed_basis_compl hinj hb hfix hχ
+  have hdvd := τ.forall_pow_eq_one_iff_card_dvd_of_fixed_basis_compl hinj hb hfix hχ
   have hb' (g : I) (i : n) : τ g (b i) = (if i = i₀ then χ g else 1) • b i := by
     by_cases hi : i = i₀
     · simp [hi, hb, hχ]

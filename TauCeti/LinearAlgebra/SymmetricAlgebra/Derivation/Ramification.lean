@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Jacobian
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.DividedDifference
 public import TauCeti.RingTheory.Invariant.SemiInvariant
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Determinant.RankOne
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Prime
@@ -74,9 +75,9 @@ theorem _root_.Module.Basis.ι_dvd_jacobian (b : Module.Basis n K M) {ℓ : M} {
   have hp : Prime (ι K M ℓ) := prime_ι hℓ
   have hdvd (k : n) : ι K M ℓ ∣ pderiv φ (f k) := by
     obtain ⟨y, hy⟩ := exists_map_eq_add_mul_pderiv_add hφ (f k)
-    rw [hf, add_assoc, left_eq_add, sq, mul_assoc,
-      ← mul_add, mul_eq_zero, or_iff_right hp.ne_zero] at hy
-    exact ⟨-y, by rw [mul_neg]; exact eq_neg_of_add_eq_zero_left hy⟩
+    rw [hf] at hy
+    refine ⟨-y, mul_left_cancel₀ hp.ne_zero ?_⟩
+    linear_combination -hy
   -- The nonzero vector of the `φ (b j)` is in the kernel of the Jacobian matrix modulo `ℓ`.
   let v : n → SymmetricAlgebra K M := fun j ↦ algebraMap K _ (φ (b j))
   have hv (k : n) : (jacobianMatrix b f).mulVec v k = pderiv φ (f k) := by

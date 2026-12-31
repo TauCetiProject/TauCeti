@@ -100,16 +100,9 @@ theorem isUnit_det_pderiv_of_aeval_eq [Finite G] (ρ : Representation K G V)
   have hbG : (b : SymmetricAlgebra K (Dual K V)) ∈ ρ.dual.symmetricAlgebraInvariants :=
     (ρ.dual.mem_symmetricAlgebraInvariants _).2 fun γ ↦ by
       rw [← symmetricAlgebraMulSemiringAction_smul, ← Subgroup.coe_mk_smul, hb]
-  obtain ⟨q, hq⟩ := hf ⟨b, hbG⟩
-  have hfc (i : σ) : (aeval c (P i) : SymmetricAlgebra K (Dual K V)) = f i := by
-    rw [← Subalgebra.mvPolynomial_aeval_coe]
-    exact hP i
-  have : b = aeval (fun i ↦ aeval c (P i)) q := by
-    apply Subtype.ext
-    rw [← Subalgebra.mvPolynomial_aeval_coe]
-    simp only [hfc]
-    rw [Subalgebra.mvPolynomial_aeval_coe, hq]
-  rw [this]
-  exact δ.map_aeval_eq_zero hδ q
+  refine δ.apply_eq_zero_of_surjective_aeval hf (x := fun i ↦ aeval c (P i)) ?_ hδ hbG
+  intro i
+  rw [← Subalgebra.mvPolynomial_aeval_coe]
+  exact hP i
 
 end Representation

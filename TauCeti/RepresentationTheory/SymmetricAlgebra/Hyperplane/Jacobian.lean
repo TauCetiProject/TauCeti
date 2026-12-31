@@ -81,22 +81,29 @@ variable {K G M n : Type*} [Field K] [Group G] [Finite G] [AddCommGroup M] [Modu
   [DecidableEq n] (ρ : Representation K G M)
 
 /-- **The order of vanishing of the Jacobian at a hyperplane is less than the ramification index.**
-Let a finite group `G` act faithfully on `M`, let `ℓ ∈ M` be nonzero, and suppose that the order `e`
+Let a finite group `G` act faithfully on `M`, let `ℓ ∈ M`, and suppose that the order `e`
 of the inertia group of `(ℓ)` is invertible in `K`. If `f` are generators of the invariants
 of `Sym M`, as many as the dimension of `M`, then `ℓ ^ e` does not divide their Jacobian. -/
 theorem not_ι_pow_card_inertia_dvd_jacobian (hρ : Function.Injective ρ) (b₀ : Basis n K M)
     {f : n → ρ.symmetricAlgebraInvariants} (hf : Function.Surjective (aeval (R := K) f)) {ℓ : M}
-    (hℓ : ℓ ≠ 0) (hI : letI := ρ.symmetricAlgebraMulSemiringAction
+    (hI : letI := ρ.symmetricAlgebraMulSemiringAction
       (Nat.card ((Ideal.span {ι K M ℓ}).inertia G) : K) ≠ 0) :
     letI := ρ.symmetricAlgebraMulSemiringAction
     ¬ ι K M ℓ ^ Nat.card ((Ideal.span {ι K M ℓ}).inertia G) ∣
       jacobian b₀ (fun i ↦ (f i : SymmetricAlgebra K M)) := by
   let := ρ.symmetricAlgebraMulSemiringAction
   set I := (Ideal.span {ι K M ℓ}).inertia G
+  by_cases hℓ : ℓ = 0
+  · have he : Nat.card I ≠ 0 := fun h ↦ hI (by rw [h, Nat.cast_zero])
+    have hz : ι K M ℓ ^ Nat.card I = 0 := by
+      rw [show ι K M ℓ = 0 by simp [hℓ], zero_pow he]
+    rw [hz, zero_dvd_iff]
+    exact ρ.jacobian_ne_zero_of_surjective_aeval b₀ hf
   have hmem (g : G) : g ∈ I ↔ ∀ m, m - ρ g m ∈ K ∙ ℓ :=
     symmetricAlgebra_mem_inertia_span_singleton_ι_iff
+  let τ : Representation K I M := ρ.comp I.subtype
   obtain ⟨b, i₀, c, hb, hc, hcb⟩ :=
-    exists_basis_bijective_aeval_of_sub_mem_span_singleton (τ := ρ.comp I.subtype)
+    τ.exists_basis_bijective_aeval_of_sub_mem_span_singleton
       (hρ.comp I.subtype_injective) hI b₀ hℓ fun g ↦ (hmem g).1 g.property
   have hP (i : n) : ∃ P : MvPolynomial n K,
       aeval (fun k ↦ (c k : SymmetricAlgebra K M)) P = f i := by
@@ -191,11 +198,8 @@ theorem exists_jacobian_eq_algebraMap_mul_prod_dual_inertia_sub_one
     obtain ⟨p, hp, hpq⟩ := WfDvdMonoid.exists_irreducible_factor hnot hq0
     obtain ⟨H, hH⟩ := ρ.exists_ι_dvd_of_prime_of_dvd_jacobian b ℓ hker hf hp.prime
       (hpq.trans (hq ▸ dvd_mul_left _ _))
-    have hℓ : ℓ H ≠ 0 := fun h ↦ by
-      have hdim := ρ.finrank_quotient_of_mem_reflectingHyperplanes H.property
-      rw [← hker H, h, LinearMap.ker_zero, Module.finrank_zero_of_subsingleton] at hdim
-      exact zero_ne_one hdim
-    refine ρ.dual.not_ι_pow_card_inertia_dvd_jacobian ((ρ.dual_injective_iff).2 hρ) b hf hℓ ?_ ?_
+    refine ρ.dual.not_ι_pow_card_inertia_dvd_jacobian (ρ.dual_injective_iff.2 hρ) b hf
+      (ℓ := ℓ H) ?_ ?_
     · rw [natCard_dual_inertia_span_singleton_ι, hker]
       exact hG H H.property
     · rw [← pow_sub_one_mul Nat.card_pos.ne', hq]
@@ -244,8 +248,7 @@ theorem lift_jacobian_eq_zero_iff_exists_mem_reflectingHyperplanes
         (ρ.mem_dual_inertia_span_singleton_ι_iff_le_fixedSubmodule.2 hle)
     · rw [ne_eq, dual_apply_eq_one_iff]
       intro h
-      rw [h, LinearMap.fixedSubmodule_eq_ker, ← Module.End.one_eq_id, sub_self, LinearMap.ker_zero,
-        Module.finrank_zero_of_subsingleton] at hg
+      rw [LinearMap.fixedSubmodule_eq_top_iff.mpr h, Module.finrank_zero_of_subsingleton] at hg
       exact zero_ne_one hg
 
 end Dual

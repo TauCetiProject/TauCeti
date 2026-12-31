@@ -162,9 +162,10 @@ theorem prod_dual_inertia_sub_one_dvd_jacobian
     rw [hker H, hker H']
     exact fun h ↦ hne (Subtype.ext h)
   · intro H
-    obtain ⟨g, hg⟩ := ρ.exists_isPrimitiveRoot_det_dual_inertia_span_singleton_ι hρ (hℓ H) (by
-      rw [natCard_dual_inertia_span_singleton_ι, hker]
-      exact hG H H.property)
+    obtain ⟨g, hg⟩ :=
+      ρ.exists_isPrimitiveRoot_det_dual_inertia_span_singleton_ι hρ (ℓ := ℓ H) (by
+        rw [natCard_dual_inertia_span_singleton_ι, hker]
+        exact hG H H.property)
     exact ρ.dual_ι_pow_sub_one_dvd_jacobian b
       (ρ.mem_dual_inertia_span_singleton_ι_iff_le_fixedSubmodule.1 g.property) hg hf
 

@@ -15,8 +15,8 @@ public import TauCeti.LinearAlgebra.FixedSubmodule
 public import TauCeti.LinearAlgebra.Dimension.FixedSubmodule
 public import TauCeti.RepresentationTheory.Quotient
 import Mathlib.LinearAlgebra.Basis.Prod
-import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
-public import Mathlib.RepresentationTheory.Maschke
+public import Mathlib.RepresentationTheory.Semisimple
+import Mathlib.RingTheory.IntegralDomain
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -266,31 +266,17 @@ theorem exists_basis_forall_apply_eq_of_sub_mem_span_singleton
   · exact (hi rfl).elim
   simpa [b, Submodule.coe_prodEquivOfIsCompl'] using hC g _ (d j).property
 
-variable {I M n : Type*} [Group I] [AddCommGroup M] [Module K M]
-
-/-- If each group element moves `ℓ` by a multiple of itself, it acts on `ℓ` by a character. -/
-theorem exists_character_of_sub_mem_span_singleton (τ : Representation K I M)
-    {ℓ : M} (hτ : ∀ g, ℓ - τ g ℓ ∈ K ∙ ℓ) :
-    ∃ χ : I →* K, ∀ g, τ g ℓ = χ g • ℓ := by
-  by_cases hℓ : ℓ = 0
-  · exact ⟨1, by simp [hℓ]⟩
-  have h (g : I) : ∃ a : K, τ g ℓ = a • ℓ := by
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hτ g)
-    exact ⟨1 - c, by rw [sub_smul, one_smul, hc, sub_sub_cancel]⟩
-  choose χ hχ using h
-  refine ⟨(Units.coeHom K).comp (τ.unitHomOfJointEigenvector χ ℓ hℓ
-    fun g ↦ Module.End.mem_eigenspace_iff.mpr (hχ g)), fun g ↦ ?_⟩
-  rw [MonoidHom.comp_apply, Units.coeHom_apply, MonoidHom.unitHomOfJointEigenvector_apply, hχ]
+variable {R I M n : Type*} [CommRing R] [IsDomain R] [Group I] [AddCommGroup M] [Module R M]
 
 open Module
 
 /-- Let the group `I` act faithfully on `M`, by scalars `χ g` on a basis vector `ℓ` and trivially on
 the other vectors of the basis. For `e = |I|`, `χ ^ k = 1` exactly when
 `e` divides `k`. -/
-theorem forall_pow_eq_one_iff_card_dvd_of_fixed_basis_compl [Finite I]
-    {τ : Representation K I M} (hinj : Function.Injective τ)
-    {ℓ : M} {b : Basis n K M} {i₀ : n}
-    (hb : b i₀ = ℓ) (hfix : ∀ g, ∀ i ≠ i₀, τ g (b i) = b i) {χ : I →* K}
+theorem forall_pow_eq_one_iff_card_dvd_of_fixed_basis_compl
+    (τ : Representation R I M) (hinj : Function.Injective τ)
+    {ℓ : M} {b : Basis n R M} {i₀ : n}
+    (hb : b i₀ = ℓ) (hfix : ∀ g, ∀ i ≠ i₀, τ g (b i) = b i) {χ : I →* R}
     (hχ : ∀ g, τ g ℓ = χ g • ℓ) (k : ℕ) : (∀ g, χ g ^ k = 1) ↔ Nat.card I ∣ k := by
   have hinjχ : Function.Injective χ := by
     intro g h he
@@ -300,11 +286,16 @@ theorem forall_pow_eq_one_iff_card_dvd_of_fixed_basis_compl [Finite I]
     by_cases hi : i = i₀
     · rw [hi, hb, hχ, hχ, he]
     · rw [hfix _ i hi, hfix _ i hi]
-  have : IsCyclic I := isCyclic_of_injective_ringHom χ hinjχ
-  obtain ⟨γ, hγ⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := I)
-  refine ⟨fun hk ↦ ?_, ?_⟩
-  · rw [← hγ, ← orderOf_injective χ hinjχ, orderOf_dvd_iff_pow_eq_one]
-    exact hk γ
+  constructor
+  · intro hk
+    by_cases h : k = 0
+    · simp [h]
+    have : Finite I := Finite.of_injective
+      (fun g ↦ (⟨χ g, (Polynomial.mem_nthRootsFinset (Nat.pos_of_ne_zero h) 1).2 (hk g)⟩ :
+        Polynomial.nthRootsFinset k (1 : R))) (fun _ _ he ↦ hinjχ (congrArg Subtype.val he))
+    have : IsCyclic I := isCyclic_of_injective_ringHom χ hinjχ
+    rw [← IsCyclic.exponent_eq_card, Monoid.exponent_dvd_iff_forall_pow_eq_one]
+    exact fun g ↦ (map_eq_one_iff χ hinjχ).1 (by rw [map_pow, hk])
   · rintro ⟨j, rfl⟩ g
     rw [pow_mul, ← map_pow, pow_card_eq_one', map_one, one_pow]
 

@@ -41,7 +41,7 @@ variable {K G V : Type*} [Field K] [Group G]
 /-- Determinant is faithful on the pointwise stabilizer of a hyperplane, expressed as the
 inertia group of its defining linear form in the polynomial functions `Sym(V*)`. -/
 theorem det_injective_on_dual_inertia_span_singleton_ι
-    (hρ : Function.Injective ρ) {ℓ : Module.Dual K V} (hℓ : ℓ ≠ 0)
+    (hρ : Function.Injective ρ) {ℓ : Module.Dual K V}
     (hI : letI := ρ.dual.symmetricAlgebraMulSemiringAction
           (Nat.card ((Ideal.span {SymmetricAlgebra.ι K (Module.Dual K V) ℓ}).inertia G) : K) ≠ 0) :
     letI := ρ.dual.symmetricAlgebraMulSemiringAction
@@ -55,11 +55,14 @@ theorem det_injective_on_dual_inertia_span_singleton_ι
   apply Subtype.ext
   apply hρ
   rw [OneMemClass.coe_one, map_one]
+  have hfix := ρ.mem_dual_inertia_span_singleton_ι_iff_le_fixedSubmodule.mp g.property
+  by_cases hℓ : ℓ = 0
+  · rw [hℓ, LinearMap.ker_zero, top_le_iff, LinearMap.fixedSubmodule_eq_top_iff] at hfix
+    exact hfix
   apply (ρ g).eq_one_of_det_eq_one_of_pow_eq_one (LinearMap.ker ℓ)
     (ℓ.finrank_quotient_ker_eq_one_of_ne_zero hℓ)
   · intro x hx
-    exact LinearMap.mem_fixedSubmodule_iff.1
-      ((ρ.mem_dual_inertia_span_singleton_ι_iff_le_fixedSubmodule).1 g.property hx)
+    exact LinearMap.mem_fixedSubmodule_iff.1 (hfix hx)
   · exact hg
   · exact hI
   · rw [← map_pow, ← Subgroup.coe_pow, pow_card_eq_one', OneMemClass.coe_one, map_one]
@@ -69,7 +72,7 @@ unity of order equal to the group's cardinality. Thus its determinant character 
 full stabilizer order, including order one for a trivial stabilizer. -/
 theorem exists_isPrimitiveRoot_det_dual_inertia_span_singleton_ι
     (hρ : Function.Injective ρ)
-    {ℓ : Module.Dual K V} (hℓ : ℓ ≠ 0)
+    {ℓ : Module.Dual K V}
     (hI : letI := ρ.dual.symmetricAlgebraMulSemiringAction
           (Nat.card ((Ideal.span {SymmetricAlgebra.ι K (Module.Dual K V) ℓ}).inertia G) : K) ≠ 0) :
     letI := ρ.dual.symmetricAlgebraMulSemiringAction
@@ -83,6 +86,7 @@ theorem exists_isPrimitiveRoot_det_dual_inertia_span_singleton_ι
     (ρ.dual_injective_iff.2 hρ) ℓ hI
   obtain ⟨g, hg⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := I)
   refine ⟨g, IsPrimitiveRoot.iff_orderOf.2 ?_⟩
-  exact (orderOf_injective χ (ρ.det_injective_on_dual_inertia_span_singleton_ι hρ hℓ hI) g).trans hg
+  have hinj := ρ.det_injective_on_dual_inertia_span_singleton_ι hρ (ℓ := ℓ) hI
+  exact (orderOf_injective χ hinj g).trans hg
 
 end Representation

@@ -12,6 +12,7 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 import Mathlib.Algebra.Polynomial.Derivation
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
+import Mathlib.RingTheory.MvPolynomial.Tower
 import Mathlib.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.Expand.Basic
@@ -208,6 +209,22 @@ theorem map_aeval_eq_sum_of_vars_subset (D : Derivation R A M) (x : σ → A) {q
 theorem map_aeval_eq_zero (D : Derivation R A M) {x : σ → A} (hx : ∀ i, D (x i) = 0)
     (q : MvPolynomial σ k) : D (aeval x q) = 0 := by
   simp [D.map_aeval_eq_sum_of_vars_subset x subset_rfl, hx]
+
+omit [Module A M] in
+/-- A derivation on a subalgebra that kills a family generating another subalgebra
+vanishes on their intersection. The two families agree in the ambient algebra. -/
+theorem apply_eq_zero_of_surjective_aeval {S T : Subalgebra k A} [Module S M] [Module k M]
+    (D : Derivation k S M) {x : σ → S} {y : σ → T}
+    (hy : Function.Surjective (aeval (R := k) y)) (hxy : ∀ i, (x i : A) = y i)
+    (hx : ∀ i, D (x i) = 0) {s : S} (hs : (s : A) ∈ T) : D s = 0 := by
+  obtain ⟨q, hq⟩ := hy ⟨s, hs⟩
+  have he : s = aeval x q := by
+    apply Subtype.ext
+    rw [← Subalgebra.mvPolynomial_aeval_coe]
+    simp only [hxy]
+    rw [Subalgebra.mvPolynomial_aeval_coe, hq]
+  rw [he]
+  exact D.map_aeval_eq_zero hx q
 
 /-- **The chain rule for polynomial one-forms**: a sum `∑ᵢ aᵢ(x) • D (bᵢ(x))` is expanded in the
 differentials `D xᵥ`, over any finite set `s` containing the variables of every `bᵢ`. -/

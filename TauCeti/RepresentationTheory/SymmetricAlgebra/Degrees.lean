@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.KrullDimension
 public import TauCeti.RingTheory.GradedAlgebra.HilbertSeries
+import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
@@ -341,15 +342,8 @@ theorem card_eq_finrank_of_bijective_aeval_symmetricAlgebraInvariants
 theorem finite_of_surjective_aeval_symmetricAlgebraInvariants [Finite ι]
     {f : ι → ρ.symmetricAlgebraInvariants} (hf : Function.Surjective (aeval (R := k) f)) :
     Module.Finite k M := by
-  have h := ringKrullDim_le_of_surjective (aeval f).toRingHom hf
-  let b := Module.Free.chooseBasis k M
-  rw [ρ.ringKrullDim_symmetricAlgebraInvariants,
-    ringKrullDim_eq_of_ringEquiv (SymmetricAlgebra.equivMvPolynomial b).toRingEquiv,
-    MvPolynomial.ringKrullDim_of_isNoetherianRing, MvPolynomial.ringKrullDim_of_isNoetherianRing,
-    ringKrullDim_eq_zero_of_field, zero_add, zero_add] at h
-  rw [← Module.rank_lt_aleph0_iff, ← Cardinal.toENat_lt_top, ← b.mk_eq_rank'', ← ENat.card]
-  apply lt_of_le_of_lt _ (ENat.card_lt_top.2 (inferInstance : Finite ι))
-  exact_mod_cast h
+  have := isNoetherianRing_of_surjective _ _ (aeval f).toRingHom hf
+  exact ρ.finiteDimensional_of_finiteRingKrullDim_atPrime_under_irrelevant
 
 /-- A finite family freely generating the invariants of a finite group indexes a basis. -/
 theorem nonempty_basis_of_bijective_aeval_symmetricAlgebraInvariants [Finite ι]
