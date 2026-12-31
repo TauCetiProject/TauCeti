@@ -1149,6 +1149,25 @@ private theorem baseChangePointBialgHom_one_tmul (h : H) :
   | add x y hx hy => simp_all [TensorProduct.tmul_add]
   | tmul b w => simp [Algebra.smul_def]
 
+-- The value of `homEquiv_comp_baseChangeAlgEquiv` at `h`, stated without the algebra map of the
+-- auxiliary `H`-algebra structure on `B' ⊗[B] H`.
+attribute [local instance] Algebra.TensorProduct.rightAlgebra in
+variable {A B H A' B'} in
+private theorem homEquiv_comp_baseChangeAlgEquiv_apply
+    {hfin : Module.Finite A' B'} {hproj : Module.Projective A' B'}
+    {T : Type*} [CommRing T] [Algebra A' T] [Algebra A T] [IsScalarTower A A' T]
+    (g : WeilRestriction A' B' (B' ⊗[B] H) →ₐ[A'] T) (h : H) :
+    homEquiv A B H T
+        (((g.comp (baseChangeAlgEquiv A B H A' B' (B' ⊗[B] H) hfin hproj).toAlgHom).restrictScalars
+          A).comp Algebra.TensorProduct.includeRight) h =
+      Algebra.IsPushout.cancelBaseChangeAlg A B A' B' T
+        (homEquiv A' B' (B' ⊗[B] H) T g (1 ⊗ₜ[B] h)) := by
+  have key := DFunLike.congr_fun (homEquiv_comp_baseChangeAlgEquiv (A := A) (B := B) (C := H)
+    (hfin := hfin) (hproj := hproj) g) h
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply,
+    Algebra.TensorProduct.right_algebraMap_apply] at key
+  exact key
+
 -- The bialgebra map classified by `baseChangePointBialgHom` is the inverse of the algebra
 -- isomorphism `baseChangeAlgEquiv`.
 attribute [local instance] Algebra.TensorProduct.rightAlgebra in
@@ -1161,13 +1180,11 @@ private theorem bialgHomEquiv_symm_baseChangePointBialgHom
   rw [bialgHomEquiv_symm_toAlgHom, Equiv.symm_apply_eq]
   -- compare the values of the two points at `1 ⊗ h`
   refine Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_)
-  have key := DFunLike.congr_fun (homEquiv_comp_baseChangeAlgEquiv (A := A) (B := B) (C := H)
-    (C' := B' ⊗[B] H) (baseChangeAlgEquiv A B H A' B' (B' ⊗[B] H)).symm.toAlgHom) h
-  rw [show (baseChangeAlgEquiv A B H A' B' (B' ⊗[B] H)).symm.toAlgHom.comp
-      (baseChangeAlgEquiv A B H A' B' (B' ⊗[B] H)).toAlgHom = .id A' _ from
-    AlgEquiv.symm_comp _, AlgHom.coe_comp, Function.comp_apply, AlgEquiv.coe_toAlgHom,
-    ← AlgEquiv.symm_apply_eq, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply,
-    Algebra.TensorProduct.right_algebraMap_apply] at key
+  have hid : (baseChangeAlgEquiv A B H A' B' (B' ⊗[B] H)).symm.toAlgHom.comp
+      (baseChangeAlgEquiv A B H A' B' (B' ⊗[B] H)).toAlgHom = .id A' _ := AlgEquiv.symm_comp _
+  have key := homEquiv_comp_baseChangeAlgEquiv_apply (A := A) (hfin := hfin) (hproj := hproj)
+    (baseChangeAlgEquiv A B H A' B' (B' ⊗[B] H)).symm.toAlgHom h
+  rw [hid, ← AlgEquiv.symm_apply_eq] at key
   refine Eq.trans ((baseChangePointBialgHom_one_tmul A B A' B' h).trans ?_) key
   -- the two maps along which the universal point is base changed agree by definition, as
   -- restricting the identity of `A' ⊗[A] W` to scalars in `A` gives the identity
@@ -1251,23 +1268,6 @@ theorem baseChangeBialgEquiv_symm_apply (x : WeilRestriction A' B' (B' ⊗[B] H)
 
 variable {T : Type*} [CommRing T] [Algebra A' T] [Algebra A T] [IsScalarTower A A' T]
 
--- The value of `homEquiv_comp_baseChangeAlgEquiv` at `h`, stated without the auxiliary
--- `H`-algebra structure on `B' ⊗[B] H`.
-private theorem homEquiv_comp_baseChangeBialgEquiv_apply
-    (g : WeilRestriction A' B' (B' ⊗[B] H) →ₐ[A'] T) (h : H) :
-    homEquiv A B H T
-        (((g.comp (baseChangeBialgEquiv A B H A' B' hfin hproj).toBialgHom.toAlgHom).restrictScalars
-          A).comp Algebra.TensorProduct.includeRight) h =
-      Algebra.IsPushout.cancelBaseChangeAlg A B A' B' T
-        (homEquiv A' B' (B' ⊗[B] H) T g (1 ⊗ₜ[B] h)) := by
-  let _ : Algebra H (B' ⊗[B] H) := Algebra.TensorProduct.rightAlgebra
-  have key := DFunLike.congr_fun (homEquiv_comp_baseChangeAlgEquiv (A := A) (B := B) (C := H)
-    (hfin := hfin) (hproj := hproj) g) h
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply,
-    Algebra.TensorProduct.right_algebraMap_apply] at key
-  rw [baseChangeBialgEquiv_toAlgHom]
-  exact key
-
 /-- **The base change isomorphism on points.** Let `T` be an `A'`-algebra and `x` a point of
 `Res_{B'/A'} (G ×_B B')` over `T`. The corresponding point of `Res_{B/A} G` over `T` classifies the
 point of `G` over `B ⊗[A] T` obtained from the one classified by `x` through
@@ -1278,7 +1278,8 @@ theorem pointsMulEquiv_mapDomain_baseChangeBialgEquiv
       (BialgHom.mapDomain (baseChangeBialgEquiv A B H A' B' hfin hproj).toBialgHom x))).ofConv h =
       Algebra.IsPushout.cancelBaseChangeAlg A B A' B' T
         ((pointsMulEquiv A' B' (B' ⊗[B] H) T x).ofConv (1 ⊗ₜ[B] h)) := by
-  rw [pointsMulEquiv_apply, pointsMulEquiv_apply, ← homEquiv_comp_baseChangeBialgEquiv_apply]
+  rw [pointsMulEquiv_apply, pointsMulEquiv_apply,
+    ← homEquiv_comp_baseChangeAlgEquiv_apply (hfin := hfin) (hproj := hproj)]
   refine DFunLike.congr_fun (congrArg _ (AlgHom.ext fun w ↦ ?_)) h
   simp
 
@@ -1295,11 +1296,13 @@ theorem baseChangeBialgEquiv_naturality {H' : Type*} [CommRing H'] [Bialgebra B 
   have _ : IsScalarTower A A' (WeilRestriction A' B' (B' ⊗[B] H')) := .of_algebraMap_eq' rfl
   refine BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext_ring <|
     (homEquiv A B H _).injective <| AlgHom.ext fun h ↦ ?_
-  have h₁ := homEquiv_comp_baseChangeBialgEquiv_apply (A := A) (B := B) (H := H)
-    (A' := A') (B' := B') (T := WeilRestriction A' B' (B' ⊗[B] H'))
+  have h₁ := homEquiv_comp_baseChangeAlgEquiv_apply (A := A) (B := B) (H := H) (A' := A')
+    (B' := B') (hfin := hfin) (hproj := hproj) (T := WeilRestriction A' B' (B' ⊗[B] H'))
     (mapBialgHom A' B' (Bialgebra.TensorProduct.map (.id B' B') φ) : _ →ₐ[A'] _) h
-  have h₂ := homEquiv_comp_baseChangeBialgEquiv_apply (A := A) (B := B) (H := H') (A' := A')
-    (B' := B') (T := WeilRestriction A' B' (B' ⊗[B] H')) (.id A' _) (φ h)
+  have h₂ := homEquiv_comp_baseChangeAlgEquiv_apply (A := A) (B := B) (H := H') (A' := A')
+    (B' := B') (hfin := hfin) (hproj := hproj) (T := WeilRestriction A' B' (B' ⊗[B] H'))
+    (.id A' _) (φ h)
+  rw [← baseChangeBialgEquiv_toAlgHom] at h₁ h₂
   -- the left-hand side is classified by `φ`, followed by the point classifying the isomorphism
   -- for `H'`
   have h₃ : ((((baseChangeBialgEquiv A B H' A' B' hfin hproj).toBialgHom.comp
