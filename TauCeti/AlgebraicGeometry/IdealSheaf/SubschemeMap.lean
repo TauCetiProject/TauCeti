@@ -17,7 +17,7 @@ For ideal sheaves `I ≤ J` on `X`, restricting functions from `X` to `V(I)` and
 closed subscheme `V(J)` is restricting them to `V(J)` (`subschemeι_app_inclusion_app`).
 
 When `I` and `J` have the same support, the inclusion `V(J) ⟶ V(I)` is surjective
-(`inclusion_surjective`).
+(`inclusion_surjective_of_support_le`).
 
 The range of the composite `V(I) ⟶ X ⟶ Y` is the image of the support of `I`
 (`range_subschemeι_comp`).
@@ -106,7 +106,7 @@ theorem exists_mem_range_inclusion_of_support_cover {X : Scheme} {ι : Type*}
 
 /-- For ideal sheaves `I ≤ J` with the same support, the inclusion `V(J) ⟶ V(I)` of closed
 subschemes is surjective. -/
-theorem inclusion_surjective {X : Scheme} {I J : X.IdealSheafData} (h : I ≤ J)
+theorem inclusion_surjective_of_support_le {X : Scheme} {I J : X.IdealSheafData} (h : I ≤ J)
     (hs : I.support ≤ J.support) : Function.Surjective (inclusion h) := fun x ↦
   (exists_mem_range_inclusion_of_support_cover (ι := Unit) (fun _ ↦ h)
     (fun _ hy ↦ ⟨(), hs hy⟩) x).choose_spec
