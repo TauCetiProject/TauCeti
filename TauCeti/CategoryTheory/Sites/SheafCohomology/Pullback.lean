@@ -124,6 +124,10 @@ lemma pullback_eq_mapExtPrecomp (G : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :
     pullback.{w, w₁, w₂} pb c G n = pb.mapExtPrecomp c G n :=
   (rfl)
 
+/-! By definition `H G n` is `Ext ℤ_J G n` and `pullback` is `mapExtPrecomp`
+(`CategoryTheory.Sheaf.H.pullback_eq_mapExtPrecomp`). The lemmas on `mapExtPrecomp` therefore apply
+to classes in `H G n`, and the proofs below use them as terms. -/
+
 lemma pullback_apply {G : Sheaf J AddCommGrpCat.{w}} {n : ℕ} (x : H G n) :
     pullback pb c G n x = (Ext.mk₀ c).comp (x.mapExactFunctor pb) (zero_add n) :=
   pb.mapExtPrecomp_apply c x
@@ -394,6 +398,10 @@ lemma pullback_eq_mapExtPrecomp (G : Sheaf J AddCommGrpCat.{v}) (n : ℕ) {U : C
     pullback pb c G n ψ = AddCommGrpCat.ofHom
       (pb.mapExtPrecomp ((freeYonedaSheafFunctor K).map ψ ≫ c.app U) G n) :=
   (rfl)
+
+/-! By definition `G.H' n U` is `Ext ℤ[U] G n` and `pullback` evaluates to `mapExtPrecomp`
+(`CategoryTheory.Sheaf.H'.pullback_eq_mapExtPrecomp`). The lemmas on `mapExtPrecomp` therefore apply
+to classes in `G.H' n U`, and the proofs below use them as terms. -/
 
 /-- The defining formula of `pullback`. -/
 lemma pullback_apply (G : Sheaf J AddCommGrpCat.{v}) (n : ℕ) {U : C} {V : D}

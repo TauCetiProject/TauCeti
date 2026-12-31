@@ -59,6 +59,12 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPre
 
 namespace TauCeti
 
+/-! Two definitional equalities are used throughout this file. The object
+`(singleFunctor C 0).obj X` is `Q.obj ((single C (.up ℤ) 0).obj X)`
+(`DerivedCategory.Q_obj_single_obj`), so the counit of the derived tensor product on complexes
+applies to it. The degree `0 + 0` of the target of `TauCeti.tensorSingleIso A B 0 0` reduces to `0`.
+The last steps of the proofs use these equalities, so they are given as terms. -/
+
 /-- The canonical morphism `A[0] ⊗ᴸ B[0] ⟶ (A ⊗ B)[0]` from the derived tensor product of two
 objects in degree `0` to their tensor product: the comparison with the tensor product of
 complexes, followed by `A[0] ⊗ B[0] ≅ (A ⊗ B)[0]` (`TauCeti.tensorSingleIso`). -/
@@ -88,6 +94,7 @@ theorem derivedTensorSingle_naturality {A A' B B' : C} (f : A ⟶ A') (g : B ⟶
   simp only [Q_map_single_map, Q_obj_single_obj] at h
   simp only [derivedTensorSingle_eq, Category.assoc]
   rw [reassoc_of% h]
+  -- The target of `tensorSingleIso` is in degree `0 + 0`, which reduces to `0`.
   exact congrArg _ (tensorSingleIso_hom_naturality 0 0 f g)
 
 /-- If `A` is flat, then `A[0] ⊗ᴸ B[0] ⟶ (A ⊗ B)[0]` is an isomorphism. -/
@@ -117,6 +124,7 @@ theorem derivedTensorSingle_leftUnitor (B : C) :
   have h := congrArg (fun u ↦ Q.map u) (mapBifunctorSingleIso_hom_comp_leftUnitor B)
   rw [Functor.map_comp, Q_map_single_map] at h
   rw [derivedTensorSingle_eq, tensorSingleIso_hom, Category.assoc]
+  -- The lemma on the unitor is about `Q.obj (B[0])`, which is `(singleFunctor C 0).obj B`.
   exact (congrArg _ h).trans (derivedTensorLeftUnitor_hom_app_Q C _).symm
 
 /-- Under the identification `A ⊗ 𝟙 ≅ A`, the morphism `A[0] ⊗ᴸ 𝟙[0] ⟶ (A ⊗ 𝟙)[0]` is the right
@@ -128,6 +136,7 @@ theorem derivedTensorSingle_rightUnitor (A : C) :
   have h := congrArg (fun u ↦ Q.map u) (mapBifunctorSingleIso_hom_comp_rightUnitor A)
   rw [Functor.map_comp, Q_map_single_map] at h
   rw [derivedTensorSingle_eq, tensorSingleIso_hom, Category.assoc]
+  -- The lemma on the unitor is about `Q.obj (A[0])`, which is `(singleFunctor C 0).obj A`.
   exact (congrArg _ h).trans (derivedTensorRightUnitor_hom_app_Q C _).symm
 
 /-- The morphism `A[0] ⊗ᴸ B[0] ⟶ (A ⊗ B)[0]` carries the braiding of the derived tensor product to
@@ -138,6 +147,8 @@ theorem derivedTensorBraiding_hom_comp_derivedTensorSingle (A B : C) :
         ((singleFunctor C 0).obj B) ≫ derivedTensorSingle B A =
       derivedTensorSingle A B ≫ (singleFunctor C 0).map (β_ A B).hom := by
   rw [derivedTensorSingle_eq, derivedTensorSingle_eq]
+  -- The lemma on the braiding is about `Q.obj (A[0])` and `Q.obj (B[0])`, which are
+  -- `(singleFunctor C 0).obj A` and `(singleFunctor C 0).obj B`; the degree `0 + 0` reduces to `0`.
   exact (CochainComplex.derivedTensorBraiding_hom_app_app_comp_counit_assoc _ _ _).trans
     ((_ ≫= Q_map_braiding_hom_comp_tensorSingleIso_hom A B).trans (Category.assoc _ _ _).symm)
 

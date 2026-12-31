@@ -162,6 +162,9 @@ lemma relativeExtToForget_eq_mapExtPrecomp {U V : C} (i : U ⟶ V) (F : Sheaf J 
         (relativeFreeYonedaSheafToForget J R i) F n :=
   (rfl)
 
+/-! In view of this definitional equality, the lemmas on `mapExtPrecomp` are applied as terms to
+`relativeExtToForget` below. -/
+
 lemma relativeExtToForget_apply {U V : C} (i : U ⟶ V) (F : Sheaf J (ModuleCat.{v} R)) {n : ℕ}
     (x : Ext.{w} (relativeFreeModuleYonedaSheaf J R i) F n) :
     relativeExtToForget J R i F n x =

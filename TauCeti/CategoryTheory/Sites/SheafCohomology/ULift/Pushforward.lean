@@ -143,6 +143,9 @@ def extUliftFreeYonedaSheafPushforward (F : Sheaf K AddCommGrpCat.{max w v}) (V 
   (u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J K).mapExtPrecomp
     (uliftFreeYonedaSheafToPushforward u J K V) F n
 
+/-! The map `extUliftFreeYonedaSheafPushforward` is `mapExtPrecomp` by definition, so the lemmas on
+`mapExtPrecomp` are applied to it as terms. -/
+
 lemma extUliftFreeYonedaSheafPushforward_apply {F : Sheaf K AddCommGrpCat.{max w v}} {V : C}
     {n : ℕ} (x : Ext.{w₂} ((uliftFreeYonedaSheafFunctor.{w} K).obj (u.obj V)) F n) :
     extUliftFreeYonedaSheafPushforward.{w₁} u J K F V n x =

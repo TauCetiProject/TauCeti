@@ -175,6 +175,8 @@ lemma mapBifunctorSingleIso_hom_comp_leftUnitor (B : C) :
       (λ_ ((single C (.up ℤ) 0).obj B)).hom := by
   refine (((curriedTensor C).mapBifunctorSingleIso (𝟙_ C) B 0 0).inv_comp_eq.1 ?_).symm
   apply from_single_hom_ext
+  -- The lemma is about the component in degree `0 + 0`, which reduces to `0`, so it is applied as a
+  -- term.
   refine (congrArg (· ≫ _) ((curriedTensor C).mapBifunctorSingleIso_inv_f (𝟙_ C) B 0 0)).trans ?_
   dsimp only [curriedTensor_obj_map, curriedTensor_map_app, curriedTensor_obj_obj]
   rw [Category.assoc, Category.assoc, Category.assoc]
@@ -191,6 +193,8 @@ lemma mapBifunctorSingleIso_hom_comp_rightUnitor (A : C) :
       (ρ_ ((single C (.up ℤ) 0).obj A)).hom := by
   refine (((curriedTensor C).mapBifunctorSingleIso A (𝟙_ C) 0 0).inv_comp_eq.1 ?_).symm
   apply from_single_hom_ext
+  -- The lemma is about the component in degree `0 + 0`, which reduces to `0`, so it is applied as a
+  -- term.
   refine (congrArg (· ≫ _) ((curriedTensor C).mapBifunctorSingleIso_inv_f A (𝟙_ C) 0 0)).trans ?_
   dsimp only [curriedTensor_obj_map, curriedTensor_map_app, curriedTensor_obj_obj]
   rw [Category.assoc, Category.assoc, Category.assoc, whisker_exchange_assoc]
@@ -213,6 +217,9 @@ lemma mapBifunctorSingleIso_hom_comp_associator
         ((curriedTensor C).mapBifunctorSingleIso A (B ⊗ D) 0 0).hom := by
   let K (M : C) := (single C (.up ℤ) 0).obj M
   let e (M : C) := singleObjXSelf (.up ℤ) 0 M
+  -- The general isomorphism has target `(M ⊗ N)[0 + 0]`, and `0 + 0` reduces to `0`. The types
+  -- given to `s`, `hinv` and `hι` replace `0 + 0` by `0`, so that the later steps can
+  -- rewrite with them.
   let s (M N : C) : K M ⊗ K N ≅ K (M ⊗ N) := (curriedTensor C).mapBifunctorSingleIso M N 0 0
   have hinv (M N : C) : (s M N).inv.f 0 =
       (e (M ⊗ N)).hom ≫ ((e M).inv ⊗ₘ (e N).inv) ≫ ιTensorObj (K M) (K N) 0 0 0 rfl :=

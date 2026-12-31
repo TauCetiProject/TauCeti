@@ -12,16 +12,17 @@ import TauCeti.Algebra.Homology.Monoidal.Tensor.Single
 /-!
 # The derived tensor comparison on objects in degree `0`
 
-An exact functor `F : C ⥤ D` of abelian monoidal categories with invertible tensorators has a
+Let `F : C ⥤ D` be an exact functor of abelian monoidal categories with invertible tensorators
+that preserves the coproducts forming total tensor complexes, for example a left adjoint. It has a
 derived comparison `F(X) ⊗ᴸ F(Y) ⟶ F(X ⊗ᴸ Y)`. On objects `A` and `B` in degree `0` it induces the
 tensorator `F A ⊗ F B ⟶ F (A ⊗ B)`, through the morphisms `A[0] ⊗ᴸ B[0] ⟶ (A ⊗ B)[0]`
-(`TauCeti.derivedTensorSingle`) of `C` and `D`. Hence exact monoidal functors preserve cup products
-with values in the underived tensor product.
+(`TauCeti.derivedTensorSingle`) of `C` and `D`. Hence such functors, when they are monoidal,
+preserve cup products with values in the underived tensor product.
 
 ## Main results
 
 * `CategoryTheory.Functor.mapDerivedTensorComparison_derivedTensorSingle`: compatibility of
-  `TauCeti.derivedTensorSingle` with an exact monoidal functor.
+  `TauCeti.derivedTensorSingle` with such a functor.
 
 ## References
 
@@ -62,9 +63,9 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPre
   [PreservesFiniteLimits F] [PreservesFiniteColimits F]
 
 /-- **Exact monoidal functors and the underived tensor product.** The derived tensor comparison
-`F M ⊗ᴸ F N ⟶ F (M ⊗ᴸ N)` of an exact functor `F` with invertible tensorators, on objects `A` and
-`B` in degree `0`, induces the tensorator `F A ⊗ F B ⟶ F (A ⊗ B)` through the morphisms
-`TauCeti.derivedTensorSingle`. -/
+`F M ⊗ᴸ F N ⟶ F (M ⊗ᴸ N)` of an exact functor `F` with invertible tensorators that preserves the
+coproducts forming total tensor complexes, on objects `A` and `B` in degree `0`, induces the
+tensorator `F A ⊗ F B ⟶ F (A ⊗ B)` through the morphisms `TauCeti.derivedTensorSingle`. -/
 @[reassoc]
 theorem CategoryTheory.Functor.mapDerivedTensorComparison_derivedTensorSingle (A B : C) :
     ((TauCeti.derivedTensor D).map ((F.mapDerivedCategorySingleFunctor 0).inv.app A)).app

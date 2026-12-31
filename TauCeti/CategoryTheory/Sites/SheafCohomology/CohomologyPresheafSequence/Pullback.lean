@@ -57,6 +57,8 @@ lemma cohomologyPresheafδ_app_comp_pullback (n₀ n₁ : ℕ) (h : n₀ + 1 = n
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, cohomologyPresheafδ_app_apply,
     cohomologyPresheafδ_app_apply, H'.pullback_eq_mapExtPrecomp, H'.pullback_eq_mapExtPrecomp,
     ← Ext.mapExactFunctor_extClass pb hS]
+  -- `H'AddEquivExt` is the identity: it reads `x`, whose type `H'` is by definition an `Ext` group,
+  -- as an extension. The maps `AddCommGrpCat.ofHom _` in the goal evaluate to `mapExtPrecomp`.
   exact pb.mapExtPrecomp_comp _ (S.X₃.H'AddEquivExt n₀ U x) hS.extClass h
 
 /-- Pullback for an exact functor `pb`, a comparison `c` of free abelian sheaves and an arrow

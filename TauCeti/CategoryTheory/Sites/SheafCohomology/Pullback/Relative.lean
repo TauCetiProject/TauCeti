@@ -167,6 +167,9 @@ lemma pullback_eq_mapExtPrecomp (n : ℕ) :
       pb.mapExtPrecomp (relativeFreeYonedaSheafToPullback pb c i i' a b w) G n :=
   (rfl)
 
+/-! By definition `G.relativeH' i n` is an `Ext` group and `pullback` is `mapExtPrecomp`, so the
+lemmas on `mapExtPrecomp` are applied as terms to classes in `G.relativeH' i n`. -/
+
 /-- The defining formula of `pullback`. -/
 lemma pullback_apply {n : ℕ} (x : G.relativeH' i n) :
     pullback pb c G i i' a b w n x =

@@ -22,8 +22,9 @@ The cup product `CategoryTheory.ShiftedHom.derivedCup` has values in the cohomol
 tensor product. This file composes it with the morphism `A[0] ⊗ᴸ B[0] ⟶ (A ⊗ B)[0]`
 (`TauCeti.derivedTensorSingle`) to define
 `Hⁱ(A) × Hʲ(B) → Hⁿ(A ⊗ B)` for `i + j = n`, on Mathlib's groups `Ext`, and proves that it is
-bilinear, associative, graded commutative, natural in `A` and `B`, compatible with exact monoidal
-functors, and given in degree `0` by the tensor product of morphisms.
+bilinear, associative, graded commutative, natural in `A` and `B`, and given in degree `0` by the
+tensor product of morphisms. It is compatible with the exact monoidal functors that preserve the
+coproducts forming total tensor complexes, for example with those that are left adjoints.
 
 ## Main declarations
 
@@ -40,7 +41,7 @@ functors, and given in degree `0` by the tensor product of morphisms.
 * `CategoryTheory.Functor.mapExtUnit`: the map `Hⁿ(A) → Hⁿ(F A)` for an exact lax monoidal functor
   `F`.
 * `CategoryTheory.Functor.mapExtUnit_cup`: compatibility of cup products with exact monoidal
-  functors.
+  functors that preserve the coproducts forming total tensor complexes.
 
 ## References
 
@@ -299,8 +300,8 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPre
   [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F]
   [PreservesFiniteLimits F] [PreservesFiniteColimits F]
 
-/-- On shifted morphisms of the derived categories, an exact monoidal functor commutes with the cup
-product with values in `A ⊗ B`. -/
+/-- On shifted morphisms of the derived categories, an exact monoidal functor that preserves the
+coproducts forming total tensor complexes commutes with the cup product with values in `A ⊗ B`. -/
 theorem CategoryTheory.Functor.mapShiftedHomUnit_cup [HasDerivedCategory.{w₁} C]
     [HasDerivedCategory.{w₂} D] {A B : C} {i j n : ℤ}
     (x : ShiftedHom ((singleFunctor C 0).obj (𝟙_ C)) ((singleFunctor C 0).obj A) i)
@@ -337,10 +338,13 @@ private lemma cup_aux (_ : HasDerivedCategory.{w₁} C) (_ : HasDerivedCategory.
   rw [← cancel_mono (((F.mapDerivedCategorySingleFunctor 0).inv.app (A ⊗ B))⟦(n : ℤ)⟧'),
     mapExtUnit_hom, Ext.comp_hom, Ext.mk₀_hom, ShiftedHom.comp_mk₀, Category.assoc]
   simp only [Ext.hom, Equiv.apply_symm_apply]
+  -- `Ext.hom` is unfolded in the goal, and `Ext.homEquiv x` is `x.hom` by definition.
   exact F.mapShiftedHomUnit_cup _ _ _ _ (F.mapExtUnit_hom x) (F.mapExtUnit_hom y) h
 
-/-- **Exact monoidal functors preserve cup products.** For classes `x ∈ Hⁱ(A)` and `y ∈ Hʲ(B)`, the
-tensorator `F A ⊗ F B ⟶ F (A ⊗ B)` sends `F^* x ∪ F^* y` to `F^* (x ∪ y)`. -/
+/-- **Compatibility of cup products with exact monoidal functors.** Let `F` be an exact monoidal
+functor that preserves the coproducts forming total tensor complexes, for example a left adjoint.
+For classes `x ∈ Hⁱ(A)` and `y ∈ Hʲ(B)`, the tensorator `F A ⊗ F B ⟶ F (A ⊗ B)` sends
+`F^* x ∪ F^* y` to `F^* (x ∪ y)`. -/
 theorem mapExtUnit_cup {A B : C} {i j n : ℕ} (x : Ext.{w} (𝟙_ C) A i)
     (y : Ext.{w} (𝟙_ C) B j) (h : i + j = n) :
     ((F.mapExtUnit x : Ext.{w'} (𝟙_ D) (F.obj A) i).cup
@@ -390,6 +394,7 @@ theorem chgUniv_cup [HasExt.{w'} C] (x : Ext.{w} (𝟙_ C) A i) (y : Ext.{w} (�
   let := HasDerivedCategory.standard C
   ext
   rw [cup_hom, hom, hom, hom, homEquiv_chgUniv, homEquiv_chgUniv, homEquiv_chgUniv]
+  -- `Ext.homEquiv x` is `x.hom` by definition.
   exact cup_hom x y h
 
 /-- The cup product is additive in the first class. -/
