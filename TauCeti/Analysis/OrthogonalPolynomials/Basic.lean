@@ -129,7 +129,7 @@ theorem inner_eq_pairing {𝕜 : Type*} [RCLike 𝕜] {q r : ℝ[X]} {u v : Lp �
 
 /-- When every monomial lies in `L²(μ)`, the `L²` inner product of the classes of two polynomials
 is their pairing. -/
-theorem inner_polynomialEvalLp (hmom : ∀ k : ℕ, MemLp (fun x : ℝ => x ^ k) 2 μ)
+@[simp] theorem inner_polynomialEvalLp (hmom : ∀ k : ℕ, MemLp (fun x : ℝ => x ^ k) 2 μ)
     (𝕜 : Type*) [RCLike 𝕜] (p q : ℝ[X]) :
     inner 𝕜 (polynomialEvalLp 𝕜 hmom p) (polynomialEvalLp 𝕜 hmom q) = (pairing μ p q : 𝕜) :=
   inner_eq_pairing (coeFn_polynomialEvalLp 𝕜 hmom p) (coeFn_polynomialEvalLp 𝕜 hmom q)
