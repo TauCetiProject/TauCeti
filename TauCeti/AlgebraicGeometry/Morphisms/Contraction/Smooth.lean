@@ -9,12 +9,12 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
-import TauCeti.AlgebraicGeometry.Limits.Descent
 import TauCeti.AlgebraicGeometry.Limits.GeometricallyConnected
 import TauCeti.AlgebraicGeometry.Limits.MorphismProperty
 import TauCeti.AlgebraicGeometry.Limits.Noetherian.Approximation
 import TauCeti.AlgebraicGeometry.Limits.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Cofiltered
 
 /-!
 # Proper smooth morphisms with geometrically connected fibres are contractions
@@ -56,34 +56,20 @@ private theorem of_smooth_of_geometricallyConnected_of_isAffine [IsAffine S] (f 
   obtain ⟨I, _, _, D, π, ⟨hc⟩, hD, hN⟩ := S.exists_isLimit_noetherian_of_isAffine
   have (i j : I) (a : i ⟶ j) : IsAffineHom (D.map a) := hD a
   have (i : I) : IsNoetherian (D.obj i) := (hN i).2.1
-  -- If `f` is a base change of `p : Y ⟶ Dᵢ`, then its properties hold for the chosen pullback of
-  -- `p` to `S`, and `f` is a base change of the pullback of `p` to every later member.
-  have transfer (P : MorphismProperty Scheme.{u}) [P.RespectsIso] (h : P f) {i : I}
-      {Y : Scheme.{u}} {g : X ⟶ Y} {p : Y ⟶ D.obj i} (H : IsPullback g f p (π.app i)) :
-      P (pullback.snd p (π.app i)) := by
-    rwa [← P.cancel_left_of_respectsIso H.isoPullback.hom, H.isoPullback_hom_snd]
-  have later {i j : I} (a : j ⟶ i) {Y : Scheme.{u}} {g : X ⟶ Y} {p : Y ⟶ D.obj i}
-      (H : IsPullback g f p (π.app i)) :
-      ∃ g', IsPullback g' f (pullback.snd p (D.map a)) (π.app j) := by
-    have w : π.app j ≫ D.map a = π.app i := (Cone.mk S π).w a
-    exact ⟨_, .of_right' (w.symm ▸ H) (.of_hasPullback p (D.map a))⟩
-  -- Descend `f` to a finitely presented morphism, then make it smooth, proper and geometrically
-  -- connected at later members.
   obtain ⟨i₀⟩ : Nonempty I := IsCofiltered.nonempty
-  obtain ⟨i, _, Y, p, _, _, _, g, H⟩ := hc.exists_isPullback_of_finitePresentation i₀ f
+  -- Descend `f` to a proper smooth morphism `p` to some `Dᵢ`.
   have := MorphismProperty.IsStableUnderBaseChange.respectsIso (P := @Smooth.{u})
-  have := transfer @Smooth ‹_› H
-  obtain ⟨j, a, _⟩ := hc.exists_smooth_pullback_snd p
-  obtain ⟨g₁, H₁⟩ := later a H
-  have := transfer @IsProper ‹_› H₁
-  obtain ⟨k, b, _⟩ := hc.exists_isProper_pullback_snd (pullback.snd p (D.map a))
-  obtain ⟨g₂, H₂⟩ := later b H₁
+  obtain ⟨i, Y, p, _, _, g, _, H⟩ :=
+    hc.exists_isPullback_of_isProper_of_exists_pullback_snd i₀ @Smooth
+      (fun _ _ q _ _ _ ↦ hc.exists_smooth_pullback_snd q) f ‹_›
+  -- The base change of `p` to a later member is also geometrically connected.
   have := MorphismProperty.IsStableUnderBaseChange.respectsIso (P := @GeometricallyConnected.{u})
-  have := transfer @GeometricallyConnected ‹_› H₂
-  obtain ⟨l, d, _⟩ := hc.exists_geometricallyConnected_pullback_snd
-    (pullback.snd (pullback.snd p (D.map a)) (D.map b))
-  obtain ⟨g₃, H₃⟩ := later d H₂
-  exact ⟨Scheme.Hom.isIso_app_of_isPullback_of_geometricallyReduced_of_geometricallyConnected H₃⟩
+  have : GeometricallyConnected (pullback.snd p (π.app i)) := by
+    rwa [← H.isoPullback_inv_snd,
+      MorphismProperty.cancel_left_of_respectsIso @GeometricallyConnected]
+  obtain ⟨j, a, _⟩ := hc.exists_geometricallyConnected_pullback_snd p
+  obtain ⟨g', H', -⟩ := (Cone.mk S π).exists_isPullback_pullback_snd a H
+  exact ⟨Scheme.Hom.isIso_app_of_isPullback_of_geometricallyReduced_of_geometricallyConnected H'⟩
 
 /-- **A proper smooth geometrically connected morphism is a contraction**: it satisfies
 `𝒪_S ≅ f_*𝒪_X`. There is no condition on the base `S`. -/

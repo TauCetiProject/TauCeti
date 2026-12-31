@@ -13,6 +13,7 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 import Mathlib.AlgebraicGeometry.AffineTransitionLimit
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.GeometricallyConnected
 import TauCeti.AlgebraicGeometry.Geometrically.Descent
+import TauCeti.AlgebraicGeometry.Limits.BaseChange
 
 /-!
 # Geometrically connected fibres at a finite stage
@@ -52,10 +53,6 @@ theorem exists_geometricallyConnected_pullback_snd (hc : IsLimit c) {i₀ : I}
     (geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback
       (.of_hasPullback p (c.π.app i₀))).mp h s
   -- The members over `D_{i₀}` are quasi-compact, and one of them maps into this locus.
-  have (j : Over i₀) : CompactSpace ((Over.forget i₀ ⋙ D).obj j) :=
-    QuasiCompact.compactSpace_of_compactSpace (D.map j.hom)
-  have (j k : Over i₀) (a : j ⟶ k) : IsAffineHom ((Over.forget i₀ ⋙ D).map a) :=
-    inferInstanceAs (IsAffineHom (D.map a.left))
   obtain ⟨j, a, ha⟩ := exists_map_eq_top (Over.forget i₀ ⋙ D) (c.whisker (Over.forget i₀))
     ((Functor.Initial.isLimitWhiskerEquiv (Over.forget i₀) c).symm hc) (i := Over.mk (𝟙 i₀)) V hV
   exact ⟨j.left, a.left, (geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback
