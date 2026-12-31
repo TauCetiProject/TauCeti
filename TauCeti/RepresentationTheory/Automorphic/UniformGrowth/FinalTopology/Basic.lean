@@ -196,10 +196,13 @@ theorem exists_ofStage_eq (f : UniformModerateGrowth I H Γ) :
   exact ⟨J, N, .mk _ hf, ext <| by simp⟩
 
 /-- **The continuity criterion.** A linear map from the space of functions of uniform moderate
-growth to a locally convex space is continuous exactly when its restriction to every stage is. -/
-theorem continuous_iff_continuous_comp {F : Type*} [AddCommGroup F] [Module ℂ F]
-    [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F] [LocallyConvexSpace ℝ F]
-    (T : UniformModerateGrowth I H Γ →ₗ[ℂ] F) :
+growth to a locally convex space is continuous exactly when its restriction to every stage is. The
+map may be linear over any `ℝ`-algebra `𝕜`, for instance `ℂ`, or `ℝ` for conjugate-linear maps. -/
+theorem continuous_iff_continuous_comp {𝕜 F : Type*} [Semiring 𝕜] [Algebra ℝ 𝕜]
+    [Module 𝕜 (UniformModerateGrowth I H Γ)] [IsScalarTower ℝ 𝕜 (UniformModerateGrowth I H Γ)]
+    [AddCommGroup F] [Module ℝ F] [Module 𝕜 F] [IsScalarTower ℝ 𝕜 F] [TopologicalSpace F]
+    [IsTopologicalAddGroup F] [ContinuousSMul ℝ F] [LocallyConvexSpace ℝ F]
+    (T : UniformModerateGrowth I H Γ →ₗ[𝕜] F) :
     Continuous T ↔ ∀ (J : OpenSubgroup D) (N : ℝ), Continuous (T ∘ ofStage I H Γ J N) :=
   (FinalLocallyConvexTopology.continuous_iff_continuous_comp (stageFamily I H Γ) T).trans
     Prod.forall
@@ -208,8 +211,11 @@ theorem continuous_iff_continuous_comp {F : Type*} [AddCommGroup F] [Module ℂ 
 moderate growth is continuous exactly when its restriction to every stage is, that is
 (`UniformGrowthStage.withSeminorms`, `Seminorm.bound_of_continuous`) when on every stage it is
 bounded by a multiple of the maximum of finitely many of the seminorms
-`p_u(f) = sup_x ‖R(u) f x‖ / H x ^ N`. -/
-theorem continuous_seminorm_iff (p : Seminorm ℂ (UniformModerateGrowth I H Γ)) :
+`p_u(f) = sup_x ‖R(u) f x‖ / H x ^ N`. The seminorm may be taken over `ℂ` or over `ℝ`. -/
+theorem continuous_seminorm_iff {𝕜 : Type*} [SeminormedRing 𝕜] [SMul ℝ 𝕜] [NormSMulClass ℝ 𝕜]
+    [NormOneClass 𝕜] [Module 𝕜 (UniformModerateGrowth I H Γ)]
+    [IsScalarTower ℝ 𝕜 (UniformModerateGrowth I H Γ)]
+    (p : Seminorm 𝕜 (UniformModerateGrowth I H Γ)) :
     Continuous p ↔ ∀ (J : OpenSubgroup D) (N : ℝ), Continuous (p ∘ ofStage I H Γ J N) :=
   (FinalLocallyConvexTopology.continuous_seminorm_iff (stageFamily I H Γ) p).trans Prod.forall
 

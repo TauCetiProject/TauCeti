@@ -75,7 +75,7 @@ instance instBarrelledSpace [FiniteDimensional ℝ E] [I.Boundaryless] :
 
 section FiniteAction
 
-variable [SeparatelyContinuousMul D] [ContinuousConstSMul (ConjAct D) D]
+variable [SeparatelyContinuousMul D]
 
 /-- **The orbit maps of `D` are locally constant**: a function of level `J` is fixed by right
 translation by `J`. -/
