@@ -79,17 +79,12 @@ variable (σ : PreStabilityCondition v) {E : C}
 
 /-! ### The stability function on the heart -/
 
-/-- An object of the heart `P((0, 1])` with central charge zero is zero. -/
-theorem isZero_of_heart_of_Z_eq_zero (hE : (σ.slicing.tStructure 0).heart E)
-    (hZ : σ.Z (v (TriangulatedK0.of E)) = 0) : IsZero E :=
-  σ.isZero_of_interval_Ioc_of_Z_eq_zero (φ := 1) (by simpa using hE) hZ
-
 /-- The central charge of a nonzero object of the heart `P((0, 1])` has positive argument. -/
 theorem arg_Z_pos_of_heart (hE : (σ.slicing.tStructure 0).heart E) (hE' : ¬ IsZero E) :
     0 < (σ.Z (v (TriangulatedK0.of E))).arg := by
   have h := σ.toWeakPreStabilityCondition.arg_Z_pos_of_heart (E := E)
   rw [toWeakPreStabilityCondition_slicing, toWeakPreStabilityCondition_Z] at h
-  exact h hE (mt (σ.isZero_of_heart_of_Z_eq_zero hE) hE')
+  exact h hE (mt (σ.isZero_of_interval_Ioc_of_Z_eq_zero (φ := 1) (by simpa using hE)) hE')
 
 /-- The stability function of a pre-stability condition on its heart `P((0, 1])`, with central
 charge `[X] ↦ Z(v[X])` (Bridgeland, Proposition 5.3). -/

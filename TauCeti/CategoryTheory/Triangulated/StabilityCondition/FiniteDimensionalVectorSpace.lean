@@ -98,10 +98,9 @@ variable {k z hz}
 theorem phase_finrankMul {X : (finrankMul.{w} k z hz).t.heart.FullSubcategory}
     (hX : ¬ IsZero X) : (finrankMul.{w} k z hz).stabilityFunction.phase X = z.arg / Real.pi := by
   rw [StabilityFunction.phase_apply, TStructure.stabilityFunction_centralCharge_of,
-    AddMonoidHom.comp_apply, finrankMul_Z]
-  exact congrArg (· / Real.pi) <| arg_zmultiplesHom_finrank k z
-    (by simpa only [finrankMul_t] using X.property)
-    (mt (ObjectProperty.ι _).isZero_of_isZero_obj hX)
+    AddMonoidHom.comp_apply, finrankMul_Z,
+    arg_zmultiplesHom_finrank k z (X := X.obj) (by simpa only [finrankMul_t] using X.property)
+      (mt (ObjectProperty.ι _).isZero_of_isZero_obj hX)]
 
 /-- Every nonzero object of the heart is semistable. -/
 theorem isSemistable_finrankMul {X : (finrankMul.{w} k z hz).t.heart.FullSubcategory}

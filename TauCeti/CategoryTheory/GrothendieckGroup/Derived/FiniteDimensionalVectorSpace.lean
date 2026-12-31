@@ -111,7 +111,7 @@ theorem finrank_of_pos_of_mem_heart {X : DerivedCategory.Bounded (FGModuleCat.{v
     hX' (((DerivedCategory.Bounded.singleFunctor _ 0).map_isZero
       (FGModuleCat.isZero_iff_subsingleton.2 h)).of_iso e)
   rw [of_congr e, finrank_of_singleFunctor]
-  exact mod_cast Module.finrank_pos
+  exact Nat.cast_pos.2 Module.finrank_pos
 
 /-- **The shift by `n` multiplies the Euler characteristic by `(-1)ⁿ`.** For a line in degree zero
 the shifts by `1` and `2` therefore have Euler characteristic `-1` and `1`. -/

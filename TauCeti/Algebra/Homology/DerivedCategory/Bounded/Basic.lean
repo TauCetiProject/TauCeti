@@ -83,6 +83,8 @@ lemma exists_iso_singleFunctor_obj_of_mem_heart {X : DerivedCategory.Bounded A}
   have : X.obj.IsLE 0 := (ObjectProperty.tStructure_isLE_iff _ _ _ _).1 hle
   have : X.obj.IsGE 0 := (ObjectProperty.tStructure_isGE_iff _ _ _ _).1 hge
   obtain ⟨Y, ⟨e⟩⟩ := X.obj.exists_iso_singleFunctor_obj_of_isGE_of_isLE 0
+  -- `singleFunctor A 0` is a lift of the single functor to the derived category, with the same
+  -- underlying objects by the definition of `ObjectProperty.lift`.
   exact ⟨Y, ⟨ObjectProperty.isoMk _ e⟩⟩
 
 end DerivedCategory.Bounded
