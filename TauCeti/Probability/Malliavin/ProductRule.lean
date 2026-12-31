@@ -115,14 +115,6 @@ private theorem exists_bound_cylinderGrad {n : ℕ} {k : Fin n → H}
   gcongr
   exact (hC _).trans (le_max_left _ _)
 
-/-- A compactly supported smooth cylinder functional and its gradient form a pair of the smooth
-graph. -/
-private theorem mk_mem_smoothGraph_of_hasCompactSupport {n : ℕ} {k : Fin n → H}
-    {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hfc : HasCompactSupport f)
-    {G : Lp ℝ 2 P} {DG : Lp H 2 P} (hG : G =ᵐ[P] fun ω ↦ f (wVec W k ω))
-    (hDG : DG =ᵐ[P] cylinderGrad W k f) : (G, DG) ∈ smoothGraph W P :=
-  mem_smoothGraph_iff.2 ⟨n, k, f, hfc.hasTemperateGrowth (by simpa using hf), hG, hDG⟩
-
 /-! ### `L²` limits of bounded products -/
 
 /-- Multiplication by a fixed essentially bounded scalar preserves `L²` convergence. -/
@@ -231,7 +223,7 @@ theorem mk_mem_malliavinGraph_mul_cylinder
     (hD : D =ᵐ[P] fun ω ↦ x.1 ω • DG ω + G ω • x.2 ω) :
     (FG, D) ∈ malliavinGraph W P := by
   have hy : (G, DG) ∈ smoothGraph W P :=
-    mk_mem_smoothGraph_of_hasCompactSupport hf hfc hG hDG
+    mem_smoothGraph_iff.2 ⟨n, k, f, hfc.hasTemperateGrowth (by simpa using hf), hG, hDG⟩
   obtain ⟨C, hC⟩ := exists_bound_comp_wVec (W := W) hf.continuous hfc
   obtain ⟨C', hC'⟩ := exists_bound_cylinderGrad (W := W) (hf.of_le (by simp)) hfc
   have hGb : ∀ᵐ ω ∂P, ‖G ω‖ ≤ C := by
@@ -413,7 +405,8 @@ private theorem integral_sq_mul_eval_sq [CompleteSpace H] (hW : IsIsonormal W P)
             _ = C2' * ‖W h ω‖ := mul_comm _ _)
   let DΦ : Lp H 2 P := hDΦ.toLp _
   have hF2S : (F2, DF2) ∈ smoothGraph W P :=
-    mk_mem_smoothGraph_of_hasCompactSupport hf2 hf2c hF2.coeFn_toLp hDF2.coeFn_toLp
+    mem_smoothGraph_iff.2 ⟨n, k, f2, hf2c.hasTemperateGrowth (by simpa using hf2),
+      hF2.coeFn_toLp, hDF2.coeFn_toLp⟩
   have hWhS : (Wh, Kh) ∈ smoothGraph W P :=
     mem_smoothGraph_iff.2 ⟨1, ![h], EuclideanSpace.proj 0,
       (EuclideanSpace.proj (0 : Fin 1)).hasTemperateGrowth,
