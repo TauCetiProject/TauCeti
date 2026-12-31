@@ -349,6 +349,12 @@ variable (Λ k) in
 theorem augmentation_dualNumbers : (dualNumbers Λ k).augmentation = fstHom Λ k k :=
   (rfl)
 
+variable (Λ k) in
+/-- The algebra map underlying the augmentation morphism of the dual numbers is `a + bε ↦ a`. -/
+theorem forget_map_toResidue_dualNumbers_hom :
+    ((forget Λ k).map (toResidue (dualNumbers Λ k))).hom = fstHom Λ k k :=
+  (toResidue_hom_left_hom _).trans augmentation_dualNumbers
+
 end DualNumbers
 
 section SmallExtension
@@ -823,6 +829,12 @@ def residueToDualNumbers : residue Λ k ⟶ dualNumbers Λ k :=
 theorem residueToDualNumbers_hom_left_hom_apply (a : k) :
     (residueToDualNumbers Λ k).hom.left.hom a = (inl a : k[ε]) :=
   (rfl)
+
+/-- The constants are a section of the augmentation of the dual numbers. -/
+@[reassoc (attr := simp)]
+theorem residueToDualNumbers_comp_toResidue :
+    residueToDualNumbers Λ k ≫ toResidue (dualNumbers Λ k) = 𝟙 (residue Λ k) :=
+  (eq_toResidue _).trans (eq_toResidue _).symm
 
 /-- The inclusion `k → k[ε]` takes values with `ε`-coefficient zero. -/
 @[simp]

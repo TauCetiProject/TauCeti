@@ -95,6 +95,12 @@ theorem firstOrderRestriction_def :
 def toFirstOrderRestriction {Y : ModuleCat.{u} (R ⊗[k] Λ)} :
     Y ≃+ (firstOrderRestriction he D).obj Y := AddEquiv.refl Y
 
+/-- The map from `Y` to its restriction is the identity on elements. In this statement, the
+restriction is unfolded to a module with the same elements as `Y`. -/
+theorem toFirstOrderRestriction_apply {Y : ModuleCat.{u} (R ⊗[k] Λ)} (y : Y) :
+    toFirstOrderRestriction he D y = y :=
+  (rfl)
+
 variable {he D}
 
 /-- An element `x` of `R ⊗[k] Λ` acts on the restriction as its image under `1 + e D` acts on the

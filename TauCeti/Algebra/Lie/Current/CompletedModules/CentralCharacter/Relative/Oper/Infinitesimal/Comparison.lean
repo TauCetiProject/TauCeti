@@ -29,9 +29,12 @@ scalars along `1 + ε D_f`, equivariantly for the loops of `SL₂` with coeffici
 compatibly with composition.
 
 These are data on a given lift. It is not claimed that a lift exists, nor that a given lift has a
-comparison. A comparison is also not required here to be compatible with reduction modulo `ε`. The
-self-extensions given by outer derivations of `Û`, their inner and central automorphisms, and
-commutators over `K[ε, η]/(ε², η²)` are not treated.
+comparison. A comparison is also not required here to be compatible with reduction modulo `ε`: this
+condition, and its consequence for the self-extensions given by outer derivations of `Û`, are the
+subject of
+`TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison.IsCompatibleWithReduction`. The inner
+and central automorphisms of the self-extensions, and commutators over `K[ε, η]/(ε², η²)`, are not
+treated.
 
 ## Main definitions
 
