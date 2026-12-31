@@ -23,6 +23,9 @@ family of members of `L`. The classes of the `v i` in `L / I L` are linearly ind
 lie in `I`. They span `L / I L` if and only if `L` is contained in the sum of `I L` and the span of
 the `v i`. Both conditions on the right are about `M` and do not mention the quotient.
 
+If `v` is linearly independent and `L` is its span, then a linear combination of the `v i` lies in
+`I L` if and only if its coefficients lie in `I`. This holds for modules over a semiring.
+
 If `R` is a commutative local ring with maximal ideal `𝔪` and `M` is flat, then a family in `M`
 whose classes in `M / 𝔪 M` are linearly independent over `R / 𝔪` is linearly independent over `R`.
 
@@ -34,6 +37,8 @@ whose classes in `M / 𝔪 M` are linearly independent over `R / 𝔪` is linear
   quotient `M / I M`.
 * `Submodule.top_le_span_mk_smul_top_iff_top_le`: the second equivalence for a family in `M` and the
   quotient `M / I M`.
+* `LinearIndependent.finsuppSum_smul_mem_smul_span_range_iff`: for a linearly independent family
+  with span `L`, a linear combination is in `I L` if and only if its coefficients are in `I`.
 * `LinearIndependent.of_mk_smul_top`: in a flat module over a local ring, independence
   modulo the maximal ideal implies independence.
 -/
@@ -110,6 +115,19 @@ theorem top_le_span_mk_smul_top_iff (hv : ∀ i, v i ∈ L) :
     map_subtype_span_sup_smul_top hv, map_subtype_top]
 
 end Submodule
+
+/-- Let `v` be a linearly independent family in a module over a semiring, and let `I` be a two-sided
+ideal. A linear combination of the `v i` is in `I` times the span of `v` if and only if its
+coefficients are in `I`. -/
+theorem LinearIndependent.finsuppSum_smul_mem_smul_span_range_iff {R M ι : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] {I : Ideal R} [I.IsTwoSided] {v : ι → M}
+    (hv : LinearIndependent R v) (c : ι →₀ R) :
+    (c.sum fun i a => a • v i) ∈ I • Submodule.span R (Set.range v) ↔ ∀ i, c i ∈ I := by
+  rw [Submodule.mem_ideal_smul_span_iff_exists_sum]
+  refine ⟨?_, fun h => ⟨c, h, rfl⟩⟩
+  rintro ⟨a, ha, h⟩
+  have hac : a = c := hv (by simpa only [Finsupp.linearCombination_apply] using h)
+  exact hac ▸ ha
 
 /-- Let `M` be a flat module over a commutative local ring `R` with maximal ideal `𝔪`. A family in
 `M` whose classes in `M / 𝔪 M` are linearly independent over `R / 𝔪` is linearly independent over

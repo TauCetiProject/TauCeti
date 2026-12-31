@@ -539,9 +539,7 @@ theorem _root_.Module.Basis.isCrystalBasis [IsFractionRing O K] (b : Basis ν K 
     le_span_sup := le_sup_left
     mem_maximalIdeal_of_sum_mem c hc := by
       have hli := b.reindexRange.linearIndependent.restrict_scalars' O
-      have h := (Basis.span hli).linearIndependent_mk_smul_top (maximalIdeal O)
-      simp only [Basis.span_apply] at h
-      exact (Submodule.linearIndependent_mk_smul_top_iff _).mp h c
+      exact (hli.finsuppSum_smul_mem_smul_span_range_iff c).mp
         (by simpa only [hrange, Basis.reindexRange_apply] using hc)
     F_mem_or_exists := by simpa using hF
     E_mem_or_exists := by simpa using hE
