@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Convex.Basic
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.RCLike.Lemmas
-import TauCeti.Analysis.Convex.RCLike
+import TauCeti.Analysis.RCLike.Convex
 
 /-!
 # Worked example: convexity in `ℂ` over `ℂ`
