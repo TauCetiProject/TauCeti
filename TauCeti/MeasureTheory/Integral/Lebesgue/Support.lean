@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Normed.MulAction
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
+import TauCeti.MeasureTheory.Function.AEEqOfSuperlevel
+
 /-!
 # Lower integrals of functions controlled on their support
 
@@ -19,6 +21,11 @@ This file collects lower Lebesgue integral facts about a function in terms of it
 For a zero or probability measure, a function with positive lower Lebesgue integral
 has a zero set of mass strictly less than one. In particular, no zero of the function
 can carry all the mass. No measurability assumption on the function is needed.
+
+For a semifinite measure, a function with nonzero lower integral is bounded below by a positive
+constant on a measurable set of positive finite measure
+(`MeasureTheory.exists_measurableSet_forall_le_of_lintegral_ne_zero`), again without a measurability
+assumption.
 
 ## Functions vanishing outside a set
 
@@ -44,7 +51,7 @@ integrals. For an a.e.-strongly measurable `f`, `∫⁻ ‖f‖ₑ` is the `L¹`
 public section
 
 open MeasureTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
@@ -72,6 +79,24 @@ theorem measure_singleton_lt_one_of_lintegral_pos {f : α → ℝ≥0∞} {a : �
 end MeasureTheory.Measure
 
 namespace MeasureTheory
+
+/-- For a semifinite measure `μ`, a function with nonzero lower Lebesgue integral is at least some
+constant `t > 0` on a measurable set of positive finite measure. The function need not be
+measurable. -/
+theorem exists_measurableSet_forall_le_of_lintegral_ne_zero {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} (hμ : ∀ s, MeasurableSet s → 0 < μ s →
+      ∃ t, MeasurableSet t ∧ t ⊆ s ∧ 0 < μ t ∧ μ t < ∞)
+    {f : α → ℝ≥0∞} (hf : ∫⁻ x, f x ∂μ ≠ 0) :
+    ∃ s, MeasurableSet s ∧ 0 < μ s ∧ μ s < ∞ ∧ ∃ t : ℝ≥0, 0 < t ∧ ∀ x ∈ s, t ≤ f x := by
+  obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq μ f
+  rw [hfg, Ne, lintegral_eq_zero_iff hg,
+    TauCeti.ae_eq_zero_iff_forall_measure_lt_eNorm_eq_zero] at hf
+  push Not at hf
+  obtain ⟨t, ht, hpos⟩ := hf
+  simp only [eNorm_eq_self] at hpos
+  obtain ⟨s, hs, hsub, hspos, hlt⟩ :=
+    hμ _ (measurableSet_lt measurable_const hg) (pos_of_ne_zero hpos)
+  exact ⟨s, hs, hspos, hlt, t, ht, fun x hx ↦ (hsub hx).le.trans (hgf x)⟩
 
 /-- If `f` vanishes at `μ`-almost every point outside a set `s`, its set lower Lebesgue integral on
 `s` equals its ambient lower Lebesgue integral. Neither `f` nor `s` needs to be measurable. This is
@@ -103,7 +128,6 @@ end MeasureTheory
 namespace TauCeti
 
 open MeasureTheory Set
-open scoped NNReal
 
 /-- Multiplying by a cutoff `χ` whose seminorm is almost everywhere at most `M` on `s` and zero
 outside `s` bounds the Lebesgue integral of the extended norm by `M` times that over `s`:

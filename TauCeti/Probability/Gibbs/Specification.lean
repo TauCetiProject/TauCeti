@@ -670,6 +670,13 @@ theorem IsGibbs.measure_biInter_le_prod (hμ : γ.IsGibbs μ) {ι : Type*} {Λ :
     rw [Finset.set_biInter_insert, Finset.prod_insert hi, mul_assoc]
     exact (hμ.measure_inter_le_mul hB.1 hA hr.1).trans (by gcongr; exact ih hB.2 hext.1 hr.2)
 
+/-- A property holding almost everywhere for a Gibbs measure holds almost everywhere under
+each specification kernel for almost every boundary condition. -/
+theorem IsGibbs.ae_ae_kernel (hμ : γ.IsGibbs μ) (Λ : Finset I) {p : X → Prop}
+    (hp : ∀ᵐ ω ∂μ, p ω) : ∀ᵐ ω ∂μ, ∀ᵐ η ∂γ.kernel Λ ω, p η := by
+  rw [← hμ.bind_kernel Λ] at hp
+  exact Measure.ae_ae_of_ae_bind (γ.measurable_kernel Λ).aemeasurable hp
+
 /-- A Gibbs measure is preserved by integrating an integrable function against a kernel of the
 specification: `∫ (∫ h dγ_Λ (· | ω)) dμ(ω) = ∫ h dμ`. -/
 theorem IsGibbs.integral_integral_kernel (hμ : γ.IsGibbs μ) (Λ : Finset I) {h : X → ℝ}
