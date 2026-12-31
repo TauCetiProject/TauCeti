@@ -74,8 +74,7 @@ namespace TauCeti.CommHopfAlgCat
 
 variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R}
 variable {I : HopfIdeal R H}
-variable [Module.Flat R H] [Module.Flat R I.coinvariants]
-  [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)]
+variable [Module.Flat R H] [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)]
 
 /-- The affine quotient by a normal closed subgroup containing the derived subgroup is
 commutative. No reducedness, smoothness, or finite-type hypothesis is needed. -/
@@ -96,14 +95,13 @@ open TauCeti TauCeti.CommHopfAlgCat
 
 variable {R : Type u} [CommRing R] {H K : CommHopfAlgCat.{v} R}
 variable [Module.Flat R H]
-variable [Module.Flat R (derivedDefiningIdeal (R := R) H).coinvariants]
   [Module.Flat R (H ⧸ Subalgebra.toSubmodule (derivedDefiningIdeal (R := R) H).coinvariants)]
 
 /-- The affine quotient by the derived closed subgroup is commutative.
 The Hopf structure is the bundled coinvariant structure; it depends on the normality proof
 and is not an instance on the unbundled subtype independently of that proof. -/
 instance isCocomm_coinvariants_derivedDefiningIdeal (H : CommHopfAlgCat.{v} R)
-    [Module.Flat R H] [Module.Flat R (derivedDefiningIdeal (R := R) H).coinvariants]
+    [Module.Flat R H]
     [Module.Flat R (H ⧸ Subalgebra.toSubmodule (derivedDefiningIdeal (R := R) H).coinvariants)] :
     letI := (coinvariants (isNormal_derivedDefiningIdeal H)).hopfAlgebra
     Coalgebra.IsCocomm R (coinvariants (isNormal_derivedDefiningIdeal H)) :=

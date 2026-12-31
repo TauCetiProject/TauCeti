@@ -32,6 +32,7 @@ of its derivative over `[a, b]` is at most its variation there
 its variation function `V`, which is monotone: at almost every point the metric speed of `f` is at
 most `V'`, and the integral of the derivative of a monotone function over `[a, b]` is at most its
 increment.
+The same bound holds on the whole line (`TauCeti.lintegral_enorm_deriv_le_eVariationOn_univ`).
 
 Tonelli's characterization of absolute continuity is the case of equality: a function of bounded
 variation on `[a, b]`, with values in a finite-dimensional real normed space, is absolutely
@@ -283,6 +284,17 @@ theorem eVariationOn_Icc_eq_lintegral_of_eq {f : ℝ → E} {a b s u : ℝ}
           ∫⁻ t in Icc u b, ‖deriv f t‖ₑ := by rw [add_assoc, add_assoc]; exact hsum
     _ ≤ eVariationOn f (Icc a s) + (∫⁻ t in Icc s u, ‖deriv f t‖ₑ) + eVariationOn f (Icc u b) :=
         add_le_add (add_le_add_left (hle a s) _) (hle u b)
+
+/-- **The integral of the derivative over the line is at most the variation.** For every function
+`f` into a real normed space, `∫⁻ x, ‖deriv f x‖ₑ ≤ eVariationOn f univ`. -/
+theorem lintegral_enorm_deriv_le_eVariationOn_univ (f : ℝ → E) :
+    ∫⁻ x, ‖deriv f x‖ₑ ≤ eVariationOn f univ := by
+  have hU : (univ : Set ℝ) = ⋃ k : ℕ, Icc (-(k : ℝ)) k := by
+    simpa only [Real.closedBall_zero_eq_Icc] using (Metric.iUnion_closedBall_nat (0 : ℝ)).symm
+  rw [← setLIntegral_univ, hU, setLIntegral_iUnion_of_directed _ (Monotone.directed_le
+    fun i j hij ↦ Icc_subset_Icc (by gcongr) (by gcongr)), ← hU]
+  exact iSup_le fun k ↦ (lintegral_enorm_deriv_le_eVariationOn _ _ _).trans
+    (eVariationOn.mono _ (subset_univ _))
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 

@@ -280,6 +280,7 @@ private theorem exists_inner_eq (h k : Lp ℝ 2 μ) (n a : ℕ) (ha : a ≤ n) :
   exact ⟨contraction μ 0 (kernelTensorPow μ h a) (kernelTensorPow μ k b), fun l ↦ by
     simpa using inner_contraction_kernelTensorPow (Nat.zero_le _) h k l⟩
 
+omit [SigmaFinite μ] in
 /-- If the kernels `K a` have the inner products of `h^{⊗a} ⊗ k^{⊗(n-a)}` with tensor powers, then
 `:W(s h + k)ⁿ:` has the binomial expansion with coefficients `I_n(K a)`. -/
 private theorem apply_kernelTensorPow_smul_add (hI : IsMultipleWienerIntegral μ W P I)

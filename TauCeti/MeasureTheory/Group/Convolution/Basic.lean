@@ -43,6 +43,10 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
 * `MeasureTheory.add_mconvolution_apply`, `MeasureTheory.mconvolution_add_apply` and their
   subtraction versions: additivity in each argument at a point where both integrands are
   integrable.
+* `MeasureTheory.mconvolution_ofReal`: reading two real functions in an `RCLike` field commutes
+  with convolution.
+* `MeasureTheory.indicator_mconvolution`: cutting the first factor off to a set `A` is restricting
+  the measure to `A`, `A.indicator f ⋆ₘ[μ] g = f ⋆ₘ[μ.restrict A] g`.
 * `MeasureTheory.mconvolution_comp_mul_left`, `MeasureTheory.mconvolution_comp_mul_right`:
   convolution commutes with left translation of the first factor and with right translation of
   the second.
@@ -199,6 +203,23 @@ theorem mconvolution_congr_ae_left (hf : f =ᵐ[μ] f') (x : G) :
     (f ⋆ₘ[μ] g) x = (f' ⋆ₘ[μ] g) x := by
   rw [mconvolution_def, mconvolution_def]
   exact integral_congr_ae (hf.mono fun y hy ↦ by dsimp only; rw [hy])
+
+/-- The convolution of two real functions read in an `RCLike` field is their real convolution read
+in that field. No integrability is needed. -/
+theorem mconvolution_ofReal (f g : G → ℝ) (μ : Measure G) :
+    (fun y ↦ (f y : 𝕜)) ⋆ₘ[μ] (fun y ↦ (g y : 𝕜)) = fun x ↦ (((f ⋆ₘ[μ] g) x : ℝ) : 𝕜) := by
+  ext x
+  simp only [mconvolution_def, ← RCLike.ofReal_mul, integral_ofReal]
+
+/-- Convolving with a function cut off to a null-measurable set `A` as first factor is convolving
+against the restriction of the measure to `A`. When `μ A` is finite, this reduces convolution by
+`A.indicator f` with respect to an arbitrary `μ` to convolution with respect to a finite measure. -/
+theorem indicator_mconvolution {A : Set G} (hA : NullMeasurableSet A μ) (f g : G → 𝕜) :
+    A.indicator f ⋆ₘ[μ] g = f ⋆ₘ[μ.restrict A] g := by
+  ext x
+  rw [mconvolution_def, mconvolution_def, ← integral_indicator₀ hA]
+  exact integral_congr_ae (.of_forall fun y ↦
+    (Set.indicator_mul_left A f fun y ↦ g (y⁻¹ * x)).symm)
 
 end Def
 

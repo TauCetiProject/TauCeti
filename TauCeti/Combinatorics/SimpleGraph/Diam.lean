@@ -75,4 +75,16 @@ theorem dist_eq_two_of_diam_eq_two (hd : G.diam = 2) {x y : V} (hne : x ≠ y)
 theorem connected_of_diam_ne_zero (h : G.diam ≠ 0) : G.Connected :=
   Not.imp_symm diam_eq_zero_of_not_connected h
 
+/-- A locally finite graph of finite extended diameter has finitely many vertices. -/
+theorem finite_of_ediam_ne_top [G.LocallyFinite] (h : G.ediam ≠ ⊤) : Finite V := by
+  cases isEmpty_or_nonempty V with
+  | inl => infer_instance
+  | inr hV =>
+    let x := Classical.choice hV
+    have hball := finite_ball (fun v ↦ (G.neighborSet v).toFinite) x (G.diam + 1)
+    refine Set.finite_univ_iff.1 (hball.subset
+      fun y _ ↦ mem_ball.2 ?_)
+    rw [← (connected_of_ediam_ne_top h y x).coe_dist_eq_edist]
+    exact_mod_cast Nat.lt_succ_of_le (dist_le_diam h (u := y) (v := x))
+
 end SimpleGraph

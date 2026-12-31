@@ -8,6 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Modules.Products
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
+public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Sections of the pullback of `M~`
@@ -36,6 +41,8 @@ statements below install them with `letI`, as for `AlgebraicGeometry.Scheme.Hom.
   map `Γ(X, U) ⊗[R] M → Γ(f^* M~, U)`.
 * `AlgebraicGeometry.Scheme.Hom.pullbackTildeSectionsEquiv f M hU`: over an affine open `U`, the
   `Γ(X, U)`-linear identification `Γ(X, U) ⊗[R] M ≃ Γ(f^* M~, U)`.
+* `AlgebraicGeometry.Scheme.Hom.pullbackTildePiSectionsEquiv f ι U`: for `M = R^ι` with `ι` finite,
+  the coordinates `Γ(X, U)^ι ≃ Γ(f^* (R^ι)~, U)` of the sections over any open `U`.
 
 ## Main results
 
@@ -51,6 +58,17 @@ statements below install them with `letI`, as for `AlgebraicGeometry.Scheme.Hom.
   on an affine open the canonical map is the identification above.
 * `AlgebraicGeometry.Scheme.Hom.pullbackTildeSectionsEquiv_rTensor`: the identifications are
   compatible with restriction between affine opens.
+* `AlgebraicGeometry.Scheme.Hom.bijective_pullbackTildeToSections_pi`: for `M = R^ι` with `ι`
+  finite, the canonical map is bijective over every open.
+* `AlgebraicGeometry.Scheme.Hom.map_pullbackTildePiSectionsEquiv`: sections of `f^* (R^ι)~` are
+  restricted coordinatewise.
+* `AlgebraicGeometry.Scheme.Hom.pullbackSectionsLE_equiv_cancelBaseChange_symm`: the
+  identification is the composite of the base changes `M ≅ Γ(M~, ⊤)` and
+  `Γ(X, U) ⊗ Γ(M~, ⊤) ≅ Γ(f^* M~, U)`.
+* `AlgebraicGeometry.Scheme.Hom.pullbackTildeSectionsEquiv_naturality`: the identifications are
+  natural in `M`.
+* `AlgebraicGeometry.Scheme.Hom.pullbackCompIsoOfEq_hom_app_pullbackTildeSectionsEquiv`: in terms
+  of the identifications, `g^* π^* M~ ≅ π'^* M~` sends the pullback of `a ⊗ m` to `g^* a ⊗ m`.
 -/
 
 public section
@@ -240,6 +258,20 @@ theorem pullbackTildeSectionsEquiv_toLinearMap {U : X.Opens} (hU : IsAffineOpen 
   ext m
   simp
 
+variable {M} in
+/-- `pullbackTildeSectionsEquiv` is natural in `M`: for `φ : M ⟶ N`, the pullback of `φ~` acts on
+sections over an affine open `U` through the base change of `φ` to `Γ(X, U)`. -/
+@[simp]
+theorem pullbackTildeSectionsEquiv_naturality {N : ModuleCat.{u} R} (φ : M ⟶ N) {U : X.Opens}
+    (hU : IsAffineOpen U) (x : letI := f.sectionsAlgebra U; Γ(X, U) ⊗[R] M) :
+    letI := f.sectionsAlgebra U
+    ((Modules.pullback f).map (tilde.map φ)).app U (f.pullbackTildeSectionsEquiv M hU x) =
+      f.pullbackTildeSectionsEquiv N hU (φ.hom.baseChange Γ(X, U) x) := by
+  let := f.sectionsAlgebra U
+  rw [← LinearEquiv.coe_toLinearMap, ← LinearEquiv.coe_toLinearMap,
+    pullbackTildeSectionsEquiv_toLinearMap, pullbackTildeSectionsEquiv_toLinearMap]
+  exact f.pullbackTildeToSections_naturality φ U x
+
 /-- `pullbackTildeSectionsEquiv` commutes with restriction to a smaller affine open. -/
 theorem pullbackTildeSectionsEquiv_rTensor {U V : X.Opens} (hU : IsAffineOpen U)
     (hV : IsAffineOpen V) (h : V ≤ U) (x : letI := f.sectionsAlgebra U; Γ(X, U) ⊗[R] M) :
@@ -253,5 +285,170 @@ theorem pullbackTildeSectionsEquiv_rTensor {U V : X.Opens} (hU : IsAffineOpen U)
   rw [← LinearEquiv.coe_toLinearMap, ← LinearEquiv.coe_toLinearMap,
     pullbackTildeSectionsEquiv_toLinearMap, pullbackTildeSectionsEquiv_toLinearMap,
     map_pullbackTildeToSections]
+
+section Pi
+
+/-- For a finite type `ι`, the canonical map `Γ(X, U) ⊗[R] R^ι → Γ(f^* (R^ι)~, U)` is bijective over
+every open `U`, affine or not. -/
+theorem bijective_pullbackTildeToSections_pi (ι : Type) [Finite ι] (U : X.Opens) :
+    Function.Bijective (f.pullbackTildeToSections (ModuleCat.of R (ι → R)) U) := by
+  classical
+  have := Fintype.ofFinite ι
+  let E := (Modules.pullback f).obj (tilde (ModuleCat.of R (ι → R)))
+  -- The basis of `R^ι` gives global sections of `E`, hence a map `g` from `⨁ i, 𝒪_X` to `E`.
+  let O : X.Modules := SheafOfModules.unit X.ringCatSheaf
+  let g : (⨁ fun _ : ι ↦ O) ⟶ E := Limits.biproduct.desc fun i ↦
+    E.unitHomEquivTop.symm (f.pullbackTildeSections (ModuleCat.of R (ι → R)) ⊤ (Pi.single i 1))
+  -- By definition the sections of `𝒪_X`, as a module over itself, are the functions.
+  let b (V : X.Opens) : Γ(⨁ fun _ : ι ↦ O, V) ≃ₗ[Γ(X, V)] (ι → Γ(X, V)) :=
+    Modules.sectionsLinearEquivPi (Limits.biproduct.isBilimit fun _ : ι ↦ O) V
+  -- On sections `g` is the canonical map, in coordinates.
+  have hg (V : X.Opens) (x : letI := f.sectionsAlgebra V; Γ(X, V) ⊗[R] (ι → R)) :
+      letI := f.sectionsAlgebra V
+      g.app V ((b V).symm (piScalarRight R Γ(X, V) Γ(X, V) ι x)) =
+        f.pullbackTildeToSections (ModuleCat.of R (ι → R)) V x := by
+    let := f.sectionsAlgebra V
+    obtain ⟨v, rfl⟩ := (piScalarRight R Γ(X, V) Γ(X, V) ι).symm.surjective x
+    rw [LinearEquiv.apply_symm_apply]
+    induction v using Pi.single_induction with
+    | zero => simp
+    | add v w hv hw => simp only [map_add, hv, hw]
+    | single i a =>
+      have hb : (b V).symm (Pi.single i a) = (Limits.biproduct.ι (fun _ : ι ↦ O) i).app V a := by
+        refine (Modules.sectionsLinearEquivPi_symm_apply _ V _).trans
+          ((Finset.sum_eq_single i (fun j _ hj ↦ ?_) (by simp)).trans ?_)
+        · rw [Pi.single_eq_of_ne hj]; exact map_zero _
+        · rw [Pi.single_eq_same]
+      rw [piScalarRight_symm_single, pullbackTildeToSections_tmul, hb]
+      let t : O ⟶ E := E.unitHomEquivTop.symm
+        (f.pullbackTildeSections (ModuleCat.of R (ι → R)) ⊤ (Pi.single i 1))
+      have hι : Limits.biproduct.ι (fun _ : ι ↦ O) i ≫ g = t := Limits.biproduct.ι_desc _ _
+      have ht (s : Γ(O, V)) :
+          g.app V ((Limits.biproduct.ι (fun _ : ι ↦ O) i).app V s) = t.app V s := by
+        rw [← ConcreteCategory.comp_apply, ← Modules.Hom.comp_app, hι]
+      -- As for `b`, the function `a` is a section of `𝒪_X` by definition, so `rw [ht]` does not
+      -- apply.
+      refine (ht a).trans ((E.unitHomEquivTop_symm_val_app _ V a).trans (congrArg (a • ·) ?_))
+      exact f.map_pullbackTildeSections _ le_top _
+  have hbij (V : X.Opens) : Function.Bijective (g.app V) ↔
+      Function.Bijective (f.pullbackTildeToSections (ModuleCat.of R (ι → R)) V) := by
+    let := f.sectionsAlgebra V
+    rw [← funext (hg V)]
+    exact (Function.Bijective.of_comp_iff _
+      ((piScalarRight R Γ(X, V) Γ(X, V) ι).trans (b V).symm).bijective).symm
+  have : IsIso g := Modules.Hom.isIso_of_isBasis g X.isBasis_range_affineOpens fun V ↦
+    (ConcreteCategory.isIso_iff_bijective _).2 <| (hbij V).2 <| by
+      rw [← f.pullbackTildeSectionsEquiv_toLinearMap _ V.property]
+      exact LinearEquiv.bijective _
+  exact (hbij U).1 ((ConcreteCategory.isIso_iff_bijective _).1 inferInstance)
+
+variable (ι : Type) [Fintype ι] [DecidableEq ι]
+
+/-- The coordinates of the sections of the pullback of `R^ι` over an open `U`, for a finite type
+`ι`: the identification `Γ(X, U)^ι ≃ Γ(f^* (R^ι)~, U)`. -/
+def pullbackTildePiSectionsEquiv (U : X.Opens) :
+    (ι → Γ(X, U)) ≃ₗ[Γ(X, U)]
+      Γ((Modules.pullback f).obj (tilde (ModuleCat.of R (ι → R))), U) :=
+  letI := f.sectionsAlgebra U
+  (piScalarRight R Γ(X, U) Γ(X, U) ι).symm.trans
+    (.ofBijective _ (f.bijective_pullbackTildeToSections_pi ι U))
+
+/-- `pullbackTildePiSectionsEquiv` is the canonical map `pullbackTildeToSections` for `M = R^ι`,
+preceded by the identification of `Γ(X, U)^ι` with `Γ(X, U) ⊗[R] R^ι`. -/
+theorem pullbackTildePiSectionsEquiv_apply (U : X.Opens) (v : ι → Γ(X, U)) :
+    letI := f.sectionsAlgebra U
+    f.pullbackTildePiSectionsEquiv ι U v = f.pullbackTildeToSections
+      (ModuleCat.of R (ι → R)) U ((piScalarRight R Γ(X, U) Γ(X, U) ι).symm v) :=
+  (rfl)
+
+/-- Over an affine open, `pullbackTildePiSectionsEquiv` is `pullbackTildeSectionsEquiv` for
+`M = R^ι`, in coordinates. -/
+theorem pullbackTildePiSectionsEquiv_apply_of_isAffineOpen {U : X.Opens} (hU : IsAffineOpen U)
+    (v : ι → Γ(X, U)) :
+    letI := f.sectionsAlgebra U
+    f.pullbackTildePiSectionsEquiv ι U v = f.pullbackTildeSectionsEquiv
+      (ModuleCat.of R (ι → R)) hU ((piScalarRight R Γ(X, U) Γ(X, U) ι).symm v) := by
+  let := f.sectionsAlgebra U
+  rw [pullbackTildePiSectionsEquiv_apply, ← pullbackTildeSectionsEquiv_toLinearMap _ _ hU,
+    LinearEquiv.coe_toLinearMap]
+
+/-- The section with the single coordinate `a`, at `i`, is `a` times the pullback of the `i`-th
+basis vector of `R^ι`. -/
+@[simp]
+theorem pullbackTildePiSectionsEquiv_single (U : X.Opens) (i : ι) (a : Γ(X, U)) :
+    f.pullbackTildePiSectionsEquiv ι U (Pi.single i a) =
+      a • f.pullbackTildeSections (ModuleCat.of R (ι → R)) U (Pi.single i 1) := by
+  let := f.sectionsAlgebra U
+  rw [pullbackTildePiSectionsEquiv_apply, piScalarRight_symm_single, pullbackTildeToSections_tmul]
+
+/-- `pullbackTildePiSectionsEquiv` commutes with restriction to a smaller open: sections of
+`f^* (R^ι)~` are restricted coordinatewise. -/
+@[simp]
+theorem map_pullbackTildePiSectionsEquiv {U V : X.Opens} (h : V ≤ U) (v : ι → Γ(X, U)) :
+    ((Modules.pullback f).obj (tilde (ModuleCat.of R (ι → R)))).presheaf.map (homOfLE h).op
+        (f.pullbackTildePiSectionsEquiv ι U v) =
+      f.pullbackTildePiSectionsEquiv ι V fun i ↦ X.presheaf.map (homOfLE h).op (v i) := by
+  let := f.sectionsAlgebra U
+  let := f.sectionsAlgebra V
+  rw [pullbackTildePiSectionsEquiv_apply, map_pullbackTildeToSections,
+    pullbackTildePiSectionsEquiv_apply]
+  refine congrArg _ ((LinearEquiv.eq_symm_apply _).2 ((piScalarRight_rTensor Γ(X, U) _ _).trans ?_))
+  rw [LinearEquiv.apply_symm_apply]
+  exact funext fun i ↦ RingHom.congr_fun (f.resₐ_toRingHom h) (v i)
+
+end Pi
+
+/-- `pullbackTildeSectionsEquiv` is obtained in two steps: from the base change along
+`R → Γ(Spec R, ⊤)` which identifies `M` with the global sections of `M~`, and from the base change
+of sections along `f`. -/
+theorem pullbackSectionsLE_equiv_cancelBaseChange_symm {U : X.Opens} (hU : IsAffineOpen U)
+    (x : letI := f.sectionsAlgebra U; Γ(X, U) ⊗[R] M) :
+    letI := f.sectionsAlgebra U
+    letI := (f.appLE ⊤ U le_top).hom.toAlgebra
+    letI := Module.compHom Γ((Modules.pullback f).obj (tilde M), U) (f.appLE ⊤ U le_top).hom
+    haveI := IsScalarTower.of_compHom Γ(Spec R, ⊤) Γ(X, U) Γ((Modules.pullback f).obj (tilde M), U)
+    haveI : IsScalarTower R Γ(Spec R, ⊤) Γ(X, U) := .of_algebraMap_eq' (f.algebraMap_sections U)
+    (f.isBaseChange_pullbackSectionsLE_appLE (tilde M) (isAffineOpen_top _) hU le_top).equiv
+        (((isBaseChange_tildeToTop M).cancelBaseChange Γ(X, U) Γ(X, U)).symm x) =
+      f.pullbackTildeSectionsEquiv M hU x := by
+  let := f.sectionsAlgebra U
+  let := (f.appLE ⊤ U le_top).hom.toAlgebra
+  let := Module.compHom Γ((Modules.pullback f).obj (tilde M), U) (f.appLE ⊤ U le_top).hom
+  have := IsScalarTower.of_compHom Γ(Spec R, ⊤) Γ(X, U) Γ((Modules.pullback f).obj (tilde M), U)
+  have : IsScalarTower R Γ(Spec R, ⊤) Γ(X, U) := .of_algebraMap_eq' (f.algebraMap_sections U)
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a m =>
+    rw [IsBaseChange.cancelBaseChange_symm_tmul, IsBaseChange.equiv_tmul,
+      LinearMap.coe_toLinearMapOfCompHom, pullbackTildeSectionsEquiv_tmul,
+      pullbackTildeSections_apply]
+
+section Comp
+
+variable {Y : Scheme.{u}} (g : Y ⟶ X) {π : X ⟶ Spec R} {π' : Y ⟶ Spec R} (hπ : g ≫ π = π')
+
+/-- The canonical isomorphism `g^* π^* M~ ≅ π'^* M~` sends the pullback of a section `a ⊗ m` over an
+affine open `U` to the section `g^* a ⊗ m` over an affine open `V ≤ g⁻¹ U`. -/
+theorem pullbackCompIsoOfEq_hom_app_pullbackTildeSectionsEquiv {U : X.Opens} (hU : IsAffineOpen U)
+    {V : Y.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U)
+    (x : letI := π.sectionsAlgebra U; Γ(X, U) ⊗[R] M) :
+    letI := π.sectionsAlgebra U
+    letI := π'.sectionsAlgebra V
+    ((Modules.pullbackCompIsoOfEq hπ).hom.app (tilde M)).app V
+        (g.pullbackSectionsLE _ U V hVU (π.pullbackTildeSectionsEquiv M hU x)) =
+      π'.pullbackTildeSectionsEquiv M hV
+        ((Scheme.Hom.appLEₐ g hπ hVU).toLinearMap.rTensor M x) := by
+  let := π.sectionsAlgebra U
+  let := π'.sectionsAlgebra V
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a m =>
+    rw [LinearMap.rTensor_tmul, pullbackTildeSectionsEquiv_tmul, pullbackTildeSectionsEquiv_tmul,
+      map_smulₛₗ, Modules.Hom.app_smul, pullbackTildeSections_apply, pullbackTildeSections_apply,
+      AlgHom.toLinearMap_apply, appLEₐ_apply]
+    exact congrArg (_ • ·) (Modules.pullbackCompIsoOfEq_hom_app_pullbackSectionsLE hπ (tilde M) ⊤ U
+      le_top V hVU _)
+
+end Comp
 
 end AlgebraicGeometry.Scheme.Hom

@@ -122,16 +122,27 @@ theorem isIncSeq_def {N : Type w} [L2.Structure N] (s n : N) :
 
 /-! ### Elementary properties -/
 
+/-- A canonical finite-set code of the graph of a total function on `{i | i < l}` is a
+canonical sequence code of length `l`. -/
+theorem isSeqCode_of_codesFiniteSet {N : Type w} [L2.Structure N] {s l : N} {X : Set N}
+    (hs : CodesFiniteSet s X)
+    (hdom : ∀ p ∈ X, ∃ i j : N, lt i l ∧ p = pair i j)
+    (hfun : ∀ i : N, lt i l → ∃! j : N, pair i j ∈ X) :
+    IsSeqCode s l := by
+  obtain ⟨k, m, n, hc, hmem⟩ := codesFiniteSet_iff_exists_isCanonBeta.mp hs
+  exact ⟨k, m, n, hc,
+    fun p hp => hdom p ((hmem p).mpr hp),
+    fun i hi => (existsUnique_congr fun j => hmem (pair i j)).mp (hfun i hi)⟩
+
 section Basic
 
 variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
 
 /-- `0` canonically codes the empty sequence of length `0` in any model of `basicAxioms`. -/
-theorem isSeqCode_zero_zero (hB : M ⊨ basicAxioms) : IsSeqCode (zero : N) zero := by
-  obtain ⟨k, m, n, hc, hmem⟩ :=
-    codesFiniteSet_iff_exists_isCanonBeta.mp (codesFiniteSet_zero_empty hB)
-  exact ⟨k, m, n, hc, fun _ hp => absurd ((hmem _).mpr hp) (Set.notMem_empty _),
-    fun i hi => absurd hi (not_lt_zero hB i)⟩
+theorem isSeqCode_zero_zero (hB : M ⊨ basicAxioms) : IsSeqCode (zero : N) zero :=
+  isSeqCode_of_codesFiniteSet (codesFiniteSet_zero_empty hB)
+    (fun _ hp => absurd hp (Set.notMem_empty _))
+    (fun i hi => absurd hi (not_lt_zero hB i))
 
 /-- `0` canonically codes the empty binary sequence of length `0` in any model of `basicAxioms`. -/
 theorem isBinarySeqCode_zero_zero (hB : M ⊨ basicAxioms) : IsBinarySeqCode (zero : N) zero :=
@@ -238,6 +249,34 @@ theorem IsSeqCode.ext {s₁ s₂ l : N} (h₁ : IsSeqCode s₁ l) (h₂ : IsSeqC
         ((hagree i j hi).mpr ((seqAt_iff_betaMem_of_isCanonBeta hB hI hc₂).mpr hp))
   exact CodesFiniteSet.unique hB hI hcode₁ hcode₂
 
+/-- The only canonical sequence code of length `0` is `0`. -/
+theorem IsSeqCode.eq_zero_of_isSeqCode_zero {s : N} (hs : IsSeqCode s zero) : s = zero :=
+  hs.ext hB hI (isSeqCode_zero_zero hB) fun i _ hi => absurd hi (not_lt_zero hB i)
+
+/-- For any canonical finite-set code `s` of `X`, `SeqAt s i j` holds iff `pair i j ∈ X`. -/
+theorem CodesFiniteSet.seqAt_iff {s i j : N} {X : Set N} (hs : CodesFiniteSet s X) :
+    SeqAt s i j ↔ pair i j ∈ X := by
+  obtain ⟨k, m, n, hc, hmem⟩ := codesFiniteSet_iff_exists_isCanonBeta.mp hs
+  exact (seqAt_iff_betaMem_of_isCanonBeta hB hI hc).trans (hmem (pair i j)).symm
+
+/-- Every entry of a binary sequence is strictly below `2 = 1 + 1`. -/
+theorem IsBinarySeqCode.lt_two_of_seqAt {s l i j : N} (hs : IsBinarySeqCode s l)
+    (h : SeqAt s i j) : lt j (add one one) := by
+  rcases hs.2 i j (hs.1.lt_of_seqAt hB hI h) h with rfl | rfl
+  · exact lt_trans hB hI (zero_lt_one hB hI) (lt_add_one hB one)
+  · exact lt_add_one hB one
+
+/-- `IsBinarySeqCode` is equivalent to `IsSeqCode` with all entries strictly below `2 = 1 + 1`. -/
+theorem isBinarySeqCode_iff_lt_two {s l : N} :
+    IsBinarySeqCode s l ↔
+      IsSeqCode s l ∧ ∀ i j : N, lt i l → SeqAt s i j → lt j (add one one) := by
+  refine ⟨fun h => ⟨h.1, fun _ _ _ hj => h.lt_two_of_seqAt hB hI hj⟩,
+    fun ⟨hs, hlt⟩ => ⟨hs, fun i j hi hj => ?_⟩⟩
+  rcases (le_def j one).mp ((lt_add_one_iff hB).mp (hlt i j hi hj)) with h | rfl
+  · exact .inl (le_antisymm hB hI
+      ((lt_add_one_iff hB).mp (by rwa [zero_add hB hI])) (zero_le hB hI j))
+  · exact .inr rfl
+
 end Properties
 
 section PureProperties
@@ -298,6 +337,17 @@ theorem IsSeqPrefix.antisymm {s t : N} (hst : IsSeqPrefix s t) (hts : IsSeqPrefi
   obtain rfl := le_antisymm hB hI h12 h21
   exact hs.ext hB hI ht hst_eq
 
+/-- Of two prefixes of the same coded sequence, the shorter is a prefix of the longer. -/
+theorem IsSeqPrefix.isSeqPrefix_of_le {u s t lu ls : N} (hut : IsSeqPrefix u t)
+    (hst : IsSeqPrefix s t) (hu : IsSeqCode u lu) (hs : IsSeqCode s ls) (hle : le lu ls) :
+    IsSeqPrefix u s := by
+  obtain ⟨lu', -, hu', -, -, hagu⟩ := hut
+  obtain ⟨ls', -, hs', -, -, hags⟩ := hst
+  obtain rfl := hu.unique_length hB hI hu'
+  obtain rfl := hs.unique_length hB hI hs'
+  exact (isSeqPrefix_iff_of_isSeqCode hB hI hu hs).mpr ⟨hle, fun i j hi =>
+    (hagu i j hi).trans (hags i j (lt_of_lt_of_le hB hI hi hle)).symm⟩
+
 /-- The empty sequence `0` is a prefix of every coded sequence. -/
 theorem isSeqPrefix_zero_of_isSeqCode {t l : N} (ht : IsSeqCode t l) :
     IsSeqPrefix (zero : N) t :=
@@ -310,6 +360,18 @@ theorem IsSeqPrefix.isBinarySeqCode {s t l₂ : N} (hp : IsSeqPrefix s t)
   obtain rfl := ht'.unique_length hB hI ht.1
   exact ⟨l₁, h12, hs, fun i j hi hat =>
     ht.2 i j (lt_of_lt_of_le hB hI hi h12) ((heq i j hi).mp hat)⟩
+
+/-- A single-element extension of `s` by `j` is characterized entrywise. -/
+theorem ExtendsSeq.seqAt_iff {s l j s' i y : N} (h : ExtendsSeq s l j s') :
+    SeqAt s' i y ↔ (lt i l ∧ SeqAt s i y) ∨ (i = l ∧ y = j) := by
+  obtain ⟨-, hs', hprev, hlast⟩ := h
+  refine ⟨fun hy => ?_, fun hy => ?_⟩
+  · rcases (le_def i l).mp ((lt_add_one_iff hB).mp (hs'.lt_of_seqAt hB hI hy)) with hlt | rfl
+    · exact .inl ⟨hlt, (hprev i y hlt).mpr hy⟩
+    · exact .inr ⟨rfl, hs'.eq_of_seqAt hB hI hy hlast⟩
+  · rcases hy with ⟨hlt, hy⟩ | ⟨rfl, rfl⟩
+    · exact (hprev i y hlt).mp hy
+    · exact hlast
 
 /-- A single-element extension of a coded sequence is unique. -/
 theorem ExtendsSeq.unique {s l j s₁ s₂ : N} (h₁ : ExtendsSeq s l j s₁) (h₂ : ExtendsSeq s l j s₂) :
@@ -329,6 +391,19 @@ theorem ExtendsSeq.eq_of_extendsSeq {s₁ l₁ j₁ s₂ l₂ j₂ s' : N}
   exact ⟨h₁.1.ext hB hI h₂.1 fun i y hi => (h₁.2.2.1 i y hi).trans (h₂.2.2.1 i y hi).symm,
     rfl, h₁.2.1.eq_of_seqAt hB hI h₁.2.2.2 h₂.2.2.2⟩
 
+/-- If `s'` extends `s` (of length `l`) by `j`, then `s'` is a prefix of every extension `t` of
+`s` whose entry at position `l` is `j`. -/
+theorem ExtendsSeq.isSeqPrefix_of_seqAt {s l j s' t : N} (hext : ExtendsSeq s l j s')
+    (hst : IsSeqPrefix s t) (ht : SeqAt t l j) : IsSeqPrefix s' t := by
+  obtain ⟨l₁, l₂, hs, ht', -, hagree⟩ := hst
+  obtain rfl := hs.unique_length hB hI hext.1
+  refine ⟨add l₁ one, l₂, hext.2.1, ht', (add_one_le_iff hB hI).mpr (ht'.lt_of_seqAt hB hI ht),
+    fun i y hi => ?_⟩
+  rcases (le_def i l₁).mp ((lt_add_one_iff hB).mp hi) with hlt | rfl
+  · exact (hext.2.2.1 i y hlt).symm.trans (hagree i y hlt)
+  · exact ⟨fun h => hext.2.1.eq_of_seqAt hB hI h hext.2.2.2 ▸ ht,
+      fun h => ht'.eq_of_seqAt hB hI h ht ▸ hext.2.2.2⟩
+
 /-- Extending a binary sequence by `0` or `1` yields a binary sequence. -/
 theorem ExtendsSeq.isBinarySeqCode {s l j s' : N} (hext : ExtendsSeq s l j s')
     (hbin : IsBinarySeqCode s l) (hj : j = zero ∨ j = one) :
@@ -343,6 +418,36 @@ theorem ConcatSeq.isSeqPrefix_left {s₁ l₁ s₂ l₂ t : N} (h : ConcatSeq s�
     IsSeqPrefix s₁ t :=
   ⟨l₁, add l₁ l₂, h.1, h.2.2.1, le_add_right hB hI l₁ l₂, fun i y hi => (h.2.2.2.1 i y hi).symm⟩
 
+/-- Concatenation of coded sequences is characterized entrywise. -/
+theorem ConcatSeq.seqAt_iff {s₁ l₁ s₂ l₂ t i y : N} (h : ConcatSeq s₁ l₁ s₂ l₂ t) :
+    SeqAt t i y ↔
+      (lt i l₁ ∧ SeqAt s₁ i y) ∨
+        ∃ r : N, lt r l₂ ∧ i = add l₁ r ∧ SeqAt s₂ r y := by
+  obtain ⟨-, -, ht, hleft, hright⟩ := h
+  refine ⟨fun hy => ?_, fun hy => ?_⟩
+  · rcases lt_or_exists_add_of_lt_add hB hI (ht.lt_of_seqAt hB hI hy) with hlt | ⟨r, hr, rfl⟩
+    · exact .inl ⟨hlt, (hleft i y hlt).mp hy⟩
+    · exact .inr ⟨r, hr, rfl, (hright r y hr).mp hy⟩
+  · rcases hy with ⟨hlt, hy⟩ | ⟨r, hr, rfl, hy⟩
+    · exact (hleft i y hlt).mpr hy
+    · exact (hright r y hr).mpr hy
+
+/-- Concatenating `s` with a singleton sequence `t` of length `1` and entry `j` is equivalent
+to extending `s` by `j`. -/
+theorem concatSeq_one_iff_extendsSeq {s l t j u : N} (ht : IsSeqCode t one)
+    (hj : SeqAt t zero j) :
+    ConcatSeq s l t one u ↔ ExtendsSeq s l j u := by
+  refine ⟨fun h => ⟨h.1, h.2.2.1, fun i y hi => (h.2.2.2.1 i y hi).symm, ?_⟩,
+    fun h => ⟨h.1, ht, h.2.1, fun i y hi => (h.2.2.1 i y hi).symm, fun i y hi => ?_⟩⟩
+  · have hz := (h.2.2.2.2 zero j (zero_lt_one hB hI)).mpr hj
+    rwa [add_zero hB] at hz
+  · have hi0 : i = zero := le_antisymm hB hI
+      ((lt_add_one_iff hB).mp (by rwa [zero_add hB hI])) (zero_le hB hI i)
+    subst hi0
+    rw [add_zero hB]
+    exact ⟨fun hy => h.2.1.eq_of_seqAt hB hI hy h.2.2.2 ▸ hj,
+      fun hy => ht.eq_of_seqAt hB hI hy hj ▸ h.2.2.2⟩
+
 /-- Concatenation of coded sequences is unique. -/
 theorem ConcatSeq.unique {s₁ l₁ s₂ l₂ t₁ t₂ : N} (h₁ : ConcatSeq s₁ l₁ s₂ l₂ t₁)
     (h₂ : ConcatSeq s₁ l₁ s₂ l₂ t₂) : t₁ = t₂ := by
@@ -350,6 +455,21 @@ theorem ConcatSeq.unique {s₁ l₁ s₂ l₂ t₁ t₂ : N} (h₁ : ConcatSeq s
   rcases lt_or_exists_add_of_lt_add hB hI hi with hlt | ⟨k, hk, rfl⟩
   · exact (h₁.2.2.2.1 i y hlt).trans (h₂.2.2.2.1 i y hlt).symm
   · exact (h₁.2.2.2.2 k y hk).trans (h₂.2.2.2.2 k y hk).symm
+
+/-- Associativity of sequence concatenation. -/
+theorem ConcatSeq.assoc {s₁ l₁ s₂ l₂ s₃ l₃ s₁₂ s₂₃ t : N}
+    (h₁₂ : ConcatSeq s₁ l₁ s₂ l₂ s₁₂) (h₁₂₃ : ConcatSeq s₁₂ (add l₁ l₂) s₃ l₃ t)
+    (h₂₃ : ConcatSeq s₂ l₂ s₃ l₃ s₂₃) : ConcatSeq s₁ l₁ s₂₃ (add l₂ l₃) t := by
+  have hcode : IsSeqCode t (add l₁ (add l₂ l₃)) := by
+    rw [← add_assoc hB hI]; exact h₁₂₃.2.2.1
+  refine ⟨h₁₂.1, h₂₃.2.2.1, hcode, fun i y hi => ?_, fun i y hi => ?_⟩
+  · exact (h₁₂₃.2.2.2.1 i y (lt_of_lt_of_le hB hI hi (le_add_right hB hI l₁ l₂))).trans
+      (h₁₂.2.2.2.1 i y hi)
+  · rcases lt_or_exists_add_of_lt_add hB hI hi with hlt | ⟨r, hr, rfl⟩
+    · exact (h₁₂₃.2.2.2.1 (add l₁ i) y ((add_lt_add_iff_left hB hI).mpr hlt)).trans
+        ((h₁₂.2.2.2.2 i y hlt).trans (h₂₃.2.2.2.1 i y hlt).symm)
+    · rw [← add_assoc hB hI]
+      exact (h₁₂₃.2.2.2.2 r y hr).trans (h₂₃.2.2.2.2 r y hr).symm
 
 /-- Concatenation of two binary sequences is binary. -/
 theorem ConcatSeq.isBinarySeqCode {s₁ l₁ s₂ l₂ t : N} (hc : ConcatSeq s₁ l₁ s₂ l₂ t)
@@ -366,6 +486,16 @@ theorem concatSeq_zero_left {s l : N} (hs : IsSeqCode s l) :
   ⟨isSeqCode_zero_zero hB, hs, by rwa [zero_add hB hI],
     fun i _ hi => absurd hi (not_lt_zero hB i),
     fun i y _ => by rw [zero_add hB hI]⟩
+
+/-- Any prefix of a strictly increasing sequence is strictly increasing of at most the same
+length. -/
+theorem IsIncSeq.of_isSeqPrefix {s t l₂ : N} (ht : IsIncSeq t l₂) (hst : IsSeqPrefix s t) :
+    ∃ l₁ : N, le l₁ l₂ ∧ IsIncSeq s l₁ := by
+  obtain ⟨l₁, l₂', hs, ht', hle, heq⟩ := hst
+  obtain rfl := ht'.unique_length hB hI ht.1
+  refine ⟨l₁, hle, hs, fun i₁ i₂ y₁ y₂ h12 h2 hy₁ hy₂ => ?_⟩
+  exact ht.2 i₁ i₂ y₁ y₂ h12 (lt_of_lt_of_le hB hI h2 hle)
+    ((heq i₁ y₁ (lt_trans hB hI h12 h2)).mp hy₁) ((heq i₂ y₂ h2).mp hy₂)
 
 /-- Extending a strictly increasing sequence by a strictly larger element remains strictly
 increasing. -/

@@ -20,9 +20,8 @@ Corollary 3.9, p. 21, over an algebraically closed field). The proof avoids vert
 * A nonzero idempotent `e` of `R[G]` fixed by conjugation by `Q` has `Br_Q(e) ≠ 0`
   (`TauCeti.brauerProjection_ne_zero_of_isPGroup_of_normal`), since otherwise `e` acts as `0` on
   every simple module and so lies in the Jacobson radical.
-* A defect group `D` of a block idempotent `e` is minimal with `e ∈ Tr_D^G(R[G]^D)`
-  (`TauCeti.isDefectGroup_iff_minimal`), so the `p`-subgroup `Q` with `Br_Q(e) ≠ 0` lies in a
-  conjugate of `D` (`TauCeti.exists_le_conj_of_mem_relTraceIdeal`). As `Q` is normal, `Q ≤ D`
+* A `p`-subgroup `Q` with `Br_Q(e) ≠ 0` lies in a conjugate of every defect group `D` of a block
+  idempotent `e` (`TauCeti.brauerProjection_ne_zero_iff_exists_le_conj`). As `Q` is normal, `Q ≤ D`
   (`TauCeti.IsBlockIdempotent.le_of_isDefectGroup_of_isPGroup_of_normal`).
 
 Normality is needed: for `S₃` at `p = 2`, `⟨(12)⟩` is a `2`-subgroup, but the defect group of the
@@ -44,7 +43,8 @@ block `r + r²` is `1`.
 ## References
 
 * P. Webb, *A Course in Finite Group Representation Theory*, Corollary 12.3.4, pp. 236–237.
-* A. Martínez, *Modular representation theory of finite groups*, Corollary 3.9, p. 21 (over an
+* J. M. Martínez, *Modular representation theory of finite groups*, course notes, Firenze 2024,
+  <https://www.uv.es/jomimar8/pdfs/course%20notes.pdf>, Corollary 3.9, p. 21 (over an
   algebraically closed field).
 -/
 
@@ -68,8 +68,7 @@ theorem IsDefectGroup.le_of_normal {e : conjInvariants R (⊤ : Subgroup G)}
   have hQe : brauerProjection Q (e : MonoidAlgebra R G) ≠ 0 :=
     brauerProjection_ne_zero_of_isPGroup_of_normal hQ (conjInvariants_anti le_top e.property)
       (he.isIdempotentElem.map (conjInvariants R ⊤).val) (fun h => he.ne_zero (Subtype.ext h))
-  obtain ⟨g, hg⟩ :=
-    exists_le_conj_of_mem_relTraceIdeal ((isDefectGroup_iff_minimal he).1 hD).prop hQ hQe
+  obtain ⟨g, hg⟩ := (brauerProjection_ne_zero_iff_exists_le_conj he hD hQ).1 hQe
   rw [← Subgroup.Normal.conj_smul_eq_self g Q] at hg
   exact Subgroup.pointwise_smul_le_pointwise_smul_iff.1 hg
 

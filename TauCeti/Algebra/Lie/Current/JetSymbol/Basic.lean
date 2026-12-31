@@ -24,15 +24,15 @@ for the PBW filtration is the arc algebra of `S(L)`
 invariant of the formal currents `L⟦u⟧`
 (`TauCeti.CurrentAlgebra.orderExtensionArcEquiv_symbol_mem_currentInvariants`).
 
-**Series with jet symbols.** Let `Sᵢ(t) = ∑ⱼ s i j tʲ`, for `i` in a finite type `ι`, be series of
-elements of `Z`, and let `P i` be elements of `S(L)`. We say that the series have the jet symbols
+**Series with jet symbols.** Let `Sᵢ(t) = ∑ⱼ s i j tʲ`, for `i` in a type `ι`, be series of elements
+of `Z`, and let `P i` be elements of `S(L)`. We say that the series have the jet symbols
 `P i` in degrees `d i` (`TauCeti.CurrentAlgebra.HasJetSymbols`) if in every quotient `U / I_N` the
 coefficient `s i j` vanishes for `j < -d i N`, and the coefficient `s i (k - d i N)` has as symbol
 the jet coordinate `(P i)⁽ᵏ⁾`. An example is the series of Segal--Sugawara modes at the critical
 level, with the quadratic Casimir element as jet symbol, see
 `TauCeti.Algebra.Lie.Current.Sugawara.Independence`.
 
-**The comparison.** For such series there is a continuous homomorphism
+**The comparison.** If `ι` is finite, then for such series there is a continuous homomorphism
 
 `lim_N K[q_(i,j) : j ≥ -N] → Z`,  `q_(i,j) ↦ s i j`,
 
@@ -51,8 +51,9 @@ from the coordinate algebra of the `ι`-tuples of Laurent series
 symbol of an element of `Z` modulo `I_N` is a polynomial in the symbols of the `s i j`; subtracting
 the same polynomial in the `s i j` lowers the filtration degree. So `Z` is generated modulo each
 `Z ∩ ker (Û → U / I_N)`, although the filtration degrees of the approximations of an element of `Z`
-may be unbounded as `N` grows. Hence the image is dense, and it is closed because the coordinate
-algebra is complete.
+may be unbounded as `N` grows. Hence the polynomials in the `s i j` are dense in `Z`. This holds for
+any type `ι`; finiteness is assumed only from the homomorphism of the comparison onwards. Its image
+is then dense, and it is closed because the coordinate algebra is complete.
 
 ## Main definitions
 
@@ -73,8 +74,11 @@ algebra is complete.
   filtrations and is a closed embedding.
 * `TauCeti.CurrentAlgebra.HasJetSymbols.algebraicIndependent`: the `s i j` are algebraically
   independent.
-* `TauCeti.CurrentAlgebra.HasJetSymbols.exists_sub_centerHom_mem`: generation modulo each
+* `TauCeti.CurrentAlgebra.HasJetSymbols.exists_sub_aeval_mem`,
+  `TauCeti.CurrentAlgebra.HasJetSymbols.exists_sub_centerHom_mem`: generation modulo each
   `Z ∩ ker (Û → U / I_N)`.
+* `TauCeti.CurrentAlgebra.HasJetSymbols.dense_adjoin_range_of_currentInvariants_le`: density of the
+  polynomials in the `s i j`.
 * `TauCeti.CurrentAlgebra.HasJetSymbols.centerHom_bijective`: the comparison theorem.
 * `TauCeti.CurrentAlgebra.HasJetSymbols.centerStage_eq_zero_iff`: the kernel of the stage `N` is
   `Z ∩ ker (Û → U / I_N)`.
@@ -210,6 +214,41 @@ theorem aeval_mem_centerOrderIdeal_iff (h : HasJetSymbols P d s)
       dsimp only at hj hj' hij
       exact Subtype.ext (Prod.ext rfl (by dsimp only; omega))
 
+/-! ### Generation by polynomials -/
+
+/-- **Generation from symbols.** If the jet coordinates of the symbols generate the invariants on
+arcs, then every element of the center agrees modulo each `Z ∩ ker (Û → U / I_N)` with a polynomial
+in the coefficients `s i j`. -/
+theorem exists_sub_aeval_mem (h : HasJetSymbols P d s)
+    (hL : ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) ≤
+      Algebra.adjoin K (Set.range fun p : ι × ℕ ↦ jetCoord K ⊤ (P p.1) p.2)) (z : Z) (N : ℕ) :
+    ∃ p : MvPolynomial (ι × ℤ) K,
+      z - aeval (fun p : ι × ℤ ↦ s p.1 p.2) p ∈ centerOrderIdeal Φ hΦ hΦs a N := by
+  choose w hw hsymb using fun p : ι × ℕ ↦ h.exists_symbol p.1 N p.2
+  obtain ⟨b, hb⟩ := exists_sub_toCompletedEnveloping_mem (z : Û) N
+  obtain ⟨u, rfl⟩ := CentralQuotient.mk_surjective (centralElement c) a b
+  obtain ⟨p, hp⟩ := exists_sub_aeval_mem_of_currentInvariants_le
+    (f := (toCompletedEnveloping Φ hΦ hΦs a).comp (CentralQuotient.mk (centralElement c) a))
+    (I := completedOrderLeftIdeal Φ hΦ hΦs a N)
+    (fun _ ↦ by rw [AlgHom.comp_apply, toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff])
+    mul_comp_mk_ι_mem_completedOrderLeftIdeal
+    (fun p : ι × ℕ ↦ s p.1 (p.2 - (d p.1 * N : ℕ))) (fun p ↦ d p.1) w hw
+    (by simpa only [hsymb] using hL) z (u := u) (by rwa [AlgHom.comp_apply])
+  refine ⟨rename (fun p : ι × ℕ ↦ (p.1, (p.2 - (d p.1 * N : ℕ) : ℤ))) p, ?_⟩
+  rw [mem_centerOrderIdeal_iff_coe_mem, aeval_rename]
+  exact hp
+
+/-- **Density from symbols.** If the jet coordinates of the symbols generate the invariants on arcs,
+then the polynomials in the coefficients `s i j` are dense in the center. The family of series may
+be infinite. -/
+theorem dense_adjoin_range_of_currentInvariants_le (h : HasJetSymbols P d s)
+    (hL : ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) ≤
+      Algebra.adjoin K (Set.range fun p : ι × ℕ ↦ jetCoord K ⊤ (P p.1) p.2)) :
+    Dense (Algebra.adjoin K (Set.range fun p : ι × ℤ ↦ s p.1 p.2) : Set Z) := fun z ↦
+  (mem_closure_iff_nhds_basis ((hasBasis_nhds_zero_center Φ hΦ hΦs a).nhds_of_zero z)).2 fun N _ ↦
+    have ⟨p, hp⟩ := h.exists_sub_aeval_mem hL z N
+    ⟨_, (Algebra.adjoin_range_eq_range_aeval K _).ge ⟨p, rfl⟩, by simpa using neg_mem hp⟩
+
 /-! ### The homomorphism from the coordinate algebra -/
 
 variable [Finite ι]
@@ -331,18 +370,9 @@ theorem exists_sub_centerHom_mem (h : HasJetSymbols P d s)
     (hL : ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) ≤
       Algebra.adjoin K (Set.range fun p : ι × ℕ ↦ jetCoord K ⊤ (P p.1) p.2)) (z : Z) (N : ℕ) :
     ∃ x, z - h.centerHom x ∈ centerOrderIdeal Φ hΦ hΦs a N := by
-  choose w hw hsymb using fun p : ι × ℕ ↦ h.exists_symbol p.1 N p.2
-  obtain ⟨b, hb⟩ := exists_sub_toCompletedEnveloping_mem (z : Û) N
-  obtain ⟨u, rfl⟩ := CentralQuotient.mk_surjective (centralElement c) a b
-  obtain ⟨p, hp⟩ := exists_sub_aeval_mem_of_currentInvariants_le
-    (f := (toCompletedEnveloping Φ hΦ hΦs a).comp (CentralQuotient.mk (centralElement c) a))
-    (I := completedOrderLeftIdeal Φ hΦ hΦs a N)
-    (fun _ ↦ by rw [AlgHom.comp_apply, toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff])
-    mul_comp_mk_ι_mem_completedOrderLeftIdeal
-    (fun p : ι × ℕ ↦ s p.1 (p.2 - (d p.1 * N : ℕ))) (fun p ↦ d p.1) w hw
-    (by simpa only [hsymb] using hL) z (u := u) (by rwa [AlgHom.comp_apply])
-  refine ⟨aeval (fun p : ι × ℕ ↦ LaurentCoordinateAlgebra.coord p.1 (p.2 - (d p.1 * N : ℕ))) p, ?_⟩
-  rw [mem_centerOrderIdeal_iff_coe_mem, ← AlgHom.comp_apply, comp_aeval]
+  obtain ⟨p, hp⟩ := h.exists_sub_aeval_mem hL z N
+  refine ⟨aeval (fun p : ι × ℤ ↦ LaurentCoordinateAlgebra.coord p.1 p.2) p, ?_⟩
+  rw [← AlgHom.comp_apply, comp_aeval]
   simpa only [centerHom_coord] using hp
 
 /-- If the jet coordinates of the symbols generate the invariants on arcs, then the image of the
@@ -350,10 +380,10 @@ coordinate algebra is dense in the center. -/
 theorem denseRange_centerHom (h : HasJetSymbols P d s)
     (hL : ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) ≤
       Algebra.adjoin K (Set.range fun p : ι × ℕ ↦ jetCoord K ⊤ (P p.1) p.2)) :
-    DenseRange h.centerHom := fun z ↦
-  (mem_closure_iff_nhds_basis ((hasBasis_nhds_zero_center Φ hΦ hΦs a).nhds_of_zero z)).2 fun N _ ↦
-    have ⟨x, hx⟩ := h.exists_sub_centerHom_mem hL z N
-    ⟨_, ⟨x, rfl⟩, by simpa using neg_mem hx⟩
+    DenseRange h.centerHom := by
+  have hle : Algebra.adjoin K (Set.range fun p : ι × ℤ ↦ s p.1 p.2) ≤ h.centerHom.range :=
+    Algebra.adjoin_le <| Set.range_subset_iff.2 fun p ↦ ⟨_, h.centerHom_coord p.1 p.2⟩
+  exact (h.dense_adjoin_range_of_currentInvariants_le hL).mono hle
 
 /-- The polynomials in the central elements `s i j` are dense in the center as soon as the image of
 the coordinate algebra is. -/

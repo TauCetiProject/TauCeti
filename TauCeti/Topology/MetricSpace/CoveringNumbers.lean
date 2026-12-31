@@ -7,12 +7,15 @@ module
 
 public import Mathlib.Basic.Real.ENatENNReal
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
+public import Mathlib.Topology.MetricSpace.Holder
 -- Private: `ENat.toENNReal_iSup` is used only in a proof.
 import Mathlib.Algebra.Order.Floor.Extended
 import TauCeti.Algebra.Order.Floor.Abs
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.Data.Int.Interval
 import TauCeti.Data.Set.Card
+import TauCeti.Topology.MetricSpace.Cover
 
 /-!
 # Packing and covering numbers via finite subsets
@@ -30,6 +33,15 @@ theorem into a bound on the size of a net.
 * `Metric.coveringNumber_union_le`: the covering number is subadditive under union.
 * `Isometry.coveringNumber_image_eq`: an isometry preserves covering numbers, also when it is not
   injective.
+* `Metric.coveringNumber_closure_le` and `Metric.externalCoveringNumber_closure`: closures do not
+  increase the internal covering number and preserve the external covering number.
+* `HolderOnWith.coveringNumber_image_le`, `HolderWith.coveringNumber_image_le`,
+  `HolderWith.externalCoveringNumber_image_le`, `LipschitzOnWith.coveringNumber_image_le`,
+  `LipschitzWith.coveringNumber_image_le`, `LipschitzWith.externalCoveringNumber_image_le`, and
+  `AntilipschitzWith.coveringNumber_le_image`: covering-number bounds under Hölder, Lipschitz, and
+  antilipschitz maps.
+* `Metric.eventually_coveringNumber_le_of_scale_rpow`: power-law transfer of eventual
+  covering-number bounds under scaling by `C * ε ^ r`.
 * `Metric.coveringNumber_le_encard_of_subset_biUnion`: a cover of a set by an indexed family of
   sets of diameter at most `ε` bounds its covering number at radius `ε` by the size of the index
   set.
@@ -122,20 +134,111 @@ end TauCeti
 
 namespace Metric
 
+/-- A `HolderOnWith C r` map on `A` bounds the covering number of `f '' A` at radius
+`C * ε ^ r` by the covering number of `A` at radius `ε`. -/
+theorem _root_.HolderOnWith.coveringNumber_image_le {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {C r : ℝ≥0} {f : X → Y} {A : Set X} (hf : HolderOnWith C r f A)
+    (ε : ℝ≥0) :
+    coveringNumber (C * ε ^ (r : ℝ)) (f '' A) ≤ coveringNumber ε A := by
+  refine le_iInf₂ fun N hNA ↦ le_iInf fun hN ↦ ?_
+  exact ((hf.isCover_image subset_rfl hNA hN).coveringNumber_le_encard (image_mono hNA)).trans
+    (encard_image_le f N)
+
+/-- A `HolderWith C r` map bounds the covering number of `f '' A` at radius `C * ε ^ r` by the
+covering number of `A` at radius `ε`. -/
+theorem _root_.HolderWith.coveringNumber_image_le {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {C r : ℝ≥0} {f : X → Y} (hf : HolderWith C r f) (ε : ℝ≥0)
+    (A : Set X) :
+    coveringNumber (C * ε ^ (r : ℝ)) (f '' A) ≤ coveringNumber ε A :=
+  (hf.holderOnWith A).coveringNumber_image_le ε
+
+/-- A `HolderWith C r` map bounds the external covering number of `f '' A` at radius `C * ε ^ r`
+by the external covering number of `A` at radius `ε`. -/
+theorem _root_.HolderWith.externalCoveringNumber_image_le {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {C r : ℝ≥0} {f : X → Y} (hf : HolderWith C r f) (ε : ℝ≥0)
+    (A : Set X) :
+    externalCoveringNumber (C * ε ^ (r : ℝ)) (f '' A) ≤ externalCoveringNumber ε A :=
+  le_iInf₂ fun N hN ↦
+    (hf.isCover_image hN).externalCoveringNumber_le_encard.trans (encard_image_le f N)
+
+/-- A `K`-Lipschitz map on `A` bounds the covering number of `f '' A` at radius `K * ε` by the
+covering number of `A` at radius `ε`. -/
+theorem _root_.LipschitzOnWith.coveringNumber_image_le {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {K : ℝ≥0} {f : X → Y} {A : Set X} (hf : LipschitzOnWith K f A)
+    (ε : ℝ≥0) :
+    coveringNumber (K * ε) (f '' A) ≤ coveringNumber ε A := by
+  simpa using hf.holderOnWith.coveringNumber_image_le ε
+
+/-- A `K`-Lipschitz map bounds the covering number of `f '' A` at radius `K * ε` by the covering
+number of `A` at radius `ε`. -/
+theorem _root_.LipschitzWith.coveringNumber_image_le {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {K : ℝ≥0} {f : X → Y} (hf : LipschitzWith K f) (ε : ℝ≥0)
+    (A : Set X) :
+    coveringNumber (K * ε) (f '' A) ≤ coveringNumber ε A :=
+  hf.lipschitzOnWith.coveringNumber_image_le ε
+
+/-- A `K`-Lipschitz map bounds the external covering number of `f '' A` at radius `K * ε` by the
+external covering number of `A` at radius `ε`. -/
+theorem _root_.LipschitzWith.externalCoveringNumber_image_le {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {K : ℝ≥0} {f : X → Y} (hf : LipschitzWith K f) (ε : ℝ≥0)
+    (A : Set X) :
+    externalCoveringNumber (K * ε) (f '' A) ≤ externalCoveringNumber ε A := by
+  simpa using hf.holderWith.externalCoveringNumber_image_le ε A
+
+/-- A `K`-antilipschitz map bounds the covering number of `A` at radius `K * ε` by the covering
+number of `f '' A` at radius `ε`. -/
+theorem _root_.AntilipschitzWith.coveringNumber_le_image {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {K : ℝ≥0} {f : X → Y} (hf : AntilipschitzWith K f) (ε : ℝ≥0)
+    (A : Set X) :
+    coveringNumber (K * ε) A ≤ coveringNumber ε (f '' A) := by
+  refine le_iInf₂ fun N hNA ↦ le_iInf fun hN ↦ ?_
+  obtain ⟨M, hMA, hM⟩ := SurjOn.exists_bijOn_subset hNA
+  rw [← hM.image_eq, hM.injOn.encard_image]
+  refine IsCover.coveringNumber_le_encard hMA fun x hx ↦ ?_
+  obtain ⟨y, hy, hxy⟩ := hN (mem_image_of_mem f hx)
+  obtain ⟨m, hm, rfl⟩ := hM.image_eq ▸ hy
+  exact ⟨m, hm, (hf x m).trans (by rw [ENNReal.coe_mul]; exact mul_le_mul_right hxy _)⟩
+
 /-- An isometry between pseudo-emetric spaces preserves covering numbers. Unlike Mathlib's
 `Isometry.coveringNumber_image'`, this does not assume that the isometry is injective. -/
 theorem _root_.Isometry.coveringNumber_image_eq {X Y : Type*} [PseudoEMetricSpace X]
     [PseudoEMetricSpace Y] {f : X → Y} (hf : Isometry f) (ε : ℝ≥0) (A : Set X) :
-    coveringNumber ε (f '' A) = coveringNumber ε A := by
-  refine le_antisymm (le_iInf₂ fun C hCA ↦ le_iInf fun hC ↦ ?_)
-    (le_iInf₂ fun C hCA ↦ le_iInf fun hC ↦ ?_)
-  · exact (((hf.isCover_image_iff C).2 hC).coveringNumber_le_encard (image_mono hCA)).trans
-      (encard_image_le f C)
-  · -- a cover of the image lifts to a cover of `A` with as many points
-    obtain ⟨D, hDA, hD⟩ := SurjOn.exists_bijOn_subset hCA
-    rw [← hD.image_eq] at hC ⊢
-    rw [hD.injOn.encard_image]
-    exact ((hf.isCover_image_iff D).1 hC).coveringNumber_le_encard hDA
+    coveringNumber ε (f '' A) = coveringNumber ε A :=
+  le_antisymm (by simpa using hf.lipschitzWith.coveringNumber_image_le ε A)
+    (by simpa using hf.antilipschitzWith.coveringNumber_le_image ε A)
+
+open Filter in
+open scoped Topology in
+/-- If `N(C * ε ^ r, B) ≤ N(ε, A)` for small `ε > 0`, with `d₀ < r * d`, then
+`N(ε, A) ≤ ε ^ (-d₀)` eventually implies `N(C * ε ^ r, B) ≤ (C * ε ^ r) ^ (-d)`. -/
+theorem eventually_coveringNumber_le_of_scale_rpow {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {A : Set X} {B : Set Y} {C r d₀ d : ℝ≥0} (hd : d₀ < r * d)
+    (h : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, coveringNumber (C * ε ^ (r : ℝ)) B ≤ coveringNumber ε A) :
+    ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
+      (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) →
+        (coveringNumber (C * ε ^ (r : ℝ)) B : ℝ≥0∞) ≤
+          ((C * ε ^ (r : ℝ) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) := by
+  rcases eq_or_ne C 0 with rfl | hC
+  · have hd_pos : 0 < d := pos_of_mul_pos_right ((zero_le (a := d₀)).trans_lt hd) zero_le
+    exact Eventually.of_forall fun _ _ ↦ by
+      simp [ENNReal.top_rpow_of_pos (NNReal.coe_pos.2 hd_pos)]
+  have hc0 : (C : ℝ≥0∞) ^ (d : ℝ) ≠ 0 := by simp [ENNReal.rpow_eq_zero_iff, hC]
+  have hc : (C : ℝ≥0∞) ^ (d : ℝ) ≠ ∞ :=
+    ENNReal.rpow_ne_top_of_nonneg d.coe_nonneg ENNReal.coe_ne_top
+  filter_upwards [h, ENNReal.eventually_mul_inv_rpow_le hc (NNReal.coe_lt_coe.2 hd)] with
+    ε hN hpow hA
+  have hrhs : ((C * ε ^ (r : ℝ) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) =
+      ((C : ℝ≥0∞) ^ (d : ℝ))⁻¹ * (ε : ℝ≥0∞)⁻¹ ^ ((r * d : ℝ≥0) : ℝ) := by
+    rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ r.coe_nonneg,
+      ENNReal.mul_inv (.inl (ENNReal.coe_ne_zero.2 hC)) (.inl ENNReal.coe_ne_top)]
+    simp only [ENNReal.mul_rpow_of_nonneg _ _ d.coe_nonneg, ENNReal.inv_rpow,
+      NNReal.coe_mul, ENNReal.rpow_mul]
+  calc (coveringNumber (C * ε ^ (r : ℝ)) B : ℝ≥0∞)
+      ≤ coveringNumber ε A := ENat.toENNReal_le.2 hN
+    _ ≤ (ε : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) := hA
+    _ ≤ ((C : ℝ≥0∞) ^ (d : ℝ))⁻¹ * (ε : ℝ≥0∞)⁻¹ ^ ((r * d : ℝ≥0) : ℝ) :=
+      (ENNReal.mul_le_iff_le_inv hc0 hc).1 hpow
+    _ = ((C * ε ^ (r : ℝ) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) := hrhs.symm
 
 /-- The covering number of `A ∪ B` at radius `ε` is at most the sum of the covering numbers
 of `A` and `B` at the same radius. -/
@@ -221,6 +324,27 @@ theorem externalCoveringNumber_ne_top_iff {X : Type*} [PseudoEMetricSpace X]
     externalCoveringNumber r s ≠ ⊤ ↔ ∃ N : Set X, N.Finite ∧ IsCover r s N := by
   rw [← lt_top_iff_ne_top, externalCoveringNumber]
   simp only [iInf_lt_iff, exists_prop, Set.encard_lt_top_iff, and_comm]
+
+/-- Taking the closure does not increase the internal covering number. -/
+theorem coveringNumber_closure_le {X : Type*} [PseudoEMetricSpace X] (ε : ℝ≥0) (A : Set X) :
+    coveringNumber ε (closure A) ≤ coveringNumber ε A := by
+  by_cases hA : coveringNumber ε A = ⊤
+  · simp [hA]
+  exact ((isCover_minimalCover hA).closure_of_finite finite_minimalCover).coveringNumber_le_encard
+    (minimalCover_subset.trans subset_closure) |>.trans_eq (encard_minimalCover hA)
+
+/-- Taking the closure does not change the external covering number. -/
+@[simp]
+theorem externalCoveringNumber_closure {X : Type*} [PseudoEMetricSpace X] (ε : ℝ≥0)
+    (A : Set X) :
+    externalCoveringNumber ε (closure A) = externalCoveringNumber ε A := by
+  refine le_antisymm ?_ (externalCoveringNumber_mono_set subset_closure)
+  by_cases hA : externalCoveringNumber ε A = ⊤
+  · simp [hA]
+  obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 hA
+  obtain ⟨N, hcard, hN⟩ := externalCoveringNumber_le_natCast_iff.1 hk.ge
+  exact (externalCoveringNumber_le_natCast_iff.2
+    ⟨N, hcard, hN.closure_of_finite N.finite_toSet⟩).trans_eq hk
 
 /-- If `A` contains a finite subset `s` of points at mutual distance at least `δ` and the external
 covering number of `A` at radius `ε` is strictly less than `s.card`, then `δ / 2 ≤ ε`. -/

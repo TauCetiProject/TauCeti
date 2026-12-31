@@ -42,6 +42,8 @@ of `β`, with the same substitution over the basis vectors of sign `-1`.
 
 ## Main results
 
+* `TauCeti.ThetaLift.DescentPair.colLen_zero_weightShape_le`: the diagram of `c_O` has at most `n`
+  rows.
 * `TauCeti.ThetaLift.DescentPair.rowLen_weightShape`: the diagram of `c_O` is the row-wise sum of
   those of `k⁺` and of the complement of `k⁻`.
 * `TauCeti.ThetaLift.DescentPair.complementShape_eq`: the complement of `k⁻` has the reflected
@@ -117,6 +119,11 @@ theorem minusShape_le_rect (τ : InfinitePlace E) :
     O.minusShape τ ≤ YoungDiagram.rect n ((O.minusShape τ).rowLen 0) := by
   rw [minusShape_def]
   exact YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ)
+
+/-- The diagram of the weight `c_O` has at most `n` rows. -/
+theorem colLen_zero_weightShape_le (τ : InfinitePlace E) : (O.weightShape τ).colLen 0 ≤ n := by
+  rw [weightShape_def]
+  exact (YoungDiagram.le_rect_iff.mp (YoungDiagram.ofColCounts_le_rect n (O.columnWeight τ))).1
 
 /-- The complement of the diagram of `k⁻` at `τ`, turned by a half-turn, in the rectangle with
 `n` rows and as many columns as the diagram of `k⁻`. -/
