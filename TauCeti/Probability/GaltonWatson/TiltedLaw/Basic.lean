@@ -35,6 +35,8 @@ that identification needs simply generated laws and is not part of this file.
 
 * `TauCeti.Probability.tiltedLaw_eq_zero_iff`: it is the zero measure exactly when `Φ(t)` is `0` or
   `∞`.
+* `TauCeti.Probability.tiltedLaw_top_eq_one`: when `Φ(∞)` is finite, tilts at `∞` and `1`
+  yield the same measure.
 * `TauCeti.Probability.isProbabilityMeasure_tiltedLaw`,
   `TauCeti.Probability.isProbabilityMeasure_tiltedLaw_iff`: it is a probability measure exactly when
   `0 < Φ(t) < ∞`.
@@ -99,6 +101,20 @@ theorem tiltedLaw_eq_zero_iff {w : ℕ → ℝ≥0∞} {t : ℝ≥0∞} :
     tiltedLaw w t = 0 ↔ ∑' k, w k * t ^ k = 0 ∨ ∑' k, w k * t ^ k = ∞ := by
   simp only [Measure.ext_iff_singleton, tiltedLaw_singleton, FunLike.coe_zero, Pi.zero_apply,
     ENNReal.div_eq_zero_iff, forall_or_right, tsum_eq_zero_iff]
+
+/-- If the generating series is finite at `∞`, all positive-index weights vanish, so tilting at
+`∞` gives the same measure as tilting at `1`. Both measures vanish when the weights vanish. -/
+theorem tiltedLaw_top_eq_one {w : ℕ → ℝ≥0∞} (hΦ : ∑' k, w k * ∞ ^ k ≠ ∞) :
+    tiltedLaw w ∞ = tiltedLaw w 1 := by
+  have hterm (k : ℕ) : w k * ∞ ^ k = w k * (1 : ℝ≥0∞) ^ k := by
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp
+    have hw : w k = 0 := by
+      by_contra hw
+      exact ne_top_of_tsum_ne_top hΦ k (by rw [ENNReal.top_pow hk, ENNReal.mul_top hw])
+    simp [hw]
+  refine Measure.ext_of_singleton fun k ↦ ?_
+  simp_rw [tiltedLaw_singleton, hterm]
 
 /-- When `0 < Φ(t) < ∞`, the tilted law is a probability measure. -/
 theorem isProbabilityMeasure_tiltedLaw (w : ℕ → ℝ≥0∞) {t : ℝ≥0∞}

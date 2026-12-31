@@ -33,6 +33,7 @@ sum is finite strictly below the radius and infinite strictly above it.
   times the series with coefficients `(k + 1) a_{k+2}`.
 * `ENNReal.tsum_mul_pow_ne_zero`: the sum does not vanish at `t ≠ 0` when some coefficient is
   nonzero.
+* `ENNReal.tsum_factorial_mul_pow_eq_top`: the factorial series diverges at every nonzero argument.
 * `ENNReal.tendsto_tsum_mul_pow_nhdsLT`: the sum is left-continuous.
 * `ENNReal.continuousOn_tsum_mul_pow`: the sum is continuous on `[0, T]` when it is finite at `T`.
 * `ENNReal.tsum_coe_mul_pow_ne_top_of_lt_radius`,
@@ -51,6 +52,28 @@ namespace ENNReal
 /-- A power series with coefficients in `[0, ∞]` is a monotone function on `[0, ∞]`. -/
 theorem monotone_tsum_mul_pow (a : ℕ → ℝ≥0∞) : Monotone fun t : ℝ≥0∞ ↦ ∑' k, a k * t ^ k :=
   fun _ _ h ↦ _root_.tsum_le_tsum fun _ ↦ by gcongr
+
+/-- The generating series of the factorial weights is infinite at every nonzero argument. -/
+theorem tsum_factorial_mul_pow_eq_top {s : ℝ≥0∞} (hs : s ≠ 0) :
+    (∑' k : ℕ, (k.factorial : ℝ≥0∞) * s ^ k) = ∞ := by
+  by_cases hst : s = ∞
+  · subst s
+    exact tsum_eq_top_of_eq_top ⟨1, by simp⟩
+  · by_contra hΦ
+    have hr : 0 < s.toReal := ENNReal.toReal_pos hs hst
+    have ha := (by
+      simpa [ENNReal.toReal_mul, ENNReal.toReal_pow] using ENNReal.summable_toReal hΦ :
+      Summable fun k : ℕ ↦ (k.factorial : ℝ) * s.toReal ^ k).tendsto_atTop_zero
+    have hb := (Real.summable_pow_div_factorial (s.toReal)⁻¹).tendsto_atTop_zero
+    -- The terms and their reciprocals would both tend to zero.
+    have hone (n : ℕ) :
+        (n.factorial : ℝ) * s.toReal ^ n * ((s.toReal)⁻¹ ^ n / n.factorial) = 1 := by
+      have hn : (n.factorial : ℝ) ≠ 0 := by positivity
+      field_simp [hn, hr.ne']
+      rw [one_div, ← mul_pow, mul_inv_cancel₀ hr.ne', one_pow]
+    have hlim : Tendsto (fun _ : ℕ ↦ (1 : ℝ)) atTop (𝓝 0) := by
+      simpa only [hone, mul_zero] using ha.mul hb
+    exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds hlim)
 
 /-- A power series with coefficients in `[0, ∞]` is its constant term plus `t` times the series of
 the shifted coefficients. -/
