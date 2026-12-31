@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Topology.Algebra.Module.LinearTopology.ShriekTensorCompletion.Monoidal
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.Topology.Algebra.LinearMapCompletion
 import TauCeti.Topology.Algebra.LinearTopology
 import TauCeti.Topology.Algebra.Module.LinearTopology.Completion
@@ -77,22 +79,14 @@ variable {A R V W : Type*} [CommRing R] [Ring A]
   [AddCommGroup V] [Module R V] [Module A V] [SMulCommClass R A V] [TopologicalSpace V]
   [AddCommGroup W] [Module R W] [TopologicalSpace W]
 
-omit [TopologicalSpace V] [TopologicalSpace W] in
-/-- The action of `a : A` on `V ⊗[R] W` is induced by its action on `V`. -/
-private theorem map_toModuleEnd_id_apply [SMulCommClass A R V] (a : A)
-    (z : V ⊗[R] W) : TensorProduct.map (Module.toModuleEnd R V a) .id z = a • z := by
-  induction z with
-  | tmul v w => simp [smul_tmul']
-  | add y z hy hz => rw [map_add, hy, hz, smul_add]
-
 /-- If the elements of `A` act continuously on `V`, they act continuously on `V ⊗[R] W`. -/
 scoped instance instContinuousConstSMulLeft [ContinuousConstSMul A V] :
     ContinuousConstSMul A (V ⊗[R] W) where
   continuous_const_smul a := by
     have := SMulCommClass.symm R A V
     have h := continuous_tensorMap (W := W) (W' := W)
-      (⟨Module.toModuleEnd R V a, continuous_const_smul a⟩ : V →L[R] V) (.id R W)
-    exact h.congr (map_toModuleEnd_id_apply a)
+      (⟨DistribSMul.toLinearMap R V a, continuous_const_smul a⟩ : V →L[R] V) (.id R W)
+    exact h.congr (tensorProductMap_toLinearMap_eq_smul a)
 
 /-- If the topology of `V` is linear over `A`, then so is the topology of `V ⊗[R] W`. -/
 scoped instance instIsLinearTopologyLeft [ContinuousAdd V] [IsLinearTopology A V] :
@@ -102,7 +96,7 @@ scoped instance instIsLinearTopologyLeft [ContinuousAdd V] [IsLinearTopology A V
   -- submodules defining the topology of `V ⊗[R] W` are stable under `A`.
   refine .mk_of_hasBasis' A (S := Submodule A (V ⊗[R] W))
     (ι := {p : Submodule R V × Submodule R W //
-      ∀ a : A, p.1 ≤ p.1.comap (Module.toModuleEnd R V a)})
+      ∀ a : A, p.1 ≤ p.1.comap (DistribSMul.toLinearMap R V a)})
     (p := fun p ↦ IsOpen (p.val.1 : Set V) ∧ IsOpen (p.val.2 : Set W))
     (s := fun p ↦
       { toAddSubmonoid := (LinearMap.ker (TensorProduct.map p.val.1.mkQ p.val.2.mkQ)).toAddSubmonoid
@@ -110,11 +104,11 @@ scoped instance instIsLinearTopologyLeft [ContinuousAdd V] [IsLinearTopology A V
   · have hU (v : V) (hv : v ∈ p.val.1) : a • v ∈ p.val.1 := by simpa using p.property a hv
     have h : LinearMap.ker (TensorProduct.map p.val.1.mkQ p.val.2.mkQ) ≤
         (LinearMap.ker (TensorProduct.map p.val.1.mkQ p.val.2.mkQ)).comap
-          (TensorProduct.map (Module.toModuleEnd R V a) .id) :=
+          (TensorProduct.map (DistribSMul.toLinearMap R V a) .id) :=
       TensorProduct.ker_map_mkQ_le_iff.2
         ⟨fun v hv w ↦ by simp [(Submodule.Quotient.mk_eq_zero _).2 (hU v hv)],
           fun v w hw ↦ by simp [(Submodule.Quotient.mk_eq_zero _).2 hw]⟩
-    exact map_toModuleEnd_id_apply a z ▸ h hz
+    exact tensorProductMap_toLinearMap_eq_smul a z ▸ h hz
   · refine (hasBasis_nhds_zero_tensorProduct R V W).to_hasBasis (fun ⟨U, T⟩ ⟨hU, hT⟩ ↦ ?_)
       fun p hp ↦ ⟨p.val, hp, subset_rfl⟩
     obtain ⟨N, hN, hNU⟩ := (IsLinearTopology.hasBasis_open_submodule A).mem_iff.1
@@ -205,12 +199,10 @@ elements `1 ⊗ m`. -/
 theorem continuousLinearMap_ext_baseChange {E : Type*} [AddCommMonoid E] [Module S E]
     [TopologicalSpace E] [T2Space E] {f g : ShriekTensorCompletion R S M →L[S] E}
     (h : ∀ m, f (1 ⊗ₜ[R] m : S ⊗[R] M) = g (1 ⊗ₜ[R] m : S ⊗[R] M)) : f = g := by
-  refine ContinuousLinearMap.ext_completion fun z ↦ ?_
-  induction z with
-  | tmul s m =>
-    have hs := congr_arg (s • ·) (h m)
-    simpa only [← map_smul, smul_coe_tmul, smul_eq_mul, mul_one] using hs
-  | add a b ha hb => simp only [Completion.coe_add, map_add, ha, hb]
+  have h' : f.toLinearMap ∘ₗ (Completion.toComplL (S := S) (α := S ⊗[R] M)).toLinearMap =
+      g.toLinearMap ∘ₗ Completion.toComplL.toLinearMap :=
+    LinearMap.ext_one_tmul fun m ↦ by simpa using h m
+  exact ContinuousLinearMap.ext_completion fun z ↦ by simpa using LinearMap.congr_fun h' z
 
 @[simp]
 theorem baseChange_id : baseChange S (.id R M) = .id S (ShriekTensorCompletion R S M) := by
@@ -362,13 +354,9 @@ private theorem continuous_liftBaseChange_of_forall [TopologicalSpace N] [Contin
   rw [ContinuousAt, map_zero, (IsLinearTopology.hasBasis_open_submodule S).tendsto_right_iff]
   intro P hP
   obtain ⟨U, hU, hUP⟩ := hf P hP
-  have h := isOpen_ker_tensorMap_mkQ (R := R) (U := (⊥ : Submodule R S)) (isOpen_discrete _) hU
-  refine mem_of_superset (h.mem_nhds (zero_mem _)) ?_
-  refine TensorProduct.ker_map_mkQ_le_iff
-    (K := (P.comap (f.liftBaseChange S)).restrictScalars R).2 ⟨?_, fun s m hm ↦ ?_⟩
-  · rintro _ rfl m
-    simp
-  · simpa using P.smul_mem s (hUP hm)
+  exact (isOpen_tensorProduct_iff (P := (P.comap (f.liftBaseChange S)).restrictScalars R)).2
+    ⟨⊥, U, isOpen_discrete _, hU, by simp, fun s m hm ↦ by simpa using P.smul_mem s (hUP hm)⟩
+    |>.mem_nhds (zero_mem _)
 
 /-- The `S`-linear extension `S ⊗[R] M → N`, `s ⊗ m ↦ s • f m`, of a continuous `R`-linear map
 `f : M → N` to a linearly topologized `S`-module is continuous. -/
@@ -457,9 +445,8 @@ noncomputable def lid [TopologicalSpace R] [DiscreteTopology R] [IsLinearTopolog
 theorem lid_coe [TopologicalSpace R] [DiscreteTopology R] [IsLinearTopology R N] (z : R ⊗[R] N) :
     lid R N z = TensorProduct.lid R N z := by
   refine (liftBaseChange_coe R (.id R N) z).trans ?_
-  induction z with
-  | tmul r x => simp
-  | add x y hx hy => rw [map_add, hx, hy, map_add]
+  exact LinearMap.congr_fun (g := (TensorProduct.lid R N).toLinearMap)
+    (LinearMap.ext_one_tmul fun x ↦ by simp) z
 
 @[simp]
 theorem lid_symm_apply [TopologicalSpace R] [DiscreteTopology R] [IsLinearTopology R N] (x : N) :
@@ -488,12 +475,10 @@ The map is continuous if addition in `M` is separately continuous, which is not 
 private theorem exists_isOpen_le_comap_mk (P : Submodule R (ShriekTensorCompletion R S M))
     (hP : IsOpen (P : Set (ShriekTensorCompletion R S M))) :
     ∃ U : Submodule R M, IsOpen (U : Set M) ∧ U ≤ P.comap (mk R S M 1) := by
-  have h := (hP.preimage (Completion.continuous_coe (S ⊗[R] M))).mem_nhds
-    (show ((0 : S ⊗[R] M) : ShriekTensorCompletion R S M) ∈ P by simp)
-  obtain ⟨⟨V, U⟩, ⟨-, hU⟩, hVU⟩ := (hasBasis_nhds_zero_tensorProduct R S M).mem_iff.1 h
-  refine ⟨U, hU, fun m hm ↦ ?_⟩
-  rw [Submodule.mem_comap, mk_apply]
-  exact hVU (LinearMap.mem_ker.2 (by simp [(Submodule.Quotient.mk_eq_zero U).2 hm]))
+  obtain ⟨-, U, -, hU, -, hUP⟩ := (isOpen_tensorProduct_iff
+    (P := P.comap (Completion.toComplL (S := R) (α := S ⊗[R] M)).toLinearMap)).1
+      (hP.preimage (Completion.continuous_coe _))
+  exact ⟨U, hU, fun m hm ↦ by simpa using hUP 1 m hm⟩
 
 end Preimage
 

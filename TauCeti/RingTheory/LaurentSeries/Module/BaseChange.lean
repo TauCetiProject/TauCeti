@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.Topology.Algebra.Module.LinearTopology.ShriekTensorCompletion.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.RingTheory.HahnSeries.Multiplication
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
@@ -84,18 +85,15 @@ theorem ofTensorProduct_tmul_smul (s : S) (f : R⸨X⸩) (x : HahnModule ℤ R V
   ext n
   have hf : (mapRingHom (algebraMap R S) f).support ⊆ f.support :=
     fun i hi h ↦ hi (by simp [h])
-  have hx : ((of S).symm (ofTensorProduct R S V (s ⊗ₜ[R] x))).support ⊆ ((of R).symm x).support :=
-    fun m hm h ↦ hm (by simp [h])
-  rw [coeff_ofTensorProduct_tmul, _root_.HahnModule.coeff_smul, _root_.HahnModule.coeff_smul,
-    tmul_sum]
-  refine ((Finset.sum_subset (fun ij hij ↦ ?_) fun ij hij hij' ↦ ?_).trans
-    (Finset.sum_congr rfl fun ij _ ↦ ?_)).symm
-  · rw [Finset.mem_vaddAntidiagonal] at hij ⊢
-    exact ⟨hf hij.1, hx hij.2.1, hij.2.2⟩
-  · contrapose! hij'
-    rw [Finset.mem_vaddAntidiagonal] at hij ⊢
-    exact ⟨left_ne_zero_of_smul hij', right_ne_zero_of_smul hij', hij.2.2⟩
-  · simp [smul_tmul', Algebra.smul_def]
+  have hx : (of S).symm (ofTensorProduct R S V (s ⊗ₜ[R] x)) =
+      ((of R).symm x).map (TensorProduct.mk R S V s) := by
+    ext
+    simp
+  have h := congr(((of R).symm $(map_smul_linearMap (TensorProduct.mk R S V s) f x)).coeff n)
+  rw [_root_.HahnModule.coeff_smul] at h
+  rw [coeff_ofTensorProduct_tmul, coeff_smul_left f.isPWO_support hf]
+  simp only [hx]
+  simpa [smul_tmul', Algebra.smul_def] using h
 
 variable (R V) in
 /-- The monomial map `v ↦ v tⁿ` as a linear map to `V((t))`. -/
