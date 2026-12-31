@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Lie.TestFunction.Adelic.Involution
 public import TauCeti.Geometry.Lie.TestFunction.Adelic.Stage
 public import TauCeti.Geometry.Lie.TestFunction.Adelic.Translate
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
-import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Lie.TestFunction.Convolution.Continuity
 import TauCeti.Geometry.Lie.TestFunction.LeftTranslate
 import TauCeti.Geometry.Lie.TestFunction.RightDeriv.Continuity
