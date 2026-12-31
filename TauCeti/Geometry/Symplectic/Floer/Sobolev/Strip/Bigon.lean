@@ -21,7 +21,9 @@ Let `u` be a holomorphic function on a strip `-ε < Im z < 1 + ε` whose derivat
 `c m ≤ |u'| ≤ C m` with `m(z) = exp (min (θ₁ Re z) (-θ₂ Re z))` and `θ₁, θ₂ ∈ (0, π)`. On the
 closed strip `0 ≤ Im z ≤ 1` it has limits at both ends, and runs between the curves `s ↦ u(s)` and
 `s ↦ u(s + i)`. These are the asymptotics of a conformal parametrization of a bigon whose sides
-meet at the angles `θ₁` at `-∞` and `θ₂` at `∞`; they are derived from the geometry of the bigon in
+meet at the angles `θ₁` at `-∞` and `θ₂` at `∞`. For a bigon in `ℂ` with analytic corners
+(`TauCeti.HasAnalyticCornerAt`) they are derived in
+`TauCeti.Analysis.Complex.Conformal.Strip.CornerAsymptotics`, and regularity follows in
 `TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.EmbeddedBigon`. The linearization of the
 Cauchy–Riemann equation at `u`, with the boundary lines constrained to these curves, is
 `ξ ↦ ∂s ξ + i ∂t ξ` on sections with `ξ (s, 0) ∈ ℝ u'(s)` and `ξ (s, 1) ∈ ℝ u'(s + i)`.

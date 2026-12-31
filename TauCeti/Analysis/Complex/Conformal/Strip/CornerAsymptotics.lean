@@ -21,16 +21,16 @@ import TauCeti.Analysis.Complex.UpperLogContinuity
 # Corner asymptotics of the strip map of a bigon
 
 Let `u` be a conformal map of the open strip `0 < Im z < 1` into `Ω ⊆ ℂ`, continuous and injective
-up to the boundary lines, which it sends to `frontier Ω`, with limits `x` and `y` at the two ends.
-If `Ω` has analytic corners (`TauCeti.HasAnalyticCornerAt`) of openings `θ₁` at `x` and `θ₂` at `y`,
-and its frontier is an analytic arc near each other point, then `u` extends holomorphically to a
+up to the boundary lines, with limits `x` and `y` at the two ends. If `Ω` has analytic corners
+(`TauCeti.HasAnalyticCornerAt`) of openings `θ₁` at `x` and `θ₂` at `y`, and is one side of an
+analytic arc near each value of `u` on the boundary lines, then `u` extends holomorphically to a
 strip `-ε < Im z < 1 + ε`, on which
 
 `c * exp (min (θ₁ Re z) (-θ₂ Re z)) ≤ |u' z| ≤ C * exp (min (θ₁ Re z) (-θ₂ Re z))`
 
-for some `c > 0`. The width `ε` and the constants do not depend on `z`. These bounds are the
-hypotheses under which the strip is a regular solution of the Cauchy–Riemann equation in
-`TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Bigon`.
+for some `c > 0`. The width `ε` and the constants do not depend on `z`. For openings
+`θ₁, θ₂ ∈ (0, π)` these bounds are the hypotheses under which the strip is a regular solution of
+the Cauchy–Riemann equation in `TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Bigon`.
 
 Near the negative end the coordinate `w = exp (π z)` turns `u` into a conformal map of a half-disc
 at an analytic corner, so `u z = φ (h (exp (π z)) ^ (θ₁ / π))` with `h` and `φ` conformal at `0`, by
@@ -552,19 +552,18 @@ private theorem exists_extension_bounds (h : IsCornerStrip Ω θ₁ θ₂ x y u)
 end IsCornerStrip
 
 /-- **Corner asymptotics of a strip map.** Let `u` be holomorphic on the open strip `0 < Im z < 1`
-with values in `Ω`, continuous and injective on the closed strip, with the boundary lines sent to
-`frontier Ω`, and let `u` tend to `x` and `y` at the negative and positive ends. Suppose that `Ω`
-has analytic corners of openings `θ₁` at `x` and `θ₂` at `y`, both in `(0, 2π)`, and that
-`frontier Ω` is an analytic arc near each of its other points. Then `u` extends holomorphically past
-both boundary lines, to a strip `-ε < Im z < 1 + ε`, where the derivative of the extension is
-comparable to `exp (min (θ₁ Re z) (-θ₂ Re z))`. -/
+with values in `Ω`, continuous and injective on the closed strip, avoiding `x` and `y` there, and
+let `u` tend to `x` and `y` at the negative and positive ends. Suppose that `Ω` has analytic corners
+of openings `θ₁` at `x` and `θ₂` at `y`, both in `(0, 2π)`, and an analytic corner of opening `π`,
+that is, is one side of an analytic arc, at each value of `u` on the boundary lines. Then `u`
+extends holomorphically past both boundary lines, to a strip `-ε < Im z < 1 + ε`, where the
+derivative of the extension is comparable to `exp (min (θ₁ Re z) (-θ₂ Re z))`. -/
 theorem exists_eqOn_closedStrip_bounds_deriv_of_hasAnalyticCornerAt {Ω : Set ℂ} {θ₁ θ₂ : ℝ}
     {x y : ℂ} {u : ℂ → ℂ} (hθ₁ : θ₁ ∈ Ioo 0 (2 * π)) (hθ₂ : θ₂ ∈ Ioo 0 (2 * π))
     (hx : HasAnalyticCornerAt Ω θ₁ x) (hy : HasAnalyticCornerAt Ω θ₂ y)
-    (hΩ : ∀ p ∈ frontier Ω \ {x, y}, HasAnalyticCornerAt Ω π p)
+    (hΩ : ∀ z : ℂ, z.im = 0 ∨ z.im = 1 → HasAnalyticCornerAt Ω π (u z))
     (huc : ContinuousOn u {z | z.im ∈ Icc 0 1}) (hud : DifferentiableOn ℂ u {z | z.im ∈ Ioo 0 1})
     (hui : InjOn u {z | z.im ∈ Icc 0 1}) (huΩ : MapsTo u {z | z.im ∈ Ioo 0 1} Ω)
-    (hub : MapsTo u {z | z.im = 0 ∨ z.im = 1} (frontier Ω))
     (huxy : MapsTo u {z | z.im ∈ Icc 0 1} {x, y}ᶜ)
     (hux : Tendsto u (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 x))
     (huy : Tendsto u (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 y)) :
@@ -578,12 +577,12 @@ theorem exists_eqOn_closedStrip_bounds_deriv_of_hasAnalyticCornerAt {Ω : Set �
       right_mem := hθ₂
       left_corner := hx
       right_corner := hy
-      edge := fun z hz => hΩ _ ⟨hub hz, huxy (by rcases hz with hz | hz <;> simp [hz])⟩
+      edge := hΩ
       continuousOn := huc
       differentiableOn := hud
       injOn := hui
       mapsTo := huΩ
-      mem_frontier := fun _ hz => hub hz
+      mem_frontier := fun z hz => (hΩ z hz).mem_frontier ⟨Real.pi_pos, by linarith [Real.pi_pos]⟩
       notMem := fun _ hz => huxy hz
       tendsto_left := hux
       tendsto_right := huy }
@@ -616,8 +615,9 @@ theorem exists_bijOn_strip_bounds_deriv_of_isJordanCurve_frontier {Ω : Set ℂ}
     exists_continuousOn_bijOn_strip_of_isJordanCurve_frontier hΩo hΩc hΩb hΩJ
       (hΩx.mem_frontier (Ioo_subset_Ioc_self hθ₁)) (hΩy.mem_frontier (Ioo_subset_Ioc_self hθ₂)) hxy
   obtain ⟨ε, hε, c, hc, C, v, hvu, hvd, hb⟩ :=
-    exists_eqOn_closedStrip_bounds_deriv_of_hasAnalyticCornerAt hθ₁ hθ₂ hΩx hΩy hΩ huc hud
-      hucl.injOn huΩ.mapsTo (fun z hz => (hub.mapsTo hz).1) (fun z hz => (hucl.mapsTo hz).2) hux huy
+    exists_eqOn_closedStrip_bounds_deriv_of_hasAnalyticCornerAt hθ₁ hθ₂ hΩx hΩy
+      (fun z hz => hΩ _ (hub.mapsTo hz)) huc hud hucl.injOn huΩ.mapsTo
+      (fun z hz => (hucl.mapsTo hz).2) hux huy
   have hbd : {z : ℂ | z.im = 0 ∨ z.im = 1} ⊆ {z | z.im ∈ Icc 0 1} := by
     rintro z (hz | hz) <;> simp [hz]
   have hop : {z : ℂ | z.im ∈ Ioo 0 1} ⊆ {z | z.im ∈ Icc 0 1} := fun _ hz => Ioo_subset_Icc_self hz

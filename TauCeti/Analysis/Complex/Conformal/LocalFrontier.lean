@@ -16,18 +16,17 @@ import TauCeti.Logic.Function.Update
 /-!
 # Frontiers of local half-planes and sectors
 
-When a domain agrees locally with an open half-plane, its frontier lies on the bounding line.
-When it agrees locally with an open sector, its frontier away from the vertex lies on the
-bounding rays, and the vertex itself lies on the frontier. When it agrees far out with an open
-sector of opening less than `2π`, some point lies outside its closure. When it agrees far out with
-an open half-strip, its frontier far out lies on the two bounding rays, and again some point lies
-outside its closure; the same holds when far out it misses an open half-strip. The exponential
-coordinate `exp (π * I - ζ)` is injective on the closed strip `0 ≤ im ζ ≤ π`, real on its bounding
-lines and in the upper half-plane inside it, and on the closed half-strip it tends to `0` at
-infinity. Composed with `f (-w⁻¹)` and filled in by `0` at the origin, this coordinate is
-continuous and injective on a half-ball (`TauCeti.continuousOn_update_exp_pi_mul_I_sub`,
-`TauCeti.injOn_update_exp_pi_mul_I_sub`). These facts supply the boundary conditions for polygonal
-conformal maps.
+When a domain agrees locally with an open half-plane, its frontier lies on the bounding line. When
+it agrees locally with an open sector, its frontier away from the vertex lies on the bounding rays.
+When it agrees far out with an open sector of opening less than `2π`, some point lies outside its
+closure. When it agrees far out with an open half-strip, its frontier far out lies on the two
+bounding rays, and again some point lies outside its closure; the same holds when far out it misses
+an open half-strip. The exponential coordinate `exp (π * I - ζ)` is injective on the closed strip
+`0 ≤ im ζ ≤ π`, real on its bounding lines and in the upper half-plane inside it, and on the closed
+half-strip it tends to `0` at infinity. Composed with `f (-w⁻¹)` and filled in by `0` at the origin,
+this coordinate is continuous and injective on a half-ball
+(`TauCeti.continuousOn_update_exp_pi_mul_I_sub`, `TauCeti.injOn_update_exp_pi_mul_I_sub`). These
+facts supply the boundary conditions for polygonal conformal maps.
 -/
 
 public section
@@ -82,32 +81,6 @@ theorem abs_arg_div_eq_of_mem_frontier {V : Set ℂ} {v b z : ℂ} {α : ℝ}
       ← hO.isOpenMap_subtypeVal.preimage_frontier_eq_frontier_preimage continuous_subtypeVal]
     exact hzU
   exact frontier_lt_subset_eq hφ.domRestrict continuous_const hfr
-
-/-- If a set `U` coincides near `v`, away from `v` itself, with the open sector
-`{|arg ((z - v) / b)| < α}` of half-opening `α ∈ (0, π]`, then the vertex `v` lies on the frontier
-of `U`. -/
-theorem mem_frontier_of_forall_mem_iff_abs_arg_lt {v b : ℂ} {ρ α : ℝ}
-    (hρ : 0 < ρ) (hb : b ≠ 0) (hα₀ : 0 < α) (hα : α ≤ Real.pi)
-    (hU : ∀ z ∈ ball v ρ, z ≠ v → (z ∈ U ↔ |((z - v) / b).arg| < α)) : v ∈ frontier U := by
-  -- the ray `t ↦ v + (s * t) * b` leaves `v` in the direction `s * b`
-  have hlim (s : ℝ) : Filter.Tendsto (fun t : ℝ => v + ((s * t : ℝ) : ℂ) * b) (𝓝[>] 0) (𝓝 v) := by
-    have hc : Continuous fun t : ℝ => v + ((s * t : ℝ) : ℂ) * b := by fun_prop
-    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
-  have hmem (s : ℝ) (hs : s ≠ 0) : ∀ᶠ t in 𝓝[>] (0 : ℝ),
-      0 < t ∧ (v + ((s * t : ℝ) : ℂ) * b ∈ U ↔ |(((s * t : ℝ) : ℂ)).arg| < α) := by
-    filter_upwards [(hlim s).eventually (ball_mem_nhds v hρ), self_mem_nhdsWithin]
-      with t ht (htpos : 0 < t)
-    refine ⟨htpos, ?_⟩
-    rw [hU _ ht (by simp [hs, htpos.ne', hb]), add_sub_cancel_left, mul_div_cancel_right₀ _ hb]
-  rw [frontier_eq_closure_inter_closure]
-  refine ⟨mem_closure_of_tendsto (hlim 1) ?_, mem_closure_of_tendsto (hlim (-1)) ?_⟩
-  · filter_upwards [hmem 1 one_ne_zero] with t ⟨ht, h⟩
-    rw [h, arg_ofReal_of_nonneg (by positivity), abs_zero]
-    exact hα₀
-  · filter_upwards [hmem (-1) (by norm_num)] with t ⟨ht, h⟩ htU
-    have harg := h.mp htU
-    rw [arg_ofReal_of_neg (by linarith), abs_of_pos Real.pi_pos] at harg
-    exact harg.not_ge hα
 
 /-! ### Preconnected approach regions at a side or a vertex -/
 

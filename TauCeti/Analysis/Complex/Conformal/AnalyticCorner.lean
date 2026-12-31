@@ -141,7 +141,9 @@ theorem of_forall_mem_iff_im_div_pos {w q b : ℂ} {ρ : ℝ} (hρ : 0 < ρ) (hb
   have h : (z - w) / b = (z - q) / b - (w - q) / b := by ring
   rw [hΩ z hz, h, sub_im, hw, sub_zero]
 
-/-- The vertex of an analytic corner of opening `θ ∈ (0, 2π]` is a frontier point. -/
+/-- The vertex of an analytic corner of opening `θ ∈ (0, 2π]` is a frontier point. With
+`TauCeti.HasAnalyticCornerAt.of_forall_mem_iff_abs_arg_lt` this applies to the vertex of a set which
+is a straight sector near it. -/
 theorem mem_frontier (h : HasAnalyticCornerAt Ω θ p) (hθ : θ ∈ Ioc 0 (2 * π)) : p ∈ frontier Ω := by
   obtain ⟨ψ, hψ, hψ₀, hψ', hΩ⟩ := h
   -- the points whose coordinate is on the ray `t * b`, `t > 0`, accumulate at `p`
@@ -204,43 +206,6 @@ private theorem exists_chart (h : HasAnalyticCornerAt Ω θ p) :
       (hnear.and (hc.eventually (gt_mem_nhds hlt)))).exists
     exact hy (hy₁.2 hy₂)
 
-/-- A holomorphic function on a disc about a real point `x`, with a zero at `x`, positive real part
-on the upper half-disc and `h (conj z) = -conj (h z)`, has a derivative at `x` on the closed
-negative imaginary axis. -/
-private theorem deriv_re_eq_zero_and_im_nonpos {h : ℂ → ℂ} {x s : ℝ} (hs : 0 < s)
-    (hh : DifferentiableOn ℂ h (ball (x : ℂ) s)) (hx : h x = 0)
-    (hpos : ∀ z ∈ ball (x : ℂ) s, 0 < z.im → 0 < (h z).re)
-    (hconj : ∀ z ∈ ball (x : ℂ) s, h (starRingEnd ℂ z) = -starRingEnd ℂ (h z)) :
-    (deriv h x).re = 0 ∧ (deriv h x).im ≤ 0 := by
-  have hd := (hh.differentiableAt (ball_mem_nhds _ hs)).hasDerivAt
-  -- the difference quotient along a ray `x + t * b`, for `t > 0`
-  have hlim (b : ℂ) : Tendsto (fun t : ℝ => ((t⁻¹ : ℝ) : ℂ) * h (x + t * b)) (𝓝[>] 0)
-      (𝓝 (deriv h x * b)) := by
-    have hray : HasDerivAt (fun t : ℝ => h (x + t * b)) (deriv h x * b) 0 := by
-      have h₁ : HasDerivAt (fun t : ℝ => (x : ℂ) + t * b) b 0 := by
-        simpa using ((hasDerivAt_id (0 : ℝ)).ofReal_comp.mul_const b).const_add (x : ℂ)
-      exact HasDerivAt.comp (h₂ := h) 0 (by simpa using hd) h₁
-    simpa [hx] using hray.tendsto_slope_zero_right
-  have hball (b : ℂ) : ∀ᶠ t : ℝ in 𝓝[>] 0, (x : ℂ) + t * b ∈ ball (x : ℂ) s := by
-    have hc : Continuous fun t : ℝ => (x : ℂ) + t * b := by fun_prop
-    exact ((hc.tendsto' 0 _ (by simp)).mono_left nhdsWithin_le_nhds).eventually
-      (ball_mem_nhds _ hs)
-  constructor
-  · have h₁ := (continuous_re.tendsto _).comp (hlim 1)
-    rw [mul_one] at h₁
-    refine tendsto_nhds_unique (h₁.congr' ?_) tendsto_const_nhds
-    filter_upwards [hball 1] with t ht
-    have h₂ := congrArg re (hconj _ ht)
-    simp only [map_add, map_mul, conj_ofReal, map_one, neg_re, conj_re] at h₂
-    rw [Function.comp_apply, re_ofReal_mul, show (h (x + t * 1)).re = 0 by linarith, mul_zero]
-  · have h₁ := (continuous_re.tendsto _).comp (hlim I)
-    have h₂ : 0 ≤ (deriv h x * I).re := by
-      refine ge_of_tendsto h₁ ?_
-      filter_upwards [hball I, self_mem_nhdsWithin] with t ht (ht₀ : 0 < t)
-      rw [Function.comp_apply, re_ofReal_mul]
-      exact mul_nonneg (inv_nonneg.2 ht₀.le) (hpos _ ht (by simpa using ht₀)).le
-    simpa using h₂
-
 /-- **A conformal map at an analytic corner is a power.** Let `Ω` have an analytic corner of opening
 `θ ∈ (0, 2π)` at `g x`, where `g` is holomorphic on an upper half-disc about the real point `x`,
 with values in `Ω`, and is continuous and injective up to the diameter, whose points other than `x`
@@ -286,7 +251,7 @@ theorem exists_eqOn_comp_cpow {g : ℂ → ℂ} {x r : ℝ} (hΩ : HasAnalyticCo
       fun z hz hzi hz₀ => by
         have hzx : z ≠ x := by rintro rfl; exact hz₀ hψ₀
         exact hβ ▸ hray _ ⟨hsU ⟨hz, hzi.ge⟩, hgfr z (hsub hz) hzi hzx⟩ (hne ⟨hz, hzi.ge⟩ hzx)
-  obtain ⟨hre, him⟩ := deriv_re_eq_zero_and_im_nonpos hs hhd hh₀ hhpos hhconj
+  obtain ⟨hre, him⟩ := deriv_re_eq_zero_and_im_nonpos (ball_mem_nhds _ hs) hhpos hhconj
   exact ⟨s, ⟨hs, hsr⟩, h, φ, hhd, fun z hz => deriv_ne_zero_of_injOn hhd isOpen_ball hhi hz, hh₀,
     hre, him.lt_of_ne fun h0 => hh' (Complex.ext hre h0), hφ, hφ', fun z hz =>
       (congrArg φ (hhf hz)).trans (hinv (hsU hz))⟩

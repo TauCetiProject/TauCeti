@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Vertex
+import TauCeti.Analysis.Complex.Conformal.AnalyticCorner
 import TauCeti.Analysis.Complex.Conformal.Jordan.Unbounded.EndMatching
 import TauCeti.Analysis.Complex.Conformal.Jordan.Unbounded.HalfStripExteriorEnd
 import TauCeti.Analysis.Complex.Conformal.Jordan.Unbounded.InfinityNormalization
@@ -136,8 +137,8 @@ private theorem exists_inverted_coordinate_of_polygonal_ends {ι : Type*} [Finit
   have := locallyConnectedSpace_frontier_image_inv_sub_of_frontier_eq hq hUb hd hfr
   have hvU (i : ι) : v i ∈ frontier U := by
     obtain ⟨r, hr, n, hn, hUi⟩ := hcorner i
-    exact mem_frontier_of_forall_mem_iff_abs_arg_lt hr hn
-      (by nlinarith [Real.pi_pos, (he i).1]) (by nlinarith [Real.pi_pos, (he i).2]) hUi
+    exact (HasAnalyticCornerAt.of_forall_mem_iff_abs_arg_lt hr hn hUi).mem_frontier
+      ⟨by nlinarith [Real.pi_pos, (he i).1], by nlinarith [Real.pi_pos, (he i).2]⟩
   have hqU {w : ℂ} (hw : w ∈ frontier U) : (w - q)⁻¹ ≠ 0 :=
     inv_ne_zero (sub_ne_zero.mpr fun h => hq (h ▸ frontier_subset_closure hw))
   -- a frontier point `w` which is not a vertex: otherwise the complement of the finitely many
