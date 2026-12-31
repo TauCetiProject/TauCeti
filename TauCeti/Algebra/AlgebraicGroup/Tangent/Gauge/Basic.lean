@@ -47,6 +47,7 @@ nonreduced ones included.
 ## Main definitions
 
 * `Derivation.pointRightLogDeriv D g`: the right logarithmic derivative `(D ∘ g) ⋆ g⁻¹`.
+* `Derivation.pointRightLogDerivLinearMap g`: the same as a `B`-linear map in `D`.
 * `Derivation.pointGauge D g A`: the gauge action `Ad g A - dlog g`.
 * `Derivation.pointGaugeMulAction D`: the gauge action as a `MulAction`, installed locally.
 * `Derivation.pointGaugeStabilizer D A`: the stabilizer of the connection `D + A`.
@@ -220,6 +221,28 @@ theorem pointRightLogDeriv_smul (b : B) (g : WithConv (H →ₐ[R] B)) :
   rw [algEquivSelf_derivation_smul_apply, algEquivSelf_pointRightLogDeriv_apply,
     algEquivSelf_pointRightLogDeriv_apply, h, smul_mul_assoc, ofConv_smul, LinearMap.smul_apply,
     smul_eq_mul]
+
+/-- The right logarithmic derivative is additive in the derivation. -/
+theorem add_pointRightLogDeriv (D' : Derivation R B B) (g : WithConv (H →ₐ[R] B)) :
+    (D + D').pointRightLogDeriv g = D.pointRightLogDeriv g + D'.pointRightLogDeriv g := by
+  apply toConv_algEquivSelf_comp_inj.mp
+  rw [Derivation.coe_add_linearMap, LinearMap.comp_add, toConv_add,
+    toConv_algEquivSelf_comp_pointRightLogDeriv, toConv_algEquivSelf_comp_pointRightLogDeriv,
+    toConv_algEquivSelf_comp_pointRightLogDeriv, Derivation.coe_add_linearMap, LinearMap.add_comp,
+    toConv_add, add_mul]
+
+/-- The right logarithmic derivative of a fixed point `g ∈ G(B)`, as a `B`-linear map in the
+derivation: the pullback along `g` of the right-invariant Maurer–Cartan form of `G`. -/
+noncomputable def pointRightLogDerivLinearMap (g : WithConv (H →ₐ[R] B)) :
+    Derivation R B B →ₗ[B] Derivation R H (Bialgebra.CounitAlgebra R H B) where
+  toFun D := D.pointRightLogDeriv g
+  map_add' D D' := D.add_pointRightLogDeriv D' g
+  map_smul' b D := D.pointRightLogDeriv_smul b g
+
+@[simp]
+theorem pointRightLogDerivLinearMap_apply (g : WithConv (H →ₐ[R] B)) :
+    pointRightLogDerivLinearMap g D = D.pointRightLogDeriv g :=
+  (rfl)
 
 /-- The identity point has zero logarithmic derivative. -/
 @[simp]

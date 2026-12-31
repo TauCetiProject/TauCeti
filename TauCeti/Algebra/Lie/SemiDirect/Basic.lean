@@ -41,6 +41,8 @@ product, and solvable when both factors are, because it is an extension of `L` b
 
 ## Main definitions
 
+* `LieAlgebra.SemiDirectSum.lift`: the homomorphism `(x, y) ↦ f x + g y` out of `K ⋊⁅ψ⁆ L` given by
+  compatible homomorphisms `f` and `g` out of the factors.
 * `LieIdeal.ad`: the adjoint action of `L` on an ideal `S`, as a Lie homomorphism
   `L →ₗ⁅R⁆ LieDerivation R S S`.  The `ψ` attached to a Lie subalgebra `H` is the composite
   `(LieIdeal.ad S).comp H.incl`.
@@ -83,6 +85,38 @@ product, and solvable when both factors are, because it is an extension of `L` b
 
 public section
 
+namespace LieAlgebra.SemiDirectSum
+
+variable {R K L A : Type*} [CommRing R] [LieRing K] [LieAlgebra R K] [LieRing L] [LieAlgebra R L]
+  [LieRing A] [LieAlgebra R A] {ψ : L →ₗ⁅R⁆ LieDerivation R K K}
+
+/-- **The universal property of a semidirect sum**: homomorphisms `f : K →ₗ⁅R⁆ A` and
+`g : L →ₗ⁅R⁆ A` with `⁅g y, f x⁆ = f (ψ y x)` combine to the homomorphism
+`(x, y) ↦ f x + g y` on `K ⋊⁅ψ⁆ L`. -/
+def lift (f : K →ₗ⁅R⁆ A) (g : L →ₗ⁅R⁆ A) (h : ∀ y x, ⁅g y, f x⁆ = f (ψ y x)) :
+    (K ⋊⁅ψ⁆ L) →ₗ⁅R⁆ A where
+  toLinearMap := (f : K →ₗ[R] A).coprod (g : L →ₗ[R] A) ∘ₗ (toProdl ψ).toLinearMap
+  map_lie' {z w} := by
+    have h' : ⁅f z.left, g w.right⁆ = -f (ψ w.right z.left) := by rw [← lie_skew, h]
+    simp [h, h']
+    abel
+
+@[simp]
+theorem lift_apply (f : K →ₗ⁅R⁆ A) (g : L →ₗ⁅R⁆ A) (h : ∀ y x, ⁅g y, f x⁆ = f (ψ y x))
+    (z : K ⋊⁅ψ⁆ L) : lift f g h z = f z.left + g z.right :=
+  (rfl)
+
+/-- A homomorphism out of a semidirect sum is determined by its restrictions to the factors. -/
+@[ext high]
+theorem lieHom_ext {f g : (K ⋊⁅ψ⁆ L) →ₗ⁅R⁆ A} (hl : f.comp (inl ψ) = g.comp (inl ψ))
+    (hr : f.comp (inr ψ) = g.comp (inr ψ)) : f = g := by
+  ext z
+  have hz : z = inl ψ z.left + inr ψ z.right := by simp
+  rw [hz, map_add, map_add]
+  exact congrArg₂ (· + ·) (DFunLike.congr_fun hl _) (DFunLike.congr_fun hr _)
+
+end LieAlgebra.SemiDirectSum
+
 namespace LieIdeal
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
@@ -123,22 +157,8 @@ variable (S : LieIdeal R L) (H : LieSubalgebra R L)
 /-- The canonical map from the semidirect sum of an ideal `S` and a Lie subalgebra `H` of `L`,
 twisted by the adjoint action of `H` on `S`, back to `L`: it adds the two components.  It is a
 homomorphism of Lie algebras because the twist is the adjoint action. -/
-def semiDirectSumHom : (↥S ⋊⁅(ad S).comp H.incl⁆ ↥H) →ₗ⁅R⁆ L where
-  toFun z := (z.left : L) + (z.right : L)
-  map_add' z w := by
-    simp only [LieAlgebra.SemiDirectSum.add_eq_mk]
-    push_cast
-    abel
-  map_smul' t z := by
-    simp only [LieAlgebra.SemiDirectSum.smul_eq_mk, RingHom.id_apply, smul_add]
-    push_cast
-    rfl
-  map_lie' {z w} := by
-    simp only [LieAlgebra.SemiDirectSum.lie_eq_mk, LieHom.comp_apply, LieSubalgebra.coe_incl,
-      ad_apply_apply, LieIdeal.coe_bracket_of_module, LieSubmodule.coe_add,
-      LieSubmodule.coe_sub, LieSubmodule.coe_bracket, LieSubalgebra.coe_bracket]
-    rw [add_lie, lie_add, lie_add, ← lie_skew (z.left : L) (w.right : L)]
-    abel_nf
+def semiDirectSumHom : (↥S ⋊⁅(ad S).comp H.incl⁆ ↥H) →ₗ⁅R⁆ L :=
+  LieAlgebra.SemiDirectSum.lift S.incl H.incl fun _ _ ↦ by simp
 
 @[simp]
 theorem semiDirectSumHom_apply (z : ↥S ⋊⁅(ad S).comp H.incl⁆ ↥H) :

@@ -103,6 +103,8 @@ action of the loop group on the affine Kac–Moody algebra.
 * `Derivation.adConnection_pointGauge_adDerivation`: gauge covariance of the adjoint connection.
 * `Derivation.tangentDeriv_adDerivation_of_pointGauge_eq_zero`: `(Ad g x)′ = Ad g (∇_ad x)` when `g`
   carries `D + A` to the trivial connection.
+* `Derivation.pointRightLogDeriv_lie`: the logarithmic derivative is flat, the Maurer–Cartan
+  equation for `(dg) g⁻¹`.
 * `Derivation.tangentDeriv_adDerivation`: `(Ad g x)′ = Ad g x′ + [dlog g, Ad g x]`.
 
 ## References
@@ -578,6 +580,23 @@ section GaugeCovariance
 variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [CommRing B] [Algebra R B] (D : Derivation R B B)
 
+/-- Differentiating the inverse of a point: `D ∘ g⁻¹ = -(g⁻¹ ⋆ (D ∘ g) ⋆ g⁻¹)`. -/
+theorem toConv_comp_toLinearMap_inv (g : WithConv (H →ₐ[R] B)) :
+    toConv ((D : B →ₗ[R] B) ∘ₗ (g⁻¹).ofConv.toLinearMap) =
+      -(toConv (g⁻¹).ofConv.toLinearMap * (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) *
+        toConv (g⁻¹).ofConv.toLinearMap)) := by
+  -- `D` kills the identity point, whose values are scalars.
+  have hD1 : toConv ((D : B →ₗ[R] B) ∘ₗ (1 : WithConv (H →ₗ[R] B)).ofConv) = 0 := by
+    refine ofConv_injective (LinearMap.ext fun a => ?_)
+    simp [LinearMap.convOne_apply]
+  -- Differentiate `g ⋆ g⁻¹ = 1` and multiply by `g⁻¹` on the left.
+  have h := Derivation.toConv_comp_convMul D (toConv g.ofConv.toLinearMap)
+    (toConv (g⁻¹).ofConv.toLinearMap)
+  rw [WithConv.algHom_toConv_mul_toConv_inv, hD1, ofConv_toConv, ofConv_toConv] at h
+  rw [← one_mul (toConv ((D : B →ₗ[R] B) ∘ₗ (g⁻¹).ofConv.toLinearMap)),
+    ← WithConv.algHom_toConv_inv_mul_toConv g, mul_assoc, eq_neg_of_add_eq_zero_right h.symm,
+    mul_neg]
+
 /-- **Gauge covariance of the adjoint connection.** The adjoint action of `g ∈ G(B)` carries the
 adjoint connection of `D + A` to that of its gauge transform `g · A = Ad g A - dlog g`:
 `∇_{g · A} (Ad g x) = Ad g (∇_A x)`. -/
@@ -587,24 +606,9 @@ theorem adConnection_pointGauge_adDerivation (g : WithConv (H →ₐ[R] B))
         (adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) x) =
       adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g)
         (D.adConnection A x) := by
-  have hGGi : toConv g.ofConv.toLinearMap * toConv (g⁻¹).ofConv.toLinearMap = 1 :=
-    WithConv.algHom_toConv_mul_toConv_inv g
   have hGiG (y : WithConv (H →ₗ[R] B)) :
       toConv (g⁻¹).ofConv.toLinearMap * (toConv g.ofConv.toLinearMap * y) = y := by
     rw [← mul_assoc, WithConv.algHom_toConv_inv_mul_toConv g, one_mul]
-  -- `D` kills the identity point, whose values are scalars.
-  have hD1 : toConv ((D : B →ₗ[R] B) ∘ₗ (1 : WithConv (H →ₗ[R] B)).ofConv) = 0 := by
-    refine ofConv_injective (LinearMap.ext fun a => ?_)
-    simp [LinearMap.convOne_apply]
-  -- Differentiating `g ⋆ g⁻¹ = 1` gives `D ∘ g⁻¹ = -(g⁻¹ ⋆ (D ∘ g) ⋆ g⁻¹)`.
-  have hDGi : toConv ((D : B →ₗ[R] B) ∘ₗ (g⁻¹).ofConv.toLinearMap) =
-      -(toConv (g⁻¹).ofConv.toLinearMap * (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) *
-        toConv (g⁻¹).ofConv.toLinearMap)) := by
-    have h := Derivation.toConv_comp_convMul D (toConv g.ofConv.toLinearMap)
-      (toConv (g⁻¹).ofConv.toLinearMap)
-    rw [hGGi, hD1, ofConv_toConv, ofConv_toConv] at h
-    rw [← hGiG (toConv ((D : B →ₗ[R] B) ∘ₗ (g⁻¹).ofConv.toLinearMap)),
-      eq_neg_of_add_eq_zero_right h.symm, mul_neg]
   have hAd (y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
       (Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
           ↑(adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) y) =
@@ -624,7 +628,7 @@ theorem adConnection_pointGauge_adDerivation (g : WithConv (H →ₐ[R] B))
     rw [toConv_algEquivSelf_comp_adConnection, pointGauge_def, Derivation.coe_sub_linearMap,
       LinearMap.comp_sub, toConv_sub, toConv_algEquivSelf_comp_pointRightLogDeriv, hAd, hAd,
       ofConv_toConv, Derivation.toConv_comp_convMul, ofConv_toConv,
-      Derivation.toConv_comp_convMul, hDGi]
+      Derivation.toConv_comp_convMul, toConv_comp_toLinearMap_inv]
     -- Both sides are now words in `g`, `g⁻¹`, `D ∘ g` and the coefficients of `A` and `x`.
     simp only [toConv_ofConv, mul_add, add_mul, mul_sub, sub_mul, mul_neg, mul_assoc, hGiG]
     abel
@@ -655,6 +659,33 @@ theorem tangentDeriv_adDerivation (g : WithConv (H →ₐ[R] B))
   have h := D.adConnection_pointGauge_adDerivation g 0 x
   rw [pointGauge_zero, adConnection_zero, adConnection_apply, neg_lie] at h
   rw [← h, neg_add_cancel_right]
+
+/-- **The logarithmic derivative is flat**: for two derivations `D` and `D'` of `B`,
+`dlog_⁅D, D'⁆ g = (dlog_D' g)′ᴰ - (dlog_D g)′ᴰ' - ⁅dlog_D g, dlog_D' g⁆`, where `x′ᴰ` is the
+derivative of `x` along `D`. This is the Maurer–Cartan equation `dω = ω ∧ ω` for the
+right-invariant form `ω = (dg) g⁻¹`. -/
+theorem pointRightLogDeriv_lie (D' : Derivation R B B) (g : WithConv (H →ₐ[R] B)) :
+    ⁅D, D'⁆.pointRightLogDeriv g =
+      D.tangentDeriv (D'.pointRightLogDeriv g) - D'.tangentDeriv (D.pointRightLogDeriv g) -
+        ⁅D.pointRightLogDeriv g, D'.pointRightLogDeriv g⁆ := by
+  have hDD : toConv (((⁅D, D'⁆ : Derivation R B B) : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) =
+      toConv ((D : B →ₗ[R] B) ∘ₗ (D' : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) -
+        toConv ((D' : B →ₗ[R] B) ∘ₗ (D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) :=
+    ofConv_injective (LinearMap.ext fun a ↦ commutator_apply (D1 := D) (D2 := D') _)
+  have hω (E : Derivation R B B) : (Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
+      (E.pointRightLogDeriv g : H →ₗ[R] Bialgebra.CounitAlgebra R H B) =
+        (toConv ((E : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) *
+          toConv (g⁻¹).ofConv.toLinearMap).ofConv := by
+    rw [← toConv_algEquivSelf_comp_pointRightLogDeriv, ofConv_toConv]
+  refine toConv_algEquivSelf_comp_injective ?_
+  beta_reduce
+  rw [toConv_algEquivSelf_comp_pointRightLogDeriv, hDD]
+  simp only [Derivation.coe_sub_linearMap, LinearMap.comp_sub, toConv_sub,
+    toConv_algEquivSelf_comp_tangentDeriv, toConv_algEquivSelf_comp_lie, hω, toConv_ofConv,
+    Derivation.toConv_comp_convMul, toConv_comp_toLinearMap_inv]
+  -- Both sides are now words in `g⁻¹`, `D ∘ g`, `D' ∘ g` and their second derivatives.
+  simp only [sub_mul, mul_neg, mul_assoc]
+  abel
 
 end GaugeCovariance
 

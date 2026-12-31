@@ -1,0 +1,243 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Lie.SemiDirect
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.ScalarExtension
+public import TauCeti.Algebra.Lie.BaseChange.Hom
+
+/-!
+# The Lie algebra of a group acts on charts of its homogeneous spaces
+
+Let `G` be an affine group over a commutative ring `R` with coordinate Hopf algebra `H` and finite
+projective cotangent space, let `𝔤` be its Lie algebra, and let `𝔭 ⊆ 𝔤` be a Lie subalgebra, for
+instance that of a closed subgroup `P`. The group acts on `P \ G` by right translations, so `𝔤`
+acts on functions on `P \ G` by vector fields. This file constructs that action on a chart,
+without constructing the quotient `P \ G`.
+
+A *chart* is a point `g ∈ G(B)`, that is, a morphism `Spec B → G`, for which the composite
+`Spec B → P \ G` is infinitesimally étale. This is a condition on the logarithmic derivatives
+`dlog_D g = (D g) g⁻¹` of `g` along the derivations `D` of `B`: the map
+
+`Der_R(B) × (B ⊗ 𝔭) → B ⊗ 𝔤`, `(D, β) ↦ dlog_D g + β`,
+
+is bijective (`LieSubalgebra.IsHomogeneousChart`). For `x ∈ 𝔤` the element `Ad g x` of `B ⊗ 𝔤` then
+has a unique decomposition
+
+`Ad g x = dlog_(D_x) g + c(x)`
+
+with `D_x` a derivation of `B`, the **vector field** of `x`, and `c(x) ∈ B ⊗ 𝔭`, the **correction**
+of `x`. Geometrically, `g · exp(ε x) = exp(ε c(x)) · (g + ε D_x g)`: translating the chart on the
+right by `exp(ε x)` moves its points along `D_x`, up to the element `exp(ε c(x))` of `P` on the
+left. The Maurer–Cartan equations for `dlog g` and `Ad g` give the main results of this file:
+
+* `x ↦ D_x` is a homomorphism of Lie algebras from `𝔤` to the derivations of `B`;
+* the correction is a nonabelian cocycle, `c([x, y]) = D_x c(y) - D_y c(x) + [c(x), c(y)]`.
+
+Together they say that `x ↦ (c(x), D_x)` is a homomorphism from `𝔤` to the semidirect sum
+`(B ⊗ 𝔭) ⋊ Der_R(B)` (`LieSubalgebra.IsHomogeneousChart.toSemiDirectSum`). The actions on sections
+of homogeneous bundles that it induces are in
+`TauCeti.Algebra.AlgebraicGroup.HomogeneousChart.Representation`.
+
+When `P` is a Borel subgroup `B₋` and the chart is the big cell `N₊ → B₋ \ G`, the vector fields
+`D_x` are polynomial, and their corrections modulo `[𝔟₋, 𝔟₋]` are the Cartan-valued corrections in
+the free-field realization of affine Kac–Moody algebras.
+
+## Main definitions
+
+* `LieSubalgebra.homogeneousChartMap`: the map `(D, β) ↦ dlog_D g + β`.
+* `LieSubalgebra.IsHomogeneousChart`: the point `g` is a chart for `𝔭`.
+* `LieSubalgebra.IsHomogeneousChart.vectorField`: the homomorphism `x ↦ D_x` of Lie algebras.
+* `LieSubalgebra.IsHomogeneousChart.correction`: the linear map `x ↦ c(x)`.
+* `LieSubalgebra.IsHomogeneousChart.toSemiDirectSum`: the homomorphism `x ↦ (c(x), D_x)`.
+
+## Main results
+
+* `LieSubalgebra.IsHomogeneousChart.scalarExtensionLogDeriv_vectorField_add_correction`: the
+  decomposition of `Ad g x`.
+* `LieSubalgebra.IsHomogeneousChart.vectorField_eq_and_correction_eq`: its uniqueness.
+* `LieSubalgebra.IsHomogeneousChart.correction_lie`: the cocycle identity.
+
+## References
+
+* E. Frenkel, *Langlands Correspondence for Loop Groups*, Cambridge Stud. Adv. Math. 103 (2007),
+  §5.2.
+-/
+
+public section
+
+open scoped TensorProduct
+open TauCeti Derivation
+
+namespace LieSubalgebra
+
+variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+  [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+  [CommRing B] [Algebra R B]
+
+local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R H)
+
+/-- For a point `g ∈ G(B)` and a Lie subalgebra `𝔭` of the Lie algebra `𝔤` of `G`, the map
+`(D, β) ↦ dlog_D g + β` from `Der_R(B) × (B ⊗ 𝔭)` to `B ⊗ 𝔤`. If `𝔭` is the Lie algebra of a closed
+subgroup `P`, it is the differential of `P × Spec B → G`, `(p, b) ↦ p g(b)`, along `{1} × Spec B`,
+translated back to the identity. -/
+noncomputable def homogeneousChartMap (𝔭 : LieSubalgebra R 𝔤) (g : WithConv (H →ₐ[R] B)) :
+    Derivation R B B × (B ⊗[R] 𝔭) →ₗ[B] B ⊗[R] 𝔤 :=
+  (scalarExtensionLogDerivLinearMap g).coprod (𝔭.incl.baseChange B : B ⊗[R] 𝔭 →ₗ[B] B ⊗[R] 𝔤)
+
+@[simp]
+theorem homogeneousChartMap_apply (𝔭 : LieSubalgebra R 𝔤) (g : WithConv (H →ₐ[R] B))
+    (D : Derivation R B B) (β : B ⊗[R] 𝔭) :
+    homogeneousChartMap 𝔭 g (D, β) =
+      D.scalarExtensionLogDeriv g + 𝔭.incl.baseChange B β := by
+  rw [homogeneousChartMap, LinearMap.coprod_apply, scalarExtensionLogDerivLinearMap_apply,
+    LieHom.coe_toLinearMap]
+
+/-- A point `g ∈ G(B)` is a **chart of the homogeneous space** `P \ G`, for a Lie subalgebra `𝔭` of
+the Lie algebra `𝔤` of `G`, if every element of `B ⊗ 𝔤` is uniquely the sum of the logarithmic
+derivative `dlog_D g` of `g` along a derivation `D` of `B` and an element of `B ⊗ 𝔭`. -/
+def IsHomogeneousChart (𝔭 : LieSubalgebra R 𝔤) (g : WithConv (H →ₐ[R] B)) : Prop :=
+  Function.Bijective (homogeneousChartMap 𝔭 g)
+
+theorem isHomogeneousChart_iff {𝔭 : LieSubalgebra R 𝔤} {g : WithConv (H →ₐ[R] B)} :
+    IsHomogeneousChart 𝔭 g ↔ Function.Bijective (homogeneousChartMap 𝔭 g) :=
+  Iff.rfl
+
+namespace IsHomogeneousChart
+
+variable {𝔭 : LieSubalgebra R (Module.Dual R (Bialgebra.CotangentSpace R H))}
+  {g : WithConv (H →ₐ[R] B)} (hg : IsHomogeneousChart 𝔭 g)
+
+local notation "ι" => LieHom.baseChange B (LieSubalgebra.incl 𝔭)
+
+/-- The decomposition of the elements of `B ⊗ 𝔤` given by a chart, as a linear equivalence. -/
+noncomputable def linearEquiv : (Derivation R B B × (B ⊗[R] 𝔭)) ≃ₗ[B] B ⊗[R] 𝔤 :=
+  LinearEquiv.ofBijective _ hg
+
+@[simp]
+theorem linearEquiv_apply (z : Derivation R B B × (B ⊗[R] 𝔭)) :
+    hg.linearEquiv z = homogeneousChartMap 𝔭 g z :=
+  (rfl)
+
+/-- The decomposition of `Ad g x`, as a linear map in `x ∈ 𝔤`. -/
+private noncomputable def decomposition : 𝔤 →ₗ[R] Derivation R B B × (B ⊗[R] 𝔭) :=
+  (hg.linearEquiv.symm.toLinearMap ∘ₗ
+    (adjointLieAut R H B g).toLinearEquiv.toLinearMap).restrictScalars R ∘ₗ
+      TensorProduct.mk R B 𝔤 1
+
+private theorem homogeneousChartMap_decomposition (x : 𝔤) :
+    homogeneousChartMap 𝔭 g (hg.decomposition x) = adjointLieAut R H B g (1 ⊗ₜ x) :=
+  hg.linearEquiv.apply_symm_apply _
+
+/-- **The correction** `c(x) ∈ B ⊗ 𝔭` of `x ∈ 𝔤` on a chart `g`: the component in `B ⊗ 𝔭` of the
+decomposition `Ad g x = dlog_(D_x) g + c(x)`. -/
+noncomputable def correction : 𝔤 →ₗ[R] B ⊗[R] 𝔭 :=
+  LinearMap.snd R _ _ ∘ₗ hg.decomposition
+
+/-- The derivation `D_x` of the decomposition `Ad g x = dlog_(D_x) g + c(x)`. -/
+private noncomputable def vectorFieldAux : 𝔤 →ₗ[R] Derivation R B B :=
+  LinearMap.fst R _ _ ∘ₗ hg.decomposition
+
+private theorem vectorFieldAux_add_correction (x : 𝔤) :
+    (hg.vectorFieldAux x).scalarExtensionLogDeriv g + ι (hg.correction x) =
+      adjointLieAut R H B g (1 ⊗ₜ x) :=
+  (homogeneousChartMap_apply ..).symm.trans (hg.homogeneousChartMap_decomposition x)
+
+/-- The main computation: from decompositions `Ad g x = dlog_D g + β` and `Ad g y = dlog_E g + γ`,
+the decomposition of `Ad g [x, y]`. -/
+private theorem adjointLieAut_lie_eq {x y : 𝔤} {D E : Derivation R B B} {β γ : B ⊗[R] 𝔭}
+    (hx : D.scalarExtensionLogDeriv g + ι β = adjointLieAut R H B g (1 ⊗ₜ x))
+    (hy : E.scalarExtensionLogDeriv g + ι γ = adjointLieAut R H B g (1 ⊗ₜ y)) :
+    ⁅D, E⁆.scalarExtensionLogDeriv g +
+        ι ((D : B →ₗ[R] B).rTensor 𝔭 γ - (E : B →ₗ[R] B).rTensor 𝔭 β + ⁅β, γ⁆) =
+      adjointLieAut R H B g (1 ⊗ₜ ⁅x, y⁆) := by
+  -- The Maurer–Cartan equation for `Ad g`: constant elements have derivative zero.
+  have hAd (F : Derivation R B B) (z : 𝔤) :
+      (F : B →ₗ[R] B).rTensor 𝔤 (adjointLieAut R H B g (1 ⊗ₜ z)) =
+        ⁅F.scalarExtensionLogDeriv g, adjointLieAut R H B g (1 ⊗ₜ z)⁆ := by
+    rw [rTensor_derivation_adjointLieAut, LinearMap.rTensor_tmul, Derivation.coeFn_coe,
+      F.map_one_eq_zero, TensorProduct.zero_tmul, map_zero, zero_add]
+  have hD := hAd D y
+  have hE := hAd E x
+  rw [← hy, map_add, LieRing.lie_add] at hD
+  rw [← hx, map_add, LieRing.lie_add] at hE
+  have hxy : adjointLieAut R H B g (1 ⊗ₜ ⁅x, y⁆) =
+      ⁅adjointLieAut R H B g (1 ⊗ₜ x), adjointLieAut R H B g (1 ⊗ₜ y)⁆ := by
+    rw [← LieEquiv.map_lie, LieAlgebra.ExtendScalars.bracket_tmul, one_mul]
+  rw [hxy, ← hx, ← hy, scalarExtensionLogDeriv_lie, map_add, map_sub, LieHom.map_lie,
+    LieHom.baseChange_rTensor, LieHom.baseChange_rTensor, eq_sub_of_add_eq' hD,
+    eq_sub_of_add_eq' hE, LieRing.add_lie, LieRing.lie_add, LieRing.lie_add,
+    ← lie_skew (E.scalarExtensionLogDeriv g) (D.scalarExtensionLogDeriv g),
+    ← lie_skew (E.scalarExtensionLogDeriv g) (ι β)]
+  abel
+
+include hg in
+/-- **Uniqueness of the decomposition on a chart**: `dlog_D g + β` determines `D` and `β`. -/
+theorem eq_and_eq_of_add_eq_add {D E : Derivation R B B} {β γ : B ⊗[R] 𝔭}
+    (h : D.scalarExtensionLogDeriv g + ι β = E.scalarExtensionLogDeriv g + ι γ) :
+    D = E ∧ β = γ := by
+  rw [← homogeneousChartMap_apply, ← homogeneousChartMap_apply] at h
+  exact Prod.ext_iff.mp (hg.injective h)
+
+/-- **The vector fields of a chart**: the homomorphism `x ↦ D_x` from the Lie algebra `𝔤` to the
+derivations of `B`, where `D_x` is determined by the decomposition `Ad g x = dlog_(D_x) g + c(x)`
+with `c(x) ∈ B ⊗ 𝔭`. It is the action of `𝔤` by infinitesimal right translations of `P \ G`, read
+on the chart `g`. -/
+noncomputable def vectorField : 𝔤 →ₗ⁅R⁆ Derivation R B B where
+  toLinearMap := hg.vectorFieldAux
+  map_lie' {x y} := (hg.eq_and_eq_of_add_eq_add <|
+    (hg.vectorFieldAux_add_correction ⁅x, y⁆).trans <| Eq.symm <|
+      adjointLieAut_lie_eq (hg.vectorFieldAux_add_correction x)
+        (hg.vectorFieldAux_add_correction y)).1
+
+/-- **The decomposition of `Ad g x` on a chart**: `Ad g x = dlog_(D_x) g + c(x)`, for the vector
+field `D_x` and the correction `c(x) ∈ B ⊗ 𝔭` of `x`. -/
+theorem scalarExtensionLogDeriv_vectorField_add_correction (x : 𝔤) :
+    (hg.vectorField x).scalarExtensionLogDeriv g + 𝔭.incl.baseChange B (hg.correction x) =
+      adjointLieAut R H B g (1 ⊗ₜ x) :=
+  hg.vectorFieldAux_add_correction x
+
+/-- **The decomposition `Ad g x = dlog_(D_x) g + c(x)` is unique**: any decomposition of `Ad g x`
+gives the vector field and the correction of `x`. -/
+theorem vectorField_eq_and_correction_eq {x : 𝔤} {D : Derivation R B B} {β : B ⊗[R] 𝔭}
+    (h : D.scalarExtensionLogDeriv g + 𝔭.incl.baseChange B β = adjointLieAut R H B g (1 ⊗ₜ x)) :
+    hg.vectorField x = D ∧ hg.correction x = β :=
+  hg.eq_and_eq_of_add_eq_add <|
+    (hg.scalarExtensionLogDeriv_vectorField_add_correction x).trans h.symm
+
+/-- **The correction is a nonabelian cocycle** for the vector fields:
+`c([x, y]) = D_x c(y) - D_y c(x) + [c(x), c(y)]`. -/
+theorem correction_lie (x y : 𝔤) :
+    hg.correction ⁅x, y⁆ =
+      (hg.vectorField x : B →ₗ[R] B).rTensor 𝔭 (hg.correction y) -
+        (hg.vectorField y : B →ₗ[R] B).rTensor 𝔭 (hg.correction x) +
+          ⁅hg.correction x, hg.correction y⁆ :=
+  (hg.vectorField_eq_and_correction_eq <|
+    adjointLieAut_lie_eq (hg.scalarExtensionLogDeriv_vectorField_add_correction x)
+      (hg.scalarExtensionLogDeriv_vectorField_add_correction y)).2
+
+/-- **The vector fields of a chart with their corrections**, as a homomorphism `x ↦ (c(x), D_x)`
+from `𝔤` to the semidirect sum of `B ⊗ 𝔭` and the derivations of `B`. -/
+noncomputable def toSemiDirectSum :
+    𝔤 →ₗ⁅R⁆ (B ⊗[R] 𝔭) ⋊⁅Lie.Derivation.ofDerivation 𝔭⁆ Derivation R B B where
+  toFun x := ⟨hg.correction x, hg.vectorField x⟩
+  map_add' x y := LieAlgebra.SemiDirectSum.ext (map_add _ x y) (map_add _ x y)
+  map_smul' r x := LieAlgebra.SemiDirectSum.ext (map_smul _ r x) (map_smul _ r x)
+  map_lie' {x y} := LieAlgebra.SemiDirectSum.ext
+    ((hg.correction_lie x y).trans <| by simp; abel) (LieHom.map_lie _ x y)
+
+@[simp]
+theorem toSemiDirectSum_left (x : 𝔤) : (hg.toSemiDirectSum x).left = hg.correction x :=
+  (rfl)
+
+@[simp]
+theorem toSemiDirectSum_right (x : 𝔤) : (hg.toSemiDirectSum x).right = hg.vectorField x :=
+  (rfl)
+
+end IsHomogeneousChart
+
+end LieSubalgebra
