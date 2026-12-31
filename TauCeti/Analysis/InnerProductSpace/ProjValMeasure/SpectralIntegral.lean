@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.VectorMeasure.Integral
+import TauCeti.Topology.EMetricSpace.Cauchy
 
 /-!
 # Unbounded spectral integration against a projection-valued measure
@@ -171,8 +172,7 @@ private theorem cauchy_map_integral_truncate (P : ProjValMeasure X H) {f : X →
         ((hmem_tr M₂).toLp (BoundedBorelFunction.truncate f hf M₂)) := by
     rw [eDist_eq_eNorm_sub, ← sub_apply, ← map_sub, P.enorm_integral_apply_eq_eLpNorm,
       FunLike.coe_sub, Lp.edist_toLp_toLp]
-  rw [cauchy_map_iff, uniformity_basis_edist.tendsto_right_iff] at hlp_cauchy ⊢
-  simpa only [Set.mem_ofPred_eq, hedist] using hlp_cauchy
+  exact hlp_cauchy.map_of_edist_le fun M₁ M₂ ↦ (hedist M₁ M₂).le
 
 private def spectralIntegralAux (P : ProjValMeasure X H) (f : X → ℂ) (hf : Measurable f)
     (x : spectralIntegralDomain P f) : H :=

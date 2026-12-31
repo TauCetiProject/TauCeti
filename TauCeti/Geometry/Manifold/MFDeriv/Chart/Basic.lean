@@ -43,7 +43,9 @@ The preferred-chart identifications used here are in
     `TauCeti.range_mvfderiv_eq_range_fderiv_comp_extChartAt_symm_of_mem_source`,
     `ContMDiffOn.exists_forall_norm_mvfderiv_le_mul_norm`,
     `ContMDiffOn.exists_isCompact_eventually_norm_mvfderiv_le_mul_norm`,
-    `HasMFDerivAt.hasFDerivAt_extChartAt_comp`, `ContinuousAt.fderiv_extChartAt_comp_apply`,
+    `HasMFDerivAt.hasFDerivAt_extChartAt_comp`,
+    `MDifferentiableAt.differentiableAt_extChartAt_comp`,
+    `ContinuousAt.fderiv_extChartAt_comp_apply`,
     `ContinuousAt.symmL_fderiv_extChartAt_comp_apply`, and
     `ContinuousAt.eventually_trivializationAt_symm_fderiv_extChartAt_comp_eq_mfderiv`:
     chart-coordinate derivatives, variations of families of maps in tangent coordinates, and
@@ -379,6 +381,14 @@ theorem HasMFDerivAt.hasFDerivAt_extChartAt_comp {Q : F → M} {z : F} {α : M}
   -- Cancel the canonical source tangent identification `NormedSpace.fromTangentSpace z`.
   ext v
   exact congrArg (· (e v)) hη.symm
+
+/-- The reading of a differentiable map from a normed space in a chart is differentiable wherever
+the value of the map is in the domain of the chart. -/
+theorem MDifferentiableAt.differentiableAt_extChartAt_comp {Q : F → M} {z : F} {α : M}
+    (hQ : MDifferentiableAt 𝓘(𝕜, F) I Q z) (hz : Q z ∈ (extChartAt I α).source) :
+    DifferentiableAt 𝕜 (extChartAt I α ∘ Q) z :=
+  mdifferentiableAt_iff_differentiableAt.1
+    ((mdifferentiableAt_extChartAt (by rwa [← extChartAt_source I])).comp z hQ)
 
 /-- Read in a preferred chart, the derivative of a map from a normed space is its manifold
 derivative followed by the manifold derivative of the chart. Both sides are `0` when the map is not

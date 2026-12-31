@@ -9,9 +9,11 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
 import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -85,6 +87,8 @@ where this derivative always exists, for the canonical one.
   `IntervalIntegrable.ae_hasDerivAt_intervalIntegral_left` treat a variable lower limit, and
   `IntervalIntegrable.comp_intervalIntegral_left_eq_add_integral` is the resulting chain rule for
   `φ (∫ r in s..c, k r)`.
+* `MeasureTheory.LocallyIntegrableOn.locallyAbsolutelyContinuousOn_intervalIntegral`: primitives of
+  functions that are locally integrable on an interval are locally absolutely continuous there.
 * `AbsolutelyContinuousOnInterval.clm_apply_eq_add_intervalIntegral`: the fundamental theorem
   of calculus for `Φ v`, with `v` absolutely continuous and `Φ` a `C¹` path of operators from a
   real normed space to a real Banach space: `Φ t (v t) = Φ a (v a) + ∫ s in a..t, Φ' v + Φ v'`.
@@ -555,6 +559,25 @@ theorem IntervalIntegrable.absolutelyContinuousOnInterval_intervalIntegral'
     Real.dist_eq, intervalIntegral.integral_interval_sub_left hx.norm hy.norm]
   exact intervalIntegral.norm_integral_le_abs_integral_norm
 
+/-- The primitive, based at a point of an interval `s`, of a function that is locally integrable on
+`s` is locally absolutely continuous on `s`. -/
+theorem MeasureTheory.LocallyIntegrableOn.locallyAbsolutelyContinuousOn_intervalIntegral
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → F} {s : Set ℝ} {t₀ : ℝ}
+    (hf : LocallyIntegrableOn f s) (hs : s.OrdConnected) (ht₀ : t₀ ∈ s) :
+    TauCeti.LocallyAbsolutelyContinuousOn (fun x ↦ ∫ r in t₀..x, f r) s := by
+  refine hs.locallyAbsolutelyContinuousOn_iff.2 fun a ha b hb hab ↦ ?_
+  -- The primitive is absolutely continuous on the hull of `a`, `b` and `t₀`.
+  have hmin : min a t₀ ∈ s := min_rec' (· ∈ s) ha ht₀
+  have hmax : max b t₀ ∈ s := max_rec' (· ∈ s) hb ht₀
+  have hle : min a t₀ ≤ max b t₀ := (min_le_right _ _).trans (le_max_right _ _)
+  refine ((hf.intervalIntegrable
+    (hs.uIcc_subset hmin hmax)).absolutelyContinuousOnInterval_intervalIntegral' (c := t₀) ?_).mono
+    ?_
+  · rw [uIcc_of_le hle]
+    exact ⟨min_le_right _ _, le_max_right _ _⟩
+  · rw [uIcc_of_le hle, uIcc_of_le hab]
+    exact Icc_subset_Icc (min_le_left _ _) (le_max_left _ _)
+
 namespace TauCeti
 
 open Real
@@ -725,7 +748,7 @@ theorem IntervalIntegrable.abs_integral_mul_abs_pow_integral {g : ℝ → ℝ} {
 
 namespace TauCeti
 
-open intervalIntegral
+open _root_.intervalIntegral
 open scoped Nat
 
 /-- With `Λ s = ∫ r in t₀..s, ‖M r‖` for a function `M` into a normed group, the integral of

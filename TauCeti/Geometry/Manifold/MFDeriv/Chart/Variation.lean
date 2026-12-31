@@ -13,6 +13,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -324,8 +325,7 @@ theorem extChartAt_tangent_curveVelocityLift_chartVariation {w₀ : TangentBundl
         deriv (fun r ↦ extChartAt I w₀.proj (γ r) + (s * φ r) • e) t) := by
   set ψ := extChartAt I w₀.proj
   set Q : ℝ → E := fun r ↦ ψ (γ r) + (s * φ r) • e with hQ
-  have hqd : DifferentiableAt ℝ (ψ ∘ γ) t :=
-    ((mdifferentiableAt_extChartAt (by rwa [← extChartAt_source I])).comp t hγ).differentiableAt
+  have hqd : DifferentiableAt ℝ (ψ ∘ γ) t := hγ.differentiableAt_extChartAt_comp hsrc
   have hQd : DifferentiableAt ℝ Q t :=
     hqd.add (((differentiableAt_const _).mul (hφ.differentiable one_ne_zero t)).smul_const e)
   by_cases htφ : t ∈ tsupport φ
