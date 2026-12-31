@@ -63,8 +63,8 @@ theorem norm_iteratedFDeriv_iterate_laplacian_le {f : E → F} {n : ℕ} (hf : C
       Module.finrank ℝ E ^ r * ‖iteratedFDeriv ℝ (m + 2 * r) f x‖ := by
   have hΔ : Δ^[r] (0 : E → F) = 0 := Function.iterate_fixed laplacian_const r
   simpa only [hΔ, iteratedFDeriv_zero, Pi.zero_apply, sub_zero] using
-    norm_iteratedFDeriv_iterate_laplacian_sub_iterate_laplacian_le hf
-      (contDiff_const (c := (0 : F))) h x x
+    norm_iteratedFDeriv_iterate_laplacian_sub_iterate_laplacian_le (g := 0) hf
+      contDiff_const h x x
 
 /-- The differences of the derivatives of an iterated Laplacian are controlled by those of the
 map: `‖D^m Δ^[r] f x - D^m Δ^[r] f y‖ ≤ (dim E)^r ‖D^(m + 2r) f x - D^(m + 2r) f y‖` for `f` of

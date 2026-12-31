@@ -22,8 +22,9 @@ and difference norms as its `(i + m)`-th iterated derivative
 (`TauCeti.norm_iteratedFDeriv_iteratedFDeriv_sub`, `TauCeti.norm_iteratedFDeriv_iteratedFDeriv`),
 extending Mathlib's `norm_iteratedFDeriv_fderiv` and transferring Hölder bounds between the two
 forms (`TauCeti.holderOnWith_iteratedFDeriv_iteratedFDeriv_iff`). Currying the first iterated
-derivative gives the Fréchet derivative
+derivative gives the Fréchet derivative, and uncurrying the latter gives back the former
 (`TauCeti.continuousMultilinearCurryFin1_iteratedFDeriv_one`,
+`TauCeti.continuousMultilinearCurryFin1_symm_fderiv`,
 `TauCeti.fderiv_eq_continuousMultilinearCurryFin1_comp`); uncurrying the last variable of the `n`-th
 iterated derivative of the Fréchet derivative gives the `(n + 1)`-st iterated derivative
 (`TauCeti.iteratedFDeriv_succ_eq_comp_right'`); currying the second iterated derivative gives
@@ -51,7 +52,8 @@ translations (`TauCeti.norm_iteratedFDeriv_id_le_one`, `TauCeti.norm_iteratedFDe
 and constancy of the positive-order derivatives of a continuous linear map
 (`ContinuousLinearMap.iteratedFDeriv_succ_eq`). Adding a continuous linear map `L` to a function
 that is differentiable near a point adds the positive-order derivatives of `L` there, and so
-preserves Hölder bounds (`ContinuousLinearMap.iteratedFDeriv_succ_add_apply`,
+preserves the Hölder bounds of those derivatives
+(`ContinuousLinearMap.iteratedFDeriv_succ_add_apply`,
 `ContinuousLinearMap.holderOnWith_iteratedFDeriv_succ_add_left_iff`).
 
 Further sections record common bounds for finitely many derivative orders
@@ -88,6 +90,12 @@ theorem continuousMultilinearCurryFin1_iteratedFDeriv_one (f : E → F) (x : E) 
     continuousMultilinearCurryFin1 𝕜 E F (iteratedFDeriv 𝕜 1 f x) = fderiv 𝕜 f x := by
   ext v
   simp [iteratedFDeriv_one_apply]
+
+/-- Uncurrying the Fréchet derivative gives the first iterated derivative. -/
+@[simp]
+theorem continuousMultilinearCurryFin1_symm_fderiv (f : E → F) (x : E) :
+    (continuousMultilinearCurryFin1 𝕜 E F).symm (fderiv 𝕜 f x) = iteratedFDeriv 𝕜 1 f x := by
+  rw [LinearIsometryEquiv.symm_apply_eq, continuousMultilinearCurryFin1_iteratedFDeriv_one]
 
 /-- The Fréchet derivative is the first iterated derivative, curried, including at points where
 these derivatives are junk-valued. -/
@@ -186,17 +194,18 @@ theorem norm_iteratedFDeriv_iteratedFDeriv_sub (f g : E → F) (i m : ℕ) (x y 
           (continuousMultilinearCurryRightEquiv' 𝕜 i E (E [×m]→L[𝕜] F)).symm
             (iteratedFDeriv 𝕜 i (fderiv 𝕜 (iteratedFDeriv 𝕜 m u)) z) :=
       iteratedFDeriv_succ_eq_comp_right
+    have he := LinearIsometryEquiv.norm_iteratedFDeriv_comp_left_sub (𝕜 := 𝕜) (E := E)
+      (F := E →L[𝕜] E [×m]→L[𝕜] F) (G := E [×m + 1]→L[𝕜] F)
+      (continuousMultilinearCurryLeftEquiv 𝕜 (fun _ : Fin (m + 1) => E) F).symm
+      (fderiv 𝕜 (iteratedFDeriv 𝕜 m f)) (fderiv 𝕜 (iteratedFDeriv 𝕜 m g)) i x y
     calc
       _ = ‖iteratedFDeriv 𝕜 i (fderiv 𝕜 (iteratedFDeriv 𝕜 m f)) x -
             iteratedFDeriv 𝕜 i (fderiv 𝕜 (iteratedFDeriv 𝕜 m g)) y‖ := by
-        rw [hL f, hL g]
-        exact LinearIsometryEquiv.norm_iteratedFDeriv_comp_left_sub (𝕜 := 𝕜) (E := E)
-          (F := E →L[𝕜] E [×m]→L[𝕜] F) (G := E [×m + 1]→L[𝕜] F)
-          (continuousMultilinearCurryLeftEquiv 𝕜 (fun _ : Fin (m + 1) => E) F).symm
-          (fderiv 𝕜 (iteratedFDeriv 𝕜 m f)) (fderiv 𝕜 (iteratedFDeriv 𝕜 m g)) i x y
+        rw [hL f, hL g, he]
       _ = ‖iteratedFDeriv 𝕜 (i + 1) (iteratedFDeriv 𝕜 m f) x -
             iteratedFDeriv 𝕜 (i + 1) (iteratedFDeriv 𝕜 m g) y‖ := by
-        rw [hR f x, hR g y, ← LinearIsometryEquiv.map_sub, LinearIsometryEquiv.norm_map]
+        rw [← (continuousMultilinearCurryRightEquiv' 𝕜 i E (E [×m]→L[𝕜] F)).symm.norm_map,
+          LinearIsometryEquiv.map_sub, ← hR f x, ← hR g y]
       _ = _ := by
         rw [ih (i + 1), show i + 1 + m = i + (m + 1) by omega]
 

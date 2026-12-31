@@ -111,7 +111,7 @@ private theorem hasFDerivAt_uncurry0_slabMk {u : slab (E := E) a b →ᵇ F}
   have hlin : L.comp (ux (slabMk x t)) =
       ((continuousMultilinearCurryFin1 ℝ E F).symm (ux (slabMk x t))).curryLeft := by
     ext v w
-    simp [L, ContinuousMultilinearMap.curryLeft_apply, Subsingleton.elim w 0]
+    simp [L, Subsingleton.elim w 0]
   rwa [hfun, hlin] at hd
 
 private theorem timeEHolderNorm_eq_mixedDerivL_zero_zero {k : ℕ}
@@ -630,8 +630,7 @@ private theorem hasFDerivAt_uncurry1_slabMk (g : ParabolicC2HolderSpace α E F h
   have hlin : L.comp (ParabolicC2HolderSpace.spatialSecondFDerivL g (slabMk x t)) =
       (ofParabolicC2HolderSpaceFields g 0 2 (slabMk x t)).curryLeft := by
     ext v w
-    simp [L, ofParabolicC2HolderSpaceFields, uncurry2Holder,
-      ContinuousMultilinearMap.curryLeft_apply]
+    simp [L, ofParabolicC2HolderSpaceFields, uncurry2Holder]
   rwa [hfun, hlin] at hd
 
 private theorem holderWith_ofParabolicC2HolderSpaceFields_zero_one
