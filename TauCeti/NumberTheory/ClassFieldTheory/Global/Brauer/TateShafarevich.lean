@@ -58,9 +58,13 @@ it is prime to `p`; restriction to `L` is therefore injective on `H²(G_K, ℤ/p
 * `TauCeti.ClassFieldTheory.tateShafarevich_two_eq_bot_of_addEquiv_zmod`: `Sha²(K, X) = 0` for such
   an `X` over `ℤ`, and `TauCeti.ClassFieldTheory.tateShafarevich_two_trivialF2_eq_bot`:
   `Sha²(K, ℤ/2) = 0` for every number field `K`.
-* `TauCeti.ClassFieldTheory.tateShafarevich_two_eq_bot_of_addEquiv_zmod_of_prime`:
-  `Sha²(K, ℤ/p) = 0` for every number field `K` and every prime `p`, for a discrete representation
-  over `ℤ` with trivial action and underlying group `ZMod p`.
+* `TauCeti.ClassFieldTheory.eq_zero_of_resMap_completion_eq_zero_of_addEquiv_zmod_of_prime`: for
+  every number field `K` and every prime `p`, a class in `H²(G_K, X)` that vanishes at all places is
+  zero if `X` is a discrete representation with trivial action and underlying group `ℤ/p`, over any
+  ring of scalars. The case over `ZMod p` is
+  `TauCeti.ClassFieldTheory.eq_zero_of_resMap_completion_eq_zero_trivialFp_of_prime`, and the case
+  over `ℤ` is `TauCeti.ClassFieldTheory.tateShafarevich_two_eq_bot_of_addEquiv_zmod_of_prime`:
+  `Sha²(K, ℤ/p) = 0`.
 
 ## References
 
@@ -222,6 +226,42 @@ theorem eq_zero_of_resMap_completion_eq_zero_trivialFp_two
     x = 0 :=
   eq_zero_of_resMap_completion_eq_zero_trivialFp (IsPrimitiveRoot.neg_one 0 two_ne_zero.symm) hx
 
+/-- **A class in `H²(G_K, ℤ/p)` that vanishes at all places is zero, for a number field `K` and a
+prime `p`**: here `ℤ/p` stands for any discrete representation `X` of `G_K` over any ring of
+scalars, with trivial action and with an additive isomorphism `e` of its underlying group with
+`ZMod p`. No root of unity in `K` is needed. -/
+theorem eq_zero_of_resMap_completion_eq_zero_of_addEquiv_zmod_of_prime {R : Type*} [Ring R]
+    [TopologicalSpace R] {p : ℕ} (hp : p.Prime)
+    {X : TopRep.{0} R (Field.absoluteGaloisGroup K)} [DiscreteTopology X.V]
+    (hX : ∀ (g : Field.absoluteGaloisGroup K) (m : X.V), X.ρ g m = m) (e : X.V ≃+ ZMod p)
+    {x : continuousCohomology 2 X}
+    (hx : ∀ v : GlobalNumberFields.Place K,
+      (resMap (Field.absoluteGaloisGroup.map (algebraMap K v.Completion)) (𝟙 _) 2).hom x = 0) :
+    x = 0 := by
+  have : Fact p.Prime := ⟨hp⟩
+  -- `[K(μ_p) : K] ≤ φ(p) < p`, so `p` does not divide it
+  have hdeg : ¬ p ∣ Module.finrank K (CyclotomicField p K) := Nat.not_dvd_of_pos_of_lt
+    Module.finrank_pos <| (IsCyclotomicExtension.finrank_le_totient (n := p) K
+      (CyclotomicField p K)).trans_lt (Nat.totient_lt p hp.one_lt)
+  -- over `K(μ_p)` the coefficients are `μ_p`, for which a class that vanishes at all places is zero
+  exact NumberField.eq_zero_of_resMap_placeCompletion_eq_zero_of_not_dvd_finrank ∅ hp hdeg
+    (fun m ↦ ⟨1, e.injective (by simp)⟩)
+    (fun _ hy ↦ eq_zero_of_resMap_completion_eq_zero_of_addEquiv_zmod
+      (IsCyclotomicExtension.zeta_spec p K (CyclotomicField p K)) (fun _ m ↦ hX _ m) e
+      fun w ↦ hy w (Set.notMem_empty _))
+    fun v _ ↦ hx v
+
+/-- **A class in `H²(G_K, ℤ/p)` that vanishes at all places is zero, for a number field `K` and a
+prime `p`**: the group `G_K` acts trivially on `ℤ/p`, and the restrictions of the class to the
+completions of `K` at all places, finite and infinite, vanish. -/
+theorem eq_zero_of_resMap_completion_eq_zero_trivialFp_of_prime {p : ℕ} (hp : p.Prime)
+    {x : continuousCohomology 2 (trivialFp p (Field.absoluteGaloisGroup K))}
+    (hx : ∀ v : GlobalNumberFields.Place K,
+      (resMap (Field.absoluteGaloisGroup.map (algebraMap K v.Completion)) (𝟙 _) 2).hom x = 0) :
+    x = 0 :=
+  eq_zero_of_resMap_completion_eq_zero_of_addEquiv_zmod_of_prime hp (trivialFp_ρ_apply_apply p _)
+    (trivialFpEquiv p _).toAddEquiv hx
+
 /-- **`Sha²(K, ℤ/p) = 0` for a number field `K` and a prime `p`**: Mathlib's Tate–Shafarevich kernel
 in degree two is trivial for every discrete representation `X` of `G_K` over `ℤ` with trivial action
 and underlying group `ZMod p`, for the completions at all places, finite and infinite. No root of
@@ -229,16 +269,9 @@ unity in `K` is needed. -/
 theorem tateShafarevich_two_eq_bot_of_addEquiv_zmod_of_prime {p : ℕ} (hp : p.Prime)
     {X : TopRep.{0} ℤ (Field.absoluteGaloisGroup K)} [DiscreteTopology X.V]
     (hX : ∀ (g : Field.absoluteGaloisGroup K) (m : X.V), X.ρ g m = m) (e : X.V ≃+ ZMod p) :
-    tateShafarevich (GlobalNumberFields.Place.Completion (K := K)) X 2 = ⊥ := by
-  have : Fact p.Prime := ⟨hp⟩
-  -- `[K(μ_p) : K] ≤ φ(p) < p`, so `p` does not divide it
-  have hdeg : ¬ p ∣ Module.finrank K (CyclotomicField p K) := Nat.not_dvd_of_pos_of_lt
-    Module.finrank_pos <| (IsCyclotomicExtension.finrank_le_totient (n := p) K
-      (CyclotomicField p K)).trans_lt (Nat.totient_lt p hp.one_lt)
-  -- over `K(μ_p)` the coefficients are `μ_p`, whose `Sha²` vanishes
-  exact NumberField.tateShafarevich_placeCompletion_eq_bot_of_not_dvd_finrank hp hdeg
-    (fun m ↦ ⟨1, e.injective (by simp)⟩)
-    (tateShafarevich_two_eq_bot_of_addEquiv_zmod
-      (IsCyclotomicExtension.zeta_spec p K (CyclotomicField p K)) (fun g m ↦ hX _ m) e)
+    tateShafarevich (GlobalNumberFields.Place.Completion (K := K)) X 2 = ⊥ :=
+  (AddSubgroup.eq_bot_iff_forall _).2 fun _ hx ↦
+    eq_zero_of_resMap_completion_eq_zero_of_addEquiv_zmod_of_prime hp hX e
+      ((_root_.ContinuousCohomology.mem_tateShafarevich _ _ _ _).1 hx)
 
 end TauCeti.ClassFieldTheory

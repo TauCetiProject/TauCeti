@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 public import TauCeti.RepresentationTheory.Continuous.TopRep.Res
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Functoriality
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Continuous cohomology along an isomorphism of topological groups
@@ -153,30 +154,31 @@ theorem resMap_eq_zero_iff_res_range_eq_zero {H : Type v} [Group H] [Topological
     (hφ : Function.Injective φ) {X : TopRep R G} {n : ℕ} {x : continuousCohomology n X} :
     (_root_.ContinuousCohomology.resMap φ (𝟙 _) n).hom x = 0 ↔
       (res (φ : H →* G).range X n).hom x = 0 := by
-  -- `φ` corestricted to its image, as an isomorphism of topological groups
-  let e₀ : H ≃* (φ : H →* G).range := MonoidHom.ofInjective (f := (φ : H →* G)) hφ
-  let e : H ≃ₜ* (φ : H →* G).range :=
-    { e₀ with
-      continuous_toFun := φ.continuous.subtype_mk _
-      continuous_invFun := Continuous.continuous_symm_of_equiv_compact_to_t2
-        (f := e₀.toEquiv) (φ.continuous.subtype_mk _) }
-  have h : (ContinuousMonoidHom.subgroupSubtype (φ : H →* G).range).comp e.toContinuousMonoidHom =
-      φ := ContinuousMonoidHom.ext fun _ ↦ rfl
+  -- `φ` is an isomorphism `e` of topological groups onto its image `S`, followed by the inclusion
+  obtain ⟨S, hS, e, h⟩ : ∃ S : Subgroup G, (φ : H →* G).range = S ∧
+      ∃ e : H ≃ₜ* S, (ContinuousMonoidHom.subgroupSubtype S).comp e.toContinuousMonoidHom = φ :=
+    ⟨_, rfl, φ.equivRangeOfIsEmbedding (φ.continuous.isClosedEmbedding hφ).isEmbedding,
+      ContinuousMonoidHom.ext fun y ↦
+        congrArg Subtype.val (φ.equivRangeOfIsEmbedding_apply _ y)⟩
+  rw [hS]
+  clear hS
+  subst h
   -- restriction along `φ` is restriction to the image followed by the isomorphism along `e`
-  have hcomp : res (φ : H →* G).range X n ≫
-      (e.continuousCohomologyIso (TopRep.res ((φ : H →* G).range.subtype) X) n).hom =
-        _root_.ContinuousCohomology.resMap φ (𝟙 _) n := by
+  have hcomp : res S X n ≫ (e.continuousCohomologyIso (TopRep.res (S.subtype : S →* G) X) n).hom =
+      _root_.ContinuousCohomology.resMap
+        ((ContinuousMonoidHom.subgroupSubtype S).comp e.toContinuousMonoidHom) (𝟙 _) n := by
     rw [ContinuousMulEquiv.continuousCohomologyIso_hom, res_def]
     refine (_root_.ContinuousCohomology.resMap_comp (X := X)
-      (ContinuousMonoidHom.subgroupSubtype (φ : H →* G).range) e.toContinuousMonoidHom (𝟙 _) (𝟙 _)
+      (ContinuousMonoidHom.subgroupSubtype S) e.toContinuousMonoidHom (𝟙 _) (𝟙 _)
       n).symm.trans ?_
     -- Both coefficient maps are the identity of the module of `X`.
-    exact map_congr_of_hom_apply h _ _ (fun _ ↦ rfl) n
+    exact map_congr_of_hom_apply rfl _ _ (fun _ ↦ rfl) n
   -- The two cohomology groups of `H` agree only by unfolding `TopRep.res`, so the evaluated
   -- composite is read off by `congrArg` rather than by rewriting with
   -- `ConcreteCategory.comp_apply`.
-  have hx : (e.continuousCohomologyIso _ n).hom.hom ((res (φ : H →* G).range X n).hom x) =
-      (_root_.ContinuousCohomology.resMap φ (𝟙 _) n).hom x :=
+  have hx : (e.continuousCohomologyIso _ n).hom.hom ((res S X n).hom x) =
+      (_root_.ContinuousCohomology.resMap
+        ((ContinuousMonoidHom.subgroupSubtype S).comp e.toContinuousMonoidHom) (𝟙 _) n).hom x :=
     congrArg (fun f ↦ f.hom x) hcomp
   rw [← hx]
   exact (e.continuousCohomologyIso _ n).toContinuousLinearEquiv.map_eq_zero_iff
