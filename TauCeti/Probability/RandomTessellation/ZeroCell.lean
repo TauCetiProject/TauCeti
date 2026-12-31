@@ -9,6 +9,7 @@ public import TauCeti.Probability.RandomTessellation.TypicalFace
 public import TauCeti.Probability.StochasticOrder.UpperSets
 
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Algebra.Order.Group.Indicator
 import TauCeti.Algebra.Order.Rearrangement
 import TauCeti.Probability.RandomTessellation.Boundary
 
@@ -51,6 +52,10 @@ compares their distribution functions and moments.
 * `AEMeasurable.zeroCellLaw_apply` and
   `TauCeti.IsRandomTessellation.zeroCellLaw_apply_eq_lintegral_encard`: the law of the zero cell
   of a measurable set `A` is the mean number of cells in `A` whose interior contains the origin.
+* `AEMeasurable.lintegral_zeroCellLaw`: the mean of a function over the zero cell is the mean of its
+  sum over the top-dimensional faces whose interior contains the origin.
+* `TauCeti.ae_zeroCellLaw_zero_mem_interior`: the zero cell almost surely has the origin in its
+  interior.
 * `TauCeti.IsStationaryTessellation.isProbabilityMeasure_zeroCellLaw`: for a stationary random
   tessellation under a probability measure the law of the zero cell is a probability measure.
 * `TauCeti.IsStationaryTessellation.lintegral_zeroCellLaw_eq_inv_mul`: the volume bias of
@@ -122,16 +127,32 @@ theorem _root_.AEMeasurable.zeroCellLaw_apply [T1Space E] [FirstCountableTopolog
   rw [zeroCellLaw_def, Measure.restrict_apply hA, inter_comm,
     Measure.intensity_apply hX ((measurableSet_setOfPred_const_mem_interior 0).inter hA)]
 
-end Definition
+/-- **Campbell's formula for the zero cell**: the mean of `f ≥ 0` over the zero cell is the mean of
+the sum of `f` over the top-dimensional faces whose interior contains the origin. -/
+theorem _root_.AEMeasurable.lintegral_zeroCellLaw [T1Space E] [FirstCountableTopology E]
+    {P : Measure Ω} {X : Ω → Set (NonemptyCompacts E)}
+    (hX : AEMeasurable (fun ω ↦ faceMeasure (finrank ℝ E) (X ω)) P)
+    {f : NonemptyCompacts E → ℝ≥0∞} (hf : AEMeasurable f (zeroCellLaw P X)) :
+    ∫⁻ K, f K ∂zeroCellLaw P X =
+      ∫⁻ ω, ∫⁻ K, {K : NonemptyCompacts E | (0 : E) ∈ interior (K : Set E)}.indicator f K
+        ∂faceMeasure (finrank ℝ E) (X ω) ∂P := by
+  have h0 := measurableSet_setOfPred_const_mem_interior (0 : E)
+  rw [zeroCellLaw_def] at hf ⊢
+  rw [← lintegral_indicator h0, Measure.lintegral_intensity hX
+    ((aemeasurable_indicator_iff h0).2 hf)]
 
-section Apply
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Set (NonemptyCompacts E)}
+/-- The origin lies in the interior of almost every set under the law of the zero cell. -/
+theorem ae_zeroCellLaw_zero_mem_interior [T1Space E] [FirstCountableTopology E]
+    (P : Measure Ω) (X : Ω → Set (NonemptyCompacts E)) :
+    ∀ᵐ (K : NonemptyCompacts E) ∂zeroCellLaw P X, (0 : E) ∈ interior (K : Set E) := by
+  rw [zeroCellLaw_def]
+  exact ae_restrict_mem (measurableSet_setOfPred_const_mem_interior 0)
 
 /-- For a random tessellation, the law of the zero cell of a measurable set `A` is the mean number
 of cells in `A` whose interior contains the origin. -/
 theorem IsRandomTessellation.zeroCellLaw_apply_eq_lintegral_encard
+    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] [FirstCountableTopology E]
+    {P : Measure Ω} {X : Ω → Set (NonemptyCompacts E)}
     (hX : IsRandomTessellation P X) {A : Set (NonemptyCompacts E)} (hA : MeasurableSet A) :
     zeroCellLaw P X A =
       ∫⁻ ω, ({K ∈ X ω | (0 : E) ∈ interior (K : Set E) ∧ K ∈ A}.encard : ℝ≥0∞) ∂P := by
@@ -144,6 +165,13 @@ theorem IsRandomTessellation.zeroCellLaw_apply_eq_lintegral_encard
   ext K
   simp only [mem_inter_iff, mem_ofPred_eq]
   tauto
+
+end Definition
+
+section Probability
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → Set (NonemptyCompacts E)}
 
 /-- **The zero cell is a cell** (Schneider–Weil, p. 493). For a stationary random tessellation
 under a probability measure, the origin lies almost surely in the interior of exactly one cell
@@ -163,7 +191,7 @@ theorem IsStationaryTessellation.isProbabilityMeasure_zeroCellLaw [IsProbability
         simp only [mem_univ, and_true, h, encard_singleton, ENat.toENNReal_one]
     _ = 1 := by simp
 
-end Apply
+end Probability
 
 section Window
 
@@ -201,11 +229,8 @@ theorem IsStationaryTessellation.lintegral_zeroCellLaw_eq_inv_mul
     have hmem : (c F, NonemptyCompacts.center c F) ∈ S ↔ (0 : E) ∈ interior (F : Set E) := by
       simp only [S, mem_ofPred_eq, NonemptyCompacts.interior_center, mem_image, sub_eq_neg_self,
         exists_eq_right]
-    by_cases h : (0 : E) ∈ interior (F : Set E)
-    · simp [g, indicator_of_mem (hmem.2 h), indicator_of_mem (show F ∈ {K : NonemptyCompacts E |
-        (0 : E) ∈ interior (K : Set E)} from h), hf']
-    · simp [g, indicator_of_notMem (mt hmem.1 h), indicator_of_notMem (show F ∉ {K :
-        NonemptyCompacts E | (0 : E) ∈ interior (K : Set E)} from h)]
+    classical
+    by_cases h : (0 : E) ∈ interior (F : Set E) <;> simp [g, indicator_apply, hmem, h, hf']
   -- Integrating `g (·, K)` over the locations gives `f K` times the measure of the interior.
   have hint (K : NonemptyCompacts E) : ∫⁻ x, g (x, K) ∂μ = f K * μ (interior (K : Set E)) := by
     have h (x : E) : S.indicator (1 : E × NonemptyCompacts E → ℝ≥0∞) (x, K) =
@@ -220,9 +245,7 @@ theorem IsStationaryTessellation.lintegral_zeroCellLaw_eq_inv_mul
   calc ∫⁻ K, f K ∂zeroCellLaw P X
       = ∫⁻ ω, ∫⁻ F, g (c F, NonemptyCompacts.center c F) ∂faceMeasure (finrank ℝ E) (X ω) ∂P := by
         simp_rw [hgF]
-        rw [zeroCellLaw_def, ← lintegral_indicator (measurableSet_setOfPred_const_mem_interior 0),
-          Measure.lintegral_intensity (hX.measurable_faceMeasure _).aemeasurable
-            (hf.indicator (measurableSet_setOfPred_const_mem_interior 0)).aemeasurable]
+        exact (hX.measurable_faceMeasure _).aemeasurable.lintegral_zeroCellLaw hf.aemeasurable
     _ = (μ U)⁻¹ * ∫⁻ x, ∫⁻ K, g (x, K) ∂Q ∂μ :=
         hs.lintegral_lintegral_faceMeasure_eq_inv_mul hX hc μ hUm hU hμU hfin hg
     _ = (μ U)⁻¹ * ∫⁻ K, f K * μ (K : Set E) ∂Q := by
@@ -273,9 +296,11 @@ theorem IsStationaryTessellation.lintegral_div_volume_zeroCellLaw
   -- The typical cell has almost surely positive volume, since cells have nonempty interiors.
   have hpos : centredFaceMeasure P X c d (unitCube d)
       {K | volume (K : Set (EuclideanSpace ℝ (Fin d))) = 0} = 0 := by
-    have h := hX.centredFaceMeasure_finrank_apply_eq_zero hc.measurable (unitCube d)
+    have h := hX.centredFaceMeasure_apply_eq_zero (k := finrank ℝ (EuclideanSpace ℝ (Fin d)))
+      hc.measurable (unitCube d)
       (S := {K | volume (K : Set (EuclideanSpace ℝ (Fin d))) = 0})
       (hvol (measurableSet_singleton 0)) fun T hT K hK ↦ by
+        rw [hT.tessFaces_finrank] at hK
         intro h0
         have hne : volume (interior (NonemptyCompacts.center c K :
             Set (EuclideanSpace ℝ (Fin d)))) ≠ 0 := by
@@ -310,9 +335,7 @@ theorem IsStationaryTessellation.lintegral_inv_volume_zeroCellLaw
 (Schneider–Weil, Theorem 10.4.2). For a stationary random tessellation of `ℝ^d` under a probability
 measure, the law of the volume `V_d(Z)` of the typical cell is below the law of the volume
 `V_d(Z₀)` of the zero cell in the usual stochastic order. For infinite cell intensity the typical
-cell law vanishes. Otherwise, for a measurable upper set `s` of volumes, the indicator of `s` and
-the identity are both monotone, so they satisfy a rearrangement inequality at the mean volume
-`1 / γ^(d)` of the typical cell, and the volume bias turns its integral into the comparison. -/
+cell law is the zero measure, so the comparison is trivial. -/
 theorem IsStationaryTessellation.stochasticLE_map_volume_typicalFace_zeroCellLaw
     [IsProbabilityMeasure P] (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X)
     (hc : IsCentreFunction c) :
@@ -323,11 +346,10 @@ theorem IsStationaryTessellation.stochasticLE_map_volume_typicalFace_zeroCellLaw
   set V := fun K : NonemptyCompacts (EuclideanSpace ℝ (Fin d)) ↦
     volume (K : Set (EuclideanSpace ℝ (Fin d)))
   have hV : Measurable V := NonemptyCompacts.measurable_measure_coe
-  set γ := faceIntensity P X c d
-  by_cases hfin : γ = ∞
-  · rw [typicalFace_def, show faceIntensity P X c d = ∞ from hfin, ENNReal.inv_top, zero_smul,
-      Measure.map_zero]
+  by_cases hfin : faceIntensity P X c d = ∞
+  · rw [typicalFace_def, hfin, ENNReal.inv_top, zero_smul, Measure.map_zero]
     exact (stochasticLE_def _ _).2 fun _ _ _ ↦ by simp
+  set γ := faceIntensity P X c d
   refine (stochasticLE_def _ _).2 fun s hsm hsu ↦ ?_
   rw [Measure.map_apply hV hsm, Measure.map_apply hV hsm]
   set A := V ⁻¹' s
@@ -336,14 +358,12 @@ theorem IsStationaryTessellation.stochasticLE_map_volume_typicalFace_zeroCellLaw
   have hγ0 := hs.faceIntensity_dim_ne_zero hX hc
   have := isProbabilityMeasure_typicalFace hγ0 hfin
   -- With `m = 𝔼 V(Z) = γ⁻¹` and `q = 1_s(m)`: `1_A m + q V ≤ 1_A V + q m`, as `1_A = 1_s ∘ V` and
-  -- `V` are both monotone in `V`.
+  -- `V` are both monotone in `V`. The volume bias turns the integral of this rearrangement
+  -- inequality into the comparison.
   set m := γ⁻¹
   set q := s.indicator (1 : ℝ≥0∞ → ℝ≥0∞) m
-  have hmono {a b : ℝ≥0∞} (hab : a ≤ b) :
-      s.indicator (1 : ℝ≥0∞ → ℝ≥0∞) a ≤ s.indicator 1 b := by
-    by_cases ha : a ∈ s
-    · simp [indicator_of_mem ha, indicator_of_mem (hsu hab ha)]
-    · simp [indicator_of_notMem ha]
+  have hmono : Monotone (s.indicator (1 : ℝ≥0∞ → ℝ≥0∞)) :=
+    hsu.monotone_indicator monotoneOn_const fun _ _ ↦ zero_le_one
   have hind (K : NonemptyCompacts (EuclideanSpace ℝ (Fin d))) :
       A.indicator 1 K = s.indicator (1 : ℝ≥0∞ → ℝ≥0∞) (V K) :=
     indicator_comp_right V (g := 1)

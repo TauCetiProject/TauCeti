@@ -77,9 +77,10 @@ the typical cell has mean volume `1 / γ^(d)`
   the unit cube is the intensity times the law of the typical face.
 * `TauCeti.IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank`: the cells with
   centre in a window have mean total volume the volume of the window.
-* `TauCeti.IsRandomTessellation.centredFaceMeasure_finrank_apply_eq_zero` and
-  `TauCeti.IsRandomTessellation.ae_centredFaceMeasure_addHaar_interior_eq`: the centred cell
-  measure is carried by the centrings of cells, whose interiors have full Haar measure.
+* `TauCeti.IsRandomTessellation.centredFaceMeasure_apply_eq_zero`: the centred `k`-face measure is
+  null on a measurable set that contains no centring of a `k`-face.
+* `TauCeti.IsRandomTessellation.ae_centredFaceMeasure_addHaar_interior_eq`: for the centred cell
+  measure, the interior of almost every set has the Haar measure of the set.
 * `TauCeti.IsStationaryTessellation.lintegral_volume_centredFaceMeasure_unitCube`: the cells with
   centre in the unit cube have mean total volume one.
 * `TauCeti.IsStationaryTessellation.faceIntensity_dim_ne_zero`: the cell intensity is positive.
@@ -203,6 +204,24 @@ theorem centredFaceMeasure_apply_eq_lintegral_encard [T2Space E]
   ext F
   simp only [mem_inter_iff, mem_preimage, mem_ofPred_eq]
   tauto
+
+/-- A measurable set of nonempty compact sets that contains no centring of a `k`-face of a
+tessellation is null for the centred `k`-face measure of a random tessellation. -/
+theorem IsRandomTessellation.centredFaceMeasure_apply_eq_zero [T2Space E]
+    (hX : IsRandomTessellation P X) (hc : Measurable c) (B : Set E)
+    {S : Set (NonemptyCompacts E)} (hS : MeasurableSet S)
+    (hface : ∀ T : Set (NonemptyCompacts E), IsTessellation T → ∀ F ∈ tessFaces k T,
+      NonemptyCompacts.center c F ∉ S) :
+    centredFaceMeasure P X c k B S = 0 := by
+  have hcS := NonemptyCompacts.measurable_center hc hS
+  rw [centredFaceMeasure_apply hc B hS]
+  refine measure_mono_null inter_subset_right ?_
+  rw [(hX.measurable_faceMeasure _).aemeasurable.intensity_apply_eq_zero_iff
+    hcS.nullMeasurableSet]
+  filter_upwards [hX.ae_isTessellation] with ω hT
+  rw [faceMeasure_apply _ _ hcS]
+  simp only [ENat.toENNReal_eq_zero, encard_eq_zero]
+  exact eq_empty_of_forall_notMem fun F hF ↦ hface _ hT F hF.2 hF.1
 
 end Apply
 
@@ -446,24 +465,6 @@ theorem IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank
     ENNReal.inv_mul_cancel hμU0 hμU, one_mul] at h
   exact h.symm
 
-/-- A measurable set of nonempty compact sets that contains no centring of a cell of a tessellation
-is null for the centred cell measure of a random tessellation. -/
-theorem IsRandomTessellation.centredFaceMeasure_finrank_apply_eq_zero
-    (hX : IsRandomTessellation P X) (hc : Measurable c) (U : Set E)
-    {S : Set (NonemptyCompacts E)} (hS : MeasurableSet S)
-    (hcell : ∀ T : Set (NonemptyCompacts E), IsTessellation T → ∀ K ∈ T,
-      NonemptyCompacts.center c K ∉ S) :
-    centredFaceMeasure P X c (finrank ℝ E) U S = 0 := by
-  have hcS := NonemptyCompacts.measurable_center hc hS
-  rw [centredFaceMeasure_apply hc U hS]
-  refine measure_mono_null inter_subset_right ?_
-  rw [(hX.measurable_faceMeasure _).aemeasurable.intensity_apply_eq_zero_iff
-    hcS.nullMeasurableSet]
-  filter_upwards [hX.ae_isTessellation] with ω hT
-  rw [faceMeasure_apply _ _ hcS, hT.tessFaces_finrank]
-  simp only [ENat.toENNReal_eq_zero, encard_eq_zero]
-  exact eq_empty_of_forall_notMem fun K hK ↦ hcell _ hT K hK.2 hK.1
-
 /-- The centred cells of a random tessellation are convex, so for a Haar measure their interiors
 almost surely have the measure of the cells under the centred cell measure. -/
 theorem IsRandomTessellation.ae_centredFaceMeasure_addHaar_interior_eq
@@ -475,9 +476,10 @@ theorem IsRandomTessellation.ae_centredFaceMeasure_addHaar_interior_eq
   have hmint : Measurable fun K : NonemptyCompacts E ↦ μ (interior (K : Set E)) :=
     measurable_measure_prodMk_right (μ := μ) measurableSet_setOfPred_mem_interior
   rw [ae_iff]
-  refine hX.centredFaceMeasure_finrank_apply_eq_zero hc U
+  refine hX.centredFaceMeasure_apply_eq_zero hc U
     (measurableSet_eq_fun hmint NonemptyCompacts.measurable_measure_coe).compl
     fun T hT K hK ↦ ?_
+  rw [hT.tessFaces_finrank] at hK
   simp only [mem_ofPred_eq, not_not]
   refine measure_interior_of_null_frontier (Convex.addHaar_frontier μ ?_)
   rw [NonemptyCompacts.coe_center]

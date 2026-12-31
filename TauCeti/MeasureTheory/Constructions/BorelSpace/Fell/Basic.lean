@@ -148,14 +148,15 @@ theorem measurableSet_fell_setOf_inter_nonempty [LocallyCompactSpace X]
 
 /-- In a locally compact, second-countable space with measurable open sets, the pairs `(x, F)` of
 a point and a closed set containing it form a measurable set for the product of the σ-algebra of
-the space and the Fell σ-algebra. A point misses a closed set exactly when it lies in the interior
-of one of countably many compact sets that miss the closed set. -/
+the space and the Fell σ-algebra. -/
 theorem measurableSet_fell_setOfPred_mem [LocallyCompactSpace X] [SecondCountableTopology X]
     [MeasurableSpace X] [OpensMeasurableSpace X] :
     MeasurableSet[@Prod.instMeasurableSpace _ _ _ (fellMeasurableSpace X)]
       {p : X × Closeds X | p.1 ∈ (p.2 : Set X)} := by
   let := fellMeasurableSpace X
   obtain ⟨𝒦, h𝒦c, h𝒦, hbetween⟩ := exists_countable_compact_between X
+  -- A point misses a closed set exactly when it lies in the interior of one of countably many
+  -- compact sets that miss the closed set.
   have h : {p : X × Closeds X | p.1 ∈ (p.2 : Set X)}ᶜ =
       ⋃ K ∈ 𝒦, interior K ×ˢ {F : Closeds X | Disjoint (F : Set X) K} := by
     ext ⟨x, F⟩

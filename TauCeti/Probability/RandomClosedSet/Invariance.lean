@@ -48,6 +48,8 @@ Every finite-dimensional space is both.
 * `TauCeti.RandomClosedSet.isStationary_iff_capacity`,
   `TauCeti.RandomClosedSet.isIsotropic_iff_capacity`: stationarity and isotropy in terms of the
   capacity functional.
+* `TopologicalSpace.Closeds.preimage_sub_right_eq_preimage_addRight_symm`: the translate `F + x`
+  of a closed set as a preimage under the inverse of the homeomorphism `y ↦ y + x`.
 * `TauCeti.RandomClosedSet.IsStationary.ae_notMem`: a stationary random closed set that is almost
   surely null for a nonzero s-finite measure, under an s-finite base measure, misses every fixed
   point almost surely.
@@ -116,6 +118,14 @@ section Group
 variable {E : Type*} [TopologicalSpace E] [AddGroup E] [IsTopologicalAddGroup E]
   {Z : Ω → Closeds E}
 
+/-- The translate `F + x` of a closed set, the preimage of `F` under `y ↦ y - x`, is its preimage
+under the inverse of the homeomorphism `y ↦ y + x`. -/
+theorem _root_.TopologicalSpace.Closeds.preimage_sub_right_eq_preimage_addRight_symm
+    (F : Closeds E) (x : E) :
+    F.preimage (continuous_sub_right x) = F.preimage (Homeomorph.addRight x).symm.continuous := by
+  ext y
+  simp [sub_eq_add_neg, Homeomorph.addRight_symm]
+
 /-- A random closed set `Z` is **stationary** under `P` when its law is invariant under every
 translation: `Z + x` has the law of `Z` for every `x`. Here
 `(Z ω).preimage (continuous_sub_right x)` is the closed set `Z ω + x`. -/
@@ -147,45 +157,37 @@ theorem isStationary_iff_capacity [IsFiniteMeasure P] (hZ : AEMeasurable Z P) :
     IsStationary P Z ↔
       ∀ (x : E) (C : Set E), IsCompact C → capacity P Z ((· + x) '' C) = capacity P Z C := by
   refine forall_congr' fun x ↦ ?_
-  have hx : (fun ω ↦ (Z ω).preimage (continuous_sub_right x)) =
-      fun ω ↦ (Z ω).preimage (Homeomorph.addRight x).symm.continuous := by
-    ext ω y
-    simp [sub_eq_add_neg, Homeomorph.addRight_symm]
-  rw [hx, map_preimage_symm_eq_map_iff_capacity hZ, Homeomorph.coe_addRight]
+  simp_rw [Closeds.preimage_sub_right_eq_preimage_addRight_symm]
+  rw [map_preimage_symm_eq_map_iff_capacity hZ, Homeomorph.coe_addRight]
 
 /-- **An almost surely null stationary random closed set misses every fixed point almost surely.**
 Let `P` be s-finite and `μ` a nonzero s-finite measure on the space, for instance a Haar measure.
-If `Z` is almost surely `μ`-null, then each point `x` lies outside `Z` almost surely. By
-stationarity the probability that `Z` contains `y` does not depend on `y`, and integrated over `y`
-against `μ` it gives the mean `μ`-measure of `Z`, which is zero. -/
+If `Z` is almost surely `μ`-null, then each point `x` lies outside `Z` almost surely. -/
 theorem IsStationary.ae_notMem [LocallyCompactSpace E] [SecondCountableTopology E]
     [MeasurableSpace E] [OpensMeasurableSpace E] [SFinite P] (hs : IsStationary P Z)
-    (hZ : Measurable Z) (μ : Measure E) [SFinite μ] [NeZero μ]
+    (hZ : AEMeasurable Z P) (μ : Measure E) [SFinite μ] [NeZero μ]
     (hμ : ∀ᵐ ω ∂P, μ (Z ω : Set E) = 0) (x : E) : ∀ᵐ ω ∂P, x ∉ Z ω := by
   have hmem := measurableSet_fell_setOfPred_mem (X := E)
   have hsec (y : E) : MeasurableSet {F : Closeds E | y ∈ F} := measurable_prodMk_left hmem
-  -- The probability that `Z` contains `y` is the same for every `y`.
-  have hinv (y : E) : P {ω | y ∈ Z ω} = P {ω | (0 : E) ∈ Z ω} := by
-    have h := congr($(hs (-y)) {F | (0 : E) ∈ F})
-    have hZy : Measurable fun ω ↦ (Z ω).preimage (continuous_sub_right (-y)) :=
-      (measurable_fell_preimage (continuous_sub_right (-y))).comp hZ
-    rw [Measure.map_apply hZy (hsec 0),
-      Measure.map_apply hZ (hsec 0)] at h
-    convert h using 2
-    · ext ω
-      simp [← SetLike.mem_coe, Closeds.coe_preimage]
-    · rfl
+  -- By stationarity, the probability that `Z` contains `y` is the same for every `y`.
+  have hinv (y : E) : P.map Z {F | y ∈ F} = P.map Z {F | (0 : E) ∈ F} := by
+    rw [← ((isStationary_iff_measurePreserving hZ).1 hs (-y)).measure_preimage
+      (hsec 0).nullMeasurableSet]
+    congr 1
+    ext F
+    simp [← SetLike.mem_coe, Closeds.coe_preimage]
   -- Integrated over `y`, it gives the mean `μ`-measure of `Z`, which vanishes.
-  have hW : MeasurableSet {p : E × Ω | p.1 ∈ Z p.2} :=
-    hmem.preimage (measurable_fst.prodMk (hZ.comp measurable_snd))
-  have hint : ∫⁻ y, P {ω | y ∈ Z ω} ∂μ = 0 := by
-    calc ∫⁻ y, P {ω | y ∈ Z ω} ∂μ = μ.prod P {p : E × Ω | p.1 ∈ Z p.2} :=
-          (Measure.prod_apply hW).symm
-      _ = ∫⁻ ω, μ (Z ω : Set E) ∂P := Measure.prod_apply_symm hW
+  have hint : ∫⁻ y, P.map Z {F | y ∈ F} ∂μ = 0 := by
+    calc ∫⁻ y, P.map Z {F | y ∈ F} ∂μ
+        = μ.prod (P.map Z) {p : E × Closeds E | p.1 ∈ (p.2 : Set E)} :=
+          (Measure.prod_apply hmem).symm
+      _ = ∫⁻ F, μ (F : Set E) ∂P.map Z := Measure.prod_apply_symm hmem
+      _ = ∫⁻ ω, μ (Z ω : Set E) ∂P :=
+          lintegral_map' (measurable_measure_prodMk_right hmem).aemeasurable hZ
       _ = 0 := lintegral_eq_zero_of_ae_eq_zero hμ
   simp_rw [hinv, lintegral_const] at hint
   have h0 := (mul_eq_zero.1 hint).resolve_right (Measure.measure_univ_ne_zero.2 (NeZero.ne μ))
-  exact measure_eq_zero_iff_ae_notMem.1 ((hinv x).trans h0)
+  exact ae_of_ae_map hZ (measure_eq_zero_iff_ae_notMem.1 ((hinv x).trans h0))
 
 end Group
 

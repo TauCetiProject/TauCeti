@@ -294,13 +294,14 @@ variable {X : Type*} [TopologicalSpace X] [T1Space X]
 
 /-- In a second-countable `T₁` space with measurable open sets, the pairs `(x, K)` of a point and a
 nonempty compact set with `x` in the interior of `K` form a measurable set for the product
-σ-algebra. For a countable basis `B`, it is the union over `b ∈ B` of the products of `b` with the
-closed set of nonempty compact sets containing `b`. -/
+σ-algebra. -/
 theorem measurableSet_setOfPred_mem_interior [SecondCountableTopology X] [MeasurableSpace X]
     [OpensMeasurableSpace X] :
     MeasurableSet {p : X × NonemptyCompacts X | p.1 ∈ interior (p.2 : Set X)} := by
   have : BorelSpace (NonemptyCompacts X) := TauCeti.borelSpace_nonemptyCompacts X
   obtain ⟨B, hBc, -, hB⟩ := exists_countable_basis X
+  -- The set is the union over the basic open sets `b` of the products of `b` with the closed set
+  -- of nonempty compact sets containing `b`.
   have h : {p : X × NonemptyCompacts X | p.1 ∈ interior (p.2 : Set X)} =
       ⋃ b ∈ B, b ×ˢ {K : NonemptyCompacts X | b ⊆ (K : Set X)} := by
     ext ⟨x, K⟩
@@ -311,12 +312,12 @@ theorem measurableSet_setOfPred_mem_interior [SecondCountableTopology X] [Measur
     (hB.isOpen hb).measurableSet.prod (NonemptyCompacts.isClosed_supersets b).measurableSet
 
 /-- In a first-countable `T₁` space, the nonempty compact sets whose interior contains a given
-point `x` form a measurable set. For a countable basis `U` of neighbourhoods of `x`, it is the
-union over `n` of the closed sets of nonempty compact sets containing `U n`. -/
+point `x` form a measurable set. -/
 theorem measurableSet_setOfPred_const_mem_interior [FirstCountableTopology X] (x : X) :
     MeasurableSet {K : NonemptyCompacts X | x ∈ interior (K : Set X)} := by
   have : BorelSpace (NonemptyCompacts X) := TauCeti.borelSpace_nonemptyCompacts X
   obtain ⟨U, hU⟩ := (nhds x).exists_antitone_basis
+  -- The set is the union over `n` of the closed sets of nonempty compact sets containing `U n`.
   have h : {K : NonemptyCompacts X | x ∈ interior (K : Set X)} =
       ⋃ n, {K : NonemptyCompacts X | U n ⊆ (K : Set X)} := by
     ext K
