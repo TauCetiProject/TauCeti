@@ -18,13 +18,15 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Translate
 /-!
 # The space of maps of the cylinder asymptotic to two loops
 
-Let `H` be a time-dependent Hamiltonian on a finite-dimensional symplectic vector space `(V, ω)` and
-let `x₀`, `x₁` be loops in `V`. This file studies the `C²` maps `u(s, t)` of the cylinder, of period
-one in `t`, whose loops `u(s, ·)` converge uniformly to `x₀` as `s → -∞` and to `x₁` as `s → +∞`,
-and whose slice defect `∂t u - X_{H_t}(u)` tends uniformly to zero at both ends
+Let `H₀` and `H₁` be time-dependent Hamiltonians on a finite-dimensional symplectic vector space
+`(V, ω)` and let `x₀`, `x₁` be loops in `V`. This file studies the `C²` maps `u(s, t)` of the
+cylinder, of period one in `t`, whose loops `u(s, ·)` converge uniformly to `x₀` as `s → -∞` and to
+`x₁` as `s → +∞`, and whose slice defects `∂t u - X_{H₀_t}(u)` and `∂t u - X_{H₁_t}(u)` tend
+uniformly to zero at the negative and at the positive end respectively
 (`TauCeti.SymplecticForm.AsymptoticMap`). These are the maps along which the linearized Floer
-operator is Fredholm when `x₀` and `x₁` are nondegenerate orbits; they need not solve the Floer
-equation, and the connecting trajectories from `x₀` to `x₁` are among them.
+operator of data interpolating between `H₀` and `H₁` is Fredholm when `x₀` and `x₁` are
+nondegenerate orbits. They need not solve the Floer equation. The continuation cylinders from `x₀`
+to `x₁` are among them, and so are, for `H₀ = H₁`, the connecting trajectories.
 
 The space of these maps carries the topology of uniform convergence of `u` and `∂t u`, which
 controls the coefficients of the linearized operator. If it is not empty it is contractible, since
@@ -35,8 +37,9 @@ the segment `u + r (v - u)` between two such maps consists of such maps
 
 ## Main definitions
 
-* `TauCeti.SymplecticForm.AsymptoticMap ω H x₀ x₁`: the maps, with their topology.
+* `TauCeti.SymplecticForm.AsymptoticMap ω H₀ H₁ x₀ x₁`: the maps, with their topology.
 * `TauCeti.SymplecticForm.AsymptoticMap.lineMap`: the points of the line through two maps.
+* `TauCeti.SymplecticForm.AsymptoticMap.ofOrbit`: the stationary map over a one-periodic orbit.
 * `TauCeti.SymplecticForm.AsymptoticMap.translate`: the translates of a map.
 
 ## References
@@ -58,8 +61,9 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 /-- The **maps of the cylinder asymptotic to `x₀` and `x₁`**: the `C²` maps `u(s, t)` of the plane,
 of period one in `t`, whose loops converge uniformly to `x₀` as `s → -∞` and to `x₁` as `s → +∞`,
-with slice defect `∂t u - X_{H_t}(u)` tending to zero at both ends, uniformly in `t ∈ [0, 1]`. -/
-structure AsymptoticMap (ω : SymplecticForm V) (H : ℝ → V → ℝ) (x₀ x₁ : ℝ → V) where
+with `∂t u - X_{H₀_t}(u)` tending to zero as `s → -∞` and `∂t u - X_{H₁_t}(u)` as `s → +∞`,
+uniformly in `t ∈ [0, 1]`. -/
+structure AsymptoticMap (ω : SymplecticForm V) (H₀ H₁ : ℝ → V → ℝ) (x₀ x₁ : ℝ → V) where
   /-- The underlying map of the plane. -/
   toFun : ℝ × ℝ → V
   /-- The map is `C²`. -/
@@ -70,31 +74,31 @@ structure AsymptoticMap (ω : SymplecticForm V) (H : ℝ → V → ℝ) (x₀ x�
   tendstoUniformly_atBot' : TendstoUniformly (fun s t ↦ toFun (s, t)) x₀ atBot
   /-- The loops converge uniformly to `x₁` at the positive end. -/
   tendstoUniformly_atTop' : TendstoUniformly (fun s t ↦ toFun (s, t)) x₁ atTop
-  /-- The slice defect tends uniformly to zero at the negative end. -/
+  /-- The slice defect for `H₀` tends uniformly to zero at the negative end. -/
   sliceDefect_atBot' : TendstoUniformlyOn
-    (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) toFun (s, t)) 0 atBot (Icc 0 1)
-  /-- The slice defect tends uniformly to zero at the positive end. -/
+    (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H₀ t)) toFun (s, t)) 0 atBot (Icc 0 1)
+  /-- The slice defect for `H₁` tends uniformly to zero at the positive end. -/
   sliceDefect_atTop' : TendstoUniformlyOn
-    (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) toFun (s, t)) 0 atTop (Icc 0 1)
+    (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H₁ t)) toFun (s, t)) 0 atTop (Icc 0 1)
 
 namespace AsymptoticMap
 
-variable {ω : SymplecticForm V} {H : ℝ → V → ℝ} {x₀ x₁ : ℝ → V}
+variable {ω : SymplecticForm V} {H₀ H₁ : ℝ → V → ℝ} {x₀ x₁ : ℝ → V}
 
-instance : FunLike (AsymptoticMap ω H x₀ x₁) (ℝ × ℝ) V where
+instance : FunLike (AsymptoticMap ω H₀ H₁ x₀ x₁) (ℝ × ℝ) V where
   coe := toFun
   coe_injective u v h := by cases u; cases v; congr
 
 @[ext]
-theorem ext {u v : AsymptoticMap ω H x₀ x₁} (h : ∀ z, u z = v z) : u = v :=
+theorem ext {u v : AsymptoticMap ω H₀ H₁ x₀ x₁} (h : ∀ z, u z = v z) : u = v :=
   DFunLike.ext _ _ h
 
 @[simp]
 theorem coe_mk (u : ℝ × ℝ → V) (h₁ h₂ h₃ h₄ h₅ h₆) :
-    ⇑(⟨u, h₁, h₂, h₃, h₄, h₅, h₆⟩ : AsymptoticMap ω H x₀ x₁) = u :=
+    ⇑(⟨u, h₁, h₂, h₃, h₄, h₅, h₆⟩ : AsymptoticMap ω H₀ H₁ x₀ x₁) = u :=
   (rfl)
 
-variable (u : AsymptoticMap ω H x₀ x₁)
+variable (u : AsymptoticMap ω H₀ H₁ x₀ x₁)
 
 /-- An asymptotic map is `C²`. -/
 theorem contDiff : ContDiff ℝ 2 u := u.contDiff'
@@ -110,14 +114,14 @@ theorem tendstoUniformly_atBot : TendstoUniformly (fun s t ↦ u (s, t)) x₀ at
 theorem tendstoUniformly_atTop : TendstoUniformly (fun s t ↦ u (s, t)) x₁ atTop :=
   u.tendstoUniformly_atTop'
 
-/-- The slice defect of an asymptotic map tends uniformly to zero at the negative end. -/
+/-- The slice defect of an asymptotic map for `H₀` tends uniformly to zero at the negative end. -/
 theorem tendstoUniformlyOn_sliceDefect_atBot : TendstoUniformlyOn
-    (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) u (s, t)) 0 atBot (Icc 0 1) :=
+    (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H₀ t)) u (s, t)) 0 atBot (Icc 0 1) :=
   u.sliceDefect_atBot'
 
-/-- The slice defect of an asymptotic map tends uniformly to zero at the positive end. -/
+/-- The slice defect of an asymptotic map for `H₁` tends uniformly to zero at the positive end. -/
 theorem tendstoUniformlyOn_sliceDefect_atTop : TendstoUniformlyOn
-    (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) u (s, t)) 0 atTop (Icc 0 1) :=
+    (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H₁ t)) u (s, t)) 0 atTop (Icc 0 1) :=
   u.sliceDefect_atTop'
 
 /-- An asymptotic map is differentiable. -/
@@ -152,24 +156,25 @@ theorem right_periodic : Periodic x₁ 1 :=
 /-! ### The topology -/
 
 /-- The topology of uniform convergence of `u` and `∂t u`. -/
-instance : TopologicalSpace (AsymptoticMap ω H x₀ x₁) :=
+instance : TopologicalSpace (AsymptoticMap ω H₀ H₁ x₀ x₁) :=
   .induced (fun u ↦ UniformOnFun.ofFun {univ ×ˢ Icc (0 : ℝ) 1}
     fun z : ℝ × ℝ ↦ (u z, fderiv ℝ u z (0, 1))) inferInstance
 
 /-- Convergence of asymptotic maps is uniform convergence of the maps and of their `t`-derivatives
 on the strip `ℝ × [0, 1]`. -/
-theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {v : ι → AsymptoticMap ω H x₀ x₁}
-    {u : AsymptoticMap ω H x₀ x₁} :
+theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {v : ι → AsymptoticMap ω H₀ H₁ x₀ x₁}
+    {u : AsymptoticMap ω H₀ H₁ x₀ x₁} :
     Tendsto v l (𝓝 u) ↔ TendstoUniformlyOn (fun i z ↦ (v i z, fderiv ℝ (v i) z (0, 1)))
       (fun z ↦ (u z, fderiv ℝ u z (0, 1))) l (univ ×ˢ Icc 0 1) := by
   rw [nhds_induced, tendsto_comap_iff, UniformOnFun.tendsto_iff_tendstoUniformlyOn]
   exact forall_mem_singleton
 
 /-- An asymptotic map and its `t`-derivative are bounded on the strip `ℝ × [0, 1]`. -/
-theorem exists_forall_norm_le (hH : ContDiff ℝ 2 (uncurry H)) :
+theorem exists_forall_norm_le (hH₀ : ContDiff ℝ 2 (uncurry H₀)) (hH₁ : ContDiff ℝ 2 (uncurry H₁)) :
     ∃ C, ∀ z ∈ (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1, ‖(u z, fderiv ℝ u z (0, 1))‖ ≤ C := by
-  have hX := (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).continuous
-  obtain ⟨C, hC⟩ := exists_forall_norm_le_and_norm_fderiv_apply_le_of_sliceDefect hX hX
+  have hX₀ := (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH₀).continuous
+  have hX₁ := (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH₁).continuous
+  obtain ⟨C, hC⟩ := exists_forall_norm_le_and_norm_fderiv_apply_le_of_sliceDefect hX₀ hX₁
     (u.contDiff.of_le one_le_two) u.continuous_left u.continuous_right
     u.tendstoUniformly_atBot.tendstoUniformlyOn u.tendstoUniformlyOn_sliceDefect_atBot
     u.tendstoUniformly_atTop.tendstoUniformlyOn u.tendstoUniformlyOn_sliceDefect_atTop
@@ -178,8 +183,8 @@ theorem exists_forall_norm_le (hH : ContDiff ℝ 2 (uncurry H)) :
 /-! ### Contractibility -/
 
 /-- The point `u + r (v - u)` of the line through two asymptotic maps with the same ends. -/
-def lineMap (hH : ContDiff ℝ 2 (uncurry H)) (u v : AsymptoticMap ω H x₀ x₁) (r : ℝ) :
-    AsymptoticMap ω H x₀ x₁ where
+def lineMap (hH₀ : ContDiff ℝ 2 (uncurry H₀)) (hH₁ : ContDiff ℝ 2 (uncurry H₁))
+    (u v : AsymptoticMap ω H₀ H₁ x₀ x₁) (r : ℝ) : AsymptoticMap ω H₀ H₁ x₀ x₁ where
   toFun := u + r • (v - u)
   contDiff' := u.contDiff.add (contDiff_const.smul (v.contDiff.sub u.contDiff))
   periodic' s t := by
@@ -198,52 +203,55 @@ def lineMap (hH : ContDiff ℝ 2 (uncurry H)) (u v : AsymptoticMap ω H x₀ x�
     exact tendstoUniformlyOn_univ.1 ((hu.fun_add ((hv.fun_sub hu).const_smul r)).congr_right
       fun t _ ↦ by simp)
   sliceDefect_atBot' := (tendstoUniformlyOn_add_smul_sub_and_sliceDefect
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).continuous u.differentiable
+    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH₀).continuous u.differentiable
     v.differentiable u.continuous_left u.tendstoUniformly_atBot.tendstoUniformlyOn
     u.tendstoUniformlyOn_sliceDefect_atBot v.tendstoUniformly_atBot.tendstoUniformlyOn
     v.tendstoUniformlyOn_sliceDefect_atBot r).2
   sliceDefect_atTop' := (tendstoUniformlyOn_add_smul_sub_and_sliceDefect
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).continuous u.differentiable
+    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH₁).continuous u.differentiable
     v.differentiable u.continuous_right u.tendstoUniformly_atTop.tendstoUniformlyOn
     u.tendstoUniformlyOn_sliceDefect_atTop v.tendstoUniformly_atTop.tendstoUniformlyOn
     v.tendstoUniformlyOn_sliceDefect_atTop r).2
 
 @[simp]
-theorem lineMap_apply (hH : ContDiff ℝ 2 (uncurry H)) (u v : AsymptoticMap ω H x₀ x₁) (r : ℝ)
-    (z : ℝ × ℝ) : lineMap hH u v r z = u z + r • (v z - u z) :=
+theorem lineMap_apply (hH₀ : ContDiff ℝ 2 (uncurry H₀)) (hH₁ : ContDiff ℝ 2 (uncurry H₁))
+    (u v : AsymptoticMap ω H₀ H₁ x₀ x₁) (r : ℝ) (z : ℝ × ℝ) :
+    lineMap hH₀ hH₁ u v r z = u z + r • (v z - u z) :=
   (rfl)
 
 /-- The line through `u` and `v` is at `u` for the parameter `0`. -/
 @[simp]
-theorem lineMap_zero (hH : ContDiff ℝ 2 (uncurry H)) (u v : AsymptoticMap ω H x₀ x₁) :
-    lineMap hH u v 0 = u :=
+theorem lineMap_zero (hH₀ : ContDiff ℝ 2 (uncurry H₀)) (hH₁ : ContDiff ℝ 2 (uncurry H₁))
+    (u v : AsymptoticMap ω H₀ H₁ x₀ x₁) : lineMap hH₀ hH₁ u v 0 = u :=
   ext fun z ↦ by simp
 
 /-- The line through `u` and `v` is at `v` for the parameter `1`. -/
 @[simp]
-theorem lineMap_one (hH : ContDiff ℝ 2 (uncurry H)) (u v : AsymptoticMap ω H x₀ x₁) :
-    lineMap hH u v 1 = v :=
+theorem lineMap_one (hH₀ : ContDiff ℝ 2 (uncurry H₀)) (hH₁ : ContDiff ℝ 2 (uncurry H₁))
+    (u v : AsymptoticMap ω H₀ H₁ x₀ x₁) : lineMap hH₀ hH₁ u v 1 = v :=
   ext fun z ↦ by simp
 
 /-- The derivative of a point of the line through two asymptotic maps. -/
-theorem fderiv_lineMap_apply (hH : ContDiff ℝ 2 (uncurry H)) (u v : AsymptoticMap ω H x₀ x₁) (r : ℝ)
-    (z w : ℝ × ℝ) : fderiv ℝ (lineMap hH u v r) z w =
+theorem fderiv_lineMap_apply (hH₀ : ContDiff ℝ 2 (uncurry H₀)) (hH₁ : ContDiff ℝ 2 (uncurry H₁))
+    (u v : AsymptoticMap ω H₀ H₁ x₀ x₁) (r : ℝ) (z w : ℝ × ℝ) :
+    fderiv ℝ (lineMap hH₀ hH₁ u v r) z w =
       fderiv ℝ u z w + r • (fderiv ℝ v z w - fderiv ℝ u z w) :=
   fderiv_add_smul_sub_apply (u.differentiable z) (v.differentiable z) r w
 
 /-- The points of the line from a fixed asymptotic map to `v` depend continuously on `v` and on the
 parameter in `[0, 1]`. -/
-theorem continuous_lineMap (hH : ContDiff ℝ 2 (uncurry H)) (u : AsymptoticMap ω H x₀ x₁) :
-    Continuous fun p : I × AsymptoticMap ω H x₀ x₁ ↦ lineMap hH u p.2 p.1 := by
+theorem continuous_lineMap (hH₀ : ContDiff ℝ 2 (uncurry H₀)) (hH₁ : ContDiff ℝ 2 (uncurry H₁))
+    (u : AsymptoticMap ω H₀ H₁ x₀ x₁) :
+    Continuous fun p : I × AsymptoticMap ω H₀ H₁ x₀ x₁ ↦ lineMap hH₀ hH₁ u p.2 p.1 := by
   refine continuous_iff_continuousAt.2 fun ⟨r₀, v₀⟩ ↦ tendsto_nhds_iff.2 ?_
-  obtain ⟨C, hC⟩ := u.exists_forall_norm_le hH
-  obtain ⟨C₀, hC₀⟩ := v₀.exists_forall_norm_le hH
+  obtain ⟨C, hC⟩ := u.exists_forall_norm_le hH₀ hH₁
+  obtain ⟨C₀, hC₀⟩ := v₀.exists_forall_norm_le hH₀ hH₁
   have hv := Metric.tendstoUniformlyOn_iff.1 (tendsto_nhds_iff.1
-    (continuous_snd.tendsto ((r₀, v₀) : I × AsymptoticMap ω H x₀ x₁)))
+    (continuous_snd.tendsto ((r₀, v₀) : I × AsymptoticMap ω H₀ H₁ x₀ x₁)))
   refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
-  have hr : Tendsto (fun p : I × AsymptoticMap ω H x₀ x₁ ↦ |(p.1 : ℝ) - r₀| * (C₀ + C))
+  have hr : Tendsto (fun p : I × AsymptoticMap ω H₀ H₁ x₀ x₁ ↦ |(p.1 : ℝ) - r₀| * (C₀ + C))
       (𝓝 (r₀, v₀)) (𝓝 0) := by
-    have : Continuous fun p : I × AsymptoticMap ω H x₀ x₁ ↦ |(p.1 : ℝ) - r₀| * (C₀ + C) := by
+    have : Continuous fun p : I × AsymptoticMap ω H₀ H₁ x₀ x₁ ↦ |(p.1 : ℝ) - r₀| * (C₀ + C) := by
       fun_prop
     simpa using this.tendsto (r₀, v₀)
   filter_upwards [hv (ε / 2) (half_pos hε), hr.eventually (gt_mem_nhds (half_pos hε))]
@@ -251,8 +259,8 @@ theorem continuous_lineMap (hH : ContDiff ℝ 2 (uncurry H)) (u : AsymptoticMap 
   -- With `a`, `b` and `c` the values and `t`-derivatives of `v₀`, `p.2` and `u` at `z`, the
   -- difference is `(r₀ - r) • (a - c) + r • (a - b)`, for `r = p.1`.
   have h₁ := hp z hz
-  have hseg (v : AsymptoticMap ω H x₀ x₁) (r : ℝ) :
-      (lineMap hH u v r z, fderiv ℝ (lineMap hH u v r) z (0, 1)) =
+  have hseg (v : AsymptoticMap ω H₀ H₁ x₀ x₁) (r : ℝ) :
+      (lineMap hH₀ hH₁ u v r z, fderiv ℝ (lineMap hH₀ hH₁ u v r) z (0, 1)) =
         (u z, fderiv ℝ u z (0, 1)) +
           r • ((v z, fderiv ℝ v z (0, 1)) - (u z, fderiv ℝ u z (0, 1))) := by
     ext <;> simp [fderiv_lineMap_apply]
@@ -279,19 +287,50 @@ theorem continuous_lineMap (hH : ContDiff ℝ 2 (uncurry H)) (u : AsymptoticMap 
 
 /-- **The space of maps with fixed asymptotics is contractible**, unless it is empty. The
 lines through a fixed map give a contraction. -/
-theorem contractibleSpace (hH : ContDiff ℝ 2 (uncurry H)) [Nonempty (AsymptoticMap ω H x₀ x₁)] :
-    ContractibleSpace (AsymptoticMap ω H x₀ x₁) := by
-  obtain ⟨u⟩ := ‹Nonempty (AsymptoticMap ω H x₀ x₁)›
+theorem contractibleSpace (hH₀ : ContDiff ℝ 2 (uncurry H₀)) (hH₁ : ContDiff ℝ 2 (uncurry H₁))
+    [Nonempty (AsymptoticMap ω H₀ H₁ x₀ x₁)] :
+    ContractibleSpace (AsymptoticMap ω H₀ H₁ x₀ x₁) := by
+  obtain ⟨u⟩ := ‹Nonempty (AsymptoticMap ω H₀ H₁ x₀ x₁)›
   refine (contractible_iff_id_nullhomotopic _).2 ⟨u, ⟨ContinuousMap.Homotopy.symm
-    { toFun := fun p ↦ lineMap hH u p.2 p.1
-      continuous_toFun := continuous_lineMap hH u
-      map_zero_left := fun v ↦ lineMap_zero hH u v
-      map_one_left := fun v ↦ lineMap_one hH u v }⟩⟩
+    { toFun := fun p ↦ lineMap hH₀ hH₁ u p.2 p.1
+      continuous_toFun := continuous_lineMap hH₀ hH₁ u
+      map_zero_left := fun v ↦ lineMap_zero hH₀ hH₁ u v
+      map_one_left := fun v ↦ lineMap_one hH₀ hH₁ u v }⟩⟩
+
+/-! ### Stationary maps -/
+
+/-- The stationary map `(s, t) ↦ x(t)` over a one-periodic orbit `x` of `H`, as a map asymptotic to
+`x` at both ends. -/
+def ofOrbit {H : ℝ → V → ℝ} {x : ℝ → V} (hH : ContDiff ℝ 2 (uncurry H)) (hper : Periodic x 1)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) :
+    AsymptoticMap ω H H x x where
+  toFun z := x z.2
+  contDiff' :=
+    have hx₂ : ContDiff ℝ 2 x := by
+      simpa [one_add_one_eq_two] using ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1)
+        (by simpa [one_add_one_eq_two] using hH) hx
+    hx₂.comp contDiff_snd
+  periodic' _ := hper
+  tendstoUniformly_atBot' := tendstoUniformlyOn_univ.1 (tendstoUniformlyOn_const x _ _)
+  tendstoUniformly_atTop' := tendstoUniformlyOn_univ.1 (tendstoUniformlyOn_const x _ _)
+  sliceDefect_atBot' := by
+    rw [sliceDefect_comp_snd_eq_zero hx]
+    exact tendstoUniformlyOn_const 0 _ _
+  sliceDefect_atTop' := by
+    rw [sliceDefect_comp_snd_eq_zero hx]
+    exact tendstoUniformlyOn_const 0 _ _
+
+/-- The function underlying the stationary map over an orbit. -/
+@[simp]
+theorem coe_ofOrbit {H : ℝ → V → ℝ} {x : ℝ → V} (hH : ContDiff ℝ 2 (uncurry H))
+    (hper : Periodic x 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) :
+    ⇑(ofOrbit hH hper hx) = fun z ↦ x z.2 :=
+  (rfl)
 
 /-! ### Translations -/
 
 /-- The translate `u(· + c, ·)` of an asymptotic map. It has the same ends. -/
-def translate (u : AsymptoticMap ω H x₀ x₁) (c : ℝ) : AsymptoticMap ω H x₀ x₁ where
+def translate (u : AsymptoticMap ω H₀ H₁ x₀ x₁) (c : ℝ) : AsymptoticMap ω H₀ H₁ x₀ x₁ where
   toFun z := u (z + (c, 0))
   contDiff' := u.contDiff.comp (contDiff_id.add contDiff_const)
   periodic' s t := by simpa using u.periodic (s + c) t
@@ -332,18 +371,21 @@ theorem fderiv_translate (c : ℝ) (z : ℝ × ℝ) :
   fderiv_comp_add_right (f := u) (c, 0)
 
 /-- The translates `u(· + c, ·)` of an asymptotic map depend continuously on `c`. -/
-theorem continuous_translate (hH : ContDiff ℝ 2 (uncurry H)) : Continuous u.translate := by
-  have hX : Continuous (uncurry fun t ↦ ω.hamiltonianVectorField (H t)) :=
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).continuous
+theorem continuous_translate (hH₀ : ContDiff ℝ 2 (uncurry H₀)) (hH₁ : ContDiff ℝ 2 (uncurry H₁)) :
+    Continuous u.translate := by
+  have hX₀ : Continuous (uncurry fun t ↦ ω.hamiltonianVectorField (H₀ t)) :=
+    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH₀).continuous
+  have hX₁ : Continuous (uncurry fun t ↦ ω.hamiltonianVectorField (H₁ t)) :=
+    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH₁).continuous
   refine continuous_iff_continuousAt.2 fun c₀ ↦ tendsto_nhds_iff.2 ?_
   have h := tendstoUniformlyOn_comp_fst_add_nhds (T := Icc (0 : ℝ) 1) isCompact_Icc
     (f := fun z ↦ (u z, fderiv ℝ u z (0, 1)))
     (u.contDiff.continuous.prodMk (u.continuous_fderiv_apply _)).continuousOn
     (u.tendstoUniformly_atBot.tendstoUniformlyOn.prodMk_same
-      (tendstoUniformlyOn_fderiv_apply_of_sliceDefect hX u.continuous_left
+      (tendstoUniformlyOn_fderiv_apply_of_sliceDefect hX₀ u.continuous_left
         u.tendstoUniformly_atBot.tendstoUniformlyOn u.tendstoUniformlyOn_sliceDefect_atBot))
     (u.tendstoUniformly_atTop.tendstoUniformlyOn.prodMk_same
-      (tendstoUniformlyOn_fderiv_apply_of_sliceDefect hX u.continuous_right
+      (tendstoUniformlyOn_fderiv_apply_of_sliceDefect hX₁ u.continuous_right
         u.tendstoUniformly_atTop.tendstoUniformlyOn u.tendstoUniformlyOn_sliceDefect_atTop)) c₀
   have htr (c : ℝ) (z : ℝ × ℝ) : (u.translate c z, fderiv ℝ (u.translate c) z (0, 1)) =
       (u (z.1 + c, z.2), fderiv ℝ u (z.1 + c, z.2) (0, 1)) := by
