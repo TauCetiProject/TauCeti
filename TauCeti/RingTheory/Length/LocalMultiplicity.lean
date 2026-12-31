@@ -116,11 +116,16 @@ theorem localMultiplicity_map_of_surjective {B : Type*} [CommRing B] {f : A →+
   let _ := f.toAlgebra
   -- `B ⧸ I B` is `A ⧸ (I + ker f)` as an `A`-module
   let g : A →ₗ[A] B ⧸ I.map f := Algebra.linearMap A (B ⧸ I.map f)
-  have hg : Function.Surjective g := Ideal.Quotient.mk_surjective.comp hf
+  have hg_apply (a : A) : g a = Ideal.Quotient.mk (I.map f) (f a) := by
+    rw [Algebra.linearMap_apply, ← Ideal.Quotient.mk_algebraMap, RingHom.algebraMap_toAlgebra]
+  have hg : Function.Surjective g := fun b ↦ by
+    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
+    obtain ⟨a, rfl⟩ := hf b
+    exact ⟨a, hg_apply a⟩
   have hker : I ⊔ RingHom.ker f = LinearMap.ker g := by
     ext a
-    rw [← comap_map_of_surjective' f hf, mem_comap, ← Ideal.Quotient.eq_zero_iff_mem]
-    exact Iff.rfl
+    rw [← comap_map_of_surjective' f hf, mem_comap, ← Ideal.Quotient.eq_zero_iff_mem,
+      LinearMap.mem_ker, hg_apply]
   let e := (Submodule.quotEquivOfEq _ _ hker).trans (g.quotKerEquivOfSurjective hg)
   rw [localMultiplicity_eq_length_localizedModule, localMultiplicity_eq_length_localizedModule,
     ← Module.length_localizedModule_under_of_surjective (B ⧸ I.map f) hf q.asIdeal]

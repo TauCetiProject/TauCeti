@@ -86,7 +86,7 @@ The first two items assume that `t - ε` is regular at the isolated points of th
   `Ideal.finite_setOf_isolatedFiberLength_ne`: the regularity hypothesis holds for all but finitely
   many `ε`, and so does the equality.
 * `Ideal.exists_isLostZero_of_ratFunc`: a rational section of the family whose closure passes
-  through an isolated closed point of some fibre, and along which some unit of `A` acquires a zero
+  through an isolated point of some fibre, and along which some unit of `A` acquires a zero
   or a pole over `t = 0`, produces a lost zero over `0`.
 
 ## References
@@ -210,13 +210,13 @@ theorem sub_algebraMap_notMem (h : IsHorizontalComponent k I t q) (ε : k) :
       Ideal.Quotient.eq_zero_iff_mem.mpr hmem, map_zero]
 
 /-- The function field of a horizontal component is an algebraic function field of one variable. -/
-theorem isFunctionField [Algebra.FiniteType k A] (h : IsHorizontalComponent k I t q) :
+theorem isFunctionField [Algebra.FiniteType k (A ⧸ q.asIdeal)] (h : IsHorizontalComponent k I t q) :
     IsFunctionField k (FractionRing (A ⧸ q.asIdeal)) :=
   .of_ringKrullDim_le_one (A ⧸ q.asIdeal) h.ringKrullDim_le_one h.transcendental_algebraMap
 
 /-- A component `V(q)` of `V(I)` is horizontal as soon as some fibre `t = ε` meets it in an isolated
 point `p` without containing it. -/
-theorem of_mem_minimalPrimes_sup [Algebra.FiniteType k A] {p : PrimeSpectrum A}
+theorem of_mem_minimalPrimes_sup [Algebra.FiniteType k (A ⧸ q.asIdeal)] {p : PrimeSpectrum A}
     [p.asIdeal.IsMaximal] {ε : k}
     (hq : q.asIdeal ∈ I.minimalPrimes)
     (hp : p.asIdeal ∈ (q.asIdeal ⊔ Ideal.span {t - algebraMap k A ε}).minimalPrimes)
@@ -243,7 +243,7 @@ theorem finite_setOf [IsNoetherianRing A] :
 /-- On a horizontal component `V(q)`, the zeros of `t - ε` centred at the points of a finite set `s`
 of points of `Spec A`, together with the other ones, counted with their orders and
 degrees, number `[K_q : k(t)]`. -/
-theorem sum_finsum_isCenteredAt_add_finsum [Algebra.FiniteType k A]
+theorem sum_finsum_isCenteredAt_add_finsum [Algebra.FiniteType k (A ⧸ q.asIdeal)]
     (h : IsHorizontalComponent k I t q) {ε : k}
     (s : Finset (PrimeSpectrum A)) :
     ∑ p ∈ s, ∑ᶠ (P : Place k (FractionRing (A ⧸ q.asIdeal)))
@@ -620,14 +620,16 @@ theorem isRegularAtIsolatedPoints_span_range [IrreducibleSpace (PrimeSpectrum A)
   rwa [← Ideal.Quotient.algebraMap_eq, ← isSMulRegular_iff_mem_nonZeroDivisors,
     isSMulRegular_algebraMap_iff] at this
 
+omit [Algebra.FiniteType k A] in
 open scoped _root_.RatFunc in
 variable (I) in
-/-- **A rational section escaping over `0` produces a lost zero.** Let `ψ : A → k(X)` be a
-`k`-algebra map with `ψ t = X` that kills `I`, and suppose that the closure of the section it
-defines passes through an isolated closed point `p` of some fibre `t = ε₁`. If a unit `u` of `A` has
-a zero or a pole at `X = 0` along the section, then `t` has a lost zero over `0`. -/
-theorem exists_isLostZero_of_ratFunc (ψ : A →ₐ[k] RatFunc k) (hψ : ∀ a ∈ I, ψ a = 0)
-    (ht : ψ t = RatFunc.X) {ε₁ : k} {p : PrimeSpectrum A} (hp : p.asIdeal.IsMaximal)
+/-- **A rational section escaping over `0` produces a lost zero.** Let `A` be Noetherian, let
+`ψ : A → k(X)` be a `k`-algebra map with `ψ t = X` that kills `I`, and suppose that the closure of
+the section it defines passes through a point `p` that is minimal over `I + (t - ε₁)`, that is,
+isolated in some fibre `t = ε₁`. Such a point is automatically closed. If a unit `u` of `A` has a
+zero or a pole at `X = 0` along the section, then `t` has a lost zero over `0`. -/
+theorem exists_isLostZero_of_ratFunc [IsNoetherianRing A] (ψ : A →ₐ[k] RatFunc k)
+    (hψ : ∀ a ∈ I, ψ a = 0) (ht : ψ t = RatFunc.X) {ε₁ : k} {p : PrimeSpectrum A}
     (hpI : p.asIdeal ∈ (I ⊔ Ideal.span {t - algebraMap k A ε₁}).minimalPrimes)
     (hψp : RingHom.ker (ψ : A →+* RatFunc k) ≤ p.asIdeal) {u : A} (hu : IsUnit u)
     (hord : ((ψ u : RatFunc k) : LaurentSeries k).order ≠ 0) :
@@ -635,22 +637,31 @@ theorem exists_isLostZero_of_ratFunc (ψ : A →ₐ[k] RatFunc k) (hψ : ∀ a �
   have hX : ψ (t - algebraMap k A ε₁) ≠ 0 := by
     rw [map_sub, ht, AlgHom.commutes, RatFunc.algebraMap_eq_C]
     exact TauCeti.RatFunc.X_sub_C_ne_zero ε₁
-  have : (RingHom.ker (ψ : A →+* RatFunc k)).IsPrime := RingHom.ker_isPrime _
-  obtain ⟨q, hq, hqψ⟩ :=
-    Ideal.exists_minimalPrimes_le (I := I) (J := RingHom.ker (ψ : A →+* RatFunc k))
-      fun a ha ↦ RingHom.mem_ker.mpr (hψ a ha)
-  have := hq.1.1
-  have hhor : IsHorizontalComponent k I t ⟨q, hq.1.1⟩ := .of_mem_minimalPrimes_sup (p := p) hq
-    (mem_minimalPrimes_of_le hpI (sup_le_sup_right hq.1.2 _)
-      (sup_le (hqψ.trans hψp) (le_sup_right.trans hpI.1.2)))
-    fun h ↦ hX (RingHom.mem_ker.mp (hqψ h))
-  -- the component is the kernel of `ψ`, since `t - ε₁` vanishes at `p` but not on the kernel
-  have hqker : q = RingHom.ker (ψ : A →+* RatFunc k) := by
-    by_contra hne
-    have : Ring.KrullDimLE 1 (A ⧸ q) := Ring.krullDimLE_iff.mpr hhor.ringKrullDim_le_one
-    have hmax := Ideal.isMaximal_of_lt_of_krullDimLE_one (lt_of_le_of_ne hqψ hne)
-    exact hX (RingHom.mem_ker.mp ((hmax.eq_of_le hp.ne_top hψp).ge
-      (hpI.1.2 (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _)))))
+  obtain ⟨q, hqker⟩ : ∃ q, q = RingHom.ker (ψ : A →+* RatFunc k) := ⟨_, rfl⟩
+  have hprime : q.IsPrime := hqker ▸ RingHom.ker_isPrime _
+  -- the kernel `q` of `ψ` is a component of `V(I)`: it lies strictly below `p`, since `t - ε₁`
+  -- vanishes at `p` but not on `q`, and `p` is minimal over `I + (t - ε₁)`
+  have hlt : q < p.asIdeal := lt_of_le_of_ne (hqker.trans_le hψp) fun h ↦
+    hX <| RingHom.mem_ker.mp <| hqker.le <| h.ge <|
+      hpI.1.2 (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _))
+  have hq : q ∈ I.minimalPrimes := by
+    have h := Ideal.mem_minimalPrimes_span_of_mem_minimalPrimes_span_insert hlt
+      (t - algebraMap k A ε₁) I (by rwa [Ideal.span_insert, Ideal.span_eq, sup_comm]) I
+      (fun a ha ↦ hqker.ge (RingHom.mem_ker.mpr (hψ a ha)))
+      ((Set.subset_insert _ _).trans (Ideal.subset_span.trans Ideal.le_radical))
+    rwa [Ideal.span_eq] at h
+  -- `ψ` embeds `A ⧸ q` into `k(X)`, so `V(q)` is a curve on which `t` is not constant
+  have hhor : IsHorizontalComponent k I t ⟨q, hprime⟩ := by
+    subst hqker
+    have hinj := Ideal.kerLiftAlg_injective ψ
+    refine ⟨hq, (TauCeti.ringKrullDim_le_toENat_trdeg k _).trans ?_, fun halg ↦ ?_⟩
+    · have h := lift_trdeg_le_of_injective _ hinj
+      rw [(IsFunctionField.ratFunc k).trdeg_eq_one, Cardinal.lift_one,
+        Cardinal.lift_le_one_iff] at h
+      exact_mod_cast Cardinal.toENat_le_one.mpr h
+    · have h := halg.algHom (Ideal.kerLiftAlg ψ)
+      rw [Ideal.kerLiftAlg_mk, ht] at h
+      exact RatFunc.transcendental_X h
   let φ : A →ₐ[k] LaurentSeries k :=
     (IsScalarTower.toAlgHom k (RatFunc k) (LaurentSeries k)).comp ψ
   have hφ (a : A) : φ a = (ψ a : LaurentSeries k) := by
@@ -659,7 +670,7 @@ theorem exists_isLostZero_of_ratFunc (ψ : A →ₐ[k] RatFunc k) (hψ : ∀ a �
     ⟨t, 1, by rw [map_one, div_one, hφ, ht, RatFunc.coe_X, HahnSeries.order_single one_ne_zero]⟩
     (F := FractionRing (A ⧸ q)) (I := q) (by ext a; simp [hqker, RingHom.mem_ker, hφ])
   simp only [hφ] at hP
-  refine ⟨⟨q, hq.1.1⟩, hhor, P, ?_, fun p' _ _ hPp' ↦ hord ?_⟩
+  refine ⟨⟨q, hprime⟩, hhor, P, ?_, fun p' _ _ hPp' ↦ hord ?_⟩
   · rw [map_zero, sub_zero, hP, ht, RatFunc.coe_X, HahnSeries.order_single one_ne_zero]
     exact one_pos
   · -- a place finite on `A` has order zero on the units of `A`

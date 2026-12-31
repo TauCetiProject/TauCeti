@@ -68,6 +68,8 @@ the finite sum of the multiplicities over the common zeros.
   every maximal ideal of a Laurent ring in finitely many variables is the ideal of a point.
 * `TauCeti.LaurentRing.torusMultiplicity_eq_zero_iff`: the multiplicity is `0` exactly when some
   member of the system does not vanish at the point.
+* `TauCeti.LaurentRing.torusMultiplicity_eq_top_of_isEmpty`: for the empty system in at least one
+  variable, every multiplicity is infinite.
 * `TauCeti.LaurentRing.torusMultiplicity_map_algEquiv`: multiplicities are invariant under
   isomorphisms of Laurent rings, in particular under automorphisms.
 * `TauCeti.LaurentRing.torusMultiplicity_update_mul`: for at most as many members as variables,
@@ -185,6 +187,20 @@ theorem torusMultiplicity_eq_zero_iff {f : ι → LaurentRing k K} {x : K → k�
 theorem torusMultiplicity_pos_iff {f : ι → LaurentRing k K} {x : K → kˣ} :
     0 < torusMultiplicity f x ↔ ∀ j, aeval x (f j) = 0 := by
   simp [pos_iff_ne_zero, torusMultiplicity_eq_zero_iff]
+
+/-- In at least one variable, every point of the torus has infinite multiplicity for the empty
+system. -/
+theorem torusMultiplicity_eq_top_of_isEmpty [IsEmpty ι] [Nonempty K] (f : ι → LaurentRing k K)
+    (x : K → kˣ) : torusMultiplicity f x = ⊤ := by
+  by_contra htop
+  rw [torusMultiplicity_eq_localMultiplicity, Set.range_eq_empty, Ideal.span_empty] at htop
+  -- the ideal of `x` is then a minimal prime of a domain, but it contains `Xᵢ - xᵢ ≠ 0`
+  have hmin := Ideal.mem_minimalPrimes_of_localMultiplicity_ne_top bot_le htop
+  obtain ⟨i⟩ := ‹Nonempty K›
+  have hi : X i - algebraMap k (LaurentRing k K) (x i) ∈ torusIdeal x := by simp
+  have hi0 := hmin.2 ⟨Ideal.isPrime_bot, le_rfl⟩ bot_le hi
+  rw [Ideal.mem_bot, sub_eq_zero, X_def, coe_algebraMap, Function.comp_apply] at hi0
+  simp [AddMonoidAlgebra.single_inj] at hi0
 
 /-- Multiplicities are invariant under isomorphisms of Laurent rings, in particular under
 automorphisms: if `e` followed by evaluation at `x` is evaluation at `y`, then the transformed

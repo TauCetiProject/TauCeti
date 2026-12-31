@@ -84,19 +84,23 @@ theorem exists_mem_finite_quotient_span_singleton {k A : Type*} [CommRing k] [Is
     IsNoetherianRing.isArtinianRing_of_krullDimLE_zero
   exact ⟨x, hxm, Module.finite_of_isArtinianRing k _⟩
 
-/-- If `A` is of finite type over a field and the zero set of `t` on the irreducible scheme `V(q)`,
-possibly nonreduced, has an isolated closed point, then `V(q)` has dimension at most one. -/
+/-- If the irreducible scheme `V(q)`, possibly nonreduced, is of finite type over a field and the
+zero set of `t` on it has an isolated closed point, then `V(q)` has dimension at most one. -/
 theorem ringKrullDim_quotient_le_one_of_mem_minimalPrimes_sup (k : Type*) {A : Type*} [Field k]
-    [CommRing A] [Algebra k A] [Algebra.FiniteType k A] {q p : Ideal A}
+    [CommRing A] [Algebra k A] {q p : Ideal A} [Algebra.FiniteType k (A ⧸ q)]
     [IrreducibleSpace (PrimeSpectrum (A ⧸ q))] [p.IsMaximal] {t : A}
     (h : p ∈ (q ⊔ span {t}).minimalPrimes) : ringKrullDim (A ⧸ q) ≤ 1 := by
-  have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
+  have : IsNoetherianRing (A ⧸ q) := Algebra.FiniteType.isNoetherianRing k _
   have hqp : q ≤ p := le_sup_left.trans h.1.2
   have : (p.map (Ideal.Quotient.mk q)).IsMaximal :=
     IsMaximal.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective (by rwa [mk_ker])
-  -- by Krull's principal ideal theorem, `p` has height at most one in `A ⧸ q`, and this height is
-  -- the dimension, as the spectrum of `A ⧸ q` is irreducible
+  -- `p` is minimal over `t` in `A ⧸ q`, so it has height at most one there by Krull's principal
+  -- ideal theorem, and this height is the dimension, as the spectrum of `A ⧸ q` is irreducible
+  have hmin : p.map (Ideal.Quotient.mk q) ∈ (span {Ideal.Quotient.mk q t}).minimalPrimes := by
+    rw [← Set.image_singleton, ← map_span, minimalPrimes_map_of_surjective Quotient.mk_surjective,
+      mk_ker, sup_comm]
+    exact Set.mem_image_of_mem _ h
   rw [← TauCeti.height_eq_ringKrullDim_of_isMaximal k (p.map (Ideal.Quotient.mk q))]
-  exact_mod_cast map_height_le_one_of_mem_minimalPrimes h
+  exact_mod_cast height_le_one_of_isPrincipal_of_mem_minimalPrimes _ _ hmin
 
 end Ideal
