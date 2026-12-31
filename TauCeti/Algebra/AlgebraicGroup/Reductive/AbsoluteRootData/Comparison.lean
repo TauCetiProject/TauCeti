@@ -258,12 +258,14 @@ theorem IsConjugation.exists_weylGroup_comp_eq {f f' : D.rootDatum.Equiv D'.root
     rw [Equiv.comp_assoc, RootPairing.Equiv.symm_comp_self, Equiv.id_comp]⟩
 
 /-- **An isomorphism of characters which is induced by conjugation comes from an equivalence of root
-data.** It matches the roots, and it matches the coroots because it matches the Weyl groups. -/
+data**: it is the map on characters given by the weight map of an equivalence `f`. -/
 theorem exists_characterMulEquiv_weightEquiv_eq
     {u : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) ≃*
       CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H'.obj D'.torus)}
     (hu : HopfIdeal.IsCharacterConjugation e D.isTorus D'.isTorus u) :
     ∃ f : D.rootDatum.Equiv D'.rootDatum, D.characterMulEquiv D' f.weightEquiv = u := by
+  -- The isomorphism matches the roots, and it matches the coroots because it matches the Weyl
+  -- groups.
   have := D'.torus.finite_absoluteWeylGroup D'.isTorus
   let g : X ≃ₗ[ℤ] X' := D.characterEquiv.trans
     ((MulEquiv.toAdditive u).toIntLinearEquiv.trans D'.characterEquiv.symm)
@@ -293,8 +295,7 @@ theorem exists_characterMulEquiv_weightEquiv_eq
 
 variable (D D' e) in
 /-- **Absolute root data of two groups which are isomorphic over the algebraic closure are
-equivalent through a conjugation.** The isomorphism carries the torus of `D` to a conjugate of that
-of `D'`. -/
+equivalent through a conjugation.** -/
 theorem exists_isConjugation : ∃ f, D.IsConjugation D' e f := by
   obtain ⟨u, hu⟩ := HopfIdeal.exists_isCharacterConjugation e D.isMaximalTorus_baseChange
     D'.isMaximalTorus_baseChange

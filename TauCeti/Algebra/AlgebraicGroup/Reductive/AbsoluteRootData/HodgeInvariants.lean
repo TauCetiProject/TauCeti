@@ -118,7 +118,7 @@ theorem hodgeSharp_surjective : Function.Surjective (D.hodgeSharp f) :=
   (Coinvariants.mk_surjective _).comp D.cocharacterClassToFundamentalGroup_surjective
 
 /-- **The integral Hodge invariant is unchanged under the Galois action of `Γ`.** -/
-@[simp]
+@[simp↓] -- Otherwise simp first evaluates `f` at `γ`, for instance for a composite `f`.
 theorem hodgeSharp_smul (γ : Γ)
     (C : CocharacterClass (CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj)) :
     D.hodgeSharp f (f γ • C) = D.hodgeSharp f C := by
@@ -204,7 +204,7 @@ theorem hodgeDiamond_eq_finsum
     ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
 
 /-- **The rational Hodge invariant is unchanged under the Galois action of `Γ`.** -/
-@[simp]
+@[simp↓] -- Otherwise simp first evaluates `f` at `γ`, for instance for a composite `f`.
 theorem hodgeDiamond_smul (γ : Γ)
     (C : CocharacterClass (CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj)) :
     D.hodgeDiamond f (f γ • C) = D.hodgeDiamond f C := by
@@ -290,9 +290,16 @@ theorem smoothAverage_hodgeDiamond_comp_subtype (Γ' : Subgroup Γ) [CompactSpac
     ((D.rootDatum.dualGaloisRepresentation (D.galoisAction.comp f.toMonoidHom)).baseChange
         ℚ).smoothAverage (hasUnitProOrder_of_algebra ℚ)
         (D.hodgeDiamond (f.comp ⟨Γ'.subtype, continuous_subtypeVal⟩) C) =
-      D.hodgeDiamond f C :=
+      D.hodgeDiamond f C := by
   have := D.finite_index
-  D.base.smoothAverage_hodgeDiamond_comp_subtype _ Γ' _
+  have h : D.galoisAction.comp (f.comp ⟨Γ'.subtype, continuous_subtypeVal⟩).toMonoidHom =
+      (D.galoisAction.comp f.toMonoidHom).comp Γ'.subtype := by
+    rw [ContinuousMonoidHom.coe_toMonoidHom, ContinuousMonoidHom.coe_toMonoidHom,
+      ContinuousMonoidHom.toMonoidHom_comp, MonoidHom.comp_assoc]
+    -- The homomorphism underlying the continuous inclusion of `Γ'` is `Γ'.subtype` by definition.
+    rfl
+  rw [hodgeDiamond_def, hodgeDiamond_def, ← D.base.smoothAverage_hodgeDiamond_comp_subtype _ Γ']
+  simp only [h]
 
 /-- **An inner twist preserves the rational Hodge invariant.** For `G' = G` and the identity, this
 says that it does not depend on the choice of the torus and the base. -/

@@ -302,6 +302,12 @@ theorem cocharacterHom_add (y y' : Y) :
 theorem cocharacterHom_neg (y : Y) : D.cocharacterHom (-y) = (D.cocharacterHom y)⁻¹ :=
   D.cocharacterHom_eq_iff.mpr fun x ↦ by simp
 
+/-- The homomorphism of a difference is the quotient of the homomorphisms. -/
+@[simp]
+theorem cocharacterHom_sub (y y' : Y) :
+    D.cocharacterHom (y - y') = D.cocharacterHom y / D.cocharacterHom y' :=
+  D.cocharacterHom_eq_iff.mpr fun x ↦ by simp
+
 /-- The homomorphism of an integer multiple `n • y` is the `n`-th power of the homomorphism
 of `y`. -/
 @[simp]

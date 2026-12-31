@@ -46,19 +46,21 @@ open TauCeti TauCeti.Cocharacter
 
 namespace BialgHom
 
-universe u
+universe u v
 
-variable {k X : Type u} [Field k] [IsAlgClosed k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-  [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X} {hπ : Function.Surjective π}
+variable {k : Type u} {X : Type v} [Field k] [IsAlgClosed k]
+  {H : FiniteTypeCommHopfAlgCat.{u, u} k} [CommGroup X]
+  {π : H →ₐc[k] MonoidAlgebra k X} {hπ : Function.Surjective π}
 
-/-- **Every cocharacter is conjugate to a cocharacter of a given maximal torus**: its image is a
-torus, which lies in a maximal torus, and the maximal tori are conjugate. The group need not be
-connected or reduced. -/
+/-- **Every cocharacter is conjugate to a cocharacter of a given maximal torus** `T`: for a
+cocharacter `l` of `G`, there are a rational point `g` of `G` and a cocharacter `ψ` of `T` such that
+`g` conjugates `ψ` to `l`. The group need not be connected or reduced. -/
 theorem exists_conjCocharacter_cocharacter_eq
     (hT : HopfIdeal.IsMaximalTorus k H.obj (HopfIdeal.kerOfSurjective π hπ))
     (l : H →ₐc[k] LaurentPolynomial k) :
     ∃ (g : WithConv (H →ₐ[k] k)) (ψ : X →* Multiplicative ℤ),
       (π.cocharacter ψ).conjCocharacter g = l := by
+  -- The image of `l` is a torus, which lies in a maximal torus, and the maximal tori are conjugate.
   obtain ⟨J, hJ, hJT⟩ := HopfIdeal.exists_isMaximalTorus_le H
     (HopfIdeal.torusCommHopfAlgProperty_quotient_ker (H := H) (CommHopfAlgCat.ofHom l))
   obtain ⟨g, rfl⟩ := hT.exists_conjugate_eq hJT
