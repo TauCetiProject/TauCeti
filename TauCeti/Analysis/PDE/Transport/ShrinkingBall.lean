@@ -13,7 +13,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Smul
-import TauCeti.Analysis.ODE.Gronwall.Integrable
+import TauCeti.Analysis.ODE.Gronwall.Forcing
 import TauCeti.MeasureTheory.Integral.BallRadius
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Ball
 import TauCeti.MeasureTheory.Integral.IntegrableOn
@@ -60,7 +60,8 @@ finite-dimensional real inner product space with any additive Haar measure inste
 balls and spheres are integrated with Mathlib's `Measure.toSphere` as in
 `TauCeti.setIntegral_ball_trace_fderiv`, the divergence is `LinearMap.trace` of the derivative,
 and the moving-ball transport formula and Grönwall's inequality are
-`TauCeti.hasDerivAt_setIntegral_ball_comp` and `TauCeti.le_mul_exp_of_le_add_mul_integral`.
+`TauCeti.hasDerivAt_setIntegral_ball_comp` and
+`TauCeti.le_exp_mul_add_integral_of_hasDerivWithinAt_le_of_nonneg`.
 
 ## References
 
@@ -282,7 +283,7 @@ point of the slice of the cone at `s`. For `s ∈ [a, d]` let the ball `B(c, R (
 positive radius, with `w s ≥ 0` on its closure, `‖b s‖ ≤ R` on its boundary and `div (b s) ≤ K`
 on it, `K ≥ 0`. Then for `t ∈ [a, d]`,
 `∫_{B(c, R (T - t))} w t` is at most
-`(∫_{B(c, R (T - a))} w a + ∫_a^d ∫_{B(c, R (T - s))} |∂ₜw + Dw (b)| ds) e ^ (K (t - a))`. -/
+`(∫_{B(c, R (T - a))} w a + ∫_a^t ∫_{B(c, R (T - s))} |∂ₜw + Dw (b)| ds) e ^ (K (t - a))`. -/
 theorem setIntegral_ball_shrinking_le_mul_exp {w : ℝ → E → ℝ} {b : ℝ → E → E} (c : E)
     {R T a d K : ℝ} (hK : 0 ≤ K) (hr : ∀ s ∈ Icc a d, 0 < R * (T - s))
     (hw : ∀ s ∈ Icc a d, ∀ x ∈ closedBall c (R * (T - s)), ContDiffAt ℝ 1 (uncurry w) (s, x))
@@ -294,7 +295,7 @@ theorem setIntegral_ball_shrinking_le_mul_exp {w : ℝ → E → ℝ} {b : ℝ �
     (hbK : ∀ s ∈ Icc a d, ∀ x ∈ ball c (R * (T - s)),
       LinearMap.trace ℝ E (fderiv ℝ (b s) x : E →ₗ[ℝ] E) ≤ K) {t : ℝ} (ht : t ∈ Icc a d) :
     ∫ x in ball c (R * (T - t)), w t x ∂μ ≤
-      (∫ x in ball c (R * (T - a)), w a x ∂μ + ∫ s in a..d, ∫ x in ball c (R * (T - s)),
+      (∫ x in ball c (R * (T - a)), w a x ∂μ + ∫ s in a..t, ∫ x in ball c (R * (T - s)),
         |deriv (fun σ ↦ w σ x) s + fderiv ℝ (w s) x (b s x)| ∂μ) * Real.exp (K * (t - a)) := by
   set e : ℝ → ℝ := fun s ↦ ∫ x in ball c (R * (T - s)), w s x ∂μ
   set g : ℝ → ℝ := fun s ↦ ∫ x in ball c (R * (T - s)),
@@ -308,23 +309,12 @@ theorem setIntegral_ball_shrinking_le_mul_exp {w : ℝ → E → ℝ} {b : ℝ �
   have hderiv (s : ℝ) (hs : s ∈ Icc a d) : deriv e s ≤ K * e s + g s :=
     deriv_setIntegral_ball_shrinking_le c (hr s hs) (hw s hs) (hb₁ s hs) (hw0 s hs) (hbR s hs)
       (hbK s hs)
-  -- Integrate the differential inequality and apply Grönwall's inequality.
-  have hint (τ : ℝ) (hτ : τ ∈ Icc a d) : e τ ≤ (e a + ∫ s in a..d, g s) + K * ∫ s in a..τ, e s := by
-    have hsub : Icc a τ ⊆ Icc a d := Icc_subset_Icc_right hτ.2
-    have hFTC : e τ - e a ≤ ∫ s in a..τ, (K * e s + g s) :=
-      intervalIntegral.sub_le_integral_of_hasDeriv_right_of_le hτ.1 (he.mono hsub)
-      (fun s hs ↦ (hdiff s (hsub (Ioo_subset_Icc_self hs))).hasDerivAt.hasDerivWithinAt)
-      (((he.mono hsub).const_mul K).add (hg.mono hsub)).integrableOn_Icc
-      (fun s hs ↦ hderiv s (hsub (Ioo_subset_Icc_self hs)))
-    rw [intervalIntegral.integral_add
-      (((he.mono hsub).intervalIntegrable_of_Icc hτ.1).const_mul K)
-      ((hg.mono hsub).intervalIntegrable_of_Icc hτ.1),
-      intervalIntegral.integral_const_mul] at hFTC
-    have hprefix := intervalIntegral.integral_mono_interval (μ := volume) le_rfl hτ.1 hτ.2
-      (.of_forall fun s ↦ integral_nonneg fun _ ↦ abs_nonneg _)
-      (hg.intervalIntegrable_of_Icc (hτ.1.trans hτ.2))
-    linarith
-  exact le_mul_exp_of_le_add_mul_integral he.integrableOn_Icc hK
-    ((ae_restrict_mem measurableSet_Icc).mono hint) ht (hint t ht)
+  -- Integrate the differential inequality on `[a, t]` by Grönwall's inequality.
+  have hsub : Icc a t ⊆ Icc a d := Icc_subset_Icc_right ht.2
+  rw [mul_comm (_ + _)]
+  exact le_exp_mul_add_integral_of_hasDerivWithinAt_le_of_nonneg ht.1 (he.mono hsub)
+    (fun s hs ↦ (hdiff s (hsub (Ioo_subset_Icc_self hs))).hasDerivAt.hasDerivWithinAt)
+    (hg.mono hsub).integrableOn_Icc hK (fun s _ ↦ integral_nonneg fun _ ↦ abs_nonneg _)
+    (fun s hs ↦ hderiv s (hsub (Ioo_subset_Icc_self hs)))
 
 end TauCeti
