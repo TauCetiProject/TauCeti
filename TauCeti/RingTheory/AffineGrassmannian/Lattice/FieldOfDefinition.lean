@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
 public import TauCeti.Algebra.Order.BigOperators.Dominance
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RelativePosition
 public import TauCeti.RingTheory.WittVector.FractionRing
+public import TauCeti.RingTheory.WittVector.Units
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.Algebra.Algebra.IsUnit
@@ -45,9 +46,10 @@ the reduced echelon form of the subspace gives a set `P` of pivots and coordinat
 `g · u · diag(p ^ (l - b)) W(M)ⁿ`, for a matrix `g` over `W(E)[1/p]`, the vector `b` with entries
 `m` on `P` and `m + 1` outside `P`, and a unipotent matrix `u` with the entries
 `p ^ (l i - l j) [c i j]`, which are integral because `l` is antitone. So `Λ` is defined over every
-perfect field containing `E` and the `c i j`, and it has relative position `l - b` to `Λ₀`. The
-number `N` of the pairs `(i, j)` satisfies `2 N = #P · #Pᶜ - ⟨2ρ, b⟩`, so the defect `2 N` is
-exactly accounted for by the relative position to `Λ₀`.
+field containing `E` and the `c i j`, and it has relative position `l - b` to `Λ₀`. The number `N`
+of the pairs `(i, j)` satisfies `2 N = #P · #Pᶜ - ⟨2ρ, b⟩`, so the defect `2 N` is exactly accounted
+for by the relative position to `Λ₀`. In the end, `E` is the smallest perfect field containing `K`
+and all the coordinates.
 
 ## References
 
@@ -71,25 +73,24 @@ local notation "𝕎" => WittVector p
 
 section Minuscule
 
-/-- The block unipotent matrix with the entries `c i j` for `i ∈ P` and `j ∉ P`. -/
-private def pivotGL {R : Type*} [CommRing R] (P : Finset (Fin n)) (c : Matrix (Fin n) (Fin n) R) :
-    GL (Fin n) R :=
-  (Equiv.sumCompl (· ∈ P)).reindexGL R (upperBlockGL (c.submatrix (↑) (↑)))
+/-- The block unipotent matrix with the entries `c i j` for `P i` and `¬ P j`. -/
+private def pivotGL {R : Type*} [CommRing R] (P : Fin n → Prop) [DecidablePred P]
+    (c : Matrix (Fin n) (Fin n) R) : GL (Fin n) R :=
+  (Equiv.sumCompl P).reindexGL R (upperBlockGL (c.submatrix (↑) (↑)))
 
-private theorem pivotGL_apply {R : Type*} [CommRing R] (P : Finset (Fin n))
+private theorem pivotGL_apply {R : Type*} [CommRing R] (P : Fin n → Prop) [DecidablePred P]
     (c : Matrix (Fin n) (Fin n) R) (i j : Fin n) :
-    pivotGL P c i j = if i ∈ P ∧ j ∉ P then c i j else (1 : Matrix (Fin n) (Fin n) R) i j := by
-  unfold pivotGL
-  -- The two sides use different, but equal, enumerations of the elements of `P`.
-  convert! coe_reindexGL_sumCompl_upperBlockGL_apply (· ∈ P) (c.submatrix (↑) (↑)) i j
+    pivotGL P c i j = if P i ∧ ¬P j then c i j else (1 : Matrix (Fin n) (Fin n) R) i j := by
+  rw [pivotGL, coe_reindexGL_sumCompl_upperBlockGL_apply]
+  simp only [submatrix_apply, dite_eq_ite]
 
-private theorem inv_pivotGL {R : Type*} [CommRing R] (P : Finset (Fin n))
+private theorem inv_pivotGL {R : Type*} [CommRing R] (P : Fin n → Prop) [DecidablePred P]
     (c : Matrix (Fin n) (Fin n) R) : (pivotGL P c)⁻¹ = pivotGL P (-c) := by
   rw [pivotGL, pivotGL, ← map_inv, upperBlockGL_inv, submatrix_neg, Pi.neg_apply,
     Pi.neg_apply]
 
 private theorem map_pivotGL {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    (P : Finset (Fin n)) (c : Matrix (Fin n) (Fin n) R) :
+    (P : Fin n → Prop) [DecidablePred P] (c : Matrix (Fin n) (Fin n) R) :
     GeneralLinearGroup.map f (pivotGL P c) = pivotGL P (c.map f) := by
   rw [pivotGL, pivotGL, GeneralLinearGroup.map_reindexGL, GeneralLinearGroup.map_upperBlockGL,
     submatrix_map]
@@ -97,17 +98,16 @@ private theorem map_pivotGL {R S : Type*} [CommRing R] [CommRing S] (f : R →+*
 /-- For antitone `l`, moving `diag(ξ ^ l)` past a block unipotent matrix multiplies the entry
 `c i j` by `ξ ^ (l i - l j)`, which is integral. -/
 private theorem diagonal_mul_map_pivotGL {B K : Type*} [CommRing B] [CommRing K] [Algebra B K]
-    {ξ : B} (hξ : IsUnit (algebraMap B K ξ)) {l : Fin n → ℤ} (hl : Antitone l) (P : Finset (Fin n))
-    {c : Matrix (Fin n) (Fin n) B} (hc : ∀ i j, c i j ≠ 0 → i < j) :
+    {ξ : B} (hξ : IsUnit (algebraMap B K ξ)) {l : Fin n → ℤ} (hl : Antitone l) (P : Fin n → Prop)
+    [DecidablePred P] {c : Matrix (Fin n) (Fin n) B} (hc : ∀ i j, c i j ≠ 0 → i < j) :
     GeneralLinearGroup.diagonal (fun i ↦ hξ.unit ^ l i) *
         GeneralLinearGroup.map (algebraMap B K) (pivotGL P c) =
       GeneralLinearGroup.map (algebraMap B K)
         (pivotGL P (of fun i j ↦ ξ ^ (l i - l j).toNat * c i j)) *
           GeneralLinearGroup.diagonal (fun i ↦ hξ.unit ^ l i) := by
   ext i j
-  rw [GeneralLinearGroup.coe_mul, GeneralLinearGroup.coe_mul, GeneralLinearGroup.coe_diagonal_apply,
-    diagonal_mul, mul_diagonal, GeneralLinearGroup.map_apply, GeneralLinearGroup.map_apply,
-    pivotGL_apply, pivotGL_apply]
+  simp only [GeneralLinearGroup.coe_mul, GeneralLinearGroup.coe_diagonal_apply, diagonal_mul,
+    mul_diagonal, GeneralLinearGroup.map_apply, pivotGL_apply]
   split_ifs with h
   · by_cases h : c i j = 0
     · simp [h]
@@ -121,25 +121,20 @@ variable {M : Type*} [Field M] [CharP M p] [PerfectRing M p]
 
 omit [CharP M p] [PerfectRing M p] in
 /-- Modulo `p`, the inverse of the block unipotent matrix of the Teichmüller lifts of the `c i j`
-subtracts from the coordinate `i ∈ P` the combination of the other coordinates given by `c`. -/
-private theorem constantCoeff_inv_pivotGL_mulVec {P : Finset (Fin n)} (c : Matrix (Fin n) (Fin n) M)
-    (w : Fin n → 𝕎 M) {i : Fin n} (hi : i ∈ P) :
+subtracts from a coordinate `i` with `P i` the combination of the other coordinates given by `c`. -/
+private theorem constantCoeff_inv_pivotGL_mulVec {P : Fin n → Prop} [DecidablePred P]
+    (c : Matrix (Fin n) (Fin n) M) (w : Fin n → 𝕎 M) {i : Fin n} (hi : P i) :
     WittVector.constantCoeff
         (((pivotGL P (c.map (WittVector.teichmuller p)))⁻¹.val *ᵥ w) i) =
       WittVector.constantCoeff (w i) -
-        ∑ j with j ∉ P, c i j * WittVector.constantCoeff (w j) := by
-  have h (j : Fin n) : WittVector.constantCoeff
-      (pivotGL P (-c.map (WittVector.teichmuller p)) i j * w j) =
-        (if i = j then WittVector.constantCoeff (w j) else 0) -
-          if j ∉ P then c i j * WittVector.constantCoeff (w j) else 0 := by
-    have ht (a : M) : WittVector.constantCoeff (WittVector.teichmuller p a) = a := by
-      rw [WittVector.constantCoeff_apply, WittVector.teichmuller_coeff_zero]
-    by_cases hj : j ∈ P
-    · simp [pivotGL_apply, hj, Matrix.one_apply, apply_ite WittVector.constantCoeff]
-    · have hij : i ≠ j := fun h ↦ hj (h ▸ hi)
-      simp [pivotGL_apply, hi, hj, hij, ht, -WittVector.constantCoeff_apply]
-  rw [inv_pivotGL, mulVec, dotProduct, map_sum, sum_congr rfl fun j _ ↦ h j, sum_sub_distrib,
-    sum_ite_eq, ite_eq_left (mem_univ i), ← sum_filter]
+        ∑ j with ¬P j, c i j * WittVector.constantCoeff (w j) := by
+  have ht (a : M) : WittVector.constantCoeff (WittVector.teichmuller p a) = a := by
+    rw [WittVector.constantCoeff_apply, WittVector.teichmuller_coeff_zero]
+  rw [inv_pivotGL, pivotGL, reindexGL_sumCompl_upperBlockGL_mulVec, Pi.add_apply,
+    Function.extend_val_apply hi, map_add, sub_eq_add_neg, ← sum_subtype_eq_sum_filter,
+    subtype_univ]
+  simp only [mulVec, dotProduct, submatrix_apply, Matrix.neg_apply, Matrix.map_apply, neg_mul,
+    sum_neg_distrib, map_neg, map_sum, map_mul, ht]
 
 /-- **The echelon form of a lattice between `p W(M)ⁿ` and `W(M)ⁿ`.** A translate of
 `diag(p ^ 1_A) W(M)ⁿ` by `h ∈ GLₙ(W(M))` is the translate of some `diag(p ^ 1_P) W(M)ⁿ` by a block
@@ -152,7 +147,7 @@ private theorem exists_map_smul_diagonal_eq
       GeneralLinearGroup.map (algebraMap (𝕎 M) (Localization.Away (p : 𝕎 M))) h •
         diagonal (fun i ↦ if i ∈ A then 1 else 0) hM =
       GeneralLinearGroup.map (algebraMap (𝕎 M) (Localization.Away (p : 𝕎 M)))
-        (pivotGL P (c.map (WittVector.teichmuller p))) •
+        (pivotGL (· ∈ P) (c.map (WittVector.teichmuller p))) •
           diagonal (fun i ↦ if i ∈ P then 1 else 0) hM := by
   classical
   -- An integral vector `w` lies in the lattice exactly when `H` kills its reduction.
@@ -206,49 +201,52 @@ private theorem exists_eq_smul_diagonal_of_hasRelativePosition
       (∀ i j, c i j ≠ 0 → i ∈ P ∧ j ∉ P ∧ i < j) ∧
       HasRelativePosition hM (fun i ↦ if i ∈ P then m else m + 1) Λ (G • diagonal l hM) ∧
       Λ = (G * GeneralLinearGroup.map (algebraMap (𝕎 M) (Localization.Away (p : 𝕎 M)))
-        (pivotGL P (of fun i j ↦
+        (pivotGL (· ∈ P) (of fun i j ↦
           (p : 𝕎 M) ^ (l i - l j).toNat * WittVector.teichmuller p (c i j)))) •
           diagonal (fun i ↦ l i - if i ∈ P then m else m + 1) hM := by
-  obtain ⟨x, rfl, hx⟩ := hasRelativePosition_iff.1 hΛ
-  rw [← diagGL_smul_standard, ← diagGL_smul_standard, smul_smul, smul_smul,
-    smul_standard_eq_smul_standard_iff] at hx
-  obtain ⟨u, hu⟩ := hx
-  obtain ⟨P, c, hc, hP⟩ := exists_map_smul_diagonal_eq (hM := hM) u⁻¹ {i | a i = m}
+  let D := G * GeneralLinearGroup.diagonal fun i ↦ hM.unit ^ l i
+  have hD : G • diagonal l hM = D • standard (𝕎 M) (Localization.Away (p : 𝕎 M)) (Fin n) := by
+    rw [mul_smul, diagGL_smul_standard]
+  rw [hD] at hΛ ⊢
+  -- Relative to `D W(M)ⁿ`, the lattice `Λ` is an integral translate of `diag(p ^ (-a)) W(M)ⁿ`.
+  have hΛ' := hΛ.symm.smul D⁻¹
+  rw [inv_smul_smul] at hΛ'
+  obtain ⟨h, hh⟩ := hasRelativePosition_standard_iff.1 hΛ'
+  obtain ⟨P, c, hc, hP⟩ := exists_map_smul_diagonal_eq (hM := hM) h {i | a i = m}
   let b (i : Fin n) : ℤ := if i ∈ P then m else m + 1
-  have key : x • standard (𝕎 M) (Localization.Away (p : 𝕎 M)) (Fin n) =
-      (G * GeneralLinearGroup.diagonal (fun i ↦ hM.unit ^ l i)) •
-        GeneralLinearGroup.map (algebraMap (𝕎 M) (Localization.Away (p : 𝕎 M)))
-          (pivotGL P (c.map (WittVector.teichmuller p))) • diagonal (-b) hM := by
-    have hx : x = G * GeneralLinearGroup.diagonal (fun i ↦ hM.unit ^ l i) *
-        GeneralLinearGroup.map (algebraMap (𝕎 M) (Localization.Away (p : 𝕎 M))) u⁻¹ *
-          (GeneralLinearGroup.diagonal fun i ↦ hM.unit ^ a i)⁻¹ := by
-      rw [map_inv, hu]
-      group
-    have hinv : (GeneralLinearGroup.diagonal fun i ↦ hM.unit ^ a i)⁻¹ =
-        GeneralLinearGroup.diagonal fun i ↦ hM.unit ^ (-a) i := by
-      simp [← map_inv, Pi.inv_def]
-    have h₁ : -a = fun i ↦ -(m + 1) + if i ∈ ({i | a i = m} : Finset (Fin n)) then 1 else 0 := by
-      ext i
-      have := ha i
-      simp only [Pi.neg_apply, mem_filter_univ]
-      split_ifs <;> omega
-    have h₂ : -b = fun i ↦ -(m + 1) + if i ∈ P then 1 else 0 := by
-      ext i
-      simp only [Pi.neg_apply, b]
-      split_ifs <;> omega
-    rw [hx, hinv, mul_smul, mul_smul, diagGL_smul_standard, h₁, h₂, smul_diagonal_const_add,
-      smul_diagonal_const_add, hP]
+  have h₁ : -a = fun i ↦ -(m + 1) + if i ∈ ({i | a i = m} : Finset (Fin n)) then 1 else 0 := by
+    ext i
+    have := ha i
+    simp only [Pi.neg_apply, mem_filter_univ]
+    split_ifs <;> omega
+  have h₂ : -b = fun i ↦ -(m + 1) + if i ∈ P then 1 else 0 := by
+    ext i
+    simp only [Pi.neg_apply, b]
+    split_ifs <;> omega
+  have key : Λ = D • GeneralLinearGroup.map (algebraMap (𝕎 M) (Localization.Away (p : 𝕎 M)))
+      (pivotGL (· ∈ P) (c.map (WittVector.teichmuller p))) • diagonal (-b) hM := by
+    rw [← inv_smul_eq_iff, ← hh, h₁, h₂, smul_diagonal_const_add, smul_diagonal_const_add, hP]
   refine ⟨P, c, hc, ?_, ?_⟩
-  · rw [key, ← diagGL_smul_standard l, smul_smul G, hasRelativePosition_smul_iff,
-      ← map_smul_standard (pivotGL P (c.map (WittVector.teichmuller p))),
-      hasRelativePosition_smul_iff, ← diagonal_zero hM]
-    simpa using hasRelativePosition_diagonal_diagonal (hξ := hM) (-b) 0
-  · rw [key, mul_smul, smul_smul (GeneralLinearGroup.diagonal _), diagonal_mul_map_pivotGL hM hl,
-      mul_smul, diagGL_smul_diagonal, mul_smul]
-    · simp only [Matrix.map_apply, Pi.add_def, Pi.neg_apply, sub_eq_add_neg, b]
-    · intro i j h
-      refine (hc i j fun h' ↦ h ?_).2.2
-      rw [Matrix.map_apply, h', WittVector.teichmuller_zero]
+  · rw [← hasRelativePosition_comm, key, hasRelativePosition_smul_iff]
+    exact hasRelativePosition_standard_iff.2 ⟨_, rfl⟩
+  · have hc' (i j : Fin n) (h : c.map (WittVector.teichmuller p) i j ≠ 0) : i < j :=
+      (hc i j fun h' ↦ h (by rw [Matrix.map_apply, h', WittVector.teichmuller_zero])).2.2
+    calc
+      Λ = G • (GeneralLinearGroup.diagonal (fun i ↦ hM.unit ^ l i) *
+          GeneralLinearGroup.map (algebraMap (𝕎 M) (Localization.Away (p : 𝕎 M)))
+            (pivotGL (· ∈ P) (c.map (WittVector.teichmuller p)))) • diagonal (-b) hM := by
+        simp only [key, D, mul_smul]
+      _ = G • GeneralLinearGroup.map (algebraMap (𝕎 M) (Localization.Away (p : 𝕎 M)))
+          (pivotGL (· ∈ P) (of fun i j ↦
+            (p : 𝕎 M) ^ (l i - l j).toNat * WittVector.teichmuller p (c i j))) •
+              diagonal (l - b) hM := by
+        rw [diagonal_mul_map_pivotGL hM hl _ hc', mul_smul, diagGL_smul_diagonal, sub_eq_add_neg]
+        simp only [Matrix.map_apply]
+      _ = (G * GeneralLinearGroup.map (algebraMap (𝕎 M) (Localization.Away (p : 𝕎 M)))
+          (pivotGL (· ∈ P) (of fun i j ↦
+            (p : 𝕎 M) ^ (l i - l j).toNat * WittVector.teichmuller p (c i j)))) •
+              diagonal (fun i ↦ l i - b i) hM := by
+        rw [smul_smul, Pi.sub_def]
 
 end Minuscule
 
@@ -256,15 +254,14 @@ end Minuscule
 
 section Descent
 
-/-- **The field of definition of a minuscule step.** Let `Λ₀` and `Λ'` be lattices over a field `E`
-of characteristic `p`, in relative position `l` for antitone `l`, and let `Λ` be a lattice over an
-extension field `M` whose relative position to `Λ'` has values in `{m, m + 1}`. Then there is a set
-`P` such that `Λ` has relative position `m` on `P` and `m + 1` outside `P` to `Λ'`, and `Λ` is
-defined over all perfect fields containing `E` and certain elements of `M`, one for each pair
-`i < j` with `i ∈ P` and `j ∉ P`. Its relative position to `Λ₀` is `l` minus the relative position
-to `Λ'`. -/
-private theorem exists_finset_of_hasRelativePosition {E M : Type*} [Field E] [CharP E p]
-    [Field M] [CharP M p] [PerfectRing M p]
+/-- **The field of definition of a minuscule step.** Let `Λ₀` and `Λ'` be lattices over a field `E`,
+in relative position `l` for antitone `l`, and let `Λ` be a lattice over a perfect extension field
+`M` whose relative position to `Λ'` has values in `{m, m + 1}`. Then there is a set `P` such that
+`Λ` has relative position `m` on `P` and `m + 1` outside `P` to `Λ'`, and `Λ` is defined over all
+fields containing `E` and certain elements of `M`, at most one for each pair `i < j` with `i ∈ P`
+and `j ∉ P`. Its relative position to `Λ₀` is `l` minus the relative position to `Λ'`. -/
+private theorem exists_finset_of_hasRelativePosition {E M : Type*} [Field E] [Field M]
+    [CharP M p] [PerfectRing M p]
     {hE : IsUnit (algebraMap (𝕎 E) (Localization.Away (p : 𝕎 E)) p)}
     {hM : IsUnit (algebraMap (𝕎 M) (Localization.Away (p : 𝕎 M)) p)} {f : E →+* M}
     {Λ₀ Λ' : ProjectiveLattice (𝕎 E) (Localization.Away (p : 𝕎 E))
@@ -278,7 +275,7 @@ private theorem exists_finset_of_hasRelativePosition {E M : Type*} [Field E] [Ch
       #s ≤ #{x : Fin n × Fin n | x.1 ∈ P ∧ x.2 ∉ P ∧ x.1 < x.2} ∧
       HasRelativePosition hM (fun i ↦ if i ∈ P then m else m + 1) Λ
         (Λ'.awayNatCastBaseChange (WittVector.map f)) ∧
-      ∀ {F : Type*} [Field F] [CharP F p] [PerfectRing F p]
+      ∀ {F : Type*} [Field F]
         {hF : IsUnit (algebraMap (𝕎 F) (Localization.Away (p : 𝕎 F)) p)} (i : E →+* F)
         (j : F →+* M), j.comp i = f → (∀ x ∈ s, x ∈ j.range) →
         ∃ Λ₁ : ProjectiveLattice (𝕎 F) (Localization.Away (p : 𝕎 F))
@@ -291,7 +288,7 @@ private theorem exists_finset_of_hasRelativePosition {E M : Type*} [Field E] [Ch
   rw [awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_diagonal _ _ hE hM] at hΛ ⊢
   obtain ⟨P, c, hc, hP, rfl⟩ := exists_eq_smul_diagonal_of_hasRelativePosition hl ha hΛ
   refine ⟨P, image (fun x ↦ c x.1 x.2) {x : Fin n × Fin n | x.1 ∈ P ∧ x.2 ∉ P ∧ x.1 < x.2},
-    card_image_le, hP, fun {F} _ _ _ hF i j hij hs ↦ ?_⟩
+    card_image_le, hP, fun {F} _ hF i j hij hs ↦ ?_⟩
   -- The coordinates `c x y` lie in `F`.
   have hc' (x y : Fin n) : ∃ d : F, j d = c x y := by
     by_cases h : c x y = 0
@@ -306,7 +303,7 @@ private theorem exists_finset_of_hasRelativePosition {E M : Type*} [Field E] [Ch
     simp only [N, Matrix.map_apply, of_apply, map_mul, map_pow, map_natCast,
       WittVector.map_teichmuller, hd]
   refine ⟨(GeneralLinearGroup.map (Localization.awayNatCastMap p (WittVector.map i)) g *
-    GeneralLinearGroup.map (algebraMap (𝕎 F) (Localization.Away (p : 𝕎 F))) (pivotGL P N)) •
+    GeneralLinearGroup.map (algebraMap (𝕎 F) (Localization.Away (p : 𝕎 F))) (pivotGL (· ∈ P) N)) •
       diagonal (fun i ↦ l i - if i ∈ P then m else m + 1) hF, ?_, ?_⟩
   · have h₁ : GeneralLinearGroup.map (Localization.awayNatCastMap p (WittVector.map j))
         (GeneralLinearGroup.map (Localization.awayNatCastMap p (WittVector.map i)) g) =
@@ -314,9 +311,10 @@ private theorem exists_finset_of_hasRelativePosition {E M : Type*} [Field E] [Ch
       rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
         ← Localization.awayNatCastMap_comp, ← WittVector.map_comp, hij]
     have h₂ : GeneralLinearGroup.map (Localization.awayNatCastMap p (WittVector.map j))
-        (GeneralLinearGroup.map (algebraMap (𝕎 F) (Localization.Away (p : 𝕎 F))) (pivotGL P N)) =
+        (GeneralLinearGroup.map (algebraMap (𝕎 F) (Localization.Away (p : 𝕎 F)))
+          (pivotGL (· ∈ P) N)) =
         GeneralLinearGroup.map (algebraMap (𝕎 M) (Localization.Away (p : 𝕎 M)))
-          (pivotGL P (N.map (WittVector.map j))) := by
+          (pivotGL (· ∈ P) (N.map (WittVector.map j))) := by
       rw [← map_pivotGL]
       ext x y
       simp
@@ -334,13 +332,13 @@ section Chain
 variable {K M : Type*} [Field K] [Field M] [CharP M p] [PerfectRing M p] [Algebra K M]
 
 /-- The lattice `Λ` over `W(M)` comes from a lattice in relative position `l` to `Λ₀` over every
-perfect field between `K` and `M` which contains `s`. -/
+field between `K` and `M` which contains `s`. -/
 private def IsDefinedOverAdjoin (s : Finset M) (l : Fin n → ℤ)
     (Λ₀ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
       (Fin n → Localization.Away (p : 𝕎 K)))
     (Λ : ProjectiveLattice (𝕎 M) (Localization.Away (p : 𝕎 M))
       (Fin n → Localization.Away (p : 𝕎 M))) : Prop :=
-  ∀ (E : IntermediateField K M) [CharP E p] [PerfectRing E p], (s : Set M) ⊆ E →
+  ∀ (E : IntermediateField K M), (s : Set M) ⊆ E →
     ∃ Λ₁ : ProjectiveLattice (𝕎 E) (Localization.Away (p : 𝕎 E))
         (Fin n → Localization.Away (p : 𝕎 E)),
       Λ₁.awayNatCastBaseChange (WittVector.map (algebraMap E M)) = Λ ∧
@@ -348,9 +346,9 @@ private def IsDefinedOverAdjoin (s : Finset M) (l : Fin n → ℤ)
         (Λ₀.awayNatCastBaseChange (WittVector.map (algebraMap K E))) Λ₁
 
 /-- **A step with values in `{m, m + 1}`.** If the relative position of `Λ` and `Λ'` is at most `μ`
-and `Λ'` is defined over the perfect fields containing `s`, then `Λ` is defined over the perfect
-fields containing a larger set `s'`, and the growth of `s` is bounded by the change of the relative
-position to `Λ₀`. -/
+and `Λ'` is defined over the fields containing `s`, then `Λ` is defined over the fields containing a
+larger set `s'`, and the growth of `s` is bounded by the change of the relative position to
+`Λ₀`. -/
 private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE_of_forall_eq_or_eq
     {Λ₀ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
       (Fin n → Localization.Away (p : 𝕎 K))} {μ : Fin n → ℤ} (hμ : Antitone μ) {m : ℤ}
@@ -367,17 +365,16 @@ private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE_of_forall_eq
     have h₁ := haμ.apply_le (c := m + 1) (fun j ↦ by have := hm j; omega) i
     have h₂ := haμ.le_apply (c := m) (fun j ↦ by have := hm j; omega) i
     omega
-  obtain ⟨C, hsC, hC, -, hCmin⟩ := exists_perfectRing_trdeg_eq_trdeg_adjoin (F := K) p (s : Set M)
-  have : CharP C p := ((algebraMap C M).charP_iff_charP p).2 ‹_›
-  obtain ⟨Λ₁, rfl, hΛ₁⟩ := hΛ' C hsC
+  obtain ⟨Λ₁, rfl, hΛ₁⟩ := hΛ' _ (IntermediateField.subset_adjoin K (s : Set M))
   obtain ⟨P, t, ht, hP, hPΛ⟩ := exists_finset_of_hasRelativePosition hl hΛ₁ ham ha
   let b (i : Fin n) : ℤ := if i ∈ P then m else m + 1
   refine ⟨s ∪ t, (l - b) ∘ Tuple.sortDesc (l - b), subset_union_left, Tuple.antitone_sortDesc _,
-    fun E _ _ hE ↦ ?_, ?_⟩
+    fun E hE ↦ ?_, ?_⟩
   · rw [coe_union, Set.union_subset_iff] at hE
     obtain ⟨Λ₂, h₁, h₂⟩ := hPΛ (hF := IsLocalization.Away.algebraMap_isUnit (p : 𝕎 E))
-      (IntermediateField.inclusion (hCmin E ‹_› hE.1)).toRingHom (algebraMap E M) rfl
-      fun x hx ↦ ⟨⟨x, hE.2 hx⟩, rfl⟩
+      (IntermediateField.inclusion (IntermediateField.adjoin_le_iff.2 hE.1)).toRingHom
+      (algebraMap E M) (RingHom.ext fun x ↦ by simp) fun x hx ↦
+        ⟨⟨x, hE.2 hx⟩, IntermediateField.algebraMap_apply _ _⟩
     refine ⟨Λ₂, h₁, (hasRelativePosition_comp_perm_iff _).2 ?_⟩
     rwa [← awayNatCastBaseChange_comp, ← WittVector.map_comp, AlgHom.toRingHom_eq_coe,
       AlgHom.comp_algebraMap] at h₂
@@ -394,9 +391,8 @@ private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE_of_forall_eq
     linarith
 
 /-- **One step of a chain.** If the relative position of `Λ` and `Λ'` is at most `μ` and `Λ'` is
-defined over the perfect fields containing `s`, then `Λ` is defined over the perfect fields
-containing a larger set `s'`, and the growth of `s` is bounded by the change of the relative
-position to `Λ₀`. -/
+defined over the fields containing `s`, then `Λ` is defined over the fields containing a larger set
+`s'`, and the growth of `s` is bounded by the change of the relative position to `Λ₀`. -/
 private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE
     {Λ₀ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
       (Fin n → Localization.Away (p : 𝕎 K))} {μ : Fin n → ℤ} (hμ : Antitone μ) :
@@ -420,11 +416,9 @@ private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE
     rw [twoRhoPairing_add]
     linarith
 
-variable [CharP K p]
-
 /-- A chain whose last lattice comes from a lattice over `K` in relative position `l` to `Λ₀` is
-defined over the perfect fields containing a finite set `s`, whose size is bounded in terms of the
-bounds of the steps and the relative positions of the ends of the chain to `Λ₀`. -/
+defined over the fields containing a finite set `s`, whose size is bounded in terms of the bounds of
+the steps and the relative positions of the ends of the chain to `Λ₀`. -/
 private theorem exists_forall_isDefinedOverAdjoin_of_chain
     {Λ₀ Λ' : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
       (Fin n → Localization.Away (p : 𝕎 K))} {d : ℕ} {μ : Fin d → Fin n → ℤ}
@@ -440,7 +434,7 @@ private theorem exists_forall_isDefinedOverAdjoin_of_chain
       2 * (#s : ℤ) + twoRhoPairing l ≤ twoRhoPairing (l' 0) + ∑ j, twoRhoPairing (μ j) := by
   induction d with
   | zero =>
-    refine ⟨∅, fun _ ↦ l ∘ Tuple.sortDesc l, Tuple.antitone_sortDesc l, fun j E _ _ _ ↦ ?_, by
+    refine ⟨∅, fun _ ↦ l ∘ Tuple.sortDesc l, Tuple.antitone_sortDesc l, fun j E _ ↦ ?_, by
       simpa using (Dominates.of_comp_perm (Tuple.antitone_sortDesc l) (.refl _)).twoRhoPairing_le⟩
     refine ⟨Λ'.awayNatCastBaseChange (WittVector.map (algebraMap K E)), ?_,
       (hasRelativePosition_comp_perm_iff _).2 (hl.awayNatCastBaseChange _ _)⟩
@@ -452,7 +446,7 @@ private theorem exists_forall_isDefinedOverAdjoin_of_chain
     obtain ⟨s', l₀, hss', hl₀, hs', hle'⟩ :=
       (hs 0).exists_of_hasRelativePositionLE (hμ 0) hl' (h 0)
     refine ⟨s', Fin.cons l₀ l', by rwa [Fin.cons_zero],
-      Fin.cases hs' fun j E _ _ hE ↦ hs j E ((coe_subset.2 hss').trans hE), ?_⟩
+      Fin.cases hs' fun j E hE ↦ hs j E ((coe_subset.2 hss').trans hE), ?_⟩
     rw [Fin.sum_univ_succ, Fin.cons_zero]
     linarith
 
@@ -480,7 +474,6 @@ theorem exists_intermediateField_forall_awayNatCastBaseChange_eq_of_chain
         Λ₁.awayNatCastBaseChange (WittVector.map (algebraMap E M)) = Λ j := by
   obtain ⟨s, l', -, hs, hle⟩ := exists_forall_isDefinedOverAdjoin_of_chain hμ hl h hΛ
   obtain ⟨E, hsE, hE, htr, -⟩ := exists_perfectRing_trdeg_eq_trdeg_adjoin (F := K) p (s : Set M)
-  have : CharP E p := ((algebraMap E M).charP_iff_charP p).2 ‹_›
   refine ⟨E, hE, ⟨#s, htr.trans_le (by simpa using trdeg_adjoin_le (F := K) (s : Set M)), ?_⟩,
     fun j ↦ (hs j E hsE).imp fun _ h ↦ h.1⟩
   -- The first lattice is `Λ₀`, so its relative position to `Λ₀` is zero.

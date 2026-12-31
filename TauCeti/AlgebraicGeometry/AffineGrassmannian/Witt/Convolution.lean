@@ -296,9 +296,8 @@ private theorem exists_map_eq_of_mem_fiber_wittConvolutionMap (hμ : ∀ i, Anti
   obtain ⟨y₀, rfl⟩ := (isFieldwiseEmbedding_wittConvolution_ι (k := k) μ).mem_range_of_map_mem_range
     hE' hT ψ (x := Λ₁) ⟨z.val, hz.symm⟩
   have hy₀ : (wittConvolution k μ).toFunctor.map ψ y₀ = z.val := Subtype.ext hz
-  refine ⟨E', Field.toIsField E, φ, ⟨y₀, mem_fiber.2 (hψ ?_)⟩, Subtype.ext hy₀, hr⟩
-  rw [← NatTrans.naturality_apply, hy₀, mem_fiber.1 z.property, ← Functor.map_comp_apply,
-    perfectStructureMap_comp_map]
+  obtain ⟨y, hy⟩ := (isFiber_fiber_ι (wittConvolutionMap k μ) Λ).exists_map_eq φ hψ hy₀
+  exact ⟨E', Field.toIsField E, φ, y, hy, hr⟩
 
 /-- **The convolution map is stratified semismall.** Let the bounds `μ i` be antitone, and let `Λ`
 be a lattice over a perfect field `K` in relative position `l` to the standard lattice. Then the
