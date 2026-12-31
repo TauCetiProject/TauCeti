@@ -55,7 +55,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `recenteredPairOfPantsKernel_exchange`: the exchange preserves the coefficients.
 * `pairOfPantsCount_exchange` and `pairOfPantsKernel_exchange`: at `c = 1` the counts and the
   coefficients are those of the pair-of-pants product with exchanged inputs.
-* `pairOfPantsKernel_exchange_of_eq_exchangePerturbation`: the case of the input-exchange family.
+* `pairOfPantsKernel_exchange_exchangePerturbation`: the case of the input-exchange family.
 * `pairOfPantsProduct_exchange_val`: the pair-of-pants product with exchanged inputs in terms of
   `m_1`.
 
@@ -244,7 +244,7 @@ input-exchange family of the end Hamiltonians `H_q` and the end structures `J_q`
 pair-of-pants product for `K'`, `J'` are those of `m_1` for `K`, `J`, with exchanged inputs and the
 output rotated by half a period. The almost complex structures are only prescribed on the pair of
 pants. -/
-theorem pairOfPantsKernel_exchange_of_eq_exchangePerturbation
+theorem pairOfPantsKernel_exchange_exchangePerturbation
     {J₀ : SmoothAlmostComplexStructure I M} (h₀ : σ.Compatible J₀)
     {Je : Puncture → ℝ → SmoothAlmostComplexStructure I M} (hJe : ∀ q t, σ.Tames (Je q t))
     (hJe' : ∀ q t, σ.Tames (exchangeEndData Je q t)) (hJp : Periodic (Je .inf) 1)

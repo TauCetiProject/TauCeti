@@ -20,7 +20,8 @@ This file identifies the capped orbits of the `H'_q` with those of the `H_q`: at
 the same curves with the same caps, and at the output a capped orbit is rotated by half a period.
 The identifications preserve the action and the grading. So the Floer chains of the exchanged end
 data are those of the original end data, with the inputs in the other order, and the product with
-exchanged inputs can be compared with the original one coefficient by coefficient.
+exchanged inputs can be compared, coefficient by coefficient, with the operation of the original
+data with the output end recentred at `1` (`TauCeti.SmoothTwoForm.recenteredPairOfPantsKernel`).
 
 ## Main definitions
 

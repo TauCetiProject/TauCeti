@@ -62,14 +62,13 @@ theorem conleyZehnderIndex_eq_of_apply_add {A : ℝ → V →L[ℝ] V} (hA : Con
     ω.conleyZehnderIndex Ψ' hΨ'ω = ω.conleyZehnderIndex Ψ hΨω := by
   -- The inverses `A(t)⁻¹`, which depend continuously on `t`.
   let e (t : ℝ) : V ≃L[ℝ] V := (ω.equivOfMapEq (A t) (hAω t)).toContinuousLinearEquiv
-  have he (t : ℝ) (v : V) : e t v = A t v := rfl
-  have hAe (t : ℝ) (v : V) : A t ((e t).symm v) = v :=
-    (he t _).symm.trans ((e t).apply_symm_apply v)
+  have he (t : ℝ) (v : V) : e t v = A t v := by simp [e, SymplecticForm.equivOfMapEq_apply]
+  have he' (t : ℝ) : (e t : V →L[ℝ] V) = A t := ContinuousLinearMap.ext (he t)
+  have hAe (t : ℝ) (v : V) : A t ((e t).symm v) = v := by rw [← he, (e t).apply_symm_apply]
   have heA (t : ℝ) (v : V) : (e t).symm (A t v) = v := (e t).symm_apply_apply v
   have hinv : Continuous fun t ↦ ((e t).symm : V →L[ℝ] V) := by
     have (t : ℝ) : ((e t).symm : V →L[ℝ] V) = (A t).inverse := by
-      rw [← ContinuousLinearMap.inverse_equiv]
-      rfl
+      rw [← he', ContinuousLinearMap.inverse_equiv]
     simp only [this]
     exact continuous_iff_continuousAt.2 fun t ↦
       ((contDiffAt_map_inverse (𝕜 := ℝ) (n := 0) (e t)).continuousAt (x := (e t : V →L[ℝ] V))).comp
@@ -96,13 +95,14 @@ theorem conleyZehnderIndex_eq_of_apply_add {A : ℝ → V →L[ℝ] V} (hA : Con
       continuous_toFun := F.continuous.comp (by fun_prop)
       source' := by simpa using h₀ 1
       target' := by simpa using h₁ 1 }
+  have hβF (s : I) : β s = F (s, 1) := rfl
   have hβ : ω.conleyZehnderIndex β (fun s ↦ hFω (s, 1)) = 0 := by
     refine ω.conleyZehnderIndex_eq_zero_of_finrank_eigenspace_eq β _
       (k := Module.finrank ℝ (Module.End.eigenspace ((A 1 : V →L[ℝ] V) : V →ₗ[ℝ] V) 1)) fun s ↦ ?_
     have hs : ((β s : V →L[ℝ] V) : V →ₗ[ℝ] V) = (A (s * θ) : V →ₗ[ℝ] V) ∘ₗ (A 1 : V →ₗ[ℝ] V) ∘ₗ
         ((e (s * θ)).symm : V →ₗ[ℝ] V) := LinearMap.ext fun v ↦ by
-      change F (s, 1) v = A (s * θ) (A 1 ((e (s * θ)).symm v))
-      rw [hF, ← hA₁, add_comm]
+      simp only [ContinuousLinearMap.coe_coe, LinearMap.comp_apply, hβF, hF]
+      rw [← hA₁, add_comm]
       simp
     rw [hs]
     exact Module.End.finrank_eigenspace_comp_comp_of_comp_eq_id _

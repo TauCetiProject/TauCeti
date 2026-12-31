@@ -210,18 +210,8 @@ theorem productClass_vadd
     (hu : IsRecenteredFloerPairOfPants σ c K J (fun q ↦ (x q).val) u) (hc : |c| ≤ 1)
     (κ : ∀ q, OrbitCapClass a ch (x q)) (B : Puncture → SphericalPeriodGroup a ch) :
     hu.productClass hc (fun q ↦ B q +ᵥ κ q) =
-      hu.productClass hc κ - B .zero - B .one + B .inf := by
-  have h : (fun q ↦ B q +ᵥ κ q) = update (update (update κ .zero (B .zero +ᵥ κ .zero)) .one
-      (B .one +ᵥ κ .one)) .inf (B .inf +ᵥ κ .inf) := by
-    funext q
-    cases q <;> simp [update_of_ne]
-  rw [h]
-  have h₁ := hu.productClass_update_one hc (update κ .zero (B .zero +ᵥ κ .zero)) (B .one)
-  have h₂ := hu.productClass_update_inf hc (update (update κ .zero (B .zero +ᵥ κ .zero)) .one
-    (B .one +ᵥ κ .one)) (B .inf)
-  rw [update_of_ne (by decide)] at h₁
-  rw [update_of_ne (by decide), update_of_ne (by decide)] at h₂
-  rw [h₂, h₁, productClass_update_zero]
+      hu.productClass hc κ - B .zero - B .one + B .inf :=
+  pairOfPantsClass_vadd ..
 
 end Class
 

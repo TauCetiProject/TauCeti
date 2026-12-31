@@ -287,23 +287,13 @@ variable {M : Type} [TopologicalSpace M] [ChartedSpace H M] {X X' : ℝ → (x :
   {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℤ}
 
-/-- Two capped orbits of the same field are equal if the orbits are the same curve and the cap
-classes correspond. -/
-private theorem eq_of_congrOrbit_eq {p p' : CappedOrbit ω c X} (h : ∀ t, p'.1.val t = p.1.val t)
-    (h' : OrbitCapClass.congrOrbit h p.2 = p'.2) : p = p' := by
-  obtain ⟨x, q⟩ := p
-  obtain ⟨x', q'⟩ := p'
-  obtain rfl : x = x' := Subtype.ext (funext fun t ↦ (h t).symm)
-  rw [OrbitCapClass.congrOrbit_refl] at h'
-  exact congrArg _ h'
-
 /-- Rotating a capped orbit by `θ` and by `θ'` with `θ + θ' = 0` gives the capped orbit back. -/
 private theorem rotate_rotate_eq {θ θ' : ℝ} (hθ : θ + θ' = 0) {p : CappedOrbit ω c X}
     {x' : contractiblePeriodicSolutions X' 1} (hx : ∀ t, x'.val t = p.1.val (t + θ))
     {x'' : contractiblePeriodicSolutions X 1} (hx' : ∀ t, x''.val t = x'.val (t + θ')) :
     (⟨x'', OrbitCapClass.rotate hx' (OrbitCapClass.rotate hx p.2)⟩ : CappedOrbit ω c X) = p := by
   have h (t : ℝ) : x''.val t = p.1.val t := by rw [hx', hx, add_assoc, add_comm θ', hθ, add_zero]
-  refine (eq_of_congrOrbit_eq h ?_).symm
+  refine (ext_of_congrOrbit h ?_).symm
   rw [OrbitCapClass.rotate_rotate]
   generalize_proofs h₁
   revert h₁
@@ -330,6 +320,18 @@ def rotateEquiv (θ : ℝ) (hX'X : ∀ t, X' t = X (t + θ)) :
 theorem rotateEquiv_fst_val {θ : ℝ} (hX'X : ∀ t, X' t = X (t + θ)) (p : CappedOrbit ω c X) (t : ℝ) :
     (rotateEquiv θ hX'X p).1.val t = p.1.val (t + θ) :=
   (rfl)
+
+/-- The inverse of the rotation of capped orbits rotates the orbit back. -/
+@[simp]
+theorem rotateEquiv_symm_fst_val {θ : ℝ} (hX'X : ∀ t, X' t = X (t + θ)) (p : CappedOrbit ω c X')
+    (t : ℝ) : ((rotateEquiv θ hX'X).symm p).1.val t = p.1.val (t + -θ) :=
+  (rfl)
+
+/-- The inverse of the rotation of capped orbits by `θ` is the rotation by `-θ`. -/
+theorem rotateEquiv_symm {θ : ℝ} (hX'X : ∀ t, X' t = X (t + θ)) :
+    (rotateEquiv (ω := ω) (c := c) θ hX'X).symm =
+      rotateEquiv (-θ) fun t ↦ by rw [hX'X, neg_add_cancel_right] :=
+  Equiv.ext fun _ ↦ rfl
 
 /-- The rotated capped orbit, for any orbit `x'` of the rotated field which is the curve
 `t ↦ x (t + θ)`. -/
