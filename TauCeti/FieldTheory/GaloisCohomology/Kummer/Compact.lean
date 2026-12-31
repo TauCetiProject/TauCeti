@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.InverseLimit
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.RestrictScalars
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist.Quotient
+import TauCeti.FieldTheory.GaloisCohomology.Kummer.Adic
 
 -- These concrete limit constructions compare the underlying carriers and topologies.
 import all TauCeti.FieldTheory.GaloisCohomology.Kummer.InverseLimit
@@ -125,13 +126,7 @@ theorem compactTateCoeffProj_comp_transition (m : ℕ) :
   -- lemmas use TopRep.Hom.hom; expose the common coefficient carrier and both wrappers.
   change kummerCoeffPow K (pow_dvd_pow p m.le_succ) (PadicTateTwist.proj (m + 1) x) =
     PadicTateTwist.proj m x
-  apply Additive.toMul.injective
-  apply Subtype.ext
-  rw [coe_toMul_kummerCoeffPow]
-  -- The exponent in the roots-of-unity transition is p.
-  simp only [Nat.pow_div m.le_succ (Fact.out : p.Prime).pos,
-    Nat.succ_sub m.le_refl, Nat.sub_self, pow_one]
-  exact PadicTateTwist.coe_tateModuleProj_succ_pow x m
+  exact kummerCoeffPow_padicTateTwistProj m.le_succ x
 
 /-- The compact Tate twist, with its finite-level coefficient projections, is a cone. -/
 private def compactTateCoeffCone : Cone (kummerCoeffTower p K) where
