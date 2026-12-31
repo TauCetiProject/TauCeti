@@ -31,6 +31,8 @@ sheafiness assumption is involved. The input rings need not themselves be comple
 * `TauCeti.Huber.IsCompletedPushout.existsUnique_desc` and
   `TauCeti.Huber.IsCompletedPushout.of_existsUnique_desc`: the universal property against complete
   Hausdorff Huber pairs, with `desc`, `desc_comp_left`, `desc_comp_right`, `hom_ext` and `of_iso`.
+* `TauCeti.Huber.IsCompletedPushout.plus_eq_plusClosure` identifies the vertex plus ring
+  as the least ring of integral elements containing both plus-ring images, even before completion.
 * `TauCeti.Huber.Pair.completedTensor.isCompletedPushout`,
   `TauCeti.Huber.exists_isCompletedPushout`: the completed tensor pair is a completed pushout.
 
@@ -39,6 +41,7 @@ sheafiness assumption is involved. The input rings need not themselves be comple
 * R. Huber, *A generalization of formal schemes and rigid analytic varieties*, Math. Z. 217
   (1994), §3, proof of Proposition 3.7 and Lemma 3.9(i).
 * S. Morel, *Adic spaces*, §II.3.2, Proposition II.3.2.1.
+* T. Wedhorn, *Adic Spaces*, Remark 7.15(2), for the least ring of integral elements.
 -/
 
 public section
@@ -177,6 +180,46 @@ theorem of_iso {E' : Type u} [CommRing E'] [TopologicalSpace E'] [IsTopologicalR
   calc k = k.comp (e.comp e') := by rw [hee', Pair.Hom.comp_id]
     _ = (k.comp e).comp e' := (Pair.Hom.comp_assoc k e e').symm
     _ = h₀.comp e' := by rw [hk]
+
+include h in
+/-- In a completed pushout the vertex plus ring is the least ring of integral elements
+containing the images of the two factor plus rings. No pair needs to be complete or separated. -/
+theorem plus_eq_plusClosure :
+    W.plus = plusClosure (i.toRingHom '' T.plus ∪ j.toRingHom '' U.plus) := by
+  let X := i.toRingHom '' T.plus ∪ j.toRingHom '' U.plus
+  have hX : X ⊆ W.plus := Set.union_subset
+    (Set.image_subset_iff.mpr i.map_mem_plus) (Set.image_subset_iff.mpr j.map_mem_plus)
+  -- Shrink the plus ring without changing the underlying topological ring.
+  let V : Pair E := ⟨plusClosure X, isRingOfIntegralElements_plusClosure
+    (hX.trans W.isRingOfIntegralElements.le_powerBoundedSubring)⟩
+  have hle : V.plus ≤ W.plus :=
+    i.plusClosure_image_union_le (Set.image_subset_iff.mpr j.map_mem_plus)
+  let a : T.Hom V := ⟨_, i.continuous_toRingHom,
+    fun b hb ↦ subset_plusClosure X (.inl ⟨b, hb, rfl⟩)⟩
+  let b : U.Hom V := ⟨_, j.continuous_toRingHom,
+    fun c hc ↦ subset_plusClosure X (.inr ⟨c, hc, rfl⟩)⟩
+  have hab : a.comp f = b.comp g := by
+    apply Pair.Hom.ext
+    simpa only [Pair.Hom.toRingHom_comp, a, b] using congrArg Pair.Hom.toRingHom h.condition
+  -- Test against the completion of the smaller pair. Uniqueness fixes the underlying map.
+  let _ := IsTopologicalAddGroup.rightUniformSpace E
+  let _ : IsUniformAddGroup E := isUniformAddGroup_of_addCommGroup
+  let d := h.desc (V.completionHom.comp a) (V.completionHom.comp b)
+    (by rw [Pair.Hom.comp_assoc, hab, Pair.Hom.comp_assoc])
+  have hle' : V.completion.plus ≤ W.completion.plus := by
+    rw [Pair.completion_plus, Pair.completion_plus, completionPlus_def, completionPlus_def]
+    exact Subring.topologicalClosure_mono (Set.image_mono hle)
+  let k : V.completion.Hom W.completion := ⟨RingHom.id _, continuous_id, fun _ hx ↦ hle' hx⟩
+  have hd : k.comp d = W.completionHom := by
+    apply h.hom_ext <;> simp only [Pair.Hom.comp_assoc, d, h.desc_comp_left,
+      h.desc_comp_right] <;> apply Pair.Hom.ext <;> simp [k, a, b]
+  refine le_antisymm (fun x hx ↦ ?_) hle
+  have he : d.toRingHom = UniformSpace.Completion.coeRingHom := by
+    simpa [k] using congrArg Pair.Hom.toRingHom hd
+  have hmem := d.map_mem_plus x hx
+  rw [he, Pair.completion_plus, completionPlus_def] at hmem
+  exact (UniformSpace.Completion.preimage_closure_image_coe
+    (G := V.plus.toAddSubgroup) V.isRingOfIntegralElements.isOpen).subset hmem
 
 end IsCompletedPushout
 

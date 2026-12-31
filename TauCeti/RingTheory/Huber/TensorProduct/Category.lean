@@ -19,9 +19,8 @@ constructed without a choice of algebra structures.
 
 The comparison with `TauCeti.Huber.IsCompletedPushout` uses the counit of
 `TauCeti.HuberPairCat.completionAdjunction`. It applies to arbitrary squares of complete
-Hausdorff pairs. More generally, in any completed pushout the universal property determines
-the ring of integral elements as the smallest one containing the images of the two plus
-rings, even before completion.
+Hausdorff pairs. By `TauCeti.Huber.IsCompletedPushout.plus_eq_plusClosure`, the plus ring
+of any such pushout is the least ring of integral elements containing both plus-ring images.
 For spans of adic maps, the coprojections are adic and their images generate a dense
 subring in every pushout.
 
@@ -29,7 +28,6 @@ subring in every pushout.
 
 * R. Huber, *A generalization of formal schemes and rigid analytic varieties*,
   §3, proofs of Proposition 3.7 and Lemma 3.9(i).
-* T. Wedhorn, *Adic Spaces*, Remark 7.15(2), for the least ring of integral elements.
 -/
 
 public section
@@ -41,52 +39,6 @@ universe u
 namespace TauCeti
 
 open Huber HuberPairCat
-
-/-- In a completed pushout the vertex plus ring is the least ring of integral elements
-containing the images of the two factor plus rings. No pair needs to be complete or separated. -/
-theorem Huber.IsCompletedPushout.plus_eq_plusClosure {A B C D : Type u}
-    [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
-    [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
-    [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
-    [CommRing D] [TopologicalSpace D] [IsTopologicalRing D] [IsHuberRing D]
-    {S : Pair A} {T : Pair B} {U : Pair C} {W : Pair D}
-    {f : S.Hom T} {g : S.Hom U} {i : T.Hom W} {j : U.Hom W}
-    (h : IsCompletedPushout f g i j) :
-    W.plus = plusClosure (i.toRingHom '' T.plus ∪ j.toRingHom '' U.plus) := by
-  let X := i.toRingHom '' T.plus ∪ j.toRingHom '' U.plus
-  have hX : X ⊆ W.plus := Set.union_subset
-    (Set.image_subset_iff.mpr i.map_mem_plus) (Set.image_subset_iff.mpr j.map_mem_plus)
-  -- Shrink the plus ring without changing the underlying topological ring.
-  let V : Pair D := ⟨plusClosure X, isRingOfIntegralElements_plusClosure
-    (hX.trans W.isRingOfIntegralElements.le_powerBoundedSubring)⟩
-  have hle : V.plus ≤ W.plus :=
-    i.plusClosure_image_union_le (Set.image_subset_iff.mpr j.map_mem_plus)
-  let a : T.Hom V := ⟨_, i.continuous_toRingHom,
-    fun b hb ↦ subset_plusClosure X (.inl ⟨b, hb, rfl⟩)⟩
-  let b : U.Hom V := ⟨_, j.continuous_toRingHom,
-    fun c hc ↦ subset_plusClosure X (.inr ⟨c, hc, rfl⟩)⟩
-  have hab : a.comp f = b.comp g := by
-    apply Pair.Hom.ext
-    simpa only [Pair.Hom.toRingHom_comp, a, b] using congrArg Pair.Hom.toRingHom h.condition
-  -- Test against the completion of the smaller pair. Uniqueness fixes the underlying map.
-  let _ := IsTopologicalAddGroup.rightUniformSpace D
-  let _ : IsUniformAddGroup D := isUniformAddGroup_of_addCommGroup
-  let d := h.desc (V.completionHom.comp a) (V.completionHom.comp b)
-    (by rw [Pair.Hom.comp_assoc, hab, Pair.Hom.comp_assoc])
-  have hle' : V.completion.plus ≤ W.completion.plus := by
-    rw [Pair.completion_plus, Pair.completion_plus, completionPlus_def, completionPlus_def]
-    exact Subring.topologicalClosure_mono (Set.image_mono hle)
-  let k : V.completion.Hom W.completion := ⟨RingHom.id _, continuous_id, fun _ hx ↦ hle' hx⟩
-  have hd : k.comp d = W.completionHom := by
-    apply h.hom_ext <;> simp only [Pair.Hom.comp_assoc, d, h.desc_comp_left,
-      h.desc_comp_right] <;> apply Pair.Hom.ext <;> simp [k, a, b]
-  refine le_antisymm (fun x hx ↦ ?_) hle
-  have he : d.toRingHom = UniformSpace.Completion.coeRingHom := by
-    simpa [k] using congrArg Pair.Hom.toRingHom hd
-  have hmem := d.map_mem_plus x hx
-  rw [he, Pair.completion_plus, completionPlus_def] at hmem
-  exact (UniformSpace.Completion.preimage_closure_image_coe
-    (G := V.plus.toAddSubgroup) V.isRingOfIntegralElements.isOpen).subset hmem
 
 variable {A B C D : CompleteSeparatedHuberPairCat.{u}}
   {f : A ⟶ B} {g : A ⟶ C} {i : B ⟶ D} {j : C ⟶ D}
