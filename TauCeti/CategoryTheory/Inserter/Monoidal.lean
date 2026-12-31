@@ -256,15 +256,28 @@ theorem tensorObj_obj_hom (E F : IsoInserter L R) :
 @[simp] theorem tensorUnit_obj_hom :
     (𝟙_ (IsoInserter L R)).obj.hom = η L ≫ ε R := (rfl)
 
--- Keep these two explicit rewrites for difference connections. The composite functor
--- simp lemmas already simplify both comparison maps.
+-- Use these four identities explicitly in the two-square map. The composite functor
+-- simp lemmas already simplify the comparisons.
 theorem forget_μ (E F : IsoInserter L R) :
     μ (forget L R) E F = 𝟙 (E.obj.obj ⊗ F.obj.obj) := by
   simp only [forget, comp_μ, ObjectProperty.ι_μ, Functor.map_id, Category.comp_id, proj_μ,
     ObjectProperty.ι_obj]
 
+/-- The inverse tensor comparison of the forgetful functor is the identity. -/
+theorem forget_δ (E F : IsoInserter L R) :
+    δ (forget L R) E F = 𝟙 (E.obj.obj ⊗ F.obj.obj) := by
+  have h := Functor.Monoidal.μ_δ (forget L R) E F
+  rw [forget_μ] at h
+  exact (Category.id_comp _).symm.trans h
+
 theorem forget_ε : ε (forget L R) = 𝟙 (𝟙_ C) := by
   simp only [forget, comp_ε, ObjectProperty.ι_ε, Functor.map_id, Category.comp_id, proj_ε]
+
+/-- The inverse unit comparison of the forgetful functor is the identity. -/
+theorem forget_η : η (forget L R) = 𝟙 (𝟙_ C) := by
+  have h := Functor.Monoidal.ε_η (forget L R)
+  rw [forget_ε] at h
+  exact (Category.id_comp _).symm.trans h
 
 /-- For monoidal functors the universal isomorphism has monoidal forward map. -/
 instance structureIso_hom_isMonoidal : NatTrans.IsMonoidal (structureIso L R).hom := by
@@ -337,10 +350,7 @@ instance mapMonoidal : (map H G α β).Monoidal := by
 
 @[simp] theorem map_η_hom_hom : (η (map H G α β)).hom.hom = η H := by
   unfold mapMonoidal map
-  have h := Functor.Monoidal.ε_η (forget L R)
-  rw [forget_ε] at h
-  have hη : η (forget L R) = 𝟙 (𝟙_ C) := (Category.id_comp _).symm.trans h
-  rw [lift_η_hom_hom, comp_η, hη]
+  rw [lift_η_hom_hom, comp_η, forget_η]
   -- The projection preserves the unit definitionally.
   exact (congrArg (· ≫ η H) (H.map_id (𝟙_ C))).trans (Category.id_comp _)
 
@@ -355,10 +365,7 @@ instance mapMonoidal : (map H G α β).Monoidal := by
 @[simp] theorem map_δ_hom_hom (x y : IsoInserter L R) :
     (δ (map H G α β) x y).hom.hom = δ H x.obj.obj y.obj.obj := by
   unfold mapMonoidal map
-  have h := Functor.Monoidal.μ_δ (forget L R) x y
-  rw [forget_μ] at h
-  have hδ : δ (forget L R) x y = 𝟙 (x.obj.obj ⊗ y.obj.obj) := (Category.id_comp _).symm.trans h
-  rw [lift_δ_hom_hom, comp_δ, hδ]
+  rw [lift_δ_hom_hom, comp_δ, forget_δ]
   -- The projection preserves tensor objects definitionally.
   exact (congrArg (· ≫ δ H x.obj.obj y.obj.obj)
     (H.map_id (x.obj.obj ⊗ y.obj.obj))).trans (Category.id_comp _)

@@ -138,7 +138,8 @@ ring homomorphism `g : L →+* B` intertwining `φ` with an endomorphism `ψ` of
 theorem etaleModule_obj_carrier (M : OverPrism φ L) :
     ((etaleModule g hg).obj M).carrier =
       (ModuleCat.extendScalars (g.comp (algebraMap A L))).obj M.carrier := by
-  rw [etaleModule, Functor.comp_obj, toFrobeniusModuleCat_obj_carrier, baseChange_obj_carrier]
+  rw [etaleModule, Functor.comp_obj, toFrobeniusModuleCat_obj_carrier]
+  simp only [RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChange_obj_obj_obj]
 
 instance (M : OverPrism φ L) : Module.Finite B ((etaleModule g hg).obj M).carrier := by
   rw [etaleModule, Functor.comp_obj, toFrobeniusModuleCat_obj_carrier]
@@ -153,7 +154,10 @@ instance (M : OverPrism φ L) : Module.Projective B ((etaleModule g hg).obj M).c
 theorem etaleModule_map_hom_f {M N : OverPrism φ L} (α : M ⟶ N) :
     ((etaleModule g hg).map α).hom.f =
       (ModuleCat.extendScalars (g.comp (algebraMap A L))).map α.hom.hom :=
-  (toFrobeniusModuleCat_map_hom_f _).trans (baseChange_map_hom_hom _ _ _ _ α)
+  (toFrobeniusModuleCat_map_hom_f _).trans
+    (RingHom.BaseChangeIdentifiedFiniteProjectiveModules.baseChange_map_hom_hom
+      (g.comp (algebraMap A L)) g (RingHom.comp_intertwines hg.symm (RingHom.id_comp _))
+      (RingHom.id_comp _) α)
 
 /-- The Frobenius of the étale Frobenius module of `M` sends `1 ⊗ m` to `g_*(F m)`. -/
 @[simp]

@@ -402,37 +402,38 @@ private theorem underlying_η :
 
 end WithRationalHom
 
+private theorem forgetCompLeft_ε {A : Type _} {B : Type _} [Category.{_} A] [Category.{_} B]
+    [MonoidalCategory A] [MonoidalCategory B] (L R : A ⥤ B) [L.Monoidal] [R.Monoidal] :
+    ε (Inserter.IsoInserter.forget L R ⋙ L) = ε L := by
+  rw [comp_ε, Inserter.IsoInserter.forget_ε,
+    CategoryTheory.Functor.map_id, Category.comp_id]
+
+private theorem forgetCompLeft_μ {A : Type _} {B : Type _} [Category.{_} A] [Category.{_} B]
+    [MonoidalCategory A] [MonoidalCategory B] (L R : A ⥤ B) [L.Monoidal] [R.Monoidal]
+    (E F : Inserter.IsoInserter L R) :
+    μ (Inserter.IsoInserter.forget L R ⋙ L) E F = μ L E.obj.obj F.obj.obj := by
+  rw [comp_μ, Inserter.IsoInserter.forget_μ]
+  -- The projection of an object is its underlying bundle.
+  exact (congrArg (fun f ↦ μ L E.obj.obj F.obj.obj ≫ f)
+    (CategoryTheory.Functor.map_id L (E.obj.obj ⊗ F.obj.obj))).trans (Category.comp_id _)
+
 -- Resolve the composite before specializing the source and target categories.
 private abbrev compositeLax {A : Type _} {B : Type _} [Category.{_} A] [Category.{_} B]
     [MonoidalCategory A] [MonoidalCategory B] (L R : A ⥤ B) [L.Monoidal] [R.Monoidal] :
     (Inserter.IsoInserter.forget L R ⋙ L).LaxMonoidal := inferInstance
 
+section ToWithRationalHom
+
+-- Specialize once, before registering the instance. Only proofs use this private choice.
+private abbrev forgetBundleCompLax (σ : X ≅ X) :
+    (forgetBundle σ ⋙ genericFiber X).LaxMonoidal :=
+  compositeLax (genericFiber X) (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
+
+attribute [local instance] forgetBundleCompLax
+
 open WithRationalHom in
 /-- Passing to rational maps is strictly monoidal. Both comparisons are identities. -/
 instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
-  -- Compute the comparisons at abstract functors before specializing to generic fibers.
-  let composite {A : Type _} {B : Type _} [Category.{_} A] [Category.{_} B]
-    [MonoidalCategory A] [MonoidalCategory B] (L R : A ⥤ B) [L.Monoidal] [R.Monoidal] :
-      (Inserter.IsoInserter.forget L R ⋙ L).LaxMonoidal := inferInstance
-  have forgetCompLeft_ε {A : Type _} {B : Type _} [Category.{_} A] [Category.{_} B]
-      [MonoidalCategory A] [MonoidalCategory B] (L R : A ⥤ B) [L.Monoidal] [R.Monoidal] :
-      ε (Inserter.IsoInserter.forget L R ⋙ L) = ε L := by
-    rw [comp_ε, Inserter.IsoInserter.forget_ε,
-      CategoryTheory.Functor.map_id, Category.comp_id]
-  have forgetCompLeft_μ {A : Type _} {B : Type _} [Category.{_} A] [Category.{_} B]
-      [MonoidalCategory A] [MonoidalCategory B] (L R : A ⥤ B) [L.Monoidal] [R.Monoidal]
-      (E F : Inserter.IsoInserter L R) :
-      μ (Inserter.IsoInserter.forget L R ⋙ L) E F = μ L E.obj.obj F.obj.obj := by
-    rw [comp_μ, Inserter.IsoInserter.forget_μ]
-    -- The projection of an object is its underlying bundle.
-    exact (congrArg (fun f ↦ μ L E.obj.obj F.obj.obj ≫ f)
-      (CategoryTheory.Functor.map_id L (E.obj.obj ⊗ F.obj.obj))).trans (Category.comp_id _)
-  letI : (forgetBundle σ ⋙ genericFiber X).LaxMonoidal := composite (genericFiber X)
-    (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
-  have hε := forgetCompLeft_ε (genericFiber X)
-    (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
-  have hμ := forgetCompLeft_μ (genericFiber X)
-    (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
   let i : toWithRationalHom σ ⋙ genericFiberFunctor σ ⋙
       FrobeniusModuleCat.forgetFiniteProjective σ.hom.functionFieldMap.hom ≅
       forgetBundle σ ⋙ genericFiber X :=
@@ -443,9 +444,13 @@ instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
         toWithRationalHom_map_fiberMap]
       rfl)
   exact (Functor.CoreMonoidal.ofFaithful i (Iso.refl _) (fun _ _ ↦ Iso.refl _) (by
+    have hε := forgetCompLeft_ε (genericFiber X)
+      (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
     -- Unfold the common underlying module of the two unit objects.
     erw [CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id, underlying_ε, hε]) (by
     intro E F
+    have hμ := forgetCompLeft_μ (genericFiber X)
+      (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
     -- The comparisons identify the generic fibers of the same bundle tensor product.
     erw [CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id, id_tensorHom_id,
       Category.id_comp, underlying_μ, hμ]
@@ -455,8 +460,6 @@ instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
 -- toWithRationalHom and taking tensor products or the unit by definitional equality.
 @[simp] theorem toWithRationalHom_μ (E F : RationalDifferenceConnection σ) :
     μ (toWithRationalHom σ) E F = 𝟙 ((toWithRationalHom σ).obj (E ⊗ F)) := by
-  let _ : (forgetBundle σ ⋙ genericFiber X).LaxMonoidal := compositeLax (genericFiber X)
-    (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
   erw [instMonoidalToWithRationalHom, Functor.CoreMonoidal.toMonoidal_toLaxMonoidal,
     Functor.CoreMonoidal.toLaxMonoidal_μ,
     Functor.CoreMonoidal.ofFaithful_μIso (G := forgetBundle σ ⋙ genericFiber X)]
@@ -464,8 +467,6 @@ instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
 
 @[simp] theorem toWithRationalHom_δ (E F : RationalDifferenceConnection σ) :
     δ (toWithRationalHom σ) E F = 𝟙 ((toWithRationalHom σ).obj (E ⊗ F)) := by
-  let _ : (forgetBundle σ ⋙ genericFiber X).LaxMonoidal := compositeLax (genericFiber X)
-    (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
   erw [instMonoidalToWithRationalHom, Functor.CoreMonoidal.toMonoidal_toOplaxMonoidal,
     Functor.CoreMonoidal.toOplaxMonoidal_δ,
     Functor.CoreMonoidal.ofFaithful_μIso (G := forgetBundle σ ⋙ genericFiber X)]
@@ -473,8 +474,6 @@ instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
 
 @[simp] theorem toWithRationalHom_ε :
     ε (toWithRationalHom σ) = 𝟙 ((toWithRationalHom σ).obj (𝟙_ _)) := by
-  let _ : (forgetBundle σ ⋙ genericFiber X).LaxMonoidal := compositeLax (genericFiber X)
-    (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
   erw [instMonoidalToWithRationalHom, Functor.CoreMonoidal.toMonoidal_toLaxMonoidal,
     Functor.CoreMonoidal.toLaxMonoidal_ε,
     Functor.CoreMonoidal.ofFaithful_εIso (G := forgetBundle σ ⋙ genericFiber X)]
@@ -482,12 +481,12 @@ instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
 
 @[simp] theorem toWithRationalHom_η :
     η (toWithRationalHom σ) = 𝟙 ((toWithRationalHom σ).obj (𝟙_ _)) := by
-  let _ : (forgetBundle σ ⋙ genericFiber X).LaxMonoidal := compositeLax (genericFiber X)
-    (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
   erw [instMonoidalToWithRationalHom, Functor.CoreMonoidal.toMonoidal_toOplaxMonoidal,
     Functor.CoreMonoidal.toOplaxMonoidal_η,
     Functor.CoreMonoidal.ofFaithful_εIso (G := forgetBundle σ ⋙ genericFiber X)]
   rfl
+
+end ToWithRationalHom
 
 -- Taking the tensor or unit before or after passage to rational maps gives definitionally
 -- equal objects. Use `erw` to cancel the identity comparisons across those presentations.

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Square
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Monoidal
+public import TauCeti.Algebra.Ring.Hom
 public import TauCeti.CategoryTheory.Inserter.Monoidal
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Counit
 
@@ -580,15 +581,13 @@ base change. Its underlying comparison is the composition isomorphism for scalar
 def baseChangeComp :
     baseChange (f₂.comp f₁) (g₂.comp g₁)
         (a₁ := a₁) (b₁ := b₁) (a₂ := a₃) (b₂ := b₃)
-        (by rw [← RingHom.comp_assoc, ha₂, RingHom.comp_assoc, ha₁, RingHom.comp_assoc])
-        (by rw [← RingHom.comp_assoc, hb₂, RingHom.comp_assoc, hb₁, RingHom.comp_assoc]) ≅
+        (RingHom.comp_intertwines ha₁.symm ha₂.symm).symm
+        (RingHom.comp_intertwines hb₁.symm hb₂.symm).symm ≅
       baseChange f₁ g₁ ha₁ hb₁ ⋙ baseChange f₂ g₂ ha₂ hb₂ :=
   NatIso.ofComponents
     (fun M ↦ isoMk ((ModuleCat.extendScalarsComp f₁ f₂).app M.obj.obj) (by
-      let ha : a₃.comp (f₂.comp f₁) = (g₂.comp g₁).comp a₁ := by
-        rw [← RingHom.comp_assoc, ha₂, RingHom.comp_assoc, ha₁, RingHom.comp_assoc]
-      let hb : b₃.comp (f₂.comp f₁) = (g₂.comp g₁).comp b₁ := by
-        rw [← RingHom.comp_assoc, hb₂, RingHom.comp_assoc, hb₁, RingHom.comp_assoc]
+      let ha := (RingHom.comp_intertwines ha₁.symm ha₂.symm).symm
+      let hb := (RingHom.comp_intertwines hb₁.symm hb₂.symm).symm
       -- The projected endpoints are extensions of scalars only by definition.
       change (ModuleCat.extendScalars a₃).map
           ((ModuleCat.extendScalarsComp f₁ f₂).hom.app M.obj.obj) ≫
