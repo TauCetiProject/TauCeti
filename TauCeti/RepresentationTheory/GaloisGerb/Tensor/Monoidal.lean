@@ -21,6 +21,9 @@ in `inducingFunctorData` make `forgetToEquivariant S ρ` monoidal
 `K`-spaces has the canonical tensor comparison and the identity unit comparison.
 The lemmas `tensor_ext` and `tensor_ext_threefold` reduce equality of morphisms from
 binary and left-associated triple tensor products to equality on pure tensors.
+The morphism `tensorLift` extends an equivariant bilinear map that sends weights
+`p` and `q` to weight `p + q`. Its value on pure tensors
+determines it uniquely by `tensorLift_unique`.
 
 ## References
 
@@ -116,6 +119,51 @@ theorem tensor_ext_threefold {U T : GerbRep.{f, k, x, e, k} S ρ}
   exact hom_ext (EquivariantModuleCat.tensor_ext_threefold
     (X := U.toEquivariant) (Y := V.toEquivariant) (Z := W.toEquivariant) h)
 
+section TensorLift
+
+variable {U : GerbRep.{f, k, x, e, k} S ρ}
+    (b : letI := MulSemiringAction.compHom K S.rightHom
+         V.toEquivariant →ₗ[K] W.toEquivariant →ₗ[K] U.toEquivariant)
+    (he : letI := MulSemiringAction.compHom K S.rightHom
+          ∀ (g : E) (v : V.toEquivariant) (w : W.toEquivariant), b (g • v) (g • w) = g • b v w)
+    (hw : letI := MulSemiringAction.compHom K S.rightHom
+          ∀ {p q : X} {v : V.toEquivariant} {w : W.toEquivariant},
+            v ∈ V.grading.piece p → w ∈ W.grading.piece q → b v w ∈ U.grading.piece (p + q))
+
+/-- Lift an equivariant bilinear map sending weights `p` and `q` to weight `p + q`. -/
+def tensorLift : V ⊗ W ⟶ U := by
+  letI := MulSemiringAction.compHom K S.rightHom
+  let l := EquivariantModuleCat.tensorLift (X := V.toEquivariant) (Y := W.toEquivariant)
+    (Z := U.toEquivariant) b he
+  refine ⟨l, ?_⟩
+  intro n z hz
+  let P := (U.grading.piece n).comap l.hom
+  refine V.tensorProduct_induction_on W (motive := fun t ↦ t ∈ P) hz ?_ P.zero_mem
+    fun _ _ ↦ P.add_mem
+  rintro p q rfl v hv w hy
+  have h := hw hv hy
+  rw [← EquivariantModuleCat.tensorLift_tmul (X := V.toEquivariant)
+    (Y := W.toEquivariant) (Z := U.toEquivariant) b he v w] at h
+  exact h
+
+/-- The induced morphism evaluates the bilinear map on pure tensors of any weights. -/
+@[simp] theorem tensorLift_tmul (v : V.toEquivariant) (w : W.toEquivariant) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (tensorLift b he hw).hom.hom (tmul K v w) = b v w := by
+  let := MulSemiringAction.compHom K S.rightHom
+  exact EquivariantModuleCat.tensorLift_tmul (X := V.toEquivariant) (Y := W.toEquivariant)
+    (Z := U.toEquivariant) b he v w
+
+/-- The pure-tensor formula determines the graded lift. -/
+theorem tensorLift_unique (f : V ⊗ W ⟶ U)
+    (h : letI := MulSemiringAction.compHom K S.rightHom
+         ∀ (v : V.toEquivariant) (w : W.toEquivariant), f.hom.hom (tmul K v w) = b v w) :
+    f = tensorLift b he hw := by
+  let := MulSemiringAction.compHom K S.rightHom
+  exact tensor_ext fun v w ↦ (h v w).trans (tensorLift_tmul b he hw v w).symm
+
+end TensorLift
+
 variable (U V W : GerbRep.{f, k, x, e, k} S ρ)
 
 theorem associator_def : α_ U V W = associator U V W := (rfl)
@@ -190,11 +238,11 @@ def inducingFunctorData :
         (EquivariantModuleCat.tensorHom_hom f.hom g.hom).symm
     associator_eq := ?_, leftUnitor_eq := ?_, rightUnitor_eq := ?_ }
   · intro U V W
-    -- Cancel the two tensors of identities on the equivariant objects. On the graded
-    -- objects `simp` cannot match `Iso.refl` across the two tensor carriers.
+    -- Keep the grouping of the comparisons in `InducingFunctorData.associator_eq`.
     let a := (α_ U.toEquivariant V.toEquivariant W.toEquivariant).hom
-    have ha : a = (𝟙 (U.toEquivariant ⊗ V.toEquivariant) ⊗ₘ 𝟙 W.toEquivariant) ≫
-        a ≫ (𝟙 U.toEquivariant ⊗ₘ 𝟙 (V.toEquivariant ⊗ W.toEquivariant)) := by simp
+    have ha : a = (𝟙 _ ≫ (𝟙 (U.toEquivariant ⊗ V.toEquivariant : GerbModule S) ⊗ₘ
+        𝟙 W.toEquivariant)) ≫ a ≫ (𝟙 U.toEquivariant ⊗ₘ
+        𝟙 (V.toEquivariant ⊗ W.toEquivariant : GerbModule S)) ≫ 𝟙 _ := by simp
     refine Eq.trans ?_ ha
     refine EquivariantModuleCat.tensor_ext_threefold (X := U.toEquivariant)
       (Y := V.toEquivariant) (Z := W.toEquivariant) fun u v w ↦ ?_
@@ -203,7 +251,7 @@ def inducingFunctorData :
         U.toEquivariant V.toEquivariant W.toEquivariant u v w).symm
   · intro V
     let l := (λ_ V.toEquivariant).hom
-    have hl : l = (𝟙 (𝟙_ (GerbModule S)) ⊗ₘ 𝟙 V.toEquivariant) ≫ l := by simp
+    have hl : l = (𝟙 _ ≫ (𝟙 (𝟙_ (GerbModule S)) ⊗ₘ 𝟙 V.toEquivariant)) ≫ l := by simp
     refine Eq.trans ?_ hl
     refine EquivariantModuleCat.tensor_ext (X := 𝟙_ (GerbModule S))
       (Y := V.toEquivariant) fun a v ↦ ?_
@@ -211,7 +259,7 @@ def inducingFunctorData :
       (EquivariantModuleCat.leftUnitor_hom_tmul V.toEquivariant a v).symm
   · intro V
     let r := (ρ_ V.toEquivariant).hom
-    have hr : r = (𝟙 V.toEquivariant ⊗ₘ 𝟙 (𝟙_ (GerbModule S))) ≫ r := by simp
+    have hr : r = (𝟙 _ ≫ (𝟙 V.toEquivariant ⊗ₘ 𝟙 (𝟙_ (GerbModule S)))) ≫ r := by simp
     refine Eq.trans ?_ hr
     refine EquivariantModuleCat.tensor_ext (X := V.toEquivariant)
       (Y := 𝟙_ (GerbModule S)) fun v a ↦ ?_

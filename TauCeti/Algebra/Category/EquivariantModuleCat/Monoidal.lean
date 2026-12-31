@@ -19,6 +19,8 @@ The comparisons in `inducingFunctorData` make `forget A Γ` monoidal
 (`instForgetMonoidal`). They identify the diagonal tensor with the ordinary tensor.
 The lemmas `tensor_ext` and `tensor_ext_threefold` reduce equality of morphisms from
 binary and left-associated triple tensor products to equality on pure tensors.
+The morphism `tensorLift` extends an equivariant bilinear map. Its value on pure tensors
+determines it uniquely by `tensorLift_unique`.
 
 ## References
 
@@ -103,6 +105,33 @@ theorem tensor_ext_threefold {Z T : EquivariantModuleCat.{u} A Γ}
     (h : ∀ (x : X) (y : Y) (z : Z),
       f.hom (tmul A (tmul A x y) z) = g.hom (tmul A (tmul A x y) z)) : f = g :=
   hom_ext (SemilinearTensor.ext_threefold A (D := X) (D' := Y) (D'' := Z) h)
+
+section TensorLift
+
+variable {Z : EquivariantModuleCat.{u} A Γ} (b : X →ₗ[A] Y →ₗ[A] Z)
+    (he : ∀ (γ : Γ) (x : X) (y : Y), b (γ • x) (γ • y) = γ • b x y)
+
+/-- An equivariant bilinear map induces a morphism out of the diagonal tensor product. -/
+def tensorLift : X ⊗ Y ⟶ Z := by
+  let l := (TensorProduct.lift b).comp (equiv A X Y A).toLinearMap
+  have hl (γ : Γ) (z : SemilinearTensor A X Y) : l (γ • z) = γ • l z := by
+    induction z using SemilinearTensor.induction_on with
+    | tmul x y => simp [l, he]
+    | add z z' hz hz' => simp only [smul_add, map_add, hz, hz']
+  exact homMk l hl
+
+/-- The induced morphism evaluates the bilinear map on pure tensors. -/
+@[simp] theorem tensorLift_tmul (x : X) (y : Y) :
+    (tensorLift b he).hom (tmul A x y) = b x y :=
+  (congrArg (TensorProduct.lift b) (equiv_tmul A (R := A) x y)).trans
+    (TensorProduct.lift.tmul (f' := b) x y)
+
+/-- The pure-tensor formula determines the equivariant lift. -/
+theorem tensorLift_unique (g : X ⊗ Y ⟶ Z)
+    (h : ∀ (x : X) (y : Y), g.hom (tmul A x y) = b x y) : g = tensorLift b he :=
+  tensor_ext fun x y ↦ (h x y).trans (tensorLift_tmul b he x y).symm
+
+end TensorLift
 
 variable (X Y Z : EquivariantModuleCat.{u} A Γ)
 
