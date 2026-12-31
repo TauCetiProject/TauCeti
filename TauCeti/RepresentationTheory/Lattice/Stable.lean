@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.Algebra.Module.Lattice.Localization
 
 /-!
 # Stable lattices in a representation
@@ -38,7 +39,8 @@ equivariant isomorphism of lattices extends to the ambient space.
 * `Representation.Equiv.isStableLattice_map_iff`: equivalences preserve and reflect stable
   lattices.
 * `Representation.IsStableLattice.map`, `Representation.IsStableLattice.comap`: images under
-  surjective and preimages under injective intertwining maps.
+  surjective and preimages under injective intertwining maps, when `K` is a localization of `O`,
+  for instance its fraction field. For preimages `O` is moreover Noetherian.
 * `Representation.finite_quotient_stableLatticeSetoid_iff`: there are finitely many classes exactly
   when finitely many stable lattices represent all of them.
 * `Representation.Equiv.finite_quotient_stableLatticeSetoid`: finiteness of the number of classes
@@ -102,27 +104,26 @@ theorem map_apply_eq {Γ : Type*} [Group Γ] {ρ : Representation K Γ V} (h : �
   refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun x hx ↦ h.apply_mem γ hx) fun x hx ↦ ?_
   exact ⟨ρ γ⁻¹ x, h.apply_mem γ⁻¹ hx, by simp⟩
 
-/-- A surjective intertwining map takes a stable lattice to a stable lattice. -/
-theorem map {K V W : Type*} [Field K] [Algebra O K] [IsFractionRing O K] [AddCommGroup V]
-    [Module K V] [Module O V] [IsScalarTower O K V] [AddCommGroup W] [Module K W] [Module O W]
-    [IsScalarTower O K W] {ρ : Representation K G V} {σ : Representation K G W}
-    {L : Submodule O V} (h : ρ.IsStableLattice L) (f : ρ.IntertwiningMap σ)
-    (hf : Function.Surjective f) :
+/-- When `K` is a localization of `O`, for instance its fraction field, a surjective intertwining
+map takes a stable lattice to a stable lattice. -/
+theorem map (h : ρ.IsStableLattice L) (S : Submonoid O) [IsLocalization S K]
+    (f : ρ.IntertwiningMap σ) (hf : Function.Surjective f) :
     σ.IsStableLattice (L.map (f.toLinearMap.restrictScalars O)) where
   isFullLattice :=
     have := h.isFullLattice
-    Submodule.isFullLattice_map L f.toLinearMap hf
+    Submodule.isFullLattice_map_of_isLocalization L S f.toLinearMap hf
   apply_mem g := by
     rintro _ ⟨x, hx, rfl⟩
     exact ⟨ρ g x, h.apply_mem g hx, f.isIntertwining _ _ g x⟩
 
-/-- The preimage of a stable lattice under an injective intertwining map is a stable lattice. -/
-theorem comap [IsFractionRing O K] [IsNoetherianRing O] {M : Submodule O W}
-    (h : σ.IsStableLattice M) (f : ρ.IntertwiningMap σ) (hf : Function.Injective f) :
+/-- When `K` is a localization of a Noetherian ring `O`, for instance its total ring of fractions,
+the preimage of a stable lattice under an injective intertwining map is a stable lattice. -/
+theorem comap [IsNoetherianRing O] {M : Submodule O W} (h : σ.IsStableLattice M)
+    (S : Submonoid O) [IsLocalization S K] (f : ρ.IntertwiningMap σ) (hf : Function.Injective f) :
     ρ.IsStableLattice (M.comap (f.toLinearMap.restrictScalars O)) where
   isFullLattice :=
     have := h.isFullLattice
-    Submodule.isFullLattice_comap M f.toLinearMap hf
+    Submodule.isFullLattice_comap_of_isLocalization S M f.toLinearMap hf
   apply_mem g x hx := by
     have := h.apply_mem g hx
     rwa [LinearMap.restrictScalars_apply, IntertwiningMap.toLinearMap_apply,
@@ -146,12 +147,13 @@ theorem isStableLattice_iff_exists_subrepresentation {L : Submodule O V} :
   exact M.isStableLattice
 
 /-- An equivalence of representations carries a stable lattice to a stable lattice. For a merely
-surjective intertwining map over a fraction field, see `Representation.IsStableLattice.map`. -/
+surjective intertwining map over a localization of `O`, see `Representation.IsStableLattice.map`. -/
 theorem IsStableLattice.map_equiv {L : Submodule O V} (h : ρ.IsStableLattice L) (e : ρ.Equiv σ) :
     σ.IsStableLattice (L.map (e.toLinearMap.restrictScalars O)) where
-  isFullLattice :=
+  isFullLattice := by
     have := h.isFullLattice
-    Submodule.IsFullLattice.map L e.toLinearEquiv
+    rw [← Equiv.toLinearEquiv_toLinearMap]
+    exact Submodule.IsFullLattice.map L e.toLinearEquiv
   apply_mem g := by
     rintro _ ⟨x, hx, rfl⟩
     exact ⟨ρ g x, h.apply_mem g hx, e.toIntertwiningMap.isIntertwining _ _ g x⟩
@@ -202,8 +204,10 @@ theorem _root_.Subrepresentation.exists_equiv_map_eq_iff
     have hE (x : L.toSubmodule) : E x = e x :=
       LinearEquiv.extendOfIsFullLattice_apply e.toLinearEquiv x
     refine ⟨.mk E fun g ↦ LinearMap.ext_on
-      (Submodule.IsFullLattice.span_eq_top (M := L.toSubmodule)) fun x hx ↦ ?_,
-      LinearEquiv.extendOfIsFullLattice_map e.toLinearEquiv⟩
+      (Submodule.IsFullLattice.span_eq_top (M := L.toSubmodule)) fun x hx ↦ ?_, ?_⟩
+    swap
+    · simpa only [Equiv.toLinearMap_mk', LinearEquiv.restrictScalars_toLinearMap] using
+        LinearEquiv.extendOfIsFullLattice_map (K := K) e.toLinearEquiv
     have h := congrArg Subtype.val (e.toIntertwiningMap.isIntertwining _ _ g ⟨x, hx⟩)
     have h' := hE (L.toRepresentation g ⟨x, hx⟩)
     rw [Subrepresentation.coe_toRepresentation_apply, restrictScalars_apply] at h h'

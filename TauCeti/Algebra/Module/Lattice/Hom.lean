@@ -6,19 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Lattice
+import TauCeti.Algebra.Module.Lattice.Localization
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 import TauCeti.Order.Directed
 
 /-!
 # Lattices in spaces of linear maps
 
-Let `O` be a domain with fraction field `K`. If `O` is Noetherian and `P ⊆ V` and `Q ⊆ W` are full
-`O`-lattices, the `K`-linear maps `W → V` taking `Q` into `P` form a full `O`-lattice in the space
-of all `K`-linear maps (`Submodule.isFullLattice_comap_compatibleMaps`).
+Let `K` be a localization of a Noetherian commutative ring `O`, for instance its fraction field. If
+`P ⊆ V` and `Q ⊆ W` are full `O`-lattices, the `K`-linear maps `W → V` taking `Q` into `P` form a
+full `O`-lattice in the space of all `K`-linear maps
+(`Submodule.isFullLattice_comap_compatibleMaps`).
 
-The other results bound denominators, for arbitrary `O`. Let `φ i : E → F` be a family of linear
-maps from a finite-dimensional space, with common kernel `N`. If the `φ i x` all lie in one finitely
-generated `O`-submodule of `F`, then `x` lies in `N + r⁻¹ S`, where `S` is a given `O`-submodule
-spanning `E` and `r ≠ 0` does not depend on `x` (`Submodule.exists_ne_zero_forall_smul_sub_mem`).
+The other results bound denominators over the fraction field `K` of an arbitrary domain `O`. Let
+`φ i : E → F` be a family of linear maps from a finite-dimensional space, with common kernel `N`. If
+the `φ i x` all lie in one finitely generated `O`-submodule of `F`, then `x` lies in `N + r⁻¹ S`,
+where `S` is a given `O`-submodule spanning `E` and `r ≠ 0` does not depend on `x`
+(`Submodule.exists_ne_zero_forall_smul_sub_mem`).
 For the maps `f ↦ g ∘ f - f ∘ g` on a space of homomorphisms between two representations, whose
 common kernel consists of the equivariant maps, this says that a map which is equivariant modulo a
 lattice is, up to a bounded denominator, equivariant plus integral
@@ -38,26 +42,26 @@ namespace Submodule
 
 section Hom
 
-variable {O K : Type*} [CommRing O] [IsNoetherianRing O] [Field K] [Algebra O K]
-  [IsFractionRing O K]
+variable {O K : Type*} [CommRing O] [IsNoetherianRing O] [CommRing K] [Algebra O K]
 
 variable {V W : Type*} [AddCommGroup V] [Module K V] [Module O V] [IsScalarTower O K V]
   [AddCommGroup W] [Module K W] [Module O W] [IsScalarTower O K W]
 
-/-- **The lattice of integral homomorphisms.** For full lattices `Q ⊆ W` and `P ⊆ V`, the
-`K`-linear maps `W → V` taking `Q` into `P` form a full lattice in `W →ₗ[K] V`. -/
+/-- **The lattice of integral homomorphisms.** Let `K` be a localization of the Noetherian ring `O`.
+For full lattices `Q ⊆ W` and `P ⊆ V`, the `K`-linear maps `W → V` taking `Q` into `P` form a full
+lattice in `W →ₗ[K] V`. -/
 theorem isFullLattice_comap_compatibleMaps (Q : Submodule O W) (P : Submodule O V)
-    [Q.IsFullLattice K] [P.IsFullLattice K] :
+    [Q.IsFullLattice K] [P.IsFullLattice K] (S : Submonoid O) [IsLocalization S K] :
     ((Q.compatibleMaps P).comap (LinearMap.restrictScalarsₗ O K W V O)).IsFullLattice K := by
   obtain ⟨s, hs⟩ := IsLattice.fg K Q
   have hspan : span K (s : Set W) = ⊤ := by
     rw [← span_span_of_tower O, hs, IsFullLattice.span_eq_top]
-  have : FiniteDimensional K V := IsFullLattice.finiteDimensional K P
   -- evaluation at the generators of `Q` pulls the lattice `P ^ s` back to the integral maps
   let ev : (W →ₗ[K] V) →ₗ[K] s → V := LinearMap.pi fun w ↦ LinearMap.applyₗ (w : W)
   have hev : Function.Injective ev := fun f g h ↦
     LinearMap.ext_on hspan fun w hw ↦ congrFun h ⟨w, hw⟩
-  have h := isFullLattice_comap (Submodule.pi Set.univ fun _ : s ↦ P) ev hev
+  have := IsFullLattice.pi_of_isLocalization (A := K) (fun _ : s ↦ P) S
+  have h := isFullLattice_comap_of_isLocalization S (Submodule.pi Set.univ fun _ : s ↦ P) ev hev
   convert h using 1
   ext f
   have hf : Q ≤ P.comap (f.restrictScalars O) ↔ ∀ w ∈ s, f w ∈ P := by
@@ -86,13 +90,8 @@ theorem exists_ne_zero_forall_smul_sub_mem {ι E F : Type*} [AddCommGroup E] [Mo
     (directed_of_isDirected_le fun _ _ h ↦ biInf_mono h)
   rw [← iInf_eq_iInf_finset] at hs
   let Φ : E →ₗ[K] s → F := LinearMap.pi fun i ↦ φ i
-  -- a linear map `h` with `Φ ∘ h ∘ Φ = Φ`
-  obtain ⟨σ, hσ⟩ := Φ.rangeRestrict.exists_rightInverse_of_surjective Φ.range_rangeRestrict
-  obtain ⟨h, hh⟩ := LinearMap.exists_extend σ
-  have hΦ (x : E) : Φ (h (Φ x)) = Φ x := by
-    have h₁ : h (Φ x) = σ (Φ.rangeRestrict x) := LinearMap.congr_fun hh (Φ.rangeRestrict x)
-    rw [h₁]
-    exact congrArg Subtype.val (LinearMap.congr_fun hσ (Φ.rangeRestrict x))
+  obtain ⟨h, hh⟩ := Φ.exists_comp_comp_eq_self
+  have hΦ (x : E) : Φ (h (Φ x)) = Φ x := LinearMap.congr_fun hh x
   -- `h` takes the tuples with entries in `T` to a finitely generated submodule of `E`
   obtain ⟨r, hr, hrS⟩ := IsLattice.exists_ne_zero_forall_smul_mem K S hS
     ((fg_pi fun _ : s ↦ hT).map (h.restrictScalars O))

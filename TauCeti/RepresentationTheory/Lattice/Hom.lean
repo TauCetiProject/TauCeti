@@ -50,7 +50,7 @@ theorem exists_finite_forall_exists_intertwiningMap_sub_sub_mem [IsFractionRing 
   -- the lattice `H` of integral maps and the obstructions `φ g` to equivariance
   let H : Submodule O (W →ₗ[K] V) :=
     (Q.compatibleMaps P).comap (LinearMap.restrictScalarsₗ O K W V O)
-  have : H.IsFullLattice K := isFullLattice_comap_compatibleMaps Q P
+  have : H.IsFullLattice K := isFullLattice_comap_compatibleMaps Q P (nonZeroDivisors O)
   have hH (f : W →ₗ[K] V) : f ∈ H ↔ ∀ w ∈ Q, f w ∈ P := by
     simp only [H, mem_comap, LinearMap.restrictScalarsₗ_apply, mem_compatibleMaps,
       IsMemLE.le_iff_mem_imp_mem, LinearMap.restrictScalars_apply]

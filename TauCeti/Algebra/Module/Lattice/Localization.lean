@@ -1,0 +1,55 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Module.Lattice.Full
+public import Mathlib.RingTheory.Localization.Defs
+import Mathlib.RingTheory.Localization.Module
+import TauCeti.LinearAlgebra.Pi
+
+/-!
+# Full lattices over a localization
+
+Let `A` be a localization of a commutative ring `R`, such as `ℤ[1/p]` over `ℤ`. An `R`-linearly
+independent family in an `A`-module is `A`-linearly independent, so a finitely generated
+`R`-submodule spanning an `A`-module is a full lattice. Hence the following operations preserve full
+lattices:
+
+* the image under a surjective `A`-linear map (`Submodule.isFullLattice_map_of_isLocalization`);
+* finite products (`Submodule.IsFullLattice.pi_of_isLocalization`).
+
+Over the fraction field these are `Submodule.isFullLattice_map` and `Submodule.IsFullLattice.pi`.
+Preimages under injective maps are treated in `Submodule.isFullLattice_comap_of_isLocalization`.
+-/
+
+public section
+
+namespace Submodule
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+
+/-- A surjective linear map over a localization sends a full lattice to a full lattice. -/
+theorem isFullLattice_map_of_isLocalization {V W : Type*} [AddCommGroup V] [Module R V]
+    [Module A V] [IsScalarTower R A V] [AddCommGroup W] [Module R W] [Module A W]
+    [IsScalarTower R A W] (L : Submodule R V) [L.IsFullLattice A] (S : Submonoid R)
+    [IsLocalization S A] (f : V →ₗ[A] W) (hf : Function.Surjective f) :
+    (L.map (f.restrictScalars R)).IsFullLattice A where
+  fg := (IsLattice.fg A L).map (f.restrictScalars R)
+  linearIndepOn _ _ h := h.localization A S
+  span_eq_top := by
+    simp [map_coe, span_image, IsFullLattice.span_eq_top, LinearMap.range_eq_top.mpr hf]
+
+/-- Over a localization, the families all of whose values lie in full lattices form a full lattice
+of the product. -/
+theorem IsFullLattice.pi_of_isLocalization {ι : Type*} [Finite ι] {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module R (V i)] [∀ i, Module A (V i)]
+    [∀ i, IsScalarTower R A (V i)] (M : ∀ i, Submodule R (V i)) [∀ i, (M i).IsFullLattice A]
+    (S : Submonoid R) [IsLocalization S A] : (Submodule.pi Set.univ M).IsFullLattice A where
+  fg := fg_pi fun i ↦ IsLattice.fg A (M i)
+  linearIndepOn _ _ h := h.localization A S
+  span_eq_top := span_pi_eq_top fun _ ↦ IsFullLattice.span_eq_top
+
+end Submodule

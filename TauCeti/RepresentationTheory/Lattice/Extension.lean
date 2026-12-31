@@ -128,24 +128,28 @@ theorem finite_quotient_stableLatticeSetoid_prod [IsFractionRing O K] [Ring.HasF
     exists_finite_forall_exists_map_mem (hS p.1 p.1.property) (hT p.2 p.2.property)
   refine finite_quotient_stableLatticeSetoid_of_finite (Set.finite_iUnion hF) fun L hL ↦ ?_
   -- move `L ∩ V` and the image of `L` in `W` to the chosen representatives
-  obtain ⟨P, hP, a, ha⟩ := hSρ _ (hL.comap (.inl K ρ σ) (LinearMap.inl_injective (R := K)))
-  obtain ⟨Q, hQ, b, hb⟩ := hTσ _ (hL.map (.snd K ρ σ) (IntertwiningMap.snd_surjective ρ σ))
+  obtain ⟨P, hP, a, ha⟩ := hSρ _ (hL.comap (nonZeroDivisors O) (.inl K ρ σ)
+    (LinearMap.inl_injective (R := K)))
+  obtain ⟨Q, hQ, b, hb⟩ := hTσ _ (hL.map (nonZeroDivisors O) (.snd K ρ σ)
+    (IntertwiningMap.snd_surjective ρ σ))
   let c := a.symm.prodCongr b.symm
   have hcs (v : V) (w : W) : c.symm (v, w) = (a v, b w) := c.injective (by simp [c])
   have hc (v : V) (w : W) : (v, w) ∈ L.map (c.toLinearMap.restrictScalars O) ↔ (a v, b w) ∈ L := by
     rw [← Equiv.toLinearEquiv_toLinearMap, ← LinearEquiv.restrictScalars_toLinearMap,
       mem_map_equiv, LinearEquiv.restrictScalars_symm_apply, Equiv.coe_symm, hcs]
-  have haP (v : V) : a v ∈ P.map (a.toLinearMap.restrictScalars O) ↔ v ∈ P :=
-    a.injective.mem_set_image
-  have hbQ (w : W) : b w ∈ Q.map (b.toLinearMap.restrictScalars O) ↔ w ∈ Q :=
-    b.injective.mem_set_image
+  have haP (v : V) : a v ∈ P.map (a.toLinearMap.restrictScalars O) ↔ v ∈ P := by
+    simp [mem_map, IntertwiningMap.toLinearMap_apply]
+  have hbQ (w : W) : b w ∈ Q.map (b.toLinearMap.restrictScalars O) ↔ w ∈ Q := by
+    simp [mem_map, IntertwiningMap.toLinearMap_apply]
   obtain ⟨e, he⟩ := hmem (⟨P, hP⟩, ⟨Q, hQ⟩) _ (hL.map_equiv c)
     (fun v ↦ by simp [hc, ← haP, ha]) (fun w ↦ by
       rw [← hbQ, hb]
       simp only [hc]
       refine ⟨?_, fun ⟨v, hv⟩ ↦ ⟨_, hv, rfl⟩⟩
-      rintro ⟨⟨v, w'⟩, hv, rfl : w' = b w⟩
-      exact ⟨a.symm v, by simpa using hv⟩)
+      rintro ⟨x, hx, hxw⟩
+      rw [LinearMap.restrictScalars_apply, IntertwiningMap.toLinearMap_apply,
+        IntertwiningMap.snd_apply] at hxw
+      exact ⟨a.symm x.1, by simpa [← hxw] using hx⟩)
   refine ⟨c.trans e, Set.mem_iUnion.2 ⟨(⟨P, hP⟩, ⟨Q, hQ⟩), ?_⟩⟩
   rwa [Equiv.map_trans_restrictScalars]
 

@@ -54,7 +54,8 @@ private theorem exists_smul_mem_Ioc [Nontrivial V] (hC : IsChain (· ≤ ·) C)
         (maximalIdeal O • (L : Submodule O V)) L := by
   obtain ⟨-, π, -, -, h𝔪⟩ := exists_units_maximalIdeal_smul_eq O K V
   obtain ⟨a, hle, hnle⟩ := IsFullLattice.exists_smul_le_and_not_le (K := K)
-    (M : Submodule O V) (L : Submodule O V)
+    (M : Submodule O V) (L : Submodule O V) (IsLattice.fg K _) fun h ↦ by
+      simpa [h] using IsFullLattice.span_eq_top (A := K) (M := (M : Submodule O V))
   rw [h𝔪] at hnle
   have hlt : π • L < a • M :=
     hC.lt_of_not_ge (hs a M hM) (hs π L hL) fun h ↦ hnle (Subtype.coe_le_coe.2 h)
