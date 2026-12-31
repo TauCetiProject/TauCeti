@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Compact.OperatorFourier.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
-import TauCeti.Analysis.InnerProductSpace.Trace.Free
+import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Trace
 
 /-!
 # Parseval's identity for operator-valued Fourier coefficients
@@ -84,11 +84,9 @@ theorem hasSum_dim_mul_trace_adjoint_fourierCoeff_comp (h : IsIrrepSkeleton mode
   have hd : (Real.sqrt (models i).dim : 𝕜) * Real.sqrt (models i).dim = (models i).dim := by
     rw [← RCLike.ofReal_mul, Real.mul_self_sqrt (Nat.cast_nonneg _), RCLike.ofReal_natCast]
   convert hasSum_fintype _ using 1
-  rw [Fintype.sum_prod_type, traceCLM_apply, ContinuousLinearMap.toLinearMap_comp,
-    ← ContinuousLinearMap.adjoint_toLinearMap,
-    LinearMap.trace_adjoint_comp_eq_sum_inner (models i).basis, Finset.mul_sum]
+  rw [Fintype.sum_prod_type,
+    ContinuousLinearMap.traceCLM_adjoint_comp_eq_sum_inner (models i).basis, Finset.mul_sum]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  simp only [ContinuousLinearMap.coe_coe]
   rw [← (models i).basis.sum_inner_mul_inner, Finset.mul_sum]
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   rw [peterWeylCoeff_compMeasurePreserving_inv, peterWeylCoeff_compMeasurePreserving_inv, map_mul,
@@ -106,12 +104,7 @@ theorem hasSum_dim_mul_sq_hilbertSchmidtNorm_fourierCoeff (h : IsIrrepSkeleton m
   have hsum := hasSum_dim_mul_trace_adjoint_fourierCoeff_comp h f f
   rw [inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow] at hsum
   refine hsum.congr_fun fun i ↦ ?_
-  rw [traceCLM_apply, ContinuousLinearMap.toLinearMap_comp,
-    ← ContinuousLinearMap.adjoint_toLinearMap,
-    LinearMap.trace_adjoint_comp_self_eq_sum_norm_apply_sq _ (models i).basis,
-    ContinuousLinearMap.sq_hilbertSchmidtNorm_eq_sum _ (models i).basis, RCLike.ofReal_mul,
-    RCLike.ofReal_natCast]
-  rfl
+  rw [ContinuousLinearMap.traceCLM_adjoint_comp_self, RCLike.ofReal_mul, RCLike.ofReal_natCast]
 
 /-- **Parseval's identity for operator-valued Fourier coefficients** (`tsum` form). -/
 theorem tsum_dim_mul_sq_hilbertSchmidtNorm_fourierCoeff (h : IsIrrepSkeleton models)

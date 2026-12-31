@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
+public import TauCeti.MeasureTheory.Group.Inversion
 public import TauCeti.RepresentationTheory.Continuous.LeftRegular.Basic
 import Mathlib.MeasureTheory.Group.Integral
 
@@ -35,14 +36,7 @@ open scoped InnerProductSpace ComplexConjugate
 namespace MeasureTheory
 
 variable {G 𝕜 : Type*} [Group G] [MeasurableSpace G] [MeasurableInv G] [RCLike 𝕜]
-  {μ : Measure G} [μ.IsInvInvariant] {f g : G → 𝕜}
-
-/-- The involution `g ↦ (y ↦ conj (g y⁻¹))` preserves `Lᵖ` for an inversion-invariant measure. -/
-theorem MemLp.conj_comp_inv {p : ENNReal} (hg : MemLp g p μ) :
-    MemLp (fun y ↦ conj (g y⁻¹)) p μ :=
-  (hg.comp_measurePreserving (Measure.measurePreserving_inv μ)).star
-
-variable [MeasurableMul G] [μ.IsMulLeftInvariant]
+  {μ : Measure G} [μ.IsInvInvariant] [MeasurableMul G] [μ.IsMulLeftInvariant] {f g : G → 𝕜}
 
 /-- **A convolution of `L²` functions is a coefficient of the left regular representation**, read
 at the inverse: `(f ⋆ₘ[μ] g) x = ⟪g', L_{x⁻¹} f⟫` with `g' y = conj (g y⁻¹)`. -/

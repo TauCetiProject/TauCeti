@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Compact.OperatorFourier.Parseval
 public import TauCeti.RepresentationTheory.Continuous.LeftRegular.Convolution
 public import TauCeti.RepresentationTheory.Continuous.TraceCoefficient
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
+import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Trace
 
 /-!
 # Fourier inversion for coefficients of the regular representation
@@ -20,8 +20,9 @@ a continuous function. This file proves that it is the sum of its Fourier series
 `⟪u, L_x v⟫ = ∑ i, dim i * trace ((fourierCoeff u)† ∘ fourierCoeff v ∘ rep x⁻¹)`,
 
 absolutely and uniformly in `x`. Every convolution `f ⋆ g` of functions in `L²(G)` is such a
-coefficient, read at `x⁻¹`, so it is continuous, its Fourier coefficients are
-`fourierCoeff g ∘ fourierCoeff f`, and it is recovered from them at every point.
+coefficient, read at `x⁻¹`, so it is continuous and is recovered at every point from its Fourier
+coefficients `fourierCoeff g ∘ fourierCoeff f`
+(`TauCeti.IrrepModel.fourierCoeff_mconvolution_of_memLp_two`).
 
 Neither second countability of `G` nor measurability of the multiplication `G × G → G` for the
 product `σ`-algebra is assumed.
@@ -32,8 +33,6 @@ product `σ`-algebra is assumed.
   coefficient of the regular representation converges to it in `C(G, 𝕜)`.
 * `TauCeti.summable_norm_dim_smul_traceCoeff_adjoint_fourierCoeff_comp`: that series is absolutely
   convergent in the supremum norm.
-* `TauCeti.IrrepModel.fourierCoeff_mconvolution_of_memLp_two`: the convolution identity for `L²`
-  functions on an arbitrary compact group.
 * `TauCeti.hasSum_dim_mul_trace_fourierCoeff_comp`: **Fourier inversion for a convolution** of
   two `L²` functions, at every point.
 
@@ -78,11 +77,8 @@ private theorem norm_traceCoeff_adjoint_comp_apply_le (m : IrrepModel 𝕜 G)
   have hB : (B ∘L m.rep x⁻¹).hilbertSchmidtNorm = B.hilbertSchmidtNorm :=
     B.hilbertSchmidtNorm_comp_coisometry _ fun v ↦ by
       rw [m.isUnitary.adjoint_eq_inv, m.isUnitary.norm_map]
-  rw [← hB, ContinuousLinearMap.hilbertSchmidtNorm_eq_frobenius,
-    ContinuousLinearMap.hilbertSchmidtNorm_eq_frobenius, ContRepresentation.traceCoeff_apply,
-    ContinuousLinearMap.comp_assoc, traceCLM_apply, ContinuousLinearMap.toLinearMap_comp,
-    ← ContinuousLinearMap.adjoint_toLinearMap]
-  exact UnitarilyInvariantSeminorm.norm_trace_adjoint_comp_le _ _
+  rw [← hB, ContRepresentation.traceCoeff_apply, ContinuousLinearMap.comp_assoc]
+  exact ContinuousLinearMap.norm_traceCLM_adjoint_comp_le _ _
 
 /-- **Absolute convergence of the Fourier series of a regular coefficient**, in the supremum norm
 of `C(G, 𝕜)`. -/
@@ -127,60 +123,6 @@ section Convolution
 
 variable {f g : G → 𝕜}
 
-/-- A convolution of `L²` functions is a coefficient of the regular representation at the inverse:
-`(f ⋆ g) x = ⟪g', L_{x⁻¹} f⟫` with `g' y = conj (g y⁻¹)`. -/
-private theorem mconvolution_apply_eq_inner (hf : MemLp f 2 (haarProb G))
-    (hg : MemLp g 2 (haarProb G)) (x : G) :
-    (f ⋆ₘ[haarProb G] g) x =
-      ⟪hg.conj_comp_inv.toLp _, leftRegularLp 𝕜 G x⁻¹ (hf.toLp f)⟫_𝕜 := by
-  rw [mconvolution_apply_eq_inner_leftRegular hf hg, Measure.leftRegular_apply, leftRegularLp_apply]
-
-/-- Convolving with a matrix coefficient of the model evaluates the Fourier coefficient. -/
-private theorem convolutionCLM_inner_rep_apply (m : IrrepModel 𝕜 G)
-    (w v : EuclideanSpace 𝕜 (Fin m.dim)) {φ : C(G, 𝕜)} (hφ : ∀ x, φ x = ⟪w, m.rep x v⟫_𝕜)
-    (hf : MemLp f 2 (haarProb G)) (z : G) :
-    convolutionCLM φ (hf.toLp f) z = ⟪w, m.rep z (m.fourierCoeff f v)⟫_𝕜 := by
-  have hz : ⟪w, m.rep z (m.fourierCoeff f v)⟫_𝕜 = ⟪m.rep z⁻¹ w, m.fourierCoeff f v⟫_𝕜 := by
-    simpa using (m.isUnitary.inner_map_left z⁻¹ w (m.fourierCoeff f v)).symm
-  rw [hz, m.inner_fourierCoeff_apply (hf.integrable one_le_two), convolutionCLM_apply_apply]
-  refine integral_congr_ae ?_
-  filter_upwards [hf.coeFn_toLp] with y hy
-  rw [hy, hφ, mul_comm, m.isUnitary.inner_map_left z⁻¹, inv_inv, map_mul]
-  rfl
-
-/-- **Convolution becomes composition, in the reverse order**, for `L²` functions on an arbitrary
-compact group. -/
-theorem IrrepModel.fourierCoeff_mconvolution_of_memLp_two (m : IrrepModel 𝕜 G)
-    (hf : MemLp f 2 (haarProb G)) (hg : MemLp g 2 (haarProb G)) :
-    m.fourierCoeff (f ⋆ₘ[haarProb G] g) = m.fourierCoeff g ∘L m.fourierCoeff f := by
-  refine ContinuousLinearMap.ext fun v ↦ ext_inner_left 𝕜 fun w ↦ ?_
-  let φ : C(G, 𝕜) := ⟨fun x ↦ ⟪w, m.rep x v⟫_𝕜,
-    continuous_const.inner (m.continuous_rep.clm_apply continuous_const)⟩
-  have hφ (x : G) : φ x = ⟪w, m.rep x v⟫_𝕜 := rfl
-  set F := hf.toLp f
-  set g' := hg.conj_comp_inv.toLp _
-  have hint : Integrable (fun x ↦ φ x • leftRegularLp 𝕜 G x F) (haarProb G) :=
-    integrable_continuousMap G ⟨_, φ.continuous.smul (continuous_leftRegularLp_apply F)⟩
-  calc ⟪w, m.fourierCoeff (f ⋆ₘ[haarProb G] g) v⟫_𝕜
-      = ∫ x, (f ⋆ₘ[haarProb G] g) x * φ x⁻¹ ∂haarProb G :=
-        m.inner_fourierCoeff_apply (integrable_continuousMap G
-          ⟨_, hf.continuous_mconvolution hg⟩) w v
-    _ = ∫ x, ⟪g', φ x • leftRegularLp 𝕜 G x F⟫_𝕜 ∂haarProb G := by
-        rw [← integral_inv_eq_self]
-        simp only [mconvolution_apply_eq_inner hf hg, inv_inv, inner_smul_right, mul_comm, F, g']
-    _ = ⟪g', convolutionOperator φ F⟫_𝕜 := by
-        rw [integral_inner hint, convolutionOperator_apply_eq_integral_leftRegularLp]
-    _ = ∫ z, g z⁻¹ * ⟪w, m.rep z (m.fourierCoeff f v)⟫_𝕜 ∂haarProb G := by
-        rw [L2.inner_def]
-        refine integral_congr_ae ?_
-        filter_upwards [hg.conj_comp_inv.coeFn_toLp, coeFn_convolutionOperator φ F] with z hz hzF
-        rw [hz, hzF, convolutionCLM_inner_rep_apply m w v hφ hf z, RCLike.inner_apply,
-          RCLike.conj_conj, mul_comm]
-    _ = ⟪w, (m.fourierCoeff g ∘L m.fourierCoeff f) v⟫_𝕜 := by
-        rw [ContinuousLinearMap.comp_apply, m.inner_fourierCoeff_apply (hg.integrable one_le_two),
-          ← integral_inv_eq_self]
-        simp only [inv_inv]
-
 /-- **Fourier inversion for a convolution.** For `f` and `g` in `L²(G)`, the convolution `f ⋆ g` is
 at every point `x` the sum of `dim i * trace (fourierCoeff g ∘ fourierCoeff f ∘ rep x)`. -/
 theorem hasSum_dim_mul_trace_fourierCoeff_comp [IsAlgClosed 𝕜] {models : ι → IrrepModel 𝕜 G}
@@ -189,7 +131,8 @@ theorem hasSum_dim_mul_trace_fourierCoeff_comp [IsAlgClosed 𝕜] {models : ι �
     HasSum (fun i ↦ ((models i).dim : 𝕜) * traceCLM 𝕜 _
         ((models i).fourierCoeff g ∘L (models i).fourierCoeff f ∘L (models i).rep x))
       ((f ⋆ₘ[haarProb G] g) x) := by
-  rw [mconvolution_apply_eq_inner hf hg]
+  rw [mconvolution_apply_eq_inner_leftRegular hf hg, Measure.leftRegular_apply,
+    ← leftRegularLp_apply]
   refine (hasSum_dim_mul_traceCoeff_apply h _ _ x⁻¹).congr_fun fun i ↦ ?_
   rw [ContRepresentation.traceCoeff_apply, inv_inv,
     (models i).fourierCoeff_congr_ae hg.conj_comp_inv.coeFn_toLp,
