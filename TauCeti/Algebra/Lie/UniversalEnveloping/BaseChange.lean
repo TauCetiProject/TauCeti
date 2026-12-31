@@ -8,16 +8,18 @@ module
 public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.RingTheory.TensorProduct.Maps
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 public import TauCeti.RingTheory.Ideal.Extended
+import TauCeti.Algebra.Lie.BaseChange.Hom
 
 /-!
 # Universal enveloping algebras under extension of scalars
 
-Let `A` be a commutative `R`-algebra and `L` a Lie algebra over `R`. The canonical map
-`x ↦ ι (1 ⊗ x)` from `L` to the universal enveloping algebra of the base change `A ⊗[R] L` over `A`
-is a Lie homomorphism over `R`, so it induces a ring homomorphism
-`U_R(L) →+* U_A(A ⊗[R] L)`.
+Let `A` be a commutative `R`-algebra and `L` a Lie algebra over `R`. The canonical map `x ↦ 1 ⊗ x`
+from `L` to the base change `A ⊗[R] L` preserves brackets and is semilinear for `algebraMap R A`, so
+it induces a ring homomorphism `U_R(L) →+* U_A(A ⊗[R] L)`
+(`TauCeti.UniversalEnvelopingAlgebra.mapSemilinear`).
 
 Mathlib equips `UniversalEnvelopingAlgebra A (A ⊗[R] L)` with an `A`-algebra structure only, not an
 `R`-algebra structure, so the map is bundled as a ring homomorphism (as `MvPolynomial.map` is) and
@@ -46,6 +48,8 @@ algebra of the reduced Lie algebra `(R ⧸ J) ⊗[R] L` over `R ⧸ J`
 
 ## Main results
 
+* `UniversalEnvelopingAlgebra.baseChangeRingHom_eq_mapSemilinear`: it is the map induced by the
+  semilinear map `x ↦ 1 ⊗ x`.
 * `UniversalEnvelopingAlgebra.baseChangeRingHom_ι`: the characteristic equation on the
   canonical Lie generators.
 * `UniversalEnvelopingAlgebra.baseChangeRingHom_unique`: it is the only ring homomorphism with
@@ -67,7 +71,7 @@ public section
 
 namespace UniversalEnvelopingAlgebra
 
-open TensorProduct
+open TensorProduct TauCeti.UniversalEnvelopingAlgebra
 
 universe u v w
 
@@ -78,60 +82,38 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable (R : Type u) (A : Type v) (L : Type w)
 variable [CommRing R] [CommRing A] [Algebra R A] [LieRing L] [LieAlgebra R L]
 
-section Lift
-
--- `R` acts on `U_A(A ⊗[R] L)` through `A`. Mathlib registers no such `R`-algebra structure, so the
--- lift defining `baseChangeRingHom` and the lemmas proved through it share this local one.
-private noncomputable local instance algebraOfBaseChange :
-    Algebra R (UniversalEnvelopingAlgebra A (A ⊗[R] L)) :=
-  Algebra.compHom _ (algebraMap R A)
-
-private local instance isScalarTowerOfBaseChange :
-    IsScalarTower R A (UniversalEnvelopingAlgebra A (A ⊗[R] L)) :=
-  IsScalarTower.of_algebraMap_eq fun _ => rfl
-
-/-- The Lie homomorphism `x ↦ ι (1 ⊗ x)` over `R` whose lift is `baseChangeRingHom`. -/
-private noncomputable def baseChangeLieHom :
-    L →ₗ⁅R⁆ UniversalEnvelopingAlgebra A (A ⊗[R] L) where
-  toFun x := ι A ((1 : A) ⊗ₜ[R] x)
-  map_add' x y := by rw [tmul_add, map_add]
-  map_smul' r x := by
-    rw [tmul_smul, ← algebraMap_smul A, map_smul, algebraMap_smul, RingHom.id_apply]
-  map_lie' {x y} := by
-    rw [← LieHom.map_lie, LieAlgebra.ExtendScalars.bracket_tmul, mul_one]
-
-/-- The ring homomorphism `U_R(L) →+* U_A(A ⊗[R] L)` induced by the Lie homomorphism
-`x ↦ ι (1 ⊗ x)`, for a commutative `R`-algebra `A`. It sends `ι x` to `ι (1 ⊗ x)` and
-`algebraMap R _ r` to `algebraMap A _ (algebraMap R A r)`; see `baseChangeRingHom_ι` and
-`baseChangeRingHom_algebraMap`, and `baseChangeRingHom_unique` for the uniqueness. -/
+/-- The ring homomorphism `U_R(L) →+* U_A(A ⊗[R] L)` induced by the semilinear map `x ↦ 1 ⊗ x`
+through `TauCeti.UniversalEnvelopingAlgebra.mapSemilinear`, for a commutative `R`-algebra `A`.
+It sends `ι x` to `ι (1 ⊗ x)` and `algebraMap R _ r` to `algebraMap A _ (algebraMap R A r)`; see
+`baseChangeRingHom_ι` and `baseChangeRingHom_algebraMap`, and `baseChangeRingHom_unique` for the
+uniqueness. -/
 noncomputable def baseChangeRingHom :
     UniversalEnvelopingAlgebra R L →+*
       UniversalEnvelopingAlgebra A (A ⊗[R] L) :=
-  (lift R (baseChangeLieHom R A L)).toRingHom
+  mapSemilinear (mkSemilinear R A) fun x y ↦ by simp
 
 variable {R A L}
 
-private theorem baseChangeLieHom_apply (x : L) :
-    baseChangeLieHom R A L x = ι A ((1 : A) ⊗ₜ[R] x) :=
-  rfl
-
-private theorem baseChangeRingHom_apply (u : UniversalEnvelopingAlgebra R L) :
-    baseChangeRingHom R A L u = lift R (baseChangeLieHom R A L) u :=
-  rfl
+/-- `baseChangeRingHom` is the map induced by `x ↦ 1 ⊗ x`, so the results on `mapSemilinear` apply
+to it. -/
+theorem baseChangeRingHom_eq_mapSemilinear
+    (h : ∀ x y : L, mkSemilinear R A ⁅x, y⁆ = ⁅mkSemilinear R A x, mkSemilinear R A y⁆) :
+    baseChangeRingHom R A L = mapSemilinear (mkSemilinear R A) h :=
+  (rfl)
 
 /-- `baseChangeRingHom` sends the canonical generator `ι x` to `ι (1 ⊗ x)`. -/
 -- `simp`-normal form is `baseChangeRingHom_ι'`, since `simp` unfolds `ι` through `ι_apply`.
 theorem baseChangeRingHom_ι (x : L) :
     baseChangeRingHom R A L (ι R x) =
       ι A ((1 : A) ⊗ₜ[R] x) := by
-  rw [baseChangeRingHom_apply, lift_ι_apply, baseChangeLieHom_apply]
+  rw [baseChangeRingHom, mapSemilinear_ι, mkSemilinear_apply]
 
 /-- `baseChangeRingHom` sends the scalar `r` of `U_R(L)` to the scalar `algebraMap R A r`. -/
 @[simp]
 theorem baseChangeRingHom_algebraMap (r : R) :
     baseChangeRingHom R A L (algebraMap R _ r) =
       algebraMap A _ (algebraMap R A r) := by
-  rw [baseChangeRingHom_apply, AlgHom.commutes, IsScalarTower.algebraMap_apply R A]
+  rw [baseChangeRingHom, mapSemilinear_algebraMap]
 
 /-- `baseChangeRingHom` is the only ring homomorphism `U_R(L) →+* U_A(A ⊗[R] L)` sending `ι x`
 to `ι (1 ⊗ x)` and the scalar `r` to the scalar `algebraMap R A r`. -/
@@ -140,16 +122,8 @@ theorem baseChangeRingHom_unique
     (hι : ∀ x, g (ι R x) = ι A ((1 : A) ⊗ₜ[R] x))
     (halg : ∀ r, g (algebraMap R _ r) = algebraMap A _ (algebraMap R A r)) :
     g = baseChangeRingHom R A L := by
-  have hcomm (r : R) : g (algebraMap R _ r) = algebraMap R _ r :=
-    (halg r).trans (IsScalarTower.algebraMap_apply R A _ r).symm
-  have h : ({ g with commutes' := hcomm } : _ →ₐ[R] _) = lift R (baseChangeLieHom R A L) :=
-    hom_ext R (LieHom.ext fun x => ((hι x).trans (baseChangeLieHom_apply x).symm).trans
-      (lift_ι_apply R (baseChangeLieHom R A L) x).symm)
-  exact RingHom.ext fun u => congrArg (· u) h
-
-end Lift
-
-variable {R A L}
+  rw [baseChangeRingHom]
+  exact (mapSemilinear_unique _ _ g halg).1 fun x => by rw [hι, mkSemilinear_apply]
 
 /-- The `simp`-normal form of `baseChangeRingHom_ι`, stated for the canonical generators as `simp`
 writes them: `ι R x` unfolds to `mkAlgHom R L (TensorAlgebra.ι R x)`. -/
@@ -165,7 +139,7 @@ theorem baseChangeRingHom_ι' (x : L) :
 @[simp]
 theorem baseChangeRingHom_smul (r : R) (u : UniversalEnvelopingAlgebra R L) :
     baseChangeRingHom R A L (r • u) = algebraMap R A r • baseChangeRingHom R A L u := by
-  rw [Algebra.smul_def, map_mul, baseChangeRingHom_algebraMap, ← Algebra.smul_def]
+  rw [baseChangeRingHom, mapSemilinear_smul]
 
 /-- **Central elements stay central under extension of scalars.** If `u` is central in `U_R(L)`,
 its image under `baseChangeRingHom` is central in `U_A(A ⊗[R] L)`. -/
@@ -173,23 +147,24 @@ theorem baseChangeRingHom_mem_center {u : UniversalEnvelopingAlgebra R L}
     (hu : u ∈ Subalgebra.center R (UniversalEnvelopingAlgebra R L)) :
     baseChangeRingHom R A L u ∈
       Subalgebra.center A (UniversalEnvelopingAlgebra A (A ⊗[R] L)) := by
-  -- Test centrality on the generators `ι (a ⊗ x) = a • ι (1 ⊗ x)`, where `ι (1 ⊗ x)` is the
-  -- image of `ι x`.
-  rw [TauCeti.UniversalEnvelopingAlgebra.mem_center_iff_forall_lie_ι]
-  intro t
-  induction t using TensorProduct.inductionOn with
-  | tmul a x =>
-    have hx : Commute u (ι R x) := (Subalgebra.mem_center_iff.mp hu (ι R x)).symm
-    have hax : a ⊗ₜ[R] x = a • ((1 : A) ⊗ₜ[R] x) := by rw [smul_tmul', smul_eq_mul, mul_one]
-    rw [hax, map_smul, lie_smul, ← baseChangeRingHom_ι, LieRing.of_associative_ring_bracket,
-      (hx.map (baseChangeRingHom R A L)).eq, sub_self, smul_zero]
-  | add s t hs ht => rw [map_add, lie_add, hs, ht, add_zero]
+  rw [baseChangeRingHom]
+  refine mapSemilinear_mem_center _ _ ?_ hu
+  have h : ⇑(mkSemilinear R A (T := L)) = TauCeti.LieAlgebra.includeRight R L A :=
+    funext fun x => by rw [mkSemilinear_apply, TauCeti.LieAlgebra.includeRight_apply]
+  exact h ▸ TauCeti.LieAlgebra.span_range_includeRight R L A
 
 /-! ### The isomorphism `A ⊗[R] U_R(L) ≃ U_A(A ⊗[R] L)` -/
 
 section Equiv
 
-attribute [local instance] algebraOfBaseChange isScalarTowerOfBaseChange
+-- `R` acts on `U_A(A ⊗[R] L)` through `A`. Mathlib registers no such `R`-algebra structure.
+private noncomputable local instance algebraOfBaseChange :
+    Algebra R (UniversalEnvelopingAlgebra A (A ⊗[R] L)) :=
+  Algebra.compHom _ (algebraMap R A)
+
+private local instance isScalarTowerOfBaseChange :
+    IsScalarTower R A (UniversalEnvelopingAlgebra A (A ⊗[R] L)) :=
+  IsScalarTower.of_algebraMap_eq fun _ => rfl
 
 -- With the file's local Lie ring on `U_R(L)`, the base change `A ⊗[R] U_R(L)` is also a Lie ring
 -- by extension of scalars, with a bracket that is not definitionally the commutator. The lift out
@@ -202,7 +177,10 @@ variable (R A L)
 /-- The `A`-algebra map `A ⊗[R] U_R(L) → U_A(A ⊗[R] L)`, `a ⊗ u ↦ a • baseChangeRingHom u`. -/
 private noncomputable def tensorToBaseChange :
     A ⊗[R] UniversalEnvelopingAlgebra R L →ₐ[A] UniversalEnvelopingAlgebra A (A ⊗[R] L) :=
-  AlgHom.liftEquiv R A _ _ (lift R (baseChangeLieHom R A L))
+  AlgHom.liftEquiv R A _ _
+    { baseChangeRingHom R A L with
+      commutes' := fun r => (baseChangeRingHom_algebraMap r).trans
+        (IsScalarTower.algebraMap_apply R A _ r).symm }
 
 /-- The base change of `ι`, `a ⊗ x ↦ a ⊗ ι x`, sends brackets to commutators. -/
 private theorem baseChange_ι_lie (s t : A ⊗[R] L) :
@@ -237,7 +215,7 @@ private theorem baseChangeToTensor_ι_tmul (a : A) (x : L) :
 
 private theorem tensorToBaseChange_tmul (a : A) (u : UniversalEnvelopingAlgebra R L) :
     tensorToBaseChange R A L (a ⊗ₜ[R] u) = a • baseChangeRingHom R A L u := by
-  rw [tensorToBaseChange, AlgHom.liftEquiv_tmul, baseChangeRingHom_apply]
+  rw [tensorToBaseChange, AlgHom.liftEquiv_tmul, AlgHom.coe_mk]
 
 /-- **Extension of scalars for universal enveloping algebras.** For a commutative `R`-algebra
 `A`, the enveloping algebra of the base change `A ⊗[R] L` is the base change of the enveloping

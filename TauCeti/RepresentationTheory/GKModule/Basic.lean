@@ -174,6 +174,10 @@ theorem toLieSubmodule_top : (⊤ : GKSubmodule M).toLieSubmodule = ⊤ :=
 theorem mem_bot {v : V} : v ∈ (⊥ : GKSubmodule M) ↔ v = 0 :=
   LieSubmodule.mem_bot v
 
+theorem eq_bot_iff {N : GKSubmodule M} : N = ⊥ ↔ ∀ v ∈ N, v = 0 := by
+  rw [← toLieSubmodule_inj, toLieSubmodule_bot, LieSubmodule.eq_bot_iff]
+  simp only [mem_toLieSubmodule]
+
 @[simp]
 theorem mem_top (v : V) : v ∈ (⊤ : GKSubmodule M) :=
   LieSubmodule.mem_top v

@@ -37,6 +37,8 @@ representation of a compact group, this is the space of `K`-finite vectors of ha
   family spanning a finite-dimensional subspace is `G`-finite.
 * `Representation.IsGFinite.of_forall_apply_mem`: a vector whose orbit lies in a
   finite-dimensional submodule is `G`-finite.
+* `Representation.IsGFinite.finiteDimensional_cyclicSubrepresentation`: a `G`-finite vector
+  generates a finite-dimensional subrepresentation.
 * `Representation.isGFinite_iff_exists_subrepresentation`: a vector is `G`-finite exactly when it
   lies in a finite-dimensional subrepresentation.
 * `Representation.exists_finiteDimensional_subrepresentation_of_finset`: finitely many `G`-finite
@@ -106,11 +108,18 @@ theorem IsGFinite.comp {H : Type*} [Monoid H] (p : H →* G) {v : V} (hv : ρ.Is
   rw [MonoidHom.comp_apply]
   exact Submodule.subset_span (Set.mem_range_self (p h))
 
+variable {ρ} in
+/-- A `G`-finite vector generates a finite-dimensional subrepresentation. -/
+theorem IsGFinite.finiteDimensional_cyclicSubrepresentation {v : V} (hv : ρ.IsGFinite v) :
+    FiniteDimensional k (cyclicSubrepresentation ρ v).toSubmodule := by
+  rw [toSubmodule_cyclicSubrepresentation]
+  exact (ρ.isGFinite_iff v).1 hv
+
 /-- A vector is `G`-finite exactly when it lies in a finite-dimensional subrepresentation: the
 span of its orbit is one. -/
 theorem isGFinite_iff_exists_subrepresentation (v : V) :
     ρ.IsGFinite v ↔ ∃ W : Subrepresentation ρ, FiniteDimensional k W.toSubmodule ∧ v ∈ W := by
-  refine ⟨fun hv => ⟨cyclicSubrepresentation ρ v, by rwa [toSubmodule_cyclicSubrepresentation],
+  refine ⟨fun hv => ⟨cyclicSubrepresentation ρ v, hv.finiteDimensional_cyclicSubrepresentation,
     mem_cyclicSubrepresentation_self v⟩,
     fun ⟨W, _, hvW⟩ => IsGFinite.of_forall_apply_mem fun g => W.apply_mem_toSubmodule g hvW⟩
 

@@ -42,6 +42,8 @@ then the annihilator of `M` in the centre has finite codimension.
   of `U(𝔤)`.
 * `TauCeti.GKModule.map_centralAction_of_map_eq`: a central element of `U(𝔤)` fixed by `Ad g`
   acts by an operator commuting with `ρ g`.
+* `TauCeti.GKModule.exists_algEquiv_map_centralAction`: an element of a group `K` moves the
+  operators of `Z(U(𝔤))` by an automorphism of `Z(U(𝔤))`.
 * `TauCeti.GKModule.isCenterFinite_apply`: a group `K` preserves the vectors killed by an ideal of
   finite codimension in `Z(U(𝔤))`.
 * `TauCeti.GKModule.finiteDimensional_quotient_ker_centralAction_of_finiteDimensional_range`: the
@@ -87,16 +89,30 @@ theorem map_centralAction_of_map_eq (M : GKModule Ad V) {g : K}
     M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v) := by
   rw [centralAction_apply, centralAction_apply, map_representation, hz]
 
+/-- For a group `K`, the action of `a ∈ K` on a `(𝔤, K)`-module intertwines the action of the centre
+of `U(𝔤)` with its twist by an automorphism of the centre, the one induced by `Ad a`. -/
+theorem exists_algEquiv_map_centralAction {K : Type*} [Group K] {Ad : Representation k K 𝔤}
+    [IsLieAction Ad] (M : GKModule Ad V) (a : K) :
+    ∃ e : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) ≃ₐ[k]
+        Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤),
+      (∀ z, (e z : UniversalEnvelopingAlgebra k 𝔤) = map k (Ad.toLieHom a) z) ∧
+        ∀ z v, M.ρ a (centralAction k 𝔤 V z v) = centralAction k 𝔤 V (e z) (M.ρ a v) := by
+  let e : 𝔤 ≃ₗ⁅k⁆ 𝔤 := LieEquiv.ofBijective (Ad.toLieHom a) <| by
+    simpa only [funext (Ad.toLieHom_apply a)] using Ad.apply_bijective a
+  refine ⟨Subalgebra.centerCongr (mapEquiv k e), fun z ↦ ?_, map_centralAction_of_map_lie e (M.ρ a)
+    fun x v ↦ (M.map_lie a x v).trans (by rw [LieEquiv.ofBijective_apply, Ad.toLieHom_apply])⟩
+  have he : e.toLieHom = Ad.toLieHom a := LieHom.ext fun x ↦ LieEquiv.ofBijective_apply _ _ x
+  rw [← he, ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
+  exact Subalgebra.centerCongr_apply_coe _ z
+
 /-- **The action of a group `K` preserves finiteness under the centre.** The ideal of `Z(U(𝔤))`
 killing `v` is moved by the automorphism that `Ad a` induces on the centre, so `Ad(K)` need not fix
 the centre. -/
 theorem isCenterFinite_apply {K : Type*} [Group K] {Ad : Representation k K 𝔤} [IsLieAction Ad]
     (M : GKModule Ad V) {v : V} (hv : IsCenterFinite k 𝔤 v) (a : K) :
-    IsCenterFinite k 𝔤 (M.ρ a v) := by
-  let e : 𝔤 ≃ₗ⁅k⁆ 𝔤 := LieEquiv.ofBijective (Ad.toLieHom a) <| by
-    simpa only [funext (Ad.toLieHom_apply a)] using Ad.apply_bijective a
-  refine hv.map_of_map_lie e (M.ρ a) fun x w ↦ ?_
-  rw [LieEquiv.ofBijective_apply, toLieHom_apply, M.map_lie]
+    IsCenterFinite k 𝔤 (M.ρ a v) :=
+  have ⟨e, _, he⟩ := M.exists_algEquiv_map_centralAction a
+  hv.map_of_intertwining (M.ρ a) e.surjective fun z ↦ he z v
 
 /-- When the centre of `U(𝔤)` commutes with `K` on `M`, composing an intertwining map `j` into `M`
 with the action of a central element `z` gives an intertwining map, linearly in `z`. For the
