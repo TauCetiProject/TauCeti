@@ -79,8 +79,9 @@ variable {J' : Representation A M W'} (pr' : IntertwiningMap (ρ.smoothDual.comp
 
 variable (hsurj' : Function.Surjective pr')
 
-/-- **The Jacquet module of the smooth dual is the smooth dual of the opposite Jacquet module.** The
-equivalence `W' ≃ W^∨` sends the class of a smooth linear form `l` to `casselmanMap l`. -/
+/-- **The opposite Jacquet module of the smooth dual is the smooth dual of the Jacquet module.** For
+the models `W` of `V_N` and `W'` of `(V^∨)_{N'}`, the equivalence `W' ≃ W^∨` sends the class of a
+smooth linear form `l` to `casselmanMap l`. -/
 noncomputable def casselmanEquiv : J'.Equiv J.smoothDual :=
   have h : pr'.ker = (pr.casselmanMap hsurj hker hφ ha hl).ker :=
     Subrepresentation.toSubmodule_injective <| by
