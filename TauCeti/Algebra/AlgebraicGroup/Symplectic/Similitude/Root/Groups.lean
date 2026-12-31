@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Differentia
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Root.Subgroup
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Tangent
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
+import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.Logic.Equiv.Set
 
@@ -161,34 +162,21 @@ variable (m)
 /-- **The root datum on the character lattice of the diagonal torus is that of `GSp₂ₘ`**: the
 equivalence from `TauCeti.gspRootDatum` given by `latticeEquiv` on characters and by the identity on
 cocharacters and on the indices of the roots. -/
-noncomputable def splitRootDatumEquiv : (gspRootDatum.{u} m).Equiv (splitRootDatum.{u} m) where
-  weightMap := latticeEquiv m
-  coweightMap := LinearMap.id
-  indexEquiv := Equiv.refl _
-  weight_coweight_transpose :=
-    LinearMap.ext₂ fun y x ↦ splitRootDatum_toLinearMap_latticeEquiv x y
-  root_weightMap := by
-    ext1 root
-    simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap, Equiv.refl_apply,
-      splitRootDatum_root, ← toGspCharacterLattice_rootWeight, latticeEquiv_toGspCharacterLattice]
-  coroot_coweightMap := by
-    ext1 root
-    simp only [Function.comp_apply, LinearMap.id_apply, Equiv.refl_symm, Equiv.refl_apply,
-      splitRootDatum_coroot]
-  bijective_weightMap := (latticeEquiv m).bijective
-  bijective_coweightMap := Function.bijective_id
+noncomputable def splitRootDatumEquiv : (gspRootDatum.{u} m).Equiv (splitRootDatum.{u} m) :=
+  (gspRootDatum.{u} m).equivMap (Equiv.refl _) (latticeEquiv m) (LinearEquiv.refl ℤ _)
 
 /-- On characters, `splitRootDatumEquiv` is the lattice comparison `latticeEquiv`. -/
 @[simp]
 theorem splitRootDatumEquiv_weightMap :
-    (splitRootDatumEquiv.{u} m).weightMap = (latticeEquiv.{u} m).toLinearMap :=
-  (rfl)
+    (splitRootDatumEquiv.{u} m).weightMap = (latticeEquiv.{u} m).toLinearMap := by
+  rw [splitRootDatumEquiv, RootPairing.equivMap_weightMap]
 
 /-- On cocharacters, `splitRootDatumEquiv` is the identity. -/
 @[simp]
 theorem splitRootDatumEquiv_coweightMap :
-    (splitRootDatumEquiv.{u} m).coweightMap = LinearMap.id :=
-  (rfl)
+    (splitRootDatumEquiv.{u} m).coweightMap = LinearMap.id := by
+  rw [splitRootDatumEquiv, RootPairing.equivMap_coweightMap, LinearEquiv.refl_symm,
+    LinearEquiv.refl_toLinearMap]
 
 /-- On characters, the linear equivalence of `splitRootDatumEquiv` is `latticeEquiv`. -/
 @[simp]
@@ -205,8 +193,8 @@ theorem splitRootDatumEquiv_coweightEquiv :
 /-- `splitRootDatumEquiv` keeps the indices of the roots. -/
 @[simp]
 theorem splitRootDatumEquiv_indexEquiv :
-    (splitRootDatumEquiv.{u} m).indexEquiv = Equiv.refl _ :=
-  (rfl)
+    (splitRootDatumEquiv.{u} m).indexEquiv = Equiv.refl _ := by
+  rw [splitRootDatumEquiv, RootPairing.equivMap_indexEquiv]
 
 /-- The root datum of `GSp₂ₘ` on the character lattice of its diagonal torus is reduced. -/
 instance instIsReducedSplitRootDatum : (splitRootDatum.{u} m).IsReduced :=
