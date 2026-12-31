@@ -8,19 +8,15 @@ module
 public import Mathlib.CategoryTheory.SmallObject.IsCardinalForSmallObjectArgument
 
 /-!
-# The stages of the small object iteration
+# The successor stages of the small object iteration
 
 Let `I` be a class of morphisms that permits the small object argument for a regular cardinal `κ`.
 Mathlib's `SmallObject.iterationFunctor I κ` is the transfinite sequence of endofunctors of the
-arrow category whose colimit is the small object construction. This file describes its stages, as
-needed for a transfinite induction over them:
-
-* `SmallObject.iterationFunctorObjBotIso`: the bottom stage is the identity functor;
-* `SmallObject.iterationFunctorObjSuccIso`: a successor stage is the previous one followed by one
-  step `SmallObject.functor I.homFamily` of the construction, and the transition map is the
-  inclusion `SmallObject.ε I.homFamily` (`SmallObject.iterationFunctor_map_succ`);
-* `SmallObject.isWellOrderContinuous_iterationFunctor`: a stage at a limit is the colimit of the
-  earlier ones.
+arrow category whose colimit is the small object construction. This file describes its successor
+stages: such a stage is the previous one followed by one step `SmallObject.functor I.homFamily` of
+the construction (`SmallObject.iterationFunctorObjSuccIso`), and the transition map is the inclusion
+`SmallObject.ε I.homFamily` (`SmallObject.iterationFunctor_map_succ`). For the bottom stage and the
+stages at limits, see `SmallObject.transfiniteCompositionOfShapeSuccStructPropιIteration`.
 
 These are the corresponding statements of Mathlib's
 `Mathlib/CategoryTheory/SmallObject/TransfiniteIteration.lean`, by Joël Riou, for the successor
@@ -35,28 +31,6 @@ namespace CategoryTheory.SmallObject
 
 variable {C : Type u} [Category.{v} C] (I : MorphismProperty C) (κ : Cardinal.{w})
   [Fact κ.IsRegular] [OrderBot κ.ord.ToType] [I.IsCardinalForSmallObjectArgument κ]
-
-/-- The sequence of stages of the small object construction is continuous: at a limit, a stage is
-the colimit of the earlier ones. -/
-instance isWellOrderContinuous_iterationFunctor :
-    (iterationFunctor I κ).IsWellOrderContinuous :=
-  have := hasIterationOfShape I κ
-  -- By definition, `iterationFunctor I κ` is the iteration functor of `succStruct I κ`.
-  inferInstanceAs ((succStruct I κ).iterationFunctor κ.ord.ToType).IsWellOrderContinuous
-
-/-- The bottom stage of the small object construction is the identity functor. -/
-noncomputable def iterationFunctorObjBotIso : (iterationFunctor I κ).obj ⊥ ≅ 𝟭 (Arrow C) :=
-  have := hasIterationOfShape I κ
-  -- By definition, `𝟭 (Arrow C)` is the initial object of the successor structure `succStruct I κ`.
-  (succStruct I κ).iterationFunctorObjBotIso κ.ord.ToType
-
-/-- The inclusion of the identity functor into the small object construction is the inclusion of its
-bottom stage. -/
-@[reassoc]
-lemma iterationFunctorObjBotIso_inv_comp_incl_app :
-    (iterationFunctorObjBotIso I κ).inv ≫
-      (transfiniteCompositionOfShapeSuccStructPropιIteration I κ).incl.app ⊥ = ιIteration I κ :=
-  (transfiniteCompositionOfShapeSuccStructPropιIteration I κ).fac
 
 /-- A successor stage of the small object construction is the previous stage followed by one step of
 the construction. -/

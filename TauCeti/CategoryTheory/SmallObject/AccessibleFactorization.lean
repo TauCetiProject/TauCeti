@@ -70,35 +70,6 @@ private noncomputable abbrev cellCoproduct (X : ι → C) : Arrow C ⥤ C :=
   ∐ fun i : ι ↦ squareRepresentable f i ⋙
     sigmaConst.{w}.obj (X i)
 
-/-- The coproduct underlying either vertex of `SmallObject.functorObj`, bundled as a functor. -/
-private noncomputable abbrev squareCoproduct (X : ι → C) : Arrow C ⥤ C where
-  obj π := ∐ fun x : FunctorObjIndex f π.hom ↦ X x.i
-  map {π π'} (τ : π ⟶ π') := Sigma.map' (FunctorObjIndex.map f τ)
-    (fun x : FunctorObjIndex f π.hom ↦ 𝟙 (X x.i))
-  map_id π := by
-    have h : FunctorObjIndex.map f (𝟙 π) = id := funext (FunctorObjIndex.map_id f)
-    convert Sigma.map'_id_id (f := fun x : FunctorObjIndex f π.hom ↦ X x.i) using 1
-    congr 1
-  map_comp {π π' π''} τ τ' := by
-    have h : FunctorObjIndex.map f (τ ≫ τ') =
-        FunctorObjIndex.map f τ' ∘ FunctorObjIndex.map f τ := by
-      funext x
-      exact FunctorObjIndex.map_comp f τ τ' x
-    convert (Sigma.map'_comp_map' (f := fun x : FunctorObjIndex f π''.hom ↦ X x.i)
-      (g := fun x : FunctorObjIndex f π'.hom ↦ X x.i)
-      (h := fun x : FunctorObjIndex f π.hom ↦ X x.i)
-      (FunctorObjIndex.map f τ') (FunctorObjIndex.map f τ) (fun _ ↦ 𝟙 _)
-        (fun _ ↦ 𝟙 _)).symm
-    simp
-
-/-- On morphisms, `squareCoproduct f A` is Mathlib's `functorMapSrc`. -/
-private lemma squareCoproduct_map_eq_functorMapSrc {π π' : Arrow C} (τ : π ⟶ π') :
-    (squareCoproduct f A).map τ = functorMapSrc f τ := rfl
-
-/-- On morphisms, `squareCoproduct f B` is Mathlib's `functorMapTgt`. -/
-private lemma squareCoproduct_map_eq_functorMapTgt {π π' : Arrow C} (τ : π ⟶ π') :
-    (squareCoproduct f B).map τ = functorMapTgt f τ := rfl
-
 /-- The type of shrunken arrows from the generators to `π` is equivalent to the square-index
  type used by the small-object construction. -/
 private noncomputable abbrev squaresEquiv (π : Arrow C) :
@@ -149,69 +120,33 @@ private lemma ι_cellCoproductObjIso_hom (X : ι → C) (π : Arrow C) (i : ι)
   exact Sigma.ι_reindex_hom (squaresEquiv f π) (fun x : FunctorObjIndex f π.hom ↦ X x.i)
     ⟨i, h⟩
 
+/-- The comparison isomorphisms are natural in the arrow. -/
+private lemma cellCoproductObjIso_naturality (X : ι → C) {π π' : Arrow C} (τ : π ⟶ π') :
+    (cellCoproduct f X).map τ ≫ (cellCoproductObjIso f X π').hom =
+      (cellCoproductObjIso f X π).hom ≫ Sigma.map' (FunctorObjIndex.map f τ)
+        (fun x : FunctorObjIndex f π.hom ↦ 𝟙 (X x.i)) := by
+  rw [← cancel_epi (sigmaObjIso (fun i : ι ↦ squareRepresentable f i ⋙
+    sigmaConst.{w}.obj (X i)) π).inv]
+  apply Sigma.hom_ext
+  intro i
+  apply Sigma.hom_ext
+  intro h
+  simp only [ι_comp_sigmaObjIso_inv_assoc, ← NatTrans.naturality_assoc]
+  simp only [Functor.comp_map, sigmaConst_obj_map, Sigma.ι_comp_map'_assoc,
+    Category.id_comp, ι_cellCoproductObjIso_hom, ι_cellCoproductObjIso_hom_assoc,
+    Sigma.ι_comp_map']
+  congr 1
+  obtain ⟨g, rfl⟩ := shrinkCoyonedaObjObjEquiv.symm.surjective h
+  rw [shrinkCoyoneda_obj_map_shrinkCoyonedaObjObjEquiv_symm]
+  apply FunctorObjIndex.ext <;>
+    simp [squaresEquiv]
+
 /-- The accessibility-friendly and original coproducts are naturally isomorphic. -/
 private noncomputable def cellCoproductIso (X : ι → C) :
     cellCoproduct f X ≅ squareCoproduct f X :=
-  NatIso.ofComponents (cellCoproductObjIso f X) (by
-    intro π π' τ
-    rw [← cancel_epi (sigmaObjIso (fun i : ι ↦ squareRepresentable f i ⋙
-      sigmaConst.{w}.obj (X i)) π).inv]
-    apply Sigma.hom_ext
-    intro i
-    apply Sigma.hom_ext
-    intro h
-    simp only [ι_comp_sigmaObjIso_inv_assoc, ← NatTrans.naturality_assoc]
-    simp only [Functor.comp_map, sigmaConst_obj_map, Sigma.ι_comp_map'_assoc,
-      Category.id_comp, ι_cellCoproductObjIso_hom, ι_cellCoproductObjIso_hom_assoc,
-      Sigma.ι_comp_map']
-    congr 1
-    obtain ⟨g, rfl⟩ := shrinkCoyonedaObjObjEquiv.symm.surjective h
-    rw [shrinkCoyoneda_obj_map_shrinkCoyonedaObjObjEquiv_symm]
-    apply FunctorObjIndex.ext <;>
-      simp [squaresEquiv])
-
-/-- The family of upper maps in the one-step pushouts is natural. -/
-private noncomputable def squareCoproductTop : squareCoproduct f A ⟶ Arrow.leftFunc where
-  app π := functorObjTop f π.hom
-  naturality _ _ τ := by
-    rw [squareCoproduct_map_eq_functorMapSrc]
-    exact functorMapSrc_functorObjTop f τ
-
-/-- The coproduct of the generating morphisms is natural in the lifting square. -/
-private noncomputable def squareCoproductLeft : squareCoproduct f A ⟶ squareCoproduct f B where
-  app π := functorObjLeft f π.hom
-  naturality _ _ τ := by
-    rw [squareCoproduct_map_eq_functorMapSrc, squareCoproduct_map_eq_functorMapTgt]
-    exact (functorMap_comm f τ).symm
-
-/-- The natural map from the source of an arrow to its one-step middle object, the right-hand
-map of the pushout square. -/
-private noncomputable def oneStepInl : Arrow.leftFunc ⟶ functor f ⋙ Arrow.leftFunc where
-  app π := ιFunctorObj f π.hom
-  naturality _ _ τ := (ιFunctorObj_naturality f τ).symm
-
-/-- The lower map from the target square coproduct to the one-step middle object. -/
-private noncomputable def oneStepInr : squareCoproduct f B ⟶ functor f ⋙ Arrow.leftFunc where
-  app π := ρFunctorObj f π.hom
-  naturality _ _ τ := by
-    rw [squareCoproduct_map_eq_functorMapTgt]
-    exact (ρFunctorObj_naturality f τ).symm
-
-/-- The one-step middle-object functor is the pointwise pushout of the two square coproducts. -/
-private noncomputable def oneStepPushoutCocone :
-    PushoutCocone (squareCoproductTop f) (squareCoproductLeft f) :=
-  PushoutCocone.mk (oneStepInl f) (oneStepInr f) (by
-    apply NatTrans.ext
-    funext π
-    exact functorObj_comm f π.hom)
-
-/-- The one-step pushout cocone is a colimit cocone. -/
-private noncomputable def isColimitOneStepPushoutCocone :
-    IsColimit (oneStepPushoutCocone f) := by
-  apply evaluationJointlyReflectsColimits
-  intro π
-  apply (PushoutCocone.isColimitMapCoconeEquiv _ _).invFun
-  exact (functorObj_isPushout f π.hom).isColimit
+  NatIso.ofComponents (cellCoproductObjIso f X) fun τ ↦ by
+    rw [squareCoproduct_map]
+    exact cellCoproductObjIso_naturality f X τ
 
 end OneStep
 
@@ -261,7 +196,7 @@ lemma isCardinalAccessible_functor_comp_leftFunc :
       exact isCardinalAccessible_squareCoproduct f κ B
   exact Functor.isCardinalAccessible_of_isColimit
     (F := span (squareCoproductTop f) (squareCoproductLeft f))
-    (c := oneStepPushoutCocone f) (isColimitOneStepPushoutCocone f) κ
+    (isPushout_functor_comp_leftFunc f).isColimit κ
 
 /-- If the sources and targets of the generators `f i` are `κ`-presentable, one step of the small
 object argument is a `κ`-accessible endofunctor of the arrow category. -/
@@ -299,12 +234,14 @@ lemma isCardinalAccessible_iterationFunctor_obj (j : κ.ord.ToType) :
   let _ : LocallySmall.{w} C := locallySmall I κ
   have := hasColimitsOfSize_of_isCardinalForSmallObjectArgument I κ
   let _ : I.IsSmall.{w} := isSmall I κ
+  let h := transfiniteCompositionOfShapeSuccStructPropιIteration I κ
+  have : (iterationFunctor I κ).IsWellOrderContinuous := h.isWellOrderContinuous
   have hone : (functor I.homFamily).IsCardinalAccessible κ' :=
     isCardinalAccessible_functor I.homFamily κ'
   induction j using SuccOrder.limitRecOn with
   | isMin j hj =>
       obtain rfl := hj.eq_bot
-      exact Functor.isCardinalAccessible_of_natIso (iterationFunctorObjBotIso I κ).symm κ'
+      exact Functor.isCardinalAccessible_of_natIso h.isoBot.symm κ'
   | succ j _ ih =>
       exact Functor.isCardinalAccessible_of_natIso (iterationFunctorObjSuccIso I κ j).symm κ'
   | isSuccLimit j hj ih =>
@@ -320,19 +257,10 @@ lemma isCardinalAccessible_iterationFunctor_obj (j : κ.ord.ToType) :
 iteration indexed by `κ` is a `κ'`-accessible endofunctor of the arrow category. -/
 lemma isCardinalAccessible_iteration :
     (iteration I κ).IsCardinalAccessible κ' := by
-  let _ : LocallySmall.{w} C := locallySmall I κ
   have := hasColimitsOfSize_of_isCardinalForSmallObjectArgument I κ
-  let _ : I.IsSmall.{w} := isSmall I κ
-  let _ := hasIterationOfShape I κ
-  -- By definition, `iterationFunctor I κ` and `iteration I κ` are the iteration functor of
-  -- `succStruct I κ` and its colimit.
-  let c := (succStruct I κ).iterationCocone κ.ord.ToType
-  have (j : κ.ord.ToType) :
-      (((succStruct I κ).iterationFunctor κ.ord.ToType).obj j).IsCardinalAccessible κ' :=
-    isCardinalAccessible_iterationFunctor_obj I κ κ' j
-  exact Functor.isCardinalAccessible_of_isColimit
-    (F := (succStruct I κ).iterationFunctor κ.ord.ToType) (c := c)
-    ((succStruct I κ).isColimitIterationCocone κ.ord.ToType) κ'
+  have := isCardinalAccessible_iterationFunctor_obj I κ κ'
+  exact Functor.isCardinalAccessible_of_isColimit (F := iterationFunctor I κ)
+    (transfiniteCompositionOfShapeSuccStructPropιIteration I κ).isColimit κ'
 
 /-- If the sources and targets of the morphisms in `I` are `κ'`-presentable, the middle-object
 functor of the small-object iteration indexed by `κ` is `κ'`-accessible. -/
