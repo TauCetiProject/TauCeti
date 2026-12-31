@@ -51,7 +51,7 @@ invariant, and its component at `0` is `x`. But `f (1, -n) = 2 ^ n` is not bound
   finitely many representatives, it holds for every open level and every family that meets all of
   its double cosets.
 * `TauCeti.HasPolynomialReduction.exists_finset_inf`: if the condition holds for a compact level,
-  it holds for the intersection with every open level.
+  it holds for the intersection with every open level, for suitable representatives.
 * `TauCeti.HasPolynomialReduction.height_change`: the condition is unchanged when the height is
   replaced by a polynomially equivalent one.
 * `TauCeti.adelicSmoothFunctions.exists_forall_isBigO_of_forall_slice`: bounds for the components
@@ -178,12 +178,13 @@ theorem HasPolynomialReduction.of_isOpen [ContinuousConstSMul D D] [Finite ι]
 theorem HasPolynomialReduction.exists_finset_inf [ContinuousConstSMul D D]
     (h : HasPolynomialReduction K Γ J t) (hJ : IsCompact (J : Set D)) {V : Subgroup D}
     (hV : IsOpen (V : Set D)) :
-    ∃ F : Finset D, HasPolynomialReduction K Γ (J ⊓ V) fun q : ι × F ↦ t q.1 * q.2 := by
+    ∃ F : Finset D, (F : Set D) ⊆ J ∧
+      HasPolynomialReduction K Γ (J ⊓ V) fun q : ι × F ↦ t q.1 * q.2 := by
   obtain ⟨M, hM, C, h⟩ := h
   -- Finitely many cosets `s * V` with `s ∈ J` cover `J`.
   obtain ⟨F, hFJ, hF⟩ := hJ.elim_nhds_subcover (fun s ↦ (s⁻¹ * ·) ⁻¹' V) fun s _ ↦
     (hV.preimage (continuous_const_smul s⁻¹)).mem_nhds (by simp)
-  refine ⟨F, M, hM, C, fun p ↦ ?_⟩
+  refine ⟨F, hFJ, M, hM, C, fun p ↦ ?_⟩
   obtain ⟨i, γ, hγ, hi, hle⟩ := h p
   obtain ⟨s, hs, hsV⟩ := Set.mem_iUnion₂.mp (hF hi)
   refine ⟨(i, ⟨s, hs⟩), γ, hγ, ?_, hle⟩
