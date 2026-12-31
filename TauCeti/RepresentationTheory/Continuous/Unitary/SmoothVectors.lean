@@ -25,9 +25,9 @@ subgroup `U` shrinks: `e_U v` lies in the closed convex hull of the `U`-orbit of
 to `v` for small `U`. Since `e_U v` is a smooth vector, the subspace
 `π.toRepresentation.smoothVectors` is dense in `H` when `π` is strongly continuous.
 
-For a compact group `K`, the projection `e_K` is defined on all of `H`, while the averaging projector
-`Representation.smoothAverage` is defined algebraically on smooth representations; the two agree on
-the smooth vectors of `H`.
+For a compact group `K`, the projection `e_K` is defined on all of `H`, while the averaging
+projector `Representation.smoothAverage` is defined algebraically on smooth representations; the two
+agree on the smooth vectors of `H`.
 
 ## Main results
 
