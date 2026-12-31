@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Adjoin
-import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Matrix coefficients of external tensor products
@@ -69,19 +68,16 @@ theorem matrixCoefficient_externalTensor_mem_range_mapIncl [Module.Projective R 
   | add x y hx hy => simpa using add_mem hx hy
   | tmul m n =>
     -- As `M` is projective, the coaction of `m` lies in `M ⊗ E`.
-    obtain ⟨t, ht⟩ := (Submodule.tensor_mem_range_iff_forall_tensorComponent_mem E
-      (TensorProduct.comm R M B (coact m))).mpr fun φ ↦ by
-        rw [tensorComponent_comm_coact]
-        exact hM φ m
-    replace ht := (LinearEquiv.eq_symm_apply _).mpr ht.symm
-    rw [matrixCoefficient_def, externalTensor_coact, externalCoact_tmul, ht]
+    obtain ⟨t, ht⟩ := coact_mem_range_lTensor_matrixCoefficientSubmodule (R := R) (C := B) m
+    rw [matrixCoefficient_def, externalTensor_coact, externalCoact_tmul, ← ht]
     clear ht
     induction t using TensorProduct.inductionOn with
     | add x y hx hy => simpa [TensorProduct.add_tmul] using add_mem hx hy
-    | tmul e m' =>
-      refine ⟨e ⊗ₜ ⟨_, hN (χ ∘ₗ TensorProduct.mk R M N m') n⟩, ?_⟩
+    | tmul m' e =>
+      refine ⟨⟨e, matrixCoefficientSubmodule_le hM e.property⟩ ⊗ₜ
+        ⟨_, hN (χ ∘ₗ TensorProduct.mk R M N m') n⟩, ?_⟩
       simp only [TensorProduct.mapIncl, TensorProduct.map_tmul, Submodule.subtype_apply,
-        matrixCoefficient_def, LinearMap.id_apply, TensorProduct.comm_symm_tmul]
+        matrixCoefficient_def]
       induction coact (R := R) (C := C) n using TensorProduct.inductionOn with
       | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
       | tmul n c => simp

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
@@ -277,8 +278,8 @@ private theorem legendreCombination_eq_at_half (lam mu nu : ℂ) {z : ℂ}
     (hz₀ : ‖z‖ < 1) (hz₁ : ‖1 - z‖ < 1) :
     legendreCombination lam mu nu z = legendreCombination lam mu nu (1 / 2) := by
   let L : Set ℂ := Metric.ball 0 1 ∩ Metric.ball 1 1
-  have hmem (w : ℂ) : w ∈ L ↔ ‖w‖ < 1 ∧ ‖1 - w‖ < 1 := by
-    simp [L, Metric.mem_ball, dist_eq_norm, norm_sub_rev]
+  have hmem (w : ℂ) : w ∈ L ↔ ‖w‖ < 1 ∧ ‖1 - w‖ < 1 :=
+    mem_ball_zero_inter_ball_one_iff
   have hhalf : (1 / 2 : ℂ) ∈ L := by
     rw [hmem]
     constructor <;> norm_num

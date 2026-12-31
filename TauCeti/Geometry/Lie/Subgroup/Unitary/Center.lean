@@ -9,7 +9,10 @@ public import TauCeti.Geometry.Lie.Adjoint.CenterProjection
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Determinant
 import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.Algebra.Lie.Unitary.Killing
+import TauCeti.Geometry.Lie.Functor
 import TauCeti.Geometry.Lie.MaurerCartan.Circle
+import TauCeti.Geometry.Lie.Tangent.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # The centre of the Lie algebra of the unitary group `U(n)`
@@ -28,8 +31,14 @@ derived algebra `𝔰𝔲(n)` of the trace-free ones. This file computes the pro
 * The central part of `X` vanishes exactly when the weight `Im (tr X)` of the determinant character
   does (`TauCeti.centerProjection_unitaryGroup_eq_zero_iff`): the derived algebra is the kernel of
   the differential of `det : U(n) → U(1)`
-  (`TauCeti.centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap`).
+  (`TauCeti.centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap`). In particular its
+  exponentials have determinant `1`
+  (`TauCeti.detCircle_mulInvariantExp_eq_one_of_centerProjection_eq_zero`).
 * For `n ≠ 0` the centre is a line (`TauCeti.finrank_centerSubmodule_unitaryGroup`).
+
+The descriptions by matrices are for the standard smooth structure `Unitary.model (Matrix n n ℂ)`.
+The last three results hold for every structure of a finite-dimensional real Lie group on the
+topological group `U(n)`.
 
 ## References
 
@@ -43,7 +52,7 @@ noncomputable section
 
 open Matrix Module
 open Matrix.UnitaryGroup (detCircle detCircleSmoothHom)
-open scoped Manifold Matrix.Norms.L2Operator
+open scoped ContDiff Manifold Matrix.Norms.L2Operator
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal
   LieGroup.minSmoothness_of_isRCLikeNormedField
@@ -105,8 +114,9 @@ theorem centerProjection_unitaryGroup_eq_zero_iff
   exact ⟨fun h ↦ by rw [h, Complex.zero_im],
     fun h ↦ Complex.ext (re_trace_coe_unitaryLieAlgebra _) h⟩
 
-/-- **The central part vanishes exactly when the differential of `det : U(n) → U(1)` does.** -/
-theorem centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap
+/-- The central part vanishes exactly when the differential of `det : U(n) → U(1)` does, for the
+standard smooth structure. -/
+private theorem centerProjection_model_eq_zero_iff_groupLieAlgebraMap
     {ξ : GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (unitary (Matrix n n ℂ))} :
     Lie.centerProjection (Unitary.model (Matrix n n ℂ)) (unitary (Matrix n n ℂ)) ξ = 0 ↔
       (detCircle : unitaryGroup n ℂ →* Circle).groupLieAlgebraMap
@@ -118,8 +128,8 @@ theorem centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap
     hχ, imCircleLieAlgebra_apply_eq_circleGroupLieAlgebraEquiv]
   exact circleGroupLieAlgebraEquiv.map_eq_zero_iff
 
-/-- **The centre of the Lie algebra of `U(n)` is a line** for `n ≠ 0`: it is `iℝ · 1`. -/
-theorem finrank_centerSubmodule_unitaryGroup [Nonempty n] :
+/-- The centre of the Lie algebra of `U(n)` is a line, for the standard smooth structure. -/
+private theorem finrank_centerSubmodule_model [Nonempty n] :
     finrank ℝ (Lie.centerSubmodule (Unitary.model (Matrix n n ℂ)) (unitary (Matrix n n ℂ))) =
       1 := by
   -- The weight of the determinant is injective on the centre, and nonzero on `i · 1`.
@@ -145,5 +155,56 @@ theorem finrank_centerSubmodule_unitaryGroup [Nonempty n] :
       ⟨⟨_, Lie.mem_centerSubmodule.2 (Lie.centerProjection_apply_mem_center ξ)⟩,
         fun h ↦ hξ (congrArg Subtype.val h)⟩
   exact le_antisymm hle hpos
+
+/-! ### Other Lie group structures
+
+The last three statements do not mention matrices, and hold for every structure of a
+finite-dimensional real Lie group on the topological group `U(n)`: the identity of `U(n)` identifies
+its Lie algebra with the standard one. For instance the model space can carry an `Ad`-invariant
+inner product, whereas that of `Unitary.model (Matrix n n ℂ)` carries the operator norm. -/
+
+variable
+  {EU : Type*} [NormedAddCommGroup EU] [NormedSpace ℝ EU] [FiniteDimensional ℝ EU]
+  {HU : Type*} [TopologicalSpace HU] {IU : ModelWithCorners ℝ EU HU}
+  [ChartedSpace HU (unitaryGroup n ℂ)] [LieGroup IU ∞ (unitaryGroup n ℂ)]
+
+/-- **The central part vanishes exactly when the differential of `det : U(n) → U(1)` does**, for
+every Lie group structure on `U(n)`. -/
+theorem centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap
+    {ξ : GroupLieAlgebra IU (unitaryGroup n ℂ)} :
+    Lie.centerProjection IU (unitaryGroup n ℂ) ξ = 0 ↔
+      (detCircle : unitaryGroup n ℂ →* Circle).groupLieAlgebraMap IU (𝓡 1) ξ = 0 := by
+  let e := (ContinuousMulEquiv.refl (unitaryGroup n ℂ)).groupLieAlgebraLieEquiv IU
+    (Unitary.model (Matrix n n ℂ))
+  -- The determinant is unchanged by the identity of `U(n)`.
+  have he : (detCircle : unitaryGroup n ℂ →* Circle).groupLieAlgebraMap
+      (Unitary.model (Matrix n n ℂ)) (𝓡 1) (e ξ) =
+        (detCircle : unitaryGroup n ℂ →* Circle).groupLieAlgebraMap IU (𝓡 1) ξ := by
+    rw [ContinuousMulEquiv.groupLieAlgebraLieEquiv_apply, ContinuousMulEquiv.toMonoidHom_refl,
+      ← ContinuousLinearMap.comp_apply, ← MonoidHom.groupLieAlgebraMap_comp _ _
+        ((Matrix.UnitaryGroup.contMDiff_detCircle 1).mdifferentiableAt (by simp))
+        ((Lie.contMDiff_of_continuous_monoidHom (MonoidHom.id _) continuous_id 1).mdifferentiableAt
+          (by simp)), MonoidHom.comp_id]
+  rw [← he, ← centerProjection_model_eq_zero_iff_groupLieAlgebraMap,
+    Lie.centerProjection_apply_eq_zero_iff, Lie.centerProjection_apply_eq_zero_iff,
+    e.apply_mem_derivedSeries_iff]
+
+/-- **Exponentials without central part have determinant `1`**, for every Lie group structure on
+`U(n)`: if `p_𝔷 ξ = 0` then `det (exp ξ) = 1`. -/
+theorem detCircle_mulInvariantExp_eq_one_of_centerProjection_eq_zero [IU.Boundaryless]
+    {ξ : GroupLieAlgebra IU (unitaryGroup n ℂ)}
+    (hξ : Lie.centerProjection IU (unitaryGroup n ℂ) ξ = 0) :
+    detCircle (mulInvariantExp (I := IU) ξ) = 1 := by
+  rw [MonoidHom.map_mulInvariantExp (I := IU) (I' := 𝓡 1) detCircle
+    Matrix.UnitaryGroup.contMDiff_detCircle,
+    centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap.1 hξ, mulInvariantExp_zero]
+
+/-- **The centre of the Lie algebra of `U(n)` is a line** for `n ≠ 0`, for every Lie group structure
+on `U(n)`: in terms of matrices it is `iℝ · 1`. -/
+theorem finrank_centerSubmodule_unitaryGroup [Nonempty n] :
+    finrank ℝ (Lie.centerSubmodule IU (unitaryGroup n ℂ)) = 1 :=
+  (Lie.finrank_centerSubmodule_eq_of_lieEquiv
+    ((ContinuousMulEquiv.refl (unitaryGroup n ℂ)).groupLieAlgebraLieEquiv IU
+      (Unitary.model (Matrix n n ℂ)))).trans finrank_centerSubmodule_model
 
 end TauCeti

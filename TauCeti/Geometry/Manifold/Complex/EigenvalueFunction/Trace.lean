@@ -58,21 +58,17 @@ theorem Compatible.nsmul_wedge_wedgePow_apply
     (hm : finrank ℂ E = m + 1) (hα : ∀ u v : E, α x ![I • u, I • v] = α x ![u, v]) :
     (m + 1) • RoughForm.wedge (SmoothForm.wedgePow κ m).val α x =
       (∑ j, relEigenvalueFunction E κ α 0 x j) • (SmoothForm.wedgePow κ (m + 1)).val x := by
-  -- An `h_x`-orthonormal family, from `λ_κ[κ] = e`.
-  obtain ⟨b, hb⟩ :=
-    (isRelEigenvalueVector_def _ _ _).1 ((hκ.isRelEigenvalueVector_self_iff x).2 rfl)
-  have hb₁ (i j : Fin (finrank ℂ E)) :
-      twoFormHermitianForm E κ.val x (b i) (b j) = if i = j then 1 else 0 := (hb i j).1
+  obtain ⟨b, hb⟩ := hκ.exists_orthonormal_family x
   let e := finCongr hm
   have htr : ∑ j, relEigenvalueFunction E κ α 0 x j = ∑ i : Fin (m + 1),
       α x ![b (e.symm i), I • b (e.symm i)] := by
-    rw [hκ.sum_relEigenvalueFunction_eq_sum_re (φ := 0) hα contMDiffAt_const b hb₁,
+    rw [hκ.sum_relEigenvalueFunction_eq_sum_re (φ := 0) hα contMDiffAt_const b hb,
       ← e.symm.sum_comp]
     simp [ddbarHermitianForm_zero, twoFormHermitianForm_def]
   rw [htr, RoughForm.wedge_def, RoughForm.wedgeWith_apply', SmoothForm.wedgePow_apply,
     SmoothForm.wedgePow_apply]
   exact ContinuousAlternatingMap.nsmul_pairedWedge_wedgePow_eq_sum_smul hm
     (hκ.invariant.apply_I_smul_I_smul x) (fun i j ↦ by
-      simpa [e, twoFormHermitianForm_eq_hermitianForm] using hb₁ (e.symm i) (e.symm j)) (α x)
+      simpa [e, twoFormHermitianForm_eq_hermitianForm] using hb (e.symm i) (e.symm j)) (α x)
 
 end TauCeti.SmoothTwoForm

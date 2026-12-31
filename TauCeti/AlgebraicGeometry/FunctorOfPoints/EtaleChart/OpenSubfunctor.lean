@@ -15,7 +15,9 @@ If `X` has an atlas of dimension `d` over a Noetherian ring `k` and `V` is an op
 `X`, then `V` has an atlas of dimension `d` (`HasAtlas.of_isOpenSubfunctor`). The trace of `V` on a
 chart `c` is the basic open of a finitely generated ideal of its (Noetherian) algebra, so the
 restrictions of `c` to the basic opens of finitely many generators (`EtaleChart.restrictOpen`) are
-charts of `V` that cover the field points of `V` in `c`.
+charts of `V` that cover the field points of `V` in `c`. Over any ring `k`, a point of `V` in `c`
+with values in a local ring lies in a basic open of `c` contained in `V`
+(`EtaleChart.exists_away_locus_le`).
 
 ## References
 
@@ -79,6 +81,27 @@ theorem EtaleChart.mem_locus_restrictOpen_obj_iff {c : EtaleChart X d} {V : Subf
       ∃ φ : c.R ⟶ A, IsUnit (φ r) ∧ X.map φ.op.op c.pt = x.val :=
   (EtaleChart.mem_locus_codRestrict_obj_iff _ V hr).trans
     (c.mem_locus_away_obj_iff r _ (c.etale_aeval_away r))
+
+/-- Let a point `x` with values in a local ring lie in the locus of the chart `c` and in an open
+subfunctor `V`. Then `x` lies in the locus of the restriction of `c` to a basic open whose locus is
+contained in `V`. -/
+theorem EtaleChart.exists_away_locus_le (c : EtaleChart X d) {V : Subfunctor X}
+    (hV : IsOpenSubfunctor V) {A : _root_.CommAlgCat.{u} k} [IsLocalRing A]
+    {x : X.obj (op (op A))} (hx : x ∈ c.locus.obj (op (op A)))
+    (hxV : x ∈ V.obj (op (op A))) :
+    ∃ r : c.R, x ∈ (c.away r _ (c.etale_aeval_away r)).locus.obj (op (op A)) ∧
+      (c.away r _ (c.etale_aeval_away r)).locus ≤ V := by
+  obtain ⟨ζ, rfl⟩ := c.mem_locus_obj_iff.1 hx
+  obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff _).1 hV c.R c.pt
+  -- the ideal of `V` on the chart generates the unit ideal of `A`, so contains a unit of `A`
+  obtain ⟨r, hr, hu⟩ : ∃ r ∈ I, IsUnit (ζ r) := by
+    by_contra! h
+    exact IsLocalRing.maximalIdeal.isMaximal A |>.ne_top <| top_unique <| ((hI A ζ).1 hxV).ge.trans
+      (Ideal.map_le_iff_le_comap.2 fun r hr ↦ (IsLocalRing.mem_maximalIdeal _).2 (h r hr))
+  refine ⟨r, (c.mem_locus_away_obj_iff r _ _).2 ⟨ζ, hu, rfl⟩, ?_⟩
+  rintro ⟨⟨B⟩⟩ y hy
+  obtain ⟨φ, hφ, rfl⟩ := (c.mem_locus_away_obj_iff r _ _).1 hy
+  exact (hI B φ).2 (Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ hr) hφ)
 
 /-- **An atlas restricts to open subfunctors.** If `X` has an atlas of dimension `d` over a
 Noetherian ring `k` and `V` is an open subfunctor of `X`, then `V` has an atlas of dimension `d`. -/

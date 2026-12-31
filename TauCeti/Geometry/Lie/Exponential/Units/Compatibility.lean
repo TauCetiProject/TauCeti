@@ -22,6 +22,7 @@ derivation--tangent-space equivalence used to define the abstract exponential.
 ## Main results
 
 * `mulInvariantOneParameterSubgroup_eq_expUnitHom`: the tangent-space constructions coincide.
+* `mulInvariantExp_eq_expUnit`: the tangent-space exponential is the Banach-algebra exponential.
 * `oneParameterSubgroup_eq_expUnitHom`: the derivation-based subgroups coincide.
 * `lieExp_eq_expUnit`: the abstract and Banach-algebra exponentials coincide.
 -/
@@ -80,6 +81,22 @@ theorem mulInvariantOneParameterSubgroup_eq_expUnitHom (x : R) :
       TauCeti.expUnitHom x := by
   apply TauCeti.continuousMonoidHom_eq_expUnitHom_of_hasDerivAt _ x
   exact hasDerivAt_mulInvariantOneParameterSubgroup_val_zero x
+
+/-- Under the tangent-space identification of `Lie(Rˣ)` with `R`, the exponential of invariant
+vector fields is the Banach-algebra exponential packaged as a unit. -/
+@[simp]
+theorem mulInvariantExp_eq_expUnit (x : R) :
+    mulInvariantExp (I := 𝓘(ℝ, R)) (G := Rˣ) (x : GroupLieAlgebra 𝓘(ℝ, R) Rˣ) =
+      TauCeti.expUnit x := by
+  -- `GroupLieAlgebra 𝓘(ℝ, R) Rˣ` is definitionally `R`; `v` is `x` seen as a tangent vector.
+  let v : GroupLieAlgebra 𝓘(ℝ, R) Rˣ := x
+  calc mulInvariantExp (I := 𝓘(ℝ, R)) (G := Rˣ) v
+      = mulInvariantExp (I := 𝓘(ℝ, R)) (G := Rˣ) ((1 : ℝ) • v) := by rw [one_smul]
+    _ = mulInvariantOneParameterSubgroup v (Multiplicative.ofAdd 1) :=
+        (mulInvariantOneParameterSubgroup_eq_mulInvariantExp_smul v 1).symm
+    _ = TauCeti.expUnitHom x (Multiplicative.ofAdd 1) :=
+        DFunLike.congr_fun (mulInvariantOneParameterSubgroup_eq_expUnitHom x) _
+    _ = TauCeti.expUnit x := by rw [TauCeti.expUnitHom_apply, one_smul]
 
 end Complete
 

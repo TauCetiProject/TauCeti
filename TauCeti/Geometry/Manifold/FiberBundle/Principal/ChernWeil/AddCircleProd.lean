@@ -18,7 +18,7 @@ closed two-form `ζ` on `Y`: there is an integer `n ≠ 0` with `∫_X φ ∧ pr
 two-form `φ` on `X` that represents `u`
 (`TauCeti.exists_integralTopForm_wedge_mpullback_snd_eq_of_notMem_range`). For the curvature forms
 of a line on `X` whose first Chern class is not pulled back from `Y` this gives an integral
-`∫_X c_χ(A) ∧ pr₂^* ζ = 2π n ≠ 0`, the same for every connection `A`
+`∫_X c_χ(A) ∧ pr₂^* ζ = -2π n ≠ 0`, the same for every connection `A`
 (`TauCeti.PrincipalBundle.exists_integralTopForm_wedge_curvaturePairing_mpullback_snd_eq`).
 
 Since `ι_{∂ₛ} pr₂^* ζ = 0` for the field `∂ₛ` of the circle factor, such an integral bounds the
@@ -66,7 +66,7 @@ against `Y`, the same for every connection.** Let `Y` be a closed connected thre
 by `o`, orient `X = (ℝ / pℤ) × Y` by the circle direction followed by `o`, and let `P` be a
 principal `G`-bundle over `X` and `χ : G → U(1)` a continuous character. If `c₁(P ×_χ ℂ)` is not
 pulled back from `Y`, then there are a closed two-form `ζ` on `Y` and an integer `n ≠ 0` such that
-`∫_X c_χ(A) ∧ pr₂^* ζ = 2π n` for every connection form `A` on `P`. -/
+`∫_X c_χ(A) ∧ pr₂^* ζ = -2π n` for every connection form `A` on `P`. -/
 theorem exists_integralTopForm_wedge_curvaturePairing_mpullback_snd_eq
     (hE : finrank ℝ (ℝ × E) = 3 + 1) (o : Manifold.Orientation I Y (Fin 3))
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (χ : G →ₜ* Circle)
@@ -82,15 +82,15 @@ theorem exists_integralTopForm_wedge_curvaturePairing_mpullback_snd_eq
           (hA.curvaturePairing hβ
             (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG))).val
           (closedForms.mpullback Prod.snd (contMDiff_snd (I := 𝓘(ℝ))) 2 ζ).val.val) =
-            2 * π * n := by
+            -(2 * π * n) := by
   obtain ⟨ζ, n, hn, h⟩ := exists_integralTopForm_wedge_mpullback_snd_eq_of_notMem_range hE o hχ
   refine ⟨ζ, n, hn, fun A hA ↦ ?_⟩
-  -- The form `c_χ(A) / 2π` represents the first Chern class.
+  -- The form `-c_χ(A) / 2π` represents the first Chern class.
   have h2π : (2 * π : ℝ) ≠ 0 := by positivity
   have hA' := h _
-    (hA.closedFormHomologyPeriod_inv_two_pi_smul_curvaturePairing_groupLieAlgebraWeight hβ χ)
+    (hA.closedFormHomologyPeriod_neg_inv_two_pi_smul_curvaturePairing_groupLieAlgebraWeight hβ χ)
   rw [← hA', Submodule.coe_smul, Submodule.coe_smul, RoughForm.wedge_smul_left,
-    integralTopForm_smul, mul_inv_cancel_left₀ h2π]
+    integralTopForm_smul, neg_mul, mul_neg, neg_neg, mul_inv_cancel_left₀ h2π]
 
 end PrincipalBundle
 

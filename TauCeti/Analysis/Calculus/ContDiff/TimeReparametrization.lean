@@ -6,17 +6,15 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-import TauCeti.Analysis.Calculus.BumpFunction.Basic
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # Smooth real time maps
 
-A point in the interior of a real time domain has a smooth reparametrization into the domain
-that equals the identity near the point. On a closed interval, there is a smooth surjection
-from the line with a continuous right inverse on the interval.
+On a closed interval, there is a smooth surjection from the line with a continuous right inverse on
+the interval. For a smooth reparametrization into a neighbourhood of a time that equals the identity
+near that time, see `TauCeti.exists_contDiff_forall_mem_eventuallyEq_id`.
 
 `TauCeti.continuousOn_prod_of_comp_time` transfers continuity after reparametrization to a
 time set on which the time map has a continuous right inverse. Applied to metric-family
@@ -30,8 +28,8 @@ quantities, it gives joint continuity on closed time slabs.
 
 public section
 
-open Filter Set
-open scoped ContDiff Topology
+open Set
+open scoped ContDiff
 
 namespace TauCeti
 
@@ -73,25 +71,5 @@ theorem continuousOn_prod_of_comp_time {X Y : Type*} [TopologicalSpace X]
     (hk.comp continuousOn_fst hfst).prodMk continuousOn_snd
   refine (hF.comp hj (fun _ hp ↦ ⟨mem_univ _, hCU hp.2⟩)).congr fun p hp ↦ ?_
   exact congrArg (fun t ↦ F (t, p.2)) (hright hp.1).symm
-
-/-- A time in the interior of a set admits a globally smooth time map into the set that
-agrees with the identity on a neighborhood of that time. -/
-theorem exists_contDiff_timeMap_of_mem_interior {s : Set ℝ} {t : ℝ} (ht : t ∈ interior s) :
-    ∃ f : ℝ → ℝ, ContDiff ℝ ∞ f ∧ (∀ q, f q ∈ s) ∧ f =ᶠ[𝓝 t] id := by
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp ht)
-  have : HasContDiffBump ℝ := hasContDiffBump_of_innerProductSpace ℝ
-  obtain ⟨ρ, hρ, hid, hrange⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball
-    (E := ℝ) hε
-  let f (q : ℝ) := t + ρ (q - t)
-  refine ⟨f, contDiff_const.add (hρ.comp (contDiff_id.sub contDiff_const)), ?_, ?_⟩
-  · intro q
-    apply hball
-    simpa only [f, Metric.mem_ball, Real.dist_eq, add_sub_cancel_left, sub_zero]
-      using hrange (q - t)
-  · have hsub : Tendsto (fun q : ℝ ↦ q - t) (𝓝 t) (𝓝 0) := by
-      have hc : Continuous (fun q : ℝ ↦ q - t) := continuous_id.sub continuous_const
-      simpa only [ContinuousAt, sub_self] using hc.continuousAt (x := t)
-    filter_upwards [hsub.eventually hid] with q hq
-    simp [f, hq]
 
 end TauCeti

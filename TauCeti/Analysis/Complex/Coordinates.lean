@@ -21,10 +21,13 @@ the reversal of orientation. Any `v` has real coordinates in the real basis `u`,
 `u ≠ 0`, `r ≠ 0`, of radial and angular directions at the point `r * u`
 (`Complex.eq_re_mul_add_im_div_mul`). The real frame `(1, 0)`, `(i, 0)`, `(0, 1)` of `ℂ × ℝ` is
 linearly independent. A point `c ± t * I` of a vertical line with `c ≠ 0` is nonzero
-(`Complex.ofReal_add_mul_I_ne_zero`, `Complex.ofReal_sub_mul_I_ne_zero`), and with `c ≠ 1` the
-point `c + t * I` is different from `1` (`Complex.ofReal_add_mul_I_sub_one_ne_zero`). Its
+(`Complex.ofReal_add_mul_I_ne_zero`, `Complex.ofReal_sub_mul_I_ne_zero`), and the point
+`c + t * I` is different from every `z` with `Re z ≠ c` (`Complex.ofReal_add_mul_I_sub_ne_zero`),
+in particular from `1` if `c ≠ 1` (`Complex.ofReal_add_mul_I_sub_one_ne_zero`). Its
 product with the mirror point `c - t * I` is `c ^ 2 + t ^ 2`
-(`Complex.ofReal_add_mul_I_mul_sub_mul_I`).
+(`Complex.ofReal_add_mul_I_mul_sub_mul_I`). For arbitrary real `x` and `y`, the point `x + y * I`
+is nonzero exactly when `x ^ 2 + y ^ 2` is positive
+(`Complex.ofReal_add_ofReal_mul_I_ne_zero_iff`).
 
 In the frame of a nonzero direction `v`, the point `v (s ± h i)` on either side of the line through
 `v s` with direction `v` has imaginary coordinate `±h`
@@ -51,6 +54,23 @@ hypothesis (`TauCeti.im_conj_one_mul_I_ne_zero`).
 -/
 
 public section
+
+namespace Real
+
+open Complex
+
+/-- A natural translation of a vertical line shifts its real coordinate. -/
+theorem ofReal_add_mul_I_add_natCast (c y : ℝ) (n : ℕ) :
+    (c : ℂ) + y * I + n = ((c + n : ℝ) : ℂ) + y * I := by
+  push_cast
+  exact add_right_comm _ _ _
+
+/-- Subtracting the imaginary component negates its real coefficient. -/
+theorem ofReal_sub_mul_I_eq_add_neg (x h : ℝ) :
+    (x : ℂ) - h * I = x + ((-h : ℝ) : ℂ) * I := by
+  rw [ofReal_neg, neg_mul, sub_eq_add_neg]
+
+end Real
 
 namespace Complex
 
@@ -116,9 +136,21 @@ theorem linearIndependent_one_zero_I_zero_zero_one :
 theorem ofReal_add_mul_I_ne_zero {c : ℝ} (hc : c ≠ 0) (t : ℝ) : (c : ℂ) + t * I ≠ 0 :=
   fun h ↦ hc (by simpa using congrArg Complex.re h)
 
+/-- The point `x + y * I` with real coordinates `x` and `y` is nonzero exactly when
+`x ^ 2 + y ^ 2` is positive. -/
+theorem ofReal_add_ofReal_mul_I_ne_zero_iff {x y : ℝ} :
+    (x + y * I : ℂ) ≠ 0 ↔ 0 < x ^ 2 + y ^ 2 := by
+  rw [← normSq_pos, normSq_add_mul_I]
+
 /-- The mirror point `c - t * I` of the vertical line `Re z = c` is nonzero as soon as `c` is. -/
 theorem ofReal_sub_mul_I_ne_zero {c : ℝ} (hc : c ≠ 0) (t : ℝ) : (c : ℂ) - t * I ≠ 0 :=
   fun h ↦ hc (by simpa using congrArg Complex.re h)
+
+/-- A point `c + t * I` of the vertical line `Re w = c` is different from every point `z` off the
+line, in the form `c + t * I - z ≠ 0`. -/
+theorem ofReal_add_mul_I_sub_ne_zero {c : ℝ} {z : ℂ} (hz : z.re ≠ c) (t : ℝ) :
+    (c : ℂ) + t * I - z ≠ 0 :=
+  fun h ↦ hz (by simpa [sub_eq_zero, eq_comm] using congrArg re h)
 
 /-- Subtracting `1` from a point `c + t * I` of a vertical line moves it to the line
 `Re z = c - 1` at the same height. -/
@@ -129,9 +161,8 @@ theorem ofReal_add_mul_I_sub_one (c t : ℝ) : (c : ℂ) + t * I - 1 = ((c - 1 :
 /-- A point `c + t * I` of the vertical line `Re z = c` is different from `1` as soon as `c ≠ 1`,
 in the form `c + t * I - 1 ≠ 0`. -/
 theorem ofReal_add_mul_I_sub_one_ne_zero {c : ℝ} (hc : c ≠ 1) (t : ℝ) :
-    (c : ℂ) + t * I - 1 ≠ 0 := by
-  rw [ofReal_add_mul_I_sub_one]
-  exact ofReal_add_mul_I_ne_zero (sub_ne_zero.mpr hc) t
+    (c : ℂ) + t * I - 1 ≠ 0 :=
+  ofReal_add_mul_I_sub_ne_zero (by simpa using hc.symm) t
 
 /-- A point `c + t * I` times its mirror image `c - t * I` in the real axis is `c ^ 2 + t ^ 2`, the
 form of `Complex.mul_conj` in real coordinates. -/

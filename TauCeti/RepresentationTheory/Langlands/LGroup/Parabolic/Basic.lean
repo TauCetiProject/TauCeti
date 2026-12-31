@@ -12,7 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
-import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
@@ -44,10 +44,12 @@ assume that a Borel subgroup of `G` is its own normalizer on rational points, an
 is false without this hypothesis. For example, let `W` be trivial, let `B'` be a Borel
 subgroup of `SL₂`, and let `G = (SL₂ × SL₂) ⋊ ℤ/2`, where `ℤ/2` exchanges the factors. The parabolic
 subgroups `SL₂ × B'` and `B' × SL₂` both contain the Borel subgroup `B' × B'`, and they are
-conjugate but not equal. For smooth connected `G` the hypothesis is Chevalley's normalizer theorem.
-For `GLₙ₊₁` it is proved, and
-`TauCeti.RepresentationTheory.Langlands.LGroup.Parabolic.GeneralLinear` states the results without
-it. The same hypothesis appears in `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_iff`.
+conjugate but not equal. For smooth connected `G` the hypothesis holds by Chevalley's normalizer
+theorem
+(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_smooth_of_connectedSpace`).
+For `GLₙ₊₁`, `TauCeti.RepresentationTheory.Langlands.LGroup.Parabolic.GeneralLinear` states the
+results without it. The same hypothesis appears in
+`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_iff`.
 
 ## Main definitions
 
@@ -133,8 +135,7 @@ theorem conj_smul (hP : IsParabolic H P) (x : LGroup σ k) : IsParabolic H (MulA
   · have h : (((MulAut.conj (inl g : LGroup σ k) • P).comap inl).map inl : Subgroup (LGroup σ k)) =
         MulAut.conj (inl g : LGroup σ k) • (P.comap inl).map inl := by
       rw [comap_inl_conj_inl_smul]
-      simpa only [MulEquiv.toMonoidHom_eq_coe, map_conj_eq_conj_smul] using
-        (P.comap inl).map_map_conj inl g
+      exact (P.comap inl).map_conj_smul inl g
     rw [h, ← map_conj_eq_conj_smul,
       ← map_normalizer_eq_of_bijective _ (MulAut.conj (inl g : LGroup σ k)).bijective,
       hP.normalizer_eq, map_conj_eq_conj_smul]

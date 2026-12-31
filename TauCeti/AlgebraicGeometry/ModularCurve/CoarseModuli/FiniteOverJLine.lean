@@ -89,10 +89,9 @@ private theorem exists_epi_comp_toJLine_mem {W : MorphismProperty Scheme.{u}}
     ∃ (V : Scheme.{u}) (q : V ⟶ C.M), Epi q ∧ W (q ≫ C.toJLine) := by
   let V := U.baseChangeFunctor.obj (D.rep U)
   let t := D.tensorRepresentableBy r
-  have hf : E.HasProperty @Flat :=
-    E.hasProperty_iff.mpr fun X ↦ have := E.hasProperty_iff.mp he X; inferInstance
+  have hf : E.HasProperty @Flat := he.mono fun _ _ f (_ : Etale f) ↦ inferInstance
   have hl : E.HasProperty @LocallyOfFinitePresentation :=
-    E.hasProperty_iff.mpr fun X ↦ have := E.hasProperty_iff.mp he X; inferInstance
+    he.mono fun _ _ f (_ : Etale f) ↦ inferInstance
   refine ⟨V.base, C.classify V (t.homEquiv (𝟙 V)).1,
     C.epi_classify fun _ ↦ E.isFppfLocallyPullback_fst_homEquiv_id t hf hl hs, ?_⟩
   let f := U.baseChangeFunctorHom (D.rep U)
@@ -130,8 +129,8 @@ private theorem toJLine_mem_of_localization {W : MorphismProperty Scheme.{u}}
     hbase C₁ C₂ l₁ l₂
   rw [← C.map_toJLine C₀ (𝟙 P), ← Iso.refl_hom, ← mapIso_hom]
   exact (W.cancel_left_of_respectsIso _ _).mpr <|
-    (IsZariskiLocalAtTarget.iff_of_isPullback_of_isPullback (C₀.isPullback_toJLine _ C₁ e₁ h₁)
-      (C₀.isPullback_toJLine _ C₂ e₂ h₂) hcover).mpr
+    (IsZariskiLocalAtTarget.iff_of_isPullback_of_isPullback (C₀.isPullback_toJLine _ C₁ (𝟙 _) e₁ h₁)
+      (C₀.isPullback_toJLine _ C₂ (𝟙 _) e₂ h₂) hcover).mpr
         ⟨h 3 (.inl rfl) C₁ a₁, h 4 (.inr rfl) C₂ a₂⟩
 
 -- The common argument for integral and for finite morphisms: `desc` is descent of the property `W`

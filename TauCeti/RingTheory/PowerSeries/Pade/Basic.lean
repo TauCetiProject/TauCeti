@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.Hankel
 public import TauCeti.RingTheory.PowerSeries.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.OffsetSign
 
 /-!
 # Padé pairs and the Padé approximant of a formal power series
@@ -46,6 +47,7 @@ and `n`.
   of degree `m`.
 * `PowerSeries.IsBakerPade.isPadePair`, `PowerSeries.IsBakerPade.pade_eq`: a Baker approximant is a
   Padé pair, and equals `r_{mn}`.
+* `PowerSeries.IsBakerPade.map`: Baker approximants are preserved by ring homomorphisms.
 
 ## References
 
@@ -87,6 +89,28 @@ end Semiring
 section CommRing
 
 variable {R : Type*} [CommRing R] {f : PowerSeries R} {m n : ℕ} {p q P Q A B : R[X]}
+
+/-- Substituting `uX` for `X` scales the Padé Hankel determinant of type `(m, n)` by
+`u^(m * n)`, including when the matrix has negative coefficient indices. -/
+theorem det_padeHankel_rescale (u : R) (f : PowerSeries R) (m n : ℕ) :
+    (padeHankel (rescale u f) m n).det = u ^ (m * n) * (padeHankel f m n).det := by
+  let p : Fin n → ℤ := fun i ↦ m - (i.rev.val : ℤ)
+  let q : Fin n → ℤ := fun j ↦ j.val
+  have hoff (i j : Fin n) : (m : ℤ) - n + i + j + 1 = p i + q j := by
+    simp only [p, q, Fin.val_rev]
+    omega
+  have hz (i j : Fin n) (h : p i + q j < 0) : padeHankel f m n i j = 0 := by
+    rw [padeHankel_apply, hoff, coeffZ_of_neg _ h]
+  have hmat : padeHankel (rescale u f) m n =
+      Matrix.of fun i j ↦ u ^ (p i + q j).toNat * padeHankel f m n i j := by
+    ext i j
+    simp only [Matrix.of_apply, padeHankel_apply, hoff, coeffZ_def, coeff_rescale]
+    split <;> simp
+  -- Pair each row with the reversed column to get constant total offset m.
+  have hsum : (∑ i, p i + ∑ j, q j) = ((m * n : ℕ) : ℤ) := by
+    rw [← Equiv.sum_comp Fin.revPerm q, ← Finset.sum_add_distrib]
+    simp [p, q, mul_comm]
+  rw [hmat, Matrix.det_pow_toNat_mul _ p q hz, hsum, Int.toNat_natCast]
 
 /-- `(p, q)` is a Padé pair of type `(m, n)` for the power series `f`: `deg p ≤ m`,
 `deg q ≤ n`, `q ≠ 0` and `p − f q = O(X^{m+n+1})`. -/
@@ -193,6 +217,13 @@ theorem IsBakerPade.isPadePair [Nontrivial R] (h : IsBakerPade f m n A B) :
     IsPadePair f m n A B :=
   ⟨h.natDegree_num_le, h.natDegree_den_le,
     fun hB => by simpa [hB] using h.eval_zero, h.X_pow_dvd⟩
+
+/-- A ring homomorphism maps a Baker approximant `A/B` of `f` to one of the image of `f`. -/
+theorem IsBakerPade.map {S : Type*} [CommRing S] (φ : R →+* S) (h : IsBakerPade f m n A B) :
+    IsBakerPade (PowerSeries.map φ f) m n (A.map φ) (B.map φ) := by
+  refine ⟨natDegree_map_le.trans h.natDegree_num_le, natDegree_map_le.trans h.natDegree_den_le,
+    by rw [← map_zero φ, eval_map_apply, h.eval_zero, map_one], ?_⟩
+  simpa [Polynomial.polynomial_map_coe] using map_dvd (PowerSeries.map φ) h.X_pow_dvd
 
 /-- The Taylor section of degree `m` with the denominator `1` is a Padé pair of type `(m, 0)`. -/
 theorem isPadePair_trunc_one [Nontrivial R] (f : PowerSeries R) (m : ℕ) :

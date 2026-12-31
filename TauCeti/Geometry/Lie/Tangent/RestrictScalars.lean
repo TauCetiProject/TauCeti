@@ -45,6 +45,8 @@ The canonical `TauCeti.AlmostComplexStructure.ofRestrictScalars` transports mult
 
 ## Main results
 
+* `TauCeti.Lie.adjointContinuousLinearMap_restrictScalars`: for a `C¹` Lie group with any
+  boundaryless model, the adjoint action over `R` is the scalar restriction of that over `A`.
 * `TauCeti.Lie.restrictScalarsLieEquiv_apply` and
   `TauCeti.Lie.restrictScalarsLieEquiv_symm_apply`: agreement with the public fibre equivalence.
 * `TauCeti.Lie.restrictScalarsLieEquiv_groupLieAlgebraMap` and
@@ -94,6 +96,32 @@ private local instance restrictScalarsLieManifoldTwo
     [LieGroup 𝓘(𝕜, E) (minSmoothness 𝕜 3) G] :
     IsManifold 𝓘(𝕜, E) (minSmoothness 𝕜 2) G :=
   IsManifold.of_le (n := minSmoothness 𝕜 3) (minSmoothness_monotone (𝕜 := 𝕜) (by norm_num))
+
+section Adjoint
+
+variable (R : Type*) {A : Type*} [NontriviallyNormedField R] [NontriviallyNormedField A]
+  [NormedAlgebra R A] {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace A E] [NormedSpace R E] [IsScalarTower R A E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners A E H} [I.Boundaryless]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+
+/-- **The adjoint action after restriction of scalars.** For a `C¹` Lie group over `A` with a
+boundaryless model, the adjoint action of `g` on the tangent space at the identity over a smaller
+field `R` is the scalar restriction of its adjoint action over `A`. -/
+theorem adjointContinuousLinearMap_restrictScalars [LieGroup I 1 G]
+    [LieGroup (I.restrictScalars R) 1 G] (g : G) :
+    adjointContinuousLinearMap (I := I.restrictScalars R) g =
+      (adjointContinuousLinearMap (I := I) g).restrictScalarsTangent R := by
+  have hconj : ⇑(conjDiffeomorph (I := I.restrictScalars R) (n := 1) g) =
+      conjDiffeomorph (I := I) (n := 1) g := by ext; simp
+  have h := ((conjDiffeomorph (I := I) (n := 1) g).mdifferentiable one_ne_zero
+    1).mfderiv_restrictScalars R
+  rw [conjDiffeomorph_apply, mul_one, mul_inv_cancel] at h
+  rw [adjointContinuousLinearMap_eq_coe, adjointContinuousLinearMap_eq_coe,
+    adjointContinuousLinearEquiv_coe, adjointContinuousLinearEquiv_coe, mfderiv_congr hconj]
+  exact h
+
+end Adjoint
 
 section TangentRestriction
 
@@ -176,23 +204,13 @@ theorem restrictScalarsLieEquiv_tangentAd (g : G) (x : GroupLieAlgebra 𝓘(A, E
         ((RestrictScalars.addEquiv R A _).symm (tangentAd (I := 𝓘(A, E)) g x)) =
       TauCeti.Lie.tangentAd (I := 𝓘(R, E)) g (restrictScalarsLieEquiv R (E := E) (G := G)
         ((RestrictScalars.addEquiv R A _).symm x)) := by
-  have hφ := (TauCeti.Lie.conjDiffeomorph (I := 𝓘(A, E)) (n := 1) g).mdifferentiable
-    one_ne_zero (1 : G)
-  have h := MDifferentiableAt.mfderiv_restrictScalarsSelf_apply R hφ
-    ((RestrictScalars.addEquiv R A _).symm x)
-  rw [conjDiffeomorph_apply, mul_one, mul_inv_cancel] at h
-  simp only [AddEquiv.apply_symm_apply] at h
-  have heq : (TauCeti.Lie.conjDiffeomorph (I := 𝓘(R, E)) (n := 1) g : G → G) =
-      (TauCeti.Lie.conjDiffeomorph (I := 𝓘(A, E)) (n := 1) g : G → G) := by
-    funext y
-    simp only [TauCeti.Lie.conjDiffeomorph_apply]
-  have hR := DFunLike.congr_fun
-    (mfderiv_congr (I := 𝓘(R, E)) (I' := 𝓘(R, E)) (x := (1 : G)) heq)
-    (TauCeti.tangentSpaceRestrictScalarsSelfLinearEquiv R (A := A) (1 : G)
-      ((RestrictScalars.addEquiv R A _).symm x))
-  simp only [TauCeti.Lie.tangentAd_apply, TauCeti.Lie.adjointContinuousLinearMap_apply]
-  rw [restrictScalarsLieEquiv_apply, restrictScalarsLieEquiv_apply]
-  exact h.trans hR.symm
+  have h [LieGroup (𝓘(A, E).restrictScalars R) 1 G] :=
+    adjointContinuousLinearMap_restrictScalars R (I := 𝓘(A, E)) g
+  rw [modelWithCornersSelf_restrictScalars] at h
+  rw [restrictScalarsLieEquiv_apply, restrictScalarsLieEquiv_apply, tangentAd_apply,
+    tangentAd_apply, h]
+  exact (ContinuousLinearMap.restrictScalarsTangent_tangentSpaceRestrictScalarsSelfLinearEquiv R
+    (adjointContinuousLinearMap (I := 𝓘(A, E)) g) ((RestrictScalars.addEquiv R A _).symm x)).symm
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace A F] [NormedSpace R F]
   [IsScalarTower R A F] [CompleteSpace F]

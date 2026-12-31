@@ -298,19 +298,17 @@ theorem cohomologyMap_artinCharacterCup (a : F.level L.ground)
   obtain ⟨x, rfl⟩ := (L.groundLevelEquiv F).surjective a
   rw [L.artinCharacterCup_groundLevelEquiv_eq_H2π, E.groundMap_groundLevelEquiv,
     L'.artinCharacterCup_groundLevelEquiv_eq_H2π, cohomologyMap_def,
-    groupCohomology.H2π_comp_map_apply]
-  congr 1
-  ext q
-  rw [TauCeti.groupCohomology.mapCocycles₂_apply]
-  simp only [TauCeti.groupCohomology.characterCarryCocycles₂_apply,
-    ContCohomology.characterCarry_comp, map_zsmul, MonoidHom.coe_ofClass,
-    Group.abelianizationCongr_of, MulEquiv.apply_symm_apply]
-  congr 2
-  rw [TateCohomology.mapInvariants_apply_coe,
-    Representation.IsIntertwiningMap.toRes_hom_toLinearMap]
-  -- `ofRes` acts on vectors as the coefficient homomorphism.
-  exact LinearMap.congr_fun
-    (Representation.IsIntertwiningMap.ofRes_hom_toLinearMap E.isIntertwiningMap) _
+    TauCeti.groupCohomology.map_H2π_characterCarryCocycles₂
+      (b := TateCohomology.mapInvariants (f := (E.galEquiv : L.Gal →* L'.Gal))
+        E.galEquiv.surjective _ x) _ _ _ ?_]
+  · congr 2
+    ext g
+    simp
+  · rw [TateCohomology.mapInvariants_apply_coe,
+      Representation.IsIntertwiningMap.toRes_hom_toLinearMap]
+    -- `ofRes` acts on vectors as the coefficient homomorphism.
+    exact LinearMap.congr_fun
+      (Representation.IsIntertwiningMap.ofRes_hom_toLinearMap E.isIntertwiningMap) _
 
 end LayerHom
 

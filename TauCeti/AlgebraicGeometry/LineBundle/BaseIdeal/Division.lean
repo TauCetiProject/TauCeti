@@ -103,8 +103,7 @@ theorem exists_comp_idealTwistInclusion_eq_iff (hI : I.IsEffectiveCartier) {F : 
     refine ⟨L.toImageIdealSheafTensor ev ≫ (Scheme.IdealSheafData.sheafHomOfLE _ h) ▷ L.obj ≫
       (L.idealTwistIso hI).inv, ?_⟩
     rw [idealTwistInclusion_def, Category.assoc, Category.assoc, Iso.inv_hom_id_assoc,
-      ← comp_whiskerRight_assoc, Scheme.IdealSheafData.sheafιUnit_def,
-      Scheme.IdealSheafData.sheafHomOfLE_sheafι, ← Scheme.IdealSheafData.sheafιUnit_def,
+      ← comp_whiskerRight_assoc, Scheme.IdealSheafData.sheafHomOfLE_sheafιUnit,
       toImageIdealSheafTensor_comp]
 
 /-- If the image ideal of the pairing of `ev : F ⟶ L` with the dual line bundle is exactly the

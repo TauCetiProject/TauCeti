@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
+import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.PointsAction
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
@@ -95,10 +96,6 @@ private def conjugationComodule : Comodule k H H :=
 
 attribute [local instance high] conjugationComodule
 
-private theorem conjugationComodule_coact (f : H) :
-    Comodule.coact (R := k) (C := H) f = HopfAlgebra.conjugationCoactAlgHom k H f :=
-  HopfAlgebra.conjugationComoduleAlgebra_coact_apply f
-
 /-- The Hopf ideal of the **normalizer** `N_G(K)` of the closed subgroup `K` cut out by `J`.
 
 It is the stabilizer of the subspace `J` of the coordinate ring under the conjugation action
@@ -121,18 +118,8 @@ private theorem productMap_endOfPoint_one_tmul {A C : Type*} [CommRing A] [Algeb
     (x : WithConv (H →ₐ[k] C)) (f : H) :
     Algebra.TensorProduct.productMap φ x.ofConv (Comodule.endOfPoint H g.ofConv (1 ⊗ₜ[k] f)) =
       ((toConv (φ.comp g.ofConv))⁻¹ * x * toConv (φ.comp g.ofConv)).ofConv f := by
-  have hcomm (t : H ⊗[k] H) :
-      Algebra.TensorProduct.productMap φ x.ofConv
-          (TensorProduct.comm k H A (LinearMap.lTensor H g.ofConv.toLinearMap t)) =
-        Algebra.TensorProduct.productMap x.ofConv (φ.comp g.ofConv) t := by
-    induction t with
-    | tmul a b => simp [mul_comm]
-    | add s t hs ht => simp only [map_add, hs, ht]
-  have hconj := AlgHom.congr_fun
-    (HopfAlgebra.productMap_comp_conjugationCoactAlgHom x (toConv (φ.comp g.ofConv))) f
-  rw [ofConv_toConv, AlgHom.comp_apply] at hconj
-  rw [Comodule.endOfPoint_tmul, one_smul, hcomm, ← hconj, ofConv_toConv,
-    conjugationComodule_coact]
+  rw [← AlgHom.mapValue_apply]
+  exact (HopfAlgebra.productMap_endOfPoint_conjugationComoduleAlgebra g φ x _).trans (by simp)
 
 end Construction
 

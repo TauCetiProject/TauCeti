@@ -18,6 +18,9 @@ Möbius inversion recovers a function from its sums over refinements
 (`Composition.eq_sum_neg_one_pow_length_sub_length_smul_of_eq_sum`).
 Summing with sign `(-1)^ℓ(α)` is an involution
 (`Composition.eq_sum_neg_one_pow_length_smul_of_eq_sum`).
+
+For sums over the compositions that a given one refines, Möbius inversion is an equivalence
+(`Composition.forall_eq_sum_boundaries_subset_iff`).
 -/
 
 public section
@@ -48,6 +51,24 @@ theorem eq_sum_neg_one_pow_length_sub_length_smul_of_eq_sum {M : Type*} [AddComm
   rw [sum_sum_boundaries_superset_comm]
   simp_rw [← Finset.sum_smul, sum_neg_one_pow_length_sub_length, ite_smul, one_smul, zero_smul]
   simp
+
+/-- Möbius inversion over the compositions refined by a given one: `f` is the sum of `g` over all
+such compositions exactly when `g` is the sum of `f` with signs given by differences of lengths. -/
+theorem forall_eq_sum_boundaries_subset_iff {M : Type*} [AddCommGroup M]
+    {f g : Composition n → M} :
+    (∀ β, f β = ∑ α : Composition n with α.boundaries ⊆ β.boundaries, g α) ↔
+      ∀ β, g β = ∑ α : Composition n with α.boundaries ⊆ β.boundaries,
+        (-1 : ℤ) ^ (β.length - α.length) • f α := by
+  constructor <;> intro h β
+  · simp_rw [h, Finset.smul_sum]
+    rw [sum_sum_boundaries_subset_comm β fun α γ ↦ (-1 : ℤ) ^ (β.length - α.length) • g γ]
+    simp_rw [← Finset.sum_smul, sum_neg_one_pow_length_sub_length_right, ite_smul, one_smul,
+      zero_smul]
+    simp
+  · simp_rw [h]
+    rw [sum_sum_boundaries_subset_comm β fun α γ ↦ (-1 : ℤ) ^ (α.length - γ.length) • f γ]
+    simp_rw [← Finset.sum_smul, sum_neg_one_pow_length_sub_length, ite_smul, one_smul, zero_smul]
+    simp
 
 /-- Summing over refinements with sign `(-1)^ℓ(α)` is its own inverse. -/
 theorem eq_sum_neg_one_pow_length_smul_of_eq_sum {M : Type*} [AddCommGroup M]
