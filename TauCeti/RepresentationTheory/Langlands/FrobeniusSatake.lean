@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Chebotarev.FrobeniusPrimeSet
 public import TauCeti.RepresentationTheory.Langlands.CharacterSatake
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
+import TauCeti.NumberTheory.NumberField.FinitePlace.AbsNorm
 
 /-!
 # Recovery of finite-order character blocks at almost all primes
@@ -39,11 +40,9 @@ theorem eq_of_eventually_characterSatake_eq
   intro σ
   have hf := (infinite_frobeniusPrimeSet K L (ConjClasses.mk σ)).frequently_cofinite
   obtain ⟨v, hv, he⟩ := (hf.and_eventually h).exists
-  have hq : 1 < (Ideal.absNorm v.asIdeal : ℝ) := by
-    exact_mod_cast Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top
   have hr : 1 < ‖(Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ)‖ := by
     rw [Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-    simpa using Real.sqrt_lt_sqrt zero_le_one hq
+    exact v.one_lt_sqrt_absNorm
   obtain ⟨τ, hτ, heq⟩ := he _ hv
   have hc := ConjClasses.mk_eq_mk_iff_isConj.mp hτ
   rw [characterSatake_eq_of_isConj hc, characterSatake_eq_of_isConj hc] at heq

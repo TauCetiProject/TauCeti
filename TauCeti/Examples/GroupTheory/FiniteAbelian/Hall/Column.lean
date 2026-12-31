@@ -5,32 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Combinatorics.Young.Partitions
-import TauCeti.GroupTheory.FiniteAbelian.Hall.Column
+public import TauCeti.GroupTheory.FiniteAbelian.Hall.Column
 
 /-!
 # Examples of Hall coefficients with elementary abelian subgroup type
 
-In `(ZMod p) ^ t` the subgroups of type `(1^r)` and cotype `(1^(t-r))` are the `r`-dimensional
-subspaces, `[t, r]_p` in number. In `ZMod (p ^ 2) × ZMod p`, of type `(2, 1)`, there are `p + 1`
-subgroups of order `p`: `p` of them have a cyclic quotient, and one has a quotient of type `(1, 1)`.
-In `(ZMod (p ^ 2)) ^ 2` no subgroup of type `(1, 1)` has a cyclic quotient.
+In `ZMod (p ^ 2) × ZMod p`, of type `(2, 1)`, there are `p + 1` subgroups of order `p`: `p` of them
+have a cyclic quotient, and one has a quotient of type `(1, 1)`. In
+`(ZMod (p ^ 2)) ^ 2` no subgroup of type `(1, 1)` has a cyclic quotient.
 -/
 
 public section
 
-open TauCeti FinAbPGroupClass YoungDiagram Finset
+namespace TauCeti.Examples.HallColumn
 
-/-- The subgroups of type `(1^r)` and cotype `(1^s)` in `(ZMod p) ^ (s + r)` are the
-`r`-dimensional subspaces. -/
-example {p : ℕ} (hp : p.Prime) (s r : ℕ) :
-    hallCoeff p (columnClass (s + r)) (columnClass s) (columnClass r) =
-      gaussianBinomial p (s + r) r := by
-  rw [hallCoeff_columnClass_eq_prod (N := 1) hp
-    (isVerticalStrip_iff_interlacedBy_transpose.2 <| interlacedBy_iff.2 fun j ↦ ?_) (by simp)
-    (by simpa using rowLen_ofPartition_ones_le_one (s + r) 0)]
-  · simp [← Multiset.coe_replicate, List.filter_replicate]
-  · cases j <;> simp [rowLen_transpose, ← Multiset.coe_replicate]
+open FinAbPGroupClass YoungDiagram Finset
 
 /-- In the group of type `(2, 1)` there are `p` subgroups of order `p` with cyclic quotient. The
 exponent of `p` is `n((2, 1)) - n((2)) - 0 = 1`, and both Gaussian binomials are `1`. -/
@@ -56,9 +45,11 @@ example {p : ℕ} (hp : p.Prime) :
 
 /-- In the group of type `(2, 2)` no subgroup of type `(1, 1)` has a cyclic quotient: `(2, 2) / (2)`
 has two cells in its second row, so it is not a vertical strip. -/
-example {p : ℕ} (hp : p.Prime) :
-    hallCoeff p ⟨4, ⟨{2, 2}, by simp, rfl⟩⟩ ⟨2, ⟨{2}, by simp, rfl⟩⟩ (columnClass 2) = 0 := by
+theorem hallCoeff_twoTwo_two_oneOne {p : ℕ} (hp : p.Prime) :
+    hallCoeff p ⟨4, ⟨{2, 2}, by simp, rfl⟩⟩ ⟨2, .indiscrete 2⟩ (columnClass 2) = 0 := by
   rw [← Nat.le_zero, ← not_lt, hallCoeff_columnClass_pos_iff hp]
   rintro ⟨h, -⟩
   have := (interlacedBy_iff.1 (isVerticalStrip_iff_interlacedBy_transpose.1 h) 0).1
   simp [Multiset.filter_singleton] at this
+
+end TauCeti.Examples.HallColumn

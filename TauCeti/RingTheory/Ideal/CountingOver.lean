@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Data.Set.Card
+public import Mathlib.RingTheory.Spectrum.Prime.Basic
 public import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.RingTheory.Ideal.Contraction
 
 /-!
@@ -16,9 +19,32 @@ A finite set of primes above a base ideal, together with a bound on the sizes of
 of contraction, bounds the number of primes at the top (`Ideal.ncard_primesOver_le_mul_of_tower`).
 Conversely, along an integral faithful extension, going-up gives a surjection from primes at the
 top onto primes in the middle (`Ideal.ncard_primesOver_le_ncard_primesOver_of_tower`).
+
+A finitely supported sum over the prime spectrum of an algebra is regrouped by contraction to the
+base ring (`PrimeSpectrum.finsum_eq_finsum_primesOver`).
 -/
 
 public section
+
+namespace PrimeSpectrum
+
+/-- **Sums over primes, regrouped by contraction**: a finitely supported sum over the primes of an
+`R`-algebra `S` is the sum over the primes `p` of `R` of the sums over the primes of `S` lying over
+`p`. -/
+theorem finsum_eq_finsum_primesOver (R : Type*) {S M : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [AddCommMonoid M] {f : PrimeSpectrum S → M} (hf : f.HasFiniteSupport) :
+    ∑ᶠ P, f P = ∑ᶠ p : PrimeSpectrum R, ∑ᶠ P : p.asIdeal.primesOver S,
+      f ⟨P.val, P.property.1⟩ := by
+  rw [← TauCeti.finsum_fiberwise (PrimeSpectrum.comap (algebraMap R S)) f hf]
+  refine finsum_congr fun p ↦ ?_
+  let e : {P : PrimeSpectrum S // P.comap (algebraMap R S) = p} ≃ p.asIdeal.primesOver S :=
+    { toFun P := ⟨P.val.asIdeal, P.val.isPrime, ⟨congrArg asIdeal P.property.symm⟩⟩
+      invFun P := ⟨⟨P.val, P.property.1⟩, PrimeSpectrum.ext P.property.2.over.symm⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  exact finsum_comp_equiv e (f := fun P ↦ f ⟨P.val, P.property.1⟩)
+
+end PrimeSpectrum
 
 namespace Ideal
 

@@ -44,11 +44,12 @@ the algebra automorphisms, and identifies its action on the prime spectrum.
   with the comultiplication on the second factor, `(ρ_g f)(x y) = f(x (y g))`.
 * `TauCeti.HopfAlgebra.comul_rightTranslationAlgHom`: the same commutation on elements,
   `Δ (ρ_g x) = (id ⊗ ρ_g) (Δ x)`.
-* `TauCeti.HopfAlgebra.comap_rightTranslationAlgAut_augmentationPoint`: the translated counit
-  point is the given point.
-* `TauCeti.HopfAlgebra.rightTranslationHomeomorph`: right translation on the prime spectrum.
-* `TauCeti.HopfAlgebra.height_kernel_eq_height_augmentation`: translation preserves the height
-  of the augmentation ideal.
+* `TauCeti.HopfAlgebra.comap_rightTranslationAlgAut_augmentationPoint`: over a domain, the
+  translated counit point is the given point.
+* `TauCeti.HopfAlgebra.rightTranslationHomeomorph`: over a commutative ring, right translation on
+  the prime spectrum.
+* `TauCeti.HopfAlgebra.height_kernel_eq_height_augmentation`: over a commutative ring, the ideal of
+  a rational point has the same height as the augmentation ideal.
 * `exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_convolutionAction` in
   `TauCeti.HopfAlgebra`: if the functionals vanishing at `1` act locally nilpotently on the
   regular representation, every point is locally unipotent.
@@ -65,7 +66,8 @@ the algebra automorphisms, and identifies its action on the prime spectrum.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), Proposition 2.37.
+* J. S. Milne, *Algebraic Groups* (2017), Section 4.d, p. 87 (the right regular representation,
+  `(g f)(x) = f(x g)`).
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, Section 6.7.
 -/
 
@@ -367,7 +369,8 @@ section IsDomain
 variable {k : Type u} [CommRing k] [IsDomain k]
 variable {H : Type v} [CommRing H] [_root_.HopfAlgebra k H]
 
-/-- Contraction of the augmentation point along right translation gives the translating point. -/
+/-- Over a domain, contraction of the augmentation point along right translation gives the
+translating point. -/
 @[simp]
 theorem comap_rightTranslationAlgAut_augmentationPoint
     (g : WithConv (H →ₐ[k] k)) :

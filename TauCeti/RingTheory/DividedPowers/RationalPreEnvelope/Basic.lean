@@ -11,6 +11,7 @@ import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
@@ -50,7 +51,8 @@ semiring `S`, any `S`-algebra homomorphism `h : T →ₐ[S] B` into a `ℤ`-tors
 * `TauCeti.rationalPDPreEnvelope.le_iff`, `TauCeti.rationalPDPreEnvelope.induction`: inclusion
   criterion and induction principle for `rationalPDPreEnvelope T J`.
 * `TauCeti.rationalPDPreEnvelope.isTorsionFree_int`: `rationalPDPreEnvelope T J` is
-  `ℤ`-torsion-free.
+  `ℤ`-torsion-free, so nonzero natural numbers are regular on it
+  (`TauCeti.rationalPDPreEnvelope.isSMulRegular_natCast`).
 * `TauCeti.rationalPDPreEnvelope.subsingleton_of_natCast_eq_zero`: if `p ≠ 0` maps to `0` in `T`,
   then `rationalPDPreEnvelope T J` is a subsingleton.
 * `TauCeti.rationalPDPreEnvelope.algebraMap_mem_factorialDvdPowIdeal`: every `x ∈ J` maps into
@@ -184,6 +186,12 @@ instance isTorsionFree_int : Module.IsTorsionFree ℤ (rationalPDPreEnvelope T J
   have _ : Module.IsTorsionFree ℤ (T ⊗[ℤ] ℚ) :=
     Module.IsTorsionFree.trans_faithfulSMul ℤ ℚ (T ⊗[ℤ] ℚ)
   exact Function.Injective.moduleIsTorsionFree Subtype.val Subtype.val_injective (fun _ _ => rfl)
+
+/-- Nonzero natural numbers are regular on the pre-envelope, which has no `ℤ`-torsion. -/
+theorem isSMulRegular_natCast {m : ℕ} (hm : m ≠ 0) :
+    IsSMulRegular (rationalPDPreEnvelope T J) (m : rationalPDPreEnvelope T J) :=
+  TauCeti.isSMulRegular_natCast_iff.mpr
+    ((HasUniqueDiv.of_isTorsionFree ℤ _).nsmul_right_injective hm)
 
 /-- If `p ≠ 0` maps to `0` in `T`, then `rationalPDPreEnvelope T J` is a subsingleton. -/
 theorem subsingleton_of_natCast_eq_zero {p : ℕ} (hp : p ≠ 0) (h0 : (p : T) = 0) :
