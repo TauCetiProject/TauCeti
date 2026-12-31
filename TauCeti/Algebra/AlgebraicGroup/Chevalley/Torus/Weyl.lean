@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coroot
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
+public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Weyl
 
 /-!
@@ -28,7 +29,9 @@ full weight lattice.
 The `ℤ`-linear map `D.simpleReflectionCharacterMap i` represents the simple reflection `sᵢ`
 on `D.weightLattice`, induces `D.simpleReflectionTorusParameter i A` on torus points, is the
 character map of conjugation by the simple Weyl element `D.weylElement (t.simpleIndex ht i) A 1`,
-and equals `-1` in rank one.
+and equals `-1` in rank one. A function of torus parameters that is invariant under the simple
+reflections is invariant under conjugation by the whole Weyl subgroup
+(`ChevalleyDatum.apply_eq_of_conj_torusPoints_eq`).
 
 ## References
 
@@ -245,6 +248,58 @@ theorem simpleReflectionCharacterMap_injective (i : Fin t.rank) :
   rw [torusPointMap_apply, simpleReflectionCharacterMap_apply, D.weightLatticeEmbedding_single,
     torusCharacter_sub, torusCharacter_zsmul, torusCharacter_single, zpow_one,
     D.simpleReflectionTorusParameter_apply]
+
+/-- The value of the root `γ` at the image of a torus parameter under a simple reflection is the
+value of the reflected root at the parameter. -/
+theorem torusCharacter_simpleReflectionTorusParameter_coordinateRoot (i : Fin t.rank)
+    {A : Type v} [CommRing A] (s : Fin t.rank → Aˣ) (γ : Fin t.numRoots) :
+    torusCharacter (D.simpleReflectionTorusParameter i A s) (D.coordinateRoot γ) =
+      torusCharacter s (D.coordinateRoot
+        ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) γ)) := by
+  rw [← D.torusPointMap_simpleReflectionCharacterMap, torusCharacter_torusPointMap,
+    D.simpleReflectionCharacterMap_coordinateRoot]
+
+/-- **A product over the positive roots at a simple reflection of a torus parameter.** The simple
+reflection permutes the positive roots other than its own root `α`, and inverts `α`. -/
+theorem prod_posRootsFinset_simpleReflectionTorusParameter {A : Type v} [CommRing A] {M : Type*}
+    [CommMonoid M] (g : Aˣ → M) (i : Fin t.rank) (s : Fin t.rank → Aˣ) :
+    ∏ γ ∈ posRootsFinset (t.rationalRootSystem ht) (t.rationalBase ht),
+        g (torusCharacter (D.simpleReflectionTorusParameter i A s) (D.coordinateRoot γ)) =
+      g (torusCharacter s (D.coordinateRoot (t.simpleIndex ht i)))⁻¹ *
+        ∏ γ ∈ (posRootsFinset (t.rationalRootSystem ht) (t.rationalBase ht)).erase
+          (t.simpleIndex ht i), g (torusCharacter s (D.coordinateRoot γ)) := by
+  have hi := t.simpleIndex_mem_support (ht := ht) i
+  rw [← Finset.mul_prod_erase _ _ ((mem_posRootsFinset _ _ _).mpr
+    (support_subset_posRoots _ _ hi)), torusCharacter_simpleReflectionTorusParameter_simpleRoot]
+  refine congrArg _ (Finset.prod_equiv
+    ((t.rationalRootSystem ht).reflectionPerm (t.simpleIndex ht i))
+    (fun γ ↦ (reflectionPerm_mem_posRootsFinset_erase_iff _ _ hi γ).symm) fun γ _ ↦ ?_)
+  rw [torusCharacter_simpleReflectionTorusParameter_coordinateRoot,
+    reflectionPerm_rationalRootSystem]
+
+/-- **Weyl invariance is tested on simple reflections.** A function of torus parameters that is
+invariant under the simple reflections takes the same value at `s` and `s'` whenever an element of
+the Weyl subgroup conjugates `T(s)` into `T(s')`. -/
+theorem apply_eq_of_conj_torusPoints_eq {A : Type v} [CommRing A] {β : Sort*}
+    {F : (Fin t.rank → Aˣ) → β}
+    (hF : ∀ i s, F (D.simpleReflectionTorusParameter i A s) = F s) {n : D.points A}
+    (hn : n ∈ D.weylSubgroup A) {s s' : Fin t.rank → Aˣ}
+    (h : n * D.torusPoints A s * n⁻¹ = D.torusPoints A s') : F s' = F s := by
+  rw [weylSubgroup_def] at hn
+  induction hn using Subgroup.closure_induction generalizing s s' with
+  | mem n hn =>
+    obtain ⟨r, rfl⟩ | ⟨i, rfl⟩ := hn
+    · rw [← map_mul, mul_comm r s, map_mul, mul_inv_cancel_right] at h
+      rw [D.torusPoints_injective A h]
+    · rw [D.weylElement_conj_torusPoints] at h
+      rw [← D.torusPoints_injective A h, hF]
+  | one => exact congrArg F (D.torusPoints_injective A (by simpa using h.symm))
+  | mul x y _ hy hx' hy' =>
+    rw [← weylSubgroup_def] at hy
+    obtain ⟨r, hr⟩ := (Subgroup.mem_normalizer_iff.mp
+      (D.weylSubgroup_le_normalizer_range_torusPoints A hy) _).mp ⟨s, rfl⟩
+    exact (hx' (by rw [hr, ← h]; group)).trans (hy' hr.symm)
+  | inv x _ hx' => exact (hx' (by rw [← h]; group)).symm
 
 /-- **In rank one (`t.rank = 1`), `D.simpleReflectionCharacterMap i` is `-1`**, regardless of
 `D.weightLattice` or `D.weightLatticeBasis`. -/
