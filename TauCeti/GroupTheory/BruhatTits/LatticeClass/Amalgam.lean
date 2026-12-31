@@ -152,10 +152,11 @@ section VertexGroups
 variable [CommRing K] [Algebra O K]
 
 variable (O) in
-/-- The two **vertex groups of the standard edge** of the tree of `K²`: the subgroup `GL₂(O)` of
-`GL₂(K)` for `false`, and its conjugate `α GL₂(O) α⁻¹` by `α = diag(1, π)` for `true`. When `K` is
-the fraction field of a discrete valuation ring `O` and `π` is a uniformizer of `O`, they are the
-stabilizers of the adjacent lattices `O²` and `O ⊕ π O`. -/
+/-- The two **vertex groups of the standard edge** of the tree of `K²`: the image of `GL₂(O)` in
+`GL₂(K)` for `false`, and its conjugate by `α = diag(1, π)` for `true`. When `O → K` is injective
+they are the subgroups `GL₂(O)` and `α GL₂(O) α⁻¹` of `GL₂(K)`. When moreover `K` is the fraction
+field of a discrete valuation ring `O` and `π` is a uniformizer of `O`, they are the stabilizers of
+the adjacent lattices `O²` and `O ⊕ π O`. -/
 def edgeVertexGroup (π : Kˣ) (b : Bool) : Subgroup (GL (Fin 2) K) :=
   cond b (MulAut.conj (GeneralLinearGroup.diagonal ![1, π])) 1 •
     (GeneralLinearGroup.map (algebraMap O K)).range
@@ -172,8 +173,8 @@ theorem edgeVertexGroup_true (π : Kˣ) :
   (rfl)
 
 variable (O) in
-/-- The vertex groups of the standard edge consist of matrices whose determinant is a unit
-of `O`. -/
+/-- The vertex groups of the standard edge consist of matrices whose determinant lies in the image
+of `Oˣ` in `Kˣ`. -/
 theorem edgeVertexGroup_le_detSubgroup (π : Kˣ) (b : Bool) :
     edgeVertexGroup O π b ≤ detSubgroup (Fin 2) (Units.map (algebraMap O K : O →* K)).range := by
   have h : (GeneralLinearGroup.map (n := Fin 2) (algebraMap O K)).range ≤
@@ -188,11 +189,9 @@ theorem edgeVertexGroup_le_detSubgroup (π : Kˣ) (b : Bool) :
     rw [map_mul, map_mul, map_inv, inv_mul_cancel_comm] at this
     exact (mem_detSubgroup _ _).2 this
 
-variable [FaithfulSMul O K]
-
 /-- **The vertex groups of the standard edge meet in the Iwahori subgroup**: a matrix in `GL₂(O)`
 lies in `α GL₂(O) α⁻¹`, for `α = diag(1, ϖ)`, exactly when it is upper triangular modulo `ϖ`. -/
-theorem iInf_edgeVertexGroup [IsLocalRing O] {ϖ : O} {π : Kˣ}
+theorem iInf_edgeVertexGroup [FaithfulSMul O K] [IsLocalRing O] {ϖ : O} {π : Kˣ}
     (hϖ : IsLocalRing.maximalIdeal O = Ideal.span {ϖ}) (hπ : algebraMap O K ϖ = π) :
     ⨅ b, edgeVertexGroup O π b =
       (iwahori (Fin 2) O).map (GeneralLinearGroup.map (algebraMap O K)) := by
@@ -210,51 +209,39 @@ theorem iInf_edgeVertexGroup [IsLocalRing O] {ϖ : O} {π : Kˣ}
       ← GeneralLinearGroup.scalar_commute]
     simp only [mul_assoc]
   -- For `k ∈ GL₂(O)` the conjugate is integral exactly when `ϖ` divides the lower left entry.
-  have hmem (k : GL (Fin 2) O) :
-      GeneralLinearGroup.map (algebraMap O K) k ∈ edgeVertexGroup O π true ↔
-        k ∈ iwahori (Fin 2) O := by
-    rw [edgeVertexGroup_true, mem_conj_smul, hconj, MonoidHom.range_eq_map, ← GL2K0_top,
-      diagGL_mul_map_mul_inv_mem_map_GL2K0_iff hπ, Ideal.mul_top, ← hϖ,
-      mem_upperTriangularCongruenceSubgroup_iff]
-    simp [Fin.forall_fin_two]
-  ext g
-  rw [iInf_bool_eq, Subgroup.mem_inf, edgeVertexGroup_false, Subgroup.mem_map]
-  constructor
-  · rintro ⟨h, k, rfl⟩
-    exact ⟨k, (hmem k).1 h, rfl⟩
-  · rintro ⟨k, hk, rfl⟩
-    exact ⟨(hmem k).2 hk, k, rfl⟩
+  have hcomap : (edgeVertexGroup O π true).comap (GeneralLinearGroup.map (algebraMap O K)) =
+      iwahori (Fin 2) O := by
+    ext k
+    rw [Subgroup.mem_comap, edgeVertexGroup_true, mem_conj_smul, hconj]
+    simpa [GL2K0_top, ← MonoidHom.range_eq_map, hϖ, mem_upperTriangularCongruenceSubgroup_iff,
+      Fin.forall_fin_two] using diagGL_mul_map_mul_inv_mem_map_GL2K0_iff hπ ⊤ k
+  rw [← hcomap, Subgroup.map_comap_eq, iInf_bool_eq, edgeVertexGroup_false, inf_comm]
 
-/-- The subgroup `GL₂(O)` of `GL₂(K)` meets `SL₂(K)` in `SL₂(O)`. -/
+/-- The image of `GL₂(O)` in `GL₂(K)` meets `SL₂(K)` in the image of `SL₂(O)`. -/
 theorem comap_toGL_edgeVertexGroup_false (π : Kˣ) :
     (edgeVertexGroup O π false).comap SpecialLinearGroup.toGL =
       (SpecialLinearGroup.map (n := Fin 2) (algebraMap O K)).range := by
-  rw [edgeVertexGroup_false,
-    SpecialLinearGroup.comap_toGL_range_map (FaithfulSMul.algebraMap_injective O K)]
+  rw [edgeVertexGroup_false, SpecialLinearGroup.comap_toGL_range_map]
 
-/-- The subgroup `α GL₂(O) α⁻¹` of `GL₂(K)`, for `α = diag(1, π)`, meets `SL₂(K)` in
-`α SL₂(O) α⁻¹`. -/
+/-- The conjugate by `α = diag(1, π)` of the image of `GL₂(O)` in `GL₂(K)` meets `SL₂(K)` in the
+conjugate by `α` of the image of `SL₂(O)`. -/
 theorem comap_toGL_edgeVertexGroup_true (π : Kˣ) :
     (edgeVertexGroup O π true).comap SpecialLinearGroup.toGL =
       (SpecialLinearGroup.map (n := Fin 2) (algebraMap O K)).range.map
         (SpecialLinearGroup.conjDiagonal π) := by
-  have hconj (h : SL(2, K)) :
-      SpecialLinearGroup.conjDiagonal π h ∈ (edgeVertexGroup O π true).comap
-        SpecialLinearGroup.toGL ↔ h ∈ (SpecialLinearGroup.map (algebraMap O K)).range := by
-    rw [← comap_toGL_edgeVertexGroup_false π, Subgroup.mem_comap, Subgroup.mem_comap,
-      edgeVertexGroup_true, mem_conj_smul, edgeVertexGroup_false,
-      SpecialLinearGroup.toGL_conjDiagonal]
-    simp only [mul_assoc, inv_mul_cancel, inv_mul_cancel_left, mul_one]
-  ext g
-  refine ⟨fun hg => ?_, ?_⟩
-  · have h := SpecialLinearGroup.conjDiagonal_conjDiagonal_inv π g
-    exact ⟨_, (hconj _).1 (h.symm ▸ hg), h⟩
-  · rintro ⟨h, hh, rfl⟩
-    exact (hconj h).2 hh
+  have hcomap : ((edgeVertexGroup O π true).comap SpecialLinearGroup.toGL).comap
+      (SpecialLinearGroup.conjDiagonal π) =
+        (SpecialLinearGroup.map (n := Fin 2) (algebraMap O K)).range := by
+    rw [← comap_toGL_edgeVertexGroup_false π]
+    ext h
+    simp only [Subgroup.mem_comap, edgeVertexGroup_true, edgeVertexGroup_false, mem_conj_smul,
+      SpecialLinearGroup.toGL_conjDiagonal, mul_assoc, inv_mul_cancel, inv_mul_cancel_left, mul_one]
+  rw [← hcomap, Subgroup.map_comap_eq_self_of_surjective fun g =>
+    ⟨_, SpecialLinearGroup.conjDiagonal_conjDiagonal_inv π g⟩]
 
 /-- For a homomorphism `ρ : G → GL₂(K)`, the preimages in `G` of the two vertex groups of the
 standard edge meet in the preimage of the Iwahori subgroup. -/
-theorem iInf_comap_edgeVertexGroup [IsLocalRing O] {ϖ : O} {π : Kˣ}
+theorem iInf_comap_edgeVertexGroup [FaithfulSMul O K] [IsLocalRing O] {ϖ : O} {π : Kˣ}
     (hϖ : IsLocalRing.maximalIdeal O = Ideal.span {ϖ}) (hπ : algebraMap O K ϖ = π)
     {G : Type*} [Group G] (ρ : G →* GL (Fin 2) K) :
     ⨅ b, (edgeVertexGroup O π b).comap ρ =
@@ -300,15 +287,12 @@ theorem pushoutI_lift_comap_edgeVertexGroup_bijective {ϖ : O} (hϖ : Irreducibl
   · obtain ⟨u, hu⟩ := (mem_detSubgroup _ _).1 (hdet ⟨g, rfl⟩)
     rw [MonoidHom.comp_apply, hτ, ← hu]
     exact (congrArg _ (Ring.ordFrac_of_isUnit u.isUnit)).trans WithZero.log_one
-  · obtain ⟨m, hms⟩ : ∃ m : SL(2, K), (m : Matrix (Fin 2) (Fin 2) K) =
-        LinearMap.toMatrix' (s : (Fin 2 → K) →ₗ[K] (Fin 2 → K)) :=
-      ⟨⟨_, (LinearMap.det_toMatrix' _).trans hs⟩, rfl⟩
+  · obtain ⟨m, hm⟩ := SpecialLinearGroup.toLin'_equiv.surjective
+      ⟨s, Units.ext ((LinearEquiv.coe_det s).trans hs)⟩
     obtain ⟨g, hg⟩ := hSL ⟨m, rfl⟩
-    refine ⟨g, LinearEquiv.toLinearMap_injective ?_⟩
-    have hm : τ (SpecialLinearGroup.toGL m) = SpecialLinearGroup.toLin' m :=
-      SpecialLinearGroup.generalLinearEquiv_toLin_toGL m
-    rw [MonoidHom.comp_apply, hg, hm, SpecialLinearGroup.toLin'_to_linearMap,
-      hms, LinearMap.mulVecLin_toMatrix']
+    refine ⟨g, ?_⟩
+    rw [MonoidHom.comp_apply, hg]
+    exact (SpecialLinearGroup.generalLinearEquiv_toLin_toGL m).trans (congrArg Subtype.val hm)
   · simpa [LatticeClass.smul_mk] using LatticeClass.graph_adj_mk_stdLattice_scaleSnd hϖ hπ
   · cases b
     · rw [Bool.cond_false, one_smul, Subgroup.mem_comap, edgeVertexGroup_false]

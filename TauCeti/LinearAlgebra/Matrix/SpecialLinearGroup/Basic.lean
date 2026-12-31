@@ -16,6 +16,7 @@ import Mathlib.Data.ZMod.QuotientRing
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Reduction
 -- Non-public: the general linear version of `vecMul_eq_iff_eq_vecMul_inv` is used only in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -102,8 +103,8 @@ proof is independent of the source's.
   quotient rings is `Matrix.SpecialLinearGroup.mapEquiv` of Mathlib's `Ideal.quotientEquiv`.
 * `Matrix.SpecialLinearGroup.map_injective` and `Matrix.SpecialLinearGroup.mem_range_map_iff`:
   along an injective ring hom, base change is injective and its range is described entrywise.
-  `Matrix.SpecialLinearGroup.comap_toGL_range_map`: this range is the intersection of `SL(n, S)`
-  with the image of `GL(n, R)`.
+* `Matrix.SpecialLinearGroup.comap_toGL_range_map`: along any ring hom `R →+* S`, the image of
+  `SL(n, R)` is the intersection of `SL(n, S)` with the image of `GL(n, R)`.
 * `Matrix.SpecialLinearGroup.map_neg`, `Matrix.SpecialLinearGroup.map_neg_one`, and
   `Matrix.SpecialLinearGroup.map_zpowers_neg_one`: for `n` of even cardinality,
   `map f (-g) = -map f g`, `map f (-1) = -1`, and
@@ -314,17 +315,31 @@ theorem mem_range_map_iff {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [F
       rw [RingHom.map_det, RingHom.mapMatrix_apply, hmap, g.property, map_one]
     exact ⟨⟨Matrix.of A, hdet⟩, Subtype.ext hmap⟩
 
-/-- Along an injective ring hom `f : R →+* S`, the image of `GL(n, R)` in `GL(n, S)` meets
-`SL(n, S)` in the image of `SL(n, R)`. -/
+/-- Along a ring hom `f : R →+* S`, the image of `GL(n, R)` in `GL(n, S)` meets `SL(n, S)` in the
+image of `SL(n, R)`. -/
 theorem comap_toGL_range_map {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fintype n]
-    [DecidableEq n] {f : R →+* S} (hf : Function.Injective f) :
+    [DecidableEq n] (f : R →+* S) :
     (GeneralLinearGroup.map (n := n) f).range.comap toGL = (map (n := n) f).range := by
   ext g
   rw [Subgroup.mem_comap]
   constructor
   · rintro ⟨A, hA⟩
-    refine (mem_range_map_iff hf g).2 fun i j => ⟨A i j, ?_⟩
-    simpa using congrArg (fun M : GL n S => M i j) hA
+    rcases isEmpty_or_nonempty n with _ | ⟨⟨i⟩⟩
+    · exact ⟨1, Subsingleton.elim _ _⟩
+    -- Rescaling a column of `A` by `(det A)⁻¹`, which `f` sends to `1`, does not change `f(A)`.
+    have hdet : Units.map (f : R →* S) (GeneralLinearGroup.det A) = 1 := by
+      rw [← GeneralLinearGroup.map_det, hA, coeToGL_det]
+    obtain ⟨B, hB⟩ : A * GeneralLinearGroup.diagonal (Pi.mulSingle i (GeneralLinearGroup.det A)⁻¹) ∈
+        (toGL (n := n) (R := R)).range := by
+      rw [range_toGL_eq_ker_det, MonoidHom.mem_ker, map_mul, TauCeti.det_diagGL_mulSingle,
+        mul_inv_cancel]
+    have hdiag : (fun j => Units.map (f : R →* S)
+        (Pi.mulSingle (M := fun _ => Rˣ) i (GeneralLinearGroup.det A)⁻¹ j)) = 1 := by
+      funext j
+      rw [Pi.apply_mulSingle (fun _ => Units.map (f : R →* S)) (fun _ => map_one _), map_inv, hdet,
+        inv_one, Pi.mulSingle_one]
+    exact ⟨B, toGL_injective <| by
+      rw [toGL_map, hB, map_mul, hA, TauCeti.map_diagGL, hdiag, map_one, mul_one]⟩
   · rintro ⟨A, rfl⟩
     exact ⟨toGL A, (toGL_map f A).symm⟩
 
