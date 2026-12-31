@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.Module.ZLattice.Quotient
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 public import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
+public import Mathlib.Algebra.Module.ZLattice.Covolume
+
+import TauCeti.Algebra.Module.ZLattice.Covolume
 
 /-!
 # Finite quotients of tori
@@ -30,6 +33,8 @@ torus.
   is a full lattice. It is discrete by `AddSubgroup.instDiscreteTopologyComapMk'`.
 * `AddSubgroup.nonempty_quotient_continuousAddEquiv_unitAddTorus`: `(E ⧸ L) ⧸ F` is a product
   of additive circles, indexed by any finite type of cardinality `dim E`.
+* `AddSubgroup.covolume_eq_natCard_mul_covolume_comap_mk'`: the covolume of `L` is `#F` times
+  that of `L'`.
 * `LinearMap.instIsZLatticeRangeSupSpanInvNatCastSMul`: adjoining `(1 / m) • f l` to a full
   lattice `f Λ` gives a full lattice, the lattice of the quotient of the torus `E ⧸ f Λ` by
   translation by the torsion point `f l / m`. It is discrete by
@@ -75,6 +80,20 @@ theorem nonempty_quotient_continuousAddEquiv_unitAddTorus {ι : Type*} [Fintype 
     rw [hι, ← ZLattice.rank ℝ L', finrank_eq_card_chooseBasisIndex]
   let b := (Free.chooseBasis ℤ L').reindex (Fintype.equivOfCardEq hcard)
   exact ⟨(quotientComapMk'ContinuousAddEquiv L F).trans b.quotientLatticeEquiv⟩
+
+/-- The preimage in `E` of a finite subgroup `F` of the torus `E ⧸ L` is a lattice whose covolume is
+that of `L` divided by the order of `F`, for any Haar measure. -/
+theorem covolume_eq_natCard_mul_covolume_comap_mk' [MeasurableSpace E] [BorelSpace E]
+    (μ : MeasureTheory.Measure E := by volume_tac) [μ.IsAddHaarMeasure] :
+    ZLattice.covolume L.toIntSubmodule μ =
+      Nat.card F * ZLattice.covolume (F.comap (mk' L)).toIntSubmodule μ := by
+  have hmap : (F.comap (mk' L)).map (mk' L) = F :=
+    map_comap_eq_self_of_surjective (mk'_surjective L) F
+  have hindex : L.relIndex (F.comap (mk' L)) = Nat.card F := by
+    have h := relIndex_ker (F.comap (mk' L)) (mk' L)
+    rwa [ker_mk', hmap] at h
+  rw [ZLattice.covolume_eq_relIndex_mul_covolume (toIntSubmodule.monotone (le_comap_mk' L F)) μ,
+    toIntSubmodule_toAddSubgroup, toIntSubmodule_toAddSubgroup, hindex]
 
 end AddSubgroup
 
