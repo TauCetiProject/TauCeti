@@ -156,17 +156,13 @@ has bounded area ratios in dimension `k` exactly when its entropy, the supremum 
 its members, is finite. -/
 theorem hasBoundedAreaRatios_iff_iSup_coldingMinicozziEntropy_lt_top [OpensMeasurableSpace X] :
     HasBoundedAreaRatios μ k ↔ ⨆ i, (μ i).coldingMinicozziEntropy k < ∞ := by
-  rw [hasBoundedAreaRatios_iff]
   constructor
-  · rintro ⟨Λ, hΛ⟩
+  · intro h
+    obtain ⟨Λ, hΛ⟩ := hasBoundedAreaRatios_iff.1 h
     exact (iSup_coldingMinicozziEntropy_le_div_of_measure_ball_le fun i y R _ ↦
       hΛ i y R).trans_lt (ENNReal.div_lt_top ENNReal.coe_ne_top (unitBallVolume_ne_zero k))
-  · intro h
-    obtain ⟨Λ, hΛ, -⟩ := ENNReal.lt_iff_exists_coe.1 <|
-      ENNReal.mul_lt_top (ENNReal.ofReal_lt_top (r := (4 * π) ^ ((k : ℝ) / 2) * exp (1 / 4))) h
-    refine ⟨Λ, fun i y R ↦ ?_⟩
-    rw [← hΛ, mul_right_comm]
-    exact measure_ball_le_mul_iSup_coldingMinicozziEntropy μ k i y R
+  · exact fun h ↦ .of_measure_ball_le (ENNReal.mul_ne_top ENNReal.ofReal_ne_top h.ne) fun i y R _ ↦
+      (measure_ball_le_mul_iSup_coldingMinicozziEntropy μ k i y R).trans_eq (mul_right_comm _ _ _)
 
 /-- Lebesgue measure on a Euclidean space, read in a dimension other than that of the space, has
 unbounded area ratios. -/

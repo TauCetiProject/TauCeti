@@ -136,6 +136,7 @@ theorem coldingMinicozziEntropy_euclideanHausdorffMeasure_restrict (P : AffineSu
 
 /-- A nonempty affine subspace `P` of dimension `m` has infinite entropy in every dimension
 `k ≠ m`: about a point of `P` its Gaussian areas are the powers `(4πt)^((m - k)/2)`, `t > 0`. -/
+@[simp]
 theorem coldingMinicozziEntropy_euclideanHausdorffMeasure_restrict_eq_top (P : AffineSubspace ℝ Q)
     [Nonempty P] [FiniteDimensional ℝ P.direction] {k : ℕ} (hk : k ≠ finrank ℝ P.direction) :
     (μHE[finrank ℝ P.direction].restrict (P : Set Q)).coldingMinicozziEntropy k = ∞ := by
@@ -171,6 +172,7 @@ theorem coldingMinicozziEntropy_volume {k : ℕ} (hk : finrank ℝ E = k) :
     restrict_univ] at h
 
 /-- Lebesgue measure has infinite entropy in every dimension other than that of the space. -/
+@[simp]
 theorem coldingMinicozziEntropy_volume_eq_top {k : ℕ} (hk : k ≠ finrank ℝ E) :
     (volume : Measure E).coldingMinicozziEntropy k = ∞ := by
   have h := AffineSubspace.coldingMinicozziEntropy_euclideanHausdorffMeasure_restrict_eq_top

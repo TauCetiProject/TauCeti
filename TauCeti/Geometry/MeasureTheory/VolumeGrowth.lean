@@ -443,6 +443,17 @@ theorem hasBoundedAreaRatios_iff :
     HasBoundedAreaRatios μ k ↔ ∃ Λ : ℝ≥0, ∀ i y R, μ i (ball y R) ≤ Λ * ENNReal.ofReal R ^ k :=
   Iff.rfl
 
+/-- A finite bound `Λ ∈ [0, ∞]` on the area ratios at the radii `R > 0` suffices for bounded area
+ratios. -/
+theorem HasBoundedAreaRatios.of_measure_ball_le {Λ : ℝ≥0∞} (hΛ : Λ ≠ ∞)
+    (h : ∀ i y R, 0 < R → μ i (ball y R) ≤ Λ * ENNReal.ofReal R ^ k) :
+    HasBoundedAreaRatios μ k := by
+  lift Λ to ℝ≥0 using hΛ
+  refine ⟨Λ, fun i y R ↦ ?_⟩
+  rcases le_or_gt R 0 with hR | hR
+  · simp [ball_eq_empty.2 hR]
+  · exact h i y R hR
+
 /-- A single measure, as a constant family, has bounded area ratios when one finite constant bounds
 the area ratios at all centres and radii. -/
 theorem hasBoundedAreaRatios_const_iff [Nonempty ι] {μ : Measure X} :
@@ -463,13 +474,8 @@ theorem hasBoundedAreaRatios_iff_iSup_lt_top :
   · rintro ⟨Λ, hΛ⟩
     exact (iSup_le fun i ↦ iSup_le fun y ↦ iSup_le fun R ↦ iSup_le fun hR ↦
       (hdiv hR).2 (hΛ i y R)).trans_lt ENNReal.coe_lt_top
-  · intro h
-    obtain ⟨Λ, hΛ, -⟩ := ENNReal.lt_iff_exists_coe.1 h
-    refine ⟨Λ, fun i y R ↦ ?_⟩
-    rcases le_or_gt R 0 with hR | hR
-    · simp [ball_eq_empty.2 hR]
-    rw [← hdiv hR, ← hΛ]
-    exact le_iSup_of_le i <| le_iSup_of_le y <| le_iSup_of_le R <| le_iSup_of_le hR le_rfl
+  · exact fun h ↦ .of_measure_ball_le h.ne fun i y R hR ↦ (hdiv hR).1 <|
+      le_iSup_of_le i <| le_iSup_of_le y <| le_iSup_of_le R <| le_iSup_of_le hR le_rfl
 
 /-- Bounded area ratios pass to a family of smaller measures. -/
 theorem HasBoundedAreaRatios.mono (h : HasBoundedAreaRatios ν k) (hμν : ∀ i, μ i ≤ ν i) :
@@ -494,10 +500,9 @@ theorem HasBoundedAreaRatios.add (hμ : HasBoundedAreaRatios μ k) (hν : HasBou
 /-- Bounded area ratios are preserved by a finite multiplicity. -/
 theorem HasBoundedAreaRatios.smul (h : HasBoundedAreaRatios μ k) {c : ℝ≥0∞} (hc : c ≠ ∞) :
     HasBoundedAreaRatios (fun i ↦ c • μ i) k := by
-  lift c to ℝ≥0 using hc
   obtain ⟨Λ, hΛ⟩ := h
-  refine ⟨c * Λ, fun i y R ↦ ?_⟩
-  rw [smul_apply, smul_eq_mul, ENNReal.coe_mul, mul_assoc]
+  refine .of_measure_ball_le (ENNReal.mul_ne_top hc (ENNReal.coe_ne_top (r := Λ))) fun i y R _ ↦ ?_
+  rw [smul_apply, smul_eq_mul, mul_assoc]
   gcongr
   exact hΛ i y R
 
@@ -530,13 +535,9 @@ theorem hasBoundedAreaRatios_blowUp_iff {ι : Sort*} {E : Type*} [NormedAddCommG
 /-- Lebesgue measure on a Euclidean space has bounded area ratios in the dimension of the space. -/
 theorem hasBoundedAreaRatios_volume {ι : Sort*} {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
-    HasBoundedAreaRatios (fun _ : ι ↦ (volume : Measure E)) (finrank ℝ E) := by
-  refine hasBoundedAreaRatios_iff.2
-    ⟨(unitBallVolume (finrank ℝ E)).toNNReal, fun _ y R ↦ ?_⟩
-  rw [ENNReal.coe_toNNReal (unitBallVolume_ne_top _)]
-  rcases le_or_gt R 0 with hR | hR
-  · simp [ball_eq_empty.2 hR]
-  · exact (volume_ball_eq_unitBallVolume_mul y hR).le
+    HasBoundedAreaRatios (fun _ : ι ↦ (volume : Measure E)) (finrank ℝ E) :=
+  .of_measure_ball_le (unitBallVolume_ne_top _) fun _ y _ hR ↦
+    (volume_ball_eq_unitBallVolume_mul y hR).le
 
 /-- The Hausdorff measures `μHE[k]⌞s_i` of a family of affine subspaces, each of dimension `k` or
 empty, have uniformly bounded area ratios in dimension `k`. -/
@@ -546,8 +547,7 @@ theorem hasBoundedAreaRatios_euclideanHausdorffMeasure_restrict_affineSubspace {
     {s : ι → AffineSubspace ℝ P} [∀ i, FiniteDimensional ℝ (s i).direction]
     (hs : ∀ i, Nonempty (s i) → finrank ℝ (s i).direction = k) :
     HasBoundedAreaRatios (fun i ↦ (μHE[k] : Measure P).restrict (s i)) k := by
-  refine hasBoundedAreaRatios_iff.2 ⟨(unitBallVolume k).toNNReal, fun i y R ↦ ?_⟩
-  rw [ENNReal.coe_toNNReal (unitBallVolume_ne_top k)]
+  refine .of_measure_ball_le (unitBallVolume_ne_top k) fun i y R _ ↦ ?_
   rcases isEmpty_or_nonempty (s i) with h | h
   · simp [Set.eq_empty_of_isEmpty (s i : Set P)]
   · simpa only [hs i h] using (s i).euclideanHausdorffMeasure_restrict_apply_ball_le y R
@@ -560,14 +560,14 @@ namespace AffineSubspace
 
 open MeasureTheory MeasureTheory.Measure TauCeti Module
 
-variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P]
+variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P]
+  [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P]
 
 /-- **An affine subspace has density `1` at infinity about every point**: for a nonempty
 `k`-dimensional affine subspace `s`, the measure `μHE[k]⌞s` has `Θ^k(μHE[k]⌞s, ∞) = 1`, also about
 points at positive distance from `s`, about which its density ratios are not constant. -/
-theorem hasDensityAtTop_euclideanHausdorffMeasure_restrict (s : AffineSubspace ℝ P) [Nonempty s]
-    (y : P) :
+theorem hasDensityAtTop_euclideanHausdorffMeasure_restrict (s : AffineSubspace ℝ P)
+    [FiniteDimensional ℝ s.direction] [Nonempty s] (y : P) :
     (μHE[finrank ℝ s.direction].restrict (s : Set P)).HasDensityAtTop
       (finrank ℝ s.direction) y 1 := by
   obtain ⟨⟨q, hq⟩⟩ := ‹Nonempty s›
@@ -575,7 +575,6 @@ theorem hasDensityAtTop_euclideanHausdorffMeasure_restrict (s : AffineSubspace �
   exact tendsto_const_nhds.congr' ((eventually_gt_atTop 0).mono fun R hR ↦
     (densityRatio_euclideanHausdorffMeasure_restrict hq hR).symm)
 
-omit [FiniteDimensional ℝ V] in
 /-- A `k`-dimensional affine subspace, possibly empty, has Euclidean volume growth in
 dimension `k`. -/
 theorem hasEuclideanVolumeGrowth_euclideanHausdorffMeasure_restrict (s : AffineSubspace ℝ P)
