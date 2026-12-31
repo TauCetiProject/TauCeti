@@ -36,6 +36,7 @@ C*-tensor category, the target category `Hilb_f` of unitary fiber functors.
 * `TauCeti.FDHilbertCat.forgetToModule_ε`, `TauCeti.FDHilbertCat.forgetToModule_μ`: the forgetful
   functor to `ModuleCat 𝕜` is monoidal with identity comparison morphisms.
 * `TauCeti.FDHilbertCat.instDaggerMonoidalCategory`: dagger compatibility of the tensor product.
+* `TauCeti.FDHilbertCat.tensorUnitHomLinearEquiv`: arrows `𝟙_ ⟶ W` are the vectors of `W`.
 
 ## References
 
@@ -197,5 +198,34 @@ instance instDaggerMonoidalCategory : DaggerMonoidalCategory (FDHilbertCat.{u, u
   isUnitary_associator X Y Z := LinearIsometryEquiv.isUnitary_toFDHilbertCatIso_hom _
   isUnitary_leftUnitor X := LinearIsometryEquiv.isUnitary_toFDHilbertCatIso_hom _
   isUnitary_rightUnitor X := LinearIsometryEquiv.isUnitary_toFDHilbertCatIso_hom _
+
+/-! ### Arrows out of the tensor unit -/
+
+/-- Arrows `𝟙_ ⟶ W` are the vectors of `W`, through their value at `1`. -/
+def tensorUnitHomLinearEquiv (W : FDHilbertCat.{u, u} 𝕜) :
+    (𝟙_ (FDHilbertCat.{u, u} 𝕜) ⟶ W) ≃ₗ[𝕜] W :=
+  InducedCategory.homLinearEquiv ≪≫ₗ (ContinuousLinearMap.toSpanSingletonLE 𝕜 𝕜 W).symm
+
+/-- `tensorUnitHomLinearEquiv` evaluates an arrow at `1`. -/
+@[simp] theorem tensorUnitHomLinearEquiv_apply {W : FDHilbertCat.{u, u} 𝕜}
+    (f : 𝟙_ (FDHilbertCat.{u, u} 𝕜) ⟶ W) :
+    tensorUnitHomLinearEquiv W f = (f.hom : 𝕜 →L[𝕜] W) 1 := (rfl)
+
+/-- The arrow of a vector `w` is `c ↦ c • w`. -/
+@[simp] theorem tensorUnitHomLinearEquiv_symm_apply_hom {W : FDHilbertCat.{u, u} 𝕜} (w : W) :
+    ((tensorUnitHomLinearEquiv W).symm w).hom = ContinuousLinearMap.toSpanSingleton 𝕜 w := (rfl)
+
+/-- Through `tensorUnitHomLinearEquiv`, postcomposition with an endomorphism of `W` on the arrows
+`𝟙_ ⟶ W` is the underlying linear map of the endomorphism. -/
+theorem conj_tensorUnitHomLinearEquiv_rightComp {W : FDHilbertCat.{u, u} 𝕜} (f : W ⟶ W) :
+    (tensorUnitHomLinearEquiv W).conj (Linear.rightComp 𝕜 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) f) =
+      (f.hom : W →L[𝕜] W).toLinearMap := by
+  ext w
+  rw [LinearEquiv.conj_apply_apply, Linear.rightComp_apply, tensorUnitHomLinearEquiv_apply,
+    ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp,
+    tensorUnitHomLinearEquiv_symm_apply_hom]
+  -- The left side is `f` at `(1 : 𝕜) • w`, by the definition of composition and of
+  -- `ContinuousLinearMap.toSpanSingleton`.
+  exact congrArg (f.hom : W →L[𝕜] W) (one_smul 𝕜 w)
 
 end TauCeti.FDHilbertCat
