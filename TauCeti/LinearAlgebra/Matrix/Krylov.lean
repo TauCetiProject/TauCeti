@@ -44,6 +44,8 @@ that is exact on its search space terminates after at most `g` steps.
 
 * `Matrix.span_range_col_krylovMatrix`: the columns of the Krylov matrix span the Krylov space.
 * `Matrix.mul_krylovMatrix`: if `P A = B P`, then `P K(A, x) = K(B, P x)`.
+* `Matrix.finrank_krylov_eq_iff_isUnit_krylovMatrix`: over a field, `K_n(A, x)` has dimension
+  `n` exactly when the Krylov matrix is invertible.
 
 * `Matrix.mem_krylov_iff`: `K_k(A, r)` consists of the vectors `p(A) r` with `deg p < k`.
 * `Matrix.inv_mulVec_add_aeval_mulVec_sub_mem_krylov`: for invertible `A` and `p(0) = 1`,
@@ -162,6 +164,14 @@ theorem mul_krylovMatrix [Semiring R] {A B P : Matrix (Fin n) (Fin n) R} (h : P 
   rw [← col_apply (P * krylovMatrix A x) j i, col_mul_eq_mulVec_col, col_krylovMatrix]
   rw [krylovMatrix_apply,
     mulVec_mulVec, hpow, mulVec_mulVec]
+
+/-- Scaling the starting vector scales the Krylov matrix: `K(A, c x) = c K(A, x)`. -/
+@[simp]
+theorem krylovMatrix_smul {S : Type*} [Semiring R] [DistribSMul S R] [SMulCommClass S R R]
+    (A : Matrix (Fin n) (Fin n) R) (c : S) (x : Fin n → R) :
+    krylovMatrix A (c • x) = c • krylovMatrix A x := by
+  ext i j
+  simp [mulVec_smul]
 
 end KrylovMatrix
 
@@ -494,6 +504,14 @@ theorem inv_mulVec_mem_krylov (hA : IsUnit A) {k : ℕ}
     rw [mulVec_mulVec, nonsing_inv_mul _ ((isUnit_iff_isUnit_det A).1 hA), one_mulVec]
   rw [hAw] at hw'
   exact hw' ▸ w.property
+
+/-- The Krylov space `K_n(A, x)` of a matrix of order `n` is the whole space exactly when the
+Krylov matrix `[x, A x, …, A ^ (n - 1) x]` is invertible. -/
+theorem finrank_krylov_eq_iff_isUnit_krylovMatrix {n : ℕ} (A : Matrix (Fin n) (Fin n) K)
+    (x : Fin n → K) : finrank K (krylov A x n) = n ↔ IsUnit (krylovMatrix A x) := by
+  rw [← linearIndependent_col_iff_isUnit, funext (col_krylovMatrix A x),
+    linearIndependent_pow_mulVec_iff, Fintype.card_fin]
+  exact ⟨fun h ↦ h.ge, fun h ↦ le_antisymm (finrank_krylov_le A x n) h⟩
 
 end Field
 
