@@ -26,7 +26,7 @@ real Morse cohomology, in every degree. For `t = 0` this says that integration o
 manifolds identifies de Rham cohomology with real Morse cohomology.
 
 No metric appears in the statements, and `t` is arbitrary. Every dimension is allowed, including
-zero. The maps of complexes, and injectivity in degree zero, need no orientation of `M`.
+zero. The maps of complexes need no orientation of `M`.
 
 ## The argument
 
@@ -44,7 +44,8 @@ Witten Laplacian with eigenvalue at most `1`, to the Morse cochains
   `s + d_t r` lies in `S_t` and has integral zero, so it vanishes, and `α = d_t (g - r)`.
 
 Degree zero is elementary. If `d_t g = 0`, then `e^{t f} g` is locally constant, and on each of its
-level sets `f` has a minimum, a critical point of index `0` where `I_t g` is `± e^{t f} g`.
+level sets `f` has a minimum, a critical point of index `0` where `I_t g` is `± e^{t f} g`
+(`TauCeti.MorseOrientation.eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero_of_compactSpace`).
 
 Multiplication by `e^{(s - t) f}` carries `d_s` to `d_t`
 (`ContMDiffMap.wittenExtDerivₗ_expSMulEquiv_sub`) and `I_s` to `I_t`
@@ -70,8 +71,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `exists_wittenExtDerivₗ_eq_iff_exists_wittenIntegral_eq_comp`: a `d_t`-closed form is `d_t`-exact
   exactly when its integral is a Morse coboundary. The refinement
   `exists_wittenExtDerivₗ_eq_and_wittenIntegral_eq` prescribes the integral of the primitive.
-* `eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegral_eq_zero`: in degree zero, `I_t` is injective
-  on the kernel of `d_t`. This needs no orientation of `M`.
 * `mem_exactForms_iff_exists_unstableIntegral_eq`: the exactness criterion for closed forms, in
   terms of their integrals over the unstable manifolds.
 * `deRhamCohomologyEquiv_mk`: the class of a closed form goes to the class of the cocycle of its
@@ -101,43 +100,6 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 namespace IsAdaptedPseudoGradient
-
-/-! ### Injectivity in degree zero -/
-
-public section
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
-  [CompactSpace M] {f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-  {hX : IsAdaptedPseudoGradient (⇑f) X} {𝔬 : MorseOrientation (⇑f) X} {hf : IsMorse 𝓘(ℝ, E) f}
-
-/-- **The Witten comparison in degree zero: injectivity.** On a compact manifold, for a Morse–Smale
-pseudo-gradient, a function `g` with `d_t g = 0` whose Witten integral vanishes is zero. Indeed
-`e^{t f} g` is locally constant, and on each of its level sets, which are open and compact, `f` has
-a minimum. This is a critical point of index `0`, where the Witten integral is `± e^{t f} g`. -/
-theorem IsMorseSmale.eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegral_eq_zero
-    (h : hX.IsMorseSmale) {t : ℝ} {g : SmoothForm 𝓘(ℝ, E) M ℝ 0} (hg : wittenExtDerivₗ f t 0 g = 0)
-    (hg0 : h.wittenIntegral 𝔬 hf t g = 0) : g = 0 := by
-  have hu := (wittenExtDerivₗ_apply_eq_zero_iff_isLocallyConstant g).1 hg
-  refine Subtype.ext <| funext fun x ↦ ?_
-  ext v
-  -- A minimum `q` of `f` on the level set of `e^{t f} g` through `x`.
-  obtain ⟨q, hqx, hq⟩ := (hu.isClosed_fiber (Real.exp (t * f x) * g.val x 0)).isCompact
-    |>.exists_isMinOn ⟨x, rfl⟩ f.contMDiff.continuous.continuousOn
-  have hmin : IsLocalMin f q := hq.isLocalMin ((hu.isOpen_fiber _).mem_nhds hqx)
-  have hq0 : manifoldMorseIndex 𝓘(ℝ, E) f q = 0 := manifoldMorseIndex_eq_zero_of_isLocalMin
-    ((f.contMDiff q).of_le (by simp)) BoundarylessManifold.isInteriorPoint hmin
-  have hp := LinearMap.congr_fun hg0 (Finsupp.single
-    ⟨⟨q, hmin.mem_criticalPoints BoundarylessManifold.isInteriorPoint⟩, hq0⟩ 1)
-  rw [h.wittenIntegral_eq_wittenIntegralZero, 𝔬.wittenIntegralZero_single, LinearMap.zero_apply,
-    Int.cast_one, one_mul, mul_eq_zero] at hp
-  have hη := 𝔬.augmentationSign_mul_self (R := ℝ)
-    (q := ⟨q, hmin.mem_criticalPoints BoundarylessManifold.isInteriorPoint⟩) hq0
-  rw [Subsingleton.elim v 0]
-  exact (mul_eq_zero.1 (hqx.symm.trans (hp.resolve_left fun h0 ↦ by simp [h0] at hη))).resolve_left
-    (Real.exp_pos _).ne'
-
-end
 
 /-! ### The comparison maps of complexes -/
 
@@ -487,7 +449,9 @@ theorem IsMorseSmale.quasiIso_wittenIntegralHom (h : hX.IsMorseSmale)
     | zero =>
       -- There are no coboundaries of degree zero, so the integral of the closed form `x` vanishes.
       rw [HomologicalComplex.shape _ _ _ (by simp [← hj])] at hb'
-      have h0 := h.eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegral_eq_zero (hcycle hx)
+      rw [h.wittenIntegral_eq_wittenIntegralZero] at hb'
+      have h0 := 𝔬.eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero_of_compactSpace
+        (hcycle hx)
         ((smul_eq_zero_iff_right (pow_ne_zero 0 (neg_ne_zero.2 one_ne_zero))).1 hb'.symm)
       exact ⟨0, by simpa using (congrArg (wittenComplexXIso f t 0).inv h0).symm⟩
     | succ k =>
