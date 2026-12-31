@@ -39,12 +39,12 @@ noncomputable section
 
 namespace Ideal
 
-variable {k A : Type*} [CommSemiring k] [CommSemiring A] [Algebra k A]
+variable {k : Type*} [CommSemiring k]
 
 section Semiring
 
-variable {R : Type*} [Semiring R] [Algebra k R] (I : Ideal R) [Module A I] [IsScalarTower k A I]
-  (M : Type*) [AddCommMonoid M] [Module k M]
+variable {A R : Type*} [CommSemiring A] [Algebra k A] [Semiring R] [Algebra k R] (I : Ideal R)
+  [Module A I] [IsScalarTower k A I] (M : Type*) [AddCommMonoid M] [Module k M]
 
 variable (k A) in
 /-- The map `I ⊗[A] (A ⊗[k] M) → R ⊗[k] M` with `n ⊗ (a ⊗ m) ↦ (a • n) ⊗ m`, for a left ideal `I` of
@@ -71,25 +71,31 @@ end Semiring
 
 section Quotient
 
-variable {R : Type*} [CommRing R] [Algebra k R] {I : Ideal R} [Module A I] [IsScalarTower k A I]
-  {M : Type*} [AddCommMonoid M] [Module k M] {ψ : A →ₐ[k] R ⧸ I}
+variable {A R : Type*} [Semiring A] [Algebra k A] [Ring R] [Algebra k R] {I : Ideal R}
+  [I.IsTwoSided] [Module A I] {ψ : A →ₐ[k] R ⧸ I}
   (hψ : ∀ (a : A) (r : R) (n : I), Ideal.Quotient.mk I r = ψ a → ((a • n : I) : R) = r * n)
 
-omit [IsScalarTower k A I] in
 include hψ in
-/-- If the action of `A` on the ideal `I` is given by lifts to `R` of the values of a homomorphism
-`ψ : A → R ⧸ I`, then `I` has square zero, since the elements of `I` lift `ψ 0`. -/
+/-- If the action of `A` on the two-sided ideal `I` is given by lifts to `R` of the values of a
+homomorphism `ψ : A → R ⧸ I`, then `I` has square zero, since the elements of `I` lift `ψ 0`. -/
 theorem mul_self_le_bot_of_forall_smul_eq : I * I ≤ ⊥ :=
   Ideal.mul_le.2 fun r hr n hn ↦ by
     simpa using (hψ 0 r ⟨n, hn⟩ (by simpa [Ideal.Quotient.eq_zero_iff_mem] using hr)).symm
 
-omit [IsScalarTower k A I] in
 include hψ in
-/-- If the action of `A` on the ideal `I` is given by lifts to `R` of the values of a homomorphism
-`ψ : A → R ⧸ I` of `k`-algebras, then it is compatible with the action of `k`. -/
+/-- If the action of `A` on the two-sided ideal `I` is given by lifts to `R` of the values of a
+homomorphism `ψ : A → R ⧸ I` of `k`-algebras, then it is compatible with the action of `k`. -/
 theorem isScalarTower_of_forall_smul_eq : IsScalarTower k A I :=
   .of_algebraMap_smul fun r n ↦ Subtype.ext <| by
     rw [hψ _ (algebraMap k R r) n (by simp), Submodule.coe_smul_of_tower, Algebra.smul_def]
+
+end Quotient
+
+section CommRing
+
+variable {A R : Type*} [CommSemiring A] [Algebra k A] [CommRing R] [Algebra k R] {I : Ideal R}
+  [Module A I] [IsScalarTower k A I] {M : Type*} [AddCommMonoid M] [Module k M] {ψ : A →ₐ[k] R ⧸ I}
+  (hψ : ∀ (a : A) (r : R) (n : I), Ideal.Quotient.mk I r = ψ a → ((a • n : I) : R) = r * n)
 
 include hψ in
 /-- If `A` acts on the ideal `I` through `ψ : A → R ⧸ I`, then `tensorInclusion` sends `n ⊗ y` to
@@ -113,6 +119,6 @@ theorem tensorInclusion_tmul (n : I) {y : A ⊗[k] M} {w : R ⊗[k] M}
     obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (ψ a)
     simp [tensorInclusion_tmul_tmul, ← hr, hμ, hψ a r n hr, mul_comm]
 
-end Quotient
+end CommRing
 
 end Ideal

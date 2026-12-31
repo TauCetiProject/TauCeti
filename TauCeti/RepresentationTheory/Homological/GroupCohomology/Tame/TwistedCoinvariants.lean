@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Coinvariants.CharTwist
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Resolution
-import TauCeti.Algebra.Module.LinearMap.UnitSMul
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.InflationRestriction
 import TauCeti.RepresentationTheory.Invariants.InvertibleOrder
 import TauCeti.RepresentationTheory.Isotypic.Decomposition
@@ -70,11 +69,8 @@ theorem range_d₁_eq_coinvariantsKer {Γ V : Type*} [Group Γ] [AddCommGroup V]
     congr 1
     ext v
     simp [hτ]
-  · -- The operator `F - q` is `q` times the operator `q⁻¹ F - 1`.
-    rw [← LinearMap.range_smul_of_isUnit (charTwist χ⁻¹ ρ F - LinearMap.id) (χ F).isUnit]
-    congr 1
-    ext v
-    simp [smul_sub, ← hF, smul_smul, ← Nat.cast_smul_eq_nsmul k, -Units.val_inv_eq_inv_val]
+  · simpa [hF, Nat.cast_smul_eq_nsmul, ← Module.End.one_eq_id] using
+      (range_charTwist_sub_one χ⁻¹ ρ F).symm
 
 variable {W V : Type u} [Group W] {P : Subgroup W} [P.Normal]
   (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* W ⧸ P)

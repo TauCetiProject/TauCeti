@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RepresentationTheory.Invariants
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
-import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Invariants.InvertibleOrder
 
 /-!

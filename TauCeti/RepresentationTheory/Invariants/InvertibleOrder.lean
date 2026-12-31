@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.LocalRing.Defs
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.Submodule.Compl
+import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
 /-!
 # The invariants of a group of invertible order are a direct summand
@@ -92,10 +93,10 @@ with the action of `G`, since conjugation by an element of `G` permutes `S`. -/
 theorem averageMap_comp_subtype_apply (ρ : Representation k G V) (S : Subgroup G) [S.Normal]
     [Fintype S] [Invertible (Fintype.card S : k)] (g : G) (v : V) :
     averageMap (ρ.comp S.subtype) (ρ g v) = ρ g (averageMap (ρ.comp S.subtype) v) := by
-  simp only [averageMap_apply, map_smul, map_sum]
-  congr 1
-  refine (Equiv.sum_comp (MulAut.conjNormal g).toEquiv _).symm.trans <|
-    Finset.sum_congr rfl fun s _ ↦ ?_
-  simp [← mul_apply_eq_comp, ← map_mul]
+  have h : IsIntertwiningMap (ρ.comp S.subtype)
+      ((ρ.comp S.subtype).comp (MulAut.conjNormal g : S ≃* S)) (ρ g) :=
+    ⟨fun s v ↦ by simp⟩
+  rw [averageMap_eq_invOf_card_smul_norm, LinearMap.smul_apply, LinearMap.smul_apply, map_smul]
+  exact congrArg _ (LinearMap.congr_fun h.comp_norm v).symm
 
 end Representation

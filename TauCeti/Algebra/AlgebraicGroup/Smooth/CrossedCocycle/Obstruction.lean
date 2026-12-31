@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.CrossedCocycle
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Tensor
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Points
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Crossed
+import TauCeti.RingTheory.Etale.Lifting
 
 /-!
 # The obstruction to lifting crossed cocycles is in `H²`
@@ -143,14 +144,11 @@ theorem formallySmooth_away_of_subsingleton_H2 {c : CrossedCocycle (pointsAction
         hc'.trans (homEquiv_eq_map_of_homEquiv_id_eq e hc (B := .of k (B ⧸ I))
           (CommAlgCat.ofHom ψ)).symm
     exact congrArg CommAlgCat.Hom.hom h
-  have hgf : IsUnit (g.hom f) := by
-    rw [← IsNilpotent.isUnit_quotient_mk_iff (I := I) ⟨2, hI⟩]
-    exact (AlgHom.congr_fun hg f).symm ▸ hf
-  refine ⟨IsLocalization.liftAlgHom (M := .powers f) (f := g.hom) ?_, ?_⟩
-  · rintro ⟨_, n, rfl⟩
-    simpa using hgf.pow n
-  · refine IsLocalization.algHom_ext (.powers f) (AlgHom.ext fun a ↦ ?_)
-    exact (congrArg (Ideal.Quotient.mk I) (IsLocalization.lift_eq _ a)).trans
-      (AlgHom.congr_fun hg a)
+  -- Localization is formally étale, so `g` extends to a lift of `p`.
+  have hloc : (IsScalarTower.toAlgHom k A (Localization.Away f)).toRingHom.FormallyEtale :=
+    RingHom.formallyEtale_algebraMap.2 (.of_isLocalization (.powers f))
+  obtain ⟨l, hl, -⟩ :=
+    (AlgHom.formallyEtale_iff_existsUnique_lift_quotient _).1 hloc B I hI g.hom p hg.symm
+  exact ⟨l, hl.2⟩
 
 end CategoryTheory.Functor.CorepresentableBy
