@@ -65,12 +65,6 @@ namespace TauCeti.SierpinskiGasket
 
 /-! ### Moments of the scaled crossing time -/
 
-/-- The scaled crossing time is nonnegative. -/
-theorem scaledCrossingTime_nonneg (n : ℕ) (ω : ℕ → ↥(vertices n)) :
-    0 ≤ scaledCrossingTime n ω := by
-  rw [scaledCrossingTime_def]
-  positivity
-
 /-- The scaled crossing time, for the walk started at `p₀`, has a second moment. -/
 theorem memLp_two_scaledCrossingTime (n : ℕ) :
     MemLp (scaledCrossingTime n) 2 (walkLaw n (cornerVertex n 0)) := by
@@ -157,7 +151,8 @@ theorem integral_eq_one_of_scaledCrossingTime
   -- The second moments are bounded, so the means converge to the mean of the limit.
   have hM (n : ℕ) : eLpNorm (scaledCrossingTime n) (.ofReal 2) (walkLaw n (cornerVertex n 0)) ≤
       (Real.toNNReal √(8 / 5) : ℝ≥0) := by
-    rw [ENNReal.ofReal_ofNat, (memLp_two_scaledCrossingTime n).eLpNorm_two_eq_ofReal_sqrt_integral]
+    rw [ENNReal.ofReal_ofNat, (memLp_two_scaledCrossingTime n).eLpNorm_two_eq_ofReal_sqrt_integral,
+      ENNReal.ofNNReal_toNNReal]
     refine ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)
     simp only [Real.norm_eq_abs, sq_abs]
     rw [integral_scaledCrossingTime_sq]
