@@ -36,6 +36,8 @@ infinite field this characterizes them.
 
 ## Main results
 
+* `ContinuousAlternatingMap.map_piecewise_prod_smul_smul`: the value of a form on vectors of
+  `E₁ × 0` scaled by `s` and vectors of `0 × E₂` scaled by `t`.
 * `ContinuousAlternatingMap.sum_bidegreeComponent`: a form is the sum of its components.
 * `ContinuousAlternatingMap.bidegreeComponent_bidegreeComponent`: the projections to the components
   are orthogonal idempotents.
@@ -117,7 +119,7 @@ theorem compContinuousLinearMap_prodComm_mem_bidegree {φ : (E₁ × E₂) [⋀^
 omit [ContinuousAdd F] [ContinuousConstSMul R F] in
 /-- Scaling the vectors of `E₁ × 0` by `s` and those of `0 × E₂` by `t` multiplies the value of a
 form by `s` to the number of the former times `t` to the number of the latter. -/
-private theorem map_piecewise_prod_smul_smul (φ : (E₁ × E₂) [⋀^ι]→L[R] F) (s t : R)
+theorem map_piecewise_prod_smul_smul (φ : (E₁ × E₂) [⋀^ι]→L[R] F) (s t : R)
     (u : Finset ι) (v : ι → E₁) (w : ι → E₂) :
     φ (u.piecewise (fun i ↦ (s • v i, 0)) fun i ↦ (0, t • w i)) =
       (s ^ #u * t ^ #uᶜ) • φ (u.piecewise (fun i ↦ (v i, 0)) fun i ↦ (0, w i)) := by
