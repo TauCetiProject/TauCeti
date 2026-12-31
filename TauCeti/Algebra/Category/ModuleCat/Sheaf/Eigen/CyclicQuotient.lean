@@ -270,7 +270,7 @@ private theorem preimage_basicOpen_eq_of_isEigensection [IsIso φ.hom.base]
   replace h := (inf_eq_right.mpr hWU).symm.trans h
   refine h.trans (inf_eq_right.mpr fun x hx ↦ ?_)
   -- so `W ⊆ D`, as `φ` is surjective
-  obtain ⟨y, rfl⟩ := (TopCat.homeoOfIso (asIso φ.hom.base)).surjective x
+  obtain ⟨y, rfl⟩ := (ConcreteCategory.bijective_of_isIso φ.hom.base).2 x
   exact (hc.ge (h.le hx).1).2
 
 /-- **The nonvanishing locus of an eigensection.** Let `φ` be a homeomorphism on points that is
