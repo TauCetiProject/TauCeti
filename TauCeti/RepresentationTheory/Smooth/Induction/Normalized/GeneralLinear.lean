@@ -121,7 +121,7 @@ noncomputable def normalizedParabolicIndGLCompIso :
     ((unitriangularSubgroup_le_blockTriangularGroup _).trans
       (blockTriangularGroup_le_of_lt_imp_lt h))
     (continuousLeviProjection b F) isOpenQuotientMap_continuousLeviProjection
-    (fun p ↦ by rw [continuousLeviProjection_apply, leviProjection_eq_one_iff])
+    (fun p ↦ (continuousLeviProjection_eq_one_iff p).symm)
     (fun p ↦ by rw [continuousLeviProjection_apply, Subgroup.mem_subgroupOf,
       leviProjection_mem_unitriangularSubgroup_iff h])
     (leviProjectionRestrict F h)

@@ -169,7 +169,7 @@ private noncomputable def blockJacquetTransIso :
     (fun _ hx ↦ unitriangularSubgroup_le_blockTriangularGroup b' hx) (continuousLeviProjection b F)
     (subgroupInclusion leviSubgroup_le_blockTriangularGroup)
     (fun g ↦ (continuousLeviProjection_apply _).trans (leviProjection_inclusion g))
-    (fun p ↦ by rw [continuousLeviProjection_apply, leviProjection_eq_one_iff])
+    (fun p ↦ (continuousLeviProjection_eq_one_iff p).symm)
     (fun p ↦ by rw [continuousLeviProjection_apply, Subgroup.mem_subgroupOf,
       leviProjection_mem_unitriangularSubgroup_iff h])
     (leviSubgroupLeviInclusion F h) (subgroupInclusion leviSubgroup_le_blockTriangularGroup)
