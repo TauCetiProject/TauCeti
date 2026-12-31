@@ -31,9 +31,9 @@ proves, over a field `k` that need not be algebraically closed:
 ## Main results
 
 * `TauCeti.ClassFunction.characterPairing_comap_of_surjective`: inflation preserves the pairing.
+* `TauCeti.bijOn_comp_irreducibleCharacters`: inflation as a bijection of irreducible characters.
 * `TauCeti.comp_mem_irreducibleCharacters_iff`: a function on `H` is an irreducible character
   exactly when its inflation is one.
-* `TauCeti.bijOn_comp_irreducibleCharacters`: inflation as a bijection of irreducible characters.
 
 ## References
 
@@ -68,18 +68,6 @@ section Irreducible
 
 variable {k G H : Type*} [Field k] [CharZero k] [Group G] [Group H] {f : G →* H}
 
-/-- **A function on `H` is an irreducible character exactly when its inflation is one.** -/
-theorem comp_mem_irreducibleCharacters_iff (hf : Function.Surjective f)
-    {β : H → k} : β ∘ f ∈ irreducibleCharacters k G ↔ β ∈ irreducibleCharacters k H := by
-  refine ⟨fun h ↦ ?_, f.comp_mem_irreducibleCharacters hf⟩
-  obtain ⟨n, ρ, hρ, h⟩ := mem_irreducibleCharacters_iff.1 h
-  have := ρ.isSemisimpleRepresentation_comp_subtype_of_isIrreducible (N := f.ker)
-  obtain ⟨σ, rfl⟩ := (ρ.exists_comp_eq_iff_ker_le hf).2 <|
-    ρ.le_ker_iff_forall_character_eq.2 fun n hn ↦ by
-      rw [h, Function.comp_apply, Function.comp_apply, MonoidHom.mem_ker.1 hn, map_one]
-  exact mem_irreducibleCharacters_iff.2 ⟨n, σ, (f.isIrreducible_comp_surjective_iff hf σ).1 hρ,
-    hf.injective_comp_right ((σ.character_comp f).symm.trans h)⟩
-
 /-- **Inflation is a bijection of irreducible characters.** In characteristic zero, composition with
 a surjection `f : G →* H` is a bijection from the irreducible characters of `H`
 onto the irreducible characters of `G` whose kernel contains that of `f`, that is, which take their
@@ -87,13 +75,21 @@ value at `1` on all of `f.ker`. -/
 theorem bijOn_comp_irreducibleCharacters (hf : Function.Surjective f) :
     Set.BijOn (fun β : H → k ↦ β ∘ f) (irreducibleCharacters k H)
       {χ | χ ∈ irreducibleCharacters k G ∧ ∀ n ∈ f.ker, χ n = χ 1} := by
-  refine ⟨fun β hβ ↦ ⟨(comp_mem_irreducibleCharacters_iff hf).2 hβ, fun n hn ↦ by
+  refine ⟨fun β hβ ↦ ⟨f.comp_mem_irreducibleCharacters hf hβ, fun n hn ↦ by
     simp [MonoidHom.mem_ker.1 hn]⟩, hf.injective_comp_right.injOn, fun χ ⟨hχ, hker⟩ ↦ ?_⟩
   obtain ⟨n, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.1 hχ
   have := ρ.isSemisimpleRepresentation_comp_subtype_of_isIrreducible (N := f.ker)
   obtain ⟨σ, rfl⟩ := (ρ.exists_comp_eq_iff_ker_le hf).2 (ρ.le_ker_iff_forall_character_eq.2 hker)
-  rw [σ.character_comp] at hχ ⊢
-  exact ⟨σ.character, (comp_mem_irreducibleCharacters_iff hf).1 hχ, rfl⟩
+  exact ⟨σ.character, mem_irreducibleCharacters_iff.2
+    ⟨n, σ, (f.isIrreducible_comp_surjective_iff hf σ).1 hρ, rfl⟩, (σ.character_comp f).symm⟩
+
+/-- **A function on `H` is an irreducible character exactly when its inflation is one.** -/
+theorem comp_mem_irreducibleCharacters_iff (hf : Function.Surjective f)
+    {β : H → k} : β ∘ f ∈ irreducibleCharacters k G ↔ β ∈ irreducibleCharacters k H := by
+  refine ⟨fun h ↦ ?_, f.comp_mem_irreducibleCharacters hf⟩
+  obtain ⟨β', hβ', h'⟩ := (bijOn_comp_irreducibleCharacters hf).surjOn
+    ⟨h, fun n hn ↦ by simp [MonoidHom.mem_ker.1 hn]⟩
+  rwa [← hf.injective_comp_right h']
 
 end Irreducible
 

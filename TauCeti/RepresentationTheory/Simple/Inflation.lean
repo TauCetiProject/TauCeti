@@ -9,22 +9,22 @@ public import TauCeti.RepresentationTheory.Simple.Basic
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.GroupTheory.PGroup
 import TauCeti.RepresentationTheory.AsModule
-import TauCeti.RepresentationTheory.Basic
-import TauCeti.RepresentationTheory.Induction.Clifford.Basic
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Quotient
-import TauCeti.RepresentationTheory.Unipotent.Semisimple
+import TauCeti.RepresentationTheory.Unipotent.PowerOrder
 
 /-!
 # Inflation of simple representations
 
-Let `f : G →* H` be a surjective homomorphism of groups with kernel `N`, for instance the quotient
-map `G →* G ⧸ N` of a normal subgroup. Composing representations of `H` with `f` preserves
+Let `f : G →* H` be a surjective homomorphism of monoids, for instance the quotient map
+`G →* G ⧸ N` of a normal subgroup of a group. Composing representations of `H` with `f` preserves
 simplicity, so it defines a map `TauCeti.SimpleFDRepClasses.inflate` from the isomorphism classes of
-simple finite-dimensional representations of `H` to those of `G`. It is injective, and its image is
-the set of classes of the simple representations on which `N` acts trivially. If `N` is a
-`p`-group and the field has characteristic `p`, then `N` acts trivially on every simple
-representation and the map is a bijection.
+simple finite-dimensional representations of `H` to those of `G`. It is injective.
+
+If `G` and `H` are groups and `N` is the kernel of `f`, the image is the set of classes of the
+simple representations on which `N` acts trivially. If moreover `N` is a `p`-group and the field has
+characteristic `p`, then `N` acts trivially on every simple representation and the map is a
+bijection.
 
 ## Main definitions
 
@@ -32,6 +32,8 @@ representation and the map is a bijection.
 
 ## Main results
 
+* `TauCeti.SimpleFDRepClasses.inflate_id`, `TauCeti.SimpleFDRepClasses.inflate_comp`: inflation
+  along the identity and along a composite.
 * `TauCeti.SimpleFDRepClasses.inflate_injective`: inflation is injective.
 * `TauCeti.SimpleFDRepClasses.mk_mem_range_inflate_iff`: its image.
 * `TauCeti.SimpleFDRepClasses.inflate_bijective_of_isPGroup`: it is a bijection for `N` a
@@ -52,7 +54,9 @@ namespace TauCeti.SimpleFDRepClasses
 
 universe u v w
 
-variable {k : Type u} {G : Type v} {H : Type w} [Field k] [Group G] [Group H] (f : G →* H)
+section Monoid
+
+variable {k : Type u} {G : Type v} {H : Type w} [Field k] [Monoid G] [Monoid H] (f : G →* H)
   (hf : Function.Surjective f)
 
 /-- The inflation of a simple representation along a surjective homomorphism is simple. -/
@@ -79,6 +83,29 @@ theorem inflate_mk (X : FDRep k H) [Simple X] :
     inflate f hf (mk X) = mk (FDRep.of (X.ρ.comp f : Representation k G X)) :=
   lift_mk X
 
+/-- Inflation along the identity is the identity. -/
+@[simp]
+theorem inflate_id (hf : Function.Surjective (MonoidHom.id G)) :
+    inflate (k := k) (MonoidHom.id G) hf = id := by
+  funext c
+  induction c using ind with | h X hX
+  have := FDRep.simple_comp_of_surjective hf X
+  rw [inflate_mk, id_eq, mk_eq_mk_iff, nonempty_fdRepIso_iff, FDRep.of_ρ', MonoidHom.comp_id]
+  exact ⟨.refl _⟩
+
+/-- Inflation along a composite is the composite of the inflations, in the opposite order. -/
+theorem inflate_comp {K : Type*} [Monoid K] (g : H →* K) (hg : Function.Surjective g)
+    (f : G →* H) (hf : Function.Surjective f) :
+    inflate (k := k) (g.comp f) (hg.comp hf) = inflate f hf ∘ inflate g hg := by
+  funext c
+  induction c using ind with | h X hX
+  have := FDRep.simple_comp_of_surjective (f := g.comp f) (hg.comp hf) X
+  have := FDRep.simple_comp_of_surjective hg X
+  have := FDRep.simple_comp_of_surjective hf (FDRep.of (X.ρ.comp g : Representation k H X))
+  rw [Function.comp_apply, inflate_mk, inflate_mk, inflate_mk, mk_eq_mk_iff,
+    nonempty_fdRepIso_iff, FDRep.of_ρ', FDRep.of_ρ', FDRep.of_ρ', MonoidHom.comp_assoc]
+  exact ⟨.refl _⟩
+
 /-- **Inflation of simple classes is injective.** -/
 theorem inflate_injective : Function.Injective (inflate (k := k) f hf) := by
   intro c d
@@ -89,6 +116,13 @@ theorem inflate_injective : Function.Injective (inflate (k := k) f hf) := by
   rw [inflate_mk, inflate_mk, mk_eq_mk_iff, mk_eq_mk_iff, nonempty_fdRepIso_iff,
     nonempty_fdRepIso_iff, FDRep.of_ρ', FDRep.of_ρ']
   exact (Representation.nonempty_equiv_comp_iff_of_surjective f hf).1
+
+end Monoid
+
+section Group
+
+variable {k : Type u} {G : Type v} {H : Type w} [Field k] [Group G] [Group H] (f : G →* H)
+  (hf : Function.Surjective f)
 
 /-- **The simple classes inflated along `f`** are those of the simple representations on which the
 kernel of `f` acts trivially. -/
@@ -115,11 +149,10 @@ theorem inflate_bijective_of_isPGroup (p : ℕ) [Fact p.Prime] [CharP k p]
     (hp : IsPGroup p f.ker) : Function.Bijective (inflate (k := k) f hf) := by
   refine ⟨inflate_injective f hf, fun c ↦ ?_⟩
   induction c using ind with | h X hX
-  have := FDRep.isIrreducible_of_simple X
   have : ExpChar k p := .prime Fact.out
-  have hss : Representation.IsSemisimpleRepresentation (X.ρ.comp f.ker.subtype) :=
-    Representation.isSemisimpleRepresentation_comp_subtype_of_isIrreducible X.ρ
   exact (mk_mem_range_inflate_iff f hf X).2 <|
-    (Representation.comp_subtype_eq_trivial_iff X.ρ f.ker).1 (hss.eq_trivial_of_isPGroup hp)
+    (FDRep.isIrreducible_of_simple X).le_ker_of_isPGroup hp
+
+end Group
 
 end TauCeti.SimpleFDRepClasses

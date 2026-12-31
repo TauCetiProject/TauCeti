@@ -10,6 +10,7 @@ public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 import TauCeti.Algebra.MonoidAlgebra.Jacobson
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
+import TauCeti.RingTheory.Idempotents.Corner.Central
 
 /-!
 # The average of a normal subgroup and the group algebra of the quotient
@@ -122,8 +123,10 @@ theorem mapDomain_eq_zero_iff_mul_groupAlgebraSubgroupAverage_eq_zero
       refine Subtype.ext ?_
       rw [Submodule.coe_smul, smul_eq_mul, ← hy, Subalgebra.mem_center_iff.1 he y, ← mul_assoc,
         of_apply, single_mul_groupAlgebraSubgroupAverage R N ⟨n, hf ▸ hn⟩]
-    exact congrArg Subtype.val (MonoidAlgebra.smul_eq_zero_of_mapDomainRingHom_eq_zero f htriv
-      (x := x) hx ⟨_, Ideal.mem_span_singleton_self _⟩)
+    rw [← mapDomainRingHom_apply] at hx
+    have h := MonoidAlgebra.smul_eq_zero_of_mapDomainRingHom_eq_zero f htriv hx
+      ⟨_, Ideal.mem_span_singleton_self _⟩
+    rwa [Subtype.ext_iff, Submodule.coe_smul, smul_eq_mul, ZeroMemClass.coe_zero] at h
   · have h := congrArg (mapDomainAlgHom R R f) hx
     rwa [map_mul, mapDomainAlgHom_apply, mapDomainAlgHom_apply,
       mapDomain_groupAlgebraSubgroupAverage hN hf.ge, mul_one, map_zero] at h
@@ -152,7 +155,8 @@ theorem centerMapDomain_eq_zero_iff_mul_centerGroupAlgebraSubgroupAverage_eq_zer
     (hN : IsUnit (Nat.card N : R)) {f : G →* H} (hfs : Function.Surjective f) (hf : f.ker = N)
     {x : Subalgebra.center R (MonoidAlgebra R G)} :
     centerMapDomain R f hfs x = 0 ↔ x * centerGroupAlgebraSubgroupAverage R N = 0 := by
-  rw [Subtype.ext_iff, coe_centerMapDomain, Subtype.ext_iff]
+  rw [Subtype.ext_iff, coe_centerMapDomain, ZeroMemClass.coe_zero, Subtype.ext_iff,
+    MulMemClass.coe_mul, coe_centerGroupAlgebraSubgroupAverage, ZeroMemClass.coe_zero]
   exact mapDomain_eq_zero_iff_mul_groupAlgebraSubgroupAverage_eq_zero hN hf
 
 end CommSemiring
@@ -160,34 +164,6 @@ end CommSemiring
 section CommRing
 
 variable {R : Type*} [CommRing R]
-
-/-- **Surjectivity on centres.** For a surjection `f : G →* H` whose kernel `N` has order a unit of
-`R`, the map `Z(R[G]) → Z(R[H])` is surjective. A preimage `y` in `R[G]` of a central element need
-not be central, but `y e_N` is, with the same image. -/
-theorem centerMapDomain_surjective_of_isUnit_natCard {f : G →* H} (hfs : Function.Surjective f)
-    (hN : IsUnit (Nat.card f.ker : R)) : Function.Surjective (centerMapDomain R f hfs) := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · have := Module.subsingleton R (MonoidAlgebra R H)
-    exact fun c ↦ ⟨0, Subtype.ext (Subsingleton.elim _ _)⟩
-  have : Finite f.ker := Nat.finite_of_card_ne_zero fun h ↦
-    not_isUnit_zero (M₀ := R) (by rwa [h, Nat.cast_zero] at hN)
-  have := Fintype.ofFinite f.ker
-  have he := Subalgebra.mem_center_iff.1 (groupAlgebraSubgroupAverage_mem_center R f.ker)
-  intro c
-  obtain ⟨y, hy⟩ := mapDomainAlgHom_surjective (k := R) (R := R) hfs (c : MonoidAlgebra R H)
-  have hcen : y * groupAlgebraSubgroupAverage R f.ker ∈
-      Subalgebra.center R (MonoidAlgebra R G) := by
-    refine Subalgebra.mem_center_iff.2 fun z ↦ ?_
-    have h0 : mapDomain f (z * y - y * z) = 0 := by
-      rw [← mapDomainAlgHom_apply R R f, map_sub, map_mul, map_mul, hy,
-        Subalgebra.mem_center_iff.1 c.property, sub_self]
-    rw [mapDomain_eq_zero_iff_mul_groupAlgebraSubgroupAverage_eq_zero hN rfl, sub_mul,
-      sub_eq_zero] at h0
-    rw [← mul_assoc, h0, mul_assoc, mul_assoc, he z]
-  refine ⟨⟨_, hcen⟩, Subtype.ext ?_⟩
-  rw [mapDomainAlgHom_apply] at hy
-  rw [coe_centerMapDomain, mapDomain_mul, hy, mapDomain_groupAlgebraSubgroupAverage hN le_rfl,
-    mul_one]
 
 /-- **The group algebra of a quotient by a normal subgroup of invertible order.** For a surjection
 `f : G →* H` whose kernel `N` is finite, of order a unit of `R`, the group algebra `R[H]` is
@@ -236,6 +212,27 @@ theorem val_groupAlgebraSubgroupAverageCornerEquiv_symm_mapDomain (x : MonoidAlg
       he.val_compress_of_commute hc.symm]
     rw [mapDomain_mul, mapDomain_groupAlgebraSubgroupAverage hN hf.ge, one_mul]
   rw [h, he.val_compress_of_commute hc.symm, hc]
+
+/-- **Surjectivity on centres.** For a surjection `f : G →* H` whose kernel `N` has order a unit of
+`R`, the map `Z(R[G]) → Z(R[H])` is surjective: the centre of the direct factor
+`R[G] e_N ≃ₐ[R] R[H]` is contained in the centre of `R[G]`. -/
+theorem centerMapDomain_surjective_of_isUnit_natCard {f : G →* H} (hfs : Function.Surjective f)
+    (hN : IsUnit (Nat.card f.ker : R)) : Function.Surjective (centerMapDomain R f hfs) := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · have := Module.subsingleton R (MonoidAlgebra R H)
+    exact fun c ↦ ⟨0, Subtype.ext (Subsingleton.elim _ _)⟩
+  have : Finite f.ker := Nat.finite_of_card_ne_zero fun h ↦
+    not_isUnit_zero (M₀ := R) (by rwa [h, Nat.cast_zero] at hN)
+  have := Fintype.ofFinite f.ker
+  let E := groupAlgebraSubgroupAverageCornerEquiv hN f hfs rfl
+  intro c
+  have hz : E.symm (c : MonoidAlgebra R H) ∈ Subalgebra.center R _ :=
+    MulEquivClass.apply_mem_center E.symm c.property
+  refine ⟨⟨(E.symm (c : MonoidAlgebra R H)).val, ((isIdempotentElem_groupAlgebraSubgroupAverage R
+    f.ker).val_mem_center_iff (Set.mem_center_iff.1
+      (groupAlgebraSubgroupAverage_mem_center R f.ker))).2 hz⟩, Subtype.ext ?_⟩
+  rw [coe_centerMapDomain, ← groupAlgebraSubgroupAverageCornerEquiv_apply hN f hfs rfl,
+    AlgEquiv.apply_symm_apply]
 
 end CommRing
 

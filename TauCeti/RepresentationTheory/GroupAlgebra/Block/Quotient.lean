@@ -32,7 +32,8 @@ map `G →* G ⧸ N` of a normal subgroup. It induces a homomorphism of centres
 `Z(R[G]) →ₐ[R] Z(R[H])` (`MonoidAlgebra.centerMapDomain`). The image of a block idempotent `b` of
 `R[G]` is a central idempotent of `R[H]`. If `1` is a finite sum of orthogonal block idempotents of
 `R[H]`, for instance for `R` a field and `H` finite, then this image is a sum of some of them, those
-of the blocks that `b` **dominates**.
+of the blocks that `b` **dominates**. The statements that do not mention `N` hold for a surjective
+homomorphism of monoids.
 
 * If `G` is finite and `R` embeds in a commutative Artinian ring, for instance if `R` is a domain,
   every block of `R[H]` is dominated by exactly one block of `R[G]`. This is a partition of the
@@ -79,13 +80,13 @@ open scoped MonoidAlgebra
 
 namespace TauCeti
 
-variable {G H : Type*} [Group G] [Group H] (f : G →* H) (hf : Function.Surjective f)
-
 section Domination
+
+variable {G H : Type*} [Monoid G] [Monoid H] (f : G →* H) (hf : Function.Surjective f)
 
 /-- **Every block of a quotient is dominated by exactly one block.** Let `R` be a commutative
 ring with an embedding `φ` in a commutative Artinian ring `K`, for instance a domain in its field of
-fractions or an Artinian ring in itself, `G` a finite group and `f : G →* H` a surjection. Then
+fractions or an Artinian ring in itself, `G` a finite monoid and `f : G →* H` a surjection. Then
 every block idempotent `c` of `R[H]` lies below the image of exactly one block idempotent of
 `R[G]`. -/
 theorem IsBlockIdempotent.existsUnique_centerMapDomain_mul_eq_self {R K : Type*} [CommRing R]
@@ -105,7 +106,43 @@ theorem exists_centerMapDomain_eq_sum {R : Type*} [CommRing R] {b : Subalgebra.c
     ∃ s : Finset ι, centerMapDomain R f hf b = ∑ i ∈ s, c i :=
   hc.exists_eq_sum_of_isIdempotentElem hcp (hb.map _)
 
+variable {f}
+
+/-- **The simple modules of the image of a block.** For `b ∈ O[G]`, a simple class `c` of `H`
+belongs to the image of `b` in `O[H]` if and only if its inflation belongs to `b`. -/
+theorem inflate_mem_blockSimpleClasses_iff {O k : Type*} [CommSemiring O] [Field k] [Algebra O k]
+    {b : O[G]} (c : SimpleFDRepClasses k H) :
+    SimpleFDRepClasses.inflate f hf c ∈ blockSimpleClasses k b ↔
+      c ∈ blockSimpleClasses k (mapDomain f b) := by
+  induction c using SimpleFDRepClasses.ind with | h X hX
+  have := FDRep.simple_comp_of_surjective hf X
+  rw [SimpleFDRepClasses.inflate_mk, mk_mem_blockSimpleClasses_iff, mk_mem_blockSimpleClasses_iff,
+    FDRep.of_ρ', mapRingHom_mapDomain, Representation.asAlgebraHom_mapDomain]
+
+/-- The augmentation is compatible with `Z(R[G]) → Z(R[H])`. -/
+theorem centerAugmentation_centerMapDomain {R : Type*} [CommRing R]
+    (b : Subalgebra.center R R[G]) :
+    centerAugmentation R H (centerMapDomain R f hf b) = centerAugmentation R G b := by
+  rw [centerAugmentation_apply, centerAugmentation_apply, coe_centerMapDomain,
+    ← augmentation_comp_mapDomainRingHom R f, RingHom.comp_apply, mapDomainRingHom_apply]
+
+/-- **The principal block dominates the principal block**: the principal block of `k[H]` lies below
+the image of the principal block of `k[G]`. -/
+theorem centerMapDomain_principalBlockIdempotent_mul {k : Type*} [Field k] [Finite G] [Finite H] :
+    centerMapDomain k f hf (principalBlockIdempotent k G) * principalBlockIdempotent k H =
+      principalBlockIdempotent k H := by
+  have hH := isBlockIdempotent_principalBlockIdempotent k H
+  rw [mul_comm]
+  refine (hH.mul_eq_zero_or_eq_of_commute
+    ((isBlockIdempotent_principalBlockIdempotent k G).isIdempotentElem.map _)
+    (Commute.all _ _)).resolve_left fun h ↦ one_ne_zero (α := k) ?_
+  have h' := congrArg (centerAugmentation k H) h
+  rwa [map_mul, centerAugmentation_centerMapDomain, centerAugmentation_principalBlockIdempotent,
+    centerAugmentation_principalBlockIdempotent, one_mul, map_zero] at h'
+
 end Domination
+
+variable {G H : Type*} [Group G] [Group H] (f : G →* H) (hf : Function.Surjective f)
 
 section PGroup
 
@@ -118,27 +155,20 @@ nonzero central idempotent of `R[G]` has nonzero image in `R[H]`. -/
 theorem centerMapDomain_ne_zero_of_isPGroup {R : Type*} [CommRing R]
     (hpR : (p : R) ∈ Ring.jacobson R) [Finite f.ker] (hp : IsPGroup p f.ker)
     {b : Subalgebra.center R R[G]} (hb : IsIdempotentElem b) (h0 : b ≠ 0) :
-    centerMapDomain R f hf b ≠ 0 := fun h ↦ h0 <| Subtype.ext <|
-  (hb.map (Subalgebra.center R R[G]).val).eq_zero_of_mapDomain_eq_zero hpR f hp <|
-    (coe_centerMapDomain f hf b).symm.trans (congrArg Subtype.val h)
+    centerMapDomain R f hf b ≠ 0 := by
+  intro h
+  have hb' := hb.map (Subalgebra.center R R[G]).val
+  rw [Subalgebra.coe_val] at hb'
+  rw [Subtype.ext_iff, coe_centerMapDomain, ZeroMemClass.coe_zero] at h
+  refine h0 (Subtype.ext ?_)
+  rw [ZeroMemClass.coe_zero]
+  exact hb'.eq_zero_of_mapDomain_eq_zero hpR f hp h
 
 end PGroup
 
 section Inflation
 
 variable {f} {O : Type*} [CommSemiring O]
-
-/-- **A block of `H` contains a simple module exactly when the blocks of `G` dominating it contain
-its inflation**: for `b ∈ O[G]`, the simple class `c` of `H` belongs to the image of `b` in `O[H]`
-if and only if its inflation belongs to `b`. -/
-theorem inflate_mem_blockSimpleClasses_iff {k : Type*} [Field k] [Algebra O k] {b : O[G]}
-    (c : SimpleFDRepClasses k H) :
-    SimpleFDRepClasses.inflate f hf c ∈ blockSimpleClasses k b ↔
-      c ∈ blockSimpleClasses k (mapDomain f b) := by
-  induction c using SimpleFDRepClasses.ind with | h X hX
-  have := FDRep.simple_comp_of_surjective hf X
-  rw [SimpleFDRepClasses.inflate_mk, mk_mem_blockSimpleClasses_iff, mk_mem_blockSimpleClasses_iff,
-    FDRep.of_ρ', mapRingHom_mapDomain, Representation.asAlgebraHom_mapDomain]
 
 include hf in
 /-- **The characters of the image of a block.** For `b ∈ O[G]`, a function `χ` on `H` is a character
@@ -247,27 +277,6 @@ section Principal
 
 variable {f} {k : Type*} [Field k]
 
-/-- The augmentation is compatible with `Z(R[G]) → Z(R[H])`. -/
-theorem centerAugmentation_centerMapDomain {R : Type*} [CommRing R]
-    (b : Subalgebra.center R R[G]) :
-    centerAugmentation R H (centerMapDomain R f hf b) = centerAugmentation R G b := by
-  rw [centerAugmentation_apply, centerAugmentation_apply, coe_centerMapDomain,
-    ← augmentation_comp_mapDomainRingHom R f, RingHom.comp_apply, mapDomainRingHom_apply]
-
-/-- **The principal block dominates the principal block**: the principal block of `k[H]` lies below
-the image of the principal block of `k[G]`. -/
-theorem centerMapDomain_principalBlockIdempotent_mul [Finite G] [Finite H] :
-    centerMapDomain k f hf (principalBlockIdempotent k G) * principalBlockIdempotent k H =
-      principalBlockIdempotent k H := by
-  have hH := isBlockIdempotent_principalBlockIdempotent k H
-  rw [mul_comm]
-  refine (hH.mul_eq_zero_or_eq_of_commute
-    ((isBlockIdempotent_principalBlockIdempotent k G).isIdempotentElem.map _)
-    (Commute.all _ _)).resolve_left fun h ↦ one_ne_zero (α := k) ?_
-  have h' := congrArg (centerAugmentation k H) h
-  rwa [map_mul, centerAugmentation_centerMapDomain, centerAugmentation_principalBlockIdempotent,
-    centerAugmentation_principalBlockIdempotent, one_mul, map_zero] at h'
-
 variable {N : Subgroup G} [Fintype N]
 
 /-- **The principal block lies below `e_N`** for a normal subgroup `N` of order prime to the
@@ -276,21 +285,14 @@ theorem principalBlockIdempotent_mul_groupAlgebraSubgroupAverage [Finite G] [N.N
     (hk : (Nat.card N : k) ≠ 0) :
     (principalBlockIdempotent k G : k[G]) * groupAlgebraSubgroupAverage k N =
       principalBlockIdempotent k G := by
-  -- The augmentation of `b₀ e_N` is `1`, so `b₀ e_N` is not `0`.
-  have hb := isBlockIdempotent_principalBlockIdempotent k G
-  let e := centerGroupAlgebraSubgroupAverage k N
-  have he : IsIdempotentElem e := isIdempotentElem_centerGroupAlgebraSubgroupAverage k N
+  -- Otherwise the principal block would vanish in `k[G ⧸ N]`, but its image has augmentation `1`.
+  by_contra h
   have hf : Function.Surjective (QuotientGroup.mk' N) := QuotientGroup.mk'_surjective N
-  have hmap : centerMapDomain k _ hf e = 1 :=
-    centerMapDomain_centerGroupAlgebraSubgroupAverage (isUnit_iff_ne_zero.2 hk) hf
-      (QuotientGroup.ker_mk' N).ge
-  have haug : centerAugmentation k G e = 1 := by
-    rw [← centerAugmentation_centerMapDomain hf, hmap, map_one]
-  have h := (hb.mul_eq_zero_or_eq_of_commute he (Commute.all _ _)).resolve_left fun h ↦
-    one_ne_zero (α := k) <| by
-      have h' := congrArg (centerAugmentation k G) h
-      rwa [map_mul, centerAugmentation_principalBlockIdempotent, haug, one_mul, map_zero] at h'
-  exact mul_centerGroupAlgebraSubgroupAverage_eq_self_iff.1 h
+  have h0 := ((isBlockIdempotent_principalBlockIdempotent k G).centerMapDomain_eq_zero_iff hf
+    (isUnit_iff_ne_zero.2 hk) (QuotientGroup.ker_mk' N)).2 h
+  apply one_ne_zero (α := k)
+  rw [← centerAugmentation_principalBlockIdempotent k G, ← centerAugmentation_centerMapDomain hf,
+    h0, map_zero]
 
 /-- **`B₀(G ⧸ N)` is `B₀(G)`** for a normal subgroup `N` of order prime to the characteristic, here
 the kernel of `f : G →* H`: the principal block idempotent of `k[G]` maps to that of `k[H]`. -/

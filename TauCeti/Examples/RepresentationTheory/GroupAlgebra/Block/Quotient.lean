@@ -8,7 +8,6 @@ module
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Quotient
 import Mathlib.Algebra.Field.ZMod
-import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # Regression examples: blocks of `S₃` and of its quotient of order two
@@ -50,9 +49,8 @@ theorem centerMapDomain_signC₂_eq_ePlus_add_eMinus
     {b : Subalgebra.center (ZMod 3) (MonoidAlgebra (ZMod 3) S₃)} (hb : IsBlockIdempotent b) :
     centerMapDomain (ZMod 3) signC₂ signC₂_surjective b = toCenter ePlus + toCenter eMinus := by
   have h := completeOrthogonalIdempotents_ePlus_eMinus.complete
-  rw [Fin.sum_univ_two] at h
-  rw [(isBlockIdempotent_iff_eq_one_zmod_three_s₃ b).1 hb, map_one, ← h]
-  rfl
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at h
+  rw [(isBlockIdempotent_iff_eq_one_zmod_three_s₃ b).1 hb, map_one, h]
 
 /-- The image of the single block of `𝔽₃[S₃]` is not a block of `𝔽₃[C₂]`. -/
 theorem not_isBlockIdempotent_centerMapDomain_signC₂
