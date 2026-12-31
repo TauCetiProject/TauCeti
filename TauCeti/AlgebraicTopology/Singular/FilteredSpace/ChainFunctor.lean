@@ -51,8 +51,8 @@ from `TauCeti.Algebra.Homology.SpectralSequence.Filtered`, which uses cochain co
   (`TauCeti.chainFiltrationSpectralSequencePageXIsoGradedOfFinite`).
 * **Maps.** A natural transformation `α : F ⟶ G` together with a map of filtered spaces induces a
   morphism of filtrations (`TauCeti.chainFiltrationMap`), functorial in both
-  (`TauCeti.chainFiltrationMap_id`, `TauCeti.chainFiltrationMap_comp`), which is a
-  quasi-isomorphism on every stage when `α` is one on every space
+  (`TauCeti.chainFiltrationMap_id`, `TauCeti.chainFiltrationMap_comp`). For the identity of a single
+  filtered space it is a quasi-isomorphism on every stage when `α` is one on every `X q`
   (`TauCeti.quasiIso_chainFiltrationMap_app`). On the abutment the induced morphism is the map in
   homology induced by `F.map g ≫ α.app Y'` (`TauCeti.chainFiltrationAbutmentIso_hom_naturality`),
   and on the pieces of its filtration it is the restriction of that map

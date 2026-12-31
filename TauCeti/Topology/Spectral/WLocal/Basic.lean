@@ -12,6 +12,7 @@ public import Mathlib.Topology.JacobsonSpace
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.Spectral.Basic
 import Mathlib.Topology.Separation.DisjointCover
+public import TauCeti.Topology.LocalSpace
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.LocallyConstant.Fiber
 import TauCeti.Topology.Spectral.ConnectedComponents
@@ -118,6 +119,13 @@ theorem openCoversSplit_iff_isLocallyConstant (X : Type u) [TopologicalSpace X] 
       ∀ 𝒰 : Set (Set X), (∀ U ∈ 𝒰, IsOpen U) → ⋃₀ 𝒰 = Set.univ →
         ∃ s : X → Set X, (∀ x, s x ∈ 𝒰 ∧ x ∈ s x) ∧ IsLocallyConstant s := by
   simp_rw [openCoversSplit_def, ← IsLocallyConstant.iff_isOpen_fiber]
+
+/-- Every open cover of a local space splits by a constant choice of the whole space. -/
+theorem IsLocalSpace.openCoversSplit {X : Type*} [TopologicalSpace X] [IsLocalSpace X] :
+    OpenCoversSplit X := by
+  have h := (isLocalSpace_iff_forall_univ_mem X).mp inferInstance
+  exact (openCoversSplit_iff_isLocallyConstant X).mpr fun 𝒰 ho hc ↦
+    ⟨fun _ ↦ Set.univ, fun x ↦ ⟨h 𝒰 ho hc, Set.mem_univ x⟩, IsLocallyConstant.const _⟩
 
 /-- Dot-notation elimination of `OpenCoversSplit` producing a locally constant member choice on a
 set-of-sets open cover. -/

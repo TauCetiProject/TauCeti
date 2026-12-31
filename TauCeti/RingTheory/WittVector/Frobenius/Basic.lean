@@ -55,6 +55,8 @@ inverse of `V`, a frame in the sense of displays.
   characteristic `p`, `W(f)` commutes with `φ` and `φ⁻¹`.
 * `WittVector.iterate_frobenius_iterate_verschiebung` : `φⁿ (Vⁿ x) = pⁿ x` for every commutative
   ring.
+* `WittVector.charP_of_noZeroDivisors` : if `W(R)` has no zero divisors and `R` is nontrivial, then
+  `R` has characteristic `p`.
 * `WittVector.frobenius_pow_eq_map_iterateFrobenius` : `φⁿ = W(x ↦ x ^ p ^ n)` in characteristic
   `p`.
 * `WittVector.frobenius_teichmuller` : `φ [r] = [r] ^ p` for every commutative ring.
@@ -65,6 +67,8 @@ inverse of `V`, a frame in the sense of displays.
 * `WittVector.frobenius_mem_span_natCast_self` : `φ x ∈ (p, x)`, for every commutative ring.
 * `WittVector.frobeniusEquiv_symm_frobenius`, `WittVector.frobenius_frobeniusEquiv_symm` :
   `φ⁻¹ (φ x) = x` and `φ (φ⁻¹ x) = x` for perfect `R`, with `φ` written as `WittVector.frobenius`.
+  The ring homomorphisms underlying `WittVector.frobeniusEquiv p R` and its inverse are registered
+  as a `RingHomInvPair`, so that there are semilinear equivalences over them.
 * `WittVector.verschiebung_eq_frobeniusEquiv_symm_mul` : `V x = φ⁻¹ x * p` for perfect `R`.
 * `WittVector.mem_span_p_iff_exists_verschiebung` : `p 𝕎 R = V (𝕎 R)` for perfect `R`.
 * `WittVector.frobenius_surjective`, `WittVector.coeff_zero_eq_zero_iff_p_dvd` :
@@ -195,6 +199,19 @@ theorem verschiebung_mul_verschiebung {p : ℕ} [Fact p.Prime] {R : Type*} [Comm
   rw [← verschiebung_mul_frobenius, frobenius_verschiebung, ← mul_assoc, ← nsmul_eq_mul',
     map_nsmul, nsmul_eq_mul]
 
+/-- If `R` is nontrivial and `W(R)` has no zero divisors, then `R` has characteristic `p`. So the
+characteristic hypothesis in the instance that `W(R)` has no zero divisors is necessary. -/
+theorem charP_of_noZeroDivisors (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R]
+    [Nontrivial R] [NoZeroDivisors (WittVector p R)] : CharP R p := by
+  -- `V(1) ^ 2 = p V(1)` gives `V(1) = p`, and the zeroth coordinate of `V(1)` is `0`.
+  have hV0 : verschiebung (1 : WittVector p R) ≠ 0 := fun h ↦ by
+    simpa using congr(($h).coeff 1)
+  have hV : verschiebung (1 : WittVector p R) = p := by
+    refine mul_left_cancel₀ hV0 ?_
+    rw [verschiebung_mul_verschiebung, mul_one, mul_comm]
+  rw [CharP.charP_iff_prime_eq_zero Fact.out, ← map_natCast (constantCoeff (p := p)), ← hV,
+    constantCoeff_apply, verschiebung_coeff_zero]
+
 /-- Powers of a Verschiebung image satisfy `V(y)^(n + 1) = p^n * V(y^(n + 1))`. -/
 theorem verschiebung_pow_succ {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
     (y : WittVector p R) (n : ℕ) :
@@ -315,6 +332,18 @@ Witt-vector Frobenius. -/
 theorem frobenius_frobeniusEquiv_symm [PerfectRing R p] (x : WittVector p R) :
     frobenius ((frobeniusEquiv p R).symm x) = x :=
   (frobeniusEquiv p R).apply_symm_apply x
+
+/-- The Frobenius automorphism of `𝕎 R` and its inverse, as a pair of inverse ring homomorphisms:
+semilinear equivalences for either of them can be formed and inverted. -/
+instance [PerfectRing R p] :
+    RingHomInvPair (frobeniusEquiv p R : WittVector p R →+* WittVector p R)
+      (frobeniusEquiv p R).symm :=
+  .of_ringEquiv _
+
+instance [PerfectRing R p] :
+    RingHomInvPair ((frobeniusEquiv p R).symm : WittVector p R →+* WittVector p R)
+      (frobeniusEquiv p R) :=
+  .of_ringEquiv_symm _
 
 /-- For a perfect ring of characteristic `p`, the Verschiebung is `p` times the inverse of the
 Frobenius: `V x = φ⁻¹ x * p`. -/

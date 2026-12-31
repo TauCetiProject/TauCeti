@@ -276,11 +276,12 @@ when multiplication by `i` on the fibres acts on it as multiplication of its val
 theorem mem_range_extendComplexCLM_iff {S : BundleDistribution I M F V ℂ} :
     S ∈ Set.range (extendComplexCLM : BundleDistribution I M F V →L[ℝ] _) ↔
       mapCLM (contMDiff_fiberSMulCLM F V Complex.I) S = Complex.I • S := by
-  refine ⟨?_, fun h ↦ ⟨_, (eq_extendComplexCLM fun τ ↦ ?_).symm⟩⟩
-  · rintro ⟨u, rfl⟩
-    exact mapCLM_fiberSMulCLM_extendComplexCLM Complex.I u
-  · have hτ := DFunLike.congr_fun h τ
-    rwa [mapCLM_apply, _root_.smul_apply, smul_eq_mul] at hτ
+  have h : mapCLM (contMDiff_fiberSMulCLM F V Complex.I) S =
+      (precompCLM (contMDiff_fiberSMulCLM F V Complex.I)).precompCompactConvergenceCLM ℂ S := by
+    ext τ
+    rw [mapCLM_apply, precompCompactConvergenceCLM_apply_apply]
+  rw [h]
+  exact CompactConvergenceCLM.mem_range_extendComplexCLMOf_iff precompCLM_I_precompCLM_I
 
 /-- **The complex-linear extension through the bundle map `v ↦ i v`**: `u_ℂ = u - i (i u)`, where
 `u` is read with complex values, the inner `i` acts on the fibres and the outer one on the

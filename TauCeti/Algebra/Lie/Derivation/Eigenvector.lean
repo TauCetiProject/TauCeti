@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Derivation.Basic
-public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.Algebraic.Basic
+import TauCeti.RingTheory.Algebraic.LinearIndependent
 
 /-!
 # Algebraic eigenvectors of associative derivations
@@ -57,22 +57,8 @@ the ambient algebra may be infinite dimensional. -/
 theorem isNilpotent_of_isAlgebraic_of_apply_eq_smul [IsDomain R] [CharZero R]
     [Module.IsTorsionFree R A] (D : derivationLieAlgebra R A) {x : A} {c : R}
     (hx : IsAlgebraic R x) (hc : c ≠ 0) (hDx : (D : Module.End R A) x = c • x) :
-    IsNilpotent x := by
-  classical
-  by_contra hnil
-  have hpowers : LinearIndependent R (fun n : ℕ => x ^ n) :=
-    (D : Module.End R A).eigenvectors_linearIndependent' (fun n : ℕ => n * c)
-      (fun i j hij => Nat.cast_injective (mul_right_cancel₀ hc hij)) _ fun n =>
-        ⟨Module.End.mem_eigenspace_iff.mpr (apply_pow_of_apply_eq_smul D hDx n),
-          fun hn => hnil ⟨n, hn⟩⟩
-  obtain ⟨p, hp, hpx⟩ := hx
-  rw [Polynomial.aeval_eq_sum_range] at hpx
-  have hcoeff := linearIndependent_iff'.mp hpowers (Finset.range (p.natDegree + 1))
-    (fun n => p.coeff n) hpx
-  apply hp
-  ext n
-  by_cases hn : n < p.natDegree + 1
-  · simpa using hcoeff n (Finset.mem_range.mpr hn)
-  · exact (Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)).trans (by simp)
+    IsNilpotent x :=
+  hx.isNilpotent_of_forall_apply_pow_eq_smul (D : Module.End R A) (μ := fun n ↦ (n : R) * c)
+    (fun _ _ hij ↦ Nat.cast_injective (mul_right_cancel₀ hc hij)) (apply_pow_of_apply_eq_smul D hDx)
 
 end TauCeti.derivationLieAlgebra

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.TrivSqZeroExt
+import Mathlib.RingTheory.DualNumber
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # First-order thickenings of commutative algebras
@@ -23,7 +25,11 @@ ideal has square zero, but no generator is chosen.
 
 ## Main results
 
-* `CommAlgCat.isFirstOrderThickening_dualNumberFst`: the dual numbers.
+* `CommAlgCat.isFirstOrderThickening_dualNumberFst` and
+  `CommAlgCat.isFirstOrderThickening_fstHom`: the dual numbers, as the object
+  `CommAlgCat.dualNumber A` and as Mathlib's algebra `A[ε]`.
+* `CommAlgCat.IsFirstOrderThickening.exists_eq_add_mul`: if `f` has a section `s`, every element of
+  `R` has the form `s a + e * s b`, with `a` its reduction.
 -/
 
 public section
@@ -53,9 +59,32 @@ theorem isFirstOrderThickening_dualNumberFst {k : Type u} [CommRing k] (A : Comm
   map_eq_zero_iff _ := dualNumberFst_eq_zero_iff
   mul_self := dualNumberEps_mul_dualNumberEps
 
+open TrivSqZeroExt DualNumber in
+/-- The reduction `A[ε] → A` of Mathlib's algebra of dual numbers is a first-order thickening with
+parameter `ε`. For the object `CommAlgCat.dualNumber A` this is
+`CommAlgCat.isFirstOrderThickening_dualNumberFst`. -/
+theorem isFirstOrderThickening_fstHom (k : Type w) [CommRing k] (A : Type u) [CommRing A]
+    [Algebra k A] :
+    IsFirstOrderThickening (ofHom (fstHom k A A) : of k A[ε] ⟶ of k A) ε where
+  surjective a := ⟨inl a, fst_inl A a⟩
+  map_eq_zero_iff _ := fst_eq_zero_iff_eps_dvd
+  mul_self := eps_mul_eps
+
 /-- The parameter of a first-order thickening reduces to zero. -/
 theorem IsFirstOrderThickening.map_eq_zero {k : Type w} [CommRing k] {R S : CommAlgCat.{u} k}
     {f : R ⟶ S} {e : R} (h : IsFirstOrderThickening f e) : f.hom e = 0 :=
   (h.map_eq_zero_iff e).2 dvd_rfl
+
+/-- If a first-order thickening `f` with parameter `e` has a section `s`, every element `r` has the
+form `s a + e * s b`, where `a = f r` is its reduction. -/
+theorem IsFirstOrderThickening.exists_eq_add_mul {k : Type w} [CommRing k] {R S : CommAlgCat.{u} k}
+    {f : R ⟶ S} {e : R} (h : IsFirstOrderThickening f e) {s : S ⟶ R} (hs : s ≫ f = 𝟙 S) (r : R) :
+    ∃ b : S, r = s.hom (f.hom r) + e * s.hom b := by
+  have hdvd (r : R) : e ∣ r - s.hom (f.hom r) := by
+    rw [← h.map_eq_zero_iff, map_sub, sub_eq_zero]
+    exact (ConcreteCategory.congr_hom hs (f.hom r)).symm
+  obtain ⟨r', hr⟩ := hdvd r
+  obtain ⟨r'', hr'⟩ := hdvd r'
+  exact ⟨f.hom r', by linear_combination hr + e * hr' + r'' * h.mul_self⟩
 
 end CommAlgCat

@@ -35,6 +35,8 @@ subspaces are the maximal abelian subspaces of `⊤`.
   element of `S` lies in a maximal one.
 * `Submodule.IsMaximalAbelianIn.eq_bot_iff`: a maximal abelian subspace of `S` is zero exactly
   when `S` is.
+* `Submodule.IsMaximalAbelianIn.pairwise_commute`: in an associative algebra, the elements of a
+  maximal abelian subspace commute.
 * `TauCeti.iInf_ker_ad_eq_of_forall_lt`: a maximal abelian subspace is its own centralizer.
 * `TauCeti.exists_maximal_commuting_submodule`: every Lie algebra has a maximal commutative
   subspace.
@@ -119,6 +121,18 @@ theorem eq_bot_iff (h𝔱 : 𝔱.IsMaximalAbelianIn S) : 𝔱 = ⊥ ↔ S = ⊥ 
   exact h𝔱.mem_of_forall_lie_eq_zero hx fun t ht ↦ by
     rw [h, mem_bot] at ht
     rw [ht, zero_lie]
+
+section Associative
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- In an associative algebra with the commutator bracket, the elements of a maximal abelian
+subspace commute with each other. -/
+theorem pairwise_commute {A : Type*} [Ring A] [Algebra R A] {𝔱 S : Submodule R A}
+    (h𝔱 : 𝔱.IsMaximalAbelianIn S) : (𝔱 : Set A).Pairwise Commute :=
+  fun _ hx _ hy _ ↦ commute_iff_lie_eq.2 (h𝔱.lie_eq_zero hx hy)
+
+end Associative
 
 end IsMaximalAbelianIn
 

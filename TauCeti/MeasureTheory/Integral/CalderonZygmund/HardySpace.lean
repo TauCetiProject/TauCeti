@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.Measure.Doubling
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.Operator.LocalBound
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
-import TauCeti.MeasureTheory.Integral.CalderonZygmund.WeakType
+import TauCeti.MeasureTheory.Integral.CalderonZygmund.Hormander
 
 /-!
 # Singular integral operators map Hardy atoms to `L¹` with a uniform bound

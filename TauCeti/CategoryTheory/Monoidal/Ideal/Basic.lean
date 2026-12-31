@@ -19,9 +19,11 @@ inclusion, and the intersection of a set of tensor ideals is a tensor ideal, so 
 complete lattice.
 
 The kernel `F.kerIdeal` of an additive lax monoidal functor `F` with epimorphic tensorators, out
-of a monoidal preadditive category, is a tensor ideal: the tensorator of `F` carries `F.map (W ◁ f)`
-to `F.obj W ◁ F.map f`, and whiskering by `W` sends zero to zero in the source. A strong monoidal
-functor has invertible, hence epimorphic, tensorators.
+of a monoidal preadditive category, is a tensor ideal. Indeed, the tensorator `μ` of `F` is natural,
+`(F.obj W ◁ F.map f) ≫ μ = μ ≫ F.map (W ◁ f)`, so `μ ≫ F.map (W ◁ f)` depends only on `F.map f`.
+If `F.map f = 0`, it is equal to `μ ≫ F.map (W ◁ 0)`, which is zero because whiskering by `W` sends
+zero to zero in the source; as `μ` is an epimorphism, `F.map (W ◁ f) = 0`. Whiskering on the right
+is similar. A strong monoidal functor has invertible, hence epimorphic, tensorators.
 
 ## Main definitions
 
