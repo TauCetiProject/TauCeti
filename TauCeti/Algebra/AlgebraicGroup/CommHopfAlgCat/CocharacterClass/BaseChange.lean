@@ -57,6 +57,22 @@ theorem baseChange_map {H : CommHopfAlgCat.{u} R} (f : H ⟶ G) (C : Cocharacter
   rw [map_ofHom, baseChange_ofHom, baseChange_ofHom, map_ofHom,
     CommHopfAlgCat.ofHom_baseChangeCocharacter_comp]
 
+/-- Extending over the identity and identifying the base change with the original group
+recovers the given conjugacy class. -/
+@[simp]
+theorem map_baseChangeSelfIso_inv_baseChange (C : CocharacterClass G) :
+    map G.baseChangeSelfIso.inv (baseChange R C) = C := by
+  refine induction_on C fun μ ↦ ?_
+  rw [baseChange_ofHom, map_ofHom]
+  apply congrArg ofHom
+  apply CommHopfAlgCat.hom_ext
+  rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom]
+  apply DFunLike.ext
+  intro h
+  rw [BialgHom.comp_apply, CommHopfAlgCat.baseChangeSelfIso_inv_apply,
+    BialgHom.baseChangeCocharacter_tmul, one_smul, Algebra.ofId_self,
+    AddMonoidAlgebra.mapAlgHom_id, AlgHom.id_apply]
+
 /-- Extending a class through `S` agrees with extending it directly to `K` after identifying
 the two base changes of the group by the canonical isomorphism. -/
 @[simp]

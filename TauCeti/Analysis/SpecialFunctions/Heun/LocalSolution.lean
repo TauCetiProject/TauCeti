@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Analytic.Basic
 public import TauCeti.Analysis.SpecialFunctions.Heun.Basic
+public import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Topology.Algebra.Module.Cardinality
-import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Group.Basic
 
@@ -33,6 +33,7 @@ Heun's equation analytic at `0` with value `1` there when `a ≠ 0` and
 
 ## Main results
 
+* `TauCeti.isRecurrenceSolution_heunLocalCoeff`: the divided recurrence for all parameters.
 * `TauCeti.mul_heunLocalCoeff_one`, `TauCeti.heunR_mul_heunLocalCoeff_add_two`: the recurrence.
 * `TauCeti.heunLocalCoeff_zero_left_succ`: for `a = 0`, every `cⱼ` with `j ≥ 1` vanishes.
 * `TauCeti.heunLocal_zero_left`: `Hl(0, q; α, β, γ, δ; z) = 1` for every `z`.
@@ -161,6 +162,29 @@ theorem heunLocalCoeff_add_two (j : ℕ) :
       ((heunQ a α β γ δ (j + 1) + q) * heunLocalCoeff a q α β γ δ (j + 1)
         - heunP α β (j + 1) * heunLocalCoeff a q α β γ δ j) / heunR a γ (j + 1) :=
   (rfl)
+
+/-- The coefficients of `Hl` solve the recurrence `cⱼ₊₁ = ((Qⱼ + q)/Rⱼ) cⱼ + (-Pⱼ/Rⱼ) cⱼ₋₁` for
+`j ≥ 1`. When some `Rⱼ` vanishes, both sides use `x / 0 = 0`. -/
+theorem isRecurrenceSolution_heunLocalCoeff : IsRecurrenceSolution
+    (fun n => -heunP α β n / heunR a γ n) (fun n => (heunQ a α β γ δ n + q) / heunR a γ n)
+    (heunLocalCoeff a q α β γ δ) := by
+  refine isRecurrenceSolution_iff.2 fun n hn => ?_
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  rw [heunLocalCoeff_add_two, Nat.add_sub_cancel]
+  ring
+
+/-- The sequence of coefficients of `Hl` is not zero, since `c₀ = 1`. -/
+@[simp] theorem heunLocalCoeff_ne_zero : heunLocalCoeff a q α β γ δ ≠ 0 := fun h => by
+  simpa using congrFun h 0
+
+/-- For `a ≠ 0`, `γ ∉ {-1, -2, …}` and `α, β ∉ {0, -1, -2, …}` the coefficients `-Pₙ/Rₙ` with
+`n ≥ 1` are nonzero. -/
+theorem neg_heunP_div_heunR_ne_zero (ha : a ≠ 0) (hγ : ∀ n : ℕ, γ ≠ -(n + 1))
+    (hα : ∀ n : ℕ, α ≠ -n) (hβ : ∀ n : ℕ, β ≠ -n) ⦃n : ℕ⦄ (hn : 1 ≤ n) :
+    -heunP α β n / heunR a γ n ≠ 0 := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  refine div_ne_zero (neg_ne_zero.2 ?_) (heunR_ne_zero ha (by exact_mod_cast hγ n))
+  simp [hα n, hβ n]
 
 /-- The first relation `aγ c₁ = q c₀` of the coefficients of `Hl` (DLMF 31.3.2), for `aγ ≠ 0`. -/
 theorem mul_heunLocalCoeff_one (ha : a ≠ 0) (hγ : γ ≠ 0) :

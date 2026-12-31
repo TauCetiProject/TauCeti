@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Lie.Subalgebra.Fixed.Basic
 import Mathlib.Algebra.Lie.AdjointAction.Derivation
 import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.FixedSubmodule
@@ -70,6 +71,7 @@ operator `ad x` is skew-adjoint for `B_θ`, and for `x ∈ 𝔭` it is self-adjo
   twisted form of `B`.
 * `LieEquiv.twistedForm_map_map_of_intertwine`, `LieEquiv.twistedForm_map_map_of_commute`: the
   isometries of twisted forms given by isometries of `B` that intertwine or commute with `θ`.
+* `LieEquiv.nondegenerate_twistedForm_iff`: `B_θ` is nondegenerate exactly when `B` is.
 * `LieEquiv.nondegenerate_of_anisotropic_twistedForm`: `B` is nondegenerate if its twisted form is
   anisotropic.
 * `LieEquiv.twistedKillingForm_map_map_of_intertwine`,
@@ -353,16 +355,21 @@ theorem posDef_twistedForm {K L : Type*} [Field K] [LinearOrder K] [IsStrictOrde
       · exact (hpos p hp hp0).le
     linarith
 
+/-- The twisted form of `B` is nondegenerate exactly when `B` is. -/
+@[simp]
+theorem nondegenerate_twistedForm_iff : (θ.twistedForm B).Nondegenerate ↔ B.Nondegenerate := by
+  have h : θ.twistedForm B = -(LinearEquiv.refl R L).arrowCongr
+      (θ.toLinearEquiv.symm.arrowCongr (LinearEquiv.refl R R)) B := by
+    ext x y
+    simp [LinearEquiv.arrowCongr_apply]
+  rw [h, TauCeti.BilinForm.nondegenerate_neg_iff, LinearMap.BilinForm.Nondegenerate,
+    LinearMap.nondegenerate_congr_iff]
+
 /-- A bilinear form whose twisted form is anisotropic, for instance positive definite, is
 nondegenerate. -/
 theorem nondegenerate_of_anisotropic_twistedForm
-    (h : (θ.twistedForm B).toQuadraticMap.Anisotropic) : B.Nondegenerate := by
-  refine ⟨fun x hx ↦ h x ?_, fun y hy ↦ ?_⟩
-  · rw [LinearMap.BilinMap.toQuadraticMap_apply, twistedForm_apply, hx, neg_zero]
-  · have h0 : θ.symm y = 0 := h _ <| by
-      rw [LinearMap.BilinMap.toQuadraticMap_apply, twistedForm_apply, apply_symm_apply, hy,
-        neg_zero]
-    simpa using congrArg θ h0
+    (h : (θ.twistedForm B).toQuadraticMap.Anisotropic) : B.Nondegenerate :=
+  nondegenerate_twistedForm_iff.1 (LinearMap.BilinForm.nondegenerate_of_anisotropic _ h)
 
 end TwistedForm
 

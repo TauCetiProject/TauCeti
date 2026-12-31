@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.AlgebraicGeometry.RationalPoint.FixedField
 import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp.Points
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Hom
 
 /-!
 # The group of points of an abelian variety
@@ -249,25 +250,16 @@ variable (A) (L M : Type u) [Field L] [Algebra K L] [CommRing M] [Algebra K M] [
 `K → L → M`, the group `(A.baseChange L)(M)` is `A(M)`, by projection to `A`. -/
 noncomputable def baseChangeEquiv : (A.baseChange L).Points M ≃+ A.Points M :=
   ((baseChangePointMulEquiv A L _).trans
-    ((yonedaGrpObj A.toOver).mapIso
-      (overMapObjOverMkIsoOverMk K L M).symm.op).groupIsoToMulEquiv).toAdditive
+    (Hom.mulEquivCongrLeft (overMapObjOverMkIsoOverMk K L M) A.toOver)).toAdditive
 
 variable {A L M}
-
-/-- The comparison of points is the adjunction between extension and restriction of the base,
-followed by the identification of the two structures of `Spec M` over `Spec K`. -/
-private theorem toMul_baseChangeEquiv (P : (A.baseChange L).Points M) :
-    (baseChangeEquiv A L M P).toMul =
-      (overMapObjOverMkIsoOverMk K L M).inv ≫ baseChangePointMulEquiv A L _ P.toMul :=
-  rfl
 
 /-- The comparison of points composes a point of `A.baseChange L` with the projection to `A`. -/
 @[simp]
 theorem toMul_baseChangeEquiv_left (P : (A.baseChange L).Points M) :
     (baseChangeEquiv A L M P).toMul.left = P.toMul.left ≫ A.baseChangeπ L := by
-  rw [toMul_baseChangeEquiv, Over.comp_left, overMapObjOverMkIsoOverMk_inv_left,
-    ← baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ]
-  exact Category.id_comp _
+  unfold baseChangeEquiv
+  simp
 
 /-- The comparison of points commutes with extension of scalars. -/
 theorem baseChangeEquiv_map [Algebra L N] [IsScalarTower K L N]

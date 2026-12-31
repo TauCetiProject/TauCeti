@@ -30,7 +30,7 @@ The transition `hopfTransition i j` takes the section in chart `i` to the sectio
 by scalar multiplication. On `CP¹` it gives `g₀₁([1:z]) = conj z / ‖z‖` for `z ≠ 0`.
 
 The local charts are the topological Hopf charts of `hopfTrivialization` (Hatcher,
-*Algebraic Topology*, §4.2, Example 4.45). The presentation of a principal bundle on the
+*Algebraic Topology*, §4.2, Example 4.44). The presentation of a principal bundle on the
 fibres of its projection uses `MapFiber.Atlas.principalBundle`.
 -/
 

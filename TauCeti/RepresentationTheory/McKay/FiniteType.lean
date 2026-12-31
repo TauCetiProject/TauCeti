@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Basic
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 public import TauCeti.RepresentationTheory.McKay.Matrix
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Extension
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classification
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Indecomposable
 
@@ -37,6 +40,13 @@ zero entry, so it cannot be split across two components. When the whole McKay gr
 the classification of connected finite-type Cartan matrices then identifies `C′` with the Cartan
 matrix of a unique valid simply-laced Dynkin type: one of type `A`, `D` or `E`.
 
+Then `x` is a dominant root of that type, `C′ x = m ≥ 0`, of norm two, so it is the highest root
+(`TauCeti.DynkinType.isGreatest_normTwoShell_of_mulVec_nonneg`), and `m` is minus the column of the
+affine node of the affine diagram extending it. Extending the relabelling by sending `i₀` to the
+affine node identifies the whole McKay form `2 • 1 - M` with the generalized Cartan matrix of a
+valid affine simply-laced diagram, and `δ` with its marks
+(`Matrix.IsSymm.exists_affineDynkinType_of_submatrix_eq_cartanMatrix`).
+
 ## Main results
 
 * `FDRep.posDef_submatrix_finrank_smul_one_sub_mcKayMatrix`: the McKay form with one vertex
@@ -56,6 +66,9 @@ matrix of a unique valid simply-laced Dynkin type: one of type `A`, `D` or `E`.
   `FDRep.existsUnique_dynkinType_submatrix_two_smul_one_sub_mcKayMatrix`: for `d = 2`, a loop-free
   McKay graph, and `δᵢ₀ = 1`, the diagram of `C′` is connected, and `C′` is the Cartan matrix of a
   unique valid simply-laced Dynkin type.
+* `FDRep.exists_affineDynkinType_two_smul_one_sub_mcKayMatrix`: under the same hypotheses,
+  `2 • 1 - M` is the generalized Cartan matrix of a valid affine simply-laced diagram, with `i₀` at
+  its affine node and `δ` as its marks.
 
 ## References
 
@@ -75,6 +88,13 @@ variable {k : Type*} {G : Type*} [Field k] [IsAlgClosed k] [Group G]
   [Invertible (Nat.card G : k)] {V : Type*} [AddCommGroup V] [Module k V] [FiniteDimensional k V]
   (ρ : Representation k G V)
 
+/-- The degrees form a null vector of the McKay form `(dim ρ) • 1 - M`. -/
+private theorem finrank_smul_one_sub_mcKayMatrix_mulVec_characterDegree :
+    ((finrank k V : ℤ) • (1 : Matrix _ _ ℤ) - ρ.mcKayMatrix.map (Nat.cast : ℕ → ℤ)) *ᵥ
+      (fun i ↦ (characterDegree k i : ℤ)) = 0 := by
+  rw [sub_mulVec, mcKayMatrix_map_natCast_mulVec_characterDegree, smul_mulVec, one_mulVec,
+    sub_self]
+
 /-- **The deleted McKay form on the remaining degrees**: for any vertex `i₀`, the restriction `C′`
 of `(dim ρ) • 1 - M` to the other vertices sends the vector `x` of their degrees to the column of
 `M` at `i₀` scaled by `δ i₀`, that is `(C′ x)ᵢ = Mᵢᵢ₀ δᵢ₀`. This is the row `i` of `M δ = (dim ρ) δ`
@@ -84,17 +104,11 @@ theorem submatrix_finrank_smul_one_sub_mcKayMatrix_mulVec_characterDegree
     (((finrank k V : ℤ) • (1 : Matrix _ _ ℤ) - ρ.mcKayMatrix.map (Nat.cast : ℕ → ℤ)).submatrix
         (Subtype.val : {i // i ≠ i₀} → _) Subtype.val) *ᵥ
         (fun a : {i // i ≠ i₀} ↦ (characterDegree k a.val : ℤ)) =
-      fun a ↦ (ρ.mcKayMatrix a.val i₀ : ℤ) * characterDegree k i₀ := by
-  classical
-  funext a
-  have h := congrFun (ρ.mcKayMatrix_map_natCast_mulVec_characterDegree (K := ℤ)) a.val
-  rw [mulVec, dotProduct, Fintype.sum_eq_add_sum_subtype_ne _ i₀] at h
-  simp only [mulVec, dotProduct, submatrix_apply, Matrix.sub_apply, Matrix.smul_apply,
-    Matrix.map_apply, Matrix.one_apply, sub_mul, Finset.sum_sub_distrib, smul_eq_mul, mul_ite,
-    mul_one, mul_zero, ite_mul, zero_mul, Subtype.val_inj, Finset.sum_ite_eq, Finset.mem_univ,
-    ite_true] at h ⊢
-  simp only [Pi.smul_apply, smul_eq_mul] at h
-  linarith
+      fun a ↦ (ρ.mcKayMatrix a.val i₀ : ℤ) * characterDegree k i₀ :=
+  (submatrix_mulVec_comp_of_mulVec_eq_zero ρ.finrank_smul_one_sub_mcKayMatrix_mulVec_characterDegree
+    (i₀ := i₀) Subtype.val_injective (by ext; simp)).trans <| funext fun a ↦ by
+      simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.map_apply,
+        Matrix.one_apply_ne a.property, smul_zero, zero_sub, neg_mul, neg_neg]
 
 /-- **The column of the McKay matrix at a deleted vertex, paired with the degrees**: in
 characteristic zero, `∑ᵢ Mᵢᵢ₀ δᵢ = ((dim ρ) - Mᵢ₀ᵢ₀) δᵢ₀`, the sum running over the vertices
@@ -124,10 +138,21 @@ theorem characterDegree_dotProduct_submatrix_finrank_smul_one_sub_mcKayMatrix_mu
           (Subtype.val : {i // i ≠ i₀} → _) Subtype.val) *ᵥ
         (fun a : {i // i ≠ i₀} ↦ (characterDegree k a.val : ℤ)) =
       ((finrank k V : ℤ) - ρ.mcKayMatrix i₀ i₀) * characterDegree k i₀ ^ 2 := by
-  rw [submatrix_finrank_smul_one_sub_mcKayMatrix_mulVec_characterDegree, dotProduct]
-  simp_rw [← mul_assoc, mul_comm (characterDegree k _ : ℤ) (ρ.mcKayMatrix _ i₀ : ℤ)]
-  rw [← Finset.sum_mul, sum_subtype_ne_mcKayMatrix_mul_characterDegree]
-  ring
+  -- The degrees are also a left null vector, by `δ M = (dim ρ) δ`.
+  have hδ' : (fun i ↦ (characterDegree k i : ℤ)) ᵥ*
+      ((finrank k V : ℤ) • (1 : Matrix _ _ ℤ) - ρ.mcKayMatrix.map (Nat.cast : ℕ → ℤ)) = 0 := by
+    funext i
+    have h := (Nat.castRingHom ℤ).map_vecMul ρ.mcKayMatrix (characterDegree k) i
+    rw [ρ.characterDegree_vecMul_mcKayMatrix] at h
+    simp only [vecMul_sub, vecMul_smul, vecMul_one, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+      Pi.zero_apply]
+    simp only [Nat.coe_castRingHom, Pi.smul_apply, smul_eq_mul, Nat.cast_mul] at h
+    exact sub_eq_zero.mpr h
+  refine (comp_dotProduct_submatrix_mulVec_comp_of_mulVec_eq_zero
+    ρ.finrank_smul_one_sub_mcKayMatrix_mulVec_characterDegree hδ' (i₀ := i₀)
+    Subtype.val_injective (by ext; simp)).trans ?_
+  simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply_eq, Matrix.map_apply,
+    smul_eq_mul, mul_one]
 
 end Representation
 
@@ -286,5 +311,41 @@ theorem existsUnique_dynkinType_submatrix_two_smul_one_sub_mcKayMatrix (V : FDRe
     fun i _ ↦ hloop i).existsUnique_dynkinType_of_isSimplyLaced
       (connected_diagramGraph_submatrix_two_smul_one_sub_mcKayMatrix V hV h hV₂ hloop hi₀)
       (isSimplyLaced_submatrix_two_smul_one_sub_mcKayMatrix V hV h hV₂ i₀)
+
+/-- **For `d = 2` and a loop-free McKay graph, the McKay form is an affine Cartan matrix, with a
+one-dimensional vertex at the affine node and the degrees as marks**: for a faithful
+two-dimensional complex representation `V` whose character is invariant under inversion, and whose
+McKay graph has no loops, and for a vertex `i₀` with `δ i₀ = 1`, there is a valid affine
+simply-laced diagram `t` and a relabelling `e` of the irreducible representations by its nodes
+such that `2 • 1 - M` is the generalized Cartan matrix of `t`, `e` sends `i₀` to the affine node,
+and the degree of each irreducible representation is the mark of its node. For `i₀` the trivial
+representation, this is the McKay correspondence for such `V`. The degrees of the other vertices
+are the coefficients of the highest root of the finite Dynkin diagram left by deleting `i₀`
+(`TauCeti.DynkinType.isGreatest_normTwoShell_of_mulVec_nonneg`). -/
+theorem exists_affineDynkinType_two_smul_one_sub_mcKayMatrix (V : FDRep ℂ G)
+    (hV : Function.Injective V.ρ) (h : ∀ g, V.character g⁻¹ = V.character g)
+    (hV₂ : finrank ℂ V = 2) (hloop : ∀ i, mcKayMatrix V.ρ i i = 0)
+    {i₀ : Fin (Nat.card (ConjClasses G))} (hi₀ : characterDegree ℂ i₀ = 1) :
+    ∃ t : AffineDynkinType, t.Valid ∧ ∃ e : Fin (Nat.card (ConjClasses G)) ≃ Fin t.nodes,
+      e i₀ = t.affineNode ∧
+      (∀ i j, ((2 : ℤ) • (1 : Matrix _ _ ℤ) - (mcKayMatrix V.ρ).map (Nat.cast : ℕ → ℤ) :
+        Matrix _ _ ℤ) i j = t.cartanMatrix (e i) (e j)) ∧
+      ∀ i, (characterDegree ℂ i : ℤ) = t.marks (e i) := by
+  obtain ⟨s, ⟨hs, -, e₀, he₀⟩, -⟩ :=
+    existsUnique_dynkinType_submatrix_two_smul_one_sub_mcKayMatrix V hV h hV₂ hloop hi₀
+  have hC : ((2 : ℤ) • (1 : Matrix _ _ ℤ) - (mcKayMatrix V.ρ).map (Nat.cast : ℕ → ℤ)).IsSymm :=
+    (isSymm_one.smul 2).sub ((Representation.isSymm_mcKayMatrix V.ρ h).map _)
+  have hδ : ((2 : ℤ) • (1 : Matrix _ _ ℤ) - (mcKayMatrix V.ρ).map (Nat.cast : ℕ → ℤ)) *ᵥ
+      (fun i ↦ (characterDegree ℂ i : ℤ)) = 0 := by
+    have h0 := Representation.finrank_smul_one_sub_mcKayMatrix_mulVec_characterDegree V.ρ
+    rwa [hV₂, Nat.cast_ofNat] at h0
+  obtain ⟨t, ht, -, e, he⟩ := hC.exists_affineDynkinType_of_submatrix_eq_cartanMatrix hδ
+    (by rw [hi₀, Nat.cast_one])
+    (by simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.map_apply, Matrix.one_apply_eq,
+      hloop, Nat.cast_zero, smul_eq_mul, mul_one, sub_zero])
+    (fun i hi ↦ by simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.map_apply,
+      Matrix.one_apply_ne hi, smul_zero, zero_sub, neg_nonpos, Nat.cast_nonneg])
+    hs e₀ he₀
+  exact ⟨t, ht, e, he⟩
 
 end FDRep

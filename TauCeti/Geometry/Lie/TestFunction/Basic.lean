@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.ContMDiffMap
 public import Mathlib.Algebra.Module.FunLike
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.Support
+public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
@@ -35,6 +36,8 @@ not an open subset of a normed space.
 * `TauCeti.LieTestFunction I G`: the smooth complex functions on `G` with compact support.
 * `TauCeti.LieTestFunction.toContMDiffMap`: a test function as a bundled smooth map, and
   `TauCeti.LieTestFunction.toContMDiffMapₗ`, the same as a linear map.
+* `TauCeti.LieTestFunction.toCompactlySupportedContinuousMap`: a test function as a continuous
+  function with compact support, a linear map.
 * `TauCeti.LieTestFunction.leftTranslate g`: the left translation `a ↦ (x ↦ a (g⁻¹ * x))`.
 * `TauCeti.LieTestFunction.rightTranslate g`: the right translation `a ↦ (x ↦ a (x * g))`.
 * `TauCeti.LieTestFunction.inversion`: `a ↦ (x ↦ a x⁻¹)`.
@@ -59,7 +62,7 @@ so that `L(x) ∘ L(y) = L(x * y)` and `R(x) ∘ R(y) = R(x * y)`.
 public section
 
 open Function Set
-open scoped ContDiff Manifold Pointwise
+open scoped CompactlySupported ContDiff Manifold Pointwise
 
 namespace TauCeti
 
@@ -199,6 +202,24 @@ def toContMDiffMapₗ : LieTestFunction I G →ₗ[ℂ] C^∞⟮I, G; 𝓘(ℝ, 
 @[simp]
 theorem toContMDiffMapₗ_apply (a : LieTestFunction I G) : toContMDiffMapₗ a = a.toContMDiffMap :=
   (rfl)
+
+variable (I G) in
+/-- A test function as a compactly supported continuous function, as a complex-linear map. -/
+def toCompactlySupportedContinuousMap : LieTestFunction I G →ₗ[ℂ] C_c(G, ℂ) where
+  toFun a := ⟨⟨a, a.continuous⟩, a.hasCompactSupport⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- `toCompactlySupportedContinuousMap` does not change the underlying function. -/
+@[simp]
+theorem coe_toCompactlySupportedContinuousMap (a : LieTestFunction I G) :
+    ⇑(toCompactlySupportedContinuousMap I G a) = a :=
+  (rfl)
+
+/-- A test function is determined by the compactly supported continuous function it defines. -/
+theorem toCompactlySupportedContinuousMap_injective :
+    Injective (toCompactlySupportedContinuousMap I G) :=
+  fun _ _ h ↦ ext fun x ↦ by simpa using congr($h x)
 
 end Module
 

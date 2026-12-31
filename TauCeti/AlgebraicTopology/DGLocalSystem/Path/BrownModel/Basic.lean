@@ -25,8 +25,12 @@ semi-free one. A **Brown model** (`TauCeti.BrownModel`) packages such a model:
 * the statement that this map is a quasi-isomorphism, written on elements: every relative cycle is
   a relative boundary.
 
-For a CW complex, Brown's construction gives a model with one generator for each cell
-(`TauCeti.brownModel`), and for the circle the two-cell resolution `TauCeti.loopCellCocycle` is one
+For a CW complex `C` in `B` which contains the path component of `b` and the centres of whose cells
+are all joined to `b` by paths, Brown's construction gives a model with one generator for each cell
+(`TauCeti.brownModel`, in `TauCeti.AlgebraicTopology.DGLocalSystem.Path.SemifreeModel`); for
+example, `C` can be the whole of a path-connected CW complex `B`. When `B` is not path connected, a
+model at `b` only involves the path component of `b`. For the circle the two-cell resolution
+`TauCeti.loopCellCocycle` is a Brown model
 (`TauCeti.loopCellBrownModel`). This file shows that a Brown model does not depend on the choices
 made to build it: any two Brown models of the same space at the same point, for instance those of
 two CW structures or of two choices of paths to the cells, are homologous
