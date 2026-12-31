@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.AddCircle.LogSobolev.Extension
 import TauCeti.Analysis.Complex.Poisson.Lp
-import TauCeti.Analysis.Complex.Poisson.Smoothing
 import TauCeti.Analysis.Fourier.AddCircle.RealPart
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.Entropy.Convergence
