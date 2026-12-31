@@ -28,9 +28,9 @@ This is the termwise identity behind Kings and Sprang's Lemma 3.26, which writes
 factor times an Eisenstein series over the orbits of a group of units as an integral over the unit
 torus of Eisenstein–Kronecker series with varying Hermitian form. For `aᵢ = αᵢ + s` and
 `ν = β + α` the right side is `Γ(α + s) conj(λ)^β / (λ^α N(λ)^s)` at `λ = z + l`, the summand of
-that orbit series. Summing over the lattice and unfolding the torus integral over the unit orbits
-are not done here. The identity is `TauCeti.integral_Gamma_mul_cpow_mul_prod_cpow_exp_snoc` with
-`xᵢ = |zᵢ + lᵢ|²`.
+that orbit series; `TauCeti.NumberTheory.EisensteinKronecker.Unfolding` sums it over the lattice
+and unfolds the torus integral over the unit orbits. The identity is
+`TauCeti.integral_Gamma_mul_cpow_mul_prod_cpow_exp_snoc` with `xᵢ = |zᵢ + lᵢ|²`.
 
 ## Main results
 
@@ -38,6 +38,8 @@ are not done here. The identity is `TauCeti.integral_Gamma_mul_cpow_mul_prod_cpo
   fibre integral displayed above.
 * `TauCeti.EisensteinKronecker.integrable_Gamma_mul_kroneckerTerm_mul_prod_cpow_exp_snoc`: its
   integrand is integrable.
+* `TauCeti.EisensteinKronecker.integral_norm_Gamma_mul_kroneckerTerm_mul_prod_cpow_exp_snoc`: the
+  integral of the absolute value of its integrand.
 
 ## References
 
@@ -110,5 +112,52 @@ theorem integrable_Gamma_mul_kroneckerTerm_mul_prod_cpow_exp_snoc (hzl : ∀ i, 
   simp_rw [Gamma_mul_kroneckerTerm_mul_prod_cpow_eq ν hzl]
   exact (integrable_Gamma_mul_cpow_mul_prod_cpow_exp_snoc ha
     fun i ↦ by rw [ofReal_re]; exact pow_pos (norm_pos_iff.2 (hzl i)) 2).const_mul _
+
+/-- **The absolute fibre integral of a summand.** The fibre integrand of
+`TauCeti.EisensteinKronecker.integral_Gamma_mul_kroneckerTerm_mul_prod_cpow_exp_snoc` has absolute
+integral `|Γ(∑ᵢ aᵢ)| / Γ(∑ᵢ Re aᵢ) · ∏ᵢ |zᵢ + lᵢ|^νᵢ ∏ᵢ Γ(Re aᵢ) |zᵢ + lᵢ|^(-2 Re aᵢ) / (n + 1)`.
+Apart from a factor that does not depend on `z + l`, this is the absolute value of the fibre
+integral. -/
+theorem integral_norm_Gamma_mul_kroneckerTerm_mul_prod_cpow_exp_snoc (hzl : ∀ i, z i + l i ≠ 0)
+    (ha : ∀ i, 0 < (a i).re) :
+    ((n : ℝ) + 1) * ∫ y : Fin n → ℝ, ‖Gamma (∑ i, a i) *
+        kroneckerTerm (fun i ↦ Real.exp (Fin.snoc (α := fun _ ↦ ℝ) y (-∑ j, y j) i)) ν z 0
+          (∑ i, a i) l *
+        ∏ i, ((Real.exp (Fin.snoc (α := fun _ ↦ ℝ) y (-∑ j, y j) i) : ℝ) : ℂ) ^ a i‖ =
+      ‖Gamma (∑ i, a i)‖ / Real.Gamma (∑ i, (a i).re) * ((∏ i, ‖z i + l i‖ ^ ν i) *
+        ∏ i, Real.Gamma (a i).re * (‖z i + l i‖ ^ 2) ^ (-(a i).re)) := by
+  have hx (i) : 0 < ‖z i + l i‖ ^ 2 := pow_pos (norm_pos_iff.2 (hzl i)) 2
+  set r : (Fin n → ℝ) → Fin (n + 1) → ℝ :=
+    fun y i ↦ Real.exp (Fin.snoc (α := fun _ ↦ ℝ) y (-∑ j, y j) i)
+  have hX (y) : 0 < ∑ i, ‖z i + l i‖ ^ 2 * r y i :=
+    sum_pos (fun i _ ↦ mul_pos (hx i) (Real.exp_pos _)) univ_nonempty
+  have hA : 0 < ∑ i, (a i).re := sum_pos (fun i _ ↦ ha i) univ_nonempty
+  -- The Gamma integral with the exponents `Re aᵢ`, as an identity between real numbers.
+  have hreal : ((n : ℝ) + 1) * ∫ y, Real.Gamma (∑ i, (a i).re) *
+      (∑ i, ‖z i + l i‖ ^ 2 * r y i) ^ (-∑ i, (a i).re) * ∏ i, r y i ^ (a i).re =
+        ∏ i, Real.Gamma (a i).re * (‖z i + l i‖ ^ 2) ^ (-(a i).re) := by
+    have h := integral_Gamma_mul_cpow_mul_prod_cpow_exp_snoc (a := fun i ↦ ((a i).re : ℂ))
+      (x := fun i ↦ ((‖z i + l i‖ ^ 2 : ℝ) : ℂ)) (fun i ↦ by simpa using ha i)
+      (fun i ↦ by simpa only [ofReal_re] using hx i)
+    rw [← ofReal_inj, ofReal_mul, ← integral_complex_ofReal]
+    simp only [r] at hX ⊢
+    push_cast [ofReal_cpow (hX _).le, ofReal_cpow (Real.exp_pos _).le, ofReal_cpow (hx _).le,
+      ← Gamma_ofReal] at h ⊢
+    exact h
+  have hnorm (y : Fin n → ℝ) : ‖Gamma (∑ i, a i) * kroneckerTerm (r y) ν z 0 (∑ i, a i) l *
+      ∏ i, ((r y i : ℝ) : ℂ) ^ a i‖ =
+      ‖Gamma (∑ i, a i)‖ / Real.Gamma (∑ i, (a i).re) * (∏ i, ‖z i + l i‖ ^ ν i) *
+        (Real.Gamma (∑ i, (a i).re) * (∑ i, ‖z i + l i‖ ^ 2 * r y i) ^ (-∑ i, (a i).re) *
+          ∏ i, r y i ^ (a i).re) := by
+    have hcast : ∑ i, ((‖z i + l i‖ ^ 2 : ℝ) : ℂ) * (r y i : ℂ) =
+        ((∑ i, ‖z i + l i‖ ^ 2 * r y i : ℝ) : ℂ) := by push_cast; rfl
+    rw [Gamma_mul_kroneckerTerm_mul_prod_cpow_eq ν hzl, hcast]
+    simp only [norm_mul, norm_prod, norm_pow, Complex.norm_conj,
+      norm_cpow_eq_rpow_re_of_pos (hX y), norm_cpow_eq_rpow_re_of_pos (Real.exp_pos _), neg_re,
+      re_sum, r]
+    have hΓ := (Real.Gamma_pos_of_pos hA).ne'
+    field_simp
+  refine (congrArg _ (integral_congr_ae (.of_forall hnorm))).trans ?_
+  rw [integral_const_mul, mul_left_comm, hreal, mul_assoc]
 
 end TauCeti.EisensteinKronecker
