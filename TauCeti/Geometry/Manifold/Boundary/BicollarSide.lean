@@ -763,7 +763,6 @@ open Function in
 /-- In the preferred boundary chart, the forward side-boundary map is the identity on `N`
 chart coordinates. -/
 private theorem extChartAt_invFunOn_sideBoundary_eq
-    [IsManifold (𝓡 (n + 1)) k M] [IsManifold (𝓡 n) k N]
     (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0) (hCo : IsOpen (C \ range f)) :
     letI := hb.sideChartedSpace (n := n) hC hCo
     ∀ (x : (𝓡∂ (n + 1)).boundary C) {y : N}, f y = (x : M) →
