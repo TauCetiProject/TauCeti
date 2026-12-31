@@ -20,6 +20,10 @@ For a simple graph `G` on a linearly ordered vertex type `V`, the graphic arrang
 one for each edge `uv` of `G` with `u < v`, with normal vector `e_u - e_v`. A point lies on no
 hyperplane exactly when it is a proper colouring of `G` with colours in `K`.
 
+The arrangement is defined for every linearly ordered `V`. The results on hyperplanes, flats, the
+complement and the characteristic polynomial assume that `V` is finite, as does the rest of this
+overview.
+
 Every subfamily of hyperplanes contains the constant vectors, so has a common point. The flat of a
 set `B` of edges consists of the functions that are constant on the connected components of the
 graph `(V, B)`, so its dimension is the number `c(B)` of these components. Whitney's formula for
@@ -40,6 +44,14 @@ graphic arrangement is the chromatic polynomial of `G`, over every field.
 * `TauCeti.Arrangement.charPoly_graphicArrangement`: the characteristic polynomial of the graphic
   arrangement is the chromatic polynomial.
 
+## Implementation notes
+
+The definition and the computation of the dimension of a flat are adapted from those of the braid
+arrangement, `TauCeti.Arrangement.braidArrangement` and
+`TauCeti.Arrangement.finrank_vectorSpan_braidArrangement`, in
+`TauCeti.Combinatorics.HyperplaneArrangement.Braid`: the edges of `G` replace the pairs `i < j`,
+and the connected components replace the classes of an equivalence relation.
+
 ## References
 
 * R. P. Stanley, *An introduction to hyperplane arrangements*, in *Geometric combinatorics*,
@@ -58,7 +70,7 @@ variable {V : Type*} [LinearOrder V]
 
 /-- The graphic arrangement of `G` in `V → K`: the hyperplanes `x u = x v`, indexed by the pairs
 `u < v` of adjacent vertices, with normal vectors `e_u - e_v`. The edges `{u, v}` of these pairs are
-exactly the edges of `G`, by `TauCeti.range_completeGraphEdge_adj`. -/
+exactly the edges of `G`, by `SimpleGraph.range_completeGraphEdge_adj`. -/
 def graphicArrangement (K : Type*) [Ring K] [Nontrivial K] (G : SimpleGraph V) :
     Arrangement K {p : {p : V × V // p.1 < p.2} // G.Adj p.val.1 p.val.2} V where
   normal p := completeGraphVector K V p.val
@@ -136,14 +148,18 @@ private theorem flat_graphicArrangement_eq_range
     exact ⟨(ConnectedComponent.funEquiv _ K).symm ⟨x, hadj⟩, funext fun v ↦ by
       rw [LinearMap.funLeft_apply, ConnectedComponent.funEquiv_symm_apply_mk]⟩
   · rintro ⟨y, rfl⟩ p hp
+    simp only [LinearMap.funLeft_apply]
     have hpB := mem_image_of_mem (fun p ↦ completeGraphEdge p.val) hp
     rw [completeGraphEdge_def] at hpB
     exact congrArg y (ConnectedComponent.connectedComponentMk_eq_of_adj
       ((fromEdgeSet_adj _).2 ⟨mem_coe.2 hpB, p.val.property.ne⟩))
 
+end Ring
+
 /-- **The dimension of a flat of the graphic arrangement** is the number of connected components of
 the graph on `V` whose edges are those of the flat. -/
-theorem finrank_vectorSpan_flat_graphicArrangement [StrongRankCondition K]
+theorem finrank_vectorSpan_flat_graphicArrangement {K : Type*} [Ring K] [StrongRankCondition K]
+    [Fintype V] {G : SimpleGraph V}
     (B : Finset {p : {p : V × V // p.1 < p.2} // G.Adj p.val.1 p.val.2}) :
     Module.finrank K (vectorSpan K ((graphicArrangement K G).flat B)) =
       numComponents (B.image fun p ↦ completeGraphEdge p.val : Set (Sym2 V)) := by
@@ -152,8 +168,6 @@ theorem finrank_vectorSpan_flat_graphicArrangement [StrongRankCondition K]
     Submodule.toAffineSubspace_direction, LinearMap.finrank_range_of_inj
       (LinearMap.funLeft_injective_of_surjective _ _ _ fun c ↦ c.ind fun v ↦ ⟨v, rfl⟩),
     Module.finrank_fintype_fun_eq_card, numComponents_def, Nat.card_eq_fintype_card]
-
-end Ring
 
 /-- **The characteristic polynomial of the graphic arrangement** of `G` is the chromatic polynomial
 of `G`, over every field. -/
@@ -166,7 +180,7 @@ theorem charPoly_graphicArrangement (K : Type*) [Field K] [Fintype V] (G : Simpl
   have hf : Function.Injective f := fun p q h ↦ Subtype.ext (completeGraphEdge_injective h)
   have hE : G.edgeFinset = univ.image f := by
     rw [← coe_inj, coe_edgeFinset, coe_image, coe_univ, Set.image_univ]
-    exact (range_completeGraphEdge_adj G).symm
+    exact G.range_completeGraphEdge_adj.symm
   rw [charPoly_eq_sum, chromaticPolynomial_def, filter_true_of_mem fun B _ ↦
       ⟨0, mem_flat_graphicArrangement_iff.2 fun _ _ ↦ rfl⟩, hE, powerset_image,
     sum_image fun B _ C _ h ↦ image_injective hf h, powerset_univ]
