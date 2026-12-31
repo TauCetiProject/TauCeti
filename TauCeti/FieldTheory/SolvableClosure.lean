@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.SolvablyClosed
 import TauCeti.FieldTheory.AbelRuffini
 import TauCeti.FieldTheory.Galois.Compositum
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.GaloisClosure
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.FieldTheory.SplittingField.Basic
 import TauCeti.GroupTheory.Solvable.Basic
@@ -118,13 +119,12 @@ private theorem le_solvableClosure_of_algEquiv {L : Type*} [Field L] [Algebra F 
 closure.** -/
 theorem _root_.IntermediateField.le_solvableClosure (L : IntermediateField F E)
     [IsGalois F L] [Group.IsSolvable Gal(L/F)] : L ≤ solvableClosure F E := fun x hx ↦ by
-  -- `x` lies in a finite Galois subextension `M` of `L/F`, whose group is a quotient of `Gal(L/F)`.
-  let M := FiniteGaloisIntermediateField.adjoin F {(⟨x, hx⟩ : L)}
-  have hxM : (⟨x, hx⟩ : L) ∈ M.toIntermediateField :=
-    FiniteGaloisIntermediateField.subset_adjoin F {(⟨x, hx⟩ : L)} rfl
+  -- `x` lies in a finite Galois subextension `M ≤ L`, whose group is a quotient of `Gal(L/F)`.
+  obtain ⟨M, hML, hxM⟩ := L.exists_finiteGaloisIntermediateField_le_mem hx
   have : Group.IsSolvable Gal(M/F) :=
-    Group.isSolvable_of_surjective (AlgEquiv.restrictNormalHom_surjective (K₁ := M) L)
-  exact le_solvableClosure_of_algEquiv (liftAlgEquiv M.toIntermediateField) ((mem_lift _).mpr hxM)
+    Group.isSolvable_of_surjective (f := (inclusion hML).restrictNormalHom)
+      (inclusion hML).restrictNormalHom_surjective
+  exact le_solvableClosure_of_algEquiv (.refl : M ≃ₐ[F] M) hxM
 
 /-- An element lies in the solvable closure exactly when it lies in some finite Galois
 subextension with solvable Galois group. -/
