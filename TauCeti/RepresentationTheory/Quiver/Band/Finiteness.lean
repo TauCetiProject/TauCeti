@@ -64,11 +64,11 @@ private theorem length_lt_of_no_band_infix {p : Path a b} (h : IsString I p)
         rintro ⟨v, t, rfl⟩
         rw [← Path.comp_assoc, ← Path.comp_assoc] at h he
         have huv := h.prefix.prefix
-        obtain ⟨hd, hi⟩ := huv.prefix.mixed_of_length hn hI hu.ge
+        obtain ⟨hd, hi⟩ := huv.prefix.not_direct_and_not_inverse_of_le_length hn hI hu.ge
         have hsq := h.prefix.glue huv hd hi
         rw [Path.comp_assoc (u.comp v)] at hsq
         have hlen' : n ≤ (u.comp v).length := by simp [hu]
-        obtain ⟨hd', hi'⟩ := huv.mixed_of_length hn hI hlen'
+        obtain ⟨hd', hi'⟩ := huv.not_direct_and_not_inverse_of_le_length hn hI hlen'
         obtain ⟨q, k, hq, heq⟩ := hsq.exists_isBand_of_square hd' hi'
         have hf : IsInfix q (u.comp v) := by
           rw [heq, Path.loopPow_succ]

@@ -81,7 +81,7 @@ theorem isString_toNeg_iff (I : Ideal (pathAlgebra k Q)) (u : a ⟶ b) :
 
 /-- If all paths of length at least `n > 0` vanish, a string of length at least `n`
 must contain both direct and inverse letters. -/
-theorem IsString.mixed_of_length {I : Ideal (pathAlgebra k Q)}
+theorem IsString.not_direct_and_not_inverse_of_le_length {I : Ideal (pathAlgebra k Q)}
     {u : Path (Symmetrify.of.obj i) (Symmetrify.of.obj j)} (h : IsString I u)
     {n : ℕ} (hn : 0 < n)
     (hI : ∀ x : Quiver.TotalPath Q, n ≤ x.2.2.length → ofPath x ∈ I) (hl : n ≤ u.length) :
