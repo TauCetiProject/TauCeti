@@ -27,7 +27,12 @@ currents with sources `D` is positive, that is, when the correlation `⟨σ_D⟩
 * `even_card_sources`: a current has an even number of sources. So `Z_D = 0` if `D` has an odd
   number of points (`sourcePartitionFunction_eq_zero_of_odd`), and in particular if `D` is a single
   site (`sourcePartitionFunction_singleton`).
-* `exists_mem_sources_reachable`: a current connects each of its sources to another one.
+* `exists_mem_sources_reachable`: a current connects each of its sources to another one. So a
+  current with sources `{x} ∆ {y}` joins `x` to `y` (`reachable_of_sources_eq`), and a current
+  admits a subcurrent with these sources exactly when it joins `x` to `y`
+  (`mem_subcurrentEvent_symmDiff_iff`).
+* `exists_boundary_edge_of_reachable`: a path in a current from a site of `Λ` to a site off `Λ`
+  leaves `Λ` through a pair `{u, v}` after a path inside `Λ`.
 * `sourcePartitionFunction_pos_iff`: `0 < Z_D` exactly when `D` has an even number of points in
   every connected component of the graph of the positive couplings.
 
@@ -80,6 +85,33 @@ theorem currentGraph_adj {n : Current V} {x y : V} :
   exact ⟨fun h ↦ ⟨(currentGraph n).not_isDiag_of_mem_edgeSet h,
     (mem_edgeSet_currentGraph ⟨_, _⟩).1 h⟩, fun ⟨h, hn⟩ ↦ (mem_edgeSet_currentGraph ⟨_, h⟩).2 hn⟩
 
+/-- The graph of the edges that carry current is monotone in the current. -/
+theorem currentGraph_monotone : Monotone (currentGraph : Current V → SimpleGraph V) := by
+  intro m n h x y hxy
+  obtain ⟨hd, hne⟩ := currentGraph_adj.1 hxy
+  exact currentGraph_adj.2 ⟨hd, fun h₀ ↦ hne (Nat.le_zero.1 ((h _).trans_eq h₀))⟩
+
+/-- If a current carries a path from `o ∈ Λ` to `y ∉ Λ`, the path leaves `Λ` through a pair
+`{u, v}` such that the part of the current inside `Λ` already joins `o` to `u`. -/
+theorem exists_boundary_edge_of_reachable {N : Current V} {Λ : Set V} {o y : V} (ho : o ∈ Λ)
+    (hy : y ∉ Λ) (h : (currentGraph N).Reachable o y) :
+    ∃ u ∈ Λ, ∃ v ∉ Λ, ∃ huv : ¬ s(u, v).IsDiag, N ⟨s(u, v), huv⟩ ≠ 0 ∧
+      (currentGraph ((Subtype.val ⁻¹' Λ.sym2).indicator N)).Reachable o u := by
+  set N' : Current V := (Subtype.val ⁻¹' Λ.sym2).indicator N with hN'
+  have hmem {x : V} (hx : (currentGraph N').Reachable o x) : x ∈ Λ := by
+    refine hx.imp_of_adj (p := (· ∈ Λ)) (fun a b hab _ ↦ ?_) ho
+    obtain ⟨_, hne⟩ := currentGraph_adj.1 hab
+    have hs : s(a, b) ∈ Λ.sym2 := Set.mem_of_indicator_ne_zero (s := Subtype.val ⁻¹' Λ.sym2) hne
+    exact (Set.mk_mem_sym2_iff.1 hs).2
+  obtain ⟨p⟩ := h
+  obtain ⟨d, -, hd₁, hd₂⟩ := p.exists_boundary_dart {x | (currentGraph N').Reachable o x}
+    (SimpleGraph.Reachable.refl o) fun hy' ↦ hy (hmem hy')
+  obtain ⟨he, hne⟩ := currentGraph_adj.1 d.adj
+  refine ⟨d.fst, hmem hd₁, d.snd, fun hv ↦ hd₂ ?_, he, hne, hd₁⟩
+  refine SimpleGraph.Reachable.trans hd₁ (SimpleGraph.Adj.reachable (currentGraph_adj.2 ⟨he, ?_⟩))
+  rwa [hN', Set.indicator_of_mem]
+  exact Set.mk_mem_sym2_iff.2 ⟨hmem hd₁, hv⟩
+
 variable [Fintype V] [DecidableEq V]
 
 /-- A current carried by the edges of a graph has an even number of sources in every connected
@@ -104,6 +136,19 @@ theorem exists_mem_sources_reachable {n : Current V} {x : V} (hx : x ∈ sources
   exact SimpleGraph.exists_mem_ne_reachable hx
     (even_card_filter_sources (fun e ↦ (mem_edgeSet_currentGraph e).2) _)
 
+/-- A current with sources `{x} ∆ {y}` joins `x` to `y`. -/
+theorem reachable_of_sources_eq {n : Current V} {x y : V} (h : sources n = {x} ∆ {y}) :
+    (currentGraph n).Reachable x y := by
+  rcases eq_or_ne x y with rfl | hxy
+  · exact .refl x
+  obtain ⟨z, hz, hzx, hr⟩ := exists_mem_sources_reachable (n := n) (x := x)
+    (by simp [h, mem_symmDiff, hxy])
+  have hzy : z = y := by
+    rw [h] at hz
+    simp only [mem_symmDiff, mem_singleton] at hz
+    tauto
+  exact hzy ▸ hr
+
 /-- Two points joined by a walk of a graph are the sources of a current carried by its edges. -/
 private theorem exists_sources_eq_of_walk {x y : V} (w : G.Walk x y) :
     ∃ n : Current V, sources n = {x} ∆ {y} ∧ ∀ e, n e ≠ 0 → e.val ∈ G.edgeSet := by
@@ -122,6 +167,25 @@ private theorem exists_sources_eq_of_walk {x y : V} (w : G.Walk x y) :
       · rw [hexz]
         exact h
       · exact hG e (by simpa [hexz] using he)
+
+/-- A current admits a subcurrent with sources `{x} ∆ {y}` exactly when it joins `x` to `y`. -/
+theorem mem_subcurrentEvent_symmDiff_iff {n : Current V} {x y : V} :
+    n ∈ subcurrentEvent ({x} ∆ {y}) ↔ (currentGraph n).Reachable x y := by
+  rw [mem_subcurrentEvent]
+  refine ⟨fun ⟨m, hmn, hm⟩ ↦ (reachable_of_sources_eq hm).mono (currentGraph_monotone hmn),
+    fun ⟨w⟩ ↦ ?_⟩
+  obtain ⟨m, hm, hmG⟩ := exists_sources_eq_of_walk w
+  -- the parities of `m` have the same sources and lie below `n`
+  refine ⟨fun e ↦ m e % 2, fun e ↦ ?_, ?_⟩
+  · by_cases he : m e = 0
+    · simp [he]
+    · have h₁ := (mem_edgeSet_currentGraph e).1 (hmG e he)
+      have h₂ := Nat.mod_lt (m e) two_pos
+      exact (Nat.le_of_lt_succ h₂).trans (Nat.one_le_iff_ne_zero.2 h₁)
+  · rw [← hm]
+    ext z
+    simp only [mem_sources, Nat.odd_iff]
+    rw [← sum_nat_mod]
 
 /-- A set with an even number of points in every connected component of a graph is the set of
 sources of a current carried by the edges of the graph. -/

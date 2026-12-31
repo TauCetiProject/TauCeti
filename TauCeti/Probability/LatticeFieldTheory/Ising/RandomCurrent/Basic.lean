@@ -39,7 +39,9 @@ finite combinatorics of currents that this expansion and the switching lemma use
   unordered pairs of distinct sites.
 * `TauCeti.LatticeFieldTheory.sources n`: the sources of a current. The sources of a sum are the
   symmetric difference of the sources (`sources_add`).
-* `TauCeti.LatticeFieldTheory.currentWeight J n`: the weight of a current.
+* `TauCeti.LatticeFieldTheory.currentWeight J n`: the weight of a current. For the restriction of
+  `J` to a set of pairs, only the currents carried by the set have a nonzero weight
+  (`currentWeight_indicator`).
 * `TauCeti.LatticeFieldTheory.subcurrentEvent B`: the event `𝓕_B` that a current `n` admits a
   current `m ≤ n` with sources `B`.
 * `prod_sources`: for signs `s x = ±1` on the sites, the product of `s` over the sources of `n` is
@@ -185,6 +187,22 @@ theorem currentWeight_mul_left (J K : Sym2 V → ℝ) (n : Current V) :
   simp only [currentWeight_def, ← prod_mul_distrib, mul_pow]
   exact prod_congr rfl fun e _ ↦ by ring
 
+open scoped Classical in
+/-- The weight of a current for the coupling `J` restricted to a set `S` of pairs: the weight for
+`J` if the current is carried by `S`, and `0` otherwise. -/
+theorem currentWeight_indicator (S : Set (Sym2 V)) (J : Sym2 V → ℝ) (n : Current V) :
+    currentWeight (S.indicator J) n =
+      if ∀ e : Edge V, n e ≠ 0 → e.val ∈ S then currentWeight J n else 0 := by
+  simp only [currentWeight_def]
+  split_ifs with h
+  · refine prod_congr rfl fun e _ ↦ ?_
+    by_cases he : n e = 0
+    · simp [he]
+    · rw [Set.indicator_of_mem (h e he)]
+  · push Not at h
+    obtain ⟨e, he, heS⟩ := h
+    exact prod_eq_zero (mem_univ e) (by simp [Set.indicator_of_notMem heS, he])
+
 /-- For a ferromagnetic coupling the weights of currents are nonnegative. -/
 theorem currentWeight_nonneg (hJ : ∀ e : Edge V, 0 ≤ J e) (n : Current V) :
     0 ≤ currentWeight J n :=
@@ -216,6 +234,23 @@ theorem currentWeight_mul_currentWeight (J : Sym2 V → ℝ) (k m : Current V) :
   rw [pow_add]
   field_simp
   linear_combination (-(J e ^ k e * J e ^ m e)) * h
+
+/-- The weight of one unit of current on the pair `e` is `J_e`. -/
+@[simp]
+theorem currentWeight_single (J : Sym2 V → ℝ) (e : Edge V) :
+    currentWeight J (Pi.single e 1) = J e := by
+  rw [currentWeight_def, prod_eq_single_of_mem e (mem_univ e) fun e' _ he' ↦ by simp [he']]
+  simp
+
+/-- Adding one unit of current on the pair `e` multiplies the weight by `J_e / (n_e + 1)`. -/
+theorem currentWeight_add_single (J : Sym2 V → ℝ) (n : Current V) (e : Edge V) :
+    currentWeight J (n + Pi.single e 1) = J e * currentWeight J n / (n e + 1) := by
+  have hc : multiIndexChoose (n + Pi.single e 1) (Pi.single e 1) = n e + 1 := by
+    rw [multiIndexChoose_def, prod_eq_single_of_mem e (mem_univ e) fun e' _ he' ↦ by simp [he']]
+    simp
+  have h := currentWeight_mul_currentWeight J n (Pi.single e 1)
+  rw [currentWeight_single, hc, Nat.cast_add_one] at h
+  rw [eq_div_iff (by positivity), ← h, mul_comm]
 
 /-! ### Subcurrents with given sources -/
 
