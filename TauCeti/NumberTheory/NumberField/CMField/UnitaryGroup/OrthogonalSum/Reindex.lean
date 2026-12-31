@@ -11,17 +11,19 @@ public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
-# Reindexing the archimedean unitary group
+# Reindexing the archimedean and finite-adelic unitary groups
 
 The archimedean unitary group `G_∞(s)` of a sign vector `s` on `ι` is reindexed along any bijection
 `e : ι ≃ κ` (`TauCeti.infiniteAdelicUnitaryGroup.reindexEquiv`), as a topological group, and
-reindexing commutes with reading the components through a CM type.
+reindexing commutes with reading the components through a CM type. The finite-adelic unitary group
+`G_f(ι)` is likewise reindexed as a topological group
+(`TauCeti.finiteAdelicUnitaryGroup.reindexEquiv`), and the integral points are preserved.
 
 ## Main definitions
 
 * `TauCeti.infiniteAdelicUnitaryGroup.reindexEquiv`: `G_∞(s) ≃ₜ* G_∞(t)` reindexing the matrices
   along `e : ι ≃ κ` with `s ∘ e.symm = t`.
-* `TauCeti.finiteAdelicUnitaryGroup.reindexEquiv`: `G_f(ι) ≃* G_f(κ)` reindexing the matrices
+* `TauCeti.finiteAdelicUnitaryGroup.reindexEquiv`: `G_f(ι) ≃ₜ* G_f(κ)` reindexing the matrices
   along `e : ι ≃ κ`.
 
 ## Main results
@@ -32,18 +34,18 @@ reindexing commutes with reading the components through a CM type.
 
 ## Attribution
 
-The construction uses `TauCeti.infiniteAdelicUnitaryGroup.reindexGL_mem_iff` (in
+The archimedean construction uses `TauCeti.infiniteAdelicUnitaryGroup.reindexGL_mem_iff` (in
 `UnitaryGroup/OrthogonalSum.lean`, beside its adelic version), follows
 `TauCeti.adelicUnitaryGroup.reindexGL_mem_iff` and
 `TauCeti.adelicUnitaryGroup.reindexEquiv`, the reindexing of the whole adelic unitary group, and
 restricts `Matrix.GeneralLinearGroup.reindexContinuousMulEquiv` as
-`Matrix.unitaryGroupOf.reindexContinuousMulEquiv` does. It is adapted from `New.G.reindex` of
+`Matrix.unitaryGroupOf.reindexContinuousMulEquiv` does; the finite-adelic one restricts the same
+map, using `Equiv.map_reindexGL_unitarySubgroup`. Both are adapted from `New.G.reindex` of
 `src/Lib/Adelic/AutomorphicForms/BlockPeriods.lean` of
 <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
 which descends from grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026
-Anthropic, PBC). There the reindexing is of the whole adelic group; here it is adapted both for
-the archimedean group (as a topological group) and for the finite-adelic group
-(`TauCeti.finiteAdelicUnitaryGroup.reindexEquiv`).
+Anthropic, PBC). There the reindexing is of the whole adelic group; here it is of the archimedean
+and the finite-adelic group separately, as topological groups.
 -/
 
 public section
@@ -108,41 +110,30 @@ namespace finiteAdelicUnitaryGroup
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
-private theorem reindexGL_mem_finiteAdelicUnitaryGroup_iff (e : ι ≃ κ)
-    {g : GL ι (FiniteAdeleRing (𝓞 E) E)} :
-    e.reindexGL (FiniteAdeleRing (𝓞 E) E) g ∈ finiteAdelicUnitaryGroup E κ ↔
-      g ∈ finiteAdelicUnitaryGroup E ι := by
-  have h1 : (1 : Matrix κ κ (FiniteAdeleRing (𝓞 E) E)) =
-      Matrix.reindex e e (1 : Matrix ι ι (FiniteAdeleRing (𝓞 E) E)) := by
-    simp
-  rw [finiteAdelicUnitaryGroup, finiteAdelicUnitaryGroup, ← unitaryGroupOf_one,
-    ← unitaryGroupOf_one, h1, Equiv.reindexGL_mem_unitaryGroupOf_iff]
-
 variable (E) in
-/-- The isomorphism of groups `G_f(ι) ≃* G_f(κ)` reindexing the matrices along `e : ι ≃ κ`. -/
+/-- The isomorphism of topological groups `G_f(ι) ≃ₜ* G_f(κ)` reindexing the matrices along
+`e : ι ≃ κ`: the restriction of `Matrix.GeneralLinearGroup.reindexContinuousMulEquiv`. -/
 noncomputable def reindexEquiv (e : ι ≃ κ) :
-    finiteAdelicUnitaryGroup E ι ≃* finiteAdelicUnitaryGroup E κ where
-  toFun g := ⟨e.reindexGL (FiniteAdeleRing (𝓞 E) E) g.val,
-    (reindexGL_mem_finiteAdelicUnitaryGroup_iff e).mpr g.prop⟩
-  invFun g := ⟨e.symm.reindexGL (FiniteAdeleRing (𝓞 E) E) g.val,
-    (reindexGL_mem_finiteAdelicUnitaryGroup_iff e.symm).mpr g.prop⟩
-  left_inv g := Subtype.ext (by simp)
-  right_inv g := Subtype.ext (e.reindexGL_apply_symm_reindexGL _ g.val)
-  map_mul' g h := Subtype.ext (map_mul (e.reindexGL (FiniteAdeleRing (𝓞 E) E)) g.val h.val)
+    finiteAdelicUnitaryGroup E ι ≃ₜ* finiteAdelicUnitaryGroup E κ :=
+  (GeneralLinearGroup.reindexContinuousMulEquiv (FiniteAdeleRing (𝓞 E) E) e).ofSubgroups _ _ <| by
+    refine Eq.trans ?_ (Equiv.map_reindexGL_unitarySubgroup e _)
+    exact congrArg (Subgroup.map · _) (MonoidHom.ext fun g ↦
+      congrFun (GeneralLinearGroup.coe_reindexContinuousMulEquiv e) g)
 
 /-- `reindexEquiv E e` reindexes the matrix along `e`. -/
 @[simp]
 theorem coe_reindexEquiv (e : ι ≃ κ) (g : finiteAdelicUnitaryGroup E ι) :
-    (reindexEquiv E e g : GL κ (FiniteAdeleRing (𝓞 E) E)) =
-      e.reindexGL (FiniteAdeleRing (𝓞 E) E) g :=
-  (rfl)
+    (reindexEquiv E e g : GL κ (FiniteAdeleRing (𝓞 E) E)) = e.reindexGL _ g := by
+  rw [reindexEquiv, ContinuousMulEquiv.coe_ofSubgroups_apply,
+    GeneralLinearGroup.coe_reindexContinuousMulEquiv]
 
 /-- The inverse of `reindexEquiv E e` reindexes the matrix along `e.symm`. -/
 @[simp]
 theorem coe_reindexEquiv_symm (e : ι ≃ κ) (g : finiteAdelicUnitaryGroup E κ) :
-    ((reindexEquiv E e).symm g : GL ι (FiniteAdeleRing (𝓞 E) E)) =
-      e.symm.reindexGL (FiniteAdeleRing (𝓞 E) E) g :=
-  (rfl)
+    ((reindexEquiv E e).symm g : GL ι (FiniteAdeleRing (𝓞 E) E)) = e.symm.reindexGL _ g := by
+  rw [reindexEquiv, ContinuousMulEquiv.coe_ofSubgroups_symm_apply,
+    GeneralLinearGroup.symm_reindexContinuousMulEquiv,
+    GeneralLinearGroup.coe_reindexContinuousMulEquiv]
 
 /-- Reindexing along `e : ι ≃ κ` preserves membership in `integralAdelicUnitaryGroup`. -/
 @[simp]

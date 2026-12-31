@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.CentralIdempotent
 import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basis
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Degree.Bounds
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Irreducible
+import TauCeti.RepresentationTheory.CharacterTable.Values
 
 /-!
 # Central idempotents of Green's label characters
@@ -62,6 +63,9 @@ central idempotents via `Subalgebra.sum_mem` and `OrthogonalIdempotents.isIdempo
   are invariant under cyclic permutation.
 * `TauCeti.HallAlgebra.labelIdempotent_coeff_of_isLabel`: for a label `c` of degree `|n|` over an
   algebraically closed `K / k`, the coefficient of `g` is `Ξ_c(1) / |GL n k| * conj (Ξ_c(g))`.
+* `TauCeti.HallAlgebra.isIntegral_natCard_mul_labelIdempotent_coeff`,
+  `TauCeti.HallAlgebra.isIntegral_natCard_mul_tupleIdempotent_coeff`: over algebraically closed
+  extensions, the coefficients scaled by the order of the group are algebraic integers.
 * `TauCeti.HallAlgebra.exists_labelIdempotent_eq_primitiveCentralIdempotent`: for a label `c` of
   degree `|n|` over an algebraically closed `K / k`, with `T` injective on the relevant roots of
   unity, `Ξ_c|_{GL n k}` is the character of an irreducible representation `ρ` and
@@ -209,6 +213,28 @@ theorem labelIdempotent_coeff_of_isLabel [IsAlgClosed K] (T : MulChar K ℂ) {n 
   exact classFunctionIdempotent_coeff_of_mem_virtualCharacters
     (toClassFunction_mem_virtualCharacters (T.labelChar_mem_virtualCharSubring c) n) g
 
+/-- Over an algebraically closed extension `K / k`, multiplying any coefficient of
+`labelIdempotent T n c` by `|GL n k|` gives an algebraic integer, for every multiplicative
+character `T` of `K`: `Ξ_c` is a virtual character. -/
+theorem isIntegral_natCard_mul_labelIdempotent_coeff [IsAlgClosed K] (T : MulChar K ℂ) {n : Type*}
+    [Fintype n] [DecidableEq n] (c : k[X]) (g : GL n k) :
+    IsIntegral ℤ ((Nat.card (GL n k) : ℂ) * (labelIdempotent T n c).coeff g) := by
+  by_cases h : IsLabel c ∧ c.natDegree = Fintype.card n
+  · have hval (x : GL n k) : IsIntegral ℤ (((labelChar T c).toClassFunction n).val x) := by
+      obtain ⟨A, B, hAB⟩ := exists_eq_character_sub_character
+        (toClassFunction_mem_virtualCharacters (T.labelChar_mem_virtualCharSubring c) n)
+      have hint (V : FDRep ℂ (GL n k)) : IsIntegral ℤ (V.character x) :=
+        _root_.Representation.isIntegral_char V.ρ (orderOf_pos x).ne' (pow_orderOf_eq_one x)
+      rw [hAB]
+      exact (hint A).sub (hint B)
+    rw [labelIdempotent_coeff_of_isLabel T h.1 h.2, ← mul_assoc,
+      mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')]
+    exact (hval 1).mul ((hval g).map (starRingEnd ℂ).toIntAlgHom)
+  · have h0 : labelIdempotent T n c = 0 := by
+      by_contra h0
+      exact h (isLabel_and_natDegree_eq_of_labelIdempotent_ne_zero T h0)
+    simpa [h0] using isIntegral_zero
+
 /-- For a label `c` of degree `|n|` over an algebraically closed extension `K / k`, with `T`
 injective on `{x : K | x ^ (|k| ^ deg P - 1) = 1}` for the irreducible factors `P` of `c`, the
 character `Ξ_c|_{GL n k}` is the character of an irreducible representation `ρ`, and
@@ -347,6 +373,15 @@ theorem coeff_tupleIdempotent (T : ∀ w, MulChar (K w) ℂ) (n : Type*) [Fintyp
     (c : ∀ w, (k w)[X]) (g : ∀ w, GL n (k w)) :
     (tupleIdempotent T n c).coeff g = ∏ w, (labelIdempotent (T w) n (c w)).coeff (g w) :=
   MonoidAlgebra.coeff_piTensor _ _
+
+/-- When each `K w` is algebraically closed, multiplying any coefficient of `tupleIdempotent T n c`
+by the order of `∏_w GL n (k w)` gives an algebraic integer. -/
+theorem isIntegral_natCard_mul_tupleIdempotent_coeff [∀ w, IsAlgClosed (K w)]
+    (T : ∀ w, MulChar (K w) ℂ) {n : Type*} [Fintype n] [DecidableEq n] (c : ∀ w, (k w)[X])
+    (g : ∀ w, GL n (k w)) :
+    IsIntegral ℤ ((Nat.card (∀ w, GL n (k w)) : ℂ) * (tupleIdempotent T n c).coeff g) := by
+  rw [coeff_tupleIdempotent, Nat.card_pi, Nat.cast_prod, ← Finset.prod_mul_distrib]
+  exact IsIntegral.prod _ fun w _ ↦ isIntegral_natCard_mul_labelIdempotent_coeff (T w) (c w) (g w)
 
 /-- For polynomials splitting in the chosen extensions, the real part of the identity
 coefficient of the tuple element is the product of those of the local elements. -/

@@ -51,6 +51,9 @@ The Weil data `W` (through the lower spaces) is a parameter, not a canonical cho
 * `TauCeti.OneSidedBound.AdmissibleData.gridSpace_zero_false_zero`,
   `TauCeti.OneSidedBound.AdmissibleData.gridSpace_zero_true_zero_zero`: at offset `0`, on the first
   column of `Y` the space is `Y_j`, and at the corner of the enlarged grid it is `Y_0` plus a line.
+* `TauCeti.OneSidedBound.AdmissibleData.finiteRationalPoints_gridSpace_eq_standard_of_le`: from the
+  penultimate stage of the lower chain on, the space of the node `(0, j)` at offset `0` has the
+  finite rational points of the standard definite space.
 * `TauCeti.OneSidedBound.AdmissibleData.gridSpace_eq_signed`: at the other nodes it is the diagonal
   space of the signs.
 * `TauCeti.OneSidedBound.AdmissibleData.gridSpace_succ_zero_zero`: at the corner, the space at
@@ -184,6 +187,23 @@ theorem gridSpace_zero_false_zero (W : WeilData (P.hostCMType (22 * D.e))) (j : 
       ((D.lowerChainSpace W j).reindex (D.lowerChainGridEquiv j)).castSigns
         (D.lowerChainSign_comp_symm_lowerChainGridEquiv j) := by
   cases j <;> rfl
+
+/-- From the penultimate stage of the lower chain on (`2 ^ D.e - 1 ≤ j`), the space of the node
+`(0, j)` of `Y` at offset `0` has Gram matrix `1` and frame `1`, so its finite rational points are
+those of the standard definite space. -/
+theorem finiteRationalPoints_gridSpace_eq_standard_of_le [IsCMField E]
+    (W : WeilData (P.hostCMType (22 * D.e))) {j : ℕ} (hj : m - 1 ≤ j) :
+    (D.gridSpace W 0 false 0 j).finiteRationalPoints =
+      (FramedHermitianSpace.standard E (D.GridIndex false 0 j)).finiteRationalPoints := by
+  have hgram : (D.gridSpace W 0 false 0 j).gram = 1 := by
+    simp [D.gridSpace_zero_false_zero, D.lowerChainGram_eq_one_of_le E hj]
+  have hframe : (D.gridSpace W 0 false 0 j).frame = 1 := by
+    simp [D.gridSpace_zero_false_zero, D.frame_lowerChainSpace_of_le W hj]
+  ext g
+  simp only [FramedHermitianSpace.finiteRationalPoints_def, MonoidHom.mem_range,
+    Subtype.ext_iff, FramedHermitianSpace.coe_finiteRationalEmbedding, hframe,
+    FramedHermitianSpace.frame_standard, Prod.snd_one, inv_one, one_mul, mul_one]
+  constructor <;> rintro ⟨γ, hγ⟩ <;> exact ⟨⟨γ.val, by simpa [hgram] using γ.prop⟩, hγ⟩
 
 /-- At offset `0`, at the corner of the enlarged grid, the space is `Y_0` plus a positive line,
 reindexed along `lowerChainCornerEquiv`. -/

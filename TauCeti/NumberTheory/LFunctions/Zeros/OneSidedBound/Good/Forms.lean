@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GoodForms.Basic
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
+import TauCeti.RepresentationTheory.Subrepresentation.ProjectedTranslate
 
 /-!
 # Good forms of admissible data
@@ -41,8 +42,10 @@ their theta lifts.
   stable under `∏_w GL_n(𝔽_w)`.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_goodForms_iff`: for characters injective on the
   relevant roots of unity, a form is good exactly when `e₀` fixes it.
-* `TauCeti.OneSidedBound.AdmissibleData.goodProjTranslate_surjective`: under the same
-  injectivity hypothesis, `goodProjTranslate` is surjective onto `D.goodForms`.
+* `TauCeti.OneSidedBound.AdmissibleData.goodProjTranslate_surjective`:
+  `goodProjTranslate` is surjective onto `D.goodForms`, for arbitrary characters.
+* `TauCeti.OneSidedBound.AdmissibleData.isIntegral_natCard_mul_goodIdempotent_coeff`: the
+  coefficients `|G₀| · e₀(g)` are algebraic integers, for arbitrary characters.
 * `TauCeti.OneSidedBound.AdmissibleData.piTensor_mul_goodIdempotent_eq_zero`: for `T w` injective
   on the relevant roots of unity, a pure tensor one of whose factors is a hyperplane character sum
   `∑_h χ⁻¹(det h) h` with `χ ^ q₂(22 e) = 1` multiplies `e₀` to zero.
@@ -107,6 +110,18 @@ theorem goodIdempotent_mem_center
     D.goodIdempotent T ι ∈ Subalgebra.center ℂ (MonoidAlgebra ℂ (∀ w : D.auxiliaryPrimePlaces,
       GL ι (ResidueField (w.val.adicCompletionIntegers E)))) :=
   SecondMoment.goodIdempotent_mem_center T ι _ _
+
+/-- Multiplying any coefficient of the good idempotent of `D` by the order of `∏_w GL_n(𝔽_w)` gives
+an algebraic integer, for every choice of characters `T w`. -/
+theorem isIntegral_natCard_mul_goodIdempotent_coeff
+    (T : ∀ w : D.auxiliaryPrimePlaces,
+      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ)
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (g : ∀ w : D.auxiliaryPrimePlaces, GL ι (ResidueField (w.val.adicCompletionIntegers E))) :
+    IsIntegral ℤ ((Nat.card (∀ w : D.auxiliaryPrimePlaces,
+      GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) *
+        (D.goodIdempotent T ι).coeff g) :=
+  SecondMoment.isIntegral_natCard_mul_goodIdempotent_coeff T _ _ g
 
 /-- The good idempotent of `D` is idempotent when each `T w` is injective on the
 `(|𝔽_w| ^ deg Q - 1)`-th roots of unity for irreducible `Q` of degree at most `|ι|`. -/
@@ -253,15 +268,12 @@ def goodProjTranslate
       GL ι (ResidueField (w.val.adicCompletionIntegers E))) :
     V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val) →ₗ[ℂ]
       D.goodForms V μ e T :=
-  (Nat.card (∀ w : D.auxiliaryPrimePlaces,
-    GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) •
-    LinearMap.codRestrict (D.goodForms V μ e T)
-      (((V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι)).asAlgebraHom
-          (D.goodIdempotent T ι)) ∘ₗ
-        V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) s₀)
-      (fun z ↦ by
-        rw [D.goodForms_def]
-        exact ⟨_, rfl⟩)
+  (LinearEquiv.ofEq _ _ (D.goodForms_def V μ e T).symm).toLinearMap ∘ₗ
+    (Representation.IntertwiningMap.centralAlgebraMul
+      (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι))
+      (D.goodIdempotent_mem_center T ι)).normalizedProjectedTranslate LinearMap.id
+        (Nat.card (∀ w : D.auxiliaryPrimePlaces,
+          GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) s₀
 
 /-- The underlying principal-level form of `D.goodProjTranslate V μ e T s₀ z` is
 `|G₀| • e₀ (s₀ · z)`. -/
@@ -278,29 +290,29 @@ def goodProjTranslate
         (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι)).asAlgebraHom
           (D.goodIdempotent T ι)
           (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) s₀ z) :=
-  (rfl)
+  Representation.IntertwiningMap.coe_normalizedProjectedTranslate_apply
+    (Representation.IntertwiningMap.centralAlgebraMul
+      (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι))
+      (D.goodIdempotent_mem_center T ι)) LinearMap.id _ s₀ z
 
-/-- When each `T w` is injective on the relevant roots of unity, the scaled good projection
-translate `|G₀| · e₀ · s₀` is surjective onto `D.goodForms V μ e T`. -/
+/-- The scaled good projection translate `|G₀| · e₀ · s₀` is surjective onto `D.goodForms V μ e T`,
+for every choice of characters `T w`. -/
 theorem goodProjTranslate_surjective
-    {T : ∀ w : D.auxiliaryPrimePlaces,
-      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ}
-    (hT : ∀ w (Q : Polynomial (ResidueField (w.val.adicCompletionIntegers E))), Irreducible Q →
-      Q.natDegree ≤ Fintype.card ι →
-        Set.InjOn (T w) {y | y ^ (Nat.card (ResidueField (w.val.adicCompletionIntegers E)) ^
-          Q.natDegree - 1) = 1})
+    (T : ∀ w : D.auxiliaryPrimePlaces,
+      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ)
     (s₀ : ∀ w : D.auxiliaryPrimePlaces,
       GL ι (ResidueField (w.val.adicCompletionIntegers E))) :
     Function.Surjective (D.goodProjTranslate V μ e T s₀) := by
   have hcard : (Nat.card (∀ w : D.auxiliaryPrimePlaces,
       GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) ≠ 0 :=
     Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  intro y
+  rintro ⟨y, hy⟩
+  obtain ⟨z, rfl⟩ := (D.goodForms_def V μ e T).le hy
   refine ⟨(Nat.card (∀ w : D.auxiliaryPrimePlaces,
       GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ)⁻¹ •
-      V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) s₀⁻¹ y.val, ?_⟩
+      V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) s₀⁻¹ z, ?_⟩
   apply Subtype.ext
   rw [coe_goodProjTranslate_apply, map_smul, map_smul, Representation.self_inv_apply,
-    (D.mem_goodForms_iff V μ e hT).1 y.prop, smul_smul, mul_inv_cancel₀ hcard, one_smul]
+    smul_smul, mul_inv_cancel₀ hcard, one_smul]
 
 end TauCeti.OneSidedBound.AdmissibleData

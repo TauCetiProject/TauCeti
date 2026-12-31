@@ -190,16 +190,17 @@ theorem weylGauge_le_one_iff_of_integral [IsUltrametricDist R] {k : G}
 /-- **Nonarchimedean sum bound.** A linear combination `∑ t ∈ s, a t • V t` of vectors each of
 gauge at most `1` at `g`, with coefficients `a t` of norm `‖ι (a t)‖ ≤ 1`, has gauge at most `1`
 at `g`, since the gauge is ultrametric and homogeneous. -/
-theorem weylGauge_sum_smul_le_one [IsUltrametricDist R] (g : G) {β : Type*} [Nonempty β]
-    (s : Finset β) {a : β → S} {V : β → (∀ τ, BoundedSSYT (N τ) (μ τ)) → S}
-    (ha : ∀ t, ‖ι (a t)‖ ≤ 1) (hV : ∀ t, weylGauge ι μ e π g (V t) ≤ 1) :
+theorem weylGauge_sum_smul_le_one [IsUltrametricDist R] (g : G) {β : Type*} (s : Finset β)
+    {a : β → S} {V : β → (∀ τ, BoundedSSYT (N τ) (μ τ)) → S} (ha : ∀ t ∈ s, ‖ι (a t)‖ ≤ 1)
+    (hV : ∀ t ∈ s, weylGauge ι μ e π g (V t) ≤ 1) :
     weylGauge ι μ e π g (∑ t ∈ s, a t • V t) ≤ 1 := by
-  have hna : IsNonarchimedean (weylGauge ι μ e π g) := isNonarchimedean_weylGauge g
-  obtain ⟨t, -, ht⟩ := hna.finset_image_add
-    (fun t ↦ a t • V t) s (fun _ ↦ by rw [map_zero]; exact apply_nonneg _ _)
-  refine ht.trans ?_
-  rw [weylGauge_smul]
-  exact (mul_le_of_le_one_left (apply_nonneg _ _) (ha t)).trans (hV t)
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  · have hna : IsNonarchimedean (weylGauge ι μ e π g) := isNonarchimedean_weylGauge g
+    obtain ⟨t, hts, ht⟩ := hna.finset_image_add_of_nonempty (fun t ↦ a t • V t) hs
+    refine ht.trans ?_
+    rw [weylGauge_smul]
+    exact (mul_le_of_le_one_left (apply_nonneg _ _) (ha t hts)).trans (hV t hts)
 
 end Gauge
 
