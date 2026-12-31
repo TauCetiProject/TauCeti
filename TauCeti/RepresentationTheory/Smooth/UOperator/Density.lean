@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Invariants.Scalar
 import TauCeti.RingTheory.Semisimple.Burnside
 
@@ -20,8 +21,9 @@ and let `U_g = e_K ∘ ρ(g)` be the operators on the invariants `V^K` of a smoo
 (`Representation.invariantsUOperator`). Let `V_i` be finitely many pairwise non-isomorphic
 irreducible smooth representations. This file describes the linear span of the families `(U_g)_i`
 in `∏ i, End_k(V_i^K)`: it carries a family of nonzero vectors `v_i ∈ V_i^K` to every family of
-vectors of the `V_i^K`, and it is everything if `k` is algebraically closed and the `V_i^K` are
-finite-dimensional. The subgroup `K` need not be open, and the Hecke algebra is not used.
+vectors of the `V_i^K`. If the `V_i^K` are finite-dimensional and the intertwining endomorphisms of
+the `V_i` are scalars, for instance because `k` is algebraically closed, it is everything. The
+subgroup `K` need not be open, and the Hecke algebra is not used.
 
 For the proof, let `a = ∑ g, a_g g` be an element of the group algebra. For `v ∈ V_i^K` the average
 `e_K (a v)` is `∑ g, a_g U_g v`. Jacobson density, applied to the simple modules `V_i` over the
@@ -32,8 +34,11 @@ values at finitely many vectors, subject to linearity over the endomorphisms of 
 
 * `Representation.exists_mem_span_invariantsUOperator_forall_apply_eq`: the span of the `(U_g)_i`
   carries a family `(v_i)_i` to every family `(w_i)_i` with `w_i = 0` whenever `v_i = 0`.
-* `Representation.span_range_invariantsUOperator_eq_top`: over an algebraically closed field, the
-  families `(U_g)_i` span `∏ i, End_k(V_i^K)` if the `V_i^K` are finite-dimensional.
+* `Representation.span_range_invariantsUOperator_eq_top_of_algebraMap_intertwiningMap_surjective`:
+  if the `V_i^K` are finite-dimensional and the intertwining endomorphisms of the `V_i` are scalars,
+  then the families `(U_g)_i` span `∏ i, End_k(V_i^K)`.
+* `Representation.span_range_invariantsUOperator_eq_top`: the case of an algebraically closed field,
+  where Schur's lemma provides the hypothesis on the endomorphisms.
 
 ## References
 
@@ -115,21 +120,41 @@ theorem exists_mem_span_invariantsUOperator_forall_apply_eq
   exact ⟨e, he, fun i ↦ h i _ (Finset.mem_singleton_self _) _ (hr i)⟩
 
 /-- **Burnside's theorem for the operators `U_g`.** Let `V_i` be finitely many pairwise
-non-isomorphic irreducible smooth representations over an algebraically closed field. If the
-invariants `V_i^K` are finite-dimensional, then the families `(U_g)_i` span
-`∏ i, End_k(V_i^K)`. -/
-theorem span_range_invariantsUOperator_eq_top [IsAlgClosed k]
-    [∀ i, FiniteDimensional k (invariants ((ρ i).comp K.subtype))] :
+non-isomorphic irreducible smooth representations with finite-dimensional invariants `V_i^K`, such
+that the intertwining endomorphisms of each `V_i` with `V_i^K ≠ 0` are scalars. Then the families
+`(U_g)_i` span `∏ i, End_k(V_i^K)`. -/
+theorem span_range_invariantsUOperator_eq_top_of_algebraMap_intertwiningMap_surjective
+    [∀ i, FiniteDimensional k (invariants ((ρ i).comp K.subtype))]
+    (hEnd : ∀ i, Nontrivial (invariants ((ρ i).comp K.subtype)) →
+      Function.Surjective (algebraMap k (IntertwiningMap (ρ i) (ρ i)))) :
     Submodule.span k (Set.range fun g i ↦ (ρ i).invariantsUOperator K hK g) = ⊤ := by
   classical
   refine eq_top_iff.2 fun φ _ ↦ ?_
-  choose f hf using fun i ↦
-    IsIrreducible.exists_end_asModule_apply_eq_of_finiteDimensional_invariants (ρ := ρ i) K.subtype
-      (φ i)
+  -- `φ i` extends to an endomorphism of `V_i`, which is linear over the scalars `End_{k[G]}(V_i)`.
+  have hφ (i : ι) : ∃ F : Module.End (Module.End k[G] (ρ i).asModule) (ρ i).asModule,
+      ∀ v : invariants ((ρ i).comp K.subtype),
+        F ((ρ i).asModuleEquiv.symm v) = (ρ i).asModuleEquiv.symm (φ i v) := by
+    rcases subsingleton_or_nontrivial (invariants ((ρ i).comp K.subtype)) with _ | h
+    · exact ⟨0, fun v ↦ by simp only [Subsingleton.elim v 0, map_zero, ZeroMemClass.coe_zero]⟩
+    obtain ⟨f, hf⟩ := (Submodule.subtype _ ∘ₗ φ i).exists_extend
+    obtain ⟨F, hF⟩ := exists_end_asModule_apply_eq (hEnd i h) f
+    exact ⟨F, fun v ↦ (hF v).trans (congrArg (ρ i).asModuleEquiv.symm (LinearMap.congr_fun hf v))⟩
+  choose f hf using hφ
   let b (i : ι) := finBasis k (invariants ((ρ i).comp K.subtype))
   obtain ⟨e, he, h⟩ := exists_mem_span_forall_mem_apply_eq hK hne f fun i ↦ Finset.univ.image (b i)
   suffices e = φ from this ▸ he
   exact funext fun i ↦ (b i).ext fun j ↦
     h i _ (Finset.mem_image_of_mem _ (Finset.mem_univ j)) _ (hf i (b i j))
+
+/-- **Burnside's theorem for the operators `U_g` over an algebraically closed field.** Let `V_i` be
+finitely many pairwise non-isomorphic irreducible smooth representations over an algebraically
+closed field. If the invariants `V_i^K` are finite-dimensional, then the families `(U_g)_i` span
+`∏ i, End_k(V_i^K)`. -/
+theorem span_range_invariantsUOperator_eq_top [IsAlgClosed k]
+    [∀ i, FiniteDimensional k (invariants ((ρ i).comp K.subtype))] :
+    Submodule.span k (Set.range fun g i ↦ (ρ i).invariantsUOperator K hK g) = ⊤ :=
+  span_range_invariantsUOperator_eq_top_of_algebraMap_intertwiningMap_surjective hK hne fun i _ ↦
+    (IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional_invariants
+      (ρ := ρ i) K.subtype).surjective
 
 end Representation

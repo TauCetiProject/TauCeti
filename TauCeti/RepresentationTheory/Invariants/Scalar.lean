@@ -25,9 +25,7 @@ and its invariants under a subgroup `K` or, more generally, under a group `H` ma
 * Schur's lemma: if `ρ` is irreducible over an algebraically closed field and its invariants under
   `H` are nonzero and finite-dimensional, then its intertwining endomorphisms are scalars. Such an
   endomorphism is determined by its value at one nonzero invariant vector, which is again
-  invariant, so the endomorphisms form a finite-dimensional algebra. Consequently every linear
-  endomorphism of the invariants extends to an endomorphism of the whole space that commutes with
-  the intertwining endomorphisms, as is needed to apply Jacobson density.
+  invariant, so the endomorphisms form a finite-dimensional algebra.
 
 ## Main results
 
@@ -36,9 +34,6 @@ and its invariants under a subgroup `K` or, more generally, under a group `H` ma
 * `IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional_invariants`, in the
   namespace `Representation`: Schur's lemma for irreducible representations with nonzero
   finite-dimensional invariants.
-* `IsIrreducible.exists_end_asModule_apply_eq_of_finiteDimensional_invariants`, in the namespace
-  `Representation`: endomorphisms of the invariants extend to endomorphisms that commute with the
-  intertwining endomorphisms.
 -/
 
 public section
@@ -82,24 +77,5 @@ theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional_
     .of_injective ev fun f f' h ↦ evalIntertwiningMap_injective (Subtype.coe_ne_coe.2 hv) <|
       Subtype.ext (by simpa [ev] using congrArg Subtype.val h)
   exact algebraMap_intertwiningMap_bijective_of_finiteDimensional_intertwiningMap
-
-open scoped MonoidAlgebra in
-/-- Over an algebraically closed field, let `ρ` be an irreducible representation of `G` on `V` with
-finite-dimensional invariants `V^H` under a group `H` mapping to `G`. Then every linear endomorphism
-of `V^H` extends to an endomorphism of `V` that commutes with `End_{k[G]}(V)`. -/
-theorem IsIrreducible.exists_end_asModule_apply_eq_of_finiteDimensional_invariants
-    {k G H V : Type*} [Field k] [IsAlgClosed k] [Monoid G] [Group H] [AddCommGroup V] [Module k V]
-    {ρ : Representation k G V}
-    [ρ.IsIrreducible] (φ : H →* G) [FiniteDimensional k (invariants (ρ.comp φ))]
-    (f : Module.End k (invariants (ρ.comp φ))) :
-    ∃ F : Module.End (Module.End k[G] ρ.asModule) ρ.asModule,
-      ∀ v : invariants (ρ.comp φ), F (ρ.asModuleEquiv.symm v) = ρ.asModuleEquiv.symm (f v) := by
-  rcases subsingleton_or_nontrivial (invariants (ρ.comp φ)) with _ | _
-  · exact ⟨0, fun v ↦ by simp only [Subsingleton.elim v 0, map_zero, ZeroMemClass.coe_zero]⟩
-  obtain ⟨f', hf'⟩ := (Submodule.subtype _ ∘ₗ f).exists_extend
-  -- By Schur's lemma, `End_{k[G]}(V)` consists of scalars.
-  obtain ⟨F, hF⟩ := exists_end_asModule_apply_eq
-    (algebraMap_intertwiningMap_bijective_of_finiteDimensional_invariants (ρ := ρ) φ).surjective f'
-  exact ⟨F, fun v ↦ (hF v).trans (congrArg ρ.asModuleEquiv.symm (LinearMap.congr_fun hf' v))⟩
 
 end Representation
