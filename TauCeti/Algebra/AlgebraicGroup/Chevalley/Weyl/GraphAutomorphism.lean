@@ -278,9 +278,7 @@ theorem weylSubgroupGraphAut_list_prod_simpleWeylLift (hσ : σ ∈ t.diagramSym
 
 /-- **Fixed Weyl representatives.** Let `φ` be an endomorphism of a nontrivial commutative ring `A`
 and `F = γ_σ ∘ G(φ)`. A Weyl group element `w` is represented by a point of the Weyl subgroup fixed
-by `F` if and only if `w` is fixed by the diagram automorphism. The pinned representative of a
-reduced word for `w` is then fixed: `F` permutes the letters of the word by `σ`, and by Matsumoto's
-theorem and the braid relations the pinned representative does not depend on the reduced word. -/
+by `F` if and only if `w` is fixed by the diagram automorphism. -/
 theorem exists_chevalleyGraphAut_map_eq_and_weylSubgroupQuotientMulEquiv_eq_iff
     (hσ : σ ∈ t.diagramSymmetry) {A : Type v} [CommRing A] [Nontrivial A] (φ : A →+* A)
     {w : (t.simplyConnectedRootDatum ht).weylGroup} :
@@ -301,7 +299,9 @@ theorem exists_chevalleyGraphAut_map_eq_and_weylSubgroupQuotientMulEquiv_eq_iff
     conv_rhs => rw [← hn]
     rw [weylSubgroupQuotientMulEquiv_mk_weylSubgroupGraphAut,
       ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk_weylSubgroupMap]
-  · intro hw
+  · -- `F` permutes the letters of a reduced word of `w` by `σ`. By Matsumoto's theorem the pinned
+    -- representative does not depend on the reduced word, so `F` fixes it.
+    intro hw
     obtain ⟨l, hl, rfl⟩ := (t.simplyConnectedWeylCoxeterSystem ht).exists_isReduced w
     rw [simplyConnectedWeylCoxeterSystem_wordProd,
       weylGroupEquiv_diagramAut_simplyConnectedWeylWordProd] at hw

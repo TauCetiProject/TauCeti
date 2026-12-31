@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.LinearAlgebra.Basis.Basic
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -354,8 +355,10 @@ theorem algebraMap_zpow_mul_algebraMap_eq_iff {O E : Type*} [CommRing O] [Field 
     rw [← Submodule.algebraMap_zpow_mem_span_singleton_zpow_iff (E := E) ha hu,
       Submodule.mem_span_singleton]
     refine ⟨(v * u⁻¹ : Oˣ), ?_⟩
-    rw [Algebra.smul_def, Units.val_mul, map_mul, mul_right_comm, mul_comm (algebraMap O E v), ← h,
-      mul_assoc, ← map_mul, Units.mul_inv, map_one, mul_one]
+    have huu : algebraMap O E u * algebraMap O E (u⁻¹ : Oˣ) = 1 := by
+      rw [← map_mul, Units.mul_inv, map_one]
+    rw [Algebra.smul_def, Units.val_mul, map_mul]
+    linear_combination algebraMap O E a ^ m * huu - algebraMap O E (u⁻¹ : Oˣ) * h
   refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
   obtain rfl := le_antisymm (key h.symm) (key h)
   exact ⟨rfl, Units.ext (hinj (mul_left_cancel₀

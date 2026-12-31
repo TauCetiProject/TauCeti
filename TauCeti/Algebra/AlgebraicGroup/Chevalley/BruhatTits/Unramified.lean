@@ -163,21 +163,17 @@ theorem exists_mem_negativePoints_mul_torusPoints_mul_map_eq_of_chevalleyGraphAu
       longestElement (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht) := by
     rw [← ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk,
       ChevalleyDatum.weylSubgroupQuotientMulEquiv_mk_weylSubgroupMap, hnw]
-  have hconj := (t.scChevalleyDatum ht).map_positivePoints_conj_eq_negativePoints K m (by
-    rw [hmw, inversions_longestElement])
   have hmF : Φ[K, φK] (ι n) = ι n := by
     rw [← t.map_chevalleyGraphAut_comp_map ht hσ hφ, hnF]
   obtain ⟨b, hb, k, hk, h⟩ := t.exists_mem_borelSubgroup_mul_map_eq_of_chevalleyGraphAut_map_eq ht
     hσ hφ hn hadd hmul (g := (ι n)⁻¹ * g) (by rw [map_mul, map_inv, hmF, hg])
-  obtain ⟨u, hu, s, rfl⟩ := ((t.scChevalleyDatum ht).mem_borelSubgroup_iff K).mp hb
-  obtain ⟨s', hs'⟩ := (Subgroup.mem_normalizer_iff.mp
-    ((t.scChevalleyDatum ht).weylSubgroup_le_normalizer_range_torusPoints K m.property) _).mp
-      ⟨s, rfl⟩
+  obtain ⟨v, hv, s, hvs⟩ :=
+    (t.scChevalleyDatum ht).exists_mem_negativePoints_mul_torusPoints_mul_eq_mul K m
+      (by rw [hmw, inversions_longestElement]) hb
   have hnk : Φ[O, φ] (n * k) = n * k := by
     rw [map_mul, hk, hnF]
-  refine ⟨_, hconj.le ⟨u, hu, rfl⟩, s', n * k, hnk, ?_⟩
-  rw [hs', map_mul, ← mul_inv_cancel_left (ι n) g, ← h, ← hm]
-  simp [mul_assoc]
+  refine ⟨v, hv, s, n * k, hnk, ?_⟩
+  rw [map_mul, ← hm, ← mul_assoc, hvs, mul_assoc, h, hm, mul_inv_cancel_left]
 
 end Iwasawa
 

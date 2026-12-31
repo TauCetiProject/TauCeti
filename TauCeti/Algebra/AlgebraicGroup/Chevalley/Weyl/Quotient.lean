@@ -170,8 +170,8 @@ theorem exists_isCharacterMap_conj_inv [Nontrivial A] (n : N) :
   · -- The torus factor of `n` acts trivially on the torus.
     have h := (D.isCharacterMap_conj_inv_weylWord l A).map_apply r
     rw [MonoidHom.coe_ofClass] at h ⊢
-    rw [← hls, mul_inv_rev, map_mul, MulAut.mul_apply, h, MulAut.conj_apply, inv_inv, ← map_inv,
-      ← map_mul, ← map_mul, inv_mul_cancel_comm]
+    rw [← hls, mul_inv_rev, map_mul, MulAut.mul_apply, h, ← map_inv]
+    simp only [MulAut.conj_apply, ← map_mul, ← map_inv, inv_inv, inv_mul_cancel_comm]
   · rw [hn, D.weylSubgroupQuotientMulEquiv_mk_list_prod_simpleWeylLift_mul_torusPoints,
       D.weightLatticeEmbedding_list_prod_simpleReflectionCharacterMap]
 
