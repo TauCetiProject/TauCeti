@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
-import TauCeti.Geometry.Symplectic.Floer.Linearization.Truncation
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.EnergyBound
 
 /-!

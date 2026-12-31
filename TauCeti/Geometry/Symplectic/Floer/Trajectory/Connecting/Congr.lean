@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
-import TauCeti.Geometry.Symplectic.Floer.Linearization.Truncation
 
 /-!
 # Connecting trajectories only see the data near their target set

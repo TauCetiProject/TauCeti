@@ -150,16 +150,6 @@ theorem eventually_nhdsSet_forall_hamiltonianVectorField_eq [FiniteDimensional �
   h.eventually_nhdsSet.mono fun _ hy t ↦ ⟨(hy.self_of_nhds t).1,
     ω.hamiltonianVectorField_congr_of_eventuallyEq (hy.mono fun _ hy' ↦ (hy' t).2)⟩
 
-/-- The perturbed derivative `du - X_K` at `z` depends on the perturbation only through the germs of
-its components at the target point `u z`. -/
-theorem perturbedFDeriv_congr_data_of_eventuallyEq [FiniteDimensional ℝ V] (ω : SymplecticForm V)
-    {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ} (u : ℝ × ℝ → V) {z : ℝ × ℝ} (hs : Ks z =ᶠ[𝓝 (u z)] Ks' z)
-    (ht : Kt z =ᶠ[𝓝 (u z)] Kt' z) :
-    ω.perturbedFDeriv Ks Kt u z = ω.perturbedFDeriv Ks' Kt' u z :=
-  ContinuousLinearMap.ext fun a ↦ by
-    simp only [perturbedFDeriv_apply, ω.hamiltonianVectorField_congr_of_eventuallyEq hs,
-      ω.hamiltonianVectorField_congr_of_eventuallyEq ht]
-
 /-- **Data that agree near a set have the same Floer operator at points mapped into it.** If `J'`,
 `H'` agree with `J`, `H` near `K` for all `t`, and `u z ∈ K`, then the Floer operators of the two
 data along `u` are equal at `z`. In particular a map into `K` solves the Floer equation of `J'`,
