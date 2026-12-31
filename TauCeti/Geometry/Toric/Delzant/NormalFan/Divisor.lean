@@ -27,13 +27,11 @@ the lattice points of `P`. This file proves the combinatorial input of that embe
 * **Weights.** The character weights `W(D_P)` are exactly the lattice points of `P`
   (`TauCeti.Toric.IsDelzant.mem_divisorWeights_polytopeDivisor_iff_mem_facetPolyhedron`), so the
   global sections of `O(D_P)` are spanned by the characters `χ^m` for `m ∈ P ∩ M`.
-* **Lattice vertices.** Every vertex of `P` is a lattice point
-  (`TauCeti.Toric.IsSmoothVertex.exists_realCharacter_eq`): the facets through it have normals
-  forming a lattice basis and integral support constants.
 * **Local Cartier characters.** A lattice point `m` of `P` satisfies the Cartier equations
   `⟨m, v_ρ⟩ = -(D_P)_ρ` on the rays of the normal cone at `m`
-  (`TauCeti.Toric.IsDelzant.apply_primitiveGenerator_eq_neg_polytopeDivisor`). Taking for `m` a
-  vertex `w`, the character `χ^w` generates `O(D_P)` on the affine chart of the maximal cone `σ_w`
+  (`TauCeti.Toric.IsDelzant.apply_primitiveGenerator_eq_neg_polytopeDivisor`). Every vertex `w`
+  of `P` is a lattice point (`TauCeti.Toric.IsSmoothVertex.exists_realCharacter_eq`), so taking
+  `m = w`, the character `χ^w` generates `O(D_P)` on the affine chart of the maximal cone `σ_w`
   (`TauCeti.Toric.IsDelzant.opensRange_affineChartι_le_nonvanishingLocus_polytopeDivisor`).
 * **Generation.** Over every commutative ring `R`, the character sections `χ^m`, `m ∈ P ∩ M`,
   generate the line bundle `O(D_P)` on the toric scheme `X_{Σ_P,R}`
@@ -60,27 +58,6 @@ noncomputable section
 open Set AlgebraicGeometry
 
 namespace TauCeti.Toric
-
-/-! ### Lattice vertices -/
-
-/-- **Smooth vertices with integral support constants are lattice points.** At a smooth vertex
-`v` of a facet presentation with integer support constants `k j`, the normals of the facets
-through `v` form a basis of the lattice `N` and `v` takes the integer value `k j` on each of them,
-so `v` is the real extension of an integral character. -/
-theorem IsSmoothVertex.exists_realCharacter_eq {ι N V : Type*} [AddCommGroup N]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] {i : N →+ V} {u : ι → N} {k : ι → ℤ}
-    {v : StrongDual ℝ V} (hv : IsSmoothVertex i u (fun j ↦ (k j : ℝ)) v)
-    (hi : IsIntegralLattice i) : ∃ m : N →+ ℤ, hi.realCharacter m = v := by
-  classical
-  have := hi.finite
-  have := Module.Finite.finite_basis hv.basis
-  have := Fintype.ofFinite (activeSet (facetPairing i u) (fun j ↦ (k j : ℝ)) v)
-  refine hi.exists_realCharacter_eq_iff.2 fun n ↦ ⟨∑ j, hv.basis.repr n j * k j, ?_⟩
-  conv_lhs => rw [← hv.basis.sum_repr n]
-  simp only [ContinuousLinearMap.coe_coe, map_sum, map_zsmul, hv.basis_apply, zsmul_eq_mul,
-    Int.cast_sum, Int.cast_mul]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [mem_activeSet_facetPairing.1 j.property]
 
 namespace IsDelzant
 
