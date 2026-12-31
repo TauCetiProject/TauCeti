@@ -52,6 +52,8 @@ of an affine group.
 
 * `LinearMap.slopeSpace_zero`: the slope space of slope `0` is spanned by the periodic vectors of
   `Φ`, and does not depend on `π`.
+* `LinearMap.exists_basis_iterate_eq_of_iSup_slopeSpace_eq_top`: if the slope spaces of `Φ` span,
+  there is a basis of vectors `x` with `Φ ^ r x = π ^ c • x`, for `r > 0` and `c` depending on `x`.
 * `LinearMap.slopeSpace_zero_eq_span_fixedPoints`: if `σ` has elements of every period, then the
   slope space of slope `0` is spanned by the fixed vectors.
 * `LinearMap.map_mem_slopeSpaceₛₗ`, `LinearMap.map_mem_slopeSpace`: maps that intertwine two
@@ -194,6 +196,14 @@ theorem iSup_slopeSpace (Φ : V →ₛₗ[σ] V) (π : L) : ⨆ q, Φ.slopeSpace
   exact Submodule.mem_iSup_of_mem (c / r : ℚ)
     (mem_slopeSpace_of_iterate_eq hr (by field_simp) hx)
 
+/-- If the slope spaces of `Φ` span `V`, then `V` has a basis of vectors `x` with
+`Φ ^ r x = π ^ c • x`, for some `r > 0` and `c ∈ ℤ` which depend on `x`. Its index type may be that
+of any given basis `e`. -/
+theorem exists_basis_iterate_eq_of_iSup_slopeSpace_eq_top {ι : Type*} (e : Basis ι L V)
+    (h : ⨆ q, Φ.slopeSpace π q = ⊤) :
+    ∃ e' : Basis ι L V, ∀ i, ∃ (r : ℕ) (c : ℤ), 0 < r ∧ Φ^[r] (e' i) = π ^ c • e' i :=
+  e.exists_forall_mem_of_span_eq_top ((iSup_slopeSpace Φ π).symm.trans h)
+
 /-! ### Functoriality -/
 
 section Map
@@ -295,8 +305,8 @@ theorem slopeSpace_tensorProductMap (hσπ : σ π = π) (hπ : π ≠ 0)
     Submodule.map₂_le.2 fun x hx y hy ↦ ?_)
   · -- Expand `z` in a basis `e` of `W` with `Ψ ^ (r i) (e i) = π ^ (c i) • e i`.
     let := Module.addCommMonoidToAddCommGroup L (M := W)
-    rw [iSup_slopeSpace] at hΨ
-    obtain ⟨e, he⟩ := (Module.Free.chooseBasis L W).exists_forall_mem_of_span_eq_top hΨ
+    obtain ⟨e, he⟩ := exists_basis_iterate_eq_of_iSup_slopeSpace_eq_top
+      (Module.Free.chooseBasis L W) hΨ
     choose r c hr hrc using he
     obtain ⟨s, rfl⟩ := (TensorProduct.equivFinsuppOfBasisRight (M := V) e).symm.surjective z
     rw [TensorProduct.equivFinsuppOfBasisRight_symm_apply] at hz ⊢
@@ -370,14 +380,12 @@ theorem iSup_slopeSpace_eq_top_of_injective {V W : Type*} [AddCommMonoid V] [Mod
   let := Module.addCommMonoidToAddCommGroup L (M := V)
   let := Module.addCommMonoidToAddCommGroup L (M := W)
   -- Choose a basis `e` of `V` with `Φ ^ (r i) (e i) = π ^ (c i) • e i`.
-  rw [iSup_slopeSpace] at h
-  obtain ⟨t, hts, hspan, hli⟩ :=
-    exists_linearIndependent L {x | ∃ (r : ℕ) (c : ℤ), 0 < r ∧ Φ^[r] x = π ^ c • x}
-  let e : Basis t L V := .mk hli (by rw [Subtype.range_coe, hspan, h])
-  choose r c hr hrc using fun i : t ↦ hts i.property
+  obtain ⟨e, he⟩ := exists_basis_iterate_eq_of_iSup_slopeSpace_eq_top
+    (Module.Free.chooseBasis L V) h
+  choose r c hr hrc using he
   -- In coordinates, `W` is spanned by its vectors of minimal support. So it suffices to show that
   -- these are multiples of eigenvectors of iterates of `Ψ`.
-  let g : W →ₗ[L] t →₀ L := e.repr.toLinearMap ∘ₗ f
+  let g : W →ₗ[L] Module.Free.ChooseBasisIndex L V →₀ L := e.repr.toLinearMap ∘ₗ f
   have hg : Injective g := e.repr.injective.comp hinj
   rw [iSup_slopeSpace, ← (Submodule.map_injective_of_injective hg).eq_iff, Submodule.map_top]
   refine le_antisymm map_le_range ?_
@@ -388,12 +396,12 @@ theorem iSup_slopeSpace_eq_top_of_injective {V W : Type*} [AddCommMonoid V] [Mod
   have hwi := Finsupp.mem_support_iff.1 hi
   -- `N` is a common period of the `e j` that occur in `w`.
   let N := ∏ j ∈ (g w).support, r j
-  let b (j : t) : ℤ := c j * (N / r j : ℕ)
-  have he (j : t) (hj : j ∈ (g w).support) : Φ^[N] (e j) = π ^ b j • e j := by
+  let b (j) : ℤ := c j * (N / r j : ℕ)
+  have he (j) (hj : j ∈ (g w).support) : Φ^[N] (e j) = π ^ b j • e j := by
     have h := iterate_mul_apply_eq_zpow_smul hσπ (hrc j) (N / r j)
     rw [Nat.mul_div_cancel' (Finset.dvd_prod_of_mem r hj)] at h
-    simpa only [e, Basis.mk_apply] using h
-  have hcoord (j : t) : g (Ψ^[N] w) j = σ^[N] (g w j) * π ^ b j := by
+    exact h
+  have hcoord (j) : g (Ψ^[N] w) j = σ^[N] (g w j) * π ^ b j := by
     simpa only [g, comp_apply, LinearEquiv.coe_toLinearMap, hf.iterate_right N w] using
       repr_iterate (e := e) (d := fun j ↦ π ^ b j) (f w) he j
   -- By minimality of the support, `Ψ ^ N w` is a multiple of `w`.
@@ -622,8 +630,7 @@ theorem exists_hasNewtonSlopes_of_iSup_slopeSpace_eq_top [FiniteDimensional L V]
     (h : ⨆ q, Φ.slopeSpace π q = ⊤) :
     ∃ s : Fin (finrank L V) → ℚ, Φ.HasNewtonSlopes π s := by
   -- Choose a basis of `V` consisting of eigenvectors of iterates of `Φ`.
-  rw [iSup_slopeSpace] at h
-  obtain ⟨e, he⟩ := (finBasis L V).exists_forall_mem_of_span_eq_top h
+  obtain ⟨e, he⟩ := exists_basis_iterate_eq_of_iSup_slopeSpace_eq_top (finBasis L V) h
   choose r c hr he using he
   exact ⟨_, hasNewtonSlopes_of_forall_iterate_eq hσπ e hr he⟩
 
