@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.Defs
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.ModuliSpace.Index
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Kernel
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Product
 
 /-!
@@ -21,7 +23,8 @@ class, and its coefficients modulo two are the counts in the class `0` relative 
 At `c = 0` these are the counts and the coefficients of the pair-of-pants product
 (`TauCeti.SmoothTwoForm.pairOfPantsCount`, `TauCeti.SmoothTwoForm.pairOfPantsKernel`). For every `c`
 they satisfy the same degree and recapping laws, so `m_c` has the degree of the product and is
-defined without reference caps.
+defined without reference caps. The coefficients are the kernel of `TauCeti.Floer.classCountKernel`
+for the counts modulo two, so their recapping laws follow from the one of the counts.
 
 As for the product, a count is `Set.ncard`, which is `0` for an infinite set, so it is the number of
 solutions only when there are finitely many. No finiteness is proved here.
@@ -43,6 +46,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `rigidRecenteredFloerPairOfPantsSpace_zero`, `recenteredPairOfPantsCount_zero` and
   `recenteredPairOfPantsKernel_zero`: at `c = 0` these are the space, the count and the coefficient
   of the pair-of-pants product.
+* `recenteredPairOfPantsKernel_def` and `recenteredPairOfPantsKernel_mk`: the coefficients as a
+  kernel of `TauCeti.Floer.classCountKernel` and as counts.
 * `recenteredPairOfPantsCount_vadd` and `recenteredPairOfPantsKernel_vadd`: the recapping laws.
 * `recenteredPairOfPantsKernel_vadd_inf`: the coefficient at an output recapped by `B` is the count
   in the class `-B`.
@@ -212,41 +217,34 @@ def recenteredPairOfPantsKernel
     (p₀ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .zero t))
     (p₁ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .one t))
     (p₂ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .inf t)) : ZMod 2 :=
-  let p : ∀ q, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H q t) := Puncture.rec p₀ p₁ p₂
-  recenteredPairOfPantsCount hσ hch hHs hc K J (x := fun q ↦ (p q).1) (fun q ↦ (p q).2) 0
+  classCountKernel (fun _ κ A ↦ (recenteredPairOfPantsCount hσ hch hHs hc K J κ A : ZMod 2))
+    p₀ p₁ p₂
+
+/-- The defining equation of `TauCeti.SmoothTwoForm.recenteredPairOfPantsKernel`: it is the kernel
+of `TauCeti.Floer.classCountKernel` for the counts modulo two. -/
+theorem recenteredPairOfPantsKernel_def :
+    recenteredPairOfPantsKernel (a := a) hσ hch hHs hc K J =
+      classCountKernel fun _ κ A ↦
+        (recenteredPairOfPantsCount hσ hch hHs hc K J κ A : ZMod 2) := (rfl)
 
 /-- The coefficients of the operation of recentred data at orbits `x_q` with cap classes `κ_q` are
 the counts of `TauCeti.SmoothTwoForm.recenteredPairOfPantsCount` in the class `0`, modulo two. -/
+@[simp]
 theorem recenteredPairOfPantsKernel_mk
     {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
     (κ : ∀ q, OrbitCapClass a ch (x q)) :
     recenteredPairOfPantsKernel hσ hch hHs hc K J
         ⟨x .zero, κ .zero⟩ ⟨x .one, κ .one⟩ ⟨x .inf, κ .inf⟩ =
-      recenteredPairOfPantsCount hσ hch hHs hc K J κ 0 := by
-  have h : (Puncture.rec ⟨x .zero, κ .zero⟩ ⟨x .one, κ .one⟩ ⟨x .inf, κ .inf⟩ :
-      ∀ q, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H q t)) = fun q ↦ ⟨x q, κ q⟩ := by
-    funext q
-    cases q <;> rfl
-  have key (p : ∀ q, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H q t))
-      (hp : p = fun q ↦ ⟨x q, κ q⟩) :
-      recenteredPairOfPantsCount hσ hch hHs hc K J (x := fun q ↦ (p q).1) (fun q ↦ (p q).2) 0 =
-        recenteredPairOfPantsCount hσ hch hHs hc K J κ 0 := by
-    subst hp
-    rfl
-  exact congrArg Nat.cast (key _ h)
+      recenteredPairOfPantsCount hσ hch hHs hc K J κ 0 :=
+  classCountKernel_mk _ κ
 
 /-- **Without recentring the coefficients are those of the pair-of-pants product.** -/
 @[simp]
-theorem recenteredPairOfPantsKernel_zero (h₀ : |(0 : ℝ)| ≤ 1)
-    (p₀ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .zero t))
-    (p₁ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .one t))
-    (p₂ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
-    recenteredPairOfPantsKernel hσ hch hHs h₀ K J p₀ p₁ p₂ =
-      pairOfPantsKernel hσ hch hHs K J p₀ p₁ p₂ := by
-  let p : ∀ q, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H q t) := Puncture.rec p₀ p₁ p₂
-  refine (recenteredPairOfPantsKernel_mk hσ hch hHs h₀ K J fun q ↦ (p q).2).trans ?_
-  rw [recenteredPairOfPantsCount_zero]
-  exact (pairOfPantsKernel_mk hσ hch hHs K J fun q ↦ (p q).2).symm
+theorem recenteredPairOfPantsKernel_zero (h₀ : |(0 : ℝ)| ≤ 1) :
+    recenteredPairOfPantsKernel (a := a) hσ hch hHs h₀ K J =
+      pairOfPantsKernel hσ hch hHs K J := by
+  simp only [recenteredPairOfPantsKernel_def, pairOfPantsKernel_def,
+    recenteredPairOfPantsCount_zero]
 
 variable {hσ hch hHs hc K J} in
 /-- If a coefficient of the operation of recentred data is nonzero, there is a rigid Floer pair of
@@ -282,6 +280,16 @@ section Recapping
 
 variable [PathConnectedSpace M]
 
+/-- The recapping law of the counts modulo two, in the form in which
+`TauCeti.Floer.classCountKernel` uses it. -/
+private theorem natCast_recenteredPairOfPantsCount_vadd
+    (x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1)
+    (κ : ∀ q, OrbitCapClass a ch (x q)) (A : SphericalPeriodGroup a ch)
+    (B : Puncture → SphericalPeriodGroup a ch) :
+    (recenteredPairOfPantsCount hσ hch hHs hc K J (fun q ↦ B q +ᵥ κ q) A : ZMod 2) =
+      recenteredPairOfPantsCount hσ hch hHs hc K J κ (A + B .zero + B .one - B .inf) :=
+  congrArg _ (recenteredPairOfPantsCount_vadd hσ hch hHs hc K J κ A B)
+
 /-- **The recapping law of the coefficients.** Recapping the inputs by `B₀` and `B₁`, and the output
 by `B₀ + B₁`, does not change the coefficients of the operation of recentred data. -/
 theorem recenteredPairOfPantsKernel_vadd (B₀ B₁ : SphericalPeriodGroup a ch)
@@ -293,14 +301,9 @@ theorem recenteredPairOfPantsKernel_vadd (B₀ B₁ : SphericalPeriodGroup a ch)
     (κ₂ : OrbitCapClass a ch x₂) :
     recenteredPairOfPantsKernel hσ hch hHs hc K J
         ⟨x₀, B₀ +ᵥ κ₀⟩ ⟨x₁, B₁ +ᵥ κ₁⟩ ⟨x₂, (B₀ + B₁) +ᵥ κ₂⟩ =
-      recenteredPairOfPantsKernel hσ hch hHs hc K J ⟨x₀, κ₀⟩ ⟨x₁, κ₁⟩ ⟨x₂, κ₂⟩ := by
-  let p : ∀ q, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H q t) :=
-    Puncture.rec ⟨x₀, κ₀⟩ ⟨x₁, κ₁⟩ ⟨x₂, κ₂⟩
-  let B : Puncture → SphericalPeriodGroup a ch := Puncture.rec B₀ B₁ (B₀ + B₁)
-  have h := recenteredPairOfPantsCount_vadd hσ hch hHs hc K J (fun q ↦ (p q).2) 0 B
-  rw [show 0 + B .zero + B .one - B .inf = 0 by simp [B]] at h
-  exact (recenteredPairOfPantsKernel_mk hσ hch hHs hc K J fun q ↦ B q +ᵥ (p q).2).trans
-    ((congrArg _ h).trans (recenteredPairOfPantsKernel_mk hσ hch hHs hc K J fun q ↦ (p q).2).symm)
+      recenteredPairOfPantsKernel hσ hch hHs hc K J ⟨x₀, κ₀⟩ ⟨x₁, κ₁⟩ ⟨x₂, κ₂⟩ :=
+  classCountKernel_vadd_add (X := fun q t ↦ σ.hamiltonianVectorField (H q t))
+    (natCast_recenteredPairOfPantsCount_vadd hσ hch hHs hc K J) B₀ B₁ x₀ κ₀ x₁ κ₁ x₂ κ₂
 
 /-- Recapping the first input and the output by `B` does not change the coefficients. -/
 @[simp]
@@ -310,8 +313,9 @@ theorem recenteredPairOfPantsKernel_vadd_left (B : SphericalPeriodGroup a ch)
     (z : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1)
     (κ' : OrbitCapClass a ch z) :
     recenteredPairOfPantsKernel hσ hch hHs hc K J ⟨y, B +ᵥ κ⟩ p₁ ⟨z, B +ᵥ κ'⟩ =
-      recenteredPairOfPantsKernel hσ hch hHs hc K J ⟨y, κ⟩ p₁ ⟨z, κ'⟩ := by
-  simpa using recenteredPairOfPantsKernel_vadd hσ hch hHs hc K J B 0 y κ p₁.1 p₁.2 z κ'
+      recenteredPairOfPantsKernel hσ hch hHs hc K J ⟨y, κ⟩ p₁ ⟨z, κ'⟩ :=
+  classCountKernel_vadd_left (X := fun q t ↦ σ.hamiltonianVectorField (H q t))
+    (natCast_recenteredPairOfPantsCount_vadd hσ hch hHs hc K J) B y κ p₁ z κ'
 
 /-- Recapping the second input and the output by `B` does not change the coefficients. -/
 @[simp]
@@ -322,8 +326,9 @@ theorem recenteredPairOfPantsKernel_vadd_right (B : SphericalPeriodGroup a ch)
     (z : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1)
     (κ' : OrbitCapClass a ch z) :
     recenteredPairOfPantsKernel hσ hch hHs hc K J p₀ ⟨y, B +ᵥ κ⟩ ⟨z, B +ᵥ κ'⟩ =
-      recenteredPairOfPantsKernel hσ hch hHs hc K J p₀ ⟨y, κ⟩ ⟨z, κ'⟩ := by
-  simpa using recenteredPairOfPantsKernel_vadd hσ hch hHs hc K J 0 B p₀.1 p₀.2 y κ z κ'
+      recenteredPairOfPantsKernel hσ hch hHs hc K J p₀ ⟨y, κ⟩ ⟨z, κ'⟩ :=
+  classCountKernel_vadd_right (X := fun q t ↦ σ.hamiltonianVectorField (H q t))
+    (natCast_recenteredPairOfPantsCount_vadd hσ hch hHs hc K J) B p₀ y κ z κ'
 
 /-- **The coefficients at a recapped output.** Relative to reference caps `κ_q`, the coefficient of
 the output recapped by `B` is the count of rigid Floer pairs of pants recentred at `c` in the
@@ -333,11 +338,8 @@ theorem recenteredPairOfPantsKernel_vadd_inf
     (κ : ∀ q, OrbitCapClass a ch (x q)) (B : SphericalPeriodGroup a ch) :
     recenteredPairOfPantsKernel hσ hch hHs hc K J
         ⟨x .zero, κ .zero⟩ ⟨x .one, κ .one⟩ ⟨x .inf, B +ᵥ κ .inf⟩ =
-      recenteredPairOfPantsCount hσ hch hHs hc K J κ (-B) := by
-  have h := recenteredPairOfPantsKernel_mk hσ hch hHs hc K J
-    fun q ↦ (Puncture.rec 0 0 B : Puncture → _) q +ᵥ κ q
-  rw [recenteredPairOfPantsCount_vadd] at h
-  simpa using h
+      recenteredPairOfPantsCount hσ hch hHs hc K J κ (-B) :=
+  classCountKernel_vadd_inf (natCast_recenteredPairOfPantsCount_vadd hσ hch hHs hc K J) κ B
 
 end Recapping
 
