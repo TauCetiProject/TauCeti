@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.DifferentialForm.Pullback.Covector
+public import TauCeti.Analysis.Calculus.FDeriv.Measurable
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
+public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Normed.Module.Alternating.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.WeightedPrecomposition
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # Pullback of Lᵖ covector fields
@@ -18,7 +22,8 @@ import TauCeti.MeasureTheory.Function.Lp.WeightedPrecomposition
 A bound on the derivative controls the pointwise operator on covectors. A bound on the
 pushforward measure controls precomposition. Together they give `TauCeti.pullbackFormL`
 via `MeasureTheory.Lp.exists_weightedComp`. We also prove convergence for uniformly
-Lipschitz approximations whose derivatives converge almost everywhere.
+Lipschitz approximations whose derivatives converge almost everywhere. For a bi-Lipschitz
+chart, pullback by the inverse cancels pullback on all Lᵖ classes.
 -/
 
 public section
@@ -55,31 +60,33 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.pullbackForm
   exact .of_forall fun x ↦ (pullbackForm_apply f u x).symm
 
 /-- Uniformly Lipschitz approximations with almost everywhere convergent derivatives
-give convergence of the pullbacks of continuous fields on a common compact range. -/
+give convergence of the pullbacks of continuous fields on a common compact range.
+The Lipschitz and range bounds need only hold eventually. -/
 theorem tendsto_eLpNorm_sub_pullbackForm {p : ℝ≥0∞} (hp : p ≠ ⊤) {g : ℕ → E → F} {s : Set F}
     [IsFiniteMeasure (μ.restrict U)] (hs : IsCompact s) (hu : ContinuousOn u s)
-    (hg : ∀ n, LipschitzOnWith K (g n) U) (hm : ∀ n, MapsTo (g n) U s)
+    (hg : ∀ᶠ n in atTop, LipschitzOnWith K (g n) U) (hm : ∀ᶠ n in atTop, MapsTo (g n) U s)
     (ht : ∀ᵐ x ∂μ.restrict U, Tendsto (fun n ↦ g n x) atTop (𝓝 (f x)))
     (hd : ∀ᵐ x ∂μ.restrict U, Tendsto (fun n ↦ fderiv ℝ (g n) x) atTop (𝓝 (fderiv ℝ f x))) :
     Tendsto (fun n ↦ eLpNorm (pullbackForm (g n) u - pullbackForm f u) p (μ.restrict U))
       atTop (𝓝 0) := by
   obtain ⟨B, hB⟩ := hs.exists_bound_of_continuousOn hu
-  have hmeas (n) : AEStronglyMeasurable (pullbackForm (g n) u) (μ.restrict U) :=
-    ((hu.comp (hg n).continuousOn (hm n)).aestronglyMeasurable
+  refine tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le hp ?_
+    (memLp_const (√((finrank ℝ E).choose k) * (K : ℝ) ^ k * B)).eNorm ?_ ?_
+  · filter_upwards [hg, hm] with n hgn hmn
+    exact ((hu.comp hgn.continuousOn hmn).aestronglyMeasurable
       U.isOpen.measurableSet).pullbackForm
-  have hb (n) : ∀ᵐ x ∂μ.restrict U, ‖pullbackForm (g n) u x‖ ≤
-      √((finrank ℝ E).choose k) * (K : ℝ) ^ k * B := by
+  · filter_upwards [hg, hm] with n hgn hmn
     filter_upwards [ae_restrict_mem U.isOpen.measurableSet] with x hx
-    have hdg := norm_fderiv_le_of_lipschitzOn ℝ (U.isOpen.mem_nhds hx) (hg n)
-    exact (norm_pullbackForm_le hdg u).trans
-      (mul_le_mul_of_nonneg_left (hB _ (hm n hx)) (by positivity))
-  refine tendsto_eLpNorm_sub_of_ae_norm_le hp hmeas hb ?_
+    have hdg := norm_fderiv_le_of_lipschitzOn ℝ (U.isOpen.mem_nhds hx) hgn
+    exact eNorm_le_iff_norm_le.2 (((norm_pullbackForm_le hdg u).trans
+      (mul_le_mul_of_nonneg_left (hB _ (hmn hx)) (by positivity))).trans (Real.le_norm_self _))
   filter_upwards [hd, ht, ae_restrict_mem U.isOpen.measurableSet] with x hx hxg hxU
-  have hxs := hs.isClosed.mem_of_tendsto hxg (.of_forall fun n ↦ hm n hxU)
+  have hmem := hm.mono fun _ hn ↦ hn hxU
+  have hxs := hs.isClosed.mem_of_tendsto hxg hmem
   simp only [pullbackForm_apply]
   exact continuous_pullback_eval.continuousAt.tendsto.comp
     (((hu _ hxs).tendsto.comp (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      hxg (.of_forall fun n ↦ hm n hxU))).prodMk_nhds hx)
+      hxg hmem)).prodMk_nhds hx)
 
 variable [MeasurableSpace F] {ν : Measure F} {C p : ℝ≥0∞}
 
@@ -180,3 +187,38 @@ theorem pullbackFormL_id_apply (hi : AEMeasurable (id : E → E) μ)
 end Lp
 
 end TauCeti
+
+namespace OpenPartialHomeomorph
+
+open TauCeti
+
+/-- Pullback by a bi-Lipschitz chart followed by pullback by its inverse fixes every
+Lᵖ covector field, without any weak differentiability assumption. -/
+@[simp↓]
+theorem pullbackFormL_symm_pullbackFormL {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (e : OpenPartialHomeomorph E E) {K L : ℝ≥0} (he : LipschitzOnWith K e e.source)
+    (hi : LipschitzOnWith L e.symm e.target) {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
+    (v : Lp (Covector E k) p (volume.restrict e.target)) :
+    pullbackFormL (e.symm.continuousOn.aemeasurable e.open_target.measurableSet)
+      (by finiteness) (e.symm.map_restrict_volume_le_smul he) (hi.ae_norm_fderiv_le ℝ e.open_target)
+      (pullbackFormL (e.continuousOn.aemeasurable e.open_source.measurableSet)
+        (by finiteness) (e.map_restrict_volume_le_smul hi) (he.ae_norm_fderiv_le ℝ e.open_source)
+        v) = v := by
+  have hq := QuasiMeasurePreserving.of_map_le_smul
+    (e.symm.continuousOn.aemeasurable e.open_target.measurableSet)
+    (e.symm.map_restrict_volume_le_smul he)
+  have hdiff : ∀ᵐ x ∂volume.restrict e.source, DifferentiableAt ℝ e x :=
+    (ae_restrict_iff' e.open_source.measurableSet).mpr
+      (he.locallyLipschitzOn.ae_differentiableAt_of_mem e.open_source)
+  apply Lp.ext
+  refine (coeFn_pullbackFormL _ _ _ _ (coeFn_pullbackFormL _ _ _ _ (v := v) .rfl)).trans ?_
+  filter_upwards [ae_restrict_mem e.open_target.measurableSet, hq.ae hdiff,
+    ae_restrict_of_ae (hi.locallyLipschitzOn.ae_differentiableAt_of_mem
+      (μ := volume) e.open_target)] with x hx hd hd'
+  ext t
+  simp only [ofCovector_pullbackForm, ContinuousAlternatingMap.compContinuousLinearMap_apply,
+    Function.comp_def, e.right_inv hx, e.fderiv_apply_fderiv_symm_apply hx hd (hd' hx)]
+  rfl
+
+end OpenPartialHomeomorph

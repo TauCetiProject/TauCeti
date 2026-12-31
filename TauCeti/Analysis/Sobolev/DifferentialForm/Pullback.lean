@@ -6,14 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.DifferentialForm.Pullback.Lp
-public import TauCeti.Analysis.Calculus.FDeriv.Measurable
 public import TauCeti.Analysis.Sobolev.DifferentialForm.Zero
-public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 public import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.FDeriv
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
-import TauCeti.Analysis.Calculus.FDeriv.Equiv
-import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Sobolev.DifferentialForm.ClosedOperator
 import TauCeti.Analysis.Sobolev.DifferentialForm.Local
 import TauCeti.Analysis.Sobolev.DifferentialForm.MeyersSerrin
@@ -93,25 +89,19 @@ private theorem hasWeakExtDerivOn_pullback_ball (hf : LipschitzWith K f)
   have : IsFiniteMeasure (μ.restrict B) := isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   obtain ⟨g, hg, hlip, ht, hd⟩ := hf.exists_seq_contDiff_lipschitzWith_tendstoUniformly_ae_fderiv
     (isCompact_closedBall x r)
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (Metric.tendstoUniformly_iff.1 ht _ (half_pos hR))
-  let a (i : ℕ) := g (i + N)
-  have ha (i) : MapsTo (a i) B (closedBall (f x) R) := by
+  have hm' : ∀ᶠ i in atTop, MapsTo (g i) B (closedBall (f x) R) := by
+    filter_upwards [Metric.tendstoUniformly_iff.1 ht _ (half_pos hR)] with i hi
     intro y hy
     apply mem_closedBall.2
-    have h₁ := hN (i + N) (Nat.le_add_left _ _) y
-    have h₂ := mem_ball.1 (hm hy)
-    exact (dist_triangle_left _ _ (f y)).trans (by linarith [dist_comm (f y) (g (i + N) y)])
-  have hda : ∀ᵐ y ∂μ.restrict B, Tendsto (fun i ↦ fderiv ℝ (a i) y) atTop
-      (𝓝 (fderiv ℝ f y)) := by
-    have hac := (Measure.absolutelyContinuous_isAddHaarMeasure μ Measure.addHaar).restrict
-      (closedBall x r)
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset ball_subset_closedBall
-      (hd.filter_mono hac.ae_le)] with y hy
-    exact hy.comp (tendsto_add_atTop_nat N)
+    exact (dist_triangle_left _ _ (f y)).trans (by
+      linarith [hi y, mem_ball.1 (hm hy), dist_comm (f y) (g i y)])
+  have hac := (Measure.absolutelyContinuous_isAddHaarMeasure μ Measure.addHaar).restrict
+    (closedBall x r)
   have hlim {j : ℕ} {v : F → Covector F j} (hv : ContinuousOn v V) :=
     tendsto_eLpNorm_sub_pullbackForm ENNReal.one_ne_top (isCompact_closedBall (f x) R)
-      (hv.mono hV) (fun i ↦ (hlip (i + N)).lipschitzOnWith) ha
-      (.of_forall fun y ↦ (ht.tendsto_at y).comp (tendsto_add_atTop_nat N)) hda
+      (hv.mono hV) (.of_forall fun i ↦ (hlip i).lipschitzOnWith) hm'
+      (.of_forall ht.tendsto_at)
+      (ae_restrict_of_ae_restrict_of_subset ball_subset_closedBall (hd.filter_mono hac.ae_le))
   have hω : ContDiffOn ℝ 1 (fun y ↦ (u y).ofCovector) V := by
     simpa only [Function.comp_def, Covector.ofCovectorL_apply] using
       (Covector.ofCovectorL F k).contDiff.comp_contDiffOn hu
@@ -120,8 +110,8 @@ private theorem hasWeakExtDerivOn_pullback_ball (hf : LipschitzWith K f)
     simpa only [Function.comp_def, Covector.ofCovectorL_symm_apply] using
       (Covector.ofCovectorL F (k + 1)).symm.continuous.comp_continuousOn
         (contDiffOn_extDeriv (r := 0) hω V.isOpen (by simp)).continuousOn
-  exact hasWeakExtDerivOn_of_tendsto_eLpNorm (.of_forall fun i ↦
-    hasWeakExtDerivOn_pullback_of_contDiff (hg _) ((ha i).mono_right hV) hω)
+  exact hasWeakExtDerivOn_of_tendsto_eLpNorm (hm'.mono fun i hi ↦
+    hasWeakExtDerivOn_pullback_of_contDiff (hg i) (hi.mono_right hV) hω)
     (hlim hu.continuousOn) (hlim hw)
 
 /-- A locally Lipschitz map pulls back a C¹ form and its classical exterior derivative
@@ -345,30 +335,14 @@ private def wpFormPullback :
     he.locallyLipschitzOn e.mapsTo (by finiteness)
     (e.map_restrict_volume_le_smul hi) (he.ae_norm_fderiv_le ℝ e.open_source)
 
-private theorem value_wpFormPullback (v : WpForm volume ⟨e.target, e.open_target⟩ p k)
-    {a : E → Covector E k} (ha : value v =ᵐ[volume.restrict e.target] a) :
-    value (e.wpFormPullback he hi v) =ᵐ[volume.restrict e.source] pullbackForm e a := by
-  rw [wpFormPullback, value_pullback]
-  exact coeFn_pullbackFormL _ _ _ _ ha
-
 private theorem wpFormPullback_symm_wpFormPullback
     (v : WpForm volume ⟨e.target, e.open_target⟩ p k) :
     e.symm.wpFormPullback hi he (e.wpFormPullback he hi v) = v := by
-  have hq := QuasiMeasurePreserving.of_map_le_smul
-    (e.symm.continuousOn.aemeasurable e.open_target.measurableSet)
-    (e.symm.map_restrict_volume_le_smul he)
-  have hdiff : ∀ᵐ x ∂volume.restrict e.source, DifferentiableAt ℝ e x :=
-    (ae_restrict_iff' e.open_source.measurableSet).mpr
-      (he.locallyLipschitzOn.ae_differentiableAt_of_mem e.open_source)
-  refine WpForm.ext (Lp.ext ?_)
-  refine (e.symm.value_wpFormPullback hi he _ (e.value_wpFormPullback he hi v .rfl)).trans ?_
-  filter_upwards [ae_restrict_mem e.open_target.measurableSet, hq.ae hdiff,
-    ae_restrict_of_ae (hi.locallyLipschitzOn.ae_differentiableAt_of_mem
-      (μ := volume) e.open_target)] with x hx hd hd'
-  ext t
-  simp only [ofCovector_pullbackForm, ContinuousAlternatingMap.compContinuousLinearMap_apply,
-    Function.comp_def, e.right_inv hx, e.fderiv_apply_fderiv_symm_apply hx hd (hd' hx)]
-  rfl
+  apply WpForm.ext
+  unfold wpFormPullback
+  -- The inverse chart has source `e.target` and target `e.source` by definition.
+  erw [value_pullback, value_pullback]
+  exact e.pullbackFormL_symm_pullbackFormL he hi (value v)
 
 variable (p k) in
 /-- Bi-Lipschitz changes of variables give continuous linear equivalences of Sobolev
