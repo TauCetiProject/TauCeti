@@ -419,8 +419,8 @@ theorem SwapWreath.graphEmbedding_right (x : G ⋊[φ] Multiplicative (ZMod 2)) 
 
 /-- The graph embedding is injective. -/
 theorem SwapWreath.graphEmbedding_injective : Function.Injective (graphEmbedding φ) :=
-  fun _ _ hxy ↦ SemidirectProduct.ext (congrArg (fun z ↦ z.left.1) hxy)
-    (congrArg (fun z ↦ z.right) hxy)
+  -- By definition, `graphEmbedding φ` is a map of semidirect products.
+  SemidirectProduct.map_injective _ (fun _ _ h ↦ congrArg Prod.fst h) Function.injective_id
 
 /-- The graph model of `G` has order `2 |G|`. -/
 theorem SwapWreath.card_range_graphEmbedding :

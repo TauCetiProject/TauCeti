@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
-import TauCeti.AlgebraicGeometry.AbelianVariety.Simple
+import TauCeti.AlgebraicGeometry.AbelianVariety.Simple.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.TangentSpace
 
 /-!

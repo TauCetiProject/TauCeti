@@ -75,6 +75,9 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
   are determined by their effect on global sections, and for `f : V ⟶ U` affine with `U`
   quasi-affine, morphisms `S ⟶ V` over `U` are the ring maps `Γ(V, ⊤) ⟶ Γ(S, ⊤)` compatible with
   the maps from `Γ(U, ⊤)`.
+* `AlgebraicGeometry.Scheme.Hom.eq_of_section_comp_eq`: if `s : P ⟶ T` induces an isomorphism on
+  global sections, morphisms from `P` to an affine scheme, or more generally to a scheme `Z` with
+  `Z ⟶ Spec Γ(Z, ⊤)` a monomorphism, are determined by their values at a section of `s`.
 * `CategoryTheory.IsPullback.isPushout_appTop_of_mono_toSpecΓ`: the global sections of the fibre
   product of two affine schemes over a scheme `Z` with `Z ⟶ Spec Γ(Z, ⊤)` a monomorphism, for
   instance a quasi-affine one, are the tensor product of the global sections.
@@ -281,6 +284,18 @@ theorem Scheme.Hom.eq_of_comp_eq_of_mono_appTop {P Q Z : Scheme.{u}} [IsAffine Z
     [Mono j.appTop] {a b : Q ⟶ Z} (h : j ≫ a = j ≫ b) : a = b :=
   ext_of_isAffine ((cancel_mono j.appTop).mp (by
     rw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, h]))
+
+/-- Let `s : P ⟶ T` be a morphism of schemes which induces an isomorphism on global sections, for
+instance the projection of the base change to `T` of a scheme with only constant functions. Two
+morphisms from `P` to a scheme `Z` are equal if they agree at a section `x` of `s`, provided that
+`Z ⟶ Spec Γ(Z, ⊤)` is a monomorphism, for instance if `Z` is affine or quasi-affine. -/
+theorem Scheme.Hom.eq_of_section_comp_eq {P T Z : Scheme.{u}} [Mono Z.toSpecΓ] (s : P ⟶ T)
+    [IsIso s.appTop] {x : T ⟶ P} (hx : x ≫ s = 𝟙 T) {a b : P ⟶ Z} (h : x ≫ a = x ≫ b) : a = b := by
+  have : IsIso (s.appTop ≫ x.appTop) := by
+    rw [← Scheme.Hom.comp_appTop, hx, Scheme.Hom.id_appTop]
+    infer_instance
+  have : IsIso x.appTop := .of_isIso_comp_left s.appTop _
+  exact (cancel_mono Z.toSpecΓ).mp (x.eq_of_comp_eq_of_mono_appTop (by rw [reassoc_of% h]))
 
 /-- If `j : P ⟶ Q` induces an isomorphism on global sections, precomposition with `j` is a
 bijection from morphisms `Q ⟶ Z` to morphisms `P ⟶ Z`, for every affine scheme `Z`: every

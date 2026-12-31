@@ -246,11 +246,10 @@ theorem sqHellinger_withDensity_sq_div_le {μ : Measure X} [SigmaFinite μ] {a b
 theorem _root_.MeasurableEmbedding.hellingerAffinity_map {Y : Type*} [MeasurableSpace Y]
     {f : X → Y} (hf : MeasurableEmbedding f) (P Q : Measure X) [SigmaFinite P] [SigmaFinite Q] :
     hellingerAffinity (P.map f) (Q.map f) = hellingerAffinity P Q := by
-  rw [hellingerAffinity_def, hellingerAffinity_def, ← Measure.map_add _ _ hf.measurable,
-    hf.integral_map]
-  refine integral_congr_ae ?_
-  filter_upwards [hf.rnDeriv_map P (P + Q), hf.rnDeriv_map Q (P + Q)] with x hPx hQx
-  rw [hPx, hQx]
+  have := hf.sigmaFinite_map (μ := P)
+  have := hf.sigmaFinite_map (μ := Q)
+  rw [hellingerAffinity_eq_toReal_hellingerIntegral, hellingerAffinity_eq_toReal_hellingerIntegral,
+    hf.hellingerIntegral_map]
 
 /-- The Hellinger affinity of a σ-finite measure with itself is its total mass (the junk value
 `0` when that mass is infinite). -/

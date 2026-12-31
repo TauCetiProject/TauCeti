@@ -64,17 +64,15 @@ section Subgroup
 `L⁺G(R) → LG(R)` taking `g` to `x⁻¹ g x`. -/
 noncomputable def positiveLoopConjInv (x : WithConv (H →ₐ[k] k⸨X⸩)) (R : Type w) [CommRing R]
     [Algebra k R] : WithConv (H →ₐ[k] R⟦X⟧) →* WithConv (H →ₐ[k] R⸨X⸩) :=
-  (MulAut.conj (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k R)) x)⁻¹).toMonoidHom.comp
-    (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k))
+  (MulAut.conj (extendLoop R x)⁻¹).toMonoidHom.comp <|
+    AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
 
 variable {x : WithConv (H →ₐ[k] k⸨X⸩)} {R : Type w} [CommRing R] [Algebra k R]
 
 /-- The homomorphism `positiveLoopConjInv x R` is `g ↦ x⁻¹ g x`. -/
 theorem positiveLoopConjInv_apply (g : WithConv (H →ₐ[k] R⟦X⟧)) :
-    positiveLoopConjInv x R g =
-      (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k R)) x)⁻¹ *
-        AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g *
-          AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k R)) x := by
+    positiveLoopConjInv x R g = (extendLoop R x)⁻¹ *
+      AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g * extendLoop R x := by
   simp [positiveLoopConjInv]
 
 /-- **Naturality of `positiveLoopConjInv`.** The coefficientwise image of `x⁻¹ g x` under
@@ -83,17 +81,14 @@ theorem positiveLoopConjInv_naturality {S : Type w'} [CommRing S] [Algebra k S] 
     (g : WithConv (H →ₐ[k] R⟦X⟧)) :
     positiveLoopConjInv x S (AlgHom.mapValue (PowerSeries.mapAlgHom φ) g) =
       AlgHom.mapValue (HahnSeries.mapAlgHom φ) (positiveLoopConjInv x R g) := by
-  have hx : AlgHom.mapValue (HahnSeries.mapAlgHom φ)
-      (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k R)) x) =
-        AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k S)) x := by
-    rw [AlgHom.mapValue_mapValue, ← HahnSeries.mapAlgHom_comp, Algebra.comp_ofId]
   have hg : AlgHom.mapValue (HahnSeries.mapAlgHom φ)
       (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g) =
         AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
           (AlgHom.mapValue (PowerSeries.mapAlgHom φ) g) := by
     rw [AlgHom.mapValue_mapValue, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg,
       ← AlgHom.mapValue_mapValue]
-  rw [positiveLoopConjInv_apply, positiveLoopConjInv_apply, map_mul, map_mul, map_inv, hx, hg]
+  rw [positiveLoopConjInv_apply, positiveLoopConjInv_apply, map_mul, map_mul, map_inv,
+    mapValue_extendLoop, hg]
 
 variable (x R) in
 /-- **The stabilizer of a loop in `L⁺G`.** For `x ∈ LG(k)`, the subgroup `L⁺G(R) ∩ x L⁺G(R) x⁻¹` of

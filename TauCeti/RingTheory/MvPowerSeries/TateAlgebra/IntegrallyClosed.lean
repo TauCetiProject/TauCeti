@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
 
 import Mathlib.RingTheory.Polynomial.RationalRoot
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.MvPowerSeries.Convolution
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.FractionField
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Map
@@ -26,8 +27,9 @@ restricted power series is integrally closed
 
 First, `TauCeti.MvPowerSeries.isIntegrallyClosed_isRestricted_subring_of_isometry` shows that
 integral closedness of `K{X / c}` descends along any isometric field homomorphism `K →+* L` (for
-arbitrary `σ`): coefficientwise descent along `MvPowerSeries.coeff_mem_of_coeff_map_mul_mem` pulls
-any integral element of `GaussFractionField σ K c` that lies in `L{X / c}` back to `K{X / c}`.
+arbitrary `σ`). By `TauCeti.IsIntegrallyClosed.of_forall_dvd_of_algebraMap_dvd` it is enough that
+`K{X / c} → L{X / c}` reflects divisibility, which follows by coefficientwise descent along
+`MvPowerSeries.coeff_mem_of_coeff_map_mul_mem`.
 For finite `σ`, passing to the completion `L` of `GaussFractionField σ K c` produces invertible
 scalars of norm `c i`, so `L{X / c} ≃ₐ[L] L⟨X⟩` is a unique factorization domain and hence
 integrally closed.
@@ -57,24 +59,16 @@ theorem isIntegrallyClosed_isRestricted_subring_of_isometry {L : Type*} [NormedF
   have hnorm (a : K) : ‖f a‖ = ‖a‖ := (AddMonoidHomClass.isometry_iff_norm f).mp hf a
   have h_le (a : K) : ‖f a‖ ≤ 1 * ‖a‖ := by rw [one_mul, hnorm]
   let T := IsRestricted.subring (R := K) c
-  let F := GaussFractionField σ K c
   let TL := IsRestricted.subring (R := L) c
-  let FL := GaussFractionField σ L c
   let ψ : T →+* TL := restrictedMap f h_le
   have hψ_inj : Function.Injective ψ := (isometry_restrictedMap f h_le hnorm).injective
-  let Φ : F →+* FL := ψ.gaussFractionFieldMap hψ_inj
-  refine (isIntegrallyClosed_iff F).mpr fun {x} hx ↦ ?_
-  have hΦx : IsIntegral TL (Φ x) :=
-    hx.map_of_comp_eq ψ Φ (RingHom.ext fun t ↦ (ψ.gaussFractionFieldMap_algebraMap hψ_inj t).symm)
-  obtain ⟨qL, hqL⟩ := (isIntegrallyClosed_iff FL).mp hL hΦx
-  obtain ⟨a, b, hb_mem, rfl⟩ := IsFractionRing.div_surjective T x
-  have hb_ne : (b : T) ≠ 0 := nonZeroDivisors.ne_zero hb_mem
-  have hψb_ne : algebraMap TL FL (ψ b) ≠ 0 :=
-    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors <| mem_nonZeroDivisors_of_ne_zero fun h0 ↦
-      hb_ne (hψ_inj (h0.trans ψ.map_zero.symm))
-  have hmul_TL : ψ b * qL = ψ a := IsFractionRing.injective TL FL <| by
-    rw [map_mul, hqL, map_div₀, ψ.gaussFractionFieldMap_algebraMap hψ_inj,
-      ψ.gaussFractionFieldMap_algebraMap hψ_inj, mul_div_cancel₀ _ hψb_ne]
+  let _ : Algebra T TL := ψ.toAlgebra
+  have hψ_alg : algebraMap T TL = ψ := RingHom.algebraMap_toAlgebra ψ
+  refine IsIntegrallyClosed.of_forall_dvd_of_algebraMap_dvd (A := TL)
+    (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _ (hψ_alg ▸ hψ_inj))
+    fun {a b} hb ⟨qL, hqL⟩ ↦ ?_
+  have hb_ne : b ≠ 0 := nonZeroDivisors.ne_zero hb
+  have hmul_TL : ψ b * qL = ψ a := by rw [← hψ_alg, hqL]
   have hqL_mem : ∀ α, coeff α (qL : _root_.MvPowerSeries σ L) ∈
       LinearMap.range (Algebra.linearMap K L) :=
     _root_.MvPowerSeries.coeff_mem_of_coeff_map_mul_mem _ (Subtype.coe_ne_coe.mpr hb_ne)
@@ -89,9 +83,7 @@ theorem isIntegrallyClosed_isRestricted_subring_of_isometry {L : Type*} [NormedF
   have hψq : ψ q = qL := Subtype.ext <| _root_.MvPowerSeries.ext fun α ↦ by
     rw [coeff_restrictedMap, _root_.MvPowerSeries.coeff_apply, ← hf_alg,
       ← Algebra.linearMap_apply K L, hcq α]
-  have hbq : (b : T) * q = a := hψ_inj (by rw [map_mul, hψq, hmul_TL])
-  exact ⟨q, (eq_div_iff (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb_mem)).mpr
-    (by rw [mul_comm, ← map_mul, hbq])⟩
+  exact ⟨q, hψ_inj (by rw [map_mul, hψq, hmul_TL])⟩
 
 /-- Over any ultrametric normed field `K` (complete or not), the ring `K{X / c}` of restricted power
 series in finitely many variables at arbitrary positive polyradius `c` is integrally closed. -/

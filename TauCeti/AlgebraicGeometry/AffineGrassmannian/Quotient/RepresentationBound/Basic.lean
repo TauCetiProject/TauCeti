@@ -39,6 +39,8 @@ are equations over the test ring itself, so they also restrict the points over n
   `TauCeti.HopfAlgebra.mem_representationBound_iff`: membership in terms of loops.
 * `TauCeti.HopfAlgebra.loopGrassmannianClass_mem_representationBound_iff`: the bounds for the class
   of a loop.
+* `TauCeti.HopfAlgebra.loopGrassmannianClass_mapDomain_mem_representationBound_iff`: the bounds for
+  the class of a loop in a diagonalizable subgroup, in terms of the weights of `V`.
 * `TauCeti.HopfAlgebra.representationBound_dual`: the bounds given by the dual representation.
 * `TauCeti.HopfAlgebra.isClosedSubfunctor_representationBound`: closedness.
 * `TauCeti.HopfAlgebra.positiveLoopPerm_mem_representationBound_iff`: stability under `L⁺G`.
@@ -128,6 +130,25 @@ theorem loopGrassmannianClass_mem_representationBound_iff [Module.Projective k V
     mapValue_ofPowerSeriesAlg_mul_mem_representationBoundedLoops_iff, ← map_inv]
   exact hg.imp (mapValue_mapAlgHom_mem_representationBoundedLoops f)
     (mapValue_mapAlgHom_mem_representationBoundedLoops f)
+
+/-- **The bounds for the class of a loop in a diagonalizable subgroup.** Let `V` be a representation
+over a field. The class of the image under `D(X) → G` of a loop `g` of `D(X)` satisfies the bounds
+`a` and `b` given by `V` exactly when `g(x) ∈ tᵃ R⟦t⟧` and `g(x⁻¹) ∈ tᵇ R⟦t⟧` for all weights `x` of
+`V`. -/
+theorem loopGrassmannianClass_mapDomain_mem_representationBound_iff {k : Type u} [Field k]
+    {H : Type v} [CommRing H] [_root_.HopfAlgebra k H] {V : Type w} [AddCommGroup V] [Module k V]
+    [Comodule k H V] {R : Type u} [CommRing R] [Algebra k R] {X : Type*} [CommGroup X]
+    {π : H →ₐc[k] MonoidAlgebra k X} {g : WithConv (MonoidAlgebra k X →ₐ[k] R⸨X⸩)} :
+    loopGrassmannianClass (BialgHom.mapDomain π g) ∈
+        (representationBound k H V a b).obj (op (op (.of k R))) ↔
+      ∀ x, DiagonalizableGroup.weightSpace V π.toCoalgHom x ≠ ⊥ →
+        g.ofConv (MonoidAlgebra.single x 1) ∈ LaurentSeries.lattice k R a ∧
+          g.ofConv (MonoidAlgebra.single x⁻¹ 1) ∈ LaurentSeries.lattice k R b := by
+  have hinv (x : X) :
+      g⁻¹.ofConv (MonoidAlgebra.single x 1) = g.ofConv (MonoidAlgebra.single x⁻¹ 1) := by
+    simp [WithConv.algHom_inv_apply]
+  simp only [loopGrassmannianClass_mem_representationBound_iff, ← map_inv,
+    mapDomain_mem_representationBoundedLoops_iff, hinv, ← forall₂_and]
 
 variable (k H V) in
 /-- Larger exponents are stronger bounds. -/

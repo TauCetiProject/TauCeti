@@ -25,10 +25,12 @@ Specializing `E` to the split exact structure `ExactStructure.split C` gives the
 conflations are the short complexes of complexes that split in every degree, though not
 necessarily compatibly with the differentials (by `homologicalComplex_conflation_iff` and
 `ExactStructure.split_conflation`). These are the short exact sequences studied in Mathlib's
-`Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit`. For cochain complexes, and for
-the `n`-periodic complexes indexed by `ComplexShape.up (ZMod n)`, it is the exact structure for
-which Keller shows the category of complexes to be Frobenius, with the homotopy category as its
-stable category; that comparison is not part of this file.
+`Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit`. For complexes indexed by `ℤ`, it is the
+exact structure for which the category of complexes is Frobenius, with the homotopy category as its
+stable category (Keller, Section 1.2). The same holds for the `n`-periodic complexes with `n ≥ 1`,
+indexed by `ComplexShape.up (ZMod n)` (Stai, Section 3.1). These facts are not part of this file;
+see `TauCeti/CategoryTheory/Exact/HomologicalComplex/Frobenius.lean` and
+`TauCeti/CategoryTheory/Exact/HomologicalComplex/HomotopyCategory.lean`.
 
 ## Main definitions
 
@@ -59,7 +61,9 @@ stable category; that comparison is not part of this file.
   <https://arxiv.org/abs/0811.1480>, Section 9 (the exact structure on chain complexes given
   by the degreewise conflations).
 * Bernhard Keller, *Chain complexes and stable categories*, Manuscripta Mathematica **67**
-  (1990), 379--417, Section 1.
+  (1990), 379--417, Sections 1.1 and 1.2, for complexes indexed by `ℤ`.
+* Torkil Stai, *The triangulated hull of periodic complexes*, Mathematical Research Letters
+  **25** (2018), 199--236, <https://arxiv.org/abs/1510.03574>, Section 3.1, for periodic complexes.
 -/
 
 public section

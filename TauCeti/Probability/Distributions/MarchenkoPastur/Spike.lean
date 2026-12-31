@@ -321,16 +321,16 @@ theorem tendsto_norm_star_dotProduct_sq_marchenkoPastur_of_lt
   have hℓ0 : 0 < ℓ := by linarith
   have hD := sub_one_sq_sub_pos hℓ
   have hψ := one_add_sqrt_sq_lt_mul_one_add_div_sub_one hℓ
-  have hedge : Ioi ((1 + √(y : ℝ)) ^ 2) ∈ 𝓝 (ℓ * (1 + y / (ℓ - 1))) := Ioi_mem_nhds hψ
+  have hd : deriv (marchenkoPasturCompanion y) (ℓ * (1 + y / (ℓ - 1))) ≠ 0 := by
+    rw [deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one hℓ]
+    positivity
   have hlim := tendsto_iSup_eigenvalues_add_smul_vecMulVec_marchenkoPastur hH hb hiso hℓ0.le hB
   simp only [hℓ, ↓reduceIte] at hlim
   rw [← inv_sq_mul_deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one hℓ]
-  refine tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent hH
+  exact tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent hH
     (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j) (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup hb)
-    hiso hℓ0.ne' hψ
-    (continuousOn_deriv_marchenkoPasturCompanion.continuousAt hedge) ?_ hlim he he₁
-  rw [deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one hℓ]
-  positivity
+    ((eventually_gt_nhds hψ).mono hiso) hψ (differentiableAt_of_deriv_ne_zero hd).hasDerivAt hd
+    hlim he he₁
 
 include hH in
 /-- **The overlap of a top eigenvector without outlier, with a Marchenko–Pastur isotropic

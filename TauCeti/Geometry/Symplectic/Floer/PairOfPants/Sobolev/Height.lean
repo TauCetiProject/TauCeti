@@ -346,7 +346,8 @@ private theorem lintegral_bandDensity_le (x : ℝ) :
     measurableSet_closedBall.union measurableSet_closedBall
   simp only [bandDensity]
   rw [lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
-    lintegral_norm_rpow_neg_finrank_mul_comp_log_norm volume (measurable_one.indicator hm),
+    lintegral_norm_rpow_neg_finrank_mul_comp_log_norm volume
+      (measurable_one.indicator hm).aemeasurable,
     lintegral_indicator_one hm, Complex.finrank_real_complex, Nat.cast_two]
   gcongr
   refine (measure_union_le _ _).trans_eq ?_

@@ -9,12 +9,13 @@ public import TauCeti.Analysis.Pseudodifferential.Integral.Basic
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Balakrishnan
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Continuity
+import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 import TauCeti.Analysis.SpecialFunctions.Integrals.SplitWeight
 
 /-!
-# Quantization of Balakrishnan integrals of weakly parameter-dependent symbols
+# Quantization of weakly parameter-dependent symbols and their Balakrishnan integrals
 
 Let `a(x, ξ, r)` be a weakly parameter-dependent symbol of frequency order `m` and anisotropy `d`
 (`TauCeti.WeakParameterSymbol`) that decays in the parameter
@@ -36,6 +37,12 @@ quantizations of the parametrix. This is the operator form of the Balakrishnan i
 compare the spectral powers of a classical elliptic operator with the quantizations of the
 Balakrishnan integrals of its weakly parametric resolvent parametrices.
 
+* `TauCeti.WeakParameterSymbol.quantizeSchwartzValue_toSymbol_add` and
+  `TauCeti.WeakParameterSymbol.quantizeSchwartzValue_toSymbol_smul`: at each parameter, the
+  quantization is linear in the symbol.
+* `hasCompactSpatialSupport_iff_exists_tsupport_quantizeSchwartzValue_subset`, in the namespace
+  `TauCeti.WeakParameterSymbol`: a symbol has compact spatial support exactly when the outputs of
+  its quantizations, at all parameters, are supported in one compact set.
 * `TauCeti.WeakParameterSymbol.quantizeSchwartzValue_balakrishnanIntegral`: on a Schwartz function
   `u`, at each position `x`,
   `Op(B_σ(a)) u (x) = (sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) Op(a(-t⁻¹)) u (x) dt`.
@@ -74,6 +81,52 @@ open scoped FourierTransform SchwartzMap RealInnerProductSpace BesselPotentialSp
 namespace TauCeti
 
 namespace WeakParameterSymbol
+
+/-! ### Linearity -/
+
+section Linearity
+
+variable {n : ℕ} {R : TopologicalSpace.Opens ℂ} {V W : Type*} [NormedAddCommGroup V]
+  [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] {d m : ℝ}
+
+/-- At each parameter, the quantization of a sum of weakly parameter-dependent symbols is the sum
+of their quantizations. -/
+theorem quantizeSchwartzValue_toSymbol_add (a b : WeakParameterSymbol n R V W d m) {r : ℂ}
+    (hr : r ∈ R) (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
+    quantizeSchwartzValue ((a + b).toSymbol hr).coefficient u x =
+      quantizeSchwartzValue (a.toSymbol hr).coefficient u x +
+        quantizeSchwartzValue (b.toSymbol hr).coefficient u x := by
+  rw [toSymbol_add, Symbol.coefficient_add, Symbol.quantizeSchwartzValue_coefficient_add]
+
+/-- At each parameter, the quantization of a scalar multiple of a weakly parameter-dependent symbol
+is the scalar multiple of its quantization. -/
+theorem quantizeSchwartzValue_toSymbol_smul (c : ℂ) (a : WeakParameterSymbol n R V W d m) {r : ℂ}
+    (hr : r ∈ R) (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
+    quantizeSchwartzValue ((c • a).toSymbol hr).coefficient u x =
+      c • quantizeSchwartzValue (a.toSymbol hr).coefficient u x := by
+  rw [toSymbol_smul, Symbol.coefficient_smul, quantizeSchwartzValue_smul_left]
+
+end Linearity
+
+/-! ### Output support -/
+
+/-- A weakly parameter-dependent symbol has compact spatial support exactly when its quantizations
+have output support in one compact set: `Op(a(r)) u` is supported in a compact set `K` which depends
+neither on the parameter `r ∈ R` nor on the compactly supported Schwartz function `u`. -/
+theorem hasCompactSpatialSupport_iff_exists_tsupport_quantizeSchwartzValue_subset {n : ℕ}
+    {R : TopologicalSpace.Opens ℂ} {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    [CompleteSpace V] [NormedAddCommGroup W] [NormedSpace ℂ W] [CompleteSpace W] {d m : ℝ}
+    {a : WeakParameterSymbol n R V W d m} :
+    a.HasCompactSpatialSupport ↔ ∃ K : Set (CoordinateSpace n), IsCompact K ∧
+      ∀ (r : ℂ) (hr : r ∈ R) (u : 𝓢(CoordinateSpace n, V)), HasCompactSupport u →
+        tsupport (quantizeSchwartzValue (a.toSymbol hr).coefficient u) ⊆ K := by
+  have hiff {K : Set (CoordinateSpace n)} (hK : IsCompact K) {r : ℂ} (hr : r ∈ R) :=
+    (a.toSymbol hr).tsupport_quantizeSchwartzValue_subset_iff hK.isClosed
+  rw [hasCompactSpatialSupport_iff_forall_mem]
+  refine exists_congr fun K ↦ and_congr_right fun hK ↦ ⟨fun h r hr ↦ (hiff hK hr).2 fun x hx ξ ↦ ?_,
+    fun h x hx ξ r hr ↦ ?_⟩
+  · rw [coefficient_toSymbol, h x hx ξ r hr]
+  · rw [← coefficient_toSymbol _ hr, (hiff hK hr).1 (h r hr) x hx ξ]
 
 /-! ### Schwartz input -/
 

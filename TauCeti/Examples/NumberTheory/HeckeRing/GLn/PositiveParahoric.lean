@@ -48,8 +48,7 @@ example (hϖ : algebraMap ℤ_[p] ℚ_[p] p = ϖ) :
     positiveParahoricHeckeElem id (maximalIdeal ℤ_[p]) ℤ ϖ (antitone_pair zero_le_one) *
         positiveParahoricHeckeElem id (maximalIdeal ℤ_[p]) ℤ ϖ (antitone_pair zero_le_one) =
       positiveParahoricHeckeElem id (maximalIdeal ℤ_[p]) ℤ ϖ (antitone_pair zero_le_two) := by
-  rw [positiveParahoricHeckeElem_mul ℤ ϖ (ringJacobson_eq_maximalIdeal ℤ_[p]).ge
-    (IsFractionRing.injective ℤ_[p] ℚ_[p]) hϖ]
+  rw [positiveParahoricHeckeElem_mul ℤ ϖ (ringJacobson_eq_maximalIdeal ℤ_[p]).ge hϖ]
   refine positiveParahoricHeckeElem_congr ℤ ϖ _ _ ?_
   ext i
   fin_cases i <;> simp

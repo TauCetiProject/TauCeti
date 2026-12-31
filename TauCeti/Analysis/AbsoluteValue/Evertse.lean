@@ -253,7 +253,7 @@ private theorem apply_add_sum_le {m : ℕ} {v : AbsoluteValue K ℝ} {c : ℝ} (
     · have hmin : μ l ≤ min (μ i) (μ j) := le_min (hμ h) (hμ (mem_filter.mp hl).2.le)
       refine mul_le_mul ((he l).trans (le_max_right _ _)) ((hbd l r).trans ?_) (v.nonneg _) ha₀
       gcongr
-  have hsum := apply_sum_le_pow_mul hc hv _ _ hB₀ hzl
+  have hsum := apply_sum_le_pow_mul hc₀ hv _ _ hB₀ hzl
   have hcard : (univ.filter (fun l : Fin m ↦ l < j)).card ≤ m :=
     (card_filter_le _ _).trans (by simp)
   calc v (L r (z j) + ∑ l ∈ univ.filter (· < j), L r (e l • z l))

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.NewtonDecrement
+public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Newton.Decrement
 
 /-!
 # The damped Newton map and sequence

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Frobenius.Perfection.Limit
 public import TauCeti.AlgebraicGeometry.Sites.Big.Module
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Sections
+import TauCeti.AlgebraicGeometry.Sites.Big.Sheaf.Pullback
 
 /-!
 # Sections of quasi-coherent modules on the perfection
@@ -31,6 +32,11 @@ over `X` through `F^k` (`AlgebraicGeometry.Scheme.frobeniusTowerOver`).
   sections of a quasi-coherent module on the perfection.
 * `AlgebraicGeometry.Scheme.exists_bigSectionsRestrict_perfectionConeOver_eq` and
   `AlgebraicGeometry.Scheme.bigSectionsRestrict_perfectionConeOver_eq_iff`: its elementwise forms.
+* `AlgebraicGeometry.Scheme.Hom.surjective_pullbackSections_perfection_of_frequently`: for
+  a morphism `j : Z ⟶ X`, such as the inclusion of a closed subscheme, with `Z` quasi-compact and
+  quasi-separated, and a module `K` on `X` with `j^* K` quasi-coherent, sections over the perfection
+  of `Z` extend to the perfection of `X`, if sections over `Z` of the Frobenius pullbacks
+  `(F^m)^* K` extend to `X` for arbitrarily large `m`.
 
 ## References
 
@@ -85,6 +91,53 @@ theorem bigSectionsRestrict_perfectionConeOver_eq_iff {n k : ℕ}
     exact ⟨l, leOfHom f, hf⟩
   · have w := Modules.bigSectionsRestrict_cone_w K (X.perfectionConeOver p hX n) (homOfLE hl).op
     exact (w x).symm.trans ((congrArg _ h).trans (w y))
+
+omit [CompactSpace X] in
+/-- **Extending sections over the perfection of a morphism.** Let `j : Z ⟶ X` be a morphism of
+schemes over `𝔽_p`, such as a closed immersion, with `Z` quasi-compact and quasi-separated, and let
+`K` be a module on `X` such that `j^* K` is quasi-coherent. Suppose that for arbitrarily large `m`
+every section of `j^* (F^m)^* K` over `Z` is pulled back from a section of `(F^m)^* K` over `X`.
+Then every section of `(j^perf)^* (π n)^* K` over the perfection of `Z` is pulled back from a
+section of `(π n)^* K` over the perfection of `X`. -/
+theorem Hom.surjective_pullbackSections_perfection_of_frequently {Z : Scheme.{u}} [CompactSpace Z]
+    [QuasiSeparatedSpace Z] (j : Z ⟶ X) (K : X.Modules)
+    [((Modules.pullback j).obj K).IsQuasicoherent] (n : ℕ)
+    (hK : ∃ᶠ m in Filter.atTop, Function.Surjective
+      (j.pullbackSections ((Modules.pullback (X.iterateFrobenius p hX m)).obj K) ⊤)) :
+    Function.Surjective ((j.perfection p (natCast_eq_zero_of_hom j hX) hX).pullbackSections
+      ((Modules.pullback (X.fromPerfectionStage p hX n)).obj K) ⊤) := by
+  have hZ := natCast_eq_zero_of_hom j hX
+  -- All schemes are regarded as schemes over the `n`-th stage `X`. The perfection of `Z` is the
+  -- point of the cone `c` over its Frobenius tower, and `u` is the perfection of `j`.
+  let c := (Over.map j).mapCone (Z.perfectionConeOver p hZ n)
+  let u : c.pt ⟶ (X.perfectionConeOver p hX n).pt :=
+    Over.homMk (j.perfection p hZ hX) (j.perfection_fromPerfectionStage p hZ hX n)
+  refine (Modules.surjective_bigSectionsRestrict_iff K u).mp fun t ↦ ?_
+  -- The section `t` comes from a section `y` at the `k`-th stage of the tower of `Z`.
+  obtain ⟨k, y, hy⟩ : ∃ (k : ℕ) (y : Γ((Modules.pullback
+      ((Over.map j).obj ((Z.frobeniusTowerOver p hZ).obj (op k))).hom).obj K, ⊤)),
+        Modules.bigSectionsRestrict K (c.π.app (op k)) y = t := by
+    obtain ⟨k, y, hy⟩ := exists_bigSectionsRestrict_perfectionConeOver_eq (hX := hZ)
+      (Modules.bigSectionsPullbackEquiv j K (Z.perfectionConeOver p hZ n).pt t)
+    refine ⟨k, (Modules.bigSectionsPullbackEquiv j K _).symm y,
+      (Modules.bigSectionsPullbackEquiv j K _).injective ?_⟩
+    exact (Modules.bigSectionsPullbackEquiv_bigSectionsRestrict j K _ _).trans
+      ((congrArg _ (LinearEquiv.apply_symm_apply _ y)).trans hy)
+  obtain ⟨m, hm, hkm⟩ := (hK.and_eventually (Filter.eventually_ge_atTop k)).exists
+  -- At a later stage `m` it extends to `X`.
+  let v : (Over.map j).obj ((Z.frobeniusTowerOver p hZ).obj (op m)) ⟶
+      (X.frobeniusTowerOver p hX).obj (op m) :=
+    Over.homMk j (iterateFrobenius_naturality hZ hX j m).symm
+  obtain ⟨s, hs⟩ := (Modules.surjective_bigSectionsRestrict_iff K v).mpr hm
+    (Modules.bigSectionsRestrict K
+      ((Z.frobeniusTowerOver p hZ ⋙ Over.map j).map (homOfLE hkm).op) y)
+  have huv : u ≫ (X.perfectionConeOver p hX n).π.app (op m) = c.π.app (op m) ≫ v :=
+    -- By definition (`perfectionConeOver_π_app`), the projection of `perfectionConeOver p _ n` to
+    -- its `m`-th stage is `fromPerfectionStage p _ (n + m)`, on both sides.
+    Over.OverMorphism.ext (j.perfection_fromPerfectionStage p hZ hX (n + m))
+  refine ⟨Modules.bigSectionsRestrict K ((X.perfectionConeOver p hX n).π.app (op m)) s,
+    (Modules.bigSectionsRestrict_comp K u _ s).symm.trans ?_⟩
+  rw [huv, Modules.bigSectionsRestrict_comp, hs, Modules.bigSectionsRestrict_cone_w K c, hy]
 
 end
 

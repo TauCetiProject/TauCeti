@@ -35,6 +35,8 @@ transpose on invertible real or complex matrices, viewed as a real smooth map.
   at `u` when read on the algebra.
 * `Units.isImmersion_val_comp`: an immersion into the units stays an immersion into the algebra.
 * `Units.contMDiff_star`: star is smooth on the group of units.
+* `ContMDiffOn.units_inv_pi`: the inverses of a `C^n` family of invertible endomorphisms of a finite
+  coordinate space are `C^n`.
 
 ## References
 
@@ -150,41 +152,48 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {n : ℕ∞ω} {ι : Type*} [Fintype ι]
 
-/-- A `C^n` family of invertible endomorphisms of a finite coordinate space has `C^n` inverses.
-No completeness assumption on the nontrivially normed field is needed. -/
-theorem ContMDiff.units_inv_pi {u : M → ((ι → 𝕜) →L[𝕜] ι → 𝕜)ˣ}
-    (hu : ContMDiff I 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n fun x ↦ (u x).val) :
-    ContMDiff I 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n fun x ↦ (u x)⁻¹.val := by
+/-- A family of invertible endomorphisms of a finite coordinate space that is `C^n` on a set has
+inverses that are `C^n` on that set. No completeness assumption on the nontrivially normed field is
+needed. -/
+theorem ContMDiffOn.units_inv_pi {u : M → ((ι → 𝕜) →L[𝕜] ι → 𝕜)ˣ} {s : Set M}
+    (hu : ContMDiffOn I 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n (fun x ↦ (u x).val) s) :
+    ContMDiffOn I 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n (fun x ↦ (u x)⁻¹.val) s := by
   classical
   let U (x : M) := Units.map (ContinuousLinearMap.toMatrix'RingHom 𝕜 ι).toMonoidHom (u x)
   let A (x : M) := (U x).val
   let C := (Matrix.ofContinuousLinearEquiv 𝕜 : (ι → ι → 𝕜) ≃L[𝕜] Matrix ι ι 𝕜)
-  have he (i j : ι) : ContMDiff I 𝓘(𝕜) n fun x ↦ A x i j := by
-    have h := (ContinuousLinearMap.proj i : (ι → 𝕜) →L[𝕜] 𝕜).contMDiff.comp
-      (hu.clm_apply (contMDiff_const (c := (Pi.single j 1 : ι → 𝕜))))
-    refine h.congr fun x ↦ ?_
+  have he (i j : ι) : ContMDiffOn I 𝓘(𝕜) n (fun x ↦ A x i j) s := by
+    have h := (ContinuousLinearMap.proj i : (ι → 𝕜) →L[𝕜] 𝕜).contMDiff.comp_contMDiffOn
+      (hu.clm_apply (contMDiffOn_const (c := (Pi.single j 1 : ι → 𝕜))))
+    refine h.congr fun x _ ↦ ?_
     simp only [A, U, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
       ContinuousLinearMap.toMatrix'RingHom_apply]
     exact LinearMap.toMatrixAlgEquiv'_apply (u x).val.toLinearMap i j
-  have hA : ContMDiff I 𝓘(𝕜, ι → ι → 𝕜) n (fun x i j ↦ A x i j) :=
-    contMDiff_pi_module_iff.2 fun i ↦ contMDiff_pi_module_iff.2 (he i)
-  have hinv : ContMDiff I 𝓘(𝕜, ι → ι → 𝕜) n (fun x i j ↦ (A x)⁻¹ i j) := by
-    refine contMDiff_pi_module_iff.2 fun i ↦ contMDiff_pi_module_iff.2 fun j ↦ ?_
+  have hA : ContMDiffOn I 𝓘(𝕜, ι → ι → 𝕜) n (fun x i j ↦ A x i j) s :=
+    contMDiffOn_pi_module_iff.2 fun i ↦ contMDiffOn_pi_module_iff.2 (he i)
+  have hinv : ContMDiffOn I 𝓘(𝕜, ι → ι → 𝕜) n (fun x i j ↦ (A x)⁻¹ i j) s := by
+    refine contMDiffOn_pi_module_iff.2 fun i ↦ contMDiffOn_pi_module_iff.2 fun j ↦ ?_
     have h : ContMDiffOn 𝓘(𝕜, ι → ι → 𝕜) 𝓘(𝕜) n
         (fun a : ι → ι → 𝕜 ↦ (Matrix.of a)⁻¹ i j) {a | (Matrix.of a).det ≠ 0} :=
       contMDiffOn_iff_contDiffOn.2 <| ContDiffOn.matrix_inv_apply
         (M := fun a : ι → ι → 𝕜 ↦ Matrix.of a)
         (fun k l ↦ (contDiff_apply_apply 𝕜 k l).contDiffOn) (fun _ ha ↦ ha) i j
-    exact h.comp_contMDiff hA fun x ↦ (Matrix.isUnits_det_units (U x)).ne_zero
+    exact h.comp hA fun x _ ↦ (Matrix.isUnits_det_units (U x)).ne_zero
   let hmul := Matrix.isBoundedBilinearMap_mulVec (𝕜 := 𝕜) (α := 𝕜) (m := ι) (n := ι)
   let L := hmul.toContinuousLinearMap
-  refine ((L.comp C.toContinuousLinearMap).contMDiff.comp hinv).congr fun x ↦ ?_
+  refine ((L.comp C.toContinuousLinearMap).contMDiff.comp_contMDiffOn hinv).congr fun x _ ↦ ?_
   ext v : 1
-  symm
   simp only [Function.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     L, IsBoundedBilinearMap.toContinuousLinearMap_apply, C, Matrix.coe_ofContinuousLinearEquiv]
   simp only [A, U, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
     ContinuousLinearMap.toMatrix'RingHom_apply, ← ContinuousLinearMap.toMatrix'_units_inv]
-  exact LinearMap.toMatrix'_mulVec _ _
+  exact (LinearMap.toMatrix'_mulVec _ _).symm
+
+/-- A `C^n` family of invertible endomorphisms of a finite coordinate space has `C^n` inverses.
+No completeness assumption on the nontrivially normed field is needed. -/
+theorem ContMDiff.units_inv_pi {u : M → ((ι → 𝕜) →L[𝕜] ι → 𝕜)ˣ}
+    (hu : ContMDiff I 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n fun x ↦ (u x).val) :
+    ContMDiff I 𝓘(𝕜, (ι → 𝕜) →L[𝕜] ι → 𝕜) n fun x ↦ (u x)⁻¹.val :=
+  contMDiffOn_univ.1 hu.contMDiffOn.units_inv_pi
 
 end FiniteCoordinates
