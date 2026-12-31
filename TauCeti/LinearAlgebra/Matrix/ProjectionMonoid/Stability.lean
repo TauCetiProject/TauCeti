@@ -88,6 +88,19 @@ theorem cornerEquiv_symm_mk (i : n) {k : Type*} [Fintype k] {P : Matrix k k (Mat
     (cornerEquiv i).symm (mk P hP) = mk (comp k k n n R P) (isStarProjection_comp_iff.2 hP) := by
   rw [AddEquiv.symm_apply_eq, cornerEquiv_apply, ← mk_eq_map_singleNonUnitalStarRingHom]
 
+/-- The stability isomorphism sends the class of a projection `p` over `R` of size `n` to the class
+of `p` as an element of `M_n(R)`, that is, as a `1 × 1` matrix over `M_n(R)`. -/
+theorem map_singleNonUnitalStarRingHom_mk (i : n) {p : Matrix n n R} (hp : IsStarProjection p) :
+    map (singleNonUnitalStarRingHom R i) (mk p hp) =
+      mk (diagonal fun _ : Fin 1 ↦ p) (isStarProjection_diagonal_iff.2 fun _ ↦ hp) := by
+  have h : reindex (Equiv.uniqueProd n (Fin 1)) (Equiv.uniqueProd n (Fin 1))
+      (comp _ _ _ _ R (diagonal fun _ : Fin 1 ↦ p)) = p := by
+    ext a b
+    simp
+  rw [← cornerEquiv_apply, ← AddEquiv.eq_symm_apply, cornerEquiv_symm_mk,
+    ← mk_reindex _ (Equiv.uniqueProd n (Fin 1))]
+  simp only [h]
+
 end ProjectionMonoid
 
 namespace ProjectionKZero

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Algebra.Order.Group.Indicator
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Topology.Order.Cadlag
 
 /-!
@@ -50,9 +51,10 @@ not hold here, and the measure is described instead by its values on the interva
   `Ioi a`, `(⊥, u)` with `u` possibly infinite and of the whole index
   (`Monotone.stieltjesMeasureOfMono_Ioc`, ...), uniqueness
   (`Monotone.eq_stieltjesMeasureOfMono_of_measure_Ioc`), finiteness, the behaviour under sums,
-  positive multiples and constant shifts, and the measure of the jump function `c 1_{[r, ∞)}`. The
-  upper bounds of the masses of `(a, b]` and `(⊥, u)` hold for every function `f`, without
-  compactness (`TauCeti.stieltjesMeasureOfMono_Ioc_le`,
+  positive multiples and constant shifts, the inequality between the measures of `f` and `g` when
+  `g - f` is nondecreasing (`Monotone.stieltjesMeasureOfMono_le_of_monotone_sub`), and the measure
+  of the jump function `c 1_{[r, ∞)}`. The upper bounds of the masses of `(a, b]` and `(⊥, u)` hold
+  for every function `f`, without compactness (`TauCeti.stieltjesMeasureOfMono_Ioc_le`,
   `TauCeti.stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le`).
 * `StieltjesFunction.measurable_toMeasure`, `TauCeti.measurable_stieltjesMeasureOfMono`: if the
   closed intervals of `R` are compact (`CompactIccSpace`), a family of Stieltjes functions whose
@@ -706,6 +708,12 @@ theorem Iic_ae_eq_Ioc_bot_stieltjesMeasureOfMono [OrderBot R] (f : R → ℝ) (b
     Iic b =ᵐ[stieltjesMeasureOfMono f] Ioc ⊥ b := by
   simpa only [Icc_bot] using (Ioc_ae_eq_Icc' (b := b) (stieltjesMeasureOfMono_singleton_bot f)).symm
 
+/-- The Stieltjes measure of a function is finite on `Iic b`, when closed intervals are compact and
+there is a bottom element. -/
+instance isFiniteMeasure_restrict_Iic_stieltjesMeasureOfMono [OrderBot R] [CompactIccSpace R]
+    (f : R → ℝ) (b : R) : IsFiniteMeasure ((stieltjesMeasureOfMono f).restrict (Iic b)) :=
+  isFiniteMeasure_restrict.2 measure_Iic_lt_top.ne
+
 /-- The Stieltjes measure of `f` gives mass at most `ofReal (f b - f a)` to the interval `(a, b]`.
 This upper bound holds for every `f` and without compactness of closed intervals; see
 `Monotone.stieltjesMeasureOfMono_Ioc` for the equality. -/
@@ -844,6 +852,14 @@ theorem stieltjesMeasureOfMono_add (hf : Monotone f) (hf_rc : IsRightContinuous 
     ⟨.ofMonotone hg hg_rc, StieltjesFunction.coe_ofMonotone hg hg_rc⟩
   simp only [← FunLike.coe_add, StieltjesFunction.stieltjesMeasureOfMono_eq,
     StieltjesFunction.toMeasure_add]
+
+/-- If `f` and `g - f` are nondecreasing and `f` and `g` are right-continuous, then the Stieltjes
+measure of `f` is at most the one of `g`. -/
+theorem stieltjesMeasureOfMono_le_of_monotone_sub (hf : Monotone f) (hf_rc : IsRightContinuous f)
+    (hg_rc : IsRightContinuous g) (hfg : Monotone (g - f)) :
+    stieltjesMeasureOfMono f ≤ stieltjesMeasureOfMono g := by
+  rw [← add_sub_cancel f g, hf.stieltjesMeasureOfMono_add hf_rc hfg (hg_rc.sub hf_rc)]
+  exact Measure.le_add_right le_rfl
 
 end Monotone
 

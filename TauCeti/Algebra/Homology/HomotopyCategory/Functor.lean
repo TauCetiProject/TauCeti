@@ -38,7 +38,9 @@ and the file also records its components on the class of a complex.
   `CategoryTheory.Functor.mapHomotopyCategory_map` apply.
 * `CategoryTheory.Functor.mapHomotopyCategoryCompIso_hom_app_quotient_obj`,
   `CategoryTheory.Functor.mapHomotopyCategoryCompIso_inv_app_quotient_obj`: on the class of a
-  complex, the comparison and its inverse are the classes of the homological-complex comparisons.
+  complex, the comparison and its inverse are the classes of the homological-complex comparisons;
+  for cochain complexes indexed by `ℤ` the comparison commutes with the shifts
+  (`CategoryTheory.Functor.mapHomotopyCategoryCompIso_hom_commShift`).
 * `CategoryTheory.NatTrans.mapHomotopyCategory_app_quotient_obj`: on the class of a complex `K`,
   the transformation induced by `τ : F ⟶ G` is the class of `τ` applied termwise to `K`, and
   `CategoryTheory.NatIso.mapHomotopyCategory_hom`: the forward transformation of the isomorphism
@@ -106,6 +108,31 @@ lemma mapHomotopyCategoryCompIso_inv_app_quotient_obj (K : HomologicalComplex V 
     (mapHomotopyCategoryCompIso e c).inv.app ((HomotopyCategory.quotient V c).obj K) =
       (HomotopyCategory.quotient W' c).map ((mapHomologicalComplexCompIso e c).inv.app K) :=
   Quotient.natTransLift_app _ _ _ _ K
+
+/-- For cochain complexes indexed by `ℤ`, the comparison `mapHomotopyCategoryCompIso e` commutes
+with the shifts. -/
+instance mapHomotopyCategoryCompIso_hom_commShift :
+    NatTrans.CommShift (mapHomotopyCategoryCompIso e (.up ℤ)).hom ℤ := by
+  have h : whiskerLeft (HomotopyCategory.quotient V (.up ℤ))
+      (mapHomotopyCategoryCompIso e (.up ℤ)).hom =
+      (associator _ _ _).inv ≫ whiskerRight (F₁.mapHomotopyCategoryFactors _).hom _ ≫
+        (associator _ _ _).hom ≫ whiskerLeft _ (G₁.mapHomotopyCategoryFactors _).hom ≫
+        (associator _ _ _).inv ≫ whiskerRight (mapHomologicalComplexCompIso e (.up ℤ)).hom _ ≫
+        (H₁.mapHomotopyCategoryFactors _).inv := by
+    ext K
+    simp only [NatTrans.comp_app, whiskerLeft_app, whiskerRight_app, associator_hom_app,
+      associator_inv_app, mapHomotopyCategoryCompIso_hom_app_quotient_obj,
+      mapHomotopyCategoryFactors_hom_app, mapHomotopyCategoryFactors_inv_app, Category.id_comp]
+    rw [CategoryTheory.Functor.map_id]
+    -- The remaining identities are those of objects that agree only up to unfolding.
+    symm
+    exact (Category.id_comp _).trans ((Category.id_comp _).trans (Category.comp_id _))
+  -- The quotient functor is essentially surjective, so it suffices to check on complexes.
+  have : NatTrans.CommShift (whiskerLeft (HomotopyCategory.quotient V (.up ℤ))
+      (mapHomotopyCategoryCompIso e (.up ℤ)).hom) ℤ := by
+    rw [h]
+    infer_instance
+  exact TauCeti.natTrans_commShift_of_whiskerLeft (HomotopyCategory.quotient V (.up ℤ))
 
 end CategoryTheory.Functor
 
