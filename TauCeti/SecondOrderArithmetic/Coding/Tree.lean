@@ -218,19 +218,20 @@ theorem IsNatPath.existsUnique_prefix_mem (hB : M ⊨ basicAxioms) (hI : M ⊨ s
   refine ⟨s, ⟨hs, hsk, hagree⟩, fun s' ⟨_, hsk', hagree'⟩ => ?_⟩
   exact hsk'.ext hB hI hsk fun i j hi => (hagree' i j hi).symm.trans (hagree i j hi)
 
-/-- Consecutive prefix codes along a coded path exist in `T` and are related by single-element
-extension. -/
+/-- Consecutive prefix codes along a coded path exist in `T`, agree with `f`, and are related by
+single-element extension. -/
 theorem IsNatPath.exists_prefix_extends (hB : M ⊨ basicAxioms)
     {f T : CodedSet M} (hf : f.IsNatPath T) (k : N) :
     ∃ s s' j : N, s ∈ T ∧ s' ∈ T ∧ L2.pair k j ∈ f ∧ L2.ExtendsSeq s k j s' ∧
-      ∀ i y : N, L2.lt i k → (L2.pair i y ∈ f ↔ L2.SeqAt s i y) := by
+      (∀ i y : N, L2.lt i k → (L2.pair i y ∈ f ↔ L2.SeqAt s i y)) ∧
+      (∀ i y : N, L2.lt i (L2.add k L2.one) → (L2.pair i y ∈ f ↔ L2.SeqAt s' i y)) := by
   obtain ⟨s, hs, hcode, hagree⟩ := hf.2 k
   obtain ⟨s', hs', hcode', hagree'⟩ := hf.2 (L2.add k L2.one)
   obtain ⟨j, hj, -⟩ := ((isNatSeq_def f).mp hf.1).2 k
   refine ⟨s, s', j, hs, hs', hj, (L2.extendsSeq_def _ _ _ _).mpr
     ⟨hcode, hcode', fun i y hi => (hagree i y hi).symm.trans
       (hagree' i y ((L2.lt_add_one_iff hB).mpr (L2.le_of_lt hi))),
-      (hagree' k j (L2.lt_add_one hB k)).mp hj⟩, hagree⟩
+      (hagree' k j (L2.lt_add_one hB k)).mp hj⟩, hagree, hagree'⟩
 
 /-- Every member of a coded binary tree is a canonical binary sequence code. -/
 theorem IsBinaryTree.exists_isBinarySeqCode {T : CodedSet M} (hT : T.IsBinaryTree) {s : N}

@@ -58,70 +58,11 @@ theorem IsIncSeq.le_of_seqAt {N : Type w} [L2.Structure N] {M : SecondOrder.Mode
       exact (add_one_le_iff hB hI).mpr (lt_of_le_of_lt hB hI hkw hwz)
   exact hall i y (hat.lt_right hB hI) hat
 
-/-- `Σ⁰₁` formula defining the bounded pair graph
-`{p | ∃ i < l, ∃ j < k, p = pair i j ∧ φ(i, j)}` in context `(xs, l, k, p)`. -/
-private def seqGraphFormula {n s : ℕ} (φ : BareFormula L2 (n + 2) s) :
-    BareFormula L2 (n + 3) s :=
-  let σ : Fin (n + 3) → L2.Term (Empty ⊕ Fin (n + 6)) :=
-    Fin.snoc
-      (Fin.snoc
-        (Fin.snoc (fun i : Fin n => &(Fin.castAdd 6 i))
-          (&(Fin.last (n + 4)).castSucc))
-        (&(Fin.last (n + 5))))
-      (&(Fin.last (n + 3)).castSucc.castSucc)
-  ∃ⁿ (exLtN (&(Fin.last n).castSucc.castSucc.castSucc)
-    (exLtN (&(Fin.last (n + 1)).castSucc.castSucc.castSucc)
-      ((&(Fin.last (n + 2)).castSucc.castSucc.castSucc ='
-          pairTerm (&(Fin.last (n + 4)).castSucc) (&(Fin.last (n + 5)))) ⊓
-        φ.boundExN.substBoundN σ)))
-
-private theorem isSigma01_seqGraphFormula {n s : ℕ} {φ : BareFormula L2 (n + 2) s}
-    (hφ : φ.IsSigma0 1) : (seqGraphFormula φ).IsSigma0 1 :=
-  .exN (.of_isSigma00 (by simp [hφ.isSigma00_boundExN.substBoundN]))
-
 /-! ### Existence and uniqueness of sequence codes -/
 
 section Coding
 
 variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
-
-private theorem realize_seqGraphFormula (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
-    {n s : ℕ} (φ : BareFormula L2 (n + 2) s)
-    (xs : Fin n → N) (Xs : Fin s → CodedSet M) (l k p : N) :
-    (seqGraphFormula φ).Realize M (Fin.snoc (Fin.snoc (Fin.snoc xs l) k) p) Xs ↔
-      ∃ i j : N, lt i l ∧ lt j k ∧ p = pair i j ∧
-        φ.Realize M (Fin.snoc (Fin.snoc xs i) j) Xs := by
-  simp only [seqGraphFormula, BareFormula.Realize, SecondOrder.BoundedFormula.realize_exN,
-    realize_exLtN, SecondOrder.BoundedFormula.realize_inf,
-    SecondOrder.BoundedFormula.realize_equal, realize_pairTerm,
-    SecondOrder.BoundedFormula.realize_substBoundN_snoc,
-    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
-    Fin.snoc_last, Fin.snoc_castSucc]
-  have hxs : ∀ (w i j : N),
-      (fun t : Fin (n + 2) =>
-        ((Fin.snoc (Fin.snoc (fun a : Fin n => Term.var (Sum.inr (Fin.castAdd 6 a)))
-            (Term.var (Sum.inr (Fin.last (n + 4)).castSucc)))
-          (Term.var (Sum.inr (Fin.last (n + 5)))) :
-            Fin (n + 2) → L2.Term (Empty ⊕ Fin (n + 6))) t).realize
-          (Sum.elim Empty.elim
-            (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc xs l) k) p) w) i) j))) =
-        Fin.snoc (Fin.snoc xs i) j := fun w i j => by
-    funext t
-    refine Fin.lastCases ?_ (fun t => Fin.lastCases ?_ (fun a => ?_) t) t
-    · simp
-    · simp
-    · simp only [Fin.snoc_castSucc, FirstOrder.Language.Term.realize_var,
-        Sum.elim_inr, Fin.snoc_castAdd (m := 5), Fin.snoc_castAdd (m := 4),
-        Fin.snoc_castAdd (m := 3), Fin.snoc_castAdd (m := 2), Fin.snoc_castAdd (m := 1),
-        Fin.snoc_castAdd (m := 0), Fin.castAdd_zero, Fin.cast_refl, id_eq]
-  constructor
-  · rintro ⟨w, i, hi, j, hj, hp, hφw⟩
-    rw [hxs w i j] at hφw
-    exact ⟨i, j, hi, hj, hp,
-      (SecondOrder.BoundedFormula.realize_iff_exists_boundExN hB hI0).mpr ⟨w, hφw⟩⟩
-  · rintro ⟨i, j, hi, hj, hp, hφij⟩
-    obtain ⟨w, hφw⟩ := (SecondOrder.BoundedFormula.realize_iff_exists_boundExN hB hI0).mp hφij
-    exact ⟨w, i, hi, j, hj, hp, by rwa [hxs w i j]⟩
 
 /-- Every `Σ⁰₁`-definable relation `R(i, j)` that is total and functional on `{i | i < l}` in a
 model of `basicAxioms` and `Σ⁰₁` induction has a unique canonical sequence code of length `l`. -/
@@ -139,12 +80,15 @@ theorem existsUnique_isSeqCode_of_isSigma01 (hB : M ⊨ basicAxioms) (hI : M ⊨
     have heq := (huniq i hi).unique ((hR i j' hi).mp hφj') hij
     exact heq ▸ hj'
   obtain ⟨c, hc, -⟩ := existsUnique_codesFiniteSet_bounded_sigma01 hB hI
-    (seqGraphFormula φ) (isSigma01_seqGraphFormula hφ) (Fin.snoc (Fin.snoc xs l) k) Xs (pair l k)
+    (boundedPairRelFormula φ) (isSigma01_boundedPairRelFormula hφ)
+    (Fin.snoc (Fin.snoc xs l) k) Xs (pair l k)
   let S : Set N := {p : N | ∃ i j : N, lt i l ∧ p = pair i j ∧ R i j}
   have hset : {p : N | lt p (pair l k) ∧
-      (seqGraphFormula φ).Realize M (Fin.snoc (Fin.snoc (Fin.snoc xs l) k) p) Xs} = S := by
+      BareFormula.Realize (boundedPairRelFormula φ) M
+        (Fin.snoc (Fin.snoc (Fin.snoc xs l) k) p) Xs} = S := by
     ext p
-    rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, realize_seqGraphFormula hB hI0]
+    rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, BareFormula.Realize,
+      realize_boundedPairRelFormula hB hI0]
     refine ⟨fun ⟨_, i, j, hi, _, hp, hφij⟩ => ⟨i, j, hi, hp, (hR i j hi).mp hφij⟩,
       fun ⟨i, j, hi, hp, hij⟩ => ?_⟩
     have hjk : lt j k := hbound i j hi hij
@@ -153,11 +97,11 @@ theorem existsUnique_isSeqCode_of_isSigma01 (hB : M ⊨ basicAxioms) (hI : M ⊨
   have hpair : ∀ i j : N, lt i l → (pair i j ∈ S ↔ R i j) := fun i j hi =>
     ⟨fun ⟨_, _, _, heq, h⟩ => by obtain ⟨rfl, rfl⟩ := (pair_inj hB hI0).mp heq; exact h,
      fun h => ⟨i, j, hi, rfl, h⟩⟩
-  obtain ⟨hseq, hmem⟩ := isSeqCode_of_codesFiniteSet hB hI0 hc
+  have hseq : IsSeqCode c l := isSeqCode_of_codesFiniteSet hc
     (fun _ ⟨i, j, hi, hp, _⟩ => ⟨i, j, hi, hp⟩)
     (fun i hi => (existsUnique_congr fun j => (hpair i j hi).symm).mp (huniq i hi))
   have hiff : ∀ i j : N, lt i l → (SeqAt c i j ↔ R i j) :=
-    fun i j hi => (hmem i j).trans (hpair i j hi)
+    fun i j hi => (hc.seqAt_iff hB hI0).trans (hpair i j hi)
   exact ⟨c, ⟨hseq, hiff⟩, fun c' ⟨hc', heq'⟩ =>
     hc'.ext hB hI0 hseq fun i j hi => (heq' i j hi).trans (hiff i j hi).symm⟩
 

@@ -122,16 +122,27 @@ theorem isIncSeq_def {N : Type w} [L2.Structure N] (s n : N) :
 
 /-! ### Elementary properties -/
 
+/-- A canonical finite-set code of the graph of a total function on `{i | i < l}` is a
+canonical sequence code of length `l`. -/
+theorem isSeqCode_of_codesFiniteSet {N : Type w} [L2.Structure N] {s l : N} {X : Set N}
+    (hs : CodesFiniteSet s X)
+    (hdom : ∀ p ∈ X, ∃ i j : N, lt i l ∧ p = pair i j)
+    (hfun : ∀ i : N, lt i l → ∃! j : N, pair i j ∈ X) :
+    IsSeqCode s l := by
+  obtain ⟨k, m, n, hc, hmem⟩ := codesFiniteSet_iff_exists_isCanonBeta.mp hs
+  exact ⟨k, m, n, hc,
+    fun p hp => hdom p ((hmem p).mpr hp),
+    fun i hi => (existsUnique_congr fun j => hmem (pair i j)).mp (hfun i hi)⟩
+
 section Basic
 
 variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
 
 /-- `0` canonically codes the empty sequence of length `0` in any model of `basicAxioms`. -/
-theorem isSeqCode_zero_zero (hB : M ⊨ basicAxioms) : IsSeqCode (zero : N) zero := by
-  obtain ⟨k, m, n, hc, hmem⟩ :=
-    codesFiniteSet_iff_exists_isCanonBeta.mp (codesFiniteSet_zero_empty hB)
-  exact ⟨k, m, n, hc, fun _ hp => absurd ((hmem _).mpr hp) (Set.notMem_empty _),
-    fun i hi => absurd hi (not_lt_zero hB i)⟩
+theorem isSeqCode_zero_zero (hB : M ⊨ basicAxioms) : IsSeqCode (zero : N) zero :=
+  isSeqCode_of_codesFiniteSet (codesFiniteSet_zero_empty hB)
+    (fun _ hp => absurd hp (Set.notMem_empty _))
+    (fun i hi => absurd hi (not_lt_zero hB i))
 
 /-- `0` canonically codes the empty binary sequence of length `0` in any model of `basicAxioms`. -/
 theorem isBinarySeqCode_zero_zero (hB : M ⊨ basicAxioms) : IsBinarySeqCode (zero : N) zero :=
@@ -242,17 +253,11 @@ theorem IsSeqCode.ext {s₁ s₂ l : N} (h₁ : IsSeqCode s₁ l) (h₂ : IsSeqC
 theorem IsSeqCode.eq_zero_of_isSeqCode_zero {s : N} (hs : IsSeqCode s zero) : s = zero :=
   hs.ext hB hI (isSeqCode_zero_zero hB) fun i _ hi => absurd hi (not_lt_zero hB i)
 
-/-- A canonical finite-set code of the graph of a total function on `{i | i < l}` is a
-canonical sequence code of length `l` with matching `SeqAt`. -/
-theorem isSeqCode_of_codesFiniteSet {s l : N} {X : Set N} (hs : CodesFiniteSet s X)
-    (hdom : ∀ p ∈ X, ∃ i j : N, lt i l ∧ p = pair i j)
-    (hfun : ∀ i : N, lt i l → ∃! j : N, pair i j ∈ X) :
-    IsSeqCode s l ∧ ∀ i j : N, SeqAt s i j ↔ pair i j ∈ X := by
+/-- For any canonical finite-set code `s` of `X`, `SeqAt s i j` holds iff `pair i j ∈ X`. -/
+theorem CodesFiniteSet.seqAt_iff {s i j : N} {X : Set N} (hs : CodesFiniteSet s X) :
+    SeqAt s i j ↔ pair i j ∈ X := by
   obtain ⟨k, m, n, hc, hmem⟩ := codesFiniteSet_iff_exists_isCanonBeta.mp hs
-  refine ⟨⟨k, m, n, hc,
-    fun p hp => hdom p ((hmem p).mpr hp),
-    fun i hi => (existsUnique_congr fun j => hmem (pair i j)).mp (hfun i hi)⟩,
-    fun i j => (seqAt_iff_betaMem_of_isCanonBeta hB hI hc).trans (hmem (pair i j)).symm⟩
+  exact (seqAt_iff_betaMem_of_isCanonBeta hB hI hc).trans (hmem (pair i j)).symm
 
 /-- Every entry of a binary sequence is strictly below `2 = 1 + 1`. -/
 theorem IsBinarySeqCode.lt_two_of_seqAt {s l i j : N} (hs : IsBinarySeqCode s l)

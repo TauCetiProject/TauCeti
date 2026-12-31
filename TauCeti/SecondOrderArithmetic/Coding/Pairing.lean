@@ -37,6 +37,10 @@ the possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operati
 * `TauCeti.SecondOrderArithmetic.L2.pair_inj`: `(i, j) = (i', j') ↔ i = i' ∧ j = j'`.
 * `TauCeti.SecondOrderArithmetic.L2.exPairFormula`: bounded existential decoding of a pair
   code `t = (a, b)`, preserving `Σ⁰₀` (`L2.isSigma00_exPairFormula_iff`).
+* `TauCeti.SecondOrderArithmetic.L2.boundedPairRelFormula`: bounded pair-graph formula
+  `{p | ∃ i < l, ∃ j < k, p = pair i j ∧ φ(i, j)}`, which is `Σ⁰₁` whenever `φ` is `Σ⁰₁`
+  (`L2.isSigma01_boundedPairRelFormula`), with realization equivalence
+  `L2.realize_boundedPairRelFormula`.
 * `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_pair_rel` and
   `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_pair_pair_rel`: coded-set existence for
   `Σ⁰₀`-definable binary and ternary relations encoded via `L2.pair` in models of `basicAxioms`,
@@ -256,6 +260,72 @@ valuation. -/
   · rintro ⟨a, b, ht, hφ⟩
     exact ⟨a, (lt_add_one_iff hB).mpr (ht ▸ left_le_pair hB hI a b),
       b, (lt_add_one_iff hB).mpr (ht ▸ right_le_pair hB hI a b), ht, hφ⟩
+
+/-- Formula defining the bounded pair relation
+`{p | ∃ i < l, ∃ j < k, p = pair i j ∧ φ(i, j)}` in bound-variable context `(xs, l, k, p)`.
+It is `Σ⁰₁` whenever `φ` is `Σ⁰₁` (`isSigma01_boundedPairRelFormula`). -/
+def boundedPairRelFormula {α : Type u'} {β : Type v'} {n s : ℕ}
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 2) s) :
+    SecondOrder.BoundedFormula L2 α β (n + 3) s :=
+  let σ : Fin (n + 3) → L2.Term (α ⊕ Fin (n + 6)) :=
+    Fin.snoc
+      (Fin.snoc
+        (Fin.snoc (fun i : Fin n => &(Fin.castAdd 6 i))
+          (&(Fin.last (n + 4)).castSucc))
+        (&(Fin.last (n + 5))))
+      (&(Fin.last (n + 3)).castSucc.castSucc)
+  ∃ⁿ (exLtN (&(Fin.last n).castSucc.castSucc.castSucc)
+    (exLtN (&(Fin.last (n + 1)).castSucc.castSucc.castSucc)
+      ((&(Fin.last (n + 2)).castSucc.castSucc.castSucc ='
+          pairTerm (&(Fin.last (n + 4)).castSucc) (&(Fin.last (n + 5)))) ⊓
+        φ.boundExN.substBoundN σ)))
+
+/-- If `φ` is `Σ⁰₁`, then `boundedPairRelFormula φ` is `Σ⁰₁`. -/
+theorem isSigma01_boundedPairRelFormula {α : Type u'} {β : Type v'} {n s : ℕ}
+    {φ : SecondOrder.BoundedFormula L2 α β (n + 2) s} (hφ : φ.IsSigma0 1) :
+    (boundedPairRelFormula φ).IsSigma0 1 :=
+  .exN (.of_isSigma00 (by simp [hφ.isSigma00_boundExN.substBoundN]))
+
+/-- In any model of `basicAxioms` and `Σ⁰₀` induction, `boundedPairRelFormula φ` holds at
+`(xs, l, k, p)` iff `p = pair i j` for some `i < l` and `j < k` satisfying `φ(xs, i, j)`. -/
+@[simp] theorem realize_boundedPairRelFormula {α : Type u'} {β : Type v'} {N : Type w}
+    [L2.Structure N] {M : SecondOrder.Model N} (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
+    {n s : ℕ} {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 2) s) (l k p : N) :
+    (boundedPairRelFormula φ).Realize M v (Fin.snoc (Fin.snoc (Fin.snoc xs l) k) p) V Xs ↔
+      ∃ i j : N, lt i l ∧ lt j k ∧ p = pair i j ∧
+        φ.Realize M v (Fin.snoc (Fin.snoc xs i) j) V Xs := by
+  simp only [boundedPairRelFormula, SecondOrder.BoundedFormula.realize_exN,
+    realize_exLtN, SecondOrder.BoundedFormula.realize_inf,
+    SecondOrder.BoundedFormula.realize_equal, realize_pairTerm,
+    SecondOrder.BoundedFormula.realize_substBoundN_snoc_snoc,
+    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
+    Fin.snoc_last, Fin.snoc_castSucc]
+  have hreal : ∀ w i j : N,
+      φ.boundExN.Realize M v
+        (Fin.snoc (Fin.snoc
+          (fun a : Fin (n + 1) =>
+            (Fin.snoc (fun t : Fin n => Term.var (Sum.inr (Fin.castAdd 6 t)))
+              (Term.var (Sum.inr (Fin.last (n + 4)).castSucc)) :
+                Fin (n + 1) → L2.Term (α ⊕ Fin (n + 6))) a |>.realize
+              (Sum.elim v
+                (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc xs l) k) p) w) i) j)))
+          j) w) V Xs ↔
+        φ.boundExN.Realize M v (Fin.snoc (Fin.snoc (Fin.snoc xs i) j) w) V Xs := fun w i j => by
+    refine (iff_of_eq (congrArg
+      (fun ys => φ.boundExN.Realize M v (Fin.snoc (Fin.snoc ys j) w) V Xs)
+      (Fin.comp_snoc (FirstOrder.Language.Term.realize (Sum.elim v _)) _ _))).trans ?_
+    simp [Function.comp_def, Fin.snoc_castAdd (m := 5), Fin.snoc_castAdd (m := 4),
+      Fin.snoc_castAdd (m := 3), Fin.snoc_castAdd (m := 2), Fin.snoc_castAdd (m := 1),
+      Fin.snoc_castAdd (m := 0), Fin.castAdd_zero]
+  constructor
+  · rintro ⟨w, i, hi, j, hj, hp, hφw⟩
+    exact ⟨i, j, hi, hj, hp,
+      (SecondOrder.BoundedFormula.realize_iff_exists_boundExN hB hI0).mpr
+        ⟨w, (hreal w i j).mp hφw⟩⟩
+  · rintro ⟨i, j, hi, hj, hp, hφij⟩
+    obtain ⟨w, hφw⟩ := (SecondOrder.BoundedFormula.realize_iff_exists_boundExN hB hI0).mp hφij
+    exact ⟨w, i, hi, j, hj, hp, (hreal w i j).mpr hφw⟩
 
 section PairCodedSets
 
