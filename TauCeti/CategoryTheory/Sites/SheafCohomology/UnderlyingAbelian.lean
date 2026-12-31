@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
+public import TauCeti.Algebra.Homology.Ext.Map.Precomp
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative
 
@@ -150,8 +150,20 @@ map induced on `Ext` by forgetting the module structures, followed by precomposi
 def relativeExtToForget {U V : C} (i : U ⟶ V) (F : Sheaf J (ModuleCat.{v} R)) (n : ℕ) :
     Ext.{w} (relativeFreeModuleYonedaSheaf J R i) F n →+
       ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).relativeH' i n :=
-  ((Ext.mk₀ (relativeFreeYonedaSheafToForget J R i)).precomp _ (zero_add n)).comp
-    ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).mapExtAddHom _ _ n)
+  (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).mapExtPrecomp
+    (relativeFreeYonedaSheafToForget J R i) F n
+
+/-- The comparison is the map on `Ext` induced by the functor forgetting the module structures and
+the morphism `ℤ_{V,U} ⟶ R_{V,U}`. -/
+lemma relativeExtToForget_eq_mapExtPrecomp {U V : C} (i : U ⟶ V) (F : Sheaf J (ModuleCat.{v} R))
+    (n : ℕ) :
+    relativeExtToForget.{w, w'} J R i F n =
+      (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).mapExtPrecomp
+        (relativeFreeYonedaSheafToForget J R i) F n :=
+  (rfl)
+
+/-! In view of this definitional equality, the lemmas on `mapExtPrecomp` are applied as terms to
+`relativeExtToForget` below. -/
 
 lemma relativeExtToForget_apply {U V : C} (i : U ⟶ V) (F : Sheaf J (ModuleCat.{v} R)) {n : ℕ}
     (x : Ext.{w} (relativeFreeModuleYonedaSheaf J R i) F n) :
@@ -159,7 +171,7 @@ lemma relativeExtToForget_apply {U V : C} (i : U ⟶ V) (F : Sheaf J (ModuleCat.
       (Ext.mk₀ (relativeFreeYonedaSheafToForget J R i)).comp
         (x.mapExactFunctor (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})))
         (zero_add n) :=
-  (rfl)
+  Functor.mapExtPrecomp_apply _ _ x
 
 /-- In degree zero the comparison sends the class of a morphism `g : R_{V,U} ⟶ F` to the class of
 the composite `ℤ_{V,U} ⟶ R_{V,U} ⟶ F` of abelian sheaves. -/
@@ -167,10 +179,8 @@ lemma ext_addEquiv₀_relativeExtToForget {U V : C} (i : U ⟶ V) (F : Sheaf J (
     (x : Ext.{w} (relativeFreeModuleYonedaSheaf J R i) F 0) :
     Ext.addEquiv₀ (relativeExtToForget.{w, w'} J R i F 0 x) =
       relativeFreeYonedaSheafToForget J R i ≫
-        (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).map (Ext.addEquiv₀ x) := by
-  apply (Ext.mk₀_bijective _ _).1
-  rw [Ext.mk₀_addEquiv₀_apply, ← Ext.mk₀_comp_mk₀, ← Ext.mapExactFunctor_mk₀,
-    Ext.mk₀_addEquiv₀_apply, relativeExtToForget_apply]
+        (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).map (Ext.addEquiv₀ x) :=
+  Functor.addEquiv₀_mapExtPrecomp _ _ x
 
 /-- The comparison is natural in the coefficients: it carries the Yoneda product with an `Ext`
 class `α` between sheaves of `R`-modules to the Yoneda product with the underlying `Ext` class of
@@ -181,9 +191,8 @@ lemma relativeExtToForget_comp {U V : C} (i : U ⟶ V) {F G : Sheaf J (ModuleCat
     (h : m + n = k) :
     relativeExtToForget J R i G k (x.comp α h) =
       (relativeExtToForget J R i F m x).comp
-        (α.mapExactFunctor (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}))) h := by
-  rw [relativeExtToForget_apply, relativeExtToForget_apply, Ext.mapExactFunctor_comp]
-  exact (Ext.comp_assoc _ _ _ (zero_add m) h (by omega)).symm
+        (α.mapExactFunctor (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}))) h :=
+  Functor.mapExtPrecomp_comp _ _ x α h
 
 /-- The comparison is natural in commutative squares `i' ≫ b = a ≫ i` of the site: it carries
 precomposition with `R_{V',U'} ⟶ R_{V,U}` to precomposition with `ℤ_{V',U'} ⟶ ℤ_{V,U}`. -/
@@ -196,9 +205,9 @@ lemma relativeExtToForget_mk₀_relativeCokernelMap_comp {U' V' U V : C}
           (zero_add n)) =
       (Ext.mk₀ (relativeCokernelMap (freeYonedaSheafFunctor J) i' i a b w)).comp
         (relativeExtToForget J R i F n x) (zero_add n) := by
-  simp only [relativeExtToForget_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
-    ← Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀,
-    relativeCokernelMap_comp_relativeFreeYonedaSheafToForget]
+  refine (Functor.mapExtPrecomp_mk₀_comp _ _ _ x).trans
+    (Eq.trans ?_ (Functor.mk₀_comp_mapExtPrecomp _ _ _ x).symm)
+  rw [relativeCokernelMap_comp_relativeFreeYonedaSheafToForget]
 
 /-- In degree zero the comparison is the identity on the sections of `F` over `V` restricting to
 zero along `i`. -/

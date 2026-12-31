@@ -125,16 +125,11 @@ lemma pullback_comp_pullback
       pullback (pb₁ ⋙ pb₂) (u₁.whiskerLeft c₂ ≫ Functor.whiskerRight c₁ pb₂ :
         (u₁ ⋙ u₂) ⋙ freeYonedaSheafFunctor L ⟶ freeYonedaSheafFunctor J ⋙ pb₁ ⋙ pb₂)
         G n (ψ₂ ≫ u₂.map ψ₁) := by
-  refine AddCommGrpCat.ext fun x ↦ ?_
-  rw [ConcreteCategory.comp_apply, pullback_apply, pullback_apply, pullback_apply]
-  -- `Hⁿ(U, G)` is `Ext ℤ[U] G n` only up to unfolding `H'`. Retype the class `x` as an extension
-  -- so that the `Ext` lemmas below rewrite it; ascribing this type already in `AddCommGrpCat.ext`
-  -- would stop `ConcreteCategory.comp_apply` from matching.
-  revert x
-  refine fun (x : Ext ((freeYonedaSheafFunctor J).obj U) G n) ↦ ?_
-  rw [Ext.comp_mapExactFunctor, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
-    ← Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀]
-  congr 2
+  rw [pullback_eq_mapExtPrecomp, pullback_eq_mapExtPrecomp, pullback_eq_mapExtPrecomp]
+  -- `Hⁿ(U, G)` is `Ext ℤ[U] G n` up to unfolding `H'`. Read `x` as an extension.
+  refine AddCommGrpCat.ext fun (x : Ext ((freeYonedaSheafFunctor J).obj U) G n) ↦ ?_
+  refine (pb₁.mapExtPrecomp_mapExtPrecomp _ pb₂ _ x).trans
+    (congrArg (fun c ↦ (pb₁ ⋙ pb₂).mapExtPrecomp c G n x) ?_)
   simp only [Functor.map_comp, Category.assoc, NatTrans.comp_app, Functor.whiskerLeft_app,
     Functor.whiskerRight_app]
   have h := c₂.naturality ψ₁
@@ -150,19 +145,12 @@ lemma pullback_comp_map_app
     (G : Sheaf J AddCommGrpCat.{v}) (n : ℕ) {U : C} {V : D} (ψ : V ⟶ u₁.obj U) :
     pullback pb₁ c₁ G n ψ ≫ ((Sheaf.cohomologyPresheafFunctor K n).map (τ.app G)).app (op V) =
       pullback pb₁' (c₁ ≫ (freeYonedaSheafFunctor J).whiskerLeft τ) G n ψ := by
-  refine AddCommGrpCat.ext fun x ↦ ?_
-  rw [ConcreteCategory.comp_apply, pullback_apply, pullback_apply]
-  -- Retype `x` as an extension, as in `pullback_comp_pullback`.
-  revert x
-  refine fun (x : Ext ((freeYonedaSheafFunctor J).obj U) G n) ↦ ?_
+  rw [pullback_eq_mapExtPrecomp, pullback_eq_mapExtPrecomp]
+  refine AddCommGrpCat.ext fun (x : Ext ((freeYonedaSheafFunctor J).obj U) G n) ↦ ?_
   -- The evaluated map `Hⁿ(τ_G)` on `Hⁿ(V, pb G)` is composition with `Ext.mk₀ (τ.app G)` by
   -- definition of `cohomologyPresheafFunctor`.
-  change ((Ext.mk₀ _).comp (x.mapExactFunctor pb₁) (zero_add n)).comp (Ext.mk₀ (τ.app G))
-    (add_zero n) = _
-  rw [Ext.comp_assoc_of_third_deg_zero, Ext.mapExactFunctor_comp_mk₀_natTransApp,
-    ← Ext.comp_assoc_of_second_deg_zero]
-  congr 1
-  exact (Ext.mk₀_comp_mk₀ _ _).trans (congrArg Ext.mk₀ (Category.assoc _ _ _))
+  exact (pb₁.mapExtPrecomp_comp_mk₀_natTransApp _ τ x).trans
+    (congrArg (fun c ↦ pb₁'.mapExtPrecomp c G n x) (Category.assoc _ _ _))
 
 end General
 

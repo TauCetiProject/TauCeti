@@ -158,34 +158,39 @@ functor `pb` and a natural comparison `c : ℤ[u(-)] ⟶ pb ℤ[-]` of free abel
 commutative square `i' ≫ b = a ≫ u(i)`: a class in `Extⁿ(ℤ_{V,U}, G)` is sent to its image under
 `pb`, precomposed with the comparison `ℤ_{V',U'} ⟶ pb ℤ_{V,U}`. -/
 def pullback (n : ℕ) : G.relativeH' i n →+ (pb.obj G).relativeH' i' n :=
-  ((Ext.mk₀ (relativeFreeYonedaSheafToPullback pb c i i' a b w)).precomp _ (zero_add n)).comp
-    (pb.mapExtAddHom _ G n)
+  pb.mapExtPrecomp (relativeFreeYonedaSheafToPullback pb c i i' a b w) G n
+
+/-- The pullback of relative cohomology is the map on `Ext` groups induced by `pb` and the
+comparison `ℤ_{V',U'} ⟶ pb ℤ_{V,U}`. -/
+lemma pullback_eq_mapExtPrecomp (n : ℕ) :
+    pullback pb c G i i' a b w n =
+      pb.mapExtPrecomp (relativeFreeYonedaSheafToPullback pb c i i' a b w) G n :=
+  (rfl)
+
+/-! By definition `G.relativeH' i n` is an `Ext` group and `pullback` is `mapExtPrecomp`, so the
+lemmas on `mapExtPrecomp` are applied as terms to classes in `G.relativeH' i n`. -/
 
 /-- The defining formula of `pullback`. -/
 lemma pullback_apply {n : ℕ} (x : G.relativeH' i n) :
     pullback pb c G i i' a b w n x =
       (Ext.mk₀ (relativeFreeYonedaSheafToPullback pb c i i' a b w)).comp
         (x.mapExactFunctor pb) (zero_add n) :=
-  (rfl)
+  pb.mapExtPrecomp_apply _ x
 
 /-- The pullback of relative cohomology is natural in the coefficient sheaf. -/
 lemma pullback_naturality {G₁ G₂ : Sheaf J AddCommGrpCat.{v}} (f : G₁ ⟶ G₂) {n : ℕ}
     (x : G₁.relativeH' i n) :
     pullback pb c G₂ i i' a b w n (x.comp (Ext.mk₀ f) (add_zero n)) =
-      (pullback pb c G₁ i i' a b w n x).comp (Ext.mk₀ (pb.map f)) (add_zero n) := by
-  rw [pullback_apply, pullback_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
-    Ext.comp_assoc_of_third_deg_zero]
+      (pullback pb c G₁ i i' a b w n x).comp (Ext.mk₀ (pb.map f)) (add_zero n) :=
+  pb.mapExtPrecomp_comp_mk₀ _ x f
 
 /-- In degree zero, the pullback sends the class of a map `g : ℤ_{V,U} ⟶ G` to the composite
 `ℤ_{V',U'} ⟶ pb ℤ_{V,U} ⟶ pb G`. -/
 @[simp]
 lemma addEquiv₀_pullback (x : G.relativeH' i 0) :
     Ext.addEquiv₀ (pullback pb c G i i' a b w 0 x) =
-      relativeFreeYonedaSheafToPullback pb c i i' a b w ≫ pb.map (Ext.addEquiv₀ x) := by
-  obtain ⟨g, rfl⟩ := Ext.addEquiv₀.symm.surjective x
-  rw [AddEquiv.apply_symm_apply, pullback_apply, Ext.addEquiv₀_symm_apply,
-    Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀, ← Ext.addEquiv₀_symm_apply,
-    AddEquiv.apply_symm_apply]
+      relativeFreeYonedaSheafToPullback pb c i i' a b w ≫ pb.map (Ext.addEquiv₀ x) :=
+  pb.addEquiv₀_mapExtPrecomp _ x
 
 section map
 
@@ -196,8 +201,9 @@ lemma map_pullback {U'' V'' : D} (i'' : U'' ⟶ V'') (a' : U'' ⟶ U') (b' : V''
     RelativeExt.map (freeYonedaSheafFunctor K) (pb.obj G) i' i'' a' b' w' n
         (pullback pb c G i i' a b w n x) =
       pullback pb c G i i'' (a' ≫ a) (b' ≫ b) (by rw [reassoc_of% w', w, Category.assoc]) n x := by
-  rw [RelativeExt.map_apply, pullback_apply, pullback_apply, Ext.mk₀_comp_mk₀_assoc,
-    relativeCokernelMap_comp_relativeFreeYonedaSheafToPullback]
+  rw [RelativeExt.map_apply, pullback_eq_mapExtPrecomp, pullback_eq_mapExtPrecomp]
+  refine (pb.mk₀_comp_mapExtPrecomp _ _ x).trans ?_
+  rw [relativeCokernelMap_comp_relativeFreeYonedaSheafToPullback]
 
 /-- Pulling back after the map induced by a morphism of pairs in `C` is pulling back along the
 composite square. -/
@@ -208,9 +214,9 @@ lemma pullback_map {U₀ V₀ : C} (i₀ : U₀ ⟶ V₀) (a₀ : U₀ ⟶ U) (b
         (RelativeExt.map (freeYonedaSheafFunctor J) G i i₀ a₀ b₀ w₀ n x) =
       pullback pb c G i i' (a ≫ u.map a₀) (b ≫ u.map b₀)
         (by rw [reassoc_of% w, ← Functor.map_comp, w₀, Functor.map_comp, Category.assoc]) n x := by
-  rw [pullback_apply, pullback_apply, RelativeExt.map_apply, Ext.mapExactFunctor_comp,
-    Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀_assoc,
-    relativeFreeYonedaSheafToPullback_comp_map_relativeCokernelMap]
+  rw [RelativeExt.map_apply, pullback_eq_mapExtPrecomp, pullback_eq_mapExtPrecomp]
+  refine (pb.mapExtPrecomp_mk₀_comp _ _ x).trans ?_
+  rw [relativeFreeYonedaSheafToPullback_comp_map_relativeCokernelMap]
 
 end map
 
@@ -225,11 +231,12 @@ lemma toH'_pullback {n : ℕ} (x : G.relativeH' i n) :
   have hx : (toH' G i n x : Ext ((freeYonedaSheafFunctor J).obj V) G n) =
       (Ext.mk₀ (cokernel.π ((freeYonedaSheafFunctor J).map i))).comp x (zero_add n) :=
     H'AddEquivExt_toH' G i x
-  rw [H'AddEquivExt_toH', pullback_apply, H'.pullback_apply, hx, Ext.mapExactFunctor_comp,
-    Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀_assoc, Ext.mk₀_comp_mk₀_assoc,
-    cokernel_π_relativeFreeYonedaSheafToPullback, Category.assoc]
-  -- The right-hand side is the same class seen through `H'AddEquivExt`, which is the identity.
-  rfl
+  rw [H'AddEquivExt_toH', H'.pullback_eq_mapExtPrecomp]
+  -- The right-hand side is read as an extension through `H'AddEquivExt`, which is the identity.
+  refine (pb.mk₀_comp_mapExtPrecomp _ _ x).trans (Eq.trans ?_
+    ((congrArg (pb.mapExtPrecomp ((freeYonedaSheafFunctor K).map b ≫ c.app V) G n) hx).trans
+      (pb.mapExtPrecomp_mk₀_comp _ _ x)).symm)
+  rw [cokernel_π_relativeFreeYonedaSheafToPullback, Category.assoc]
 
 /-- The pullback of relative cohomology is compatible with the connecting maps
 `Hⁿ(U, G) ⟶ Hⁿ⁺¹(V, U; G)` of the long exact sequences of the pairs, the absolute cohomology being
@@ -240,21 +247,12 @@ lemma pullback_δ [Mono i] [Mono i'] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x 
   have hS := cokernelSequence_shortExact ((freeYonedaSheafFunctor J).map i)
   have hS' := cokernelSequence_shortExact ((freeYonedaSheafFunctor K).map i')
   let φ := relativeFreeYonedaSequenceToPullback pb c i i' a b w
-  -- `δ` and `H'.pullback` are not unfolded by `change`, so they are rewritten by their formulas
-  -- as terms; rewriting would retype the class `x` between `H'` and `Ext`.
+  -- `H'AddEquivExt` is the identity, and it reads `x` as an extension. The two forms of pullback
+  -- are `mapExtPrecomp` for the components `φ.τ₃` and `φ.τ₁`, by definition.
+  rw [H'.pullback_eq_mapExtPrecomp]
   refine (congrArg (pullback pb c G i i' a b w n₁) (δ_apply G i h x)).trans
-    ((pullback_apply pb c G i i' a b w _).trans (Eq.trans ?_
-      ((δ_apply (pb.obj G) i' h _).trans (congrArg (fun y ↦ hS'.extClass.comp
-        ((pb.obj G).H'AddEquivExt n₀ U' y) h) (H'.pullback_apply pb c G n₀ a x))).symm))
-  -- `Hⁿ(U, G)` is `Ext` out of `ℤ_U`, the first term of the short exact sequence of `i`, only up
-  -- to unfolding; restate the class with that source so that the `Ext` lemmas below apply.
-  change Ext (relativeCokernelSequence (freeYonedaSheafFunctor J) i).X₁ G n₀ at x
-  -- The comparison `relativeFreeYonedaSheafToPullback` and `ℤ[a] ≫ c_U` are the components `τ₃`
-  -- and `τ₁` of the morphism of short complexes `φ`, and `H'AddEquivExt` is the identity.
-  change (Ext.mk₀ φ.τ₃).comp ((hS.extClass.comp x h).mapExactFunctor pb) (zero_add n₁) =
-    hS'.extClass.comp ((Ext.mk₀ φ.τ₁).comp (x.mapExactFunctor pb) (zero_add n₀)) h
-  rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass]
-  exact hS'.mk₀_τ₃_comp_extClass_comp (hS.map_of_exact pb) φ h (x.mapExactFunctor pb)
+    (Eq.trans ?_ (δ_apply (pb.obj G) i' h _).symm)
+  exact pb.mapExtPrecomp_extClass_comp hS hS' φ h (G.H'AddEquivExt n₀ U x)
 
 end sequence
 
