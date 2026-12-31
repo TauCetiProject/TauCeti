@@ -35,9 +35,10 @@ line bundles have the same Néron–Tate height, by
 * `TauCeti.AlgebraicGeometry.AbelianVariety.mk_neronTateHeight`: `h^NT_c` is a Weil height of `c`;
   by `TauCeti.AlgebraicGeometry.AbelianVariety.exists_abs_neronTateHeight_sub_le` its difference
   from every Weil height of `c` is bounded.
-* `TauCeti.AlgebraicGeometry.AbelianVariety.neronTateHeight_eq_add`: `h^NT_c` is the only Weil
-  height of `c` that is a sum of a function that doubling multiplies by `4` and one that it
-  multiplies by `2`.
+* `TauCeti.AlgebraicGeometry.AbelianVariety.exists_neronTateHeight_eq_add` and
+  `TauCeti.AlgebraicGeometry.AbelianVariety.neronTateHeight_eq_add`: `h^NT_c` is a sum of a function
+  that doubling multiplies by `4` and one that it multiplies by `2`, and it is the only Weil height
+  of `c` of this form.
 * `TauCeti.AlgebraicGeometry.AbelianVariety.neronTateHeight_eq_tateLimit_of_symmetric` and
   `TauCeti.AlgebraicGeometry.AbelianVariety.neronTateHeight_eq_tateLimit_of_antisymmetric`: for
   symmetric and antisymmetric classes, `h^NT_c` is a single Tate limit.
@@ -105,8 +106,11 @@ private theorem pullback_two_nsmul_weilHeight_of_antisymmetric {c : LineBundleCl
   norm_num at h
   exact h
 
-/-- The Néron–Tate height is a Weil height of `c`, with parts of scaling factor `4` and `2`. -/
-private theorem exists_neronTateHeight_eq_add (c : LineBundleClass A.toScheme) :
+/-- **Existence of the decomposition of the Néron–Tate height.** The Néron–Tate height of `c` is a
+sum `q + l` with `q(2 P) = 4 q(P)` and `l(2 P) = 2 l(P)` for all points `P`, and this sum is a Weil
+height of `c`. This is the existence half of the characterization whose uniqueness half is
+`TauCeti.AlgebraicGeometry.AbelianVariety.neronTateHeight_eq_add`. -/
+theorem exists_neronTateHeight_eq_add (c : LineBundleClass A.toScheme) :
     ∃ q l : A.Points Ω → ℝ, (∀ P, q (2 • P) = 4 * q P) ∧ (∀ P, l (2 • P) = 2 * l P) ∧
       HeightClass.mk (q + l) = A.weilHeight Ω (.ofMul c) ∧ A.neronTateHeight Ω c = q + l := by
   have hq := pullback_two_nsmul_weilHeight_of_symmetric Ω
