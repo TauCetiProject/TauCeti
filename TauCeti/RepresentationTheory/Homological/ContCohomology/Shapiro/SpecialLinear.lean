@@ -79,7 +79,7 @@ theorem isIso_map_coindEvalOne_toGL (X : TopRep.{max v₁ v₂ w} k (SpecialLine
   rcases isEmpty_or_nonempty n with hn | hn
   -- without coordinates every invertible matrix has determinant `1`, so `1` is a section
   · refine h (fun _ ↦ 1) continuous_const fun g ↦ ?_
-    simpa using (Units.ext (det_isEmpty (A := (g : Matrix n n R)))).symm
+    exact Units.ext (by simp [GeneralLinearGroup.val_det_apply, det_isEmpty])
   -- otherwise the determinant section `t ↦ diag(1, …, t, …, 1)` is a continuous section
   · obtain ⟨i₀⟩ := id hn
     refine h (GeneralLinearGroup.detSection R i₀) ((continuous_diagGL.comp
