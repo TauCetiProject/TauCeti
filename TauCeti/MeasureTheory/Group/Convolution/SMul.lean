@@ -8,10 +8,12 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.Extension
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Kernel.Randomization
 
 /-!
@@ -438,17 +440,13 @@ theorem integrable_smulConv_iff [SeminormedAddCommGroup F]
         Integrable (fun g ↦ ∫ x, ‖f (g • x)‖ ∂ν) μ := by
   have hf' : AEStronglyMeasurable (fun p : G × X ↦ f (p.1 • p.2)) (μ.prod ν) :=
     hf.comp_measurable measurable_smul
-  -- The integrability of `f` and of its translates is that of their norms, which are real valued.
-  have hiff {ρ : Measure X} {h : X → F} (hh : AEStronglyMeasurable h ρ) :
-      Integrable (fun x ↦ ‖h x‖) ρ ↔ Integrable h ρ := by
-    simp only [Integrable, hh, hh.norm, true_and, hasFiniteIntegral_iff_eNorm, eNorm_norm]
   have hnorm : Integrable (fun x ↦ ‖f x‖) (μ.smulConv ν) ↔
       Integrable (fun p : G × X ↦ ‖f (p.1 • p.2)‖) (μ.prod ν) :=
     integrable_map_measure hf.norm measurable_smul.aemeasurable
-  rw [← hiff hf, hnorm, integrable_prod_iff hf'.norm]
+  rw [← hf.integrable_norm_iff, hnorm, integrable_prod_iff hf'.norm]
   simp only [norm_norm]
   refine and_congr_left fun _ ↦ Filter.eventually_congr ?_
-  filter_upwards [hf'.prodMk_left] with g hg using hiff hg
+  filter_upwards [hf'.prodMk_left] with g hg using hg.integrable_norm_iff
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F]
 
@@ -490,17 +488,7 @@ theorem IndepFun.map_smul_eq_map_smulConv_map₀ {Ω G X : Type*} [MeasurableSpa
     {P : Measure Ω} {g : Ω → G} {x : Ω → X}
     [SigmaFinite (P.map x)] (h : g ⟂ᵢ[P] x) (hg : AEMeasurable g P) (hx : AEMeasurable x P) :
     P.map (fun ω ↦ g ω • x ω) = (P.map g).smulConv (P.map x) := by
-  -- Independence with the whole space forces finite mass from one σ-finite marginal.
-  have : IsFiniteMeasure P := by
-    refine ⟨lt_top_iff_ne_top.mpr fun htop ↦ ?_⟩
-    have hpos : 0 < P.map x Set.univ := by
-      rw [Measure.map_apply_of_aemeasurable hx .univ, Set.preimage_univ, htop]
-      exact ENNReal.zero_lt_top
-    obtain ⟨s, hs, -, hpos, hfin⟩ := Measure.exists_subset_measure_lt_top .univ hpos
-    have heq := h.measure_inter_preimage_eq_mul Set.univ s .univ hs
-    rw [Set.preimage_univ, Set.univ_inter, htop, ← Measure.map_apply_of_aemeasurable hx hs,
-      ENNReal.top_mul hpos.ne'] at heq
-    exact hfin.ne heq
+  have : IsFiniteMeasure P := h.symm.isFiniteMeasure_of_sigmaFinite_map hx
   rw [Measure.smulConv_def, ← (indepFun_iff_map_prod_eq_prod_map_map hg hx).1 h,
     AEMeasurable.map_map_of_aemeasurable (by fun_prop) (hg.prodMk hx), Function.comp_def]
 

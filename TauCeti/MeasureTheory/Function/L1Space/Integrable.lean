@@ -159,6 +159,15 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
+/-- For an a.e. strongly measurable function into a seminormed group, integrability is
+equivalent to integrability of its norm. This extends `integrable_norm_iff`. -/
+theorem AEStronglyMeasurable.integrable_norm_iff {α E : Type*} [MeasurableSpace α]
+    [SeminormedAddGroup E] {μ : Measure α} {f : α → E} (hf : AEStronglyMeasurable f μ) :
+    Integrable (fun x ↦ ‖f x‖) μ ↔ Integrable f μ := by
+  have hn : AEStronglyMeasurable (fun x ↦ ‖f x‖) μ := continuous_norm.comp_aestronglyMeasurable hf
+  rw [← integrable_eNorm_iff hn, ← integrable_eNorm_iff hf]
+  simp [eNorm, nnNorm, Real.norm_of_nonneg (norm_nonneg _)]
+
 /-- The sum of two almost everywhere nonnegative terms with integrable offsets is integrable
 if and only if each offset term is integrable. Only one nonnegative term needs a separate
 measurability hypothesis. -/
