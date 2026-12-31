@@ -37,14 +37,14 @@ Membership facts about ZFC sets that complement Mathlib's `ZFSet.coe_pair`,
 * `ZFSet.IsFunction`: predicate for function graphs without fixed domain and codomain, with
   `ZFSet.isFunction_iff`, `ZFSet.IsFunction.exists_pair_eq`, `ZFSet.IsFunction.eq_of_pair_mem`,
   `ZFSet.IsFunc.isFunction`, and `ZFSet.isFunction_iff_exists_isFunc`.
-* `ZFSet.restrictGraph`, `ZFSet.mem_restrictGraph`, `ZFSet.pair_mem_restrictGraph`,
-  `ZFSet.restrictGraph_eq_range`, `ZFSet.restrictGraph_eq_of_notMem`,
-  `ZFSet.restrictGraph_restrictGraph_of_subset`, `ZFSet.restrictGraph_eq_of_agree`: restriction
-  of a graph of ordered pairs to a domain set.
+* `ZFSet.restrictGraph`, `ZFSet.restrictGraph_def`, `ZFSet.mem_restrictGraph`,
+  `ZFSet.pair_mem_restrictGraph`, `ZFSet.restrictGraph_eq_range`,
+  `ZFSet.restrictGraph_eq_of_notMem`, `ZFSet.restrictGraph_restrictGraph_of_subset`,
+  `ZFSet.restrictGraph_eq_of_agree`: restriction of a graph of ordered pairs to a domain set.
 * `ZFSet.pair_mem_range_pair`, `ZFSet.exists_mem_pair_mem_range_pair_iff`: membership and
   existential projection for graphs built with `ZFSet.range` and `ZFSet.pair`.
-* `ZFSet.relDom`, `ZFSet.mem_relDom`, `ZFSet.relField`, `ZFSet.mem_relField`: the domain and
-  field of a set of ordered pairs.
+* `ZFSet.relDom`, `ZFSet.relDom_def`, `ZFSet.mem_relDom`, `ZFSet.relField`, `ZFSet.relField_def`,
+  `ZFSet.mem_relField`: the domain and field of a set of ordered pairs.
 -/
 
 public section
@@ -191,7 +191,13 @@ theorem insert_self_injective : Function.Injective fun x : ZFSet.{u} ↦ insert 
 noncomputable def restrictGraph (g z : ZFSet.{u}) : ZFSet.{u} :=
   g.sep fun p ↦ ∃ a ∈ z, ∃ b, p = pair a b
 
+/-- The defining equation of `ZFSet.restrictGraph`. -/
+theorem restrictGraph_def (g z : ZFSet.{u}) :
+    restrictGraph g z = g.sep fun p ↦ ∃ a ∈ z, ∃ b, p = pair a b :=
+  (rfl)
+
 /-- Membership in `ZFSet.restrictGraph`. -/
+@[simp]
 theorem mem_restrictGraph {g z p : ZFSet.{u}} :
     p ∈ restrictGraph g z ↔ p ∈ g ∧ ∃ a ∈ z, ∃ b, p = pair a b :=
   mem_sep
@@ -287,6 +293,11 @@ theorem exists_mem_pair_mem_range_pair_iff {x : ZFSet.{u}} {F : x → ZFSet.{u}}
 noncomputable def relDom (r : ZFSet.{u}) : ZFSet.{u} :=
   (⋃₀ ⋃₀ r).sep fun a ↦ ∃ b, pair a b ∈ r
 
+/-- The defining equation of `ZFSet.relDom`. -/
+theorem relDom_def (r : ZFSet.{u}) :
+    relDom r = (⋃₀ ⋃₀ r).sep fun a ↦ ∃ b, pair a b ∈ r :=
+  (rfl)
+
 /-- Membership in `ZFSet.relDom`. -/
 @[simp]
 theorem mem_relDom {r a : ZFSet.{u}} : a ∈ relDom r ↔ ∃ b, pair a b ∈ r :=
@@ -297,6 +308,11 @@ theorem mem_relDom {r a : ZFSet.{u}} : a ∈ relDom r ↔ ∃ b, pair a b ∈ r 
 entry of some pair in `r`. -/
 noncomputable def relField (r : ZFSet.{u}) : ZFSet.{u} :=
   (⋃₀ ⋃₀ r).sep fun t ↦ ∃ u, pair t u ∈ r ∨ pair u t ∈ r
+
+/-- The defining equation of `ZFSet.relField`. -/
+theorem relField_def (r : ZFSet.{u}) :
+    relField r = (⋃₀ ⋃₀ r).sep fun t ↦ ∃ u, pair t u ∈ r ∨ pair u t ∈ r :=
+  (rfl)
 
 /-- Membership in `ZFSet.relField`. -/
 @[simp]

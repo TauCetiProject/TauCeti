@@ -98,9 +98,9 @@ private def wfLevelMemFormula : Language.set.Formula ((Unit ⊕ Fin 2) ⊕ Fin 1
   set.memFieldFormula.relabel ![Sum.inl (Sum.inl ()), Sum.inr 0] ⊓
     ∀' (BoundedFormula.relabel (k := 0)
         ![Sum.inr 0, Sum.inl (Sum.inr 0), Sum.inl (Sum.inl (Sum.inl ()))] set.pairMemFormula ⟹
-      (∃' (BoundedFormula.relabel (k := 0)
-          ![Sum.inr 1, Sum.inr 2, Sum.inl (Sum.inl (Sum.inr 1))] set.pairMemFormula ⊓
-        mem.boundedFormula₂ &0 &2)).exMem (Term.var (Sum.inl (Sum.inl (Sum.inr 0)))))
+      BoundedFormula.relabel (k := 0)
+        ![Sum.inl (Sum.inl (Sum.inr 0)), Sum.inl (Sum.inl (Sum.inr 1)), Sum.inr 0]
+        set.predValMemFormula)
 
 private def wfLevelStepFormula : Language.set.Formula (Unit ⊕ Fin 3) :=
   wfLevelMemFormula.extStepFormula
@@ -135,12 +135,10 @@ private theorem IsTransitive.realize_wfLevelMemFormula (hM : M.IsTransitive) (r 
           ZFSet.pair w S ∈ (f : ZFSet.{u}) ∧ z ∈ S := by
   rw [wfLevelMemFormula, Formula.realize_inf, Formula.realize_relabel,
     hM.realize_memFieldFormula, Formula.Realize, Matrix.empty_eq (default : Fin 0 → M)]
-  simp only [realize_all, realize_imp, realize_exMem, realize_ex, realize_inf, realize_rel₂,
-    relMap_mem, Term.realize_var, Formula.boundedFormula_realize_relabel,
-    hM.realize_pairMemFormula, Matrix.Fin.snoc_vecEmpty, Matrix.Fin.snoc_vecCons, Sum.elim_inl,
-    Sum.elim_inr, Matrix.comp_vec3, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Function.comp_apply, Subtype.exists,
-    Subtype.forall, exists_prop, hM.exists_mem_class_iff x.prop, hM.exists_pair_right_iff f.prop]
+  simp only [realize_all, realize_imp, Formula.boundedFormula_realize_relabel,
+    hM.realize_pairMemFormula, hM.realize_predValMemFormula, Matrix.Fin.snoc_vecEmpty,
+    Sum.elim_inl, Sum.elim_inr, Matrix.comp_vec3, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Function.comp_apply, Subtype.forall]
   exact and_congr_right fun _ ↦
     ⟨fun h z hz ↦ h z (hM.mem_of_pair_mem_left (hM.mem_trans hz r.prop)) hz,
       fun h z _ hz ↦ h z hz⟩
@@ -159,8 +157,8 @@ private theorem IsTransitive.realize_wfLevelStepFormula (hM : M.IsTransitive) (r
 private theorem IsTransitive.wfLevelStepFormula_existsUnique (hM : M.IsTransitive) [M ⊨ Theory.zf]
     (r x f : M) :
     ∃! y : M, wfLevelStepFormula.Realize (Sum.elim (fun _ : Unit ↦ r) ![x, f, y]) :=
-  existsUnique_extStepFormula (hM.relField_mem r.prop) fun t ht ↦
-    ZFSet.mem_relField.2 ((hM.realize_wfLevelMemFormula r x f t).1 ht).1
+  wfLevelMemFormula.existsUnique_extStepFormula ⟨_, hM.relField_mem r.prop⟩ fun t ht ↦
+    (relMap_mem _).2 <| ZFSet.mem_relField.2 ((hM.realize_wfLevelMemFormula r x f t).1 ht).1
 
 private theorem realize_wfMemAFormula {r : M} {A : M → M}
     (hArec : ∀ x y : M,
@@ -229,12 +227,7 @@ private theorem IsTransitive.wfLeast_range_mem (hM : M.IsTransitive) [M ⊨ Theo
     refine hM.range_mem_of_formula wfLeastFormula (fun _ : Unit ↦ r)
       (hM.relField_mem r.prop) fun t a ↦ ?_
     rw [hM.realize_wfLeastFormula hArec]
-    change (∃ ha : (a : ZFSet.{u}) ∈ M, (a : ZFSet.{u}).IsOrdinal ∧
-        t.val ∈ (A ⟨a, ha⟩ : ZFSet.{u}) ∧
-        ∀ b : ZFSet.{u}, ∀ hb : b ∈ M, b.IsOrdinal → b ∈ (a : ZFSet.{u}) →
-          t.val ∉ (A ⟨b, hb⟩ : ZFSet.{u})) ∨
-      ((¬∃ b : ZFSet.{u}, ∃ hb : b ∈ M, b.IsOrdinal ∧ t.val ∈ (A ⟨b, hb⟩ : ZFSet.{u})) ∧
-        (a : ZFSet.{u}) = ∅) ↔ a = G t
+    dsimp only
     have hP_iff : (∃ b : ZFSet.{u}, ∃ hb : b ∈ M, b.IsOrdinal ∧ t.val ∈ (A ⟨b, hb⟩ : ZFSet.{u})) ↔
         ∃ b, b.IsOrdinal ∧ P t.val b :=
       ⟨fun ⟨b, hb, hbO, htb⟩ ↦ ⟨b, hbO, hb, htb⟩, fun ⟨b, hbO, hb, htb⟩ ↦ ⟨b, hb, hbO, htb⟩⟩
@@ -276,20 +269,35 @@ private theorem acc_of_mem_wfLevel (hM : M.IsTransitive) {r : M} {A : M → M}
     obtain ⟨β, hβ, rfl⟩ := Ordinal.mem_toZFSet_iff.1 hw
     exact ih β hβ (hM.mem_trans hw hα) z hzw
 
+private theorem IsTransitive.wfLevel_mem_iff_of_rec (hM : M.IsTransitive) [M ⊨ Theory.zf]
+    {r : M} {A : M → M}
+    (hArec : ∀ x y : M,
+      wfLevelStepFormula.recursion.Realize (Sum.elim (fun _ : Unit ↦ r) ![x, y]) ↔ y = A x)
+    (x : M) (t : ZFSet.{u}) : t ∈ (A x : ZFSet.{u}) ↔
+      (∃ u : ZFSet.{u}, ZFSet.pair t u ∈ (r : ZFSet.{u}) ∨ ZFSet.pair u t ∈ (r : ZFSet.{u})) ∧
+      ∀ z : ZFSet.{u}, ZFSet.pair z t ∈ (r : ZFSet.{u}) →
+        ∃ w : ZFSet.{u}, ∃ hw : w ∈ (x : ZFSet.{u}),
+          z ∈ (A ⟨w, hM.mem_trans hw x.prop⟩ : ZFSet.{u}) := by
+  obtain ⟨G, ⟨hG, hGrec⟩, -⟩ :=
+    hM.existsUnique_fun_of_recursion wfLevelStepFormula (fun _ : Unit ↦ r)
+      (hM.wfLevelStepFormula_existsUnique r)
+  have hAG : A = G := funext fun z ↦ ((hArec z (G z)).1 ((hGrec z (G z)).2 rfl)).symm
+  subst hAG
+  obtain ⟨_, hφ⟩ := hG x
+  rw [(hM.realize_wfLevelStepFormula r x _ _).1 hφ t]
+  exact and_congr_right fun _ ↦ forall₂_congr fun z _ ↦ by
+    rw [ZFSet.exists_mem_pair_mem_range_pair_iff, Subtype.exists]
+
 private theorem IsTransitive.relField_subset_wfLevel (hM : M.IsTransitive) [M ⊨ Theory.zf]
     {r : M} {A : M → M}
     (hArec : ∀ x y : M,
       wfLevelStepFormula.recursion.Realize (Sum.elim (fun _ : Unit ↦ r) ![x, y]) ↔ y = A x)
-    (hAmem : ∀ (x : M) (t : ZFSet.{u}), t ∈ (A x : ZFSet.{u}) ↔
-      (∃ u : ZFSet.{u}, ZFSet.pair t u ∈ (r : ZFSet.{u}) ∨ ZFSet.pair u t ∈ (r : ZFSet.{u})) ∧
-      ∀ z : ZFSet.{u}, ZFSet.pair z t ∈ (r : ZFSet.{u}) →
-        ∃ w : ZFSet.{u}, ∃ hw : w ∈ (x : ZFSet.{u}),
-          z ∈ (A ⟨w, hM.mem_trans hw x.prop⟩ : ZFSet.{u}))
     (hwfM : ∀ s ∈ M, s.Nonempty →
       (∀ a ∈ s, ∃ b : ZFSet.{u},
         ZFSet.pair a b ∈ (r : ZFSet.{u}) ∨ ZFSet.pair b a ∈ (r : ZFSet.{u})) →
       ∃ m ∈ s, ∀ a ∈ s, ZFSet.pair a m ∉ (r : ZFSet.{u})) :
     ∃ γ : ZFSet.{u}, ∃ hγM : γ ∈ M, γ.IsOrdinal ∧ ZFSet.relField r ⊆ (A ⟨γ, hγM⟩ : ZFSet.{u}) := by
+  have hAmem := hM.wfLevel_mem_iff_of_rec hArec
   have hmono {a b : M} (hab : (a : ZFSet.{u}) ⊆ (b : ZFSet.{u})) :
       (A a : ZFSet.{u}) ⊆ (A b : ZFSet.{u}) := fun t ht ↦
     let ⟨hfield, hall⟩ := (hAmem a t).1 ht
@@ -301,13 +309,8 @@ private theorem IsTransitive.relField_subset_wfLevel (hM : M.IsTransitive) [M �
     let ⟨t, ht⟩ := ZFSet.mem_range.1 ha; ht ▸ hGprop t
   refine ⟨γ, hγM, hγO, ?_⟩
   have hSM : (ZFSet.relField r).sep (· ∉ (A ⟨γ, hγM⟩ : ZFSet.{u})) ∈ M :=
-    hM.sep_mem_of_formula
-      ((wfMemAFormula.relabel
-        (Sum.elim (Sum.inl ∘ Sum.inl) ![Sum.inl (Sum.inr ()), Sum.inr 0])).not)
-      (Sum.elim (fun _ : Unit ↦ r) fun _ : Unit ↦ ⟨γ, hγM⟩) (hM.relField_mem r.prop) fun t _ ↦ by
-      rw [Formula.realize_not, Formula.realize_relabel, Sum.comp_elim, ← Function.comp_assoc,
-        Sum.elim_comp_inl, Matrix.comp_vec2]
-      exact not_congr (realize_wfMemAFormula hArec ⟨γ, hγM⟩ t)
+    hM.sep_mem_of_formula (α := Unit) (∼(mem.formula₂ (var (.inr 0)) (var (.inl ()))))
+      (fun _ ↦ A ⟨γ, hγM⟩) (hM.relField_mem r.prop) fun t _ ↦ by simp
   by_contra hnot
   rw [ZFSet.subset_def] at hnot
   push Not at hnot
@@ -338,19 +341,11 @@ theorem IsTransitive.realize_isWellFoundedFormula (hM : M.IsTransitive) [M ⊨ T
     let ⟨m, hm, hmin⟩ := hwf.has_min (s : Set ZFSet.{u}) hne
     ⟨m, hm, fun a ha hram ↦ hmin a ha hram⟩⟩
   let r := v 0
-  obtain ⟨A, ⟨hA, hArec⟩, -⟩ :=
+  obtain ⟨A, ⟨_, hArec⟩, -⟩ :=
     hM.existsUnique_fun_of_recursion wfLevelStepFormula (fun _ : Unit ↦ r)
       (hM.wfLevelStepFormula_existsUnique r)
-  have hAmem (x : M) (t : ZFSet.{u}) : t ∈ (A x : ZFSet.{u}) ↔
-      (∃ u : ZFSet.{u}, ZFSet.pair t u ∈ (r : ZFSet.{u}) ∨ ZFSet.pair u t ∈ (r : ZFSet.{u})) ∧
-      ∀ z : ZFSet.{u}, ZFSet.pair z t ∈ (r : ZFSet.{u}) →
-        ∃ w : ZFSet.{u}, ∃ hw : w ∈ (x : ZFSet.{u}),
-          z ∈ (A ⟨w, hM.mem_trans hw x.prop⟩ : ZFSet.{u}) := by
-    obtain ⟨_, hφ⟩ := hA x
-    rw [(hM.realize_wfLevelStepFormula r x _ _).1 hφ t]
-    exact and_congr_right fun _ ↦ forall₂_congr fun z _ ↦ by
-      rw [ZFSet.exists_mem_pair_mem_range_pair_iff, Subtype.exists]
-  obtain ⟨γ, hγM, hγO, hfield_sub⟩ := hM.relField_subset_wfLevel hArec hAmem hwfM
+  have hAmem := hM.wfLevel_mem_iff_of_rec hArec
+  obtain ⟨γ, hγM, hγO, hfield_sub⟩ := hM.relField_subset_wfLevel hArec hwfM
   obtain ⟨αγ, hαγ⟩ := ZFSet.isOrdinal_iff_mem_range_toZFSet.1 hγO
   refine ⟨fun x ↦ ?_⟩
   by_cases hx : x ∈ ZFSet.relField r

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.SetTheory.Function
 public import TauCeti.ModelTheory.SetTheory.Ordinal
+import TauCeti.ModelTheory.SetTheory.Class.Axioms
 
 /-!
 # `Δ₀` formulas for the standard notions of set theory
@@ -38,6 +39,8 @@ transfers every universe characterization directly to every transitive class.
   functions.
 * `ZFSet.realize_*` and `ZFClass.IsTransitive.realize_*`: realization lemmas in the universe and
   in transitive classes.
+* `ZFClass.IsTransitive.relDom_mem`, `ZFClass.IsTransitive.relField_mem`: closure of transitive
+  classes satisfying ZF under relation domain and field.
 
 ## References
 
@@ -617,5 +620,27 @@ theorem IsTransitive.realize_isInjToPowersetFormula (hC : C.IsTransitive) (v : F
   rw [← hC.formula_realize_val_comp set.isDeltaZero_isInjToPowersetFormula,
     ZFSet.realize_isInjToPowersetFormula]
   rfl
+
+/-- In a transitive class `C` satisfying ZF, the domain `ZFSet.relDom r` of any member `r ∈ C`
+belongs to `C`. -/
+theorem IsTransitive.relDom_mem (hC : C.IsTransitive) [C ⊨ Theory.zf]
+    {r : ZFSet.{u}} (hr : r ∈ C) : ZFSet.relDom r ∈ C := by
+  rw [ZFSet.relDom_def]
+  refine hC.sep_mem_of_formula (set.memDomFormula.relabel ![Sum.inl (), Sum.inr 0])
+    (fun _ : Unit ↦ ⟨r, hr⟩) (hC.sUnion_mem (hC.sUnion_mem hr)) fun a _ ↦ ?_
+  rw [Formula.realize_relabel, hC.realize_memDomFormula]
+  simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Sum.elim_inl,
+    Sum.elim_inr]
+
+/-- In a transitive class `C` satisfying ZF, the field `ZFSet.relField r` of any member `r ∈ C`
+belongs to `C`. -/
+theorem IsTransitive.relField_mem (hC : C.IsTransitive) [C ⊨ Theory.zf]
+    {r : ZFSet.{u}} (hr : r ∈ C) : ZFSet.relField r ∈ C := by
+  rw [ZFSet.relField_def]
+  refine hC.sep_mem_of_formula (set.memFieldFormula.relabel ![Sum.inl (), Sum.inr 0])
+    (fun _ : Unit ↦ ⟨r, hr⟩) (hC.sUnion_mem (hC.sUnion_mem hr)) fun t _ ↦ ?_
+  rw [Formula.realize_relabel, hC.realize_memFieldFormula]
+  simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Sum.elim_inl,
+    Sum.elim_inr]
 
 end ZFClass

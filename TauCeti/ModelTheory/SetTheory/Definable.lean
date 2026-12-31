@@ -347,15 +347,14 @@ theorem IsTransitive.range_mem_of_definable {F : ZFSet.{u} → ZFSet.{u}}
     (hF : (Set.univ : Set M).Definable Language.set
       {v : Fin 2 → M | (v 1 : ZFSet.{u}) = F (v 0)}) {x : ZFSet.{u}} (hx : x ∈ M)
     (hFx : ∀ z ∈ x, F z ∈ M) : (range fun z : x ↦ F z) ∈ M := by
-  obtain ⟨A, -, hA⟩ := Set.definable_iff_finitely_definable.1 hF
-  obtain ⟨φ, hφ⟩ := Set.definable_iff_exists_formula_sum.1 hA
+  obtain ⟨φ, hφ⟩ := Set.definable_iff_exists_formula_sum.1 hF
   have : (M : Set ZFSet.{u}) ⊨ Theory.zf := StrongHomClass.theory_model M.coeClassEquiv
   refine (ZFClass.isTransitive_coe.2 hM).range_mem_of_formula φ (M.coeClassEquiv ∘ Subtype.val)
     (F := fun z : x ↦ (⟨F z.val, hFx z.val z.prop⟩ : (M : Set ZFSet.{u}))) hx fun z w ↦ ?_
-  have hval : Sum.elim (M.coeClassEquiv ∘ (Subtype.val : ↥(A : Set M) → M))
+  have hval : Sum.elim (M.coeClassEquiv ∘ (Subtype.val : ↥(Set.univ : Set M) → M))
         ![⟨z.val, hM.mem_trans z.prop hx⟩, w] =
       M.coeClassEquiv ∘
-        Sum.elim (Subtype.val : ↥(A : Set M) → M)
+        Sum.elim (Subtype.val : ↥(Set.univ : Set M) → M)
           ![M.coeClassEquiv.symm ⟨z.val, hM.mem_trans z.prop hx⟩, M.coeClassEquiv.symm w] := by
     rw [Sum.comp_elim, Matrix.comp_vec2, M.coeClassEquiv.apply_symm_apply,
       M.coeClassEquiv.apply_symm_apply]

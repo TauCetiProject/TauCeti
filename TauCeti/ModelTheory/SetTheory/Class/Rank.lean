@@ -59,19 +59,13 @@ open FirstOrder Language Structure BoundedFormula
 
 namespace FirstOrder.Language.set
 
-/-- Shared membership predicate asserting that `t` (bound variable `inr 0`) belongs to `b` for
-some pair `⟨a, b⟩ ∈ f` with `a ∈ x`. -/
-private def predValMemFormula : Language.set.Formula ((Empty ⊕ Fin 2) ⊕ Fin 1) :=
-  (∃' (BoundedFormula.relabel (k := 0)
-      ![Sum.inr 0, Sum.inr 1, Sum.inl (Sum.inl (Sum.inr 1))] pairMemFormula ⊓
-    mem.boundedFormula₂ (Term.var (Sum.inl (Sum.inr 0))) &1)).exMem
-    (Term.var (Sum.inl (Sum.inl (Sum.inr 0))))
-
+/-- Shared membership predicate asserting that `t` (variable `2`) belongs to `b` for some pair
+`⟨a, b⟩ ∈ f` with `a ∈ x`. -/
 private def rankMemFormula : Language.set.Formula ((Empty ⊕ Fin 2) ⊕ Fin 1) :=
   (BoundedFormula.relabel (k := 0)
       ![Sum.inr 0, Sum.inl (Sum.inr 0), Sum.inl (Sum.inl (Sum.inr 1))]
       pairMemFormula).exMem (Term.var (Sum.inl (Sum.inl (Sum.inr 0)))) ⊔
-    predValMemFormula
+    predValMemFormula.relabel ![Sum.inl (Sum.inr 0), Sum.inl (Sum.inr 1), Sum.inr 0]
 
 private def rankStepFormula : Language.set.Formula (Empty ⊕ Fin 3) :=
   rankMemFormula.extStepFormula
@@ -84,7 +78,7 @@ def rankFormula : Language.set.Formula (Fin 2) :=
 private def transitiveClosureMemFormula : Language.set.Formula ((Empty ⊕ Fin 2) ⊕ Fin 1) :=
   mem.boundedFormula₂ (Term.var (Sum.inl (Sum.inr 0)))
       (Term.var (Sum.inl (Sum.inl (Sum.inr 0)))) ⊔
-    predValMemFormula
+    predValMemFormula.relabel ![Sum.inl (Sum.inr 0), Sum.inl (Sum.inr 1), Sum.inr 0]
 
 private def transitiveClosureStepFormula : Language.set.Formula (Empty ⊕ Fin 3) :=
   transitiveClosureMemFormula.extStepFormula
@@ -114,18 +108,6 @@ namespace ZFClass
 
 variable {M : ZFClass.{u}}
 
-private theorem IsTransitive.realize_predValMemFormula (hM : M.IsTransitive) (x f t : M) :
-    set.predValMemFormula.Realize (Sum.elim (Sum.elim Empty.elim ![x, f]) ![t]) ↔
-      ∃ a ∈ (x : ZFSet.{u}), ∃ b : ZFSet.{u},
-        ZFSet.pair a b ∈ (f : ZFSet.{u}) ∧ (t : ZFSet.{u}) ∈ b := by
-  rw [set.predValMemFormula, Formula.Realize, Matrix.empty_eq (default : Fin 0 → M)]
-  simp only [realize_exMem, realize_ex, realize_inf, realize_rel₂, relMap_mem,
-    Term.realize_var, Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula,
-    Matrix.Fin.snoc_vecEmpty, Matrix.Fin.snoc_vecCons, Sum.elim_inl, Sum.elim_inr,
-    Matrix.comp_vec3, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.head_cons, Matrix.tail_cons, Function.comp_apply, Subtype.exists, exists_prop,
-    hM.exists_mem_class_iff x.prop, hM.exists_pair_right_iff f.prop]
-
 /-! ### Rank -/
 
 private theorem IsTransitive.realize_rankMemFormula (hM : M.IsTransitive) (x f t : M) :
@@ -133,14 +115,17 @@ private theorem IsTransitive.realize_rankMemFormula (hM : M.IsTransitive) (x f t
       (∃ a ∈ (x : ZFSet.{u}), ZFSet.pair a (t : ZFSet.{u}) ∈ (f : ZFSet.{u})) ∨
       ∃ a ∈ (x : ZFSet.{u}), ∃ b : ZFSet.{u},
         ZFSet.pair a b ∈ (f : ZFSet.{u}) ∧ (t : ZFSet.{u}) ∈ b := by
-  rw [set.rankMemFormula, Formula.realize_sup, hM.realize_predValMemFormula]
-  refine or_congr_left ?_
-  rw [Formula.Realize, Matrix.empty_eq (default : Fin 0 → M)]
-  simp only [realize_exMem, relMap_mem, Term.realize_var, Formula.boundedFormula_realize_relabel,
-    hM.realize_pairMemFormula, Matrix.Fin.snoc_vecEmpty, Sum.elim_inl, Sum.elim_inr,
-    Matrix.comp_vec3, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.head_cons, Matrix.tail_cons, Subtype.exists, exists_prop,
-    hM.exists_mem_class_iff x.prop]
+  rw [set.rankMemFormula, Formula.realize_sup]
+  refine or_congr ?_ ?_
+  · rw [Formula.Realize, Matrix.empty_eq (default : Fin 0 → M)]
+    simp only [realize_exMem, relMap_mem, Term.realize_var, Formula.boundedFormula_realize_relabel,
+      hM.realize_pairMemFormula, Matrix.Fin.snoc_vecEmpty, Sum.elim_inl, Sum.elim_inr,
+      Matrix.comp_vec3, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons, Subtype.exists, exists_prop,
+      hM.exists_mem_class_iff x.prop]
+  · rw [Formula.realize_relabel, hM.realize_predValMemFormula]
+    simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Sum.elim_inl, Sum.elim_inr]
 
 private theorem IsTransitive.realize_rankStepFormula (hM : M.IsTransitive) (x f y : M) :
     set.rankStepFormula.Realize (Sum.elim Empty.elim ![x, f, y]) ↔
@@ -154,10 +139,10 @@ private theorem IsTransitive.realize_rankStepFormula (hM : M.IsTransitive) (x f 
 
 private theorem IsTransitive.rankStepFormula_existsUnique (hM : M.IsTransitive) [M ⊨ Theory.zf]
     (x f : M) : ∃! y : M, set.rankStepFormula.Realize (Sum.elim Empty.elim ![x, f, y]) :=
-  existsUnique_extStepFormula
-    (hM.union_mem (hM.sUnion_mem (hM.sUnion_mem f.prop))
-      (hM.sUnion_mem (hM.sUnion_mem (hM.sUnion_mem f.prop))))
-    fun t ht ↦ ((hM.realize_rankMemFormula x f t).1 ht).elim
+  set.rankMemFormula.existsUnique_extStepFormula
+    ⟨_, hM.union_mem (hM.sUnion_mem (hM.sUnion_mem f.prop))
+      (hM.sUnion_mem (hM.sUnion_mem (hM.sUnion_mem f.prop)))⟩
+    fun t ht ↦ (relMap_mem _).2 <| ((hM.realize_rankMemFormula x f t).1 ht).elim
       (fun ⟨_, _, hab⟩ ↦ ZFSet.mem_union.2 (.inl (ZFSet.mem_sUnion_sUnion_of_pair_mem_right hab)))
       (fun ⟨_, _, _, hab, htb⟩ ↦ ZFSet.mem_union.2
         (.inr (ZFSet.mem_sUnion_of_mem htb (ZFSet.mem_sUnion_sUnion_of_pair_mem_right hab))))
@@ -175,16 +160,12 @@ private theorem IsTransitive.rank_fun_eq (hM : M.IsTransitive) (F : M → M)
     ext t
     rw [(hM.realize_rankStepFormula _ _ _).1 hφ t, ZFSet.exists_mem_pair_mem_range_pair_iff,
       ZFSet.toZFSet_rank_eq_union_sUnion, ZFSet.mem_union, ZFSet.mem_sUnion]
-    simp only [ZFSet.mem_range, ZFSet.pair_inj, Subtype.exists, exists_prop]
     refine or_congr ?_ ?_
-    · constructor
-      · rintro ⟨a, ha, c, hc, rfl, he⟩
-        exact ⟨c, hc, (ih c hc (hM.mem_trans hc hxM)).symm.trans he⟩
-      · rintro ⟨c, hc, he⟩
-        exact ⟨c, hc, c, hc, rfl, (ih c hc (hM.mem_trans hc hxM)).trans he⟩
-    · exact ⟨fun ⟨a, ha, hta⟩ ↦ ⟨(ZFSet.rank a).toZFSet, ⟨a, ha, rfl⟩,
-          by rwa [← ih a ha (hM.mem_trans ha hxM)]⟩,
-        fun ⟨_, ⟨a, ha, rfl⟩, hta⟩ ↦ ⟨a, ha, by rwa [ih a ha (hM.mem_trans ha hxM)]⟩⟩
+    · simp_rw [ZFSet.pair_mem_range_pair, ZFSet.mem_range]
+      exact ⟨fun ⟨a, ha, _, he⟩ ↦ ⟨⟨a, ha⟩, (ih a ha (hM.mem_trans ha hxM)).symm.trans he.symm⟩,
+        fun ⟨⟨a, ha⟩, he⟩ ↦ ⟨a, ha, ha, he.symm.trans (ih a ha (hM.mem_trans ha hxM)).symm⟩⟩
+    · simp only [ZFSet.mem_range, exists_exists_eq_and]
+      exact exists_congr fun a ↦ by rw [ih a.val a.prop (hM.mem_trans a.prop hxM)]
 
 /-- In a transitive class `M` satisfying ZF, the rank of every member of `M`, as a von Neumann
 ordinal, belongs to `M`. -/
@@ -208,8 +189,12 @@ private theorem IsTransitive.realize_transitiveClosureMemFormula (hM : M.IsTrans
       (t : ZFSet.{u}) ∈ (x : ZFSet.{u}) ∨
       ∃ a ∈ (x : ZFSet.{u}), ∃ b : ZFSet.{u},
         ZFSet.pair a b ∈ (f : ZFSet.{u}) ∧ (t : ZFSet.{u}) ∈ b := by
-  rw [set.transitiveClosureMemFormula, Formula.realize_sup, hM.realize_predValMemFormula]
-  simp [Formula.Realize, Matrix.empty_eq (default : Fin 0 → M)]
+  rw [set.transitiveClosureMemFormula, Formula.realize_sup]
+  refine or_congr ?_ ?_
+  · simp [Formula.Realize, Matrix.empty_eq (default : Fin 0 → M)]
+  · rw [Formula.realize_relabel, hM.realize_predValMemFormula]
+    simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Sum.elim_inl, Sum.elim_inr]
 
 private theorem IsTransitive.realize_transitiveClosureStepFormula (hM : M.IsTransitive)
     (x f y : M) :
@@ -225,9 +210,9 @@ private theorem IsTransitive.realize_transitiveClosureStepFormula (hM : M.IsTran
 private theorem IsTransitive.transitiveClosureStepFormula_existsUnique (hM : M.IsTransitive)
     [M ⊨ Theory.zf] (x f : M) :
     ∃! y : M, set.transitiveClosureStepFormula.Realize (Sum.elim Empty.elim ![x, f, y]) :=
-  existsUnique_extStepFormula
-    (hM.union_mem x.prop (hM.sUnion_mem (hM.sUnion_mem (hM.sUnion_mem f.prop))))
-    fun t ht ↦ ((hM.realize_transitiveClosureMemFormula x f t).1 ht).elim
+  set.transitiveClosureMemFormula.existsUnique_extStepFormula
+    ⟨_, hM.union_mem x.prop (hM.sUnion_mem (hM.sUnion_mem (hM.sUnion_mem f.prop)))⟩
+    fun t ht ↦ (relMap_mem _).2 <| ((hM.realize_transitiveClosureMemFormula x f t).1 ht).elim
       (fun htx ↦ ZFSet.mem_union.2 (.inl htx))
       (fun ⟨_, _, _, hab, htb⟩ ↦ ZFSet.mem_union.2
         (.inr (ZFSet.mem_sUnion_of_mem htb (ZFSet.mem_sUnion_sUnion_of_pair_mem_right hab))))
@@ -290,11 +275,11 @@ private theorem IsTransitive.realize_vonNeumannStepFormula (hM : M.IsTransitive)
 private theorem IsTransitive.vonNeumannStepFormula_existsUnique (hM : M.IsTransitive)
     [M ⊨ Theory.zf] (x f : M) :
     ∃! y : M, set.vonNeumannStepFormula.Realize (Sum.elim Empty.elim ![x, f, y]) :=
-  existsUnique_extStepFormula
-    (hM.sep_powerset_mem (hM.sUnion_mem (hM.sUnion_mem (hM.sUnion_mem f.prop))))
+  set.vonNeumannMemFormula.existsUnique_extStepFormula
+    ⟨_, hM.sep_powerset_mem (hM.sUnion_mem (hM.sUnion_mem (hM.sUnion_mem f.prop)))⟩
     fun t ht ↦
       let ⟨htM, _, _, _, hab, htb⟩ := (hM.realize_vonNeumannMemFormula x f t).1 ht
-      ZFSet.mem_sep.2 ⟨ZFSet.mem_powerset.2 fun _ hu ↦
+      (relMap_mem _).2 <| ZFSet.mem_sep.2 ⟨ZFSet.mem_powerset.2 fun _ hu ↦
         ZFSet.mem_sUnion_of_mem (htb hu) (ZFSet.mem_sUnion_sUnion_of_pair_mem_right hab), htM⟩
 
 private theorem IsTransitive.vonNeumann_fun_eq (hM : M.IsTransitive) (F : M → M)

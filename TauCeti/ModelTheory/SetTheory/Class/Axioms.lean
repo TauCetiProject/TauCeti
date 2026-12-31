@@ -64,17 +64,13 @@ Infinity and Choice, and the upward absoluteness of Infinity, also apply to tran
   `ZFClass.IsTransitive.realize_infinity_iff_omega_mem`: a transitive class satisfying Separation
   and one of Pairing, Union, Power Set and Infinity contains the set that the axiom describes, and
   satisfies Infinity exactly when it contains `ω`.
-* `ZFClass.exists_sep_of_formula`: in any class satisfying ZF, Separation holds for any
-  first-order formula with arbitrary parameter index type.
 * `ZFClass.IsTransitive.sep_mem_of_formula`, `ZFClass.IsTransitive.range_mem_of_formula`,
   `ZFClass.IsTransitive.empty_mem_of_model_zf`, `ZFClass.IsTransitive.insert_singleton_mem`,
   `ZFClass.IsTransitive.singleton_mem`, `ZFClass.IsTransitive.sUnion_mem`,
   `ZFClass.IsTransitive.union_mem`, `ZFClass.IsTransitive.inter_mem`,
   `ZFClass.IsTransitive.insert_mem`, `ZFClass.IsTransitive.pair_mem`,
   `ZFClass.IsTransitive.sep_powerset_mem`, `ZFClass.IsTransitive.omega_mem`,
-  `ZFClass.IsTransitive.restrictGraph_mem`, `ZFClass.IsTransitive.relDom_mem`,
-  `ZFClass.IsTransitive.relField_mem`: closure properties of a transitive class satisfying ZF.
-* `ZFClass.model_zfc_univ`: the universe class `Set.univ` satisfies ZFC.
+  `ZFClass.IsTransitive.restrictGraph_mem`: closure properties of a transitive class satisfying ZF.
 * `ZFSet.IsTransitive.sep_mem_of_realize_separation`,
   `ZFSet.IsTransitive.exists_mem_of_realize_infinity`, `ZFSet.IsTransitive.exists_selector_mem`: the
   consequences of the criteria for Separation, Infinity and Choice in a transitive set.
@@ -405,31 +401,6 @@ theorem IsTransitive.realize_infinity_iff_omega_mem : C ⊨ set.infinity ↔ ome
 
 end Separation
 
-private theorem exists_restrictParams {k : ℕ} (φ : Language.set.Formula (α ⊕ Fin k)) :
-    ∃ (s : Finset α) (ψ : Language.set.Formula (s ⊕ Fin k)),
-      ∀ (v : α → C) (w : Fin k → C),
-        ψ.Realize (Sum.elim (v ∘ Subtype.val) w) ↔ φ.Realize (Sum.elim v w) := by
-  classical
-  refine ⟨φ.freeVarFinset.toLeft,
-    φ.restrictFreeVar fun x ↦ match hx : x.val with
-      | .inl a => .inl ⟨a, Finset.mem_toLeft.2 (hx ▸ x.prop)⟩
-      | .inr i => .inr i,
-    fun v w ↦ BoundedFormula.realize_restrictFreeVar (Sum.elim v w) fun ⟨x, hx⟩ ↦ by
-      cases x <;> rfl⟩
-
-/-- In any class `C` satisfying ZF, separation by any first-order formula `φ` (with arbitrary
-parameter index type) produces a member of `C` containing exactly the elements of `z : C`
-satisfying `φ` in `C`. -/
-theorem exists_sep_of_formula [C ⊨ Theory.zf] (φ : Language.set.Formula (α ⊕ Fin 1))
-    (v : α → C) (z : C) :
-    ∃ y : C, ∀ x : C, (x : ZFSet.{u}) ∈ (y : ZFSet.{u}) ↔
-      (x : ZFSet.{u}) ∈ (z : ZFSet.{u}) ∧ φ.Realize (Sum.elim v ![x]) := by
-  obtain ⟨s, ψ, hψ⟩ := exists_restrictParams (C := C) φ
-  obtain ⟨y, hy⟩ := (set.realize_separation ψ).1 (set.realize_separation_of_model_zf ψ)
-    (v ∘ Subtype.val) z
-  exact ⟨y, fun x ↦ by
-    simpa only [relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one, hψ v ![x] ] using hy x⟩
-
 section ModelZF
 
 variable (hC : C.IsTransitive) [C ⊨ Theory.zf]
@@ -442,9 +413,10 @@ theorem IsTransitive.sep_mem_of_formula
     (φ : Language.set.Formula (α ⊕ Fin 1)) (v : α → C)
     {p : ZFSet.{u} → Prop} {z : ZFSet.{u}} (hz : z ∈ C)
     (h : ∀ x : C, ↑x ∈ z → (φ.Realize (Sum.elim v ![x]) ↔ p x)) : z.sep p ∈ C := by
-  obtain ⟨s, ψ, hψ⟩ := exists_restrictParams (C := C) φ
-  exact hC.sep_mem_of_realize_iff (set.realize_separation_of_model_zf ψ) (v ∘ Subtype.val) hz
-    fun x hx ↦ (hψ v ![x]).trans (h x hx)
+  classical
+  exact hC.sep_mem_of_realize_iff
+    (set.realize_separation_of_model_zf φ.restrictFreeVarLeft) (v ∘ Subtype.val) hz
+    fun x hx ↦ (Formula.realize_restrictFreeVarLeft φ v ![x]).trans (h x hx)
 
 /-- A transitive class satisfying ZF contains the empty set. -/
 theorem IsTransitive.empty_mem_of_model_zf : (∅ : ZFSet.{u}) ∈ C :=
@@ -504,18 +476,19 @@ theorem IsTransitive.range_mem_of_formula
     (h : ∀ (x : A) (y : C),
       φ.Realize (Sum.elim v ![⟨x.val, hC.mem_trans x.prop hA⟩, y]) ↔ y = F x) :
     (ZFSet.range fun x : A ↦ (F x : ZFSet.{u})) ∈ C := by
-  obtain ⟨s, ψ, hψ⟩ := exists_restrictParams (C := C) φ
-  obtain ⟨z, hz, hFz⟩ := realize_replacement_iff.1 (set.realize_replacement_of_model_zf ψ)
-    (v ∘ Subtype.val) A hA fun x hx ↦
-      ⟨F ⟨x.val, hx⟩, (hψ v ![x, F ⟨x.val, hx⟩]).2 ((h ⟨x.val, hx⟩ _).2 rfl),
-        fun y hy ↦ (h ⟨x.val, hx⟩ y).1 ((hψ v ![x, y]).1 hy)⟩
+  classical
+  obtain ⟨z, hz, hFz⟩ := realize_replacement_iff.1
+    (set.realize_replacement_of_model_zf φ.restrictFreeVarLeft) (v ∘ Subtype.val) A hA fun x hx ↦
+      ⟨F ⟨x.val, hx⟩,
+        (Formula.realize_restrictFreeVarLeft φ v ![x, F ⟨x.val, hx⟩]).2 ((h ⟨x.val, hx⟩ _).2 rfl),
+        fun y hy ↦ (h ⟨x.val, hx⟩ y).1 ((Formula.realize_restrictFreeVarLeft φ v ![x, y]).1 hy)⟩
   have heq : (ZFSet.range fun x : A ↦ (F x : ZFSet.{u})) =
       z.sep fun y ↦ ∃ x : A, y = (F x : ZFSet.{u}) := by
     ext y
     simp only [ZFSet.mem_range, mem_sep]
     exact ⟨fun ⟨x, hy⟩ ↦ ⟨hFz ⟨x.val, hC.mem_trans x.prop hA⟩ (F x) x.prop
-        ((hψ v ![⟨x.val, hC.mem_trans x.prop hA⟩, F x]).2 ((h x (F x)).2 rfl)) |> fun hmem ↦
-          hy ▸ hmem, x, hy.symm⟩,
+        ((Formula.realize_restrictFreeVarLeft φ v ![⟨x.val, hC.mem_trans x.prop hA⟩, F x]).2
+          ((h x (F x)).2 rfl)) |> fun hmem ↦ hy ▸ hmem, x, hy.symm⟩,
       fun ⟨_, x, hy⟩ ↦ ⟨x, hy.symm⟩⟩
   rw [heq]
   let g : α ⊕ Fin 2 → ((α ⊕ Unit) ⊕ Fin 1) ⊕ Fin 1 :=
@@ -541,9 +514,7 @@ theorem IsTransitive.restrictGraph_mem {g z : ZFSet.{u}} (hg : g ∈ C) (hz : z 
   let ψ : Language.set.Formula (Unit ⊕ Fin 1) :=
     (∃' BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 1, Sum.inl (Sum.inr 0)]
       set.pairFormula).exMem (var (Sum.inl (Sum.inl ())))
-  have heq : ZFSet.restrictGraph g z = g.sep fun p ↦ ∃ a ∈ z, ∃ b, p = ZFSet.pair a b :=
-    ZFSet.ext fun _ ↦ by rw [ZFSet.mem_restrictGraph, ZFSet.mem_sep]
-  rw [heq]
+  rw [ZFSet.restrictGraph_def]
   refine hC.sep_mem_of_formula ψ (fun _ ↦ ⟨z, hz⟩) hg fun p _ ↦ ?_
   rw [Formula.Realize, Matrix.empty_eq (default : Fin 0 → C)]
   simp only [ψ, realize_exMem, realize_ex, relMap_mem, Term.realize_var,
@@ -556,56 +527,7 @@ theorem IsTransitive.restrictGraph_mem {g z : ZFSet.{u}} (hg : g ∈ C) (hz : z 
     ⟨fun ⟨b, _, hb⟩ ↦ ⟨b, hb⟩,
       fun ⟨b, hb⟩ ↦ ⟨b, hC.mem_of_pair_mem_right (hb ▸ p.prop), hb⟩⟩
 
-/-- In a transitive class `C` satisfying ZF, the domain `ZFSet.relDom r` of any member `r ∈ C`
-belongs to `C`. -/
-theorem IsTransitive.relDom_mem {r : ZFSet.{u}} (hr : r ∈ C) : ZFSet.relDom r ∈ C := by
-  let ψ : Language.set.Formula (Unit ⊕ Fin 1) :=
-    ∃' BoundedFormula.relabel (k := 0) ![Sum.inl (Sum.inr 0), Sum.inr 0, Sum.inl (Sum.inl ())]
-      set.pairMemFormula
-  have heq : ZFSet.relDom r = (⋃₀ ⋃₀ r).sep fun a ↦ ∃ b, ZFSet.pair a b ∈ r :=
-    ZFSet.ext fun _ ↦ by
-      simp only [ZFSet.mem_relDom, ZFSet.mem_sep]
-      exact ⟨fun ⟨b, hb⟩ ↦ ⟨ZFSet.mem_sUnion_sUnion_of_pair_mem_left hb, b, hb⟩, And.right⟩
-  rw [heq]
-  refine hC.sep_mem_of_formula ψ (fun _ ↦ ⟨r, hr⟩) (hC.sUnion_mem (hC.sUnion_mem hr)) fun a _ ↦ ?_
-  rw [Formula.Realize, Matrix.empty_eq (default : Fin 0 → C)]
-  simp only [ψ, realize_ex, Formula.boundedFormula_realize_relabel, hC.realize_pairMemFormula,
-    Matrix.Fin.snoc_vecEmpty, Sum.elim_inl, Sum.elim_inr, Matrix.comp_vec3,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
-    Matrix.tail_cons, Subtype.exists, exists_prop]
-  exact ⟨fun ⟨b, _, hb⟩ ↦ ⟨b, hb⟩,
-    fun ⟨b, hb⟩ ↦ ⟨b, hC.mem_of_pair_mem_right (hC.mem_trans hb hr), hb⟩⟩
-
-/-- In a transitive class `C` satisfying ZF, the field `ZFSet.relField r` of any member `r ∈ C`
-belongs to `C`. -/
-theorem IsTransitive.relField_mem {r : ZFSet.{u}} (hr : r ∈ C) : ZFSet.relField r ∈ C := by
-  let ψ : Language.set.Formula (Unit ⊕ Fin 1) :=
-    ∃' (BoundedFormula.relabel (k := 0) ![Sum.inl (Sum.inr 0), Sum.inr 0, Sum.inl (Sum.inl ())]
-        set.pairMemFormula ⊔
-      BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inl (Sum.inr 0), Sum.inl (Sum.inl ())]
-        set.pairMemFormula)
-  have heq : ZFSet.relField r =
-      (⋃₀ ⋃₀ r).sep fun t ↦ ∃ u, ZFSet.pair t u ∈ r ∨ ZFSet.pair u t ∈ r :=
-    ZFSet.ext fun _ ↦ by
-      simp only [ZFSet.mem_relField, ZFSet.mem_sep]
-      exact ⟨fun ⟨u, hu⟩ ↦ ⟨hu.elim ZFSet.mem_sUnion_sUnion_of_pair_mem_left
-        ZFSet.mem_sUnion_sUnion_of_pair_mem_right, u, hu⟩, And.right⟩
-  rw [heq]
-  refine hC.sep_mem_of_formula ψ (fun _ ↦ ⟨r, hr⟩) (hC.sUnion_mem (hC.sUnion_mem hr)) fun t _ ↦ ?_
-  rw [Formula.Realize, Matrix.empty_eq (default : Fin 0 → C)]
-  simp only [ψ, realize_ex, realize_sup, Formula.boundedFormula_realize_relabel,
-    hC.realize_pairMemFormula, Matrix.Fin.snoc_vecEmpty, Sum.elim_inl,
-    Sum.elim_inr, Matrix.comp_vec3, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.head_cons, Matrix.tail_cons, Subtype.exists, exists_prop]
-  exact ⟨fun ⟨u, _, hu⟩ ↦ ⟨u, hu⟩, fun ⟨u, hu⟩ ↦
-    ⟨u, hu.elim (fun h ↦ hC.mem_of_pair_mem_right (hC.mem_trans h hr))
-      (fun h ↦ hC.mem_of_pair_mem_left (hC.mem_trans h hr)), hu⟩⟩
-
 end ModelZF
-
-/-- The universe class `Set.univ` is a model of ZFC. -/
-instance model_zfc_univ : (Set.univ : ZFClass.{u}) ⊨ Theory.zfc :=
-  StrongHomClass.theory_model (Substructure.topEquiv (L := Language.set) (M := ZFSet.{u})).symm
 
 end ZFClass
 
