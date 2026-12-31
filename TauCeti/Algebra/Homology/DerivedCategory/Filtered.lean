@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.MappingCone.Functor
 public import TauCeti.CategoryTheory.Shift.Translation
+import TauCeti.CategoryTheory.Functor.ReflectsIso.Evaluation
 
 /-!
 # The filtered derived category
@@ -45,7 +46,10 @@ of diagrams the triangle is the mapping cone triangle of the transition map
 is an isomorphism (`TauCeti.FilteredDerivedCategory.isZero_quotient_obj_iff`). For
 a diagram placed in a single degree this happens exactly when the transition of the diagram is an
 isomorphism (`TauCeti.FilteredDerivedCategory.isZero_quotient_singleFunctor_obj_iff`), so for
-instance every graded piece of a constant filtration vanishes.
+instance every graded piece of a constant filtration vanishes. The quotients are triangulated
+functors, and for `i ≤ i'` and `j ≤ j'` the transition maps of the stages induce the transition maps
+`F^i' / F^j' ⟶ F^i / F^j` of the quotients
+(`TauCeti.FilteredDerivedCategory.quotientTransition`).
 
 Reindexing along `i ↦ i + n` gives the filtration shift
 `TauCeti.FilteredDerivedCategory.filteredShift C n : DF(C) ⥤ DF(C)`, `(F{n})^i = F^(i+n)`
@@ -112,9 +116,9 @@ lemma transition_comp {i j k : ℤ} (hij : i ≤ j) (hjk : j ≤ k) :
 /-- The stages `F ↦ F^i` jointly reflect isomorphisms. -/
 lemma jointlyReflectIsomorphisms_filtrationAt :
     JointlyReflectIsomorphisms (fun i : ℤ ↦ filtrationAt C i) :=
-  JointlyReflectIsomorphisms.mapDerivedCategory ⟨fun f h ↦ by
-    rw [NatTrans.isIso_iff_isIso_app]
-    exact fun i ↦ h i.unop⟩
+  -- The family of evaluations is indexed by `ℤᵒᵖ`, and that of the stages by `ℤ`.
+  ⟨fun f _ ↦ (jointlyReflectIsomorphisms_evaluation ℤᵒᵖ C).mapDerivedCategory.isIso_iff f |>.2
+    fun i ↦ inferInstanceAs (IsIso ((filtrationAt C i.unop).map f))⟩
 
 variable {C} in
 /-- A morphism of filtered objects is an isomorphism exactly when it is an isomorphism on every
@@ -151,6 +155,49 @@ noncomputable abbrev quotientTriangle :
 /-- The graded piece `gr^i F = cofib(F^(i+1) → F^i)` of a filtered object. -/
 noncomputable abbrev gr (i : ℤ) : FilteredDerivedCategory C ⥤ DerivedCategory C :=
   quotient C (Int.le_add_one (le_refl i))
+
+section Transition
+
+variable {i' j' : ℤ} (h' : i' ≤ j') (hi : i ≤ i') (hj : j ≤ j')
+
+/-- The transition maps `F^i' / F^j' ⟶ F^i / F^j` of the quotients of a filtered object, for
+`i ≤ i'` and `j ≤ j'`: the morphism of derived mapping cones induced by the transition maps of the
+stages. The maps `F^i / F^k ⟶ F^i / F^j` and `F^j / F^k ⟶ F^i / F^k` for `i ≤ j ≤ k` are the cases
+where one of the two inequalities is an equality. -/
+noncomputable abbrev quotientTransition : quotient C h' ⟶ quotient C h :=
+  NatTrans.derivedMappingConeMap ((evaluation ℤᵒᵖ C).map (homOfLE hj).op)
+    ((evaluation ℤᵒᵖ C).map (homOfLE hi).op)
+    -- Both composites are the image of the unique morphism `op j' ⟶ op i` of `ℤᵒᵖ`.
+    (by rw [← Functor.map_comp, ← Functor.map_comp]; exact congrArg _ (Subsingleton.elim _ _))
+
+/-- The transition map from a quotient to itself is the identity. -/
+@[simp]
+lemma quotientTransition_refl :
+    quotientTransition C h h (le_refl i) (le_refl j) = 𝟙 (quotient C h) := by
+  simp [quotientTransition]
+
+/-- The transition maps of the quotients compose. -/
+@[reassoc]
+lemma quotientTransition_comp {i'' j'' : ℤ} (h'' : i'' ≤ j'') (hi' : i' ≤ i'') (hj' : j' ≤ j'') :
+    quotientTransition C h' h'' hi' hj' ≫ quotientTransition C h h' hi hj =
+      quotientTransition C h h'' (hi.trans hi') (hj.trans hj') := by
+  simp only [quotientTransition, NatTrans.derivedMappingConeMap_comp, ← Functor.map_comp, ← op_comp,
+    homOfLE_comp]
+
+/-- The projections to the quotients are compatible with the transition maps. -/
+@[reassoc]
+lemma toQuotient_comp_quotientTransition :
+    toQuotient C h' ≫ quotientTransition C h h' hi hj = transition C hi ≫ toQuotient C h :=
+  NatTrans.derivedMappingConeInr_comp_derivedMappingConeMap ..
+
+/-- The connecting morphisms of the quotients are compatible with the transition maps. -/
+@[reassoc]
+lemma quotientTransition_comp_quotientδ :
+    quotientTransition C h h' hi hj ≫ quotientδ C h =
+      quotientδ C h' ≫ Functor.whiskerRight (transition C hj) (shiftFunctor _ (1 : ℤ)) :=
+  NatTrans.derivedMappingConeMap_comp_derivedMappingConeδ ..
+
+end Transition
 
 variable {C}
 
@@ -190,9 +237,12 @@ omit [Abelian C] in
 @[simp]
 lemma translationCompEvaluationIso_hom_app (n : ℤ) {i i' : ℤ} (hi : i + n = i') (F : ℤᵒᵖ ⥤ C) :
     (translationCompEvaluationIso C n hi).hom.app F =
-      F.map (eqToHom (congrArg op hi) : op (i + n) ⟶ op i') :=
-  -- The component of `whiskeringLeftCompEvaluation` is an identity, by definition.
-  Category.id_comp _
+      F.map (eqToHom (congrArg op hi) : op (i + n) ⟶ op i') := by
+  simp only [translationCompEvaluationIso, Iso.trans_hom, NatTrans.comp_app,
+    whiskeringLeftCompEvaluation_hom_app, Functor.mapIso_hom, eqToIso.hom, evaluation_map_app]
+  -- The first factor is the identity of `F` at `(Shift.translation n).op.obj (op i)`, which is
+  -- `op (i + n)` only by definition, so `Category.id_comp` applies but does not rewrite.
+  exact Category.id_comp _
 
 variable {i j i' j' : ℤ} (h : i ≤ j) (n : ℤ) (hi : i + n = i') (hj : j + n = j')
 
@@ -285,9 +335,8 @@ lemma filteredShiftCompQuotientIso_hom_app_comp_quotientδ_app (F : FilteredDeri
 /-- The graded pieces of the shifted filtration: `gr^i (F{n}) ≅ gr^(i+n) F`. This is a case of
 `TauCeti.FilteredDerivedCategory.filteredShiftCompQuotientIso`, whose compatibilities with the
 projections and the connecting morphisms therefore apply. -/
-noncomputable abbrev filteredShiftCompGrIso (i : ℤ) :
-    filteredShift C n ⋙ gr C i ≅ gr C (i + n) :=
-  filteredShiftCompQuotientIso C _ n rfl (Int.add_right_comm i 1 n)
+noncomputable abbrev filteredShiftCompGrIso : filteredShift C n ⋙ gr C i ≅ gr C i' :=
+  filteredShiftCompQuotientIso C _ n hi (by lia)
 
 end Shift
 

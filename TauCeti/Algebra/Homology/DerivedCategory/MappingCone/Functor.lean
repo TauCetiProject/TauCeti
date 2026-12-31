@@ -27,7 +27,12 @@ distinguished (`CategoryTheory.NatTrans.derivedMappingConeTriangle_obj_distingui
 mapping cone triangle of `F(K) ⟶ G(K)` on the class of a complex `K`
 (`CategoryTheory.NatTrans.derivedMappingConeTriangleObjQIso`). Hence the derived mapping cone
 vanishes at an object exactly when `F' ⟶ G'` is an isomorphism there
-(`CategoryTheory.NatTrans.isZero_derivedMappingCone_obj_iff`).
+(`CategoryTheory.NatTrans.isZero_derivedMappingCone_obj_iff`). The derived mapping cone commutes
+with the shifts and is a triangulated functor.
+
+A commutative square `τ ≫ b = a ≫ τ'` of natural transformations induces a morphism of derived
+mapping cones (`CategoryTheory.NatTrans.derivedMappingConeMap`). It is functorial in the square and
+compatible with the inclusions and the connecting morphisms.
 
 Precomposing the derived mapping cone of `τ` with the derived functor of an exact functor `H`
 gives the derived mapping cone of the whiskering of `τ` by `H`, or of any transformation isomorphic
@@ -42,45 +47,6 @@ open CategoryTheory Limits DerivedCategory Pretriangulated CochainComplex
 universe w₀ w₁ w₂
 
 namespace CategoryTheory.NatTrans
-
-section Complexes
-
-variable {C₀ C₁ C₂ : Type*} [Category* C₀] [Category* C₁] [Category* C₂]
-  [Preadditive C₀] [Preadditive C₁] [Preadditive C₂] {H : C₀ ⥤ C₁} {F G : C₁ ⥤ C₂}
-  {F' G' : C₀ ⥤ C₂} [H.Additive] [F.Additive] [G.Additive] [F'.Additive] [G'.Additive]
-  {τ : F ⟶ G} {τ' : F' ⟶ G'} (e₁ : H ⋙ F ≅ F') (e₂ : H ⋙ G ≅ G')
-
-/-- A commutative square of natural transformations between a whiskering of `τ` and `τ'` induces
-a commutative square on complexes. -/
-private lemma mapHomologicalComplexCompIso_comm
-    (comm : Functor.whiskerLeft H τ ≫ e₂.hom = e₁.hom ≫ τ') (K : CochainComplex C₀ ℤ) :
-    (τ.mapHomologicalComplex (.up ℤ)).app ((H.mapHomologicalComplex (.up ℤ)).obj K) ≫
-        (Functor.mapHomologicalComplexCompIso e₂ (.up ℤ)).hom.app K =
-      (Functor.mapHomologicalComplexCompIso e₁ (.up ℤ)).hom.app K ≫
-        (τ'.mapHomologicalComplex (.up ℤ)).app K := by
-  ext n
-  simpa using congr_app comm (K.X n)
-
-/-- The isomorphism of functors on complexes underlying `derivedMappingConeCompIso`. -/
-private noncomputable def mapHomologicalComplexCompMappingConeFunctorIso
-    [Limits.HasBinaryBiproducts C₂]
-    (comm : Functor.whiskerLeft H τ ≫ e₂.hom = e₁.hom ≫ τ') :
-    H.mapHomologicalComplex (.up ℤ) ⋙ mappingConeFunctor (τ.mapHomologicalComplex (.up ℤ)) ≅
-      mappingConeFunctor (τ'.mapHomologicalComplex (.up ℤ)) :=
-  NatIso.ofComponents
-    (fun K ↦ mappingCone.mapIso ((Functor.mapHomologicalComplexCompIso e₁ (.up ℤ)).app K)
-      ((Functor.mapHomologicalComplexCompIso e₂ (.up ℤ)).app K)
-      (mapHomologicalComplexCompIso_comm e₁ e₂ comm K))
-    fun {K L} f ↦ by
-      refine (mappingCone.map_comp _ _ _ _ _ ((τ.mapHomologicalComplex (.up ℤ)).naturality _).symm
-        _ _ (mapHomologicalComplexCompIso_comm e₁ e₂ comm L)).symm.trans (Eq.trans ?_
-          (mappingCone.map_comp _ _ _ _ _ (mapHomologicalComplexCompIso_comm e₁ e₂ comm K)
-            _ _ ((τ'.mapHomologicalComplex (.up ℤ)).naturality f).symm))
-      congr 1
-      · exact (Functor.mapHomologicalComplexCompIso e₁ (.up ℤ)).hom.naturality f
-      · exact (Functor.mapHomologicalComplexCompIso e₂ (.up ℤ)).hom.naturality f
-
-end Complexes
 
 variable {C₁ : Type*} [Category* C₁] [Abelian C₁] {C₂ : Type*} [Category* C₂] [Abelian C₂]
   {F G : C₁ ⥤ C₂} [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
@@ -118,6 +84,19 @@ noncomputable def derivedMappingConeFactors :
     Q ⋙ τ.derivedMappingCone ≅ mappingConeFunctor (τ.mapHomologicalComplex (.up ℤ)) ⋙ Q :=
   Localization.Lifting.iso Q (HomologicalComplex.quasiIso _ _) _ _
 
+/-- The chosen lifting isomorphism of the derived functor of `F` is `mapDerivedCategoryFactors`. -/
+private lemma lifting_iso_mapDerivedCategory :
+    Localization.Lifting.iso Q (HomologicalComplex.quasiIso C₁ (.up ℤ))
+      (F.mapHomologicalComplex (.up ℤ) ⋙ Q) F.mapDerivedCategory = F.mapDerivedCategoryFactors :=
+  rfl
+
+/-- The chosen lifting isomorphism of the derived mapping cone is `derivedMappingConeFactors`. -/
+private lemma lifting_iso_derivedMappingCone :
+    Localization.Lifting.iso Q (HomologicalComplex.quasiIso C₁ (.up ℤ))
+      (mappingConeFunctor (τ.mapHomologicalComplex (.up ℤ)) ⋙ Q) τ.derivedMappingCone =
+        τ.derivedMappingConeFactors :=
+  rfl
+
 /-- The comparison isomorphism `derivedMappingConeFactors` is natural in the complex. -/
 @[reassoc]
 lemma derivedMappingConeFactors_hom_naturality {K L : CochainComplex C₁ ℤ} (f : K ⟶ L) :
@@ -126,13 +105,33 @@ lemma derivedMappingConeFactors_hom_naturality {K L : CochainComplex C₁ ℤ} (
         Q.map ((mappingConeFunctor (τ.mapHomologicalComplex (.up ℤ))).map f) :=
   τ.derivedMappingConeFactors.hom.naturality f
 
+/-- The derived mapping cone commutes with the shifts, by the commutation of the mapping cones of
+complexes with the shifts. -/
+noncomputable instance : τ.derivedMappingCone.CommShift ℤ :=
+  Functor.commShiftOfLocalization Q (HomologicalComplex.quasiIso C₁ (.up ℤ)) ℤ
+    (mappingConeFunctor (τ.mapHomologicalComplex (.up ℤ)) ⋙ Q) τ.derivedMappingCone
+
+/-- The comparison isomorphism `derivedMappingConeFactors` is compatible with the shifts. -/
+instance : NatTrans.CommShift τ.derivedMappingConeFactors.hom ℤ :=
+  inferInstanceAs (NatTrans.CommShift (Localization.Lifting.iso Q
+    (HomologicalComplex.quasiIso C₁ (.up ℤ))
+    (mappingConeFunctor (τ.mapHomologicalComplex (.up ℤ)) ⋙ Q) τ.derivedMappingCone).hom ℤ)
+
+/-- The derived mapping cone is a triangulated functor: the mapping cones of `F(K) ⟶ G(K)` send
+the mapping cone triangle of a morphism of complexes to the mapping cone triangle of its image. -/
+instance : τ.derivedMappingCone.IsTriangulated :=
+  τ.derivedMappingCone.isTriangulated_of_mapTriangle_mappingCone_triangle _
+    τ.derivedMappingConeFactors fun φ ↦ mappingConeFunctorMapTriangleIso τ φ
+
 /-- The morphism from the target of `τ : F ⟶ G` to its derived mapping cone, induced by the
 inclusions of the complexes `G(K)` into the mapping cones. -/
 noncomputable def derivedMappingConeInr : G.mapDerivedCategory ⟶ τ.derivedMappingCone :=
   Localization.liftNatTrans Q (HomologicalComplex.quasiIso C₁ (.up ℤ))
     (G.mapHomologicalComplex (.up ℤ) ⋙ Q)
     (mappingConeFunctor (τ.mapHomologicalComplex (.up ℤ)) ⋙ Q) _ _
-    (Functor.whiskerRight (mappingConeInrShortComplex (τ.mapHomologicalComplex (.up ℤ))).f Q)
+    (Functor.whiskerRight (G := G.mapHomologicalComplex (.up ℤ))
+      (H := mappingConeFunctor (τ.mapHomologicalComplex (.up ℤ)))
+      (mappingConeInrShortComplex (τ.mapHomologicalComplex (.up ℤ))).f Q)
 
 /-- The connecting morphism from the derived mapping cone of `τ : F ⟶ G` to the shift of its
 source, induced by the third morphisms of the mapping cone triangles. -/
@@ -141,7 +140,9 @@ noncomputable def derivedMappingConeδ :
   Localization.liftNatTrans Q (HomologicalComplex.quasiIso C₁ (.up ℤ))
     (mappingConeFunctor (τ.mapHomologicalComplex (.up ℤ)) ⋙ Q)
     ((F.mapHomologicalComplex (.up ℤ) ⋙ Q) ⋙ shiftFunctor _ (1 : ℤ)) _ _
-    (Functor.whiskerRight (mappingConeInrShortComplex (τ.mapHomologicalComplex (.up ℤ))).g Q ≫
+    (Functor.whiskerRight (G := mappingConeFunctor (τ.mapHomologicalComplex (.up ℤ)))
+        (H := F.mapHomologicalComplex (.up ℤ) ⋙ shiftFunctor _ (1 : ℤ))
+        (mappingConeInrShortComplex (τ.mapHomologicalComplex (.up ℤ))).g Q ≫
       (Functor.associator _ _ _).hom ≫
       Functor.whiskerLeft (F.mapHomologicalComplex (.up ℤ)) (Q.commShiftIso (1 : ℤ)).hom ≫
       (Functor.associator _ _ _).inv)
@@ -156,6 +157,21 @@ lemma derivedMappingConeInr_app_Q_obj (K : CochainComplex C₁ ℤ) :
           τ.derivedMappingConeFactors.inv.app K :=
   Localization.liftNatTrans_app ..
 
+omit [PreservesFiniteLimits F] [PreservesFiniteColimits F] [PreservesFiniteLimits G]
+  [PreservesFiniteColimits G] [HasDerivedCategory.{w₁} C₁] in
+/-- The component of the first factor of `derivedMappingConeδ`. This is `Functor.whiskerRight_app`
+and `mappingConeInrShortComplex_g_app`, which do not rewrite here because the functors in the
+definition of `derivedMappingConeδ` are `X₂` and `X₃` of the short complex by definition only. -/
+private lemma whiskerRight_mappingConeInrShortComplex_g_app (K : CochainComplex C₁ ℤ) :
+    (Functor.whiskerRight (G := mappingConeFunctor (τ.mapHomologicalComplex (.up ℤ)))
+      (H := F.mapHomologicalComplex (.up ℤ) ⋙ shiftFunctor _ (1 : ℤ))
+      (mappingConeInrShortComplex (τ.mapHomologicalComplex (.up ℤ))).g
+      (Q : CochainComplex C₂ ℤ ⥤ DerivedCategory C₂)).app K =
+        Q.map (X := (mappingConeFunctor (τ.mapHomologicalComplex (.up ℤ))).obj K)
+          (Y := ((F.mapHomologicalComplex (.up ℤ)).obj K)⟦(1 : ℤ)⟧)
+          (mappingCone.triangle ((τ.mapHomologicalComplex (.up ℤ)).app K)).mor₃ :=
+  rfl
+
 /-- On the class of a complex `K`, the connecting morphism `derivedMappingConeδ` is the third
 morphism of the mapping cone triangle of `F(K) ⟶ G(K)`. -/
 @[reassoc]
@@ -166,9 +182,14 @@ lemma derivedMappingConeδ_app_Q_obj (K : CochainComplex C₁ ℤ) :
           (Q.commShiftIso (1 : ℤ)).hom.app _ ≫
             (F.mapDerivedCategoryFactors.inv.app K)⟦(1 : ℤ)⟧' := by
   rw [derivedMappingConeδ, Localization.liftNatTrans_app]
-  -- The components of the associators are identities, by definition.
-  change _ ≫ (Q.map _ ≫ 𝟙 _ ≫ (Q.commShiftIso (1 : ℤ)).hom.app _ ≫ 𝟙 _) ≫ _ = _
-  rw [Category.id_comp, Category.comp_id, Category.assoc]
+  simp only [comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    Functor.associator_hom_app, Functor.associator_inv_app, Category.id_comp, Category.comp_id,
+    Category.assoc, lifting_iso_derivedMappingCone, lifting_iso_mapDerivedCategory,
+    Localization.Lifting.compRight_iso, Functor.isoWhiskerRight_inv,
+    whiskerRight_mappingConeInrShortComplex_g_app]
+  -- The two sides now differ only in the objects between the factors: the source of the third
+  -- morphism of the mapping cone triangle is a value of `mappingConeFunctor` on the left and
+  -- `(mappingCone.triangle _).obj₃` on the right. These are equal by definition of both.
   rfl
 
 /-- The triangle `F' ⟶ G' ⟶ cone τ ⟶ F'⟦1⟧` of functors on derived categories attached to a
@@ -188,6 +209,11 @@ noncomputable def derivedMappingConeTriangleObjQIso (K : CochainComplex C₁ ℤ
   Triangle.isoMk _ _ (F.mapDerivedCategoryFactors.app K) (G.mapDerivedCategoryFactors.app K)
     (τ.derivedMappingConeFactors.app K)
     (by simp [derivedMappingConeTriangle, mapDerivedCategory_app_Q_obj])
+    -- The two remaining squares are the formulas for the components of `derivedMappingConeInr` and
+    -- `derivedMappingConeδ`, with the comparison isomorphism moved to the other side. They are
+    -- given as terms, because the vertices and morphisms of the two triangles are the functor
+    -- values and the morphisms in these formulas only by unfolding `Triangle.functorMk`,
+    -- `Functor.mapTriangle` and `mappingCone.triangle`, so `rw` does not find the isomorphisms.
     ((Iso.eq_comp_inv (τ.derivedMappingConeFactors.app K)).1
       ((τ.derivedMappingConeInr_app_Q_obj K).trans (Category.assoc _ _ _).symm))
     ((Iso.eq_comp_inv ((shiftFunctor _ (1 : ℤ)).mapIso (F.mapDerivedCategoryFactors.app K))).1
@@ -216,6 +242,110 @@ lemma isZero_derivedMappingCone_obj_singleFunctor_obj_iff (X : C₁) (n : ℤ) :
     isIso_comp_left_iff, isIso_comp_right_iff]
   exact ⟨fun _ ↦ isIso_of_fully_faithful (DerivedCategory.singleFunctor C₂ n) _,
     fun _ ↦ inferInstance⟩
+
+section Map
+
+variable {F' G' F'' G'' : C₁ ⥤ C₂} [F'.Additive] [PreservesFiniteLimits F']
+  [PreservesFiniteColimits F'] [G'.Additive] [PreservesFiniteLimits G']
+  [PreservesFiniteColimits G'] [F''.Additive] [PreservesFiniteLimits F'']
+  [PreservesFiniteColimits F''] [G''.Additive] [PreservesFiniteLimits G'']
+  [PreservesFiniteColimits G''] {τ} {τ' : F' ⟶ G'} {τ'' : F'' ⟶ G''}
+
+/-- The morphism of derived mapping cones induced by a commutative square `τ ≫ b = a ≫ τ'` of
+natural transformations of exact functors. -/
+noncomputable def derivedMappingConeMap (a : F ⟶ F') (b : G ⟶ G') (comm : τ ≫ b = a ≫ τ') :
+    τ.derivedMappingCone ⟶ τ'.derivedMappingCone :=
+  Localization.liftNatTrans Q (HomologicalComplex.quasiIso C₁ (.up ℤ))
+    (mappingConeFunctor (τ.mapHomologicalComplex (.up ℤ)) ⋙ Q)
+    (mappingConeFunctor (τ'.mapHomologicalComplex (.up ℤ)) ⋙ Q) _ _
+    (Functor.whiskerRight (mappingConeFunctorMap (a.mapHomologicalComplex (.up ℤ))
+      (b.mapHomologicalComplex (.up ℤ)) (by
+        rw [← mapHomologicalComplex_comp, comm, mapHomologicalComplex_comp])) Q)
+
+/-- On the class of a complex `K`, the morphism `derivedMappingConeMap` is the map of mapping cones
+induced by `F(K) ⟶ F'(K)` and `G(K) ⟶ G'(K)`. -/
+@[reassoc]
+lemma derivedMappingConeMap_app_Q_obj (a : F ⟶ F') (b : G ⟶ G') (comm : τ ≫ b = a ≫ τ')
+    (K : CochainComplex C₁ ℤ) :
+    (derivedMappingConeMap a b comm).app (Q.obj K) =
+      τ.derivedMappingConeFactors.hom.app K ≫
+        Q.map (mappingCone.map _ _ ((a.mapHomologicalComplex (.up ℤ)).app K)
+          ((b.mapHomologicalComplex (.up ℤ)).app K)
+          (by simp only [← comp_app, ← mapHomologicalComplex_comp, comm])) ≫
+            τ'.derivedMappingConeFactors.inv.app K :=
+  Localization.liftNatTrans_app ..
+
+/-- The identity square induces the identity of the derived mapping cone. -/
+@[simp]
+lemma derivedMappingConeMap_id (comm : τ ≫ 𝟙 G = 𝟙 F ≫ τ) :
+    derivedMappingConeMap (𝟙 F) (𝟙 G) comm = 𝟙 τ.derivedMappingCone := by
+  simp only [derivedMappingConeMap, mapHomologicalComplex_id, mappingConeFunctorMap_id,
+    Functor.whiskerRight_id', Localization.liftNatTrans_id]
+
+/-- The morphisms of derived mapping cones induced by commutative squares compose. -/
+@[reassoc (attr := simp)]
+lemma derivedMappingConeMap_comp (a : F ⟶ F') (b : G ⟶ G') (comm : τ ≫ b = a ≫ τ')
+    (a' : F' ⟶ F'') (b' : G' ⟶ G'') (comm' : τ' ≫ b' = a' ≫ τ'') :
+    derivedMappingConeMap a b comm ≫ derivedMappingConeMap a' b' comm' =
+      derivedMappingConeMap (a ≫ a') (b ≫ b')
+        (by rw [← Category.assoc, comm, Category.assoc, comm', Category.assoc]) := by
+  simp only [derivedMappingConeMap, Localization.comp_liftNatTrans, ← Functor.whiskerRight_comp,
+    mappingConeFunctorMap_comp, mapHomologicalComplex_comp]
+
+/-- The morphisms `derivedMappingConeMap` are compatible with the morphisms from the targets. -/
+@[reassoc (attr := simp)]
+lemma derivedMappingConeInr_comp_derivedMappingConeMap (a : F ⟶ F') (b : G ⟶ G')
+    (comm : τ ≫ b = a ≫ τ') :
+    τ.derivedMappingConeInr ≫ derivedMappingConeMap a b comm =
+      b.mapDerivedCategory ≫ τ'.derivedMappingConeInr := by
+  rw [derivedMappingConeInr, derivedMappingConeInr, derivedMappingConeMap, mapDerivedCategory,
+    Localization.comp_liftNatTrans, Localization.comp_liftNatTrans]
+  congr 1
+  ext K
+  have h := (mappingCone.triangleMap _ _ _ _
+    (by simp only [← comp_app, ← mapHomologicalComplex_comp, comm] :
+      (τ.mapHomologicalComplex (.up ℤ)).app K ≫ (b.mapHomologicalComplex (.up ℤ)).app K =
+        (a.mapHomologicalComplex (.up ℤ)).app K ≫ (τ'.mapHomologicalComplex (.up ℤ)).app K)).comm₂
+  -- The components of `mappingConeInrShortComplex` and `mappingConeFunctorMap` are the morphisms
+  -- of the triangles and of `triangleMap` by definition.
+  exact (Q.map_comp _ _).symm.trans ((congrArg Q.map h).trans (Q.map_comp _ _))
+
+/-- The morphisms `derivedMappingConeMap` are compatible with the connecting morphisms. -/
+@[reassoc (attr := simp)]
+lemma derivedMappingConeMap_comp_derivedMappingConeδ (a : F ⟶ F') (b : G ⟶ G')
+    (comm : τ ≫ b = a ≫ τ') :
+    derivedMappingConeMap a b comm ≫ τ'.derivedMappingConeδ =
+      τ.derivedMappingConeδ ≫
+        Functor.whiskerRight a.mapDerivedCategory (shiftFunctor _ (1 : ℤ)) := by
+  have hw : Functor.whiskerRight a.mapDerivedCategory (shiftFunctor (DerivedCategory C₂) (1 : ℤ)) =
+      Localization.liftNatTrans Q (HomologicalComplex.quasiIso C₁ (.up ℤ))
+        ((F.mapHomologicalComplex (.up ℤ) ⋙ Q) ⋙ shiftFunctor _ (1 : ℤ))
+        ((F'.mapHomologicalComplex (.up ℤ) ⋙ Q) ⋙ shiftFunctor _ (1 : ℤ)) _ _
+        (Functor.whiskerRight (Functor.whiskerRight (a.mapHomologicalComplex (.up ℤ)) Q)
+          (shiftFunctor _ (1 : ℤ))) := by
+    refine Localization.natTrans_ext Q (HomologicalComplex.quasiIso C₁ (.up ℤ)) fun K ↦ ?_
+    simp only [Localization.liftNatTrans_app, Functor.whiskerRight_app, mapDerivedCategory,
+      Functor.map_comp, Localization.Lifting.compRight_iso, Functor.isoWhiskerRight_hom,
+      Functor.isoWhiskerRight_inv]
+  rw [hw, derivedMappingConeMap, derivedMappingConeδ, derivedMappingConeδ,
+    Localization.comp_liftNatTrans, Localization.comp_liftNatTrans]
+  congr 1
+  ext K
+  have h := (mappingCone.triangleMap _ _ _ _
+    (by simp only [← comp_app, ← mapHomologicalComplex_comp, comm] :
+      (τ.mapHomologicalComplex (.up ℤ)).app K ≫ (b.mapHomologicalComplex (.up ℤ)).app K =
+        (a.mapHomologicalComplex (.up ℤ)).app K ≫ (τ'.mapHomologicalComplex (.up ℤ)).app K)).comm₃
+  have h' := (Q.map_comp _ _).symm.trans ((congrArg Q.map h.symm).trans (Q.map_comp _ _))
+  have hs := (Q.commShiftIso (1 : ℤ)).hom.naturality ((a.mapHomologicalComplex (.up ℤ)).app K)
+  simp only [comp_app, whiskerRight_mappingConeInrShortComplex_g_app, Functor.whiskerLeft_app,
+    Functor.whiskerRight_app, Functor.associator_hom_app, Functor.associator_inv_app,
+    Category.id_comp, Category.comp_id, Category.assoc]
+  -- `h'` and `hs` are stated with the morphisms of `triangleMap` and with composite functors, whose
+  -- components are the ones in the goal by definition.
+  exact (Category.assoc _ _ _).symm.trans ((h' =≫ _).trans
+    ((Category.assoc _ _ _).trans (_ ≫= hs)))
+
+end Map
 
 section Comp
 
@@ -257,13 +387,16 @@ lemma derivedMappingConeCompIso_hom_app_Q_obj (K : CochainComplex C₀ ℤ) :
           Q.map (mappingCone.map _ _
             ((Functor.mapHomologicalComplexCompIso e₁ (.up ℤ)).hom.app K)
             ((Functor.mapHomologicalComplexCompIso e₂ (.up ℤ)).hom.app K)
-            (by ext n; simpa using congr_app comm (K.X n))) ≫
+            (mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app e₁ e₂ comm _ K)) ≫
             τ'.derivedMappingConeFactors.inv.app K := by
-  rw [derivedMappingConeCompIso, Localization.liftNatIso_hom, Localization.liftNatTrans_app]
-  -- The components of the associators are identities, by definition.
-  change (𝟙 _ ≫ τ.derivedMappingCone.map _ ≫ 𝟙 _ ≫ τ.derivedMappingConeFactors.hom.app _) ≫
-    (𝟙 _ ≫ Q.map _) ≫ _ = _
-  simp only [Category.id_comp, Category.assoc]
+  rw [derivedMappingConeCompIso, Localization.liftNatIso_hom, Localization.liftNatTrans_app,
+    lifting_iso_derivedMappingCone]
+  simp only [Localization.Lifting.iso, Iso.trans_hom, Iso.symm_hom, comp_app,
+    Functor.associator_inv_app, Functor.associator_hom_app, Functor.isoWhiskerRight_hom,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    Category.id_comp, Category.assoc, mapHomologicalComplexCompMappingConeFunctorIso_hom_app]
+  -- The two sides now differ only in the objects between the factors, which are values of
+  -- `mappingConeFunctor` on the left and mapping cones on the right, equal by definition.
   rfl
 
 /-- The isomorphism `derivedMappingConeCompIso` is compatible with the morphisms
@@ -280,9 +413,10 @@ lemma derivedMappingConeInr_app_comp_derivedMappingConeCompIso_hom_app (X : Deri
         τ'.derivedMappingConeInr from congr_app h X
   refine Localization.natTrans_ext Q (HomologicalComplex.quasiIso C₀ (.up ℤ)) fun K ↦ ?_
   have h : mappingCone.inr _ ≫ mappingCone.map _ _ _ _
-      (mapHomologicalComplexCompIso_comm e₁ e₂ comm K) =
+      (mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app e₁ e₂ comm _ K) =
         (mapHomologicalComplex e₂.hom (.up ℤ)).app K ≫ mappingCone.inr _ :=
-    (mappingCone.triangleMap _ _ _ _ (mapHomologicalComplexCompIso_comm e₁ e₂ comm K)).comm₂
+    (mappingCone.triangleMap _ _ _ _
+      (mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app e₁ e₂ comm _ K)).comm₂
   have h' := (Q.map_comp _ _).symm.trans ((congrArg Q.map h).trans (Q.map_comp _ _))
   simp only [comp_app, Functor.whiskerLeft_app, Iso.trans_hom, NatIso.mapDerivedCategory_hom,
     Functor.mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj]
@@ -307,13 +441,14 @@ lemma derivedMappingConeCompIso_hom_app_comp_derivedMappingConeδ_app (X : Deriv
         (Functor.associator _ _ _).inv ≫ Functor.whiskerRight
           (Functor.mapDerivedCategoryCompIso H F ≪≫ NatIso.mapDerivedCategory e₁).hom
             (shiftFunctor _ (1 : ℤ)) from
-    (congr_app h X).trans (congrArg (_ ≫ ·) (Category.id_comp _))
+    by simpa only [comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+      Functor.associator_inv_app, Category.id_comp] using congr_app h X
   refine Localization.natTrans_ext Q (HomologicalComplex.quasiIso C₀ (.up ℤ)) fun K ↦ ?_
-  have h : mappingCone.map _ _ _ _ (mapHomologicalComplexCompIso_comm e₁ e₂ comm K) ≫
-      (mappingCone.triangle _).mor₃ = (mappingCone.triangle _).mor₃ ≫
+  have hK := mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app e₁ e₂ comm _ K
+  have h : mappingCone.map _ _ _ _ hK ≫ (mappingCone.triangle _).mor₃ =
+      (mappingCone.triangle _).mor₃ ≫
         ((mapHomologicalComplex e₁.hom (.up ℤ)).app K)⟦(1 : ℤ)⟧' :=
-    (mappingCone.triangleMap _ _ _ _
-      (mapHomologicalComplexCompIso_comm e₁ e₂ comm K)).comm₃.symm
+    (mappingCone.triangleMap _ _ _ _ hK).comm₃.symm
   have h' := (Q.map_comp _ _).symm.trans ((congrArg Q.map h).trans (Q.map_comp _ _))
   simp only [comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app,
     Functor.associator_inv_app, Category.id_comp, Iso.trans_hom, NatIso.mapDerivedCategory_hom,
@@ -330,6 +465,10 @@ lemma derivedMappingConeCompIso_hom_app_comp_derivedMappingConeδ_app (X : Deriv
   erw [Category.assoc, Iso.inv_hom_id_app_assoc, reassoc_of% h', reassoc_of% hs,
     ← Functor.map_comp_assoc _ (F.mapDerivedCategoryFactors.inv.app _), Iso.inv_hom_id_app,
     Functor.map_id, Category.id_comp]
+  -- The two sides now differ only in the object at which `Q.commShiftIso 1` is evaluated: the
+  -- complex `(H ⋙ F)(K)` on the left and the first object of the mapping cone triangle of
+  -- `F(H(K)) ⟶ G(H(K))` on the right. These are equal by definition of
+  -- `Functor.mapHomologicalComplex` and `mappingCone.triangle`, with no equation to rewrite by.
   rfl
 
 end Comp
