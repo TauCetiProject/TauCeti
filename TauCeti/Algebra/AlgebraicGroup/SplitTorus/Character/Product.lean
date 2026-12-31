@@ -77,7 +77,7 @@ theorem pairwise_disjoint_range_piInclusion :
   have h := (piInclusion_ofAdd φ k ψ).symm.trans (h.trans (piInclusion_ofAdd φ j χ))
   have hχ : 0 = χ := by
     simpa [hjk] using congrFun (φ.injective (Multiplicative.ofAdd.injective h)) j
-  rw [← hχ]
+  rw [← hχ, ofAdd_zero]
   exact map_one _
 
 /-- A reparametrization `ψ` of the standard lattice composes with the inclusion of a factor. -/

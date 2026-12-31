@@ -149,20 +149,17 @@ this factor. -/
 @[simp]
 theorem map_projectFactor_pi (I : ∀ i, HopfIdeal R (H i)) (i : ι) :
     (pi.{u, w} I).map (projectFactor.{u, w} R H i).hom = I i := by
-  have h (x : H i) : (projectFactor.{u, w} R H i).hom ((includeFactor.{u, w} R H i).hom x) = x :=
-    congr($(includeFactor_projectFactor_self.{u, w} R H i).hom x)
-  refine le_antisymm ?_ fun x hx ↦ h x ▸ mem_map_of_mem _ (includeFactor_mem_pi hx)
+  refine le_antisymm ?_ fun x hx ↦ projectFactor_hom_includeFactor_hom_self.{u, w} R H i x ▸
+    mem_map_of_mem _ (includeFactor_mem_pi hx)
   rw [pi_def, map_iSup, iSup, sSup_le_iff, Set.forall_mem_range]
   intro j
   rw [map_map]
   refine map_le_iff.2 fun y hy ↦ ?_
   obtain rfl | hj := eq_or_ne j i
-  · exact (h y).symm ▸ hy
-  · -- The embedding of the factor `i` followed by the projection to `j` is trivial.
-    have hz := congr($(includeFactor_projectFactor_of_ne.{u, w} R H hj).hom y)
-    rw [CommHopfAlgCat.hom_ofHom, BialgHom.comp_apply, Bialgebra.counitBialgHom_apply,
-      (I j).counit_eq_zero hy, map_zero] at hz
-    exact hz.symm ▸ zero_mem _
+  · rwa [BialgHom.comp_apply, projectFactor_hom_includeFactor_hom_self]
+  · rw [BialgHom.comp_apply, projectFactor_hom_includeFactor_hom_of_ne.{u, w} R H hj,
+      (I j).counit_eq_zero hy, map_zero]
+    exact zero_mem _
 
 /-- **The projection of a product of closed subgroups to a factor** is the closed subgroup of this
 factor: a function on the factor vanishes on the product exactly when it vanishes on the
@@ -171,9 +168,7 @@ subgroup. -/
 theorem includeFactor_mem_pi_iff {I : ∀ i, HopfIdeal R (H i)} {i : ι} {x : H i} :
     (includeFactor.{u, w} R H i).hom x ∈ pi.{u, w} I ↔ x ∈ I i := by
   refine ⟨fun hx ↦ ?_, includeFactor_mem_pi⟩
-  have h : (projectFactor.{u, w} R H i).hom ((includeFactor.{u, w} R H i).hom x) = x :=
-    congr($(includeFactor_projectFactor_self.{u, w} R H i).hom x)
-  rw [← map_projectFactor_pi.{u, w} I i, ← h]
+  rw [← map_projectFactor_pi.{u, w} I i, ← projectFactor_hom_includeFactor_hom_self.{u, w} R H i x]
   exact mem_map_of_mem _ hx
 
 /-- Products of closed subgroups are compared factor by factor. -/

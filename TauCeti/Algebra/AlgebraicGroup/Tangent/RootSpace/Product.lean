@@ -171,7 +171,8 @@ theorem mem_nontrivialAdjointWeights_iff_exists_factor
     adjointWeightSpace_mapDomainBialgHom_comp, ne_eq, iSup_eq_bot, not_forall,
     (Submodule.map_injective_of_injective
       (_root_.CommHopfAlgCat.dualCotangentMap_projectFactor_injective R H _)).eq_iff'
-        (Submodule.map_bot _), mem_nontrivialAdjointWeights, Set.mem_preimage, Set.mem_singleton_iff]
+        (Submodule.map_bot _),
+    mem_nontrivialAdjointWeights, Set.mem_preimage, Set.mem_singleton_iff]
   refine exists_congr fun i ↦ exists_congr fun α ↦ ⟨fun ⟨h, h0⟩ ↦ ⟨⟨?_, h0⟩, h⟩,
     fun ⟨⟨_, h0⟩, h⟩ ↦ ⟨h, h0⟩⟩
   rintro rfl
@@ -191,8 +192,10 @@ omit [∀ k, Module.Projective R (Bialgebra.CotangentSpace R (H k))] in
 private theorem pi_coordinateMap_comp_includeFactor (k : κ) :
     (pi T φ).coordinateMap.hom.comp (includeFactor.{u, u} R H k).hom =
       (MonoidAlgebra.mapDomainBialgHom R (SplitTorus.piInclusion φ k).hom.hom).comp
-        (T k).coordinateMap.hom :=
-  congrArg CommHopfAlgCat.Hom.hom (includeFactor_pi_coordinateMap T φ k)
+        (T k).coordinateMap.hom := by
+  rw [← CommHopfAlgCat.hom_comp, includeFactor_pi_coordinateMap, CommHopfAlgCat.hom_comp]
+  -- `toBialgHom_coordinateMap` is stated through the `toBialgHom` abbreviation.
+  exact congrArg (BialgHom.comp · _) (DiagonalizableGroup.toBialgHom_coordinateMap R _)
 
 /-- **The root spaces of a product.** For a nonzero character `α` of the torus `T k`, the weight
 space of the product torus at `α`, extended by zero to the other factors, is the weight space of
