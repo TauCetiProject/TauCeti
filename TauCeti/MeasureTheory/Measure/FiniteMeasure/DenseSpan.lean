@@ -10,6 +10,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Narrow convergence from test functions with dense span
@@ -95,13 +96,11 @@ theorem FiniteMeasure.tendsto_iff_forall_integral_continuousMap_tendsto_of_dense
       ∀ g ∈ S, Tendsto (fun i ↦ ∫ x, g x ∂(μs i : Measure α)) l
         (𝓝 (∫ x, g x ∂(μ : Measure α))) := by
   let e := ContinuousMap.linearIsometryBoundedOfCompact α 𝕜 𝕜
-  have hmap : (Submodule.span 𝕜 (e '' S) : Set (α →ᵇ 𝕜)) =
-      e '' (Submodule.span 𝕜 S : Set C(α, 𝕜)) := by
-    rw [← e.coe_toLinearEquiv, ← LinearEquiv.coe_toLinearMap, ← Submodule.map_coe,
-      Submodule.map_span]
   have hdense : Dense (Submodule.span 𝕜 (e '' S) : Set (α →ᵇ 𝕜)) := by
-    rw [hmap]
-    exact e.surjective.denseRange.dense_image e.continuous hS
+    simpa only [range_comp, Subtype.range_coe, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv] using
+      e.surjective.denseRange.dense_span_range_comp (f := e.toLinearEquiv.toLinearMap)
+        e.continuous (v := ((↑) : S → C(α, 𝕜))) (by simpa only [Subtype.range_coe] using hS)
   rw [FiniteMeasure.tendsto_iff_forall_integral_tendsto_of_dense_span hdense, forall_mem_image]
   simp only [e, ContinuousMap.linearIsometryBoundedOfCompact_apply_apply]
 

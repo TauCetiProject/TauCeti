@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import TauCeti.Analysis.Fourier.AddCircle.DenseSpan
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.DenseSpan
 
@@ -38,24 +39,6 @@ namespace MeasureTheory
 
 variable {T : ℝ}
 
-/-- For `T ≠ 0`, the characters `AddCircle.fourier n`, `n : ℤ`, have dense linear span in
-`C(AddCircle T, ℂ)`. Mathlib's `AddCircle.span_fourier_closure_eq_top` is the case `T > 0`. -/
-private theorem dense_span_range_fourier (hT : T ≠ 0) :
-    Dense (Submodule.span ℂ (range (AddCircle.fourier (T := T))) : Set C(AddCircle T, ℂ)) := by
-  have : CompactSpace (AddCircle T) := (AddCircle.homeomorphCircle hT).symm.compactSpace
-  have hmem : AddCircle.fourier 1 ∈ AddCircle.fourierSubalgebra (T := T) := by
-    rw [← StarSubalgebra.mem_toSubalgebra, ← Subalgebra.mem_toSubmodule,
-      AddCircle.fourierSubalgebra_coe]
-    exact Submodule.subset_span (mem_range_self 1)
-  -- The character `fourier 1` separates points, so the Stone–Weierstrass theorem applies.
-  have hsep : (AddCircle.fourierSubalgebra (T := T)).SeparatesPoints := fun x y hxy ↦
-    ⟨_, mem_image_of_mem _ hmem, by
-      simpa only [AddCircle.fourier_one, ne_eq, Circle.coe_inj] using
-        (AddCircle.injective_toCircle hT).ne hxy⟩
-  rw [← AddCircle.fourierSubalgebra_coe, Subalgebra.coe_toSubmodule,
-    StarSubalgebra.coe_toSubalgebra, StarSubalgebra.dense_iff_topologicalClosure_eq_top]
-  exact ContinuousMap.starSubalgebra_topologicalClosure_eq_top_of_separatesPoints _ hsep
-
 /-- For `T ≠ 0`, finite measures on `AddCircle T` converge narrowly to a finite measure `μ` if and
 only if each of their Fourier moments of nonnegative frequency converges to the corresponding moment
 of `μ`. -/
@@ -66,7 +49,7 @@ theorem FiniteMeasure.tendsto_iff_forall_integral_fourier_tendsto (hT : T ≠ 0)
         (𝓝 (∫ x, AddCircle.fourier n x ∂(μ : Measure (AddCircle T)))) := by
   have : CompactSpace (AddCircle T) := (AddCircle.homeomorphCircle hT).symm.compactSpace
   rw [FiniteMeasure.tendsto_iff_forall_integral_continuousMap_tendsto_of_dense_span
-    (dense_span_range_fourier hT), forall_mem_range]
+    (AddCircle.dense_span_range_fourier hT), forall_mem_range]
   refine ⟨fun h n ↦ h n, fun h n ↦ ?_⟩
   obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
   · exact h m
