@@ -320,8 +320,9 @@ theorem mem_quotientPointsSubgroup_iff_mapsTo_definingSubspace
   ⟨I.endOfPoint_mapsTo_definingSubspace V A g,
     I.mem_quotientPointsSubgroup_of_mapsTo_definingSubspace V hgen A g⟩
 
-/-- If the points of the subgroup preserve the scalar-extended defining subspace, the subgroup is
-its full stabilizer, with equality rather than just preservation. -/
+/-- If the regular subcomodule `V` contains generators of the defining ideal, and the points of the
+subgroup preserve the scalar-extended defining subspace, then the subgroup is the full stabilizer of
+that subspace, with equality rather than just preservation. -/
 private theorem mem_quotientPointsSubgroup_iff_map_definingSubspace_eq_of_forall_mapsTo
     (I : HopfIdeal k H) (V : Subcomodule k H H)
     (hgen : I.toIdeal ≤ Ideal.span ((V : Set H) ∩ (I : Set H))) (A : CommAlgCat.{w} k)
@@ -337,8 +338,9 @@ private theorem mem_quotientPointsSubgroup_iff_map_definingSubspace_eq_of_forall
     fun hg ↦ I.mem_quotientPointsSubgroup_of_mapsTo_definingSubspace V hgen A g
       fun _ hx ↦ hg ▸ Submodule.mem_map_of_mem hx⟩
 
-/-- The subgroup is the full stabilizer, with equality rather than just preservation of the
-scalar-extended subspace. -/
+/-- If the regular subcomodule `V` contains generators of the defining ideal, the subgroup is the
+full stabilizer of the defining subspace over every flat value algebra, with equality rather than
+just preservation of the scalar-extended subspace. -/
 theorem mem_quotientPointsSubgroup_iff_map_definingSubspace_eq
     (I : HopfIdeal k H) (V : Subcomodule k H H)
     (hgen : I.toIdeal ≤ Ideal.span ((V : Set H) ∩ (I : Set H)))
@@ -349,8 +351,8 @@ theorem mem_quotientPointsSubgroup_iff_map_definingSubspace_eq
   I.mem_quotientPointsSubgroup_iff_map_definingSubspace_eq_of_forall_mapsTo V hgen A
     (I.endOfPoint_mapsTo_definingSubspace V A) g
 
-/-- A flat closed subgroup is the full stabilizer of its defining subspace over every value algebra,
-flat or not. -/
+/-- If the regular subcomodule `V` contains generators of the defining ideal, a flat closed subgroup
+is the full stabilizer of its defining subspace in `V` over every value algebra, flat or not. -/
 theorem mem_quotientPointsSubgroup_iff_map_definingSubspace_eq_of_flat_quotient
     (I : HopfIdeal k H) [Module.Flat k (CommHopfAlgCat.quotient H I)] (V : Subcomodule k H H)
     (hgen : I.toIdeal ≤ Ideal.span ((V : Set H) ∩ (I : Set H)))

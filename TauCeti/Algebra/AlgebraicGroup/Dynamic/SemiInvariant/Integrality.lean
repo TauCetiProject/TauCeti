@@ -11,7 +11,7 @@ import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.Henselian.SmoothSection
-import TauCeti.RingTheory.Valuation.ValuationRing.Polynomial
+import TauCeti.RingTheory.Polynomial.Gauss.Valuation.ResidueField
 import TauCeti.RingTheory.Valuation.ValuationRing.Scaling
 
 /-!
