@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Pentagon
 import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
-import TauCeti.Data.Matrix.Block
 
 /-!
 # Gauge equivalent F-symbols have monoidally equivalent models
@@ -60,42 +59,6 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} [CommSemiring 
 
 section ChannelMatrix
 
-/-- Multiplying on the left by a matrix that acts by `G a b` on the last factor of the block of `a`
-and `b`. -/
-private theorem blockDiagonal'_one_kronecker_one_kronecker_mul_apply {α β l : Type*} [Fintype α]
-    [DecidableEq α] [Fintype β] [DecidableEq β] {m : α → Type*} {n : β → Type*} {p : α → β → Type*}
-    [∀ a, Fintype (m a)] [∀ a, DecidableEq (m a)] [∀ b, Fintype (n b)] [∀ b, DecidableEq (n b)]
-    [∀ a b, Fintype (p a b)] (G : ∀ a b, Matrix (p a b) (p a b) R)
-    (M : Matrix (Σ a, Σ b, m a × n b × p a b) l R) (a : α) (b : β) (x : m a) (y : n b) (i : p a b)
-    (w : l) :
-    ((blockDiagonal' fun a ↦ blockDiagonal' fun b ↦ (1 : Matrix (m a) (m a) R) ⊗ₖ
-      ((1 : Matrix (n b) (n b) R) ⊗ₖ G a b)) * M) ⟨a, b, x, y, i⟩ w =
-      ∑ j, G a b i j * M ⟨a, b, x, y, j⟩ w := by
-  refine (congr_fun₂ (submatrix_blockDiagonal'_mul (fun a ↦ blockDiagonal' fun b ↦
-    (1 : Matrix (m a) (m a) R) ⊗ₖ ((1 : Matrix (n b) (n b) R) ⊗ₖ G a b)) M a id)
-    ⟨b, x, y, i⟩ w).trans ?_
-  rw [blockDiagonal'_one_kronecker_mul_apply, Fintype.sum_prod_type,
-    Fintype.sum_eq_single y fun y' hy ↦ by simp [hy.symm]]
-  simp
-
-/-- Multiplying on the right by a matrix that acts by `G a b` on the last factor of the block of `a`
-and `b`. -/
-private theorem mul_blockDiagonal'_one_kronecker_one_kronecker_apply {α β l : Type*} [Fintype α]
-    [DecidableEq α] [Fintype β] [DecidableEq β] {m : α → Type*} {n : β → Type*} {p : α → β → Type*}
-    [∀ a, Fintype (m a)] [∀ a, DecidableEq (m a)] [∀ b, Fintype (n b)] [∀ b, DecidableEq (n b)]
-    [∀ a b, Fintype (p a b)] (G : ∀ a b, Matrix (p a b) (p a b) R)
-    (M : Matrix l (Σ a, Σ b, m a × n b × p a b) R) (w : l) (a : α) (b : β) (x : m a) (y : n b)
-    (i : p a b) :
-    (M * blockDiagonal' fun a ↦ blockDiagonal' fun b ↦ (1 : Matrix (m a) (m a) R) ⊗ₖ
-      ((1 : Matrix (n b) (n b) R) ⊗ₖ G a b)) w ⟨a, b, x, y, i⟩ =
-      ∑ j, M w ⟨a, b, x, y, j⟩ * G a b j i := by
-  refine (congr_fun₂ (submatrix_mul_blockDiagonal' M (fun a ↦ blockDiagonal' fun b ↦
-    (1 : Matrix (m a) (m a) R) ⊗ₖ ((1 : Matrix (n b) (n b) R) ⊗ₖ G a b)) id a)
-    w ⟨b, x, y, i⟩).trans ?_
-  rw [mul_blockDiagonal'_one_kronecker_apply, Fintype.sum_prod_type,
-    Fintype.sum_eq_single y fun y' hy ↦ by simp [hy]]
-  simp
-
 variable {P : PreFSymbols R N}
 
 /-- The matrix on the basis of `X ⊗ Y` in grade `c` that keeps the basis vectors of `X` and `Y` and
@@ -145,7 +108,7 @@ theorem mul_channelMatrix_apply {m : Type*} {a b c : ι} (M : Matrix m ((tensorO
     (w : m) (x : X.basis a) (y : Y.basis b) (i : Fin (N.N a b c)) :
     (M * channelMatrix G X Y c) w ⟨a, b, x, y, i⟩ = ∑ j, M w ⟨a, b, x, y, j⟩ * G a b c j i := by
   rw [channelMatrix_eq_blockDiagonal']
-  exact mul_blockDiagonal'_one_kronecker_one_kronecker_apply (fun a b ↦ G a b c) M w a b x y i
+  exact mul_blockDiagonal'_one_kronecker_one_kronecker_apply M (fun a b ↦ G a b c) w a b x y i
 
 /-- Channel matrices multiply channel by channel. -/
 @[simp]
