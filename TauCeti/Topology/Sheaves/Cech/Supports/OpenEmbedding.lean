@@ -15,10 +15,10 @@ import Mathlib.Topology.Maps.Proper.Basic
 
 Let `k : Y ⟶ Z` be an open embedding of Hausdorff spaces such that every compact subset of `Z` has a
 paracompact open neighborhood; `Z` may be locally compact or paracompact
-(`TopologicalSpace.Compacts.exists_paracompactSpace_of_locallyCompactSpace`,
-`TopologicalSpace.Compacts.exists_paracompactSpace_of_paracompactSpace`). A sheaf `P` of modules on
-`Z` whose stalks vanish off the range of `k` has the same compactly supported Čech cohomology as its
-restriction to `Y`:
+(`TopologicalSpace.Compacts.exists_paracompactSpace_superset_of_weaklyLocallyCompactSpace`,
+`TopologicalSpace.Compacts.exists_paracompactSpace_superset_of_paracompactSpace`). A sheaf `P` of
+modules on `Z` whose stalks vanish off the range of `k` has the same compactly supported Čech
+cohomology as its restriction to `Y`:
 `Hⁿ_c(Y; P|_Y) ≅ Hⁿ_c(Z; P)`
 (`Topology.IsOpenEmbedding.compactSupportCechCohomologyIso`), naturally in `P`. For the inclusion
 of an open subset this is extension of compactly supported classes by zero
@@ -75,7 +75,8 @@ def compactSupportCechCohomologyIso (P : Z.Sheaf (ModuleCat.{u} R))
     (hP : ∀ z ∉ Set.range k, IsZero (P.presheaf.stalk z)) :
     (compactSupportCechCohomology Y (ModuleCat.{u} R) n).obj ((hk.sheafPullback _).obj P).obj ≅
       (compactSupportCechCohomology Z (ModuleCat.{u} R) n).obj P.obj :=
-  have := hk.opensRange.isIso_compactSupportCechCohomologyExtend_of_forall n P.obj P.property hP hZ
+  have := Opens.isIso_compactSupportCechCohomologyExtend_of_forall_exists_paracompactSpace_superset
+    hk.opensRange n P.obj P.property hP hZ
   (compactSupportCechCohomologyPushforwardIsoOfIsProperMapOfFiniteFibers
       hk.isHomeomorph_toOpensRange.isProperMap
       (fun _ ↦ (Set.subsingleton_singleton.preimage

@@ -12,6 +12,7 @@ public import TauCeti.Topology.Sheaves.Cech.Supports
 public import TauCeti.Topology.Sheaves.KSheaf.OpenCoverCech.Basic
 public import TauCeti.Topology.Sheaves.KSheaf.Pullback
 public import TauCeti.Topology.Sheaves.KSheaf.Pure.Cech
+import TauCeti.Topology.Compactness.Paracompact
 import TauCeti.Topology.Sheaves.Cech.Supports.OpenEmbedding
 import TauCeti.Topology.Sheaves.KSheaf.Equivalence
 
@@ -325,7 +326,8 @@ noncomputable def localHomologyIsoCompactSupportCechCohomology [T2Space M]
     G.toPresheaf.compactCoverCechCohomologyIso q ≪≫
     (asIso ((Topology.compactSupportCechCohomologyToCech _ _ q).app G.toPresheaf)).symm ≪≫
     ((isOpenEmbedding_onePointCoe Z).compactSupportCechCohomologyIso
-      Compacts.exists_paracompactSpace_of_paracompactSpace q ⟨G.toPresheaf, hGs⟩ hstalk).symm ≪≫
+      Compacts.exists_paracompactSpace_superset_of_paracompactSpace q ⟨G.toPresheaf, hGs⟩
+      hstalk).symm ≪≫
     (Topology.compactSupportCechCohomology _ _ q).mapIso
       (TopCat.KPresheaf.toPresheafPullbackIso (onePointCoe Z) G
         (isOpenEmbedding_onePointCoe Z)) ≪≫

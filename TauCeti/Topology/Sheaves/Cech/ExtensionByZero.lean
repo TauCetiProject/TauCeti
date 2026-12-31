@@ -61,8 +61,8 @@ paracompact Hausdorff space it runs in `X` itself
   sheaf of modules `P` whose stalks vanish outside `U`;
   `TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtend_of_paracompactSpace` is the same
   on a paracompact Hausdorff space, and both are cases of
-  `TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtend_of_forall`, for a Hausdorff space
-  in which every compact set has a paracompact open neighborhood.
+  `Opens.isIso_compactSupportCechCohomologyExtend_of_forall_exists_paracompactSpace_superset`,
+  for a Hausdorff space in which every compact set has a paracompact open neighborhood.
 * `TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtendByZero`: Pardon's Lemma A.4.7,
   `Hⁿ_c(U; F) ≅ Hⁿ_c(X; j_! F)` for a sheaf of modules `F` on an open subset `U` of a locally
   compact Hausdorff space `X`;
@@ -231,21 +231,6 @@ section ModuleCat
 
 variable {R : Type u} [Ring R]
 
-omit [T2Space X] in
-/-- On a paracompact space, the whole space is a paracompact open neighborhood of every set. -/
-theorem _root_.TopologicalSpace.Compacts.exists_paracompactSpace_of_paracompactSpace
-    [ParacompactSpace X] (K : Compacts X) :
-    ∃ W : Opens X, (K : Set X) ⊆ W ∧ ParacompactSpace W :=
-  ⟨⊤, fun _ _ ↦ trivial,
-    (isClosed_univ (X := X)).isClosedEmbedding_subtypeVal.paracompactSpace⟩
-
-/-- In a locally compact Hausdorff space, every compact set has a paracompact open neighborhood. -/
-theorem _root_.TopologicalSpace.Compacts.exists_paracompactSpace_of_locallyCompactSpace
-    [LocallyCompactSpace X] (K : Compacts X) :
-    ∃ W : Opens X, (K : Set X) ⊆ W ∧ ParacompactSpace W :=
-  let ⟨V, hV, hKV, hpc⟩ := K.isCompact.exists_isOpen_paracompactSpace_superset
-  ⟨⟨V, hV⟩, hKV, hpc⟩
-
 section Extend
 
 variable (P : (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R)
@@ -351,9 +336,9 @@ vanishing off an open set, on a Hausdorff space `X` in which every compact set h
 open neighborhood: for a sheaf of modules `P` on `X` whose stalks vanish outside an open set `U`,
 extension by zero `Hⁿ_c(U; P|_U) ⟶ Hⁿ_c(X; P)` is an isomorphism in every degree. Locally compact
 and paracompact Hausdorff spaces satisfy the hypothesis on `X`
-(`TopologicalSpace.Compacts.exists_paracompactSpace_of_locallyCompactSpace`,
-`TopologicalSpace.Compacts.exists_paracompactSpace_of_paracompactSpace`). -/
-theorem isIso_compactSupportCechCohomologyExtend_of_forall
+(`TopologicalSpace.Compacts.exists_paracompactSpace_superset_of_weaklyLocallyCompactSpace`,
+`TopologicalSpace.Compacts.exists_paracompactSpace_superset_of_paracompactSpace`). -/
+theorem isIso_compactSupportCechCohomologyExtend_of_forall_exists_paracompactSpace_superset
     (hX : ∀ K : Compacts X, ∃ W : Opens X, (K : Set X) ⊆ W ∧ ParacompactSpace W) :
     IsIso (U.compactSupportCechCohomologyExtend n P) :=
   (ConcreteCategory.isIso_iff_bijective _).2
@@ -366,8 +351,8 @@ Hausdorff space `X` whose stalks vanish outside an open set `U`. Then extension 
 `Hⁿ_c(U; P|_U) ⟶ Hⁿ_c(X; P)` is an isomorphism in every degree. -/
 theorem isIso_compactSupportCechCohomologyExtend [LocallyCompactSpace X] :
     IsIso (U.compactSupportCechCohomologyExtend n P) :=
-  U.isIso_compactSupportCechCohomologyExtend_of_forall n P hP hU
-    Compacts.exists_paracompactSpace_of_locallyCompactSpace
+  U.isIso_compactSupportCechCohomologyExtend_of_forall_exists_paracompactSpace_superset n P hP
+    hU Compacts.exists_paracompactSpace_superset_of_weaklyLocallyCompactSpace
 
 /-- **Extension by zero on Čech cohomology with compact supports is an isomorphism** for a sheaf
 vanishing off an open set, on a paracompact Hausdorff space `X`: for a sheaf of modules `P` on `X`
@@ -375,8 +360,8 @@ whose stalks vanish outside an open set `U`, extension by zero `Hⁿ_c(U; P|_U) 
 isomorphism in every degree. -/
 theorem isIso_compactSupportCechCohomologyExtend_of_paracompactSpace [ParacompactSpace X] :
     IsIso (U.compactSupportCechCohomologyExtend n P) :=
-  U.isIso_compactSupportCechCohomologyExtend_of_forall n P hP hU
-    Compacts.exists_paracompactSpace_of_paracompactSpace
+  U.isIso_compactSupportCechCohomologyExtend_of_forall_exists_paracompactSpace_superset n P hP
+    hU Compacts.exists_paracompactSpace_superset_of_paracompactSpace
 
 end Extend
 

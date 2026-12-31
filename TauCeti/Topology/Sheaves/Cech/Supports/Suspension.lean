@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import Mathlib.Topology.Instances.EReal.Lemmas
+public import TauCeti.Topology.Compactness.Paracompact
 public import TauCeti.Topology.Maps.IsClosedEmbedding
 public import TauCeti.Topology.Sheaves.Cech.ClosedEmbedding
 public import TauCeti.Topology.Sheaves.Cech.LongExactSequence
@@ -40,7 +41,7 @@ restrict it to the two ends `Y⁺ × {⊥}` and `Y⁺ × {⊤}`. This gives a sh
 where `E_⊥` and `E_⊤` are the direct images of `F⁺` from the ends. The cohomology of `G` is that of
 `F⁺`, by the interval comparison `TopCat.Hom.isIso_cechCohomologyPullback_of_comp_fst_eq_id`, and
 restriction to either end is an isomorphism `Hⁿ(G) ≅ Hⁿ(Y⁺; F⁺)`. So in the long exact sequence the
-connecting map restricts to an isomorphism `Hⁿ(E_⊤) ≅ Hⁿ⁺¹(P)`, and `H⁰(P) = 0`.
+connecting map restricts to an isomorphism `Hⁿ(E_⊤) ≅ Hⁿ⁺¹(P)`.
 
 The stalks of `P` vanish at the two ends, and also over the point at infinity of `Y⁺`, where the
 stalk of `F⁺` is zero. So `P` is carried by the open subset `Y × ℝ` of `Y⁺ × EReal`, on which it is
@@ -49,6 +50,10 @@ stalk of `F⁺` is zero. So `P` is carried by the open subset `Y × ℝ` of `Y�
 
 The suspension isomorphism is the connecting map on the end `⊤`. The opposite sign would result from
 the end `⊥`.
+
+The degree-0 vanishing is proved separately, without the compactification, by
+`TauCeti.Topology.isZero_compactSupportCechCohomology_zero_pullback`: the fibres `{y} × ℝ` of the
+projection are connected and not compact.
 
 ## Main definitions
 
@@ -126,14 +131,9 @@ private abbrev toSection (w : i ≫ p = 𝟙 Y) :
   naturality _ _ φ := TopCat.Sheaf.pullbackToPushforwardOfCompEq_naturality w φ
 
 private theorem isZero_stalkAt_section (hi : IsClosedEmbedding i) (F : Y.Sheaf (ModuleCat.{u} R))
-    {x : X} (hx : x ∉ Set.range i) : IsZero ((stalkAt R x).obj ((sectionFunctor R i).obj F)) := by
-  -- vanishing is checked on underlying abelian groups, which commutes with stalks
-  let U := forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}
-  let F' := (TopCat.Sheaf.pullback (ModuleCat.{u} R) (𝟙 Y)).obj F
-  have h := (isZero_stalk_pushforward_of_notMem_closure_range i ((sheafCompose _ U).obj F')
-    (by rwa [hi.isClosed_range.closure_eq])).of_iso (preservesColimitIso U
-      ((OpenNhds.inclusion x).op ⋙ ((TopCat.Sheaf.pushforward _ i).obj F').obj))
-  exact ModuleCat.isZero_of_iff_subsingleton.2 (AddCommGrpCat.subsingleton_of_isZero h)
+    {x : X} (hx : x ∉ Set.range i) : IsZero ((stalkAt R x).obj ((sectionFunctor R i).obj F)) :=
+  isZero_stalk_pushforward_moduleCat_of_notMem_closure_range i _
+    (by rwa [hi.isClosed_range.closure_eq])
 
 private theorem isIso_stalkAt_map_toSection (w : i ≫ p = 𝟙 Y) (hi : IsInducing i)
     (F : Y.Sheaf (ModuleCat.{u} R)) {x : X} (hx : x ∈ Set.range i) :
@@ -341,17 +341,6 @@ private abbrev sheafCohomologyCompactSupport (R : Type u) [Ring R] (X : TopCat.{
     (n : ℕ) : X.Sheaf (ModuleCat.{u} R) ⥤ ModuleCat.{u} R :=
   TopCat.Sheaf.forget _ _ ⋙ compactSupportCechCohomology X (ModuleCat.{u} R) n
 
-variable (R) in
-/-- On a compact space every class has compact support. -/
-private def sheafCohomologyCompactSupportIso (X : TopCat.{u}) [T2Space X] [CompactSpace X] (n : ℕ) :
-    sheafCohomologyCompactSupport R X n ≅ sheafCohomology R X n :=
-  NatIso.ofComponents
-    -- the `IsIso` instance is passed by hand: its statement agrees with this component only up
-    -- to definitional unfolding of the sheaf wrappers, so instance search does not find it
-    (fun F ↦ @asIso _ _ _ _ ((compactSupportCechCohomologyToCech X (ModuleCat.{u} R) n).app F.obj)
-      (isIso_compactSupportCechCohomologyToCech_app_sheaf n F))
-    fun φ ↦ (compactSupportCechCohomologyToCech X (ModuleCat.{u} R) n).naturality φ.hom
-
 /-- A map `q : X ⟶ Y` completed to a map `p : X' ⟶ Y'` with two disjoint sections, along open
 embeddings `e : X ⟶ X'` and `k : Y ⟶ Y'`: the points added to `X` are those of the two sections
 and points over the complement of `Y`. -/
@@ -435,13 +424,14 @@ variable (R) in
 private def relativeSheafCohomologyIso (n : ℕ) :
     h.relativeSheaf R ⋙ sheafCohomology R X' n ≅
       TopCat.Sheaf.pullback (ModuleCat.{u} R) q ⋙ sheafCohomologyCompactSupport R X n :=
-  Functor.isoWhiskerLeft (h.relativeSheaf R) (sheafCohomologyCompactSupportIso R X' n).symm ≪≫
+  Functor.isoWhiskerLeft (h.relativeSheaf R)
+      (compactSupportCechCohomologySheafIso X' (ModuleCat.{u} R) n).symm ≪≫
     (NatIso.ofComponents
       (fun F ↦ h.isOpenEmbedding_source.compactSupportCechCohomologyIso
-        Compacts.exists_paracompactSpace_of_paracompactSpace n _
+        Compacts.exists_paracompactSpace_superset_of_paracompactSpace n _
         fun _ hx ↦ h.isZero_stalkAt_relativeSheaf F hx)
       (fun φ ↦ h.isOpenEmbedding_source.compactSupportCechCohomologyIso_hom_naturality
-        Compacts.exists_paracompactSpace_of_paracompactSpace n _ _
+        Compacts.exists_paracompactSpace_superset_of_paracompactSpace n _ _
         ((h.relativeSheaf R).map φ))).symm ≪≫
     Functor.isoWhiskerRight (h.relativeSheafRestrictIso R) (sheafCohomologyCompactSupport R X n)
 
@@ -454,9 +444,10 @@ private def suspensionIso (n : ℕ) :
     sheafCohomologyCompactSupport R Y n ≅
       TopCat.Sheaf.pullback (ModuleCat.{u} R) q ⋙ sheafCohomologyCompactSupport R X (n + 1) :=
   h.isOpenEmbedding_target.compactSupportCechCohomologyExtendByZeroIso R
-      Compacts.exists_paracompactSpace_of_paracompactSpace n ≪≫
+      Compacts.exists_paracompactSpace_superset_of_paracompactSpace n ≪≫
     Functor.isoWhiskerLeft (h.isOpenEmbedding_target.extendByZero (ModuleCat.{u} R))
-      (sheafCohomologyCompactSupportIso R Y' n ≪≫ h.kernelCohomologyIso R hF n) ≪≫
+      (compactSupportCechCohomologySheafIso Y' (ModuleCat.{u} R) n ≪≫
+        h.kernelCohomologyIso R hF n) ≪≫
     h.relativeSheafCohomologyIso R (n + 1)
 
 end SectionedCompletion
@@ -478,12 +469,15 @@ theorem cylinderSlice_comp_fst (Z : TopCat.{u}) (t : EReal) :
   ext
   simp
 
-end
-
-private theorem range_cylinderSlice (Z : TopCat.{u}) (t : EReal) :
+/-- The slice `Z × {t}` of the cylinder `Z × EReal` is the set of points with second coordinate
+`t`. -/
+@[simp]
+theorem range_cylinderSlice (Z : TopCat.{u}) (t : EReal) :
     Set.range (cylinderSlice Z t) = {z | z.2 = t} := by
   ext ⟨y, s⟩
   exact ⟨fun ⟨_, h⟩ ↦ (congrArg Prod.snd h).symm, fun h ↦ ⟨y, Prod.ext rfl h.symm⟩⟩
+
+end
 
 /-- The two ends of the cylinder `Z × EReal` are disjoint closed sections of the projection. -/
 private theorem disjointSections_cylinder (Z : TopCat.{u}) :
@@ -602,17 +596,18 @@ variable (R) in
 The map is
 `Hⁿ_c(Y; F) ≅ Hⁿ_c(Y⁺; F⁺) ≅ Hⁿ(Y⁺; F⁺) ≅ Hⁿ(Y⁺ × EReal; i_⊤* F⁺)`
 `⟶ Hⁿ(Y⁺ × EReal; i_⊥* F⁺ ⊞ i_⊤* F⁺)`
-(extension by zero, `compactSupportCechCohomologyToCech`, the closed embedding of the end `⊤`, and
-the second summand), followed by the connecting map `Hⁿ⁺¹(Y⁺ × EReal; ker t)` of the restriction
-sequence and the identification of this with `Hⁿ⁺¹_c(Y × ℝ; e^* ker t) ≅ Hⁿ⁺¹_c(Y × ℝ; p⁻¹ F)`. -/
+(extension by zero, `TauCeti.Topology.compactSupportCechCohomologySheafIso`, the closed embedding of
+the end `⊤`, and the second summand), followed by the connecting map `Hⁿ⁺¹(Y⁺ × EReal; ker t)` of
+the restriction sequence and the identification of this with
+`Hⁿ⁺¹_c(Y × ℝ; e^* ker t) ≅ Hⁿ⁺¹_c(Y × ℝ; p⁻¹ F)`. -/
 theorem compactSupportCechCohomologySuspensionIso_hom_app (n : ℕ) (F : Y.Sheaf (ModuleCat.{u} R)) :
     (compactSupportCechCohomologySuspensionIso R Y n).hom.app F =
       (IsOpenEmbedding.compactSupportCechCohomologyExtendByZeroIso
           (k := TopCat.ofHom ⟨_, OnePoint.continuous_coe⟩) (hk := OnePoint.isOpenEmbedding_coe) R
-          Compacts.exists_paracompactSpace_of_paracompactSpace n).hom.app F ≫
-        (compactSupportCechCohomologyToCech (TopCat.of (OnePoint Y)) (ModuleCat.{u} R) n).app
+          Compacts.exists_paracompactSpace_superset_of_paracompactSpace n).hom.app F ≫
+        (compactSupportCechCohomologySheafIso (TopCat.of (OnePoint Y)) (ModuleCat.{u} R) n).hom.app
           ((IsOpenEmbedding.extendByZero (k := TopCat.ofHom ⟨_, OnePoint.continuous_coe⟩)
-            OnePoint.isOpenEmbedding_coe (ModuleCat.{u} R)).obj F).obj ≫
+            OnePoint.isOpenEmbedding_coe (ModuleCat.{u} R)).obj F) ≫
         (cechCohomology (TopCat.of (OnePoint Y)) (ModuleCat.{u} R) n).map
           ((TopCat.Sheaf.pullbackIdIso (ModuleCat.{u} R) (TopCat.of (OnePoint Y))).inv.app
             ((IsOpenEmbedding.extendByZero (k := TopCat.ofHom ⟨_, OnePoint.continuous_coe⟩)
@@ -635,17 +630,15 @@ theorem compactSupportCechCohomologySuspensionIso_hom_app (n : ℕ) (F : Y.Sheaf
         (cylinderToEnds_shortExact (TopCat.of (OnePoint Y))
           ((IsOpenEmbedding.extendByZero (k := TopCat.ofHom ⟨_, OnePoint.continuous_coe⟩)
             OnePoint.isOpenEmbedding_coe (ModuleCat.{u} R)).obj F)).cechCohomologyδ n ≫
-        (haveI := isIso_compactSupportCechCohomologyToCech_app_sheaf (n + 1)
-          (kernel (cylinderToEnds R (TopCat.of (OnePoint Y))
+        (compactSupportCechCohomologySheafIso (TopCat.of (OnePoint Y × EReal)) (ModuleCat.{u} R)
+          (n + 1)).inv.app (kernel (cylinderToEnds R (TopCat.of (OnePoint Y))
             ((IsOpenEmbedding.extendByZero (k := TopCat.ofHom ⟨_, OnePoint.continuous_coe⟩)
-              OnePoint.isOpenEmbedding_coe (ModuleCat.{u} R)).obj F)));
-          inv ((compactSupportCechCohomologyToCech (TopCat.of (OnePoint Y × EReal))
-            (ModuleCat.{u} R) (n + 1)).app _)) ≫
+              OnePoint.isOpenEmbedding_coe (ModuleCat.{u} R)).obj F))) ≫
         (IsOpenEmbedding.compactSupportCechCohomologyIso
           (k := TopCat.ofHom (ContinuousMap.prodMap ⟨_, OnePoint.continuous_coe⟩
             ⟨_, continuous_coe_real_ereal⟩))
           (OnePoint.isOpenEmbedding_coe.prodMap EReal.isOpenEmbedding_coe)
-          Compacts.exists_paracompactSpace_of_paracompactSpace (n + 1) _
+          Compacts.exists_paracompactSpace_superset_of_paracompactSpace (n + 1) _
           (isZero_stalk_kernel_cylinderToEnds F)).inv ≫
         (compactSupportCechCohomology (TopCat.of (Y × ℝ)) (ModuleCat.{u} R) (n + 1)).map
           (((OnePoint.isOpenEmbedding_coe.prodMap EReal.isOpenEmbedding_coe).sheafPullbackIso
