@@ -49,6 +49,10 @@ neighbourhood inside any given identity neighbourhood.
   `IsCompact.exists_isOpen_superset_add_subset`: an open set containing `A * K` with `K` compact
   contains `V * K` for an open superset `V` of `A`. Outer regularity arguments use it to thicken
   an arbitrary set to an open one.
+* `IsCompact.exists_finite_subset_mul_of_mem_nhds_one`, with its additive form
+  `IsCompact.exists_finite_subset_add_of_mem_nhds_zero`: if right translations are continuous, a
+  compact set `C` is covered by finitely many translates `U x`, with `x ∈ C`, of a neighbourhood
+  `U` of `1`.
 * `IsClosed.div_right_of_isCompact`, with its additive form `IsClosed.sub_right_of_isCompact`.
 * `IsCompact.closure_range_mul` and `IsCompact.closure_range_inv`, with their additive forms:
   families with relatively compact range are closed under pointwise products and inverses.
@@ -170,6 +174,18 @@ theorem IsCompact.exists_isOpen_superset_mul_subset {G : Type*} [TopologicalSpac
     rintro _ ⟨v, hv, k, hk, rfl⟩
     by_contra hvk
     exact hv ⟨v * k, hvk, k⁻¹, inv_mem_inv.2 hk, mul_inv_cancel_right v k⟩
+
+/-- If the right translations of a group are continuous, then a compact set `C` is covered by
+finitely many translates `U x` of a neighbourhood `U` of `1`, with `x ∈ C`. -/
+@[to_additive /-- If the right translations of an additive group are continuous, then a compact set
+`C` is covered by finitely many translates `U + x` of a neighbourhood `U` of `0`, with `x ∈ C`. -/]
+theorem IsCompact.exists_finite_subset_mul_of_mem_nhds_one {G : Type*} [TopologicalSpace G]
+    [Group G] [ContinuousConstSMul Gᵐᵒᵖ G] {C U : Set G} (hC : IsCompact C) (hU : U ∈ 𝓝 1) :
+    ∃ F ⊆ C, F.Finite ∧ C ⊆ U * F := by
+  obtain ⟨F, hFC, hF⟩ := hC.elim_nhds_subcover (fun x ↦ U * {x}) fun x _ ↦
+    mul_singleton_mem_nhds_of_nhds_one x hU
+  refine ⟨F, hFC, F.finite_toSet, hF.trans (iUnion₂_subset fun x hx ↦ ?_)⟩
+  exact mul_subset_mul_left (singleton_subset_iff.2 hx)
 
 /-- The quotient `t / s` of a closed set `t` by a compact set `s` is closed. -/
 @[to_additive /-- The difference `t - s` of a closed set `t` and a compact set `s` is closed. -/]

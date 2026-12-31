@@ -52,10 +52,8 @@ theorem invariantsUOperator_mul_of_mem_positiveSubmonoid
     (hbK : ∀ m ∈ K.comap φ, b⁻¹ * m * b ∈ K.comap φ) :
     ρ.invariantsUOperator K hK (φ a) * ρ.invariantsUOperator K hK (φ b) =
       ρ.invariantsUOperator K hK (φ (a * b)) := by
-  ext v
-  simp only [mul_apply_eq_comp, coe_invariantsUOperator_apply, map_mul]
-  exact ρ.uOperator_uOperator_apply K hK
-    (fun c hc ↦ hf.exists_eq_mul_of_mem_positiveSubmonoid ha hb hbK hc) v.property
+  rw [map_mul, invariantsUOperator_mul]
+  exact fun c hc ↦ hf.exists_eq_mul_of_mem_positiveSubmonoid ha hb hbK hc
 
 include hf ha in
 /-- Let `ρ` be smooth and `K` compact, of pro-order invertible in `A`. If `K` has an Iwahori

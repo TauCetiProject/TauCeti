@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Topology.Algebra.Group.Basic
-import Mathlib.Topology.Algebra.Group.Pointwise
 import Mathlib.Topology.Compactness.Compact
+import TauCeti.Topology.Algebra.Group.Pointwise
 
 /-!
 # Finite sets meeting cosets of open subgroups
@@ -17,27 +17,15 @@ In a compact group with separately continuous multiplication, a finite subset of
 any given dense set meets every right coset of each member of a finite collection
 of open subgroups. The subgroups need not be normal.
 
-In any group with continuous right translations, a compact set is covered by finitely many
-translates `U x` of a neighbourhood `U` of `1`, for instance by finitely many cosets `H x` of an
-open subgroup `H` (`IsCompact.exists_finite_subset_mul_of_mem_nhds_one`). If the multiplication is
-separately continuous, a product of finitely many compact sets is also covered by finitely many
-cosets `H x` (`Subgroup.exists_finite_list_prod_subset_mul_of_isCompact`). Such a product need not
-be compact, since the multiplication need not be jointly continuous.
+In any group with separately continuous multiplication, a product of finitely many compact sets is
+covered by finitely many cosets `H x` of an open subgroup `H`
+(`Subgroup.exists_finite_list_prod_subset_mul_of_isCompact`). The product need not be compact, since
+the multiplication need not be jointly continuous.
 -/
 
 public section
 
-open scoped Pointwise Topology
-
-/-- If the right translations of a group are continuous, then a compact set `C` is covered by
-finitely many translates `U x` of a neighbourhood `U` of `1`, with `x ∈ C`. -/
-theorem IsCompact.exists_finite_subset_mul_of_mem_nhds_one {G : Type*} [Group G]
-    [TopologicalSpace G] [ContinuousConstSMul Gᵐᵒᵖ G] {C U : Set G} (hC : IsCompact C)
-    (hU : U ∈ 𝓝 1) : ∃ F ⊆ C, F.Finite ∧ C ⊆ U * F := by
-  obtain ⟨F, hFC, hF⟩ := hC.elim_nhds_subcover (fun x ↦ U * {x}) fun x _ ↦
-    mul_singleton_mem_nhds_of_nhds_one x hU
-  refine ⟨F, hFC, F.finite_toSet, hF.trans (Set.iUnion₂_subset fun x hx ↦ ?_)⟩
-  exact Set.mul_subset_mul_left (Set.singleton_subset_iff.2 hx)
+open scoped Pointwise
 
 /-- A product of finitely many compact sets is covered by finitely many cosets `H x` of an open
 subgroup `H`. If the multiplication is not jointly continuous, the product need not be compact. -/
