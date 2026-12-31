@@ -428,12 +428,6 @@ def integerRingEquivIntegralClosure : 𝒪[M] ≃ₐ[𝒪[K]] integralClosure �
   AlgEquiv.ofCommutes (e := RingEquiv.subringCongr (integerRing_eq_integralClosure K M))
     fun _ ↦ Subtype.ext (RingEquiv.coe_subringCongr_apply _ _)
 
-variable (K M) in
-/-- The integer ring of an algebraic extension of a nonarchimedean local field is integral
-over the base integer ring. -/
-theorem isIntegral_integerRing : Algebra.IsIntegral 𝒪[K] 𝒪[M] :=
-  (integerRingEquivIntegralClosure K M).isIntegral_iff.mpr inferInstance
-
 /-- The equivalence `integerRingEquivIntegralClosure` does not change the underlying element. -/
 @[simp]
 theorem coe_integerRingEquivIntegralClosure_apply (x : 𝒪[M]) :
