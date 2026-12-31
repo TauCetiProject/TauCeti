@@ -115,6 +115,7 @@ theorem twistedConjClassOfOrbit_mk (χ : X →* Rˣ) :
   let O : (1 : CrossedCocycle ((weylGroupOfFixedPointsHom hπ hσ).dualAction Rˣ)).AffineOrbits :=
     Quotient.mk'' (χ.comp (fixedSubgroup f).subtype)
   obtain ⟨w, hw⟩ := CrossedCocycle.affineOrbits_mk_eq_mk_iff.mp (Quotient.out_eq' O)
+  -- By definition the left side is the class of the character chosen for the orbit `O`.
   refine mk_mapDomain_eq_of_mem_weylGroupOfFixedPoints hσ (w⁻¹).property fun x hx ↦ ?_
   -- The chosen character extends the chosen representative of the orbit `O`.
   have h := (MonoidHom.exists_comp_eq_of_injective_of_isRootableBy
@@ -127,6 +128,7 @@ theorem range_twistedConjClassOfOrbit : Set.range (twistedConjClassOfOrbit hπ h
   ext c
   constructor
   · rintro ⟨O, rfl⟩
+    -- `twistedConjClassOfOrbit` is by definition the class of a point of `D(X)`.
     exact ⟨_, rfl⟩
   · rintro ⟨t, rfl⟩
     exact ⟨_, (twistedConjClassOfOrbit_mk hπ hσ (pointsMulEquiv t)).trans

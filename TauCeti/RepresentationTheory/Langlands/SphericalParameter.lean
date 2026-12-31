@@ -20,17 +20,18 @@ that `W` is finite. If `G` is of finite type, then this holds by
 `BialgHom.finite_weylGroupOfFixedPoints`.
 
 For a cocycle `c` consider the invariants of `W` in `k[X ^ f]` for the action twisted by `c`. A
-character `a` of `X ^ f` with `c = a • 1`, such as a pseudoroot (`TauCeti.IsPseudoroot.eq_smul_one`),
-turns a character of this algebra of invariants into a `W`-orbit of characters of `X ^ f`. This file
-defines the parameter of the character: the `σ`-conjugacy class in `G(k)` that this orbit gives by
-`BialgHom.twistedConjClassOfOrbit`. The parameter of the evaluation at the point `a * χ` of the
-twisted invariants is the class of the point `χ` of `T`.
+character `a` of `X ^ f` with `c = a • 1`, such as a pseudoroot
+(`TauCeti.IsPseudoroot.eq_smul_one`), turns a character of this algebra of invariants into a
+`W`-orbit of characters of `X ^ f`. This file defines the parameter of the character: the
+`σ`-conjugacy class in `G(k)` that this orbit gives by `BialgHom.twistedConjClassOfOrbit`. The
+parameter of the evaluation at the point `a * χ` of the twisted invariants is the class of the point
+`χ` of `T`.
 
-The application is to the unnormalized Satake transform of an unramified group over a local field of
-residue characteristic `p`, for coefficients `k` of characteristic different from `p`. Its values
-are invariants of this kind, for a cocycle whose values are powers of the order `q` of the residue
-field, which is a unit in `k`. The construction of the parameter is purely algebraic and has no
-hypothesis on the characteristic.
+The intended application is to the unnormalized Satake transform of an unramified group over a local
+field of residue characteristic `p`, for coefficients `k` of characteristic different from `p`. Its
+values are invariants of this kind, for a cocycle whose values are powers of the order `q` of the
+residue field, which is a unit in `k`. The construction of the parameter is purely algebraic and has
+no hypothesis on the characteristic.
 
 The parameters are the `σ`-conjugacy classes that meet `T(k)`. If `G` is of finite type, `T` is the
 centralizer of a cocharacter fixed by `f`, and every element of the Weyl group that commutes with
@@ -96,10 +97,10 @@ variable [IsAlgClosed k] {H : Type*} [Semiring H] [HopfAlgebra k H]
 
 /-- **The spherical parameter** of a character `θ` of the invariants in `k[X ^ f]` for the action
 twisted by `c = a • 1`: the `σ`-conjugacy class in `G(k)` of the orbit that corresponds to `θ` by
-translation by `a⁻¹`. If the characteristic of `k` is not the residue characteristic, `θ` is a
-character of the spherical Hecke algebra of an unramified group, seen through the unnormalized
-Satake transform, `a` is a pseudoroot, `G` is the dual group and `σ` is the action of a Frobenius
-element, then this is the Satake parameter. -/
+translation by `a⁻¹`. The construction is intended to give the Satake parameter of a character of
+the spherical Hecke algebra of an unramified group, for `k` of characteristic different from the
+residue characteristic. The identification of that algebra with the twisted invariants is not proved
+here. -/
 noncomputable def sphericalParameter (θ : c.monoidAlgebraInvariants →ₐ[k] k) :
     (σ.mapDomain (A := k)).TwistedConjClasses :=
   twistedConjClassOfOrbit hπ hσ (CrossedCocycle.algHomEquivAffineOrbitsOfEqSMul hc θ)
@@ -125,7 +126,7 @@ theorem sphericalParameter_evalAffineOrbit (χ : X →* kˣ) :
 /-- The parameters are the twisted conjugacy classes that contain a point of `D(X)`. -/
 theorem range_sphericalParameter : Set.range (sphericalParameter hπ hσ hc) =
     Set.range fun t ↦ .mk (σ.mapDomain (A := k)) (π.mapDomain t) := by
-  rw [← range_twistedConjClassOfOrbit hπ hσ]
+  rw [← range_twistedConjClassOfOrbit hπ hσ, funext (sphericalParameter_def hπ hσ hc)]
   exact (CrossedCocycle.algHomEquivAffineOrbitsOfEqSMul hc).surjective.range_comp _
 
 end Twisted
@@ -149,8 +150,9 @@ include hψf hψ hW
 cocharacter `ψ`, `f` fixes `ψ`, and every element of the Weyl group that commutes with `f` has a
 representative fixed by `σ`. -/
 theorem sphericalParameter_injective [Finite (weylGroupOfFixedPoints σ π)] :
-    Function.Injective (sphericalParameter hπ hσ hc) :=
-  (twistedConjClassOfOrbit_injective hπ hσ hψf hψ hW).comp
+    Function.Injective (sphericalParameter hπ hσ hc) := by
+  rw [funext (sphericalParameter_def hπ hσ hc)]
+  exact (twistedConjClassOfOrbit_injective hπ hσ hψf hψ hW).comp
     (CrossedCocycle.algHomEquivAffineOrbitsOfEqSMul hc).injective
 
 /-- **The classification by parameters.** Under the hypotheses of
@@ -218,12 +220,12 @@ theorem sphericalParameter_evalAffineOrbit (χ : X →* kˣ) :
     sphericalParameter hπ hσ hc
         (c.evalAffineOrbit (Quotient.mk'' (a * χ.comp (fixedSubgroup f).subtype))) =
       .mk ⟨π.mapDomain (pointsMulEquiv.symm χ), w⟩ := by
-  simp [sphericalParameter]
+  simp [sphericalParameter_def]
 
 /-- The parameters are the classes of the elements `(t, w)`, where `t` is a point of `D(X)`. -/
 theorem range_sphericalParameter : Set.range (sphericalParameter hπ hσ hc) =
     Set.range fun t ↦ .mk ⟨π.mapDomain t, w⟩ := by
-  -- `sphericalParameter` is by definition a composition with the parameter as a twisted class.
+  rw [funext (sphericalParameter_def hπ hσ hc)]
   refine (Set.range_comp (fun c ↦ (InlConjClasses.twistedConjClassesEquiv (pointsAction σ k) w
     (TwistedConjClasses.congr (.refl _) _ c) : ConjClass σ k)) _).trans ?_
   rw [Langlands.range_sphericalParameter, ← Set.range_comp]
@@ -235,14 +237,16 @@ theorem sphericalParameter_injective [Algebra.FiniteType k H] {ψ : X →* Multi
     (hψf : ψ.comp f = ψ) (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ))
     (hW : ∀ v ∈ weylGroup π hπ, (v : X →* X).comp f = f.comp (v : X →* X) →
       v ∈ weylGroupOfFixedPoints ((σ w)⁻¹).asIso.hom.hom π) :
-    Function.Injective (sphericalParameter hπ hσ hc) :=
-  Subtype.val_injective.comp <| (Equiv.injective _).comp <| (Equiv.injective _).comp <|
+    Function.Injective (sphericalParameter hπ hσ hc) := by
+  rw [funext (sphericalParameter_def hπ hσ hc)]
+  exact Subtype.val_injective.comp <| (Equiv.injective _).comp <| (Equiv.injective _).comp <|
     Langlands.sphericalParameter_injective hπ hσ hc hψf hψ hW
 
 @[simp]
 theorem right_sphericalParameter (θ : c.monoidAlgebraInvariants →ₐ[k] k) :
-    (sphericalParameter hπ hσ hc θ).right = w :=
-  (InlConjClasses.twistedConjClassesEquiv (pointsAction σ k) w _).property
+    (sphericalParameter hπ hσ hc θ).right = w := by
+  rw [sphericalParameter_def]
+  exact (InlConjClasses.twistedConjClassesEquiv (pointsAction σ k) w _).property
 
 /-- **Spherical parameters are semisimple** exactly when the order of the automorphism by which `w`
 acts on `G` is nonzero in `k`, for example in characteristic zero. -/

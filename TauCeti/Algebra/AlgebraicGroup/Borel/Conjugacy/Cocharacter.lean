@@ -72,9 +72,10 @@ theorem exists_leviDefiningHopfIdeal_le_ker_conjCocharacter (l m : H →ₐc[k] 
   obtain ⟨g, rfl⟩ := hJT.exists_conjugate_eq hIT
   have : Coalgebra.IsCocomm k (H ⧸ (J.conjugate g).toIdeal) := hIT.torus.isCocomm k _
   refine ⟨g, leviDefiningHopfIdeal_le_ker_of_isCocomm (I := J.conjugate g)
-    (fun y hy ↦ (HopfIdeal.mem_ker _).mp (hI hy)) fun x hx ↦ ?_⟩
-  exact (conjCocharacter_apply m g x).trans
-    ((HopfIdeal.mem_ker _).mp (hJ (HopfIdeal.mem_conjugate.mp hx)))
+    (fun y hy ↦ by simpa [HopfIdeal.mem_ker] using hI hy) fun x hx ↦ ?_⟩
+  have hx' := hJ (HopfIdeal.mem_conjugate.mp hx)
+  rw [HopfIdeal.mem_ker, CommHopfAlgCat.hom_ofHom] at hx'
+  exact (conjCocharacter_apply m g x).trans hx'
 
 omit [Algebra.FiniteType k H] in
 /-- If the cocharacters `l` and `m` factor through the closed subgroup cut out by `Q`, and this
@@ -117,8 +118,9 @@ theorem exists_mem_stabilizer_mul_mul_mapDomain_inv_eq {σ : H →ₐc[k] H}
     fun _ : Unit ↦ CommHopfAlgCat.ofHom φ
   have hQ (m : H →ₐc[k] LaurentPolynomial k) (hm : (m.comp σ).conjCocharacter t' = m) :
       Q.toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom :=
-    (CommHopfAlgCat.fixedPointsHopfIdeal_le_ker_iff _ _).mpr fun _ x ↦
-      DFunLike.congr_fun ((comp_assoc _ _ _).symm.trans <|
+    (CommHopfAlgCat.fixedPointsHopfIdeal_le_ker_iff _ _).mpr fun _ x ↦ by
+      rw [CommHopfAlgCat.hom_ofHom]
+      exact DFunLike.congr_fun ((comp_assoc _ _ _).symm.trans <|
         (conjCocharacter_def _ _).symm.trans hm) x
   have hlQ := hQ l (by rwa [hσ, conjCocharacter_eq_self_iff])
   have hgt : t' * σ.mapDomain g = g * t := by rw [ht', inv_mul_cancel_right]
@@ -137,11 +139,12 @@ theorem exists_mem_stabilizer_mul_mul_mapDomain_inv_eq {σ : H →ₐc[k] H}
     rw [MulAction.mem_stabilizer_iff, HopfIdeal.smul_eq_conjugate,
       ← leviDefiningHopfIdeal_conjCocharacter]
     exact leviDefiningHopfIdeal_eq_of_isCocomm h
-  · have hz' := (CommHopfAlgCat.mem_quotientPointsSubgroup_fixedPointsHopfIdeal_iff _ _ _).mp hz ()
+  · have hφ := (CommHopfAlgCat.mem_quotientPointsSubgroup_fixedPointsHopfIdeal_iff _ _ _).mp hz ()
+    rw [CommHopfAlgCat.hom_ofHom] at hφ
     have hz' : t' * σ.mapDomain z * t'⁻¹ = z := by
       rw [← HopfAlgebra.mapDomain_pointConjugationBialgEquiv_self, ← MonoidHom.comp_apply,
         ← mapDomain_comp]
-      exact hz'
+      exact hφ
     calc z * g * t * (σ.mapDomain (z * g))⁻¹ = z * t' * (σ.mapDomain z)⁻¹ := by
           rw [map_mul, ht']; group
       _ = t' := mul_inv_eq_iff_eq_mul.mpr (mul_inv_eq_iff_eq_mul.mp hz').symm
