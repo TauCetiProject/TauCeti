@@ -213,11 +213,13 @@ variable (A H) in
 /-- **Base change along the identity changes nothing**, by `a ⊗ h ↦ a • h`. -/
 def idBialgEquiv : TensorAlong (RingHom.id A) H ≃ₐc[A] H :=
   letI := (RingHom.id A).toAlgebra
+  -- By definition, `(RingHom.id A).toAlgebra` is `Algebra.id A`, the structure used by `lid`.
   Bialgebra.TensorProduct.lid A H
 
 @[simp]
 theorem idBialgEquiv_tmul (a : A) (h : H) : idBialgEquiv A H (tmul a h) = a • h := by
   rw [tmul_def]
+  -- By definition, `(RingHom.id A).toAlgebra` is `Algebra.id A`, the structure used by `lid_tmul`.
   exact Bialgebra.TensorProduct.lid_tmul a h
 
 @[simp]
@@ -235,13 +237,12 @@ variable (σ : A →+* A)
 `a ⊗ h ↦ a • h`. -/
 def _root_.RingHom.tensorAlongPowZeroBialgEquiv (H : Type*) [Semiring H] [Bialgebra A H] :
     TensorAlong (σ ^ 0) H ≃ₐc[A] H :=
-  (congrBialgEquiv H (pow_zero σ)).trans (idBialgEquiv A H)
+  (congrBialgEquiv H ((pow_zero σ).trans RingHom.one_def)).trans (idBialgEquiv A H)
 
 @[simp]
 theorem _root_.RingHom.tensorAlongPowZeroBialgEquiv_tmul (a : A) (h : H) :
     σ.tensorAlongPowZeroBialgEquiv H (tmul a h) = a • h := by
-  rw [RingHom.tensorAlongPowZeroBialgEquiv, BialgEquiv.trans_apply, congrBialgEquiv_tmul]
-  exact idBialgEquiv_tmul a h
+  simp [RingHom.tensorAlongPowZeroBialgEquiv]
 
 @[simp]
 theorem _root_.RingHom.tensorAlongPowZeroBialgEquiv_symm_apply (h : H) :
@@ -254,7 +255,7 @@ along `σ ^ n` is base change along `σ ^ (n + 1)`, by `a ⊗ (b ⊗ h) ↦ ((σ
 def _root_.RingHom.tensorAlongPowSuccBialgEquiv (n : ℕ) (H : Type*) [Semiring H] [Bialgebra A H] :
     TensorAlong (σ ^ n) (TensorAlong σ H) ≃ₐc[A] TensorAlong (σ ^ (n + 1)) H :=
   (σ.tensorAlongTowerBialgEquiv (σ ^ n) H).trans <|
-    congrBialgEquiv H (pow_succ σ n).symm
+    congrBialgEquiv H ((pow_succ σ n).trans (RingHom.mul_def _ _)).symm
 
 @[simp]
 theorem _root_.RingHom.tensorAlongPowSuccBialgEquiv_tmul_tmul (n : ℕ) (a b : A) (h : H) :
