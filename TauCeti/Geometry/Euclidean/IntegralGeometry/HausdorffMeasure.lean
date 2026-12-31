@@ -8,8 +8,7 @@ module
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.IntrinsicVolume
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import TauCeti.Analysis.Convex.Topology
-import TauCeti.Analysis.Polynomial.Basic
+import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import TauCeti.Geometry.Euclidean.IntegralGeometry.Steiner
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.Geometry.Euclidean.Volume.Parallel
@@ -21,7 +20,7 @@ import TauCeti.Geometry.Euclidean.Volume.SurfaceArea
 Let `E` be a real inner product space of finite dimension `d` and `V_j = TauCeti.intrinsicVolume j`
 the intrinsic volumes. Two of them are Euclidean Hausdorff measures `μHE[k]`.
 
-* *Lower-dimensional bodies.* A compact convex set `K` in an affine subspace `A` of dimension `k`
+* *Lower-dimensional bodies.* A convex set `K` in an affine subspace `A` of dimension `k`
   has `V_j(K) = 0` for `j > k`, and `V_k(K) = μHE[k](K)`
   (`Convex.intrinsicVolume_eq_zero_of_subset_affineSubspace`,
   `Convex.intrinsicVolume_eq_euclideanHausdorffMeasure_of_subset_affineSubspace`). So `V_k` is the
@@ -34,10 +33,11 @@ Both come from Steiner's formula `vol(K + ε B) = ∑_{j ≤ d} ε ^ (d - j) ω_
 (`Convex.steiner_formula`), with `ω_m` the volume of the unit ball of `ℝ ^ m`. For the first, the
 parallel volume divided by the volume `ω_(d-k) ε ^ (d-k)` of the ball of radius `ε` in the
 orthogonal complement of the direction of `A` tends to `μHE[k](K)` as `ε → 0⁺`
-(`TauCeti.tendsto_volume_real_add_smul_closedBall_div`). A polynomial `p` for which
-`p(ε) / ε ^ (d-k)` has a limit at `0⁺` has no coefficients below `ε ^ (d-k)`, and its coefficient
-of `ε ^ (d-k)` is the limit (`Polynomial.coeff_eq_zero_of_tendsto_eval_div_pow`,
-`Polynomial.coeff_eq_of_tendsto_eval_div_pow`). For the second, the right derivative at `0` of the
+(`Convex.tendsto_volume_real_add_smul_closedBall_div`). A polynomial `p` for which
+`p(ε) / ε ^ (d-k)` has a limit at `0⁺` is divisible by `ε ^ (d-k)`
+(`Polynomial.X_pow_dvd_of_isBigO_eval`), and its coefficient of `ε ^ (d-k)` is the limit. The
+result holds for every convex `K`: for unbounded `K` both sides are `0`, as `Measure.real` sends
+infinite measures to `0`. For the second, the right derivative at `0` of the
 Steiner polynomial is its coefficient `ω_1 V_(d-1)(K) = 2 V_(d-1)(K)`, and the right derivative of
 the parallel volume is the surface area
 (`Convex.hasDerivWithinAt_volume_real_add_smul_closedBall`).
@@ -75,53 +75,65 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {K : Set E}
 
-/-- For a compact convex set `K` in an affine subspace `A` of dimension `k`, the Steiner
-polynomial of `K` divided by `ε ^ (d - k)` tends to `ω_(d - k) μHE[k](K)` as `ε → 0⁺`. -/
-private theorem tendsto_eval_steinerPolynomial_div_pow (hKc : Convex ℝ K) (hK : IsCompact K)
+/-- For a convex set `K` in an affine subspace `A` of dimension `k`, the Steiner polynomial of `K`
+is divisible by `X ^ (d - k)`, and its coefficient of `X ^ (d - k)` is `ω_(d - k) μHE[k](K)`. -/
+private theorem X_pow_dvd_steinerPolynomial_and_coeff_eq (hKc : Convex ℝ K)
     {A : AffineSubspace ℝ E} (hKA : K ⊆ A) :
-    Tendsto (fun ε : ℝ ↦ (steinerPolynomial K).eval ε / ε ^ (finrank ℝ E - finrank ℝ A.direction))
-      (𝓝[>] 0) (𝓝 ((unitBallVolume (finrank ℝ E - finrank ℝ A.direction)).toReal *
-        (μHE[finrank ℝ A.direction] : Measure E).real K)) := by
+    X ^ (finrank ℝ E - finrank ℝ A.direction) ∣ steinerPolynomial K ∧
+      (steinerPolynomial K).coeff (finrank ℝ E - finrank ℝ A.direction) =
+        (unitBallVolume (finrank ℝ E - finrank ℝ A.direction)).toReal *
+          (μHE[finrank ℝ A.direction] : Measure E).real K := by
   set m := finrank ℝ E - finrank ℝ A.direction
   have hm : finrank ℝ A.direction.orthogonal = m := by
     have := A.direction.finrank_add_finrank_orthogonal; lia
-  rw [mul_comm]
-  refine ((tendsto_volume_real_add_smul_closedBall_div hK hKA).mul_const _).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
-  have hball : volume.real (closedBall (0 : A.direction.orthogonal) ε) =
-      (unitBallVolume m).toReal * ε ^ m := by
-    rw [measureReal_def, volume_closedBall_eq_unitBallVolume_mul _ hε.le, hm, ENNReal.toReal_mul,
-      ENNReal.toReal_pow, ENNReal.toReal_ofReal hε.le]
   have hω : (unitBallVolume m).toReal ≠ 0 :=
     ENNReal.toReal_ne_zero.2 ⟨unitBallVolume_ne_zero m, unitBallVolume_ne_top m⟩
-  rw [hball, smul_unitClosedBall_of_nonneg hε.le,
-    hKc.volume_real_add_closedBall_eq_eval_steinerPolynomial hε.le]
-  field_simp
+  have hlim : Tendsto (fun ε : ℝ ↦ (steinerPolynomial K).eval ε / ε ^ m) (𝓝[>] 0)
+      (𝓝 ((unitBallVolume m).toReal * (μHE[finrank ℝ A.direction] : Measure E).real K)) := by
+    refine ((hKc.tendsto_volume_real_add_smul_closedBall_div hKA).const_mul _).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
+    have hball : volume.real (closedBall (0 : A.direction.orthogonal) ε) =
+        (unitBallVolume m).toReal * ε ^ m := by
+      rw [measureReal_def, volume_closedBall_eq_unitBallVolume_mul _ hε.le, hm]
+      simp [hε.le]
+    rw [hball, smul_unitClosedBall_of_nonneg hε.le,
+      hKc.volume_real_add_closedBall_eq_eval_steinerPolynomial hε.le]
+    field_simp
+  have hne : ∀ᶠ ε : ℝ in 𝓝[>] 0, ε ≠ 0 := eventually_mem_nhdsWithin.mono fun _ hε ↦ ne_of_gt hε
+  have hdvd : X ^ m ∣ steinerPolynomial K :=
+    X_pow_dvd_of_isBigO_eval (nhdsGT_le_nhdsNE 0) (Asymptotics.isBigO_of_div_tendsto_nhds
+      (hne.mono fun _ hε h ↦ absurd h (pow_ne_zero m hε)) _ hlim)
+  refine ⟨hdvd, ?_⟩
+  -- The quotient by `X ^ m` is continuous at `0`, where its value is the coefficient of `X ^ m`.
+  obtain ⟨q, hq⟩ := hdvd
+  have hcoeff : (steinerPolynomial K).coeff m = q.eval 0 := by
+    simpa [hq, coeff_zero_eq_eval_zero] using coeff_X_pow_mul q m 0
+  rw [hcoeff]
+  refine tendsto_nhds_unique ((q.continuous.tendsto 0).mono_left nhdsWithin_le_nhds)
+    (hlim.congr' ?_)
+  filter_upwards [hne] with ε hε
+  simp [hq, hε]
 
-/-- **Lower-dimensional bodies have no higher intrinsic volumes.** If a compact convex set `K` lies
-in an affine subspace `A`, then `V_j(K) = 0` for every `j` above the dimension of `A`. -/
+/-- **Lower-dimensional bodies have no higher intrinsic volumes.** If a convex set `K` lies in an
+affine subspace `A`, then `V_j(K) = 0` for every `j` above the dimension of `A`. -/
 theorem _root_.Convex.intrinsicVolume_eq_zero_of_subset_affineSubspace (hKc : Convex ℝ K)
-    (hK : IsCompact K) {A : AffineSubspace ℝ E} (hKA : K ⊆ A) {j : ℕ}
-    (hj : finrank ℝ A.direction < j) :
+    {A : AffineSubspace ℝ E} (hKA : K ⊆ A) {j : ℕ} (hj : finrank ℝ A.direction < j) :
     intrinsicVolume j K = 0 := by
   rcases lt_or_ge (finrank ℝ E) j with hjE | hjE
   · exact intrinsicVolume_eq_zero_of_finrank_lt hjE K
-  have hcoeff := coeff_eq_zero_of_tendsto_eval_div_pow (nhdsGT_le_nhdsNE 0)
-    (tendsto_eval_steinerPolynomial_div_pow hKc hK hKA)
-    (i := finrank ℝ E - j) (by have := A.direction.finrank_le; lia)
-  rwa [coeff_steinerPolynomial K hjE, mul_eq_zero, or_iff_right (ENNReal.toReal_ne_zero.2
-    ⟨unitBallVolume_ne_zero _, unitBallVolume_ne_top _⟩)] at hcoeff
+  have hcoeff := X_pow_dvd_iff.1 (X_pow_dvd_steinerPolynomial_and_coeff_eq hKc hKA).1
+    (finrank ℝ E - j) (by have := A.direction.finrank_le; lia)
+  simp [intrinsicVolume_def, hcoeff]
 
-/-- **Intrinsic volumes of lower-dimensional bodies.** If a compact convex set `K` lies in an
-affine subspace `A` of dimension `k`, then `V_k(K)` is the `k`-dimensional Euclidean Hausdorff
-measure of `K`. -/
+/-- **Intrinsic volumes of lower-dimensional bodies.** If a convex set `K` lies in an affine
+subspace `A` of dimension `k`, then `V_k(K)` is the `k`-dimensional Euclidean Hausdorff measure of
+`K`. For unbounded `K` both are `0`, as `Measure.real` sends infinite measures to `0`. -/
 theorem _root_.Convex.intrinsicVolume_eq_euclideanHausdorffMeasure_of_subset_affineSubspace
-    (hKc : Convex ℝ K) (hK : IsCompact K) {A : AffineSubspace ℝ E} (hKA : K ⊆ A) {k : ℕ}
+    (hKc : Convex ℝ K) {A : AffineSubspace ℝ E} (hKA : K ⊆ A) {k : ℕ}
     (hk : finrank ℝ A.direction = k) :
     intrinsicVolume k K = (μHE[k] : Measure E).real K := by
   subst hk
-  have hcoeff := coeff_eq_of_tendsto_eval_div_pow (nhdsGT_le_nhdsNE 0)
-    (tendsto_eval_steinerPolynomial_div_pow hKc hK hKA)
+  have hcoeff := (X_pow_dvd_steinerPolynomial_and_coeff_eq hKc hKA).2
   rwa [coeff_steinerPolynomial K A.direction.finrank_le,
     mul_right_inj' (ENNReal.toReal_ne_zero.2 ⟨unitBallVolume_ne_zero _,
       unitBallVolume_ne_top _⟩)] at hcoeff
@@ -136,7 +148,7 @@ theorem intrinsicVolume_one_segment (a b : E) : intrinsicVolume 1 (segment ℝ a
   have hk : finrank ℝ line[ℝ, a, b].direction = 1 := by
     rw [direction_affineSpan, vectorSpan_pair, finrank_span_singleton (vsub_ne_zero.2 hab)]
   rw [(convex_segment a b).intrinsicVolume_eq_euclideanHausdorffMeasure_of_subset_affineSubspace
-    (isCompact_segment ℝ a b) hKA hk, Measure.euclideanHausdorffMeasure_one, measureReal_def,
+    hKA hk, Measure.euclideanHausdorffMeasure_one, measureReal_def,
     hausdorffMeasure_segment, edist_dist, ENNReal.toReal_ofReal dist_nonneg]
 
 /-- **Surface area.** A bounded convex set `K` with interior points in a nontrivial real inner
