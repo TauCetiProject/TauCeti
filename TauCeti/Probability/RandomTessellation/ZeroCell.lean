@@ -18,7 +18,8 @@ import TauCeti.MeasureTheory.Integral.Prod.Chebyshev
 /-!
 # The zero cell of a stationary random tessellation
 
-In this overview we assume a stationary random tessellation under a probability measure.
+In this overview we assume a stationary random tessellation in a real normed space under a
+probability measure.
 Almost surely exactly one cell contains the origin in its interior
 (`TauCeti.IsStationaryTessellation.ae_existsUnique_mem_interior`). This is the *zero cell* `Z₀`.
 Restricting cell intensity to sets with the origin in their interior gives its probability law
@@ -94,11 +95,11 @@ section Definitions
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
   {Ω : Type*} [MeasurableSpace Ω]
 
-/-- The **law of the zero cell** of a random tessellation `X`: the measure
-`A ↦ 𝔼 #{K ∈ X : 0 ∈ interior K, K ∈ A}`, the restriction of the intensity measure of the cells to
-the nonempty compact sets having the origin in their interior. No choice of a cell is made, and the
-measure is defined for every `X`; it is the law of a random cell when almost surely exactly one
-cell has the origin in its interior. -/
+/-- The **law of the zero cell** restricts the intensity of
+`ω ↦ faceMeasure (finrank ℝ E) (X ω)` to compact sets whose interior contains the origin.
+For a random tessellation in a Hausdorff real topological vector space, these faces are the
+cells by `TauCeti.IsTessellation.faceMeasure_finrank`. The mass of a measurable set `A` is then
+the mean number of cells in `A` whose interior contains the origin. -/
 def _root_.MeasureTheory.Measure.zeroCellLaw (P : Measure Ω) (X : Ω → Set (NonemptyCompacts E)) :
     Measure (NonemptyCompacts E) :=
   (Measure.intensity P fun ω ↦ faceMeasure (finrank ℝ E) (X ω)).restrict
@@ -127,8 +128,9 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 theorem zeroCellLaw_zero_left (X : Ω → Set (NonemptyCompacts E)) : zeroCellLaw 0 X = 0 := by
   simp [zeroCellLaw_def, Measure.intensity_def]
 
-/-- For a test function a.e. measurable under the zero-cell law and an a.e. measurable cell
-counting measure, the lower integral is the mean sum over cells whose interior contains zero. -/
+/-- If `ω ↦ faceMeasure (finrank ℝ E) (X ω)` is a.e. measurable and `f` is a.e. measurable
+under the zero-cell law, its lower integral is the mean sum of `f` over faces of dimension
+`finrank ℝ E` whose interior contains the origin. -/
 theorem _root_.AEMeasurable.lintegral_zeroCellLaw_eq [T1Space E]
     [(𝓝 (0 : E)).IsCountablyGenerated]
     (hX : AEMeasurable (fun ω ↦ faceMeasure (finrank ℝ E) (X ω)) P)
