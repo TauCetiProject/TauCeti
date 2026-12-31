@@ -113,6 +113,19 @@ noncomputable def gl2NormalizedBigCellHom :
     (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) (gl2WeylConj F)
     gl2WeylElement_mul_eq_gl2WeylConj_mul hr conjModulus_gl2WeylConj
 
+/-- The morphism `gl2NormalizedBigCellHom` is `normalizedBigCellHom` for the open big cell of `GL₂`,
+the Levi projection and the inclusion of the diagonal matrices. -/
+theorem gl2NormalizedBigCellHom_def :
+    gl2NormalizedBigCellHom.{u, v, w} hUN ho hc hr =
+      normalizedBigCellHom.{u, v, v, w} hasOpenBigCell_gl2WeylElement hUN ho hc
+        (continuousLeviProjection id F) (subgroupInclusion leviSubgroup_le_blockTriangularGroup)
+        (fun g ↦ (continuousLeviProjection_apply _).trans (leviProjection_inclusion g))
+        (blockTriangularGroup_le_normalizer_unitriangularSubgroup F id)
+        (one_lt_natCard_residueField (K := F) (R := ℕ))
+        (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) (gl2WeylConj F)
+        gl2WeylElement_mul_eq_gl2WeylConj_mul hr conjModulus_gl2WeylConj :=
+  (rfl)
+
 /-- The morphism `gl2NormalizedBigCellHom` sends `x` to the class of the cell section `f_{U,x}`. -/
 theorem gl2NormalizedBigCellHom_app_hom_hom_apply
     (W : SmoothRep.{max v w} A (leviSubgroup (id : Fin 2 → Fin 2) F)) (x : W.obj) :
@@ -127,7 +140,7 @@ theorem gl2NormalizedBigCellHom_app_hom_hom_apply
           (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r)).obj
             ((resFunctor A (continuousLeviProjection id F)).obj W))
           hasOpenBigCell_gl2WeylElement hUN ho hc x) := by
-  rw [gl2NormalizedBigCellHom]
+  rw [gl2NormalizedBigCellHom_def]
   exact normalizedBigCellHom_app_hom_hom_apply _ _ _ _ _ _ _ _ _ _ _ _ _ _ W x
 
 /-- The classes from the big cell are in the kernel of the counit of normalized Frobenius
@@ -137,7 +150,7 @@ theorem gl2NormalizedBigCellHom_app_comp_counit_app
     (W : SmoothRep.{max v w} A (leviSubgroup (id : Fin 2 → Fin 2) F)) :
     (gl2NormalizedBigCellHom.{u, v, w} hUN ho hc hr).app W ≫
       (normalizedJacquetAdjunctionGL.{u, v, 0, w} A id r).counit.app W = 0 := by
-  rw [gl2NormalizedBigCellHom, normalizedJacquetAdjunctionGL_def.{u, v, 0, w}]
+  rw [gl2NormalizedBigCellHom_def, normalizedJacquetAdjunctionGL_def.{u, v, 0, w}]
   exact normalizedBigCellHom_app_comp_counit_app _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ W
 
 /-- **The restriction-induction lemma for `GL₂`.** For a smooth representation `W` of the diagonal
@@ -149,7 +162,7 @@ theorem shortExact_gl2NormalizedBigCellHom_counit
     (ShortComplex.mk _ _
       (gl2NormalizedBigCellHom_app_comp_counit_app.{u, v, w} hUN ho hc hr W)).ShortExact := by
   obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion (hr ▸ r.isUnit.pow 2)
-  simp only [gl2NormalizedBigCellHom, normalizedJacquetAdjunctionGL_def.{u, v, 0, w}]
+  simp only [gl2NormalizedBigCellHom_def, normalizedJacquetAdjunctionGL_def.{u, v, 0, w}]
   exact shortExact_normalizedBigCellHom_counit _ _ _ _ _ _ _ _ _ _ _ _ _ hK hNK hKo hKc hKA _ _ _
     W
 
@@ -209,7 +222,7 @@ theorem shortExact_gl2NormalizedBigCellHom_counit_smoothRep :
     (ShortComplex.mk _ _ (resSmoothRepIso_inv_gl2NormalizedBigCellHom_app_comp_counit_app.{v, w}
       hUN ho hc hr hχ)).ShortExact := by
   obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion (hr ▸ r.isUnit.pow 2)
-  simp only [gl2NormalizedBigCellHom, normalizedJacquetAdjunctionGL_def.{max v w, v, 0, w}]
+  simp only [gl2NormalizedBigCellHom_def, normalizedJacquetAdjunctionGL_def.{max v w, v, 0, w}]
   exact shortExact_normalizedBigCellHom_counit_smoothRep _ _ _ _ _ _ _ _ _ _ _ _ _ hK hNK hKo
     hKc _ _ _ hχ hKA
 
@@ -222,7 +235,7 @@ theorem nonempty_splitting_gl2NormalizedBigCellHom_counit_smoothRep_of_isUnit_su
         hUN ho hc hr hχ)).Splitting := by
   obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion (hr ▸ r.isUnit.pow 2)
   have := isMulCommutative_leviSubgroup_of_injective (Function.injective_id (α := Fin 2)) F
-  simp only [gl2NormalizedBigCellHom, normalizedJacquetAdjunctionGL_def.{max v w, v, 0, w}]
+  simp only [gl2NormalizedBigCellHom_def, normalizedJacquetAdjunctionGL_def.{max v w, v, 0, w}]
   exact nonempty_splitting_normalizedBigCellHom_counit_smoothRep_of_isUnit_sub _ _ _ _ _ _ _ _ _ _
     _ _ _ hK hNK hKo hKc _ _ _ hχ hKA
       (Subgroup.mem_center_iff.2 fun s ↦ mul_comm' s t) ht
@@ -272,7 +285,7 @@ theorem nonempty_splitting_gl2NormalizedBigCellHom_counit_smoothRep_of_ne
         hUN ho hc hr hχ)).Splitting := by
   obtain ⟨K, hK, hNK, hKo, hKc, hKA⟩ := exists_exhaustion (hr ▸ r.isUnit.pow 2)
   have := isMulCommutative_leviSubgroup_of_injective (Function.injective_id (α := Fin 2)) F
-  simp only [gl2NormalizedBigCellHom, normalizedJacquetAdjunctionGL_def.{max v w, v, 0, w}]
+  simp only [gl2NormalizedBigCellHom_def, normalizedJacquetAdjunctionGL_def.{max v w, v, 0, w}]
   exact nonempty_splitting_normalizedBigCellHom_counit_smoothRep_of_ne _ _ _ _ _ _ _ _ _ _ _ _ _
     hK hNK hKo hKc _ _ _ hKA hχ hne
 

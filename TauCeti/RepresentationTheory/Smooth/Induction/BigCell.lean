@@ -557,8 +557,7 @@ include h hK hN hKo hKc hKA in
 /-- Suppose that `P` has the open big cell `P w N`, that `G ⧸ P` is compact, and that `N` is a
 directed union of compact open subgroups of pro-order invertible in the coefficient ring. If `N`
 acts trivially on `X`, then the coinvariants of `N` in `Ind_P^G X` are, as a module, the sum of two
-copies of `X`: evaluation at `1` maps them onto `X`, the classes of the cell sections `f_{U,x}` are
-the kernel, and the classes of their translates by `w` give a linear section. -/
+copies of `X`. -/
 theorem nonempty_coinvariants_indFunctor_linearEquiv_prod_of_hasOpenBigCell [CompactSpace (G ⧸ P)]
     (hX : ∀ p : P, (p : G) ∈ N → X.obj.ρ p = 1) :
     Nonempty (Coinvariants (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) ≃ₗ[A]
@@ -566,6 +565,8 @@ theorem nonempty_coinvariants_indFunctor_linearEquiv_prod_of_hasOpenBigCell [Com
   obtain ⟨i⟩ := ‹Nonempty κ›
   have hUN : K i ≤ N := hN ▸ le_iSup K i
   set ρ := ((indFunctor.{u, v, w'} A P).obj X).obj.ρ
+  -- Evaluation at `1` maps the coinvariants onto `X`. The classes of the cell sections `f_{U,x}`
+  -- for `U = K i` are the kernel, and the classes of their translates by `w` give a linear section.
   let f := Coinvariants.mk (ρ.comp N.subtype) ∘ₗ cellSection h hUN (hKo i) (hKc i)
   -- Evaluation at `1` is invariant under `N`, so it descends to the coinvariants.
   have hinv (n : N) : indEval P X 1 ∘ₗ (ρ.comp N.subtype) n = indEval P X 1 := by

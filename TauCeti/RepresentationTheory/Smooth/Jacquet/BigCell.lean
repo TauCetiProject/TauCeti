@@ -281,7 +281,9 @@ variable {r : Aˣ} (hr : (r : A) ^ 2 = q)
 
 omit [SeparatelyContinuousMul M] [(N.subgroupOf P).Normal] in
 include hinv in
-private theorem one_mul_modulusChar_eq (m : M) :
+/-- If `α` inverts the modulus of conjugation on `N`, then the trivial character of `M` satisfies
+the condition on `χ` in `twistedBigCellHom` for `δ = N.modulusChar hP hq hmod r` and `a = r ^ 2`. -/
+theorem one_apply_mul_modulusChar_eq (m : M) :
     (1 : M →* Aˣ) m * N.modulusChar hP hq hmod r (ι m) =
       N.modulusChar hP hq hmod (r ^ 2) (ι m) * N.modulusChar hP hq hmod r (ι (α m)) := by
   obtain ⟨k, hk⟩ := hmod (ι m)
@@ -304,7 +306,18 @@ noncomputable def normalizedBigCellHom :
     twistedBigCellHom.{u, v, v', w'} h hUN ho hc φ ι hι hP hq hmod (a := r ^ 2)
       ((Units.val_pow_eq_pow_val r 2).trans hr)
         (Subgroup.isSmoothCharacter_modulusChar hP hq hmod r) α hα isSmoothCharacter_one
-          (one_mul_modulusChar_eq ι hP hq hmod α hinv)
+          (one_apply_mul_modulusChar_eq ι hP hq hmod α hinv)
+
+/-- The morphism `normalizedBigCellHom` is `twistedBigCellHom` for the character
+`δ = N.modulusChar hP hq hmod r`, with the trivial twist removed from its source. -/
+theorem normalizedBigCellHom_def :
+    normalizedBigCellHom.{u, v, v', w'} h hUN ho hc φ ι hι hP hq hmod α hα hr hinv =
+      (resFunctor A α).rightUnitor.inv ≫ Functor.whiskerLeft (resFunctor A α) twistOneIso.inv ≫
+        twistedBigCellHom.{u, v, v', w'} h hUN ho hc φ ι hι hP hq hmod (a := r ^ 2)
+          ((Units.val_pow_eq_pow_val r 2).trans hr)
+            (Subgroup.isSmoothCharacter_modulusChar hP hq hmod r) α hα isSmoothCharacter_one
+              (one_apply_mul_modulusChar_eq ι hP hq hmod α hinv) :=
+  (rfl)
 
 /-- The morphism `normalizedBigCellHom` sends `x` to the class of the cell section `f_{U,x}`. -/
 theorem normalizedBigCellHom_app_hom_hom_apply (W : SmoothRep.{max v w'} A M) (x : W.obj) :
@@ -314,14 +327,14 @@ theorem normalizedBigCellHom_app_hom_hom_apply (W : SmoothRep.{max v w'} A M) (x
         ((normalizedParabolicInd.{u, v, v', w'} A φ hP hq hmod r).obj W)).obj.ρ.comp
           (N.subgroupOf P).subtype)
         (cellSection (X := (twist _ (Subgroup.isSmoothCharacter_modulusChar hP hq hmod r)).obj
-          ((resFunctor A φ).obj W)) h hUN ho hc x) :=
-  -- By definition `normalizedBigCellHom` is `twistedBigCellHom` after the inverses of `rightUnitor`
-  -- and `twistOneIso`, whose components are the identity of the module of `W`. The modules of the
-  -- functors in between agree with it only after unfolding `resFunctor` and `twist`, so this
-  -- reduction is left to unfolding and not done by `rw`.
-  twistedBigCellHom_app_hom_hom_apply h hUN ho hc φ ι hι hP hq hmod
+          ((resFunctor A φ).obj W)) h hUN ho hc x) := by
+  rw [normalizedBigCellHom_def]
+  -- The components of the inverses of `rightUnitor` and `twistOneIso` are the identity of the
+  -- module of `W`. The modules of the functors in between agree with it only after unfolding `resFunctor`
+  -- and `twist`, so this reduction is left to unfolding and not done by `rw`.
+  exact twistedBigCellHom_app_hom_hom_apply h hUN ho hc φ ι hι hP hq hmod
     ((Units.val_pow_eq_pow_val r 2).trans hr) (Subgroup.isSmoothCharacter_modulusChar hP hq hmod r)
-      α hα isSmoothCharacter_one (one_mul_modulusChar_eq ι hP hq hmod α hinv) W x
+      α hα isSmoothCharacter_one (one_apply_mul_modulusChar_eq ι hP hq hmod α hinv) W x
 
 variable (hmodN : ∀ p : P, (p : G) ∈ N → N.conjModulus (Subgroup.inclusion hP p) = 1)
 
@@ -360,13 +373,17 @@ theorem shortExact_normalizedBigCellHom_counit [CompactSpace (G ⧸ P)]
     (shortExact_twistedBigCellHom_counit.{u, v, v', w'} h hUN ho hc φ ι hι hP hq hmod
       (a := r ^ 2) ((Units.val_pow_eq_pow_val r 2).trans hr)
       (Subgroup.isSmoothCharacter_modulusChar hP hq hmod r) α hα isSmoothCharacter_one
-      (one_mul_modulusChar_eq ι hP hq hmod α hinv) hN hδN hK hNK hKo hKc hKA W)
+      (one_apply_mul_modulusChar_eq ι hP hq hmod α hinv) hN hδN hK hNK hKo hKc hKA W)
   refine ShortComplex.isoMk (twistOneIso.app ((resFunctor A α).obj W)) (Iso.refl _) (Iso.refl _)
     ?_ ?_
   -- `simp` unfolds the twisted objects before it can cancel `twistOneIso`, so the two squares are
   -- proved by the category laws: `normalizedBigCellHom` is `twistedBigCellHom` after `𝟙` and
-  -- `twistOneIso.inv`, and the two counits agree by `normalizedJacquetAdjunction_def`.
-  · exact ((Iso.hom_inv_id_app_assoc twistOneIso _ _).symm.trans
+  -- `twistOneIso.inv` by `normalizedBigCellHom_def`, and the two counits agree by
+  -- `normalizedJacquetAdjunction_def`.
+  · have hdef := NatTrans.congr_app (normalizedBigCellHom_def.{u, v, v', w'} h hUN ho hc φ ι hι hP
+      hq hmod α hα hr hinv) W
+    refine (congrArg (twistOneIso.hom.app ((resFunctor A α).obj W) ≫ ·) hdef).trans ?_
+    exact ((Iso.hom_inv_id_app_assoc twistOneIso _ _).symm.trans
       (congrArg (_ ≫ ·) (Category.id_comp _).symm)).symm.trans (Category.comp_id _).symm
   · exact (Category.id_comp _).trans ((congrArg (·.counit.app W)
       (normalizedJacquetAdjunction_def A φ ι hι hN hP hmodN hq hmod r)).trans
