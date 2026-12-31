@@ -122,8 +122,10 @@ theorem exists_formallySmooth_away_of_cocyclesTrivialOn {Γ : Type u} [Group Γ]
       ψ (c.adjointRepresentation γ z) = algebraMap k K (χ ((γ : Γ ⧸ N) : (Γ ⧸ N) ⧸ P)) * ψ z) →
         ψ = 0) :
     ∃ f : A, x f ≠ 0 ∧ Algebra.FormallySmooth k (Localization.Away f) := by
-  let e' := e.ofIso (cocyclesTrivialOnIso N hN).symm
-  refine e'.exists_formallySmooth_away_of_forall_dual_eq_zero t hP hF hτ x rfl fun ψ hψ ↦
+  have he : (e.ofIso (cocyclesTrivialOnIso N hN).symm).homEquiv (CommAlgCat.ofHom x) =
+      (cocyclesTrivialOnIso N hN).inv.app _ (e.homEquiv (CommAlgCat.ofHom x)) := by
+    rw [ofIso_homEquiv_apply, Iso.symm_hom]
+  refine exists_formallySmooth_away_of_forall_dual_eq_zero _ t hP hF hτ x he fun ψ hψ ↦
     hx ψ fun γ z ↦ ?_
   rw [← hψ γ z]
   refine congrArg (fun a : Module.End K (K ⊗[k] 𝔤) ↦ ψ (a z)) ?_

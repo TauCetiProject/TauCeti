@@ -89,17 +89,11 @@ theorem congruenceSubgroupEquivCotangentHom_tensorEquivCongruenceSubgroup
 theorem congruenceTangentVector_tensorEquivCongruenceSubgroup (z : I ⊗[A] (A ⊗[k] 𝔤)) :
     congruenceTangentVector hI (tensorEquivCongruenceSubgroup A hI (.ofAdd z)) =
       tangentScalarExtensionEquiv (I.tensorInclusion k A 𝔤 z) := by
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [ofAdd_add, map_mul, congruenceTangentVector_mul, map_add, hx, hy]
-  | tmul n y =>
-    induction y using TensorProduct.inductionOn with
-    | add x y hx hy =>
-      simp only [tmul_add, ofAdd_add, map_mul, congruenceTangentVector_mul, map_add, hx, hy]
-    | tmul a ξ =>
-      simp only [congruenceTangentVector_def, tangentScalarExtensionEquiv_eq_dualTensorHom,
-        congruenceSubgroupEquivCotangentHom_tensorEquivCongruenceSubgroup, toAdd_ofAdd,
-        Ideal.tensorInclusion_tmul_tmul, AlgebraTensorModule.cancelBaseChange_tmul, comm_tmul]
-      exact congrArg _ (LinearMap.ext fun v ↦ by simp)
+  simp only [congruenceTangentVector_def, tangentScalarExtensionEquiv_eq_dualTensorHom,
+    congruenceSubgroupEquivCotangentHom_tensorEquivCongruenceSubgroup, toAdd_ofAdd,
+    Ideal.tensorInclusion_apply, ← LinearMap.lTensor_comm]
+  exact congrArg _ (LinearMap.congr_fun
+    (dualTensorHom_comp_lTensor (I.subtype.restrictScalars k)) _).symm
 
 end Equiv
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Invariants
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.Invariants.InvertibleOrder
 
 /-!
 # Inflation along a surjection and invariants under its kernel
@@ -200,10 +201,7 @@ noncomputable def kerAverage (A : Rep.{w} k G) : A ⟶ res π (kerInvariants π 
     ext a
     refine Eq.trans ?_ (coe_kerInvariants_ρ_apply π hπ A g _).symm
     simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.codRestrict_apply]
-    rw [Representation.averageMap_apply, Representation.averageMap_apply, map_smul, map_sum]
-    congr 1
-    refine Fintype.sum_equiv (MulAut.conjNormal (H := π.ker) g⁻¹).toEquiv _ _ fun u => ?_
-    simp [← mul_apply_eq_comp, ← map_mul, mul_assoc]⟩
+    exact Representation.averageMap_comp_subtype_apply A.ρ π.ker g a⟩
 
 @[simp]
 theorem coe_kerAverage_hom_apply (A : Rep.{w} k G) (a : A) :

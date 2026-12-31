@@ -8,7 +8,6 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.CrossedCocycle
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Tensor
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Points
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Crossed

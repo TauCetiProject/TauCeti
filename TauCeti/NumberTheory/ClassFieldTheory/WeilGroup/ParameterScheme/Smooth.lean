@@ -117,7 +117,9 @@ theorem exists_formallySmooth_away_parameterFiltration [Algebra.FiniteType k H]
   exact exists_formallySmooth_away_of_cocyclesTrivialOn
     (hPN.trans_le ((Subgroup.relOpenNormal_le N.ofDual).trans (wildKer_le_ker ρ))) hP hp hΔ e hF hτ
     (((parameterFiltration ρ hp).corepresentableBy N).ofIso
-      { hom := Subfunctor.homOfLe hT.le, inv := Subfunctor.homOfLe hT.ge }) x hc hx
+      { hom := Subfunctor.homOfLe hT.le, inv := Subfunctor.homOfLe hT.ge }) x
+    -- The inclusion of a subfunctor does not change the underlying crossed cocycle.
+    (by rw [Functor.CorepresentableBy.ofIso_homEquiv_apply, Subfunctor.homOfLe_app]; exact hc) hx
 
 /-- **A criterion for smoothness of the parameter scheme at a point.** Let `c` be a locally constant
 crossed cocycle of `W_K⁰` with values in the `L`-points of a smooth affine group, for a field `L`
