@@ -52,22 +52,15 @@ number `q` whose `p`-adic valuation is even. Then every element of the inertia g
 theorem apply_eq_self_of_mem_inertia_of_even_padicValRat (hp2 : p ≠ 2) {s : F} {q : ℚ}
     (hs : s ^ 2 = algebraMap ℚ F q) (hq : Even (padicValRat p q)) {σ : F ≃ₐ[ℚ] F}
     (hσ : σ ∈ w.asIdeal.inertia (F ≃ₐ[ℚ] F)) : σ s = s := by
-  have hp : p.Prime := Fact.out
-  rcases eq_or_ne q 0 with rfl | hq0
-  · obtain rfl : s = 0 := by simpa using hs
-    exact map_zero σ
-  obtain ⟨k, hk⟩ := hq
-  -- `s` has the same valuation as the rational number `p ^ k`, where `v_p(q) = 2 k`.
+  obtain ⟨v, _, hv⟩ :=
+    Rat.HeightOneSpectrum.exists_liesOver_and_valuation_eq_exp_neg_padicValRat (p := p) w.asIdeal
   rw [← AlgEquiv.smul_def]
-  refine smul_eq_self_of_mem_inertia_of_smul_pow_eq (N := 2)
-    (by exact_mod_cast w.asIdeal.two_notMem_of_liesOver hp hp2) hσ
-    (by rw [hs, AlgEquiv.smul_def, σ.commutes])
-    (c := algebraMap ℚ F ((p : ℚ) ^ k)) (by rw [AlgEquiv.smul_def, σ.commutes]) ?_
-  refine (pow_left_inj₀ zero_le zero_le two_ne_zero).mp ?_
-  rw [← map_pow, hs, w.valuation_algebraMap_rat (p := p) hq0, hk,
-    w.valuation_algebraMap_natCast_zpow, ← exp_nsmul]
-  congr 1
-  ring
+  refine smul_eq_self_of_mem_inertia_of_dvd_log_valuation v
+    (by exact_mod_cast w.asIdeal.two_notMem_of_liesOver Fact.out hp2) hσ hs ?_
+  rcases eq_or_ne q 0 with rfl | hq0
+  · simp
+  · rw [hv q hq0, log_exp]
+    exact even_iff_two_dvd.mp hq.neg
 
 /-- **An odd prime of even valuation is unramified in a quadratic field.** If `F = ℚ(s)` with
 `s ^ 2 = q` rational, then every odd prime `p` at which `q` has even valuation is unramified in

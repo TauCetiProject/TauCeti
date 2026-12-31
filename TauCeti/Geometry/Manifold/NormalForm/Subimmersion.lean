@@ -272,17 +272,15 @@ variable (I J n) in
 the zero map in a chart of the target centred at their value. -/
 theorem isSubimmersionAt_const [J.Boundaryless] [IsManifold I n M] [IsManifold J n N] (x : M)
     (y : N) : IsSubimmersionAt I J n (fun _ ↦ y) x := by
-  have hy := IsManifold.chart_mem_maximalAtlas (I := J) (n := n) y
-  obtain ⟨ψ, hψ, hψe⟩ :=
-    ((chartAt G y).centeredPartialDiffeomorph hy y).exists_maximalAtlas_extend_eq
+  obtain ⟨ψ, hψ, hψe⟩ := (centeredChartAt J n y).exists_maximalAtlas_extend_eq
   have hyψ : y ∈ ψ.source := by
-    rw [← ψ.extend_source (I := J), hψe, OpenPartialHomeomorph.centeredPartialDiffeomorph_source]
-    exact mem_chart_source G y
+    rw [← ψ.extend_source (I := J), hψe]
+    exact mem_centeredChartAt_source J n y
   refine .mk_of_continuousAt continuousAt_const
     ContinuousLinearMap.hasGeneralizedInverse_zero (mem_chart_source H x) hyψ
     (IsManifold.chart_mem_maximalAtlas x) hψ fun v _ ↦ ?_
   rw [Function.comp_apply, Function.comp_apply, hψe, zero_apply]
-  exact OpenPartialHomeomorph.centeredPartialDiffeomorph_self _ hy y
+  exact centeredChartAt_self J n y
 
 /-! ### The derivative of a subimmersion -/
 

@@ -37,7 +37,9 @@ to functions on the level set which are invariant under `𝔫((t))`, take the af
 the extensions, and restrict to the slice.
 
 For `PGL₂` there is also the bracket `TauCeti.ProjectiveGeneralLinear.completedOperPoisson`, which
-is defined by an explicit formula in the single coordinate. The two are not compared here.
+is defined by an explicit formula in the single coordinate. In rank one, for the coordinate `q` of
+the normal form `d + (f + q(t) ⊗ e) dt`, that is, for the basis `e` of `ker (ad e)`, the two agree
+up to the factor `κ(f, e)⁻¹`; see `TauCeti.Algebra.Lie.Current.HamiltonianReduction.Virasoro`.
 
 **Proof.** The value of the invariant extension of `h` at a connection is the value of `h` at the
 Drinfeld–Sokolov coordinates of the connection. These coordinates are defined over every commutative
@@ -61,6 +63,10 @@ it vanishes on the level set, and then it lies in the ideal
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.evalFirstOrder_restrictSlice`: the first variations of the restriction of
+  a function to a slice.
+* `TauCeti.CurrentAlgebra.gradient_restrictSlice`: the gradient of the restriction of a function to
+  a slice.
 * `TauCeti.CurrentAlgebra.extendSlice_restrictSlice_sub_mem_levelIdeal`: an invariant function
   agrees on the level set with the invariant extension of its restriction to the slice.
 * `TauCeti.CurrentAlgebra.eval_drinfeldSokolovEquiv`: the value of a class at a connection in the
@@ -140,6 +146,38 @@ theorem eval_restrictSlice (q : ν → S⸨X⸩) (hq : ∃ N, IsPoleBound q N)
   rw [← connectionCoordinates_map, map_sliceConnection]
   simp only [HahnSeries.mapAlgHom_apply, map_stageEval_genericTuple hN]
 
+/-- **First-order deformations in the slice**: the value of the restriction of `g` at the
+first-order deformation `q + ε u` is the value of `g` at the deformation of the connection
+`d + (f + ∑ j, q j ⊗ p j) dt` in the direction `∑ j, u j ⊗ p j`. -/
+@[simp]
+theorem evalFirstOrder_restrictSlice (q u : ν → K⸨X⸩) (g : LaurentCoordinateAlgebra ι K) :
+    LaurentCoordinateAlgebra.evalFirstOrder q u (exists_isPoleBound _) (exists_isPoleBound _)
+        (restrictSlice c κ f p g) =
+      evalFirstOrder c κ (sliceConnection f p q) (∑ j, u j ⊗ₜ p j) g := by
+  rw [evalFirstOrder_def]
+  refine evalFirstOrder_apply_eq_evalFirstOrder _ _ _ _ (continuous_restrictSlice c κ f p)
+    (fun i j ↦ ?_) g
+  by_cases hj : j = 0 <;> ext <;>
+    simp [sliceConnection_def, HahnSeries.coeff_one, hj, mul_comm, algebraMap_eq_inl',
+      fst_sum, snd_sum]
+
+/-- **The gradient of the restriction to the slice**: the gradient at `q` of the restriction of `g`
+consists of the pairings `κ(p j, X)` of the vectors `p j` with the gradient current `X` of `g` at
+the connection `d + (f + ∑ j, q j ⊗ p j) dt`. The form `κ` need not be symmetric. -/
+theorem gradient_restrictSlice [Fintype ι] [DecidableEq ι] [DecidableEq ν]
+    {q : ν → K⸨X⸩} (hq : ∃ N, IsPoleBound q N) (g : LaurentCoordinateAlgebra ι K) (j : ν) :
+    gradient q hq (restrictSlice c κ f p g) j =
+      κ.baseChange K⸨X⸩ (1 ⊗ₜ p j) (gradientCurrent c κ (sliceConnection f p q) g) := by
+  ext n
+  -- The coefficient of `tⁿ` is the linear term for the deformation of `q j` by `t^(-1-n)`.
+  have hsum : ∑ i, (Pi.single j (HahnSeries.single (-1 - n) 1) : ν → K⸨X⸩) i ⊗ₜ[K] p i =
+      HahnSeries.single (-1 - n) 1 ⊗ₜ p j := by
+    rw [Fintype.sum_eq_single j fun i hi ↦ by simp [hi], Pi.single_eq_same]
+  rw [coeff_gradient, evalFirstOrder_restrictSlice, hsum,
+    snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
+    residueProductPairing_apply_eq_coeff_baseChange, TensorProduct.tmul_eq_smul_one_tmul]
+  simp [HahnSeries.coeff_single_mul]
+
 end Restrict
 
 /-! ### Invariant extensions -/
@@ -182,9 +220,7 @@ private theorem map_projSlice (F : S →ₐ[K] T) (a : S⸨X⸩ ⊗[K] 𝔤) :
   have h (P : 𝔤 →ₗ[K] 𝔤) (x : S⸨X⸩ ⊗[K] 𝔤) :
       ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (P.baseChange S⸨X⸩ x) =
         P.baseChange T⸨X⸩ (ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id x) := by
-    have hid : ((LieHom.id : 𝔤 →ₗ⁅K⁆ 𝔤) : 𝔤 →ₗ[K] 𝔤) = LinearMap.id := by ext; simp
-    simpa only [ExtendScalars.map_apply, hid, LinearMap.rTensor_def] using
-      LinearMap.rTensor_baseChange (HahnSeries.mapAlgHom F) x P
+    simp only [ExtendScalars.map_lieHomId_eq_rTensor, LinearMap.rTensor_baseChange]
   simp [projSlice, h]
 
 end Projection
@@ -269,9 +305,8 @@ theorem extendSlice_mem_normalizer (u : LaurentCoordinateAlgebra ν K) :
     have hx' : vectorFieldDerivation K 𝔤 1 x + ⁅A, x⁆ =
         ⁅-x, A⁆ - vectorFieldDerivation K 𝔤 1 (-x) := by
       rw [map_neg, neg_lie, lie_skew, sub_neg_eq_add, add_comm]
-    have hiA := ExtendScalars.map_mem_baseChange
-      (HahnSeries.mapAlgHom (Algebra.ofId K R) : K⸨X⸩ →ₐ[K] R⸨X⸩) (f := LieHom.id) le_rfl hA
-    rw [map_sub, ExtendScalars.map_apply_tmul, map_one, LieHom.id_apply] at hiA
+    have hiA := ExtendScalars.map_sub_one_tmul_mem_baseChange
+      (HahnSeries.mapAlgHom (Algebra.ofId K R) : K⸨X⸩ →ₐ[K] R⸨X⸩) hA
     have hix : (HahnSeries.single 0 (F DualNumber.eps) : R⸨X⸩) •
         ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId K R)) LieHom.id (-x) ∈
           ((LieFiltration.ofEigenspaceAd K

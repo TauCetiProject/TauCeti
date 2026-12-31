@@ -135,10 +135,7 @@ basis vectors of sign `1` are numbered in order, those of sign `-1` in the rever
   chosen := D.auxiliaryPrimePlaces
   twist := ξ.modulus
   disjoint := D.disjoint_auxiliaryPrimePlaces_modulus ξ
-  conjPlace_notMem w hw := by
-    have h := HeightOneSpectrum.conjPlace_notMem_of_disjoint
-      (D.disjoint_union_complexConj_auxiliaryPrimePlaces ξ) (w := w) (by simpa using hw)
-    simpa using h
+  conjPlace_notMem _ hw := D.conjPlace_notMem_disjUnion ξ hw
   signs i := descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) i
   space := D.descentSpace j
   numbering c := if descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) c = 1 then c
@@ -213,18 +210,7 @@ theorem descentPair_tamePart_apply (W : WeilData (P.hostCMType s)) (j : ℕ)
       (D.descentPair ξ W j).disjoint) :
     (D.descentPair ξ W j).tamePart w =
       D.completedAuxiliaryResidueChar w.val ^ j * ξ.toTameCharacter.residueCharacterAt w.val := by
-  rw [descentPair_tamePart, Pi.mul_apply]
-  by_cases ha : w.val ∈ D.auxiliaryPrimePlaces
-  · have hq : w.val ∉ ξ.modulus :=
-      Finset.disjoint_left.1 (D.disjoint_auxiliaryPrimePlaces_modulus ξ) ha
-    rw [CMType.extendTamePart_of_mem _ ha, CMType.extendTamePart_of_notMem _ hq,
-      ξ.toTameCharacter.residueCharacterAt_of_notMem hq]
-  · rw [CMType.extendTamePart_of_notMem _ ha, D.completedAuxiliaryResidueChar_of_notMem ha,
-      one_pow, one_mul, one_mul]
-    by_cases hq : w.val ∈ ξ.modulus
-    · rw [CMType.extendTamePart_of_mem _ hq, ξ.toTameCharacter.residueCharacterAt_of_mem hq]
-    · rw [CMType.extendTamePart_of_notMem _ hq,
-        ξ.toTameCharacter.residueCharacterAt_of_notMem hq]
+  rw [descentPair_tamePart, extendTamePart_mul_extendTamePart_apply]
 
 /-- The character of the `j`-th descent pair is `μ_j⁰ ξ`. -/
 @[simp] theorem descentPair_character (W : WeilData (P.hostCMType s)) (j : ℕ) :

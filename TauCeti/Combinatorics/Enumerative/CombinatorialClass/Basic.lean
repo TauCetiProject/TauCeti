@@ -28,13 +28,15 @@ function is `∑ count(n) xⁿ`, a power series over any semiring.
 * `TauCeti.CombinatorialClass.atom`: one object, of size `1`.
 * `TauCeti.CombinatorialClass.sum A B`: the disjoint union of `A` and `B`.
 * `TauCeti.CombinatorialClass.prod A B`: the Cartesian product, sizes added.
+* `TauCeti.CombinatorialClass.sigma X`: the class whose objects of size `n` are the elements of
+  `X n`, for a family of types `X`.
 * `TauCeti.CombinatorialClass.seq A`: the sequence construction `SEQ(A)`, finite lists of
   objects, sizes added.
 
 ## Main results
 
-* `TauCeti.CombinatorialClass.count_sigma`: the class whose objects of size `n` are the elements of
-  `X n` has `Nat.card (X n)` objects of size `n`.
+* `TauCeti.CombinatorialClass.count_sigma`: the class `sigma X` has `Nat.card (X n)` objects of
+  size `n`.
 * `TauCeti.CombinatorialClass.ogf_eq_X_pow_mul`: an equivalence that raises every size by `m`
   multiplies the ordinary generating function by `x ^ m`;
   `TauCeti.CombinatorialClass.powerSeriesMk_natCard_eq_X_pow_mul` is the same rule for two types
@@ -44,6 +46,8 @@ function is `∑ count(n) xⁿ`, a power series over any semiring.
 * `TauCeti.CombinatorialClass.finite_and_coeff_pow_powerSeriesMk_natCard`: for a weight with
   finitely many elements of each weight, the lists of `k` elements are finite in each total weight
   and counted by the `k`-th power of the series counting the elements by weight.
+  For a class this is `TauCeti.CombinatorialClass.coeff_ogf_pow`: the sequences of `k` objects have
+  the series `A(x)ᵏ`.
 * `TauCeti.CombinatorialClass.ogf_seq`: if `A` has finite sizes and no object of size `0`, then
   `SEQ(A)` has finite sizes and `(1 - A(x)) · SEQ(A)(x) = 1` over every ring; over a semiring
   this is `SEQ(A)(x) = 1 + A(x) · SEQ(A)(x)` (`TauCeti.CombinatorialClass.ogf_seq_eq`).
@@ -107,6 +111,10 @@ noncomputable def ogf (R : Type*) [Semiring R] : PowerSeries R :=
 @[expose] def prod : CombinatorialClass.{u} :=
   ⟨A.Carrier × B.Carrier, fun p => A.size p.1 + B.size p.2⟩
 
+/-- The class whose objects of size `n` are the elements of `X n`, for a family of types `X`. -/
+@[expose] def sigma (X : ℕ → Type u) : CombinatorialClass.{u} :=
+  ⟨Σ n, X n, fun t => t.1⟩
+
 /-- The **sequence construction** `SEQ(A)`: finite lists of objects; the size of a list is the
 sum of the sizes of its entries. -/
 @[expose] def seq : CombinatorialClass.{u} :=
@@ -125,6 +133,12 @@ size `n`. -/
 @[simp]
 theorem coeff_ogf (R : Type*) [Semiring R] (n : ℕ) : coeff n (A.ogf R) = A.count n := by
   rw [ogf, coeff_mk]
+
+/-- The constant coefficient of the ordinary generating function is the number of objects of
+size `0`. -/
+@[simp]
+theorem constantCoeff_ogf (R : Type*) [Semiring R] : constantCoeff (A.ogf R) = A.count 0 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_ogf]
 
 /-- Unfolding `ogf`. -/
 theorem ogf_def (R : Type*) [Semiring R] : A.ogf R = PowerSeries.mk fun n => (A.count n : R) := by
@@ -155,6 +169,11 @@ theorem size_sum_inr (b : B.Carrier) : (A.sum B).size (Sum.inr b) = B.size b :=
 /-- The size of a pair in `A.prod B` is the sum of the sizes. -/
 @[simp]
 theorem size_prod (p : A.Carrier × B.Carrier) : (A.prod B).size p = A.size p.1 + B.size p.2 :=
+  rfl
+
+/-- The size of an element of `X n`, as an object of `sigma X`, is `n`. -/
+@[simp]
+theorem size_sigma (X : ℕ → Type u) (t : Σ n, X n) : (sigma X).size t = t.1 :=
   rfl
 
 /-- The size of a list in `SEQ(A)` is the sum of the sizes of its entries. -/
@@ -223,26 +242,28 @@ theorem FiniteSizes.size_ne_zero (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (a : 
   · exact h0.false ⟨a, ha⟩
   · exact not_finite {a : A.Carrier // A.size a = 0}
 
+/-- In a class with finite sizes, finitely many objects have size `n`. -/
+theorem FiniteSizes.finite_setOf_size_eq (hA : A.FiniteSizes) (n : ℕ) :
+    {a : A.Carrier | A.size a = n}.Finite :=
+  Set.finite_coe_iff.1 ((finiteSizes_iff A).1 hA n)
+
 /-- In a class with finite sizes, finitely many objects have size at most `n`. -/
 theorem FiniteSizes.finite_setOf_size_le (hA : A.FiniteSizes) (n : ℕ) :
     {a : A.Carrier | A.size a ≤ n}.Finite :=
-  (Set.finite_le_nat n).preimage' fun k _ => Set.finite_coe_iff.1 ((finiteSizes_iff A).1 hA k)
+  (Set.finite_le_nat n).preimage' fun k _ => hA.finite_setOf_size_eq k
 
 /-! ### Classes given by their objects of each size -/
 
-/-- The class whose objects of size `n` are the elements of `X n` has `Nat.card (X n)` objects of
-size `n`. -/
+/-- The class `sigma X` has `Nat.card (X n)` objects of size `n`. -/
 @[simp]
-theorem count_sigma (X : ℕ → Type u) (n : ℕ) :
-    count ⟨Σ n, X n, fun t => t.1⟩ n = Nat.card (X n) := by
+theorem count_sigma (X : ℕ → Type u) (n : ℕ) : (sigma X).count n = Nat.card (X n) := by
   rw [count_def]
   exact Nat.card_congr (Equiv.sigmaSubtype (β := X) n)
 
-/-- The class whose objects of size `n` are the elements of `X n` has finite sizes when every `X n`
-is finite. -/
-theorem finiteSizes_sigma (X : ℕ → Type u) [∀ n, Finite (X n)] :
-    FiniteSizes ⟨Σ n, X n, fun t => t.1⟩ :=
-  (finiteSizes_iff _).2 fun n => Finite.of_equiv (X n) (Equiv.sigmaSubtype (β := X) n).symm
+/-- The class `sigma X` has finite sizes exactly when every `X n` is finite. -/
+@[simp]
+theorem finiteSizes_sigma_iff {X : ℕ → Type u} : (sigma X).FiniteSizes ↔ ∀ n, Finite (X n) :=
+  (finiteSizes_iff _).trans (forall_congr' fun n => (Equiv.sigmaSubtype (β := X) n).finite_iff)
 
 /-! ### The atomic class -/
 
@@ -495,6 +516,15 @@ theorem finite_and_coeff_pow_powerSeriesMk_natCard (h : ∀ i, Finite {a // p a 
       Nat.card_congr (eB q.2)]
 
 end ListPow
+
+/-- **Sequences of a fixed length.** If `A` has finite sizes, the lists of `k` objects of total size
+`n` are counted by the coefficient of `xⁿ` in `A(x)ᵏ`. -/
+theorem coeff_ogf_pow (R : Type*) [Semiring R] (hA : A.FiniteSizes) (k n : ℕ) :
+    coeff n (A.ogf R ^ k) =
+      Nat.card {l : List A.Carrier // l.length = k ∧ (l.map A.size).sum = n} := by
+  have h := (finite_and_coeff_pow_powerSeriesMk_natCard (fun _ : A.Carrier => True) A.size
+    (by simpa using (finiteSizes_iff A).1 hA) R k n).2
+  simpa [ogf_def, count_def] using h
 
 end CombinatorialClass
 

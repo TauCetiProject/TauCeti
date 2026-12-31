@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgEquiv
 public import TauCeti.FieldTheory.Normal.Embeddings
 
 /-!
@@ -25,6 +26,8 @@ transitive, and when `L` is finite over `k` the stabilizer of an embedding `φ`,
 
 * `TauCeti.instMulActionAbsoluteGaloisGroupAlgHom`: the postcomposition action, computed by
   `Field.absoluteGaloisGroup.smul_algHom_apply`.
+* `Field.absoluteGaloisGroup.smul_algHom_def`: it is the action of the underlying algebra
+  automorphisms.
 * `Field.absoluteGaloisGroup.smul_algHom_comp`: it commutes with precomposition.
 * `AlgHom.isOpen_stabilizer_absoluteGaloisGroup`: stabilizers of embeddings of a finite extension
   are open.
@@ -51,6 +54,12 @@ attribute [instance] instMulActionAbsoluteGaloisGroupAlgHom
 theorem _root_.Field.absoluteGaloisGroup.smul_algHom_apply {A : Type*} [Semiring A]
     [Algebra k A] (σ : Field.absoluteGaloisGroup k) (φ : A →ₐ[k] AlgebraicClosure k) (x : A) :
     (σ • φ) x = DFunLike.coe (F := AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) σ (φ x) :=
+  (rfl)
+
+/-- An absolute Galois automorphism acts on embeddings as its underlying algebra automorphism. -/
+theorem _root_.Field.absoluteGaloisGroup.smul_algHom_def {A : Type*} [Semiring A] [Algebra k A]
+    (σ : Field.absoluteGaloisGroup k) (φ : A →ₐ[k] AlgebraicClosure k) :
+    σ • φ = Field.absoluteGaloisGroup.toAlgEquiv σ • φ :=
   (rfl)
 
 /-- The action by postcomposition commutes with precomposition. -/

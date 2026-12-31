@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Classification.LocalField
-public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Invariant
+public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.CentralSimple
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.CrossedProduct
+public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Basic
+public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
 import TauCeti.CategoryTheory.Endomorphism
 import TauCeti.CategoryTheory.Linear.Conj
+import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Cyclic
 
 /-!
 # The endomorphism algebra of a simple isocrystal over `Breve E`
@@ -41,6 +44,8 @@ algebra over `E` of dimension `r ^ 2` and invariant `-s / r`.
   `TauCeti.MaxUnramifiedCompletion.invMap_brauerGroupEquivBr_mk_end_standardBlock`: for `r > 0`,
   the algebra `End D(s, r)` is central simple over `E`, of dimension `r ^ 2` and invariant
   `-s / r`.
+* `TauCeti.MaxUnramifiedCompletion.le_one_of_comp_comm_standardBlock`: the algebra `End D(s, r)` is
+  commutative only if `r ≤ 1`.
 * `TauCeti.MaxUnramifiedCompletion.finiteDimensional_end`: the algebra `End D` of every isocrystal
   `D` is finite-dimensional over `E`.
 * `TauCeti.MaxUnramifiedCompletion.isCentral_end`: the division algebra `End D` of a simple
@@ -77,45 +82,47 @@ unit `π` of `E`. -/
 local notation "End_D(" s ", " r ")" => End (standardBlock (frobenius E)
   (IsUnit.ne_zero (IsUnit.map (algebraMap E (Breve E)) (Units.isUnit π))) s r)
 
+variable (s : ℤ) {n : ℤ} (hn : n = -s)
+
 variable (π r) in
 /-- **The cyclic presentation of `End D(s, r)` over `Breve E`.** Let `E_r` be the unramified
 extension of `E` of degree `r`, with its arithmetic Frobenius. The crossed product of the cyclic
-cocycle with parameter `π ^ (-s)` over `E_r` is the endomorphism algebra of the standard block
-`D(s, r)` over `Breve E`. So `End D(s, r) = ⊕_(i < r) E_r Π ^ i` with `Π ^ r = π ^ (-s)` and
+cocycle with parameter `π ^ n`, `n = -s`, over `E_r` is the endomorphism algebra of the standard
+block `D(s, r)` over `Breve E`. So `End D(s, r) = ⊕_(i < r) E_r Π ^ i` with `Π ^ r = π ^ (-s)` and
 `Π x = σ(x) Π`. The integers `s` and `r > 0` need not be coprime, and `π` need not be a
-uniformizer. -/
-def crossedProductEquivEndStandardBlock (s : ℤ) :
+uniformizer. The exponent `n` is a variable, because for `s = -d` it is `d` and not `-(-d)`. -/
+def crossedProductEquivEndStandardBlock :
     CrossedProduct (TwoCocycle.cyclic
-      (mem_zpowers_unramifiedExtensionFrobenius E (AlgebraicClosure E) r) (π ^ (-s))) ≃ₐ[E]
+      (mem_zpowers_unramifiedExtensionFrobenius E (AlgebraicClosure E) r) (π ^ n)) ≃ₐ[E]
         End_D(s, r) :=
   standardBlockCrossedProductEquiv
     (mem_zpowers_unramifiedExtensionFrobenius E (AlgebraicClosure E) r)
     (orderOf_unramifiedExtensionFrobenius E (AlgebraicClosure E) (NeZero.ne r))
     (fixedFieldFrobeniusPowEquiv E (NeZero.ne r))
-    (coe_fixedFieldFrobeniusPowEquiv_symm_unramifiedExtensionFrobenius (NeZero.ne r)) (π ^ (-s))
-    (by rw [Units.val_zpow_eq_zpow_val, map_zpow₀]) ((frobenius E).commutes _)
+    (coe_fixedFieldFrobeniusPowEquiv_symm_unramifiedExtensionFrobenius (NeZero.ne r)) (π ^ n)
+    (by rw [hn, Units.val_zpow_eq_zpow_val, map_zpow₀]) ((frobenius E).commutes _)
 
 /-- The presentation sends `x ∈ E_r` to the diagonal endomorphism of its image in `Breve E`. -/
 @[simp]
-theorem crossedProductEquivEndStandardBlock_inc (s : ℤ)
+theorem crossedProductEquivEndStandardBlock_inc
     (x : unramifiedExtension E (AlgebraicClosure E) r) :
-    crossedProductEquivEndStandardBlock π r s (CrossedProduct.inc _ x) =
+    crossedProductEquivEndStandardBlock π r s hn (CrossedProduct.inc _ x) =
       standardBlockDiagonal _ s r ((fixedFieldFrobeniusPowEquiv E (NeZero.ne r)).symm x) :=
   standardBlockCrossedProductEquiv_inc ..
 
 /-- The presentation sends the generator `Π` of the cyclic algebra to the inverse shift, for every
 rank `r > 0`. -/
 @[simp]
-theorem crossedProductEquivEndStandardBlock_cyclicGenerator (s : ℤ) :
-    crossedProductEquivEndStandardBlock π r s (CrossedProduct.cyclicGenerator _ _) =
+theorem crossedProductEquivEndStandardBlock_cyclicGenerator :
+    crossedProductEquivEndStandardBlock π r s hn (CrossedProduct.cyclicGenerator _ _) =
       standardBlockShift ((frobenius E).commutes _) :=
   standardBlockCrossedProductEquiv_cyclicGenerator ..
 
 /-- The presentation sends the basis element of the `i`-th power of the arithmetic Frobenius of
 `E_r / E` to `Π ^ i`, where `Π` is the inverse shift, for `i < r`. -/
 @[simp]
-theorem crossedProductEquivEndStandardBlock_basis_pow (s : ℤ) {i : ℕ} (hi : i < r) :
-    crossedProductEquivEndStandardBlock π r s (CrossedProduct.basis _
+theorem crossedProductEquivEndStandardBlock_basis_pow {i : ℕ} (hi : i < r) :
+    crossedProductEquivEndStandardBlock π r s hn (CrossedProduct.basis _
       (unramifiedExtensionFrobenius E (AlgebraicClosure E) r ^ i)) =
         standardBlockShift ((frobenius E).commutes _) ^ i :=
   standardBlockCrossedProductEquiv_basis_pow (hi := hi) ..
@@ -123,8 +130,8 @@ theorem crossedProductEquivEndStandardBlock_basis_pow (s : ℤ) {i : ℕ} (hi : 
 /-- The presentation sends the basis element of the arithmetic Frobenius of `E_r / E` to the inverse
 shift `Π`, when `1 < r`. -/
 @[simp]
-theorem crossedProductEquivEndStandardBlock_basis_generator (s : ℤ) (h1 : 1 < r) :
-    crossedProductEquivEndStandardBlock π r s (CrossedProduct.basis _
+theorem crossedProductEquivEndStandardBlock_basis_generator (h1 : 1 < r) :
+    crossedProductEquivEndStandardBlock π r s hn (CrossedProduct.basis _
       (unramifiedExtensionFrobenius E (AlgebraicClosure E) r)) =
         standardBlockShift ((frobenius E).commutes _) :=
   standardBlockCrossedProductEquiv_basis_generator (h1 := h1) ..
@@ -132,13 +139,13 @@ theorem crossedProductEquivEndStandardBlock_basis_generator (s : ℤ) (h1 : 1 < 
 /-- The presentation sends the multiple `x • a` by `x ∈ E_r` to the product, in this order, of the
 diagonal endomorphism of the image of `x` in `Breve E` and the image of `a`. -/
 @[simp]
-theorem crossedProductEquivEndStandardBlock_smul (s : ℤ)
+theorem crossedProductEquivEndStandardBlock_smul
     (x : unramifiedExtension E (AlgebraicClosure E) r)
     (a : CrossedProduct (TwoCocycle.cyclic
-      (mem_zpowers_unramifiedExtensionFrobenius E (AlgebraicClosure E) r) (π ^ (-s)))) :
-    crossedProductEquivEndStandardBlock π r s (x • a) =
+      (mem_zpowers_unramifiedExtensionFrobenius E (AlgebraicClosure E) r) (π ^ n))) :
+    crossedProductEquivEndStandardBlock π r s hn (x • a) =
       standardBlockDiagonal _ s r ((fixedFieldFrobeniusPowEquiv E (NeZero.ne r)).symm x) *
-        crossedProductEquivEndStandardBlock π r s a :=
+        crossedProductEquivEndStandardBlock π r s hn a :=
   standardBlockCrossedProductEquiv_smul ..
 
 end Presentation
@@ -188,6 +195,20 @@ instance isCentral_end_standardBlock {π : E} {hπ₀ : algebraMap E (Breve E) �
   exact FiniteIsocrystal.isCentral_end_standardBlock (fixedField_zpowers_frobenius E)
     ((frobenius E).commutes _) hc
 
+/-- If the endomorphisms of the standard block `D(s, r)` over `Breve E` commute with each other,
+then `r ≤ 1`. The integers `s` and `r` need not be coprime. -/
+theorem le_one_of_comp_comm_standardBlock {π : E} {hπ₀ : algebraMap E (Breve E) π ≠ 0} {s : ℤ}
+    {r : ℕ} (h : ∀ x y : standardBlock (frobenius E) hπ₀ s r ⟶ standardBlock (frobenius E) hπ₀ s r,
+      x ≫ y = y ≫ x) : r ≤ 1 := by
+  -- The endomorphism algebra is its own center, which is `E`, and it has dimension `r ^ 2`.
+  have hr : Module.finrank E (End (standardBlock (frobenius E) hπ₀ s r)) ≤ 1 := by
+    refine finrank_le_one 1 fun x ↦ ?_
+    have hx : x ∈ Subalgebra.center E (End (standardBlock (frobenius E) hπ₀ s r)) :=
+      Subalgebra.mem_center_iff.2 fun y ↦ End.ext <| by rw [End.mul_asHom, End.mul_asHom, h]
+    obtain ⟨c, hc⟩ := (Algebra.IsCentral.mem_center_iff E).1 hx
+    exact ⟨c, (Algebra.algebraMap_eq_smul_one c).symm.trans hc.symm⟩
+  rwa [finrank_end_standardBlock, Nat.pow_le_one_iff two_ne_zero] at hr
+
 variable {D : FiniteIsocrystal.{u} (frobenius E)}
 
 /-- An isocrystal over `Breve E` with a single block slope `q` has an endomorphism algebra of
@@ -231,17 +252,11 @@ theorem invMap_brauerGroupEquivBr_mk_end_standardBlock (hπ : IsUniformizer E π
     [NeZero r] :
     invMap E (brauerGroupEquivBr E (Additive.ofMul (BrauerGroup.mk (CSA.of E End_D(s, r))))) =
       ((-s / r : ℚ) : AddCircle (1 : ℚ)) := by
-  let F := unramifiedExtension E (AlgebraicClosure E) r
-  let := finiteIntermediateFieldValuativeRel E (AlgebraicClosure E) F
-  let := finiteIntermediateFieldTopology E (AlgebraicClosure E) F
-  have := finiteIntermediateField_isNonarchimedeanLocalField E (AlgebraicClosure E) F
-  have := finiteIntermediateField_valuativeExtension E (AlgebraicClosure E) F
-  have : IsUnramified E F := isUnramified_unramifiedExtension
-  exact FiniteIsocrystal.invMap_brauerGroupEquivBr_mk_end_standardBlock
-    (fixedFieldFrobeniusPowEquiv E (NeZero.ne r))
-    hπ s
-    (coe_fixedFieldFrobeniusPowEquiv_symm_frobeniusAlgEquiv (NeZero.ne r))
-    (finrank_unramifiedExtension (NeZero.ne r))
+  rw [← BrauerGroup.mk_eq_mk_of_algEquiv (A := CSA.of E (CrossedProduct _))
+      (B := CSA.of E End_D(s, r)) (crossedProductEquivEndStandardBlock π r s rfl),
+    ← BrauerGroup.crossedProductClass_def,
+    invMap_brauerGroupEquivBr_crossedProductClass_cyclic_unramifiedExtension]
+  simp [(isUniformizer_def π).1 hπ]
 
 /-- **The local invariant of the endomorphism algebra of an isocrystal of slope `q` is `-q`.** Let
 `D` be an isocrystal over `Breve E` with the single block slope `q`; these are the simple

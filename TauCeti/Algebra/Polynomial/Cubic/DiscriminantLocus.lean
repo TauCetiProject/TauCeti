@@ -157,7 +157,7 @@ theorem isRelPrime_discrPoly_pderiv {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) (
   refine IsRelPrime.of_map (finSuccEquiv' K (Fin.last 3)) ?_
   rw [finSuccEquiv'_pderiv]
   refine (Polynomial.isPrimitive_of_isRelPrime_coeff (i := 2) (j := 0) ?_)
-    |>.isRelPrime_of_isCoprime_map (eval ![1, 0, 1]) ?_ ?_
+    |>.isRelPrime_of_isRelPrime_map (eval ![1, 0, 1]) ?_ ?_
   · -- The coefficients `−27a²` and `b²c² − 4ac³` have no common factor, as `a ∤ b²c² − 4ac³`.
     have hu : IsUnit (-27 : MvPolynomial (Fin 3) K) := by
       rw [← map_ofNat C 27, ← map_neg]
@@ -178,7 +178,7 @@ theorem isRelPrime_discrPoly_pderiv {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) (
     set c : Polynomial K := Polynomial.C 2⁻¹
     have hc : 2 * c = 1 := by
       rw [← map_ofNat Polynomial.C 2, ← map_mul, mul_inv_cancel₀ h2, map_one]
-    exact ⟨-c ^ 2, c ^ 3 * Polynomial.X,
+    exact IsCoprime.isRelPrime ⟨-c ^ 2, c ^ 3 * Polynomial.X,
       by linear_combination (2 * c + 1 - 27 * c ^ 2 * Polynomial.X ^ 2) * hc⟩
 
 end TauCeti.Cubic

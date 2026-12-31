@@ -20,7 +20,8 @@ and in particular flat for the universal derivation of `A` over `R`, with covari
 
 ## Main declarations
 
-* `TauCeti.ModuleConnection.canonical`: the canonical connection on `A ⊗[K] N`.
+* `TauCeti.ModuleConnection.canonical` and `TauCeti.ModuleConnection.canonical_def`:
+  the canonical connection on `A ⊗[K] N` as a base change.
 * `TauCeti.ModuleConnection.span_setOf_canonical_eq_zero_eq_top`: its horizontal sections span
   `A ⊗[K] N`.
 * `TauCeti.ModuleConnection.isHorizontal_canonical_baseChange`: `K`-linear maps induce horizontal
@@ -29,6 +30,9 @@ and in particular flat for the universal derivation of `A` over `R`, with covari
 * `TauCeti.ModuleConnection.evalDerivation_canonical_tmul`: the covariant derivative is
   `∇_D(a ⊗ n) = D a ⊗ n`.
 * `TauCeti.ModuleConnection.isFlat_canonical`: the canonical connection is flat.
+
+The universal property `TauCeti.ModuleConnection.existsUnique_isHorizontal_canonical_iff`
+characterizes maps out of this connection by their values on the original module.
 
 ## References
 
@@ -54,6 +58,12 @@ that vanishes on the image of `K`: the pullback to `A` of the zero connection on
 def canonical : ModuleConnection d (A ⊗[K] N) :=
   (⟨0, by simp⟩ : ModuleConnection (0 : Derivation K K K) N).baseChange d 0 fun k ↦ by simp [hd]
 
+/-- The canonical connection is the base change of the zero connection over `K`. -/
+theorem canonical_def :
+    canonical d hd N =
+      (⟨0, by simp⟩ : ModuleConnection (0 : Derivation K K K) N).baseChange d 0
+        (fun k ↦ by simp [hd]) := (rfl)
+
 variable {N}
 
 @[simp]
@@ -76,6 +86,26 @@ theorem isHorizontal_canonical_baseChange {N' : Type*} [AddCommMonoid N'] [Modul
     (f : N →ₗ[K] N') :
     (canonical d hd N).IsHorizontal (canonical d hd N') (f.baseChange A) :=
   (isHorizontal_iff_one_tmul _ _ _ _).mpr fun n ↦ by simp
+
+variable {d} in
+/-- A map on the original module extends uniquely to a horizontal map from the canonical
+connection exactly when its values are horizontal. This is the extension property used
+in Cartier descent. -/
+theorem existsUnique_isHorizontal_canonical_iff {M : Type*} [AddCommMonoid M] [Module A M]
+    [Module K M] [IsScalarTower K A M] (c : ModuleConnection d M)
+    (hd : ∀ k : K, d (algebraMap K A k) = 0) (f : N →ₗ[K] M) :
+    (∃! g : A ⊗[K] N →ₗ[A] M, (canonical d hd N).IsHorizontal c g ∧
+      ∀ n, g ((1 : A) ⊗ₜ[K] n) = f n) ↔ ∀ n, c (f n) = 0 := by
+  constructor
+  · rintro ⟨g, ⟨hg, h⟩, -⟩ n
+    simpa [h] using (isHorizontal_iff_one_tmul _ _ _ _).mp hg n
+  · intro h
+    refine ⟨f.liftBaseChange A, ⟨?_, LinearMap.liftBaseChange_one_tmul A f⟩, ?_⟩
+    · exact (isHorizontal_iff_one_tmul _ _ _ _).mpr fun n ↦ by simp [h]
+    · intro g hg
+      apply (LinearMap.liftBaseChangeEquiv A).symm.injective
+      refine LinearMap.ext fun n ↦ ?_
+      simp only [LinearMap.liftBaseChangeEquiv_symm_apply, LinearMap.liftBaseChange_one_tmul, hg.2]
 
 end Semiring
 
