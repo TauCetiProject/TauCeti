@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.BaseChange
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.BaseChange
 public import TauCeti.RepresentationTheory.WeilDeligne.Local.Crossed.Restriction
 import TauCeti.Algebra.Algebra.Tower

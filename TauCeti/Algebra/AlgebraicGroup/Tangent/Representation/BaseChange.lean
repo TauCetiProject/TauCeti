@@ -154,8 +154,7 @@ variable {R S : Type u} {H : Type v} [CommRing R] [CommRing S] [Algebra R S] [Co
   [HopfAlgebra R H]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
-
-variable [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
+  [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
   [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
 
 /-- The point action of the adjoint comodule of `S ⊗[R] H` at the base change of a point `f` of
