@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Data.Nat.Bit.Field
 public import TauCeti.Data.Nat.SumRange
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Nat.Digits
 
 /-!
@@ -24,6 +26,9 @@ table.
 * `Nat.packRow`: the number with given fields, written field by field.
 * `Nat.packRows`: the number with given fields, written row by row.
 * `Nat.packRows_def`: `Nat.packRows` as a row of rows, in ordinary arithmetic.
+* `Nat.packRows_eq_packRow`: a table written row by row is the table written field by field.
+* `Nat.packRow_bitField`: a number is the row of its fields.
+* `Nat.bitField_bitField_mul`: a field of a row of a table is a field of the table.
 * `Nat.packRow_eq_sum`: `Nat.packRow` as the value of a word of digits in base `2 ^ w`.
 * `Nat.bitField_packRow`, `Nat.bitField_packRows`: the fields of these numbers.
 * `Nat.packRow_lt`, `Nat.packRows_lt`: these numbers have no bits beyond their fields.
@@ -69,33 +74,37 @@ theorem packRows_def (w r m : ℕ) (f : ℕ → ℕ) :
     packRows w r m f = packRow (w * r) (fun i ↦ packRow w (fun j ↦ f (r * i + j)) r) m := by
   simp only [packRows, force_eq, Nat.mul_eq, Nat.add_eq]
 
-/-- Each row of `packRows w r m f` fits in `w * r` bits, if the values fit in their fields. -/
-private theorem packRow_row_lt {w r m : ℕ} {f : ℕ → ℕ} (hf : ∀ i < r * m, f i < 2 ^ w) :
-    ∀ i < m, packRow w (fun j ↦ f (r * i + j)) r < 2 ^ (w * r) := fun i hi ↦
-  packRow_lt fun j hj ↦ hf _ <| by
-    simpa only [mul_comm r] using Nat.mul_add_lt_mul_of_lt_of_lt hi hj
+/-- The number `packRows w r m f`, written as `m` rows of `r` fields, is the row (`packRow`) of its
+`r * m` fields. -/
+theorem packRows_eq_packRow (w r m : ℕ) (f : ℕ → ℕ) : packRows w r m f = packRow w f (r * m) := by
+  rw [packRows_def, packRow_eq_sum, packRow_eq_sum, Finset.sum_range_mul_eq_sum_sum]
+  simp only [packRow_eq_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [pow_add, pow_mul, pow_mul, mul_assoc, mul_comm (_ ^ j)]
 
 /-- `m` rows of `r` fields of width `w` take up `w * (r * m)` bits. -/
 theorem packRows_lt {w r m : ℕ} {f : ℕ → ℕ} (hf : ∀ i < r * m, f i < 2 ^ w) :
     packRows w r m f < 2 ^ (w * (r * m)) := by
-  rw [packRows_def, ← mul_assoc]
-  exact packRow_lt (packRow_row_lt hf)
+  rw [packRows_eq_packRow]
+  exact packRow_lt hf
+
+/-- A number with no bits beyond its first `n` fields is the row (`packRow`) of these fields. -/
+theorem packRow_bitField {w n M : ℕ} (hM : M < 2 ^ (w * n)) : packRow w (bitField w M) n = M :=
+  have hlt : ∀ i < n, bitField w M i < 2 ^ w := fun i _ ↦ bitField_lt w M i
+  eq_of_forall_bitField_eq (packRow_lt hlt) hM fun i hi ↦ by
+    rw [bitField_packRow hlt, ite_eq_left hi]
+
+/-- Split the fields of width `w` of `M` into rows of `r` fields. Then field `j < r` of row `i` is
+field `r * i + j` of `M`. -/
+theorem bitField_bitField_mul (w M i : ℕ) {r j : ℕ} (hj : j < r) :
+    bitField w (bitField (w * r) M i) j = bitField w M (r * i + j) := by
+  simpa only [bitField_eq_div_mod, ← pow_mul] using
+    div_pow_pow_mod_pow_div_pow_mod (2 ^ w) M i hj
 
 /-- Field `k` of `packRows w r m f` is `f k`, if the values fit in their fields. -/
 @[simp]
 theorem bitField_packRows {w r m k : ℕ} {f : ℕ → ℕ} (hf : ∀ i < r * m, f i < 2 ^ w)
     (hk : k < r * m) : bitField w (packRows w r m f) k = f k := by
-  have hr : 0 < r := Nat.pos_of_ne_zero (by rintro rfl; simp at hk)
-  have hj := Nat.mod_lt k hr
-  have hkr := Nat.div_add_mod k r
-  have hi : k / r < m := Nat.div_lt_of_lt_mul hk
-  -- field `k` of the table is field `k % r` of row `k / r`
-  have h : bitField w (bitField (w * r) (packRows w r m f) (k / r)) (k % r) =
-      bitField w (packRows w r m f) k := by
-    simpa only [bitField_eq_div_mod, ← pow_mul, hkr] using
-      div_pow_pow_mod_pow_div_pow_mod (2 ^ w) (packRows w r m f) (k / r) hj
-  rw [← h, packRows_def, bitField_packRow (packRow_row_lt hf), ite_eq_left hi,
-    bitField_packRow (fun j hj ↦ hf _ ?_), ite_eq_left hj, hkr]
-  simpa only [mul_comm r] using Nat.mul_add_lt_mul_of_lt_of_lt hi hj
+  rw [packRows_eq_packRow, bitField_packRow hf, ite_eq_left hk]
 
 end Nat
