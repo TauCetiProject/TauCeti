@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Distributions.Bernoulli
+public import TauCeti.MeasureTheory.Integral.EReal.Basic
+public import TauCeti.Probability.Distributions.Bernoulli.LikelihoodRatio
 
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import TauCeti.Analysis.SpecialFunctions.BinaryEntropy
@@ -53,6 +56,9 @@ Fano's inequality.
 * `TauCeti.klDiv_bernoulliMeasure`: `klBin a b` is the divergence of `Ber(x, y, a)` from
   `Ber(x, y, b)` when some measurable set contains `x` but not `y`, for `a ∈ [0, 1]` and
   `b ∈ (0, 1)`.
+* `TauCeti.erealIntegral_log_bernoulliLikelihoodRatio`: `klBin p q` is the expected logarithm of the
+  likelihood ratio of `Ber(true, false, p)` and `Ber(true, false, q)` under the first law, if it is
+  absolutely continuous with respect to the second one.
 * `TauCeti.convexOn_klBin`: joint convexity on `([0, 1] × (0, 1)) ∪ {(0, 0), (1, 1)}`.
 * `TauCeti.neg_mul_log_sub_log_two_le_klBin`: `-a log b - log 2 ≤ klBin a b` for
   `a, b ∈ [0, 1]`.
@@ -81,6 +87,11 @@ The proof of nonnegativity here is new, through Mathlib's `InformationTheory.klF
 the Bernoulli formula is also new: it specializes `TauCeti.klDiv_eq_ofReal_sum_log_singleton` to
 `Bool` and transfers the result to `Ber(x, y, ·)` by Mathlib's `InformationTheory.klDiv_map_le`
 in both directions.
+
+The expected logarithm of the likelihood ratio is adapted from Statlib
+(<https://github.com/stat-lib/statlib>), commit `8c95743db43600d829d675bf3f8675be65e1ef10`,
+Apache 2.0, Copyright (c) 2025 Rémy Degenne: file `Statlib/EValues/Bernoulli.lean` by Rémy Degenne
+and Gaëtan Serré, declaration `maxUtility_bernoulli`.
 -/
 
 public section
@@ -295,6 +306,27 @@ theorem klDiv_bernoulliMeasure {x y : X} {s : Set X} (hs : MeasurableSet s) (hx 
       (ν := bernoulliMeasure true false ⟨b, Ioo_subset_Icc_self hb⟩) hf
   · simpa only [hgp] using klDiv_map_le (μ := bernoulliMeasure x y ⟨a, ha⟩)
       (ν := bernoulliMeasure x y ⟨b, Ioo_subset_Icc_self hb⟩) hg
+
+/-- The expected logarithm of the likelihood ratio of two Bernoulli laws is the binary relative
+entropy. The hypotheses say that the law of parameter `p` is absolutely continuous with respect to
+that of parameter `q`; they hold if `0 < q < 1`. -/
+theorem erealIntegral_log_bernoulliLikelihoodRatio {p q : I} (h0 : q = 0 → p = 0)
+    (h1 : q = 1 → p = 1) :
+    erealIntegral Ber(true, false, p) (fun b ↦ ENNReal.log (bernoulliLikelihoodRatio p q b)) =
+      (klBin p q : ℝ) := by
+  have h {a c : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c) (hac : c = 0 → a = 0) :
+      (a : EReal) * ENNReal.log (ENNReal.ofReal a / ENNReal.ofReal c) =
+        (a * Real.log (a / c) : ℝ) := by
+    rcases ha.eq_or_lt with rfl | ha
+    · simp
+    have hc : 0 < c := hc.lt_of_ne' fun hc ↦ ha.ne' (hac hc)
+    rw [← ENNReal.ofReal_div_of_pos hc, ENNReal.log_ofReal_of_pos (by positivity), EReal.coe_mul]
+  rw [Probability.erealIntegral_bernoulliMeasure, bernoulliLikelihoodRatio_true,
+    bernoulliLikelihoodRatio_false,
+    h (nonneg p) (nonneg q) fun hq ↦ Icc.coe_eq_zero.2 (h0 (Icc.coe_eq_zero.1 hq)),
+    h (unitInterval.one_sub_nonneg p) (unitInterval.one_sub_nonneg q) fun hq ↦
+      sub_eq_zero.2 (Icc.coe_eq_one.2 (h1 (Icc.coe_eq_one.1 (sub_eq_zero.1 hq).symm))).symm,
+    ← EReal.coe_add, klBin_def]
 
 end Bernoulli
 

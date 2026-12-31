@@ -34,6 +34,9 @@ increase the maximal expected utility.
 
 ## Main statements
 
+* `MeasureTheory.Measure.isLUB_maxEVarUtility`, `MeasureTheory.Measure.isLUB_maxEVarUtility_log`:
+  the maximal expected utility is the least upper bound of the set of the expected utilities. So it
+  is equal to the greatest expected utility, if there is one.
 * `MeasureTheory.Measure.maxRandEVarUtility_eq_maxEVarUtility`: randomization does not
   increase the maximal expected utility.
 * `MeasureTheory.Measure.maxEVarUtility_comp_le`, `MeasureTheory.Measure.maxEVarUtility_map_le`:
@@ -43,6 +46,9 @@ increase the maximal expected utility.
   equivalence can be moved from the alternative to the null.
 * `MeasureTheory.Measure.maxEVarUtility_anti`, `MeasureTheory.Measure.maxEVarUtility_empty`,
   `MeasureTheory.Measure.maxEVarUtility_log_nonneg`: order properties.
+* `TauCeti.isGreatest_erealIntegral_log_of_mem`,
+  `MeasureTheory.Measure.maxEVarUtility_log_eq_zero_of_mem`: if the alternative is in the null, the
+  greatest expected logarithm of an e-variable is `0`.
 * `MeasureTheory.Measure.maxEVarUtility_bind_le`, `MeasureTheory.Measure.convexOn_maxEVarUtility`:
   the maximal expected utility for a mixture of alternatives is at most the mean of the maximal
   expected utilities. In particular it is a convex function of the alternative.
@@ -107,6 +113,21 @@ theorem maxEVarUtility_le_iff {P : Measure 𝓧} :
     maxEVarUtility P S U ≤ c ↔ ∀ X, IsEVar X S → erealIntegral P (fun ω ↦ U (X ω)) ≤ c :=
   iSup₂_le_iff
 
+/-- The maximal expected utility is the least upper bound of the set of the expected utilities of
+the e-variables. -/
+theorem isLUB_maxEVarUtility (P : Measure 𝓧) (S : Set (Measure 𝓧)) (U : EVarUtility) :
+    IsLUB ((fun X ↦ erealIntegral P fun ω ↦ U (X ω)) '' {X | IsEVar X S})
+      (maxEVarUtility P S U) :=
+  ⟨forall_mem_image.2 fun _ hX ↦ hX.erealIntegral_le_maxEVarUtility P U,
+    fun _ hc ↦ maxEVarUtility_le_iff.2 fun _ hX ↦ hc (mem_image_of_mem _ hX)⟩
+
+/-- The maximal expected logarithm is the least upper bound of the set of the expected logarithms of
+the e-variables. -/
+theorem isLUB_maxEVarUtility_log (P : Measure 𝓧) (S : Set (Measure 𝓧)) :
+    IsLUB ((fun X ↦ erealIntegral P fun ω ↦ ENNReal.log (X ω)) '' {X | IsEVar X S})
+      (maxEVarUtility P S .log) := by
+  simpa only [EVarUtility.log_apply] using isLUB_maxEVarUtility P S .log
+
 /-- The expected utility of a randomized e-variable is at most the maximal expected utility for
 randomized e-variables. -/
 theorem _root_.TauCeti.IsRandEVar.erealIntegral_le_maxRandEVarUtility (hκ : IsRandEVar κ S)
@@ -169,6 +190,22 @@ theorem measure_univ_mul_le_maxEVarUtility (P : Measure 𝓧) (U : EVarUtility)
 theorem maxEVarUtility_log_nonneg (P : Measure 𝓧) (hS : ∀ μ ∈ S, μ univ ≤ 1) :
     0 ≤ maxEVarUtility P S .log := by
   simpa using measure_univ_mul_le_maxEVarUtility P .log hS
+
+/-- If a probability measure `P` is in the null `S`, and the measures of `S` have mass at most `1`,
+then the greatest expected logarithm under `P` of an e-variable for `S` is `0`. It is attained by
+the constant `1`. -/
+theorem _root_.TauCeti.isGreatest_erealIntegral_log_of_mem {P : Measure 𝓧} [IsProbabilityMeasure P]
+    (hS : ∀ μ ∈ S, μ univ ≤ 1) (hP : P ∈ S) :
+    IsGreatest ((fun X ↦ erealIntegral P fun ω ↦ ENNReal.log (X ω)) '' {X | IsEVar X S}) 0 := by
+  refine ⟨⟨1, isEVar_one_iff.2 hS, by simp⟩, forall_mem_image.2 fun X hX ↦ ?_⟩
+  refine (erealIntegral_log_le_log_lintegral hX.measurable.aemeasurable).trans ?_
+  simpa using hX.lintegral_le_one hP
+
+/-- If a probability measure `P` is in the null, and the measures of the null have mass at most `1`,
+then the maximal expected logarithm under `P` is `0`. -/
+theorem maxEVarUtility_log_eq_zero_of_mem {P : Measure 𝓧} [IsProbabilityMeasure P]
+    (hS : ∀ μ ∈ S, μ univ ≤ 1) (hP : P ∈ S) : maxEVarUtility P S .log = 0 :=
+  (isLUB_maxEVarUtility_log P S).unique (isGreatest_erealIntegral_log_of_mem hS hP).isLUB
 
 /-- For a null of measures of mass at most `1` which contains the Dirac masses, no e-variable does
 better than the constant `1`. -/

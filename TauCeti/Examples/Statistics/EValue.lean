@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Statistics.EValue.Bernoulli
 public import TauCeti.Statistics.EValue.Class
-public import TauCeti.Topology.UnitInterval.Half
 public import TauCeti.Topology.UnitInterval.Quarter
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Probability.Distributions.Bernoulli.Basic
@@ -110,8 +109,9 @@ theorem isGreatest_erealIntegral_log_bernoulliMeasure_Iic_quarter :
     norm_num
     ring
   rw [← h]
-  refine isGreatest_erealIntegral_log_bernoulliMeasure_Iic (Subtype.coe_lt_coe.1 ?_)
-    (Subtype.coe_lt_coe.1 ?_) (Subtype.coe_le_coe.1 ?_) <;> norm_num
+  refine isGreatest_erealIntegral_log_bernoulliMeasure_Iic (fun h ↦ ?_) (Subtype.coe_le_coe.1 ?_)
+  · simpa using congrArg Subtype.val h
+  · norm_num
 
 /-! ### Infinite e-values -/
 

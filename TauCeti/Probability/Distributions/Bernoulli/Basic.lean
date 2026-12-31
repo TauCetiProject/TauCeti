@@ -31,7 +31,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
 ## Main results
 
 * `bernoulliMeasure_eq_smul_add_smul`: the law `Ber(x, y, p)` is affine in its parameter `p`;
-* `bernoulliMeasure_symm`: exchanging the two values replaces the parameter `p` with `1 - p`;
+* `bernoulliMeasure_symm`: exchanging the two values replaces the parameter `p` with `1 - p`, and
+  `map_not_bernoulliMeasure` is the same symmetry for the image by the negation on `Bool`;
 * `two_smul_bernoulliMeasure_half`: scaling a fair Bernoulli law `Ber(x, y, 1/2)` by `2` gives
   the counting measure `δ_x + δ_y`;
 * `bernoulliMeasure_singleton_left_ne_zero` and `bernoulliMeasure_singleton_right_ne_zero`:
@@ -143,9 +144,16 @@ theorem bernoulliMeasure_eq_smul_add_smul {α : Type*} [MeasurableSpace α] (x y
   abel
 
 /-- Exchanging the two values of a Bernoulli law replaces the parameter `p` with `1 - p`. -/
+@[simp]
 theorem bernoulliMeasure_symm {α : Type*} [MeasurableSpace α] (x y : α) (p : I) :
     Ber(x, y, σ p) = Ber(y, x, p) := by
   rw [bernoulliMeasure_def, bernoulliMeasure_def, unitInterval.symm_symm, add_comm]
+
+/-- The image by the negation of the Boolean Bernoulli law of parameter `p` is the one of parameter
+`1 - p`. -/
+theorem map_not_bernoulliMeasure (p : I) :
+    Ber(true, false, p).map not = Ber(true, false, σ p) := by
+  rw [map_bernoulliMeasure, Bool.not_true, Bool.not_false, bernoulliMeasure_symm]
 
 /-- Scaling a fair Bernoulli law `Ber(x, y, 1/2)` by `2` gives the counting measure
 `δ_x + δ_y`. -/
