@@ -24,9 +24,10 @@ of character groups of the projections to the factors and of the embeddings of t
 
 ## Main results
 
-* `TauCeti.SplitTorus.piInclusion_injective` and `TauCeti.SplitTorus.disjoint_range_piInclusion`:
-  the character groups of the factors embed in that of the product, and those of different factors
-  meet only in the trivial character.
+* `TauCeti.SplitTorus.piInclusion_injective`: the character groups of the factors embed in that of
+  the product.
+* `TauCeti.SplitTorus.pairwise_disjoint_range_piInclusion`: the images of the character groups of
+  two different factors meet only in the trivial character.
 -/
 
 public section
@@ -66,7 +67,7 @@ theorem piInclusion_injective (k : κ) : Function.Injective (piInclusion φ k).h
 
 /-- The images of the character groups of two different factors meet only in the trivial
 character. -/
-theorem disjoint_range_piInclusion :
+theorem pairwise_disjoint_range_piInclusion :
     Pairwise fun j k ↦
       Disjoint (piInclusion φ j).hom.hom.range (piInclusion φ k).hom.hom.range := by
   refine fun j k hjk ↦ Subgroup.disjoint_def.2 ?_

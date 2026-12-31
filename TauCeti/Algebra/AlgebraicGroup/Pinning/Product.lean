@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Smooth.Product
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Product
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Product
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Product
+import TauCeti.Data.DFinsupp.Basic
 
 /-!
 # Pinnings of finite products
@@ -75,24 +76,6 @@ variable [∀ k, Module.Projective R (Bialgebra.CotangentSpace R (H k))]
   (T : ∀ k, SplitMaximalTorus R (H k) (r k)) (B : ∀ k, HopfIdeal R (H k))
   (φ : (∀ k, ULift.{u} (Fin (r k)) →₀ ℤ) ≃+ (ULift.{u} (Fin n) →₀ ℤ))
 
-omit [DecidableEq κ] [∀ k, Algebra.FiniteType R (H k)]
-  [∀ k, Module.Projective R (Bialgebra.CotangentSpace R (H k))] in
-/-- A tangent vector to the factor `k` is tangent to a product of closed subgroups exactly when it
-is tangent to the closed subgroup of this factor. -/
-private theorem cotangentLinearEquiv_projectFactor_mem_lieSubalgebra_pi_iff (k : κ)
-    (x : Module.Dual R (Bialgebra.CotangentSpace R (H k))) :
-    cotangentLinearEquiv (B := R) (dualCotangentMap (projectFactor.{u, u} R H k).hom x) ∈
-        (HopfIdeal.pi.{u, u} B).lieSubalgebra ↔
-      cotangentLinearEquiv (B := R) x ∈ (B k).lieSubalgebra := by
-  classical
-  rw [HopfIdeal.mem_lieSubalgebra_pi_iff, cotangentLinearEquiv_dualCotangentMap,
-    derivationPiLieEquiv_derivationComp_projectFactor]
-  refine ⟨fun h ↦ by simpa using h k, fun h j ↦ ?_⟩
-  obtain rfl | hj := eq_or_ne j k
-  · rwa [Pi.single_eq_same]
-  · rw [Pi.single_eq_of_ne hj]
-    exact zero_mem _
-
 /-- **The positive roots of a product on a factor**: a character of `T k`, extended by zero, is a
 positive root of the product exactly when it is a positive root of the factor `k`. -/
 @[simp]
@@ -104,10 +87,13 @@ theorem isPositiveRoot_pi_single_iff (k : κ) (α : ULift.{u} (Fin (r k)) →₀
   rw [isPositiveRoot_iff, isPositiveRoot_iff, mem_nontrivialAdjointWeights_pi_single_iff,
     adjointWeightSpace_pi_single T φ k hα]
   refine and_congr_right fun _ ↦ ⟨fun h x hx ↦ ?_, ?_⟩
-  · exact (cotangentLinearEquiv_projectFactor_mem_lieSubalgebra_pi_iff B k x).1
-      (h _ (Submodule.mem_map_of_mem hx))
+  · have h := h _ (Submodule.mem_map_of_mem hx)
+    rwa [cotangentLinearEquiv_dualCotangentMap,
+      HopfIdeal.derivationComp_projectFactor_mem_lieSubalgebra_pi_iff] at h
   · rintro h _ ⟨x, hx, rfl⟩
-    exact (cotangentLinearEquiv_projectFactor_mem_lieSubalgebra_pi_iff B k x).2 (h x hx)
+    rw [cotangentLinearEquiv_dualCotangentMap,
+      HopfIdeal.derivationComp_projectFactor_mem_lieSubalgebra_pi_iff]
+    exact h x hx
 
 /-- **The positive roots of a product** of split maximal tori, relative to a product of closed
 subgroups, are the positive roots of the factors, extended by zero. -/
@@ -136,9 +122,10 @@ theorem isSimpleRoot_pi_single_iff (k : κ) (α : ULift.{u} (Fin (r k)) →₀ �
     rw [← map_add, φ.injective.eq_iff] at hα
     -- Both summands lie in the factor `k`, since the component of `β` and that of `γ` are nonzero.
     obtain rfl | hij := eq_or_ne i j
-    · obtain rfl | hik := eq_or_ne i k
-      · exact h β γ hβ' hγ' (Pi.single_injective i (hα.trans (Pi.single_add ..).symm))
-      · exact hpos.ne_zero (by simpa [hik.symm] using congrFun hα k)
+    · rw [← Pi.single_add] at hα
+      obtain ⟨rfl, hα⟩ | ⟨hα, -⟩ := Pi.single_eq_single_iff_heq.1 hα
+      · exact h β γ hβ' hγ' (eq_of_heq hα)
+      · exact hpos.ne_zero hα
     · have hi : i = k := by_contra fun hik ↦
         hβ'.ne_zero (by simpa [hij, hik] using (congrFun hα i).symm)
       have hj : j = k := by_contra fun hjk ↦
@@ -164,10 +151,10 @@ noncomputable def piSimpleRootEquiv :
   .ofBijective (fun α ↦
     ⟨φ (Pi.single α.1 α.2.val), (isSimpleRoot_pi_single_iff T B φ _ _).2 α.2.property⟩) <| by
     refine ⟨fun ⟨j, α⟩ ⟨k, β⟩ h ↦ ?_, fun χ ↦ ?_⟩
-    · have h := φ.injective (congrArg Subtype.val h)
-      obtain rfl | hj := eq_or_ne j k
-      · exact congrArg _ (Subtype.ext (Pi.single_injective j h))
-      · exact (α.property.isPositiveRoot.ne_zero (by simpa [hj] using congrFun h j)).elim
+    · obtain ⟨rfl, h⟩ | ⟨h, -⟩ :=
+        Pi.single_eq_single_iff_heq.1 (φ.injective (congrArg Subtype.val h))
+      · exact congrArg _ (Subtype.ext (eq_of_heq h))
+      · exact (α.property.isPositiveRoot.ne_zero h).elim
     · obtain ⟨k, α, hα, h⟩ := (isSimpleRoot_pi_iff T B φ).1 χ.property
       exact ⟨⟨k, α, hα⟩, Subtype.ext h⟩
 
@@ -176,6 +163,22 @@ noncomputable def piSimpleRootEquiv :
 theorem coe_piSimpleRootEquiv_apply (α : Σ k, {α // (T k).IsSimpleRoot (B k) α}) :
     (piSimpleRootEquiv T B φ α : ULift.{u} (Fin n) →₀ ℤ) = φ (Pi.single α.1 α.2.val) :=
   (rfl)
+
+/-- A simple root of the product is the extension by zero of the simple root of a factor which
+corresponds to it. -/
+@[simp]
+theorem single_piSimpleRootEquiv_symm
+    (χ : {χ // (pi T φ).IsSimpleRoot (HopfIdeal.pi.{u, u} B) χ}) :
+    φ (Pi.single ((piSimpleRootEquiv T B φ).symm χ).1 ((piSimpleRootEquiv T B φ).symm χ).2.val) =
+      χ := by
+  rw [← coe_piSimpleRootEquiv_apply, Equiv.apply_symm_apply]
+
+/-- The extension by zero of a simple root of the factor `k` corresponds to this simple root. -/
+@[simp]
+theorem piSimpleRootEquiv_symm_apply_single (k : κ) (α : {α // (T k).IsSimpleRoot (B k) α})
+    (h : (pi T φ).IsSimpleRoot (HopfIdeal.pi.{u, u} B) (φ (Pi.single k α.val))) :
+    (piSimpleRootEquiv T B φ).symm ⟨φ (Pi.single k α.val), h⟩ = ⟨k, α⟩ :=
+  (Equiv.symm_apply_eq _).2 (Subtype.ext (coe_piSimpleRootEquiv_apply T B φ ⟨k, α⟩).symm)
 
 end SplitMaximalTorus
 
@@ -206,7 +209,7 @@ noncomputable def pi : Pinning R (iteratedTensorProduct.{u, u} R H) n where
         α.2.property.isPositiveRoot.ne_zero ≪≫ₗ
       LinearEquiv.ofEq _ _ (congrArg (fun χ ↦ adjointWeightSpace
         (SplitMaximalTorus.pi (fun k ↦ (P k).torus) φ).coordinateMap.hom (.ofAdd χ))
-        (congrArg Subtype.val (e.apply_symm_apply χ)))
+        (SplitMaximalTorus.single_piSimpleRootEquiv_symm _ _ φ χ))
 
 /-- The torus of the product of pinnings is the product of the tori. -/
 @[simp]
@@ -218,6 +221,35 @@ theorem pi_torus : (pi P φ).torus = SplitMaximalTorus.pi (fun k ↦ (P k).torus
 theorem pi_borel : (pi P φ).borel = HopfIdeal.pi.{u, u} fun k ↦ (P k).borel :=
   (rfl)
 
+/-- The root space at a simple root of the product is trivialized as that of the factor to which the
+simple root belongs. -/
+private theorem coe_pi_rootSpaceEquiv_apply_symm
+    (χ : {χ // (SplitMaximalTorus.pi (fun k ↦ (P k).torus) φ).IsSimpleRoot
+      (HopfIdeal.pi.{u, u} fun k ↦ (P k).borel) χ}) (c : R) {α}
+    (hα : (SplitMaximalTorus.piSimpleRootEquiv (fun k ↦ (P k).torus) (fun k ↦ (P k).borel) φ).symm χ
+      = α) :
+    ((pi P φ).rootSpaceEquiv χ c :
+        Module.Dual R (Bialgebra.CotangentSpace R (iteratedTensorProduct.{u, u} R H))) =
+      dualCotangentMap (projectFactor.{u, u} R H α.1).hom ((P α.1).rootSpaceEquiv α.2 c) := by
+  subst hα
+  have h := congrArg (fun χ ↦ adjointWeightSpace
+    (SplitMaximalTorus.pi (fun k ↦ (P k).torus) φ).coordinateMap.hom (.ofAdd χ))
+      (SplitMaximalTorus.single_piSimpleRootEquiv_symm _ _ φ χ)
+  exact (LinearEquiv.coe_ofEq_apply h _).trans
+    (SplitMaximalTorus.coe_adjointWeightSpacePiSingleEquiv_apply _ φ _ _ _)
+
+/-- The root space at a simple root of the factor `k`, extended by zero, is trivialized by `P k`,
+followed by the embedding of this factor. -/
+@[simp]
+theorem coe_pi_rootSpaceEquiv_apply (k : κ) (α : {α // (P k).torus.IsSimpleRoot (P k).borel α})
+    (h : (pi P φ).torus.IsSimpleRoot (pi P φ).borel (φ (Pi.single k α.val))) (c : R) :
+    ((pi P φ).rootSpaceEquiv ⟨φ (Pi.single k α.val), h⟩ c :
+        Module.Dual R (Bialgebra.CotangentSpace R (iteratedTensorProduct.{u, u} R H))) =
+      dualCotangentMap (projectFactor.{u, u} R H k).hom ((P k).rootSpaceEquiv α c) :=
+  coe_pi_rootSpaceEquiv_apply_symm P φ ⟨φ (Pi.single k α.val), h⟩ c
+    (SplitMaximalTorus.piSimpleRootEquiv_symm_apply_single (fun k ↦ (P k).torus)
+      (fun k ↦ (P k).borel) φ k α h)
+
 /-- **The root vectors of the product of pinnings** are those of the factors: the root vector at a
 simple root of the factor `k`, extended by zero, is the image of the root vector of `P k` under the
 embedding of this factor. -/
@@ -226,18 +258,7 @@ theorem pi_rootVector (k : κ) (α : {α // (P k).torus.IsSimpleRoot (P k).borel
     (h : (pi P φ).torus.IsSimpleRoot (pi P φ).borel (φ (Pi.single k α.val))) :
     (pi P φ).rootVector ⟨φ (Pi.single k α.val), h⟩ =
       dualCotangentMap (projectFactor.{u, u} R H k).hom ((P k).rootVector α) := by
-  let e := SplitMaximalTorus.piSimpleRootEquiv (fun k ↦ (P k).torus) (fun k ↦ (P k).borel) φ
-  have he : e.symm ⟨φ (Pi.single k α.val), h⟩ = ⟨k, α⟩ := e.symm_apply_eq.2 rfl
-  have hroot (β : Σ k, {α // (P k).torus.IsSimpleRoot (P k).borel α}) (hβ : β = ⟨k, α⟩) :
-      dualCotangentMap (projectFactor.{u, u} R H β.1).hom ((P β.1).rootVector β.2) =
-        dualCotangentMap (projectFactor.{u, u} R H k).hom ((P k).rootVector α) := by
-    rw [hβ]
-  rw [← hroot _ he, rootVector_def, rootVector_def]
-  -- By definition the left side is computed at the simple root on the left of `he`.
-  exact (LinearEquiv.coe_ofEq_apply (congrArg (fun χ ↦ adjointWeightSpace
-    (SplitMaximalTorus.pi (fun k ↦ (P k).torus) φ).coordinateMap.hom (.ofAdd χ))
-      (congrArg Subtype.val (e.apply_symm_apply ⟨φ (Pi.single k α.val), h⟩))) _).trans
-    (SplitMaximalTorus.coe_adjointWeightSpacePiSingleEquiv_apply _ φ _ _ _)
+  rw [rootVector_def, rootVector_def, coe_pi_rootSpaceEquiv_apply]
 
 end Pinning
 

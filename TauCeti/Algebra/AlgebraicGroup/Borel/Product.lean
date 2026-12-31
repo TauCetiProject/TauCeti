@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.IteratedTensorProduct
 import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Connected.Product
-import TauCeti.Algebra.AlgebraicGroup.Smooth.Product
 
 /-!
 # Borel subgroups of finite products
@@ -52,14 +51,13 @@ connectedness and geometric solvability pass to finite products of closed subgro
 theorem IsBorelCandidate.pi (hI : ∀ i, IsBorelCandidate k (.of k (H i)) (I i)) :
     IsBorelCandidate k (.of k (iteratedTensorProduct.{u, u} k H)) (pi.{u, u} I) := by
   let e := (quotientPiIso.{u, u} I).symm
-  refine .mk ((smoothCommHopfAlgProperty k).prop_of_iso e ?_)
+  exact .mk ((smoothCommHopfAlgProperty_iff _).mpr <|
+      smooth_quotient_pi.{u, u} fun i ↦ (smoothCommHopfAlgProperty_iff _).mp (hI i).smooth)
     ((geometricallyConnectedCommHopfAlgProperty k).prop_of_iso e
       (.iteratedTensorProduct fun i ↦ (hI i).geometricallyConnected))
     ((geometricallySolvablePointsCommHopfAlgProperty k).prop_of_iso e
       (geometricallySolvablePointsCommHopfAlgProperty_iteratedTensorProduct_iff.{u, u}.2
         fun i ↦ (hI i).geometricallySolvable))
-  exact (smoothCommHopfAlgProperty_iff _).mpr <| smooth_iteratedTensorProduct.{u, u} k _
-    fun i ↦ (smoothCommHopfAlgProperty_iff _).mp (hI i).smooth
 
 /-- **A finite product of Borel subgroups is a Borel subgroup**, over an algebraically closed
 field. -/
@@ -81,16 +79,12 @@ theorem IsBorelOver.pi {R : Type u} [CommRing R] {H : ι → _root_.CommHopfAlgC
     [∀ i, Algebra.FiniteType R (H i)] {I : ∀ i, HopfIdeal R (H i)}
     (hI : ∀ i, IsBorelOver R (H i) (I i)) :
     IsBorelOver R (iteratedTensorProduct.{u, u} R H) (pi.{u, u} I) := by
-  refine .mk ?_ fun k _ _ _ ↦ ?_
-  · exact (smoothCommHopfAlgProperty_iff _).mp <|
-      (smoothCommHopfAlgProperty R).prop_of_iso (quotientPiIso.{u, u} I).symm <|
-        (smoothCommHopfAlgProperty_iff _).mpr <|
-          smooth_iteratedTensorProduct.{u, u} R _ fun i ↦ (hI i).smooth
-  · let e : FiniteTypeCommHopfAlgCat.baseChange (K := k)
-        (.of R (iteratedTensorProduct.{u, u} R H)) ≅
-          .of k (iteratedTensorProduct.{u, u} k fun i ↦
-            CommHopfAlgCat.baseChange (K := k) (H i)) :=
-      ObjectProperty.isoMk _ (CommHopfAlgCat.baseChangeIteratedTensorProductIso k H)
-    exact .of_map_eq e (baseChangeHopfIdeal_pi k I) (.pi fun i ↦ (hI i).geometricFiber k)
+  refine .mk (smooth_quotient_pi.{u, u} fun i ↦ (hI i).smooth) fun k _ _ _ ↦ ?_
+  let e : FiniteTypeCommHopfAlgCat.baseChange (K := k)
+      (.of R (iteratedTensorProduct.{u, u} R H)) ≅
+        .of k (iteratedTensorProduct.{u, u} k fun i ↦
+          CommHopfAlgCat.baseChange (K := k) (H i)) :=
+    ObjectProperty.isoMk _ (CommHopfAlgCat.baseChangeIteratedTensorProductIso k H)
+  exact .of_map_eq e (map_baseChangeHopfIdeal_pi.{u, u, u} k I) (.pi fun i ↦ (hI i).geometricFiber k)
 
 end TauCeti.HopfIdeal

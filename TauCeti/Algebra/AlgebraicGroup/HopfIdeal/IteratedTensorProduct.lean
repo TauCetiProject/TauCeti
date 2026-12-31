@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Map
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.IteratedTensorProduct
+import TauCeti.Algebra.AlgebraicGroup.Smooth.Product
 
 /-!
 # Products of closed subgroups
@@ -36,7 +38,8 @@ coordinate algebra and its base change in terms of the factors.
 * `TauCeti.HopfIdeal.pi_le_pi_iff`: products are compared factor by factor.
 * `TauCeti.HopfIdeal.mem_lieSubalgebra_pi_iff`: a tangent vector is tangent to `∏ i, N i` exactly
   when each component is tangent to `N i`.
-* `TauCeti.HopfIdeal.baseChangeHopfIdeal_pi`: products of closed subgroups commute with base change.
+* `TauCeti.HopfIdeal.smooth_quotient_pi`: a product of smooth closed subgroups is smooth.
+* `TauCeti.HopfIdeal.map_baseChangeHopfIdeal_pi`: products of closed subgroups commute with base change.
 
 ## References
 
@@ -121,6 +124,14 @@ theorem mkQuotient_quotientPiIso_hom (I : ∀ i, HopfIdeal R (H i)) :
       iteratedTensorProductMap.{u, w} R fun i ↦ mkQuotient (H i) (I i) :=
   Hom.mkQuotient_comp_quotientIsoOfKerOfSurjectiveEq_hom _ _ _
 
+/-- A product of smooth closed subgroups is smooth. -/
+theorem smooth_quotient_pi {I : ∀ i, HopfIdeal R (H i)}
+    (hI : ∀ i, Algebra.Smooth R (quotient (H i) (I i))) :
+    Algebra.Smooth R (quotient (iteratedTensorProduct.{u, w} R H) (pi.{u, w} I)) :=
+  (smoothCommHopfAlgProperty_iff _).mp <|
+    (smoothCommHopfAlgProperty R).prop_of_iso (quotientPiIso.{u, w} I).symm <|
+      (smoothCommHopfAlgProperty_iff _).mpr (smooth_iteratedTensorProduct.{u, w} R _ hI)
+
 /-! ### Intersections with the factors and projections to them -/
 
 /-- **The intersection of a product of closed subgroups with a factor** is the closed subgroup of
@@ -194,14 +205,31 @@ theorem mem_lieSubalgebra_pi_iff (I : ∀ i, HopfIdeal R (H i)) {B : Type*} [Com
   rw [lieSubalgebra_map, LieSubalgebra.mem_comap, derivationPiLieEquiv_apply,
     derivationCompLieHom_apply]
 
+/-- A tangent vector to the factor `i` is tangent to a product of closed subgroups exactly when it
+is tangent to the closed subgroup of this factor. -/
+@[simp]
+theorem derivationComp_projectFactor_mem_lieSubalgebra_pi_iff (I : ∀ i, HopfIdeal R (H i))
+    {B : Type*} [CommRing B] [Algebra R B] {i : ι}
+    {d : Derivation R (H i) (Bialgebra.CounitAlgebra R (H i) B)} :
+    derivationComp (projectFactor.{u, w} R H i).hom d ∈
+        (pi.{u, w} I).lieSubalgebra (B := B) ↔
+      d ∈ (I i).lieSubalgebra (B := B) := by
+  classical
+  rw [mem_lieSubalgebra_pi_iff, derivationPiLieEquiv_derivationComp_projectFactor]
+  refine ⟨fun h ↦ by simpa using h i, fun h j ↦ ?_⟩
+  obtain rfl | hj := eq_or_ne j i
+  · rwa [Pi.single_eq_same]
+  · rw [Pi.single_eq_of_ne hj]
+    exact zero_mem _
+
 /-! ### Base change -/
 
 /-- **Products of closed subgroups commute with base change** along `R → S`. -/
-theorem baseChangeHopfIdeal_pi {H : ι → _root_.CommHopfAlgCat.{u} R} (S : Type u) [CommRing S]
-    [Algebra R S] (I : ∀ i, HopfIdeal R (H i)) :
-    (baseChangeHopfIdeal (K := S) (pi.{u, u} I)).map
-        (baseChangeIteratedTensorProductIso S H).hom.hom =
-      pi.{u, u} fun i ↦ baseChangeHopfIdeal (K := S) (I i) := by
+theorem map_baseChangeHopfIdeal_pi (S : Type (max u w v)) [CommRing S] [Algebra R S]
+    (I : ∀ i, HopfIdeal R (H i)) :
+    (baseChangeHopfIdeal (K := S) (pi.{u, w} I)).map
+        (baseChangeIteratedTensorProductIso.{u, w, v} S H).hom.hom =
+      pi.{max u w v, max u w v} fun i ↦ baseChangeHopfIdeal (K := S) (I i) := by
   rw [pi_def, pi_def, baseChangeHopfIdeal_iSup, map_iSup]
   refine iSup_congr fun i ↦ ?_
   rw [baseChangeHopfIdeal_map, map_map]
