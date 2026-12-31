@@ -29,10 +29,10 @@ defines.
 
 The trace function is always a `d`-dimensional pseudocharacter, because the traces of words satisfy
 the pseudocharacter identity as functions on tuples of matrices. Let `B` be a `ℚ`-algebra. The
-traces of words generate the invariant functions up to integer factors, so `χ` is determined by its
-trace function. If `L` is an algebraically closed field of characteristic zero over `k`, then the
-Taylor–Rouquier theorem shows that each pseudocharacter on `L[Γ]` occurs. So the following sets are
-in bijection, for example for `k = ℤ_ℓ`:
+classes of the trace at the elements of `Γ` generate the invariant word algebra up to integer
+factors, so `χ` is determined by its trace function. If `L` is an algebraically closed field of
+characteristic zero over `k`, then the Taylor–Rouquier theorem shows that each pseudocharacter on
+`L[Γ]` occurs. So the following sets are in bijection, for example for `k = ℤ_ℓ`:
 
 * the homomorphisms from the invariant word algebra to `L`;
 * the `d`-dimensional pseudocharacters on `L[Γ]`;

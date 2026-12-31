@@ -26,8 +26,9 @@ L-parameters correspond to the `L`-points of the coarse quotient of the scheme o
 `W_K⁰ / N → GL_d` by conjugation. The point of an L-parameter is given by its restriction to `W_K⁰`.
 
 Each L-parameter of `W_K` is trivial on such a subgroup `N`, which can be chosen in the kernel of
-`W_K → Q` (`TauCeti.LParameter.exists_normal_isOpen_forall_apply_eq_one`). The bijection of
-semisimple classes with condensed excursion families of `W_K` needs no `N`: it is
+`W_K → Q`
+(`TauCeti.LParameter.exists_normal_isOpen_comap_wildInertiaToWeil_forall_apply_eq_one`).
+The bijection of semisimple classes with condensed excursion families of `W_K` needs no `N`: it is
 `TauCeti.LParameter.semisimpleClassEquiv` for the group `W_K`.
 
 ## Main definitions
@@ -76,15 +77,6 @@ variable {R : Type u} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [C
   (hNo : IsOpen (N.comap (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K) :
     Set (wildInertiaSubgroup K)))
 
-include hφ hΔ hN hNo in
-/-- The group `W_K⁰ / N` is finitely generated, because it is finitely presented. -/
-private theorem fg_weilDiscretization_quotient :
-    Group.FG (WeilDiscretization Δ ⧸ N.comap (toWeil Δ)) :=
-  have : Group.IsFinitelyPresented Δ := hΔ ▸ hφ.isFinitelyPresented_closure τ
-  have := isFinitelyPresented_quotient_comap_toWeil
-    (hΔ ▸ closure_le_range_weilToTameQuotient φ τ) hN hNo
-  inferInstance
-
 include hp hφ hτ hΔ hN hNo in
 omit [TopologicalSpace Q] [DiscreteTopology Q] in
 /-- The group `W_K⁰ / N` is a discretization of `W_K / N` for crossed cocycles with values in `GL_d`
@@ -120,7 +112,7 @@ def weilSemisimpleClassEquiv :
       (cocycleInvariants (pointsFunctor (R := R) (H := coordinateHopfAlgebra R d))
         (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) ((η : WeilGroup K ⧸ N →* Q).comp
           (QuotientGroup.map (N.comap (toWeil Δ)) N (toWeil Δ) le_rfl)) →ₐ[R] L) :=
-  have := fg_weilDiscretization_quotient hφ hΔ hN hNo
+  have := isFinitelyPresented_quotient_comap_toWeil_of_eq_closure hφ hΔ hN hNo
   (Quotient.congr ((quotientEquiv.subtypeEquiv fun ψ ↦ by
     rw [coe_quotientEquiv, toGL_comap, Representation.ofGL_comp]
     exact (MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _
@@ -130,22 +122,22 @@ def weilSemisimpleClassEquiv :
       (isDiscretization_weilDiscretization_quotient_generalLinear hp hφ hτ hΔ hN hNo _)
 
 /-- The point of the coarse quotient of the class of `ψ` is the evaluation of invariant functions at
-the restriction `c` of `ψ` to `W_K⁰`, as a crossed cocycle of `W_K⁰ / N`. -/
+the restriction to `W_K⁰ / N` of the L-parameter of `W_K / N` that `ψ` defines. -/
+@[simp]
 theorem weilSemisimpleClassEquiv_mk_apply
     (ψ : {ψ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d))
         (η.comp (QuotientTopGroup.mk N)) L // (∀ w ∈ N, ψ w = 1) ∧
       (Representation.ofGL ψ.toGL).IsSemisimpleRepresentation})
-    {c : CrossedCocycle ((1 : Q →* MulAut ((pointsFunctor (R := R)
-      (H := coordinateHopfAlgebra R d)).obj (.of R L))).comp ((η : WeilGroup K ⧸ N →* Q).comp
-        (QuotientGroup.map (N.comap (toWeil Δ)) N (toWeil Δ) le_rfl)))}
-    (hc : ∀ x : WeilDiscretization Δ, c x = ψ.val (toWeil Δ x))
     (F : cocycleInvariants (pointsFunctor (R := R) (H := coordinateHopfAlgebra R d))
       (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) ((η : WeilGroup K ⧸ N →* Q).comp
         (QuotientGroup.map (N.comap (toWeil Δ)) N (toWeil Δ) le_rfl))) :
-    weilSemisimpleClassEquiv hp hφ hτ hΔ hN hNo (Quotient.mk _ ψ) F = F.val (.of R L) c := by
-  have := fg_weilDiscretization_quotient hφ hΔ hN hNo
-  refine semisimpleClassEquivCocycleInvariants_mk_apply _ _ (fun x ↦ ?_) F
-  obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective x
-  exact (hc x).trans (quotientEquiv_symm_apply ⟨ψ.val, ψ.property.1⟩ (toWeil Δ x)).symm
+    weilSemisimpleClassEquiv hp hφ hτ hΔ hN hNo (Quotient.mk _ ψ) F =
+      F.val (.of R L) (.ofMonoidHom (toPoints R
+        ((quotientEquiv.symm ⟨ψ.val, ψ.property.1⟩).toGL.comp
+          (QuotientGroup.map (N.comap (toWeil Δ)) N (toWeil Δ) le_rfl))) fun _ _ ↦ rfl) := by
+  have := isFinitelyPresented_quotient_comap_toWeil_of_eq_closure hφ hΔ hN hNo
+  -- By definition, the inverse of `Quotient.congr` sends the class of `ψ` to the class of the
+  -- L-parameter of `W_K / N` that `quotientEquiv.symm` attaches to `ψ`.
+  exact semisimpleClassEquivCocycleInvariants_mk_apply _ _ F
 
 end TauCeti.LParameter

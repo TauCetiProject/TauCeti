@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Points
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
-import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.Algebra.Module.LocalizedModule.Saturation
 import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.GroupTheory.SemidirectProduct
@@ -331,29 +331,34 @@ private theorem mem_adjoin_entries_genericTuple
     h ▸ Algebra.mem_top
   simpa using hc
 
-attribute [local instance] Algebra.TensorProduct.rightAlgebra in
-/-- If the image of `x` in `A ⊗ ℚ` is a rational linear combination of images of elements of a
-subalgebra `S` of `A`, then `S` contains a nonzero integer multiple of `x`. -/
-private theorem exists_nsmul_mem_of_tmul_one_mem_span {A : Type*} [CommRing A] [Algebra k A]
-    {S : Subalgebra k A} {x : A} (hx : x ⊗ₜ[ℤ] (1 : ℚ) ∈ Submodule.span ℚ
-      (S.map (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[ℤ] ℚ) : Set (A ⊗[ℤ] ℚ))) :
-    ∃ N : ℕ, N ≠ 0 ∧ N • x ∈ S := by
-  -- `A ⊗ ℚ` is the localization of the abelian group `A` at the positive integers.
-  let f : A →ₗ[ℤ] A ⊗[ℤ] ℚ := (IsScalarTower.toAlgHom ℤ A (A ⊗[ℤ] ℚ)).toLinearMap
-  have hf : f x ∈ (S.toSubmodule.restrictScalars ℤ).localized' ℚ (Submonoid.pos ℤ) f := by
-    rw [Submodule.localized'_eq_span]
-    -- By definition, both spans are those of the image of `S` under `a ↦ a ⊗ₜ 1`.
-    exact hx
-  obtain ⟨⟨m, hm⟩, h⟩ := (Submodule.map_mem_localized'_iff ℚ _ _ f x).1 hf
-  lift m to ℕ using hm.le
-  exact ⟨m, by simpa using (Submonoid.mem_pos.1 hm).ne', by simpa using h⟩
-
-/-- Each homomorphism `A → A ⊗ ℚ` extends to an endomorphism of `A ⊗ ℚ`. -/
-private theorem exists_ofHom_includeLeft_comp_eq {A : CommAlgCat.{a} k}
-    (φ : A ⟶ .of k (A ⊗[ℤ] ℚ)) : ∃ θ : CommAlgCat.of k (A ⊗[ℤ] ℚ) ⟶ .of k (A ⊗[ℤ] ℚ),
-      CommAlgCat.ofHom Algebra.TensorProduct.includeLeft ≫ θ = φ :=
-  ⟨CommAlgCat.ofHom <| Algebra.TensorProduct.lift φ.hom Algebra.TensorProduct.includeRight
-    fun _ _ ↦ .all _ _, by ext; simp⟩
+/-- Let `t₀` be a tuple in `GL_d ⋊ Q` over `A₀`, for the trivial action of `Q`, such that each tuple
+with the same component in `Q` is an image of `t₀`, and let `t` be the image of `t₀` over `A₀ ⊗ ℚ`.
+Then the conjugation of `t` by a point of `GL_d` is given by an endomorphism of `A₀ ⊗ ℚ`. -/
+private theorem exists_map_comp_eq_conj_comp {A₀ : CommAlgCat.{a} k}
+    {t₀ : Fin n → (points (pointsFunctor (H := coordinateHopfAlgebra k d))
+        (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _)).obj A₀}
+    (h₀ : ∀ {R : CommAlgCat.{a} k} (x : Fin n → (points (pointsFunctor
+      (H := coordinateHopfAlgebra k d)) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _)).obj R),
+      (∀ l, (x l).right = (t₀ l).right) → ∃ φ : A₀ ⟶ R, (points (pointsFunctor
+        (H := coordinateHopfAlgebra k d)) (fun _ ↦ (1 : Q →* MulAut _))
+          (map_one_apply _)).map φ ∘ t₀ = x)
+    {t : Fin n → (points (pointsFunctor (H := coordinateHopfAlgebra k d))
+        (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _)).obj (.of k (A₀ ⊗[ℤ] ℚ))}
+    (ht : (points (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ (1 : Q →* MulAut _))
+      (map_one_apply _)).map (CommAlgCat.ofHom Algebra.TensorProduct.includeLeft) ∘ t₀ = t)
+    (p : (pointsFunctor (H := coordinateHopfAlgebra k d)).obj (.of k (A₀ ⊗[ℤ] ℚ))) :
+    ∃ θ : CommAlgCat.of k (A₀ ⊗[ℤ] ℚ) ⟶ .of k (A₀ ⊗[ℤ] ℚ),
+      (points (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ (1 : Q →* MulAut _))
+        (map_one_apply _)).map θ ∘ t = MulAut.conj (SemidirectProduct.inl p) ∘ t := by
+  subst ht
+  obtain ⟨φ, hφ⟩ := h₀ (MulAut.conj (SemidirectProduct.inl p) ∘ _) fun l ↦
+    (SemidirectProduct.conj_inl_right p _).trans (points_map_right _ _ _ _ (t₀ l))
+  -- The homomorphism `φ : A₀ → A₀ ⊗ ℚ` extends to `A₀ ⊗ ℚ`.
+  let θ : CommAlgCat.of k (A₀ ⊗[ℤ] ℚ) ⟶ .of k (A₀ ⊗[ℤ] ℚ) := CommAlgCat.ofHom <|
+    Algebra.TensorProduct.lift φ.hom Algebra.TensorProduct.includeRight fun _ _ ↦ .all _ _
+  have h : CommAlgCat.ofHom Algebra.TensorProduct.includeLeft ≫ θ = φ := by ext; simp [θ]
+  -- The map of a composite in `GrpCat` is the composite of the functions.
+  exact ⟨θ, .trans (by rw [← h, Functor.map_comp]; rfl) hφ⟩
 
 /-- Let `t₀` be a tuple in `GL_d ⋊ Q` over `A₀`, for the trivial action of `Q`, such that each tuple
 with the same component in `Q` is an image of `t₀`. If the value at `t₀` of an invariant function
@@ -394,16 +399,15 @@ private theorem exists_nsmul_apply_mem_map_adjoin_range_wordTrace {A₀ : CommAl
   -- Each rational matrix gives the endomorphism that conjugates the tuple `t`.
   let p (g : GL (Fin d) ℚ) : (pointsFunctor (H := coordinateHopfAlgebra k d)).obj A :=
     (pointsMulEquiv d).symm (Matrix.GeneralLinearGroup.map (algebraMap ℚ A) g⁻¹)
-  have hθ (g : GL (Fin d) ℚ) : ∃ θ : A ⟶ A,
-      P.map θ ∘ t = MulAut.conj (SemidirectProduct.inl (p g)) ∘ t := by
-    obtain ⟨φ, hφ⟩ := h₀ (MulAut.conj (SemidirectProduct.inl (p g)) ∘ t) fun l ↦
-      (SemidirectProduct.conj_inl_right (p g) (t l)).trans (points_map_right _ _ _ j _)
-    obtain ⟨θ, rfl⟩ := exists_ofHom_includeLeft_comp_eq φ
-    -- The composite of the maps `P.map j` and `P.map θ` in `GrpCat` is the composite of functions.
-    exact ⟨θ, .trans (by rw [P.map_comp]; rfl) hφ⟩
-  choose θ hθ using hθ
-  refine exists_nsmul_mem_of_tmul_one_mem_span <|
-    mem_span_of_forall_trace_mem_of_mem_adjoin_of_map_eq (fun w ↦ (X w).val)
+  choose θ hθ using fun g ↦ exists_map_comp_eq_conj_comp h₀ (t := t) rfl (p g)
+  -- `A₀ ⊗ ℚ` is the localization of the abelian group `A₀` at the positive integers.
+  have he {S : Subalgebra k A₀} {x : A₀} (hx : j.hom x ∈ Submodule.span ℚ (S.map j.hom : Set A)) :
+      ∃ N : ℕ, N ≠ 0 ∧ N • x ∈ S := by
+    obtain ⟨⟨m, hm⟩, h⟩ := (Submodule.map_mem_span_image_iff ℚ (.pos ℤ)
+      (IsScalarTower.toAlgHom ℤ A₀ (A₀ ⊗[ℤ] ℚ)).toLinearMap (S.toSubmodule.restrictScalars ℤ)).1 hx
+    lift m to ℕ using hm.le
+    exact ⟨m, by simpa using (Submonoid.mem_pos.1 hm).ne', by simpa using h⟩
+  refine he <| mem_span_of_forall_trace_mem_of_mem_adjoin_of_map_eq (fun w ↦ (X w).val)
       (fun v w ↦ by rw [map_mul, Units.val_mul]) (fun g ↦ (θ g).hom) (fun g w ↦ ?_) _
       (fun w ↦ ?_) (j.hom (f.val A₀ t₀)) ?_ fun g ↦ ?_
   · refine MonoidHom.map_eq_conj_of_forall_of ((Units.coeHom _).comp X)
@@ -418,7 +422,7 @@ private theorem exists_nsmul_apply_mem_map_adjoin_range_wordTrace {A₀ : CommAl
     rw [AlgHom.map_adjoin] at this
     refine Algebra.adjoin_mono ?_ this
     rintro _ ⟨_, ⟨w, i, l, rfl⟩, rfl⟩
-    exact ⟨w, i, l, rfl⟩
+    exact ⟨w, i, l, (Matrix.GeneralLinearGroup.map_apply ..).symm⟩
   · rw [hj]
     exact ((mem_invariants.mp f.property).1 (θ g) t).trans
       ((congrArg (f.val A) (hθ g)).trans ((mem_invariants.mp f.property).2 A (p g) t))

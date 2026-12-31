@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Comparison
+public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ExcursionFamily.Basic
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
+public import TauCeti.Algebra.Group.Hom.Conj
 public import TauCeti.RepresentationTheory.BrauerNesbitt
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Points
@@ -54,6 +56,8 @@ other direction, a homomorphism and its limit along a cocharacter have the same 
   homomorphisms have the same values if and only if their semisimplifications are equivalent.
 * `TauCeti.GeneralLinear.evalInvariantWord_eq_iff_exists_conj_eq`: two semisimple homomorphisms
   have the same values if and only if they are conjugate.
+* `MonoidHom.homEquiv_evalInvariantWord`: the excursion family of the evaluation at a homomorphism
+  is the family of this homomorphism, as a crossed cocycle for the trivial action.
 
 ## References
 
@@ -138,6 +142,16 @@ theorem evalInvariantWord_ι (q : Γ →* Q) (ρ : Γ →* GL (Fin n) A) (γ : F
     evalInvariantWord O q ρ (ι _ _ _ q γ f) =
       f.val (.of O A) fun i ↦ ⟨(pointsMulEquiv n).symm (ρ (γ i)), q (γ i)⟩ :=
   evalOfMonoidHom_ι (toPoints O ρ) γ f
+
+/-- The excursion family of the evaluation at `ρ` is the excursion family of `ρ`, as a crossed
+cocycle for the trivial action. -/
+theorem _root_.MonoidHom.homEquiv_evalInvariantWord (ρ : Γ →* GL (Fin n) A) {q : Γ →* Q} :
+    ExcursionFamily.homEquiv (evalInvariantWord O q ρ) =
+      ExcursionFamily.ofCocycle (R := .of O A) (.ofMonoidHom (toPoints O ρ) fun _ _ ↦ rfl) :=
+  ExcursionFamily.homEquiv.symm.injective <| (Equiv.symm_apply_apply _ _).trans <|
+    (evalInvariantWord_eq_evalOfMonoidHom q ρ).trans <|
+      (evalCocycle_ofMonoidHom (toPoints O ρ) _).symm.trans
+        (ExcursionFamily.homEquiv_symm_ofCocycle _).symm
 
 /-- Conjugate homomorphisms give the same evaluation. -/
 @[simp]
@@ -361,6 +375,16 @@ theorem evalInvariantWord_eq_iff_exists_conj_eq
     exact e.exists_conj_ofGL
   · rw [← evalInvariantWord_conj q p ρ]
     exact congrArg _ (MonoidHom.ext fun γ ↦ by simpa using (hp γ).symm)
+
+/-- Two semisimple homomorphisms to `GL_n(K)` have the same evaluation if and only if they are in
+the same class of `TauCeti.monoidHomConjSetoid`. -/
+theorem evalInvariantWord_eq_iff_monoidHomConjSetoid
+    (hρ : (Representation.ofGL ρ).IsSemisimpleRepresentation)
+    (hσ : (Representation.ofGL σ).IsSemisimpleRepresentation) :
+    evalInvariantWord O q ρ = evalInvariantWord O q σ ↔
+      monoidHomConjSetoid Γ (GL (Fin n) K) ρ σ :=
+  (evalInvariantWord_eq_iff_exists_conj_eq hρ hσ).trans <|
+    (exists_congr fun _ ↦ forall_congr' fun _ ↦ eq_comm).trans monoidHomConjSetoid_iff.symm
 
 /-- Semisimplicity is needed: the homomorphism from `ℤ` to `GL_2(K)` with the value `!![1, 1; 0, 1]`
 at the generator has the same evaluation as the trivial homomorphism, but it is not conjugate to the

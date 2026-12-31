@@ -35,6 +35,8 @@ preserves the rank.
 ## Main results
 
 * `Submodule.comap_localized'`: the preimage of the localization of `M'` is its saturation.
+* `Submodule.map_mem_span_image_iff`: an element of `M` is in the `S`-span of `M'` exactly when a
+  multiple of it by an element of `p` is in `M'`.
 * `Submodule.localized'_saturation`: a submodule and its saturation have the same localization.
 * `Submodule.comap_sup_eq_saturation_sup_comap`: the preimage of `V ⊔ W` is the saturation of the
   sum of the preimages.
@@ -72,6 +74,13 @@ theorem comap_localized' (M' : Submodule R M) :
   ext x
   simp only [mem_comap, restrictScalars_mem, map_mem_localized'_iff, mem_saturation_iff,
     Subtype.exists, exists_prop]
+
+/-- **Clearing denominators in a span.** The image of `m` in the localization `N` is an `S`-linear
+combination of images of elements of `M'` if and only if an element of `p` multiplies `m` into
+`M'`. -/
+theorem map_mem_span_image_iff (M' : Submodule R M) {m : M} :
+    f m ∈ span S (f '' M') ↔ ∃ t : p, (t : R) • m ∈ M' := by
+  rw [← localized'_eq_span S p f, map_mem_localized'_iff]
 
 /-- The preimage in `M` of an `S`-submodule of the localization `N` is saturated. -/
 theorem isClosed_saturation_comap (V : Submodule S N) :
