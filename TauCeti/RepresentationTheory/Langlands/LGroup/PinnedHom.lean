@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.Isogeny
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isogeny
 public import TauCeti.RepresentationTheory.Langlands.LGroup.ChangeOfPinning
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 import TauCeti.GroupTheory.CrossedCocycle.SemidirectLift
