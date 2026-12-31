@@ -127,10 +127,11 @@ theorem IsPinnedHom.comp (h' : M'.IsPinnedHom M'' f' φ') (h : M.IsPinnedHom M' 
   coordinateMap_comp_hom := by
     rw [_root_.CommHopfAlgCat.hom_comp, ← BialgHom.comp_assoc, h'.coordinateMap_comp_hom,
       BialgHom.comp_assoc, h.coordinateMap_comp_hom, ← BialgHom.comp_assoc,
-      ← MonoidAlgebra.mapDomainBialgHom_comp, M.characterMap_comp M' M'']
+      ← MonoidAlgebra.mapDomainBialgHom_comp, ← M.characterMap_comp M' M'']
     refine congrArg (fun q ↦ (MonoidAlgebra.mapDomainBialgHom k q).comp _) ?_
-    ext
-    simp
+    refine MonoidHom.ext fun x ↦ ?_
+    simp only [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply,
+      AddMonoidHom.comp_apply, toAdd_ofAdd]
   hom_mem_borel x hx := h'.hom_mem_borel _ (h.hom_mem_borel x hx)
   dualCotangentMap_simpleRootVector i j hij := by
     have hi := (h.indexEquiv_mem_support_iff i).mpr i.property

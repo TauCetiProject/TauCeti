@@ -96,6 +96,7 @@ variable {ι ι₂ ι₃ R M N M₂ N₂ M₃ N₃ : Type*} [CommRing R]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃}
 
 /-- As a linear map, the weight-space equivalence is the weight map of the underlying morphism. -/
+@[simp]
 theorem weightEquiv_toLinearMap (e : P.Equiv Q) :
     e.weightEquiv.toLinearMap = e.toHom.weightMap :=
   LinearMap.ext e.weightEquiv_apply
