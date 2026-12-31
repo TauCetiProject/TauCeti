@@ -256,7 +256,7 @@ private theorem hessian_pencil_of_isDomain [IsDomain R] [CharZero R] (r s : R)
   have := Infinite.of_injective ((↑) : ℕ → R) Nat.cast_injective
   rw [← sub_eq_zero]
   refine eq_zero_of_coeffEquiv_linearSubstRep_zero
-    ((Cardinal.ofNat_lt_aleph0 (n := 4)).le.trans (Cardinal.aleph0_le_mk R)) fun M hM ↦ ?_
+    ((Cardinal.ofNat_lt_aleph0 (n := 3)).le.trans (Cardinal.aleph0_le_mk R)) fun M hM ↦ ?_
   refine (mul_eq_zero.mp ?_).resolve_left (pow_ne_zero 8 hM)
   -- Both sides of the identity for `U(Mx)` at `((det M)² r, s)` are `(det M)⁸` times the
   -- corresponding side for `U` at `(r, s)`, composed with `M`.

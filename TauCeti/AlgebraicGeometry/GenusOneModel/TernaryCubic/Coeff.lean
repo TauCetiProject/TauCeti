@@ -11,7 +11,6 @@ import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Transvection.Invariant
-import TauCeti.RingTheory.MvPolynomial.Evaluation.Homogeneous
 import TauCeti.RingTheory.MvPolynomial.LinearSubst.BaseChange
 
 /-!
@@ -45,7 +44,7 @@ of ternary cubics to identities between polynomials in ten variables.
 * `TauCeti.GenusOneModel.TernaryCubic.coeffEquiv_linearSubstRep_zero`: the coefficient of `x³` after
   the substitution by `M` is the value at the first column of `M`.
 * `TauCeti.GenusOneModel.TernaryCubic.eq_zero_of_coeffEquiv_linearSubstRep_zero`: over a domain
-  with at least four elements, a cubic is zero if these coefficients vanish for all `M` with
+  with at least three elements, a cubic is zero if these coefficients vanish for all `M` with
   `det M ≠ 0`.
 * `TauCeti.GenusOneModel.TernaryCubic.exists_mapHomogeneousSubmodule_eq`: a linear change of
   variables in a ternary cubic is specialised from one over a domain of characteristic zero.
@@ -165,19 +164,29 @@ theorem coe_linearSubstRep_transvection {R : Type*} [CommRing R] (i j : Fin 3) (
     simpa only [mulVec_apply_eq_sum, map_apply, Pi.add_apply, Pi.single_apply] using hk
   simp [coe_coeffEquiv_symm, linearSubst_X, h]
 
-/-- A cubic over a domain with at least four elements is zero if the coefficient of `x³` vanishes
+/-- A cubic over a domain with at least three elements is zero if the coefficient of `x³` vanishes
 after every substitution with nonzero determinant. -/
 theorem eq_zero_of_coeffEquiv_linearSubstRep_zero {R : Type*} [CommRing R] [IsDomain R]
-    (hcard : 4 ≤ Cardinal.mk R) {W : homogeneousSubmodule (Fin 3) R 3}
+    (hcard : 3 ≤ Cardinal.mk R) {W : homogeneousSubmodule (Fin 3) R 3}
     (h : ∀ M : Matrix (Fin 3) (Fin 3) R, M.det ≠ 0 →
       coeffEquiv R (linearSubstRep (Fin 3) R 3 (op M) W) 0 = 0) : W = 0 := by
-  refine Subtype.ext <| ((mem_homogeneousSubmodule 3 _).mp W.property)
-    |>.eq_zero_of_forall_eval_eq_zero_of_eval_ne_zero (isHomogeneous_X R 0)
-      (mod_cast hcard) (X_ne_zero 0) fun p hp ↦ ?_
-  have hW := h ((1 : Matrix (Fin 3) (Fin 3) R).updateCol 0 p) (by simpa using hp)
-  have hp' : ((1 : Matrix (Fin 3) (Fin 3) R).updateCol 0 p).col 0 = p :=
-    funext fun i ↦ (col_apply _ 0 i).trans updateCol_self
-  rwa [coeffEquiv_linearSubstRep_zero, hp'] at hW
+  have hW := (mem_homogeneousSubmodule 3 _).mp W.property
+  refine Subtype.ext <| hW.eq_zero_of_forall_eval_eq_zero_of_le_card (fun p ↦ ?_) (mod_cast hcard)
+  obtain rfl | hp := eq_or_ne p 0
+  · rw [eval_zero, constantCoeff_eq]
+    exact hW.coeff_eq_zero (by simp)
+  · -- Some coordinate `p i` is nonzero: replace column `i` of the identity by `p`, and swap it
+    -- with column `0`.
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp hp
+    let M := ((1 : Matrix (Fin 3) (Fin 3) R).updateCol i p).submatrix id (Equiv.swap 0 i)
+    have hM : M.det ≠ 0 := by
+      rw [det_permute', det_one_updateCol]
+      exact mul_ne_zero ((Equiv.Perm.sign _).isUnit.map (Int.castRingHom R)).ne_zero hi
+    have hcol : M.col 0 = p := by
+      ext j
+      simp [M]
+    rw [← hcol, ← coeffEquiv_linearSubstRep_zero]
+    exact h M hM
 
 /-- **Reduction to characteristic zero.** Every pair of a matrix and a ternary cubic over a
 commutative ring is the base change of a pair over a domain of characteristic zero, in which the
