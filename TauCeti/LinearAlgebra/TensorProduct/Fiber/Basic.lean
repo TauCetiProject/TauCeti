@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RingTheory.Ideal.Quotient.ChineseRemainder
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import TauCeti.Algebra.GroupAction.AlgHom
+public import TauCeti.Algebra.GroupAction.AlgHom.Stabilizer
 public import TauCeti.LinearAlgebra.TensorProduct.SemilinearTensor
 
 /-!
@@ -182,10 +182,9 @@ private theorem smul_mem_ker_smul_top {ψ : A →ₐ[k] k} (g : G) {v : V}
     rw [smul_add]
     exact add_mem hx hy
   rw [smul_distrib_smul]
-  refine Submodule.smul_mem_smul (RingHom.mem_ker.2 ?_) Submodule.mem_top
-  change (MulOpposite.op g⁻¹ • ψ) (g • a) = 0
-  rw [AlgHom.op_smul_apply, inv_smul_smul]
-  exact ha
+  refine Submodule.smul_mem_smul ?_ Submodule.mem_top
+  rw [RingHom.mem_ker, AlgHom.coe_toRingHom] at ha ⊢
+  rw [AlgHom.op_smul_apply, inv_smul_smul, ha]
 
 /-- A translate `g • v` vanishes in the fibre at `ψ` if and only if `v` vanishes in the fibre at
 `ψ ∘ g`. -/
@@ -221,9 +220,11 @@ theorem pi_toFiber_bijective (hA : Function.Bijective (AlgHom.pi fun ψ : A →�
   have hbot : (⨅ ψ, I ψ) = ⊥ := eq_bot_iff.2 fun a ha ↦
     hA.1 (funext fun ψ ↦ by simpa [I, RingHom.mem_ker] using Submodule.mem_iInf _ |>.1 ha ψ)
   refine ⟨(injective_iff_map_eq_zero _).2 fun v hv ↦ ?_, fun z ↦ ?_⟩
-  · have hv' : v ∈ LinearMap.ker (LinearMap.pi fun ψ ↦ TensorProduct.mk A (A ⧸ I ψ) V 1) :=
-      LinearMap.mem_ker.2 <| funext fun ψ ↦ (equiv_toFiber ψ v).symm.trans <| by
-        simp [show ψ.toFiber V v = 0 from congr_fun hv ψ]
+  · have hv₀ (ψ : A →ₐ[k] k) : ψ.toFiber V v = 0 := by
+      simpa only [LinearMap.pi_apply, Pi.zero_apply] using congr_fun hv ψ
+    have hv' : v ∈ LinearMap.ker (LinearMap.pi fun ψ ↦ TensorProduct.mk A (A ⧸ I ψ) V 1) := by
+      refine LinearMap.mem_ker.2 (funext fun ψ ↦ ?_)
+      rw [LinearMap.pi_apply, Pi.zero_apply, ← equiv_toFiber, hv₀, map_zero]
     rwa [Ideal.ker_tensorProductMk_quotient V I hI, hbot, Submodule.bot_smul,
       Submodule.mem_bot] at hv'
   · obtain ⟨v, hv⟩ := Ideal.pi_tensorProductMk_quotient_surjective V I hI

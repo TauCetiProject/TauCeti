@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorProduct.Fiber
+public import TauCeti.LinearAlgebra.TensorProduct.Fiber.Basic
 public import TauCeti.RepresentationTheory.Coinduced.Semilinear.Basic
 
 /-!
@@ -96,7 +96,8 @@ theorem toCoindFiber_bijective [_root_.Finite (A →ₐ[k] k)]
   · -- `v` vanishes in the fibre at `ψ'` because `γ ψ' • v` vanishes in the fibre at `ψ`.
     refine (injective_iff_map_eq_zero _).1 (pi_toFiber_bijective hA).1 v (funext fun ψ' ↦ ?_)
     have h := (toFiber_smul_eq_zero_iff ψ (γ ψ') v).1 (by simpa using congr($hv (γ ψ')))
-    rwa [hγ] at h
+    rw [hγ] at h
+    simpa only [LinearMap.pi_apply, Pi.zero_apply] using h
   -- Lift `f (γ ψ')` to `w ψ'`, and take `v` with image `(γ ψ')⁻¹ • w ψ'` in each fibre at `ψ'`.
   choose w hw using fun ψ' ↦ toFiber_surjective ψ V (f (γ ψ'))
   obtain ⟨v, hv⟩ := (pi_toFiber_bijective hA).2 fun ψ' ↦ ψ'.toFiber V ((γ ψ')⁻¹ • w ψ')
@@ -109,7 +110,7 @@ theorem toCoindFiber_bijective [_root_.Finite (A →ₐ[k] k)]
     rw [mul_smul, ← AlgHom.op_smul_apply g ψ, hψ₁, h]
   have h : ψ.toFiber V (g • v) = ψ.toFiber V (g • (γ ψ₁)⁻¹ • w ψ₁) := by
     rw [← sub_eq_zero, ← map_sub, ← smul_sub, toFiber_smul_eq_zero_iff, hψ₁, map_sub, sub_eq_zero]
-    exact congr_fun hv ψ₁
+    simpa only [LinearMap.pi_apply] using congr_fun hv ψ₁
   rw [toCoindFiber_apply_apply, h, smul_smul]
   calc ψ.toFiber V ((g * (γ ψ₁)⁻¹) • w ψ₁)
       = (⟨_, hmem⟩ : ψ.stabilizer G) • ψ.toFiber V (w ψ₁) := toFiber_smul ψ ⟨_, hmem⟩ _
