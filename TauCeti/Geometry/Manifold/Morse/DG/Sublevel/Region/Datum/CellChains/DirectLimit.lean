@@ -74,7 +74,7 @@ In the same namespace:
   of data are maps induced by the identities.
 * `directLimitHomologyIso_refl`, `directLimitHomologyIso_symm`, `directLimitHomologyIso_trans`:
   compatibility of the isomorphisms for different choices of data.
-* `toDirectSystemLimit_comp_directSystemLimitIso_hom`,
+* `toDirectLimitFunctor_comp_directSystemLimitIso_hom`,
   `toDirectLimitHomology_comp_directSystemLimitIso_inv`: the comparison with the continuation system
   of direct map data is compatible with the maps from the regions.
 
@@ -446,36 +446,42 @@ variable [Subsingleton kˣ] [∀ n, DecidableEq (criticalPoints 𝓘(ℝ, E n) (
 of the direct system of direct map data `T n` along maps `g n` and homotopies `Hj n` is the direct
 limit of the DG Morse homologies along the direct maps in homology of the maps over `Y` given by
 `g n` and `Hj n`, for all cell chains, naturally in the DG local system. The isomorphism is
-compatible with the maps from the regions (`toDirectSystemLimit_comp_directSystemLimitIso_hom`). -/
+compatible with the maps from the regions (`toDirectLimitFunctor_comp_directSystemLimitIso_hom`). -/
 def directSystemLimitIso :
     (directSystem D T).directLimitFunctor.{0, 0, 0, uM} q ≅
       directLimitHomology Γ h (fun n ↦ .ofHomotopy _ (Hj n)) q where
   hom := directSystemLimitDesc T q (toDirectLimitHomology Γ h _ q) fun n ↦ by
     rw [(T n).whiskerRight_hom (Γ n) (Γ (n + 1)) (h (n + 1))]
     exact directHomologyMap_comp_toDirectLimitHomology Γ h _ q n
-  inv := directLimitHomologyDesc (toDirectSystemLimit T q) fun n ↦ by
-    rw [← (T n).whiskerRight_hom (Γ n) (Γ (n + 1)) (h (n + 1)),
-      whiskerRight_hom_comp_toDirectSystemLimit]
-  hom_inv_id := directSystemLimit_hom_ext T q fun n ↦ by
-    rw [toDirectSystemLimit_desc_assoc, toDirectLimitHomology_desc, Category.comp_id]
-  inv_hom_id := directLimitHomology_hom_ext fun n ↦ by
-    rw [toDirectLimitHomology_desc_assoc, toDirectSystemLimit_desc, Category.comp_id]
+  -- The maps from the regions to the direct limit of the direct system have the DG Morse complexes
+  -- of `D n` as sources only up to unfolding `directSystem`, so the steps below are matched by
+  -- unification instead of `rw`.
+  inv := directLimitHomologyDesc ((directSystem D T).toDirectLimitFunctor.{0, 0, 0, uM} q)
+    fun n ↦ (eq_whisker ((T n).whiskerRight_hom (Γ n) (Γ (n + 1)) (h (n + 1)) q).symm _).trans
+      (whiskerRight_hom_comp_toDirectLimitFunctor T q n)
+  hom_inv_id := ContinuationSystem.directLimitFunctor_hom_ext fun n ↦
+    (toDirectLimitFunctor_directSystemLimitDesc_assoc ..).trans <|
+      (toDirectLimitHomology_desc ..).trans (Category.comp_id _).symm
+  inv_hom_id := directLimitHomology_hom_ext fun n ↦
+    (toDirectLimitHomology_desc_assoc ..).trans <|
+      (toDirectLimitFunctor_directSystemLimitDesc ..).trans (Category.comp_id _).symm
 
 /-- The comparison of the direct limits along direct map data is compatible with the maps from the
 regions. -/
 @[reassoc (attr := simp)]
-theorem toDirectSystemLimit_comp_directSystemLimitIso_hom (n : ℕ) :
-    toDirectSystemLimit T q n ≫ (directSystemLimitIso.{uM} Γ h T q).hom =
-      toDirectLimitHomology Γ h _ q n := by
-  rw [directSystemLimitIso, toDirectSystemLimit_desc]
+theorem toDirectLimitFunctor_comp_directSystemLimitIso_hom (n : ℕ) :
+    (directSystem D T).toDirectLimitFunctor.{0, 0, 0, uM} q n ≫
+      (directSystemLimitIso.{uM} Γ h T q).hom = toDirectLimitHomology Γ h _ q n := by
+  rw [directSystemLimitIso]
+  exact toDirectLimitFunctor_directSystemLimitDesc ..
 
 /-- The inverse of the comparison of the direct limits along direct map data is compatible with the
 maps from the regions. -/
 @[reassoc (attr := simp)]
 theorem toDirectLimitHomology_comp_directSystemLimitIso_inv (n : ℕ) :
     toDirectLimitHomology Γ h _ q n ≫ (directSystemLimitIso.{uM} Γ h T q).inv =
-      toDirectSystemLimit T q n := by
-  rw [directSystemLimitIso, toDirectLimitHomology_desc]
+      (directSystem D T).toDirectLimitFunctor.{0, 0, 0, uM} q n :=
+  (Iso.comp_inv_eq _).mpr (toDirectLimitFunctor_comp_directSystemLimitIso_hom Γ h T q n).symm
 
 end DirectSystem
 

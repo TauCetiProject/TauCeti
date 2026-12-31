@@ -15,11 +15,12 @@ Let `W₀, W₁, …` be regions of closed manifolds with maps `φₙ : Wₙ →
 a DG Morse datum of every `φₙ`, with coefficients in a ring whose only unit is `1`, and let `Tₙ` be
 direct map data from `Dₙ` to `Dₙ₊₁`. They define a continuation system
 (`TauCeti.DGMorseRegionDatum.directSystem`), and the direct limit of its cohomology is a functor of
-the DG local system on `Y`. This file constructs the natural maps from the DG Morse homologies of
-the regions to this direct limit, and proves its universal property for natural maps and for maps at
-a single DG local system. They are the constructions of
-`TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.Coefficients` for an arbitrary continuation system,
-with compatibility required only for consecutive regions.
+the DG local system on `Y`. The maps from the DG Morse homologies of the regions to this direct
+limit are `TauCeti.ContinuationSystem.toDirectLimitFunctor` of the direct system, and the universal
+property of the direct limit, for natural maps and for maps at a single DG local system, is that of
+`TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.Coefficients` for an arbitrary continuation
+system. This file states this universal property with compatibility required only for consecutive
+regions, along the direct maps of the direct map data.
 
 Over an arbitrary commutative ring, the direct limit of the DG Morse homologies of a sequence of
 regions is defined from cell chains of the data instead of direct map data, in
@@ -30,22 +31,23 @@ limits are compared there (`TauCeti.DGMorseRegionDatum.CellChains.directSystemLi
 
 In the namespace `TauCeti.DGMorseRegionDatum`:
 
-* `toDirectSystemLimit`: the map from the DG Morse homology of a region to the direct limit of the
-  direct system of a sequence of direct map data.
-* `directSystemLimitDesc`, `directSystemLimitDescApp`: the maps out of this direct limit induced by
-  compatible maps out of the DG Morse homologies of the regions, naturally in the DG local system
-  and at one DG local system.
+* `directSystemLimitDesc`, `directSystemLimitDescApp`: the maps out of the direct limit of the
+  direct system of a sequence of direct map data induced by compatible maps out of the DG Morse
+  homologies of the regions, naturally in the DG local system and at one DG local system.
 
 ## Main results
 
 In the same namespace:
 
-* `whiskerRight_hom_comp_toDirectSystemLimit`: the maps from the regions are compatible with the
+* `whiskerRight_hom_comp_toDirectLimitFunctor`: the maps from the regions are compatible with the
   direct maps.
-* `toDirectSystemLimit_desc`, `directSystemLimit_hom_ext`: the universal property of the direct
-  limit for natural maps.
-* `toDirectSystemLimit_app_descApp`, `directSystemLimit_obj_hom_ext`: the universal property at one
-  DG local system.
+* `toDirectLimitFunctor_directSystemLimitDesc`: the natural map induced by compatible natural maps
+  restricts to each of them.
+* `toDirectLimitFunctor_app_directSystemLimitDescApp`: the same at one DG local system.
+
+Maps out of the direct limit are determined by the regions by
+`TauCeti.ContinuationSystem.directLimitFunctor_hom_ext` and
+`TauCeti.ContinuationSystem.directLimitFunctor_obj_hom_ext`.
 
 ## References
 
@@ -75,43 +77,18 @@ variable {Y : Type} [TopologicalSpace Y] {y₀ : Y} {k : Type} [CommRing k] [Sub
   {Hj : ∀ n, (φ n).Homotopy ((φ (n + 1)).comp ((g n).mapsToRestrict (hg n)))}
   (T : ∀ n, (D n).DirectMapDatum (D (n + 1)) (Hj n)) (q : ℤ)
 
-/-- **The map from a region to the direct limit of a direct system**: over a ring whose only unit is
-`1`, the natural map from the DG Morse homology of the region `W n` to the direct limit of the
-direct system `TauCeti.DGMorseRegionDatum.directSystem` of the direct map data `T`. It is
-`TauCeti.ContinuationSystem.toDirectLimitFunctor` for the direct system. -/
-def toDirectSystemLimit (n : ℕ) :
-    (D n).complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ q ⟶
-      (directSystem D T).directLimitFunctor.{0, 0, 0, uM} q :=
-  (directSystem D T).toDirectLimitFunctor.{0, 0, 0, uM} q n
-
-/-- The map from a region to the direct limit of a direct system at a DG local system is the
-inclusion into the colimit. -/
-theorem toDirectSystemLimit_app (n : ℕ)
-    (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
-    (toDirectSystemLimit T q n).app 𝓕 =
-      colimit.ι ((directSystem D T).homologyFunctor 𝓕.isDGRightModule q) n :=
-  (directSystem D T).toDirectLimitFunctor_app.{0, 0, 0, uM} q n 𝓕
-
-/-- The maps to the direct limit of a direct system at a DG local system are compatible with the
-maps of the direct system. -/
-@[reassoc]
-theorem directSystem_homologyFunctor_map_comp_toDirectSystemLimit_app {n m : ℕ} (hnm : n ≤ m)
-    (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
-    ((directSystem D T).homologyFunctor 𝓕.isDGRightModule q).map (homOfLE hnm) ≫
-        (toDirectSystemLimit T q m).app 𝓕 = (toDirectSystemLimit T q n).app 𝓕 :=
-  (directSystem D T).homologyFunctor_map_comp_toDirectLimitFunctor_app.{0, 0, 0, uM} q
-    (homOfLE hnm) 𝓕
-
 /-- The maps to the direct limit of a direct system are compatible with the direct maps of the
 direct map data. -/
-@[reassoc (attr := simp)]
-theorem whiskerRight_hom_comp_toDirectSystemLimit (n : ℕ) :
+@[simp, reassoc]
+theorem whiskerRight_hom_comp_toDirectLimitFunctor (n : ℕ) :
     Functor.whiskerRight (T n).hom.{uM} (HomologicalComplex.homologyFunctor _ _ q) ≫
-      toDirectSystemLimit T q (n + 1) = toDirectSystemLimit T q n :=
-  NatTrans.ext <| funext fun 𝓕 ↦ by
-    rw [NatTrans.comp_app, Functor.whiskerRight_app, HomologicalComplex.homologyFunctor_map,
-      ← directSystem_homologyFunctor_map_le_succ]
-    exact directSystem_homologyFunctor_map_comp_toDirectSystemLimit_app T q n.le_succ 𝓕
+      (directSystem D T).toDirectLimitFunctor.{0, 0, 0, uM} q (n + 1) =
+        (directSystem D T).toDirectLimitFunctor.{0, 0, 0, uM} q n :=
+  -- At `𝓕`, the composite is that of the map in homology of `(T n).hom.app 𝓕` with the map to the
+  -- direct limit, and that map in homology is the transition map of the direct system.
+  NatTrans.ext <| funext fun 𝓕 ↦
+    (eq_whisker (directSystem_homologyFunctor_map_le_succ D T 𝓕 q n).symm _).trans
+      ((directSystem D T).homologyFunctor_map_comp_toDirectLimitFunctor_app q (homOfLE n.le_succ) 𝓕)
 
 section App
 
@@ -146,18 +123,12 @@ def directSystemLimitDescApp (f : ∀ n, ((D n).complexFunctor.obj 𝓕).homolog
 
 /-- The map induced by compatible maps at a DG local system restricts to each of them. -/
 @[reassoc (attr := simp)]
-theorem toDirectSystemLimit_app_descApp (f : ∀ n, ((D n).complexFunctor.obj 𝓕).homology q ⟶ P)
+theorem toDirectLimitFunctor_app_directSystemLimitDescApp
+    (f : ∀ n, ((D n).complexFunctor.obj 𝓕).homology q ⟶ P)
     (hf : ∀ n, HomologicalComplex.homologyMap ((T n).hom.app 𝓕) q ≫ f (n + 1) = f n) (n : ℕ) :
-    (toDirectSystemLimit T q n).app 𝓕 ≫ directSystemLimitDescApp f hf = f n :=
+    ((directSystem D T).toDirectLimitFunctor.{0, 0, 0, uM} q n).app 𝓕 ≫
+      directSystemLimitDescApp f hf = f n :=
   ContinuationSystem.toDirectLimitFunctor_app_descApp.{0, 0, 0, uM} (S := directSystem D T) f _ n
-
-/-- Maps out of the direct limit of a direct system at a DG local system are determined by the
-regions. -/
-theorem directSystemLimit_obj_hom_ext
-    {g g' : ((directSystem D T).directLimitFunctor.{0, 0, 0, uM} q).obj 𝓕 ⟶ P}
-    (H : ∀ n, (toDirectSystemLimit T q n).app 𝓕 ≫ g = (toDirectSystemLimit T q n).app 𝓕 ≫ g') :
-    g = g' :=
-  ContinuationSystem.directLimitFunctor_obj_hom_ext.{0, 0, 0, uM} H
 
 end App
 
@@ -178,17 +149,13 @@ def directSystemLimitDesc
 
 /-- The natural map induced by compatible natural maps restricts to each of them. -/
 @[reassoc (attr := simp)]
-theorem toDirectSystemLimit_desc
+theorem toDirectLimitFunctor_directSystemLimitDesc
     (f : ∀ n, (D n).complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ q ⟶ G)
     (hf : ∀ n,
       Functor.whiskerRight (T n).hom (HomologicalComplex.homologyFunctor _ _ q) ≫ f (n + 1) = f n)
-    (n : ℕ) : toDirectSystemLimit T q n ≫ directSystemLimitDesc T q f hf = f n :=
+    (n : ℕ) :
+    (directSystem D T).toDirectLimitFunctor.{0, 0, 0, uM} q n ≫ directSystemLimitDesc T q f hf =
+      f n :=
   ContinuationSystem.toDirectLimitFunctor_desc.{0, 0, 0, uM} (S := directSystem D T) f _ n
-
-/-- Natural maps out of the direct limit of a direct system are determined by the regions. -/
-theorem directSystemLimit_hom_ext
-    {f f' : (directSystem D T).directLimitFunctor.{0, 0, 0, uM} q ⟶ G}
-    (H : ∀ n, toDirectSystemLimit T q n ≫ f = toDirectSystemLimit T q n ≫ f') : f = f' :=
-  ContinuationSystem.directLimitFunctor_hom_ext.{0, 0, 0, uM} H
 
 end TauCeti.DGMorseRegionDatum
