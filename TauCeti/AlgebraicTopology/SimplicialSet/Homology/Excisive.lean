@@ -11,8 +11,10 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 /-!
 # Comparing chains on a subcomplex and on its preimage
 
-For a monomorphism of simplicial sets, the inclusion into its image can be tested on the source
-by pulling back the subcomplex.
+Let `f : Y ⟶ X` be a monomorphism of simplicial sets and `K` a subcomplex of its image.
+The inclusion of `K` into the image induces a quasi-isomorphism on chains exactly when the
+inclusion of its preimage into `Y` does. This allows small-chain comparisons in a subspace
+to be tested in the ambient space.
 -/
 
 public section

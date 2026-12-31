@@ -31,7 +31,15 @@ The number of iterations depends on the simplex, so the resulting retraction is 
 the space.  The inclusion itself is natural, hence so is the induced isomorphism
 `smallSingularHomologyIso` on homology.
 
+For a family contained in a subset `S` of `X`, one can compare its small chains directly
+with the singular chains of `S` using the image of the inclusion of `S` into `X`.
+
 ## Main definitions and results
+
+* `TauCeti.TopCat.quasiIso_chainComplexMap_smallSingularSubcomplexToSubset_iff_homOfLE`:
+  for any family in `S`, test the quasi-isomorphism by inclusion into that image.
+* `TauCeti.TopCat.quasiIso_chainComplexMap_smallSingularSubcomplexToSubset`:
+  the comparison is a quasi-isomorphism when the family covers `S` and is open in `S`.
 
 * `TauCeti.comp_singularSubdivisionX_mem_chainRange`,
   `TauCeti.comp_singularPrismX_mem_chainRange`: barycentric subdivision and its prism operator

@@ -248,8 +248,8 @@ lemma smallSingularSubcomplexPairToSubset_comp_ofSubsetMap {T : Set Y} (hV : ∀
 with the inclusions of pairs associated to `A` and `A'`. -/
 @[reassoc]
 lemma toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairMap {A : Set X}
-    {A' : Set Y} {i : ι}
-    (h : A ⊆ W i) (h' : A' ⊆ V (r i)) (hA : Set.MapsTo f A A') :
+    {A' : Set Y} {i : ι} {j : κ}
+    (h : A ⊆ W i) (h' : A' ⊆ V j) (hA : Set.MapsTo f A A') :
     toSmallSingularSubcomplexPair X W h ≫
         X.smallSingularSubcomplexPairMap W V f r hf =
       TopPair.toSSetPair.map (TopPair.ofSubsetMap f hA) ≫
