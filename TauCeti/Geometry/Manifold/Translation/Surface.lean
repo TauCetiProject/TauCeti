@@ -46,6 +46,8 @@ biholomorphism off `0`, and a homeomorphism that is holomorphic off a finite set
   maximal translation atlas.
 * `TauCeti.mem_maximalAtlas_translationGroupoid_of_countable_of_eventuallyEq_add_chartAt`:
   a chart that is a translation chart off a countable set is a translation chart.
+* `TauCeti.TranslationSurface.ext`: a translation surface is determined by its cone points, their
+  multiplicities and its translation atlas.
 * `TauCeti.TranslationSurface.atlas_ofMarkedPoints_subset_maximalAtlas`: marked points do not change
   the surface.
 * `TauCeti.TranslationSurface.isManifold`: a translation surface is a complex-analytic manifold.
@@ -361,6 +363,21 @@ namespace TranslationSurface
 variable [CompactSpace X] [ConnectedSpace X] [T2Space X] (T : TranslationSurface X)
 
 attribute [instance] translationAtlas hasGroupoid
+
+/-- Two translation surfaces are equal if they have the same cone points, with the same
+multiplicities, and the same translation atlas. The atlases are compared by `HEq` because they are
+atlases on the complements of two sets that are only propositionally equal. -/
+@[ext]
+protected theorem ext {T T' : TranslationSurface X} (conePoints : T.conePoints = T'.conePoints)
+    (translationAtlas : T.translationAtlas ≍ T'.translationAtlas)
+    (multiplicity : ∀ p (hp : p ∈ T.conePoints) (hp' : p ∈ T'.conePoints),
+      T.multiplicity ⟨p, hp⟩ = T'.multiplicity ⟨p, hp'⟩) : T = T' := by
+  cases T
+  cases T'
+  cases conePoints
+  cases translationAtlas
+  congr
+  exact funext fun p ↦ multiplicity p p.property p.property
 
 /-- The cone angle `2 * π * k` at a cone point of multiplicity `k`. -/
 noncomputable def coneAngle (p : T.conePoints) : ℝ :=

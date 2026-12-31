@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RingHom.Etale
+public import TauCeti.RingTheory.Ideal.Maps
 import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Ideal.Quotient.Frobenius
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
@@ -25,6 +27,10 @@ square-zero ideal of `B`, the Frobenius of `B` kills `J`, so ring maps from perf
 uniquely along `B → B ⧸ J` (`Ideal.bijective_mk_comp_ringHom`). In particular maps from a perfect
 algebra over a finite field lift uniquely along surjections with nilpotent kernel.
 
+A formally étale map `L → L'` that induces an isomorphism `L ⧸ I ≃ L' ⧸ I'` induces isomorphisms
+modulo all powers of `I` and `I'`, since the inverse lifts along the reductions
+`L ⧸ I ^ n → L ⧸ I`.
+
 ## Main results
 
 * `Algebra.FormallyEtale.existsUnique_lift_of_surjective`: every `A`-algebra map from a formally
@@ -36,6 +42,8 @@ algebra over a finite field lift uniquely along surjections with nilpotent kerne
   `p` is formally étale.
 * `Algebra.FormallyEtale.existsUnique_lift_of_perfectRing`: unique lifting for maps from a perfect
   algebra over the finite residue field of a local ring `O`, stated for `O`-algebra maps.
+* `TauCeti.Algebra.FormallyEtale.quotientMap_pow_bijective`: a formally étale map which is bijective
+  modulo `I` and `I'` is bijective modulo `I ^ n` and `I' ^ n`.
 * `AlgHom.existsUnique_lift_kerSquareLift`: unique lifting along `θ.kerSquareLift` for any
   surjective `θ : R →ₐ[A] B`.
 * `AlgHom.formallyEtale_iff_existsUnique_lift_quotient`: a homomorphism of `R`-algebras is formally
@@ -157,6 +165,57 @@ theorem existsUnique_lift_of_perfectRing {O A B C : Type*} [CommRing O] [IsLocal
       (AlgHom.ext fun b ↦ DFunLike.congr_fun hψ b)) a⟩
 
 end Algebra.FormallyEtale
+
+/-- **Infinitesimal invariance of formally étale maps.** Let `L → L'` be formally étale and carry
+the ideal `I` into `I'`. If the map `L ⧸ I → L' ⧸ I'` is an isomorphism, then so is
+`L ⧸ I ^ n → L' ⧸ I' ^ n` for every `n`. No finiteness is required. The induced map of adic
+completions is then an isomorphism by `AdicCompletion.mapₐ_bijective`. -/
+theorem TauCeti.Algebra.FormallyEtale.quotientMap_pow_bijective {L L' : Type*} [CommRing L]
+    [CommRing L'] [Algebra L L'] [Algebra.FormallyEtale L L'] {I : Ideal L} {I' : Ideal L'}
+    (hI : I ≤ I'.comap (algebraMap L L'))
+    (h : Function.Bijective (Ideal.quotientMap I' (algebraMap L L') hI)) (n : ℕ) :
+    Function.Bijective (Ideal.quotientMap (I' ^ n) (algebraMap L L')
+      (Ideal.pow_le_comap_pow_of_le_comap (algebraMap L L') hI n)) := by
+  obtain rfl | hn := eq_or_ne n 0
+  · have h₁ : Subsingleton (L ⧸ I ^ 0) := Ideal.Quotient.subsingleton_iff.2 (by simp)
+    have h₂ : Subsingleton (L' ⧸ I' ^ 0) := Ideal.Quotient.subsingleton_iff.2 (by simp)
+    exact ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
+  -- The reductions `p` and `q` have nilpotent kernels.
+  let p : L ⧸ I ^ n →ₐ[L] L ⧸ I := Ideal.Quotient.factorₐ L (Ideal.pow_le_self hn)
+  let q : L' ⧸ I' ^ n →ₐ[L] L' ⧸ I' := Ideal.Quotient.factorₐ L (Ideal.pow_le_self hn)
+  have hp : RingHom.ker (p : L ⧸ I ^ n →+* L ⧸ I) ^ n = ⊥ := by
+    rw [Ideal.Quotient.coe_factorₐ, Ideal.Quotient.factor_ker, ← Ideal.map_pow,
+      Ideal.map_quotient_self]
+  have hq : RingHom.ker (q : L' ⧸ I' ^ n →+* L' ⧸ I') ^ n = ⊥ := by
+    rw [Ideal.Quotient.coe_factorₐ, Ideal.Quotient.factor_ker, ← Ideal.map_pow,
+      Ideal.map_quotient_self]
+  let e : (L ⧸ I) ≃ₐ[L] L' ⧸ I' := .ofBijective (Ideal.quotientMapₐ I' (Algebra.ofId L L') hI) h
+  let φ := Ideal.quotientMapₐ (I' ^ n) (Algebra.ofId L L')
+    (Ideal.pow_le_comap_pow_of_le_comap _ hI n)
+  -- The inverse `g` lifts the reduction `L' → L' ⧸ I' ≃ L ⧸ I` to `L ⧸ I ^ n`.
+  obtain ⟨g, hg, -⟩ := Algebra.FormallyEtale.existsUnique_lift_of_surjective p
+    (Ideal.Quotient.factor_surjective (Ideal.pow_le_self hn)) ⟨n, hp⟩
+    ((e.symm : (L' ⧸ I') →ₐ[L] L ⧸ I).comp (Ideal.Quotient.mkₐ L I'))
+  have hφg : φ.comp g = Ideal.Quotient.mkₐ L (I' ^ n) := by
+    refine Algebra.FormallyUnramified.lift_unique' q ⟨n, hq⟩ _ _ ?_
+    have hφ : q.comp φ = (e : (L ⧸ I) →ₐ[L] L' ⧸ I').comp p :=
+      Ideal.Quotient.algHom_ext _ (Subsingleton.elim _ _)
+    refine AlgHom.ext fun y ↦ (DFunLike.congr_fun hφ (g y)).trans ?_
+    simpa [q] using congrArg e (DFunLike.congr_fun hg y)
+  have hker : ∀ x ∈ I' ^ n, g x = 0 := by
+    have hle₁ : I' ≤ (RingHom.ker (p : L ⧸ I ^ n →+* L ⧸ I)).comap (g : L' →+* L ⧸ I ^ n) :=
+      fun x hx ↦ congr($hg x).trans <| by
+        rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.2 hx,
+          map_zero]
+    intro x hx
+    have := Ideal.map_mem_pow_of_le_comap _ hle₁ hx
+    rwa [hp] at this
+  have hgφ : (Ideal.Quotient.liftₐ (I' ^ n) g hker).comp φ = .id L _ :=
+    Ideal.Quotient.algHom_ext _ (Subsingleton.elim _ _)
+  refine ⟨Function.LeftInverse.injective (g := Ideal.Quotient.liftₐ (I' ^ n) g hker)
+    fun x ↦ congr($hgφ x), fun y ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+  exact ⟨g x, congr($hφg x)⟩
 
 namespace AlgHom
 

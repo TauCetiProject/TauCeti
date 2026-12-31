@@ -155,7 +155,8 @@ theorem exists_equiv_sigma_fin_and_eq_div {ι : Type*} [Fintype ι] {s : ι → 
 number divides its multiplicity. -/
 theorem isNewtonVector_iff_antitone_and_forall_den_dvd {ν : Fin n → ℚ} :
     IsNewtonVector ν ↔ Antitone ν ∧ ∀ q : ℚ, q.den ∣ #{i | ν i = q} := by
-  rw [← forall_exists_int_card_mul_eq_iff_forall_den_dvd]
+  simp only [← Finset.univ.forall_exists_int_card_mul_eq_iff_forall_den_dvd, Finset.mem_univ,
+    forall_const]
   exact ⟨fun h ↦ ⟨h.antitone, h.exists_int_card_mul_eq⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- A decreasing integral vector is a Newton vector. -/

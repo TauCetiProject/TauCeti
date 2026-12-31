@@ -20,6 +20,13 @@ with `γ • ·` on `M`, and smoothness descends along `f`
 (`Manifold.IsSubmersion.contMDiff_comp_iff`). This applies to an action commuting with a group
 whose orbit space is a quotient manifold, for which the quotient map is such a submersion.
 
+Joint smoothness descends in the same way. If a manifold `L` acts on `N` and the action lifts
+along `f` to a `C^m` map `a : L × M → M`, `l • f x = f (a (l, x))`, then the action of `L` on `N`
+is `C^m` (`Manifold.IsSubmersion.contMDiffSMul`, with the additive version
+`Manifold.IsSubmersion.contMDiffVAdd`): near a point of `N`, the action is `f` composed with `a`
+and a local section of `f`. The lift need not be an action, which allows actions on one factor of
+a product to descend to a quotient of the product.
+
 ## References
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Theorem 4.29
@@ -55,5 +62,27 @@ theorem IsSubmersion.contMDiffConstSMul [I.Boundaryless] [ContMDiffConstSMul I m
     funext fun x ↦ (hf γ x).symm
   rw [hcomm]
   exact (h.contMDiff.of_le hm).comp (contMDiff_const_smul γ)
+
+/-- **Smooth actions descend along surjective submersions.** Let `f : M → N` be a surjective `C^n`
+submersion with boundaryless source, `m ≤ n`, and let `L` act on `N`. If the action lifts along `f`
+to a `C^m` map `a : L × M → M`, `l • f x = f (a (l, x))`, then the action of `L` on `N` is `C^m`. -/
+@[to_additive /-- **Smooth additive actions descend along surjective submersions.** Let
+`f : M → N` be a surjective `C^n` submersion with boundaryless source, `m ≤ n`, and let `L` act
+additively on `N`. If the action lifts along `f` to a `C^m` map `a : L × M → M`,
+`l +ᵥ f x = f (a (l, x))`, then the action of `L` on `N` is `C^m`. -/]
+theorem IsSubmersion.contMDiffSMul [I.Boundaryless] {EL HL L : Type*} [NormedAddCommGroup EL]
+    [NormedSpace 𝕜 EL] [TopologicalSpace HL] {IL : ModelWithCorners 𝕜 EL HL} [TopologicalSpace L]
+    [ChartedSpace HL L] [SMul L N] (h : IsSubmersion I J n f) (hsurj : Surjective f)
+    (hm : m ≤ n) {a : L × M → M} (ha : ContMDiff (IL.prod I) I m a)
+    (hfa : ∀ (l : L) (x : M), l • f x = f (a (l, x))) : ContMDiffSMul IL J m L N := by
+  refine ⟨fun ⟨l, y⟩ ↦ ?_⟩
+  obtain ⟨U, hU, hyU, s, hs, hfs⟩ := h.exists_contMDiffOn_section_of_surjective hsurj y
+  -- Near `(l, y)` the action is `(l', y') ↦ f (a (l', s y'))` for the local section `s`.
+  have hd : ContMDiffAt (IL.prod J) I m (fun q : L × N ↦ a (q.1, s q.2)) (l, y) :=
+    ha.contMDiffAt.comp _ (contMDiffAt_fst.prodMk
+      (((hs.of_le hm).contMDiffAt (hU.mem_nhds hyU)).comp _ contMDiffAt_snd))
+  refine ((h.contMDiff.of_le hm).contMDiffAt.comp _ hd).congr_of_eventuallyEq ?_
+  filter_upwards [(hU.preimage continuous_snd).mem_nhds hyU] with q hq
+  exact (congrArg (q.1 • ·) (hfs q.2 hq)).symm.trans (hfa q.1 _)
 
 end Manifold
