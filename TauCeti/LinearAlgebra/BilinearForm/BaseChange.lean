@@ -77,6 +77,10 @@ compared with its real extension.
   the pullback along `TensorProduct.lid R M : R ⊗[R] M ≃ M`.
 * `LinearMap.BilinForm.baseChange_one_tmul_one_tmul`: scalar extension carries a form along
   `x ↦ 1 ⊗ₜ x`, with values mapped by `algebraMap`.
+* `LinearMap.BilinForm.comap_mk_orthogonal_baseChange`: contraction recovers the original
+  perpendicular after injective scalar extension.
+* `LinearMap.BilinForm.comap_mk_baseChange_orthogonal`: every right perpendicular is
+  recovered by extending scalars along an injection and contracting.
 * `LinearMap.BilinForm.iIsOrtho.baseChange`: scalar extension carries an orthogonal family
   `v i` to the orthogonal family `1 ⊗ₜ v i`.
 * `LinearMap.BilinForm.isSymm_baseChange`: scalar extension preserves symmetric forms.
@@ -381,6 +385,30 @@ theorem baseChange_self_apply (B : LinearMap.BilinForm R M) (x y : R ⊗[R] M) :
 theorem baseChange_one_tmul_one_tmul (B : LinearMap.BilinForm R M) (x y : M) :
     B.baseChange A ((1 : A) ⊗ₜ x) ((1 : A) ⊗ₜ y) = algebraMap R A (B x y) := by
   rw [baseChange_tmul, mul_one, Algebra.algebraMap_eq_smul_one]
+
+/-- Over an injective scalar extension, contracting the perpendicular of the extended
+submodule recovers its integral perpendicular. -/
+@[simp]
+theorem comap_mk_orthogonal_baseChange (S : Type*) [CommSemiring S] [Algebra R S]
+    [FaithfulSMul R S] (B : LinearMap.BilinForm R M) (L : Submodule R M) :
+    (((B.baseChange S).orthogonal (L.baseChange S)).restrictScalars R).comap
+      (TensorProduct.mk R S M 1) = B.orthogonal L := by
+  ext y
+  rw [Submodule.mem_comap, Submodule.restrictScalars_mem, Submodule.baseChange_eq_span,
+    orthogonal, Submodule.mem_orthogonalBilin_span, mem_orthogonal_iff]
+  simp only [Submodule.map_coe, SetLike.mem_coe, Set.forall_mem_image,
+    TensorProduct.mk_apply, baseChange_one_tmul_one_tmul,
+    map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective R S)]
+
+/-- Extending a right perpendicular along an injective scalar map and contracting
+recovers the perpendicular, even when it has no complement. -/
+@[simp]
+theorem comap_mk_baseChange_orthogonal (S : Type*) [CommSemiring S] [Algebra R S]
+    [FaithfulSMul R S] (B : LinearMap.BilinForm R M) (L : Submodule R M) :
+    (((B.orthogonal L).baseChange S).restrictScalars R).comap
+      (TensorProduct.mk R S M 1) = B.orthogonal L := by
+  rw [← comap_mk_orthogonal_baseChange S B L]
+  exact (Submodule.baseChange_gc R M S).u_l_u_eq_u _
 
 /-- Scalar extension carries an orthogonal family `v i` to the orthogonal family `1 ⊗ₜ v i`. -/
 theorem iIsOrtho.baseChange {ι : Type*} {B : LinearMap.BilinForm R M} {v : ι → M}
