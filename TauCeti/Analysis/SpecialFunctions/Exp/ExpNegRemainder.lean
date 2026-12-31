@@ -48,7 +48,7 @@ theorem abs_expNegRemainder_le {y r : ℝ} (h : |y * r| ≤ 1) :
   have heq : Real.exp ((-y) * r) - 1 + y * r = Real.exp ((-y) * r) - 1 - (-y) * r := by ring
   rw [expNegRemainder_def, heq]
   exact h'.trans_eq (by ring)
-/-- Scaling both arguments by a nonzero factor leaves the remainder unchanged. -/
+/-- Multiplying `y` by a nonzero `B` and dividing `r` by `B` leaves the remainder unchanged. -/
 theorem expNegRemainder_mul_div (y r B : ℝ) (hB : B ≠ 0) :
     expNegRemainder (B * y) (r / B) = expNegRemainder y r := by
   simp only [expNegRemainder_def]

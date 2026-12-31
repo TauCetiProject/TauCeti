@@ -206,6 +206,24 @@ protected theorem TendstoInDistribution.congr' {l : Filter ι}
   h.congr_map hY (h.aemeasurable_limit.congr hZT)
     (hXY.mono fun _ hi ↦ Measure.map_congr hi) (Measure.map_congr hZT)
 
+/-- Rescaling the norming constants by `c` rescales the limit random variable by `c⁻¹`. -/
+theorem TendstoInDistribution.div_const_mul {ι Ω : Type*} [MeasurableSpace Ω]
+    {l : Filter ι} {P : Measure Ω} [IsProbabilityMeasure P]
+    {Y : ι → Ω → ℝ} {a : ι → ℝ} {Z : ℝ → ℝ} {ν : Measure ℝ} [IsProbabilityMeasure ν]
+    {c : ℝ} (hconv : TendstoInDistribution (fun i ω => Y i ω / a i) l Z (fun _ => P) ν) :
+    TendstoInDistribution (fun i ω => Y i ω / (c * a i)) l (fun x => c⁻¹ * Z x)
+      (fun _ => P) ν := by
+  let g : ℝ → ℝ := fun x => c⁻¹ * x
+  have hcomp := hconv.continuous_comp (g := g) (by fun_prop)
+  have hkey (i : ι) (ω : Ω) : g (Y i ω / a i) = Y i ω / (c * a i) := by
+    simp only [g]
+    rw [div_eq_mul_inv, div_eq_mul_inv, mul_inv]
+    ring
+  have hY : ∀ i, AEMeasurable (fun ω : Ω => Y i ω / (c * a i)) P := fun i =>
+    (hcomp.forall_aemeasurable i).congr (Eventually.of_forall fun ω => hkey i ω)
+  exact hcomp.congr' hY (Eventually.of_forall fun i => Eventually.of_forall fun ω => hkey i ω)
+    (Eventually.of_forall fun _ => rfl)
+
 /-- Pushing the law of an almost everywhere measurable `V` forward along a continuous map `g`, as a
 finite measure, gives the law of `g ∘ V`. -/
 private lemma toFiniteMeasure_map_toProbabilityMeasure_map {Ω₀ F : Type*} {m₀ : MeasurableSpace Ω₀}

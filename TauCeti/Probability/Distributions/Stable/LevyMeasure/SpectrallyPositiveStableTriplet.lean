@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.Probability.Distributions.Stable.LevyMeasure.Triplet
 public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
+public import TauCeti.Probability.Distributions.Stable.Classification
 public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Zero
 public import TauCeti.Probability.Distributions.Pareto.Basic
 public import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -69,6 +70,12 @@ theorem tripletLogLaplace_spectrallyPositiveStableTriplet {α : ℝ} (hα : α �
   rw [← hT.logLaplace_eq (ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet hα) hy,
     TauCeti.logLaplace_def]
   exact cgf_id_stableMeasure_stableScale hα1 hy
+/-- The spectrally positive stable law `S₀(α, 1, s_α, m_α)` has stable index `α`. -/
+theorem isStableLawWithIndex_stableMeasure_stableScale {α : ℝ} (hα : α ∈ Ioc 1 2) :
+    IsStableLawWithIndex α (stableMeasure α 1 (stableScale α) (stableLocation α)) := by
+  have hα0 : α ∈ Ioc (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
+  exact isStableLawWithIndex_stableMeasure hα0 (by simp)
+    (stableScale_pos hα) (stableLocation α)
 /-- For `c > 0`, `id` is integrable against the stable Lévy measure over `(c, ∞)`. -/
 theorem integrableOn_id_spectrallyPositiveStableTriplet_Ioi {α c : ℝ} (hα : α ∈ Ioo 1 2)
     (hc : 0 < c) : IntegrableOn (fun r : ℝ => r) (Ioi c)

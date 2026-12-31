@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import TauCeti.Probability.GaltonWatson.Survival.Slack
+public import TauCeti.Probability.GaltonWatson.Defect
+public import TauCeti.Topology.Order.Monotone.JointContinuity
 public import TauCeti.Probability.GaltonWatson.OffspringSum.Stable
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Laplace
 public import TauCeti.Analysis.SpecialFunctions.Log.Limits
@@ -27,8 +28,8 @@ open MeasureTheory ProbabilityTheory Filter Set Topology
 open TauCeti TauCeti.Probability
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
-/-- For critical probability `ν`, `B ≠ 0` and `0 < u < 1`, `D u` is the integral of the exponential
-remainder at scale `B` of the centered coordinate `ω 0 - 1`. -/
+/-- For critical probability `ν`, `B ≠ 0` and `0 < u < 1`, `D u` is `(1 - u)` times the integral
+of the exponential remainder at scale `B` of the centered coordinate `ω 0 - 1`. -/
 private theorem pgfDefect_eq_mul_integral_infinitePi {ν : Measure ℕ} [IsProbabilityMeasure ν]
     (hcrit : ν.offspringMean = 1) {B u : ℝ} (hB : B ≠ 0) (hu0 : 0 < u) (hu1 : u < 1) :
     ν.pgfDefect u = (1 - u) * ∫ ω : ℕ → ℕ,
@@ -69,20 +70,12 @@ theorem tendsto_natCast_mul_pgfDefect_div {ν : Measure ℕ} [IsProbabilityMeasu
   have hQstable : IsStableLawWithIndex α Q := by
     simpa only [Q] using isStableLawWithIndex_stableMeasure_stableScale ⟨hα.1, hα.2.le⟩
   let : IsProbabilityMeasure Q := hQstable.isProbabilityMeasure
-  have hhiid := isIndependentIdenticallyDistributed_centered_infinitePi (ν := ν)
-  have hindep : iIndepFun X P := by simpa only [P, X] using hhiid.iIndepFun
-  have hident : ∀ i, IdentDistrib (X i) (X 0) P P := fun i => by
-    simpa only [P, X] using hhiid.identDistrib i 0
-  have hconvQ : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n)
-      atTop id (fun _ : ℕ => P) Q := by
-    simpa only [P, X, Q] using
-      tendstoInDistribution_sum_centered_infinitePi (Q := Q) (by simpa only [Q] using hconv)
-  have hconvQ0 : TendstoInDistribution
-      (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id (fun _ : ℕ => P) Q := by
-    simpa only [sub_zero] using hconvQ
+  obtain ⟨hindep, hident, hconvQ⟩ :=
+    iIndepFun_identDistrib_tendstoInDistribution_centered_infinitePi (ν := ν) (Q := Q)
+      (by simpa only [Q] using hconv)
   have hBtop : Tendsto B atTop atTop :=
-    ProbabilityTheory.iIndepFun.tendsto_norming_atTop hindep (b := fun _ : ℕ => (0 : ℝ))
-      hident hB hQstable.not_isDegenerate hconvQ0
+    tendsto_norming_atTop_centered_infinitePi hQstable.not_isDegenerate hB
+      (by simpa only [Q] using hconv)
   have hX0int : Integrable (X 0) P :=
     iIndepFun.integrable_of_tendstoInDistribution hindep hident hQstable hα.1 hconvQ
   have hcrit : ν.offspringMean = 1 :=

@@ -58,12 +58,14 @@ automatically stable
 
 * `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_truncate_sub_div`,
   `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_variance_truncate_div_sq`: the two limits above.
+* `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_mul_cutoff`: for a bounded continuous
+  `f` vanishing near `0`, `n E[f (X 0 / B n)] → ∫ f` against `T.levyMeasure`.
 * `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_truncate_const_mul_sub_div`: `n`
   times the first moment truncated at `c * |a n|`, minus `b n`, divided by `a n` converges to `c`
   times the drift of `T.mapAffine (c⁻¹) 0`.
-* `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_truncate_div_sq`: `n` times the
-  integral of `(truncate (c * |B n|) (X 0) / B n)²` converges to the Gaussian variance of `T` plus
-  the integral of `r²` over `[-c, c]` against the Lévy measure of `T`.
+* `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_truncate_const_mul_div_sq`: `n`
+  times the integral of `(truncate (c * |B n|) (X 0) / B n)²` converges to the Gaussian variance
+  of `T` plus the integral of `r²` over `[-c, c]` against the Lévy measure of `T`.
 * `ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_mul_integral_truncate_div`:
   `(S n - n E[X 0; |X 0| ≤ |a n|]) / a n` converges in distribution to `ν` translated by minus its
   drift.
@@ -90,30 +92,43 @@ public section
 open MeasureTheory Filter Set TauCeti Real
 open scoped ENNReal NNReal Topology
 
-namespace MeasureTheory
-
-/-- Rescaling norming constants by `c > 0` rescales the limit random variable by `c⁻¹`. -/
-theorem TendstoInDistribution.div_const_mul {ι Ω : Type*} [MeasurableSpace Ω]
-    {l : Filter ι} {P : Measure Ω} [IsProbabilityMeasure P]
-    {Y : ι → Ω → ℝ} {a : ι → ℝ} {Z : ℝ → ℝ} {ν : Measure ℝ} [IsProbabilityMeasure ν]
-    {c : ℝ} (hconv : TendstoInDistribution (fun i ω => Y i ω / a i) l Z (fun _ => P) ν)
-    (hc : 0 < c) :
-    TendstoInDistribution (fun i ω => Y i ω / (c * a i)) l (fun x => c⁻¹ * Z x) (fun _ => P) ν := by
-  let g : ℝ → ℝ := fun x => c⁻¹ * x
-  have hcomp := hconv.continuous_comp (g := g) (by fun_prop)
-  have hkey (i : ι) (ω : Ω) : g (Y i ω / a i) = Y i ω / (c * a i) := by
-    simp only [g]; field_simp [hc.ne']
-  have hY : ∀ i, AEMeasurable (fun ω : Ω => Y i ω / (c * a i)) P := fun i =>
-    (hcomp.forall_aemeasurable i).congr (Eventually.of_forall fun ω => hkey i ω)
-  exact hcomp.congr' hY (Eventually.of_forall fun i => Eventually.of_forall fun ω => hkey i ω)
-    (Eventually.of_forall fun _ => rfl)
-
-end MeasureTheory
-
 namespace ProbabilityTheory.iIndepFun
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
   {a b : ℕ → ℝ} {ν : Measure ℝ} [IsProbabilityMeasure ν] {T : LevyTriplet}
+
+/-- Rescaling the norming by `c > 0` scales the limit law and its triplet by `c⁻¹`, and carries
+convergence in distribution to the rescaled norming. -/
+private theorem stableLaw_and_tendstoInDistribution_div_const_mul {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] {Y : ℕ → Ω → ℝ} {a : ℕ → ℝ}
+    {ν : Measure ℝ} [IsProbabilityMeasure ν] {T : LevyTriplet}
+    (hν : IsStableLaw ν) (hT : HasLevyTriplet ν T)
+    (hconv : TendstoInDistribution (fun n ω => Y n ω / a n) atTop id (fun _ : ℕ => P) ν)
+    {c : ℝ} (hc : 0 < c) :
+    IsStableLaw (ν.map fun x : ℝ => c⁻¹ * x) ∧
+      HasLevyTriplet (ν.map fun x : ℝ => c⁻¹ * x)
+        (T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0) ∧
+      TendstoInDistribution (fun n ω => Y n ω / (c * a n)) atTop id (fun _ : ℕ => P)
+        (ν.map fun x : ℝ => c⁻¹ * x) := by
+  let νc : Measure ℝ := ν.map fun x : ℝ => c⁻¹ * x
+  let Tc : LevyTriplet := T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0
+  have hνc : IsStableLaw νc := by
+    have h := hν.map_mul_add (a := c⁻¹) (by positivity) 0
+    simpa only [νc, add_zero] using h
+  have hTc : HasLevyTriplet νc Tc := by
+    have h := hT.map_mul_add (a := c⁻¹) (by positivity) 0
+    simpa only [νc, Tc, add_zero] using h
+  have hconv_lim := hconv.div_const_mul (c := c)
+  have hconv_c : TendstoInDistribution (fun n ω => Y n ω / (c * a n))
+      atTop id (fun _ : ℕ => P) νc := by
+    refine hconv_lim.congr_map (fun n => hconv_lim.forall_aemeasurable n) aemeasurable_id ?_ ?_
+    · filter_upwards with n
+      apply Measure.map_congr
+      filter_upwards with ω
+      rfl
+    · simp only [id_eq, νc, Measure.map_id]
+  exact ⟨by simpa only [νc] using hνc, by simpa only [νc, Tc] using hTc,
+    by simpa only [νc] using hconv_c⟩
 
 /-- Truncating the centred row `(x - b / n) / a` at level `1`, after a shift by `b / (n a)`, is
 truncating `x` at level `|a|`. -/
@@ -274,24 +289,8 @@ theorem tendsto_natCast_mul_integral_truncate_const_mul_sub_div {Ω : Type*}
       (fun _ : ℕ => P) ν) {c : ℝ} (hc : 0 < c) :
     Tendsto (fun n : ℕ => (n * ∫ ω, Real.truncate (c * |a n|) (X 0 ω) ∂P - b n) / a n) atTop
       (𝓝 (c * (T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0).drift)) := by
-  let νc : Measure ℝ := ν.map fun x : ℝ => c⁻¹ * x
-  let Tc : LevyTriplet := T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0
-  have hνc : IsStableLaw νc := by
-    have h := hν.map_mul_add (a := c⁻¹) (by positivity) 0
-    simpa only [νc, add_zero] using h
-  have hTc : HasLevyTriplet νc Tc := by
-    have h := hT.map_mul_add (a := c⁻¹) (by positivity) 0
-    simpa only [νc, Tc, add_zero] using h
-  have hconv_lim := hconv.div_const_mul hc
-  have hconv_c : TendstoInDistribution
-      (fun n ω => (∑ i ∈ Finset.range n, X i ω - b n) / (c * a n))
-      atTop id (fun _ : ℕ => P) νc := by
-    refine hconv_lim.congr_map (fun n => hconv_lim.forall_aemeasurable n) aemeasurable_id ?_ ?_
-    · filter_upwards with n
-      apply Measure.map_congr
-      filter_upwards with ω
-      rfl
-    · simp only [id_eq, νc, Measure.map_id]
+  obtain ⟨hνc, hTc, hconv_c⟩ := stableLaw_and_tendstoInDistribution_div_const_mul
+    (Y := fun n ω => ∑ i ∈ Finset.range n, X i ω - b n) (a := a) hν hT hconv hc
   have hlim := hindep.tendsto_natCast_mul_integral_truncate_sub_div
     (a := fun n => c * a n) (b := b) hident hνc hTc hconv_c
   have h2 := hlim.const_mul c
@@ -299,8 +298,55 @@ theorem tendsto_natCast_mul_integral_truncate_const_mul_sub_div {Ω : Type*}
   filter_upwards with n
   rw [abs_mul, abs_of_pos hc, ← mul_div_assoc, mul_div_mul_left _ _ hc.ne']
 
+/-- For normalized centered i.i.d. sums converging to `ν` with triplet `T`, `n` times the
+expectation of a bounded continuous function vanishing near `0` converges to its integral against
+`T.levyMeasure`. -/
+theorem tendsto_natCast_mul_integral_mul_cutoff {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    {ν : Measure ℝ} [IsProbabilityMeasure ν] {T : LevyTriplet} (hT : HasLevyTriplet ν T)
+    {B : ℕ → ℝ}
+    (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
+      (fun _ : ℕ => P) ν)
+    {f : ℝ → ℝ} (hf : Continuous f) {C ε : ℝ} (hC : ∀ r, |f r| ≤ C) (hε : 0 < ε)
+    (hf0 : ∀ r, |r| < ε → f r = 0) :
+    Tendsto (fun n : ℕ => n * ∫ ω, f (X 0 ω / B n) ∂P) atTop
+      (𝓝 (∫ r, f r ∂T.levyMeasure)) := by
+  have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
+  let ρ : ℕ → Measure ℝ := fun n =>
+    (P.map (X 0)).map fun x => (x - (0 : ℝ) / n) / B n
+  have hconv_zero : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n)
+    atTop id (fun _ => P) ν := by
+    simpa only [sub_zero] using hconv
+  have hrows := (hindep.tendstoInDistribution_sum_range_sub_div_iff_iid hident (ν := ν) (a := B) (b
+    := fun _ => (0 : ℝ))).1 hconv_zero
+  have hρprob (n : ℕ) : IsProbabilityMeasure (ρ n) := by
+    unfold ρ
+    infer_instance
+  have hav : TendstoAwayFromZero (fun n : ℕ => (n : ℝ≥0∞) • ρ n) T.levyMeasure :=
+    hrows.tendstoAwayFromZero_of_iid tendsto_id hT
+  -- Stage 1: rescaled laws and their vague convergence away from zero.
+  have hfin := hav.tendsto_integral (f := f) hf hC hε hf0
+  -- Stage 2: identify the rescaled integral with the sample integral.
+  have hmap : Tendsto (fun n : ℕ => n * ∫ ω, f (X 0 ω / B n) ∂P) atTop (𝓝 (∫ r, f r ∂T.levyMeasure))
+    := by
+    refine hfin.congr' ?_
+    filter_upwards with n
+    rw [integral_smul_measure, ENNReal.toReal_natCast, smul_eq_mul]
+    congr 1
+    have hint_eq : (∫ r, f r ∂ρ n) = ∫ ω, f (X 0 ω / B n) ∂P := by
+      dsimp only [ρ]
+      rw [integral_map (by fun_prop : Measurable fun x : ℝ => (x - (0 : ℝ) / n) / B n).aemeasurable
+        hf.measurable.aestronglyMeasurable]
+      rw [integral_map hX]
+      · refine integral_congr_ae (Eventually.of_forall fun ω => ?_)
+        simp [div_eq_mul_inv]
+      · exact (hf.measurable.comp (by fun_prop : Measurable fun x : ℝ => (x - (0 : ℝ) / n) / B
+        n)).aestronglyMeasurable
+    rw [hint_eq]
+  exact hmap
 /-- Second truncated moment: `n∫(truncate(c|B n|)X 0/B n)² → σ² + ∫_{[-c,c]}r²dν`. -/
-theorem tendsto_natCast_mul_integral_truncate_div_sq {Ω : Type*} [MeasurableSpace Ω]
+theorem tendsto_natCast_mul_integral_truncate_const_mul_div_sq {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {ν : Measure ℝ} [IsProbabilityMeasure ν]
     {T : LevyTriplet} (hν : IsStableLaw ν) (hT : HasLevyTriplet ν T) {B : ℕ → ℝ}
@@ -309,24 +355,9 @@ theorem tendsto_natCast_mul_integral_truncate_div_sq {Ω : Type*} [MeasurableSpa
     Tendsto (fun n : ℕ => n * ∫ ω, (Real.truncate (c * |B n|) (X 0 ω) / B n) ^ 2 ∂P) atTop
       (𝓝 ((T.gaussVar : ℝ) + ∫ r in Icc (-c) c, r ^ 2 ∂T.levyMeasure)) := by
   -- Stage 1: rescale the stable limit and its Lévy triplet by `c⁻¹`.
-  let νc : Measure ℝ := ν.map fun x : ℝ => c⁻¹ * x
   let Tc : LevyTriplet := T.mapAffine (ne_of_gt (inv_pos.mpr hc)) 0
-  have hνc : IsStableLaw νc := by
-    have h := hν.map_mul_add (a := c⁻¹) (by positivity) 0
-    simpa only [νc, add_zero] using h
-  have hTc : HasLevyTriplet νc Tc := by
-    have h := hT.map_mul_add (a := c⁻¹) (by positivity) 0
-    simpa only [νc, Tc, add_zero] using h
-  have hconv_lim := hconv.div_const_mul hc
-  have hconv_c : TendstoInDistribution
-      (fun n ω => (∑ i ∈ Finset.range n, X i ω) / (c * B n))
-      atTop id (fun _ : ℕ => P) νc := by
-    refine hconv_lim.congr_map (fun n => hconv_lim.forall_aemeasurable n) aemeasurable_id ?_ ?_
-    · filter_upwards with n
-      apply Measure.map_congr
-      filter_upwards with ω
-      rfl
-    · simp only [id_eq, νc, Measure.map_id]
+  obtain ⟨hνc, hTc, hconv_c⟩ := stableLaw_and_tendstoInDistribution_div_const_mul
+    (Y := fun n ω => ∑ i ∈ Finset.range n, X i ω) (a := B) hν hT hconv hc
   have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
   -- First moment and variance of the truncated summands.
   have hmean0 : Tendsto (fun n : ℕ => (n * ∫ ω, Real.truncate (c * |B n|) (X 0 ω) ∂P) / B n)
@@ -355,12 +386,8 @@ theorem tendsto_natCast_mul_integral_truncate_div_sq {Ω : Type*} [MeasurableSpa
   have hmean_lim : Tendsto
       (fun n : ℕ => ((n * ∫ ω, Real.truncate (c * |B n|) (X 0 ω) ∂P) / (c * B n)) ^ 2 / n)
       atTop (𝓝 0) := by
-    have h2 : Tendsto
-        (fun n : ℕ => (((n * ∫ ω, Real.truncate (c * |B n|) (X 0 ω) ∂P) / (c * B n)) ^ 2) / n)
-        atTop (𝓝 0) := by
-      have hsq := (hmean.pow 2).div_atTop tendsto_natCast_atTop_atTop
-      simpa using hsq
-    exact h2
+    have hsq := (hmean.pow 2).div_atTop tendsto_natCast_atTop_atTop
+    simpa using hsq
   -- Stage 3: combine variance and squared mean, then expand the scaled second moment.
   have hcTc : c ^ 2 * Tc.truncVar =
       (T.gaussVar : ℝ) + ∫ r in Icc (-c) c, r ^ 2 ∂T.levyMeasure := by

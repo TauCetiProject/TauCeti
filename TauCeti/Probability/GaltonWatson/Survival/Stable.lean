@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import TauCeti.Probability.GaltonWatson.Survival.ExtinctionDefect
+public import TauCeti.Probability.GaltonWatson.Survival.Slack
+public import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 /-!
 # Extinction at the stable scale
 
@@ -76,7 +78,7 @@ private theorem isRegularlyVarying_pgfDefectRatioInv {ν : Measure ℕ} [IsProba
 /-- **Transfer estimate:** if `1 < α`, `ν.offspringMean ≤ 1`, `B → ∞`, `δ > 0`,
 `n D (y / B n) → y ^ α`, `D` is regularly varying of index `α` at `0`, `k n → ∞`, and
 `k n * B n / n → δ`, then `B n * (1 - f^[k n] 0) → ((α - 1) δ) ^ (-1 / (α - 1))`. -/
-private theorem tendsto_mul_pgfIterateSurvival {ν : Measure ℕ} [IsProbabilityMeasure ν]
+private theorem tendsto_mul_one_sub_iterate_pgf_zero {ν : Measure ℕ} [IsProbabilityMeasure ν]
     {α : ℝ} {B : ℕ → ℝ} {δ : ℝ} {k : ℕ → ℕ} (hα : 1 < α) (hmean : ν.offspringMean ≤ 1)
     (hBtop : Tendsto B atTop atTop) (hδ : 0 < δ)
     (hDlim : ∀ y : ℝ, 0 < y → Tendsto (fun n : ℕ => (n : ℝ) * ν.pgfDefect (y / B n)) atTop
@@ -88,17 +90,17 @@ private theorem tendsto_mul_pgfIterateSurvival {ν : Measure ℕ} [IsProbability
     Tendsto (fun n : ℕ => B n * (1 - (pgf id ν)^[k n] 0)) atTop
       (𝓝 (((α - 1) * δ) ^ (-1 / (α - 1)))) := by
   have hcrit : ν.offspringMean = 1 :=
-    offspringMean_eq_one_of_tendsto_pgfDefect_div hα hmean hDvar
-  have h1 := measure_singleton_one_ne_one_of_tendsto_pgfDefect_div hDvar
+    offspringMean_eq_one_of_tendsto_pgfDefect_mul_div hα hmean hDvar
+  have h1 := measure_singleton_one_ne_one_of_tendsto_pgfDefect_mul_div hDvar
   have hB : ∀ᶠ n : ℕ in atTop, 0 < B n := hBtop.eventually_gt_atTop 0
   let s : ℕ → ℝ := fun j : ℕ => 1 - (pgf id ν)^[j] 0
   have hcrit0 : ν.offspringMean ≠ 0 := by simp [hcrit]
   have hs_pos (j : ℕ) : 0 < s j := by
     simpa only [s] using one_sub_iterate_pgf_zero_pos hcrit0 j
   have hs_le_one (j : ℕ) : s j ≤ 1 := by
-    simpa only [s] using pgfIterateSurvival_le_one (ν := ν) j
+    simpa only [s] using one_sub_iterate_pgf_zero_le_one (ν := ν) j
   have hs_tendsto0 : Tendsto s atTop (𝓝 0) := by
-    simpa only [s] using tendsto_pgfIterateSurvival_zero (ν := ν) hcrit.le h1
+    simpa only [s] using tendsto_one_sub_iterate_pgf_zero (ν := ν) hcrit.le h1
   let t : ℕ → ℝ := fun n => B n * s (k n)
   have hnkB : Tendsto (fun n : ℕ => (n : ℝ) / ((k n : ℝ) * B n)) atTop (𝓝 δ⁻¹) := by
     have h := hk.inv₀ hδ.ne'
@@ -187,10 +189,10 @@ private theorem tendsto_mul_pgfIterateSurvival {ν : Measure ℕ} [IsProbability
     dsimp only [t]
     rw [div_inv_eq_mul]
   simpa only [L, t, s] using ht_tendsto
-/-- **Extinction at the stable scale.** Let `ν` be an offspring law whose Łukasiewicz walk has
-the spectrally positive `α`-stable limit `S₀(α, 1, s_α, m_α)` with `1 < α < 2` along the norming
-`B`, and let `f` be its offspring generating function. Then `ν` is critical and `B` is eventually
-positive. If `δ > 0` and `k n * B n / n → δ`, then
+/-- **Extinction at the stable scale.** Let `ν` be an offspring law whose centered sums divided by
+`B n` converge in distribution to the spectrally positive `α`-stable limit
+`S₀(α, 1, s_α, m_α)` with `1 < α < 2`, and let `f` be its offspring generating function. If
+`δ > 0` and `k n * B n / n → δ`, then
 `B n * (1 - f^[k n] 0) → ((α - 1) δ) ^ (-1 / (α - 1))`. -/
 theorem tendsto_mul_one_sub_pgf_iterate {ν : Measure ℕ} [IsProbabilityMeasure ν] {α : ℝ}
     {B : ℕ → ℝ} (hα : α ∈ Ioo 1 2) (hconv : ∀ F : ℝ →ᵇ ℝ, Tendsto (fun n : ℕ ↦
@@ -216,21 +218,15 @@ theorem tendsto_mul_one_sub_pgf_iterate {ν : Measure ℕ} [IsProbabilityMeasure
     offspringMean_eq_one_of_tendstoInDistribution hQstable hα.1 hconv
   let P : Measure (ℕ → ℕ) := Measure.infinitePi fun _ : ℕ => ν
   let X : ℕ → (ℕ → ℕ) → ℝ := fun i ω => (ω i : ℝ) - 1
-  have hhiid := isIndependentIdenticallyDistributed_centered_infinitePi (ν := ν)
-  have hindep : iIndepFun X P := by simpa only [P, X] using hhiid.iIndepFun
-  have hident : ∀ i, IdentDistrib (X i) (X 0) P P := fun i => by
-    simpa only [P, X] using hhiid.identDistrib i 0
-  have hconvQ : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n)
-      atTop id (fun _ : ℕ => P) Q := by
-    simpa only [P, X, Q] using
-      tendstoInDistribution_sum_centered_infinitePi (ν := ν) (Q := Q)
-        (by simpa only [Q] using hconv)
+  obtain ⟨hindep, hident, hconvQ⟩ :=
+    iIndepFun_identDistrib_tendstoInDistribution_centered_infinitePi (ν := ν) (Q := Q)
+      (by simpa only [Q] using hconv)
   have hconvQ0 : TendstoInDistribution
       (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id (fun _ : ℕ => P) Q := by
-    simpa only [sub_zero] using hconvQ
+    simpa only [P, X, sub_zero] using hconvQ
   have hBtop : Tendsto B atTop atTop :=
-    ProbabilityTheory.iIndepFun.tendsto_norming_atTop hindep (b := fun _ : ℕ => (0 : ℝ))
-      hident hB hQstable.not_isDegenerate hconvQ0
+    tendsto_norming_atTop_centered_infinitePi hQstable.not_isDegenerate hB
+      (by simpa only [Q] using hconv)
   have hBratio_prop : ∀ {m n : ℕ → ℕ}, Tendsto n atTop atTop →
       Tendsto (fun j : ℕ => (m j : ℝ) / (n j)) atTop (𝓝 1) →
       Tendsto (fun j : ℕ => B (m j) / B (n j)) atTop (𝓝 1) := by
@@ -276,6 +272,6 @@ theorem tendsto_mul_one_sub_pgf_iterate {ν : Measure ℕ} [IsProbabilityMeasure
       field_simp [hnR, hBn']
     exact (tendsto_natCast_atTop_iff (R := ℝ)).1 hk_real
   -- Stage 3: transfer the iterate asymptotic along `k` to the moving index and rescale.
-  have ht := tendsto_mul_pgfIterateSurvival hα.1 hcrit.le hBtop hδ hDlim hDvar hk_tendsto hk
+  have ht := tendsto_mul_one_sub_iterate_pgf_zero hα.1 hcrit.le hBtop hδ hDlim hDvar hk_tendsto hk
   exact ht
 end TauCeti.Probability

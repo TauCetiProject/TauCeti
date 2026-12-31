@@ -28,56 +28,6 @@ open MeasureTheory ProbabilityTheory Filter Set Topology
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
 end TauCeti.Probability
-namespace ProbabilityTheory.iIndepFun
-open TauCeti TauCeti.Probability
-/-- For normalized centered i.i.d. sums converging to `ν` with triplet `T`, `n` times the
-expectation of a bounded continuous function vanishing near `0` converges to its integral against
-`T.levyMeasure`. -/
-private theorem tendsto_natCast_mul_integral_mul_cutoff {Ω : Type*}
-    [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
-    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
-    {ν : Measure ℝ} [IsProbabilityMeasure ν] {T : LevyTriplet} (hT : HasLevyTriplet ν T)
-    {B : ℕ → ℝ}
-    (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
-      (fun _ : ℕ => P) ν)
-    {f : ℝ → ℝ} (hf : Continuous f) {C ε : ℝ} (hC : ∀ r, |f r| ≤ C) (hε : 0 < ε)
-    (hf0 : ∀ r, |r| < ε → f r = 0) :
-    Tendsto (fun n : ℕ => n * ∫ ω, f (X 0 ω / B n) ∂P) atTop
-      (𝓝 (∫ r, f r ∂T.levyMeasure)) := by
-  have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
-  let ρ : ℕ → Measure ℝ := fun n =>
-    (P.map (X 0)).map fun x => (x - (0 : ℝ) / n) / B n
-  have hconv_zero : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n)
-    atTop id (fun _ => P) ν := by
-    simpa only [sub_zero] using hconv
-  have hrows := (hindep.tendstoInDistribution_sum_range_sub_div_iff_iid hident (ν := ν) (a := B) (b
-    := fun _ => (0 : ℝ))).1 hconv_zero
-  have hρprob (n : ℕ) : IsProbabilityMeasure (ρ n) := by
-    unfold ρ
-    infer_instance
-  have hav : TendstoAwayFromZero (fun n : ℕ => (n : ℝ≥0∞) • ρ n) T.levyMeasure :=
-    hrows.tendstoAwayFromZero_of_iid tendsto_id hT
-  -- Stage 1: rescaled laws and their vague convergence away from zero.
-  have hfin := hav.tendsto_integral (f := f) hf hC hε hf0
-  -- Stage 2: identify the rescaled integral with the sample integral.
-  have hmap : Tendsto (fun n : ℕ => n * ∫ ω, f (X 0 ω / B n) ∂P) atTop (𝓝 (∫ r, f r ∂T.levyMeasure))
-    := by
-    refine hfin.congr' ?_
-    filter_upwards with n
-    rw [integral_smul_measure, ENNReal.toReal_natCast, smul_eq_mul]
-    congr 1
-    have hint_eq : (∫ r, f r ∂ρ n) = ∫ ω, f (X 0 ω / B n) ∂P := by
-      dsimp only [ρ]
-      rw [integral_map (by fun_prop : Measurable fun x : ℝ => (x - (0 : ℝ) / n) / B n).aemeasurable
-        hf.measurable.aestronglyMeasurable]
-      rw [integral_map hX]
-      · refine integral_congr_ae (Eventually.of_forall fun ω => ?_)
-        simp [div_eq_mul_inv]
-      · exact (hf.measurable.comp (by fun_prop : Measurable fun x : ℝ => (x - (0 : ℝ) / n) / B
-        n)).aestronglyMeasurable
-    rw [hint_eq]
-  exact hmap
-end ProbabilityTheory.iIndepFun
 namespace TauCeti.Probability
 private theorem neg_le_div_of_lower_bound {x b m M : ℝ} (hlow : m ≤ x) (hb0 : 0 < b)
     (hb1 : 1 ≤ b) (hM1 : 1 < M) (hMlow : -M ≤ m) : -M ≤ x / b := by
@@ -548,7 +498,7 @@ theorem tendsto_natCast_mul_integral_expNegRemainder {Ω : Type*} [MeasurableSpa
   let Ltail : ℝ → ℝ := fun M => ∫ r in Ioi M, r ∂T.levyMeasure
   have hB1 : ∀ᶠ n : ℕ in atTop, 1 ≤ B n := hBtop.eventually (eventually_ge_atTop 1)
   have hsecond := fun c (hc : 0 < c) =>
-    tendsto_natCast_mul_integral_truncate_div_sq hindep hident hQstable hT hconv hc
+    tendsto_natCast_mul_integral_truncate_const_mul_div_sq hindep hident hQstable hT hconv hc
   have hnear : Tendsto (fun n : ℕ => n * ∫ ω, (Real.truncate (δ * B n) (X 0 ω) / B n) ^ 2 ∂P) atTop
     (𝓝 (L2 δ)) := by
     have hlim := hsecond δ hδpos
