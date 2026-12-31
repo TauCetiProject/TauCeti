@@ -7,10 +7,10 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
-import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Erf.Iterated
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Erfc
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LargeArgument
@@ -135,22 +135,17 @@ theorem Complex.isBigO_log_mul_faddeeva_add :
       =O[cobounded ℂ ⊓ 𝓟 {z | 0 ≤ z.re}] fun z => (‖z‖ ^ 4)⁻¹ := by
   set l := cobounded ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.re}
   set u : ℂ → ℂ := fun z => √π * z * faddeeva (I * z) - 1 with hu
-  have hnorm : Tendsto (fun z : ℂ => ‖z‖) l atTop :=
-    tendsto_norm_cobounded_atTop.mono_left inf_le_left
   have h2 : (fun z => u z + 1 / (2 * z ^ 2)) =O[l] fun z => (‖z‖ ^ 4)⁻¹ :=
     (Complex.isBigO_mul_faddeeva_I_mul_sub_sum 2).congr_left fun z => by
       simp [hu, sum_range_succ]
       ring
   have h1 : u =O[l] fun z => (‖z‖ ^ 2)⁻¹ := by
     simpa [hu, l] using Complex.isBigO_mul_faddeeva_I_mul_sub_sum 1
-  have h0 : Tendsto u l (𝓝 0) := h1.trans_tendsto
-    (tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp hnorm))
-  have hlog : (fun z => Complex.log (1 + u z) - u z) =O[l] fun z => (‖z‖ ^ 4)⁻¹ := by
-    refine ((Complex.log_sub_self_isBigO.comp_tendsto h0).trans (h1.pow 2)).congr_right fun z => ?_
-    rw [inv_pow, ← pow_mul]
-  refine (hlog.add h2).congr_left fun z => ?_
-  simp only [hu, add_sub_cancel]
-  ring
+  have hlog : (fun z => Complex.log (√π * z * faddeeva (I * z)) - u z) =O[l]
+      fun z => (‖z‖ ^ 4)⁻¹ :=
+    (Complex.isBigO_log_sub_sub_one_sq Complex.tendsto_mul_faddeeva_I_mul_cobounded
+      h1).congr_right fun z => by rw [inv_pow, ← pow_mul]
+  exact (hlog.add h2).congr_left fun z => by ring
 
 /-- **The expansion of `erfc` in the left sector** (DLMF 7.12.1 for `erfc (−z)`): for every `δ > 0`
 and every `N`, as `z → ∞` in `|arg (−z)| ≤ 3π/4 − δ`,
