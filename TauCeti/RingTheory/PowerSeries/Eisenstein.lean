@@ -334,8 +334,8 @@ theorem exists_pos_nat_sub_C_mem_scaledIntegralSeries {K : Type*} [Field K] [Cha
   obtain ⟨N, g₀, u, R, hN, hfg, hu₀, huR⟩ :=
     exists_tail_eq_X_mul_aeval_of_aeval_eq_zero hP hPd
   let T : Finset K := tailCoeffSet g₀ (trunc N f) R
-  obtain ⟨M, hMpos, hM_int⟩ :=
-    Algebra.exists_pos_nat_mul_isIntegral T (fun x _ ↦ Algebra.IsAlgebraic.isAlgebraic x)
+  obtain ⟨M, hMpos, hM_int⟩ := Algebra.exists_pos_nat_mul_isIntegral T fun x _ ↦
+    (IsFractionRing.isAlgebraic_iff ℤ ℚ K).mpr (Algebra.IsAlgebraic.isAlgebraic x)
   have hM_pow (x : K) (hx : x ∈ T) (k : ℕ) (hk : 1 ≤ k) : IsIntegral ℤ ((M : K) ^ k * x) :=
     IsIntegral.pow_mul_of_le (a := 1) (by simpa using hM_int x hx) (isIntegral_natCast M) hk
   have huM_int := isIntegral_pow_mul_coeff_of_eq_X_mul_aeval (A := ℤ) huR (M : K)
@@ -359,8 +359,8 @@ theorem exists_pos_nat_smul_mem_scaledIntegralSeries {K : Type*} [Field K] [Char
     ∃ c M : ℕ, 0 < c ∧ 0 < M ∧
       (c : K) • f ∈ scaledIntegralSeries (integralClosure ℤ K) (M : K) := by
   obtain ⟨M, hM, hfsub⟩ := exists_pos_nat_sub_C_mem_scaledIntegralSeries hf
-  obtain ⟨c, hcpos, hc_int⟩ := Algebra.exists_pos_nat_mul_isIntegral {constantCoeff f}
-    (fun x _ ↦ Algebra.IsAlgebraic.isAlgebraic x)
+  obtain ⟨c, hcpos, hc_int⟩ := Algebra.exists_pos_nat_mul_isIntegral {constantCoeff f} fun x _ ↦
+    (IsFractionRing.isAlgebraic_iff ℤ ℚ K).mpr (Algebra.IsAlgebraic.isAlgebraic x)
   have hc_int' : IsIntegral ℤ ((c : K) * constantCoeff f) :=
     hc_int _ (Finset.mem_singleton_self _)
   refine ⟨c, M, hcpos, hM, ?_⟩

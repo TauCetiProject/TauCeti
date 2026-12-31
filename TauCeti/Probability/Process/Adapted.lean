@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Process.Adapted
 
 /-!
-# Measurability of increments and oscillations of strongly adapted processes
+# Measurability of increments, differences and oscillations of strongly adapted processes
 
 For a process `u` strongly adapted to a filtration `ℱ`, the value `u n` is `ℱ i`-strongly
 measurable at every later time `i ≥ n`. Consequently the extended norm `‖u n - u l‖ₑ` of an
@@ -24,6 +24,10 @@ The partial sums `∑ j ∈ s, j ≤ n, εⱼ xⱼ` of strongly adapted scalars 
 strongly adapted (`MeasureTheory.StronglyAdapted.sum_smul`). On a linear order, the increments
 `u (max t q) - u q` after a time `q` form a strongly adapted process, which is zero up to time `q`
 (`MeasureTheory.StronglyAdapted.max_sub`).
+
+If the difference of two processes is strongly adapted, then at each time one of them is strongly
+measurable if and only if the other is
+(`MeasureTheory.StronglyAdapted.stronglyMeasurable_iff_of_sub`).
 
 For a process with countable time and values in a second-countable conditionally complete linear
 order (such as `[0, ∞]`), the running supremum `⨆ j ≤ n, u j` is
@@ -85,6 +89,14 @@ theorem StronglyAdapted.max_sub {κ G : Type*} [LinearOrder κ] [TopologicalSpac
     exact stronglyMeasurable_const
   · simp only [max_eq_left h]
     exact (hv t).sub ((hv q).mono (𝓖.mono h))
+
+/-- If the difference `A - B` of two processes is strongly adapted, then `A t` is strongly
+measurable if and only if `B t` is. Neither process needs to be adapted. -/
+theorem StronglyAdapted.stronglyMeasurable_iff_of_sub {G : Type*} [TopologicalSpace G] [AddGroup G]
+    [IsTopologicalAddGroup G] {A B : ι → Ω → G} (hAB : StronglyAdapted ℱ (A - B)) (t : ι) :
+    StronglyMeasurable (A t) ↔ StronglyMeasurable (B t) :=
+  ⟨fun hA ↦ by simpa using (hAB.stronglyMeasurable (i := t)).neg.add hA,
+    fun hB ↦ by simpa using (hAB.stronglyMeasurable (i := t)).add hB⟩
 
 end MeasureTheory
 

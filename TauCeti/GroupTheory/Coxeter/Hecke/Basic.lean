@@ -9,7 +9,9 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
 public import Mathlib.RingTheory.Adjoin.Basic
 public import TauCeti.GroupTheory.Coxeter.Matsumoto
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.GroupTheory.Coxeter.Liftable
 
 /-!
 # The Iwahori–Hecke algebra of a Coxeter matrix
@@ -48,6 +50,8 @@ an `R`-module. That they are linearly independent, so form a basis, is proved in
 * `CoxeterMatrix.HeckeAlgebra`: the Iwahori–Hecke algebra of `M` with parameter `c`.
 * `CoxeterMatrix.HeckeAlgebra.T`: the generators.
 * `CoxeterMatrix.HeckeAlgebra.lift`: the universal property.
+* `CoxeterMatrix.HeckeAlgebra.liftStandard`: over a commutative ring with a unit `v`, the lift
+  for the standard generators satisfying the quadratic relation at `q = v²` and the braid relations.
 * `CoxeterMatrix.HeckeAlgebra.unitT`: over a commutative ring, the generators as units.
 * `CoxeterMatrix.HeckeAlgebra.Tw`: the element `T_w` attached to an element `w` of a Coxeter
   system.
@@ -58,6 +62,8 @@ an `R`-module. That they are linearly independent, so form a basis, is proved in
   the defining relations.
 * `CoxeterMatrix.HeckeAlgebra.lift_T` and `CoxeterMatrix.HeckeAlgebra.hom_ext`: the universal
   property.
+* `CoxeterMatrix.HeckeAlgebra.smul_quadratic_iff` and `CoxeterMatrix.HeckeAlgebra.liftStandard_T`:
+  for a unit `v`, the change of quadratic relation and the lift on the normalized generators.
 * `CoxeterMatrix.HeckeAlgebra.Tw_wordProd`: `T_w` is the product of the generators along any
   reduced expression of `w`.
 * `CoxeterMatrix.HeckeAlgebra.Tw_mul_Tw`: `T_v * T_w = T_(v * w)` when `ℓ (v * w) = ℓ v + ℓ w`.
@@ -71,6 +77,8 @@ an `R`-module. That they are linearly independent, so form a basis, is proved in
 
 ## References
 
+* N. Iwahori and H. Matsumoto, *On some Bruhat decomposition and the structure of the
+  Hecke rings of p-adic Chevalley groups*, Publ. IHÉS 25 (1965), §3, pp. 44–47.
 * N. Iwahori, *On the structure of a Hecke ring of a Chevalley group over a finite field*,
   J. Fac. Sci. Univ. Tokyo Sect. I 10 (1964), 215–236.
 * D. Kazhdan and G. Lusztig, *Representations of Coxeter groups and Hecke algebras*,
@@ -228,12 +236,42 @@ theorem isUnit_T (i : B) : IsUnit (T M c i) := (unitT M c i).isUnit
 theorem T_sub_algebraMap_mul_T_add_algebraMap_eq_zero (v : Rˣ) (i : B) :
     (T M ((v : R) - ↑v⁻¹) i - algebraMap R _ (v : R)) *
         (T M ((v : R) - ↑v⁻¹) i + algebraMap R _ (↑v⁻¹ : R)) = 0 := by
-  have hv : algebraMap R (M.HeckeAlgebra ((v : R) - ↑v⁻¹)) (v : R) * algebraMap R _ (↑v⁻¹ : R) =
-      1 := by
-    simp [← map_mul]
-  simp only [sub_mul, mul_add, T_mul_self, ← Algebra.commutes _ (T M _ i), hv,
-    Algebra.smul_def, map_sub]
-  abel
+  rw [TauCeti.sub_algebraMap_mul_add_algebraMap_eq_zero_iff, Units.mul_inv, map_one, T_mul_self]
+
+variable {M} (v : Rˣ) {A : Type*} [Ring A] [Algebra R A]
+
+/-- For a unit `v`, the standard quadratic relation on `v • x` is equivalent to the
+normalized Hecke relation on `x`. -/
+theorem smul_quadratic_iff (x : A) :
+    (v • x - algebraMap R A ((v : R) ^ 2)) * (v • x + 1) = 0 ↔
+      x * x = ((v : R) - ↑v⁻¹) • x + 1 := by
+  have hv (r : R) : v • algebraMap R A r = algebraMap R A ((v : R) * r) :=
+    (algebraMap.smul v r A).symm
+  have h₁ : v • (x - algebraMap R A (v : R)) = v • x - algebraMap R A ((v : R) ^ 2) := by
+    rw [smul_sub, hv, pow_two]
+  have h₂ : v • (x + algebraMap R A (↑v⁻¹ : R)) = v • x + 1 := by
+    rw [smul_add, hv, Units.mul_inv, map_one]
+  rw [← h₁, ← h₂, smul_mul_smul_comm, smul_eq_zero_iff_eq]
+  rw [TauCeti.sub_algebraMap_mul_add_algebraMap_eq_zero_iff, map_mul,
+    map_mul_eq_one (algebraMap R A) (Units.mul_inv v)]
+
+/-- A family satisfying the quadratic relation at `v²` and the braid relations of `M`
+defines an algebra homomorphism taking the standard generators to that family. -/
+def liftStandard (f : B → A)
+    (hself : ∀ i, (f i - algebraMap R A ((v : R) ^ 2)) * (f i + 1) = 0)
+    (hbraid : ∀ i j, ((braidWord M i j).map f).prod = ((braidWord M j i).map f).prod) :
+    M.HeckeAlgebra ((v : R) - ↑v⁻¹) →ₐ[R] A :=
+  lift (fun i => v⁻¹ • f i) (fun i => (smul_quadratic_iff v _).mp (by
+    rw [smul_inv_smul]
+    exact hself i)) ((TauCeti.ArtinGroup.isLiftable_iff M _).mp
+      (((TauCeti.ArtinGroup.isLiftable_iff M f).mpr hbraid).smul v⁻¹))
+
+/-- The lift for a family satisfying the quadratic and braid relations sends the normalized
+generator to the corresponding family member scaled by `v⁻¹`. -/
+@[simp]
+theorem liftStandard_T (f : B → A) (hself hbraid) (i : B) :
+    liftStandard v f hself hbraid (T M ((v : R) - ↑v⁻¹) i) = v⁻¹ • f i :=
+  lift_T _ _ _ i
 
 end Ring
 

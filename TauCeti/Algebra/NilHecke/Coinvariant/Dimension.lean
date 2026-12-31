@@ -14,7 +14,8 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 /-!
 # The normalized nilHecke coinvariant module
 
-The nilHecke module `L(n)` is the polynomial coinvariant module shifted down by `n.choose 2`.
+Here `L(n)` denotes the nilHecke module obtained by shifting the polynomial coinvariant module
+down by `n.choose 2`.
 With variables of degree two, its Artin basis vectors have degrees
 `2 * ∑ i, a i - n.choose 2`. Their degree generating function is the symmetric quantum
 factorial `[n]!`, which is the rank-one character used in restrictions of KLR modules.
@@ -23,7 +24,9 @@ Before the shift, the coinvariant module has graded dimension `q^(n.choose 2) [n
 ## References
 
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
-  §2.2, for `L(n)` and its graded dimension.
+  §2.2, for the coinvariant module as a simple nilHecke module, determined up to a grading
+  shift. Their module `L(n)` starts in degree `0`; the shift by `-n(n-1)/2` is the symmetric
+  normalization used here.
 -/
 
 public section
