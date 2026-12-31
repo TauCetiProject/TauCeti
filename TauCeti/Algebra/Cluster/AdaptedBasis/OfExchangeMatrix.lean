@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Cluster.AdaptedBasis.ExchangeMatrix
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.GCDMonoid.Finset
 import TauCeti.LinearAlgebra.Basis.SMul
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
 # Adapted lattice bases from extended exchange matrices
@@ -25,10 +26,12 @@ form between frozen basis vectors.
 
 This construction, `TauCeti.ExchangeMatrix.fzToLattice`, is a right inverse of
 `TauCeti.SkewLatticeDatum.AdaptedBasis.latticeToFZ` on matrices. The symmetrizer of
-`latticeToFZ` is always the least common multiple of the mutable weights divided by `d_k`, so it
-has greatest common divisor one; accordingly the round trip divides `(s_k)` by its greatest
-common divisor, and it is the identity exactly when this divisor is one (for a nonempty mutable
-set). When there is a mutable index, the mutable weights of `fzToLattice` are coprime.
+`latticeToFZ` is always the least common multiple of the mutable weights divided by `d_k`, so
+when the mutable set `U` is nonempty it has greatest common divisor one (for empty `U` the
+symmetrizer is the empty family, whose greatest common divisor is zero). Accordingly the round
+trip divides `(s_k)` by its greatest common divisor, and for nonempty `U` it is the identity
+exactly when this divisor is one. When there is a mutable index, the mutable weights of
+`fzToLattice` are coprime.
 
 The frozen–frozen block of the form and the frozen weights are not functions of `B`; this
 construction chooses the zero form and unit weights there.
@@ -219,6 +222,11 @@ theorem latticeForm_apply_eq_neg (i j : I) : B.latticeForm i j = -B.latticeForm 
     simp
   · simp [hi, hj]
 
+/-- The Gram matrix of the lattice presentation vanishes on the diagonal. -/
+@[simp]
+theorem latticeForm_apply_self (i : I) : B.latticeForm i i = 0 :=
+  self_eq_neg.mp (B.latticeForm_apply_eq_neg i i)
+
 /-- Multiplying a column of the Gram matrix at a mutable index by its weight gives an
 integer. -/
 private theorem exists_latticeForm_mul_latticeWeight_eq (i : I) {j : I} (hj : j ∈ U) :
@@ -233,26 +241,6 @@ private theorem exists_latticeForm_mul_latticeWeight_eq (i : I) {j : I} (hj : j 
       ring⟩
 
 variable [DecidableEq I]
-
-/-- The bilinear form of the Gram matrix takes an integer value on a pair of integer vectors
-when every term of its double sum is an integer. -/
-private theorem den_toLinearMap₂'_latticeForm_eq_one (x y : I → ℤ)
-    (h : ∀ i j, x i ≠ 0 → y j ≠ 0 → ∃ n : ℤ, (x i * y j : ℤ) * B.latticeForm i j = n) :
-    (Matrix.toLinearMap₂' ℤ B.latticeForm x y).den = 1 := by
-  suffices hmem : Matrix.toLinearMap₂' ℤ B.latticeForm x y ∈ (Int.castAddHom ℚ).range by
-    obtain ⟨n, hn⟩ := hmem
-    rw [← hn, Int.coe_castAddHom, Rat.den_intCast]
-  rw [Matrix.toLinearMap₂'_apply]
-  refine AddSubgroup.sum_mem _ fun i _ ↦ AddSubgroup.sum_mem _ fun j _ ↦ ?_
-  by_cases hx : x i = 0
-  · simp [hx]
-  by_cases hy : y j = 0
-  · simp [hy]
-  obtain ⟨n, hn⟩ := h i j hx hy
-  refine ⟨n, ?_⟩
-  rw [Int.coe_castAddHom, ← hn, zsmul_eq_mul, zsmul_eq_mul, ← mul_assoc]
-  push_cast
-  ring
 
 /-- The bilinear form of the Gram matrix is skew-symmetric. -/
 private theorem toLinearMap₂'_latticeForm_skew (x y : I → ℤ) :
@@ -271,7 +259,7 @@ private theorem den_toLinearMap₂'_latticeForm_eq_one_of_mem {x y : I → ℤ}
     (hx : x ∈ Submodule.span ℤ (Pi.basisFun ℤ I '' U))
     (hy : y ∈ Submodule.span ℤ (Set.range fun i ↦ B.latticeWeight i • Pi.basisFun ℤ I i)) :
     (Matrix.toLinearMap₂' ℤ B.latticeForm x y).den = 1 :=
-  B.den_toLinearMap₂'_latticeForm_eq_one x y fun i j hxi _ ↦ by
+  Matrix.den_toLinearMap₂'_eq_one B.latticeForm x y fun i j hxi _ ↦ by
     have hi := (Pi.basisFun ℤ I).mem_span_image.mp hx (by simpa using hxi)
     obtain ⟨t, ht⟩ : (B.latticeWeight j : ℤ) ∣ y j := by
       simpa using (Pi.basisFun ℤ I).dvd_repr_of_mem_span_smul (fun i ↦ (B.latticeWeight i : ℤ))
@@ -287,7 +275,7 @@ private theorem den_toLinearMap₂'_latticeForm_eq_one_of_mem_inf (x : I → ℤ
     (hy : y ∈ Submodule.span ℤ (Pi.basisFun ℤ I '' U) ⊓
       Submodule.span ℤ (Set.range fun i ↦ B.latticeWeight i • Pi.basisFun ℤ I i)) :
     (Matrix.toLinearMap₂' ℤ B.latticeForm x y).den = 1 :=
-  B.den_toLinearMap₂'_latticeForm_eq_one x y fun i j _ hyj ↦ by
+  Matrix.den_toLinearMap₂'_eq_one B.latticeForm x y fun i j _ hyj ↦ by
     have hj := (Pi.basisFun ℤ I).mem_span_image.mp hy.1 (by simpa using hyj)
     obtain ⟨t, ht⟩ : (B.latticeWeight j : ℤ) ∣ y j := by
       simpa using (Pi.basisFun ℤ I).dvd_repr_of_mem_span_smul (fun i ↦ (B.latticeWeight i : ℤ))

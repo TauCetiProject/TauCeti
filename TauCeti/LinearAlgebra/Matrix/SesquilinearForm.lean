@@ -110,6 +110,9 @@ For a star ring, `(x + b y)* K (x + b y)` expands by
 `Matrix.star_add_smul_dotProduct_mulVec_add_smul`, and over a field whose involution is not the
 identity, a matrix `M` with `c (v* M v) = conj (r v) (r v)` for all `v` is `c M = r* r`
 (`Matrix.smul_eq_vecMulVec_of_forall`).
+
+The bilinear form of a rational matrix is integral on a pair of integer vectors when every term
+of its double sum is (`Matrix.den_toLinearMap₂'_eq_one`).
 -/
 
 public section
@@ -1001,6 +1004,33 @@ theorem smul_eq_vecMulVec_of_forall {K : Type*} [Field K] [StarRing K]
   exact (Matrix.toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K)).injective (by rw [hB, map_zero])
 
 end Star
+
+section Integrality
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+
+/-- **Integrality of a rational bilinear form**: the bilinear form of a rational matrix `M` takes
+an integer value on integer vectors `x` and `y` when every term `x i * y j * M i j` of its double
+sum with `x i ≠ 0` and `y j ≠ 0` is an integer. -/
+theorem den_toLinearMap₂'_eq_one (M : Matrix ι κ ℚ) (x : ι → ℤ) (y : κ → ℤ)
+    (h : ∀ i j, x i ≠ 0 → y j ≠ 0 → ∃ n : ℤ, (x i * y j : ℤ) * M i j = n) :
+    (toLinearMap₂' ℤ M x y).den = 1 := by
+  suffices hmem : toLinearMap₂' ℤ M x y ∈ (Int.castAddHom ℚ).range by
+    obtain ⟨n, hn⟩ := hmem
+    rw [← hn, Int.coe_castAddHom, Rat.den_intCast]
+  rw [toLinearMap₂'_apply]
+  refine AddSubgroup.sum_mem _ fun i _ ↦ AddSubgroup.sum_mem _ fun j _ ↦ ?_
+  by_cases hx : x i = 0
+  · simp [hx]
+  by_cases hy : y j = 0
+  · simp [hy]
+  obtain ⟨n, hn⟩ := h i j hx hy
+  refine ⟨n, ?_⟩
+  rw [Int.coe_castAddHom, ← hn, zsmul_eq_mul, zsmul_eq_mul, ← mul_assoc]
+  push_cast
+  ring
+
+end Integrality
 
 end Matrix
 
