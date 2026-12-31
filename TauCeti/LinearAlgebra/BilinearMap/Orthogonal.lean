@@ -81,6 +81,14 @@ theorem coe_orthogonalBilinBaseChangeEquiv_apply [Module.Flat R S] (hI : I.FG)
   | tmul s x => simp [orthogonalBilinBaseChangeEquiv]
   | add x y hx hy => simp [hx, hy]
 
+/-- The inverse comparison recovers the original element under the extended inclusion. -/
+@[simp]
+theorem subtype_baseChange_orthogonalBilinBaseChangeEquiv_symm_apply [Module.Flat R S]
+    (hI : I.FG) (y : (I.baseChange S).orthogonalBilin (B.baseChange₂ S)) :
+    (I.orthogonalBilin B).subtype.baseChange S
+      ((orthogonalBilinBaseChangeEquiv S B hI).symm y) = (y : S ⊗[R] M) := by
+  rw [← coe_orthogonalBilinBaseChangeEquiv_apply S B hI, LinearEquiv.apply_symm_apply]
+
 /-- The comparison respects the filtration induced on the common kernel. Here `F` is
 any one step of the filtration on `M`. -/
 theorem comap_orthogonalBilinBaseChangeEquiv [Module.Flat R S] (hI : I.FG)
