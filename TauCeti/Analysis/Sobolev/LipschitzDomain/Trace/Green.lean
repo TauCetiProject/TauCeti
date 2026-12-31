@@ -57,8 +57,10 @@ the surface measure. For a vector field `w` that is `C¹` at every point of the 
 
 (`TauCeti.W1p.setIntegral_trace_fderiv_mul_eq_setIntegral_frontierTrace_sub`). Taking `w = ∇U`
 for `U` of class `C²` at every point of the closure gives Green's first identity
-(`TauCeti.W1p.setIntegral_inner_gradient_add_setIntegral_laplacian_mul_eq`). The simplex and
-Lipschitz-domain formulas share the density argument from the original simplex proof.
+(`TauCeti.W1p.setIntegral_inner_gradient_add_setIntegral_laplacian_mul_eq`). As in
+`Affine.Simplex.setIntegral_trace_fderiv_mul_eq_sum_facetTrace_sub`, both sides of the
+integration by parts formula are continuous in `v`. It therefore suffices by density to take
+`v` to be the restriction of a test function `φ` and apply the divergence theorem to `φ w`.
 
 For two first-order Sobolev functions with finite conjugate exponents, directional integration
 by parts pairs their traces on the frontier of a bounded Lipschitz domain in dimension at least
