@@ -10,8 +10,8 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.FixingSubgroupModel
 public import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.Algebra.Algebra.Hom
-import TauCeti.FieldTheory.Galois.GaloisClosure
 import TauCeti.FieldTheory.IsSepClosed
+import TauCeti.FieldTheory.Normal.Closure
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.FieldTheory.Normal.FixedField
 
@@ -189,9 +189,9 @@ theorem _root_.AlgHom.restrictNormalHom_absoluteGaloisGroupMap {M : Type*} [Fiel
     (hκ : ∀ x, τ (ι x) = κ x) (g : AbsoluteGaloisGroup L) :
     ι.restrictNormalHom (absoluteGaloisGroupMap τ g) =
       AlgEquiv.restrictScalarsHom K (κ.restrictNormalHom g) :=
-  ι.restrictNormalHom_eq_iff.2 fun x ↦ τ.injective <| show τ _ = τ _ by
-    rw [absoluteGaloisGroupMap_commutes, hκ, hκ, AlgEquiv.restrictScalarsHom_apply,
-      AlgEquiv.restrictScalars_apply, AlgHom.restrictNormalHom_commutes]
+  ι.restrictNormalHom_eq_iff.2 fun x ↦ by
+    rw [← AlgHom.apply_restrictNormalHom_eq_absoluteGaloisGroupMap (M := M) ι hκ,
+      AlgEquiv.restrictNormalHom_id, MonoidHom.id_comp]
 
 /-- **Embeddings through one extension of `L` lie in one double coset.** Let `ι : E → Kˢ` be a
 `K`-embedding and let `E → M` be a homomorphism to an extension `M` of `L`. If `τ ∘ ι` and

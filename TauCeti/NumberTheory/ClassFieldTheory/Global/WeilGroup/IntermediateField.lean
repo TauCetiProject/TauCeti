@@ -50,11 +50,11 @@ All in the namespace `TauCeti.ClassFieldTheory`:
   `Gal(L/E)` factors uniquely through it.
 * `rightHom_relativeGlobalWeilExtension_apply_of_comp_inl_eq`: a homomorphism `W_{L/E} → W_{L/K}`
   that is the identity on `C_L` lies over the inclusion `Gal(L/E) → Gal(L/K)`.
-* `exists_eq_conj_relativeGlobalWeilInclusion`: it is unique up to conjugation by `C_L`.
-* `exists_relativeGlobalWeilInclusion_self_eq_conj`,
-  `exists_relativeGlobalWeilInclusion_comp_eq_conj`: for `E = K` it is a conjugation by `C_L`, and
+* `kerConj_relativeGlobalWeilInclusion_of_comp_inl_eq`: it is unique up to conjugation by `C_L`.
+* `kerConj_relativeGlobalWeilInclusion_self`,
+  `kerConj_relativeGlobalWeilInclusion_comp`: for `E = K` it is a conjugation by `C_L`, and
   in a tower the inclusions are compatible up to such a conjugation.
-* `exists_relativeGlobalWeilTransition_relativeGlobalWeilInclusion_eq_conj`: it commutes with the
+* `kerConj_relativeGlobalWeilTransition_relativeGlobalWeilInclusion`: it commutes with the
   transition maps up to conjugation by `C_L`.
 * `transfer_relativeGlobalWeilInclusion`,
   `relativeGlobalWeilToIdeleClass_relativeGlobalWeilInclusion`:
@@ -140,7 +140,8 @@ private theorem exists_relativeGlobalWeilInclusion :
 /-- **The inclusion `W_{L/E} → W_{L/K}`** of the relative Weil group of an intermediate field `E` of
 a finite Galois extension `L/K` of number fields. It is a choice of a continuous homomorphism that
 is the identity on `C_L` and lies over the inclusion `Gal(L/E) → Gal(L/K)`. Such a homomorphism is
-unique up to conjugation by an element of `C_L` (`exists_eq_conj_relativeGlobalWeilInclusion`). -/
+unique up to conjugation by an element of `C_L`
+(`kerConj_relativeGlobalWeilInclusion_of_comp_inl_eq`). -/
 def relativeGlobalWeilInclusion : RelativeGlobalWeilGroup E L →ₜ* RelativeGlobalWeilGroup K L where
   toMonoidHom := (exists_relativeGlobalWeilInclusion K E L).choose
   continuous_toFun := by
@@ -261,12 +262,10 @@ theorem rightHom_relativeGlobalWeilExtension_comp_of_comp_inl_eq
 
 /-- **Uniqueness of the inclusion**: a homomorphism `W_{L/E} → W_{L/K}` that is the identity on
 `C_L` is the inclusion followed by the conjugation by an element of `C_L`. -/
-theorem exists_eq_conj_relativeGlobalWeilInclusion
+theorem kerConj_relativeGlobalWeilInclusion_of_comp_inl_eq
     {φ : RelativeGlobalWeilGroup E L →* RelativeGlobalWeilGroup K L}
     (hinl : φ.comp (relativeGlobalWeilExtension E L).inl = (relativeGlobalWeilExtension K L).inl) :
-    ∃ c : IdeleClassGroup (𝓞 L) L, ∀ w, φ w =
-      (relativeGlobalWeilExtension K L).inl c * relativeGlobalWeilInclusion K E L w *
-        ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
+    (relativeGlobalWeilExtension K L).KerConj φ (relativeGlobalWeilInclusion K E L) := by
   obtain ⟨α, hα, -⟩ := existsUnique_relativeGlobalWeilInclusion_comp_eq K E L φ fun w ↦
     ⟨_, (rightHom_relativeGlobalWeilExtension_apply_of_comp_inl_eq hinl w).symm⟩
   replace hα (w) : relativeGlobalWeilInclusion K E L (α w) = φ w := DFunLike.congr_fun hα w
@@ -290,7 +289,7 @@ theorem exists_eq_conj_relativeGlobalWeilInclusion
     groupCohomology.isMulCoboundary₁_of_subsingleton_H1 u.property
   obtain ⟨c, hc⟩ := (InducesAction.isMulCoboundary₁_equivCocycles_iff
     (B := IdeleClassGroup (𝓞 L) L) hE (GroupExtension.Equiv.refl _) e).1 hu
-  refine ⟨c, fun w ↦ ?_⟩
+  refine GroupExtension.kerConj_iff.2 ⟨c, fun w ↦ ?_⟩
   -- By definition `e` is `α`, as a function.
   have he : e w = α w := rfl
   have h := hc w
@@ -299,30 +298,20 @@ theorem exists_eq_conj_relativeGlobalWeilInclusion
 
 variable (K L) in
 /-- The inclusion for the intermediate field `E = K` is the conjugation by an element of `C_L`. -/
-theorem exists_relativeGlobalWeilInclusion_self_eq_conj :
-    ∃ c : IdeleClassGroup (𝓞 L) L, ∀ w, relativeGlobalWeilInclusion K K L w =
-      (relativeGlobalWeilExtension K L).inl c * w *
-        ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
-  obtain ⟨c, hc⟩ := exists_eq_conj_relativeGlobalWeilInclusion (K := K) (E := K) (L := L)
-    (φ := MonoidHom.id _) rfl
-  refine ⟨c⁻¹, fun w ↦ ?_⟩
-  have hw := hc w
-  rw [MonoidHom.id_apply] at hw
-  rw [map_inv, inv_inv]
-  conv_rhs => rw [hw]
-  group
+theorem kerConj_relativeGlobalWeilInclusion_self :
+    (relativeGlobalWeilExtension K L).KerConj (relativeGlobalWeilInclusion K K L) id :=
+  (kerConj_relativeGlobalWeilInclusion_of_comp_inl_eq (φ := .id _) (MonoidHom.id_comp _)).symm
 
 variable (K E L) in
 /-- **The inclusions are compatible in a tower** `K ⊆ E ⊆ F ⊆ L`, up to conjugation by an element of
 `C_L`. -/
-theorem exists_relativeGlobalWeilInclusion_comp_eq_conj (F : Type) [Field F] [NumberField F]
+theorem kerConj_relativeGlobalWeilInclusion_comp (F : Type) [Field F] [NumberField F]
     [Algebra K F] [Algebra E F] [Algebra F L] [IsScalarTower K F L] [IsScalarTower E F L]
     [IsGalois F L] :
-    ∃ c : IdeleClassGroup (𝓞 L) L, ∀ w,
-      relativeGlobalWeilInclusion K E L (relativeGlobalWeilInclusion E F L w) =
-        (relativeGlobalWeilExtension K L).inl c * relativeGlobalWeilInclusion K F L w *
-          ((relativeGlobalWeilExtension K L).inl c)⁻¹ :=
-  exists_eq_conj_relativeGlobalWeilInclusion
+    (relativeGlobalWeilExtension K L).KerConj
+      (fun w ↦ relativeGlobalWeilInclusion K E L (relativeGlobalWeilInclusion E F L w))
+      (relativeGlobalWeilInclusion K F L) :=
+  kerConj_relativeGlobalWeilInclusion_of_comp_inl_eq
     (φ := (relativeGlobalWeilInclusion K E L :
         RelativeGlobalWeilGroup E L →* RelativeGlobalWeilGroup K L).comp
       (relativeGlobalWeilInclusion E F L :
@@ -330,18 +319,25 @@ theorem exists_relativeGlobalWeilInclusion_comp_eq_conj (F : Type) [Field F] [Nu
     (MonoidHom.ext fun c ↦ (congrArg _ (relativeGlobalWeilInclusion_inl E F L c)).trans
       (relativeGlobalWeilInclusion_inl K E L c))
 
+/-- The inclusion `W_{L/E} → W_{L/K}` preserves conjugacy by idele classes of `L`. -/
+theorem _root_.GroupExtension.KerConj.relativeGlobalWeilInclusion {X : Type*}
+    {f g : X → RelativeGlobalWeilGroup E L} (h : (relativeGlobalWeilExtension E L).KerConj f g) :
+    (relativeGlobalWeilExtension K L).KerConj
+      (fun x ↦ ClassFieldTheory.relativeGlobalWeilInclusion K E L (f x))
+      fun x ↦ ClassFieldTheory.relativeGlobalWeilInclusion K E L (g x) :=
+  h.map (ClassFieldTheory.relativeGlobalWeilInclusion K E L :
+    _ →* RelativeGlobalWeilGroup K L) fun c ↦ ⟨c, (relativeGlobalWeilInclusion_inl K E L c).symm⟩
+
 variable (K E L) in
 /-- **The inclusions commute with the transition maps.** For `K ⊆ E ⊆ L ⊆ M`, the homomorphisms
 `W_{M/E} → W_{M/K} → W_{L/K}` and `W_{M/E} → W_{L/E} → W_{L/K}` agree up to conjugation by an
 element of `C_L`. -/
-theorem exists_relativeGlobalWeilTransition_relativeGlobalWeilInclusion_eq_conj (M : Type) [Field M]
+theorem kerConj_relativeGlobalWeilTransition_relativeGlobalWeilInclusion (M : Type) [Field M]
     [NumberField M] [Algebra K M] [Algebra E M] [Algebra L M] [IsScalarTower K E M]
     [IsScalarTower K L M] [IsScalarTower E L M] [IsGalois K M] [IsGalois E M] :
-    ∃ c : IdeleClassGroup (𝓞 L) L, ∀ w,
-      relativeGlobalWeilTransition K L M (relativeGlobalWeilInclusion K E M w) =
-        (relativeGlobalWeilExtension K L).inl c *
-          relativeGlobalWeilInclusion K E L (relativeGlobalWeilTransition E L M w) *
-            ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
+    (relativeGlobalWeilExtension K L).KerConj
+      (fun w ↦ relativeGlobalWeilTransition K L M (relativeGlobalWeilInclusion K E M w))
+      fun w ↦ relativeGlobalWeilInclusion K E L (relativeGlobalWeilTransition E L M w) := by
   have hcomp := (AlgEquiv.restrictNormalHom_comp_restrictScalarsHom K L M E).symm
   obtain ⟨φ, hφ, -⟩ := existsUnique_relativeGlobalWeilInclusion_comp_eq K E L
     ((relativeGlobalWeilTransition K L M :
@@ -368,12 +364,11 @@ theorem exists_relativeGlobalWeilTransition_relativeGlobalWeilInclusion_eq_conj 
     (rightHom_comp_relativeGlobalWeilInclusion K E M)
     (relativeGlobalWeilInclusion_comp_inl K E L)
     (rightHom_comp_relativeGlobalWeilInclusion K E L) hφ
-  obtain ⟨c, hc⟩ := exists_eq_conj_relativeGlobalWeilTransition h
-  refine ⟨c, fun w ↦ ?_⟩
-  have hw : relativeGlobalWeilInclusion K E L (φ w) =
+  have hw (w) : relativeGlobalWeilInclusion K E L (φ w) =
       relativeGlobalWeilTransition K L M (relativeGlobalWeilInclusion K E M w) :=
     DFunLike.congr_fun hφ w
-  rw [← hw, hc, map_mul, map_mul, map_inv, relativeGlobalWeilInclusion_inl]
+  simpa only [hw] using
+    (kerConj_relativeGlobalWeilTransition_of_isTransferHom h).relativeGlobalWeilInclusion (K := K)
 
 /-- **The transfers of `W_{L/E}` and `W_{L/K}` are related by the norm `N_{E/K}`.** If the transfer
 of `w ∈ W_{L/E}` to `C_L` is the idele class `c` of `E`, then the transfer of its image in `W_{L/K}`
@@ -415,15 +410,6 @@ theorem relativeGlobalWeilToIdeleClass_relativeGlobalWeilInclusion
   exact transfer_relativeGlobalWeilInclusion w
     (ideleClassExtension_relativeGlobalWeilToIdeleClass w).symm
 
-/-- The inclusion `W_{L/E} → W_{L/K}` preserves conjugacy by idele classes of `L`. -/
-theorem _root_.GroupExtension.KerConj.relativeGlobalWeilInclusion {X : Type*}
-    {f g : X → RelativeGlobalWeilGroup E L} (h : (relativeGlobalWeilExtension E L).KerConj f g) :
-    (relativeGlobalWeilExtension K L).KerConj
-      (fun x ↦ ClassFieldTheory.relativeGlobalWeilInclusion K E L (f x))
-      fun x ↦ ClassFieldTheory.relativeGlobalWeilInclusion K E L (g x) :=
-  h.map (ClassFieldTheory.relativeGlobalWeilInclusion K E L :
-    _ →* RelativeGlobalWeilGroup K L) fun c ↦ ⟨c, (relativeGlobalWeilInclusion_inl K E L c).symm⟩
-
 /-- **The transition map along an automorphism is an inner automorphism.** Let `e` be an element of
 `W_{L/K}` with image `s` in `Gal(L/K)`. The transition map `W_{L/K} → W_{L/K}` along `s : L → L`
 sends `e * w * e⁻¹` to `w`, up to conjugation by an element of `C_L` that does not depend on
@@ -443,7 +429,7 @@ theorem kerConj_relativeGlobalWeilTransition_conj {e : RelativeGlobalWeilGroup K
       rw [← (inducesAction_relativeGlobalWeilExtension K L).inl_smul, he,
         ideleClass_smul_eq_ideleClassEquiv]
       exact s.relativeGlobalWeilTransition_inl_ideleClassEquiv c
-  exact (GroupExtension.kerConj_iff.2 (exists_eq_conj_relativeGlobalWeilInclusion hφ)).trans
-    (GroupExtension.kerConj_iff.2 (exists_relativeGlobalWeilInclusion_self_eq_conj K L))
+  exact (kerConj_relativeGlobalWeilInclusion_of_comp_inl_eq hφ).trans
+    (kerConj_relativeGlobalWeilInclusion_self K L)
 
 end TauCeti.ClassFieldTheory

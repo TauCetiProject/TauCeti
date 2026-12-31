@@ -11,7 +11,6 @@ import Mathlib.Algebra.AlgebraicCard
 import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.Order.PartialSups
 import TauCeti.FieldTheory.Galois.FixedField
-import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.Normal.Closure
 
 /-!
@@ -43,9 +42,6 @@ subextension.
   field is the union of an increasing sequence of finite Galois subextensions.
 * `IntermediateField.exists_finiteGaloisIntermediateField_le_mem`: in any extension, every element
   of a Galois subextension `L` lies in a finite Galois subextension contained in `L`.
-* `IntermediateField.exists_finiteGaloisIntermediateField_isGalois_ge`: for a finite separable
-  subextension `E/k` of a normal extension `K/k`, every finite separable subextension lies in a
-  finite Galois extension of `E` that is Galois over `k`.
 * `IntermediateField.fixingSubgroup_normalClosure`: in a normal extension, the subgroup fixing
   the normal closure of `L` is the normal core of the subgroup fixing `L`.
 * `IntermediateField.normalClosure_fixedField`: in a finite Galois extension, the normal closure
@@ -146,34 +142,6 @@ theorem exists_finiteGaloisIntermediateField_le_mem (L : IntermediateField k K) 
   exact ⟨.mk (normalClosure k k⟮x⟯ K),
     TauCeti.normalClosure_le_iff_le_of_normal.mpr (adjoin_simple_le_iff.mpr hx),
     le_normalClosure _ (mem_adjoin_simple_self k x)⟩
-
-/-- **Finite Galois extensions of a finite subextension that are Galois over the base field are
-cofinal.** Let `K/k` be normal, and let `E` be a finite separable extension of `k` in `K`. Every
-finite separable extension of `k` in `K` lies in a finite Galois extension `N` of `E` in `K` that is
-Galois over `k`. -/
-theorem exists_finiteGaloisIntermediateField_isGalois_ge [Normal k K] (E : Type*) [Field E]
-    [Algebra k E] [Algebra E K] [IsScalarTower k E K] [FiniteDimensional k E]
-    [Algebra.IsSeparable k E] (M : IntermediateField k K) [FiniteDimensional k M]
-    [Algebra.IsSeparable k M] :
-    ∃ N : FiniteGaloisIntermediateField E K,
-      IsGalois k N ∧ M ≤ N.toIntermediateField.restrictScalars k := by
-  let i := IsScalarTower.toAlgHom k E K
-  have : FiniteDimensional k i.fieldRange := i.equivFieldRange.toLinearEquiv.finiteDimensional
-  have : Algebra.IsSeparable k i.fieldRange := .of_algHom k E i.equivFieldRange.symm.toAlgHom
-  let N₀ := FiniteGaloisIntermediateField.normalClosure k (M ⊔ i.fieldRange)
-  have hN₀ : M ⊔ i.fieldRange ≤ N₀.toIntermediateField :=
-    FiniteGaloisIntermediateField.le_normalClosure k _
-  -- `N₀` contains `E`, so it is an intermediate field of `K/E`.
-  let N : IntermediateField E K := (restrictScalarsOrderIso k).symm
-    ⟨N₀.toIntermediateField, fun x ↦ hN₀ (le_sup_right (a := M) ⟨x, rfl⟩)⟩
-  have hN : N.restrictScalars k = N₀.toIntermediateField :=
-    restrictScalars_restrictScalarsOrderIso_symm k _
-  let e : N₀ ≃ₐ[k] N := (equivOfEq hN.symm).trans (restrictScalarsAlgEquiv k N)
-  have : IsGalois k N := .of_algEquiv e
-  have : FiniteDimensional k N := e.toLinearEquiv.finiteDimensional
-  have : FiniteDimensional E N := .right k E N
-  have : IsGalois E N := .tower_top_of_isGalois k E N
-  exact ⟨.mk N, ‹_›, (le_sup_left.trans hN₀).trans hN.ge⟩
 
 /-- **The subgroup fixing a normal closure is a normal core.** In a normal extension `K/k`, the
 subgroup fixing the normal closure of an intermediate field `L` is the largest normal subgroup
