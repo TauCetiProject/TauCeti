@@ -275,21 +275,31 @@ private def homInv (a : A ⟶ G.stabilizer) : A ⟶ G.stabilizer :=
     by ext U y; exact (G.t_i _).trans (s_left_app a y)⟩
 
 /-! The arrows defined by `homOne`, `homMul` and `homInv` on sections. The laws below use only these
-three equations and not the definitions themselves. -/
+three equations and not the definitions themselves. The arrow defined by a section of the stabilizer
+is its value under `G.stabilizerι`, by definition, so the equations are
+`stabilizerHomEquiv_symm_apply_left_comp` on sections. -/
 
 private lemma coe_homOne_app (y : A.left.obj U) :
-    Subtype.val ((homOne G A).left.app U y) = G.e.app U (A.hom.app U y) :=
-  rfl
+    Subtype.val ((homOne G A).left.app U y) = G.e.app U (A.hom.app U y) := by
+  have h : (homOne G A).left ≫ G.stabilizerι = A.hom ≫ G.e :=
+    G.stabilizerHomEquiv_symm_apply_left_comp A.hom _
+  exact congr($(h).app U y)
 
 private lemma coe_homMul_app (a b : A ⟶ G.stabilizer) (y : A.left.obj U) :
     Subtype.val ((homMul a b).left.app U y) =
       G.c (Subtype.val (b.left.app U y)) (Subtype.val (a.left.app U y))
-        ((t_left_app b y).trans (s_left_app a y).symm) :=
-  G.compArrows_app_apply _ _ _ y
+        ((t_left_app b y).trans (s_left_app a y).symm) := by
+  have h : (homMul a b).left ≫ G.stabilizerι =
+      G.compArrows (b.left ≫ G.stabilizerι) (a.left ≫ G.stabilizerι)
+        ((left_comp_t b).trans (left_comp_s a).symm) :=
+    G.stabilizerHomEquiv_symm_apply_left_comp A.hom _
+  exact congr($(h).app U y).trans (G.compArrows_app_apply _ _ _ y)
 
 private lemma coe_homInv_app (a : A ⟶ G.stabilizer) (y : A.left.obj U) :
-    Subtype.val ((homInv a).left.app U y) = G.i.app U (Subtype.val (a.left.app U y)) :=
-  rfl
+    Subtype.val ((homInv a).left.app U y) = G.i.app U (Subtype.val (a.left.app U y)) := by
+  have h : (homInv a).left ≫ G.stabilizerι = (a.left ≫ G.stabilizerι) ≫ G.i :=
+    G.stabilizerHomEquiv_symm_apply_left_comp A.hom _
+  exact congr($(h).app U y)
 
 /-- The arrow defined by the composite of a point of the stabilizer with a morphism over `X`. -/
 private lemma coe_comp_left_app {A' : Over G.X} (f : A' ⟶ A) (a : A ⟶ G.stabilizer)

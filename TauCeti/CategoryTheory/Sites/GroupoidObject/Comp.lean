@@ -74,13 +74,7 @@ lemma comp_compArrows {B : Cᵒᵖ ⥤ Type w} (k : B ⟶ A) :
 lemma compArrows_comp_i :
     G.compArrows f g h ≫ G.i = G.compArrows (g ≫ G.i) (f ≫ G.i) (by simp [h]) := by
   ext U a
-  let φ : (⟨G.s.app U (f.app U a)⟩ : Fiber.{w} G U) ⟶ ⟨G.s.app U (g.app U a)⟩ :=
-    ⟨f.app U a, rfl, congr($(h).app U a)⟩
-  let ψ : (⟨G.s.app U (g.app U a)⟩ : Fiber.{w} G U) ⟶ ⟨G.t.app U (g.app U a)⟩ :=
-    ⟨g.app U a, rfl, rfl⟩
-  have h' := congrArg Fiber.Hom.arr (IsIso.inv_comp (f := φ) (h := ψ))
-  rw [Fiber.inv_arr, Fiber.comp_arr, Fiber.comp_arr] at h'
-  exact h'.trans (G.c_congr (Fiber.inv_arr ψ) (Fiber.inv_arr φ) _)
+  exact G.i_app_c _ _ _
 
 /-- Composition of families of arrows is associative. -/
 lemma compArrows_assoc (k : A ⟶ G.R) (h' : g ≫ G.t = k ≫ G.s) :

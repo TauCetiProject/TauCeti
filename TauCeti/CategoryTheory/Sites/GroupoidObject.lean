@@ -41,6 +41,7 @@ arrow from `x` to `g • x` (Stacks, Section 39.15 (0234), there for group schem
 * `TauCeti.CategoryTheory.GroupoidObject C`: groupoid objects in presheaves of sets on `C`.
 * `TauCeti.CategoryTheory.GroupoidObject.e_unique`, `TauCeti.CategoryTheory.GroupoidObject.i_i`: the
   identities are determined by the other data, and the inverse is an involution.
+* `TauCeti.CategoryTheory.GroupoidObject.i_app_c`: the inverse of a composite.
 * `TauCeti.CategoryTheory.GroupoidObject.c_i_c`, `TauCeti.CategoryTheory.GroupoidObject.i_c_c`,
   `TauCeti.CategoryTheory.GroupoidObject.c_i_c_right`,
   `TauCeti.CategoryTheory.GroupoidObject.c_c_i_right`: the cancellation laws of composition with an
@@ -279,6 +280,17 @@ lemma i_i (G : GroupoidObject.{w} C) {U : Cᵒᵖ} (f : G.R.obj U) :
   let φ : (⟨G.s.app U f⟩ : Fiber.{w} G U) ⟶ ⟨G.t.app U f⟩ := ⟨f, rfl, rfl⟩
   have h := congrArg Fiber.Hom.arr (IsIso.inv_inv (f := φ))
   rwa [Fiber.inv_arr, Fiber.inv_arr] at h
+
+/-- The inverse of the composite of `f` and `g` is the composite of the inverses of `g` and `f`. -/
+@[simp]
+lemma i_app_c (G : GroupoidObject.{w} C) {U : Cᵒᵖ} (f g : G.R.obj U)
+    (h : G.t.app U f = G.s.app U g) :
+    G.i.app U (G.c f g h) = G.c (G.i.app U g) (G.i.app U f) (by simp [h]) := by
+  let φ : (⟨G.s.app U f⟩ : Fiber.{w} G U) ⟶ ⟨G.s.app U g⟩ := ⟨f, rfl, h⟩
+  let ψ : (⟨G.s.app U g⟩ : Fiber.{w} G U) ⟶ ⟨G.t.app U g⟩ := ⟨g, rfl, rfl⟩
+  have h' := congrArg Fiber.Hom.arr (IsIso.inv_comp (f := φ) (h := ψ))
+  rw [Fiber.inv_arr, Fiber.comp_arr, Fiber.comp_arr] at h'
+  exact h'.trans (G.c_congr (Fiber.inv_arr ψ) (Fiber.inv_arr φ) _)
 
 section Laws
 

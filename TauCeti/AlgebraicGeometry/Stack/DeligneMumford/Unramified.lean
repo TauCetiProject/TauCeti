@@ -60,9 +60,16 @@ theorem of_unramifiedSpace_diagonal (hX : IsAlgebraicStack X)
   have hU : IsLimit (BinaryFan.mk (yoneda.map (prod.fst : U ⨯ U ⟶ U)) (yoneda.map prod.snd)) :=
     mapIsLimitOfPreservesOfIsLimit yoneda _ _ (prodIsProd U U)
   obtain ⟨β, hβ₁, hβ₂⟩ := BinaryFan.IsLimit.lift' hU (isomGroupoid a).s (isomGroupoid a).t
-  obtain ⟨W, i, hi, hi'⟩ := Spaces.exists_isEtaleSpace_snd_comp_t (G := isomGroupoid a)
-    (Iso.refl (yoneda.obj U)) (prop_isomGroupoid_s ha.smoothSpace) hβ₁ hβ₂
+  rw [BinaryFan.mk_fst] at hβ₁
+  rw [BinaryFan.mk_snd] at hβ₂
+  -- The presheaf of objects of `isomGroupoid a` is `yoneda.obj U` by definition. The equation `he`
+  -- is `Category.comp_id` up to this identification, which `simp` does not see.
+  let e : (isomGroupoid a).X ≅ yoneda.obj U := Iso.refl _
+  have he (f : (isomGroupoid a).R ⟶ (isomGroupoid a).X) : f ≫ e.hom = f := Category.comp_id f
+  obtain ⟨W, i, hi, hi'⟩ := Spaces.exists_isEtaleSpace_snd_comp_t e
+    (prop_isomGroupoid_s ha.smoothSpace) (hβ₁.trans (he _).symm) (hβ₂.trans (he _).symm)
     (prop_of_comp_eq_isomGroupoid h hβ₁ hβ₂)
+  rw [he] at hi hi'
   obtain ⟨i, rfl⟩ := yoneda.map_surjective i
   -- The base change of `W ⟶ U ⟶ X` to `U` is étale and surjective.
   have hP := representableProperty_fst_ofSheafMap_comp

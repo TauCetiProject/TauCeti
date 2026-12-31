@@ -45,6 +45,8 @@ section
 
 variable (a : (ofScheme U).toSchPseudofunctor ⟶ X.toSchPseudofunctor)
 
+-- `isSheaf_R` applies to `a` because `a` is a strong transformation from the discrete pseudofunctor
+-- of `yoneda.obj U` by definition.
 /-- The space of arrows of the groupoid of isomorphisms of `a : U ⟶ X` as an fppf sheaf. -/
 private noncomputable abbrev arrows : Sheaf Scheme.fppfTopology.{u} (Type u) :=
   ⟨(isomGroupoid a).R, (isSheaf_iff_isSheaf_of_type _ _).2
@@ -171,12 +173,15 @@ private theorem exists_presentation_fst {W : Scheme.{u}} (i : W ⟶ U)
     have h₃₄ := StrongTrans.isEquivalence_comp_app κ₃ κ₄ S
     have h₂₄ := StrongTrans.isEquivalence_comp_app κ₂ (κ₃ ≫ κ₄) S
     exact StrongTrans.isEquivalence_comp_app κ₁ (κ₂ ≫ κ₃ ≫ κ₄) S
-  · exact α_ _ _ _ ≪≫ whiskerLeftIso κ₁ (α_ _ _ _ ≪≫ whiskerLeftIso κ₂ (α_ _ _ _ ≪≫
+  · -- Move the projection through the comparisons: `κ₄` swaps the projections, `κ₃` is the pasting
+    -- law, `κ₂` is `φ` on the second factor, and `κ₁` is given by the projections of the pullback.
+    exact α_ _ _ _ ≪≫ whiskerLeftIso κ₁ (α_ _ _ _ ≪≫ whiskerLeftIso κ₂ (α_ _ _ _ ≪≫
       whiskerLeftIso κ₃ (twoFiberProduct.swapCompFst _ _) ≪≫
         twoFiberProduct.pullbackRightPullbackFstCompSnd _ _ _) ≪≫
         (α_ _ _ _).symm ≪≫ whiskerRightIso (twoFiberProduct.mapRightCompSnd _ _ _) _ ≪≫
           α_ _ _ _ ≪≫ whiskerLeftIso _ (eqToIso ht)) ≪≫ (α_ _ _ _).symm ≪≫
-        whiskerRightIso (twoFiberProduct.liftCompSnd _ _ _ _ _) _ ≪≫ (ofSheafMapComp _ _).symm
+        whiskerRightIso (twoFiberProduct.liftCompSnd _ _ _ _ _) _ ≪≫
+        eqToIso (StrongTrans.vcomp_eq_comp _ _).symm ≪≫ (ofSheafMapComp _ _).symm
 
 /-- Let `i : W ⟶ U` be a morphism of schemes. The base change of `W ⟶ U ⟶ X` along `a : U ⟶ X` is
 the space `W ×_U (U ×_X U)` of the arrows of the groupoid of isomorphisms of `a` with source in `W`,
