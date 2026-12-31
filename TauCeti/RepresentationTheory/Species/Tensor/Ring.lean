@@ -7,12 +7,11 @@ module
 
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.RingTheory.Idempotents
-public import TauCeti.LinearAlgebra.TensorAlgebra.Relative.Basic
+public import TauCeti.LinearAlgebra.TensorAlgebra.Relative.Embedding
 public import TauCeti.RepresentationTheory.Species.Basic
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Algebra.Ring.Pi
-import TauCeti.LinearAlgebra.TensorAlgebra.Relative.Embedding
 
 /-!
 # The tensor ring of a species
@@ -207,10 +206,15 @@ theorem hom_ext {f g : S.TensorRing →+* R}
   classical
   apply RingHom.toIntAlgHom_injective
   apply RelativeTensorAlgebra.hom_ext
-  · exact AlgHom.ext hb
+  · refine AlgHom.ext fun s ↦ ?_
+    simp only [AlgHom.comp_apply, RingHom.toIntAlgHom_apply, relativeBase_apply]
+    exact hb s
   · apply DirectSum.linearMap_ext
     rintro ⟨i, j⟩
-    exact LinearMap.ext (ha i j)
+    refine LinearMap.ext fun x ↦ ?_
+    simp only [LinearMap.comp_apply, DirectSum.lof_eq_of, AlgHom.toLinearMap_apply,
+      RingHom.toIntAlgHom_apply, ι_of]
+    exact ha i j x
 
 /-- For finite species one may instead compare the maps on each vertex separately. -/
 theorem hom_ext_of_finite [Finite ι] {f g : S.TensorRing →+* R}
@@ -275,16 +279,19 @@ theorem existsUnique_lift :
 
 /-- The augmentation projects to the vertex ring by killing all arrows. -/
 def augmentation : S.TensorRing →+* ∀ i, S.D i :=
-  lift S (.id _) (fun _ _ ↦ 0) (by simp) (by simp)
+  (RelativeTensorAlgebra.augmentation ℤ (∀ i, S.D i) S.ArrowSum).toRingHom
 
 @[simp]
 theorem augmentation_base (s : ∀ i, S.D i) : augmentation S (S.base s) = s := by
-  simp [augmentation]
+  rw [← relativeBase_apply, augmentation, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    RelativeTensorAlgebra.augmentation_base]
 
 @[simp]
 theorem augmentation_arrow (i j : ι) (x : S.M i j) :
     augmentation S (S.arrow i j x) = 0 := by
-  simp [augmentation]
+  classical
+  rw [← ι_of, augmentation, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    RelativeTensorAlgebra.augmentation_ι]
 
 @[simp]
 theorem augmentation_coefficient [DecidableEq ι] (i : ι) (d : S.D i) :
@@ -297,23 +304,25 @@ variable [∀ i j, Subsingleton (S.M i j)]
 
 /-- If all arrow bimodules vanish, augmentation identifies the tensor ring with
 the product of the vertex rings. The inverse is `S.base`. -/
-def equivOfZeroArrows : S.TensorRing ≃+* ∀ i, S.D i := by
-  refine RingEquiv.ofRingHom (augmentation S) S.base ?_ ?_
-  · exact RingHom.ext (augmentation_base S)
-  apply hom_ext S
-  · intro s
-    simp
-  · intro i j x
-    rw [Subsingleton.elim x 0]
-    simp
+def equivOfZeroArrows : S.TensorRing ≃+* ∀ i, S.D i :=
+  (RelativeTensorAlgebra.equivOfSubsingleton ℤ (∀ i, S.D i) S.ArrowSum).toRingEquiv
 
 @[simp]
 theorem equivOfZeroArrows_apply (x : S.TensorRing) :
-    equivOfZeroArrows S x = augmentation S x := (rfl)
+    equivOfZeroArrows S x = augmentation S x := by
+  rw [equivOfZeroArrows, AlgEquiv.coe_toRingEquiv, RelativeTensorAlgebra.equivOfSubsingleton_apply,
+    augmentation, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
 
 @[simp]
 theorem equivOfZeroArrows_symm_apply (s : ∀ i, S.D i) :
-    (equivOfZeroArrows S).symm s = S.base s := (rfl)
+    (equivOfZeroArrows S).symm s = S.base s := by
+  rw [equivOfZeroArrows, AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv,
+    RelativeTensorAlgebra.equivOfSubsingleton_symm_apply, relativeBase_apply]
+
+@[simp]
+theorem base_augmentation (x : S.TensorRing) : S.base (augmentation S x) = x := by
+  simpa only [equivOfZeroArrows_apply, equivOfZeroArrows_symm_apply] using
+    (equivOfZeroArrows S).symm_apply_apply x
 
 end
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FGModuleCat.End
-public import TauCeti.RepresentationTheory.Species.Tensor
+public import TauCeti.RepresentationTheory.Species.Tensor.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 
