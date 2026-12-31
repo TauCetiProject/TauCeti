@@ -18,7 +18,7 @@ The forgetful functor from the algebras of an endofunctor creates all limits tha
 category, and so does the one from the algebras of a pointed endofunctor. Dually, the forgetful
 functors from the coalgebras of an endofunctor and of a copointed endofunctor create all colimits.
 Nothing is assumed about the endofunctor. For a monad and a comonad these are Mathlib's
-`Monad.forgetCreatesLimits` and `Comonad.forgetCreatesColimits`.
+`Monad.forgetCreatesLimits` and `Comonad.forgetCreatesColimit`.
 
 An algebra is an object of the inserter of the endofunctor and the identity, whose projection
 creates limits since the identity preserves them. The unit law of a pointed endofunctor is an

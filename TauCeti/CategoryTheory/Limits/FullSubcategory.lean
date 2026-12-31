@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Creates
-public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
+public import Mathlib.CategoryTheory.Limits.FullSubcategory
 
 /-!
 # Limits created by a functor restricted to a full subcategory
@@ -17,8 +16,8 @@ the limit of a diagram if `P` holds at the point of each limit cone that `U` pre
 not assumed to exist, neither in the ambient category nor in the target of `U`. Dually for colimits.
 
 These are `createsLimitFullSubcategoryInclusionComp` and
-`createsColimitFullSubcategoryInclusionComp`, after Mathlib's
-`createsLimitFullSubcategoryInclusion'` in `Mathlib/CategoryTheory/Limits/FullSubcategory.lean`.
+`createsColimitFullSubcategoryInclusionComp`. They combine Mathlib's
+`createsLimitFullSubcategoryInclusion'` with the creation of limits by a composite.
 -/
 
 public section
@@ -39,12 +38,8 @@ noncomputable def createsLimitFullSubcategoryInclusionComp (K : J ⥤ P.FullSubc
     let l : Cone (K ⋙ P.ι) := liftLimit (K := K ⋙ P.ι) (F := U) hc
     let e : U.mapCone l ≅ c := liftedLimitMapsToOriginal (K := K ⋙ P.ι) (F := U) hc
     let hl : IsLimit l := liftedLimitIsLimit (K := K ⋙ P.ι) (F := U) hc
-    { liftedCone :=
-        { pt := ⟨l.pt, h l hl (hc.ofIsoLimit e.symm)⟩
-          π :=
-            { app j := ObjectProperty.homMk (l.π.app j)
-              naturality _ _ f := ObjectProperty.hom_ext _ (l.π.naturality f) } }
-      validLift := Cone.ext ((Cone.forget _).mapIso e) fun j ↦ (e.hom.w j).symm }
+    letI := createsLimitFullSubcategoryInclusion' K hl (h l hl (hc.ofIsoLimit e.symm))
+    (compCreatesLimit (K := K) P.ι U).lifts c hc
 
 /-- Let `U : C ⥤ D` create the colimit of a diagram `K` of objects satisfying `P`. If `P` holds at
 the point of every colimit cocone over `K` in `C` that `U` maps to a colimit cocone, then the
@@ -58,11 +53,7 @@ noncomputable def createsColimitFullSubcategoryInclusionComp (K : J ⥤ P.FullSu
     let l : Cocone (K ⋙ P.ι) := liftColimit (K := K ⋙ P.ι) (F := U) hc
     let e : U.mapCocone l ≅ c := liftedColimitMapsToOriginal (K := K ⋙ P.ι) (F := U) hc
     let hl : IsColimit l := liftedColimitIsColimit (K := K ⋙ P.ι) (F := U) hc
-    { liftedCocone :=
-        { pt := ⟨l.pt, h l hl (hc.ofIsoColimit e.symm)⟩
-          ι :=
-            { app j := ObjectProperty.homMk (l.ι.app j)
-              naturality _ _ f := ObjectProperty.hom_ext _ (l.ι.naturality f) } }
-      validLift := Cocone.ext ((Cocone.forget _).mapIso e) fun j ↦ e.hom.w j }
+    letI := createsColimitFullSubcategoryInclusion' K hl (h l hl (hc.ofIsoColimit e.symm))
+    (compCreatesColimit (K := K) P.ι U).lifts c hc
 
 end CategoryTheory.Limits

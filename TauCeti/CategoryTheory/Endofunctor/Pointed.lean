@@ -79,11 +79,22 @@ lemma comp_f {A B D : PointedEndofunctor.Algebra R η} (f : A ⟶ B) (g : B ⟶ 
 
 /-- An isomorphism of underlying objects that commutes with the structure maps is an isomorphism
 of algebras for a pointed endofunctor. -/
-@[expose, simps]
 def isoMk {A B : PointedEndofunctor.Algebra R η} (e : A.obj ≅ B.obj)
     (h : R.map e.hom ≫ B.str = A.str ≫ e.hom := by cat_disch) : A ≅ B where
   hom := { f := e.hom, comm := h }
   inv := { f := e.inv, comm := by simp [← cancel_mono e.hom, ← h, ← R.map_comp_assoc] }
+
+/-- The forward morphism of `isoMk e h` has underlying morphism `e.hom`. -/
+@[simp]
+lemma isoMk_hom_f {A B : PointedEndofunctor.Algebra R η} (e : A.obj ≅ B.obj)
+    (h : R.map e.hom ≫ B.str = A.str ≫ e.hom) : (isoMk e h).hom.f = e.hom :=
+  (rfl)
+
+/-- The inverse morphism of `isoMk e h` has underlying morphism `e.inv`. -/
+@[simp]
+lemma isoMk_inv_f {A B : PointedEndofunctor.Algebra R η} (e : A.obj ≅ B.obj)
+    (h : R.map e.hom ≫ B.str = A.str ≫ e.hom) : (isoMk e h).inv.f = e.inv :=
+  (rfl)
 
 /-- The forgetful functor from algebras for a pointed endofunctor to the base category. -/
 @[expose, simps]
@@ -167,11 +178,22 @@ lemma comp_f {A B D : CopointedEndofunctor.Coalgebra L ε} (f : A ⟶ B) (g : B 
 
 /-- An isomorphism of underlying objects that commutes with the structure maps is an isomorphism
 of coalgebras for a copointed endofunctor. -/
-@[expose, simps]
 def isoMk {A B : CopointedEndofunctor.Coalgebra L ε} (e : A.obj ≅ B.obj)
     (h : A.str ≫ L.map e.hom = e.hom ≫ B.str := by cat_disch) : A ≅ B where
   hom := { f := e.hom, comm := h }
   inv := { f := e.inv, comm := by simp [← cancel_epi e.hom, ← reassoc_of% h, ← L.map_comp] }
+
+/-- The forward morphism of `isoMk e h` has underlying morphism `e.hom`. -/
+@[simp]
+lemma isoMk_hom_f {A B : CopointedEndofunctor.Coalgebra L ε} (e : A.obj ≅ B.obj)
+    (h : A.str ≫ L.map e.hom = e.hom ≫ B.str) : (isoMk e h).hom.f = e.hom :=
+  (rfl)
+
+/-- The inverse morphism of `isoMk e h` has underlying morphism `e.inv`. -/
+@[simp]
+lemma isoMk_inv_f {A B : CopointedEndofunctor.Coalgebra L ε} (e : A.obj ≅ B.obj)
+    (h : A.str ≫ L.map e.hom = e.hom ≫ B.str) : (isoMk e h).inv.f = e.inv :=
+  (rfl)
 
 /-- The forgetful functor from coalgebras for a copointed endofunctor to the base category. -/
 @[expose, simps]

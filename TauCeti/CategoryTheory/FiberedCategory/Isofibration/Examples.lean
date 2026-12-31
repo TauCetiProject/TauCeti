@@ -113,10 +113,11 @@ section Algebras
 
 variable {C : Type*} [Category* C]
 
--- The forgetful functors below send the isomorphism built by `isoMk` from `e` to `e` by definition.
--- This is the final `rfl` in each instance: the lift of `e` is mapped to `e`. The ascription on `e`
--- states its type with the object map of the forgetful functor unfolded; otherwise the automation
--- proving the compatibility condition of `isoMk` can fail to cancel `e` with its inverse.
+-- The forgetful functors below send the isomorphism built by `isoMk` from `e` to `e`. This is the
+-- final `rfl` or `isoMk_hom_f` in each instance: the lift of `e` is mapped to `e`. The ascription
+-- on `e` states its type with the object map of the forgetful functor unfolded; otherwise the
+-- automation proving the compatibility condition of `isoMk` can fail to cancel `e` with its
+-- inverse.
 
 /-- The forgetful functor from the algebras of an endofunctor is an isofibration. -/
 instance Endofunctor.Algebra.isIsofibration_forget (F : C ⥤ C) : (forget F).IsIsofibration where
@@ -138,7 +139,7 @@ instance PointedEndofunctor.Algebra.isIsofibration_forget (R : C ⥤ C) (η : �
     ⟨{ obj := B
        str := R.map e.hom ≫ a.str ≫ e.inv
        unit := by simp [← η.naturality_assoc, a.unit_assoc] }, isoMk e,
-      Functor.isHomLift_iff_map_eq.mpr rfl⟩
+      Functor.isHomLift_iff_map_eq.mpr (isoMk_hom_f _ _)⟩
 
 /-- The forgetful functor from the coalgebras of a copointed endofunctor is an isofibration. -/
 instance CopointedEndofunctor.Coalgebra.isIsofibration_forget (L : C ⥤ C) (ε : L ⟶ 𝟭 C) :
@@ -147,7 +148,7 @@ instance CopointedEndofunctor.Coalgebra.isIsofibration_forget (L : C ⥤ C) (ε 
     ⟨{ obj := B
        str := e.hom ≫ a.str ≫ L.map e.inv
        counit := by simp [a.counit_assoc] }, isoMk e (by simp [← L.map_comp]),
-      Functor.isHomLift_iff_map_eq.mpr rfl⟩
+      Functor.isHomLift_iff_map_eq.mpr (isoMk_hom_f _ _)⟩
 
 /-- The forgetful functor from the Eilenberg–Moore algebras of a monad is an isofibration. -/
 instance Monad.isIsofibration_forget (T : Monad C) : T.forget.IsIsofibration where
