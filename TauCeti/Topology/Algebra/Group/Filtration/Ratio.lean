@@ -15,7 +15,8 @@ Suppose the indices `I_H(t) = [G : F(t) H]` are finite. Wintenberger’s ratio f
 APF condition is `ψ_H(u) I_H(0) / I_H(u)`. For nonnegative depths this is the integral of
 `I_H(t) / I_H(u)` from zero to `u`. If `A ≤ B`, the factor `I_A(t) / I_B(t)` increases with
 `t`, so the ratio for `A` is bounded above by that for `B`. At nonnegative depths, a finite relative
-index bounds the loss in the other direction.
+index bounds the loss in the other direction. A subgroup of finite index is strictly APF, since
+the Herbrand ratio is eventually at least `1 / [G : H]`.
 
 For fixing subgroups `A = G_N ≤ B = G_M` these are the comparisons for a tower `K ⊆ M ⊆ N`.
 Restriction to `B` changes the depth by `ψ_B` and multiplies the ratio by `I_B(u) / I_B(0)`.
@@ -88,6 +89,28 @@ theorem herbrandRatio_of_nonneg (hu : 0 ≤ u) :
   rw [herbrandRatio_eq_div_relIndex hu, herbrandPsi_of_nonneg hu, ← div_mul_eq_div_div_swap,
     ← Nat.cast_mul, Subgroup.relIndex_mul_index (sup_le_sup_right (F.antitone hu) H)]
 
+/-- The Herbrand ratio is nonnegative at nonnegative depths. -/
+theorem herbrandRatio_nonneg (hu : 0 ≤ u) : 0 ≤ F.herbrandRatio H u := by
+  rw [herbrandRatio_of_nonneg hu]
+  exact div_nonneg (intervalIntegral.integral_nonneg hu fun _ _ ↦ by positivity) (by positivity)
+
+/-- **A subgroup of finite index is strictly APF**: from depth `1` on, the Herbrand ratio is at
+least `1 / [G : H]`. For fixing subgroups this says that finite separable extensions are strictly
+APF. -/
+theorem isStrictlyArithmeticallyProfinite_of_finiteIndex [H.FiniteIndex] :
+    F.IsStrictlyArithmeticallyProfinite H := by
+  refine isStrictlyArithmeticallyProfinite_iff.mpr
+    ⟨1 / H.index, one_div_pos.mpr (by exact_mod_cast Subgroup.index_pos), ?_⟩
+  filter_upwards [eventually_ge_atTop 1] with u hu
+  have hu0 : 0 ≤ u := zero_le_one.trans hu
+  have hIu : (0 : ℝ) < (F u ⊔ H).index := by exact_mod_cast Subgroup.index_pos
+  have hI0 : (1 : ℝ) ≤ (F 0 ⊔ H).index := by exact_mod_cast Subgroup.index_pos
+  calc 1 / (H.index : ℝ) ≤ 1 / (F u ⊔ H).index :=
+        one_div_le_one_div_of_le hIu (by exact_mod_cast Subgroup.index_antitone le_sup_right)
+    _ ≤ F.herbrandPsi H u * (F 0 ⊔ H).index / (F u ⊔ H).index :=
+        div_le_div_of_nonneg_right (one_le_mul_of_one_le_of_one_le
+          (hu.trans (le_herbrandPsi hu0)) hI0) hIu.le
+
 private theorem intervalIntegrable_index_sup_of_nonneg [(F u ⊔ H).FiniteIndex] (hu : 0 ≤ u) :
     IntervalIntegrable (fun t ↦ ((F t ⊔ H).index : ℝ)) MeasureTheory.volume 0 u := by
   apply MonotoneOn.intervalIntegrable
@@ -146,9 +169,7 @@ private theorem herbrandRatio_le_mul_of_le [(F u ⊔ A).FiniteIndex] (h : A ≤ 
 that for `A`, even when the subgroups are not nested. -/
 theorem herbrandRatio_le_relIndex_mul [A.IsFiniteRelIndex B] (hu : 0 ≤ u) :
     F.herbrandRatio B u ≤ A.relIndex B * F.herbrandRatio A u := by
-  have hnonneg : 0 ≤ F.herbrandRatio A u := by
-    rw [herbrandRatio_of_nonneg hu]
-    exact div_nonneg (integral_nonneg hu fun _ _ ↦ by positivity) (by positivity)
+  have hnonneg : 0 ≤ F.herbrandRatio A u := herbrandRatio_nonneg hu
   by_cases hB : (F u ⊔ B).FiniteIndex
   · have hr : (A ⊓ B).relIndex B ≠ 0 := by
       rw [Subgroup.inf_relIndex_right]
