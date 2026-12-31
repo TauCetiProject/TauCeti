@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Schrodinger.LocalCompactness
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.CompactPerturbation
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 
 /-!
 # The essential spectrum of `-Δ + V` for a potential vanishing at infinity
@@ -24,8 +25,12 @@ So the only spectrum of `H_V` outside `[0, ∞)` consists of isolated eigenvalue
 multiplicity, and these lie in `[ess inf V, 0)`. If moreover `V ≥ 0`, there are none, and the
 spectrum of `H_V` is `[0, ∞)`.
 
-The decay of `V` cannot be dropped: the constant potential `1` gives the spectrum `[1, ∞)`
-(`TauCeti.spectrum_schrodingerOperator_const`), and its essential spectrum is not `[0, ∞)`.
+The decay of `V` cannot be dropped: the constant potential `c` gives the essential spectrum
+`[c, ∞)` (`TauCeti.essentialSpectrum_schrodingerOperator_const`).
+
+The operator `H_V` is also the closure of `-Δ + V` on smooth functions of compact support, and
+`TauCeti.schrodinger_isSelfAdjoint_closure` states its self-adjointness, domain, lower bound and
+essential spectrum for that closure, without reference to `TauCeti.schrodingerOperator`.
 
 ## Main results
 
@@ -33,6 +38,9 @@ The decay of `V` cannot be dropped: the constant potential `1` gives the spectru
 * `TauCeti.discreteSpectrum_schrodingerOperator_subset_Ico`: the discrete spectrum lies in
   `[ess inf V, 0)`.
 * `TauCeti.spectrum_schrodingerOperator_of_ae_nonneg`: for `V ≥ 0` the spectrum is `[0, ∞)`.
+* `TauCeti.schrodinger_isSelfAdjoint_closure`: for a bounded potential, the closure of `-Δ + V` on
+  smooth functions of compact support is self-adjoint with domain `H²(E; F)`, is bounded below by
+  `ess inf V`, and has essential spectrum `[0, ∞)` if `V` vanishes at infinity.
 
 ## References
 
@@ -44,8 +52,8 @@ The decay of `V` cannot be dropped: the constant potential `1` gives the spectru
 
 public section
 
-open MeasureTheory Set
-open scoped ENNReal
+open InnerProductSpace Laplacian MeasureTheory Set TemperedDistribution
+open scoped ContDiff ENNReal SchwartzMap
 
 namespace TauCeti
 
@@ -97,5 +105,32 @@ theorem spectrum_schrodingerOperator_of_ae_nonneg (hV : MemLp V ∞ volume)
       (LinearPMap.mem_realSpectrum_iff.2 hz))
   · rw [← essentialSpectrum_schrodingerOperator (E := E) (F := F) hV hV₀]
     exact LinearPMap.essentialSpectrum_subset_spectrum
+
+/-- **Schrödinger operators with bounded potentials.** Let `V` be an essentially bounded real
+potential, and let `T` be `-Δ + V` on the smooth functions of compact support. Then `T` is
+essentially self-adjoint, the domain of its closure is the Sobolev space `H²(E; F)`, the closure is
+bounded below by `ess inf V`, and if `V` vanishes at infinity then the essential spectrum of the
+closure is `[0, ∞)`. -/
+theorem schrodinger_isSelfAdjoint_closure (hV : MemLp V ∞ volume)
+    {T : Lp F 2 (volume : Measure E) →ₗ.[ℂ] Lp F 2 (volume : Measure E)}
+    (hdom : ∀ u, u ∈ T.domain ↔
+      ∃ f : E → F, ContDiff ℝ ∞ f ∧ HasCompactSupport f ∧ u =ᵐ[volume] f)
+    (hact : ∀ (u : T.domain) (f : E → F), ContDiff ℝ ∞ f → HasCompactSupport f →
+      (u : Lp F 2 (volume : Measure E)) =ᵐ[volume] f →
+        T u =ᵐ[volume] fun x ↦ -(Δ f) x + (V x : ℂ) • f x) :
+    IsSelfAdjoint T.closure ∧
+      (∀ u : Lp F 2 (volume : Measure E),
+        u ∈ T.closure.domain ↔ MemSobolev 2 2 (u : 𝓢'(E, F))) ∧
+      (∀ u : T.closure.domain,
+        essInf V volume * ‖(u : Lp F 2 (volume : Measure E))‖ ^ 2 ≤
+          (⟪(u : Lp F 2 (volume : Measure E)), T.closure u⟫_ℂ).re) ∧
+      (VanishesAtInfinity V volume →
+        T.closure.essentialSpectrum = Complex.ofReal '' Ici 0) := by
+  rw [closure_eq_schrodingerOperator (hasCore_schrodingerOperator_testFunction hV) hdom hact]
+  exact ⟨isSelfAdjoint_schrodingerOperator hV,
+    fun _ ↦ mem_domain_schrodingerOperator_iff_memSobolev hV,
+    fun u ↦ (essInf_mul_norm_sq_le_re_inner_schrodingerOperator hV.isBoundedUnder_ge u).trans_eq
+      (inner_re_symm (𝕜 := ℂ) _ _),
+    essentialSpectrum_schrodingerOperator hV⟩
 
 end TauCeti
