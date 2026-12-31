@@ -22,7 +22,7 @@ import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMulAdd
 The golden-mean system is the graph-directed system on `ℝ` with the vertices `0`, `1` and three
 edges of ratio `1/2`: the edge `0 → 0` with the map `x ↦ x/2`, the edge `0 → 1` with the map
 `x ↦ x/2 + 1/2`, and the edge `1 → 0` with the map `x ↦ x/2`. In a walk in its graph the
-vertex `1` is always followed by `0`.
+vertex `1` is always followed by `0`. The graph is strongly connected.
 
 An attractor `K` satisfies `K 0 = K 0/2 ∪ (K 1/2 + 1/2)` and `K 1 = K 0/2`. Substituting the second
 equation in the first shows that `K 0` is the attractor of the iterated function system
@@ -80,6 +80,14 @@ theorem goldenMean_src : goldenMean.src = ![0, 0, 1] :=
 @[simp]
 theorem goldenMean_tgt : goldenMean.tgt = ![0, 1, 0] :=
   (rfl)
+
+/-- The golden-mean system is strongly connected: the vertex `0` has a loop, and there are edges
+`0 → 1` and `1 → 0`. -/
+theorem isSStronglyConnected_goldenMean : goldenMean.IsSStronglyConnected :=
+  MultiDigraph.isSStronglyConnected_iff_forall_transGen.2 <| Fin.forall_fin_two.2
+    ⟨Fin.forall_fin_two.2 ⟨.single ⟨0, by simp⟩, .single ⟨1, by simp⟩⟩,
+      Fin.forall_fin_two.2
+        ⟨.single ⟨2, by simp⟩, .tail (b := 0) (.single ⟨2, by simp⟩) ⟨1, by simp⟩⟩⟩
 
 @[simp]
 theorem coe_goldenMeanIFS : goldenMeanIFS = ![fun x : ℝ ↦ x / 2, fun x ↦ x / 4 + 1 / 2] := by

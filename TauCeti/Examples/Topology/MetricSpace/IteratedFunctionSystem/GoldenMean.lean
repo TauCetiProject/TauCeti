@@ -44,14 +44,6 @@ theorem openSetCondition_goldenMean : goldenMean.OpenSetCondition := by
     rintro _ ⟨x, hx, rfl⟩ ⟨y, hy, hxy⟩
     fin_cases e <;> fin_cases e' <;> simp at he hsrc hx hy hxy <;> linarith
 
-/-- The golden-mean system is strongly connected: the vertex `0` has a loop, and there are edges
-`0 → 1` and `1 → 0`. -/
-theorem isSStronglyConnected_goldenMean : goldenMean.IsSStronglyConnected :=
-  MultiDigraph.isSStronglyConnected_iff_forall_transGen.2 <| Fin.forall_fin_two.2
-    ⟨Fin.forall_fin_two.2 ⟨.single ⟨0, by simp⟩, .single ⟨1, by simp⟩⟩,
-      Fin.forall_fin_two.2
-        ⟨.single ⟨2, by simp⟩, .tail (b := 0) (.single ⟨2, by simp⟩) ⟨1, by simp⟩⟩⟩
-
 /-- Both sets of the attractor of the golden-mean system have positive `s`-dimensional Hausdorff
 measure for `s = log φ / log 2`, where `φ` is the golden ratio. -/
 theorem hausdorffMeasure_pos_of_isAttractor_goldenMean {K : Fin 2 → Set ℝ}
