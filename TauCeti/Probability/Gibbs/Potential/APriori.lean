@@ -58,8 +58,8 @@ the Gibbsian specification of `Φ` on the full shift
 Further:
 
 * `TauCeti.Potential.gibbsDistributionWith_zero` gives the zero law for zero a priori measure
-  in a nonempty volume. With at least one site, admissibility implies σ-finiteness of the
-  a priori measure (`TauCeti.Potential.IsAdmissible.sigmaFinite`).
+  in a nonempty volume. On a nonempty countable set of sites, admissibility implies
+  σ-finiteness of the a priori measure (`TauCeti.Potential.IsAdmissible.sigmaFinite`).
 * `TauCeti.Potential.IsAdmissible.measurable_gibbsDistributionWith` gives measurability in the
   boundary condition. By `TauCeti.Potential.gibbsDistributionWith_bind`, resampling any block
   `Δ ⊆ Λ` leaves the Gibbs distribution in `Λ` invariant.

@@ -36,10 +36,13 @@ set of all sites for the pseudolikelihood. The assumptions are as follows.
 * The number of sites in `S ∩ D_n` tends to infinity, and a set `C ⊆ S` of sites has a positive
   share in it. The sites `i ∈ C` have pairwise disjoint finite blocks of sites; in the applications
   the block of `i` is its neighbourhood.
-* At the observed spins in `S`, the single-site densities lie in `[c, M]` with `c > 0`,
-  and are uniformly continuous in the parameter, for `μ`-almost every configuration.
-* The Gibbs distributions of `Φ θ₀` in the blocks dominate `b > 0` times the product measure `ρ^β`
-  on block configurations. For the pseudolikelihood this follows from the single-site bounds.
+* For `μ`-almost every configuration, the single-site densities at the observed spins in `S` lie
+  in `[c, M]` with `c > 0`. For each `ε > 0`, one `δ > 0` works for continuity in the parameter
+  simultaneously at all sites in `S` for `μ`-almost every configuration.
+* For each measurable block event `A` and each `i ∈ C`, the Gibbs distribution of `Φ θ₀` in the
+  block of `i` assigns `A` at least `b ρ^β(A)` for `μ`-almost every boundary condition, with a
+  common `b > 0`. For the pseudolikelihood this follows from the single-site lower bound at all
+  sites when each block is enumerated without repetition.
 * Identifiability: the relative entropies of the single-site laws at the sites of `C` for `θ₀` and
   `α ∈ Θ` are at least a function of the block configuration, the same for all `i ∈ C`, whose
   integral is not zero unless `α = θ₀`.
@@ -208,10 +211,13 @@ common finite palette, with `#(S ∩ D_n) → ∞`, and let the sites `i` of a s
 `S`, which has at least the share `r > 0` in `S ∩ D_n`, have pairwise disjoint finite blocks
 `nb i`. Assume that
 
-* the single-site densities at the observed spins in `S` lie in `[c, M]`, with `c > 0`, and are
-  uniformly continuous in the parameter, for `μ`-almost every configuration;
-* the Gibbs distributions of `Φ θ₀` in the blocks give every measurable set `A` of block
-  configurations at least `b ρ^β(A)`, with `b > 0`, for `μ`-almost every boundary condition;
+* for `μ`-almost every configuration, the single-site densities at the observed spins in `S` lie
+  in `[c, M]` with `c > 0`. For each `ε > 0`, there is a `δ > 0` such that for `μ`-almost every
+  configuration, any two parameters in `Θ` less than `δ` apart give densities differing by at most
+  `ε` at the observed spins simultaneously at all sites in `S`.
+* for each measurable block event `A` and each `i ∈ C`, the Gibbs distribution of `Φ θ₀` in the
+  block of `i` assigns `A` at least `b ρ^β(A)` for `μ`-almost every boundary condition, with a
+  common `b > 0`.
 * the relative entropy of the single-site laws at `i ∈ C` for `θ₀` and `α` is almost everywhere at
   least the function `m α` of the block configuration, whose lower integral vanishes only
   if `α = θ₀`.
@@ -317,8 +323,9 @@ theorem tendstoInMeasure_codingEstimator (hΘ : IsCompact Θ) (hθ₀ : θ₀ �
 nearest-neighbour potentials with `Θ` compact, for a graph that has a proper colouring with finitely
 many colours, and let `#D_n → ∞`. Let the sites `i` of a set `C` with at least the share `r > 0` in
 `D_n` have pairwise disjoint finite blocks, enumerated without repetition by `nb i`. Assume that the
-single-site densities at the observed spins at all sites lie in `[c, M]`, with `c > 0`, and are
-uniformly continuous in the parameter for `μ`-almost every configuration. Assume also that the
+single-site densities at the observed spins at all sites lie in `[c, M]` with `c > 0` for
+`μ`-almost every configuration. For each `ε > 0`, assume that one `δ > 0` works for continuity
+in the parameter simultaneously at all sites for `μ`-almost every configuration. Assume that the
 relative entropy of the single-site laws at `i ∈ C` for `θ₀` and `α` is almost everywhere at least
 the function `m α` of the block configuration, whose lower integral vanishes only if
 `α = θ₀`. Then random parameters in `Θ` whose pseudolikelihood over `D_n` is
