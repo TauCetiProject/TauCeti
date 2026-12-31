@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Coset.SubgroupOf
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.GroupTheory.Coset.Basic
-import TauCeti.GroupTheory.Coset.SubgroupOf
 
 /-!
 # Parabolic descent of Hecke functions
@@ -26,8 +26,10 @@ good position and `δ` is `δ_P^{1/2}`, this is the integral `δ_P(m)^{1/2} ∫_
 Haar measure on `N` with `vol(N ∩ K) = 1`. If `M` is a maximal split torus in a split group, it is
 the Satake transform. No topology is needed, because all sums are finite.
 
-If `G = φ(M) N K`, then descent is a homomorphism of algebras. Descent in stages, first to `M` and
-then to a Levi subgroup of `M`, is descent to that Levi subgroup.
+If `G = φ(M) N K`, then descent is a homomorphism of algebras. Descent in stages, first to `M` with
+the weight `δ` and then to a Levi subgroup `M'` of `M` with a weight `δ'`, is descent to `M'` with
+the weight `δ|_{M'} δ'`, provided that `δ` is trivial on the unipotent radical in `M` that is used
+in the second step.
 
 ## Main definitions
 
@@ -42,7 +44,8 @@ then to a Levi subgroup of `M`, is descent to that Levi subgroup.
 * `Subgroup.HeckeFunctionAlgebra.parabolicDescent_one`,
   `Subgroup.HeckeFunctionAlgebra.parabolicDescent_mul`: descent preserves the unit, and products if
   `G = φ(M) N K`.
-* `Subgroup.HeckeFunctionAlgebra.parabolicDescent_parabolicDescent_apply`: descent in stages.
+* `Subgroup.HeckeFunctionAlgebra.parabolicDescent_parabolicDescent_apply`: descent in stages, with
+  the product of the weights.
 
 ## References
 
@@ -81,7 +84,7 @@ be trivial on the preimage of `K`. The descent of a Hecke function `f` of level 
 Hecke function `m ↦ δ m * ∑ f (φ m * u)` on `M`, with `u` in `N ⧸ (N ∩ K)`, whose level is the
 preimage of `K`. In the main example, `M` and `N` are the Levi subgroup and the unipotent radical of
 a parabolic subgroup, and `δ` is a square root of its modulus character. -/
-noncomputable def parabolicDescent (φ : M →* G) (N : Subgroup G)
+noncomputable def parabolicDescent {φ : M →* G} {N : Subgroup G}
     (hN : ∀ m, φ m ∈ Subgroup.normalizer (N : Set G)) (hK : ∀ m, ∀ n ∈ N, φ m * n ∈ K → φ m ∈ K)
     (δ : M →* A) (hδ : ∀ m, φ m ∈ K → δ m = 1) :
     K.HeckeFunctionAlgebra A →ₗ[A] (K.comap φ).HeckeFunctionAlgebra A where
@@ -102,19 +105,22 @@ variable {φ : M →* G} {N : Subgroup G} (hN : ∀ m, φ m ∈ Subgroup.normali
 
 /-- The defining sum of the descent of a Hecke function. -/
 theorem parabolicDescent_apply (f : K.HeckeFunctionAlgebra A) (m : M) :
-    parabolicDescent φ N hN hK δ hδ f m = δ m * ∑ᶠ u : N ⧸ K.subgroupOf N, f (φ m * u.out) :=
+    parabolicDescent hN hK δ hδ f m = δ m * ∑ᶠ u : N ⧸ K.subgroupOf N, f (φ m * u.out) :=
   (rfl)
 
 /-- For `N = 1`, descent is restriction along `φ`, multiplied by the weight. -/
-theorem parabolicDescent_bot_apply (hN : ∀ m, φ m ∈ Subgroup.normalizer ((⊥ : Subgroup G) : Set G))
-    (hK : ∀ m, ∀ n ∈ (⊥ : Subgroup G), φ m * n ∈ K → φ m ∈ K) (f : K.HeckeFunctionAlgebra A)
-    (m : M) : parabolicDescent φ ⊥ hN hK δ hδ f m = δ m * f (φ m) := by
+@[simp]
+theorem parabolicDescent_bot_apply (f : K.HeckeFunctionAlgebra A) (m : M) :
+    parabolicDescent (φ := φ) (N := ⊥)
+      (fun _ ↦ (Subgroup.normalizer_eq_top (⊥ : Subgroup G)).ge (Subgroup.mem_top _))
+      (fun _ _ hn h ↦ by simpa [Subgroup.mem_bot.1 hn] using h) δ hδ f m = δ m * f (φ m) := by
   rw [parabolicDescent_apply, finsum_eq_single _ ((1 : (⊥ : Subgroup G)) : _ ⧸ _)
     fun u hu ↦ (hu (by rw [← u.out_eq', Subsingleton.elim u.out 1])).elim,
     f.apply_mul_out_subgroupOf, OneMemClass.coe_one, mul_one]
 
 /-- Descent sends the unit of the algebra of Hecke functions to the unit. -/
-theorem parabolicDescent_one : parabolicDescent φ N hN hK δ hδ 1 = 1 := by
+@[simp]
+theorem parabolicDescent_one : parabolicDescent hN hK δ hδ 1 = 1 := by
   ext m
   rw [parabolicDescent_apply, coe_one (K := K.comap φ)]
   by_cases hm : φ m ∈ K
@@ -133,8 +139,8 @@ theorem parabolicDescent_one : parabolicDescent φ N hN hK δ hδ 1 = 1 := by
 decomposition. -/
 theorem parabolicDescent_mul
     (h : Set.range φ * (N : Set G) * (K : Set G) = Set.univ) (f f' : K.HeckeFunctionAlgebra A) :
-    parabolicDescent φ N hN hK δ hδ (f * f') =
-      parabolicDescent φ N hN hK δ hδ f * parabolicDescent φ N hN hK δ hδ f' := by
+    parabolicDescent hN hK δ hδ (f * f') =
+      parabolicDescent hN hK δ hδ f * parabolicDescent hN hK δ hδ f' := by
   ext m
   -- the sum of `f' (g * u)` over `u ∈ N ⧸ (N ∩ K)`
   let S (g : G) : A := ∑ᶠ u : N ⧸ K.subgroupOf N, f' (g * u.out)
@@ -146,7 +152,6 @@ theorem parabolicDescent_mul
     refine (congrArg S ?_).trans (hS _ ((Subgroup.mem_normalizer_iff''.1 (hN (m'⁻¹ * m)) _).1
       (inv_mem n.property)))
     simp [mul_assoc]
-  have hfin := f.isHeckeFunction.finite_support
   calc
     _ = δ m * ∑ᶠ q : G ⧸ K, f q.out * S (q.out⁻¹ * φ m) := by
       rw [parabolicDescent_apply, finsum_mul_apply_mul_out]
@@ -160,7 +165,7 @@ theorem parabolicDescent_mul
       · intro g k hk
         simp only [f.isHeckeFunction.mul_right _ hk, S, mul_inv_rev, mul_assoc,
           f'.isHeckeFunction.mul_left _ (inv_mem hk)]
-      · exact hfin.subset fun q hq ↦ left_ne_zero_of_mul hq
+      · exact f.isHeckeFunction.finite_support.subset fun q hq ↦ left_ne_zero_of_mul hq
     _ = _ := by
       simp only [hSφ]
       rw [mul_apply, mul_finsum' _ _ ?_]
@@ -170,7 +175,7 @@ theorem parabolicDescent_mul
           ← mul_inv_cancel_left a.out m, map_mul δ, mul_inv_cancel_left]
         exact mul_mul_mul_comm _ _ _ _
       · have hfin₁ :=
-          (parabolicDescent φ N hN hK 1 (fun _ _ ↦ rfl) f).isHeckeFunction.finite_support
+          (parabolicDescent hN hK 1 (fun _ _ ↦ rfl) f).isHeckeFunction.finite_support
         refine hfin₁.subset fun a ha ↦ ?_
         rw [Function.mem_support, ← finsum_mul' _ _ (f.finite_support_apply_mul_out _ _)] at ha
         simpa [parabolicDescent_apply] using left_ne_zero_of_mul ha
@@ -179,14 +184,15 @@ theorem parabolicDescent_mul
 noncomputable def parabolicDescentAlgHom
     (h : Set.range φ * (N : Set G) * (K : Set G) = Set.univ) :
     K.HeckeFunctionAlgebra A →ₐ[A] (K.comap φ).HeckeFunctionAlgebra A :=
-  AlgHom.ofLinearMap (parabolicDescent φ N hN hK δ hδ) (parabolicDescent_one hN hK δ hδ)
+  AlgHom.ofLinearMap (parabolicDescent hN hK δ hδ) (parabolicDescent_one hN hK δ hδ)
     (parabolicDescent_mul hN hK δ hδ h)
 
-/-- The algebra homomorphism `parabolicDescentAlgHom` is `parabolicDescent`. -/
-@[simp]
+/-- The algebra homomorphism `parabolicDescentAlgHom` is `parabolicDescent`. The low priority lets
+the `simp` lemmas for homomorphisms of algebras, such as `map_mul`, apply first. -/
+@[simp low]
 theorem parabolicDescentAlgHom_apply
     (h : Set.range φ * (N : Set G) * (K : Set G) = Set.univ) (f : K.HeckeFunctionAlgebra A) :
-    parabolicDescentAlgHom hN hK δ hδ h f = parabolicDescent φ N hN hK δ hδ f :=
+    parabolicDescentAlgHom hN hK δ hδ h f = parabolicDescent hN hK δ hδ f :=
   (rfl)
 
 /-- **Parabolic descent in stages.** Let `ψ : M' →* M` and `N' ≤ M` satisfy the conditions for
@@ -199,12 +205,11 @@ theorem parabolicDescent_parabolicDescent_apply {ψ : M' →* M} {N' : Subgroup 
     (hK' : ∀ m, ∀ n ∈ N', ψ m * n ∈ K.comap φ → ψ m ∈ K.comap φ)
     {δ' : M' →* A} (hδ' : ∀ m, ψ m ∈ K.comap φ → δ' m = 1)
     (hNN : (N'' : Set G) = φ '' N' * (N : Set G)) (hδN : ∀ n ∈ N', δ n = 1)
-    (hN'' : ∀ m, φ.comp ψ m ∈ Subgroup.normalizer (N'' : Set G))
-    (hK'' : ∀ m, ∀ n ∈ N'', φ.comp ψ m * n ∈ K → φ.comp ψ m ∈ K)
-    {δ'' : M' →* A} (hδ'' : ∀ m, φ.comp ψ m ∈ K → δ'' m = 1)
-    (hδδ : ∀ m, δ'' m = δ (ψ m) * δ' m) (f : K.HeckeFunctionAlgebra A) (m : M') :
-    parabolicDescent ψ N' hN' hK' δ' hδ' (parabolicDescent φ N hN hK δ hδ f) m =
-      parabolicDescent (φ.comp ψ) N'' hN'' hK'' δ'' hδ'' f m := by
+    {δ'' : M' →* A} (hδδ : ∀ m, δ'' m = δ (ψ m) * δ' m) (f : K.HeckeFunctionAlgebra A) (m : M') :
+    parabolicDescent hN' hK' δ' hδ' (parabolicDescent hN hK δ hδ f) m =
+      parabolicDescent (Subgroup.map_comp_mem_normalizer_of_coe_eq_mul hN hN' hNN)
+        (Subgroup.map_comp_mem_of_mul_mem_of_coe_eq_mul hK hK' hNN) δ''
+        (fun m hm ↦ by rw [hδδ, hδ _ hm, hδ' _ hm, one_mul]) f m := by
   have hr (x : G) (k : G) (hk : k ∈ K) : f (x * k) = f x := f.isHeckeFunction.mul_right x hk
   have hrange : Set.range (φ.comp N'.subtype) * (N : Set G) * K = Set.range N''.subtype * K := by
     rw [MonoidHom.coe_comp, Set.range_comp, coe_subtype, coe_subtype, Subtype.range_coe,
@@ -213,9 +218,8 @@ theorem parabolicDescent_parabolicDescent_apply {ψ : M' →* M} {N' : Subgroup 
     (J := (K.comap φ).subgroupOf N') (θ := N''.subtype) (L := K.subgroupOf N'')
     (F := fun g ↦ f (φ (ψ m) * g)) (fun n ↦ hN n) (fun _ ↦ id) (fun n ↦ hK n) (fun _ ↦ Iff.rfl)
     hrange (fun g k hk ↦ by rw [← mul_assoc, hr _ k hk])
-    (by simpa only [inv_inv, QuotientGroup.apply_out_mk hr] using
-      QuotientGroup.finite_support_comp_inv_mul hr f.isHeckeFunction.finite_support (φ (ψ m))⁻¹)
-  have hfin := (parabolicDescent φ N hN hK 1 (fun _ _ ↦ rfl) f).finite_support_apply_mul_out N'
+    (f.finite_support_apply_mul_out N'' _)
+  have hfin := (parabolicDescent hN hK 1 (fun _ _ ↦ rfl) f).finite_support_apply_mul_out N'
     (ψ m)
   simp only [parabolicDescent_apply, one_apply, one_mul, map_mul] at hfin
   simp only [parabolicDescent_apply, map_mul, hδN _ (SetLike.coe_mem _), mul_one, hδδ]

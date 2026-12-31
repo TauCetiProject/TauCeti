@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
-public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.GroupAction.Quotient
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.GroupTheory.Coset.Basic
 
@@ -30,13 +30,18 @@ says that the coset `K (h * g)` depends on `h : H` only through its coset in the
 
 If a right `K`-invariant function on `G` is supported on finitely many left cosets of `K`, then on
 every translate `g H` it is supported on finitely many cosets of `K.subgroupOf H`
-(`Subgroup.finite_support_apply_mul_out`).
+(`Subgroup.finite_support_apply_mul_out`). The sum of a right `K`-invariant function over `g H`,
+modulo `H ∩ K`, does not change when `g` is multiplied on the right by an element of `K` that
+normalizes `H` (`Subgroup.finsum_apply_mul_mul_out_of_mem_normalizer`).
 
 Let `φ : M →* G` be a homomorphism whose image normalizes a subgroup `N`, as for the Levi subgroup
 and the unipotent radical of a parabolic subgroup, and suppose that `φ m * n ∈ K` only if `φ m ∈ K`.
 Then the cosets of `K` that meet `φ(M) N` are indexed by pairs of a coset in `M` and one in `N`
 (`Subgroup.mk_map_out_mul_out_injective`, `Subgroup.range_mk_map_out_mul_out`), and sums over them
-are iterated sums (`Subgroup.finsum_finsum_map_out_mul_out`).
+with finitely many nonzero terms are iterated sums (`Subgroup.finsum_finsum_map_out_mul_out`). If
+`N'` is a subgroup of `M` with the same two properties for a homomorphism `ψ : M' →* M`, then
+`φ(N') N` has them for `φ ∘ ψ` (`Subgroup.map_comp_mem_normalizer_of_coe_eq_mul`,
+`Subgroup.map_comp_mem_of_mul_mem_of_coe_eq_mul`).
 -/
 
 public section
@@ -126,6 +131,23 @@ theorem finite_support_apply_mul_out {A : Type*} [Zero A] {K : Subgroup G}
     (fun x k hk ↦ by rw [← mul_assoc, hf _ k hk]) (h.out : G)
   simpa only [Set.mem_preimage, Function.mem_support, inv_inv, hout] using hh
 
+/-- Let `f` be right `K`-invariant. The sum of `f` over `g H`, modulo `H ∩ K`, does not change when
+`g` is multiplied on the right by an element of `K` that normalizes the subgroup `H`. -/
+theorem finsum_apply_mul_mul_out_of_mem_normalizer {A : Type*} [AddCommMonoid A] {K : Subgroup G}
+    {f : G → A} (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g) {H : Subgroup G} (g : G) {k : G} (hk : k ∈ K)
+    (hkH : k ∈ normalizer (H : Set G)) :
+    ∑ᶠ u : H ⧸ K.subgroupOf H, f (g * k * u.out) = ∑ᶠ u : H ⧸ K.subgroupOf H, f (g * u.out) := by
+  let e : H ≃* H := H.normalizerMonoidHom ⟨k, hkH⟩
+  -- by definition, `H.normalizerMonoidHom` sends `k` to conjugation by `k`
+  have he (x : H) : (e x : G) = k * x * k⁻¹ := rfl
+  have hbij := mk_mulEquiv_out_bijective (H := K.subgroupOf H) (H' := K.subgroupOf H) e fun x ↦ by
+    rw [mem_subgroupOf, mem_subgroupOf, he, K.mul_mem_cancel_right (inv_mem hk),
+      K.mul_mem_cancel_left hk]
+  refine finsum_eq_of_bijective _ hbij fun u ↦ ?_
+  rw [QuotientGroup.apply_out_mk (f := fun x : H ↦ f (g * x)) (fun x l hl ↦ by
+      rw [coe_mul, ← mul_assoc, hf _ _ (mem_subgroupOf.1 hl)]) (e u.out),
+    he, ← mul_assoc, ← mul_assoc, hf _ _ (inv_mem hk)]
+
 section Factorization
 
 open scoped Pointwise
@@ -149,10 +171,10 @@ theorem mk_map_out_mul_out_injective (hN : ∀ m, φ m ∈ normalizer (N : Set G
     simpa [mul_assoc] using h'
   exact Prod.ext rfl (QuotientGroup.eq_of_out_inv_mul_out_mem (by simpa [mul_assoc] using h'))
 
-/-- Let `φ : M →* G` map `J` into `K` and let `φ(M)` normalize the subgroup `N` of `G`. The cosets
+/-- Let `φ : M →* G` map `J` into `K` and let `φ(J)` normalize the subgroup `N` of `G`. The cosets
 of the products `φ m.out * n.out` of representatives of the cosets in `M ⧸ J` and `N ⧸ (N ∩ K)` are
 all the cosets of `K` that meet `φ(M) N`. -/
-theorem range_mk_map_out_mul_out (hN : ∀ m, φ m ∈ normalizer (N : Set G))
+theorem range_mk_map_out_mul_out (hN : ∀ j ∈ J, φ j ∈ normalizer (N : Set G))
     (hJ : ∀ m ∈ J, φ m ∈ K) :
     Set.range (fun i : (M ⧸ J) × (N ⧸ K.subgroupOf N) ↦ ((φ i.1.out * i.2.out : G) : G ⧸ K)) =
       QuotientGroup.mk '' (Set.range φ * (N : Set G)) := by
@@ -161,7 +183,7 @@ theorem range_mk_map_out_mul_out (hN : ∀ m, φ m ∈ normalizer (N : Set G))
     exact Set.mem_image_of_mem _ (Set.mul_mem_mul ⟨_, rfl⟩ i.2.out.property)
   · rintro _ ⟨_, ⟨_, ⟨m, rfl⟩, n, hn, rfl⟩, rfl⟩
     obtain ⟨⟨j, hj⟩, hm⟩ := QuotientGroup.mk_out_eq_mul J m
-    have hn' : φ j⁻¹ * n * (φ j⁻¹)⁻¹ ∈ N := (mem_normalizer_iff.1 (hN j⁻¹) n).1 hn
+    have hn' : φ j⁻¹ * n * (φ j⁻¹)⁻¹ ∈ N := (mem_normalizer_iff.1 (hN _ (inv_mem hj)) n).1 hn
     obtain ⟨⟨k, hk⟩, hk'⟩ := QuotientGroup.mk_out_eq_mul (K.subgroupOf N) ⟨_, hn'⟩
     refine ⟨(m, (⟨_, hn'⟩ : N)), QuotientGroup.eq.2 ?_⟩
     dsimp only
@@ -171,43 +193,69 @@ theorem range_mk_map_out_mul_out (hN : ∀ m, φ m ∈ normalizer (N : Set G))
 /-- **A sum over cosets as an iterated sum along a factorization.** Let `φ : M →* G` and let `φ(M)`
 normalize the subgroup `N` of `G`, and suppose that `φ m * n ∈ K` with `n ∈ N` exactly when `m ∈ J`
 and `n ∈ K`. Let `θ : Q →* G` be a homomorphism with `φ(M) N K = θ(Q) K` and let `L` be the preimage
-of `K` in `Q`. Then the sum over `Q ⧸ L` of a right `K`-invariant function on `G` is its iterated
-sum over `M ⧸ J` and `N ⧸ (N ∩ K)`. For `Q = G` the condition is `G = φ(M) N K`. -/
+of `K` in `Q`. Let `F` be a right `K`-invariant function on `G` such that `F ∘ θ` is supported on
+finitely many cosets of `L`. Then the sum of `F ∘ θ` over `Q ⧸ L` is the iterated sum of `F` over
+`M ⧸ J` and `N ⧸ (N ∩ K)`. For `Q = G` and `θ = id` the condition is `G = φ(M) N K`. -/
 theorem finsum_finsum_map_out_mul_out {Q A : Type*} [Group Q] [AddCommMonoid A] {θ : Q →* G}
     {L : Subgroup Q} (hN : ∀ m, φ m ∈ normalizer (N : Set G)) (hJ : ∀ m ∈ J, φ m ∈ K)
     (hK : ∀ m, ∀ n ∈ N, φ m * n ∈ K → m ∈ J) (hL : ∀ q, q ∈ L ↔ θ q ∈ K)
     (h : Set.range φ * (N : Set G) * K = Set.range θ * K) {F : G → A}
     (hF : ∀ g, ∀ k ∈ K, F (g * k) = F g)
-    (hfin : (Function.support fun q : G ⧸ K ↦ F q.out).Finite) :
+    (hfin : (Function.support fun q : Q ⧸ L ↦ F (θ q.out)).Finite) :
     ∑ᶠ m : M ⧸ J, ∑ᶠ n : N ⧸ K.subgroupOf N, F (φ m.out * n.out) =
       ∑ᶠ q : Q ⧸ L, F (θ q.out) := by
+  obtain rfl : L = K.comap θ := Subgroup.ext hL
+  let ι := TauCeti.QuotientGroup.mapComap θ K
   have hinj := mk_map_out_mul_out_injective hN hK
-  have hinjθ : Function.Injective fun q : Q ⧸ L ↦ ((θ q.out : G) : G ⧸ K) := fun a b hab ↦ by
-    rw [← a.out_eq', ← b.out_eq', QuotientGroup.eq, hL, map_mul, map_inv]
-    exact QuotientGroup.eq.1 hab
+  have hinjι : Function.Injective ι := TauCeti.QuotientGroup.injective_mapComap θ K
+  have hout (g : G) : F (g : G ⧸ K).out = F g := QuotientGroup.apply_out_mk hF g
+  have hι (q : Q ⧸ K.comap θ) : F (ι q).out = F (θ q.out) := by
+    rw [← hout (θ q.out), ← TauCeti.QuotientGroup.mapComap_mk, QuotientGroup.out_eq']
   have hrange : Set.range (fun i : (M ⧸ J) × (N ⧸ K.subgroupOf N) ↦
-      ((φ i.1.out * i.2.out : G) : G ⧸ K)) = Set.range fun q : Q ⧸ L ↦ ((θ q.out : G) : G ⧸ K) := by
-    have hθ : Set.range (fun q : Q ⧸ L ↦ ((θ q.out : G) : G ⧸ K)) =
-        QuotientGroup.mk '' Set.range θ := by
-      refine subset_antisymm (Set.range_subset_iff.2 fun q ↦ ⟨_, ⟨_, rfl⟩, rfl⟩) ?_
-      rintro _ ⟨_, ⟨q, rfl⟩, rfl⟩
-      refine ⟨q, QuotientGroup.eq.2 ?_⟩
-      rw [← map_inv, ← map_mul, ← hL]
-      exact QuotientGroup.eq.1 (QuotientGroup.out_eq' (q : Q ⧸ L))
-    rw [range_mk_map_out_mul_out hN hJ, hθ,
+      ((φ i.1.out * i.2.out : G) : G ⧸ K)) = Set.range ι := by
+    rw [range_mk_map_out_mul_out (fun j _ ↦ hN j) hJ,
+      ← (QuotientGroup.mk_surjective (s := K.comap θ)).range_comp,
+      TauCeti.QuotientGroup.mapComap_comp_mk, Set.range_comp,
       ← (Set.preimage_injective.2 (QuotientGroup.mk_surjective (s := K))).eq_iff,
       QuotientGroup.preimage_image_mk_eq_mul, QuotientGroup.preimage_image_mk_eq_mul, h]
-  have hout (g : G) : F (g : G ⧸ K).out = F g := QuotientGroup.apply_out_mk hF g
+  simp only [← hι] at hfin ⊢
   calc
-    _ = ∑ᶠ i : (M ⧸ J) × (N ⧸ K.subgroupOf N), F (φ i.1.out * i.2.out) :=
-      (finsum_curry _ ((hfin.preimage hinj.injOn).subset fun i hi ↦ by
-        simpa [hout] using hi)).symm
-    _ = ∑ᶠ x ∈ Set.range fun q : Q ⧸ L ↦ ((θ q.out : G) : G ⧸ K), F x.out := by
+    _ = ∑ᶠ i : (M ⧸ J) × (N ⧸ K.subgroupOf N), F (φ i.1.out * i.2.out) := by
+      refine (finsum_curry (fun i ↦ F (φ i.1.out * i.2.out))
+        (((hfin.image ι).preimage hinj.injOn).subset fun i hi ↦ ?_)).symm
+      obtain ⟨q, hq⟩ := hrange.subset (Set.mem_range_self i)
+      exact ⟨q, by simpa only [Function.mem_support, hq, hout] using hi, hq⟩
+    _ = ∑ᶠ x ∈ Set.range ι, F x.out := by
       rw [← hrange, finsum_mem_range hinj]
       simp only [hout]
-    _ = _ := by
-      rw [finsum_mem_range hinjθ]
-      simp only [hout]
+    _ = _ := finsum_mem_range hinjι
+
+/-- **Normalizers in stages.** Let `φ : M →* G` and `ψ : M' →* M`, and let `N ≤ G` and `N' ≤ M` be
+subgroups normalized by `φ(M)` and `ψ(M')`. If `N'' = φ(N') N` is a subgroup of `G`, it is
+normalized by `φ(ψ(M'))`. -/
+theorem map_comp_mem_normalizer_of_coe_eq_mul {M' : Type*} [Group M'] {ψ : M' →* M}
+    {N' : Subgroup M} {N'' : Subgroup G} (hN : ∀ m, φ m ∈ normalizer (N : Set G))
+    (hN' : ∀ m, ψ m ∈ normalizer (N' : Set M)) (h : (N'' : Set G) = φ '' N' * (N : Set G))
+    (m : M') : φ.comp ψ m ∈ normalizer (N'' : Set G) := by
+  suffices H : (φ.comp ψ).range ≤ normalizer (N'' : Set G) from H ⟨m, rfl⟩
+  refine le_normalizer_iff.2 ?_
+  rintro _ ⟨m, rfl⟩ x hx
+  obtain ⟨_, ⟨n', hn', rfl⟩, n, hn, rfl⟩ := Set.mem_mul.1 (h.subset hx)
+  refine h.superset (Set.mem_mul.2 ⟨φ (ψ m * n' * (ψ m)⁻¹),
+    ⟨_, (mem_normalizer_iff.1 (hN' m) n').1 hn', rfl⟩, φ (ψ m) * n * (φ (ψ m))⁻¹,
+    (mem_normalizer_iff.1 (hN (ψ m)) n).1 hn, ?_⟩)
+  simp [mul_assoc]
+
+/-- Let `φ : M →* G` and `ψ : M' →* M`, and let `N ≤ G`, `N' ≤ M` and `N'' ≤ G` be subgroups with
+`N'' = φ(N') N`. If `φ m * n ∈ K` with `n ∈ N` only if `φ m ∈ K`, and `ψ m * n ∈ φ⁻¹(K)` with
+`n ∈ N'` only if `ψ m ∈ φ⁻¹(K)`, then `φ (ψ m) * n ∈ K` with `n ∈ N''` only if `φ (ψ m) ∈ K`. -/
+theorem map_comp_mem_of_mul_mem_of_coe_eq_mul {M' : Type*} [Group M'] {ψ : M' →* M}
+    {N' : Subgroup M} {N'' : Subgroup G} (hK : ∀ m, ∀ n ∈ N, φ m * n ∈ K → φ m ∈ K)
+    (hK' : ∀ m, ∀ n ∈ N', ψ m * n ∈ K.comap φ → ψ m ∈ K.comap φ)
+    (h : (N'' : Set G) = φ '' N' * (N : Set G)) (m : M') (x : G) (hx : x ∈ N'')
+    (hmx : φ.comp ψ m * x ∈ K) : φ.comp ψ m ∈ K := by
+  obtain ⟨_, ⟨n', hn', rfl⟩, n, hn, rfl⟩ := h.subset hx
+  exact hK' m n' hn' (hK _ n hn (by simpa [mul_assoc] using hmx))
 
 end Factorization
 

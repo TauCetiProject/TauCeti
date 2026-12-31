@@ -57,6 +57,8 @@ For the ring of integers of a valuation the file also has:
   membership in `integralGL v.integer F n` in terms of the entries.
 * `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`, `Valuation.map_eq_of_mul_diagGL_mul_eq`: the
   Iwasawa decomposition, and the uniqueness of the valuations of its diagonal entries.
+* `HeckeRing.GLn.range_inclusion_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL`: the
+  Iwasawa decomposition in a standard Levi subgroup.
 * `HeckeRing.GLn.coe_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL`: the Iwasawa
   decomposition `GL_m(F) = M N GL_m(R)` for a standard parabolic subgroup `M N` and a valuation
   ring `R` with fraction field `F`.
@@ -275,6 +277,7 @@ theorem coe_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL {m α F R : Ty
   let _ : LinearOrder m := LinearOrder.lift' e fun i j h ↦
     (Fintype.equivFin m).injective (congrArg (fun x ↦ (ofLex x).2) h)
   obtain rfl : ‹DecidableEq m› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
+  -- `LinearOrder.lift'` defines `i ≤ j` as `e i ≤ e j`, so `hij` is a lexicographic comparison.
   have hb : Monotone b := fun i j hij ↦ Prod.Lex.monotone_fst _ _ (show e i ≤ e j from hij)
   refine Set.eq_univ_of_forall fun g ↦ ?_
   obtain ⟨u, hu, t, k, hk, rfl⟩ :=
@@ -284,6 +287,49 @@ theorem coe_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL {m α F R : Ty
     (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu))
       (leviSubgroup_le_blockTriangularGroup (diagGL_mem_leviSubgroup b t))) ?_
   exact (ValuationRing.integers R F).range_map_algebraMap_integer.le hk
+
+/-- **The Iwasawa decomposition in a standard Levi subgroup**: `M = M' (N' ∩ M) M(R)` for a
+valuation ring `R` with fraction field `F`, where `M` and `M'` are the groups of block diagonal
+matrices for a labelling `b` of the indices and for a ranking `b'` with a finer partition, `N'` is
+the group of block upper unitriangular matrices for `b'` and `M(R) = M ∩ GL_m(R)`. -/
+theorem range_inclusion_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL {m α β F R : Type*}
+    [Fintype m] [DecidableEq m] [LinearOrder β] [CommRing R] [IsDomain R] [ValuationRing R]
+    [Field F] [Algebra R F] [IsFractionRing R F] {b : m → α} {b' : m → β}
+    (h : ∀ i j, b' i = b' j → b i = b j) :
+    Set.range (Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq (R := F) h)) *
+        ((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F) : Set (leviSubgroup b F)) *
+      ((integralGL R F m).subgroupOf (leviSubgroup b F) : Set (leviSubgroup b F)) = Set.univ := by
+  -- Order the labels of `b`, and refine `b` to a ranking `c` with the partition of `b'`.
+  let _ : LinearOrder α := IsWellOrder.linearOrder WellOrderingRel
+  let c : m → α ×ₗ β := fun i ↦ toLex (b i, b' i)
+  have hc (i j : m) (hij : b i < b j) : c i < c j := Prod.Lex.toLex_lt_toLex.2 (.inl hij)
+  have hcb' : leviSubgroup c F ≤ leviSubgroup b' F :=
+    leviSubgroup_le_of_eq_imp_eq fun i j hij ↦ congrArg (fun x ↦ (ofLex x).2) hij
+  refine Set.eq_univ_of_forall fun g ↦ ?_
+  -- Write `g = d * n * k` for `c`, and split off the part `n₂` of `n` in the radical for `b`.
+  obtain ⟨_, hdn, k, hk, hg⟩ := Set.mem_mul.1
+    ((coe_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL (R := R) c).superset
+      (Set.mem_univ (g : GL m F)))
+  obtain ⟨d, hd, n, hn, rfl⟩ := Set.mem_mul.1 hdn
+  obtain ⟨n₁, hn₁, n₂, hn₂, rfl⟩ := Set.mem_mul.1 ((coe_unitriangularSubgroup_eq_mul hc).subset hn)
+  obtain ⟨hn₁c, hn₁M⟩ := Subgroup.mem_inf.1 hn₁
+  have hdM := leviSubgroup_le_of_eq_imp_eq h (hcb' hd)
+  have hn₁' : n₁ ∈ unitriangularSubgroup b' F := by
+    rw [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le] at hn₁c ⊢
+    intro i j hij
+    by_cases hb : b i = b j
+    · exact hn₁c i j (Prod.Lex.toLex_le_toLex.2 (.inr ⟨hb.symm, hij⟩))
+    · rw [(mem_leviSubgroup b).1 hn₁M i j hb, one_apply_ne (ne_of_apply_ne b hb)]
+  -- As `g⁻¹ d n₁` is block diagonal and `g⁻¹ d n₁ n₂ = k⁻¹` is integral, so is `g⁻¹ d n₁`.
+  have hint : (g : GL m F)⁻¹ * (d * n₁) ∈ integralGL R F m := by
+    refine mem_range_generalLinearGroupMap_of_mul_mem
+      (mul_mem (inv_mem g.property) (mul_mem hdM hn₁M)) hn₂ ?_
+    convert inv_mem hk using 1
+    rw [← hg]
+    group
+  refine Set.mem_mul.2 ⟨_, Set.mul_mem_mul (Set.mem_range_self ⟨d, hcb' hd⟩)
+    (show ⟨n₁, hn₁M⟩ ∈ _ from Subgroup.mem_subgroupOf.2 hn₁'), _, ?_, mul_inv_cancel_left _ g⟩
+  simpa [Subgroup.mem_subgroupOf, mul_assoc] using inv_mem hint
 
 /-- **Uniqueness in the Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪`
 of a valuation of a field `F`: the valuations of the entries of the diagonal factor are determined

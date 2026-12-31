@@ -23,7 +23,8 @@ of level `M ∩ GL_m(𝒪)` on `M`. The sum is the integral of `u ↦ f (g u)` o
 measure for which `N(𝒪)` has volume `1`. The definition makes sense for every unit `s`, and the
 results do not use the equation `s² = q`.
 
-Normalized descent is a homomorphism of algebras, and it is transitive, because
+Normalized descent, from `GL_m(F)` and between Levi subgroups, is a homomorphism of algebras, and it
+is transitive, because
 `δ_Q^{1/2} = δ_P^{1/2} δ_{Q ∩ M}^{1/2}` for a parabolic subgroup `Q ≤ P`. The value at `ϖ ^ a` of
 the descent to the diagonal torus is the normalized constant term
 `s ^ (-∑_{i < j} (a_i - a_j)) * ∑ f (ϖ ^ a * u)`, the coefficient at `a` of the normalized Satake
@@ -34,10 +35,13 @@ its descent to `M`.
 
 * `HeckeRing.GLn.normalizedLeviDescent`: normalized descent from `GL_m(F)` to a standard Levi
   subgroup, as a homomorphism of algebras.
-* `HeckeRing.GLn.normalizedLeviDescentLevi`: normalized descent between standard Levi subgroups.
+* `HeckeRing.GLn.normalizedLeviDescentLevi`: normalized descent between standard Levi subgroups, as
+  a homomorphism of algebras.
 
 ## Main results
 
+* `HeckeRing.GLn.normalizedLeviDescent_const_apply`: for `M = GL_m(F)`, normalized descent does not
+  change the function.
 * `HeckeRing.GLn.normalizedLeviDescentLevi_normalizedLeviDescent`: descent in stages.
 * `HeckeRing.GLn.normalizedLeviDescent_id_diagonal`: the values of the descent to the diagonal torus
   are normalized constant terms.
@@ -67,7 +71,8 @@ section Descent
 
 variable [DecidableEq m] {b : m → α} {b' : m → β}
 
-/-- The weight `δ_P^{1/2}` of the normalized descent from `GL_m(F)`, on the Levi subgroup. -/
+/-- The weight `δ_P^{1/2}` of the normalized descent from `GL_m(F)`, on the Levi subgroup, for the
+unit `s`. -/
 private noncomputable def halfModulus (b : m → α) (s : Aˣ) : leviSubgroup b F →* A :=
   (Units.coeHom A).comp ((blockModulusChar F b s).comp
     (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup))
@@ -81,7 +86,7 @@ private theorem halfModulus_eq_one (s : Aˣ) (g : leviSubgroup b F)
   rw [halfModulus_apply, Units.blockModulusChar_eq_one_of_mem_range_map s hg, Units.val_one]
 
 /-- The weight `δ_{Q ∩ M}^{1/2}` of the normalized descent from the Levi subgroup `M` of `b`, on the
-Levi subgroup of a finer ranking `b'` with parabolic subgroup `Q`. -/
+Levi subgroup of a finer ranking `b'` with parabolic subgroup `Q`, for the unit `s`. -/
 private noncomputable def halfModulusLevi (h : ∀ i j, b i < b j → b' i < b' j) (s : Aˣ) :
     leviSubgroup b' F →* A :=
   (Units.coeHom A).comp ((((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F)).modulusChar
@@ -106,7 +111,8 @@ private theorem halfModulusLevi_eq_one (h : ∀ i j, b i < b j → b' i < b' j) 
 /-- **Normalized descent of spherical functions on `GL_m(F)` to a standard Levi subgroup**, as a
 homomorphism of algebras: a Hecke function `f` of level `GL_m(𝒪)` is sent to the Hecke function
 `g ↦ δ_P(g)^{1/2} * ∑ f (g * u)` of level `M ∩ GL_m(𝒪)` on the Levi subgroup `M`, with `u` in
-`N ⧸ N(𝒪)`. The square root of the modulus character is that for the unit `s`, where `s² = q`. -/
+`N ⧸ N(𝒪)`. The weight, written `δ_P^{1/2}` here, is the character `blockModulusChar F b s` of `P`
+associated to the unit `s`. It is a square root of the modulus character if `s² = q`. -/
 noncomputable def normalizedLeviDescent (b : m → α) (s : Aˣ) :
     (integralGL 𝒪[F] F m).HeckeFunctionAlgebra A →ₐ[A]
       ((integralGL 𝒪[F] F m).subgroupOf (leviSubgroup b F)).HeckeFunctionAlgebra A :=
@@ -122,13 +128,26 @@ theorem normalizedLeviDescent_apply (s : Aˣ) (f : (integralGL 𝒪[F] F m).Heck
         f (g * (u.out : GL m F)) := by
   rw [normalizedLeviDescent, leviDescentAlgHom_apply, leviDescent_apply, halfModulus_apply]
 
-/-- **Normalized descent between standard Levi subgroups.** Let `b'` be a ranking finer than `b`,
-with Levi subgroups `M' ≤ M`. This is the descent from `M` to `M'` whose weight is the square root
-of the modulus character of the parabolic subgroup of `M` defined by `b'`, for the unit `s`. -/
+/-- For a constant ranking the Levi subgroup is `GL_m(F)`, and normalized descent does not change
+the function: the weight is trivial. -/
+@[simp]
+theorem normalizedLeviDescent_const_apply (c : α) (s : Aˣ)
+    (f : (integralGL 𝒪[F] F m).HeckeFunctionAlgebra A) (g : leviSubgroup (fun _ : m ↦ c) F) :
+    normalizedLeviDescent (fun _ ↦ c) s f g = f g := by
+  rw [normalizedLeviDescent, leviDescentAlgHom_apply, leviDescent_const_apply, halfModulus_apply,
+    Units.blockModulusChar_apply, blockRadicalAdDet_const]
+  simp
+
+/-- **Normalized descent between standard Levi subgroups**, as a homomorphism of algebras. Let `b'`
+be a ranking finer than `b`, with Levi subgroups `M' ≤ M`. This is the descent from `M` to `M'`
+whose weight is the character associated to the unit `s` and the parabolic subgroup of `M` defined
+by `b'`: it is `s ^ k` at elements that scale Haar measure on the unipotent radical by `q ^ k`. If
+`s² = q`, it is a square root of the modulus character of that parabolic subgroup. -/
 noncomputable def normalizedLeviDescentLevi (h : ∀ i j, b i < b j → b' i < b' j) (s : Aˣ) :
-    ((integralGL 𝒪[F] F m).subgroupOf (leviSubgroup b F)).HeckeFunctionAlgebra A →ₗ[A]
+    ((integralGL 𝒪[F] F m).subgroupOf (leviSubgroup b F)).HeckeFunctionAlgebra A →ₐ[A]
       ((integralGL 𝒪[F] F m).subgroupOf (leviSubgroup b' F)).HeckeFunctionAlgebra A :=
-  leviDescentLevi h (halfModulusLevi h s) (halfModulusLevi_eq_one h s)
+  leviDescentLeviAlgHom (eq_imp_eq_of_lt_imp_lt h) (halfModulusLevi h s)
+    (halfModulusLevi_eq_one h s)
 
 /-- The defining sum of the normalized descent between standard Levi subgroups. -/
 theorem normalizedLeviDescentLevi_apply (h : ∀ i j, b i < b j → b' i < b' j) (s : Aˣ)
@@ -145,19 +164,21 @@ theorem normalizedLeviDescentLevi_apply (h : ∀ i j, b i < b j → b' i < b' j)
             ((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F)),
         f (Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq (eq_imp_eq_of_lt_imp_lt h)) g *
           (u.out : leviSubgroup b F)) := by
-  rw [normalizedLeviDescentLevi, leviDescentLevi_apply]
+  rw [normalizedLeviDescentLevi, leviDescentLeviAlgHom_apply, leviDescentLevi_apply]
+  -- The private weight `halfModulusLevi` is by definition the modulus character in the statement.
   rfl
 
 /-- **Normalized descent in stages.** For a ranking `b'` finer than `b`, with Levi subgroups
 `M' ≤ M`, normalized descent from `GL_m(F)` to `M` followed by normalized descent from `M` to `M'`
 is normalized descent from `GL_m(F)` to `M'`. -/
+@[simp]
 theorem normalizedLeviDescentLevi_normalizedLeviDescent (h : ∀ i j, b i < b j → b' i < b' j)
     (s : Aˣ) (f : (integralGL 𝒪[F] F m).HeckeFunctionAlgebra A) :
     normalizedLeviDescentLevi h s (normalizedLeviDescent b s f) = normalizedLeviDescent b' s f := by
   ext g
   rw [normalizedLeviDescentLevi, normalizedLeviDescent, normalizedLeviDescent,
-    leviDescentAlgHom_apply, leviDescentAlgHom_apply]
-  refine leviDescentLevi_leviDescent_apply h _ (fun g hg ↦ ?_) _ _ (halfModulus_eq_mul h s) f g
+    leviDescentLeviAlgHom_apply, leviDescentAlgHom_apply, leviDescentAlgHom_apply]
+  refine leviDescentLevi_leviDescent_apply h _ (fun g hg ↦ ?_) _ (halfModulus_eq_mul h s) f g
   rw [halfModulus_apply, Units.blockModulusChar_def, Subgroup.modulusChar_apply_eq_one _ _ _ s
     (conjModulus_unitriangularSubgroup_eq_one_of_mem (b' := b') hg), Units.val_one]
 

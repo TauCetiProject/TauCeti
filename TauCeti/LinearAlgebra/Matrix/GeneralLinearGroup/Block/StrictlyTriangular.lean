@@ -45,7 +45,8 @@ value of this determinant is the modulus character of `P`. The module `𝔫` is
 * `TauCeti.blockRadicalAdDet_eq_prod`: the formula above.
 * `TauCeti.blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup`: the determinant is trivial on
   `N`.
-* `TauCeti.map_blockRadicalAdDet`: the determinant commutes with ring homomorphisms.
+* `RingHom.map_blockRadicalAdDet`: the determinant commutes with ring homomorphisms.
+* `TauCeti.blockRadicalAdDet_const`: the determinant is trivial for a constant ranking.
 * `TauCeti.blockRadicalAdDet_id`: the case of the upper triangular subgroup.
 * `TauCeti.detChar_blockTriangularAd_id`: for the upper triangular subgroup, the determinant of the
   adjoint action on the whole Lie algebra is the same character.
@@ -115,15 +116,32 @@ theorem blockRadicalAdDet_eq_prod (p : blockTriangularGroup R b) :
 
 open BlockTriangularGroup in
 /-- The determinant of the adjoint action commutes with ring homomorphisms. -/
-theorem map_blockRadicalAdDet {S : Type*} [CommRing S] (f : R →+* S) (p : blockTriangularGroup R b)
-    (hp : GeneralLinearGroup.map f (p : GL m R) ∈ blockTriangularGroup S b) :
-    Units.map f (blockRadicalAdDet R b p) = blockRadicalAdDet S b ⟨_, hp⟩ := by
+theorem _root_.RingHom.map_blockRadicalAdDet {S : Type*} [CommRing S] (f : R →+* S)
+    (p : blockTriangularGroup R b) :
+    Units.map f (blockRadicalAdDet R b p) = blockRadicalAdDet S b
+      ⟨GeneralLinearGroup.map f p, mem_blockTriangularGroup_iff.2 <| by
+        simpa using (mem_blockTriangularGroup_iff.1 p.property).map f⟩ := by
+  suffices H : ∀ q : blockTriangularGroup S b, (q : GL m S) = GeneralLinearGroup.map f p →
+      Units.map f (blockRadicalAdDet R b p) = blockRadicalAdDet S b q from H _ rfl
+  intro q hq
   have hdet (a : α) : Units.map f (GeneralLinearGroup.det (diagBlock b a p)) =
-      GeneralLinearGroup.det (diagBlock b a ⟨_, hp⟩) := Units.ext <| by
-    rw [Units.coe_map, MonoidHom.coe_ofClass, GeneralLinearGroup.val_det_apply,
-      GeneralLinearGroup.val_det_apply, RingHom.map_det, coe_diagBlock, coe_diagBlock]
-    rfl
+      GeneralLinearGroup.det (diagBlock b a q) := by
+    rw [← GeneralLinearGroup.map_det]
+    refine congrArg _ (Units.ext ?_)
+    rw [GeneralLinearGroup.val_map_apply, coe_diagBlock, coe_diagBlock, hq,
+      GeneralLinearGroup.val_map_apply, map_toSquareBlock]
   simp only [blockRadicalAdDet_eq_prod, map_prod, map_mul, map_inv, map_pow, hdet]
+
+/-- For a constant ranking the parabolic subgroup is the whole group and the unipotent radical is
+trivial, so the determinant of the adjoint action is trivial. -/
+@[simp]
+theorem blockRadicalAdDet_const (c : α) : blockRadicalAdDet R (fun _ : m ↦ c) = 1 := by
+  ext1 p
+  rw [blockRadicalAdDet_eq_prod, one_apply]
+  refine Finset.prod_eq_one fun x hx ↦ ?_
+  simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_image] at hx
+  obtain ⟨⟨⟨_, _, h₁⟩, _, _, h₂⟩, hlt⟩ := hx
+  exact absurd (h₁.symm.trans h₂) hlt.ne
 
 /-- The determinant of the adjoint action is trivial on the unipotent radical. -/
 theorem blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup (p : blockTriangularGroup R b)

@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Congruence
 
 /-!
 # The projection of a standard parabolic subgroup of `GL m R` onto its Levi subgroup
@@ -161,30 +161,21 @@ theorem mem_range_generalLinearGroupMap_of_mul_mem {S : Type*} [CommRing S] {f :
   have hqp : ((q⁻¹ : blockTriangularGroup S b) : GL m S) = GeneralLinearGroup.map f p⁻¹ := by
     rw [map_inv, hp, Subgroup.coe_inv, Subgroup.coe_mul, Subgroup.coe_inclusion]
   -- `g⁻¹` is the block diagonal part of the image of `p⁻¹`, so the entries of `u = g⁻¹ (g u)` are
-  -- in the image of `f`.
+  -- in the image of `f`, and `u` lifts to an invertible matrix over `R`.
   have hgi (i j : m) : (g⁻¹ : GL m S).val i j ∈ f.range := by
     have hgq : (g⁻¹ : GL m S) = leviProjection b S q⁻¹ := by
       rw [map_inv, hq, Subgroup.coe_inv]
     rw [hgq, coe_leviProjection, blockDiagonalPart_apply, hqp]
     split_ifs
-    · exact ⟨_, rfl⟩
+    · exact ⟨_, (GeneralLinearGroup.map_apply f i j p⁻¹).symm⟩
     · exact zero_mem _
   have hui (i j : m) : u.val i j ∈ f.range := by
     rw [← inv_mul_cancel_left g u, ← hp, Units.val_mul, Matrix.mul_apply]
-    exact sum_mem fun k _ ↦ mul_mem (hgi i k) ⟨_, rfl⟩
-  -- Hence `u` is the image of a block upper unitriangular matrix over `R`.
-  choose w hw using hui
-  have hv : (of fun i j ↦ if b i < b j then w i j else (1 : Matrix m m R) i j).BlockUnitriangular
-      b := blockUnitriangular_iff_forall_le.2 fun i j hij ↦ ite_eq_right hij.not_gt
-  obtain ⟨v, hv'⟩ := (isUnit_iff_isUnit_det _).2 hv.isUnit_det
-  have hvu : GeneralLinearGroup.map f v = u := Units.ext <| Matrix.ext fun i j ↦ by
-    rw [GeneralLinearGroup.map_apply, hv', of_apply]
-    split_ifs with hij
-    · exact hw i j
-    · rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup b).1 hu) i j
-        (not_lt.1 hij), Matrix.one_apply, Matrix.one_apply]
-      split_ifs <;> simp
-  exact ⟨p * v⁻¹, by rw [map_mul, map_inv, hp, hvu, mul_inv_cancel_right]⟩
+    exact sum_mem fun k _ ↦ mul_mem (hgi i k)
+      ⟨_, (GeneralLinearGroup.map_apply f k j p).symm⟩
+  obtain ⟨v, hv⟩ := (mem_range_generalLinearGroupMap_iff_of_mem_unitriangularSubgroup hu).2
+    fun i j _ ↦ hui i j
+  exact ⟨p * v⁻¹, by rw [map_mul, map_inv, hp, hv, mul_inv_cancel_right]⟩
 
 /-- **The Levi decomposition** `P = M N` of a standard parabolic subgroup of `GL m R`. -/
 theorem coe_blockTriangularGroup_eq_mul :
@@ -206,11 +197,8 @@ theorem coe_unitriangularSubgroup_eq_mul {β : Type*} [LinearOrder β] {b' : m �
       ((unitriangularSubgroup b' R ⊓ leviSubgroup b R : Subgroup (GL m R)) : Set (GL m R)) *
         unitriangularSubgroup b R := by
   have hle := unitriangularSubgroup_le_of_lt_imp_lt (R := R) h
-  refine subset_antisymm (fun u hu ↦ ?_)
-    (Set.mul_subset_iff.2 fun g hg n hn ↦ mul_mem hg.1 (hle hn))
-  have hu' := blockTriangularGroup_le_of_lt_imp_lt h
-    (unitriangularSubgroup_le_blockTriangularGroup b' hu)
-  obtain ⟨g, hg, n, hn, rfl⟩ := Set.mem_mul.1 (coe_blockTriangularGroup_eq_mul.subset hu')
-  exact Set.mul_mem_mul ⟨(Subgroup.mul_mem_cancel_right _ (hle hn)).1 hu, hg⟩ hn
+  rw [Subgroup.inf_mul_assoc _ _ _ hle, ← coe_blockTriangularGroup_eq_mul]
+  exact (Set.inter_eq_left.2 ((unitriangularSubgroup_le_blockTriangularGroup b').trans
+    (blockTriangularGroup_le_of_lt_imp_lt h))).symm
 
 end TauCeti
