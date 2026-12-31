@@ -26,7 +26,9 @@ metric reads as a `C^n` family of bilinear forms on the model fibre
 
 For a `C^n` metric `g`, the inner product `y ↦ g y (a y, b y)` of two `C^n` sections is a `C^n`
 function, within a set, at a point, on a set and globally
-(`Bundle.ContMDiffRiemannianMetric.contMDiffWithinAt_inner` and its variants). Mathlib states this
+(`Bundle.ContMDiffRiemannianMetric.contMDiffWithinAt_inner` and its variants), and for `n ≠ 0` the
+inner product of two differentiable sections is differentiable
+(`Bundle.ContMDiffRiemannianMetric.mdifferentiableAt_inner`). Mathlib states this
 for the metric of an `IsContMDiffRiemannianBundle` instance (`ContMDiffWithinAt.inner_bundle`);
 here the metric is a term, so several metrics on the same bundle can be compared.
 
@@ -183,6 +185,14 @@ theorem contMDiff_inner
     (hb : ContMDiff IB (IB.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F y (b y))) :
     ContMDiff IB 𝓘(ℝ) n (fun y ↦ g.inner y (a y) (b y)) :=
   fun y ↦ g.contMDiffAt_inner (ha y) (hb y)
+
+/-- The inner product of two differentiable sections for a `C^n` metric, `n ≠ 0`, is
+differentiable at a point. -/
+theorem mdifferentiableAt_inner (hn : n ≠ 0)
+    (ha : MDifferentiableAt IB (IB.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (a y)) x)
+    (hb : MDifferentiableAt IB (IB.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (b y)) x) :
+    MDifferentiableAt IB 𝓘(ℝ) (fun y ↦ g.inner y (a y) (b y)) x :=
+  ((g.contMDiff x).mdifferentiableAt hn).clm_bundle_apply₂_trivial ha hb
 
 end Inner
 

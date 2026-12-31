@@ -37,6 +37,8 @@ particular, norms `∏ i ∈ range p, τ^[i] x` of periodic points and ring-endo
   sum of an `l`-periodic family over `range (n₁ * l + n₀)` in terms of one period and a remainder.
 * `Finset.prod_Ico_add_of_periodic`, `Finset.sum_Ico_add_of_periodic`: a product or sum of an
   `l`-periodic family over `Ico m (m + l)` equals that over `range l`.
+* `Finset.prod_range_add_of_periodic`, `Finset.sum_range_add_of_periodic`: a shift of the index does
+  not change a product or sum of an `l`-periodic family over `range l`.
 * `Finset.prod_range_add_mod`, `Finset.sum_range_add_mod`: a cyclic rotation of the first `l`
   terms of a sequence has the same product or sum.
 * `Finset.prod_range_mul_eq_pow_of_periodic`, `Finset.sum_range_mul_eq_nsmul_of_periodic`: a
@@ -98,6 +100,14 @@ theorem prod_Ico_add_of_periodic {f : ℕ → M} {l : ℕ} (hf : Function.Period
   rw [← Nat.image_Ico_mod m l, prod_image (Nat.mod_injOn_Ico m l)]
   exact prod_congr rfl fun j _ ↦ (hf.map_mod_nat j).symm
 
+/-- Shifting the index does not change the product of an `l`-periodic family over `range l`. -/
+@[to_additive
+  /-- Shifting the index does not change the sum of an `l`-periodic family over `range l`. -/]
+theorem prod_range_add_of_periodic {f : ℕ → M} {l : ℕ} (hf : Function.Periodic f l) (m : ℕ) :
+    ∏ j ∈ range l, f (j + m) = ∏ j ∈ range l, f j := by
+  simp only [add_comm _ m]
+  rw [← prod_Ico_add_of_periodic hf m, prod_Ico_eq_prod_range, Nat.add_sub_cancel_left]
+
 /-- A cyclic rotation `f (r % l), f ((r + 1) % l), …, f ((r + l - 1) % l)` of the first `l` terms
 of a sequence has the same product. -/
 @[to_additive
@@ -120,7 +130,7 @@ theorem prod_range_mul_eq_pow_of_periodic {f : ℕ → M} {l : ℕ} (hf : Functi
   have hj : Function.Periodic (fun m ↦ f (j + m)) l := fun m ↦ by
     simp only [← add_assoc, hf (j + m)]
   have h1 : ∏ m ∈ range l, f (j + m) = ∏ m ∈ range l, f m := by
-    rw [← prod_Ico_add_of_periodic hf j, prod_Ico_eq_prod_range, Nat.add_sub_cancel_left]
+    simpa only [add_comm] using prod_range_add_of_periodic hf j
   simpa [mul_comm l k, h1] using prod_range_mul_add_of_periodic hj k 0
 
 section PositivePeriodic

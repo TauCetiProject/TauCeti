@@ -15,6 +15,7 @@ import TauCeti.Dynamics.Entropy.Equicontinuous
 import TauCeti.Dynamics.Entropy.Pressure.FullShift
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Bernoulli
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Equicontinuous
+import TauCeti.InformationTheory.PartitionEntropy.ProductMeasure
 import TauCeti.Probability.Ergodic.Bernoulli.Shift
 import TauCeti.Probability.Process.PathLaw.Basic
 import TauCeti.Topology.Algebra.Equicontinuity
@@ -53,43 +54,12 @@ theorem isEquilibriumState_infinitePi (f : α → ℝ) (p : Measure α) [IsProba
     (hp : ∀ a, p.real {a} = Real.exp (f a) / ∑ b, Real.exp (f b)) :
     IsEquilibriumState (SymbolicDynamics.FullShift.shift (1 : ℕ)) (fun x : ℕ → α ↦ f (x 0))
       (⟨Measure.infinitePi fun _ : ℕ ↦ p, inferInstance⟩ : ProbabilityMeasure (ℕ → α)) := by
-  have hZ : 0 < ∑ b, Real.exp (f b) :=
-    Finset.sum_pos (fun a _ ↦ Real.exp_pos _) Finset.univ_nonempty
-  have hsum : ∑ a, p.real {a} = 1 := by
-    simp_rw [hp]
-    rw [← Finset.sum_div, div_self hZ.ne']
-  have hent : countablePartitionEntropy p id =
-      ENNReal.ofReal (∑ a, Real.negMulLog (p.real {a})) := by
-    rw [countablePartitionEntropy_def, tsum_fintype,
-      ENNReal.ofReal_sum_of_nonneg fun a _ ↦
-        Real.negMulLog_nonneg measureReal_nonneg measureReal_le_one]
-    simp only [preimage_id]
-  have hint : ∫ x : ℕ → α, f (x 0) ∂Measure.infinitePi (fun _ : ℕ ↦ p) =
-      ∑ a, p.real {a} * f a := by
-    have hm := Measure.infinitePi_map_eval (fun _ : ℕ ↦ p) 0
-    calc ∫ x : ℕ → α, f (x 0) ∂Measure.infinitePi (fun _ : ℕ ↦ p)
-        = ∫ a, f a ∂(Measure.infinitePi (fun _ : ℕ ↦ p)).map (Function.eval 0) :=
-          (integral_map (measurable_pi_apply 0).aemeasurable
-            (Measurable.of_discrete (f := f)).aestronglyMeasurable).symm
-      _ = ∑ a, p.real {a} * f a := by
-          simp only [hm, integral_fintype .of_finite, smul_eq_mul]
-  have hterm (a : α) : Real.negMulLog (p.real {a}) + p.real {a} * f a =
-      p.real {a} * Real.log (∑ b, Real.exp (f b)) := by
-    rw [Real.negMulLog, hp, Real.log_div (Real.exp_pos _).ne' hZ.ne', Real.log_exp]
-    ring
-  -- The real identity: entropy plus mean potential is `log ∑ b, exp (f b)`.
-  have hreal : ∑ a, Real.negMulLog (p.real {a}) + ∑ a, p.real {a} * f a =
-      Real.log (∑ b, Real.exp (f b)) := by
-    rw [← Finset.sum_add_distrib, Finset.sum_congr rfl fun a _ ↦ hterm a, ← Finset.sum_mul, hsum,
-      one_mul]
-  have hH : 0 ≤ ∑ a, Real.negMulLog (p.real {a}) :=
-    Finset.sum_nonneg fun a _ ↦ Real.negMulLog_nonneg measureReal_nonneg measureReal_le_one
   refine .of_mem_invariantProbabilities (mem_invariantProbabilities.2 ?_) ?_
   · rw [Probability.fullShift_shift_one_eq_shift]
     exact (Measure.ergodic_shift_infinitePi_const p).toMeasurePreserving
   · rw [ProbabilityMeasure.coe_mk, topologicalPressure_shift_nat_comp_eval_zero,
-      Probability.fullShift_shift_one_eq_shift, measureEntropy_bernoulliShift, hent, hint,
-      EReal.coe_ennreal_ofReal, max_eq_left hH, ← hreal, EReal.coe_add]
+      Probability.fullShift_shift_one_eq_shift, measureEntropy_bernoulliShift,
+      countablePartitionEntropy_add_integral_eval_infinitePi hp]
 
 /-- The uniform Bernoulli measure on the one-sided full shift has maximal entropy. -/
 theorem isMeasureOfMaximalEntropy_infinitePi (p : Measure α) [IsProbabilityMeasure p]

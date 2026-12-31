@@ -24,7 +24,7 @@ trace `a = q + 1 − #W(k)`, counted with its singular point. This file evaluate
 reduction: it is `1` at split multiplicative, `-1` at nonsplit multiplicative, and `0` at additive
 reduction. At good reduction it is the classical trace `q + 1 − #E(k)` of the smooth reduction.
 
-These are exactly the coefficients of `T` in Mathlib's `WeierstrassCurve.localPolynomial`, which
+The trace is minus the coefficient of `T` in Mathlib's `WeierstrassCurve.localPolynomial`, which
 is defined by cases on the reduction type. Read through the trace, the case split collapses: the
 local polynomial is `1 − a T + q T²` at good reduction and `1 − a T` otherwise.
 
@@ -37,7 +37,7 @@ local polynomial is `1 − a T + q T²` at good reduction and `1 − a T` otherw
   invariants of the reduced model.
 * `WeierstrassCurve.HasMultiplicativeReduction.c₄_ne_zero` and
   `WeierstrassCurve.HasMultiplicativeReduction.c₆_ne_zero`: hence `c₄` and `c₆` of a curve with
-  multiplicative reduction are nonzero, and so `j ∉ {0, 1728}`
+  multiplicative reduction are nonzero, and so `j ∉ {0, 1728}` for an elliptic curve
   (`WeierstrassCurve.HasMultiplicativeReduction.j_ne_zero`,
   `WeierstrassCurve.HasMultiplicativeReduction.j_ne_1728`).
 * `WeierstrassCurve.HasMultiplicativeReduction.splits_nodePolynomial_reduction_iff`: a
@@ -80,7 +80,7 @@ private theorem residue_eq_zero_iff_valuation_lt_one (r : R) :
   rw [IsLocalRing.residue_eq_zero_iff,
     TauCeti.IsDiscreteValuationRing.valuation_algebraMap_lt_one_iff_mem]
 
-/-- **The reduction is singular exactly when it is bad.** -/
+/-- **The reduction of a minimal equation is singular exactly when it is bad.** -/
 theorem reduction_Δ_eq_zero_iff [IsMinimal R W] :
     (W.reduction R).Δ = 0 ↔ ¬ W.HasGoodReduction R := by
   rw [hasGoodReduction_iff_isElliptic_reduction, isElliptic_iff, isUnit_iff_ne_zero, not_not]

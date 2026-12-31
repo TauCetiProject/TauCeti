@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Basic
 public import TauCeti.Algebra.Module.Projective.Saturation
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.LinearAlgebra.Dual.Torsionless
 import TauCeti.LinearAlgebra.TensorProduct.Intersection
 
 /-!
@@ -125,7 +127,7 @@ include hD
 generated. -/
 theorem saturation_toSubmodule_fg : D.saturation.toSubmodule.FG := by
   rw [saturation_toSubmodule]
-  exact hD.saturation_nonZeroDivisors
+  exact hD.saturation_nonZeroDivisors (Module.eval_apply_injective R)
 
 /-- The saturation of a finitely generated subcoalgebra of a projective coalgebra is a retract of
 the coalgebra, as a module. -/

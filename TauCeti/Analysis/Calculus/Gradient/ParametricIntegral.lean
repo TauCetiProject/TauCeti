@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
 # Gradients of parametric integrals
@@ -45,18 +46,16 @@ theorem hasGradientAt_integral_of_dominated_of_gradient_le {F : E → α → ℝ
     (bound_integrable : Integrable bound μ)
     (h_diff : ∀ᵐ a ∂μ, ∀ x ∈ s, HasGradientAt (F · a) (F' x a) x) :
     HasGradientAt (fun x ↦ ∫ a, F x a ∂μ) (∫ a, F' x₀ a ∂μ) x₀ := by
-  -- Over `ℝ`, the Riesz map `toDual` used by `HasGradientAt` agrees with `innerSL`, which
-  -- commutes with the integral.
-  have hdual (v : E) : InnerProductSpace.toDual ℝ E v = innerSL ℝ v := by
-    ext; simp only [InnerProductSpace.toDual_apply_apply, innerSL_apply_apply]
-  rw [hasGradientAt_iff_hasFDerivAt, hdual]
+  -- The Riesz map `toDual` used by `HasGradientAt` agrees with `innerSL`, which over `ℝ` commutes
+  -- with the integral.
+  rw [hasGradientAt_iff_hasFDerivAt, InnerProductSpace.toDual_eq_innerSL]
   have hF'_int : Integrable (F' x₀) μ := bound_integrable.mono' hF'_meas
     (h_bound.mono fun a ha ↦ ha x₀ (mem_of_mem_nhds hs))
   have h := hasFDerivAt_integral_of_dominated_of_fderiv_le (F' := fun x a ↦ innerSL ℝ (F' x a))
     hs hF_meas hF_int ((innerSL ℝ).continuous.comp_aestronglyMeasurable hF'_meas)
     (h_bound.mono fun a ha x hx ↦ by simpa only [innerSL_apply_norm] using ha x hx)
     bound_integrable (h_diff.mono fun a ha x hx ↦ by
-      simpa only [hasGradientAt_iff_hasFDerivAt, hdual] using ha x hx)
+      simpa only [hasGradientAt_iff_hasFDerivAt, InnerProductSpace.toDual_eq_innerSL] using ha x hx)
   rwa [(innerSL ℝ).integral_comp_comm hF'_int] at h
 
 end TauCeti

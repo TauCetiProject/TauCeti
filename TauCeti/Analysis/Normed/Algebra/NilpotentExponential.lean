@@ -6,13 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Constructions
+public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.RingTheory.Nilpotent.Log
+import Mathlib.Analysis.Normed.Algebra.Spectrum
+import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.RingTheory.HopkinsLevitzki
+import TauCeti.Analysis.Normed.Algebra.Exponential.Spectrum
 import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
@@ -49,6 +56,10 @@ upper unitriangular matrices are of this form, with `𝔲` its Lie algebra.
 * `NormedSpace.exp_eq_sum_of_pow_eq_zero`: if `a ^ n = 0`, then `NormedSpace.exp a` is the
   truncated exponential series, over any field of characteristic zero;
   `NormedSpace.exp_eq_one_add_of_sq_eq_zero` is the square-zero case `exp a = 1 + a`.
+* `NormedSpace.norm_exp_le_of_pow_eq_zero`: if `a ^ n = 0`, then `‖exp a‖` is at most a constant
+  times `(1 + ‖a‖) ^ n`.
+* `NormedSpace.exists_norm_exp_le_of_isLocalRing`: on a finite-dimensional commutative local
+  `ℂ`-algebra with a character `χ`, `‖exp x‖` is at most `|exp (χ x)|` times a polynomial in `‖x‖`.
 * `IsNilpotent.normedSpace_exp_eq_exp`: on a nilpotent element, `NormedSpace.exp` is the finite
   exponential.
 * `IsNilpotent.normedSpace_exp_apply_of_apply_eq_zero`: the exponential of a nilpotent
@@ -99,6 +110,80 @@ include 𝕂 in
 /-- An element of square zero has exponential `1 + a`. -/
 theorem exp_eq_one_add_of_sq_eq_zero {a : A} (ha : a ^ 2 = 0) : exp a = 1 + a := by
   simp [exp_eq_sum_of_pow_eq_zero 𝕂 ha, sum_range_succ]
+
+/-- In a complete normed real or complex algebra, the exponential of a scalar multiple of a
+scalar-plus-nilpotent element is a scalar exponential times a finite exponential series. -/
+theorem exp_smul_eq_exp_smul_sum_of_pow_eq_zero {𝕜 B : Type*} [RCLike 𝕜] [NormedRing B]
+    [NormedAlgebra 𝕜 B] [CompleteSpace B] (c r : 𝕜) (a n : B) (ell : ℕ)
+    (ha : a = r • (1 : B) + n) (hn : n ^ ell = 0) :
+    exp (c • a) =
+      exp (c * r) • ∑ j ∈ range ell, (j.factorial : 𝕜)⁻¹ • (c ^ j • n ^ j) := by
+  let := NormedAlgebra.restrictScalars ℚ 𝕜 B
+  have hcomm : Commute (c • (r • (1 : B))) (c • n) :=
+    (((Commute.one_left n).smul_left r).smul_left c).smul_right c
+  have hscalar : exp ((c * r) • (1 : B)) = exp (c * r) • 1 := by
+    simp only [← Algebra.algebraMap_eq_smul_one]
+    exact (algebraMap_exp_comm (𝔸 := B) (c * r)).symm
+  rw [ha, smul_add, exp_add_of_commute hcomm,
+    exp_eq_sum_of_pow_eq_zero 𝕜 (a := c • n) (n := ell)
+      (by rw [smul_pow, hn, smul_zero]),
+    smul_smul, hscalar, Algebra.smul_mul_assoc, one_mul]
+  simp only [smul_pow]
+
+/-- If `a ^ n = 0`, then `‖exp a‖` is at most a constant times `(1 + ‖a‖) ^ n`. The constant depends
+only on `n` and `‖1‖`. -/
+theorem norm_exp_le_of_pow_eq_zero {A : Type*} [NormedRing A] [NormedAlgebra ℚ A] {a : A} {n : ℕ}
+    (ha : a ^ n = 0) :
+    ‖exp a‖ ≤ n * ((1 + ‖(1 : A)‖) * (1 + ‖a‖) ^ n) := by
+  have hone : 1 ≤ 1 + ‖a‖ := le_add_of_nonneg_right (norm_nonneg a)
+  have hpow {i : ℕ} (hi : i < n) : ‖a ^ i‖ ≤ (1 + ‖(1 : A)‖) * (1 + ‖a‖) ^ n := by
+    rcases i.eq_zero_or_pos with rfl | hi₀
+    · rw [pow_zero]
+      nlinarith [norm_nonneg (1 : A), one_le_pow₀ (n := n) hone]
+    · calc ‖a ^ i‖ ≤ ‖a‖ ^ i := norm_pow_le' a hi₀
+        _ ≤ (1 + ‖a‖) ^ i := by gcongr; linarith
+        _ ≤ (1 + ‖a‖) ^ n := pow_le_pow_right₀ hone hi.le
+        _ ≤ _ := le_mul_of_one_le_left (by positivity) (le_add_of_nonneg_right (norm_nonneg _))
+  rw [exp_eq_sum_of_pow_eq_zero ℚ ha]
+  refine (norm_sum_le_of_le _ fun i hi ↦ ?_).trans_eq (by rw [sum_const, card_range, nsmul_eq_mul])
+  refine (norm_smul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) ?_).trans
+    (hpow (mem_range.1 hi)))
+  rw [norm_inv, ← Rat.norm_cast_real, Rat.cast_natCast, Real.norm_natCast]
+  exact inv_le_one_of_one_le₀ (by exact_mod_cast i.factorial_pos)
+
+/-- **The exponential on a finite-dimensional local algebra is governed by its scalar part.** Let
+`χ` be a character of a finite-dimensional commutative local `ℂ`-algebra `B`. Then `x - χ x` is
+nilpotent, so `‖exp x‖` is at most `|exp (χ x)|` times a polynomial in `‖x‖`, with constants
+independent of `x`. -/
+theorem exists_norm_exp_le_of_isLocalRing {B : Type*} [NormedCommRing B] [NormedAlgebra ℂ B]
+    [FiniteDimensional ℂ B] [IsLocalRing B] (χ : B →ₐ[ℂ] ℂ) :
+    ∃ C : ℝ, ∃ k : ℕ, ∀ x : B, ‖exp x‖ ≤ C * ‖Complex.exp (χ x)‖ * (1 + ‖x‖) ^ k := by
+  have : CompleteSpace B := FiniteDimensional.completeSpace ℂ B
+  have : IsArtinianRing B := .of_finite ℂ B
+  let _ : NormedAlgebra ℚ B := NormedAlgebra.restrictScalars ℚ ℂ B
+  obtain ⟨k, hk⟩ := (isArtinianRing_iff_isNilpotent_maximalIdeal B).1 inferInstance
+  have hnil (x : B) : (x - algebraMap ℂ B (χ x)) ^ k = 0 := by
+    have hker : x - algebraMap ℂ B (χ x) ∈ IsLocalRing.maximalIdeal B :=
+      IsLocalRing.le_maximalIdeal (RingHom.ker_ne_top χ.toRingHom) (by simp [RingHom.mem_ker])
+    simpa [hk] using Ideal.pow_mem_pow hker k
+  let D : ℝ := 1 + ‖(1 : B)‖
+  have hn (x : B) : 1 + ‖x - algebraMap ℂ B (χ x)‖ ≤ D * (1 + ‖x‖) := by
+    have h₁ : ‖algebraMap ℂ B (χ x)‖ ≤ ‖x‖ * ‖(1 : B)‖ := by
+      rw [norm_algebraMap]
+      exact mul_le_mul_of_nonneg_right (NonUnitalAlgHom.norm_apply_le_self χ x) (norm_nonneg _)
+    have h₂ := norm_sub_le x (algebraMap ℂ B (χ x))
+    simp only [D]
+    nlinarith [norm_nonneg (1 : B), norm_nonneg x]
+  refine ⟨k * ((1 + ‖(1 : B)‖) * D ^ k), k, fun x ↦ ?_⟩
+  have h := TauCeti.norm_exp_add_algebraMap (x - algebraMap ℂ B (χ x)) (χ x)
+  rw [sub_add_cancel, ← Complex.norm_exp] at h
+  calc ‖exp x‖ = ‖Complex.exp (χ x)‖ * ‖exp (x - algebraMap ℂ B (χ x))‖ := h
+    _ ≤ ‖Complex.exp (χ x)‖ * (k * ((1 + ‖(1 : B)‖) * (D * (1 + ‖x‖)) ^ k)) := by
+        gcongr
+        refine (norm_exp_le_of_pow_eq_zero (hnil x)).trans ?_
+        gcongr
+        exact hn x
+    _ = _ := by rw [mul_pow]; ring
 
 end NormedSpace
 

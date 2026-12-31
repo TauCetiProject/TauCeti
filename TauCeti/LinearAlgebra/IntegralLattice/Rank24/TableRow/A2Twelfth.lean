@@ -24,15 +24,14 @@ coordinate change `TauCeti.a2TwelfthGolayIsometry`.  This file connects the unif
 `a2Twelfth.lattice` to `TauCeti.a2TwelfthLattice` and to the ternary Golay gluing of the
 simple-root coordinate power `(A₂)¹²`.
 
-At the level of glue words,
-`TauCeti.RootfulNiemeierType.map_glueSubgroup_a2TwelfthGlueModuleIsometry` identifies
+At the level of glue words, `TauCeti.RootfulNiemeierType.map_glueSubgroup_a2Twelfth` identifies
 `a2Twelfth.glueSubgroup` with `TauCeti.a2TwelfthGlueSubgroup` via
 `TauCeti.RootfulNiemeierType.a2TwelfthGlueModuleIsometry`, so a glue word of the row lies in
 `a2Twelfth.glueSubgroup` precisely when its image in Golay coordinates belongs to
-`TauCeti.TernaryGolay.code` (`mem_glueSubgroup_a2Twelfth_iff_ternaryGolay`).  Transporting the
-order `729` and minimum-norm bound `μ(w) ≥ 4` gives the index `729` of `a2Twelfth.rootLattice` in
-`a2Twelfth.lattice`, unimodularity of `a2Twelfth.lattice`, agreement of low-norm shells (`< 4`)
-with `a2Twelfth.rootLattice`, and equality of the root sublattice of `a2Twelfth.lattice` with
+`TauCeti.TernaryGolay.code` (`mem_glueSubgroup_a2Twelfth_iff_ternaryGolay`). Transporting the order
+`729` and minimum-norm bound `μ(w) ≥ 4` gives the index `729` of `a2Twelfth.rootLattice` in
+`a2Twelfth.lattice`, unimodularity of `a2Twelfth.lattice`, agreement of low-norm shells (`< 4`) with
+`a2Twelfth.rootLattice`, and equality of the root sublattice of `a2Twelfth.lattice` with
 `a2Twelfth.rootLattice.carrier`.
 
 At the level of lattices, naturality of gluing under equal families of components produces the
@@ -97,8 +96,7 @@ constant `A₂` alphabets lies in `TauCeti.a2TwelfthGlueSubgroup`. -/
 @[simp]
 theorem a2TwelfthGlueModuleIsometry_mem_a2TwelfthGlueSubgroup_iff (w : a2Twelfth.glueModule) :
     a2TwelfthGlueModuleIsometry w ∈ a2TwelfthGlueSubgroup ↔ w ∈ a2Twelfth.glueSubgroup :=
-  (iff_of_eq (congrArg (a2TwelfthGlueModuleIsometry w ∈ ·)
-    map_glueSubgroup_a2TwelfthGlueModuleIsometry.symm)).trans
+  (iff_of_eq (congrArg (a2TwelfthGlueModuleIsometry w ∈ ·) map_glueSubgroup_a2Twelfth.symm)).trans
     (AddSubgroup.mem_map_iff_mem a2TwelfthGlueModuleIsometry.toAddEquiv.injective)
 
 /-- **The table glue subgroup of `A₂¹²` is the extended ternary Golay code**: a glue word of the

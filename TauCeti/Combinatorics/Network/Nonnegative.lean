@@ -8,7 +8,7 @@ module
 public import Mathlib.Basic.NNReal.Defs
 public import TauCeti.Algebra.Order.Nonneg.Int
 public import TauCeti.Algebra.Order.Ring.Cast
-public import TauCeti.Combinatorics.Network.Coefficients
+public import TauCeti.Combinatorics.Network.Coefficients.Basic
 public import TauCeti.Combinatorics.Network.ShortestAugmentation
 import TauCeti.Data.Rat.Cast.Order
 

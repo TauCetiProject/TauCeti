@@ -51,11 +51,12 @@ isomorphism along an open immersion with full image
 along an open immersion from an empty scheme the unit is zero
 (`AlgebraicGeometry.Scheme.Modules.restrictAdjunction_unit_app_eq_zero_of_isEmpty`), and a
 morphism is killed by the unit exactly when its restriction vanishes
-(`AlgebraicGeometry.Scheme.Modules.comp_restrictAdjunction_unit_app_eq_zero_iff`). Restriction
+(`AlgebraicGeometry.Scheme.Modules.comp_restrictAdjunction_unit_app_eq_zero_iff`). For a finite
+open cover the units embed a module into the direct sum of the direct images of its restrictions
+(`AlgebraicGeometry.Scheme.Modules.mono_biproduct_lift_restrictAdjunction_unit`). Restriction
 along an isomorphism of schemes reflects isomorphisms, a morphism that is an isomorphism over an
 open is one over every smaller open and, along an open immersion, exactly when it is one over the
-image, a submodule containing one that is everything over an open is everything over it, and
-restriction to the slice site over an open preserves epimorphisms.
+image, and a submodule containing one that is everything over an open is everything over it.
 
 The adjunction is Mathlib's `SheafOfModules.PullbackConstruction.adjunction`; the underlying
 presheaf right adjoint is supplied by `TauCeti.SheafOfModules.isRightAdjoint_pushforward_hom`.
@@ -546,6 +547,17 @@ theorem comp_restrictAdjunction_unit_app_eq_zero_iff {V Y : Scheme.{u}} (j : V �
   · rw [h, Equiv.symm_apply_eq, Adjunction.homEquiv_unit, Functor.map_zero, comp_zero] at h'
     exact h'
 
+/-- For an open cover `U` of `X`, a sheaf of modules `M` embeds into the direct sum of the direct
+images of its restrictions to the members of the cover. -/
+lemma mono_biproduct_lift_restrictAdjunction_unit {X : Scheme.{u}} {ι : Type*}
+    (U : ι → X.Opens) (hU : ⨆ i, U i = ⊤) (M : X.Modules)
+    [HasBiproduct fun i ↦ (restrictFunctor (U i).ι ⋙ pushforward (U i).ι).obj M] :
+    Mono (biproduct.lift fun i ↦ (restrictAdjunction (U i).ι).unit.app M) := by
+  refine Preadditive.mono_of_cancel_zero _ fun a ha ↦ hom_ext_of_iSup_eq_top U hU fun i ↦ ?_
+  rw [Functor.map_zero]
+  exact (comp_restrictAdjunction_unit_app_eq_zero_iff (U i).ι a).1
+    (by simpa using congr($ha ≫ biproduct.π _ i))
+
 /-- Every module vanishes on the empty open. -/
 theorem isZero_restrict_bot {X : Scheme.{u}} (M : X.Modules) :
     IsZero (M.restrict (⊥ : X.Opens).ι) :=
@@ -661,23 +673,5 @@ theorem isIso_restrictFunctor_map_of_fac {X U : Scheme.{u}} (j : U ⟶ X) [IsOpe
   have : Epi ((restrictFunctor j).map i) :=
     epi_of_epi_fac (((restrictFunctor j).map_comp g i).symm.trans (by rw [hg]))
   exact isIso_of_mono_of_epi _
-
-/-- Restriction to the slice site over an open preserves epimorphisms: up to the open-subscheme
-equivalence it is restriction to the open subscheme, a left adjoint. -/
-theorem epi_overFunctor_map {X : Scheme.{u}} {M N : X.Modules} (p : M ⟶ N) [Epi p]
-    (U : X.Opens) : Epi ((SheafOfModules.overFunctor.{u} X.ringCatSheaf U).map p) := by
-  have : (restrictFunctor U.ι).PreservesEpimorphisms :=
-    Functor.preservesEpimorphisms_of_isLeftAdjoint _
-  -- `U.toScheme.Modules` and `SheafOfModules U.toScheme.ringCatSheaf` carry the same category
-  -- instance, but instance search does not unify across them, so the epimorphisms are passed
-  -- explicitly.
-  have h : Epi ((restrictFunctor U.ι).map p ≫ (overFunctorEquiv U).inv.app N) :=
-    @epi_comp _ _ _ _ _ _ inferInstance _
-      (@IsIso.epi_of_iso _ _ _ _ _ ((overFunctorEquiv U).app N).isIso_inv)
-  rw [(overFunctorEquiv U).inv.naturality p] at h
-  have : Epi ((overEquiv U).functor.map
-      ((SheafOfModules.overFunctor.{u} X.ringCatSheaf U).map p)) :=
-    @epi_of_epi _ _ _ _ _ ((overFunctorEquiv U).inv.app M) _ h
-  exact (overEquiv U).functor.epi_of_epi_map this
 
 end AlgebraicGeometry.Scheme.Modules

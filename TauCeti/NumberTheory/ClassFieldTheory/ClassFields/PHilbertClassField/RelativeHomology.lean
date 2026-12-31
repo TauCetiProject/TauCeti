@@ -152,11 +152,8 @@ theorem relativeBarH1_map_restrictNormalHom_bijective (hodd : Odd p) (P : Ideal 
         (fun τ ↦ ?_) htors fun x ↦ ?_
   · have : Normal K H := .tower_top_of_normal F K H
     have h : AlgEquiv.restrictNormalHom H (τ.restrictScalars F) =
-        (AlgEquiv.restrictNormalHom H τ).restrictScalars F := by
-      ext x
-      refine (algebraMap H L).injective ?_
-      exact (AlgEquiv.restrictNormal_commutes _ H x).trans
-        (AlgEquiv.restrictNormal_commutes τ H x).symm
+        (AlgEquiv.restrictNormalHom H τ).restrictScalars F :=
+      DFunLike.congr_fun (AlgEquiv.restrictNormalHom_comp_restrictScalarsHom F H L K) τ
     rw [Rep.res_obj_ρ, MonoidHom.comp_apply, h, hM]
   · exact (AlgEquiv.restrictNormal_eq_one_iff_algebraMap F H L σ).1 hσ x
 

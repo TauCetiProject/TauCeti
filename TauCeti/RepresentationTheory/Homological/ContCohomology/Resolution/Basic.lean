@@ -42,6 +42,9 @@ it, and two such cocycles have the same class exactly when they differ by a homo
   the differential on a successor level of the resolution, at a point.
 * `TopRep.d_sum_apply_add_sum_d_apply`: evaluation at finitely many points, summed, contracts the
   coinduced resolution up to the number of points.
+* `TopRep.eq_hom_d_apply_one_of_hom_d_succ_eq_zero` and `TopRep.exact_hom_d`: the coinduced
+  resolution is exact, and an element that the differential kills is the differential of its value
+  at `1`.
 * `TopRep.resolutionX_add_self_eq_zero`: the resolution of coefficients that are their own
   additive inverses has the same property.
 * `TopRep.homogeneousCochains.eq_d_zero_apply_of_d_eq_zero`: a homogeneous zero-cocycle is
@@ -127,6 +130,22 @@ theorem d_sum_apply_add_sum_d_apply {ι : Type*} [Fintype ι] (σ : ι → G) (m
   rw [map_sum, ← Finset.sum_add_distrib]
   simp [hom_d_succ, sub_apply]
 
+/-- An element `F : C(G, Xₘ)` of the degree `m + 1` term of the coinduced resolution that the
+differential kills is the differential of its value at `1`. -/
+theorem eq_hom_d_apply_one_of_hom_d_succ_eq_zero (m : ℕ) {F : (resolutionX X (m + 1)).V}
+    (hF : (d X (m + 1)).hom F = 0) :
+    F = (d X m).hom ((F : C(G, (resolutionX X m).V)) 1) := by
+  have h := congrArg (fun F' : (resolutionX X (m + 2)).V ↦ F' 1) hF
+  rw [hom_d_succ_apply_apply, zero_apply] at h
+  exact sub_eq_zero.mp h
+
+/-- **The coinduced resolution is exact**: in degree `m + 1`, the kernel of the differential is the
+range of the preceding one. -/
+theorem exact_hom_d (m : ℕ) : Function.Exact (d X m).hom (d X (m + 1)).hom := fun F ↦
+  ⟨fun hF ↦ ⟨_, (eq_hom_d_apply_one_of_hom_d_succ_eq_zero X m hF).symm⟩, by
+    rintro ⟨y, rfl⟩
+    exact congrArg (fun f ↦ f.hom y) (d_comp_d X m)⟩
+
 /-- If every coefficient is its own additive inverse, then so is every element of every term of
 the coinduced resolution, the terms being iterated spaces of continuous functions into the
 coefficients. -/
@@ -141,12 +160,9 @@ variable {X}
 theorem homogeneousCochains.eq_d_zero_apply_of_d_eq_zero
     {a : (homogeneousCochains X).X 0}
     (ha : ((homogeneousCochains X).d 0 1).hom a = 0) :
-    a.val = (d X 0).hom (a.val 1) := by
-  have hd : (d X 1).hom a.val = 0 :=
-    (homogeneousCochains.d_apply X 0 a).symm.trans (congrArg Subtype.val ha)
-  have h := congrArg (fun F : (resolutionX X 2).V ↦ F 1) hd
-  rw [hom_d_succ_apply_apply, zero_apply] at h
-  exact sub_eq_zero.mp h
+    a.val = (d X 0).hom (a.val 1) :=
+  eq_hom_d_apply_one_of_hom_d_succ_eq_zero X 0
+    ((homogeneousCochains.d_apply X 0 a).symm.trans (congrArg Subtype.val ha))
 
 /-- A homogeneous zero-cochain is determined by its value at `1`: `a g = g • a 1`, by invariance
 under `g`. -/
