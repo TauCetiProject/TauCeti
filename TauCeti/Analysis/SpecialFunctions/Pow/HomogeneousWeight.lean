@@ -24,13 +24,14 @@ open scoped ENNReal BigOperators
 
 namespace TauCeti
 
-/-- If a weight scales with degree `b` under dilation by `q ≥ 0`, then its product over all
-increasing pairs of `n` particles scales with degree `n.choose 2 * b` under the same dilation.
-Extended values of the weight are allowed. -/
+/-- If a weight scales with degree `b` under dilation by `q ≥ 0` at every pair difference of a
+configuration of `n` particles, then its product over all increasing pairs scales with degree
+`n.choose 2 * b` under the same dilation. Extended values of the weight are allowed. -/
 theorem prod_pairWeight_smul {E : Type*} [AddGroup E] [DistribSMul ℝ E]
     {W : E → ℝ≥0∞} {b q : ℝ} (hq : 0 ≤ q)
-    (hW : ∀ x : E, W (q • x) = ENNReal.ofReal (q ^ b) * W x)
-    {n : ℕ} (x : Fin n → E) :
+    {n : ℕ} (x : Fin n → E)
+    (hW : ∀ p : {p : Fin n × Fin n // p.1 < p.2}, W (q • (x p.val.1 - x p.val.2)) =
+      ENNReal.ofReal (q ^ b) * W (x p.val.1 - x p.val.2)) :
     (∏ p : {p : Fin n × Fin n // p.1 < p.2}, W ((q • x) p.val.1 - (q • x) p.val.2)) =
       ENNReal.ofReal (q ^ (n.choose 2 * b)) *
         ∏ p : {p : Fin n × Fin n // p.1 < p.2}, W (x p.val.1 - x p.val.2) := by

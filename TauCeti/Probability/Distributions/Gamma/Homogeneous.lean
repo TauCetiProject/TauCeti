@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Integral.Dilation.Homogeneous
 public import TauCeti.MeasureTheory.Measure.Weighted
 public import TauCeti.Analysis.SpecialFunctions.Pow.HomogeneousWeight
 import TauCeti.LinearAlgebra.Dimension.Pi
+import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 
 /-!
 # Gamma laws of homogeneous weights
@@ -138,15 +139,16 @@ proportional to
 `exp (-∑ i, V (x i)) ∏_{i<j} W (x i - x j)`, the total potential has Gamma law of rate one.
 The potential `V` is homogeneous of degree `a > 0` and the pair weight `W` of degree `b`;
 the combined dimension and interaction degree is positive (in particular allowing `b ≥ 0`).
+Measurability and, at each positive scale, homogeneity are only required almost everywhere.
 Both functions may be infinite: the density is zero where the potential sum is infinite, so the
 sum is almost surely finite and is pushed forward using `ENNReal.toReal`. Its shape is the
 configuration-space dimension plus the total interaction degree, divided by the degree of `V`. -/
 theorem map_sum_eq_gammaMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     (μ₀ : Measure E) [μ₀.IsAddHaarMeasure] {V W : E → ℝ≥0∞}
-    (hVm : Measurable V) (hWm : Measurable W) {a b : ℝ} (ha : 0 < a)
-    (hVhom : ∀ (t : ℝ) (x : E), 0 < t → V (t • x) = ENNReal.ofReal (t ^ a) * V x)
-    (hWhom : ∀ (t : ℝ) (x : E), 0 < t → W (t • x) = ENNReal.ofReal (t ^ b) * W x)
+    (hVm : AEMeasurable V μ₀) (hWm : AEMeasurable W μ₀) {a b : ℝ} (ha : 0 < a)
+    (hVhom : ∀ t : ℝ, 0 < t → ∀ᵐ x ∂μ₀, V (t • x) = ENNReal.ofReal (t ^ a) * V x)
+    (hWhom : ∀ t : ℝ, 0 < t → ∀ᵐ x ∂μ₀, W (t • x) = ENNReal.ofReal (t ^ b) * W x)
     (n : ℕ) (hA : 0 < (n : ℝ) * Module.finrank ℝ E + (n.choose 2 : ℝ) * b) :
     let μ : Measure (Fin n → E) := Measure.pi fun _ ↦ μ₀
     let S : (Fin n → E) → ℝ≥0∞ := fun x ↦ ∑ i, V (x i)
@@ -160,43 +162,49 @@ theorem map_sum_eq_gammaMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace 
   intro μ S D Z _ hZ0 hZ
   let H : (Fin n → E) → ℝ := fun x ↦ if S x = ∞ then 0 else
     (∏ p : {p : Fin n × Fin n // p.1 < p.2}, W (x p.val.1 - x p.val.2)).toReal
-  have hSm : Measurable S := by dsimp [S]; fun_prop
-  have hHm : Measurable H :=
-    Measurable.ite (hSm (measurableSet_singleton ∞)) measurable_const (by fun_prop)
-  have hDm : Measurable D :=
-    Measurable.ite (hSm (measurableSet_singleton ∞)) measurable_const (by fun_prop)
-  have hS (q : ℝ) (x : Fin n → E) (hq : 0 < q) :
-      (S (q • x)).toReal = q ^ a * (S x).toReal := by
-    dsimp only [S]
-    simp only [Pi.smul_apply, hVhom q _ hq, ← Finset.mul_sum]
-    rw [ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (Real.rpow_nonneg hq.le _)]
-  have hH (q : ℝ) (x : Fin n → E) (hq : 0 < q) :
-      H (q • x) = q ^ (n.choose 2 * b) * H x := by
-    have hq0 := (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos hq a)).ne'
-    have htop : S (q • x) = ∞ ↔ S x = ∞ := by
-      dsimp only [S]
-      simp only [Pi.smul_apply, hVhom q _ hq, ← Finset.mul_sum]
-      simp [ENNReal.mul_eq_top, hq0]
-    simp only [H, htop]
-    split_ifs
-    · exact (mul_zero _).symm
-    · rw [TauCeti.prod_pairWeight_smul hq.le (hWhom q · hq), ENNReal.toReal_mul,
-        ENNReal.toReal_ofReal (Real.rpow_nonneg hq.le _)]
+  have hsub (p : {p : Fin n × Fin n // p.1 < p.2}) :
+      QuasiMeasurePreserving (fun x : Fin n → E ↦ x p.val.1 - x p.val.2) μ μ₀ := by
+    let L : (Fin n → E) →ₗ[ℝ] E := .proj (R := ℝ) (φ := fun _ ↦ E) p.val.1 - .proj p.val.2
+    exact L.quasiMeasurePreserving_of_surjective
+      (fun y ↦ ⟨Pi.single p.val.1 y, by simp [L, p.property.ne']⟩) μ μ₀
+  have hSm : AEMeasurable S μ := Finset.aemeasurable_fun_sum _ fun i _ ↦
+    hVm.comp_quasiMeasurePreserving (quasiMeasurePreserving_eval _ i)
   have hD (x) : (D x).toReal = Real.exp (-(S x).toReal) * H x := by
     by_cases h : S x = ∞ <;> simp [D, H, h, ENNReal.toReal_mul,
       ENNReal.toReal_ofReal (Real.exp_nonneg _)]
+  have hDm : AEMeasurable D μ := by
+    have hf : Measurable fun s : ℝ≥0∞ ↦
+        if s = ∞ then 0 else ENNReal.ofReal (Real.exp (-s.toReal)) :=
+      .ite (measurableSet_singleton ∞) measurable_const (by fun_prop)
+    simpa only [D, Function.comp_apply, ite_mul, zero_mul] using (hf.comp_aemeasurable hSm).fun_mul
+      (Finset.aemeasurable_fun_prod .univ fun p _ ↦ hWm.comp_quasiMeasurePreserving (hsub p))
+  have hHm : AEMeasurable H μ := by
+    refine (hSm.ennreal_toReal.exp.mul hDm.ennreal_toReal).congr (ae_of_all _ fun x ↦ ?_)
+    simp [hD, ← mul_assoc, ← Real.exp_add]
+  have hS (q : ℝ) (hq : 0 < q) : ∀ᵐ x ∂μ, S (q • x) = ENNReal.ofReal (q ^ a) * S x := by
+    filter_upwards [ae_all_iff.2 fun i ↦
+      (quasiMeasurePreserving_eval _ i).ae (hVhom q hq)] with x hx
+    exact (Finset.sum_congr rfl fun i _ ↦ hx i).trans (Finset.mul_sum ..).symm
+  have hH (q : ℝ) (hq : 0 < q) : ∀ᵐ x ∂μ, H (q • x) = q ^ (n.choose 2 * b) * H x := by
+    filter_upwards [hS q hq, ae_all_iff.2 fun p ↦ (hsub p).ae (hWhom q hq)] with x hSx hWx
+    have htop : S (q • x) = ∞ ↔ S x = ∞ := by
+      simp [hSx, ENNReal.mul_eq_top, Real.rpow_pos_of_pos hq a]
+    simp only [H, htop]
+    split_ifs
+    · exact (mul_zero _).symm
+    · rw [TauCeti.prod_pairWeight_smul hq.le x hWx, ENNReal.toReal_mul,
+        ENNReal.toReal_ofReal (Real.rpow_nonneg hq.le _)]
   have hDeq : (fun x ↦ ENNReal.ofReal (Real.exp (-(S x).toReal) * H x)) =ᵐ[μ] D := by
-    filter_upwards [ae_lt_top hDm hZ] with x hx
+    filter_upwards [ae_lt_top' hDm hZ] with x hx
     rw [← hD, ENNReal.ofReal_toReal hx.ne]
   have hZeq := lintegral_congr_ae hDeq
   have hdim : (Module.finrank ℝ (Fin n → E) : ℝ) = (n : ℝ) * Module.finrank ℝ E := by
-    rw [Module.finrank_fun_eq_nat_card_mul ℝ (Fin n) E]
-    simp [Nat.card_eq_fintype_card]
-  have h := map_homogeneousWeight_eq_gammaMeasure μ hSm.ennreal_toReal.aemeasurable
-    hHm.aemeasurable (ae_of_all _ fun x ↦ by dsimp [H]; split_ifs <;> positivity)
+    simp [Module.finrank_fun_eq_nat_card_mul ℝ (Fin n) E]
+  have h := map_homogeneousWeight_eq_gammaMeasure μ hSm.ennreal_toReal
+    hHm (ae_of_all _ fun x ↦ by dsimp [H]; split_ifs <;> positivity)
     (by simpa only [hdim] using div_pos hA ha)
-    (fun q hq ↦ ae_of_all _ (hS q · hq)) (fun q hq ↦ ae_of_all _ (hH q · hq))
+    (fun q hq ↦ (hS q hq).mono fun x hx ↦ by
+      rw [hx, ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.rpow_nonneg hq.le _)]) hH
     (hZeq.trans_ne hZ0) (hZeq.trans_ne hZ)
   rw [hZeq, withDensity_congr_ae hDeq] at h
   simpa only [hdim] using h
