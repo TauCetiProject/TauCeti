@@ -83,6 +83,10 @@ private noncomputable def positiveEndOrbitEquiv (r : Puncture) :
   left_inv x := Subtype.ext (funext fun t ↦ by simp only [endSign_mul_endSign_mul])
   right_inv y := Subtype.ext (funext fun t ↦ by simp only [endSign_mul_endSign_mul])
 
+private theorem coe_positiveEndOrbitEquiv_apply (r : Puncture) (x : ω.periodicOrbitsIn (H r) B) :
+    (positiveEndOrbitEquiv r x).val = fun t ↦ x.val (r.endSign * t) :=
+  rfl
+
 /-- Replacing the orbit at one end before or after reading the orbits in the positive end charts
 gives the same loops. -/
 private theorem update_comp_endSign_mul (X : ∀ r, ω.periodicOrbitsIn (H r) B) (q : Puncture)
@@ -170,10 +174,13 @@ private theorem natCard_brokenPairOfPantsSpace_eq_sum
   let e : {w : ω.periodicOrbitsIn (H q) B // w ≠ X q} ≃
       {y // y ∈ ω.periodicOrbitsIn (positiveEndHamiltonian H q) B ∧ y ≠ x q} :=
     ((positiveEndOrbitEquiv q).subtypeEquiv (q := fun y ↦ y.val ≠ x q) fun w ↦ by
-      change _ ↔ (positiveEndOrbitEquiv q w).val ≠ (positiveEndOrbitEquiv q (X q)).val
-      rw [Ne, Ne, Subtype.val_inj, (positiveEndOrbitEquiv q).injective.eq_iff]).trans
+      simp only [x]
+      rw [← coe_positiveEndOrbitEquiv_apply q (X q), Ne, Ne, Subtype.val_inj,
+        (positiveEndOrbitEquiv q).injective.eq_iff]).trans
       (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ ω.periodicOrbitsIn _ B) (· ≠ x q))
-  have he (w) : (e w).val = fun t ↦ w.val.val (q.endSign * t) := rfl
+  have he (w) : (e w).val = fun t ↦ w.val.val (q.endSign * t) := by
+    simp only [e, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
+      Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe, coe_positiveEndOrbitEquiv_apply]
   have h₂ : Finite (Σ w, β q (e w)) :=
     .of_equiv _ (Equiv.sigmaCongrLeft (β := fun y ↦ β q y.val) e).symm
   have h₃ (w) : Finite (β q (e w)) :=
@@ -185,10 +192,12 @@ private theorem natCard_brokenPairOfPantsSpace_eq_sum
 
 /-- **The once-broken pairs of pants are those counted by the failure of the Leibniz rule.** For
 one-periodic Hamiltonians `H_r` at the ends and orbits `x`, `y` and `z` in `B` of `H_0`, `H_1` and
-`H_∞`, suppose that there are finitely many once-broken Floer pairs of pants in `B` whose
-asymptotic orbits, read in the positive end charts, are `x`, `y` and `z`. Then their number is
-`TauCeti.SymplecticForm.onceBrokenCount`, the sum over the three ends and the intermediate orbits of
-the products of the numbers of pairs of pants and of connecting trajectories. For regular data and
+`H_∞`, suppose that there are finitely many once-broken Floer pairs of pants in `B` for the end
+structures `t ↦ J_r(±t)` whose asymptotic orbits, read in the positive end charts, are `t ↦ x(t)`,
+`t ↦ y(t)` and `t ↦ z(-t)`; the sign is that of the end, `+` at the inputs and `-` at the output.
+Then their number is `TauCeti.SymplecticForm.onceBrokenCount`, the sum over the three ends and the
+intermediate orbits of the products of the numbers of pairs of pants and of connecting trajectories
+of `(H_r, J_r)`. For regular data and
 `deg x + deg y = deg z + dim_ℂ F + 1` there are finitely many, by
 `TauCeti.SymplecticForm.finite_brokenPairOfPantsSpace`. -/
 theorem natCard_brokenPairOfPantsSpace_eq_onceBrokenCount (hH : ∀ q, Periodic (H q) 1)
@@ -301,20 +310,19 @@ private theorem forall_mem_of_brokenPairOfPantsSpace {X : ∀ r, ω.periodicOrbi
       fun t ↦ (X q).val (q.endSign * t)) :=
     isConnectingTrajectory_of_positiveEndHamiltonian (hH q) (isConnectingTrajectory_val v)
   obtain ⟨v₀, -⟩ := Quotient.exists_rep m
-  cases q
-  · have h₃ := h₂ hwX ((hv₁ v₀).1 endSign_zero)
-    simp only [update_self, ne_eq, reduceCtorEq, not_false_eq_true, update_of_ne] at h₁
-    exact ⟨fun z ↦ hfu z ▸ hconf _ (by simp; omega) u huX z.property, fun v _ ↦
-      hconfC _ _ _ hwX (by omega) _ ((hv₁ v).1 endSign_zero)⟩
-  · have h₃ := h₂ hwX ((hv₁ v₀).1 endSign_one)
-    simp only [update_self, ne_eq, reduceCtorEq, not_false_eq_true, update_of_ne] at h₁
-    exact ⟨fun z ↦ hfu z ▸ hconf _ (by simp; omega) u huX z.property, fun v _ ↦
-      hconfC _ _ _ hwX (by omega) _ ((hv₁ v).1 endSign_one)⟩
-  · have h₃ := h₂ hwX.symm ((hv₁ v₀).2 endSign_inf)
-    simp only [update_self, ne_eq, reduceCtorEq, not_false_eq_true, update_of_ne] at h₁
-    exact ⟨fun z ↦ hfu z ▸ hconf _ (by simp; omega) u huX z.property, fun v _ z ↦ by
-      simpa only [neg_neg] using
-        hconfC _ _ _ hwX.symm (by omega) _ ((hv₁ v).2 endSign_inf) (-z)⟩
+  -- The trajectory goes from `w` to `X q` at an input, and from `X q` to `w` at the output.
+  cases q <;> simp only [update_self, ne_eq, reduceCtorEq, not_false_eq_true, update_of_ne] at h₁
+  case zero | one =>
+    have h₃ := h₂ hwX ((hv₁ v₀).1 (by simp))
+    exact ⟨fun z ↦ hfu z ▸ hconf _ (by simp only [update_self, ne_eq, reduceCtorEq,
+      not_false_eq_true, update_of_ne]; omega) u huX z.property, fun v _ ↦
+        hconfC _ _ _ hwX (by omega) _ ((hv₁ v).1 (by simp))⟩
+  case inf =>
+    have h₃ := h₂ hwX.symm ((hv₁ v₀).2 endSign_inf)
+    exact ⟨fun z ↦ hfu z ▸ hconf _ (by simp only [update_self, ne_eq, reduceCtorEq,
+      not_false_eq_true, update_of_ne]; omega) u huX z.property, fun v _ z ↦ by
+        simpa only [neg_neg] using
+          hconfC _ _ _ hwX.symm (by omega) _ ((hv₁ v).2 endSign_inf) (-z)⟩
 
 variable (hB₀ : IsCompact B₀) (hB₀B : B ∈ 𝓝ˢ B₀)
   [∀ r, Fintype (ω.periodicOrbitsIn (H r) B)]
@@ -351,7 +359,7 @@ theorem even_onceBrokenCount_pairOfPantsCount [∀ r, DecidableEq (ω.periodicOr
       (floerDegree (hHs inf) z + Module.finrank ℂ F + 1 : ℤ) := congrArg _ hdeg
     push_cast at h
     rw [sum_orbitConleyZehnderIndex_eq hHs hH hL hnd X]
-    change (floerDegree (hHs zero) x : ℝ) + floerDegree (hHs one) y - floerDegree (hHs inf) z = _
+    simp only [X]
     linarith
   have := finite_brokenPairOfPantsSpace (Je := fun r t ↦ Je r (r.endSign * t)) hω hKH hH hB hJeq
     hL' hnd' hKs hKt hJ hJc hX hreg hregEnd hindex

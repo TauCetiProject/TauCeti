@@ -85,12 +85,11 @@ theorem natCard_connectingModuliSpace_comp_neg (hH : Periodic H 1) (x₀ x₁ : 
         (fun t ↦ x₁ (-t)) fun t ↦ x₀ (-t)) =
       Nat.card (ω.ConnectingModuliSpace H J K x₀ x₁) := by
   let r : Equiv.Perm C(ℝ × ℝ, V) :=
-    Involutive.toPerm (fun f ↦ f.comp (-ContinuousMap.id (ℝ × ℝ)))
-      fun f ↦ ContinuousMap.ext fun z ↦ by simp
+    Involutive.toPerm (fun f ↦ f.comp (-ContinuousMap.id (ℝ × ℝ))) (show Involutive _ from
+      fun f ↦ ContinuousMap.ext fun z ↦ by simp)
   have hr (f : C(ℝ × ℝ, V)) : ⇑(r f) = fun z ↦ f (-z) := by
     ext z
-    change f ((-ContinuousMap.id (ℝ × ℝ)) z) = _
-    simp
+    simp [r]
   let e : ω.connectingTrajectorySpace H J K x₀ x₁ ≃ ω.connectingTrajectorySpace
       (fun t y ↦ -H (-t) y) (fun t ↦ J (-t)) K (fun t ↦ x₁ (-t)) (fun t ↦ x₀ (-t)) :=
     r.subtypeEquiv fun f ↦ by

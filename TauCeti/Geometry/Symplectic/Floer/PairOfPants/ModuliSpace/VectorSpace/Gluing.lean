@@ -166,6 +166,19 @@ private theorem BoundedData.floerConformalW1pOperator_eq (D : BoundedData ω K H
       (eventually_nhdsSet_iff_forall.1 D.eventually_eq (u z) (hu hz)).mono fun y hy ↦ by
         simp only [(hy.1 z hz).1, (hy.1 z hz).2, and_self]
 
+omit [FiniteDimensional ℝ V] in
+/-- A `C²` map whose first two iterated derivatives are bounded by `C` is differentiable, with
+derivative bounded by `C` and `C`-Lipschitz. -/
+private theorem differentiable_and_bounds_of_norm_iteratedFDeriv_le {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : V → E} (hf : ContDiff ℝ 2 f) {C : ℝ≥0}
+    (h₁ : ∀ y, ‖iteratedFDeriv ℝ 1 f y‖ ≤ C) (h₂ : ∀ y, ‖iteratedFDeriv ℝ 2 f y‖ ≤ C) :
+    Differentiable ℝ f ∧ (∀ y, ‖fderiv ℝ f y‖ ≤ C) ∧ LipschitzWith C (fderiv ℝ f) := by
+  refine ⟨hf.differentiable (by norm_num), fun y ↦ ?_, ?_⟩
+  · rw [← norm_iteratedFDeriv_one]
+    exact h₁ y
+  simpa only [Real.toNNReal_coe] using lipschitzWith_fderiv_of_norm_iteratedFDeriv_le
+    ((hf.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero) h₂
+
 /-- **Smooth data agree near a compact set with bounded data.** -/
 private theorem nonempty_boundedData
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
@@ -219,18 +232,12 @@ private theorem nonempty_boundedData
   · exact ((ω.contDiff_hamiltonianVectorField (n := 1) ((hsm z).2.2.of_le (by simp))).differentiable
       one_ne_zero) y
   · simpa only [norm_iteratedFDeriv_zero] using (hC 0 z y).1.trans (hC' (by norm_num))
-  · refine ⟨(hsm z).1.differentiable (by simp), fun y ↦ ?_, ?_⟩
-    · rw [← norm_iteratedFDeriv_one]
-      exact (hC 1 z y).1.trans (hC' (by norm_num))
-    · simpa only [Real.toNNReal_coe] using lipschitzWith_fderiv_of_norm_iteratedFDeriv_le
-        ((((hsm z).1.of_le h2).fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero)
-        fun y ↦ (hC 2 z y).1.trans (hC' (by norm_num))
-  · refine ⟨(hsm z).2.1.differentiable (by simp), fun y ↦ ?_, ?_⟩
-    · rw [← norm_iteratedFDeriv_one]
-      exact (hC 1 z y).2.trans (hC' (by norm_num))
-    · simpa only [Real.toNNReal_coe] using lipschitzWith_fderiv_of_norm_iteratedFDeriv_le
-        ((((hsm z).2.1.of_le h2).fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero)
-        fun y ↦ (hC 2 z y).2.trans (hC' (by norm_num))
+  · exact differentiable_and_bounds_of_norm_iteratedFDeriv_le ((hsm z).1.of_le h2)
+      (fun y ↦ (hC 1 z y).1.trans (hC' (by norm_num)))
+      fun y ↦ (hC 2 z y).1.trans (hC' (by norm_num))
+  · exact differentiable_and_bounds_of_norm_iteratedFDeriv_le ((hsm z).2.1.of_le h2)
+      (fun y ↦ (hC 1 z y).2.trans (hC' (by norm_num)))
+      fun y ↦ (hC 2 z y).2.trans (hC' (by norm_num))
 
 end Bounded
 

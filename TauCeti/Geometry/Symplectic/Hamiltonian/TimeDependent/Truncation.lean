@@ -81,12 +81,17 @@ theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_iff_of_eventuallyEq 
     (hX t).eq_of_nhds ▸ hx t
   have hd := ω.differentiable_timeDependentHamiltonianFlow hL hH 0 1 (x 0)
   have hd' := ω.differentiable_timeDependentHamiltonianFlow hL' hH' 0 1 (x 0)
+  -- On both sides, the time-one map sends `x 0` to `x 1`, and its derivative there is the Dyson
+  -- series of the linearized vector field along `x`, the same for `H'` and `H` by `hX`.
   simp only [isNondegenerateFixedPt_iff, hd.mdifferentiableAt, hd'.mdifferentiableAt, IsFixedPt,
     ← ω.eq_timeDependentHamiltonianFlow H hL hx 0 1,
     ← ω.eq_timeDependentHamiltonianFlow H' hL' hx' 0 1, hd.hasFDerivAt.hasMFDerivAt.mfderiv,
     hd'.hasFDerivAt.hasMFDerivAt.mfderiv,
     ω.fderiv_timeDependentHamiltonianFlow_eq_dysonSeriesLeft hL hH hx,
     ω.fderiv_timeDependentHamiltonianFlow_eq_dysonSeriesLeft hL' hH' hx', (hX _).fderiv_eq]
+  -- The two sides are now the same statement, except that the equation `L v = v` is stated in
+  -- `TangentSpace 𝓘(ℝ, V) p` at the image of `x 0` under the flow of `H'` on the left and of `H` on
+  -- the right; both are `V` by definition.
   rfl
 
 end TauCeti.SymplecticForm
