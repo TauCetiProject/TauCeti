@@ -21,7 +21,8 @@ lattices:
 * the image under a surjective `A`-linear map (`Submodule.isFullLattice_map_of_isLocalization`);
 * finite products (`Submodule.IsFullLattice.pi_of_isLocalization`).
 
-Over the fraction field these are `Submodule.isFullLattice_map` and `Submodule.IsFullLattice.pi`.
+The cases of the total ring of fractions are `Submodule.isFullLattice_map` and
+`Submodule.IsFullLattice.pi`.
 Preimages under injective maps are treated in `Submodule.isFullLattice_comap_of_isLocalization`.
 -/
 

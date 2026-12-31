@@ -18,6 +18,7 @@ import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.Finiteness.Subalgebra
 import Mathlib.RingTheory.Localization.Submodule
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.Algebra.Module.Lattice.Localization
 import TauCeti.Algebra.Module.Lattice.Subspace
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Pointwise
@@ -30,7 +31,7 @@ import TauCeti.LinearAlgebra.Pi
 This file provides generic results about full submodules over commutative algebras. It relates
 bases and ranks of full submodules to their ambient spaces. It also extends integral linear
 equivalences between full submodules to linear equivalences of their ambient modules, and proves
-that surjective linear maps preserve full lattices over fraction fields, as do finite
+that surjective linear maps preserve full lattices over total rings of fractions, as do finite
 products and translation by a group acting linearly over both scalar rings. Injective linear
 maps pull back full lattices over localizations of Noetherian commutative rings. Over a ring
 inside a field, the span of a vector spanning the ambient space is a full lattice. The image of a
@@ -684,19 +685,17 @@ end MapEquiv
 section Map
 
 variable {R A : Type*} {V : Type u} {W : Type v}
-variable [CommRing R] [Field A] [Algebra R A] [IsFractionRing R A]
+variable [CommRing R] [CommRing A] [Algebra R A] [IsFractionRing R A]
 variable [AddCommGroup V] [Module R V] [Module A V] [IsScalarTower R A V]
 variable [AddCommGroup W] [Module R W] [Module A W] [IsScalarTower R A W]
 
-/-- A surjective linear map over the fraction field sends a full lattice to a full lattice. -/
+/-- A surjective linear map over the total ring of fractions sends a full lattice to a full
+lattice. -/
 theorem isFullLattice_map (S : Submodule R V) [S.IsFullLattice A] (f : V →ₗ[A] W)
-    (hf : Function.Surjective f) : (S.map (f.restrictScalars R)).IsFullLattice A where
-  __ := IsLattice.of_fg A ((IsLattice.fg A S).map (f.restrictScalars R))
-  span_eq_top := by
-    simp [Submodule.map_coe, Submodule.span_image, _root_.Submodule.IsFullLattice.span_eq_top,
-      LinearMap.range_eq_top.mpr hf]
+    (hf : Function.Surjective f) : (S.map (f.restrictScalars R)).IsFullLattice A :=
+  isFullLattice_map_of_isLocalization S (nonZeroDivisors R) f hf
 
-/-- A linear equivalence over the fraction field preserves and reflects full lattices. -/
+/-- A linear equivalence over the total ring of fractions preserves and reflects full lattices. -/
 theorem isFullLattice_map_iff (S : Submodule R V) (f : V ≃ₗ[A] W) :
     (S.map (f.toLinearMap.restrictScalars R)).IsFullLattice A ↔ S.IsFullLattice A := by
   constructor
@@ -713,8 +712,10 @@ theorem isFullLattice_map_iff (S : Submodule R V) (f : V ≃ₗ[A] W) :
 /-- Over a domain `R` with fraction field `A`, the intersection of two full lattices is a full
 lattice as soon as it is finitely generated. Mathlib's `Submodule.IsFullLattice.inf` is the case of
 a Noetherian `R`, whose rank count this reuses. -/
-theorem IsFullLattice.inf_of_fg [IsDomain R] (S T : Submodule R V) [S.IsFullLattice A]
-    [T.IsFullLattice A] (h : (S ⊓ T).FG) : (S ⊓ T).IsFullLattice A := by
+theorem IsFullLattice.inf_of_fg {A V : Type*} [Field A] [Algebra R A] [IsFractionRing R A]
+    [AddCommGroup V] [Module R V] [Module A V] [IsScalarTower R A V] [IsDomain R]
+    (S T : Submodule R V) [S.IsFullLattice A] [T.IsFullLattice A] (h : (S ⊓ T).FG) :
+    (S ⊓ T).IsFullLattice A := by
   have := IsLattice.of_fg A h
   apply IsFullLattice.of_rank_le
   have := IsLattice.finite A S
@@ -818,15 +819,14 @@ end Comap
 
 section Pi
 
-variable {R A : Type*} [CommRing R] [Field A] [Algebra R A] [IsFractionRing R A]
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] [IsFractionRing R A]
 variable {ι : Type*} [Finite ι] {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module R (V i)]
   [∀ i, Module A (V i)] [∀ i, IsScalarTower R A (V i)]
 
 /-- The families all of whose values lie in full lattices form a full lattice of the product. -/
 instance IsFullLattice.pi (M : ∀ i, Submodule R (V i)) [∀ i, (M i).IsFullLattice A] :
-    (Submodule.pi Set.univ M).IsFullLattice A where
-  __ := IsLattice.of_fg A (Submodule.fg_pi fun i ↦ IsLattice.fg A (M i))
-  span_eq_top := Submodule.span_pi_eq_top fun _ ↦ _root_.Submodule.IsFullLattice.span_eq_top
+    (Submodule.pi Set.univ M).IsFullLattice A :=
+  .pi_of_isLocalization M (nonZeroDivisors R)
 
 end Pi
 

@@ -30,8 +30,10 @@ taken in `Rep ℤ G`.
   compatible semiring `R` with the same operators.
 * `Representation.Equiv.restrictScalars`: the same change of scalars on equivalences.
 * `Representation.Equiv.map_symm_map_restrictScalars`,
-  `Representation.Equiv.map_trans_restrictScalars`: the images of `R`-submodules under the inverse
-  of an equivalence over `k` and under a composite of two.
+  `Representation.Equiv.map_map_symm_restrictScalars`: the images of `R`-submodules under an
+  equivalence over `k` and under its inverse undo each other.
+* `Representation.Equiv.map_trans_restrictScalars`: the images of `R`-submodules under a composite
+  of two equivalences over `k`.
 * `Representation.restrictScalars_prod`: restriction of scalars commutes with products of
   representations.
 -/
@@ -91,12 +93,22 @@ theorem Equiv.restrictScalars_toLinearEquiv (e : ρ.Equiv σ) :
 variable {R}
 
 omit [LinearMap.CompatibleSMul V V R k] [LinearMap.CompatibleSMul W W R k] in
-/-- An equivalence of representations over `k` and its inverse undo each other on
-`R`-submodules. -/
+/-- The image of an `R`-submodule under an equivalence of representations over `k` is carried back
+to it by the inverse. -/
 @[simp]
 theorem Equiv.map_symm_map_restrictScalars [LinearMap.CompatibleSMul W V R k] (e : ρ.Equiv σ)
     (L : Submodule R V) :
     (L.map (e.toLinearMap.restrictScalars R)).map (e.symm.toLinearMap.restrictScalars R) = L := by
+  ext
+  simp
+
+omit [LinearMap.CompatibleSMul V V R k] [LinearMap.CompatibleSMul W W R k] in
+/-- The image of an `R`-submodule under the inverse of an equivalence of representations over `k`
+is carried back to it by the equivalence. -/
+@[simp]
+theorem Equiv.map_map_symm_restrictScalars [LinearMap.CompatibleSMul W V R k] (e : ρ.Equiv σ)
+    (M : Submodule R W) :
+    (M.map (e.symm.toLinearMap.restrictScalars R)).map (e.toLinearMap.restrictScalars R) = M := by
   ext
   simp
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import TauCeti.Algebra.Module.Lattice.ZPowLattice
 public import TauCeti.Examples.RepresentationTheory.BrauerNesbitt
 public import TauCeti.RepresentationTheory.Lattice.Finite
 import TauCeti.NumberTheory.Padics.RingHoms
@@ -25,8 +26,6 @@ import TauCeti.NumberTheory.Padics.RingHoms
 -/
 
 public section
-
-open IsLocalRing Submodule
 
 namespace TauCeti.StableLatticeExample
 
@@ -89,70 +88,49 @@ theorem _root_.Representation.Equiv.exists_integralUnipotent_apply
   conv_lhs => rw [hv, map_add, map_smul, map_smul, h₀]
   simp [mul_comm]
 
-variable (K) in
-/-- The lattice `O e₀ ⊕ r O e₁` in `K²`. -/
-def diagonalLattice (r : O) : Submodule O (Fin 2 → K) :=
-  span O {![1, 0], ![0, algebraMap O K r]}
+variable [IsFractionRing O K] {r : O} {π : Kˣ}
 
-/-- The elements of `O e₀ ⊕ r O e₁`. -/
-theorem mem_diagonalLattice_iff {r : O} {v : Fin 2 → K} :
-    v ∈ diagonalLattice K r ↔ ∃ a b : O, ![algebraMap O K a, algebraMap O K (b * r)] = v := by
-  rw [diagonalLattice, mem_span_pair]
-  refine exists₂_congr fun a b ↦ Eq.congr_left ?_
-  ext i
-  fin_cases i <;> simp [← algebraMap_smul K]
-
-variable [IsFractionRing O K]
-
-/-- For `r ≠ 0` the lattice `O e₀ ⊕ r O e₁` is stable. -/
-theorem isStableLattice_diagonalLattice {r : O} (hr : r ≠ 0) :
-    (integralUnipotent O K).IsStableLattice (diagonalLattice K r) where
-  isFullLattice := by
-    have hr' : algebraMap O K r ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective O K)).2 hr
-    refine isFullLattice_span (Set.toFinite _) (eq_top_iff.2 fun v _ ↦
-      mem_span_pair.2 ⟨v 0, v 1 / algebraMap O K r, ?_⟩)
-    ext i
-    fin_cases i <;> simp [hr']
+/-- For a nonzero `r`, with image `π` in `K`, the lattice `O e₀ ⊕ r ^ k O e₁` is stable. -/
+theorem isStableLattice_zpowLattice (hπ : (π : K) = algebraMap O K r) (k : ℕ) :
+    (integralUnipotent O K).IsStableLattice ((Pi.basisFun K (Fin 2)).zpowLattice O π ![0, k]) where
+  isFullLattice := inferInstance
   apply_mem x v hv := by
-    obtain ⟨a, b, rfl⟩ := mem_diagonalLattice_iff.1 hv
-    refine mem_diagonalLattice_iff.2 ⟨a + x.toAdd * (b * r), b, ?_⟩
-    simp [integralUnipotent_apply]
+    simp only [Module.Basis.mem_zpowLattice, Fin.forall_fin_two, integralUnipotent_apply] at hv ⊢
+    obtain ⟨⟨a, ha⟩, b, hb⟩ := hv
+    refine ⟨⟨a + x.toAdd * (r ^ k * b), ?_⟩, b, by simpa using hb⟩
+    simp [ha, hb, ← hπ]
 
-/-- If an equivariant automorphism carries `O e₀ ⊕ r O e₁` onto `O e₀ ⊕ s O e₁`, then `s`
-divides `r`. -/
-theorem _root_.Representation.Equiv.dvd_of_map_diagonalLattice_eq {r s : O}
+/-- If an equivariant automorphism carries `O e₀ ⊕ r ^ j O e₁` onto `O e₀ ⊕ r ^ k O e₁`, then
+`r ^ k` divides `r ^ j`. -/
+theorem _root_.Representation.Equiv.pow_dvd_pow_of_map_zpowLattice_eq
+    (hπ : (π : K) = algebraMap O K r) {j k : ℕ}
     (e : (integralUnipotent O K).Equiv (integralUnipotent O K))
-    (h : (diagonalLattice K r).map (e.toLinearMap.restrictScalars O) = diagonalLattice K s) :
-    s ∣ r := by
-  have hinj := IsFractionRing.injective O K
-  obtain ⟨α, hα₀, hα⟩ := e.exists_integralUnipotent_apply
-  have hmem {v} (hv : v ∈ diagonalLattice K r) : e v ∈ diagonalLattice K s := h ▸ mem_map_of_mem hv
-  -- `α` is a unit of `O`: a multiple `c α` with `c ∈ O` is `1`
-  have h₀ : ![(1 : K), 0] ∈ diagonalLattice K s := mem_diagonalLattice_iff.2 ⟨1, 0, by simp⟩
-  rw [← h] at h₀
-  obtain ⟨v, hv, hve⟩ := h₀
-  obtain ⟨c, b, rfl⟩ := mem_diagonalLattice_iff.1 hv
-  have hα' : α ≠ 0 := by
-    rintro rfl
-    have := e.injective (hα₀.trans (by simp : _ = e 0))
-    simpa using congrFun this 0
-  have hb : algebraMap O K (b * r) = 0 := by
-    have := (hα _).symm.trans (congrFun hve 1)
-    simpa [hα'] using this
-  have hc : algebraMap O K c * α = 1 := by
-    have h₁ : ![algebraMap O K c, algebraMap O K (b * r)] = algebraMap O K c • ![(1 : K), 0] := by
-      ext i
-      fin_cases i <;> simp [hb, -algebraMap_smul]
-    have := congrFun hve 0
-    rw [LinearMap.restrictScalars_apply, h₁, map_smul] at this
-    simpa [hα₀] using this
-  -- compare second coordinates of the image of `r e₁`
-  obtain ⟨a', b', h'⟩ := mem_diagonalLattice_iff.1
-    (hmem (mem_diagonalLattice_iff.2 ⟨0, 1, rfl⟩))
-  have h₂ : algebraMap O K (b' * s) = α * algebraMap O K r := by
-    simpa using (congrFun h' 1).trans (hα _)
-  refine ⟨c * b', hinj ?_⟩
-  rw [mul_comm s, mul_assoc, map_mul, h₂, ← mul_assoc, hc, one_mul]
+    (h : ((Pi.basisFun K (Fin 2)).zpowLattice O π ![0, j]).map (e.toLinearMap.restrictScalars O) =
+      (Pi.basisFun K (Fin 2)).zpowLattice O π ![0, k]) :
+    r ^ k ∣ r ^ j := by
+  obtain ⟨α, -, hα⟩ := e.exists_integralUnipotent_apply
+  obtain ⟨β, hβ₀, hβ⟩ := e.symm.exists_integralUnipotent_apply
+  have hβα : β * α = 1 := by
+    simpa [hα] using (hβ (e ![0, 1])).symm
+  -- `β` lies in `O`, since `e⁻¹ e₀ = β e₀` lies in the first lattice
+  have hmem : e.symm ![1, 0] ∈ (Pi.basisFun K (Fin 2)).zpowLattice O π ![0, j] := by
+    have h₀ : ![1, 0] ∈ (Pi.basisFun K (Fin 2)).zpowLattice O π ![0, k] := by
+      simp [Fin.forall_fin_two]
+    obtain ⟨v, hv, hve⟩ := h ▸ h₀
+    rw [← hve]
+    simpa using hv
+  obtain ⟨c, hc⟩ : β ∈ Set.range (algebraMap O K) := by
+    simpa [hβ₀] using Module.Basis.mem_zpowLattice.1 hmem 0
+  -- compare second coordinates of the image of `r ^ j e₁`
+  have hr : ![0, algebraMap O K r ^ j] ∈ (Pi.basisFun K (Fin 2)).zpowLattice O π ![0, j] := by
+    simp [Fin.forall_fin_two, ← hπ]
+  obtain ⟨d, hd⟩ := Module.Basis.mem_zpowLattice.1 (h ▸ Submodule.mem_map_of_mem hr) 1
+  replace hd : algebraMap O K r ^ k * algebraMap O K d = α * algebraMap O K r ^ j := by
+    rw [hd]
+    simp [hα, ← hπ]
+  refine ⟨c * d, IsFractionRing.injective O K ?_⟩
+  simp only [map_mul, map_pow, hc]
+  linear_combination (-algebraMap O K r ^ j) * hβα - β * hd
 
 /-- **Semisimplicity is needed.** Let `O` be a domain which is not a field, with fraction field `K`.
 The representation `x ↦ (1 x; 0 1)` of the additive group of `O` on `K²` has infinitely many classes
@@ -162,15 +140,16 @@ theorem infinite_quotient_stableLatticeSetoid_integralUnipotent (hO : ¬IsField 
     Infinite (Quotient (Representation.stableLatticeSetoid O (integralUnipotent O K))) := by
   have := IsDomain.of_faithfulSMul O K
   obtain ⟨r, hr, hru⟩ := Ring.exists_not_isUnit_of_not_isField hO
-  refine Infinite.of_injective (fun k : ℕ ↦ Quotient.mk _
-    ⟨diagonalLattice K (r ^ k), isStableLattice_diagonalLattice (pow_ne_zero k hr)⟩)
-    fun j k hjk ↦ ?_
+  let π : Kˣ := .mk0 (algebraMap O K r) ((map_ne_zero_iff _ (IsFractionRing.injective O K)).2 hr)
+  have hπ : (π : K) = algebraMap O K r := Units.val_mk0 _
+  refine Infinite.of_injective
+    (fun k : ℕ ↦ Quotient.mk _ ⟨_, isStableLattice_zpowLattice hπ k⟩) fun j k hjk ↦ ?_
   have h := Quotient.exact hjk
   obtain ⟨e, he⟩ := Representation.stableLatticeSetoid_iff.1 h
   obtain ⟨e', he'⟩ := Representation.stableLatticeSetoid_iff.1 (Setoid.symm' _ h)
   exact le_antisymm
-    ((pow_dvd_pow_iff hr hru).1 (e'.dvd_of_map_diagonalLattice_eq he'))
-    ((pow_dvd_pow_iff hr hru).1 (e.dvd_of_map_diagonalLattice_eq he))
+    ((pow_dvd_pow_iff hr hru).1 (e'.pow_dvd_pow_of_map_zpowLattice_eq hπ he'))
+    ((pow_dvd_pow_iff hr hru).1 (e.pow_dvd_pow_of_map_zpowLattice_eq hπ he))
 
 end Unipotent
 

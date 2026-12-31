@@ -9,7 +9,10 @@ public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.RepresentationTheory.Subrepresentation
+import Mathlib.RingTheory.Localization.Module
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.Lattice.Localization
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 
 /-!
 # Stable lattices in a representation
@@ -24,9 +27,11 @@ sets of lattices in a fixed space.
 
 Equivalences of representations carry stable lattices to stable lattices. Two stable lattices of
 `ρ` are in the same class when an equivariant automorphism of `V` carries one to the other
-(`Representation.stableLatticeSetoid`). For lattices free over `O` this is the same as being
-isomorphic as representations over `O` (`Subrepresentation.exists_equiv_map_eq_iff`), since an
-equivariant isomorphism of lattices extends to the ambient space.
+(`Representation.stableLatticeSetoid`). Multiples of a stable lattice by units of `K` are stable and
+in the same class. When `K` is a localization of `O`, two stable lattices are in the same class
+exactly when they are isomorphic as representations over `O`
+(`Subrepresentation.exists_equiv_map_eq_iff`), since an equivariant isomorphism of lattices extends
+to the ambient space.
 
 ## Main definitions
 
@@ -41,6 +46,9 @@ equivariant isomorphism of lattices extends to the ambient space.
 * `Representation.IsStableLattice.map`, `Representation.IsStableLattice.comap`: images under
   surjective and preimages under injective intertwining maps, when `K` is a localization of `O`,
   for instance its fraction field. For preimages `O` is moreover Noetherian.
+* `Representation.IsStableLattice.smul`, `Representation.exists_equiv_map_eq_smul`: a multiple
+  `a • L` of a stable lattice by a unit `a` of `K` is stable, and is the image of `L` under an
+  equivariant automorphism.
 * `Representation.finite_quotient_stableLatticeSetoid_iff`: there are finitely many classes exactly
   when finitely many stable lattices represent all of them.
 * `Representation.Equiv.finite_quotient_stableLatticeSetoid`: finiteness of the number of classes
@@ -48,6 +56,8 @@ equivariant isomorphism of lattices extends to the ambient space.
 -/
 
 public section
+
+open scoped Pointwise
 
 namespace Representation
 
@@ -165,6 +175,22 @@ theorem Equiv.isStableLattice_map_iff (e : ρ.Equiv σ) {L : Submodule O V} :
   ⟨fun h ↦ by simpa only [Equiv.map_symm_map_restrictScalars] using h.map_equiv e.symm,
     fun h ↦ h.map_equiv e⟩
 
+/-- Multiplication by a unit `a` of `K` is an equivariant automorphism, so it carries every
+`O`-submodule `L` onto `a • L`. In particular a stable lattice is in the same class as its
+multiples. -/
+theorem exists_equiv_map_eq_smul (ρ : Representation K G V) (a : Kˣ) (L : Submodule O V) :
+    ∃ e : ρ.Equiv ρ, L.map (e.toLinearMap.restrictScalars O) = a • L := by
+  refine ⟨.mk (LinearEquiv.smulOfUnit a) fun g ↦ LinearMap.ext fun v ↦ by
+    simp [LinearEquiv.smulOfUnit_apply], ?_⟩
+  ext v
+  simp [LinearEquiv.smulOfUnit_apply, Submodule.mem_smul_pointwise_iff_exists, Units.smul_def]
+
+/-- The multiple of a stable lattice by a unit of `K` is a stable lattice. -/
+theorem IsStableLattice.smul {L : Submodule O V} (h : ρ.IsStableLattice L) (a : Kˣ) :
+    ρ.IsStableLattice (a • L) := by
+  obtain ⟨e, he⟩ := ρ.exists_equiv_map_eq_smul a L
+  exact he ▸ h.map_equiv e
+
 variable (O ρ) in
 /-- Two stable lattices of `ρ` are equivalent when an equivariant automorphism of the ambient space
 carries one onto the other. -/
@@ -184,13 +210,15 @@ theorem stableLatticeSetoid_iff {L M : {L : Submodule O V // ρ.IsStableLattice 
       ∃ e : ρ.Equiv ρ, L.val.map (e.toLinearMap.restrictScalars O) = M.val :=
   Iff.rfl
 
-/-- **Classes of stable lattices are isomorphism classes.** A stable full lattice `L` of `ρ`, free
-over `O`, and a stable full lattice `M` of `σ` are isomorphic as representations over `O` exactly
-when an equivalence `ρ ≃ σ` carries `L` onto `M`. For `σ = ρ` this is the relation
-`Representation.stableLatticeSetoid`. -/
+/-- **Classes of stable lattices are isomorphism classes.** Let `K` be a localization of `O`, for
+instance its fraction field. Stable lattices `L` of `ρ` and `M` of `σ` are isomorphic as
+representations over `O` exactly when an equivalence `ρ ≃ σ` carries `L` onto `M`. For `σ = ρ` this
+is the relation `Representation.stableLatticeSetoid`. Only the fact that `L` and `M` span the
+ambient spaces over `K` is used. -/
 theorem _root_.Subrepresentation.exists_equiv_map_eq_iff
     (L : Subrepresentation (ρ.restrictScalars O)) (M : Subrepresentation (σ.restrictScalars O))
-    [L.toSubmodule.IsFullLattice K] [M.toSubmodule.IsFullLattice K] [Module.Free O L.toSubmodule] :
+    (S : Submonoid O) [IsLocalization S K] (hL : Submodule.span K (L.toSubmodule : Set V) = ⊤)
+    (hM : Submodule.span K (M.toSubmodule : Set W) = ⊤) :
     (∃ e : ρ.Equiv σ, L.toSubmodule.map (e.toLinearMap.restrictScalars O) = M.toSubmodule) ↔
       Nonempty (L.toRepresentation.Equiv M.toRepresentation) := by
   constructor
@@ -200,18 +228,25 @@ theorem _root_.Subrepresentation.exists_equiv_map_eq_iff
       Equiv.toLinearEquiv_toLinearMap]
     exact he
   · rintro ⟨e⟩
-    let E := LinearEquiv.extendOfIsFullLattice (K := K) e.toLinearEquiv
-    have hE (x : L.toSubmodule) : E x = e x :=
-      LinearEquiv.extendOfIsFullLattice_apply e.toLinearEquiv x
-    refine ⟨.mk E fun g ↦ LinearMap.ext_on
-      (Submodule.IsFullLattice.span_eq_top (M := L.toSubmodule)) fun x hx ↦ ?_, ?_⟩
-    swap
-    · simpa only [Equiv.toLinearMap_mk', LinearEquiv.restrictScalars_toLinearMap] using
-        LinearEquiv.extendOfIsFullLattice_map (K := K) e.toLinearEquiv
-    have h := congrArg Subtype.val (e.toIntertwiningMap.isIntertwining _ _ g ⟨x, hx⟩)
-    have h' := hE (L.toRepresentation g ⟨x, hx⟩)
-    rw [Subrepresentation.coe_toRepresentation_apply, restrictScalars_apply] at h h'
-    simpa [hE ⟨x, hx⟩] using h'.trans h
+    -- the inclusions of `L` and `M` are localizations at `S`, so `e` extends to `V ≃ W`
+    have := L.toSubmodule.isLocalizedModule_subtype_of_span_eq_top S hL
+    have := M.toSubmodule.isLocalizedModule_subtype_of_span_eq_top S hM
+    let E : V ≃ₗ[K] W := IsLocalizedModule.mapEquiv S L.toSubmodule.subtype M.toSubmodule.subtype K
+      e.toLinearEquiv
+    have hE (x : L.toSubmodule) : E x = e x := by
+      simpa [E] using IsLocalizedModule.map_apply S L.toSubmodule.subtype M.toSubmodule.subtype
+        e.toLinearEquiv.toLinearMap x
+    refine ⟨.mk E fun g ↦ LinearMap.ext_on hL fun x hx ↦ ?_, ?_⟩
+    · have h := congrArg Subtype.val (e.toIntertwiningMap.isIntertwining _ _ g ⟨x, hx⟩)
+      have h' := hE (L.toRepresentation g ⟨x, hx⟩)
+      rw [Subrepresentation.coe_toRepresentation_apply, restrictScalars_apply] at h h'
+      simpa [hE ⟨x, hx⟩] using h'.trans h
+    · ext y
+      constructor
+      · rintro ⟨x, hx, rfl⟩
+        simp [hE ⟨x, hx⟩]
+      · intro hy
+        exact ⟨e.symm ⟨y, hy⟩, (e.symm ⟨y, hy⟩).property, by simp [hE]⟩
 
 /-- If equivariant automorphisms move every stable lattice into one finite set, then there are
 finitely many classes of stable lattices. -/

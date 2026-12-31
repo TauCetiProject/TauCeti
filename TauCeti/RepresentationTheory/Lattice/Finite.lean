@@ -9,7 +9,6 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.RepresentationTheory.Lattice.Extension
-import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.Lattice.Homothety
 import TauCeti.RepresentationTheory.Adic.CyclicSubrepresentation
 import TauCeti.RepresentationTheory.Irreducible
@@ -116,20 +115,14 @@ private theorem finite_quotient_stableLatticeSetoid_of_isIrreducible [ρ.IsIrred
   have : Nontrivial V := IsIrreducible.nontrivial ‹ρ.IsIrreducible›
   obtain ⟨a, haS, ha⟩ := IsFullLattice.exists_smul_le_and_not_le M S.toSubmodule (K := K) hM.fg
     fun h ↦ by simpa [h] using hM.span_eq_top
-  let e : ρ.Equiv ρ := .mk (LinearEquiv.smulOfUnit a) fun g ↦ LinearMap.ext fun v ↦ by
-    simp [LinearEquiv.smulOfUnit_apply]
-  have he : M.map (e.toLinearMap.restrictScalars O) = a • M := by
-    ext v
-    simp [e, LinearEquiv.smulOfUnit_apply, mem_smul_pointwise_iff_exists, Units.smul_def]
-  have haM := hM.map (nonZeroDivisors O) e.toIntertwiningMap e.surjective
-  rw [he] at haM
+  obtain ⟨e, he⟩ := ρ.exists_equiv_map_eq_smul a M
   refine ⟨e, he ▸ ⟨?_, haS⟩⟩
   obtain ⟨y, hy, hyS⟩ := not_le_iff_exists_mem_notMem.1 ha
   have hle := hN ⟨y, haS hy⟩ fun h ↦ hyS ((mem_smul_top_iff _ _ _).1 h)
   rw [← map_subtype_top S.toSubmodule, ← map_smul'', map_le_iff_le_comap]
   refine fun z hz ↦ mem_of_mem_cyclicSubrepresentation (p := (a • M).comap S.toSubmodule.subtype)
     (fun g ↦ ?_) (hle hz)
-  simpa [Subrepresentation.coe_toRepresentation_apply] using haM.apply_mem g hy
+  simpa [Subrepresentation.coe_toRepresentation_apply] using (hM.smul a).apply_mem g hy
 
 /-- **Finitely many stable lattices in a semisimple representation.** Let `O` be a complete discrete
 valuation ring with finite residue field and fraction field `K`, for instance the ring of integers
