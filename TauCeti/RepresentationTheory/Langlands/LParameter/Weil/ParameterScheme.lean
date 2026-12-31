@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ParameterScheme.BaseChange
+public import TauCeti.RepresentationTheory.Langlands.LParameter.BaseChange
 public import TauCeti.RepresentationTheory.Langlands.LParameter.Functor
 public import TauCeti.RepresentationTheory.Langlands.LParameter.Weil.Discretization
 import TauCeti.CategoryTheory.Types.Basic
