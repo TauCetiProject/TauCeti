@@ -15,10 +15,13 @@ import TauCeti.RepresentationTheory.HeckeAlgebra.TranslateSeries
 Cutting at a conjugation-stable set of residue places splits the residue level into a supported
 part and an off-level part that commute. The off-level part is the same as for the integral
 level, so finite relative index follows from compactness and openness of the integral level.
+Hence each off-level translate has the matrix coefficients of a Hecke element
+(`TauCeti.finiteAdelicUnitaryGroup.exists_heckeAlgebraAwayFromLevel_inner_eq_inner_translate`).
 A convergent series of off-level translate coefficients on the residue-level spaces is then
 realized by one Hecke element when the scaled joint spherical action has finite-dimensional range.
 
-This is the realization used in `New.Data.exists_hecke_eq_rallisOperator` in
+These are the realizations used in `New.Data.exists_heckeAlgebra_inner_eq_inner_translate` and
+`New.Data.exists_hecke_eq_rallisOperator` in
 `New/Spanning/Multiplicities/EqualMultiplicities` of [grh-lean](https://github.com/lsernau/grh-lean)
 (revision `72fead1`), using the existing adelic `cut` homomorphism.
 -/
@@ -33,6 +36,34 @@ namespace TauCeti.finiteAdelicUnitaryGroup
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- **Hecke realization of one off-level translate.** For `g` supported away from the chosen places
+and their conjugates, one off-level Hecke element has the matrix coefficients of the translate by
+`g` between level-fixed vectors, in every member of the family where pairing with a level-fixed
+vector is invariant under the off-level part of the level. -/
+theorem exists_heckeAlgebraAwayFromLevel_inner_eq_inner_translate
+    {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
+    (H : Subgroup (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))))
+    {𝕜 : Type*} [RCLike 𝕜] {J : Type*} {V : J → Type*}
+    [∀ j, NormedAddCommGroup (V j)] [∀ j, InnerProductSpace 𝕜 (V j)]
+    (ρ : ∀ j, Representation 𝕜 (finiteAdelicUnitaryGroup E ι) (V j))
+    (g : supportedOn E ι (⋃ i, {w i, (w i).conjPlace})ᶜ) :
+    ∃ T : (residueLevel E ι w H).heckeAlgebraAwayFromLevel
+      (supportedOn E ι (⋃ i, {w i, (w i).conjPlace})ᶜ) ρ,
+        ∀ j, (∀ (k : ↥(residueLevel E ι w H ⊓ supportedOn E ι (⋃ i, {w i, (w i).conjPlace})ᶜ))
+          (y : invariants ((ρ j).comp (residueLevel E ι w H).subtype)) (z : V j),
+          ⟪(y : V j), ρ j (k : finiteAdelicUnitaryGroup E ι) z⟫_𝕜 = ⟪(y : V j), z⟫_𝕜) →
+        ∀ x y, ⟪y, T.val j x⟫_𝕜 = ⟪(y : V j), ρ j g x⟫_𝕜 := by
+  have hS : conjPlace ⁻¹' (⋃ i, {w i, (w i).conjPlace}) = ⋃ i, {w i, (w i).conjPlace} := by
+    simp only [Set.preimage_iUnion, preimage_conjPlace_pair]
+  have hwS : Set.range w ⊆ ⋃ i, {w i, (w i).conjPlace} :=
+    Set.range_subset_iff.2 fun i ↦ Set.mem_iUnion.2 ⟨i, Set.mem_insert _ _⟩
+  obtain ⟨b, hb⟩ :=
+    (residueLevel E ι w H).exists_inner_sphericalAction_eq_inner_translate (𝕜 := 𝕜)
+      (residueLevel_le_inf_sup_inf_centralizer_supportedOn_compl hS hwS) g
+      (relIndex_conj_residueLevel_subgroupOf_supportedOn_compl_ne_zero hwS g)
+  exact ⟨⟨fun j ↦ (residueLevel E ι w H).sphericalAction _ (ρ j) b,
+    Subgroup.mem_heckeAlgebraAwayFromLevel_iff.mpr ⟨b, fun _ ↦ rfl⟩⟩, fun j ↦ hb (ρ j)⟩
 
 /-- Matrix-coefficient sums of translates away from the chosen places and their conjugates come
 from one off-level Hecke element if the normalized joint action has finite-dimensional range

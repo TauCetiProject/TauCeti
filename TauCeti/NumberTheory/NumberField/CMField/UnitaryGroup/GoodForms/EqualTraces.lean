@@ -9,12 +9,12 @@ public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GoodForms.Hecke
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.LabelIdempotentCuspidal
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.LevelCut.Cuspidal.Trace
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.OffLevelSeries
 public import TauCeti.NumberTheory.SecondMoment.GoodIdempotent
 
-import Mathlib.LinearAlgebra.PID
-import TauCeti.LinearAlgebra.Charpoly.AlgebraAction
-import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology.Determinant
+import TauCeti.LinearAlgebra.End.Restrict
+import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.OffLevelSeries
 
 /-!
 # Equal traces, dimensions, and off-level series determinants on good forms
@@ -25,26 +25,38 @@ over `E`. Let `τ` be a compatible residue-group action on the principal-level i
 and let `e₀ = SecondMoment.goodIdempotent T ι π M` be the good idempotent attached to characters
 `T` of extensions `K` of the residue fields.
 
-When `e₀` is idempotent, the trace of a spherical Hecke operator `A` away from `w` on the good
-forms `range (τ.asAlgebraHom e₀)` is the sum over the good tuples `c` of the traces of
+Suppose the principal-level invariants of `ρ j` are finite-dimensional and `e₀` acts on them by an
+idempotent. Then the trace of a spherical Hecke operator `A` away from `w` on the good forms
+`range (τ.asAlgebraHom e₀)` is the sum over the good tuples `c` of the traces of
 `A * τ.asAlgebraHom (tupleIdempotent T ι c)` on the full principal-level invariants
-(`TauCeti.trace_heckeAlgebraAwayFromLevelOnResidueImage_goodIdempotent_eq_sum`). For a tuple `c`
-whose component `c x` is irreducible, the inflated idempotent `tupleIdempotent T ι c` multiplied
-on the left by a spherical element yields a test function cuspidal at `w x`
-(`TauCeti.isCuspidalAt_convIndicator_tupleIdempotent`). Consequently, for two unitary
-representations `ρ j` and `ρ j'` of rank at least `2` that have equal traces on cuspidal test
-functions with a simple zero at a split place, `A * τ.asAlgebraHom (tupleIdempotent T ι c)` has
-the same trace on both (`TauCeti.trace_mul_tupleIdempotent_eq`).
+(`TauCeti.trace_heckeAlgebraAwayFromLevelOnResidueImage_goodIdempotent_eq_sum`).
 
-Summing over good tuples yields equal traces of every spherical Hecke operator away from `w` on
-the good forms of `ρ j` and `ρ j'`
-(`TauCeti.trace_heckeAlgebraAwayFromLevelOnResidueImage_goodIdempotent_eq`), from which equal
+Let `c` be a tuple with an irreducible component `c x`, where `K x` is algebraically closed and
+`T x` is injective on the `(q ^ deg P - 1)`-th roots of unity for every irreducible `P ∣ c x`, with
+`q` the order of the residue field at `w x`. The inflated idempotent `tupleIdempotent T ι c`
+multiplied on the left by a spherical element then yields a test function cuspidal at `w x`
+(`TauCeti.isCuspidalAt_convIndicator_tupleIdempotent`). Let `ρ j` and `ρ j'` be unitary
+representations of rank at least `2` with finite-dimensional invariants at every compact open
+subgroup, and suppose they have equal traces on test functions that are cuspidal at `w x` and have a
+simple zero at some split place. Then `A * τ.asAlgebraHom (tupleIdempotent T ι c)` has the same
+trace on both (`TauCeti.trace_mul_tupleIdempotent_eq`).
+
+Fix `i₀ : σ`. Every good tuple has an irreducible component at some `x` with `π x = π i₀`. So if
+every `K i` is algebraically closed, every `T i` is injective on the roots of unity attached to
+degrees at most `|ι|`, and the comparison of traces above holds at the places `w x` with
+`π x = π i₀`, then summing over good tuples yields equal traces of every spherical Hecke operator
+away from `w` on the good forms of `ρ j` and `ρ j'`
+(`TauCeti.trace_heckeAlgebraAwayFromLevelOnResidueImage_goodIdempotent_eq`). Equal
 characteristic polynomials (`AlgHom.charpoly_apply_eq_of_trace_eq`), equal determinants
-(`LinearMap.det_eq_of_charpoly_eq`), and equal dimensions (`A = 1`) follow directly. Finally,
-whenever every spherical Hecke operator away from `w` has the same trace on two residue images,
-any pair of endomorphisms whose matrix coefficients are given by a common convergent off-level
-translate series (in particular the Rallis series) is realized by a single spherical Hecke
-operator, preserves both residue images, and has the same determinant on both
+(`LinearMap.det_eq_of_charpoly_eq`), and equal dimensions (`A = 1`) follow directly.
+
+Finally, suppose that the full principal-level invariants of `ρ j` and `ρ j'` are
+finite-dimensional, that on both representations pairing with a principal-level invariant vector is
+unchanged by the part of the principal level supported away from `w`, and that every spherical
+Hecke operator away from `w` has the same trace on two residue images. Then any pair of
+endomorphisms of the principal-level invariants whose matrix coefficients are given by a common
+convergent off-level translate series (in particular the Rallis series) is realized by a single
+spherical Hecke operator, preserves both residue images, and has the same determinant on both
 (`TauCeti.exists_heckeAlgebraAwayFromLevel_eq_and_det_restrict_eq_of_hasSum_translates`).
 
 ## Attribution
@@ -87,16 +99,17 @@ variable {E ι σ J : Type*} [Field E] [NumberField E] [IsCMField E]
   (hw : Function.Injective w) (hconj : ∀ i l, (w i).conjPlace ≠ w l)
 
 include hτ hw hconj in
-/-- **Trace on good forms as a sum over good tuples.** When the good idempotent `e₀` is
-idempotent, the trace of a spherical Hecke operator `A` away from `w` on the good forms
+/-- **Trace on good forms as a sum over good tuples.** Suppose the principal-level invariants of
+`ρ j` are finite-dimensional and the good idempotent `e₀` acts on them by an idempotent. Then the
+trace of a spherical Hecke operator `A` away from `w` on the good forms
 `range (τ.asAlgebraHom e₀)` equals the sum over the good tuples `c` of the trace of
 `A * τ.asAlgebraHom (tupleIdempotent T ι c)` on the full principal-level invariants. -/
 theorem trace_heckeAlgebraAwayFromLevelOnResidueImage_goodIdempotent_eq_sum
     {K : σ → Type*} [∀ i, Field (K i)]
     [∀ i, Algebra (ResidueField ((w i).adicCompletionIntegers E)) (K i)]
     (T : ∀ i, MulChar (K i) ℂ) (π : σ → J) (M : ℕ)
-    (he : IsIdempotentElem (SecondMoment.goodIdempotent
-      (k := fun i ↦ ResidueField ((w i).adicCompletionIntegers E)) T ι π M))
+    (he : IsIdempotentElem (τ.asAlgebraHom (SecondMoment.goodIdempotent
+      (k := fun i ↦ ResidueField ((w i).adicCompletionIntegers E)) T ι π M)))
     [FiniteDimensional ℂ (invariants ((ρ j).comp (residueLevel E ι w ⊥).subtype))]
     (A : (residueLevel E ι w ⊥).heckeAlgebraAwayFromLevel
       (supportedOn E ι (⋃ i, {w i, (w i).conjPlace})ᶜ) ρ) :
@@ -113,17 +126,15 @@ theorem trace_heckeAlgebraAwayFromLevelOnResidueImage_goodIdempotent_eq_sum
           (A.val j * τ.asAlgebraHom (HallAlgebra.tupleIdempotent T ι c)) := by
   let e₀ := SecondMoment.goodIdempotent
     (k := fun i ↦ ResidueField ((w i).adicCompletionIntegers E)) T ι π M
-  have he_op : IsIdempotentElem (τ.asAlgebraHom e₀) := he.map τ.asAlgebraHom
-  have hmaps : ∀ y : invariants ((ρ j).comp (residueLevel E ι w ⊥).subtype),
-      (A.val j * τ.asAlgebraHom e₀) y ∈ LinearMap.range (τ.asAlgebraHom e₀) := fun y ↦
-    heckeAlgebraAwayFromLevel_apply_mem_range ρ τ hτ hw hconj e₀ A (LinearMap.mem_range_self _ y)
+  have hmaps : ∀ y ∈ LinearMap.range (τ.asAlgebraHom e₀),
+      A.val j y ∈ LinearMap.range (τ.asAlgebraHom e₀) :=
+    fun _ ↦ heckeAlgebraAwayFromLevel_apply_mem_range ρ τ hτ hw hconj e₀ A
   have hrest : heckeAlgebraAwayFromLevelOnResidueImage ρ τ hτ hw hconj e₀ A =
-      (A.val j * τ.asAlgebraHom e₀).restrict fun y _ ↦ hmaps y := by
-    ext y : 2
-    rcases y with ⟨_, ⟨z, rfl⟩⟩
-    simp only [coe_heckeAlgebraAwayFromLevelOnResidueImage_apply, LinearMap.restrict_apply,
-      mul_apply_eq_comp, ← mul_apply_eq_comp (τ.asAlgebraHom e₀), he_op.eq]
-  rw [hrest, LinearMap.trace_restrict_eq_of_forall_mem _ _ hmaps]
+      (A.val j).restrict hmaps :=
+    LinearMap.ext fun y ↦ Subtype.ext (by simp)
+  have htr := LinearMap.trace_mul_eq_mul_trace_restrict_range (a := (1 : ℂ))
+    (by rw [one_smul]; exact he.eq) hmaps
+  rw [hrest, ← one_mul (LinearMap.trace ℂ _ _), ← htr, _root_.LinearMap.trace_mul_comm]
   simp only [e₀, SecondMoment.goodIdempotent_def, map_sum, Finset.mul_sum]
 
 end TraceSum
@@ -150,77 +161,15 @@ variable {E ι σ : Type*} [Field E] [NumberField E] [IsCMField E]
     (τ' (residuePi E ι w g) v : V j') = ρ j' (g : finiteAdelicUnitaryGroup E ι) v)
   (hw : Function.Injective w) (hconj : ∀ i l, (w i).conjPlace ≠ w l)
 
-omit [Fintype σ] in
-/-- Any element lifted from the residue group algebra by a map into `K₀` lies in the universal
-level algebra of the principal residue level `residueLevel E ι w ⊥`. -/
-private theorem mapDomain_mem_universalLevelAlgebra_residueLevel
-    (s : (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) →
-      integralAdelicUnitaryGroup E ι)
-    (e : MonoidAlgebra ℂ (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))) :
-    mapDomain ((integralAdelicUnitaryGroup E ι).subtype ∘ s) e ∈
-      (residueLevel E ι w ⊥).toSubmonoid.universalLevelAlgebra ℂ := by
-  refine Submonoid.mem_universalLevelAlgebra.2 fun M _ _ σ_rep ↦
-    mem_levelAlgebra_toSubmonoid_iff.2 fun y hy ↦ ?_
-  let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup ℂ
-  rw [Representation.weightSpace_one] at hy ⊢
-  induction e using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb =>
-    simpa only [mapDomain_add, map_add, LinearMap.add_apply] using Submodule.add_mem _ ha hb
-  | single g r =>
-    rw [mapDomain_single, Function.comp_apply, Subgroup.coe_subtype, asAlgebraHom_single,
-      LinearMap.smul_apply]
-    refine Submodule.smul_mem _ r ((mem_invariants _ _).2 fun k ↦ ?_)
-    have hconj_k :
-        (s g : finiteAdelicUnitaryGroup E ι)⁻¹ * k.val * (s g : finiteAdelicUnitaryGroup E ι) ∈
-          residueLevel E ι w ⊥ := by
-      obtain ⟨hk₀, hk₁⟩ := mem_residueLevel_iff.1 k.property
-      refine mem_residueLevel_iff.2
-        ⟨mul_mem (mul_mem (inv_mem (s g).property) hk₀) (s g).property, ?_⟩
-      have hmul :
-          (⟨(s g : finiteAdelicUnitaryGroup E ι)⁻¹ * k.val * (s g : finiteAdelicUnitaryGroup E ι),
-            mul_mem (mul_mem (inv_mem (s g).property) hk₀) (s g).property⟩ :
-              integralAdelicUnitaryGroup E ι) = (s g)⁻¹ * ⟨k.val, hk₀⟩ * s g := by
-        ext : 1
-        rfl
-      rw [hmul, map_mul, map_mul, map_inv, Subgroup.mem_bot.1 hk₁, mul_one, inv_mul_cancel]
-      exact Subgroup.one_mem ⊥
-    have hfix := (mem_invariants _ _).1 hy ⟨_, hconj_k⟩
-    have heq : k.val * (s g : finiteAdelicUnitaryGroup E ι) =
-        (s g : finiteAdelicUnitaryGroup E ι) *
-          ((s g : finiteAdelicUnitaryGroup E ι)⁻¹ * k.val *
-            (s g : finiteAdelicUnitaryGroup E ι)) := by
-      group
-    calc σ_rep k.val (σ_rep (s g : finiteAdelicUnitaryGroup E ι) y)
-        = σ_rep (k.val * (s g : finiteAdelicUnitaryGroup E ι)) y := by rw [map_mul]; rfl
-      _ = σ_rep (s g : finiteAdelicUnitaryGroup E ι)
-            (σ_rep ((s g : finiteAdelicUnitaryGroup E ι)⁻¹ * k.val *
-              (s g : finiteAdelicUnitaryGroup E ι)) y) := by rw [heq, map_mul]; rfl
-      _ = σ_rep (s g : finiteAdelicUnitaryGroup E ι) y := by simpa using congrArg (σ_rep (s g)) hfix
-
-omit [Fintype σ] in
-/-- A spherical element away from `w` pushes forward into the universal level algebra of
-`residueLevel E ι w ⊥`. -/
-private theorem mapDomainAlgHom_mem_universalLevelAlgebra_of_mem_sphericalSubalgebra
-    {a : MonoidAlgebra ℂ (supportedOn E ι (⋃ i, {w i, (w i).conjPlace})ᶜ)}
-    (ha : a ∈ (residueLevel E ι w ⊥).sphericalSubalgebra ℂ
-      (supportedOn E ι (⋃ i, {w i, (w i).conjPlace})ᶜ)) :
-    mapDomainAlgHom ℂ ℂ (supportedOn E ι (⋃ i, {w i, (w i).conjPlace})ᶜ).subtype a ∈
-      (residueLevel E ι w ⊥).toSubmonoid.universalLevelAlgebra ℂ :=
-  Submonoid.mem_universalLevelAlgebra.2 fun M _ _ σ_rep ↦
-    mem_levelAlgebra_toSubmonoid_iff.2 fun _ hy ↦ by
-      let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup ℂ
-      rw [Representation.weightSpace_one] at hy ⊢
-      exact Subgroup.mapsTo_invariants_of_mem_sphericalSubalgebra ha σ_rep hy
-
 include hτ hτ' hw hconj in
 /-- **Equal traces for an irreducible tuple idempotent.** Suppose `ρ j` and `ρ j'` are unitary
 representations of `G_f` of rank at least `2` with finite-dimensional spaces of vectors fixed by
 every compact open subgroup, and suppose they have equal traces on test functions that are cuspidal
-at `w x` and have a simple zero at some split place `v`. If `c x` is irreducible and `T x` is
-injective on the relevant roots of unity, then for every spherical Hecke operator `A` away from
-`w`, the operators `A * τ(e_c)` and `A * τ'(e_c)` have the same trace on the principal-level
-invariants. -/
+at `w x` and have a simple zero at some split place `v`. Suppose also that `K x` is algebraically
+closed, that `c x` is irreducible, and that `T x` is injective on the `(q ^ deg P - 1)`-th roots of
+unity for every irreducible `P ∣ c x`, with `q` the order of the residue field at `w x`. Then for
+every spherical Hecke operator `A` away from `w`, the operators `A * τ(e_c)` and `A * τ'(e_c)` have
+the same trace on the principal-level invariants. -/
 theorem trace_mul_tupleIdempotent_eq (hn : 2 ≤ Fintype.card ι)
     (cV : InnerProductSpace.Core ℂ (V j))
     (hcV : ∀ g x y, cV.inner (ρ j g x) (ρ j g y) = cV.inner x y)
@@ -272,8 +221,11 @@ theorem trace_mul_tupleIdempotent_eq (hn : 2 ≤ Fintype.card ι)
     b * mapDomain ((integralAdelicUnitaryGroup E ι).subtype ∘ s)
       (HallAlgebra.tupleIdempotent T ι c)
   have hf_mem : f ∈ U.toSubgroup.toSubmonoid.universalLevelAlgebra ℂ :=
-    mul_mem (mapDomainAlgHom_mem_universalLevelAlgebra_of_mem_sphericalSubalgebra a.property)
-      (mapDomain_mem_universalLevelAlgebra_residueLevel s _)
+    mul_mem
+      (Subgroup.mem_sphericalSubalgebra_iff_mapDomainAlgHom_mem_universalLevelAlgebra.mp a.property)
+      (Subgroup.mapDomain_mem_universalLevelAlgebra_of_forall_conj_mem fun g _ k hk ↦
+        (Subgroup.mem_normalizer_iff''.mp
+          (integralAdelicUnitaryGroup_le_normalizer_residueLevel_bot (s g).property) k).mp hk)
   have hf_cusp : IsCuspidalAt (hconj x x) (convIndicator ℂ U hU f).val :=
     isCuspidalAt_convIndicator_tupleIdempotent (fun i hi ↦ fun h ↦ hi (hw h)) (hconj x) hU rfl
       hs_eq T hirr hT b
@@ -307,10 +259,16 @@ theorem trace_mul_tupleIdempotent_eq (hn : 2 ≤ Fintype.card ι)
     (hact τ hτ) (hact τ' hτ')
 
 include hτ hτ' hw hconj in
-/-- **Equal traces of spherical Hecke operators on good forms.** Under the hypotheses of
-`TauCeti.trace_mul_tupleIdempotent_eq` at every place `w x`, with `σ` nonempty, every spherical
-Hecke operator `A` away from `w` has the same trace on the good forms of `ρ j` and `ρ j'`. -/
-theorem trace_heckeAlgebraAwayFromLevelOnResidueImage_goodIdempotent_eq [Nonempty σ] {J : Type*}
+/-- **Equal traces of spherical Hecke operators on good forms.** Suppose `ρ j` and `ρ j'` are
+unitary representations of `G_f` of rank at least `2` with finite-dimensional spaces of vectors
+fixed by every compact open subgroup. Let every `K i` be algebraically closed and every `T i`
+injective on the `(q ^ deg P - 1)`-th roots of unity for irreducible `P` of degree at most `|ι|`,
+with `q` the order of the residue field at `w i`. Fix `i₀ : σ` and suppose that, for every `x` with
+`π x = π i₀`, the two representations have equal traces on test functions that are cuspidal at
+`w x` and have a simple zero at some split place. Then every spherical Hecke operator `A` away from
+`w` has the same trace on the good forms of `ρ j` and `ρ j'`. No irreducibility is assumed: every
+good tuple has an irreducible component at some `x` with `π x = π i₀`. -/
+theorem trace_heckeAlgebraAwayFromLevelOnResidueImage_goodIdempotent_eq {J : Type*}
     (hn : 2 ≤ Fintype.card ι)
     (cV : InnerProductSpace.Core ℂ (V j))
     (hcV : ∀ g x y, cV.inner (ρ j g x) (ρ j g y) = cV.inner x y)
@@ -328,8 +286,8 @@ theorem trace_heckeAlgebraAwayFromLevelOnResidueImage_goodIdempotent_eq [Nonempt
     (hT : ∀ i (P : (ResidueField ((w i).adicCompletionIntegers E))[X]), Irreducible P →
       P.natDegree ≤ Fintype.card ι → Set.InjOn (T i)
         {z | z ^ (Nat.card (ResidueField ((w i).adicCompletionIntegers E)) ^ P.natDegree - 1) = 1})
-    (π : σ → J) (M : ℕ)
-    (h_trace : ∀ (x : σ) (U : OpenSubgroup (finiteAdelicUnitaryGroup E ι))
+    (π : σ → J) (M : ℕ) (i₀ : σ)
+    (h_trace : ∀ x, π x = π i₀ → ∀ (U : OpenSubgroup (finiteAdelicUnitaryGroup E ι))
       (hU : IsCompact (U : Set (finiteAdelicUnitaryGroup E ι)))
       (b : MonoidAlgebra ℂ (finiteAdelicUnitaryGroup E ι)) (v : HeightOneSpectrum (𝓞 E)),
       v.conjPlace ≠ v → IsCuspidalAt (hconj x x) (convIndicator ℂ U hU b).val →
@@ -364,17 +322,18 @@ theorem trace_heckeAlgebraAwayFromLevelOnResidueImage_goodIdempotent_eq [Nonempt
     h_fin' U hU
   have he := SecondMoment.isIdempotentElem_goodIdempotent
     (k := fun i ↦ ResidueField ((w i).adicCompletionIntegers E)) T hT π M
-  rw [trace_heckeAlgebraAwayFromLevelOnResidueImage_goodIdempotent_eq_sum ρ τ hτ hw hconj T π M he,
-    trace_heckeAlgebraAwayFromLevelOnResidueImage_goodIdempotent_eq_sum ρ τ' hτ' hw hconj T π M he]
+  rw [trace_heckeAlgebraAwayFromLevelOnResidueImage_goodIdempotent_eq_sum ρ τ hτ hw hconj T π M
+      (he.map τ.asAlgebraHom),
+    trace_heckeAlgebraAwayFromLevelOnResidueImage_goodIdempotent_eq_sum ρ τ' hτ' hw hconj T π M
+      (he.map τ'.asAlgebraHom)]
   refine Finset.sum_congr rfl fun c hc ↦ ?_
   have hc' := (Set.Finite.mem_toFinset _).mp hc
-  obtain ⟨i₀⟩ := ‹Nonempty σ›
-  obtain ⟨⟨x, _⟩, hx_prim⟩ := (SecondMoment.isGoodTuple_iff.mp (hc'.2 i₀)).2
+  obtain ⟨⟨x, hx⟩, hx_prim⟩ := (SecondMoment.isGoodTuple_iff.mp (hc'.2 i₀)).2
   exact trace_mul_tupleIdempotent_eq ρ τ hτ τ' hτ' hw hconj hn cV hcV cV' hcV' h_fin h_fin' T
     hx_prim.irreducible
     (fun P hP hPdvd ↦ hT x P hP
       ((Polynomial.natDegree_le_of_dvd hPdvd hx_prim.irreducible.ne_zero).trans (hc'.1 x).le))
-    (h_trace x) A
+    (h_trace x hx) A
 
 end EqualTraces
 
@@ -403,13 +362,15 @@ variable {E ι σ : Type*} [Field E] [NumberField E] [IsCMField E]
 
 include hτ hτ' hw hconj in
 /-- **Equal determinants of an off-level translate series on two residue images.** Suppose that
-every spherical Hecke operator away from `w` has the same trace on two finite-dimensional residue
-images `range (τ.asAlgebraHom e)` and `range (τ'.asAlgebraHom e')`, and that `R`, `R'` are
-endomorphisms of the principal-level invariants of `ρ j`, `ρ j'` whose matrix coefficients are
-given by a common convergent series `∑_i a i * ⟪y, ρ (g i) x⟫` of off-level translates (as in the
-Rallis inner product formula). Then one spherical Hecke operator away from `w` realizes both `R`
-and `R'`; in particular `R` and `R'` preserve the residue images and have the same determinant on
-them. -/
+the full spaces of principal-level invariants of `ρ j` and `ρ j'` are finite-dimensional, and that
+on both representations pairing with a principal-level invariant vector is unchanged by the elements
+of the principal level supported away from `w` (as for unitary representations). Suppose also that
+every spherical Hecke operator away from `w` has the same trace on the residue images
+`range (τ.asAlgebraHom e)` and `range (τ'.asAlgebraHom e')` inside these spaces, and that `R`, `R'`
+are endomorphisms of the full spaces whose matrix coefficients are given by a common convergent
+series `∑_i a i * ⟪y, ρ (g i) x⟫` of off-level translates (as in the Rallis inner product formula).
+Then one spherical Hecke operator away from `w` realizes both `R` and `R'`; in particular `R` and
+`R'` preserve the residue images and have the same determinant on them. -/
 theorem exists_heckeAlgebraAwayFromLevel_eq_and_det_restrict_eq_of_hasSum_translates
     (e e' : MonoidAlgebra 𝕜 (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))))
     [FiniteDimensional 𝕜 (invariants ((ρ j).comp (residueLevel E ι w ⊥).subtype))]
@@ -442,52 +403,46 @@ theorem exists_heckeAlgebraAwayFromLevel_eq_and_det_restrict_eq_of_hasSum_transl
         (hPR' : ∀ x ∈ LinearMap.range (τ'.asAlgebraHom e'),
           R' x ∈ LinearMap.range (τ'.asAlgebraHom e')),
         (R.restrict hPR).det = (R'.restrict hPR').det := by
+  let H := (residueLevel E ι w ⊥).heckeAlgebraAwayFromLevel
+    (supportedOn E ι (⋃ i, {w i, (w i).conjPlace})ᶜ) ρ
+  -- Lift each translate to a Hecke operator with the same matrix coefficients.
+  choose T hT using fun i ↦ exists_heckeAlgebraAwayFromLevel_inner_eq_inner_translate w ⊥ ρ (g i)
+  -- Compare the evaluations of the Hecke algebra at `j` (`true`) and at `j'` (`false`).
   let idx : Bool → κ := fun b ↦ bif b then j else j'
-  have : ∀ b : Bool,
-      FiniteDimensional 𝕜 (invariants ((ρ (idx b)).comp (residueLevel E ι w ⊥).subtype)) := by
-    rintro (_ | _) <;> assumption
-  have : ∀ b : Bool, FiniteDimensional 𝕜
-      (Module.End 𝕜 (invariants ((ρ (idx b)).comp (residueLevel E ι w ⊥).subtype))) :=
-    fun _ ↦ Module.Finite.linearMap 𝕜 𝕜 _ _
-  have : FiniteDimensional 𝕜 (∀ b : Bool,
-      Module.End 𝕜 (invariants ((ρ (idx b)).comp (residueLevel E ι w ⊥).subtype))) :=
-    Module.Finite.pi
-  have : FiniteDimensional 𝕜 (LinearMap.pi fun b : Bool ↦ (1 : 𝕜) •
-      ((residueLevel E ι w ⊥).sphericalAction
-        (supportedOn E ι (⋃ i, {w i, (w i).conjPlace})ᶜ) (ρ (idx b))).toLinearMap).range :=
-    FiniteDimensional.finiteDimensional_submodule _
-  obtain ⟨T, hT⟩ := exists_heckeAlgebraAwayFromLevel_inner_eq_of_hasSum_residueLevel_translates
-    (w := w) (H := ⊥) (ρ := fun b : Bool ↦ ρ (idx b))
-    (fun b ↦ match b with | true => hρ | false => hρ') g a (fun _ ↦ (1 : 𝕜))
-    (B := fun b ↦ match b with
-      | true => fun x y ↦ ⟪y, R x⟫_𝕜 | false => fun x y ↦ ⟪y, R' x⟫_𝕜)
-    (fun b x y ↦ by cases b <;> simp_rw [one_mul]; exacts [hR' x y, hR x y])
-  obtain ⟨s, hs⟩ := Subgroup.mem_heckeAlgebraAwayFromLevel_iff.mp T.property
-  let A : (residueLevel E ι w ⊥).heckeAlgebraAwayFromLevel
-      (supportedOn E ι (⋃ i, {w i, (w i).conjPlace})ᶜ) ρ :=
-    ⟨fun k ↦ (residueLevel E ι w ⊥).sphericalAction _ (ρ k) s,
-      Subgroup.mem_heckeAlgebraAwayFromLevel_iff.mpr ⟨s, fun _ ↦ rfl⟩⟩
-  have hAj : A.val j = R := LinearMap.ext fun x ↦ ext_inner_left 𝕜 fun y ↦ by
-    have h := hT true x y
-    rw [one_mul, ← hs true] at h
-    exact h
-  have hAj' : A.val j' = R' := LinearMap.ext fun x ↦ ext_inner_left 𝕜 fun y ↦ by
-    have h := hT false x y
-    rw [one_mul, ← hs false] at h
-    exact h
-  have hPR : ∀ x ∈ LinearMap.range (τ.asAlgebraHom e), R x ∈ LinearMap.range (τ.asAlgebraHom e) :=
-    fun x hx ↦ hAj ▸ heckeAlgebraAwayFromLevel_apply_mem_range ρ τ hτ hw hconj e A hx
-  have hPR' : ∀ x ∈ LinearMap.range (τ'.asAlgebraHom e'),
-      R' x ∈ LinearMap.range (τ'.asAlgebraHom e') :=
-    fun x hx ↦ hAj' ▸ heckeAlgebraAwayFromLevel_apply_mem_range ρ τ' hτ' hw hconj e' A hx
-  refine ⟨A, hAj, hAj', hPR, hPR', ?_⟩
-  have hR_eq : R.restrict hPR = heckeAlgebraAwayFromLevelOnResidueImage ρ τ hτ hw hconj e A :=
-    LinearMap.ext fun x ↦ Subtype.ext (by simp [hAj])
-  have hR'_eq : R'.restrict hPR' =
-      heckeAlgebraAwayFromLevelOnResidueImage ρ τ' hτ' hw hconj e' A :=
-    LinearMap.ext fun x ↦ Subtype.ext (by simp [hAj'])
-  rw [hR_eq, hR'_eq]
-  exact LinearMap.det_eq_of_charpoly_eq (AlgHom.charpoly_apply_eq_of_trace_eq _ _ htrace A)
+  let F (b : Bool) := invariants ((ρ (idx b)).comp (residueLevel E ι w ⊥).subtype)
+  have : ∀ b, FiniteDimensional 𝕜 (F b) := by rintro (_ | _) <;> assumption
+  let ev (b : Bool) : H →ₐ[𝕜] Module.End 𝕜 (F b) := (Pi.evalAlgHom 𝕜 (fun k ↦ Module.End 𝕜
+    (invariants ((ρ k).comp (residueLevel E ι w ⊥).subtype))) (idx b)).comp H.val
+  let P : ∀ b, Submodule 𝕜 (F b) :=
+    Bool.rec (LinearMap.range (τ'.asAlgebraHom e')) (LinearMap.range (τ.asAlgebraHom e))
+  let Q : ∀ b, Module.End 𝕜 (F b) := Bool.rec R' R
+  have hP : ∀ b B x, x ∈ P b → ev b B x ∈ P b := by
+    rintro (_ | _) B x hx
+    · exact heckeAlgebraAwayFromLevel_apply_mem_range ρ τ' hτ' hw hconj e' B hx
+    · exact heckeAlgebraAwayFromLevel_apply_mem_range ρ τ hτ hw hconj e B hx
+  have hev B : (ev true).restrictEnd (P true) (hP true) B =
+      heckeAlgebraAwayFromLevelOnResidueImage ρ τ hτ hw hconj e B :=
+    LinearMap.ext fun x ↦ Subtype.ext <| (AlgHom.coe_restrictEnd_apply _ _ _ B x).trans
+      (coe_heckeAlgebraAwayFromLevelOnResidueImage_apply ρ τ hτ hw hconj e B x).symm
+  have hev' B : (ev false).restrictEnd (P false) (hP false) B =
+      heckeAlgebraAwayFromLevelOnResidueImage ρ τ' hτ' hw hconj e' B :=
+    LinearMap.ext fun x ↦ Subtype.ext <| (AlgHom.coe_restrictEnd_apply _ _ _ B x).trans
+      (coe_heckeAlgebraAwayFromLevelOnResidueImage_apply ρ τ' hτ' hw hconj e' B x).symm
+  have hsum : ∀ b (x y : F b), HasSum (fun i ↦ ⟪y, ev b (a i • T i) x⟫_𝕜) ⟪y, Q b x⟫_𝕜 := by
+    have hterm b i (x y : F b) : ⟪y, ev b (a i • T i) x⟫_𝕜 = a i * ⟪y, (T i).val (idx b) x⟫_𝕜 := by
+      rw [map_smul, LinearMap.smul_apply, inner_smul_right]; rfl
+    rintro (_ | _) x y
+    · convert hR' x y using 2 with i
+      exact (hterm false i x y).trans (congrArg _ (hT i j' hρ' x y))
+    · convert hR x y using 2 with i
+      exact (hterm true i x y).trans (congrArg _ (hT i j hρ x y))
+  obtain ⟨A, hA, hQ, hdet⟩ :=
+    AlgHom.exists_eq_and_det_restrict_eq_of_trace_eq_of_hasSum_inner_apply ev P hP true (by
+      rintro (_ | _) B
+      · rw [hev B, hev' B]
+        exact (htrace B).symm
+      · rfl) hsum
+  exact ⟨A, hA true, hA false, hQ true, hQ false, (hdet false).symm⟩
 
 end TranslateSeriesDet
 
