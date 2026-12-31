@@ -92,7 +92,6 @@ theorem outerAutCongr_symm (e : H ≅ L) : (outerAutCongr e).symm = outerAutCong
   simp [← MulEquiv.trans_apply]
 
 /-- An automorphism `σ` acts on the outer automorphisms by conjugation with its class. -/
-@[simp]
 theorem outerAutCongr_asIso (σ : Aut H) :
     outerAutCongr σ.asIso = MulAut.conj (QuotientGroup.mk σ : Aut H ⧸ H.innerAut.range) := by
   ext x

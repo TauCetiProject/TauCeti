@@ -230,7 +230,6 @@ theorem pinnedIso_eq_pinnedIso_iff {e f : H ≅ L} :
 
 /-- **The pinned representative of an automorphism** is the pinned automorphism in its class modulo
 inner automorphisms. -/
-@[simp]
 theorem pinnedIso_asIso (σ : Aut H) :
     P.pinnedIso P σ.asIso = (P.outerAutEquivPinnedAut (QuotientGroup.mk σ) : Aut H).asIso := by
   obtain ⟨g, hg⟩ := P.outerAutEquivPinnedAut_mk_eq_iff.mp (Eq.refl (P.outerAutEquivPinnedAut σ))
@@ -335,7 +334,7 @@ theorem pinnedLift_mem_pinnedAut (w : W) : P.pinnedLift μ w ∈ P.pinnedAut := 
 @[simp]
 theorem mk_pinnedLift (w : W) :
     (QuotientGroup.mk (P.pinnedLift μ w) : Aut H ⧸ H.innerAut.range) = μ w := by
-  rw [pinnedLift_apply, ← outerAutEquivPinnedAut_symm_apply, MulEquiv.symm_apply_apply]
+  rw [pinnedLift_apply, mk_outerAutEquivPinnedAut]
 
 variable {P μ} in
 /-- The value of the pinned lift at `w` is the unique pinned automorphism in the class `μ w`. -/
