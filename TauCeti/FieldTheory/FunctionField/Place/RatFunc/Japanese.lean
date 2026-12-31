@@ -44,7 +44,7 @@ variable {k : Type*} [Field k]
 
 /-- The valuation ring of the place at infinity of `k(x)` is Japanese: it is the localization of
 `k[1/x]` at the prime `(1/x)`. -/
-theorem isJapanese_integers_infty : Ring.IsJapanese (infty k).integers := by
+private theorem isJapanese_integers_infty : Ring.IsJapanese (infty k).integers := by
   set y : RatFunc k := (RatFunc.X : RatFunc k)⁻¹
   have hy : Transcendental k y := RatFunc.transcendental_X.inv
   -- `A = k[1/x]` is a polynomial ring with fraction field `k(x)`

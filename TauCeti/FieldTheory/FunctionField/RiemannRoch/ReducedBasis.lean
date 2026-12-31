@@ -11,7 +11,6 @@ public import TauCeti.FieldTheory.RatFunc.ReducedBasis
 import TauCeti.Algebra.Polynomial.Basis
 import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure.Basic
 import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure.Infty
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
 import TauCeti.FieldTheory.FunctionField.Place.Extension.RatFunc
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Japanese
 import TauCeti.FieldTheory.RatFunc.Transcendental

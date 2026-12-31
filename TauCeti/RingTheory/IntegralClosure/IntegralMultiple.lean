@@ -13,23 +13,25 @@ import TauCeti.RingTheory.IntegralClosure.TensorProduct
 /-!
 # Submodules compared with the integral closure through a multiplier
 
-Let `A` be a ring with an algebra `F`, and let `N` be an `A`-submodule of `F`. Two comparisons of
-`N` with the elements of `F` integral over `A`, each through one nonzero multiplier, control `N`:
+Let `A` be a commutative ring, let `F` be a domain that is an `A`-algebra, and let `N` be an
+`A`-submodule of `F`. Two comparisons of `N` with the elements of `F` integral over `A`, each
+through one nonzero multiplier, control `N`:
 
 * if one nonzero `a` multiplies `N` into the integral closure of `A` in `F`, and that closure is a
   finite module over a Noetherian `A`, then `N` is finitely generated;
-* if one nonzero `b` multiplies every element integral over `A` into `N`, and `F` is algebraic over
-  the fraction field `K` of `A`, then `N` spans `F` over `K`.
+* if `F` is a field algebraic over the fraction field `K` of `A`, and one nonzero `b` multiplies
+  every element integral over `A` into `N`, then `N` spans `F` over `K`.
 
 These are the two halves of showing that a submodule is a lattice: finitely generated, and of full
 rank.
 
 ## Main results
 
-* `Submodule.finite_of_forall_isIntegral_mul`: a submodule multiplied into a finite integral
-  closure by a nonzero element is finitely generated.
-* `Submodule.span_eq_top_of_forall_isIntegral_mul_mem`: a submodule into which a nonzero element
-  multiplies every integral element spans `F` over the fraction field.
+* `Submodule.finite_of_forall_isIntegral_mul`: a submodule of a domain multiplied into a finite
+  integral closure by a nonzero element is finitely generated.
+* `Submodule.span_eq_top_of_forall_isIntegral_mul_mem`: a submodule of a field `F` algebraic over
+  the fraction field `K` into which a nonzero element multiplies every integral element spans `F`
+  over `K`.
 -/
 
 public section
