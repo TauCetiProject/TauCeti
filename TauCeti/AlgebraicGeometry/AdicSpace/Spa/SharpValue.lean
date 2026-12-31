@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Basic
-public import TauCeti.RingTheory.Huber.Bounded
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 import TauCeti.RingTheory.Perfectoid.Integral.Approximation
+import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 import TauCeti.Topology.Algebra.Ring.Subring
 
 /-!
@@ -16,10 +16,10 @@ import TauCeti.Topology.Algebra.Ring.Subring
 
 ## Main result
 
-* `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_valuation_untilt_eq_of_mem_spa` gives one
-  sharp with the same value as an ambient unit at every point of `spa A`. Here `A` is an open
-  bounded integral perfectoid subring of a nonzero commutative ring with separately continuous
-  multiplication, and the prime `p` is topologically nilpotent in the ambient ring.
+* `Subring.exists_valuation_untilt_eq_of_mem_spa` gives one sharp with the same value as
+  an element of `A` that is a unit in the ambient ring, at every point of `spa A`. Here `A`
+  is an open integral perfectoid subring of a nonzero commutative ring with separately
+  continuous multiplication, and the prime `p` is topologically nilpotent in the ambient ring.
 
 ## References
 
@@ -30,18 +30,19 @@ import TauCeti.Topology.Algebra.Ring.Subring
 
 public section
 
-namespace TauCeti.Perfectoid.IsIntegralPerfectoid
+namespace Subring
 
-open ValuationSpectrum
+open TauCeti TauCeti.Perfectoid TauCeti.Perfectoid.IsIntegralPerfectoid
+open TauCeti.ValuationSpectrum
 
-/-- Let `A` be an open bounded integral perfectoid subring of a nonzero commutative ring `R`
+/-- Let `A` be an open integral perfectoid subring of a nonzero commutative ring `R`
 with separately continuous multiplication. If the prime `p` is topologically nilpotent in `R`
 and `t ∈ A` is a unit in `R`, then one `z ∈ PreTilt A p` satisfies `v(z♯) = v(t)` for every
 point `v` of `spa A`. -/
 theorem exists_valuation_untilt_eq_of_mem_spa {R : Type*} [CommRing R] [Nontrivial R]
     [TopologicalSpace R] [SeparatelyContinuousMul R] {p : ℕ} [Fact p.Prime]
     (A : Subring R) [IsIntegralPerfectoid p A] (hA : IsOpen (A : Set R))
-    (hbounded : Huber.IsBounded (A : Set R)) (hp : IsTopologicallyNilpotent (p : R))
+    (hp : IsTopologicallyNilpotent (p : R))
     (t : A) (ht : IsUnit (t : R)) :
     letI : Fact (¬IsUnit (p : A)) := ⟨not_isUnit_natCast⟩
     ∃ z : PreTilt A p, ∀ v ∈ spa A, v.valuation (z.untilt : R) = v.valuation (t : R) := by
@@ -62,15 +63,12 @@ theorem exists_valuation_untilt_eq_of_mem_spa {R : Type*} [CommRing R] [Nontrivi
     (ValuationSpectrum.isContinuous_def v).mp ((mem_spa_iff A v).mp hv).1
   have hsmall (b : A) (hb : w b ≠ 0) : ∃ n : ℕ, ∀ c : A, w ((p : A) ^ n * c) < w b := by
     simp only [w, Valuation.comap_apply, Subring.coe_subtype] at hb
-    have hzero : (0 : R) ∈ {x | v.valuation x < v.valuation (b : R)} := by
-      rw [Set.mem_ofPred_eq, map_zero]
-      exact pos_of_ne_zero hb
-    obtain ⟨n, hn⟩ := hbounded.exists_pow_mul_subset hp
-      ((Valuation.isContinuous_def.mp hcont (b : R)).mem_nhds hzero)
+    obtain ⟨n, hn⟩ :=
+      (hcont.cofinalValue_of_isTopologicallyNilpotent hpA).exists_pow_lt (b := (b : R)) hb
     refine ⟨n, fun c ↦ ?_⟩
-    simp only [w, Valuation.comap_apply, Subring.coe_subtype]
-    rw [Subring.coe_mul, Subring.coe_pow, Subring.coe_natCast]
-    exact hn (Set.mul_mem_mul (Set.mem_singleton _) c.property)
+    rw [map_mul, map_pow]
+    apply (mul_le_of_le_one_right' (hle c)).trans_lt
+    simpa only [w, Valuation.comap_apply, Subring.coe_subtype] using hn
   have hpow : w p ^ N ≤ w t := by
     rw [← map_pow, hq, map_mul]
     exact mul_le_of_le_one_right' (hle q)
@@ -78,4 +76,4 @@ theorem exists_valuation_untilt_eq_of_mem_spa {R : Type*} [CommRing R] [Nontrivi
   simp only [w, Valuation.comap_apply, Subring.coe_subtype] at heq
   exact heq
 
-end TauCeti.Perfectoid.IsIntegralPerfectoid
+end Subring
