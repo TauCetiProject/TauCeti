@@ -10,9 +10,9 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
 
 import Mathlib.FieldTheory.Finite.Basic
-import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.AdicCompletion.RingHom
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.FontaineTheta

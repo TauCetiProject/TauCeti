@@ -8,10 +8,10 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.TeichmullerMonomial
 
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
-import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.PowerRecursion
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Robba.Basic
 import TauCeti.Topology.MetricSpace.Ultra.Completion

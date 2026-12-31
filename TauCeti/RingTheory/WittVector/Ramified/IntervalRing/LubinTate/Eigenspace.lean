@@ -9,10 +9,10 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.FrobeniusEigen
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Rounding
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective

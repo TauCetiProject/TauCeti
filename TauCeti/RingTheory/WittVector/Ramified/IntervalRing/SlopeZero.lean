@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
-public import TauCeti.Algebra.Algebra.Hom.Ker
+public import TauCeti.RingTheory.Ideal.Span.Basic
 public import TauCeti.RingTheory.LocalRing.ResidueField.FrobeniusFixed
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.FrobeniusEigenspace
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.StandardCohomology

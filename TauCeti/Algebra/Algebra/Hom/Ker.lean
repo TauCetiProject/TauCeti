@@ -12,9 +12,8 @@ import TauCeti.Algebra.Algebra.Hom
 # Kernels of algebra homomorphisms and of structure maps
 
 An ideal `I` of `R` vanishes in an `R`-algebra `A` if it is contained in the kernel of the structure
-map `R → A`. This holds if `I` is contained in a principal ideal whose generator vanishes in `A`. An
-algebra homomorphism `A →ₐ[R] B` shows that the kernel of `R → A` is contained in the kernel of
-`R → B`, so that an ideal which vanishes in `A` also vanishes in `B`.
+map `R → A`. An algebra homomorphism `A →ₐ[R] B` shows that the kernel of `R → A` is contained in
+the kernel of `R → B`, so that an ideal which vanishes in `A` also vanishes in `B`.
 
 Let `B` be an `R`-algebra whose structure map `R → B` is surjective, for instance `R` itself. An
 algebra homomorphism `f : A →ₐ[R] B` is then determined by its kernel: if `f a` is the image of
@@ -23,8 +22,6 @@ algebra homomorphism `f : A →ₐ[R] B` is then determined by its kernel: if `f
 
 ## Main results
 
-* `Ideal.le_ker_of_le_span_singleton`: an ideal contained in the principal ideal `(x)` lies in the
-  kernel of every ring homomorphism that vanishes at `x`.
 * `AlgHom.ker_algebraMap_le_ker_algebraMap`: the inclusion between the kernels of the structure maps
   of the source and the target of an algebra homomorphism.
 * `AlgHom.ker_le_ker_iff_of_surjective` and `AlgHom.ker_injective_of_surjective`: an inclusion
@@ -34,12 +31,6 @@ algebra homomorphism `f : A →ₐ[R] B` is then determined by its kernel: if `f
 -/
 
 public section
-
-/-- If a ring homomorphism `f` vanishes at `x`, then every ideal contained in the principal ideal
-`(x)` lies in the kernel of `f`. -/
-theorem Ideal.le_ker_of_le_span_singleton {R S : Type*} [Semiring R] [Semiring S] {f : R →+* S}
-    {I : Ideal R} {x : R} (hI : I ≤ span {x}) (hx : f x = 0) : I ≤ RingHom.ker f :=
-  hI.trans ((span_singleton_le_iff_mem _).2 hx)
 
 namespace AlgHom
 

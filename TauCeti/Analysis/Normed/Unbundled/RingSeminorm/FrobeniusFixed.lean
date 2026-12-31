@@ -70,7 +70,7 @@ theorem IsPowMul.exists_mem_frobeniusFixedSubalgebra_apply_sub_le [CommRing A] [
   have hna := hpow.isNonarchimedean_of_forall_add_pow_eq hadd hq fun x y ↦ by
     simpa using add_pow_natCard_residueField_pow h x y 1
   -- The function `f` is a norm of the additive group of `A`.
-  obtain ⟨N, rfl⟩ := hpow.exists_addGroupNorm_coe_eq hna hf
+  obtain ⟨N, rfl⟩ := hpow.exists_addGroupNorm_coe_eq hadd hf
   -- If `f(a ^ q - a) ≥ 1`, then `f(a) ≤ f(a ^ q - a)`, so that one can take `e = 0`.
   by_cases! ha : 1 ≤ N (a ^ q - a)
   · refine ⟨0, zero_mem _, ?_⟩
@@ -85,6 +85,7 @@ theorem IsPowMul.exists_mem_frobeniusFixedSubalgebra_apply_sub_le [CommRing A] [
   have : IsUltrametricDist A := IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm
     fun x y ↦ by simpa only [hnorm] using hna x y
   rw [← hnorm] at ha
+  have ha' : ‖a ^ q - a‖₊ < 1 := NNReal.coe_lt_one.1 (by simpa using ha)
   set δ := ‖a ^ q - a‖
   have hsub (x y : A) : ‖x ^ q - y ^ q‖ = ‖x - y‖ ^ q := by
     have hxy := sub_pow_natCard_residueField_pow h x y 1
@@ -107,7 +108,7 @@ theorem IsPowMul.exists_mem_frobeniusFixedSubalgebra_apply_sub_le [CommRing A] [
     exact (pow_le_pow_left₀ dist_nonneg hx q).trans
       (pow_le_of_le_one (norm_nonneg _) ha.le (Nat.ne_zero_of_lt hq))
   obtain ⟨e, he, hfix, -⟩ := hlip.exists_unique_isFixedPt_of_mapsTo
-    (pow_lt_one₀ (M₀ := NNReal) zero_le ha (Nat.sub_pos_of_lt hq).ne') hmaps subset_rfl
+    (pow_lt_one₀ zero_le ha' (Nat.sub_pos_of_lt hq).ne') hmaps subset_rfl
     Metric.isClosed_closedBall.isComplete (Metric.nonempty_closedBall.2 (norm_nonneg _))
   refine ⟨e, mem_frobeniusFixedSubalgebra.2 hfix, ?_⟩
   simpa only [← hnorm, dist_eq_norm] using Metric.mem_closedBall'.1 he

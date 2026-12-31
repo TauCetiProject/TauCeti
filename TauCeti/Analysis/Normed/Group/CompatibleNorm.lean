@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
-import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 import Mathlib.Topology.MetricSpace.Lipschitz
 import TauCeti.Topology.Separation.Basic
 
@@ -26,7 +25,7 @@ rounded norms. `AddGroupSeminorm.toSeminormedAddCommGroupOfUniformity` is the an
 construction for an additive group seminorm whose uniformity agrees with a given uniform
 structure.
 
-A power-multiplicative nonarchimedean function on a ring whose sublevel sets form a neighbourhood
+A power-multiplicative subadditive function on a ring whose sublevel sets form a neighbourhood
 basis of zero for a `T₁` topology is an additive group norm (`IsPowMul.exists_addGroupNorm_coe_eq`).
 -/
 
@@ -130,10 +129,11 @@ end Uniform
 
 end AddGroupNorm
 
-/-- A power-multiplicative nonarchimedean function on a ring is a norm of the additive group if its
+/-- A power-multiplicative subadditive function on a ring is a norm of the additive group if its
 sublevel sets are a neighbourhood basis of `0` for a `T₁` topology. -/
 theorem IsPowMul.exists_addGroupNorm_coe_eq {R : Type*} [Ring R] [TopologicalSpace R]
-    [T1Space R] {f : R → ℝ} (hpow : IsPowMul f) (hna : IsNonarchimedean f)
+    [T1Space R] {f : R → ℝ} (hpow : IsPowMul f)
+    (hadd : ∀ x y, f (x + y) ≤ f x + f y)
     (hf : (𝓝 (0 : R)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) :
     ∃ N : AddGroupNorm R, ⇑N = f := by
   have h0 : f 0 = 0 := le_antisymm
@@ -146,6 +146,6 @@ theorem IsPowMul.exists_addGroupNorm_coe_eq {R : Type*} [Ring R] [TopologicalSpa
     rw [← hpow _ one_le_two, ← hpow _ one_le_two, neg_sq]
   exact ⟨{ toFun := f
            map_zero' := h0
-           add_le' := fun _ _ ↦ hna.add_le hnn
+           add_le' := hadd
            neg' := hneg
            eq_zero_of_map_eq_zero' := fun _ hx ↦ hf.eq_of_apply_nonpos hx.le }, rfl⟩

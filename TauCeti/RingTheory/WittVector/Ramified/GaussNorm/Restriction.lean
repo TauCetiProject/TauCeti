@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Basic
-import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!

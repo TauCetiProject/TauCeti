@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Algebra.Hom.Ker
 public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.FrobeniusFixed
 public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.Rpow
+public import TauCeti.RingTheory.Ideal.Span.Basic
 public import TauCeti.RingTheory.LocalRing.ResidueField.FrobeniusFixed
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 

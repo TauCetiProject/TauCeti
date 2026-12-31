@@ -10,9 +10,9 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.Basic
 
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Perfect
-import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.Frobenius
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Polynomial.AdicEvaluation
