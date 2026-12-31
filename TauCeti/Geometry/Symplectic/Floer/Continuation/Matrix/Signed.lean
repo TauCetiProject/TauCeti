@@ -8,9 +8,10 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Matrix
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.AsymptoticMap.CylinderSign
 import TauCeti.Algebra.BigOperators.Ring.Int
+import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Index
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ExponentIndependence
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.UnitaryFrame
 
 /-!
 # Counting continuation cylinders with signs
@@ -394,8 +395,15 @@ theorem exists_forall_cylinderSign_comp_snd_eq_one (hp : 2 ≤ p) (hpt : p ≠ �
       (periodicOrbitsIn.hasDerivAt x)
     rw [← hw] at h ⊢
     rw [cylinderSign_neg, (Int.units_eq_one_or _).resolve_left h, neg_neg]
-    exact hw ▸ bijective_floerSobolevOperator_comp_snd hω hH hHper hJ hJper hJc hL
-      (periodicOrbitsIn.periodic x) (periodicOrbitsIn.hasDerivAt x) (hndw x) hp hpt
+    have hx₂ : ContDiff ℝ 2 (x : ℝ → F) := (ω.contDiff_of_hasDerivAt_hamiltonianVectorField
+      (n := ⊤) hH (periodicOrbitsIn.hasDerivAt x)).of_le (hle (n := 2))
+    exact hw ▸ (ω.isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_compatible hL
+      (hH.of_le (hle (n := 3))) hHper (periodicOrbitsIn.hasDerivAt x)
+      (periodicOrbitsIn.periodic x) (J := J) (J₀ := AlmostComplexStructure.ofComplexModule F)
+      (ω.apply_ofComplexModule_eq_inner hω) (Φ := ContinuousLinearEquiv.refl ℝ F)
+      (fun v ↦ by simp [AlmostComplexStructure.ofComplexModule_apply]) (fun v w ↦ by simp [hω])
+      (fun t ↦ hJc _ _) (hJ.comp (contDiff_id.prodMk hx₂))
+      (fun t ↦ by simp only [hJper t, periodicOrbitsIn.periodic x t]) hp hpt (hndw x)).bijective
 
 variable [DecidableEq (ω.periodicOrbitsIn H B)]
   (hreg : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H J B y₀ y₁ v →
