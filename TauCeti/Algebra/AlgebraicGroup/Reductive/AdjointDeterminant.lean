@@ -155,15 +155,11 @@ theorem FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_of_baseChangeHopfI
   -- The quotient `P ⧸ N` is reductive, because it is so over the algebraic closure.
   let M : FiniteTypeCommHopfAlgCat.{u, u} k := ⟨CommHopfAlgCat.coinvariants hN,
     (finiteTypeCommHopfAlgProperty_iff _).mpr hN.finiteType_coinvariants⟩
-  have hM : reductiveCommHopfAlgProperty k M := by
-    have h {J : HopfIdeal K PK} (hJ : J.IsNormal) (hJR : J = unipotentRadicalDefiningIdeal PK) :
-        reductiveCommHopfAlgProperty K ⟨CommHopfAlgCat.coinvariants hJ,
-          (finiteTypeCommHopfAlgProperty_iff _).mpr hJ.finiteType_coinvariants⟩ := by
-      subst hJR
-      exact reductive_coinvariants_unipotentRadical PK (hconnected.baseChange k K P.obj)
-    exact .of_baseChange (K := K) <| (reductiveCommHopfAlgProperty K).prop_of_iso
-      (ObjectProperty.isoMk _ (CommHopfAlgCat.coinvariantsBaseChangeIso (K := K) hN).symm)
-      (h (CommHopfAlgCat.isNormal_baseChangeHopfIdeal hN) hrad)
+  have hM : reductiveCommHopfAlgProperty k M :=
+    .of_baseChange (K := K) <| (reductiveCommHopfAlgProperty K).prop_of_iso
+      (ObjectProperty.isoMk _ (CommHopfAlgCat.coinvariantsBaseChangeIsoOfEq (K := K) hN
+        (isNormal_unipotentRadicalDefiningIdeal PK) hrad).symm)
+      (reductive_coinvariants_unipotentRadical PK (hconnected.baseChange k K P.obj))
   exact hM.det_adjointRepresentation_eq_of_kernelHopfIdeal_eq (CommHopfAlgCat.coinvariantsι hN)
     (CommHopfAlgCat.faithfullyFlat_coinvariantsι hN).injective
     (CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced hN) hN p

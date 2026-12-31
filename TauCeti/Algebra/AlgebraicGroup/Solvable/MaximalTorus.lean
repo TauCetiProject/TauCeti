@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
@@ -62,8 +63,8 @@ In the `TauCeti.HopfIdeal` namespace:
   `IsMaximalTorus.exists_conjugate_le_of_multiplicativeType`: diagonalizable subgroups, that is,
   subgroups of multiplicative type, are conjugate into `T` by a rational point of `U`.
 * `IsMaximalTorus.exists_eq_conjugate`: maximal tori are conjugate by a rational point of `U`.
-* `IsMaximalTorus.exists_sub_mem_forall_pointConjugationAlgHom_eq`: every function on `T` extends to
-  a function on `G` invariant under conjugation by rational points.
+* `IsMaximalTorus.exists_mem_classFunctions_sub_mem`: every function on `T` extends to a class
+  function on `G`.
 
 ## References
 
@@ -173,34 +174,23 @@ theorem IsMaximalTorus.exists_eq_conjugate (hJ : IsMaximalTorus k G.obj J)
   have hJy : IsMaximalTorus k G.obj (J.conjugate y) := hJ.conjugate y
   exact ⟨y, hy, le_antisymm (hJT.2 _ hJy.torus hle) hle⟩
 
-/-- **Functions on a maximal torus of a solvable group extend to conjugation-invariant functions.**
-Let `J` cut out a maximal torus `T` of a reduced connected solvable affine group `G` over an
-algebraically closed field. Every function on `G` agrees on `T` with a function that is invariant
-under conjugation by the rational points of `G`, namely a function on the torus `G ⧸ R_u(G)`. -/
-theorem IsMaximalTorus.exists_sub_mem_forall_pointConjugationAlgHom_eq
-    (hJ : IsMaximalTorus k G.obj J) (y : G) :
-    ∃ z : G, z - y ∈ J ∧
-      ∀ m : WithConv (G →ₐ[k] k), HopfAlgebra.pointConjugationAlgHom m z = z := by
-  have hU := isNormal_unipotentRadicalDefiningIdeal G
+/-- **Functions on a maximal torus of a solvable group extend to class functions.** Let `J` cut out
+a maximal torus `T` of a reduced connected solvable affine group `G` over an algebraically closed
+field. Every function on `G` agrees on `T` with a class function on `G`, namely with a function on
+the torus `G ⧸ R_u(G)`. -/
+theorem IsMaximalTorus.exists_mem_classFunctions_sub_mem (hJ : IsMaximalTorus k G.obj J) (y : G) :
+    ∃ z ∈ HopfAlgebra.classFunctions k G, z - y ∈ J := by
   obtain ⟨K, ι, _, hι⟩ : ∃ (K : _root_.CommHopfAlgCat.{u} k) (ι : K ⟶ G.obj),
       Coalgebra.IsCocomm k K ∧ Function.Surjective (ι ≫ CommHopfAlgCat.mkQuotient G.obj J).hom :=
-    ⟨_, CommHopfAlgCat.coinvariantsι hU,
+    ⟨_, CommHopfAlgCat.coinvariantsι (isNormal_unipotentRadicalDefiningIdeal G),
       torusCommHopfAlgProperty.isCocomm k _ (torus_coinvariants_unipotentRadical G),
       coinvariantsι_unipotentRadical_comp_mkQuotient_surjective_of_groupLikeSpanned G
         ((torusCommHopfAlgProperty.split k _ hJ.torus).groupLikeSpanned k _)⟩
   obtain ⟨c, hc⟩ := hι ((CommHopfAlgCat.mkQuotient G.obj J).hom y)
   rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at hc
-  refine ⟨ι.hom c, (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J _).mp
-    (by rw [map_sub, hc, sub_self]), fun m ↦ ?_⟩
-  have h : ι.hom (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain ι.hom m) c) =
-      HopfAlgebra.pointConjugationAlgHom m (ι.hom c) :=
-    DFunLike.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain ι.hom m) c
-  have h' : HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain ι.hom m) c = c := by
-    simpa only [BialgHom.mapDomain_id, MonoidHom.id_apply, BialgHom.id_toAlgHom,
-      AlgHom.id_comp, AlgHom.id_apply] using
-      DFunLike.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain_of_isCocomm
-        (.id k K) (BialgHom.mapDomain ι.hom m)) c
-  rw [← h, h']
+  exact ⟨ι.hom c, HopfAlgebra.map_mem_classFunctions ι.hom
+      (HopfAlgebra.classFunctions_eq_top (k := k) (H := K) ▸ Algebra.mem_top),
+    (CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J _).mp (by rw [map_sub, hc, sub_self])⟩
 
 end HopfIdeal
 

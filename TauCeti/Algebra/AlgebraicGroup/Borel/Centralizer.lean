@@ -152,12 +152,9 @@ theorem IsBorelOverAlgClosed.eq_bot_of_isMaximalTorus_of_isNormal
       (IsNoetherian.noetherian _)
   let : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
   have : Module.Finite k V := hV
-  have : Module.Free k L := .of_divisionRing k L
-  obtain ⟨⟨v, hvL⟩, -, hspan⟩ := (finrank_eq_one_iff' (K := k) (V := L)).mp hL
-  have hLv : L = k ∙ v := le_antisymm
-    (fun w hw ↦ Submodule.mem_span_singleton.mpr <|
-      (hspan ⟨w, hw⟩).imp fun _ h ↦ congrArg Subtype.val h)
-    ((Submodule.span_singleton_le_iff_mem _ _).mpr hvL)
+  obtain ⟨v, hvL, hv0⟩ := (Submodule.ne_bot_iff _).mp
+    (Submodule.isAtom_iff_finrank_eq_one.mpr hL).ne_bot
+  have hLv : L = k ∙ v := eq_span_singleton_of_mem_of_finrank_eq_one hL hvL hv0
   obtain ⟨m, hm, χ, hχ⟩ := hBmin.prop.exists_mapGroupLike_eq_pow T.surjective hJ hc hBT θ
   -- `B` acts on the line `L = k ∙ v` through `θ`, a power of which extends to `G`.
   have hbot := Submodule.stabilizerHopfIdeal_span_singleton_eq_bot

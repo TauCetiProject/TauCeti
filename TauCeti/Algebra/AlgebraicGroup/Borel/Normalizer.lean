@@ -51,9 +51,12 @@ freely on the Borel subgroups containing `T`.
   subgroups `P` and `Q` containing the same Borel subgroup satisfy `g P g⁻¹ = Q` only when `P = Q`
   and `g ∈ P(k)`.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.
+    conjugate_eq_self_iff_of_le_of_smooth_of_connectedSpace`: a closed subgroup `P` containing a
+  Borel subgroup satisfies `g P g⁻¹ = P` exactly when `g ∈ P(k)`.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.
     normalizer_quotientPointsSubgroup_of_smooth_of_connectedSpace`: the rational points of a closed
   subgroup containing a Borel subgroup form a self-normalizing subgroup.
-* `TauCeti.SplitMaximalTorus.mem_centralizerPointsSubgroup_of_conjugate_definingIdeal_eq_self`: a
+* `TauCeti.SplitMaximalTorus.mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup`: a
   rational point of a connected solvable subgroup that normalizes a maximal torus of it centralizes
   the torus.
 * `TauCeti.SplitMaximalTorus.mem_centralizerPointsSubgroup_of_conjugate_eq_self`: a rational point
@@ -120,7 +123,7 @@ private theorem exists_comp_eq_self_of_forall_le (T : SplitMaximalTorus k H r) {
 /-- **A rational point normalizing a maximal torus and a Borel subgroup containing it lies in the
 Borel subgroup.** This is the main step towards
 `TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff`, which drops the torus. -/
-private theorem mem_quotientPointsSubgroup_of_conjugate_definingIdeal_eq_self
+private theorem mem_quotientPointsSubgroup_of_conjugate_eq_self_of_le
     (T : SplitMaximalTorus k H r) {B : HopfIdeal k H}
     (hB : HopfIdeal.IsBorelOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) B)
     (hBT : B ≤ T.definingIdeal) {n : WithConv (H →ₐ[k] k)}
@@ -159,7 +162,7 @@ omit [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] in
 it.** Here `B` is a smooth connected solvable subgroup, for instance a Borel subgroup, of an affine
 group of finite type over an algebraically closed field, and `B` contains the maximal torus `T`. So
 `N_B(T) = Z_B(T)` on rational points. -/
-theorem mem_centralizerPointsSubgroup_of_conjugate_definingIdeal_eq_self [IsAlgClosed k]
+theorem mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup [IsAlgClosed k]
     (T : SplitMaximalTorus k H r) {B : HopfIdeal k H}
     (hB : HopfIdeal.IsBorelCandidate k (FiniteTypeCommHopfAlgCat.of k H) B)
     (hBT : B ≤ T.definingIdeal) {n : WithConv (H →ₐ[k] k)}
@@ -187,10 +190,10 @@ theorem mem_centralizerPointsSubgroup_of_conjugate_definingIdeal_eq_self [IsAlgC
   refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker ..).mpr <|
     (BialgHom.centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq _ _).mpr
       (AlgHom.ext fun x ↦ ?_)
-  -- Replace `x` by a function `y` with the same restriction to `T`, whose restriction to `B` is
-  -- invariant under conjugation.
-  obtain ⟨c, hcx, hc⟩ := (HopfIdeal.IsMaximalTorus.map_of_le (H := .of k H)
-    T.isMaximalTorus_definingIdeal hBT).exists_sub_mem_forall_pointConjugationAlgHom_eq (q x)
+  -- Replace `x` by a function `y` with the same restriction to `T`, whose restriction to `B` is a
+  -- class function.
+  obtain ⟨c, hc, hcx⟩ := (HopfIdeal.IsMaximalTorus.map_of_le (H := .of k H)
+    T.isMaximalTorus_definingIdeal hBT).exists_mem_classFunctions_sub_mem (q x)
   obtain ⟨z, hz, hzc⟩ := (HopfIdeal.mem_map_iff_of_surjective hq).mp hcx
   have hcT : πB c = T.coordinateMap.hom x := by
     rw [← hπq, ← sub_eq_zero, ← map_sub, ← hzc, hπq, (T.mem_definingIdeal z).mp hz]
@@ -207,7 +210,8 @@ theorem mem_centralizerPointsSubgroup_of_conjugate_definingIdeal_eq_self [IsAlgC
       = T.coordinateMap.hom (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) y) := by
         rw [hgz, hgz, hxy]
     _ = πB (HopfAlgebra.pointConjugationAlgHom m (q y)) := by rw [← hm, hπq]
-    _ = T.coordinateMap.hom x := by rw [hy, hc, hcT]
+    _ = T.coordinateMap.hom x := by
+        rw [hy, HopfAlgebra.pointConjugationAlgHom_apply_of_mem_classFunctions hc, hcT]
 
 /-- **A rational point normalizing a maximal torus and a Borel subgroup containing it centralizes
 the torus.** So the Weyl group acts freely on the Borel subgroups containing `T`. Here the group is
@@ -219,8 +223,8 @@ theorem mem_centralizerPointsSubgroup_of_conjugate_eq_self (T : SplitMaximalToru
     (hnT : T.definingIdeal.conjugate n = T.definingIdeal) (hnB : B.conjugate n = B) :
     n ∈ BialgHom.centralizerPointsSubgroup T.coordinateMap.hom (CommAlgCat.of k k) := by
   obtain ⟨_, hBmin⟩ := (HopfIdeal.isBorelOverAlgClosed_iff ..).mp hB
-  exact T.mem_centralizerPointsSubgroup_of_conjugate_definingIdeal_eq_self hBmin.prop hBT hnT
-    (T.mem_quotientPointsSubgroup_of_conjugate_definingIdeal_eq_self hB hBT hnT hnB)
+  exact T.mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup hBmin.prop hBT hnT
+    (T.mem_quotientPointsSubgroup_of_conjugate_eq_self_of_le hB hBT hnT hnB)
 
 omit [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] in
 /-- **A rational point normalizing a maximal torus and a Borel subgroup containing it lies in the
@@ -265,7 +269,7 @@ theorem conjugate_eq_self_iff (hB : IsBorelOverAlgClosed k H B) {g : WithConv (H
     g).exists_mem_quotientPointsSubgroup_conjugate_eq hT
       (hg.ge.trans (conjugate_mono g hCT)) hCT
   exact (Subgroup.mul_mem_cancel_left _ hb).mp <|
-    T.mem_quotientPointsSubgroup_of_conjugate_definingIdeal_eq_self (n := b * g) hC hCT
+    T.mem_quotientPointsSubgroup_of_conjugate_eq_self_of_le (n := b * g) hC hCT
       (by rw [conjugate_mul, hbT])
       (by rw [conjugate_mul, hg, conjugate_eq_self_of_mem_quotientPointsSubgroup _ hb])
 
@@ -278,6 +282,14 @@ theorem conjugate_eq_iff_of_smooth_of_connectedSpace (hB : IsBorelOverAlgClosed 
     P.conjugate g = Q ↔
       P = Q ∧ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj P (CommAlgCat.of k k) :=
   hB.conjugate_eq_iff (fun _ ↦ hB.conjugate_eq_self_iff.mp) hPB hQB
+
+/-- **Parabolic subgroups are self-normalizing** on rational points: let `P` be a closed subgroup of
+a smooth connected affine group over an algebraically closed field that contains a Borel subgroup.
+A rational point `g` satisfies `g P g⁻¹ = P` exactly when `g ∈ P(k)`. -/
+theorem conjugate_eq_self_iff_of_le_of_smooth_of_connectedSpace (hB : IsBorelOverAlgClosed k H B)
+    (hPB : P ≤ B) (g : WithConv (H →ₐ[k] k)) :
+    P.conjugate g = P ↔ g ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj P (CommAlgCat.of k k) :=
+  hB.conjugate_eq_self_iff_of_le (fun _ ↦ hB.conjugate_eq_self_iff.mp) hB hPB g
 
 /-- **The rational points of a parabolic subgroup are self-normalizing**: a closed subgroup `P` of a
 smooth connected affine group over an algebraically closed field that contains a Borel subgroup
