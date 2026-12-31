@@ -189,6 +189,7 @@ variable {ι k V W : Type*} [Fintype ι] [DecidableEq ι] [Field k] [IsAlgClosed
 representation of `GL` over an algebraically closed field. The external tensor product of `ρ` and
 `σ` is irreducible on the pairs that differ by a scalar matrix exactly when the tensor product of
 `ρ` and `σ` is irreducible. -/
+@[simp]
 theorem isIrreducible_externalTensor_comp_scalarDiagonal_iff {R : Type*} [CommSemiring R]
     (ρ : Representation k (GL ι R) V) (σ : Representation k (GL ι R) W) [ρ.IsIrreducible] :
     Representation.IsIrreducible ((ρ.externalTensor σ).comp (scalarDiagonal ι R).subtype) ↔
