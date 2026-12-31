@@ -60,9 +60,30 @@ theorem circleOrbitDeriv_vadd [AddAction (AddCircle T) Y] (j : ℕ) (u : Y → �
   simpa only [AddCircle.coe_add, add_vadd, zero_add] using
     congrFun (iteratedDeriv_comp_add_const j (fun s : ℝ ↦ u ((s : AddCircle T) +ᵥ y)) t) 0
 
-variable [TopologicalSpace Y]
+variable [hT : Fact (0 < T)]
 
-variable [hT : Fact (0 < T)] [AddAction (AddCircle T) Y] [ContinuousVAdd (AddCircle T) Y]
+/-- The Fourier series converges uniformly in time along any orbit with a C² lift.
+Continuity on the circle follows from continuity of the lift. -/
+theorem _root_.ContDiff.hasSum_orbitFourierCoeff_smul_fourier
+    [VAdd (AddCircle T) Y] {u : Y → ℂ} {y : Y}
+    (hy : ContDiff ℝ 2 (fun s : ℝ ↦ u ((s : AddCircle T) +ᵥ y))) :
+    HasSum (fun k : ℤ ↦ orbitFourierCoeff T k u y • AddCircle.fourier (T := T) k)
+      (⟨fun t ↦ u (t +ᵥ y),
+        (QuotientAddGroup.isQuotientMap_mk _).continuous_iff.mpr hy.continuous⟩ :
+          C(AddCircle T, ℂ)) := by
+  simp only [orbitFourierCoeff_apply]
+  exact AddCircle.hasSum_fourier_series_of_summable
+    (summable_fourierCoeff_of_contDiff (f := fun t : AddCircle T ↦ u (t +ᵥ y)) hy)
+
+/-- Inversion at time zero on a single orbit. -/
+theorem _root_.ContDiff.hasSum_orbitFourierCoeff [AddAction (AddCircle T) Y]
+    {u : Y → ℂ} {y : Y}
+    (hy : ContDiff ℝ 2 (fun s : ℝ ↦ u ((s : AddCircle T) +ᵥ y))) :
+    HasSum (fun k : ℤ ↦ orbitFourierCoeff T k u y) (u y) := by
+  simpa using (ContinuousMap.evalCLM ℂ (0 : AddCircle T)).hasSum
+    hy.hasSum_orbitFourierCoeff_smul_fourier
+
+variable [TopologicalSpace Y] [AddAction (AddCircle T) Y] [ContinuousVAdd (AddCircle T) Y]
   {u : C(Y, ℂ)}
 
 /-- The projected values based at `y` reconstruct the full orbit uniformly in the time
@@ -71,16 +92,14 @@ theorem _root_.ContDiff.hasSum_orbitFourierProj_smul_fourier {y : Y}
     (hy : ContDiff ℝ 2 (fun s : ℝ ↦ u ((s : AddCircle T) +ᵥ y))) :
     HasSum (fun k : ℤ ↦ orbitFourierProj T k u y • AddCircle.fourier (T := T) k)
       (⟨fun t ↦ u (t +ᵥ y), by fun_prop⟩ : C(AddCircle T, ℂ)) := by
-  simp only [orbitFourierProj_apply]
-  exact AddCircle.hasSum_fourier_series_of_summable
-    (summable_fourierCoeff_of_contDiff (f := fun t : AddCircle T ↦ u (t +ᵥ y)) hy)
+  simpa only [coe_orbitFourierProj] using
+    hy.hasSum_orbitFourierCoeff_smul_fourier (u := ⇑u)
 
 /-- Inversion at time zero on a single orbit. -/
 theorem _root_.ContDiff.hasSum_orbitFourierProj_apply {y : Y}
     (hy : ContDiff ℝ 2 (fun s : ℝ ↦ u ((s : AddCircle T) +ᵥ y))) :
     HasSum (fun k : ℤ ↦ orbitFourierProj T k u y) (u y) := by
-  simpa using (ContinuousMap.evalCLM ℂ (0 : AddCircle T)).hasSum
-    hy.hasSum_orbitFourierProj_smul_fourier
+  simpa only [coe_orbitFourierProj] using hy.hasSum_orbitFourierCoeff (u := ⇑u)
 
 /-- Whenever the series of projections converges uniformly on compact sets, it sums to the
 original function. No differentiability is required for this identification. -/
@@ -149,7 +168,7 @@ theorem hasSum_orbitFourierProj :
 
 /-- The sum of uniform norms beyond the symmetric cutoff `N` is at most
 `2 (T / (2π))² ‖V²u‖∞ / N`, counting both signs of the frequency. -/
-theorem tsum_norm_orbitFourierProj_le {N : ℕ} (hN : 0 < N) :
+theorem tsum_ite_lt_abs_norm_orbitFourierProj_le {N : ℕ} (hN : 0 < N) :
     (∑' k : ℤ, if (N : ℤ) < |k| then ‖orbitFourierProj T k u‖ else 0) ≤
       2 * ((T / (2 * π)) ^ 2 * (⨆ y, ‖circleOrbitDeriv T 2 u y‖)) / N := by
   let B := (T / (2 * π)) ^ 2 * (⨆ y, ‖circleOrbitDeriv T 2 u y‖)

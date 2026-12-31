@@ -18,7 +18,8 @@ the part of a continuous function that transforms by the character `AddCircle.fo
 We use positive time and Haar probability measure. In particular on the translation
 circle the character of index `k` survives at index `k`.
 
-The coefficient is taken on the orbit based at the evaluation point. Translation
+The underlying coefficient `TauCeti.orbitFourierCoeff` takes any function on the space
+and uses the orbit based at the evaluation point. Translation
 of coefficients (`TauCeti.fourierCoeff_comp_add_right`) accounts for changing the
 base point, so no choice of orbit representatives or freeness assumption is needed.
 On a compact space the projections are contractions for the uniform norm.
@@ -80,6 +81,100 @@ theorem isCircleMode_fourier (T : ℝ) (k : ℤ) :
     IsCircleMode T k (AddCircle.fourier k (T := T)) :=
   fun y t ↦ fourier_apply_add k t y
 
+/-- The `k`-th Fourier coefficient of the orbit through `y`, with positive time and
+Haar probability measure. No topology on `Y` is needed. -/
+def orbitFourierCoeff (T : ℝ) [Fact (0 < T)] [VAdd (AddCircle T) Y]
+    (k : ℤ) (u : Y → ℂ) (y : Y) : ℂ :=
+  AddCircle.fourierCoeff (fun t : AddCircle T ↦ u (t +ᵥ y)) k
+
+section Coefficients
+
+variable [Fact (0 < T)]
+
+section
+
+variable [VAdd (AddCircle T) Y]
+
+theorem orbitFourierCoeff_apply (k : ℤ) (u : Y → ℂ) (y : Y) :
+    orbitFourierCoeff T k u y = AddCircle.fourierCoeff (fun t : AddCircle T ↦ u (t +ᵥ y)) k :=
+  (rfl)
+
+/-- Projection preserves a pure mode at its own index and kills it at every other index. -/
+theorem IsCircleMode.orbitFourierCoeff_eq {u : Y → ℂ} (hu : IsCircleMode T k u) (j : ℤ) :
+    orbitFourierCoeff T j u = if j = k then u else 0 := by
+  funext y
+  rw [orbitFourierCoeff_apply]
+  simp_rw [hu y, mul_comm _ (u y)]
+  rw [AddCircle.fourierCoeff_const_mul, AddCircle.fourierCoeff_fourier]
+  by_cases h : j = k <;> simp [h]
+
+/-- Pullback by an equivariant map commutes with each projection. -/
+theorem orbitFourierCoeff_comp {Z : Type*} [VAdd (AddCircle T) Z]
+    (k : ℤ) (u : Y → ℂ) (f : Z → Y)
+    (hf : ∀ (t : AddCircle T) (z : Z), f (t +ᵥ z) = t +ᵥ f z) :
+    orbitFourierCoeff T k (u ∘ f) = orbitFourierCoeff T k u ∘ f := by
+  funext z
+  simp only [orbitFourierCoeff_apply, Function.comp_apply, hf]
+
+/-- Complex conjugation reverses the mode index. -/
+@[simp]
+theorem orbitFourierCoeff_star (k : ℤ) (u : Y → ℂ) :
+    orbitFourierCoeff T k (star u) = star (orbitFourierCoeff T (-k) u) := by
+  funext y
+  simp only [orbitFourierCoeff_apply, Pi.star_apply, fourierCoeff_star]
+
+/-- A factor of mode `k` shifts the projection index by `k`. -/
+theorem IsCircleMode.orbitFourierCoeff_mul {f : Y → ℂ} (hf : IsCircleMode T k f)
+    (j : ℤ) (u : Y → ℂ) :
+    orbitFourierCoeff T j (f * u) = f * orbitFourierCoeff T (j - k) u := by
+  funext y
+  simp only [orbitFourierCoeff_apply, Pi.mul_apply, hf y, AddCircle.fourierCoeff,
+    smul_eq_mul, ← integral_const_mul]
+  congr 1
+  funext t
+  rw [neg_sub, sub_eq_add_neg, AddCircle.fourier_add]
+  ring
+
+end
+
+variable [AddAction (AddCircle T) Y]
+
+/-- Changing the origin on an orbit multiplies its coefficient by the positive character. -/
+@[simp]
+theorem isCircleMode_orbitFourierCoeff (k : ℤ) (u : Y → ℂ) :
+    IsCircleMode T k (orbitFourierCoeff T k u) := by
+  intro y t
+  simp only [orbitFourierCoeff_apply, ← add_vadd]
+  exact fourierCoeff_comp_add_right (fun s : AddCircle T ↦ u (s +ᵥ y)) t k
+
+/-- A function equals its `k`-th orbit coefficient precisely when it has mode `k`. -/
+@[simp]
+theorem orbitFourierCoeff_eq_self_iff {u : Y → ℂ} :
+    orbitFourierCoeff T k u = u ↔ IsCircleMode T k u :=
+  ⟨fun h ↦ h ▸ isCircleMode_orbitFourierCoeff k u, fun h ↦ by
+    rw [h.orbitFourierCoeff_eq, ite_eq_left rfl]⟩
+
+/-- The projections are mutually annihilating idempotents. -/
+theorem orbitFourierCoeff_orbitFourierCoeff (j k : ℤ) (u : Y → ℂ) :
+    orbitFourierCoeff T j (orbitFourierCoeff T k u) =
+      if j = k then orbitFourierCoeff T k u else 0 :=
+  (isCircleMode_orbitFourierCoeff k u).orbitFourierCoeff_eq j
+
+@[simp]
+theorem orbitFourierCoeff_idem (k : ℤ) (u : Y → ℂ) :
+    orbitFourierCoeff T k (orbitFourierCoeff T k u) = orbitFourierCoeff T k u :=
+  orbitFourierCoeff_eq_self_iff.mpr (isCircleMode_orbitFourierCoeff k u)
+
+/-- Only the constant coefficient can be nonzero at a fixed point. -/
+theorem orbitFourierCoeff_apply_of_mem_fixedPoints (k : ℤ) (u : Y → ℂ) {y : Y}
+    (hy : y ∈ AddAction.fixedPoints (AddCircle T) Y) :
+    orbitFourierCoeff T k u y = if k = 0 then u y else 0 := by
+  rw [orbitFourierCoeff_apply]
+  simp_rw [AddAction.mem_fixedPoints.mp hy]
+  rw [AddCircle.fourierCoeff_const, Pi.single_apply]
+
+end Coefficients
+
 variable [TopologicalSpace Y]
 
 /-- The continuous complex-linear projection onto mode `k`. For the compact-open
@@ -87,7 +182,7 @@ topology, control on the union of the orbits through a compact set suffices. -/
 def orbitFourierProj (T : ℝ) [Fact (0 < T)] [AddAction (AddCircle T) Y]
     [ContinuousVAdd (AddCircle T) Y] (k : ℤ) : C(Y, ℂ) →L[ℂ] C(Y, ℂ) :=
   let P : C(Y, ℂ) →ₗ[ℂ] C(Y, ℂ) := {
-    toFun u := ⟨fun y ↦ AddCircle.fourierCoeff (fun t : AddCircle T ↦ u (t +ᵥ y)) k, by
+    toFun u := ⟨orbitFourierCoeff T k u, by
       apply continuous_parametric_integral_of_compactSpace haarAddCircle
         (f := fun y t ↦ AddCircle.fourier (-k) t • u (t +ᵥ y))
       unfold Function.uncurry
@@ -128,29 +223,29 @@ theorem orbitFourierProj_apply (k : ℤ) (u : C(Y, ℂ)) (y : Y) :
     orbitFourierProj T k u y = AddCircle.fourierCoeff (fun t : AddCircle T ↦ u (t +ᵥ y)) k :=
   (rfl)
 
+/-- The underlying function of the continuous projection is the orbit coefficient. -/
+theorem coe_orbitFourierProj (k : ℤ) (u : C(Y, ℂ)) :
+    ⇑(orbitFourierProj T k u) = orbitFourierCoeff T k u :=
+  (rfl)
+
 /-- Changing the origin on an orbit multiplies its coefficient by the positive character. -/
 @[simp]
 theorem isCircleMode_orbitFourierProj (k : ℤ) (u : C(Y, ℂ)) :
     IsCircleMode T k (orbitFourierProj T k u) := by
-  intro y t
-  simp only [orbitFourierProj_apply, ← add_vadd]
-  exact fourierCoeff_comp_add_right (fun s : AddCircle T ↦ u (s +ᵥ y)) t k
+  rw [coe_orbitFourierProj]
+  exact isCircleMode_orbitFourierCoeff k u
 
 /-- Projection preserves a pure mode at its own index and kills it at every other index. -/
 theorem IsCircleMode.orbitFourierProj_eq {u : C(Y, ℂ)} (hu : IsCircleMode T k u) (j : ℤ) :
     orbitFourierProj T j u = if j = k then u else 0 := by
-  ext y
-  rw [orbitFourierProj_apply]
-  simp_rw [hu y, mul_comm _ (u y)]
-  rw [AddCircle.fourierCoeff_const_mul, AddCircle.fourierCoeff_fourier]
-  by_cases h : j = k <;> simp [h]
+  apply ContinuousMap.coe_injective
+  rw [coe_orbitFourierProj, hu.orbitFourierCoeff_eq, apply_ite DFunLike.coe, FunLike.coe_zero]
 
 /-- The fixed functions of a projection are exactly the functions of that mode. -/
 @[simp]
 theorem orbitFourierProj_eq_self_iff {u : C(Y, ℂ)} :
-    orbitFourierProj T k u = u ↔ IsCircleMode T k u :=
-  ⟨fun h ↦ h ▸ isCircleMode_orbitFourierProj k u, fun h ↦ by
-    rw [h.orbitFourierProj_eq, ite_eq_left rfl]⟩
+    orbitFourierProj T k u = u ↔ IsCircleMode T k u := by
+  rw [← ContinuousMap.coe_injective.eq_iff, coe_orbitFourierProj, orbitFourierCoeff_eq_self_iff]
 
 /-- The range of the projection is the space of continuous functions of mode `k`. -/
 @[simp high] -- Apply before LinearMap.mem_range' expands membership in an arbitrary range.
@@ -175,36 +270,30 @@ theorem orbitFourierProj_idem (k : ℤ) (u : C(Y, ℂ)) :
 theorem orbitFourierProj_apply_of_mem_fixedPoints (k : ℤ) (u : C(Y, ℂ)) {y : Y}
     (hy : y ∈ AddAction.fixedPoints (AddCircle T) Y) :
     orbitFourierProj T k u y = if k = 0 then u y else 0 := by
-  rw [orbitFourierProj_apply]
-  simp_rw [AddAction.mem_fixedPoints.mp hy]
-  rw [AddCircle.fourierCoeff_const, Pi.single_apply]
+  rw [coe_orbitFourierProj]
+  exact orbitFourierCoeff_apply_of_mem_fixedPoints k u hy
 
 /-- Pullback by a continuous equivariant map commutes with each projection. -/
 theorem orbitFourierProj_comp {Z : Type*} [TopologicalSpace Z] [AddAction (AddCircle T) Z]
     [ContinuousVAdd (AddCircle T) Z] (k : ℤ) (u : C(Y, ℂ)) (f : C(Z, Y))
     (hf : ∀ (t : AddCircle T) (z : Z), f (t +ᵥ z) = t +ᵥ f z) :
     orbitFourierProj T k (u.comp f) = (orbitFourierProj T k u).comp f := by
-  ext z
-  simp only [orbitFourierProj_apply, ContinuousMap.comp_apply, hf]
+  apply ContinuousMap.coe_injective
+  simp only [coe_orbitFourierProj, ContinuousMap.coe_comp, orbitFourierCoeff_comp k u f hf]
 
 /-- Complex conjugation reverses the mode index. -/
 @[simp]
 theorem orbitFourierProj_star (k : ℤ) (u : C(Y, ℂ)) :
     orbitFourierProj T k (star u) = star (orbitFourierProj T (-k) u) := by
-  ext y
-  simp only [orbitFourierProj_apply, ContinuousMap.star_apply, fourierCoeff_star]
+  apply ContinuousMap.coe_injective
+  simp only [coe_orbitFourierProj, ContinuousMap.coe_star, orbitFourierCoeff_star]
 
 /-- A factor of mode `k` shifts the projection index by `k`. -/
 theorem IsCircleMode.orbitFourierProj_mul {f : C(Y, ℂ)} (hf : IsCircleMode T k f)
     (j : ℤ) (u : C(Y, ℂ)) :
     orbitFourierProj T j (f * u) = f * orbitFourierProj T (j - k) u := by
-  ext y
-  simp only [orbitFourierProj_apply, mul_apply, hf y, AddCircle.fourierCoeff,
-    smul_eq_mul, ← integral_const_mul]
-  congr 1
-  funext t
-  rw [neg_sub, sub_eq_add_neg, AddCircle.fourier_add]
-  ring
+  apply ContinuousMap.coe_injective
+  simp only [coe_orbitFourierProj, FunLike.coe_mul, hf.orbitFourierCoeff_mul]
 
 /-- Continuous functions are determined by their projections, even on noncompact spaces. -/
 theorem eq_of_forall_orbitFourierProj_eq {u v : C(Y, ℂ)}
