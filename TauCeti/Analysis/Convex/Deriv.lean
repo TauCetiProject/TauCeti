@@ -193,13 +193,9 @@ intercept `d ≥ 0`: it lies above `ψ` on `(0, ∞)` and touches it at `x`. -/
 theorem exists_le_mul_add {ψ : ℝ → ℝ} (hψ : ConcaveOn ℝ (Ioi 0) ψ)
     (hψ₀ : ∀ r, 0 < r → 0 ≤ ψ r) {x : ℝ} (hx : 0 < x) :
     ∃ k d : ℝ, 0 ≤ k ∧ 0 ≤ d ∧ (∀ r, 0 < r → ψ r ≤ k * r + d) ∧ ψ x = k * x + d := by
-  -- The tangent line of the convex function `-ψ` at `x`, with the right derivative as slope.
-  set k := -derivWithin (-ψ) (Ioi x) x with hk_def
+  obtain ⟨k, hline⟩ := hψ.exists_slope_forall_le (t := x) (by rwa [interior_Ioi])
   have htan (r : ℝ) (hr : 0 < r) : ψ r ≤ k * r + (ψ x - k * x) := by
-    have h := hψ.neg.add_rightDeriv_mul_sub_le (x := x) (by rwa [interior_Ioi]) (mem_Ioi.2 hr)
-    rw [← neg_neg (derivWithin (-ψ) (Ioi x) x), ← hk_def] at h
-    simp only [Pi.neg_apply] at h
-    linarith
+    linarith [hline r hr]
   -- The slope is nonnegative since `ψ` is nondecreasing, and the intercept since `ψ ≥ 0`.
   have hk : 0 ≤ k := by
     have hmono := hψ.monotoneOn_Ioi_of_nonneg hψ₀ (mem_Ioi.2 hx)

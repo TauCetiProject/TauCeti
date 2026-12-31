@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Concavity
 
 /-!
 # Darboux sums and decreasing integrable functions
@@ -309,15 +310,13 @@ private theorem integral_mem_Icc_endpoint_sums {x : ℕ → ℝ} {n : ℕ}
       exact hcell k hk).intervalIntegrable
   rw [← intervalIntegral.sum_integral_adjacent_intervals (a := x) hint]
   constructor <;> refine Finset.sum_le_sum fun k hk ↦ ?_ <;> replace hk := Finset.mem_range.1 hk
-  · calc f (x (k + 1)) * (x (k + 1) - x k)
-        = ∫ _ in x k..x (k + 1), f (x (k + 1)) := by simp [mul_comm]
-      _ ≤ _ := intervalIntegral.integral_mono_on (hmono k hk) (by simp) (hint k hk) fun t ht ↦
-        hcell k hk ht (right_mem_Icc.2 (hmono k hk)) ht.2
-  · calc (∫ t in x k..x (k + 1), f t)
-        ≤ ∫ _ in x k..x (k + 1), f (x k) :=
-          intervalIntegral.integral_mono_on (hmono k hk) (hint k hk) (by simp) fun t ht ↦
-            hcell k hk (left_mem_Icc.2 (hmono k hk)) ht ht.1
-      _ = _ := by simp [mul_comm]
+  all_goals
+    have hl := left_mem_Icc.2 (hmono k hk)
+    have hr := right_mem_Icc.2 (hmono k hk)
+  · simpa using (hcell k hk).mul_sub_le_intervalIntegral_sub (convex_Icc _ _) hl hr hl
+  · have h := (hcell k hk).mul_sub_le_intervalIntegral_sub (convex_Icc _ _) hl hl hr
+    rw [intervalIntegral.integral_same] at h
+    linarith only [h]
 
 /-- The right endpoint sum on a nondecreasing grid bounds the integral from below
 when the function decreases between the first and last nodes. -/
