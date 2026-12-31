@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Differential
 import TauCeti.AlgebraicTopology.Singular.Cubical.Augment
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification.IndexOne
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The degree-zero part of the Barraud–Cornea cocycle of Floer moduli spaces
@@ -130,20 +131,6 @@ variable
     x ≠ y → (floerTrajectorySpace ω H J x y).Nonempty → ind y < ind x)
   {x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M]
-  [Fintype (contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)] in
-include hdense in
-/-- Levels which are dense between the actions of the orbits separate them. -/
-private theorem exists_mem_Ioo_of_dense :
-    ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      ∀ y ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        contractibleLoopAction ω.val H x < contractibleLoopAction ω.val H y →
-          ∃ i, c i ∈ Ioo (contractibleLoopAction ω.val H x) (contractibleLoopAction ω.val H y) := by
-  intro x hx y hy hlt
-  obtain ⟨m, hm⟩ := exists_between hlt
-  obtain ⟨-, hmc, i, rfl⟩ := mem_closure_iff.1 (hdense ⟨y, hy⟩ ⟨x, hx⟩ hm) _ isOpen_Ioo hm
-  exact ⟨i, hmc⟩
-
 include hind in
 /-- **Between consecutive indices the truncated Barraud–Cornea cocycle is the Floer differential
 with monodromy.** Let the index drop along every Floer trajectory between different orbits, and let
@@ -162,7 +149,8 @@ theorem loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m_eq_finsum
           (NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0)
             (floerModuliSpaceRecord hω hωe hH hHper hJ hJper hJt hJ₀ c hne q)) := by
   have hrec := (isHomeomorph_floerModuliSpaceRecord_of_index_le_add_one hind hω hH hHper hJ hJper
-    hJt hωe hJ₀ (exists_mem_Ioo_of_dense hdense) hne hxy).bijective
+    hJt hωe hJ₀ (fun hlt ↦ exists_mem_Ioo_of_Ioo_subset_closure_range (c := c) hlt (hdense x y))
+    hne hxy).bijective
   rw [loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m,
     finsum_comp (g := fun w ↦
       MonoidAlgebra.single (MooreLoopSpace.fundamentalGroupHom y₀
@@ -178,8 +166,8 @@ include hind in
 the index drop along every Floer trajectory between different orbits, let `ind x = ind y + 1`, and
 let the chain of `S` give every trajectory from `x` to `y` the coefficient `1`. Then the truncated
 entry at `(x, y)`, the sum of the classes of the loops of the trajectories, has as augmentation the
-number of Floer trajectories from `x` to `y` up to translation. There are finitely many, since the
-chain is a finite sum. -/
+number of Floer trajectories from `x` to `y` up to translation. If `R` is nontrivial there are
+finitely many, since the chain is a finite sum. -/
 theorem augmentation_loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m
     (hxy : ind x = ind y + 1)
     (hS : ∀ w, NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0) w = 1) :
@@ -188,7 +176,8 @@ theorem augmentation_loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m
       Nat.card (FloerModuliSpace ω H J x y) := by
   have hne : x.val ≠ y.val := fun h ↦ by rw [Subtype.ext h] at hxy; lia
   rw [← natCard_floerBrokenTrajectorySpace_of_index_le_add_one hind hω hH hHper hJ hJper hJt hωe
-      hJ₀ (exists_mem_Ioo_of_dense hdense) hne hxy.le,
+      hJ₀ (fun hlt ↦ exists_mem_Ioo_of_Ioo_subset_closure_range (c := c) hlt (hdense x y)) hne
+      hxy.le,
     loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m, map_finsuppSum]
   simp only [MonoidAlgebra.augmentation_single]
   rcases subsingleton_or_nontrivial R with hR | hR
@@ -230,9 +219,6 @@ theorem zeroEquiv_chain_apply_eq_one_of_isRepresenting_floerBrokenTrajectorySpac
     {hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v}
     {hc : ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ∀ i, c i ≠ contractibleLoopAction ω.val H x}
-    (hdense : ∀ x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      Ioo (contractibleLoopAction ω.val H y) (contractibleLoopAction ω.val H x) ⊆
-        closure (range c))
     (k : Type) [CommRing k] [Subsingleton kˣ]
     {μ : ∀ x y : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       ((TopPair.ofSubset (X := TopCat.of (floerBrokenTrajectorySpace ω H J c x y))
@@ -252,10 +238,14 @@ theorem zeroEquiv_chain_apply_eq_one_of_isRepresenting_floerBrokenTrajectorySpac
     [DiscreteTopology (FloerModuliSpace ω H J x y)] (w : floerBrokenTrajectorySpace ω H J c x y) :
     NormalizedCubicalChain.zeroEquiv _ k (S.chain x y 0) w = 1 := by
   have hne : x.val ≠ y.val := fun h ↦ by rw [Subtype.ext h] at hxy; lia
-  -- The compactified moduli space is discrete with empty boundary.
-  have : DiscreteTopology (floerBrokenTrajectorySpace ω H J c x y) :=
-    (isHomeomorph_floerModuliSpaceRecord_of_index_le_add_one hind hω hH hHper hJ hJper hJt hωe hJ₀
-      (exists_mem_Ioo_of_dense hdense) hne hxy.le).homeomorph.symm.isEmbedding.discreteTopology
+  -- The compactified moduli space is discrete with empty boundary. Without levels between the
+  -- actions it has at most one point.
+  have : DiscreteTopology (floerBrokenTrajectorySpace ω H J c x y) := by
+    rcases (floerLevels ω H c x y).eq_empty_or_nonempty with hl | hl
+    · have := isEmpty_coe_sort.2 hl
+      infer_instance
+    · exact (isHomeomorph_floerModuliSpaceRecord_of_index_le_add_one hind hω hH hHper hJ hJper hJt
+        hωe hJ₀ (fun _ ↦ hl) hne hxy.le).homeomorph.symm.isEmbedding.discreteTopology
   have hw : w ∉ floerBrokenTrajectorySpaceBoundary ω H J c x y := by
     rw [floerBrokenTrajectorySpaceBoundary_eq_empty_of_index_le_add_one hind hω hH hHper hJ hJper
       hJt hxy.le]
@@ -320,9 +310,7 @@ theorem augmentation_loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m_eq_floe
   by_cases hxy : ind x = ind y + 1
   · rw [augmentation_loopChainToGroupAlgebra_floerBarraudCorneaCocycle_m hσ.isNondegenerate hωe hH
         hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S hind hxy (hS x y hxy),
-      floerDifferentialKernel_def, floerTrajectoryCount_eq_natCard]
-    rw [hgr, hgr] at hxy
-    lia
+      floerDifferentialKernel_def, floerTrajectoryCount_eq_natCard (by rw [hgr, hgr] at hxy; lia)]
   · -- Otherwise both sides vanish for degree reasons.
     rw [loopChainToGroupAlgebra_eq_zero_of_mem (by lia)
       ((floerBarraudCorneaCocycle hσ.isNondegenerate hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ

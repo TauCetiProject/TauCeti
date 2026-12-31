@@ -13,9 +13,10 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification
 Let `(M, ω)` be a closed weakly exact symplectic manifold, `H` a one-periodic Hamiltonian and `J`
 a one-periodic family of `ω`-tame almost complex structures. Let `ind` be a grading of the
 contractible one-periodic orbits of `H` by integers which drops along every Floer trajectory
-between different orbits. For regular data on a symplectically aspherical manifold the
-Conley–Zehnder index is such a grading: the trajectories from `x` to `y` form a manifold of
-dimension `ind x - ind y`, on which the translations act freely if `x ≠ y`.
+between different orbits. For regular data on a symplectically aspherical manifold minus the
+Conley–Zehnder grading `TauCeti.Floer.CappedOrbit.hamiltonianGrading` is such a grading: the
+trajectories from `x` to `y` form a manifold of dimension `ind x - ind y`, on which the
+translations act freely if `x ≠ y`.
 
 Each component of a broken trajectory lowers the index by at least one, so a broken trajectory from
 `x` to `y` has at most `ind x - ind y` components
@@ -139,15 +140,13 @@ variable (hωe : IsWeaklyExact ω.val)
   (hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v)
 
 /-- **In index difference at most one the compactified moduli space is the moduli space.** Let the
-index drop along every Floer trajectory between different orbits, and let the levels separate the
-actions of the orbits. If `x ≠ y` and `ind x ≤ ind y + 1`, sending a Floer trajectory from `x` to
-`y`, up to translation, to its record is a homeomorphism of the moduli space onto its
-compactification. -/
+index drop along every Floer trajectory between different orbits, and let some level lie between
+the actions of `y` and `x` if the action drops from `x` to `y`. If `x ≠ y` and
+`ind x ≤ ind y + 1`, sending a Floer trajectory from `x` to `y`, up to translation, to its record
+is a homeomorphism of the moduli space onto its compactification. -/
 theorem isHomeomorph_floerModuliSpaceRecord_of_index_le_add_one
-    (hsep : ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      ∀ y ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        contractibleLoopAction ω.val H x < contractibleLoopAction ω.val H y →
-          ∃ i, c i ∈ Ioo (contractibleLoopAction ω.val H x) (contractibleLoopAction ω.val H y))
+    (hlev : contractibleLoopAction ω.val H y < contractibleLoopAction ω.val H x →
+      (floerLevels ω H c x y).Nonempty)
     (hne : x.val ≠ y.val) (hxy : ind x ≤ ind y + 1) :
     IsHomeomorph (floerModuliSpaceRecord hω hωe hH hHper hJ hJper hJt hJ₀ c hne) := by
   have hsurj : Surjective (floerModuliSpaceRecord hω hωe hH hHper hJ hJper hJt hJ₀ c hne) := by
@@ -160,22 +159,20 @@ theorem isHomeomorph_floerModuliSpaceRecord_of_index_le_add_one
   · -- Along a trajectory the action drops, so there is a level between the actions of `x` and `y`.
     obtain ⟨u, -⟩ := Quotient.exists_rep m
     exact isEmbedding_floerModuliSpaceRecord hω hωe hH hHper hJ hJper hJt hJ₀ hne
-      (hsep y y.property x x.property ((mem_floerTrajectorySpace.1
-        u.property).contractibleLoopAction_lt hω hωe hH hHper hJ hJper hJt hJ₀ hne))
+      (hlev ((mem_floerTrajectorySpace.1 u.property).contractibleLoopAction_lt hω hωe hH hHper hJ
+        hJper hJt hJ₀ hne))
 
 include hωe hJ₀ in
 /-- **Counting broken trajectories in index difference at most one.** Under the assumptions of
 `TauCeti.SmoothTwoForm.isHomeomorph_floerModuliSpaceRecord_of_index_le_add_one`, the compactified
 moduli space has as many points as the moduli space. -/
 theorem natCard_floerBrokenTrajectorySpace_of_index_le_add_one
-    (hsep : ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      ∀ y ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-        contractibleLoopAction ω.val H x < contractibleLoopAction ω.val H y →
-          ∃ i, c i ∈ Ioo (contractibleLoopAction ω.val H x) (contractibleLoopAction ω.val H y))
+    (hlev : contractibleLoopAction ω.val H y < contractibleLoopAction ω.val H x →
+      (floerLevels ω H c x y).Nonempty)
     (hne : x.val ≠ y.val) (hxy : ind x ≤ ind y + 1) :
     Nat.card (floerBrokenTrajectorySpace ω H J c x y) = Nat.card (FloerModuliSpace ω H J x y) :=
   (Nat.card_congr (isHomeomorph_floerModuliSpaceRecord_of_index_le_add_one hind hω hH hHper hJ
-    hJper hJt hωe hJ₀ hsep hne hxy).homeomorph.toEquiv).symm
+    hJper hJt hωe hJ₀ hlev hne hxy).homeomorph.toEquiv).symm
 
 variable (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
   IsNondegenerateFixedPt I
@@ -201,8 +198,8 @@ theorem compactSpace_floerModuliSpace_of_index_le_add_one (hxy : ind x ≤ ind y
     isCompact_iff_compactSpace.1 <| isCompact_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper
       hJt hJ₀ (fun x hx i h ↦ hCc x hx (h ▸ i.property)) hnd
   have hhom := isHomeomorph_floerModuliSpaceRecord_of_index_le_add_one (c := (Subtype.val : C → ℝ))
-    hind hω hH hHper hJ hJper hJt hωe hJ₀ (fun x hx y hy hlt ↦
-      let ⟨l, hl, hl'⟩ := hCsep x hx y hy hlt; ⟨⟨l, hl⟩, hl'⟩) hne hxy
+    hind hω hH hHper hJ hJper hJt hωe hJ₀ (fun hlt ↦
+      let ⟨l, hl, hl'⟩ := hCsep y y.property x x.property hlt; ⟨⟨l, hl⟩, hl'⟩) hne hxy
   exact hhom.homeomorph.symm.compactSpace
 
 /-- **Finitely many trajectories in index difference at most one.** Under the assumptions of
