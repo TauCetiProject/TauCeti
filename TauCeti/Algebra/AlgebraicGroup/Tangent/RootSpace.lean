@@ -90,6 +90,8 @@ which `Φ` is read off.
   `Spec L`.
 * `BialgHom.dualCotangentMap_mem_adjointWeightSpace_iff_of_injective`: more generally, an
   injective differential detects these weight spaces.
+* `BialgHom.dualCotangentMap_injective_iff_forall_injOn`: a differential is injective exactly when
+  it is injective on every adjoint weight space.
 * `BialgHom.nontrivialAdjointWeights_subset_comp_of_injOn`: a differential that is injective on the
   nontrivial weight spaces preserves the nontrivial adjoint weights. So those of a closed subgroup
   are among those of the whole group.
@@ -593,6 +595,55 @@ theorem _root_.BialgHom.projection_dualCotangentMap (φ : H →ₐc[R] L)
     (fun _ hx ↦ h α hx) (fun _ hx ↦ hne hx) y
 
 end Functoriality
+
+/-- **Injectivity of a differential can be tested on the weight spaces.** Let `D(M) → K → G` be
+homomorphisms. The differential `Lie K → Lie G` is injective exactly when it is injective on every
+weight space of `D(M)` on `Lie K`. Only the cotangent space of `K` has to be finite projective. -/
+theorem _root_.BialgHom.dualCotangentMap_injective_iff_forall_injOn {H' : Type*}
+    [CommRing H'] [HopfAlgebra R H'] (φ : H' →ₐc[R] H) (π : H →ₐc[R] MonoidAlgebra R M) :
+    Function.Injective (dualCotangentMap φ) ↔
+      ∀ α, Set.InjOn (dualCotangentMap φ) (adjointWeightSpace π α) := by
+  classical
+  refine ⟨fun h _ ↦ h.injOn, fun h ↦ (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := (isInternal_adjointWeightSpace π).2 x
+  -- `d α` is the image in `Lie G` of the component of weight `α`, and these images add up to zero.
+  let d (α : M) := derivationComp φ (cotangentLinearEquiv (B := R) (y α).val)
+  have hd : ∑ α ∈ y.support, d α = 0 := by
+    rw [DirectSum.coeAddMonoidHom_eq_dfinsuppSum, DFinsupp.sum] at hx
+    simpa only [map_sum, cotangentLinearEquiv_dualCotangentMap, map_zero] using
+      congrArg (cotangentLinearEquiv (B := R)) hx
+  -- The differential commutes with the adjoint action, so the image in `G` of the universal point
+  -- of `D(M)` multiplies `d α` by the basis element `[α]` of `R[M]`.
+  let ρ := adjointRepresentation R H' (MonoidAlgebra R M)
+    (BialgHom.mapDomain φ (toConv π.toAlgHom))
+  have hρ (α : M) : ρ (mapValue (Algebra.ofId R _) (d α)) =
+      MonoidAlgebra.single α (1 : R) • mapValue (Algebra.ofId R _) (d α) := by
+    rw [mapValue_derivationComp, ← derivationComp_adjointRepresentation,
+      adjointRepresentation_apply,
+      (π.mem_adjointWeightSpace_iff_adDerivation α _).mp (y α).property,
+      ← derivationCompLieHom_apply, _root_.map_smul, derivationCompLieHom_apply]
+  -- Applying this action to the sum of the `d α` separates the weights.
+  have hsum : ∑ α ∈ y.support, MonoidAlgebra.single α (1 : R) •
+      mapValue (Algebra.ofId R (MonoidAlgebra R M)) (d α) = 0 := by
+    simpa only [map_sum, hρ, map_zero] using
+      congrArg (fun z ↦ ρ (mapValue (Algebra.ofId R (MonoidAlgebra R M)) z)) hd
+  have hcoeff (α β : M) : mapValueLinear (Comodule.monoidCoeff R M β)
+      (MonoidAlgebra.single α (1 : R) • mapValue (Algebra.ofId R (MonoidAlgebra R M)) (d α)) =
+        if α = β then d α else 0 := by
+    rcases eq_or_ne α β with rfl | hαβ
+    · simp
+    · ext
+      simp [hαβ, hαβ.symm]
+  suffices y = 0 by rw [this, map_zero]
+  refine DFinsupp.ext fun β ↦ Subtype.ext (h β (y β).property (zero_mem _) ?_)
+  rw [DFinsupp.zero_apply, ZeroMemClass.coe_zero, map_zero]
+  refine (cotangentLinearEquiv (B := R)).injective ?_
+  rw [cotangentLinearEquiv_dualCotangentMap, map_zero]
+  have hβ := congrArg (mapValueLinear (Comodule.monoidCoeff R M β)) hsum
+  simp only [map_sum, hcoeff, Finset.sum_ite_eq', map_zero, DFinsupp.mem_support_toFun] at hβ
+  by_cases hy : y β = 0
+  · rw [hy, ZeroMemClass.coe_zero, map_zero, map_zero]
+  · rwa [ite_eq_left hy] at hβ
 
 section Transport
 

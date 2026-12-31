@@ -5,13 +5,16 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Etale
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tensor
 public import Mathlib.RingTheory.Etale.Descent
 public import Mathlib.RingTheory.RingHom.Unramified
+import Mathlib.RingTheory.Unramified.Field
 import Mathlib.RingTheory.Unramified.Finite
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.FiniteEtale
 import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.RingTheory.Unramified.Diagonal
 
@@ -21,7 +24,9 @@ import TauCeti.RingTheory.Unramified.Diagonal
 The scheme-theoretic kernel of a morphism of affine groups of finite type over a field is
 étale exactly when the differential at the identity is injective. In particular this detects
 whether the kernel of an isogeny has infinitesimal structure. Neither the source nor the target
-is assumed smooth, and the ground field need not be perfect.
+is assumed smooth, and the ground field need not be perfect. If the source is connected, then a
+kernel of this kind is central
+(`TauCeti.CommHopfAlgCat.isCentral_kernelHopfIdeal_of_derivationCompLieHom_injective`).
 
 A faithfully flat affine group homomorphism over any commutative base ring is étale
 exactly when its scheme-theoretic kernel is étale. Thus, over a field, a faithfully flat
@@ -138,13 +143,8 @@ cotangent duals. -/
 theorem dualCotangentMap_injective_of_etaleKernel [Algebra.FiniteType k K] {f : H ⟶ K}
     (hker : Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal)) :
     Function.Injective (Derivation.dualCotangentMap f.hom) := by
-  have hinj := (algebraEtale_quotient_kernelHopfIdeal_iff f).mp hker
-  intro x y hxy
-  apply (Derivation.cotangentLinearEquiv (R := k) (A := K) (B := k)).injective
-  apply hinj
-  rw [derivationCompLieHom_apply, derivationCompLieHom_apply]
-  simpa only [Derivation.cotangentLinearEquiv_dualCotangentMap] using
-    congrArg (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)) hxy
+  rw [f.hom.dualCotangentMap_injective_iff, ← funext (derivationCompLieHom_apply f.hom)]
+  exact (algebraEtale_quotient_kernelHopfIdeal_iff f).mp hker
 
 /-- An affine group morphism from a finite-type source over a field with injective differential
 has a finite scheme-theoretic kernel. -/
@@ -155,6 +155,18 @@ theorem moduleFinite_quotient_kernelHopfIdeal_of_derivationCompLieHom_injective
   have : Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal) :=
     (algebraEtale_quotient_kernelHopfIdeal_iff f).mpr hf
   exact Algebra.FormallyUnramified.finite_of_free k _
+
+/-- An affine group morphism from a connected finite-type source over a field with injective
+differential has a central scheme-theoretic kernel. -/
+theorem isCentral_kernelHopfIdeal_of_derivationCompLieHom_injective [Algebra.FiniteType k K]
+    [ConnectedSpace (PrimeSpectrum K)] {f : H ⟶ K}
+    (hf : Function.Injective (derivationCompLieHom (B := k) f.hom)) :
+    (kernelHopfIdeal f).IsCentral := by
+  have := moduleFinite_quotient_kernelHopfIdeal_of_derivationCompLieHom_injective hf
+  have := (algebraEtale_quotient_kernelHopfIdeal_iff f).mpr hf
+  have : IsReduced (K ⧸ (kernelHopfIdeal f).toIdeal) :=
+    Algebra.FormallyUnramified.isReduced_of_field k _
+  exact (isNormal_kernelHopfIdeal f).isCentral_of_finite_of_isReduced_of_connectedSpace
 
 end TauCeti.CommHopfAlgCat
 
