@@ -174,19 +174,23 @@ noncomputable def leftActionAlgHom (hM : IsNondegenerate A H M) : U →ₐ[A] Mo
 
 variable {U}
 
+/-- `leftActionAlgHom` is the scalar multiplication of `moduleOfLeftAction`. -/
+theorem leftActionAlgHom_apply (hM : IsNondegenerate A H M) (u : U) (m : M) :
+    letI := hM.moduleOfLeftAction U
+    hM.leftActionAlgHom U u m = u • m :=
+  (rfl)
+
 /-- `u` acts on `m` as `u e ∈ H`, for any `e ∈ H` that fixes `m`. -/
 theorem leftActionAlgHom_apply_of_smul_eq (hM : IsNondegenerate A H M) (u : U) {e : H} {m : M}
     (he : (e : Unitization A H) • m = m) :
-    hM.leftActionAlgHom U u m = ((u • e : H) : Unitization A H) • m :=
-  -- `hM.leftActionAlgHom U u m` is by definition `u • m`
-  hM.moduleOfLeftAction_smul u he
+    hM.leftActionAlgHom U u m = ((u • e : H) : Unitization A H) • m := by
+  rw [leftActionAlgHom_apply, hM.moduleOfLeftAction_smul u he]
 
 /-- `u (x m) = (u x) m` for `x ∈ H`. -/
 @[simp]
 theorem leftActionAlgHom_apply_inr_smul (hM : IsNondegenerate A H M) (u : U) (x : H) (m : M) :
-    hM.leftActionAlgHom U u ((x : Unitization A H) • m) = ((u • x : H) : Unitization A H) • m :=
-  -- `hM.leftActionAlgHom U u m` is by definition `u • m`
-  hM.moduleOfLeftAction_smul_inr_smul u x m
+    hM.leftActionAlgHom U u ((x : Unitization A H) • m) = ((u • x : H) : Unitization A H) • m := by
+  rw [leftActionAlgHom_apply, moduleOfLeftAction_smul_inr_smul]
 
 /-- A map between nondegenerate modules that commutes with the action of `H` commutes with the
 action of `U`. The map need not be additive. -/
@@ -194,9 +198,8 @@ theorem map_leftActionAlgHom {N : Type*} [AddCommMonoid N] [Module (Unitization 
     [Module A N] [IsScalarTower A (Unitization A H) N] (hM : IsNondegenerate A H M)
     (hN : IsNondegenerate A H N) (f : M → N)
     (hf : ∀ (x : H) (m : M), f ((x : Unitization A H) • m) = (x : Unitization A H) • f m)
-    (u : U) (m : M) : f (hM.leftActionAlgHom U u m) = hN.leftActionAlgHom U u (f m) :=
-  -- both sides are by definition the actions of `u`
-  hM.map_moduleOfLeftAction_smul hN f hf u m
+    (u : U) (m : M) : f (hM.leftActionAlgHom U u m) = hN.leftActionAlgHom U u (f m) := by
+  rw [leftActionAlgHom_apply, leftActionAlgHom_apply, hM.map_moduleOfLeftAction_smul hN f hf]
 
 end AlgHom
 

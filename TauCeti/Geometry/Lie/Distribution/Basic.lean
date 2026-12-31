@@ -116,7 +116,7 @@ theorem eval_apply (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (T : CompactlySupp
 theorem exists_eval_ne_zero {T : CompactlySupportedDistribution I G} (hT : T ≠ 0) :
     ∃ f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯, eval f T ≠ 0 := by
   contrapose! hT
-  exact ext hT
+  exact ext fun f ↦ by simpa using hT f
 
 /-! ### Support -/
 

@@ -84,12 +84,34 @@ private def deltaMultiplier : K →* (archimedeanHeckeAlgebra I K).toSubmodule.l
   map_one' := Subtype.ext <| by simp
   map_mul' k l := Subtype.ext <| by simp
 
+private theorem coe_deltaMultiplier (k : K) :
+    (deltaMultiplier I K k : CompactlySupportedDistribution I G) = delta (k : G) :=
+  rfl
+
 variable (I K) in
 /-- The enveloping algebra, as left multipliers of the Hecke algebra. -/
 private def envelopingMultiplier : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
     (archimedeanHeckeAlgebra I K).toSubmodule.leftOrder :=
   ofEnvelopingAlgebra.codRestrict _ fun u ↦ Submodule.mem_leftOrder_iff.2 fun _ ↦
     ofEnvelopingAlgebra_mul_mem_archimedeanHeckeAlgebra u
+
+private theorem coe_envelopingMultiplier
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
+    (envelopingMultiplier I K u : CompactlySupportedDistribution I G) = ofEnvelopingAlgebra u :=
+  AlgHom.coe_codRestrict ..
+
+private theorem deltaMultiplier_smul (k : K) (T : archimedeanHeckeAlgebra I K) :
+    deltaMultiplier I K k • T = ⟨delta (k : G) * (T : CompactlySupportedDistribution I G),
+      delta_mul_mem_archimedeanHeckeAlgebra k.property T.property⟩ :=
+  Subtype.ext <| by rw [NonUnitalSubalgebra.coe_leftOrder_smul, coe_deltaMultiplier]
+
+private theorem envelopingMultiplier_smul
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (T : archimedeanHeckeAlgebra I K) :
+    envelopingMultiplier I K u • T =
+      ⟨ofEnvelopingAlgebra u * (T : CompactlySupportedDistribution I G),
+        ofEnvelopingAlgebra_mul_mem_archimedeanHeckeAlgebra u T.property⟩ :=
+  Subtype.ext <| by rw [NonUnitalSubalgebra.coe_leftOrder_smul, coe_envelopingMultiplier]
 
 /-- A copy of a nondegenerate module `M` over the Hecke algebra `H(𝔤, K)`, which carries the actions
 of `𝔤_ℂ` and `K` determined by that of `H(𝔤, K)`. It is identified with `M` by
@@ -182,6 +204,7 @@ private theorem representation_eq :
   exact (UniversalEnvelopingAlgebra.representation_ι_apply ℂ _ _ x v).trans (lie_eq hM x v)
 
 /-- **The enveloping algebra acts by convolution**: `u (T v) = (u * T) v`. -/
+@[simp]
 theorem representation_smul (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     (T : archimedeanHeckeAlgebra I K) (v : GKCarrier hM) :
     UniversalEnvelopingAlgebra.representation ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (GKCarrier hM) u
@@ -189,25 +212,17 @@ theorem representation_smul (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] Gr
       ((⟨ofEnvelopingAlgebra u * T, ofEnvelopingAlgebra_mul_mem_archimedeanHeckeAlgebra u
         T.property⟩ : archimedeanHeckeAlgebra I K) :
           Unitization ℂ (archimedeanHeckeAlgebra I K)) • v := by
-  rw [representation_eq, AlgHom.comp_apply, multiplierAction_smul]
-  congr 2
+  rw [representation_eq, AlgHom.comp_apply, multiplierAction_smul, envelopingMultiplier_smul]
 
 /-- **The Lie algebra acts by convolution**: `X (T v) = (X * T) v` for `X` in `𝔤`. -/
+@[simp]
 theorem one_tmul_lie_smul (X : GroupLieAlgebra I G) (T : archimedeanHeckeAlgebra I K)
     (v : GKCarrier hM) :
     ⁅(1 : ℂ) ⊗ₜ[ℝ] X, (T : Unitization ℂ (archimedeanHeckeAlgebra I K)) • v⁆ =
       ((⟨ofLieAlgebra X * T, ofLieAlgebra_mul_mem_archimedeanHeckeAlgebra X T.property⟩ :
         archimedeanHeckeAlgebra I K) : Unitization ℂ (archimedeanHeckeAlgebra I K)) • v := by
   rw [← UniversalEnvelopingAlgebra.representation_ι_apply ℂ, representation_smul]
-  congr 3
-  simp
-
-/-- The multiplier `δ_k` acts by convolution, by definition. -/
-private theorem coe_deltaMultiplier_smul (k : K) (T : archimedeanHeckeAlgebra I K) :
-    ((deltaMultiplier I K k • T : archimedeanHeckeAlgebra I K) :
-        CompactlySupportedDistribution I G) =
-      delta (k : G) * (T : CompactlySupportedDistribution I G) :=
-  rfl
+  simp only [ofEnvelopingAlgebra_ι_tmul, one_smul]
 
 /-- The covariance `δ_k * x = Ad(k) x * δ_k` for the multipliers. -/
 private theorem deltaMultiplier_mul_envelopingMultiplier (k : K)
@@ -218,18 +233,18 @@ private theorem deltaMultiplier_mul_envelopingMultiplier (k : K)
   induction x with
   | tmul c X =>
     refine Subtype.ext ?_
-    simp [deltaMultiplier, envelopingMultiplier, delta_mul_ofLieAlgebra, Lie.tangentAd_apply,
-      -Lie.adjointContinuousLinearMap_apply]
+    simp [coe_deltaMultiplier, coe_envelopingMultiplier, delta_mul_ofLieAlgebra,
+      Lie.tangentAd_apply, -Lie.adjointContinuousLinearMap_apply]
   | add x y hx hy => simp only [map_add, mul_add, add_mul, hx, hy]
 
-/-- The action of the Hecke algebra on a vector. -/
+/-- The action of the Hecke algebra on a vector, `T ↦ T v`. -/
 private def orbitMap (v : GKCarrier hM) : archimedeanHeckeAlgebra I K →ₗ[ℂ] GKCarrier hM :=
   ((Algebra.lsmul ℂ ℂ (GKCarrier hM)).toLinearMap ∘ₗ
     Unitization.inrHom ℂ ℂ (archimedeanHeckeAlgebra I K)).flip v
 
 private theorem orbitMap_apply (v : GKCarrier hM) (T : archimedeanHeckeAlgebra I K) :
-    orbitMap hM v T = (T : Unitization ℂ (archimedeanHeckeAlgebra I K)) • v :=
-  rfl
+    orbitMap hM v T = (T : Unitization ℂ (archimedeanHeckeAlgebra I K)) • v := by
+  simp [orbitMap]
 
 /-- **The `(𝔤, K)`-module of a nondegenerate `H(𝔤, K)`-module.** The group `K` acts by
 `k (T v) = (δ_k * T) v` and the Lie algebra by `X (T v) = (X * T) v`. -/
@@ -249,20 +264,25 @@ def gkModule : GKModule ((Lie.complexAd I G).comp K.subtype) (GKCarrier hM) wher
       (S.isGFinite_toRepresentation_iff e).2 (mem_archimedeanHeckeAlgebra_iff.1 e.property).2.1
     have := (S.toRepresentation.isGFinite_iff e).1 hS
     refine .of_apply_eq (orbitMap hM v) (u := fun k ↦ S.toRepresentation k e) fun k ↦ ?_
-    refine (multiplierAction_smul hM _ e v).trans ?_
-    rw [orbitMap_apply]
+    rw [MonoidHom.comp_apply, MonoidHom.coe_ofClass, multiplierAction_smul, orbitMap_apply]
     congr 2
     refine Subtype.ext ?_
-    rw [coe_deltaMultiplier_smul, S.coe_toRepresentation_apply]
+    rw [deltaMultiplier_smul, S.coe_toRepresentation_apply]
     simp [ρ]
 
+/-- The group `K` acts on the `(𝔤, K)`-module by definition through the multipliers `δ_k`. -/
+private theorem gkModule_ρ_apply (k : K) (v : GKCarrier hM) :
+    (gkModule hM).ρ k v = multiplierAction hM (deltaMultiplier I K k) v :=
+  rfl
+
 /-- **The group `K` acts by convolution with point masses**: `k (T v) = (δ_k * T) v`. -/
+@[simp]
 theorem gkModule_ρ_apply_smul (k : K) (T : archimedeanHeckeAlgebra I K) (v : GKCarrier hM) :
     (gkModule hM).ρ k ((T : Unitization ℂ (archimedeanHeckeAlgebra I K)) • v) =
       ((⟨delta (k : G) * (T : CompactlySupportedDistribution I G),
         delta_mul_mem_archimedeanHeckeAlgebra k.property T.property⟩ :
-        archimedeanHeckeAlgebra I K) : Unitization ℂ (archimedeanHeckeAlgebra I K)) • v :=
-  multiplierAction_smul hM _ T v
+        archimedeanHeckeAlgebra I K) : Unitization ℂ (archimedeanHeckeAlgebra I K)) • v := by
+  rw [gkModule_ρ_apply, multiplierAction_smul, deltaMultiplier_smul]
 
 /-! ### Compatibility -/
 
@@ -275,6 +295,7 @@ private theorem exists_apply_eq (φ : Module.Dual ℂ (archimedeanHeckeAlgebra I
         CompactlySupportedDistribution.convolutionOperator
           (T : CompactlySupportedDistribution I G) F k := by
   obtain ⟨φ', hφ'⟩ := LinearMap.exists_extend (p := (archimedeanHeckeAlgebra I K).toSubmodule) φ
+  -- the elements of a nonunital subalgebra are by definition those of its underlying submodule
   replace hφ' (R : archimedeanHeckeAlgebra I K) : φ' R = φ R := LinearMap.congr_fun hφ' R
   have hT := (Representation.isGFinite_iff _ _).1
     (mem_archimedeanHeckeAlgebra_iff.1 T.property).2.1
@@ -289,8 +310,7 @@ private theorem exists_apply_eq (φ : Module.Dual ℂ (archimedeanHeckeAlgebra I
   · rw [← hφ', CompactlySupportedDistribution.convolutionOperator_apply_apply,
       ← delta_mul_apply, ← eval_apply]
     refine (h (Submodule.mem_sup_left (Submodule.subset_span ⟨k, ?_⟩))).symm
-    rw [coe_deltaMultiplier_smul]
-    simp
+    simp [deltaMultiplier_smul]
 
 /-- Any matrix coefficient of the `(𝔤, K)`-module of a nondegenerate module is the restriction to
 `K` of a smooth function on `G`, which is given by a distribution. -/
@@ -306,9 +326,7 @@ private theorem exists_dual_gkModule_apply_eq (f : Module.Dual ℂ (GKCarrier hM
           (T : CompactlySupportedDistribution I G) F k := by
   obtain ⟨F, hS, hF⟩ := exists_apply_eq (f ∘ₗ orbitMap hM v) T S
   refine ⟨F, by simpa [orbitMap_apply] using hS, fun k ↦ ?_⟩
-  rw [← hF, LinearMap.comp_apply, orbitMap_apply, ← multiplierAction_smul, hT]
-  -- both sides are by definition the action of the multiplier `δ_k`
-  rfl
+  rw [← hF, LinearMap.comp_apply, orbitMap_apply, ← multiplierAction_smul, hT, gkModule_ρ_apply]
 
 /-- The action of `K` on the `(𝔤, K)`-module of a nondegenerate module is continuous and locally
 finite. -/
@@ -351,6 +369,7 @@ theorem isCompatible_gkModule {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpa
 /-- **The Hecke algebra of `K` acts through `H(𝔤, K)`**: integrating the action of `K` against a
 representative function `a` is the action of the distribution `a · dk`. In particular `e_S` acts as
 the projection onto the types in `S`. -/
+@[simp]
 theorem heckeAction_gkModule [IsTopologicalGroup G] [MeasurableSpace K] [BorelSpace K]
     (a : CompactHeckeAlgebra ℂ K) (v : GKCarrier hM) :
     (isContinuousGFinite_gkModule hM).heckeAction a v =
@@ -382,8 +401,8 @@ def gkModuleMap (f : M →ₗ[Unitization ℂ (archimedeanHeckeAlgebra I K)] N) 
     (gkModule hM).Hom (gkModule hN) :=
   let f' := (toGKCarrier hN).toLinearMap ∘ₗ f ∘ₗ (toGKCarrier hM).symm.toLinearMap
   { f'.restrictScalars ℂ with
-    map_lie' {_ v} := map_multiplierAction f' _ v
-    map_ρ _ v := map_multiplierAction f' _ v }
+    map_lie' {x v} := by simpa [lie_eq] using map_multiplierAction f' _ v
+    map_ρ k v := by simpa [gkModule_ρ_apply] using map_multiplierAction f' _ v }
 
 @[simp]
 theorem gkModuleMap_toGKCarrier (f : M →ₗ[Unitization ℂ (archimedeanHeckeAlgebra I K)] N)
