@@ -80,8 +80,8 @@ theorem exists_mem_rtFamilies_polyDivergence_eq {q : Fin M.numCells → P}
   obtain ⟨τ, hτ, -, hd⟩ := M.mem_rtDivergenceGraph_iff.mp hv
   exact ⟨τ, hτ, M.brokenPolyToLp_injective 2 (hd.trans he)⟩
 
-/-- Testing arbitrary cell functions against all global Raviart–Thomas divergences
-detects exactly their moments through the flux degree. -/
+/-- Testing arbitrary cell functions against the divergences of all global
+Raviart–Thomas fields of order `k` detects exactly their moments through degree `k`. -/
 theorem sum_setIntegral_polyDivergence_mul_eq_zero_iff {u : Fin M.numCells → E → ℝ} :
     (∀ τ ∈ M.rtFamilies k, ∑ i, ∫ x in (M.cell i).closedInterior,
       polynomialEvalₗ (Fin d) (polyDivergence (τ i)) x * u i x = 0) ↔
@@ -98,7 +98,7 @@ theorem sum_setIntegral_polyDivergence_mul_eq_zero_iff {u : Fin M.numCells → E
     simpa only [mul_comm] using ht _ (M.polyDivergence_mem_brokenPoly (M.mem_rtFamilies.mp hτ).1)
 
 /-- A nonzero pressure invisible to all conforming flux tests exists exactly when
-the mesh has a cell and the pressure degree exceeds the flux degree. -/
+the mesh has a cell and the pressure degree `m` exceeds the Raviart–Thomas order `k`. -/
 theorem exists_ne_zero_sum_setIntegral_polyDivergence_mul_eq_zero_iff :
     (∃ q ∈ M.brokenPoly m, q ≠ 0 ∧ ∀ τ ∈ M.rtFamilies k,
       ∑ i, ∫ x in (M.cell i).closedInterior,
