@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.ExpDecay
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -29,6 +30,8 @@ functions weighted by the complex exponential kernel `t ↦ Complex.exp (-s * t)
 * `TauCeti.integrable_cexp_neg_mul_smul_of_re_le`: for a measure supported on `[0, ∞)`,
   integrability of `t ↦ exp (-s₀ * t) • f t` implies integrability of `t ↦ exp (-s * t) • f t`
   whenever `s₀.re ≤ s.re`.
+* `AEMeasurable.integrable_prod_cexp_neg_sub_mul_smul`: product integrability for a.e. measurable
+  exponential rates with real parts uniformly below `Re s` a.e. and an integrable density.
 * `TauCeti.norm_cexp_neg_mul_smul_le_mul_exp`: a pointwise exponential bound on the integrand.
 * `TauCeti.integrable_cexp_neg_mul_smul_of_norm_le_mul_exp`: the integrand is integrable on
   `(c, ∞)` when `f` is a.e. strongly measurable there, `‖f(t)‖ ≤ M e^{σt}` a.e. there, and
@@ -108,6 +111,29 @@ theorem integrable_cexp_neg_mul_smul_of_re_le {E : Type*} [NormedAddCommGroup E]
 section ExponentialGrowth
 
 open Complex
+
+/-- The double integrand for the Laplace transform of a superposition of the exponentials
+`t ↦ e^{t u(θ)}` is integrable if `u` is a.e. measurable, `Re u(θ) ≤ a` almost everywhere,
+`a < Re s` and the density `G` is integrable with respect to the parameter measure `ν`. -/
+theorem _root_.AEMeasurable.integrable_prod_cexp_neg_sub_mul_smul
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {α : Type*} [MeasurableSpace α] {ν : Measure α} {u : α → ℂ} {G : α → E}
+    {a : ℝ} {s : ℂ} (hu : AEMeasurable u ν) (hua : ∀ᵐ θ ∂ν, (u θ).re ≤ a) (hs : a < s.re)
+    (hG : Integrable G ν) :
+    Integrable (fun p : ℝ × α ↦ cexp (-(s - u p.2) * p.1) • G p.2)
+      ((volume.restrict (Ioi 0)).prod ν) := by
+  by_cases hν : SFinite ν
+  case neg => simp [Measure.prod_eq_zero_of_not_sfinite hν]
+  have hexp : IntegrableOn (fun t : ℝ ↦ Real.exp (-(s.re - a) * t)) (Ioi 0) :=
+    integrableOn_exp_mul_Ioi (by linarith) 0
+  refine (hexp.mul_prod hG.norm).mono' ?_ ?_
+  · exact (((aemeasurable_const.sub hu.comp_snd).neg.mul
+      measurable_fst.aemeasurable.complex_ofReal).cexp.aestronglyMeasurable.smul
+        hG.aestronglyMeasurable.comp_snd)
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioi),
+    Measure.quasiMeasurePreserving_snd.ae hua] with p (hp : 0 < p.1) hle
+  rw [norm_smul, norm_exp, re_mul_ofReal, neg_re, sub_re]
+  gcongr
 
 /-- At a point `t` with `‖f(t)‖ ≤ M e^{σt}`, the Laplace integrand has
 `‖e^{-st} f(t)‖ ≤ M e^{-(Re s - σ)t}`. -/
