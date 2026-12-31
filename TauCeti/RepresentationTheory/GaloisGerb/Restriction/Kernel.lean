@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 public import TauCeti.RepresentationTheory.GaloisGerb.Kernel
-public import TauCeti.RepresentationTheory.GaloisGerb.Restriction.Functor
+public import TauCeti.RepresentationTheory.GaloisGerb.Restriction.Linear
 
 /-!
 # Restriction of gerb representations preserves kernels
 
-Under the hypotheses of `gerbRepRestrictFunctor`, the instances
-`gerbRepRestrictFunctor_additive` and `gerbRepRestrictFunctor_preservesKernel`
-give additivity and preservation of each kernel fork.
+Under the hypotheses of `gerbRepRestrictFunctor`, the instance
+`gerbRepRestrictFunctor_preservesKernel` gives preservation of each kernel fork.
 
 Restriction keeps the underlying linear maps. The restricted kernel and the kernel of
 the restricted map have the same vectors and action. The mapped inclusion preserves
@@ -43,14 +41,6 @@ variable {F K X Y E D : Type*} [Field F] [Field K] [Algebra F K]
     (f : Representation.IntertwiningMap τ ρ) (φ : E →* D)
     (hq : ∀ a, T.rightHom (φ a) = S.rightHom a)
     (hb : ∀ d, φ (S.inl d) = T.inl (d.comp f.toLinearMap.toAddMonoidHom.toMultiplicative))
-
-/-- Restriction is additive because it leaves the linear maps unchanged. -/
-instance gerbRepRestrictFunctor_additive : (gerbRepRestrictFunctor.{v} f φ hq hb).Additive where
-  map_add := by
-    intro V W u w
-    -- Restriction and addition both act on the same underlying maps.
-    ext
-    rfl
 
 /-- Restriction preserves the kernel of each morphism of gerb representations. -/
 instance gerbRepRestrictFunctor_preservesKernel {V W : GerbRep.{_, _, _, _, v} T τ}
