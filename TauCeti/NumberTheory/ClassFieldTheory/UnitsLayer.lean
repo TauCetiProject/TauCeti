@@ -69,6 +69,8 @@ layer is cut out by a subextension that need not be normal.
   degree `[L : K]`.
 * `TauCeti.ClassFieldTheory.abelianizationCongr_layerGalEquiv`: the identification of the
   abelianized Galois group does not depend on the embedding.
+* `TauCeti.ClassFieldTheory.exists_layerRestriction_of_injective`: a group with an injective
+  homomorphism to `Gal(L/K)` is the Galois group of a restriction of the layer of `L/K`.
 * `TauCeti.ClassFieldTheory.levelNorm_unitsLevelEquiv`: for a finite extension `E/K` embedded in
   `Kˢ`, not necessarily normal, the norm `Formation.levelNorm` from the level of `Gal(Kˢ/E)` to the
   level of `G_K` is the field norm `N_{E/K}`.
@@ -212,6 +214,53 @@ theorem abelianizationCongr_layerGalEquiv (ι ι' : L →ₐ[K] SeparableClosure
   simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Group.abelianizationCongr_of,
     layerGalEquiv_comp, map_mul, map_inv]
   rw [mul_comm, ← mul_assoc, mul_inv_cancel, one_mul]
+
+/-- **The layer of a subgroup of `Gal(L/K)`**, given by an injective homomorphism
+`q : Γ → Gal(L/K)`: a restriction `M` of the layer of `L/K` with an isomorphism `p` from its Galois
+group to `Γ`. The top field of `M` is `ι(L)`, its ground subgroup contains every element of `G_K`
+that acts on `ι(L)` as some `q σ`, and `p` sends the class of `u` to the element of `Γ` that acts on
+`L` as `u` does on `ι(L)`. -/
+theorem exists_layerRestriction_of_injective {Γ : Type*} [Group Γ] {q : Γ →* (L ≃ₐ[K] L)}
+    (hq : Function.Injective q) (ι : L →ₐ[K] SeparableClosure K) :
+    ∃ (M : NormalLayer (AbsoluteGaloisGroup K))
+      (T : LayerRestriction M (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)))
+      (p : M.Gal →* Γ), Function.Bijective p ∧
+      (∀ γ, q (p γ) = layerGalEquiv ι (T.galHom γ)) ∧
+      fixedField M.top.toSubgroup = ι.fieldRange ∧
+      (∀ (u : M.ground) (x : L), ι (q (p (u : M.Gal)) x) = (u : AbsoluteGaloisGroup K) (ι x)) ∧
+      ∀ g : AbsoluteGaloisGroup K, (∃ σ : Γ, ∀ x : L, ι (q σ x) = g (ι x)) → g ∈ M.ground := by
+  let H := q.range.comap (layerGalEquiv ι).toMonoidHom
+  let N := NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)
+  have hH (γ : (N.subgroupLayer H).Gal) :
+      layerGalEquiv ι ((N.subgroupRestriction H).galHom γ) ∈ q.range := by
+    rw [← N.subgroupGalEquiv_apply_coe H γ]
+    exact Subgroup.mem_comap.1 (N.subgroupGalEquiv H γ).property
+  let p : (N.subgroupLayer H).Gal →* Γ :=
+    (MonoidHom.ofInjective hq).symm.toMonoidHom.comp
+      (((layerGalEquiv ι).toMonoidHom.comp (N.subgroupRestriction H).galHom).codRestrict _ hH)
+  -- `p γ` is by definition the preimage under `q` of the image of `γ` in `Gal(L/K)`.
+  have hp (γ) : q (p γ) = layerGalEquiv ι ((N.subgroupRestriction H).galHom γ) :=
+    MonoidHom.apply_ofInjective_symm hq ⟨_, hH γ⟩
+  refine ⟨N.subgroupLayer H, N.subgroupRestriction H, p, ⟨fun γ γ' h ↦ ?_, fun σ ↦ ?_⟩, hp, ?_,
+    fun u x ↦ ?_, ?_⟩
+  · refine (N.subgroupRestriction H).galHom_injective ((layerGalEquiv ι).injective ?_)
+    rw [← hp, ← hp, h]
+  · obtain ⟨γ, hγ⟩ := (N.subgroupGalEquiv H).surjective
+      ⟨(layerGalEquiv ι).symm (q σ), σ, ((layerGalEquiv ι).apply_symm_apply _).symm⟩
+    refine ⟨γ, hq ?_⟩
+    rw [hp, ← N.subgroupGalEquiv_apply_coe H γ, hγ, MulEquiv.apply_symm_apply]
+  · rw [(N.subgroupRestriction H).same_top]
+    exact fixedField_top_ofOpenNormal_fixingOpenNormalSubgroup ι
+  · refine (congrArg (fun σ : L ≃ₐ[K] L ↦ ι (σ x)) (hp u)).trans ?_
+    rw [(N.subgroupRestriction H).galHom_mk, layerGalEquiv_mk]
+    exact AlgHom.restrictNormalHom_commutes _ _ _
+  · rintro g ⟨σ, hσ⟩
+    have hg : g ∈ N.ground := by rw [NormalLayer.ground_ofOpenNormal]; trivial
+    refine (Subgroup.ext_iff.1 (N.ground_subgroupLayer H) g).2
+      ((N.mem_subgroupGround H).2 ⟨hg, σ, ?_⟩)
+    refine AlgEquiv.ext fun x ↦ ι.injective ((hσ x).trans ?_)
+    refine (AlgHom.restrictNormalHom_commutes ι g x).symm.trans ?_
+    exact (congrArg (fun σ : L ≃ₐ[K] L ↦ ι (σ x)) (layerGalEquiv_mk ι ⟨g, hg⟩)).symm
 
 end Galois
 

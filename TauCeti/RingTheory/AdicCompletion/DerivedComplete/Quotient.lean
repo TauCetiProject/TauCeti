@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.QuotSMulTop
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.LinearAlgebra.Finsupp.Span
 import TauCeti.LinearAlgebra.Quotient.Map

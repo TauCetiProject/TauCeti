@@ -51,7 +51,7 @@ its ideal character converges for `Re s > 1`.
   infinity type on a totally complex field (`infinityType_toHeckeCharacter`), and on a CM field
   for angular type `2 k` (`infinityType_toHeckeCharacter_eq_normOneInfinityType`), power
   compatibility (`toHeckeCharacter_pow`), and nontriviality (`pow_ne_one_of_isComplex`,
-  `ne_one_of_isComplex`, `exists_toHeckeCharacter_normOne_ne_one`).
+  `ne_one_of_isComplex`, `toHeckeCharacter_ne_one`, `exists_toHeckeCharacter_normOne_ne_one`).
 
 ## Provenance
 
@@ -371,19 +371,24 @@ theorem ne_one_of_isComplex {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
   exact hψ.pow_ne_one_of_isComplex hw hn one_ne_zero
     (by rw [h]; exact MonoidHom.ext fun _ ↦ by simp)
 
-/-- `hψ.toHeckeCharacter` is nontrivial on `C_K¹` whenever `ψ ≠ 1`. -/
-theorem exists_toHeckeCharacter_normOne_ne_one {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
+/-- `hψ.toHeckeCharacter` is nontrivial whenever `ψ ≠ 1`. -/
+theorem toHeckeCharacter_ne_one {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
     {n : InfinitePlace K → ℤ} (hψ : ψ.IsHeckeOfType n) (hψ₁ : ψ ≠ 1) :
-    ∃ c : IdeleClassGroup.normOne K, hψ.toHeckeCharacter c ≠ 1 := by
-  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
-  rw [hψ.toHeckeCharacter.exists_apply_normOne_ne_one_iff
-    (hψ.toHeckeCharacter_apply_ideleClassNormSection w)]
+    hψ.toHeckeCharacter ≠ 1 := by
   intro h1
   apply hψ₁
   ext x
   have hx := hψ.finitePart_toHeckeCharacter x
   rw [h1, map_one] at hx
   exact congrArg Units.val hx.symm
+
+/-- `hψ.toHeckeCharacter` is nontrivial on `C_K¹` whenever `ψ ≠ 1`. -/
+theorem exists_toHeckeCharacter_normOne_ne_one {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
+    {n : InfinitePlace K → ℤ} (hψ : ψ.IsHeckeOfType n) (hψ₁ : ψ ≠ 1) :
+    ∃ c : IdeleClassGroup.normOne K, hψ.toHeckeCharacter c ≠ 1 := by
+  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
+  exact (hψ.toHeckeCharacter.exists_apply_normOne_ne_one_iff
+    (hψ.toHeckeCharacter_apply_ideleClassNormSection w)).mpr (hψ.toHeckeCharacter_ne_one hψ₁)
 
 end IsHeckeOfType
 

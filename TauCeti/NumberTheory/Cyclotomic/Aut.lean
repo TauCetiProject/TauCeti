@@ -79,7 +79,8 @@ primitive `n`-th root of unity is conjugate over `F` to its inverse.
   character of any normal extension of `K` containing a primitive `n`-th root of unity is
   surjective.
 * `IsPrimitiveRoot.span_range_autToPow_sub_one_eq_top`: if `1` is the only `n`-th root of unity in
-  `K`, the differences `χ(σ) - 1`, for the cyclotomic character `χ`, generate the unit ideal.
+  `K`, the differences `χ(σ) - 1`, for the cyclotomic character `χ`, generate the unit ideal;
+  `IsPrimitiveRoot.span_range_inv_autToPow_sub_one_eq_top`: so do the differences `χ⁻¹(σ) - 1`.
 * `IsPrimitiveRoot.nontrivial_aut_of_not_exists_isPrimitiveRoot`: a Galois extension that acquires
   a primitive `n`-th root of unity has a nontrivial Galois group.
 * `IsCyclotomicExtension.nontrivial_aut_iff_not_exists_isPrimitiveRoot`: an `n`-th cyclotomic
@@ -327,6 +328,18 @@ theorem span_range_autToPow_sub_one_eq_top [NeZero n] {M : Type*} [Field M] [Alg
   exact Ideal.span_singleton_eq_top.2 <| by
     rw [← ZMod.natCast_zmod_val d]
     exact (ZMod.isUnit_iff_coprime _ _).2 hgcd
+
+/-- **The inverse cyclotomic character of a field without `n`-th roots of unity.** Let `M / K` be a
+Galois extension containing a primitive `n`-th root of unity `ζ`, and suppose that `1` is the only
+`n`-th root of unity in `K`. Then the differences `χ⁻¹(σ) - 1`, for `σ ∈ Gal(M / K)` and `χ` the
+character by which it acts on `ζ`, generate the unit ideal of `ZMod n`. -/
+theorem span_range_inv_autToPow_sub_one_eq_top [NeZero n] {M : Type*} [Field M] [Algebra K M]
+    [IsGalois K M] {ζ : M} (hζ : IsPrimitiveRoot ζ n)
+    (hF : ∀ a : K, a ^ n = 1 → a = 1) :
+    Ideal.span (Set.range fun σ : Gal(M/K) =>
+      (((hζ.autToPow K)⁻¹ σ : (ZMod n)ˣ) : ZMod n) - 1) = ⊤ := by
+  rw [← hζ.span_range_autToPow_sub_one_eq_top hF, ← (Equiv.inv Gal(M/K)).surjective.range_comp]
+  simp [Function.comp_def]
 
 end IsPrimitiveRoot
 

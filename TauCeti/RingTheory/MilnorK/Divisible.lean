@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.PiTensorProduct.Divisible
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.RingTheory.MilnorK.Homogeneous
 public import TauCeti.RingTheory.Regular.IsSMulRegular
+import TauCeti.RingTheory.MilnorK.Grading
 
 /-!
 # Unique divisibility of Milnor K-groups
@@ -55,6 +56,8 @@ modulo `m`.
   then `S · K_nᴹ(R) ⊆ m K_{n+1}ᴹ(R)`.
 * `TauCeti.MilnorK.surjective_nsmul_degree_of_forall_symbol`: if every symbol of length `k` is
   divisible by `m` in `K_kᴹ(R)`, then `K_nᴹ(R)` is `m`-divisible for all `n ≥ k`.
+* `TauCeti.MilnorK.surjective_nsmul_degree_of_comp_eq_id`: `m`-divisibility of `K_nᴹ` passes along a
+  ring homomorphism with a right inverse, in particular along an isomorphism.
 * `TauCeti.exists_multiset_add_eq_one_and_eq_prod_snd`: if `a + b = 1` and `Xⁿ - a` splits, then
   `b = ∏ᵢ dᵢ` for finitely many unit pairs with `cᵢ + dᵢ = 1` and `cᵢⁿ = a`.
 * `TauCeti.exists_ofMul_tmul_ofMul_eq_nsmul_sum`: if `a + b = 1` and `Xⁿ - a` splits, then
@@ -189,6 +192,17 @@ theorem surjective_nsmul_degree_of_forall_symbol {m k n : ℕ}
       rw [DistribSMul.toAddMonoidHom_apply, ← smul_mul_assoc, hyl, ← symbol_append,
         List.take_append_drop]) hx
   exact ⟨⟨y, hy⟩, Subtype.ext (by simpa using hyx)⟩
+
+/-- If a ring homomorphism `f : R → S` has a right inverse `g`, for instance if `f` is an
+isomorphism, and `K_nᴹ(R)` is `m`-divisible, then so is `K_nᴹ(S)`. -/
+theorem surjective_nsmul_degree_of_comp_eq_id {S : Type*} [CommRing S] {f : R →+* S} {g : S →+* R}
+    (h : f.comp g = RingHom.id S) {m n : ℕ}
+    (hR : Function.Surjective fun x : degree R n ↦ m • x) :
+    Function.Surjective fun x : degree S n ↦ m • x := by
+  intro x
+  obtain ⟨y, hy⟩ := hR (degreeMap g n x)
+  exact ⟨degreeMap f n y, by
+    simpa [degreeMap_degreeMap_of_comp_eq_id h] using congrArg (degreeMap f n) hy⟩
 
 /-- If `Xᵐ - a` splits for every unit `a`, the Steinberg relation modules are `m`-divisible. -/
 theorem steinbergRelations_le_smul {m : ℕ} (hm : m ≠ 0)
