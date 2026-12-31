@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Reverse
 public import TauCeti.FieldTheory.RatFunc.Degree
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
+import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 
 /-!
 # Weierstrass equations over a polynomial ring with bounded weights
@@ -50,6 +51,8 @@ vanishes, and so does the `j`-invariant of the generic fibre when it is an ellip
   glued by `t ↦ t⁻¹` and the change of variables with `u = t^(-d)`.
 * `WeierstrassCurve.HasWeightAtMost.reflect_Δ`: the discriminant on the chart at infinity is the
   reflection of the discriminant at weight `12d`.
+* `WeierstrassCurve.HasWeightAtMost.coeff_zero_reflect_Δ`: the value of the discriminant at `s = 0`
+  on the chart at infinity is the coefficient of `t^(12d)` of `Δ`, and likewise for `c₄`.
 * `WeierstrassCurve.HasWeightAtMost.mapDegree_j_le`: the functional `j`-invariant has map degree
   at most `12d`.
 
@@ -293,6 +296,18 @@ theorem reflect_Δ (hW : W.HasWeightAtMost d) : (W.reflect d).Δ = W.Δ.reflect 
     toLaurent_reflect hW.natDegree_Δ_le]
   simp [T_pow]
 
+/-- The value of `c₄` at `s = 0` on the chart at infinity is the coefficient of `t^(4d)` of `c₄`:
+it is nonzero exactly when `c₄`, as a section of `𝒪(4d)`, does not vanish at `∞`. -/
+theorem coeff_zero_reflect_c₄ (hW : W.HasWeightAtMost d) :
+    (W.reflect d).c₄.coeff 0 = W.c₄.coeff (4 * d) := by
+  rw [hW.reflect_c₄, coeff_reflect, revAt_zero]
+
+/-- The value of `Δ` at `s = 0` on the chart at infinity is the coefficient of `t^(12d)` of `Δ`:
+it is nonzero exactly when `Δ`, as a section of `𝒪(12d)`, does not vanish at `∞`. -/
+theorem coeff_zero_reflect_Δ (hW : W.HasWeightAtMost d) :
+    (W.reflect d).Δ.coeff 0 = W.Δ.coeff (12 * d) := by
+  rw [hW.reflect_Δ, coeff_reflect, revAt_zero]
+
 end HasWeightAtMost
 
 /-! ### The degree of the functional `j`-invariant -/
@@ -316,10 +331,7 @@ theorem mapDegree_c₄_pow_div_Δ_le (hW : W.HasWeightAtMost d) :
 functional `j`-invariant has degree at most `12d`. -/
 theorem mapDegree_j_le (hW : W.HasWeightAtMost d) [(W.baseChange (RatFunc K)).IsElliptic] :
     (W.baseChange (RatFunc K)).j.mapDegree ≤ 12 * d := by
-  have hj : (W.baseChange (RatFunc K)).j =
-      algebraMap K[X] (RatFunc K) W.c₄ ^ 3 / algebraMap K[X] (RatFunc K) W.Δ := by
-    rw [j_eq, baseChange, map_c₄, map_Δ, div_eq_inv_mul]
-  rw [hj]
+  rw [W.baseChange_j_eq_div]
   exact hW.mapDegree_c₄_pow_div_Δ_le
 
 end HasWeightAtMost

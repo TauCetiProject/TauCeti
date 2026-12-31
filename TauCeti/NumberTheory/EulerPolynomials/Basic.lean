@@ -25,7 +25,11 @@ The Euler polynomials `Eₙ ∈ ℚ[X]` are defined by strong recursion,
 * `Polynomial.euler_def`: the recursion `Eₙ = Xⁿ - ½ ∑_{k<n} (n choose k) Eₖ`.
 * `Polynomial.sum_range_choose_smul_euler_add`:
   `∑_{k ≤ n} (n choose k) Eₖ + Eₙ = 2 Xⁿ`.
-* `Polynomial.euler_zero`, `Polynomial.euler_one`: `E₀ = 1` and `E₁ = X - 1/2`.
+* `Polynomial.euler_zero`, `Polynomial.euler_one`, `Polynomial.euler_two`,
+  `Polynomial.euler_three`, `Polynomial.euler_four`, `Polynomial.euler_five`: the explicit
+  polynomials `E₀, …, E₅` (DLMF Table 24.2.2).
+* `Polynomial.euler_five_eq_mul_sq`: the factorization `E₅ = (X - 1/2) (X² - X - 1)²`
+  (DLMF §24.12(iv)).
 * `Polynomial.natDegree_euler`, `Polynomial.monic_euler`: `Eₙ` is monic of degree `n`.
 * `Polynomial.euler_generating_function`: for a commutative `ℚ`-algebra `A` and `t ∈ A`,
   `(∑ Eₙ(t) Xⁿ / n!) * (e^X + 1) = 2 e^{tX}` in `A⟦X⟧` (DLMF 24.2.8).
@@ -34,7 +38,8 @@ The Euler polynomials `Eₙ ∈ ℚ[X]` are defined by strong recursion,
 
 * [DLMF] K. Dilcher, Bernoulli and Euler Polynomials, Chapter 24 of F. W. J. Olver,
   D. W. Lozier, R. F. Boisvert and C. W. Clark (eds.), *NIST Handbook of Mathematical
-  Functions*, Cambridge University Press, 2010, 24.2.8, p. 588, and 24.5.2, p. 591.
+  Functions*, Cambridge University Press, 2010, 24.2.8, p. 588, Table 24.2.2, p. 589, 24.5.2,
+  p. 591, and §24.12(iv), p. 594.
 -/
 
 public section
@@ -70,6 +75,38 @@ theorem euler_zero : euler 0 = 1 := by
 theorem euler_one : euler 1 = X - C 2⁻¹ := by
   rw [euler_def]
   simp
+
+/-- `E₂ = X² - X`. -/
+theorem euler_two : euler 2 = X ^ 2 - X := by
+  refine Polynomial.funext fun x => ?_
+  simp [euler_def 2, sum_range_succ]
+  ring
+
+/-- `E₃ = X³ - (3/2) X² + 1/4`. -/
+theorem euler_three : euler 3 = X ^ 3 - C (3 / 2) * X ^ 2 + C 4⁻¹ := by
+  refine Polynomial.funext fun x => ?_
+  simp [euler_def 3, euler_two, sum_range_succ, Nat.choose]
+  ring
+
+/-- `E₄ = X⁴ - 2 X³ + X`. -/
+theorem euler_four : euler 4 = X ^ 4 - 2 * X ^ 3 + X := by
+  refine Polynomial.funext fun x => ?_
+  simp [euler_def 4, euler_two, euler_three, sum_range_succ, Nat.choose]
+  ring
+
+/-- `E₅ = X⁵ - (5/2) X⁴ + (5/2) X² - 1/2`. -/
+theorem euler_five :
+    euler 5 = X ^ 5 - C (5 / 2) * X ^ 4 + C (5 / 2) * X ^ 2 - C 2⁻¹ := by
+  refine Polynomial.funext fun x => ?_
+  simp [euler_def 5, euler_two, euler_three, euler_four, sum_range_succ, Nat.choose]
+  ring
+
+/-- The factorization `E₅ = (X - 1/2) (X² - X - 1)²` (DLMF §24.12(iv)). In particular the two
+real zeros `(1 ± √5)/2` of `E₅` are double. -/
+theorem euler_five_eq_mul_sq : euler 5 = (X - C 2⁻¹) * (X ^ 2 - X - 1) ^ 2 := by
+  refine Polynomial.funext fun x => ?_
+  simp [euler_five]
+  ring
 
 /-- The recurrence `∑_{k ≤ n} (n choose k) Eₖ + Eₙ = 2 Xⁿ` (DLMF 24.5.2). -/
 theorem sum_range_choose_smul_euler_add (n : ℕ) :

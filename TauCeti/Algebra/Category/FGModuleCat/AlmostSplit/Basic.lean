@@ -120,6 +120,7 @@ open CategoryTheory.Limits
 
 variable {A : Type v} [Ring A] [IsArtinianRing A] [Small.{w} A]
 
+omit [Small.{w} A] in
 /-- **Source maps.** Let `A` be an Artinian ring, and `X` a finitely generated indecomposable
 module that, unless it is injective in `FGModuleCat A`, has a left almost split map in
 `FGModuleCat A`. Then `X` has a left minimal left almost split map into a finite biproduct of
@@ -134,9 +135,8 @@ theorem exists_isLeftAlmostSplit_biproduct {X : FGModuleCat.{w} A} (hX : Indecom
   obtain ⟨E, f, hf, hmin⟩ : ∃ (E : FGModuleCat.{w} A) (f : X ⟶ E), IsLeftAlmostSplit f ∧
       IsLeftMinimal f := by
     by_cases hinj : Injective X
-    · -- By Baer's criterion `X` is an injective module, with the source map `X ⟶ X ⧸ soc X`.
-      have := moduleInjective_of_injective X
-      have : Injective X.obj := Module.injective_object_of_injective_module A X
+    · -- The injective module `X` has source map `X ⟶ X ⧸ soc X`.
+      have : Injective X.obj := (injective_obj_iff X).mpr hinj
       obtain ⟨S, -, hS⟩ := exists_isAtom_isLeftAlmostSplit_ofHom_mkQ (N := X.obj) hX
       let q : X ⟶ of A (X ⧸ S) := ObjectProperty.homMk (ModuleCat.ofHom S.mkQ)
       have : Epi q := (ObjectProperty.ι _).epi_of_epi_map

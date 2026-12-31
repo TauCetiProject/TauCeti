@@ -40,6 +40,8 @@ The smoothness of the forward map is that of the tangent map `TM → TM'` of `Φ
 
 ## Main results
 
+* `Bundle.Pullback.mem_trivializationAt_tangentSpace_baseSet_iff`: the base sets of the preferred
+  trivializations of `g* TM`.
 * `ContMDiffAt.contMDiffAt_pullback_mfderiv`: for any `C^k` map `Φ`, not necessarily a
   diffeomorphism, the differentials of `Φ` carry a `C^n` section of `g* TM` to a `C^n` section of
   `ℓ* TM'`.
@@ -48,6 +50,18 @@ The smoothness of the forward map is that of the tangent map `TM → TM'` of `Φ
 public section
 
 open Bundle Manifold
+
+/-- The preferred trivialization at `b` of the pullback of the tangent bundle along `f` is defined
+over the points which `f` maps to the source of the preferred chart at `f b`. -/
+theorem Bundle.Pullback.mem_trivializationAt_tangentSpace_baseSet_iff {𝕜 E H M B K : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+    {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+    [TopologicalSpace B] [FunLike K B M] [ContinuousMapClass K B M] {f : K} {b x : B} :
+    x ∈ (trivializationAt E ((f : B → M) *ᵖ (TangentSpace I)) b).baseSet ↔
+      f x ∈ (chartAt H (f b)).source := by
+  simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
+    Trivialization.pullback_baseSet, Set.mem_preimage]
+  exact Iff.of_eq (congrArg (f x ∈ ·) (TangentBundle.trivializationAt_baseSet (I := I) (f b)))
 
 namespace Diffeomorph
 

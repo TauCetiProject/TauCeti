@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.AffineInvariantDistance
-import TauCeti.Analysis.Matrix.AffineInvariantDistance.NonpositiveCurvature
 import TauCeti.Analysis.Matrix.AffineInvariantDistance.PosDefCone
 import TauCeti.Analysis.Real.Inequalities
 import TauCeti.Topology.MetricSpace.CATZero.Barycenter
@@ -22,9 +21,8 @@ positive definite matrices with `δ` form a complete CAT(0) space (`Matrix.PosDe
 
 The barycenter of `A` and `B` with weights `1 - t` and `t`, for `0 ≤ t ≤ 1`, is the weighted
 geometric mean `A #ₜ B`. More generally, for every real `t` the matrix `A #ₜ B` is the only
-minimizer of `(1 - t) δ(X, A)² + t δ(X, B)²`. The CAT(0) inequality gives uniqueness on
-`[0, 1]`. Outside this interval the triangle inequalities force the distances of a minimizer to
-`A` and `B` to equal those of `A #ₜ B`, which determine the point even when `A = B`.
+minimizer of `(1 - t) δ(X, A)² + t δ(X, B)²`. The triangle inequalities force the distances of
+a minimizer to `A` and `B` to equal those of `A #ₜ B`, which determine the point even when `A = B`.
 
 ## Main results
 
@@ -81,20 +79,11 @@ theorem PosDef.forall_riemDist_sq_le_iff_eq_wgm {A B X : Matrix n n 𝕜} (hA : 
     rw [riemDist_comm hW hA, riemDist_left_wgm hA hB, riemDist_wgm_right hA hB, mul_pow, mul_pow,
       sq_abs, sq_abs]
     ring
-  by_cases ht : t ∈ Set.Icc (0 : ℝ) 1
-  · constructor
-    · intro h
-      apply (riemDist_eq_zero_iff hX hW).mp
-      apply (pow_eq_zero_iff two_ne_zero).mp
-      exact le_antisymm ((hA.riemDist_wgm_sq_le hB hX ht).trans
-        (sub_nonpos.mpr ((h _ hW).trans_eq hval))) (sq_nonneg _)
-    · rintro rfl Y hY
-      exact hval.trans_le (sub_nonneg.mp ((sq_nonneg _).trans (hA.riemDist_wgm_sq_le hB hY ht)))
   have key {Y : Matrix n n 𝕜} (hY : Y.PosDef) :=
-    Real.mul_one_sub_mul_sq_le_of_triangle_of_notMem_Icc
+    Real.mul_one_sub_mul_sq_le_of_triangle (t := t)
       (riemDist_comm hA hY ▸ riemDist_triangle (A := A) hY hB)
       (riemDist_comm hB hA ▸ (riemDist_triangle (A := Y) hB hA).trans_eq (add_comm _ _))
-      ((riemDist_triangle (A := Y) hA hB).trans_eq (add_comm _ _)) ht
+      ((riemDist_triangle (A := Y) hA hB).trans_eq (add_comm _ _))
   refine ⟨fun h ↦ ?_, fun h Y hY ↦ h ▸ hval.trans_le (key hY).1⟩
   obtain ⟨hXA, hXB⟩ := (key hX).2 ((h _ hW).trans_eq hval)
   exact eq_wgm_of_riemDist_eq_abs_mul_of_riemDist_eq_abs_mul hA hB hX

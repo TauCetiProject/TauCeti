@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.MellinTransform.Convolution
+public import TauCeti.Analysis.MellinTransform.Convolution.Basic
 import TauCeti.Analysis.MellinTransform.Decay
 import TauCeti.Topology.Instances.Real.TSupport
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import TauCeti.CategoryTheory.Functor.ProZero
+public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.CategoryTheory.Functor.InverseSystem
 
@@ -202,19 +203,18 @@ lemma towerDifference_naturality {F G : ℕᵒᵖ ⥤ C} [HasProduct fun n : ℕ
       Limits.Pi.map (fun n ↦ α.app (op n)) ≫ G.towerDifference :=
   Pi.hom_ext _ _ fun n ↦ by simp [Preadditive.sub_comp, Preadditive.comp_sub]
 
+attribute [local instance] Limits.hasProduct_comp
+
 /-- An additive functor `H` carries the product–difference map of a tower `F` to the one of the
 tower `F ⋙ H`, through the comparison morphism `H (∏ₙ Fₙ) ⟶ ∏ₙ H Fₙ`. -/
 @[reassoc]
 lemma map_towerDifference_comp_piComparison {D : Type*} [Category* D] [Preadditive D] (H : C ⥤ D)
     [H.Additive] (F : ℕᵒᵖ ⥤ C) [HasProduct fun n : ℕ ↦ F.obj (op n)]
     [HasProduct fun n : ℕ ↦ H.obj (F.obj (op n))] :
-    haveI : HasProduct fun n : ℕ ↦ (F ⋙ H).obj (op n) :=
-      inferInstanceAs (HasProduct fun n : ℕ ↦ H.obj (F.obj (op n)))
     H.map F.towerDifference ≫ piComparison H (fun n : ℕ ↦ F.obj (op n)) =
       piComparison H (fun n : ℕ ↦ F.obj (op n)) ≫ (F ⋙ H).towerDifference := by
-  have : HasProduct fun n : ℕ ↦ (F ⋙ H).obj (op n) :=
-    inferInstanceAs (HasProduct fun n : ℕ ↦ H.obj (F.obj (op n)))
-  -- the terms `(F ⋙ H).obj (op n)` of the image tower are `H.obj (F.obj (op n))` by definition
+  -- By definition `(F ⋙ H).obj (op n)` is `H.obj (F.obj (op n))`. Use a map `e` into the
+  -- product of the composite family so that the projection lemmas match its target syntactically.
   suffices h : ∀ e : H.obj (∏ᶜ fun n : ℕ ↦ F.obj (op n)) ⟶ ∏ᶜ fun n : ℕ ↦ (F ⋙ H).obj (op n),
       (∀ n, e ≫ Pi.π _ n = H.map (Pi.π _ n)) →
         H.map F.towerDifference ≫ e = e ≫ (F ⋙ H).towerDifference from

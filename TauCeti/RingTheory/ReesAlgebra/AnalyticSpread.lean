@@ -9,8 +9,10 @@ public import Mathlib.Algebra.Module.SpanRank
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import TauCeti.RingTheory.ReesAlgebra.FiberCone
 
+import Mathlib.RingTheory.Jacobson.Artinian
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import TauCeti.Algebra.Module.SpanRank
+import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.KrullDimension.Integral
 import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.NoetherNormalization
@@ -29,7 +31,8 @@ generators `μ(J)` of the reductions `J` of `I`:
   minimal reductions of `I` are precisely the reductions with `ℓ(I)` generators. This is the
   theorem of Northcott and Rees.
 
-The last statement fails for finite residue fields (Huneke–Swanson, Example 8.3.2).
+The last statement fails over every finite residue field (Huneke–Swanson, Example 8.3.2, for the
+field with two elements); see `TauCeti.RationalLines.minimal_isReductionOf_maximalIdeal`.
 
 The first and the last statement rest on one criterion: elements `xᵢ` of `I` generate a reduction
 of `I` exactly when the fibre cone is finite over the polynomial ring `k[Xᵢ]` acting through the
@@ -50,6 +53,9 @@ Minimality of a reduction is expressed by `Minimal`, for the order on ideals.
 ## Main results
 
 * `Ideal.IsReductionOf.analyticSpread_le_spanFinrank`: `ℓ(I) ≤ μ(J)`.
+* `Ideal.IsReductionOf.analyticSpread_lt_natCard`: a homogeneous relation, with a unit among its
+  coefficients, between generators of a reduction makes `ℓ(I)` smaller than their number.
+* `Ideal.analyticSpread_eq_zero_iff`: `ℓ(I) = 0` if and only if `I` is nilpotent.
 * `Ideal.IsReductionOf.minimal_of_spanFinrank_le_analyticSpread`: a reduction with at most `ℓ(I)`
   generators is minimal.
 * `Ideal.IsReductionOf.exists_le_minimal`: every reduction of a finitely generated ideal contains a
@@ -113,6 +119,27 @@ theorem IsReductionOf.analyticSpread_le_natCard (hI : I.FG) {ι : Type*} [Finite
     (R := MvPolynomial ι (IsLocalRing.ResidueField R)) (S := I.FiberCone)).trans_eq ?_
   rw [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
     zero_add]
+
+/-- Let `I` be a finitely generated ideal of a local ring. If elements `x i` generating a reduction
+of `I` satisfy a homogeneous relation modulo `𝔪 I ^ ν`, that is `F(x) ∈ 𝔪 I ^ ν` for a form `F` of
+degree `ν` with a unit among its coefficients, then `I` has analytic spread smaller than the number
+of the `x i`. -/
+theorem IsReductionOf.analyticSpread_lt_natCard (hI : I.FG) {ι : Type*} [Finite ι]
+    {x : ι → R} (h : (span (Set.range x)).IsReductionOf I) {F : MvPolynomial ι R} {ν : ℕ}
+    (hF : F.IsHomogeneous ν) (hF₀ : F.map (residue R) ≠ 0)
+    (hFx : F.eval x ∈ maximalIdeal R * I ^ ν) : I.analyticSpread < Nat.card ι := by
+  have hx i : x i ∈ I := h.le (subset_span ⟨i, rfl⟩)
+  have hfin := (isReductionOf_span_range_iff_finite_aeval hI fun i ↦ ⟨x i, hx i⟩).mp h
+  have := TauCeti.finiteRingKrullDim_of_finiteType (IsLocalRing.ResidueField R)
+    (MvPolynomial ι (IsLocalRing.ResidueField R))
+  -- Otherwise the finite map from the polynomial ring to the fibre cone would be injective.
+  by_contra! hle
+  refine hF₀ (RingHom.injective_of_isIntegral_of_ringKrullDim_le _
+    (RingHom.Finite.to_isIntegral hfin) ?_ ?_)
+  · rwa [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
+      zero_add, ← analyticSpread_def]
+  · exact ((aeval_fiberConeDegreeOne_map_residue_eq_zero_iff (fun i ↦ ⟨x i, hx i⟩) hF).mpr
+      hFx).trans (map_zero _).symm
 
 /-- A finitely generated reduction of a finitely generated ideal `I` of a local ring needs at least
 as many generators as the analytic spread of `I` (Huneke–Swanson, Corollary 8.2.5). -/
@@ -218,6 +245,29 @@ theorem analyticSpread_bot : (⊥ : Ideal R).analyticSpread = 0 := by
   refine le_antisymm ?_ (analyticSpread_nonneg _)
   simpa using (isReductionOf_refl (⊥ : Ideal R)).analyticSpread_le_spanFinrank
     Submodule.fg_bot Submodule.fg_bot
+
+/-- A finitely generated ideal of a local ring has analytic spread zero if and only if it is
+nilpotent. -/
+theorem analyticSpread_eq_zero_iff (hI : I.FG) : I.analyticSpread = 0 ↔ IsNilpotent I := by
+  constructor
+  · intro h
+    have := reesAlgebra.finiteType_of_fg hI
+    have := Algebra.FiniteType.of_restrictScalars_finiteType R (IsLocalRing.ResidueField R)
+      I.FiberCone
+    have halg := RingHom.finite_algebraMap.mpr ((Module.finite_iff_krullDimLE_zero
+      (IsLocalRing.ResidueField R) I.FiberCone).mpr
+        (Ring.krullDimLE_iff.mpr ((analyticSpread_def I).symm.trans h).le))
+    -- The fibre cone is finite over the residue field, so the empty family generates a reduction.
+    have hbot := (isReductionOf_span_range_iff_finite_aeval hI (Empty.elim : Empty → I)).mpr <|
+      RingHom.Finite.of_comp_finite (f := MvPolynomial.C) <| by
+        rwa [← MvPolynomial.algebraMap_eq, AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap]
+    obtain ⟨-, m, hm⟩ := isReductionOf_def.mp hbot
+    exact ⟨m + 1, by simpa [Set.range_eq_empty] using hm⟩
+  · rintro ⟨n, hn⟩
+    have hbot : (span (Set.range (Empty.elim : Empty → R))).IsReductionOf I :=
+      isReductionOf_def.mpr ⟨by simp [Set.range_eq_empty], n, by simp [pow_succ, hn]⟩
+    refine le_antisymm ?_ (analyticSpread_nonneg _)
+    simpa using hbot.analyticSpread_le_natCard hI
 
 /-- The unit ideal has analytic spread one: its fibre cone is the polynomial ring in one variable
 over the residue field. -/

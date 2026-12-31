@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
+import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 
 /-!
 # Self-dual energies against the Riemannian measure
@@ -14,8 +15,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 On an oriented Riemannian manifold of dimension `k + k`,
 `TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy` states its energy identities for integrals
 of top forms `∫_M f vol`. This file restates the Chern–Weil identity
-`∫ |α|² = 2 ∫ |α⁺|² - ∫_M α ∧ α` and its consequences for exact forms against the Riemannian
-volume measure, through `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm`.
+`∫ |α|² = 2 ∫ |α⁺|² - ∫_M α ∧ α`, its consequences for exact forms, and the cohomological formula
+for the pairing with a closed self-dual form against the Riemannian volume measure, through
+`TauCeti.integralTopForm_smul_riemannianVolumeForm`.
 
 ## Main results
 
@@ -27,6 +29,9 @@ volume measure, through `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riem
   `TauCeti.SmoothForm.integral_inner_self_eq_two_mul_selfDualPart_of_mem_exactForms`: on a
   boundaryless manifold, a compactly supported exact form `β` has `∫ |β⁺|² = ∫ |β⁻|²`, hence
   `∫ |β|² = 2 ∫ |β⁺|²`.
+* `TauCeti.SmoothForm.integral_inner_eq_poincarePairing`: on a boundaryless manifold,
+  `∫ ⟨φ, γ⟩` is the Poincaré pairing of `[φ]` and `[γ]` for a closed form `φ` and a compactly
+  supported closed self-dual form `γ`.
 -/
 
 public section
@@ -105,6 +110,28 @@ theorem integral_inner_self_eq_two_mul_selfDualPart_of_mem_exactForms
         ((selfDualPart o β).val x) ∂riemannianVolume I M := by
   rw [integral_inner_self_eq_two_mul_sub o hc, integralTopForm_wedge_self o hc,
     integralTopForm_inner_selfDualPart_eq_inner_antiSelfDualPart o hβ hc, sub_self, sub_zero]
+
+/-- **Pairings with a closed self-dual form are cohomological, against the Riemannian measure**: on
+an oriented boundaryless Riemannian manifold of dimension `k + k`, for a closed `k`-form `φ` and a
+compactly supported closed self-dual `k`-form `γ`, the integral `∫ ⟨φ, γ⟩` against the Riemannian
+volume measure is the Poincaré pairing of the de Rham classes `[φ]` and `[γ]`. This is
+`TauCeti.SmoothForm.integralTopForm_inner_smul_riemannianVolumeForm_eq_poincarePairing` against the
+Riemannian volume measure. -/
+theorem integral_inner_eq_poincarePairing (o : Manifold.Orientation I M (Fin (k + k)))
+    {φ γ : SmoothForm I M ℝ k} (hφ : φ ∈ closedForms I M k)
+    (hγ : γ ∈ compactlySupportedClosedForms I M k) (hγ' : γ ∈ selfDualForms o) :
+    ∫ x, alternatingFormInner (TangentSpace I x) k (φ.val x) (γ.val x) ∂riemannianVolume I M =
+      poincarePairing I M o (deRhamCohomology.mk I k ⟨φ, hφ⟩)
+        (compactlySupportedDeRhamCohomology.mk I k ⟨γ, hγ⟩) := by
+  -- `contMDiff_alternatingFormInner` needs `C^(∞ + 1)` charts.
+  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  have hc := (mem_compactlySupportedForms I).1
+    (compactlySupportedClosedForms_le_compactlySupportedForms I k hγ)
+  rw [← integralTopForm_inner_smul_riemannianVolumeForm_eq_poincarePairing o hφ hγ hγ',
+    integralTopForm_smul_riemannianVolumeForm o
+      (φ.isSmoothForm.contMDiff_alternatingFormInner γ.isSmoothForm).continuous
+      (by simpa only [formMetric_inner] using
+        (formMetric I M k).hasCompactSupport_inner (ξ := φ.val) (.inr hc))]
 
 end Exact
 
