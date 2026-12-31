@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Inflation
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Hilbert90
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Equivalence
 import TauCeti.RepresentationTheory.Rep.OfMulAction
+import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.RingTheory.Etale.Galois
 
 /-!
@@ -86,13 +87,10 @@ theorem isInduced_iff_exists_iso_multiplicativeGroupTorus :
       Set (Field.absoluteGaloisGroup K)) := by
     convert CommHopfAlgCat.stabilizer_additiveGroupLike_isOpen (e (MonoidAlgebra.single x 1))
       using 1
+    rw [← Representation.stabilizer_ofMulAction_single (A := ℤ) x one_ne_zero, ← e.stabilizer_apply]
     ext σ
-    have hσ := e.toIntertwiningMap.isIntertwining _ _ σ (MonoidAlgebra.single x 1)
-    rw [Representation.ofMulAction_single,
-      CommHopfAlgCat.ofMulDistribMulAction_geometricCharacterGroup_apply_apply] at hσ
-    simp only [SetLike.mem_coe, mem_stabilizer_iff]
-    exact (MonoidAlgebra.single_left_injective one_ne_zero).eq_iff.symm.trans <|
-      e.toLinearEquiv.injective.eq_iff.symm.trans (Eq.congr_left hσ)
+    rw [SetLike.mem_coe, SetLike.mem_coe, Representation.mem_stabilizer, mem_stabilizer_iff,
+      CommHopfAlgCat.ofMulDistribMulAction_geometricCharacterGroup_apply_apply]
   obtain ⟨B, _, _, _, _, f, hf⟩ := exists_mulActionHom_algHom_algebraicClosure_bijective hX
   refine ⟨B, _, _, inferInstance, inferInstance, nonempty_iso_iff_nonempty_equiv.2 ⟨?_⟩⟩
   exact ((multiplicativeGroupGeometricCharacterRepresentationEquiv K B).symm.trans

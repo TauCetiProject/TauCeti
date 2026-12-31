@@ -38,6 +38,9 @@ the source of a central isogeny onto it is semisimple and commutative, hence tri
 
 * `TauCeti.derivedSimplyConnectedCommHopfAlgProperty_iff_of_reductive`: for a reductive group,
   semisimplicity of the derived subgroup is automatic.
+* `TauCeti.derivedSimplyConnectedCommHopfAlgProperty_iff_of_derivedDefiningIdeal_eq_bot`: a
+  semisimple group that is its own derived subgroup has the property exactly when it is simply
+  connected.
 * `TauCeti.derivedSimplyConnectedCommHopfAlgProperty_iff_of_semisimple`: in characteristic zero a
   semisimple group has the property exactly when it is simply connected.
 * `TauCeti.derivedSimplyConnectedCommHopfAlgProperty_of_isCocomm`: commutative groups have the
@@ -96,16 +99,26 @@ instance (k : Type u) [Field k] :
     have hK := (semisimpleCommHopfAlgProperty k).prop_of_iso e' h
     exact ⟨hK, (simplyConnectedSemisimpleCommHopfAlgProperty_iff_of_iso e' h hK).1 hsc⟩
 
-/-- **A semisimple group has simply connected derived subgroup exactly when it is simply
-connected**, over a field of characteristic zero, because it is its own derived subgroup. -/
-theorem derivedSimplyConnectedCommHopfAlgProperty_iff_of_semisimple [CharZero k]
-    (H : SemisimpleCommHopfAlgCat.{u} k) :
+/-- A semisimple group that is its own derived subgroup has simply connected derived subgroup exactly
+when it is simply connected. -/
+theorem derivedSimplyConnectedCommHopfAlgProperty_iff_of_derivedDefiningIdeal_eq_bot
+    (H : SemisimpleCommHopfAlgCat.{u} k)
+    (h : CommHopfAlgCat.derivedDefiningIdeal (R := k) H.obj.obj = ⊥) :
     derivedSimplyConnectedCommHopfAlgProperty k H.obj ↔
       simplyConnectedSemisimpleCommHopfAlgProperty k H := by
   rw [derivedSimplyConnectedCommHopfAlgProperty_iff_of_reductive H.property.reductive]
   refine simplyConnectedSemisimpleCommHopfAlgProperty_iff_of_iso
     (eqToIso ?_ ≪≫ FiniteTypeCommHopfAlgCat.quotientBotIso H.obj) _ _
-  rw [H.property.derivedDefiningIdeal_eq_bot]
+  rw [h]
+
+/-- **A semisimple group has simply connected derived subgroup exactly when it is simply
+connected**, over a field of characteristic zero, because it is its own derived subgroup. -/
+theorem derivedSimplyConnectedCommHopfAlgProperty_iff_of_semisimple [CharZero k]
+    (H : SemisimpleCommHopfAlgCat.{u} k) :
+    derivedSimplyConnectedCommHopfAlgProperty k H.obj ↔
+      simplyConnectedSemisimpleCommHopfAlgProperty k H :=
+  derivedSimplyConnectedCommHopfAlgProperty_iff_of_derivedDefiningIdeal_eq_bot H
+    H.property.derivedDefiningIdeal_eq_bot
 
 /-- A commutative group, for example a torus, has simply connected derived subgroup, because its
 derived subgroup is trivial. -/

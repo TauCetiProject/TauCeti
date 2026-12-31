@@ -205,8 +205,8 @@ theorem mk_eq_one_iff_exists_mul_mem_fixedPoints (hi : Function.Injective i) {c 
     mk c = 1 ↔ ∃ a : A, b * i a ∈ FixedPoints.subgroup G B := by
   rw [mk_eq_one_iff, (Equiv.inv A).exists_congr_left]
   refine exists_congr fun a ↦ forall_congr' fun g ↦ ?_
-  rw [← hi.eq_iff, hc, Equiv.inv_symm, Equiv.inv_apply, inv_inv, map_mul,
-    NonabelianH1.map_smul h, map_inv, smul_inv', smul_mul', inv_mul_eq_iff_eq_mul, ← mul_assoc,
+  rw [← hi.eq_iff, hc]
+  simp [NonabelianH1.map_smul h, smul_mul', smul_inv', inv_mul_eq_iff_eq_mul, mul_assoc,
     eq_mul_inv_iff_mul_eq]
 
 variable [ContinuousMul B] [ContinuousSMul G B]

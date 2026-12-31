@@ -60,8 +60,8 @@ The other fibres of that map are described by twisting in
   `Aᴳ`.
 * `TauCeti.NonabelianH1.IsGroupExtension.connecting_eq_one_iff`: exactness at `A''ᴳ`.
 * `TauCeti.NonabelianH1.IsGroupExtension.exists_mem_fixedPoints_apply_eq`: if `H¹(G, A')` is
-  trivial, fixed points of `A''` lift to fixed points of `A`, also when the action on `A` is not
-  continuous.
+  trivial, a fixed point of `A''` lifts to a fixed point of `A` as soon as some lift `b` has
+  continuous orbit map `g ↦ g • b`; the action on `A` need not be continuous.
 * `TauCeti.NonabelianH1.IsGroupExtension.connecting_eq_connecting_iff`: the fibres of the
   connecting map are the `Aᴳ`-orbits.
 * `TauCeti.NonabelianH1.IsGroupExtension.map_eq_map_iff`: the fibres of

@@ -44,8 +44,8 @@ fixed points are the rational points `G(k)`.
 
 * `TauCeti.GaloisPoints.mapValue_toAlgHom_mapValue_restrictNormalHom`: extension of scalars
   `G(L) → G(M)` is equivariant along the restriction `Gal(M/K) → Gal(L/K)`.
-* `TauCeti.GaloisPoints.isOpen_stabilizer_of_map`: a point has open stabilizer if its image under a
-  homomorphism of finite type has one, for instance if the image is rational.
+* `TauCeti.GaloisPoints.isOpen_stabilizer_of_map`: for `L/k` algebraic, a point has open stabilizer
+  if its image under a homomorphism of finite type has one, for instance if the image is rational.
 * `TauCeti.GaloisPoints.mem_range_mapValue_iff`: Galois descent for points of `G(M)` along an
   embedding `L → M`.
 * `TauCeti.GaloisPoints.exists_eq_inv_mul_mapValue_of_tower`: a `1`-cocycle in `G(L)` is a
