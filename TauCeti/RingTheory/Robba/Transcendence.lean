@@ -232,7 +232,8 @@ theorem IsLogBranch.eq_zero_of_forall_sum_eval_mul_pow_eq_zero {p : ℕ} [Fact p
       exact (PadicComplex.norm_p_lt_one p).ne⟩
   obtain ⟨ρ, hρI, hρ⟩ := hI
   have hU : I ∈ 𝓝[≥] ρ := nhdsWithin_le_nhds (mem_interior_iff_mem_nhds.1 hρI)
-  obtain ⟨c, hc₀, hcI⟩ := NormedField.exists_ne_zero_norm_mem ℂ_[p] (Set.mem_Ioi.1 hρ).le hU
+  obtain ⟨c, hc₀, hcI⟩ := NormedField.exists_ne_zero_norm_mem ℂ_[p] (Set.mem_Ioi.1 hρ).le
+    (nhdsWithin_mono _ Set.Ioi_subset_Ici_self hU)
   -- two distinct positive radii of `I`
   obtain ⟨β, hρβ, hsub⟩ := mem_nhdsGE_iff_exists_Icc_subset.1 hU
   have hI2 : (I ∩ Set.Ioi 0).Nontrivial := ⟨ρ, ⟨interior_subset hρI, hρ⟩, β,

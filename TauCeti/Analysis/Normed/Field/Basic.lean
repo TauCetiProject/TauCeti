@@ -22,7 +22,7 @@ be separated by the norm of an element of `𝕜`. They are separated after raisi
 `r = 0`. Compare `NormedField.exists_lt_norm_lt`, which separates the radii themselves in a densely
 normed field. Iterating, the norms of a sequence in a densely normed field decrease strictly inside
 any interval `(r, s)`: `NormedField.exists_strictAnti_norm_mem_Ioo`. In particular every
-neighbourhood within `[ρ, ∞)` of a radius `ρ ≥ 0` contains a nonzero norm:
+neighbourhood within `(ρ, ∞)` of a radius `ρ ≥ 0` contains a nonzero norm:
 `NormedField.exists_ne_zero_norm_mem`.
 Over an algebraically closed field `m`-th roots exist, so the radii themselves are separated:
 `NormedField.exists_lt_norm_lt_of_isAlgClosed`. So such a sequence exists there too:
@@ -132,12 +132,12 @@ theorem exists_strictAnti_norm_mem_Ioo (𝕜 : Type*) [DenselyNormedField 𝕜] 
 
 open scoped Topology in
 /-- **The norms of a densely normed field are dense in the positive reals**: every neighbourhood
-within `[ρ, ∞)` of a radius `ρ ≥ 0` contains the norm of a nonzero element. -/
+within `(ρ, ∞)` of a radius `ρ ≥ 0` contains the norm of a nonzero element. -/
 theorem exists_ne_zero_norm_mem (𝕜 : Type*) [DenselyNormedField 𝕜] {U : Set ℝ} {ρ : ℝ}
-    (hρ : 0 ≤ ρ) (hU : U ∈ 𝓝[≥] ρ) : ∃ x : 𝕜, x ≠ 0 ∧ ‖x‖ ∈ U := by
-  obtain ⟨s, hρs, hsub⟩ := mem_nhdsGE_iff_exists_Icc_subset.1 hU
+    (hρ : 0 ≤ ρ) (hU : U ∈ 𝓝[>] ρ) : ∃ x : 𝕜, x ≠ 0 ∧ ‖x‖ ∈ U := by
+  obtain ⟨s, hρs, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hU
   obtain ⟨x, hρx, hxs⟩ := exists_lt_norm_lt 𝕜 hρ hρs
-  exact ⟨x, norm_pos_iff.1 (hρ.trans_lt hρx), hsub ⟨hρx.le, hxs.le⟩⟩
+  exact ⟨x, norm_pos_iff.1 (hρ.trans_lt hρx), hsub ⟨hρx, hxs⟩⟩
 
 /-- **The norms of an algebraically closed nontrivially normed field contain a strictly decreasing
 sequence in any interval** `(r, s)` with `0 ≤ r < s`. -/

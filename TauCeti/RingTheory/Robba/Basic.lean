@@ -73,8 +73,9 @@ not constructed here.
   of a Robba series with bounded coefficients.
 * `TauCeti.LaurentConvergesAt.addRingConvolution`: convergence at a radius is preserved by
   convolution.
-* `TauCeti.exists_mem_Ioo_forall_ne_norm_mul_zpow_lt`: a nonzero series converging on two circles
-  has a single strictly dominant term on some circle between them.
+* `TauCeti.finite_setOf_mem_Ioo_not_exists_forall_ne_norm_mul_zpow_lt`,
+  `TauCeti.exists_mem_Ioo_forall_ne_norm_mul_zpow_lt`: a nonzero series converging on two circles
+  has a single strictly dominant term on all but finitely many circles between them, so on some.
 * `TauCeti.mem_annularCoeff_of_pow_eq`: for a power-multiplicative norm, a sequence with
   `x i ^ Q = x (i - d)`, `Q > 1`, `d > 0`, converges on the punctured open unit disc if
   `x 0, …, x (d - 1)` have norm less than one.
@@ -384,37 +385,40 @@ section Dominant
 
 variable {R : Type*} [NormedAddGroup R] {a : ℤ → R}
 
-/-- **A circle with a strictly dominant term.** A nonzero Laurent series converging on the circles
-of radii `0 < α < β` has, on some circle of radius `ρ ∈ (α, β)`, a single term `aⱼ tʲ` of strictly
-largest size: `‖aᵢ‖ ρⁱ < ‖aⱼ‖ ρʲ` for every `i ≠ j`. Only finitely many terms can be largest
-somewhere between `α` and `β`, and two of them have the same size on at most one circle. -/
-theorem exists_mem_Ioo_forall_ne_norm_mul_zpow_lt (ha : a ≠ 0) {α β : ℝ} (hα : 0 < α)
-    (hαβ : α < β) (haα : LaurentConvergesAt α a) (haβ : LaurentConvergesAt β a) :
-    ∃ ρ ∈ Set.Ioo α β, ∃ j, ∀ i ≠ j, ‖a i‖ * ρ ^ i < ‖a j‖ * ρ ^ j := by
+/-- **Finitely many circles without a strictly dominant term.** A nonzero Laurent series
+converging on the circles of radii `0 < α` and `β` has, on all but finitely many circles of radius
+`ρ ∈ (α, β)`, a single term `aⱼ tʲ` of strictly largest size: `‖aᵢ‖ ρⁱ < ‖aⱼ‖ ρʲ` for every
+`i ≠ j`. Only finitely many terms can be largest somewhere between `α` and `β`, and two of them
+have the same size on at most one circle. -/
+theorem finite_setOf_mem_Ioo_not_exists_forall_ne_norm_mul_zpow_lt (ha : a ≠ 0) {α β : ℝ}
+    (hα : 0 < α) (haα : LaurentConvergesAt α a) (haβ : LaurentConvergesAt β a) :
+    {ρ ∈ Set.Ioo α β | ¬ ∃ j, ∀ i ≠ j, ‖a i‖ * ρ ^ i < ‖a j‖ * ρ ^ j}.Finite := by
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.1 ha
   set ε := ‖a i₀‖ * min (α ^ i₀) (β ^ i₀)
-  have hε : 0 < ε :=
-    mul_pos (norm_pos_iff.2 hi₀) (lt_min (zpow_pos hα _) (zpow_pos (hα.trans hαβ) _))
   -- the finitely many indices whose terms reach `ε` at one of the two endpoints
   set S := {i | ε ≤ ‖a i‖ * α ^ i} ∪ {i | ε ≤ ‖a i‖ * β ^ i}
+  -- the finitely many radii on which two of these terms have the same size
+  set B := ⋃ i ∈ S, ⋃ k ∈ S,
+    {ρ : ℝ | i ≠ k ∧ a i ≠ 0 ∧ 0 < ρ ∧ ‖a i‖ * ρ ^ i = ‖a k‖ * ρ ^ k}
+  rcases le_or_gt β α with hβα | hαβ
+  · exact Set.finite_empty.subset fun ρ hρ ↦ (hρ.1.1.trans hρ.1.2).not_ge hβα
+  have hε : 0 < ε :=
+    mul_pos (norm_pos_iff.2 hi₀) (lt_min (zpow_pos hα _) (zpow_pos (hα.trans hαβ) _))
   have hS : S.Finite := ((laurentConvergesAt_iff.1 haα).finite_setOf_le hε).union
     ((laurentConvergesAt_iff.1 haβ).finite_setOf_le hε)
   have hi₀S : i₀ ∈ hS.toFinset :=
     hS.mem_toFinset.2 (Or.inl (mul_le_mul_of_nonneg_left (min_le_left _ _) (norm_nonneg _)))
-  -- the finitely many radii on which two of these terms have the same size
-  set B := ⋃ i ∈ S, ⋃ k ∈ S,
-    {ρ : ℝ | i ≠ k ∧ a i ≠ 0 ∧ 0 < ρ ∧ ‖a i‖ * ρ ^ i = ‖a k‖ * ρ ^ k}
   have hB : B.Finite := hS.biUnion fun i _ ↦ hS.biUnion fun k _ ↦ by
     by_cases h : i ≠ k ∧ a i ≠ 0
     · exact (subsingleton_setOf_mul_zpow_eq h.1 (norm_ne_zero_iff.2 h.2)).finite.subset
         fun ρ hρ ↦ hρ.2.2
     · exact Set.finite_empty.subset fun ρ hρ ↦ h ⟨hρ.1, hρ.2.1⟩
-  obtain ⟨ρ, hρ, hρB⟩ := (Set.Ioo_infinite hαβ).exists_notMem_finite hB
+  refine hB.subset fun ρ ⟨hρ, hρd⟩ ↦ by_contra fun hρB ↦ hρd ?_
   obtain ⟨j, hjS, hj⟩ := hS.toFinset.exists_max_image (fun i ↦ ‖a i‖ * ρ ^ i) ⟨i₀, hi₀S⟩
   have hεj : ε ≤ ‖a j‖ * ρ ^ j :=
     (mul_le_mul_of_nonneg_left (min_endpoints_le_zpow hα hρ.1.le hρ.2.le i₀) (norm_nonneg _)).trans
       (hj i₀ hi₀S)
-  refine ⟨ρ, hρ, j, fun i hij ↦ ?_⟩
+  refine ⟨j, fun i hij ↦ ?_⟩
   by_cases hiS : i ∈ S
   · rcases eq_or_ne (a i) 0 with hai | hai
     · simpa [hai] using hε.trans_le hεj
@@ -424,6 +428,17 @@ theorem exists_mem_Ioo_forall_ne_norm_mul_zpow_lt (ha : a ≠ 0) {α β : ℝ} (
   · simp only [S, Set.mem_union, Set.mem_ofPred_eq, not_or, not_le] at hiS
     exact ((norm_mul_zpow_le_max_endpoints hα hρ.1.le hρ.2.le i).trans_lt
       (max_lt hiS.1 hiS.2)).trans_le hεj
+
+/-- **A circle with a strictly dominant term.** A nonzero Laurent series converging on the circles
+of radii `0 < α < β` has, on some circle of radius `ρ ∈ (α, β)`, a single term `aⱼ tʲ` of strictly
+largest size: `‖aᵢ‖ ρⁱ < ‖aⱼ‖ ρʲ` for every `i ≠ j`. The circles without such a term are finite in
+number (`TauCeti.finite_setOf_mem_Ioo_not_exists_forall_ne_norm_mul_zpow_lt`). -/
+theorem exists_mem_Ioo_forall_ne_norm_mul_zpow_lt (ha : a ≠ 0) {α β : ℝ} (hα : 0 < α)
+    (hαβ : α < β) (haα : LaurentConvergesAt α a) (haβ : LaurentConvergesAt β a) :
+    ∃ ρ ∈ Set.Ioo α β, ∃ j, ∀ i ≠ j, ‖a i‖ * ρ ^ i < ‖a j‖ * ρ ^ j := by
+  obtain ⟨ρ, hρ, hρd⟩ := ((Set.Ioo_infinite hαβ).sdiff
+    (finite_setOf_mem_Ioo_not_exists_forall_ne_norm_mul_zpow_lt ha hα haα haβ)).nonempty
+  exact ⟨ρ, hρ, not_not.1 fun h ↦ hρd ⟨hρ, h⟩⟩
 
 end Dominant
 
