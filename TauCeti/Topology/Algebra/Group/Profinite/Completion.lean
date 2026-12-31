@@ -48,8 +48,8 @@ closures of the members of `𝒩` (`familyKernel_eq_iInf_topologicalClosure`). F
 downward directed family it is trivial exactly when every finite-index subgroup of `G` contains a
 member of `𝒩` (`familyKernel_eq_bot_iff_forall_finiteIndex`).
 
-For a downward directed family, `map_familyKernel_coordinateHom` computes the image of the
-kernel in each finite quotient. The image of each closure is computed by
+For a downward directed family, `DirectedOn.map_familyKernel_coordinateHom` computes the image
+of the kernel in each finite quotient. The image of each closure is computed by
 `topologicalClosure_map_eta` and `MonoidHom.map_topologicalClosure`, and compactness lets us
 pass to the intersection by `MonoidHom.map_iInf_of_isClosed`.
 
@@ -492,7 +492,7 @@ theorem _root_.FiniteIndexNormalSubgroup.map_ker_coordinateHom
 
 /-- In any finite quotient, the image of the comparison kernel for a downward
 directed family is the intersection of the images of its members. -/
-theorem map_familyKernel_coordinateHom {𝒩 : Set (FiniteIndexNormalSubgroup G)}
+theorem _root_.DirectedOn.map_familyKernel_coordinateHom {𝒩 : Set (FiniteIndexNormalSubgroup G)}
     (hdir : DirectedOn (· ≥ ·) 𝒩) (H : FiniteIndexNormalSubgroup G) :
     (familyKernel G 𝒩).map (coordinateHom G H) =
       ⨅ N ∈ 𝒩, N.toSubgroup.map (QuotientGroup.mk' H.toSubgroup) := by

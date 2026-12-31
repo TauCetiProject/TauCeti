@@ -135,8 +135,8 @@ theorem _root_.FiniteIndexNormalSubgroup.map_congruenceKernel_coordinateHom [IsD
     (H : FiniteIndexNormalSubgroup (SpecialLinearGroup n A)) :
     (congruenceKernel n A).map (coordinateHom _ H) = ⨅ (I : Ideal A) (_ : I ≠ ⊥),
       (map (n := n) (Ideal.Quotient.mk I)).ker.map (QuotientGroup.mk' H.toSubgroup) := by
-  rw [congruenceKernel_def, map_familyKernel_coordinateHom
-    (directedOn_range_principalCongruenceSubgroup n A)]
+  rw [congruenceKernel_def,
+    (directedOn_range_principalCongruenceSubgroup n A).map_familyKernel_coordinateHom]
   simp only [iInf_range, iInf_subtype, toSubgroup_principalCongruenceSubgroup]
 
 theorem mem_congruenceKernel_iff {x : ProfiniteGrp.ProfiniteCompletion.completion

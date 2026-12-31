@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
 public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.GroupTheory.Index.Basic
 import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.Data.Nat.GCD
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 
@@ -106,5 +107,20 @@ theorem exists_normalClosure_transvection_span_le (H : Subgroup (SpecialLinearGr
   rintro _ ⟨t, ht, rfl⟩
   obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 ht
   simpa [nsmul_eq_mul, mul_comm] using mem_comap.1 (K.pow_index_mem (Multiplicative.ofAdd a))
+
+/-- If `p` is invertible in `A`, the transvection level for any pair of distinct indices
+can be chosen positive and coprime to `p`. -/
+theorem exists_normalClosure_transvection_span_le_of_isUnit_natCast
+    (H : Subgroup (SpecialLinearGroup ι A)) [H.FiniteIndex] {i j : ι} (hij : i ≠ j)
+    {p : ℕ} (hu : IsUnit (p : A)) :
+    ∃ m : ℕ, 0 < m ∧ m.Coprime p ∧
+      normalClosure (SpecialLinearGroup.transvection hij '' (Ideal.span {(m : A)} : Set A)) ≤
+        H := by
+  obtain ⟨n, hn, hH⟩ := H.exists_normalClosure_transvection_span_le hij
+  obtain ⟨a, m, rfl, ha, hm⟩ := Nat.exists_eq_mul_dvd_pow_coprime hn p
+  have hau : IsUnit (a : A) := isUnit_of_dvd_unit (Nat.cast_dvd_cast ha)
+    (by rw [Nat.cast_pow]; exact hu.pow _)
+  refine ⟨m, Nat.pos_of_ne_zero (right_ne_zero_of_mul hn), hm, ?_⟩
+  rwa [Nat.cast_mul, Ideal.span_singleton_mul_left_unit hau] at hH
 
 end Subgroup
