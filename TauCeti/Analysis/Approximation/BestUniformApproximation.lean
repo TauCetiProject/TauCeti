@@ -71,7 +71,8 @@ private theorem exists_pos_sublevel_bound [CompactSpace K] [Nonempty K] {F : Typ
   obtain ⟨x₀, hx₀, hmin⟩ := hS.isCompact.exists_isMinOn ⟨x, by simpa using hx⟩
     (f := fun x ↦ inner ℝ (e x) (w x)) (e.continuous.inner w.continuous).continuousOn
   set c := inner ℝ (e x₀) (w x₀)
-  have hF : IsClosed {x | inner ℝ (e x) (w x) ≤ c / 2} := isClosed_le (e.continuous.inner w.continuous) continuous_const
+  have hF : IsClosed {x | inner ℝ (e x) (w x) ≤ c / 2} :=
+    isClosed_le (e.continuous.inner w.continuous) continuous_const
   have hlt (x : K) (hxF : inner ℝ (e x) (w x) ≤ c / 2) : ‖e x‖ < ‖e‖ := by
     refine (habs x).lt_of_ne fun hxS ↦ ?_
     have : c ≤ inner ℝ (e x) (w x) := hmin hxS

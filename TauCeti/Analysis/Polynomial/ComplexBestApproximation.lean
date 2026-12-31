@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.RingTheory.Polynomial.Basic
-public import Mathlib.Topology.ContinuousMap.Compact
+import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Polynomial
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.Analysis.Normed.Module.FiniteDimension.InfDist
-public import TauCeti.Topology.ContinuousMap.Compact
+import TauCeti.Topology.ContinuousMap.Compact
 public import TauCeti.Analysis.Polynomial.BestApproximation
 
 import Mathlib.Algebra.Polynomial.Roots
@@ -19,7 +19,7 @@ import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Algebra.Polynomial.Lifts
-public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import TauCeti.Analysis.Approximation.BestUniformApproximation
 
@@ -42,8 +42,8 @@ strictly decrease the uniform error.
   `C([a, b], ℂ)`.
 * `TauCeti.exists_norm_sub_eq_infDist_complexPolyDegLE`: a best uniform approximation exists.
 * `TauCeti.existsUnique_bestApprox_complexPoly`: for `a < b`, the best approximation is unique.
-* `TauCeti.exists_real_bestApprox_complexPoly`: the best complex approximation of a real function
-  is its real best approximation.
+* `TauCeti.exists_real_bestApprox_complexPoly`: for `a < b`, the best complex approximation of a
+  real function is its real best approximation.
 * `TauCeti.norm_sub_complexPolyRestrict_C_of_eq_exp`,
   `TauCeti.infDist_complexPolyDegLE_zero_of_eq_exp`: the best constant approximation of
   `exp (i π x)` on `[-1, 1]` is zero, with error one.
@@ -84,6 +84,12 @@ theorem complexPolyRestrict_apply (p : ℂ[X]) (x : Icc a b) :
 polynomial belongs to it for every `n`, and `n = 0` gives the constant functions. -/
 def complexPolyDegLE (a b : ℝ) (n : ℕ) : Submodule ℂ C(Icc a b, ℂ) :=
   (degreeLE ℂ n).map (complexPolyRestrict a b).toLinearMap
+
+/-- For real endpoints `a` and `b`, `complexPolyDegLE a b n` is the image of the complex
+polynomials of degree at most `n` under restriction to `[a, b]`. -/
+theorem complexPolyDegLE_def (a b : ℝ) (n : ℕ) :
+    complexPolyDegLE a b n = (degreeLE ℂ n).map (complexPolyRestrict a b).toLinearMap :=
+  (rfl)
 
 /-- Membership in `complexPolyDegLE a b n` means being the restriction of a complex polynomial of
 degree at most `n`. -/
@@ -214,7 +220,8 @@ private theorem finite_extreme_average_of_ne {n : ℕ} {f : C(Icc a b, ℂ)} {p 
     Set.Finite {x : Icc a b |
         ‖(f - (2 : ℂ)⁻¹ • (complexPolyRestrict a b p + complexPolyRestrict a b q)) x‖ = E} ∧
       Set.ncard ({x : Icc a b |
-        ‖(f - (2 : ℂ)⁻¹ • (complexPolyRestrict a b p + complexPolyRestrict a b q)) x‖ = E} ) ≤ n := by
+        ‖(f - (2 : ℂ)⁻¹ • (complexPolyRestrict a b p + complexPolyRestrict a b q)) x‖
+          = E}) ≤ n := by
   classical
   set r := (2 : ℂ)⁻¹ • (complexPolyRestrict a b p + complexPolyRestrict a b q)
   have hpq0 : p - q ≠ 0 := sub_ne_zero.2 hpq
@@ -410,8 +417,8 @@ theorem norm_sub_complexPolyRestrict_C_of_eq_exp {f : C(Icc (-1 : ℝ) 1, ℂ)}
     have h := ContinuousMap.norm_coe_le_norm (f - complexPolyRestrict (-1) 1 (C c)) x
     rwa [sub_apply, complexPolyRestrict_apply, eval_C, hnorm] at h
 
-/-- The best constant approximation of `f(x) = exp (i π x)` on `[-1, 1]` is the constant `0`,
-and its uniform error is `1`. -/
+/-- If `f(x) = exp (i π x)` for every `x` in `[-1, 1]`, the best constant approximation of `f`
+on `[-1, 1]` is the constant `0`, and its uniform error is `1`. -/
 theorem infDist_complexPolyDegLE_zero_of_eq_exp {f : C(Icc (-1 : ℝ) 1, ℂ)}
     (hf : ∀ x : Icc (-1 : ℝ) 1, f x = Complex.exp ((Real.pi : ℂ) * ((x : ℝ) : ℂ) * Complex.I)) :
     infDist f (complexPolyDegLE (-1) 1 0) = 1 ∧
