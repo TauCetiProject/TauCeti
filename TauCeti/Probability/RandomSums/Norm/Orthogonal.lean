@@ -189,14 +189,14 @@ theorem lawNorm_two_eq_ofReal_sqrt [MeasurableSpace 𝕜] [BorelSpace 𝕜] {ν 
 
 /-- In an inner product space, factors of norm one do not change the random norm at moment two, and
 this norm is the same for real signs and for a unit probability law of the scalar field. -/
-theorem IsUnitLaw.lawNorm_two_rademacherMeasure_smul [NormedSpace ℝ H] [IsScalarTower ℝ 𝕜 H]
-    (hν : IsUnitLaw ν) (x : ι → H) {z : ι → 𝕜} (hz : ∀ i, ‖z i‖ = 1) :
+theorem IsUnitLaw.lawNorm_two_rademacherMeasure_smul [NormedSpace ℝ H] (hν : IsUnitLaw ν)
+    (x : ι → H) {z : ι → 𝕜} (hz : ∀ i, ‖z i‖ = 1) :
     lawNorm TauCeti.Probability.rademacherMeasure 2 (fun i ↦ z i • x i) = lawNorm ν 2 x := by
-  -- Replace the given real structure by that of the inner product, through signs in `𝕜`.
+  -- Replace the given real structure by that of the inner product, through signs in `𝕜`. Every real
+  -- structure is compatible with the action of `𝕜`, by the instance `Real.isScalarTower`.
   rw [← lawNorm_map_ofReal (𝕜 := 𝕜)]
-  clear ‹IsScalarTower ℝ 𝕜 H› ‹NormedSpace ℝ H›
+  clear ‹NormedSpace ℝ H›
   let := InnerProductSpace.rclikeToReal 𝕜 H
-  have : IsScalarTower ℝ 𝕜 H := .restrictScalars ℝ 𝕜 H
   rw [lawNorm_map_ofReal, lawNorm_two_eq_ofReal_sqrt isUnitLaw_rademacherMeasure.integral_id
       isUnitLaw_rademacherMeasure.integral_norm_sq,
     lawNorm_two_eq_ofReal_sqrt hν.integral_id hν.integral_norm_sq]

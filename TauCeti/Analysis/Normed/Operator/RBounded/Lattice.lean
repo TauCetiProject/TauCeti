@@ -138,7 +138,8 @@ end Definition
 section InnerProduct
 
 variable {𝕜 H K : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
-  [NormedAddCommGroup K] [InnerProductSpace 𝕜 K] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
+  [NormedAddCommGroup K] [InnerProductSpace 𝕜 K] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+  {ν : Measure 𝕜} [IsProbabilityMeasure ν]
 
 /-- For operators between real or complex inner product spaces, with the norm in place of the
 absolute value, the lattice square bound equals the random bound with output and input moment two,
@@ -243,7 +244,7 @@ theorem latticeSquareBound_abs_lt_top_iff_familyBound_lt_top {μ' : Measure ℝ}
   obtain ⟨d, hd⟩ := exists_latticePowerENorm_two_le_mul_lawNorm (E := E) hν hp
   refine squareBound_lt_top_iff_familyBound_lt_top (a := a) (b := b) (c := c) (d := d)
     (fun x ↦ ?_) (fun y ↦ ?_) (fun x ↦ ?_) (fun y ↦ ?_) <;> rw [latticePowerENorm_abs]
-  exacts [hb _ x, ha _ y, hd _ x, hc _ y]
+  exacts [hb x, ha y, hd x, hc y]
 
 end Cotype
 
@@ -265,7 +266,7 @@ theorem latticeSquareBound_modulus_le_iff {C : ℝ≥0∞} :
         latticePowerENorm 2 (fun i ↦ M.modulus (T i (x i))) ≤
           C * latticePowerENorm 2 fun i ↦ L.modulus (x i) := by
   refine latticeSquareBound_le_iff fun T _ x hx ↦ ?_
-  obtain rfl := L.latticePowerENorm_modulus_eq_zero_iff.1 hx
+  obtain rfl : x = 0 := by simpa using hx
   simp [← Pi.zero_def]
 
 variable [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
@@ -302,7 +303,7 @@ theorem familyBound_le_mul_cot_mul_latticeSquareBound_modulus (hν : ν.IsUnitLa
     (QX := fun {_} x ↦ latticePowerENorm 2 fun i ↦ L.modulus (x i))
     (QY := fun {_} y ↦ latticePowerENorm 2 fun i ↦ M.modulus (y i))
     (a := ENNReal.ofReal (5 * √q) * cot W μ (.ofReal q) (.ofReal q)) (b := bestSignConstant 2 1)
-    L.latticePowerENorm_modulus_eq_zero_iff.1
+    (fun {_ _} h ↦ by simpa using h)
     (L.latticePowerENorm_two_modulus_le_bestSignConstant_mul_lawNorm_one hν)
     (M.lawNorm_le_five_mul_sqrt_mul_cot_mul_latticePowerENorm_two_modulus hν hμ hq
       le_rfl)).trans_eq (by rw [latticeSquareBound]; ring)
@@ -324,7 +325,7 @@ theorem latticeSquareBound_modulus_lt_top_iff_familyBound_lt_top {μ' : Measure 
   obtain ⟨c, hc⟩ := M.exists_lawNorm_le_mul_latticePowerENorm_two_modulus hν hμ' hq' hW hs'
   obtain ⟨d, hd⟩ := L.exists_latticePowerENorm_two_modulus_le_mul_lawNorm hν hp
   exact squareBound_lt_top_iff_familyBound_lt_top (a := a) (b := b) (c := c) (d := d)
-    (fun x ↦ hb _ x) (fun y ↦ ha _ y) (fun x ↦ hd _ x) (fun y ↦ hc _ y)
+    (fun x ↦ hb x) (fun y ↦ ha y) (fun x ↦ hd x) (fun y ↦ hc y)
 
 end Complex
 

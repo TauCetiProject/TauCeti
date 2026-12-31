@@ -5,14 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Analysis.RCLike.Basic
-public import Mathlib.MeasureTheory.Constructions.Pi
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import Mathlib.Analysis.RCLike.Lemmas
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.Probability.RandomSums.Norm.Index
 
 /-!
@@ -27,7 +22,8 @@ probability measure, the coordinates `z i` are independent random coefficients w
 of this sum is at most `K` times its `p`-th moment norm. The definition quantifies over families
 indexed by `Fin n`; `TauCeti.MomentBound.lawNorm_le` and `TauCeti.MomentBound.eLpNorm_sum_smul_le`
 apply it to any finite index type. Larger multipliers are admissible as well
-(`TauCeti.MomentBound.mono`).
+(`TauCeti.MomentBound.mono`). For a probability measure `ν` a multiplier stays admissible if `q`
+decreases and `p` increases (`TauCeti.MomentBound.mono_exponent`).
 
 On a complex space, a real coefficient law and its image in `ℂ` have the same moment multipliers
 (`TauCeti.momentBound_map_ofReal_iff`), so comparisons for real signs hold for signs viewed as
@@ -104,7 +100,15 @@ theorem MomentBound.mono {E : Type*} [SeminormedAddCommGroup E] [NormedSpace �
     MomentBound ν E q p L :=
   fun n x ↦ (h n x).trans (by gcongr)
 
-variable [BorelSpace 𝕜]
+/-- For a probability law, an admissible multiplier stays admissible if the moment that is estimated
+decreases and the moment that bounds it increases. -/
+theorem MomentBound.mono_exponent [IsProbabilityMeasure ν] {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {q q' p p' : ℝ≥0∞} {K : ℝ≥0} (h : MomentBound ν E q p K) (hq : q' ≤ q)
+    (hp : p ≤ p') : MomentBound ν E q' p' K :=
+  fun n x ↦ (eLpNorm_le_eLpNorm_of_exponent_le hq).trans <|
+    (h n x).trans (by gcongr; exact eLpNorm_le_eLpNorm_of_exponent_le hp)
+
+variable [OpensMeasurableSpace 𝕜]
 
 /-- A moment multiplier on the separation quotient is admissible on the original seminormed
 space, since the quotient map preserves the seminorm of every finite random sum. -/

@@ -65,10 +65,8 @@ theorem _root_.MeasureTheory.MemLp.exists_momentBound_top_iff (hν : MemLp id p 
     -- Compare the two norms of a sum of `n` independent copies of the law.
     have h (n : ℕ) : (n : ℝ≥0∞) ≤ L * ENNReal.ofReal √n := by
       have h₁ : ν.lawNorm ∞ (fun _ : Fin n ↦ (1 : 𝕜)) ≤
-          K * ν.lawNorm s (fun _ : Fin n ↦ (1 : 𝕜)) := by
-        have h₀ := TauCeti.momentBound_iff.1 hK.scalar n fun _ ↦ 1
-        rw [← lawNorm_def, ← lawNorm_def] at h₀
-        exact h₀.trans (by gcongr; exact lawNorm_mono_exponent (le_max_left _ _) _)
+          K * ν.lawNorm s (fun _ : Fin n ↦ (1 : 𝕜)) :=
+        (hK.scalar.mono_exponent le_rfl (le_max_left _ _)).lawNorm_le _
       have h₂ := eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul (p := 2) (q := ∞) (s := s) (r := ∞)
         two_ne_zero (le_max_right _ _) (lt_top_iff_ne_top.2 hs) le_top le_rfl
         (by simpa only [lawNorm_def] using hνtop.lawNorm_ne_top (fun _ : Fin n ↦ (1 : 𝕜)))

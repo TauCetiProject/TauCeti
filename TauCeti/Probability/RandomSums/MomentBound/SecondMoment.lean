@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Analysis.Normed.Module.RademacherSum.OptimalConstant.Basic
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.MomentBound.Basic
@@ -45,12 +44,12 @@ public section
 open MeasureTheory TauCeti TauCeti.Probability
 open scoped ENNReal NNReal
 
-variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {ν : Measure 𝕜}
-  [IsProbabilityMeasure ν]
+variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
 namespace TauCeti.MomentBound
 
-variable {ι : Type*} [Fintype ι] {p q : ℝ≥0∞} {K : ℝ≥0}
+variable [MeasurableSpace 𝕜] [BorelSpace 𝕜] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
+  {ι : Type*} [Fintype ι] {p q : ℝ≥0∞} {K : ℝ≥0}
 
 /-- Let `ν` be a centred probability law of second absolute moment one. A multiplier from the
 `p`-th to the second moment norm bounds the `ℓ²` norm of a finite family in an inner product space
@@ -73,6 +72,8 @@ theorem lawNorm_le_mul_ofReal_norm_toLp_two (h : MomentBound ν H q 2 K) (h0 : �
 end TauCeti.MomentBound
 
 namespace MeasureTheory.Measure.IsUnitLaw
+
+variable {ν : Measure 𝕜} [IsProbabilityMeasure ν]
 
 /-- For a unit probability law, in particular for uniform phases, the second moment norm of a random
 sum in an inner product space is at most `bestSignConstant 2 p` times its `p`-th moment norm, for
