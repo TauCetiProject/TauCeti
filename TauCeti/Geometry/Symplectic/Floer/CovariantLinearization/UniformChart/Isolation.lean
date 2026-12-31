@@ -24,7 +24,7 @@ among all solutions in the topology of uniform convergence on `U`, if `U` has a 
 In the topology of locally uniform convergence, in which moduli spaces are compact up to breaking
 and bubbling, a solution need not be isolated among all solutions, since energy may escape along the
 ends. It is isolated in every class of solutions in which locally uniform convergence to `u` is
-uniform. For pairs of pants and planes these are the solutions with the orbits and the class of `u`.
+uniform. For pairs of pants these are the solutions with the orbits and the class of `u`.
 
 ## The proof
 
