@@ -29,8 +29,6 @@ of finite type and formally unramified over `R`.
 
 public section
 
-open scoped TensorProduct
-
 namespace TauCeti
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [IsLocalRing R] [IsLocalRing S]
@@ -42,23 +40,23 @@ change of `S` along `R → ResidueField R`. -/
 theorem IsLocalRing.isPushout_residueField_of_map_maximalIdeal
     (h : (IsLocalRing.maximalIdeal R).map (algebraMap R S) = IsLocalRing.maximalIdeal S) :
     Algebra.IsPushout R S (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField S) := by
-  let f : IsLocalRing.ResidueField R ⊗[R] S →ₐ[IsLocalRing.ResidueField R]
-      IsLocalRing.ResidueField S := AlgHom.liftEquiv _ _ _ _ (IsScalarTower.toAlgHom R S _)
-  have hκ : Function.Surjective (algebraMap R (IsLocalRing.ResidueField R)) :=
-    IsLocalRing.residue_surjective
-  have hf : Function.Bijective f := by
-    refine ⟨(injective_iff_map_eq_zero f).mpr fun x hx ↦ ?_, fun y ↦ ?_⟩
-    · obtain ⟨s, rfl⟩ := Algebra.TensorProduct.includeRight_surjective _ hκ x
-      -- `s` lies in the maximal ideal of `S`, which is the kernel of `s ↦ 1 ⊗ s`
-      have hs : s ∈ IsLocalRing.maximalIdeal S := by
-        simpa [f, IsLocalRing.residue_eq_zero_iff] using hx
-      have hker := Algebra.TensorProduct.ker_includeRight_of_surjective (T := S) hκ
-      rw [IsLocalRing.ResidueField.algebraMap_eq, IsLocalRing.ker_residue, h] at hker
-      exact hker.ge hs
-    · obtain ⟨s, rfl⟩ := IsLocalRing.residue_surjective y
-      exact ⟨1 ⊗ₜ s, by simp [f]⟩
-  exact Algebra.IsPushout.symm
-    ⟨.of_equiv (AlgEquiv.ofBijective f hf).toLinearEquiv fun s ↦ by simp [f]⟩
+  let : Algebra (IsLocalRing.ResidueField R) (S ⧸ (IsLocalRing.maximalIdeal R).map
+      (algebraMap R S)) := Ideal.Quotient.algebraQuotientOfLEComap Ideal.le_comap_map
+  have : IsScalarTower R (IsLocalRing.ResidueField R) (S ⧸ (IsLocalRing.maximalIdeal R).map
+      (algebraMap R S)) :=
+    inferInstanceAs (IsScalarTower R (R ⧸ IsLocalRing.maximalIdeal R) _)
+  have : Algebra.IsPushout R (IsLocalRing.ResidueField R) S
+      (S ⧸ (IsLocalRing.maximalIdeal R).map (algebraMap R S)) :=
+    (quotient_map_isPushout S (IsLocalRing.maximalIdeal R)).symm
+  let e : (S ⧸ (IsLocalRing.maximalIdeal R).map (algebraMap R S)) ≃ₐ[IsLocalRing.ResidueField R]
+      IsLocalRing.ResidueField S :=
+    AlgEquiv.extendScalarsOfSurjective (IsLocalRing.residue_surjective (R := R))
+      (Ideal.quotientEquivAlgOfEq R h)
+  refine (Algebra.IsPushout.of_equiv e ?_).symm
+  ext1 a
+  -- the algebra maps from `S` are the canonical projections to the two quotients, and extending the
+  -- scalars of the equivalence to the residue field of `R` does not change the underlying map
+  exact Ideal.quotientEquivAlgOfEq_mk R h a
 
 end TauCeti
 
@@ -70,7 +68,7 @@ variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [IsLocalRing R] [
 /-- **The residue extension of an unramified extension is its base change.** Let `R → S` be a local
 homomorphism of local rings, essentially of finite type and formally unramified. Then the residue
 field of `S` is the base change of `S` along `R → ResidueField R`. -/
-theorem isPushout_residueField :
+instance isPushout_residueField :
     Algebra.IsPushout R S (IsLocalRing.ResidueField R) (IsLocalRing.ResidueField S) :=
   TauCeti.IsLocalRing.isPushout_residueField_of_map_maximalIdeal map_maximalIdeal
 

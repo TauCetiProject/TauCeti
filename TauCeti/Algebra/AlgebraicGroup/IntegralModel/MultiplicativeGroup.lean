@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Reductive
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.WeilRestriction
-public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Polynomial.Laurent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.CharacterLattice
 import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.RingTheory.Etale.FlatUnramified
 
 /-!
@@ -36,6 +37,8 @@ is the ring of Laurent polynomials, the one used for the Weil restriction of `�
 ## Main declarations
 
 * `TauCeti.IntegralModel.SmoothModel.multiplicativeGroup`: the model `𝔾_{m,O}` of `𝔾_{m,K}`.
+* `TauCeti.IntegralModel.SmoothModel.multiplicativeGroupPointsMulEquiv`: the identification
+  `𝔾ₘ(O) = Oˣ`.
 * `TauCeti.IntegralModel.SmoothModel.mem_integralPoints_multiplicativeGroup_iff`: its integral
   points are the units of `K` coming from `O`.
 * `TauCeti.IntegralModel.SmoothModel.mem_integralPoints_weilRestriction_multiplicativeGroup_iff`:
@@ -66,7 +69,7 @@ variable (O K : Type u) [CommRing O] [CommRing K] [Algebra O K]
 
 /-- The smooth model `𝔾_{m,O}` of `𝔾_{m,K}`, with coordinate algebra `O[T;T⁻¹]` and generic fiber
 identified by `K ⊗[O] O[T;T⁻¹] ≅ K[T;T⁻¹]`. -/
-@[expose] noncomputable def multiplicativeGroup : SmoothModel O K (.of K K[T;T⁻¹]) where
+noncomputable def multiplicativeGroup : SmoothModel O K (.of K K[T;T⁻¹]) where
   coord := .of O O[T;T⁻¹]
   smooth := inferInstanceAs (Algebra.Smooth O O[T;T⁻¹])
   genericFiberIso := ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.isoMk
@@ -74,25 +77,52 @@ identified by `K ⊗[O] O[T;T⁻¹] ≅ K[T;T⁻¹]`. -/
 
 /-- The coordinate algebra of the model `𝔾_{m,O}` is `O[T;T⁻¹]`. -/
 @[simp]
-theorem multiplicativeGroup_coord : (multiplicativeGroup O K).coord = .of O O[T;T⁻¹] := rfl
+theorem multiplicativeGroup_coord : (multiplicativeGroup O K).coord = .of O O[T;T⁻¹] := (rfl)
 
 /-- The generic fiber isomorphism of the model `𝔾_{m,O}` is the base change isomorphism of Laurent
-polynomial algebras. -/
+polynomial algebras, transported along `multiplicativeGroup_coord`. -/
+@[simp]
 theorem toBialgHom_multiplicativeGroup_genericFiberIso_hom :
     FiniteTypeCommHopfAlgCat.toBialgHom (multiplicativeGroup O K).genericFiberIso.hom =
-      (AddMonoidAlgebra.scalarTensorBialgEquiv O K (G := ℤ)).toBialgHom := rfl
+      (AddMonoidAlgebra.scalarTensorBialgEquiv O K (G := ℤ)).toBialgHom.comp
+        (FiniteTypeCommHopfAlgCat.toBialgHom (eqToHom
+          (congrArg (FiniteTypeCommHopfAlgCat.baseChange (K := K))
+            (multiplicativeGroup_coord O K)))) :=
+  -- `multiplicativeGroup_coord` holds by `rfl`, so the transport `eqToHom` is the identity
+  (BialgHom.comp_id _).symm
+
+/-- The identification `𝔾ₘ(O) = Oˣ` of the `O`-points of the model `𝔾_{m,O}` with the units of `O`,
+given by `MultiplicativeGroup.pointsMulEquiv`. -/
+noncomputable def multiplicativeGroupPointsMulEquiv :
+    WithConv ((multiplicativeGroup O K).coord →ₐ[O] O) ≃* Oˣ :=
+  MultiplicativeGroup.pointsMulEquiv
+
+/-- The identification `𝔾ₘ(O) = Oˣ` is `MultiplicativeGroup.pointsMulEquiv`, transported along
+`multiplicativeGroup_coord`. -/
+theorem multiplicativeGroupPointsMulEquiv_apply
+    (x : WithConv ((multiplicativeGroup O K).coord →ₐ[O] O)) :
+    multiplicativeGroupPointsMulEquiv O K x = MultiplicativeGroup.pointsMulEquiv
+      (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom
+        (eqToHom (multiplicativeGroup_coord O K).symm)) x) :=
+  -- `multiplicativeGroup_coord` holds by `rfl`, so the transport `eqToHom` is the identity
+  congrArg _ (WithConv.ofConv_injective (AlgHom.ext fun a ↦
+    (BialgHom.mapDomain_apply_apply (BialgHom.id O _) x a).symm))
 
 variable {O K}
 
+-- Not a `simp` lemma: `MultiplicativeGroup.pointsMulEquiv_apply` rewrites the left-hand side.
 /-- The homomorphism `𝔾ₘ(O) → 𝔾ₘ(K)` from the integral points of the model is `Oˣ → Kˣ`. -/
 theorem pointsMulEquiv_integralPointsHom_multiplicativeGroup
-    (x : WithConv (O[T;T⁻¹] →ₐ[O] O)) :
+    (x : WithConv ((multiplicativeGroup O K).coord →ₐ[O] O)) :
     MultiplicativeGroup.pointsMulEquiv ((multiplicativeGroup O K).integralPointsHom x) =
-      Units.map (algebraMap O K : O →* K) (MultiplicativeGroup.pointsMulEquiv x) := by
+      Units.map (algebraMap O K : O →* K) (multiplicativeGroupPointsMulEquiv O K x) := by
   ext
   have h := (multiplicativeGroup O K).integralPointsHom_apply x (LaurentPolynomial.T 1)
   rw [toBialgHom_multiplicativeGroup_genericFiberIso_hom] at h
-  rw [← MultiplicativeGroup.ofConv_T_one, Units.coe_map, ← MultiplicativeGroup.ofConv_T_one]
+  -- `multiplicativeGroupPointsMulEquiv` is defined as `MultiplicativeGroup.pointsMulEquiv`
+  have hx : x.ofConv (LaurentPolynomial.T 1) = (multiplicativeGroupPointsMulEquiv O K x : O) :=
+    MultiplicativeGroup.ofConv_T_one (A := O) x
+  rw [← MultiplicativeGroup.ofConv_T_one, Units.coe_map, ← hx]
   refine Eq.trans (congrArg _ ?_) h
   -- `T` is the monomial `single 1 1`, by definition
   exact (AlgEquiv.symm_apply_eq (AddMonoidAlgebra.scalarTensorBialgEquiv O K (G := ℤ) :
@@ -104,14 +134,15 @@ of `O`. -/
 theorem mem_integralPoints_multiplicativeGroup_iff (g : WithConv (K[T;T⁻¹] →ₐ[K] K)) :
     g ∈ (multiplicativeGroup O K).integralPoints ↔
       MultiplicativeGroup.pointsMulEquiv g ∈ (Units.map (algebraMap O K : O →* K)).range := by
-  rw [← range_integralPointsHom]
-  constructor
-  · rintro ⟨x, rfl⟩
-    exact ⟨_, (pointsMulEquiv_integralPointsHom_multiplicativeGroup x).symm⟩
-  · rintro ⟨u, hu⟩
-    refine ⟨MultiplicativeGroup.pointsMulEquiv.symm u,
-      MultiplicativeGroup.pointsMulEquiv.injective ?_⟩
-    rw [← hu, pointsMulEquiv_integralPointsHom_multiplicativeGroup, MulEquiv.apply_symm_apply]
+  have h : MultiplicativeGroup.pointsMulEquiv.toMonoidHom.comp
+      (multiplicativeGroup O K).integralPointsHom =
+        (Units.map (algebraMap O K : O →* K)).comp
+          (multiplicativeGroupPointsMulEquiv O K).toMonoidHom :=
+    MonoidHom.ext pointsMulEquiv_integralPointsHom_multiplicativeGroup
+  rw [← range_integralPointsHom, ← MonoidHom.range_comp_of_surjective _
+      (multiplicativeGroupPointsMulEquiv O K).toMonoidHom (MulEquiv.surjective _), ← h,
+    MonoidHom.range_comp, ← MulEquiv.coe_toMonoidHom,
+    Subgroup.mem_map_iff_mem (MulEquiv.injective _)]
 
 end Model
 
@@ -137,15 +168,6 @@ end WeilRestriction
 
 section Unramified
 
--- The base change `k'` of a finite unramified extension `O → O'` to a field `k` is étale over `k`.
-private theorem etale_of_isPushout (O O' k k' : Type u) [CommRing O] [CommRing O'] [Field k]
-    [CommRing k'] [Algebra O O'] [Algebra O k] [Algebra O' k'] [Algebra k k'] [Algebra O k']
-    [IsScalarTower O O' k'] [IsScalarTower O k k'] [Algebra.IsPushout O O' k k']
-    [Module.Finite k k'] [Algebra.FormallyUnramified O O'] : Algebra.Etale k k' := by
-  have : Algebra.IsPushout O k O' k' := .symm ‹_›
-  have : Algebra.FormallyUnramified k k' := .of_equiv (Algebra.IsPushout.equiv O k O' k')
-  exact Algebra.Etale.of_formallyUnramified_of_flat_of_isNoetherianRing
-
 variable (O K : Type u) {O' K' : Type u} [CommRing O] [CommRing O'] [Field K] [CommRing K']
   [Algebra O O'] [Algebra O K] [Algebra O' K'] [Algebra K K'] [Algebra O K']
   [IsScalarTower O O' K'] [IsScalarTower O K K'] [Algebra.IsPushout O O' K K']
@@ -158,17 +180,17 @@ extension `O'` of a local ring `O` and a field `K` over `O`, with `K' = K ⊗[O]
 theorem isReductive_weilRestriction_multiplicativeGroup :
     ((multiplicativeGroup O' K').weilRestriction O K).IsReductive := by
   let κ := IsLocalRing.ResidueField O
-  have := etale_of_isPushout O O' K K'
-  have := etale_of_isPushout O O' κ (κ ⊗[O] O')
+  have := Etale.of_isPushout_of_formallyUnramified O O' K K'
+  have := Etale.of_isPushout_of_formallyUnramified O O' κ (κ ⊗[O] O')
   refine (isReductive_iff _).mpr
     ⟨(WeilRestriction.torus_multiplicativeGroup K K').reductive, ?_⟩
-  -- the special fiber is `Res 𝔾ₘ` for the finite étale algebra `κ ⊗[O] O'` over `κ`
+  -- the special fiber is `Res 𝔾ₘ` for the finite étale algebra `κ ⊗[O] O'` over `κ`, as the
+  -- coordinate algebra of the model over `O'` is `O'[T;T⁻¹]` by definition
   refine (reductiveCommHopfAlgProperty _).prop_of_iso ?_
     (WeilRestriction.torus_multiplicativeGroup κ (κ ⊗[O] O')).reductive
-  exact ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.isoMk
-    ((WeilRestriction.mapBialgEquiv κ (κ ⊗[O] O')
-      (AddMonoidAlgebra.scalarTensorBialgEquiv O' (κ ⊗[O] O') (G := ℤ)).symm).trans
-        (WeilRestriction.baseChangeBialgEquiv O O' O'[T;T⁻¹] κ (κ ⊗[O] O')).symm))
+  exact ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.isoMk (WeilRestriction.mapBialgEquiv κ
+    (κ ⊗[O] O') (AddMonoidAlgebra.scalarTensorBialgEquiv O' (κ ⊗[O] O') (G := ℤ)).symm)) ≪≫
+      ((multiplicativeGroup O' K').specialFiberWeilRestrictionIso O K (κ ⊗[O] O')).symm
 
 /-- For a finite projective unramified extension `O'` of a local ring `O`, the image of `O'ˣ` is
 a hyperspecial subgroup of `(Res_{K'/K} 𝔾ₘ)(K) = K'ˣ`. -/

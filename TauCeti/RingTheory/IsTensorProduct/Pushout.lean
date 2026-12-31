@@ -66,6 +66,8 @@ A subalgebra `A` of `R'` gives a homomorphism `S ⊗[R] A → S'`. It is injecti
   `S ⊗[R] A` for a finitely generated subalgebra `A` of `R'`.
 * `Algebra.IsPushout.cancelBaseChangeAlg_symm_lTensor`: the isomorphism
   `S ⊗[R] T ≃ₐ[S] S' ⊗[R'] T` is natural in the `R'`-algebra `T`.
+* `Algebra.IsPushout.rid_cancelBaseChangeAlg_symm_lTensor_ofId`: for `T = R'`, composing this
+  isomorphism with the map induced by `R → R'` gives `S → S'`, under the unitors.
 * `Algebra.IsPushout.equiv_smul`: under `S ⊗[R] R' ≃ₐ[S] S'`, an action on the scalar factor `S`
   corresponds to the endomorphism of `S'` which is this action on `S` and the identity on `R'`.
 -/
@@ -306,6 +308,16 @@ theorem cancelBaseChangeAlg_symm_lTensor {T T' : Type*} [CommRing T] [Algebra R'
         (Algebra.TensorProduct.lTensor (S := S) S (g.restrictScalars R) z) =
       Algebra.TensorProduct.lTensor (S := S') S' g ((cancelBaseChangeAlg R S R' S' T).symm z) := by
   induction z <;> simp [*]
+
+/-- The map `S ⊗[R] R → S ⊗[R] R' ≃ S' ⊗[R'] R'` induced by `R → R'` is `S → S'`, under the unitors
+`S ⊗[R] R ≃ S` and `S' ⊗[R'] R' ≃ S'`. -/
+theorem rid_cancelBaseChangeAlg_symm_lTensor_ofId (z : S ⊗[R] R) :
+    Algebra.TensorProduct.rid R' S' S' ((cancelBaseChangeAlg R S R' S' R').symm
+      (Algebra.TensorProduct.lTensor (S := S) S (Algebra.ofId R R') z)) =
+      algebraMap S S' (Algebra.TensorProduct.rid R S S z) := by
+  induction z with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul b r => simp [Algebra.ofId_apply, Algebra.smul_def, ← IsScalarTower.algebraMap_apply]
 
 end CancelBaseChange
 

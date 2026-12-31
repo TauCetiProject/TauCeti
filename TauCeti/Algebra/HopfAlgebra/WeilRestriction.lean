@@ -1216,8 +1216,7 @@ theorem pointsMulEquiv_mapDomain_baseChangeBialgEquiv
         ((pointsMulEquiv A' B' (B' ⊗[B] H) T x).ofConv (1 ⊗ₜ[B] h)) := by
   rw [pointsMulEquiv_apply, pointsMulEquiv_apply, ← homEquiv_comp_baseChangeBialgEquiv_apply]
   refine DFunLike.congr_fun (congrArg _ (AlgHom.ext fun w ↦ ?_)) h
-  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, BialgHom.mapDomain_apply]
-  rfl
+  simp
 
 end Points
 
