@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
-public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.OrthogonalPolynomials.Recurrence
-public import TauCeti.MeasureTheory.Function.PolynomialMemLp
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
 /-!
@@ -79,7 +77,6 @@ Gram–Schmidt vector of the classes of the monomials, and the class of `orthono
 * `map_monic_eq_gramSchmidt`, `map_orthonormal_eq_gramSchmidtNormed`: an isometry `Φ` of the
   polynomials carries `monic μ n` and `orthonormal μ n` to `InnerProductSpace.gramSchmidt` and
   `InnerProductSpace.gramSchmidtNormed` of `Φ 1, Φ x, Φ x², …`.
-* `inner_polynomialEvalLp`: the `L²` inner product of two polynomials is their pairing.
 * `polynomialEvalLp_monic`, `polynomialEvalLp_orthonormal`: the classes of `monic μ n` and
   `orthonormal μ n` in `L²(μ)` are `InnerProductSpace.gramSchmidt` and
   `InnerProductSpace.gramSchmidtNormed` of the monomials.
@@ -469,12 +466,6 @@ end GramSchmidt
 section L2
 
 variable (hmom : ∀ k : ℕ, MemLp (fun x : ℝ => x ^ k) 2 μ)
-
-/-- When every monomial lies in `L²(μ)`, the `L²` inner product of the classes of two polynomials
-is their pairing. -/
-theorem inner_polynomialEvalLp (𝕜 : Type*) [RCLike 𝕜] (p q : ℝ[X]) :
-    inner 𝕜 (polynomialEvalLp 𝕜 hmom p) (polynomialEvalLp 𝕜 hmom q) = (pairing μ p q : 𝕜) :=
-  inner_eq_pairing (coeFn_polynomialEvalLp 𝕜 hmom p) (coeFn_polynomialEvalLp 𝕜 hmom q)
 
 /-- When every monomial lies in `L²(μ)`, the class of `monic μ n` in `L²(μ)` is the `n`-th
 Gram–Schmidt vector of the classes of the monomials `1, x, x², …`. -/

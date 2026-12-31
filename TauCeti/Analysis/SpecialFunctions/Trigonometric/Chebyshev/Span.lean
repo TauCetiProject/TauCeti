@@ -17,8 +17,8 @@ functions in `L²(Polynomial.Chebyshev.measureT)`.  Evaluation followed by the c
 `L²` is bundled as a linear map.  Since every Chebyshev polynomial is a nonzero scalar multiple
 of its normalized mode, every polynomial evaluation belongs to the linear span of those modes.
 
-In the completeness argument for the Chebyshev Hilbert basis, it upgrades orthogonality against
-every Chebyshev mode to orthogonality against every polynomial.
+Consequently, a vector orthogonal to every normalized mode is orthogonal to every polynomial
+evaluation.
 
 ## Main declarations
 
@@ -80,10 +80,7 @@ theorem polynomialEvalChebyshevLp_mem_span (𝕜 : Type*) [RCLike 𝕜] (q : Pol
   exact S.smul_mem _ (Submodule.subset_span (Set.mem_range_self n))
 
 /-- A vector orthogonal to every normalized Chebyshev mode is orthogonal to the `L²` evaluation
-of every real polynomial.
-
-This is the abstract form used in the Chebyshev completeness argument: the algebraic Chebyshev
-basis converts the mode hypotheses into orthogonality against every polynomial evaluation. -/
+of every real polynomial. -/
 theorem inner_polynomialEvalChebyshevLp_eq_zero (𝕜 : Type*) [RCLike 𝕜]
     (g : Lp 𝕜 2 Polynomial.Chebyshev.measureT)
     (hmode : ∀ n, inner 𝕜 g (normalizedChebyshevTLp 𝕜 n) = 0) (q : Polynomial ℝ) :

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.OrthogonalPolynomials.System
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Analysis.InnerProductSpace.PolynomialCompleteness
@@ -50,16 +49,10 @@ almost everywhere equal to `p n`.
 public section
 
 open MeasureTheory Polynomial
-open scoped InnerProductSpace
 
 namespace TauCeti.OrthogonalPolynomials
 
 variable {𝕜 : Type*} [RCLike 𝕜] {μ : Measure ℝ} {p : ℕ → ℝ[X]} {g : ℕ → Lp 𝕜 2 μ}
-
-private theorem IsOrthogonal.pairwise_inner_eq_zero (hp : IsOrthogonal μ p)
-    (hg : ∀ n, g n =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 ((p n).eval x)) :
-    Pairwise fun m n ↦ ⟪g m, g n⟫_𝕜 = 0 := fun m n hmn ↦ by
-  simpa only [hp.pairing_eq_zero m n hmn, RCLike.ofReal_zero] using inner_eq_pairing (hg m) (hg n)
 
 /-- **The orthogonal expansion.** If `μ` has one finite exponential moment and `p` is an orthogonal
 system for `μ`, then every `f ∈ L²(μ; 𝕜)` is the sum of `λₙ pₙ` with `λₙ = hₙ⁻¹ ∫ pₙ f dμ`. Here
