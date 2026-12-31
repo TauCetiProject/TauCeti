@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Order
-public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.InnerProduct
 import TauCeti.Algebra.Group.Hom.Defs
-import TauCeti.Algebra.Star.Pi
+import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.GroupTheory.DoubleCoset.Norm
-import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # Conjugate squared norms of algebraic modular forms
@@ -54,6 +52,9 @@ satisfies the Cauchy–Schwarz bound
   `TauCeti.FramedHermitianSpace.levelFormNormSqAt_eq_zero_iff`: nonnegativity for positive
   semidefinite `Q`, and strict positivity / zero characterization for positive definite `Q`,
   injective `e`, and finitely many classes with finite stabilisers.
+* `TauCeti.FramedHermitianSpace.levelFormNormSqAt_eq_re_levelClassCoord`: at a free level with
+  finitely many double cosets, `levelFormNormSqAt` equals the real part of the Gram pairing of
+  `1 ⊗ₖ Q` on the conjugated class coordinates.
 * `TauCeti.FramedHermitianSpace.norm_map_doubleCosetClassSum_inner_le`: Cauchy–Schwarz for field
   conjugates of weighted class-sum inner products.
 * `TauCeti.FramedHermitianSpace.norm_map_levelClassInnerProductSpace_inner_le`: specialization to
@@ -61,8 +62,9 @@ satisfies the Cauchy–Schwarz bound
 
 ## Provenance
 
-This adapts `New.LevelPlaces.LevelForm.normSqAt` and `New.LevelPlaces.LevelForm.norm_map_inner_le`
-of `Lib/Adelic/AutomorphicForms/PAdicGauge.lean` in
+This adapts `New.LevelPlaces.LevelForm.normSqAt`,
+`New.LevelPlaces.LevelForm.normSqAt_eq_re_valueCoord`, and
+`New.LevelPlaces.LevelForm.norm_map_inner_le` of `Lib/Adelic/AutomorphicForms/PAdicGauge.lean` in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic,
 PBC) at revision `72fead102f663d5c7a407964a13dc0cf9d977207`.
 -/
@@ -71,7 +73,7 @@ public section
 noncomputable section
 
 open Matrix NumberField
-open scoped ComplexOrder InnerProductSpace
+open scoped ComplexOrder InnerProductSpace Kronecker
 
 namespace TauCeti.FramedHermitianSpace
 
@@ -120,17 +122,6 @@ theorem levelFormNormSqAt_def (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J �
   have h0 : (σ ∘ (0 : J → ℂ)) = 0 := by ext j; simp
   simp [h0]
 
-private theorem re_star_map_smul_dotProduct_mulVec (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℚ)
-    (σ : ℂ ≃+* ℂ) (c : ℂ) (x : W) :
-    (star (σ ∘ e (c • x)) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (c • x)))).re =
-      ‖σ c‖ ^ 2 * (star (σ ∘ e x) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e x))).re := by
-  have hcomp : σ ∘ e (c • x) = σ c • (σ ∘ e x) := by
-    simpa only [map_smul] using TauCeti.map_comp_smul σ c (e x)
-  have hscale := (Q.map (algebraMap ℚ ℂ)).comp_smul_dotProduct_mulVec_smul
-    (starRingEnd ℂ) (σ c) (σ ∘ e x)
-  simp only [TauCeti.starRingEnd_comp_eq_star] at hscale
-  rw [hcomp, hscale, Complex.conj_mul', ← Complex.ofReal_pow, Complex.re_ofReal_mul]
-
 /-- Scaling a form by `c : ℂ` scales `levelFormNormSqAt` by `‖σ c‖ ^ 2`. -/
 @[simp] theorem levelFormNormSqAt_smul (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℚ) (σ : ℂ ≃+* ℂ)
     (c : ℂ) (φ : Forms) :
@@ -141,8 +132,8 @@ private theorem re_star_map_smul_dotProduct_mulVec (e : W →ₗ[ℂ] (J → ℂ
       (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e ((c • φ).val.val g)))).re) =
     (‖σ c‖ ^ 2) • fun g ↦ (star (σ ∘ e (φ.val.val g)) ⬝ᵥ
       (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (φ.val.val g)))).re := funext fun g ↦ by
-    simpa only [Submodule.coe_smul_of_tower, Pi.smul_apply, smul_eq_mul] using
-      re_star_map_smul_dotProduct_mulVec e Q σ c (φ.val.val g)
+    simp only [Submodule.coe_smul_of_tower, Pi.smul_apply, smul_eq_mul, map_smul,
+      TauCeti.map_comp_smul, ← RCLike.re_eq_complex_re, Matrix.re_star_smul_dotProduct_mulVec_smul]
   rw [hfn, doubleCosetClassSum_smul, smul_eq_mul]
 
 /-- When `V.coefficientRep ρ` preserves the real part of the `σ`-conjugated Gram self-pairing and
@@ -170,7 +161,8 @@ theorem levelFormNormSqAt_eq_finsum (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix 
     exact hρ a (φ.val.val g)
   · intro k hk g
     have hφ := (V.mem_algebraicModularFormsOfLevel_iff ρ).mp φ.property
-    rw [hφ.2 ⟨k, hk⟩ g, re_star_map_smul_dotProduct_mulVec, hχ ⟨k, hk⟩, one_pow, one_mul]
+    rw [hφ.2 ⟨k, hk⟩ g, map_smul, TauCeti.map_comp_smul, ← RCLike.re_eq_complex_re,
+      Matrix.re_star_smul_dotProduct_mulVec_smul, hχ ⟨k, hk⟩, one_pow, one_mul]
 
 /-- When the complexified Gram matrix is positive semidefinite, `levelFormNormSqAt` is
 nonnegative. -/
@@ -236,6 +228,22 @@ theorem levelFormNormSqAt_eq_sum_of_free [Fintype Classes]
           (Q.map (algebraMap ℚ ℂ) *ᵥ (σ ∘ e (φ.val.val q.out)))).re := by
   rw [levelFormNormSqAt_def, doubleCosetClassSum_def, finsum_eq_sum_of_fintype]
   simp only [hfree, Nat.cast_one, inv_one, one_smul]
+
+/-- At a free level with finitely many double cosets, `levelFormNormSqAt` is the real part of the
+Gram pairing of the block-diagonal matrix `1 ⊗ₖ Q` on the conjugated class coordinates
+`σ ∘ V.levelClassCoord ρ K χ e φ`. -/
+theorem levelFormNormSqAt_eq_re_levelClassCoord [Fintype Classes] [DecidableEq Classes]
+    (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℚ)
+    (hfree : ∀ q : Classes, Nat.card (mackeySubgroup q.out K V.finiteRationalPoints) = 1)
+    (σ : ℂ ≃+* ℂ) (φ : Forms) :
+    V.levelFormNormSqAt ρ K χ e Q σ φ =
+      (star (σ ∘ V.levelClassCoord ρ K χ e φ) ⬝ᵥ
+        (((1 : Matrix Classes Classes ℂ) ⊗ₖ Q.map (algebraMap ℚ ℂ)) *ᵥ
+          (σ ∘ V.levelClassCoord ρ K χ e φ))).re := by
+  rw [V.levelFormNormSqAt_eq_sum_of_free ρ K χ e Q hfree,
+    Matrix.dotProduct_one_kronecker_mulVec, Complex.re_sum]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  simp only [Pi.star_def, Function.comp_def, levelClassCoord_apply]
 
 end Basic
 

@@ -21,15 +21,12 @@ entries suffices to test integrality of each lift in the class coordinates. Comb
 `TwistedLattice.mem_integralVectors_iff` with the class-coordinate test gives integrality
 of a source vector exactly when the test succeeds for every allowed lift.
 
-At free levels with finitely many double cosets, `levelFormNormSqAt` equals the real part of the
-Gram pairing of `1 ⊗ₖ Q` on the conjugated class coordinates
-(`levelFormNormSqAt_eq_re_levelClassCoord`), and the twisted-lattice `normSqAt` agrees with
+At free levels with finitely many double cosets, the twisted-lattice `normSqAt` agrees with
 `levelFormNormSqAt` of the distinguished lift
 (`twistedLatticeOfLevelForms_normSqAt_eq_levelFormNormSqAt`).
 
 This is the class-coordinate construction of `New.Data.targetLattice` in
-`New/Reduction/IntegralTargetForms.lean` and `New.LevelPlaces.LevelForm.normSqAt_eq_re_valueCoord`
-in `Lib/Adelic/AutomorphicForms/PAdicGauge.lean` of
+`New/Reduction/IntegralTargetForms.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`.
 -/
 
@@ -43,48 +40,6 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
-
-section Coordinates
-
-variable {W : Type*} [AddCommGroup W] [Module ℂ W]
-  (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E s) W)
-  (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* ℂ) {J : Type*}
-
-local notation "Classes" => DoubleCoset.Quotient
-  (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
-  (K : Set (finiteAdelicUnitaryGroup E ι))
-local notation "Forms" => V.algebraicModularFormsOfLevel ρ K χ
-
-/-- Coefficient coordinates of the values at the chosen finite adelic class representatives. -/
-def levelClassCoord (e : W →ₗ[ℂ] (J → ℂ)) : Forms →ₗ[ℂ] (Classes × J → ℂ) :=
-  LinearMap.pi fun i ↦ ((LinearMap.proj i.2).comp e).comp
-    (((LinearMap.proj i.1).comp (WithLp.linearEquiv 2 ℂ (Classes → W)).toLinearMap).comp
-      (V.levelClassEval ρ K χ))
-
-/-- The `(q, j)` coordinate is the `j`th coefficient of the value at `q.out`. -/
-@[simp] theorem levelClassCoord_apply (e : W →ₗ[ℂ] (J → ℂ))
-    (f : Forms) (q : Classes) (j : J) :
-    V.levelClassCoord ρ K χ e f (q, j) = e (f.val.val q.out) j := by
-  simp only [levelClassCoord, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.proj_apply,
-    LinearEquiv.coe_toLinearMap, WithLp.coe_linearEquiv, levelClassEval_apply]
-
-/-- At a free level with finitely many double cosets, `levelFormNormSqAt` is the real part of the
-Gram pairing of the block-diagonal matrix `1 ⊗ₖ Q` on the conjugated class coordinates
-`σ ∘ V.levelClassCoord ρ K χ e φ`. -/
-theorem levelFormNormSqAt_eq_re_levelClassCoord [Fintype Classes] [DecidableEq Classes]
-    [Fintype J] (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℚ)
-    (hfree : ∀ q : Classes, Nat.card (mackeySubgroup q.out K V.finiteRationalPoints) = 1)
-    (σ : ℂ ≃+* ℂ) (φ : Forms) :
-    V.levelFormNormSqAt ρ K χ e Q σ φ =
-      (star (σ ∘ V.levelClassCoord ρ K χ e φ) ⬝ᵥ
-        (((1 : Matrix Classes Classes ℂ) ⊗ₖ Q.map (algebraMap ℚ ℂ)) *ᵥ
-          (σ ∘ V.levelClassCoord ρ K χ e φ))).re := by
-  rw [V.levelFormNormSqAt_eq_sum_of_free ρ K χ e Q hfree,
-    Matrix.dotProduct_one_kronecker_mulVec, Complex.re_sum]
-  refine Finset.sum_congr rfl fun q _ ↦ ?_
-  simp only [Pi.star_def, Function.comp_def, levelClassCoord_apply]
-
-end Coordinates
 
 section InnerProduct
 

@@ -68,8 +68,11 @@ variable [DecidableEq Φ] {E : Type*} [Field E] [NumberField E] [IsCMField E] {�
   [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
   (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E s) (WeylCoord N μ))
 
-/-- The conjugate squared norm of a Weyl-valued algebraic modular form, using `WeylCoord.toCoords`
-and the rational Gram matrix `prodGramMatrix ℚ N μ`. -/
+/-- The Weyl specialization of the weighted conjugate Gram pairing `levelFormNormSqAt`, using
+`WeylCoord.toCoords` and the rational Gram matrix `prodGramMatrix ℚ N μ`. When there are finitely
+many classes with finite stabilisers (and the action and character satisfy the representative-
+independence hypotheses of `levelFormNormSqAt_eq_finsum`), this is the conjugate squared norm
+`‖φ‖²_σ` of a Weyl-valued algebraic modular form. -/
 abbrev weylLevelFormNormSqAt
     (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* ℂ) (σ : ℂ ≃+* ℂ)
     (φ : V.algebraicModularFormsOfLevel ρ K χ) : ℝ :=
