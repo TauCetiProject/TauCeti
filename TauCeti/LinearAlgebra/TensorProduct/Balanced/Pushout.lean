@@ -19,7 +19,7 @@ Let `R = A *_C B` be a pushout of rings, not necessarily commutative, and let `M
 
 `R ⊗_C M → (R ⊗_A M) × (R ⊗_B M)`
 
-is injective (`CategoryTheory.IsPushout.injective_mapOfComp_prod`). It is the first map of the
+is injective (`CategoryTheory.IsPushout.mapOfComp_prod_injective`). It is the first map of the
 Mayer–Vietoris sequence `0 → R ⊗_C M → (R ⊗_A M) × (R ⊗_B M) → M → 0`, and an ingredient in the
 proof that amalgams of coherent rings are coherent. No flatness or injectivity of the maps `C → A`
 and `C → B` is needed.
@@ -64,19 +64,13 @@ private theorem exists_ringHom_of_isPushout
   let ρ : R →+* Module.End ℤ (M × T) := Module.toModuleEnd ℤ (M × T)
   have hρ (r : R) (m : M) (t : T) : ρ r (m, t) = (r • m, r • t) := rfl
   -- Conjugating the diagonal action by `(m, t) ↦ (m, t + 1 ⊗ m)` gives the derivation.
-  let e : (M × T) ≃ₗ[ℤ] (M × T) := AddEquiv.toIntLinearEquiv
-    { toFun := fun x ↦ (x.1, x.2 - tmul h 1 x.1)
-      invFun := fun x ↦ (x.1, x.2 + tmul h 1 x.1)
-      left_inv := fun x ↦ by simp
-      right_inv := fun x ↦ by simp
-      map_add' := fun x y ↦ Prod.ext rfl <| by
-        simp only [Prod.fst_add, Prod.snd_add, tmul_add]
-        abel }
+  let e : (M × T) ≃ₗ[ℤ] (M × T) :=
+    (LinearEquiv.refl ℤ M).skewProd (LinearEquiv.refl ℤ T) (-(tmulHom h M 1).toIntLinearMap)
   let ρ' : R →+* Module.End ℤ (M × T) := (LinearEquiv.conjRingEquiv e).toRingHom.comp ρ
   have hρ' (r : R) (m : M) (t : T) :
       ρ' r (m, t) = (r • m, r • t + (tmul h r m - tmul h 1 (r • m))) := by
     have hr : r • (tmul h 1 m : T) = tmul h r m := (tmul_eq_smul_one_tmul r m).symm
-    simp [ρ', ρ, e, smul_add, add_sub_assoc, hr]
+    simp [ρ', ρ, e, smul_add, ← sub_eq_add_neg, add_sub_assoc, hr]
   have hfg : i.comp f = j.comp g := congrArg RingCat.Hom.hom sq.w
   -- The two actions agree on `C`, where the derivation vanishes.
   have hc (c : C) : ρ' (i (f c)) = ρ (j (g c)) := by
@@ -134,7 +128,7 @@ private theorem exists_biadditive_of_isPushout
 /-- **Mayer–Vietoris injection for a pushout of rings.** Let `R` be the pushout of the rings `A` and
 `B` over `C`, and let `M` be a left `R`-module, regarded as a module over `A`, `B` and `C` by
 restriction. Then the map `R ⊗_C M → (R ⊗_A M) × (R ⊗_B M)` is injective. -/
-theorem _root_.CategoryTheory.IsPushout.injective_mapOfComp_prod [Module A M] [Module B M]
+theorem _root_.CategoryTheory.IsPushout.mapOfComp_prod_injective [Module A M] [Module B M]
     (sq : IsPushout (RingCat.ofHom f) (RingCat.ofHom g) (RingCat.ofHom i) (RingCat.ofHom j))
     (hf : i.comp f = h) (hg : j.comp g = h)
     (hA : ∀ (a : A) (m : M), a • m = i a • m) (hB : ∀ (b : B) (m : M), b • m = j b • m)

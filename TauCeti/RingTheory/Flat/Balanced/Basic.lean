@@ -36,7 +36,7 @@ modules over subalgebras which exhaust `M` and `A`
 (`TauCeti.Module.BalancedFlat.of_eventually_mem`).
 
 The criterion also shows that a retract of a flat module is flat
-(`TauCeti.Module.BalancedFlat.of_retract`), and that `A` is flat as a left and as a right module.
+(`TauCeti.Module.BalancedFlat.of_retract`), and that `A` is flat as a left module.
 
 ## Implementation notes
 
@@ -97,7 +97,7 @@ private theorem sum_tmul_gen_eq_zero_iff (x : Fin n → M) :
     ∑ j, tmul ℤ A (gen a j) (x j) = 0 ↔ ∃ (m : ℕ) (b : Fin n → Fin m → A) (z : Fin m → M),
       (∀ j, x j = ∑ i, b j i • z i) ∧ ∀ i, ∑ j, a j * b j i = 0 := by
   let _ : Module Aᵐᵒᵖᵐᵒᵖ M := opOpModule A M
-  have hM (s : A) (m : M) : op (op s) • m = s • m := rfl
+  have hM (s : A) (m : M) : op (op s) • m = s • m := opOpModule_smul _ m
   have hgen : Submodule.span Aᵐᵒᵖ (Set.range (gen a)) = ⊤ :=
     (Submodule.span_range_subtype_eq_top_iff _ _).mpr rfl
   rw [← map_eq_zero_iff _ (reverseEquiv ℤ A (V := rowIdeal a) hM).injective, map_sum]
@@ -105,6 +105,8 @@ private theorem sum_tmul_gen_eq_zero_iff (x : Fin n → M) :
   rw [sum_tmul_eq_zero_iff hgen]
   have hb (c : Fin n → Aᵐᵒᵖ) : ∑ j, c j • gen a j = 0 ↔ ∑ j, a j * unop (c j) = 0 := by
     simp [← Subtype.coe_inj, gen, MulOpposite.smul_eq_mul_unop]
+  -- On the left the relations for the `x j` have scalars in `Aᵐᵒᵖᵐᵒᵖ`, on the right in `A`.
+  simp only [opOpModule_smul, unop_op]
   exact ⟨fun ⟨m, b, z, hx, h⟩ ↦ ⟨m, fun j i ↦ unop (b i j), z, hx, fun i ↦ (hb _).mp (h i)⟩,
     fun ⟨m, b, z, hx, h⟩ ↦ ⟨m, fun i j ↦ op (b j i), z, hx, fun i ↦ (hb _).mpr (h i)⟩⟩
 
@@ -162,12 +164,6 @@ theorem of_retract {N : Type*} [AddCommGroup N] [Module A N] [BalancedFlat A M] 
 theorem of_linearEquiv {N : Type*} [AddCommGroup N] [Module A N] [BalancedFlat A M]
     (e : N ≃ₗ[A] M) : BalancedFlat A N :=
   of_retract e.toLinearMap e.symm.toLinearMap (LinearMap.ext e.symm_apply_apply)
-
-variable (A) in
-/-- The regular right module is flat: it is isomorphic to the regular left module of `Aᵐᵒᵖ`. -/
-instance self_mulOpposite : BalancedFlat Aᵐᵒᵖ A :=
-  have := self Aᵐᵒᵖ
-  of_linearEquiv (MulOpposite.opLinearEquiv Aᵐᵒᵖ (M := A))
 
 /-- Let `p` be a map from a free module to a flat module, and let `p x = 0`. Then `p` factors
 through a map `q` to a free module with `q x = 0`. Its analogue for a commutative ring and

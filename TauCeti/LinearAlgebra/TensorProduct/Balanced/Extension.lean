@@ -360,10 +360,7 @@ of the universal property `liftAddHom`. -/
 @[ext high]
 theorem addHom_ext {φ ψ : BalancedExtension f P →+ G}
     (h : ∀ (s : S) (p : P), φ (tmul f s p) = ψ (tmul f s p)) : φ = ψ :=
-  AddMonoidHom.ext fun x ↦ by
-    induction x using induction_on with
-    | tmul s p => exact h s p
-    | add x y hx hy => rw [_root_.map_add, _root_.map_add, hx, hy]
+  BalancedTensorProduct.addHom_ext fun s p ↦ h ((Scalars.of f).symm s) p
 
 end Additive
 

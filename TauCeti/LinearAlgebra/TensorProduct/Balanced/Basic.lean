@@ -26,7 +26,8 @@ construction for tensoring bimodules and differential graded modules. It is not 
 derived tensor product.
 
 When both ground actions come from `A`, `BalancedTensorProduct.liftAddHom` also
-descends balanced biadditive maps to targets without a ground action.
+descends balanced biadditive maps to targets without a ground action. Its inverse is
+`BalancedTensorProduct.curryAddHom`.
 
 The maps `mapAlong` and equivalences `congrAlong` allow the balancing ring to change.
 The two factor maps intertwine their actions along a common function on scalars,
@@ -222,6 +223,16 @@ theorem addHom_ext {P : Type*} [AddMonoid P] {f g : BalancedTensorProduct k A M 
 
 section Additive
 
+/-- An additive map out of `M ⊗_A N` as a biadditive map on `M × N`. -/
+def curryAddHom {P : Type*} [AddCommMonoid P] (χ : BalancedTensorProduct k A M N →+ P) :
+    M →+ N →+ P :=
+  (LinearMap.toAddMonoidHom'.comp (mk k A).toAddMonoidHom).compr₂ χ
+
+@[simp]
+theorem curryAddHom_apply {P : Type*} [AddCommMonoid P] (χ : BalancedTensorProduct k A M N →+ P)
+    (m : M) (n : N) : curryAddHom χ m n = χ (tmul k A m n) :=
+  congrArg χ (mk_apply k A m n)
+
 variable {P : Type*} [AddCommMonoid P] [SMul k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k A N]
 
 /-- When both ground actions come from the balancing ring, an additive map in
@@ -247,6 +258,18 @@ def liftAddHom (f : M →+ N →+ P) (hf : ∀ (a : A) m n, f (op a • m) n = f
 theorem liftAddHom_tmul (f : M →+ N →+ P)
     (hf : ∀ (a : A) m n, f (op a • m) n = f m (a • n)) (m : M) (n : N) :
     liftAddHom f hf (tmul k A m n) = f m n := (rfl)
+
+@[simp]
+theorem liftAddHom_curryAddHom (χ : BalancedTensorProduct k A M N →+ P)
+    (h : ∀ (a : A) m n, curryAddHom χ (op a • m) n = curryAddHom χ m (a • n)) :
+    liftAddHom (curryAddHom χ) h = χ :=
+  addHom_ext fun m n ↦ by rw [liftAddHom_tmul, curryAddHom_apply]
+
+@[simp]
+theorem curryAddHom_liftAddHom (f : M →+ N →+ P)
+    (hf : ∀ (a : A) m n, f (op a • m) n = f m (a • n)) :
+    curryAddHom (liftAddHom (k := k) f hf) = f :=
+  AddMonoidHom.ext fun m ↦ AddMonoidHom.ext fun n ↦ by rw [curryAddHom_apply, liftAddHom_tmul]
 
 end Additive
 

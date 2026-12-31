@@ -69,8 +69,8 @@ theorem sum_tmul_eq_zero_of_eq_sum {b : κ → ι → A} {z : κ → N}
 
 end Semiring
 
-variable {A M N : Type*} [Ring A] [AddCommGroup M] [Module A M] [AddCommGroup N] [Module Aᵐᵒᵖ N]
-  {ι : Type*} [Fintype ι] {m : ι → M} {x : ι → N}
+variable {k A M N : Type*} [CommRing k] [Ring A] [AddCommGroup M] [Module A M] [AddCommGroup N]
+  [Module Aᵐᵒᵖ N] {ι : Type*} [Fintype ι] {m : ι → M} {x : ι → N}
 
 variable (N m) in
 /-- The additive span in `N ^ ι` of the vectors `(z · b j)_j` with `∑ j, b j • m j = 0`. -/
@@ -88,13 +88,15 @@ private theorem mkQ_eq_of_sum_smul_eq {b b' : ι → A} (h : ∑ j, b j • m j 
   · ext j
     simp [sub_smul]
 
-variable (N) in
+variable [Module k M] [Module k N] [SMul k A] [IsScalarTower k Aᵐᵒᵖ N] [IsScalarTower k A M]
+
+variable (k N) in
 /-- If the `m j` generate `M`, then `z ⊗ ∑ j, b j • m j ↦ [(z · b j)_j]` is well defined on
 `N ⊗_A M`. -/
 private theorem exists_addMonoidHom_trivialVectors
     (hm : Submodule.span A (Set.range m) = ⊤) :
-    ∃ φ : BalancedTensorProduct ℤ A N M →+ (ι → N) ⧸ trivialVectors (A := A) N m,
-      ∀ (z : N) (b : ι → A), φ (tmul ℤ A z (∑ j, b j • m j)) =
+    ∃ φ : BalancedTensorProduct k A N M →+ (ι → N) ⧸ trivialVectors (A := A) N m,
+      ∀ (z : N) (b : ι → A), φ (tmul k A z (∑ j, b j • m j)) =
         (trivialVectors N m).mkQ fun j ↦ op (b j) • z := by
   have hs (y : M) : ∃ b : ι → A, ∑ j, b j • m j = y :=
     (Submodule.mem_span_range_iff_exists_fun A).mp (hm ▸ Submodule.mem_top)
@@ -124,12 +126,12 @@ private theorem exists_addMonoidHom_trivialVectors
 `∑ j, x j ⊗ m j = 0` in `N ⊗_A M` if and only if `x j = ∑ i, z i · b i j` for some `z i ∈ N` and
 coefficients with `∑ j, b i j • m j = 0` for every `i`. -/
 theorem sum_tmul_eq_zero_iff (hm : Submodule.span A (Set.range m) = ⊤) :
-    ∑ j, tmul ℤ A (x j) (m j) = 0 ↔ ∃ (r : ℕ) (b : Fin r → ι → A) (z : Fin r → N),
+    ∑ j, tmul k A (x j) (m j) = 0 ↔ ∃ (r : ℕ) (b : Fin r → ι → A) (z : Fin r → N),
       (∀ j, x j = ∑ i, op (b i j) • z i) ∧ ∀ i, ∑ j, b i j • m j = 0 := by
   classical
   refine ⟨fun h ↦ ?_, fun ⟨_, _, _, hx, hb⟩ ↦ sum_tmul_eq_zero_of_eq_sum hx hb⟩
-  obtain ⟨φ, hφ⟩ := exists_addMonoidHom_trivialVectors N hm
-  have hsingle (j : ι) : φ (tmul ℤ A (x j) (m j)) =
+  obtain ⟨φ, hφ⟩ := exists_addMonoidHom_trivialVectors k N hm
+  have hsingle (j : ι) : φ (tmul k A (x j) (m j)) =
       (trivialVectors N m).mkQ (Pi.single j (x j)) := by
     have hj : m j = ∑ k, (Pi.single j 1 : ι → A) k • m k := by
       simp [Pi.single_apply, ite_smul]
@@ -151,14 +153,14 @@ injectivity of the inclusion into `M` of the span of the `m j`, then `∑ j, x j
 `N ⊗_A M` if and only if `x j = ∑ i, z i · b i j` for some `z i ∈ N` and coefficients with
 `∑ j, b i j • m j = 0` for every `i`. -/
 theorem sum_tmul_eq_zero_iff_of_injective_lTensor
-    (h : Function.Injective (lTensor ℤ N (Submodule.span A (Set.range m)).subtype)) :
-    ∑ j, tmul ℤ A (x j) (m j) = 0 ↔ ∃ (r : ℕ) (b : Fin r → ι → A) (z : Fin r → N),
+    (h : Function.Injective (lTensor k N (Submodule.span A (Set.range m)).subtype)) :
+    ∑ j, tmul k A (x j) (m j) = 0 ↔ ∃ (r : ℕ) (b : Fin r → ι → A) (z : Fin r → N),
       (∀ j, x j = ∑ i, op (b i j) • z i) ∧ ∀ i, ∑ j, b i j • m j = 0 := by
   let m' (j : ι) : Submodule.span A (Set.range m) := ⟨m j, Submodule.subset_span ⟨j, rfl⟩⟩
   have hm' : Submodule.span A (Set.range m') = ⊤ :=
     (Submodule.span_range_subtype_eq_top_iff _ _).mpr rfl
-  have hsum : lTensor ℤ N (Submodule.span A (Set.range m)).subtype (∑ j, tmul ℤ A (x j) (m' j)) =
-      ∑ j, tmul ℤ A (x j) (m j) := by
+  have hsum : lTensor k N (Submodule.span A (Set.range m)).subtype (∑ j, tmul k A (x j) (m' j)) =
+      ∑ j, tmul k A (x j) (m j) := by
     simp only [map_sum, lTensor_tmul, Submodule.subtype_apply, m']
   rw [← hsum, map_eq_zero_iff _ h, sum_tmul_eq_zero_iff hm']
   simp only [← Subtype.coe_inj, m', Submodule.coe_sum, Submodule.coe_smul, Submodule.coe_zero]

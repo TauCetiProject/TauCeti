@@ -9,7 +9,9 @@ public import TauCeti.RingTheory.Coherent.Basic
 public import TauCeti.RingTheory.Flat.Balanced.Basic
 
 import TauCeti.Algebra.Module.Opposite
+import TauCeti.LinearAlgebra.FreeModule.RegularRightModule
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Vanishing
+import TauCeti.RingTheory.Flat.Balanced.Projective
 
 /-!
 # Products of flat modules over noncommutative coherent rings
@@ -65,8 +67,10 @@ instance pi_of_isCoherentRing_mulOpposite [IsCoherentRing Aᵐᵒᵖ] [∀ i, Mo
     obtain ⟨m, b, z, hz, hb⟩ :=
       (balancedFlat_iff_equational_criterion A (M i)).mp inferInstance hxi
     let _ : Module Aᵐᵒᵖᵐᵒᵖ (M i) := opOpModule A (M i)
-    exact exists_forall_eq_sum_op_smul_of_mem_span (b := fun l j ↦ op (b j l)) hz
-      fun l ↦ (hmem _).mpr (by simpa using hb l)
+    simpa only [opOpModule_smul, unop_op] using
+      exists_forall_eq_sum_op_smul_of_mem_span (x := (x · i)) (y := z) (b := fun l j ↦ op (b j l))
+        (by simpa only [opOpModule_smul, unop_op] using hz)
+        fun l ↦ (hmem _).mpr (by simpa using hb l)
   choose z hz using hsol
   refine ⟨r, fun j s ↦ unop (k s j), fun s i ↦ z i s, fun j ↦ funext fun i ↦ ?_, fun s ↦
     (hmem (k s)).mp (Submodule.subset_span ⟨s, rfl⟩)⟩
@@ -92,9 +96,9 @@ theorem isCoherentRing_iff_forall_balancedFlat_pi {A : Type u} [Ring A] :
   -- The tautological vector `x` in `A^(ker f)` satisfies the relation given by `f`.
   let x (j : Fin n) (v : LinearMap.ker f) : A := v.val j
   have hf (v : Fin n → A) : f v = ∑ j, v j * f (Pi.single j 1) := by
-    conv_lhs => rw [← Finset.univ_sum_single v, map_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← smul_eq_mul, ← map_smul, ← Pi.single_smul', smul_eq_mul, mul_one]
+    have hs (j : Fin n) : (fun k ↦ if j = k then (1 : A) else 0) = Pi.single j 1 :=
+      funext fun k ↦ by simp [Pi.single_apply, eq_comm]
+    simpa only [hs, smul_eq_mul] using f.pi_apply_eq_sum_univ v
   have hx : ∑ j, op (f (Pi.single j 1)) • x j = 0 :=
     funext fun v ↦ by simpa [x] using (hf v).symm.trans v.property
   obtain ⟨m, b, z, hz, hb⟩ :=

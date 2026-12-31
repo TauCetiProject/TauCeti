@@ -25,9 +25,11 @@ direct sums and extensions, besides retracts and linear equivalences
 If `g : M ⟶ N` is surjective with `N` flat, then `ker g ∩ I • M = I • ker g` for every left
 ideal `I`, the formula of [Lam-LMR, (4.14)] (stated there for right modules and a flat `M`).
 
-Each statement is deduced from the corresponding statement for modules over the one-object
-category `SingleObj Aᵐᵒᵖ`, through the equivalence `TauCeti.moduleCatEquivModCat A` and the
-comparison `TauCeti.Module.balancedFlat_iff_flat_singleObj` of the two notions of flatness.
+Closure under retracts and linear equivalences comes from the equational criterion, in
+`TauCeti.RingTheory.Flat.Balanced.Basic`. The statements on universe lifts, direct sums, exact
+sequences and `ker g ∩ I • M` are deduced from those for modules over the one-object category
+`SingleObj Aᵐᵒᵖ`, through the equivalence `TauCeti.moduleCatEquivModCat A` and the comparison
+`TauCeti.Module.balancedFlat_iff_flat_singleObj` of the two notions of flatness.
 Modules in different universes are first lifted to a common one: flatness is invariant under
 `ULift` (`TauCeti.Module.BalancedFlat.ulift_iff`), by the corresponding statement
 `TauCeti.ModCat.flat_uliftFunctor_obj_iff` for modules over a preadditive category.
