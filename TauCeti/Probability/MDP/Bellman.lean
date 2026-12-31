@@ -11,6 +11,7 @@ public import Mathlib.Order.ConditionallyCompleteLattice.Finset
 public import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Topology.Iterate
 
 /-!
 # Bellman operators of a discounted Markov decision process
@@ -44,7 +45,10 @@ state space whose singletons are measurable.
   iterates from any bounded function converge to them.
 * `MDP.norm_value_le`, `MDP.norm_optimalValue_le`: for `γ < 1` and a nonempty state space, both
   are bounded by `rewardBound / (1 - γ)`.
-* `MDP.value_zero_apply`: at discount `0` the value of a policy is its mean immediate reward.
+* `MDP.sum_toReal_mul_sub_value_eq_zero`: for `γ < 1` the mean advantage of a policy over itself is
+  `0`.
+* `MDP.value_zero_apply`, `MDP.optimalValue_zero_apply`: at discount `0` the value of a policy is
+  its mean immediate reward, and the optimal value is the largest immediate reward.
 * `MDP.value_eq_smul_one`, `MDP.optimalValue_eq_smul_one`: for `γ < 1`, a policy with the constant
   mean reward `c` has the value `c / (1 - γ)`, and if the largest reward is `c` in every state then
   so is the optimal value, whatever the transitions.
@@ -61,7 +65,8 @@ state space whose singletons are measurable.
 
 Both values are defined with `limUnder` for every `γ`. For `γ < 1` and a countable state space
 whose singletons are measurable, the iterates converge, and the statements about the values in
-this file assume these hypotheses. Outside this regime the iterates can fail to converge: for
+this file assume these hypotheses, except those at discount `0`, where the operators are constant
+and the state space can be any measurable space. For `1 ≤ γ` the iterates can fail to converge: for
 `γ = 1` and the one-state MDP with reward `1`, the `k`-th iterate of `0` is the constant `k`, so
 the iterates have no limit.
 
@@ -228,6 +233,13 @@ converge to it (`MDP.tendsto_iterate_bellman`). -/
 def optimalValue (γ : ℝ≥0) : BoundedFn S :=
   limUnder atTop fun k ↦ (M.bellman γ)^[k] 0
 
+/-- At discount `0` the optimal value is the largest immediate reward. -/
+@[simp]
+theorem optimalValue_zero_apply (s : S) : M.optimalValue 0 s = ⨆ a, M.reward s a := by
+  have h : M.optimalValue 0 = M.bellman 0 0 :=
+    (tendsto_iterate_of_forall_eq (fun v ↦ lp.ext (funext fun t ↦ by simp)) 0).limUnder_eq
+  rw [h, bellman_zero_apply]
+
 section Countable
 
 variable [Countable S] [MeasurableSingletonClass S] {γ : ℝ≥0}
@@ -375,12 +387,8 @@ omit [Nonempty A] in
 @[simp]
 theorem value_zero_apply (π : S → PMF A) (s : S) :
     M.value 0 π s = ∑ a, (π s a).toReal * M.reward s a := by
-  -- The evaluation operator at discount `0` is constant, so its iterates are too from the first on.
-  have h : M.value 0 π = M.bellmanEval 0 π 0 := by
-    refine (tendsto_atTop_of_eventually_const (i₀ := 1) fun k hk ↦ ?_).limUnder_eq
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hk
-    rw [Function.iterate_succ_apply']
-    exact lp.ext (funext fun t ↦ by simp)
+  have h : M.value 0 π = M.bellmanEval 0 π 0 :=
+    (tendsto_iterate_of_forall_eq (fun v ↦ lp.ext (funext fun t ↦ by simp)) 0).limUnder_eq
   rw [h]
   simp
 
@@ -409,6 +417,17 @@ theorem bellmanEval_value (hγ : γ < 1) (π : S → PMF A) :
     M.bellmanEval γ π (M.value γ π) = M.value γ π := by
   rw [M.value_eq_fixedPoint hγ π]
   exact ContractingWith.fixedPoint_isFixedPt _
+
+omit [Nonempty A] in
+/-- For `γ < 1` the mean advantage of a randomized stationary policy over itself is `0`: the
+`π`-mean of `Q^π(s, a) - V^π s` vanishes at every state `s`, where
+`Q^π(s, a) = reward s a + γ ∫ V^π d(trans s a)`. This is the countable-state counterpart of
+`MDP.sum_mul_advantage_eq_zero` for finite weight tables. -/
+theorem sum_toReal_mul_sub_value_eq_zero (hγ : γ < 1) (π : S → PMF A) (s : S) :
+    ∑ a, (π s a).toReal *
+      (M.reward s a + γ * M.expect (M.value γ π) s a - M.value γ π s) = 0 := by
+  simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, (π s).sum_toReal_eq_one, one_mul]
+  rw [← bellmanEval_apply, M.bellmanEval_value hγ, sub_self]
 
 omit [Nonempty A] in
 /-- For `γ < 1` the value is the unique fixed point of the evaluation operator. -/

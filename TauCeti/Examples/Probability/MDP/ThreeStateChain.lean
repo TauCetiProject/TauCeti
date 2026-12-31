@@ -191,8 +191,8 @@ theorem isGreedy_advanceAtOne (hγ : γ < 1) :
   · simp [isGreedy_iff]
   · exact (isGreedy_value_ofDet_iff hγ₀ hγ _ _).2 (by simp)
 
-/-- **Strict improvement at exactly one state.** For `γ < 1` the value of `advanceAtOne` is the
-value of the policy that always stays, raised by `γ / (1 - γ)` at the state `1`. -/
+/-- For `γ < 1` the value of `advanceAtOne` is the value of the policy that always stays, raised by
+`γ / (1 - γ)` at the state `1` and unchanged elsewhere. -/
 theorem value_advanceAtOne (hγ : γ < 1) :
     ⇑(stayOrAdvance.value γ (ofDet advanceAtOne)) =
       ⇑(stayOrAdvance.value γ (ofDet fun _ ↦ false)) + Pi.single 1 ((γ : ℝ) / (1 - γ)) := by
@@ -200,8 +200,8 @@ theorem value_advanceAtOne (hγ : γ < 1) :
   fin_cases s <;>
     simp [value_ofDet_zero hγ, value_ofDet_one hγ, value_ofDet_two hγ]
 
-/-- For `0 < γ < 1` the greedy policy `advanceAtOne` does strictly better than the policy that
-always stays exactly at the state `1`. -/
+/-- **Strict improvement at exactly one state.** For `0 < γ < 1` the greedy policy `advanceAtOne`
+does strictly better than the policy that always stays exactly at the state `1`. -/
 theorem value_lt_value_advanceAtOne_iff (hγ₀ : 0 < γ) (hγ : γ < 1) (s : Fin 3) :
     stayOrAdvance.value γ (ofDet fun _ ↦ false) s <
       stayOrAdvance.value γ (ofDet advanceAtOne) s ↔ s = 1 := by
