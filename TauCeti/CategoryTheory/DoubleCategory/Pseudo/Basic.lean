@@ -871,6 +871,24 @@ theorem LooseHom.comp_def {a b : D} {m n p : LooseHom a b} (α : m ⟶ n) (β : 
     α ≫ β = vcomp α β (Category.id_comp _) (Category.id_comp _) :=
   Globular.comp_def α β
 
+/-- Left whiskering an equality morphism of `LooseHom` gives an equality morphism. -/
+@[simp]
+theorem Globular.whiskerLeft_eqToHom {a b c : D} (m : Loose a b) {n n' : Loose b c}
+    (h : n = n') :
+    Globular.whiskerLeft m (eqToHom (C := LooseHom b c) h) =
+      eqToHom (C := LooseHom a c) (congrArg (m ⊙ ·) h) := by
+  subst h
+  simp [Globular.whiskerLeft_def]
+
+/-- Right whiskering an equality morphism of `LooseHom` gives an equality morphism. -/
+@[simp]
+theorem Globular.eqToHom_whiskerRight {a b c : D} {m m' : Loose a b} (h : m = m')
+    (n : Loose b c) :
+    Globular.whiskerRight (eqToHom (C := LooseHom a b) h) n =
+      eqToHom (C := LooseHom a c) (congrArg (· ⊙ n) h) := by
+  subst h
+  simp [Globular.whiskerRight_def]
+
 /-- Transport the globular hom-category along equalities of its two endpoints. -/
 -- Exposed so `(LooseHom.castFunctor ha hb).obj m` reduces definitionally to `m.cast ha hb` in
 -- morphism types (such as `castFunctor_map`, `globularOfEqToHom_naturality`,
