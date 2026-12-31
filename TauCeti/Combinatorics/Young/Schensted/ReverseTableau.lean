@@ -136,8 +136,8 @@ theorem card_fst_reverseRSKMatrixEquiv :
     (reverseRSKMatrixEquiv m n A).1.card = ∑ i, ∑ j, A i j := by
   simpa using sum_cells_snd_snd_reverseRSKMatrixEquiv A fun _ => (1 : ℕ)
 
-/-- The size of the first reverse tableau of a matrix is the sum of the column indices of its
-entries. -/
+/-- The size of the first reverse tableau of a matrix `A` is the sum of the column indices `j` of
+the entries, each counted with multiplicity `A i j`. -/
 @[simp]
 theorem size_snd_fst_reverseRSKMatrixEquiv :
     (reverseRSKMatrixEquiv m n A).2.1.val.size = ∑ i, ∑ j, A i j * j := by
@@ -145,8 +145,8 @@ theorem size_snd_fst_reverseRSKMatrixEquiv :
     Finset.sum_comm]
   simp [Finset.sum_mul]
 
-/-- The size of the second reverse tableau of a matrix is the sum of the row indices of its
-entries. -/
+/-- The size of the second reverse tableau of a matrix `A` is the sum of the row indices `i` of the
+entries, each counted with multiplicity `A i j`. -/
 @[simp]
 theorem size_snd_snd_reverseRSKMatrixEquiv :
     (reverseRSKMatrixEquiv m n A).2.2.val.size = ∑ i, ∑ j, A i j * i := by

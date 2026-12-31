@@ -38,6 +38,8 @@ monomials.
 * `TauCeti.PlanePartition.trace_eq_degree_matrixEquiv`,
   `TauCeti.PlanePartition.size_eq_weight_matrixEquiv`: the trace and the size in terms of the
   matrix.
+* `Finsupp.trace_matrixEquiv_symm`, `Finsupp.size_matrixEquiv_symm`: the trace and the size of the
+  plane partition of a matrix.
 * `TauCeti.PlanePartition.matrixEquiv_transpose`: the matrix of the transpose is the
   transposed matrix.
 * `TauCeti.PlanePartition.isSymmetric_iff_matrixEquiv`: a plane partition is symmetric if and only
@@ -73,7 +75,7 @@ noncomputable def matrixEquiv (r c : ℕ) :
     Matrix.of.symm.trans <| (Equiv.curry _ _ _).symm.trans Finsupp.equivFunOnFinite.symm
 
 /-- The plane partition of a matrix is the merge of the two reverse tableaux of the matrix. -/
-theorem val_matrixEquiv_symm_apply (A : Fin r × Fin c →₀ ℕ) :
+theorem _root_.Finsupp.val_matrixEquiv_symm_apply (A : Fin r × Fin c →₀ ℕ) :
     ((matrixEquiv r c).symm A).val =
       (reverseRSKMatrixEquiv r c (.of fun i j => A (i, j))).2.1.val.merge
         (reverseRSKMatrixEquiv r c (.of fun i j => A (i, j))).2.2.val :=
@@ -94,42 +96,42 @@ theorem matrixEquiv_merge {ν : YoungDiagram} (P : BoundedReverseSSYT c ν)
 
 /-- The trace of the plane partition of a matrix is the sum of the entries of the matrix. -/
 @[simp]
-theorem trace_matrixEquiv_symm (A : Fin r × Fin c →₀ ℕ) :
+theorem _root_.Finsupp.trace_matrixEquiv_symm (A : Fin r × Fin c →₀ ℕ) :
     ((matrixEquiv r c).symm A).val.trace = A.degree := by
-  rw [val_matrixEquiv_symm_apply, ReverseSSYT.trace_merge, Finsupp.degree_eq_sum,
+  rw [Finsupp.val_matrixEquiv_symm_apply, ReverseSSYT.trace_merge, Finsupp.degree_eq_sum,
     Fintype.sum_prod_type]
   simp
 
 /-- The size of the plane partition of a matrix is the sum of the entries of the matrix, the entry
 at `(i, j)` having weight `i + j + 1`. -/
 @[simp]
-theorem size_matrixEquiv_symm (A : Fin r × Fin c →₀ ℕ) :
+theorem _root_.Finsupp.size_matrixEquiv_symm (A : Fin r × Fin c →₀ ℕ) :
     ((matrixEquiv r c).symm A).val.size =
       Finsupp.weight (fun p => (p.1 + p.2 + 1 : ℕ)) A := by
-  rw [val_matrixEquiv_symm_apply, ReverseSSYT.size_merge, Finsupp.weight_prod_eq_sum]
+  rw [Finsupp.val_matrixEquiv_symm_apply, ReverseSSYT.size_merge, Finsupp.weight_prod_eq_sum]
   simp [Finset.sum_add_distrib, mul_add, add_comm]
 
 /-- The trace of a plane partition is the sum of the entries of its matrix. -/
 theorem trace_eq_degree_matrixEquiv (π : {π : PlanePartition // π.numRows ≤ r ∧ π.numCols ≤ c}) :
     π.val.trace = (matrixEquiv r c π).degree := by
-  rw [← trace_matrixEquiv_symm, Equiv.symm_apply_apply]
+  rw [← Finsupp.trace_matrixEquiv_symm, Equiv.symm_apply_apply]
 
 /-- The size of a plane partition is the sum of the entries of its matrix, the entry at `(i, j)`
 having weight `i + j + 1`. -/
 theorem size_eq_weight_matrixEquiv (π : {π : PlanePartition // π.numRows ≤ r ∧ π.numCols ≤ c}) :
     π.val.size = Finsupp.weight (fun p => (p.1 + p.2 + 1 : ℕ)) (matrixEquiv r c π) := by
-  rw [← size_matrixEquiv_symm, Equiv.symm_apply_apply]
+  rw [← Finsupp.size_matrixEquiv_symm, Equiv.symm_apply_apply]
 
 /-- **Transposing a matrix transposes its plane partition.** -/
 @[simp]
-theorem val_matrixEquiv_symm_equivMapDomain_prodComm (A : Fin r × Fin c →₀ ℕ) :
+theorem _root_.Finsupp.val_matrixEquiv_symm_equivMapDomain_prodComm (A : Fin r × Fin c →₀ ℕ) :
     ((matrixEquiv c r).symm (A.equivMapDomain (.prodComm _ _))).val =
       ((matrixEquiv r c).symm A).val.transpose := by
   have hA : (.of fun i j => A.equivMapDomain (.prodComm _ _) (i, j) : Matrix (Fin c) (Fin r) ℕ) =
       (.of fun i j => A (i, j) : Matrix (Fin r) (Fin c) ℕ).transpose := by
     ext
     simp
-  rw [val_matrixEquiv_symm_apply, val_matrixEquiv_symm_apply, hA,
+  rw [Finsupp.val_matrixEquiv_symm_apply, Finsupp.val_matrixEquiv_symm_apply, hA,
     Matrix.reverseRSKMatrixEquiv_transpose, ReverseSSYT.transpose_merge]
 
 /-- **The matrix of the transpose of a plane partition is the transposed matrix.** -/
@@ -139,20 +141,20 @@ theorem matrixEquiv_transpose (π : {π : PlanePartition // π.numRows ≤ r ∧
     matrixEquiv c r ⟨π.val.transpose, h⟩ =
       (matrixEquiv r c π).equivMapDomain (.prodComm _ _) := by
   rw [← Equiv.eq_symm_apply, Subtype.ext_iff,
-    val_matrixEquiv_symm_equivMapDomain_prodComm, Equiv.symm_apply_apply]
+    Finsupp.val_matrixEquiv_symm_equivMapDomain_prodComm, Equiv.symm_apply_apply]
 
 /-- The plane partition of a matrix is symmetric if and only if the matrix is. -/
 @[simp]
-theorem isSymmetric_matrixEquiv_symm (A : Fin r × Fin r →₀ ℕ) :
+theorem _root_.Finsupp.isSymmetric_matrixEquiv_symm (A : Fin r × Fin r →₀ ℕ) :
     ((matrixEquiv r r).symm A).val.IsSymmetric ↔ ∀ i j, A (i, j) = A (j, i) := by
-  rw [val_matrixEquiv_symm_apply, ReverseSSYT.isSymmetric_merge, Subtype.val_inj,
+  rw [Finsupp.val_matrixEquiv_symm_apply, ReverseSSYT.isSymmetric_merge, Subtype.val_inj,
     Matrix.reverseRSKMatrixEquiv_snd_fst_eq_snd_snd_iff, Matrix.IsSymm.ext_iff]
   simp [eq_comm]
 
 /-- **A plane partition is symmetric if and only if its matrix is.** -/
 theorem isSymmetric_iff_matrixEquiv (π : {π : PlanePartition // π.numRows ≤ r ∧ π.numCols ≤ r}) :
     π.val.IsSymmetric ↔ ∀ i j, matrixEquiv r r π (i, j) = matrixEquiv r r π (j, i) := by
-  rw [← isSymmetric_matrixEquiv_symm, Equiv.symm_apply_apply]
+  rw [← Finsupp.isSymmetric_matrixEquiv_symm, Equiv.symm_apply_apply]
 
 end PlanePartition
 
