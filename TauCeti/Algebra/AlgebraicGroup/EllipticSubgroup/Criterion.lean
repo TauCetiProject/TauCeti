@@ -200,12 +200,7 @@ theorem eq_trivialCocharacter_of_finite_centralizer_of_le_parabolic (hI : I.IsNo
       CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k))
     (hP : Γ ≤ parabolic k l) : l = trivialCocharacter k H := by
   have hL := isEllipticIn_of_finite.levi_eq_top_of_le_parabolic hI hΓ hl hP
-  -- The values of `λ` lie in `N` and are central, so there are only finitely many.
-  refine (finite_range_pointsHom_iff (algebraMap k k).injective).mp
-    ((Set.finite_coe_iff.mp hfin).subset ?_)
-  rintro _ ⟨t, rfl⟩
-  exact ⟨mem_centralizer_iff.mpr fun γ _ ↦
-    (l.commute_pointsHom_of_mem_levi (hL ▸ mem_top γ) t).eq, hl ⟨t, rfl⟩⟩
+  exact eq_trivialCocharacter_of_finite_centralizer_of_le_levi hfin hl (hL ▸ le_top)
 
 omit [CharZero k] in
 /-- **Ellipticity in a semisimple group.** Over an algebraically closed field, a subgroup `Γ` of

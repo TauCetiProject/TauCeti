@@ -39,6 +39,8 @@ eigenvalues of `γ` that is additive on products is the grading by the weights o
   filtration, in terms of the generalized eigenspaces of `γ`.
 * `TauCeti.HopfAlgebra.maxGenEigenspace_le_cocharacterWeightSpace_eigenvalueCocharacter`: a
   generalized eigenvector for the eigenvalue `z` has weight `ψ z`.
+* `TauCeti.HopfAlgebra.eigenvalueCocharacter_eq_trivialCocharacter_iff`: only `ψ = 0` defines the
+  trivial cocharacter.
 
 ## References
 
@@ -84,6 +86,18 @@ theorem eigenvalueCocharacter_zpow (n : ℤ) :
     eigenvalueCocharacter γ (ψ ^ n) = (eigenvalueCocharacter γ ψ).powCocharacter n := by
   rw [eigenvalueCocharacter, eigenvalueCocharacter, ← BialgHom.cocharacter_pow]
   congr 1
+
+/-- The trivial homomorphism defines the trivial cocharacter. -/
+@[simp]
+theorem eigenvalueCocharacter_one : eigenvalueCocharacter γ 1 = trivialCocharacter k H := by
+  rw [← zpow_zero 1, eigenvalueCocharacter_zpow, BialgHom.powCocharacter_zero]
+
+variable {γ ψ} in
+/-- Only the trivial homomorphism defines the trivial cocharacter. -/
+@[simp]
+theorem eigenvalueCocharacter_eq_trivialCocharacter_iff :
+    eigenvalueCocharacter γ ψ = trivialCocharacter k H ↔ ψ = 1 := by
+  rw [← eigenvalueCocharacter_one γ, (eigenvalueCocharacter_injective γ).eq_iff]
 
 section Weight
 

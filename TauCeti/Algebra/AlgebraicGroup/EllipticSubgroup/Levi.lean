@@ -42,6 +42,8 @@ are the parabolic and Levi subgroups of the `L`-group.
 
 * `Subgroup.IsEllipticIn.levi_eq_top`: over an infinite field, a subgroup that is elliptic in `N`
   lies in no proper Levi subgroup `Z(λ)`, for the cocharacters `λ` with values in `N`.
+* `Subgroup.eq_trivialCocharacter_of_finite_centralizer_of_le_levi`: if the centralizer in `N` is
+  finite, and not only finite modulo the centre, then `λ` is trivial.
 * `Subgroup.IsEllipticIn.parabolic_eq_top`: over an infinite field, if `N` is normal, a completely
   reducible subgroup that is elliptic in `N` lies in no proper parabolic subgroup `P(λ)`, for the
   cocharacters `λ` with values in `N`.
@@ -77,6 +79,20 @@ theorem IsEllipticIn.levi_eq_top (h : IsEllipticIn Γ N) {l : H →ₐc[k] Laure
     Set.infinite_coe_iff.mp (infinite_of_finiteIndex _)
   exact eq_top_iff.mpr fun g _ ↦ l.mem_levi_of_infinite_commute_pointsHom <|
     hinf.mono fun t ht ↦ mem_center_iff.mp (mem_comap.mp ht) g
+
+/-- **A subgroup with finite centralizer lies in no Levi subgroup of a nontrivial cocharacter.**
+Over an infinite field let only finitely many elements of `N` commute with `Γ`. If `Γ` lies in the
+Levi subgroup `Z(λ)` of a cocharacter `λ` with values in `N`, then `λ` is trivial. -/
+theorem eq_trivialCocharacter_of_finite_centralizer_of_le_levi
+    (hfin : Finite ↥(centralizer (Γ : Set (WithConv (H →ₐ[k] k))) ⊓ N))
+    {l : H →ₐc[k] LaurentPolynomial k} (hl : (pointsHom k l).range ≤ N) (hΓ : Γ ≤ levi k l) :
+    l = trivialCocharacter k H := by
+  -- The values of `λ` lie in `N` and commute with `Γ`, so there are only finitely many.
+  refine (finite_range_pointsHom_iff (algebraMap k k).injective).mp
+    ((Set.finite_coe_iff.mp hfin).subset ?_)
+  rintro _ ⟨t, rfl⟩
+  exact ⟨mem_centralizer_iff.mpr fun γ hγ ↦ (l.commute_pointsHom_of_mem_levi (hΓ hγ) t).eq,
+    hl ⟨t, rfl⟩⟩
 
 /-- **Over an infinite field a completely reducible elliptic subgroup lies in no proper parabolic
 subgroup** for the cocharacters of a normal subgroup `N`. If `Γ` is completely reducible, elliptic
