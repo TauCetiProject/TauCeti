@@ -41,7 +41,7 @@ form against vectors supported in one coordinate separates the coordinates.
 ## References
 
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3,
-  Theorem 2.13.
+  Theorem 2.14.
 -/
 
 public section

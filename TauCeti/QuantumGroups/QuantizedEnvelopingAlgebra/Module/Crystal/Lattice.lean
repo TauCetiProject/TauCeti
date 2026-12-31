@@ -213,7 +213,7 @@ theorem span_crystalClasses :
 theorem mk_highestVector_mem_crystalClasses (hlam : D.IsDominant lam) :
     Submodule.Quotient.mk ⟨_, highestVector_mem_crystalLattice hq⟩ ∈ crystalClasses D hq O lam := by
   rw [crystalClasses_def]
-  exact mk_self_mem_wordResidueClasses (F := 𝐟) (α := fun i => -D.root i)
+  exact iSupIndep.mk_self_mem_wordResidueClasses (F := 𝐟) (α := fun i => -D.root i)
     (iSupIndep_weightSpace hq) D.linearIndependent_root.neg
     (fun _ => isHomogeneous_kashiwaraF _ _)
     highestVector_mem_weightSpace (highestVector_ne_zero hq.ne_zero hlam) (crystalLattice_def ..)
@@ -232,6 +232,57 @@ theorem mk_kashiwaraF_mem_crystalClasses (i : ι) {x : IrreducibleIntegrable D q
   rw [crystalClasses_def] at h ⊢
   exact mk_apply_mem_wordResidueClasses (F := 𝐟)
     (fun j _ hy => kashiwaraF_mem_crystalLattice hq j hy) i hx h hi
+
+/-- The highest weight part of `B(λ)` consists exactly of the class of `u_λ`. -/
+theorem mk_mem_crystalClasses_iff_of_mem_weightSpace_self (hlam : D.IsDominant lam)
+    {x : IrreducibleIntegrable D q lam} (hx : x ∈ crystalLattice D hq O lam)
+    (hxlam : x ∈ weightSpace D q (IrreducibleIntegrable D q lam) lam) :
+    Submodule.Quotient.mk ⟨x, hx⟩ ∈ crystalClasses D hq O lam ↔
+      (Submodule.Quotient.mk ⟨x, hx⟩ : crystalLattice D hq O lam ⧸
+        (IsLocalRing.maximalIdeal O • ⊤ : Submodule O (crystalLattice D hq O lam))) =
+      Submodule.Quotient.mk ⟨_, highestVector_mem_crystalLattice hq⟩ := by
+  rw [crystalClasses_def]
+  exact iSupIndep.mk_mem_wordResidueClasses_iff_of_mem_self (F := 𝐟) (iSupIndep_weightSpace hq)
+    D.linearIndependent_root.neg (fun _ => isHomogeneous_kashiwaraF _ _)
+    highestVector_mem_weightSpace (highestVector_ne_zero hq.ne_zero hlam)
+    (crystalLattice_def ..) hx hxlam
+
+/-- In weight `λ - n αᵢ`, the only possible member of `B(λ)` is the class of
+`fᵢ^(n) u_λ`, and it occurs exactly for `n ≤ ⟨λ, hᵢ⟩`. -/
+theorem mk_mem_crystalClasses_iff_of_mem_weightSpace_sub_nsmul_root
+    (hlam : D.IsDominant lam) (i : ι) (n : ℕ) {x : IrreducibleIntegrable D q lam}
+    (hx : x ∈ crystalLattice D hq O lam)
+    (hxμ : x ∈ weightSpace D q (IrreducibleIntegrable D q lam) (lam - n • D.root i)) :
+    Submodule.Quotient.mk ⟨x, hx⟩ ∈ crystalClasses D hq O lam ↔
+      (n : ℤ) ≤ D.coweight lam i ∧
+      (Submodule.Quotient.mk ⟨x, hx⟩ : crystalLattice D hq O lam ⧸
+        (IsLocalRing.maximalIdeal O • ⊤ : Submodule O (crystalLattice D hq O lam))) =
+      Submodule.Quotient.mk
+        ⟨_, quantumDividedPower_normalizedF_smul_highestVector_mem_crystalLattice hq i n⟩ := by
+  rw [crystalClasses_def, iSupIndep.mk_mem_wordResidueClasses_iff_of_mem_add_nsmul
+    (u := fun m => quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) m •
+      highestVector D q lam)
+    (iSupIndep_weightSpace hq) D.linearIndependent_root.neg
+    (fun _ => isHomogeneous_kashiwaraF _ _) highestVector_mem_weightSpace
+    (crystalLattice_def ..) i (by simp)
+    (kashiwaraF_quantumDividedPower_smul _ _ (e_smul_highestVector i)) n hx
+    (by simpa [sub_eq_add_neg] using hxμ),
+    quantumDividedPower_normalizedF_smul_highestVector_ne_zero_iff hq hlam,
+    eq_comm, Submodule.Quotient.eq, Submodule.mem_smul_top_iff]
+  simp
+
+/-- The class of `fᵢ^(n) u_λ` survives precisely along the highest weight string. -/
+@[simp]
+theorem mk_quantumDividedPower_normalizedF_smul_highestVector_mem_crystalClasses_iff
+    (hlam : D.IsDominant lam) (i : ι) (n : ℕ) :
+    Submodule.Quotient.mk
+      ⟨_, quantumDividedPower_normalizedF_smul_highestVector_mem_crystalLattice hq i n⟩ ∈
+        crystalClasses D hq O lam ↔ (n : ℤ) ≤ D.coweight lam i := by
+  rw [mk_mem_crystalClasses_iff_of_mem_weightSpace_sub_nsmul_root hq hlam i n _ ?_]
+  · simp
+  · rw [quantumDividedPower_normalizedF_smul i highestVector_mem_weightSpace]
+    exact Submodule.smul_mem _ _ (quantumDividedPower_f_smul_mem_weightSpace
+      highestVector_mem_weightSpace i n _)
 
 end Classes
 

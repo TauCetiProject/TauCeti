@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.CommAlgCat.Fppf
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.Scheme.OverPoints
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # The points functor of an LRS-scheme
@@ -31,7 +32,9 @@ though some native results do, such as the restriction of étale charts in
   points functor, and natural transformations of points functors come from morphisms.
 * `TauCeti.CommAlgCat.pointsFunctor_preservesLimits`: the points functor preserves limits.
 * `TauCeti.CommAlgCat.algebraPointsFunctor`: the points functor with values in functors on
-  `CommAlgCat R` instead of its double opposite.
+  `CommAlgCat R` instead of its double opposite. It is full and faithful, by instance search.
+* `CategoryTheory.Iso.isoOfPointsIso`: the isomorphism of two schemes that represent the same
+  functor on commutative `R`-algebras.
 * `TauCeti.CommAlgCat.isoPointsFunctorOfEquiv`: a functor on `CommAlgCat R` whose values are
   identified, naturally, with the morphisms `Spec A ⟶ X` over `Spec R` is the points functor of `X`.
 * `TauCeti.CommAlgCat.pointsFunctorAlgSpecIso`: the points functor of `Spec B` is the functor
@@ -231,3 +234,91 @@ theorem pointsFunctor_obj_hopfSpec (H : _root_.CommHopfAlgCat.{u} R) :
   (rfl)
 
 end TauCeti.CommAlgCat
+
+namespace CategoryTheory.Iso
+
+open TauCeti.CommAlgCat
+
+universe u
+
+variable {R : Type u} [CommRing R] {X Y Z : Over (Spec (CommRingCat.of R))}
+  {F : CommAlgCat.{u} R ⥤ Type u}
+
+/-- **Schemes with the same functor of points are isomorphic.** If the schemes `X` and `Y` over
+`Spec R` both represent the functor `F` on commutative `R`-algebras, by the isomorphisms `e` and
+`e'`, then this is the isomorphism that is compatible with `e` and `e'`. -/
+noncomputable def isoOfPointsIso (e : F ≅ (algebraPointsFunctor R).obj X)
+    (e' : F ≅ (algebraPointsFunctor R).obj Y) : X ≅ Y :=
+  (algebraPointsFunctor R).preimageIso (e.symm ≪≫ e')
+
+/-- On functors of points, `isoOfPointsIso e e'` is the composite of the inverse of `e` with
+`e'`. This is not a `simp` lemma, since `simp` unfolds `algebraPointsFunctor`. -/
+theorem algebraPointsFunctor_map_isoOfPointsIso_hom (e : F ≅ (algebraPointsFunctor R).obj X)
+    (e' : F ≅ (algebraPointsFunctor R).obj Y) :
+    (algebraPointsFunctor R).map (isoOfPointsIso e e').hom = e.inv ≫ e'.hom :=
+  (algebraPointsFunctor R).map_preimage _
+
+/-- The isomorphism `isoOfPointsIso e e'` sends the point of `X` given by an element of `F` to the
+point of `Y` given by the same element. -/
+@[simp]
+theorem hom_app_comp_isoOfPointsIso_hom (e : F ≅ (algebraPointsFunctor R).obj X)
+    (e' : F ≅ (algebraPointsFunctor R).obj Y) {A : CommAlgCat.{u} R} (x : F.obj A) :
+    dsimp% e.hom.app A x ≫ (isoOfPointsIso e e').hom = e'.hom.app A x :=
+  -- The functor of points acts on morphisms by composition.
+  ConcreteCategory.congr_hom (NatTrans.congr_app
+    ((e.hom ≫= algebraPointsFunctor_map_isoOfPointsIso_hom e e').trans
+      (e.hom_inv_id_assoc e'.hom)) A) x
+
+/-- If `X` represents the functor `F` by the isomorphism `e`, then a morphism from `X` is determined
+by its effect on the points of `X` given by the elements of `F`. In particular,
+`isoOfPointsIso e e'` is the only isomorphism that satisfies `hom_app_comp_isoOfPointsIso_hom`. -/
+theorem hom_ext_of_pointsIso (e : F ≅ (algebraPointsFunctor R).obj X) {f g : X ⟶ Y}
+    (h : ∀ (A : CommAlgCat.{u} R) (x : F.obj A),
+      dsimp% e.hom.app A x ≫ f = dsimp% e.hom.app A x ≫ g) : f = g :=
+  (algebraPointsFunctor R).map_injective <| (cancel_epi e.hom).1 <|
+    -- The functor of points acts on morphisms by composition.
+    NatTrans.ext <| funext fun A ↦ ConcreteCategory.hom_ext _ _ (h A)
+
+@[simp]
+theorem isoOfPointsIso_refl (e : F ≅ (algebraPointsFunctor R).obj X) :
+    isoOfPointsIso e e = Iso.refl X := by
+  rw [isoOfPointsIso, Iso.symm_self_id, Functor.preimageIso_refl]
+
+@[simp]
+theorem isoOfPointsIso_trans (e : F ≅ (algebraPointsFunctor R).obj X)
+    (e' : F ≅ (algebraPointsFunctor R).obj Y) (e'' : F ≅ (algebraPointsFunctor R).obj Z) :
+    isoOfPointsIso e e' ≪≫ isoOfPointsIso e' e'' = isoOfPointsIso e e'' := by
+  rw [isoOfPointsIso, isoOfPointsIso, ← Functor.preimageIso_trans, Iso.trans_assoc,
+    Iso.self_symm_id_assoc, isoOfPointsIso]
+
+/-- The composition law `isoOfPointsIso_trans` for the underlying morphisms. -/
+@[reassoc (attr := simp)]
+theorem isoOfPointsIso_hom_comp_hom (e : F ≅ (algebraPointsFunctor R).obj X)
+    (e' : F ≅ (algebraPointsFunctor R).obj Y) (e'' : F ≅ (algebraPointsFunctor R).obj Z) :
+    (isoOfPointsIso e e').hom ≫ (isoOfPointsIso e' e'').hom = (isoOfPointsIso e e'').hom :=
+  congrArg Iso.hom (isoOfPointsIso_trans e e' e'')
+
+/-- The composition law `isoOfPointsIso_trans` for the inverses. -/
+@[reassoc (attr := simp)]
+theorem isoOfPointsIso_inv_comp_inv (e : F ≅ (algebraPointsFunctor R).obj X)
+    (e' : F ≅ (algebraPointsFunctor R).obj Y) (e'' : F ≅ (algebraPointsFunctor R).obj Z) :
+    (isoOfPointsIso e' e'').inv ≫ (isoOfPointsIso e e').inv = (isoOfPointsIso e e'').inv :=
+  congrArg Iso.inv (isoOfPointsIso_trans e e' e'')
+
+@[simp]
+theorem isoOfPointsIso_symm (e : F ≅ (algebraPointsFunctor R).obj X)
+    (e' : F ≅ (algebraPointsFunctor R).obj Y) :
+    (isoOfPointsIso e e').symm = isoOfPointsIso e' e := by
+  rw [isoOfPointsIso, ← Functor.preimageIso_symm, Iso.trans_symm, Iso.symm_symm_eq,
+    isoOfPointsIso]
+
+/-- The inverse of `isoOfPointsIso e e'` sends the point of `Y` given by an element of `F` to the
+point of `X` given by the same element. -/
+@[simp]
+theorem hom_app_comp_isoOfPointsIso_inv (e : F ≅ (algebraPointsFunctor R).obj X)
+    (e' : F ≅ (algebraPointsFunctor R).obj Y) {A : CommAlgCat.{u} R} (x : F.obj A) :
+    dsimp% e'.hom.app A x ≫ (isoOfPointsIso e e').inv = e.hom.app A x := by
+  rw [← Iso.symm_hom, isoOfPointsIso_symm]
+  exact hom_app_comp_isoOfPointsIso_hom e' e x
+
+end CategoryTheory.Iso

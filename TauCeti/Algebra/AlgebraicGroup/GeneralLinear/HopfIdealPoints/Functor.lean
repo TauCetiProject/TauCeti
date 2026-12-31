@@ -39,7 +39,7 @@ open CategoryTheory
 
 namespace TauCeti.GeneralLinear
 
-universe u w
+universe u w w'
 
 noncomputable section
 
@@ -172,6 +172,20 @@ theorem hopfIdealPointsSubgroupFunctor_map_apply {A B : CommAlgCat.{w} R} (f : A
       mapHopfIdealPointsSubgroup n I f.hom g.down :=
   (rfl)
 
+/-- The matrix of a point, mapped along an algebra homomorphism: the matrix-subgroup equivalence is
+natural in the value algebra, read for algebra homomorphisms out of the quotient coordinate Hopf
+algebra. The two value algebras may lie in different universes. -/
+theorem hopfIdealPointsSubgroupMulEquiv_comp {A : Type w} {B : Type w'} [CommRing A] [Algebra R A]
+    [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
+    (f : CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) I →ₐ[R] A) :
+    (hopfIdealPointsSubgroupMulEquiv n I (CommAlgCat.of R B) (WithConv.toConv (φ.comp f)) :
+        Matrix.GeneralLinearGroup (Fin n) B) =
+      Matrix.GeneralLinearGroup.map (φ : A →+* B)
+        (hopfIdealPointsSubgroupMulEquiv n I (CommAlgCat.of R A) (WithConv.toConv f)) := by
+  rw [coe_hopfIdealPointsSubgroupMulEquiv_apply, coe_hopfIdealPointsSubgroupMulEquiv_apply,
+    ← pointsMulEquiv_mapValue, CommHopfAlgCat.mapValue_quotientPointsHom, AlgHom.mapValue_apply,
+    WithConv.ofConv_toConv]
+
 /-- The matrix-subgroup equivalence is natural in the value algebra. -/
 @[simp↓]
 theorem hopfIdealPointsSubgroupMulEquiv_mapPoints {A B : CommAlgCat.{w} R} (f : A ⟶ B)
@@ -182,27 +196,8 @@ theorem hopfIdealPointsSubgroupMulEquiv_mapPoints {A B : CommAlgCat.{w} R} (f : 
           (H := CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) I) f q) =
       mapHopfIdealPointsSubgroup n I f.hom (hopfIdealPointsSubgroupMulEquiv n I A q) := by
   apply Subtype.ext
-  rw [coe_mapHopfIdealPointsSubgroup, coe_hopfIdealPointsSubgroupMulEquiv_apply,
-    coe_hopfIdealPointsSubgroupMulEquiv_apply]
-  rw [← CommHopfAlgCat.mapPoints_quotientPointsHom]
-  exact pointsMulEquiv_mapValue n f.hom
-    (CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra R n) I A q)
-
-/-- The matrix of a point, mapped along an algebra homomorphism: the naturality
-`hopfIdealPointsSubgroupMulEquiv_mapPoints`, read for algebra homomorphisms out of the quotient
-coordinate Hopf algebra rather than for points. -/
-theorem hopfIdealPointsSubgroupMulEquiv_comp {A B : Type w} [CommRing A] [Algebra R A]
-    [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
-    (f : CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) I →ₐ[R] A) :
-    (hopfIdealPointsSubgroupMulEquiv n I (CommAlgCat.of R B) (WithConv.toConv (φ.comp f)) :
-        Matrix.GeneralLinearGroup (Fin n) B) =
-      Matrix.GeneralLinearGroup.map (φ : A →+* B)
-        (hopfIdealPointsSubgroupMulEquiv n I (CommAlgCat.of R A) (WithConv.toConv f)) := by
-  have h := congrArg Subtype.val
-    (hopfIdealPointsSubgroupMulEquiv_mapPoints n I (CommAlgCat.ofHom φ) (WithConv.toConv f))
-  rw [HopfAlgebra.mapPoints_apply, CommAlgCat.hom_ofHom, WithConv.ofConv_toConv,
-    coe_mapHopfIdealPointsSubgroup] at h
-  exact h
+  rw [coe_mapHopfIdealPointsSubgroup, HopfAlgebra.mapPoints_apply]
+  exact hopfIdealPointsSubgroupMulEquiv_comp n I f.hom q.ofConv
 
 /-- Algebra homomorphisms out of the quotient coordinate Hopf algebra are determined by their
 matrices. -/

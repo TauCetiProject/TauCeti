@@ -333,6 +333,15 @@ theorem mem_gradedModuleOfOperations_piece_iff {d : ℤ} {x : M} :
     x ∈ (gradedModuleOfOperations ℳ hβ hP).grading.piece d ↔ x ∈ ℳ d :=
   Iff.rfl
 
+/-- A subobject of `gradedModuleOfOperations ℳ hβ hP` is homogeneous if and only if it is
+homogeneous for the grading `ℳ`. -/
+theorem isHomogeneous_gradedModuleOfOperations_iff {P : Type*} [SetLike P M] (U : P) :
+    DirectSum.SetLike.IsHomogeneous (M := gradedModuleOfOperations ℳ hβ hP)
+      (gradedModuleOfOperations ℳ hβ hP).grading.piece U ↔
+        DirectSum.SetLike.IsHomogeneous ℳ U :=
+  haveI := gradedSMul_grading hβ hP
+  GradedModuleCat.isHomogeneous_ofAddSubgroups_iff (grading p) ℳ U
+
 end GradedModuleOfOperations
 
 section TrivialGradedModule
