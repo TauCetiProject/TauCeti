@@ -31,7 +31,8 @@ same operators on smooth chains.
 ## Main definitions and results
 
 * `SSet.Subcomplex.IsAffineStable`: the subcomplex is closed under precomposition with affine
-  maps of standard simplices. Intersections of affinely stable subcomplexes are affinely stable.
+  maps of standard simplices. Intersections of affinely stable subcomplexes and their preimages
+  along continuous maps are affinely stable.
 * `TauCeti.AffineChain.subcomplexChain`: push affine chains of `Δᵐ` forward along a simplex of an
   affinely stable subcomplex, with values in the chains of the subcomplex.
 * `TauCeti.subcomplexSubdivisionChainMap`: barycentric subdivision as a chain endomorphism of the
@@ -78,6 +79,17 @@ instance (S T : (TopCat.toSSet.obj X).Subcomplex) [S.IsAffineStable] [T.IsAffine
     (S ⊓ T).IsAffineStable where
   comp_affineMapMk_mem hσ v :=
     ⟨IsAffineStable.comp_affineMapMk_mem hσ.1 v, IsAffineStable.comp_affineMapMk_mem hσ.2 v⟩
+
+/-- The preimage of an affinely stable subcomplex along the map of singular simplicial sets induced
+by a continuous map is affinely stable. -/
+instance isAffineStable_preimage_toSSet_map {Y : TopCat.{w}} (f : Y ⟶ X)
+    (S : (TopCat.toSSet.obj X).Subcomplex) [S.IsAffineStable] :
+    (S.preimage (TopCat.toSSet.map f)).IsAffineStable where
+  comp_affineMapMk_mem hσ v := by
+    rw [preimage_obj, Set.mem_preimage] at hσ ⊢
+    rw [TauCeti.TopCat.toSSet_map_app_toSSetObjEquiv_symm]
+    have h := IsAffineStable.comp_affineMapMk_mem hσ v
+    rwa [TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app, ContinuousMap.comp_assoc] at h
 
 end SSet.Subcomplex
 
