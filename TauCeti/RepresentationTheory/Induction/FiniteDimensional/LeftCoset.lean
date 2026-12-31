@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
+import TauCeti.LinearAlgebra.Dimension.Pi
 
 /-!
 # Induction in free left-coset coordinates
@@ -174,20 +175,7 @@ the rank of the representation. Both sides are `0` when the index is infinite. -
 @[simp]
 theorem finrank_coindV [Nontrivial k] [Module.Free k V] :
     Module.finrank k (coindV S.subtype ρ) = S.index * Module.finrank k V := by
-  rw [(coindVEquivPi S ρ).finrank_eq, Subgroup.index_eq_card]
-  cases finite_or_infinite (G ⧸ S)
-  · have := Fintype.ofFinite (G ⧸ S)
-    simp [Module.finrank]
-  · rw [Nat.card_eq_zero_of_infinite, zero_mul]
-    cases subsingleton_or_nontrivial V
-    · exact Module.finrank_zero_of_subsingleton
-    -- The functions of finite support already have infinite rank.
-    refine Cardinal.toNat_apply_of_aleph0_le (le_trans ?_
-      (LinearMap.rank_le_of_injective (Finsupp.lcoeFun (R := k) (M := V)) DFunLike.coe_injective))
-    rw [rank_finsupp]
-    refine (Cardinal.aleph0_le_lift.2 (Cardinal.aleph0_le_mk (G ⧸ S))).trans
-      (Cardinal.le_mul_right ?_)
-    simpa using (Module.rank_pos_of_free (R := k) (M := V)).ne'
+  rw [(coindVEquivPi S ρ).finrank_eq, Module.finrank_fun_eq_nat_card_mul, Subgroup.index_eq_card]
 
 /-- **Coinduction in coset coordinates.** In the coordinates `Representation.coindVEquivPi`, `g`
 permutes the cosets by `q ↦ g⁻¹ • q` and then acts on the coordinate at `q` by the right-coset

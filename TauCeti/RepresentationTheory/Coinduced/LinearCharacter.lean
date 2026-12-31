@@ -63,7 +63,7 @@ theorem nontrivial_intertwiningMap_coind_ofLinearCharacter_iff {k G : Type*} [Co
     [IsDomain k] [Group G] {S : Subgroup G} [S.FiniteIndex] {χ : S →* kˣ} {ψ : G →* kˣ} :
     Nontrivial (IntertwiningMap ((ofLinearCharacter χ).coind S.subtype) (ofLinearCharacter ψ)) ↔
       ψ.comp S.subtype = χ := by
-  rw [(coindResEquiv (ofLinearCharacter χ) (ofLinearCharacter ψ)).toEquiv.nontrivial_congr,
+  rw [(coindResHomEquiv (ofLinearCharacter χ) (ofLinearCharacter ψ)).toEquiv.nontrivial_congr,
     ofLinearCharacter_comp, nontrivial_intertwiningMap_ofLinearCharacter_iff, eq_comm]
 
 /-- **Irreducibility of a representation induced from a character of a subgroup of index two or

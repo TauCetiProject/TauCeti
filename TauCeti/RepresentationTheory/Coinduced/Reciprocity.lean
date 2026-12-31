@@ -35,17 +35,17 @@ map from `σ` to the restriction of `τ` arises in this way.
 
 * `Representation.IntertwiningMap.coindLift`: the map `v ↦ (g ↦ f (ρ g v))`.
 * `Representation.coindLiftEquiv`: Frobenius reciprocity, as a linear equivalence.
-* `Representation.coindResEquiv`: for a subgroup of finite index, Frobenius reciprocity for maps out
-  of a coinduced representation.
+* `Representation.coindResHomEquiv`: for a subgroup of finite index, Frobenius reciprocity for maps
+  out of a coinduced representation.
 
 ## Main results
 
 * `Representation.IntertwiningMap.coindEvalOne_comp_coindLift` and
   `Representation.IntertwiningMap.coindLift_coindEvalOne_comp`: composition with evaluation at `1`
   is inverse to the lift.
-* `Representation.coindResEquiv_apply`,
-  `Representation.coindResEquiv_symm_apply_indCoindEquiv_mk`: the two directions of
-  `Representation.coindResEquiv` on the functions supported on one right coset of `S`.
+* `Representation.coindResHomEquiv_apply`,
+  `Representation.coindResHomEquiv_symm_apply_indCoindEquiv_mk`: the two directions of
+  `Representation.coindResHomEquiv` on the functions supported on one right coset of `S`.
 * `Representation.IntertwiningMap.ker_coindLift_le`: the kernel of the lift lies in the kernel
   of `f`.
 -/
@@ -156,8 +156,8 @@ variable {k G V W : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
 finite index in `G`, the `G`-equivariant maps from `ρ.coind S.subtype` to `τ` correspond to the
 `S`-equivariant maps from `ρ` to the restriction of `τ`. A map `F` corresponds to `v ↦ F f`, where
 `f` is the function supported on `S` with the value `v` at `1`
-(`Representation.coindResEquiv_apply_eq`). -/
-noncomputable def coindResEquiv (ρ : Representation k S V) (τ : Representation k G W) :
+(`Representation.coindResHomEquiv_apply_val_one`). -/
+noncomputable def coindResHomEquiv (ρ : Representation k S V) (τ : Representation k G W) :
     IntertwiningMap (ρ.coind S.subtype) τ ≃ₗ[k] IntertwiningMap ρ (τ.comp S.subtype) :=
   letI := Classical.decRel (QuotientGroup.rightRel S)
   (Equiv.intertwiningMapCongr (indCoindEquiv ρ).symm (Equiv.refl τ)).trans
@@ -181,9 +181,9 @@ variable [DecidableRel (QuotientGroup.rightRel S)]
 the value `v` at `1`, which is the image `indCoindEquiv ρ ⟦1 ⊗ v⟧` of a generator of the induced
 representation (`Representation.indCoindEquiv_mk_apply_of_mem`,
 `Representation.indCoindEquiv_mk_apply_of_notMem`). -/
-theorem coindResEquiv_apply (ρ : Representation k S V) (τ : Representation k G W)
+theorem coindResHomEquiv_apply (ρ : Representation k S V) (τ : Representation k G W)
     (F : IntertwiningMap (ρ.coind S.subtype) τ) (v : V) :
-    coindResEquiv ρ τ F v = F (indCoindEquiv ρ (IndV.mk S.subtype ρ 1 v)) := by
+    coindResHomEquiv ρ τ F v = F (indCoindEquiv ρ (IndV.mk S.subtype ρ 1 v)) := by
   cases Subsingleton.elim ‹DecidableRel (QuotientGroup.rightRel S)› (Classical.decRel _)
   let _ := Classical.decRel (QuotientGroup.rightRel S)
   exact Equiv.intertwiningMapCongr_apply (indCoindEquiv ρ).symm (Equiv.refl τ) F _
@@ -191,24 +191,24 @@ theorem coindResEquiv_apply (ρ : Representation k S V) (τ : Representation k G
 /-- The map out of the coinduced representation corresponding to `f` sends the function
 `indCoindEquiv ρ ⟦g ⊗ v⟧`, which is supported on `S g` with the value `v` at `g`, to
 `τ g⁻¹ (f v)`. -/
-theorem coindResEquiv_symm_apply_indCoindEquiv_mk (ρ : Representation k S V)
+theorem coindResHomEquiv_symm_apply_indCoindEquiv_mk (ρ : Representation k S V)
     (τ : Representation k G W) (f : IntertwiningMap ρ (τ.comp S.subtype)) (g : G) (v : V) :
-    (coindResEquiv ρ τ).symm f (indCoindEquiv ρ (IndV.mk S.subtype ρ g v)) = τ g⁻¹ (f v) := by
-  obtain ⟨F, rfl⟩ := (coindResEquiv ρ τ).surjective f
+    (coindResHomEquiv ρ τ).symm f (indCoindEquiv ρ (IndV.mk S.subtype ρ g v)) = τ g⁻¹ (f v) := by
+  obtain ⟨F, rfl⟩ := (coindResHomEquiv ρ τ).surjective f
   have h := (indCoindEquiv ρ).toIntertwiningMap.isIntertwining _ _ g⁻¹ (IndV.mk S.subtype ρ 1 v)
   rw [ind_mk, one_mul, inv_inv] at h
-  rw [LinearEquiv.symm_apply_apply, coindResEquiv_apply, ← F.isIntertwining]
+  rw [LinearEquiv.symm_apply_apply, coindResHomEquiv_apply, ← F.isIntertwining]
   exact congrArg F h
 
 end Generators
 
 /-- The map corresponding to `F` takes at `f 1` the value `F f`, for a function `f` supported
 on `S`. -/
-theorem coindResEquiv_apply_eq (ρ : Representation k S V) (τ : Representation k G W)
+theorem coindResHomEquiv_apply_val_one (ρ : Representation k S V) (τ : Representation k G W)
     (F : IntertwiningMap (ρ.coind S.subtype) τ) {f : ρ.coindV S.subtype}
-    (hf : ∀ x ∉ S, f.val x = 0) : coindResEquiv ρ τ F (f.val 1) = F f := by
+    (hf : ∀ x ∉ S, f.val x = 0) : coindResHomEquiv ρ τ F (f.val 1) = F f := by
   let _ := Classical.decRel (QuotientGroup.rightRel S)
-  rw [coindResEquiv_apply]
+  rw [coindResHomEquiv_apply]
   refine congrArg F (Subtype.ext (funext fun x ↦ ?_))
   by_cases hx : x ∈ S
   · rw [indCoindEquiv_mk_apply_of_mem ρ (g := 1) (x := x) _ (by simpa using hx)]

@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IntermediateField
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IntermediateField.Reciprocity
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Quasicharacter
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Determinant
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Hilbert90
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Coinduced
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.LinearCharacter
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Projection
 
 /-!
@@ -36,17 +37,16 @@ topological ring, or a topological field where irreducibility is concerned; for 
 
 ## Main definitions
 
-* `TauCeti.ClassFieldTheory.relativeGlobalWeilSubgroup`: the image of `W_{L/E}` in `W_{L/K}`.
-* `TauCeti.ClassFieldTheory.relativeGlobalWeilSubgroupCharacter`: the character of this subgroup
-  attached to a character of `C_E`.
+* `TauCeti.ClassFieldTheory.relativeGlobalWeilSubgroupHomEquiv`: the characters of the image of
+  `W_{L/E}` in `W_{L/K}` are the characters of `C_E`.
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilInd`: the representation of `W_{L/K}` induced from a
   character of `C_E`.
 * `TauCeti.ClassFieldTheory.relativeGlobalWeilIndTwistIso`: its twists by characters of `C_K`.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.transfer_relativeGlobalWeilSubgroupEquiv_symm`: the transfer from
-  `W_{L/K}` to `W_{L/E}` on idele classes.
+* `TauCeti.ClassFieldTheory.relativeGlobalWeilHomEquiv_comp_subgroupSubtype`: restriction of
+  characters from `W_{L/K}` to `W_{L/E}` is composition with the norm.
 * `TauCeti.ClassFieldTheory.finrank_relativeGlobalWeilIndV`,
   `TauCeti.ClassFieldTheory.det_relativeGlobalWeilInd_apply`: rank and determinant.
 * `TauCeti.ClassFieldTheory.isIrreducible_relativeGlobalWeilInd_iff`,
@@ -75,86 +75,57 @@ variable (K : Type) {E : Type} (L : Type) [Field K] [Field E] [Field L] [NumberF
   [NumberField E] [NumberField L] [Algebra K E] [Algebra K L] [Algebra E L] [IsScalarTower K E L]
   [IsGalois K L] [IsGalois E L]
 
-/-! ### The subgroup `W_{L/E}` of `W_{L/K}` -/
-
-variable (E) in
-/-- The image of `W_{L/E}` in `W_{L/K}`, for `K ⊆ E ⊆ L`. -/
-abbrev relativeGlobalWeilSubgroup : Subgroup (RelativeGlobalWeilGroup K L) :=
-  (relativeGlobalWeilInclusion K E L :
-    RelativeGlobalWeilGroup E L →* RelativeGlobalWeilGroup K L).range
-
-variable (E) in
-/-- The image of `W_{L/E}` is open in `W_{L/K}`. -/
-theorem isOpen_relativeGlobalWeilSubgroup :
-    IsOpen (relativeGlobalWeilSubgroup K E L : Set (RelativeGlobalWeilGroup K L)) :=
-  (isOpenEmbedding_relativeGlobalWeilInclusion K E L).isOpen_range
-
-/-- The image of `W_{L/E}` has finite index in `W_{L/K}`, namely `[E : K]`
-(`TauCeti.ClassFieldTheory.index_range_relativeGlobalWeilInclusion`). -/
-instance finiteIndex_relativeGlobalWeilSubgroup :
-    (relativeGlobalWeilSubgroup K E L).FiniteIndex := by
-  have := Module.Finite.of_restrictScalars_finite ℚ K E
-  exact ⟨index_range_relativeGlobalWeilInclusion K E L ▸ finrank_pos.ne'⟩
-
-/-- The inclusion of `W_{L/E}` in `W_{L/K}` as a topological isomorphism onto its image. -/
-def relativeGlobalWeilSubgroupEquiv :
-    RelativeGlobalWeilGroup E L ≃ₜ* relativeGlobalWeilSubgroup K E L :=
-  (relativeGlobalWeilInclusion K E L).equivRangeOfIsEmbedding
-    (isOpenEmbedding_relativeGlobalWeilInclusion K E L).isEmbedding
-
-/-- The isomorphism of `W_{L/E}` with its image is the inclusion in `W_{L/K}`. -/
-@[simp]
-theorem coe_relativeGlobalWeilSubgroupEquiv (w : RelativeGlobalWeilGroup E L) :
-    (relativeGlobalWeilSubgroupEquiv K L w : RelativeGlobalWeilGroup K L) =
-      relativeGlobalWeilInclusion K E L w :=
-  congrArg Subtype.val ((relativeGlobalWeilInclusion K E L).equivRangeOfIsEmbedding_apply _ w)
+/-! ### Characters of the subgroup `W_{L/E}` of `W_{L/K}` -/
 
 section Character
 
-variable {A : Type*} [CommMonoid A] [TopologicalSpace A] [ContinuousMul A]
+variable (A : Type*) [CommMonoid A] [TopologicalSpace A] [ContinuousMul A]
 
-/-- The character of the image of `W_{L/E}` in `W_{L/K}` attached to a character `θ` of the idele
-class group of `E`: the composite of `W_{L/E} → C_E` and `θ`. -/
-def relativeGlobalWeilSubgroupCharacter (θ : IdeleClassGroup (𝓞 E) E →ₜ* A) :
-    relativeGlobalWeilSubgroup K E L →ₜ* A :=
-  (relativeGlobalWeilHomEquiv E L A θ).comp
-    (relativeGlobalWeilSubgroupEquiv K L).symm.toContinuousMonoidHom
+/-- **Characters of the image of `W_{L/E}` in `W_{L/K}`** are the characters of the idele class
+group of `E`: a character `θ` of `C_E` corresponds to its composite with `W_{L/E} → C_E`. -/
+def relativeGlobalWeilSubgroupHomEquiv :
+    (IdeleClassGroup (𝓞 E) E →ₜ* A) ≃* (relativeGlobalWeilSubgroup K E L →ₜ* A) :=
+  (relativeGlobalWeilHomEquiv E L A).trans
+    { toFun ψ := ψ.comp (relativeGlobalWeilSubgroupEquiv K L).symm.toContinuousMonoidHom
+      invFun ψ := ψ.comp (relativeGlobalWeilSubgroupEquiv K L).toContinuousMonoidHom
+      left_inv ψ := ContinuousMonoidHom.ext fun w ↦
+        congrArg ψ ((relativeGlobalWeilSubgroupEquiv K L).symm_apply_apply w)
+      right_inv ψ := ContinuousMonoidHom.ext fun x ↦
+        congrArg ψ ((relativeGlobalWeilSubgroupEquiv K L).apply_symm_apply x)
+      map_mul' _ _ := rfl }
 
-variable {K L}
+variable {K L A}
 
 /-- The character of the image of `W_{L/E}` attached to `θ` takes the value `θ` of the idele class
 of `w` at the image of `w`. -/
 @[simp]
-theorem relativeGlobalWeilSubgroupCharacter_relativeGlobalWeilSubgroupEquiv
-    (θ : IdeleClassGroup (𝓞 E) E →ₜ* A) (w : RelativeGlobalWeilGroup E L) :
-    relativeGlobalWeilSubgroupCharacter K L θ (relativeGlobalWeilSubgroupEquiv K L w) =
-      θ (relativeGlobalWeilToIdeleClass E L w) := by
-  simp [relativeGlobalWeilSubgroupCharacter]
+theorem relativeGlobalWeilSubgroupHomEquiv_apply (θ : IdeleClassGroup (𝓞 E) E →ₜ* A)
+    (w : RelativeGlobalWeilGroup E L) :
+    relativeGlobalWeilSubgroupHomEquiv K L A θ (relativeGlobalWeilSubgroupEquiv K L w) =
+      θ (relativeGlobalWeilToIdeleClass E L w) :=
+  -- By definition the left side is the character of `W_{L/E}` attached to `θ`, at the preimage of
+  -- the image of `w`.
+  (congrArg (relativeGlobalWeilHomEquiv E L A θ)
+    ((relativeGlobalWeilSubgroupEquiv K L).symm_apply_apply w)).trans
+      (relativeGlobalWeilHomEquiv_apply θ w)
 
-variable (K L) in
-/-- A character of `C_E` is determined by the character of the image of `W_{L/E}` attached to it. -/
-theorem relativeGlobalWeilSubgroupCharacter_injective : Function.Injective
-    (relativeGlobalWeilSubgroupCharacter K L : (IdeleClassGroup (𝓞 E) E →ₜ* A) → _) := by
-  refine fun θ θ' h ↦ ContinuousMonoidHom.ext fun c ↦ ?_
-  obtain ⟨w, rfl⟩ := relativeGlobalWeilToIdeleClass_surjective E L c
-  simpa using DFunLike.congr_fun h (relativeGlobalWeilSubgroupEquiv K L w)
-
-variable (K L) in
-/-- The character attached to a product is the product of the characters. -/
-theorem relativeGlobalWeilSubgroupCharacter_mul (θ θ' : IdeleClassGroup (𝓞 E) E →ₜ* A) :
-    relativeGlobalWeilSubgroupCharacter K L (θ * θ') =
-      relativeGlobalWeilSubgroupCharacter K L θ * relativeGlobalWeilSubgroupCharacter K L θ' := by
-  refine ContinuousMonoidHom.ext fun x ↦ ?_
-  obtain ⟨w, rfl⟩ := (relativeGlobalWeilSubgroupEquiv K L).surjective x
-  simp
+/-- The character of `C_E` attached to a character `ψ` of the image of `W_{L/E}` takes the value of
+`ψ` at the image of `w` at the idele class of `w`. -/
+@[simp]
+theorem relativeGlobalWeilSubgroupHomEquiv_symm_apply (ψ : relativeGlobalWeilSubgroup K E L →ₜ* A)
+    (w : RelativeGlobalWeilGroup E L) :
+    (relativeGlobalWeilSubgroupHomEquiv K L A).symm ψ (relativeGlobalWeilToIdeleClass E L w) =
+      ψ (relativeGlobalWeilSubgroupEquiv K L w) := by
+  rw [← relativeGlobalWeilSubgroupHomEquiv_apply (K := K), MulEquiv.apply_symm_apply]
 
 /-- **Restriction from `W_{L/K}` to `W_{L/E}` is composition with the norm**: the character of
 `W_{L/K}` attached to a character `χ` of `C_K` restricts on the image of `W_{L/E}` to the one
 attached to `χ ∘ N_{E/K}`. -/
+@[simp]
 theorem relativeGlobalWeilHomEquiv_comp_subgroupSubtype (χ : IdeleClassGroup (𝓞 K) K →ₜ* A) :
     (relativeGlobalWeilHomEquiv K L A χ).comp
         (ContinuousMonoidHom.subgroupSubtype (relativeGlobalWeilSubgroup K E L)) =
-      relativeGlobalWeilSubgroupCharacter K L (χ.comp (ideleClassNormMap K E)) := by
+      relativeGlobalWeilSubgroupHomEquiv K L A (χ.comp (ideleClassNormMap K E)) := by
   refine ContinuousMonoidHom.ext fun x ↦ ?_
   obtain ⟨w, rfl⟩ := (relativeGlobalWeilSubgroupEquiv K L).surjective x
   -- The inclusion of `W_{L/E}` in `W_{L/K}` is the norm on idele classes: compare in `C_L`, where
@@ -181,7 +152,7 @@ continuous functions `f` on `W_{L/K}` with `f (w * x) = θ(w) f(x)` for `w ∈ W
 abbrev relativeGlobalWeilIndV (θ : IdeleClassGroup (𝓞 E) E →ₜ* Aˣ) :
     Submodule A C(RelativeGlobalWeilGroup K L, A) :=
   ContinuousRep.indV (relativeGlobalWeilSubgroup K E L)
-    (ContinuousRep.ofCharacter (relativeGlobalWeilSubgroupCharacter K L θ))
+    (ContinuousRep.ofCharacter (relativeGlobalWeilSubgroupHomEquiv K L Aˣ θ))
 
 /-- **The representation of `W_{L/K}` induced from a character of `C_E`**, for number fields
 `K ⊆ E ⊆ L` with `L/K` Galois. The character `θ : C_E → Aˣ` is a character of `W_{L/E}`, and
@@ -231,7 +202,7 @@ def relativeGlobalWeilIndTwistIso (θ : IdeleClassGroup (𝓞 E) E →ₜ* Aˣ)
     ContinuousRep.Iso ((relativeGlobalWeilInd K L θ).twist (relativeGlobalWeilHomEquiv K L Aˣ χ))
       (relativeGlobalWeilInd K L (χ.comp (ideleClassNormMap K E) * θ)) :=
   (ContinuousRep.indTwistIso _ _).trans <| .ind <| .ofEquiv <| .mk (.refl A A) fun x ↦ by
-    rw [relativeGlobalWeilHomEquiv_comp_subgroupSubtype, relativeGlobalWeilSubgroupCharacter_mul]
+    rw [relativeGlobalWeilHomEquiv_comp_subgroupSubtype, map_mul]
     ext
     simp
 
@@ -260,38 +231,6 @@ theorem relativeGlobalWeilIndTwistIso_symm_apply_apply (θ : IdeleClassGroup (�
 
 /-! ### The determinant -/
 
-/-- **The transfer from `W_{L/K}` to `W_{L/E}` is the inclusion `C_K → C_E`** on idele classes. -/
-theorem transfer_relativeGlobalWeilSubgroupEquiv_symm (w : RelativeGlobalWeilGroup K L) :
-    MonoidHom.transfer ((relativeGlobalWeilToIdeleClass E L).toMonoidHom.comp
-      (relativeGlobalWeilSubgroupEquiv K L).symm.toMulEquiv.toMonoidHom) w =
-      ideleClassExtension K E (relativeGlobalWeilToIdeleClass K L w) := by
-  refine ideleClassExtension_injective E L ?_
-  -- In `C_L`, the class of an element of `W_{L/E}` is its transfer.
-  have hcomp : (ideleClassExtension E L).comp
-        ((relativeGlobalWeilToIdeleClass E L).toMonoidHom.comp
-          (relativeGlobalWeilSubgroupEquiv K L).symm.toMulEquiv.toMonoidHom) =
-      ((relativeGlobalWeilExtension E L).transfer (M := IdeleClassGroup (𝓞 L) L)).comp
-        (relativeGlobalWeilSubgroupEquiv K L).toMulEquiv.symm.toMonoidHom :=
-    MonoidHom.ext fun x ↦ ideleClassExtension_relativeGlobalWeilToIdeleClass _
-  have hinl (c : IdeleClassGroup (𝓞 L) L) :
-      (relativeGlobalWeilSubgroupEquiv K L ((relativeGlobalWeilExtension E L).inl c) :
-        RelativeGlobalWeilGroup K L) = (relativeGlobalWeilExtension K L).inl c :=
-    (coe_relativeGlobalWeilSubgroupEquiv K L _).trans (relativeGlobalWeilInclusion_inl K E L c)
-  calc ideleClassExtension E L (MonoidHom.transfer _ w)
-      = MonoidHom.transfer ((ideleClassExtension E L).comp _) w :=
-        (DFunLike.congr_fun (MonoidHom.transfer_comp (A := IdeleClassGroup (𝓞 E) E)
-          (B := IdeleClassGroup (𝓞 L) L) _ (ideleClassExtension E L)) w).symm
-    _ = MonoidHom.transfer (((relativeGlobalWeilExtension E L).transfer
-          (M := IdeleClassGroup (𝓞 L) L)).comp
-            (relativeGlobalWeilSubgroupEquiv K L).toMulEquiv.symm.toMonoidHom) w := by rw [hcomp]
-    _ = (relativeGlobalWeilExtension K L).transfer (M := IdeleClassGroup (𝓞 L) L) w :=
-        DFunLike.congr_fun (GroupExtension.transfer_transfer_comp_symm _ hinl) w
-    _ = ideleClassExtension K L (relativeGlobalWeilToIdeleClass K L w) :=
-        (ideleClassExtension_relativeGlobalWeilToIdeleClass w).symm
-    _ = ideleClassExtension E L
-          (ideleClassExtension K E (relativeGlobalWeilToIdeleClass K L w)) :=
-        (DFunLike.congr_fun (ideleClassExtension_comp K E L) _).symm
-
 /-- **The determinant of an induced representation.** At `w ∈ W_{L/K}` with idele class `c ∈ C_K`,
 the determinant of `Ind(θ)` is the sign of the permutation of `W_{L/K} ⧸ W_{L/E}` given by `w`,
 times the value of `θ` at the image of `c` in `C_E`. -/
@@ -302,14 +241,19 @@ theorem det_relativeGlobalWeilInd_apply (θ : IdeleClassGroup (𝓞 E) E →ₜ*
           ((relativeGlobalWeilSubgroup K E L).quotientSign w) *
         θ (ideleClassExtension K E (relativeGlobalWeilToIdeleClass K L w)) := by
   nontriviality A
+  have hθ : (relativeGlobalWeilSubgroupHomEquiv K L Aˣ θ : relativeGlobalWeilSubgroup K E L →* Aˣ) =
+      θ.toMonoidHom.comp ((relativeGlobalWeilToIdeleClass E L).toMonoidHom.comp
+        (relativeGlobalWeilSubgroupEquiv K L).symm.toMulEquiv.toMonoidHom) := by
+    refine MonoidHom.ext fun x ↦ ?_
+    obtain ⟨w, rfl⟩ := (relativeGlobalWeilSubgroupEquiv K L).surjective x
+    simp
   have h : MonoidHom.transfer
-        (relativeGlobalWeilSubgroupCharacter K L θ : relativeGlobalWeilSubgroup K E L →* Aˣ) w =
+        (relativeGlobalWeilSubgroupHomEquiv K L Aˣ θ : relativeGlobalWeilSubgroup K E L →* Aˣ) w =
       θ (ideleClassExtension K E (relativeGlobalWeilToIdeleClass K L w)) :=
     calc _ = MonoidHom.transfer (θ.toMonoidHom.comp
             ((relativeGlobalWeilToIdeleClass E L).toMonoidHom.comp
               (relativeGlobalWeilSubgroupEquiv K L).symm.toMulEquiv.toMonoidHom)) w :=
-          congrArg (MonoidHom.transfer · w) <|
-            MonoidHom.ext fun x ↦ relativeGlobalWeilHomEquiv_apply θ _
+          congrArg (MonoidHom.transfer · w) hθ
       _ = θ (MonoidHom.transfer _ w) :=
           DFunLike.congr_fun
             (MonoidHom.transfer_comp (A := IdeleClassGroup (𝓞 E) E) _ θ.toMonoidHom) w
@@ -339,7 +283,7 @@ theorem isIrreducible_relativeGlobalWeilInd_iff (h : finrank K E = 2 ∨ finrank
   rw [(relativeGlobalWeilHomEquiv K L kˣ).surjective.forall]
   refine forall_congr' fun χ ↦ ?_
   rw [relativeGlobalWeilHomEquiv_comp_subgroupSubtype,
-    (relativeGlobalWeilSubgroupCharacter_injective K L).ne_iff]
+    (relativeGlobalWeilSubgroupHomEquiv K L kˣ).injective.ne_iff]
 
 /-- **Irreducibility for a cyclic extension of degree two or three.** If `E/K` has degree `2` or `3`
 and `σ` is a nontrivial automorphism, so that `E/K` is Galois, the representation induced from a

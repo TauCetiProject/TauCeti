@@ -9,7 +9,6 @@ public import Mathlib.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Basic
 
 import TauCeti.RepresentationTheory.Coinduced
-import TauCeti.RepresentationTheory.Coinduced.LinearCharacter
 import TauCeti.RepresentationTheory.Induction.FiniteDimensional.LeftCoset
 
 /-!
@@ -34,9 +33,6 @@ the coinduced module, for `H` of finite index the induced module is free wheneve
   continuous representation is Mathlib's coinduced representation.
 * `TauCeti.ContinuousRep.free_indV`: for `H` open of finite index, the induced module is free when
   `U` is.
-* `TauCeti.ContinuousRep.isIrreducible_ind_ofCharacter_iff`: the representation induced from a
-  continuous character of an open subgroup of index two or three is irreducible exactly when the
-  character does not extend to a continuous character of the whole group.
 -/
 
 public section
@@ -105,7 +101,7 @@ noncomputable def indEquivCoind (σ : ContinuousRep H A U) (hH : IsOpen (H : Set
 
 /-- The equivalence `TauCeti.ContinuousRep.indEquivCoind` keeps the function. -/
 @[simp]
-theorem indEquivCoind_apply_val (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ))
+theorem indEquivCoind_apply_coe (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ))
     (f : indV H σ) (x : Γ) : (indEquivCoind σ hH f).val x = (f : C(Γ, U)) x :=
   indVLinearEquivCoindV_apply_coe σ hH f x
 
@@ -115,27 +111,5 @@ theorem indEquivCoind_symm_apply_coe (σ : ContinuousRep H A U) (hH : IsOpen (H 
     (f : Representation.coindV H.subtype σ.toRepresentation) (x : Γ) :
     (((indEquivCoind σ hH).symm f : indV H σ) : C(Γ, U)) x = f.val x :=
   indVLinearEquivCoindV_symm_apply_coe σ hH f x
-
-section Character
-
-variable {k : Type*} [Field k] [TopologicalSpace k] [IsTopologicalRing k]
-
-/-- **Irreducibility of a representation induced from a continuous character of an open subgroup of
-index two or three.** It is irreducible exactly when the character does not extend to a continuous
-character of `Γ`. The subgroup of index three need not be normal. -/
-theorem isIrreducible_ind_ofCharacter_iff (hH : IsOpen (H : Set Γ))
-    (hi : H.index = 2 ∨ H.index = 3) (θ : H →ₜ* kˣ) :
-    (ind H (ofCharacter θ)).toRepresentation.IsIrreducible ↔
-      ∀ ψ : Γ →ₜ* kˣ, ψ.comp (ContinuousMonoidHom.subgroupSubtype H) ≠ θ := by
-  have e := indEquivCoind (ofCharacter θ) hH
-  rw [toRepresentation_ofCharacter] at e
-  refine (⟨fun h ↦ e.isIrreducible h, fun h ↦ e.symm.isIrreducible h⟩ : _ ↔ _).trans
-    ((Representation.isIrreducible_coind_ofLinearCharacter_iff hi).trans
-      ⟨fun h ψ hψ ↦ h ψ (congrArg ContinuousMonoidHom.toMonoidHom hψ), fun h ψ hψ ↦ ?_⟩)
-  have hc : Continuous ψ := (ψ.continuous_iff_continuous_domRestrict_of_isOpen hH).2 <|
-    θ.continuous.congr fun x ↦ (DFunLike.congr_fun hψ x).symm
-  exact h ⟨ψ, hc⟩ (ContinuousMonoidHom.ext fun x ↦ DFunLike.congr_fun hψ x)
-
-end Character
 
 end TauCeti.ContinuousRep

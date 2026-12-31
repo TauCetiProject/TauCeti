@@ -979,15 +979,17 @@ namespace Rep.FiniteCyclicGroup
 
 /-- **Hilbert 90 for a cyclic group with vanishing `H¹`.** Let a finite cyclic group `G` with
 generator `g` act on a commutative group `M` with `H¹(G, M) = 0`. The product of the conjugates of
-`x : M` is `1` exactly when `x = y / g • y` for some `y`. The proof generalises that of Mathlib's
-`groupCohomology.Hilbert90.exists_div_of_norm_eq_one`, which is the case of the units of a cyclic
-extension of fields. -/
+`x : M` is `1` exactly when `x = y / g • y` for some `y`. For the units of a cyclic
+extension of fields, the forward direction is Mathlib's
+`groupCohomology.Hilbert90.exists_div_of_norm_eq_one`. -/
 theorem prod_smul_eq_one_iff_exists_div_smul {G M : Type} [Group G] [Fintype G] [CommGroup M]
     [MulDistribMulAction G M] [Subsingleton (groupCohomology (Rep.ofMulDistribMulAction G M) 1)]
     {g : G} (hg : ∀ h, h ∈ Subgroup.zpowers g) {x : M} :
     ∏ h : G, h • x = 1 ↔ ∃ y : M, y / g • y = x := by
   classical
   refine ⟨fun hx ↦ ?_, ?_⟩
+  -- The argument is that of Mathlib's `groupCohomology.Hilbert90.exists_div_of_norm_eq_one`, with
+  -- the units of a field replaced by any `M` with vanishing `H¹`.
   · let : IsCyclic G := ⟨⟨g, hg⟩⟩
     let := IsCyclic.commGroup (α := G)
     let a : Rep.ofMulDistribMulAction G M := Rep.toAdditive.symm (Additive.ofMul x)

@@ -31,8 +31,7 @@ variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
   {ρ : Representation k G V}
 
 /-- **Irreducibility in dimensions two and three.** A representation of dimension `2` or `3` is
-irreducible exactly when it has no nonzero intertwining map from a line and none to a line. Indeed a
-proper nonzero invariant subspace is then a line or has codimension one. -/
+irreducible exactly when it has no nonzero intertwining map from a line and none to a line. -/
 theorem isIrreducible_iff_of_finrank_le_three (h1 : 1 < finrank k V) (h3 : finrank k V ≤ 3) :
     ρ.IsIrreducible ↔ ∀ ψ : G →* kˣ, Subsingleton (IntertwiningMap (ofLinearCharacter ψ) ρ) ∧
       Subsingleton (IntertwiningMap ρ (ofLinearCharacter ψ)) := by
