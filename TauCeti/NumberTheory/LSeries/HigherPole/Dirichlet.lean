@@ -20,7 +20,8 @@ import TauCeti.NumberTheory.LSeries.Summatory.Mellin
 Let `a > 0`, let `c : ℕ → ℝ` be eventually nonnegative, and let `∑ c n n ^ (-s)` converge to
 `F s` on `Re s > a`, where `PoleBoundary F a k A`. Then
 `∑_{1 ≤ n ≤ X} c n / (X ^ a * (log X) ^ k) → A / (a * k!)` as `X → ∞`
-(`TauCeti.HigherPoleTauberian.delangeDirichlet_positiveAbscissa`).
+(`TauCeti.HigherPoleTauberian.delangeDirichlet_positiveAbscissa`). At `a = 1` this reads
+`∑_{1 ≤ n ≤ X} c n / (X * (log X) ^ k) → A / k!` (`TauCeti.HigherPoleTauberian.delangeDirichlet`).
 
 The factor `1 / a` comes from the Laplace transform `F(s) / s` of `t ↦ S_c(exp t)`
 (`TauCeti.hasLaplace_logSummatory_ofReal`), fed into `TauCeti.HigherPoleTauberian.delangeLaplace`.
@@ -80,5 +81,19 @@ theorem delangeDirichlet_positiveAbscissa {c : ℕ → ℝ} {F : ℂ → ℂ} {a
     funext fun n ↦ Function.update_apply b 0 0 n
   simp only [Function.comp_apply]
   rw [logSummatory_log hX, hupd, mul_comm a, ← Real.rpow_def_of_pos hX]
+
+/-- **Delange's higher-pole counting theorem at abscissa one.** Let `c : ℕ → ℝ` be eventually
+nonnegative, and suppose `∑ c n n ^ (-s)` converges to `F s` for `Re s > 1` with
+`PoleBoundary F 1 k A`. Then `∑_{1 ≤ n ≤ X} c n / (X * (log X) ^ k) → A / k!` as `X → ∞`.
+This is the case `a = 1` of `delangeDirichlet_positiveAbscissa`, with the scale written
+without `Real.rpow`. See Delange (1954), Theorem III, §5.2.1. -/
+theorem delangeDirichlet {c : ℕ → ℝ} {F : ℂ → ℂ} {A : ℝ} {k : ℕ}
+    (hc : ∀ᶠ n in atTop, 0 ≤ c n)
+    (hF : ∀ s : ℂ, 1 < s.re → LSeriesHasSum (fun n ↦ (c n : ℂ)) s (F s))
+    (hboundary : PoleBoundary F 1 k A) :
+    Tendsto (fun X : ℝ ↦ summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else c n) X /
+      (X * Real.log X ^ k)) atTop (𝓝 (A / k.factorial)) := by
+  simpa only [Real.rpow_one, one_mul] using
+    delangeDirichlet_positiveAbscissa one_pos hc hF hboundary
 
 end TauCeti.HigherPoleTauberian

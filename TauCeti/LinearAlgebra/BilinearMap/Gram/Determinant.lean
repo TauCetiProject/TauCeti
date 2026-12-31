@@ -36,9 +36,15 @@ the square of the index.
 ## Main results
 
 * `LinearMap.BilinForm.gramDet_eq_det_toMatrix`: on a basis it is the determinant of the form.
+* `Matrix.gramDet_toBilin'_col`: for the form of a matrix `G` and the columns of a matrix `Y` it is
+  `det (Yᵀ G Y)`.
 * `LinearMap.BilinForm.gramDet_sum_smul`: the change of family formula.
 * `LinearMap.BilinForm.exists_gramDet_eq_sq_mul_of_mem_span`: the Gram determinant of a family in
   the span over a subring is a square in that subring times the Gram determinant of the generators.
+* `LinearMap.BilinForm.gramDet_eq_zero_iff_of_span_eq`: whether the Gram determinant vanishes
+  depends only on the span of the family.
+* `LinearMap.BilinForm.gramDet_pair` and `LinearMap.BilinForm.gramDet_pair_smul_add_smul`: the Gram
+  determinant of a pair, and its change under a change of the pair.
 * `LinearMap.BilinForm.gramDet_smul_left`: scaling the form by `c` multiplies the Gram determinant
   of a family of `n` elements by `c ^ n`.
 * `LinearMap.BilinForm.gramDet_smul`: scaling a family of `n` elements by `t` multiplies its Gram
@@ -77,6 +83,16 @@ theorem gramDet_eq_det_toMatrix (B : BilinForm R M) (b : Basis ι R M) :
   congr 1
   ext i j
   rw [of_apply, BilinForm.toMatrix_apply]
+
+/-- The Gram determinant of the columns of a matrix `Y` for the bilinear form of a matrix `G` is
+`det (Yᵀ G Y)`. -/
+theorem _root_.Matrix.gramDet_toBilin'_col {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (G : Matrix κ κ R) (Y : Matrix κ ι R) :
+    (Matrix.toBilin' G).gramDet Y.col = (Yᵀ * G * Y).det := by
+  rw [gramDet_def]
+  congr 1
+  ext i j
+  simp only [of_apply, Matrix.toBilin'_apply', Matrix.mul_mul_apply, Matrix.col_def]
 
 /-- Reindexing a family does not change its Gram determinant. -/
 @[simp]
@@ -127,6 +143,17 @@ theorem exists_gramDet_eq_sq_mul_of_mem_span (B : BilinForm R M) {v x : ι → M
   rw [← gramDet_sum_smul]
   simp only [Matrix.of_apply, hp]
 
+/-- Whether the Gram determinant of a family vanishes depends only on the span of the family. -/
+theorem gramDet_eq_zero_iff_of_span_eq {B : BilinForm R M} {v w : ι → M}
+    (h : Submodule.span S (Set.range v) = Submodule.span S (Set.range w)) :
+    B.gramDet v = 0 ↔ B.gramDet w = 0 := by
+  have key {v w : ι → M} (h : Submodule.span S (Set.range v) = Submodule.span S (Set.range w))
+      (hw : B.gramDet w = 0) : B.gramDet v = 0 := by
+    obtain ⟨c, hc⟩ := B.exists_gramDet_eq_sq_mul_of_mem_span (S := S) (v := w) (x := v)
+      fun i ↦ h ▸ Submodule.subset_span (Set.mem_range_self i)
+    rw [hc, hw, mul_zero]
+  exact ⟨key h.symm, key h⟩
+
 /-- Scaling a family by `t` multiplies its Gram determinant by `t ^ (2 * Fintype.card ι)`. -/
 theorem gramDet_smul (B : BilinForm R M) (t : S) (v : ι → M) :
     B.gramDet (t • v) = algebraMap S R t ^ (2 * Fintype.card ι) * B.gramDet v := by
@@ -147,6 +174,24 @@ theorem gramDet_comp_eq_det_toMatrix_sq_mul {L : Type*} [AddCommGroup L] [Module
   simp only [Function.comp_apply, b.sum_toMatrix_smul_map, Function.comp_def]
 
 end Tower
+
+/-- The Gram determinant of a pair is `B(u, u) B(v, v) - B(u, v) B(v, u)`. -/
+theorem gramDet_pair (B : BilinForm R M) (u v : M) :
+    B.gramDet ![u, v] = B u u * B v v - B u v * B v u := by
+  simp [gramDet_def, Matrix.det_fin_two]
+
+/-- For a symmetric form the Gram determinant of a pair is `B(u, u) B(v, v) - B(u, v) ^ 2`. -/
+theorem IsSymm.gramDet_pair {B : BilinForm R M} (hB : B.IsSymm) (u v : M) :
+    B.gramDet ![u, v] = B u u * B v v - B u v ^ 2 := by
+  rw [BilinForm.gramDet_pair, hB.eq v u, sq]
+
+/-- Replacing `(u, v)` by `(a u + b v, c u + d v)` multiplies the Gram determinant by
+`(a d - b c) ^ 2`. -/
+theorem gramDet_pair_smul_add_smul (B : BilinForm R M) (a b c d : R) (u v : M) :
+    B.gramDet ![a • u + b • v, c • u + d • v] = (a * d - b * c) ^ 2 * B.gramDet ![u, v] := by
+  simp only [BilinForm.gramDet_pair, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
+    smul_eq_mul]
+  ring
 
 section Int
 

@@ -55,6 +55,8 @@ This file is about the Iwahori–Weyl group only. The statements on `I` and `φ`
   equality exactly for the straight elements.**
 * `RootPairing.Base.isStraight_of_iwahoriWeylLength_twistedNorm_eq`: straightness can be tested on
   one twisted norm which is a translation.
+* `RootPairing.Base.isStraight_cocharacterTranslation_of_apply_eq_self`: the translations which are
+  fixed by `σ` are straight.
 * `RootPairing.Base.iwahoriWeylLength_eq_sum_alcoveShift_of_isStraight`: the length of a straight
   element as a sum of shifts over the roots that are positive on its Newton point.
 * `RootPairing.Base.tendsto_alcoveShift_twistedNorm_atTop` and
@@ -302,6 +304,15 @@ theorem isStraight_weylGroupToExtendedAffine_iff
     omega
   · rw [hv, map_one]
     exact MonoidHom.isStraight_one b.iwahoriWeylLength_one
+
+/-- **The translations which are fixed by `σ` are straight.** For `σ = id` these are all
+translations. -/
+theorem isStraight_cocharacterTranslation_of_apply_eq_self {x : N}
+    (hx : σ (P.cocharacterTranslation (.ofAdd x)) = P.cocharacterTranslation (.ofAdd x)) :
+    σ.IsStraight b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) :=
+  MonoidHom.isStraight_iff.2 fun n ↦ by
+    rw [MonoidHom.twistedNorm_eq_pow_of_apply_eq_self _ hx, ← map_pow, ← ofAdd_nsmul,
+      b.iwahoriWeylLength_cocharacterTranslation_nsmul]
 
 /-- **The translations by dominant cocharacters are straight.** -/
 theorem isStraight_cocharacterTranslation (hδ : δ ∈ b.basedAut)

@@ -172,17 +172,12 @@ theorem IsLevyProcess.gaussVar_eq_zero_and_lintegral_lt_top_of_frequently_bounde
       ∫⁻ ω, min ‖X s ω‖ₑ 1 ∂P ≤ (2 * K / t : ℝ≥0) * s := by
     refine (tendsto_const_div_atTop_nhdsGT_zero_nat ht).frequently
       ((hK.and (eventually_gt_atTop 0)).mono fun n ⟨hn, hn0⟩ ↦ ?_).frequently
-    have hm : Measurable fun ω ↦ (ENNReal.expNeg ‖X (t / n) ω‖ₑ : ℝ≥0∞) := by
-      have := hX.measurable (t / n)
-      fun_prop
     calc ∫⁻ ω, min ‖X (t / n) ω‖ₑ 1 ∂P
         ≤ ∫⁻ ω, 2 * (1 - (ENNReal.expNeg ‖X (t / n) ω‖ₑ : ℝ≥0∞)) ∂P :=
           lintegral_mono fun ω ↦ ENNReal.min_le_two_mul_one_sub_expNeg _
       _ = 2 * (1 - ∫⁻ ω, (ENNReal.expNeg ‖X (t / n) ω‖ₑ : ℝ≥0∞) ∂P) := by
-          rw [lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, lintegral_sub hm
-            (ne_top_of_le_ne_top ENNReal.one_ne_top (lintegral_coe_expNeg_le_one _))
-            (ae_of_all _ fun ω ↦ ENNReal.coe_le_one_iff.2 (ENNReal.expNeg_le_one _))]
-          simp
+          rw [lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
+            lintegral_one_sub_coe_expNeg (hX.measurable (t / n)).eNorm.aemeasurable, measure_univ]
       _ ≤ 2 * (K / n) := by gcongr
       _ = (2 * K / t : ℝ≥0) * (t / n : ℝ≥0) := by
           have hn0' : (n : ℝ≥0) ≠ 0 := Nat.cast_ne_zero.2 hn0.ne'

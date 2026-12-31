@@ -10,14 +10,14 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli.T
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
 public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Continuity
-import TauCeti.Geometry.Manifold.SmoothApprox.Basic
+import TauCeti.Geometry.Manifold.Instances.UniversalCover
 
 /-!
 # The holonomy maps of the moduli spaces of flat connections are continuous
 
 Assume the base and group models are finite-dimensional and boundaryless.
-Let `P → B` be a smooth principal `G`-bundle over a Hausdorff base, and let `x₀` be
-a point of `P` over `b`. The holonomy at `x₀` descends to maps
+Let `P → B` be a smooth principal `G`-bundle and `x₀` a point of `P` over `b`.
+The base need not be Hausdorff. The holonomy at `x₀` descends to maps
 
 `framedFlatModuli x₀ → Hom(π₁(B, b), G)` and `flatModuli → Hom(π₁(B, b), G) / G`
 
@@ -88,10 +88,6 @@ variable {B G : Type*}
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   {β : EG →L[ℝ] EG →L[ℝ] EG} {b : B} {x₀ : ManifoldTotalSpace G P}
 
-section Holonomy
-
-variable [T2Space B]
-
 /-- **The holonomy representation depends continuously on the flat connection.** Let `A x` be flat
 connection forms, indexed by a topological space, whose values on tangent vectors are jointly
 continuous in `x` and the vector. Then the holonomy representation `π₁(B, b) →* G` of `A x` is
@@ -151,8 +147,6 @@ theorem t2Space_framedFlatModuli [PreconnectedSpace B] (x₀ : ManifoldTotalSpac
 
 end Topology
 
-end Holonomy
-
 section FrameTopology
 
 variable (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {ι : Type*}
@@ -161,8 +155,6 @@ variable (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {ι : Type*
       TangentSpace (IB.prod IG) x [⋀^Fin 1]→L[ℝ] Trivial (ManifoldTotalSpace G P) EG x))
   [∀ i, MemTrivializationAtlas (e i)]
   (U : ι → Opens (ManifoldTotalSpace G P)) (hU : ∀ i, (U i : Set _) ⊆ (e i).baseSet)
-
-variable [T2Space B]
 
 /-- **The holonomy map of the framed moduli space is continuous for the `C^∞` topology** on the flat
 connection forms, given by frames `e i` over open sets `U i` covering the total space. -/

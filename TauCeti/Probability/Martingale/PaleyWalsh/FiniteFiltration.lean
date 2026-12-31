@@ -27,6 +27,11 @@ the finite uniform Boolean cube, where finite-dimensional interpolation of marti
 transforms can be used. Conditional averaging uses
 `TauCeti.condExp_comap_bitPrefix_succ_ae_eq` for each of the finitely many splits.
 
+Bits are independent and fair exactly when every word is the value of the initial bits on a set
+of the expected mass, for the bits before a horizon
+(`TauCeti.iIndepFun_fin_and_measure_preimage_singleton_iff`) and for a whole sequence
+(`TauCeti.iIndepFun_and_measure_preimage_singleton_iff`).
+
 `TauCeti.BinaryFiltrationThrough` describes an integer-indexed filtration that reveals
 finitely many independent fair bits, one per positive time, and then stays flat, with
 levels agreeing with the bit-prefix sigma-algebras up to null sets. Equivalently
@@ -38,8 +43,12 @@ horizons. Each level through the horizon is a dyadic level
 The levels up to time zero are trivial up to null sets: conditioning on them is integration
 (`TauCeti.BinaryFiltrationThrough.condExp_ae_eq_integral`), functions measurable for them are
 almost everywhere constant (`TauCeti.BinaryFiltrationThrough.ae_eq_integral_of_stronglyMeasurable`),
-and a martingale on a cover does not move up to time zero
+and a martingale on a cover does not move up to time zero, up to null sets
 (`TauCeti.BinaryFiltrationThrough.ae_eq_of_nonpos`).
+
+A martingale on a cover for a Paley–Walsh filtration has integrable levels, so it agrees with a
+Paley–Walsh process up to null sets: its increments are almost everywhere signs times functions of
+the earlier signs (`TauCeti.MartingaleOnCover.exists_ae_eq_paleyWalshProcess`).
 
 ## References
 
@@ -74,6 +83,41 @@ theorem uniformOn_finiteWordBits_preimage_singleton {n k : ℕ} (hk : k < n) (b 
     (measurePreserving_eval (fun _ : Fin n ↦ uniformOn (univ : Set Bool))
       ⟨k, hk⟩).measure_preimage (measurableSet_singleton b).nullMeasurableSet, uniformOn_univ]
   simp
+
+/-- The first `N` bits are independent and fair exactly when each word of length `N` is their
+value on a set of mass `2⁻¹ ^ N`. Later bits are unrestricted. -/
+theorem iIndepFun_fin_and_measure_preimage_singleton_iff {N : ℕ}
+    (hr : ∀ i : Fin N, AEMeasurable (r i) μ) :
+    (iIndepFun (fun i : Fin N ↦ r i) μ ∧ ∀ i < N, ∀ b, μ (r i ⁻¹' {b}) = 2⁻¹) ↔
+      ∀ e : Fin N → Bool, μ (bitPrefix r N ⁻¹' {e}) = 2⁻¹ ^ N := by
+  refine ⟨fun h ↦ measure_bitPrefix_preimage_singleton h.1 h.2 le_rfl, fun h ↦ ?_⟩
+  -- The uniform law of the prefix is the product of fair marginals.
+  have hlaw : HasLaw (bitPrefix r N)
+      (Measure.pi fun _ : Fin N ↦ uniformOn (univ : Set Bool)) μ := by
+    refine ⟨aemeasurable_bitPrefix hr, ?_⟩
+    rw [← Probability.uniformOn_univ_pi]
+    exact map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton hr h
+  obtain ⟨hind, hmarg⟩ := Probability.hasLaw_pi_iff.mp hlaw
+  simp only [bitPrefix_apply] at hind hmarg
+  refine ⟨hind, fun i hi b ↦ ?_⟩
+  have hib : μ (r i ⁻¹' {b}) = uniformOn univ {b} :=
+    (hmarg ⟨i, hi⟩).measure_eq (measurableSet_singleton b)
+  rw [hib, uniformOn_univ]
+  simp
+
+/-- A sequence of bits is independent and fair exactly when, for every `n`, each word of length
+`n` is the value of the first `n` bits on a set of mass `2⁻¹ ^ n`. -/
+theorem iIndepFun_and_measure_preimage_singleton_iff (hr : ∀ i, AEMeasurable (r i) μ) :
+    (iIndepFun r μ ∧ ∀ i b, μ (r i ⁻¹' {b}) = 2⁻¹) ↔
+      ∀ n (e : Fin n → Bool), μ (bitPrefix r n ⁻¹' {e}) = 2⁻¹ ^ n := by
+  refine ⟨fun h n ↦ measure_bitPrefix_preimage_singleton (h.1.precomp Fin.val_injective)
+    (fun i _ ↦ h.2 i) le_rfl, fun h ↦ ?_⟩
+  have hfin (n : ℕ) :=
+    (iIndepFun_fin_and_measure_preimage_singleton_iff fun i ↦ hr i).2 (h n)
+  refine ⟨iIndepFun_iff_finset.2 fun s ↦ ?_, fun i ↦ (hfin (i + 1)).2 i i.lt_succ_self⟩
+  obtain ⟨n, hn⟩ := s.exists_nat_subset_range
+  exact (hfin n).1.precomp (g := fun i : s ↦ ⟨i, Finset.mem_range.1 (hn i.property)⟩)
+    fun i j hij ↦ Subtype.ext (Fin.mk.inj_iff.1 hij)
 
 /-- A uniformly distributed bit prefix generates a dyadic level, with its prefix fibers
 as the equal-mass cells. -/
@@ -225,22 +269,13 @@ theorem binaryFiltrationThrough_iff {F : Filtration ℤ m} {b : ℤ} :
         fun i ↦ funext fun ω ↦ finiteWordBits_apply i.isLt _,
         fun i ↦ Measurable.of_discrete.comp (Measurable.of_eval hr)⟩
     obtain rfl : r = fun i : Fin N ↦ r' i := funext fun i ↦ (hr'r i).symm
-    -- The uniform law of the prefix is the product of fair marginals.
-    have hlaw : HasLaw (bitPrefix r' N)
-        (Measure.pi fun _ : Fin N ↦ uniformOn (Set.univ : Set Bool)) μ :=
-      ⟨(measurable_bitPrefix fun i ↦ hr' i).aemeasurable, by
-        rw [← Probability.uniformOn_univ_pi]
-        exact map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton hr' fun e ↦ by
-          rw [bitPrefix_preimage_singleton, hunif, one_div, ENNReal.inv_pow]⟩
-    obtain ⟨hind, hmarg⟩ := Probability.hasLaw_pi_iff.mp hlaw
-    simp only [bitPrefix_apply] at hind hmarg
-    refine ⟨N, r', hN, hr', hind, fun i hi e ↦ ?_, fun j hj ↦ ?_⟩
-    · rw [← Measure.map_apply (hr' i) (measurableSet_singleton e), (hmarg ⟨i, hi⟩).map_eq,
-        uniformOn_univ]
-      simp
-    · have h := hlevel j hj
-      rw [iSup_comap_of_lt_eq_comap_bitPrefix] at h
-      exact forall_exists_eventuallyEq_iff.2 h
+    obtain ⟨hind, hfair⟩ :=
+      (iIndepFun_fin_and_measure_preimage_singleton_iff fun i ↦ (hr' i).aemeasurable).2 fun e ↦ by
+        rw [bitPrefix_preimage_singleton, hunif, one_div, ENNReal.inv_pow]
+    refine ⟨N, r', hN, hr', hind, hfair, fun j hj ↦ ?_⟩
+    have h := hlevel j hj
+    rw [iSup_comap_of_lt_eq_comap_bitPrefix] at h
+    exact forall_exists_eventuallyEq_iff.2 h
 
 namespace BinaryFiltrationThrough
 
@@ -368,5 +403,17 @@ theorem IsPaleyWalshFiltration.binaryFiltrationThrough {F : Filtration ℤ m}
     fun i _ ↦ hF.measure_preimage_singleton i, fun j hj ↦ ?_⟩
   rw [min_eq_left (Int.toNat_le_toNat hj)]
   exact ⟨hF.exists_ae_eq_comap j, hF.exists_ae_eq_of_comap j⟩
+
+/-- **Paley–Walsh representation of martingales on a cover.** Every martingale on a cover for a
+Paley–Walsh filtration driven by the bits `r` is, up to null sets, a Paley–Walsh process. The levels
+of the martingale are not assumed integrable, only σ-integrable as in `TauCeti.MartingaleOnCover`;
+on a Paley–Walsh filtration this already makes them integrable. -/
+theorem MartingaleOnCover.exists_ae_eq_paleyWalshProcess {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {F : Filtration ℤ m} {r : ℕ → Ω → Bool} {f : ℤ → Ω → E}
+    (hf : MartingaleOnCover f F μ) (hF : IsPaleyWalshFiltration μ F r) :
+    ∃ (x : E) (v : (n : ℕ) → (Fin n → Bool) → E), ∀ j, f j =ᵐ[μ] paleyWalshProcess r x v j :=
+  have := hF.iIndepFun.isProbabilityMeasure
+  hF.exists_ae_eq_paleyWalshProcess <| (martingaleOnCover_iff fun j ↦
+    (hf.sigmaIntegrable le_rfl).integrable_of_dyadicLevel (hF.dyadicLevel j)).1 hf
 
 end TauCeti

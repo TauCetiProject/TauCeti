@@ -85,6 +85,12 @@ theorem positiveToForm_tmul (r : R) (x : integralFormPositive D (FractionRing �
       Subalgebra.inclusion (integralFormPositive_le_integralForm D (FractionRing ℤ[T;T⁻¹])) x := by
   simp [positiveToForm, Algebra.ofId_apply]
 
+/-- For `S = R`, the map `R ⊗ U_A⁺ → R ⊗ U_A` is the base change of the inclusion
+`U_A⁺ → U_A`. -/
+theorem positiveToForm_self : positiveToForm D R R = Algebra.TensorProduct.map (.id R R)
+    (Subalgebra.inclusion (integralFormPositive_le_integralForm D (FractionRing ℤ[T;T⁻¹]))) :=
+  Algebra.TensorProduct.ext' fun r x => by simp
+
 @[simp]
 theorem positiveToForm_positiveDividedE (i : ι) (n : ℕ) :
     positiveToForm D R S (positiveDividedE D R i n) = specializedDividedE D S i n := by

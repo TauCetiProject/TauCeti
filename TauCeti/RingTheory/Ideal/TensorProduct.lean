@@ -46,9 +46,10 @@ submodule `I M` (`Ideal.tensorEquivSMulTop`): a bilinear map `B` on `I × M` giv
 with `a • x ↦ B a x`.
 
 Along a flat ring map `R → S` the base change `S ⊗[R] I` is the extended ideal `I S`
-(`Ideal.liftBaseChange_idealMap_bijective`), so the fibres of `I` and `I S` at a field-valued point
-of `S` have the same dimension (`Ideal.finrank_tensor_map_of_flat`). Without flatness, over a
-commutative `S`, the map `S ⊗[R] I → I S` is still surjective
+(`Ideal.liftBaseChange_idealMap_bijective`; `Ideal.liftBaseChange_idealMap_bijective_of_injective`
+only assumes that `S ⊗[R] I → S ⊗[R] R` is injective), so the fibres of `I` and `I S` at a
+field-valued point of `S` have the same dimension (`Ideal.finrank_tensor_map_of_flat`). Without
+flatness, over a commutative `S`, the map `S ⊗[R] I → I S` is still surjective
 (`Ideal.liftBaseChange_idealMap_surjective`), hence bijective when `I` and `I S` are invertible
 (`Ideal.liftBaseChange_idealMap_bijective_of_invertible`), and its kernel
 is killed by `I S` (`Ideal.isTorsionBySet_ker_liftBaseChange_idealMap`). For an invertible ideal
@@ -91,6 +92,9 @@ Combining these for an idempotent ideal `K : Ideal R` with `K ≤ (Ideal.span {t
 `R`-module `N` annihilated by `t`, the quotient map `A → A ⧸ I` induces a bijection after
 tensoring with `D ⊗[R] (N ⊗[R] K)` whenever `I ⊆ (algebraMap R A t)` or `algebraMap R A t` is
 radical in `A` (`Ideal.rTensor_mkQ_bijective_of_isIdempotentElem`).
+
+For ideals `I ≤ J` of a commutative ring `A`, one has `(J/I) (A/I ⊗ M) = A/I ⊗ M` exactly when
+`J M = M` (`Ideal.map_smul_top_quotient_tensorProduct_eq_top_iff`).
 
 ## References
 
@@ -374,8 +378,7 @@ end IsSMulRegular
 
 namespace Ideal
 
-variable {R S F : Type*} [CommRing R] [CommRing S] [Algebra R S] [Field F] [Algebra R F]
-  [Algebra S F] [IsScalarTower R S F]
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
 /-- If the image of `x : R` in an `R`-algebra `S` is a nonzerodivisor, the map
 `S ⊗[R] (x) → S ⊗[R] R` is injective, that is, `Tor₁ᴿ(S, R ⧸ (x)) = 0`. -/
@@ -386,22 +389,6 @@ theorem span_singleton_subtype_lTensor_injective {x : R}
     (IsSMulRegular.span_singleton_subtype_rTensor_injective
       ((isSMulRegular_algebraMap_iff S).1
         ((TauCeti.isSMulRegular_iff_mem_nonZeroDivisors _).2 hx)))
-
-/-- Along a flat ring map `R → S`, the fibre of the extended ideal `I S` at a field-valued point
-`S → F` has the same dimension as the fibre of `I`: by flatness, `S ⊗[R] I` is `I S`. The
-identification `S ⊗[R] I ≃ I S` follows the construction in the proof of Mathlib's
-`Ideal.FG.of_FG_map_of_faithfullyFlat`. -/
-theorem finrank_tensor_map_of_flat [Module.Flat R S] (I : Ideal R) :
-    Module.finrank F (F ⊗[S] I.map (algebraMap R S)) = Module.finrank F (F ⊗[R] I) := by
-  let f : S ⊗[R] I →ₗ[S] S := (AlgebraTensorModule.rid R S S).toLinearMap ∘ₗ I.subtype.baseChange S
-  have hf : Function.Injective f := (AlgebraTensorModule.rid R S S).injective.comp
-    (Module.Flat.lTensor_preserves_injective_linearMap _ I.injective_subtype)
-  have hrange : LinearMap.range f = I.map (algebraMap R S) := by
-    rw [map_eq_baseChange_map_rid, LinearMap.range_comp, Submodule.baseChange]
-  let e : S ⊗[R] I ≃ₗ[S] I.map (algebraMap R S) :=
-    LinearEquiv.ofInjective f hf ≪≫ₗ LinearEquiv.ofEq _ _ hrange
-  rw [← (e.baseChange S F _ _).finrank_eq,
-    (AlgebraTensorModule.cancelBaseChange R S F F I).finrank_eq]
 
 end Ideal
 
@@ -425,6 +412,25 @@ theorem smul_top_eq_top_tensorProduct (K : Ideal R) (hQ : K • (⊤ : Submodule
     rw [tmul_smul, ← algebraMap_smul S s (w ⊗ₜ[R] q')]
     exact Submodule.smul_mem_smul (Ideal.mem_map_of_mem _ hs) Submodule.mem_top
 
+/-- For ideals `I ≤ J` of `A`, the ideal `J/I` of `A/I` satisfies `(J/I) (A/I ⊗ M) = A/I ⊗ M`
+exactly when `J M = M`. -/
+theorem map_smul_top_quotient_tensorProduct_eq_top_iff {A M : Type*} [CommRing A]
+    [AddCommGroup M] [Module A M] {I J : Ideal A} (h : I ≤ J) :
+    J.map (Ideal.Quotient.mk I) • (⊤ : Submodule (A ⧸ I) ((A ⧸ I) ⊗[A] M)) = ⊤ ↔
+      J • (⊤ : Submodule A M) = ⊤ := by
+  -- The map `M → A/I ⊗ M` is surjective with kernel `I M ≤ J M`.
+  let π := TensorProduct.mk A (A ⧸ I) M 1
+  have hπ : LinearMap.range π = ⊤ := LinearMap.range_eq_top.2 <|
+    TensorProduct.mk_surjective A M (A ⧸ I) Ideal.Quotient.mk_surjective
+  have hker : LinearMap.ker π ≤ J • (⊤ : Submodule A M) := by
+    rw [LinearMap.ker_tensorProductMk]
+    exact Submodule.smul_mono_left h
+  have hmap : (J • (⊤ : Submodule A M)).map π = J • ⊤ := by
+    rw [Submodule.map_smul'', Submodule.map_top, hπ]
+  rw [← Submodule.restrictScalars_eq_top_iff A, ← Ideal.Quotient.algebraMap_eq,
+    Ideal.smul_restrictScalars, Submodule.restrictScalars_top, ← hmap,
+    LinearMap.map_eq_top_iff hπ, sup_eq_left.2 hker]
+
 end Ideal
 
 namespace Ideal
@@ -442,6 +448,21 @@ theorem liftBaseChange_idealMap_surjective :
   obtain ⟨z, hz, hzy⟩ := hle y.property
   obtain ⟨x, rfl⟩ := hz
   exact ⟨x, Subtype.ext hzy⟩
+
+/-- If `S ⊗[R] I → S ⊗[R] R` is injective, for instance when `S` is flat over `R`, the map
+`S ⊗[R] I → I S` induced by `I → I S` is bijective. -/
+theorem liftBaseChange_idealMap_bijective_of_injective
+    (h : Function.Injective (I.subtype.lTensor S)) :
+    Function.Bijective ((Algebra.idealMap S I).liftBaseChange S) := by
+  refine ⟨?_, liftBaseChange_idealMap_surjective S I⟩
+  have hcomp : (I.map (algebraMap R S)).subtype ∘ₗ (Algebra.idealMap S I).liftBaseChange S =
+      (AlgebraTensorModule.rid R S S).toLinearMap ∘ₗ I.subtype.baseChange S := by
+    apply LinearMap.restrictScalars_injective R
+    ext s x
+    simp [Algebra.smul_def, mul_comm]
+  exact Function.Injective.of_comp (f := (I.map (algebraMap R S)).subtype) <| by
+    rw [← LinearMap.coe_comp, hcomp, LinearMap.coe_comp, LinearMap.baseChange_eq_lTensor]
+    exact (AlgebraTensorModule.rid R S S).injective.comp h
 
 /-- If an ideal `I` and its extension `I S` are invertible, the map `S ⊗[R] I → I S` induced by
 `I → I S` is bijective. -/
@@ -548,17 +569,20 @@ variable {R : Type*} (S : Type*) [CommRing R] [CommRing S] [Algebra R S] {I : Id
 
 /-- Over a flat `R`-algebra `S`, the map `S ⊗[R] I → I S` induced by `I → I S` is bijective. -/
 theorem liftBaseChange_idealMap_bijective [Module.Flat R S] (I : Ideal R) :
-    Function.Bijective ((Algebra.idealMap S I).liftBaseChange S) := by
-  refine ⟨?_, liftBaseChange_idealMap_surjective S I⟩
-  have hcomp : (I.map (algebraMap R S)).subtype ∘ₗ (Algebra.idealMap S I).liftBaseChange S =
-      (AlgebraTensorModule.rid R S S).toLinearMap ∘ₗ I.subtype.baseChange S := by
-    apply LinearMap.restrictScalars_injective R
-    ext s x
-    simp [Algebra.smul_def, mul_comm]
-  exact Function.Injective.of_comp (f := (I.map (algebraMap R S)).subtype) <| by
-    rw [← LinearMap.coe_comp, hcomp]
-    exact (AlgebraTensorModule.rid R S S).injective.comp
-      (Module.Flat.lTensor_preserves_injective_linearMap _ I.injective_subtype)
+    Function.Bijective ((Algebra.idealMap S I).liftBaseChange S) :=
+  liftBaseChange_idealMap_bijective_of_injective S I
+    (Module.Flat.lTensor_preserves_injective_linearMap _ I.injective_subtype)
+
+variable {S} in
+/-- Along a flat ring map `R → S`, the fibre of the extended ideal `I S` at a field-valued point
+`S → F` has the same dimension as the fibre of `I`: by flatness, `S ⊗[R] I` is `I S`
+(`Ideal.liftBaseChange_idealMap_bijective`). -/
+theorem finrank_tensor_map_of_flat {F : Type*} [Field F] [Algebra R F] [Algebra S F]
+    [IsScalarTower R S F] [Module.Flat R S] (I : Ideal R) :
+    Module.finrank F (F ⊗[S] I.map (algebraMap R S)) = Module.finrank F (F ⊗[R] I) := by
+  let e := LinearEquiv.ofBijective _ (liftBaseChange_idealMap_bijective S I)
+  rw [← (e.baseChange S F _ _).finrank_eq,
+    (AlgebraTensorModule.cancelBaseChange R S F F I).finrank_eq]
 
 /-- For an idempotent ideal `I`, the square `π ⊗ π` of `π : S ⊗[R] I → I S` is bijective: its
 kernel is generated by `ker π ⊗ (S ⊗[R] I)` and `(S ⊗[R] I) ⊗ ker π`, which vanish since `I S`
