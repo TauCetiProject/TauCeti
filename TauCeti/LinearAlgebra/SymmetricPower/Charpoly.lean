@@ -233,13 +233,9 @@ theorem LinearMap.map_charpoly_symmetricPower_map {R K M : Type*} [CommRing R] [
     (SymmetricPower.map (ι := Fin n) f).charpoly.map (algebraMap R K) =
       ∏ j ∈ Finset.range (n + 1), (X - C (α ^ (n - j) * β ^ j)) := by
   rw [f.map_charpoly_symmetricPower_map_of_eq_prod ![α, β] (by simp [h, Fin.prod_univ_two]) n,
-    ← Fin.prod_univ_eq_prod_range (fun j ↦ X - C (α ^ (n - j) * β ^ j)) (n + 1),
-    ← Equiv.prod_comp Fin.revPerm]
-  -- an unordered `n`-tuple of `Fin 2` is determined by its number `j` of zeros
-  refine Fintype.prod_equiv (TauCeti.symFinTwoEquiv n) _ _ fun s ↦ ?_
-  obtain ⟨j, rfl⟩ := (TauCeti.symFinTwoEquiv n).symm.surjective s
-  have hj : (j : ℕ) ≤ n := Nat.lt_succ_iff.mp j.isLt
-  simp only [Equiv.apply_symm_apply, Fin.revPerm_apply, Fin.val_rev,
-    TauCeti.coe_symFinTwoEquiv_symm_apply, Multiset.map_add, Multiset.map_replicate,
-    Multiset.prod_add, Multiset.prod_replicate, Matrix.cons_val_zero, Matrix.cons_val_one]
-  rw [show n - (n + 1 - (j + 1)) = j by omega, show n + 1 - (j + 1) = n - j by omega]
+    ← Fin.prod_univ_eq_prod_range (fun j ↦ X - C (α ^ (n - j) * β ^ j)) (n + 1)]
+  -- an unordered `n`-tuple of `Fin 2` is determined by its number of entries `1`
+  refine Fintype.prod_equiv ((TauCeti.symFinTwoEquiv n).trans Fin.revPerm) _ _ fun s ↦ ?_
+  obtain ⟨j, rfl⟩ := ((TauCeti.symFinTwoEquiv n).trans Fin.revPerm).symm.surjective s
+  rw [Equiv.apply_symm_apply, TauCeti.prod_map_symFinTwoEquiv_trans_revPerm_symm,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]

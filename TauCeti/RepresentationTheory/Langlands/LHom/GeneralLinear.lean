@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MatrixHom
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
-public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
+public import TauCeti.RepresentationTheory.Langlands.LHom.Admissible
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Commutative
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Semisimple
 
 /-!
 # L-homomorphisms between general linear groups
@@ -39,8 +41,12 @@ are the power maps `x ↦ x ^ k`.
 
 * `TauCeti.Langlands.LHom.generalLinearContinuousMulEquiv_pointHom_apply`: the point homomorphism is
   `(t, w) ↦ (φ(t, w), w)`.
+* `TauCeti.Langlands.LHom.generalLinearHom_apply_of_cocycle_eq_one`: the matrix part if the cocycle
+  is trivial.
 * `TauCeti.Langlands.LHom.generalLinearHom_comp_apply`: the matrix part of a composite.
 * `TauCeti.Langlands.LHom.generalLinearHom_smul_apply`: the matrix part of a conjugate.
+* `TauCeti.Langlands.LHom.IsAdmissible.isSemisimple_generalLinearHom`: the matrix part of an
+  admissible L-homomorphism preserves semisimple matrices.
 * `TauCeti.Langlands.LHom.det_generalLinearHom_determinantZPow_apply`: `det ^ k` on points.
 * `TauCeti.Langlands.LHom.ofContinuousMonoidHom_comp`,
   `TauCeti.Langlands.LHom.comp_ofContinuousMonoidHom`,
@@ -92,6 +98,13 @@ theorem generalLinearHom_apply (x : GL (Fin n) E × W) :
         pointsMulEquiv m (φ.cocycle x.2) := by
   simp [generalLinearHom]
 
+/-- **An L-homomorphism with trivial cocycle** has the matrix part `(t, w) ↦ f(t)`, where `f` is its
+homomorphism of affine groups on invertible matrices. -/
+theorem generalLinearHom_apply_of_cocycle_eq_one (h : φ.cocycle = 1) (x : GL (Fin n) E × W) :
+    φ.generalLinearHom x = GeneralLinear.matrixHom φ.hom.hom E x.1 := by
+  rw [generalLinearHom_apply, h, CrossedCocycle.one_apply, map_one, mul_one,
+    GeneralLinear.matrixHom_apply]
+
 /-- **The point homomorphism of an L-homomorphism between general linear groups** is
 `(t, w) ↦ (φ(t, w), w)`. -/
 theorem generalLinearContinuousMulEquiv_pointHom_apply
@@ -133,6 +146,24 @@ theorem generalLinearHom_comap_apply {W' : Type*} [Group W'] [TopologicalSpace W
     generalLinearHom (φ.comap ι) x = φ.generalLinearHom (x.1, ι x.2) := by
   rw [generalLinearHom_apply, generalLinearHom_apply]
   exact congrArg₂ (· * ·) (by rw [comap_hom]) (congrArg _ (φ.comap_cocycle_apply ι x.2))
+
+/-- **Admissible L-homomorphisms between general linear groups preserve semisimple matrices**: if
+`t` is semisimple, then so is `φ(t, w)` for every `w`. -/
+theorem IsAdmissible.isSemisimple_generalLinearHom {E : Type u} [Field E] [CharZero E]
+    [TopologicalSpace E] [IsTopologicalRing E]
+    {φ : LHom (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E n))
+      (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E m))} (hφ : φ.IsAdmissible)
+    {x : GL (Fin n) E × W} (hx : Module.End.IsSemisimple x.1.val.mulVecLin) :
+    Module.End.IsSemisimple (φ.generalLinearHom x).val.mulVecLin := by
+  have key {k : ℕ} (y : LGroup (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E k)) E) :
+      LGroup.IsSemisimple y ↔ Module.End.IsSemisimple
+        (LGroup.generalLinearContinuousMulEquiv rfl E y).1.val.mulVecLin := by
+    rw [LGroup.isSemisimple_iff_of_map_right_eq_one (one_apply _),
+      GeneralLinear.isSemisimplePoint_iff_isSemisimple_toLin']
+    simp [GeneralLinear.pointsMulEquiv_apply, toLin'_apply']
+  have h := (key _).1 <| hφ.isSemisimple_pointHom
+    (x := (LGroup.generalLinearContinuousMulEquiv rfl E).symm x) ((key _).2 (by simpa using hx))
+  rwa [generalLinearContinuousMulEquiv_pointHom_apply, ContinuousMulEquiv.apply_symm_apply] at h
 
 /-! ### Homomorphisms from `W` -/
 
