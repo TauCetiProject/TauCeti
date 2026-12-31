@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Cointegral
 import TauCeti.Algebra.Module.Rat
 import TauCeti.Data.Setoid.Basic
 import TauCeti.Topology.Algebra.PointwiseTopology.Basic
-import TauCeti.Topology.LocallyConstant.Product
+import TauCeti.Topology.LocallyConstant.Basic
 
 /-!
 # Condensed excursion families of the general linear group

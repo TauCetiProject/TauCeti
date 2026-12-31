@@ -20,9 +20,19 @@ Along a quotient map `f`, a function `g` is locally constant exactly when `g ∘
 (`Topology.IsQuotientMap.isLocallyConstant_comp_iff`).
 Extension by one (or by zero) along an open embedding with closed range preserves local constancy
 (`IsLocallyConstant.extend_one`, `IsLocallyConstant.extend_zero`).
+A locally constant function, applied to each entry of a finite tuple, is locally constant
+(`IsLocallyConstant.comp_left`).
 -/
 
 public section
+
+/-- Let `f` be locally constant. For a finite type `ι`, the function `x ↦ f ∘ x` on the families
+`ι → X` is locally constant. -/
+theorem IsLocallyConstant.comp_left {ι X Y : Type*} [Finite ι] [TopologicalSpace X] {f : X → Y}
+    (hf : IsLocallyConstant f) : IsLocallyConstant fun x : ι → X ↦ f ∘ x :=
+  -- By definition, the value of this `unflip` at `x` is `f ∘ x`.
+  (LocallyConstant.unflip fun i ↦
+    ⟨fun x : ι → X ↦ f (x i), hf.comp_continuous (continuous_apply i)⟩).isLocallyConstant
 
 namespace LocallyConstant
 

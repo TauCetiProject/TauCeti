@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.InvariantWord.GenericTuple
 import TauCeti.GroupTheory.Finiteness
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
 import TauCeti.Topology.DenseRange
-import TauCeti.Topology.LocallyConstant.Product
+import TauCeti.Topology.LocallyConstant.Basic
 
 /-!
 # Condensed excursion families

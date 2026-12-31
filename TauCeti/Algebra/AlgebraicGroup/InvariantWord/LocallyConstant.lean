@@ -9,7 +9,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ClosedOrbit
 import TauCeti.GroupTheory.CrossedCocycle.Continuous
-import TauCeti.Topology.LocallyConstant.Product
+import TauCeti.Topology.LocallyConstant.Basic
 
 /-!
 # Locally constant lifts and locally constant invariants
