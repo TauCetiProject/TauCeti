@@ -9,8 +9,6 @@ public import TauCeti.NumberTheory.LocalField.QuasiCharacter
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
 
-import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
-
 /-!
 # A Hecke character and its local components
 
@@ -29,7 +27,7 @@ Let `χ` be a Hecke character of a number field `K`, with components `χ_v` at t
 ## References
 
 * J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, in J. W. S. Cassels and
-  A. Fröhlich, eds., *Algebraic Number Theory*, §3.1 and §4.
+  A. Fröhlich, eds., *Algebraic Number Theory*, §3.2, Lemma 3.2.1.
 -/
 
 public section
@@ -83,13 +81,11 @@ theorem isFiniteOrder_iff_infiniteComponent (χ : HeckeCharacter K) :
   · obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.1 h
     exact isOfFinOrder_iff_pow_eq_one.2
       ⟨n, hn, by rw [← infiniteComponent_pow, h, infiniteComponent_one]⟩
-  choose n hn h using fun w ↦ isOfFinOrder_iff_pow_eq_one.1 (h w)
-  suffices (χ ^ ∏ w, n w).IsFiniteOrder from
-    this.of_pow (Finset.prod_ne_zero_iff.2 fun w _ ↦ (hn w).ne')
-  have hinf (w : InfinitePlace K) : (χ ^ ∏ w, n w).infiniteComponent w = 1 := by
-    obtain ⟨m, hm⟩ := Finset.dvd_prod_of_mem n (Finset.mem_univ w)
-    rw [infiniteComponent_pow, hm, pow_mul, h, one_pow]
-  obtain ⟨𝔪, h𝔪⟩ := (χ ^ ∏ w, n w).exists_modulus_conductorExponent_le
+  obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.1 (IsOfFinOrder.pi h)
+  suffices (χ ^ n).IsFiniteOrder from this.of_pow hn.ne'
+  have hinf (w : InfinitePlace K) : (χ ^ n).infiniteComponent w = 1 :=
+    (infiniteComponent_pow χ n w).trans (congrFun h w)
+  obtain ⟨𝔪, h𝔪⟩ := (χ ^ n).exists_modulus_conductorExponent_le
   obtain ⟨η, hη⟩ := mem_range_ofRayClassCharacter_iff.2 (show raySubgroup 𝔪 ≤ _ from by
     intro c hc
     obtain ⟨x, hx, rfl⟩ := mem_raySubgroup_iff.1 hc

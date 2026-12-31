@@ -56,9 +56,9 @@ cannot be prescribed together in this way unless one exponent `s` serves all of 
   criterion with arbitrary ramification outside `S`.
 * `HeckeCharacter.exists_isFiniteOrder_components_eq`: characters of
   finite order with prescribed components of finite order.
-* `HeckeCharacter.exists_isFiniteOrder_mul_components_eq`: changing the
+* `HeckeCharacter.exists_isFiniteOrder_components_mul_eq`: changing the
   components of a given Hecke character at `S` without changing them at infinity.
-* `HeckeCharacter.exists_isFiniteOrder_mul_normPow_finiteComponent_eq`:
+* `HeckeCharacter.exists_isFiniteOrder_finiteComponent_mul_normPow_eq`:
   the prescription of one arbitrary quasi-character.
 
 ## Implementation notes
@@ -341,7 +341,7 @@ theorem exists_isFiniteOrder_components_eq (hχ : ∀ v ∈ S, IsOfFinOrder (χ 
 `χ v`, for `v ∈ S`, differ from the components of `Φ` by characters of finite order, then some
 product `ν Φ` with `ν` of finite order has component `χ v` at every `v ∈ S` and the same components
 as `Φ` at infinity. -/
-theorem exists_isFiniteOrder_mul_components_eq (Φ : HeckeCharacter K)
+theorem exists_isFiniteOrder_components_mul_eq (Φ : HeckeCharacter K)
     (hχ : ∀ v ∈ S, IsOfFinOrder (χ v * (Φ.finiteComponent v)⁻¹)) :
     ∃ ν : HeckeCharacter K, ν.IsFiniteOrder ∧ (∀ v ∈ S, (ν * Φ).finiteComponent v = χ v) ∧
       ∀ w, (ν * Φ).infiniteComponent w = Φ.infiniteComponent w := by
@@ -358,7 +358,7 @@ character of `K_vˣ`, and let `χ u`, for the other `u ∈ S`, and `ψ w`, for `
 order. Then there are a Hecke character `ν` of finite order and `s : ℂ` such that `ν ‖·‖ ^ s` has
 component `χ v` at `v`, while `ν` itself has component `χ u` at the other `u ∈ S` and `ψ w` at the
 infinite places. -/
-theorem exists_isFiniteOrder_mul_normPow_finiteComponent_eq (v : HeightOneSpectrum (𝓞 K))
+theorem exists_isFiniteOrder_finiteComponent_mul_normPow_eq (v : HeightOneSpectrum (𝓞 K))
     (hχ : ∀ u ∈ S, u ≠ v → IsOfFinOrder (χ u)) (hψ : ∀ w, IsOfFinOrder (ψ w)) :
     ∃ (ν : HeckeCharacter K) (s : ℂ), ν.IsFiniteOrder ∧
       (ν * normPow K s).finiteComponent v = χ v ∧
