@@ -45,8 +45,13 @@ the program relative to every oracle extending those answers.
   `TauCeti.Oracle.Single.Code.evaln_use_le_of_forall_eq_none`: the input and the use of a run at
   fuel `k` are below `k`, respectively at most `k`, and the use is at most `m` when no answers are
   supplied from `m` onwards.
-* `TauCeti.Oracle.Single.Code.evaln_eq_some_of_eqOn`: the **use principle**, a run succeeds with
-  the same output and use against answers agreeing below its use.
+* `TauCeti.Oracle.Single.Code.evaln_eq_some_of_forall_eq_some`,
+  `TauCeti.Oracle.Single.Code.evaln_eq_some_of_eqOn`: the **use principle**, a run succeeds with
+  the same output and use against answers supplying the same values below its use.
+* `TauCeti.Oracle.Single.Code.evaln_eq_of_eqOn`: two answer tables agreeing below the fuel produce
+  the same bounded run, including failure.
+* `TauCeti.Oracle.Single.Code.evaln_eq_of_use_eq_zero`: if a program halts with use `0` against
+  some answer table, its bounded run at any fuel does not depend on the oracle answers.
 * `TauCeti.Oracle.Single.Code.evaln_sound`: the output of a successful run is a value of the
   program relative to every oracle whose values include the answers below the use.
 * `TauCeti.Oracle.Single.Code.mem_eval_iff_exists_evaln`: when the answers are exactly the values
@@ -441,10 +446,12 @@ theorem eqOn_setAnswers_iff {A B S : Set ℕ} :
   refine forall₂_congr fun z _ => ?_
   by_cases hA : z ∈ A <;> by_cases hB : z ∈ B <;> simp [hA, hB]
 
-/-- **The use principle.** A successful run against the answers `σ` succeeds with the same output
-and use against any answers `τ` agreeing with `σ` below its use. -/
-theorem evaln_eq_some_of_eqOn {τ : ℕ → Option ℕ} : ∀ {k c n d}, evaln σ k c n = some d →
-    Set.EqOn σ τ (Set.Iio d.use) → evaln τ k c n = some d
+/-- **Monotonicity in partial oracle answers.** A successful run against `σ` succeeds with the
+same output and use against any `τ` agreeing with every answer `σ` supplies below the run's
+use. -/
+theorem evaln_eq_some_of_forall_eq_some {τ : ℕ → Option ℕ} :
+    ∀ {k c n d}, evaln σ k c n = some d →
+      (∀ z < d.use, ∀ y, σ z = some y → τ z = some y) → evaln τ k c n = some d
   | 0, _, _, _, h, _ => by simp at h
   | k + 1, c, n, d, h, hστ => by
     induction c generalizing n d with
@@ -454,18 +461,17 @@ theorem evaln_eq_some_of_eqOn {τ : ℕ → Option ℕ} : ∀ {k c n d}, evaln �
       exact h
     | oracle =>
       obtain ⟨hn, y, hy, rfl⟩ := evaln_succ_oracle_eq_some.1 h
-      exact evaln_succ_oracle_eq_some.2
-        ⟨hn, y, (hστ (Set.mem_Iio.2 n.lt_succ_self)).symm.trans hy, rfl⟩
+      exact evaln_succ_oracle_eq_some.2 ⟨hn, y, hστ n n.lt_succ_self y hy, rfl⟩
     | pair cf cg hf hg =>
       obtain ⟨hn, df, dg, hdf, hdg, rfl⟩ := evaln_succ_pair_eq_some.1 h
       exact evaln_succ_pair_eq_some.2 ⟨hn, df, dg,
-        hf _ _ hdf (hστ.mono (Set.Iio_subset_Iio (le_max_left _ _))),
-        hg _ _ hdg (hστ.mono (Set.Iio_subset_Iio (le_max_right _ _))), rfl⟩
+        hf _ _ hdf fun z hz => hστ z (hz.trans_le (le_max_left _ _)),
+        hg _ _ hdg fun z hz => hστ z (hz.trans_le (le_max_right _ _)), rfl⟩
     | comp cf cg hf hg =>
       obtain ⟨hn, dg, df, hdg, hdf, rfl⟩ := evaln_succ_comp_eq_some.1 h
       exact evaln_succ_comp_eq_some.2 ⟨hn, dg, df,
-        hg _ _ hdg (hστ.mono (Set.Iio_subset_Iio (le_max_left _ _))),
-        hf _ _ hdf (hστ.mono (Set.Iio_subset_Iio (le_max_right _ _))), rfl⟩
+        hg _ _ hdg fun z hz => hστ z (hz.trans_le (le_max_left _ _)),
+        hf _ _ hdf fun z hz => hστ z (hz.trans_le (le_max_right _ _)), rfl⟩
     | prec cf cg hf hg =>
       obtain ⟨a, m, rfl⟩ := exists_eq_pair n
       cases m with
@@ -475,15 +481,31 @@ theorem evaln_eq_some_of_eqOn {τ : ℕ → Option ℕ} : ∀ {k c n d}, evaln �
       | succ m =>
         obtain ⟨hn, di, d', hdi, hd', rfl⟩ := evaln_succ_prec_succ_eq_some.1 h
         exact evaln_succ_prec_succ_eq_some.2 ⟨hn, di, d',
-          evaln_eq_some_of_eqOn hdi (hστ.mono (Set.Iio_subset_Iio (le_max_left _ _))),
-          hg _ _ hd' (hστ.mono (Set.Iio_subset_Iio (le_max_right _ _))), rfl⟩
+          evaln_eq_some_of_forall_eq_some hdi fun z hz => hστ z (hz.trans_le (le_max_left _ _)),
+          hg _ _ hd' fun z hz => hστ z (hz.trans_le (le_max_right _ _)), rfl⟩
     | rfind' cf hf =>
       obtain ⟨a, m, rfl⟩ := exists_eq_pair n
       obtain ⟨hn, dx, hdx, ⟨hx0, rfl⟩ | ⟨hx0, d', hd', rfl⟩⟩ := evaln_succ_rfind'_eq_some.1 h
       · exact evaln_succ_rfind'_eq_some.2 ⟨hn, dx, hf _ _ hdx hστ, Or.inl ⟨hx0, rfl⟩⟩
       · exact evaln_succ_rfind'_eq_some.2 ⟨hn, dx,
-          hf _ _ hdx (hστ.mono (Set.Iio_subset_Iio (le_max_left _ _))), Or.inr ⟨hx0, d',
-            evaln_eq_some_of_eqOn hd' (hστ.mono (Set.Iio_subset_Iio (le_max_right _ _))), rfl⟩⟩
+          hf _ _ hdx fun z hz => hστ z (hz.trans_le (le_max_left _ _)), Or.inr ⟨hx0, d',
+            evaln_eq_some_of_forall_eq_some hd' fun z hz =>
+              hστ z (hz.trans_le (le_max_right _ _)), rfl⟩⟩
+
+/-- **The use principle.** A successful run against the answers `σ` succeeds with the same output
+and use against any answers `τ` agreeing with `σ` below its use. -/
+theorem evaln_eq_some_of_eqOn {τ : ℕ → Option ℕ} {k : ℕ} {c : Code} {n : ℕ} {d : Halt}
+    (h : evaln σ k c n = some d) (hστ : Set.EqOn σ τ (Set.Iio d.use)) :
+    evaln τ k c n = some d :=
+  evaln_eq_some_of_forall_eq_some h fun _ hz _ hy => (hστ hz).symm.trans hy
+
+/-- Two answer tables agreeing below the fuel `k` produce the same bounded run, including
+failure. -/
+theorem evaln_eq_of_eqOn {τ : ℕ → Option ℕ} {c : Code} (h : Set.EqOn σ τ (Set.Iio k)) :
+    evaln σ k c n = evaln τ k c n := by
+  refine Option.ext fun d => ⟨fun hd => ?_, fun hd => ?_⟩
+  · exact evaln_eq_some_of_eqOn hd (h.mono (Set.Iio_subset_Iio (evaln_use_le hd)))
+  · exact evaln_eq_some_of_eqOn hd (h.symm.mono (Set.Iio_subset_Iio (evaln_use_le hd)))
 
 /-- A finite family of raw runs persists at the original or any larger fuels when the
 answers agree below the largest recorded use. -/
@@ -500,6 +522,16 @@ every oracle answers. -/
 theorem evaln_eq_some_of_use_eq_zero (τ : ℕ → Option ℕ) {c : Code} (h : evaln σ k c n = some d)
     (hd : d.use = 0) : evaln τ k c n = some d :=
   evaln_eq_some_of_eqOn h <| by simp [hd]
+
+/-- If a program halts with use `0` against some answer table `σ`, then its bounded run at any
+fuel `s` does not depend on the oracle answers, including when it fails. -/
+theorem evaln_eq_of_use_eq_zero {c : Code} (h : evaln σ k c n = some d) (hd : d.use = 0)
+    (τ₁ τ₂ : ℕ → Option ℕ) (s : ℕ) : evaln τ₁ s c n = evaln τ₂ s c n := by
+  have huse : ∀ ρ d', evaln ρ s c n = some d' → d'.use = 0 := fun ρ d' hd' =>
+    (congrArg Halt.use (evaln_unique hd' (evaln_eq_some_of_use_eq_zero ρ h hd))).trans hd
+  exact Option.ext fun d' =>
+    ⟨fun hd' => evaln_eq_some_of_use_eq_zero τ₂ hd' (huse τ₁ d' hd'),
+     fun hd' => evaln_eq_some_of_use_eq_zero τ₁ hd' (huse τ₂ d' hd')⟩
 
 /-- Soundness against answers that are all correct for `O`. -/
 private theorem evaln_sound_of_forall {O : ℕ →. ℕ} (hσ : ∀ z y, σ z = some y → y ∈ O z) :
@@ -761,12 +793,8 @@ end BoundedAnswers
 /-- A run with fuel `k` depends only on the first `k` optional answers. Truncating the answers
 to a list of length `k` preserves failure as well as output and use. -/
 theorem evaln_range_map_option (σ : ℕ → Option ℕ) (k : ℕ) (c : Code) (n : ℕ) :
-    evaln (fun z => (((List.range k).map σ)[z]?).bind id) k c n = evaln σ k c n := by
-  apply Option.ext
-  intro d
-  constructor <;> intro hd <;>
-    refine evaln_eq_some_of_eqOn hd fun z hz => ?_
-  all_goals simp [(Set.mem_Iio.1 hz).trans_le (evaln_use_le hd)]
+    evaln (fun z => (((List.range k).map σ)[z]?).bind id) k c n = evaln σ k c n :=
+  evaln_eq_of_eqOn fun z hz => by simp [Set.mem_Iio.1 hz]
 
 /-- A run with fuel `k` sees only the first `k` answers of a total oracle. -/
 theorem evaln_range_map (O : ℕ → ℕ) (k : ℕ) (c : Code) (n : ℕ) :

@@ -30,6 +30,14 @@ quaternion in the basis `1, i, j, k`.
 For the two-parameter notation, `baseChangeTwoParams` gives the equivalence directly with
 `ℍ[S,algebraMap R S a,algebraMap R S b]`.
 
+The coefficientwise map is also available as a homomorphism of `R`-algebras `mapAlgHom`, which
+satisfies `IsBaseChange` (`isBaseChange_mapAlgHom`). Its target parameters are any elements of `S`
+equal to the images of `a`, `b` and `c`, so it applies to the two-parameter notation too.
+
+An isomorphism `ℍ[R,a,b,c] ≃ ℍ[R,d,e,g]` extends along a ring homomorphism `f : R →+* S` by
+`baseChangeCongr`, which agrees with it on the quaternions coming from `R`. So isomorphic quaternion
+algebras stay isomorphic when `f` is applied to the parameters (`nonempty_algEquiv_map`).
+
 When `2` is invertible in `R`, the norm form can be extended to `S` too. The equivalence
 `baseChange` is then an isometry onto the norm form of the extended algebra
 (`TauCeti.QuaternionAlgebra.baseChangeNormForm`). For the two-parameter notation this is
@@ -55,21 +63,36 @@ variable {R S : Type*} [CommRing R] [CommRing S]
 
 variable (R S) [Algebra R S] (a b c : R)
 
+section MapAlgHom
+
+variable {a' b' c' : S} (ha : algebraMap R S a = a') (hb : algebraMap R S b = b')
+  (hc : algebraMap R S c = c')
+
+/-- The coefficientwise map `TauCeti.QuaternionAlgebra.map` along the algebra map `R → S`, as a
+homomorphism of `R`-algebras. It exhibits its target as the base change of `ℍ[R,a,b,c]`
+(`TauCeti.QuaternionAlgebra.isBaseChange_mapAlgHom`). -/
+def mapAlgHom : ℍ[R,a,b,c] →ₐ[R] ℍ[S,a',b',c'] :=
+  { map a b c (algebraMap R S) ha hb hc with
+    commutes' r := by
+      rw [IsScalarTower.algebraMap_apply R S ℍ[S,a',b',c']]
+      ext <;> simp [_root_.QuaternionAlgebra.algebraMap_eq] }
+
+/-- `mapAlgHom` applies the algebra map to the coefficients. -/
+@[simp]
+theorem mapAlgHom_apply (q : ℍ[R,a,b,c]) :
+    mapAlgHom R S a b c ha hb hc q = map a b c (algebraMap R S) ha hb hc q :=
+  (rfl)
+
+end MapAlgHom
+
 private noncomputable def baseChangeHom :
     S ⊗[R] ℍ[R,a,b,c] →ₐ[S]
-      ℍ[S,algebraMap R S a,algebraMap R S b,algebraMap R S c] := by
-  let f : ℍ[R,a,b,c] →ₐ[R]
       ℍ[S,algebraMap R S a,algebraMap R S b,algebraMap R S c] :=
-    { map a b c (algebraMap R S) rfl rfl rfl with
-      commutes' r := by
-        rw [IsScalarTower.algebraMap_apply R S
-          ℍ[S,algebraMap R S a,algebraMap R S b,algebraMap R S c]]
-        ext <;> simp [_root_.QuaternionAlgebra.algebraMap_eq] }
-  exact AlgHom.liftEquiv R S _ _ f
+  AlgHom.liftEquiv R S _ _ (mapAlgHom R S a b c rfl rfl rfl)
 
 private theorem baseChangeHom_tmul (s : S) (q : ℍ[R,a,b,c]) :
     baseChangeHom R S a b c (s ⊗ₜ[R] q) = s • map a b c (algebraMap R S) rfl rfl rfl q := by
-  exact AlgHom.liftEquiv_tmul _ s q
+  rw [baseChangeHom, AlgHom.liftEquiv_tmul, mapAlgHom_apply]
 
 /-- Extending scalars in a quaternion algebra applies the algebra map to its parameters. -/
 noncomputable def baseChange :
@@ -100,6 +123,14 @@ private theorem baseChange_toAlgHom :
 theorem baseChange_tmul (s : S) (q : ℍ[R,a,b,c]) :
     baseChange R S a b c (s ⊗ₜ[R] q) = s • map a b c (algebraMap R S) rfl rfl rfl q := by
   rw [← AlgEquiv.coe_toAlgHom, baseChange_toAlgHom, baseChangeHom_tmul]
+
+/-- The coefficientwise map exhibits `ℍ[S,a',b',c']` as the base change to `S` of `ℍ[R,a,b,c]`, for
+`a'`, `b'`, `c'` the images of `a`, `b`, `c`. -/
+theorem isBaseChange_mapAlgHom {a' b' c' : S} (ha : algebraMap R S a = a')
+    (hb : algebraMap R S b = b') (hc : algebraMap R S c = c') :
+    IsBaseChange S (mapAlgHom R S a b c ha hb hc).toLinearMap := by
+  subst ha hb hc
+  exact .of_equiv (baseChange R S a b c).toLinearEquiv fun q ↦ by simp
 
 /-- The inverse base-change equivalence expands a quaternion in the basis `1, i, j, k`. -/
 @[simp]
@@ -178,15 +209,92 @@ theorem baseChangeTwoParams_symm_mk (w x y z : S) :
   cases h
   rfl
 
-variable {R S a b} {c d : R}
+end TauCeti.QuaternionAlgebra
 
-/-- Isomorphic quaternion algebras `ℍ[R,a,b] ≃ ℍ[R,c,d]` stay isomorphic after extending scalars
-to any commutative `R`-algebra `S`. -/
-theorem nonempty_algEquiv_baseChangeTwoParams (h : Nonempty (ℍ[R,a,b] ≃ₐ[R] ℍ[R,c,d])) :
-    Nonempty (ℍ[S,algebraMap R S a,algebraMap R S b] ≃ₐ[S]
-      ℍ[S,algebraMap R S c,algebraMap R S d]) :=
-  h.map fun f => (baseChangeTwoParams R S a b).symm.trans
-    ((Algebra.TensorProduct.congr AlgEquiv.refl f).trans (baseChangeTwoParams R S c d))
+/-! ### Extending isomorphisms along a ring homomorphism -/
+
+namespace TauCeti.QuaternionAlgebra
+
+variable {R S : Type*} [CommRing R] [CommRing S] {a b c d e g : R} {a' b' c' d' e' g' : S}
+
+/-- Two `S`-algebra homomorphisms out of `ℍ[S,a',b',c']` are equal if they agree on the quaternions
+coming from `R` by the coefficientwise map. -/
+theorem algHom_ext_map {A : Type*} [Ring A] [Algebra S A] (f : R →+* S) (ha : f a = a')
+    (hb : f b = b') (hc : f c = c') {φ ψ : ℍ[S,a',b',c'] →ₐ[S] A}
+    (h : ∀ q, φ (map a b c f ha hb hc q) = ψ (map a b c f ha hb hc q)) : φ = ψ :=
+  _root_.QuaternionAlgebra.hom_ext
+    (by simpa [_root_.QuaternionAlgebra.Basis.self] using h ⟨0, 1, 0, 0⟩)
+    (by simpa [_root_.QuaternionAlgebra.Basis.self] using h ⟨0, 0, 1, 0⟩)
+
+/-- The extension of an isomorphism `φ : ℍ[R,a,b,c] ≃ ℍ[R,d,e,g]` along a ring homomorphism
+`f : R →+* S`. As in `TauCeti.QuaternionAlgebra.map`, the target parameters are any elements of `S`
+equal to the images under `f`. On quaternions coming from `R` it is `φ`, by
+`TauCeti.QuaternionAlgebra.baseChangeCongr_map`. -/
+noncomputable def baseChangeCongr (f : R →+* S) (ha : f a = a') (hb : f b = b') (hc : f c = c')
+    (hd : f d = d') (he : f e = e') (hg : f g = g') (φ : ℍ[R,a,b,c] ≃ₐ[R] ℍ[R,d,e,g]) :
+    ℍ[S,a',b',c'] ≃ₐ[S] ℍ[S,d',e',g'] := by
+  subst ha hb hc hd he hg
+  -- For this algebra structure `algebraMap R S` is `f` by definition.
+  letI := f.toAlgebra
+  exact (baseChange R S a b c).symm.trans
+    ((Algebra.TensorProduct.congr AlgEquiv.refl φ).trans (baseChange R S d e g))
+
+variable (f : R →+* S) (ha : f a = a') (hb : f b = b') (hc : f c = c') (hd : f d = d')
+  (he : f e = e') (hg : f g = g') (φ : ℍ[R,a,b,c] ≃ₐ[R] ℍ[R,d,e,g])
+
+/-- The extension of an isomorphism `φ` agrees with `φ` on the quaternions coming from `R`. -/
+@[simp]
+theorem baseChangeCongr_map (q : ℍ[R,a,b,c]) :
+    baseChangeCongr f ha hb hc hd he hg φ (map a b c f ha hb hc q) =
+      map d e g f hd he hg (φ q) := by
+  subst ha hb hc hd he hg
+  let := f.toAlgebra
+  have h {a b c : R} (q : ℍ[R,a,b,c]) :
+      map a b c f rfl rfl rfl q = baseChange R S a b c (1 ⊗ₜ[R] q) := by
+    simpa only [RingHom.algebraMap_toAlgebra, one_smul] using (baseChange_tmul R S a b c 1 q).symm
+  simp [baseChangeCongr, h, -baseChange_tmul]
+
+/-- The extension of the identity is the identity. -/
+@[simp]
+theorem baseChangeCongr_refl :
+    baseChangeCongr f ha hb hc ha hb hc AlgEquiv.refl = AlgEquiv.refl :=
+  AlgEquiv.coe_toAlgHom_injective <| algHom_ext_map f ha hb hc fun q ↦ by simp
+
+/-- The inverse of an extension is the extension of the inverse. -/
+@[simp]
+theorem baseChangeCongr_symm :
+    (baseChangeCongr f ha hb hc hd he hg φ).symm =
+      baseChangeCongr f hd he hg ha hb hc φ.symm :=
+  AlgEquiv.coe_toAlgHom_injective <| algHom_ext_map f hd he hg fun q ↦ by
+    simp [AlgEquiv.symm_apply_eq]
+
+/-- Extending isomorphisms along a ring homomorphism is compatible with composition. -/
+@[simp]
+theorem baseChangeCongr_trans {p r s : R} {p' r' s' : S} (hp : f p = p') (hr : f r = r')
+    (hs : f s = s') (ψ : ℍ[R,d,e,g] ≃ₐ[R] ℍ[R,p,r,s]) :
+    (baseChangeCongr f ha hb hc hd he hg φ).trans (baseChangeCongr f hd he hg hp hr hs ψ) =
+      baseChangeCongr f ha hb hc hp hr hs (φ.trans ψ) :=
+  AlgEquiv.coe_toAlgHom_injective <| algHom_ext_map f ha hb hc fun q ↦ by simp
+
+/-- The extension of an isomorphism over `R` preserves and reflects the quaternions with coordinates
+in the image of `R`. -/
+theorem baseChangeCongr_mem_range_map_iff {x : ℍ[S,a',b',c']} :
+    baseChangeCongr f ha hb hc hd he hg φ x ∈ (map d e g f hd he hg).range ↔
+      x ∈ (map a b c f ha hb hc).range := by
+  constructor
+  · rintro ⟨y, hy⟩
+    refine ⟨φ.symm y, ?_⟩
+    rw [← baseChangeCongr_map f hd he hg ha hb hc, hy, ← baseChangeCongr_symm,
+      AlgEquiv.symm_apply_apply]
+  · rintro ⟨y, rfl⟩
+    exact ⟨φ y, (baseChangeCongr_map f ha hb hc hd he hg φ y).symm⟩
+
+include ha hb hc hd he hg in
+/-- Isomorphic quaternion algebras `ℍ[R,a,b,c] ≃ ℍ[R,d,e,g]` stay isomorphic when a ring
+homomorphism `f : R →+* S` is applied to the parameters. -/
+theorem nonempty_algEquiv_map (h : Nonempty (ℍ[R,a,b,c] ≃ₐ[R] ℍ[R,d,e,g])) :
+    Nonempty (ℍ[S,a',b',c'] ≃ₐ[S] ℍ[S,d',e',g']) :=
+  h.map (baseChangeCongr f ha hb hc hd he hg)
 
 end TauCeti.QuaternionAlgebra
 

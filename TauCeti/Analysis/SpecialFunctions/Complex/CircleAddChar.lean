@@ -47,6 +47,8 @@ logarithmic estimate, after summing over nonzero frequencies.
 * `ZMod.toCircleContinuousMonoidHom`: `ZMod.toCircle` as a continuous character of
   `Multiplicative (ZMod N)`; for `N = 2` it sends the generator to
   `ZMod.toCircle 1 = -1` (`ZMod.toCircle_one_zmod_two`).
+* `ZMod.neg_one_uzpow_smul_eq_toCircle_mul`: the sign action `(-1) ^ s` of `s : ZMod 2` on `ℂ` is
+  multiplication by `ZMod.toCircle s`.
 * `ZMod.stdAddChar_natCast_sq`: `ZMod.stdAddChar (r²) = exp (2πi r²/N)` for a natural number `r`.
 * `ZMod.sum_stdAddChar_sq`, `ZMod.sum_stdAddChar_neg_sq`: the sum of `ZMod.stdAddChar (±t²)` over
   `ZMod N` is the sum of `exp (±2πi r²/N)` over `r < N`.
@@ -144,6 +146,14 @@ theorem toCircleContinuousMonoidHom_ofAdd {N : ℕ} [NeZero N] (j : ZMod N) :
 @[simp]
 theorem toCircle_one_zmod_two : toCircle (1 : ZMod 2) = -1 :=
   Subtype.ext <| by rw [← stdAddChar_apply, stdAddChar_one_zmod_two, Circle.coe_neg, Circle.coe_one]
+
+/-- Multiplication by the sign `(-1) ^ s` is multiplication by the value at `s` of the sign
+character `ZMod.toCircle` of `ZMod 2`. -/
+theorem neg_one_uzpow_smul_eq_toCircle_mul (s : ZMod 2) (w : ℂ) :
+    (-1 : ℤˣ) ^ s • w = (toCircle s : ℂ) * w := by
+  obtain rfl | rfl : s = 0 ∨ s = 1 := by decide +revert
+  · simp
+  · simp [Units.smul_def]
 
 /-- The standard additive character at the square of a natural number `r` is `exp (2πi r²/N)`. -/
 theorem stdAddChar_natCast_sq {N : ℕ} [NeZero N] (r : ℕ) :

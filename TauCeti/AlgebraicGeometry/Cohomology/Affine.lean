@@ -177,8 +177,8 @@ private lemma quasiIso_cechAugmentation_finset {ι : Type u} (V : ι → X.Opens
     exact quasiIso_cechAugmentation_prod_of_hom _ isTerminalTop _ Y
       (i₀ := ⟨a, Finset.mem_singleton_self a⟩) (homOfLE (by simpa using hYs))
   | cons a s ha _ ih =>
-    obtain ⟨V₁, hV₁, hYV₁, hV₁s⟩ := hU.exists_mem_range_basicOpen_le_sup hY (hV a) V hV s
-      (by simpa [Finset.sup_cons] using hYs)
+    obtain ⟨V₁, hV₁, hYV₁, hV₁s⟩ := hU.exists_mem_range_basicOpen_le_sup (A := V a)
+      (V := s.sup V) hY (by simpa [Finset.sup_cons] using hYs)
     let F := (SheafOfModules.toSheaf X.ringCatSheaf).obj M
     let W : Finset.cons a s ha → X.Opens := fun i ↦ V i
     let W' : s → X.Opens := fun i ↦ V i

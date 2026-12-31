@@ -73,6 +73,8 @@ also contains every element of `K₀` that is trivial at all the `wᵢ`.
   of `K(N)` reduces to `1` at the places dividing `N`.
 * `TauCeti.principalUnitaryLevel_le_residueLevel`: `K(N) ⊆ K_H` when `N ⊆ wᵢ` for every `i`.
 * `TauCeti.isUnitaryLevel_residueLevel`: for a family with finite range, `K_H` is a level.
+* `TauCeti.integralAdelicUnitaryGroup_le_normalizer_residueLevel_bot`: `K₀` normalizes the
+  bottom residue level `K_⊥`.
 * `TauCeti.inf_supportedOn_compl_le_residueLevel`: `K_H` contains the elements of `K₀` trivial at
   every `wᵢ`.
 
@@ -416,6 +418,19 @@ adelic unitary group. -/
 theorem residueLevel_bot_eq_map_ker :
     residueLevel E ι w ⊥ = (residuePi E ι w).ker.map (integralAdelicUnitaryGroup E ι).subtype := by
   rw [residueLevel, MonoidHom.comap_bot]
+
+/-- The residue level of the normalizer of `H` is contained in the normalizer of the residue
+level of `H`. -/
+theorem residueLevel_normalizer_le_normalizer_residueLevel :
+    residueLevel E ι w (Subgroup.normalizer H) ≤ Subgroup.normalizer (residueLevel E ι w H) :=
+  (Subgroup.map_mono (H.le_normalizer_comap (residuePi E ι w))).trans
+    ((H.comap (residuePi E ι w)).le_normalizer_map (integralAdelicUnitaryGroup E ι).subtype)
+
+/-- The integral subgroup `K₀` normalizes the bottom residue level `K_⊥`, since `⊥` is normal. -/
+theorem integralAdelicUnitaryGroup_le_normalizer_residueLevel_bot :
+    integralAdelicUnitaryGroup E ι ≤ Subgroup.normalizer (residueLevel E ι w ⊥) := by
+  simpa only [Subgroup.normalizer_eq_top, residueLevel_top] using
+    residueLevel_normalizer_le_normalizer_residueLevel (E := E) (ι := ι) (w := w) (H := ⊥)
 
 /-- **`K_H` contains the elements of `K₀` trivial at every `wᵢ`.** -/
 theorem inf_supportedOn_compl_le_residueLevel :

@@ -255,8 +255,7 @@ theorem flip_symm (e : P.Equiv Q) : (symm P Q e).flip = symm Q.flip P.flip e.fli
 inverse of the contravariant coweight map of `e`. -/
 theorem weightEquiv_symm_flip (e : P.Equiv Q) :
     (symm Q.flip P.flip e.flip).weightEquiv = e.coweightEquiv.symm := by
-  ext x
-  rw [weightEquiv_apply, inv_weightMap, weightEquiv_flip, LinearEquiv.coe_toLinearMap]
+  rw [weightEquiv_symm, weightEquiv_flip]
 
 /-- Flipping reverses products of automorphisms of a root pairing.
 
