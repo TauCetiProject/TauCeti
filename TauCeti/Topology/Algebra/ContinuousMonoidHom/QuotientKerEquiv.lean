@@ -23,6 +23,9 @@ replaced by the whole target.
 A continuous surjection from a compact group to a Hausdorff group is a closed map, hence strict,
 so it is a special case; that case permits changing the quotient model in profinite extensions.
 
+A continuous homomorphism with a continuous right inverse `s`, not necessarily a homomorphism, also
+induces such an isomorphism, with inverse `y ↦ [s y]`.
+
 A continuous open homomorphism is strict, and its range is an open, hence closed, subgroup of the
 target. So the quotient of its source by its kernel is compact when the target is.
 
@@ -32,6 +35,9 @@ target. So the quotient of its source by its kernel is compact when the target i
   `ContinuousAddEquiv.quotientKerEquivOfSurjective`: the isomorphism `G ⧸ f.ker ≃ₜ* H` induced by
   a surjective strict homomorphism `f`, with the evaluation lemmas
   `quotientKerEquivOfSurjective_apply_mk` and `quotientKerEquivOfSurjective_symm_apply`.
+* `ContinuousMulEquiv.quotientKerEquivOfRightInverse` and
+  `ContinuousAddEquiv.quotientKerEquivOfRightInverse`: the isomorphism `G ⧸ N ≃ₜ* H` induced by a
+  continuous homomorphism with kernel `N` and a continuous right inverse.
 * `ContinuousMonoidHom.quotientKerEquivOfSurjective`: the case of a continuous surjection from a
   compact group to a Hausdorff group.
 * `MonoidHom.compactSpace_quotient_ker_of_isOpenMap` and
@@ -99,6 +105,39 @@ of `x`. -/]
 theorem quotientKerEquivOfSurjective_symm_apply (hf : IsStrictMap f) (hs : Function.Surjective f)
     (x : G) : (quotientKerEquivOfSurjective f hf hs).symm (f x) = (x : G ⧸ f.ker) := by
   rw [← quotientKerEquivOfSurjective_apply_mk f hf hs x, symm_apply_apply]
+
+section RightInverse
+
+variable (f : G →ₜ* H) (s : H → G) (hs : Continuous s) (hfs : Function.RightInverse s f)
+  {N : Subgroup G} [N.Normal] (hN : N = (f : G →* H).ker)
+
+/-- **The first isomorphism theorem for a homomorphism with a continuous right inverse**: if
+`f : G →ₜ* H` has kernel `N` and a continuous right inverse `s`, then `G ⧸ N ≃ₜ* H`, with inverse
+`y ↦ [s y]`. -/
+@[to_additive /-- **The first isomorphism theorem for a homomorphism with a continuous right
+inverse**: if `f : G →ₜ+ H` has kernel `N` and a continuous right inverse `s`, then `G ⧸ N ≃ₜ+ H`,
+with inverse `y ↦ [s y]`. -/]
+def quotientKerEquivOfRightInverse : G ⧸ N ≃ₜ* H where
+  __ := (QuotientGroup.quotientMulEquivOfEq hN).trans
+    (QuotientGroup.quotientKerEquivOfRightInverse (f : G →* H) s hfs)
+  continuous_toFun := (QuotientGroup.isQuotientMap_mk N).continuous_iff.2 f.continuous
+  continuous_invFun := QuotientGroup.continuous_mk.comp hs
+
+/-- The isomorphism `G ⧸ N ≃ₜ* H` sends the class of `x` to `f x`. -/
+@[to_additive (attr := simp) /-- The isomorphism `G ⧸ N ≃ₜ+ H` sends the class of `x` to
+`f x`. -/]
+theorem quotientKerEquivOfRightInverse_apply_mk (x : G) :
+    quotientKerEquivOfRightInverse f s hs hfs hN (x : G ⧸ N) = f x :=
+  (rfl)
+
+/-- The inverse of the isomorphism `G ⧸ N ≃ₜ* H` sends `y` to the class of `s y`. -/
+@[to_additive (attr := simp) /-- The inverse of the isomorphism `G ⧸ N ≃ₜ+ H` sends `y` to the
+class of `s y`. -/]
+theorem quotientKerEquivOfRightInverse_symm_apply (y : H) :
+    (quotientKerEquivOfRightInverse f s hs hfs hN).symm y = (s y : G ⧸ N) :=
+  (rfl)
+
+end RightInverse
 
 end ContinuousMulEquiv
 

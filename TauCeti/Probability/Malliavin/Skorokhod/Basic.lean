@@ -11,7 +11,7 @@ public import TauCeti.Probability.Malliavin.Cylinder
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.Probability.Independence.Integration
-import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
+import TauCeti.MeasureTheory.Function.LpSeminorm.Moment.Transfer
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 import TauCeti.MeasureTheory.Integral.Exp.CosSin
 import TauCeti.Probability.Malliavin.Exponential

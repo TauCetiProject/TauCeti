@@ -34,6 +34,10 @@ prescribed second components at the coordinates is
 coordinates form a basis of `Ω[R⁄k]` (`RingHom.FormallyEtale.kaehlerBasis`). The basic example is
 the polynomial ring with its variables (`MvPolynomial.formallyEtale_aeval_X`).
 
+For a single coordinate `s` one can use `Polynomial.aeval s : k[X] →ₐ[k] R` in place of
+`MvPolynomial.aeval` (`RingHom.Etale.polynomial_aeval_of_mvPolynomial`); it stays étale in étale
+`R`-algebras (`RingHom.Etale.polynomial_aeval_algebraMap`).
+
 Coordinates `x` of `R` and `y` of `S` give coordinates `xᵢ ⊗ 1`, `1 ⊗ yⱼ` of `R ⊗[k] S`, formally
 étale or étale if `x` and `y` are (`RingHom.FormallyEtale.aeval_sumElim_tmul`,
 `RingHom.Etale.aeval_sumElim_tmul`; the finitely presented case is
@@ -300,6 +304,31 @@ theorem RingHom.Etale.aeval_const [Unique ι] {s : R}
   exact RingHom.Etale.comp hs (.of_bijective (uniqueAlgEquiv k ι).bijective)
 
 end Coordinates
+
+section OneCoordinate
+
+open scoped Polynomial
+
+/-- If `X ↦ s` is an étale map `R[X] → S` and `T` is an étale `S`-algebra, then `X ↦ s` is an étale
+map `R[X] → T`. -/
+theorem RingHom.Etale.polynomial_aeval_algebraMap {R S : Type*} (T : Type*) [CommRing R]
+    [CommRing S] [CommRing T] [Algebra R S] [Algebra S T] [Algebra R T] [IsScalarTower R S T]
+    [Algebra.Etale S T] {s : S} (hs : (Polynomial.aeval s : R[X] →ₐ[R] S).toRingHom.Etale) :
+    (Polynomial.aeval (algebraMap S T s) : R[X] →ₐ[R] T).toRingHom.Etale := by
+  rw [← IsScalarTower.coe_toAlgHom' R S T, Polynomial.aeval_algHom]
+  exact RingHom.Etale.comp (etale_algebraMap.mpr inferInstance) hs
+
+/-- If `g` is an étale map from the polynomial ring in the variables `X i`, `i : ι`, where `ι` has
+exactly one element `default`, then `X ↦ g (X default)` is an étale map `R[X] → S`. -/
+theorem RingHom.Etale.polynomial_aeval_of_mvPolynomial {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] {ι : Type*} [Unique ι] {g : MvPolynomial ι R →ₐ[R] S} (hg : g.toRingHom.Etale) :
+    (Polynomial.aeval (g (X default)) : R[X] →ₐ[R] S).toRingHom.Etale := by
+  have he : (Polynomial.aeval (g (X default)) : R[X] →ₐ[R] S) =
+      g.comp (uniqueAlgEquiv R ι).symm.toAlgHom := Polynomial.algHom_ext (by simp)
+  rw [he]
+  exact RingHom.Etale.comp hg (RingHom.Etale.of_bijective (AlgEquiv.bijective _))
+
+end OneCoordinate
 
 section Products
 

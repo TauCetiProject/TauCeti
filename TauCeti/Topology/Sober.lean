@@ -18,8 +18,8 @@ In a sober space, the generic points of irreducible components are precisely the
 with no proper generization. Every point of a closed subset is a specialization of such a
 generic point of that subset, which has no proper generization in the subset
 (`IsClosed.exists_maximal_specializes`). These facts let one choose component-generic points
-without Noetherianity or a dimension argument. Likewise, a component-generic point in the image of
-a continuous map from a quasi-sober space is the image of a component-generic point
+without Noetherianity or a dimension argument. Likewise, a component-generic point of a `T₀` space
+in the image of a continuous map from a quasi-sober space is the image of a component-generic point
 (`Continuous.exists_mem_genericPoints_specializes_apply_eq`). In a Noetherian space, every dense
 open set contains all the component-generic points. In a `T₀` space, so does every dense set which
 is locally finite near them (`Dense.genericPoints_subset_of_locallyFinite`).
@@ -40,13 +40,14 @@ In a sober space, `x ↦ closure {x}` is a bijection from component-generic poin
 irreducible components. For a continuous map between sober spaces, bijections on
 component-generic points are therefore equivalent to bijections on irreducible components by
 closure of image; a continuous generalizing map between quasi-sober spaces sends irreducible
-components onto irreducible components by closure of image, and, when the target is irreducible,
-every component-generic point to its generic point; its fibre over that generic point is then
-dense (`GeneralizingMap.dense_preimage_genericPoint`). Bijections on component-generic
+components onto irreducible components by closure of image, and, when the target is irreducible
+and `T₀`, every component-generic point to its generic point. The fibre of a generalizing map over
+the chosen generic point of an irreducible quasi-sober target is dense, also without `T₀`
+(`GeneralizingMap.dense_preimage_genericPoint`). Bijections on component-generic
 points restrict along open embeddings, and can be checked on an open cover of the target and its
 inverse-image cover of the source; this permits component labels obtained on affine charts to be
-glued. For a generalizing map, such as a flat morphism of schemes, a bijection on irreducible
-components by closure of image is inverted by taking preimages.
+glued. For a generalizing map into a quasi-sober space, such as a flat morphism of schemes, a
+bijection on irreducible components by closure of image is inverted by taking preimages.
 -/
 
 public section
@@ -226,8 +227,9 @@ section Maps
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
 open TopologicalSpace in
-/-- For a closed subset of a Noetherian quasi-sober source, if its image misses the generic
-point of the target then so does the closure of that image.
+/-- For a continuous map from a Noetherian quasi-sober space to a `T₀` space, if the image of a
+closed subset misses a point `η` that specializes to every point of the target, then so does the
+closure of that image.
 
 Adapted from [AxiomMath/MMP](https://github.com/AxiomMath/MMP/blob/53e5ba1a99cff54a19cae10b910942ef991710e2/MMP/AlgebraicGeometry/Morphisms/GenericSmoothness.lean#L137-L156). -/
 theorem Continuous.notMem_closure_image_of_notMem_image_genericPoint

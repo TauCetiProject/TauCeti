@@ -150,6 +150,13 @@ theorem h_eq_zero_of_e_eq_zero (t : IsSl2TripleOrZero h e f) (he : e = 0) : h = 
 theorem h_eq_zero_of_f_eq_zero (t : IsSl2TripleOrZero h e f) (hf : f = 0) : h = 0 := by
   rw [← t.lie_e_f, hf, lie_zero]
 
+/-- A vector of a Lie module that is killed by the raising and the lowering element is killed by the
+neutral element. For the adjoint module: an element that commutes with the raising and the lowering
+element commutes with the triple. -/
+theorem lie_h_eq_zero {M : Type*} [AddCommGroup M] [LieRingModule L M] (t : IsSl2TripleOrZero h e f)
+    {m : M} (hem : ⁅e, m⁆ = 0) (hfm : ⁅f, m⁆ = 0) : ⁅h, m⁆ = 0 := by
+  rw [← t.lie_e_f, lie_lie, hem, hfm, lie_zero, lie_zero, sub_zero]
+
 variable [HasUniqueDiv L]
 
 /-- Without `2`-torsion, the raising element of a zero-inclusive triple vanishes exactly when the
