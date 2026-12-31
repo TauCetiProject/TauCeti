@@ -413,9 +413,8 @@ private theorem setIntegral_cexp_mul_riemannThetaOfOrder_eq_tsum {N : ℕ} (hN :
     simp only [F, norm_mul, hnormexp, mul_one, setIntegral_const, hvol, smul_eq_mul, one_mul]
   rw [integral_congr_ae (ae_of_all _ hF_sum),
     ← integral_tsum_of_summable_integral_norm hF_int hF_norm]
-  simp only [F, hQ_def, integral_const_mul, UnitAddTorus.setIntegral_unitCube_cexp, sub_eq_zero,
+  simp only [F, c, hQ_def, integral_const_mul, UnitAddTorus.setIntegral_unitCube_cexp, sub_eq_zero,
     mul_ite, mul_one, mul_zero]
-  rfl
 
 /-- **The Fourier coefficients of `θ[a/N, 0](Nz|NΩ)`.** For `N ≥ 1`, labels `a, m ∈ ℤ^g` and `Ω`
 whose imaginary part has positive quadratic form, `∫ exp(−2πi m·x) θ[a/N, 0](Nx|NΩ) dx` over the
@@ -471,6 +470,25 @@ private theorem setIntegral_cexp_mul_riemannThetaOfOrder_fin {N : ℕ} (hN : 0 <
     simp
   · rw [ite_eq_right_iff.2 fun h ↦ (hab (hiff.1 h)).elim, ite_eq_right_iff.2 fun h ↦ (hab h).elim]
 
+/-- The Fourier coefficient at a label `b ∈ {0, …, N − 1}^g` of a combination
+`∑_a g_a θ[a/N, 0](Nz|NΩ)` is `g_b exp(πi b·Ωb/N)`. -/
+private theorem setIntegral_cexp_mul_sum_riemannThetaOfOrder [DecidableEq ι] {N : ℕ} (hN : 0 < N)
+    {Ω : Matrix ι ι ℂ} (hpos : ∀ x : ι → ℝ, x ≠ 0 → 0 < x ⬝ᵥ (Ω.map Complex.im *ᵥ x))
+    (g : (ι → Fin N) → ℂ) (b : ι → Fin N) :
+    ∫ x in univ.pi (fun _ ↦ Icc (0 : ℝ) 1),
+        cexp (-(2 * π * I * ∑ i, ((b i : ℕ) : ℂ) * x i)) *
+          ∑ a, g a * riemannThetaOfOrder N (fun i ↦ (a i : ℕ)) (fun i ↦ (x i : ℂ)) Ω =
+      g b * cexp (π * I * (intVec (fun i ↦ (b i : ℕ)) ⬝ᵥ
+        (Ω *ᵥ intVec (fun i ↦ (b i : ℕ)))) / N) := by
+  rw [UnitAddTorus.setIntegral_unitCube_cexp_mul_sum
+    (g := fun (a : ι → Fin N) (x : ι → ℝ) ↦ riemannThetaOfOrder N (fun i ↦ (a i : ℕ))
+      (fun i ↦ (x i : ℂ)) Ω)
+    (fun a ↦ ((differentiable_riemannThetaOfOrder N _ hpos).continuous.comp
+      (continuous_pi fun i ↦ continuous_ofReal.comp (continuous_apply i))).continuousOn
+      |>.integrableOn_unitCube_cexp_mul _)]
+  simp only [setIntegral_cexp_mul_riemannThetaOfOrder_fin hN hpos, mul_ite, mul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+
 /-- **The functions `θ[a/N, 0](Nz|NΩ)`, `a ∈ {0, …, N − 1}^g`, are linearly independent**, for
 every `Ω` whose imaginary part has positive quadratic form. -/
 theorem linearIndependent_riemannThetaOfOrder {N : ℕ} {Ω : Matrix ι ι ℂ}
@@ -503,14 +521,7 @@ theorem linearIndependent_riemannThetaOfOrder {N : ℕ} {Ω : Matrix ι ι ℂ}
       simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using
         congrFun hg fun i ↦ (x i : ℂ)
     simp only [h, mul_zero, integral_zero]
-  rw [UnitAddTorus.setIntegral_unitCube_cexp_mul_sum
-    (g := fun (a : ι → Fin N) (x : ι → ℝ) ↦ riemannThetaOfOrder N (fun i ↦ (a i : ℕ))
-      (fun i ↦ (x i : ℂ)) Ω)
-    (fun a ↦ ((differentiable_riemannThetaOfOrder N _ hpos).continuous.comp
-      (continuous_pi fun i ↦ continuous_ofReal.comp (continuous_apply i))).continuousOn
-      |>.integrableOn_unitCube_cexp_mul _)] at hzero
-  simp only [setIntegral_cexp_mul_riemannThetaOfOrder_fin hN hpos, mul_ite, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true] at hzero
+  rw [setIntegral_cexp_mul_sum_riemannThetaOfOrder hN hpos] at hzero
   exact (mul_eq_zero.1 hzero).resolve_right (exp_ne_zero _)
 
 /-- Every theta function of order `N ≥ 1` is a combination of the `θ[a/N, 0](Nz|NΩ)`. -/
@@ -545,11 +556,10 @@ private theorem exists_eq_sum_riemannThetaOfOrder [DecidableEq ι] {N : ℕ} (hN
       ((hfc.comp hr).continuousOn.integrableOn_unitCube_cexp_mul
         (g := fun x ↦ f fun i ↦ (x i : ℂ)) _)
       ((continuous_finsetSum _ fun a _ ↦ continuous_const.mul ((hθc a).comp hr)).continuousOn
-        |>.integrableOn_unitCube_cexp_mul (g := fun x ↦ ∑ a, c a * θ a (fun i ↦ (x i : ℂ))) _),
-    UnitAddTorus.setIntegral_unitCube_cexp_mul_sum (g := fun a (x : ι → ℝ) ↦ θ a fun i ↦ (x i : ℂ))
-      fun a ↦ ((hθc a).comp hr).continuousOn.integrableOn_unitCube_cexp_mul _]
-  simp only [θ, setIntegral_cexp_mul_riemannThetaOfOrder_fin hN hpos, mul_ite, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true, c]
+        |>.integrableOn_unitCube_cexp_mul (g := fun x ↦ ∑ a, c a * θ a (fun i ↦ (x i : ℂ))) _)]
+  simp only [θ]
+  rw [setIntegral_cexp_mul_sum_riemannThetaOfOrder hN hpos]
+  simp only [c]
   rw [mul_assoc (coeff b), ← exp_add, neg_add_cancel, exp_zero, mul_one]
   exact sub_self _
 

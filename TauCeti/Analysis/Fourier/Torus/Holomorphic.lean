@@ -49,7 +49,7 @@ namespace Differentiable
 variable {d : Type*} [Fintype d] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- The integral of `x ↦ f (x + w)` over the unit cube is an entire function of `w ∈ ℂᵈ` when `f` is
-entire: clamping the coordinates to the cube keeps the parameters in a compact set. -/
+entire. -/
 theorem differentiable_setIntegral_unitCube_comp_add {f : (d → ℂ) → E}
     (hf : Differentiable ℂ f) :
     Differentiable ℂ fun w : d → ℂ ↦
@@ -60,6 +60,7 @@ theorem differentiable_setIntegral_unitCube_comp_add {f : (d → ℂ) → E}
   set Q : Set (d → ℝ) := univ.pi fun _ ↦ Icc (0 : ℝ) 1
   set r : (d → ℝ) → d → ℂ := fun x i ↦ (x i : ℂ)
   have hr : Continuous r := continuous_pi fun i ↦ continuous_ofReal.comp (continuous_apply i)
+  -- Clamping the coordinates to the cube keeps the parameters in a compact set.
   set clamp : (d → ℝ) → d → ℝ := fun x i ↦ projIcc (0 : ℝ) 1 zero_le_one (x i)
   have hclamp : Continuous clamp := continuous_pi fun i ↦
     continuous_subtypeVal.comp (continuous_projIcc.comp (continuous_apply i))
@@ -143,10 +144,7 @@ theorem setIntegral_unitCube_cexp_smul_comp_add_eq {f : (d → ℂ) → E} (hf :
 
 /-- **Fourier uniqueness for entire functions.** If `f : ℂᵈ → E` is entire, `E` is complete, and
 the Fourier coefficients `∫ exp (-2πi ⟨n, x⟩) • f (x) dx` of `f` over the unit cube
-`[0, 1]ᵈ ⊆ ℝᵈ` vanish for every `n ∈ ℤᵈ`, then `f = 0`. No periodicity is needed: composed with any
-continuous linear functional, `f` vanishes almost everywhere on the cube by uniqueness of Fourier
-coefficients on the cube, hence on the open cube by continuity, hence everywhere by the identity
-theorem on the real points. -/
+`[0, 1]ᵈ ⊆ ℝᵈ` vanish for every `n ∈ ℤᵈ`, then `f = 0`. No periodicity is needed. -/
 theorem eq_zero_of_forall_setIntegral_unitCube_cexp_smul_eq_zero [CompleteSpace E]
     {f : (d → ℂ) → E} (hf : Differentiable ℂ f)
     (h : ∀ n : d → ℤ, ∫ x in univ.pi (fun _ ↦ Icc (0 : ℝ) 1),
