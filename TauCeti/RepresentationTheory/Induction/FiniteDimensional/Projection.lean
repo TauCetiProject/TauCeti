@@ -72,15 +72,24 @@ theorem _root_.FDRep.indFDRepProjection_hom_apply_mk (A : FDRep k S) (B : FDRep 
         ((indFDRepForgetEquiv (A ⊗ (Action.res (FGModuleCat k) S.subtype).obj B)).symm
           (Representation.IndV.mk S.subtype _ g (a ⊗ₜ[k] b))) =
       (indFDRepForgetEquiv A).symm (Representation.IndV.mk S.subtype _ g a) ⊗ₜ[k] B.ρ g⁻¹ b := by
+  -- Evaluate each factor separately: rewriting the whole composite with `trans_apply` makes
+  -- Lean reconstruct the module instances across the forgotten and carried tensor actions.
+  let R : FDRep k S := (Action.res (FGModuleCat k) S.subtype).obj B
+  let t := FDRep.tprodEquiv A R
+  have hInd := (congrArg (t.ind S.subtype) ((indFDRepForgetEquiv (A ⊗ R)).apply_symm_apply
+      (Representation.IndV.mk S.subtype _ g (a ⊗ₜ[k] b)))).trans <|
+    (Representation.Equiv.ind_mk S.subtype t g (a ⊗ₜ[k] b)).trans
+      (congrArg (Representation.IndV.mk S.subtype (Representation.tprod A.ρ R.ρ) g)
+        (FDRep.tprodEquiv_apply A R (a ⊗ₜ[k] b)))
+  have hProj := (congrArg (indProjectionEquiv S.subtype A.ρ B.ρ) hInd).trans
+    ((indProjectionEquiv_apply S.subtype A.ρ B.ρ _).trans
+      (indProjectionHom_apply_mk S.subtype A.ρ B.ρ g a b))
+  have hTensor := (congrArg ((indFDRepForgetEquiv A).symm.tprod (.refl B.ρ)) hProj).trans
+    (Representation.Equiv.tprod_tmul (indFDRepForgetEquiv A).symm (.refl B.ρ) _ _)
   dsimp only [indFDRepProjection]
-  -- The composite crosses from the forgotten action to the carried action at `tprodEquiv`.
-  -- These agree at the transparency of `erw`, but not at that of `simp`.
   erw [Representation.Equiv.toFDRepIso_hom_hom_hom]
-  repeat erw [Representation.Equiv.trans_apply]
-  erw [FDRep.tprodEquiv_symm_apply, Representation.Equiv.apply_symm_apply,
-    Representation.Equiv.ind_mk, FDRep.tprodEquiv_apply, indProjectionEquiv_apply,
-    indProjectionHom_apply_mk]
-  exact Representation.Equiv.tprod_tmul (indFDRepForgetEquiv A).symm (.refl B.ρ) _ _
+  exact (congrArg (FDRep.tprodEquiv (indFDRep A) B).symm hTensor).trans
+    (FDRep.tprodEquiv_symm_apply (indFDRep A) B _)
 
 end
 
