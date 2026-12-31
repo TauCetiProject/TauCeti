@@ -56,7 +56,8 @@ directly shifted integral source forms `𝒜^L` (at `δ₀`):
   `TauCeti.OneSidedBound.AdmissibleData.sumSourceDegree_eq`,
   `TauCeti.OneSidedBound.AdmissibleData.mul_sumSourceDegree_le`: symmetry across rows and the
   mean-degree bound.
-* `TauCeti.OneSidedBound.AdmissibleData.integralSourceForms_le_levelLatticeDualShift`: `𝒜_ι ≤ 𝒜^∨`.
+* `TauCeti.OneSidedBound.AdmissibleData.integralSourceForms_le_integralSourceFormsAt_levelLatticeDualShift`:
+  `𝒜_ι ≤ 𝒜^∨`.
 * `TauCeti.OneSidedBound.AdmissibleData.colengthDvd_integralSourceFormsAt_levelLatticeShift`:
   `𝒜^∨ ⊸_{N ^ l} 𝒜^L`.
 * `TauCeti.OneSidedBound.AdmissibleData.colengthDvd_comap_pow_of_mapsTo` and
@@ -214,14 +215,15 @@ private theorem padicComponents_diagonalModification_of_subset
       else 1 := by
   have hwc : ((j.comp (ComplexEmbedding.conjugate
       (CMType.embedding (P.hostCMType (22 * D.e)) τ))).padicPrime D.N).conjPlace ∉ S :=
-    fun h ↦ D.conjPlace_notMem_conjInducedLevelPlaces (D.padicPrime_conj_embedding_mem j τ) (hS h)
+    fun h ↦ D.conjPlace_notMem_conjInducedLevelPlaces
+      (D.padicPrime_conj_embedding_mem_conjInducedLevelPlaces j τ) (hS h)
   rw [padicComponents_diagonalModification]
   simp only [hwc, ite_false, div_one]
 
 /-- **Inclusion of ordinary integral source forms in mirror-shifted integral source forms.**
 Every source form integral at `1` is integral at `δ₀^∨`: the inverse of `δ₀^∨` acts integrally
 at every place of `Σ_N`, and the source weight has untwisted determinant. -/
-theorem integralSourceForms_le_levelLatticeDualShift :
+theorem integralSourceForms_le_integralSourceFormsAt_levelLatticeDualShift :
     D.integralSourceForms D.N j ≤ D.integralSourceFormsAt D.N j δ₀ᵛ := by
   classical
   have hentry (τ : InfinitePlace E) (a b : Fin n₀) :
@@ -290,7 +292,8 @@ private theorem weylGauge_at_levelLatticeShift_eq_of_rep
           (φ.val.val r).coords := by
         rw [← mul_inv_cancel_left d (r * (k.val * δ₀)),
           weylGauge_padicComponents_mul D.N σ d
-            (integralOn_antitone (Set.range_subset_iff.2 (D.padicPrime_conj_embedding_mem j))
+            (integralOn_antitone
+              (Set.range_subset_iff.2 (D.padicPrime_conj_embedding_mem_conjInducedLevelPlaces j))
               hpt)]
 
 /-- Helper: the gauge at the uniform `N`-diagonal modification on `Σ_N` is at most `1` whenever
@@ -321,7 +324,7 @@ private theorem weylGauge_diagonalModification_le_one_of_markedRowScale
     congr 1; funext i
     split_ifs with hi hmem
     · simp
-    · exact (hmem (D.padicPrime_conj_embedding_mem j τ)).elim
+    · exact (hmem (D.padicPrime_conj_embedding_mem_conjInducedLevelPlaces j τ)).elim
     · rfl
   rw [weylGauge_apply, hmat, prodSchurMatrix_diagonal,
     pi_norm_le_iff_of_nonneg zero_le_one]
@@ -439,7 +442,8 @@ theorem colengthDvd_integralSourceFormsAt_levelLatticeShift :
     funext fun _ ↦ by simp [p, Nat.cast_ne_zero.mpr D.prime_N.ne_zero]
   rw [hpu, markedRowScale_one, LinearMap.id_apply, he, repr_prodSchurRepEquivPiExternalTensor_apply]
   exact RingHom.mem_integralScalarSubring.mpr <| (weylGauge_padicComponents_le_one_iff D.N _
-    (integralOn_antitone (Set.range_subset_iff.2 (D.padicPrime_conj_embedding_mem j))
+    (integralOn_antitone
+      (Set.range_subset_iff.2 (D.padicPrime_conj_embedding_mem_conjInducedLevelPlaces j))
       (by simpa only [r, mul_assoc] using h_dual c))
     (φ.val.val (r c)).coords).mp ((D.mem_integralSourceFormsAt D.N j).mp hφ (r c)) T
 
@@ -454,7 +458,8 @@ theorem colengthDvd_comap_pow_of_mapsTo (T : Module.End ℂ D.sourceForms)
       ((D.N : 𝒪) ^ (D.sumSourceDegree D.sourceRow * (i + 1))) := by
   rw [pow_mul, Module.End.restrictScalars_pow]
   exact (D.colengthDvd_integralSourceFormsAt_levelLatticeShift j).comap_pow
-    (D.integralSourceForms_le_levelLatticeDualShift j) (T.restrictScalars 𝒪) hT i
+    (D.integralSourceForms_le_integralSourceFormsAt_levelLatticeDualShift j)
+    (T.restrictScalars 𝒪) hT i
 
 /-- **Level-prime colength budget.** For any complex endomorphism `T` of `D.sourceForms` carrying
 `𝒜^L` into `𝒜^∨`, there is a natural number `e ≤ 2 ^ D.e * f * D.b * finrank ℂ D.sourceForms`
