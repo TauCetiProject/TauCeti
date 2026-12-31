@@ -20,8 +20,8 @@ group `G k`, then this is the root datum of `(∏ k, G k) × 𝔾ₘᵐ`.
 
 ## Main definitions
 
-* `TauCeti.SplitTorus.prodTorusFactorRootDatum`: the family over `Option κ` of the root data of the
-  factors.
+* `TauCeti.SplitTorus.prodTorusFactorRootDatum`: the family over `Option κ` with the root datum of
+  `𝔾ₘᵐ` at `none` and `P k` at `some k`.
 * `RootPairing.Equiv.prodTorusRootDatumEquiv`: an isomorphism of the product with a root datum `Q`,
   as an isomorphism of the orthogonal sum of this family with `Q`.
 
@@ -39,12 +39,14 @@ namespace TauCeti.SplitTorus
 variable {κ : Type*} {m : ℕ} {r : κ → ℕ} {ι : κ → Type v} {Y : κ → Type w}
   [∀ k, AddCommGroup (Y k)] {Z : Type w} [AddCommGroup Z]
 
-/-- The index types of the roots of the factors of `(∏ k, G k) × 𝔾ₘᵐ`. -/
+/-- The index types of the roots of the family `TauCeti.SplitTorus.prodTorusFactorRootDatum`: empty
+at `none` and `ι k` at `some k`. -/
 abbrev prodTorusFactorIndex (ι : κ → Type v) : Option κ → Type v
   | none => PEmpty
   | some k => ι k
 
-/-- The coweight lattices of the factors of `(∏ k, G k) × 𝔾ₘᵐ`. -/
+/-- The coweight lattices of the family `TauCeti.SplitTorus.prodTorusFactorRootDatum`: `Z` at `none`
+and `Y k` at `some k`. -/
 abbrev prodTorusFactorCoweight (Y : κ → Type w) (Z : Type w) : Option κ → Type w
   | none => Z
   | some k => Y k
@@ -56,7 +58,8 @@ instance addCommGroupProdTorusFactorCoweight : ∀ o, AddCommGroup (prodTorusFac
 instance isEmpty_prodTorusFactorIndex_none : IsEmpty (prodTorusFactorIndex ι none) :=
   inferInstanceAs (IsEmpty PEmpty)
 
-/-- The root data of the factors of `(∏ k, G k) × 𝔾ₘᵐ`. -/
+/-- The family over `Option κ` with the root datum of `𝔾ₘᵐ`, which has no roots and the pairing `p`,
+at `none` and the root datum `P k` at `some k`. -/
 noncomputable abbrev prodTorusFactorRootDatum
     (P : ∀ k, RootDatum (ι k) (ULift.{u} (Fin (r k)) →₀ ℤ) (Y k))
     (p : (ULift.{u} (Fin m) →₀ ℤ) →ₗ[ℤ] Z →ₗ[ℤ] ℤ) [p.IsPerfPair] :
@@ -78,8 +81,9 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ] {m n : ℕ} {r : κ → ℕ}
   {ι' Y' : Type*} [AddCommGroup Y'] {Q : RootDatum ι' (ULift.{u} (Fin n) →₀ ℤ) Y'}
   (e : ((RootPairing.pi P).prodTorus p).Equiv Q)
 
-/-- The isomorphism `e` for the family `TauCeti.SplitTorus.prodTorusFactorRootDatum`: the root
-datum `Q` of `(∏ k, G k) × 𝔾ₘᵐ` is the orthogonal sum, over `Option κ`, of those of the factors. -/
+/-- The isomorphism `e` for the family `TauCeti.SplitTorus.prodTorusFactorRootDatum`: a root datum
+`Q` isomorphic to the product of the orthogonal sum of the `P k` with the root datum of `𝔾ₘᵐ` is
+isomorphic to the orthogonal sum, over `Option κ`, of this family. -/
 noncomputable def prodTorusRootDatumEquiv :
     (RootPairing.pi (prodTorusFactorRootDatum P p)).Equiv Q :=
   comp e (piOptionEquivProdTorus (prodTorusFactorRootDatum P p) p)

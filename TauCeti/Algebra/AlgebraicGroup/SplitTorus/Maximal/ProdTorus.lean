@@ -16,14 +16,18 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
 
 Let `G k`, for `k` in a finite type, be affine groups over a ring `R`, each with a split maximal
 torus `T k`. This file treats the product `(∏ k, G k) × 𝔾ₘᵐ` with a split torus. Its split maximal
-torus is the product of the `T k` and `𝔾ₘᵐ`. If `P k` is a root datum on the character lattice of
-`T k`, then the root datum of the product is the product of the orthogonal sum of the `P k` with the
-root datum of a torus (`RootPairing.prodTorus`).
+torus is the product of the `T k` and `𝔾ₘᵐ`.
+
+Let `P k` be any root datum on the character lattice of `T k`. The product of the orthogonal sum of
+the `P k` with the root datum of a torus (`RootPairing.prodTorus`) is a root datum on the character
+lattice of the product torus, and its coroots are those of the `P k`, embedded in the product. The
+`P k` need not come from the groups. If `P k` is the root datum of `G k` for every `k`, then this is
+the root datum of `(∏ k, G k) × 𝔾ₘᵐ`.
 
 The group is the product, over `Option κ`, of the family with the member `𝔾ₘᵐ` at `none` and `G k`
 at `some k`, so its projections and embeddings are those of `CommHopfAlgCat.iteratedTensorProduct`.
-The tori of this family are given in the same way, its lattices and root data are those of
-`AddEquiv.prodTorusLatticeEquiv` and `RootPairing.Equiv.prodTorusRootDatumEquiv`, and
+The tori of this family are given in the same way, the root data on their character lattices are
+`TauCeti.SplitTorus.prodTorusFactorRootDatum`, and
 `TauCeti.SplitMaximalTorus.prodTorus_eq_pi` reduces statements to `TauCeti.SplitMaximalTorus.pi`.
 
 ## Main definitions
@@ -44,8 +48,8 @@ The tori of this family are given in the same way, its lattices and root data ar
   split maximal tori of the factors.
 * `TauCeti.SplitMaximalTorus.eq_prodTorus_iff`: the torus is determined by its projections.
 * `TauCeti.SplitMaximalTorus.definingIdeal_prodTorus`: the ideal of the torus.
-* `TauCeti.SplitMaximalTorus.corootPoints_prodTorus`: the coroot of a root of a factor is the coroot
-  of this factor, followed by its embedding.
+* `TauCeti.SplitMaximalTorus.corootPoints_prodTorus`: the coroot, in the product torus, of a root of
+  `P k` is its coroot in `T k`, followed by the embedding of `G k`.
 
 ## References
 
@@ -232,8 +236,8 @@ theorem prodTorus_weightEquiv_eq_pi : prodTorus T e.weightEquiv.toAddEquiv =
 variable {A : Type x} [CommRing A] [Algebra R A]
 
 variable (T) in
-/-- The coroot of a root of the factor `G k` is the coroot of that factor, followed by the embedding
-of the factor. -/
+/-- Let `P k` be root data on the character lattices of the `T k`. The coroot, in the product torus,
+of a root of `P k` is its coroot in `T k`, followed by the embedding of `G k`. -/
 theorem corootPoints_prodTorus (k : κ) (i : ι k) (c : Aˣ) :
     (prodTorus T e.weightEquiv.toAddEquiv).corootPoints Q (e.indexEquiv ⟨k, i⟩) c =
       (CommHopfAlgCat.projectFactor.{u, u} R (prodTorusFactor H m) (some k)).hom.mapDomain
