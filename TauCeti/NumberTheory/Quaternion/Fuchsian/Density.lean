@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Quaternion.Fuchsian.PositiveUnits
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
+import TauCeti.Topology.Algebra.Field
 import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.Quaternion.ModuleTopology
 

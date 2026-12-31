@@ -20,8 +20,8 @@ that avoids `±2` (`QuaternionAlgebra.exists_isOpen_forall_exists_reducedTrace_e
 `±1` have trace `±2`, and at them the reduced trace is not a submersion on the group. The two steps
 are that the elements of trace different from `±2` are dense in the group
 (`QuaternionAlgebra.exists_mem_reducedTrace_sq_ne_four`) and that the reduced trace on the group is
-open at each of them (`QuaternionAlgebra.image_reducedTrace_mem_nhds`). For the conjugacy of elements
-of trace different from `±2` in a simple quaternion algebra see
+open at each of them (`QuaternionAlgebra.image_reducedTrace_mem_nhds`). For the conjugacy of
+elements of trace different from `±2` in a simple quaternion algebra see
 `QuaternionAlgebra.isConj_of_reducedTrace_eq_of_normForm_eq_of_sq_ne` in
 `TauCeti.Algebra.Quaternion.Matching.Basic`.
 

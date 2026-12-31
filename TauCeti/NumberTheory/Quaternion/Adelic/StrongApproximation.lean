@@ -135,37 +135,6 @@ private theorem exists_isOpen_finite (v : HeightOneSpectrum (𝓞 F))
       ((map_ne_zero (algebraMap F _)).2 a.ne_zero) hx hB
     exact ⟨O, hO, hO', fun h' ↦ absurd h' h, fun t ht ↦ (hOt t ht).2⟩
 
-/-- An element `t` of `F` is the reduced trace of a rational unit of reduced norm `1` if it is one
-at every place other than a given split finite place. -/
-private theorem exists_global_of_local {v₀ : HeightOneSpectrum (𝓞 F)} (h₀ : ¬IsRamifiedAt a b v₀)
-    {t : F} (hinf : ∀ w : InfinitePlace F,
-      ∃ x : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)],
-      reducedTrace _ 0 _ x = algebraMap F _ t ∧ normForm _ 0 _ x = 1)
-    (hfin : ∀ v ≠ v₀, ∃ x : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)],
-      reducedTrace _ 0 _ x = algebraMap F _ t ∧ normForm _ 0 _ x = 1) :
-    ∃ x : ℍ[F,(a : F),(b : F)]ˣ, reducedTrace _ 0 _ (x : ℍ[F,(a : F),(b : F)]) = t ∧
-      normForm _ 0 _ (x : ℍ[F,(a : F),(b : F)]) = 1 := by
-  suffices h : ∃ x : ℍ[F,(a : F),(b : F)], reducedTrace _ 0 _ x = t ∧ normForm _ 0 _ x = 1 by
-    obtain ⟨x, ht, hn⟩ := h
-    exact ⟨((isUnit_iff_normForm_isUnit _ _ _ x).2 (hn ▸ isUnit_one)).unit, ht, hn⟩
-  refine (exists_reducedTrace_eq_normForm_eq_iff_forall _ _ _ _).2 ⟨fun v ↦ ?_, fun w ↦ ?_⟩
-  · rw [map_one]
-    obtain rfl | hv := eq_or_ne v v₀
-    · rw [isRamifiedAt_iff_isEmpty_algEquiv_matrix, not_isEmpty_iff] at h₀
-      exact h₀.elim fun e ↦ exists_reducedTrace_eq_normForm_eq_of_algEquiv_matrix e _ _
-    · exact hfin v hv
-  · obtain ⟨x, hx, hx'⟩ := hinf w
-    let f : w.val.Completion →+* ℝ := InfinitePlace.Completion.ringEquivRealOfIsReal w.property
-    have he (c : F) : f (algebraMap F w.val.Completion c) =
-        InfinitePlace.embedding_of_isReal w.property c :=
-      (InfinitePlace.Completion.ringEquivRealOfIsReal_apply ..).trans
-        (InfinitePlace.Completion.extensionEmbeddingOfIsReal_algebraMap w.property c)
-    refine ⟨map _ 0 _ f (he _) (map_zero _) (he _) x, ?_, ?_⟩
-    · rw [reducedTrace_map, hx]
-      exact he t
-    · rw [normForm_map, hx', map_one]
-      exact (map_one _).symm
-
 /-- **Approximation up to local conjugacy.** Let `x` be an adelic quaternion of reduced norm `1` and
 give neighbourhoods of its components that are the integral quaternions at almost all places. There
 is a rational unit of reduced norm `1` with a conjugate in each of them, except possibly at a split
@@ -201,9 +170,11 @@ private theorem exists_forall_conj_mem {v₀ : HeightOneSpectrum (𝓞 F)} (h₀
   have ht4 : t ^ 2 ≠ 4 := by
     obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace F))
     exact fun h ↦ (hPz w _ (htP w)).1 (by rw [← map_pow, h, map_ofNat])
-  obtain ⟨y, hyt, hy1⟩ := exists_global_of_local h₀
-    (fun w ↦ (hPz w _ (htP w)).2.imp fun _ h ↦ h.2)
-    fun v hv ↦ (hQz v _ (htQ v hv)).imp fun _ h ↦ h.2
+  rw [isRamifiedAt_iff_isEmpty_algEquiv_matrix, not_isEmpty_iff] at h₀
+  obtain ⟨y, hyt, hy1⟩ := exists_reducedTrace_eq_normForm_eq_of_forall_ne (n := 1) h₀.some
+    (fun v hv ↦ (hQz v _ (htQ v hv)).imp fun _ h ↦ ⟨h.2.1, h.2.2.trans (map_one _).symm⟩)
+    fun w _ ↦ (hPz w _ (htP w)).2.imp fun _ h ↦ ⟨h.2.1, h.2.2.trans (map_one _).symm⟩
+  lift y to ℍ[F,(a : F),(b : F)]ˣ using (isUnit_iff_normForm_isUnit _ _ _ y).2 (hy1 ▸ isUnit_one)
   refine ⟨y, hy1, fun w ↦ ?_, fun v hv ↦ ?_⟩
   · obtain ⟨-, z, hz, hzt, hz1⟩ := hPz w _ (htP w)
     obtain ⟨g, rfl⟩ := exists_conj_map_eq hyt hy1 ht4 hzt hz1
