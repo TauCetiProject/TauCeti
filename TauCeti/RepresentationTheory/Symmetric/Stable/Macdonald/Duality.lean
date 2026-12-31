@@ -33,8 +33,9 @@ in the monomial basis.
 
 Simultaneous inversion of the parameters leaves `P_λ` fixed and scales `Q_λ` by
 `(q/t)^n`, where `n` is the size of the partition. This follows from the scaling of the
-scalar product in degree `n`. Here `q` must be nonzero and separation must hold also for
-the reciprocal parameters.
+scalar product in degree `n`. Here `q` must be nonzero. At the original parameters it suffices
+to separate strictly dominance-comparable partitions, while at the reciprocal parameters
+we assume pairwise distinct eigenvalues.
 
 ## References
 
@@ -225,9 +226,10 @@ section Inversion
 
 variable {q : K} {t : Kˣ} (hq₀ : q ≠ 0) (hq : ∀ r, 0 < r → q ^ r ≠ 1)
   (ht : ∀ r, 0 < r → (t : K) ^ r ≠ 1)
-  (hinj : Function.Injective (eigenvalue q (t : K) n 1 : n.Partition → K))
+  (hsep : ∀ μ ν : n.Partition, μ.StrictlyDominates ν →
+    IsUnit (eigenvalue q (t : K) n 1 μ - eigenvalue q (t : K) n 1 ν))
   (hinv : Function.Injective (eigenvalue q⁻¹ (↑t⁻¹ : K) n 1 : n.Partition → K))
-include hq₀ hq ht hinj hinv
+include hq₀ hq ht hsep hinv
 
 /-- **Simultaneous inversion of the parameters** leaves the monic Macdonald functions fixed. -/
 theorem stableMacdonaldP_inv_inv (lam : n.Partition) :
@@ -236,25 +238,24 @@ theorem stableMacdonaldP_inv_inv (lam : n.Partition) :
   apply eq_stableMacdonaldP_of_macdonaldHallInner_eq_zero
     (fun r hr ↦ by simpa [inv_pow] using hq r hr)
     (fun r hr ↦ by simpa [inv_pow] using ht r hr) hinv
-  · exact fun μ ↦ stableMsymmBasis_repr_stableMacdonaldP_self
-      (isUnit_eigenvalue_one_sub_of_strictlyDominates hinj μ)
+  · exact fun μ ↦ stableMsymmBasis_repr_stableMacdonaldP_self (hsep μ)
   · exact fun _ _ h ↦ by_contra fun hn ↦ h (stableMsymmBasis_repr_stableMacdonaldP_eq_zero q t hn)
   · intro μ ν h
     rw [Units.val_inv_eq_inv_val, macdonaldHallInner_inv_inv_of_of hq₀ t.ne_zero,
       macdonaldHallInner_of_stableMacdonaldP_of_stableMacdonaldP_of_ne hq ht
-        (hinj.ne (Nat.Partition.strictlyDominates_iff.mp h).2), mul_zero]
+        (sub_ne_zero.mp (hsep μ ν h).ne_zero), mul_zero]
 
 /-- Under simultaneous inversion the inverse squared norm scales by `(q/t)^n`. -/
 theorem macdonaldB_inv_inv (lam : n.Partition) :
     macdonaldB q⁻¹ t⁻¹ lam = (q / (t : K)) ^ n * macdonaldB q t lam := by
-  rw [macdonaldB_def, stableMacdonaldP_inv_inv hq₀ hq ht hinj hinv, Units.val_inv_eq_inv_val,
+  rw [macdonaldB_def, stableMacdonaldP_inv_inv hq₀ hq ht hsep hinv, Units.val_inv_eq_inv_val,
     macdonaldHallInner_inv_inv_of_of hq₀ t.ne_zero, mul_inv, ← inv_pow, inv_div, macdonaldB_def]
 
 /-- Under simultaneous inversion the dual Macdonald functions scale by `(q/t)^n`. -/
 theorem stableMacdonaldQ_inv_inv (lam : n.Partition) :
     stableMacdonaldQ q⁻¹ t⁻¹ lam = (q / (t : K)) ^ n • stableMacdonaldQ q t lam := by
-  rw [stableMacdonaldQ_def, macdonaldB_inv_inv hq₀ hq ht hinj hinv,
-    stableMacdonaldP_inv_inv hq₀ hq ht hinj hinv, mul_smul, stableMacdonaldQ_def]
+  rw [stableMacdonaldQ_def, macdonaldB_inv_inv hq₀ hq ht hsep hinv,
+    stableMacdonaldP_inv_inv hq₀ hq ht hsep hinv, mul_smul, stableMacdonaldQ_def]
 
 end Inversion
 
@@ -274,7 +275,8 @@ theorem stableMacdonaldP_inv_inv_of_algebraicIndependent
     simpa using (hqt.transcendental 0).pow_ne_one hr
   have ht : ∀ r, 0 < r → (t : K) ^ r ≠ 1 := fun _ hr ↦ by
     simpa using (hqt.transcendental 1).pow_ne_one hr
-  exact stableMacdonaldP_inv_inv hq₀ hq ht (eigenvalue_one_injective hqt)
+  exact stableMacdonaldP_inv_inv hq₀ hq ht
+    (isUnit_eigenvalue_one_sub_of_strictlyDominates (eigenvalue_one_injective hqt))
     (eigenvalue_one_injective hi) lam
 
 end TauCeti.Macdonald
