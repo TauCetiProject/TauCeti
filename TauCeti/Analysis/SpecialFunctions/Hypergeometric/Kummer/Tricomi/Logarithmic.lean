@@ -236,11 +236,11 @@ private theorem hasSum_deriv_kummerUBracket_natCast_add_one {a : ℂ} (ha : ∀ 
           (deriv (fun b : ℂ => regularizedHGFunCoeff {a - b + 1} {2 - b} k) (n + 1) *
             exp w ^ k)) := by
   have hA := hasSum_regularizedHGFun (a := {a}) (b := {(n : ℂ) + 1}) (by simp) (exp w)
-  have hA' := hasSum_deriv_regularizedHGFun_singleton (f := fun _ => a) (g := fun b => b)
+  have hA' := hasSum_deriv_regularizedHGFun_singleton_parameters (f := fun _ => a) (g := fun b => b)
     (x := (n : ℂ) + 1) analyticAt_const analyticAt_id (exp w)
   have hB := hasSum_regularizedHGFun (a := {a - (n + 1) + 1}) (b := {2 - ((n : ℂ) + 1)})
     (by simp) (exp w)
-  have hB' := hasSum_deriv_regularizedHGFun_singleton (f := fun b => a - b + 1)
+  have hB' := hasSum_deriv_regularizedHGFun_singleton_parameters (f := fun b => a - b + 1)
     (g := fun b => 2 - b) (x := (n : ℂ) + 1) (by fun_prop) (by fun_prop) (exp w)
   rw [← hasSum_nat_add_iff' n] at hB hB'
   -- the first `n` coefficients of `𝐌(a - n, 1 - n, ·)` vanish, but not their derivatives in `b`

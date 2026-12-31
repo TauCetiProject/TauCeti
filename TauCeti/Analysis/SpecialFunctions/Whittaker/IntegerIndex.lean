@@ -12,13 +12,16 @@ import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Logarithm
 /-!
 # The Whittaker function `W_{κ,μ}` at `μ = ±n/2`
 
-Whittaker's `W_{κ,μ}(z) = e^{-z/2} z^{½+μ} U(½ + μ - κ, 1 + 2μ, z)` is not a combination of
-`M_{κ,μ}` and `M_{κ,-μ}` when `2μ` is an integer `±n`, since those two are then undefined or
-proportional. Its expansion at the origin is instead read off from that of Tricomi's function at
-`b = n + 1`. If `κ - (n + 1) / 2` is not a natural number, this is a series with a logarithm (DLMF
-13.14.8). If `κ - (n + 1) / 2 = m` is a natural number, then `W_{κ,±n/2}` is
-`e^{-z/2} z^{(n+1)/2}` times a polynomial of degree `m` (DLMF 13.14.9). That case holds for every
-complex `μ` in place of `n / 2`, and is `Complex.whittakerW_half_add_add_natCast`.
+Whittaker's function is `W_{κ,μ}(z) = e^{-z/2} z^{½+μ} U(½ + μ - κ, 1 + 2μ, z)`. When `2μ` is an
+integer `±n`, the connection formula expressing `W_{κ,μ}` through `M_{κ,μ}` and `M_{κ,-μ}` breaks
+down, since those two are then undefined or proportional. The expansion of `W_{κ,±n/2}` at the
+origin is instead read off from that of Tricomi's function at `b = n + 1`. If `κ - (n + 1) / 2` is
+not a natural number, it is a logarithmic series plus a finite sum of negative powers of `z` (DLMF
+13.14.8). For `(n + 1) / 2 - κ ∈ {1, …, n}` the factor `1 / Γ((1 - n) / 2 - κ)` is zero, so the
+logarithmic series vanishes and only the finite sum is left. If `κ - (n + 1) / 2 = m` is a natural
+number, then `W_{κ,±n/2}` is `e^{-z/2} z^{(n+1)/2}` times a polynomial of degree `m` (DLMF
+13.14.9). That case holds for every complex `μ` in place of `n / 2`, and is
+`Complex.whittakerW_half_add_add_natCast`.
 
 The statements are for `μ = n / 2`. They apply to `μ = -n / 2` through the symmetry
 `Complex.whittakerW_neg`, `Complex.whittakerWLog_neg`.

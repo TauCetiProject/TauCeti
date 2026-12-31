@@ -37,8 +37,8 @@ The joint holomorphy is the case `p = q = 1` of
   normed space.
 * `Complex.differentiable_regularizedHGFun_singleton_left` and
   `Complex.differentiable_regularizedHGFun_singleton_right` — `𝐌` is entire in `a` and in `b`.
-* `Complex.hasSum_deriv_regularizedHGFun_singleton`: the series of `𝐌(f t, g t, z)` may be
-  differentiated term by term in `t`, for analytic `f` and `g`.
+* `Complex.hasSum_deriv_regularizedHGFun_singleton_parameters`: the series of `𝐌(f t, g t, z)`
+  may be differentiated term by term in `t`, for analytic `f` and `g`.
 
 The statements and the composition lemmas are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Confluent/Regularized.lean`.
@@ -127,8 +127,8 @@ theorem differentiable_regularizedHGFun_singleton_right (a z : ℂ) :
 /-- **Term-by-term differentiation of `𝐌` in its parameters**: for `f` and `g` analytic at `x`, the
 derivative of `t ↦ 𝐌(f t, g t, z)` at `x` is the sum of the derivatives of the terms
 `(f t)ₖ zᵏ / (k! Γ(g t + k))`. -/
-theorem hasSum_deriv_regularizedHGFun_singleton {f g : ℂ → ℂ} {x : ℂ} (hf : AnalyticAt ℂ f x)
-    (hg : AnalyticAt ℂ g x) (z : ℂ) :
+theorem hasSum_deriv_regularizedHGFun_singleton_parameters {f g : ℂ → ℂ} {x : ℂ}
+    (hf : AnalyticAt ℂ f x) (hg : AnalyticAt ℂ g x) (z : ℂ) :
     HasSum (fun k => deriv (fun t => regularizedHGFunCoeff {f t} {g t} k) x * z ^ k)
       (deriv (fun t => regularizedHGFun {f t} {g t} z) x) := by
   obtain ⟨U, hUfg, hU, hxU⟩ := eventually_nhds_iff.1
