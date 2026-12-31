@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum
+public import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum.Column
 import TauCeti.Algebra.Star.Projection.Add
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
@@ -21,7 +21,7 @@ of the modules `E i`.
 
 * `TauCeti.AdjointableMap.hasSum_apply_adjoint_apply`: every `y : F` is the sum of its components
   `V i ((V i)* y)`.
-* `TauCeti.AdjointableMap.hasSum_inner_adjoint_apply`: Parseval's identity
+* `TauCeti.hilbertSum.hasSum_inner_adjoint` then gives Parseval's identity
   `⟪x, y⟫ = ∑ i, ⟪(V i)* x, (V i)* y⟫`.
 * `TauCeti.hilbertSum.unitaryOfOrthogonal`: the unitary `y ↦ ((V i)* y)_i` from `F` onto the Hilbert
   direct sum of the `E i`.
@@ -34,7 +34,6 @@ of the modules `E i`.
 public section
 
 open CStarModule Filter
-open scoped InnerProductSpace
 
 namespace TauCeti
 
@@ -88,16 +87,6 @@ theorem AdjointableMap.hasSum_apply_adjoint_apply
     (fun y hy ↦ by simpa [P, HasSum] using hPV y hy) y
   simpa [HasSum, P] using h
 
-/-- **Parseval's identity** for adjointable isometries `V i : E i → F` with pairwise orthogonal
-ranges which together span a dense subspace. -/
-theorem AdjointableMap.hasSum_inner_adjoint_apply
-    (hV : ∀ i, (V i).adjoint.comp (V i) = .id A (E i))
-    (hV' : Pairwise fun i j ↦ (V i).adjoint.comp (V j) = 0)
-    (hd : Dense (Submodule.span ℂ (⋃ i, Set.range (V i)) : Set F)) (x y : F) :
-    HasSum (fun i ↦ ⟪(V i).adjoint x, (V i).adjoint y⟫_A) ⟪x, y⟫_A := by
-  simpa [innerSL_apply, AdjointableMap.adjoint_inner_left] using
-    (innerSL (A := A) x).hasSum (AdjointableMap.hasSum_apply_adjoint_apply hV hV' hd y)
-
 variable [CompleteSpace F]
 
 /-- **Internal Hilbert direct sums.** Let `V i : E i → F` be adjointable isometries into a complete
@@ -109,19 +98,13 @@ noncomputable def hilbertSum.unitaryOfOrthogonal
     (hV' : Pairwise fun i j ↦ (V i).adjoint.comp (V j) = 0)
     (hd : Dense (Submodule.span ℂ (⋃ i, Set.range (V i)) : Set F)) :
     CStarModuleUnitary A F (hilbertSum A E) :=
-  have hs := AdjointableMap.hasSum_inner_adjoint_apply hV hV' hd
-  let U : F →ₗ[ℂ] hilbertSum A E :=
-    { toFun y := ⟨fun i ↦ (V i).adjoint y, mem_hilbertSum_iff.mpr (hs y y).summable⟩
-      map_add' _ _ := hilbertSum.ext fun _ ↦ by simp
-      map_smul' _ _ := hilbertSum.ext fun _ ↦ by simp }
-  have hU (x y : F) : ⟪U x, U y⟫_A = ⟪x, y⟫_A := (inner_def _ _).trans (hs x y).tsum_eq
-  have hc : IsClosed (U.range : Set (hilbertSum A E)) :=
-    (AddMonoidHomClass.isometry_of_norm U fun x ↦
-      norm_eq_of_inner_self_eq (A := A) (hU x x)).isClosedEmbedding.isClosed_range
-  .ofSurjective U (LinearMap.range_eq_top.mp <| by
+  have hT := AdjointableMap.hasSum_apply_adjoint_apply hV hV' hd
+  have hc := AdjointableMap.isClosed_range_of_adjoint_comp_self_eq_id
+    (adjoint_column_comp_column V hT)
+  .ofSurjective (column V hT) (LinearMap.range_eq_top.mp <| by
     classical
     refine eq_top_of_isClosed_of_single_mem hc fun i x ↦ ⟨V i x, hilbertSum.ext fun j ↦ ?_⟩
-    simp [U, AdjointableMap.adjoint_apply_apply_eq_single hV hV']) hU
+    simp [AdjointableMap.adjoint_apply_apply_eq_single hV hV']) (inner_column_column V hT)
 
 @[simp]
 theorem hilbertSum.unitaryOfOrthogonal_apply (hV : ∀ i, (V i).adjoint.comp (V i) = .id A (E i))
