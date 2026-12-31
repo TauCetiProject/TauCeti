@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Algebra.Group.Semiconj
-import Mathlib.Topology.Algebra.Group.Quotient
 
 /-!
 # Contracting levels for a pair of subgroups
@@ -174,10 +173,8 @@ theorem HasCofinalContractingLevels.tendsto_inv_pow_conj
     Tendsto (fun k : ℕ ↦ (φ a ^ k)⁻¹ * n' * φ a ^ k) atTop (𝓝 1) := fun U hU ↦ by
   obtain ⟨K, -, -, hKU, hK⟩ := h U hU
   obtain ⟨j, hj⟩ := hK.exists_inv_pow_conj_mem n' hn'
-  refine (eventually_ge_atTop j).mono fun k hk ↦ hKU ?_
-  have h' := Set.pow_mul_mul_inv_mem_of_le (s := (K.toSubgroup ⊓ N' : Subgroup G)) (t := (φ a)⁻¹)
-    (by simpa using hK.inv_conj_mem) hk (by simpa using hj)
-  simpa using (Subgroup.mem_inf.1 h').1
+  exact (eventually_ge_atTop j).mono fun k hk ↦
+    hKU (Subgroup.mem_inf.1 (Set.inv_pow_mul_mul_mem_of_le hK.inv_conj_mem hk hj)).1
 
 /-- **Uniform contraction on compact sets.** If `N` and `N'` have cofinally many contracting levels
 for `a`, then for every compact set `K` and every neighbourhood of the identity, the conjugates by
@@ -189,10 +186,8 @@ theorem HasCofinalContractingLevels.eventually_forall_inv_pow_conj_mem [Separate
   obtain ⟨L, -, -, hLU, hL⟩ := h U hU
   -- `K ∩ N'` meets finitely many cosets of `L`. Powers of `φ(a)⁻¹` preserve `L ∩ N'` and carry an
   -- element of each of these cosets into `L`.
-  have := QuotientGroup.discreteTopology L.isOpen
   have hfin : ((QuotientGroup.mk : G → G ⧸ L.toSubgroup) '' (K ∩ N')).Finite :=
-    (hK.image QuotientGroup.continuous_mk).finite_of_discrete.subset
-      (Set.image_mono Set.inter_subset_left)
+    (hK.finite_image_mk L).subset (Set.image_mono Set.inter_subset_left)
   have hcoset : ∀ q ∈ (QuotientGroup.mk : G → G ⧸ L.toSubgroup) '' (K ∩ N'), ∀ᶠ k : ℕ in atTop,
       ∀ n' ∈ N', QuotientGroup.mk n' = q → (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ U := by
     rintro _ ⟨r, hr, rfl⟩

@@ -69,10 +69,11 @@ non-discrete totally disconnected topological group admitting a compact open pro
 * `TauCeti.HasUnitProOrder.subgroup`: inheritance from a profinite group to an arbitrary subgroup
   (in particular to every closed subgroup), a case of
   `TauCeti.HasUnitProOrder.subgroup_of_forall_mem_nhds_one`.
-* `TauCeti.HasUnitProOrder.of_isEmbedding`: inheritance along an embedding of topological groups
-  into a profinite group.
+* `TauCeti.HasUnitProOrder.of_isEmbedding`: inheritance along an embedding into a compact
+  nonarchimedean group, for instance a profinite one.
 * `TauCeti.HasUnitProOrder.comap`, `TauCeti.HasUnitProOrder.comap_subtype`: the preimage of a
-  compact open subgroup under an embedding of topological groups, and its trace on a subgroup.
+  compact open subgroup under an embedding, if that subgroup is nonarchimedean, and its trace on a
+  subgroup.
 * `TauCeti.HasCofinalUnitProOrder.comap`: inheritance of `HasCofinalUnitProOrder` along a closed
   embedding.
 * `TauCeti.IsProP.hasUnitProOrder`, `TauCeti.IsProP.hasUnitProOrder_iff`: invertible pro-order for

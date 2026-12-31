@@ -145,11 +145,11 @@ theorem exists_nondegenerate_pairing_of_cocharacter [IsArtinianRing k]
       ht₀ hφ hl⟩
 
 include hsurj in
-/-- **Uniqueness of Casselman's pairing.** Let `pr : V → W` be a surjection that kills the vectors
+/-- **Uniqueness of Casselman's pairing.** Let `V` be admissible over a noetherian ring in which the
+residue characteristic is a unit, and let `pr : V → W` be a surjection that kills the vectors
 `n v - v` with `n` in `U(λ)(E)` and intertwines the actions of `Z(λ)(E)`. Two pairings of `W` with a
-module `W'` over a noetherian ring in which the residue characteristic is a unit are equal if they
-agree at `λ(t) (pr v)` and `w'` for every `t` in a power of the maximal ideal depending on `v` and
-`w'`. -/
+module `W'` are equal if they agree at `λ(t) (pr v)` and `w'` for every `t` in a power of the maximal
+ideal depending on `v` and `w'`. -/
 theorem pairing_ext_of_cocharacter [IsNoetherianRing k]
     (hN : Coinvariants.ker (ρ.comp (unipotent E l).subtype) ≤ LinearMap.ker pr.toLinearMap)
     (p : ℕ) [CharP 𝓀[E] p] (hp : IsUnit (p : k))

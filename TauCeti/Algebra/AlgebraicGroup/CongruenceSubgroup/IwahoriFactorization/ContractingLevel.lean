@@ -13,7 +13,6 @@ import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IntegralPoints
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Contraction
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Topology
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
-import TauCeti.NumberTheory.LocalField.Topology
 
 /-!
 # Congruence subgroups are contracting levels
