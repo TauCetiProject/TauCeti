@@ -28,6 +28,9 @@ In statistics this is the system of generalized least squares and of universal k
   `Fᵀ v = f₀` minimizes the quadratic on that set if and only if `K w + F μ = k` for some `μ`.
 * `Matrix.PosSemidef.exists_mulVec_add_mulVec_eq_and_transpose_mulVec_eq`: the bordered system
   has a solution whenever `k` is in the range of `K` and `f₀` in the range of `Fᵀ`.
+* `Matrix.det_borderedMatrix_mem_nonZeroDivisors`: for an arbitrary square matrix `K` over a
+  commutative ring, the determinant of the bordered matrix `[[K, F], [Fᵀ, 0]]` is not a zero divisor
+  when `F.mulVec` is injective and the quadratic form of `K` has no nontrivial zero on `ker Fᵀ`.
 * `Matrix.PosSemidef.det_borderedMatrix_ne_zero_iff`: the bordered matrix `[[K, F], [Fᵀ, 0]]` is
   nonsingular if and only if `F` has full column rank and `ker K ∩ ker Fᵀ = 0`;
   `Matrix.PosDef.det_borderedMatrix_ne_zero`: this holds for positive definite `K` and `F` of
@@ -58,6 +61,26 @@ open Matrix
 namespace Matrix
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
+
+/-- **Regularity of a bordered matrix**: over a commutative ring, if `F.mulVec` is injective and the
+quadratic form of `K` has no nontrivial zero on the kernel of `Fᵀ`, then the determinant of the
+bordered matrix `[[K, F], [Fᵀ, 0]]` is not a zero divisor. The matrix `K` need not be symmetric. -/
+theorem det_borderedMatrix_mem_nonZeroDivisors {R : Type*} [CommRing R] [DecidableEq ι]
+    [DecidableEq κ] (K : Matrix ι ι R) {F : Matrix ι κ R} (hF : Function.Injective F.mulVec)
+    (hK : ∀ v, Fᵀ *ᵥ v = 0 → v ⬝ᵥ K *ᵥ v = 0 → v = 0) :
+    (fromBlocks K F Fᵀ 0).det ∈ nonZeroDivisors R := by
+  rw [← nonsingular_iff_det_mem_nonZeroDivisors, ← isLeftRegular_iff_nonsingular,
+    isLeftRegular_iff_mulVec_injective, ← coe_mulVecLin, injective_iff_map_eq_zero]
+  intro v hBv
+  rw [mulVecLin_apply, fromBlocks_mulVec, zero_mulVec, add_zero, ← Sum.elim_zero_zero,
+    Sum.elim_eq_iff] at hBv
+  obtain ⟨hl, hr⟩ := hBv
+  -- The multiplier term `F μ` is orthogonal to the kernel of `Fᵀ`.
+  have hu : v ∘ Sum.inl = 0 := hK _ hr (by
+    simpa [dotProduct_add, ← dotProduct_transpose_mulVec F, hr] using
+      congrArg (v ∘ Sum.inl ⬝ᵥ ·) hl)
+  have hm : v ∘ Sum.inr = 0 := hF (by simpa [hu] using hl)
+  rw [← Sum.elim_comp_inl_inr v, hu, hm, Sum.elim_zero_zero]
 
 namespace PosSemidef
 
@@ -117,21 +140,18 @@ theorem det_borderedMatrix_ne_zero_iff [DecidableEq ι] [DecidableEq κ] (hK : K
     (F : Matrix ι κ ℝ) :
     (fromBlocks K F Fᵀ 0).det ≠ 0 ↔
       Function.Injective F.mulVec ∧ ∀ v, K *ᵥ v = 0 → Fᵀ *ᵥ v = 0 → v = 0 := by
-  rw [← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det, ← mulVec_injective_iff_isUnit]
+  refine ⟨fun h ↦ ?_, fun ⟨hF, hker⟩ ↦ mem_nonZeroDivisors_iff_ne_zero.1 <|
+    det_borderedMatrix_mem_nonZeroDivisors K hF fun v hFv hv ↦
+      hker v (hK.dotProduct_mulVec_zero_iff.1 (by simpa only [star_trivial] using hv)) hFv⟩
+  rw [← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det, ← mulVec_injective_iff_isUnit] at h
   -- injectivity of `mulVec` is a trivial kernel of the linear map `mulVecLin`
-  simp only [← coe_mulVecLin, injective_iff_map_eq_zero]
-  simp only [coe_mulVecLin]
-  constructor
-  · intro h
-    refine ⟨fun m hm ↦ ?_, fun u hu hFu ↦ ?_⟩
-    · simpa using congrArg (· ∘ Sum.inr) (h (Sum.elim 0 m)
-        ((hK.fromBlocks_mulVec_eq_zero_iff F 0 m).2 ⟨mulVec_zero _, hm, mulVec_zero _⟩))
-    · simpa using congrArg (· ∘ Sum.inl) (h (Sum.elim u 0)
-        ((hK.fromBlocks_mulVec_eq_zero_iff F u 0).2 ⟨hu, mulVec_zero _, hFu⟩))
-  · rintro ⟨hF, hker⟩ v hv
-    rw [← Sum.elim_comp_inl_inr v] at hv ⊢
-    obtain ⟨hu, hm, hr⟩ := (hK.fromBlocks_mulVec_eq_zero_iff F _ _).1 hv
-    rw [hker _ hu hr, hF _ hm, Sum.elim_zero_zero]
+  simp only [← coe_mulVecLin, injective_iff_map_eq_zero] at h ⊢
+  simp only [coe_mulVecLin] at h ⊢
+  refine ⟨fun m hm ↦ ?_, fun u hu hFu ↦ ?_⟩
+  · simpa using congrArg (· ∘ Sum.inr) (h (Sum.elim 0 m)
+      ((hK.fromBlocks_mulVec_eq_zero_iff F 0 m).2 ⟨mulVec_zero _, hm, mulVec_zero _⟩))
+  · simpa using congrArg (· ∘ Sum.inl) (h (Sum.elim u 0)
+      ((hK.fromBlocks_mulVec_eq_zero_iff F u 0).2 ⟨hu, mulVec_zero _, hFu⟩))
 
 /-- **Solvability of the bordered system**: for a real positive semidefinite matrix `K`, the
 system `K w + F μ = k`, `Fᵀ w = f₀` has a solution whenever `k` is in the range of `K` and `f₀`
@@ -165,8 +185,9 @@ end PosSemidef
 theorem PosDef.det_borderedMatrix_ne_zero [DecidableEq ι] [DecidableEq κ] {K : Matrix ι ι ℝ}
     (hK : K.PosDef) {F : Matrix ι κ ℝ} (hF : Function.Injective F.mulVec) :
     (fromBlocks K F Fᵀ 0).det ≠ 0 :=
-  (hK.posSemidef.det_borderedMatrix_ne_zero_iff F).2
-    ⟨hF, fun _ hv _ ↦ hK.mulVec_injective (hv.trans (mulVec_zero _).symm)⟩
+  mem_nonZeroDivisors_iff_ne_zero.1 <| det_borderedMatrix_mem_nonZeroDivisors K hF fun v _ hv ↦ by
+    by_contra hv0
+    exact (hK.dotProduct_mulVec_pos hv0).ne' (by simpa only [star_trivial] using hv)
 
 /-- `Fᵀ K⁻¹ F` is nonsingular for a real positive definite `K` and a matrix `F` of full column
 rank. -/
