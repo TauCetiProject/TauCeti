@@ -15,11 +15,14 @@ import TauCeti.Algebra.Star.StarAlgHom
 /-!
 # `⋆`-algebra homomorphisms and equivalences on `Pi` types
 
-Single-factor inclusions into dependent products of non-unital `⋆`-algebras and `⋆`-algebra
-equivalences for products indexed by a `Unique` type:
+Single-factor inclusions into dependent products of non-unital `⋆`-algebras, factorwise `⋆`-algebra
+equivalences of dependent products, and `⋆`-algebra equivalences for products indexed by a `Unique`
+type:
 
 * `NonUnitalStarAlgHom.single`: the single-coordinate inclusion `A i →⋆ₙₐ[R] ∀ j, A j` sending `x`
   to `Pi.single i x`.
+* `StarAlgEquiv.piCongrRight`: the `⋆`-algebra equivalence `(∀ i, A i) ≃⋆ₐ[R] ∀ i, B i` given by
+  equivalences `A i ≃⋆ₐ[R] B i` of the factors.
 * `StarAlgEquiv.funUnique`: the `⋆`-algebra equivalence `(ι → A) ≃⋆ₐ[R] A` for `[Unique ι]`, built
   from `AlgEquiv.funUnique`.
 * `NonUnitalStarAlgHom.singleFunUnique`: the single-coordinate inclusion
@@ -93,6 +96,47 @@ end Single
 end NonUnitalStarAlgHom
 
 namespace StarAlgEquiv
+
+section PiCongrRight
+
+variable {R ι : Type*} {A B : ι → Type*} [∀ i, Add (A i)] [∀ i, Add (B i)] [∀ i, Mul (A i)]
+  [∀ i, Mul (B i)] [∀ i, SMul R (A i)] [∀ i, SMul R (B i)] [∀ i, Star (A i)] [∀ i, Star (B i)]
+
+/-- A family of `⋆`-algebra equivalences `A i ≃⋆ₐ[R] B i` gives a `⋆`-algebra equivalence of the
+dependent products. This is the `StarAlgEquiv` version of `AlgEquiv.piCongrRight`. -/
+def piCongrRight (e : ∀ i, A i ≃⋆ₐ[R] B i) : (∀ i, A i) ≃⋆ₐ[R] ∀ i, B i where
+  __ := Equiv.piCongrRight fun i ↦ EquivLike.toEquiv (e i)
+  map_mul' x y := funext fun i ↦ map_mul (e i) (x i) (y i)
+  map_add' x y := funext fun i ↦ map_add (e i) (x i) (y i)
+  map_star' x := funext fun i ↦ map_star (e i) (x i)
+  map_smul' r x := funext fun i ↦ map_smul (e i) r (x i)
+
+/-- `StarAlgEquiv.piCongrRight` applies the given equivalence in every factor. -/
+@[simp]
+theorem piCongrRight_apply (e : ∀ i, A i ≃⋆ₐ[R] B i) (x : ∀ i, A i) (i : ι) :
+    piCongrRight e x i = e i (x i) :=
+  (rfl)
+
+/-- The inverse of `StarAlgEquiv.piCongrRight` is given by the inverses in the factors. -/
+@[simp]
+theorem piCongrRight_symm (e : ∀ i, A i ≃⋆ₐ[R] B i) :
+    (piCongrRight e).symm = piCongrRight fun i ↦ (e i).symm :=
+  (rfl)
+
+/-- `StarAlgEquiv.piCongrRight` sends the identities of the factors to the identity. -/
+@[simp]
+theorem piCongrRight_refl :
+    (piCongrRight fun i ↦ .refl R (A i)) = .refl R (∀ i, A i) :=
+  (rfl)
+
+/-- `StarAlgEquiv.piCongrRight` is compatible with composition. -/
+@[simp]
+theorem piCongrRight_trans {C : ι → Type*} [∀ i, Add (C i)] [∀ i, Mul (C i)] [∀ i, SMul R (C i)]
+    [∀ i, Star (C i)] (e₁ : ∀ i, A i ≃⋆ₐ[R] B i) (e₂ : ∀ i, B i ≃⋆ₐ[R] C i) :
+    (piCongrRight e₁).trans (piCongrRight e₂) = piCongrRight fun i ↦ (e₁ i).trans (e₂ i) :=
+  (rfl)
+
+end PiCongrRight
 
 section Unique
 

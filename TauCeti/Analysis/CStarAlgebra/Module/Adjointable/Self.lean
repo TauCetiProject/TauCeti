@@ -41,7 +41,8 @@ module-compact.
 
 * `TauCeti.AdjointableMap.mulLeft A a`: left multiplication by `a` as an adjointable operator on
   the right self-module, with adjoint `mulLeft A (star a)` (`adjoint_mulLeft`) and norm `‖a‖`
-  (`norm_mulLeft`).
+  (`norm_mulLeft`). If `A` has a left unit, every adjointable operator is of this form
+  (`mulLeft_surjective_of_forall_mul_eq`).
 * `TauCeti.AdjointableMap.mulLeftStarHom A`: the isometric `⋆`-homomorphism `a ↦ L_a`.
 * `TauCeti.AdjointableMap.toSpanSingleton A x`: for a vector `x` of any right Hilbert `A`-module,
   the adjointable map `a ↦ x a` out of the right self-module, with adjoint `y ↦ ⟨x, y⟩_A`.
@@ -156,6 +157,12 @@ theorem mulLeft_injective : Function.Injective (mulLeft A) :=
 @[simp]
 theorem mulLeft_inj {a b : A} : mulLeft A a = mulLeft A b ↔ a = b :=
   mulLeft_injective.eq_iff
+
+/-- If `A` has a left unit `e`, then every adjointable operator `T` on the right self-module of `A`
+is a left multiplication, namely by `T e`. -/
+theorem mulLeft_surjective_of_forall_mul_eq {e : A} (he : ∀ a, e * a = a) :
+    Function.Surjective (mulLeft A) := fun T ↦
+  ⟨T e, ext fun x ↦ by simpa [he] using (T.map_smul_coeff (op x) e).symm⟩
 
 theorem continuous_mulLeft : Continuous (mulLeft A) :=
   (isometry_mulLeftStarHom (A := A)).continuous
