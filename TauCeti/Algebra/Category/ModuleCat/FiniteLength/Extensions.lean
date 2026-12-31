@@ -7,12 +7,13 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.SerreClass.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
+import TauCeti.RingTheory.Length
 
 /-!
 # Finite-length modules form a Serre class
 
-Finite length passes to submodules and quotients. Additivity of length in short
-exact sequences gives closure under extensions. In particular, a finite flag
+Finite length passes to submodules and quotients. The length bound for an exact
+pair gives closure under extensions. In particular, a finite flag
 of finite-length modules has finite length.
 -/
 
@@ -32,9 +33,7 @@ instance : (isFiniteLength.{u} R).IsSerreClass where
     exact h.of_surjective ((ModuleCat.epi_iff_surjective p).mp hp)
   prop_X₂_of_shortExact {S} hS h₁ h₃ := by
     rw [isFiniteLength_iff, ← Module.length_ne_top_iff] at h₁ h₃ ⊢
-    rw [Module.length_eq_add_of_exact S.f.hom S.g.hom hS.moduleCat_injective_f
-      hS.moduleCat_surjective_g
-      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact S).mp hS.exact)]
-    exact WithTop.add_ne_top.mpr ⟨h₁, h₃⟩
+    exact TauCeti.length_ne_top_of_exact
+      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact S).mp hS.exact) h₁ h₃
 
 end ModuleCat

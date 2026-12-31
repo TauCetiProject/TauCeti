@@ -47,11 +47,11 @@ theorem ker_eq_standardKernel_of_triangular (i : I)
     (hs : D.supportedOn (Set.Iic i) (ModuleCat.of R (LinearMap.range (q i).hom)))
     (hk : ExactStructure.filteredBy V (Set.Ioi i) (ModuleCat.of R (LinearMap.ker (q i).hom)))
     (hq : ∀ j ∈ Set.Ioi i, Epi (q j)) :
-    LinearMap.ker (q i).hom = standardKernel D.P i :=
-  le_antisymm
-    (le_standardKernel_of_hasFiniteFlag D.P i hk (fun _ hj _ ↦ not_le_of_gt hj)
-      (fun _ _ _ ↦ inferInstance) (fun j hj _ ↦ ⟨q j, hq j hj⟩))
-    ((standardKernel_le_ker_iff_supportedOn_range D i (q i)).mpr hs)
+    LinearMap.ker (q i).hom = standardKernel D.P i := by
+  rw [← LinearMap.ker_rangeRestrict (q i).hom] at hk ⊢
+  exact ker_eq_standardKernel_of_hasFiniteFlag D.P i (ModuleCat.ofHom (q i).hom.rangeRestrict)
+    ((D.supportedOn_iff _ _).mp hs) (s := Set.Ioi i)
+    (fun _ hj ↦ not_le_of_gt hj) (fun _ _ ↦ inferInstance) hk (fun j hj ↦ ⟨q j, hq j hj⟩)
 
 /-- If the target at `i` is lower-supported, a flag of the kernel by higher candidates
 identifies the standard kernel. Only the higher presentations need to be epimorphisms. -/
