@@ -15,7 +15,9 @@ linear map between them that intertwines the actions of `𝔤`, `K` and `G`. For
 representations, with `G` the finite adelic group, this is the usual notion of isomorphism.
 Equivalence is an equivalence relation, it preserves irreducibility and admissibility, and it is
 compatible with twisting by characters. Twisting is an action of the group of characters up to
-equivalence.
+equivalence. If a module is equivalent to its own twist by a character that is smooth on `G`, as the
+space of automorphic forms is by multiplication by an automorphic character, then its irreducible
+admissible subquotients are stable under this twist.
 
 ## Main definitions
 
@@ -30,6 +32,8 @@ equivalence.
   `isIrreducibleAdmissibleSubquotientOf_right_iff`, in the namespace
   `TauCeti.GKModule.CommutingAction.IsEquivalent`: invariance of the relation of being an
   (irreducible admissible) subquotient, in both modules.
+* `TauCeti.GKModule.CommutingAction.IsEquivalent.isIrreducibleAdmissibleSubquotientOf_twist_iff`:
+  stability of the irreducible admissible subquotients of a module equivalent to its twist.
 * `TauCeti.GKModule.CommutingAction.isEquivalent_twist_twist_iff`: two modules are equivalent
   exactly when their twists by the same characters are.
 * `TauCeti.GKModule.CommutingAction.isEquivalent_twist_one`,
@@ -81,15 +85,14 @@ theorem trans (h : A.IsEquivalent B) (h' : B.IsEquivalent C) : A.IsEquivalent C 
   obtain ⟨q', hq', hb'⟩ := h'
   exact ⟨q'.comp q, hq'.comp_gkModuleHom hq, by rw [Hom.coe_comp]; exact hb'.comp hb⟩
 
-/-- Equivalent modules occur as subquotients of the same modules. -/
-theorem isSubquotientOf_iff (h : A.IsEquivalent B) : A.IsSubquotientOf C ↔ B.IsSubquotientOf C := by
-  obtain ⟨q, hq, hb⟩ := h
-  exact isSubquotientOf_iff_of_bijective q hq hb
-
 /-- A module occurs as a subquotient of every module equivalent to it. -/
 theorem isSubquotientOf (h : A.IsEquivalent B) : A.IsSubquotientOf B := by
   obtain ⟨q, hq, hb⟩ := h
   exact isSubquotientOf_of_injective q hq hb.1
+
+/-- Equivalent modules occur as subquotients of the same modules. -/
+theorem isSubquotientOf_iff (h : A.IsEquivalent B) : A.IsSubquotientOf C ↔ B.IsSubquotientOf C :=
+  ⟨h.symm.isSubquotientOf.trans, h.isSubquotientOf.trans⟩
 
 /-- Equivalent modules have the same subquotients. -/
 theorem isSubquotientOf_right_iff (h : A.IsEquivalent B) :
@@ -155,9 +158,11 @@ theorem isAdmissible_iff (h : A.IsEquivalent B) : A.IsAdmissible ↔ B.IsAdmissi
 
 /-- Equivalent modules occur as irreducible admissible subquotients of the same modules. -/
 theorem isIrreducibleAdmissibleSubquotientOf_iff (h : A.IsEquivalent B) :
-    A.IsIrreducibleAdmissibleSubquotientOf C ↔ B.IsIrreducibleAdmissibleSubquotientOf C := by
-  obtain ⟨q, hq, hb⟩ := h
-  exact isIrreducibleAdmissibleSubquotientOf_iff_of_bijective q hq hb
+    A.IsIrreducibleAdmissibleSubquotientOf C ↔ B.IsIrreducibleAdmissibleSubquotientOf C :=
+  ⟨fun hA ↦ ⟨h.isIrreducible_iff.1 hA.isIrreducible, h.isAdmissible_iff.1 hA.isAdmissible,
+      h.isSubquotientOf_iff.1 hA.isSubquotientOf⟩,
+    fun hB ↦ ⟨h.isIrreducible_iff.2 hB.isIrreducible, h.isAdmissible_iff.2 hB.isAdmissible,
+      h.isSubquotientOf_iff.2 hB.isSubquotientOf⟩⟩
 
 /-- Equivalent modules have the same irreducible admissible subquotients. -/
 theorem isIrreducibleAdmissibleSubquotientOf_right_iff (h : A.IsEquivalent B) :
@@ -166,6 +171,17 @@ theorem isIrreducibleAdmissibleSubquotientOf_right_iff (h : A.IsEquivalent B) :
       h.isSubquotientOf_right_iff.1 hC.isSubquotientOf⟩,
     fun hC ↦ ⟨hC.isIrreducible, hC.isAdmissible,
       h.isSubquotientOf_right_iff.2 hC.isSubquotientOf⟩⟩
+
+/-- **Stability of irreducible admissible subquotients under twisting.** Let `ω` be smooth and
+suppose that the ambient module `A` is equivalent to its twist by `(χ, ω)`. Then a twist by `(χ, ω)`
+is an irreducible admissible subquotient of `A` exactly when the original module is. -/
+theorem isIrreducibleAdmissibleSubquotientOf_twist_iff [SeparatelyContinuousMul G]
+    {χ : PairCharacter Ad} {ω : G →* kˣ} (h : (A.twist χ ω).IsEquivalent A)
+    (hω : IsSmoothCharacter ω) :
+    (B.twist χ ω).IsIrreducibleAdmissibleSubquotientOf A ↔
+      B.IsIrreducibleAdmissibleSubquotientOf A :=
+  h.isIrreducibleAdmissibleSubquotientOf_right_iff.symm.trans
+    (CommutingAction.isIrreducibleAdmissibleSubquotientOf_twist_iff hω)
 
 end IsEquivalent
 

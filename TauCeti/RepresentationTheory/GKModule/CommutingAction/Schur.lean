@@ -22,9 +22,9 @@ follow from Schur's lemma for `(𝔤, K)`-modules. However, every vector is fixe
 subgroup `J` of `G`, and the `J`-fixed vectors form an admissible `(𝔤, K)`-module. An endomorphism
 has an eigenvector there, and its eigenspace in `M` is stable under the three actions.
 
-Two consequences are drawn here. The centre of the enveloping algebra acts by scalars if it commutes
-with `K`, so `M` has an infinitesimal character. If `𝔤`, `K` and `G` are all commutative and `K`
-acts trivially on `𝔤`, as for a torus, then `M` is a line.
+Three consequences are drawn here. The centre of `G` acts by scalars. The centre of the enveloping
+algebra acts by scalars if it commutes with `K`, so `M` has an infinitesimal character. If `𝔤`, `K`
+and `G` are all commutative and `K` acts trivially on `𝔤`, as for a torus, then `M` is a line.
 
 ## Main statements
 

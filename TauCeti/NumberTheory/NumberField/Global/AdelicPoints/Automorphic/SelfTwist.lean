@@ -9,11 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Character
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.SelfTwist
-import TauCeti.RepresentationTheory.GKModule.CommutingAction.Schur
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TotallyDisconnected
-import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
-import TauCeti.Topology.Algebra.PointTopology.Separation
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Schur
 
 /-!
 # Self-twists by Hecke characters and the non-CM condition
@@ -187,13 +183,6 @@ theorem finitePart_characterValue_eq_one_of_mem_heckeSelfTwists_of_forall_apply_
   have h := snd_apply_eq_one_of_mem_selfTwists_of_forall_apply_eq_smul (Subgroup.mem_comap.1 hη) hz
   rwa [GroupLike.heckeTwistCharacter_snd, GroupLike.finitePart_heckeCharacterComp] at h
 
-/-- The central finite adelic points act on an irreducible admissible module by scalars. -/
-private theorem IsIrreducible.exists_forall_apply_eq_smul_of_mem_center (hA : A.IsIrreducible)
-    (hadm : A.IsAdmissible) {z : FiniteAdelicPoints (𝓞 K) K H}
-    (hz : z ∈ Subgroup.center (FiniteAdelicPoints (𝓞 K) K H)) : ∃ c : ℂ, ∀ v, A.ρ z v = c • v := by
-  obtain ⟨J⟩ := (inferInstance : Nonempty (CompactOpenSubgroup (FiniteAdelicPoints (𝓞 K) K H)))
-  exact hA.exists_forall_ρ_apply_eq_smul_of_mem_center hadm ⟨J.toOpenSubgroup, J.isCompact'⟩ hz
-
 /-- A self-twist `η` along `χ` of an irreducible admissible module is trivial on the values of `χ`
 at the central finite adelic points. -/
 theorem IsIrreducible.finitePart_characterValue_eq_one_of_mem_heckeSelfTwists
@@ -201,7 +190,7 @@ theorem IsIrreducible.finitePart_characterValue_eq_one_of_mem_heckeSelfTwists
     {z : FiniteAdelicPoints (𝓞 K) K H} (hz : z ∈ Subgroup.center (FiniteAdelicPoints (𝓞 K) K H)) :
     η.finitePart (χ.characterValue (FiniteAdeleRing (𝓞 K) K) z) = 1 := by
   have := hA.nontrivial
-  obtain ⟨c, hc⟩ := hA.exists_forall_apply_eq_smul_of_mem_center hadm hz
+  obtain ⟨c, hc⟩ := hA.exists_forall_ρ_apply_eq_smul_of_mem_center_finiteAdelicPoints hadm hz
   exact finitePart_characterValue_eq_one_of_mem_heckeSelfTwists_of_forall_apply_eq_smul hη hc
 
 end
@@ -249,7 +238,7 @@ theorem IsIrreducible.pow_eq_one_of_mem_heckeSelfTwists (hA : A.IsIrreducible)
     (hη : η ∈ A.heckeSelfTwists (determinantGroupLike K n)) : η ^ n = 1 :=
   have := hA.nontrivial
   pow_eq_one_of_mem_heckeSelfTwists_of_forall_mem_center
-    (fun _ ↦ hA.exists_forall_apply_eq_smul_of_mem_center hadm) hη
+    (fun _ ↦ hA.exists_forall_ρ_apply_eq_smul_of_mem_center_finiteAdelicPoints hadm) hη
 
 end GeneralLinear
 

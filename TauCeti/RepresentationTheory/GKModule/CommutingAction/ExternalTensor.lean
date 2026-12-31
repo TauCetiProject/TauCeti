@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.GKModule.Tensor.Basic
 public import TauCeti.RepresentationTheory.GKModule.Trivial
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction
 public import TauCeti.RepresentationTheory.Intertwining.Transport
+import TauCeti.RepresentationTheory.GKModule.CommutingAction.Equivalence
 
 /-!
 # Tensoring a `(𝔤, K)`-module with a representation of another group
@@ -132,9 +133,9 @@ theorem isIrreducibleAdmissibleSubquotientOf_externalTensor_iff_of_bijective
     (q : M.Hom N) (hq : Function.Bijective q) (e : σ.Equiv τ) :
     (M.externalTensor σ).IsIrreducibleAdmissibleSubquotientOf A ↔
       (N.externalTensor τ).IsIrreducibleAdmissibleSubquotientOf A :=
-  CommutingAction.isIrreducibleAdmissibleSubquotientOf_iff_of_bijective
-    (q.tensor (Hom.trivial Ad e.toLinearMap))
-    (q.isIntertwiningMap_externalTensor e.toIntertwiningMap)
-    (Hom.tensor_bijective hq (Hom.trivial_bijective e.toLinearEquiv.bijective))
+  (CommutingAction.isEquivalent_iff.2 ⟨q.tensor (Hom.trivial Ad e.toLinearMap),
+    q.isIntertwiningMap_externalTensor e.toIntertwiningMap,
+    Hom.tensor_bijective hq (Hom.trivial_bijective e.toLinearEquiv.bijective)⟩
+    ).isIrreducibleAdmissibleSubquotientOf_iff
 
 end TauCeti.GKModule
