@@ -22,9 +22,8 @@ Let `O` be a local ring whose residue field `κ` is finite with `q` elements, an
 of `A` is a map of `O`-algebras, the Frobenius, and its fixed points form a subalgebra.
 Geometrically these are the locally constant functions with values in `κ`: if the spectrum of `A` is
 connected, then the subalgebra is the image of `O`. For a given `κ`-algebra structure on `A` the
-Frobenius is `FiniteField.frobeniusAlgHom κ A`, and the subalgebra is
-`TauCeti.FiniteField.frobeniusFixedSubalgebra κ A 1`; here `A` is only an `O`-algebra, and the
-fixed points are an `O`-subalgebra.
+subalgebra is `TauCeti.FiniteField.frobeniusFixedSubalgebra κ A 1`; here `A` is only an
+`O`-algebra, and the fixed points are an `O`-subalgebra.
 
 If `A` is complete for a power-multiplicative ring seminorm, then approximate solutions are close to
 solutions, see `IsPowMul.exists_mem_frobeniusFixedSubalgebra_apply_sub_le`.
@@ -144,6 +143,20 @@ theorem frobeniusFixedSubalgebraMap_comp {A'' : Type*} [CommSemiring A''] [Algeb
 
 end Map
 
+/-- If the spectrum of `A` is connected, then the solutions of `a ^ q = a` are the images of the
+elements of `O`. -/
+theorem frobeniusFixedSubalgebra_eq_bot [PreconnectedSpace (PrimeSpectrum A)] :
+    frobeniusFixedSubalgebra h = ⊥ := by
+  refine le_bot_iff.1 fun a ha ↦ ?_
+  -- As an algebra over the ring `O`, the semiring `A` is a ring.
+  let : CommRing A := { Algebra.semiringToRing O with mul_comm := mul_comm }
+  let := (TauCeti.residueFieldLift (algebraMap O A) h).toAlgebra
+  obtain ⟨x, rfl⟩ := (TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap
+    (K := ResidueField O) a).1 (mem_frobeniusFixedSubalgebra.1 ha)
+  obtain ⟨y, rfl⟩ := residue_surjective x
+  rw [RingHom.algebraMap_toAlgebra, TauCeti.residueFieldLift_residue]
+  exact algebraMap_mem _ y
+
 end CommSemiring
 
 section CommRing
@@ -158,18 +171,6 @@ theorem restrictScalars_frobeniusFixedSubalgebra [Fintype (ResidueField O)]
       frobeniusFixedSubalgebra h := by
   ext a
   simp
-
-/-- If the spectrum of `A` is connected, then the solutions of `a ^ q = a` are the images of the
-elements of `O`. -/
-theorem frobeniusFixedSubalgebra_eq_bot [PreconnectedSpace (PrimeSpectrum A)] :
-    frobeniusFixedSubalgebra h = ⊥ := by
-  refine le_bot_iff.1 fun a ha ↦ ?_
-  let := (TauCeti.residueFieldLift (algebraMap O A) h).toAlgebra
-  obtain ⟨x, rfl⟩ := (TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap
-    (K := ResidueField O) a).1 (mem_frobeniusFixedSubalgebra.1 ha)
-  obtain ⟨y, rfl⟩ := residue_surjective x
-  rw [RingHom.algebraMap_toAlgebra, TauCeti.residueFieldLift_residue]
-  exact algebraMap_mem _ y
 
 end CommRing
 

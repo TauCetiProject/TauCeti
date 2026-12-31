@@ -107,7 +107,7 @@ public section
 
 namespace TauCeti.RamifiedWittVector
 
-open IsLocalRing Filter Topology
+open _root_.IsLocalRing TauCeti.IsLocalRing Filter Topology
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]

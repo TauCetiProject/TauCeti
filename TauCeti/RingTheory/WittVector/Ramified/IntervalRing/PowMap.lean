@@ -20,12 +20,12 @@ Teichmüller monomials `πⁱ [a]` are dense in `B_[r,s]`. For a general `A` the
 
 The `qⁿ`-th power map of `A` is isometric from the seminorm `f` to the seminorm `f ^ (1 / qⁿ)`
 (`TauCeti.IsLocalRing.rootSeminorm`). So it induces an isometric map `Ψₙ` from `B_[r,s]` to the
-interval ring of `A` for the seminorm `f ^ (1 / qⁿ)`. The source should be seen as a subring of the target,
-which contains the `qⁿ`-th roots of the elements of `A`: for perfect `A`, the element `V ^ n [a]` of
-`B_[r,s]` is `πⁿ [a ^ (1 / qⁿ)]`, and for every `A`, its image under `Ψₙ` is the monomial `πⁿ [a]`.
-In this way every element of `B_[r,s]` is approximated by a finite sum of monomials in the larger
-ring. This replaces a passage to the perfection of `A`, and norm estimates for monomials apply to
-all `A`.
+interval ring of `A` for the seminorm `f ^ (1 / qⁿ)`. The source should be seen as a subring of the
+target, which contains the `qⁿ`-th roots of the elements of `A`: for perfect `A`, the element
+`V ^ n [a]` of `B_[r,s]` is `πⁿ [a ^ (1 / qⁿ)]`, and for every `A`, its image under `Ψₙ` is the
+monomial `πⁿ [a]`. In this way every element of `B_[r,s]` is approximated by a finite sum of
+monomials in the larger ring. This replaces a passage to the perfection of `A`, and norm estimates
+for monomials apply to all `A`.
 
 ## Main definition
 
@@ -49,7 +49,7 @@ public section
 
 namespace TauCeti.RamifiedWittVector
 
-open IsLocalRing
+open _root_.IsLocalRing TauCeti.IsLocalRing
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)]
   {π : O} [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)]
