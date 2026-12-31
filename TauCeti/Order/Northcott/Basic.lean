@@ -315,15 +315,10 @@ theorem hasSum_iff_ite_le_zero_sub_summatory {G : Type*} [AddCommGroup G] [Topol
   have hsum : ∀ᶠ s : Finset ι in atTop,
       ∑ i ∈ s, (if (N i : ℝ) ≤ x then 0 else w i) = ∑ i ∈ s, w i - summatory N w x := by
     filter_upwards [eventually_ge_atTop (normLE N x)] with s hs
-    have hhead : ∑ i ∈ s, (if (N i : ℝ) ≤ x then w i else 0) = summatory N w x := by
-      rw [summatory_apply, ← Finset.sum_filter]
-      exact Finset.sum_congr (by ext i; simpa using fun hi ↦ hs ((mem_normLE N).mpr hi))
-        fun _ _ ↦ rfl
-    rw [eq_sub_iff_add_eq, ← hhead, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> simp
+    rw [summatory_apply, ← Finset.sum_sdiff_eq_sub hs]
+    simpa [Finset.piecewise] using Finset.sum_piecewise s (normLE N x) (0 : ι → G) w
   rw [HasSum, HasSum, SummationFilter.unconditional_filter, tendsto_congr' hsum]
-  exact ⟨fun h ↦ by simpa only [sub_eq_add_neg] using h.add_const (-summatory N w x),
-    fun h ↦ by simpa only [sub_add_cancel] using h.add_const (summatory N w x)⟩
+  simp only [sub_eq_add_neg, tendsto_add_const_iff]
 
 /-! ### Identity height on natural numbers -/
 

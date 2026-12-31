@@ -14,6 +14,7 @@ import Mathlib.Data.Set.Countable
 import Mathlib.Logic.Encodable.Basic
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Order.Lattice.Nat
+import TauCeti.Order.Northcott.Countable
 
 /-!
 # Proper profiles
@@ -147,13 +148,10 @@ theorem sup_apply (f g : ProperProfile ι) (i : ι) : (f ⊔ g) i = max (f i) (g
 
 /-- Proper profiles exist exactly on countable index types. -/
 theorem nonempty_iff_countable : Nonempty (ProperProfile ι) ↔ Countable ι := by
-  refine ⟨fun ⟨f⟩ ↦ ?_, fun _ ↦ ?_⟩
-  · refine Set.countable_univ_iff.1 ((Set.countable_iUnion fun r ↦
-      (f.finite_setOf_le r).countable).mono fun i _ ↦ Set.mem_iUnion.2 ⟨f i, ?_⟩)
-    exact (le_rfl : f i ≤ f i)
-  · have := Encodable.ofCountable ι
-    exact ⟨⟨Encodable.encode, ⟨fun r ↦ (Set.finite_Iic r).preimage
-      (Encodable.encode_injective.injOn)⟩⟩⟩
+  refine ⟨fun ⟨f⟩ ↦ Northcott.countable f, fun _ ↦ ?_⟩
+  have := Encodable.ofCountable ι
+  exact ⟨⟨Encodable.encode, ⟨fun r ↦ (Set.finite_Iic r).preimage
+    (Encodable.encode_injective.injOn)⟩⟩⟩
 
 instance [Countable ι] : Nonempty (ProperProfile ι) :=
   nonempty_iff_countable.2 ‹_›

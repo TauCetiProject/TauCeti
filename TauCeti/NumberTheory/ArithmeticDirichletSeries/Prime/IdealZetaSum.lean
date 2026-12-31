@@ -197,8 +197,7 @@ private theorem absNorm_rpow_smul_inv (s : ℝ) (v : HeightOneSpectrum (𝓞 K))
       (Ideal.absNorm v.asIdeal : ℝ) ^ (-s) := by
   have hN : (0 : ℝ) < Ideal.absNorm v.asIdeal :=
     zero_lt_two.trans_le (two_le_absNorm_asIdeal_real v)
-  rw [smul_eq_mul, ← Real.rpow_neg_one, ← Real.rpow_add hN]
-  ring_nf
+  rw [smul_eq_mul, ← div_eq_mul_inv, ← Real.rpow_sub_one hN.ne', neg_sub, sub_sub_cancel_left]
 
 private theorem summable_norm_absNorm_rpow_smul_inv {s : ℝ} (hs : 1 < s) :
     Summable fun v : HeightOneSpectrum (𝓞 K) ↦
@@ -222,7 +221,7 @@ theorem hasSum_absNorm_rpow_primes {s : ℝ} (hs : 1 < s) :
       ((s - 1) * ∫ t in Set.Ioi 1,
         t ^ (-s) * primeSummatory K (fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) t) := by
   have key := hasSum_rpow_neg_smul (fun v : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm v.asIdeal)
-    (fun v ↦ one_le_two.trans (two_le_absNorm_asIdeal_real v)) (sub_pos.mpr hs)
+    (fun v hv ↦ by rw [hv, Nat.cast_zero, inv_zero]) (sub_pos.mpr hs)
     (summable_norm_absNorm_rpow_smul_inv hs)
   simp only [absNorm_rpow_smul_inv] at key
   simpa only [neg_sub, sub_sub_cancel_left, smul_eq_mul] using key

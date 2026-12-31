@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.LinearPMap.Restrict
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Order.Northcott.Countable
 
 /-!
 # Orthonormal eigenbases of self-adjoint operators with compact resolvent
@@ -133,10 +134,8 @@ theorem LinearPMap.HasCompactResolvent.countable_of_eigenbasis
   have hN : Northcott fun k ↦ |lam k| := by
     simpa only [Complex.norm_real, Real.norm_eq_abs] using
       h.northcott_norm_of_orthonormal b.orthonormal hb
-  have huniv : (Set.univ : Set ι) = ⋃ n : ℕ, {k | |lam k| ≤ (n : ℝ)} := by
-    ext k; simp [exists_nat_ge]
-  rw [← Set.countable_univ_iff, huniv]
-  exact Set.countable_iUnion fun n ↦ (hN.finite_le (n : ℝ)).countable
+  exact Northcott.countable_of_isCofinal (fun k ↦ |lam k|)
+    (fun x ↦ Set.exists_range_iff.mpr (exists_nat_ge x)) (Set.countable_range ((↑) : ℕ → ℝ))
 
 variable [CompleteSpace H]
 

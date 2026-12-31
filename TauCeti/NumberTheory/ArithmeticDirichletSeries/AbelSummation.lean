@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.NumberTheory.AbelSummation
 import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Order.Northcott.Countable
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
 
 /-!
@@ -46,8 +47,8 @@ appearing here.
 * `TauCeti.summatory_mul_rpow_neg_le`: a partial-sum bound `C t ^ β` gives an explicit bound for
   the partial sums twisted by `(N i) ^ (-α)`, `α ≥ 0`.
 * `TauCeti.integrableOn_rpow_smul_summatory` and `TauCeti.hasSum_rpow_neg_smul`: if
-  `∑ᵢ (N i) ^ (-α) • w i` converges absolutely, `α > 0`, and `N ≥ 1`, then its sum is the
-  absolutely convergent integral `α ∫_1^∞ t ^ (-α - 1) • A(t) dt`.
+  `∑ᵢ (N i) ^ (-α) • w i` converges absolutely, `α > 0`, and `w` vanishes where `N` does, then its
+  sum is the absolutely convergent integral `α ∫_1^∞ t ^ (-α - 1) • A(t) dt`.
 * `TauCeti.integrableOn_mul_summatory`: a summatory function times an integrable factor is
   integrable on a compact interval, so the integrals above are genuine.
 * `TauCeti.summatory_mul_le_of_summatory_le` and `TauCeti.tsum_mul_le_of_summatory_le`: for a
@@ -495,10 +496,8 @@ private theorem summable_integral_norm_summatoryRay {w : ι → E} (hα : 0 < α
       α⁻¹ • max 1 (N i : ℝ) ^ (-α) • ‖w i‖ := by
     rw [← integral_summatoryRay N (fun i ↦ ‖w i‖) hα i]
     refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 1 < t) ↦ ?_
-    by_cases hi : t ∈ Set.Ici (N i : ℝ)
-    · simp only [summatoryRay, Set.indicator_of_mem hi, norm_smul, smul_eq_mul,
-        Real.norm_of_nonneg (Real.rpow_nonneg (zero_lt_one.trans ht).le _)]
-    · simp only [summatoryRay, Set.indicator_of_notMem hi, norm_zero]
+    simp only [summatoryRay, Set.indicator_apply, apply_ite norm, norm_zero, norm_smul, smul_eq_mul,
+      Real.norm_of_nonneg (Real.rpow_nonneg (zero_lt_one.trans ht).le _)]
   simp_rw [hnorm]
   refine Summable.const_smul _ (h.congr_cofinite ?_)
   filter_upwards [(Northcott.finite_le (h := N) 0).compl_mem_cofinite] with i hi
@@ -506,37 +505,35 @@ private theorem summable_integral_norm_summatoryRay {w : ι → E} (hα : 0 < α
   rw [max_eq_right hi, norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _),
     smul_eq_mul]
 
-include N in
-private theorem countable_of_northcott : Countable ι :=
-  Set.countable_univ_iff.mp <|
-    (Set.countable_iUnion fun n : ℕ ↦ (Northcott.finite_le (h := N) n).countable).mono
-      fun i _ ↦ Set.mem_iUnion.mpr ⟨N i, le_refl (N i)⟩
-
 /-- If `∑ᵢ (N i) ^ (-α) • w i` converges absolutely for some `α > 0`, then
 `t ↦ t ^ (-α - 1) • summatory N w t` is integrable on `(1, ∞)`. -/
 theorem integrableOn_rpow_smul_summatory {w : ι → E} (hα : 0 < α)
     (h : Summable fun i ↦ ‖(N i : ℝ) ^ (-α) • w i‖) :
     IntegrableOn (fun t ↦ t ^ (-α - 1) • summatory N w t) (Set.Ioi 1) :=
-  have := countable_of_northcott N
+  have := Northcott.countable N
   integrable_of_hasSum_of_summable_integral_norm (integrableOn_summatoryRay N w hα)
     (summable_integral_norm_summatoryRay N hα h) (.of_forall (hasSum_summatoryRay N w α))
 
-/-- **A Dirichlet series as the integral of its summatory function.** Let every index have `N`-value
-at least `1`. If `∑ᵢ (N i) ^ (-α) • w i` converges absolutely for some `α > 0`, then its sum is
-`α ∫_1^∞ t ^ (-α - 1) • A(t) dt`, where `A = summatory N w`.
+/-- **A Dirichlet series as the integral of its summatory function.** If
+`∑ᵢ (N i) ^ (-α) • w i` converges absolutely for some `α > 0`, and `w i = 0` whenever `N i = 0`,
+then its sum is `α ∫_1^∞ t ^ (-α - 1) • A(t) dt`, where `A = summatory N w`.
 
 No growth bound on `A` is assumed: each index is integrated over its own ray `[N i, ∞)`. For
 complex sequences on `ℕ` and complex exponents, see
 `LSeriesSummable.integral_summatory_mul_cpow`. -/
-theorem hasSum_rpow_neg_smul [CompleteSpace E] (hN : ∀ i, 1 ≤ (N i : ℝ)) {w : ι → E} (hα : 0 < α)
-    (h : Summable fun i ↦ ‖(N i : ℝ) ^ (-α) • w i‖) :
+theorem hasSum_rpow_neg_smul [CompleteSpace E] {w : ι → E} (hw₀ : ∀ i, N i = 0 → w i = 0)
+    (hα : 0 < α) (h : Summable fun i ↦ ‖(N i : ℝ) ^ (-α) • w i‖) :
     HasSum (fun i ↦ (N i : ℝ) ^ (-α) • w i)
       (α • ∫ t in Set.Ioi 1, t ^ (-α - 1) • summatory N w t) := by
-  have := countable_of_northcott N
+  have := Northcott.countable N
   have key := (hasSum_integral_of_summable_integral_norm (integrableOn_summatoryRay N w hα)
     (summable_integral_norm_summatoryRay N hα h)).const_smul α
+  have hmax (i : ι) : max 1 (N i : ℝ) ^ (-α) • w i = (N i : ℝ) ^ (-α) • w i := by
+    rcases Nat.eq_zero_or_pos (N i) with hi | hi
+    · rw [hw₀ i hi, smul_zero, smul_zero]
+    · rw [max_eq_right (Nat.one_le_cast.mpr hi)]
   simpa only [(hasSum_summatoryRay N w α _).tsum_eq, integral_summatoryRay N w hα,
-    smul_inv_smul₀ hα.ne', max_eq_right (hN _)] using key
+    smul_inv_smul₀ hα.ne', hmax] using key
 
 end Mellin
 
