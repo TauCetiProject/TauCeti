@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.KloostermanSum.Conductor
 public import TauCeti.NumberTheory.KloostermanSum.LowMoments
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
 /-!
 # Euler factors of the Kloosterman moment motives
@@ -145,11 +146,8 @@ theorem kloostermanOddEulerFactorInv_two_right (k : ℕ) :
     kloostermanOddEulerFactorInv k 2 = symPowerKloostermanMomentSeries 2 k * (1 - X)⁻¹ := by
   rw [kloostermanOddEulerFactorInv_def, kloostermanThetaPlus_two, prod_empty, mul_one]
 
-/-- `(1 - X) (1 - X)⁻¹ = 1` in `ℂ⟦X⟧`. -/
-private theorem one_sub_X_mul_inv : (1 - X : ℂ⟦X⟧) * (1 - X)⁻¹ = 1 :=
-  PowerSeries.mul_inv_cancel _ (by simp)
-
 /-- For `k = 1` every inverse Euler factor is `1`. -/
+@[simp]
 theorem kloostermanOddEulerFactorInv_one (p : ℕ) [Fact p.Prime] :
     kloostermanOddEulerFactorInv 1 p = 1 := by
   have hp := (Fact.out : p.Prime).two_le
@@ -233,6 +231,7 @@ theorem constantCoeff_kloostermanEvenEulerFactor (k p : ℕ) :
   · exact map_one _
 
 /-- For `k = 2` every inverse Euler factor is `1`. -/
+@[simp]
 theorem kloostermanEvenEulerFactorInv_two (p : ℕ) [Fact p.Prime] :
     kloostermanEvenEulerFactorInv 2 p = 1 := by
   rw [kloostermanEvenEulerFactorInv_def, ite_eq_right (by decide),
@@ -253,8 +252,7 @@ theorem kloostermanEvenEulerFactor_two : kloostermanEvenEulerFactor 2 = 1 := by
 theorem kloostermanEvenEulerFactorInv_four (p : ℕ) [Fact p.Prime] (hp : p ≠ 2) :
     kloostermanEvenEulerFactorInv 4 p = 1 := by
   rw [kloostermanEvenEulerFactorInv_def, ite_eq_left dvd_rfl, symPowerKloostermanMomentSeries_four,
-    ite_eq_right hp, mul_right_comm (1 - X), one_sub_X_mul_inv, one_mul]
-  exact PowerSeries.mul_inv_cancel _ (by simp)
+    ite_eq_right hp, mul_right_comm (1 - X), one_sub_X_mul_inv, one_mul, one_sub_C_mul_X_mul_inv]
 
 /-- For `k = 4` every Euler factor is `1`. -/
 @[simp]

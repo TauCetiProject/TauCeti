@@ -21,7 +21,7 @@ Kloosterman sums an `L`-function, the Euler product of the local factors
 `TauCeti.kloostermanOddEulerFactor` (odd `k`) and `TauCeti.kloostermanEvenEulerFactor` (even `k`,
 over the odd primes), and complete it by a power of the conductor and the gamma factor
 `G_d(s) = π^{-ds/2} ∏_{j=1}^d Γ((s - j)/2)` (`TauCeti.kloostermanGammaFactor`), where `d` is the
-dimension `d_k = ⌊(k - 1)/2⌋ - δ_{4 ∣ k}` of the moment motive:
+dimension `d_k = ⌊(k - 1)/2⌋ - δ_{4 ∣ k}` of the moment motive (`TauCeti.kloostermanMiddleDim`):
 
 * for odd `k`, `Λ_k(s) = N_k^{s/2} G_{d_k}(s) L_k(s)`, with `N_k` the odd conductor
   `TauCeti.kloostermanOddConductor k` and `d_k = (k - 1)/2` [FSY, Theorem 1.2];
@@ -33,9 +33,12 @@ dimension `d_k = ⌊(k - 1)/2⌋ - δ_{4 ∣ k}` of the moment motive:
 The `L`-function is the `L`-series of the formal Euler product
 `ArithmeticFunction.eulerProduct` of the local factors, whose `n`-th coefficient is
 `∏_{p^j ∥ n} [T^j] L_k(p; T)`. Where this `L`-series converges absolutely, it is the product of the
-local factors evaluated at `p^{-s}`. Fresán, Sabbah and Yu prove that `Λ_k` and `Λ'_k` continue
-meromorphically to `ℂ` and satisfy functional equations under `s ↦ k + 2 - s`; this needs the
-potential automorphy of the moment motives and is not proved here.
+local factors evaluated at `p^{-s}`. For odd `k`, Fresán, Sabbah and Yu prove that `Λ_k` continues
+meromorphically to `ℂ` and satisfies `Λ_k(k + 2 - s) = Λ_k(s)` [FSY, Theorem 1.2]. For even `k`,
+their functional equation [FSY, Theorem 1.3] is not one for `Λ'_k` itself: it holds, up to a sign
+`ε_k`, for `Λ'_k` multiplied by the conductor and Euler factor at `2`, which are not known
+explicitly. Both results need the potential automorphy of the moment motives and are not proved
+here.
 
 This file proves the formal properties of the completed functions: the Euler product, the effect
 of removing finitely many Euler factors, the comparison with the standard completion by the real
@@ -46,7 +49,6 @@ character of `ℚ(√-3)`.
 
 ## Main definitions
 
-* `TauCeti.kloostermanMiddleDim k`: the dimension `d_k` of the moment motive.
 * `TauCeti.kloostermanOddLFunction k s`, `TauCeti.kloostermanEvenLFunction k s`: the `L`-functions
   `L_k(s)` and `L'_k(s)`.
 * `TauCeti.kloostermanOddCompletedLFunction k s`, `TauCeti.kloostermanEvenCompletedLFunction k s`:
@@ -70,8 +72,8 @@ character of `ℚ(√-3)`.
 ## References
 
 * [FSY] J. Fresán, C. Sabbah and J.-D. Yu, *Hodge theory of Kloosterman connections*, Duke Math.
-  J. **171** (2022), 1649–1747, §1.1 (Theorems 1.2 and 1.3), (4.13) for `d_k`, and (5.13)–(5.14)
-  and (5.22) for the Euler factors and conductors.
+  J. **171** (2022), 1649–1747, §1.1 (Theorems 1.2 and 1.3), and (5.13)–(5.14) and (5.22) for the
+  Euler factors and conductors.
 -/
 
 public section
@@ -81,24 +83,6 @@ noncomputable section
 open Complex PowerSeries Finset ArithmeticFunction
 
 namespace TauCeti
-
-/-! ### The dimension of the moment motive -/
-
-/-- The dimension `d_k = ⌊(k - 1)/2⌋ - δ_{4 ∣ k}` of the `k`-th moment motive for `k ≥ 1`
-[FSY, (4.13)]: the number of gamma factors in its completed `L`-function. It unfolds by
-`kloostermanMiddleDim_def`. -/
-def kloostermanMiddleDim (k : ℕ) : ℕ :=
-  (k - 1) / 2 - if 4 ∣ k then 1 else 0
-
-theorem kloostermanMiddleDim_def (k : ℕ) :
-    kloostermanMiddleDim k = (k - 1) / 2 - if 4 ∣ k then 1 else 0 :=
-  (rfl)
-
-/-- For odd `k` the dimension of the moment motive is `(k - 1)/2`. -/
-theorem kloostermanMiddleDim_of_odd {k : ℕ} (hk : Odd k) :
-    kloostermanMiddleDim k = (k - 1) / 2 := by
-  rw [kloostermanMiddleDim_def, ite_eq_right fun h ↦ (Nat.not_even_iff_odd.mpr hk)
-    (even_iff_two_dvd.mpr ((by norm_num : 2 ∣ 4).trans h)), Nat.sub_zero]
 
 /-! ### The `L`-functions -/
 
@@ -188,11 +172,10 @@ theorem kloostermanOddLFunction_three (s : ℂ) :
     cpow_ofNat, hf hn]
   refine Finsupp.prod_congr fun p hp ↦ ?_
   have := Fact.mk (Nat.prime_of_mem_primeFactors (Nat.support_factorization n ▸ hp))
-  have hgeom (a : ℂ) : (1 - C a * X)⁻¹ = mk fun n ↦ a ^ n :=
-    ((eq_inv_iff_mul_eq_one (by simp)).mpr (powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one a)).symm
   have hχ := map_pow (legendreSym.hom 3) (p : ℤ) (n.factorization p)
   rw [legendreSym.hom_apply, legendreSym.hom_apply] at hχ
-  simp only [kloostermanOddEulerFactor_three, hgeom, coeff_mk, Nat.cast_pow, hχ, Int.cast_pow]
+  simp only [kloostermanOddEulerFactor_three, inv_one_sub_C_mul_X_eq_mk_pow, coeff_mk, Nat.cast_pow,
+    hχ, Int.cast_pow]
   ring
 
 /-! ### The completed `L`-functions -/
@@ -262,7 +245,7 @@ theorem kloostermanEvenCompletedLFunction_eq_prod_mul {k : ℕ} {s : ℂ} {S : F
 
 /-- **The standard completion of `L_k`.** Completing `L_k` by the real gamma factors
 `∏_{j=1}^{d} Γ_ℝ(s - j)`, `d = (k - 1)/2`, instead of `G_d` gives `π^{d(d+1)/4} Λ_k(s)`. The
-constant does not change the functional equation. -/
+constant does not change the functional equation `Λ_k(k + 2 - s) = Λ_k(s)`. -/
 theorem cpow_mul_prod_Gammaℝ_mul_kloostermanOddLFunction (k : ℕ) (s : ℂ) :
     (kloostermanOddConductor k : ℂ) ^ (s / 2) * (∏ j ∈ Icc 1 ((k - 1) / 2), Gammaℝ (s - j)) *
         kloostermanOddLFunction k s =
@@ -272,8 +255,7 @@ theorem cpow_mul_prod_Gammaℝ_mul_kloostermanOddLFunction (k : ℕ) (s : ℂ) :
   ring
 
 /-- **The standard completion of `L'_k`.** Completing `L'_k` by the real gamma factors
-`∏_{j=1}^{d} Γ_ℝ(s - j)`, `d = d_k`, instead of `G_d` gives `π^{d(d+1)/4} Λ'_k(s)`. The constant
-does not change the functional equation. -/
+`∏_{j=1}^{d} Γ_ℝ(s - j)`, `d = d_k`, instead of `G_d` gives `π^{d(d+1)/4} Λ'_k(s)`. -/
 theorem cpow_mul_prod_Gammaℝ_mul_kloostermanEvenLFunction (k : ℕ) (s : ℂ) :
     (kloostermanEvenConductor k : ℂ) ^ (s / 2) *
         (∏ j ∈ Icc 1 (kloostermanMiddleDim k), Gammaℝ (s - j)) * kloostermanEvenLFunction k s =
@@ -286,21 +268,7 @@ theorem cpow_mul_prod_Gammaℝ_mul_kloostermanEvenLFunction (k : ℕ) (s : ℂ) 
 @[simp]
 theorem kloostermanOddCompletedLFunction_one : kloostermanOddCompletedLFunction 1 = 1 := by
   funext s
-  have h : kloostermanOddConductor 1 = 1 := by
-    rw [kloostermanOddConductor_def]
-    exact prod_eq_one fun p hp ↦ by grind [Nat.not_prime_zero, Nat.not_prime_one]
-  simp [kloostermanOddCompletedLFunction_def, h]
-
-/-- The odd part of the even conductor is trivial for `k ≤ 4`: `⌊k/(2p)⌋ = 0` for every odd
-prime `p`. -/
-private theorem kloostermanEvenConductor_eq_one_of_le_four {k : ℕ} (hk : k ≤ 4) :
-    kloostermanEvenConductor k = 1 := by
-  rw [kloostermanEvenConductor_def]
-  refine prod_eq_one fun p hp ↦ ?_
-  rw [mem_filter, mem_range] at hp
-  have := hp.2.1.two_le
-  have : p ≠ 2 := hp.2.2
-  rw [Nat.div_eq_of_lt (by omega), pow_zero]
+  simp [kloostermanOddCompletedLFunction_def]
 
 /-- For `k = 2` the moment motive is zero, and `Λ'_2 = 1`. -/
 @[simp]
@@ -308,7 +276,8 @@ theorem kloostermanEvenCompletedLFunction_two : kloostermanEvenCompletedLFunctio
   funext s
   rw [kloostermanEvenCompletedLFunction_def,
     kloostermanEvenConductor_eq_one_of_le_four (by norm_num),
-    show kloostermanMiddleDim 2 = 0 by decide, kloostermanEvenLFunction_two]
+    show kloostermanMiddleDim 2 = 0 by rw [kloostermanMiddleDim_def]; decide,
+    kloostermanEvenLFunction_two]
   simp
 
 /-- For `k = 4` the moment motive is zero, and `Λ'_4 = 1`. -/
@@ -316,7 +285,8 @@ theorem kloostermanEvenCompletedLFunction_two : kloostermanEvenCompletedLFunctio
 theorem kloostermanEvenCompletedLFunction_four : kloostermanEvenCompletedLFunction 4 = 1 := by
   funext s
   rw [kloostermanEvenCompletedLFunction_def, kloostermanEvenConductor_eq_one_of_le_four le_rfl,
-    show kloostermanMiddleDim 4 = 0 by decide, kloostermanEvenLFunction_four]
+    show kloostermanMiddleDim 4 = 0 by rw [kloostermanMiddleDim_def]; decide,
+    kloostermanEvenLFunction_four]
   simp
 
 /-- **The third completed moment `L`-function**:
@@ -326,16 +296,9 @@ theorem kloostermanOddCompletedLFunction_three (s : ℂ) :
     kloostermanOddCompletedLFunction 3 s =
       (3 : ℂ) ^ (s / 2) * (Real.pi : ℂ) ^ (-s / 2) * Gamma ((s - 1) / 2) *
         LSeries (fun n ↦ (legendreSym 3 n : ℂ)) (s - 2) := by
-  have hΘ : #(kloostermanThetaMinus 3 3) = 1 := by
-    have h := card_kloostermanThetaPlus_add_card_kloostermanThetaMinus (k := 3) (p := 3)
-      (by norm_num)
-    rwa [kloostermanThetaPlus_eq_empty_of_lt_sq (by norm_num), card_empty, zero_add] at h
-  have hN : kloostermanOddConductor 3 = 3 := by
-    rw [kloostermanOddConductor_def, show (range 4).filter (fun p ↦ p.Prime ∧ p ≠ 2) = {3} by
-      decide, prod_singleton, hΘ, pow_one]
-  rw [kloostermanOddCompletedLFunction_def, hN, kloostermanOddLFunction_three,
-    show (3 - 1) / 2 = 0 + 1 from rfl, kloostermanGammaFactor_succ, kloostermanGammaFactor_zero,
-    Pi.one_apply, Nat.cast_zero, zero_add, mul_one, Nat.cast_ofNat]
+  rw [kloostermanOddCompletedLFunction_def, kloostermanOddConductor_three,
+    kloostermanOddLFunction_three, show (3 - 1) / 2 = 0 + 1 from rfl, kloostermanGammaFactor_succ,
+    kloostermanGammaFactor_zero, Pi.one_apply, Nat.cast_zero, zero_add, mul_one, Nat.cast_ofNat]
   ring
 
 end TauCeti
