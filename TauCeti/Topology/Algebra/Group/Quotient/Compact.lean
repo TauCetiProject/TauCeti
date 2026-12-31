@@ -19,6 +19,10 @@ The open-map lifting lemmas give `QuotientGroup.exists_isCompact_subset_image_mk
 subsets of coset spaces, and `QuotientGroup.exists_isCompact_image_mk_eq` gives exact compact
 lifts when the coset space is Hausdorff. Both results have additive versions.
 
+If `G` is Hausdorff and conjugation by `t i` contracts some `u ≠ 1` to `1`, then the classes of
+`t i` modulo the centre leave every compact set
+(`QuotientGroup.tendsto_mk_cocompact_of_tendsto_conj`).
+
 For subgroups `M ≤ H` with `H ⧸ M` compact, the projection `G ⧸ M → G ⧸ H` is proper
 (`Subgroup.isProperMap_quotientMapOfLE`). So if `H` is compact modulo `H ⊓ N`, the preimage in `G`
 of a compact subset of `G ⧸ H` has compact image in `G ⧸ N`
@@ -40,7 +44,7 @@ the compact counterpart of `Subgroup.quotientSubgroupOfEquivMap`, which treats a
 
 public section
 
-open Set
+open Filter Set Topology
 
 namespace QuotientGroup
 
@@ -81,6 +85,30 @@ instance isClosed_map_mk' {G : Type*} [Group G] [TopologicalSpace G] [IsTopologi
   have hM : IsClosed (M : Set G) := inferInstance
   rw [Subgroup.coe_map]
   exact isClosedMap_coe hN.isCompact _ hM
+
+/-- **Elements that contract a nontrivial element leave every compact set modulo its centralizer.**
+Let `G` be a Hausdorff topological group, `u ≠ 1` and `Z` a subgroup of the centralizer of `u`, for
+instance the centre of `G`. If `t i * u * (t i)⁻¹` tends to `1`, then the classes of `t i` in
+`G ⧸ Z` leave every compact set. -/
+theorem tendsto_mk_cocompact_of_tendsto_conj {G ι : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [T2Space G] {Z : Subgroup G} {u : G}
+    (hZ : Z ≤ Subgroup.centralizer {u}) (hu : u ≠ 1) {f : Filter ι} {t : ι → G}
+    (ht : Tendsto (fun i ↦ t i * u * (t i)⁻¹) f (𝓝 1)) :
+    Tendsto (fun i ↦ (t i : G ⧸ Z)) f (cocompact (G ⧸ Z)) := by
+  -- Conjugating `u` is a continuous function on `G ⧸ Z`, and it does not take the value `1`.
+  let φ : G ⧸ Z → G := Quotient.lift (fun g ↦ g * u * g⁻¹) fun g g' h ↦ by
+    have h := Subgroup.mem_centralizer_singleton_iff.1 (hZ (leftRel_apply.1 h))
+    rw [mul_inv_eq_iff_eq_mul]
+    calc g * u = g * (g⁻¹ * g' * u) * (g⁻¹ * g')⁻¹ := by rw [h]; group
+      _ = g' * u * g'⁻¹ * g := by group
+  have hφ : Continuous φ := continuous_quot_lift _ (by fun_prop)
+  refine hasBasis_cocompact.tendsto_right_iff.2 fun C hC ↦ ?_
+  have h1 : (1 : G) ∉ φ '' C := by
+    rintro ⟨x, -, hx⟩
+    induction x using QuotientGroup.induction_on with | _ g
+    exact hu (conj_eq_one_iff.1 hx)
+  filter_upwards [ht.eventually ((hC.image hφ).isClosed.isOpen_compl.mem_nhds h1)] with i hi hiC
+  exact hi ⟨_, hiC, rfl⟩
 
 end QuotientGroup
 
