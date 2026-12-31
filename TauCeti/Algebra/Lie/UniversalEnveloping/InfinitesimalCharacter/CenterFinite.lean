@@ -21,7 +21,9 @@ Equivalently, its orbit under the centre spans a finitely generated submodule
 over the base ring. More generally, the images of a finitely generated submodule of such vectors
 under the centre together span a finitely generated submodule. Negation preserves this condition
 over every base ring. Over a Noetherian ring it is also stable under sums and differences and
-defines a Lie submodule, and a single ideal kills finitely many such vectors.
+defines a Lie submodule, and a single ideal kills finitely many such vectors. The condition can then
+be tested on the images under finitely many homomorphisms that have no common kernel on the orbit of
+the vector under the centre.
 
 For automorphic forms this is a condition on one function at a time. The ideal
 may depend on the function. The result on intertwining the centre allows the
@@ -225,6 +227,23 @@ theorem of_injective {f : M →ₗ⁅R,L⁆ N} (hm : IsCenterFinite R L (f m))
   obtain ⟨I, hI, hm⟩ := hm
   refine ⟨I, hI, fun z hz ↦ hf ?_⟩
   rw [map_centralAction, hm z hz, map_zero]
+
+/-- Over a Noetherian ring, a vector is finite under the centre if its images under finitely many
+homomorphisms are, provided that no nonzero vector in its orbit under the centre is in the kernel of
+all these maps. -/
+theorem of_disjoint_iInf_ker [IsNoetherianRing R] {ι : Type*} [Finite ι]
+    {N : ι → Type*} [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)] [∀ i, LieRingModule L (N i)]
+    [∀ i, LieModule R L (N i)] (f : ∀ i, M →ₗ⁅R,L⁆ N i)
+    (hf : Disjoint (LinearMap.range ((centralAction R L M).toLinearMap.flip m))
+      (⨅ i, LinearMap.ker (f i).toLinearMap))
+    (hm : ∀ i, IsCenterFinite R L (f i m)) : IsCenterFinite R L m := by
+  simp only [isCenterFinite_iff_fg_range, Submodule.range_fg_iff_ker_cofg] at hm ⊢
+  refine Submodule.CoFG.of_le (fun z hz ↦ ?_)
+    (Submodule.CoFG.sInf_of_finite (Set.finite_range _) (Set.forall_mem_range.mpr hm))
+  refine LinearMap.mem_ker.mpr (Submodule.disjoint_def.mp hf _ (LinearMap.mem_range_self _ z) ?_)
+  refine (Submodule.mem_iInf _).mpr fun i ↦ ?_
+  have hi := (Submodule.mem_sInf.mp hz) _ ⟨i, rfl⟩
+  simpa [map_centralAction] using hi
 
 end IsCenterFinite
 
