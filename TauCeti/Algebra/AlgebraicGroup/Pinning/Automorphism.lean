@@ -46,6 +46,8 @@ coordinate maps `σ ∘ τ`, and it corresponds to the composite `φ ∘ ψ` of 
   faithful if automorphisms are determined by the pinning to which they transport `P`.
 * `TauCeti.Pinning.characterAction_injective`: over a domain of characteristic zero, a pinned
   automorphism is determined by its action on characters.
+* `TauCeti.Pinning.pinnedAutBaseChange`: base change of pinned automorphisms. It does not change the
+  action on characters (`TauCeti.Pinning.characterAction_pinnedAutBaseChange`).
 
 ## References
 
@@ -171,5 +173,62 @@ torus**, over a domain of characteristic zero. -/
 theorem characterAction_injective [IsDomain R] [CharZero R] :
     Function.Injective P.characterAction :=
   P.characterAction_injective_of_comapOfIso_injective P.comapOfIso_injective
+
+section BaseChange
+
+variable (S : Type u) [CommRing S] [Algebra R S] [ConnectedSpace (PrimeSpectrum S)]
+
+/-- The base change of a pinned automorphism transports the base change of the pinning to its
+reindexing by the action on characters. -/
+private theorem baseChange_comapOfIso_eq_reindex_characterAction (σ : P.pinnedAut) :
+    (P.baseChange S).comapOfIso
+        (CommHopfAlgCat.baseChangeAction S P.pinnedAut.subtype σ).asIso =
+      (P.baseChange S).reindex (P.characterAction σ).toAdd := by
+  rw [← baseChange_reindex, ← comapOfIso_eq_reindex_characterAction, baseChange_comapOfIso]
+  -- The base change of an action is defined by the functor of base change.
+  rfl
+
+/-- **Base change of pinned automorphisms** along any map `R → S` to a ring with connected
+spectrum: scalar extension of the coordinate maps. -/
+noncomputable def pinnedAutBaseChange : P.pinnedAut →* (P.baseChange S).pinnedAut :=
+  (CommHopfAlgCat.baseChangeAction S P.pinnedAut.subtype).codRestrict _ fun σ ↦
+    (P.baseChange S).mem_pinnedAut_iff.mpr
+      ⟨_, P.baseChange_comapOfIso_eq_reindex_characterAction S σ⟩
+
+/-- As an automorphism of the coordinate ring, the base change of a pinned automorphism is given by
+the base change of the action of the group of pinned automorphisms. -/
+@[simp]
+theorem coe_pinnedAutBaseChange (σ : P.pinnedAut) :
+    (P.pinnedAutBaseChange S σ : Aut (CommHopfAlgCat.baseChange (K := S) H)) =
+      CommHopfAlgCat.baseChangeAction S P.pinnedAut.subtype σ :=
+  (rfl)
+
+/-- **Base change does not change the action of a pinned automorphism on the characters.** -/
+@[simp]
+theorem characterAction_pinnedAutBaseChange (σ : P.pinnedAut) :
+    (P.baseChange S).characterAction (P.pinnedAutBaseChange S σ) = P.characterAction σ :=
+  Multiplicative.toAdd.injective <| (P.baseChange S).toAdd_characterAction_eq_iff.mpr <|
+    P.baseChange_comapOfIso_eq_reindex_characterAction S σ
+
+/-- If pinned automorphisms are determined by their action on the characters, then they are
+determined by their base change to any ring with connected spectrum. The map `R → S` need not be
+injective. -/
+theorem pinnedAutBaseChange_injective (h : Function.Injective P.characterAction) :
+    Function.Injective (P.pinnedAutBaseChange S) := fun σ τ hστ ↦ h <| by
+  rw [← characterAction_pinnedAutBaseChange P S, hστ, characterAction_pinnedAutBaseChange]
+
+/-- **Base change of pinned automorphisms composes in stages.** For a tower `R → S → S'` the base
+change of `σ` to `S` and then to `S'` corresponds to its base change to `S'` under the tower
+identification `S' ⊗[S] (S ⊗[R] H) ≅ S' ⊗[R] H`. -/
+theorem conjAut_pinnedAutBaseChange_pinnedAutBaseChange (S' : Type u) [CommRing S'] [Algebra R S']
+    [Algebra S S'] [IsScalarTower R S S'] [ConnectedSpace (PrimeSpectrum S')] (σ : P.pinnedAut) :
+    (CommHopfAlgCat.baseChangeTowerIso R S' H).conjAut
+        ((P.baseChange S).pinnedAutBaseChange S' (P.pinnedAutBaseChange S σ) :
+          Aut (CommHopfAlgCat.baseChange (K := S') (CommHopfAlgCat.baseChange (K := S) H))) =
+      (P.pinnedAutBaseChange S' σ : Aut (CommHopfAlgCat.baseChange (K := S') H)) := by
+  refine Aut.ext (Iso.ext ?_)
+  simp [Iso.conjAut_apply]
+
+end BaseChange
 
 end TauCeti.Pinning
