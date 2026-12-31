@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.FiberProduct
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 
 /-!
 # The topological group of points of a group scheme
@@ -28,7 +30,15 @@ continuous.
 What does not mention inverses is stated for monoid schemes. For an affine group scheme, the
 spectrum of a Hopf algebra `H`, `TauCeti/Topology/Algebra/PointTopology/Group.lean` has the
 topological group of points in the model `WithConv (H →ₐ[k] R)`, for every topological semiring
-`R`; this file is about the points of an arbitrary group scheme, as morphisms of schemes.
+`R`; this file is about the points of an arbitrary group scheme, as morphisms of schemes. For
+`Spec H` the two models are isomorphic
+(`TauCeti.SchemePointTopology.affineContinuousMulEquiv`).
+
+## Main definitions
+
+* `TauCeti.SchemePointTopology.affineContinuousMulEquiv`: for a bialgebra `H` over `k`, the algebra
+  homomorphisms `H →ₐ[k] R` and the `R`-points of the monoid scheme `Spec H` are isomorphic
+  topological monoids.
 
 ## Main results
 
@@ -40,6 +50,8 @@ topological group of points in the model `WithConv (H →ₐ[k] R)`, for every t
   continuous product, and the points of a group scheme are a topological group.
 * `TauCeti.SchemePointTopology.continuous_mapMonoidHom`: a homomorphism of monoid schemes is
   continuous on points.
+* `TauCeti.SchemePointTopology.map_affineContinuousMulEquiv`: the isomorphism
+  `affineContinuousMulEquiv` is natural in the bialgebra.
 
 ## References
 
@@ -110,5 +122,77 @@ instance isTopologicalGroup_points [IsTopologicalRing R] :
     IsTopologicalGroup (Points (R := R) A.hom) where
 
 end Group
+
+section Affine
+
+open scoped PointTopology
+
+variable [TopologicalSpace R]
+
+variable (H : Type u) [CommRing H] [Bialgebra k H]
+
+omit [TopologicalSpace R] in
+variable {H} in
+/-- Mathlib's isomorphism of monoids `Spec.mapMulEquiv`, in the model `Points` of the points of
+`Spec H`, is the bijection `Spec.homEquivAlgHom`. -/
+@[simp]
+theorem overHomEquiv_mapMulEquiv (x : WithConv (H →ₐ[k] R)) :
+    overHomEquiv R ((Spec (.of H)).asOver (Spec (.of k))) (Spec.mapMulEquiv x) =
+      Spec.homEquivAlgHom.symm x.ofConv :=
+  -- The source `(Spec R).asOver (Spec k)` of `Spec.mapMulEquiv x` is by definition the source
+  -- `Over.mk (Spec.algebraMap k R)` of the morphisms in `overHomEquiv`.
+  Subtype.ext <| (overHomEquiv_apply_val (Spec.mapMulEquiv x)).trans <|
+    (CommHopfAlgCat.mapMulEquiv_left x).trans (Spec.homEquivAlgHom_symm_apply_val x.ofConv).symm
+
+/-- **The two models of the points of an affine monoid scheme**: for a bialgebra `H` over `k`, the
+functor `Spec` is an isomorphism of topological monoids from the algebra homomorphisms `H →ₐ[k] R`
+under convolution to the `R`-points of `Spec H`. -/
+noncomputable def affineContinuousMulEquiv :
+    WithConv (H →ₐ[k] R) ≃ₜ* Points (R := R) ((Spec (.of H)).asOver (Spec (.of k))).hom where
+  toHomeomorph := (PointTopology.isHomeomorph_ofConv (k := k) (A := H) (R := R)).homeomorph.trans
+    (affineHomeomorph H)
+  map_mul' x y := by
+    have h (z : WithConv (H →ₐ[k] R)) :=
+      (overHomEquiv_mapMulEquiv z).trans (affineHomeomorph_apply H z.ofConv).symm
+    -- The lemmas are chained as terms, since the two forms of `Spec R` over `Spec k`, in
+    -- `Spec.mapMulEquiv` and in `overHomEquiv`, agree only by unfolding.
+    exact (h _).symm.trans <| (congrArg _ (map_mul Spec.mapMulEquiv x y)).trans <|
+      (overHomEquiv_mul _ _).trans (congrArg₂ (· * ·) (h x) (h y))
+
+variable {H}
+
+/-- The isomorphism `affineContinuousMulEquiv` is Mathlib's bijection `Spec.homEquivAlgHom`. -/
+@[simp]
+theorem affineContinuousMulEquiv_apply (x : WithConv (H →ₐ[k] R)) :
+    affineContinuousMulEquiv H x = Spec.homEquivAlgHom.symm x.ofConv :=
+  affineHomeomorph_apply H x.ofConv
+
+/-- The inverse of `affineContinuousMulEquiv` is Mathlib's bijection `Spec.homEquivAlgHom`. -/
+@[simp]
+theorem affineContinuousMulEquiv_symm_apply
+    (x : Points (R := R) ((Spec (.of H)).asOver (Spec (.of k))).hom) :
+    (affineContinuousMulEquiv H).symm x = WithConv.toConv (Spec.homEquivAlgHom x) := by
+  rw [ContinuousMulEquiv.symm_apply_eq, affineContinuousMulEquiv_apply, WithConv.ofConv_toConv]
+  exact (Equiv.symm_apply_apply _ _).symm
+
+/-- **Naturality in the bialgebra**: the morphism `f = Spec φ` acts on points by composition of
+algebra homomorphisms with `φ`. -/
+theorem map_affineContinuousMulEquiv {H' : Type u} [CommRing H'] [Bialgebra k H']
+    (φ : H →ₐc[k] H') (f : (Spec (.of H')).asOver (Spec (.of k)) ⟶ (Spec (.of H)).asOver _)
+    (hf : f.left = Spec.map (CommRingCat.ofHom (φ : H →+* H'))) (x : WithConv (H' →ₐ[k] R)) :
+    map f.left (Over.w f) (affineContinuousMulEquiv H' x) =
+      affineContinuousMulEquiv H (φ.mapDomain x) := by
+  have hφ : (φ.mapDomain x).ofConv.toRingHom = x.ofConv.toRingHom.comp (φ : H →+* H') := by
+    ext
+    simp
+  refine Subtype.ext ?_
+  rw [map_val, hf, affineContinuousMulEquiv_apply, affineContinuousMulEquiv_apply,
+    Spec.homEquivAlgHom_symm_apply_val, Spec.homEquivAlgHom_symm_apply_val, hφ,
+    CommRingCat.ofHom_comp]
+  -- A term, not `rw`: the composite passes through the scheme underlying `(Spec H').asOver _`,
+  -- which is `Spec H'` by definition only.
+  exact (Spec.map_comp _ _).symm
+
+end Affine
 
 end TauCeti.SchemePointTopology

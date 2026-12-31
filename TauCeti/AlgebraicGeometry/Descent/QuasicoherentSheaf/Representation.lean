@@ -7,9 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Monoidal
 public import TauCeti.CategoryTheory.Sites.Descent.Representation.Monoidal
+public import TauCeti.CategoryTheory.Sites.Descent.Representation.Preadditive
 
 /-!
-# Tensor products of representations on quasi-coherent modules
+# Representations on quasi-coherent modules
 
 Let `G` be a presheaf of groups on schemes over `S`, and let `V` and `W` be representations of `G`
 on quasi-coherent modules on `S`. For `q : T ⟶ S`, a section of `G` over `T` acts on the pullback
@@ -19,6 +20,8 @@ modules. We state it for the underlying modules on `T`.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.Descent.additive_forget_comp_toModules`: the functor sending a
+  representation to its underlying module on `S` is additive.
 * `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_tensorObj_action_hom_hom` and
   `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_tensorObj_action_inv_hom`: the action on
   `q^*(V ⊗ W)` and its inverse, as morphisms of modules on `T`.
@@ -36,10 +39,21 @@ open Functor.LaxMonoidal Functor.OplaxMonoidal
 namespace TauCeti.AlgebraicGeometry.Descent
 
 -- Composites and tensor products in the full subcategory of quasi-coherent modules are those of the
--- underlying morphisms by definition. The first proof uses this.
+-- underlying morphisms by definition. The tensor product proofs use this.
 variable {S : Scheme.{u}} {G : (Over S)ᵒᵖ ⥤ GrpCat.{u}}
   (V W : qcohPseudofunctor.{u}.Representation G) {T : Scheme.{u}} (q : T ⟶ S)
   (g : G.obj (op (Over.mk q)))
+
+/-- Forgetting the action and then including quasi-coherent modules into all modules is additive. -/
+-- Instance search sees the target of the first functor as the fibre of `qcohPseudofunctor`,
+-- whereas the additive instance for the inclusion has source `QuasicoherentSheaf S`.
+instance additive_forget_comp_toModules :
+    (Pseudofunctor.Representation.forget qcohPseudofunctor G ⋙
+      QuasicoherentSheaf.toModules S).Additive :=
+  @Functor.instAdditiveComp _ _ _ _ _ _
+    (Pseudofunctor.Representation.forget qcohPseudofunctor G)
+    inferInstance _ _ _ (QuasicoherentSheaf.toModules S)
+    (inferInstanceAs (QuasicoherentSheaf.toModules S).Additive)
 
 -- The two lemmas are not `simp` lemmas, since `simp` already rewrites their left sides by
 -- `tensorObj_action_hom` and `tensorObj_action_inv`.

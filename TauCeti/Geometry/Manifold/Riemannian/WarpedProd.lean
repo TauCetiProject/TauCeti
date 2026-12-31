@@ -49,6 +49,8 @@ that they apply both to the construction below and to any metric shown to have t
   vertical tangent component by the warping function identifies the warped tangent space
   isometrically with the `L²` product of the factor tangent spaces.
 * `TauCeti.Manifold.isWarpedProduct_of_eq`: the warped product metric is a warped product.
+* `TauCeti.Manifold.IsWarpedProduct.warping_ne_zero`: the warping function vanishes nowhere if the
+  fibre is nonempty of positive dimension.
 * `TauCeti.Manifold.IsWarpedProduct.isContMDiffRiemannianBundle`: a warped product of `C^n`
   metrics with a `C^n` warping function is `C^n`.
 
@@ -266,6 +268,21 @@ theorem IsWarpedProduct.eq_zero_of_warping_eq_zero {f : M → ℝ}
     simp only [e, ContinuousLinearEquiv.apply_symm_apply, inner_zero_left, hf₀,
       zero_pow two_ne_zero, zero_mul, add_zero]
   simpa using congrArg (fun x => (e x).2) h0
+
+/-- The warping function of a warped product vanishes nowhere if the fibre is nonempty of positive
+dimension. -/
+theorem IsWarpedProduct.warping_ne_zero [Nontrivial F] {f : M → ℝ} (h : IsWarpedProduct I J N f)
+    (y : N) (x : M) : f x ≠ 0 := fun hx ↦
+  have ⟨a, ha⟩ := exists_ne (0 : F)
+  ha (h.eq_zero_of_warping_eq_zero (p := (x, y)) hx a)
+
+/-- If the fibre has dimension zero, a warped product is a warped product with any other warping
+function. -/
+theorem IsWarpedProduct.of_subsingleton [Subsingleton F] {f : M → ℝ} (h : IsWarpedProduct I J N f)
+    (f' : M → ℝ) : IsWarpedProduct I J N f' where
+  inner_eq p v w := by
+    have h₀ : (tangentSpaceProdEquiv p v).2 = 0 := Subsingleton.elim (α := F) _ _
+    rw [h.inner_eq, h₀, inner_zero_left, mul_zero, mul_zero]
 
 end TangentIsometry
 

@@ -49,6 +49,8 @@ characteristic: multiplication by `q` is injective on such torsion.
   every element is fixed by `x ↦ x ^ p ^ m` exactly when `n ∣ m`.
 * `TauCeti.FiniteField.pow_natCard_module`: scalars of a finite vector space `V` satisfy
   `c ^ Nat.card V = c`.
+* `TauCeti.FiniteField.finrank_eq_of_natCard_eq_pow`: a vector space with `q ^ n` elements over a
+  field with `q` elements has dimension `n`.
 * `TauCeti.FiniteField.card_sub_one_dvd_card_sub_one`: in a finite extension `F'/F` of finite
   fields, `#F - 1 ∣ #F' - 1`.
 * `TauCeti.FiniteField.natCast_natCard_units_ne_zero`: the order of `Kˣ` is nonzero in `K` if `Kˣ`
@@ -215,6 +217,14 @@ theorem pow_natCard_module {K : Type*} [Field K] (V : Type*) [AddCommGroup V] [M
   have : Finite K := .of_injective _ (smul_left_injective K hv)
   have := Fintype.ofFinite K
   rw [Module.natCard_eq_pow_finrank (K := K), Nat.card_eq_fintype_card, FiniteField.pow_card_pow]
+
+/-- **A vector space with `q ^ n` elements over a field with `q` elements has dimension `n`.** In
+particular an extension with `q ^ n` elements has degree `n`. -/
+theorem finrank_eq_of_natCard_eq_pow {K V : Type*} [Field K] [Finite K] [AddCommGroup V]
+    [Module K V] {n : ℕ} (hV : Nat.card V = Nat.card K ^ n) : Module.finrank K V = n := by
+  have : Finite V := finite_of_natCard_eq_pow Nat.card_pos.ne' hV
+  exact Nat.pow_right_injective Finite.one_lt_card
+    ((Module.natCard_eq_pow_finrank (K := K) (V := V)).symm.trans hV)
 
 /-! ### The order of a finite field extension -/
 

@@ -19,13 +19,20 @@ including to certify failure. Total oracles are the special case in which every 
 
 This allows a computable approximation of an oracle to be passed to a bounded simulator,
 without assuming that its oracle answers are primitive recursive. In particular it supports
-approximations to computations in a Turing jump relative to the original oracle.
+approximations to computations in a Turing jump relative to the original oracle. It also records
+that the optional answers `setAnswers X` of a set oracle `X` are computable in `{X.oracle}`.
 
 -/
 
 public section
 
 namespace TauCeti.Oracle.Single.Code
+
+/-- The optional oracle answers `setAnswers X` of a set `X` are computable in `{X.oracle}`. -/
+theorem computableIn_setAnswers (X : Set ℕ) :
+    ComputableIn {X.oracle} (setAnswers X) :=
+  (Primrec.option_some.computableIn.comp X.computableIn_indicator).of_eq fun z =>
+    congrArg Part.some (setAnswers_apply X z).symm
 
 variable {α : Type*} [Primcodable α] {G : Set (ℕ →. ℕ)}
 

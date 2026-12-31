@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+public import TauCeti.Analysis.Normed.Module.Quotient
 import TauCeti.Analysis.InnerProductSpace.Projection.Trace
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # The diagonal of an orthogonal projector
@@ -164,6 +166,16 @@ theorem projectorDiagonal_top : (⊤ : Submodule 𝕜 (EuclideanSpace 𝕜 ι)).
 theorem projectorDiagonal_orthogonal : Uᗮ.projectorDiagonal = 1 - U.projectorDiagonal := by
   ext i
   simp [projectorDiagonal_def]
+
+/-- The squared distance of `c • eᵢ` from a subspace, in terms of the projector diagonal. -/
+theorem norm_mkQL_single_sq (i : ι) (c : 𝕜) :
+    ‖U.mkQL (EuclideanSpace.single i c)‖ ^ 2 = ‖c‖ ^ 2 * (1 - U.projectorDiagonal i) := by
+  have hc : EuclideanSpace.single i c = c • EuclideanSpace.single i (1 : 𝕜) := by
+    simpa using PiLp.single_smul (β := fun _ : ι ↦ 𝕜) 2 i c (1 : 𝕜)
+  rw [hc, map_smul, norm_smul, mul_pow]
+  rw [U.norm_mkQL_apply, ← U.dist_starProjection_eq_infDist, dist_eq_norm]
+  rw [← U.starProjection_orthogonal_val, ← projectorDiagonal_eq_norm_sq,
+    projectorDiagonal_orthogonal, Pi.sub_apply, Pi.one_apply]
 
 /-- The diagonal of the projector onto the line spanned by a vector `v` is
 `(‖vᵢ‖² / ‖v‖²)ᵢ`. For `v = 0` both sides vanish. -/

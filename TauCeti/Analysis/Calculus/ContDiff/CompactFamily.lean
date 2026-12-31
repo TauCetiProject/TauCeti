@@ -10,6 +10,8 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Parametric
+import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Topology.Compactness.Normed
 
 /-!
@@ -32,6 +34,8 @@ the ends in the other.
   over a compact parameter set.
 * `ContDiff.exists_forall_norm_le_and_lipschitzWith_fderiv`: the uniform bounds over all parameters,
   for a family whose maps all occur over a compact parameter set.
+* `ContDiffOn.exists_forall_norm_iteratedFDeriv_le_of_isCompact`: the uniform bound on the
+  derivatives of any order, for maps that are constant off a common compact set.
 -/
 
 public section
@@ -51,21 +55,17 @@ theorem ContDiff.exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact {f 
     (h0 : ∀ z ∈ A, ∀ y ∉ S, f z y = 0) :
     ∃ C : ℝ≥0, ∀ z ∈ A, (∀ y, ‖f z y‖ ≤ C) ∧ (∀ y, ‖fderiv 𝕜 (f z) y‖ ≤ C) ∧
       LipschitzWith C (fderiv 𝕜 (f z)) := by
-  have hf₁ : ContDiff 𝕜 1 (uncurry fun z ↦ fderiv 𝕜 (f z)) := contDiff_iff_contDiffAt.2 fun _ ↦
-    hf.contDiffAt.fderiv_slice (F := uncurry f) (by norm_num)
+  have hf₁ : ContDiff 𝕜 1 (uncurry fun z ↦ fderiv 𝕜 (f z)) := hf.uncurry_fderiv (by norm_num)
   have hf₂ : ContDiff 𝕜 0 (uncurry fun z ↦ fderiv 𝕜 (fderiv 𝕜 (f z))) :=
-    contDiff_iff_contDiffAt.2 fun _ ↦
-      hf₁.contDiffAt.fderiv_slice (F := uncurry fun z ↦ fderiv 𝕜 (f z)) (by norm_num)
+    hf₁.uncurry_fderiv (by norm_num)
   -- The derivatives vanish off `S`, as `S` is closed.
   have h1 (z : P) (hz : z ∈ A) (y : E) (hy : y ∉ S) : fderiv 𝕜 (f z) y = 0 :=
-    fderiv_of_notMem_tsupport 𝕜 fun h ↦
-      hy (closure_minimal (support_subset_iff'.2 (h0 z hz)) hS.isClosed h)
+    TauCeti.fderiv_eq_zero_of_eqOn_const 𝕜 hS.isClosed.isOpen_compl (h0 z hz) hy
   obtain ⟨C₀, hC₀⟩ := hf.continuous.continuousOn.exists_forall_norm_le_of_isCompact hA hS h0
   obtain ⟨C₁, hC₁⟩ := hf₁.continuous.continuousOn.exists_forall_norm_le_of_isCompact hA hS h1
   obtain ⟨C₂, hC₂⟩ := ContinuousOn.exists_forall_norm_le_of_isCompact
     (g := fun z ↦ fderiv 𝕜 (fderiv 𝕜 (f z))) hf₂.continuous.continuousOn hA hS fun z hz y hy ↦
-      fderiv_of_notMem_tsupport 𝕜 fun h ↦
-        hy (closure_minimal (support_subset_iff'.2 (h1 z hz)) hS.isClosed h)
+      TauCeti.fderiv_eq_zero_of_eqOn_const 𝕜 hS.isClosed.isOpen_compl (h1 z hz) hy
   refine ⟨C₀ ⊔ (C₁ ⊔ C₂), fun z hz ↦ ⟨fun y ↦ (hC₀ z hz y).trans (mod_cast le_sup_left),
     fun y ↦ (hC₁ z hz y).trans (mod_cast le_sup_left.trans le_sup_right), ?_⟩⟩
   exact (lipschitzWith_of_nnNorm_fderiv_le (𝕜 := 𝕜) (C := C₂)
@@ -88,3 +88,37 @@ theorem ContDiff.exists_forall_norm_le_and_lipschitzWith_fderiv {f : P → E →
   -- Every map of the family occurs for a parameter in `Q`.
   obtain ⟨p', hp', h⟩ := hfQ p
   exact h ▸ hC p' hp'
+
+/-- **Uniform bounds on the derivatives of any order.** Let `f z y` be jointly of class `C^k` for
+`z` in an open set `O`, let `A ⊆ O` and `S` be compact, and suppose that for every `z ∈ A` the map
+`f z` is constant off `S`. Then the derivatives of order `k` of the maps `f z` with `z ∈ A` are
+bounded by a constant independent of `z`. For `k = 0` this bounds the maps themselves. -/
+theorem ContDiffOn.exists_forall_norm_iteratedFDeriv_le_of_isCompact {f : P → E → F} {O A : Set P}
+    {S : Set E} {k : ℕ} (hf : ContDiffOn 𝕜 k (uncurry f) (O ×ˢ univ)) (hO : IsOpen O)
+    (hA : IsCompact A) (hAO : A ⊆ O) (hS : IsCompact S)
+    (h0 : ∀ z ∈ A, ∃ c, ∀ y ∉ S, f z y = c) :
+    ∃ C : ℝ≥0, ∀ z ∈ A, ∀ y, ‖iteratedFDeriv 𝕜 k (f z) y‖ ≤ C := by
+  have hc (L : Set E) : ContinuousOn (uncurry fun z ↦ iteratedFDeriv 𝕜 k (f z)) (A ×ˢ L) :=
+    fun q hq ↦ ((hf.contDiffAt ((hO.prod isOpen_univ).mem_nhds
+      ⟨hAO hq.1, mem_univ q.2⟩)).iteratedFDeriv_snd (f := f) (m := 0) (i := k)
+        (by simp)).continuousAt.continuousWithinAt
+  -- Off `S` the derivative is that of a constant, so one point off `S` accounts for all of them.
+  have hoff {z : P} (hz : z ∈ A) {y y' : E} (hy : y ∉ S) (hy' : y' ∉ S) :
+      iteratedFDeriv 𝕜 k (f z) y = iteratedFDeriv 𝕜 k (f z) y' := by
+    obtain ⟨c, hc⟩ := h0 z hz
+    have h {x : E} (hx : x ∉ S) : f z =ᶠ[𝓝 x] fun _ ↦ c := by
+      filter_upwards [hS.isClosed.isOpen_compl.mem_nhds hx] with x' hx' using hc x' hx'
+    rw [((h hy).iteratedFDeriv 𝕜 k).eq_of_nhds, ((h hy').iteratedFDeriv 𝕜 k).eq_of_nhds]
+    cases k <;> simp [iteratedFDeriv_zero_eq_comp, iteratedFDeriv_const_of_ne]
+  obtain ⟨L, hL, hSL, hLS⟩ : ∃ L : Set E, IsCompact L ∧ S ⊆ L ∧ ∀ y ∉ L, ∃ y' ∈ L, y' ∉ S := by
+    by_cases h : S = univ
+    · exact ⟨S, hS, subset_rfl, fun y hy ↦ absurd (h ▸ mem_univ y) hy⟩
+    · obtain ⟨y₀, hy₀⟩ := (ne_univ_iff_exists_notMem S).1 h
+      exact ⟨insert y₀ S, hS.insert y₀, subset_insert _ _, fun _ _ ↦ ⟨y₀, mem_insert _ _, hy₀⟩⟩
+  obtain ⟨C, hC⟩ := (hA.prod hL).exists_bound_of_continuousOn (hc L)
+  refine ⟨C.toNNReal, fun z hz y ↦ ?_⟩
+  by_cases hy : y ∈ L
+  · exact (hC (z, y) ⟨hz, hy⟩).trans (Real.le_coe_toNNReal C)
+  · obtain ⟨y', hy', hy'S⟩ := hLS y hy
+    rw [hoff hz (fun h ↦ hy (hSL h)) hy'S]
+    exact (hC (z, y') ⟨hz, hy'⟩).trans (Real.le_coe_toNNReal C)
