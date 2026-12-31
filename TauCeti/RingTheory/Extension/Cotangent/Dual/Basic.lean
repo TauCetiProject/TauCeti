@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Extension.Cotangent.Coefficients
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.RingTheory.Extension.Cotangent.Basic
+import TauCeti.RingTheory.Extension.Smooth
 
 /-!
 # The first cohomology of the dual of the naive cotangent complex
@@ -223,6 +224,20 @@ theorem toHom_map {P' : Extension.{w'} R S} (f : P.Hom P') (x : P.coeffH1Cotange
       toHom T N P x ∘ₗ H1DualCotangentComplex.map f := by
   refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
   simp
+
+/-- The map `toHom` is compatible with the comparison isomorphisms of two formally smooth
+presentations. -/
+@[simp]
+theorem toHom_equivOfFormallySmooth {P' : Extension.{w'} R S} [FormallySmooth R P.Ring]
+    [FormallySmooth R P'.Ring] (x : P.coeffH1Cotangent T N) :
+    toHom T N P' (equivOfFormallySmooth T N P P' x) =
+      toHom T N P x ∘ₗ (H1DualCotangentComplex.equivOfFormallySmooth P' P).toLinearMap := by
+  obtain ⟨y, rfl⟩ := (equivOfFormallySmooth T N (Generators.self R S).toExtension P).surjective x
+  refine LinearMap.ext fun φ ↦ ?_
+  rw [equivOfFormallySmooth_apply P.defaultHom, equivOfFormallySmooth_map _ P'.defaultHom,
+    toHom_map, toHom_map, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap,
+    H1DualCotangentComplex.map_equivOfFormallySmooth P'.defaultHom P.defaultHom]
 
 variable (T N P) in
 /-- **The universal property.** If `I/I²` is finite projective and `S ⊗[P] Ω[P⁄R]` is projective,

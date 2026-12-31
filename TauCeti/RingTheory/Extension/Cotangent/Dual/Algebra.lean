@@ -113,6 +113,18 @@ theorem equivH1DualCotangentComplex_map {P : Extension.{w} R S} {P' : Extension.
     P'.equivH1DualCotangentComplex_apply (f.comp P.defaultHom),
     H1DualCotangentComplex.map_comp_apply]
 
+/-- The isomorphism `equivH1DualCotangentComplex` is compatible with the comparison isomorphisms of
+two formally smooth presentations. -/
+@[simp]
+theorem equivH1DualCotangentComplex_equivOfFormallySmooth {P : Extension.{w} R S}
+    {P' : Extension.{w'} R S} [FormallySmooth R P.Ring] [FormallySmooth R P'.Ring]
+    (x : P.H1DualCotangentComplex) :
+    P'.equivH1DualCotangentComplex (H1DualCotangentComplex.equivOfFormallySmooth P P' x) =
+      P.equivH1DualCotangentComplex x := by
+  rw [P'.equivH1DualCotangentComplex_apply P'.defaultHom,
+    P.equivH1DualCotangentComplex_apply P.defaultHom,
+    H1DualCotangentComplex.map_equivOfFormallySmooth P.defaultHom]
+
 /-- For the standard presentation, `equivH1DualCotangentComplex` is the identity. -/
 @[simp]
 theorem equivH1DualCotangentComplex_self (x : TauCeti.Algebra.H1DualCotangentComplex R S) :
@@ -164,6 +176,19 @@ theorem coeffH1CotangentEquivHom_map {P : Extension.{w} R S} {P' : Extension.{w'
   rw [← coeffH1Cotangent.map_comp_apply]
   simp only [coeffH1CotangentEquivHom, LinearEquiv.trans_apply,
     coeffH1Cotangent.equivOfFormallySmooth_map _ (.id _)]
+
+/-- The isomorphism `coeffH1CotangentEquivHom` is compatible with the comparison isomorphisms of two
+formally smooth presentations. -/
+@[simp]
+theorem coeffH1CotangentEquivHom_equivOfFormallySmooth {P : Extension.{w} R S}
+    {P' : Extension.{w'} R S} [FormallySmooth R P.Ring] [FormallySmooth R P'.Ring]
+    (x : P.coeffH1Cotangent T N) :
+    P'.coeffH1CotangentEquivHom T N (coeffH1Cotangent.equivOfFormallySmooth T N P P' x) =
+      P.coeffH1CotangentEquivHom T N x := by
+  obtain ⟨y, rfl⟩ :=
+    (coeffH1Cotangent.map_bijective_of_formallySmooth T N P.defaultHom).surjective x
+  rw [coeffH1Cotangent.equivOfFormallySmooth_map _ P'.defaultHom, coeffH1CotangentEquivHom_map,
+    coeffH1CotangentEquivHom_map]
 
 private theorem coeffH1CotangentEquivHom_self_apply
     (x : (Generators.self R S).toExtension.coeffH1Cotangent T N) :

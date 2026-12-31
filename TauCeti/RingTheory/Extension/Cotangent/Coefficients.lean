@@ -440,6 +440,55 @@ theorem equivOfFormallySmooth_apply (f : P₁.Hom P₂) (x : P₁.coeffH1Cotange
     equivOfFormallySmooth T N P₁ P₂ x = coeffH1Cotangent.map T N f x := by
   simpa using equivOfFormallySmooth_map (.id P₁) f x
 
+/-- The isomorphism `equivOfFormallySmooth` is compatible with the maps induced by homomorphisms to
+a third presentation, which may present an `S`-algebra. -/
+theorem map_equivOfFormallySmooth {R' S' : Type*} [CommRing R'] [CommRing S'] [Algebra R' S']
+    [Algebra R R'] [Algebra S S'] [Algebra R S'] [IsScalarTower R R' S'] [Algebra S' T]
+    [Module S' N] [IsScalarTower S' T N] [IsScalarTower S S' N] {Q : Extension.{w''} R' S'}
+    (f : P₁.Hom Q) (g : P₂.Hom Q) (x : P₁.coeffH1Cotangent T N) :
+    coeffH1Cotangent.map T N g (equivOfFormallySmooth T N P₁ P₂ x) =
+      coeffH1Cotangent.map T N f x := by
+  obtain ⟨y, rfl⟩ := (equivOfFormallySmooth T N (Generators.self R S).toExtension P₁).surjective x
+  rw [equivOfFormallySmooth_apply P₁.defaultHom, equivOfFormallySmooth_map _ P₂.defaultHom,
+    ← map_comp_apply, ← map_comp_apply, map_eq]
+
+/-- The isomorphism `equivOfFormallySmooth` is natural in the coefficients. -/
+theorem equivOfFormallySmooth_mapCoeff {N' : Type*} [AddCommGroup N'] [Module S N'] [Module T N']
+    [IsScalarTower S T N'] (g : N →ₗ[T] N') (x : P₁.coeffH1Cotangent T N) :
+    equivOfFormallySmooth T N' P₁ P₂ (mapCoeff P₁ g x) =
+      mapCoeff P₂ g (equivOfFormallySmooth T N P₁ P₂ x) := by
+  obtain ⟨y, rfl⟩ := (equivOfFormallySmooth T N (Generators.self R S).toExtension P₁).surjective x
+  rw [equivOfFormallySmooth_apply P₁.defaultHom, ← map_mapCoeff,
+    equivOfFormallySmooth_map _ P₂.defaultHom, equivOfFormallySmooth_map _ P₂.defaultHom,
+    map_mapCoeff]
+
+/-- The isomorphism `equivOfFormallySmooth` does not depend on the ring acting on the
+coefficients. -/
+@[simp]
+theorem changeScalars_equivOfFormallySmooth (T' : Type*) [CommRing T'] [Algebra S T']
+    [Module T' N] [IsScalarTower S T' N] (x : P₁.coeffH1Cotangent T N) :
+    changeScalars T' (equivOfFormallySmooth T N P₁ P₂ x) =
+      equivOfFormallySmooth T' N P₁ P₂ (changeScalars T' x) := by
+  obtain ⟨y, rfl⟩ := (equivOfFormallySmooth T N (Generators.self R S).toExtension P₁).surjective x
+  rw [equivOfFormallySmooth_apply P₁.defaultHom, equivOfFormallySmooth_map _ P₂.defaultHom,
+    changeScalars_map, changeScalars_map, equivOfFormallySmooth_map _ P₂.defaultHom]
+
+/-- Under `equivH1Cotangent`, the isomorphism `equivOfFormallySmooth` with coefficients in `S`
+corresponds to Mathlib's `Algebra.Extension.H1Cotangent.equivOfFormallySmooth`. -/
+theorem equivH1Cotangent_equivOfFormallySmooth (x : P₁.coeffH1Cotangent S S) :
+    equivH1Cotangent P₂ (equivOfFormallySmooth S S P₁ P₂ x) =
+      H1Cotangent.equivOfFormallySmooth P₁ P₂ (equivH1Cotangent P₁ x) := by
+  -- By definition, the function underlying `H1Cotangent.equiv f₁ f₂` is `H1Cotangent.map f₁`.
+  have h (z) : H1Cotangent.equiv (P₁.homInfinitesimal P₂) (P₂.homInfinitesimal P₁) z =
+      H1Cotangent.map (P₁.homInfinitesimal P₂) z := rfl
+  obtain ⟨y, rfl⟩ := (equivOfFormallySmooth S S (Generators.self R S).toExtension P₁).surjective x
+  rw [equivOfFormallySmooth_apply P₁.defaultHom, equivOfFormallySmooth_map _ P₂.defaultHom,
+    equivH1Cotangent_map, equivH1Cotangent_map, H1Cotangent.equivOfFormallySmooth,
+    LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.eq_symm_apply,
+    LinearEquiv.ofBijective_apply, LinearEquiv.ofBijective_apply, h,
+    ← H1Cotangent.map_comp_apply, ← H1Cotangent.map_comp_apply, ← H1Cotangent.map_comp_apply,
+    H1Cotangent.map_eq]
+
 variable (T N) in
 /-- A homomorphism of formally smooth presentations of the same algebra induces a bijection of the
 first homology with coefficients. -/

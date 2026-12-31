@@ -121,6 +121,16 @@ theorem map_pointsEquiv {P' : Extension.{w'} R S} [FormallySmooth R P'.Ring] (f 
   rw [coeffH1CotangentEquivHom_map, coeffH1CotangentEquivHom_pointsEquiv,
     coeffH1CotangentEquivHom_pointsEquiv]
 
+/-- The elements of `H⁻¹(A ⊗ L)` attached to a point by two formally smooth presentations correspond
+under the comparison isomorphism. -/
+@[simp]
+theorem equivOfFormallySmooth_pointsEquiv {P' : Extension.{w'} R S} [FormallySmooth R P'.Ring]
+    (F : SingularityAlgebra R S →ₐ[S] A) :
+    coeffH1Cotangent.equivOfFormallySmooth A A P P' (pointsEquiv P A F) = pointsEquiv P' A F := by
+  apply (P'.coeffH1CotangentEquivHom A A).injective
+  rw [coeffH1CotangentEquivHom_equivOfFormallySmooth, coeffH1CotangentEquivHom_pointsEquiv,
+    coeffH1CotangentEquivHom_pointsEquiv]
+
 /-- The points of the singularity algebra are natural in the algebra. -/
 @[simp]
 theorem coe_pointsEquiv_comp {A' : Type*} [CommRing A'] [Algebra S A'] (g : A →ₐ[S] A')
