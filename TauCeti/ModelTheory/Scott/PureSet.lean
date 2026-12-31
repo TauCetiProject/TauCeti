@@ -83,10 +83,8 @@ theorem internalScottRank_empty : internalScottRank (L := Language.empty) M = 1 
 
 /-- Every pure set has Ash–Knight rank `0`. -/
 @[simp]
-theorem ashKnightRank_empty : ashKnightRank (L := Language.empty) M = 0 := by
-  have h := ashKnightRank_le_two_mul_selfStabilizationOrdinal (L := Language.empty) M
-  rw [selfStabilizationOrdinal_empty M, mul_zero] at h
-  exact le_antisymm h bot_le
+theorem ashKnightRank_empty : ashKnightRank (L := Language.empty) M = 0 :=
+  ashKnightRank_eq_zero_of_unary M
 
 /-- Every pure set, of any cardinality, has parameterless Scott rank `1`. -/
 @[simp]

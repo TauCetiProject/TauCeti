@@ -19,7 +19,7 @@ parameterless Scott rank `parameterlessScottRank M` (`SR_{p-less}(M)`), the leas
 in the universe of `M` at which every automorphism orbit of `M` is definable by a parameter-free
 `Σ^in_α` formula, or `0` if no such ordinal exists (so `0 < parameterlessScottRank M`
 distinguishes an attained rank from the `0` fallback, and holds for every countable structure over
-a finite relational language).
+any relational language).
 
 It establishes the quantitative comparisons between `ashKnightRank M` and Tau Ceti's
 `selfStabilizationOrdinal M` (`r_K(M) = ⨆ orbitRank`, see
@@ -30,15 +30,16 @@ It establishes the quantitative comparisons between `ashKnightRank M` and Tau Ce
 * `selfStabilizationOrdinal_eq_iff_ashKnightRank_eq`: at every limit ordinal `λ` closed under
   left multiplication by `ω`, `r_K(M) = λ ↔ r(M) = λ`.
 
-For countable structures over a finite relational language, it proves Montalbán's sandwich
-inequalities:
+For countable structures over a relational language, it proves Montalbán's lower bound and, when the
+language is also finite, the sharp upper bound:
 
 * `ashKnightRank_le_parameterlessScottRank`: `r(M) ≤ SR_{p-less}(M)`.
-* `parameterlessScottRank_le_ashKnightRank_add_one`: `SR_{p-less}(M) ≤ r(M) + 1`.
+* `parameterlessScottRank_le_one_add_ashKnightRank_add_one`: `SR_{p-less}(M) ≤ 1 + r(M) + 1`.
+* `parameterlessScottRank_le_ashKnightRank_add_one`: `SR_{p-less}(M) ≤ r(M) + 1` (finite relational
+  language).
 
-All three ranks are isomorphism invariants. For countable structures, `ashKnightRank M` and
-`selfStabilizationOrdinal M` lie below `ω₁`; over a finite relational language,
-`parameterlessScottRank M` also lies below `ω₁`.
+All three ranks are isomorphism invariants. For countable structures over any relational language,
+`ashKnightRank M`, `selfStabilizationOrdinal M`, and `parameterlessScottRank M` all lie below `ω₁`.
 
 ## References
 
@@ -348,6 +349,16 @@ theorem ashKnightRank_le_parameterlessScottRank_of_pos (M : Type w) [L.Structure
   ashKnightRank_le
     (orbitsDefinableBySigmaInf_parameterlessScottRank_of_pos M hpos).bfLeStabilizes
 
+/-- On a countable structure over any relational language, if `BFLe` stabilizes at `α`, then
+every orbit is `Σ^in_{1 + α + 1}`-definable without parameters. -/
+theorem BFLeStabilizes.orbitsDefinableBySigmaInf_one_add_add_one [Countable M]
+    {α : Ordinal.{w}} (h : BFLeStabilizes (L := L) M α) :
+    OrbitsDefinableBySigmaInf (L := L) M (1 + α + 1) := by
+  intro n a
+  obtain ⟨φ, hφ, hdef⟩ := exists_isPiInf_one_add_iff_bfLe (L := L) M α a
+  refine ⟨φ, BoundedFormulaInf.IsSigmaInf.of_isPiInf (lt_add_one (1 + α)) hφ, fun b => ?_⟩
+  exact (hdef b).trans ((bfLeStabilizes_iff_eq_orbit_of_countable.mp h) n a b)
+
 /-- On a countable structure over a finite relational language, if `BFLe` stabilizes at `α`, then
 every orbit is `Σ^in_{α+1}`-definable without parameters. -/
 theorem BFLeStabilizes.orbitsDefinableBySigmaInf_add_one [Finite (Σ k, L.Relations k)]
@@ -358,47 +369,70 @@ theorem BFLeStabilizes.orbitsDefinableBySigmaInf_add_one [Finite (Σ k, L.Relati
   refine ⟨φ, BoundedFormulaInf.IsSigmaInf.of_isPiInf (lt_add_one α) hφ, fun b => ?_⟩
   exact (hdef b).trans ((bfLeStabilizes_iff_eq_orbit_of_countable.mp h) n a b)
 
-section CountableFinite
+section Countable
 
-variable (M) [Finite (Σ k, L.Relations k)] [Countable M]
+variable (M) [Countable M]
 
-/-- Every countable structure over a finite relational language has a positive ordinal at which
+/-- Every countable structure over a relational language has a positive ordinal at which
 all automorphism orbits are `Σ^in_α`-definable without parameters. -/
 theorem exists_pos_orbitsDefinableBySigmaInf :
     ∃ α : Ordinal.{w}, 0 < α ∧ OrbitsDefinableBySigmaInf (L := L) M α :=
-  ⟨ashKnightRank (L := L) M + 1, lt_of_le_of_lt bot_le (lt_add_one _),
-    (bfLeStabilizes_ashKnightRank M).orbitsDefinableBySigmaInf_add_one⟩
+  ⟨1 + ashKnightRank (L := L) M + 1, lt_of_le_of_lt bot_le (lt_add_one _),
+    (bfLeStabilizes_ashKnightRank M).orbitsDefinableBySigmaInf_one_add_add_one⟩
 
-/-- For a countable structure over a finite relational language, the parameterless Scott rank is
+/-- For a countable structure over a relational language, the parameterless Scott rank is
 positive. -/
 theorem parameterlessScottRank_pos : 0 < parameterlessScottRank (L := L) M :=
   let ⟨α, _, hα⟩ := exists_pos_orbitsDefinableBySigmaInf M
   (parameterlessScottRank_pos_iff M).mpr ⟨α, hα⟩
 
-/-- For a countable structure over a finite relational language, the parameterless Scott rank is
+/-- For a countable structure over a relational language, the parameterless Scott rank is
 at least `1`. -/
 theorem one_le_parameterlessScottRank : 1 ≤ parameterlessScottRank (L := L) M :=
   Order.one_le_iff_pos.mpr (parameterlessScottRank_pos M)
 
-/-- For a countable structure over a finite relational language, every orbit is `Σ^in`-definable
+/-- For a countable structure over a relational language, every orbit is `Σ^in`-definable
 at the parameterless Scott rank. -/
 @[simp]
 theorem orbitsDefinableBySigmaInf_parameterlessScottRank :
     OrbitsDefinableBySigmaInf (L := L) M (parameterlessScottRank (L := L) M) :=
   orbitsDefinableBySigmaInf_parameterlessScottRank_of_pos M (parameterlessScottRank_pos M)
 
-/-- For a countable structure over a finite relational language, a level is at least
+/-- For a countable structure over a relational language, a level is at least
 `parameterlessScottRank M` exactly when it is positive and defines every orbit by a `Σ^in_α`
 formula. -/
 theorem parameterlessScottRank_le_iff {α : Ordinal.{w}} :
     parameterlessScottRank (L := L) M ≤ α ↔ 0 < α ∧ OrbitsDefinableBySigmaInf (L := L) M α :=
   parameterlessScottRank_le_iff_of_pos M (parameterlessScottRank_pos M)
 
-/-- Montalbán's lower bound for a countable structure over a finite relational language:
+/-- Montalbán's lower bound for a countable structure over a relational language:
 `r(M) ≤ SR_{p-less}(M)`. -/
 theorem ashKnightRank_le_parameterlessScottRank :
     ashKnightRank (L := L) M ≤ parameterlessScottRank (L := L) M :=
   ashKnightRank_le_parameterlessScottRank_of_pos M (parameterlessScottRank_pos M)
+
+/-- Upper bound for a countable structure over an arbitrary relational language:
+`SR_{p-less}(M) ≤ 1 + r(M) + 1`. -/
+theorem parameterlessScottRank_le_one_add_ashKnightRank_add_one :
+    parameterlessScottRank (L := L) M ≤ 1 + ashKnightRank (L := L) M + 1 :=
+  parameterlessScottRank_le (lt_of_le_of_lt bot_le (lt_add_one _))
+    (bfLeStabilizes_ashKnightRank M).orbitsDefinableBySigmaInf_one_add_add_one
+
+/-- The parameterless Scott rank of a countable structure over a relational language is
+countable. -/
+theorem parameterlessScottRank_lt_omega_one :
+    parameterlessScottRank (L := L) M < ω₁ :=
+  (parameterlessScottRank_le_one_add_ashKnightRank_add_one M).trans_lt <|
+    (Cardinal.isSuccLimit_omega 1).add_one_lt <|
+      Ordinal.isPrincipal_add_omega 1
+        (Ordinal.one_lt_omega0.trans Ordinal.omega0_lt_omega_one)
+        (ashKnightRank_lt_omega_one M)
+
+end Countable
+
+section CountableFinite
+
+variable (M) [Finite (Σ k, L.Relations k)] [Countable M]
 
 /-- Montalbán's upper bound for a countable structure over a finite relational language:
 `SR_{p-less}(M) ≤ r(M) + 1`. -/
@@ -406,13 +440,6 @@ theorem parameterlessScottRank_le_ashKnightRank_add_one :
     parameterlessScottRank (L := L) M ≤ ashKnightRank (L := L) M + 1 :=
   parameterlessScottRank_le (lt_of_le_of_lt bot_le (lt_add_one _))
     (bfLeStabilizes_ashKnightRank M).orbitsDefinableBySigmaInf_add_one
-
-/-- The parameterless Scott rank of a countable structure over a finite relational language is
-countable. -/
-theorem parameterlessScottRank_lt_omega_one :
-    parameterlessScottRank (L := L) M < ω₁ :=
-  (parameterlessScottRank_le_ashKnightRank_add_one M).trans_lt
-    ((Cardinal.isSuccLimit_omega 1).add_one_lt (ashKnightRank_lt_omega_one M))
 
 end CountableFinite
 
