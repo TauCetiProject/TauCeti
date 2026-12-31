@@ -183,7 +183,8 @@ theorem mem_weylGroup_of_apply_eq_reflection (i : ι)
   obtain ⟨g, hg⟩ := M.exists_normalizerCharacterHom_apply_eq_reflection i
   refine (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ T.surjective).mpr
     ⟨g, MulEquiv.ext fun χ ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := (M.characterEquiv.toEquiv.trans Multiplicative.ofAdd).surjective χ
+  obtain ⟨α, rfl⟩ := Multiplicative.ofAdd.surjective χ
+  obtain ⟨x, rfl⟩ := M.characterEquiv.surjective α
   exact (hg x).trans (hw x).symm
 
 /-- The action of the automorphisms of the root datum on the characters of the torus, through the

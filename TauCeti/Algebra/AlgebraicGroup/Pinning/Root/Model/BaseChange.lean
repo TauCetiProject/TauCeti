@@ -91,9 +91,10 @@ theorem weylGroup_baseChange
   have hrefl (i : ι) : MulDistribMulAction.toMulAut Q.Aut
       (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (RootPairing.Equiv.reflection Q i) ∈
         BialgHom.weylGroup T.coordinateMap.hom T.surjective :=
-    M.mem_weylGroup_of_apply_eq_reflection i fun x ↦ congrArg Multiplicative.ofAdd <|
-      (RootPairing.Equiv.reflection_smul Q i (M.characterEquiv x)).trans <| by
-        simp [Q, RootPairing.reflection_apply]
+    M.mem_weylGroup_of_apply_eq_reflection i fun x ↦ by
+      rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+        ← Multiplicative.ofAdd_smul, RootPairing.Equiv.reflection_smul]
+      simp [Q, RootPairing.reflection_apply]
   have hroots : Derivation.nontrivialAdjointWeights T.coordinateMap.hom =
       Set.range fun i ↦ Multiplicative.ofAdd (Q.root i) := by
     simp only [← M.range_root_eq, Q, RootPairing.mapDual_root_apply, Equiv.refl_symm,

@@ -87,8 +87,7 @@ universe u
 section CharZero
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k] [CharZero k]
-  {H L : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H]
-  [Algebra.FiniteType k L] [Algebra.Smooth k L] {r : ℕ}
+  {H L : _root_.CommHopfAlgCat.{u} k} [Algebra.Smooth k H] [Algebra.Smooth k L] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} {q : Pinning k L r}
   (M : p.torus.RootModel p.borel b) (N : q.torus.RootModel q.borel b)
 
@@ -349,8 +348,8 @@ end Converse
 section PinnedAutHom
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {R : Type u} [CommRing R]
-  [ConnectedSpace (PrimeSpectrum R)] {H : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
-  [Algebra.Smooth R H] {r : ℕ} {P : RootDatum ι X Y} {b : P.Base} {p : Pinning R H r}
+  [ConnectedSpace (PrimeSpectrum R)] {H : _root_.CommHopfAlgCat.{u} R} [Algebra.Smooth R H]
+  {r : ℕ} {P : RootDatum ι X Y} {b : P.Base} {p : Pinning R H r}
   (M : p.torus.RootModel p.borel b)
 
 /-- The action of a pinned automorphism on the characters is a based automorphism. -/
@@ -413,7 +412,7 @@ end PinnedAutHom
 automorphism. -/
 theorem pinnedAutHom_injective {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {R : Type u}
     [CommRing R] [IsDomain R] [CharZero R] {H : _root_.CommHopfAlgCat.{u} R}
-    [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} {P : RootDatum ι X Y} {b : P.Base}
+    [Algebra.Smooth R H] {r : ℕ} {P : RootDatum ι X Y} {b : P.Base}
     {p : Pinning R H r} (M : p.torus.RootModel p.borel b) :
     Function.Injective M.pinnedAutHom :=
   M.pinnedAutHom_injective_iff.mpr p.characterAction_injective
@@ -421,7 +420,7 @@ theorem pinnedAutHom_injective {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y
 section PinnedAut
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k] [CharZero k]
-  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Smooth k H] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} (M : p.torus.RootModel p.borel b)
 
 /-- Over a field of characteristic zero, every based automorphism of the root datum comes from a

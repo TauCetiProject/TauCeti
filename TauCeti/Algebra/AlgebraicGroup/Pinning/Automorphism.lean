@@ -63,8 +63,8 @@ namespace TauCeti.Pinning
 
 universe u
 
-variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
-  [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum R)] {r : ℕ} (P : Pinning R H r)
+variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.Smooth R H]
+  [ConnectedSpace (PrimeSpectrum R)] {r : ℕ} (P : Pinning R H r)
 
 /-- **The group of pinned automorphisms** of a pinned group, as a subgroup of the automorphism group
 of the coordinate Hopf algebra: the automorphisms which transport the pinning to one of its
