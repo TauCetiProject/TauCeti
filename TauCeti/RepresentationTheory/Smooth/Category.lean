@@ -113,7 +113,7 @@ theorem hom_ext_apply {V W : SmoothRep.{w} A G} {f g : V ⟶ W}
     (h : ∀ v, f.hom.hom v = g.hom.hom v) : f = g :=
   ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext h
 
--- Not `@[simp]`: `simp` proves it by evaluating the composition in the full subcategory and in `Rep`.
+-- Not `@[simp]`: `simp` proves it from the lemmas for full subcategories and for `Rep`.
 /-- A composite of morphisms of smooth representations acts on vectors by applying one after the
 other. -/
 theorem comp_hom_hom_apply {U V W : SmoothRep.{w} A G} (f : U ⟶ V) (g : V ⟶ W) (u : U.obj) :
