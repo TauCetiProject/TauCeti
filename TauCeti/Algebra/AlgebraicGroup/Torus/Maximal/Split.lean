@@ -95,9 +95,7 @@ omit [IsAlgClosed k] in
 /-- A chosen split maximal torus over a field is a maximal torus. -/
 theorem SplitMaximalTorus.isMaximalTorus_definingIdeal {r : ℕ} (T : SplitMaximalTorus k H r) :
     HopfIdeal.IsMaximalTorus k H T.definingIdeal :=
-  HopfIdeal.isMaximalTorus_of_baseChange (K := AlgebraicClosure k) T.definingIdeal _ (Iso.refl _)
-    (T.splitTorus_quotient.torus k _) (HopfIdeal.map_id _)
-    (T.isMaximalTorus_geometricFiber (AlgebraicClosure k))
+  .of_baseChange (T.isMaximalTorus_geometricFiber (AlgebraicClosure k))
 
 omit [IsAlgClosed k] in
 /-- A torus over a field is split exactly when it has a chosen split maximal torus of some rank. -/

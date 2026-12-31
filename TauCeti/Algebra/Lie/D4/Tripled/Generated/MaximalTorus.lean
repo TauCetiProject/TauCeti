@@ -83,10 +83,8 @@ tripled D₄ group. No assumption on the characteristic or on the integral carri
 theorem isMaximalTorus_weightTorusDefiningIdeal :
     HopfIdeal.IsMaximalTorus k (generatedCoordinateHopfAlgebra k)
       (weightTorusDefiningIdeal k) :=
-  HopfIdeal.isMaximalTorus_of_baseChange (weightTorusDefiningIdeal k)
-    (weightTorusDefiningIdeal (AlgebraicClosure k))
+  HopfIdeal.IsMaximalTorus.of_baseChange_of_iso
     (generatedCoordinateHopfAlgebraBaseChangeIso k (AlgebraicClosure k))
-    ((splitTorusCommHopfAlgProperty_quotient_weightTorusDefiningIdeal k).torus k _)
     (map_baseChangeHopfIdeal_weightTorusDefiningIdeal k (AlgebraicClosure k))
     (isMaximalTorus_weightTorusDefiningIdeal_of_isAlgClosed (AlgebraicClosure k))
 

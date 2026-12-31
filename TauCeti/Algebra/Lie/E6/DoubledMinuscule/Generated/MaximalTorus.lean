@@ -117,10 +117,8 @@ doubled E₆ group, with no characteristic restriction or assumption on the inte
 theorem isMaximalTorus_weightTorusDefiningIdeal :
     HopfIdeal.IsMaximalTorus k (generatedCoordinateHopfAlgebra k)
       (weightTorusDefiningIdeal k) :=
-  HopfIdeal.isMaximalTorus_of_baseChange (weightTorusDefiningIdeal k)
-    (weightTorusDefiningIdeal (AlgebraicClosure k))
+  HopfIdeal.IsMaximalTorus.of_baseChange_of_iso
     (generatedCoordinateHopfAlgebraBaseChangeIso k (AlgebraicClosure k))
-    ((splitTorusCommHopfAlgProperty_quotient_weightTorusDefiningIdeal k).torus k _)
     (map_baseChange_weightTorusDefiningIdeal k (AlgebraicClosure k))
     (isMaximalTorus_weightTorusDefiningIdeal_of_isAlgClosed (AlgebraicClosure k))
 

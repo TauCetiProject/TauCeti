@@ -172,15 +172,7 @@ end AlgebraicallyClosed
 /-- The rank-two weight torus is a maximal torus of the short-root carrier over 𝔽₃. -/
 theorem isMaximalTorus_weightTorusDefiningIdeal :
     HopfIdeal.IsMaximalTorus (ZMod 3) carrierAlgebra weightTorusDefiningIdeal :=
-  HopfIdeal.isMaximalTorus_of_baseChange weightTorusDefiningIdeal
-    (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure (ZMod 3))
-      weightTorusDefiningIdeal) (Iso.refl _)
-    (splitTorusCommHopfAlgProperty_quotient_weightTorusDefiningIdeal.torus (ZMod 3) _)
-    (by
-      -- Read the categorical identity as the bialgebra identity used by `map_id`.
-      change (CommHopfAlgCat.baseChangeHopfIdeal weightTorusDefiningIdeal).map
-        (BialgHom.id (AlgebraicClosure (ZMod 3)) _) = _
-      exact HopfIdeal.map_id _)
+  .of_baseChange
     (isMaximalTorus_baseChangeHopfIdeal_weightTorusDefiningIdeal (AlgebraicClosure (ZMod 3)))
 
 private def weightTorusCharacterEquiv :

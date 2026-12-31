@@ -23,7 +23,7 @@ converts such data into the definition.
 Concretely, if `L / k` is a field extension and `L ⊗[k] H` is a split torus, then `H` is a torus
 over `k`. The extension need not be algebraic: over an algebraic closure of `L` the group is a split
 torus, and an isomorphism with a split torus specializes to the algebraic closure of `k`
-(`TauCeti.DiagonalizableGroup.exists_surjective_kerOfSurjective_le_of_baseChange`).
+(`TauCeti.DiagonalizableGroup.nonempty_iso_of_baseChange`).
 
 Conversely, a torus over `k` splits over a finite Galois extension of `k` inside the algebraic
 closure. The absolute Galois automorphisms fixing a splitting field act trivially on the geometric
@@ -79,14 +79,10 @@ theorem of_baseChange
           (AlgebraicClosure L) H).symm)
       (hH.baseChange (AlgebraicClosure L))
   obtain ⟨n, ⟨i⟩⟩ := (splitTorusCommHopfAlgProperty_iff _ _).mp hsplit
-  have hi := ConcreteCategory.bijective_of_isIso ((ObjectProperty.ι _).mapIso i).inv
-  -- Specialize the splitting to the algebraic closure of `k`; it stays an isomorphism.
-  obtain ⟨ψ, hψ, hker⟩ := DiagonalizableGroup.exists_surjective_kerOfSurjective_le_of_baseChange
-    (H := Hbar.obj) ⊥ ((ObjectProperty.ι _).mapIso i).inv hi.2
-    (((HopfIdeal.kerOfSurjective_eq_bot_iff _ hi.2).mpr hi.1).trans_le bot_le)
-  have : IsIso ψ := (ConcreteCategory.isIso_iff_bijective ψ).mpr
-    ⟨(HopfIdeal.kerOfSurjective_eq_bot_iff _ hψ).mp (le_bot_iff.mp hker), hψ⟩
-  exact (torusCommHopfAlgProperty_iff k H).mpr ⟨n, ⟨ObjectProperty.isoMk _ (asIso ψ).symm⟩⟩
+  -- Specialize the splitting to the algebraic closure of `k`.
+  obtain ⟨j⟩ := DiagonalizableGroup.nonempty_iso_of_baseChange (H := Hbar.obj)
+    ((ObjectProperty.ι _).mapIso i).symm
+  exact (torusCommHopfAlgProperty_iff k H).mpr ⟨n, ⟨ObjectProperty.isoMk _ j.symm⟩⟩
 
 /-- **A finite-type commutative Hopf algebra that becomes a torsion-free diagonalizable
 coordinate ring over a field extension is a torus.**

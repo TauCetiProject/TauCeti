@@ -10,7 +10,6 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Specialization
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.RingTheory.Noetherian.Hopfian
 
 /-!
@@ -18,7 +17,7 @@ import TauCeti.RingTheory.Noetherian.Hopfian
 
 Let `k` be an algebraically closed field and `T` a maximal torus of an affine group `G` of finite
 type over `k`. This file proves that the base change `T_K` is a maximal torus of `G_K` for every
-field extension `K` of `k`. Together with `TauCeti.HopfIdeal.isMaximalTorus_of_baseChange`, which
+field extension `K` of `k`. Together with `TauCeti.HopfIdeal.IsMaximalTorus.of_baseChange`, which
 descends maximality of a torus along any field extension, maximality of a torus over an
 algebraically closed field is thus insensitive to extension of the field.
 
@@ -164,21 +163,20 @@ private theorem le_of_isMaximalTorus_of_isAlgClosed [IsAlgClosed k] (K : Type u)
     exact congrArg _ (h (by simp only [Function.comp_apply, hxy]))
   exact ((CommHopfAlgCat.quotientMapOfLe_injective_iff _ hJI).mp hinj).ge
 
-/-- **Being a maximal torus descends along a field extension.** In contrast to
-`TauCeti.HopfIdeal.isMaximalTorus_of_baseChange`, the closed subgroup is not assumed to be a torus
-over the smaller field. -/
+/-- **Being a maximal torus descends along a field extension.** The closed subgroup is not assumed
+to be a torus over the smaller field. This is the case of
+`TauCeti.HopfIdeal.IsMaximalTorus.of_baseChange_of_iso` in which the isomorphism is the identity. -/
 theorem IsMaximalTorus.of_baseChange {L : Type u} [Field L] [Algebra k L]
     (hI : IsMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H)
       (CommHopfAlgCat.baseChangeHopfIdeal (K := L) I)) : IsMaximalTorus k H I :=
-  isMaximalTorus_of_baseChange I _ (Iso.refl _)
-    (.of_quotient_baseChangeHopfIdeal hI.torus) (map_id _) hI
+  hI.of_baseChange_of_iso (Iso.refl _) (map_id _)
 
 /-- **Maximal tori stay maximal after a field extension of an algebraically closed field.** If `k`
 is algebraically closed and `I` cuts out a maximal torus `T` of an affine group of finite type
 over `k`, then for every field extension `K` of `k`, the base change of `I` cuts out a maximal
 torus of the base-changed group: `T_K` is a maximal torus of `G_K`.
 
-This is the converse of `TauCeti.HopfIdeal.isMaximalTorus_of_baseChange` when the smaller field is
+This is the converse of `TauCeti.HopfIdeal.IsMaximalTorus.of_baseChange` when the smaller field is
 algebraically closed. -/
 theorem IsMaximalTorus.baseChange [IsAlgClosed k] (hI : IsMaximalTorus k H I) (K : Type u)
     [Field K] [Algebra k K] :
