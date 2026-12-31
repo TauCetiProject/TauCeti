@@ -236,7 +236,7 @@ def unitSphereRetractiveEmbedding (n : ℕ∞ω) (v₀ : sphere (0 : E) 1) :
   sphereRetractiveEmbedding (contMDiff_coe_unitSphere v₀)
     (contMDiff_normalize_unitSphere v₀)
 
-theorem unitSphereRetractiveEmbedding_eq (n : ℕ∞ω) (v₀ : sphere (0 : E) 1) :
+theorem unitSphereRetractiveEmbedding_def (n : ℕ∞ω) (v₀ : sphere (0 : E) 1) :
     unitSphereRetractiveEmbedding n v₀ = sphereRetractiveEmbedding (contMDiff_coe_unitSphere v₀)
       (contMDiff_normalize_unitSphere v₀) :=
   (rfl)
@@ -302,7 +302,7 @@ def euclideanSphereRetractiveEmbedding (E : Type*) [NormedAddCommGroup E] [Inner
     SmoothRetractiveEmbedding (𝓡 k) 𝓘(ℝ, E) n (sphere (0 : E) 1) E :=
   sphereRetractiveEmbedding contMDiff_coe_sphere contMDiff_normalize_sphere
 
-theorem euclideanSphereRetractiveEmbedding_eq (n : ℕ∞ω) (k : ℕ) [Fact (finrank ℝ E = k + 1)] :
+theorem euclideanSphereRetractiveEmbedding_def (n : ℕ∞ω) (k : ℕ) [Fact (finrank ℝ E = k + 1)] :
     euclideanSphereRetractiveEmbedding E n k =
       sphereRetractiveEmbedding contMDiff_coe_sphere contMDiff_normalize_sphere :=
   (rfl)
