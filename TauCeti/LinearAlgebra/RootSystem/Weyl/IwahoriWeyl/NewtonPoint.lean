@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.TwistedConjClasses
+public import TauCeti.GroupTheory.TwistedReduction
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Hom
+public import TauCeti.LinearAlgebra.RootSystem.Dominance.Rational
 public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.FiniteWeyl
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.NewtonPoint
@@ -67,8 +68,11 @@ fixed by that element.
   exponent is the translation by a dominant `y`, then `y` is fixed by `δ` and by the linear part
   of `w`.
 * `RootPairing.Base.dominantNewtonPoint_eq_tmul`: the dominant Newton point is `x⁺ / n`.
+* `RootPairing.Base.rootConeLE_dominantNewtonPoint_iff`: the comparison of two dominant Newton
+  points in terms of the translations `x⁺` and `y⁺` for a common exponent `n`.
 * `RootPairing.Base.dominantNewtonPoint_mul_mul_inv`: invariance under `σ`-conjugation by periodic
-  elements.
+  elements; `RootPairing.Base.dominantNewtonPoint_eq_of_twistedReduces` is the version for
+  reductions.
 * `RootPairing.Base.baseChange_hodgeSharp_dominantNewtonPoint`: **compatibility of the two
   invariants** of an element, if the Kottwitz homomorphism is `σ`-invariant;
   `RootPairing.Base.baseChange_hodgeSharp_twistedConjClassesNewtonPoint` is the version for
@@ -253,6 +257,24 @@ theorem dominantNewtonPoint_eq_dominantNewtonPoint_iff {v : P.extendedAffineWeyl
   refine P.flip.tensorProduct_mk_injective ℚ ?_
   rw [TensorProduct.mk_apply, TensorProduct.mk_apply, h1, h, ← h1]
 
+/-- Let `n` be an admissible exponent for both `v` and `w`, so that their `n`-th twisted norms are
+the translations by some `x` and `y`. The dominant Newton point of `v` is below that of `w` in the
+rational cone of the simple coroots exactly when the dominant element of the Weyl orbit of `x` is
+below that of `y` in rational dominance. -/
+theorem rootConeLE_dominantNewtonPoint_iff {v : P.extendedAffineWeylGroup}
+    {n : ℕ} {x y : N}
+    (hv : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ v n x)
+    (hw : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n y) :
+    (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ) (b.dominantNewtonPoint σ v)
+        (b.dominantNewtonPoint σ w) ↔
+      b.flip.RatLE (P.flip.dominantRepresentative b.flip x)
+        (P.flip.dominantRepresentative b.flip y) := by
+  have hn : (0 : ℚ) < (n : ℚ)⁻¹ := inv_pos.mpr (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hv.ne_zero))
+  have h (z : N) : (n : ℚ)⁻¹ ⊗ₜ[ℤ] z = (n : ℚ)⁻¹ • 1 ⊗ₜ z := by
+    rw [smul_tmul', smul_eq_mul, mul_one]
+  rw [b.dominantNewtonPoint_eq_tmul hv, b.dominantNewtonPoint_eq_tmul hw, h, h,
+    rootConeLE_smul_iff _ _ hn, rootConeLE_baseChange_one_tmul_iff]
+
 /-- An element without admissible exponent has dominant Newton point `0`. -/
 theorem dominantNewtonPoint_of_not_exists
     (h : ¬ ∃ n x, P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x) :
@@ -289,6 +311,19 @@ theorem dominantNewtonPoint_mul_mul_inv {g : P.extendedAffineWeylGroup} (hg : g 
       dominantRepresentative_weylGroup_smul, b.dominantNewtonPoint_eq_tmul h]
   · rw [dominantNewtonPoint_def, hcov, dominantNewtonPoint_def,
       MonoidHom.newtonPoint_of_not_exists hw, map_zero]
+
+/-- **Reductions preserve the dominant Newton point**, if the elements `s k` are periodic under
+`σ`. -/
+theorem dominantNewtonPoint_eq_of_twistedReduces {κ : Type*} {s : κ → P.extendedAffineWeylGroup}
+    {ℓ : P.extendedAffineWeylGroup → ℕ} (hs : ∀ k, s k ∈ periodicPts σ)
+    {v : P.extendedAffineWeylGroup} (h : σ.TwistedReduces ℓ s w v) :
+    b.dominantNewtonPoint σ v = b.dominantNewtonPoint σ w := by
+  rw [MonoidHom.twistedReduces_iff_reflTransGen] at h
+  induction h with
+  | refl => rfl
+  | tail _ hstep ih =>
+    obtain ⟨k, rfl, -⟩ := MonoidHom.twistedReductionStep_iff.mp hstep
+    exact (b.dominantNewtonPoint_mul_mul_inv _ (hs k)).trans ih
 
 /-- The elements `σ w` and `w` have the same dominant Newton point, for `w` periodic under `σ`. -/
 theorem dominantNewtonPoint_map (hw : w ∈ periodicPts σ) :

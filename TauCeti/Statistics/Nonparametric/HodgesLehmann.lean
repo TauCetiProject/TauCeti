@@ -21,8 +21,11 @@ equivariant under translations (for `n ≠ 0`) and under multiplication by real 
 
 Tukey's identity expresses the Wilcoxon signed-rank statistic `W⁺` of the shifted sample `x - θ`
 as the number of Walsh averages above `θ`, for a sample with distinct entries no two of which have
-average `θ`. Consequently the Hodges–Lehmann estimator is the point where the step function
-`θ ↦ W⁺ (x - θ)` crosses `M/2`, the mean of `W⁺` under a symmetric law with null singletons.
+average `θ`. Consequently, for such a sample and `θ` not a Walsh average, comparing `W⁺ (x - θ)`
+with `M/2`, the mean of `W⁺` under a symmetric law with null singletons, locates the Hodges–Lehmann
+estimator: it is above `θ` when `W⁺ (x - θ) > M/2` and below `θ` when `W⁺ (x - θ) < M/2`. These
+implications need not determine the estimator: when the two middle Walsh averages differ,
+`W⁺ (x - θ) = M/2` at every `θ` strictly between them, and the estimator is their midpoint.
 
 ## Main definitions
 
@@ -45,8 +48,10 @@ average `θ`. Consequently the Hodges–Lehmann estimator is the point where the
   estimator is above `θ` when fewer than half of the Walsh averages are at most `θ`, and below `θ`
   when more than half are and `θ` is not a Walsh average.
 * `TauCeti.lt_hodgesLehmann_of_lt_signedRankStatistic`,
-  `TauCeti.hodgesLehmann_lt_of_signedRankStatistic_lt`: the
-  estimator is where `θ ↦ W⁺ (x - θ)` crosses `M/2`, combined in `TauCeti.hodgesLehmann_crossing`.
+  `TauCeti.hodgesLehmann_lt_of_signedRankStatistic_lt`: the estimator is above `θ` when
+  `W⁺ (x - θ) > M/2`, for a sample with distinct entries no two of which have average `θ`, and below
+  `θ` when `W⁺ (x - θ) < M/2` and `θ` is not a Walsh average; combined in
+  `TauCeti.hodgesLehmann_crossing`.
 
 ## References
 
@@ -335,8 +340,10 @@ theorem hodgesLehmann_lt_of_signedRankStatistic_lt {x : Fin n → ℝ} {θ : ℝ
   rw [Nat.cast_add] at hadd
   linarith
 
-/-- **The Hodges–Lehmann estimator is where `θ ↦ W⁺ (x - θ)` crosses `M/2`**, `M = n(n + 1)/2`,
-for a sample with distinct entries of which `θ` is not a Walsh average. The two halves are
+/-- **Comparing `W⁺ (x - θ)` with `M/2`**, `M = n(n + 1)/2`, **locates the Hodges–Lehmann
+estimator**: for a sample with distinct entries of which `θ` is not a Walsh average, the estimator
+is above `θ` when `W⁺ (x - θ) > M/2` and below `θ` when `W⁺ (x - θ) < M/2`. Nothing is said when
+`W⁺ (x - θ) = M/2`, which can hold on an open interval around the estimator. The two halves are
 `TauCeti.lt_hodgesLehmann_of_lt_signedRankStatistic` and
 `TauCeti.hodgesLehmann_lt_of_signedRankStatistic_lt`; the second holds without injectivity. -/
 theorem hodgesLehmann_crossing {x : Fin n → ℝ} (hx : Function.Injective x) {θ : ℝ}

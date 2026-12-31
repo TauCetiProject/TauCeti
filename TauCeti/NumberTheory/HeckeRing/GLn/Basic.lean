@@ -54,6 +54,8 @@ is replaced by Mathlib's `IsHeckeTriple`.
 * `commensurable_map_SLnZ`: the image of a finite-index subgroup of `SL_n(ℤ)` is commensurable
   with `SL_n(ℤ)` — the step by which each congruence subgroup inherits Lemma 3.10 and so sits
   in a Hecke triple of its own.
+* `exists_natCast_eq_det_of_coe_eq`: an integral representative of nonnegative determinant gives
+  the determinant of `g` as a natural number.
 * `mem_doubleCoset_of_intMatrix_eq_of_mem`: double-coset membership from an integral identity
   `τ * A * δ = B` between the witnesses, for any two subgroups containing the images of `τ` and
   `δ`. `mem_doubleCoset_SLnZ_of_intMatrix_eq` is its `SL_n(ℤ)` case, and
@@ -135,6 +137,15 @@ lemma mapGL_mul_coe_eq_intMatrix (τ δ : SpecialLinearGroup (Fin n) ℤ)
   simp only [GeneralLinearGroup.coe_mul, mapGL_coe_matrix, map_apply_coe,
     algebraMap_int_eq, Int.coe_castRingHom, hA]
   rw [h₁, h₂]
+
+variable {n} in
+/-- If an integral matrix `A` of nonnegative determinant represents `g`, then a single natural
+number is the determinant of `A` over `ℤ` and of `g` over `ℚ`. -/
+theorem exists_natCast_eq_det_of_coe_eq {g : GL (Fin n) ℚ} {A : Matrix (Fin n) (Fin n) ℤ}
+    (hg : (g : Matrix (Fin n) (Fin n) ℚ) = A.map (Int.cast : ℤ → ℚ)) (hA : 0 ≤ A.det) :
+    ∃ m : ℕ, A.det = m ∧ (g : Matrix (Fin n) (Fin n) ℚ).det = m := by
+  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le hA
+  exact ⟨m, hm, by rw [hg, ← Int.cast_det, hm, Int.cast_natCast]⟩
 
 -- Adapted from [AINTLIB](https://github.com/CBirkbeck/AINTLIB) commit
 -- `2baa76f742bdb4fb8ee323fabba41203bd390e08`, Apache-2.0, Chris Birkbeck,

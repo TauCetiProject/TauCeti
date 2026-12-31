@@ -37,6 +37,10 @@ Stieltjes measures adapted to a filtration. These are the densely ordered cases 
 `StieltjesFunction.measurable_toMeasure` and `StieltjesFunction.measurable_restrict_toMeasure_Ioc`,
 stated for Mathlib's `StieltjesFunction.measure`.
 
+A monotone function agrees with its right-continuous version off the countable set of its
+discontinuities, hence almost everywhere for every measure that gives zero mass to singletons
+(`Monotone.stieltjesFunction_ae_eq`).
+
 A Stieltjes function is continuous exactly at the points its measure does not charge
 (`StieltjesFunction.continuousAt_iff_measure_singleton_eq_zero`).
 -/
@@ -47,6 +51,16 @@ noncomputable section
 
 open MeasureTheory Set Filter Topology
 open scoped ENNReal NNReal
+
+/-- The right-continuous version of a monotone function `f` agrees with `f` almost everywhere, for
+every measure that gives zero mass to singletons. -/
+theorem Monotone.stieltjesFunction_ae_eq {R : Type*} [LinearOrder R] [TopologicalSpace R]
+    [OrderTopology R] [MeasurableSpace R] {f : R → ℝ} (hf : Monotone f) (μ : Measure R)
+    [NullSingletonClass μ] :
+    hf.stieltjesFunction =ᵐ[μ] f := by
+  filter_upwards [hf.countable_not_continuousAt.ae_notMem μ] with x hx
+  rw [hf.stieltjesFunction_eq]
+  exact hf.continuousWithinAt_Ioi_iff_rightLim_eq.1 (not_not.1 hx).continuousWithinAt
 
 namespace StieltjesFunction
 

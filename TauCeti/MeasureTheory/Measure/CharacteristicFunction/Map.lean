@@ -35,14 +35,16 @@ open scoped RealInnerProductSpace
 
 namespace MeasureTheory
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
-  [OpensMeasurableSpace E]
-
-/-- The characteristic function of the law of `⟪y, u⟫` is that of `P` along the line `ℝ u`. -/
-theorem charFun_map_inner (P : Measure E) (u : E) (s : ℝ) :
+/-- The characteristic function of the law of `⟪y, u⟫` is that of `P` along the line `ℝ u`. The norm
+on `E` may be a seminorm. -/
+theorem charFun_map_inner {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] (P : Measure E) (u : E) (s : ℝ) :
     charFun (P.map fun y ↦ ⟪y, u⟫) s = charFun P (s • u) := by
   rw [charFun_apply_real, charFun_apply, integral_map (by fun_prop) (by fun_prop)]
   simp_rw [inner_smul_right, Complex.ofReal_mul]
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E]
 
 omit [OpensMeasurableSpace E] in
 /-- Centring at `m` multiplies the characteristic function by the phase `exp (-i ⟪m, t⟫)`. -/

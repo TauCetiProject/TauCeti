@@ -57,6 +57,9 @@ computed through this splitting.
   of weight vectors with continuous characters into the circle.
 * `Representation.exists_basis_apply_eq_prod_zpow_smul_of_continuous`: for the torus `(S¹)^ι`,
   the weights are integer vectors `a ∈ ℤ^ι`, acting by `t ↦ ∏ᵢ tᵢ ^ aᵢ`.
+* `Representation.le_iSup_weightSpace_zpow_of_continuous`: a finite-dimensional stable subspace of
+  a representation of the circle, with continuous matrix coefficients, lies in the sum of the weight
+  spaces of the characters `z ↦ z ^ m`.
 
 ## References
 
@@ -162,5 +165,35 @@ theorem exists_basis_apply_eq_prod_zpow_smul_of_continuous {ι : Type*} [Fintype
   refine ⟨b, a, fun t j ↦ ?_⟩
   rw [hχ, ← ha, TauCeti.circleProductCharacter_apply, Circle.coe_prod]
   simp
+
+/-- The weight space of the character `z ↦ z ^ m` of the circle group consists of the vectors on
+which `z` acts by `z ^ m`. -/
+theorem mem_weightSpace_coeHom_comp_zpowGroupHom {V : Type*} [AddCommGroup V] [Module ℂ V]
+    {ρ : Representation ℂ Circle V} {m : ℤ} {v : V} :
+    v ∈ ρ.weightSpace (Circle.coeHom.comp (zpowGroupHom m)) ↔
+      ∀ z : Circle, ρ z v = (z : ℂ) ^ m • v := by
+  -- `Circle.coeHom` is by definition the coercion
+  have h (z : Circle) : Circle.coeHom.comp (zpowGroupHom m) z = (z : ℂ) ^ m := Circle.coe_zpow z m
+  simp only [mem_weightSpace, h]
+
+/-- **Finite-dimensional stable subspaces under the circle.** Let `W` be a finite-dimensional stable
+subspace of a complex representation of the circle group, on which the matrix coefficients are
+continuous. Then every vector of `W` is a sum of vectors on which `z` acts by `z ^ m`, `m ∈ ℤ`. The
+ambient space carries no topology and may be infinite-dimensional. -/
+theorem le_iSup_weightSpace_zpow_of_continuous {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (ρ : Representation ℂ Circle V) {W : Submodule ℂ V} [FiniteDimensional ℂ W]
+    (hW : ∀ z, W ≤ W.comap (ρ z))
+    (hρ : ∀ (f : Module.Dual ℂ W) (w : W), Continuous fun z ↦ f (ρ.subrepresentation W hW z w)) :
+    W ≤ ⨆ m : ℤ, ρ.weightSpace (Circle.coeHom.comp (zpowGroupHom m)) := by
+  obtain ⟨b, a, hb⟩ := exists_basis_apply_eq_prod_zpow_smul_of_continuous
+    ((ρ.subrepresentation W hW).comp (Pi.evalMonoidHom (fun _ : Unit ↦ Circle) ()))
+    fun f w ↦ (hρ f w).comp (continuous_apply ())
+  have hmem (i) : (b i : V) ∈ ρ.weightSpace (Circle.coeHom.comp (zpowGroupHom (a i ()))) :=
+    mem_weightSpace_coeHom_comp_zpowGroupHom.2 fun z ↦ by
+      simpa using congrArg Subtype.val (hb (fun _ ↦ z) i)
+  have hspan : Submodule.span ℂ (Set.range b) ≤
+      (⨆ m : ℤ, ρ.weightSpace (Circle.coeHom.comp (zpowGroupHom m))).comap W.subtype :=
+    Submodule.span_le.2 <| Set.range_subset_iff.2 fun i ↦ Submodule.mem_iSup_of_mem _ (hmem i)
+  exact fun v hv ↦ hspan (b.span_eq.ge (Submodule.mem_top (x := ⟨v, hv⟩)))
 
 end Representation

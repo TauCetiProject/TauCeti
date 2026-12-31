@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
-public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Slopes
+public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Order
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
 import TauCeti.Dynamics.PeriodicPts.Basic
 
 /-!
@@ -16,8 +17,9 @@ Let `σ` be an endomorphism of a field `L` which fixes `u ∈ Lˣ`. The lift of 
 Iwahori–Weyl group `ℤ ^ n ⋊ S_n` for `u` is a monomial matrix in `GL_n(L)`
 (`TauCeti.GeneralLinear.iwahoriWeylLift`). A power of `w` is a translation, and the Newton slopes of
 the lift are read off from it. If `σ` preserves a valuation `v` with `v u ≠ 1`, these slopes
-determine the dominant Newton point of `w`. It follows that the lifts of two straight elements are
-`σ`-conjugate in `GL_n(L)` exactly when the elements are conjugate in the Iwahori–Weyl group.
+determine the dominant Newton point of `w`, and the Newton order on the classes of the lifts is the
+dominance order on the dominant Newton points. It follows that the lifts of two straight elements
+are `σ`-conjugate in `GL_n(L)` exactly when the elements are conjugate in the Iwahori–Weyl group.
 
 ## Main results
 
@@ -33,6 +35,9 @@ determine the dominant Newton point of `w`. It follows that the lifts of two str
 * `TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff`: if `σ` has elements of
   every minimal period, the lifts of two elements are `σ`-conjugate if and only if the elements have
   the same dominant Newton point.
+* `TauCeti.GeneralLinear.newtonLE_mk_iwahoriWeylLift_iff`: the class of the lift of `w` lies
+  below that of the lift of `w'` in the Newton order if and only if the dominant Newton point of `w`
+  is below that of `w'`.
 * `TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight`: the lifts of
   straight elements are `σ`-conjugate if and only if the elements are conjugate.
 
@@ -93,21 +98,20 @@ theorem dominantNewtonPoint_eq_of_hasNewtonSlopes {Γ₀ : Type*}
       b.dominantNewtonPoint (.id _) (diagonalExtendedAffineWeylGroupMulEquiv n w') := by
   have := (diagonalRootDatum.{v} n).finite_weylGroup_of_base b
   let e := diagonalExtendedAffineWeylGroupMulEquiv.{v} n
-  obtain ⟨m, x, hx⟩ := RootPairing.exists_isNormTranslation (σ := .id _) (w := e w) (by simp)
-  obtain ⟨m', x', hx'⟩ := RootPairing.exists_isNormTranslation (σ := .id _) (w := e w') (by simp)
-  replace hx := hx.mul_right hx'.ne_zero
-  replace hx' := mul_comm m m' ▸ hx'.mul_right (left_ne_zero_of_mul hx.ne_zero)
+  obtain ⟨m, x, x', hx, hx'⟩ := exists_isNormTranslation_and
+    (RootPairing.exists_isNormTranslation (σ := .id _) (w := e w) (by simp))
+    (RootPairing.exists_isNormTranslation (σ := .id _) (w := e w') (by simp))
   -- the translation vectors for a common exponent agree up to a permutation `τ`
   obtain ⟨ε, rfl⟩ := hs.exists_equiv hv hvu (hasNewtonSlopes_mk_iwahoriWeylLift hu hx)
   obtain ⟨τ, hτ⟩ := ((TwistedConjClasses.hasNewtonSlopes_comp_equiv_iff ε).1 hs').exists_equiv
     hv hvu (hasNewtonSlopes_mk_iwahoriWeylLift hu hx')
-  replace hτ (i) : (m • x') (.up (τ i)) = (m' • x) (.up i) := by
+  replace hτ (i) : x' (.up (τ i)) = x (.up i) := by
     have := congrFun hτ i
     rw [Function.comp_apply, div_left_inj₀ (Nat.cast_ne_zero.2 hx.ne_zero)] at this
     exact neg_injective (by exact_mod_cast this)
   -- so the conjugate of `w'` by `τ⁻¹` has the same norm as `w`
   have hlin : ((diagonalRootDatum.{v} n).extendedAffineWeylGroup.subtype (e (.inr τ⁻¹))).linear
-      (m • x') = m' • x := by
+      x' = x := by
     ext i
     rw [Subgroup.subtype_apply, diagonalExtendedAffineWeylGroupMulEquiv_linear_apply, ← hτ]
     simp
@@ -173,6 +177,44 @@ theorem mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff (hper : ∀ m ≠ 0, ∃ x,
 
 end Lift
 
+/-- **The Newton order on the lifts is the dominance order on the Newton points.** The class of the
+lift of `w` lies below the class of the lift of `w'` in the Newton order if and only if the
+difference of the dominant Newton points of `w'` and `w` is a combination of simple coroots with
+nonnegative rational coefficients. Here `σ` fixes the element `u` which defines the lifts and
+preserves a valuation `v` with `v u ≠ 1`. -/
+theorem newtonLE_mk_iwahoriWeylLift_iff {n : ℕ} {L : Type*} [Field L] {σ : L →+* L} {u : Lˣ}
+    (hu : σ u = u) {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
+    (hv : ∀ x, v (σ x) = v x) (hvu : v u ≠ 1)
+    {w w' : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))} :
+    (TwistedConjClasses.mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u w)).NewtonLE (u : L)
+        (.mk _ (iwahoriWeylLift u w')) ↔
+      ((diagonalRootDatum.{v} (n + 1)).flip.baseChange ℚ).rootConeLE
+        ((diagonalRootBase n).flip.baseChange ℚ)
+        ((diagonalRootBase n).dominantNewtonPoint (.id _)
+          (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w))
+        ((diagonalRootBase n).dominantNewtonPoint (.id _)
+          (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w')) := by
+  have := (diagonalRootDatum.{v} (n + 1)).finite_weylGroup_of_base (diagonalRootBase n)
+  let e := diagonalExtendedAffineWeylGroupMulEquiv.{v} (n + 1)
+  obtain ⟨m, x, x', hx, hx'⟩ := exists_isNormTranslation_and
+    (RootPairing.exists_isNormTranslation (σ := .id _) (w := e w) (by simp))
+    (RootPairing.exists_isNormTranslation (σ := .id _) (w := e w') (by simp))
+  rw [(hasNewtonSlopes_mk_iwahoriWeylLift hu hx).newtonLE_iff hv hvu
+    (hasNewtonSlopes_mk_iwahoriWeylLift hu hx'),
+    RootPairing.Base.rootConeLE_dominantNewtonPoint_iff _ hx hx',
+    ← majorizes_iff_ratLE_dominantRepresentative]
+  have hm : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hx.ne_zero
+  have key (z : ULift.{v} (Fin (n + 1)) → ℤ) : (fun i ↦ ((-z (.up i) : ℤ) / m : ℚ)) =
+      (m : ℚ)⁻¹ • -(Int.castAddHom ℚ ∘ fun i ↦ z (.up i)) := by
+    ext i
+    simp [div_eq_inv_mul]
+  rw [key, key, ← StrictMono.majorizes_comp_iff (f := Int.castAddHom ℚ) Int.cast_strictMono,
+    ← majorizes_neg_iff (a := Int.castAddHom ℚ ∘ _)]
+  refine ⟨fun h ↦ ?_, fun h ↦
+    Majorizes.smul (R := ℚ) h (inv_nonneg.2 (Nat.cast_nonneg _))⟩
+  have h := Majorizes.smul (R := ℚ) h (Nat.cast_nonneg m)
+  simpa only [smul_smul, mul_inv_cancel₀ hm, one_smul] using h
+
 /-- **The straight conjugacy classes embed into the `σ`-conjugacy classes of `GL_n(L)`**: the lifts
 of two elements which are straight for a base `b` are `σ`-conjugate if and only if the elements are
 conjugate in the Iwahori–Weyl group. Here `σ` fixes the element `u` which defines the lifts and
@@ -195,8 +237,6 @@ theorem mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight {n : ℕ}
   · have hs := hasNewtonSlopes_mk_iwahoriWeylLift_neg_dominantNewtonPoint hu b w
     exact (twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight b hw hw').2
       (dominantNewtonPoint_eq_of_hasNewtonSlopes hu hv hvu _ hs (h ▸ hs))
-  · have hu' : σ (u⁻¹ : Lˣ) = (u⁻¹ : Lˣ) := by simp [hu]
-    simpa only [mapIwahoriWeylLiftInv_mk, MulEquiv.symm_apply_apply, inv_inv] using
-      congrArg (mapIwahoriWeylLiftInv n σ hu') h
+  · exact mk_iwahoriWeylLift_eq_of_mk_eq hu h
 
 end TauCeti.GeneralLinear
