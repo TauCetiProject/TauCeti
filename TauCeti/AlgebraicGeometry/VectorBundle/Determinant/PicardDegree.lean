@@ -66,6 +66,12 @@ theorem picardDegree_eq_zero_of_isZero {E : FiniteLocallyFreeSheaf X} (hE : IsZe
     picardDegree δ E = 0 := by
   rw [picardDegree_def, mk_det_eq_one_of_isZero hE, ofMul_one, map_zero]
 
+/-- A finite free bundle has degree zero. -/
+@[simp]
+theorem picardDegree_free (I : Type u) [Finite I] :
+    picardDegree δ (free X I) = 0 := by
+  rw [picardDegree_def, mk_det_free, ofMul_one, map_zero]
+
 open scoped ZeroObject in
 /-- The zero bundle has degree zero. -/
 @[simp]
