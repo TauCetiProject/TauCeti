@@ -383,11 +383,13 @@ theorem isComplement_kernelHopfIdeal_iff_bijective {k : Type u} [Field k]
       Function.Bijective ((Ideal.Quotient.mkₐ k J.toIdeal).comp f.hom.toAlgHom) := by
   refine ⟨fun h ↦ ?_, isComplement_kernelHopfIdeal_of_bijective f J⟩
   -- `f` is an isomorphism onto the functions invariant under the kernel.
-  have hrange : Function.Bijective (Set.codRestrict f.hom (kernelHopfIdeal f).coinvariants
-      fun x ↦ (coinvariants_kernelHopfIdeal f).ge ⟨x, rfl⟩) := by
-    refine ⟨hf.codRestrict _, fun y ↦ ?_⟩
-    obtain ⟨x, hx⟩ := (coinvariants_kernelHopfIdeal f).le (SetLike.mem_coe.mp y.property)
-    exact ⟨x, Subtype.ext hx⟩
+  have hmem (x : H) : f.hom.toAlgHom x ∈ (kernelHopfIdeal f).coinvariants :=
+    (coinvariants_kernelHopfIdeal f).ge (AlgHom.mem_range_self _ x)
+  have hrange : Function.Bijective (f.hom.toAlgHom.codRestrict _ hmem) := by
+    refine ⟨(AlgHom.injective_codRestrict _ _ hmem).mpr hf, fun y ↦ ?_⟩
+    obtain ⟨x, hx⟩ := (coinvariants_kernelHopfIdeal f).le y.property
+    exact ⟨x, Subtype.ext ((AlgHom.coe_codRestrict _ _ hmem x).trans hx)⟩
+  rw [← AlgHom.val_comp_codRestrict f.hom.toAlgHom _ hmem, ← AlgHom.comp_assoc, AlgHom.coe_comp]
   exact (HopfIdeal.isComplement_iff.mp h).comp hrange
 
 end CommHopfAlgCat.Hom

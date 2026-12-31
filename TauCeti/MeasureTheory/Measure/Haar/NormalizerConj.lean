@@ -33,7 +33,7 @@ dilations, and to compact groups normalising `U`.
 
 If instead `U` is a locally profinite subgroup, then `χ(t)` is the conjugation modulus
 `Subgroup.conjModulus`, a ratio of indices of compact open subgroups of `U`
-(`MeasureTheory.Measure.mulEquivHaarChar_normalizerConj_eq_conjModulus`).
+(`Subgroup.conjHaarChar_eq_conjModulus`).
 
 ## Main definitions
 
@@ -43,9 +43,11 @@ If instead `U` is a locally profinite subgroup, then `χ(t)` is the conjugation 
 
 * `MeasureTheory.Measure.measure_preimage_mul_normalizerConj` computes the measure of a
   preimage under a conjugation followed by a left translation.
-
 * `MeasureTheory.Measure.mulEquivHaarChar_normalizerConj_mul`: the factor of a conjugation is
   multiplicative in the conjugating element.
+* `MeasureTheory.Measure.measure_image_normalizerConj_eq_conjHaarChar_mul`,
+  `MeasureTheory.Measure.map_normalizerConj_eq_inv_conjHaarChar_smul`: `μ (t X t⁻¹) = χ(t) μ(X)`,
+  and the image of `μ` under conjugation by `t` is `χ(t)⁻¹ • μ`.
 * `MeasureTheory.Measure.measure_image_normalizerConj`: for `U` locally profinite,
   `μ (t X t⁻¹) = mod_U(t) μ(X)` for the conjugation modulus `mod_U`.
 * `MeasureTheory.Measure.exists_forall_mulEquivHaarChar_normalizerConj_le`: the factors by which
@@ -75,30 +77,11 @@ open scoped NNReal ENNReal
 
 namespace MeasureTheory.Measure
 
-section LocallyProfinite
+section Character
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] (N : Subgroup G)
-  [NonarchimedeanGroup N] [LocallyCompactSpace N] [MeasurableSpace N] [BorelSpace N]
+variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] {U : Subgroup G}
+  [IsTopologicalGroup U] [LocallyCompactSpace U] [MeasurableSpace U] [BorelSpace U]
 
-/-- **Conjugation by `m` scales the regular Haar measures of a locally profinite subgroup `N` by the
-conjugation modulus** `mod_N(m)`. -/
-theorem mulEquivHaarChar_normalizerConj_eq_conjModulus (m : normalizer (N : Set G)) :
-    mulEquivHaarChar (N.normalizerConj m) = (N.conjModulus m : ℝ≥0) := by
-  rw [mulEquivHaarChar_eq_modulus, conjModulus_apply]
-
-/-- The volume of `m X m⁻¹` for a regular Haar measure `μ` of a locally profinite subgroup `N` is
-`mod_N(m)` times the volume of `X`. -/
-theorem measure_image_normalizerConj (μ : Measure N) [μ.IsHaarMeasure] [μ.Regular]
-    (m : normalizer (N : Set G)) (X : Set N) :
-    μ (N.normalizerConj m '' X) = ((N.conjModulus m : ℝ≥0) : ℝ≥0∞) * μ X := by
-  rw [measure_image_eq_mulEquivHaarChar_mul, mulEquivHaarChar_normalizerConj_eq_conjModulus]
-
-end LocallyProfinite
-
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {U : Subgroup G}
-  [IsClosed (U : Set G)] [LocallyCompactSpace U] [MeasurableSpace U] [BorelSpace U]
-
-omit [IsClosed (U : Set G)] in
 /-- Left translation after conjugation scales the measure of a preimage by
 the reciprocal of the Haar character of the conjugation. -/
 theorem measure_preimage_mul_normalizerConj (μ : Measure U) [μ.IsHaarMeasure] [μ.Regular]
@@ -111,7 +94,6 @@ theorem measure_preimage_mul_normalizerConj (μ : Measure U) [μ.IsHaarMeasure] 
   rw [← he, ENNReal.inv_mul_cancel_left
     (by exact_mod_cast (mulEquivHaarChar_pos (U.normalizerConj g)).ne') ENNReal.coe_ne_top]
 
-omit [IsClosed (U : Set G)] in
 /-- **Conjugation factors are multiplicative.** The factor by which conjugation by `a * b` scales
 Haar measures of `U` is the product of the factors of the conjugations by `a` and by `b`. -/
 theorem mulEquivHaarChar_normalizerConj_mul (a b : normalizer (U : Set G)) :
@@ -123,24 +105,61 @@ variable (U) in
 /-- **The Haar character of conjugation.** For a locally compact subgroup `U` of a topological
 group, the homomorphism sending an element `g` of the normaliser of `U` to the factor by which the
 conjugation `u ↦ g u g⁻¹` scales Haar measures of `U`: `μ (g X g⁻¹) = χ(g) μ X` for a regular Haar
-measure `μ` on `U`. For `U` locally profinite this is `Subgroup.conjModulus`
-(`MeasureTheory.Measure.mulEquivHaarChar_normalizerConj_eq_conjModulus`). -/
+measure `μ` on `U` (`MeasureTheory.Measure.measure_image_normalizerConj_eq_conjHaarChar_mul`). For
+`U` locally profinite this is `Subgroup.conjModulus` (`Subgroup.conjHaarChar_eq_conjModulus`). -/
 noncomputable def _root_.Subgroup.conjHaarChar : normalizer (U : Set G) →* ℝ≥0 where
   toFun g := mulEquivHaarChar (U.normalizerConj g)
   map_one' := by rw [normalizerConj_one, mulEquivHaarChar_refl]
   map_mul' := mulEquivHaarChar_normalizerConj_mul
 
-omit [IsClosed (U : Set G)] in
 /-- The value of the Haar character of conjugation at `g` is the Haar factor of the automorphism
 `u ↦ g u g⁻¹` of `U`. -/
 theorem _root_.Subgroup.conjHaarChar_apply (g : normalizer (U : Set G)) :
     U.conjHaarChar g = mulEquivHaarChar (U.normalizerConj g) :=
   (rfl)
 
-omit [IsClosed (U : Set G)] in
 /-- The Haar character of conjugation takes positive values. -/
 theorem _root_.Subgroup.conjHaarChar_pos (g : normalizer (U : Set G)) : 0 < U.conjHaarChar g :=
   mulEquivHaarChar_pos _
+
+/-- **Conjugation by `g` scales measures of images by the Haar character of conjugation**:
+`μ (g X g⁻¹) = χ(g) μ X` for a regular Haar measure `μ` of `U`. -/
+theorem measure_image_normalizerConj_eq_conjHaarChar_mul (μ : Measure U) [μ.IsHaarMeasure]
+    [μ.Regular] (g : normalizer (U : Set G)) (X : Set U) :
+    μ (U.normalizerConj g '' X) = U.conjHaarChar g * μ X := by
+  rw [measure_image_eq_mulEquivHaarChar_mul, conjHaarChar_apply]
+
+/-- The image of a regular Haar measure `μ` of `U` under the conjugation `u ↦ g u g⁻¹` is
+`χ(g)⁻¹ • μ`, for the Haar character `χ` of conjugation. -/
+theorem map_normalizerConj_eq_inv_conjHaarChar_smul (μ : Measure U) [μ.IsHaarMeasure] [μ.Regular]
+    (g : normalizer (U : Set G)) :
+    μ.map (U.normalizerConj g) = (U.conjHaarChar g)⁻¹ • μ := by
+  rw [eq_inv_smul_iff₀ (conjHaarChar_pos g).ne', conjHaarChar_apply, mulEquivHaarChar_smul_map]
+
+end Character
+
+section LocallyProfinite
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] (N : Subgroup G)
+  [NonarchimedeanGroup N] [LocallyCompactSpace N] [MeasurableSpace N] [BorelSpace N]
+
+/-- **Conjugation by `m` scales the regular Haar measures of a locally profinite subgroup `N` by the
+conjugation modulus** `mod_N(m)`. -/
+theorem _root_.Subgroup.conjHaarChar_eq_conjModulus (m : normalizer (N : Set G)) :
+    N.conjHaarChar m = (N.conjModulus m : ℝ≥0) := by
+  rw [conjHaarChar_apply, mulEquivHaarChar_eq_modulus, conjModulus_apply]
+
+/-- The volume of `m X m⁻¹` for a regular Haar measure `μ` of a locally profinite subgroup `N` is
+`mod_N(m)` times the volume of `X`. -/
+theorem measure_image_normalizerConj (μ : Measure N) [μ.IsHaarMeasure] [μ.Regular]
+    (m : normalizer (N : Set G)) (X : Set N) :
+    μ (N.normalizerConj m '' X) = ((N.conjModulus m : ℝ≥0) : ℝ≥0∞) * μ X := by
+  rw [measure_image_normalizerConj_eq_conjHaarChar_mul, conjHaarChar_eq_conjModulus]
+
+end LocallyProfinite
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {U : Subgroup G}
+  [IsClosed (U : Set G)] [LocallyCompactSpace U] [MeasurableSpace U] [BorelSpace U]
 
 /-- **Conjugation factors are bounded on compact sets.** Let `U` be a closed locally compact
 subgroup of a topological group `G` and `S ⊆ G` a compact set. The factors by which conjugations by

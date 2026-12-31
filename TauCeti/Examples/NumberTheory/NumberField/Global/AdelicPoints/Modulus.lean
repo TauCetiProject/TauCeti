@@ -36,7 +36,8 @@ Examples of the modulus `δ_P(x) = ‖det Ad(x)‖` (`TauCeti.AdelicPoints.adjoi
   `TauCeti.AdelicModulus.adjointModulus_multiplicativeGroup`: the commutative examples.
 * `TauCeti.AdelicModulus.adjointModulus_diagonal_two_one`,
   `TauCeti.AdelicModulus.adjointModulus_diagonal_one_two`: the moduli `2` and `1/2`.
-* `TauCeti.AdelicModulus.adelicModulus_diagonal_two_one`: the modulus `2` on the unipotent radical.
+* `TauCeti.AdelicModulus.adjointModulus_unipotentRadical_diagonal_two_one`: the modulus
+  `2` on the unipotent radical.
 * `TauCeti.AdelicModulus.ideleNorm_det_diagonal_two_one`,
   `TauCeti.AdelicModulus.ideleNorm_det_diagonal_one_two`: the determinants.
 
@@ -83,12 +84,12 @@ example {K : Type u} [Field K] [NumberField K] (P : FiniteTypeCommHopfAlgCat.{u,
       (.of K (AdeleRing (𝓞 K) K)))
     (m : quotientPointsSubgroup P.obj J (.of K (AdeleRing (𝓞 K) K))) :
     modularCharacter ((n : AdelicPoints (𝓞 K) K P) * m) =
-      (isNormal_unipotentRadicalDefiningIdeal P).adelicModulus m :=
+      (isNormal_unipotentRadicalDefiningIdeal P).adjointModulus m :=
   have := HopfAlgebra.smooth_of_charZero K P
   hJ.modularCharacter_mul_of_unipotent_of_reductive _
     ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).1
       (isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal P).smoothUnipotent).2
-    (reductive_quotient_of_isComplement P hP hJ) n m
+    (reductive_quotient_of_isComplement_unipotentRadical P hP hJ) n m
 
 end Levi
 
@@ -106,12 +107,12 @@ theorem adjointModulus_diagonal_two_one :
 
 /-- The adelic matrix `diag(2, 1)`, with `2` at the real place, acts on the Lie algebra of the
 unipotent radical of the upper triangular subgroup of `GL₂` with a determinant of idele norm `2`. -/
-theorem adelicModulus_diagonal_two_one :
+theorem adjointModulus_unipotentRadical_diagonal_two_one :
     (((FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal
-        (UpperTriangular.finiteTypeCoordinateHopfAlgebra ℚ 2)).adelicModulus
+        (UpperTriangular.finiteTypeCoordinateHopfAlgebra ℚ 2)).adjointModulus
       ((UpperTriangular.pointsMulEquiv ℚ 2 (A := AdeleRing (𝓞 ℚ) ℚ)).symm
         (UpperTriangularGroup.diagonalHom ![twoInf ℚ, 1])) : ℝ≥0) : ℝ) = 2 := by
-  rw [HopfIdeal.adelicModulus_unipotentRadicalDefiningIdeal _
+  rw [HopfIdeal.adjointModulus_unipotentRadicalDefiningIdeal_eq_adjointModulus _
     (UpperTriangular.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra 2 ℚ)]
   exact adjointModulus_diagonal_two_one
 

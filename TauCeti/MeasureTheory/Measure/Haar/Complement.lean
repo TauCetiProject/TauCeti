@@ -24,7 +24,7 @@ Haar measures `dn` on `N` and `dm` on `M`:
   (`Subgroup.IsComplement'.isHaarMeasure_map_mul_swap`);
 * `χ(m)⁻¹ dn dm` is a left Haar measure of `G` in the coordinates `(n, m) ↦ n * m`
   (`Subgroup.IsComplement'.isHaarMeasure_map_mul_prod_withDensity`), and it is the same measure
-  (`Subgroup.map_mul_prod_withDensity`).
+  (`MeasureTheory.Measure.map_mul_prod_withDensity`).
 
 For right invariant measures `dn` and `dm`, the measure `dn dm` is right invariant in the
 coordinates `(n, m) ↦ n * m` (`Subgroup.IsComplement'.isMulRightInvariant_map_mul`); if `dn` and
@@ -56,16 +56,14 @@ graph `{(m * n, m)} ⊆ G × M` (`TauCeti.isMulLeftInvariant_map_semidirectGraph
 
 public section
 
-open MeasureTheory MeasureTheory.Measure Set Topology
+open MeasureTheory MeasureTheory.Measure Set Subgroup Topology
 open scoped ENNReal NNReal
-
-namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [SecondCountableTopology G] {N M : Subgroup G}
   [MeasurableSpace N] [BorelSpace N] [MeasurableSpace M] [BorelSpace M]
 
-section Measure
+namespace MeasureTheory.Measure
 
 variable [MeasurableSpace G] [BorelSpace G]
 
@@ -85,10 +83,10 @@ theorem inv_map_mul_prod (ν : Measure N) (μ : Measure M) [SFinite μ] :
 `χ(m)⁻¹ dν(n) dμ(m)` in the coordinates `n * m` is the measure `dν(n) dμ(m)` in the coordinates
 `m * n`. The factor `χ` is continuous for closed complementary subgroups `N` and `M`, by
 `Subgroup.IsComplement'.continuous_conjHaarChar_inclusion`. -/
-theorem map_mul_prod_withDensity [LocallyCompactSpace N] (hMN : M ≤ normalizer (N : Set G))
-    (ν : Measure N) (μ : Measure M) [ν.IsHaarMeasure] [SFinite μ]
-    (hχ : Measurable fun m : M ↦ N.conjHaarChar (inclusion hMN m)) :
-    (ν.prod (μ.withDensity fun m ↦ (N.conjHaarChar (inclusion hMN m) : ℝ≥0∞)⁻¹)).map
+theorem map_mul_prod_withDensity [LocallyCompactSpace N] (ν : Measure N) (μ : Measure M)
+    [ν.IsHaarMeasure] [SFinite μ] (hMN : M ≤ normalizer (N : Set G))
+    (hχ : Measurable fun m : M ↦ N.conjHaarChar (Subgroup.inclusion hMN m)) :
+    (ν.prod (μ.withDensity fun m ↦ (N.conjHaarChar (Subgroup.inclusion hMN m) : ℝ≥0∞)⁻¹)).map
         (fun x : N × M ↦ (x.1 : G) * x.2) =
       (ν.prod μ).map fun x : N × M ↦ (x.2 : G) * x.1 := by
   ext S hS
@@ -99,12 +97,23 @@ theorem map_mul_prod_withDensity [LocallyCompactSpace N] (hMN : M ≤ normalizer
       (measurable_measure_prodMk_right h₁)]
   refine lintegral_congr fun m ↦ ?_
   -- The slice `{n | m * n ∈ S}` is the preimage of `{n | n * m ∈ S}` under conjugation by `m`.
-  rw [Pi.mul_apply, conjHaarChar_apply, ← measure_preimage_mul_normalizerConj ν 1]
-  congr 1
-  ext n
-  simp [mul_assoc]
+  let c := N.normalizerConj (Subgroup.inclusion hMN m)
+  have hc : Measurable c := c.continuous.measurable
+  have hslice : (fun n : N ↦ (n, m)) ⁻¹' ((fun x : N × M ↦ (x.2 : G) * x.1) ⁻¹' S) =
+      c ⁻¹' ((fun n : N ↦ (n, m)) ⁻¹' ((fun x : N × M ↦ (x.1 : G) * x.2) ⁻¹' S)) := by
+    ext n
+    simp [c]
+  rw [Pi.mul_apply, hslice, ← map_apply hc (measurable_prodMk_right h₁),
+    map_normalizerConj_eq_inv_conjHaarChar_smul, smul_apply, ENNReal.smul_def, smul_eq_mul,
+    ENNReal.coe_inv (conjHaarChar_pos _).ne']
 
-namespace IsComplement'
+end MeasureTheory.Measure
+
+namespace Subgroup.IsComplement'
+
+section Measure
+
+variable [MeasurableSpace G] [BorelSpace G]
 
 /-- Let `N` and `M` be complementary subgroups such that `M` normalises `N`. For left invariant
 measures `dn` and `dm` on `N` and `M`, the measure `dn dm` is left invariant in the coordinates
@@ -177,11 +186,7 @@ theorem isHaarMeasure_map_mul_swap (h : N.IsComplement' M) (hMN : M ≤ normaliz
       toIsFiniteMeasureOnCompacts := hswap ▸ h.symm.isFiniteMeasureOnCompacts_map_mul μ ν
       toIsOpenPosMeasure := hswap ▸ h.symm.isOpenPosMeasure_map_mul μ ν }
 
-end IsComplement'
-
 end Measure
-
-namespace IsComplement'
 
 variable [T2Space G] [LocallyCompactSpace G] [LocallyCompactSpace N] [LocallyCompactSpace M]
 
@@ -201,9 +206,7 @@ theorem modularCharacter_mul (h : N.IsComplement' M) (hMN : M ≤ normalizer (N 
   have hΦ : Measurable Φ := by fun_prop
   have := h.isHaarMeasure_map_mul_swap hMN ν μ
   have hc : ν.map c = N.conjHaarChar (inclusion hMN m) • ν := by
-    have hχ : N.conjHaarChar (inclusion hMN m) * mulEquivHaarChar c = 1 := by
-      rw [← conjHaarChar_apply, ← map_mul, ← map_mul, mul_inv_cancel, map_one, map_one]
-    conv_rhs => rw [← mulEquivHaarChar_smul_map ν c, smul_smul, hχ, one_smul]
+    rw [map_normalizerConj_eq_inv_conjHaarChar_smul, map_inv, map_inv, inv_inv]
   -- In the coordinates `m' * n'`, right translation by `n * m` is right translation by `m` on `M`,
   -- and right translation by `n` followed by conjugation by `m⁻¹` on `N`.
   have hsemi : (· * ((n : G) * m)) ∘ Φ = Φ ∘ Prod.map (c ∘ (· * n)) (· * m) := by
@@ -252,9 +255,7 @@ theorem isHaarMeasure_map_mul_prod_withDensity [MeasurableSpace G] [BorelSpace G
     [ν.IsHaarMeasure] [μ.IsHaarMeasure] :
     ((ν.prod (μ.withDensity fun m ↦ (N.conjHaarChar (inclusion hMN m) : ℝ≥0∞)⁻¹)).map
       fun x : N × M ↦ (x.1 : G) * x.2).IsHaarMeasure := by
-  rw [map_mul_prod_withDensity hMN ν μ (h.continuous_conjHaarChar_inclusion hMN).measurable]
+  rw [ν.map_mul_prod_withDensity μ hMN (h.continuous_conjHaarChar_inclusion hMN).measurable]
   exact h.isHaarMeasure_map_mul_swap hMN ν μ
 
-end IsComplement'
-
-end Subgroup
+end Subgroup.IsComplement'

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Modulus.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+public import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 public import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Unimodular
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
@@ -66,10 +67,16 @@ Haar measure on any of them is right invariant.
   are products of the local ones.
 * `TauCeti.AdelicPoints.modularCharacter_eq_adjointModulus`: the modular character of `G(𝔸_K)` is
   the modulus of `G`.
+* `TauCeti.AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_adjointModulus`: for a closed
+  subgroup `M` of `G`, the modular character of `M(𝔸_K) ⊆ G(𝔸_K)` is the modulus of `M`.
 * `TauCeti.AdelicPoints.modularCharacter_infinitePoints_eq_one`,
   `TauCeti.AdelicPoints.modularCharacter_finiteAdelicPoints_eq_one`,
   `TauCeti.AdelicPoints.modularCharacter_adelicPoints_eq_one`: for `G` connected reductive these
   groups are unimodular.
+* `TauCeti.AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_one_of_reductive`,
+  `TauCeti.AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_one_of_unipotent`: the group
+  `M(𝔸_K) ⊆ G(𝔸_K)` is unimodular for a closed subgroup `M` that is connected reductive or
+  unipotent.
 
 ## References
 
@@ -79,7 +86,7 @@ Haar measure on any of them is right invariant.
 
 public section
 
-open IsDedekindDomain MeasureTheory NumberField TauCeti.GlobalNumberFields
+open IsDedekindDomain MeasureTheory NumberField TauCeti.CommHopfAlgCat TauCeti.GlobalNumberFields
 open MeasureTheory.Measure (modularCharacter)
 open scoped NNReal NumberField.InfinitePlace.Completion TauCeti.PointTopology TensorProduct
 
@@ -214,5 +221,42 @@ theorem modularCharacter_adelicPoints_eq_one
   simp
 
 end Reductive
+
+/-! ### Closed subgroups -/
+
+section ClosedSubgroup
+
+variable {P : _root_.CommHopfAlgCat.{u} K} [Algebra.FiniteType K P] {J : HopfIdeal K P}
+
+/-- The modular character of the adelic points of a closed subgroup `M` of an affine group of finite
+type is the modulus `x ↦ ‖det Ad(x)‖` of the affine group `M`. -/
+theorem modularCharacter_quotientPointsSubgroup_eq_adjointModulus
+    (x : quotientPointsSubgroup P J (.of K (AdeleRing (𝓞 K) K))) :
+    modularCharacter x = (adjointModulus K (CommHopfAlgCat.quotient P J)
+      ((PointTopology.quotientPointsSubgroupContinuousMulEquiv (AdeleRing (𝓞 K) K) P J).symm x) :
+        ℝ≥0) := by
+  rw [← modularCharacter_eq_adjointModulus, ContinuousMulEquiv.modularCharacter_apply]
+
+/-- The adelic points of a connected reductive closed subgroup form a unimodular group. The ring `R`
+is `𝓞 K` for the adeles of `K`. -/
+theorem modularCharacter_quotientPointsSubgroup_eq_one_of_reductive {R : Type*} [CommRing R]
+    [IsDedekindDomain R] [Algebra R K] [IsFractionRing R K]
+    [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)]
+    (hJ : reductiveCommHopfAlgProperty K (.of K (P ⧸ J.toIdeal))) :
+    (modularCharacter : quotientPointsSubgroup P J (.of K (AdeleRing R K)) →* ℝ≥0) = 1 := by
+  ext1 x
+  rw [← (PointTopology.quotientPointsSubgroupContinuousMulEquiv
+    (AdeleRing R K) P J).symm.modularCharacter_apply]
+  exact DFunLike.congr_fun (modularCharacter_adelicPoints_eq_one hJ) _
+
+/-- The adelic points of a unipotent closed subgroup form a unimodular group. -/
+theorem modularCharacter_quotientPointsSubgroup_eq_one_of_unipotent
+    (hJ : unipotentCommHopfAlgProperty K (CommHopfAlgCat.quotient P J)) :
+    (modularCharacter : quotientPointsSubgroup P J (.of K (AdeleRing (𝓞 K) K)) →* ℝ≥0) = 1 := by
+  ext1 x
+  rw [modularCharacter_quotientPointsSubgroup_eq_adjointModulus,
+    adjointModulus_eq_one_of_unipotent hJ, one_apply, one_apply, Units.val_one]
+
+end ClosedSubgroup
 
 end TauCeti.AdelicPoints

@@ -36,15 +36,15 @@ of `P`.
 
 ## Main definitions
 
-* `TauCeti.HopfIdeal.IsNormal.adelicModulus`: the homomorphism `x ↦ ‖det(Ad(x) | Lie N)‖`.
+* `TauCeti.HopfIdeal.IsNormal.adjointModulus`: the homomorphism `x ↦ ‖det(Ad(x) | Lie N)‖`.
 
 ## Main results
 
-* `TauCeti.HopfIdeal.IsNormal.adjointModulus_eq_mul`: multiplicativity along `P → L`.
-* `TauCeti.HopfIdeal.IsNormal.continuous_adelicModulus`,
-  `TauCeti.HopfIdeal.IsNormal.adelicModulus_diagonal`: continuity, and triviality on `P(K)`.
-* `TauCeti.HopfIdeal.adelicModulus_unipotentRadicalDefiningIdeal`: for the unipotent radical of a
-  connected group `P` it is the modulus of `P`.
+* `TauCeti.HopfIdeal.IsNormal.adelicPoints_adjointModulus_eq_mul`: multiplicativity along `P → L`.
+* `TauCeti.HopfIdeal.IsNormal.continuous_adjointModulus`,
+  `TauCeti.HopfIdeal.IsNormal.adjointModulus_diagonal`: continuity, and triviality on `P(K)`.
+* `TauCeti.HopfIdeal.adjointModulus_unipotentRadicalDefiningIdeal_eq_adjointModulus`: for the
+  unipotent radical of a connected group `P` it is the modulus of `P`.
 
 ## References
 
@@ -71,13 +71,13 @@ variable {H : Type*} [CommRing H] [HopfAlgebra K H] {I : HopfIdeal K H}
 /-- The **modulus of an affine group on a normal closed subgroup** `N`: the homomorphism
 `x ↦ ‖det(Ad(x) | Lie N)‖` from the adelic points of the group to the positive reals, for the
 adjoint action on the Lie algebra of `N` with values in the adele ring and the idele norm. -/
-noncomputable def adelicModulus (hI : I.IsNormal) : AdelicPoints (𝓞 K) K H →* ℝ≥0ˣ :=
+noncomputable def adjointModulus (hI : I.IsNormal) : AdelicPoints (𝓞 K) K H →* ℝ≥0ˣ :=
   ideleNorm.comp (hI.adjointRepresentation (AdeleRing (𝓞 K) K)).detChar
 
 /-- The modulus on a normal closed subgroup `N` is the idele norm of the determinant of the adjoint
 action on the Lie algebra of `N`. -/
-theorem adelicModulus_eq_ideleNorm_detChar (hI : I.IsNormal) (x : AdelicPoints (𝓞 K) K H) :
-    hI.adelicModulus x =
+theorem adjointModulus_eq_ideleNorm_detChar (hI : I.IsNormal) (x : AdelicPoints (𝓞 K) K H) :
+    hI.adjointModulus x =
       ideleNorm ((hI.adjointRepresentation (AdeleRing (𝓞 K) K)).detChar x) :=
   (rfl)
 
@@ -89,14 +89,15 @@ variable {L P : _root_.CommHopfAlgCat.{u} K} [Algebra.FiniteType K P] {I : HopfI
 finite type over a number field and let `f` be the coordinate map of a quotient homomorphism `P → L`
 with kernel `N`. The modulus of `P` at `x` is the modulus on `N` at `x` times the modulus of `L` at
 the image of `x`. -/
-theorem adjointModulus_eq_mul (hI : I.IsNormal) (f : L ⟶ P) (hf : Function.Injective f.hom)
-    (hker : kernelHopfIdeal f = I) (x : AdelicPoints (𝓞 K) K P) :
+theorem adelicPoints_adjointModulus_eq_mul (hI : I.IsNormal) (f : L ⟶ P)
+    (hf : Function.Injective f.hom) (hker : kernelHopfIdeal f = I) (x : AdelicPoints (𝓞 K) K P) :
     AdelicPoints.adjointModulus K P x =
-      hI.adelicModulus x * AdelicPoints.adjointModulus K L (BialgHom.mapDomain f.hom x) := by
+      hI.adjointModulus x * AdelicPoints.adjointModulus K L (BialgHom.mapDomain f.hom x) := by
   subst hker
   have : Algebra.FiniteType K L := _root_.CommHopfAlgCat.finiteType_of_injective f hf
   rw [AdelicPoints.adjointModulus_eq_ideleNorm_detChar,
-    AdelicPoints.adjointModulus_eq_ideleNorm_detChar, adelicModulus_eq_ideleNorm_detChar, ← map_mul]
+    AdelicPoints.adjointModulus_eq_ideleNorm_detChar, adjointModulus_eq_ideleNorm_detChar,
+    ← map_mul]
   refine congrArg ideleNorm (Units.ext ?_)
   simpa only [Units.val_mul, Representation.coe_detChar_apply] using
     det_adjointRepresentation_eq_mul f
@@ -104,20 +105,21 @@ theorem adjointModulus_eq_mul (hI : I.IsNormal) (f : L ⟶ P) (hf : Function.Inj
 
 /-- The modulus on a normal closed subgroup is continuous. -/
 @[fun_prop]
-theorem continuous_adelicModulus (hI : I.IsNormal) : Continuous hI.adelicModulus := by
+theorem continuous_adjointModulus (hI : I.IsNormal) : Continuous hI.adjointModulus := by
   -- It is the quotient of the moduli of `P` and of `L = P ⧸ N`.
   obtain ⟨L, f, hf, hker⟩ := hI.exists_injective_kernelHopfIdeal_eq
   refine ((AdelicPoints.continuous_adjointModulus K P).div'
     ((AdelicPoints.continuous_adjointModulus K L).comp
       (BialgHom.continuous_mapDomain f.hom))).congr fun x ↦ ?_
-  rw [Pi.div_apply, Function.comp_apply, hI.adjointModulus_eq_mul f hf hker, mul_div_cancel_right]
+  rw [Pi.div_apply, Function.comp_apply, hI.adelicPoints_adjointModulus_eq_mul f hf hker,
+    mul_div_cancel_right]
 
 /-- **The modulus on a normal closed subgroup is trivial on rational points.** -/
 @[simp]
-theorem adelicModulus_diagonal (hI : I.IsNormal) (γ : WithConv (P →ₐ[K] K)) :
-    hI.adelicModulus (AdelicPoints.diagonal (𝓞 K) K P γ) = 1 := by
+theorem adjointModulus_diagonal (hI : I.IsNormal) (γ : WithConv (P →ₐ[K] K)) :
+    hI.adjointModulus (AdelicPoints.diagonal (𝓞 K) K P γ) = 1 := by
   obtain ⟨L, f, hf, hker⟩ := hI.exists_injective_kernelHopfIdeal_eq
-  have h := hI.adjointModulus_eq_mul f hf hker (AdelicPoints.diagonal (𝓞 K) K P γ)
+  have h := hI.adelicPoints_adjointModulus_eq_mul f hf hker (AdelicPoints.diagonal (𝓞 K) K P γ)
   rwa [AdelicPoints.mapDomain_diagonal, AdelicPoints.adjointModulus_diagonal,
     AdelicPoints.adjointModulus_diagonal, mul_one, eq_comm] at h
 
@@ -126,13 +128,14 @@ end IsNormal
 /-- **The modulus is computed on the unipotent radical.** For a connected affine group `P` of finite
 type over a number field, for instance a parabolic subgroup of a reductive group, with unipotent
 radical `N`, the homomorphisms `x ↦ ‖det(Ad(x) | Lie N)‖` and `x ↦ ‖det(Ad(x) | Lie P)‖` agree. -/
-theorem adelicModulus_unipotentRadicalDefiningIdeal (P : FiniteTypeCommHopfAlgCat.{u, u} K)
+theorem adjointModulus_unipotentRadicalDefiningIdeal_eq_adjointModulus
+    (P : FiniteTypeCommHopfAlgCat.{u, u} K)
     (hP : geometricallyConnectedCommHopfAlgProperty K P.obj) :
-    (FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal P).adelicModulus =
+    (FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal P).adjointModulus =
       AdelicPoints.adjointModulus K P := by
   have := HopfAlgebra.smooth_of_charZero K P
   ext1 x
-  rw [IsNormal.adelicModulus_eq_ideleNorm_detChar,
+  rw [IsNormal.adjointModulus_eq_ideleNorm_detChar,
     AdelicPoints.adjointModulus_eq_ideleNorm_detChar]
   refine congrArg ideleNorm (Units.ext ?_)
   simpa only [Representation.coe_detChar_apply] using

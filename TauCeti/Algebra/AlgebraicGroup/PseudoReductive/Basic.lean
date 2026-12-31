@@ -54,8 +54,8 @@ This file defines the predicate and establishes its basic theory:
   by the `k`-unipotent radical is pseudo-reductive.
 * `TauCeti.FiniteTypeCommHopfAlgCat.reductive_coinvariants_unipotentRadical`: over a perfect field,
   the quotient by the unipotent radical is reductive.
-* `TauCeti.FiniteTypeCommHopfAlgCat.reductive_quotient_of_isComplement`: over a perfect field, a
-  Levi subgroup, that is a complement of the unipotent radical, is reductive.
+* `TauCeti.FiniteTypeCommHopfAlgCat.reductive_quotient_of_isComplement_unipotentRadical`: over a
+  perfect field, a Levi subgroup, that is a complement of the unipotent radical, is reductive.
 * `TauCeti.AdditiveGroup.not_pseudoReductiveCommHopfAlgProperty_coordinateHopfAlgebra`: `𝔾ₐ` is
   not pseudo-reductive.
 
@@ -215,13 +215,17 @@ theorem reductive_coinvariants_unipotentRadical [PerfectField k]
 /-- **Levi subgroups are reductive.** Over a perfect field, let `G` be a smooth geometrically
 connected group. A closed subgroup of `G` that is a complement of the unipotent radical is
 reductive, as it is isomorphic to the quotient of `G` by the unipotent radical. -/
-theorem reductive_quotient_of_isComplement [PerfectField k] (G : FiniteTypeCommHopfAlgCat.{u, u} k)
-    [Algebra.Smooth k G] (hconnected : geometricallyConnectedCommHopfAlgProperty k G.obj)
+theorem reductive_quotient_of_isComplement_unipotentRadical [PerfectField k]
+    (G : FiniteTypeCommHopfAlgCat.{u, u} k) [Algebra.Smooth k G]
+    (hconnected : geometricallyConnectedCommHopfAlgProperty k G.obj)
     {J : HopfIdeal k G} (hJ : (unipotentRadicalDefiningIdeal G).IsComplement J) :
     reductiveCommHopfAlgProperty k (quotient G J) := by
   have hR := isNormal_unipotentRadicalDefiningIdeal G
-  have : IsIso (CommHopfAlgCat.coinvariantsι hR ≫ CommHopfAlgCat.mkQuotient G.obj J) :=
-    (ConcreteCategory.isIso_iff_bijective _).mpr (HopfIdeal.isComplement_iff.mp hJ)
+  have : IsIso (CommHopfAlgCat.coinvariantsι hR ≫ CommHopfAlgCat.mkQuotient G.obj J) := by
+    refine (ConcreteCategory.isIso_iff_bijective _).mpr ?_
+    convert HopfIdeal.isComplement_iff.mp hJ using 1
+    ext x
+    simp [CommHopfAlgCat.hopfSubalgebraι_apply hR.isHopfSubalgebra_coinvariants]
   exact (reductiveCommHopfAlgProperty k).prop_of_iso
     (ObjectProperty.isoMk _
       (asIso (CommHopfAlgCat.coinvariantsι hR ≫ CommHopfAlgCat.mkQuotient G.obj J)))

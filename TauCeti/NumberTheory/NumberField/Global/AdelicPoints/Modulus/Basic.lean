@@ -23,7 +23,7 @@ Let `K` be a number field and `P = Spec H` an affine group over `K`. An adelic p
 to the positive reals, where `‖·‖` is the idele norm. The modulus that enters normalized parabolic
 induction and the constant terms of automorphic forms is `‖det(Ad(x) | Lie N_P)‖`, for a parabolic
 subgroup `P` of a reductive group with unipotent radical `N_P`. It agrees with `δ_P` by
-`TauCeti.HopfIdeal.adelicModulus_unipotentRadicalDefiningIdeal`, in
+`TauCeti.HopfIdeal.adjointModulus_unipotentRadicalDefiningIdeal_eq_adjointModulus`, in
 `TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Modulus.Normal`.
 
 When the cotangent space of `P` at the identity is finite-dimensional, `det Ad` is a rational
