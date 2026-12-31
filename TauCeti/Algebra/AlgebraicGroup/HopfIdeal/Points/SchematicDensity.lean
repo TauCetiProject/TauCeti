@@ -33,8 +33,8 @@ values in a flat `R`-algebra `A`, by taking tensor products of the algebras. Two
 `f₂` that agree on `D_S` and `(Kᵢ)_S` agree at all these points, over `S ⊗ A`. The points `g`, as
 maps `H → A` of flat `R`-modules, are jointly injective on every fibre, because every point of the
 dense subgroup of `G(E)` is a specialization of one of them. By
-`Module.Flat.eq_zero_of_forall_lTensor_eq_zero` they are then jointly injective after tensoring with
-`S`, so `f₁ = f₂`.
+`Module.Flat.eq_zero_of_forall_lTensor_residueField` they are then jointly injective after tensoring
+with `S`, so `f₁ = f₂`.
 
 Homomorphisms are written contravariantly on coordinate rings.
 
@@ -143,7 +143,7 @@ private theorem eq_of_vanishingIdeal_map_liftablePoints_eq_bot [IsNoetherianRing
     Module.Flat R j.1 ∧ j.2 ∈ eqPoints f g j.1}
   have (j : J) : Module.Flat R j.val.1 := j.property.1
   ext b
-  refine sub_eq_zero.mp (Module.Flat.eq_zero_of_forall_lTensor_eq_zero
+  refine sub_eq_zero.mp (Module.Flat.eq_zero_of_forall_lTensor_residueField
     (fun j : J ↦ j.val.2.ofConv.toLinearMap) (fun p _ x hx ↦ ?_) fun j ↦ ?_)
   · -- An element of a fibre of `H` killed by all points of `J` vanishes on the dense subgroup.
     let E := AlgebraicClosure p.ResidueField

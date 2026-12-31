@@ -6,15 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Smooth.Basic
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange.Range
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
@@ -49,6 +55,9 @@ topological space.
 * `TauCeti.HopfIdeal.vanishingIdeal_sup_iSup_map_eq_bot`: the density theorem over a field.
 * `TauCeti.HopfIdeal.vanishingIdeal_map_baseChangePointsMulEquiv_sup_iSup_map_eq_bot`: the density
   theorem for groups over a commutative ring.
+* `TauCeti.HopfIdeal.vanishingIdeal_map_baseChangePointsMulEquiv_range_sup_iSup_range_eq_bot`: a
+  split torus and homomorphisms from `𝔾ₐ` whose differentials span `Lie G` generate a Zariski dense
+  subgroup of `G_E`.
 
 ## References
 
@@ -151,6 +160,31 @@ theorem vanishingIdeal_map_baseChangePointsMulEquiv_sup_iSup_map_eq_bot [Algebra
   exact vanishingIdeal_sup_iSup_map_eq_bot (H := E ⊗[R] H) (L := E ⊗[R] L)
     (K := fun i ↦ E ⊗[R] K i)
     (Derivation.range_dualCotangentMap_baseChange_sup_iSup_eq_top E h) hS hT
+
+/-- **A split torus and additive groups whose Lie algebras span generate a Zariski dense subgroup.**
+Let `G` be an affine group of finite type over a commutative ring `R` with projective cotangent
+space. Let `T` be a split torus, and let `T → G` and `xᵢ : 𝔾ₐ → G` be homomorphisms over `R` such
+that the images of their differentials span `Lie G`. If `E` is an infinite field over `R` and `G_E`
+is connected, then the subgroup of `G(E)` that the images of `T(E)` and all `xᵢ(E)` generate is
+Zariski dense in `G_E`. -/
+theorem vanishingIdeal_map_baseChangePointsMulEquiv_range_sup_iSup_range_eq_bot
+    [Algebra.FiniteType R H] [Module.Projective R (Bialgebra.CotangentSpace R H)]
+    [ConnectedSpace (PrimeSpectrum (E ⊗[R] H))] [Infinite E] {σ : Type*} {ι : Sort*}
+    {π : H →ₐc[R] MonoidAlgebra R (Multiplicative (σ →₀ ℤ))} {x : ι → H →ₐc[R] SymmetricAlgebra R R}
+    (h : LinearMap.range (Derivation.dualCotangentMap π) ⊔
+      ⨆ i, LinearMap.range (Derivation.dualCotangentMap (x i)) = ⊤) :
+    vanishingIdeal ((MonoidHom.range
+      (G := WithConv (MonoidAlgebra R (Multiplicative (σ →₀ ℤ)) →ₐ[R] E)) π.mapDomain ⊔
+        ⨆ i, ((x i).mapDomain (A := E)).range).map
+          (AlgHom.baseChangePointsMulEquiv (K := E)).toMonoidHom) = ⊥ := by
+  simp_rw [MonoidHom.range_eq_map]
+  refine vanishingIdeal_map_baseChangePointsMulEquiv_sup_iSup_map_eq_bot E h ?_ fun i ↦ ?_
+  · rw [Subgroup.map_top_of_surjective _ (MulEquiv.surjective _)]
+    exact (vanishingIdeal_top_eq_bot_congr (MonoidAlgebra.scalarTensorBialgEquiv
+      (G := Multiplicative (σ →₀ ℤ)) R E).toAlgEquiv).mpr SplitTorus.vanishingIdeal_top
+  · rw [Subgroup.map_top_of_surjective _ (MulEquiv.surjective _)]
+    exact (vanishingIdeal_top_eq_bot_congr
+      AdditiveGroup.gaScalarTensorBialgEquiv.toAlgEquiv).mpr AdditiveGroup.vanishingIdeal_top
 
 end BaseChange
 

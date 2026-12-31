@@ -129,15 +129,12 @@ end BialgHom.HasConjugationWeight
 
 namespace BialgHom
 
-section Coefficients
-
-variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
-  {x x' : H →ₐc[R] SymmetricAlgebra R R}
-
-/-- **The first difference of two homomorphisms `𝔾ₐ → G` is a tangent vector.** If the coefficients
-of `x` and `x'` agree in all degrees less than `n`, then the difference of their coefficients in
-degree `n` comes from a linear functional on the cotangent space of `G`. -/
-theorem exists_dual_cotangentMap_eq_coeff_sub {n : ℕ}
+/-- **The first difference of two homomorphisms `𝔾ₐ → G` is a tangent vector.** Let `x` and `x'` be
+homomorphisms from `𝔾ₐ` to an affine monoid `G`. If their coefficients agree in all degrees less
+than `n`, then the difference of their coefficients in degree `n` comes from a linear functional on
+the cotangent space of `G`. -/
+theorem exists_dual_cotangentMap_eq_coeff_sub {R H : Type*} [CommRing R] [CommRing H]
+    [Bialgebra R H] {x x' : H →ₐc[R] SymmetricAlgebra R R} {n : ℕ}
     (h : ∀ m < n, ∀ a, coeff R m (x a) = coeff R m (x' a)) :
     ∃ D : Module.Dual R (Bialgebra.CotangentSpace R H), D ∘ₗ Bialgebra.cotangentMap R H =
       coeff R n ∘ₗ x.toCoalgHom.toLinearMap - coeff R n ∘ₗ x'.toCoalgHom.toLinearMap := by
@@ -176,7 +173,8 @@ powers of the weight do not occur in `Lie G`. Let `x` and `x'` be homomorphisms 
 `α` for a homomorphism `D(X) → G`, such that `αⁿ` is not a weight on `Lie G` for `n ≥ 2`. If the
 linear coefficients of `x` and `x'` agree, that is, if they have the same differential, then
 `x = x'`. This holds in every characteristic. -/
-theorem HasConjugationWeight.eq_of_coeff_one {X : Type*} [CommGroup X]
+theorem HasConjugationWeight.eq_of_coeff_one {R H X : Type*} [CommRing R] [CommRing H]
+    [HopfAlgebra R H] [CommGroup X] {x x' : H →ₐc[R] SymmetricAlgebra R R}
     [Module.Finite R (Bialgebra.CotangentSpace R H)]
     [Module.Projective R (Bialgebra.CotangentSpace R H)] {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
     (hx : x.HasConjugationWeight π α) (hx' : x'.HasConjugationWeight π α)
@@ -210,7 +208,5 @@ theorem HasConjugationWeight.eq_of_coeff_one {X : Type*} [CommGroup X]
     have hDa := LinearMap.congr_fun hD a
     rw [hmem, LinearMap.zero_comp] at hDa
     exact sub_eq_zero.mp (hDa.symm.trans (LinearMap.zero_apply _))
-
-end Coefficients
 
 end BialgHom

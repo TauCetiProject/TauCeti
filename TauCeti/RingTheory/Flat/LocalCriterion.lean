@@ -79,7 +79,7 @@ ring, the same conclusions hold if the map is injective on the fibres at all max
 checked after localizing at the maximal ideals.
 
 Over a Noetherian ring a family of maps out of a flat module can be tested on fibres without any
-finiteness of the modules (`Module.Flat.eq_zero_of_forall_lTensor_eq_zero`). If the maps
+finiteness of the modules (`Module.Flat.eq_zero_of_forall_lTensor_residueField`). If the maps
 `u_j : M → N_j` between flat modules are jointly injective after tensoring with the residue field of
 every prime ideal, then they are jointly injective after tensoring with every module.
 
@@ -161,9 +161,9 @@ For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` ove
   `LinearMap.flat_quotient_range_of_forall_lTensor_residueField_injective`: over any commutative
   ring, a map from a finite module to a flat module that is injective on the fibres at all maximal
   ideals is injective and has flat cokernel.
-* `Module.Flat.eq_zero_of_forall_lTensor_eq_zero`: over a Noetherian ring, a family of maps between
-  flat modules that is jointly injective on the fibres at all primes is jointly injective after
-  tensoring with every module.
+* `Module.Flat.eq_zero_of_forall_lTensor_residueField`: over a Noetherian ring, a family of maps
+  between flat modules that is jointly injective on the fibres at all primes is jointly injective
+  after tensoring with every module.
 
 * `Module.Flat.quotient_of_lTensor_injective`: test quotient flatness on modules killed by the
   ideal.
@@ -372,7 +372,7 @@ The ring has to be Noetherian. Let `V` be a valuation ring of rank one whose max
 idempotent, and let `x ∈ m` be nonzero. Over `V ⧸ (x)`, whose only prime ideal is `m ⧸ (x)`, the
 module `m ⧸ x m` is flat and nonzero, and its fibre is zero. So the zero map on it is injective on
 the only fibre. -/
-theorem Module.Flat.eq_zero_of_forall_lTensor_eq_zero [IsNoetherianRing R] [Module.Flat R M]
+theorem Module.Flat.eq_zero_of_forall_lTensor_residueField [IsNoetherianRing R] [Module.Flat R M]
     {J : Sort*} {N : J → Type*} [∀ j, AddCommGroup (N j)] [∀ j, Module R (N j)]
     [∀ j, Module.Flat R (N j)] (u : ∀ j, M →ₗ[R] N j)
     (h : ∀ (p : Ideal R) [p.IsPrime] (x : p.ResidueField ⊗[R] M),

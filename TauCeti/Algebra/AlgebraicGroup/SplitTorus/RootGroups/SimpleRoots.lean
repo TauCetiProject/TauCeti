@@ -13,11 +13,12 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.SchematicDensity
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 
 /-!
 # The root groups of the simple roots
@@ -184,20 +185,15 @@ theorem exists_conjugatesBy_of_base [Finite ι] (i : ι) :
     rw [P.root_reflectionPerm]
     apply Multiplicative.toAdd.injective
     simp
-  have hinv {j : ι} : (D.weylElement j (1 : Rˣ))⁻¹ = D.weylElement j (-1) := D.weylElement_inv j 1
-  induction i using b.induction_reflect with
-  | h₀ i h =>
-    obtain ⟨n, hn, j, hj, w, hw, hwj⟩ := h
-    refine ⟨n * D.weylElement j 1, mul_mem hn (D.weylElement_mem_simpleRootTorusSubgroup hj 1), j,
-      hj, _, by rw [mul_inv_rev, hinv]; exact (D.conjugatesBy_weylElement j _).mul hw, ?_⟩
-    rw [MonoidHom.comp_apply, hs, P.root_reflectionPerm, P.root_reflectionPerm,
-      P.reflection_apply_self, P.reflection_apply_self, ofAdd_neg, ofAdd_neg, map_inv, hwj]
+  induction i using b.induction_simple_reflect with
   | h₁ i hi =>
     exact ⟨1, one_mem _, i, hi, .id _, by rw [inv_one]; exact BialgHom.conjugatesBy_one, rfl⟩
   | h₂ i k h hk =>
     obtain ⟨n, hn, j, hj, w, hw, hwj⟩ := h
+    have hkw := hw.mul (D.conjugatesBy_weylElement k (-1))
+    rw [← weylElement_inv, ← mul_inv_rev] at hkw
     refine ⟨D.weylElement k 1 * n, mul_mem (D.weylElement_mem_simpleRootTorusSubgroup hk 1) hn, j,
-      hj, _, by rw [mul_inv_rev, hinv]; exact hw.mul (D.conjugatesBy_weylElement k _), ?_⟩
+      hj, _, hkw, ?_⟩
     rw [MonoidHom.comp_apply, hwj, hs]
 
 variable (b) in
