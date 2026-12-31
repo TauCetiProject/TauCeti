@@ -37,11 +37,11 @@ theorem exists_dvd_between_of_pos {q : ℕ} (hq : 0 < q) (M : ℕ) :
   · have := Nat.mul_div_le (M + q - 1) q
     omega
 
-/-- Two natural numbers `m` and `n` differ by a multiple of `a` or of `a'`, according to their
-order, up to an error of at most `a + a'`: if `n ≤ m`, round `m - n` down to a multiple of `a`, and
-otherwise round `n - m` up to a multiple of `a'`. -/
+/-- For positive `a` and `a'` and any `m` and `n`, there are `j` and `t ≤ a + a'` with
+`m = n + j * a + t` or `n + t = m + j * a'`. -/
 theorem exists_le_add_and_eq_add_mul_add_or {a a' : ℕ} (ha : 0 < a) (ha' : 0 < a') (m n : ℕ) :
     ∃ j t, t ≤ a + a' ∧ (m = n + j * a + t ∨ n + t = m + j * a') := by
+  -- round `m - n` down to a multiple of `a`, or `n - m` up to a multiple of `a'`
   rcases le_total n m with hnm | hnm
   · have := Nat.div_add_mod' (m - n) a
     have := Nat.mod_lt (m - n) ha

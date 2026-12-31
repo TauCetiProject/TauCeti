@@ -15,6 +15,7 @@ import Mathlib.RingTheory.FiniteType
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.RingTheory.Subsemiring.SpanSingleton
+import TauCeti.Topology.Algebra.Group.Neighborhood
 public import TauCeti.Topology.Algebra.Group.FirstCountable
 public import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
@@ -282,24 +283,15 @@ theorem isInducing_of_isBounded_preimage {A D : Type*} [Ring A] [TopologicalSpac
     [ContinuousConstSMul D D] {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) {ψ : A →+* D}
     (hψ : ContinuousAt ψ 0) {V : Set D} (hV : V ∈ 𝓝 0) (hb : IsBounded (ψ ⁻¹' V)) :
     IsInducing ψ := by
-  -- By translation, it suffices to compare the neighbourhoods of `0`.
-  suffices h : 𝓝 (0 : A) = comap ψ (𝓝 0) by
-    refine isInducing_iff_nhds.mpr fun x ↦ ?_
-    have hx := (Homeomorph.vadd (-x)).nhds_eq_comap x
-    have hψx := (Homeomorph.vadd (-ψ x)).nhds_eq_comap (ψ x)
-    simp only [Homeomorph.vadd_apply, vadd_eq_add, neg_add_cancel] at hx hψx
-    rw [hx, h, hψx, comap_comap, comap_comap]
-    congr 1
-    ext y
-    simp
-  refine le_antisymm (by simpa using hψ.tendsto.le_comap) fun U hU ↦ ?_
+  refine isInducing_iff_nhds_zero.mpr
+    (le_antisymm (by simpa using hψ.tendsto.le_comap) fun U hU ↦ ?_)
   -- As `ψ⁻¹(V)` is bounded, `U` contains `ϖ ^ n ψ⁻¹(V)` for some `n`. This contains the preimage of
   -- `ψ(ϖ ^ n) V`, which is a neighbourhood of `0`.
   obtain ⟨n, hn⟩ := hb.exists_pow_mul_subset hϖ.isTopologicallyNilpotent hU
   obtain ⟨w, hw⟩ := (hϖ.isUnit.pow n).exists_right_inv
-  refine Filter.mem_comap.mpr ⟨(ψ w * ·) ⁻¹' V,
+  refine Filter.mem_comap.mpr ⟨(ψ w • ·) ⁻¹' V,
     (continuous_const_smul (ψ w)).tendsto' 0 0 (smul_zero _) hV, fun s hs ↦ ?_⟩
-  have h := hn (Set.mul_mem_mul rfl (show w * s ∈ ψ ⁻¹' V by rwa [Set.mem_preimage, map_mul]))
+  have h := hn (Set.mul_mem_mul rfl (show w * s ∈ ψ ⁻¹' V by simpa using hs))
   rwa [← mul_assoc, hw, one_mul] at h
 
 /-- A *Tate ring* is a Huber ring containing a pseudouniformiser, that is, a topologically
