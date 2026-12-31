@@ -648,7 +648,7 @@ equal to its Hopf-ideal kernel with its target. -/
 noncomputable def Hom.quotientIsoOfKerOfSurjectiveEq
     (f : H ⟶ K) (hf : Function.Surjective f.hom)
     {I : HopfIdeal R H} (hI : HopfIdeal.kerOfSurjective f.hom hf = I) : quotient H I ≅ K :=
-  eqToIso (congrArg (quotient H) hI.symm) ≪≫ quotientKerOfSurjectiveIso f hf
+  _root_.CommHopfAlgCat.isoMk (HopfIdeal.kerLiftBialgEquivOfEq f.hom hf hI)
 
 /-- The identification of a quotient by the kernel of a surjective morphism with its target
 identifies the quotient morphism with the original surjective morphism. -/
@@ -657,9 +657,8 @@ lemma Hom.mkQuotient_comp_quotientIsoOfKerOfSurjectiveEq_hom (f : H ⟶ K)
     (hf : Function.Surjective f.hom) {I : HopfIdeal R H}
     (hI : HopfIdeal.kerOfSurjective f.hom hf = I) :
     mkQuotient H I ≫ (quotientIsoOfKerOfSurjectiveEq f hf hI).hom = f := by
-  rw [quotientIsoOfKerOfSurjectiveEq, Iso.trans_hom, eqToIso.hom, ← Category.assoc,
-    mkQuotient_comp_eqToHom hI]
-  exact mkQuotient_comp_quotientKerOfSurjectiveIso_hom f hf
+  ext x
+  simp [quotientIsoOfKerOfSurjectiveEq]
 
 /-- The inverse identification of a quotient by the kernel of a surjective morphism with its
 target identifies the original surjective morphism with the quotient morphism. -/

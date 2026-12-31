@@ -64,6 +64,7 @@ has a smaller ideal, and `I.conjugate g` cuts out `g T g⁻¹` when `I` cuts out
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_conjugate_eq`: any two maximal tori are conjugate.
+* `TauCeti.HopfIdeal.IsMaximalTorus.le_of_isNormal`: a maximal torus contains every normal torus.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_quotientPointsSubgroup_conjugate_eq`: two maximal
   tori of `G` inside a closed subgroup are conjugate by one of its rational points.
 * `TauCeti.HopfIdeal.IsMaximalTorus.isMaximalTorus_iff_exists_eq_conjugate`: the maximal tori are
@@ -121,6 +122,17 @@ theorem IsMaximalTorus.exists_conjugate_eq (hI : IsMaximalTorus k H.obj I)
   have hBJ : B ≤ J.conjugate g⁻¹ := (conjugate_le_iff_le_conjugate_inv B J g).mp hCJ
   obtain ⟨b, hb⟩ := hB.exists_conjugate_eq_of_isMaximalTorus hI (hJ.conjugate g⁻¹) hBI hBJ
   exact ⟨g * b, by rw [conjugate_mul, hb, conjugate_conjugate_inv]⟩
+
+/-- **A normal torus lies in every maximal torus.** Over an algebraically closed field, let `I` cut
+out a maximal torus of an affine group of finite type and `J` a torus which is a normal subgroup,
+for example a central torus. Then the maximal torus contains it, which reads `I ≤ J` for Hopf
+ideals. -/
+theorem IsMaximalTorus.le_of_isNormal (hI : IsMaximalTorus k H.obj I)
+    (hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J)) (hn : J.IsNormal) :
+    I ≤ J := by
+  obtain ⟨L, hLJ, hL⟩ := exists_isMaximalTorus_le H hJ
+  obtain ⟨g, rfl⟩ := hL.exists_conjugate_eq hI
+  exact (conjugate_le_iff_le_conjugate_inv L J g).mpr (hLJ.trans (hn.le_conjugate g⁻¹))
 
 /-- **Maximal tori in a closed subgroup are conjugate by one of its points.** Over an
 algebraically closed field, two maximal tori of `G` contained in a closed

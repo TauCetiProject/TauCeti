@@ -43,6 +43,8 @@ in particular over fields, where every module is flat.
   the kernel of a surjective morphism.
 * `TauCeti.HopfIdeal.kerLiftBialgEquiv`: the resulting bialgebra equivalence from the quotient
   by the kernel to the codomain.
+* `TauCeti.HopfIdeal.kerLiftBialgEquivOfEq`: the same equivalence for a Hopf ideal equal to the
+  kernel.
 * `TauCeti.HopfIdeal.isReduced_quotient_kerOfSurjective`: the kernel quotient is reduced when
   the codomain is.
 * `TauCeti.HopfIdeal.moduleFinite_quotient_kerOfSurjective` and
@@ -281,6 +283,32 @@ theorem kerLiftBialgEquiv_toBialgHom (f : H →ₐc[R] K) (hf : Function.Surject
       kerLiftBialgHom f hf := by
   ext q
   exact kerLiftBialgEquiv_apply f hf q
+
+/-- The first isomorphism theorem for a Hopf ideal `J` equal to the kernel of a surjective morphism
+`f`: the quotient by `J` is bialgebra-equivalent to the codomain. This is `kerLiftBialgEquiv`,
+transported along the equality of the two ideals. -/
+noncomputable def kerLiftBialgEquivOfEq (f : H →ₐc[R] K) (hf : Function.Surjective f)
+    {J : HopfIdeal R H} (hJ : kerOfSurjective f hf = J) : (H ⧸ J.toIdeal) ≃ₐc[R] K := by
+  subst hJ
+  exact kerLiftBialgEquiv f hf
+
+/-- The equivalence from the quotient by an ideal equal to the kernel sends the class of `x` to
+`f x`. -/
+@[simp]
+theorem kerLiftBialgEquivOfEq_mk (f : H →ₐc[R] K) (hf : Function.Surjective f)
+    {J : HopfIdeal R H} (hJ : kerOfSurjective f hf = J) (x : H) :
+    kerLiftBialgEquivOfEq f hf hJ (Ideal.Quotient.mk J.toIdeal x) = f x := by
+  subst hJ
+  exact (kerLiftBialgEquiv_apply f hf _).trans (kerLiftBialgHom_mk f hf x)
+
+/-- The inverse of the equivalence from the quotient by an ideal equal to the kernel sends `f x` to
+the class of `x`. -/
+@[simp]
+theorem kerLiftBialgEquivOfEq_symm_apply (f : H →ₐc[R] K) (hf : Function.Surjective f)
+    {J : HopfIdeal R H} (hJ : kerOfSurjective f hf = J) (x : H) :
+    (kerLiftBialgEquivOfEq f hf hJ).symm (f x) = Ideal.Quotient.mk J.toIdeal x := by
+  subst hJ
+  exact kerLiftBialgEquiv_symm_apply f hf x
 
 /-- The quotient by the Hopf-ideal kernel of a surjective morphism is reduced when the codomain
 is. -/
