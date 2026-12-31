@@ -42,7 +42,7 @@ theorem nonassociative_unit : nonassociative.unit = 0 := (rfl)
 
 /-- The multiplicities of `nonassociative`. -/
 @[simp]
-theorem nonassociative_N (a b c : Fin 3) : nonassociative.N a b c =
+theorem nonassociative_N {a b c : Fin 3} : nonassociative.N a b c =
     !![![1, 0, 0], ![0, 1, 0], ![0, 0, 1];
     ![0, 1, 0], ![0, 0, 1], ![0, 0, 0];
     ![0, 0, 1], ![0, 1, 0], ![0, 0, 0]] a b c := (rfl)

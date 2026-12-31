@@ -33,9 +33,10 @@ F-symbols and R-symbols can be transported in two independent directions.
   and their groupoid laws.
 * `TauCeti.FusionRules.Equiv.instGroup`: the group of automorphisms of fusion rules, with `σ * τ`
   the relabeling by `τ` followed by `σ`.
-* `TauCeti.FusionRules.Equiv.mulEquivEquiv`: the isomorphisms between the fusion rules of two
-  monoids are the isomorphisms between the monoids. As groups, the automorphisms of the fusion rules
-  of one monoid are its automorphisms (`TauCeti.FusionRules.Equiv.mulAutEquiv`).
+* `TauCeti.FusionRules.Equiv.mulEquivEquiv`: the isomorphisms between the group fusion rules
+  of two unital magmas are the isomorphisms between the magmas. As groups, the automorphisms of the
+  group fusion rules of one unital magma are its automorphisms
+  (`TauCeti.FusionRules.Equiv.mulAutEquiv`).
 * `TauCeti.FusionRules.Equiv.finCongr`, `TauCeti.FusionRules.Equiv.leftCongr` and
   `TauCeti.FusionRules.Equiv.rightCongr`: the identifications of index types induced by an
   isomorphism of fusion rules.
@@ -295,14 +296,14 @@ theorem ofMulEquiv_apply {e : M ≃* M'} (a : M) : ofMulEquiv e a = e a := (rfl)
 theorem ofMulEquiv_refl : ofMulEquiv (.refl M) = Equiv.refl (ofMul M) := (rfl)
 
 @[simp]
-theorem ofMulEquiv_symm {e : M ≃* M'} : ofMulEquiv e.symm = (ofMulEquiv e).symm := (rfl)
+theorem ofMulEquiv_symm {e : M ≃* M'} : (ofMulEquiv e).symm = ofMulEquiv e.symm := (rfl)
 
 @[simp]
 theorem ofMulEquiv_trans {e : M ≃* M'} {f : M' ≃* M''} :
-    ofMulEquiv (e.trans f) = (ofMulEquiv e).trans (ofMulEquiv f) := (rfl)
+    (ofMulEquiv e).trans (ofMulEquiv f) = ofMulEquiv (e.trans f) := (rfl)
 
-/-- **The isomorphisms between the fusion rules of two monoids** are the isomorphisms between the
-monoids. The products need not be associative. -/
+/-- **The isomorphisms between the group fusion rules of two unital magmas** are the isomorphisms
+between the magmas, that is, the bijections that preserve the products. -/
 def mulEquivEquiv : (M ≃* M') ≃ (ofMul M).Equiv (ofMul M') where
   toFun := ofMulEquiv
   invFun σ := { σ.toEquiv with
@@ -317,11 +318,20 @@ theorem mulEquivEquiv_apply {e : M ≃* M'} : mulEquivEquiv e = ofMulEquiv e := 
 theorem mulEquivEquiv_symm_apply (σ : (ofMul M).Equiv (ofMul M')) (a : M) :
     mulEquivEquiv.symm σ a = σ a := (rfl)
 
-/-- **The automorphisms of the fusion rules of a monoid** are the automorphisms of the monoid, as a
-group. The product need not be associative. -/
+@[simp]
+theorem mulEquivEquiv_symm_ofMulEquiv {e : M ≃* M'} : mulEquivEquiv.symm (ofMulEquiv e) = e :=
+  mulEquivEquiv.symm_apply_apply e
+
+@[simp]
+theorem ofMulEquiv_mulEquivEquiv_symm (σ : (ofMul M).Equiv (ofMul M')) :
+    ofMulEquiv (mulEquivEquiv.symm σ) = σ :=
+  mulEquivEquiv.apply_symm_apply σ
+
+/-- **The automorphisms of the group fusion rules of a unital magma** are the automorphisms of the
+magma, as a group. -/
 def mulAutEquiv : MulAut M ≃* (ofMul M).Equiv (ofMul M) where
   toEquiv := mulEquivEquiv
-  map_mul' _ _ := ofMulEquiv_trans
+  map_mul' _ _ := ofMulEquiv_trans.symm
 
 @[simp]
 theorem mulAutEquiv_apply {e : MulAut M} (a : M) : mulAutEquiv e a = e a :=
