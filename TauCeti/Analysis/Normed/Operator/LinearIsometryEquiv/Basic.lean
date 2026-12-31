@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
-import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # Basic identities for linear isometric equivalences
@@ -15,18 +14,19 @@ Mathlib's `LinearIsometryEquiv` API has no simp lemma for the inverse of the ide
 corresponding lemmas exist for linear and continuous linear equivalences, and no lemma saying that
 forgetting a linear isometric equivalence to a continuous linear equivalence and then to a linear
 equivalence gives its underlying linear equivalence. This file supplies both, together with the
-restriction of a semilinear isometric equivalence to invariant submodules
-(`LinearIsometryEquiv.restrictSubmoduleIsometry`).
+restriction of a semilinear isometric equivalence between submodules mapped onto each other
+(`LinearIsometryEquiv.ofSubmodules`).
 
 ## Main results
 
 * `LinearIsometryEquiv.refl_symm`: the inverse of the identity is the identity.
 * `LinearIsometryEquiv.toContinuousLinearEquiv_toLinearEquiv`: the linear equivalence underlying
   `e` as a continuous linear equivalence is `e.toLinearEquiv`.
-* `LinearIsometryEquiv.restrictSubmoduleIsometry`: restriction of a semilinear isometric
-  equivalence to invariant submodules, with coercion lemmas
-  `LinearIsometryEquiv.coe_restrictSubmoduleIsometry_apply` and
-  `LinearIsometryEquiv.coe_restrictSubmoduleIsometry_symm_apply`.
+* `LinearIsometryEquiv.ofSubmodules`: restriction of a semilinear isometric equivalence `U` to an
+  isometric equivalence `S₁ ≃ₛₗᵢ[σ₁₂] S₂` between submodules satisfying
+  `S₁.map (U.toLinearEquiv : V₁ →ₛₗ[σ₁₂] V₂) = S₂`, with coercion lemmas
+  `LinearIsometryEquiv.coe_ofSubmodules_apply` and
+  `LinearIsometryEquiv.coe_ofSubmodules_symm_apply`.
 -/
 
 public section
@@ -67,35 +67,33 @@ variable {R₁ R₂ V₁ V₂ : Type*} [Ring R₁] [Ring R₂]
   [RingHomInvPair σ₁₂ σ₂₁] [RingHomInvPair σ₂₁ σ₁₂]
   [SeminormedAddCommGroup V₁] [Module R₁ V₁]
   [SeminormedAddCommGroup V₂] [Module R₂ V₂]
-  {S₁ : Submodule R₁ V₁} {S₂ : Submodule R₂ V₂}
 
-/-- Restrict a semilinear isometric equivalence to invariant submodules. -/
-def restrictSubmoduleIsometry (U : V₁ ≃ₛₗᵢ[σ₁₂] V₂)
-    (h1 : ∀ v : S₁, U (v : V₁) ∈ S₂) (h2 : ∀ v : S₂, U.symm (v : V₂) ∈ S₁) :
+/-- Restrict a semilinear isometric equivalence `U : V₁ ≃ₛₗᵢ[σ₁₂] V₂` to an isometric equivalence
+`S₁ ≃ₛₗᵢ[σ₁₂] S₂` between submodules with `S₁.map (U.toLinearEquiv : V₁ →ₛₗ[σ₁₂] V₂) = S₂`. -/
+def ofSubmodules (U : V₁ ≃ₛₗᵢ[σ₁₂] V₂) (S₁ : Submodule R₁ V₁) (S₂ : Submodule R₂ V₂)
+    (h : S₁.map (U.toLinearEquiv : V₁ →ₛₗ[σ₁₂] V₂) = S₂) :
     S₁ ≃ₛₗᵢ[σ₁₂] S₂ :=
-  { U.toLinearEquiv.ofSubmodules S₁ S₂
-      ((Submodule.map_equiv_eq_iff_mapsTo U.toLinearEquiv S₁ S₂).2
-        ⟨fun v hv ↦ h1 ⟨v, hv⟩, fun v hv ↦ h2 ⟨v, hv⟩⟩) with
+  { U.toLinearEquiv.ofSubmodules S₁ S₂ h with
     norm_map' := fun v ↦ U.norm_map (v : V₁) }
 
-/-- Applying `LinearIsometryEquiv.restrictSubmoduleIsometry` agrees with `U` on underlying
+/-- Applying `LinearIsometryEquiv.ofSubmodules` agrees with `U` on underlying vectors. -/
+@[simp]
+theorem coe_ofSubmodules_apply (U : V₁ ≃ₛₗᵢ[σ₁₂] V₂)
+    {S₁ : Submodule R₁ V₁} {S₂ : Submodule R₂ V₂}
+    (h : S₁.map (U.toLinearEquiv : V₁ →ₛₗ[σ₁₂] V₂) = S₂) (v : S₁) :
+    ((U.ofSubmodules S₁ S₂ h v : S₂) : V₂) = U (v : V₁) := by
+  rw [← coe_toLinearEquiv]
+  simp only [ofSubmodules, LinearEquiv.ofSubmodules_apply, coe_toLinearEquiv]
+
+/-- Applying the inverse of `LinearIsometryEquiv.ofSubmodules` agrees with `U.symm` on underlying
 vectors. -/
 @[simp]
-theorem coe_restrictSubmoduleIsometry_apply (U : V₁ ≃ₛₗᵢ[σ₁₂] V₂)
-    (h1 : ∀ v : S₁, U (v : V₁) ∈ S₂) (h2 : ∀ v : S₂, U.symm (v : V₂) ∈ S₁) (v : S₁) :
-    ((U.restrictSubmoduleIsometry h1 h2 v : S₂) : V₂) = U (v : V₁) := by
-  rw [← coe_toLinearEquiv]
-  simp only [restrictSubmoduleIsometry, LinearEquiv.ofSubmodules_apply, coe_toLinearEquiv]
-
-/-- Applying the inverse of `LinearIsometryEquiv.restrictSubmoduleIsometry` agrees with `U.symm`
-on underlying vectors. -/
-@[simp]
-theorem coe_restrictSubmoduleIsometry_symm_apply (U : V₁ ≃ₛₗᵢ[σ₁₂] V₂)
-    (h1 : ∀ v : S₁, U (v : V₁) ∈ S₂) (h2 : ∀ v : S₂, U.symm (v : V₂) ∈ S₁) (v : S₂) :
-    (((U.restrictSubmoduleIsometry h1 h2).symm v : S₁) : V₁) = U.symm (v : V₂) := by
+theorem coe_ofSubmodules_symm_apply (U : V₁ ≃ₛₗᵢ[σ₁₂] V₂)
+    {S₁ : Submodule R₁ V₁} {S₂ : Submodule R₂ V₂}
+    (h : S₁.map (U.toLinearEquiv : V₁ →ₛₗ[σ₁₂] V₂) = S₂) (v : S₂) :
+    (((U.ofSubmodules S₁ S₂ h).symm v : S₁) : V₁) = U.symm (v : V₂) := by
   rw [← coe_toLinearEquiv, toLinearEquiv_symm]
-  simp only [restrictSubmoduleIsometry, LinearEquiv.ofSubmodules_symm_apply,
-    coe_symm_toLinearEquiv]
+  simp only [ofSubmodules, LinearEquiv.ofSubmodules_symm_apply, coe_symm_toLinearEquiv]
 
 end RestrictSubmodule
 

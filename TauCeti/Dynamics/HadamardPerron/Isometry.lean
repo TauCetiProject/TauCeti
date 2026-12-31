@@ -48,42 +48,42 @@ theorem symm_mem_hadamardPerronBox_iff
     [E₁.HasOrthogonalProjection] [F₁.HasOrthogonalProjection]
     [E₂.HasOrthogonalProjection] [F₂.HasOrthogonalProjection]
     (U : V₁ ≃ₗᵢ[ℝ] V₂)
-    (hE : ∀ v : E₁, U (v : V₁) ∈ E₂) (hF : ∀ w : F₁, U (w : V₁) ∈ F₂)
-    (hE' : ∀ v : E₂, U.symm (v : V₂) ∈ E₁) (hF' : ∀ w : F₂, U.symm (w : V₂) ∈ F₁)
+    (hE : E₁.map (U.toLinearEquiv : V₁ →ₗ[ℝ] V₂) = E₂)
+    (hF : F₁.map (U.toLinearEquiv : V₁ →ₗ[ℝ] V₂) = F₂)
     {r : ℝ} (z : V₂) :
     U.symm z ∈ TauCeti.HadamardPerron.hadamardPerronBox E₁ F₁ r ↔
       z ∈ TauCeti.HadamardPerron.hadamardPerronBox E₂ F₂ r := by
   have hpe : E₂.orthogonalProjectionOnto z =
-      U.restrictSubmoduleIsometry hE hE' (E₁.orthogonalProjectionOnto (U.symm z)) := by
-    simpa only [apply_symm_apply] using U.orthogonalProjectionOnto_apply hE hE' (U.symm z)
+      U.ofSubmodules E₁ E₂ hE (E₁.orthogonalProjectionOnto (U.symm z)) := by
+    simpa only [apply_symm_apply] using U.orthogonalProjectionOnto_apply hE (U.symm z)
   have hpf : F₂.orthogonalProjectionOnto z =
-      U.restrictSubmoduleIsometry hF hF' (F₁.orthogonalProjectionOnto (U.symm z)) := by
-    simpa only [apply_symm_apply] using U.orthogonalProjectionOnto_apply hF hF' (U.symm z)
+      U.ofSubmodules F₁ F₂ hF (F₁.orthogonalProjectionOnto (U.symm z)) := by
+    simpa only [apply_symm_apply] using U.orthogonalProjectionOnto_apply hF (U.symm z)
   simp only [TauCeti.HadamardPerron.mem_hadamardPerronBox, hpe, hpf, norm_map]
 
 /-- A splitting-preserving linear isometric equivalence preserves membership in
 `TauCeti.HadamardPerron.hadamardPerronGraph`. -/
 theorem symm_mem_hadamardPerronGraph_iff
     {r : ℝ} {ψ : F₁ → E₁} (U : V₁ ≃ₗᵢ[ℝ] V₂)
-    (hE : ∀ v : E₁, U (v : V₁) ∈ E₂) (hF : ∀ w : F₁, U (w : V₁) ∈ F₂)
-    (hE' : ∀ v : E₂, U.symm (v : V₂) ∈ E₁) (hF' : ∀ w : F₂, U.symm (w : V₂) ∈ F₁) (z : V₂) :
+    (hE : E₁.map (U.toLinearEquiv : V₁ →ₗ[ℝ] V₂) = E₂)
+    (hF : F₁.map (U.toLinearEquiv : V₁ →ₗ[ℝ] V₂) = F₂) (z : V₂) :
     U.symm z ∈ TauCeti.HadamardPerron.hadamardPerronGraph r ψ ↔
       z ∈ TauCeti.HadamardPerron.hadamardPerronGraph r
-        (U.restrictSubmoduleIsometry hE hE' ∘ ψ ∘ (U.restrictSubmoduleIsometry hF hF').symm) := by
-  let uF := U.restrictSubmoduleIsometry hF hF'
+        (U.ofSubmodules E₁ E₂ hE ∘ ψ ∘ (U.ofSubmodules F₁ F₂ hF).symm) := by
+  let uF := U.ofSubmodules F₁ F₂ hF
   simp only [TauCeti.HadamardPerron.mem_hadamardPerronGraph, comp_apply]
   constructor
   · rintro ⟨w, hw, hzw⟩
     refine ⟨uF w, by simpa only [uF.norm_map] using hw, ?_⟩
     have h1 := congrArg U hzw
-    rw [U.apply_symm_apply, map_add, ← U.coe_restrictSubmoduleIsometry_apply hF hF',
-      ← U.coe_restrictSubmoduleIsometry_apply hE hE'] at h1
+    rw [U.apply_symm_apply, map_add, ← U.coe_ofSubmodules_apply hF,
+      ← U.coe_ofSubmodules_apply hE] at h1
     simpa only [uF, LinearIsometryEquiv.symm_apply_apply] using h1
   · rintro ⟨w, hw, hzw⟩
     refine ⟨uF.symm w, by simpa only [uF.symm.norm_map] using hw, ?_⟩
     have h1 := congrArg U.symm hzw
-    rw [map_add, U.coe_restrictSubmoduleIsometry_apply hE hE', U.symm_apply_apply,
-      ← U.coe_restrictSubmoduleIsometry_symm_apply hF hF'] at h1
+    rw [map_add, U.coe_ofSubmodules_apply hE, U.symm_apply_apply,
+      ← U.coe_ofSubmodules_symm_apply hF] at h1
     exact h1
 
 end LinearIsometryEquiv
@@ -97,21 +97,21 @@ variable {V₁ V₂ : Type*} [NormedAddCommGroup V₁] [InnerProductSpace ℝ V�
 
 private theorem norm_proj_fderiv_conj_le
     (U W : V₁ ≃ₗᵢ[ℝ] V₂)
-    (hUE : ∀ v : E₁, U (v : V₁) ∈ E₂) (hUF : ∀ w : F₁, U (w : V₁) ∈ F₂)
-    (hUE' : ∀ v : E₂, U.symm (v : V₂) ∈ E₁) (hUF' : ∀ w : F₂, U.symm (w : V₂) ∈ F₁)
-    (hWE : ∀ v : E₁, W (v : V₁) ∈ E₂) (hWE' : ∀ v : E₂, W.symm (v : V₂) ∈ E₁)
+    (hUE : E₁.map (U.toLinearEquiv : V₁ →ₗ[ℝ] V₂) = E₂)
+    (hUF : F₁.map (U.toLinearEquiv : V₁ →ₗ[ℝ] V₂) = F₂)
+    (hWE : E₁.map (W.toLinearEquiv : V₁ →ₗ[ℝ] V₂) = E₂)
     {A : E₁ →L[ℝ] E₁} {δ : ℝ≥0} {r : ℝ} {f : V₁ → V₁}
     (hA : ∀ w ∈ hadamardPerronBox E₁ F₁ r,
       ‖E₁.orthogonalProjectionOnto ∘L fderiv ℝ f w - A ∘L E₁.orthogonalProjectionOnto‖ ≤ δ)
     {z : V₂} (hz : z ∈ hadamardPerronBox E₂ F₂ r) :
-    let uE := U.restrictSubmoduleIsometry hUE hUE'
-    let wE := W.restrictSubmoduleIsometry hWE hWE'
+    let uE := U.ofSubmodules E₁ E₂ hUE
+    let wE := W.ofSubmodules E₁ E₂ hWE
     ‖E₂.orthogonalProjectionOnto ∘L fderiv ℝ (W ∘ f ∘ U.symm) z -
       ((wE : E₁ →L[ℝ] E₂) ∘L A ∘L (uE.symm : E₂ →L[ℝ] E₁)) ∘L
         E₂.orthogonalProjectionOnto‖ ≤ δ := by
   intro uE wE
   have hzw : U.symm z ∈ hadamardPerronBox E₁ F₁ r :=
-    (U.symm_mem_hadamardPerronBox_iff hUE hUF hUE' hUF' z).2 hz
+    (U.symm_mem_hadamardPerronBox_iff hUE hUF z).2 hz
   have hfd : fderiv ℝ (W ∘ f ∘ U.symm) z =
       (W : V₁ →L[ℝ] V₂) ∘L fderiv ℝ f (U.symm z) ∘L (U.symm : V₂ →L[ℝ] V₁) := by
     rw [W.comp_fderiv]
@@ -120,7 +120,7 @@ private theorem norm_proj_fderiv_conj_le
   have hproj (v : V₂) : E₂.orthogonalProjectionOnto v =
       uE (E₁.orthogonalProjectionOnto (U.symm v)) := by
     simpa only [LinearIsometryEquiv.apply_symm_apply] using
-      U.orthogonalProjectionOnto_apply hUE hUE' (U.symm v)
+      U.orthogonalProjectionOnto_apply hUE (U.symm v)
   have hfac : E₂.orthogonalProjectionOnto ∘L fderiv ℝ (W ∘ f ∘ U.symm) z -
       ((wE : E₁ →L[ℝ] E₂) ∘L A ∘L (uE.symm : E₂ →L[ℝ] E₁)) ∘L
         E₂.orthogonalProjectionOnto =
@@ -132,7 +132,7 @@ private theorem norm_proj_fderiv_conj_le
       rw [hfd]
       simp only [sub_apply, ContinuousLinearMap.comp_apply,
         ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-        W.orthogonalProjectionOnto_apply hWE hWE',
+        W.orthogonalProjectionOnto_apply hWE,
         hproj v, uE.symm_apply_apply, map_sub, wE]
   rw [hfac, ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
     ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
@@ -144,21 +144,21 @@ theorem IsC1PerturbedSplit.conj_linearIsometryEquiv
     {A : E₁ →L[ℝ] E₁} {B : F₁ →L[ℝ] F₁} {μ lam : ℝ} {δ : ℝ≥0} {r : ℝ} {f : V₁ → V₁}
     (hf : IsC1PerturbedSplit E₁ F₁ A B μ lam δ r f)
     (U W : V₁ ≃ₗᵢ[ℝ] V₂)
-    (hUE : ∀ v : E₁, U (v : V₁) ∈ E₂) (hUF : ∀ w : F₁, U (w : V₁) ∈ F₂)
-    (hUE' : ∀ v : E₂, U.symm (v : V₂) ∈ E₁) (hUF' : ∀ w : F₂, U.symm (w : V₂) ∈ F₁)
-    (hWE : ∀ v : E₁, W (v : V₁) ∈ E₂) (hWF : ∀ w : F₁, W (w : V₁) ∈ F₂)
-    (hWE' : ∀ v : E₂, W.symm (v : V₂) ∈ E₁) (hWF' : ∀ w : F₂, W.symm (w : V₂) ∈ F₁) :
-    let uE := U.restrictSubmoduleIsometry hUE hUE'
-    let uF := U.restrictSubmoduleIsometry hUF hUF'
-    let wE := W.restrictSubmoduleIsometry hWE hWE'
-    let wF := W.restrictSubmoduleIsometry hWF hWF'
+    (hUE : E₁.map (U.toLinearEquiv : V₁ →ₗ[ℝ] V₂) = E₂)
+    (hUF : F₁.map (U.toLinearEquiv : V₁ →ₗ[ℝ] V₂) = F₂)
+    (hWE : E₁.map (W.toLinearEquiv : V₁ →ₗ[ℝ] V₂) = E₂)
+    (hWF : F₁.map (W.toLinearEquiv : V₁ →ₗ[ℝ] V₂) = F₂) :
+    let uE := U.ofSubmodules E₁ E₂ hUE
+    let uF := U.ofSubmodules F₁ F₂ hUF
+    let wE := W.ofSubmodules E₁ E₂ hWE
+    let wF := W.ofSubmodules F₁ F₂ hWF
     IsC1PerturbedSplit E₂ F₂
       ((wE : E₁ →L[ℝ] E₂) ∘L A ∘L (uE.symm : E₂ →L[ℝ] E₁))
       ((wF : F₁ →L[ℝ] F₂) ∘L B ∘L (uF.symm : F₂ →L[ℝ] F₁))
       μ lam δ r (W ∘ f ∘ U.symm) := by
   intro uE uF wE wF
   have hmaps : MapsTo U.symm (hadamardPerronBox E₂ F₂ r) (hadamardPerronBox E₁ F₁ r) :=
-    fun z hz ↦ (U.symm_mem_hadamardPerronBox_iff hUE hUF hUE' hUF' z).2 hz
+    fun z hz ↦ (U.symm_mem_hadamardPerronBox_iff hUE hUF z).2 hz
   refine ⟨by simp [hf.map_zero], fun x ↦ ?_, by
     rw [ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
       ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
@@ -167,9 +167,8 @@ theorem IsC1PerturbedSplit.conj_linearIsometryEquiv
       (hf.contDiffOn.comp
         (U.symm.toContinuousLinearEquiv.toContinuousLinearMap.contDiff (n := 1)).contDiffOn
         hmaps),
-    fun z hz ↦ norm_proj_fderiv_conj_le U W hUE hUF hUE' hUF' hWE hWE'
-      hf.norm_fst_fderiv_sub_le hz,
-    fun z hz ↦ norm_proj_fderiv_conj_le U W hUF hUE hUF' hUE' hWF hWF'
+    fun z hz ↦ norm_proj_fderiv_conj_le U W hUE hUF hWE hf.norm_fst_fderiv_sub_le hz,
+    fun z hz ↦ norm_proj_fderiv_conj_le U W hUF hUE hWF
       (fun w hw ↦ hf.norm_snd_fderiv_sub_le w (by simpa only [hadamardPerronBox_comm] using hw))
       (by simpa only [hadamardPerronBox_comm] using hz)⟩
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
@@ -181,20 +180,18 @@ transports `IsHadamardPerronStableFamily`. -/
 theorem IsHadamardPerronStableFamily.conj_linearIsometryEquiv
     {r γ lam' μ' : ℝ} {Φ : ℤ → V₁ ≃ V₁} {ψ : ℤ → F₁ → E₁}
     (U : ℤ → V₁ ≃ₗᵢ[ℝ] V₂)
-    (hE : ∀ n (v : E₁), U n (v : V₁) ∈ E₂) (hF : ∀ n (w : F₁), U n (w : V₁) ∈ F₂)
-    (hE' : ∀ n (v : E₂), (U n).symm (v : V₂) ∈ E₁)
-    (hF' : ∀ n (w : F₂), (U n).symm (w : V₂) ∈ F₁)
+    (hE : ∀ n, E₁.map ((U n).toLinearEquiv : V₁ →ₗ[ℝ] V₂) = E₂)
+    (hF : ∀ n, F₁.map ((U n).toLinearEquiv : V₁ →ₗ[ℝ] V₂) = F₂)
     (h : IsHadamardPerronStableFamily E₁ F₁ r γ lam' μ' Φ ψ) :
-    let uE (n : ℤ) := (U n).restrictSubmoduleIsometry (hE n) (hE' n)
-    let uF (n : ℤ) := (U n).restrictSubmoduleIsometry (hF n) (hF' n)
+    let uE (n : ℤ) := (U n).ofSubmodules E₁ E₂ (hE n)
+    let uF (n : ℤ) := (U n).ofSubmodules F₁ F₂ (hF n)
     IsHadamardPerronStableFamily E₂ F₂ r γ lam' μ'
       (fun n ↦ (U n).symm.toEquiv.trans ((Φ n).trans (U (n + 1)).toEquiv))
       (fun n ↦ uE n ∘ ψ n ∘ (uF n).symm) := by
   intro uE uF
-  have hbox (n : ℤ) (z : V₂) :=
-    (U n).symm_mem_hadamardPerronBox_iff (hE n) (hF n) (hE' n) (hF' n) (r := r) z
+  have hbox (n : ℤ) (z : V₂) := (U n).symm_mem_hadamardPerronBox_iff (hE n) (hF n) (r := r) z
   have hgr (n : ℤ) (z : V₂) :=
-    (U n).symm_mem_hadamardPerronGraph_iff (r := r) (ψ := ψ n) (hE n) (hF n) (hE' n) (hF' n) z
+    (U n).symm_mem_hadamardPerronGraph_iff (r := r) (ψ := ψ n) (hE n) (hF n) z
   have hgr_img (n : ℤ) : hadamardPerronGraph r (uE n ∘ ψ n ∘ (uF n).symm) =
       U n '' hadamardPerronGraph r (ψ n) :=
     (U n).image_eq_preimage_symm _ ▸ ext fun z ↦ (hgr n z).symm

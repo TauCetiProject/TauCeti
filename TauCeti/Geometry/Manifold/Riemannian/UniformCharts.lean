@@ -7,18 +7,20 @@ module
 
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+public import TauCeti.Geometry.Manifold.ExtChartAt.Lipschitz
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Riemannian.DerivativeBound
 import TauCeti.Geometry.Manifold.Riemannian.LocalContraction
 
 /-!
 # Uniform charts along a compact set
 
-Let `Λ` be a compact subset of a Riemannian manifold `M` without boundary. Finitely many extended
-charts suffice to give every point `x ∈ Λ` a chart, that of a point `center x`, in which the
-estimates used in local arguments hold with constants that do not depend on `x`:
+Let `Λ` be a compact subset of the interior `I.interior M` of a `C¹` manifold `M`. Finitely many
+extended charts suffice to give every point `x ∈ Λ` a chart, that of a point `center x`, in which
+the estimates used in local arguments hold with constants that do not depend on `x`:
 
 * the differential of the chart at `x` and its inverse are bounded, for a second continuous
   Riemannian metric `g` on `M`, such as a metric adapted to a dynamical system;
@@ -28,8 +30,10 @@ estimates used in local arguments hold with constants that do not depend on `x`:
   the images of `x` and of a point `y` of this ball is at most a constant times that of `x` and `y`.
 
 These data are collected in `TauCeti.Manifold.UniformCharts`, and exist by
-`TauCeti.Manifold.nonempty_uniformCharts`. If `h` is a `C¹` map of `M` which maps `Λ` into itself,
-its expressions in the charts at `x` and at `h x` are `C¹` near the image of `x`, and their
+`TauCeti.Manifold.nonempty_uniformCharts` (for the Riemannian distance) or
+`TauCeti.Manifold.nonempty_uniformCharts_of_locallyBiLipschitz` (for any pseudometric satisfying
+`ModelWithCorners.LocallyBiLipschitzExtChart`). If `h` is a `C¹` map of `M` which maps `Λ` into
+itself, its expressions in the charts at `x` and at `h x` are `C¹` near the image of `x`, and their
 derivatives are uniformly close to that at the image of `x`
 (`TauCeti.Manifold.UniformCharts.eventually_norm_fderiv_writtenInCharts_sub_lt`).
 
@@ -85,27 +89,27 @@ structure UniformCharts (g : ContinuousRiemannianMetric E (TangentSpace I : M �
 
 section Existence
 
-variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-
-/-- **Uniform charts exist.** On a Riemannian manifold without boundary, modelled on a
-finite-dimensional space, every compact set has uniform charts, for every continuous Riemannian
-metric `g`, which need not be the metric that defines the distance. -/
-theorem nonempty_uniformCharts [FiniteDimensional ℝ E] [I.Boundaryless]
+/-- Construct uniform charts from pointwise open neighbourhoods on which each extended chart is
+bi-Lipschitz for the ambient extended distance and has bounded differential for `g`. -/
+private theorem nonempty_uniformCharts_of_exists_open
     (g : ContinuousRiemannianMetric E (TangentSpace I : M → Type _)) {Λ : Set M}
-    (hΛ : IsCompact Λ) : Nonempty (UniformCharts g Λ) := by
-  have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
-  choose K O hO hpO hOs hdist hderiv using
-    g.exists_extChartAt_bilipschitz_and_norm_mvfderiv_le
-  choose N hN hpN hNO using fun p ↦ exists_compact_subset (hO p) (hpO p)
-  obtain ⟨T, _, hT⟩ := hΛ.elim_nhds_subcover (fun p ↦ interior (N p))
-    fun p _ ↦ isOpen_interior.mem_nhds (hpN p)
-  -- the centre of `x ∈ Λ` is a point `p` of the finite set `T` with `x ∈ N p`
+    (hΛ : IsCompact Λ) (hΛint : Λ ⊆ I.interior M)
+    (hloc : ∀ p : M, ∃ (K : ℝ≥0) (O : Set M), IsOpen O ∧ p ∈ O ∧ O ⊆ (extChartAt I p).source ∧
+      (∀ y ∈ O, ∀ z ∈ O, edist (extChartAt I p y) (extChartAt I p z) ≤ K * edist y z ∧
+        edist y z ≤ K * edist (extChartAt I p y) (extChartAt I p z)) ∧
+      ∀ y ∈ O, ∀ v : TangentSpace I y,
+        ‖mvfderiv I (extChartAt I p) y v‖ ≤ K * √(g.inner y v v) ∧
+          √(g.inner y v v) ≤ K * ‖mvfderiv I (extChartAt I p) y v‖) :
+    Nonempty (UniformCharts g Λ) := by
+  choose K O hO hpO hOs hdist hderiv using hloc
+  obtain ⟨T, hT⟩ := hΛ.elim_finite_subcover O hO fun p _ ↦ mem_iUnion.2 ⟨p, hpO p⟩
+  obtain ⟨N, hN, hNO, hΛeq⟩ := hΛ.finite_compact_cover T O (fun p _ ↦ hO p) hT
+  have hNint (p : M) (hp : p ∈ T) : N p ⊆ I.interior M :=
+    (subset_biUnion_of_mem hp).trans (hΛeq.symm.subset.trans hΛint)
   have hcenter (x : Λ) : ∃ p ∈ T, (x : M) ∈ N p := by
-    obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 (hT x.property)
-    exact ⟨p, hp, interior_subset hxp⟩
+    obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 (hΛeq.subset x.property)
+    exact ⟨p, hp, hxp⟩
   choose c hcT hcN using hcenter
-  -- one radius for the finitely many centres
   have hedist (p : M) : ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ x ∈ N p, ∀ y,
       edist x y < ENNReal.ofReal ρ → y ∈ O p := by
     obtain ⟨δ, hδ, h⟩ := (hN p).exists_thickening_subset_open (hO p) (hNO p)
@@ -113,11 +117,10 @@ theorem nonempty_uniformCharts [FiniteDimensional ℝ E] [I.Boundaryless]
     refine h ((mem_thickening_iff_exists_edist_lt _ _).2 ⟨x, hx, ?_⟩)
     rw [edist_comm]
     exact hy.trans_le (ENNReal.ofReal_le_ofReal hρ.2.le)
-  obtain ⟨ρ, hρ, hρ₀⟩ := (((eventually_all_finite T.finite_toSet).2 fun p _ ↦
-    ((hN p).eventually_ball_extChartAt_subset (I := I) (hO p) (hNO p)
+  obtain ⟨ρ, hρ, hρ₀⟩ := (((eventually_all_finite T.finite_toSet).2 fun p hp ↦
+    ((hN p).eventually_ball_extChartAt_subset (I := I) (hNint p hp) (hO p) (hNO p)
       ((hNO p).trans (hOs p))).and (hedist p)).and self_mem_nhdsWithin).exists
   have hK (x : Λ) : K (c x) ≤ T.sup K := Finset.le_sup (hcT x)
-  -- the points of the ball are the chart images of points of `O`
   have hball (x : Λ) {a : E} (ha : a ∈ ball (extChartAt I (c x) x) ρ) :
       a ∈ (extChartAt I (c x)).target ∧ (extChartAt I (c x)).symm a ∈ O (c x) :=
     (hρ _ (hcT x)).1 x (hcN x) ha
@@ -137,6 +140,41 @@ theorem nonempty_uniformCharts [FiniteDimensional ℝ E] [I.Boundaryless]
   · have hyO := (hρ _ (hcT x)).2 x (hcN x) y hy
     exact ⟨hOs _ hyO, ((hdist _ x (hNO _ (hcN x)) y hyO).1).trans (by gcongr; exact hK x)⟩
 
+/-- **Uniform charts exist.** On a Riemannian manifold, every compact subset of `I.interior M` has
+uniform charts, for every continuous Riemannian metric `g`, which need not be the metric that
+defines the distance. -/
+theorem nonempty_uniformCharts
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (g : ContinuousRiemannianMetric E (TangentSpace I : M → Type _)) {Λ : Set M}
+    (hΛ : IsCompact Λ) (hΛint : Λ ⊆ I.interior M) : Nonempty (UniformCharts g Λ) :=
+  nonempty_uniformCharts_of_exists_open g hΛ hΛint
+    g.exists_extChartAt_bilipschitz_and_norm_mvfderiv_le
+
+/-- **Uniform charts exist from local bi-Lipschitz chart comparison.** On a `C¹` manifold equipped
+with a pseudometric satisfying `I.LocallyBiLipschitzExtChart M`, every compact subset of
+`I.interior M` has uniform charts for every continuous Riemannian metric `g`. -/
+theorem nonempty_uniformCharts_of_locallyBiLipschitz {M : Type*} [PseudoMetricSpace M]
+    [ChartedSpace H M] [IsManifold I 1 M] (hloc : I.LocallyBiLipschitzExtChart M)
+    (g : ContinuousRiemannianMetric E (TangentSpace I : M → Type _)) {Λ : Set M}
+    (hΛ : IsCompact Λ) (hΛint : Λ ⊆ I.interior M) : Nonempty (UniformCharts g Λ) := by
+  refine nonempty_uniformCharts_of_exists_open g hΛ hΛint fun p ↦ ?_
+  obtain ⟨W, hWo, hpW, hWs, C, hCpos, hbi⟩ := hloc.exists_open (mem_extChartAt_source p)
+  obtain ⟨K₁, h₁⟩ := g.exists_eventually_norm_mvfderiv_extChartAt_le p
+  obtain ⟨U₁, hU₁sub, hU₁o, hpU₁⟩ := _root_.mem_nhds_iff.1 h₁
+  refine ⟨max K₁ C.toNNReal, U₁ ∩ W, hU₁o.inter hWo, ⟨hpU₁, hpW⟩, inter_subset_right.trans hWs,
+    fun y hy z hz ↦ ?_, fun y hy v ↦ ?_⟩
+  · have hKC : C ≤ ((max K₁ C.toNNReal : ℝ≥0) : ℝ) :=
+      (Real.le_coe_toNNReal C).trans (NNReal.coe_le_coe.2 (le_max_right K₁ C.toNNReal))
+    obtain ⟨hlo, hup⟩ := hbi y hy.2 z hz.2
+    rw [edist_dist, edist_dist, dist_eq_norm,
+      ← ENNReal.ofReal_coe_nnreal,
+      ← ENNReal.ofReal_mul (NNReal.coe_nonneg _), ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
+    exact ⟨ENNReal.ofReal_le_ofReal (((inv_mul_le_iff₀ hCpos).1 hlo).trans (by gcongr)),
+      ENNReal.ofReal_le_ofReal (hup.trans (by gcongr))⟩
+  · exact ⟨(hU₁sub hy.1 v).1.trans (by gcongr; exact le_max_left _ _),
+      (hU₁sub hy.1 v).2.trans (by gcongr; exact le_max_left _ _)⟩
+
 end Existence
 
 namespace UniformCharts
@@ -146,6 +184,13 @@ variable {g : ContinuousRiemannianMetric E (TangentSpace I : M → Type _)} {Λ 
 
 theorem mem_source (x : Λ) : (x : M) ∈ (extChartAt I (A.center x)).source :=
   (A.edist_extChartAt_le x x (by simpa using A.radius_pos)).1
+
+include A in
+/-- Every point covered by uniform charts is an interior point of the manifold. -/
+theorem isInteriorPoint (x : Λ) : I.IsInteriorPoint (x : M) :=
+  (I.isInteriorPoint_iff_of_mem_atlas (n := 1) one_ne_zero (chart_mem_atlas H (A.center x))
+    (extChartAt_source I (A.center x) ▸ A.mem_source x)).2
+    (interior_maximal (A.ball_subset_target x) isOpen_ball (mem_ball_self A.radius_pos))
 
 /-- The points of `Λ` with the same centre `p` have their closure in the source of the chart at `p`,
 since the points near one of them, at a distance that does not depend on it, lie there. -/
@@ -178,10 +223,7 @@ theorem eventually_norm_fderiv_writtenInCharts_sub_lt {h : M → M}
   have hNsub (p : M) : N p ⊆ Λ :=
     closure_minimal (image_subset_iff.2 fun x _ ↦ x.property) hΛ.isClosed
   have hN (p : M) : IsCompact (N p) := hΛ.of_isClosed_subset isClosed_closure (hNsub p)
-  have hΛint : Λ ⊆ I.interior M := fun x hx ↦
-    (I.isInteriorPoint_iff_of_mem_atlas (n := 1) one_ne_zero (chart_mem_atlas H (A.center ⟨x, hx⟩))
-      (extChartAt_source I (A.center ⟨x, hx⟩) ▸ A.mem_source ⟨x, hx⟩)).2
-      (interior_maximal (A.ball_subset_target ⟨x, hx⟩) isOpen_ball (mem_ball_self A.radius_pos))
+  have hΛint : Λ ⊆ I.interior M := fun x hx ↦ A.isInteriorPoint ⟨x, hx⟩
   have hmem (x : Λ) : (x : M) ∈ N (A.center x) := subset_closure ⟨x, rfl, rfl⟩
   -- it is enough to treat the finitely many pairs of centres
   have key := (eventually_all_finite A.finite_range_center).2 fun p _ ↦

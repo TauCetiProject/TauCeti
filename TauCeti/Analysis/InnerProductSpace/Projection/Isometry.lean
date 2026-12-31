@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Basic
-import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
@@ -15,12 +14,12 @@ import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 A linear isometric equivalence `U : V₁ ≃ₗᵢ[𝕜] V₂` identifying a submodule `E₁` with `E₂`
 intertwines their orthogonal projections `orthogonalProjectionOnto` via the restricted isometry
-`LinearIsometryEquiv.restrictSubmoduleIsometry`.
+`LinearIsometryEquiv.ofSubmodules`.
 
 ## Main results
 
 * `LinearIsometryEquiv.orthogonalProjectionOnto_apply`: compatibility of
-  `Submodule.orthogonalProjectionOnto` with `LinearIsometryEquiv.restrictSubmoduleIsometry`.
+  `Submodule.orthogonalProjectionOnto` with `LinearIsometryEquiv.ofSubmodules`.
 -/
 
 public section
@@ -34,17 +33,14 @@ variable {𝕜 V₁ V₂ : Type*} [RCLike 𝕜]
   [E₁.HasOrthogonalProjection] [E₂.HasOrthogonalProjection]
 
 /-- A linear isometric equivalence identifying `E₁` with `E₂` intertwines their orthogonal
-projections via `LinearIsometryEquiv.restrictSubmoduleIsometry`. -/
+projections via `LinearIsometryEquiv.ofSubmodules`. -/
 theorem orthogonalProjectionOnto_apply (U : V₁ ≃ₗᵢ[𝕜] V₂)
-    (hE : ∀ v : E₁, U (v : V₁) ∈ E₂) (hE' : ∀ v : E₂, U.symm (v : V₂) ∈ E₁) (v : V₁) :
+    (hE : E₁.map (U.toLinearEquiv : V₁ →ₗ[𝕜] V₂) = E₂) (v : V₁) :
     E₂.orthogonalProjectionOnto (U v) =
-      U.restrictSubmoduleIsometry hE hE' (E₁.orthogonalProjectionOnto v) := by
-  have hmap : E₁.map (U.toLinearEquiv : V₁ →ₗ[𝕜] V₂) = E₂ :=
-    (Submodule.map_equiv_eq_iff_mapsTo U.toLinearEquiv E₁ E₂).2
-      ⟨fun v hv ↦ hE ⟨v, hv⟩, fun v hv ↦ hE' ⟨v, hv⟩⟩
+      U.ofSubmodules E₁ E₂ hE (E₁.orthogonalProjectionOnto v) := by
   apply Subtype.ext
-  rw [Submodule.coe_orthogonalProjectionOnto_apply, U.coe_restrictSubmoduleIsometry_apply,
-    ← Submodule.starProjection_congr hmap (U v), Submodule.starProjection_map_apply,
+  rw [Submodule.coe_orthogonalProjectionOnto_apply, U.coe_ofSubmodules_apply hE,
+    ← Submodule.starProjection_congr hE (U v), Submodule.starProjection_map_apply,
     U.symm_apply_apply, Submodule.coe_orthogonalProjectionOnto_apply]
 
 end LinearIsometryEquiv

@@ -259,38 +259,37 @@ theorem exists_rateConditions {μ lam μ₁ lam₁ : ℝ} (hμ : max 1 lam < μ)
 section UniformRates
 
 /-- **Uniform slope and perturbation rates for the stable Hadamard–Perron theorem.** For any
-`0 < r₁ < r' < 1`, there exist `γ ∈ (0, 1)` and `δ > 0` satisfying `RateConditions r₁⁻¹ r₁ γ δ`,
-`stableRate r₁ γ δ < 1`, and `√(1 + γ²) / unstableRate r₁⁻¹ γ δ ≤ r'`. -/
-theorem exists_uniform_stable_rates {r₁ r' : ℝ}
-    (hr₁0 : 0 < r₁) (hr₁' : r₁ < r') (hr'1 : r' < 1) :
+`μ > max 1 lam`, `lam₁ > lam`, and `r' > μ⁻¹`, there exist `γ ∈ (0, 1)` and `δ > 0` satisfying
+`RateConditions μ lam γ δ`, `stableRate lam γ δ < lam₁`, and
+`√(1 + γ²) / unstableRate μ γ δ ≤ r'`. -/
+theorem exists_uniform_stable_rates {μ lam lam₁ r' : ℝ}
+    (hμ : max 1 lam < μ) (hlam₁ : lam < lam₁) (hr' : μ⁻¹ < r') :
     ∃ γ δ : ℝ≥0, 0 < γ ∧ γ < 1 ∧ 0 < δ ∧
-      RateConditions r₁⁻¹ r₁ γ δ ∧
-      stableRate r₁ γ δ < 1 ∧
-      Real.sqrt (1 + (γ : ℝ) ^ 2) / unstableRate r₁⁻¹ γ δ ≤ r' := by
-  have hr'0 : 0 < r' := hr₁0.trans hr₁'
-  have hr₁1 : r₁ < 1 := hr₁'.trans hr'1
-  have hinv_lt : r'⁻¹ < r₁⁻¹ := inv_strictAnti₀ hr₁0 hr₁'
-  have hmax : max 1 r₁ < r₁⁻¹ :=
-    max_lt ((one_lt_inv₀ hr₁0).2 hr₁1) (hr₁1.trans ((one_lt_inv₀ hr₁0).2 hr₁1))
-  let μ₁ : ℝ := (r₁⁻¹ + r'⁻¹) / 2
+      RateConditions μ lam γ δ ∧
+      stableRate lam γ δ < lam₁ ∧
+      Real.sqrt (1 + (γ : ℝ) ^ 2) / unstableRate μ γ δ ≤ r' := by
+  have hμ0 : 0 < μ := zero_lt_one.trans ((le_max_left 1 lam).trans_lt hμ)
+  have hr'0 : 0 < r' := (inv_pos.2 hμ0).trans hr'
+  have hinv_lt : r'⁻¹ < μ := (inv_lt_comm₀ hr'0 hμ0).2 hr'
+  let μ₁ : ℝ := (μ + r'⁻¹) / 2
   have hμ₁_pos : 0 < μ₁ := by positivity
-  have hμ₁_lt : μ₁ < r₁⁻¹ := by dsimp [μ₁]; linarith
-  obtain ⟨γ, δ, hδ, hRC, -, hst, hun⟩ := exists_rateConditions hmax hr₁1 hμ₁_lt
+  have hμ₁_lt : μ₁ < μ := by dsimp [μ₁]; linarith
+  obtain ⟨γ, δ, hδ, hRC, -, hst, hun⟩ := exists_rateConditions hμ hlam₁ hμ₁_lt
   have hden_pos : 0 < 1 + (γ : ℝ) := by positivity
-  have hle : unstableRate r₁⁻¹ γ δ ≤ r₁⁻¹ / (1 + (γ : ℝ)) := by
+  have hle : unstableRate μ γ δ ≤ μ / (1 + (γ : ℝ)) := by
     rw [unstableRate_def]; gcongr; exact sub_le_self _ (by positivity)
-  have hmul : (1 + (γ : ℝ)) * μ₁ < r₁⁻¹ := (lt_div_iff₀' hden_pos).1 (hun.trans_le hle)
+  have hmul : (1 + (γ : ℝ)) * μ₁ < μ := (lt_div_iff₀' hden_pos).1 (hun.trans_le hle)
   have hγ_lt1 : γ < 1 := by
     have : (1 + (γ : ℝ)) * μ₁ < 2 * μ₁ := by dsimp [μ₁] at hmul ⊢; linarith [inv_pos.2 hr'0]
     exact_mod_cast (by nlinarith : (γ : ℝ) < 1)
-  have hcontr : Real.sqrt (1 + (γ : ℝ) ^ 2) / unstableRate r₁⁻¹ γ δ ≤ r' := by
+  have hcontr : Real.sqrt (1 + (γ : ℝ) ^ 2) / unstableRate μ γ δ ≤ r' := by
     have hsqrt_le : Real.sqrt (1 + (γ : ℝ) ^ 2) ≤ 1 + (γ : ℝ) :=
       Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith [γ.coe_nonneg]⟩
-    have hamgm : r₁⁻¹ * r'⁻¹ ≤ μ₁ ^ 2 := by dsimp [μ₁]; nlinarith [sq_nonneg (r₁⁻¹ - r'⁻¹)]
+    have hamgm : μ * r'⁻¹ ≤ μ₁ ^ 2 := by dsimp [μ₁]; nlinarith [sq_nonneg (μ - r'⁻¹)]
     have h1 : (1 + (γ : ℝ)) * r'⁻¹ * μ₁ ≤ μ₁ * μ₁ := calc
       (1 + (γ : ℝ)) * r'⁻¹ * μ₁ = r'⁻¹ * ((1 + (γ : ℝ)) * μ₁) := by ring
-      _ ≤ r'⁻¹ * r₁⁻¹ := by gcongr
-      _ = r₁⁻¹ * r'⁻¹ := mul_comm _ _
+      _ ≤ r'⁻¹ * μ := by gcongr
+      _ = μ * r'⁻¹ := mul_comm _ _
       _ ≤ μ₁ ^ 2 := hamgm
       _ = μ₁ * μ₁ := sq μ₁
     have h2 : (1 + (γ : ℝ)) * r'⁻¹ ≤ μ₁ := le_of_mul_le_mul_right h1 hμ₁_pos
@@ -300,7 +299,7 @@ theorem exists_uniform_stable_rates {r₁ r' : ℝ}
     rw [div_le_iff₀ (hμ₁_pos.trans hun)]
     calc Real.sqrt (1 + (γ : ℝ) ^ 2) ≤ 1 + (γ : ℝ) := hsqrt_le
       _ ≤ r' * μ₁ := h3
-      _ ≤ r' * unstableRate r₁⁻¹ γ δ := by gcongr
+      _ ≤ r' * unstableRate μ γ δ := by gcongr
   exact ⟨γ, δ, hRC.slope_pos, hγ_lt1, hδ, hRC, hst, hcontr⟩
 
 end UniformRates

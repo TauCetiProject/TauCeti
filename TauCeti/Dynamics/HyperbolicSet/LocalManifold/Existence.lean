@@ -103,7 +103,7 @@ private theorem add_apply_mem_ball {x : Λ} {z : V} {ρ η : ℝ} (hz : z ∈ ba
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] in
 /-- The expressions of a `C¹` map in the parametrisations are `C¹` near zero, their values are
 small and their derivatives are uniformly close to that at zero. -/
-private theorem eventually_paramMap [I.Boundaryless] {h : M → M}
+private theorem eventually_paramMap {h : M → M}
     (hh : ContMDiff I I 1 h) (hΛ : IsCompact Λ) (hmaps : MapsTo h Λ Λ) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ η in 𝓝[>] (0 : ℝ), ∀ x : Λ, ∀ z ∈ ball (0 : V) η,
       h (param A D x z) ∈ (extChartAt I (A.center ⟨h x, hmaps x.property⟩)).source ∧
@@ -159,7 +159,7 @@ omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] hD in
 /-- The derivative at zero of the expression of `h`: it is the differential of `h` at `x`, if the
 maps `D x` are the differentials of the charts composed with isomorphisms `L x` from the tangent
 spaces to `V`. -/
-private theorem fderiv_paramMap_zero [I.Boundaryless] {h : M → M}
+private theorem fderiv_paramMap_zero {h : M → M}
     (hh : ContMDiff I I 1 h) (hΛ : IsCompact Λ) (hmaps : MapsTo h Λ Λ)
     {L : ∀ x : Λ, TangentSpace I (x : M) ≃L[ℝ] V}
     (hL : ∀ x v, D x (L x v) = mvfderiv I (extChartAt I (A.center x)) (x : M) v) (x : Λ)
@@ -200,7 +200,7 @@ private theorem edist_add_apply_le (x : Λ) (a b : V) :
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] in
 /-- The parametrisations around the points of a set invariant under a `C¹` diffeomorphism `f` and
 its inverse satisfy the conditions of `IsOrbitChart`. -/
-private theorem exists_isOrbitChart [I.Boundaryless] {f : M ≃ₘ^1⟮I, I⟯ M}
+private theorem exists_isOrbitChart {f : M ≃ₘ^1⟮I, I⟯ M}
     (hΛ : IsCompact Λ) (hf : MapsTo f.symm Λ Λ) (e : Equiv.Perm Λ)
     (he : ∀ x, e x = ⟨f.symm x, hf x.property⟩) :
     ∃ ρ : ℝ, ∀ᶠ r in 𝓝[>] (0 : ℝ), IsOrbitChart f.toEquiv e (fun x : Λ ↦ (x : M)) (param A D)
@@ -491,7 +491,7 @@ section Assembly
 variable {S : HyperbolicSplitting I f Λ} {A : UniformCharts g Λ} {D : Λ → V ≃L[ℝ] E}
   {L : ∀ x : Λ, TangentSpace I (x : M) ≃L[ℝ] V} {U : Λ → Submodule ℝ V}
 
-omit [FiniteDimensional ℝ E]
+omit [FiniteDimensional ℝ E] [I.Boundaryless]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] in
 /-- In the parametrisations by `V` the inverse of `f` is a perturbation of split linear maps, with
@@ -654,7 +654,7 @@ private theorem exists_family_aux (hV : finrank ℝ E = finrank ℝ V)
       IsLocalStableManifoldFamily g.toRiemannianMetric S.mapsTo S.stable r₀ K C lam φ ∧
         IsGraphInCharts g.toRiemannianMetric S.stable S.unstable r₀ φ := by
   have hlam₀ : 0 < lam := NNReal.coe_pos.1 (h₀.trans h₁)
-  obtain ⟨A⟩ := nonempty_uniformCharts g hΛ
+  obtain ⟨A⟩ := nonempty_uniformCharts g hΛ (I.interior_eq_univ (M := M) ▸ subset_univ _)
   obtain ⟨U, L, hU, hLnorm, hLP, hLQ⟩ := exists_equiv_stable hV S hf horth
   choose J hJ using fun x : Λ ↦ isInvertible_mvfderiv_extChartAt (I := I) (A.mem_source x)
   let D : Λ → V ≃L[ℝ] E := fun x ↦ (L x).symm.trans (J x)
