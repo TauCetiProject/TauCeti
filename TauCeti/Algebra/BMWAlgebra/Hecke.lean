@@ -192,7 +192,8 @@ theorem mk_g_mul_self (hz : algebraMap GenericRing S GenericRing.z = (q : S) - �
     (i : Fin (n - 1)) :
     (heckeIdeal S n).ringCon.mkₐ S (g i) * (heckeIdeal S n).ringCon.mkₐ S (g i) =
       ((q : S) - ↑q⁻¹) • (heckeIdeal S n).ringCon.mkₐ S (g i) + 1 := by
-  rw [← map_mul, g_mul_self, map_sub, map_add, map_one, map_smul, map_smul, mk_e_eq_zero,
+  rw [← map_mul, g_mul_self, map_sub, map_add, map_one, map_smul, map_smul, RingCon.mkₐ_apply,
+    mk_e_eq_zero,
     smul_zero, sub_zero, hz, add_comm]
 
 /-- The inverse of the Hecke quotient, from `H_n(q)` to the quotient of `BW_n(S)` by the ideal of
@@ -231,13 +232,15 @@ def quotientHeckeIdealEquiv
     (heckeIdeal S n).ringCon.Quotient ≃ₐ[S] TypeAHeckeAlgebra S q n :=
   AlgEquiv.ofAlgHom (quotientToHecke q hz) (heckeToQuotient q hz)
     (TypeAHeckeAlgebra.hom_ext fun i ↦ by
-      simp only [AlgHom.comp_apply, AlgHom.id_apply, heckeToQuotient_T, quotientToHecke_mk,
+      simp only [AlgHom.comp_apply, AlgHom.id_apply, RingCon.mkₐ_apply, heckeToQuotient_T,
+        quotientToHecke_mk,
         toHecke_g])
     (RingCon.Quotient.hom_extₐ <| hom_ext
       (fun i ↦ by
-        simp only [AlgHom.comp_apply, AlgHom.id_apply, quotientToHecke_mk, toHecke_g,
+        simp only [AlgHom.comp_apply, AlgHom.id_apply, RingCon.mkₐ_apply, quotientToHecke_mk,
+          toHecke_g,
           heckeToQuotient_T])
-      fun i ↦ by simp only [AlgHom.comp_apply, mk_e_eq_zero, map_zero])
+      fun i ↦ by simp only [AlgHom.comp_apply, RingCon.mkₐ_apply, mk_e_eq_zero, map_zero])
 
 /-- The isomorphism sends the class of an element to its image under `toHecke`. -/
 @[simp]
@@ -263,7 +266,7 @@ theorem mem_heckeIdeal_iff_toHecke_eq_zero
   refine ⟨fun hx ↦ (mem_ker _).1 (heckeIdeal_le_ker_toHecke q hz hx), fun hx ↦ ?_⟩
   have hmk : (heckeIdeal S n).ringCon.mkₐ S x = 0 := by
     apply (quotientHeckeIdealEquiv (n := n) q hz).injective
-    rw [quotientHeckeIdealEquiv_mk, hx, map_zero]
+    rw [← RingCon.mkₐ_apply, quotientHeckeIdealEquiv_mk, hx, map_zero]
   have hmk' : (heckeIdeal S n).ringCon.mk' x = 0 := by simpa [RingCon.mkₐ] using hmk
   rwa [← mem_ker, ker_ringCon_mk'] at hmk'
 
