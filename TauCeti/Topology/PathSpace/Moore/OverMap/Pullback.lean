@@ -19,8 +19,7 @@ Let `p : E → B` be a map, with Moore-path replacement `E' = {(e, γ) | γ star
 `D ×_B E' → D' ×_B E'`,  `(d, (e, γ)) ↦ (φ d, (e, γ ⋆ τ d))`
 
 (`TauCeti.MooreOverMap.pullbackMap`). It is strictly functorial, natural in `p`, leaves the point
-`e` of `E` unchanged, and only depends on the homotopy class of the map over `B` up to homotopy. So
-maps over `B` which are inverse to each other up to homotopy induce homotopy equivalences.
+`e` of `E` unchanged, and only depends on the homotopy class of the map over `B` up to homotopy.
 
 It corresponds to the map of pulled-back based path fibrations `TauCeti.MooreOverMap.pathMap` under
 appending paths to the points of a fibre of `p`
@@ -29,8 +28,6 @@ appending paths to the points of a fibre of `p`
 ## Main definitions
 
 * `TauCeti.MooreOverMap.pullbackMap`: the map of homotopy pullbacks.
-* `TauCeti.MooreOverMap.pullbackHomotopyEquiv`: the homotopy equivalence of homotopy pullbacks
-  induced by a homotopy equivalence over `B`.
 
 ## Main results
 
@@ -159,27 +156,5 @@ theorem Homotopic.pullbackMap {f g : MooreOverMap θ₀ θ₁} (h : f.Homotopic 
       (MooreReplacement.ext (by simp [hj₂]) (by simp [hj₁, hj₂, h₀]))
   · exact Pullback.ext (by simp [hj₁, h₁])
       (MooreReplacement.ext (by simp [hj₂]) (by simp [hj₁, hj₂, h₁]))
-
-/-- **A homotopy equivalence over `B` induces a homotopy equivalence of homotopy pullbacks.** -/
-def pullbackHomotopyEquiv (f : MooreOverMap θ₀ θ₁) (g : MooreOverMap θ₁ θ₀)
-    (hgf : (g.comp f).Homotopic (.id θ₀)) (hfg : (f.comp g).Homotopic (.id θ₁)) (p : C(E, B)) :
-    ContinuousMap.HomotopyEquiv (MooreReplacementPullback p θ₀)
-      (MooreReplacementPullback p θ₁) where
-  toFun := f.pullbackMap p
-  invFun := g.pullbackMap p
-  left_inv := by simpa only [pullbackMap_comp, pullbackMap_id] using hgf.pullbackMap p
-  right_inv := by simpa only [pullbackMap_comp, pullbackMap_id] using hfg.pullbackMap p
-
-@[simp]
-theorem pullbackHomotopyEquiv_toFun (f : MooreOverMap θ₀ θ₁) (g : MooreOverMap θ₁ θ₀)
-    (hgf : (g.comp f).Homotopic (.id θ₀)) (hfg : (f.comp g).Homotopic (.id θ₁)) (p : C(E, B)) :
-    (pullbackHomotopyEquiv f g hgf hfg p).toFun = f.pullbackMap p :=
-  (rfl)
-
-@[simp]
-theorem pullbackHomotopyEquiv_invFun (f : MooreOverMap θ₀ θ₁) (g : MooreOverMap θ₁ θ₀)
-    (hgf : (g.comp f).Homotopic (.id θ₀)) (hfg : (f.comp g).Homotopic (.id θ₁)) (p : C(E, B)) :
-    (pullbackHomotopyEquiv f g hgf hfg p).invFun = g.pullbackMap p :=
-  (rfl)
 
 end TauCeti.MooreOverMap

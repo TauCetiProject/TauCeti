@@ -136,7 +136,7 @@ theorem isIso_totalSpaceHomologyMap (hD : D.IsSublevelRegion) (hφ : φ.IsWeakHo
 
 end TotalSpace
 
-/-! ### Serre fibrations: direct maps are maps of pulled-back total spaces -/
+/-! ### Serre fibrations: the homology of the pulled-back total space -/
 
 section Serre
 
@@ -152,26 +152,23 @@ def pullbackHomologyIso (hD : D.IsSublevelRegion)
     (hp : TopCat.serreFibrations (_root_.TopCat.ofHom p)) (n : ℕ) :
     (D.complexFunctor.obj (fibrationLocalSystem k p y₀)).homology (-n) ≅
       ((normalizedCubicalChainComplex k).obj (TopCat.of (Function.Pullback ⇑φ ⇑p))).homology n :=
-  haveI := MooreOverMap.quasiIso_normalizedCubicalChainComplex_map_pullbackMap_ofTrack k
-    D.evalHomotopy.symm p
+  haveI := Γ.isIso_homotopyPullbackHomologyMap hD p n
   haveI := MooreReplacementPullback.quasiIso_normalizedCubicalChainComplex_map_incl k hp φ
-  Γ.fibrationHomologyIso hD p n ≪≫
-    asIso (homologyMap ((normalizedCubicalChainComplex k).map
-      (TopCat.ofHom ((MooreOverMap.ofTrack D.evalHomotopy.symm).pullbackMap p))) n) ≪≫
+  asIso (Γ.homotopyPullbackHomologyMap p n) ≪≫
     (asIso (homologyMap ((normalizedCubicalChainComplex k).map
       (TopCat.ofHom (MooreReplacementPullback.incl p φ))) n)).symm
 
 variable (hD : D.IsSublevelRegion) (hp : TopCat.serreFibrations (_root_.TopCat.ofHom p)) (n : ℕ)
 
 /-- The isomorphism with the homology of the pulled-back total space, followed by the inclusion of
-the pullback in the homotopy pullback, is the fibration comparison followed by the map which the
-homotopy from the evaluation map to `φ` induces. -/
+the pullback in the homotopy pullback, is the comparison for the given map `φ`
+(`TauCeti.DGMorseRegionDatum.CellChains.homotopyPullbackHomologyMap`): the fibration comparison
+followed by the map which the homotopy from the evaluation map to `φ` induces. -/
 @[reassoc]
 theorem pullbackHomologyIso_hom_comp_homologyMap_incl :
     (Γ.pullbackHomologyIso hD hp n).hom ≫ homologyMap ((normalizedCubicalChainComplex k).map
         (TopCat.ofHom (MooreReplacementPullback.incl p φ))) n =
-      Γ.fibrationHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map
-        (TopCat.ofHom ((MooreOverMap.ofTrack D.evalHomotopy.symm).pullbackMap p))) n := by
+      Γ.homotopyPullbackHomologyMap p n := by
   have := MooreReplacementPullback.quasiIso_normalizedCubicalChainComplex_map_incl k hp φ
   simp [pullbackHomologyIso]
 
@@ -183,10 +180,10 @@ theorem pullbackHomologyIso_hom_comp_homologyMap_pullbackSnd :
         (TopCat.ofHom (ContinuousMap.pullbackSnd φ p))) n = Γ.totalSpaceHomologyMap p n := by
   rw [← MooreReplacementPullback.proj_comp_pullbackSnd_comp_incl,
     ← homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
-    pullbackHomologyIso_hom_comp_homologyMap_incl_assoc,
-    homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
-    MooreOverMap.proj_comp_pullbackSnd_comp_pullbackMap,
-    totalSpaceHomologyMap_def]
+    pullbackHomologyIso_hom_comp_homologyMap_incl_assoc, homotopyPullbackHomologyMap_def,
+    Category.assoc, homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
+    MooreReplacementPullback.homotopyEquivOfHomotopy_toFun,
+    MooreOverMap.proj_comp_pullbackSnd_comp_pullbackMap, totalSpaceHomologyMap_def]
 
 /-- **Naturality in maps of Serre fibrations over `Y`** of the isomorphism with the homology of the
 pulled-back total space. -/
@@ -202,15 +199,12 @@ theorem homologyMap_complexFunctor_map_pullbackHomologyIso_hom {Z' : Type} [Topo
   rw [← cancel_mono (homologyMap ((normalizedCubicalChainComplex k).map
       (TopCat.ofHom (MooreReplacementPullback.incl q φ))) n), Category.assoc, Category.assoc,
     pullbackHomologyIso_hom_comp_homologyMap_incl,
-    homologyMap_complexFunctor_map_fibrationHomologyMap_assoc,
-    homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
+    homologyMap_complexFunctor_map_homotopyPullbackHomologyMap,
     homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
     ← MooreReplacementPullback.mapOver_comp_incl l hl,
     ← homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap
       (MooreReplacementPullback.incl p φ),
-    pullbackHomologyIso_hom_comp_homologyMap_incl_assoc,
-    homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
-    MooreOverMap.mapOver_comp_pullbackMap]
+    pullbackHomologyIso_hom_comp_homologyMap_incl_assoc]
 
 end Serre
 

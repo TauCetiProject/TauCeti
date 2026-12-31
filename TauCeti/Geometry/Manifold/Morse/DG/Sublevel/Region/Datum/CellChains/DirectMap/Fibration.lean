@@ -166,13 +166,15 @@ theorem directHomologyMap_app_pullbackHomologyIso_hom_comp_homologyMap_incl
     simpa only [evalOverMap_def, MooreOverMap.comp_assoc, MooreOverMap.id_comp] using
       (MooreOverMap.homotopic_ofTrack_symm_comp_ofTrack D₁.evalHomotopy).comp_left
         (j.comp (.ofTrack D₀.evalHomotopy.symm))
-  rw [pullbackHomologyIso_hom_comp_homologyMap_incl,
+  rw [pullbackHomologyIso_hom_comp_homologyMap_incl, homotopyPullbackHomologyMap_def,
+    MooreReplacementPullback.homotopyEquivOfHomotopy_toFun,
     directHomologyMap_app_fibrationHomologyMap_assoc,
     homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
     ← MooreOverMap.pullbackMap_comp, TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex
       (f := TopCat.ofHom _) (g := TopCat.ofHom _) (h.pullbackMap p).some n,
     ← homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
-    pullbackHomologyIso_hom_comp_homologyMap_incl_assoc,
+    pullbackHomologyIso_hom_comp_homologyMap_incl_assoc, homotopyPullbackHomologyMap_def,
+    MooreReplacementPullback.homotopyEquivOfHomotopy_toFun, Category.assoc,
     homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap, MooreOverMap.pullbackMap_comp]
 
 /-- **Direct maps are maps of total spaces**, over every commutative ring. Let `g : W₀ → W₁` be a
