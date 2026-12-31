@@ -9,12 +9,11 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Wasserstein
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.MeasureTheory.Function.LpSeminorm.Clipping
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Independence.CondExp
-import TauCeti.Topology.Algebra.Order.Group
 
 /-!
 # Normal approximation by size-bias couplings
@@ -85,34 +84,22 @@ variable {Ω : Type*} {m mΩ : MeasurableSpace Ω} {P : Measure Ω}
 /-- **The size-bias identity for the identity function.** If `E[X f(X)] = μ E[f(Xˢ)]` for every
 bounded continuous `f`, with `X` square-integrable and `Xˢ` integrable, then
 `E X² = μ E Xˢ`: apply the identity to the clamps `x ↦ max (-n) (min n x)` of the identity to
-`[-n, n]` and pass to the limit by dominated convergence. -/
+`[-n, n]` and pass to the limit. -/
 private theorem integral_sq_eq_integral_mul_integral_of_sizeBias {X Xs : Ω → ℝ}
     (hX : MemLp X 2 P) (hXs : Integrable Xs P)
     (hsb : ∀ f : ℝ →ᵇ ℝ, ∫ ω, X ω * f (X ω) ∂P = P[X] * ∫ ω, f (Xs ω) ∂P) :
     ∫ ω, X ω ^ 2 ∂P = P[X] * ∫ ω, Xs ω ∂P := by
   have hc (n : ℕ) : Continuous fun x : ℝ => max (-(n : ℝ)) (min (n : ℝ) x) := by fun_prop
-  have ht (x : ℝ) : Tendsto (fun n : ℕ => max (-(n : ℝ)) (min (n : ℝ) x)) atTop (𝓝 x) :=
-    (tendsto_max_neg_min_atTop x).comp tendsto_natCast_atTop_atTop
   have hsbn (n : ℕ) : ∫ ω, X ω * max (-(n : ℝ)) (min (n : ℝ) (X ω)) ∂P =
       P[X] * ∫ ω, max (-(n : ℝ)) (min (n : ℝ) (Xs ω)) ∂P :=
     hsb (.ofNormedAddCommGroup _ (hc n) n fun x =>
       (Real.norm_eq_abs _).trans_le ((abs_max_min_le _ _).trans_eq (Nat.abs_cast n)))
-  have hl : Tendsto (fun n : ℕ => ∫ ω, X ω * max (-(n : ℝ)) (min (n : ℝ) (X ω)) ∂P) atTop
-      (𝓝 (∫ ω, X ω ^ 2 ∂P)) := by
-    simp_rw [sq]
-    refine tendsto_integral_of_dominated_convergence (fun ω => X ω ^ 2)
-      (fun n => hX.aestronglyMeasurable.mul
-        ((hc n).comp_aestronglyMeasurable hX.aestronglyMeasurable))
-      hX.integrable_sq (fun n => .of_forall fun ω => ?_)
-      (.of_forall fun ω => (ht (X ω)).const_mul (X ω))
-    rw [Real.norm_eq_abs, abs_mul, sq, ← abs_mul_abs_self]
-    exact mul_le_mul_of_nonneg_left (abs_max_min_le_abs n.cast_nonneg _) (abs_nonneg _)
-  have hr : Tendsto (fun n : ℕ => ∫ ω, max (-(n : ℝ)) (min (n : ℝ) (Xs ω)) ∂P) atTop
-      (𝓝 (∫ ω, Xs ω ∂P)) :=
-    tendsto_integral_of_dominated_convergence (fun ω => |Xs ω|)
-      (fun n => (hc n).comp_aestronglyMeasurable hXs.aestronglyMeasurable) hXs.abs
-      (fun n => .of_forall fun ω => abs_max_min_le_abs n.cast_nonneg _)
-      (.of_forall fun ω => ht _)
+  have hl := (hX.aestronglyMeasurable.tendsto_integral_max_min_smul (f := X)
+    (by simpa only [smul_eq_mul, ← sq] using hX.integrable_sq)).comp tendsto_natCast_atTop_atTop
+  have hr := (hXs.aestronglyMeasurable.tendsto_integral_max_min_smul (f := fun _ ↦ (1 : ℝ))
+    (by simpa using hXs)).comp tendsto_natCast_atTop_atTop
+  simp only [Function.comp_def, smul_eq_mul, mul_comm _ (X _), ← sq] at hl
+  simp only [Function.comp_def, smul_eq_mul, mul_one] at hr
   exact tendsto_nhds_unique hl ((hr.const_mul P[X]).congr fun n => (hsbn n).symm)
 
 /-- **The size-bias identity for the Stein operator.** For `f` in the Stein class and
