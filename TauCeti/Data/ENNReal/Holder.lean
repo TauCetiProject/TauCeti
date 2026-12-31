@@ -82,6 +82,8 @@ and `2 / θ`.
   `ENNReal.conjExponent_le_conjExponent`: the conjugate exponent `p'` of a finite `p` exceeds `1`;
   for `p > 1` it is finite, for `p ≥ 1` it satisfies `1/p' = 1 - 1/p`, and it decreases as `p`
   increases.
+* `ENNReal.holderTriple_conjExponent`: a Hölder triple `1/p = 1/r + 1/q` with `p, q ≥ 1` dualizes
+  to the triple `1/q' = 1/r + 1/p'` of conjugate exponents.
 * `ENNReal.two_le_conjExponent`: the conjugate exponent of `p ≤ 2` is at least `2`.
 * `ENNReal.exists_le_and_inv_add_inv_lt_one`: for `q > 1` in `ℝ≥0` there is `p ≥ q` in `ℝ≥0`
   with `1/p + 1/q < 1`.
@@ -386,6 +388,24 @@ theorem inv_toReal_conjExponent (hp1 : 1 ≤ p) :
 theorem conjExponent_le_conjExponent (hpq : p ≤ q) : q.conjExponent ≤ p.conjExponent := by
   rw [ENNReal.conjExponent, ENNReal.conjExponent]
   gcongr
+
+/-- If `p, q ≥ 1` and the exponent `r` satisfies `1/p = 1/r + 1/q`, then the Hölder conjugate
+exponents `p'` and `q'` satisfy `1/q' = 1/r + 1/p'` with the same `r`. Thus transpose duality
+preserves the exponent of a diagonal map. The endpoint exponents `1` and `∞` are included. -/
+theorem holderTriple_conjExponent {r : ℝ≥0∞} (hp : 1 ≤ p) (hq : 1 ≤ q) [r.HolderTriple q p] :
+    r.HolderTriple p.conjExponent q.conjExponent := by
+  have : Fact (1 ≤ p) := ⟨hp⟩
+  have : Fact (1 ≤ q) := ⟨hq⟩
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hp' : 1 ≤ p.conjExponent := HolderConjugate.one_le p.conjExponent p
+  have hq' : 1 ≤ q.conjExponent := HolderConjugate.one_le q.conjExponent q
+  have hexp : q⁻¹ + r⁻¹ = p⁻¹ := by
+    rw [add_comm, ← HolderTriple.inv_eq r q p]
+  have hr0 : r ≠ 0 := ne_zero_of_inv_add_inv_eq_inv hp0 hexp
+  refine ⟨inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv hr0
+    (zero_lt_one.trans_le hp').ne' (zero_lt_one.trans_le hq').ne' ?_⟩
+  rw [inv_toReal_conjExponent hp, inv_toReal_conjExponent hq]
+  linarith [toReal_inv_add_inv_eq_inv hp0 hexp]
 
 /-- The exponent conjugate to `p ≤ 2` is at least `2`. -/
 theorem two_le_conjExponent (hp : p ≤ 2) : 2 ≤ p.conjExponent := by
