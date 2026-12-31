@@ -24,8 +24,8 @@ For a finite type algebra over a Noetherian Jacobson ring, the quotient is finit
 Thus every closed point of an affine curve lies in the finite zero fibre of a regular function.
 This construction works over finite fields as well as infinite fields.
 
-In the other direction, a variety `V(q)` over a field that a single function `t` cuts in an isolated
-closed point has dimension at most one
+In the other direction, an irreducible scheme `V(q)` of finite type over a field that a single
+function `t` cuts in an isolated closed point has dimension at most one
 (`Ideal.ringKrullDim_quotient_le_one_of_mem_minimalPrimes_sup`).
 
 ## References
@@ -84,16 +84,18 @@ theorem exists_mem_finite_quotient_span_singleton {k A : Type*} [CommRing k] [Is
     IsNoetherianRing.isArtinianRing_of_krullDimLE_zero
   exact ⟨x, hxm, Module.finite_of_isArtinianRing k _⟩
 
-/-- If `A` is of finite type over a field and the zero set of `t` on the integral scheme `V(q)` has
-an isolated closed point, then `V(q)` has dimension at most one. -/
+/-- If `A` is of finite type over a field and the zero set of `t` on the irreducible scheme `V(q)`,
+possibly nonreduced, has an isolated closed point, then `V(q)` has dimension at most one. -/
 theorem ringKrullDim_quotient_le_one_of_mem_minimalPrimes_sup (k : Type*) {A : Type*} [Field k]
-    [CommRing A] [Algebra k A] [Algebra.FiniteType k A] {q p : Ideal A} [q.IsPrime] [p.IsMaximal]
-    {t : A} (h : p ∈ (q ⊔ span {t}).minimalPrimes) : ringKrullDim (A ⧸ q) ≤ 1 := by
+    [CommRing A] [Algebra k A] [Algebra.FiniteType k A] {q p : Ideal A}
+    [IrreducibleSpace (PrimeSpectrum (A ⧸ q))] [p.IsMaximal] {t : A}
+    (h : p ∈ (q ⊔ span {t}).minimalPrimes) : ringKrullDim (A ⧸ q) ≤ 1 := by
   have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
   have hqp : q ≤ p := le_sup_left.trans h.1.2
   have : (p.map (Ideal.Quotient.mk q)).IsMaximal :=
     IsMaximal.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective (by rwa [mk_ker])
-  -- by Krull's principal ideal theorem, `p` has height at most one in the affine domain `A ⧸ q`
+  -- by Krull's principal ideal theorem, `p` has height at most one in `A ⧸ q`, and this height is
+  -- the dimension, as the spectrum of `A ⧸ q` is irreducible
   rw [← TauCeti.height_eq_ringKrullDim_of_isMaximal k (p.map (Ideal.Quotient.mk q))]
   exact_mod_cast map_height_le_one_of_mem_minimalPrimes h
 

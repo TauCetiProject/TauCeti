@@ -47,8 +47,8 @@ number of `TauCeti/FieldTheory/FunctionField/AffineModel/Family.lean` applies.
 
 ## Main results
 
-* `TauCeti.LaurentRing.exists_familyPoint_eq_ker`: over any field, the rational points of the
-  fibre over `ε`, given as algebra maps to `k`, are the points `familyPoint ε x`.
+* `AlgHom.exists_familyPoint_eq_ker`: over any field, the rational points of the fibre over `ε`,
+  given as algebra maps to `k`, are the points `familyPoint ε x`.
 * `TauCeti.LaurentRing.exists_familyPoint_eq_of_isMaximal`: over an algebraically closed
   field, the closed points of the fibre over `ε` are the points `familyPoint ε x`.
 * `TauCeti.LaurentRing.torusMultiplicity_specialize` and
@@ -169,15 +169,12 @@ private theorem mem_integers {F : Type*} [Field F] [Algebra k F]
 /-- **Rational points of the fibre over `ε`.** The kernel of an algebra map `χ` to `k` that takes
 the parameter to `ε` is a point of the torus in the fibre over `ε`, namely the one with coordinates
 `χ xᵢ`. -/
-theorem exists_familyPoint_eq_ker (χ : LaurentRing k[X] K →ₐ[k] k) {ε : k}
+theorem _root_.AlgHom.exists_familyPoint_eq_ker (χ : LaurentRing k[X] K →ₐ[k] k) {ε : k}
     (hε : χ (single 0 Polynomial.X - algebraMap k _ ε) = 0) :
     ∃ x, (familyPoint ε x).asIdeal = RingHom.ker (χ : LaurentRing k[X] K →+* k) := by
   let x : K → kˣ := fun i ↦ Units.map (χ : LaurentRing k[X] K →* k) (unitX i)
   let c : LaurentRing k K →ₐ[k] LaurentRing k[X] K :=
     mapAlgHom (K →₀ ℤ) (Algebra.ofId k k[X])
-  have hc (g : LaurentRing k K) : specialize ε (c g) = g := by
-    ext m
-    simp [c, Algebra.ofId_apply]
   have hχc : χ.comp c = aeval x := aeval_unique _ _ fun i ↦ by simp [c, x, X_def]
   refine ⟨x, Ideal.ext fun f ↦ ?_⟩
   -- `f` differs from the constant family `c (f_ε)` by a multiple of `X - ε`, which `χ` kills
@@ -185,28 +182,27 @@ theorem exists_familyPoint_eq_ker (χ : LaurentRing k[X] K →ₐ[k] k) {ε : k}
       RingHom.ker (χ : LaurentRing k[X] K →+* k) := by
     rw [ker_specialize, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, RingHom.coe_coe, hε]
   have hf : χ (f - c (specialize ε f)) = 0 :=
-    RingHom.mem_ker.mp (hle (by simp [RingHom.mem_ker, hc]))
+    RingHom.mem_ker.mp (hle (by simp [RingHom.mem_ker, c]))
   rw [map_sub, sub_eq_zero] at hf
   rw [mem_familyPoint, RingHom.mem_ker, RingHom.coe_coe, hf, ← hχc, AlgHom.comp_apply]
 
-/-- A rational place over `ε` at which the coordinates have order zero is centred at a point of the
-torus in the fibre over `ε`. -/
+/-- A rational place over `ε`, that is, one at which `X - ε` vanishes, possibly identically, and at
+which the coordinates have order zero, is centred at a point of the torus in the fibre over `ε`. -/
 theorem exists_isCenteredAt_familyPoint {F : Type*} [Field F] [Algebra k F]
     [Algebra (LaurentRing k[X] K) F] [IsScalarTower k (LaurentRing k[X] K) F] (P : Place k F)
     (hP : P.degree = 1) {ε : k}
-    (hT : 0 < P.ord (algebraMap (LaurentRing k[X] K) F
-      (single 0 Polynomial.X - algebraMap k (LaurentRing k[X] K) ε)))
+    (hT : P.valuation (algebraMap (LaurentRing k[X] K) F
+      (single 0 Polynomial.X - algebraMap k (LaurentRing k[X] K) ε)) < 1)
     (hx : ∀ i, P.ord (algebraMap (LaurentRing k[X] K) F (X i)) = 0) :
     ∃ x : K → kˣ, P.integers.IsCenteredAt (familyPoint ε x).asIdeal := by
   have hT' : algebraMap (LaurentRing k[X] K) F (single 0 Polynomial.X) ∈ P.integers := by
-    have h1 := add_mem (P.mem_integers_iff_ord_nonneg.mpr hT.le) (P.algebraMap_mem_integers ε)
+    have h1 := add_mem (P.mem_integers_iff.mpr hT.le) (P.algebraMap_mem_integers ε)
     rwa [map_sub, ← IsScalarTower.algebraMap_apply, sub_add_cancel] at h1
   obtain ⟨χ, hχ⟩ := P.exists_algHom_isCenteredAt_ker hP (mem_integers P hT' hx)
   have hε : χ (single 0 Polynomial.X - algebraMap k _ ε) = 0 := by
-    simpa using (Place.ord_pos_iff_mem_of_isCenteredAt hχ fun h0 ↦ by
-      rw [h0, P.ord_zero] at hT
-      exact hT.false).mp hT
-  obtain ⟨x, hx⟩ := exists_familyPoint_eq_ker χ hε
+    rw [P.integers_def] at hχ
+    simpa using hχ.apply_algebraMap_lt_one_iff.mp hT
+  obtain ⟨x, hx⟩ := χ.exists_familyPoint_eq_ker hε
   exact ⟨x, by rwa [hx]⟩
 
 /-- On the scheme of common zeros of at most as many Laurent polynomials as variables, the function
@@ -344,8 +340,9 @@ theorem isolatedTorusRootCount_le_of_branchWeight_eq_zero (hι : Nat.card ι ≤
     (by
       rw [AlgHom.comp_apply, Place.order_laurentSeriesExpansion, IsScalarTower.toAlgHom_apply]
       rwa [map_zero, sub_zero] at hT)
-  obtain ⟨x, hx⟩ := exists_isCenteredAt_familyPoint P hdeg hT fun i ↦ by
-    simpa using congrFun hw i
+  obtain ⟨x, hx⟩ := exists_isCenteredAt_familyPoint P hdeg
+    ((P.valuation_lt_one_iff_ord_pos (hq.transcendental_algebraMap_sub 0).ne_zero).mpr hT)
+    fun i ↦ by simpa using congrFun hw i
   exact hP.not_isCenteredAt _ (isMaximal_familyPoint 0 x)
     (familyPoint_mem_minimalPrimes_of_finite hfin (span_range_le_familyPoint_iff.mp
       (hq.mem_minimalPrimes.1.2.trans hx.le_of_isScalarTower_quotient))) hx
@@ -375,11 +372,12 @@ theorem exists_isolatedTorusRootCount_lt_of_ratFunc (hι : Nat.card ι ≤ Nat.c
     have : IsScalarTower k (LaurentRing k[X] K) (RatFunc k) :=
       .of_algebraMap_eq fun c ↦ by rw [hψmap, ψ.commutes]
     let P := Place.adicOfIrreducible (irreducible_X_sub_C ε₁)
-    have hT : 0 < P.ord (algebraMap (LaurentRing k[X] K) (RatFunc k)
-        (single 0 Polynomial.X - algebraMap k _ ε₁)) := by
+    have hT : P.valuation (algebraMap (LaurentRing k[X] K) (RatFunc k)
+        (single 0 Polynomial.X - algebraMap k _ ε₁)) < 1 := by
       have hsub : ψ (single 0 Polynomial.X - algebraMap k _ ε₁) = RatFunc.X - RatFunc.C ε₁ := by
         rw [map_sub, hX, ψ.commutes, RatFunc.algebraMap_eq_C]
-      rw [hψmap, hsub, Place.ord_adicOfIrreducible_X_sub_C_self]
+      rw [hψmap, hsub, P.valuation_lt_one_iff_ord_pos (TauCeti.RatFunc.X_sub_C_ne_zero ε₁),
+        Place.ord_adicOfIrreducible_X_sub_C_self]
       exact one_pos
     obtain ⟨x, hx⟩ := exists_isCenteredAt_familyPoint P
       (P.degree_eq_one_of_isAlgClosed_of_isFunctionField (IsFunctionField.ratFunc k)) hT

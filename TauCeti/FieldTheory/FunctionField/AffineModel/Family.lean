@@ -583,8 +583,8 @@ theorem exists_isLostZero_of_ratFunc (ψ : A →ₐ[k] RatFunc k) (hψ : ∀ a �
     (IsScalarTower.toAlgHom k (RatFunc k) (LaurentSeries k)).comp ψ
   have hφ (a : A) : φ a = (ψ a : LaurentSeries k) := by
     simp only [φ, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply]
-  obtain ⟨P, hP⟩ := Place.exists_ord_algebraMap_eq_order φ
-    ⟨t, by rw [hφ, ht, RatFunc.coe_X, HahnSeries.order_single one_ne_zero]⟩
+  obtain ⟨P, hP⟩ := φ.exists_ord_algebraMap_eq_order
+    ⟨t, 1, by rw [map_one, div_one, hφ, ht, RatFunc.coe_X, HahnSeries.order_single one_ne_zero]⟩
     (F := FractionRing (A ⧸ q)) (I := q) (by ext a; simp [hqker, RingHom.mem_ker, hφ])
   simp only [hφ] at hP
   refine ⟨⟨q, hq.1.1⟩, hhor, P, ?_, fun p' _ _ hPp' ↦ hord ?_⟩
