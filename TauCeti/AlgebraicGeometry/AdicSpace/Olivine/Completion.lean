@@ -26,8 +26,8 @@ Proposition 2.10). This is the olivine counterpart of Wedhorn's Proposition 7.48
 spectra, `TauCeti.ValuationSpectrum.spaCompletionHomeomorph`, and it lets statements about the
 olivine spectrum of a Huber pair be proved for complete pairs.
 
-Most of the argument works for a continuous ring homomorphism `φ : A →+* B` of Huber rings with
-dense image. Pullback of adic spectra along `φ` is inducing
+Most of the argument works for a continuous ring homomorphism `φ : A →+* B` with dense image into
+a Huber ring `B`, for any topology on the ring `A`. Pullback of adic spectra along `φ` is inducing
 (`TauCeti.ValuationSpectrum.isInducing_spaComap_of_denseRange`), so pullback of olivine spectra is
 injective. It is also inducing. The classical localizations come from the adic spectrum. For an
 analytic localization `N(b₁ ≪ b₂)` of `Spo(B, B⁺)` and a point `x` in it, choose a pair of
@@ -44,8 +44,8 @@ surjectivity is that of `spaCompletionHomeomorph`.
 ## Main results
 
 * `TauCeti.OlivineSpectrum.comap_injective_of_denseRange`,
-  `TauCeti.OlivineSpectrum.isInducing_comap_of_denseRange`: pullback along a map of Huber rings
-  with dense image is injective and inducing.
+  `TauCeti.OlivineSpectrum.isInducing_comap_of_denseRange`: pullback along a map
+  with dense image into a Huber ring is injective and inducing.
 * `TauCeti.OlivineSpectrum.comap_surjective_of_surjective_spaComap`: it is surjective when
   pullback of adic spectra is.
 * `TauCeti.OlivineSpectrum.completionHomeomorph`: the olivine spectrum is unchanged by
@@ -68,11 +68,12 @@ open ValuationSpectrum Topology Huber UniformSpace
 
 section DenseRange
 
-variable {A B : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+variable {A B : Type*} [CommRing A] [TopologicalSpace A]
   [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
   {Aplus : Subring A} {Bplus : Subring B} {φ : A →+* B}
 
-/-- **Pullback along a map with dense image is injective** on olivine spectra of Huber rings. -/
+/-- **Pullback along a map with dense image into a Huber ring is injective** on olivine
+spectra. -/
 theorem comap_injective_of_denseRange (hφc : Continuous φ) (hφ : DenseRange φ)
     (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus) :
     Function.Injective (comap φ hφc hplus : OlivineSpectrum Bplus → OlivineSpectrum Aplus) := by
@@ -193,7 +194,8 @@ private theorem analyticLocalization_mem_comap_nhds (hφc : Continuous φ) (hφ 
   rw [Set.mem_preimage, ← Set.mem_preimage, comap_preimage_analyticLocalization] at hyN
   exact (key hyU).mpr hyN
 
-/-- **Pullback along a map with dense image is inducing** on olivine spectra of Huber rings. -/
+/-- **Pullback along a map with dense image into a Huber ring is inducing** on olivine
+spectra. -/
 theorem isInducing_comap_of_denseRange (hφc : Continuous φ) (hφ : DenseRange φ)
     (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus) : IsInducing (comap φ hφc hplus) := by
   -- for the topology induced by the pullback, a neighbourhood of each of its points is open
