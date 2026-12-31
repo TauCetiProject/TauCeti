@@ -343,8 +343,7 @@ theorem root'_apply_le_intCast_of_separatingAffineRoots_eq_empty [LinearOrder R]
     (P.mem_separatingAffineRoots.mpr ?_)
   rw [hn] at h hlt
   rw [root'_reflectionPerm_self, LinearMap.neg_apply, LinearMap.neg_apply, Int.cast_sub]
-  exact ⟨by rwa [sub_lt_iff_lt_add, ← sub_eq_neg_add, lt_sub_iff_add_lt, add_comm],
-    by rwa [lt_sub_iff_add_lt, neg_add_lt_iff_lt_add]⟩
+  constructor <;> grind
 
 /-- Finitely many affine roots separate `x` from `y`, for a finite root pairing over a commutative
 ring with a partial order for which addition is monotone and `0 < 1`, when every root is bounded

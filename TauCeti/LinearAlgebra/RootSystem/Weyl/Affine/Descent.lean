@@ -191,7 +191,8 @@ theorem exists_mem_forall_affineCoreflection_notMem (G : Subgroup (N ≃ᵃ[R] N
   have : Nonempty S := ⟨1, hfin⟩
   let f := Function.argmin fun f : S ↦ (P.separatingAffineRoots x (f.val.val y)).ncard
   refine ⟨f.val, f.val.property, fun j k h hG ↦ ?_⟩
-  have hmul : (P.affineCoreflection j k * f.val.val) y = P.affineCoreflection j k (f.val.val y) := by
+  have hmul : (P.affineCoreflection j k * f.val.val) y =
+      P.affineCoreflection j k (f.val.val y) := by
     rw [AffineEquiv.coe_mul, Function.comp_apply]
   have hle := Function.argmin_le (fun f : S ↦ (P.separatingAffineRoots x (f.val.val y)).ncard)
     ⟨⟨P.affineCoreflection j k * f.val.val, mul_mem hG f.val.property⟩, by

@@ -127,16 +127,17 @@ theorem exists_hasNewtonSlopes_mk_iwahoriWeylLift (hu : (u : L) = π) (hπ : σ 
         if ((ε i).2 : ℕ) + 1 = k (ε i).1 then 0 else ((ε i).2 : ℕ) + 1 := by
       rw [Equiv.apply_symm_apply, hρ, Fin.coe_finRotate_eq_ite]
     simp only [Equiv.trans_apply, h2, h4, Equiv.apply_symm_apply, h3, toAdd_ofAdd]
-    split_ifs with h h' h'
-    · have h' : (((ε i).2 : ℕ) : ℚ) + 1 = k (ε i).1 := by exact_mod_cast h
+    by_cases h : ((ε i).2 : ℕ) + 1 = k (ε i).1
+    · -- `i` is the last position of its cycle, and the rotation goes back to position `0`
+      have h' : (((ε i).2 : ℕ) : ℚ) + 1 = k (ε i).1 := by exact_mod_cast h
       rw [← h'] at hk'
-      rw [h1, ← h']
+      rw [ite_eq_left h, ite_eq_left rfl, h1, ← h']
       push_cast
       field_simp
       ring
-    · exact absurd rfl h'
-    · simp at h'
-    · push_cast
+    · -- the rotation goes to the next position, which is not `0`
+      rw [ite_eq_right h, ite_eq_right (Nat.succ_ne_zero _)]
+      push_cast
       ring
 
 end MonoidHom.TwistedConjClasses

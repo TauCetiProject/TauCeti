@@ -90,61 +90,7 @@ private theorem exists_inclusion_affineWeylGroup_mul_eq
     simp only [map_mul, map_inv, hu, hg, hσg, one_mul, inv_one, mul_one, mul_inv_cancel]
   exact ⟨⟨_, h⟩, eq_mul_inv_iff_mul_eq.mp (Subtype.ext (Subgroup.coe_inclusion _ _))⟩
 
-/-- The base change of the affine map of a product is the composite of the base changes. -/
-private theorem baseChange_mul_apply (f g : P.extendedAffineWeylGroup) (y : ℚ ⊗[ℤ] N) :
-    (f * g).val.toAffineMap.baseChange ℚ y =
-      f.val.toAffineMap.baseChange ℚ (g.val.toAffineMap.baseChange ℚ y) := by
-  rw [Subgroup.coe_mul, AffineEquiv.baseChange_toAffineMap_mul, AffineMap.comp_apply]
-
-section Free
-
-variable [Free ℤ M] [Module.Finite ℤ M]
-
 /-! ### The choice of a straight element -/
-
-/-- Suppose that `w F q = q + ν` for the Newton point `ν` of `w`. If `u` fixes `q` and `q + ν`, then
-`u w` has the Newton point `ν`. -/
-private theorem newtonPoint_mul_eq [Finite ι] (hF : P.IsInnerFrobenius δ σ F)
-    (hw : w.val.toAffineMap.baseChange ℚ (F q) =
-      q + P.extendedAffineWeylGroup.subtype.newtonPoint σ w)
-    {u : P.extendedAffineWeylGroup} (hu : u.val.toAffineMap.baseChange ℚ q = q)
-    (hu' : u.val.toAffineMap.baseChange ℚ (q + P.extendedAffineWeylGroup.subtype.newtonPoint σ w) =
-      q + P.extendedAffineWeylGroup.subtype.newtonPoint σ w) :
-    P.extendedAffineWeylGroup.subtype.newtonPoint σ (u * w) =
-      P.extendedAffineWeylGroup.subtype.newtonPoint σ w := by
-  have hlin := ((hF.newtonPoint_eq_iff (hF.exists_isNormTranslation w)).mp rfl).1
-  set ν := P.extendedAffineWeylGroup.subtype.newtonPoint σ w
-  simp only [Subgroup.subtype_apply] at hlin
-  -- The linear part of `u` fixes `ν`.
-  have huν : u.val.linear.toLinearMap.baseChange ℚ ν = ν := by
-    have h := u.val.toAffineMap.baseChange_apply_add ℚ q ν
-    rw [hu', hu, AffineEquiv.linear_toAffineMap] at h
-    exact (add_left_cancel h).symm
-  -- The linear part of `u w` is the composite of the linear parts.
-  have hmul (z) : (u * w).val.linear.toLinearMap.baseChange ℚ z =
-      u.val.linear.toLinearMap.baseChange ℚ (w.val.linear.toLinearMap.baseChange ℚ z) := by
-    rw [Subgroup.coe_mul, AffineEquiv.linear_mul, LinearEquiv.mul_eq_trans, LinearEquiv.coe_trans,
-      LinearMap.baseChange_comp, LinearMap.comp_apply]
-  refine (hF.newtonPoint_eq_iff (hF.exists_isNormTranslation _)).mpr ⟨?_, q, ?_⟩
-  · rw [Subgroup.subtype_apply, hmul, hlin, huν]
-  · rw [Subgroup.subtype_apply, baseChange_mul_apply, hw, hu']
-
-/-- The equation `w F q = q + ν` for the Newton point `ν` of `w` is preserved by `σ`-conjugation:
-the element `g w σ(g)⁻¹` satisfies it at the point `g q`. -/
-private theorem mul_mul_inv_apply_eq (hF : P.IsInnerFrobenius δ σ F)
-    (hw : w.val.toAffineMap.baseChange ℚ (F q) =
-      q + P.extendedAffineWeylGroup.subtype.newtonPoint σ w) (g : P.extendedAffineWeylGroup) :
-    (g * w * (σ g)⁻¹).val.toAffineMap.baseChange ℚ (F (g.val.toAffineMap.baseChange ℚ q)) =
-      g.val.toAffineMap.baseChange ℚ q +
-        P.extendedAffineWeylGroup.subtype.newtonPoint σ (g * w * (σ g)⁻¹) := by
-  have hFq : F (g.val.toAffineMap.baseChange ℚ q) =
-      (σ g).val.toAffineMap.baseChange ℚ (F q) := (hF.map_apply g q).symm
-  -- The factor `σ(g)⁻¹` cancels, and `g` moves `q + ν` by its linear part at `ν`.
-  rw [hFq, ← baseChange_mul_apply, inv_mul_cancel_right, baseChange_mul_apply, hw,
-    AffineMap.baseChange_apply_add, newtonPoint_mul_mul_inv _ _ (hF.mem_periodicPts g),
-    Subgroup.subtype_apply, AffineEquiv.linear_toAffineMap]
-
-end Free
 
 /-- Let `q` lie in the closure of the alcove of `a`, and let `ν` be a vector with `αⱼ(ν) ≥ 0`. If
 the hyperplane `αⱼ = k` separates `a` from `w F a`, and `w F q = q + ν`, then `q` and `q + ν` lie on
@@ -216,8 +162,10 @@ private theorem exists_isStraight_mul_of_apply_eq (hδ : δ ∈ b.basedAut)
     simpa using congr($hgf y)
   have huw (y) : (u * w).val.toAffineMap.baseChange ℚ y =
       f (w.val.toAffineMap.baseChange ℚ y) := by
-    rw [baseChange_mul_apply, huf]
-  have hν := newtonPoint_mul_eq hF hw ((huf _).trans hfq) ((huf _).trans hfν)
+    rw [Subgroup.coe_mul, AffineEquiv.baseChange_toAffineMap_mul, AffineMap.comp_apply, huf]
+  have hν := hF.newtonPoint_mul_eq (hF.exists_isNormTranslation (u * w))
+    (by rwa [Subgroup.subtype_apply]) (by rw [Subgroup.subtype_apply, huf, hfq])
+    (by rw [Subgroup.subtype_apply, huf, hfν])
   refine ⟨u, hg, ?_, hν⟩
   rw [isStraight_iff_forall_alcoveShift_nonneg hδ hσ (hF.mem_periodicPts _), hν]
   intro j hj
@@ -262,7 +210,9 @@ theorem exists_isStraight_inclusion_affineWeylGroup_mul_and_dominantNewtonPoint_
   let g : P.extendedAffineWeylGroup := ⟨g₀, P.affineWeylGroup_le_extendedAffineWeylGroup hg₀⟩
   have hgp : g.val.toAffineMap.baseChange ℚ p = f p := by simpa using congr($hgf p)
   obtain ⟨u, hu, hs, hν⟩ := exists_isStraight_mul_of_apply_eq hδ hσ hF ha hFδ
-    (hgp.symm ▸ hsep) (mul_mul_inv_apply_eq hF hp g)
+    (hgp.symm ▸ hsep) (by
+      simpa only [Subgroup.subtype_apply] using
+        hF.baseChange_mul_mul_inv_apply_eq (hF.mem_periodicPts g) hp)
   obtain ⟨u', hu'⟩ := exists_inclusion_affineWeylGroup_mul_eq hσ (g := g) hu hg₀ w
   refine ⟨u', by rwa [hu'], ?_⟩
   rw [hu', dominantNewtonPoint_def, hν, ← dominantNewtonPoint_def,
