@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.Stieltjes.Doleans
 public import TauCeti.Probability.Process.StochasticInterval
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Subsequence
 import TauCeti.Probability.Process.SimpleProcess.Density
 
 /-!
@@ -42,7 +43,7 @@ left value. So if `A` is nonnegative at the initial time, a bound `A_{τ-} ≤ c
 
 Here `P` is s-finite, `A` has measurable values and nondecreasing right-continuous paths, `τ` is
 measurable, for instance a stopping time (`MeasureTheory.IsStoppingTime.measurable'`), and the
-closed intervals of `ι` are compact.
+closed intervals of `ι` are compact. The almost sure convergence holds for an arbitrary `P`.
 
 * `MeasureTheory.Measure.lintegral_controlMeasure`: `∫ f dν_τ = E[A_{τ-} ∫_{(⊥, τ)} f dA]`.
 * `MeasureTheory.Measure.lintegral_controlMeasure_eq_controlNormSq`:
@@ -157,22 +158,6 @@ theorem controlMeasure_const_mul {c : ℝ} (hc : 0 ≤ c) :
     doleansMeasureOfMono_const_mul hc, doleansMeasureOfMono_smul_left, smul_smul, ← sq,
     restrict_smul]
 
-/-- The integral along the path `ω` of a function restricted to the stochastic interval `]]⊥, τ[[`
-is its integral over `(⊥, τ ω)`. -/
-private theorem lintegral_indicator_stochIoo_bot (hτ : Measurable τ) (f : ι × Ω → ℝ≥0∞) (ω : Ω)
-    (ν : Measure ι) :
-    ∫⁻ s, (stochIoo (fun _ ↦ ⊥) τ).indicator f (s, ω) ∂ν =
-      ∫⁻ s in {s | ⊥ < s ∧ (s : WithTop ι) < τ ω}, f (s, ω) ∂ν := by
-  have h_slice (s : ι) : (s, ω) ∈ stochIoo (fun _ ↦ ⊥) τ ↔ ⊥ < s ∧ (s : WithTop ι) < τ ω := by
-    rw [mem_stochIoo, ← WithTop.coe_bot, WithTop.coe_lt_coe]
-  have hJω : MeasurableSet {s : ι | ⊥ < s ∧ (s : WithTop ι) < τ ω} := by
-    have h_eq : {s : ι | ⊥ < s ∧ (s : WithTop ι) < τ ω}
-        = (fun s ↦ (s, ω)) ⁻¹' stochIoo (fun _ ↦ ⊥) τ := Set.ext fun s ↦ (h_slice s).symm
-    rw [h_eq]
-    exact measurable_prodMk_right (measurableSet_stochIoo measurable_const hτ)
-  rw [← lintegral_indicator hJω]
-  simp only [indicator, h_slice, mem_ofPred_eq]
-
 variable [CompactIccSpace ι] [SFinite P]
 
 section Integral
@@ -195,7 +180,7 @@ theorem lintegral_controlMeasure {f : ι × Ω → ℝ≥0∞} (hf : AEMeasurabl
   rw [← lintegral_indicator hJ, lintegral_doleansMeasureOfMono hdA hf',
     lintegral_withDensity_eq_lintegral_mul₀' (measurable_leftValue hA hA_rc hτ).aemeasurable
       (hf'.lintegral_stieltjesMeasureOfMono hdA)]
-  simp only [Pi.mul_apply, lintegral_indicator_stochIoo_bot hτ]
+  simp only [Pi.mul_apply, lintegral_indicator_stochIoo, ← WithTop.coe_bot, WithTop.coe_lt_coe]
 
 /-- The integral of `‖V‖²` for the control measure is the squared control seminorm of `V`. -/
 theorem lintegral_controlMeasure_eq_controlNormSq {E : Type*} [ENorm E] {V : ι → Ω → E}
@@ -203,6 +188,7 @@ theorem lintegral_controlMeasure_eq_controlNormSq {E : Type*} [ENorm E] {V : ι 
     ∫⁻ p, ‖V p.1 p.2‖ₑ ^ 2 ∂P.controlMeasure A τ = P.controlNormSq A τ V := by
   rw [lintegral_controlMeasure hA hA_mono hA_rc hτ (hV.pow_const 2), controlNormSq_def]
 
+omit [SFinite P] in
 /-- **Almost sure convergence from summable control seminorms.** If the squared control seminorms at
 `τ` of a sequence of processes `U n` with jointly measurable norms are summable, then almost surely
 `A_{τ-} ∫_{(⊥, τ)} ‖U n‖² dA → 0`. -/
@@ -212,17 +198,13 @@ theorem ae_tendsto_of_tsum_controlNormSq_ne_top {E : Type*} [ENorm E] {U : ℕ �
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ leftValue A τ ω *
       ∫⁻ s in {s | ⊥ < s ∧ (s : WithTop ι) < τ ω}, ‖U n s ω‖ₑ ^ 2
         ∂stieltjesMeasureOfMono (A · ω)) atTop (𝓝 0) := by
-  have h_meas (n : ℕ) : AEMeasurable (fun ω ↦ leftValue A τ ω *
-      ∫⁻ s in {s | ⊥ < s ∧ (s : WithTop ι) < τ ω}, ‖U n s ω‖ₑ ^ 2
-        ∂stieltjesMeasureOfMono (A · ω)) P := by
-    simp only [← lintegral_indicator_stochIoo_bot hτ fun p ↦ ‖U n p.1 p.2‖ₑ ^ 2]
-    exact (measurable_leftValue hA hA_rc hτ).aemeasurable.mul
-      ((((hU n).pow_const 2).indicator (measurableSet_stochIoo measurable_const hτ)).aemeasurable
-        |>.lintegral_stieltjesMeasureOfMono (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc))
+  have hD : MeasurableSet {p : ι × Ω | ⊥ < p.1 ∧ (p.1 : WithTop ι) < τ p.2} :=
+    (measurableSet_lt measurable_const measurable_fst).inter
+      (measurableSet_lt measurable_fst.withTop_coe (hτ.comp measurable_snd))
+  have hdA := measurable_stieltjesMeasureOfMono hA hA_mono hA_rc
   simp only [controlNormSq_def] at h
-  rw [← lintegral_tsum h_meas] at h
-  filter_upwards [ae_lt_top' (AEMeasurable.tsum h_meas) h] with ω hω
-  exact ENNReal.tendsto_atTop_zero_of_tsum_ne_top hω.ne
+  exact ae_tendsto_zero_of_tsum_lintegral_ne_top (fun n ↦ ((measurable_leftValue hA hA_rc hτ).mul
+    (((hU n).pow_const 2).setLIntegral_stieltjesMeasureOfMono hdA hD)).aemeasurable) h
 
 /-- The control measure of a measurable set is `E[A_{τ-} dA({s ∈ (⊥, τ) | (s, ω) ∈ C})]`. -/
 theorem controlMeasure_apply {C : Set (ι × Ω)} (hC : MeasurableSet C) :
@@ -292,7 +274,7 @@ theorem exists_controlNormSq_sub_lt (hA : ∀ t, Measurable (A t))
   have h_eq {U : ι → Ω → E} (hU : IsStronglyPredictable 𝓕 U) :
       ∫⁻ p, ‖U p.1 p.2‖ₑ ^ 2 ∂P.controlMeasure A τ = P.controlNormSq A τ U :=
     Measure.lintegral_controlMeasure_eq_controlNormSq hA hA_mono hA_rc hτ
-      (hU.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable.eNorm
+      hU.measurable_eNorm.aemeasurable
   obtain ⟨W, hW⟩ := exists_lintegral_sub_lt hV ((h_eq hV).trans_lt hV_lt) hε
   exact ⟨W, (h_eq (W.isStronglyPredictable.sub hV)).symm.trans_lt hW⟩
 

@@ -478,8 +478,7 @@ theorem controlNormSq_add_le (hA : B.IsControlProcess X A 𝓕 P) (hτ : IsStopp
     {U V : ι → Ω → H} (hU : IsStronglyPredictable 𝓕 U) (hV : IsStronglyPredictable 𝓕 V) :
     P.controlNormSq A τ (U + V) ≤ 2 * P.controlNormSq A τ U + 2 * P.controlNormSq A τ V :=
   P.controlNormSq_add_le hA.measurable_stieltjesMeasureOfMono hτ.measurable'
-    (hU.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).eNorm
-    (hV.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).eNorm
+    hU.measurable_eNorm hV.measurable_eNorm
 
 /-- The triangle inequality, with a factor `2`, for the squared control seminorms at a stopping
 time of differences of predictable processes. -/
@@ -489,8 +488,7 @@ theorem controlNormSq_sub_le (hA : B.IsControlProcess X A 𝓕 P) (hτ : IsStopp
     P.controlNormSq A τ (U - W) ≤
       2 * P.controlNormSq A τ (U - V) + 2 * P.controlNormSq A τ (W - V) :=
   P.controlNormSq_sub_le hA.measurable_stieltjesMeasureOfMono hτ.measurable'
-    ((hU.sub hV).stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).eNorm
-    ((hW.sub hV).stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).eNorm
+    (hU.sub hV).measurable_eNorm (hW.sub hV).measurable_eNorm
 
 end Triangle
 

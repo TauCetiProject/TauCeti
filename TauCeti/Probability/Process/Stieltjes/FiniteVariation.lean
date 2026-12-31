@@ -7,9 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Integral
 public import TauCeti.Probability.Process.FiniteVariation
-import TauCeti.Probability.Process.Filtration.Progressive
 import TauCeti.Probability.Process.Stieltjes.VectorMeasure
-import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # The Stieltjes integral against a process of finite variation
@@ -19,8 +18,9 @@ a process and `B : E →L[ℝ] F →L[ℝ] G` a continuous bilinear map. If ever
 for the variation of the corresponding path of `A` on each interval `(⊥, t]`, the integral
 `∫_{(⊥, t]} B(V, dA)` is defined path by path, as the Lebesgue-Stieltjes integral
 `TauCeti.stieltjesIntegral`. This file studies it as a process. There is no moment condition, and no
-measure on `Ω`. The time index may have gaps: on `ℕ` the integral is the discrete transform
-`∑ k ∈ (0, n], B(V k, A k - A (k - 1))`.
+measure on `Ω`. The time index may have gaps: on `ℕ`, if `G` is complete, the integral is the
+discrete transform `∑ k ∈ (0, n], B(V k, A k - A (k - 1))`. If `G` is not complete, all these
+integrals are `0`, by the convention for integrals with values in such a space.
 
 This is the integral which stochastic integrals against semimartingales extend: the part of finite
 variation of a semimartingale is integrated in this way.
@@ -29,22 +29,25 @@ variation of a semimartingale is integrated in this way.
 
 * `TauCeti.StieltjesIntegrable V A`: every path of `V` is integrable, up to every time, for the
   variation of the Stieltjes measure of the path of `A`.
-* `TauCeti.stieltjesIntegralProcess B V A`: the process `t ↦ ∫_{(⊥, t]} B(V, dA)`.
+* `ContinuousLinearMap.stieltjesIntegralProcess B V A`: the process `t ↦ ∫_{(⊥, t]} B(V, dA)`.
 
 ## Main statements
 
 * `MeasureTheory.IsStronglyProgressive.stieltjesIntegrable_of_bddAbove`: a progressive process with
-  paths bounded on every `[⊥, t]` is integrable against every process of finite variation.
-* `TauCeti.stieltjesIntegralProcess_add_left`, `TauCeti.stieltjesIntegralProcess_add_right` and the
-  similar statements: linearity in the integrand and in the integrator.
-* `TauCeti.StieltjesIntegrable.hasFiniteVariation_stieltjesIntegralProcess`: the integral process
-  has finite variation.
+  paths bounded on every `[⊥, t]` is Stieltjes integrable against every process.
+* `ContinuousLinearMap.stieltjesIntegralProcess_add_left`,
+  `ContinuousLinearMap.stieltjesIntegralProcess_add_cbm`,
+  `ContinuousLinearMap.stieltjesIntegralProcess_add_right` and the similar statements: linearity in
+  the integrand, in the bilinear map and in the integrator, for Stieltjes integrable processes.
+* `TauCeti.StieltjesIntegrable.hasFiniteVariation_stieltjesIntegralProcess`: the integral process of
+  a Stieltjes integrable process against a process of finite variation has finite variation.
 * `MeasureTheory.StronglyAdapted.stieltjesIntegralProcess`: the integral process of a progressive
-  process against an adapted process is adapted.
-* `TauCeti.stoppedProcess_stieltjesIntegralProcess`,
-  `TauCeti.stopIndicator_stieltjesIntegralProcess`: stopping the integral process amounts to
-  stopping the integrator. By `TauCeti.HasFiniteVariation.stieltjesIntegralProcess_ite_le`, it also
-  amounts to replacing `V` by `0` after the stopping time.
+  Stieltjes integrable process against an adapted process of finite variation is adapted.
+* `ContinuousLinearMap.stoppedProcess_stieltjesIntegralProcess`,
+  `ContinuousLinearMap.stopIndicator_stieltjesIntegralProcess`: stopping the integral process
+  amounts to stopping the integrator. By
+  `TauCeti.HasFiniteVariation.stieltjesIntegralProcess_ite_le`, it also amounts to replacing `V` by
+  `0` after the stopping time.
 * `TauCeti.HasFiniteVariation.tendstoUniformlyOn_stieltjesIntegralProcess`: dominated convergence,
   uniformly on every `[⊥, T]`, on each path.
 
@@ -66,7 +69,7 @@ and stopping. The proofs rest on Tau Ceti's Stieltjes integral of a function and
 
 public section
 
-open Filter MeasureTheory Set
+open Filter MeasureTheory Set TauCeti
 open scoped Topology
 
 variable {ι Ω E F G : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
@@ -122,8 +125,8 @@ theorem sub (hV : StieltjesIntegrable V A) (hW : StieltjesIntegrable W A) :
   fun ω t ↦ (hV ω t).sub (hW ω t)
 
 /-- A scalar multiple of a Stieltjes integrable process is Stieltjes integrable. -/
-theorem const_smul [NormedSpace ℝ E] (hV : StieltjesIntegrable V A) (c : ℝ) :
-    StieltjesIntegrable (c • V) A :=
+theorem const_smul {𝕜 : Type*} [NormedAddCommGroup 𝕜] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+    (hV : StieltjesIntegrable V A) (c : 𝕜) : StieltjesIntegrable (c • V) A :=
   fun ω t ↦ (hV ω t).smul c
 
 /-- A process with strongly measurable paths, whose norm is at most the norm of a Stieltjes
@@ -133,14 +136,46 @@ theorem mono {E' : Type*} [NormedAddCommGroup E'] {U : ι → Ω → E'} (hV : S
     StieltjesIntegrable U A :=
   fun ω t ↦ (hV ω t).mono (hU ω).aestronglyMeasurable (ae_of_all _ fun s ↦ h s ω)
 
-/-- A process which is Stieltjes integrable against two processes of finite variation is Stieltjes
-integrable against their sum. -/
+/-- A process which is Stieltjes integrable against two processes with paths of locally bounded
+variation is Stieltjes integrable against their sum. -/
 theorem add_right [OrderBot ι] (hVA : StieltjesIntegrable V A) (hVA' : StieltjesIntegrable V A')
-    (hA : HasFiniteVariation A) (hA' : HasFiniteVariation A') : StieltjesIntegrable V (A + A') := by
+    (hA : ∀ ω, LocallyBoundedVariationOn (A · ω) univ)
+    (hA' : ∀ ω, LocallyBoundedVariationOn (A' · ω) univ) : StieltjesIntegrable V (A + A') := by
   intro ω t
-  rw [show ((A + A') · ω) = (A · ω) + (A' · ω) from rfl,
-    (hA.locallyBoundedVariationOn ω).stieltjesMeasureIic_add (hA'.locallyBoundedVariationOn ω)]
+  have h_path : ((A + A') · ω) = (A · ω) + (A' · ω) := by
+    funext s
+    simp only [Pi.add_apply]
+  rw [h_path, (hA ω).stieltjesMeasureIic_add (hA' ω)]
   exact (hVA ω t).add_vectorMeasure (hVA' ω t)
+
+/-- Stieltjes integrability against `A` implies Stieltjes integrability against `-A`. -/
+theorem neg_right (hVA : StieltjesIntegrable V A) : StieltjesIntegrable V (-A) := by
+  intro ω t
+  have h_path : ((-A) · ω) = -(A · ω) := by
+    funext s
+    simp only [Pi.neg_apply]
+  rw [h_path, stieltjesMeasureIic_neg]
+  exact (hVA ω t).neg_vectorMeasure
+
+/-- A process which is Stieltjes integrable against two processes with paths of locally bounded
+variation is Stieltjes integrable against their difference. -/
+theorem sub_right [OrderBot ι] (hVA : StieltjesIntegrable V A) (hVA' : StieltjesIntegrable V A')
+    (hA : ∀ ω, LocallyBoundedVariationOn (A · ω) univ)
+    (hA' : ∀ ω, LocallyBoundedVariationOn (A' · ω) univ) : StieltjesIntegrable V (A - A') := by
+  rw [sub_eq_add_neg]
+  exact hVA.add_right hVA'.neg_right hA fun ω ↦ (hA' ω).neg
+
+/-- Stieltjes integrability against `A` implies Stieltjes integrability against the scalar multiples
+of `A`. -/
+theorem const_smul_right {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F]
+    (hVA : StieltjesIntegrable V A) (c : 𝕜) : StieltjesIntegrable V (c • A) := by
+  intro ω t
+  have h_path : ((c • A) · ω) = c • (A · ω) := by
+    funext s
+    simp only [Pi.smul_apply]
+  rw [h_path, stieltjesMeasureIic_const_smul, VectorMeasure.Integrable,
+    VectorMeasure.variation_smul]
+  exact (hVA ω t).smul_measure_nnreal
 
 /-- Stieltjes integrability against `A` implies Stieltjes integrability against `A` stopped at any
 random time. -/
@@ -151,7 +186,7 @@ theorem stoppedProcess [Nonempty ι] (hVA : StieltjesIntegrable V A) (τ : Ω �
   | top => simpa [stoppedProcess_apply, h] using hVA ω t
   | coe a =>
     have h_path : (MeasureTheory.stoppedProcess A τ · ω) = fun s ↦ A (min s a) ω :=
-      funext fun s ↦ stoppedProcess_of_eq_coe h s
+      funext fun s ↦ by rw [stoppedProcess_of_eq h, WithTop.untopD_coe, min_comm a]
     rw [h_path, stieltjesMeasureIic_comp_min (A · ω)]
     exact hVA ω _
 
@@ -168,23 +203,32 @@ theorem stopIndicator [OrderBot ι] (hVA : StieltjesIntegrable V A) (τ : Ω →
 
 end StieltjesIntegrable
 
-/-- A process with strongly measurable paths which are bounded on each interval `(⊥, t]` is
-Stieltjes integrable against every process of finite variation. -/
-theorem HasFiniteVariation.stieltjesIntegrable_of_bddAbove [OrderBot ι] (hA : HasFiniteVariation A)
-    (hV : ∀ ω, StronglyMeasurable (V · ω)) (h : ∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Ioc ⊥ t)) :
-    StieltjesIntegrable V A := by
+/-- A process with strongly measurable paths which are bounded on each interval `Iic t` is Stieltjes
+integrable against every process. The integrator need not have finite variation: where the path of
+`A` stopped at `t` does not have bounded variation, its Stieltjes measure up to `t` is `0`. -/
+theorem stieltjesIntegrable_of_bddAbove (hV : ∀ ω, StronglyMeasurable (V · ω))
+    (h : ∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) : StieltjesIntegrable V A := by
   intro ω t
   obtain ⟨K, hK⟩ := h ω t
-  exact (hA.locallyBoundedVariationOn ω).integrable_stieltjesMeasureIic_of_norm_le
-    (hA.isRightContinuous ω) (hV ω).aestronglyMeasurable fun s hs ↦ hK (mem_image_of_mem _ hs)
+  have h_mem : ∀ᵐ s ∂(stieltjesMeasureIic (A · ω) t).variation, s ∈ Iic t := by
+    simpa [ae_iff, ← Ioi_def] using variation_stieltjesMeasureIic_Ioi (A · ω) t
+  exact ⟨(hV ω).aestronglyMeasurable,
+    .of_bounded (h_mem.mono fun s hs ↦ hK (mem_image_of_mem _ hs))⟩
+
+end TauCeti
+
+section Integral
 
 variable [OrderBot ι] [NormedSpace ℝ E] [NormedSpace ℝ F] [NormedSpace ℝ G]
-  {B : E →L[ℝ] F →L[ℝ] G}
+  {B C : E →L[ℝ] F →L[ℝ] G}
+
+namespace ContinuousLinearMap
 
 /-! ### The integral process -/
 
 /-- The **Stieltjes integral process** `t ↦ ∫_{(⊥, t]} B(V, dA)` of a process `V` against a process
-`A` of finite variation, for a continuous bilinear map `B`. It is defined path by path. -/
+`A` of finite variation, for a continuous bilinear map `B`. It is defined path by path, and is `0`
+where the path of `V` is not integrable, or if `G` is not complete. -/
 noncomputable def stieltjesIntegralProcess (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω → E)
     (A : ι → Ω → F) : ι → Ω → G :=
   fun t ω ↦ stieltjesIntegral B (V · ω) (A · ω) t
@@ -192,92 +236,133 @@ noncomputable def stieltjesIntegralProcess (B : E →L[ℝ] F →L[ℝ] G) (V : 
 /-- The value of the Stieltjes integral process is the Stieltjes integral of the paths. -/
 theorem stieltjesIntegralProcess_apply (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω → E) (A : ι → Ω → F)
     (t : ι) (ω : Ω) :
-    stieltjesIntegralProcess B V A t ω = stieltjesIntegral B (V · ω) (A · ω) t := (rfl)
+    B.stieltjesIntegralProcess V A t ω = stieltjesIntegral B (V · ω) (A · ω) t := (rfl)
 
 /-- The Stieltjes integral process vanishes at `⊥`. -/
 @[simp]
-theorem stieltjesIntegralProcess_bot : stieltjesIntegralProcess B V A ⊥ = 0 := by
+theorem stieltjesIntegralProcess_bot : B.stieltjesIntegralProcess V A ⊥ = 0 := by
   ext ω
   simp [stieltjesIntegralProcess_apply]
 
-/-! ### Linearity -/
+/-! ### Linearity in the integrand and in the bilinear map -/
 
 /-- The Stieltjes integral process of the zero process vanishes. -/
 @[simp]
 theorem stieltjesIntegralProcess_zero_left :
-    stieltjesIntegralProcess B (0 : ι → Ω → E) A = 0 := by
+    B.stieltjesIntegralProcess (0 : ι → Ω → E) A = 0 := by
   ext t ω
   exact stieltjesIntegral_zero_left
 
-/-- The Stieltjes integral process is additive in the integrand. -/
+/-- The Stieltjes integral process is additive in the integrand, for processes which are Stieltjes
+integrable against `A`. -/
 theorem stieltjesIntegralProcess_add_left (hV : StieltjesIntegrable V A)
     (hW : StieltjesIntegrable W A) :
-    stieltjesIntegralProcess B (V + W) A =
-      stieltjesIntegralProcess B V A + stieltjesIntegralProcess B W A := by
+    B.stieltjesIntegralProcess (V + W) A =
+      B.stieltjesIntegralProcess V A + B.stieltjesIntegralProcess W A := by
   ext t ω
   exact stieltjesIntegral_add (hV ω t) (hW ω t)
 
 /-- The Stieltjes integral process of `-V` is the opposite of that of `V`. -/
 @[simp]
 theorem stieltjesIntegralProcess_neg_left :
-    stieltjesIntegralProcess B (-V) A = -stieltjesIntegralProcess B V A := by
+    B.stieltjesIntegralProcess (-V) A = -B.stieltjesIntegralProcess V A := by
   ext t ω
   exact stieltjesIntegral_neg
 
-/-- The Stieltjes integral process of a difference is the difference of the integral processes. -/
+/-- The Stieltjes integral process of a difference is the difference of the integral processes, for
+processes which are Stieltjes integrable against `A`. -/
 theorem stieltjesIntegralProcess_sub_left (hV : StieltjesIntegrable V A)
     (hW : StieltjesIntegrable W A) :
-    stieltjesIntegralProcess B (V - W) A =
-      stieltjesIntegralProcess B V A - stieltjesIntegralProcess B W A := by
+    B.stieltjesIntegralProcess (V - W) A =
+      B.stieltjesIntegralProcess V A - B.stieltjesIntegralProcess W A := by
   ext t ω
   exact stieltjesIntegral_sub (hV ω t) (hW ω t)
 
 /-- The Stieltjes integral process commutes with scalar multiplication of the integrand. -/
 @[simp]
 theorem stieltjesIntegralProcess_const_smul_left (c : ℝ) :
-    stieltjesIntegralProcess B (c • V) A = c • stieltjesIntegralProcess B V A := by
+    B.stieltjesIntegralProcess (c • V) A = c • B.stieltjesIntegralProcess V A := by
   ext t ω
   exact stieltjesIntegral_const_smul c
 
-/-- The Stieltjes integral process is additive in the integrator. -/
-theorem stieltjesIntegralProcess_add_right (hA : HasFiniteVariation A)
-    (hA' : HasFiniteVariation A') (hVA : StieltjesIntegrable V A)
-    (hVA' : StieltjesIntegrable V A') :
-    stieltjesIntegralProcess B V (A + A') =
-      stieltjesIntegralProcess B V A + stieltjesIntegralProcess B V A' := by
+/-- The Stieltjes integral process for the zero bilinear map vanishes. -/
+@[simp]
+theorem stieltjesIntegralProcess_zero_cbm :
+    (0 : E →L[ℝ] F →L[ℝ] G).stieltjesIntegralProcess V A = 0 := by
   ext t ω
-  exact (hA.locallyBoundedVariationOn ω).stieltjesIntegral_add_right
-    (hA'.locallyBoundedVariationOn ω) (hVA ω t) (hVA' ω t)
+  exact stieltjesIntegral_zero_cbm
+
+/-- The Stieltjes integral process is additive in the bilinear map, for a process which is Stieltjes
+integrable against `A`. -/
+theorem stieltjesIntegralProcess_add_cbm (hVA : StieltjesIntegrable V A) :
+    (B + C).stieltjesIntegralProcess V A =
+      B.stieltjesIntegralProcess V A + C.stieltjesIntegralProcess V A := by
+  ext t ω
+  exact stieltjesIntegral_add_cbm (hVA ω t)
+
+/-- The Stieltjes integral process for `-B` is the opposite of that for `B`. -/
+@[simp]
+theorem stieltjesIntegralProcess_neg_cbm :
+    (-B).stieltjesIntegralProcess V A = -B.stieltjesIntegralProcess V A := by
+  ext t ω
+  exact stieltjesIntegral_neg_cbm
+
+/-- The Stieltjes integral process for a difference of bilinear maps is the difference of the
+integral processes, for a process which is Stieltjes integrable against `A`. -/
+theorem stieltjesIntegralProcess_sub_cbm (hVA : StieltjesIntegrable V A) :
+    (B - C).stieltjesIntegralProcess V A =
+      B.stieltjesIntegralProcess V A - C.stieltjesIntegralProcess V A := by
+  ext t ω
+  exact stieltjesIntegral_sub_cbm (hVA ω t)
+
+/-- The Stieltjes integral process commutes with scalar multiplication of the bilinear map. -/
+@[simp]
+theorem stieltjesIntegralProcess_const_smul_cbm (c : ℝ) :
+    (c • B).stieltjesIntegralProcess V A = c • B.stieltjesIntegralProcess V A := by
+  ext t ω
+  exact stieltjesIntegral_const_smul_cbm c
+
+/-! ### Linearity in the integrator -/
+
+/-- The Stieltjes integral process is additive in the integrator, for integrators with paths of
+locally bounded variation against which `V` is Stieltjes integrable. -/
+theorem stieltjesIntegralProcess_add_right (hA : ∀ ω, LocallyBoundedVariationOn (A · ω) univ)
+    (hA' : ∀ ω, LocallyBoundedVariationOn (A' · ω) univ) (hVA : StieltjesIntegrable V A)
+    (hVA' : StieltjesIntegrable V A') :
+    B.stieltjesIntegralProcess V (A + A') =
+      B.stieltjesIntegralProcess V A + B.stieltjesIntegralProcess V A' := by
+  ext t ω
+  exact (hA ω).stieltjesIntegral_add_right (hA' ω) (hVA ω t) (hVA' ω t)
 
 /-- The Stieltjes integral process against `-A` is the opposite of that against `A`. -/
 @[simp]
 theorem stieltjesIntegralProcess_neg_right :
-    stieltjesIntegralProcess B V (-A) = -stieltjesIntegralProcess B V A := by
+    B.stieltjesIntegralProcess V (-A) = -B.stieltjesIntegralProcess V A := by
   ext t ω
   exact stieltjesIntegral_neg_right
 
-/-- The Stieltjes integral process against a difference is the difference of the integral
-processes. -/
-theorem stieltjesIntegralProcess_sub_right (hA : HasFiniteVariation A)
-    (hA' : HasFiniteVariation A') (hVA : StieltjesIntegrable V A)
+/-- The Stieltjes integral process against a difference is the difference of the integral processes,
+for integrators with paths of locally bounded variation against which `V` is Stieltjes
+integrable. -/
+theorem stieltjesIntegralProcess_sub_right (hA : ∀ ω, LocallyBoundedVariationOn (A · ω) univ)
+    (hA' : ∀ ω, LocallyBoundedVariationOn (A' · ω) univ) (hVA : StieltjesIntegrable V A)
     (hVA' : StieltjesIntegrable V A') :
-    stieltjesIntegralProcess B V (A - A') =
-      stieltjesIntegralProcess B V A - stieltjesIntegralProcess B V A' := by
+    B.stieltjesIntegralProcess V (A - A') =
+      B.stieltjesIntegralProcess V A - B.stieltjesIntegralProcess V A' := by
   ext t ω
-  exact (hA.locallyBoundedVariationOn ω).stieltjesIntegral_sub_right
-    (hA'.locallyBoundedVariationOn ω) (hVA ω t) (hVA' ω t)
+  exact (hA ω).stieltjesIntegral_sub_right (hA' ω) (hVA ω t) (hVA' ω t)
 
 /-- The Stieltjes integral process commutes with scalar multiplication of the integrator. -/
 @[simp]
 theorem stieltjesIntegralProcess_const_smul_right (c : ℝ) :
-    stieltjesIntegralProcess B V (c • A) = c • stieltjesIntegralProcess B V A := by
+    B.stieltjesIntegralProcess V (c • A) = c • B.stieltjesIntegralProcess V A := by
   ext t ω
   exact stieltjesIntegral_const_smul_right c
 
 /-- The Stieltjes integral process against a process constant in time vanishes. -/
 @[simp]
 theorem stieltjesIntegralProcess_const_right (c : Ω → F) :
-    stieltjesIntegralProcess B V (fun _ ↦ c) = 0 := by
+    B.stieltjesIntegralProcess V (fun _ ↦ c) = 0 := by
   ext t ω
   exact stieltjesIntegral_const_right (c ω)
 
@@ -285,33 +370,39 @@ theorem stieltjesIntegralProcess_const_right (c : Ω → F) :
 process. -/
 @[simp]
 theorem stieltjesIntegralProcess_add_const_right (c : Ω → F) :
-    stieltjesIntegralProcess B V (fun t ω ↦ A t ω + c ω) = stieltjesIntegralProcess B V A := by
+    B.stieltjesIntegralProcess V (fun t ω ↦ A t ω + c ω) = B.stieltjesIntegralProcess V A := by
   ext t ω
   exact stieltjesIntegral_add_const_right (c ω)
 
+end ContinuousLinearMap
+
+namespace TauCeti
+
 /-! ### Paths -/
 
-/-- The Stieltjes integral process against a process of finite variation has finite variation. -/
+/-- The Stieltjes integral process of a process which is Stieltjes integrable against a process of
+finite variation has finite variation. -/
 theorem StieltjesIntegrable.hasFiniteVariation_stieltjesIntegralProcess
     (hVA : StieltjesIntegrable V A) (hA : HasFiniteVariation A) (B : E →L[ℝ] F →L[ℝ] G) :
-    HasFiniteVariation (stieltjesIntegralProcess B V A) where
+    HasFiniteVariation (B.stieltjesIntegralProcess V A) where
   isRightContinuous ω := (hA.locallyBoundedVariationOn ω).isRightContinuous_stieltjesIntegral
     (hA.isRightContinuous ω) (hVA ω)
   locallyBoundedVariationOn ω :=
     (hA.locallyBoundedVariationOn ω).locallyBoundedVariationOn_stieltjesIntegral
       (hA.isRightContinuous ω) (hVA ω)
 
-/-- The Stieltjes integral process against a process of finite variation has càdlàg paths. The
-values need not be in a complete space. -/
+/-- The Stieltjes integral process of a process which is Stieltjes integrable against a process of
+finite variation has càdlàg paths. The values need not be in a complete space. -/
 theorem StieltjesIntegrable.isCadlag_stieltjesIntegralProcess (hVA : StieltjesIntegrable V A)
     (hA : HasFiniteVariation A) (B : E →L[ℝ] F →L[ℝ] G) (ω : Ω) :
-    IsCadlag (stieltjesIntegralProcess B V A · ω) :=
+    IsCadlag (B.stieltjesIntegralProcess V A · ω) :=
   (hA.locallyBoundedVariationOn ω).isCadlag_stieltjesIntegral (hA.isRightContinuous ω) (hVA ω)
 
-/-- **Dominated convergence** for the Stieltjes integral process, on a path: if `W n → V` almost
-everywhere for the variation of the Stieltjes measure of the path of `A` up to `T`, and the `W n`
-are dominated by a function integrable for this variation, then the integrals of the `W n` converge
-to that of `V` uniformly on `[⊥, T]`. -/
+/-- **Dominated convergence** for the Stieltjes integral process, on a path. Let `μ` be the
+variation of the Stieltjes measure of the path of `A` up to `T`. If eventually the paths of the
+`W n` are `μ`-almost everywhere strongly measurable and dominated by a common `μ`-integrable
+function, and if `W n → V` `μ`-almost everywhere, then the integrals of the `W n` converge to that
+of `V` uniformly on `[⊥, T]`. -/
 theorem HasFiniteVariation.tendstoUniformlyOn_stieltjesIntegralProcess (hA : HasFiniteVariation A)
     {κ : Type*} {l : Filter κ} [l.IsCountablyGenerated] {W : κ → ι → Ω → E} {ω : Ω} {T : ι}
     (bound : ι → ℝ)
@@ -321,40 +412,44 @@ theorem HasFiniteVariation.tendstoUniformlyOn_stieltjesIntegralProcess (hA : Has
     (h_bound : Integrable bound (stieltjesMeasureIic (A · ω) T).variation)
     (h_lim : ∀ᵐ s ∂(stieltjesMeasureIic (A · ω) T).variation,
       Tendsto (W · s ω) l (𝓝 (V s ω))) :
-    TendstoUniformlyOn (fun n t ↦ stieltjesIntegralProcess B (W n) A t ω)
-      (stieltjesIntegralProcess B V A · ω) l (Iic T) :=
+    TendstoUniformlyOn (fun n t ↦ B.stieltjesIntegralProcess (W n) A t ω)
+      (B.stieltjesIntegralProcess V A · ω) l (Iic T) :=
   (hA.locallyBoundedVariationOn ω).tendstoUniformlyOn_stieltjesIntegral_of_dominated_convergence
     (hA.isRightContinuous ω) bound hW h_le h_bound h_lim
 
 /-! ### Stopping -/
 
+end TauCeti
+
+namespace ContinuousLinearMap
+
 /-- Stopping the Stieltjes integral process at a random time amounts to stopping the integrator. The
 time need not be a stopping time. -/
 theorem stoppedProcess_stieltjesIntegralProcess (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω → E)
     (A : ι → Ω → F) (τ : Ω → WithTop ι) :
-    stoppedProcess (stieltjesIntegralProcess B V A) τ =
-      stieltjesIntegralProcess B V (stoppedProcess A τ) := by
+    stoppedProcess (B.stieltjesIntegralProcess V A) τ =
+      B.stieltjesIntegralProcess V (stoppedProcess A τ) := by
   ext t ω
   cases h : τ ω with
   | top => simp [stoppedProcess_apply, stieltjesIntegralProcess_apply, h]
   | coe a =>
     have h_path : (stoppedProcess A τ · ω) = fun s ↦ A (min s a) ω :=
-      funext fun s ↦ stoppedProcess_of_eq_coe h s
+      funext fun s ↦ by rw [stoppedProcess_of_eq h, WithTop.untopD_coe, min_comm a]
     rw [stieltjesIntegralProcess_apply, h_path, stieltjesIntegral_comp_min B (V · ω) (A · ω),
-      stoppedProcess_of_eq_coe h, stieltjesIntegralProcess_apply]
+      stoppedProcess_of_eq h, WithTop.untopD_coe, min_comm a, stieltjesIntegralProcess_apply]
 
 /-- Stopping the Stieltjes integral process at a random time `τ` and replacing it by `0` where
 `τ = ⊥` amounts to doing so with the integrator. -/
 theorem stopIndicator_stieltjesIntegralProcess (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω → E)
     (A : ι → Ω → F) (τ : Ω → WithTop ι) :
-    stopIndicator τ (stieltjesIntegralProcess B V A) =
-      stieltjesIntegralProcess B V (stopIndicator τ A) := by
+    stopIndicator τ (B.stieltjesIntegralProcess V A) =
+      B.stieltjesIntegralProcess V (stopIndicator τ A) := by
   ext t ω
   by_cases hτ : ⊥ < τ ω
   · have h (s : ι) : stopIndicator τ A s ω = stoppedProcess A τ s ω := by
       rw [stopIndicator_apply, ite_eq_left hτ, stoppedProcess_apply]
     rw [stopIndicator_apply, ite_eq_left hτ,
-      ← stoppedProcess_apply (stieltjesIntegralProcess B V A),
+      ← stoppedProcess_apply (B.stieltjesIntegralProcess V A),
       stoppedProcess_stieltjesIntegralProcess, stieltjesIntegralProcess_apply,
       stieltjesIntegralProcess_apply]
     simp only [h]
@@ -362,56 +457,60 @@ theorem stopIndicator_stieltjesIntegralProcess (B : E →L[ℝ] F →L[ℝ] G) (
       stopIndicator_apply_of_eq_bot (not_bot_lt_iff.1 hτ)
     simp [stieltjesIntegralProcess_apply, h, stopIndicator_apply_of_eq_bot (not_bot_lt_iff.1 hτ)]
 
+end ContinuousLinearMap
+
+namespace TauCeti
+
 /-- Stopping the Stieltjes integral process at a random time `τ` amounts to replacing the integrand
 by `0` after `τ`. -/
 theorem HasFiniteVariation.stieltjesIntegralProcess_ite_le (hA : HasFiniteVariation A)
     (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω → E) (τ : Ω → WithTop ι) :
-    stieltjesIntegralProcess B (fun (t : ι) ω ↦ if (t : WithTop ι) ≤ τ ω then V t ω else 0) A =
-      stoppedProcess (stieltjesIntegralProcess B V A) τ := by
+    B.stieltjesIntegralProcess (fun (t : ι) ω ↦ if (t : WithTop ι) ≤ τ ω then V t ω else 0) A =
+      stoppedProcess (B.stieltjesIntegralProcess V A) τ := by
   ext t ω
   cases h : τ ω with
-  | top => simp [stoppedProcess_apply, stieltjesIntegralProcess_apply, h]
+  | top => simp [stoppedProcess_apply, ContinuousLinearMap.stieltjesIntegralProcess_apply, h]
   | coe a =>
     have h_path : (fun s : ι ↦ if (s : WithTop ι) ≤ τ ω then V s ω else 0) =
         (Iic a).indicator (V · ω) := by
       ext s
       simp [indicator_apply, h]
-    rw [stieltjesIntegralProcess_apply, h_path,
+    rw [ContinuousLinearMap.stieltjesIntegralProcess_apply, h_path,
       (hA.locallyBoundedVariationOn ω).stieltjesIntegral_indicator_Iic (hA.isRightContinuous ω),
-      stoppedProcess_of_eq_coe h, stieltjesIntegralProcess_apply]
+      stoppedProcess_of_eq h, WithTop.untopD_coe, min_comm a,
+      ContinuousLinearMap.stieltjesIntegralProcess_apply]
 
 end TauCeti
+
+end Integral
 
 /-! ### Progressive integrands -/
 
 namespace MeasureTheory
 
-open TauCeti
-
-variable [OrderBot ι] {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ}
+variable {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ}
 
 /-- A strongly progressive process whose paths are bounded on each interval `[⊥, t]` is Stieltjes
-integrable against every process of finite variation. -/
+integrable against every process. -/
 theorem IsStronglyProgressive.stieltjesIntegrable_of_bddAbove (hV : IsStronglyProgressive 𝓕 V)
-    (h : ∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) (hA : HasFiniteVariation A) :
-    StieltjesIntegrable V A :=
-  hA.stieltjesIntegrable_of_bddAbove
-    (fun _ ↦ hV.stronglyMeasurable_uncurry.comp_measurable measurable_prodMk_right)
-    fun ω t ↦ (h ω t).mono (image_mono Ioc_subset_Iic_self)
+    (h : ∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) : StieltjesIntegrable V A :=
+  TauCeti.stieltjesIntegrable_of_bddAbove
+    (fun _ ↦ hV.stronglyMeasurable_uncurry.comp_measurable measurable_prodMk_right) h
 
-variable [NormedSpace ℝ E] [NormedSpace ℝ F] [NormedSpace ℝ G]
+variable [OrderBot ι] [NormedSpace ℝ E] [NormedSpace ℝ F] [NormedSpace ℝ G]
 
-/-- The Stieltjes integral process of a strongly progressive process against a strongly adapted
-process of finite variation is strongly adapted. The space of values of the integrand need not be
-separable. -/
+/-- Let `A` be a strongly adapted process of finite variation. The Stieltjes integral process of a
+strongly progressive process which is Stieltjes integrable against `A` is strongly adapted. The
+space of values of the integrand need not be separable. -/
 theorem StronglyAdapted.stieltjesIntegralProcess (hA : StronglyAdapted 𝓕 A)
     (hA_fv : HasFiniteVariation A) (hV : IsStronglyProgressive 𝓕 V)
     (hVA : StieltjesIntegrable V A) (B : E →L[ℝ] F →L[ℝ] G) :
-    StronglyAdapted 𝓕 (stieltjesIntegralProcess B V A) := by
+    StronglyAdapted 𝓕 (B.stieltjesIntegralProcess V A) := by
   have hv (ω : Ω) := (hA_fv.locallyBoundedVariationOn ω).boundedVariationOn_comp_min
   have h_eq (ω : Ω) (t : ι) := (hA_fv.locallyBoundedVariationOn ω).stieltjesMeasureIic_eq t
   have h := hV.stronglyAdapted_setIntegral_stieltjesMeasure hA hv hA_fv.isRightContinuous ⊥
     (fun ω t ↦ h_eq ω t ▸ (hVA ω t).restrict) B
-  simpa only [← h_eq, ← stieltjesIntegral_def, ← stieltjesIntegralProcess_apply] using h
+  simpa only [← h_eq, ← stieltjesIntegral_def,
+    ← ContinuousLinearMap.stieltjesIntegralProcess_apply] using h
 
 end MeasureTheory

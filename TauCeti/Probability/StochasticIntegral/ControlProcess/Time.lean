@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.LevelLocalizer
+public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 public import TauCeti.Probability.StochasticIntegral.SqNormIntegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 import TauCeti.Probability.Process.HittingTime.Monotone
@@ -45,6 +46,8 @@ concern the open interval `(⊥, τ_k)`.
   sequence for every measure.
 * `TauCeti.ofReal_lt_of_lt_controlTime`, `TauCeti.setLIntegral_controlTime_le`: `A_t < k` for
   `t < τ_k`, and `∫_{(⊥, τ_k)} ‖V‖² dA ≤ k`. They need no hypothesis on `A` and `V`.
+* `TauCeti.leftValue_controlTime_le`, `MeasureTheory.Measure.controlNormSq_controlTime_le`: hence
+  `A_{τ_k-} ≤ k`, and the squared control seminorm of `V` at `τ_k` is at most `k² P(Ω)`.
 
 ## Implementation notes
 
@@ -206,6 +209,20 @@ theorem setLIntegral_controlTime_le (A : ι → Ω → ℝ) (V : ι → Ω → E
   rw [Measure.setLIntegral_setOf_lt_coe_lt_eq_iSup]
   exact iSup₂_le fun t ht ↦
     (setLIntegral_le_controlBound A V t ω).trans (controlBound_lt_of_lt_controlTime ht).le
+
+/-- The left value of `A` at its localizing time of level `k` is at most `k`. -/
+theorem leftValue_controlTime_le (A : ι → Ω → ℝ) (V : ι → Ω → E) (k : ℕ) (ω : Ω) :
+    leftValue A (controlTime A V k) ω ≤ k :=
+  leftValue_le_iff.2 fun _ ht ↦ (ofReal_lt_of_lt_controlTime ht).le
+
+/-- The squared control seminorm of `V` at its localizing time of level `k` is at most
+`k ^ 2 * P univ`. No regularity of `A` and `V` is needed. -/
+theorem _root_.MeasureTheory.Measure.controlNormSq_controlTime_le {mΩ : MeasurableSpace Ω}
+    (P : Measure Ω) (A : ι → Ω → ℝ) (V : ι → Ω → E) (k : ℕ) :
+    P.controlNormSq A (controlTime A V k) V ≤ k ^ 2 * P univ := by
+  rw [Measure.controlNormSq_def, ← lintegral_const, sq]
+  exact lintegral_mono fun ω ↦
+    mul_le_mul' (leftValue_controlTime_le A V k ω) (setLIntegral_controlTime_le A V k ω)
 
 /-! ### The localizing times are stopping times tending to `⊤` -/
 
