@@ -294,8 +294,8 @@ theorem characterMap_comp_characterMap (p' : X' →ₗ[ℤ] X'') (p : X →ₗ[�
   obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x
   simp
 
-/-- The homomorphisms of character groups, written multiplicatively as in the coordinate rings of the
-tori, compose. -/
+/-- The homomorphisms of character groups, written multiplicatively as in the coordinate rings of
+the tori, compose. -/
 @[simp]
 theorem toMultiplicative_characterMap_comp (p' : X' →ₗ[ℤ] X'') (p : X →ₗ[ℤ] X') :
     (M'.characterMap M'' p').toMultiplicative.comp (M.characterMap M' p).toMultiplicative =
