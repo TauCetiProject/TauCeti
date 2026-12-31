@@ -79,6 +79,8 @@ its infinite coordinate is the identity point, not zero.
 * `TauCeti.AdelicPoints.localProjection`, `TauCeti.AdelicPoints.infinitePlaceProjection`: the
   components at a finite and at an infinite place, factoring through
   `TauCeti.AdelicPoints.finiteLocalProjection` and `TauCeti.AdelicPoints.infiniteLocalProjection`.
+* `TauCeti.AdelicPoints.exists_finiteLocalProjection_eq_and_forall_ne`: the component of a finite
+  adelic point at one finite place can be replaced by any point of `G(K_v)`.
 * `TauCeti.AdelicPoints.localProjection_diagonal`,
   `TauCeti.AdelicPoints.infinitePlaceProjection_diagonal`: the local components of a rational point
   are its images in the local points.
@@ -232,6 +234,15 @@ theorem mapDomain_finiteDiagonal (φ : H →ₐc[K] H') (g : WithConv (H' →ₐ
     BialgHom.mapDomain φ (finiteDiagonal R K H' g) =
       finiteDiagonal R K H (BialgHom.mapDomain φ g) :=
   BialgHom.mapDomain_mapValue_apply φ (Algebra.ofId K (FiniteAdeleRing R K)) g
+
+variable (R) in
+/-- A homomorphism of affine groups carries rational points to rational points, inside the finite
+adelic points. -/
+theorem range_finiteDiagonal_le_comap_mapDomain {H H' : Type*} [Semiring H] [HopfAlgebra K H]
+    [Semiring H'] [HopfAlgebra K H'] (φ : H →ₐc[K] H') :
+    (finiteDiagonal R K H').range ≤ (finiteDiagonal R K H).range.comap (BialgHom.mapDomain φ) := by
+  rintro _ ⟨g, rfl⟩
+  exact ⟨BialgHom.mapDomain φ g, (mapDomain_finiteDiagonal R φ g).symm⟩
 
 /-! ### The class set -/
 
@@ -410,6 +421,25 @@ theorem localProjection_diagonal (v : HeightOneSpectrum R) (g : WithConv (H →�
     localProjection R K H v (diagonal R K H g) =
       (AlgHom.mapValue (Algebra.ofId K (v.adicCompletion K)) g : LocalPoints R K H v) := by
   rw [localProjection_apply, finiteProjection_diagonal, finiteLocalProjection_finiteDiagonal]
+
+/-- **The component of a finite adelic point at one place can be replaced.** For a finite adelic
+point `y` and a point `g` of `G(K_v)` there is a finite adelic point whose component at `v` is `g`
+and whose components at all other finite places are those of `y`. -/
+theorem exists_finiteLocalProjection_eq_and_forall_ne (y : FiniteAdelicPoints R K H)
+    (v : HeightOneSpectrum R) (g : LocalPoints R K H v) :
+    ∃ x : FiniteAdelicPoints R K H, finiteLocalProjection R K H v x = g ∧
+      ∀ w ≠ v, finiteLocalProjection R K H w x = finiteLocalProjection R K H w y := by
+  -- With `e` the idempotent of `𝔸_{K,f}` at `v`, the point sends `h` to `e (g h) + (1 - e) (y h)`.
+  let a : H →ₗ[K] FiniteAdeleRing R K :=
+    (FiniteAdeleRing.single K v).toLinearMap ∘ₗ g.ofConv.toLinearMap +
+      LinearMap.mulRight K (1 - FiniteAdeleRing.single K v 1) ∘ₗ y.ofConv.toLinearMap
+  have hv (h : H) : a h v = g h := by simp [a]
+  have hw (w) (hw : w ≠ v) (h : H) : a h w = y h w := by simp [a, hw]
+  let f : H →ₐ[K] FiniteAdeleRing R K := .ofLinearMap a
+    (FiniteAdeleRing.ext K fun w ↦ by obtain rfl | h := eq_or_ne w v <;> simp [*])
+    fun x y ↦ FiniteAdeleRing.ext K fun w ↦ by obtain rfl | h := eq_or_ne w v <;> simp [*]
+  exact ⟨toConv f, WithConv.ext <| AlgHom.ext fun h ↦ by simpa [f] using hv h,
+    fun w h ↦ WithConv.ext <| AlgHom.ext fun x ↦ by simpa [f] using hw w h x⟩
 
 /-- The component at an infinite place `w` of the infinite diagonal image of a rational point
 is its image in `G(K_w)`. -/

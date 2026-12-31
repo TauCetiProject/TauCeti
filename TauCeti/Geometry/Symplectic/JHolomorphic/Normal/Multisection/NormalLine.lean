@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Multisection.Unbranched
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Vanishing
 
@@ -39,6 +40,11 @@ If `c₁(N)[S] ≤ 0` and the normal operator is nondegenerate on the finite unb
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Multisection.Unbranched`. Here the genus of the
 components of the multisection is not restricted.
 
+A normal multisection of degree one is a `C¹` solution of the normal equation `D_N s = 0`. If it
+vanishes at points `x i` through which `f` has nonzero incidence sign, it is the zero section
+(`TauCeti.SmoothEmbedding.eq_singleton_zero_of_normalIncidenceSign_ne_zero`), whatever the genus of
+`S` and the degree of `N`.
+
 ## Main results
 
 * `TauCeti.SmoothEmbedding.snd_eq_zero_of_evalFundamentalClass_neg`: closed curves in a normal line
@@ -47,6 +53,8 @@ components of the multisection is not restricted.
   normal line of a torus nondegenerate on its covers lie on the zero section.
 * `TauCeti.SmoothEmbedding.eq_replicate_zero_of_evalFundamentalClass_nonpos`: confinement of normal
   multisections of a normal line of nonpositive degree.
+* `TauCeti.SmoothEmbedding.eq_singleton_zero_of_normalIncidenceSign_ne_zero`: confinement of normal
+  multisections of degree one through points of nonzero incidence sign.
 
 ## References
 
@@ -268,5 +276,42 @@ theorem eq_replicate_zero_of_evalFundamentalClass_nonpos [PreconnectedSpace S]
       (by simp) hdim hf)
     (f.contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator J hn hdim hJ hf)
     h hZ hR hdeg hgap x
+
+omit [ConnectedSpace S] in
+/-- **Confinement of normal multisections of degree one.** Let `f` be a pseudoholomorphic embedding
+of a closed Riemann surface `S`, let `A` be a finite bundle atlas of its complex normal line `N`,
+and let `ν i`, `μ i` be the coefficients of the normal operator `D_N` in the charts of `A`. If the
+incidence sign of `f` through the points `x i` is nonzero, a normal multisection of `N` of degree
+one which contains `0` over every `x i` is the zero section. -/
+theorem eq_singleton_zero_of_normalIncidenceSign_ne_zero
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    {ι : Type*} [Finite ι] {x : ι → S}
+    (hsign : f.normalIncidenceSign P ℂ J hn hdim hJ hf x ≠ 0)
+    (A : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      FiniteBundleAtlas ℂ S ℂ (JN).Fiber) {ν μ : Fin A.n → ℂ → ℂ}
+    (hZ : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+      ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder DN i z v 1 = ν i z * v + μ i z * conj v)
+    {R : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      ∀ x, Multiset ((JN).Fiber x)}
+    (hR : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      A.IsNormalMultisection ν μ 1 R)
+    (hx : ∀ i, 0 ∈ R (x i)) (z : S) : R z = {0} := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+  have := hNs
+  have : IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y) :=
+    .of_le (n := ∞) (by simp)
+  obtain ⟨s, hs, hs0, rfl⟩ := (A.isNormalMultisection_one_iff
+    (isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f) (hn := hn) P ℂ
+      (by simp) hdim hf) hZ).1 hR
+  rw [eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_normalIncidenceSign_ne_zero f J hn hdim hJ
+    hf hsign hs hs0 fun i ↦ (Multiset.mem_singleton.1 (hx i)).symm]
+  simp only [Pi.zero_apply]
 
 end TauCeti.SmoothEmbedding

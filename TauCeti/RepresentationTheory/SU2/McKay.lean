@@ -46,7 +46,9 @@ such as the trivial representation, is therefore connected and is a simply-laced
 type `A`, `D` or `E`: see
 `connected_diagramGraph_submatrix_two_smul_one_sub_mcKayMatrix_su2DefiningRepresentation` and
 `existsUnique_dynkinType_submatrix_two_smul_one_sub_mcKayMatrix_su2DefiningRepresentation`, in the
-namespace `Subgroup`.
+namespace `Subgroup`. The whole McKay form `2 • 1 - M` is then the generalized Cartan matrix of a
+valid affine simply-laced diagram, with `i₀` at the affine node and the degrees as marks:
+`exists_affineDynkinType_two_smul_one_sub_mcKayMatrix_su2DefiningRepresentation`.
 
 ## References
 
@@ -234,6 +236,28 @@ theorem existsUnique_dynkinType_submatrix_two_smul_one_sub_mcKayMatrix_su2Defini
         H.su2DefiningRepresentation.mcKayMatrix.map (Nat.cast : ℕ → ℤ)).submatrix
           (Subtype.val : {i // i ≠ i₀} → _) Subtype.val) a b = t.cartanMatrix (e a) (e b) := by
   have h := FDRep.existsUnique_dynkinType_submatrix_two_smul_one_sub_mcKayMatrix _
+    H.injective_ρ_fdRepOf_su2DefiningRepresentation
+    H.character_inv_fdRepOf_su2DefiningRepresentation
+    H.finrank_fdRepOf_su2DefiningRepresentation
+    (by rw [FDRep.of_ρ']; exact H.mcKayMatrix_su2DefiningRepresentation_apply_self_eq_zero hH) hi₀
+  rwa [FDRep.of_ρ'] at h
+
+/-- **The McKay correspondence for a finite subgroup of `SU(2)` containing `-1`**: the McKay form
+`2 • 1 - M` is the generalized Cartan matrix of a valid affine simply-laced diagram `t`, after a
+relabelling `e` of the irreducible representations by the nodes of `t` that sends a given vertex
+`i₀` with `δ i₀ = 1`, such as the trivial representation, to the affine node; the degree of each
+irreducible representation is then the mark of its node. This applies in particular when `H` acts
+irreducibly on `ℂ²` (`Subgroup.SU2_center_le_of_isIrreducible_su2DefiningRepresentation`). -/
+theorem exists_affineDynkinType_two_smul_one_sub_mcKayMatrix_su2DefiningRepresentation
+    (hH : center SU2 ≤ H) {i₀ : Fin (Nat.card (ConjClasses H))}
+    (hi₀ : characterDegree ℂ i₀ = 1) :
+    ∃ t : AffineDynkinType, t.Valid ∧ ∃ e : Fin (Nat.card (ConjClasses H)) ≃ Fin t.nodes,
+      e i₀ = t.affineNode ∧
+      (∀ i j, ((2 : ℤ) • (1 : Matrix _ _ ℤ) -
+        H.su2DefiningRepresentation.mcKayMatrix.map (Nat.cast : ℕ → ℤ) : Matrix _ _ ℤ) i j =
+          t.cartanMatrix (e i) (e j)) ∧
+      ∀ i, (characterDegree ℂ i : ℤ) = t.marks (e i) := by
+  have h := FDRep.exists_affineDynkinType_two_smul_one_sub_mcKayMatrix _
     H.injective_ρ_fdRepOf_su2DefiningRepresentation
     H.character_inv_fdRepOf_su2DefiningRepresentation
     H.finrank_fdRepOf_su2DefiningRepresentation

@@ -235,7 +235,7 @@ theorem toIdeal_eq_span_coinvariants_counit_eq_zero_of_isLinearlyReductive
   rw [Comodule.corestrict_coact_apply, Comodule.instSelf_coact]
   induction Coalgebra.comul (R := k) h with
   | add y z hy hz => simp only [map_add, hy, hz]
-  | tmul a b => simp [BialgHom.toCoalgHom_apply]
+  | tmul a b => simp
 
 /-- **The canonical map of a linearly reductive closed subgroup is bijective.** For a linearly
 reductive closed subgroup `N` of an affine group `G` over a field, with `B = O(G)^N`, the canonical

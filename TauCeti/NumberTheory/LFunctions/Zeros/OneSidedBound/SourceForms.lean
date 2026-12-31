@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.ClassCount
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.FreeLevel
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Source
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.FreeLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RowLevel
@@ -44,8 +43,6 @@ semistandard tableaux of the source diagrams.
 
 * `TauCeti.OneSidedBound.AdmissibleData.mem_sourceForms_iff`: a coinduced function is a source form
   exactly when it is invariant under right translation by the source level.
-* `TauCeti.OneSidedBound.AdmissibleData.sourceForms_eq_weightSpace`: the source forms are the
-  invariants of the source level.
 * `TauCeti.OneSidedBound.AdmissibleData.sourceLevel_le_integralOn`: the source level is integral at
   every set of places.
 * `TauCeti.OneSidedBound.AdmissibleData.schurRep_sourceWeightDiagram_of_notMem_aPlaces`: the source
@@ -183,30 +180,22 @@ abbrev sourceForms : Submodule ℂ (Representation.coindV (X₀).finiteRationalE
     ((X₀).coefficientRep D.sourceWeightRep)) :=
   (X₀).algebraicModularFormsOfLevel D.sourceWeightRep D.sourceLevel 1
 
-/-- The source forms are the invariants of the source level in the space of coinduced functions:
-smoothness is automatic, the level being open. -/
-theorem sourceForms_eq_weightSpace : D.sourceForms =
-    Representation.weightSpace ((Representation.coind (X₀).finiteRationalEmbedding
-      ((X₀).coefficientRep D.sourceWeightRep)).comp D.sourceLevel.subtype) 1 :=
-  (X₀).algebraicModularFormsOfLevel_one_of_isOpen _ D.isUnitaryLevel_sourceLevel.isOpen
-
 /-- **Membership in the source forms.** A coinduced function is a source form exactly when it is
 invariant under right translation by the source level: smoothness is automatic, the level being
 open. -/
 theorem mem_sourceForms_iff {φ : Representation.coindV (X₀).finiteRationalEmbedding
     ((X₀).coefficientRep D.sourceWeightRep)} :
-    φ ∈ D.sourceForms ↔ ∀ (u : D.sourceLevel) (g), φ.val (g * u) = φ.val g := by
-  rw [D.sourceForms_eq_weightSpace, Representation.mem_weightSpace_coind_comp_subtype_iff]
-  simp only [one_apply, one_smul]
+    φ ∈ D.sourceForms ↔ ∀ (u : D.sourceLevel) (g), φ.val (g * u) = φ.val g :=
+  (X₀).mem_algebraicModularFormsOfLevel_one_iff_of_isOpen D.sourceWeightRep
+    D.isUnitaryLevel_sourceLevel.isOpen
 
 /-- **The dimension of the source forms** is the number of rational classes of the source level
 times the number of tuples of bounded semistandard tableaux of the source diagrams. -/
 theorem finrank_sourceForms : finrank ℂ D.sourceForms =
     Nat.card (DoubleCoset.Quotient
       ((X₀).finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n₀))) D.sourceLevel) *
-      Fintype.card (∀ τ : InfinitePlace E, BoundedSSYT n₀ (D.sourceWeightDiagram τ)) := by
-  rw [(X₀).finrank_algebraicModularFormsOfLevel_eq_natCard_mul D.sourceWeightRep
-    D.isUnitaryLevel_sourceLevel.isOpen D.mackeySubgroup_sourceLevel_eq_bot,
-    (WeylCoord.toCoords _ _).finrank_eq, finrank_fintype_fun_eq_card]
+      Fintype.card (∀ τ : InfinitePlace E, BoundedSSYT n₀ (D.sourceWeightDiagram τ)) :=
+  (X₀).finrank_algebraicModularFormsOfLevel_schurWeightRep (P.hostCMType (22 * D.e))
+    D.sourceWeightDiagram 0 D.isUnitaryLevel_sourceLevel.isOpen D.mackeySubgroup_sourceLevel_eq_bot
 
 end TauCeti.OneSidedBound.AdmissibleData

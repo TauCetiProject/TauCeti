@@ -64,6 +64,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `exists_zsmul_ne_zero_homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop` in the
   namespace `TauCeti.IsAdaptedPseudoGradient`: over `ℤ`, the kernel of `i_*` is not killed by an
   integer which the homotopy groups of `Y` detect.
+* `exists_ne_zero_homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop_zmod_two` in
+  the namespace `TauCeti.IsAdaptedPseudoGradient`: over `ℤ/2`, the kernel of `i_*` is nonzero if
+  `π₂(Y)` is nontrivial or squaring is not onto some `π_{ℓ+3}(Y)`.
 * `TauCeti.IsMorse.exists_dgMorseConstContractibleLoopPullbackDoubleLoopHomologyIso`: a Morse
   function on a closed connected manifold has such a DG Morse complex, with `Y = M`.
 * `exists_zsmul_ne_zero_homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop` in the
@@ -432,6 +435,59 @@ theorem exists_zsmul_ne_zero_homologyMap_dgMorseComplexRowFiniteDirectHom_constC
   exact ⟨n, z', hz', fun h0 ↦ hdz' ((int_smul_eq_zsmul _ _ _).trans h0)⟩
 
 end Integral
+
+/-! ### Mod 2 coefficients -/
+
+/-- **The constant loops kill a nonzero class** of DG Morse homology, over `ℤ/2`. In the setting of
+`homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop` with coefficients in `ℤ/2`, if
+`π₂(Y, y₀)` is nontrivial or squaring is not onto some `π_{ℓ+3}(Y, y₀)`, then the kernel of
+`i_* : H(M; i^* 𝓕) → H(𝓛₀Y; 𝓕)` is nonzero in some degree `-n`. -/
+theorem exists_ne_zero_homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop_zmod_two
+    {ι : Type*} (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
+    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+    (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
+    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+    {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) (ZMod 2)}
+    {N : BrownModel Y y₀ K (ZMod 2) (criticalPoints 𝓘(ℝ, E) f)
+      fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)}
+    (hN : N.cocycle = (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite)
+    (N' : BrownModel (contractibleLoops Y) (constContractibleLoop y₀) K (ZMod 2) P indP)
+    (ψ : RowFiniteContinuationCocycle
+      ((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map
+        (loopChainMap (ZMod 2) constContractibleLoop rfl)) N'.cocycle)
+    {k : criticalPoints 𝓘(ℝ, E) f → cubicalChainModule
+      (MoorePathFrom (contractibleLoops Y) (constContractibleLoop y₀)) K (ZMod 2)}
+    (hk_mem : ∀ x : criticalPoints 𝓘(ℝ, E) f, k x ∈ cubicalChainModuleGrading
+      (MoorePathFrom (contractibleLoops Y) (constContractibleLoop y₀)) K (ZMod 2)
+        (-(manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - 1))
+    (hk : ∀ x : criticalPoints 𝓘(ℝ, E) f, cubicalChainModuleDifferential
+        (MoorePathFrom (contractibleLoops Y) (constContractibleLoop y₀)) K (ZMod 2) (k x) +
+        rowFiniteSignedMap (R := ZMod 2)
+          (A := loopChainAlgebra (contractibleLoops Y) (constContractibleLoop y₀) (ZMod 2))
+          (𝒜 := cubicalChainGrading
+            (MooreLoopSpace (contractibleLoops Y) (constContractibleLoop y₀)) (ZMod 2)) k
+          (((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map
+            (loopChainMap (ZMod 2) constContractibleLoop rfl)).m x) =
+      cubicalChainModuleLinearMap (ZMod 2) (MoorePathFrom.map constContractibleLoop rfl)
+          (N.comparison x) -
+        Finsupp.linearCombination
+          (loopChainAlgebra (contractibleLoops Y) (constContractibleLoop y₀) (ZMod 2))
+          N'.comparison (ψ.ν x))
+    (hY : Nontrivial (π_ 2 Y y₀) ∨
+      ∃ ℓ : ℕ, ¬ Function.Surjective fun a : π_ (ℓ + 3) Y y₀ ↦ a ^ 2) :
+    ∃ n : ℕ, ∃ z, (homologyMap (hX.dgMorseComplexRowFiniteDirectHom hf hc hdense hθ
+        constContractibleLoop rfl ψ (fibrationLocalSystem (ZMod 2)
+          (ContinuousMap.const Unit (constContractibleLoop y₀)) (constContractibleLoop y₀)))
+        (-(n : ℤ))).hom z = 0 ∧ z ≠ 0 := by
+  -- `ψ` starts at the cocycle of the copy of `N`, which reduces to the Barraud–Cornea cocycle.
+  obtain ⟨n, z, hz, hz₀⟩ :=
+    BrownModel.exists_ne_zero_homologyMap_directMap_constContractibleLoop_zmod_two Y y₀ hY
+      (N.copy _ hN) N' ψ hk_mem hk
+  obtain ⟨z', hz', h⟩ :=
+    hX.exists_homologyMap_dgMorseComplexRowFiniteDirectHom_eq_zero_and_smul_ne_zero hf hc hdense hθ
+      _ _ ψ _ (1 : ZMod 2) _ ⟨z, hz, smul_ne_zero one_ne_zero hz₀⟩
+  exact ⟨n, z', hz', (smul_ne_zero_iff.1 h).2⟩
 
 end IsAdaptedPseudoGradient
 

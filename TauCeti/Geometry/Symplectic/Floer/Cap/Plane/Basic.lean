@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
-public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
+public import TauCeti.Geometry.Symplectic.Floer.Plane.End.HeightChart.Basic
 public import TauCeti.Topology.Homotopy.AsymptoticCylinder
-import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 
 /-!
 # The cap class of a PSS plane
@@ -23,10 +22,12 @@ its orbit, which is the difference of this cap class and the reference cap class
 group `Γ` (as in `TauCeti.Geometry.Symplectic.Floer.Cap.Unit`). This file constructs the cap.
 
 The end loops of a plane form a cylinder in the coordinates `(s, t)`
-(`TauCeti.Floer.PSSPlane.endLoopMap`). As `s → -∞` the circles `φ(ε s + i t)` shrink to the pole
-`0`, so for a map `u` continuous at the pole the end loops converge to the constant loop at
-`u(0)`, jointly in `t` (`TauCeti.Floer.PSSPlane.tendsto_endLoopMap_atBot`); as `s → +∞` they
-converge to the loop `γ` of the orbit by hypothesis. The cylinder therefore traces a free
+(`TauCeti.Floer.PSSPlane.endLoopMap`, in
+`TauCeti.Geometry.Symplectic.Floer.Plane.End.HeightChart.Basic`). As `s → -∞` the circles
+`φ(ε s + i t)` shrink to the pole `0`, so for a map `u` continuous at the pole the end loops
+converge to the constant loop at `u(0)`, jointly in `t`
+(`TauCeti.Floer.PSSPlane.tendsto_endLoopMap_atBot`); as `s → +∞` they converge to the loop `γ` of
+the orbit by hypothesis. The cylinder therefore traces a free
 homotopy of loops from the constant loop at `u(0)` to `γ`
 (`TauCeti.Floer.PSSPlane.endLoopHomotopy`, an instance of `TauCeti.asymptoticLoopHomotopy`).
 The constant loop has the trivial cap, the identity morphism of the fundamental groupoid of the
@@ -66,8 +67,6 @@ plane is counted
 
 ## Main definitions
 
-* `TauCeti.Floer.PSSPlane.endLoopMap`: the end loops of a map of the plane, as a map of the
-  cylinder.
 * `TauCeti.Floer.PSSPlane.endLoopHomotopy`: the free homotopy of loops traced by the end loops of
   a plane, from the constant loop at the image of the pole to the asymptotic loop.
 * `TauCeti.Floer.PSSPlane.rawCap`, `TauCeti.Floer.PSSPlane.capClass`,
@@ -117,76 +116,6 @@ section Raw
 
 variable {X : Type*} [TopologicalSpace X] {y : X} {u : ℝ × ℝ → X} {γ : Path y y}
 
-omit [TopologicalSpace X] in
-/-- The **end loops of a map of the plane**: the map `(s, t) ↦ u(φ(ε s + i t))` of the cylinder
-read through the end lift `φ` of the plane, in the real coordinates `ℝ × ℝ` of `ℂ`. Its loop at
-height `s` is the loop `t ↦ u(φ(ε s + i t))` along the circle of radius `exp (2π s)`. These are
-the end coordinates `u ∘ realChart φ` of the plane, with the height scaled by the sign `ε`. -/
-def endLoopMap (p : PSSPlane) (u : ℝ × ℝ → X) (z : ℝ × ℝ) : X :=
-  (u ∘ realChart p.cylindricalEndLift) (p.endSign * z.1, z.2)
-
-omit [TopologicalSpace X] in
-@[simp]
-theorem endLoopMap_apply (p : PSSPlane) (u : ℝ × ℝ → X) (z : ℝ × ℝ) :
-    p.endLoopMap u z =
-      u (Complex.equivRealProdCLM (p.cylindricalEndLift (↑(p.endSign * z.1) + ↑z.2 * Complex.I))) :=
-  congrArg u (realChart_mk _ _ _)
-
-omit [TopologicalSpace X] in
-/-- The end loops of a constant map of the plane are constant. -/
-@[simp]
-theorem endLoopMap_const (p : PSSPlane) (y : X) : p.endLoopMap (fun _ ↦ y) = fun _ ↦ y :=
-  (rfl)
-
-/-- The end loops of a continuous family of maps of the plane are continuous jointly in the
-member, the height and the angle. -/
-theorem continuous_endLoopMap_family (p : PSSPlane) {Λ : Type*} [TopologicalSpace Λ]
-    {u : Λ → ℝ × ℝ → X} (hu : Continuous fun q : Λ × ℝ × ℝ ↦ u q.1 q.2) :
-    Continuous fun q : Λ × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2 :=
-  hu.comp (continuous_fst.prodMk ((contDiff_realChart
-    (p.contDiff_cylindricalEndLift (n := 0))).continuous.comp (by fun_prop)))
-
-/-- The end loops of a continuous map of the plane are continuous jointly in the height and the
-angle. -/
-theorem continuous_endLoopMap (p : PSSPlane) (hu : Continuous u) :
-    Continuous (p.endLoopMap u) :=
-  (p.continuous_endLoopMap_family (u := fun _ : Unit ↦ u) (hu.comp continuous_snd)).comp
-    (Continuous.prodMk_right ())
-
-omit [TopologicalSpace X] in
-/-- The end loops of a map of the plane have period one in the angle, so they are loops on
-`[0, 1]`. -/
-theorem periodic_endLoopMap (p : PSSPlane) (u : ℝ × ℝ → X) (s : ℝ) :
-    Function.Periodic (fun t ↦ p.endLoopMap u (s, t)) 1 :=
-  p.periodic_comp_realChart_cylindricalEndLift u (p.endSign * s)
-
-omit [TopologicalSpace X] in
-/-- As the height `s` tends to `-∞`, the points `φ(ε s + i t)` of the end lift shrink to the pole
-`0`, jointly with the angular coordinate. -/
-private theorem tendsto_endPoint_atBot (p : PSSPlane) (l : Filter ℝ) :
-    Tendsto (fun z : ℝ × ℝ ↦
-      Complex.equivRealProdCLM (p.cylindricalEndLift (↑(p.endSign * z.1) + ↑z.2 * Complex.I)))
-      (atBot ×ˢ l) (𝓝 0) := by
-  -- The norm of the point of the end lift is `exp (2π s)`, which tends to `0`.
-  have hnorm : Tendsto (fun z : ℝ × ℝ ↦ Complex.equivRealProdCLM.symm
-      (realChart p.cylindricalEndLift (p.endSign * z.1, z.2))) (atBot ×ˢ l) (𝓝 0) := by
-    refine tendsto_zero_iff_norm_tendsto_zero.2 ?_
-    have hexp : Tendsto (fun z : ℝ × ℝ ↦ Real.exp (2 * Real.pi * z.1)) (atBot ×ˢ l) (𝓝 0) :=
-      Real.tendsto_exp_atBot.comp ((tendsto_id.const_mul_atBot (by positivity)).comp tendsto_fst)
-    refine hexp.congr fun z ↦ ?_
-    rw [norm_symm_realChart_cylindricalEndLift, ← mul_assoc p.endSign, endSign_mul_endSign,
-      one_mul]
-  have h0 : Complex.equivRealProdCLM (0 : ℂ) = 0 := map_zero _
-  exact ((h0 ▸ Complex.equivRealProdCLM.continuous.tendsto 0).comp hnorm).congr fun z ↦ by
-    rw [Function.comp_apply, Complex.equivRealProdCLM.apply_symm_apply, realChart_mk]
-
-/-- **The end loops of a plane shrink to the image of the pole.** As the height `s` tends to
-`-∞`, the circles `φ(ε s + i t)` of the end lift shrink to `0`, so for a map `u` continuous at
-`0` the end loops converge to `u(0)`, jointly with the angular coordinate. -/
-theorem tendsto_endLoopMap_atBot (p : PSSPlane) (hu : ContinuousAt u 0) (l : Filter ℝ) :
-    Tendsto (p.endLoopMap u) (atBot ×ˢ l) (𝓝 (u 0)) :=
-  (hu.tendsto.comp (p.tendsto_endPoint_atBot l)).congr fun z ↦ (p.endLoopMap_apply u z).symm
-
 /-- **The free homotopy of loops traced by the end loops of a plane.** Let `u` be a continuous map
 of the plane, in the real coordinates `ℝ × ℝ` of `ℂ`, whose end loops `t ↦ u(φ(ε s + i t))`
 converge to the loop `γ` as `s → +∞`, jointly with the angular coordinate. Then the end loops,
@@ -222,7 +151,9 @@ theorem endLoopHomotopy_apply_of_apply (p : PSSPlane) {Z : Type*} [TopologicalSp
     (hγ' : ∀ t : unitInterval, Tendsto (p.endLoopMap u') (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ' t)))
     (h : ∀ z, u z = v (u' z)) (hγγ' : ∀ t, γ t = v (γ' t)) (q : unitInterval × unitInterval) :
     p.endLoopHomotopy hu hγ q = v (p.endLoopHomotopy hu' hγ' q) :=
-  asymptoticLoopHomotopy_apply_of_apply v _ _ _ _ _ _ _ _ (fun _ ↦ h _) (fun _ ↦ h 0) hγγ' q
+  asymptoticLoopHomotopy_apply_of_apply v _ _ _ _ _ _ _ _
+    (fun _ ↦ by simp only [endLoopMap_eq_comp_heightChart, Function.comp_apply, h]) (fun _ ↦ h 0)
+    hγγ' q
 
 /-- **The raw cap of a plane.** For a continuous map `u` of the plane whose end loops converge to
 the loop `γ`, the cap of `γ` swept by the end loops: the trivial cap of the constant loop at the
@@ -246,18 +177,6 @@ theorem rawCap_const (p : PSSPlane) :
       (fun _ ↦ by simpa using tendsto_const_nhds) = 𝟙 _ := by
   rw [rawCap_def, endLoopHomotopy, asymptoticLoopHomotopy_eq_refl _ _ _ _ fun _ _ ↦ by simp]
   exact RawCap.transportAlong_refl _
-
-/-- **The end loops of a continuous family of planes shrink to the images of the pole**, locally
-uniformly in the member: for maps `u μ` of the plane, continuous jointly in the member and the
-point at `(μ, 0)`, the end loops of `u ν` converge to `u μ (0)` as `ν → μ` and the height tends to
-`-∞`. -/
-theorem tendsto_endLoopMap_atBot_of_continuous (p : PSSPlane) {Λ : Type*} [TopologicalSpace Λ]
-    {u : Λ → ℝ × ℝ → X} {μ : Λ} (hu : ContinuousAt (fun q : Λ × ℝ × ℝ ↦ u q.1 q.2) (μ, 0))
-    (l : Filter ℝ) :
-    Tendsto (fun q : Λ × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2) (𝓝 μ ×ˢ (atBot ×ˢ l))
-      (𝓝 (u μ 0)) :=
-  (hu.tendsto.comp (tendsto_fst.prodMk_nhds ((p.tendsto_endPoint_atBot l).comp
-    tendsto_snd))).congr fun q ↦ (p.endLoopMap_apply (u q.1) q.2).symm
 
 /-- **The end loops of a continuous family of planes trace a continuous family of free homotopies
 of loops.** For maps `u μ` of the plane, continuous jointly in the member and the point, whose end
@@ -349,13 +268,6 @@ open scoped _root_.Manifold
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞}
   {u : ℝ × ℝ → M}
-
-/-- The end loops of a `C^n` map of the plane into a manifold are `C^n` jointly in the height and
-the angle. -/
-theorem contMDiff_endLoopMap (p : PSSPlane) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I n u) :
-    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (p.endLoopMap u) :=
-  hu.comp ((contDiff_realChart p.contDiff_cylindricalEndLift).comp
-    ((contDiff_const.mul contDiff_fst).prodMk contDiff_snd)).contMDiff
 
 /-- **A plane converging along its end caps its asymptotic loop smoothly.** If the end loops of a
 continuous plane `u` converge to `γ`, and converge in `C¹` to a smooth loop `g`

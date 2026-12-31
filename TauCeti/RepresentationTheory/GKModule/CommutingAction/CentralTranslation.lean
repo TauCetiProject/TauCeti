@@ -61,15 +61,16 @@ variable {k 𝔤 K : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤]
 
 local notation "Z" => Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)
 
-variable [Group K] {Ad : Representation k K 𝔤} [IsLieAction Ad] {M : GKModule Ad V}
-  {G H : Type*} [Group G] [Monoid H] {A : CommutingAction M G} {C : CommutingAction M H}
-
 /-- An action commuting with `𝔤` and `K` commutes with the centre of `U(𝔤)`. -/
-theorem map_centralAction (C : CommutingAction M H) (h : H) (z : Z) (v : V) :
+theorem map_centralAction [Monoid K] {Ad : Representation k K 𝔤} [IsLieAction Ad]
+    {M : GKModule Ad V} {H : Type*} [Monoid H] (C : CommutingAction M H) (h : H) (z : Z) (v : V) :
     C.ρ h (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (C.ρ h v) := by
   let f : V →ₗ⁅k,𝔤⁆ V := { C.ρ h with map_lie' := C.map_lie h _ _ }
   have hf (w : V) : f w = C.ρ h w := congrFun (LieModuleHom.coe_mk ..) w
   rw [← hf, ← hf, UniversalEnvelopingAlgebra.map_centralAction]
+
+variable [Group K] {Ad : Representation k K 𝔤} [IsLieAction Ad] {M : GKModule Ad V}
+  {G H : Type*} [Group G] [Monoid H] {A : CommutingAction M G} {C : CommutingAction M H}
 
 /-- **Finiteness of central translations.** Let `C` be an action on a `(𝔤, K)`-module that commutes
 with the action `A` of `G`. Let `v` be fixed by the subgroup `J` of `G` and killed by an ideal of

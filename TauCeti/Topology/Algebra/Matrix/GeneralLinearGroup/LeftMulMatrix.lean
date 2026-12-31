@@ -6,38 +6,54 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LeftMulMatrix
-public import Mathlib.Topology.Algebra.Module.FiniteDimension
-public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Topology.Algebra.Algebra.LeftMulMatrix
+import Mathlib.Topology.Algebra.Group.Units
 
 /-!
-# Continuity of the left multiplication embedding of units
+# The left multiplication embedding of units is a closed embedding
 
-Let `S` be an algebra over a complete nontrivially normed field `R`, with a finite basis
-`b : Module.Basis ι R S`, and give `S` a Hausdorff vector space topology. The left multiplication
-embedding `TauCeti.unitsLeftMulMatrix b : Sˣ →* GL ι R` is continuous for the topologies of the
-unit groups: the matrix of left multiplication by `x` and the one by `x⁻¹` are linear in `x`,
-respectively `x⁻¹`, on a finite-dimensional space.
+Let `S` be an algebra over a topological commutative ring `R`, with a finite basis
+`b : Module.Basis ι R S`, and give `S` the module topology. The left multiplication embedding
+`Algebra.leftMulMatrix b : S → Matrix ι ι R` is continuous, and closed when `R` is Hausdorff
+(`Algebra.isClosedEmbedding_leftMulMatrix`). So the same holds for the induced homomorphism of unit
+groups `TauCeti.unitsLeftMulMatrix b : Sˣ →* GL ι R`.
 
 ## Main results
 
 * `TauCeti.continuous_unitsLeftMulMatrix`: the left multiplication embedding is continuous.
+* `TauCeti.isClosedEmbedding_unitsLeftMulMatrix`: it is a closed embedding when `R` is Hausdorff.
 -/
 
 public section
 
+open Topology
+
 namespace TauCeti
 
+variable {R S ι : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] [TopologicalSpace R]
+  [IsTopologicalRing R] [Ring S] [Algebra R S] [TopologicalSpace S] [IsModuleTopology R S]
+
 /-- **The left multiplication embedding of units is continuous**: `x ↦ leftMulMatrix b x` from
-`Sˣ` to `GL ι R`, for `S` with a finite basis over a complete nontrivially normed field. -/
+`Sˣ` to `GL ι R`, for `S` with a finite basis and the module topology. -/
 @[fun_prop]
-theorem continuous_unitsLeftMulMatrix {R S ι : Type*} [Fintype ι] [DecidableEq ι]
-    [NontriviallyNormedField R] [CompleteSpace R] [Ring S] [Algebra R S] [TopologicalSpace S]
-    [IsTopologicalAddGroup S] [ContinuousSMul R S] [T2Space S] (b : Module.Basis ι R S) :
+theorem continuous_unitsLeftMulMatrix (b : Module.Basis ι R S) :
     Continuous (unitsLeftMulMatrix b) := by
-  have : FiniteDimensional R S := Module.Finite.of_basis b
   refine (Units.continuous_map (f := (Algebra.leftMulMatrix b).toRingHom.toMonoidHom)
-    (Algebra.leftMulMatrix b).toLinearMap.continuous_of_finiteDimensional).congr fun x => ?_
+    (Algebra.continuous_leftMulMatrix b)).congr fun x ↦ ?_
   ext : 1
+  simp
+
+/-- Over a Hausdorff ring `R`, the unit group of an algebra with a finite basis and the module
+topology is a closed subgroup of `GL ι R`, through left multiplication. -/
+theorem isClosedEmbedding_unitsLeftMulMatrix [T2Space R] (b : Module.Basis ι R S) :
+    IsClosedEmbedding (unitsLeftMulMatrix b) := by
+  have : Module.Finite R S := Module.Finite.of_basis b
+  have := IsModuleTopology.isTopologicalRing R S
+  have := (Algebra.isClosedEmbedding_leftMulMatrix b).isEmbedding.t2Space
+  convert Topology.IsClosedEmbedding.units_map
+    (f := (Algebra.leftMulMatrix b).toRingHom.toMonoidHom)
+    (Algebra.isClosedEmbedding_leftMulMatrix b)
+  ext : 2
   simp
 
 end TauCeti

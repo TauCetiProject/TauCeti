@@ -9,7 +9,7 @@ public import Mathlib.Analysis.MellinTransform
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Multiplicity
 public import TauCeti.Analysis.MellinTransform.SmoothCutoff
 import Mathlib.Analysis.Normed.Group.Tannery
-import TauCeti.Analysis.MellinTransform.Convolution
+import TauCeti.Analysis.MellinTransform.Convolution.Basic
 import TauCeti.Analysis.MellinTransform.Decay
 
 /-!
