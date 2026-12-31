@@ -88,6 +88,8 @@ smooth eigenforms avoids comparing the weak and strong closed extensions of `d_t
   `TauCeti.wittenSpectralCocycles.toDeRhamCohomology_eq_zero_iff`,
   `TauCeti.wittenSpectralCocycles.toDeRhamCohomology_injective_zero`: for `0 ∈ Ω`, the spectral
   subcomplex computes de Rham cohomology.
+* `TauCeti.exists_mem_wittenSpectralCocycles_expSMulEquiv_sub_mem_exactForms`: for `0 ∈ Ω`, every
+  `d_t`-closed form differs from a cocycle of the spectral subcomplex by a `d_t`-exact form.
 * `TauCeti.finrank_pointSpectralSubspace_wittenLaplacian_zero_eq_add`,
   `TauCeti.finrank_pointSpectralSubspace_wittenLaplacian_succ_eq_add`: for `0 ∈ Ω`, a
   finite-dimensional spectral subspace in degree `k` has dimension `b_k + q_{k-1} + q_k`.
@@ -358,6 +360,21 @@ theorem wittenSpectralCocycles.toDeRhamCohomology_surjective (hkl : k + l = m) (
       wittenExtDerivₗ_eq_zero_of_mem_wittenHarmonicForms o f t hkl hh⟩⟩, ?_⟩
   rw [wittenSpectralCocycles.toDeRhamCohomology_apply,
     wittenHarmonicForms.toDeRhamCohomology_apply]
+
+/-- **Closed forms are spectral cocycles up to exact forms.** On a compact oriented Riemannian
+manifold without boundary, let `0 ∈ Ω`. Every `d_t`-closed form `α` differs from a cocycle `s` of
+the spectral subcomplex selected by `Ω` by a `d_t`-exact form: `e^{t f} (α - s)` is exact. This is
+`TauCeti.wittenSpectralCocycles.toDeRhamCohomology_surjective` on forms. -/
+theorem exists_mem_wittenSpectralCocycles_expSMulEquiv_sub_mem_exactForms (hkl : k + l = m)
+    (hΩ : 0 ∈ Ω) {α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k}
+    (hα : wittenExtDerivₗ f t k α = 0) :
+    ∃ s ∈ wittenSpectralCocycles o f t hkl Ω,
+      expSMulEquiv k f t (α - s) ∈ exactForms 𝓘(ℝ, CoordinateSpace n) M k := by
+  obtain ⟨s, hs⟩ := wittenSpectralCocycles.toDeRhamCohomology_surjective o f t hkl hΩ
+    (deRhamCohomology.mk _ k ⟨_, (expSMulEquiv_mem_closedForms_iff f t α).2 hα⟩)
+  rw [eq_comm, wittenSpectralCocycles.toDeRhamCohomology_apply, deRhamCohomology.mk_eq_mk_iff,
+    ← map_sub] at hs
+  exact ⟨s, s.property, hs⟩
 
 /-- The `d_t`-closed part of a finite-dimensional spectral subspace of `Δ_t` selected by a set
 containing `0` has the dimension of de Rham cohomology plus that of its `d_t`-exact part. -/
