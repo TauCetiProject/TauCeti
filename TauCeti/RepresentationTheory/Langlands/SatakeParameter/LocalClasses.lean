@@ -31,6 +31,8 @@ Satake parameter at `v`, and it is empty if there is none.
 * `TauCeti.Langlands.subsingleton_satakeClasses`: there is at most one class.
 * `TauCeti.Langlands.conj_satakeClasses`: the set does not depend on the choice of `ι` in its
   conjugacy class.
+* `TauCeti.Langlands.comap_satakeClasses`: the set is compatible with pull-back, for example from
+  the Galois group to the Weil group.
 
 ## References
 
@@ -102,5 +104,20 @@ theorem conj_satakeClasses {u : W} (hι : ∀ w, ι' w = u * ι w * u⁻¹) :
   obtain ⟨a, q⟩ := x
   simp [mem_satakeClasses_iff, InlConjClasses.mk_eq_mk_iff, SemidirectProduct.ext_iff,
     pointsAction_one]
+
+/-- The classes at `v` are compatible with pull-back: the transport of the classes for `ι' = κ ∘ ι`
+along the pull-back by `κ` consists of the classes for `ι`. -/
+@[simp]
+theorem comap_satakeClasses {Q : Type*} [Group Q] {κ : W →* Q} {ι' : W' →* Q}
+    (hι : ∀ w, ι' w = κ (ι w)) :
+    (satakeClasses ι' I Fr π v).comap hι = satakeClasses ι I Fr π v := by
+  ext h x
+  induction x using InlConjClasses.ind with | h x =>
+  -- The trivial action of `Q` pulls back to the trivial action of `W` only by definition, so the
+  -- lemma is given as a term.
+  refine (LocalClasses.mem_comap_iff ..).trans ?_
+  rw [LGroup.ConjClass.unramifiedComapEquiv_symm_mk, mem_satakeClasses_iff, mem_satakeClasses_iff]
+  refine exists_congr fun t ↦ and_congr_right fun _ ↦ ?_
+  simp [InlConjClasses.mk_eq_mk_iff, SemidirectProduct.ext_iff, pointsAction_one]
 
 end TauCeti.Langlands

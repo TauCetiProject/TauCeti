@@ -210,6 +210,30 @@ theorem ConjClass.right_unramifiedComapEquiv_symm
     ((unramifiedComapEquiv K hι h h').symm c).right = c.right := by
   induction c using InlConjClasses.ind with | h x => simp
 
+/-- For the identity of `Q` the identification of classes is the identity. -/
+@[simp]
+theorem ConjClass.unramifiedComapEquiv_id (hι : ∀ w, ι' w = MonoidHom.id Q (ι' w)) :
+    unramifiedComapEquiv (κ := .id Q) K hι h h = .refl _ :=
+  -- The actions `σ.comp id` and `σ` agree only by definition, so the lemma is given as a term.
+  Equiv.ext fun c ↦ by
+    induction c using InlConjClasses.ind with
+    | h x => exact unramifiedComapEquiv_mk (κ := .id Q) K hι h h x
+
+/-- The composite of the identifications of classes for the pull-backs along `κ` and `κ'` is the
+identification for the pull-back along `κ ∘ κ'`. -/
+@[simp]
+theorem ConjClass.unramifiedComapEquiv_trans {W₁ : Type*} [Group W₁] {κ' : W₁ →* W}
+    {ι₁ : W' →* W₁} (hι' : ∀ w, ι w = κ' (ι₁ w))
+    (h'' : I ≤ (((σ.comp κ).comp κ').comp ι₁).ker) :
+    (unramifiedComapEquiv K hι h h').trans (unramifiedComapEquiv K hι' h' h'') =
+      unramifiedComapEquiv (κ := κ.comp κ') K (fun w ↦ by simp [hι, hι']) h h'' :=
+  Equiv.ext fun c ↦ by
+    induction c using InlConjClasses.ind with
+    | h x =>
+      rw [Equiv.trans_apply, unramifiedComapEquiv_mk, unramifiedComapEquiv_mk]
+      -- The actions `(σ.comp κ).comp κ'` and `σ.comp (κ.comp κ')` agree only by definition.
+      exact (unramifiedComapEquiv_mk (κ := κ.comp κ') K _ h h'' x).symm
+
 end Comap
 
 section LocalClasses
@@ -290,6 +314,43 @@ theorem LocalClasses.mem_comap_iff {Q : Type*} [Group Q] {σ : Q →* Aut H} {κ
     x ∈ c.comap hι h' ↔ (ConjClass.unramifiedComapEquiv K hι
       (fun w hw ↦ by simpa [MonoidHom.mem_ker, hι] using h' hw) h').symm x ∈ c _ := by
   rw [c.comap_apply hι, Set.mem_image_equiv]
+
+/-- Transport along the pull-back by the identity is the identity. -/
+@[simp]
+theorem LocalClasses.comap_id (c : LocalClasses σ ι I K) (hι : ∀ w, ι w = MonoidHom.id W (ι w)) :
+    c.comap (κ := .id W) hι = c :=
+  funext fun h ↦ by
+    -- The actions `σ.comp id` and `σ` agree only by definition, so the lemma is given as a term.
+    refine (c.comap_apply (κ := .id W) hι h h).trans ?_
+    rw [ConjClass.unramifiedComapEquiv_id, Equiv.coe_refl, Set.image_id]
+
+/-- Transport along the pull-back by `κ` and then by `κ'` is transport along the pull-back by
+`κ ∘ κ'`. -/
+@[simp]
+theorem LocalClasses.comap_comap {Q W₁ : Type*} [Group Q] [Group W₁] {σ : Q →* Aut H} {κ : W →* Q}
+    {ι' : W' →* Q} (c : LocalClasses σ ι' I K) (hι : ∀ w, ι' w = κ (ι w)) {κ' : W₁ →* W}
+    {ι₁ : W' →* W₁} (hι' : ∀ w, ι w = κ' (ι₁ w)) :
+    (c.comap hι).comap hι' = c.comap (κ := κ.comp κ') (fun w ↦ by simp [hι, hι']) :=
+  funext fun h'' ↦ by
+    have h' : I ≤ ((σ.comp κ).comp ι).ker := fun w hw ↦ by
+      simpa [MonoidHom.mem_ker, hι'] using h'' hw
+    have h : I ≤ (σ.comp ι').ker := fun w hw ↦ by simpa [MonoidHom.mem_ker, hι] using h' hw
+    rw [LocalClasses.comap_apply _ hι' h', c.comap_apply hι h, ← Set.image_comp,
+      ← Equiv.coe_trans, ConjClass.unramifiedComapEquiv_trans]
+    -- The actions `(σ.comp κ).comp κ'` and `σ.comp (κ.comp κ')` agree only by definition.
+    exact (c.comap_apply (κ := κ.comp κ') _ h h'').symm
+
+/-- Transport along the pull-back by `κ` commutes with transport to a conjugate: the conjugation by
+`u` after the pull-back corresponds to the conjugation by `κ u` before it. -/
+theorem LocalClasses.conj_comap {Q : Type*} [Group Q] {σ : Q →* Aut H} {κ : W →* Q} {ι' : W' →* Q}
+    {ι₁ : W' →* W} (c : LocalClasses σ ι' I K) (hι : ∀ w, ι' w = κ (ι w))
+    (hu : ∀ w, ι₁ w = u * ι w * u⁻¹) :
+    (c.comap hι).conj hu =
+      (c.conj (ι' := κ.comp ι₁) (u := κ u) fun w ↦ by simp [hι, hu]).comap fun _ ↦ rfl := by
+  have hκ : pointsAction (σ.comp κ) K u = pointsAction σ K (κ u) :=
+    pointsAction_congr (MonoidHom.comp_apply ..) K
+  ext h x
+  induction x using InlConjClasses.ind with | h x => simp [hκ]
 
 /-- Every set of local classes for a pull-back is the transport of a unique set of local classes. -/
 theorem LocalClasses.comap_bijective {Q : Type*} [Group Q] {σ : Q →* Aut H} {κ : W →* Q}
