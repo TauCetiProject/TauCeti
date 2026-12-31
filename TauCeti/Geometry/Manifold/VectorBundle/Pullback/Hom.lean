@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.Pullback.Hom
+import TauCeti.Topology.VectorBundle.Pullback.InCoordinates
 
 /-!
 # Pulling back commutes with the Hom bundle
@@ -452,8 +453,8 @@ theorem ContMDiff.clm_bundle_comp_pullback
           (f x₀) (f x) (f x₀) (f x) (ψ (f x)) :=
     (ContinuousLinearMap.inCoordinates_pullback (ContinuousMap.ofClass (g.comp f))
       (ContinuousMap.ofClass f) x₀ x x₀ x (ψ (f x))).trans
-      (ContinuousLinearMap.inCoordinates_pullback (ContinuousMap.ofClass g)
-        (ContinuousMap.id N) (f x₀) (f x) (f x₀) (f x) (ψ (f x))).symm
+      (ContinuousLinearMap.inCoordinates_pullback_left (ContinuousMap.ofClass g)
+        (f x₀) (f x) (f x₀) (f x) (ψ (f x))).symm
   rw [h]
   exact (ContinuousLinearMap.inCoordinates_comp (W := (ContinuousMap.ofClass f) *ᵖ V)
     (ϕ x) (ψ (f x)) hx).trans (congrArg _ h₁)
@@ -526,11 +527,11 @@ theorem contMDiff_bundleTranspose
   -- The coordinates of `A x v'` are read in the chart of `V` at `f x₀`.
   have hAv : ContinuousLinearMap.inCoordinates F₁ B₁ F ((ContinuousMap.ofClass f) *ᵖ V)
       x₀ x x₀ x (A x) v = (trivializationAt F V (f x₀)).continuousLinearMapAt 𝕜 (f x)
-        (A x ((trivializationAt F₁ B₁ x₀).symm x v)) := by
-    rw [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply, Trivialization.symmL_apply _ hx₁]
-    exact DFunLike.congr_fun (Trivialization.continuousLinearMapAt_pullback (𝕜 := 𝕜)
-      (trivializationAt F V (f x₀)) (ContinuousMap.ofClass f) x) _
+        (A x ((trivializationAt F₁ B₁ x₀).symm x v)) :=
+    (DFunLike.congr_fun (ContinuousLinearMap.inCoordinates_pullback_right
+      (ContinuousMap.ofClass f) x₀ x x₀ x (A x)) v).trans <|
+        congrArg (fun w ↦ (trivializationAt F V (f x₀)).continuousLinearMapAt 𝕜 (f x) (A x w))
+          (Trivialization.symmL_apply _ hx₁ v)
   refine Eq.trans ?_ (congrArg ℓ hAv).symm
   rw [f.bundleTranspose_apply]
   simpa using hℓ (A x ((trivializationAt F₁ B₁ x₀).symm x v))

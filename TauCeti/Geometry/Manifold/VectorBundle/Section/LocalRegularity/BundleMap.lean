@@ -21,8 +21,10 @@ acting on bundle tests (`TauCeti.BundleTest.mapCLM`) as the local operator
 `V₂`, its transpose `T ∘ ϕ` (`TauCeti.BundleTest.localOperatorDualCLM`) on the tests of `V₁`
 satisfies every invariant notion of local regularity near the points where `T` does
 (`TauCeti.BundleTest.IsLocallyAt.localOperatorDualCLM_mapLinearMap`), such as being `H^{s,p}` near a
-point. If `ϕ` has a smooth fibrewise right inverse `ψ`, for instance if `ϕ` is a smooth bundle
-isomorphism, then `T = (T ∘ ϕ) ∘ ψ`
+point. For `T ∘ ϕ` written as a composite with `TauCeti.BundleTest.mapCLM` this holds on manifolds
+that need not be Lindelöf (`TauCeti.BundleTest.IsLocallyAt.precompCompactConvergenceCLM_mapCLM`).
+If `ϕ` has a smooth fibrewise right inverse `ψ`, for instance if `ϕ` is a smooth bundle isomorphism,
+then `T = (T ∘ ϕ) ∘ ψ`
 (`TauCeti.BundleTest.localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap`), so the
 transpose changes no invariant notion of local regularity
 (`TauCeti.BundleTest.isLocallyAt_localOperatorDualCLM_mapLinearMap_iff`).
@@ -36,7 +38,7 @@ the chart target. So `ϕ` sends the chart extension of `φ • v` to the chart e
 `z ↦ G z v` (`Bundle.Trivialization.mapCLM_chartTestCLM`). Near a point of the chart target, with
 the `gₖ` extended smoothly, the component of `T ∘ ϕ` along `v` is therefore `∑ₖ gₖ Sₖ` for the
 components `Sₖ` of `T` along the `bₖ`
-(`TauCeti.BundleTest.exists_chart_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap`),
+(`TauCeti.BundleTest.exists_chart_restrictCLM_chartComponent_precompCompactConvergenceCLM_mapCLM`),
 and invariant notions of local regularity are preserved by smooth multiples and finite sums. The
 same chart computation shows that `T ∘ ϕ` preserves microlocal regularity, in
 `TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.BundleMap`.
@@ -134,6 +136,7 @@ theorem mapCLM_chartTestCLM {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ F
     all_goals first | exact hct₁ hm | exact hct₂ hm
   · simp [chartTestCLM_apply_of_notMem _ _ _ _ _ hm]
 
+omit [I.Boundaryless] [LindelofSpace M] in
 include hcs in
 /-- **The components of `T ∘ ϕ` near a point of a chart.** Near every point `y` of the target of a
 smooth chart `c` with smooth inverse and frames `t₁`, `t₂` over its source, there are an open
@@ -141,13 +144,12 @@ neighbourhood `B` of `y` in the chart target and smooth functions `gₖ` on the 
 that over `B`, for every functional `T` on the bundle tests of `V₂`, the component along `v` of
 `T ∘ ϕ` is `∑ₖ gₖ Sₖ`, for the components `Sₖ` of `T` along the vectors of the basis
 `Module.finBasis ℝ F₂`. -/
-private theorem exists_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap {y : E}
+private theorem exists_restrictCLM_chartComponent_precompCompactConvergenceCLM_mapCLM {y : E}
     (hy : y ∈ c.target) (v : F₁) :
     ∃ (B : Opens E) (g : Fin (Module.finrank ℝ F₂) → E → ℝ), (∀ k, ContDiff ℝ ∞ (g k)) ∧
       y ∈ B ∧ B ≤ ⟨c.target, c.open_target⟩ ∧ ∀ T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜,
         (restrictCLM (t₁.chartComponent c hc hct₁
-            (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
-              ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) v) :
+            ((mapCLM ϕ hϕ).precompCompactConvergenceCLM 𝕜 T) v) :
           𝓓'(B, ℂ)) =
           ∑ k, Distribution.smulLeftCLM _ _ ⊤ (g k)
             (restrictCLM (t₂.chartComponent c hc hct₂ T (Module.finBasis ℝ F₂ k))) := by
@@ -170,8 +172,8 @@ private theorem exists_restrictCLM_chartComponent_localOperatorDualCLM_mapLinear
   refine ⟨⟨B, hBo⟩, g, hg, singleton_subset_iff.1 hyB, hBt, fun T ↦ ?_⟩
   ext φ
   simp only [restrictCLM_apply, chartComponent_apply, Distribution.smulLeftCLM_apply_apply,
-    _root_.sum_apply, localOperatorDualCLM_apply]
-  rw [← map_sum, ← map_sum, ← mapCLM_eq_localOperatorCLM]
+    _root_.sum_apply, ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply]
+  rw [← map_sum, ← map_sum]
   congr 2
   refine mapCLM_chartTestCLM (hϕ := hϕ) t₁ t₂ (hc := hc) (hct₁ := hct₁) (hct₂ := hct₂) b v _ _
     fun k z ↦ ?_
@@ -189,14 +191,14 @@ open Bundle.Trivialization
 
 variable {T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜} {x : M}
 
-include hϕ in
+omit [LindelofSpace M] in
 /-- **The components of `T ∘ ϕ` in a chart at a point.** Every point `x` lies in the source of a
 smooth chart `c` with smooth inverse whose source lies over the base sets of the frames
 `trivializationAt` of `V₁` and `V₂` at `x`, such that for every `v`, near `c x`, the component
-along `v` of the transpose `T ∘ ϕ` of every functional `T` on the bundle tests of `V₂` is
+along `v` of the composite `T ∘ ϕ` for every functional `T` on the bundle tests of `V₂` is
 `∑ₖ gₖ Sₖ`, for smooth functions `gₖ` and the components `Sₖ` of `T` along the vectors of the
 basis `Module.finBasis ℝ F₂`. -/
-theorem exists_chart_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap (x : M) :
+theorem exists_chart_restrictCLM_chartComponent_precompCompactConvergenceCLM_mapCLM (x : M) :
     ∃ (c : OpenPartialHomeomorph M E) (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source)
       (_ : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target)
       (hct₁ : c.source ⊆ (trivializationAt F₁ V₁ x).baseSet)
@@ -204,8 +206,7 @@ theorem exists_chart_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMa
         ∃ (B : Opens E) (g : Fin (Module.finrank ℝ F₂) → E → ℝ), (∀ k, ContDiff ℝ ∞ (g k)) ∧
           c x ∈ B ∧ B ≤ ⟨c.target, c.open_target⟩ ∧ ∀ T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜,
             (restrictCLM ((trivializationAt F₁ V₁ x).chartComponent c hc hct₁
-                (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
-                  ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) v) :
+                ((mapCLM ϕ hϕ).precompCompactConvergenceCLM 𝕜 T) v) :
               𝓓'(B, ℂ)) =
               ∑ k, Distribution.smulLeftCLM _ _ ⊤ (g k) (restrictCLM
                 ((trivializationAt F₂ V₂ x).chartComponent c hc hct₂ T
@@ -216,8 +217,25 @@ theorem exists_chart_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMa
   have hct₁ : c.source ⊆ (trivializationAt F₁ V₁ x).baseSet := fun _ h ↦ (hct h).1
   have hct₂ : c.source ⊆ (trivializationAt F₂ V₂ x).baseSet := fun _ h ↦ (hct h).2
   exact ⟨c, hc, hcs, hct₁, hct₂, hx, fun v ↦
-    exists_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap (𝕜 := 𝕜) (hϕ := hϕ) _ _
+    exists_restrictCLM_chartComponent_precompCompactConvergenceCLM_mapCLM (𝕜 := 𝕜) (hϕ := hϕ) _ _
       (hc := hc) (hcs := hcs) (hct₁ := hct₁) (hct₂ := hct₂) (c.map_source hx) v⟩
+
+omit [LindelofSpace M] in
+/-- For an invariant notion of local regularity `Q`, if a functional `T` on the bundle tests of `V₂`
+satisfies `Q` near a point, so does `T ∘ ϕ` for a smooth bundle map `ϕ`, acting on tests by
+`TauCeti.BundleTest.mapCLM`. -/
+theorem IsLocallyAt.precompCompactConvergenceCLM_mapCLM
+    {Q : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop} (hQ : IsInvariantLocalRegularity Q)
+    (h : IsLocallyAt Q T x) :
+    IsLocallyAt Q ((mapCLM ϕ hϕ).precompCompactConvergenceCLM 𝕜 T) x := by
+  obtain ⟨c, hc, hcs, hct₁, hct₂, hx, hcomp⟩ :=
+    exists_chart_restrictCLM_chartComponent_precompCompactConvergenceCLM_mapCLM (𝕜 := 𝕜) hϕ x
+  have hT := (isLocallyAt_iff hQ T hc hcs hct₂ hx).1 h
+  refine (isLocallyAt_iff hQ _ hc hcs hct₁ hx).2 fun v ↦ ?_
+  obtain ⟨B, g, hg, hyB, hBt, hB⟩ := hcomp v
+  rw [← hQ.restrictCLM_iff hBt hyB, hB T]
+  exact hQ.toIsLocalRegularity.sum hyB fun k _ ↦
+    hQ.smulLeftCLM (hg k) ((hQ.restrictCLM_iff hBt hyB).2 (hT _))
 
 include hϕ in
 /-- For an invariant notion of local regularity `Q`, if a functional `T` on the bundle tests of `V₂`
@@ -227,14 +245,8 @@ theorem IsLocallyAt.localOperatorDualCLM_mapLinearMap
     (h : IsLocallyAt Q T x) :
     IsLocallyAt Q (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) x := by
-  obtain ⟨c, hc, hcs, hct₁, hct₂, hx, hcomp⟩ :=
-    exists_chart_restrictCLM_chartComponent_localOperatorDualCLM_mapLinearMap (𝕜 := 𝕜) hϕ x
-  have hT := (isLocallyAt_iff hQ T hc hcs hct₂ hx).1 h
-  refine (isLocallyAt_iff hQ _ hc hcs hct₁ hx).2 fun v ↦ ?_
-  obtain ⟨B, g, hg, hyB, hBt, hB⟩ := hcomp v
-  rw [← hQ.restrictCLM_iff hBt hyB, hB T]
-  exact hQ.toIsLocalRegularity.sum hyB fun k _ ↦
-    hQ.smulLeftCLM (hg k) ((hQ.restrictCLM_iff hBt hyB).2 (hT _))
+  rw [← precompCompactConvergenceCLM_mapCLM_eq_localOperatorDualCLM]
+  exact h.precompCompactConvergenceCLM_mapCLM hϕ hQ
 
 /-! ### Bundle maps with a smooth right inverse -/
 

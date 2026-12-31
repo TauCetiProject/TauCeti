@@ -53,8 +53,7 @@ open scoped Manifold ContDiff CompactConvergenceCLM
 variable {E H X E' H' Y : Type*}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  [TopologicalSpace X] [ChartedSpace H X] [T2Space X] [LindelofSpace X]
-  [IsManifold I ∞ X]
+  [TopologicalSpace X] [ChartedSpace H X] [T2Space X] [IsManifold I ∞ X]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
   {U : X → Type*} [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)]
   [∀ x, TopologicalSpace (U x)] [∀ x, IsTopologicalAddGroup (U x)]
