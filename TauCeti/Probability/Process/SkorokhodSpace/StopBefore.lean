@@ -45,6 +45,8 @@ in the compensation formula for the jumps of `X`.
 * `TauCeti.Cadlag.stopBefore_coe_eq_stop_iff`: comparison with the path stopped at a time.
 * `TauCeti.Cadlag.runningSup_stopBefore`: the running supremum of the stopped path is the stopped
   running supremum; in particular, at `τ` it is the left limit `S (τ-)` of the running supremum.
+* `TauCeti.Cadlag.stopBefore_apply_self_eq_runningSup_iff`: at a finite time `t`, the path stopped
+  strictly before `t` is at its running supremum exactly when `x (t-) = S (t-)`.
 * `TauCeti.Cadlag.measurable_stopBefore₂`: joint measurability in the time and the path.
 * `MeasureTheory.Adapted.measurable_stopBefore_predictable`: the path of an adapted process strictly
   before the current time is predictable.
@@ -216,6 +218,13 @@ theorem runningSup_stopBefore (τ : ℝ≥0∞) (x : Cadlag ℝ) :
   rw [runningSup_congr fun r hr ↦
     (stopBefore_apply_of_lt x (ENNReal.coe_lt_coe.2 (hr.trans_lt hs))).symm]
   exact (stopBefore τ x).monotone_runningSup (hs.le.trans (ENNReal.coe_le_coe.1 hu))
+
+/-- At a finite time `t`, the path stopped strictly before `t` is at its running supremum exactly
+when the left limits of the path and of its running supremum agree at `t`. -/
+theorem stopBefore_apply_self_eq_runningSup_iff (x : Cadlag ℝ) (t : ℝ≥0) :
+    stopBefore t x t = (stopBefore t x).runningSup t ↔ leftLim x t = leftLim x.runningSup t := by
+  rw [runningSup_stopBefore, stopBefore_apply_of_le _ le_rfl, stopBefore_apply_of_le _ le_rfl,
+    ENNReal.toNNReal_coe]
 
 section Measurable
 

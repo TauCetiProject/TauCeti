@@ -8,9 +8,12 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.GiryMonad
+public import Mathlib.Probability.Kernel.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import Mathlib.Probability.Kernel.Composition.MapComap
+import Mathlib.Probability.Kernel.MeasurableLIntegral
 import TauCeti.MeasureTheory.Measure.Count.Enumeration
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Process.SkorokhodSpace.Filtration
@@ -43,11 +46,12 @@ The main result is that the jump point measure is a Borel function of the path, 
 σ-algebra on measures and the Borel σ-algebra of the Skorokhod J1 topology, when the values lie
 in a second-countable normed group (`TauCeti.Cadlag.measurable_jumpPointMeasure`). This makes
 the jump measure of a process with measurable coordinates and càdlàg paths a random measure.
-More generally, for a measurable random path, the integral against its jump point measure of a
-function measurable jointly in the outcome and the point is measurable in the outcome
-(`TauCeti.Cadlag.measurable_lintegral_jumpPointMeasure`), even though the measures need not be
-uniformly finite. This turns mean identities for sums over the jumps, such as the compensation
-formula, into almost sure statements.
+Bundled as a kernel from paths to points (`TauCeti.Cadlag.jumpPointKernel`), it is s-finite,
+although the jump point measure of a path need not be finite. So for a measurable random path, the
+integral against its jump point measure of a function measurable jointly in the outcome and the
+point is measurable in the outcome (`TauCeti.Cadlag.measurable_lintegral_jumpPointMeasure`). This
+turns mean identities for sums over the jumps, such as the compensation formula, into almost sure
+statements.
 
 ## Implementation notes
 
@@ -388,6 +392,32 @@ theorem measurable_jumpPointMeasure :
     funext jumpPointMeasure_eq_sum_bandJumpMeasure]
   exact Measure.measurable_sum.comp (measurable_pi_iff.2 fun p ↦ hterm p.1 p.2)
 
+/-- The jump point measure as a kernel from càdlàg paths to points of times and jumps, measurable
+by `TauCeti.Cadlag.measurable_jumpPointMeasure`. -/
+@[expose] noncomputable def jumpPointKernel : ProbabilityTheory.Kernel (Cadlag E) (ℝ≥0 × E) where
+  toFun := jumpPointMeasure
+  measurable' := measurable_jumpPointMeasure
+
+@[simp]
+theorem jumpPointKernel_apply (x : Cadlag E) : jumpPointKernel x = x.jumpPointMeasure :=
+  rfl
+
+/-- **The jump point measure is an s-finite kernel.** Band by band, it is a countable sum of Dirac
+masses at measurable points, restricted to measurable sets of paths, although the jump point measure
+of a path need not be finite. -/
+instance : ProbabilityTheory.IsSFiniteKernel (jumpPointKernel (E := E)) := by
+  classical
+  open ProbabilityTheory in
+  rw [show jumpPointKernel (E := E) = Kernel.sum fun p : ℕ × ℕ ↦
+      Kernel.piecewise (measurableSet_bandExitSet p.1 p.2)
+        (Kernel.deterministic _ (measurable_bandJumpPoint p.1 p.2)) 0 by
+    ext1 x
+    rw [jumpPointKernel_apply, jumpPointMeasure_eq_sum_bandJumpMeasure, Kernel.sum_apply]
+    refine congrArg Measure.sum (funext fun p ↦ ?_)
+    by_cases hx : x ∈ bandExitSet p.1 p.2 <;>
+      simp [bandJumpMeasure, Kernel.piecewise_apply, Kernel.deterministic_apply, hx]]
+  infer_instance
+
 /-- **Integrals against the jump point measure of a random path are measurable.** For a measurable
 random càdlàg path `X` and a function `f a p ≥ 0` measurable jointly in the outcome `a` and the
 point `p` of times and jumps, the integral of `f a` against the jump point measure of `X a` is a
@@ -395,21 +425,8 @@ measurable function of `a`. The integrand may depend on `a` beyond the path, for
 the path before the jump time. -/
 theorem measurable_lintegral_jumpPointMeasure {α : Type*} [MeasurableSpace α] {X : α → Cadlag E}
     (hX : Measurable X) {f : α → ℝ≥0 × E → ℝ≥0∞} (hf : Measurable (uncurry f)) :
-    Measurable fun a ↦ ∫⁻ p, f a p ∂(X a).jumpPointMeasure := by
-  simp_rw [jumpPointMeasure_eq_sum_bandJumpMeasure, lintegral_sum_measure]
-  refine Measurable.tsum fun q ↦ ?_
-  -- Each band contributes `f` at the jump found at one exit, if that exit carries such a jump.
-  have hq : (fun a ↦ ∫⁻ p, f a p ∂bandJumpMeasure q.1 q.2 (X a)) =
-      (X ⁻¹' bandExitSet q.1 q.2).indicator fun a ↦ f a ((bandExit q.1 q.2 (X a)).untopA,
-        X a (bandExit q.1 q.2 (X a)).untopA -
-          Function.leftLim (X a) (bandExit q.1 q.2 (X a)).untopA) := by
-    ext a
-    by_cases ha : X a ∈ bandExitSet q.1 q.2
-    · simp [bandJumpMeasure, ha, lintegral_dirac' _ hf.of_uncurry_left]
-    · simp [bandJumpMeasure, ha]
-  rw [hq]
-  exact (hf.comp (measurable_id.prodMk ((measurable_bandJumpPoint q.1 q.2).comp hX))).indicator
-    (hX (measurableSet_bandExitSet q.1 q.2))
+    Measurable fun a ↦ ∫⁻ p, f a p ∂(X a).jumpPointMeasure :=
+  hf.lintegral_kernel_prod_right (κ := jumpPointKernel.comap X hX)
 
 end Measurable
 

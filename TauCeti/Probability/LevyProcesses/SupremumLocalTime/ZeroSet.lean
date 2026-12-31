@@ -11,6 +11,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Reflected
 import TauCeti.Probability.LevyProcesses.Jump.Compensation
 import TauCeti.Probability.LevyProcesses.Reversal
 import TauCeti.Probability.LevyProcesses.Triplet
+import TauCeti.Probability.Process.SkorokhodSpace.Drawdown
 import TauCeti.Probability.Process.SkorokhodSpace.Extrema
 import TauCeti.Probability.Process.SkorokhodSpace.Jump.PointMeasure
 
@@ -101,29 +102,6 @@ end IsLevyProcessInLaw
 
 namespace IsLevyProcess
 
-/-- At a time `u`, the path stopped strictly before `u` is at its running supremum exactly when the
-left limits of the path and of its running supremum agree at `u`. -/
-private theorem stopBefore_apply_self_eq_runningSup_iff (x : Cadlag ℝ) (u : ℝ≥0) :
-    Cadlag.stopBefore u x u = (Cadlag.stopBefore u x).runningSup u ↔
-      leftLim x u = leftLim x.runningSup u := by
-  rw [Cadlag.runningSup_stopBefore, Cadlag.stopBefore_apply_of_le _ le_rfl,
-    Cadlag.stopBefore_apply_of_le _ le_rfl, ENNReal.toNNReal_coe]
-
-/-- If a càdlàg path is at its running supremum only on a Lebesgue-null set of times, then so are
-the times at which the left limits of the path and of its running supremum agree: the two sets
-differ only at the countably many times at which the path or its running supremum jumps. -/
-private theorem nnvolume_setOf_leftLim_eq_leftLim_runningSup {x : Cadlag ℝ}
-    (hx : nnvolume {s | x.runningSup s = x s} = 0) :
-    nnvolume {s | leftLim x s = leftLim x.runningSup s} = 0 := by
-  refine measure_mono_null (fun s hs ↦ ?_) (measure_union_null hx
-    ((x.countable_setOf_not_continuousAt.union
-      x.runningSup.countable_setOf_not_continuousAt).measure_zero nnvolume))
-  by_cases hc : ContinuousAt x s ∧ ContinuousAt x.runningSup s
-  · left
-    rw [mem_ofPred_eq, ← hc.1.continuousWithinAt.leftLim_eq,
-      ← hc.2.continuousWithinAt.leftLim_eq, hs.symm]
-  · exact .inr (not_and_or.1 hc)
-
 /-- **No jump of a Lévy process starts from its supremum.** Let the random càdlàg path `X` be a
 Lévy process whose set of times at its running supremum is almost surely Lebesgue-null, for
 instance one which passes below `0` immediately
@@ -153,12 +131,12 @@ theorem ae_forall_eq_leftLim_of_leftLim_eq_leftLim_runningSup
     refine (lintegral_congr_ae ?_).trans lintegral_zero
     filter_upwards [hZ] with ω hω
     refine (lintegral_congr_ae (ae_iff.2 (measure_mono_null (fun s hs ↦ ?_)
-      (nnvolume_setOf_leftLim_eq_leftLim_runningSup hω)))).trans lintegral_zero
+      (Cadlag.nnvolume_setOf_leftLim_eq_leftLim_runningSup hω)))).trans lintegral_zero
     by_contra h
     refine hs ?_
     have hG0 (r : ℝ) : G s (Cadlag.stopBefore s (X ω)) r = 0 := indicator_of_notMem
       (fun hr : (s, Cadlag.stopBefore s (X ω), r) ∈ B ↦
-        h ((stopBefore_apply_self_eq_runningSup_iff _ _).1 hr.1)) _
+        h ((Cadlag.stopBefore_apply_self_eq_runningSup_iff _ _).1 hr.1)) _
     simp only [hG0, lintegral_zero]
   have hstop : Measurable fun p : ℝ≥0 × Cadlag ℝ ↦ Cadlag.stopBefore (p.1 : ℝ≥0∞) p.2 :=
     Cadlag.measurable_stopBefore₂.comp (measurable_coe_nnreal_ennreal.prodMap measurable_id)
@@ -177,7 +155,7 @@ theorem ae_forall_eq_leftLim_of_leftLim_eq_leftLim_runningSup
     (fun s ↦ by simp [G, B]), tsum_eq_zero_iff] at hω
   by_contra hne
   have hmem : (u, Cadlag.stopBefore u (X ω), X ω u - leftLim (X ω) u) ∈ B :=
-    ⟨(stopBefore_apply_self_eq_runningSup_iff _ _).2 hu, sub_ne_zero.2 hne⟩
+    ⟨(Cadlag.stopBefore_apply_self_eq_runningSup_iff _ _).2 hu, sub_ne_zero.2 hne⟩
   exact one_ne_zero ((indicator_of_mem hmem 1).symm.trans (hω u))
 
 end IsLevyProcess
