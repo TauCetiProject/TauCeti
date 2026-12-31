@@ -36,6 +36,8 @@ arcs to a Jordan curve. The proofs translate the corresponding facts about injec
   there.
 * `TauCeti.IsArcBetween.exists_subset_union`: the union of an arc from `x` to `y` and an arc from
   `y` to `z ≠ x` contains an arc from `x` to `z`.
+* `TauCeti.IsArcBetween.inter_inter_nonempty`: in a Hausdorff space, if there is only one arc from
+  `x` to `z`, it has a common point with any two arcs from `x` to `y` and from `y` to `z`.
 * `TauCeti.IsArcBetween.isJordanCurve_union`: two arcs with the same endpoints and no other common
   point form a Jordan curve.
 * `TauCeti.IsArcBetween.minimal_isPreconnected`: in a Hausdorff space, an arc is minimal among the
@@ -230,6 +232,16 @@ theorem exists_subset_union [T2Space X] (hσ : IsArcBetween x y σ) (hτ : IsArc
   refine ⟨_, union_subset_union hsub hρ, (isArcBetween_range hδ).union h ?_⟩
   exact Subset.antisymm (hmeet ▸ inter_subset_inter_right _ hρ)
     (singleton_subset_iff.2 ⟨δ.target_mem_range, h.left_mem⟩)
+
+/-- In a Hausdorff space let `ρ` be the only arc from `x` to `z`. Then `ρ`, an arc from `x` to `y`
+and an arc from `y` to `z` have a common point. -/
+theorem inter_inter_nonempty [T2Space X] {ρ : Set X} (hσ : IsArcBetween x y σ)
+    (hτ : IsArcBetween y z τ) (hρ : IsArcBetween x z ρ) (h : ∃! ρ', IsArcBetween x z ρ') :
+    (ρ ∩ (σ ∩ τ)).Nonempty := by
+  obtain ⟨ρ', hsub, hρ'⟩ := hσ.exists_subset_union hτ hρ.ne
+  obtain rfl := h.unique hρ' hρ
+  exact isPreconnected_closed_iff.1 hρ.isConnected.isPreconnected σ τ hσ.isClosed hτ.isClosed hsub
+    ⟨x, hρ.left_mem, hσ.left_mem⟩ ⟨z, hρ.right_mem, hτ.right_mem⟩
 
 end IsArcBetween
 

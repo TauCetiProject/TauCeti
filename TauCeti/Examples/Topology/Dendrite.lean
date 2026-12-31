@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Topology.Circle.Loop
+import TauCeti.Topology.Dendrite.ContinuousImage
 import TauCeti.Topology.Dendrite.Separation
 import TauCeti.Topology.Path.Basic
 
@@ -18,6 +20,9 @@ import TauCeti.Topology.Path.Basic
   and `y`, form the closed interval between them, which is the arc from `x` to `y`.
 * No point of the circle separates two others. So an arc in the circle has more points than its ends
   and the points that separate them: the description of the arcs of a dendrite fails in the circle.
+* The circle is a continuous image of the unit interval, and an indiscrete space with two points is
+  one under a map with preconnected fibres. So in the theorem on monotone images of dendrites
+  neither the assumption on the fibres nor the Hausdorff property of the image can be dropped.
 -/
 
 open Function Set
@@ -52,5 +57,29 @@ example {x y : Circle} {σ : Set Circle} (hσ : IsArcBetween x y σ) :
   refine ⟨hsep, fun h ↦ hσ.infinite ?_⟩
   simp only [hsep, or_false] at h
   exact h ▸ toFinite {x, y}
+
+/-- The map `t ↦ exp (2πit)` from the unit interval onto the circle is continuous. Its image is not
+a dendrite, so its fibres are not all preconnected. -/
+example : Continuous unitToCircle ∧ Surjective unitToCircle ∧
+    ¬ ∀ z, IsPreconnected (unitToCircle ⁻¹' {z}) :=
+  ⟨unitToCircle.continuous, unitToCircle_surjective, fun h ↦
+    (unitToCircle.continuous.dendriteSpace unitToCircle_surjective h).not_isJordanCurve univ
+      (isJordanCurve_iff.2 ⟨Homeomorph.Set.univ Circle⟩)⟩
+
+/-- The map from the unit interval with fibres `{0}` and `(0, 1]` onto the indiscrete space with two
+points is continuous and has preconnected fibres, but its image is not a dendrite. -/
+example : ∃ (_ : TopologicalSpace Bool) (f : unitInterval → Bool), IndiscreteTopology Bool ∧
+    Continuous f ∧ Surjective f ∧ (∀ y, IsPreconnected (f ⁻¹' {y})) ∧ ¬ DendriteSpace Bool := by
+  refine ⟨⊤, fun t ↦ decide (t = 0), inferInstance, continuous_top, ?_, ?_, fun h ↦ ?_⟩
+  · exact Bool.forall_bool.2 ⟨⟨1, by simp⟩, ⟨0, by simp⟩⟩
+  · refine Bool.forall_bool.2 ⟨?_, ?_⟩
+    · convert isPreconnected_Ioi (a := (0 : unitInterval)) using 1
+      ext t
+      simp [unitInterval.pos_iff_ne_zero]
+    · convert isPreconnected_singleton (x := (0 : unitInterval)) using 1
+      ext t
+      simp
+  · let _ : TopologicalSpace Bool := ⊤
+    exact not_subsingleton Bool (subsingleton_iff_indiscreteTopology.2 inferInstance)
 
 end TauCeti.Examples.Dendrite
