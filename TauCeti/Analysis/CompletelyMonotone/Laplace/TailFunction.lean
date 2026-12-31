@@ -32,7 +32,8 @@ the Abelian estimate `TauCeti.tendsto_one_sub_laplaceTransform_div_tailFn` in
 ## Main results
 
 * `TauCeti.massFunction_add_tailFn`: `massFunction μ x + tailFn μ x = μ.real univ` for finite `μ`.
-* `TauCeti.tailFn_map_natCast`: the tail function of a measure carried by the natural numbers.
+* `MeasureTheory.Measure.tailFn_map_natCast`: the tail function of a measure carried by the natural
+  numbers.
 * `TauCeti.antitone_tailFn`, `TauCeti.continuousWithinAt_tailFn`: the tail of a finite measure
   is nonincreasing and right-continuous.
 * `TauCeti.measurable_tailFn`, `TauCeti.tendsto_tailFn_atTop`: every tail function is measurable
@@ -85,7 +86,7 @@ theorem tailFn_of_neg (μ : Measure ℝ≥0) {x : ℝ} (hx : x < 0) : tailFn μ 
 
 /-- The tail function of a measure carried by the natural numbers is the mass of the integers
 beyond the integer part of the threshold. -/
-theorem tailFn_map_natCast (μ : Measure ℕ) {x : ℝ} (hx : 0 ≤ x) :
+theorem _root_.MeasureTheory.Measure.tailFn_map_natCast (μ : Measure ℕ) {x : ℝ} (hx : 0 ≤ x) :
     tailFn (μ.map (Nat.cast : ℕ → ℝ≥0)) x = μ.real (Ioi ⌊x⌋₊) := by
   rw [tailFn_def, map_measureReal_apply (measurable_of_countable _)
     (measurableSet_lt measurable_const measurable_coe_nnreal_real)]

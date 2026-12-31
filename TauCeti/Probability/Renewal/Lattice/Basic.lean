@@ -14,6 +14,7 @@ public import Mathlib.NumberTheory.FrobeniusNumber
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Topology.Algebra.Order.Archimedean
 import TauCeti.Algebra.Order.ToIntervalMod
+import TauCeti.MeasureTheory.Measure.Multiples
 
 /-!
 # Lattice laws on the half-line and their maximal span
@@ -70,6 +71,9 @@ continuous part, such as an exponential law, is nonlattice, whatever atoms it ma
   the greatest span by positive integers.
 * `MeasureTheory.Measure.IsLatticeSpan.isGreatest_of_measure_singleton_pos`: a span carrying
   positive mass is the greatest span. For instance, `c` is the greatest span of `δ_c`.
+* `MeasureTheory.Measure.isLatticeSpan_map_natCast_mul`: the image of a measure on `ℕ` under
+  `k ↦ k a` has span `a`, and `MeasureTheory.Measure.isGreatest_setOf_isLatticeSpan_map_natCast_mul`
+  says that this is the greatest span when the measure charges `1`.
 * `MeasureTheory.Measure.IsLattice.mutuallySingular`: a lattice measure is mutually singular with
   every measure without atoms.
 * `MeasureTheory.Measure.not_isLattice_of_withDensity_rnDeriv_ne_zero`: a measure whose Lebesgue
@@ -143,6 +147,11 @@ theorem measure_singleton_zero_lt_one_of_not_isLattice [IsProbabilityMeasure μ]
 theorem IsLatticeSpan.of_absolutelyContinuous (h : μ.IsLatticeSpan a) {ν : Measure ℝ≥0}
     (hν : ν ≪ μ) : ν.IsLatticeSpan a :=
   ⟨h.pos, hν.ae_le h.ae_mem_range⟩
+
+/-- The image of a measure on `ℕ` under `k ↦ k a`, for `a > 0`, has span `a`. -/
+theorem isLatticeSpan_map_natCast_mul (ν : Measure ℕ) (ha : 0 < a) :
+    (ν.map fun k : ℕ ↦ (k : ℝ≥0) * a).IsLatticeSpan a :=
+  ⟨ha, ae_map_mem_range (countable_range _).measurableSet (measurable_of_countable _).aemeasurable⟩
 
 /-- Conditioning on any event preserves a lattice span, including for null events. -/
 theorem IsLatticeSpan.cond (h : μ.IsLatticeSpan a) (s : Set ℝ≥0) :
@@ -364,6 +373,17 @@ theorem IsLatticeSpan.isGreatest_of_measure_singleton_pos (ha : μ.IsLatticeSpan
     (hμa : 0 < μ {a}) : IsGreatest {b | μ.IsLatticeSpan b} a :=
   isGreatest_setOf_isLatticeSpan_iff.2
     ⟨ha, Nat.dvd_one.1 <| Nat.setGcd_dvd_of_mem ⟨one_pos, by simpa using hμa⟩⟩
+
+/-- If a measure on `ℕ` charges `1`, then for `a > 0` the greatest span of its image under
+`k ↦ k a` is `a`. -/
+theorem isGreatest_setOf_isLatticeSpan_map_natCast_mul {ν : Measure ℕ} (hν : 0 < ν {1})
+    (ha : 0 < a) : IsGreatest {b | (ν.map fun k : ℕ ↦ (k : ℝ≥0) * a).IsLatticeSpan b} a := by
+  refine (isLatticeSpan_map_natCast_mul ν ha).isGreatest_of_measure_singleton_pos ?_
+  have h : ν.map (fun k : ℕ ↦ k • a) {1 • a} = ν {1} :=
+    map_multiplesHom_apply_singleton_nsmul ν (measurableSet_singleton _)
+      fun m hm ↦ by simpa [ha.ne'] using hm
+  simp only [nsmul_eq_mul, Nat.cast_one, one_mul] at h
+  rwa [h]
 
 /-- If `g` is the greatest span of `μ`, the spans of `μ` are exactly the numbers `b` with
 `g = k * b` for a positive integer `k`. -/
