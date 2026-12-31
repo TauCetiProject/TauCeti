@@ -77,15 +77,11 @@ theorem card_filter_ofFinEmb_eq_factorial_mul {β : Type*} [Fintype β] [Decidab
     (P : Set.powersetCard β r → Prop) [DecidablePred P] :
     Finset.card (Finset.univ.filter fun x : {x : Fin r → β // Function.Injective x} ↦
       P (ofFinEmb r β ⟨x.val, x.property⟩)) = r.factorial * (Finset.univ.filter P).card := by
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun x : {x : Fin r → β // Function.Injective x} ↦
-      ofFinEmb r β ⟨x.val, x.property⟩) (t := Finset.univ.filter P)
-      (fun x hx ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hx).2⟩),
-    mul_comm]
-  refine Finset.sum_const_nat fun t ht ↦ ?_
-  rw [Finset.filter_filter, ← card_filter_ofFinEmb_eq t]
-  -- In the fiber over `t`, the predicate holds because it holds at `t`.
-  refine congrArg Finset.card (Finset.filter_congr fun x _ ↦ ⟨And.right, fun hx ↦ ⟨?_, hx⟩⟩)
-  exact (congrArg P hx).mpr (Finset.mem_filter.1 ht).2
+  have h := Finset.sum_card_fiberwise_eq_card_filter Finset.univ (Finset.univ.filter P)
+    fun x : {x : Fin r → β // Function.Injective x} ↦ ofFinEmb r β ⟨x.val, x.property⟩
+  simp only [card_filter_ofFinEmb_eq, Finset.sum_const, nsmul_eq_mul, Nat.cast_id,
+    Finset.mem_filter, Finset.mem_univ, true_and] at h
+  rw [← h, mul_comm]
 
 end Set.powersetCard
 
