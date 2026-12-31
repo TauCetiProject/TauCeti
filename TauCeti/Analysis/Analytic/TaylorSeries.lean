@@ -501,6 +501,14 @@ theorem AnalyticAt.taylorSeries_eval {B : Type*} [NormedCommRing B] [NormedAlgeb
     rw [hfun, TauCeti.taylorSeries_mul analyticAt_const (hf.pow n),
       TauCeti.taylorSeries_const, TauCeti.taylorSeries_pow hf]
 
+/-- The Taylor series at zero of a polynomial is its image in the power series ring. -/
+@[simp]
+theorem Polynomial.taylorSeries_eval_zero (p : Polynomial 𝕜) :
+    TauCeti.taylorSeries (fun z ↦ p.eval z) 0 = (p : PowerSeries 𝕜) := by
+  have hid : AnalyticAt 𝕜 (fun z : 𝕜 ↦ z) 0 := analyticAt_id
+  rw [hid.taylorSeries_eval p, TauCeti.taylorSeries_id, Polynomial.aeval_def,
+    PowerSeries.algebraMap_eq, Polynomial.eval₂_C_X_eq_coe]
+
 namespace TauCeti
 
 /-- The Taylor series at `0` of the function defined by a polynomial is the polynomial itself, with
