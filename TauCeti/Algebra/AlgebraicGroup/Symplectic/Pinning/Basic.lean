@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.Over
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.IsotropicFlag.Borel
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.IsotropicFlag.PositiveRoots
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Adjoint
-public import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # The standard integral pinning of the symplectic group

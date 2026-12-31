@@ -366,10 +366,9 @@ theorem exists_reductive_quotient_lieEquiv [UniqueProds G] [Algebra.FiniteType k
   have hZ' : ∀ z ∈ LieAlgebra.center k j.range,
       (z : Derivation k H (Bialgebra.CounitAlgebra k H k)) ∈
         (derivationCompLieHom (B := k) τ.hom).range := fun z hz ↦ by
-    obtain ⟨z, rfl⟩ := e.surjective z
-    refine hZ z ((LieModule.mem_maxTrivSubmodule _ _ _ _).mpr fun x ↦ hj ?_)
-    rw [LieHom.map_lie, map_zero]
-    exact congrArg Subtype.val ((LieModule.mem_maxTrivSubmodule _ _ _ _).mp hz (e x))
+    obtain ⟨z, rfl⟩ : ∃ x, e x = z := e.surjective z
+    rw [LieEquiv.ofInjective_apply]
+    exact hZ z (e.apply_mem_center_iff.mp hz)
   let I := (j.range : Set (Derivation k H (Bialgebra.CounitAlgebra k H k))).algebraicHullHopfIdeal
   have hI : I.lieSubalgebra (B := k) = j.range :=
     lieSubalgebra_algebraicHullHopfIdeal_of_hasCentralRadical hτ hZ'
@@ -378,8 +377,8 @@ theorem exists_reductive_quotient_lieEquiv [UniqueProds G] [Algebra.FiniteType k
   refine ⟨I, π, (e.trans (LieEquiv.ofEq _ _ (congrArg _ hI.symm))).trans
     (I.quotientLieEquiv (B := k)).symm, reductive_quotient_algebraicHullHopfIdeal hZ', hI, hπ,
     fun x ↦ ?_⟩
-  rw [derivationCompLieHom_mkQuotient, LieEquiv.trans_apply]
-  exact quotientLieHom_quotientLieEquiv_symm _ _
+  rw [derivationCompLieHom_mkQuotient, LieEquiv.trans_apply, quotientLieHom_quotientLieEquiv_symm,
+    LieEquiv.trans_apply, LieEquiv.ofEq_apply, LieEquiv.ofInjective_apply]
 
 end HopfIdeal
 

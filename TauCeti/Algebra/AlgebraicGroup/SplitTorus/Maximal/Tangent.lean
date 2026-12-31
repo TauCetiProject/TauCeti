@@ -103,24 +103,12 @@ noncomputable def ofAdjointWeightSpaceOneLe : SplitMaximalTorus k H r where
   coordinateMap := π
   surjective := hπ
   maximal K _ _ _ := by
-    let t := DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso k K
-      (SplitTorus.characterGroup (ULift.{u} (Fin r)))
-    let πK := CommHopfAlgCat.baseChangeMap (K := K) π ≫ t.hom
-    have hπK : Function.Surjective πK.hom := by
-      rw [CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
-      exact (ConcreteCategory.bijective_of_isIso _).2.comp
-        (CommHopfAlgCat.baseChangeMap_surjective _ hπ)
-    have hker : HopfIdeal.kerOfSurjective _ hπK =
-        CommHopfAlgCat.baseChangeHopfIdeal (K := K) (HopfIdeal.kerOfSurjective π.hom hπ) :=
-      ((HopfIdeal.map_id _).symm.trans
-        (CommHopfAlgCat.map_baseChangeHopfIdeal_kerOfSurjective (Iso.refl _) t hπ hπK
-          (by rw [Iso.refl_inv, Category.id_comp]))).symm
-    have hbase (h : H) : πK.hom (1 ⊗ₜ h) =
-        MonoidAlgebra.mapAlgHom _ (Algebra.ofId k K) (π.hom h) := by
-      rw [CommHopfAlgCat.hom_comp, BialgHom.comp_apply, CommHopfAlgCat.baseChangeMap_apply_tmul,
-        DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso_hom_apply,
-        MonoidAlgebra.scalarTensorBialgEquiv_tmul, one_smul]
-    rw [← hker]
+    let πK := CommHopfAlgCat.baseChangeMap (K := K) π ≫
+      (DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso k K
+        (SplitTorus.characterGroup (ULift.{u} (Fin r)))).hom
+    have hπK : Function.Surjective πK.hom :=
+      DiagonalizableGroup.baseChangeMap_comp_hom_surjective K π hπ
+    rw [← DiagonalizableGroup.kerOfSurjective_baseChangeMap_comp_hom K π hπ hπK]
     refine HopfIdeal.isMaximalTorus_kerOfSurjective_of_adjointWeightSpace_one_le πK hπK ?_
     have hle : LinearMap.range (BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) πK.hom) ≤
         Derivation.adjointWeightSpace πK.hom 1 := by
@@ -131,7 +119,8 @@ noncomputable def ofAdjointWeightSpaceOneLe : SplitMaximalTorus k H r where
     refine (Submodule.eq_of_le_of_finrank_le hle ?_).ge
     rw [LinearMap.finrank_range_of_inj (BialgHom.tangentVector_injective
       (X := ULift.{u} (Fin r) →₀ ℤ) _ hπK),
-      Derivation.finrank_adjointWeightSpace_baseChange π.hom πK.hom hbase]
+      Derivation.finrank_adjointWeightSpace_baseChange π.hom πK.hom
+        (DiagonalizableGroup.baseChangeMap_comp_hom_one_tmul K π)]
     refine (Submodule.finrank_mono hone).trans ((LinearMap.finrank_range_le _).trans ?_)
     rw [Module.finrank_linearMap_self, Module.finrank_linearMap_self]
 

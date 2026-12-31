@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Borel
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Adjoint
-public import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # The standard pinning of the special linear group

@@ -126,8 +126,8 @@ theorem iSup_cartanWeightSpace_eq_top [LieModule.IsIrreducible K A₀ M] {x : X}
   let U : LieSubmodule K A₀ M :=
     { (⨆ x, cartanWeightSpace c K M x) with lie_mem := lie_mem_iSup_cartanWeightSpace c _ }
   have hU : U = ⊤ := (eq_bot_or_eq_top U).resolve_left fun h ↦ hx <| eq_bot_iff.mpr <|
-    (le_iSup (cartanWeightSpace c K M) x).trans (congrArg LieSubmodule.toSubmodule h).le
-  exact congrArg LieSubmodule.toSubmodule hU
+    (le_iSup (cartanWeightSpace c K M) x).trans (LieSubmodule.mk_eq_bot_iff.mp h).le
+  exact LieSubmodule.mk_eq_top_iff.mp hU
 
 end CommRing
 

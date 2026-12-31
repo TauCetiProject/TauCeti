@@ -59,6 +59,9 @@ every closed subgroup containing the torus.
   `TauCeti.SplitMaximalTorus.conjugate_mapDomain_coordinateMap_eq_self_of_le_definingIdeal`:
   conjugation by a point of the torus fixes the parametrized torus and every closed subgroup
   containing it.
+* `TauCeti.DiagonalizableGroup.kerOfSurjective_baseChangeMap_comp_hom`: the base change of a closed
+  immersion of a diagonalizable group, read in standard coordinates, is cut out by the base change
+  of its defining ideal.
 * `TauCeti.SplitMaximalTorus.baseChange`: base change along `R → S`.
 * `TauCeti.SplitMaximalTorus.baseChange_coordinateMap_hom_one_tmul`: the base-changed torus
   restricts `1 ⊗ h` to the coefficient image of the restriction of `h`, so its coordinate map is
@@ -84,6 +87,45 @@ open CategoryTheory
 namespace TauCeti
 
 universe u
+
+namespace DiagonalizableGroup
+
+/-! ### Base change of a closed immersion of a diagonalizable group -/
+
+variable {R : Type u} (S : Type u) [CommRing R] [CommRing S] [Algebra R S] {H : CommHopfAlgCat.{u} R}
+  {G : FGCommGrpCat.{u}} (π : H ⟶ (coordinateRing R G).obj)
+
+/-- The base change of a closed immersion `D(G) → Spec H`, read in the standard coordinates of
+`D(G)` over `S`, is a closed immersion. -/
+theorem baseChangeMap_comp_hom_surjective (hπ : Function.Surjective π.hom) :
+    Function.Surjective (CommHopfAlgCat.baseChangeMap (K := S) π ≫
+      (baseChangeCoordinateHopfAlgebraIso R S G).hom).hom := by
+  rw [CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
+  exact (ConcreteCategory.bijective_of_isIso _).2.comp (CommHopfAlgCat.baseChangeMap_surjective _ hπ)
+
+/-- The base change of a closed immersion `D(G) → Spec H`, read in the standard coordinates of
+`D(G)` over `S`, is cut out by the base change of the defining ideal. -/
+theorem kerOfSurjective_baseChangeMap_comp_hom (hπ : Function.Surjective π.hom)
+    (hS : Function.Surjective (CommHopfAlgCat.baseChangeMap (K := S) π ≫
+      (baseChangeCoordinateHopfAlgebraIso R S G).hom).hom) :
+    HopfIdeal.kerOfSurjective _ hS =
+      CommHopfAlgCat.baseChangeHopfIdeal (K := S) (HopfIdeal.kerOfSurjective π.hom hπ) :=
+  ((HopfIdeal.map_id _).symm.trans
+    (CommHopfAlgCat.map_baseChangeHopfIdeal_kerOfSurjective (Iso.refl _)
+      (baseChangeCoordinateHopfAlgebraIso R S G) hπ hS
+      (by rw [Iso.refl_inv, Category.id_comp]))).symm
+
+/-- The base change of a homomorphism `D(G) → Spec H`, read in the standard coordinates of `D(G)`
+over `S`, restricts `1 ⊗ h` to the restriction of `h`, with its coefficients mapped along `R → S`. -/
+theorem baseChangeMap_comp_hom_one_tmul (h : H) :
+    (CommHopfAlgCat.baseChangeMap (K := S) π ≫
+      (baseChangeCoordinateHopfAlgebraIso R S G).hom).hom (1 ⊗ₜ h) =
+        MonoidAlgebra.mapAlgHom _ (Algebra.ofId R S) (π.hom h) := by
+  rw [CommHopfAlgCat.hom_comp, BialgHom.comp_apply, CommHopfAlgCat.baseChangeMap_apply_tmul,
+    baseChangeCoordinateHopfAlgebraIso_hom_apply, MonoidAlgebra.scalarTensorBialgEquiv_tmul,
+    one_smul]
+
+end DiagonalizableGroup
 
 /-- A parametrized split maximal torus of an affine group over `R`. The coordinate map is
 surjective, expressing a closed immersion, and its defining ideal is maximal as a torus
@@ -385,19 +427,6 @@ section BaseChange
 
 variable (S : Type u) [CommRing S] [Algebra R S]
 
-/-- The coordinate map of the base-changed torus cuts out the base change of the defining
-ideal. -/
-private theorem kerOfSurjective_baseChangeMap_comp (T : SplitMaximalTorus R H r)
-    (hT : Function.Surjective (CommHopfAlgCat.baseChangeMap (K := S) T.coordinateMap ≫
-      (DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso R S
-        (SplitTorus.characterGroup (ULift.{u} (Fin r)))).hom).hom) :
-    HopfIdeal.kerOfSurjective _ hT = CommHopfAlgCat.baseChangeHopfIdeal (K := S) T.definingIdeal :=
-  ((HopfIdeal.map_id _).symm.trans
-    (CommHopfAlgCat.map_baseChangeHopfIdeal_kerOfSurjective (Iso.refl _)
-      (DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso R S
-        (SplitTorus.characterGroup (ULift.{u} (Fin r)))) T.surjective hT
-      (by rw [Iso.refl_inv, Category.id_comp]))).symm
-
 /-- **Base change of a chosen split maximal torus** along `R → S`. Its coordinate map is the
 base change of the original one, read in the standard split-torus coordinates over `S`; its
 geometric fibers are geometric fibers of the original torus. -/
@@ -406,15 +435,12 @@ noncomputable def baseChange (T : SplitMaximalTorus R H r) :
   coordinateMap := CommHopfAlgCat.baseChangeMap (K := S) T.coordinateMap ≫
     (DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso R S
       (SplitTorus.characterGroup (ULift.{u} (Fin r)))).hom
-  surjective := by
-    rw [CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
-    exact (ConcreteCategory.bijective_of_isIso _).2.comp
-      (CommHopfAlgCat.baseChangeMap_surjective _ T.surjective)
+  surjective := DiagonalizableGroup.baseChangeMap_comp_hom_surjective S _ T.surjective
   maximal := by
     intro k _ _ _
     let _ : Algebra R k := ((algebraMap S k).comp (algebraMap R S)).toAlgebra
     let _ : IsScalarTower R S k := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-    rw [kerOfSurjective_baseChangeMap_comp]
+    rw [DiagonalizableGroup.kerOfSurjective_baseChangeMap_comp_hom S _ T.surjective]
     exact HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff k |>.mpr
       (T.isMaximalTorus_geometricFiber k)
 
@@ -432,10 +458,8 @@ with its coefficients mapped along `R → S`. -/
 theorem baseChange_coordinateMap_hom_one_tmul (T : SplitMaximalTorus R H r) (h : H) :
     (T.baseChange S).coordinateMap.hom (1 ⊗ₜ h) =
       MonoidAlgebra.mapAlgHom _ (Algebra.ofId R S) (T.coordinateMap.hom h) := by
-  rw [baseChange_coordinateMap, CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
-    CommHopfAlgCat.baseChangeMap_apply_tmul,
-    DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso_hom_apply,
-    MonoidAlgebra.scalarTensorBialgEquiv_tmul, one_smul]
+  rw [baseChange_coordinateMap]
+  exact DiagonalizableGroup.baseChangeMap_comp_hom_one_tmul S _ h
 
 /-- The base-changed torus is given by the base change `BialgHom.monoidAlgebraBaseChange` of its
 coordinate map. -/
@@ -449,7 +473,8 @@ theorem hom_baseChange_coordinateMap (T : SplitMaximalTorus R H r) :
 theorem definingIdeal_baseChange (T : SplitMaximalTorus R H r) :
     (T.baseChange S).definingIdeal =
       CommHopfAlgCat.baseChangeHopfIdeal (K := S) T.definingIdeal :=
-  kerOfSurjective_baseChangeMap_comp S T (T.baseChange S).surjective
+  DiagonalizableGroup.kerOfSurjective_baseChangeMap_comp_hom S _ T.surjective
+    (T.baseChange S).surjective
 
 /-- **Base change along the identity is trivial**: the base change of a torus along `R → R`,
 transported along `H ≅ R ⊗[R] H`, is the original torus. -/

@@ -55,22 +55,22 @@ theorem tangentMatrix_derivationComp_diagonalCoordinateMap {X : Type v} [AddComm
   · rw [Matrix.diagonal_apply_ne _ hij, Matrix.diagonal_apply_ne _ hij, map_zero, map_zero]
 
 /-- **Matrices that permute the weights of a diagonal representation.** Let `w` be an endomorphism
-of the character group `G`. If the entry of an invertible matrix in row `i` and column `j` vanishes
-unless `w` sends the `i`-th weight to the `j`-th weight, then the matrix acts on `D(G)` through
+of the character group `G`. If the entry of an invertible matrix over a commutative `R`-algebra in
+row `i` and column `j` vanishes unless `w` sends the `i`-th weight to the `j`-th weight, then the matrix acts on `D(G)` through
 `w`. -/
 theorem conjugatesBy_diagonalCoordinateMap {G : Type v} [CommGroup G]
-    (b : Module.Basis (Fin n) R M) {wt : Fin n → G}
-    {g : WithConv (GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] R)} {w : G →* G}
-    (hg : ∀ i j, (GeneralLinear.pointsMulEquiv n g : Matrix (Fin n) (Fin n) R) i j ≠ 0 →
+    {B : Type*} [CommRing B] [Algebra R B] (b : Module.Basis (Fin n) R M) {wt : Fin n → G}
+    {g : WithConv (GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] B)} {w : G →* G}
+    (hg : ∀ i j, (GeneralLinear.pointsMulEquiv n g : Matrix (Fin n) (Fin n) B) i j ≠ 0 →
       w (wt i) = wt j) :
     (diagonalCoordinateMap b wt).ConjugatesBy g w := by
   classical
   rw [BialgHom.conjugatesBy_iff]
   intro t
-  have hD (t : WithConv (MonoidAlgebra R G →ₐ[R] MonoidAlgebra R G)) :
+  have hD (t : WithConv (MonoidAlgebra R G →ₐ[R] MonoidAlgebra B G)) :
       (GeneralLinear.pointsMulEquiv n ((diagonalCoordinateMap b wt).mapDomain t) :
-        Matrix (Fin n) (Fin n) (MonoidAlgebra R G)) =
-      Matrix.diagonal fun i ↦ (charOfPoint t.ofConv (wt i) : MonoidAlgebra R G) := by
+        Matrix (Fin n) (Fin n) (MonoidAlgebra B G)) =
+      Matrix.diagonal fun i ↦ (charOfPoint t.ofConv (wt i) : MonoidAlgebra B G) := by
     rw [← pointToGeneralLinear_comp_diagonalCoordinateMap b wt t,
       GeneralLinear.pointsMulEquiv_apply, BialgHom.mapDomain_apply]
   refine (GeneralLinear.pointsMulEquiv n).injective (Units.ext ?_)
@@ -78,7 +78,7 @@ theorem conjugatesBy_diagonalCoordinateMap {G : Type v} [CommGroup G]
     GeneralLinear.pointsMulEquiv_mapValue]
   ext1 i j
   rw [Matrix.mul_diagonal, Matrix.diagonal_mul, Matrix.GeneralLinearGroup.map_apply]
-  by_cases h : (GeneralLinear.pointsMulEquiv n g : Matrix (Fin n) (Fin n) R) i j = 0
+  by_cases h : (GeneralLinear.pointsMulEquiv n g : Matrix (Fin n) (Fin n) B) i j = 0
   · rw [h, map_zero, zero_mul, mul_zero]
   · rw [← hg i j h, mul_comm]
     simp
