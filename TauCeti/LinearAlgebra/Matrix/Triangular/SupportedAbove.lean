@@ -26,8 +26,8 @@ matrix indexed by `Fin n`.
 
 ## Main results
 
-* `Matrix.IsSupportedAbove.mul_right`, `Matrix.IsSupportedAbove.mul_left`: multiplication by an
-  upper triangular matrix preserves the condition.
+* `Matrix.IsSupportedAbove.mul_isUpperTriangular`, `Matrix.IsSupportedAbove.isUpperTriangular_mul`:
+  multiplication by an upper triangular matrix preserves the condition.
 -/
 
 public section
@@ -80,7 +80,7 @@ theorem IsSupportedAbove.neg [LE m] [LE n] [NegZeroClass R] {S : Set (m × n)} {
 
 /-- Multiplying a matrix supported above `S` on the right by an upper triangular matrix gives a
 matrix supported above `S`. -/
-theorem IsSupportedAbove.mul_right [LE m] [Fintype n] [LinearOrder n]
+theorem IsSupportedAbove.mul_isUpperTriangular [LE m] [Fintype n] [LinearOrder n]
     [NonUnitalNonAssocSemiring R] {S : Set (m × n)} {A : Matrix m n R} {B : Matrix n n R}
     (hA : IsSupportedAbove S A) (hB : B.IsUpperTriangular) : IsSupportedAbove S (A * B) := by
   intro i j h
@@ -90,7 +90,7 @@ theorem IsSupportedAbove.mul_right [LE m] [Fintype n] [LinearOrder n]
 
 /-- Multiplying a matrix supported above `S` on the left by an upper triangular matrix gives a
 matrix supported above `S`. -/
-theorem IsSupportedAbove.mul_left [LE n] [Fintype m] [LinearOrder m]
+theorem IsSupportedAbove.isUpperTriangular_mul [LE n] [Fintype m] [LinearOrder m]
     [NonUnitalNonAssocSemiring R] {S : Set (m × n)} {A : Matrix m n R} {B : Matrix m m R}
     (hA : IsSupportedAbove S A) (hB : B.IsUpperTriangular) : IsSupportedAbove S (B * A) := by
   intro i j h

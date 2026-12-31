@@ -52,11 +52,12 @@ variable {m K : Type*} [Fintype m] [LinearOrder m] [Field K] {O : ValuationSubri
 
 local notation "x₀" => (QuotientGroup.mk (1 : GL m K) : GL m K ⧸ integralGL O K m)
 
-/-- **Constant terms and orbital sums over a root subgroup.** Let `S` be an ideal of positive roots
-and `b` an upper triangular matrix with diagonal `t`, such that `t₁ ≠ t₂` for each `p ∈ S`, where
-`t₁` and `t₂` are the entries of `t` at the row and the column of `p`. If `κ` is invariant under
-`rootIdealGroup K S`, then the sum of `κ x₀ (b • x)` over the orbit of the base point under this
-group is `∏_{p ∈ S} |1 - t₁⁻¹ t₂|` times the sum of `κ x (b • x)`. -/
+/-- **Constant terms and orbital sums over the subgroup attached to an ideal of positive roots.**
+Let `S` be an ideal of positive roots and `b` an upper triangular matrix with diagonal `t`, such
+that `t₁ ≠ t₂` for each `p ∈ S`, where `t₁` and `t₂` are the entries of `t` at the row and the
+column of `p`. If `κ` is invariant under `rootIdealGroup K S`, then the sum of `κ x₀ (b • x)` over
+the orbit of the base point under this group is `∏_{p ∈ S} |1 - t₁⁻¹ t₂|` times the sum of
+`κ x (b • x)`. -/
 theorem tsum_kernel_rootIdealGroup {t : m → Kˣ} (S : Finset (m × m))
     (hκ : ∀ g ∈ rootIdealGroup K (S : Set (m × m)), ∀ x y, κ (g • x) (g • y) = κ x y)
     (ht : ∀ p ∈ S, t p.1 ≠ t p.2)

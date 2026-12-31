@@ -13,7 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvect
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Transvection
 
 /-!
-# Root subgroups of the upper unitriangular group attached to ideals of positive roots
+# Subgroups of the upper unitriangular group attached to ideals of positive roots
 
 The positive roots of `GL_m`, for a finite linear order `m`, are the pairs `(i, j)` with `i < j`. A
 set `S` of positive roots is an *ideal* if with `(i, j)` it contains every `(i', j')` with `i' ≤ i`
@@ -224,7 +224,7 @@ theorem upperTriangularGroup_le_normalizer_rootIdealGroup :
       (b : Matrix m m R) * ((g : Matrix m m R) - 1) * ((b⁻¹ : GL m R) : Matrix m m R) := by
     rw [mul_sub, sub_mul, mul_one, Units.mul_inv, Units.val_mul, Units.val_mul]
   rw [this]
-  exact (hg.2.mul_left (UpperTriangularGroup.mem_iff.1 hb)).mul_right
+  exact (hg.2.isUpperTriangular_mul (UpperTriangularGroup.mem_iff.1 hb)).mul_isUpperTriangular
     (UpperTriangularGroup.mem_iff.1 (inv_mem hb))
 
 /-- Let `p` be a root in an ideal `S`, and `b` upper triangular with diagonal `t`.
