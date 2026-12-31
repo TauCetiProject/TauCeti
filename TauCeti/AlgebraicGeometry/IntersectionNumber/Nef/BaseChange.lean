@@ -40,7 +40,7 @@ numerical classes respects field towers and is injective for cartesian squares.
 On the fibres of a proper morphism this gives
 tests for relative numerical triviality and nefness after base change, and compares the fibre at a
 field-valued point of the base with the fibre at its image
-(`isNef_pullback_iff_isNef_pullback_fiberι`).
+(`CategoryTheory.IsPullback.isNef_pullback_iff_isNef_pullback_fiberι`).
 
 The proof uses the curve ampleness criterion (`isAmple_of_eulerDegree_pos` and
 `IsAmple.intersectionNumber_pos`, Stacks Project, §33.44) and the limit theorems
@@ -307,37 +307,6 @@ theorem isNef_pullback_fiberι_iff_of_isPullback [IsSeparated f] [LocallyOfFinit
   exact isNef_pullback_iff_of_isPullback (k := S.residueField (g s')) (K := S'.residueField s')
     (sq.isPullback_fiberBaseChangeMap s')
 
-/-- **Nefness at a field-valued point.** If `Y` is the base change of `f : X ⟶ S` along a point
-`u : Spec K ⟶ S` with values in a field and with image `s`, a class on `X` is nef on `Y` exactly
-when it is nef on the fibre of `f` over `s`. -/
-theorem isNef_pullback_iff_isNef_pullback_fiberι [IsSeparated f] [LocallyOfFiniteType f]
-    {y : Y ⟶ Spec (.of K)} {u : Spec (.of K) ⟶ S} (sq : IsPullback π y f u) {s : S}
-    (hs : u (IsLocalRing.closedPoint K) = s) :
-    IsNef K y (pullback π a) ↔
-      IsNef (S.residueField s) (f.fiberToSpecResidueField s) (pullback (f.fiberι s) a) := by
-  subst hs
-  obtain ⟨l, rfl, hl⟩ := sq.exists_isPullback_fiberToSpecResidueField
-  let _ : Algebra (S.residueField (u (IsLocalRing.closedPoint K))) K :=
-    (S.descResidueField (Scheme.stalkClosedPointTo u)).hom.toAlgebra
-  rw [← pullback_comp]
-  exact isNef_pullback_iff_of_isPullback
-    (k := S.residueField (u (IsLocalRing.closedPoint K))) hl
-
-/-- **Numerical triviality at a field-valued point.** If `Y` is the base change of a proper morphism
-`f : X ⟶ S` along a point `u : Spec K ⟶ S` with values in a field and with image `s`, a class on `X`
-is numerically trivial on `Y` exactly when it is numerically trivial on the fibre of `f` over
-`s`. -/
-theorem numericallyTrivial_pullback_iff_numericallyTrivial_pullback_fiberι [IsProper f]
-    {y : Y ⟶ Spec (.of K)} {u : Spec (.of K) ⟶ S} (sq : IsPullback π y f u) {s : S}
-    (hs : u (IsLocalRing.closedPoint K) = s) :
-    NumericallyTrivial K y (pullback π a) ↔
-      NumericallyTrivial (S.residueField s) (f.fiberToSpecResidueField s)
-        (pullback (f.fiberι s) a) := by
-  have : IsProper y := MorphismProperty.of_isPullback sq inferInstance
-  rw [numericallyTrivial_iff_isNef_and_isNef_inv, numericallyTrivial_iff_isNef_and_isNef_inv,
-    ← pullback_inv, ← pullback_inv, isNef_pullback_iff_isNef_pullback_fiberι sq hs,
-    isNef_pullback_iff_isNef_pullback_fiberι sq hs]
-
 /-- Numerical triviality on a single fibre is invariant under base change to the residue
 field of a point above it. -/
 theorem numericallyTrivial_pullback_fiberι_iff_of_isPullback [IsProper f]
@@ -411,3 +380,50 @@ theorem relNumericallyTrivial_iff_forall_numericallyTrivial_fiber_baseChange [Is
 end Relative
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
+
+namespace CategoryTheory.IsPullback
+
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.LineBundleClass
+
+universe u
+
+variable {K : Type u} [Field K] {X Y S : Scheme.{u}} {f : X ⟶ S} {π : Y ⟶ X}
+  {y : Y ⟶ Spec (.of K)} {u : Spec (.of K) ⟶ S} {s : S} {a : LineBundleClass X}
+
+/-- **Nefness at a field-valued point.** Let `Y` be the base change of `f : X ⟶ S` along a point
+`u : Spec K ⟶ S` with values in a field and with image `s`, and suppose that the fibre of `f` over
+`s` is separated and locally of finite type over `κ(s)`, for instance that `f` is separated and
+locally of finite type. A class on `X` is nef on `Y` exactly when it is nef on the fibre of `f`
+over `s`. -/
+theorem isNef_pullback_iff_isNef_pullback_fiberι [IsSeparated (f.fiberToSpecResidueField s)]
+    [LocallyOfFiniteType (f.fiberToSpecResidueField s)] (sq : IsPullback π y f u)
+    (hs : u (IsLocalRing.closedPoint K) = s) :
+    IsNef K y (a.pullback π) ↔
+      IsNef (S.residueField s) (f.fiberToSpecResidueField s) (a.pullback (f.fiberι s)) := by
+  subst hs
+  obtain ⟨l, rfl, hl⟩ := sq.exists_isPullback_fiberToSpecResidueField
+  let _ : Algebra (S.residueField (u (IsLocalRing.closedPoint K))) K :=
+    (S.descResidueField (Scheme.stalkClosedPointTo u)).hom.toAlgebra
+  rw [← pullback_comp]
+  exact isNef_pullback_iff_of_isPullback
+    (k := S.residueField (u (IsLocalRing.closedPoint K))) hl
+
+/-- **Numerical triviality at a field-valued point.** Let `Y` be the base change of `f : X ⟶ S`
+along a point `u : Spec K ⟶ S` with values in a field and with image `s`, and suppose that the fibre
+of `f` over `s` is proper over `κ(s)`, for instance that `f` is proper. A class on `X` is
+numerically trivial on `Y` exactly when it is numerically trivial on the fibre of `f` over `s`. -/
+theorem numericallyTrivial_pullback_iff_numericallyTrivial_pullback_fiberι
+    [IsProper (f.fiberToSpecResidueField s)] (sq : IsPullback π y f u)
+    (hs : u (IsLocalRing.closedPoint K) = s) :
+    NumericallyTrivial K y (a.pullback π) ↔
+      NumericallyTrivial (S.residueField s) (f.fiberToSpecResidueField s)
+        (a.pullback (f.fiberι s)) := by
+  have : IsProper y := by
+    subst hs
+    obtain ⟨_, -, hl⟩ := sq.exists_isPullback_fiberToSpecResidueField
+    exact MorphismProperty.of_isPullback hl inferInstance
+  rw [numericallyTrivial_iff_isNef_and_isNef_inv, numericallyTrivial_iff_isNef_and_isNef_inv,
+    ← pullback_inv, ← pullback_inv, sq.isNef_pullback_iff_isNef_pullback_fiberι hs,
+    sq.isNef_pullback_iff_isNef_pullback_fiberι hs]
+
+end CategoryTheory.IsPullback

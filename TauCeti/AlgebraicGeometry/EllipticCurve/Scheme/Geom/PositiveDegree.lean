@@ -244,6 +244,7 @@ private theorem positiveDegreeCohomology_projModelOver {R : Type u} [CommRing R]
   have hdeg (t : U.left) : deg t = letI := f₁.fiberOverSpecResidueField t
       ((InvertibleSheaf.pullback (f₁.fiberι t)).obj B).eulerDegree (U.left.residueField t) :=
     relativePicardFiberDegree_fromSpecResidueField_mk_eq_eulerDegree_fiber E₀.structureMap B t
+  have := SmoothOfRelativeDimension.smooth 1 E₀.structureMap
   let D : U.left.Opens := ⟨deg ⁻¹' A,
     isLocallyConstant_relativePicardFiberDegree E₀.structureMap U _ A⟩
   obtain ⟨e⟩ : Nonempty (((InvertibleSheaf.pullback k).obj B).obj ≅ M.obj) := by

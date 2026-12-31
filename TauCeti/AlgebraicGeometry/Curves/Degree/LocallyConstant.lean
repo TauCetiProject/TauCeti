@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.Fiber.EulerCharacteristic
-import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 
@@ -77,38 +76,6 @@ theorem isLocallyConstant_eulerDegree_fiber (a : LineBundleClass X) :
   simpa only [eulerDegree_eq_eulerCharBelow_sub, pullback_one, Pi.sub_def] using
     (key a).sub (key 1)
 
-omit [IsNoetherianRing R] [IsProper (X ↘ Spec (.of R))] [Flat (X ↘ Spec (.of R))]
-  [RelativeDimensionLE 1 (X ↘ Spec (.of R))] in
-/-- The degree on the fibre over a point of `Spec R` with values in a field `K` is the degree on
-the residue fibre over the image of that point. -/
-private theorem eulerDegree_pullback_eq_residueFiber [QuasiCompact (X ↘ Spec (.of R))]
-    [QuasiSeparated (X ↘ Spec (.of R))] (a : LineBundleClass X) {K : Type u} [Field K]
-    {Y : Scheme.{u}} [Y.Over (Spec (.of K))] {g : Y ⟶ X} {x : Spec (.of K) ⟶ Spec (.of R)}
-    (H : IsPullback g (Y ↘ Spec (.of K)) (X ↘ Spec (.of R)) x) :
-    ∃ p : PrimeSpectrum R, eulerDegree K (pullback g a) = eulerDegree p.asIdeal.ResidueField
-      (pullback (Limits.pullback.fst (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))) a) := by
-  let f := X ↘ Spec (.of R)
-  obtain ⟨l, hl, Hl⟩ := H.exists_isPullback_fiberToSpecResidueField
-  let s := x (IsLocalRing.closedPoint K)
-  let := f.fiberOverSpecResidueField s
-  let : Algebra ((Spec (.of R)).residueField s) K :=
-    ((Spec (.of R)).descResidueField (Scheme.stalkClosedPointTo x)).hom.toAlgebra
-  refine ⟨s, ?_⟩
-  obtain ⟨L, rfl⟩ := mk_surjective a
-  have h := L.eulerDegree_fiber_eq_eulerDegree_residueFiber (R := R) s
-  rw [InvertibleSheaf.residueFiber_def (R := R) L s] at h
-  have : QuasiCompact (f.fiberToSpecResidueField s) :=
-    inferInstanceAs (QuasiCompact (pullback.snd f _))
-  have : CompactSpace (f.fiber s) :=
-    QuasiCompact.compactSpace_of_compactSpace (f.fiberToSpecResidueField s)
-  have : QuasiSeparated (f.fiberToSpecResidueField s) :=
-    inferInstanceAs (QuasiSeparated (pullback.snd f _))
-  have : QuasiSeparatedSpace (f.fiber s) :=
-    quasiSeparatedSpace_of_quasiSeparated (f.fiberToSpecResidueField s)
-  rw [← hl, ← pullback_comp, eulerDegree_pullback (k := (Spec (.of R)).residueField s) Hl]
-  simpa only [pullback_mk, eulerDegree_mk] using h
-
 /-- **The degree is constant in a family of curves over a connected base.** Let `X` be a proper flat
 scheme of relative dimension at most one over a Noetherian ring `R` with connected spectrum, for
 instance a domain. A line-bundle class on `X` has the same degree on the fibres `Y` and `Y'` of `X`
@@ -120,9 +87,7 @@ theorem eulerDegree_pullback_eq_of_isPullback [PreconnectedSpace (PrimeSpectrum 
     (H : IsPullback g (Y ↘ Spec (.of K)) (X ↘ Spec (.of R)) x)
     (H' : IsPullback g' (Y' ↘ Spec (.of K')) (X ↘ Spec (.of R)) x') :
     eulerDegree K (pullback g a) = eulerDegree K' (pullback g' a) := by
-  obtain ⟨p, hp⟩ := a.eulerDegree_pullback_eq_residueFiber H
-  obtain ⟨q, hq⟩ := a.eulerDegree_pullback_eq_residueFiber H'
-  rw [hp, hq]
-  exact a.isLocallyConstant_eulerDegree_fiber.apply_eq_of_preconnectedSpace p q
+  rw [H.eulerDegree_pullback_eq_residueFiber, H'.eulerDegree_pullback_eq_residueFiber]
+  exact a.isLocallyConstant_eulerDegree_fiber.apply_eq_of_preconnectedSpace _ _
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

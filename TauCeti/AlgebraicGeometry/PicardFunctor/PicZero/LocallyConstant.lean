@@ -12,9 +12,9 @@ import TauCeti.AlgebraicGeometry.Pullback.FirstProjection
 /-!
 # Local constancy of the fibre degree over a locally Noetherian scheme
 
-Let `f : X ⟶ S` be a proper smooth morphism of relative dimension one, a family of curves, and
-`T` a scheme over `S`. A section `c` of the relative Picard presheaf `T ↦ Pic(X_T) / Pic(T)` has a
-degree on the fibre over every field-valued point `ξ : Spec Ω ⟶ T`
+Let `f : X ⟶ S` be a proper flat morphism of relative dimension at most one, for instance a family
+of curves, and `T` a scheme over `S`. A section `c` of the relative Picard presheaf
+`T ↦ Pic(X_T) / Pic(T)` has a degree on the fibre over every field-valued point `ξ : Spec Ω ⟶ T`
 (`TauCeti.AlgebraicGeometry.relativePicardFiberDegree`). It only depends on the image of `ξ`
 (`TauCeti.AlgebraicGeometry.relativePicardFiberDegree_eq_fromSpecResidueField`), so it is a
 function on the points of `T`. This file shows that this function is locally constant when `T` is
@@ -22,7 +22,8 @@ locally Noetherian (`TauCeti.AlgebraicGeometry.isLocallyConstant_relativePicardF
 Equivalently, there is a locally constant `d : T → ℤ` such that the degree of `c` at every
 field-valued point is the value of `d` at its image
 (`exists_locallyConstant_relativePicardFiberDegree_of_isLocallyNoetherian`).
-The base `S` is arbitrary, the fibres need not be connected, and no section of `f` is assumed.
+The base `S` is arbitrary, the fibres may be singular and need not be connected, and no section of
+`f` is assumed.
 On a preconnected locally Noetherian test scheme, all field-valued fibre degrees agree
 (`relativePicardFiberDegree_eq_of_preconnected`). A morphism of commutative-group-valued
 presheaves from a preconnected locally Noetherian representing scheme therefore lands in
@@ -56,7 +57,7 @@ noncomputable section
 
 variable {S X : Scheme.{u}} (f : X ⟶ S)
 
-variable [IsProper f] [SmoothOfRelativeDimension 1 f]
+variable [IsProper f] [Flat f] [RelativeDimensionLE 1 f]
 
 open scoped PullbackFirstProjection in
 /-- Over the spectrum of a Noetherian ring, the fibre degree of the class of a line bundle is
@@ -66,9 +67,9 @@ private lemma isLocallyConstant_relativePicardFiberDegree_spec {R : Type u} [Com
     IsLocallyConstant fun q : Spec (.of R) ↦ relativePicardFiberDegree f (T := op (Over.mk g))
       ((Spec (.of R)).fromSpecResidueField q) (QuotientGroup.mk a) := by
   have : IsProper (pullback g f ↘ Spec (.of R)) := inferInstanceAs (IsProper (pullback.fst g f))
-  have : SmoothOfRelativeDimension 1 (pullback g f ↘ Spec (.of R)) :=
-    inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.fst g f))
-  have : Smooth (pullback g f ↘ Spec (.of R)) := SmoothOfRelativeDimension.smooth 1 _
+  have : Flat (pullback g f ↘ Spec (.of R)) := inferInstanceAs (Flat (pullback.fst g f))
+  have : RelativeDimensionLE 1 (pullback g f ↘ Spec (.of R)) :=
+    inferInstanceAs (RelativeDimensionLE 1 (pullback.fst g f))
   -- The points of `Spec (.of R)` are by definition the primes of `R`, with the same topology, so
   -- the local constancy over `PrimeSpectrum R` is one for a function on `Spec (.of R)`.
   have h : IsLocallyConstant fun q : Spec (.of R) ↦ _ :=
@@ -84,9 +85,9 @@ private lemma isLocallyConstant_relativePicardFiberDegree_spec {R : Type u} [Com
       (Ω := (Spec (.of R)).residueField q) _ ξ (QuotientGroup.mk a)).trans
     (relativePicardFiberDegree_mk_eq_eulerDegree_pullback f (T := Over.mk g) _ a)
 
-/-- **The fibre degree is locally constant over a locally Noetherian scheme.** For a proper smooth
-morphism `f : X ⟶ S` of relative dimension one and a locally Noetherian scheme `T` over `S`, the
-degree of a section of `T ↦ Pic(X_T) / Pic(T)` on the fibre over the residue field of a point
+/-- **The fibre degree is locally constant over a locally Noetherian scheme.** For a proper flat
+morphism `f : X ⟶ S` of relative dimension at most one and a locally Noetherian scheme `T` over `S`,
+the degree of a section of `T ↦ Pic(X_T) / Pic(T)` on the fibre over the residue field of a point
 `t` of `T` is a locally constant function of `t`. -/
 theorem isLocallyConstant_relativePicardFiberDegree (T : Over S) [IsLocallyNoetherian T.left]
     (c : (relativePicardPresheaf f).obj (op T)) :
@@ -120,7 +121,7 @@ theorem isLocallyConstant_relativePicardFiberDegree (T : Over S) [IsLocallyNoeth
   exact hconst q hq'
 
 /-- **The fibre degree is a locally constant function** on a locally Noetherian scheme `T` over
-`S`, for a proper smooth morphism `f : X ⟶ S` of relative dimension one: there is a locally
+`S`, for a proper flat morphism `f : X ⟶ S` of relative dimension at most one: there is a locally
 constant `d : T → ℤ` such that the degree of a section of `T ↦ Pic(X_T) / Pic(T)` on the fibre over
 every field-valued point `ξ : Spec Ω ⟶ T` is the value of `d` at the image of `ξ`. -/
 theorem exists_locallyConstant_relativePicardFiberDegree_of_isLocallyNoetherian (T : Over S)
@@ -143,7 +144,7 @@ theorem relativePicardFiberDegree_eq_of_preconnected {T : Over S}
 
 /-- A commutative-group-valued presheaf represented by a preconnected locally Noetherian
 test scheme maps into degree zero under any morphism to the relative Picard presheaf of a
-smooth proper curve family. -/
+proper flat family of relative dimension at most one. -/
 theorem mem_relativePicardDegreeZeroSubfunctor_of_representableBy
     {F : (Over S)ᵒᵖ ⥤ CommGrpCat.{u + 1}} {P : Over S}
     [IsLocallyNoetherian P.left] [PreconnectedSpace P.left]

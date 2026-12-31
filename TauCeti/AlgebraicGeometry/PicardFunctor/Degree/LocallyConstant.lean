@@ -79,6 +79,7 @@ private theorem isLocallyConstant_degree_toFppfSheaf_of_isLocallyNoetherian
     (a : LineBundleClass (pullback T.hom f)) :
     IsLocallyConstant (relativePicardFppfSheafDegree f
       ((relativePicardToFppfSheaf f).app (op T) (relativePicardAddPresheafMk f (op T) a))) := by
+  have := SmoothOfRelativeDimension.smooth 1 f
   convert isLocallyConstant_relativePicardFiberDegree f T (QuotientGroup.mk a) using 1
   funext t
   have h := relativePicardFppfSheafDegree_toFppfSheaf f

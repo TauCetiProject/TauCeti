@@ -11,10 +11,8 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Basic
 import TauCeti.AlgebraicGeometry.Curves.Degree.LocallyConstant
 import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.Closure
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.BaseChange
-import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Comparison
-import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Component
+import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Degree
 import TauCeti.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.ValuativeCriterion.Specialization
 
 /-!
@@ -35,21 +33,18 @@ a discrete valuation ring `V` of `κ(s)`. After base change to `V`, let `C` be a
 the generic fibre. Its scheme-theoretic closure `M` in `X_V` is proper and flat over `V`, of
 relative dimension at most one, so `a` has the same degree on `C` and on the special fibre of `M`.
 The latter is a closed subscheme of the special fibre of `X_V`, of dimension at most one but
-possibly reducible and nonreduced. By the component formula, a nef class has nonnegative degree on
-it.
+possibly reducible and nonreduced, and a nef class has nonnegative degree on it
+(`LineBundleClass.IsNef.eulerDegree_nonneg`).
 
 The converse implication fails: a class that is numerically trivial on the generic fibre of a family
 of curves can have nonzero degrees, of sum zero, on the components of a special fibre.
 
 ## Main results
 
-* `LineBundleClass.IsNef.eulerDegree_nonneg`: a nef class on a proper scheme of dimension at most
-  one over a field has nonnegative degree;
 * `LineBundleClass.isNef_genericFiber_of_isNef_specialFiber`: over a discrete valuation ring, a
   class nef on the special fibre is nef on the generic fibre;
-* `LineBundleClass.isNef_fiber_of_specializes` and
-  `LineBundleClass.numericallyTrivial_fiber_of_specializes`: nefness and numerical triviality on a
-  fibre pass to the fibres over the generizations of the point;
+* `Specializes.isNef_fiber` and `Specializes.numericallyTrivial_fiber`: nefness and numerical
+  triviality on a fibre pass to the fibres over the generizations of the point;
 * `LineBundleClass.isRelNef_iff_forall_isClosed` and
   `LineBundleClass.relNumericallyTrivial_iff_forall_isClosed`: relative nefness and relative
   numerical triviality can be tested over the closed points of the base.
@@ -69,33 +64,6 @@ open CategoryTheory Limits AlgebraicGeometry IsLocalRing
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
 universe u
-
-/-- **A nef class has nonnegative degree on a scheme of dimension at most one.** The scheme is
-proper over the field `k`; it may be reducible or nonreduced. The degree is the sum of the degrees
-on the one-dimensional components, weighted by the lengths of the local rings at their generic
-points. -/
-theorem IsNef.eulerDegree_nonneg {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-    [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) {a : LineBundleClass X}
-    (ha : IsNef k (X ↘ Spec (.of k)) a) : 0 ≤ eulerDegree k a := by
-  have := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  have hcomp := eulerIntersectionNumber_eq_finsum_genericPoints k (ι := Unit) (by simpa using hX)
-    fun _ ↦ a
-  rw [eulerIntersectionNumber_eq_eulerDegree k hX] at hcomp
-  rw [hcomp]
-  refine finsum_nonneg fun ξ ↦ finsum_nonneg fun hξ ↦ mul_nonneg (Int.natCast_nonneg _) ?_
-  let I := Scheme.IdealSheafData.vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩
-  have hdim : topologicalKrullDim I.subscheme = 1 := by
-    rw [I.topologicalKrullDim_subscheme, Scheme.IdealSheafData.coe_support_vanishingIdeal]
-    simpa using hξ.2
-  have : IsProper (I.subscheme ↘ Spec (.of k)) := by
-    rw [← comp_over I.subschemeι (Spec (.of k))]
-    infer_instance
-  have : CompactSpace I.subscheme := I.subschemeι.isClosedEmbedding.compactSpace
-  have : QuasiSeparatedSpace I.subscheme :=
-    quasiSeparatedSpace_of_quasiSeparated (I.subscheme ↘ Spec (.of k))
-  change 0 ≤ eulerIntersectionNumber k fun _ : Unit ↦ LineBundleClass.pullback I.subschemeι a
-  rw [eulerIntersectionNumber_eq_eulerDegree k hdim.le, ← intersectionNumber_def]
-  exact ha.intersectionNumber_nonneg I.subschemeι (comp_over I.subschemeι (Spec (.of k))).symm hdim
 
 /-- **Nefness spreads from the special fibre to the generic fibre.** Let `X` be a proper scheme over
 a discrete valuation ring `R` with fraction field `K`. A line-bundle class on `X` that is nef on the
@@ -121,22 +89,20 @@ theorem isNef_genericFiber_of_isNef_specialFiber {R K : Type u} [CommRing R] [Is
   -- The special fibre of `M` is closed in that of `X`.
   let M₀ := (specialFiber R M.toBase).left
   let : M₀.Over (Spec (.of (ResidueField R))) := ⟨(specialFiber R M.toBase).hom⟩
-  let j₀ : M₀ ⟶ (specialFiber R f).left := (isPullback_specialFiber R f).lift
-    (specialFiberι R M.toBase ≫ j) (specialFiber R M.toBase).hom (by
-      rw [Category.assoc, hj, specialFiberι_toBase])
-  have hj₀ : j₀ ≫ specialFiberι R f = specialFiberι R M.toBase ≫ j := IsPullback.lift_fst _ _ _ _
+  let j₀ : M₀ ⟶ (specialFiber R f).left := genericFiberMapOfHom R (ResidueField R) j hj
+  have hj₀ : j₀ ≫ specialFiberι R f = specialFiberι R M.toBase ≫ j :=
+    genericFiberMapOfHom_genericFiberι R (ResidueField R) j hj
   have hj₀' : j₀ ≫ (specialFiber R f).hom = M₀ ↘ Spec (.of (ResidueField R)) :=
-    IsPullback.lift_snd _ _ _ _
-  have := isClosedImmersion_specialFiberι R f
-  have := isClosedImmersion_specialFiberι R M.toBase
-  have : IsClosedImmersion (j₀ ≫ specialFiberι R f) := hj₀ ▸ inferInstance
-  have : IsClosedImmersion j₀ := .of_comp_isClosedImmersion _ (specialFiberι R f)
+    genericFiberMapOfHom_snd R (ResidueField R) j hj
+  have : IsClosedImmersion j₀ := MorphismProperty.of_isPullback
+    (isPullback_genericFiberMapOfHom R (ResidueField R) j hj).flip inferInstance
   -- Degrees are constant in the family `M`, and nonnegative on its special fibre.
   have hdeg := (pullback j a).eulerDegree_pullback_eq_of_isPullback
     (R := R) (K' := ResidueField R) (Y := C) (Y' := M₀) M.isPullback_genericι
     (isPullback_specialFiber R M.toBase)
-  rw [intersectionNumber_def, pullback_comp, ← Model.genericι_closureι i hi.symm, ← pullback_comp,
-    hdeg, pullback_comp, ← hj₀, ← pullback_comp]
+  have hgen : M.genericι ≫ j = i ≫ genericFiberι R K f := Model.genericι_closureι i hi.symm
+  simp only [pullback_comp, hgen, ← hj₀] at hdeg
+  rw [intersectionNumber_def, pullback_comp, hdeg, ← pullback_comp]
   have : IsProper (M₀ ↘ Spec (.of (ResidueField R))) :=
     inferInstanceAs (IsProper (pullback.snd M.toBase _))
   have hdim : RelativeDimensionLE 1 (M₀ ↘ Spec (.of (ResidueField R))) :=
@@ -147,17 +113,17 @@ theorem isNef_genericFiber_of_isNef_specialFiber {R K : Type u} [CommRing R] [Is
 
 variable {X S : Scheme.{u}} {f : X ⟶ S} [IsProper f] {a : LineBundleClass X}
 
-/-- **Nefness is stable under generization.** Let `f : X ⟶ S` be a proper morphism to a locally
-Noetherian scheme, and let `s ⤳ t` be a specialization of points of `S`. A line-bundle class on `X`
-that is nef on the fibre over `t` is nef on the fibre over `s`. -/
-theorem isNef_fiber_of_specializes [IsLocallyNoetherian S] {s t : S} (h : s ⤳ t)
+/-- **Nefness is stable under generization.** Let `f : X ⟶ S` be a proper morphism, and let `s ⤳ t`
+be a specialization of points of `S` such that the local ring of `S` at `t` is Noetherian, for
+instance with `S` locally Noetherian. A line-bundle class on `X` that is nef on the fibre over `t`
+is nef on the fibre over `s`. -/
+theorem _root_.Specializes.isNef_fiber {s t : S} [IsNoetherianRing (S.presheaf.stalk t)] (h : s ⤳ t)
     (ha : IsNef (S.residueField t) (f.fiberToSpecResidueField t) (pullback (f.fiberι t) a)) :
     IsNef (S.residueField s) (f.fiberToSpecResidueField s) (pullback (f.fiberι s) a) := by
   obtain rfl | hst := eq_or_ne s t
   · exact ha
   -- Realize the specialization by a discrete valuation ring `V` of `κ(s)`.
-  obtain ⟨V, g, _, hg, ht⟩ :=
-    Scheme.exists_isDiscreteValuationRing_of_specializes (K := S.residueField s) h hst
+  obtain ⟨V, g, _, hg, ht⟩ := h.exists_isDiscreteValuationRing (K := S.residueField s) hst
   let π := pullback.fst f g
   let f' := pullback.snd f g
   have sq : IsPullback π f' f g := .of_hasPullback f g
@@ -173,21 +139,22 @@ theorem isNef_fiber_of_specializes [IsLocallyNoetherian S] {s t : S} (h : s ⤳ 
       (congrArg g (Spec_closedPoint (f := CommRingCat.ofHom (residue V)))).trans ht
   have Hs := (isPullback_genericFiber V (S.residueField s) f').paste_horiz sq
   have Ht := (isPullback_specialFiber V f').paste_horiz sq
-  rw [← isNef_pullback_iff_isNef_pullback_fiberι Ht ht', ← pullback_comp] at ha
-  rw [← isNef_pullback_iff_isNef_pullback_fiberι Hs hs, ← pullback_comp]
+  rw [← Ht.isNef_pullback_iff_isNef_pullback_fiberι ht', ← pullback_comp] at ha
+  rw [← Hs.isNef_pullback_iff_isNef_pullback_fiberι hs, ← pullback_comp]
   exact isNef_genericFiber_of_isNef_specialFiber ha
 
-/-- **Numerical triviality is stable under generization.** Let `f : X ⟶ S` be a proper morphism to a
-locally Noetherian scheme, and let `s ⤳ t` be a specialization of points of `S`. A line-bundle class
-on `X` that is numerically trivial on the fibre over `t` is numerically trivial on the fibre over
-`s`. -/
-theorem numericallyTrivial_fiber_of_specializes [IsLocallyNoetherian S] {s t : S} (h : s ⤳ t)
+/-- **Numerical triviality is stable under generization.** Let `f : X ⟶ S` be a proper morphism, and
+let `s ⤳ t` be a specialization of points of `S` such that the local ring of `S` at `t` is
+Noetherian, for instance with `S` locally Noetherian. A line-bundle class on `X` that is numerically
+trivial on the fibre over `t` is numerically trivial on the fibre over `s`. -/
+theorem _root_.Specializes.numericallyTrivial_fiber {s t : S}
+    [IsNoetherianRing (S.presheaf.stalk t)] (h : s ⤳ t)
     (ha : NumericallyTrivial (S.residueField t) (f.fiberToSpecResidueField t)
       (pullback (f.fiberι t) a)) :
     NumericallyTrivial (S.residueField s) (f.fiberToSpecResidueField s)
       (pullback (f.fiberι s) a) := by
   rw [numericallyTrivial_iff_isNef_and_isNef_inv, ← pullback_inv] at ha ⊢
-  exact ⟨isNef_fiber_of_specializes h ha.1, isNef_fiber_of_specializes h ha.2⟩
+  exact ⟨h.isNef_fiber ha.1, h.isNef_fiber ha.2⟩
 
 /-- **Relative nefness can be tested over closed points.** For a proper morphism `f : X ⟶ S` to a
 locally Noetherian scheme, a line-bundle class on `X` is `f`-nef exactly when it is nef on the
@@ -197,7 +164,7 @@ theorem isRelNef_iff_forall_isClosed [IsLocallyNoetherian S] :
       IsNef (S.residueField s) (f.fiberToSpecResidueField s) (pullback (f.fiberι s) a) := by
   refine ⟨fun h s _ ↦ (isRelNef_iff f a).mp h s, fun h ↦ (isRelNef_iff f a).mpr fun s ↦ ?_⟩
   obtain ⟨t, hst, ht⟩ := Scheme.exists_specializes_closedPoint s
-  exact isNef_fiber_of_specializes hst (h t ht)
+  exact hst.isNef_fiber (h t ht)
 
 /-- **Relative numerical triviality can be tested over closed points.** For a proper morphism
 `f : X ⟶ S` to a locally Noetherian scheme, a line-bundle class on `X` is numerically trivial over
@@ -209,6 +176,6 @@ theorem relNumericallyTrivial_iff_forall_isClosed [IsLocallyNoetherian S] :
   refine ⟨fun h s _ ↦ (relNumericallyTrivial_iff f a).mp h s,
     fun h ↦ (relNumericallyTrivial_iff f a).mpr fun s ↦ ?_⟩
   obtain ⟨t, hst, ht⟩ := Scheme.exists_specializes_closedPoint s
-  exact numericallyTrivial_fiber_of_specializes hst (h t ht)
+  exact hst.numericallyTrivial_fiber (h t ht)
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

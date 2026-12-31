@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.EssentialFiniteness
@@ -17,25 +16,27 @@ import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Scheme.Spectral
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.RingTheory.DiscreteValuationRing.Domination
+import TauCeti.RingTheory.Valuation.Dominates
 
 /-!
 # Realizing specializations by valuation subrings
 
 A field-valued point of a scheme extends over a valuation subring of its own field with closed
 point over any specialization of its image. This gives valuative arcs with a prescribed generic
-point. On a locally Noetherian scheme the valuation subring can be taken to be a discrete valuation
-ring, provided that the specialization is not trivial and that the field is finitely generated over
-the residue field of the image. If the image of a family of field-valued points is locally
-pro-constructible, its closure consists of the centres of arcs extending members of the family.
-Finite images satisfy this condition.
+point. If the local ring at the specialization is Noetherian, for instance on a locally Noetherian
+scheme, the valuation subring can be taken to be a discrete valuation ring, provided that the
+specialization is not trivial and that the field is finitely generated over the residue field of the
+image. If the image of a family of field-valued points is locally pro-constructible, its closure
+consists of the centres of arcs extending members of the family. Finite images satisfy this
+condition.
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.specializes_iff_exists_valuationSubring`: a specialization of
   a field-valued point is exactly a centre of an extension to a valuation subring of the field.
-* `AlgebraicGeometry.Scheme.exists_isDiscreteValuationRing_of_specializes`: on a locally
-  Noetherian scheme, a specialization of distinct points is realized by a discrete valuation ring
-  of any finitely generated extension of the residue field of the first point.
+* `Specializes.exists_isDiscreteValuationRing`: a specialization of distinct points of a scheme,
+  with Noetherian local ring at the second point, is realized by a discrete valuation ring of any
+  finitely generated extension of the residue field of the first point.
 * `AlgebraicGeometry.Scheme.mem_closure_range_iff_exists_valuationSubring`: for a family of
   field-valued points with locally pro-constructible image, closure membership is equivalent to
   being a centre of an extension of some member.
@@ -60,6 +61,30 @@ namespace AlgebraicGeometry.Scheme
 
 variable {X : Scheme.{u}} {K : Type u} [Field K]
 
+/-- A map `ψ` from the local ring of `X` at `x` to `K` that corestricts to a local homomorphism to a
+valuation subring `V` of `K` gives a morphism `Spec V ⟶ X` which extends the `K`-point of `X`
+defined by `ψ` and sends the closed point to `x`. -/
+private theorem exists_specMap_subtype_comp_eq {x : X} (ψ : X.presheaf.stalk x ⟶ .of K)
+    {V : ValuationSubring K} (hV : ∀ a, ψ.hom a ∈ V)
+    (hlocal : IsLocalHom (ψ.hom.codRestrict V hV)) :
+    ∃ g : Spec (.of V) ⟶ X,
+      Spec.map (CommRingCat.ofHom V.subtype) ≫ g = Spec.map ψ ≫ X.fromSpecStalk x ∧
+        g (closedPoint (CommRingCat.of V)) = x := by
+  let φ : X.presheaf.stalk x →+* V := ψ.hom.codRestrict V hV
+  have hφ : IsLocalHom (CommRingCat.ofHom φ).hom := by
+    rw [CommRingCat.hom_ofHom]
+    exact hlocal
+  have hcomp : CommRingCat.ofHom φ ≫ CommRingCat.ofHom V.subtype = ψ := by
+    refine CommRingCat.hom_ext (RingHom.ext fun a ↦ ?_)
+    rw [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
+      CommRingCat.hom_ofHom, ValuationSubring.subtype_apply]
+    exact RingHom.codRestrict_apply ψ.hom V hV a
+  refine ⟨Spec.map (CommRingCat.ofHom φ) ≫ X.fromSpecStalk x, ?_, ?_⟩
+  · rw [← Spec.map_comp_assoc, hcomp]
+  · rw [Hom.comp_apply (Spec.map (CommRingCat.ofHom φ)) (X.fromSpecStalk x)
+        (closedPoint (CommRingCat.of V)),
+      Spec_closedPoint (f := CommRingCat.ofHom φ), fromSpecStalk_closedPoint]
+
 /-- A point specializes from the image of a `K`-point if and only if it is the image of the
 closed point of an extension to the spectrum of a valuation subring of `K`. -/
 theorem Hom.specializes_iff_exists_valuationSubring (f : Spec (.of K) ⟶ X) {x : X} :
@@ -72,21 +97,8 @@ theorem Hom.specializes_iff_exists_valuationSubring (f : Spec (.of K) ⟶ X) {x 
     let ψ : X.presheaf.stalk x ⟶ CommRingCat.of K :=
       X.presheaf.stalkSpecializes h ≫ stalkClosedPointTo f
     obtain ⟨V, hV, hlocal⟩ := IsLocalRing.exists_factor_valuationRing ψ.hom
-    let φ : X.presheaf.stalk x →+* V := ψ.hom.codRestrict V.toSubring hV
-    have hφ : IsLocalHom (CommRingCat.ofHom φ).hom := by
-      rw [CommRingCat.hom_ofHom]
-      exact hlocal
-    have hcomp : CommRingCat.ofHom φ ≫ CommRingCat.ofHom V.subtype = ψ := by
-      refine CommRingCat.hom_ext (RingHom.ext fun a ↦ ?_)
-      rw [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
-        CommRingCat.hom_ofHom, ValuationSubring.subtype_apply]
-      exact RingHom.codRestrict_apply ψ.hom V.toSubring hV a
-    refine ⟨V, Spec.map (CommRingCat.ofHom φ) ≫ X.fromSpecStalk x, ?_, ?_⟩
-    · rw [← Spec.map_comp_assoc, hcomp]
-      exact SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk f h
-    · rw [Hom.comp_apply (Spec.map (CommRingCat.ofHom φ)) (X.fromSpecStalk x)
-          (closedPoint (CommRingCat.of V)),
-        Spec_closedPoint (f := CommRingCat.ofHom φ), fromSpecStalk_closedPoint]
+    obtain ⟨g, hg, hx⟩ := exists_specMap_subtype_comp_eq ψ hV hlocal
+    exact ⟨V, g, hg.trans (SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk f h), hx⟩
   · rintro ⟨V, g, hg, hx⟩
     rw [← hg, ← hx]
     let q := closedPoint (CommRingCat.of K)
@@ -94,12 +106,13 @@ theorem Hom.specializes_iff_exists_valuationSubring (f : Spec (.of K) ⟶ X) {x 
       (specializes_closedPoint (Spec.map (CommRingCat.ofHom V.subtype) q)).map g.continuous
 
 /-- **Realizing a specialization by a discrete valuation ring.** Let `s ⤳ x` be a specialization
-of distinct points of a locally Noetherian scheme `X`, and let `K` be a finitely generated field
-extension of the residue field `κ(s)`, for instance `κ(s)` itself. Then the `K`-point of `X` over
-`s` extends to the spectrum of a discrete valuation ring of `K` whose closed point maps to `x`. -/
+of distinct points of a scheme `X` whose local ring at `x` is Noetherian, for instance a locally
+Noetherian scheme, and let `K` be a finitely generated field extension of the residue field `κ(s)`,
+for instance `κ(s)` itself. Then the `K`-point of `X` over `s` extends to the spectrum of a discrete
+valuation ring of `K` whose closed point maps to `x`. -/
 @[stacks 054F "(2)"]
-theorem exists_isDiscreteValuationRing_of_specializes [IsLocallyNoetherian X] {s x : X}
-    (h : s ⤳ x) (hx : s ≠ x) [Algebra (X.residueField s) K]
+theorem _root_.Specializes.exists_isDiscreteValuationRing {s x : X}
+    [IsNoetherianRing (X.presheaf.stalk x)] (h : s ⤳ x) (hx : s ≠ x) [Algebra (X.residueField s) K]
     [Algebra.EssFiniteType (X.residueField s) K] :
     ∃ (V : ValuationSubring K) (g : Spec (.of V) ⟶ X), IsDiscreteValuationRing V ∧
       Spec.map (CommRingCat.ofHom V.subtype) ≫ g =
@@ -131,20 +144,15 @@ theorem exists_isDiscreteValuationRing_of_specializes [IsLocallyNoetherian X] {s
   obtain ⟨V, hV, hdvr⟩ := TauCeti.exists_isCenteredAt_isDiscreteValuationRing_of_ker_lt (L := K)
     (P := maximalIdeal A) <| hker.trans_lt <| (le_maximalIdeal_of_isPrime P).lt_of_ne <|
       mt (TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_eq_iff h).mp hx
-  let φ : A →+* V := (algebraMap A K).codRestrict V.toSubring hV.algebraMap_mem
-  have hφ : IsLocalHom (CommRingCat.ofHom φ).hom := ⟨fun a ha ↦ by
-    by_contra hna
-    exact ValuationSubring.coe_mem_nonunits_iff.mp
-      ((hV.algebraMap_mem_nonunits_iff a).mpr ((mem_maximalIdeal a).mpr hna)) ha⟩
-  refine ⟨V, Spec.map (CommRingCat.ofHom φ) ≫ X.fromSpecStalk x, hdvr, ?_, ?_⟩
-  · have hcomp : CommRingCat.ofHom φ ≫ CommRingCat.ofHom V.subtype =
-        X.presheaf.stalkSpecializes h ≫ X.residue s ≫ ι := rfl
-    rw [← Spec.map_comp_assoc, hcomp, Spec.map_comp, Spec.map_comp, Category.assoc, Category.assoc,
-      SpecMap_stalkSpecializes_fromSpecStalk]
-    rfl
-  · rw [Hom.comp_apply (Spec.map (CommRingCat.ofHom φ)) (X.fromSpecStalk x)
-        (closedPoint (CommRingCat.of V)),
-      Spec_closedPoint (f := CommRingCat.ofHom φ), fromSpecStalk_closedPoint]
+  obtain ⟨hmem, hlocal⟩ :=
+    ValuationSubring.dominates_iff_exists_isLocalHom_codRestrict.mp hV.dominates
+  obtain ⟨g, hg, hgx⟩ := exists_specMap_subtype_comp_eq
+    (X.presheaf.stalkSpecializes h ≫ X.residue s ≫ ι) hmem hlocal
+  refine ⟨V, g, hdvr, hg.trans ?_, hgx⟩
+  rw [Spec.map_comp, Spec.map_comp, Category.assoc, Category.assoc,
+    SpecMap_stalkSpecializes_fromSpecStalk, fromSpecResidueField]
+  -- The two sides now differ only in unfolding `ι` and in writing `κ(s)` as `.of κ(s)`.
+  rfl
 
 /-- If the image of a family of `K`-points is locally pro-constructible, its closure consists
 of the centres of extensions of those points to spectra of valuation subrings of `K`. -/

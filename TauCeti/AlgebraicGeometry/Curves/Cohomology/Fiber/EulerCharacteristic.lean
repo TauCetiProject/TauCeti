@@ -8,10 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
-import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.DimensionOne
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
-import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
 # Euler characteristics on proper fibres of dimension at most one
@@ -48,20 +48,9 @@ theorem isLocallyConstant_eulerCharBelow_two_fiber_of_relativeDimensionLE_one
   let f := X ↘ Spec (.of R)
   let : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
   let : X.IsSeparated := Scheme.IsSeparated.of_isSeparated f
-  refine TauCeti.AlgebraicGeometry.isLocallyConstant_eulerCharBelow_fiber M hM
-    (Scheme.Modules.finite_cohomology_of_isProper R M) 2 ?_
-  intro p n hn
-  let ξ := Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
-  have : IsProper (Limits.pullback f ξ ↘ Spec (.of p.asIdeal.ResidueField)) :=
-    inferInstanceAs (IsProper (pullback.snd f ξ))
-  have : TauCeti.AlgebraicGeometry.RelativeDimensionLE 1
-      (Limits.pullback f ξ ↘ Spec (.of p.asIdeal.ResidueField)) :=
-    inferInstanceAs (TauCeti.AlgebraicGeometry.RelativeDimensionLE 1 (pullback.snd f ξ))
-  have : IsNoetherian (Limits.pullback f ξ) :=
-    TauCeti.AlgebraicGeometry.isNoetherian_of_finiteType
-      (Limits.pullback f ξ ↘ Spec (.of p.asIdeal.ResidueField))
-  exact subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _
-    ((TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_of_field
-      (Limits.pullback f ξ ↘ Spec (.of p.asIdeal.ResidueField))).mp inferInstance) n hn
+  exact TauCeti.AlgebraicGeometry.isLocallyConstant_eulerCharBelow_fiber M hM
+    (Scheme.Modules.finite_cohomology_of_isProper R M) 2 fun p n hn ↦
+      (subsingleton_cohomology_fiber_iff_cohomology_pullback M p n).mp
+        (f.subsingleton_cohomology_fiber_of_two_le_of_relativeDimensionLE_one p _ n hn)
 
 end AlgebraicGeometry.Scheme.Modules

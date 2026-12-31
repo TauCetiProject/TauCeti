@@ -40,6 +40,8 @@ equals the degree on the corresponding fibre of the pulled-back line bundle.
   fibre over a field give the same degree.
 * `CategoryTheory.IsPullback.eulerDegree_fiber_pullback`: fibre degree is preserved under
   arbitrary base change of a quasi-compact quasi-separated family.
+* `CategoryTheory.IsPullback.eulerDegree_pullback_eq_residueFiber`: over `Spec R`, the degree on the
+  fibre at a field-valued point is the degree on the residue fibre at the image prime.
 
 ## References
 
@@ -217,5 +219,28 @@ theorem eulerDegree_fiber_pullback [QuasiCompact f] [QuasiSeparated f]
   exact (InvertibleSheaf.eulerDegree_congr (S'.residueField s')
     (H.toCommSq.fiberBaseChangeCoefficientIso L.obj s').symm).trans
     (InvertibleSheaf.eulerDegree_pullback (H.isPullback_fiberBaseChangeMap s') _)
+
+/-- **Degree at a field-valued point.** Let `X` be a quasi-compact quasi-separated scheme over
+`Spec R` and `Y` its base change along a point `x : Spec K ⟶ Spec R` with values in a field. The
+degree of a line-bundle class on `Y` is its degree on the residue fibre `X ×_R κ(p)` at the
+prime `p` that is the image of `x`. -/
+theorem eulerDegree_pullback_eq_residueFiber {R K : Type u} [CommRing R] [Field K]
+    {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of K))]
+    [QuasiCompact (X ↘ Spec (.of R))] [QuasiSeparated (X ↘ Spec (.of R))]
+    {g : Y ⟶ X} {x : Spec (.of K) ⟶ Spec (.of R)}
+    (H : IsPullback g (Y ↘ Spec (.of K)) (X ↘ Spec (.of R)) x) (a : LineBundleClass X) :
+    let p : PrimeSpectrum R := x (IsLocalRing.closedPoint K)
+    (a.pullback g).eulerDegree K = (a.pullback (pullback.fst (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).eulerDegree
+        p.asIdeal.ResidueField := by
+  intro p
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
+  have : QuasiCompact (Y ↘ Spec (.of K)) := MorphismProperty.of_isPullback H inferInstance
+  have : QuasiSeparated (Y ↘ Spec (.of K)) := MorphismProperty.of_isPullback H inferInstance
+  have h := L.eulerDegree_fiber_eq_eulerDegree_residueFiber (R := R) p
+  rw [InvertibleSheaf.residueFiber_def (R := R) L p] at h
+  simpa only [LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk] using
+    (InvertibleSheaf.eulerDegree_fiber_eq_of_field _ (IsLocalRing.closedPoint K)).symm.trans
+      ((H.eulerDegree_fiber_pullback L (IsLocalRing.closedPoint K)).trans h)
 
 end CategoryTheory.IsPullback
