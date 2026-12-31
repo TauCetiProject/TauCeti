@@ -7,11 +7,9 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.PowerSeries.Inverse
-import Mathlib.Algebra.Module.LocalizedModule.Basic
 import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Polynomial.Tower
+import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
 # Dividing a vector-valued polynomial identity by a polynomial
@@ -22,9 +20,9 @@ If `∑_{i ∈ t} U ^ i • b i = Q(U) • ∑_{i ∈ s} U ^ i • a i` for ever
 with `r ∈ s` is a combination of the `b i`, with coefficients the coefficients of degree `r` of the
 power series `Q⁻¹ X ^ i`. These coefficients lie in `R` and depend only on `Q`, `r` and `i`.
 
-Reading off coefficients this way embeds `V` in the vector space `Frac(K) ⊗ V`, where linear
-forms separate points, and uses that a polynomial over `Frac(K)` is determined by its values on the
-infinite set `K`. The
+Reading off coefficients this way uses that linear maps from `V` to the fraction field `Frac(K)`
+separate points (`TauCeti.Module.Dual.exists_linearMap_fractionRing_ne_zero`), and that a
+polynomial over `Frac(K)` is determined by its values on the infinite set `K`. The
 comparison step for power sums over an infinite integral domain and a torsion-free module is in
 the section "Recovering the coefficients" of `TauCeti.LinearAlgebra.PolynomialFamily`.
 
@@ -56,19 +54,17 @@ theorem sum_coeff_invOfUnit_smul_eq {R K V : Type*} [CommRing R] [CommRing K] [I
     (h_rel : ∀ U : K, ∑ i ∈ t, U ^ i • b i = Q.aeval U • ∑ i ∈ s, U ^ i • a i) :
     ∑ i ∈ t, algebraMap R K (PowerSeries.coeff r
       (PowerSeries.invOfUnit (Q : R⟦X⟧) u * PowerSeries.X ^ i)) • b i = a r := by
-  -- Pass to `W = F ⊗ V` over the fraction field `F` of `K`, a vector space; as `V` is
-  -- torsion-free, `V → W` is injective.
+  -- Linear maps `g` to the fraction field `F` of `K` separate the points of `V`.
+  by_contra hne
+  obtain ⟨g, hg₀⟩ :=
+    TauCeti.Module.Dual.exists_linearMap_fractionRing_ne_zero (R := K) (sub_ne_zero.mpr hne)
+  apply hg₀
+  rw [map_sub, sub_eq_zero]
   let F := FractionRing K
-  let ι := LocalizedModule.mkLinearMap (nonZeroDivisors K) V
-  have hι : Function.Injective ι := fun x y hxy ↦ by
-    obtain ⟨c, hc⟩ := (IsLocalizedModule.eq_iff_exists (nonZeroDivisors K) ι).mp hxy
-    exact (smul_right_inj (nonZeroDivisors.coe_ne_zero c)).mp hc
-  refine hι (Module.eval_apply_injective F (LinearMap.ext fun f ↦ ?_))
-  -- Test with a linear form `f` on `W`: the relation becomes an identity of polynomials over `F`,
-  -- since it holds at the infinitely many points of `K`.
-  let g : V →ₗ[K] F := (f.restrictScalars K).comp ι
   have hg (k : K) (v : V) : g (k • v) = algebraMap K F k * g v := by
-    simp [g, Algebra.smul_def]
+    rw [map_smul, Algebra.smul_def]
+  -- Under `g` the relation becomes an identity of polynomials over `F`, since it holds at the
+  -- infinitely many points of `K`.
   have h_poly : (∑ i ∈ t, g (b i) • X ^ i : F[X]) =
       Q.map (algebraMap R F) * ∑ i ∈ s, g (a i) • X ^ i := by
     refine Polynomial.eq_of_infinite_eval_eq _ _ (Set.infinite_of_injective_forall_mem
@@ -91,7 +87,6 @@ theorem sum_coeff_invOfUnit_smul_eq {R K V : Type*} [CommRing R] [CommRing K] [I
           coeToPowerSeries.ringHom (Q.map (algebraMap R F) * ∑ i ∈ s, g (a i) • X ^ i)) := by
           rw [h_poly]
       _ = g (a r) := by simp [← mul_assoc, h_inv, hr]
-  change g _ = g _
   simpa [map_sum, hg, ← IsScalarTower.algebraMap_apply] using h_eq
 
 end TauCeti
