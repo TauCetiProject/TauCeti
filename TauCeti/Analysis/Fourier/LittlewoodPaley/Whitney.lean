@@ -105,13 +105,14 @@ private theorem FourierMultiplierBound.randomized_dyadicWhitney_subsum_le
   simp_rw [← Finset.sum_coe_sort t]
   exact eLpNorm_comp_measurePreserving hc'.aestronglyMeasurable he
 
-omit [CompleteSpace X] in
-private theorem fourierInv_biUnion_dyadicWhitney (k : ℤ)
-    (S : Finset (d → Fin 4)) (hS : S ⊆ dyadicWhitneyShapes) (hg : Integrable g)
+omit [CompleteSpace X] [DecidableEq d] in
+/-- The inverse transform restricted in frequency to a group of cubes at one scale
+is the sum of the individual inverse transforms. -/
+theorem fourierInv_biUnion_dyadicWhitney (k : ℤ)
+    (S : Finset (d → Fin 4)) (hg : Integrable g)
     (x : EuclideanSpace ℝ d) :
     𝓕⁻ ((WithLp.ofLp ⁻¹' ⋃ s ∈ S, dyadicCube k (dyadicWhitneyPosition s)).indicator g) x =
-      ∑ s ∈ dyadicWhitneyShapes, if s ∈ S then
-        𝓕⁻ ((WithLp.ofLp ⁻¹' dyadicCube k (dyadicWhitneyPosition s)).indicator g) x else 0 := by
+      ∑ s ∈ S, 𝓕⁻ ((WithLp.ofLp ⁻¹' dyadicCube k (dyadicWhitneyPosition s)).indicator g) x := by
   let Q (s : d → Fin 4) : Set (EuclideanSpace ℝ d) :=
     WithLp.ofLp ⁻¹' dyadicCube k (dyadicWhitneyPosition s)
   have hd : (S : Set (d → Fin 4)).PairwiseDisjoint Q := fun _ _ _ _ h ↦
@@ -121,8 +122,7 @@ private theorem fourierInv_biUnion_dyadicWhitney (k : ℤ)
   have he := Finset.indicator_biUnion S Q (f := g) hd
   rw [← Finset.sum_fn] at he
   simp only [preimage_iUnion]
-  rw [he, Real.fourierInv_finsetSum S (fun s _ ↦ hi s), Finset.sum_apply, ← Finset.sum_filter]
-  rw [Finset.filter_mem_eq_of_subset hS]
+  rw [he, Real.fourierInv_finsetSum S (fun s _ ↦ hi s), Finset.sum_apply]
 
 /-- Randomize disjoint groups of Whitney cubes, each group lying in one shell. A shape
 can occur in different groups only at distinct scales. The constant counts the shapes
@@ -146,9 +146,11 @@ theorem FourierMultiplierBound.randomized_biUnion_dyadicWhitney_le
       𝓕⁻ ((WithLp.ofLp ⁻¹' ⋃ s ∈ S i, dyadicCube (k i) (dyadicWhitneyPosition s)).indicator g)
         z.1) = ∑ s ∈ dyadicWhitneyShapes, F s := by
     funext z
-    simp only [fun i ↦ fourierInv_biUnion_dyadicWhitney (k i) _ (hS i) hg,
-      Finset.smul_sum, smul_ite, smul_zero, Finset.sum_apply, F, Finset.sum_filter]
+    simp only [fourierInv_biUnion_dyadicWhitney _ _ hg, Finset.smul_sum,
+      Finset.sum_apply, F, Finset.sum_filter]
     rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ by
+      rw [← Finset.sum_filter, Finset.filter_mem_eq_of_subset (hS i)]
   rw [he]
   refine (eLpNorm_sum_le hp).trans ?_
   have hb (s) (hs : s ∈ dyadicWhitneyShapes) :=

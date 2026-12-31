@@ -70,16 +70,12 @@ symbols, including in dimension zero. -/
 theorem dyadicFrequencyCubeProjectionSymbol_ae_eq_rectangleProjectionSymbol (k : ℤ) :
     dyadicFrequencyCubeProjectionSymbol X k =ᵐ[volume]
       rectangleProjectionSymbol X (fun _ : d ↦ -(2 : ℝ) ^ k) (fun _ ↦ (2 : ℝ) ^ k) := by
-  have hcube : (Set.pi univ fun _ : d ↦ Ico (-(2 : ℝ) ^ k) ((2 : ℝ) ^ k)) =ᵐ[volume]
-      Set.pi univ (fun _ : d ↦ Ioo (-(2 : ℝ) ^ k) ((2 : ℝ) ^ k)) :=
-    Measure.ae_eq_set_pi fun _ _ ↦ Ioo_ae_eq_Ico.symm
-  have h := (PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq hcube
-  filter_upwards [h] with ξ hξ
-  simp only [mem_preimage, Set.mem_pi, mem_univ, forall_const, mem_Ico, mem_Ioo] at hξ
-  simp only [dyadicFrequencyCubeProjectionSymbol_apply, rectangleProjectionSymbol_apply,
-    mem_dyadicFrequencyCube]
-  simp only [hξ]
-  split_ifs <;> rfl
+  have he : dyadicFrequencyCube (ι := d) k =
+      Set.pi univ fun _ ↦ Ico (-(2 : ℝ) ^ k) ((2 : ℝ) ^ k) := by
+    ext x
+    simp
+  rw [dyadicFrequencyCubeProjectionSymbol, he]
+  exact (rectangleProjectionSymbol_ae_eq_indicator_pi_Ico _ _).symm
 
 /-- The sharp projection symbol of the half-open cubic shell between scales `k` and `k+1`. -/
 def dyadicFrequencyShellProjectionSymbol (X : Type*) [NormedAddCommGroup X]
@@ -95,6 +91,15 @@ theorem dyadicFrequencyShellProjectionSymbol_apply (k : ℤ) (ξ : EuclideanSpac
       if WithLp.ofLp ξ ∈ dyadicFrequencyShell k then ContinuousLinearMap.id ℂ X else 0 := by
   classical
   simp only [dyadicFrequencyShellProjectionSymbol, indicator_apply, mem_preimage]
+
+omit [Fintype d] in
+/-- Applying the shell symbol restricts the frequency datum to the half-open shell. -/
+theorem dyadicFrequencyShellProjectionSymbol_apply_eq_indicator (k : ℤ)
+    (a : EuclideanSpace ℝ d → X) :
+    (fun ξ ↦ dyadicFrequencyShellProjectionSymbol X k ξ (a ξ)) =
+      (WithLp.ofLp ⁻¹' dyadicFrequencyShell k).indicator a := by
+  funext ξ
+  by_cases hξ : WithLp.ofLp ξ ∈ dyadicFrequencyShell k <;> simp [hξ]
 
 omit [Fintype d] in
 /-- A sharp shell is exactly the difference of the outer and inner cube symbols. -/
@@ -139,6 +144,20 @@ theorem isFourierSymbol_dyadicFrequencyShellProjectionSymbol (k : ℤ) :
     (isFourierSymbol_dyadicFrequencyCubeProjectionSymbol k)
 
 variable [CompleteSpace X] {p : ℝ≥0∞} {C : ℝ≥0}
+
+/-- A line Hilbert bound controls the projection onto any half-open dyadic cube,
+uniformly in its integer position and scale. -/
+theorem FourierMultiplierBound.dyadicCube_of_hilbert
+    (h : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hp : 1 ≤ p) (k : ℤ) (m : d → ℤ) :
+    FourierMultiplierBound p
+      (((WithLp.ofLp ⁻¹' dyadicCube k m) : Set (EuclideanSpace ℝ d)).indicator
+        (fun _ ↦ ContinuousLinearMap.id ℂ X))
+      (C ^ Fintype.card d) := by
+  rw [dyadicCube_eq_pi]
+  exact (h.rectangleProjection_of_hilbert hp _ _).congr
+    (rectangleProjectionSymbol_ae_eq_indicator_pi_Ico _ _)
 
 /-- A line Hilbert bound controls every central dyadic cube projection with its
 dimension-th power. -/

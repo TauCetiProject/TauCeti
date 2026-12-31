@@ -126,6 +126,23 @@ theorem stronglyMeasurable_rectangleProjectionSymbol [Countable d] (a b : d → 
 
 variable [Fintype d]
 
+/-- The half-open and open rectangle projection symbols agree almost everywhere.
+This allows exact partitions by half-open boxes without changing multiplier bounds. -/
+theorem rectangleProjectionSymbol_ae_eq_indicator_pi_Ico (a b : d → ℝ) :
+    rectangleProjectionSymbol X a b =ᵐ[volume]
+      (WithLp.ofLp ⁻¹' Set.pi univ fun i ↦ Ico (a i) (b i)).indicator
+        (fun _ ↦ ContinuousLinearMap.id ℂ X) := by
+  have he : Set.pi univ (fun i ↦ Ioo (a i) (b i)) =ᵐ[volume]
+      Set.pi univ (fun i ↦ Ico (a i) (b i)) :=
+    Measure.ae_eq_set_pi fun _ _ ↦ Ioo_ae_eq_Ico
+  have hopen : {ξ : EuclideanSpace ℝ d | ∀ i, a i < ξ i ∧ ξ i < b i} =
+      WithLp.ofLp ⁻¹' Set.pi univ fun i ↦ Ioo (a i) (b i) := by
+    ext ξ
+    simp
+  rw [rectangleProjectionSymbol, hopen]
+  exact indicator_ae_eq_of_ae_eq_set
+    ((PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq he)
+
 /-- Rectangular projection symbols are uniformly essentially bounded and measurable on
 each vector, whether or not the projection is bounded on the chosen `Lᵖ` space. -/
 theorem isFourierSymbol_rectangleProjectionSymbol (a b : d → ℝ) :
