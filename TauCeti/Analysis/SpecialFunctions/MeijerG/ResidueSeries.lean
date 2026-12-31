@@ -108,7 +108,7 @@ private theorem tendsto_factors_ratio (hp : P.p ≤ P.q) :
       Tendsto (fun s : ℂ => factors L s / ‖s‖ ^ L.length) (cobounded ℂ) (𝓝 1) := by
     have he (s c : ℂ) : s - (1 - c) = c + s - 1 := by ring
     simpa only [List.map_map, List.length_map, Function.comp_def, ← he, factors] using
-      tendsto_list_prod_norm_sub_div_norm_pow (L.map (1 - ·))
+      (L.map (1 - ·)).tendsto_prod_norm_sub_div_norm_pow
   have h := (tendsto_factors_div (P.aTop ++ P.aBot)).div
     (tendsto_factors_div (P.bTop ++ P.bBot)) one_ne_zero
   simp only [List.length_append, ← p_def, ← q_def, div_one] at h

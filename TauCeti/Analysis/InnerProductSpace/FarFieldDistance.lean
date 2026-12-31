@@ -31,7 +31,7 @@ step from the large-argument behaviour of a fundamental solution to its far-fiel
 ## Main results
 
 * `TauCeti.tendsto_norm_sub_cobounded_prod`: `|x − y| → ∞`.
-* `TauCeti.tendsto_list_prod_norm_sub_div_norm_pow`: normalized distance products tend to one.
+* `List.tendsto_prod_norm_sub_div_norm_pow`: normalized distance products tend to one.
 * `TauCeti.isBigO_norm_sub_rpow`, `TauCeti.isBigO_norm_sub_rpow_sub_norm_rpow`:
   `|x − y|^e = O(|x|^e)` and `|x − y|^e − |x|^e = O(|x|^{e−1})`.
 * `TauCeti.isBigO_norm_sub_sub_norm_sub_inner`: `|x − y| = |x| − x̂·y + O(|x|⁻¹)`.
@@ -92,7 +92,7 @@ theorem tendsto_norm_sub_div_norm (hK : IsBounded K) :
 
 /-- The product of distances to a fixed list of points grows like the corresponding
 power of the norm, counting repeated points with multiplicity. -/
-theorem tendsto_list_prod_norm_sub_div_norm_pow (L : List V) :
+theorem _root_.List.tendsto_prod_norm_sub_div_norm_pow (L : List V) :
     Tendsto (fun x => (L.map fun y => ‖x - y‖).prod / ‖x‖ ^ L.length)
       (cobounded V) (𝓝 1) := by
   have h (y : V) : Tendsto (fun x => ‖x - y‖ / ‖x‖) (cobounded V) (𝓝 1) := by
