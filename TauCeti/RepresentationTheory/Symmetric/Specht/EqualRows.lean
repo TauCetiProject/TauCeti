@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.Specht.FormRadical
-import Mathlib.Data.ZMod.QuotientGroup
 import TauCeti.Combinatorics.Young.Partitions.Multiplicity
-import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.OrderOfElement.InvariantSum
 
 /-!
 # Equal rows and the vanishing of `D^μ`
@@ -81,11 +80,6 @@ private theorem rowIndex_trans_eq_iff
     rowIndex (e.trans u) = rowIndex (e.trans v) ↔ rowIndex u = rowIndex v := by
   simp only [funext_iff, rowIndex_def, Equiv.symm_trans_apply, hrow]
 
-/-- Relabeling `u` into `e.trans u` is `e` transported to the labels by `u`. -/
-private theorem relabelPerm_trans (e : Equiv.Perm μ.cells) (u : YoungTableau μ) :
-    relabelPerm u (e.trans u) = u.permCongr e :=
-  Equiv.ext fun k ↦ by rw [relabelPerm_apply, Equiv.trans_apply, Equiv.permCongr_apply]
-
 /-- Moving a column-preserving, row-respecting cell permutation `e` across a tableau `v` multiplies
 the coefficient of its tabloid in any polytabloid by the sign of `e`. -/
 private theorem polytabloid_coeff_tabloid_trans
@@ -127,53 +121,26 @@ private theorem natCast_orderOf_dvd_tabloidForm_polytabloid
     (orderOf e : R) ∣
       tabloidForm (R := R) (shapePartition μ) (polytabloid (R := R) s)
         (polytabloid (R := R) t) := by
-  classical
-  -- The summand at `q`, as a function on the column group of `s`.
-  obtain ⟨f, hf_def⟩ : ∃ f : colSubgroup s → R, f = fun q : colSubgroup s ↦
-      ((Equiv.Perm.sign (q : Equiv.Perm (Fin μ.card)) : ℤ) : R) *
-        (polytabloid (R := R) t).coeff ((q : Equiv.Perm (Fin μ.card)) • tabloid s) := ⟨_, rfl⟩
   -- `e`, transported to the labels by `s`, lies in the column group of `s`.
   have hπ : s.permCongr e ∈ colSubgroup s := by
     rw [← relabelPerm_trans, relabelPerm_mem_colSubgroup_iff, colIndex_trans hcol]
-  set π : colSubgroup s := ⟨s.permCongr e, hπ⟩
-  have hπv : (π : Equiv.Perm (Fin μ.card)) = s.permCongr e := rfl
-  -- Right multiplication by `π` does not change the summand.
-  have hfπ (q : colSubgroup s) : f (q * π) = f q := by
-    have htab : ((q * π : colSubgroup s) : Equiv.Perm (Fin μ.card)) • tabloid s =
-        tabloid (e.trans (relabel q s)) := by
-      rw [Subgroup.coe_mul, mul_smul, hπv, ← relabelPerm_trans, ← tabloid_relabel,
-        relabel_relabelPerm, ← tabloid_relabel]
-      exact congrArg tabloid (Equiv.ext fun c ↦ by simp)
-    rw [hf_def]
-    dsimp only
-    rw [htab, polytabloid_coeff_tabloid_trans hcol hrow, tabloid_relabel, Subgroup.coe_mul,
-      Equiv.Perm.sign_mul, Subgroup.coe_mk, Equiv.Perm.sign_permCongr]
-    have hee : ((Equiv.Perm.sign e : ℤ) : R) * ((Equiv.Perm.sign e : ℤ) : R) = 1 := by
-      rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self]
-      simp
-    push_cast
-    linear_combination ((Equiv.Perm.sign (q : Equiv.Perm (Fin μ.card)) : ℤ) : R) *
-      (polytabloid (R := R) t).coeff ((q : Equiv.Perm (Fin μ.card)) • tabloid s) * hee
-  set H : Subgroup (colSubgroup s) := Subgroup.zpowers π
-  have hpow (k : ℤ) : ∀ q, f (q * π ^ k) = f q := by
-    induction k using Int.induction_on with
-    | zero => exact fun q ↦ by rw [zpow_zero, mul_one]
-    | succ k ih => exact fun q ↦ by rw [zpow_add_one, ← mul_assoc, hfπ, ih]
-    | pred k ih =>
-      intro q
-      rw [← hfπ, zpow_sub_one, mul_assoc, mul_assoc, inv_mul_cancel, mul_one, ih]
-  have hfH (q : colSubgroup s) (h : H) : f (q * h) = f q := by
-    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp h.property
-    rw [← hk, hpow]
-  have hcard : Nat.card H = orderOf e := by
-    rw [Nat.card_zpowers, ← Subgroup.orderOf_coe, Subgroup.coe_mk, ← Equiv.permCongrHom_coe,
-      MulEquiv.orderOf_eq]
-  refine ⟨∑ x : colSubgroup s ⧸ H, f x.out, ?_⟩
-  rw [tabloidForm_polytabloid_eq_sum, ← hf_def, ← hcard, ← nsmul_eq_mul, Finset.smul_sum,
-    ← (Subgroup.groupEquivQuotientProdSubgroup (s := H)).symm.sum_comp, Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
-  simp only [Subgroup.groupEquivQuotientProdSubgroup_symm_apply, hfH, Finset.sum_const,
-    Finset.card_univ, ← Nat.card_eq_fintype_card]
+  have horder : orderOf (⟨s.permCongr e, hπ⟩ : colSubgroup s) = orderOf e := by
+    rw [← Subgroup.orderOf_coe, Subgroup.coe_mk, ← Equiv.permCongrHom_coe, MulEquiv.orderOf_eq]
+  rw [tabloidForm_polytabloid_eq_sum, ← horder]
+  -- Right multiplication by it does not change the summand at `q`.
+  refine natCast_orderOf_dvd_sum_of_mul_right_eq fun q ↦ ?_
+  have htab : ((q : Equiv.Perm (Fin μ.card)) * s.permCongr e) • tabloid s =
+      tabloid (e.trans (relabel q s)) := by
+    rw [mul_smul, ← relabelPerm_trans, ← tabloid_relabel, relabel_relabelPerm, ← tabloid_relabel]
+    exact congrArg tabloid (Equiv.ext fun c ↦ by simp)
+  have hee : ((Equiv.Perm.sign e : ℤ) : R) * ((Equiv.Perm.sign e : ℤ) : R) = 1 := by
+    rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self]
+    simp
+  rw [Subgroup.coe_mul, Subgroup.coe_mk, htab, polytabloid_coeff_tabloid_trans hcol hrow,
+    tabloid_relabel, Equiv.Perm.sign_mul, Equiv.Perm.sign_permCongr]
+  push_cast
+  linear_combination ((Equiv.Perm.sign (q : Equiv.Perm (Fin μ.card)) : ℤ) : R) *
+    (polytabloid (R := R) t).coeff ((q : Equiv.Perm (Fin μ.card)) • tabloid s) * hee
 
 end CellPerm
 
@@ -207,14 +174,17 @@ private def cellRot : Equiv.Perm μ.cells :=
       YoungDiagram.mem_iff_lt_rowLen, YoungDiagram.mem_iff_lt_rowLen, Prod.map_fst, Prod.map_snd,
       rowLen_rowRot hrow, id_eq]
 
+private theorem coe_cellRot_apply (c : μ.cells) :
+    (cellRot hrow c : ℕ × ℕ) = (rowRot i p (c : ℕ × ℕ).1, (c : ℕ × ℕ).2) := by
+  simp only [cellRot, Equiv.Perm.subtypePerm_apply, Equiv.prodCongr_apply, Equiv.coe_refl,
+    Prod.map_apply', id_eq]
+
 private theorem coe_cellRot_pow_apply (d : ℕ) (c : μ.cells) :
     ((cellRot hrow ^ d) c : ℕ × ℕ) = ((rowRot i p ^ d) (c : ℕ × ℕ).1, (c : ℕ × ℕ).2) := by
   induction d with
   | zero => rfl
   | succ d ih =>
-    rw [pow_succ', Equiv.Perm.mul_apply, pow_succ', Equiv.Perm.mul_apply]
-    change (rowRot i p ((cellRot hrow ^ d) c : ℕ × ℕ).1, ((cellRot hrow ^ d) c : ℕ × ℕ).2) = _
-    rw [ih]
+    rw [pow_succ', Equiv.Perm.mul_apply, pow_succ', Equiv.Perm.mul_apply, coe_cellRot_apply, ih]
 
 /-- The rotation of `p` nonempty rows of equal length has order `p`. -/
 private theorem orderOf_cellRot (hp : p ≠ 0)
@@ -248,10 +218,9 @@ theorem natCast_dvd_tabloidForm_polytabloid {i p : ℕ} (hp : p ≠ 0) (hpos : 0
         (polytabloid (R := R) t) := by
   rw [← orderOf_cellRot hrow hp hpos, ← orderOf_inv]
   exact natCast_orderOf_dvd_tabloidForm_polytabloid (e := (cellRot hrow)⁻¹)
-    (fun c ↦ by simpa using congrArg Prod.snd (coe_cellRot_pow_apply hrow 1 c))
+    (fun c ↦ by rw [Equiv.Perm.inv_def, Equiv.symm_symm, coe_cellRot_apply])
     (fun c c' ↦ by
-      simp only [Equiv.Perm.inv_def, Equiv.symm_symm]
-      rw [← pow_one (cellRot hrow), coe_cellRot_pow_apply, coe_cellRot_pow_apply, pow_one]
+      rw [Equiv.Perm.inv_def, Equiv.symm_symm, coe_cellRot_apply, coe_cellRot_apply]
       exact (rowRot i p).injective.eq_iff) s t
 
 end YoungTableau

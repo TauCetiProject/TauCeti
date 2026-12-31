@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Partitions
+import TauCeti.Data.Multiset.Count.LE
 
 /-!
 # Rows of a given length in the diagram of a partition
@@ -36,14 +37,11 @@ column `a - 1` has a cell in each row of length at least `a`, and column `a` in 
 larger than `a`. For `a = 0` both sides are the length of column `0`, as no part is `0`. -/
 theorem colLen_ofPartition_sub_one (ν : n.Partition) :
     (ofPartition ν).colLen (a - 1) = (ofPartition ν).colLen a + ν.parts.count a := by
-  rcases Nat.eq_zero_or_pos a with rfl | ha
+  rcases a with _ | b
   · rw [Multiset.count_eq_zero.mpr fun h ↦ (ν.parts_pos h).ne' rfl, Nat.zero_sub, add_zero]
-  rw [colLen_ofPartition, colLen_ofPartition]
-  induction ν.parts using Multiset.induction_on with
-  | empty => simp
-  | cons b s ih =>
-    rw [Multiset.filter_cons, Multiset.filter_cons, Multiset.count_cons]
-    split_ifs <;> simp <;> omega
+  · rw [Nat.add_sub_cancel, colLen_ofPartition, colLen_ofPartition,
+      ← Multiset.countP_eq_card_filter, ← Multiset.countP_eq_card_filter,
+      Multiset.countP_lt_eq_count_add_one_add_countP_add_one_lt, add_comm]
 
 /-- **The rows of a given length are consecutive**: in the diagram of a partition `ν`, the row
 `colLen a + j` has length `a` whenever `j` is less than the number of parts of `ν` equal to `a`. -/
