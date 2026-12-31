@@ -35,6 +35,8 @@ component is contained in the intersection of the clopen sets containing it, and
 * `Set.Separates.separates_or_separates`: if a set separates `p` from `q`, it separates every point
   outside it from `p` or from `q`.
 * `Set.Separates.preimage`: separation pulls back along continuous maps.
+* `IsClosedMap.separates_of_preimage`: separation descends along surjective closed maps with
+  preconnected fibres; only the fibres over the points outside the separating set matter.
 * `Set.Separates.inter_nonempty`: a preconnected set containing two points meets every set that
   separates them.
 * `IsPreconnected.setOf_separates_subset`: a preconnected set containing two points contains every
@@ -231,6 +233,32 @@ theorem IsPreconnected.subset_left_of_subset_union_of_disjoint_closure {u v : Se
   have h : (u ∪ v)ᶜ.Separates p q := ⟨u, v, hpu, hqv, (compl_compl _).symm, huv, hvu⟩
   obtain ⟨x, hxs, hx⟩ := h.inter_nonempty hs hps hq
   exact hx (hsuv hxs)
+
+/-- Separation descends along a surjective closed map `f` with preconnected fibres: if `f ⁻¹' t`
+separates `p` and `q`, then `t` separates `f p` and `f q`. Instead of surjectivity and preconnected
+fibres everywhere, it is enough that the fibres over the points outside `t` are nonempty and
+preconnected. No continuity is needed; for continuous maps `Set.Separates.preimage` is the
+converse. -/
+theorem IsClosedMap.separates_of_preimage {f : X → Y} {t : Set Y} (hf : IsClosedMap f)
+    (hfib : ∀ y ∉ t, IsPreconnected (f ⁻¹' {y})) (ht : tᶜ ⊆ range f)
+    (h : (f ⁻¹' t).Separates p q) : t.Separates (f p) (f q) := by
+  -- if the closure of one side meets the other side after applying `f`, then so it does before
+  have key {u v : Set X} (huv : u ∪ v = (f ⁻¹' t)ᶜ) (hu : Disjoint (closure u) v)
+      (hv : Disjoint u (closure v)) : Disjoint (closure (f '' u)) (f '' v) := by
+    rw [disjoint_right]
+    rintro _ ⟨b, hb, rfl⟩ hbu
+    obtain ⟨a, ha, hab⟩ := hf.closure_image_subset u hbu
+    have hbt : f b ∉ t := huv.le (.inr hb)
+    have hsub : f ⁻¹' {f b} ⊆ v ∪ u := by
+      rw [union_comm, huv, ← preimage_compl]
+      exact preimage_mono (singleton_subset_iff.2 hbt)
+    exact hu.notMem_of_mem_left ha <|
+      (hfib _ hbt).subset_left_of_subset_union_of_disjoint_closure hv.symm hu.symm hsub
+        ⟨b, rfl, hb⟩ hab
+  obtain ⟨u, v, hp, hq, huv, hu, hv⟩ := h
+  refine ⟨f '' u, f '' v, mem_image_of_mem f hp, mem_image_of_mem f hq, ?_, key huv hu hv,
+    (key (union_comm u v ▸ huv) hv.symm hu.symm).symm⟩
+  rw [← image_union, huv, ← preimage_compl, image_preimage_eq_of_subset ht]
 
 /-- **Comparison of sides.** In a preconnected space let the complement of a preconnected set `c` be
 the union of two sets `a` and `b`, neither of which meets the closure of the other, and let the
