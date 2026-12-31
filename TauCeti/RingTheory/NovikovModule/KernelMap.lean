@@ -66,6 +66,8 @@ the periods is assumed.
 * `TauCeti.NovikovModule.kernelMap_inj`: a kernel map determines its kernel, through
   the images of point masses (`TauCeti.NovikovModule.kernelMap_single_apply_val`).
 * `TauCeti.NovikovModule.coordinates_kernelMap`: the matrix formula in lift coordinates.
+* `TauCeti.NovikovModule.coordinates_kernelMap_basis`: the coordinates of the image of a basis
+  vector.
 
 ## References
 
@@ -588,6 +590,22 @@ theorem coordinates_kernelMap [Fintype ι₁] [Finite ι₀] (r₁ : ∀ i, P₁
     coordinates hF₀ r₀ (kernelMap hm hmfin a) k =
       ∑ i, coordinates hF₁ r₁ a i * coordinates hF₀ r₀ ⟨m ⟨i, r₁ i⟩, hmfin _⟩ k :=
   coordinates_eq_sum_mul hF₁ hF₀ hmfin hminv r₁ r₀ (fun _ => rfl) k
+
+include hminv in
+/-- **The columns of the matrix of an invariant kernel map.** In the lift coordinates of `r₀`, the
+image of the basis vector of the reference lift `r₁ i` is the output of the kernel at the reference
+generator `r₁ i`. -/
+theorem coordinates_kernelMap_basis [Finite ι₁] [Finite ι₀] (r₁ : ∀ i, P₁ i) (r₀ : ∀ k, P₀ k)
+    (i : ι₁) (k : ι₀) :
+    letI := module (R := R) hF₁
+    coordinates hF₀ r₀ (kernelMap hm hmfin (basis hF₁ r₁ i)) k =
+      coordinates hF₀ r₀ ⟨m ⟨i, r₁ i⟩, hmfin _⟩ k := by
+  classical
+  let := module (R := R) hF₁
+  have := Fintype.ofFinite ι₁
+  rw [coordinates_kernelMap hF₁ hF₀ hm hmfin hminv r₁ r₀,
+    Finset.sum_eq_single i (fun j _ hj ↦ by rw [coordinates_basis, Pi.single_eq_of_ne hj, zero_mul])
+      (fun h ↦ absurd (Finset.mem_univ i) h), coordinates_basis, Pi.single_eq_same, one_mul]
 
 include hminv in
 /-- The map of an invariant kernel is linear over the Novikov ring, for the Novikov module

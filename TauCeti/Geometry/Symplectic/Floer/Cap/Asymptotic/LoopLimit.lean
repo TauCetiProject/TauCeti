@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder.Reflection
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
 
 /-!
 # Ends whose loops converge in `C¹`
@@ -51,6 +52,8 @@ ends at `-∞`, applied to the end with its height reversed.
   leave every chart.
 * `TauCeti.Floer.HasLoopLimit.comp_mul_of_mem_periodicSolutions`: the same for an end read with
   its time rescaled by a factor `ε`, such as an end whose angular coordinate runs backwards.
+* `TauCeti.Floer.HasLoopLimit.comp_neg_fst_of_mem_periodicSolutions`: the same for an end at `-∞`,
+  read with its height reversed.
 * `TauCeti.Floer.HasLoopLimit.eqOn_extend` and
   `TauCeti.Floer.HasLoopLimit.intervalIntegral_eq_extend`: the limit loop is the path to which the
   loops converge pointwise, and integrals along the two agree.
@@ -286,6 +289,27 @@ theorem comp_mul_of_mem_periodicSolutions [IsManifold I ∞ M] [BoundarylessMani
     R.fderiv]
   exact congrArg (fun v ↦ (⟨w (R z), mfderiv 𝓘(ℝ, ℝ × ℝ) I w (R z) v⟩ : TangentBundle I M))
     hR₁.symm
+
+/-- **`C¹` convergence to a periodic orbit at an end at `-∞`.** Let `x` be a one-periodic orbit of a
+smooth time-dependent vector field `X`, and `w` a map which is `C¹` below some height. If the points
+of `w` and its derivatives in the angular direction converge, as `s → -∞`, to `x` and to `X_t (x t)`
+in the tangent bundle, then the loops of `w`, read with the height reversed, converge to `x` in
+`C¹`. -/
+theorem comp_neg_fst_of_mem_periodicSolutions [IsManifold I ∞ M] [BoundarylessManifold I M]
+    {X : ℝ → (x : M) → TangentSpace I x}
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    {x : ℝ → M} (hx : x ∈ periodicSolutions X 1) {a : ℝ}
+    (hw : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 w {z | z.1 < a})
+    (h : ∀ t : ℝ, Tendsto (fun z ↦ (⟨w z, mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (0, 1)⟩ : TangentBundle I M))
+      (atBot ×ˢ 𝓝 t) (𝓝 ⟨x t, X t (x t)⟩)) :
+    HasLoopLimit I (fun z ↦ w (-z.1, z.2)) x := by
+  refine of_mem_periodicSolutions hX hx (a := -a)
+    (hw.comp (contDiff_neg.prodMap contDiff_id).contMDiff.contMDiffOn
+      fun z (hz : -a < z.1) ↦ neg_lt.1 hz) fun t ↦ ?_
+  refine ((h t).comp (tendsto_neg_atTop_atBot.prodMap tendsto_id)).congr fun z ↦
+    congrArg (Bundle.TotalSpace.mk _) ?_
+  exact (mfderiv_comp_prodMap_neg_id_apply_zero_mk w z 1).symm
 
 end HasLoopLimit
 

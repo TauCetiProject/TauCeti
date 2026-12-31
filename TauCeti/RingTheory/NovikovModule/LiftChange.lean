@@ -95,14 +95,9 @@ theorem coordinates_novikovMap_basis [Finite ι₁] [Finite ι₀] (hm : IsLaure
     letI := module (R := R) hF₁
     coordinates hF₀ r₀ (hm.novikovMap hF₁ hF₀ (basis hF₁ r₁ i)) k =
       coordinates hF₀ r₀ ⟨m ⟨i, r₁ i⟩, hm.mem_novikovModule _⟩ k := by
-  classical
-  let := module (R := R) hF₁
-  have := Fintype.ofFinite ι₁
   obtain ⟨C, hC⟩ := hm.exists_potential_le hF₁ hF₀
   rw [hm.novikovMap_apply hF₁ hF₀ hC,
-    coordinates_kernelMap hF₁ hF₀ hC hm.mem_novikovModule hm.apply_vadd_vadd r₁ r₀,
-    Finset.sum_eq_single i (fun j _ hj ↦ by rw [coordinates_basis, Pi.single_eq_of_ne hj, zero_mul])
-      (fun h ↦ absurd (Finset.mem_univ i) h), coordinates_basis, Pi.single_eq_same, one_mul]
+    coordinates_kernelMap_basis hF₁ hF₀ hC hm.mem_novikovModule hm.apply_vadd_vadd]
 
 end IsLaurentKernel
 
