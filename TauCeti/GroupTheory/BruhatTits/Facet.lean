@@ -488,7 +488,7 @@ theorem facet_le_of_filtration_ge {x y : Apartment φ}
   · exact Or.inl (sign_eq_zero_iff.mpr hx)
   · have hy := (α.rootSubgroup_le_filtrationGT_iff y 0).mp
       (((α.rootSubgroup_le_filtrationGT_iff x 0).mpr hx).trans
-        (filtrationGT_le_iff.mpr (by rw [neg_zero]; exact h _)))
+        ((x.val.filtrationGT_le_iff y.val).mpr (by rw [neg_zero]; exact h _)))
     exact Or.inr ((sign_eq_one_iff.mpr hx).trans (sign_eq_one_iff.mpr hy).symm)
 
 variable [Finite ι]

@@ -222,15 +222,6 @@ theorem filtration_le_iff {x y : Apartment φ} {i : ι} {r s : ℝ} :
         s ≤ P.root' i y.displacement + k := by
   simp only [filtration_val, φ.filtration_le_iff, sub_le_iff_le_add']
 
-/-- Opposite roots exchange weak and strict tests, negating depths and reversing inclusion. -/
-theorem filtrationGT_le_iff {x y : Apartment φ} {i : ι} {r s : ℝ} :
-    x.val.filtrationGT i r ≤ y.val.filtrationGT i s ↔
-      y.val.filtration (P.reflectionPerm i i) (-s) ≤
-        x.val.filtration (P.reflectionPerm i i) (-r) := by
-  rw [filtrationGT_val, filtrationGT_val, φ.filtrationGT_le_iff, filtration_val, filtration_val]
-  simp only [RootPairing.root', P.root_reflectionPerm, P.reflection_apply_self, map_neg,
-    LinearMap.neg_apply, sub_eq_add_neg, neg_add, neg_neg]
-
 end Apartment
 
 /-! ### Compatibility and the action of `T` -/
