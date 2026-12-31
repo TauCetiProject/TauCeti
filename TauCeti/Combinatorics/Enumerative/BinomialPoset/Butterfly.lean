@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.EulerianPoset
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Reduced
 public import TauCeti.Order.Grade.Butterfly
-import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
+import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 
 /-!
@@ -32,6 +32,7 @@ poset is Eulerian.
 * `TauCeti.ButterflyPoset.isBinomialPoset`: the butterfly poset is a binomial poset with factorial
   function `n ↦ 2 ^ (n - 1)`.
 * `TauCeti.ButterflyPoset.mk_inv_two_pow_mul_one_sub_C_mul_X`: `F (1 - x / 2) = 1 + x / 2`.
+* `TauCeti.ButterflyPoset.ringInverse_mk_inv_two_pow`: `F⁻¹ = ∑ (-1)ⁿ xⁿ / B(n)`.
 * `TauCeti.ButterflyPoset.isEulerian`: the butterfly poset is Eulerian.
 
 ## References
@@ -73,16 +74,13 @@ theorem isBinomialPoset : IsBinomialPoset ButterflyPoset fun n ↦ 2 ^ (n - 1) :
   · -- In an interval of length at least `2`, the atoms are the two elements of rank one more.
     have hatoms : {u ∈ Icc s t | s ⋖ u} = univ.image (elem (grade ℕ s)) := by
       ext u
-      simp only [mem_filter, mem_Icc, covBy_iff_grade_eq_add_one, mem_image, mem_univ, true_and]
+      simp only [mem_filter, mem_Icc, covBy_iff_grade_eq_add_one, grade_eq_add_one_iff, mem_image,
+        mem_univ, true_and]
       constructor
-      · rintro ⟨-, hu⟩
-        cases u with
-        | bot => simp at hu
-        | elem n b =>
-          rw [grade_elem, Nat.add_right_cancel_iff] at hu
-          exact ⟨b, hu ▸ rfl⟩
+      · rintro ⟨-, b, rfl⟩
+        exact ⟨b, rfl⟩
       · rintro ⟨b, rfl⟩
-        refine ⟨⟨le_iff_eq_or_grade_lt.2 (.inr ?_), le_iff_eq_or_grade_lt.2 (.inr ?_)⟩, ?_⟩ <;>
+        refine ⟨⟨le_iff_eq_or_grade_lt.2 (.inr ?_), le_iff_eq_or_grade_lt.2 (.inr ?_)⟩, b, rfl⟩ <;>
           simp only [grade_elem] <;> omega
     rw [hatoms, card_image_of_injective _ fun a b h ↦ (elem.inj h).2, card_univ,
       Fintype.card_bool, ← pow_succ']
@@ -90,54 +88,66 @@ theorem isBinomialPoset : IsBinomialPoset ButterflyPoset fun n ↦ 2 ^ (n - 1) :
     omega
 
 /-- The series `F = ∑ xⁿ / B(n)` of the butterfly poset, where `B 0 = 1` and `B n = 2 ^ (n - 1)`,
-satisfies `F (1 - x / 2) = 1 + x / 2`, that is, `F = (1 + x / 2) / (1 - x / 2)`. -/
-theorem mk_inv_two_pow_mul_one_sub_C_mul_X :
-    PowerSeries.mk (fun n ↦ ((2 : ℚ) ^ (n - 1))⁻¹) * (1 - C 2⁻¹ * X) = 1 + C 2⁻¹ * X := by
+satisfies `F (1 - x / 2) = 1 + x / 2`, that is, `F = (1 + x / 2) / (1 - x / 2)`. By
+`TauCeti.IsBinomialPoset.reducedEquivPowerSeries_zeta`, `F` is the power series of the zeta function
+of the butterfly poset. -/
+theorem mk_inv_two_pow_mul_one_sub_C_mul_X {K : Type*} [CommRing K] [Algebra ℚ K] :
+    (PowerSeries.mk fun n ↦ algebraMap ℚ K ((2 ^ (n - 1) : ℕ) : ℚ)⁻¹) *
+        (1 - C (algebraMap ℚ K 2⁻¹) * X) = 1 + C (algebraMap ℚ K 2⁻¹) * X := by
+  have hℚ : (PowerSeries.mk fun n ↦ (((2 ^ (n - 1) : ℕ) : ℚ))⁻¹) * (1 - C 2⁻¹ * X) =
+      1 + C 2⁻¹ * X := by
+    ext n
+    rw [mul_sub, mul_one, mul_left_comm, map_sub, coeff_C_mul]
+    obtain _ | _ | n := n
+    · simp
+    · norm_num
+    · rw [coeff_succ_mul_X]
+      simp [pow_succ]
+  have hK := congrArg (PowerSeries.map (algebraMap ℚ K)) hℚ
+  simp only [map_mul, map_sub, map_add, map_one, map_C, map_X] at hK
+  convert hK using 2
   ext n
-  rw [mul_sub, mul_one, mul_left_comm, map_sub, coeff_C_mul]
-  obtain _ | _ | n := n
-  · simp
-  · norm_num
-  · rw [coeff_succ_mul_X]
-    simp [pow_succ]
+  simp
+
+/-- The inverse of the series `F = ∑ xⁿ / B(n)` of the butterfly poset is `F` with `x` replaced by
+`-x`, that is, `∑ (-1)ⁿ xⁿ / B(n)`. By `TauCeti.IsBinomialPoset.reducedEquivPowerSeries_mu`, it is
+the power series of the Möbius function of the butterfly poset. -/
+theorem ringInverse_mk_inv_two_pow {K : Type*} [CommRing K] [Algebra ℚ K] :
+    (PowerSeries.mk fun n ↦ algebraMap ℚ K ((2 ^ (n - 1) : ℕ) : ℚ)⁻¹)⁻¹ʳ =
+      PowerSeries.mk fun n ↦ (-1) ^ n * algebraMap ℚ K ((2 ^ (n - 1) : ℕ) : ℚ)⁻¹ := by
+  set c := C (algebraMap ℚ K 2⁻¹)
+  set F : K⟦X⟧ := PowerSeries.mk fun n ↦ algebraMap ℚ K ((2 ^ (n - 1) : ℕ) : ℚ)⁻¹
+  set G : K⟦X⟧ := PowerSeries.mk fun n ↦ (-1) ^ n * algebraMap ℚ K ((2 ^ (n - 1) : ℕ) : ℚ)⁻¹
+  have hF : F * (1 - c * X) = 1 + c * X := mk_inv_two_pow_mul_one_sub_C_mul_X
+  -- Replacing `x` by `-x` in `hF` gives `G (1 + x / 2) = 1 - x / 2`.
+  have hc : rescale (-1 : K) c = c := by
+    ext n
+    rw [coeff_rescale, coeff_C]
+    split_ifs with hn <;> simp [hn]
+  have hG : G * (1 + c * X) = 1 - c * X := by
+    simpa [F, G, hc, rescale_mk, rescale_neg_one_X, ← sub_eq_add_neg] using
+      congrArg (rescale (-1 : K)) hF
+  -- So `F G (1 - x / 2) (1 + x / 2) = (1 + x / 2) (1 - x / 2)`, and `F G = 1` since
+  -- `(1 - x / 2) (1 + x / 2)` is a unit.
+  have hunit : IsUnit ((1 - c * X) * (1 + c * X)) := by
+    simp [isUnit_iff_constantCoeff, c]
+  have hFG : F * G = 1 :=
+    hunit.mul_left_injective (by linear_combination (G * (1 + c * X)) * hF + (1 + c * X) * hG)
+  simpa using (Ring.inverse_mul_eq_iff_eq_mul F 1 G (.of_mul_eq_one G hFG)).2 hFG.symm
 
 /-- The butterfly poset is Eulerian: `μ(s, t) = (-1) ^ (ρ(t) - ρ(s))` for `s ≤ t`. -/
 theorem isEulerian : IsEulerian ButterflyPoset := by
   have h := isBinomialPoset
-  have hF := mk_inv_two_pow_mul_one_sub_C_mul_X
-  set F : ℚ⟦X⟧ := PowerSeries.mk fun n ↦ ((2 : ℚ) ^ (n - 1))⁻¹
-  -- The series of `(s, t) ↦ (-1) ^ ℓ(s, t)` is `G = (1 - x / 2) / (1 + x / 2)`.
-  set G : ℚ⟦X⟧ := PowerSeries.mk fun n ↦ (((2 ^ (n - 1) : ℕ) : ℚ))⁻¹ • (-1 : ℚ) ^ n
-  have hG : G * (1 + C 2⁻¹ * X) = 1 - C 2⁻¹ * X := by
-    ext n
-    rw [mul_add, mul_one, mul_left_comm, map_add, coeff_C_mul]
-    obtain _ | _ | n := n
-    · simp [G]
-    · norm_num [G]
-    · rw [coeff_succ_mul_X]
-      simp [G, pow_succ]
-      ring
-  -- So `F G (1 - x / 2) (1 + x / 2) = (1 - x / 2) (1 + x / 2)`, and `F G = 1`.
-  have hne : (1 - C (2⁻¹ : ℚ) * X) * (1 + C 2⁻¹ * X) ≠ 0 := fun h0 ↦ by
-    simpa using congrArg constantCoeff h0
-  have hFG : F * G = 1 := by
-    refine mul_right_cancel₀ hne ?_
-    calc F * G * ((1 - C 2⁻¹ * X) * (1 + C 2⁻¹ * X))
-        = F * (1 - C 2⁻¹ * X) * (G * (1 + C 2⁻¹ * X)) := by ring
-      _ = 1 * ((1 - C 2⁻¹ * X) * (1 + C 2⁻¹ * X)) := by rw [hF, hG]; ring
-  -- The Möbius function corresponds to `F⁻¹ = G`.
   have hμ := h.reducedEquivPowerSeries_mu (K := ℚ)
-  have hFinv : (PowerSeries.mk fun n ↦ algebraMap ℚ ℚ (((2 ^ (n - 1) : ℕ) : ℚ))⁻¹)⁻¹ʳ = G := by
-    have hF' : (PowerSeries.mk fun n ↦ algebraMap ℚ ℚ (((2 ^ (n - 1) : ℕ) : ℚ))⁻¹) = F := by
-      simp [F]
-    rw [hF']
-    exact Ring.inverse_unit (Units.mkOfMulEqOne F G hFG)
-  rw [hFinv, ← AlgEquiv.eq_symm_apply] at hμ
+  have hG : (PowerSeries.mk fun n ↦ (-1) ^ n * algebraMap ℚ ℚ ((2 ^ (n - 1) : ℕ) : ℚ)⁻¹) =
+      PowerSeries.mk fun n ↦ (((2 ^ (n - 1) : ℕ) : ℚ))⁻¹ • (-1 : ℚ) ^ n := by
+    simp [mul_comm]
+  rw [ringInverse_mk_inv_two_pow, hG, ← AlgEquiv.eq_symm_apply] at hμ
   refine isEulerian_def.2 fun s t hst ↦ Int.cast_injective (α := ℚ) ?_
   have hcast := map_mu (Int.castRingHom ℚ) (map_one _) s t
   rw [eq_intCast] at hcast
   rw [hcast, Int.cast_pow, Int.cast_neg, Int.cast_one]
   have := congrArg (fun f : h.reducedIncidenceAlgebra ℚ ↦ (f : IncidenceAlgebra ℚ _) s t) hμ
-  simpa [G, hst] using this
+  simpa [hst] using this
 
 end TauCeti.ButterflyPoset

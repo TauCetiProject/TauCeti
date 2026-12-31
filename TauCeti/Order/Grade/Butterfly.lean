@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Prod
+public import Mathlib.Order.Atoms
 public import Mathlib.Order.Grade
 public import Mathlib.Order.Interval.Finset.Defs
 
@@ -34,6 +35,8 @@ intermediate rank, so the butterfly poset is a binomial poset, and its Möbius f
   order is determined by the grading.
 * `TauCeti.ButterflyPoset.covBy_iff_grade_eq_add_one`: `y` covers `x` exactly when its grade is one
   more.
+* `TauCeti.ButterflyPoset.grade_eq_add_one_iff`: the elements of rank `n + 1` are `elem n false` and
+  `elem n true`.
 
 ## References
 
@@ -182,6 +185,22 @@ theorem le_iff_eq_or_grade_lt {x y : ButterflyPoset} : x ≤ y ↔ x = y ∨ gra
 theorem covBy_iff_grade_eq_add_one {x y : ButterflyPoset} : x ⋖ y ↔ grade ℕ y = grade ℕ x + 1 := by
   rw [covBy_iff_lt_covBy_grade (𝕆 := ℕ), lt_iff_grade_lt, Nat.covBy_iff_add_one_eq]
   grind
+
+@[simp]
+theorem isAtom_elem {n : ℕ} {b : Bool} : IsAtom (elem n b) ↔ n = 0 := by
+  rw [← bot_covBy_iff, covBy_iff_grade_eq_add_one, grade_elem, grade_bot, Nat.add_right_cancel_iff,
+    Nat.bot_eq_zero]
+
+@[simp]
+theorem elem_covBy_elem {m n : ℕ} {a b : Bool} : elem m a ⋖ elem n b ↔ n = m + 1 := by
+  rw [covBy_iff_grade_eq_add_one, grade_elem, grade_elem, Nat.add_right_cancel_iff]
+
+/-- The elements of rank `n + 1` of the butterfly poset are `elem n false` and `elem n true`. -/
+theorem grade_eq_add_one_iff {x : ButterflyPoset} {n : ℕ} :
+    grade ℕ x = n + 1 ↔ ∃ b, x = elem n b := by
+  cases x with
+  | bot => simp [grade_bot]
+  | elem m a => simp [eq_comm]
 
 /-! ### The locally finite order -/
 
