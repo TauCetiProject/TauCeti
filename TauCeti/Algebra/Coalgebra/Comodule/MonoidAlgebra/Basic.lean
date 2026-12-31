@@ -18,6 +18,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 public import TauCeti.Algebra.Module.Filtration.Basic
+public import TauCeti.RingTheory.Pure.Basic
 import TauCeti.Algebra.DirectSum.Supported
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Data.Fintype.Fiber.Basic
@@ -94,6 +95,7 @@ weight vectors is a weight vector whose weight is the product of their weights.
   exactly when it is the sum of its intersections with the weight submodules.
 * `TauCeti.Comodule.range_weightProj`: the `g`-weight submodule is the range of the `g`-weight
   projection.
+* `TauCeti.Comodule.isPure_subtype_weightSpace`: the weight submodules are pure submodules.
 * `TauCeti.Comodule.finite_setOf_weightSpace_ne_bot`: **a comodule finitely generated as a module
   has only finitely many weights.**
 * `TauCeti.Comodule.exists_basis_mem_weightSpace`: **every finite-dimensional comodule over
@@ -694,6 +696,14 @@ theorem range_weightProj (g : G) :
   refine le_antisymm ?_ fun v hv => ⟨v, weightProj_of_mem hv⟩
   rintro _ ⟨v, rfl⟩
   exact weightProj_mem_weightSpace g v
+
+/-- The `g`-weight submodule is a pure submodule: it is a direct summand, onto which the `g`-weight
+projection projects. -/
+theorem isPure_subtype_weightSpace {R G V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    [Comodule R (MonoidAlgebra R G) V] (g : G) : (weightSpace R G V g).subtype.IsPure :=
+  LinearMap.isPure_of_comp_eq_id
+    (g := (weightProj R G V g).codRestrict _ (weightProj_mem_weightSpace g))
+    (LinearMap.ext fun v ↦ Subtype.ext (weightProj_of_mem v.property))
 
 private theorem finite_setOf_weightSpace_ne_bot_aux [Module.Finite R V] :
     {g : G | weightSpace R G V g ≠ ⊥}.Finite :=

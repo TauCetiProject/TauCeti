@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 
 /-!
@@ -193,22 +192,9 @@ variable {R : Type u} [CommRing R] {Q H : _root_.CommHopfAlgCat.{v} R} {I : Hopf
 
 namespace IsShortExact
 
-/-- If `1 → N → G → Q → 1` is exact, then the closed subgroup `N` of `G` is normal. -/
-theorem isNormal (h : IsShortExact p (mkQuotient H I)) : I.IsNormal := by
-  have hI := h.kerOfSurjective_eq_kernelHopfIdeal
-  simp only [hom_mkQuotient, HopfIdeal.kerOfSurjective_mkBialgHom] at hI
-  exact hI ▸ isNormal_kernelHopfIdeal p
-
 variable (h : IsShortExact p (mkQuotient H I)) (S : Type w) [CommRing S] [Algebra R S]
 
 include h
-
-/-- If `1 → N → G → Q → 1` is exact, then the kernel of `G_S → Q_S` is `N_S`, for every extension of
-scalars `R → S`. -/
-theorem kernelHopfIdeal_baseChangeMap :
-    kernelHopfIdeal (baseChangeMap (K := S) p) = baseChangeHopfIdeal (K := S) I := by
-  rw [← baseChangeHopfIdeal_kernelHopfIdeal, ← h.kerOfSurjective_eq_kernelHopfIdeal]
-  simp only [hom_mkQuotient, HopfIdeal.kerOfSurjective_mkBialgHom]
 
 /-- If `1 → N → G → Q → 1` is exact, then the functions on `G_S` are faithfully flat over those
 invariant under `N_S`, for every extension of scalars `R → S`. -/

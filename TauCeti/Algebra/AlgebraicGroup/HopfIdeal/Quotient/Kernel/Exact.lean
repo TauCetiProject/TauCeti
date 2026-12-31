@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Finiteness
 import TauCeti.RingTheory.Flat.Descent
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
@@ -74,7 +74,12 @@ smoothness, reducedness or finite-type hypotheses, and derives its basic consequ
 * `TauCeti.CommHopfAlgCat.IsShortExact.isIsogeny_iff_moduleFinite`: finite kernels and isogenies.
 * `TauCeti.CommHopfAlgCat.IsShortExact.moduleProjective`: the quotient map of finite projective
   groups is finite locally free.
-* `TauCeti.CommHopfAlgCat.IsShortExact.baseChange`: base change of short exact sequences.
+* `TauCeti.CommHopfAlgCat.IsShortExact.kernelHopfIdeal_eq` and
+  `TauCeti.CommHopfAlgCat.IsShortExact.isNormal`: a closed subgroup in a short exact sequence is the
+  kernel of the quotient map, and is normal.
+* `TauCeti.CommHopfAlgCat.IsShortExact.baseChange` and
+  `TauCeti.CommHopfAlgCat.IsShortExact.kernelHopfIdeal_baseChangeMap`: base change of short exact
+  sequences, and of the kernel.
 * `TauCeti.CommHopfAlgCat.isShortExact_iff_of_bialgEquiv`: invariance under bialgebra equivalences
   of the coordinate algebras.
 * `TauCeti.CommHopfAlgCat.isShortExact_iso_iff`: invariance under coordinate isomorphisms.
@@ -122,6 +127,17 @@ theorem kerOfSurjective_eq_kernelHopfIdeal (h : IsShortExact p i) :
   ext x
   rw [HopfIdeal.mem_kerOfSurjective, ← HopfIdeal.mem_toIdeal, ← h.ker_eq, RingHom.mem_ker,
     AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom]
+
+/-- If `1 → N → G → Q → 1` is exact, for a closed subgroup `N` of `G`, then `N` is the kernel of
+`G → Q`. -/
+theorem kernelHopfIdeal_eq {I : HopfIdeal R G} (h : IsShortExact p (mkQuotient G I)) :
+    kernelHopfIdeal p = I := by
+  rw [← h.kerOfSurjective_eq_kernelHopfIdeal]
+  simp only [hom_mkQuotient, HopfIdeal.kerOfSurjective_mkBialgHom]
+
+/-- If `1 → N → G → Q → 1` is exact, then the closed subgroup `N` of `G` is normal. -/
+theorem isNormal {I : HopfIdeal R G} (h : IsShortExact p (mkQuotient G I)) : I.IsNormal :=
+  h.kernelHopfIdeal_eq ▸ isNormal_kernelHopfIdeal p
 
 /-- The composite `N → G → Q` of a short exact sequence is the trivial homomorphism. -/
 @[reassoc (attr := simp)]
@@ -212,6 +228,13 @@ theorem baseChange (h : IsShortExact p i) (T : Type w) [CommRing T] [Algebra R T
     rw [← baseChangeHopfIdeal_kernelHopfIdeal, baseChangeHopfIdeal_toIdeal, ← h.ker_eq]
     exact Algebra.TensorProduct.lTensor_ker (A := T) i.hom.toAlgHom h.surjective
   exact ⟨hp, hi, hker⟩
+
+/-- If `1 → N → G → Q → 1` is exact, then the kernel of `G_S → Q_S` is `N_S`, for every extension of
+scalars `R → S`. -/
+theorem kernelHopfIdeal_baseChangeMap {I : HopfIdeal R G} (h : IsShortExact p (mkQuotient G I))
+    (S : Type w) [CommRing S] [Algebra R S] :
+    kernelHopfIdeal (baseChangeMap (K := S) p) = baseChangeHopfIdeal (K := S) I := by
+  rw [← baseChangeHopfIdeal_kernelHopfIdeal, h.kernelHopfIdeal_eq]
 
 end IsShortExact
 

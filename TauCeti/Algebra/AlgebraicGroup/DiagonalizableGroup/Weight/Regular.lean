@@ -121,15 +121,13 @@ theorem _root_.BialgHom.isPure_subtype_coinvariants_kerOfSurjective {R H X : Typ
     (hπ : Function.Surjective π) :
     (Subalgebra.toSubmodule (HopfIdeal.kerOfSurjective π hπ).coinvariants).subtype.IsPure := by
   let _ : Comodule R (MonoidAlgebra R X) H := Comodule.Corestrict (M := H) π.toCoalgHom
-  have h (v : H) : v ∈ Subalgebra.toSubmodule (HopfIdeal.kerOfSurjective π hπ).coinvariants ↔
-      v ∈ Comodule.weightSpace R X H 1 := by
+  have h : Subalgebra.toSubmodule (HopfIdeal.kerOfSurjective π hπ).coinvariants =
+      Comodule.weightSpace R X H 1 := by
+    ext v
     rw [Subalgebra.mem_toSubmodule, π.mem_coinvariants_kerOfSurjective_iff_mem_weightSpace_one,
       weightSpace_eq_comoduleWeightSpace]
-  -- The projection onto the summand of weight `1` is a left inverse of the inclusion.
-  exact LinearMap.isPure_of_comp_eq_id
-    (g := (Comodule.weightProj R X H 1).codRestrict _
-      fun v ↦ (h _).mpr (Comodule.weightProj_mem_weightSpace 1 v))
-    (LinearMap.ext fun v ↦ Subtype.ext (Comodule.weightProj_of_mem ((h _).mp v.property)))
+  rw [h]
+  exact Comodule.isPure_subtype_weightSpace 1
 
 section TrivialHom
 
