@@ -187,6 +187,23 @@ def boundaryIso : mappingCone S.adjoint ≅ mappingCone T.adjoint :=
   mappingCone.mapIso e (asIso ((TauCeti.linearHomComplexPrecomp R e.inv _)⟦-n⟧'))
     (S.adjoint_comp_of_comap_eq e he)
 
+/-- The inverse boundary map is induced by the inverse chain isomorphism. -/
+@[simp]
+theorem boundaryIso_inv :
+    (S.boundaryIso e he).inv = (T.boundaryIso e.symm
+      (by rw [Iso.symm_hom, ← he, ← comap_comp, e.inv_hom_id, comap_id])).hom := by
+  apply Iso.inv_ext
+  simp only [boundaryIso, mappingCone.mapIso_hom, asIso_hom, Iso.symm_hom, Iso.symm_inv,
+    ← mappingCone.map_comp, ← Functor.map_comp, ← TauCeti.linearHomComplexPrecomp_comp,
+    e.hom_inv_id, TauCeti.linearHomComplexPrecomp_id, CategoryTheory.Functor.map_id,
+    mappingCone.map_id]
+
+/-- Passing to the algebraic boundary commutes with reversing an isometry. -/
+theorem boundaryIso_symm :
+    (S.boundaryIso e he).symm = T.boundaryIso e.symm
+      (by rw [Iso.symm_hom, ← he, ← comap_comp, e.inv_hom_id, comap_id]) :=
+  Iso.ext (S.boundaryIso_inv e he)
+
 /-- The boundary isomorphism acts on the included shifted dual by the inverse transpose. -/
 @[reassoc (attr := simp)]
 theorem inr_boundaryIso_hom :
@@ -247,6 +264,17 @@ theorem boundaryXEquiv_inl_v {p q : ℤ} (h : p + q = n - 1) (x : C.X (p + 1)) :
   rw [boundaryXEquiv_apply]
   simp only [← ModuleCat.comp_apply, mappingCone.inl_v_snd_v, mappingCone.inl_v_fst_v,
     ModuleCat.id_apply, ModuleCat.hom_zero, LinearMap.zero_apply, map_zero]
+
+/-- Reconstruct a boundary element by adding the inclusions of its two coordinates. -/
+@[simp]
+theorem boundaryXEquiv_symm_apply {p q : ℤ} (h : p + q = n - 1)
+    (y : Module.Dual R (C.X (q + 1)) × C.X (p + 1)) :
+    (S.boundaryXEquiv h).symm y =
+      ((mappingCone.inr S.adjoint).f p).hom
+        ((linearDualXEquiv C (p := q + 1) (n := p + -n) (by omega)).symm y.1) +
+      ((mappingCone.inl S.adjoint).v (p + 1) p (by omega)).hom y.2 := by
+  rw [LinearEquiv.symm_apply_eq]
+  simp
 
 /-- Pairing against the included shifted dual reads off the shifted source coordinate. -/
 @[simp]
