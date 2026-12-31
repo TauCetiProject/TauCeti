@@ -63,6 +63,7 @@ theorem disjointSum_weight_inr (i : W) : (P.disjointSum Q).weight (.inr i) = Q.w
   rfl
 
 /-- The native characteristic parity condition is independent on the two families. -/
+@[simp]
 theorem isCharacteristicVector_disjointSum (k : (V ⊕ W) → ℤ) :
     (P.disjointSum Q).IsCharacteristicVector k ↔
       P.IsCharacteristicVector (k ∘ Sum.inl) ∧ Q.IsCharacteristicVector (k ∘ Sum.inr) := by
@@ -110,13 +111,40 @@ theorem intersectionMatrix_disjointSum :
   ext (i | i) (j | j) <;>
     simp [intersectionMatrix_apply, disjointSum, SimpleGraph.sum, Matrix.fromBlocks]
 
-variable {P Q} in
-/-- The disjoint sum of two negative-definite plumbings is negative definite. -/
-theorem IsNegativeDefinite.disjointSum (hP : P.IsNegativeDefinite) (hQ : Q.IsNegativeDefinite) :
-    (P.disjointSum Q).IsNegativeDefinite := by
+/-- A left-left entry of the marked intersection matrix is an entry of the left matrix. -/
+@[simp]
+theorem intersectionMatrix_disjointSum_inl_inl (i j : V) :
+    (P.disjointSum Q).intersectionMatrix (.inl i) (.inl j) = P.intersectionMatrix i j := by
+  rw [intersectionMatrix_disjointSum, Matrix.fromBlocks_apply₁₁]
+
+/-- A right-right entry of the marked intersection matrix is an entry of the right matrix. -/
+@[simp]
+theorem intersectionMatrix_disjointSum_inr_inr (i j : W) :
+    (P.disjointSum Q).intersectionMatrix (.inr i) (.inr j) = Q.intersectionMatrix i j := by
+  rw [intersectionMatrix_disjointSum, Matrix.fromBlocks_apply₂₂]
+
+/-- The marked intersection matrix has no entries between a left and a right vertex. -/
+@[simp]
+theorem intersectionMatrix_disjointSum_inl_inr (i : V) (j : W) :
+    (P.disjointSum Q).intersectionMatrix (.inl i) (.inr j) = 0 := by
+  rw [intersectionMatrix_disjointSum, Matrix.fromBlocks_apply₁₂, Matrix.zero_apply]
+
+/-- The marked intersection matrix has no entries between a right and a left vertex. -/
+@[simp]
+theorem intersectionMatrix_disjointSum_inr_inl (i : W) (j : V) :
+    (P.disjointSum Q).intersectionMatrix (.inr i) (.inl j) = 0 := by
+  rw [intersectionMatrix_disjointSum, Matrix.fromBlocks_apply₂₁, Matrix.zero_apply]
+
+/-- **A disjoint sum is negative definite exactly when both summands are.** The marked
+intersection matrix is block diagonal, so its negative is positive definite exactly when both
+diagonal blocks are. Exposed to `grind` as a rewrite, like the other `IsNegativeDefinite`
+characterizations. -/
+@[grind =]
+theorem isNegativeDefinite_disjointSum_iff :
+    (P.disjointSum Q).IsNegativeDefinite ↔ P.IsNegativeDefinite ∧ Q.IsNegativeDefinite := by
   rw [isNegativeDefinite_iff, intersectionMatrix_disjointSum, Matrix.fromBlocks_neg,
-    neg_zero, neg_zero, Matrix.posDef_fromBlocks_zero₁₂_zero₂₁_iff]
-  exact ⟨P.isNegativeDefinite_iff.mp hP, Q.isNegativeDefinite_iff.mp hQ⟩
+    neg_zero, neg_zero, Matrix.posDef_fromBlocks_zero₁₂_zero₂₁_iff, P.isNegativeDefinite_iff,
+    Q.isNegativeDefinite_iff]
 
 variable [Fintype V] [Fintype W]
 
@@ -133,6 +161,7 @@ theorem intersectionForm_disjointSum (x y : (V ⊕ W) → ℤ) :
     Sum.elim_comp_inr]
 
 /-- Multiplication by the actual boundary-relation matrix respects the marked blocks. -/
+@[simp]
 theorem mulVec_disjointSum (x : (V ⊕ W) → ℤ) :
     (P.disjointSum Q).intersectionMatrix.mulVec x =
       Sum.elim (P.intersectionMatrix.mulVec (x ∘ Sum.inl))

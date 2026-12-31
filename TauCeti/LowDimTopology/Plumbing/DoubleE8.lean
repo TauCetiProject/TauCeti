@@ -84,7 +84,8 @@ theorem positiveDoubleE8Form_apply (x y : (Fin 8 ⊕ Fin 8) → ℤ) :
 /-- The native double negative plumbing is negative definite. -/
 theorem doubleE8Plumbing_isNegativeDefinite : doubleE8Plumbing.IsNegativeDefinite := by
   rw [doubleE8Plumbing_eq_disjointSum]
-  exact e8Plumbing_isNegativeDefinite.disjointSum e8Plumbing_isNegativeDefinite
+  exact (isNegativeDefinite_disjointSum_iff _ _).mpr
+    ⟨e8Plumbing_isNegativeDefinite, e8Plumbing_isNegativeDefinite⟩
 
 /-- Positivity of the actual marked orientation-reversed matrix. -/
 theorem positiveDoubleE8Matrix_posDef : positiveDoubleE8Matrix.PosDef := by
