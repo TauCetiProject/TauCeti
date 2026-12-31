@@ -17,6 +17,7 @@ import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
 import TauCeti.RingTheory.DeltaRing.Completion
 import TauCeti.RingTheory.DeltaRing.Distinguished
 import TauCeti.RingTheory.Ideal.TensorProduct
+import TauCeti.RingTheory.Localization.Away.Gluing
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.PicardGroup.Submodule
 import TauCeti.RingTheory.Prismatic.Crystalline
@@ -168,16 +169,12 @@ theorem isPreprismaticIdeal_iff : IsPreprismaticIdeal p f I ↔
       span (insert (p : R) ((fun x ↦ f (delta p x)) '' I)) = ⊤ := by
   refine ⟨fun h ↦ ⟨h.invertible, h.le_ker, ?_⟩, fun ⟨hinv, hker, h⟩ ↦ ⟨hinv, hker, ?_⟩⟩
   · obtain ⟨s, hs, hs'⟩ := h.exists_cover
-    set K := span (insert (p : R) ((fun x ↦ f (delta p x)) '' I))
-    have hK : span s ≤ K.radical.comap f := span_le.mpr fun g hg ↦ by
-      obtain ⟨d, hd, -, hu⟩ := hs' g hg
-      rw [isUnit_completion_iff, eq_top_iff_one, ← map_one (algebraMap R _),
-        IsLocalization.algebraMap_mem_map_algebraMap_iff (Submonoid.powers (f g))] at hu
-      obtain ⟨_, ⟨n, rfl⟩, hn⟩ := hu
-      refine ⟨n, span_mono ?_ (by simpa using hn)⟩
-      exact Set.insert_subset_insert (Set.singleton_subset_iff.mpr ⟨d, hd, rfl⟩)
-    rw [hs, top_le_iff, comap_eq_top_iff, radical_eq_top] at hK
-    exact hK
+    refine eq_top_of_map_algebraMap_away_eq_top_of_span_eq_top (s := f '' s)
+      (by rw [← map_span, hs, Ideal.map_top]) ?_
+    rintro _ ⟨g, hg, rfl⟩
+    obtain ⟨d, hd, -, hu⟩ := hs' g hg
+    exact top_le_iff.mp ((isUnit_completion_iff.mp hu).ge.trans (map_mono (span_mono
+      (Set.insert_subset_insert (Set.singleton_subset_iff.mpr ⟨d, hd, rfl⟩)))))
   · obtain ⟨s, hs, hs'⟩ := I.exists_span_eq_top_forall_mul_mem_span_singleton
     refine ⟨s, hs, fun g hg ↦ ?_⟩
     obtain ⟨d, hd, hgd⟩ := hs' g hg
