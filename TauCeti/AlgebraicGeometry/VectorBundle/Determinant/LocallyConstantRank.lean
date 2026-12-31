@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Core
-public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.LocallyConstantRank
 
@@ -32,8 +31,7 @@ free sheaves. On sheaves of constant rank `r` it agrees with the fixed-rank dete
 * `FiniteLocallyFreeSheaf.determinantCore X`: the determinant as a functor on the core of the
   category of finite locally free sheaves;
 * `FiniteLocallyFreeSheaf.detIsoDeterminant`: in constant rank `r`, `det E` is the fixed-rank
-  determinant `⋀ʳ E`;
-* `LineBundleClass.mk_det_free`: a finite free sheaf has trivial determinant.
+  determinant `⋀ʳ E`.
 
 ## References
 
@@ -323,22 +321,6 @@ theorem detMap_eqToHom {E F : FiniteLocallyFreeSheaf X} (e : E = F) :
   simp
 
 end FiniteLocallyFreeSheaf
-
-/-- **The determinant of a free sheaf is trivial.** For a finite type `I`, the class of the
-determinant of the free sheaf on `I` is the trivial line-bundle class. -/
-@[simp]
-theorem LineBundleClass.mk_det_free (I : Type u) [Finite I] :
-    LineBundleClass.mk (FiniteLocallyFreeSheaf.free X I).det = 1 := by
-  let r := Nat.card I
-  let e : ULift.{u} (Fin r) ≃ I := Equiv.ulift.trans (Finite.equivFin I).symm
-  have hfree : FiniteLocallyFreeSheaf.free X I ≅ (FiniteLocallyFreeSheaf.FixedRank.free X r).obj :=
-    ObjectProperty.isoMk _
-      ((SheafOfModules.freeFunctor (R := X.ringCatSheaf)).mapIso e.symm.toIso)
-  rw [← LineBundleClass.mk_trivial, LineBundleClass.mk_eq_mk_iff]
-  exact ⟨(SheafOfModules.isInvertible X).ι.mapIso
-    (FiniteLocallyFreeSheaf.detCongr hfree ≪≫
-      FiniteLocallyFreeSheaf.detIsoDeterminant _ ≪≫
-        FiniteLocallyFreeSheaf.determinantFreeIso X r)⟩
 
 namespace InvertibleSheaf
 

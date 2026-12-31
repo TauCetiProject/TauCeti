@@ -55,7 +55,7 @@ universe u
 
 open CategoryTheory Limits AlgebraicGeometry TensorProduct Module.Grassmannian
 open TauCeti.AlgebraicGeometry TauCeti.HahnModule
-open TauCeti.LaurentSeries (mapRingHom_mem_lattice mem_piLattice_iff piLattice piLattice_antitone
+open TauCeti.LaurentSeries (map_mem_piLattice piLattice piLattice_antitone
   piLatticeQuotientTensorEquiv rTensor_piLatticeQuotientTensorEquiv_symm_mk)
 open scoped LaurentSeries PowerSeries
 
@@ -230,8 +230,7 @@ theorem pullbackSectionsLE_sectionsPullbackLatticeChartQuotientEquiv_symm_mk
             ((sectionsPullbackLatticeChartQuotientEquiv f hf hU).symm (Submodule.Quotient.mk v)))) =
       (sectionsPullbackLatticeChartQuotientEquiv f' hf' hV).symm (Submodule.Quotient.mk
         ⟨fun i ↦ HahnSeries.mapRingHom (g.appLE U V hVU).hom (v.val i),
-          mem_piLattice_iff.mpr fun i ↦
-            mapRingHom_mem_lattice _ (mem_piLattice_iff.mp v.property i)⟩) := by
+          map_mem_piLattice v.property⟩) := by
   have hπ : g ≫ π = π' := by rw [← hf, ← hf', ← h, Category.assoc]
   let := π.sectionsAlgebra U
   let := π'.sectionsAlgebra V
@@ -258,8 +257,7 @@ theorem pullbackSectionsLE_sectionsPullbackLatticeChartQuotientEquiv_symm_mk
   have hx : (Scheme.Hom.appLEₐ g hπ hVU).toLinearMap.rTensor _ x =
       (piLatticeQuotientTensorEquiv R Γ(Y', V) (Fin n) (-(N : ℤ)) N).symm (Submodule.Quotient.mk
         ⟨fun i ↦ HahnSeries.mapRingHom (g.appLE U V hVU).hom (v.val i),
-          mem_piLattice_iff.mpr fun i ↦
-            mapRingHom_mem_lattice _ (mem_piLattice_iff.mp v.property i)⟩) := by
+          map_mem_piLattice v.property⟩) := by
     simp only [x, rTensor_piLatticeQuotientTensorEquiv_symm_mk, ← AlgHom.toRingHom_eq_coe,
       Scheme.Hom.appLEₐ_toRingHom]
   rw [hz, Scheme.Hom.pullbackSectionsLE_naturality, hs,
@@ -333,7 +331,7 @@ theorem exists_shortExact_latticeChartQuotient {R : Type u} [CommRing R] {n N : 
   obtain ⟨a, b, hz, hex, ha, hb⟩ := exists_shortExact_stableClassifiedQuotient _ _ _ _ f hf
     (f ≫ latticeChartTransition R n N) hf' φ q (windowTransitionLowestCoeff_surjective R n N)
     (fun U hU ↦ letI := π.sectionsAlgebra U
-      (comap_map_comap_baseChange_windowTransition R n N Γ(Y, U) _).symm.trans
+      (comap_map_comap_baseChange_windowTransitionInclusion_comp_section R n N Γ(Y, U) _).symm.trans
         (congrArg (Submodule.comap (φ.baseChange Γ(Y, U))) (hK U hU).symm))
     (fun U hU ↦ letI := π.sectionsAlgebra U
       (ker_baseChange_windowTransitionLowestCoeff R n N Γ(Y, U) _).trans
@@ -359,7 +357,7 @@ theorem exists_shortExact_latticeChartQuotient {R : Type u} [CommRing R] {n N : 
       ((sectionsStableClassifiedQuotientEquiv _ _ _ hf' hU).injective ?_)
     rw [sectionsStableClassifiedQuotientEquiv_π_app, sectionsStableClassifiedQuotientEquiv_π_app,
       eq_comm, Submodule.Quotient.eq, hK U hU]
-    exact mk_sub_baseChange_windowTransition_mk_mem_map_comap R n N _ v
+    exact mk_sub_baseChange_windowTransitionInclusion_comp_section_mk_mem_map_comap R n N _ v
   · let := π.sectionsAlgebra U
     refine (comp_app_sectionsPullbackLatticeChartQuotientEquiv_symm_mk _ hf' hb hU v).trans ?_
     rw [π.pullbackTildeSectionsEquiv_naturality]

@@ -409,15 +409,6 @@ section Ample
 variable (f : Y ⟶ schemeStableLocusCoproduct d t)
   (hf : f ≫ schemeStableLocusCoproductToSpec d t = π)
 
-/-- The determinant of the classified quotient of `g ≫ f` is the pullback along `g` of the
-determinant of the classified quotient of `f`. -/
-theorem pullback_mk_det_stableClassifiedQuotient {Y' : Scheme.{u}} {π' : Y' ⟶ Spec (.of R)}
-    (g : Y' ⟶ Y) {f' : Y' ⟶ schemeStableLocusCoproduct d t}
-    (hf' : f' ≫ schemeStableLocusCoproductToSpec d t = π') (h : g ≫ f = f') :
-    LineBundleClass.pullback g (.mk (stableClassifiedQuotient d t f hf).det) =
-      .mk (stableClassifiedQuotient d t f' hf').det :=
-  LineBundleClass.pullback_mk_det g (pullbackStableClassifiedQuotientIso d t f hf g hf' h)
-
 /-- **The determinant of the classified quotient is ample.** Let `π : Y ⟶ Spec R` be quasi-compact
 and let `f` be an affine morphism over `Spec R` from `Y` to the coproduct of the stable quotient
 Grassmannians of `M`, for instance a closed immersion. Then the determinant of the quotient
@@ -434,10 +425,9 @@ theorem isAmple_det_stableClassifiedQuotient [QuasiCompact π] [IsAffineHom f] :
   have hc : c ≫ (schemeStableLocus (r : ℕ) t).subschemeι ≫ toSpec R M r =
       pullback.fst f (Sigma.ι _ r) ≫ π := by
     rw [← ι_schemeStableLocusCoproductToSpec, ← pullback.condition_assoc, hf]
-  rw [pullback_mk_det_stableClassifiedQuotient d t f hf _
-      (comp_sigmaι_schemeStableLocusCoproductToSpec d t r c hc) pullback.condition,
-    LineBundleClass.mk_eq_mk_iff.mpr ⟨(SheafOfModules.isInvertible _).ι.mapIso
-      (FiniteLocallyFreeSheaf.detCongr (stableClassifiedQuotientCompSigmaιIso d t r c hc))⟩]
+  rw [LineBundleClass.pullback_mk_det _ (pullbackStableClassifiedQuotientIso d t f hf _
+    (comp_sigmaι_schemeStableLocusCoproductToSpec d t r c hc) pullback.condition ≪≫
+      stableClassifiedQuotientCompSigmaιIso d t r c hc)]
   exact (isRelativelyAmple_det_classifiedQuotient (R := CommRingCat.of R) (M := ModuleCat.of R M)
     (c ≫ (schemeStableLocus (r : ℕ) t).subschemeι) ((Category.assoc _ _ _).trans hc)).isAmple
 

@@ -26,8 +26,9 @@ After extension of scalars to a commutative algebra `A`, a submodule `K` of the 
 gives a submodule `K'` of the window `[-N-1,N+1)`, the image under the inclusion of the inverse
 image of `K` under the projection. The coefficientwise lift of windows and the lowest coefficient
 relate the quotients by `K` and `K'`: `K` is the inverse image of `K'`
-(`TauCeti.AffineGrassmannian.comap_map_comap_baseChange_windowTransition`), and the classes in the
-larger window without a term in degree `-N-1` are spanned by `K'` and the lifts
+(`TauCeti.AffineGrassmannian.comap_map_comap_baseChange_windowTransitionInclusion_comp_section`),
+and the classes in the larger window without a term in degree `-N-1` are spanned by `K'` and the
+lifts
 (`TauCeti.AffineGrassmannian.ker_baseChange_windowTransitionLowestCoeff`).
 -/
 
@@ -125,7 +126,7 @@ theorem baseChange_windowTransitionProjection_comp_section :
 
 /-- A submodule `K` for the window `[-N,N)` is the inverse image, along the coefficientwise lift, of
 the submodule which it gives for the window `[-N-1,N+1)`. -/
-theorem comap_map_comap_baseChange_windowTransition
+theorem comap_map_comap_baseChange_windowTransitionInclusion_comp_section
     (K : Submodule A (A ⊗[R] latticeQuotient R (Fin n → R) (-(N : ℤ)) N)) :
     ((K.comap ((windowTransitionProjection R n N).baseChange A)).map
         ((windowTransitionInclusion R n N).baseChange A)).comap

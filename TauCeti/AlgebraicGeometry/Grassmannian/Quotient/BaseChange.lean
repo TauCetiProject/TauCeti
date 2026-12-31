@@ -143,6 +143,16 @@ def classifiedQuotientPullbackIso (h : g ≫ f = f') :
     (isPullbackAlong_classifiedKernelData g hπ f hf hf' h).quotientIso.symm ≪≫
       eqToIso (congrArg _ (classifiedQuotient_eq_quotient f hf).symm)
 
+/-- The base change isomorphism is the inverse of the one of quotients of `π^* M~`, up to the
+identifications of the underlying modules. -/
+private theorem classifiedQuotientPullbackIso_hom (h : g ≫ f = f') :
+    have hπ : g ≫ π = π' := by rw [← hf, ← hf', ← h, Category.assoc]
+    (classifiedQuotientPullbackIso g f hf hf' h).hom =
+      eqToHom (classifiedQuotient_eq_quotient f' hf') ≫
+        (isPullbackAlong_classifiedKernelData g hπ f hf hf' h).quotientIso.inv ≫
+          eqToHom (congrArg _ (classifiedQuotient_eq_quotient f hf).symm) :=
+  rfl
+
 /-- Under the base change isomorphism, the classified projection of `g ≫ f` is the pullback of the
 classified projection of `f`. -/
 @[reassoc (attr := simp)]
@@ -157,8 +167,8 @@ theorem classifiedQuotientπ_classifiedQuotientPullbackIso_hom (h : g ≫ f = f'
     rw [Iso.comp_inv_eq, Category.assoc, H.map_π_quotientIso_hom, Iso.inv_hom_id_app_assoc]
   rw [pullbackClassifiedQuotientπ_def, ← classifiedKernelData_π_comp_eqToHom f hf,
     ← classifiedKernelData_π_comp_eqToHom f' hf', Functor.map_comp, eqToHom_map,
-    ← reassoc_of% hH]
-  simp [classifiedQuotientPullbackIso]
+    ← reassoc_of% hH, classifiedQuotientPullbackIso_hom]
+  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
 
 /-- Over an affine open, the pulled-back projection kills a section of `π'^* M~` exactly when it
 lies in the classified kernel of `g ≫ f`. -/

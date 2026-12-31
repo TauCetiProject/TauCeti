@@ -36,8 +36,9 @@ the lower inclusion of windows (`TauCeti.ProjectiveLattice.boundedTensorEquiv_su
 submodule `K` of the smaller window, this gives a submodule `K'` of the larger one. For a Laurent
 vector `v`, the class of `v` in the larger window agrees modulo `K'` with the coefficientwise lift
 of its class in the smaller one
-(`TauCeti.AffineGrassmannian.mk_sub_baseChange_windowTransition_mk_mem_map_comap`), and the lowest
-coefficient of its class is the coefficient of `X ^ (-N - 1)` of `v`
+(`mk_sub_baseChange_windowTransitionInclusion_comp_section_mk_mem_map_comap` in the namespace
+`TauCeti.AffineGrassmannian`), and the lowest coefficient of its class is the coefficient of
+`X ^ (-N - 1)` of `v`
 (`TauCeti.AffineGrassmannian.baseChange_windowTransitionLowestCoeff_symm_mk`).
 
 The quotient by the submodule of `Λ` is `X ^ (-N) A⟦X⟧^ι ⧸ Λ`
@@ -206,8 +207,7 @@ theorem rTensor_piLatticeQuotientTensorEquiv_symm_mk (φ : A →ₐ[R] B) (v : p
         ((piLatticeQuotientTensorEquiv R A ι a b).symm (Submodule.Quotient.mk v)) =
       (piLatticeQuotientTensorEquiv R B ι a b).symm (Submodule.Quotient.mk
         ⟨fun i ↦ HahnSeries.mapRingHom (φ : A →+* B) (v.val i),
-          mem_piLattice_iff.mpr fun i ↦
-            mapRingHom_mem_lattice _ (mem_piLattice_iff.mp v.property i)⟩) := by
+          map_mem_piLattice v.property⟩) := by
   algebraize [(φ : A →+* B)]
   have : IsScalarTower R A B := .of_algebraMap_eq' φ.comp_algebraMap.symm
   have h := piLatticeQuotientTensorEquiv_rTensor (B := B)
@@ -228,7 +228,7 @@ variable (R : Type*) [CommRing R] (n N : ℕ) {A : Type*} [CommRing A] [Algebra 
 
 /-- For `v ∈ X ^ (-N) A⟦X⟧ⁿ`, the class of `v` in the window `[-N-1,N+1)` agrees with the
 coefficientwise lift of its class in the window `[-N,N)`, modulo the submodule which `K` gives. -/
-theorem mk_sub_baseChange_windowTransition_mk_mem_map_comap
+theorem mk_sub_baseChange_windowTransitionInclusion_comp_section_mk_mem_map_comap
     (K : Submodule A (A ⊗[R] HahnModule.latticeQuotient R (Fin n → R) (-(N : ℤ)) N))
     (v : piLattice A (Fin n) (-(N : ℤ))) :
     (piLatticeQuotientTensorEquiv R A (Fin n) (-((N : ℤ) + 1)) ((N : ℤ) + 1)).symm
