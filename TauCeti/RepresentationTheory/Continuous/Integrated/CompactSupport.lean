@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Orbit
+import TauCeti.MeasureTheory.Integral.CompactlySupported
 
 /-!
 # Compactly supported functions acting on a Banach representation
@@ -41,6 +42,9 @@ operator is `ContRepresentation.integratedOperatorL1`.
 * `ContRepresentation.integratedOperatorCc_apply`: `π(f) v = ∫ g, f g • π g v ∂μ`.
 * `ContRepresentation.norm_integratedOperatorCc_le`: `‖π(f)‖ ≤ C * ∫ ‖f‖ dμ` when `‖π g‖ ≤ C` on
   the support of `f`.
+* `ContRepresentation.exists_integratedOperatorCc_apply_ne_zero`: if `G` is locally
+  compact and regular and `μ` is positive on nonempty open sets, no nonzero vector is annihilated by
+  every `π(f)`.
 * `ContRepresentation.comp_integratedOperatorCc`, `ContRepresentation.integratedOperatorCc_comp`:
   `π h ∘ π(f)` is the operator of a left translate of `f` if left translation by `h` preserves `μ`,
   and `π(f) ∘ π h` is that of a right translate if right translation by `h` preserves `μ`.
@@ -134,6 +138,20 @@ theorem _root_.ContIntertwiningMap.comp_integratedOperatorCc {W : Type*} [Normed
   rw [← T.toContinuousLinearMap.integral_comp_comm
     (integrable_compactlySupported_smul π hπ μ f v)]
   simp [T.toContinuousLinearMap_apply, T.isIntertwining]
+
+/-- **Nondegeneracy.** On a locally compact regular monoid with a measure that is positive on
+nonempty open sets, no nonzero vector is annihilated by all the operators `π(f)`. -/
+theorem exists_integratedOperatorCc_apply_ne_zero [RegularSpace G] [LocallyCompactSpace G]
+    [μ.IsOpenPosMeasure] {v : V} (hv : v ≠ 0) :
+    ∃ f : C_c(G, 𝕜), integratedOperatorCc π hπ μ f v ≠ 0 := by
+  obtain ⟨φ, hφ⟩ := SeparatingDual.exists_ne_zero (R := 𝕜) hv
+  obtain ⟨f, hf⟩ := (φ.continuous.comp (hπ v)).exists_compactlySupported_integral_mul_ne_zero
+    (μ := μ) (x₀ := 1) (by simpa using hφ)
+  refine ⟨f, fun h ↦ hf ?_⟩
+  have h0 := congrArg φ h
+  rw [integratedOperatorCc_apply, ← φ.integral_comp_comm
+    (integrable_compactlySupported_smul π hπ μ f v), map_zero] at h0
+  simpa using h0
 
 end Monoid
 
