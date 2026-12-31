@@ -20,15 +20,15 @@ nondegenerate. The first condition holds when the slope `a ≠ 0` is not a perio
 `X_r` (`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_periodic`), that is, of the
 Reeb flow on the boundary.
 
-Under these assumptions `G` has finitely many one-periodic orbits, contractible or not, and the
-moduli space of Floer trajectories between any two of them has a compactification by broken
-trajectories, although `M` is not compact. By the maximum principle every Floer trajectory stays in
-the compact set `{r ≤ R}`, whatever its ends, since these are one-periodic orbits. So the results
-for exact manifolds (`TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Compactification`)
-apply. The points of the compactified space
-`TauCeti.SmoothTwoForm.freeLoopFloerBrokenTrajectorySpace` are the records of broken trajectories on
-levels `c i` of the action `A_G(x) = -∫_x α - ∫₀¹ G(t, x(t)) dt` (`TauCeti.exactLoopAction`), which
-avoid the actions of the orbits.
+Under these assumptions `G` has finitely many one-periodic orbits, contractible or not
+(`TauCeti.IsLiouvilleCompletion.finite_periodicSolutions_hamiltonianVectorField`), and the moduli
+space of Floer trajectories between any two of them has a compactification by broken trajectories,
+although `M` is not compact. By the maximum principle every Floer trajectory stays in the compact
+set `{r ≤ R}`, whatever its ends, since these are one-periodic orbits. So the results for exact
+manifolds (`TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Compactification`) apply. The
+points of the compactified space `TauCeti.SmoothTwoForm.freeLoopFloerBrokenTrajectorySpace` are the
+records of broken trajectories on levels `c i` of the action `A_G(x) = -∫_x α - ∫₀¹ G(t, x(t)) dt`
+(`TauCeti.exactLoopAction`), which avoid the actions of the orbits.
 
 The description of the boundary as the union of the images of the composition maps
 (`TauCeti.SmoothTwoForm.freeLoopFloerBrokenTrajectorySpaceBoundary_eq_iUnion`) and the associativity
@@ -41,8 +41,8 @@ No transversality is assumed, and nothing is said about gluing.
 
 In the namespace `TauCeti.IsLiouvilleCompletion`:
 
-* `finite_periodicSolutions_hamiltonianVectorField`: there are finitely many one-periodic orbits.
-* `exists_finite_separating_exactLoopAction`: finitely many levels separate their actions.
+* `exists_finite_separating_exactLoopAction`: finitely many levels separate the actions of the
+  one-periodic orbits.
 * `isCompact_freeLoopFloerBrokenTrajectorySpace`: the compactified moduli space is compact.
 * `isClosedEmbedding_freeLoopFloerBrokenTrajectorySpaceComp`: the composition maps are closed
   embeddings.
@@ -89,19 +89,6 @@ variable (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val =
 section Orbits
 
 include h hZ hG hGR hnd
-
-/-- **A Hamiltonian on a Liouville completion has finitely many one-periodic orbits**, contractible
-or not, if they are nondegenerate and lie in `{r ≤ R}`. For a Hamiltonian that is linear on
-`{r > R}` they lie there when the slope is not a period
-(`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_periodic`). -/
-theorem finite_periodicSolutions_hamiltonianVectorField :
-    (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1).Finite :=
-  (finite_setOf_mem_periodicSolutions_of_isCompact
-    (h.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp)
-      (hG.of_le (by norm_num)))
-    (h.isCompact_setOf_liouvilleRadialCoordinate_le hZ R) 0
-    (h.isNondegenerate.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq
-      (hG.of_le (by simp)) fun x hx _ ↦ hnd x hx)).subset fun x hx ↦ ⟨hx, hGR x hx⟩
 
 /-- **Separating levels exist.** There is a finite set of levels that contains no action of a
 one-periodic orbit and contains a level between any two different ones, if the orbits are

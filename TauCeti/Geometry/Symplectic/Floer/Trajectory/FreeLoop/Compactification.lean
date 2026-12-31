@@ -191,6 +191,20 @@ theorem freeLoopFloerTrajectoryRecords_subset_freeLoopFloerBrokenTrajectorySpace
 
 section Comp
 
+/-- **Putting two records together.** If the action of `q` lies strictly between those of `x₁` and
+`x₀` and is not a level, a point of the compactified moduli space from `x₀` to `q` and one from `q`
+to `x₁` give a point of the compactified moduli space from `x₀` to `x₁`. -/
+theorem concatLevelRecords_mem_freeLoopFloerBrokenTrajectorySpace
+    (hq : ∀ i, c i ≠ exactLoopAction α.val H q)
+    (h : exactLoopAction α.val H q ∈
+      Ioo (exactLoopAction α.val H x₁) (exactLoopAction α.val H x₀))
+    {w₁ : freeLoopFloerLevels α H c x₀ q → C(ℝ × ℝ, M)}
+    {w₂ : freeLoopFloerLevels α H c q x₁ → C(ℝ × ℝ, M)}
+    (h₁ : w₁ ∈ freeLoopFloerBrokenTrajectorySpace ω α H J c x₀ q)
+    (h₂ : w₂ ∈ freeLoopFloerBrokenTrajectorySpace ω α H J c q x₁) :
+    concatLevelRecords c hq w₁ w₂ ∈ freeLoopFloerBrokenTrajectorySpace ω α H J c x₀ x₁ :=
+  Flow.concatLevelRecords_mem_brokenRecords hq h h₁ h₂
+
 /-- **The composition maps of the compactified moduli spaces.** If the action of `q` lies strictly
 between those of `x₁` and `x₀` and is not a level, a broken trajectory from `x₀` to `q` followed by
 one from `q` to `x₁` is a broken trajectory from `x₀` to `x₁`. -/
@@ -216,6 +230,11 @@ theorem coe_freeLoopFloerBrokenTrajectorySpaceComp_apply
     (freeLoopFloerBrokenTrajectorySpaceComp ω α H J hq h p).val =
       concatLevelRecords c hq p.1.val p.2.val :=
   Flow.coe_brokenRecordsComp_apply hq h p
+
+/-- The composition maps are injective. -/
+theorem injective_freeLoopFloerBrokenTrajectorySpaceComp :
+    Injective (freeLoopFloerBrokenTrajectorySpaceComp (x₀ := x₀) (x₁ := x₁) ω α H J hq h) :=
+  (Flow.isEmbedding_brokenRecordsComp hq h).injective
 
 /-- **The composition maps are associative.** -/
 theorem freeLoopFloerBrokenTrajectorySpaceComp_assoc {q' : ℝ → M}
@@ -281,6 +300,30 @@ theorem isConnectingRelation_freeLoopFloerTrajectorySpace :
   right_unique h h' := (mem_freeLoopFloerTrajectorySpace.1 h).right_unique
     (mem_freeLoopFloerTrajectorySpace.1 h')
 
+/-- The loops through which a broken trajectory with at least one component passes are one-periodic
+orbits. -/
+theorem IsBrokenFreeLoopFloerTrajectory.mem_periodicSolutions {k : ℕ}
+    {x : Fin (k + 1) → ℝ → M} {z : Fin k → C(ℝ × ℝ, M)}
+    (h : IsBrokenFreeLoopFloerTrajectory ω H J x z) (hk : k ≠ 0) (j : Fin (k + 1)) :
+    x j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 :=
+  h.mem (isConnectingRelation_freeLoopFloerTrajectorySpace hω hα hH hJ hJt).mem hk j
+
+/-- If the compactified moduli space from `x₀` to `x₁` has a point, `x₀` is a one-periodic orbit. -/
+theorem left_mem_periodicSolutions_of_mem_freeLoopFloerBrokenTrajectorySpace
+    {w : freeLoopFloerLevels α H c x₀ x₁ → C(ℝ × ℝ, M)}
+    (hw : w ∈ freeLoopFloerBrokenTrajectorySpace ω α H J c x₀ x₁) :
+    x₀ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 :=
+  Flow.left_mem_of_mem_brokenRecords
+    (isConnectingRelation_freeLoopFloerTrajectorySpace hω hα hH hJ hJt).mem hw
+
+/-- If the compactified moduli space from `x₀` to `x₁` has a point, `x₁` is a one-periodic orbit. -/
+theorem right_mem_periodicSolutions_of_mem_freeLoopFloerBrokenTrajectorySpace
+    {w : freeLoopFloerLevels α H c x₀ x₁ → C(ℝ × ℝ, M)}
+    (hw : w ∈ freeLoopFloerBrokenTrajectorySpace ω α H J c x₀ x₁) :
+    x₁ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 :=
+  Flow.right_mem_of_mem_brokenRecords
+    (isConnectingRelation_freeLoopFloerTrajectorySpace hω hα hH hJ hJt).mem hw
+
 /-- **The action drops along a broken trajectory.** -/
 theorem IsBrokenFreeLoopFloerTrajectory.strictAnti_exactLoopAction {k : ℕ}
     {x : Fin (k + 1) → ℝ → M} {z : Fin k → C(ℝ × ℝ, M)}
@@ -288,6 +331,27 @@ theorem IsBrokenFreeLoopFloerTrajectory.strictAnti_exactLoopAction {k : ℕ}
     StrictAnti fun j ↦ exactLoopAction α.val H (x j) :=
   Flow.strictAnti_of_isOrbitChain h
     (isConnectingRelation_freeLoopFloerTrajectorySpace hω hα hH hJ hJt).apply_mem_Ioo
+
+/-- The action drops from `x₀` to `x₁` if the compactified moduli space from `x₀` to `x₁` has a
+point. -/
+theorem exactLoopAction_lt_of_mem_freeLoopFloerBrokenTrajectorySpace
+    {w : freeLoopFloerLevels α H c x₀ x₁ → C(ℝ × ℝ, M)}
+    (hw : w ∈ freeLoopFloerBrokenTrajectorySpace ω α H J c x₀ x₁) :
+    exactLoopAction α.val H x₁ < exactLoopAction α.val H x₀ :=
+  Flow.lt_of_mem_brokenRecords hw
+    (isConnectingRelation_freeLoopFloerTrajectorySpace hω hα hH hJ hJt).apply_mem_Ioo
+
+/-- If broken trajectories from `x₀` to `q` and from `q` to `x₁` exist, the action of `q` lies
+strictly between those of `x₁` and `x₀`, as the composition maps at `q` require. -/
+theorem exactLoopAction_mem_Ioo_of_mem_freeLoopFloerBrokenTrajectorySpace
+    {u : freeLoopFloerLevels α H c x₀ q → C(ℝ × ℝ, M)}
+    {v : freeLoopFloerLevels α H c q x₁ → C(ℝ × ℝ, M)}
+    (hu : u ∈ freeLoopFloerBrokenTrajectorySpace ω α H J c x₀ q)
+    (hv : v ∈ freeLoopFloerBrokenTrajectorySpace ω α H J c q x₁) :
+    exactLoopAction α.val H q ∈
+      Ioo (exactLoopAction α.val H x₁) (exactLoopAction α.val H x₀) :=
+  ⟨exactLoopAction_lt_of_mem_freeLoopFloerBrokenTrajectorySpace hω hα hH hJ hJt hv,
+    exactLoopAction_lt_of_mem_freeLoopFloerBrokenTrajectorySpace hω hα hH hJ hJt hu⟩
 
 /-- The compactified moduli space from `x₀` to `x₁` is empty if the action of `x₀` is at most that
 of `x₁`. -/
@@ -424,7 +488,8 @@ theorem isClosedEmbedding_freeLoopFloerBrokenTrajectorySpaceComp
       hc)
   have := hK x₀ q
   have := hK q x₁
-  exact (map_continuous _).isClosedEmbedding (Flow.isEmbedding_brokenRecordsComp hq h).injective
+  exact (map_continuous _).isClosedEmbedding
+    (injective_freeLoopFloerBrokenTrajectorySpaceComp hq h)
 
 /-! ### The boundary and the interior -/
 

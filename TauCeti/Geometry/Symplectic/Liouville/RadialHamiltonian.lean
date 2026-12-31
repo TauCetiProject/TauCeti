@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 public import TauCeti.Geometry.Symplectic.Liouville.CylindricalEnd
 public import TauCeti.Geometry.Symplectic.Liouville.RadialFunction
 import Mathlib.Geometry.Manifold.LocalDiffeomorph
@@ -73,8 +74,10 @@ linear at infinity with a slope `a ≠ 0` that is not such a period, all `1`-per
 a compact set (`TauCeti.IsLinearAtInfinity.exists_isCompact_forall_mem`); for a time-dependent
 `G_t = a r + b(t)` on `{r > R}` they lie in `{r ≤ R}`
 (`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_periodic`). This is the condition on
-the slopes imposed in the construction of symplectic homology; finiteness of the generators of the
-Floer complexes additionally needs a nondegeneracy assumption on the orbits, not treated here.
+the slopes imposed in the construction of symplectic homology. If moreover the orbits are
+nondegenerate, there are finitely many of them
+(`TauCeti.IsLiouvilleCompletion.finite_periodicSolutions_hamiltonianVectorField`), so that the Floer
+complexes they generate are finitely generated.
 
 ## Main results
 
@@ -97,6 +100,8 @@ Floer complexes additionally needs a nondegeneracy assumption on the orbits, not
   `φ'(c)`.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_periodic`: if the slope is not a
   period of `X_r`, the `1`-periodic orbits of `G_t = a r + b(t)` on `{r > R}` lie in `{r ≤ R}`.
+* `TauCeti.IsLiouvilleCompletion.finite_periodicSolutions_hamiltonianVectorField`: there are
+  finitely many `1`-periodic orbits if they are nondegenerate and lie in `{r ≤ R}`.
 * `TauCeti.IsLinearAtInfinity.exists_isCompact_forall_mem`: the `1`-periodic orbits of a
   Hamiltonian linear at infinity whose slope is not a period of `X_r` lie in a compact set.
 
@@ -416,6 +421,26 @@ theorem liouvilleRadialCoordinate_le_of_periodic (h : IsLiouvilleCompletion ω �
     (fun _ _ ↦ rfl) hlt (hdiff _ _) (by rwa [hderiv]) hc').1 ⟨γ, hγ', hγ1, hlevel⟩
   rw [hderiv] at this
   exact hper this
+
+/-- **A Hamiltonian on a Liouville completion has finitely many one-periodic orbits**, contractible
+or not, if they are nondegenerate and lie in `{r ≤ R}`. For a Hamiltonian that is linear on
+`{r > R}` they lie there when the slope is not a period
+(`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_periodic`). -/
+theorem finite_periodicSolutions_hamiltonianVectorField (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) {G : ℝ → M → ℝ}
+    (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry G))
+    (hGR : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1,
+      ∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R)
+    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) 0 1) (x 0)) :
+    (periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1).Finite :=
+  (finite_setOf_mem_periodicSolutions_of_isCompact
+    (h.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp)
+      (hG.of_le (by norm_num)))
+    (h.isCompact_setOf_liouvilleRadialCoordinate_le hZ R) 0
+    (h.isNondegenerate.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq
+      (hG.of_le (by simp)) fun x hx _ ↦ hnd x hx)).subset fun x hx ↦ ⟨hx, hGR x hx⟩
 
 end IsLiouvilleCompletion
 
