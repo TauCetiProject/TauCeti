@@ -137,7 +137,9 @@ noncomputable def openSingEquivFin [Fintype T] [Nonempty T] (h : t.IsOpen) {k : 
     invFun i :=
       ⟨t.toFrame.symm (t.framePos.symm (Fin.cast hk.symm ((Fin.oddFinEquiv k).symm i).val)), by
         rw [t.mem_sing_iff_odd_framePos h]
-        simpa using ((Fin.oddFinEquiv k).symm i).property⟩
+        -- The frame position of the constructed element is `2i + 1`, which is odd.
+        simp only [OrderIso.apply_symm_apply, Fin.val_cast]
+        exact ((Fin.oddFinEquiv k).symm i).property⟩
     left_inv a := Subtype.ext <| by simp
     right_inv i := by simp }
 
@@ -221,8 +223,8 @@ open OneTruss
 def IsOpen (X : TBord) : Prop :=
   X.truss.IsOpen
 
-/-- An object of `TBord` is open if and only if its first element is regular and it has an odd number
-of elements. -/
+/-- An object of `TBord` is open if and only if its first element is regular and it has an
+odd number of elements. -/
 lemma isOpen_iff (X : TBord) : X.IsOpen ↔ X.dim = 1 ∧ Odd X.card :=
   coord_isOpen_iff
 
@@ -376,7 +378,8 @@ noncomputable def homOfSingOrderHom {X Y : Open}
     (g : Fin (length X.obj) →o Fin (length Y.obj)) : X ⟶ Y :=
   ObjectProperty.homMk ⟨_, (isSingFun_singFunOfSingOrderHom g).isBordism⟩
 
-/-- The bordism induced by a monotone map of finite ordinals has the corresponding singular function. -/
+/-- The bordism induced by a monotone map of finite ordinals has the corresponding singular
+function. -/
 lemma singFun_homOfSingOrderHom {X Y : Open}
     (g : Fin (length X.obj) →o Fin (length Y.obj)) (a : X.obj.truss.sing) :
     (homOfSingOrderHom g).hom.isBordism.singFun a =
@@ -525,9 +528,9 @@ singular elements of the source whose image under the singular function has inde
 theorem framePos_regFun_div_two {X Y : Open} (f : X ⟶ Y) (b : Y.obj.truss.reg) :
     (X.obj.truss.framePos
         (X.obj.truss.toFrame (f.hom.isBordism.regFun b : X.obj.Carrier)) : ℕ) / 2 =
-      #{i : Fin (length X.obj) |
+      (Finset.univ.filter fun i : Fin (length X.obj) =>
         ((singOrderHom f i : Fin (length Y.obj)) : ℕ) <
-          (Y.obj.truss.framePos (Y.obj.truss.toFrame (b : Y.obj.Carrier)) : ℕ) / 2} := by
+          (Y.obj.truss.framePos (Y.obj.truss.toFrame (b : Y.obj.Carrier)) : ℕ) / 2).card := by
   have hrel : X.obj.truss.singRel Y.obj.truss f.hom.isBordism.singFun
       (f.hom.isBordism.regFun b) b :=
     f.hom.isBordism.rel_iff_singRel.1 (f.hom.isBordism.rel_regFun b)
