@@ -108,7 +108,7 @@ theorem toQuasisymmetricFunction_eq_sum_hallInner (f : stableSymmetricSubmodule 
     stableSymmetricToQuasisymmetric_eq_sum_hallInner_smul_stableFundamentalQuasisymmetric, map_sum]
   simp only [DirectSum.of_smul]
 
-open Finset DirectSum in
+open Finset _root_.DirectSum in
 open Classical in
 /-- **The fundamental expansion of a ribbon Schur function**: `ι(r_α)` is the sum of `F_(comp σ)`
 over the permutations `σ` with `comp(σ⁻¹) = α`. -/
