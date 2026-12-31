@@ -233,6 +233,7 @@ theorem testGaps_coroot'_eq_neg_one_nonempty (hω : L.IsMinusculeTestFamily ω) 
       rw [map_neg, map_zero]
       omega
   -- But `0` is the only dominant coweight below `0`, and it is not in the orbit of `-α^∨`.
+  have : P.flip.flip.IsReduced := b.isReduced
   have h0 := eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone P.flip b.flip
     (P.flip.dominantRepresentative_mem_dominantChamber b.flip (-P.coroot α))
     (by simpa [rootLE_iff_sub_mem_posRootCone] using hle)

@@ -40,7 +40,8 @@ Infinitary formulas are not modelled by extending Mathlib's finitary `BoundedFor
   `BoundedFormulaInf` API applies definitionally; `FormulaInf`, `SentenceInf`, `Formulaω` and
   `Sentenceω`.
 * The derived connectives `not`, `⊤`, `⊥`, `⊓`, `⊔`, `iff` and `ex`, the quantifier closures
-  `alls` and `exs`, and the existential quantification `exsLast k` of the last `k` slots.
+  `alls` and `exs`, and the block quantifications `exsLast` and `allsLast` of the last `k`
+  slots.
 * `FirstOrder.Language.BoundedFormulaInf.IsAtomic`: equations and relational atoms.
 * `FirstOrder.Language.BoundedFormulaInf.iterate_not_injective`: the iterated negations of a
   formula are pairwise distinct.
@@ -58,7 +59,8 @@ Infinitary formulas are not modelled by extending Mathlib's finitary `BoundedFor
   `IsAtomic` are added; the
   definition bodies are not exposed, except those of the match patterns `not` and `ex`, and are
   used through the defining equations `bot_def`, `top_def`, `inf_def`, `sup_def`, `iff_def`,
-  `alls_zero`, `alls_succ`, `exs_zero`, `exs_succ`, `exsLast_zero`, `exsLast_succ` and the
+  `alls_zero`, `alls_succ`, `exs_zero`, `exs_succ`, `exsLast_zero`, `exsLast_succ`,
+  `allsLast_zero`, `allsLast_succ` and the
   `toInf_*` equations.
 -/
 
@@ -169,6 +171,11 @@ def exsLast : ∀ {k}, L.BoundedFormulaInf ι α (n + k) → L.BoundedFormulaInf
   | 0, φ => φ
   | _ + 1, φ => exsLast φ.ex
 
+/-- Universal quantification over the last `k` bound-variable slots, keeping the first `n`. -/
+def allsLast : ∀ {k}, L.BoundedFormulaInf ι α (n + k) → L.BoundedFormulaInf ι α n
+  | 0, φ => φ
+  | _ + 1, φ => allsLast φ.all
+
 /-! ### Defining equations -/
 
 /-- `⊥` is the false formula. -/
@@ -210,6 +217,15 @@ theorem exsLast_zero (φ : L.BoundedFormulaInf ι α (n + 0)) : exsLast φ = φ 
 @[simp]
 theorem exsLast_succ {k : ℕ} (φ : L.BoundedFormulaInf ι α (n + (k + 1))) :
     exsLast φ = exsLast (k := k) φ.ex := (rfl)
+
+/-- Quantifying no slots universally leaves a formula unchanged. -/
+@[simp]
+theorem allsLast_zero (φ : L.BoundedFormulaInf ι α (n + 0)) : allsLast φ = φ := (rfl)
+
+/-- `allsLast` quantifies the last slot universally, then the remaining `k` slots. -/
+@[simp]
+theorem allsLast_succ {k : ℕ} (φ : L.BoundedFormulaInf ι α (n + (k + 1))) :
+    allsLast φ = allsLast (k := k) φ.all := (rfl)
 
 /-- The iterated negations of any formula are pairwise distinct: each negation makes the formula
 strictly larger. -/

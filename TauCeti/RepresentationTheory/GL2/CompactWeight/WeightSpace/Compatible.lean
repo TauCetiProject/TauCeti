@@ -38,6 +38,8 @@ action of `O(2)` is smooth, and its differential at `1` is the action of `Lie O(
 * `TauCeti.GKModule.IsCompatible.hasCompactWeights`: a compatible module has compact weights.
 * `TauCeti.CompactWeightModule.weightVector_mem_compactWeightSpace`: in a module of compact weight
   vectors, `v_ℓ` has compact weight `ℓ`.
+* `TauCeti.CompactWeightModule.finrank_compactWeightSpace`: in such a module the compact weights
+  have multiplicity one.
 
 ## References
 
@@ -128,6 +130,35 @@ theorem weightVector_mem_compactWeightSpace {k μ : ℂ} {δ : ZMod 2} {ℓ : �
   refine GKModule.mem_compactWeightSpace_iff.2 fun g hg ↦ Subtype.ext ?_
   rw [hP, orthogonalRep_weightVector, orthogonalSign_of_det_eq_one hg]
   simp
+
+/-- **The compact weights have multiplicity one** in every `(𝔤𝔩₂(ℂ), O(2))`-module `P` on a Lie
+submodule `N` of `TauCeti.CompactWeightModule k μ` on which `O(2)` acts by the twist by `det^δ` of
+`TauCeti.CompactWeightModule.orthogonalRep k μ`, and they are the `ℓ` with `v_ℓ ∈ N`. -/
+theorem finrank_compactWeightSpace {k μ : ℂ} {δ : ZMod 2}
+    {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ)}
+    {P : GKModule (orthogonalAd (Fin 2)) N}
+    (hP : ∀ g (v : N), (P.ρ g v : CompactWeightModule k μ) =
+      ((orthogonalSign g : ℂ) ^ δ.val) • orthogonalRep k μ g v)
+    (ℓ : ℤ) [Decidable (weightVector k μ ℓ ∈ N)] :
+    Module.finrank ℂ (P.compactWeightSpace ℓ) = if weightVector k μ ℓ ∈ N then 1 else 0 := by
+  have hmul {v : N} (hv : v ∈ P.compactWeightSpace ℓ) :
+      (v : CompactWeightModule k μ) = equivFinsupp k μ v ℓ • weightVector k μ ℓ := by
+    refine eq_smul_weightVector_of_lie_compactCartanH ?_
+    rw [← LieSubmodule.coe_bracket,
+      (isCompatible_of_coe_ρ_apply_eq hP).lie_compactCartanH hv, LieSubmodule.coe_smul]
+  split_ifs with h
+  · have hspan : P.compactWeightSpace ℓ = ℂ ∙ (⟨weightVector k μ ℓ, h⟩ : N) :=
+      le_antisymm
+        (fun v hv ↦ Submodule.mem_span_singleton.2 ⟨_, Subtype.ext (hmul hv).symm⟩)
+        ((Submodule.span_singleton_le_iff_mem _ _).2 (weightVector_mem_compactWeightSpace hP h))
+    rw [hspan, finrank_span_singleton fun h0 ↦ weightVector_ne_zero ℓ (congrArg Subtype.val h0)]
+  · have hbot : P.compactWeightSpace ℓ = ⊥ := by
+      refine (Submodule.eq_bot_iff _).2 fun v hv ↦ Subtype.ext ?_
+      have hc : equivFinsupp k μ v ℓ = 0 := by
+        by_contra hc
+        exact h (weightVector_mem_of_mem v.property hc)
+      rw [hmul hv, hc, zero_smul, LieSubmodule.coe_zero]
+    rw [hbot, finrank_bot]
 
 end CompactWeightModule
 

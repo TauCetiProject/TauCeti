@@ -57,6 +57,8 @@ has a separately continuous multiplication, which holds if an open subgroup of `
 * `TauCeti.Langlands.LHom.mapDomain_pointsAction`: the compatibility on points.
 * `TauCeti.Langlands.LHom.cocycle_smul_hom_eq_self_iff`: the homomorphism `f` of `(f, a)` is
   equivariant exactly when the values of `a` centralize it.
+* `TauCeti.Langlands.LHom.pointHom_pow_eq` and
+  `TauCeti.Langlands.LHom.commute_pointHom_inl_pointHom_inr_pow`: powers of the image of `(h, w)`.
 * `TauCeti.Langlands.LHom.pointHom_comp`: the point homomorphism of a composite is the composite.
 * `TauCeti.Langlands.LHom.pointHom_smul_apply`: conjugation acts by conjugation on values.
 * `TauCeti.Langlands.LHom.comap_injective`: an L-homomorphism is determined by its pull-back along a
@@ -169,6 +171,21 @@ theorem crossedCocycle_pointHom (φ : LHom σ τ) :
     LGroup.crossedCocycle (φ.pointHom : LGroup σ E →* LGroup τ E) φ.rightHom_comp_pointHom =
       φ.cocycle :=
   CrossedCocycle.ext fun w ↦ by simp
+
+/-- A power of the image of `x = (h, w)` is the product of the image of the first coordinate of
+`x ^ n` and the `n`-th power of the image `(a(w), w)` of `(1, w)`. If `w ^ n` acts trivially on the
+source, then the two factors commute, by `commute_pointHom_inl_pointHom_inr_pow`. -/
+theorem pointHom_pow_eq (φ : LHom σ τ) (x : LGroup σ E) (n : ℕ) :
+    φ.pointHom x ^ n = φ.pointHom (inl (x ^ n).left) * φ.pointHom (inr x.right) ^ n := by
+  rw [← map_pow, ← map_pow, ← map_mul, ← map_pow, ← pow_right, ← mk_eq_inl_mul_inr]
+
+/-- If `w ^ n` acts trivially on the source of an L-homomorphism `(f, a)`, then the `n`-th power of
+the image `(a(w), w)` of `(1, w)` commutes with the images of the points of the source. -/
+theorem commute_pointHom_inl_pointHom_inr_pow (φ : LHom σ τ) {w : W} {n : ℕ} (hw : σ w ^ n = 1)
+    (h : WithConv (A →ₐ[E] E)) :
+    Commute (φ.pointHom (inl h)) (φ.pointHom (inr w) ^ n) := by
+  rw [← map_pow, ← map_pow]
+  exact (LGroup.commute_inl_inr_of_mem_ker (by rwa [MonoidHom.mem_ker, map_pow]) h).map φ.pointHom
 
 /-- An L-homomorphism is determined by its homomorphism of affine groups and its point
 homomorphism. -/

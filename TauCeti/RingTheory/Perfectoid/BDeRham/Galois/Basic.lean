@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
-public import TauCeti.RingTheory.Perfectoid.ACris.BDeRhamPlus
+public import TauCeti.RingTheory.Perfectoid.BDeRham.Logarithm
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.PadicComplex
 public import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
+
+import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRham.Plus.Logarithm
 
 /-!
 # The Galois action on `B_dR⁺` of `ℂ_p`
@@ -85,9 +87,9 @@ theorem bDeRhamPlusGaloisAction_bDeRhamLogarithm {ε : PreTilt O p} (hε : ε.un
   -- A primitive root system supplies the generator `ξ` of `ker θ` used by the comparison.
   obtain ⟨η, hη⟩ := PreTilt.exists_isPrimitiveRootSystem (A := O) (p := p)
   rw [bDeRhamPlusGaloisAction_apply, PreTilt.bDeRhamPlusMap_bDeRhamLogarithm]
-  refine PreTilt.bDeRhamLogarithm_eq_mul (ker_fontaineTheta_eq_span_xi hη)
-    (PreTilt.isRegular_natCast_xi η
-      hη.isPrimitiveRoot_untilt_frobeniusEquiv_symm).toIsWeaklyRegular _ _ _ _ _ fun k ↦ ?_
+  refine PreTilt.bDeRhamLogarithm_eq_mul p
+    ⟨_, ker_fontaineTheta_eq_span_xi hη, (PreTilt.isRegular_natCast_xi η
+      hη.isPrimitiveRoot_untilt_frobeniusEquiv_symm).toIsWeaklyRegular⟩ _ _ _ _ _ fun k ↦ ?_
   rw [← (PreTilt.map p (galoisEquiv σ).toRingHom).map_iterate_frobeniusEquiv_symm p,
     PreTilt.untilt_natural]
   exact galoisEquiv_apply_eq_pow_of_pow_eq_one σ

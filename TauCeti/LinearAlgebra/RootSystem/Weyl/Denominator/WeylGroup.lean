@@ -131,7 +131,8 @@ theorem mapDomain_smul_weylDenominator :
 carrying a nonzero coefficient of `Δ` is minus a member of the positive root cone, and a dominant
 such weight is `0` (`TauCeti.eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone`). -/
 theorem coeff_weylDenominator_of_mem_dominantChamber [LinearOrder R] [IsStrictOrderedRing R]
-    [P.IsCrystallographic] {y : M} (hy : y ∈ RootPairing.dominantChamber P b) :
+    [P.IsCrystallographic] [P.IsReduced] [P.flip.IsReduced] {y : M}
+    (hy : y ∈ RootPairing.dominantChamber P b) :
     (weylDenominator P b).coeff y = (1 : AddMonoidAlgebra ℤ M).coeff y := by
   by_cases h : (weylDenominator P b).coeff y = 0
   · rw [h, AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne]

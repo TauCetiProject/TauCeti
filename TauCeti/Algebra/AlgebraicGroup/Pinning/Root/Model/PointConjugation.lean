@@ -130,11 +130,13 @@ theorem isCentralPoint_torusPoints_iff_forall_mem_support (t : Multiplicative X 
       (DiagonalizableGroup.pointsMulEquiv (M.torusPointsMulEquiv t)))
   have hs : AlgHom.pointsBaseChange K (M.torusPoints t) =
       BialgHom.mapDomain (p.torus.baseChange K).coordinateMap.hom s := by
-    have h : (s.ofConv.restrictScalars k).comp (MonoidAlgebra.mapAlgHom _ (Algebra.ofId k K)) =
-        (Algebra.ofId k K).comp (M.torusPointsMulEquiv t).ofConv :=
-      MonoidAlgebra.algHom_ext (fun χ ↦ by simp [s]) (Subsingleton.elim _ _)
-    refine ofConv_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun f ↦ ?_))
-    simpa using (DFunLike.congr_fun h (p.torus.coordinateMap.hom f)).symm
+    rw [torusPoints_eq_mapDomain, ← BialgHom.mapDomain_pointsBaseChange,
+      SplitMaximalTorus.baseChange_coordinateMap, _root_.CommHopfAlgCat.hom_comp,
+      BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+    refine congrArg _ (DiagonalizableGroup.baseChangePointsMulEquiv.injective ?_)
+    rw [DiagonalizableGroup.baseChangePointsMulEquiv_pointsBaseChange]
+    exact ((DiagonalizableGroup.baseChangePointsMulEquiv_mapDomain_scalarTensorBialgEquiv s).trans
+      (MulEquiv.apply_symm_apply _ _)).symm
   rw [← HopfAlgebra.isCentralPoint_pointsBaseChange_iff (K := K), hs]
   refine (BialgHom.isCentralPoint_mapDomain_iff _).mpr fun x hx ↦ ?_
   rw [nontrivialAdjointWeights_baseChange, M.mem_nontrivialAdjointWeights_iff] at hx

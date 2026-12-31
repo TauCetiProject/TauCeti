@@ -121,6 +121,7 @@ theorem hasRelativePositionLE_zero_iff [IsDomain O] [IsDiscreteValuationRing O]
   refine ⟨fun ⟨μ, hμ, hle, hg⟩ ↦ ?_,
     fun h ↦ h.hasRelativePositionLE (zero_mem_dominantChamber _ _)⟩
   -- The coweight `μ` is dominant and lies in the coroot lattice, so also `0 ≤ μ`.
+  have := b.flip.isReduced
   have hspan := neg_mem (P.flip.sub_mem_rootSpan_of_rootLE (S := ℤ) b.flip hle)
   rw [zero_sub, neg_neg] at hspan
   have hle' := (P.flip.rootLE_zero_left_iff b.flip μ).mpr
