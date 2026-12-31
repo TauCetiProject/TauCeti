@@ -241,7 +241,7 @@ theorem exteriorPower_map_mapQ_eq_zero_iff {f : Module.End R M} [Module.Finite R
       refine .of_comp (g := (range f).mkQ) ?_
       rw [← coe_comp, Submodule.mapQ_mkQ, coe_comp]
       exact (Submodule.mkQ_surjective _).comp (Submodule.mkQ_surjective _)
-    have hi := injective_of_exteriorPower_map_eq_zero N.rankAtStalk_eq hr h hs
+    have hi := injective_of_exteriorPower_map_eq_zero_of_surjective N.rankAtStalk_eq hr h hs
     refine ((Submodule.mapQ_injective_iff _ _ _ hle).1 hi).trans' fun x hx ↦ ?_
     simp [(Submodule.Quotient.mk_eq_zero _).2 hx]
   · intro h
@@ -276,14 +276,12 @@ theorem exteriorPower_map_mapQ_map_eq_zero {A B : Type w} [CommRing A] [Algebra 
     (exteriorPower.baseChangeEquiv A _ B k).symm.injective <| by
       simp [TauCeti.exteriorPower.baseChangeEquiv_symm_map, h]
   -- the quotient by the base change of `N` is the base change of the quotient by `N`
-  let e := (Submodule.quotEquivOfEq _ _ (map_toSubmodule f N)).trans
-    ((baseChangeMkQ B N.toSubmodule).quotKerEquivOfSurjective
-      (baseChangeMkQ_surjective N.toSubmodule))
+  let e := quotientMapEquiv f N
   have he : (map f N).toSubmodule.mapQ (map f N).toSubmodule (t.baseChange B)
       ((Module.End.mem_invtSubmodule _).1 (mem_invtSubmodule_map hN f)) =
         e.symm.toLinearMap ∘ₗ g.baseChange B ∘ₗ e.toLinearMap := by
     ext m
-    simp [LinearEquiv.eq_symm_apply, e, g]
+    simp [e, g]
   rw [he, exteriorPower.map_comp, exteriorPower.map_comp, hg, zero_comp, comp_zero]
 
 end Module.Grassmannian

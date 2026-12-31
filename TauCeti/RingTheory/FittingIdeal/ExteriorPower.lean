@@ -59,7 +59,7 @@ form on `⋀ᵖM` maps this image into `I` (`LinearMap.apply_exteriorPower_map_m
 
 If `⋀ⁿ⁺¹f = 0` for a map `f` into a finite projective module of constant rank `n + r`, then the
 cokernel of `f` cannot be a proper quotient of a finite projective module of constant rank `r`
-(`LinearMap.injective_of_exteriorPower_map_eq_zero`).
+(`LinearMap.injective_of_exteriorPower_map_eq_zero_of_surjective`).
 
 ## Implementation notes
 
@@ -235,9 +235,10 @@ theorem minorsIdeal_range_eq_bot_iff_exteriorPower_map_eq_zero {R P M : Type*}
 
 /-- **The rank of a cokernel.** Let `f : P → M` be a map into a finite projective module of constant
 rank `n + r` with `⋀ⁿ⁺¹f = 0`. Then every surjection from a finite projective module `Q` of constant
-rank `r` onto the cokernel of `f` is injective, so the cokernel is projective of rank `r`. -/
-theorem injective_of_exteriorPower_map_eq_zero {R P M Q : Type*} [CommRing R] [AddCommGroup P]
-    [Module R P] [AddCommGroup M] [Module R M] [Module.Finite R M] [Projective R M]
+rank `r` onto the cokernel of `f` is injective. So if there is such a surjection, then the cokernel
+is projective of rank `r`. -/
+theorem injective_of_exteriorPower_map_eq_zero_of_surjective {R P M Q : Type*} [CommRing R]
+    [AddCommGroup P] [Module R P] [AddCommGroup M] [Module R M] [Module.Finite R M] [Projective R M]
     [AddCommGroup Q] [Module R Q] [Module.Finite R Q] [Projective R Q] {n r : ℕ}
     (hM : ∀ p, rankAtStalk (R := R) M p = n + r) (hQ : ∀ p, rankAtStalk (R := R) Q p = r)
     {f : P →ₗ[R] M} (hf : exteriorPower.map (n + 1) f = 0) {q : Q →ₗ[R] M ⧸ range f}

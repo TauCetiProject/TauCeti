@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
+import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Image
 import TauCeti.RingTheory.TensorProduct.PartitionQuotient
 
@@ -90,9 +91,8 @@ variable (P) in
 noncomputable def TensorProduct.quotSpanTensorEquivQuotRangeLsmul (u : O) :
     ((O ⧸ Ideal.span {u}) ⊗[O] P) ≃ₗ[R] P ⧸ LinearMap.range (Algebra.lsmul R R P u) :=
   ((quotTensorEquivQuotSMul P (Ideal.span {u})).restrictScalars R).trans <|
-    (Submodule.Quotient.restrictScalarsEquiv R _).symm.trans <|
-      Submodule.quotEquivOfEq _ _
-        (LinearMap.range_lsmul_eq_restrictScalars_span_smul_top R u).symm
+    (Submodule.quotEquivOfEqRestrictScalars _ _
+      (LinearMap.range_lsmul_eq_restrictScalars_span_smul_top R u)).symm
 
 /-- `TensorProduct.quotSpanTensorEquivQuotRangeLsmul` sends the class of `a` tensored with `x` to
 the class of `a • x`. -/

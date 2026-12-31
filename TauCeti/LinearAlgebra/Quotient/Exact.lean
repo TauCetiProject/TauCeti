@@ -19,8 +19,9 @@ public section
 namespace Submodule
 
 open LinearMap in
-/-- For `N ≤ range f`, the sequence `M ⧸ f⁻¹(N) → P ⧸ N → P ⧸ range f` is exact. Its first map is
-injective and its second map is surjective. -/
+/-- For `N ≤ range f`, the sequence `M ⧸ f⁻¹(N) → P ⧸ N → P ⧸ range f` is exact in the middle.
+The first map is injective by `Submodule.mapQ_injective_iff`, and the second is surjective by
+`Submodule.factor_surjective`. -/
 theorem exact_mapQ_comap_factor {R M P : Type*} [Ring R] [AddCommGroup M] [Module R M]
     [AddCommGroup P] [Module R P] {f : M →ₗ[R] P} {N : Submodule R P} (h : N ≤ range f) :
     Function.Exact ((N.comap f).mapQ N f le_rfl) (factor h) := by

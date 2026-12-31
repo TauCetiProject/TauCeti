@@ -27,6 +27,8 @@ the generic fibre of the naive local model and its base changes by linear algebr
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.baseChange`: the base change of a datum.
+* `TauCeti.AlgebraicGeometry.NaiveModelDatum.pointsBaseChangeEquiv`: the bijection between the
+  points of the base change of a datum and those of the datum.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.baseChangeHom`: the projection from the naive local
   model of the base change.
 
@@ -115,17 +117,20 @@ theorem isPoint_baseChange_iff {A : Type u} [CommRing A] [Algebra R A] [Algebra 
 
 /-- The bijection of `isPoint_baseChange_iff` between the points of `D.baseChange K` and those of
 `D` over a `K`-algebra `A`. -/
-private noncomputable def pointsBaseChangeEquiv (A : Type u) [CommRing A] [Algebra R A]
+noncomputable def pointsBaseChangeEquiv (A : Type u) [CommRing A] [Algebra R A]
     [Algebra K A] [IsScalarTower R K A] :
     {N : Fin n → G(D.rank, A ⊗[K] (K ⊗[R] M); A) // (D.baseChange K).IsPoint N} ≃
       {N : Fin n → G(D.rank, A ⊗[R] M; A) // D.IsPoint N} :=
   (Equiv.piCongrRight fun _ ↦ baseChangeEquiv K).subtypeEquiv (D.isPoint_baseChange_iff K)
 
-private theorem pointsBaseChangeEquiv_apply_val {A : Type u} [CommRing A] [Algebra R A]
+/-- `TauCeti.AlgebraicGeometry.NaiveModelDatum.pointsBaseChangeEquiv` takes the image under
+`A ⊗[K] (K ⊗[R] M) ≃ A ⊗[R] M` of each member of a family. -/
+@[simp]
+theorem pointsBaseChangeEquiv_apply_val {A : Type u} [CommRing A] [Algebra R A]
     [Algebra K A] [IsScalarTower R K A]
     (N : {N : Fin n → G(D.rank, A ⊗[K] (K ⊗[R] M); A) // (D.baseChange K).IsPoint N}) (i : Fin n) :
     (D.pointsBaseChangeEquiv K A N).val i = baseChangeEquiv K (N.val i) :=
-  rfl
+  (rfl)
 
 /-- The affine points of the naive local model of `D.baseChange K` classify the affine points of the
 naive local model of `D` over `Spec K`: for a `K`-algebra `B`, both are families of submodules, of

@@ -325,12 +325,10 @@ noncomputable def eisensteinHomEquiv :
   letI : Algebra O A := Algebra.restrictScalars O R A
   haveI : IsScalarTower O R A := IsScalarTower.restrictScalars O R A
   NaiveModelDatum.homEquiv.trans <|
-    (((Equiv.funUnique (Fin 1) _).trans (baseChangeEquiv R)).subtypeEquiv fun N ↦ by
-      rw [NaiveModelDatum.isPoint_baseChange_iff]
-      -- a period of the chain has one lattice, so a family of submodules is its component at `0`
-      refine iff_of_eq (congrArg _ (funext fun i ↦ ?_))
-      rw [Subsingleton.elim i default]
-      rfl).trans <|
+    ((drinfeldDatum h b).pointsBaseChangeEquiv R A).trans <|
+    -- a period of the chain has one lattice, so a family of submodules is its component at `0`
+    ((Equiv.funUnique (Fin 1) _).subtypeEquiv fun N ↦ by
+      exact iff_of_eq (congrArg _ (eq_const_of_unique N))).trans <|
     eisensteinPointEquiv hE h b hr hb hb₁
 
 /-- The Eisenstein point of a morphism `g : Spec A → eisensteinModel R h b` is attached to the
@@ -342,8 +340,7 @@ theorem eisensteinHomEquiv_apply_val [Algebra O A] [IsScalarTower O R A]
         (baseChangeEquiv R ((NaiveModelDatum.homEquiv g).val 0)) := by
   obtain rfl : ‹Algebra O A› = Algebra.restrictScalars O R A :=
     Algebra.algebra_ext _ _ fun x ↦ IsScalarTower.algebraMap_apply O R A x
-  -- both sides are now the same by the definition of `eisensteinHomEquiv`
-  rfl
+  simp [eisensteinHomEquiv]
 
 /-- The universal property of the Eisenstein model is natural in `A`. -/
 theorem eisensteinHomEquiv_apply_of_comp {B : Type u} [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
