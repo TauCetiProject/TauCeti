@@ -17,8 +17,7 @@ import TauCeti.Data.Fintype.Sort
 
 These formulas describe how the permutation associated by Mathlib's
 `Equiv.Perm.subgroupOfMulAction`, and its inverse permutation, act on points of a faithful action.
-A permutation of `α` acts on `α` by itself (`Equiv.Perm.toPerm_eq_self`), and a subgroup of
-`Equiv.Perm α` is the image of its own action on `α`
+A subgroup of `Equiv.Perm α` is the image of its own action on `α`
 (`Subgroup.range_mulActionToPermHom`, `Subgroup.range_coe_mulActionToPermHom`).
 
 When `ι` has a single element, the transpositions `swap (inl default) x` of `ι ⊕ κ` form a left
@@ -79,11 +78,6 @@ theorem range_mulActionToPermHom {α : Type*} (H : Subgroup (Equiv.Perm α)) :
 end Subgroup
 
 namespace Equiv.Perm
-
-/-- The permutation of `α` by which `σ : Perm α` acts on `α` is `σ` itself. -/
-@[simp]
-theorem toPerm_eq_self {α : Type*} (σ : Perm α) : MulAction.toPerm σ = σ :=
-  Equiv.ext fun a ↦ by rw [MulAction.toPerm_apply, Perm.smul_def]
 
 /-- The transpositions of `inl default` with the elements of `ι ⊕ κ` (including the identity) form
 a left transversal of `Perm ι × Perm κ` in `Perm (ι ⊕ κ)` when `ι` has a single element. -/

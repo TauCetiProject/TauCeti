@@ -10,6 +10,7 @@ public import TauCeti.Algebra.GroupAction.PermutationRepresentation
 public import TauCeti.RepresentationTheory.Symmetric.PermutationModule.PowerSum
 public import TauCeti.RepresentationTheory.Symmetric.Stable.FrobeniusCharacteristic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
+import TauCeti.Algebra.Group.Action.End
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.GroupTheory.GroupAction.DomAct
 import TauCeti.GroupTheory.GroupAction.Transitive
@@ -426,7 +427,7 @@ symmetric function `h_n`, for `n` the number of points. -/
 @[simp]
 theorem mulActionCycleIndex_perm :
     mulActionCycleIndex R (Perm S) S = stableHsymm R (Fintype.card S) :=
-  mulActionCycleIndex_of_surjective R (Perm S) S fun σ ↦ ⟨σ, Equiv.ext fun s ↦ by simp⟩
+  mulActionCycleIndex_of_surjective R (Perm S) S fun σ ↦ ⟨σ, Perm.toPerm_eq_self σ⟩
 
 end MulAction
 

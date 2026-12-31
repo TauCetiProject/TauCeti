@@ -10,7 +10,6 @@ public import TauCeti.GroupTheory.Perm.WreathProduct.CycleProduct
 public import TauCeti.GroupTheory.Perm.WreathProduct.Embedding
 public import TauCeti.RepresentationTheory.Symmetric.Partitions
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Adams.Basic
-import TauCeti.GroupTheory.Perm.Subgroup
 import TauCeti.RepresentationTheory.Symmetric.PermutationModule.PowerSum
 import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.WreathProduct
 

@@ -33,27 +33,14 @@ namespace TauCeti.Examples
 
 open Equiv PreLambdaStructure SymmetricFunction
 
-/-- Newton's identity `2 h₂ = p₁² + p₂`. -/
-private theorem two_mul_of_stableHsymm_two :
-    2 * (DirectSum.of _ 2 (stableHsymm ℤ 2) : SymmetricFunction ℤ) =
-      DirectSum.of _ 1 (stablePsum ℤ one_ne_zero) ^ 2 +
-        DirectSum.of _ 2 (stablePsum ℤ two_ne_zero) := by
-  have h₁ : (DirectSum.of _ 1 (stableHsymm ℤ 1) : SymmetricFunction ℤ) =
-      DirectSum.of _ 1 (stablePsum ℤ one_ne_zero) := by
-    simpa using mul_of_stableHsymm_eq_sum ℤ 0
-  have h₂ : 2 * (DirectSum.of _ 2 (stableHsymm ℤ 2) : SymmetricFunction ℤ) =
-      DirectSum.of _ 2 (stablePsum ℤ two_ne_zero) +
-        DirectSum.of _ 1 (stableHsymm ℤ 1) * DirectSum.of _ 1 (stablePsum ℤ one_ne_zero) := by
-    simpa [Finset.Nat.antidiagonal_succ, one_add_one_eq_two] using mul_of_stableHsymm_eq_sum ℤ 1
-  rw [h₂, h₁, sq, add_comm]
-
 /-- The cycle index of `S₂ ≀ S₂` acting on `Fin 2 × Fin 2` is `h₂[h₂]`. -/
 theorem of_mulActionCycleIndex_wreathProduct_perm_fin_two :
     (DirectSum.of _ _ (mulActionCycleIndex ℤ (WreathProduct (Perm (Fin 2)) (Fin 2))
         (Fin 2 × Fin 2)) : SymmetricFunction ℤ) =
       plethysm ℤ (symmetricFunction (binomial ℤ)) (DirectSum.of _ 2 (stableHsymm ℤ 2))
         (DirectSum.of _ 2 (stableHsymm ℤ 2)) := by
-  rw [of_mulActionCycleIndex_wreathProduct, mulActionCycleIndex_perm, Fintype.card_fin]
+  rw [of_mulActionCycleIndex_wreathProduct _ _ _ _ isLine_binomial_one,
+    mulActionCycleIndex_perm, Fintype.card_fin]
 
 /-- **The cycle index of `S₂ ≀ S₂`** acting on `Fin 2 × Fin 2` is
 `(p₁⁴ + 2 p₁² p₂ + 3 p₂² + 2 p₄) / 8`. -/
@@ -66,7 +53,7 @@ theorem eight_mul_of_mulActionCycleIndex_wreathProduct_perm_fin_two :
         3 * DirectSum.of _ 2 (stablePsum ℤ two_ne_zero) ^ 2 +
         2 * DirectSum.of _ 4 (stablePsum ℤ four_ne_zero) := by
   -- Newton's identity `2 h₂ = p₁² + p₂`, and its images under `f ↦ f[h₂]` and `ψ₂`
-  have h := two_mul_of_stableHsymm_two
+  have h := two_mul_of_stableHsymm_two ℤ
   have hP := congrArg (plethysm ℤ (symmetricFunction (binomial ℤ))
     (DirectSum.of _ 2 (stableHsymm ℤ 2))) h
   have hA := congrArg (SymmetricFunction.adams ℤ 2) h

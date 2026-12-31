@@ -26,9 +26,10 @@ indices are complete homogeneous symmetric functions, so the cycle index of `S�
 of `k` points is `h_m[h_k]`. By Pólya's theorem the formula counts the colourings of a set of blocks
 up to the symmetries inside each block and those permuting the blocks.
 
-The plethysm is that of `TauCeti.SymmetricFunction.plethysm` for the λ-ring structure on the
-symmetric functions over a binomial ring, such as `ℤ` or a `ℚ`-algebra, in which `pₙ[f]` is the
-substitution `xᵢ ↦ xᵢⁿ` in `f`.
+The plethysm is that of `TauCeti.SymmetricFunction.plethysm`, for any pre-λ structure on the
+coefficients in which `1` is a line element. Examples are the binomial structure of a binomial ring,
+such as `ℤ` or a `ℚ`-algebra, and `ℤ[q]` with `q` a line element. The choice does not matter for the
+formula, because the cycle indices come from symmetric functions over `ℤ`.
 
 The proof takes finite `G` and `H` first and compares Burnside's formulas
 `|G| • Z_(G,κ) = ∑_g p_(cyc(g))` for the three actions. For a fixed element `h` of the top group,
@@ -80,23 +81,31 @@ private theorem sum_of_stablePsumPart_partition_imprimitiveToPerm [Fintype G] [D
         (DirectSum.of _ _ (mulActionCycleIndex ℤ G κ))
         (DirectSum.of _ _ (stablePsumPart ℤ v.partition)) := by
   have := Fintype.ofFinite (orbitRel.Quotient (Subgroup.zpowers v) ι)
+  -- the plethysm `p_(cyc(v))[Z]`, as a product over the cycles of `v`
+  have hP (Z : SymmetricFunction ℤ) : plethysm ℤ (symmetricFunction (binomial ℤ)) Z
+      (DirectSum.of _ _ (stablePsumPart ℤ v.partition)) =
+        ∏ q : orbitRel.Quotient (Subgroup.zpowers v) ι,
+          SymmetricFunction.adams ℤ (minimalPeriod v q.out) Z := by
+    simp only [plethysm_of_stablePsumPart, ← Perm.fullCycleType_def,
+      Perm.fullCycleType_eq_map_minimalPeriod_out, Multiset.map_map, comp_def,
+      symmetricFunction_binomial_adams_apply, Finset.prod_map_val]
   have hc : Fintype.card (orbitRel.Quotient (Subgroup.zpowers v) ι) ≤ Fintype.card ι :=
     Fintype.card_le_of_surjective _ Quotient.mk''_surjective
   -- Burnside's formula for `Z_(G,κ)`, after the substitution `xᵢ ↦ xᵢⁿ`
   have hG (n : ℕ) [NeZero n] : ∑ g : G, SymmetricFunction.adams ℤ n (DirectSum.of _ _
       (stablePsumPart ℤ (toPerm g : Perm κ).partition)) =
-        Fintype.card G * SymmetricFunction.adams ℤ n (DirectSum.of _ _
+        Nat.card G * SymmetricFunction.adams ℤ n (DirectSum.of _ _
           (mulActionCycleIndex ℤ G κ)) := by
-    rw [← map_sum, ← map_sum, ← natCard_smul_mulActionCycleIndex, map_nsmul, map_nsmul,
-      nsmul_eq_mul, Nat.card_eq_fintype_card]
+    rw [← nsmul_eq_mul]
+    simpa only [map_sum, map_nsmul] using (congrArg
+      (fun x ↦ SymmetricFunction.adams ℤ n (DirectSum.of _ _ x))
+      (natCard_smul_mulActionCycleIndex ℤ G κ)).symm
   simp only [of_stablePsumPart_partition_imprimitiveToPerm]
   rw [WreathProduct.sum_prod_cycleProduct v fun q g ↦ SymmetricFunction.adams ℤ
     (minimalPeriod v q.out) (DirectSum.of _ _ (stablePsumPart ℤ (toPerm g : Perm κ).partition))]
-  simp only [hG, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
-  rw [← mul_assoc, pow_sub_mul_pow _ hc, plethysm_of_stablePsumPart, ← Perm.fullCycleType_def,
-    Perm.fullCycleType_eq_map_minimalPeriod_out, Multiset.map_map, nsmul_eq_mul,
-    Nat.card_eq_fintype_card, Nat.cast_pow]
-  simp only [comp_def, symmetricFunction_binomial_adams_apply, Finset.prod_map_val]
+  simp only [hG, hP, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
+    Nat.card_eq_fintype_card, nsmul_eq_mul, Nat.cast_pow]
+  rw [← mul_assoc, pow_sub_mul_pow _ hc]
 
 /-- The plethysm formula for finite groups, over `ℤ`. -/
 private theorem of_mulActionCycleIndex_permutationWreathProduct_int [Finite G] [Finite H] :
@@ -109,24 +118,31 @@ private theorem of_mulActionCycleIndex_permutationWreathProduct_int [Finite G] [
   have := Fintype.ofFinite H
   have := Fintype.ofFinite (PermutationWreathProduct G H ι)
   have : IsAddTorsionFree (SymmetricFunction ℤ) := inferInstance
+  -- Burnside's formula for `Z_(H,ι)`, after the substitution `f ↦ f[Z_(G,κ)]`
+  have hH := congrArg (fun x ↦ plethysm ℤ (symmetricFunction (binomial ℤ))
+    (DirectSum.of _ _ (mulActionCycleIndex ℤ G κ)) (DirectSum.of _ _ x))
+    (natCard_smul_mulActionCycleIndex ℤ H ι)
+  simp only [map_sum, map_nsmul] at hH
   refine nsmul_right_injective (Nat.card_pos (α := PermutationWreathProduct G H ι)).ne' ?_
   beta_reduce
   rw [← map_nsmul, natCard_smul_mulActionCycleIndex, map_sum, SemidirectProduct.sum_univ_eq_sum_sum]
   simp only [PermutationWreathProduct.toPerm_eq_imprimitiveToPerm,
     sum_of_stablePsumPart_partition_imprimitiveToPerm]
-  rw [← Finset.smul_sum, ← map_sum, ← map_sum, ← natCard_smul_mulActionCycleIndex, map_nsmul,
-    map_nsmul, smul_smul, PermutationWreathProduct.card, Nat.card_eq_fintype_card (α := ι)]
+  rw [← Finset.smul_sum, ← hH, smul_smul, PermutationWreathProduct.card,
+    Nat.card_eq_fintype_card (α := ι)]
 
-variable (R : Type*) [CommRing R] [BinomialRing R] (G H ι κ)
+variable (R : Type*) [CommRing R] {Λ : PreLambdaStructure R} (G H ι κ)
 
 /-- **The cycle index of a wreath product is a plethysm of cycle indices**: for a group `G` acting
 on a finite set `κ` and a group `H` acting on a finite set `ι`, the cycle index of the imprimitive
 action of `(ι → G) ⋊ H` on `ι × κ` is `Z_(H,ι)[Z_(G,κ)]`. The outer function comes from the top
-group. Neither group need be finite, nor act faithfully. -/
-theorem of_mulActionCycleIndex_permutationWreathProduct :
+group. Neither group need be finite, nor act faithfully. The plethysm may use any pre-λ structure
+on the coefficients in which `1` is a line element, for instance that of a binomial ring
+(`TauCeti.PreLambdaStructure.isLine_binomial_one`). -/
+theorem of_mulActionCycleIndex_permutationWreathProduct (h1 : Λ.IsLine 1) :
     (DirectSum.of _ _ (mulActionCycleIndex R (PermutationWreathProduct G H ι) (ι × κ)) :
         SymmetricFunction R) =
-      plethysm R (symmetricFunction (binomial R)) (DirectSum.of _ _ (mulActionCycleIndex R G κ))
+      plethysm R (symmetricFunction Λ) (DirectSum.of _ _ (mulActionCycleIndex R G κ))
         (DirectSum.of _ _ (mulActionCycleIndex R H ι)) := by
   -- Only the finite groups of permutations induced by `G` and `H` matter.
   have hG := (toPermHom G κ).range.range_mulActionToPermHom
@@ -136,16 +152,17 @@ theorem of_mulActionCycleIndex_permutationWreathProduct :
     mulActionCycleIndex_eq_of_range_toPermHom_eq R
       ((PermutationWreathProduct.range_toPermHom_le hG.ge hH.ge).antisymm
         (PermutationWreathProduct.range_toPermHom_le hG.le hH.le))]
-  have h := congrArg (map (Int.castRingHom R)) (of_mulActionCycleIndex_permutationWreathProduct_int
-    (G := (toPermHom G κ).range) (H := (toPermHom H ι).range) (ι := ι) (κ := κ))
-  simpa only [map_plethysm_binomial, map_of, stableSymmetricMap_mulActionCycleIndex] using h
+  have h := congrArg (map (Λ.intCastHom h1 : ℤ →+* R))
+    (of_mulActionCycleIndex_permutationWreathProduct_int (G := (toPermHom G κ).range)
+      (H := (toPermHom H ι).range) (ι := ι) (κ := κ))
+  simpa only [map_plethysm, map_of, stableSymmetricMap_mulActionCycleIndex] using h
 
 /-- **The cycle index of `G ≀ Sym(ι)`** acting on `ι × κ` is `hₙ[Z_(G,κ)]`, for `n` the number of
 elements of `ι`. -/
-theorem of_mulActionCycleIndex_wreathProduct :
+theorem of_mulActionCycleIndex_wreathProduct (h1 : Λ.IsLine 1) :
     (DirectSum.of _ _ (mulActionCycleIndex R (WreathProduct G ι) (ι × κ)) : SymmetricFunction R) =
-      plethysm R (symmetricFunction (binomial R)) (DirectSum.of _ _ (mulActionCycleIndex R G κ))
+      plethysm R (symmetricFunction Λ) (DirectSum.of _ _ (mulActionCycleIndex R G κ))
         (DirectSum.of _ _ (stableHsymm R (Fintype.card ι))) := by
-  rw [of_mulActionCycleIndex_permutationWreathProduct, mulActionCycleIndex_perm]
+  rw [of_mulActionCycleIndex_permutationWreathProduct _ _ _ _ _ h1, mulActionCycleIndex_perm]
 
 end TauCeti

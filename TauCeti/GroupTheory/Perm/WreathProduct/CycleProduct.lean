@@ -11,7 +11,6 @@ public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 import TauCeti.GroupTheory.Perm.Semiconj
-import TauCeti.GroupTheory.Perm.Subgroup
 import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
