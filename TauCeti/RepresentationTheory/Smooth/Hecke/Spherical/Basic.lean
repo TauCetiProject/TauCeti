@@ -38,7 +38,7 @@ When `V^U` is nonzero it is a line, spanned by each of its nonzero vectors, and 
 on it through a unique character `H(G, U; k) → k`.
 
 Smoothness of `V` is not assumed: an irreducible representation with a nonzero vector fixed by an
-open subgroup is smooth (`Representation.IsIrreducible.isSmooth_of_nontrivial_invariants`), and the
+open subgroup is smooth (`Representation.IsIrreducible.isSmooth_of_invariants_ne_bot`), and the
 statements are trivial or void when `V^U = 0`.
 
 ## Main results
@@ -86,7 +86,7 @@ theorem rank_invariants_le_one_of_lift_rank_lt (hUo : IsOpen (U : Set G))
     Module.rank k (invariants (ρ.comp U.subtype)) ≤ 1 := by
   rcases subsingleton_or_nontrivial (invariants (ρ.comp U.subtype)) with hV | hV
   · simp [rank_subsingleton']
-  have := IsIrreducible.isSmooth_of_nontrivial_invariants ‹_› hUo (ρ := ρ)
+  have := IsIrreducible.isSmooth_of_invariants_ne_bot ‹_› hUo (Submodule.nontrivial_iff_ne_bot.1 hV)
   have := isSimpleModule_invariants hUo hU (ρ := ρ)
   exact (Module.rank_eq_one_iff_finrank_eq_one.2 <|
     IsSimpleModule.finrank_eq_one_of_isMulCommutative_of_lift_rank_lt k
@@ -117,7 +117,7 @@ theorem rank_invariants_le_one_of_uncountable [Uncountable k] (hUo : IsOpen (U :
     Module.rank k (invariants (ρ.comp U.subtype)) ≤ 1 := by
   rcases subsingleton_or_nontrivial (invariants (ρ.comp U.subtype)) with hV | hV
   · simp [rank_subsingleton']
-  have := IsIrreducible.isSmooth_of_nontrivial_invariants ‹_› hUo (ρ := ρ)
+  have := IsIrreducible.isSmooth_of_invariants_ne_bot ‹_› hUo (Submodule.nontrivial_iff_ne_bot.1 hV)
   refine rank_invariants_le_one_of_lift_rank_lt hUo hU <|
     (Cardinal.lift_le_aleph0.2 ?_).trans_lt (Cardinal.aleph0_lt_lift.2 Cardinal.aleph0_lt_mk)
   exact (Submodule.rank_le _).trans (IsIrreducible.rank_le_aleph0_of_isSmooth (ρ := ρ) hG)
