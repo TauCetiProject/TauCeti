@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Splitting
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Integral
 import TauCeti.NumberTheory.NumberField.ResidueDegree
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # Primes in arithmetic progressions of a number field
@@ -45,8 +46,9 @@ degree one in each ray class.
 ## Implementation notes
 
 The class fields of Tau Ceti are constructed for fields in `Type`. The results of this file do not
-mention them and hold in every universe. `NumberField.infinite_setOf_span_eq_mul_asIdeal` is
-transported along `Shrink.ringEquiv K`, and the statement on ray classes is deduced from it.
+mention them and hold in every universe. `NumberField.infinite_setOf_span_eq_mul_asIdeal`, together
+with the condition that the primes have prime absolute norm, is transported along
+`Shrink.ringEquiv K`, and the statements on ray classes are deduced from it.
 
 ## References
 
@@ -65,11 +67,10 @@ universe u
 
 namespace TauCeti.ClassFieldTheory
 
-/-- **Every ray class contains infinitely many primes of degree one.** The primes of prime
-absolute norm in a given ray class form an infinite set, by Chebotarev's theorem in the ray class
-field restricted to primes of residue degree one. -/
-theorem infinite_setOf_idealClass_eq_and_prime_absNorm {K : Type} [Field K] [NumberField K]
-    (𝔪 : Modulus K) (g : RayClassGroup 𝔪) :
+/-- `infinite_setOf_idealClass_eq_and_prime_absNorm` for number fields in `Type`, by Chebotarev's
+theorem in the ray class field restricted to primes of residue degree one. -/
+private theorem infinite_setOf_idealClass_eq_and_prime_absNorm_zero {K : Type} [Field K]
+    [NumberField K] (𝔪 : Modulus K) (g : RayClassGroup 𝔪) :
     {v : HeightOneSpectrum (𝓞 K) |
       (∃ hv : v.asIdeal ∈ integralIdealsPrimeTo 𝔪, idealClass 𝔪 ⟨v.asIdeal, hv⟩ = g) ∧
         (Ideal.absNorm v.asIdeal).Prime}.Infinite := by
@@ -91,39 +92,42 @@ end TauCeti.ClassFieldTheory
 
 namespace NumberField
 
-/-- `infinite_setOf_span_eq_mul_asIdeal` for number fields in `Type`, where ray class fields are
-available. -/
-private theorem infinite_setOf_span_eq_mul_asIdeal_zero {K : Type} [Field K] [NumberField K]
-    {𝔣 J : Ideal (𝓞 K)} {a : 𝓞 K} (h𝔣 : 𝔣 ≠ ⊥) (ha0 : a ≠ 0) (ha : IsCoprime (span {a}) 𝔣)
-    (hJ0 : J ≠ ⊥) (hJ : IsCoprime J 𝔣) :
-    {v : HeightOneSpectrum (𝓞 K) | ∃ c : 𝓞 K, c - a ∈ 𝔣 ∧
-      IsTotallyPositive ((a * c : 𝓞 K) : K) ∧ span {c} = J * v.asIdeal}.Infinite := by
+/-- `infinite_setOf_span_eq_mul_asIdeal_and_prime_absNorm` for number fields in `Type`, where ray
+class fields are available. -/
+private theorem infinite_setOf_span_eq_mul_asIdeal_and_prime_absNorm_zero {K : Type} [Field K]
+    [NumberField K] {𝔣 J : Ideal (𝓞 K)} {a : 𝓞 K} (h𝔣 : 𝔣 ≠ ⊥) (ha0 : a ≠ 0)
+    (ha : IsCoprime (span {a}) 𝔣) (hJ0 : J ≠ ⊥) (hJ : IsCoprime J 𝔣) :
+    {v : HeightOneSpectrum (𝓞 K) | (∃ c : 𝓞 K, c - a ∈ 𝔣 ∧
+      IsTotallyPositive ((a * c : 𝓞 K) : K) ∧ span {c} = J * v.asIdeal) ∧
+        (Ideal.absNorm v.asIdeal).Prime}.Infinite := by
   -- The modulus with finite part `𝔣` and every real place.
   let 𝔪 : Modulus K := ⟨𝔣, h𝔣, (Set.finite_univ (α := {w : InfinitePlace K // w.IsReal})).toFinset⟩
   have mem {I : Ideal (𝓞 K)} (hI0 : I ≠ ⊥) (hI : IsCoprime I 𝔣) : I ∈ integralIdealsPrimeTo 𝔪 :=
     Modulus.mem_integralIdealsPrimeTo.mpr
       (Modulus.isCoprimeTo_iff_sup_eq_top.mpr ⟨hI0, Ideal.isCoprime_iff_sup_eq.mp hI⟩)
   have ha' := mem (by simpa using ha0) ha
-  refine (TauCeti.ClassFieldTheory.infinite_setOf_idealClass_eq_and_prime_absNorm 𝔪
+  refine (TauCeti.ClassFieldTheory.infinite_setOf_idealClass_eq_and_prime_absNorm_zero 𝔪
     ((idealClass 𝔪 ⟨J, mem hJ0 hJ⟩)⁻¹ * idealClass 𝔪 ⟨span {a}, ha'⟩)).mono ?_
-  rintro v ⟨⟨hv, hclass⟩, -⟩
+  rintro v ⟨⟨hv, hclass⟩, hp⟩
   obtain ⟨c, hc, hca, hpos⟩ := exists_span_eq_of_idealClass_eq ha'
     (I := ⟨J, mem hJ0 hJ⟩ * ⟨v.asIdeal, hv⟩) (by rw [map_mul, hclass, mul_inv_cancel_left])
   rw [Submonoid.coe_mul] at hc
-  refine ⟨c, hca, isTotallyPositive_iff.mpr fun w hw ↦ ?_, hc⟩
+  refine ⟨⟨c, hca, isTotallyPositive_iff.mpr fun w hw ↦ ?_, hc⟩, hp⟩
   simpa using hpos ⟨w, hw⟩ (by simp [𝔪])
 
-/-- The statement of `infinite_setOf_span_eq_mul_asIdeal` transports along an isomorphism of
-fields. -/
-private theorem infinite_setOf_span_eq_mul_asIdeal_of_ringEquiv {F K : Type*} [Field F]
-    [Field K] (e : F ≃+* K)
+/-- The statement of `infinite_setOf_span_eq_mul_asIdeal_and_prime_absNorm` transports along an
+isomorphism of fields. -/
+private theorem infinite_setOf_span_eq_mul_asIdeal_and_prime_absNorm_of_ringEquiv {F K : Type*}
+    [Field F] [NumberField F] [Field K] [NumberField K] (e : F ≃+* K)
     (h : ∀ {𝔣 J : Ideal (𝓞 F)} {a : 𝓞 F}, 𝔣 ≠ ⊥ → a ≠ 0 → IsCoprime (span {a}) 𝔣 → J ≠ ⊥ →
-      IsCoprime J 𝔣 → {v : HeightOneSpectrum (𝓞 F) | ∃ c : 𝓞 F, c - a ∈ 𝔣 ∧
-        IsTotallyPositive ((a * c : 𝓞 F) : F) ∧ span {c} = J * v.asIdeal}.Infinite)
+      IsCoprime J 𝔣 → {v : HeightOneSpectrum (𝓞 F) | (∃ c : 𝓞 F, c - a ∈ 𝔣 ∧
+        IsTotallyPositive ((a * c : 𝓞 F) : F) ∧ span {c} = J * v.asIdeal) ∧
+          (Ideal.absNorm v.asIdeal).Prime}.Infinite)
     {𝔣 J : Ideal (𝓞 K)} {a : 𝓞 K} (h𝔣 : 𝔣 ≠ ⊥) (ha0 : a ≠ 0) (ha : IsCoprime (span {a}) 𝔣)
     (hJ0 : J ≠ ⊥) (hJ : IsCoprime J 𝔣) :
-    {v : HeightOneSpectrum (𝓞 K) | ∃ c : 𝓞 K, c - a ∈ 𝔣 ∧
-      IsTotallyPositive ((a * c : 𝓞 K) : K) ∧ span {c} = J * v.asIdeal}.Infinite := by
+    {v : HeightOneSpectrum (𝓞 K) | (∃ c : 𝓞 K, c - a ∈ 𝔣 ∧
+      IsTotallyPositive ((a * c : 𝓞 K) : K) ∧ span {c} = J * v.asIdeal) ∧
+        (Ideal.absNorm v.asIdeal).Prime}.Infinite := by
   let E : 𝓞 F ≃+* 𝓞 K := RingOfIntegers.mapRingEquiv e
   -- Every ideal and every element of `𝓞 K` is transported from `𝓞 F`.
   have hsurj (I : Ideal (𝓞 K)) : ∃ I' : Ideal (𝓞 F), I'.map (E : 𝓞 F →+* 𝓞 K) = I :=
@@ -137,8 +141,8 @@ private theorem infinite_setOf_span_eq_mul_asIdeal_of_ringEquiv {F K : Type*} [F
   refine ((h (by rintro rfl; exact h𝔣 Ideal.map_bot) (E.map_ne_zero_iff.mp ha0)
     (hcop (by simpa [Ideal.map_span] using ha)) (by rintro rfl; exact hJ0 Ideal.map_bot)
     (hcop hJ)).image (HeightOneSpectrum.equivOfRingEquiv E).injective.injOn).mono ?_
-  rintro _ ⟨v, ⟨c, hca, hpos, hc⟩, rfl⟩
-  refine ⟨E c, ?_, ?_, ?_⟩
+  rintro _ ⟨v, ⟨⟨c, hca, hpos, hc⟩, hp⟩, rfl⟩
+  refine ⟨⟨E c, ?_, ?_, ?_⟩, ?_⟩
   · simpa using Ideal.mem_map_of_mem (E : 𝓞 F →+* 𝓞 K) hca
   · have hE : ((E a * E c : 𝓞 K) : K) = (e : F →+* K) ((a * c : 𝓞 F) : F) := by
       rw [← map_mul, RingHom.coe_coe]
@@ -146,8 +150,22 @@ private theorem infinite_setOf_span_eq_mul_asIdeal_of_ringEquiv {F K : Type*} [F
     exact hE ▸ hpos.map (e : F →+* K)
   · rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv, ← Ideal.map_mul, ← hc, Ideal.map_span,
       Set.image_singleton, RingHom.coe_coe]
+  · rwa [HeightOneSpectrum.asIdeal_equivOfRingEquiv, Ideal.absNorm_map_of_ringEquiv]
 
 variable {K : Type u} [Field K] [NumberField K] {𝔣 J : Ideal (𝓞 K)} {a : 𝓞 K}
+
+/-- `infinite_setOf_span_eq_mul_asIdeal`, with primes of prime absolute norm, that is, of residue
+degree one. -/
+private theorem infinite_setOf_span_eq_mul_asIdeal_and_prime_absNorm (h𝔣 : 𝔣 ≠ ⊥) (ha0 : a ≠ 0)
+    (ha : IsCoprime (span {a}) 𝔣) (hJ0 : J ≠ ⊥) (hJ : IsCoprime J 𝔣) :
+    {v : HeightOneSpectrum (𝓞 K) | (∃ c : 𝓞 K, c - a ∈ 𝔣 ∧
+      IsTotallyPositive ((a * c : 𝓞 K) : K) ∧ span {c} = J * v.asIdeal) ∧
+        (Ideal.absNorm v.asIdeal).Prime}.Infinite := by
+  have : Small.{0} K := Module.Finite.small.{0} ℚ K
+  let e : Shrink.{0} K ≃+* K := Shrink.ringEquiv K
+  have : NumberField (Shrink.{0} K) := .of_ringEquiv K (Shrink.{0} K) e.symm
+  exact infinite_setOf_span_eq_mul_asIdeal_and_prime_absNorm_of_ringEquiv e
+    infinite_setOf_span_eq_mul_asIdeal_and_prime_absNorm_zero h𝔣 ha0 ha hJ0 hJ
 
 /-- **Primes completing a given ideal to a principal one in a progression.** Let `𝔣` and `J` be
 coprime nonzero ideals of `𝓞 K` and `a ≠ 0` prime to `𝔣`. For infinitely many primes `𝔭` the ideal
@@ -155,12 +173,8 @@ coprime nonzero ideals of `𝓞 K` and `a ≠ 0` prime to `𝔣`. For infinitely
 theorem infinite_setOf_span_eq_mul_asIdeal (h𝔣 : 𝔣 ≠ ⊥) (ha0 : a ≠ 0)
     (ha : IsCoprime (span {a}) 𝔣) (hJ0 : J ≠ ⊥) (hJ : IsCoprime J 𝔣) :
     {v : HeightOneSpectrum (𝓞 K) | ∃ c : 𝓞 K, c - a ∈ 𝔣 ∧
-      IsTotallyPositive ((a * c : 𝓞 K) : K) ∧ span {c} = J * v.asIdeal}.Infinite := by
-  have : Small.{0} K := Module.Finite.small.{0} ℚ K
-  let e : Shrink.{0} K ≃+* K := Shrink.ringEquiv K
-  have : NumberField (Shrink.{0} K) := .of_ringEquiv K (Shrink.{0} K) e.symm
-  exact infinite_setOf_span_eq_mul_asIdeal_of_ringEquiv e
-    infinite_setOf_span_eq_mul_asIdeal_zero h𝔣 ha0 ha hJ0 hJ
+      IsTotallyPositive ((a * c : 𝓞 K) : K) ∧ span {c} = J * v.asIdeal}.Infinite :=
+  (infinite_setOf_span_eq_mul_asIdeal_and_prime_absNorm h𝔣 ha0 ha hJ0 hJ).mono fun _ ↦ And.left
 
 /-- **Dirichlet's theorem on primes in arithmetic progressions, over a number field.** Let `𝔣` be a
 nonzero ideal of `𝓞 K` and `a ≠ 0` prime to `𝔣`. Infinitely many primes of `𝓞 K` are generated by
@@ -176,18 +190,20 @@ end NumberField
 
 namespace TauCeti.ClassFieldTheory
 
-/-- **Every ray class contains infinitely many primes.** -/
-theorem infinite_setOf_idealClass_eq {K : Type*} [Field K] [NumberField K] (𝔪 : Modulus K)
-    (g : RayClassGroup 𝔪) :
+/-- **Every ray class contains infinitely many primes of degree one.** The primes of prime
+absolute norm in a given ray class form an infinite set. -/
+theorem infinite_setOf_idealClass_eq_and_prime_absNorm {K : Type*} [Field K] [NumberField K]
+    (𝔪 : Modulus K) (g : RayClassGroup 𝔪) :
     {v : HeightOneSpectrum (𝓞 K) |
-      ∃ hv : v.asIdeal ∈ integralIdealsPrimeTo 𝔪, idealClass 𝔪 ⟨v.asIdeal, hv⟩ = g}.Infinite := by
+      (∃ hv : v.asIdeal ∈ integralIdealsPrimeTo 𝔪, idealClass 𝔪 ⟨v.asIdeal, hv⟩ = g) ∧
+        (Ideal.absNorm v.asIdeal).Prime}.Infinite := by
   -- If `J` has class `g⁻¹` and `J 𝔭 = (c)` with `c` in the ray, then `𝔭` has class `g`.
   obtain ⟨J, hJ⟩ := idealClass_surjective 𝔪 g⁻¹
   have hJ' := Modulus.isCoprimeTo_iff_sup_eq_top.mp
     (Modulus.mem_integralIdealsPrimeTo.mp J.property)
-  refine (infinite_setOf_span_eq_mul_asIdeal 𝔪.finitePart_ne_bot one_ne_zero
+  refine (infinite_setOf_span_eq_mul_asIdeal_and_prime_absNorm 𝔪.finitePart_ne_bot one_ne_zero
     (Ideal.isCoprime_iff_sup_eq.mpr (by simp)) hJ'.1 (Ideal.isCoprime_iff_sup_eq.mpr hJ'.2)).mono ?_
-  rintro v ⟨c, hc1, hpos, hc⟩
+  rintro v ⟨⟨c, hc1, hpos, hc⟩, hp⟩
   have hc0 : (c : K) ≠ 0 := RingOfIntegers.coe_ne_zero_iff.mpr <| by
     rw [Ne, ← Ideal.span_singleton_eq_bot, hc]
     exact mul_ne_zero hJ'.1 v.ne_bot
@@ -198,6 +214,13 @@ theorem infinite_setOf_idealClass_eq {K : Type*} [Field K] [NumberField K] (𝔪
       (congruenceSubgroup_le_primeToSubgroup 𝔪 (mem_congruenceSubgroup.mpr hx))
       (hc ▸ dvd_mul_left _ _))
   have h := idealClass_mul_eq_one_of_span_eq_mul (I := J) (J := ⟨v.asIdeal, hv⟩) rfl hx hc
-  exact ⟨hv, (eq_of_inv_mul_eq_one (hJ ▸ h)).symm⟩
+  exact ⟨⟨hv, (eq_of_inv_mul_eq_one (hJ ▸ h)).symm⟩, hp⟩
+
+/-- **Every ray class contains infinitely many primes.** -/
+theorem infinite_setOf_idealClass_eq {K : Type*} [Field K] [NumberField K] (𝔪 : Modulus K)
+    (g : RayClassGroup 𝔪) :
+    {v : HeightOneSpectrum (𝓞 K) |
+      ∃ hv : v.asIdeal ∈ integralIdealsPrimeTo 𝔪, idealClass 𝔪 ⟨v.asIdeal, hv⟩ = g}.Infinite :=
+  (infinite_setOf_idealClass_eq_and_prime_absNorm 𝔪 g).mono fun _ ↦ And.left
 
 end TauCeti.ClassFieldTheory

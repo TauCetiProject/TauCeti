@@ -58,7 +58,9 @@ open IsDedekindDomain (HeightOneSpectrum)
 
 namespace TauCeti.ClassFieldTheory
 
-variable {K : Type} [Field K] [NumberField K] {a b : ℤ} (e : 𝓞 K ≃+* QuadraticAlgebra ℤ a b)
+section
+
+variable {K : Type*} [Field K] [NumberField K] {a b : ℤ} (e : 𝓞 K ≃+* QuadraticAlgebra ℤ a b)
   (N : ℕ) [NeZero N]
 
 /-- A nonzero element of `𝓞 K` whose multiplication matrix reduces modulo `N` to an invertible
@@ -101,7 +103,11 @@ theorem infinite_setOf_prime_exists_periodMulMatrix_eq
     rw [← mk_eq_coe_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_symm_iff, ← hx]
     exact Ideal.Quotient.eq.mpr hcx
 
-variable [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
+end
+
+variable {K : Type} [Field K] [NumberField K] {a b : ℤ} (e : 𝓞 K ≃+* QuadraticAlgebra ℤ a b)
+  (N : ℕ) [NeZero N]
+  [Algebra (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
   [IsScalarTower K (hilbertClassField K) (rayClassField (Modulus.spanNat K N))]
 
 /-- **The multiplication matrix of `π` acts as the Artin symbol of `(π)`.** If the multiplication
