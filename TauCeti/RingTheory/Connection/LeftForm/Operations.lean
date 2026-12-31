@@ -102,7 +102,7 @@ theorem lTensorHomToHomLTensor_leftForm_dual {R A Ω M : Type*} [CommSemiring R]
 
 /-- The left form of a quotient connection commutes with the quotient map `N.mkQ`. -/
 theorem leftForm_quotient_mk {R A Ω M : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
-    [AddCommGroup Ω] [Module A Ω] [Module R Ω] [AddCommGroup M] [Module A M]
+    [AddCommMonoid Ω] [Module A Ω] [Module R Ω] [AddCommGroup M] [Module A M]
     {d : Derivation R A Ω} (c : ModuleConnection d M) (N : Submodule A M)
     (hN : ∀ m ∈ N, N.mkQ.rTensor Ω (c m) = 0) (m : M) :
     (c.quotient N hN).leftForm (N.mkQ m) = N.mkQ.lTensor Ω (c.leftForm m) :=
