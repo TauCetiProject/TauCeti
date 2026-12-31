@@ -49,36 +49,7 @@ namespace TauCeti.TypeCotype
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {u : Measure 𝕜} [IsProbabilityMeasure u] {a b q : ℝ≥0∞}
 
-/-- The function `t ↦ H_a((fᵢ(t) xᵢ)ᵢ)` is almost everywhere strongly measurable if the
-coefficients have finite `Lᵇ` seminorms. -/
-private theorem aestronglyMeasurable_lawNorm_smul {Ω ι : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [Fintype ι] {f : ι → Ω → 𝕜} {A : ℝ≥0} (hf : ∀ i, eLpNorm (f i) b μ ≤ A)
-    (x : ι → E) :
-    AEStronglyMeasurable (fun t ↦ lawNorm u a (fun i ↦ f i t • x i)) μ :=
-  ((measurable_lawNorm_smul x).comp_aemeasurable (AEMeasurable.of_eval fun i ↦
-    (aestronglyMeasurable_of_eLpNorm_ne_top
-      (ne_top_of_le_ne_top ENNReal.coe_ne_top (hf i))).aemeasurable)).aestronglyMeasurable
-
 universe v w
-
-/-- The estimate for `b = ∞`, at an inner moment `a ≥ 1`. -/
-private theorem eLpNorm_top_lawNorm_smul_le {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [Fintype ι] (hu : IsUnitLaw u) (ha : 1 ≤ a) {f : ι → Ω → 𝕜} {A : ℝ≥0}
-    (hf : ∀ i, eLpNorm (f i) ∞ μ ≤ A) (x : ι → E) :
-    eLpNorm (fun t ↦ lawNorm u a (fun i ↦ f i t • x i)) ∞ μ ≤ A * lawNorm u a x := by
-  rw [eLpNorm_exponent_top (aestronglyMeasurable_lawNorm_smul hf x)]
-  refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
-  have hbd (i : ι) : ∀ᵐ t ∂μ, ‖f i t‖ ≤ A := by
-    have hfi := aestronglyMeasurable_of_eLpNorm_ne_top
-      (ne_top_of_le_ne_top ENNReal.coe_ne_top (hf i))
-    have h := hf i
-    rw [eLpNorm_exponent_top hfi] at h
-    filter_upwards [ae_le_eLpNormEssSup (f := f i) (μ := μ)] with t ht
-    rw [← coe_nnNorm, NNReal.coe_le_coe, ← ENNReal.coe_le_coe, ← eNorm_eq_nnNorm]
-    exact ht.trans h
-  filter_upwards [ae_all_iff.2 hbd] with t ht
-  rw [eNorm_eq_self]
-  exact lawNorm_smul_le_of_forall_norm_le hu.symmetricLaw ha (a := fun i ↦ f i t) ht x
 
 /-- The endpoint estimate at cotype two. -/
 private theorem eLpNorm_two_lawNorm_smul_le {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
@@ -103,7 +74,7 @@ private theorem exists_eLpNorm_lawNorm_smul_le_of_lt (hu : IsUnitLaw u) (hq : 1 
     ∃ C : ℝ≥0, ∀ {Ω : Type w} [MeasurableSpace Ω] (μ : Measure Ω) {ι : Type v} [Fintype ι]
       (f : ι → Ω → 𝕜) (x : ι → E) (A : ℝ≥0), (∀ i, eLpNorm (f i) b μ ≤ A) →
         eLpNorm (fun t ↦ lawNorm u q (fun i ↦ f i t • x i)) b μ ≤ C * A * lawNorm u 2 x := by
-  obtain ⟨K, hK⟩ := hu.exists_forall_momentBound hqb.ne_top one_le_two
+  obtain ⟨K, hK⟩ := hu.exists_forall_momentBound hqb.ne_top two_ne_zero
   obtain ⟨q, rfl⟩ : ∃ q' : ℝ, q = .ofReal q' := ⟨q.toReal, (ENNReal.ofReal_toReal hqb.ne_top).symm⟩
   obtain ⟨b, rfl⟩ : ∃ b' : ℝ, b = .ofReal b' := ⟨b.toReal, (ENNReal.ofReal_toReal hb).symm⟩
   have hq₁ : 1 ≤ q := ENNReal.one_le_ofReal.1 hq
@@ -137,11 +108,13 @@ theorem exists_eLpNorm_lawNorm_smul_le (hu : IsUnitLaw u) (ha : a ≠ ∞)
       (∀ i, eLpNorm (f i) b μ ≤ A) →
         eLpNorm (fun t ↦ lawNorm u c (fun i ↦ f i t • x i)) b μ ≤ C * A * lawNorm u 2 x by
     obtain ⟨c, hc, C, hC⟩ := H
-    obtain ⟨K, hK⟩ := hu.exists_forall_momentBound ha hc
+    obtain ⟨K, hK⟩ := hu.exists_forall_momentBound ha (one_pos.trans_le hc).ne'
     refine ⟨K * C, fun μ ι _ f x A hf ↦ ?_⟩
+    have hfm (i : ι) : AEMeasurable (f i) μ := (aestronglyMeasurable_of_eLpNorm_ne_top
+      (ne_top_of_le_ne_top ENNReal.coe_ne_top (hf i))).aemeasurable
     calc eLpNorm (fun t ↦ lawNorm u a (fun i ↦ f i t • x i)) b μ
         ≤ K * eLpNorm (fun t ↦ lawNorm u c (fun i ↦ f i t • x i)) b μ :=
-          eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' b (aestronglyMeasurable_lawNorm_smul hf x)
+          eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' b (aestronglyMeasurable_lawNorm_smul hfm x)
             (.of_forall fun t ↦ by
               simpa only [eNorm_eq_self, lawNorm_def] using
                 (hK E).eLpNorm_sum_smul_le fun i ↦ f i t • x i)
@@ -149,7 +122,7 @@ theorem exists_eLpNorm_lawNorm_smul_le (hu : IsUnitLaw u) (ha : a ≠ ∞)
       _ = _ := by push_cast; ring
   rcases eq_or_ne b ∞ with rfl | hb
   · exact ⟨2, one_le_two, 1, fun μ ι _ f x A hf ↦ by
-      simpa using eLpNorm_top_lawNorm_smul_le hu one_le_two hf x⟩
+      simpa using eLpNorm_top_lawNorm_smul_le hu.symmetricLaw one_le_two hf x⟩
   rcases h with ⟨hq, hqb, hcot⟩ | rfl | ⟨rfl, hcot⟩
   · exact ⟨q, hq, exists_eLpNorm_lawNorm_smul_le_of_lt hu hq hqb hb hcot⟩
   · exact absurd rfl hb

@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Basic.ENNReal.Holder
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import TauCeti.Analysis.Normed.Module.RCLike.Rpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Factorization in Hölder's inequality
@@ -27,30 +29,7 @@ open scoped ENNReal
 namespace MeasureTheory
 
 variable {α E : Type*} [NormedAddCommGroup E] {m : MeasurableSpace α} {μ : Measure α} {φ : α → E}
-  {p q r : ℝ≥0∞}
-
-/-- A function dominated by `‖φ‖ ^ (r / p)` is in the unit ball of `Lᵖ` if `φ` is in the unit ball
-of `Lʳ`. For `p = ∞` the power is `‖φ‖ ^ 0 = 1`. -/
-private theorem eLpNorm_le_one_of_norm_le_rpow {F : Type*} [NormedAddCommGroup F] (hr₀ : r ≠ 0)
-    (hr : r ≠ ∞) (hrp : r ≤ p) (hφ : eLpNorm φ r μ ≤ 1) {ψ : α → F} (hψ : AEStronglyMeasurable ψ μ)
-    (h : ∀ x, ‖ψ x‖ ≤ ‖φ x‖ ^ (r / p).toReal) : eLpNorm ψ p μ ≤ 1 := by
-  have hφm : AEStronglyMeasurable φ μ :=
-    aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top hφ)
-  have hp₀ : p ≠ 0 := (pos_iff_ne_zero.2 hr₀ |>.trans_le hrp).ne'
-  rcases eq_or_ne p ∞ with rfl | hp
-  · rw [eLpNorm_exponent_top hψ]
-    refine eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun x ↦ ?_)
-    simpa [← ofReal_norm] using h x
-  have hs : 0 < (r / p).toReal :=
-    ENNReal.toReal_pos (ENNReal.div_pos hr₀ hp).ne' (ENNReal.div_ne_top hr hp₀)
-  calc eLpNorm ψ p μ ≤ eLpNorm (fun x ↦ ‖φ x‖ ^ (r / p).toReal) p μ :=
-        eLpNorm_mono_real hψ h
-    _ = eLpNorm φ r μ ^ (r / p).toReal := by
-        rw [eLpNorm_norm_rpow φ hφm hs, ENNReal.ofReal_toReal (ENNReal.div_ne_top hr hp₀),
-          ENNReal.mul_div_cancel hp₀ hp]
-    _ ≤ 1 := ENNReal.rpow_le_one hφ hs.le
-
-variable (𝕜 : Type*) [RCLike 𝕜] [NormedSpace 𝕜 E]
+  {p q r : ℝ≥0∞} (𝕜 : Type*) [RCLike 𝕜] [NormedSpace 𝕜 E]
 
 /-- **Factorization in Hölder's inequality.** Let `1 / p + 1 / q = 1 / r` with `r ≠ 0`. Every
 function `φ` with values in a normed space and `‖φ‖_r ≤ 1` is a pointwise product `ψ χ` of a scalar
@@ -78,6 +57,10 @@ theorem exists_smul_eq_of_eLpNorm_le_one [hpqr : ENNReal.HolderTriple p q r] (hr
   have hpow (s : ℝ) : AEStronglyMeasurable (fun x ↦ ((‖φ x‖ ^ s : ℝ) : 𝕜)) μ :=
     RCLike.continuous_ofReal.comp_aestronglyMeasurable
       (hφm.norm.aemeasurable.pow_const s).aestronglyMeasurable
+  -- A function dominated by `‖φ‖ ^ (r / t)` is in the unit ball of `Lᵗ`.
+  have hexp {t : ℝ≥0∞} (ht : t ≠ 0) : t⁻¹ = ENNReal.ofReal (r / t).toReal * r⁻¹ := by
+    rw [ENNReal.ofReal_toReal (ENNReal.div_ne_top hr ht), div_eq_mul_inv, mul_comm r, mul_assoc,
+      ENNReal.mul_inv_cancel hr₀ hr, mul_one]
   refine ⟨fun x ↦ ((‖φ x‖ ^ (r / p).toReal : ℝ) : 𝕜),
     fun x ↦ ((‖φ x‖ ^ ((r / q).toReal - 1) : ℝ) : 𝕜) • φ x, fun x ↦ ?_, ?_, ?_⟩
   · rcases eq_or_ne (φ x) 0 with hx | hx
@@ -86,15 +69,13 @@ theorem exists_smul_eq_of_eLpNorm_le_one [hpqr : ENNReal.HolderTriple p q r] (hr
       rw [smul_smul, ← RCLike.ofReal_mul, ← Real.rpow_add hx',
         show (r / p).toReal + ((r / q).toReal - 1) = 0 by linarith, Real.rpow_zero,
         RCLike.ofReal_one, one_smul]
-  · refine eLpNorm_le_one_of_norm_le_rpow hr₀ hr hrp hφ (hpow _) fun x ↦ ?_
+  · refine (TauCeti.eLpNorm_le_eLpNorm_rpow ENNReal.toReal_nonneg (hpow _) (hexp hp₀)
+      (.of_forall fun x ↦ ?_)).trans (ENNReal.rpow_le_one hφ ENNReal.toReal_nonneg)
     rw [RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
-  · refine eLpNorm_le_one_of_norm_le_rpow hr₀ hr hrq hφ ((hpow _).smul hφm) fun x ↦ ?_
-    rcases eq_or_ne (φ x) 0 with hx | hx
-    · simp only [hx, smul_zero, norm_zero]
-      positivity
-    · have hx' : 0 < ‖φ x‖ := norm_pos_iff.2 hx
-      have hadd := Real.rpow_add hx' ((r / q).toReal - 1) 1
-      rw [Real.rpow_one, sub_add_cancel] at hadd
-      rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg (by positivity), hadd]
+  · refine (TauCeti.eLpNorm_le_eLpNorm_rpow ENNReal.toReal_nonneg ((hpow _).smul hφm) (hexp hq₀)
+      (.of_forall fun x ↦ ?_)).trans (ENNReal.rpow_le_one hφ ENNReal.toReal_nonneg)
+    -- `‖φ‖ ^ (r / q - 1) φ` is the extremal vector of the exponent `r / q + 1`.
+    have h := TauCeti.norm_ofReal_rpow_sub_two_smul_le (𝕜 := 𝕜) ((r / q).toReal + 1) (φ x)
+    rwa [add_sub_cancel_right, show (r / q).toReal + 1 - 2 = (r / q).toReal - 1 by ring] at h
 
 end MeasureTheory

@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Algebra.Order.BigOperators.Indicator
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Bochner integrals of finite sums
@@ -32,6 +33,9 @@ space is incomplete (`MeasureTheory.norm_sum_integral_smul_le_integral_norm`). U
 probability measure, `TauCeti.eNorm_sum_integral_smul_le` bounds the same norm by every moment
 from one through infinity. These two lemmas adapt Emiel Lorist's argument in
 [Tau Ceti PR #63439](https://github.com/TauCetiProject/TauCeti/pull/63439).
+For bounded operators `Lᵢ` and integrable vector functions `fᵢ`, the norm of `∑ Lᵢ (∫ fᵢ)` is at
+most the integral of the norm of `∑ Lᵢ (fᵢ)`, again without completeness
+(`MeasureTheory.enorm_sum_apply_integral_le`).
 -/
 
 public section
@@ -217,6 +221,28 @@ theorem norm_sum_integral_smul_le_integral_norm {Ω ι 𝕜 E : Type*} [Measurab
   rw [integral_finsetSum _ fun i _ ↦ (hw i).smul_const _] at h
   simp_rw [integral_smul_const, ← map_smul, ← map_sum, J.norm_map] at h
   exact h
+
+/-- The norm of a finite sum of bounded operators applied to Bochner integrals is at most the
+integral of the norm of the sum of the values. Neither space is assumed complete: if the domain is
+not complete, its integrals vanish by convention. -/
+theorem enorm_sum_apply_integral_le {Ω ι 𝕜 E F : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {s : Finset ι} {f : ι → Ω → E}
+    (hf : ∀ i ∈ s, Integrable (f i) μ) (L : ι → E →L[𝕜] F) :
+    ‖∑ i ∈ s, L i (∫ ω, f i ω ∂μ)‖ₑ ≤ ∫⁻ ω, ‖∑ i ∈ s, L i (f i ω)‖ₑ ∂μ := by
+  by_cases hE : CompleteSpace E
+  · have := ContinuousSMul.isScalarTower_real 𝕜 E
+    -- `F` need not carry a Bochner integral: integrate in the completion.
+    let J := UniformSpace.Completion.toComplₗᵢ (𝕜 := 𝕜) (E := F)
+    let : NormedSpace ℝ (UniformSpace.Completion F) :=
+      NormedSpace.restrictScalars ℝ 𝕜 (UniformSpace.Completion F)
+    let M (i : ι) : E →L[𝕜] UniformSpace.Completion F := J.toContinuousLinearMap ∘L L i
+    have h := eNorm_integral_le_lintegral_eNorm (μ := μ) fun ω ↦ ∑ i ∈ s, M i (f i ω)
+    rw [integral_finsetSum _ fun i hi ↦ (M i).integrable_comp (hf i hi),
+      Finset.sum_congr rfl fun i hi ↦ (M i).integral_comp_comm (hf i hi)] at h
+    simpa only [M, ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
+      ← map_sum, J.eNorm_map] using h
+  · simp [integral_of_not_completeSpace hE]
 
 end MeasureTheory
 

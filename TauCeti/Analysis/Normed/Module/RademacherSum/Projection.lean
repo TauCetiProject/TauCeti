@@ -76,16 +76,7 @@ theorem eLpNorm_rademacherProjection_eq_ofReal_rademacherMoment
     (f : (ι → ZMod 2) → E) :
     eLpNorm (rademacherProjection f) (.ofReal p) (uniformOn Set.univ) =
       ENNReal.ofReal (rademacherMoment p (fun i ↦ walshCoeff f {i})) := by
-  have h := eLpNorm_comp_measurePreserving
-    (.of_discrete : AEStronglyMeasurable (rademacherProjection f) (uniformOn Set.univ))
-    ((signCubeEquiv ι).measurePreserving_uniformOn_univ .of_discrete) (p := .ofReal p)
-  have hs : rademacherProjection f ∘ signCubeEquiv ι =
-      (fun ε : ι → ℤˣ ↦ ∑ i, ε i • walshCoeff f {i}) := by
-    ext ε
-    simp only [Function.comp_apply, rademacherProjection_apply,
-      sum_walsh_singleton_signCubeEquiv_smul]
-  rw [hs, eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment hp] at h
-  exact h.symm
+  rw [eLpNorm_rademacherProjection_eq_lawNorm, Measure.lawNorm_rademacherMeasure hp]
 
 /-- At conjugate exponents the same bound holds for the Rademacher projection on a normed
 space and on its real continuous dual. The endpoint exponents are included. -/

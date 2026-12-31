@@ -125,8 +125,7 @@ theorem eLpNorm_sum_smul_le_lawNorm_smul (hi : iIndepFun a P)
   have := hi.isProbabilityMeasure
   rw [← hi.eLpNorm_lawNorm_smul_eq_eLpNorm_sum_smul hs hμ.ae_norm_eq_one]
   have hm : AEStronglyMeasurable (fun ω ↦ μ.lawNorm p (fun i ↦ a i ω • x i)) P :=
-    ((measurable_lawNorm_smul x).comp_aemeasurable
-      (AEMeasurable.of_eval fun i ↦ (hs i).aemeasurable)).aestronglyMeasurable
+    aestronglyMeasurable_lawNorm_smul (fun i ↦ (hs i).aemeasurable) x
   have h : ∀ᵐ ω ∂P, ‖μ.lawNorm p (fun i ↦ a i ω • x i)‖ₑ ≤ μ.lawNorm p (c • x) := by
     filter_upwards [ae_all_iff.2 hc] with ω hω
     exact lawNorm_smul_mono hμ.symmetricLaw hp hω x
@@ -160,8 +159,7 @@ theorem lawNorm_smul_le_eLpNorm_sum_smul (hi : iIndepFun a P)
       (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable)
       fun i ↦ (hw i).aestronglyMeasurable.smul_const (x i)
   have hwm : AEStronglyMeasurable (fun ω ↦ μ.lawNorm p (fun i ↦ w i ω • x i)) P :=
-    ((measurable_lawNorm_smul x).comp_aemeasurable
-      (AEMeasurable.of_eval fun i ↦ (hw i).aemeasurable)).aestronglyMeasurable
+    aestronglyMeasurable_lawNorm_smul (fun i ↦ (hw i).aemeasurable) x
   calc μ.lawNorm p (c • x)
       ≤ μ.lawNorm p (fun i ↦ (∫ ω, w i ω ∂P) • x i) := lawNorm_smul_mono hμ.symmetricLaw hp hwc x
     _ ≤ eLpNorm (fun u : ι → 𝕜 ↦ eLpNorm (fun ω ↦ ∑ i, u i • w i ω • x i) p P) p
