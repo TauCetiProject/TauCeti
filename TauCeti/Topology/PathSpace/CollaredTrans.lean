@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.Basic
 public import TauCeti.Topology.PathSpace.Prepend
@@ -26,10 +27,15 @@ and `[5/6, 1]`, and the collared concatenation of two smooth loops based at a po
 periodic map. The collared concatenation of two constant paths is constant
 (`Path.collaredTrans_refl`). On the two halves `t ↦ t / 2` and `t ↦ (1 + t) / 2` of the unit
 interval it runs through `γ₁` and `γ₂` along `t ↦ β (3 t - 1)`
-(`Path.collaredTrans_apply_half_left`, `Path.collaredTrans_apply_half_right`); the same holds for
-every map of the unit interval shaped like it, such as a frame along it
-(`TauCeti.apply_half_left_of_collaredTrans_shape`,
-`TauCeti.apply_half_right_of_collaredTrans_shape`).
+(`Path.collaredTrans_apply_half_left`, `Path.collaredTrans_apply_half_right`). The same holds for
+a map `g` of the unit interval given by these formulas with maps `g₁` and `g₂` of the unit interval
+in place of `γ₁` and `γ₂`, such as a frame along the collared concatenation: on the first half if
+`g t = g₁ (β (6 t - 1))` for `t ≤ 1 / 2` (`TauCeti.apply_half_left_of_collaredTrans_shape`), and on
+the second half if moreover `g t = g₂ (β (6 t - 4))` for `1 / 2 < t` and `g₁ 1 = g₂ 0`
+(`TauCeti.apply_half_right_of_collaredTrans_shape`).
+
+For loops `a` and `b` based at one point, a `1`-periodic curve which runs along `a.collaredTrans b`
+runs along `b.collaredTrans a` half a period later (`Path.collaredTrans_apply_eq_of_periodic`).
 
 Being a reparametrization, the collared concatenation is joined to the concatenation by the
 straight-line reparametrization homotopy `Path.reparamHomotopy`, which is continuous on the whole
@@ -40,9 +46,10 @@ groupoid of the path space, an identity for constant paths (`Path.collaredTransH
 
 ## Main definitions
 
-* `Path.transReparam f g`: a reparametrization of the unit interval under which the
+* `Path.transReparam f g`: a map of the unit interval to itself under which the
   concatenation of two paths runs through them along `Real.smoothTransition ∘ f` and
-  `Real.smoothTransition ∘ g`.
+  `Real.smoothTransition ∘ g`. It is continuous for continuous `f` and `g` with `1 ≤ f r` for
+  `1 ≤ r` and `g r ≤ 0` for `r ≤ 0`.
 * `Path.collaredTransReparam`: the reparametrization of the unit interval.
 * `Path.collaredTrans γ₁ γ₂`: the collared concatenation of two paths.
 * `Path.collaredTransPath γ₁ γ₂`: the path of paths from the concatenation to the collared
@@ -62,14 +69,15 @@ namespace Path
 
 variable {X : Type*} [TopologicalSpace X] {a b c : X}
 
-/-- The reparametrization of the unit interval that is `t ↦ β (f (3 t)) / 2` on `[0, 1/2]` and
+/-- The map of the unit interval to itself that is `t ↦ β (f (3 t)) / 2` on `[0, 1/2]` and
 `t ↦ (1 + β (g (3 t - 2))) / 2` on `(1/2, 1]`, where `β = Real.smoothTransition`
 (`Path.coe_transReparam_of_le`, `Path.coe_transReparam_of_lt`): the curve concatenation
 `TauCeti.curveConcat` of `r ↦ β (f r) / 2` and `r ↦ (1 + β (g r)) / 2`. Under it the
 concatenation `γ₁.trans γ₂` of two paths runs through `γ₁` along `β ∘ f` and then through `γ₂`
-along `β ∘ g`, each at triple speed. It is continuous and fixes `0` and `1` when `β ∘ f` rests at
-`1` from time `1` on, `β ∘ g` rests at `0` up to time `0`, `β (f 0) = 0` and `β (g 1) = 1`
-(`Path.continuous_transReparam`, `Path.transReparam_zero`, `Path.transReparam_one`). -/
+along `β ∘ g`, each at triple speed. It is continuous when `f` and `g` are continuous, `β ∘ f` rests
+at `1` from time `1` on and `β ∘ g` rests at `0` up to time `0` (`Path.continuous_transReparam`). It
+fixes `0` when `β (f 0) = 0` and `1` when `β (g 1) = 1` (`Path.transReparam_zero`,
+`Path.transReparam_one`). -/
 def transReparam (f g : ℝ → ℝ) (t : unitInterval) : unitInterval :=
   ⟨TauCeti.curveConcat (fun r ↦ Real.smoothTransition (f r) / 2)
     (fun r ↦ (1 + Real.smoothTransition (g r)) / 2) t, by
@@ -251,7 +259,9 @@ The following lemmas are about a map `g` of the unit interval which runs through
 collared concatenation does (`Path.collaredTrans_apply_of_le'`, `Path.collaredTrans_apply_of_lt'`).
 Besides the collared concatenation itself, such maps are for instance frames along it built from
 frames along the two paths. On the two halves `t ↦ t / 2` and `t ↦ (1 + t) / 2` of the unit
-interval, `g` runs through `g₁` and `g₂` along the same reparametrization `t ↦ β (3 t - 1)`. -/
+interval, `g` runs through `g₁` and `g₂` along the same reparametrization `t ↦ β (3 t - 1)`. On the
+second half this needs both formulas and `g₁ 1 = g₂ 0`, since the point `1/2` belongs to the
+first formula. -/
 
 variable {Y : Type*} {g g₁ g₂ : unitInterval → Y}
 
@@ -313,6 +323,31 @@ theorem collaredTrans_apply_half_right (γ₁ : Path a b) (γ₂ : Path b c) {s 
     γ₁.collaredTrans γ₂ s = γ₂ (unitInterval.smoothTransition (3 * t - 1)) :=
   TauCeti.apply_half_right_of_collaredTrans_shape (fun _ ↦ collaredTrans_apply_of_le' γ₁ γ₂)
     (fun _ ↦ collaredTrans_apply_of_lt' γ₁ γ₂) (γ₁.target.trans γ₂.source.symm) hs
+
+/-- **Rotating a collared concatenation by half a period exchanges its factors.** If the
+`1`-periodic curve `f` runs along the collared concatenation of the loops `a` and `b`, then
+`t ↦ f (t + 1/2)` runs along that of `b` and `a`. -/
+theorem collaredTrans_apply_eq_of_periodic {x : X} {f : ℝ → X} (hp : Function.Periodic f 1)
+    {a b : Path x x} (hf : ∀ t : unitInterval, a.collaredTrans b t = f t) (t : unitInterval) :
+    b.collaredTrans a t = f (t + 1 / 2) := by
+  have ht₀ := t.property.1
+  have ht₁ := t.property.2
+  rcases le_or_gt (t : ℝ) (1 / 2) with ht | ht
+  · rcases ht₀.eq_or_lt with h₀ | h₀
+    · -- At `t = 0` both sides rest at the base point.
+      have h := hf ⟨1 / 2, by norm_num, by norm_num⟩
+      rw [collaredTrans_apply_of_le _ _ le_rfl,
+        Real.smoothTransition.one_of_one_le (by norm_num), Path.extend_one] at h
+      rw [← h₀, zero_add, ← h, show t = 0 from Subtype.ext h₀.symm, Path.source]
+    · rw [collaredTrans_apply_of_le _ _ ht, ← hf ⟨t + 1 / 2, by linarith, by linarith⟩,
+        collaredTrans_apply_of_lt _ _ (by simpa using h₀)]
+      congr 2
+      ring
+  · rw [collaredTrans_apply_of_lt _ _ ht, show (t : ℝ) + 1 / 2 = (t - 1 / 2) + 1 by ring,
+      hp, ← hf ⟨t - 1 / 2, by linarith, by linarith⟩,
+      collaredTrans_apply_of_le _ _ (by dsimp only; linarith)]
+    congr 2
+    ring
 
 /-- The collared concatenation of two constant paths is constant. -/
 @[simp]

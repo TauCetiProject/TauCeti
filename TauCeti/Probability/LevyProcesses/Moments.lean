@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Moments.Variance
+public import TauCeti.Probability.InfinitelyDivisible.Exponent
 public import TauCeti.Probability.LevyProcesses.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Basic.NNReal.MonotoneAdditive
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Probability.Independence.Integration
-import TauCeti.Probability.LevyProcesses.CharFun
+import TauCeti.Probability.InfinitelyDivisible.SubmultiplicativeMoment
+import TauCeti.Probability.LevyProcesses.Triplet
 
 /-!
 # Moments of a Lévy process
@@ -27,6 +29,11 @@ The mean is identified through characteristic functions: `charFun (X t) = exp (t
 The variance is additive along time by independence of increments and nonnegative, hence
 monotone and linear in `t` (`Monotone.apply_eq_mul_of_map_add`).
 
+Whether `X t`, `t ≠ 0`, has a given moment is decided by the large jumps, uniformly in `t`. Let `ν`
+be the Lévy measure of a triplet of the law of `X 1`. For `f ≥ 0` measurable with
+`f (x + y) ≤ K * f x * f y`, `E[f (X t)] < ∞` if and only if `∫_{|x| > 1} f dν < ∞`. The functions
+`exp (θ * x)` and `max 1 |x| ^ p` give the exponential moments and the moments of order `p`.
+
 ## Main results
 
 * `TauCeti.IsLevyProcessInLaw.memLp_eval`: if `X s` is in `Lᵖ` for some `s ≠ 0`, so is every
@@ -34,17 +41,22 @@ monotone and linear in `t` (`Monotone.apply_eq_mul_of_map_add`).
 * `TauCeti.IsLevyProcessInLaw.integrable_eval`: if `X 1` is integrable, so is every `X t`.
 * `TauCeti.IsLevyProcessInLaw.integral_eval`: `E[X t] = t E[X 1]`.
 * `TauCeti.IsLevyProcessInLaw.variance_eval`: `Var[X t] = t Var[X 1]`.
+* `TauCeti.IsLevyProcessInLaw.integrable_comp_eval_iff_of_le_mul`: the criterion for the
+  integrability of `f (X t)`, `f` submultiplicative.
+* `TauCeti.IsLevyProcessInLaw.integrable_exp_mul_eval_iff`,
+  `TauCeti.IsLevyProcessInLaw.memLp_eval_iff`: exponential moments and `p`-th moments of `X t`.
 
 ## References
 
 * K. Sato, *Lévy Processes and Infinitely Divisible Distributions*, Cambridge Studies in
-  Advanced Mathematics 68, Cambridge University Press, 1999, Example 25.12.
+  Advanced Mathematics 68, Cambridge University Press, 1999, Theorem 25.3 and Example 25.12.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory Filter Complex
 open scoped NNReal ENNReal Topology
+open Set (Icc)
 
 namespace TauCeti.IsLevyProcessInLaw
 
@@ -153,5 +165,43 @@ theorem variance_eval (hX : IsLevyProcessInLaw X P) (t : ℝ≥0) :
   simp only
   rw [← add_tsub_cancel_of_le hst, hadd]
   exact le_add_of_nonneg_right (variance_nonneg _ _)
+
+section LevyMeasure
+
+variable {T : LevyTriplet} {t : ℝ≥0}
+
+/-- **Submultiplicative moments of a Lévy process.** Let `f ≥ 0` be measurable with
+`f (x + y) ≤ K * f x * f y`, and let the law of `X 1` have the triplet `T`, with Lévy measure `ν`.
+At every time `t ≠ 0`, `f (X t)` is integrable if and only if `∫_{|x| > 1} f dν < ∞`. -/
+theorem integrable_comp_eval_iff_of_le_mul (hX : IsLevyProcessInLaw X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) (ht : t ≠ 0) {f : ℝ → ℝ} {K : ℝ} (hfm : Measurable f)
+    (hf0 : ∀ x, 0 ≤ f x) (hf : ∀ x y, f (x + y) ≤ K * f x * f y) :
+    Integrable (fun ω ↦ f (X t ω)) P ↔ IntegrableOn f (Icc (-1) 1)ᶜ T.levyMeasure := by
+  rw [← Function.comp_def, ← integrable_map_measure hfm.aestronglyMeasurable (hX.aemeasurable t),
+    (hX.hasLevyTriplet_map hT t).integrable_iff_of_le_mul hfm hf0 hf, LevyTriplet.smul_levyMeasure,
+    IntegrableOn, Measure.restrict_smul, ← Measure.coe_nnreal_smul]
+  exact integrable_smul_measure (ENNReal.coe_ne_zero.2 ht) ENNReal.coe_ne_top
+
+/-- **Exponential moments of a Lévy process.** If the law of `X 1` has the triplet `T`, with Lévy
+measure `ν`, then at every time `t ≠ 0` and for every real `θ`, `exp (θ * X t)` is integrable if and
+only if `∫_{|x| > 1} e^{θ x} dν < ∞`. -/
+theorem integrable_exp_mul_eval_iff (hX : IsLevyProcessInLaw X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) (ht : t ≠ 0) (θ : ℝ) :
+    Integrable (fun ω ↦ Real.exp (θ * X t ω)) P ↔
+      IntegrableOn (fun x ↦ Real.exp (θ * x)) (Icc (-1) 1)ᶜ T.levyMeasure :=
+  hX.integrable_comp_eval_iff_of_le_mul hT ht (f := fun x ↦ Real.exp (θ * x)) (K := 1)
+    (by fun_prop) (fun _ ↦ (Real.exp_pos _).le) fun x y ↦ by rw [one_mul, mul_add, Real.exp_add]
+
+/-- **Moments of a Lévy process.** If the law of `X 1` has the triplet `T`, with Lévy measure `ν`,
+then at every time `t ≠ 0` and for `p < ∞`, `X t` has a finite `p`-th moment if and only if
+`∫_{|x| > 1} |x| ^ p dν < ∞`. -/
+theorem memLp_eval_iff (hX : IsLevyProcessInLaw X P) (hT : HasLevyTriplet (P.map (X 1)) T)
+    (ht : t ≠ 0) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (X t) p P ↔ MemLp id p (T.levyMeasure.restrict (Icc (-1) 1)ᶜ) := by
+  rw [← hT.memLp_id_iff hp, memLp_map_measure_iff aestronglyMeasurable_id (hX.aemeasurable 1),
+    Function.id_comp]
+  exact ⟨fun h ↦ hX.memLp_eval ht h 1, fun h ↦ hX.memLp_eval one_ne_zero h t⟩
+
+end LevyMeasure
 
 end TauCeti.IsLevyProcessInLaw
