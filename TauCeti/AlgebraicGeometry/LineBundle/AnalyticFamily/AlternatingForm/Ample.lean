@@ -175,8 +175,7 @@ theorem isRiemannForm_lineBundleForm_of_isAmple (h : IsUniformization e)
     exact hN.mul ((LineBundleClass.isAmple_pullback_iff_of_isIso _ _).2 hN)
   have hsym : LineBundleClass.pullback ι[A].left (LineBundleClass.mk P) =
       LineBundleClass.mk P := by
-    rw [hP, LineBundleClass.pullback_mul, LineBundleClass.pullback_comp, ← Over.comp_left,
-      GrpObj.inv_comp_inv, Over.id_left, LineBundleClass.pullback_id, mul_comm]
+    rw [hP, LineBundleClass.pullback_inv_mul_pullback_inv]
   have hE : h.lineBundleForm hL P.obj = 2 • h.lineBundleForm hL N.obj := by
     rw [h.lineBundleForm_eq_of_iso hL (InvertibleSheaf.tensorProductObjIso _ _),
       h.lineBundleForm_tensorObj hL, two_nsmul]

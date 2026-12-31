@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Ample
 import TauCeti.LinearAlgebra.Multilinear.QuadraticMap
+import TauCeti.RingTheory.MvPolynomial.Evaluation.IntegerLattice
 import TauCeti.RingTheory.MvPolynomial.Rescale
 
 /-!
@@ -43,8 +44,12 @@ its values on units: an element of `End⁰(A)` is a unit if and only if its degr
 Let `A` have dimension `g`. For every finite family `q₁, …, q_n` in `Hom⁰(A, B)`, the degree of
 `x₁ q₁ + ⋯ + x_n q_n` is given by a homogeneous polynomial of degree `2g` in the rational numbers
 `xₖ`, with rational coefficients (`CoefficientHom.exists_isHomogeneous_eval_eq_degRat`). The same
-holds on `End⁰(A)` (`End.exists_isHomogeneous_eval_eq_degRat`). The polynomial is unique, since a
-polynomial over `ℚ` is determined by its values (`MvPolynomial.funext`).
+holds on `End⁰(A)` (`End.exists_isHomogeneous_eval_eq_degRat`), and for the integral combinations
+of a finite family in `Hom(A, B)` (`exists_isHomogeneous_eval_eq_deg`). The polynomial is unique,
+since a polynomial over `ℚ` is determined by its values at the integral points
+(`TauCeti.latticeEval_injective`). Because the degree is multiplicative, a polynomial which
+computes it on the integral combinations of a family in `Hom(A, B)` also computes it on the
+rational ones (`CoefficientHom.eval_eq_degRat_sum_smul_ofHom`).
 
 If `B` does not have dimension `g`, no homomorphism `A ⟶ B` is an isogeny and the degree is zero.
 Otherwise let `c` be a symmetric ample class on `B`. By the theorem of the cube, `f ↦ f^* c` is a
@@ -80,6 +85,46 @@ universe u
 variable {K : Type u} [Field K] {A B C : AbelianVariety K}
 
 open scoped Hom
+
+open LineBundleClass in
+/-- **The degree is a homogeneous polynomial function on `Hom(A, B)`.** If `A` has dimension `g`,
+then for every finite family `f` of homomorphisms `A ⟶ B` there is a homogeneous polynomial `P` of
+degree `2g` with rational coefficients such that `deg (∑ₖ xₖ fₖ) = P(x)` for all integers `xₖ`,
+where the group of homomorphisms is written multiplicatively in the statement. -/
+theorem exists_isHomogeneous_eval_eq_deg {g : ℕ} {κ : Type*} [Fintype κ] (hg : A.dim = g)
+    (f : κ → (A ⟶ B)) :
+    ∃ P : MvPolynomial κ ℚ, P.IsHomogeneous (2 * g) ∧
+      ∀ x : κ → ℤ, P.eval (fun k ↦ (x k : ℚ)) = deg (∏ k, f k ^ x k) := by
+  by_cases hB : B.dim = g
+  swap
+  · refine ⟨0, MvPolynomial.isHomogeneous_zero _ _ _, fun x ↦ ?_⟩
+    rw [(deg_eq_zero_iff _).2 fun h : IsIsogeny _ ↦ hB (h.dim_eq.symm.trans hg), map_zero,
+      Nat.cast_zero]
+  obtain ⟨c, hample, hsym⟩ := B.exists_isAmple_and_pullback_inv_eq
+  let _ : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
+  let _ : B.toScheme.Over (Spec (.of K)) := ⟨B.toOver.hom⟩
+  have : IsProper (A.toScheme ↘ Spec (.of K)) := A.isProper
+  have : IsProper (B.toScheme ↘ Spec (.of K)) := B.isProper
+  have hcard : (Fintype.card (Fin g) : WithBot ℕ∞) = g := by rw [Fintype.card_fin]
+  have hpos : 0 < eulerIntersectionNumber K fun _ : Fin g ↦ c :=
+    hample.eulerIntersectionNumber_pos K (hB.trans hcard.symm)
+  -- The self-intersection number of `(∏ₖ fₖ ^ xₖ)^* c` is a polynomial in `x`.
+  obtain ⟨P, hP, hPx⟩ := (eulerIntersectionForm K (hg.trans hcard.symm).le)
+    |>.exists_isHomogeneous_eval_eq_apply_quadraticMap
+      (fun _ : Fin g ↦ pullbackQuadraticMap A hsym) fun _ k ↦ .ofMul (f k)
+  rw [Fintype.card_fin] at hP
+  refine ⟨.C (eulerIntersectionNumber K fun _ : Fin g ↦ c : ℚ)⁻¹ * P.map (Int.castRingHom ℚ),
+    (hP.map _).C_mul _, fun x ↦ ?_⟩
+  -- By the projection formula it is `deg (∏ₖ fₖ ^ xₖ)` times the self-intersection number of `c`.
+  have h := hPx x
+  simp only [← ofMul_zpow, ← ofMul_prod, pullbackQuadraticMap_apply, eulerIntersectionForm_apply,
+    toMul_ofMul] at h
+  rw [eulerIntersectionNumber_pullback_toSchemeHom _ (hg.trans hcard.symm).le
+    (hB.trans hcard.symm).le] at h
+  have hx : (P.map (Int.castRingHom ℚ)).eval (fun k ↦ (x k : ℚ)) = (P.eval x : ℤ) :=
+    (MvPolynomial.map_eval (Int.castRingHom ℚ) x P).symm
+  have hne : (eulerIntersectionNumber K fun _ : Fin g ↦ c : ℚ) ≠ 0 := by exact_mod_cast hpos.ne'
+  simp [hx, h, field]
 
 namespace CoefficientHom
 
@@ -179,46 +224,9 @@ theorem degRat_baseChange (q : CoefficientHom ℚ A B) (L : Type u) [Field L] [A
 
 section Polynomial
 
-open LineBundleClass
-open scoped CategoryTheory.MonObj nonZeroDivisors
+open scoped nonZeroDivisors
 
 variable {g : ℕ} {κ : Type*} [Fintype κ]
-
-/-- On the integral combinations of a finite family of homomorphisms `A ⟶ B`, the degree is a
-homogeneous polynomial of degree `2 dim A` with rational coefficients. -/
-private theorem exists_isHomogeneous_eval_eq_deg (hg : A.dim = g) (f : κ → (A ⟶ B)) :
-    ∃ P : MvPolynomial κ ℚ, P.IsHomogeneous (2 * g) ∧
-      ∀ x : κ → ℤ, P.eval (fun k ↦ (x k : ℚ)) = deg (∏ k, f k ^ x k) := by
-  by_cases hB : B.dim = g
-  swap
-  · refine ⟨0, MvPolynomial.isHomogeneous_zero _ _ _, fun x ↦ ?_⟩
-    rw [(deg_eq_zero_iff _).2 fun h : IsIsogeny _ ↦ hB (h.dim_eq.symm.trans hg), map_zero,
-      Nat.cast_zero]
-  obtain ⟨c, hample, hsym⟩ := B.exists_isAmple_and_pullback_inv_eq
-  let _ : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
-  let _ : B.toScheme.Over (Spec (.of K)) := ⟨B.toOver.hom⟩
-  have : IsProper (A.toScheme ↘ Spec (.of K)) := A.isProper
-  have : IsProper (B.toScheme ↘ Spec (.of K)) := B.isProper
-  have hcard : (Fintype.card (Fin g) : WithBot ℕ∞) = g := by rw [Fintype.card_fin]
-  have hpos : 0 < eulerIntersectionNumber K fun _ : Fin g ↦ c :=
-    hample.eulerIntersectionNumber_pos K (hB.trans hcard.symm)
-  -- The self-intersection number of `(∏ₖ fₖ ^ xₖ)^* c` is a polynomial in `x`.
-  obtain ⟨P, hP, hPx⟩ := (eulerIntersectionForm K (hg.trans hcard.symm).le)
-    |>.exists_isHomogeneous_eval_eq_apply_quadraticMap
-      (fun _ : Fin g ↦ pullbackQuadraticMap A hsym) fun _ k ↦ .ofMul (f k)
-  rw [Fintype.card_fin] at hP
-  refine ⟨.C (eulerIntersectionNumber K fun _ : Fin g ↦ c : ℚ)⁻¹ * P.map (Int.castRingHom ℚ),
-    (hP.map _).C_mul _, fun x ↦ ?_⟩
-  -- By the projection formula it is `deg (∏ₖ fₖ ^ xₖ)` times the self-intersection number of `c`.
-  have h := hPx x
-  simp only [← ofMul_zpow, ← ofMul_prod, pullbackQuadraticMap_apply, eulerIntersectionForm_apply,
-    toMul_ofMul] at h
-  rw [eulerIntersectionNumber_pullback_toSchemeHom _ (hg.trans hcard.symm).le
-    (hB.trans hcard.symm).le] at h
-  have hx : (P.map (Int.castRingHom ℚ)).eval (fun k ↦ (x k : ℚ)) = (P.eval x : ℤ) :=
-    (MvPolynomial.map_eval (Int.castRingHom ℚ) x P).symm
-  have hne : (eulerIntersectionNumber K fun _ : Fin g ↦ c : ℚ) ≠ 0 := by exact_mod_cast hpos.ne'
-  simp [hx, h, field]
 
 /-- If a polynomial `P` computes the degree on the integral combinations of the homomorphisms
 `fₖ`, then `P (n x) = deg [n] · P(x)` for all integers `n` and all rational points `x`: both sides
@@ -231,19 +239,16 @@ private theorem eval_intCast_smul_eq {P : MvPolynomial κ ℚ} {f : κ → (A �
     simp [MvPolynomial.eval_rescale, Pi.smul_def]
   suffices h : P.rescale (fun _ ↦ (n : ℚ)) = .C (deg (mulBy A n) : ℚ) * P by
     rw [← he, h, map_mul, MvPolynomial.eval_C]
-  refine MvPolynomial.funext_set (fun _ ↦ Set.range ((↑) : ℤ → ℚ))
-    (fun _ ↦ Set.infinite_range_of_injective Int.cast_injective) fun y hy ↦ ?_
-  choose m hm using fun k ↦ hy k (Set.mem_univ k)
-  obtain rfl : (fun k ↦ (m k : ℚ)) = y := funext hm
+  refine latticeEval_injective (funext fun m ↦ ?_)
   have hnm : (n : ℚ) • (fun k ↦ (m k : ℚ)) = fun k ↦ ((n * m k : ℤ) : ℚ) := by
     ext k
     simp
-  rw [he, hnm, hP, map_mul, MvPolynomial.eval_C, hP]
+  rw [latticeEval_apply, latticeEval_apply, he, hnm, hP, map_mul, MvPolynomial.eval_C, hP]
   simp [zpow_mul', Finset.prod_zpow]
 
 /-- A polynomial which computes the degree on the integral combinations of the homomorphisms `fₖ`
 computes the rational degree on their rational combinations. -/
-private theorem eval_eq_degRat_sum_smul_ofHom {P : MvPolynomial κ ℚ} {f : κ → (A ⟶ B)}
+theorem eval_eq_degRat_sum_smul_ofHom {P : MvPolynomial κ ℚ} {f : κ → (A ⟶ B)}
     (hP : ∀ x : κ → ℤ, P.eval (fun k ↦ (x k : ℚ)) = deg (∏ k, f k ^ x k)) (x : κ → ℚ) :
     P.eval x = degRat (∑ k, x k • ofHom ℚ (f k)) := by
   -- Clear the denominators of the coordinates: `D xₖ` is an integer `mₖ`.

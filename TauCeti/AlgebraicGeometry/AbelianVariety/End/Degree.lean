@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.PullbackMulBy
 import TauCeti.AlgebraicGeometry.Curves.Degree.Ample
 import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback.Basic
 import TauCeti.AlgebraicGeometry.Curves.Normalization
+import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Ample
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 import TauCeti.Data.Int.MulPred
 
@@ -32,13 +33,12 @@ In every dimension `g` the same two computations apply to the numerical self-int
 `(c^g)` of a symmetric class `c`, in every characteristic: the theorem of the cube gives
 `[n]^* c = c^{n²}`, so `([n]^* c)^g = n^{2g} (c^g)`, while the projection formula for
 homomorphisms of abelian varieties gives `([n]^* c)^g = deg [n] · (c^g)`. Hence
-`deg [n] · (c^g) = n^{2g} · (c^g)`
-(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_mul_eulerIntersectionNumber`). This file
-does not prove `deg [n] = n^{2g}` in dimension `g`: that follows by cancellation for a symmetric
-ample class `c` (`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isAmple_and_pullback_inv_eq`),
-since then `(c^g) > 0`
-(`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.eulerIntersectionNumber_pos`; Milne,
-Theorem 8.2).
+`deg [n] · (c^g) = n^{2g} · (c^g)`. For a symmetric ample class `c`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isAmple_and_pullback_inv_eq`), the number
+`(c^g)` is positive
+(`TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.eulerIntersectionNumber_pos`) and can be
+cancelled (Milne, Theorem 8.2), so the identity holds for every class `c`, symmetric or not
+(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_mul_eulerIntersectionNumber`).
 
 In every dimension, the scheme-theoretic `n`-torsion of nonzero index has rank the degree of `[n]`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.finrank_torsion_eq_deg_mulBy`), since it is the kernel
@@ -134,21 +134,31 @@ theorem finrank_torsion_of_dim_eq_one (A : AbelianVariety K) (hA : A.dim = 1) {n
   (A.finrank_torsion_eq_deg_mulBy hn _).trans (deg_mulBy_of_dim_eq_one A hA n)
 
 /-- **The degree of multiplication against the top self-intersection.** Let `A` be an abelian
-variety of dimension at most `g` and `c` a symmetric line-bundle class on `A`, that is
-`[-1]^* c = c`. For every integer `n`, `deg [n] · (c^g) = n^{2g} · (c^g)`, where `(c^g)` is the
-numerical self-intersection number of `c`. -/
+variety of dimension at most `g` and `c` a line-bundle class on `A`. For every integer `n`,
+`deg [n] · (c^g) = n^{2g} · (c^g)`, where `(c^g)` is the numerical self-intersection number of
+`c`. -/
 theorem deg_mulBy_mul_eulerIntersectionNumber (A : AbelianVariety K) {g : ℕ} (hg : A.dim ≤ g)
-    {c : LineBundleClass A.toScheme} (hc : pullback ι[A.toOver].left c = c) (n : ℤ) :
+    (c : LineBundleClass A.toScheme) (n : ℤ) :
     let _ : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
     deg (mulBy A n) * eulerIntersectionNumber K (fun _ : Fin g ↦ c) =
       n ^ (2 * g) * eulerIntersectionNumber K (fun _ : Fin g ↦ c) := by
   let _ : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
   have : IsProper (A.toScheme ↘ Spec (.of K)) := A.isProper
-  have hX : topologicalKrullDim A.toScheme ≤ Fintype.card (Fin g) := by
-    rwa [Fintype.card_fin, ← A.dim_def]
-  have hp := eulerIntersectionNumber_pullback_toSchemeHom (mulBy A n) hX hX fun _ ↦ c
-  dsimp only at hp ⊢
-  rw [pullback_toSchemeHom_mulBy_of_symmetric A hc, eulerIntersectionNumber_zpow K hX] at hp
-  rw [← hp, Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← pow_mul, mul_comm 2]
+  dsimp only
+  rcases hg.lt_or_eq with hlt | heq
+  · rw [eulerIntersectionNumber_eq_zero_of_lt K (by rwa [Fintype.card_fin, ← A.dim_def]),
+      mul_zero, mul_zero]
+  · -- The theorem of the cube and the projection formula for a symmetric ample class `a` give
+    -- `deg [n] · (a^g) = n^{2g} · (a^g)`, and `(a^g)` is positive.
+    obtain ⟨a, ha, hsym⟩ := A.exists_isAmple_and_pullback_inv_eq
+    have hX : topologicalKrullDim A.toScheme = Fintype.card (Fin g) := by
+      rw [Fintype.card_fin, ← A.dim_def, heq]
+    have hpos : 0 < eulerIntersectionNumber K fun _ : Fin g ↦ a :=
+      ha.eulerIntersectionNumber_pos K hX
+    have hp := eulerIntersectionNumber_pullback_toSchemeHom (mulBy A n) hX.le hX.le fun _ ↦ a
+    dsimp only at hp
+    rw [pullback_toSchemeHom_mulBy_of_symmetric A hsym, eulerIntersectionNumber_zpow K hX.le,
+      Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← pow_mul] at hp
+    rw [mul_right_cancel₀ hpos.ne' hp]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
