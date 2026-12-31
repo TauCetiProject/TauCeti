@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 public import TauCeti.GroupTheory.Subgroup.NormalizedJoin
 import TauCeti.Algebra.Algebra.Units.Hom
+import TauCeti.LinearAlgebra.Basis.BaseChange.Basic
 import TauCeti.LinearAlgebra.Basis.Mul
 import TauCeti.RingTheory.Flat.IsBaseChange
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -37,8 +38,6 @@ For `K` a number field and `R` its adele ring this is the character under which 
 
 ## Main results
 
-* `IsBaseChange.mem_range_iff_forall_basis_repr`: the elements of a module that come from `V`, in a
-  base change of `V` from `K` to `R`, are those with coordinates in `K`.
 * `IsBaseChange.mem_range_unitsMap_sup_range_algebraMap_iff`: the equations of `Dˣ Rˣ`.
 * `IsBaseChange.exists_unitsMap_algebraMap_eq`: a scalar unit over `R` that comes from `Dˣ` comes
   from `Kˣ`.
@@ -51,21 +50,6 @@ public section
 open Module
 
 namespace IsBaseChange
-
-/-- Let `W` be the base change to `R` of a module `V` over `K`. An element of `W` comes from `V`
-exactly when its coordinates, for a basis of `V`, come from `K`. -/
-theorem mem_range_iff_forall_basis_repr {K R V W ι : Type*} [CommSemiring K] [CommSemiring R]
-    [Algebra K R] [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W] [Module R W]
-    [IsScalarTower K R W] {ε : V →ₗ[K] W} (hε : IsBaseChange R ε) (b : Basis ι K V) {x : W} :
-    x ∈ LinearMap.range ε ↔ ∀ i, (hε.basis b).repr x i ∈ (algebraMap K R).rangeS := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨v, rfl⟩ i
-    exact ⟨_, (hε.basis_repr_comp_apply b v i).symm⟩
-  · rw [← (hε.basis b).linearCombination_repr x, Finsupp.linearCombination_apply]
-    refine sum_mem fun i _ ↦ ?_
-    obtain ⟨k, hk⟩ := h i
-    simp only [← hk, algebraMap_smul, hε.basis_apply]
-    exact (LinearMap.range ε).smul_mem k ⟨b i, rfl⟩
 
 variable {K R D A : Type*} [Field K] [CommRing R] [Algebra K R] [Ring D] [Algebra K D] [Ring A]
   [Algebra R A] [Algebra K A] [IsScalarTower K R A] {f : D →ₐ[K] A}

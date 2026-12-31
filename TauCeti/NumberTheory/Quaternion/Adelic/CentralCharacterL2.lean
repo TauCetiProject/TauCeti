@@ -34,7 +34,11 @@ of `GL₂` leaves out. The results on them only need a finite invariant measure 
 
 ## Main definitions
 
-* `TauCeti.QuaternionAlgebra.UnitsCentralCharacterL2 a b hω ρ`: the space `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)`.
+* `TauCeti.QuaternionAlgebra.rationalUnitsMulIdeles`: the subgroup `Dˣ 𝔸ˣ` of `D(𝔸)ˣ`.
+* `TauCeti.QuaternionAlgebra.rationalUnitsMulIdelesCharacter`: the character `d z ↦ ω z` on it.
+
+The space `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)` is `TauCeti.GlobalNumberFields.UnitsCentralCharacterL2`, for the
+coefficientwise map `ℍ[F,a,b] → ℍ[𝔸_F,a,b]`.
 
 ## Main results
 
@@ -75,16 +79,9 @@ noncomputable abbrev rationalUnitsMulIdelesCharacter :
     ω hω
 
 variable [MeasurableSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ]
-  (ρ : Measure (orbitRel.Quotient (rationalUnitsMulIdeles a b)
-    ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ))
-
-/-- The space `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)` for the quaternion algebra `D = ℍ[F,a,b]`: the case of
-`TauCeti.GlobalNumberFields.UnitsCentralCharacterL2` for the coefficientwise map
-`ℍ[F,a,b] → ℍ[𝔸_F,a,b]`. -/
-abbrev UnitsCentralCharacterL2 : Type _ :=
-  EquivariantL2 (rationalUnitsMulIdelesCharacter a b hω) ρ ℂ
-
-variable {ρ} [IsFiniteMeasure ρ]
+  {ρ : Measure (orbitRel.Quotient (rationalUnitsMulIdeles a b)
+    ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ)}
+  [IsFiniteMeasure ρ]
   [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
   [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
   [BorelSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ]
@@ -135,7 +132,8 @@ vectors of `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)` on which `D(𝔸)ˣ` acts throu
 multiples of the function `χ ∘ Nrd`. -/
 theorem mem_span_heckeCharacter_comp_normIdeleClass_iff {χ : HeckeCharacter F}
     (hχ : ∀ z : 𝔸[F]ˣ, (χ (QuotientGroup.mk z) : ℂ) ^ 2 = ω z)
-    {u : UnitsCentralCharacterL2 a b hω ρ} :
+    {u : UnitsCentralCharacterL2 (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl
+      (map_zero _) rfl) hω ρ} :
     u ∈ Submodule.span ℂ
         {(isEquivariantL2_heckeCharacter_comp_normIdeleClass (ρ := ρ) hω hχ).toEquivariantL2} ↔
       ∀ x, EquivariantL2.rightTranslation ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ ℂ
@@ -153,7 +151,8 @@ theorem mem_span_heckeCharacter_comp_normIdeleClass_iff {χ : HeckeCharacter F}
 one-dimensional invariant subspace of `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)` is spanned by the function
 `χ ∘ Nrd`, for a unique Hecke character `χ` of `F`, and `χ² = ω`. -/
 theorem existsUnique_heckeCharacter_comp_normIdeleClass_eq_span
-    {W : Submodule ℂ (UnitsCentralCharacterL2 a b hω ρ)} (hW : finrank ℂ W = 1)
+    {W : Submodule ℂ (UnitsCentralCharacterL2 (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl
+      (map_zero _) rfl) hω ρ)} (hW : finrank ℂ W = 1)
     (hinv : ∀ x, ∀ u ∈ W,
       EquivariantL2.rightTranslation ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ ℂ
         (rationalUnitsMulIdelesCharacter a b hω) ρ x u ∈ W) :
