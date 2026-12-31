@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
+import TauCeti.RingTheory.FiniteType.AlgHom
 
 /-!
 # Ring homomorphisms followed by a power map
@@ -60,10 +61,7 @@ variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [A
 /-- If `f ∘ g` is a positive power map and `B` is a finite-type `R`-algebra, then `f` is a
 finite morphism. No field or characteristic hypothesis is needed. -/
 theorem finite_of_comp_eq_pow [Algebra.FiniteType R B] (f : A →ₐ[R] B) {g : B → A}
-    {n : ℕ} (hn : 0 < n) (hfg : ∀ x, f (g x) = x ^ n) : f.Finite := by
-  apply (f.toRingHom.isIntegral_of_comp_eq_pow hn hfg).to_finite
-  apply RingHom.FiniteType.of_comp_finiteType (f := algebraMap R A)
-  simpa only [AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap,
-    RingHom.finiteType_algebraMap] using (inferInstance : Algebra.FiniteType R B)
+    {n : ℕ} (hn : 0 < n) (hfg : ∀ x, f (g x) = x ^ n) : f.Finite :=
+  f.finite_of_isIntegral (f.toRingHom.isIntegral_of_comp_eq_pow hn hfg)
 
 end AlgHom

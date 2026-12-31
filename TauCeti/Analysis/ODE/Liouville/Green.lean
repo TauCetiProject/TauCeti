@@ -55,6 +55,8 @@ Variation of parameters turns the equation for `ε` into the Volterra integral e
 
 whose kernel is bounded by `1/2` because `ξ` is increasing. Both the solution and its sharp
 bound `|ε| ≤ exp(V / 2) - 1` follow from `TauCeti.exists_volterra_solution_exp_sub_one`.
+`TauCeti.exists_liouvilleGreen_volterra` handles continuous complex phases `ζ` with
+kernel bound `Q`. Here we take `ζ = 2ξ` and `Q = 1/2`.
 Writing the solution as
 `ε = e^{2ξ} I / 2 - T / 2` with the tail integrals `T = ∫ₓ^∞ Φ (1 + ε)` and
 `I = ∫ₓ^∞ e^{-2ξ} Φ (1 + ε)`, the function `w₂ = y_- (1 - T / 2) + y_+ I / 2` is differentiated
@@ -145,96 +147,84 @@ private lemma norm_mul_one_add_le {Φ ε : ℂ} {C : ℝ} (hε : ‖ε‖ ≤ C)
   rw [norm_mul]
   exact mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (by simp [hε])) (norm_nonneg _)
 
-/-- The Volterra integral equation of the Liouville–Green error has a continuous solution with
-the sharp bound `|ε(x)| ≤ exp(V(x) / 2) - 1`, where `V(x) = ∫ₓ^∞ |Φ|`. -/
-private lemma exists_liouvilleGreen_volterra {ξ : ℝ → ℝ} {Φ : ℝ → ℂ} {a : ℝ}
-    (hξc : ContinuousOn ξ (Ioi a)) (hξm : MonotoneOn ξ (Ioi a))
+/-- The two tails in the split kernel are integrable when the error is bounded on the
+tail and the exponential weight is bounded. -/
+private lemma integrableOn_liouvilleGreen_tails {ζ Φ ε : ℝ → ℂ} {a x B C : ℝ}
+    (hζc : ContinuousOn ζ (Ioi a))
+    (hm : ∀ v ∈ Ioi x, ‖Complex.exp (-ζ v)‖ ≤ B)
+    (hx : x ∈ Ioi a) (hΦ : IntegrableOn Φ (Ioi x))
+    (hεm : AEStronglyMeasurable ε (volume.restrict (Ioi x)))
+    (hb : ∀ v ∈ Ioi x, ‖ε v‖ ≤ C) :
+    IntegrableOn (fun v ↦ Φ v * (1 + ε v)) (Ioi x) ∧
+    IntegrableOn (fun v ↦ Complex.exp (-ζ v) * (Φ v * (1 + ε v))) (Ioi x) := by
+  have hsub : Ioi x ⊆ Ioi a := Ioi_subset_Ioi (le_of_lt hx)
+  have hG := Integrable.mul_bdd (c := 1 + C) hΦ
+    ((aestronglyMeasurable_const (b := (1 : ℂ))).add hεm)
+    (ae_restrict_of_forall_mem measurableSet_Ioi fun v hv ↦
+      (norm_add_le _ _).trans (by simpa using hb v hv))
+  have hc : ContinuousOn (fun v ↦ Complex.exp (-ζ v)) (Ioi x) :=
+    Complex.continuous_exp.comp_continuousOn (hζc.mono hsub).neg
+  exact ⟨hG, hG.bdd_mul (hc.aestronglyMeasurable measurableSet_Ioi)
+    (ae_restrict_of_forall_mem measurableSet_Ioi hm)⟩
+
+/-- Suppose `ζ` is continuous on `(a, ∞)`, `Φ` is integrable on every tail, and
+`K(x,v) = (exp (ζ x - ζ v) - 1) / 2` has norm at most `Q` for `a < x < v`.
+The Volterra equation `ε(x) = ∫ₓ^∞ K(x,v) Φ(v) (1 + ε(v)) dv` has a continuous solution
+with `‖ε x‖ ≤ exp (Q * ∫ₓ^∞ ‖Φ‖) - 1`. We give the equation in split form
+`ε(x) = exp (ζ x) / 2 · ∫ₓ^∞ exp (-ζ) Φ (1 + ε) - (∫ₓ^∞ Φ (1 + ε)) / 2`,
+with both integrands integrable on `(x, ∞)`. -/
+lemma exists_liouvilleGreen_volterra {ζ Φ : ℝ → ℂ} {a Q : ℝ}
+    (hζc : ContinuousOn ζ (Ioi a))
+    (hK : ∀ x ∈ Ioi a, ∀ v ∈ Ioi x, ‖(Complex.exp (ζ x - ζ v) - 1) / 2‖ ≤ Q)
     (hΦi : ∀ x ∈ Ioi a, IntegrableOn Φ (Ioi x)) :
     ∃ ε : ℝ → ℂ, ContinuousOn ε (Ioi a) ∧
-      (∀ x ∈ Ioi a, ε x = ∫ v in Ioi x,
-        (((Real.exp (2 * (ξ x - ξ v)) - 1) / 2 : ℝ) : ℂ) * (Φ v * (1 + ε v))) ∧
-      ∀ x ∈ Ioi a, ‖ε x‖ ≤ Real.exp ((∫ v in Ioi x, ‖Φ v‖) / 2) - 1 := by
-  let K (x v : ℝ) := (((Real.exp (2 * (ξ x - ξ v)) - 1) / 2 : ℝ) : ℂ)
+      (∀ x ∈ Ioi a, ‖ε x‖ ≤ Real.exp (Q * ∫ v in Ioi x, ‖Φ v‖) - 1) ∧
+      ∀ x ∈ Ioi a, IntegrableOn (fun v ↦ Φ v * (1 + ε v)) (Ioi x) ∧
+        IntegrableOn (fun v ↦ Complex.exp (-ζ v) * (Φ v * (1 + ε v))) (Ioi x) ∧
+        ε x = Complex.exp (ζ x) / 2 *
+          (∫ v in Ioi x, Complex.exp (-ζ v) * (Φ v * (1 + ε v))) -
+          (∫ v in Ioi x, Φ v * (1 + ε v)) / 2 := by
+  have hQ : 0 ≤ Q := (norm_nonneg _).trans
+    (hK (a + 1) (by simp) (a + 1 + 1) (by simp))
+  let K (x v : ℝ) := (Complex.exp (ζ x - ζ v) - 1) / 2
   have hKm (x : ℝ) (hx : a < x) : AEStronglyMeasurable (K x) (volume.restrict (Ioi x)) := by
-    have h : ContinuousOn ξ (Ioi x) := hξc.mono (Ioi_subset_Ioi hx.le)
+    have h : ContinuousOn ζ (Ioi x) := hζc.mono (Ioi_subset_Ioi hx.le)
     have hcont : ContinuousOn (K x) (Ioi x) := by unfold K; fun_prop
     exact hcont.aestronglyMeasurable measurableSet_Ioi
   have hKc (x : ℝ) (hx : a < x) :
       ∀ᵐ v ∂volume.restrict (Ioi x), ContinuousAt (fun y ↦ K y v) x := by
-    have h := hξc.continuousAt (Ioi_mem_nhds hx)
+    have h := hζc.continuousAt (Ioi_mem_nhds hx)
     exact ae_of_all _ fun v ↦ by unfold K; fun_prop
-  have hΦi' (x : ℝ) (hx : x ∈ Ioi a) : IntegrableOn (fun v ↦ 1 / 2 * ‖Φ v‖) (Ioi x) :=
-    (hΦi x hx).norm.const_mul _
   have hΦloc : LocallyIntegrableOn Φ (Ioi a) := by
     intro x hx
     obtain ⟨c, hc, hcx⟩ := exists_between (mem_Ioi.1 hx)
     exact ⟨Ioi c, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hcx), hΦi c hc⟩
   have hΦm := hΦloc.aestronglyMeasurable
   obtain ⟨ε, hεc, hεeq, hεle⟩ := exists_volterra_solution_exp_sub_one
-    (Q := fun _ ↦ 1 / 2) hKm hKc hΦm hΦm aestronglyMeasurable_const
-    (fun _ hx ↦ ae_restrict_of_forall_mem measurableSet_Ioi fun _ hxv ↦
-      norm_liouvilleGreen_kernel_le hξm hx (le_of_lt hxv))
-    (ae_of_all _ fun _ ↦ le_rfl) hΦi'
-  refine ⟨ε, hεc, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · rw [hεeq x hx]
-    congr 1 with v
-    simp only [smul_eq_mul]
-    ring
-  · simpa only [one_div, inv_mul_eq_div, integral_div] using hεle x hx
-
-/-- With the bound on `ε`, the integrands `Φ (1 + ε)` and `e^{-2ξ} Φ (1 + ε)` are integrable on
-`(x, ∞)` for every `x > a`. -/
-private lemma integrableOn_liouvilleGreen_tails {ξ : ℝ → ℝ} {Φ ε : ℝ → ℂ} {a x : ℝ}
-    (hξc : ContinuousOn ξ (Ioi a)) (hξm : MonotoneOn ξ (Ioi a)) (hΦc : ContinuousOn Φ (Ioi a))
-    (hΦi : ∀ x ∈ Ioi a, IntegrableOn Φ (Ioi x)) (hεc : ContinuousOn ε (Ioi a))
-    (hεle : ∀ x ∈ Ioi a, ‖ε x‖ ≤ Real.exp ((∫ v in Ioi x, ‖Φ v‖) / 2) - 1) (hx : x ∈ Ioi a) :
-    IntegrableOn (fun v ↦ Φ v * (1 + ε v)) (Ioi x) ∧
-    IntegrableOn (fun v ↦ (Real.exp (-(2 * ξ v)) : ℂ) * (Φ v * (1 + ε v))) (Ioi x) := by
-  set C := Real.exp ((∫ v in Ioi x, ‖Φ v‖) / 2) - 1
-  have hV := MeasureTheory.antitoneOn_integral_Ioi (fun v _ ↦ norm_nonneg (Φ v))
-    fun y hy ↦ (hΦi y hy).norm
-  have hC (v : ℝ) (hv : v ∈ Ioi x) : ‖ε v‖ ≤ C := by
-    have hva : v ∈ Ioi a := mem_Ioi.2 (lt_trans hx hv)
-    have hle : ∫ t in Ioi v, ‖Φ t‖ ≤ ∫ t in Ioi x, ‖Φ t‖ := hV hx hva (le_of_lt hv)
-    exact (hεle v hva).trans (sub_le_sub_right (Real.exp_le_exp.2 (by linarith)) 1)
-  have hGc : ContinuousOn (fun v ↦ Φ v * (1 + ε v)) (Ioi a) :=
-    hΦc.mul (continuousOn_const.add hεc)
-  have hG (v : ℝ) (hv : v ∈ Ioi x) : ‖Φ v * (1 + ε v)‖ ≤ ‖Φ v‖ * (1 + C) :=
-    norm_mul_one_add_le (hC v hv)
-  -- Each integrand is continuous and dominated on `(x, ∞)` by a multiple of `‖Φ‖`.
+    (Q := fun _ ↦ Q) hKm hKc hΦm hΦm aestronglyMeasurable_const
+    (fun x hx ↦ ae_restrict_of_forall_mem measurableSet_Ioi (hK x hx))
+    (ae_of_all _ fun _ ↦ le_rfl) (fun x hx ↦ (hΦi x hx).norm.const_mul Q)
+  simp only [integral_const_mul] at hεle
+  refine ⟨ε, hεc, hεle, fun x hx ↦ ?_⟩
   have hsub : Ioi x ⊆ Ioi a := Ioi_subset_Ioi (le_of_lt hx)
-  have hdom {F : ℝ → ℂ} (K : ℝ) (hF : ContinuousOn F (Ioi a))
-      (hb : ∀ v ∈ Ioi x, ‖F v‖ ≤ ‖Φ v‖ * K) : IntegrableOn F (Ioi x) :=
-    Integrable.mono' ((hΦi x hx).norm.mul_const K)
-      ((hF.mono hsub).aestronglyMeasurable measurableSet_Ioi)
-      ((ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall hb))
-  refine ⟨hdom _ hGc hG, hdom (Real.exp (-(2 * ξ x)) * (1 + C))
-      ((Complex.continuous_ofReal.comp_continuousOn (Real.continuous_exp.comp_continuousOn
-        (continuousOn_const.mul hξc).neg)).mul hGc) fun v hv ↦ ?_⟩
-  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
-  have he : Real.exp (-(2 * ξ v)) ≤ Real.exp (-(2 * ξ x)) := Real.exp_le_exp.2 (by
-    linarith [Real.exp_le_one_iff.1 (exp_two_mul_sub_le_one hξm hx (le_of_lt hv))])
-  calc Real.exp (-(2 * ξ v)) * ‖Φ v * (1 + ε v)‖
-      ≤ Real.exp (-(2 * ξ x)) * (‖Φ v‖ * (1 + C)) :=
-        mul_le_mul he (hG v hv) (norm_nonneg _) (Real.exp_pos _).le
-    _ = ‖Φ v‖ * (Real.exp (-(2 * ξ x)) * (1 + C)) := by ring
-
-/-- Splitting the kernel, the solution of the Volterra equation is
-`ε(x) = e^{2ξ(x)} I(x) / 2 - T(x) / 2` with `T(x) = ∫ₓ^∞ Φ (1 + ε)` and
-`I(x) = ∫ₓ^∞ e^{-2ξ} Φ (1 + ε)`. -/
-private lemma liouvilleGreen_eq_sub {ξ : ℝ → ℝ} {Φ ε : ℝ → ℂ} {x : ℝ}
-    (hεx : ε x = ∫ v in Ioi x,
-      (((Real.exp (2 * (ξ x - ξ v)) - 1) / 2 : ℝ) : ℂ) * (Φ v * (1 + ε v)))
-    (hG : IntegrableOn (fun v ↦ Φ v * (1 + ε v)) (Ioi x))
-    (hE : IntegrableOn (fun v ↦ (Real.exp (-(2 * ξ v)) : ℂ) * (Φ v * (1 + ε v))) (Ioi x)) :
-    ε x = ↑(Real.exp (2 * ξ x)) / 2 *
-        (∫ v in Ioi x, (Real.exp (-(2 * ξ v)) : ℂ) * (Φ v * (1 + ε v))) -
-      (∫ v in Ioi x, Φ v * (1 + ε v)) / 2 := by
-  rw [hεx, ← integral_const_mul, ← integral_div, ← integral_sub (hE.const_mul _) (hG.div_const _)]
+  have hV := antitoneOn_integral_Ioi (fun v _ ↦ norm_nonneg (Φ v)) fun y hy ↦ (hΦi y hy).norm
+  have hm (v : ℝ) (hv : v ∈ Ioi x) :
+      ‖Complex.exp (-ζ v)‖ ≤ (Q * 2 + 1) * ‖Complex.exp (-ζ x)‖ := by
+    have h := hK x hx v hv
+    rw [norm_div, Complex.norm_two, div_le_iff₀ two_pos] at h
+    rw [show -ζ v = ζ x - ζ v + -ζ x by abel, Complex.exp_add, norm_mul]
+    exact mul_le_mul_of_nonneg_right ((norm_le_norm_sub_add _ 1).trans
+      (add_le_add h (le_of_eq (norm_one : ‖(1 : ℂ)‖ = 1)))) (norm_nonneg _)
+  obtain ⟨hG, hE⟩ := integrableOn_liouvilleGreen_tails hζc hm hx (hΦi x hx)
+    ((hεc.mono hsub).aestronglyMeasurable measurableSet_Ioi) fun v hv ↦
+      (hεle v (hsub hv)).trans (sub_le_sub_right (Real.exp_le_exp.mpr
+        (mul_le_mul_of_nonneg_left (hV hx (hsub hv) (le_of_lt hv)) hQ)) 1)
+  refine ⟨hG, hE, ?_⟩
+  rw [hεeq x hx, ← integral_const_mul, ← integral_div,
+    ← integral_sub (hE.const_mul _) (hG.div_const _)]
   congr 1 with v
-  have h : Real.exp (2 * (ξ x - ξ v)) = Real.exp (2 * ξ x) * Real.exp (-(2 * ξ v)) := by
-    rw [← Real.exp_add]; ring_nf
-  rw [h]; push_cast; ring
+  simp only [K, smul_eq_mul, sub_eq_add_neg, Complex.exp_add]
+  ring
 
 /-- The weighted tail integral in `ε'` satisfies
 `|e^{2ξ(x)} ∫ₓ^∞ e^{-2ξ} Φ (1 + ε)| ≤ 2 (exp(V(x) / 2) - 1)` with `V(x) = ∫ₓ^∞ |Φ|`: its
@@ -260,6 +250,35 @@ private lemma norm_exp_mul_integral_le {ξ : ℝ → ℝ} {Φ ε : ℝ → ℂ} 
   calc _ ≤ 1 * (‖Φ v‖ * (1 + (Real.exp ((∫ t in Ioi v, ‖Φ t‖) / 2) - 1))) :=
         mul_le_mul he (norm_mul_one_add_le (hεle v hv)) (norm_nonneg _) zero_le_one
     _ = _ := by ring
+
+/-- Variation of parameters for Liouville–Green approximants. At `x`, suppose the two
+approximants solve `y'' = (q + s Φ) y`, their ratio is encoded by `p = m E`, and
+`p' D - m' = 2 s m` with `p D = m`. Suppose also that `T' = -Φ (1 + ε)`, `I' = -D Φ (1 + ε)`
+and `ε = E I / 2 - T / 2` at `x`. Then `W = m (1 - T / 2) + p I / 2` has derivative
+`W' = m' (1 - T / 2) + p' I / 2` at `x`, and `W'` has derivative `q W` there. -/
+lemma hasDerivAt_liouvilleGreen_variationOfParameters
+    {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    {m p m' p' T I : ℝ → 𝕜} {x : ℝ} {q s Φ ε E D : 𝕜}
+    (hm : HasDerivAt m (m' x) x) (hp : HasDerivAt p (p' x) x)
+    (hm' : HasDerivAt m' ((q + s * Φ) * m x) x)
+    (hp' : HasDerivAt p' ((q + s * Φ) * p x) x)
+    (he : m x * E = p x) (hd : p x * D = m x)
+    (hs : p' x * D - m' x = 2 * s * m x)
+    (hT : HasDerivAt T (-(Φ * (1 + ε))) x)
+    (hI : HasDerivAt I (-(D * (Φ * (1 + ε)))) x)
+    (hε : ε = E / 2 * I x - T x / 2) :
+    HasDerivAt (fun t ↦ m t * (1 - T t / 2) + p t * I t / 2)
+      (m' x * (1 - T x / 2) + p' x * I x / 2) x ∧
+    HasDerivAt (fun t ↦ m' t * (1 - T t / 2) + p' t * I t / 2)
+      (q * (m x * (1 - T x / 2) + p x * I x / 2)) x := by
+  have : CharZero 𝕜 := (RingHom.charZero_iff (algebraMap ℝ 𝕜).injective).mp inferInstance
+  have ht := (hT.div_const 2).const_sub 1
+  constructor
+  · convert (hm.mul ht).add ((hp.mul hI).div_const 2) using 1
+    linear_combination (Φ * (1 + ε) / 2) * hd
+  · convert (hm'.mul ht).add ((hp'.mul hI).div_const 2) using 1
+    linear_combination (Φ * (1 + ε) / 2) * hs + (s * Φ * m x) * hε +
+      (s * Φ * I x / 2) * he
 
 /-- **Variation of parameters.** With `q = f^{-1/4}` and `y_σ = q e^{σξ}`, let `T` and `I` have
 derivatives `-Φ (1 + ε)` and `-e^{-2ξ} Φ (1 + ε)` at `x`, where
@@ -290,10 +309,10 @@ private lemma hasDerivAt_variationOfParameters {f ξ : ℝ → ℝ} {g Φ ε T I
   obtain ⟨hp1, hp2⟩ := hasDerivAt_approximant hf hf0 hξ (σ := 1) (by norm_num) hx
   have hfx := hf0 x hx
   -- Real identities at `x`, transported to `ℂ`.
-  have k1 : f x ^ (1 / 4 : ℝ) * f x ^ (-(1 / 4) : ℝ) = 1 := by
+  have k1 : √(f x) * f x ^ (-(1 / 4) : ℝ) = f x ^ (1 / 4 : ℝ) := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_add hfx]; norm_num
+  have k2 : f x ^ (1 / 4 : ℝ) * f x ^ (-(1 / 4) : ℝ) = 1 := by
     rw [← Real.rpow_add hfx]; norm_num
-  have k2 : f x ^ (1 / 4 : ℝ) * (√(f x))⁻¹ = f x ^ (-(1 / 4) : ℝ) := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_neg hfx.le, ← Real.rpow_add hfx]; norm_num
   have k3 : Real.exp (-1 * ξ x) * Real.exp (2 * ξ x) = Real.exp (1 * ξ x) := by
     rw [← Real.exp_add]; ring_nf
   have k4 : Real.exp (1 * ξ x) * Real.exp (-(2 * ξ x)) = Real.exp (-1 * ξ x) := by
@@ -303,26 +322,25 @@ private lemma hasDerivAt_variationOfParameters {f ξ : ℝ → ℝ} {g Φ ε T I
   have c3 := congrArg ((↑) : ℝ → ℂ) k3
   have c4 := congrArg ((↑) : ℝ → ℂ) k4
   push_cast at c1 c2 c3 c4
-  refine ⟨?_, ?_⟩
-  · convert (hm1.ofReal_comp.mul (HasDerivAt.const_sub 1 (hT.div_const 2))).add
-      ((hp1.ofReal_comp.mul hI).div_const 2) using 1
+  have hcoeff : (↑(f x) + g x + ↑√(f x) * Φ x) * ↑(f x ^ (-(1 / 4) : ℝ)) =
+      ↑(iteratedDeriv 2 (fun t ↦ f t ^ (-(1 / 4) : ℝ)) x + f x ^ (-(1 / 4) : ℝ) * f x) := by
+    rw [hΦ, mul_sub, mul_div_cancel₀ _ (by positivity : (↑√(f x) : ℂ) ≠ 0)]
     push_cast
-    linear_combination (↑(f x ^ (-(1 / 4) : ℝ)) * (Φ x * (1 + ε x)) / 2) * c4
-  · convert (hm2.ofReal_comp.mul (HasDerivAt.const_sub 1 (hT.div_const 2))).add
-      ((hp2.ofReal_comp.mul hI).div_const 2) using 1
-    rw [hε, hΦ]
-    push_cast
-    set Q : ℂ := ↑(f x ^ (-(1 / 4) : ℝ))
-    set Q2 : ℂ := ↑(iteratedDeriv 2 (fun t ↦ f t ^ (-(1 / 4) : ℝ)) x)
-    set D : ℂ := ↑(deriv (fun t ↦ f t ^ (-(1 / 4) : ℝ)) x)
-    set M : ℂ := ↑(f x ^ (1 / 4 : ℝ))
-    set em := Complex.exp (-1 * ↑(ξ x))
-    set ep := Complex.exp (1 * ↑(ξ x))
-    set e2p := Complex.exp (2 * ↑(ξ x))
-    set G := (Q * Q2 - g x / ↑√(f x)) * (1 + (e2p / 2 * I x - T x / 2))
-    linear_combination (Q2 * (em * (1 - T x / 2) + ep * I x / 2)) * c1 -
-      (g x * (em * (1 - T x / 2) + ep * I x / 2)) * c2 +
-      (M * (Q * Q2 - g x / ↑√(f x)) * I x / 2) * c3 + (G / 2 * (D + M)) * c4
+    set Q := (↑(f x ^ (-(1 / 4) : ℝ)) : ℂ)
+    set Q2 := (↑(iteratedDeriv 2 (fun t ↦ f t ^ (-(1 / 4) : ℝ)) x) : ℂ)
+    linear_combination Q * Q2 * c1 + Q2 * c2
+  refine hasDerivAt_liouvilleGreen_variationOfParameters (s := ↑√(f x))
+    hm1.ofReal_comp hp1.ofReal_comp (hm2.ofReal_comp.congr_deriv ?_)
+    (hp2.ofReal_comp.congr_deriv ?_) ?_ ?_ ?_ hT hI hε
+  · rw [Complex.ofReal_mul, Complex.ofReal_mul, ← mul_assoc, hcoeff]
+  · rw [Complex.ofReal_mul, Complex.ofReal_mul, ← mul_assoc, hcoeff]
+  · push_cast
+    rw [mul_assoc, c3]
+  · push_cast
+    rw [mul_assoc, c4]
+  · push_cast
+    rw [mul_assoc, c4]
+    linear_combination -2 * Complex.exp (-1 * ↑(ξ x)) * c1
 
 /-- **The Liouville–Green solution.** If `ε = e^{2ξ} I / 2 - T / 2` on `(a, ∞)`, where `T` and
 `I` have derivatives `-Φ (1 + ε)` and `-e^{-2ξ} Φ (1 + ε)` there, then
@@ -415,9 +433,14 @@ theorem exists_liouvilleGreen_atTop {f ξ : ℝ → ℝ} {g Φ : ℝ → ℂ} {a
   have hξc : ContinuousOn ξ (Ioi a) := fun x hx ↦ (hξ x hx).continuousAt.continuousWithinAt
   have hξm := monotoneOn_of_hasDerivAt_sqrt hξ
   have hΦc := continuousOn_liouvilleGreen_control hf hf0 hg hΦ
-  obtain ⟨ε, hεc, hεeq, hεle⟩ := exists_liouvilleGreen_volterra hξc hξm hΦi
-  have hint (x : ℝ) (hx : x ∈ Ioi a) :=
-    integrableOn_liouvilleGreen_tails hξc hξm hΦc hΦi hεc hεle hx
+  obtain ⟨ε, hεc, hεle, hint⟩ := exists_liouvilleGreen_volterra
+    (ζ := fun v ↦ ↑(2 * ξ v : ℝ)) (Q := 1 / 2) (by fun_prop)
+    (fun x hx v hv ↦ by
+      simpa only [mul_sub, Complex.ofReal_div, Complex.ofReal_sub, Complex.ofReal_exp,
+        Complex.ofReal_one, Complex.ofReal_ofNat] using norm_liouvilleGreen_kernel_le hξm hx
+          (le_of_lt hv)) hΦi
+  simp only [one_div, inv_mul_eq_div] at hεle
+  simp only [← Complex.ofReal_neg, ← Complex.ofReal_exp] at hint
   set G : ℝ → ℂ := fun v ↦ Φ v * (1 + ε v)
   set E : ℝ → ℂ := fun v ↦ (Real.exp (-(2 * ξ v)) : ℂ) * G v
   set T : ℝ → ℂ := fun t ↦ ∫ v in Ioi t, G v
@@ -427,10 +450,10 @@ theorem exists_liouvilleGreen_atTop {f ξ : ℝ → ℝ} {g Φ : ℝ → ℂ} {a
     (Complex.continuous_ofReal.comp_continuousOn (Real.continuous_exp.comp_continuousOn
       (continuousOn_const.mul hξc).neg)).mul hGc
   have hdec (x : ℝ) (hx : x ∈ Ioi a) : ε x = ↑(Real.exp (2 * ξ x)) / 2 * I x - T x / 2 :=
-    liouvilleGreen_eq_sub (hεeq x hx) (hint x hx).1 (hint x hx).2
+    (hint x hx).2.2
   have hTI (x : ℝ) (hx : x ∈ Ioi a) : HasDerivAt T (-G x) x ∧ HasDerivAt I (-E x) x :=
     ⟨hasDerivAt_integral_Ioi_of_continuousOn (fun y hy ↦ (hint y hy).1) hGc hx,
-      hasDerivAt_integral_Ioi_of_continuousOn (fun y hy ↦ (hint y hy).2) hEc hx⟩
+      hasDerivAt_integral_Ioi_of_continuousOn (fun y hy ↦ (hint y hy).2.1) hEc hx⟩
   obtain ⟨hwc, hw⟩ := liouvilleGreen_solution hf hf0 hg hξ hΦ (fun x hx ↦ (hTI x hx).1)
     (fun x hx ↦ (hTI x hx).2) hdec
   have hε1 (x : ℝ) (hx : x ∈ Ioi a) :=

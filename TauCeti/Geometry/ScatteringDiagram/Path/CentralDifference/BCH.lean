@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.BCHGroup
 public import TauCeti.Geometry.ScatteringDiagram.Path.Product
+import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.EventProduct
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Isolation
 
 /-!
@@ -111,12 +112,8 @@ theorem ofAdd_log_wallPathProduct_div (ν : ι → V →ₗ[ℝ] ℝ) (a b : ι 
   intro u v _ e _ t _ ht
   obtain ⟨-, -, u', v', e', -, -, he'⟩ :=
     exists_segmentCrossingEvents_eq_singleton ν e ht zero_lt_one
-  have hsingle (c : ι → BCHGroup L)
-      (hc : ∀ j k, affineSpan ℝ (W j) = affineSpan ℝ (W k) → Commute (c j) (c k)) :
-      segmentPathProduct ν c hc e' = crossingEventProduct ν c hc e t := by
-    rw [segmentPathProduct_eq_prod_segmentCrossingEvents, he', crossingEventProduct_eq_prod_toList]
-    simp
-  simpa only [hsingle a ha, hsingle b hb] using hab e'
+  simpa only [segmentPathProduct_eq_crossingEventProduct_of_segmentCrossingEvents_eq e e' he']
+    using hab e'
 
 /-- If two labellings give the same segment products after a Lie map with central kernel,
 their path product quotient has logarithm equal to the sum of signed label-log differences. -/

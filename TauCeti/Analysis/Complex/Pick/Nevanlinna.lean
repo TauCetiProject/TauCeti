@@ -32,6 +32,8 @@ Nevanlinna kernel `(1 + x * z) / (x - z)`.
 ## Main declarations
 
 * `TauCeti.boundaryCayleyHomeomorph`: the homeomorphism from `ℝ` to `Circle \ {1}`.
+* `TauCeti.isOpenEmbedding_boundaryCayley`, `TauCeti.range_boundaryCayley`: the boundary Cayley map
+  is an open embedding with range `Circle \ {1}`.
 * `TauCeti.measurableEmbedding_boundaryCayley`: the boundary Cayley map is a measurable
   embedding.
 * `MeasureTheory.Measure.cayleyPushforward`: the finite real-line measure obtained from the
@@ -152,6 +154,18 @@ theorem boundaryCayleyHomeomorph_symm_apply (z : {z : Circle // z ≠ 1}) :
 /-- The boundary Cayley map is injective. -/
 theorem boundaryCayley_injective : Function.Injective boundaryCayley := fun _ _ h ↦
   boundaryCayleyHomeomorph.injective (Subtype.ext h)
+
+/-- The range of the boundary Cayley map is the circle without the point `1`. -/
+@[simp]
+theorem range_boundaryCayley : range boundaryCayley = {1}ᶜ :=
+  Subset.antisymm (range_subset_iff.2 boundaryCayley_ne_one) fun _ hz ↦
+    ⟨_, boundaryCayley_inverseCayleyCoord hz⟩
+
+/-- The boundary Cayley map is an open embedding of the real line into the circle. -/
+theorem isOpenEmbedding_boundaryCayley : Topology.IsOpenEmbedding boundaryCayley := by
+  rw [← funext boundaryCayleyHomeomorph_apply]
+  exact isOpen_compl_singleton.isOpenEmbedding_subtypeVal.comp
+    boundaryCayleyHomeomorph.isOpenEmbedding
 
 /-- The boundary Cayley map is a measurable embedding of the real line into the circle. -/
 theorem measurableEmbedding_boundaryCayley : MeasurableEmbedding boundaryCayley :=

@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.Zipf.Basic
 import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.NumberTheory.LSeries.Dirichlet
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -25,11 +26,14 @@ argument. The mean `ζ(s - 1) / ζ(s)` exists exactly for `s > 2`, the variance
 `ζ(s - 2) / ζ(s) - (ζ(s - 1) / ζ(s)) ^ 2` exactly for `s > 3`, and the exponential moments exist
 exactly at nonpositive arguments.
 
-All statements concern the real cast of the law, which is its analytic interface.
+The statements concern the real cast of the law, which is its analytic interface, or the cast
+function on `ℕ` under the law itself.
 
 ## Main results
 
 * `integrable_pow_map_cast_zipfMeasure_iff`: the `m`-th moment exists exactly when `m < s - 1`;
+* `memLp_natCast_zipfMeasure_iff`: under the law on `ℕ`, the cast is in `Lᵐ` exactly when
+  `m + 1 < s`;
 * `integral_pow_map_cast_zipfMeasure`: the raw moments `ζ(s - m) / ζ(s)`;
 * `integral_id_map_cast_zipfMeasure` and `variance_id_map_cast_zipfMeasure`: the mean and
   variance, with `integrable_id_map_cast_zipfMeasure_iff` and
@@ -91,6 +95,13 @@ theorem integrable_pow_map_cast_zipfMeasure_iff (hs : 1 < s) (m : ℕ) :
       (m : ℝ) < s - 1 := by
   rw [MeasurableEmbedding.natCast.integrable_map_iff]
   exact integrable_pow_zipfMeasure_iff hs m
+
+/-- On the natural numbers, the real cast is in `Lᵐ` for a Zipf law exactly when `m + 1 < s`. -/
+theorem memLp_natCast_zipfMeasure_iff (hs : 1 < s) (m : ℕ) :
+    MemLp (fun k : ℕ => (k : ℝ)) m (zipfMeasure s) ↔ (m : ℝ) + 1 < s := by
+  have := isProbabilityMeasure_zipfMeasure hs
+  exact ((zipfMeasure s).memLp_natCast_natCast_iff_integrable_pow m).trans
+    ((integrable_pow_zipfMeasure_iff hs m).trans lt_sub_iff_add_lt)
 
 /-- The `m`-th moment of the real cast of a Zipf law is `ζ(s - m) / ζ(s)` whenever `m < s - 1`. -/
 theorem integral_pow_map_cast_zipfMeasure {m : ℕ} (hm : (m : ℝ) < s - 1) :

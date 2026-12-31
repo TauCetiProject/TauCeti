@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -103,7 +104,8 @@ at most `|x - Re e| ^ s`.
   homogeneous of degree `s` with `s + m > -d`.
 * `TauCeti.integrable_norm_rpow_smul`: for `s > -d`, `‖x‖ ^ s ψ(x)` is integrable for every
   continuous compactly supported `ψ`; `TauCeti.integrable_div_norm_pow`: so is `g(x) / ‖x‖ ^ m`
-  for a natural number `m < d` and a continuous compactly supported real `g`.
+  for a natural number `m < d` and a continuous compactly supported real `g`, and
+  `TauCeti.lintegral_ofReal_div_enorm_pow_eq` identifies its extended integral for `g ≥ 0`.
 * `TauCeti.setLIntegral_closedBall_enorm_sub_rpow`: the lower integral with any centre, over a
   closed ball.
 * `TauCeti.lintegral_setLIntegral_enorm_sub_rpow_le`: an upper bound
@@ -119,6 +121,10 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.setLAverage_ball_enorm_sub_rpow_lt_top`,
   `TauCeti.setLAverage_ball_enorm_sub_rpow_eq_top`: the average over a ball about the pole is
   finite for `s > -d` and infinite for `s ≤ -d`.
+* `LowerSemicontinuousAt.lintegral_enorm_sub_rpow_mul_eq_top`: for `s ≤ -d` nonzero,
+  `∫ ‖x - y‖ ^ s g(y) dy = ∞` when `g ≥ 0` is lower semicontinuous and nonzero at `x`, and
+  `LowerSemicontinuousAt.lintegral_div_enorm_pow_eq_top`: `∫ g(x) / ‖x‖ ^ m = ∞` for a natural
+  number `m ≥ 1` with `d ≤ m` when `g ≥ 0` is lower semicontinuous and nonzero at the origin.
 * `TauCeti.integral_norm_sub_rpow_one_sub_finrank_le`: the translated-ball bound, for `s = 1 - d`.
 * `TauCeti.memLp_div_pow_compl_closedBall_iff` and
   `TauCeti.memLp_div_sub_pow_compl_closedBall_iff`: `a / (z - c) ^ m` is in `Lᵖ` off a disc
@@ -660,6 +666,19 @@ theorem integrable_div_norm_pow {m : ℕ} (hm : m < Module.finrank ℝ E) {g : E
     (neg_lt_neg (by exact_mod_cast hm)) hg hgc).congr (.of_forall fun x ↦ ?_)
   simp [Real.rpow_neg, div_eq_inv_mul]
 
+/-- For a nonnegative continuous compactly supported `g` and a natural number `m` less than the
+dimension, the extended integral of `g x / ‖x‖ ^ m` is the Bochner integral. -/
+theorem lintegral_ofReal_div_enorm_pow_eq {m : ℕ} (hm : m < Module.finrank ℝ E) {g : E → ℝ}
+    (hg : Continuous g) (hgc : HasCompactSupport g) (hg0 : 0 ≤ g) :
+    ∫⁻ x, ENNReal.ofReal (g x) / ‖x‖ₑ ^ m ∂mu = ENNReal.ofReal (∫ x, g x / ‖x‖ ^ m ∂mu) := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  rw [ofReal_integral_eq_lintegral_ofReal (integrable_div_norm_pow hm hg hgc)
+    (.of_forall fun x ↦ div_nonneg (hg0 x) (by positivity))]
+  refine lintegral_congr_ae ?_
+  filter_upwards [mu.ae_ne 0] with x hx
+  rw [ENNReal.ofReal_div_of_pos (by positivity), ← ofReal_norm x,
+    ENNReal.ofReal_pow (norm_nonneg x)]
+
 /-- The kernel with pole `x` and exponent `s > -dim E` is integrable on every bounded set. -/
 theorem integrableOn_norm_sub_rpow_of_isBounded {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ) < s)
     {Ω : Set E} (hb : Bornology.IsBounded Ω) (x : E) :
@@ -966,6 +985,31 @@ theorem setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior [Nontrivial E] {s : �
       (ae_of_all _ fun _ => Real.rpow_nonneg (norm_nonneg _) _)).1 hball_ne
   exact (((integrableOn_norm_sub_rpow_ball_iff_integrableOn_norm_rpow_ball x).trans
     (integrableOn_norm_rpow_ball_iff hr)).1 hint).not_ge hs
+
+/-- **Divergence against a nonintegrable power of the distance.** If `s ≤ -dim E` is nonzero and
+`g` is lower semicontinuous at `x` with `g x ≠ 0`, then `∫ ‖x - y‖ ^ s * g y dy = ∞`. In dimension
+zero this is `0 ^ s * g x = ∞`, which needs `s ≠ 0`. -/
+theorem _root_.LowerSemicontinuousAt.lintegral_enorm_sub_rpow_mul_eq_top {g : E → ℝ≥0∞} {x : E}
+    (hg : LowerSemicontinuousAt g x) (h0 : g x ≠ 0) {s : ℝ} (hs0 : s ≠ 0)
+    (hs : s ≤ -(Module.finrank ℝ E : ℝ)) : ∫⁻ y, ‖x - y‖ₑ ^ s * g y ∂mu = ∞ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have hs' : s < 0 := (hs.trans (by simp)).lt_of_ne hs0
+    have h (y : E) : ‖x - y‖ₑ ^ s * g y = ∞ := by
+      simp [Subsingleton.elim y x, ENNReal.zero_rpow_of_neg hs', ENNReal.top_mul h0]
+    simp [h, ENNReal.top_mul, NeZero.ne mu]
+  exact hg.lintegral_mul_eq_top h0 fun S hS ↦
+    setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior hs (mem_interior_iff_mem_nhds.2 hS)
+
+/-- **Divergence against a nonintegrable inverse power of the norm.** If `m ≥ 1` is at least the
+dimension and `g` is lower semicontinuous at the origin with `g 0 ≠ 0`, then
+`∫ g x / ‖x‖ ^ m = ∞`. This is the case `x = 0`, `s = -m` of
+`LowerSemicontinuousAt.lintegral_enorm_sub_rpow_mul_eq_top`. -/
+theorem _root_.LowerSemicontinuousAt.lintegral_div_enorm_pow_eq_top {g : E → ℝ≥0∞}
+    (hg : LowerSemicontinuousAt g 0) (h0 : g 0 ≠ 0) {m : ℕ} (hm0 : m ≠ 0)
+    (hm : Module.finrank ℝ E ≤ m) : ∫⁻ x, g x / ‖x‖ₑ ^ m ∂mu = ∞ := by
+  have hs : -(m : ℝ) ≤ -(Module.finrank ℝ E : ℝ) := neg_le_neg (by exact_mod_cast hm)
+  simpa [ENNReal.rpow_neg, div_eq_mul_inv, mul_comm] using
+    hg.lintegral_enorm_sub_rpow_mul_eq_top (mu := mu) h0 (by simpa using hm0) hs
 
 /-- If `-dim E < s`, the average of `y ↦ ‖x - y‖ₑ ^ s` over a ball about `x` is finite. -/
 theorem setLAverage_ball_enorm_sub_rpow_lt_top {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ) < s)

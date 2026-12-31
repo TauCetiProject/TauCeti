@@ -124,11 +124,8 @@ theorem _root_.ContMDiffMap.circleGaugeGenerator_apply (ξ : C^∞⟮I, M; ℝ�
 `t = 0` is the infinitesimal generator `ξ_a = -dξ`. -/
 theorem circleGaugeAction_circleExp_smul (ξ : C^∞⟮I, M; ℝ⟯) (t : ℝ) (a : SmoothForm I M ℝ 1) :
     circleGaugeAction (t • ξ).circleExp a = a + t • ξ.circleGaugeGenerator := by
-  have hξ : SmoothForm.ofFunction (t • ξ) = t • SmoothForm.ofFunction (I := I) ξ :=
-    Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
-      simp [RoughForm.ofFunction_apply])
-  rw [circleGaugeAction_apply, ContMDiffMap.circleLogDeriv_circleExp, hξ, map_smul,
-    ξ.circleGaugeGenerator_def, smul_neg, sub_eq_add_neg]
+  rw [circleGaugeAction_apply, ContMDiffMap.circleLogDeriv_circleExp, SmoothForm.ofFunction_smul,
+    map_smul, ξ.circleGaugeGenerator_def, smul_neg, sub_eq_add_neg]
 
 /-- **The stabilizer of a connection is the constant gauge group.** On a connected manifold a gauge
 transformation fixes a connection exactly when it is a constant map to `U(1)`. In particular the

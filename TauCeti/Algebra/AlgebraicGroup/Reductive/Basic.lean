@@ -73,6 +73,13 @@ def reductiveCommHopfAlgProperty (k : Type u) [Field k] :
   geometricNormalSubgroupFreeCommHopfAlgProperty k
     (smoothUnipotentCommHopfAlgProperty (AlgebraicClosure k))
 
+/-- Reductivity is the geometric normal-subgroup-freeness property for smooth unipotent
+subgroups. -/
+theorem reductiveCommHopfAlgProperty_def (k : Type u) [Field k] :
+    reductiveCommHopfAlgProperty k = geometricNormalSubgroupFreeCommHopfAlgProperty k
+      (smoothUnipotentCommHopfAlgProperty (AlgebraicClosure k)) :=
+  (rfl)
+
 /-- Reductivity means smoothness, geometric connectedness, and absence of nontrivial connected
 normal smooth unipotent closed subgroups after extension to an algebraic closure. -/
 @[simp]

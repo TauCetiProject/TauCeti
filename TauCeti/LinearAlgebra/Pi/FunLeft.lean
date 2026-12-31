@@ -38,6 +38,7 @@ block (`κ = Unit`) these are the characters smooth up to a twist `ψ₀ ∘ det
 
 ## Main results
 
+* `LinearMap.funLeft_eq_comp`: `LinearMap.funLeft R M b u` is the composite `u ∘ b`.
 * `LinearMap.mem_range_funLeft_iff`: a tuple is of the form `u ∘ b` exactly when it factors
   through `b`, that is, when it is constant on each block.
 * `Submodule.mem_pi_sup_range_funLeft_iff`: a tuple `v` lies in
@@ -74,6 +75,10 @@ open Function Module Set
 namespace LinearMap
 
 variable (R : Type*) (M : Type*) {ι κ : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+
+/-- `LinearMap.funLeft R M b` is precomposition with `b`. -/
+theorem funLeft_eq_comp (b : ι → κ) (u : κ → M) : funLeft R M b u = u ∘ b :=
+  rfl
 
 /-- A tuple `v : ι → M` is of the form `u ∘ b` exactly when it factors through `b`, that is, when
 `v i = v j` whenever `b i = b j`. -/
