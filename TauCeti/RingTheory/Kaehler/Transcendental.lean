@@ -28,11 +28,8 @@ injective. This applies also to extensions of infinite transcendence degree.
   algebraicity in characteristic zero.
 * `Transcendental.exists_derivation_apply_eq_one`: a transcendental element admits a
   field-valued derivation sending it to one.
-* `TauCeti.D_ne_zero_iff_transcendental`: nonvanishing of the universal differential
-  characterizes transcendence in characteristic zero.
-* `TauCeti.exists_derivation_apply_ne_zero_iff_transcendental`,
-  `TauCeti.forall_derivation_apply_eq_zero_iff_isAlgebraic`: field-valued derivations detect
-  transcendence and algebraicity in characteristic zero.
+* `TauCeti.exists_derivation_apply_ne_zero_iff_transcendental`: field-valued derivations detect
+  transcendence in characteristic zero.
 -/
 
 public section
@@ -64,26 +61,14 @@ theorem Transcendental.exists_derivation_apply_eq_one (hx : Transcendental k x) 
     (TauCeti.D_eq_zero_iff_isAlgebraic.not.mpr hx)
   exact ⟨ℓ.compDer (D k F), hℓ⟩
 
-/-- An element of a field extension in characteristic zero has nonzero universal differential
-exactly when it is transcendental over the base. -/
-theorem TauCeti.D_ne_zero_iff_transcendental : D k F x ≠ 0 ↔ Transcendental k x :=
-  TauCeti.D_eq_zero_iff_isAlgebraic.not
-
 /-- In characteristic zero, an element of a field extension is transcendental over the base
 if and only if some field-valued derivation is nonzero on it. -/
 theorem TauCeti.exists_derivation_apply_ne_zero_iff_transcendental :
     (∃ δ : Derivation k F F, δ x ≠ 0) ↔ Transcendental k x := by
   constructor
   · rintro ⟨δ, hδ⟩
-    refine TauCeti.D_ne_zero_iff_transcendental.mp fun h ↦ hδ ?_
+    refine TauCeti.transcendental_of_D_ne_zero fun h ↦ hδ ?_
     rw [← δ.liftKaehlerDifferential_comp_D, h, map_zero]
   · intro hx
     obtain ⟨δ, hδ⟩ := hx.exists_derivation_apply_eq_one
     exact ⟨δ, by rw [hδ]; exact one_ne_zero⟩
-
-/-- In characteristic zero, an element of a field extension is algebraic over the base if and
-only if every field-valued derivation vanishes on it. -/
-theorem TauCeti.forall_derivation_apply_eq_zero_iff_isAlgebraic :
-    (∀ δ : Derivation k F F, δ x = 0) ↔ IsAlgebraic k x := by
-  rw [← not_iff_not, not_forall]
-  exact TauCeti.exists_derivation_apply_ne_zero_iff_transcendental
