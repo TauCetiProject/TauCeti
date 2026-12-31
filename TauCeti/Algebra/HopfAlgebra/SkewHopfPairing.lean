@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.Coop
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
-public import TauCeti.Algebra.HopfAlgebra.Antipode
+public import TauCeti.Algebra.HopfAlgebra.InverseAntipode
 import TauCeti.Algebra.Coalgebra.Contraction
 import TauCeti.Algebra.Coalgebra.Convolution.TensorProduct
 
@@ -462,6 +462,14 @@ theorem apply_antipode_antipode (a : A) (b : B) :
   have he : f = φ.convPairing R := by
     rw [← mul_one f, ← φ.convPairingInv_mul_convPairing R, ← mul_assoc, h, one_mul]
   simpa [f] using congr($he (a ⊗ₜ b))
+
+/-- When the antipode of `A` is bijective, the antipode of `B` is adjoint to its inverse:
+`φ(a, S b) = φ(S⁻¹ a, b)`. -/
+theorem apply_antipode_right (hS : Function.Bijective (HopfAlgebra.antipode R : A →ₗ[R] A))
+    (a : A) (b : B) :
+    φ a (HopfAlgebra.antipode R b) = φ (TauCeti.HopfAlgebra.inverseAntipode hS a) b := by
+  rw [← φ.apply_antipode_antipode (TauCeti.HopfAlgebra.inverseAntipode hS a),
+    TauCeti.HopfAlgebra.antipode_inverseAntipode]
 
 end HopfAlgebra
 

@@ -8,10 +8,10 @@ module
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.SmashProduct
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+import TauCeti.Algebra.Bialgebra.OfAlgHom
 import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.Algebra.HopfAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
-import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Smash products with monoid algebras
@@ -185,87 +185,32 @@ theorem counitAlgHom_includeH (x : R[M]) : counitAlgHom φ (includeH x) = counit
 
 variable {φ}
 
-/-- Coassociativity of `comulAlgHom φ` along an algebra map out of a bialgebra that intertwines
-the comultiplications. -/
-private theorem coassoc_comp {C : Type*} [Semiring C] [Bialgebra R C]
-    (f : C →ₐ[R] SmashProduct (ofBialgMonoidHom φ))
-    (hf : ∀ c, comulAlgHom φ (f c) = Algebra.TensorProduct.map f f (comul c)) :
-    ((Algebra.TensorProduct.assoc R R R _ _ _).toAlgHom.comp
-      ((Algebra.TensorProduct.map (comulAlgHom φ) (.id R _)).comp (comulAlgHom φ))).comp f =
-      ((Algebra.TensorProduct.map (.id R _) (comulAlgHom φ)).comp (comulAlgHom φ)).comp f := by
-  have h₁ (t : C ⊗[R] C) : Algebra.TensorProduct.map (comulAlgHom φ) (.id R _)
-      (Algebra.TensorProduct.map f f t) = TensorProduct.map
-        (TensorProduct.map f.toLinearMap f.toLinearMap) f.toLinearMap (comul.rTensor C t) := by
-    induction t using TensorProduct.inductionOn with
-    | tmul a b => simp [hf, Algebra.TensorProduct.map_apply_eq_map f f]
-    | add s t hs ht => simp only [map_add, hs, ht]
-  have h₂ (t : C ⊗[R] C) : Algebra.TensorProduct.map (.id R _) (comulAlgHom φ)
-      (Algebra.TensorProduct.map f f t) = TensorProduct.map f.toLinearMap
-        (TensorProduct.map f.toLinearMap f.toLinearMap) (comul.lTensor C t) := by
-    induction t using TensorProduct.inductionOn with
-    | tmul a b => simp [hf, Algebra.TensorProduct.map_apply_eq_map f f]
-    | add s t hs ht => simp only [map_add, hs, ht]
-  refine AlgHom.ext fun c => ?_
-  simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
-  rw [hf, h₁, h₂, ← coassoc_apply]
-  exact congr($(TensorProduct.map_map_comp_assoc_eq f.toLinearMap f.toLinearMap f.toLinearMap)
-    (comul.rTensor C (comul c))).symm
-
-/-- The left counit law of `comulAlgHom φ` along an algebra map out of a bialgebra that
-intertwines the comultiplications and the counits. -/
-private theorem rTensor_counit_comp {C : Type*} [Semiring C] [Bialgebra R C]
-    (f : C →ₐ[R] SmashProduct (ofBialgMonoidHom φ))
-    (hf : ∀ c, comulAlgHom φ (f c) = Algebra.TensorProduct.map f f (comul c))
-    (hε : ∀ c, counitAlgHom φ (f c) = counit c) :
-    ((Algebra.TensorProduct.map (counitAlgHom φ) (.id R _)).comp (comulAlgHom φ)).comp f =
-      (Algebra.TensorProduct.lid R _).symm.toAlgHom.comp f := by
-  have h (t : C ⊗[R] C) : Algebra.TensorProduct.map (counitAlgHom φ) (.id R _)
-      (Algebra.TensorProduct.map f f t) = f.toLinearMap.lTensor R (counit.rTensor C t) := by
-    induction t using TensorProduct.inductionOn with
-    | tmul a b => simp [hε]
-    | add s t hs ht => simp only [map_add, hs, ht]
-  refine AlgHom.ext fun c => ?_
-  simp [hf, h, rTensor_counit_comul]
-
-/-- The right counit law of `comulAlgHom φ` along an algebra map out of a bialgebra that
-intertwines the comultiplications and the counits. -/
-private theorem lTensor_counit_comp {C : Type*} [Semiring C] [Bialgebra R C]
-    (f : C →ₐ[R] SmashProduct (ofBialgMonoidHom φ))
-    (hf : ∀ c, comulAlgHom φ (f c) = Algebra.TensorProduct.map f f (comul c))
-    (hε : ∀ c, counitAlgHom φ (f c) = counit c) :
-    ((Algebra.TensorProduct.map (.id R _) (counitAlgHom φ)).comp (comulAlgHom φ)).comp f =
-      (Algebra.TensorProduct.rid R R _).symm.toAlgHom.comp f := by
-  have h (t : C ⊗[R] C) : Algebra.TensorProduct.map (.id R _) (counitAlgHom φ)
-      (Algebra.TensorProduct.map f f t) = f.toLinearMap.rTensor R (counit.lTensor C t) := by
-    induction t using TensorProduct.inductionOn with
-    | tmul a b => simp [hε]
-    | add s t hs ht => simp only [map_add, hs, ht]
-  refine AlgHom.ext fun c => ?_
-  simp [hf, h, lTensor_counit_comul]
-
 variable (φ) in
 /-- Coassociativity of the comultiplication of `H # R[M]`. -/
 theorem coassoc_comulAlgHom :
     (Algebra.TensorProduct.assoc R R R _ _ _).toAlgHom.comp
       ((Algebra.TensorProduct.map (comulAlgHom φ) (.id R _)).comp (comulAlgHom φ)) =
       (Algebra.TensorProduct.map (.id R _) (comulAlgHom φ)).comp (comulAlgHom φ) :=
-  algHom_ext (coassoc_comp _ (comulAlgHom_includeA φ)) (coassoc_comp _ (comulAlgHom_includeH φ))
+  algHom_ext (AlgHom.coassoc_comp_of_comul _ (comulAlgHom_includeA φ))
+    (AlgHom.coassoc_comp_of_comul _ (comulAlgHom_includeH φ))
 
 variable (φ) in
 /-- The left counit law of `H # R[M]`. -/
 theorem map_counitAlgHom_id_comp_comulAlgHom :
     (Algebra.TensorProduct.map (counitAlgHom φ) (.id R _)).comp (comulAlgHom φ) =
       (Algebra.TensorProduct.lid R (SmashProduct (ofBialgMonoidHom φ))).symm.toAlgHom :=
-  algHom_ext (rTensor_counit_comp _ (comulAlgHom_includeA φ) (counitAlgHom_includeA φ))
-    (rTensor_counit_comp _ (comulAlgHom_includeH φ) (counitAlgHom_includeH φ))
+  algHom_ext
+    (AlgHom.map_counit_id_comp_of_comul _ (comulAlgHom_includeA φ) (counitAlgHom_includeA φ))
+    (AlgHom.map_counit_id_comp_of_comul _ (comulAlgHom_includeH φ) (counitAlgHom_includeH φ))
 
 variable (φ) in
 /-- The right counit law of `H # R[M]`. -/
 theorem map_id_counitAlgHom_comp_comulAlgHom :
     (Algebra.TensorProduct.map (.id R _) (counitAlgHom φ)).comp (comulAlgHom φ) =
       (Algebra.TensorProduct.rid R R (SmashProduct (ofBialgMonoidHom φ))).symm.toAlgHom :=
-  algHom_ext (lTensor_counit_comp _ (comulAlgHom_includeA φ) (counitAlgHom_includeA φ))
-    (lTensor_counit_comp _ (comulAlgHom_includeH φ) (counitAlgHom_includeH φ))
+  algHom_ext
+    (AlgHom.map_id_counit_comp_of_comul _ (comulAlgHom_includeA φ) (counitAlgHom_includeA φ))
+    (AlgHom.map_id_counit_comp_of_comul _ (comulAlgHom_includeH φ) (counitAlgHom_includeH φ))
 
 variable (φ) in
 /-- The bialgebra structure of the smash product `H # R[M]` for an action of `M` on `H` by

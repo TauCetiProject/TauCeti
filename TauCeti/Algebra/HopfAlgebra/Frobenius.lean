@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.HopfAlgebra.Integral
 public import TauCeti.Algebra.HopfAlgebra.Cointegral.Existence
 public import TauCeti.Algebra.HopfAlgebra.HopfModule.Dual
+public import TauCeti.Algebra.HopfAlgebra.Opposite
 public import TauCeti.Algebra.Algebra.Frobenius.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Algebra.Module.Injective.Frobenius
@@ -45,7 +46,8 @@ for any finite-dimensional Hopf algebra `H` over a field `k`:
   integrals in `H` are one-dimensional;
 * `TauCeti.exists_isLeftCointegral_apply_eq_one`: every nonzero left integral is normalized by a
   left cointegral;
-* `TauCeti.antipode_bijective`: the antipode of `H` is bijective;
+* `TauCeti.antipode_bijective`: the antipode of `H` is bijective, so the co-opposite of `H` is a
+  Hopf algebra too (`TauCeti.Coop.instHopfAlgebra`);
 * `TauCeti.moduleInjective_self_of_hopfAlgebra` and
   `TauCeti.moduleInjective_op_self_of_hopfAlgebra`: `H` is left and right self-injective.
 * `TauCeti.moduleProjective_iff_moduleInjective_of_hopfAlgebra`: projective and injective left
@@ -332,6 +334,11 @@ algebra over a field is bijective. -/
 theorem antipode_bijective : Function.Bijective (antipode k : H →ₗ[k] H) := by
   obtain ⟨φ, hφ, h0⟩ := exists_isRightCointegral_ne_zero k H
   exact (LinearMap.isRightInvariantIntegral_iff_isRightCointegral.mpr hφ).antipode_bijective h0
+
+/-- The co-opposite of a finite-dimensional Hopf algebra is a Hopf algebra, with antipode `S⁻¹`
+(`TauCeti.Coop.antipode_mk_hopfAlgebra`). -/
+noncomputable instance Coop.instHopfAlgebra : HopfAlgebra k (Coop H) :=
+  Coop.hopfAlgebra (antipode_bijective k H)
 
 include k in
 /-- Every finite-dimensional Hopf algebra over a field is left self-injective. -/

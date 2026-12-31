@@ -18,6 +18,8 @@ For a Hopf algebra `H` over a commutative semiring `R`:
   whose antipode is induced directly from the antipode `S` of `H`.
 * When the antipode `S` of `H` is bijective, `Hᵐᵒᵖ` (`MulOpposite.hopfAlgebra`) carries a Hopf
   algebra structure whose antipode is induced by `S⁻¹` (`TauCeti.HopfAlgebra.inverseAntipode`).
+* When the antipode `S` of `H` is bijective, the co-opposite `TauCeti.Coop H` is also a Hopf algebra
+  with antipode `S⁻¹` (`TauCeti.Coop.hopfAlgebra`).
 * A coalgebra map `i : E → H` gives the coalgebra map `S ∘ i : Coop E → H`
   (`CoalgHom.antipodeComp`).
 
@@ -27,6 +29,7 @@ For a Hopf algebra `H` over a commutative semiring `R`:
   anti-multiplicative linear equivalence.
 * `MulOpposite.instHopfAlgebraCoop`: the `HopfAlgebra` instance on `(Coop H)ᵐᵒᵖ`.
 * `MulOpposite.hopfAlgebra`: the `HopfAlgebra` structure on `Hᵐᵒᵖ` when `S` is bijective.
+* `TauCeti.Coop.hopfAlgebra`: the `HopfAlgebra` structure on `Coop H` when `S` is bijective.
 * `CoalgHom.antipodeComp`: a coalgebra map into `H` followed by the antipode, as a coalgebra map out
   of the co-opposite coalgebra.
 -/
@@ -186,6 +189,40 @@ theorem antipode_op_hopfAlgebra
   rfl
 
 end MulOpposite
+
+namespace TauCeti.Coop
+
+variable {R H : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+
+/-- When the antipode `S` of `H` is bijective, the co-opposite `Coop H` is a Hopf algebra with
+antipode `S⁻¹`. -/
+@[instance_reducible]
+noncomputable def hopfAlgebra (hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H)) :
+    HopfAlgebra R (Coop H) where
+  antipode := (linearEquiv R H).symm.toLinearMap ∘ₗ TauCeti.HopfAlgebra.inverseAntipode hS ∘ₗ
+    (linearEquiv R H).toLinearMap
+  mul_antipode_rTensor_comul := by
+    ext x : 1
+    induction x with | mk a =>
+    have h := congrArg (algEquiv R H).symm
+      (TauCeti.HopfAlgebra.mul_inverseAntipode_rTensor_comm_comul_apply hS a)
+    simpa [comul_mk, ← (Coalgebra.Repr.arbitrary R a).eq, map_sum] using h
+  mul_antipode_lTensor_comul := by
+    ext x : 1
+    induction x with | mk a =>
+    have h := congrArg (algEquiv R H).symm
+      (TauCeti.HopfAlgebra.mul_inverseAntipode_lTensor_comm_comul_apply hS a)
+    simpa [comul_mk, ← (Coalgebra.Repr.arbitrary R a).eq, map_sum] using h
+
+/-- Action of the antipode on `Coop H` under `TauCeti.Coop.hopfAlgebra`. -/
+@[simp]
+theorem antipode_mk_hopfAlgebra
+    (hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H)) (a : H) :
+    letI := hopfAlgebra hS
+    HopfAlgebra.antipode R (mk a) = mk (TauCeti.HopfAlgebra.inverseAntipode hS a) := by
+  simp [HopfAlgebra.antipode]
+
+end TauCeti.Coop
 
 end
 

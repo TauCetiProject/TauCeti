@@ -26,6 +26,8 @@ has this property for all tensors (`LinearMap.sum_tensorComponent_tmul`).
   then `φ(wₘ) pₘ = 0`.
 * `Submodule.FG.exists_forall_sum_tensorComponent_tmul_eq`: the reconstruction of the tensors
   supported on a finitely generated submodule of a projective module.
+* `LinearMap.tensorComponent_mul_eq_sum`: contracting a product in an algebra tensor product against
+  a functional which splits on products as a finite sum.
 -/
 
 public section
@@ -70,3 +72,17 @@ theorem Submodule.FG.exists_forall_sum_tensorComponent_tmul_eq {R W : Type*} [Co
   have := congrArg (v.lTensor M) (LinearMap.sum_tensorComponent_tmul (fun j ↦ Pi.single j 1)
     (fun j ↦ .proj j) (fun x ↦ (pi_eq_sum_univ' x).symm) (c.lTensor M z))
   simpa only [map_sum, LinearMap.lTensor_tmul, LinearMap.tensorComponent_lTensor, hz] using this
+
+/-- Contracting the coefficient of a product in an algebra tensor product `A ⊗ C` against a
+functional which splits on products as `θ (a * b) = ∑ i ∈ s, φ i a * ψ i b` splits the contraction
+accordingly. -/
+theorem LinearMap.tensorComponent_mul_eq_sum {R A C ι : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Semiring C] [Algebra R C] {θ : C →ₗ[R] R} {s : Finset ι} {φ ψ : ι → C →ₗ[R] R}
+    (hθ : ∀ a b, θ (a * b) = ∑ i ∈ s, φ i a * ψ i b) (x y : A ⊗[R] C) :
+    tensorComponent θ (x * y) = ∑ i ∈ s, tensorComponent (φ i) x * tensorComponent (ψ i) y := by
+  induction x using TensorProduct.inductionOn with
+  | add x x' hx hx' => simp only [add_mul, map_add, hx, hx', Finset.sum_add_distrib]
+  | tmul a c =>
+    induction y using TensorProduct.inductionOn with
+    | add y y' hy hy' => simp only [mul_add, map_add, hy, hy', Finset.sum_add_distrib]
+    | tmul b c' => simp [hθ, Finset.sum_smul, smul_smul, mul_comm]
