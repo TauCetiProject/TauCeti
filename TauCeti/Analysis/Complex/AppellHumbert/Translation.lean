@@ -240,8 +240,8 @@ theorem form_eq_iff_exists_eq_add_ofAddChar :
     D.form = D'.form ↔ ∃ ψ : AddChar L Circle, D = D' + ofAddChar ψ := by
   refine ⟨fun h ↦ ⟨⟨fun l ↦ D.semichar l / D'.semichar l, ?_, fun l m ↦ ?_⟩, ?_⟩, ?_⟩
   · simp
-  · rw [D.semichar_add_eq_circleExp_mul_mul, D'.semichar_add_eq_circleExp_mul_mul, h,
-      mul_assoc, mul_assoc, mul_div_mul_left_eq_div, mul_div_mul_comm]
+  · rw [D.semichar_add_eq_circleExp_mul_mul, D'.semichar_add_eq_circleExp_mul_mul, h]
+    simp only [mul_assoc, mul_div_mul_left_eq_div, mul_div_mul_comm]
   · refine AppellHumbertData.ext (h.trans (form_add_ofAddChar D' _).symm) (funext fun l ↦ ?_)
     rw [semichar_add, semichar_ofAddChar, Pi.mul_apply]
     exact (mul_div_cancel _ _).symm

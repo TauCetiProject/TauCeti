@@ -71,7 +71,7 @@ theorem isAppellHumbertMultiplier_semichar (s t : ℝ) :
   obtain ⟨⟨c, hc⟩, d, hd⟩ := mem_gaussianLattice.1 m.property
   have hn' : (n : ℝ) = b * c - a * d := by
     rw [← hn, ZLattice.im_hermitianForm, covolume_gaussianLattice]
-    simp [ha, hb, hc, hd]
+    simp only [mul_im, conj_re, conj_im, ha, hb, hc, hd]
     ring
   -- The exponents differ by `2πi a d`.
   have h : semichar s t (l + m) =
