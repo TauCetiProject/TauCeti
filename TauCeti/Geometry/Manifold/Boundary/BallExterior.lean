@@ -321,10 +321,9 @@ theorem contMDiff_subtypeVal_ballExteriorChartedSpace {k : WithTop ℕ∞}
 
 /-- **The boundary of a ball exterior is the round sphere.** The radial parametrization
 `u ↦ φ (r • u)` identifies the intrinsic boundary of `TauCeti.ballExterior φ r` with the unit
-sphere by a `C^k` diffeomorphism when `X` is a `C^k` manifold, `φ` is an open embedding and
-`r > 0`. Its forward map reads the first component of the inverse bicollar; the
-inverse is the radial parametrization. -/
-def ballExteriorBoundaryDiffeomorph {k : WithTop ℕ∞} [IsManifold (𝓡 (n + 1)) k X]
+sphere by a `C^k` diffeomorphism when `φ` is an open embedding and `r > 0`. Its forward map
+reads the first component of the inverse bicollar; the inverse is the radial parametrization. -/
+def ballExteriorBoundaryDiffeomorph {k : WithTop ℕ∞}
     (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
     letI := hφ.ballExteriorChartedSpace (n := n) hr
     (𝓡∂ (n + 1)).boundary (ballExterior φ r) ≃ₘ^k⟮𝓡 n, 𝓡 n⟯
@@ -338,7 +337,7 @@ def ballExteriorBoundaryDiffeomorph {k : WithTop ℕ∞} [IsManifold (𝓡 (n + 
 /-- The inverse of the ball-exterior boundary diffeomorphism is the radial embedding. -/
 @[simp]
 theorem coe_ballExteriorBoundaryDiffeomorph_symm_apply {k : WithTop ℕ∞}
-    [IsManifold (𝓡 (n + 1)) k X] (hφ : IsOpenEmbedding φ) (hr : 0 < r)
+    (hφ : IsOpenEmbedding φ) (hr : 0 < r)
     (u : sphere (0 : E) 1) :
     letI := hφ.ballExteriorChartedSpace (n := n) hr
     ((hφ.ballExteriorBoundaryDiffeomorph (n := n) (k := k) hr).symm u : X) = φ (r • (u : E)) := by
@@ -350,7 +349,7 @@ theorem coe_ballExteriorBoundaryDiffeomorph_symm_apply {k : WithTop ℕ∞}
 
 /-- The radial embedding of the forward image of a boundary point is that point. -/
 theorem apply_ballExteriorBoundaryDiffeomorph {k : WithTop ℕ∞}
-    [IsManifold (𝓡 (n + 1)) k X] (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
+    (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
     letI := hφ.ballExteriorChartedSpace (n := n) hr
     ∀ x : (𝓡∂ (n + 1)).boundary (ballExterior φ r),
       φ (r • ((hφ.ballExteriorBoundaryDiffeomorph (n := n) (k := k) hr x : sphere (0 : E) 1) : E)) =

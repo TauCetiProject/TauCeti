@@ -807,7 +807,6 @@ private theorem extChartAt_invFunOn_sideBoundary_eq
 open Function in
 /-- The inverse bicollar reads the first component of a boundary point smoothly. -/
 private theorem contMDiff_invFunOn_sideBoundary
-    [IsManifold (𝓡 (n + 1)) k M] [IsManifold (𝓡 n) k N]
     (hb : IsBicollar f b) (hC : b ⁻¹' C = univ ×ˢ Ici 0) (hCo : IsOpen (C \ range f)) :
     letI := hb.sideChartedSpace (n := n) hC hCo
     ContMDiff (𝓡 n) (𝓡 n) k fun x : (𝓡∂ (n + 1)).boundary C =>
@@ -827,11 +826,11 @@ private theorem contMDiff_invFunOn_sideBoundary
     (extChartAt_invFunOn_sideBoundary_eq (n := n) hb hC hCo x hy)
 
 open Function in
-/-- **The boundary of a side of a `C^k` bicollar is `C^k`-diffeomorphic to `N`.**
+/-- **The boundary of a side of a bicollar is `C^k`-diffeomorphic to a `C^k` manifold `N`.**
 The forward map reads the first component of the inverse of `b`; the inverse is `f`, regarded
 as the slice of `b` at normal coordinate zero. -/
 def sideBoundaryDiffeomorph
-    [IsManifold (𝓡 (n + 1)) k M] [IsManifold (𝓡 n) k N]
+    [IsManifold (𝓡 n) k N]
     (hb : IsBicollar f b)
     (hC : b ⁻¹' C = univ ×ˢ Ici 0) (hCo : IsOpen (C \ range f)) :
     letI := hb.sideChartedSpace (n := n) hC hCo
@@ -871,7 +870,7 @@ def sideBoundaryDiffeomorph
 /-- The inverse of the side-boundary diffeomorphism is `f`. -/
 @[simp]
 theorem coe_sideBoundaryDiffeomorph_symm_apply
-    [IsManifold (𝓡 (n + 1)) k M] [IsManifold (𝓡 n) k N]
+    [IsManifold (𝓡 n) k N]
     (hb : IsBicollar f b)
     (hC : b ⁻¹' C = univ ×ˢ Ici 0) (hCo : IsOpen (C \ range f)) (y : N) :
     letI := hb.sideChartedSpace (n := n) hC hCo
@@ -882,7 +881,7 @@ theorem coe_sideBoundaryDiffeomorph_symm_apply
 
 /-- Applying `f` to the forward image of a boundary point gives that point. -/
 theorem apply_sideBoundaryDiffeomorph
-    [IsManifold (𝓡 (n + 1)) k M] [IsManifold (𝓡 n) k N]
+    [IsManifold (𝓡 n) k N]
     (hb : IsBicollar f b)
     (hC : b ⁻¹' C = univ ×ˢ Ici 0) (hCo : IsOpen (C \ range f)) :
     letI := hb.sideChartedSpace (n := n) hC hCo
