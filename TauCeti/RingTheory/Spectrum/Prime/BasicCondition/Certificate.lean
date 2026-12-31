@@ -271,6 +271,16 @@ theorem mem_carrier_toBasicCondition {p : PrimeSpectrum A} :
       (∀ i, P.equations i ∈ p.asIdeal) ∧ P.inequation ∉ p.asIdeal := by
   simp [Ideal.span_le, Set.range_subset_iff]
 
+/-- The kernel of a ring map `ψ` to a semiring without zero divisors lies in a presented condition
+exactly when `ψ` kills the generators of the equations and not the inequation. This is the form of
+`TauCeti.BasicCondition.mem_carrier_ker_iff` in terms of the generators. -/
+theorem mem_carrier_toBasicCondition_ker_iff {K : Type*} [Semiring K] [Nontrivial K]
+    [NoZeroDivisors K] (ψ : A →+* K) :
+    (⟨RingHom.ker ψ, RingHom.ker_isPrime ψ⟩ : PrimeSpectrum A) ∈ P.toBasicCondition.carrier ↔
+      (∀ i, ψ (P.equations i) = 0) ∧ ψ P.inequation ≠ 0 := by
+  rw [mem_carrier_toBasicCondition]
+  simp only [RingHom.mem_ker]
+
 /-- The presentation ideal of a presented condition is spanned by the generators of the equations
 and the relation `s z - 1`. -/
 theorem presentationIdeal_toBasicCondition :

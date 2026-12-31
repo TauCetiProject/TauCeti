@@ -132,6 +132,18 @@ inductive ReductionChain (e : J → σ →₀ ℕ) (H : J → MvPolynomial σ A[
       (next : ReductionChain e H (f - monomial (α - e j) (f.coeff α) * H j)) :
       ReductionChain e H f
 
+omit [DecidableEq σ] [Fintype ι] in
+/-- On the chart, subtracting `f_α x^(α - e) h` from `f`, where the image of `h` has leading
+exponent `e`, subtracts the leading-term multiple `(φ f)_α x^(α - deg (φ h)) φ h` from `φ f`. -/
+private theorem map_sub_monomial_mul {e α : σ →₀ ℕ} {f h : MvPolynomial σ A[X]}
+    (hdeg : m.degree (map P.toBasicCondition.presentationHom h) = e) :
+    map P.toBasicCondition.presentationHom (f - monomial (α - e) (f.coeff α) * h) =
+      map P.toBasicCondition.presentationHom f -
+        monomial (α - m.degree (map P.toBasicCondition.presentationHom h))
+          ((map P.toBasicCondition.presentationHom f).coeff α) *
+          map P.toBasicCondition.presentationHom h := by
+  rw [hdeg, map_sub, map_mul, map_monomial, coeff_map]
+
 /-- **Soundness of reduction chains.** If the images of the `Hⱼ` on the chart are monic with
 leading exponents `eⱼ`, then a reduction chain of `f` shows that `0` is a remainder of the image of
 `f` on division by the images of the `Hⱼ`. -/
@@ -146,14 +158,11 @@ theorem ReductionChain.isRemainder_zero {e : J → σ →₀ ℕ} {H : J → MvP
   | zero w =>
     rw [w.map_eq, map_zero]
   | @step f α j hle hc next ih =>
-    set φ := P.toBasicCondition.presentationHom
     -- On the chart the step subtracts `(φ f)_α x^(α - deg (φ Hⱼ)) φ Hⱼ` from `φ f`.
-    have hnext : map φ (f - monomial (α - e j) (f.coeff α) * H j) =
-        map φ f - monomial (α - m.degree (map φ (H j))) ((map φ f).coeff α) * map φ (H j) := by
-      rw [hdeg, map_sub, map_mul, map_monomial, coeff_map]
+    rw [map_sub_monomial_mul (hdeg j)] at ih
+    set φ := P.toBasicCondition.presentationHom
     have habove (β : σ →₀ ℕ) (hβ : α ≺[m] β) : (map φ f).coeff β = 0 :=
       coeff_map_presentationHom_eq_zero fun hf ↦ hc β hf hβ
-    rw [hnext] at ih
     by_cases hα : (map φ f).coeff α = 0
     · simpa [hα] using ih
     · exact ih.tail (MonomialOrder.divisionStep_sub_monomial_mul ⟨j, rfl⟩ (hmonic j) (hdeg j ▸ hle)
@@ -183,9 +192,7 @@ theorem ReductionChain.nonempty {e : J → σ →₀ ℕ}
   have hstep := MonomialOrder.divisionStep_sub_monomial_mul (r := 0)
     (Set.mem_range_self (f := fun j ↦ map φ (H j)) j) (hmonic j) hle
     (m.coeff_degree_ne_zero_iff.2 h0) habove
-  have hnext : map φ (f - monomial (α - e j) (f.coeff α) * H j) =
-      map φ f - monomial (α - m.degree (map φ (H j))) ((map φ f).coeff α) * map φ (H j) := by
-    rw [hdeg, map_sub, map_mul, map_monomial, coeff_map]
+  have hnext := map_sub_monomial_mul (f := f) (α := α) (hdeg j)
   obtain ⟨c⟩ := ih _ (by rw [← hd, hnext]; exact hstep.withBotDegree_fst_lt) (by
     rw [hnext]
     exact sub_mem hf (Q.mul_mem_left _ (hQ.subset ⟨j, rfl⟩))) rfl
@@ -272,6 +279,7 @@ variable {κ : Type*} [Fintype κ] {F : κ → MvPolynomial σ A} {J : Type w} [
 
 /-- On the chart, a certified basis element has coefficient `1` at its declared leading
 exponent. -/
+@[simp]
 theorem coeff_map_basis_exponent (j : J) :
     (map P.toBasicCondition.presentationHom (w.basis j)).coeff (w.exponent j) = 1 := by
   rw [coeff_map, ← sub_eq_zero, ← map_one P.toBasicCondition.presentationHom, ← map_sub]
@@ -306,9 +314,8 @@ theorem monic_map_basis (j : J) : m.Monic (map P.toBasicCondition.presentationHo
   · rw [MonomialOrder.Monic, MonomialOrder.leadingCoeff, w.degree_map_basis,
       w.coeff_map_basis_exponent]
 
-/-- On the chart, the S-polynomial of two certified basis elements has remainder `0` on division
-by the certified basis. -/
-theorem isRemainder_sPolynomial_zero {j k : J} (hjk : j < k) :
+/-- The certified S-pairs `j < k` have remainder `0` on the chart. -/
+private theorem isRemainder_sPolynomial_zero_of_lt {j k : J} (hjk : j < k) :
     m.IsRemainder (m.sPolynomial (map P.toBasicCondition.presentationHom (w.basis j))
         (map P.toBasicCondition.presentationHom (w.basis k)))
       (Set.range fun j ↦ map P.toBasicCondition.presentationHom (w.basis j)) 0 := by
@@ -318,6 +325,22 @@ theorem isRemainder_sPolynomial_zero {j k : J} (hjk : j < k) :
     (w.monic_map_basis j) (w.monic_map_basis k) (w.degree_map_basis j) (w.degree_map_basis k)]
   exact (w.sPolynomialChain j k hjk).isRemainder_zero w.monic_map_basis w.degree_map_basis
 
+/-- On the chart, the S-polynomial of two certified basis elements has remainder `0` on division
+by the certified basis. -/
+theorem isRemainder_sPolynomial_zero (j k : J) :
+    m.IsRemainder (m.sPolynomial (map P.toBasicCondition.presentationHom (w.basis j))
+        (map P.toBasicCondition.presentationHom (w.basis k)))
+      (Set.range fun j ↦ map P.toBasicCondition.presentationHom (w.basis j)) 0 := by
+  -- The pairs `j < k` are certified; the others follow by symmetry.
+  rcases lt_trichotomy j k with hjk | rfl | hjk
+  · exact w.isRemainder_sPolynomial_zero_of_lt hjk
+  · rw [MonomialOrder.sPolynomial_self, MonomialOrder.isRemainder_zero_left_iff]
+  · have h := (MonomialOrder.isRemainder_zero_iff_hasTRepresentation.1
+      (w.isRemainder_sPolynomial_zero_of_lt hjk)).smul (-1)
+    rw [neg_one_smul] at h
+    rwa [MonomialOrder.isRemainder_zero_iff_hasTRepresentation,
+      MonomialOrder.sPolynomial_antisymm, MonomialOrder.degree_neg]
+
 /-- The certified basis generates the extension of the ideal to the coordinate ring. -/
 theorem span_range_map_basis :
     Ideal.span (Set.range fun j ↦ map P.toBasicCondition.presentationHom (w.basis j)) =
@@ -325,14 +348,8 @@ theorem span_range_map_basis :
   rw [map_span_range_eq_span_range_map_C]
   refine le_antisymm (Ideal.span_le.2 (Set.range_subset_iff.2 fun j ↦ ?_))
     (Ideal.span_le.2 (Set.range_subset_iff.2 fun j ↦ ?_))
-  · rw [(w.basisCertificate j).map_eq, map_sum]
-    refine sum_mem fun i _ ↦ ?_
-    rw [map_mul]
-    exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨i, rfl⟩)
-  · rw [(w.generatorCertificate j).map_eq, map_sum]
-    refine sum_mem fun i _ ↦ ?_
-    rw [map_mul]
-    exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨i, rfl⟩)
+  · exact exists_nonempty_polynomialEqCertificate_sum_iff.1 ⟨_, ⟨w.basisCertificate j⟩⟩
+  · exact exists_nonempty_polynomialEqCertificate_sum_iff.1 ⟨_, ⟨w.generatorCertificate j⟩⟩
 
 /-- **Soundness of branch certificates on the chart.** On a nonempty chart, the certified basis is
 a reduced monic Gröbner basis of the extension of the ideal to the coordinate ring. -/
@@ -341,18 +358,11 @@ theorem isReducedGroebnerBasis [Nontrivial P.toBasicCondition.coordinateRing] :
       (Set.range fun j ↦ map P.toBasicCondition.presentationHom (w.basis j))
       ((Ideal.span (Set.range F)).map (map P.toBasicCondition.coefficientMap)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · -- Buchberger's criterion, with the S-pairs `j < k` certified and the others by symmetry.
+  · -- Buchberger's criterion.
     rw [← w.span_range_map_basis, m.isGroebnerBasis_span_iff_isRemainder_sPolynomial_zero
       (by rintro _ ⟨j, rfl⟩ -; exact (w.monic_map_basis j).isUnit_leadingCoeff)]
     rintro _ ⟨j, rfl⟩ _ ⟨k, rfl⟩
-    rcases lt_trichotomy j k with hjk | rfl | hjk
-    · exact w.isRemainder_sPolynomial_zero hjk
-    · rw [MonomialOrder.sPolynomial_self, MonomialOrder.isRemainder_zero_left_iff]
-    · have h := (MonomialOrder.isRemainder_zero_iff_hasTRepresentation.1
-        (w.isRemainder_sPolynomial_zero hjk)).smul (-1)
-      rw [neg_one_smul] at h
-      rwa [MonomialOrder.isRemainder_zero_iff_hasTRepresentation,
-        MonomialOrder.sPolynomial_antisymm, MonomialOrder.degree_neg]
+    exact w.isRemainder_sPolynomial_zero j k
   · rintro _ ⟨j, rfl⟩
     exact (w.monic_map_basis j).ne_zero
   · rintro _ ⟨j, rfl⟩
@@ -409,8 +419,7 @@ theorem isGroebnerBasis_map {K : Type*} [Field K] (ψ : A →+* K)
     (hψ : ∀ i, ψ (P.equations i) = 0) (hs : ψ P.inequation ≠ 0) :
     m.IsGroebnerBasis (map ψ '' Set.range w.numerator) ((Ideal.span (Set.range F)).map (map ψ)) :=
   (m.isGroebnerBasis_map_iff_fiberIdeal _ ⟨_, RingHom.ker_isPrime ψ⟩ _ ψ rfl).2
-    (w.isGroebnerBasis_fiberIdeal (P.mem_carrier_toBasicCondition.2
-      ⟨fun i ↦ RingHom.mem_ker.2 (hψ i), fun h ↦ hs (RingHom.mem_ker.1 h)⟩))
+    (w.isGroebnerBasis_fiberIdeal ((P.mem_carrier_toBasicCondition_ker_iff ψ).2 ⟨hψ, hs⟩))
 
 /-- The branch of a comprehensive Gröbner system defined by a branch certificate: the presented
 condition with the certified numerators. -/
@@ -464,10 +473,11 @@ private theorem exists_generation_certificates {basis : J → MvPolynomial σ A[
         exact Ideal.mem_map_of_mem _ (Ideal.subset_span (Set.mem_range_self i)))
     exact ⟨b, hb⟩
 
-/-- **Existence of branch certificates.** Let the images on the chart of `P` of an injective family
-`H` be a reduced monic Gröbner basis of the extension of the ideal generated by `F`, and let `gⱼ`
-be elements of that ideal mapping to `s^{nⱼ} Hⱼ` on the chart. Then there is a branch certificate
-whose basis represents `H` and whose numerators are the `gⱼ`. -/
+/-- **Existence of branch certificates.** Let `H` be an injective family of polynomials over the
+coordinate ring of `P` whose members form a reduced monic Gröbner basis of the extension of the
+ideal generated by `F`, and let `gⱼ` be elements of that ideal whose images over the coordinate
+ring are `s^{nⱼ} Hⱼ`. Then there is a branch certificate whose basis represents `H` and whose
+numerators are the `gⱼ`. -/
 theorem exists_branchCertificate
     {H : J → MvPolynomial σ P.toBasicCondition.coordinateRing}
     (hinj : Function.Injective H)
@@ -584,16 +594,12 @@ theorem existsUnique_isGroebnerBasis_map [Fintype L]
       m.IsGroebnerBasis (map ψ '' Set.range (w l).numerator)
         ((Ideal.span (Set.range F)).map (map ψ)) := by
   -- The conditions satisfied by `ψ` are those whose carrier contains the kernel of `ψ`.
-  have hmem (l : L) : ((∀ i, ψ ((P l).equations i) = 0) ∧ ψ (P l).inequation ≠ 0) ↔
-      (⟨RingHom.ker ψ, RingHom.ker_isPrime ψ⟩ : PrimeSpectrum A) ∈
-        (P l).toBasicCondition.carrier := by
-    rw [mem_carrier_toBasicCondition]
-    simp only [RingHom.mem_ker]
   obtain ⟨l, hl⟩ := hcov.forall_exists_mem_carrier ⟨RingHom.ker ψ, RingHom.ker_isPrime ψ⟩
-  have hψ := (hmem l).2 hl
+  have hψ := ((P l).mem_carrier_toBasicCondition_ker_iff ψ).1 hl
   refine ⟨l, ⟨hψ, (w l).isGroebnerBasis_map ψ hψ.1 hψ.2⟩, fun l' ⟨hψ', _⟩ ↦ ?_⟩
   by_contra hne
-  exact Set.disjoint_left.1 (hdisj.pairwise_disjoint hne) ((hmem l').1 hψ') hl
+  exact Set.disjoint_left.1 (hdisj.pairwise_disjoint hne)
+    (((P l').mem_carrier_toBasicCondition_ker_iff ψ).2 hψ') hl
 
 end BranchCertificate
 
