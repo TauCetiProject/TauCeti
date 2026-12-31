@@ -321,8 +321,10 @@ theorem dimension_wittIwahoriLocus_inr_mul_inl_mul_inr
     dimension (wittIwahoriLocus.{u} r b (inr x * inl a * inr y)).toFunctor =
       dimension (wittIwahoriLocus.{u} r b (inr (y * x) * inl a)).toFunctor := by
   classical
-  have h₁ := iwahoriWeylLength_inr_mul_inl_mul_inr_add_length.{0} ha x hy
-  have h₂ := iwahoriWeylLength_inr_mul_inl.{0} ha (y * x)
+  have h₁ :=
+    iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr_add_length.{0}
+      ha x hy
+  have h₂ := iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl.{0} ha (y * x)
   have hle : ℓ(inr x * inl a * inr y) ≤ ℓ(inr (y * x) * inl a) := by omega
   -- The reduction preserves the length, and adjacent transpositions are affine simple reflections.
   have h := ((twistedReduces_inr_mul_inl_mul_inr_iff.{0} ha x hy).2 hxy).hasReductionPath hle
@@ -337,10 +339,15 @@ theorem hasDimensionAdvantage_inr_mul_inl_mul_inr :
       HasDimensionAdvantage p r k (inr (y * x) * inl a) (inr x * inl a * inr y) := by
   have hdim := dimension_wittIwahoriLocus_inr_mul_inl_mul_inr (p := p) (r := r) (k := k)
     (x := x) ha hy hxy
-  have h₁ := iwahoriWeylLength_inr_mul_inl_mul_inr_add_length.{0} ha x hy
-  have h₂ := iwahoriWeylLength_inr_mul_inl.{0} ha (y * x)
-  have h₃ := ncard_inversions_finiteFactor_inr_mul_inl_mul_inr.{0} ha x hy
-  have h₄ := ncard_inversions_finiteFactor_inr_mul_inl.{0} ha (y * x)
+  have h₁ :=
+    iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr_add_length.{0}
+      ha x hy
+  have h₂ := iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl.{0} ha (y * x)
+  have h₃ :=
+    ncard_inversions_finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr.{0}
+      ha x hy
+  have h₄ :=
+    ncard_inversions_finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl.{0} ha (y * x)
   exact ⟨hasDimensionAdvantage_of_dimension_le (fun b ↦ (hdim b).ge) (by omega),
     hasDimensionAdvantage_of_dimension_le (fun b ↦ (hdim b).le) (by omega)⟩
 
@@ -364,13 +371,17 @@ theorem hasDimensionAdvantage_inr_swap_mul_mul_inl {j : Fin n} (hj : a j.castSuc
   have hs : len (swap j.castSucc j.succ) = 1 := by
     rw [← BraidGroup.transposition_eq_swap_castSucc_succ, ← permCoxeterSystem_simple,
       CoxeterSystem.length_simple]
-  have h₁ := iwahoriWeylLength_inr_mul_inl_mul_inr_add_length.{0} ha x hinv
-  have h₂ := iwahoriWeylLength_inr_mul_inl.{0} ha (swap j.castSucc j.succ * x)
+  have h₁ :=
+    iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_mul_inr_add_length.{0}
+      ha x hinv
+  have h₂ :=
+    iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl.{0} ha
+      (swap j.castSucc j.succ * x)
   have h := hasDimensionAdvantage_affineSimpleReflection_mul_right (p := p) (r := r) (k := k)
     (t := some j) (w := inr (swap j.castSucc j.succ * x) * inl a)
   rw [affineSimpleReflection_some, hmul,
-    ncard_inversions_finiteFactor_inr_mul_inl ha,
-    ncard_inversions_finiteFactor_inr_mul_inl ha] at h
+    ncard_inversions_finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl ha,
+    ncard_inversions_finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl ha] at h
   exact h (by omega) hx.le
 
 /-- **Removing a left factor.** Let `a` be a decreasing vector, and let `u` be a product of
@@ -413,8 +424,10 @@ theorem dimension_add_length_le_dimension_wittIwahoriLocus_inr_mul_mul_inl
   classical
   have h := hasDimensionAdvantage_iff_forall_exists_natCast_le.1
     (hasDimensionAdvantage_inr_mul_mul_inl (p := p) (r := r) (k := k) ha hu hux) b
-  rw [iwahoriWeylLength_inr_mul_inl ha, iwahoriWeylLength_inr_mul_inl ha,
-    ncard_inversions_finiteFactor_inr_mul_inl ha, ncard_inversions_finiteFactor_inr_mul_inl ha,
+  rw [iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl ha,
+    iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl ha,
+    ncard_inversions_finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl ha,
+    ncard_inversions_finiteFactor_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl ha,
     hux] at h
   simpa only [Nat.cast_one, one_mul, Nat.cast_zero, add_zero] using
     (ENat.WithBot.natCast_mul_add_natCast_le_iff one_ne_zero (B := 0)).2 fun d hd ↦ by
