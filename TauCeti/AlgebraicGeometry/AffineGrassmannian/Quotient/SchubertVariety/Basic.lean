@@ -42,8 +42,10 @@ The closure is defined as a subfunctor. We do not prove here that it is represen
 * `TauCeti.HopfAlgebra.positiveLoopPerm_mem_positiveLoopOrbitClosure_iff`: stability under `L⁺G`.
 * `TauCeti.HopfAlgebra.positiveLoopOrbitClosure_le_positiveLoopOrbitClosure_iff`: the closure for
   `x` contains the closure for `y` exactly when it contains the point `y`.
-* `TauCeti.HopfAlgebra.isConstantLoopStable_positiveLoopOrbitClosure`: stability under constant
-  loops, which is the hypothesis of the weight decomposition of tangent spaces.
+* `TauCeti.HopfAlgebra.isConstantLoopStable_positiveLoopOrbitClosure` and
+  `TauCeti.HopfAlgebra.isConstantLoopStable_positiveLoopOrbitClosure_of_projective`: stability under
+  constant loops, which is the hypothesis of the weight decomposition of tangent spaces. The second
+  does not assume that the coordinate ring of `L⁺G` is projective.
 
 ## References
 
@@ -163,6 +165,38 @@ theorem positiveLoopOrbitClosure_le_iff_of_isReduced [IsReduced (positiveLoopHop
   have := Z.map (CommAlgCat.ofHom φ.ofConv).op.op hu
   rwa [Set.mem_preimage, loopGrassmannian_map_positiveLoopPerm, map_constPt, Quiver.Hom.unop_op,
     Quiver.Hom.unop_op, CommAlgCat.hom_ofHom, mapValue_universalPositiveLoop] at this
+
+/-- **The closure of the orbit is stable under constant loops** with values in a group whose
+coordinate ring `K` is projective over `k`, for instance a split torus or `𝔾ₐ`. The coordinate ring
+of `L⁺G` need not be projective. -/
+theorem isConstantLoopStable_positiveLoopOrbitClosure_of_projective {K : Type u} [CommRing K]
+    [_root_.Bialgebra k K] [Module.Projective k K] (π : H →ₐc[k] K)
+    (x : WithConv (H →ₐ[k] k⸨X⸩)) : IsConstantLoopStable π (positiveLoopOrbitClosure x) := by
+  -- The orbit is stable, and the closure is compatible with products with the affine scheme
+  -- `Spec K`.
+  have hst := isConstantLoopStable_iff.mp <| isConstantLoopStable_of_forall_positiveLoopPerm_mem π
+    (Z := positiveLoopOrbit x) fun g _ hz ↦ (positiveLoopPerm_mem_positiveLoopOrbit_iff g).mpr hz
+  refine isConstantLoopStable_iff.mpr fun R _ _ p y hy ↦ ?_
+  refine (isClosedSubfunctor_positiveLoopOrbitClosure x).app_mem_of_mem_closedClosure (B := K)
+    (fun A φ (z : LoopGrassmannianPoints k H A) ↦
+      AlgHom.mapValue (IsScalarTower.toAlgHom k A A⸨X⸩) (BialgHom.mapDomain π (toConv φ)) • z)
+    (fun {A C} f φ z ↦ ?_)
+    (fun A φ z hz ↦ positiveLoopOrbit_le_positiveLoopOrbitClosure x _ (hst (toConv φ) z hz))
+    p.ofConv hy
+  -- Constant loops are natural in the coefficient algebra.
+  have hf : (HahnSeries.mapAlgHom (Γ := ℤ) f.hom).comp (IsScalarTower.toAlgHom k A A⸨X⸩) =
+      (IsScalarTower.toAlgHom k C C⸨X⸩).comp f.hom := by
+    ext a : 1
+    simp [HahnSeries.algebraMap_apply]
+  have hπ : AlgHom.mapValue f.hom (BialgHom.mapDomain π (toConv φ)) =
+      BialgHom.mapDomain π (toConv (f.hom.comp φ)) := by
+    rw [← ofConv_toConv φ, ← AlgHom.mapValue_apply, toConv_ofConv]
+    exact (DFunLike.congr_fun (BialgHom.mapValue_mapDomain π f.hom) (toConv φ)).symm
+  have h := loopGrassmannianMapValue_smul f.hom (AlgHom.mapValue (IsScalarTower.toAlgHom k A A⸨X⸩)
+    (BialgHom.mapDomain π (toConv φ))) z
+  rw [AlgHom.mapValue_mapValue, hf, ← AlgHom.mapValue_mapValue, hπ, loopGrassmannianMapValue_def,
+    loopGrassmannianMapValue_def] at h
+  exact h
 
 variable [Module.Projective k (positiveLoopHopfAlgebra k H)]
 

@@ -221,20 +221,23 @@ theorem corootPoints_dualNumberUnit {A : Type*} [CommRing A] [Algebra R A] (i : 
     ← derivationCompLieHom_apply, ← derivationCompLieHom_apply, ← map_smul, ← map_smul,
     smul_eq_mul, mul_one]
 
+/-- The dual-number point `1 + ε H_i` of the coroot vector is the value `α_i^∨(1 + ε)`. -/
+theorem dualNumberPoint_corootVector (i : ι) :
+    (T.corootVector P i).dualNumberPoint = T.corootPoints P i (dualNumberUnit 1) := by
+  -- Stated for a general `A`: for `A = R` there are two actions of `R` on the tangent vectors.
+  have hA (A : Type u) [CommRing A] [Algebra R A] :
+      T.corootPoints P i (dualNumberUnit (1 : A)) =
+        (Derivation.mapValue (Algebra.ofId R A) (T.corootVector P i)).dualNumberPoint := by
+    rw [corootPoints_dualNumberUnit, one_smul]
+  rw [hA, Algebra.ofId_self, Derivation.mapValue_id, LinearMap.id_apply]
+
 /-- The coroot vector of the opposite root is `-H_i`. -/
 @[simp]
 theorem corootVector_reflectionPerm_self (i : ι) :
     T.corootVector P (P.reflectionPerm i i) = -T.corootVector P i := by
   refine Derivation.dualNumberPoint_injective ?_
-  -- Stated for a general `A`: for `A = R` there are two actions of `R` on the tangent vectors.
-  have hA (A : Type u) [CommRing A] [Algebra R A] (j : ι) :
-      T.corootPoints P j (dualNumberUnit (1 : A)) =
-        (Derivation.mapValue (Algebra.ofId R A) (T.corootVector P j)).dualNumberPoint := by
-    rw [corootPoints_dualNumberUnit, one_smul]
-  have h (j : ι) : (T.corootVector P j).dualNumberPoint =
-      T.corootPoints P j (dualNumberUnit 1) := by
-    rw [hA, Algebra.ofId_self, Derivation.mapValue_id, LinearMap.id_apply]
-  rw [h, corootPoints_reflectionPerm_self, ← h, ← zero_sub, Derivation.dualNumberPoint_sub,
+  rw [dualNumberPoint_corootVector, corootPoints_reflectionPerm_self,
+    ← dualNumberPoint_corootVector, ← zero_sub, Derivation.dualNumberPoint_sub,
     Derivation.dualNumberPoint_zero, one_mul]
 
 /-- The coroot vector `H_i` is the image of a tangent vector of `T`: the image of the unit tangent
