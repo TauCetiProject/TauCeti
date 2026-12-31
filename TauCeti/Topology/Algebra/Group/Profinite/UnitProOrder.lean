@@ -616,6 +616,12 @@ theorem HasCofinalUnitProOrder.exists_le (hG : HasCofinalUnitProOrder A G) (U : 
     ∃ K : OpenSubgroup G, IsCompact (K : Set G) ∧ HasUnitProOrder A K ∧ K ≤ U :=
   hG (U : Set G) (U.isOpen.mem_nhds U.one_mem)
 
+/-- A group with `HasCofinalUnitProOrder A G` has a compact open subgroup of invertible pro-order in
+`A`. -/
+theorem HasCofinalUnitProOrder.exists_openSubgroup (hG : HasCofinalUnitProOrder A G) :
+    ∃ K : OpenSubgroup G, IsCompact (K : Set G) ∧ HasUnitProOrder A K :=
+  (hG.exists_le ⊤).imp fun _ h ↦ ⟨h.1, h.2.1⟩
+
 /-- Under `HasCofinalUnitProOrder A G`, every compact subgroup `K` of `G` has an open normal
 subgroup of invertible pro-order in `A`. -/
 theorem HasCofinalUnitProOrder.exists_openNormalSubgroup [SeparatelyContinuousMul G]
@@ -623,7 +629,7 @@ theorem HasCofinalUnitProOrder.exists_openNormalSubgroup [SeparatelyContinuousMu
     ∃ N : OpenNormalSubgroup K, HasUnitProOrder A N.toSubgroup := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   have : SeparatelyContinuousMul K := K.toSubmonoid.separatelyContinuousMul
-  obtain ⟨V, hVc, hV, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
+  obtain ⟨V, hVc, hV⟩ := hG.exists_openSubgroup
   have : CompactSpace V := isCompact_iff_compactSpace.1 hVc
   have : SeparatelyContinuousMul V := V.toSubgroup.toSubmonoid.separatelyContinuousMul
   let V' : OpenSubgroup K := ⟨V.toSubgroup.subgroupOf K, V.isOpen.preimage continuous_subtypeVal⟩
@@ -664,7 +670,7 @@ theorem HasCofinalUnitProOrder.nonarchimedeanGroup [IsTopologicalGroup G]
 open subgroup, which is a compact neighbourhood of `1`. -/
 theorem HasCofinalUnitProOrder.locallyCompactSpace [IsTopologicalGroup G]
     (hG : HasCofinalUnitProOrder A G) : LocallyCompactSpace G := by
-  obtain ⟨K, hKc, -, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
+  obtain ⟨K, hKc, -⟩ := hG.exists_openSubgroup
   exact hKc.locallyCompactSpace_of_mem_nhds_of_group K.mem_nhds_one
 
 /-- In a group with separately continuous multiplication, the compact open subgroups of invertible

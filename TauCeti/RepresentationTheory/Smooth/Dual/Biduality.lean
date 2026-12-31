@@ -134,11 +134,10 @@ end Invariants
 compact open subgroups of invertible pro-order form a neighbourhood basis of the identity. -/
 theorem smoothDualEval_injective [Module.Projective A V] (hG : TauCeti.HasCofinalUnitProOrder A G) :
     Function.Injective ρ.smoothDualEval := by
+  obtain ⟨U₀, hU₀, hA⟩ := hG.exists_openSubgroup
   refine IntertwiningMap.injective_of_forall_invariantsMap
     (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)
-    (p := fun U : OpenSubgroup G ↦ IsCompact (U : Set G) ∧ TauCeti.HasUnitProOrder A U)
-    (U := fun U ↦ U.toSubgroup)
-    (fun H ↦ have ⟨U, hUc, hU, hUH⟩ := hG.exists_le H; ⟨U, ⟨hUc, hU⟩, hUH⟩) ρ.smoothDualEval ?_
+    (U := fun U : OpenSubgroup G ↦ U.toSubgroup) (hA.exists_openSubgroup_le hU₀) ρ.smoothDualEval ?_
   rintro U ⟨hUc, hU⟩ v w hvw
   let _ : CompactSpace U := isCompact_iff_compactSpace.mp hUc
   let σ : Representation A U V := ρ.comp U.toSubgroup.subtype
@@ -172,16 +171,16 @@ theorem smoothDualEval_bijective_iff_forall_isReflexive
           (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)) :=
       have : CompactSpace U := isCompact_iff_compactSpace.mp hU.1
       (ρ.smoothDualEval_invariantsMap_bijective_iff U hU.2).2 (h U hU.1 hU.2)
-    have hle (H : OpenSubgroup G) : ∃ U : OpenSubgroup G,
-        (IsCompact (U : Set G) ∧ TauCeti.HasUnitProOrder A U) ∧ U ≤ H := by
-      simpa only [and_assoc] using hG.exists_le H
+    obtain ⟨U₀, hU₀, hA⟩ := hG.exists_openSubgroup
     exact ⟨IntertwiningMap.injective_of_forall_invariantsMap
         (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)
-        (U := fun U : OpenSubgroup G ↦ U.toSubgroup) hle ρ.smoothDualEval
+        (U := fun U : OpenSubgroup G ↦ U.toSubgroup) (hA.exists_openSubgroup_le hU₀)
+        ρ.smoothDualEval
         fun U hU ↦ (hb U hU).1,
       IntertwiningMap.surjective_of_forall_invariantsMap
         (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)
-        (U := fun U : OpenSubgroup G ↦ U.toSubgroup) hle ρ.smoothDualEval
+        (U := fun U : OpenSubgroup G ↦ U.toSubgroup) (hA.exists_openSubgroup_le hU₀)
+        ρ.smoothDualEval
         fun U hU ↦ (hb U hU).2⟩
 
 section Field

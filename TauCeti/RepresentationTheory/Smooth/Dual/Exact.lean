@@ -100,7 +100,7 @@ a proposition only, not on the choice of a compact open subgroup. -/
 theorem _root_.TauCeti.HasCofinalUnitProOrder.preservesFiniteLimits_smoothDualFunctor
     (hG : HasCofinalUnitProOrder k G) :
     Limits.PreservesFiniteLimits (smoothDualFunctor.{w} k G) :=
-  have ⟨_, hU₀, hA, _⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
+  have ⟨_, hU₀, hA⟩ := hG.exists_openSubgroup
   SmoothRep.preservesFiniteLimits_smoothDualFunctor hU₀ hA
 
 /-- Over a field, the smooth dual of a projective object is injective when some compact open

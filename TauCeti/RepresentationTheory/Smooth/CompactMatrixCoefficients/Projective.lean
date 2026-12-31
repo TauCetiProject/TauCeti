@@ -122,7 +122,7 @@ compact open subgroups of `G` form a neighbourhood basis of `1`. -/
 theorem projective_of_hasCompactMatrixCoefficients (hG : HasCofinalUnitProOrder 𝕜 G)
     (W : SmoothRep.{max u v} 𝕜 G) [HasCompactMatrixCoefficients W.obj.ρ]
     [W.obj.ρ.IsIrreducible] : CategoryTheory.Projective W := by
-  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
+  obtain ⟨U₀, hU₀, hA⟩ := hG.exists_openSubgroup
   have := HasCompactMatrixCoefficients.isAdmissible (ρ := W.obj.ρ) hU₀ hA
   -- The smooth dual is irreducible, so it contains a nonzero linear form.
   have := (IsIrreducible.smoothDual (ρ := W.obj.ρ) ‹_› hG).nontrivial
@@ -143,7 +143,7 @@ theorem projective_of_hasCompactMatrixCoefficients (hG : HasCofinalUnitProOrder 
 private theorem projective_smoothDualObj (hG : HasCofinalUnitProOrder 𝕜 G)
     (W : SmoothRep.{max u v} 𝕜 G) [HasCompactMatrixCoefficients W.obj.ρ]
     [W.obj.ρ.IsIrreducible] : CategoryTheory.Projective (smoothDualObj.{v} W) := by
-  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
+  obtain ⟨U₀, hU₀, hA⟩ := hG.exists_openSubgroup
   have hW : IsAdmissible W.obj.ρ :=
     HasCompactMatrixCoefficients.isAdmissible (ρ := W.obj.ρ) hU₀ hA
   have : HasCompactMatrixCoefficients (smoothDualObj.{v} W).obj.ρ :=
@@ -158,7 +158,7 @@ compact open subgroups of `G` form a neighbourhood basis of `1`. -/
 theorem injective_of_hasCompactMatrixCoefficients (hG : HasCofinalUnitProOrder 𝕜 G)
     (W : SmoothRep.{max u v} 𝕜 G) [HasCompactMatrixCoefficients W.obj.ρ]
     [W.obj.ρ.IsIrreducible] : CategoryTheory.Injective W := by
-  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
+  obtain ⟨U₀, hU₀, hA⟩ := hG.exists_openSubgroup
   have := HasCompactMatrixCoefficients.isAdmissible (ρ := W.obj.ρ) hU₀ hA
   have := projective_smoothDualObj hG W
   -- `W` is admissible, so it is isomorphic to its smooth bidual.
