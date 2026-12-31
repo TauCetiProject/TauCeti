@@ -51,13 +51,13 @@ differences of eigenvalues need not be units, and the characteristic is a condit
 
 * `TauCeti.Macdonald.isDominanceOrthogonal_stableMacdonaldP`: when `t ≠ 0` is not a root of
   unity, `P_λ` is orthogonal to `m_μ` for every `μ` strictly dominated by `λ`.
-* `TauCeti.Macdonald.exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal`: `P_λ` is regular at
-  every specialization at which `ψ t ≠ 0` is not a root of unity and the Gram determinant of the
-  `m_μ`, `μ` strictly dominated by `λ`, is nonzero.
-* `TauCeti.Macdonald.exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal_of_map_eq_zero`: `P_λ`
-  is regular at `q = 0` with `t` transcendental over `ℚ`.
-* `TauCeti.Macdonald.exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal_of_abs_lt_one`: `P_λ`
-  is regular at all parameters `|q| < 1`, `|t| < 1`, `t ≠ 0`, in an ordered field.
+* `RingHom.exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal`: `P_λ` is regular at every
+  specialization at which `ψ t ≠ 0` is not a root of unity and the Gram determinant of the `m_μ`,
+  `μ` strictly dominated by `λ`, is nonzero.
+* `RingHom.exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal_of_map_eq_zero`: `P_λ` is
+  regular at `q = 0` with `t` transcendental over `ℚ`.
+* `RingHom.exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal_of_abs_lt_one`: `P_λ` is
+  regular at all parameters `|q| < 1`, `|t| < 1`, `t ≠ 0`, in an ordered field.
 
 ## References
 
@@ -128,8 +128,8 @@ root of unity and that the Gram determinant of the `m_μ`, `μ` strictly dominat
 the image of a symmetric function over `A`, which `ψ` maps to the dominance-orthogonal symmetric
 function at `λ` for the `(ψ q, ψ t)`-scalar product. The latter is unique, by
 `TauCeti.SymmetricFunction.existsUnique_isDominanceOrthogonal`. -/
-theorem exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal [CharZero k] (φ : A →+* K)
-    (ψ : A →+* k) [IsLocalHom ψ] {q : A} {t : Aˣ} (ht : ∀ r, 0 < r → ψ t ^ r ≠ 1)
+theorem _root_.RingHom.exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal [CharZero k]
+    (φ : A →+* K) (ψ : A →+* k) [IsLocalHom ψ] {q : A} {t : Aˣ} (ht : ∀ r, 0 < r → ψ t ^ r ≠ 1)
     {lam : n.Partition}
     (hD : dominanceGramDet (fun r ↦ (1 - ψ q ^ r) / (1 - ψ t ^ r)) lam ≠ 0)
     (hsep : ∀ ν, lam.StrictlyDominates ν →
@@ -191,8 +191,8 @@ differs from those at the partitions that `λ` strictly dominates, then `P_λ(φ
 of a symmetric function over `A`, which `ψ` maps to the dominance-orthogonal symmetric function at
 `λ` for the scalar product `⟨p_μ, p_ν⟩ = δ_(μν) z_μ ∏ᵢ (1 - (ψ t)^μᵢ)⁻¹` of the Hall–Littlewood
 functions. This is the value of `P_λ` at `q = 0`. -/
-theorem exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal_of_map_eq_zero [CharZero k]
-    (φ : A →+* K) (ψ : A →+* k) [IsLocalHom ψ] {q : A} {t : Aˣ} (hq : ψ q = 0)
+theorem _root_.RingHom.exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal_of_map_eq_zero
+    [CharZero k] (φ : A →+* K) (ψ : A →+* k) [IsLocalHom ψ] {q : A} {t : Aˣ} (hq : ψ q = 0)
     (ht : Transcendental ℚ (ψ t)) {lam : n.Partition} (hsep : ∀ ν, lam.StrictlyDominates ν →
       eigenvalue (φ q) (φ t) n 1 lam ≠ eigenvalue (φ q) (φ t) n 1 ν) :
     ∃ f : stableSymmetricSubmodule A n,
@@ -200,7 +200,7 @@ theorem exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal_of_map_eq_zero 
         IsDominanceOrthogonal (fun r ↦ (1 - ψ t ^ r)⁻¹) lam (stableSymmetricMap ψ n f) := by
   have h (r : ℕ) (hr : 0 < r) : (1 - ψ q ^ r) / (1 - ψ t ^ r) = (1 - ψ t ^ r)⁻¹ := by
     simp [hq, hr.ne']
-  obtain ⟨f, hf, hf'⟩ := exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal (n := n) φ ψ
+  obtain ⟨f, hf, hf'⟩ := φ.exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal (n := n) ψ
     (q := q) (fun r hr ↦ ht.pow_ne_one hr)
     (by
       rw [dominanceGramDet_congr h]
@@ -214,16 +214,16 @@ eigenvalue of `D_n^1` at `λ` with parameters `φ q, φ t` differs from those at
 `λ` strictly dominates, then `P_λ(φ q, φ t)` is the image of a symmetric function over `A`, which
 `ψ` maps to the dominance-orthogonal symmetric function at `λ` for the `(ψ q, ψ t)`-scalar product.
 -/
-theorem exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal_of_abs_lt_one [LinearOrder k]
-    [IsStrictOrderedRing k] (φ : A →+* K) (ψ : A →+* k) [IsLocalHom ψ] {q : A} {t : Aˣ}
-    (hq : |ψ q| < 1) (ht : |ψ t| < 1)
+theorem _root_.RingHom.exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal_of_abs_lt_one
+    [LinearOrder k] [IsStrictOrderedRing k] (φ : A →+* K) (ψ : A →+* k) [IsLocalHom ψ]
+    {q : A} {t : Aˣ} (hq : |ψ q| < 1) (ht : |ψ t| < 1)
     {lam : n.Partition} (hsep : ∀ ν, lam.StrictlyDominates ν →
       eigenvalue (φ q) (φ t) n 1 lam ≠ eigenvalue (φ q) (φ t) n 1 ν) :
     ∃ f : stableSymmetricSubmodule A n,
       stableSymmetricMap φ n f = stableMacdonaldP (φ q) (Units.map φ t) lam ∧
         IsDominanceOrthogonal (fun r ↦ (1 - ψ q ^ r) / (1 - ψ t ^ r)) lam
           (stableSymmetricMap ψ n f) := by
-  refine exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal φ ψ (fun r hr h ↦
+  refine φ.exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal ψ (fun r hr h ↦
     (pow_lt_one₀ (abs_nonneg _) ht hr.ne').ne (by rw [← abs_pow, h, abs_one])) ?_ hsep
   refine dominanceGramDet_ne_zero_of_anisotropic ?_ lam
   rw [← macdonaldHallInner_def]

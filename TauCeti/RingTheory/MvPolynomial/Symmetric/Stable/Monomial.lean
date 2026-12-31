@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MonomialProduct
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Monomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary.Monomial
 
 /-!
@@ -233,14 +234,11 @@ theorem eq_stableMsymm_add_sum {lam : n.Partition} {f : stableSymmetricSubmodule
     (h2 : ∀ μ, (stableMsymmBasis R n).repr f μ ≠ 0 → lam.Dominates μ) :
     f = stableMsymm R lam + ∑ μ : {μ : n.Partition // lam.StrictlyDominates μ},
       (stableMsymmBasis R n).repr f μ • stableMsymm R μ.val := by
-  have hsum : ∑ μ : {μ : n.Partition // lam.StrictlyDominates μ},
-        (stableMsymmBasis R n).repr f μ • stableMsymm R μ.val =
-      ∑ μ with lam.StrictlyDominates μ, (stableMsymmBasis R n).repr f μ • stableMsymm R μ := by
-    rw [← Finset.sum_subtype_eq_sum_filter, Finset.subtype_univ]
   conv_lhs => rw [← (stableMsymmBasis R n).sum_repr f]
   simp only [stableMsymmBasis_apply]
-  rw [hsum, ← Finset.add_sum_erase _ _ (Finset.mem_univ lam), h1, one_smul]
-  refine congrArg _ (Finset.sum_subset (fun μ hμ ↦ ?_) fun μ hμ hμ' ↦ ?_).symm
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ lam), h1, one_smul,
+    Finset.sum_subtype_eq_sum_of_mem (Finset.univ.erase lam) (fun μ hμ ↦ ?_)
+      (fun μ ↦ (stableMsymmBasis R n).repr f μ • stableMsymm R μ) fun μ hμ hμ' ↦ ?_]
   · simp_all [eq_comm]
   · have : (stableMsymmBasis R n).repr f μ = 0 := by_contra fun h ↦ by simp_all [eq_comm]
     rw [this, zero_smul]

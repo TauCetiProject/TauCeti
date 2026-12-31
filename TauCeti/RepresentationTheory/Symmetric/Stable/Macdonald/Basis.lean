@@ -65,8 +65,8 @@ For the least partition `(1ⁿ)` the triangularity condition is empty, and `P_{(
 * `TauCeti.Macdonald.stableMsymmBasis_repr_stableMacdonaldP_self`: when the eigenvalues of `D_n^1`
   separate `λ` by units from the partitions that it strictly dominates (`hsep`), `P_λ` is monic.
 * `TauCeti.Macdonald.eq_stableMacdonaldP`: when the eigenvalue of `D_n^1` at `λ` differs from those
-  at the partitions that `λ` strictly dominates, these properties characterize `P_λ`. The
-  differences need not be units.
+  at the partitions that `λ` strictly dominates, any monic, dominance-triangular eigenvector of `E`
+  equals `P_λ`. The differences need not be units, but then there may be no such eigenvector.
 * `TauCeti.Macdonald.stableMacdonaldP_spec`, `TauCeti.Macdonald.stableMacdonaldP_eq_zero`: for
   arbitrary parameters, `P_λ` is monic, dominance-triangular and an eigenvector of `E` as soon as
   some symmetric function is, and `P_λ = 0` otherwise.
@@ -534,9 +534,10 @@ section Field
 variable {K : Type*} [Field K] {q : K} {t : Kˣ}
 
 /-- **Pairwise distinct eigenvalues separate comparable partitions by units** over a field, in the
-form taken by `TauCeti.Macdonald.stableMacdonaldPBasis` and the characterization of `P_λ`. The
-hypothesis holds when `q` and `t` are algebraically independent over a nontrivial commutative ring,
-by `TauCeti.Macdonald.eigenvalue_one_injective`. -/
+form taken by `TauCeti.Macdonald.stableMacdonaldPBasis` and
+`TauCeti.Macdonald.stableMsymmBasis_repr_stableMacdonaldP_self`. The hypothesis holds when `q` and
+`t` are algebraically independent over a nontrivial commutative ring, by
+`TauCeti.Macdonald.eigenvalue_one_injective`. -/
 theorem isUnit_eigenvalue_one_sub_of_strictlyDominates
     (hinj : Function.Injective (eigenvalue q (t : K) n 1 : n.Partition → K))
     (lam ν : n.Partition) (h : lam.StrictlyDominates ν) :

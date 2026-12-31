@@ -186,8 +186,9 @@ theorem seminormalBasis_apply (h : c.IsJucysMurphyFamily L content) {μ : Λ}
 
 /-- **Uniqueness of the seminormal basis**: a vector of the cell module with coordinate `1` at `t`,
 supported on the elements `s ≥ t`, on which each Jucys–Murphy element `L i` acts by
-`content μ t i`, is the seminormal basis vector at `t`, provided the contents separate `t` from the
-larger elements of `M μ` by elements that are not zero divisors, for instance by units. -/
+`content μ t i`, is the unitriangular joint eigenvector at `t`, provided the contents separate `t`
+from the larger elements of `M μ` by regular elements. When they separate it by units, this is the
+seminormal basis vector at `t`. -/
 theorem eq_triangularEigenvector (h : c.IsJucysMurphyFamily L content) {μ : Λ}
     {t : M μ} (hsep : ∀ u, t < u → ∃ i, IsLeftRegular (content μ t i - content μ u i))
     {v : M μ → R} (hvt : v t = 1) (hv : ∀ s, ¬ t ≤ s → v s = 0)
