@@ -83,35 +83,6 @@ namespace Finset
 
 variable {α : Type*} [DecidableEq α]
 
-/-- A double sum over ordered pairs `(a, b)` of distinct points of `s` is twice the sum over the
-unordered pairs of `s` that are not on the diagonal: `s(a, b)` with `a ≠ b` comes from exactly the
-ordered pairs `(a, b)` and `(b, a)`. -/
-theorem sum_sum_ite_eq_two_nsmul_sum_sym2 {M : Type*} [AddCommMonoid M] (s : Finset α)
-    (f : Sym2 α → M) :
-    ∑ a ∈ s, ∑ b ∈ s, (if a = b then 0 else f s(a, b)) =
-      2 • ∑ e ∈ s.sym2 with ¬ e.IsDiag, f e := by
-  rw [sum_filter, ← sum_nsmul, ← sum_product' (f := fun a b ↦ if a = b then 0 else f s(a, b)),
-    ← sum_fiberwise_of_maps_to (g := fun p : α × α ↦ s(p.1, p.2)) (t := s.sym2)
-      (fun p hp ↦ mk_mem_sym2_iff.mpr (mem_product.mp hp))]
-  refine sum_congr rfl fun e he ↦ ?_
-  induction e using Sym2.ind with
-  | _ a b =>
-    obtain ⟨ha, hb⟩ := mk_mem_sym2_iff.mp he
-    by_cases hab : a = b
-    · subst hab
-      refine (sum_eq_zero fun p hp ↦ ?_).trans (by simp)
-      obtain ⟨-, hp⟩ := mem_filter.mp hp
-      rw [Sym2.eq_iff] at hp
-      simp only [ite_eq_left_iff]
-      grind
-    · have hfib : {p ∈ s ×ˢ s | s(p.1, p.2) = s(a, b)} = {(a, b), (b, a)} := by
-        ext ⟨x, y⟩
-        simp only [mem_filter, mem_product, Sym2.eq_iff, mem_insert, mem_singleton,
-          Prod.mk.injEq]
-        grind
-      rw [hfib, sum_pair (by simpa [eq_comm] using hab)]
-      simp [hab, Ne.symm hab, Sym2.eq_swap (a := b), two_nsmul]
-
 omit [DecidableEq α] in
 /-- A double sum over the ordered pairs of `s` is a sum over the unordered pairs `s.sym2`, in which
 `s(a, b)` contributes `G a b = g a b + g b a` for `a ≠ b` and `G a a = g a a` on the diagonal.
@@ -142,6 +113,21 @@ theorem sum_sum_eq_sum_sym2_lift {M : Type*} [AddCommMonoid M] (s : Finset α) (
           Prod.mk.injEq]
         grind
       rw [hfib, sum_pair (by simpa [eq_comm] using hab), Sym2.lift_mk, hoff a ha b hb hab]
+
+/-- A double sum over ordered pairs `(a, b)` of distinct points of `s` is twice the sum over the
+unordered pairs of `s` that are not on the diagonal: `s(a, b)` with `a ≠ b` comes from exactly the
+ordered pairs `(a, b)` and `(b, a)`. -/
+theorem sum_sum_ite_eq_two_nsmul_sum_sym2 {M : Type*} [AddCommMonoid M] (s : Finset α)
+    (f : Sym2 α → M) :
+    ∑ a ∈ s, ∑ b ∈ s, (if a = b then 0 else f s(a, b)) =
+      2 • ∑ e ∈ s.sym2 with ¬ e.IsDiag, f e := by
+  rw [sum_sum_eq_sum_sym2_lift s _ (fun a b ↦ if a = b then 0 else 2 • f s(a, b))
+      (fun a b ↦ by simp [eq_comm, Sym2.eq_swap]) (fun a _ ↦ by simp)
+      (fun a _ b _ hab ↦ by simp [hab, Ne.symm hab, Sym2.eq_swap (a := b), two_nsmul]),
+    sum_filter, ← sum_nsmul]
+  refine sum_congr rfl fun e _ ↦ ?_
+  induction e using Sym2.ind with
+  | _ a b => by_cases hab : a = b <;> simp [hab]
 
 /-- A sum over the ordered pairs `(a, b)` of distinct points of `s` is twice the sum over the
 unordered pairs of `s` that are not on the diagonal. -/
