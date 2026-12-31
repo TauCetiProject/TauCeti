@@ -25,7 +25,9 @@ The same completion construction applies to the bounded normalized trace from on
 field to another complete intermediate field, with the original trace kernel viewed as a
 subspace of the ambient field. `IntermediateField.normalizedTraceKerCompletionEquiv` identifies
 the completion of the algebraic trace kernel isometrically with the completed trace kernel
-when `E ≤ F`.
+when `E ≤ F`; then `IntermediateField.inclusionToCompletion` is a section of the completed trace,
+and `IntermediateField.sub_inclusionToCompletion_mem_ker` splits the completion as `E` plus the
+completed trace kernel.
 Invariance under completed automorphisms over an ultrametric base is developed in
 `TauCeti.Analysis.Normed.Field.NormalizedTrace.Galois`.
 -/
@@ -187,6 +189,21 @@ theorem normalizedTraceCLM_apply (x : F) :
     E.normalizedTraceCLM F htrace x = Algebra.normalizedTrace E L (x : L) := by
   simp [normalizedTraceCLM]
 
+omit [CharZero K] [Algebra.IsAlgebraic K L] in
+/-- The inclusion of an intermediate field `E ≤ F` into the completion of `F`. When `E` is
+complete it is a section of `IntermediateField.normalizedTraceCompletion`. -/
+noncomputable def inclusionToCompletion (hEF : E ≤ F) : E →L[K] Completion F :=
+  (Completion.toComplₗᵢ.comp
+    { toLinearMap := (IntermediateField.inclusion hEF).toLinearMap
+      norm_map' := fun _ ↦ rfl }).toContinuousLinearMap
+
+omit [CharZero K] [Algebra.IsAlgebraic K L] in
+/-- The inclusion of `E` into the completion of `F` is the coercion of the element, viewed in
+`F`. -/
+theorem inclusionToCompletion_apply (hEF : E ≤ F) (y : E) :
+    E.inclusionToCompletion F hEF y = ((⟨(y : L), hEF y.property⟩ : F) : Completion F) :=
+  (rfl)
+
 variable [CompleteSpace E]
 
 /-- The normalized trace from the completion of an intermediate field to a complete
@@ -208,6 +225,22 @@ theorem normalizedTraceCompletion_coe (x : F) :
     E.normalizedTraceCompletion F htrace (x : Completion F) =
       E.normalizedTraceCLM F htrace x :=
   ContinuousLinearMap.fromCompletion_apply_coe _ _
+
+/-- The completed normalized trace is a retraction of the inclusion of `E ≤ F` into the
+completion of `F`. -/
+@[simp]
+theorem normalizedTraceCompletion_inclusionToCompletion (hEF : E ≤ F) (y : E) :
+    E.normalizedTraceCompletion F htrace (E.inclusionToCompletion F hEF y) = y := by
+  rw [inclusionToCompletion_apply, normalizedTraceCompletion_coe, normalizedTraceCLM_apply]
+  exact Subtype.ext (TauCeti.Algebra.normalizedTrace_eq_self_of_mem y.property)
+
+/-- An element of the completion of `F` differs from the image of its trace by an element of the
+trace kernel: the decomposition `Completion F = E ⊕ ker`. -/
+theorem sub_inclusionToCompletion_mem_ker (hEF : E ≤ F) (x : Completion F) :
+    x - E.inclusionToCompletion F hEF (E.normalizedTraceCompletion F htrace x) ∈
+      (E.normalizedTraceCompletion F htrace).ker := by
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub,
+    normalizedTraceCompletion_inclusionToCompletion, sub_self]
 
 private noncomputable def normalizedTraceKerEquiv :
     E.normalizedTraceKer F ≃ₗᵢ[K] (E.normalizedTraceCLM F htrace).ker

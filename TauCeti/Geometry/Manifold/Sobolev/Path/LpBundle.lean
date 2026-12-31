@@ -186,6 +186,11 @@ instance instIsContMDiffLpBundleCore :
     (lpBundleCore J hp x y).IsContMDiff 𝓘(ℝ, SobolevPath p E) ∞ where
   contMDiffOn_coordChange := contMDiffOn_lpCoordChange
 
+/-- The base set of a tube in the bundle is the domain of its chart. -/
+theorem lpBundleCore_baseSet (i : {Θ // IsPathTube J x y Θ}) :
+    (lpBundleCore J hp x y).baseSet i = (i.property.sobolevChart hp).source :=
+  (rfl)
+
 /-- The trivialization of a tube is defined over the domain of its chart. -/
 @[simp]
 theorem lpBundleCore_localTriv_baseSet (i : {Θ // IsPathTube J x y Θ}) :
