@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Sites.Abelian
 public import TauCeti.Algebra.Category.Grp.ForgetCorepresentable
 public import TauCeti.Algebra.Category.Grp.Limits
 public import TauCeti.CategoryTheory.Sites.EpiMono
+public import TauCeti.CategoryTheory.Sites.Units
 
 /-!
 # Abelian sheaves as sheaves of groups
@@ -32,6 +33,8 @@ sheaves only; torsors under abelian sheaves are in
   abelian sheaf multiplicatively, with a section formula `abelianSheafToGrpSheafPushforwardMap_app`.
 * `CategoryTheory.Sheaf.constIntHomMulEquivSections F`: morphisms from the constant integer
   presheaf to `F` are its global sections.
+* `CategoryTheory.Sheaf.unitsGrpSheaf R`: the units of a sheaf of commutative rings as a sheaf of
+  groups, with `CategoryTheory.Sheaf.unitsGrpSheafObjEquiv` identifying its sections.
 * `CategoryTheory.ShortComplex.Exact.abelianSheafToGrpSheaf_range_eq_ker`: a monic exact
   sequence of abelian sheaves is exact on sections, written multiplicatively.
 -/
@@ -384,6 +387,38 @@ lemma constIntHomMulEquivSections_symm_apply_app (F : Sheaf J AddCommGrpCat.{w})
       (AddCommGrpCat.uliftZMultiplesAddEquiv _).symm
         ((abelianSheafToGrpSheafObjEquiv F U).symm (s.val U)).toAdd :=
   (rfl)
+
+section Units
+
+variable (R : Sheaf J CommRingCat.{w})
+
+/-- The sheaf of groups `U ↦ R(U)ˣ` of units of a sheaf of commutative rings `R`: the sheaf of
+groups underlying the additive sheaf of units `additiveUnitsFunctor`. -/
+abbrev unitsGrpSheaf : Sheaf J GrpCat.{w} :=
+  (abelianSheafToGrpSheaf J).obj ((additiveUnitsFunctor J).obj R)
+
+/-- The sections of `unitsGrpSheaf R` over `U` are the units of `R(U)`. -/
+def unitsGrpSheafObjEquiv (U : Cᵒᵖ) : (R.obj.obj U)ˣ ≃* (unitsGrpSheaf R).obj.obj U :=
+  (MulEquiv.multiplicativeAdditive (R.obj.obj U)ˣ).symm.trans
+    (abelianSheafToGrpSheafObjEquiv ((additiveUnitsFunctor J).obj R) U)
+
+variable {R}
+
+/-- The restriction maps of `unitsGrpSheaf R` apply those of `R` to units. -/
+@[simp]
+lemma unitsGrpSheaf_map_unitsGrpSheafObjEquiv {U V : Cᵒᵖ} (f : U ⟶ V) (u : (R.obj.obj U)ˣ) :
+    (unitsGrpSheaf R).obj.map f (unitsGrpSheafObjEquiv R U u) =
+      unitsGrpSheafObjEquiv R V (Units.map (R.obj.map f).hom u) :=
+  (rfl)
+
+/-- Reading a section of `unitsGrpSheaf R` as a unit commutes with restriction. -/
+@[simp]
+lemma unitsGrpSheafObjEquiv_symm_map {U V : Cᵒᵖ} (f : U ⟶ V) (g : (unitsGrpSheaf R).obj.obj U) :
+    (unitsGrpSheafObjEquiv R V).symm ((unitsGrpSheaf R).obj.map f g) =
+      Units.map (R.obj.map f).hom ((unitsGrpSheafObjEquiv R U).symm g) :=
+  (rfl)
+
+end Units
 
 end Sheaf
 
