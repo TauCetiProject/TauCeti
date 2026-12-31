@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Topology.MetricSpace.Thickening
-import Mathlib.Analysis.Normed.Module.Ball.Pointwise
+import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Cdf
@@ -113,14 +113,7 @@ theorem Convex.exists_smul_add_smul_closedBall_subset_thickening_of_lt {C : Set 
   have hpos : 0 < M + t + 3 := by linarith
   have ht0 : 0 < θ t := div_pos hr hpos
   have he : θ t * (M + t + 3) = r := div_mul_cancel₀ _ hpos.ne'
-  refine ⟨θ t, ⟨ht0, ht1⟩, M + (t + 2), t,
-    cdf_gaussianReal_le_measureReal_stdGaussian_closedBall z ht, ?_, by linarith⟩
-  have hR : θ t * (M + (t + 2)) < r := by linarith
-  have hball : θ t • closedBall z (M + (t + 2)) ⊆ θ t • C + ball 0 r := by
-    rw [_root_.smul_closedBall _ _ (by linarith), Real.norm_of_nonneg ht0.le]
-    refine (closedBall_subset_ball hR).trans ?_
-    rw [← singleton_add_ball_zero]
-    exact add_subset_add_right (singleton_subset_iff.mpr (smul_mem_smul_set hz))
-  refine (add_subset_add_left hball).trans_eq ?_
-  rw [← add_assoc, ← hC.add_smul (sub_nonneg.mpr ht1.le) ht0.le, sub_add_cancel, one_smul,
-    add_ball_zero]
+  exact ⟨θ t, ⟨ht0, ht1⟩, M + (t + 2), t,
+    cdf_gaussianReal_le_measureReal_stdGaussian_closedBall z ht,
+    (hC.starConvex hz).smul_add_smul_closedBall_subset_thickening ht0.le ht1.le (by linarith),
+    by linarith⟩
