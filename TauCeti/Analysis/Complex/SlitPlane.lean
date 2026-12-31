@@ -379,13 +379,25 @@ theorem div_ofReal_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) {c : ℝ} (hc 
   rw [div_eq_mul_inv, ← ofReal_inv, mul_comm]
   exact ofReal_mul_mem_slitPlane (inv_pos.mpr hc) hz
 
-/-- If `Re w > 0` and `v ≠ 0` is real, then `w² / v²` lies in the slit plane. -/
-theorem sq_div_sq_mem_slitPlane {w v : ℂ} (hw : 0 < w.re) (hv : v ≠ 0)
-    (hv' : (v.re : ℂ) = v) : w ^ 2 / v ^ 2 ∈ slitPlane := by
-  rw [← hv'] at hv ⊢
-  rw [← ofReal_pow, pow_two w]
-  exact div_ofReal_mem_slitPlane (mul_mem_slitPlane_of_re_pos hw hw)
-    (sq_pos_of_ne_zero (ofReal_ne_zero.1 hv))
+/-- A complex square lies in the slit plane exactly when its base has nonzero real part. -/
+theorem sq_mem_slitPlane_iff {w : ℂ} : w ^ 2 ∈ slitPlane ↔ w.re ≠ 0 := by
+  constructor
+  · intro h hw
+    apply (mul_self_nonneg w.im).not_gt
+    simpa [mem_slitPlane_iff, pow_two, hw] using h
+  · intro hw
+    rcases hw.lt_or_gt with h | h
+    · rw [← neg_sq, pow_two]
+      have hp : 0 < (-w).re := by simpa
+      exact mul_mem_slitPlane_of_re_pos hp hp
+    · rw [pow_two]
+      exact mul_mem_slitPlane_of_re_pos h h
+
+/-- If `Re w ≠ 0` and `c` is a nonzero real, then `w² / c²` lies in the slit plane. -/
+theorem sq_div_sq_mem_slitPlane {w : ℂ} {c : ℝ} (hw : w.re ≠ 0) (hc : c ≠ 0) :
+    w ^ 2 / (c : ℂ) ^ 2 ∈ slitPlane := by
+  rw [← ofReal_pow]
+  exact div_ofReal_mem_slitPlane (sq_mem_slitPlane_iff.2 hw) (sq_pos_of_ne_zero hc)
 
 /-- Dividing a positive real number by a point of the slit plane lands in the slit plane. -/
 theorem ofReal_div_mem_slitPlane {t : ℝ} (ht : 0 < t) {w : ℂ} (hw : w ∈ slitPlane) :

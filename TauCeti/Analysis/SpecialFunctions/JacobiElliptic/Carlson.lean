@@ -98,7 +98,7 @@ private theorem hasDerivAt_nevilleTheta_s_mul_carlsonRF {τ u : ℂ}
     HasDerivAt (fun v ↦ nevilleTheta .s τ v * carlsonRF (nevilleTheta .c τ v ^ 2)
       (nevilleTheta .d τ v ^ 2) (nevilleTheta .n τ v ^ 2)) 1 u := by
   have hsq {w : ℂ} (hw : 0 < w.re) : w ^ 2 ∈ slitPlane :=
-    pow_two w ▸ mul_mem_slitPlane_of_re_pos hw hw
+    sq_mem_slitPlane_iff.2 hw.ne'
   have hhalf {w : ℂ} (hw : 0 < w.re) : (w ^ 2) ^ (1 / 2 : ℂ) = w := by
     rw [one_div, sq_cpow_two_inv hw]
   have hD (p : JacobiLetter) := (differentiable_nevilleTheta p τ u).hasDerivAt

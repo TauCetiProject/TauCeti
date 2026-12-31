@@ -171,7 +171,7 @@ theorem jacobiThetaThree_I_mul_re_pos {t : ℝ} {z : ℂ} (hz : |z.im| < π * t 
       rw [← jacobiThetaFour_add_pi_div_two, hw']
       exact jacobiThetaFour_ofReal_mul_I_I_mul_re_pos hz
   refine re_pos_of_even_of_conj (f := (jacobiThetaThree · (I * t)))
-    (differentiable_jacobiThetaThree (by simpa)) (jacobiThetaThree_neg · _)
+    (differentiable_jacobiThetaThree (by simpa)).diffContOnCl (jacobiThetaThree_neg · _)
     (jacobiThetaThree_conj_I_mul · t)
     (one_pos.trans_le (one_le_jacobiThetaThree_zero_I_mul_re ht)) (fun x hx ↦ ?_)
     (fun y hy ↦ ?_) h hz
@@ -195,7 +195,7 @@ theorem jacobiThetaTwo_I_mul_re_pos {t : ℝ} {z : ℂ} (hre : |z.re| < π / 2)
     (him : |z.im| < π * t / 2) : 0 < (jacobiThetaTwo z (I * t)).re := by
   have ht : 0 < t := by nlinarith [Real.pi_pos, abs_nonneg z.im]
   refine re_pos_of_even_of_conj (f := (jacobiThetaTwo · (I * t)))
-    (differentiable_jacobiThetaTwo (by simpa)) (jacobiThetaTwo_neg · _)
+    (differentiable_jacobiThetaTwo (by simpa)).diffContOnCl (jacobiThetaTwo_neg · _)
     (jacobiThetaTwo_conj_I_mul · t) (jacobiThetaTwo_zero_I_mul_re_pos ht) (fun x hx ↦ ?_)
     (fun y _ ↦ ?_) hre him
   · exact theta_upperEdge_re_nonneg (f := (jacobiThetaTwo · (I * t))) hx
@@ -216,23 +216,26 @@ theorem jacobiThetaTwo_I_mul_sq_div_sq_mem_slitPlane {t : ℝ} {z : ℂ} (hre : 
     (him : |z.im| < π * t / 2) :
     jacobiThetaTwo z (I * t) ^ 2 / jacobiThetaTwo 0 (I * t) ^ 2 ∈ slitPlane := by
   have ht : 0 < t := by nlinarith [Real.pi_pos, abs_nonneg z.im]
-  exact sq_div_sq_mem_slitPlane (jacobiThetaTwo_I_mul_re_pos hre him)
-    (jacobiThetaTwo_zero_ne_zero (by simpa)) (Real.ofReal_re_jacobiThetaTwo_zero_I_mul t)
+  rw [← Real.ofReal_re_jacobiThetaTwo_zero_I_mul t]
+  exact sq_div_sq_mem_slitPlane (jacobiThetaTwo_I_mul_re_pos hre him).ne'
+    (jacobiThetaTwo_zero_I_mul_re_pos ht).ne'
 
 /-- `θ₃²(z|it)/θ₃²(0|it)` lies in the slit plane for `|Im z| < πt/2`. -/
 theorem jacobiThetaThree_I_mul_sq_div_sq_mem_slitPlane {t : ℝ} {z : ℂ}
     (hz : |z.im| < π * t / 2) :
     jacobiThetaThree z (I * t) ^ 2 / jacobiThetaThree 0 (I * t) ^ 2 ∈ slitPlane := by
   have ht : 0 < t := by nlinarith [Real.pi_pos, abs_nonneg z.im]
-  exact sq_div_sq_mem_slitPlane (jacobiThetaThree_I_mul_re_pos hz)
-    (jacobiThetaThree_zero_ne_zero (by simpa)) (Real.ofReal_re_jacobiThetaThree_zero_I_mul t)
+  rw [← Real.ofReal_re_jacobiThetaThree_zero_I_mul t]
+  exact sq_div_sq_mem_slitPlane (jacobiThetaThree_I_mul_re_pos hz).ne'
+    (one_pos.trans_le (one_le_jacobiThetaThree_zero_I_mul_re ht)).ne'
 
 /-- `θ₄²(z|it)/θ₄²(0|it)` lies in the slit plane for `|Im z| < πt/2`. -/
 theorem jacobiThetaFour_I_mul_sq_div_sq_mem_slitPlane {t : ℝ} {z : ℂ}
     (hz : |z.im| < π * t / 2) :
     jacobiThetaFour z (I * t) ^ 2 / jacobiThetaFour 0 (I * t) ^ 2 ∈ slitPlane := by
   have ht : 0 < t := by nlinarith [Real.pi_pos, abs_nonneg z.im]
-  exact sq_div_sq_mem_slitPlane (jacobiThetaFour_I_mul_re_pos hz)
-    (jacobiThetaFour_zero_ne_zero (by simpa)) (Real.ofReal_re_jacobiThetaFour_zero_I_mul t)
+  rw [← Real.ofReal_re_jacobiThetaFour_zero_I_mul t]
+  exact sq_div_sq_mem_slitPlane (jacobiThetaFour_I_mul_re_pos hz).ne'
+    (jacobiThetaFour_zero_I_mul_re_pos ht).ne'
 
 end TauCeti

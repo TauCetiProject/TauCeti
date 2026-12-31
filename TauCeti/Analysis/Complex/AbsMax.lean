@@ -202,11 +202,13 @@ theorem Complex.re_pos_of_forall_mem_frontier_re_nonneg {E : Type*} [NormedAddCo
 
 open Complex in
 open scoped ComplexConjugate in
-/-- Let `f` be an entire function that is even and commutes with conjugation, with `0 < Re f(0)`.
+/-- Let `f` be even, commute with conjugation and satisfy `0 < Re f(0)`. Assume it is holomorphic
+on the open rectangle `|Re z| < a`, `|Im z| < b` and continuous on its closure.
 If `0 ≤ Re f` on the upper and the right side of the rectangle `[0, a] × [0, b]`, then `0 < Re f`
 on the open rectangle `|Re z| < a`, `|Im z| < b`. -/
-theorem Complex.re_pos_of_even_of_conj {f : ℂ → ℂ} (hf : Differentiable ℂ f)
-    (heven : ∀ z, f (-z) = f z) (hconj : ∀ z, f (conj z) = conj (f z)) {a b : ℝ}
+theorem Complex.re_pos_of_even_of_conj {f : ℂ → ℂ} {a b : ℝ}
+    (hf : DiffContOnCl ℂ f (Ioo (-a) a ×ℂ Ioo (-b) b))
+    (heven : ∀ z, f (-z) = f z) (hconj : ∀ z, f (conj z) = conj (f z))
     (h0 : 0 < (f 0).re) (htop : ∀ x ∈ Icc 0 a, 0 ≤ (f (x + b * I)).re)
     (hright : ∀ y ∈ Ico 0 b, 0 ≤ (f (a + y * I)).re) {z : ℂ} (hre : |z.re| < a)
     (him : |z.im| < b) : 0 < (f z).re := by
@@ -228,7 +230,7 @@ theorem Complex.re_pos_of_even_of_conj {f : ℂ → ℂ} (hf : Differentiable �
       ((convex_Ioo (-b) b).linear_preimage imLm)).isPreconnected
   refine re_pos_of_forall_mem_frontier_re_nonneg
     ((Metric.isBounded_Ioo _ _).reProdIm (Metric.isBounded_Ioo _ _))
-    (isOpen_Ioo.reProdIm isOpen_Ioo) hconn hf.diffContOnCl
+    (isOpen_Ioo.reProdIm isOpen_Ioo) hconn hf
     (fun w hw ↦ ?_) (c := 0) (by simp [mem_reProdIm, ha, hb]) h0
     (mem_reProdIm.2 ⟨abs_lt.1 hre, abs_lt.1 him⟩)
   rw [frontier_reProdIm, closure_Ioo (by linarith), closure_Ioo (by linarith),
