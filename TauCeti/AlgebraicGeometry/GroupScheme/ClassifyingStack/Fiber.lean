@@ -68,58 +68,6 @@ universe u
 
 namespace TauCeti.GroupScheme.torsorPseudofunctor
 
-/-! ### Pullback of trivial torsors for an arbitrary sheaf of groups
-
-The compatibility of the identifications `mapTrivialIso` below with composition is proved here for
-an arbitrary sheaf of groups and arbitrary equivalences of the fibres of its pseudofunctor of
-torsors. For the sheaf of points of a group scheme and the equivalences `torsorOverEquivalence`, the
-kernel would unfold both when it compares the two sides. -/
-
-section Sheaf
-
-universe v₁ v₂ v₃ w u₁ u₂ u₃
-
-variable {C : Type u₁} [Category.{v₁} C]
-
-/-- For objects `x U` in the fibres of a pseudofunctor `F` and isomorphisms `m a` from the pullback
-of `x U` along `a : V ⟶ U` to `x V`: the condition that the isomorphisms `m` are compatible with
-the composition isomorphisms of `F`. -/
-private def IsMapCompCompatible (F : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v₂, u₂})
-    (x : ∀ U : C, F.obj (.mk (op U)))
-    (m : ∀ {U V : C} (a : V ⟶ U), (F.map a.op.toLoc).toFunctor.obj (x U) ≅ x V) : Prop :=
-  ∀ ⦃U V W : C⦄ (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : a.op.toLoc ≫ b.op.toLoc = ab.op.toLoc),
-    (F.mapComp' a.op.toLoc b.op.toLoc ab.op.toLoc h).hom.toNatTrans.app (x U) ≫
-        (F.map b.op.toLoc).toFunctor.map (m a).hom ≫ (m b).hom = (m ab).hom
-
-variable {J : GrothendieckTopology C} {G : Sheaf J GrpCat.{w}} {P : C → Type u₃}
-  [∀ U, Category.{v₃} (P U)]
-  (e : ∀ U : C, CategoryTheory.Equivalence (Sheaf.Torsor (G.over U)) (P U))
-
-/-- The pullback of the image of the trivial torsor under a fibre equivalence is the image of the
-trivial torsor. -/
-private noncomputable def sheafMapTrivialIso {U V : C} (a : V ⟶ U) :
-    (((Sheaf.torsorPseudofunctor G).transport (P := fun U ↦ P U.unop)
-        fun U ↦ e U.unop).map a.op.toLoc).toFunctor.obj
-      ((e U).functor.obj (Sheaf.Torsor.trivial (G.over U))) ≅
-        (e V).functor.obj (Sheaf.Torsor.trivial (G.over V)) :=
-  Pseudofunctor.transportMapObjIso (F := Sheaf.torsorPseudofunctor G) (e := fun U ↦ e U.unop)
-    (x₁ := Sheaf.Torsor.trivial (G.over V)) a.op.toLoc
-    (Sheaf.Torsor.restrictTrivialIso (J.over V) (Over.map a) (G.over U))
-
-/-- The isomorphisms `sheafMapTrivialIso` are compatible with composition. -/
-private lemma isMapCompCompatible_sheafMapTrivialIso :
-    IsMapCompCompatible ((Sheaf.torsorPseudofunctor G).transport (P := fun U ↦ P U.unop)
-        fun U ↦ e U.unop)
-      (fun U ↦ (e U).functor.obj (Sheaf.Torsor.trivial (G.over U))) (sheafMapTrivialIso e) :=
-  fun _ _ _ a b ab h ↦
-    Pseudofunctor.mapComp'_hom_app_comp_map_transportMapObjIso_hom _ _ _ _ _ _ _
-      (Sheaf.torsorPseudofunctor_mapComp'_hom_app_trivial_comp a b ab
-        (Quiver.Hom.op_inj (congrArg Discrete.as h)))
-
-end Sheaf
-
-/-! ### The trivial torsor -/
-
 variable {S : Scheme.{u}} (G : Grp (Over S)) [IsAffineHom G.X.hom]
 
 /-- **The trivial torsor** under `G_W`, as an object of the fibre of `torsorPseudofunctor G` over
@@ -168,10 +116,17 @@ variable {W W' : Over S}
 trivial torsor of points (`Sheaf.Torsor.restrictTrivialIso`). -/
 noncomputable def mapTrivialIso (a : W' ⟶ W) :
     ((torsorPseudofunctor G).map a.op.toLoc).toFunctor.obj (trivial G W) ≅ trivial G W' :=
-  -- Restricting the sheaf of points on the slice over `W` along `Over.map a` gives that on the
-  -- slice over `W'` by definition, so `sheafMapTrivialIso` ends in the trivial torsor over `W'`.
-  sheafMapTrivialIso (G := (Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G)
-    (fun T ↦ torsorOverEquivalence.{u + 1} G T) a
+  -- By definition, pullback along `a` is `E.inverse ⋙ Sheaf.Torsor.overMapPullback a ⋙ E'.functor`
+  -- for the fibre equivalences `E` over `W` and `E'` over `W'`
+  -- (`torsorPseudofunctor_map_toFunctor` and `Sheaf.torsorPseudofunctor_map_toFunctor`), and the
+  -- trivial torsors are images under `E.functor` and `E'.functor` (`trivial_def`). Restricting the
+  -- sheaf of points on the slice over `W` along `Over.map a` gives that on the slice over `W'`, so
+  -- `restrictTrivialIso` ends in the trivial torsor of points over `W'`.
+  (torsorOverEquivalence.{u + 1} G W').functor.mapIso
+    ((Sheaf.Torsor.overMapPullback a).mapIso
+        ((torsorOverEquivalence.{u + 1} G W).unitIso.app _).symm ≪≫
+      Sheaf.Torsor.restrictTrivialIso ((Scheme.fppfTopology.over S).over W') (Over.map a)
+        (((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).over W))
 
 /-- The identification `mapTrivialIso` is the image under the fibre equivalence over `W'` of the
 restriction of the inverse unit of the fibre equivalence over `W`, followed by the identification
@@ -184,12 +139,15 @@ lemma mapTrivialIso_def (a : W' ⟶ W) :
           (((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).over W)) :=
   (rfl)
 
-private lemma isMapCompCompatible_mapTrivialIso :
-    IsMapCompCompatible (torsorPseudofunctor G) (trivial G) (@mapTrivialIso S G _) :=
+/-- The identifications `mapTrivialIso` are compatible with composition. In this form the statement
+can be applied to general results about pseudofunctors; `mapComp'_hom_app_trivial_comp` spells it
+out. -/
+theorem isMapCompCompatible_mapTrivialIso :
+    (torsorPseudofunctor G).IsMapCompCompatible (trivial G) (@mapTrivialIso S G _) :=
   -- By definition, `torsorPseudofunctor G` is the transport along the equivalences
   -- `torsorOverEquivalence`, and `trivial` and `mapTrivialIso` are the objects and isomorphisms of
   -- the general statement.
-  isMapCompCompatible_sheafMapTrivialIso
+  Sheaf.isMapCompCompatible_torsorPseudofunctor_transport
     (G := (Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G)
     fun T ↦ torsorOverEquivalence.{u + 1} G T
 

@@ -92,51 +92,6 @@ lemma torsorStackAlong_map_toFunctor {T T' : Over S} (g : T' ⟶ T) :
 
 namespace torsorStackAlong
 
-/-! ### Compatibility with pullback, for arbitrary pseudofunctors
-
-The compatibility of the identifications `mapTrivialIso` and `pullbackTrivialIso` below is proved
-here for an arbitrary pseudofunctor in place of `torsorPseudofunctor G`, which the kernel would
-otherwise unfold when it compares the two sides. -/
-
-section Naturality
-
-universe v₁ v₂ v₃ u₁ u₂ u₃
-
-variable {D : Type u₁} [Category.{v₁} D]
-
-/-- For a morphism `θ : E ⟶ E'` of pseudofunctors, objects `x T` and `x' T` in their fibres and
-isomorphisms `e g` and `e' g` from the pullbacks of these objects along `g : T' ⟶ T` to those over
-`T'`: the condition that isomorphisms `c T` from the image of `x T` to `x' T` are compatible with
-pullback. -/
-private def IsMapCompatible {E E' : Pseudofunctor (LocallyDiscrete Dᵒᵖ) Cat.{v₃, u₃}} (θ : E ⟶ E')
-    (x : ∀ T : D, E.obj (.mk (op T))) (x' : ∀ T : D, E'.obj (.mk (op T)))
-    (e : ∀ ⦃T T' : D⦄ (g : T' ⟶ T), (E.map g.op.toLoc).toFunctor.obj (x T) ≅ x T')
-    (e' : ∀ ⦃T T' : D⦄ (g : T' ⟶ T), (E'.map g.op.toLoc).toFunctor.obj (x' T) ≅ x' T')
-    (c : ∀ T : D, (θ.app (.mk (op T))).toFunctor.obj (x T) ≅ x' T) : Prop :=
-  ∀ ⦃T T' : D⦄ (g : T' ⟶ T),
-    (θ.app (.mk (op T'))).toFunctor.map (e g).hom ≫ (c T').hom =
-      (θ.naturality g.op.toLoc).hom.toNatTrans.app (x T) ≫
-        (E'.map g.op.toLoc).toFunctor.map (c T).hom ≫ (e' g).hom
-
-/-- `Pseudofunctor.map_app_map_comp_eq_mapNatTrans_naturality_comp` for isomorphisms, in terms of
-`IsMapCompatible`. -/
-private lemma isMapCompatible_mapNatTrans {C : Type u₂} [Category.{v₂} C]
-    {F : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v₃, u₃}} {x : ∀ U : C, F.obj (.mk (op U))}
-    {m : ∀ ⦃U V : C⦄ (a : V ⟶ U), (F.map a.op.toLoc).toFunctor.obj (x U) ≅ x V}
-    (hm : ∀ ⦃U V W : C⦄ (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b ≫ a = ab),
-      (F.mapComp' a.op.toLoc b.op.toLoc ab.op.toLoc
-          (Quiver.Hom.op_toLoc_comp_op_toLoc h)).hom.toNatTrans.app (x U) ≫
-        (F.map b.op.toLoc).toFunctor.map (m a).hom ≫ (m b).hom = (m ab).hom)
-    {K K' : D ⥤ C} (β : K' ⟶ K) :
-    IsMapCompatible (F.mapNatTrans (NatTrans.op β)) (fun T ↦ x (K.obj T)) (fun T ↦ x (K'.obj T))
-      (fun _ _ g ↦ m (K.map g)) (fun _ _ g ↦ m (K'.map g)) (fun T ↦ m (β.app T)) :=
-  fun _ _ g ↦ Pseudofunctor.map_app_map_comp_eq_mapNatTrans_naturality_comp (F := F)
-    (x := fun U ↦ x U.unop) (m := fun U V a ↦ (m (U := U.unop) (V := V.unop) a.unop).hom)
-    (fun _ _ _ a b ab h ↦ hm a.unop b.unop ab.unop (congrArg Quiver.Hom.unop h))
-    (f := K.op) (g := K'.op) (NatTrans.op β) g.op
-
-end Naturality
-
 /-- **`𝒢`-bundles on `Y` form an fppf stack over `S`.** The functor `T ↦ T ×_S Y` to schemes over
 `X` preserves fppf covers and pullbacks. -/
 instance isStack : (torsorStackAlong G Y y).IsStack (Scheme.fppfTopology.over S) :=
@@ -204,14 +159,14 @@ abbrev pullbackTrivialIso (T : Over S) :
     ((pullback G β).app (.mk (op T))).toFunctor.obj (trivial G Y y T) ≅ trivial G Y' y' T :=
   torsorPseudofunctor.mapTrivialIso G (β.app T)
 
+/-- The next theorem, in the form in which it follows from the general result. The kernel is slow to
+compare the two sides of the general result with the equation of the next theorem directly. -/
 private lemma isMapCompatible_pullback :
-    IsMapCompatible (pullback G β) (trivial G Y y) (trivial G Y' y') (@mapTrivialIso _ _ G _ Y y)
-      (@mapTrivialIso _ _ G _ Y' y') (pullbackTrivialIso G β) :=
+    Pseudofunctor.IsMapCompatible (pullback G β) (trivial G Y y) (trivial G Y' y')
+      (@mapTrivialIso _ _ G _ Y y) (@mapTrivialIso _ _ G _ Y' y') (pullbackTrivialIso G β) :=
   -- By definition, `pullback G β` is `(torsorPseudofunctor G).mapNatTrans (NatTrans.op β)`, and the
   -- objects and isomorphisms are those of the general statement.
-  isMapCompatible_mapNatTrans (F := torsorPseudofunctor G) (x := torsorPseudofunctor.trivial G)
-    (m := @torsorPseudofunctor.mapTrivialIso X G _)
-    (fun _ _ _ a b ab h ↦ torsorPseudofunctor.mapComp'_hom_app_trivial_comp G a b ab h) β
+  (torsorPseudofunctor.isMapCompCompatible_mapTrivialIso G).isMapCompatible_mapNatTrans β
 
 /-- The identifications `pullbackTrivialIso` are compatible with base change along `g : T' ⟶ T`. -/
 theorem pullback_app_map_mapTrivialIso_hom_comp_pullbackTrivialIso_hom {T T' : Over S}

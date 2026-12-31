@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.Transport
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
@@ -59,7 +61,8 @@ isomorphisms are identities on these restrictions (`Torsor.overMapPullbackId_hom
 * `CategoryTheory.Sheaf.torsorPseudofunctor`: the pseudofunctor `U ↦ Torsor (G.over U)`.
 * `CategoryTheory.Sheaf.torsorPseudofunctor_mapComp'_hom_app_trivial_comp`: the identifications
   `Torsor.restrictTrivialIso` of the pullbacks of the trivial torsor with the trivial torsor are
-  compatible with composition.
+  compatible with composition, also after transport of the pseudofunctor along equivalences of its
+  fibres (`CategoryTheory.Sheaf.isMapCompCompatible_torsorPseudofunctor_transport`).
 * `CategoryTheory.Sheaf.torsorPseudofunctorForget`: the strong transformation to the pseudofunctor
   of sheaves on slices that forgets the action.
 * `CategoryTheory.Sheaf.Torsor.toTorsorPseudofunctor`: the section of the pseudofunctor of torsors
@@ -514,6 +517,23 @@ lemma torsorPseudofunctor_mapComp'_hom_app_trivial_comp {U V W : C} (a : V ⟶ U
   refine (Torsor.restrictTrivialIso_hom_hom_app (J.over V) (Over.map a) _ _).trans ?_
   exact (Torsor.overMapPullbackCompSymm_hom_app_trivial_hom_hom_app a b ab h T p).trans
     (Torsor.restrictTrivialIso_hom_hom_app (J.over W) (Over.map ab) T p).symm
+
+variable {G} in
+/-- Let `e U` be equivalences between the categories of torsors under `G.over U` and categories
+`P U`. In the pseudofunctor `U ↦ P U`, the pullback of the image of the trivial torsor is identified
+with the image of the trivial torsor by the unit of `e` and `Torsor.restrictTrivialIso`. These
+identifications are compatible with composition. -/
+lemma isMapCompCompatible_torsorPseudofunctor_transport {P : C → Type*} [∀ U, Category* (P U)]
+    (e : ∀ U : C, Equivalence (Torsor (G.over U)) (P U)) :
+    ((torsorPseudofunctor G).transport (P := fun U ↦ P U.unop)
+        fun U ↦ e U.unop).IsMapCompCompatible
+      (fun U ↦ (e U).functor.obj (Torsor.trivial (G.over U)))
+      (fun {U V} a ↦ (e V).functor.mapIso
+        ((Torsor.overMapPullback a).mapIso ((e U).unitIso.app _).symm ≪≫
+          Torsor.restrictTrivialIso (J.over V) (Over.map a) (G.over U))) :=
+  fun _ _ _ a b ab h ↦ Pseudofunctor.transport_mapComp'_hom_toNatTrans_app_comp_map_comp
+    _ _ _ _ _ _ _ (torsorPseudofunctor_mapComp'_hom_app_trivial_comp a b ab
+      (Quiver.Hom.op_inj (congrArg Discrete.as h)))
 
 /-- The ordinary composition isomorphisms lie over those of sheaves on slices. -/
 @[simp]

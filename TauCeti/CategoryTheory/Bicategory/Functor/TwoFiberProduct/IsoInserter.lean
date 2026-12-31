@@ -316,6 +316,7 @@ lemma structureIso_map_obj_inv {Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y)
       ((Cat.Hom.toNatIso (β.naturality f)).app _).symm
   exact (congrArg Iso.inv (Iso.ext (β := e) (structureIso_map_obj_hom f k))).trans
     (Category.assoc _ _ _)
+
 section objEquiv
 
 variable (α β X)
