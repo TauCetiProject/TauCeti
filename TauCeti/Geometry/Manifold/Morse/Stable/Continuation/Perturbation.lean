@@ -33,6 +33,12 @@ and `{f₁ < t}` which preserves the levels. So let `W₁` be open and saturated
 (`TauCeti.IsAdaptedPseudoGradient.flow_mem_of_mem_closure`). After it, the image of the compact
 closure of `W₀` is a compact subset of `W₁`, and small perturbations stay in `W₁`.
 
+For two composable maps `u : M → M'` and `v : M' → M''`, the map `u` is perturbed first, to `φ`.
+Following `v` by the ordered flow of finitely many vector fields on `M''` then perturbs `v` and
+`v ∘ φ` at once, and almost every small time is good for both. So `u`, `v` and `v ∘ u` are homotopic
+to Morse–Smale maps which compose
+(`TauCeti.IsAdaptedPseudoGradient.exists_isMorseSmaleMap_comp_and_neg_homotopic`).
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
@@ -41,7 +47,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `exists_homotopy_forall_isMorseSmaleMap` is the version for countably many pairs of
   pseudo-gradients at once.
 * `exists_isMorseSmaleMap_and_neg_homotopic`: every continuous map is homotopic to one which is
-  Morse–Smale for the pseudo-gradients and for their negatives.
+  Morse–Smale for the pseudo-gradients and for their negatives;
+  `exists_isMorseSmaleMap_and_neg_homotopic_of_forall_mem` keeps the image in an open set.
+* `exists_isMorseSmaleMap_comp_and_neg_homotopic`: two composable maps are homotopic to maps which
+  are Morse–Smale, for the pseudo-gradients and for their negatives, together with their composite.
 * `exists_homotopy_isMorseSmaleMap_mapsTo`: the perturbation of a map between regions.
 
 ## References
@@ -70,8 +79,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
   [CompactSpace M'] [T2Space M']
-  {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-  {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x}
+  {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
+  {M'' : Type*} [TopologicalSpace M''] [ChartedSpace E'' M''] [IsManifold 𝓘(ℝ, E'') ∞ M'']
+  [CompactSpace M''] [T2Space M'']
+  {f₀ : M → ℝ} {f₁ : M' → ℝ} {f₂ : M'' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {X₂ : (x : M'') → TangentSpace 𝓘(ℝ, E'') x}
 
 /-- **Small perturbations which are Morse–Smale for countably many pairs of pseudo-gradients.** Let
 `F₀ i` and `F₁ i` be countably many Morse functions on closed manifolds `M` and `M'`, with adapted
@@ -92,8 +104,7 @@ theorem exists_homotopy_forall_isMorseSmaleMap {ι : Sort*} [Countable ι] {F₀
     exists_eventually_forall_surjective_mfderiv_orderedFlowOf (I := 𝓘(ℝ, E')) (M := M')
   have hc (i : Fin k) : IsCompleteVectorField (V i) :=
     isCompleteVectorField_of_compactSpace ((hV i).of_le (by simp))
-  have hΨ := contMDiff_orderedFlowOf_uncurry le_top hV hc
-  have hcont := hΨ.continuous
+  have hcont := (contMDiff_orderedFlowOf_uncurry le_top hV hc).continuous
   have h0 (x : M') : orderedFlowOf V 0 x = x := congrFun (orderedFlowOf_zero V) x
   -- For small times the ordered flow, run up to any fraction of them, keeps `g(K)` in `U`.
   have hsmall := hK.eventually_forall_smul_mem (isCompact_Icc (a := (0 : ℝ)) (b := 1)) hU
@@ -103,12 +114,8 @@ theorem exists_homotopy_forall_isMorseSmaleMap {ι : Sort*} [Countable ι] {F₀
   -- For times arbitrarily close to zero, `g` followed by the ordered flow is Morse–Smale.
   have hMS := frequently_forall_isMorseSmaleMap_orderedFlowOf_comp hZ₀ hZ₁ hF₀ hF₁ hg hV hsurj
   obtain ⟨t, ht, htU⟩ := (hMS.and_eventually hsmall).exists
-  refine ⟨⟨fun x ↦ orderedFlowOf V t (g x),
-      hcont.comp (continuous_const.prodMk g.continuous)⟩,
-    ⟨⟨fun p ↦ orderedFlowOf V ((p.1 : ℝ) • t) (g p.2),
-      hcont.comp (f := fun p : unitInterval × M ↦ ((p.1 : ℝ) • t, g p.2)) (by fun_prop)⟩,
-      fun x ↦ by simp [h0], fun x ↦ by simp⟩,
-    hΨ.comp (contMDiff_const.prodMk hg), ht, fun s x hx ↦ htU s s.property x hx⟩
+  obtain ⟨φ, H, hφ, hφt, hH⟩ := exists_contMDiff_homotopy_orderedFlowOf_comp le_top hV hc hg t
+  exact ⟨φ, H, hφ, hφt ▸ ht, fun s x hx ↦ hH s x ▸ htU s s.property x hx⟩
 
 /-- **Small Morse–Smale perturbations.** For Morse functions on closed manifolds with adapted
 pseudo-gradients, a smooth map `g : M → M'` is the value at `s = 0` of a homotopy `H` whose value at
@@ -124,6 +131,32 @@ theorem exists_homotopy_isMorseSmaleMap (hX₀ : IsAdaptedPseudoGradient f₀ X�
     (fun _ ↦ hX₁) (fun _ ↦ hf₀) (fun _ ↦ hf₁) g hg hK hU hKU
   ⟨φ, H, hφ, hMS (), hH⟩
 
+/-- **Every map into an open set is homotopic to one which is Morse–Smale for the pseudo-gradients
+and for their negatives.** For Morse functions `f₀` and `f₁` on closed manifolds `M` and `M'` with
+adapted pseudo-gradients `X₀` and `X₁`, every continuous map `g : M → M'` with image in an open set
+`U` is homotopic to a smooth map with image in `U` which is Morse–Smale for `(X₀, X₁)` and for
+`(-X₀, -X₁)`. -/
+theorem exists_isMorseSmaleMap_and_neg_homotopic_of_forall_mem
+    (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁) (g : C(M, M')) {U : Set M'}
+    (hU : IsOpen U) (hgU : ∀ x, g x ∈ U) :
+    ∃ φ : C(M, M'), ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ φ ∧ IsMorseSmaleMap hX₀ hX₁ φ ∧
+      IsMorseSmaleMap (hX₀.neg hf₀) (hX₁.neg hf₁) φ ∧ g.Homotopic φ ∧ ∀ x, φ x ∈ U := by
+  -- First `g` is smoothed as a map into the open submanifold `U`.
+  let V : TopologicalSpace.Opens M' := ⟨U, hU⟩
+  let gV : C(M, V) := ⟨fun x ↦ ⟨g x, hgU x⟩, by fun_prop⟩
+  let i : C(V, M') := .subtypeVal _
+  obtain ⟨g', hg', hgg'⟩ := gV.exists_contMDiff_homotopic_of_isCompact_closure_range (I := 𝓘(ℝ, E))
+    (J := 𝓘(ℝ, E')) ⊤ (isCompact_range gV.continuous).closure
+  obtain ⟨φ, H, hφ, hMS, hH⟩ := exists_homotopy_forall_isMorseSmaleMap (ι := Bool)
+    (F₀ := fun b ↦ cond b f₀ (-f₀)) (F₁ := fun b ↦ cond b f₁ (-f₁))
+    (Z₀ := fun b ↦ cond b X₀ (-X₀)) (Z₁ := fun b ↦ cond b X₁ (-X₁))
+    (Bool.rec (hX₀.neg hf₀) hX₀) (Bool.rec (hX₁.neg hf₁) hX₁) (Bool.rec hf₀.neg hf₀)
+    (Bool.rec hf₁.neg hf₁) (i.comp g') (contMDiff_subtypeVal.comp hg') isCompact_univ hU
+    fun x _ ↦ (g' x).property
+  exact ⟨φ, hφ, hMS true, hMS false, .trans (.comp (.refl i) hgg') ⟨H⟩,
+    fun x ↦ by simpa using hH 1 x (mem_univ x)⟩
+
 /-- **Every map is homotopic to one which is Morse–Smale for the pseudo-gradients and for their
 negatives.** For Morse functions `f₀` and `f₁` on closed manifolds `M` and `M'` with adapted
 pseudo-gradients `X₀` and `X₁`, every continuous map `g : M → M'` is homotopic to a smooth map which
@@ -133,14 +166,47 @@ theorem exists_isMorseSmaleMap_and_neg_homotopic (hX₀ : IsAdaptedPseudoGradien
     (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
     (g : C(M, M')) :
     ∃ φ : C(M, M'), ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ φ ∧ IsMorseSmaleMap hX₀ hX₁ φ ∧
-      IsMorseSmaleMap (hX₀.neg hf₀) (hX₁.neg hf₁) φ ∧ g.Homotopic φ := by
-  obtain ⟨g', hg', hgg'⟩ := g.exists_contMDiff_homotopic (I := 𝓘(ℝ, E)) (J := 𝓘(ℝ, E')) ⊤
-  obtain ⟨φ, H, hφ, hMS, -⟩ := exists_homotopy_forall_isMorseSmaleMap (ι := Bool)
-    (F₀ := fun b ↦ cond b f₀ (-f₀)) (F₁ := fun b ↦ cond b f₁ (-f₁))
-    (Z₀ := fun b ↦ cond b X₀ (-X₀)) (Z₁ := fun b ↦ cond b X₁ (-X₁))
-    (Bool.rec (hX₀.neg hf₀) hX₀) (Bool.rec (hX₁.neg hf₁) hX₁) (Bool.rec hf₀.neg hf₀)
-    (Bool.rec hf₁.neg hf₁) g' hg' isCompact_empty isOpen_empty (mapsTo_empty _ _)
-  exact ⟨φ, hφ, hMS true, hMS false, hgg'.trans ⟨H⟩⟩
+      IsMorseSmaleMap (hX₀.neg hf₀) (hX₁.neg hf₁) φ ∧ g.Homotopic φ :=
+  let ⟨φ, hφ, hMS, hMS', h, _⟩ := exists_isMorseSmaleMap_and_neg_homotopic_of_forall_mem hX₀ hX₁
+    hf₀ hf₁ g isOpen_univ fun _ ↦ mem_univ _
+  ⟨φ, hφ, hMS, hMS', h⟩
+
+/-- **Two composable maps are homotopic to maps which are Morse–Smale together with their
+composite**, for the pseudo-gradients and for their negatives. Let `f₀`, `f₁` and `f₂` be Morse
+functions on closed manifolds `M`, `M'` and `M''` with adapted pseudo-gradients `X₀`, `X₁` and `X₂`,
+let `u : M → M'` and `v : M' → M''` be continuous maps, and let `U` be an open set containing the
+image of `u`. Then `u` and `v` are homotopic to smooth maps `φ` and `ψ` such that `φ`, `ψ` and
+`ψ ∘ φ` are Morse–Smale for the pseudo-gradients and for their negatives, and `U` still contains the
+image of `φ`. These are the transversality hypotheses of the composition laws of direct maps and of
+Umkehr maps. -/
+theorem exists_isMorseSmaleMap_comp_and_neg_homotopic (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hX₂ : IsAdaptedPseudoGradient f₂ X₂)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁) (hf₂ : IsMorse 𝓘(ℝ, E'') f₂)
+    (u : C(M, M')) (v : C(M', M'')) {U : Set M'} (hU : IsOpen U) (huU : ∀ x, u x ∈ U) :
+    ∃ (φ : C(M, M')) (ψ : C(M', M'')), ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ φ ∧
+      ContMDiff 𝓘(ℝ, E') 𝓘(ℝ, E'') ∞ ψ ∧
+      (IsMorseSmaleMap hX₀ hX₁ φ ∧ IsMorseSmaleMap (hX₀.neg hf₀) (hX₁.neg hf₁) φ) ∧
+      (IsMorseSmaleMap hX₁ hX₂ ψ ∧ IsMorseSmaleMap (hX₁.neg hf₁) (hX₂.neg hf₂) ψ) ∧
+      (IsMorseSmaleMap hX₀ hX₂ (ψ.comp φ) ∧
+        IsMorseSmaleMap (hX₀.neg hf₀) (hX₂.neg hf₂) (ψ.comp φ)) ∧
+      u.Homotopic φ ∧ v.Homotopic ψ ∧ ∀ x, φ x ∈ U := by
+  obtain ⟨φ, hφ, hMS, hMS', huφ, hφU⟩ :=
+    exists_isMorseSmaleMap_and_neg_homotopic_of_forall_mem hX₀ hX₁ hf₀ hf₁ u hU huU
+  obtain ⟨v', hv', hvv'⟩ := v.exists_contMDiff_homotopic (I := 𝓘(ℝ, E')) (J := 𝓘(ℝ, E'')) ⊤
+  obtain ⟨k, V, hV, hsurj⟩ :=
+    exists_eventually_forall_surjective_mfderiv_orderedFlowOf (I := 𝓘(ℝ, E'')) (M := M'')
+  have hc (i : Fin k) : IsCompleteVectorField (V i) :=
+    isCompleteVectorField_of_compactSpace ((hV i).of_le (by simp))
+  obtain ⟨ε, hε0, hε⟩ := Metric.eventually_nhds_iff_ball.1 hsurj
+  -- Almost every time of the ball is good for `v'`, and almost every one is good for `v' ∘ φ`.
+  have h₁ := ae_isMorseSmaleMap_and_neg_orderedFlowOf_comp hX₁ hX₂ hf₁ hf₂ hv' hV hε
+  have h₂ := ae_isMorseSmaleMap_and_neg_orderedFlowOf_comp hX₀ hX₂ hf₀ hf₂ (hv'.comp hφ) hV hε
+  obtain ⟨t, ⟨ht₁, ht₂⟩, htε⟩ := (MeasureTheory.Measure.dense_of_ae (h₁.and h₂)).exists_mem_open
+    Metric.isOpen_ball ⟨0, Metric.mem_ball_self hε0⟩
+  obtain ⟨ψ, H, hψ, hψt, -⟩ := exists_contMDiff_homotopy_orderedFlowOf_comp le_top hV hc hv' t
+  refine ⟨φ, ψ, hφ, hψ, ⟨hMS, hMS'⟩, hψt ▸ ht₁ htε, ?_, huφ, hvv'.trans ⟨H⟩, hφU⟩
+  rw [ContinuousMap.coe_comp, hψt]
+  exact ht₂ htε
 
 /-- **Morse–Smale perturbations of a map between regions.** Let `f₀` and `f₁` be Morse functions on
 closed manifolds `M` and `M'` with adapted pseudo-gradients, and let `W₁` be an open region of `M'`

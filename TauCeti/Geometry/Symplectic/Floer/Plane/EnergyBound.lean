@@ -9,10 +9,11 @@ public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.ODE.SuperlinearBound
-import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Plane.Action
+import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature.Pointwise
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
@@ -100,30 +101,22 @@ theorem exists_forall_abs_setIntegral_hamiltonianCurvature_closedBall_le (ω : S
       |∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * Real.pi * R)),
         ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)| ≤ C := by
-  set D : ℝ → Set (ℝ × ℝ) := fun R ↦
-    Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * Real.pi * R))
-  have hDc (R : ℝ) : IsCompact (D R) :=
-    Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall _ _)
-  have hHs : ContDiff ℝ 1 (uncurry H) :=
-    contDiff_uncurry_of_forall_eq_smul_endAngularForm hKH hH hKs hKt
-  have hcont : Continuous fun q : (ℝ × ℝ) × V ↦
-      ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) q.1 q.2 :=
-    (ω.continuous_hamiltonianCurvature_family (P := ℝ)
-      (Ks := fun _ z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (Kt := fun _ z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
-      (hKs.comp (contDiff_fst.snd.prodMk contDiff_snd))
-      (hKt.comp (contDiff_fst.snd.prodMk contDiff_snd))).comp
-        (((continuous_const (y := (0 : ℝ))).prodMk continuous_fst).prodMk continuous_snd)
-  obtain ⟨C, hC⟩ := ((hDc (max T₀ 2)).prod hB).exists_bound_of_continuousOn hcont.continuousOn
-  refine ⟨C * volume.real (D (max T₀ 2)), fun u hu R hR ↦ ?_⟩
-  have hsub : D (max T₀ 2) ⊆ D R := preimage_mono (Metric.closedBall_subset_closedBall (by gcongr))
-  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (hDc R).isClosed.measurableSet hsub]
-  · exact norm_setIntegral_le_of_norm_le_const (hDc _).measure_lt_top fun z hz ↦
-      hC (z, u z) ⟨hz, hu z⟩
-  · -- Off the smaller disc there is no curvature.
-    rintro z ⟨-, hz⟩
-    exact ω.hamiltonianCurvature_eq_zero_of_exp_lt_norm hKH hH hHs (by simpa [D] using hz) _
+  have hHs := contMDiff_prod_modelWithCornersSelf_iff.2
+    (contDiff_uncurry_of_forall_eq_smul_endAngularForm hKH hH hKs hKt).contMDiff
+  -- The curvature vanishes off the disc of the height `max T₀ 2`, so its integral over every larger
+  -- disc is the one over the plane, which is bounded.
+  obtain ⟨C, -, hC⟩ := (isNondegenerate_constSmooth ω)
+    |>.exists_abs_integral_hamiltonianCurvature_le_of_eq_smul_pssPlaneEndAngularForm
+      (contMDiff_prod_modelWithCornersSelf_iff.2 hKs.contMDiff)
+      (contMDiff_prod_modelWithCornersSelf_iff.2 hKt.contMDiff) hKH hH hHs hB
+  simp only [hamiltonianCurvature_constSmooth] at hC
+  refine ⟨C, fun u hu R hR ↦ ?_⟩
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ ?_]
+  · exact hC u hu
+  · refine ω.hamiltonianCurvature_eq_zero_of_exp_lt_norm hKH hH
+      (contDiff_uncurry_of_forall_eq_smul_endAngularForm hKH hH hKs hKt) ?_ (u z)
+    have hz' : Real.exp (2 * Real.pi * R) < ‖Complex.equivRealProdCLM.symm z‖ := by simpa using hz
+    exact lt_of_le_of_lt (by gcongr) hz'
 
 end Curvature
 

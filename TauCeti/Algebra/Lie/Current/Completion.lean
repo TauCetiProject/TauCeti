@@ -102,6 +102,8 @@ completion of `U(ĝ_κ₀) / (K - k)`.
   `(x y) · m = x · (y · m)` and `1 · m = m`.
 * `TauCeti.CurrentAlgebra.limSmul_toCompletedEnveloping`: on a smooth module, the image in `Û` of
   `b ∈ U` acts as `b`.
+* `TauCeti.CurrentAlgebra.completedEnveloping_ext_limSmul`: elements of `Û` are determined by
+  their action on the smooth modules `U / I_n`.
 * `TauCeti.CurrentAlgebra.limπ_one`, `TauCeti.CurrentAlgebra.coe_one_apply`: the coordinates of
   the unit are the classes of `1`.
 * `TauCeti.CurrentAlgebra.limπ_toCompletedEnveloping`: the coordinates of the image of `b ∈ U` are
@@ -304,6 +306,19 @@ theorem one_limSmul {M : ModuleCat UK}
     (hM : smoothModules (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n) M) (m : M) :
     ModuleTower.limSmul hM (1 : CompletedEnveloping Φ hΦ hΦs a) m = m := by
   rw [← map_one (toCompletedEnveloping Φ hΦ hΦs a), limSmul_toCompletedEnveloping, one_smul]
+
+/-- **Elements of `Û` are determined by their action on the smooth modules `U / I_n`**, and even by
+their action on the classes of `1`. -/
+theorem completedEnveloping_ext_limSmul {x y : CompletedEnveloping Φ hΦ hΦs a}
+    (h : ∀ n : ℕ,
+      ModuleTower.limSmul (ModuleTower.smoothModules_quotients_obj
+        (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) n) x
+          ((orderQuotientTower Φ hΦ hΦs a).limπ n 1) =
+        ModuleTower.limSmul (ModuleTower.smoothModules_quotients_obj
+          (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) n) y
+            ((orderQuotientTower Φ hΦ hΦs a).limπ n 1)) : x = y :=
+  (orderQuotientTower Φ hΦ hΦs a).lim_ext fun n ↦ by
+    rw [← mul_one x, ← mul_one y, limπ_mul, limπ_mul, h]
 
 variable (Φ hΦ hΦs a)
 

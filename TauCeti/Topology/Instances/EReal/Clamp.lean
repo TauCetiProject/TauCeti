@@ -29,8 +29,11 @@ extended-real functions to statements on real functions.
 
 * `EReal.clamp_mem_Icc`, `EReal.clamp_top`, `EReal.clamp_bot`: the truncation lies in `[-r, r]`,
   and it is `r` at `⊤` and `-r` at `⊥`.
+* `EReal.clamp_of_le_neg`, `EReal.clamp_of_coe_le`: it is `-r` on `[-∞, -r]` and `r` on `[r, ∞]`.
 * `EReal.monotone_clamp`, `EReal.continuous_clamp`: truncation is monotone and continuous.
 * `EReal.tendsto_clamp`: the truncations of `x` converge to `x`.
+* `EReal.eventually_forall_clamp_coe_add_eq`: if `τ` tends to `±∞`, then the truncations of `s + τ`
+  for `s` in a bounded set are eventually equal to `±r`.
 * `EReal.ofReal_clamp_sub_le`: truncation does not increase lengths.
 * `EReal.tendsto_ofReal_clamp_sub`: the lengths of the truncated intervals converge to the length.
 -/
@@ -81,6 +84,14 @@ theorem clamp_top (r : ℝ≥0) : clamp r ⊤ = r := by
 theorem clamp_bot (r : ℝ≥0) : clamp r ⊥ = -r := by
   rw [clamp, projIcc_of_le_left _ bot_le, EReal.toReal_coe]
 
+/-- The truncation is `-r` on `[-∞, -r]`. -/
+theorem clamp_of_le_neg {r : ℝ≥0} {x : EReal} (h : x ≤ ((-r : ℝ) : EReal)) : clamp r x = -r := by
+  rw [clamp, projIcc_of_le_left _ h, EReal.toReal_coe]
+
+/-- The truncation is `r` on `[r, ∞]`. -/
+theorem clamp_of_coe_le {r : ℝ≥0} {x : EReal} (h : ((r : ℝ) : EReal) ≤ x) : clamp r x = r := by
+  rw [clamp, projIcc_of_right_le _ h, EReal.toReal_coe]
+
 theorem monotone_clamp (r : ℝ≥0) : Monotone (clamp r) := fun x y hxy ↦ by
   rw [← EReal.coe_le_coe_iff, coe_clamp_eq_projIcc, coe_clamp_eq_projIcc]
   exact monotone_projIcc _ hxy
@@ -100,6 +111,21 @@ theorem tendsto_clamp (x : EReal) : Tendsto (fun r ↦ (clamp r x : EReal)) atTo
       (tendsto_neg_atTop_atBot.comp (NNReal.tendsto_coe_atTop.2 tendsto_id))
   simp only [coe_clamp_eq_projIcc]
   exact h_bot.projIcc h_top coe_neg_le_coe ⟨bot_le, le_top⟩ tendsto_const_nhds
+
+/-- If `τ i` tends to `σ = ±∞`, then for `i` large the truncations of `s + τ i` are equal to that of
+`σ` for all `s` in a bounded interval. -/
+theorem eventually_forall_clamp_coe_add_eq {ι : Type*} {l : Filter ι} {τ : ι → EReal} {σ : EReal}
+    (hτ : Tendsto τ l (𝓝 σ)) (hσ : σ = ⊥ ∨ σ = ⊤) (r : ℝ≥0) (A : ℝ) :
+    ∀ᶠ i in l, ∀ s : ℝ, |s| < A → clamp r (s + τ i) = clamp r σ := by
+  rcases hσ with rfl | rfl
+  · filter_upwards [hτ.eventually (Iio_mem_nhds (EReal.bot_lt_coe (-r - A)))] with i hi s hs
+    rw [clamp_bot]
+    refine clamp_of_le_neg ((add_le_add (EReal.coe_le_coe (abs_lt.1 hs).2.le) hi.le).trans_eq ?_)
+    rw [← EReal.coe_add, add_sub_cancel]
+  · filter_upwards [hτ.eventually (Ioi_mem_nhds (EReal.coe_lt_top (r + A)))] with i hi s hs
+    rw [clamp_top]
+    refine clamp_of_coe_le (Eq.trans_le ?_ (add_le_add (EReal.coe_le_coe (abs_lt.1 hs).1.le) hi.le))
+    rw [← EReal.coe_add, neg_add_cancel_comm_assoc]
 
 /-- Truncation does not increase the length of the interval from `x` to `y`. -/
 theorem ofReal_clamp_sub_le (r : ℝ≥0) (x y : EReal) :

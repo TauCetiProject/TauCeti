@@ -13,6 +13,8 @@ public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.Lattice
+import TauCeti.MeasureTheory.Group.ModularCharacter.FiniteCovolume
+import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.MeasureTheory.Group.Subgroup
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
@@ -35,8 +37,11 @@ to the one on `G ⧸ Γ`, and the unfolding `∫_{Γ \ G} ∑_γ f(γ g) = ∫_G
 `QuotientGroup.automorphize`.
 
 Agreement and unfolding are proved for a countable group acting on a measurable space `X`, with
-counting measure and an invariant measure on `X`, and then specialized to `Γ` acting on `G`. All
+counting measure and an invariant measure on `X`, and then specialized to `Γ` acting on `G`. These
 results have additive versions; for example they apply to `ℤ ≤ ℝ`.
+
+Every nonzero finite right invariant measure on `Γ \ G` is the quotient measure of a Haar measure of
+`G`. The quotient need not be compact.
 
 ## Main results
 
@@ -46,6 +51,11 @@ results have additive versions; for example they apply to `ℤ ≤ ℝ`.
   `Subgroup.integral_quotientMeasure_count_tsum`: the unfolding formula on `H \ X` and on `Γ \ G`.
 * `Subgroup.quotientMeasure_count_count_singleton`: for a subgroup of a countable group, both with
   counting measure, every right coset has mass `1`.
+* `Subgroup.exists_isHaarMeasure_quotientMeasureEqMeasurePreimage`: every nonzero finite right
+  invariant measure on `Γ \ G` is the quotient measure of a Haar measure of `G`.
+* `Subgroup.measurePreserving_quotientMk_mul`: if `Γ \ G` has finite volume, the invariant measure
+  on `Γ \ G` is reproduced by left multiplication by a random element of `G` whose law is
+  compatible with `Γ`.
 * `Subgroup.quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientLeftRel`:
   inversion carries the quotient measure on `Γ \ G` to that on `G ⧸ Γ`.
 * `Subgroup.integral_automorphize_map_quotientRightRelHomeomorphQuotientLeftRel`: inversion carries
@@ -206,6 +216,76 @@ theorem integral_quotientMeasure_count_tsum [SFinite μ]
     Measure.integral_quotientMeasure_count_tsum (H := Γ) μ hf
 
 end Invariant
+
+/-- Let `Γ` be a discrete subgroup of `G`. Every nonzero finite right invariant measure on `Γ \ G`
+is the quotient measure of a Haar measure of `G`. -/
+theorem exists_isHaarMeasure_quotientMeasureEqMeasurePreimage
+    (ν : Measure (orbitRel.Quotient Γ G)) [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) ν]
+    [IsFiniteMeasure ν] [NeZero ν] :
+    ∃ μ : Measure G, μ.IsHaarMeasure ∧ QuotientMeasureEqMeasurePreimage μ ν := by
+  have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  -- The modular character of `G` is trivial on `Γ`, hence trivial, as `ν` is finite.
+  have : (Measure.haar : Measure G).IsMulRightInvariant :=
+    Measure.isMulRightInvariant_of_modularCharacter_eq_one _ <| DFunLike.congr_fun <|
+      MonoidHom.eq_one_of_le_ker_of_isFiniteMeasure
+        TauCeti.continuous_modularCharacter.measurable (Λ := Γ) (fun γ hγ ↦ by
+          rw [MonoidHom.mem_ker, Γ.modularCharacter_coe_eq_of_smulInvariantMeasure (ρ := ν) ⟨γ, hγ⟩,
+            TauCeti.modularCharacter_eq_one_of_discreteTopology]) ν
+  obtain ⟨c, hc⟩ := Γ.exists_eq_smul_quotientMeasure (μ := (Measure.haar : Measure G))
+    (ν := (Measure.count : Measure Γ)) (ρ := ν)
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    exact NeZero.ne ν (by simpa using hc)
+  rw [← Measure.quotientMeasure_smul_right] at hc
+  refine ⟨c • Measure.haar, .smul _ (by simpa using hc0) (by simp), ?_⟩
+  rw [hc]
+  exact Γ.quotientMeasureEqMeasurePreimage_quotientMeasure_count _
+
+/-- **Averaging over left translations.** Let `Γ \ G` have finite volume, let `φ : X → G` be
+measurable, and let `ρ` be a probability measure on `X` such that the mass of the `t` with
+`Γ φ(t) x` in a measurable set `s` is left `Γ`-invariant in `x`. Then `(t, x) ↦ Γ φ(t) x` carries
+the product of `ρ` and the cutoff measure `Γ.cutoffMeasure μ` on `G`, which computes integrals over
+`Γ \ G`, to the invariant measure `Measure.count.quotientMeasure μ` of `Γ \ G`. For fixed `t`, the
+function `x ↦ Γ φ(t) x` need not be left `Γ`-invariant. -/
+theorem measurePreserving_quotientMk_mul [μ.IsHaarMeasure] [IsFiniteMeasure (Γ.cutoffMeasure μ)]
+    {X : Type*} [MeasurableSpace X] {φ : X → G} (hφ : Measurable φ) (ρ : Measure X)
+    [IsProbabilityMeasure ρ]
+    (hρ : ∀ s : Set (orbitRel.Quotient Γ G), MeasurableSet s → ∀ γ ∈ Γ, ∀ x : G,
+      ρ {t | Quotient.mk (orbitRel Γ G) (φ t * (γ * x)) ∈ s} =
+        ρ {t | Quotient.mk (orbitRel Γ G) (φ t * x) ∈ s}) :
+    MeasurePreserving (fun p : X × G ↦ Quotient.mk (orbitRel Γ G) (φ p.1 * p.2))
+      (ρ.prod (Γ.cutoffMeasure μ)) ((count : Measure Γ).quotientMeasure μ) := by
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
+  have : MeasurableSMul₂ Γ G := measurableSMul₂_of_countable
+  have := Γ.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure (μ := μ)
+  let σ := Γ.cutoffMeasure μ
+  let q : G → orbitRel.Quotient Γ G := Quotient.mk (orbitRel Γ G)
+  have hmul : Measurable fun p : X × G ↦ q (φ p.1 * p.2) :=
+    measurable_quotient_mk''.comp (by fun_prop)
+  let κ : Measure (orbitRel.Quotient Γ G) := (ρ.prod σ).map fun p ↦ q (φ p.1 * p.2)
+  have hκ {s} (hs : MeasurableSet s) : κ s = ∫⁻ x, ρ {t | q (φ t * x) ∈ s} ∂σ :=
+    (Measure.map_apply hmul hs).trans (Measure.prod_apply_symm (hmul hs))
+  -- `κ` is right invariant, because `σ` is so on left `Γ`-invariant functions
+  have : SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) κ := by
+    refine ⟨fun u s hs ↦ ?_⟩
+    have hu (t : X) (x : G) : u • q (φ t * x) = q (φ t * (x * u.unop)) := by
+      rw [orbitRel.Quotient.smul_mk, MulOpposite.smul_eq_mul_unop, mul_assoc]
+    have hs' : Measurable fun x : G ↦ ρ {t | q (φ t * x) ∈ s} :=
+      measurable_measure_prodMk_right (hmul hs)
+    have h := (identDistrib_cutoffMeasure_mul_right (ν := (count : Measure Γ)) (μ := μ) u.unop hs'
+      fun γ x ↦ hρ s hs γ γ.property x).lintegral_eq
+    simpa only [hκ hs, hκ (measurable_const_smul u hs), mem_preimage, hu] using h
+  -- so it is a multiple of the invariant measure, and the two measures have the same mass
+  obtain ⟨c, hc⟩ := Γ.exists_eq_smul_quotientMeasure (μ := μ) (ν := count) (ρ := κ)
+  have h : σ univ = c * σ univ := by
+    simpa only [hκ .univ, mem_univ, ofPred_true, measure_univ, lintegral_one, smul_apply,
+      quotientMeasure_apply _ _ .univ, preimage_univ, ENNReal.smul_def, smul_eq_mul] using
+      congrArg (· univ) hc
+  have hc1 : (c : ℝ≥0∞) = 1 :=
+    (ENNReal.mul_eq_right (NeZero.ne _) (measure_ne_top σ _)).mp h.symm
+  exact ⟨hmul, hc.trans (by rw [ENNReal.coe_eq_one.mp hc1, one_smul])⟩
 
 variable [SMulInvariantMeasure Γ G μ] [μ.IsInvInvariant]
 
