@@ -82,26 +82,6 @@ variable {d : Type*} [Fintype d] {φ : ContDiffBump (0 : EuclideanSpace ℝ d)} 
 
 /-! ### Membership -/
 
-/-- If the weighted block norms of a formal Fourier series for a dyadic partition lie in `ℓ^q`, then
-so do those for any dyadic family. -/
-private theorem memℓp_dyadicBlockLp_of_isDyadicPartition (hψ : IsDyadicPartition ψ)
-    (hψ' : IsDyadicFamily ψ') {c : (d → ℤ) → ℂ}
-    (h : Memℓp (fun j : ℕ ↦
-      (2 : ℝ) ^ (s * j) * ‖dyadicBlockLp hψ.toIsDyadicFamily p j c‖) q) :
-    Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * ‖dyadicBlockLp hψ' p j c‖) q := by
-  obtain ⟨K, L, -, hKL⟩ := exists_two_rpow_mul_norm_dyadicBlockLp_le_sum_Ico hψ' hψ s
-  refine ((h.sum_Ico_sub_add L).const_mul K).mono fun j ↦ ?_
-  rw [Real.norm_of_nonneg (by positivity)]
-  exact hKL p j c
-
-/-- The weighted block norms of a formal Fourier series in `B^s_{p,q}(𝕋ᵈ)` for any dyadic family lie
-in `ℓ^q`. -/
-theorem MemBesov.memℓp_dyadicBlockLp {c : (d → ℤ) → ℂ} (hc : MemBesov φ s p q c)
-    (hψ : IsDyadicFamily ψ) :
-    Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * ‖dyadicBlockLp hψ p j c‖) q :=
-  memℓp_dyadicBlockLp_of_isDyadicPartition φ.isDyadicPartition_inhomogeneousLittlewoodPaley hψ <| by
-    simpa only [dyadicBlockLp_inhomogeneousLittlewoodPaley] using memBesov_def.1 hc
-
 /-- **Periodic Besov membership through any dyadic partition.** For every smooth dyadic partition
 `ψ`, a formal Fourier series `c` lies in `B^s_{p,q}(𝕋ᵈ)` exactly when the sequence
 `2^{js} ‖ψⱼ(D) c‖_p` lies in `ℓ^q`. -/

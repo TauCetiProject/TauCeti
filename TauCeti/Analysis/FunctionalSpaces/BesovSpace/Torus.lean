@@ -91,6 +91,9 @@ coefficients are recovered from the blocks: `c(n) = ∑_{j ≤ N} (Δⱼ c)^(n)`
   functions is a sequence of weighted blocks exactly when `Gⱼ = 2^{js} Δⱼ c` for the coefficients
   `c` recovered from `G`, which depend continuously on `G`, since every Fourier coefficient is a
   continuous functional on `Lᵖ(𝕋ᵈ)` (`TauCeti.UnitAddTorus.mFourierCoeffCLM`).
+* `TauCeti.UnitAddTorus.MemBesov.memℓp_dyadicBlockLp`: the weighted block norms of an element of
+  `B^s_{p,q}(𝕋ᵈ)` for any smooth dyadic family lie in `ℓ^q`, by the window-sum comparison
+  `TauCeti.UnitAddTorus.memℓp_dyadicBlockLp_of_isDyadicPartition`.
 * `TauCeti.UnitAddTorus.MemBesov.of_bump` and `TauCeti.UnitAddTorus.BesovSpace.bumpEquiv`: the
   periodic Besov space does not depend on the bump function. The blocks `Δ'ⱼ` of a second bump
   function only meet the blocks `Δₖ` of nearby index
@@ -553,6 +556,26 @@ theorem MemBesov.of_lt {c : (d → ℤ) → ℂ} {s' : ℝ} {q' : ℝ≥0∞} (h
     (hs : s' < s) (hq' : q' ≠ 0) : MemBesov φ s' p q' c :=
   Memℓp.two_rpow_mul_of_lt hc hs hq'
 
+/-- If the weighted block norms of a formal Fourier series for a dyadic partition lie in `ℓ^q`, then
+so do those for any dyadic family. -/
+theorem memℓp_dyadicBlockLp_of_isDyadicPartition {ψ ψ' : ℕ → EuclideanSpace ℝ d → ℝ}
+    (hψ : IsDyadicPartition ψ) (hψ' : IsDyadicFamily ψ') {c : (d → ℤ) → ℂ}
+    (h : Memℓp (fun j : ℕ ↦
+      (2 : ℝ) ^ (s * j) * ‖dyadicBlockLp hψ.toIsDyadicFamily p j c‖) q) :
+    Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * ‖dyadicBlockLp hψ' p j c‖) q := by
+  obtain ⟨K, L, -, hKL⟩ := exists_two_rpow_mul_norm_dyadicBlockLp_le_sum_Ico hψ' hψ s
+  refine ((h.sum_Ico_sub_add L).const_mul K).mono fun j ↦ ?_
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact hKL p j c
+
+/-- The weighted block norms of a formal Fourier series in `B^s_{p,q}(𝕋ᵈ)` for any dyadic family lie
+in `ℓ^q`. -/
+theorem MemBesov.memℓp_dyadicBlockLp {ψ : ℕ → EuclideanSpace ℝ d → ℝ} {c : (d → ℤ) → ℂ}
+    (hc : MemBesov φ s p q c) (hψ : IsDyadicFamily ψ) :
+    Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * ‖dyadicBlockLp hψ p j c‖) q :=
+  memℓp_dyadicBlockLp_of_isDyadicPartition φ.isDyadicPartition_inhomogeneousLittlewoodPaley hψ <| by
+    simpa only [dyadicBlockLp_inhomogeneousLittlewoodPaley] using memBesov_def.1 hc
+
 /-- **The weighted blocks of another bump function.** There are `K ≥ 0` and `L`, depending only
 on `φ`, `φ'` and `s`, with
 `2^{js} ‖Δ'ⱼ c‖_p ≤ K ∑_{j - L ≤ k < j + L} 2^{ks} ‖Δₖ c‖_p` for every `j`, `p` and `c`. -/
@@ -569,11 +592,10 @@ theorem exists_rpow_mul_norm_littlewoodPaleyBlockLp_le_sum_Ico
 `B^s_{p,q}(𝕋ᵈ)` built from the Littlewood–Paley partition of `φ` lies in the periodic Besov space
 `B^s_{p,q}(𝕋ᵈ)` built from any other bump function `φ'`. -/
 theorem MemBesov.of_bump {c : (d → ℤ) → ℂ} (hc : MemBesov φ s p q c)
-    (φ' : ContDiffBump (0 : EuclideanSpace ℝ d)) : MemBesov φ' s p q c := by
-  obtain ⟨K, L, _, hKL⟩ := exists_rpow_mul_norm_littlewoodPaleyBlockLp_le_sum_Ico φ φ' s
-  refine ((Memℓp.sum_Ico_sub_add hc L).const_mul K).mono fun j ↦ ?_
-  rw [Real.norm_of_nonneg (by positivity)]
-  exact hKL p j c
+    (φ' : ContDiffBump (0 : EuclideanSpace ℝ d)) : MemBesov φ' s p q c :=
+  memBesov_def.2 <| by
+    simpa only [dyadicBlockLp_inhomogeneousLittlewoodPaley] using
+      hc.memℓp_dyadicBlockLp φ'.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily
 
 /-- **The Bernstein embedding.** For `p ≤ r`,
 `B^s_{p,q}(𝕋ᵈ) ⊆ B^{s - d (1/p - 1/r)}_{r,q}(𝕋ᵈ)`, where `d` is the dimension of the torus and
