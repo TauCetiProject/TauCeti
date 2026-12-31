@@ -49,6 +49,8 @@ field `L`, the dimension of the intertwiner space over `L` is computed by the ch
   intertwiner spaces out of a finitely generated representation, for any monoid, with
   `intertwiningMapBaseChangeEquivOfFree_tmul` and
   `intertwiningMapBaseChangeEquivOfFree_symm_baseChange`.
+* `Representation.IntertwiningMap.contract`: the contraction of an intertwining map between scalar
+  extensions against a functional on `L`, an intertwining map between the original representations.
 * `Representation.IntertwiningMap.comp_baseChange_eq_baseChange_comp`: a commutation relation with
   all intertwining maps, such as centrality of an endomorphism, survives projective scalar
   extension.
@@ -85,12 +87,13 @@ section Contraction
 variable {K L G V W : Type*} [CommSemiring K] [Semiring L] [Algebra K L] [Monoid G]
   [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W]
 
-/-- The contraction of an intertwiner `F : L ⊗ V → L ⊗ W`, restricted to `V`, against a functional
-`φ` on `L`: the intertwiner `V → W` sending `v` to the image of `F (1 ⊗ v)` under
-`a ⊗ w ↦ φ a • w`. -/
-private noncomputable def contractIntertwiningMap (φ : Module.Dual K L)
-    {ρ : Representation K G V} {σ : Representation K G W}
-    (F : IntertwiningMap (baseChange L ρ) (baseChange L σ)) : IntertwiningMap ρ σ where
+/-- **The contraction of an intertwining map between scalar extensions.** For an intertwiner
+`F : L ⊗ V → L ⊗ W` and a `K`-linear functional `φ` on `L`, this is the intertwiner `V → W` sending
+`v` to the image of `F (1 ⊗ v)` under `a ⊗ w ↦ φ a • w`. No basis of `L` is chosen; for the
+coordinate functionals of a basis one gets the coordinates of `F`. -/
+noncomputable def IntertwiningMap.contract {ρ : Representation K G V} {σ : Representation K G W}
+    (F : IntertwiningMap (Representation.baseChange L ρ) (Representation.baseChange L σ))
+    (φ : Module.Dual K L) : IntertwiningMap ρ σ where
   toLinearMap := LinearMap.tensorComponent φ ∘ₗ (_root_.TensorProduct.comm K L W).toLinearMap ∘ₗ
     F.toLinearMap.restrictScalars K ∘ₗ TensorProduct.mk K L V 1
   isIntertwining' g := by
@@ -99,12 +102,16 @@ private noncomputable def contractIntertwiningMap (φ : Module.Dual K L)
     simp only [baseChange_apply, LinearMap.baseChange_tmul, LinearMap.baseChange_eq_lTensor] at h
     simp [h, ← LinearMap.rTensor_comm]
 
-private theorem contractIntertwiningMap_apply (φ : Module.Dual K L)
-    {ρ : Representation K G V} {σ : Representation K G W}
-    (F : IntertwiningMap (baseChange L ρ) (baseChange L σ)) (v : V) :
-    contractIntertwiningMap φ F v =
+/-- The contraction of `F` against `φ` sends `v` to the image of `F (1 ⊗ v)` under
+`a ⊗ w ↦ φ a • w`, written as the contraction `LinearMap.tensorComponent φ` of `W ⊗ L` after the
+swap of the factors. -/
+@[simp]
+theorem IntertwiningMap.contract_apply {ρ : Representation K G V} {σ : Representation K G W}
+    (F : IntertwiningMap (Representation.baseChange L ρ) (Representation.baseChange L σ))
+    (φ : Module.Dual K L) (v : V) :
+    F.contract φ v =
       LinearMap.tensorComponent φ (_root_.TensorProduct.comm K L W (F (1 ⊗ₜ[K] v))) :=
-  rfl
+  (rfl)
 
 /-- **Commutation relations with intertwining maps survive projective scalar extension.** Let `c`
 and `d` be intertwining endomorphisms of `ρ` and `σ` with `f ∘ c = d ∘ f` for every intertwining map
@@ -120,9 +127,8 @@ theorem IntertwiningMap.comp_baseChange_eq_baseChange_comp [Module.Projective K 
   refine IntertwiningMap.ext <| TensorProduct.AlgebraTensorModule.curry_injective <|
     LinearMap.ext_ring <| LinearMap.ext fun v ↦ (_root_.TensorProduct.comm K L W).injective <|
       TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_
-  have hv : contractIntertwiningMap φ F (c v) = d (contractIntertwiningMap φ F v) :=
-    congr($(h (contractIntertwiningMap φ F)) v)
-  simpa [contractIntertwiningMap_apply, LinearMap.baseChange_eq_lTensor,
+  have hv : F.contract φ (c v) = d (F.contract φ v) := congr($(h (F.contract φ)) v)
+  simpa [LinearMap.baseChange_eq_lTensor,
     ← LinearMap.rTensor_comm] using hv
 
 end Contraction
@@ -184,17 +190,15 @@ restricted to `V`: the intertwiner `v ↦ (F (1 ⊗ v))ᵢ`. -/
 private noncomputable def coordIntertwiningMap {ι : Type*} (b : Module.Basis ι K L)
     {ρ : Representation K G V} {σ : Representation K G W}
     (F : IntertwiningMap (baseChange L ρ) (baseChange L σ)) (i : ι) : IntertwiningMap ρ σ :=
-  contractIntertwiningMap (b.coord i) F
+  F.contract (b.coord i)
 
 private theorem coordIntertwiningMap_apply {ι : Type*} [DecidableEq ι]
     (b : Module.Basis ι K L) {ρ : Representation K G V} {σ : Representation K G W}
     (F : IntertwiningMap (baseChange L ρ) (baseChange L σ)) (i : ι) (v : V) :
     coordIntertwiningMap b F i v = equivFinsuppOfBasisLeft b (F (1 ⊗ₜ[K] v)) i := by
-  rw [coordIntertwiningMap, contractIntertwiningMap_apply, equivFinsuppOfBasisLeft_apply]
-  generalize F (1 ⊗ₜ[K] v) = x
-  induction x using TensorProduct.inductionOn with
-  | tmul a w => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  rw [coordIntertwiningMap, IntertwiningMap.contract_apply, equivFinsuppOfBasisLeft_apply,
+    LinearMap.tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.lTensor_comm, TensorProduct.rid_comm]
 
 /-- If `ρ` is finitely generated over `K[G]`, only finitely many coordinates of an intertwiner
 `L ⊗ V → L ⊗ W` are nonzero: each coordinate is determined by its values on a finite generating

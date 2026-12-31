@@ -54,8 +54,8 @@ variable {K Ω A T : Type*} [CommRing K] [CommRing Ω] [PreconnectedSpace (Prime
 variable {M : Type*} [AddCommMonoid M] [Module T M] [Module (T ⊗[K] A) M]
   [IsScalarTower T (T ⊗[K] A) M]
 
-/-- The embedding eigenspace over `T` is the image of the corresponding coordinate idempotent
-of `T ⊗[K] A`. -/
+/-- If the prime spectrum of `Ω` is preconnected and `Ω` splits `A`, the embedding eigenspace over
+`T` is the image of the corresponding coordinate idempotent of `T ⊗[K] A`. -/
 theorem jointEigenspace_liftEquivRight_eq_smul_top [DecidableEq (A →ₐ[K] Ω)]
     (φ : A →ₐ[K] Ω) :
     (liftEquivRight K T A T ((IsScalarTower.toAlgHom K Ω T).comp φ)).jointEigenspace T M =
@@ -64,8 +64,9 @@ theorem jointEigenspace_liftEquivRight_eq_smul_top [DecidableEq (A →ₐ[K] Ω)
   rw [← evalAlgHom_comp_tensorProductEquivPiBaseChange]
   exact (tensorProductEquivPiBaseChange K Ω A T).jointEigenspace_evalAlgHom_comp_eq_smul_top φ
 
-/-- For a module over `T ⊗[K] A`, the embedding eigenspaces form an internal direct sum over
-`T`, acting by restriction along the algebra map `T → T ⊗[K] A`. -/
+/-- If the prime spectrum of `Ω` is preconnected and `Ω` splits `A`, the embedding eigenspaces of a
+module over `T ⊗[K] A` form an internal direct sum over `T`, acting by restriction along the algebra
+map `T → T ⊗[K] A`. -/
 theorem isInternal_jointEigenspace_liftEquivRight [DecidableEq (A →ₐ[K] Ω)] :
     DirectSum.IsInternal (fun φ : A →ₐ[K] Ω ↦
       (liftEquivRight K T A T ((IsScalarTower.toAlgHom K Ω T).comp φ)).jointEigenspace T M) := by
@@ -73,8 +74,8 @@ theorem isInternal_jointEigenspace_liftEquivRight [DecidableEq (A →ₐ[K] Ω)]
   simp_rw [← evalAlgHom_comp_tensorProductEquivPiBaseChange]
   exact (tensorProductEquivPiBaseChange K Ω A T).isInternal_jointEigenspace_evalAlgHom_comp
 
-/-- The component at `φ` in the embedding eigenspace decomposition is the action of its
-coordinate idempotent. -/
+/-- If the prime spectrum of `Ω` is preconnected and `Ω` splits `A`, the component at `φ` in the
+embedding eigenspace decomposition is the action of its coordinate idempotent. -/
 @[simp↓]
 theorem coe_ofBijective_coeLinearMap_symm_apply_jointEigenspace_liftEquivRight
     [DecidableEq (A →ₐ[K] Ω)] (x : M) (φ : A →ₐ[K] Ω) :

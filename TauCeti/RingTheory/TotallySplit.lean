@@ -187,16 +187,18 @@ namespace TauCeti.Algebra.IsFiniteSplit
 variable (K Ω A : Type*) [CommRing K] [CommRing Ω] [PreconnectedSpace (PrimeSpectrum Ω)]
   [Algebra K Ω] [CommRing A] [Algebra K A]
 
-/-- An algebra that becomes a finite split algebra over `Ω` has finitely many `Ω`-points. -/
+/-- If the prime spectrum of `Ω` is preconnected, for instance if `Ω` is a domain, an algebra that
+becomes a finite split algebra over `Ω` has finitely many `Ω`-points. -/
 theorem finite_algHom [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] : Finite (A →ₐ[K] Ω) := by
   rcases subsingleton_or_nontrivial Ω with hΩ | hΩ
   · exact Finite.of_injective _ (DFunLike.coe_injective (F := A →ₐ[K] Ω))
   obtain ⟨_, _, i, _⟩ := _root_.Algebra.IsFiniteSplit.exists_equiv_algHom Ω (Ω ⊗[K] A)
   exact Finite.of_equiv _ (i.trans (liftEquivRight K Ω A Ω).symm)
 
-/-- If `Ω ⊗[K] A` is totally split, evaluation identifies it with the algebra of functions on
-the `Ω`-valued points of `A`. It sends `ω ⊗ a` to `φ ↦ ω * φ a`. In particular, this applies
-to an étale `K`-algebra over a separably closed extension `Ω`. -/
+/-- If the prime spectrum of `Ω` is preconnected and `Ω ⊗[K] A` is totally split, evaluation
+identifies `Ω ⊗[K] A` with the algebra of functions on the `Ω`-valued points of `A`. It sends
+`ω ⊗ a` to `φ ↦ ω * φ a`. In particular, this applies to an étale `K`-algebra over a separably
+closed extension `Ω`. -/
 noncomputable def tensorProductEquivPi [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] :
     Ω ⊗[K] A ≃ₐ[Ω] ((A →ₐ[K] Ω) → Ω) :=
   AlgEquiv.ofBijective (AlgHom.pi fun φ ↦ Algebra.TensorProduct.liftEquivRight K Ω A Ω φ) <| by
@@ -221,8 +223,8 @@ variable (C : Type*) [CommRing C] [Algebra A C]
 variable (T : Type*) [CommRing T] [Algebra K T] [Algebra Ω T]
   [IsScalarTower K Ω T] [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)]
 
-/-- If `Ω` splits `A`, extending scalars to any `Ω`-algebra `T` gives the algebra of
-`T`-valued functions on the `Ω`-points of `A`. -/
+/-- If the prime spectrum of `Ω` is preconnected and `Ω` splits `A`, extending scalars to any
+`Ω`-algebra `T` gives the algebra of `T`-valued functions on the `Ω`-points of `A`. -/
 noncomputable def tensorProductEquivPiBaseChange :
     T ⊗[K] A ≃ₐ[T] ((A →ₐ[K] Ω) → T) := by
   classical
@@ -343,8 +345,9 @@ theorem tensorProductEquivPi_comm_apply (t : A ⊗[K] Ω) (φ : A →ₐ[K] Ω) 
       productMap φ (AlgHom.id K Ω) t := by
   simpa using tensorProductEquivPiBaseChange_comm_apply t φ
 
-/-- **The norm over a splitting field.** If `Ω` splits `A` and `T` is an `Ω`-algebra, the norm of
-`T ⊗[K] A` over `T` is the product of the evaluations at the maps `φ : A →ₐ[K] Ω`. -/
+/-- **The norm over a splitting ring.** If the prime spectrum of `Ω` is preconnected, for instance
+if `Ω` is a field, `Ω` splits `A` and `T` is an `Ω`-algebra, the norm of `T ⊗[K] A` over `T` is the
+product of the evaluations at the maps `φ : A →ₐ[K] Ω`. -/
 theorem norm_eq_prod_algHom [Fintype (A →ₐ[K] Ω)] (t : T ⊗[K] A) :
     _root_.Algebra.norm T t =
       ∏ φ : A →ₐ[K] Ω, tensorProductEquivPiBaseChange K Ω A T t φ := by
@@ -433,8 +436,9 @@ theorem tensorProductEquivPi_map (σ : Ω ≃ₐ[K] Ω)
 
 variable (K Ω A T)
 
-/-- If `Ω` splits `A`, an `A`-algebra map `C → A ⊗[K] T` amounts to a family of
-ring maps `C → T` indexed by the `Ω`-points `φ` of `A`, each extending `A → Ω → T`. -/
+/-- If the prime spectrum of `Ω` is preconnected and `Ω` splits `A`, an `A`-algebra map
+`C → A ⊗[K] T` amounts to a family of ring maps `C → T` indexed by the `Ω`-points `φ` of `A`, each
+extending `A → Ω → T`. -/
 noncomputable def algHomTensorProductEquivPi :
     (C →ₐ[A] A ⊗[K] T) ≃
       ((φ : A →ₐ[K] Ω) → {f : C →+* T // f.comp (algebraMap A C) = (algebraMap Ω T).comp φ}) :=

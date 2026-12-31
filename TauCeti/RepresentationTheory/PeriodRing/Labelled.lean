@@ -113,21 +113,16 @@ the space with the same character and label. -/
 theorem IntertwiningMap.labeledPeriodSpace_le_comap (f : ρ.IntertwiningMap σ) :
     ρ.labeledPeriodSpace C χ ≤
       (σ.labeledPeriodSpace C χ).comap (f.toLinearMap.baseChange C) := by
-  let f₀ : (ρ.restrictScalars F).IntertwiningMap (σ.restrictScalars F) :=
-    LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (f.toLinearMap.restrictScalars F)
-      fun g v ↦ by
-        rw [restrictScalars_apply, restrictScalars_apply]
-        exact f.isIntertwining ρ σ g v
   have hmap : (f.toLinearMap.baseChange C).comp (mapOfCompatibleSMul E F C C V) =
-      (mapOfCompatibleSMul E F C C W).comp (f₀.toLinearMap.baseChange C) := by
+      (mapOfCompatibleSMul E F C C W).comp ((f.restrictScalars F).toLinearMap.baseChange C) := by
     ext v
-    simp [f₀]
+    simp
   rw [labeledPeriodSpace_le_iff]
   intro x hx
   rw [Submodule.mem_comap, ← LinearMap.comp_apply, hmap, LinearMap.comp_apply]
   apply mapOfCompatibleSMul_mem_labeledPeriodSpace
   intro g
-  rw [periodAction_baseChange f₀, hx, LinearMap.map_smul_of_tower]
+  rw [periodAction_baseChange (f.restrictScalars F), hx, LinearMap.map_smul_of_tower]
 
 /-- A representation equivalence identifies the labelled period spaces after scalar
 extension along the given label. -/

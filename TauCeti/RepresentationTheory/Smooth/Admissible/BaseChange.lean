@@ -40,7 +40,7 @@ The decomposition, the identification with a scalar extension and the summands b
 isomorphic hold more generally over a perfect field `k`, with `k'` the centre of the endomorphism
 ring, which need not be the whole ring. Finiteness of `k` is used for the irreducibility of the
 summands, where `k'` has to be the whole endomorphism ring. The identification with a scalar
-extension does not need `L` to be a field.
+extension and the summands being pairwise not isomorphic do not need `L` to be a field.
 
 Irreducibility under every field extension is not the predicate
 `Representation.IsAbsolutelyIrreducible`, which requires the space to be finite-dimensional.
@@ -194,17 +194,20 @@ theorem baseChangeJointEigenspaceEquivOfIsAdmissible_symm_tmul
         (a ⊗ₜ[k] v) :=
   letI : Algebra (Subalgebra.center k (IntertwiningMap ρ ρ)) L := φ.toRingHom.toAlgebra
   haveI : IsScalarTower k (Subalgebra.center k (IntertwiningMap ρ ρ)) L := .of_algHom φ
-  baseChangeJointEigenspaceEquivOfIsAdmissible_symm_mapOfCompatibleSMul hG φ (a ⊗ₜ[k] v)
+  haveI := isBaseChangeFactor_of_isAdmissible hG φ
+  (congrArg (baseChangeJointEigenspaceEquivOfIsAdmissible hG φ).symm
+    (TensorProduct.mapOfCompatibleSMul_tmul (Subalgebra.center k (IntertwiningMap ρ ρ)) k L L V
+      a v).symm).trans
+    (baseChangeJointEigenspaceEquivOfIsAdmissible_symm_mapOfCompatibleSMul hG φ (a ⊗ₜ[k] v))
 
 /-- **The summands of the scalar extension are pairwise not isomorphic.** Let `k` be a perfect
 field, for instance a finite one, let `G` have a compact open subgroup, and let `φ` and `ψ` be maps
-from the centre `k'` of the endomorphism ring of `ρ` to a commutative `k`-algebra `L` with
-preconnected prime spectrum, for instance a field. The subrepresentations of `L ⊗[k] ρ` on which
-`k'` acts through `φ` and `ψ` are isomorphic only if `φ = ψ`. As for
-`Representation.IsIrreducible.isBaseChangeFactor_of_isAdmissible`, `L` need not split the minimal
-polynomials of the elements of `k'`. -/
+from the centre `k'` of the endomorphism ring of `ρ` to a commutative `k`-algebra `L`. The
+subrepresentations of `L ⊗[k] ρ` on which `k'` acts through `φ` and `ψ` are isomorphic only if
+`φ = ψ`. As for `Representation.IsIrreducible.isBaseChangeFactor_of_isAdmissible`, `L` need not
+split the minimal polynomials of the elements of `k'`. -/
 theorem nonempty_equiv_baseChangeJointEigenspace_iff_of_isAdmissible
-    [PreconnectedSpace (PrimeSpectrum L)] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G))
+    (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G))
     {φ ψ : Subalgebra.center k (IntertwiningMap ρ ρ) →ₐ[k] L} :
     Nonempty ((ρ.baseChangeJointEigenspace (Subalgebra.center k (IntertwiningMap ρ ρ)).val
       φ).toRepresentation.Equiv (ρ.baseChangeJointEigenspace

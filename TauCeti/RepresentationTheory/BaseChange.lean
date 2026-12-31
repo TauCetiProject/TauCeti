@@ -357,8 +357,9 @@ theorem toLinearMap_baseChangeRestrictScalarsMap (σ : Representation A G W) :
 /-- The comparison of scalar extensions over two coefficient rings sends `c ⊗ w` to `c ⊗ w`. -/
 @[simp]
 theorem baseChangeRestrictScalarsMap_tmul (σ : Representation A G W) (c : C) (w : W) :
-    baseChangeRestrictScalarsMap R C σ (c ⊗ₜ[R] w) = c ⊗ₜ[A] w :=
-  (rfl)
+    baseChangeRestrictScalarsMap R C σ (c ⊗ₜ[R] w) = c ⊗ₜ[A] w := by
+  rw [← IntertwiningMap.toLinearMap_apply, toLinearMap_baseChangeRestrictScalarsMap,
+    mapOfCompatibleSMul_tmul]
 
 end RestrictScalars
 

@@ -29,6 +29,7 @@ taken in `Rep ℤ G`.
 
 * `Representation.restrictScalars`: a representation over `k`, read as a representation over a
   compatible semiring `R` with the same operators.
+* `Representation.IntertwiningMap.restrictScalars`: the same change of scalars on intertwining maps.
 * `Representation.Equiv.restrictScalars`: the same change of scalars on equivalences.
 * `Representation.restrictScalars_prod`: restriction of scalars commutes with products of
   representations.
@@ -69,14 +70,32 @@ variable {W : Type*} [AddCommMonoid W] [Module k W] [Module R W]
   [LinearMap.CompatibleSMul W W R k] [LinearMap.CompatibleSMul V W R k]
   {ρ : Representation k G V} {σ : Representation k G W}
 
+/-- An intertwining map between representations over `k`, read as an intertwining map between their
+restrictions to `R`. The underlying function is unchanged. -/
+def IntertwiningMap.restrictScalars (f : IntertwiningMap ρ σ) :
+    IntertwiningMap (ρ.restrictScalars R) (σ.restrictScalars R) where
+  toLinearMap := f.toLinearMap.restrictScalars R
+  isIntertwining' g := LinearMap.ext fun v ↦ by
+    simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      Representation.restrictScalars_apply, IntertwiningMap.toLinearMap_apply] using
+      f.isIntertwining _ _ g v
+
+@[simp]
+protected theorem IntertwiningMap.restrictScalars_apply (f : IntertwiningMap ρ σ) (v : V) :
+    f.restrictScalars R v = f v :=
+  (rfl)
+
+@[simp]
+theorem IntertwiningMap.toLinearMap_restrictScalars (f : IntertwiningMap ρ σ) :
+    (f.restrictScalars R).toLinearMap = f.toLinearMap.restrictScalars R :=
+  (rfl)
+
 /-- The equivalence between the restrictions of `ρ` and `σ` to `R` induced by the
 `k`-linear equivalence `e`. Both the forward and inverse maps are unchanged. -/
 def Equiv.restrictScalars (e : ρ.Equiv σ) :
     (ρ.restrictScalars R).Equiv (σ.restrictScalars R) :=
-  Equiv.mk (e.toLinearEquiv.restrictScalars R) fun g ↦ LinearMap.ext fun v ↦ by
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.restrictScalars_apply, Equiv.toLinearEquiv_apply, restrictScalars_apply] using
-      e.toIntertwiningMap.isIntertwining _ _ g v
+  Equiv.mk (e.toLinearEquiv.restrictScalars R)
+    (e.toIntertwiningMap.restrictScalars R).isIntertwining'
 
 @[simp]
 theorem Equiv.restrictScalars_apply (e : ρ.Equiv σ) (v : V) :
