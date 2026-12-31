@@ -194,14 +194,15 @@ def mapRingHom (φ : k →+* k') : NodeRing k →+* NodeRing k' :=
 theorem mapRingHom_algebraMap (φ : k →+* k') (c : k) :
     mapRingHom φ (algebraMap k (NodeRing k) c) = algebraMap k' (NodeRing k') (φ c) := by
   let := φ.toAlgebra
-  exact (AlgHom.commutes _ c).trans (IsScalarTower.algebraMap_apply k k' (NodeRing k') c)
+  rw [mapRingHom, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes,
+    IsScalarTower.algebraMap_apply k k' (NodeRing k'), RingHom.algebraMap_toAlgebra]
 
 /-- `mapRingHom φ` preserves the four coordinates. -/
 @[simp]
 theorem mapRingHom_coord (φ : k →+* k') (i : Fin 4) :
     mapRingHom φ (coord k i) = coord k' i := by
   let := φ.toAlgebra
-  refine (lift_coord _ _ _ _ (coord_zero_mul_coord_one k') i).trans ?_
+  rw [mapRingHom, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, lift_coord]
   fin_cases i <;> simp
 
 /-- On the class of a polynomial, `mapRingHom φ` applies `φ` to the coefficients. -/
