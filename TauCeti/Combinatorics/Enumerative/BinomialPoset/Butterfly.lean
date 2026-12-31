@@ -8,8 +8,8 @@ module
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.EulerianPoset
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Reduced
 public import TauCeti.Order.Grade.Butterfly
-import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
 # The butterfly poset is binomial and Eulerian
@@ -120,12 +120,8 @@ theorem ringInverse_mk_inv_two_pow {K : Type*} [CommRing K] [Algebra ℚ K] :
   set G : K⟦X⟧ := PowerSeries.mk fun n ↦ (-1) ^ n * algebraMap ℚ K ((2 ^ (n - 1) : ℕ) : ℚ)⁻¹
   have hF : F * (1 - c * X) = 1 + c * X := mk_inv_two_pow_mul_one_sub_C_mul_X
   -- Replacing `x` by `-x` in `hF` gives `G (1 + x / 2) = 1 - x / 2`.
-  have hc : rescale (-1 : K) c = c := by
-    ext n
-    rw [coeff_rescale, coeff_C]
-    split_ifs with hn <;> simp [hn]
   have hG : G * (1 + c * X) = 1 - c * X := by
-    simpa [F, G, hc, rescale_mk, rescale_neg_one_X, ← sub_eq_add_neg] using
+    simpa [F, G, c, rescale_mk, rescale_neg_one_X, ← sub_eq_add_neg] using
       congrArg (rescale (-1 : K)) hF
   -- So `F G (1 - x / 2) (1 + x / 2) = (1 + x / 2) (1 - x / 2)`, and `F G = 1` since
   -- `(1 - x / 2) (1 + x / 2)` is a unit.
