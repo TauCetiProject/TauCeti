@@ -10,7 +10,9 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.LastColumn
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.FinTwo
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
 import TauCeti.Topology.Instances.Matrix
@@ -38,6 +40,10 @@ columns of length `n`.
   matrix depends continuously on its entries above the diagonal.
 * `TauCeti.UpperUnitriangularGroup.continuous_adjacentChar`: continuity of adjacent characters.
 * `TauCeti.UpperUnitriangularGroup.lastColumnHomeomorph`: splitting off the last column.
+* `TauCeti.UpperUnitriangularGroup.finTwoContinuousEquiv`: the upper-unitriangular subgroup of `GL₂`
+  is the additive group of the ring, as a topological group.
+* `TauCeti.exists_isCompact_forall_diagonal_mul_upperRightHom_mem`: the entry `x` of the matrices
+  `t * !![1, x; 0, 1]`, for `t` diagonal, in a set that is compact modulo the centre is bounded.
 * `OrderIso.continuous_reindexUpperUnitriangularGroup`: order-preserving reindexing is continuous.
 * `TauCeti.tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup`: contraction by a
   diagonal matrix.
@@ -51,6 +57,7 @@ columns of length `n`.
 public section
 
 open Matrix Filter Topology
+open scoped Pointwise
 
 namespace TauCeti
 
@@ -153,6 +160,32 @@ theorem continuous_adjacentChar {M : Type*} [Monoid M] [TopologicalSpace M] {ψ 
     continuous_const.mul (hc.matrix_elem i.castSucc i.succ))).congr
       fun u ↦ (adjacentChar_apply ψ a u).symm
 
+/-- **The upper-unitriangular subgroup of `GL₂` is the additive group of the ring**, as a
+topological group: the isomorphism `b ↦ !![1, b; 0, 1]` of
+`TauCeti.UpperUnitriangularGroup.finTwoEquiv` is a homeomorphism. -/
+noncomputable def finTwoContinuousEquiv :
+    Multiplicative R ≃ₜ* upperUnitriangularGroup (Fin 2) R where
+  toMulEquiv := finTwoEquiv
+  continuous_toFun := by
+    refine (continuous_upperUnitriangularOfEntries.comp
+      (continuous_pi fun _ ↦ continuous_toAdd)).congr fun x ↦ Subtype.ext (Units.ext ?_)
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [GeneralLinearGroup.upperRightHom]
+  continuous_invFun :=
+    (continuous_ofAdd.comp
+      ((Units.continuous_val.comp continuous_subtypeVal).matrix_elem 0 1)).congr
+        fun u ↦ ((finTwoEquiv_symm_apply u).trans (finTwoCoord_apply u)).symm
+
+@[simp]
+theorem coe_finTwoContinuousEquiv_apply (b : Multiplicative R) :
+    (finTwoContinuousEquiv b : GL (Fin 2) R) = GeneralLinearGroup.upperRightHom b.toAdd :=
+  coe_finTwoEquiv_apply b
+
+@[simp]
+theorem finTwoContinuousEquiv_symm_apply (u : upperUnitriangularGroup (Fin 2) R) :
+    finTwoContinuousEquiv.symm u = finTwoCoord u :=
+  finTwoEquiv_symm_apply u
+
 /-- **Splitting off the last column** is a homeomorphism: `(v, y) ↦ L(v, y) = [[v, y], [0, 1]]`
 identifies `Uₙ(R) × Rⁿ` with `Uₙ₊₁(R)` as topological spaces. -/
 noncomputable def lastColumnHomeomorph : upperUnitriangularGroup (Fin n) R × (Fin n → R) ≃ₜ
@@ -190,6 +223,42 @@ theorem coe_lastColumnHomeomorph_symm :
   (rfl)
 
 end UpperUnitriangularGroup
+
+/-- If `t * !![1, x; 0, 1]` with `t` diagonal lies in a subset `C * Z` of `GL₂` that is compact
+modulo the centre `Z`, then `x` lies in a compact set that depends only on `C`: it is the ratio of
+the entries `(0, 1)` and `(0, 0)` of an upper triangular element of `C`. -/
+theorem exists_isCompact_forall_diagonal_mul_upperRightHom_mem {F : Type*} [Field F]
+    [TopologicalSpace F] [T1Space F] [ContinuousMul F] [ContinuousInv₀ F] {C : Set (GL (Fin 2) F)}
+    (hC : IsCompact C) : ∃ X : Set F, IsCompact X ∧ ∀ (t : Fin 2 → Fˣ) (x : F),
+      GeneralLinearGroup.diagonal t * GeneralLinearGroup.upperRightHom x ∈
+        C * (Subgroup.center (GL (Fin 2) F) : Set (GL (Fin 2) F)) → x ∈ X := by
+  have hcont (i j : Fin 2) :
+      Continuous fun g : GL (Fin 2) F ↦ (g : Matrix (Fin 2) (Fin 2) F) i j :=
+    Units.continuous_val.matrix_elem i j
+  have hD : IsCompact (C ∩ {g | (g : Matrix (Fin 2) (Fin 2) F) 1 0 = 0}) :=
+    hC.inter_right (isClosed_singleton.preimage (hcont 1 0))
+  refine ⟨_, hD.image_of_continuousOn (f := fun g : GL (Fin 2) F ↦
+    (g : Matrix (Fin 2) (Fin 2) F) 0 1 / (g : Matrix (Fin 2) (Fin 2) F) 0 0)
+    ((hcont 0 1).continuousOn.div (hcont 0 0).continuousOn fun g hg h0 ↦ g.det_ne_zero ?_), ?_⟩
+  · rw [Matrix.det_fin_two, h0, show (g : Matrix (Fin 2) (Fin 2) F) 1 0 = 0 from hg.2]
+    simp
+  rintro t x ⟨c, hc, z, hz, h⟩
+  obtain ⟨h01, h10, h11⟩ := GeneralLinearGroup.mem_center_iff_entries.1 hz
+  have hz₀ : (z : Matrix (Fin 2) (Fin 2) F) 0 0 ≠ 0 := fun h0 ↦ z.det_ne_zero <| by
+    simp [Matrix.det_fin_two, h0, h01]
+  have e (i j : Fin 2) := congr((($h : GL (Fin 2) F) : Matrix (Fin 2) (Fin 2) F) i j)
+  have e00 : (c : Matrix (Fin 2) (Fin 2) F) 0 0 * (z : Matrix (Fin 2) (Fin 2) F) 0 0 = t 0 := by
+    simpa [Matrix.mul_apply, h10, GeneralLinearGroup.upperRightHom] using e 0 0
+  have e01 : (c : Matrix (Fin 2) (Fin 2) F) 0 1 * (z : Matrix (Fin 2) (Fin 2) F) 0 0 = t 0 * x := by
+    simpa [Matrix.mul_apply, h01, ← h11, GeneralLinearGroup.upperRightHom] using e 0 1
+  have e10 : (c : Matrix (Fin 2) (Fin 2) F) 1 0 = 0 := by
+    simpa [Matrix.mul_apply, h10, hz₀, GeneralLinearGroup.upperRightHom] using e 1 0
+  have hc₀ : (c : Matrix (Fin 2) (Fin 2) F) 0 0 ≠ 0 := fun h0 ↦ (t 0).ne_zero <| by
+    rw [← e00, h0, zero_mul]
+  refine ⟨c, ⟨hc, e10⟩, ?_⟩
+  rw [div_eq_iff hc₀]
+  refine mul_right_cancel₀ hz₀ ?_
+  rw [e01, mul_assoc, e00, mul_comm]
 
 end LastColumn
 

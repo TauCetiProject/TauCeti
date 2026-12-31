@@ -54,6 +54,8 @@ For the ring of integers of a valuation the file also has:
   membership in `integralGL v.integer F n` in terms of the entries.
 * `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`, `Valuation.map_eq_of_mul_diagGL_mul_eq`: the
   Iwasawa decomposition, and the uniqueness of the valuations of its diagonal entries.
+* `HeckeRing.GLn.diagonal_mem_integralGL_of_mul_mem`: the diagonal part of an integral upper
+  triangular matrix is integral.
 
 ## References
 
@@ -254,6 +256,24 @@ theorem _root_.Valuation.exists_eq_mul_diagGL_mul_mem_integralGL {m F : Type*} [
     by rw [h, mul_assoc _ (permutationGL σ)]⟩
   rw [v.integralGL_integer_eq]
   exact ⟨k, rfl⟩
+
+/-- The diagonal part of an integral upper triangular matrix is integral: for a subring `R` of a
+field `K`, if `t * u ∈ GL_m(R)` with `t` diagonal and `u` upper unitriangular, then
+`t ∈ GL_m(R)`. -/
+theorem diagonal_mem_integralGL_of_mul_mem {m R K : Type*} [Fintype m] [LinearOrder m] [CommRing R]
+    [Field K] [Algebra R K] (hinj : Function.Injective (algebraMap R K)) {t : m → Kˣ} {u : GL m K}
+    (hu : u ∈ upperUnitriangularGroup m K)
+    (h : GeneralLinearGroup.diagonal t * u ∈ integralGL R K m) :
+    GeneralLinearGroup.diagonal t ∈ integralGL R K m := by
+  have hu' := UpperUnitriangularGroup.mem_iff.1 hu
+  obtain ⟨d, hd⟩ := exists_det_eq_algebraMap_of_mem_integralGL h
+  obtain ⟨A, -, hA⟩ := mem_integralGL_iff.1 h
+  have hdiag (i : m) : algebraMap R K (A i i) = t i := by
+    simpa [hu'.apply_diag] using congr($hA i i)
+  refine mem_integralGL_of_map_eq hinj (A := Matrix.diagonal fun i ↦ A i i) (u := d) ?_ ?_
+  · rw [Matrix.diagonal_map (map_zero _), GeneralLinearGroup.coe_diagonal_apply]
+    simp only [hdiag]
+  · rw [← hd, Units.val_mul, Matrix.det_mul, hu'.det_eq_one, mul_one]
 
 /-- **Uniqueness in the Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪`
 of a valuation of a field `F`: the valuations of the entries of the diagonal factor are determined

@@ -23,6 +23,8 @@ the Whittaker characters of `GL₂` are built.
 ## Main definitions
 
 * `TauCeti.UpperUnitriangularGroup.finTwoCoord`: the coordinate `!![1, b; 0, 1] ↦ b`.
+* `TauCeti.UpperUnitriangularGroup.finTwoEquiv`: the isomorphism `b ↦ !![1, b; 0, 1]` from the
+  additive group of `R` to `U₂(R)`.
 
 ## Main results
 
@@ -37,6 +39,8 @@ the Whittaker characters of `GL₂` are built.
   `!![1, b; 0, 1]` for its coordinate `b`.
 * `TauCeti.UpperUnitriangularGroup.finTwoCoord_surjective`: the coordinate is surjective.
 * `TauCeti.UpperUnitriangularGroup.instIsMulCommutativeFinTwo`: `U₂(R)` is commutative.
+* `Matrix.GeneralLinearGroup.upperRightHom_inv_mul_diagonal_mul`: the conjugate of
+  `γ = diag(t₀, t₁)` by `!![1, x; 0, 1]` is `γ * !![1, (1 - t₁ / t₀) x; 0, 1]`.
 -/
 
 public section
@@ -51,6 +55,18 @@ theorem upperUnitriangular_sub_one_sq_eq_zero_fin_two {R : Type*} [Ring R] (b : 
   rw [one_fin_two]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [pow_two]
+
+/-- Conjugating the diagonal matrix `γ = diag(t₀, t₁)` by `!![1, x; 0, 1]` multiplies it on the
+right by `!![1, (1 - t₁ / t₀) x; 0, 1]`. -/
+theorem GeneralLinearGroup.upperRightHom_inv_mul_diagonal_mul {R : Type*} [CommRing R]
+    (t : Fin 2 → Rˣ) (x : R) :
+    (upperRightHom x)⁻¹ * GeneralLinearGroup.diagonal t * upperRightHom x =
+      GeneralLinearGroup.diagonal t * upperRightHom ((1 - ((t 1 / t 0 : Rˣ) : R)) * x) := by
+  rw [mul_assoc, inv_mul_eq_iff_eq_mul]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [upperRightHom, Matrix.mul_apply, Fin.sum_univ_two, div_eq_mul_inv]
+  linear_combination (x * (t 1 : R)) * (t 0).mul_inv
 
 end Matrix
 
@@ -111,6 +127,21 @@ theorem upperRightHom_toAdd_finTwoCoord (u : upperUnitriangularGroup (Fin 2) R) 
 `GL₂`. -/
 theorem finTwoCoord_surjective : Function.Surjective (finTwoCoord (R := R)) := fun b ↦
   ⟨⟨_, upperRightHom_mem_upperUnitriangularGroup b.toAdd⟩, finTwoCoord_upperRightHom _⟩
+
+/-- The isomorphism `b ↦ !![1, b; 0, 1]` from the additive group of `R` to the upper-unitriangular
+subgroup of `GL₂`, inverse to `TauCeti.UpperUnitriangularGroup.finTwoCoord`. -/
+noncomputable def finTwoEquiv : Multiplicative R ≃* upperUnitriangularGroup (Fin 2) R :=
+  (MulEquiv.ofBijective finTwoCoord ⟨finTwoCoord_injective, finTwoCoord_surjective⟩).symm
+
+@[simp]
+theorem finTwoEquiv_symm_apply (u : upperUnitriangularGroup (Fin 2) R) :
+    finTwoEquiv.symm u = finTwoCoord u :=
+  (rfl)
+
+@[simp]
+theorem coe_finTwoEquiv_apply (b : Multiplicative R) :
+    (finTwoEquiv b : GL (Fin 2) R) = GeneralLinearGroup.upperRightHom b.toAdd := by
+  rw [← upperRightHom_toAdd_finTwoCoord, ← finTwoEquiv_symm_apply, MulEquiv.symm_apply_apply]
 
 end UpperUnitriangularGroup
 
