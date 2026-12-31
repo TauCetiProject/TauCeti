@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.LinearAlgebra.Dimension.Constructions
+public import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.StdBasis
 public import TauCeti.Combinatorics.Enumerative.LatticePoint.Parallelepiped
@@ -60,7 +60,6 @@ variable {α : κ → ι → ℕ} {β : κ' → ι → ℕ}
 `F ⊆ (ι → ℕ)` of vectors of natural numbers if the members of `α` are linearly independent over
 `ℚ` and `F` is the simplicial monoid of `α`. The definition itself does not require `κ` to be
 finite; the uniqueness results below assume finite index types. -/
-@[expose]
 structure IsQuasigenerators (F : Set (ι → ℕ)) (α : κ → ι → ℕ) : Prop where
   /-- The quasigenerators `α k`, viewed as vectors with rational coordinates, are linearly
   independent over `ℚ`. -/
@@ -74,6 +73,13 @@ theorem isQuasigenerators_iff :
     IsQuasigenerators F α ↔
       LinearIndependent ℚ (fun k i => (α k i : ℚ)) ∧ F = simplicialMonoid α :=
   ⟨fun h => ⟨h.linearIndependent, h.eq_coe⟩, fun h => ⟨h.1, h.2⟩⟩
+
+/-- Unfolding of `IsQuasigenerators`: `α` is a family of quasigenerators of `F` if and only if
+`α` is linearly independent over `ℚ` and `F` is the simplicial monoid of `α`. -/
+theorem isQuasigenerators_def :
+    IsQuasigenerators F α ↔
+      LinearIndependent ℚ (fun k i => (α k i : ℚ)) ∧ F = simplicialMonoid α :=
+  isQuasigenerators_iff
 
 /-- A linearly independent family is a family of quasigenerators of its simplicial monoid. -/
 theorem isQuasigenerators_simplicialMonoid
