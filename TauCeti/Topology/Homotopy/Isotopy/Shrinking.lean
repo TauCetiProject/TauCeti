@@ -99,7 +99,8 @@ public theorem isotopic_of_shrinking (j : I → K → X)
   rcases eq_or_ne t 0 with rfl | ht
   · have hslice : (fun x ↦ F (0, x)) = id := funext hzero
     exact Eq.mpr (congrArg IsEmbedding hslice) IsEmbedding.id
-  exact (isClosedEmbedding_extend_comp_id (isCompact_range (hj.curry_right (x := t)))
-    (hji t ht) hH_emb.injective (hc.curry_right (x := t))).isEmbedding
+  have hjt : IsCompact (range (j t)) := isCompact_range (hj.curry_right (x := t))
+  exact (hjt.isClosedEmbedding_extend_comp_id (hji t ht) hH_emb.injective
+    (hc.curry_right (x := t))).isEmbedding
 
 end TauCeti

@@ -12,20 +12,18 @@ import Mathlib.Tactic.TypeStar
 # Closed embeddings by extension with the identity
 
 An injective self-map can be transported along an injection with compact range into a Hausdorff
-space. Its extension by the identity off the range is a closed embedding whenever the extension
-is continuous.
+space. `IsCompact.isClosedEmbedding_extend_comp_id` gives a closed embedding whenever the
+extension by the identity off the range is continuous.
 -/
 
 public section
 
 open Set Function Topology
 
-namespace TauCeti
-
 /-- For an injection `j : K → X` with compact range in a Hausdorff space and an injective
 self-map `H : K → K`, the extension of `j ∘ H` along `j` by the identity is a closed embedding
 whenever it is continuous. -/
-theorem isClosedEmbedding_extend_comp_id {X K : Type*}
+theorem IsCompact.isClosedEmbedding_extend_comp_id {X K : Type*}
     [TopologicalSpace X] [T2Space X]
     {j : K → X} {H : K → K} (hj : IsCompact (range j)) (hji : Injective j) (hH : Injective H)
     (hcont : Continuous (extend j (j ∘ H) id)) :
@@ -49,5 +47,3 @@ theorem isClosedEmbedding_extend_comp_id {X K : Type*}
       (hcl.mono inter_subset_right).image_eq_self
     rw [hsplit, image_union, hpiece]
     exact ((hj.inter_left hs).image hcont).isClosed.union (hs.inter isClosed_closure)
-
-end TauCeti
