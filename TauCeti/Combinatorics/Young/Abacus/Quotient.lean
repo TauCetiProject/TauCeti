@@ -72,6 +72,16 @@ theorem runnerQuotient_eq_runnerQuotientAt (hμ : μ.colLen 0 ≤ r) (hr : p ∣
   rw [runnerQuotient, ← runnerQuotientAt_add_mul hbase k i, Nat.add_comm,
     runnerQuotientAt_add_mul hμ]
 
+/-- The ordered quotient of a `p`-core consists entirely of empty diagrams. -/
+@[simp] theorem runnerQuotient_core (p : ℕ) (μ : YoungDiagram) :
+    (core p μ).runnerQuotient = fun _ : Fin p ↦ ⊥ := by
+  funext i
+  have hrows : (core p μ).colLen 0 ≤ p * (core p μ).colLen 0 :=
+    Nat.le_mul_of_pos_left _ (Nat.zero_lt_of_lt i.isLt)
+  rw [runnerQuotient, runnerQuotientAt_def,
+    (terminal_iff_runnerLevels_eq_range hrows).mp (isCoreOf_core p μ).terminal i,
+    ofBetaSet_range]
+
 private theorem runnerQuotients_inj (hcore : core p μ = core p ν)
     (hq : ∀ i : Fin p, μ.runnerQuotient i = ν.runnerQuotient i) : μ = ν := by
   rcases Nat.eq_zero_or_pos p with rfl | hp

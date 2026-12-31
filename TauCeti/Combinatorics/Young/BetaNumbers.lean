@@ -245,6 +245,14 @@ theorem colLen_zero_ofBetaSet_le (s : Finset ℕ) : (ofBetaSet s).colLen 0 ≤ s
 @[simp] theorem betaSet_ofBetaSet (s : Finset ℕ) : (ofBetaSet s).betaSet s.card = s :=
   s.exists_youngDiagram_betaSet_eq.choose_spec.2
 
+/-- Row `j` of the reconstructed diagram has length given by the `j`th bead in decreasing
+order (starting at zero), minus the number of beads after it. -/
+theorem rowLen_ofBetaSet (s : Finset ℕ) (j : Fin s.card) :
+    (ofBetaSet s).rowLen j = s.orderEmbOfFin rfl j.rev - (s.card - 1 - j.val) := by
+  have h := orderEmbOfFin_betaSet (ofBetaSet s) s.card j.rev
+  simp only [orderEmbOfFin_apply, betaSet_ofBetaSet, Fin.rev_rev, betaNumber_def] at h
+  simp only [orderEmbOfFin_apply, h, Nat.add_sub_cancel]
+
 /-- Reconstruction from a display covering every row recovers the original diagram. -/
 @[simp] theorem ofBetaSet_betaSet (hμ : μ.colLen 0 ≤ r) : ofBetaSet (μ.betaSet r) = μ := by
   apply eq_of_betaSet_eq (r := (μ.betaSet r).card) (colLen_zero_ofBetaSet_le _)
