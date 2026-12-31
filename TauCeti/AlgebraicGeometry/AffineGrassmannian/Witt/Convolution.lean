@@ -114,16 +114,17 @@ theorem mem_range_wittConsStandard_iff
       perfectAlgebraWittLatticeFunctor.{u, w} p n k).obj S} :
     Γ ∈ Set.range ((wittConsStandard p k n d).app S) ↔
       Γ 0 = standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n) :=
-  ⟨fun ⟨_, h⟩ ↦ h ▸ rfl, fun h ↦ ⟨Fin.tail Γ, by
+  ⟨fun ⟨_, h⟩ ↦ h ▸ wittConsStandard_app_apply_zero _, fun h ↦ ⟨fun i ↦ Γ i.succ, by
     refine funext fun i ↦ ?_
     cases i using Fin.cases with
-    | zero => exact h.symm
-    | succ i => rfl⟩⟩
+    | zero => exact (wittConsStandard_app_apply_zero _).trans h.symm
+    | succ i => exact wittConsStandard_app_apply_succ _ i⟩⟩
 
 /-- A tuple of lattices can be recovered after putting the standard lattice in front of it. -/
 theorem wittConsStandard_app_injective :
     Function.Injective ((wittConsStandard p k n d).app S) :=
-  fun _ _ h ↦ funext fun i ↦ congrFun h i.succ
+  fun Λ Λ' h ↦ funext fun i ↦ by
+    rw [← wittConsStandard_app_apply_succ Λ, h, wittConsStandard_app_apply_succ]
 
 variable (k) in
 /-- The *bounded convolution Grassmannian*: the tuples `Λ₁, …, Λ_d` of lattices such that, for the
@@ -154,7 +155,8 @@ theorem mem_wittConvolution : Λ ∈ (wittConvolution k μ).obj S ↔
 /-- Larger bounds give a larger convolution Grassmannian. -/
 theorem wittConvolution_mono (h : ∀ i, Majorizes (μ i) (μ' i)) :
     wittConvolution.{w} (p := p) k μ ≤ wittConvolution k μ' :=
-  fun _ _ hΛ ↦ wittBoundedChains_mono h _ hΛ
+  fun _ _ hΛ ↦ mem_wittConvolution_iff_wittConsStandard_mem.2 <|
+    wittBoundedChains_mono h _ (mem_wittConvolution_iff_wittConsStandard_mem.1 hΛ)
 
 /-- The bounded convolution Grassmannian is closed in the product of affine Grassmannians: for each
 tuple `Λ` over `S` there is an ideal `I` of `S` such that the image of `Λ` along `f : S → T`
@@ -203,9 +205,10 @@ theorem hasWittRelativePositionLE_standard_wittConvolutionMap
     (x : (wittConvolution k μ).toFunctor.obj S) :
     HasWittRelativePositionLE (∑ i, μ i)
       (standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n))
-      ((wittConvolutionMap k μ).app S x) :=
-  hasWittRelativePositionLE_of_chain (Λ := (wittConsStandard p k n d).app S x.val)
-    (mem_wittBoundedChains.1 x.property) hμ
+      ((wittConvolutionMap k μ).app S x) := by
+  have h := hasWittRelativePositionLE_of_chain (Λ := (wittConsStandard p k n d).app S x.val)
+    (mem_wittBoundedChains.1 (mem_wittConvolution_iff_wittConsStandard_mem.1 x.property)) hμ
+  rwa [wittConsStandard_app_apply_zero, ← wittConvolutionMap_app_apply] at h
 
 /-- **The image of the convolution map.** Over a perfect field, a lattice is the last lattice of a
 chain with the bounds `μ i` exactly when its relative position to the standard lattice is at most
@@ -224,7 +227,8 @@ theorem mem_range_wittConvolutionMap_iff (hμ : Pairwise fun i j ↦ Monovary (�
     ((hasWittRelativePositionLE_iff_hasRelativePositionLE (K := K)).1 h).exists_chain
   obtain ⟨Λ, rfl⟩ := mem_range_wittConsStandard_iff (k := k) (S := ⟨.of k K, hK⟩).2 h₀
   exact ⟨⟨Λ, mem_wittConvolution_iff_wittConsStandard_mem.2 <|
-    mem_wittBoundedChains_iff_hasRelativePositionLE.2 hΓ⟩, hΓ'⟩
+    mem_wittBoundedChains_iff_hasRelativePositionLE.2 hΓ⟩,
+    (wittConvolutionMap_app_apply _).trans hΓ'⟩
 
 section Fiber
 
@@ -250,15 +254,15 @@ private theorem exists_map_eq_of_mem_fiber_wittConvolutionMap (hμ : ∀ i, Anti
     (Fin n → Localization.Away (p : 𝕎 M)) := (wittConsStandard p k n d).app _ z.val.val
   have h₀ : Γ 0 = (standard (𝕎 K) (Localization.Away (p : 𝕎 K)) (Fin n)).awayNatCastBaseChange
       (WittVector.map (algebraMap K M)) :=
-    (awayNatCastBaseChange_standard _).symm
+    (wittConsStandard_app_apply_zero _).trans (awayNatCastBaseChange_standard _).symm
   have h₁ : Γ (Fin.last d) = ProjectiveLattice.awayNatCastBaseChange
       (WittVector.map (algebraMap K M)) Λ :=
-    (mem_fiber.1 z.property).trans
-      (perfectAlgebraWittLatticeFunctor_map_perfectStructureMap (S := ⟨.of k K, hK⟩) _ Λ)
+    (wittConvolutionMap_app_apply z.val).symm.trans <| (mem_fiber.1 z.property).trans <|
+      perfectAlgebraWittLatticeFunctor_map_perfectStructureMap (S := ⟨.of k K, hK⟩) _ Λ
   have h₂ (j : Fin d) : HasRelativePositionLE (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 M))
       (μ j) (Γ j.castSucc) (Γ j.succ) :=
     (hasWittRelativePositionLE_iff_hasRelativePositionLE (K := M)).1
-      (mem_wittBoundedChains.1 z.val.property j)
+      (mem_wittBoundedChains.1 (mem_wittConvolution_iff_wittConsStandard_mem.1 z.val.property) j)
   obtain ⟨E, hE, hr, hΓ⟩ := exists_intermediateField_forall_awayNatCastBaseChange_eq_of_chain hμ
     ((hasWittRelativePosition_iff_hasRelativePosition (K := K)).1 hΛ) h₂ h₀ h₁
   have : CharP E p := (algebraMap E M).charP_iff_charP p |>.2 ‹_›
@@ -271,9 +275,11 @@ private theorem exists_map_eq_of_mem_fiber_wittConvolutionMap (hμ : ∀ i, Anti
   choose Γ₁ hΓ₁ using hΓ
   obtain ⟨Λ₁, rfl⟩ := mem_range_wittConsStandard_iff (k := k) (Γ := Γ₁)
     (S := (perfectRestrictScalars (algebraMap k K)).obj E').2 <| hψ <|
-      (hΓ₁ 0).trans (awayNatCastBaseChange_standard _).symm
+      (hΓ₁ 0).trans <| (wittConsStandard_app_apply_zero _).trans
+        (awayNatCastBaseChange_standard _).symm
   have hz : (FunctorToTypes.pi fun _ : Fin d ↦ perfectAlgebraWittLatticeFunctor p n k).map ψ Λ₁ =
-      z.val.val := funext fun i ↦ hΓ₁ i.succ
+      z.val.val := wittConsStandard_app_injective <|
+    (NatTrans.naturality_apply (wittConsStandard p k n d) ψ Λ₁).trans (funext hΓ₁)
   have hE' : IsField ((perfectRestrictScalars (algebraMap k K)).obj E').obj := Field.toIsField E
   obtain ⟨y₀, rfl⟩ := (isFieldwiseEmbedding_wittConvolution_ι (k := k) μ).mem_range_of_map_mem_range
     hE' hT ψ (x := Λ₁) ⟨z.val, hz.symm⟩

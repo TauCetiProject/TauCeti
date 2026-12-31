@@ -420,8 +420,8 @@ private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE_of_forall_eq
       (IntermediateField.inclusion (hCmin E ‹_› hE.1)).toRingHom (algebraMap E M) rfl
       fun x hx ↦ ⟨⟨x, hE.2 hx⟩, rfl⟩
     refine ⟨Λ₂, h₁, (hasRelativePosition_comp_perm_iff _).2 ?_⟩
-    rw [← awayNatCastBaseChange_comp, ← WittVector.map_comp] at h₂
-    exact h₂
+    rwa [← awayNatCastBaseChange_comp, ← WittVector.map_comp, AlgHom.toRingHom_eq_coe,
+      AlgHom.comp_algebraMap] at h₂
   · have h₁ := twoRhoPairing_eq_of_forall_eq_or_eq (b := b) fun _ ↦ rfl
     have h₂ := twoRhoPairing_eq_card_mul_card_compl hμ hm
       ((hP.hasRelativePositionLE_iff_majorizes (WittVector.irreducible p)).1 h).sum
@@ -489,7 +489,7 @@ private theorem exists_forall_isDefinedOverAdjoin_of_chain
       (Λ := fun j ↦ Λ j.succ) (fun j ↦ h j.succ) hΛ
     obtain ⟨s', l₀, hss', hl₀, hs', hle'⟩ :=
       (hs 0).exists_of_hasRelativePositionLE (hμ 0) hl' (h 0)
-    refine ⟨s', Fin.cons l₀ l', hl₀,
+    refine ⟨s', Fin.cons l₀ l', by rwa [Fin.cons_zero],
       Fin.cases hs' fun j E _ _ hE ↦ hs j E ((coe_subset.2 hss').trans hE), ?_⟩
     rw [Fin.sum_univ_succ, Fin.cons_zero]
     linarith
@@ -529,7 +529,8 @@ theorem exists_intermediateField_forall_awayNatCastBaseChange_eq_of_chain
     hΛ₀] at h₃
   obtain ⟨σ, hσ⟩ := h₃.exists_perm ((hasRelativePosition_zero_iff (.powers (p : 𝕎 M))).2 rfl)
     (WittVector.irreducible p)
-  rw [show l' 0 = 0 from hσ, twoRhoPairing_zero] at hle
+  rw [Pi.zero_comp] at hσ
+  rw [hσ, twoRhoPairing_zero] at hle
   rw [twoRhoPairing_sub, twoRhoPairing_sum]
   linarith
 

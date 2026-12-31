@@ -228,8 +228,9 @@ theorem exists_perfectRing_trdeg_eq_trdeg_adjoin (p : ℕ) [ExpChar E p] [Perfec
     obtain ⟨z, hz⟩ := (iterateFrobeniusEquiv C' p n).surjective ⟨y, adjoin_le_iff.2 hs hy⟩
     have : (z : E) = x := by
       refine iterateFrobenius_inj E p n ?_
+      rw [iterateFrobeniusEquiv_def] at hz
       rw [iterateFrobenius_def, iterateFrobenius_def, ← h]
-      exact congrArg Subtype.val hz
+      simpa using congrArg (algebraMap C' E) hz
     exact this ▸ z.property
 
 /-- **The transcendence degree of a perfect compositum.** Let `K` and `L` be subfields of a perfect

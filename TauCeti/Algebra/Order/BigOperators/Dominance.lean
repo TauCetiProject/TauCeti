@@ -547,31 +547,6 @@ theorem twoRhoPairing_add_const (ν : Fin n → M) (c : M) :
 theorem twoRhoPairing_const (c : M) : twoRhoPairing (fun _ : Fin n ↦ c) = 0 := by
   simp [twoRhoPairing_def]
 
-/-- **Minuscule vectors.** The vector with `a` leading entries `m` and the remaining entries `0`
-has `⟨2ρ, ν⟩ = a (n - a) m`. For `n = 2a` and `m = 1` this is `a²`, the dimension of a Shimura
-variety of a unitary group of signature `(a, a)` at one infinite place. -/
-theorem twoRhoPairing_ite_lt (a : ℕ) (m : M) :
-    twoRhoPairing (fun i : Fin n ↦ if (i : ℕ) < a then m else 0) = (a * (n - a)) • m := by
-  rcases le_or_gt a n with ha | ha
-  swap
-  · -- for `n < a` the vector is constant
-    simp [show ∀ i : Fin n, (i : ℕ) < a from fun i ↦ i.isLt.trans ha, Nat.sub_eq_zero_of_le ha.le]
-  have hrange : ∑ i : Fin n with i.val < a, ((n : ℤ) - 1 - 2 * i) =
-      ∑ i ∈ range a, ((n : ℤ) - 1 - 2 * i) := by
-    rw [sum_filter, Fin.sum_univ_eq_sum_range (fun i ↦ if i < a then (n : ℤ) - 1 - 2 * i else 0),
-      ← sum_filter]
-    congr 1
-    ext i
-    simp only [mem_filter, mem_range]
-    omega
-  have hsum (b : ℕ) : ∑ i ∈ range b, ((n : ℤ) - 1 - 2 * i) = b * ((n : ℤ) - b) := by
-    induction b with
-    | zero => simp
-    | succ b ih => rw [sum_range_succ, ih]; push_cast; ring
-  rw [twoRhoPairing_eq_sum_zsmul]
-  simp only [smul_ite, smul_zero]
-  rw [← sum_filter, ← sum_smul, hrange, hsum, ← natCast_zsmul, Nat.cast_mul, Nat.cast_sub ha]
-
 /-- **Minuscule vectors in any order.** The vector with entries `m` on `J` and `0` outside `J` pairs
 with `2ρ` to `m` times twice the number of pairs `i < j` with `i ∈ J` and `j ∉ J`, less the number
 of all pairs of an element of `J` and one outside `J`. The pairs `i < j` correspond to the free
@@ -600,6 +575,31 @@ theorem twoRhoPairing_ite_mem (J : Finset (Fin n)) (m : M) :
         mem_compl, not_lt]
       grind
   rw [h₁, ← Nat.cast_mul, ← h₂]
+  congr 1
+  push_cast
+  ring
+
+/-- **Minuscule vectors.** The vector with `a` leading entries `m` and the remaining entries `0`
+has `⟨2ρ, ν⟩ = a (n - a) m`. For `n = 2a` and `m = 1` this is `a²`, the dimension of a Shimura
+variety of a unitary group of signature `(a, a)` at one infinite place. -/
+theorem twoRhoPairing_ite_lt (a : ℕ) (m : M) :
+    twoRhoPairing (fun i : Fin n ↦ if (i : ℕ) < a then m else 0) = (a * (n - a)) • m := by
+  rcases le_or_gt a n with ha | ha
+  swap
+  · -- for `n < a` the vector is constant
+    simp [show ∀ i : Fin n, (i : ℕ) < a from fun i ↦ i.isLt.trans ha, Nat.sub_eq_zero_of_le ha.le]
+  have hJ : #{i : Fin n | (i : ℕ) < a} = a := by rw [Fin.card_filter_val_lt, min_eq_right ha]
+  -- All pairs of an entry `m` and an entry `0` are in this order.
+  have hJ' : #{x : Fin n × Fin n | (x.1 : ℕ) < a ∧ ¬(x.2 : ℕ) < a ∧ x.1 < x.2} =
+      #{i : Fin n | (i : ℕ) < a} * #({i : Fin n | (i : ℕ) < a} : Finset (Fin n))ᶜ := by
+    rw [← card_product]
+    congr 1
+    ext x
+    simp only [mem_filter_univ, mem_product, mem_compl]
+    omega
+  have h := twoRhoPairing_ite_mem {i : Fin n | (i : ℕ) < a} m
+  simp only [mem_filter_univ] at h
+  rw [h, hJ', card_compl, Fintype.card_fin, hJ, ← natCast_zsmul]
   congr 1
   push_cast
   ring
