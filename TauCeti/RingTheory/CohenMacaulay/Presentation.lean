@@ -40,13 +40,21 @@ variable {ι σ : Type*} [Finite ι] [Finite σ] (P : Presentation k A ι σ)
 
 /-- The local ring at a closed point of a global complete intersection over a field is
 Cohen–Macaulay. The dimension condition is an upper bound: the opposite inequality follows
-from Krull's height theorem. -/
-theorem isCohenMacaulay_localization_atMaximal (hcard : Nat.card σ ≤ Nat.card ι)
+from Krull's height theorem. If there are more relations than variables, it says that `A` has
+dimension at most zero. -/
+theorem isCohenMacaulay_localization_atMaximal
     (hdim : ringKrullDim A ≤ P.dimension) (m : Ideal A) [m.IsMaximal] :
     Module.IsCohenMacaulay (Localization.AtPrime m) (Localization.AtPrime m) := by
   classical
   let : Fintype ι := Fintype.ofFinite ι
   have := P.finitePresentation_of_isFinite
+  rcases lt_or_ge (Nat.card ι) (Nat.card σ) with hlt | hcard
+  · have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
+    rw [show P.dimension = 0 from Nat.sub_eq_zero_of_le hlt.le] at hdim
+    have : Ring.KrullDimLE 0 A := Ring.krullDimLE_iff.mpr (by exact_mod_cast hdim)
+    have : Ring.KrullDimLE 0 (Localization.AtPrime m) :=
+      .of_isLocalization m m.mem_minimalPrimes_of_krullDimLE_zero _
+    exact Module.isCohenMacaulay_of_krullDimLE_zero
   let q := m.comap (algebraMap P.Ring A)
   have : q.IsMaximal := Ideal.comap_isMaximal_of_surjective _ P.algebraMap_surjective
   let Q := Localization.AtPrime q
@@ -75,7 +83,7 @@ theorem isCohenMacaulay_localization_atMaximal (hcard : Nat.card σ ≤ Nat.card
   omega
 
 /-- Every local ring of a global complete intersection over a field is Cohen–Macaulay. -/
-theorem isCohenMacaulay_localization (hcard : Nat.card σ ≤ Nat.card ι)
+theorem isCohenMacaulay_localization
     (hdim : ringKrullDim A ≤ P.dimension) (p : Ideal A) [p.IsPrime] :
     Module.IsCohenMacaulay (Localization.AtPrime p) (Localization.AtPrime p) := by
   have := P.finitePresentation_of_isFinite
@@ -86,7 +94,7 @@ theorem isCohenMacaulay_localization (hcard : Nat.card σ ≤ Nat.card ι)
   let q := p.map (algebraMap A B)
   have : q.IsPrime := Ideal.isPrime_map_of_isLocalizationAtPrime m hpm
   have : q.LiesOver p := ⟨(Ideal.under_map_of_isLocalizationAtPrime m hpm).symm⟩
-  have hB := P.isCohenMacaulay_localization_atMaximal hcard hdim m
+  have hB := P.isCohenMacaulay_localization_atMaximal hdim m
   have : IsLocalization.AtPrime (Localization.AtPrime q) p :=
     m.primeCompl.isLocalization_atPrime_of_liesOver (Localization.AtPrime q) p q
   exact (IsLocalization.AtPrime.isCohenMacaulay_self_iff p (Localization.AtPrime q)).1

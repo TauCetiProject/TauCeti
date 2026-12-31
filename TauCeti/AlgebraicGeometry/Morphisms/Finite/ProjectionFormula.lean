@@ -24,7 +24,7 @@ import TauCeti.RingTheory.Localization.LocalizationLocalization
 
 Let `g : X ⟶ Y` be a finite dominant morphism of integral schemes, and `x` a point of `Y` whose
 local ring `𝒪_{Y,x}` is noetherian of dimension at most one, such as a closed point of a curve over
-a field. For a nonzero function `a` defined near `x`, the orders of vanishing of its pullback
+a field. For a function `a` defined near `x`, the orders of vanishing of its pullback
 `g^* a` at the finitely many points `y` above `x`, weighted by their residue degrees, add up to
 the degree `[K(X) : g^* K(Y)]` times the order of `a` at `x`:
 
@@ -81,143 +81,161 @@ namespace Scheme.Hom
 
 variable (g : X ⟶ Y) [IsFinite g] [IsIntegral X] [IsIntegral Y] [IsDominant g]
 
-/-- The local projection formula over an affine open of the target. -/
-private lemma finsum_residueDegree_mul_toNat_ord_eq_of_isAffineOpen (x : Y)
-    [IsNoetherianRing (Y.presheaf.stalk x)] [Ring.KrullDimLE 1 (Y.presheaf.stalk x)]
-    {U : Y.Opens} (hU : IsAffineOpen U) (hxU : x ∈ U) {f : Γ(Y, U)} (hf : f ≠ 0) :
-    ∑ᶠ y : {y : X // g y = x}, g.residueDegree y *
-      (Ring.ord (X.presheaf.stalk y) (X.presheaf.germ (g ⁻¹ᵁ U) y
-        (g.mem_preimage.mpr (y.property.symm ▸ hxU)) (g.app U f))).toNat =
-      Module.finrank g.functionFieldMap.hom.fieldRange X.functionField *
-        (Ring.ord (Y.presheaf.stalk x) (Y.presheaf.germ U x hxU f)).toNat := by
-  -- Set up `A = 𝒪_{Y,x}`, the localization of `R = Γ(Y, U)` at the prime `p` of `x`, and the
-  -- semilocal ring `B`, the localization of `S = Γ(X, g⁻¹ U)` at the complement `M` of `p`.
-  have hV : IsAffineOpen (g ⁻¹ᵁ U) := hU.preimage g
-  set φ := g.appLE U (g ⁻¹ᵁ U) le_rfl with hφ
-  have hfin : φ.hom.Finite := by
-    rw [hφ, ← g.app_eq_appLE]
-    exact g.finite_app U hU
-  have : Nonempty (g ⁻¹ᵁ U) := by
-    obtain ⟨y, hy⟩ := g.denseRange.exists_mem_open U.isOpen ⟨x, hxU⟩
-    exact ⟨⟨y, hy⟩⟩
-  have hinj : Function.Injective φ.hom := g.appLE_injective_of_isDominant U (g ⁻¹ᵁ U) le_rfl
-  algebraize [φ.hom]
-  let := Y.presheaf.algebra_section_stalk ⟨x, hxU⟩
-  have := hU.isLocalization_stalk ⟨x, hxU⟩
-  set M := (hU.primeIdealOf ⟨x, hxU⟩).asIdeal.primeCompl
-  set B := Localization (Algebra.algebraMapSubmonoid Γ(X, g ⁻¹ᵁ U) M)
-  let : Algebra (Y.presheaf.stalk x) B := localizationAlgebra M Γ(X, g ⁻¹ᵁ U)
-  have : IsScalarTower Γ(Y, U) (Y.presheaf.stalk x) B := isScalarTower_localizationAlgebra _ _
-  have hM : Algebra.algebraMapSubmonoid Γ(X, g ⁻¹ᵁ U) M ≤ nonZeroDivisors Γ(X, g ⁻¹ᵁ U) := by
-    rintro _ ⟨r, hr, rfl⟩
-    refine mem_nonZeroDivisors_of_ne_zero fun h ↦ hr ?_
-    rw [show r = 0 from hinj (h.trans (map_zero _).symm)]
-    exact Ideal.zero_mem _
-  have : IsDomain B := IsLocalization.isDomain_localization hM
-  have : Module.Finite (Y.presheaf.stalk x) B := by
-    have : IsLocalization (M.map (algebraMap Γ(Y, U) Γ(X, g ⁻¹ᵁ U))) B :=
+/-- Let `S` be a domain finite over a subring `R`, and localize both at a submonoid `M` of nonzero
+elements of `R`. The localization of `S` is again a finite domain extension, of the same rank. -/
+private lemma isDomain_finite_faithfulSMul_finrank_localization {R S : Type*} [CommRing R]
+    [CommRing S] [IsDomain S] [Algebra R S] [Module.Finite R S] [FaithfulSMul R S]
+    {M : Submonoid R} (hM : M ≤ nonZeroDivisors R) (A : Type*) [CommRing A] [Algebra R A]
+    [IsLocalization M A] :
+    letI := localizationAlgebra (Rₘ := A) (Sₘ := Localization (Algebra.algebraMapSubmonoid S M)) M S
+    IsDomain (Localization (Algebra.algebraMapSubmonoid S M)) ∧
+      Module.Finite A (Localization (Algebra.algebraMapSubmonoid S M)) ∧
+      FaithfulSMul A (Localization (Algebra.algebraMapSubmonoid S M)) ∧
+      Module.finrank A (Localization (Algebra.algebraMapSubmonoid S M)) = Module.finrank R S := by
+  set B := Localization (Algebra.algebraMapSubmonoid S M)
+  let : Algebra A B := localizationAlgebra M S
+  have : IsScalarTower R A B := isScalarTower_localizationAlgebra _ _
+  have hinj := FaithfulSMul.algebraMap_injective R S
+  refine ⟨IsLocalization.isDomain_localization ?_, ?_,
+    (faithfulSMul_iff_algebraMap_injective _ _).mpr (localizationAlgebra_injective _ _ hinj), ?_⟩
+  · rintro _ ⟨r, hr, rfl⟩
+    have : IsDomain R := .of_faithfulSMul R S
+    exact mem_nonZeroDivisors_of_ne_zero
+      ((map_ne_zero_iff _ hinj).mpr (nonZeroDivisors.ne_zero (hM hr)))
+  · have : IsLocalization (M.map (algebraMap R S)) B :=
       inferInstanceAs (IsLocalization (Algebra.algebraMapSubmonoid _ M) B)
-    exact RingHom.finite_algebraMap.mp (RingHom.finite_localizationPreserves
-      (algebraMap Γ(Y, U) Γ(X, g ⁻¹ᵁ U)) M (Y.presheaf.stalk x) B hfin)
-  have : FaithfulSMul (Y.presheaf.stalk x) B :=
-    (faithfulSMul_iff_algebraMap_injective _ _).mpr (localizationAlgebra_injective _ _ hinj)
-  have hgerm (r : Γ(Y, U)) :
-      algebraMap Γ(Y, U) (Y.presheaf.stalk x) r = Y.presheaf.germ U x hxU r :=
-    congr($(Y.presheaf.stalk_open_algebraMap ⟨x, hxU⟩) r)
-  -- `B` has rank `[K(X) : g^* K(Y)]` over `A`: localization does not change the rank of `S`.
-  have hrank : Module.finrank (Y.presheaf.stalk x) B =
-      Module.finrank g.functionFieldMap.hom.fieldRange X.functionField := by
-    have : Nonempty U := ⟨⟨x, hxU⟩⟩
-    have hM₀ : M ≤ nonZeroDivisors Γ(Y, U) := Ideal.primeCompl_le_nonZeroDivisors _
-    rw [IsLocalization.finrank_eq (Y.presheaf.stalk x) M hM₀,
-      IsLocalizedModule.finrank_eq M (IsScalarTower.toAlgHom Γ(Y, U) Γ(X, g ⁻¹ᵁ U) B).toLinearMap
-        hM₀]
-    exact g.finrank_appLE_eq_finrank_fieldRange_functionFieldMap hU
-  -- Apply the local projection formula to `A ⟶ B`, and match its terms with the points of the
-  -- fibre through `e`.
-  obtain ⟨e, he⟩ := g.exists_equiv_maximalSpectrum hU hxU
-  rw [← hrank, ← TauCeti.finsum_toNat_ord_algebraMap_mul_length_quotient_eq_finrank_mul_ord
-    (fun m ↦ Localization.AtPrime m.asIdeal) (fun h ↦
-      hf (germ_injective_of_isIntegral Y x hxU (h.trans (map_zero _).symm))),
-    ← finsum_comp_equiv e]
-  refine finsum_congr fun y ↦ ?_
-  have hyV : (y : X) ∈ g ⁻¹ᵁ U := g.mem_preimage.mpr (y.property.symm ▸ hxU)
-  set q := (hV.primeIdealOf ⟨y, hyV⟩).asIdeal
-  set m := e y
-  have hm : m.asIdeal.under Γ(X, g ⁻¹ᵁ U) = q := by
-    have : q.LiesOver (hU.primeIdealOf ⟨x, hxU⟩).asIdeal := by
-      have h := IsAffineOpen.comap_primeIdealOf_appLE U hU (g ⁻¹ᵁ U) hV le_rfl hyV
-      rw [show (⟨g y, hyV⟩ : U) = ⟨x, hxU⟩ from Subtype.ext y.property] at h
-      exact ⟨congrArg PrimeSpectrum.asIdeal h.symm⟩
-    rw [show m.asIdeal = _ from he y]
-    exact IsLocalization.under_map_of_isPrime_disjoint _ B inferInstance
-      (Ideal.disjoint_primeCompl_of_liesOver _ (hU.primeIdealOf ⟨x, hxU⟩).asIdeal)
-  -- The stalk of `X` at `y` and the localization of `B` at `m` both localize `S` at `q`.
-  have : m.asIdeal.LiesOver q := ⟨hm.symm⟩
-  have : IsLocalization.AtPrime (Localization.AtPrime m.asIdeal) q :=
-    (Algebra.algebraMapSubmonoid Γ(X, g ⁻¹ᵁ U) M).isLocalization_atPrime_of_liesOver _ q m.asIdeal
-  let := X.presheaf.algebra_section_stalk ⟨y, hyV⟩
-  have := hV.isLocalization_stalk ⟨y, hyV⟩
-  have hgermy (s : Γ(X, g ⁻¹ᵁ U)) : algebraMap Γ(X, g ⁻¹ᵁ U) (X.presheaf.stalk y) s =
-      X.presheaf.germ (g ⁻¹ᵁ U) y hyV s :=
-    congr($(X.presheaf.stalk_open_algebraMap ⟨y, hyV⟩) s)
-  -- The orders of vanishing agree.
-  have hord : Ring.ord (X.presheaf.stalk y) (X.presheaf.germ (g ⁻¹ᵁ U) y hyV (g.app U f)) =
-      Ring.ord (Localization.AtPrime m.asIdeal) (algebraMap B (Localization.AtPrime m.asIdeal)
-        (algebraMap (Y.presheaf.stalk x) B (Y.presheaf.germ U x hxU f))) := by
-    rw [← hgerm, ← IsScalarTower.algebraMap_apply Γ(Y, U) (Y.presheaf.stalk x) B,
-      IsScalarTower.algebraMap_apply Γ(Y, U) Γ(X, g ⁻¹ᵁ U) B,
-      ← IsScalarTower.algebraMap_apply Γ(X, g ⁻¹ᵁ U) B, g.app_eq_appLE, ← hgermy]
-    exact (TauCeti.Ring.ord_algebraMap_isLocalization q.primeCompl _ _ _).symm
-  rw [hord, mul_comm]
-  congr 1
-  -- The residue degrees agree: identify `x` with `g y`, and compare residue fields through the
-  -- isomorphism `e'` of the two localizations of `S` at `q`, which is compatible with `A`.
-  rcases y with ⟨y, rfl⟩
-  let e' := IsLocalization.algEquiv q.primeCompl (Localization.AtPrime m.asIdeal)
+    exact .of_isLocalization R S M
+  · rw [IsLocalization.finrank_eq A M hM,
+      IsLocalizedModule.finrank_eq M (IsScalarTower.toAlgHom R S B).toLinearMap hM]
+
+omit [IsFinite g] [IsIntegral X] [IsIntegral Y] [IsDominant g] in
+/-- The residue degree of `g` at `y` can be computed in any localization `T` of the coordinate ring
+of an affine `g⁻¹ U` at the prime of `y`, as an algebra over the local ring of `Y` at `g y`. -/
+private lemma residueDegree_eq_finrank_of_isLocalization {U : Y.Opens} (hU : IsAffineOpen U)
+    (hV : IsAffineOpen (g ⁻¹ᵁ U)) (y : X) (hy : g y ∈ U) {T : Type u} [CommRing T] [IsLocalRing T]
+    [Algebra (Y.presheaf.stalk (g y)) T] [Algebra Γ(X, g ⁻¹ᵁ U) T]
+    [IsLocalization.AtPrime T (hV.primeIdealOf ⟨y, g.mem_preimage.mpr hy⟩).asIdeal]
+    (hT : ∀ r, algebraMap (Y.presheaf.stalk (g y)) T (Y.presheaf.germ U (g y) hy r) =
+      algebraMap Γ(X, g ⁻¹ᵁ U) T (g.app U r)) :
+    ∃ _ : IsLocalHom (algebraMap (Y.presheaf.stalk (g y)) T), g.residueDegree y =
+      Module.finrank (IsLocalRing.ResidueField (Y.presheaf.stalk (g y)))
+        (IsLocalRing.ResidueField T) := by
+  let := Y.presheaf.algebra_section_stalk ⟨g y, hy⟩
+  have := hU.isLocalization_stalk ⟨g y, hy⟩
+  let := X.presheaf.algebra_section_stalk ⟨y, g.mem_preimage.mpr hy⟩
+  have := hV.isLocalization_stalk ⟨y, g.mem_preimage.mpr hy⟩
+  let e := IsLocalization.algEquiv (hV.primeIdealOf ⟨y, g.mem_preimage.mpr hy⟩).asIdeal.primeCompl T
     (X.presheaf.stalk y)
-  have hcomp : (e' : Localization.AtPrime m.asIdeal →+* X.presheaf.stalk y).comp
-      (algebraMap (Y.presheaf.stalk (g y)) (Localization.AtPrime m.asIdeal)) =
+  have hcomp : (e : T →+* X.presheaf.stalk y).comp (algebraMap (Y.presheaf.stalk (g y)) T) =
       (g.stalkMap y).hom := by
-    refine IsLocalization.ringHom_ext M (RingHom.ext fun r ↦ ?_)
+    refine IsLocalization.ringHom_ext (hU.primeIdealOf ⟨g y, hy⟩).asIdeal.primeCompl
+      (RingHom.ext fun r ↦ ?_)
     simp only [RingHom.comp_apply, RingHom.coe_coe]
-    rw [← IsScalarTower.algebraMap_apply Γ(Y, U) (Y.presheaf.stalk (g y)),
-      IsScalarTower.algebraMap_apply Γ(Y, U) Γ(X, g ⁻¹ᵁ U) (Localization.AtPrime m.asIdeal),
-      AlgEquiv.commutes, hgerm, hgermy, Scheme.Hom.germ_stalkMap_apply, g.app_eq_appLE]
-    rfl
-  have : IsLocalHom (algebraMap (Y.presheaf.stalk (g y)) (Localization.AtPrime m.asIdeal)) :=
+    rw [show algebraMap Γ(Y, U) (Y.presheaf.stalk (g y)) r = Y.presheaf.germ U (g y) hy r from
+      congr($(Y.presheaf.stalk_open_algebraMap ⟨g y, hy⟩) r), hT, AlgEquiv.commutes,
+      Scheme.Hom.germ_stalkMap_apply]
+    exact congr($(X.presheaf.stalk_open_algebraMap ⟨y, g.mem_preimage.mpr hy⟩) (g.app U r))
+  have hloc : IsLocalHom (algebraMap (Y.presheaf.stalk (g y)) T) :=
     ⟨fun a ha ↦ isUnit_of_map_unit (g.stalkMap y).hom a
-      (congr($hcomp a) ▸ ha.map (e' : Localization.AtPrime m.asIdeal →+* X.presheaf.stalk y))⟩
-  rw [MaximalSpectrum.toNat_length_quotient_eq_finrank_residueField
-    (S := Localization.AtPrime m.asIdeal)]
-  exact g.residueDegree_eq_finrank_residueField y e'.toRingEquiv fun a ↦ congr($hcomp a)
+      (congr($hcomp a) ▸ ha.map (e : T →+* X.presheaf.stalk y))⟩
+  exact ⟨hloc, g.residueDegree_eq_finrank_residueField y e.toRingEquiv fun a ↦ congr($hcomp a)⟩
+
+omit [IsFinite g] [IsIntegral X] [IsIntegral Y] [IsDominant g] in
+/-- The comparison of one term of the local projection formula. Let `B` be a localization of the
+coordinate ring of an affine `g⁻¹ U`, and `m` a maximal ideal of `B` extended from the prime of `y`.
+Then the orders at `y` and at `m` agree, and the residue degree at `y` is the length of `B ⧸ m`. -/
+private lemma residueDegree_mul_toNat_ord_eq {U : Y.Opens} (hU : IsAffineOpen U)
+    (hV : IsAffineOpen (g ⁻¹ᵁ U)) (y : X) (hy : g y ∈ U) (N : Submonoid Γ(X, g ⁻¹ᵁ U))
+    {B : Type u} [CommRing B] [Algebra Γ(X, g ⁻¹ᵁ U) B] [IsLocalization N B]
+    [Algebra (Y.presheaf.stalk (g y)) B]
+    (hB : ∀ r, algebraMap (Y.presheaf.stalk (g y)) B (Y.presheaf.germ U (g y) hy r) =
+      algebraMap Γ(X, g ⁻¹ᵁ U) B (g.app U r))
+    {m : MaximalSpectrum B}
+    (hm : m.asIdeal = (hV.primeIdealOf ⟨y, g.mem_preimage.mpr hy⟩).asIdeal.map (algebraMap _ B))
+    (f : Γ(Y, U)) :
+    g.residueDegree y *
+        (Ring.ord (X.presheaf.stalk y) (X.presheaf.germ (g ⁻¹ᵁ U) y (g.mem_preimage.mpr hy)
+          (g.app U f))).toNat =
+      (Ring.ord (Localization.AtPrime m.asIdeal) (algebraMap B (Localization.AtPrime m.asIdeal)
+        (algebraMap (Y.presheaf.stalk (g y)) B (Y.presheaf.germ U (g y) hy f)))).toNat *
+        (Module.length (Y.presheaf.stalk (g y)) (B ⧸ m.asIdeal)).toNat := by
+  set q := (hV.primeIdealOf ⟨y, g.mem_preimage.mpr hy⟩).asIdeal
+  -- The stalk of `X` at `y` and the localization of `B` at `m` both localize `Γ(X, g⁻¹ U)` at `q`.
+  have : m.asIdeal.LiesOver q := hm ▸ IsLocalization.liesOver_map_of_isPrime_disjoint N B
+    ((IsLocalization.map_algebraMap_ne_top_iff_disjoint N B q).mp (hm ▸ m.isMaximal.ne_top))
+  have : IsLocalization.AtPrime (Localization.AtPrime m.asIdeal) q :=
+    N.isLocalization_atPrime_of_liesOver _ q m.asIdeal
+  let := X.presheaf.algebra_section_stalk ⟨y, g.mem_preimage.mpr hy⟩
+  have := hV.isLocalization_stalk ⟨y, g.mem_preimage.mpr hy⟩
+  obtain ⟨_, hdeg⟩ := g.residueDegree_eq_finrank_of_isLocalization hU hV y hy
+    (T := Localization.AtPrime m.asIdeal) fun r ↦ by
+      rw [IsScalarTower.algebraMap_apply (Y.presheaf.stalk (g y)) B, hB,
+        ← IsScalarTower.algebraMap_apply]
+  rw [hdeg, ← m.toNat_length_quotient_eq_finrank_residueField
+    (S := Localization.AtPrime m.asIdeal), hB, ← IsScalarTower.algebraMap_apply, mul_comm,
+    ← TauCeti.Ring.ord_algebraMap_isLocalization q.primeCompl (Localization.AtPrime m.asIdeal)
+      (X.presheaf.stalk y)]
+  congr 3
 
 /-- **The local projection formula.** Let `g : X ⟶ Y` be a finite dominant morphism of integral
 schemes and `x` a point of `Y` whose local ring is noetherian of dimension at most one. For a
-nonzero section `a` of `𝒪_Y` near `x`, the orders of vanishing of `g^* a` at the points `y` above
+section `a` of `𝒪_Y` near `x`, the orders of vanishing of `g^* a` at the points `y` above
 `x`, weighted by the residue degrees `[κ(y) : κ(x)]`, add up to `[K(X) : g^* K(Y)] · ord_x(a)`.
-The morphism `g` need not be flat and the schemes need not be normal. -/
+Infinite orders, which occur only for `a = 0`, count as zero. The morphism `g` need not be flat and
+the schemes need not be normal. -/
 theorem finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord (x : Y)
     [IsNoetherianRing (Y.presheaf.stalk x)] [Ring.KrullDimLE 1 (Y.presheaf.stalk x)]
-    {U : Y.Opens} (hxU : x ∈ U) {a : Γ(Y, U)} (ha : a ≠ 0) :
+    {U : Y.Opens} (hxU : x ∈ U) (a : Γ(Y, U)) :
     ∑ᶠ y : {y : X // g y = x}, g.residueDegree y *
       (Ring.ord (X.presheaf.stalk y) (X.presheaf.germ (g ⁻¹ᵁ U) y
         (g.mem_preimage.mpr (y.property.symm ▸ hxU)) (g.app U a))).toNat =
       Module.finrank g.functionFieldMap.hom.fieldRange X.functionField *
         (Ring.ord (Y.presheaf.stalk x) (Y.presheaf.germ U x hxU a)).toNat := by
   -- Restrict `a` to an affine neighbourhood `W ⊆ U` of `x`; this does not change its germs.
-  obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWU⟩ :=
+  obtain ⟨_, ⟨W, hW, rfl⟩, hxW, (hWU : W ≤ U)⟩ :=
     Y.isBasis_affineOpens.exists_subset_of_mem_open hxU U.isOpen
-  replace hWU : W ≤ U := hWU
-  have hgerm : Y.presheaf.germ W x hxW (Y.presheaf.map (homOfLE hWU).op a) =
-      Y.presheaf.germ U x hxU a :=
-    Y.presheaf.germ_res_apply (homOfLE hWU) x hxW a
-  have ha' : Y.presheaf.map (homOfLE hWU).op a ≠ 0 := fun h ↦
-    ha (germ_injective_of_isIntegral Y x hxU (by rw [← hgerm, h, map_zero, map_zero]))
-  rw [← hgerm, ← finsum_residueDegree_mul_toNat_ord_eq_of_isAffineOpen g x hW hxW ha']
+  simp_rw [← Y.presheaf.germ_res_apply (homOfLE hWU) x hxW a,
+    show ∀ y : {y : X // g y = x}, X.presheaf.germ (g ⁻¹ᵁ U) y _ (g.app U a) =
+      X.presheaf.germ (g ⁻¹ᵁ W) y (g.mem_preimage.mpr (y.property.symm ▸ hxW)) (g.app W
+        (Y.presheaf.map (homOfLE hWU).op a)) from fun y ↦ by
+    rw [← ConcreteCategory.comp_apply (Y.presheaf.map _) (g.app W), g.naturality,
+      ConcreteCategory.comp_apply, X.presheaf.germ_res_apply']]
+  -- Set up `A = 𝒪_{Y,x}`, the localization of `R = Γ(Y, W)` at the prime `p` of `x`, and the
+  -- semilocal ring `B`, the localization of `S = Γ(X, g⁻¹ W)` at the complement of `p`.
+  have hV : IsAffineOpen (g ⁻¹ᵁ W) := hW.preimage g
+  have : Nonempty W := ⟨⟨x, hxW⟩⟩
+  have : Nonempty (g ⁻¹ᵁ W) :=
+    have ⟨y, hy⟩ := g.denseRange.exists_mem_open W.isOpen ⟨x, hxW⟩; ⟨⟨y, hy⟩⟩
+  have hfin : (g.appLE W (g ⁻¹ᵁ W) le_rfl).hom.Finite := g.app_eq_appLE ▸ g.finite_app W hW
+  algebraize [(g.appLE W (g ⁻¹ᵁ W) le_rfl).hom]
+  have : FaithfulSMul Γ(Y, W) Γ(X, g ⁻¹ᵁ W) := (faithfulSMul_iff_algebraMap_injective _ _).mpr
+    (g.appLE_injective_of_isDominant W (g ⁻¹ᵁ W) le_rfl)
+  let := Y.presheaf.algebra_section_stalk ⟨x, hxW⟩
+  have := hW.isLocalization_stalk ⟨x, hxW⟩
+  set p := (hW.primeIdealOf ⟨x, hxW⟩).asIdeal
+  set B := Localization (Algebra.algebraMapSubmonoid Γ(X, g ⁻¹ᵁ W) p.primeCompl)
+  let : Algebra (Y.presheaf.stalk x) B := localizationAlgebra p.primeCompl Γ(X, g ⁻¹ᵁ W)
+  have : IsScalarTower Γ(Y, W) (Y.presheaf.stalk x) B := isScalarTower_localizationAlgebra _ _
+  -- `B` has rank `[K(X) : g^* K(Y)]` over `A`: localization does not change the rank of `S`.
+  obtain ⟨_, _, _, hrank⟩ := isDomain_finite_faithfulSMul_finrank_localization
+    (S := Γ(X, g ⁻¹ᵁ W)) p.primeCompl_le_nonZeroDivisors (Y.presheaf.stalk x)
+  -- Apply the local projection formula to `A ⟶ B`, and match its terms with the points of the
+  -- fibre through `e`.
+  obtain ⟨e, he⟩ := g.exists_equiv_maximalSpectrum hW hxW
+  rw [← g.finrank_appLE_eq_finrank_fieldRange_functionFieldMap hW, ← hrank,
+    ← TauCeti.finsum_toNat_ord_algebraMap_mul_length_quotient_eq_finrank_mul_ord
+      (fun m ↦ Localization.AtPrime m.asIdeal), ← finsum_comp_equiv e]
   refine finsum_congr fun y ↦ ?_
-  rw [← ConcreteCategory.comp_apply (Y.presheaf.map _) (g.app W), g.naturality,
-    ConcreteCategory.comp_apply, X.presheaf.germ_res_apply']
+  have hyV : (y : X) ∈ g ⁻¹ᵁ W := g.mem_preimage.mpr (y.property.symm ▸ hxW)
+  have hm := he y
+  generalize e y = m at hm ⊢
+  rcases y with ⟨y, rfl⟩
+  refine g.residueDegree_mul_toNat_ord_eq hW hV y hyV
+    (Algebra.algebraMapSubmonoid Γ(X, g ⁻¹ᵁ W) p.primeCompl) (fun r ↦ ?_) hm _
+  rw [← show algebraMap Γ(Y, W) (Y.presheaf.stalk (g y)) r = Y.presheaf.germ W (g y) hxW r from
+    congr($(Y.presheaf.stalk_open_algebraMap ⟨g y, hxW⟩) r), ← IsScalarTower.algebraMap_apply,
+    IsScalarTower.algebraMap_apply Γ(Y, W) Γ(X, g ⁻¹ᵁ W) B, g.app_eq_appLE]
+  rfl
 
 variable [IsLocallyNoetherian Y] in
 /-- The order of a nonzero rational function, multiplied by the degree of a finite dominant map,
@@ -239,18 +257,16 @@ lemma finsum_residueDegree_mul_ord_functionFieldMap {x : Y} (hx : coheight x = 1
   have hab : (r : Y.functionField) =
       Y.germToFunctionField U a / Y.germToFunctionField U b := hab.symm
   have habne := div_ne_zero_iff.mp (hab ▸ r.ne_zero)
-  have ha : a ≠ 0 := fun h ↦ habne.1 (by rw [h, map_zero])
-  have hb : b ≠ 0 := fun h ↦ habne.2 (by rw [h, map_zero])
   let : Fintype {y : X // g y = x} := (g.finite_preimage_singleton x).fintype
   have : Ring.KrullDimLE 1 (Y.presheaf.stalk x) := krullDimLE_of_coheight_le hx.le
   have hy (y : {y : X // g y = x}) : coheight (y : X) = 1 :=
     g.coheight_eq_one_of_coheight_apply_eq_one y ((congrArg coheight y.property).trans hx)
   -- Apply the stalk-order projection formula to the numerator and denominator separately.
-  have hgerm {c : Γ(Y, U)} (hc : c ≠ 0) :
+  have hgerm (c : Γ(Y, U)) :
       ∑ y : {y : X // g y = x},
         (g.residueDegree y : ℤ) * X.ord (g.functionFieldMap (Y.germToFunctionField U c)) y =
         (g.toRationalMap.topologicalDegree : ℤ) * Y.ord (Y.germToFunctionField U c) x := by
-    have h := g.finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord x hxU hc
+    have h := g.finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord x hxU c
     have hp (y : {y : X // g y = x}) :
         X.ord (g.functionFieldMap (Y.germToFunctionField U c)) y =
           ((Ring.ord (X.presheaf.stalk y) (X.presheaf.germ (g ⁻¹ᵁ U) y
@@ -273,7 +289,7 @@ lemma finsum_residueDegree_mul_ord_functionFieldMap {x : Y} (hx : coheight x = 1
   have hma := (map_ne_zero g.functionFieldMap.hom).2 habne.1
   have hmb := (map_ne_zero g.functionFieldMap.hom).2 habne.2
   simp_rw [finsum_eq_sum_of_fintype, hm, X.ord_div _ hma hmb, mul_sub, Finset.sum_sub_distrib]
-  rw [hab, Y.ord_div _ habne.1 habne.2, mul_sub, ← hgerm ha, ← hgerm hb]
+  rw [hab, Y.ord_div _ habne.1 habne.2, mul_sub, ← hgerm a, ← hgerm b]
 
 /-- The local projection formula for an effective Cartier divisor `D = V(I)` on `Y`: at a point
 `x`, the local multiplicities of `g⁻¹ D` above `x`, weighted by residue degrees, add up to
@@ -285,12 +301,10 @@ private lemma finsum_residueDegree_mul_length_stalkIdeal_comap {I : Y.IdealSheaf
       (X.presheaf.stalk y ⧸ (I.comap g).stalkIdeal y)).toNat =
       Module.finrank g.functionFieldMap.hom.fieldRange X.functionField *
         (Module.length (Y.presheaf.stalk x) (Y.presheaf.stalk x ⧸ I.stalkIdeal x)).toNat := by
-  obtain ⟨U, hxU, a, ha, hUa⟩ := (Scheme.IdealSheafData.isEffectiveCartier_iff I).mp hI x
-  have : Nonempty U.val := ⟨⟨x, hxU⟩⟩
-  have ha₀ : a ≠ 0 := fun h ↦ one_ne_zero (ha (show a • (1 : Γ(Y, U)) = a • 0 by simp [h]))
+  obtain ⟨U, hxU, a, -, hUa⟩ := (Scheme.IdealSheafData.isEffectiveCartier_iff I).mp hI x
   rw [I.stalkIdeal_eq_map U x hxU, hUa, Ideal.map_span, Set.image_singleton]
   refine (finsum_congr fun y ↦ ?_).trans
-    (finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord g x hxU ha₀)
+    (finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord g x hxU a)
   rw [Scheme.IdealSheafData.stalkIdeal_comap, I.stalkIdeal_eq_map U _ (y.property.symm ▸ hxU),
     hUa, Ideal.map_span, Set.image_singleton, Ideal.map_span, Set.image_singleton,
     Scheme.Hom.germ_stalkMap_apply]

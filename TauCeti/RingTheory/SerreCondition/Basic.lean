@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.RingTheory.CohenMacaulay.Localization
 import TauCeti.RingTheory.Ideal.AssociatedPrime.Basic
 import TauCeti.RingTheory.KrullDimension.Module
+import TauCeti.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Localization.Module
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 
@@ -235,12 +236,9 @@ theorem SatisfiesSerreR.localization (h : SatisfiesSerreR n R) (T : Submonoid R)
     [CommRing S] [Algebra R S] [IsLocalization T S] : SatisfiesSerreR n S := by
   rw [satisfiesSerreR_iff] at h ⊢
   intro Q _ hQ
-  let P := Q.comap (algebraMap R S)
-  have : IsLocalization.AtPrime (Localization.AtPrime Q) P :=
-    IsLocalization.isLocalization_isLocalization_atPrime_isLocalization T _ Q
-  have := h P ((IsLocalization.height_under T Q).trans_le hQ)
-  exact .of_ringEquiv (IsLocalization.algEquiv P.primeCompl (Localization.AtPrime P)
-    (Localization.AtPrime Q)).toRingEquiv
+  have := h (Q.under R) ((IsLocalization.height_under T Q).trans_le hQ)
+  exact .of_ringEquiv (T.algEquivAtPrimeOfLiesOver (Localization.AtPrime (Q.under R))
+    (Localization.AtPrime Q) (Q.under R) Q).toRingEquiv
 
 end Ring
 
