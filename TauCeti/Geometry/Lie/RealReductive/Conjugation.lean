@@ -12,10 +12,17 @@ import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Congr
 
 /-!
-# Transport of reductive Cartan data by conjugation
+# Transport of reductive Cartan data
 
 A topological group isomorphism transports a Cartan involution and its matrix cover.
 In finite dimensions its Lie algebra isomorphism intertwines the two differentials.
+
+Compatible forms pull back along more general maps. Let `f : G' → G` be a continuous
+homomorphism with injective differential which intertwines the Cartan involutions of data on
+`G'` and `G`. The pullback along `df` of a compatible form on the Lie algebra of `G` is a
+compatible form on that of `G'` (`ReductiveCartanDatum.comap`), and the inner product of the
+new datum is the pullback of the old one. For an isomorphism `G ≃ₜ* G'` this transports the
+full reductive Cartan datum (`ReductiveCartanDatum.congr`).
 
 Conjugating a Cartan involution by `g` transports its compact subgroup by conjugation
 and its negative eigenspace by `Ad g`. The new datum uses the old matrix group with
@@ -109,6 +116,44 @@ theorem congr_differential [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] 
 
 end Transport
 
+section Intertwine
+
+variable [FiniteDimensional ℝ E] {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [FiniteDimensional ℝ E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
+  {C} {C' : CartanInvolution I' G'} {f : G' →ₜ* G} (hf : ∀ x, f (C'.θ x) = C.θ (f x))
+include hf
+
+/-- If a continuous homomorphism intertwines two Cartan involutions, its differential intertwines
+their differentials. -/
+theorem lieMap_differential (X : LeftInvariantDerivation I' G') :
+    f.lieMap (I' := I) (C'.differential X) = C.differential (f.lieMap X) := by
+  have h : f.comp (.ofClass C'.θ) = (ContinuousMonoidHom.ofClass C.θ).comp f :=
+    ContinuousMonoidHom.ext hf
+  rw [differential, differential, ContinuousMulEquiv.lieEquiv_apply,
+    ContinuousMulEquiv.lieEquiv_apply, ← LieHom.comp_apply, ← LieHom.comp_apply,
+    ← ContinuousMonoidHom.lieMap_comp, ← ContinuousMonoidHom.lieMap_comp, h]
+
+variable (hinj : Function.Injective (f.lieMap (I := I') (I' := I)))
+include hinj
+
+/-- Let `f` intertwine two Cartan involutions, with injective differential `df`. Then `df X` is in
+`𝔭` exactly when `X` is in the `-1`-eigenspace of the source. -/
+theorem lieMap_mem_cartanP_iff {X : LeftInvariantDerivation I' G'} :
+    f.lieMap X ∈ C.differential.cartanP ↔ X ∈ C'.differential.cartanP := by
+  rw [LieEquiv.mem_cartanP, LieEquiv.mem_cartanP, ← lieMap_differential hf, ← map_neg,
+    hinj.eq_iff]
+
+/-- Let `f` intertwine two Cartan involutions, with injective differential `df`. Then `df X` is in
+`𝔨` exactly when `X` is in the fixed subalgebra of the source. -/
+theorem lieMap_mem_fixedSubalgebra_iff {X : LeftInvariantDerivation I' G'} :
+    f.lieMap X ∈ C.differential.toLieHom.fixedSubalgebra ↔
+      X ∈ C'.differential.toLieHom.fixedSubalgebra := by
+  rw [LieHom.mem_fixedSubalgebra, LieHom.mem_fixedSubalgebra, LieEquiv.coe_toLieHom,
+    LieEquiv.coe_toLieHom, ← lieMap_differential hf, hinj.eq_iff]
+
+end Intertwine
+
 /-- Transport a Cartan involution and its chosen global model by conjugation by `g`. -/
 def conj (g : G) : CartanInvolution I G :=
   have := topologicalGroup_of_lieGroup (G := G) I ∞
@@ -179,29 +224,100 @@ namespace ReductiveCartanDatum
 
 variable [FiniteDimensional ℝ E] (D : ReductiveCartanDatum I G)
 
-/-- Transport the full reductive Cartan datum by conjugation. The pullback of the
-form by `Ad (g⁻¹)` is the original form, by `ReductiveCartanDatum.form_Ad`. -/
-def conj (g : G) : ReductiveCartanDatum I G where
-  toCartanInvolution := D.toCartanInvolution.conj g
-  form := D.form
-  isSymm_form := D.isSymm_form
-  form_Ad := D.form_Ad
+section Comap
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
+  (C : CartanInvolution I' G') (f : G' →ₜ* G)
+  (hinj : Function.Injective (f.lieMap (I := I') (I' := I)))
+  (hf : ∀ x, f (C.θ x) = D.θ (f x))
+
+/-- **The pullback of a compatible form.** Let `C` be a Cartan involution datum of `G'`, and let
+`f : G' → G` be a continuous homomorphism with injective differential `df` which intertwines the
+Cartan involutions of `C` and `D`. Then `C` with the form `(X, Y) ↦ B (df X, df Y)` is a reductive
+Cartan datum. -/
+def comap : ReductiveCartanDatum I' G' where
+  toCartanInvolution := C
+  form := D.form.compl₁₂ f.lieMap.toLinearMap f.lieMap.toLinearMap
+  isSymm_form := ⟨fun X Y ↦ D.isSymm_form.eq (f.lieMap X) (f.lieMap Y)⟩
+  form_Ad g X Y := by simp
   form_differential X Y := by
-    obtain ⟨X, rfl⟩ := EquivLike.surjective (Ad (I := I) g) X
-    obtain ⟨Y, rfl⟩ := EquivLike.surjective (Ad (I := I) g) Y
-    simp [LieEquiv.conj_apply]
-  form_apply_self_neg_of_mem_fixedSubalgebra {X} hX h0 := by
-    obtain ⟨Y, rfl⟩ := EquivLike.surjective (Ad (I := I) g) X
-    rw [D.form_Ad]
-    apply D.form_apply_self_neg_of_mem_fixedSubalgebra _ (by simpa using h0)
-    simpa [LieHom.mem_fixedSubalgebra, LieEquiv.conj_apply] using hX
-  form_apply_self_pos_of_mem_cartanP {X} hX h0 := by
-    obtain ⟨Y, rfl⟩ := EquivLike.surjective (Ad (I := I) g) X
-    rw [D.form_Ad]
-    apply D.form_apply_self_pos_of_mem_cartanP _ (by simpa using h0)
-    rw [CartanInvolution.conj_differential, LieEquiv.mem_cartanP, LieEquiv.conj_apply,
-      LieEquiv.symm_apply_apply, ← map_neg] at hX
-    exact LieEquiv.mem_cartanP.mpr ((Ad (I := I) g).injective hX)
+    simp [CartanInvolution.lieMap_differential hf]
+  form_apply_self_neg_of_mem_fixedSubalgebra hX h0 :=
+    D.form_apply_self_neg_of_mem_fixedSubalgebra
+      ((CartanInvolution.lieMap_mem_fixedSubalgebra_iff hf hinj).2 hX)
+      ((map_ne_zero_iff _ hinj).2 h0)
+  form_apply_self_pos_of_mem_cartanP hX h0 :=
+    D.form_apply_self_pos_of_mem_cartanP
+      ((CartanInvolution.lieMap_mem_cartanP_iff hf hinj).2 hX) ((map_ne_zero_iff _ hinj).2 h0)
+
+@[simp]
+theorem comap_toCartanInvolution : (D.comap C f hinj hf).toCartanInvolution = C :=
+  (rfl)
+
+@[simp]
+theorem comap_form_apply (X Y : LeftInvariantDerivation I' G') :
+    (D.comap C f hinj hf).form X Y = D.form (f.lieMap X) (f.lieMap Y) :=
+  (rfl)
+
+-- High priority, so that `simp` tries this before unfolding `B_θ` with `innerForm_apply`.
+/-- The inner product of the pullback of a reductive Cartan datum is the pullback of its inner
+product. -/
+@[simp high]
+theorem comap_innerForm_apply (X Y : LeftInvariantDerivation I' G') :
+    (D.comap C f hinj hf).innerForm X Y = D.innerForm (f.lieMap X) (f.lieMap Y) := by
+  rw [innerForm_apply, innerForm_apply, comap_form_apply, comap_toCartanInvolution,
+    CartanInvolution.lieMap_differential hf]
+
+variable (I') in
+/-- Transport a reductive Cartan datum along a topological group isomorphism. -/
+def congr (e : G ≃ₜ* G') : ReductiveCartanDatum I' G' :=
+  D.comap (D.toCartanInvolution.congr I' e) (.ofClass e.symm)
+    (by
+      intro X Y h
+      apply (e.symm.lieEquiv I' I).injective
+      rwa [LieEquiv.coe_toLieHom, ContinuousMulEquiv.lieEquiv_apply,
+        ContinuousMulEquiv.lieEquiv_apply])
+    fun x ↦ by simp
+
+@[simp]
+theorem congr_toCartanInvolution (e : G ≃ₜ* G') :
+    (D.congr I' e).toCartanInvolution = D.toCartanInvolution.congr I' e :=
+  (rfl)
+
+/-- The form of the transported datum is the pullback of the form along the inverse of the
+isomorphism of Lie algebras. -/
+@[simp]
+theorem congr_form_apply (e : G ≃ₜ* G') (X Y : LeftInvariantDerivation I' G') :
+    (D.congr I' e).form X Y = D.form (e.symm.lieEquiv I' I X) (e.symm.lieEquiv I' I Y) := by
+  rw [ContinuousMulEquiv.lieEquiv_apply, ContinuousMulEquiv.lieEquiv_apply]
+  exact D.comap_form_apply ..
+
+@[simp]
+theorem congr_refl : D.congr I (ContinuousMulEquiv.refl G) = D := by
+  refine ext (by simp) (LinearMap.ext₂ fun X Y ↦ ?_)
+  rw [congr_form_apply, ← ContinuousMulEquiv.lieEquiv_symm, ContinuousMulEquiv.lieEquiv_refl,
+    LieEquiv.refl_symm, LieEquiv.refl_apply, LieEquiv.refl_apply]
+
+/-- Transport along a composite agrees with successive transports. -/
+theorem congr_trans {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+    [FiniteDimensional ℝ E''] {H'' : Type*} [TopologicalSpace H'']
+    (I'' : ModelWithCorners ℝ E'' H'')
+    {G'' : Type*} [TopologicalSpace G''] [ChartedSpace H'' G''] [Group G''] [LieGroup I'' ∞ G'']
+    (e : G ≃ₜ* G') (e' : G' ≃ₜ* G'') :
+    D.congr I'' (e.trans e') = (D.congr I' e).congr I'' e' := by
+  refine ext (D.toCartanInvolution.congr_trans I' e I'' e') (LinearMap.ext₂ fun X Y ↦ ?_)
+  simp only [congr_form_apply, ← ContinuousMulEquiv.lieEquiv_symm,
+    ContinuousMulEquiv.lieEquiv_trans (I' := I'), LieEquiv.symm_trans, LieEquiv.trans_apply]
+
+end Comap
+
+/-- Transport the full reductive Cartan datum by conjugation. The form does not change
+(`ReductiveCartanDatum.conj_form`), since it is invariant under `Ad`. -/
+def conj (g : G) : ReductiveCartanDatum I G :=
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  D.congr I (ContinuousAut.conj g)
 
 @[simp]
 theorem conj_toCartanInvolution (g : G) :
@@ -209,8 +325,11 @@ theorem conj_toCartanInvolution (g : G) :
   (rfl)
 
 @[simp]
-theorem conj_form (g : G) : (D.conj g).form = D.form :=
-  (rfl)
+theorem conj_form (g : G) : (D.conj g).form = D.form := by
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  refine LinearMap.ext₂ fun X Y ↦ ?_
+  rw [conj, congr_form_apply, ← ContinuousMulEquiv.lieEquiv_symm, ContinuousAut.lieEquiv_conj,
+    ← D.form_Ad g, LieEquiv.apply_symm_apply, LieEquiv.apply_symm_apply]
 
 @[simp]
 theorem conj_one : D.conj 1 = D := by
