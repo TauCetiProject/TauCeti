@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.FormalGroup.LubinTate.PrimitiveDivisionPolynomi
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.RingTheory.Polynomial.Distinguished
+import TauCeti.Topology.Algebra.LinearTopology
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
@@ -130,20 +131,26 @@ theorem isDistinguishedAt_iterate (hf : IsLubinTatePolynomial π q f) (m : ℕ) 
 
 /-- Let `f` be a Lubin–Tate polynomial for `π ≠ 0` over a local ring in which every nonzero prime
 ideal is maximal, such as a discrete valuation ring. The roots of the iterates of `f` are
-topologically nilpotent, in every linearly topologised algebra in which `π` is. -/
-theorem isTopologicallyNilpotent_of_aeval_iterate_eq_zero [Ring.DimensionLEOne O]
-    [TopologicalSpace B] [IsLinearTopology B B] (hπ : π ≠ 0) (hf : IsLubinTatePolynomial π q f)
-    (hB : IsTopologicallyNilpotent (algebraMap O B π)) {m : ℕ} {t : B}
-    (ht : aeval t (f.comp^[m] X) = 0) : IsTopologicallyNilpotent t := by
-  -- The elements of `O` with topologically nilpotent image form a radical ideal containing `π`.
-  -- The primes above it are maximal, so it contains the maximal ideal.
-  have hle : maximalIdeal O ≤ (topologicalNilradical B).comap (algebraMap O B) := by
-    rw [← ((isRadical_topologicalNilradical B).comap _).radical, Ideal.radical_eq_sInf]
+topologically nilpotent, in every linearly topologised algebra, commutative or not, in which `π`
+is. -/
+theorem isTopologicallyNilpotent_of_aeval_iterate_eq_zero [Ring.DimensionLEOne O] {B : Type*}
+    [Ring B] [Algebra O B] [TopologicalSpace B] [IsLinearTopology B B] (hπ : π ≠ 0)
+    (hf : IsLubinTatePolynomial π q f) (hB : IsTopologicallyNilpotent (algebraMap O B π)) {m : ℕ}
+    {t : B} (ht : aeval t (f.comp^[m] X) = 0) : IsTopologicallyNilpotent t := by
+  -- In the topology induced from `B`, the topological nilradical of `O` is a radical ideal
+  -- containing `π`. The primes above it are maximal, so it contains the maximal ideal.
+  let : TopologicalSpace O := .induced (algebraMap O B) ‹_›
+  have : IsLinearTopology O O := .induced (algebraMap O B)
+  have hiff (a : O) :=
+    (Topology.IsInducing.induced (algebraMap O B)).isTopologicallyNilpotent_map_iff
+      (φ := algebraMap O B) (a := a)
+  have hle : maximalIdeal O ≤ topologicalNilradical O := by
+    rw [← (isRadical_topologicalNilradical O).radical, Ideal.radical_eq_sInf]
     refine le_sInf fun P ⟨hP, hprime⟩ ↦ (eq_maximalIdeal (hprime.isMaximal ?_)).ge
     exact (Submodule.ne_bot_iff _).2
-      ⟨π, hP (IsTopologicallyNilpotent.mem_topologicalNilradical_iff.2 hB), hπ⟩
+      ⟨π, hP (IsTopologicallyNilpotent.mem_topologicalNilradical_iff.2 ((hiff π).1 hB)), hπ⟩
   exact (hf.isDistinguishedAt_iterate m).isTopologicallyNilpotent_of_aeval_eq_zero
-    (fun a ha ↦ IsTopologicallyNilpotent.mem_topologicalNilradical_iff.1 (hle ha)) ht
+    (fun a ha ↦ (hiff a).2 (IsTopologicallyNilpotent.mem_topologicalNilradical_iff.1 (hle ha))) ht
 
 end IsLubinTatePolynomial
 
