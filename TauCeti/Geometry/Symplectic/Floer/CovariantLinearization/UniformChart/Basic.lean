@@ -45,8 +45,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `exists_isFloerChart_of_forall_norm_iteratedFDeriv_le`: the exponential chart
   `Φ z y = exp_{u z} (χ z y)` of a Riemannian metric on `M` in a complex linear frame `χ` along `u`
-  is such a chart if the second derivatives of the coefficients in the fibre are bounded on `U`, so
-  that the first derivatives are uniformly Lipschitz.
+  is such a chart under two assumptions on a ball `B(0, r)` whose radius does not depend on `z ∈ U`:
+  `Φ z` is defined and injective there, with invertible derivatives, and the coefficients of the
+  equation are `C²` there, with fibre derivatives of order at most two bounded uniformly over `U`.
 
 ## References
 
@@ -336,10 +337,15 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 /-- **Exponential charts have uniform coefficients.** Let `χ` be a smooth frame along `u : U → M`
 which carries `i` to `J` and is bounded below, for a Riemannian metric on the compact manifold `M`,
-and `ρ` a weight on `U`. Suppose that in the exponential chart `Φ z v = exp_{u z} (χ z v)` the
-structure `J` and the zeroth-order term of the Floer equation, rescaled by `ρ`, have fibre
-derivatives of order at most two bounded on a ball uniformly over `U`. Then there is a chart along
-`u` with uniform coefficients whose frame along `u` is `χ`. -/
+and `ρ` a weight on `U`. Let `Φ z v = exp_{u z} (χ z v)` be the exponential chart, and suppose that
+there are a radius `r > 0` and a constant `C` such that for every `z ∈ U`
+
+* `χ z v` is in the domain of the exponential map at `u z` for all `v ∈ B(0, r)`, and `Φ z` is
+  injective on `B(0, r)` with invertible derivatives;
+* in the chart, the structure `J` and the zeroth-order term of the Floer equation, rescaled by `ρ`,
+  are `C²` on `B(0, r)`, with fibre derivatives of order at most two bounded by `C`.
+
+Then there is a chart along `u` with uniform coefficients whose frame along `u` is `χ`. -/
 theorem exists_isFloerChart_of_forall_norm_iteratedFDeriv_le
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I ((⊤ : ℕ∞) : WithTop ℕ∞) E (fun x : M ↦ TangentSpace I x)]
