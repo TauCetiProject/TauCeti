@@ -157,7 +157,7 @@ private theorem exists_forall_adCovariantDeriv_eq_zero :
     (leviCivitaConnection I₀ M) hβ hΘ hρp η).2 hcη
   refine hcov.apply_eq_zero_of_forall_norm_sub_le (ρ := Q (adTensorialZeroFormsEquivSection ζ))
     (α := adTensorialOneFormsEquivSection (expGaugeTransform hΘ ζ η - expGaugeTransform hΘ ρ η))
-    (hQ _) ?_ hε.le (mul_one_div_mul_add_three_lt_two n C') fun x ↦ ?_
+    (hQ _) ?_ hε.le ((mul_one_div_mul_lt_one n (C' + 3)).trans one_lt_two) fun x ↦ ?_
   · rw [adTensorialOneFormsEquivSection_sub, LinearMap.map_sub, hcζ, hcρ, sub_self]
   rw [covariantDerivative_adTensorialZeroFormsEquivSection_apply hβ hΘ]
   have hCε : C * (ε / (C + 1)) ≤ ε := mul_div_add_one_le hε.le hC

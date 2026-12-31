@@ -200,7 +200,7 @@ private theorem IsMetricCompatible.exists_forall_apply_eq_zero_of_integral_eq_ze
   obtain ⟨Q, C, hC, hQp, -, hQ⟩ := hcov.exists_linearMap_parallel_integral_norm_sub_sq_le
   refine ⟨1 / ((n + 1) * (C + 3)), by positivity, fun cov' _ h σ hσ ↦ ?_⟩
   exact cov.apply_eq_zero_of_integral_hilbertSchmidtInner_eq_zero (hQ σ) (hσ _ (hQp σ))
-    (by positivity) (mul_one_div_mul_add_three_lt_two n C)
+    (by positivity) ((mul_one_div_mul_lt_one n (C + 3)).trans one_lt_two)
     (norm_smoothCovariantDerivative_sub_sub_le (by positivity) h σ (hQp σ))
 
 /-- **Solvability of `∇*∇'u = f` near `∇`.** Let `∇` be a smooth metric connection on a Riemannian
