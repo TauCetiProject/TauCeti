@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.Topology.Algebra.OpenSubgroup
+public import TauCeti.FieldTheory.Fixed
 public import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.ClosedSubgroup
 import TauCeti.FieldTheory.Galois.FiniteIndex
@@ -45,6 +46,8 @@ For a Galois extension `M / K` and an open normal subgroup `U` of `Gal(M/K)`, th
   `IntermediateField.finrank_fixedField_ker_eq_prime`: the field cut out by a character with open
   kernel has degree the order of its image, so `p` for a nontrivial character of exponent `p` into
   a group with exactly `p` elements killed by `p`.
+* `OpenNormalSubgroup.faithfulSMul_quotient_fixedPointsSubfield`: the quotient by an open normal
+  subgroup acts faithfully on its fixed field, for any field extension.
 * `InfiniteGalois.quotientOpenNormalSubgroupEquiv`: for `M / K` Galois, the quotient by an open
   normal subgroup is the Galois group of its fixed field.
 
@@ -147,6 +150,31 @@ theorem finrank_fixedField_ker_eq_prime {C : Type*} [CommGroup C] {p : ℕ}
   rwa [Subgroup.card_eq_one, MonoidHom.range_eq_bot_iff] at h
 
 end IntermediateField
+
+namespace OpenNormalSubgroup
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L]
+
+/-- **The quotient of `Gal(L/K)` by an open normal subgroup `U` acts faithfully on the fixed field
+of `U`.** An automorphism fixing `L^U` pointwise lies in `U`: an open subgroup is the fixing
+subgroup of its fixed field. No assumption is made on the extension `L/K`. -/
+instance faithfulSMul_quotient_fixedPointsSubfield (U : OpenNormalSubgroup Gal(L/K)) :
+    FaithfulSMul (Gal(L/K) ⧸ U.toSubgroup) (FixedPoints.subfield U.toSubgroup L) where
+  eq_of_smul_eq_smul {q₁ q₂} h := by
+    induction q₁ using QuotientGroup.induction_on with | H σ₁ =>
+    induction q₂ using QuotientGroup.induction_on with | H σ₂ =>
+    rw [QuotientGroup.eq]
+    refine (IntermediateField.fixingSubgroup_fixedField_of_isOpen U.isOpen).le
+      ((IntermediateField.mem_fixingSubgroup_iff _ _).2 fun x hx ↦ ?_)
+    -- Membership in `FixedPoints.subfield` is by definition the condition `∀ u, u • x = x`.
+    have hx' : x ∈ FixedPoints.subfield U.toSubgroup L := fun u ↦ by
+      rw [Subgroup.smul_def, AlgEquiv.smul_def]
+      exact (IntermediateField.mem_fixedField_iff _ _).1 hx u u.property
+    have h₁₂ : σ₁ x = σ₂ x := by
+      simpa using congrArg Subtype.val (h ⟨x, hx'⟩)
+    rw [AlgEquiv.mul_apply, ← h₁₂, AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
+
+end OpenNormalSubgroup
 
 namespace InfiniteGalois
 

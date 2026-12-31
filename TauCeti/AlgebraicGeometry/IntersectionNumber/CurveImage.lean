@@ -18,7 +18,9 @@ import TauCeti.AlgebraicGeometry.Scheme.ConstantOnClosed
 
 A map from a proper integral curve contributes zero to the intersection pairing if it
 contracts the curve to a point. Otherwise the pairing is the intersection on the
-scheme-theoretic image multiplied by the degree of the map onto that image.
+scheme-theoretic image multiplied by the degree of the map onto that image. In particular, for a
+map over `k` to a scheme separated and locally of finite type over `k`, a class that is positive
+along the map is positive on the image (`LineBundleClass.intersectionNumber_imageι_pos`).
 For reduced point closures, these formulas use height zero for the contracted case and
 the residue degree at the generic point for the curve-to-curve case.
 
@@ -68,6 +70,20 @@ theorem intersectionNumber_eq_finrank_mul_of_not_subsingleton_image [C.IsCurveOv
   simpa only [intersectionNumber_pullback, Category.id_comp] using
     intersectionNumber_pullback_of_isDominant k i.toImage i.imageι i
       (ι' := 𝟙 C) (by simp) a
+
+/-- Let `C` be a proper integral curve over `k`, and `i : C ⟶ Y` a morphism over `k` to a scheme
+separated and locally of finite type over `k`. A line-bundle class on `Y` with positive
+intersection number along `i` has positive intersection number with the scheme-theoretic image
+of `C`. -/
+theorem intersectionNumber_imageι_pos [C.IsCurveOver k]
+    [Y.Over (Spec (.of k))] [IsSeparated (Y ↘ Spec (.of k))]
+    [LocallyOfFiniteType (Y ↘ Spec (.of k))] (i : C ⟶ Y) [i.IsOver (Spec (.of k))]
+    {a : LineBundleClass Y} (h : 0 < intersectionNumber k i a) :
+    0 < intersectionNumber k i.imageι a := by
+  have hi : ¬ Subsingleton i.image := fun hi ↦
+    h.ne' (intersectionNumber_eq_zero_of_subsingleton_image k i hi a)
+  rw [intersectionNumber_eq_finrank_mul_of_not_subsingleton_image k i hi a] at h
+  exact pos_of_mul_pos_right h (Nat.cast_nonneg _)
 
 /-- **The projection formula between reduced point closures.** Let `f : Y ⟶ X` be a morphism and
 `x` a point of `Y` with `f x = y`, and let `C′` and `C` be the reduced closures of `x` and `y`.

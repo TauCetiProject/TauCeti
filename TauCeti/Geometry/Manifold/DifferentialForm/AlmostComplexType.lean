@@ -80,6 +80,8 @@ and it holds at boundary and corner points as well.
 * `TauCeti.SmoothAlmostComplexStructure.mpullbackType`: pullback along a pseudoholomorphic map as
   a complex-linear map between the forms of type `(p,q)`, with `mpullbackType_id` and
   `mpullbackType_comp`.
+* `TauCeti.SmoothAlmostComplexStructure.mpullbackTypeEquiv`: pullback along a pseudoholomorphic
+  diffeomorphism as a complex-linear equivalence between the forms of type `(p,q)`.
 * `TauCeti.SmoothForm.IsOfType.alternatingDerivation_fderivWithin_inChartAt`: the derivative of
   the type equation in a chart.
 * `TauCeti.SmoothForm.IsOfType.inChartAt`: chart coordinates preserve the type for the almost
@@ -280,6 +282,12 @@ theorem IsOfType.add (h : φ.IsOfType J p q) (h' : ψ.IsOfType J p q) :
 
 theorem IsOfType.smul (h : φ.IsOfType J p q) (c : ℂ) : (c • φ).IsOfType J p q :=
   ⟨h.1, by rw [map_smul, h.2, smul_comm]⟩
+
+/-- Multiplication by a smooth real function preserves the type of a form. -/
+theorem IsOfType.funSMul (h : φ.IsOfType J p q) (g : C^∞⟮I, M; ℝ⟯) :
+    (SmoothForm.funSMulₗ g φ).IsOfType J p q :=
+  isOfType_iff_forall.2 ⟨h.add_eq, fun x ↦ by
+    simpa only [coe_funSMulₗ, Complex.coe_smul] using (h.apply x).smul (g x : ℂ)⟩
 
 /-- Every complex-valued smooth function, as a `0`-form, has type `(0,0)`. -/
 theorem isOfType_zero_zero (φ : SmoothForm I M F 0) (J : SmoothAlmostComplexStructure I M) :
@@ -657,6 +665,34 @@ theorem mpullbackType_congr {u' : M → M'} (h : u = u') (hu : ContMDiff I I' �
     mpullbackType (F := F) hu hJ p q = mpullbackType hu' hJ' p q := by
   subst h
   rfl
+
+/-- Pullback along a pseudoholomorphic diffeomorphism, as a complex-linear equivalence between the
+submodules of forms of type `(p,q)`. -/
+def mpullbackTypeEquiv (Φ : M ≃ₘ⟮I, I'⟯ M') (hJ : IsPseudoholomorphic J J' Φ) (p q : ℕ) :
+    J'.typeForms (F := F) p q ≃ₗ[ℂ] J.typeForms (F := F) p q :=
+  LinearEquiv.ofLinearMap (mpullbackType Φ.contMDiff hJ p q)
+    (mpullbackType Φ.symm.contMDiff (hJ.diffeomorph_symm (by simp)) p q)
+    (by
+      rw [← mpullbackType_comp, mpullbackType_congr (by ext; simp) _ _ contMDiff_id
+        (isPseudoholomorphic_id _), mpullbackType_id])
+    (by
+      rw [← mpullbackType_comp, mpullbackType_congr (by ext; simp) _ _ contMDiff_id
+        (isPseudoholomorphic_id _), mpullbackType_id])
+
+/-- The pullback equivalence along `Φ` is pullback of type forms along `Φ`. -/
+@[simp]
+theorem mpullbackTypeEquiv_apply (Φ : M ≃ₘ⟮I, I'⟯ M') (hJ : IsPseudoholomorphic J J' Φ)
+    (p q : ℕ) (φ : J'.typeForms (F := F) p q) :
+    mpullbackTypeEquiv Φ hJ p q φ = mpullbackType Φ.contMDiff hJ p q φ :=
+  (rfl)
+
+/-- The inverse of the pullback equivalence along `Φ` is pullback of type forms along `Φ⁻¹`. -/
+@[simp]
+theorem mpullbackTypeEquiv_symm_apply (Φ : M ≃ₘ⟮I, I'⟯ M') (hJ : IsPseudoholomorphic J J' Φ)
+    (p q : ℕ) (φ : J.typeForms (F := F) p q) :
+    (mpullbackTypeEquiv Φ hJ p q).symm φ =
+      mpullbackType Φ.symm.contMDiff (hJ.diffeomorph_symm (by simp)) p q φ :=
+  (rfl)
 
 end SmoothAlmostComplexStructure
 

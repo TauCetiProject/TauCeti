@@ -31,7 +31,7 @@ one, `α ∈ L^p` on `W^{1,q}`, is
 The estimate for `D₀`
 (`TauCeti.IsRealCauchyRiemannOperator.exists_norm_le_norm_sobolevSuccL_add_norm`) has the error
 term `‖ξ‖_{L^q}`, a compact operator of `ξ` by Rellich's theorem
-(`TauCeti.SobolevSection.isCompactOperator_lowerToZeroL`). The rough term `ξ ↦ (α ξ)^{0,1}` is
+(`TauCeti.SobolevSection.isCompactOperator_orderInclusionL`). The rough term `ξ ↦ (α ξ)^{0,1}` is
 compact (`TauCeti.IsRealCauchyRiemannOperator.isCompactOperator_perturbedSobolevSuccL_sub`), so
 `D₀ + α` satisfies an estimate with a compact error
 (`ContinuousLinearMap.exists_compact_estimate_of_isCompactOperator_sub`). The rough term is not
@@ -106,8 +106,8 @@ private theorem exists_compact_estimate_sobolevSuccL (hq : 1 < q) :
   exact ContinuousLinearMap.exists_compact_estimate_of_norm_le_mul_add_norm (𝕜 := ℝ)
     (E := SobolevSection A volume q (k + 1 + 1)) (F := zeroOneSobolevSections A volume q (k + 1))
     (G := SobolevSection A volume q 0) (C := C) (T := hD.sobolevSuccL A hDs volume q (k + 1))
-    (K := A.sectionChartData.lowerToZeroL volume q (k + 1 + 1))
-    (SobolevSection.isCompactOperator_lowerToZeroL A volume q (k + 1)) hC
+    (K := A.sectionChartData.orderInclusionL volume q (k + 1 + 1).zero_le)
+    (SobolevSection.isCompactOperator_orderInclusionL A volume q (k + 1).succ_pos) hC
 
 include hD hDs in
 /-- The elliptic estimate for `D₀ + α` at order `k + 2` with a compact error term: the estimate
@@ -136,22 +136,24 @@ surface, let `D₀` be a smooth real Cauchy–Riemann operator, `p > 2`, `1 < q 
 `W^{k+1,p}` zeroth-order term. There is a constant `C` such that every `ξ ∈ W^{k+2,q}(Σ, V)`
 satisfies `‖ξ‖_{W^{k+2,q}} ≤ C (‖(D₀ + α) ξ‖_{W^{k+1,q}} + ‖ξ‖_{L^q})`, where `(D₀ + α) ξ` is the
 realization `TauCeti.IsRealCauchyRiemannOperator.perturbedSobolevSuccL` and `‖ξ‖_{L^q}` is the norm
-of `ξ` in `W^{0,q}(Σ, V)`, all derivatives forgotten (`TauCeti.SectionChartData.lowerToZeroL`). -/
+of `ξ` in `W^{0,q}(Σ, V)`, all derivatives forgotten
+(`TauCeti.SectionChartData.orderInclusionL`). -/
 theorem exists_norm_le_norm_perturbedSobolevSuccL_add_norm (hp : 2 < p) (hq : 1 < q)
     (hqp : q ≤ p)
     (α : SobolevSection (A.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet) volume p
       (k + 1)) :
     ∃ C : ℝ, ∀ w : SobolevSection A volume q (k + 1 + 1),
       ‖w‖ ≤ C * (‖hD.perturbedSobolevSuccL A hDs k hp hq hqp α w‖ +
-        ‖A.sectionChartData.lowerToZeroL volume q (k + 1 + 1) w‖) := by
+        ‖A.sectionChartData.orderInclusionL volume q (k + 1 + 1).zero_le w‖) := by
   obtain ⟨C, K, hK, hC⟩ := exists_compact_estimate_perturbedSobolevSuccL A hD hDs k hp hq hqp α
-  have hL : (A.sectionChartData.lowerToZeroL volume q (k + 1 + 1)).ker = ⊥ :=
-    LinearMap.ker_eq_bot.2 (A.sectionChartData.lowerToZeroL_injective volume q (k + 1 + 1))
+  have hL : (A.sectionChartData.orderInclusionL volume q (k + 1 + 1).zero_le).ker = ⊥ :=
+    LinearMap.ker_eq_bot.2
+      (A.sectionChartData.orderInclusionL_injective volume q (k + 1 + 1).zero_le)
   have h := ContinuousLinearMap.exists_norm_le_mul_norm_add_norm_of_compact_estimate (𝕜 := ℝ)
     (E := SobolevSection A volume q (k + 1 + 1)) (F := zeroOneSobolevSections A volume q (k + 1))
     (G := zeroOneSobolevSections A volume q (k + 1) × SobolevSection A volume q 0)
     (Z := SobolevSection A volume q 0) (C := C) (hD.perturbedSobolevSuccL A hDs k hp hq hqp α)
-    (K := K) (j := A.sectionChartData.lowerToZeroL volume q (k + 1 + 1))
+    (K := K) (j := A.sectionChartData.orderInclusionL volume q (k + 1 + 1).zero_le)
   obtain ⟨C', -, hC'⟩ := h hK hC (by rw [hL]; exact disjoint_bot_right)
   exact ⟨C', hC'⟩
 

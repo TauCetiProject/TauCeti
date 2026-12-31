@@ -36,6 +36,8 @@ surjectivity by a weaker statement about points over the base field.
   surjective on points over algebraically closed fields.
 * `TauCeti.CommHopfAlgCat.IsIsogeny.isIso_iff_surjective`: an isogeny is an isomorphism
   exactly when its coordinate map is surjective.
+* `TauCeti.CommHopfAlgCat.IsIsogeny.isIso_of_kerOfSurjective_le_kernelHopfIdeal`: an isogeny is an
+  isomorphism if its kernel lies in a closed subgroup that it embeds.
 * `TauCeti.CommHopfAlgCat.IsIsogeny.finiteType_source`: over a Noetherian base, an isogeny from
   a group of finite type has target of finite type.
 * `TauCeti.CommHopfAlgCat.IsIsogeny.ringKrullDim_eq`: an isogeny preserves the Krull dimension
@@ -181,6 +183,16 @@ theorem isIso_iff_kernelHopfIdeal_eq_augmentation (hf : IsIsogeny f) :
     IsIso f ↔ kernelHopfIdeal f = HopfIdeal.augmentation R K := by
   rw [hf.isIso_iff_surjective,
     f.surjective_iff_kernelHopfIdeal_eq_augmentation_of_finite hf.finite]
+
+/-- An isogeny `Spec K → Spec H` is an isomorphism if its kernel is contained in a closed subgroup
+`Spec L` of `Spec K` on which it restricts to a closed immersion. -/
+theorem isIso_of_kerOfSurjective_le_kernelHopfIdeal (hf : IsIsogeny f) {τ : K ⟶ L}
+    (hτ : Function.Surjective τ.hom) (hfτ : Function.Surjective (f ≫ τ).hom)
+    (hker : HopfIdeal.kerOfSurjective τ.hom hτ ≤ kernelHopfIdeal f) : IsIso f := by
+  have h := (kernelHopfIdeal f).comapOfSurjective_map τ.hom hτ
+  rw [← kernelHopfIdeal_comp, kernelHopfIdeal_eq_augmentation_of_surjective _ hfτ,
+    HopfIdeal.comapOfSurjective_augmentation, sup_eq_left.mpr hker] at h
+  exact hf.isIso_iff_kernelHopfIdeal_eq_augmentation.mpr h.symm
 
 /-- A finite coordinate morphism is in particular of finite type. -/
 theorem finiteType (hf : IsIsogeny f) : f.hom.toAlgHom.FiniteType :=

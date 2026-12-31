@@ -71,6 +71,17 @@ theorem torus_eq_eqToHom_comp_hopfSpec_map :
     ← UniversalEnvelopingAlgebra.kostantWeightTorusToToral_def, groupSchemeι_def,
     UniversalEnvelopingAlgebra.kostantWeightTorusToToral_comp_ι]
 
+/-- The torus of a Chevalley datum followed by the spectrum of a homomorphism of Hopf algebras is
+the spectrum of the composite homomorphism. -/
+theorem torus_comp_hopfSpec_map {Y : _root_.CommHopfAlgCat.{0} ℤ}
+    (f : Y ⟶ D.coordinateHopfAlgebra) :
+    D.torus ≫ (AlgebraicGeometry.hopfSpec (CommRingCat.of ℤ)).map f.op =
+      eqToHom (DiagonalizableGroup.groupScheme_def ℤ (SplitTorus.characterGroup _)) ≫
+        (AlgebraicGeometry.hopfSpec (CommRingCat.of ℤ)).map (f ≫ D.torusCoordinateMap).op := by
+  rw [torus_eq_eqToHom_comp_hopfSpec_map, op_comp, Functor.map_comp]
+  -- `D.groupScheme` is the spectrum of the coordinate algebra by definition, not syntactically.
+  exact Category.assoc ..
+
 /-- `torusCoordinateMap` is surjective. So the torus of a Chevalley datum is a closed subgroup. -/
 theorem torusCoordinateMap_surjective : Function.Surjective D.torusCoordinateMap.hom := by
   rw [torusCoordinateMap_def]

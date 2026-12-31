@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IntermediateField.Algebraic
 public import Mathlib.LinearAlgebra.Projectivization.Basic
+import TauCeti.FieldTheory.IntermediateField.Algebraic
 
 /-!
 # Change of field for projective coordinates
@@ -14,6 +16,9 @@ A field embedding acts on projective coordinates by applying it to each entry. T
 map is Mathlib's `Projectivization.map` for the coordinatewise semilinear map. This supplies a
 common target for compatibility statements between projective coordinate maps over different
 fields, without choosing affine charts or representatives.
+
+Every point of a finite-dimensional projective space over an algebraic extension comes from a finite
+intermediate extension (`Projectivization.exists_finiteDimensional_mapProjective_eq`).
 -/
 
 public section
@@ -79,3 +84,14 @@ theorem mapProjective_mapProjective (f : K →+* L) (g : L →+* M) (p : ℙ K (
   | h v hv => simp [Function.comp_def]
 
 end RingHom
+
+/-- Every point of projective space over an algebraic extension `L` of `K` is defined over some
+finite intermediate extension. -/
+theorem Projectivization.exists_finiteDimensional_mapProjective_eq {K L ι : Type*} [Field K]
+    [Field L] [Algebra K L] [Algebra.IsAlgebraic K L] [Finite ι] (P : ℙ L (ι → L)) :
+    ∃ (E : IntermediateField K L) (_ : FiniteDimensional K E) (Q : ℙ E (ι → E)),
+      (algebraMap E L).mapProjective Q = P := by
+  induction P using Projectivization.ind with | h x hx =>
+  obtain ⟨E, hE, y, rfl⟩ := IntermediateField.exists_finiteDimensional_val_comp_eq (F := K) x
+    fun i ↦ (Algebra.IsAlgebraic.isAlgebraic (x i)).isIntegral
+  exact ⟨E, hE, mk E y (by rintro rfl; exact hx (by ext; simp)), RingHom.mapProjective_mk ..⟩

@@ -82,6 +82,8 @@ unit vector `w` orthogonal to `v` and its negative `-w`.
   inner product `a` with `η` and squared norm `b² + a²`.
 * `TauCeti.inner_eq_and_norm_eq_sqrt_smul_add_smul`: for orthonormal `η` and `ζ`, every `x` has
   the inner product with `η` and the norm of `√(‖x‖² - ⟪η, x⟫²) ζ + ⟪η, x⟫ η`.
+* `TauCeti.sq_norm_sub_sq_inner_div_norm_le`: in dimension `n`, the component of `e` orthogonal to
+  `x ≠ 0` has squared norm at most `(n - 1) ‖e‖²`.
 * `TauCeti.orthogonal_span_singleton_inter_sphere_eq_pair`: in a real inner product space of
   dimension two, the unit vectors orthogonal to `v ≠ 0` are `w` and `-w`.
 -/
@@ -362,6 +364,21 @@ theorem inner_eq_and_norm_eq_sqrt_smul_add_smul {η ζ : E} (hη : ‖η‖ = 1)
   refine ⟨hinner.symm, (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_⟩
   rw [hnorm, hb2]
   ring
+
+/-- In a real inner product space of dimension `n`, the squared norm `‖e‖² - (⟪e, x⟫ / ‖x‖)²` of the
+component of `e` orthogonal to `x ≠ 0` is at most `(n - 1) ‖e‖²`. In dimension one this says that
+the component vanishes; in higher dimension it follows from the bound `‖e‖²`. -/
+theorem sq_norm_sub_sq_inner_div_norm_le [Module.Finite ℝ E] {x : E} (hx : x ≠ 0) (e : E) :
+    ‖e‖ ^ 2 - (⟪e, x⟫_ℝ / ‖x‖) ^ 2 ≤ (finrank ℝ E - 1) * ‖e‖ ^ 2 := by
+  have : Nontrivial E := ⟨x, 0, hx⟩
+  rcases (Nat.succ_le_of_lt (finrank_pos (R := ℝ) (M := E))).eq_or_lt with h1 | h1
+  · obtain ⟨t, rfl⟩ := exists_smul_eq_of_finrank_eq_one h1.symm hx e
+    rw [real_inner_smul_left, real_inner_self_eq_norm_sq, norm_smul, mul_pow, Real.norm_eq_abs,
+      sq_abs, ← h1]
+    field_simp [norm_ne_zero_iff.2 hx]
+    simp
+  · have h2 : (2 : ℝ) ≤ finrank ℝ E := by exact_mod_cast h1
+    nlinarith [sq_nonneg (⟪e, x⟫_ℝ / ‖x‖), sq_nonneg ‖e‖]
 
 end Real
 
