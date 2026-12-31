@@ -257,16 +257,14 @@ theorem isBasic_iff_isBasic_twistedConjClassesEquiv (hπ : Irreducible π)
     x.IsBasic ↔ (GeneralLinear.twistedConjClassesEquiv n (frobenius E : Breve E →ₐ[E] Breve E)
       x).IsBasic (algebraMap E (Breve E) π) := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
-  have hs := hasNewtonSlopes_newtonVectorEquiv hπ
+  obtain ⟨s, hs⟩ : ∃ s : Fin n → ℚ, _ := ⟨_, hasNewtonSlopes_newtonVectorEquiv hπ
     (.mk _ (GeneralLinear.pointToGeneralLinear n b) : (Matrix.GeneralLinearGroup.map (n := Fin n)
-      (frobenius E : Breve E →+* Breve E)).TwistedConjClasses)
+      (frobenius E : Breve E →+* Breve E)).TwistedConjClasses)⟩
   rw [isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes hπ
       (MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk.1 hs),
     ← Function.isConst_iff_exists_forall_eq, Function.isConst_iff,
     GeneralLinear.twistedConjClassesEquiv_mk, GeneralLinear.pointsMulEquiv_apply]
-  -- `hs` is stated for the coercion of `frobenius E` to a ring homomorphism, and the goal for the
-  -- coercion through `E`-algebra homomorphisms. They agree by `rfl`, see
-  -- `AlgEquiv.toAlgHom_toRingHom`.
+  rw [← AlgEquiv.toAlgHom_toRingHom] at hs
   exact (hs.isBasic_iff (frobenius_valuation_eq (E := E))
     hπ.valuation_algebraMap_breve_lt_one.ne).symm
 
@@ -279,8 +277,9 @@ theorem kottwitzInvariant_twistedConjClassesEquiv_mk :
           (GeneralLinear.pointsMulEquiv n b : Matrix (Fin n) (Fin n) (Breve E)).det := by
   rw [GeneralLinear.twistedConjClassesEquiv_mk]
   -- `kottwitzInvariant E` is defined for the coercion of `frobenius E` to a ring homomorphism, and
-  -- the class here for the coercion through `E`-algebra homomorphisms. They agree by `rfl`, see
-  -- `AlgEquiv.toAlgHom_toRingHom`.
+  -- the class here for the coercion through `E`-algebra homomorphisms. They agree by `rfl`
+  -- (`AlgEquiv.toAlgHom_toRingHom`). One cannot rewrite with this equality here, since the type of
+  -- the argument of `kottwitzInvariant E` contains the first coercion.
   exact MonoidHom.TwistedConjClasses.kottwitzInvariant_mk _ _
 
 /-- **Basic classes in `B(GL_n)` correspond to integers.** For `n ≠ 0` the Kottwitz invariant

@@ -117,8 +117,9 @@ theorem mapDomain_multiplicativeGroupComodule_mem_acceptableClasses_iff {π : �
           (Comodule.coordinateBialgHom b) x)) = ∑ i, μ i := by
   let _ := WeilRestriction.multiplicativeGroupComodule E B
   -- `kottwitzInvariant E` is defined for the coercion of `frobenius E` to a ring homomorphism, and
-  -- the class here for the coercion through `E`-algebra homomorphisms. They agree by `rfl`, see
-  -- `AlgEquiv.toAlgHom_toRingHom`.
+  -- the class here for the coercion through `E`-algebra homomorphisms. They agree by `rfl`
+  -- (`AlgEquiv.toAlgHom_toRingHom`). One cannot rewrite with this equality here, since the type of
+  -- the argument of `kottwitzInvariant E` contains the first coercion.
   exact ((isBasic_iff_isBasic_twistedConjClassesEquiv hπ _).1
     (isBasic_mapDomain_multiplicativeGroupComodule b hB x)).mem_acceptableClasses_iff
       (discreteNormalization_frobenius E) (discreteNormalization_algebraMap_of_irreducible hπ)
