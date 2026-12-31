@@ -44,6 +44,14 @@ indices `n ≤ 1 / F((δx, ∞))` contribute little to `U((x - h, x])` for small
 * `MeasureTheory.Measure.tendsto_mul_renewalMeasure_real_Icc_mul_tailFn`: the nonlattice case,
   `x U([x, x + h]) F((x, ∞)) → h sin(πα) / π` for every `h ≥ 0` (Erickson).
 
+The last two are deduced from the limit for the windows `(x - h, x]` alone, so they also hold for
+`α ≤ 1/2` whenever that limit does:
+
+* `MeasureTheory.Measure.IsLatticeSpan.tendsto_mul_renewalMeasure_real_singleton_mul_tailFn`: from
+  the windows `(x - h, x]`, `h` a lattice span, to the points `n h`.
+* `MeasureTheory.Measure.tendsto_mul_renewalMeasure_real_Icc_mul_tailFn_of_tendsto_Ioc`: from the
+  windows `(x - e, x]`, for all `e > 0`, to the windows `[x, x + h]`.
+
 ## Proof
 
 Split `U((x - h, x]) = ∑ n, F^{∗n}((x - h, x])` at the indices `1 / F((δx, ∞))` and
@@ -262,6 +270,28 @@ theorem tendsto_mul_tailFn_mul_renewalMeasure_real_Ioc (F : Measure ℝ≥0)
   (F.tendsto_mul_tailFn_mul_renewalMeasure_real_Ioc_iff ⟨one_half_pos.trans hα.1, hα.2⟩ hF hh).2
     fun _ hε ↦ exists_sum_convolutionPower_Ioc_le hα hF h hε
 
+/-! ### The arithmetic and nonlattice forms -/
+
+omit [IsProbabilityMeasure F] in
+/-- Let `h` be a lattice span of `F` and let `U` be the renewal measure of `F`. If
+`x F((x, ∞)) U((x - h, x]) → h c` as `x → ∞`, then `n U({n h}) F((n h, ∞)) → c`. -/
+theorem IsLatticeSpan.tendsto_mul_renewalMeasure_real_singleton_mul_tailFn
+    (hh : F.IsLatticeSpan h) {c : ℝ}
+    (hlim : Tendsto (fun x : ℝ ↦ x * tailFn F x *
+      F.renewalMeasure.real ((↑) ⁻¹' Ioc (x - h) x)) atTop (𝓝 (h * c))) :
+    Tendsto (fun n : ℕ ↦ n * F.renewalMeasure.real {(n : ℝ≥0) * h} * tailFn F (n * h)) atTop
+      (𝓝 c) := by
+  have hpos : (0 : ℝ) < h := NNReal.coe_pos.2 hh.pos
+  have hlim := (hlim.comp (tendsto_natCast_atTop_atTop.atTop_mul_const hpos)).div_const (h : ℝ)
+  rw [mul_div_cancel_left₀ _ hpos.ne'] at hlim
+  refine hlim.congr fun n ↦ ?_
+  have hset : ((↑) : ℝ≥0 → ℝ) ⁻¹' {(h * ⌊(n * h : ℝ) / h⌋ : ℝ)} = {(n : ℝ≥0) * h} := by
+    ext p
+    simp [hpos.ne', ← NNReal.coe_inj, mul_comm]
+  rw [Function.comp_apply, measureReal_def, hh.renewalMeasure.measure_preimage_Ioc_sub_eq, hset,
+    ← measureReal_def]
+  field_simp
+
 /-- **The strong renewal theorem, arithmetic case** (Garsia and Lamperti). If the tail of the gap
 law `F` is regularly varying with index `-α`, `1/2 < α < 1`, and `h` is the greatest lattice span of
 `F`, then the renewal measure `U` of `F` satisfies `n U({n h}) F((n h, ∞)) → sin(πα) / π`. -/
@@ -269,59 +299,46 @@ theorem tendsto_mul_renewalMeasure_real_singleton_mul_tailFn (F : Measure ℝ≥
     [IsProbabilityMeasure F] (hα : α ∈ Ioo (1 / 2) 1) (hF : IsRegularlyVarying (-α) (tailFn F))
     (hh : IsGreatest {b | F.IsLatticeSpan b} h) :
     Tendsto (fun n : ℕ ↦ n * F.renewalMeasure.real {(n : ℝ≥0) * h} * tailFn F (n * h)) atTop
-      (𝓝 (Real.sin (Real.pi * α) / Real.pi)) := by
-  have hpos : (0 : ℝ) < h := NNReal.coe_pos.2 hh.1.pos
-  have hlim := ((F.tendsto_mul_tailFn_mul_renewalMeasure_real_Ioc hα hF
-    (isRenewalWindow_def.2 (.inl hh))).comp
-    (tendsto_natCast_atTop_atTop.atTop_mul_const hpos)).div_const (h : ℝ)
-  rw [mul_div_cancel_left₀ _ hpos.ne'] at hlim
-  refine hlim.congr fun n ↦ ?_
-  have hset : ((↑) : ℝ≥0 → ℝ) ⁻¹' {(h * ⌊(n * h : ℝ) / h⌋ : ℝ)} = {(n : ℝ≥0) * h} := by
-    ext p
-    simp [hpos.ne', ← NNReal.coe_inj, mul_comm]
-  rw [Function.comp_apply, measureReal_def, hh.1.renewalMeasure.measure_preimage_Ioc_sub_eq, hset,
-    ← measureReal_def]
-  field_simp
+      (𝓝 (Real.sin (Real.pi * α) / Real.pi)) :=
+  hh.1.tendsto_mul_renewalMeasure_real_singleton_mul_tailFn
+    (F.tendsto_mul_tailFn_mul_renewalMeasure_real_Ioc hα hF (isRenewalWindow_def.2 (.inl hh)))
 
-/-- For a nonlattice gap law with tail index above `1/2`, the atoms of the renewal measure are
-negligible on the scale of the strong renewal theorem. -/
-private theorem tendsto_mul_tailFn_mul_renewalMeasure_real_singleton (hα : α ∈ Ioo (1 / 2) 1)
-    (hF : IsRegularlyVarying (-α) (tailFn F)) (hNL : ¬ F.IsLattice) :
+/-- If the renewal masses of the windows `(x - e, x]` are asymptotically proportional to `e` on the
+scale of the strong renewal theorem, then the atoms are negligible on that scale. -/
+private theorem tendsto_mul_tailFn_mul_renewalMeasure_real_singleton (hF0 : F {0} < 1) {c : ℝ}
+    (hwin : ∀ e : ℝ≥0, 0 < e → Tendsto (fun x : ℝ ↦ x * tailFn F x *
+      F.renewalMeasure.real ((↑) ⁻¹' Ioc (x - e) x)) atTop (𝓝 (e * c))) :
     Tendsto (fun x : ℝ≥0 ↦ x * tailFn F x * F.renewalMeasure.real {x}) atTop (𝓝 0) := by
-  have := F.isLocallyFiniteMeasure_renewalMeasure hF.measure_singleton_zero_lt_one
   have hc (x : ℝ≥0) : 0 ≤ x * tailFn F x := mul_nonneg x.coe_nonneg (tailFn_nonneg F x)
-  have hlim : Tendsto (fun e : ℝ≥0 ↦ (e : ℝ) * (Real.sin (Real.pi * α) / Real.pi)) (𝓝[>] 0)
-      (𝓝 0) := by
-    have := ((NNReal.continuous_coe.mul continuous_const).tendsto (0 : ℝ≥0)
-      (f := fun e : ℝ≥0 ↦ (e : ℝ) * (Real.sin (Real.pi * α) / Real.pi)))
+  have hlim : Tendsto (fun e : ℝ≥0 ↦ (e : ℝ) * c) (𝓝[>] 0) (𝓝 0) := by
+    have := (NNReal.continuous_coe.mul continuous_const).tendsto (0 : ℝ≥0)
+      (f := fun e : ℝ≥0 ↦ (e : ℝ) * c)
     simpa using this.mono_left nhdsWithin_le_nhds
   refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun x ↦
     ha.trans_le (mul_nonneg (hc x) measureReal_nonneg), fun ε hε ↦ ?_⟩
   obtain ⟨e, heε, he⟩ := ((hlim.eventually_lt_const hε).and self_mem_nhdsWithin).exists
-  filter_upwards [((F.tendsto_mul_tailFn_mul_renewalMeasure_real_Ioc hα hF
-    ((isRenewalWindow_iff_pos hNL).2 he)).comp
-      (NNReal.tendsto_coe_atTop.2 tendsto_id)).eventually_lt_const heε] with x hx
+  filter_upwards [((hwin e he).comp
+    (NNReal.tendsto_coe_atTop.2 tendsto_id)).eventually_lt_const heε] with x hx
   refine lt_of_le_of_lt (mul_le_mul_of_nonneg_left (measureReal_mono ?_ ?_) (hc x)) hx
   · exact singleton_subset_iff.2 ⟨sub_lt_self _ (NNReal.coe_pos.2 he), le_rfl⟩
-  · exact renewalMeasure_preimage_Ioc_ne_top hF.measure_singleton_zero_lt_one e x
+  · exact renewalMeasure_preimage_Ioc_ne_top hF0 e x
 
-/-- **The strong renewal theorem, nonlattice case** (Erickson). If the tail of the gap law `F` is
-regularly varying with index `-α`, `1/2 < α < 1`, and `F` is nonlattice, then the renewal measure
-`U` of `F` satisfies `x U([x, x + h]) F((x, ∞)) → h sin(πα) / π` for every `h ≥ 0`. -/
-theorem tendsto_mul_renewalMeasure_real_Icc_mul_tailFn (F : Measure ℝ≥0)
-    [IsProbabilityMeasure F] (hα : α ∈ Ioo (1 / 2) 1) (hF : IsRegularlyVarying (-α) (tailFn F))
-    (hNL : ¬ F.IsLattice) (h : ℝ≥0) :
+/-- Let the gap law `F` have a tail `F((x, ∞))` that is regularly varying, with any index, and let
+`U` be its renewal measure. If `x F((x, ∞)) U((x - e, x]) → e c` as `x → ∞` for every `e > 0`, then
+`x U([x, x + h]) F((x, ∞)) → h c` for every `h ≥ 0`. -/
+theorem tendsto_mul_renewalMeasure_real_Icc_mul_tailFn_of_tendsto_Ioc (F : Measure ℝ≥0)
+    [IsProbabilityMeasure F] {ρ c : ℝ} (hF : IsRegularlyVarying ρ (tailFn F))
+    (hlim : ∀ e : ℝ≥0, 0 < e → Tendsto (fun x : ℝ ↦ x * tailFn F x *
+      F.renewalMeasure.real ((↑) ⁻¹' Ioc (x - e) x)) atTop (𝓝 (e * c))) (h : ℝ≥0) :
     Tendsto (fun x : ℝ≥0 ↦ x * F.renewalMeasure.real (Icc x (x + h)) * tailFn F x) atTop
-      (𝓝 (h * (Real.sin (Real.pi * α) / Real.pi))) := by
+      (𝓝 (h * c)) := by
   have := F.isLocallyFiniteMeasure_renewalMeasure hF.measure_singleton_zero_lt_one
   have hwin : Tendsto (fun x : ℝ≥0 ↦ (x + h) * tailFn F (x + h) *
-      F.renewalMeasure.real (Ioc x (x + h))) atTop
-      (𝓝 (h * (Real.sin (Real.pi * α) / Real.pi))) := by
+      F.renewalMeasure.real (Ioc x (x + h))) atTop (𝓝 (h * c)) := by
     rcases eq_zero_or_pos h with rfl | hh
     · simp
-    refine ((F.tendsto_mul_tailFn_mul_renewalMeasure_real_Ioc hα hF
-      ((isRenewalWindow_iff_pos hNL).2 hh)).comp (tendsto_atTop_add_const_right atTop (h : ℝ)
-        (NNReal.tendsto_coe_atTop.2 tendsto_id))).congr fun x ↦ ?_
+    refine ((hlim h hh).comp (tendsto_atTop_add_const_right atTop (h : ℝ)
+      (NNReal.tendsto_coe_atTop.2 tendsto_id))).congr fun x ↦ ?_
     have hset : ((↑) : ℝ≥0 → ℝ) ⁻¹' Ioc (x + h - h : ℝ) (x + h) = Ioc x (x + h) := by
       ext p
       simp [← NNReal.coe_le_coe]
@@ -330,8 +347,9 @@ theorem tendsto_mul_renewalMeasure_real_Icc_mul_tailFn (F : Measure ℝ≥0)
   have hshift := (((isRegularlyVarying_rpow 1).mul hF).tendsto_comp_add_div
     ⟨0, by fun_prop⟩ h).inv₀ one_ne_zero
   simp only [Real.rpow_one, inv_div] at hshift
-  have hsum := (tendsto_mul_tailFn_mul_renewalMeasure_real_singleton hα hF hNL).add
-    ((hshift.comp (NNReal.tendsto_coe_atTop.2 tendsto_id)).mul hwin)
+  have hsum := (tendsto_mul_tailFn_mul_renewalMeasure_real_singleton
+    hF.measure_singleton_zero_lt_one hlim).add
+      ((hshift.comp (NNReal.tendsto_coe_atTop.2 tendsto_id)).mul hwin)
   rw [zero_add, inv_one, one_mul] at hsum
   refine hsum.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with x hx
@@ -343,5 +361,16 @@ theorem tendsto_mul_renewalMeasure_real_Icc_mul_tailFn (F : Measure ℝ≥0)
     mul_pos (by positivity) (hF.pos_of_antitone (antitone_tailFn F) _)
   rw [hmass, Function.comp_apply, id, ← mul_assoc, div_mul_cancel₀ _ hpos.ne']
   ring
+
+/-- **The strong renewal theorem, nonlattice case** (Erickson). If the tail of the gap law `F` is
+regularly varying with index `-α`, `1/2 < α < 1`, and `F` is nonlattice, then the renewal measure
+`U` of `F` satisfies `x U([x, x + h]) F((x, ∞)) → h sin(πα) / π` for every `h ≥ 0`. -/
+theorem tendsto_mul_renewalMeasure_real_Icc_mul_tailFn (F : Measure ℝ≥0)
+    [IsProbabilityMeasure F] (hα : α ∈ Ioo (1 / 2) 1) (hF : IsRegularlyVarying (-α) (tailFn F))
+    (hNL : ¬ F.IsLattice) (h : ℝ≥0) :
+    Tendsto (fun x : ℝ≥0 ↦ x * F.renewalMeasure.real (Icc x (x + h)) * tailFn F x) atTop
+      (𝓝 (h * (Real.sin (Real.pi * α) / Real.pi))) :=
+  F.tendsto_mul_renewalMeasure_real_Icc_mul_tailFn_of_tendsto_Ioc hF (fun _ he ↦
+    F.tendsto_mul_tailFn_mul_renewalMeasure_real_Ioc hα hF ((isRenewalWindow_iff_pos hNL).2 he)) h
 
 end MeasureTheory.Measure

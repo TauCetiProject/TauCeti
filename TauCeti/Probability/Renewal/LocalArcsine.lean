@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.TailFunction
 public import TauCeti.Probability.Renewal.Count
 public import TauCeti.Probability.Renewal.Lattice.Basic
+public import TauCeti.Probability.Renewal.Measure
 import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
 import TauCeti.Probability.Renewal.Excess.LastRenewal
 import TauCeti.Probability.Renewal.StrongRenewal
@@ -30,10 +31,13 @@ uniformly over the integers `k` with `ε n ≤ k ≤ (1 - ε) n`, for every `ε 
 
 The decomposition at the last renewal, `P(G = k h) = U({k h}) F(((n - k) h, ∞))` with `U` the
 renewal measure, reduces this to the strong renewal theorem for `U({k h})` and to the uniform
-convergence theorem for the regularly varying tail.
+convergence theorem for the regularly varying tail. The reduction does not use `α > 1/2`: it applies
+to any index `α` and any `h` for which `n U({n h}) F((n h, ∞))` converges.
 
 ## Main results
 
+* `TauCeti.Probability.eventually_abs_mul_measureReal_lastRenewal_eq_sub_le_of_tendsto`: if
+  `n U({n h}) F((n h, ∞)) → s`, then the local limit holds with `s` in place of `sin(πα)/π`.
 * `TauCeti.Probability.eventually_abs_mul_measureReal_lastRenewal_eq_sub_le`: the local arcsine law.
 
 ## References
@@ -115,6 +119,53 @@ private theorem eventually_abs_mul_ratio_sub_le {G : ℝ → ℝ} (hG : IsRegula
   rw [dist_comm, Real.dist_eq] at hbound
   simpa only [Function.comp_apply, id, hnk, mul_left_comm s] using hbound
 
+/-- The normalized renewal masses at the points `n h` can converge only if `h > 0`: for `h = 0` they
+are `n` times a positive constant. -/
+private theorem pos_of_tendsto_mul_renewalMeasure_real_singleton_mul_tailFn {F : Measure ℝ≥0}
+    [IsProbabilityMeasure F] (hF : IsRegularlyVarying (-α) (tailFn F)) {s : ℝ}
+    (hU : Tendsto (fun n : ℕ ↦ n * F.renewalMeasure.real {(n : ℝ≥0) * h} * tailFn F (n * h)) atTop
+      (𝓝 s)) : 0 < h := by
+  refine pos_iff_ne_zero.2 fun h0 ↦ ?_
+  have := F.isLocallyFiniteMeasure_renewalMeasure hF.measure_singleton_zero_lt_one
+  have hmass : 0 < F.renewalMeasure.real {0} := by
+    refine ENNReal.toReal_pos (ne_of_gt ?_) (measure_singleton_lt_top (a := 0)).ne
+    refine lt_of_lt_of_le ?_ (F.convolutionPower_le_renewalMeasure 0 {0})
+    simp [Measure.convolutionPower_zero]
+  simp only [h0, NNReal.coe_zero, mul_zero, mul_assoc] at hU
+  exact not_tendsto_nhds_of_tendsto_atTop (tendsto_natCast_atTop_atTop.atTop_mul_const
+    (mul_pos hmass (hF.pos_of_antitone (antitone_tailFn F) 0))) s hU
+
+/-- **The local limit of the last renewal, from the renewal masses.** For independent nonnegative
+increments whose common law `F` has a regularly varying tail of index `-α`, let `U` be the renewal
+measure and let `G` be the last renewal at or before `n h`. If
+`n U({n h}) F((n h, ∞)) → s`, then
+
+`n P(G = k h) - s (k / n) ^ (α - 1) (1 - k / n) ^ (-α) → 0`
+
+as `n → ∞`, uniformly over the integers `k` with `ε n ≤ k ≤ (1 - ε) n`, for every `ε > 0`. -/
+theorem eventually_abs_mul_measureReal_lastRenewal_eq_sub_le_of_tendsto (hindep : iIndepFun T P)
+    (hid : ∀ n, IdentDistrib (T n) (T 0) P P)
+    (hF : IsRegularlyVarying (-α) (tailFn (P.map (T 0)))) {s : ℝ}
+    (hU : Tendsto (fun n : ℕ ↦ n * (P.map (T 0)).renewalMeasure.real {(n : ℝ≥0) * h} *
+      tailFn (P.map (T 0)) (n * h)) atTop (𝓝 s)) {ε η : ℝ} (hε : 0 < ε) (hη : 0 < η) :
+    ∀ᶠ n : ℕ in atTop, ∀ k : ℕ, ε * n ≤ k → k ≤ (1 - ε) * n →
+      |n * P.real {ω | arrival T (renewalCountNat T (n * h) ω) ω = k * h} -
+        s * ((k / n : ℝ) ^ (α - 1) * (1 - k / n) ^ (-α))| ≤ η := by
+  have := hindep.isProbabilityMeasure
+  have hT := (hid 0).aemeasurable_fst
+  have := (Measure.isProbabilityMeasure_map_iff hT).2 ‹_›
+  have hzero := hF.measure_singleton_zero_lt_one
+  rw [Measure.map_apply_of_aemeasurable hT (measurableSet_singleton 0)] at hzero
+  have hh := pos_of_tendsto_mul_renewalMeasure_real_singleton_mul_tailFn hF hU
+  filter_upwards [eventually_gt_atTop 0,
+    eventually_abs_mul_ratio_sub_le hF (measurable_tailFn _) hU hh hε hη] with n hn hbound k h1 h2
+  obtain ⟨hk, hkn, -⟩ := central_bounds hε (Nat.cast_pos.2 hn) h1 h2
+  have hkn' : k ≤ n := Nat.cast_le.1 hkn.le
+  rw [measureReal_lastRenewal_eq hindep hid hzero (by gcongr), mul_renewalMeasure_real_mul_eq _
+    (Nat.cast_pos.1 hk) hkn' (hF.pos_of_antitone (antitone_tailFn _) _).ne',
+    div_rpow_mul_one_sub_div_rpow hk hkn]
+  exact hbound k h1 h2
+
 /-- **The local arcsine law.** For independent nonnegative increments whose common law has a
 regularly varying tail of index `-α`, `1/2 < α < 1`, and greatest lattice span `h`, let `G` be the
 last renewal at or before `n h`. Then
@@ -130,18 +181,8 @@ theorem eventually_abs_mul_measureReal_lastRenewal_eq_sub_le (hindep : iIndepFun
       |n * P.real {ω | arrival T (renewalCountNat T (n * h) ω) ω = k * h} -
         Real.sin (π * α) / π * ((k / n : ℝ) ^ (α - 1) * (1 - k / n) ^ (-α))| ≤ η := by
   have := hindep.isProbabilityMeasure
-  have hT := (hid 0).aemeasurable_fst
-  have := (Measure.isProbabilityMeasure_map_iff hT).2 ‹_›
-  have hzero := hF.measure_singleton_zero_lt_one
-  rw [Measure.map_apply_of_aemeasurable hT (measurableSet_singleton 0)] at hzero
-  filter_upwards [eventually_gt_atTop 0, eventually_abs_mul_ratio_sub_le hF (measurable_tailFn _)
-    (Measure.tendsto_mul_renewalMeasure_real_singleton_mul_tailFn _ hα hF hh) hh.1.pos hε hη]
-    with n hn hbound k h1 h2
-  obtain ⟨hk, hkn, -⟩ := central_bounds hε (Nat.cast_pos.2 hn) h1 h2
-  have hkn' : k ≤ n := Nat.cast_le.1 hkn.le
-  rw [measureReal_lastRenewal_eq hindep hid hzero (by gcongr), mul_renewalMeasure_real_mul_eq _
-    (Nat.cast_pos.1 hk) hkn' (hF.pos_of_antitone (antitone_tailFn _) _).ne',
-    div_rpow_mul_one_sub_div_rpow hk hkn]
-  exact hbound k h1 h2
+  have := (Measure.isProbabilityMeasure_map_iff (hid 0).aemeasurable_fst).2 ‹_›
+  exact eventually_abs_mul_measureReal_lastRenewal_eq_sub_le_of_tendsto hindep hid hF
+    (Measure.tendsto_mul_renewalMeasure_real_singleton_mul_tailFn _ hα hF hh) hε hη
 
 end TauCeti.Probability

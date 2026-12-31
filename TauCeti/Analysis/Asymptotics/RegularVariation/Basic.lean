@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.MeasureTheory.Function.MeasurableLogarithm
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -494,10 +495,7 @@ theorem IsRegularlyVarying.tendsto_comp_add_div {ρ : ℝ} {U : ℝ → ℝ}
     (h : IsRegularlyVarying ρ U) (hU : ∃ b : ℝ, Measurable fun t : Ici b ↦ U t) (c : ℝ) :
     Tendsto (fun t ↦ U (t + c) / U t) atTop (𝓝 1) := by
   have hratio : Tendsto (fun t : ℝ ↦ (t + c) / t) atTop (𝓝 1) := by
-    have := (tendsto_id.const_div_atTop c).const_add 1
-    rw [add_zero] at this
-    refine this.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with t ht using by rw [id, add_div, div_self ht]
+    simpa using tendsto_add_div_add_atTop c 0
   simpa only [Real.one_rpow, id] using
     h.tendsto_comp_div_of_tendsto_div hU one_pos tendsto_id hratio
 
