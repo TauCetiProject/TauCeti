@@ -423,6 +423,7 @@ end TauCeti.HopfAlgebra
 namespace CommHopfAlgCat.Hom
 
 open TauCeti TauCeti.HopfAlgebra TauCeti.CategoryTheory
+open scoped LaurentSeries
 
 universe u v
 
@@ -469,6 +470,17 @@ theorem loopGrassmannianMap_app_projection_app (φ : H ⟶ K) (A : ((CommAlgCat.
         (ULift.up (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app A.unop.unop g)) :=
   cosetSheaf.map_app_π_app.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
     (i := positiveLoopToLoopPresheaf k K) (i' := positiveLoopToLoopPresheaf k H) _ _ A g
+
+/-- The induced map sends the class of a loop `g` over an algebra `R` to the class of `g ∘ φ`. -/
+@[simp]
+theorem loopGrassmannianMap_app_loopGrassmannianClass (φ : H ⟶ K) {R : Type u} [CommRing R]
+    [Algebra k R] (g : WithConv (K →ₐ[k] R⸨X⸩)) :
+    (loopGrassmannianMap φ).hom.app (op (op (.of k R))) (loopGrassmannianClass g) =
+      loopGrassmannianClass (BialgHom.mapDomain φ.hom g) := by
+  rw [loopGrassmannianClass_def, loopGrassmannianClass_def]
+  -- `exact`, not `rw`: the group `(loopGroup k K).obj R` is `WithConv (K →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  exact loopGrassmannianMap_app_projection_app φ (op (op (.of k R))) g
 
 /-- The induced map preserves base points. -/
 @[simp]
@@ -521,6 +533,21 @@ theorem loopGrassmannianMap_comp (φ : H ⟶ K) (ψ : K ⟶ L) :
   congr 1
   rw [op_comp, CategoryTheory.Functor.map_comp]
   exact Functor.whiskerLeft_comp _ _ _
+
+/-- The trivial homomorphism of affine groups sends every point of the loop Grassmannian to the base
+point. Here `H` and `K` live in the universe of `k`, so that the homomorphism factors through the
+trivial group with coordinate Hopf algebra `k`. -/
+theorem loopGrassmannianMap_unit_comp_counit_app {H K : CommHopfAlgCat.{u} k}
+    (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (z : (loopGrassmannian k K).obj.obj A) :
+    (loopGrassmannianMap (H := H) (K := K) (CommHopfAlgCat.ofHom
+      ((Bialgebra.unitBialgHom k K).comp (Bialgebra.counitBialgHom k H)))).hom.app A z =
+        loopGrassmannianBasePoint k H A := by
+  let η : CommHopfAlgCat.of k k ⟶ K := CommHopfAlgCat.ofHom (Bialgebra.unitBialgHom k K)
+  let ε : H ⟶ CommHopfAlgCat.of k k := CommHopfAlgCat.ofHom (Bialgebra.counitBialgHom k H)
+  rw [CommHopfAlgCat.ofHom_comp, loopGrassmannianMap_comp,
+    ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app_apply]
+  exact (congrArg _ (eq_loopGrassmannianBasePoint_self k A
+    (η.loopGrassmannianMap.hom.app A z))).trans (ε.loopGrassmannianMap_app_basePoint A)
 
 end
 
