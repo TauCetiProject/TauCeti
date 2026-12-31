@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Vertical
 import TauCeti.Analysis.SpecialFunctions.Complex.Arctan
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -53,21 +52,6 @@ open scoped Real
 
 namespace Complex
 
-/-- `1 + i tan t` has modulus `1 / cos t` and argument `t`, so that
-`(1 + i tan t)^{−s} = (cos t)^s e^{−ist}` for `|t| < π/2`. -/
-private theorem one_add_I_mul_tan_cpow_neg {t : ℝ} (ht : t ∈ Ioo (-(π / 2)) (π / 2)) (s : ℂ) :
-    (1 + I * Real.tan t) ^ (-s) = (Real.cos t : ℂ) ^ s * exp (-(I * s * t)) := by
-  have hc : 0 < Real.cos t := Real.cos_pos_of_mem_Ioo ht
-  rw [mul_comm I, one_add_mul_I_eq_sqrt_mul_exp, Real.arctan_tan ht.1 ht.2,
-    inv_eq_iff_eq_inv.mp (Real.inv_sqrt_one_add_tan_sq hc), ofReal_mul_cpow (inv_nonneg.2 hc.le),
-    TauCeti.exp_cpow (z := t * I)
-      (by simpa using (by linarith [ht.1, Real.pi_pos] : -π < t))
-      (by simpa using (by linarith [ht.2, Real.pi_pos] : t ≤ π)),
-    ofReal_inv, inv_cpow _ _ (by rw [arg_ofReal_of_nonneg hc.le]; exact Real.pi_ne_zero.symm),
-    cpow_neg, inv_inv]
-  congr 2
-  ring
-
 /-- The substitution `x = tan t` turns `(cos t)^{a−1} e^{ibt}` into the integrand
 `(1 + ix)^{−(a−b+1)/2} (1 − ix)^{−(a+b+1)/2}` of Cauchy's Beta integral. -/
 private theorem abs_inv_smul_cos_arctan_cpow_mul_exp (a b : ℂ) (x : ℝ) :
@@ -76,10 +60,11 @@ private theorem abs_inv_smul_cos_arctan_cpow_mul_exp (a b : ℂ) (x : ℝ) :
   have ht := Real.arctan_mem_Ioo x
   have ht' : -Real.arctan x ∈ Ioo (-(π / 2)) (π / 2) := ⟨neg_lt_neg ht.2, neg_lt.1 ht.1⟩
   have hc : (Real.cos (Real.arctan x) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.cos_arctan_pos x).ne'
-  have h1 := one_add_I_mul_tan_cpow_neg ht ((a - b + 1) / 2)
-  have h2 := one_add_I_mul_tan_cpow_neg ht' ((a + b + 1) / 2)
-  rw [Real.tan_arctan] at h1
-  rw [Real.tan_neg, Real.tan_arctan, Real.cos_neg, ofReal_neg, mul_neg, ← sub_eq_add_neg] at h2
+  have h1 := one_add_tan_mul_I_cpow_neg ht ((a - b + 1) / 2)
+  have h2 := one_add_tan_mul_I_cpow_neg ht' ((a + b + 1) / 2)
+  rw [Real.tan_arctan, mul_comm _ I] at h1
+  rw [Real.tan_neg, Real.tan_arctan, Real.cos_neg, ofReal_neg, mul_comm _ I, mul_neg,
+    ← sub_eq_add_neg] at h2
   rw [h1, h2, mul_mul_mul_comm, ← cpow_add _ _ hc, ← exp_add, abs_of_pos (by positivity),
     ← one_div, ← Real.cos_sq_arctan, real_smul, ← mul_assoc, ofReal_pow, ← cpow_ofNat,
     ← cpow_add _ _ hc]
