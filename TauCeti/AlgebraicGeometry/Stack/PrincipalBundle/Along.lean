@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.Over.Opens
 public import TauCeti.AlgebraicGeometry.Stack.PrincipalBundle.Basic
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete

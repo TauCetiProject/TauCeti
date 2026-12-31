@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.BeilinsonDrinfeld.Basic
 public import TauCeti.AlgebraicGeometry.Stack.PrincipalBundle.ModificationChain
-import TauCeti.AlgebraicGeometry.Over.Opens.Pullback
 
 /-!
 # Hecke stacks of a group scheme over a curve
@@ -31,7 +30,9 @@ have arbitrary poles, so no algebraicity is claimed.
 If `f` is separated, the open of `T ×_S (S ×_B X)` over which a point of the Hecke stack over
 `t : T ⟶ S` is modified is, under the identification with `T ×_B X`, the open `legsCompl c y j` for
 the pullbacks `y_i = t ≫ x_i` of the legs. This is
-`TauCeti.AlgebraicGeometry.preimage_legsCompl`, which does not involve `𝒢`.
+`TauCeti.AlgebraicGeometry.preimage_legsCompl`, which does not involve `𝒢`. If `f` is also smooth of
+relative dimension one, this open is scheme-theoretically dense, by
+`TauCeti.AlgebraicGeometry.isSchemeTheoreticallyDominant_fiberProductOverMap_legsCompl`.
 
 ## Main declarations
 
@@ -43,9 +44,6 @@ the pullbacks `y_i = t ≫ x_i` of the legs. This is
 * `TauCeti.GroupScheme.torsorHeckeStack.bundle`: the projections to the bundles `P_j`;
 * `TauCeti.GroupScheme.torsorHeckeStack_comp_of_surjective`: repeating legs along a surjection does
   not change the Hecke stack;
-* `TauCeti.GroupScheme.isSchemeTheoreticallyDominant_fiberProductOverMap_legsCompl`: if `f` is
-  separated and smooth of relative dimension one, the opens over which the bundles are identified
-  are scheme-theoretically dense after every base change;
 * `TauCeti.GroupScheme.torsorGlobalHecke`: the global Hecke stack over `X^I`.
 
 ## References
@@ -93,21 +91,6 @@ its `j`-th bundle. The endpoint projections are the cases `j = 0` and `j = Fin.l
 abbrev torsorHeckeStack.bundle (j : Fin (k + 1)) : torsorHeckeStack G c x ⟶ bunGOver G f S :=
   torsorModificationChainStack.bundle G (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f)
     (legsCompl c x) j
-
-/-- If `f` is separated and smooth of relative dimension one, the open of `T ×_S (S ×_B X)` over
-which the `j`-th modification of a point of the Hecke stack over `T` is defined is
-scheme-theoretically dense, for every `T ⟶ S`. -/
-lemma isSchemeTheoreticallyDominant_fiberProductOverMap_legsCompl [IsSeparated f]
-    [SmoothOfRelativeDimension 1 f] (T : Over S.left) (j : Fin k) :
-    IsSchemeTheoreticallyDominant ((Over.fiberProductOverMap (pullback.snd S.hom f)
-      (Scheme.overOpensι (Over.mk (pullback.fst S.hom f)) (legsCompl c x j))).app T).left := by
-  have h : IsSchemeTheoreticallyDominant
-      (pullback.snd T.hom (pullback.fst S.hom f) ⁻¹ᵁ legsCompl c x j).ι :=
-    isSchemeTheoreticallyDominant_preimage_legsCompl_ι c
-      (Over.homMk T.hom : Over.mk (T.hom ≫ S.hom) ⟶ S) x j
-  rw [Over.fiberProductOverHom_app_left]
-  exact (isSchemeTheoreticallyDominant_fiberProduct_map_overOpensι_app_iff T
-    (X := Over.mk (pullback.fst S.hom f))).mpr h
 
 variable (f) in
 /-- The **global Hecke stack** `Hecke_I^(I₁, …, I_k)` of `𝒢` over the fibre power `X^I` of

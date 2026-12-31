@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Stack.PrincipalBundle.Frobenius
 public import TauCeti.AlgebraicGeometry.Stack.PrincipalBundle.GlobalHecke
 public import TauCeti.AlgebraicGeometry.Stack.PrincipalBundle.TwistedChain
-import TauCeti.AlgebraicGeometry.Over.Opens.Pullback
 
 /-!
 # The moduli stack of global shtukas of a group scheme
