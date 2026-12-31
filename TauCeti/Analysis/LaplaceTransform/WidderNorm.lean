@@ -21,8 +21,8 @@ import TauCeti.Topology.Instances.RealVectorSpace
 The Widder norm of a function `r` on `(0, ∞)` with values in a normed space is
 `‖r‖_W = sup_{x > 0, k ≥ 0} x ^ (k + 1) / k! * ‖r⁽ᵏ⁾(x)‖`, an extended nonnegative real number.
 Suppose `Φ` takes values in a complex Banach space.
-If `Φ` is Lipschitz on `[0, ∞)` with `Φ 0 = 0` and `r x = x * (𝓛Φ)(x)` for `x > 0`, so that `r` is
-the Laplace–Stieltjes transform of `Φ`, then `‖r‖_W` is the best Lipschitz constant of `Φ`.
+If `Φ` is continuous on `[0, ∞)` with `Φ 0 = 0` and `r x = x * (𝓛Φ)(x)` for `x > 0`, so that `r` is
+the Laplace–Stieltjes transform of `Φ`, then `‖r‖_W ≤ K` iff `Φ` is `K`-Lipschitz on `[0, ∞)`.
 
 ## Main definitions
 
@@ -40,7 +40,7 @@ the Laplace–Stieltjes transform of `Φ`, then `‖r‖_W` is the best Lipschit
   `Φ 0 = 0`, then `‖r‖_W ≤ K`.
 * `ContinuousOn.lipschitzOnWith_of_widderNorm_le`: for a complex Banach space,
   if `Φ` is continuous on `[0, ∞)` and `‖r‖_W ≤ K`, then `Φ` is `K`-Lipschitz on `[0, ∞)`.
-* `LipschitzOnWith.widderNorm_le_iff_lipschitzOnWith`: the isometry for a complex
+* `ContinuousOn.widderNorm_le_iff_lipschitzOnWith`: the isometry for a complex
   Banach space.
 * `TauCeti.widderNorm_lt_top_of_exists_lipschitzOnWith`: a function represented by a Lipschitz
   function has finite Widder norm.
@@ -306,14 +306,14 @@ theorem _root_.ContinuousOn.lipschitzOnWith_of_widderNorm_le [CompleteSpace E] {
     exact widderNorm_le_coe_iff.1 hK _ (inv_pos.2 hu) (n + 1)
 
 /-- **The Widder norm is the best Lipschitz constant.** Let `E` be a complex Banach space.
-If `Φ` is Lipschitz on `[0, ∞)` with `Φ 0 = 0` and `r x = x * (𝓛Φ)(x)` for `x > 0`, then
+If `Φ` is continuous on `[0, ∞)` with `Φ 0 = 0` and `r x = x * (𝓛Φ)(x)` for `x > 0`, then
 the Widder norm of `r` is at most `K` if and
 only if `Φ` is `K`-Lipschitz on `[0, ∞)`. -/
-theorem _root_.LipschitzOnWith.widderNorm_le_iff_lipschitzOnWith [CompleteSpace E] {K₀ : ℝ≥0}
-    (hΦ : LipschitzOnWith K₀ Φ (Ici 0)) (hΦ0 : Φ 0 = 0)
+theorem _root_.ContinuousOn.widderNorm_le_iff_lipschitzOnWith [CompleteSpace E]
+    (hΦ : ContinuousOn Φ (Ici 0)) (hΦ0 : Φ 0 = 0)
     (hr : ∀ x : ℝ, 0 < x → HasLaplace Φ x ((x : ℂ)⁻¹ • r x)) (K : ℝ≥0) :
     widderNorm r ≤ K ↔ LipschitzOnWith K Φ (Ici 0) :=
-  ⟨hΦ.continuousOn.lipschitzOnWith_of_widderNorm_le hr,
+  ⟨hΦ.lipschitzOnWith_of_widderNorm_le hr,
     fun h ↦ h.widderNorm_le_of_lipschitzOnWith hΦ0 hr⟩
 
 /-- If `r x = x * (𝓛Φ)(x)` for `x > 0`, for some `Φ` that is Lipschitz on `[0, ∞)` with `Φ 0 = 0`,
