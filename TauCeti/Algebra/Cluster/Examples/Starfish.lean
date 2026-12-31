@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.Cluster.Seed.Regular
 public import TauCeti.Algebra.Cluster.Seed.Starfish
 
-import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
+import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Logic.Embedding.Basic
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Localization.Normal
@@ -40,16 +40,6 @@ open MvPolynomial
 
 variable {𝕜 : Type*} [Field 𝕜]
 
-/-- A height-one prime of `𝕜[x, y]` misses `x` or `y`: since `x` and `y` are relatively prime,
-a prime containing both has height at least two. -/
-private theorem X_notMem_or_X_notMem_of_height_eq_one {p : Ideal (MvPolynomial (Fin 2) 𝕜)}
-    [p.IsPrime] (hp1 : p.height = 1) : X 0 ∉ p ∨ X 1 ∉ p := by
-  have h01 : IsRelPrime (X 0 : MvPolynomial (Fin 2) 𝕜) (X 1) :=
-    prime_X.irreducible.isRelPrime_iff_not_dvd.mpr (X_dvd_X.not.mpr (by decide))
-  by_contra h
-  push Not at h
-  simpa [hp1] using Ideal.two_le_height_of_isRelPrime h01 h.1 h.2
-
 -- In `R = ℚ[X, Y]`, `D(X) ⊔ D(Y)` misses only `(X, Y)`, which has height two, so
 -- `R[X⁻¹] ∩ R[Y⁻¹] = R` inside `Frac(R)`.
 example :
@@ -62,7 +52,8 @@ example :
       (TauCeti.forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed
         (MvPolynomial (Fin 2) ℚ)))
     (fun i : Fin 2 ↦ X i) (fun i ↦ X_ne_zero i) fun _ _ hp1 ↦
-      Fin.exists_fin_two.mpr (X_notMem_or_X_notMem_of_height_eq_one hp1)
+      Fin.exists_fin_two.mpr <| Ideal.notMem_or_notMem_of_isRelPrime_of_height_le_one
+        (isRelPrime_X_X (by decide)) hp1.le
 
 /-- The coordinates `x` and `z = xy - 1` of the example, as elements of `𝕜[x, y]`. -/
 private noncomputable def starfishCoord : Fin 2 → MvPolynomial (Fin 2) 𝕜 :=
@@ -171,7 +162,8 @@ public theorem exists_seed_clusterAlgebra_eq_range_mvPolynomial :
       (fun _ ↦ X 1) (fun i ↦ (starfishSeed_coordinate i).symm)
       (fun _ ↦ starfishSeed_exchangeElement.symm) (fun _ h ↦ h.elim)
       fun _ _ hp1 ↦ ⟨fun i j hij ↦ (hij rfl).elim,
-        fun _ ↦ X_notMem_or_X_notMem_of_height_eq_one hp1⟩
+        fun _ ↦ Ideal.notMem_or_notMem_of_isRelPrime_of_height_le_one
+          (isRelPrime_X_X (by decide)) hp1.le⟩
   have hE : IsUnit (s.exchangeElement ()) := by
     rw [starfishSeed_exchangeElement, isUnit_iff_ne_zero]
     exact (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr (X_ne_zero 1)
