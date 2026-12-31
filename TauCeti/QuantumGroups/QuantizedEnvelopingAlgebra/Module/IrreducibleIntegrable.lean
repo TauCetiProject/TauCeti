@@ -619,6 +619,16 @@ theorem linearIndependent_quantumDividedPower_f_smul_highestVector_of_isGenericQ
     (highestVector_ne_zero hq.ne_zero hlam) (by rwa [← D.coweight_def])).units_smul
       fun j => Units.mk0 _ (inv_ne_zero (quantumFactorial_ne_zero (hq.pow (D.symmetrizer_pos i)) j))
 
+/-- The divided powers of `fᵢ` on the highest vector of `V(λ)` are nonzero precisely through
+degree `⟨λ, hᵢ⟩`. -/
+@[simp] theorem quantumDividedPower_normalizedF_smul_highestVector_ne_zero_iff
+    (hq : IsGenericQuantumParameter q) (hlam : D.IsDominant lam) (i : ι) (n : ℕ) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n •
+      highestVector D q lam ≠ 0 ↔ (n : ℤ) ≤ D.coweight lam i :=
+  quantumDividedPower_normalizedF_smul_ne_zero_iff i (hq.pow (D.symmetrizer_pos i))
+    highestVector_mem_weightSpace (e_smul_highestVector i) (highestVector_ne_zero hq.ne_zero hlam)
+    ⟨_, f_pow_toNat_succ_smul_highestVector_eq_zero i⟩ n
+
 /-! ### Rank one -/
 
 section RankOne
