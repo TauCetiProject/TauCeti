@@ -12,14 +12,12 @@ public import Mathlib.Order.Hom.Set
 public import TauCeti.Order.Partition.Finpartition
 import TauCeti.Algebra.BigOperators.Multiset.Filter
 import TauCeti.Data.Multiset.Fintype
-import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.Data.Nat.Choose.Monotone
 import TauCeti.Order.Atoms.Linked
+import TauCeti.Order.Hom.Pi
 import TauCeti.Order.Hom.Set
 import TauCeti.Order.Partition.Atoms
-import TauCeti.Order.Partition.Equiv
 import TauCeti.Order.Partition.Fin
-import TauCeti.Order.Pi
 
 /-!
 # Products of partition lattices determine their factors
@@ -54,8 +52,8 @@ determines `#s ≥ 2`.
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Section 5.5, the uniqueness of the type
   following Definition 5.5.1.
 * R. P. Stanley, *Exponential structures*, Studies in Applied Mathematics 59 (1978), 73–82, §2.
-* `TauCeti.multiset_eq_of_orderIso_pi` is the statement of
-  `multiset_map_eq_of_orderIso_pi_setPartitionLattice` in
+* `TauCeti.multiset_eq_of_orderIso_pi` is, for products over arbitrary finite index types, the
+  statement of `multiset_map_eq_of_orderIso_pi_setPartitionLattice` in
   `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructureType.lean` of
   https://github.com/AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache-2.0), commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`. The proof there counts, for each `k ≥ 2`, the elements
@@ -115,17 +113,17 @@ theorem OrderIso.map_card_eq_of_pi_finpartition [Fintype ι] [Fintype κ]
 
 end Pi
 
-/-- **Products of the partition lattices `Π_n` determine their factors.** If
-`Π_{b₁} × ⋯ × Π_{b_m}` and `Π_{c₁} × ⋯ × Π_{c_{m'}}` are isomorphic as orders, where `Π_n` is the
-lattice of partitions of `Fin n`, all `b j` and `c j` are positive and `∑ b j = ∑ c j`, then the
-multisets of the `b j` and of the `c j` agree. -/
-theorem TauCeti.multiset_eq_of_orderIso_pi {m m' : ℕ} (b : Fin m → ℕ) (c : Fin m' → ℕ)
-    (hb : ∀ j, 0 < b j) (hc : ∀ j, 0 < c j) (hsum : ∑ j, b j = ∑ j, c j)
-    (e : ((j : Fin m) → Finpartition (univ : Finset (Fin (b j)))) ≃o
-      ((j : Fin m') → Finpartition (univ : Finset (Fin (c j))))) :
+/-- **Products of the partition lattices `Π_n` determine their factors.** If the finite products of
+the `Π_{b i}` and of the `Π_{c k}` are isomorphic as orders, where `Π_n` is the lattice of
+partitions of `Fin n`, all `b i` and `c k` are positive and `∑ b i = ∑ c k`, then the multisets of
+the `b i` and of the `c k` agree. -/
+theorem TauCeti.multiset_eq_of_orderIso_pi {ι κ : Type*} [Fintype ι] [Fintype κ] (b : ι → ℕ)
+    (c : κ → ℕ) (hb : ∀ i, 0 < b i) (hc : ∀ k, 0 < c k) (hsum : ∑ i, b i = ∑ k, c k)
+    (e : ((i : ι) → Finpartition (univ : Finset (Fin (b i)))) ≃o
+      ((k : κ) → Finpartition (univ : Finset (Fin (c k))))) :
     univ.val.map b = univ.val.map c := by
   simpa using e.map_card_eq_of_pi_finpartition
-    (fun j => card_pos.1 (by simpa using hb j)) (fun j => card_pos.1 (by simpa using hc j))
+    (fun i => card_pos.1 (by simpa using hb i)) (fun k => card_pos.1 (by simpa using hc k))
     (by simpa using hsum)
 
 /-- In the lattice of partitions of a finite set `s` with `n` elements, the elements below `σ` form
@@ -141,18 +139,16 @@ theorem Finpartition.nonempty_orderIso_Iic_pi_iff {β : Type*} [DecidableEq β] 
     rw [univ_eq_attach, attach_val]
     exact Multiset.attach_map_val' σ.parts.val card
   refine ⟨fun ⟨g⟩ => ?_, fun h => ?_⟩
-  · have h := (k.symm.trans g).map_card_eq_of_pi_finpartition
-      (fun B => card_pos.1 (by simpa using σ.nonempty_of_mem_parts B.property))
-      (fun i => card_pos.1 (by simpa using p.parts_pos Multiset.coe_mem))
-      (by simp only [card_fin]
-          rw [sum_coe_sort σ.parts card, σ.sum_card_parts, hs, ← Multiset.sum_eq_sum_coe,
-            p.parts_sum])
-    simpa only [card_fin, Multiset.map_univ_coe, hσ] using h
-  · obtain ⟨τ, hτ⟩ := Function.exists_equiv_of_map_univ_eq
+  · have h := TauCeti.multiset_eq_of_orderIso_pi (fun B : σ.parts => #B.val)
+      (fun i : p.parts => (i : ℕ)) (fun B => card_pos.2 (σ.nonempty_of_mem_parts B.property))
+      (fun _ => p.parts_pos Multiset.coe_mem)
+      (by rw [sum_coe_sort σ.parts card, σ.sum_card_parts, hs, ← Multiset.sum_eq_sum_coe,
+        p.parts_sum]) (k.symm.trans g)
+    rw [← hσ, h, Multiset.map_univ_coe]
+  · obtain ⟨g⟩ := TauCeti.nonempty_orderIso_pi_of_map_univ_eq
+      (Q := fun i => Finpartition (univ : Finset (Fin i)))
       ((hσ.trans h).trans (Multiset.map_univ_coe p.parts).symm)
-    exact ⟨(k.trans (.piCongrRight fun B =>
-      Finpartition.congr (equivOfCardEq (by simpa using (congrFun hτ B).symm)))).trans
-      (OrderIso.piCongrLeft' (fun i : p.parts => Finpartition (univ : Finset (Fin i))) τ.symm).symm⟩
+    exact ⟨k.trans g⟩
 
 /-- Let `e` be an isomorphism from the elements above `ρ` onto the lattice of partitions of a finite
 set `s` with `n` elements, and let `ρ ≤ π`. The interval `[ρ, π]` is the product of the lattices of

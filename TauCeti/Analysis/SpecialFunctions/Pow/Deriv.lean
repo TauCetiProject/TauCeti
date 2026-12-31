@@ -51,6 +51,12 @@ public section
 
 namespace Real
 
+/-- The derivative of `x ↦ x ^ (s + 2)` at a nonzero point, with one factor of `x` split off. -/
+theorem hasDerivAt_rpow_add_two (s : ℝ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun y : ℝ ↦ y ^ (s + 2)) ((s + 2) * (x * x ^ s)) x := by
+  refine (Real.hasDerivAt_rpow_const (.inl hx)).congr_deriv ?_
+  rw [show s + 2 - 1 = s + 1 by ring, Real.rpow_add_one hx, mul_comm x]
+
 /-- For any real exponent `r` and nonzero `x : ℝ`, the derivative of `y ↦ y ^ r * log y` at `x`
 is `(r * log x + 1) * x ^ (r - 1)`. -/
 theorem hasDerivAt_rpow_mul_log (r : ℝ) {x : ℝ} (hx : x ≠ 0) :

@@ -126,23 +126,6 @@ theorem IsMorseSmale.wittenIntegral_single (h : hX.IsMorseSmale) (t : ℝ)
       n * hX.unstableIntegral (𝔬.orientation p) p.property (expSMulEquiv k f t θ).val := by
   simp [wittenIntegral, Finsupp.llift_apply, zsmul_eq_mul]
 
-/-- **Unstable manifolds of the same dimension are locally separated.** Under the Morse–Smale
-condition, a critical point `p` of index `k` has a neighbourhood which meets no unstable manifold of
-another critical point of index `k`. -/
-private theorem IsMorseSmale.compl_iUnion_unstableSet_mem_nhds (h : hX.IsMorseSmale)
-    (hf : IsMorse 𝓘(ℝ, E) f)
-    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k}) :
-    (⋃ p' ∈ {p' : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k} | p' ≠ p},
-      hX.flow.unstableSet p'.val.val)ᶜ ∈ 𝓝 p.val.val := by
-  obtain ⟨O, hO, hOlt⟩ := h.exists_mem_nhds_forall_manifoldMorseIndex_lt hf p.val.property
-  refine Filter.mem_of_superset hO fun y hy ↦ ?_
-  simp only [mem_compl_iff, mem_iUnion, not_exists]
-  intro p' hp' hmem
-  -- a point of `W^u(p')` near `p` would give `ind p < ind p'`, although both are `k`
-  refine (hOlt p'.val.val p'.val.property (fun he ↦ hp' (Subtype.ext (Subtype.ext he))) y hy
-    hmem).ne ?_
-  rw [p.property, p'.property]
-
 /-- **The Witten integration map is onto the Morse cochains, in every degree.** For every Morse
 function on a compact manifold, every Morse–Smale adapted pseudo-gradient, all orientation data and
 every `t`, every integral Morse cochain of degree `k` with real values is the Witten integral
@@ -156,7 +139,7 @@ theorem IsMorseSmale.wittenIntegral_surjective (h : hX.IsMorseSmale) (t : ℝ) :
     Fintype.ofFinite _
   -- For each `p` a form whose integral vanishes at the other critical points of index `k`.
   choose θ hθ0 hθ1 using fun p ↦ exists_unstableIntegral_ne_zero (𝔬.coord_mfderiv_chart p.val) hf
-    (𝔬.orientation p.val) p.property (h.compl_iUnion_unstableSet_mem_nhds (k := k) hf p)
+    (𝔬.orientation p.val) p.property (h.compl_biUnion_unstableSet_mem_nhds (k := k) hf p)
   set η := fun p ↦ expSMulEquiv k f (-t) (θ p)
   have hη (p) : expSMulEquiv k f t (η p) = θ p := by
     simp only [η, ← expSMulEquiv_symm, LinearEquiv.apply_symm_apply]

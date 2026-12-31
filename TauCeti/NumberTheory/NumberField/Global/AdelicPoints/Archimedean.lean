@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -17,7 +18,8 @@ At an infinite place, use the isometric embedding of the completion into
 the complex numbers. A closed immersion into a general linear group gives
 a closed embedding of the local points into the invertible complex matrices.
 Identifying the group with this closed subgroup lets us use its Lie group structure
-at both real and complex places.
+at both real and complex places. It also shows that every compact subgroup of the local points is
+contained in a maximal compact one.
 -/
 
 public section
@@ -82,3 +84,18 @@ theorem complexMatrix_complexMatrixEquivRange_symm_apply (x : (e.complexMatrix w
   rw [← e.coe_complexMatrixEquivRange_apply, ContinuousMulEquiv.apply_symm_apply]
 
 end TauCeti.GeneralLinear.ClosedImmersion
+
+namespace TauCeti.AdelicPoints
+
+/-- **Every compact subgroup of `G(K_w)` is contained in a maximal compact subgroup**, for an affine
+group `G = Spec H` of finite type over `K` and an infinite place `w`. -/
+theorem exists_le_maximal_isCompact_infiniteLocalPoints {K : Type*} [Field K] {H : Type*}
+    [CommRing H] [HopfAlgebra K H] [Algebra.FiniteType K H] (w : InfinitePlace K)
+    {P : Subgroup (WithConv (H →ₐ[K] w.Completion))}
+    (hP : IsCompact (P : Set (WithConv (H →ₐ[K] w.Completion)))) :
+    ∃ L, P ≤ L ∧ Maximal (fun L : Subgroup (WithConv (H →ₐ[K] w.Completion)) ↦
+      IsCompact (L : Set (WithConv (H →ₐ[K] w.Completion)))) L := by
+  obtain ⟨e⟩ := (inferInstance : Nonempty (GeneralLinear.ClosedImmersion K H))
+  exact MonoidHom.exists_le_maximal_isCompact _ (e.isClosedEmbedding_complexMatrix w).isProperMap hP
+
+end TauCeti.AdelicPoints
