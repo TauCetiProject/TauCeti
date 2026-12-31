@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.ConvergenceFromBelow
 
 /-!
@@ -122,9 +123,10 @@ theorem ofReal_mul_measure_closedBall_le_gaussianArea [OpensMeasurableSpace X] (
     (ht : 0 ≤ t) :
     ENNReal.ofReal ((4 * π * t) ^ (-(k : ℝ) / 2) * exp (-(R ^ 2) / (4 * t))) *
       μ (Metric.closedBall y R) ≤ μ.gaussianArea k y t := by
-  rw [gaussianArea_def, ENNReal.ofReal_mul (by positivity), mul_assoc, ← setLIntegral_const]
-  refine mul_le_mul_right ((setLIntegral_mono' Metric.isClosed_closedBall.measurableSet
-    fun x hx ↦ ?_).trans (setLIntegral_le_lintegral (Metric.closedBall y R) _)) _
+  rw [gaussianArea_def, ENNReal.ofReal_mul (by positivity), mul_assoc]
+  refine mul_le_mul_right ((TauCeti.mul_measure_le_setLIntegral₀
+    Metric.isClosed_closedBall.measurableSet.nullMeasurableSet fun x hx ↦ ?_).trans
+      (setLIntegral_le_lintegral _ _)) _
   gcongr
   exact hx
 
