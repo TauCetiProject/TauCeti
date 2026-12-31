@@ -30,7 +30,8 @@ reindexing commutes with reading the components through a CM type. The finite-ad
 
 * `TauCeti.CMType.unitaryAt_reindexEquiv`: reindexing commutes with reading components.
 * `TauCeti.finiteAdelicUnitaryGroup.reindexEquiv_mem_integralAdelicUnitaryGroup_iff`: reindexing
-  preserves membership in `integralAdelicUnitaryGroup`.
+  preserves membership in `integralAdelicUnitaryGroup`, and so does its inverse
+  (`TauCeti.finiteAdelicUnitaryGroup.reindexEquiv_symm_mem_integralAdelicUnitaryGroup_iff`).
 
 ## Attribution
 
@@ -144,6 +145,15 @@ theorem reindexEquiv_mem_integralAdelicUnitaryGroup_iff (e : ι ≃ κ)
   simp only [mem_integralAdelicUnitaryGroup_iff, coe_reindexEquiv, Equiv.coe_reindexGL,
     submatrix_apply]
   exact ⟨fun h i j ↦ by simpa using h (e i) (e j), fun h i j ↦ h (e.symm i) (e.symm j)⟩
+
+/-- The inverse of reindexing along `e : ι ≃ κ` preserves membership in
+`integralAdelicUnitaryGroup`. -/
+@[simp]
+theorem reindexEquiv_symm_mem_integralAdelicUnitaryGroup_iff (e : ι ≃ κ)
+    {g : finiteAdelicUnitaryGroup E κ} :
+    (reindexEquiv E e).symm g ∈ integralAdelicUnitaryGroup E ι ↔
+      g ∈ integralAdelicUnitaryGroup E κ := by
+  rw [← reindexEquiv_mem_integralAdelicUnitaryGroup_iff e, ContinuousMulEquiv.apply_symm_apply]
 
 end finiteAdelicUnitaryGroup
 

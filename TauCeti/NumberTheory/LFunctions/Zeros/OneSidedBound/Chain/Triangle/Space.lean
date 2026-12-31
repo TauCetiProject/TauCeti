@@ -200,10 +200,9 @@ theorem finiteRationalPoints_gridSpace_eq_standard_of_le [IsCMField E]
   have hframe : (D.gridSpace W 0 false 0 j).frame = 1 := by
     simp [D.gridSpace_zero_false_zero, D.frame_lowerChainSpace_of_le W hj]
   ext g
-  simp only [FramedHermitianSpace.finiteRationalPoints_def, MonoidHom.mem_range,
-    Subtype.ext_iff, FramedHermitianSpace.coe_finiteRationalEmbedding, hframe,
-    FramedHermitianSpace.frame_standard, Prod.snd_one, inv_one, one_mul, mul_one]
-  constructor <;> rintro ⟨γ, hγ⟩ <;> exact ⟨⟨γ.val, by simpa [hgram] using γ.prop⟩, hγ⟩
+  rw [FramedHermitianSpace.mem_finiteRationalPoints_iff,
+    FramedHermitianSpace.mem_finiteRationalPoints_iff, hgram, hframe,
+    FramedHermitianSpace.gram_standard, FramedHermitianSpace.frame_standard]
 
 /-- At offset `0`, at the corner of the enlarged grid, the space is `Y_0` plus a positive line,
 reindexed along `lowerChainCornerEquiv`. -/

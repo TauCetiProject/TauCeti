@@ -268,12 +268,15 @@ def goodProjTranslate
       GL ι (ResidueField (w.val.adicCompletionIntegers E))) :
     V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val) →ₗ[ℂ]
       D.goodForms V μ e T :=
-  (LinearEquiv.ofEq _ _ (D.goodForms_def V μ e T).symm).toLinearMap ∘ₗ
+  (LinearEquiv.ofEq _ _ ((Representation.IntertwiningMap.range_toSubmodule _ _
     (Representation.IntertwiningMap.centralAlgebraMul
       (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι))
-      (D.goodIdempotent_mem_center T ι)).normalizedProjectedTranslate LinearMap.id
-        (Nat.card (∀ w : D.auxiliaryPrimePlaces,
-          GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) s₀
+      (Submonoid.mem_center_iff.mpr
+        (Subalgebra.mem_center_iff.mp (D.goodIdempotent_mem_center T ι))))).trans
+          (D.goodForms_def V μ e T).symm)).toLinearMap ∘ₗ
+    Representation.IntertwiningMap.normalizedProjectedTranslate _ LinearMap.id
+      (Nat.card (∀ w : D.auxiliaryPrimePlaces,
+        GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) s₀
 
 /-- The underlying principal-level form of `D.goodProjTranslate V μ e T s₀ z` is
 `|G₀| • e₀ (s₀ · z)`. -/
@@ -289,11 +292,11 @@ def goodProjTranslate
         GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) •
         (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι)).asAlgebraHom
           (D.goodIdempotent T ι)
-          (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) s₀ z) :=
-  Representation.IntertwiningMap.coe_normalizedProjectedTranslate_apply
-    (Representation.IntertwiningMap.centralAlgebraMul
-      (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι))
-      (D.goodIdempotent_mem_center T ι)) LinearMap.id _ s₀ z
+          (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) s₀ z) := by
+  unfold goodProjTranslate
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofEq_apply,
+    Representation.IntertwiningMap.coe_normalizedProjectedTranslate_apply,
+    Representation.IntertwiningMap.centralAlgebraMul_apply, LinearMap.id_apply]
 
 /-- The scaled good projection translate `|G₀| · e₀ · s₀` is surjective onto `D.goodForms V μ e T`,
 for every choice of characters `T w`. -/
@@ -303,16 +306,10 @@ theorem goodProjTranslate_surjective
     (s₀ : ∀ w : D.auxiliaryPrimePlaces,
       GL ι (ResidueField (w.val.adicCompletionIntegers E))) :
     Function.Surjective (D.goodProjTranslate V μ e T s₀) := by
-  have hcard : (Nat.card (∀ w : D.auxiliaryPrimePlaces,
-      GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  rintro ⟨y, hy⟩
-  obtain ⟨z, rfl⟩ := (D.goodForms_def V μ e T).le hy
-  refine ⟨(Nat.card (∀ w : D.auxiliaryPrimePlaces,
-      GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ)⁻¹ •
-      V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) s₀⁻¹ z, ?_⟩
-  apply Subtype.ext
-  rw [coe_goodProjTranslate_apply, map_smul, map_smul, Representation.self_inv_apply,
-    smul_smul, mul_inv_cancel₀ hcard, one_smul]
+  unfold goodProjTranslate
+  rw [LinearMap.coe_comp]
+  exact (LinearEquiv.surjective _).comp
+    (Representation.IntertwiningMap.normalizedProjectedTranslate_surjective _
+      Function.surjective_id (Nat.cast_ne_zero.mpr Nat.card_pos.ne').isUnit s₀)
 
 end TauCeti.OneSidedBound.AdmissibleData

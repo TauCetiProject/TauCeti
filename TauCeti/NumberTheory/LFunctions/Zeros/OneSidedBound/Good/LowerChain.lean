@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Lower.Li
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Good.Projection
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Reindex
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PadicComponents
-import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.ClassCount
 import TauCeti.RepresentationTheory.LevelForms.GroupAlgebra
@@ -29,18 +28,18 @@ Replacing a principal-level form `z` on `Y₀` by its scaled good projection tra
 `AdmissibleData.lowerChain` of `m = 2 ^ D.e` theta lifts from `Y₀` to the definite space `Y_m`:
 
 * **Expansion into integral translates** (`exists_lowerChain_goodProjTranslate_apply`): for `υ`
-  with trivial tame part at the chosen auxiliary places, by the `G₀`-equivariance of `lowerChain`
-  (`exists_toRepresentation_lowerChain_eq_principalRep`), there is a family `γ : G₀ → K₀(Y_m)` of
-  integral points, with prescribed reductions, such that the value of `lowerChain
-  (goodProjTranslate s z)` at `g` is the sum over `t ∈ G₀` of `(|G₀| · e₀(t)) • (lowerChain z) (g *
-  γ(t * s))`.
+  of some weight with trivial tame part, that is, unramified at every finite place, by the
+  `G₀`-equivariance of `lowerChain` (`exists_lowerChain_principalRep_apply`), there is a family
+  `γ : G₀ → K₀(Y_m)` of integral points, with prescribed reductions, such that the value of
+  `lowerChain (goodProjTranslate s z)` at `g` is the sum over `t ∈ G₀` of
+  `(|G₀| · e₀(t)) • (lowerChain z) (g * γ(t * s))`.
 * **Preservation of gauge integrality** (`weylGauge_lowerChain_goodProjTranslate_le_one`): for `υ`
-  with trivial tame part at the chosen auxiliary places, the coefficients `|G₀| · e₀(t)` are
-  algebraic integers (`isIntegral_natCard_mul_goodIdempotent_coeff`) and the Weyl gauge is
+  unramified at every finite place, the coefficients `|G₀| · e₀(t)` are algebraic integers
+  (`isIntegral_natCard_mul_goodIdempotent_coeff`) and the Weyl gauge is
   ultrametric and invariant under right multiplication by integral points, so gauge integrality of
   `c • lowerChain z` at every finite adelic point is preserved by `goodProjTranslate s`.
 * **Archimedean class-sum bound** (`doubleCosetClassSum_norm_sq_lowerChain_goodProjTranslate_le`):
-  under the same tame-part condition, and for characters `T w` injective on the relevant roots of
+  under the same condition on `υ`, and for characters `T w` injective on the relevant roots of
   unity, at the trivial twist the class count of the chain level on `Y_m` is at most `exp (x ^ 30)`
   and the product of the residue field orders at the chosen places is `(p₀ * p₁) ^ f`, so a
   pointwise squared-norm bound `exp B` on `σ`-conjugates of `lowerChain 1 z` yields a class-sum
@@ -82,16 +81,6 @@ local notation "E" => P.hostField (22 * D.e)
 local notation "U" => MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
   (ideleNormMap (maximalRealSubfield (P.hostField (22 * D.e))) (P.hostField (22 * D.e))))
 
-/-- At the end of the lower chain, the rank is at most twice the final definite rank. -/
-private theorem card_gridIndex_two_pow_le :
-    Fintype.card (D.GridIndex false 0 (2 ^ D.e)) ≤
-      2 * (3 ^ D.e' + 1 - 2 ^ D.e + 2 ^ D.e * (5 * 3 ^ D.e' + 1)) := by
-  have h1 := D.chainLength_le_rank
-  have h2 : Fintype.card (D.GridIndex false 0 (2 ^ D.e)) =
-      3 ^ D.e' + 2 ^ D.e * (5 * 3 ^ D.e') := by simp [D.card_gridIndex]
-  have h3 : 2 ^ D.e * (5 * 3 ^ D.e') + 2 ^ D.e = 2 ^ D.e * (5 * 3 ^ D.e' + 1) := by ring
-  omega
-
 /-! ### Expansion, gauge integrality, and archimedean size of `goodProjTranslate` on `lowerChain` -/
 
 section LowerChain
@@ -102,75 +91,12 @@ variable [IsCMField (P.hostField (22 * D.e))]
   {D} (T_types : D.TriangleTypes)
   {W' : Type*} [NormedAddCommGroup W'] [InnerProductSpace ℂ W'] [FiniteDimensional ℂ W'] {v : W'}
 
-/-- The lower chain read as a linear map into functions on `G_f(Y_m)`. -/
-private def lowerChainValue
-    {π : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))) W'}
-    (hπ : ∀ w : W',
-      Continuous fun z : infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e)) ↦
-        (π z w : W'))
-    (hu : π.IsUnitary) (hi : π.toRepresentation.IsIrreducible) (hv : ‖v‖ = 1)
-    (hμ : T_types.μ false 0 (2 ^ D.e) =
-      haarProb (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))))
-    (he : T_types.e false 0 (2 ^ D.e) = fun z ↦ (Module.finrank ℂ W' : ℂ) * ⟪v, π z v⟫_ℂ)
-    (υ : U →ₜ* Circle)
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
-    (hχ : ∀ j r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
-      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true j r x = 1)
-    (θ : ∀ j, W.spaceOfData
-      (pairSigns (D.gridSign false 0 0 (j + 1)) (D.gridSign false 0 0 j)) →L[ℂ] ℂ)
-    (hθ : ∀ j, ReproducingModel.IsLatticeInvariant
-      ((D.gridSpace W 0 false 0 j).hom (D.gridSpace W 0 false 0 (j + 1))).rationalVectors (θ j)) :
-    (D.gridSpace W 0 false 0 0).principalForms (T_types.μ false 0 0) (T_types.e false 0 0)
-        (fun w : D.auxiliaryPrimePlaces ↦ w.val) →ₗ[ℂ]
-      finiteAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e)) → W' :=
-  Submodule.subtype _ ∘ₗ Submodule.subtype _ ∘ₗ
-    lowerChain h₄ h₇ W T_types hπ hu hi hv hμ he υ ξ hχ θ hθ
-
-/-- `G₀`-equivariance of the lower chain on values: `s ∈ G₀` acts by right translation by an
-integral point `γ s` reducing to `diag(s_w, 1)` at each auxiliary place `w` and to `1` at each
-place of `ξ.modulus`. -/
-private theorem exists_lowerChainValue_principalRep_apply
-    {π : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))) W'}
-    (hπ : ∀ w : W',
-      Continuous fun z : infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e)) ↦
-        (π z w : W'))
-    (hu : π.IsUnitary) (hi : π.toRepresentation.IsIrreducible) (hv : ‖v‖ = 1)
-    (hμ : T_types.μ false 0 (2 ^ D.e) =
-      haarProb (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))))
-    (he : T_types.e false 0 (2 ^ D.e) = fun z ↦ (Module.finrank ℂ W' : ℂ) * ⟪v, π z v⟫_ℂ)
-    {e_υ : InfinitePlace E → ℤ} {υ : U →ₜ* Circle}
-    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) e_υ 1 υ)
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
-    (hχ : ∀ j r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
-      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true j r x = 1)
-    (θ : ∀ j, W.spaceOfData
-      (pairSigns (D.gridSign false 0 0 (j + 1)) (D.gridSign false 0 0 j)) →L[ℂ] ℂ)
-    (hθ : ∀ j, ReproducingModel.IsLatticeInvariant
-      ((D.gridSpace W 0 false 0 j).hom (D.gridSpace W 0 false 0 (j + 1))).rationalVectors (θ j)) :
-    ∃ γ : (∀ w : D.auxiliaryPrimePlaces,
-        GL (D.GridIndex false 0 0) (ResidueField (w.val.adicCompletionIntegers E))) →
-        integralAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e)),
-      (∀ t, ∀ w : D.auxiliaryPrimePlaces, residueProj E _ w.val (γ t) =
-        (D.lowerChainFirstBlock (2 ^ D.e)).extendGL _ (t w)) ∧
-      (∀ t, ∀ w ∈ ξ.modulus, residueProj E _ w (γ t) = 1) ∧
-      ∀ t z g, lowerChainValue h₄ h₇ W T_types hπ hu hi hv hμ he υ ξ hχ θ hθ
-          ((D.gridSpace W 0 false 0 0).principalRep (T_types.μ false 0 0) (T_types.e false 0 0)
-            (D.residuePi_auxiliaryPrimePlaces_surjective _) t z) g =
-        lowerChainValue h₄ h₇ W T_types hπ hu hi hv hμ he υ ξ hχ θ hθ z (g * (γ t).val) := by
-  choose γ hγC hγQ hγ using fun s ↦
-    exists_toRepresentation_lowerChain_eq_principalRep h₄ h₇ W T_types hπ hu hi hv hμ he hυ ξ
-      hχ θ hθ s
-  refine ⟨γ, hγC, hγQ, fun t z g ↦ ?_⟩
-  refine (congrArg (fun F ↦ F.val.val g) (hγ t z)).trans ?_
-  rw [Subrepresentation.coe_toRepresentation_apply, Representation.coe_coind_apply]
-  rfl
-
-/-- **Expansion of `lowerChain` on `goodProjTranslate`.** Assuming `υ` has trivial tame part at
-the chosen auxiliary places (`hυ`), there is a family of integral points `γ : G₀ → K₀(Y_m)`, with
-`γ t` reducing to `diag(t_w, 1)` at each auxiliary place `w` and to `1` at each place of
-`ξ.modulus`, such that for every `s ∈ G₀`, every principal-level form `z` on `Y₀`, and every
-`g ∈ G_f(Y_m)`, the value at `g` of `lowerChain (goodProjTranslate s z)` is the sum over `t ∈ G₀`
-of `(|G₀| · e₀(t)) • (lowerChain z)(g · γ(t · s))`. -/
+/-- **Expansion of `lowerChain` on `goodProjTranslate`.** Assuming `υ` has weight `e_υ` and trivial
+tame part, so is unramified at every finite place (`hυ`), there is a family of integral points
+`γ : G₀ → K₀(Y_m)`, with `γ t` reducing to `diag(t_w, 1)` at each auxiliary place `w` and to `1` at
+each place of `ξ.modulus`, such that for every `s ∈ G₀`, every principal-level form `z` on `Y₀`, and
+every `g ∈ G_f(Y_m)`, the value at `g` of `lowerChain (goodProjTranslate s z)` is the sum over
+`t ∈ G₀` of `(|G₀| · e₀(t)) • (lowerChain z)(g · γ(t · s))`. -/
 theorem exists_lowerChain_goodProjTranslate_apply
     [Fintype (∀ w : D.auxiliaryPrimePlaces,
       GL (D.GridIndex false 0 0) (ResidueField (w.val.adicCompletionIntegers E)))]
@@ -213,19 +139,20 @@ theorem exists_lowerChain_goodProjTranslate_apply
             (lowerChain h₄ h₇ W T_types hπ hu hi hv hμ he υ ξ hχ θ hθ z).val.val
               (g * (γ (t * s)).val) := by
   obtain ⟨γ, hγC, hγQ, hγ⟩ :=
-    exists_lowerChainValue_principalRep_apply h₄ h₇ W T_types hπ hu hi hv hμ he hυ ξ hχ θ hθ
+    exists_lowerChain_principalRep_apply h₄ h₇ W T_types hπ hu hi hv hμ he hυ ξ hχ θ hθ
   refine ⟨γ, hγC, hγQ, fun s z g ↦ ?_⟩
+  simp only [← lowerChainValue_apply] at hγ ⊢
   rw [coe_goodProjTranslate_apply, Nat.card_eq_fintype_card, Nat.cast_smul_eq_nsmul]
   exact Representation.lift_card_nsmul_asAlgebraHom_apply _
     (lowerChainValue h₄ h₇ W T_types hπ hu hi hv hμ he υ ξ hχ θ hθ) (γ := fun t ↦ (γ t).val)
     (D.goodIdempotent T _) s z (fun t g ↦ hγ t z g) g
 
 /-- **Gauge integrality under `goodProjTranslate`.** Let `W' = WeylCoord (fun _ ↦ n) μ` and let
-`eqv : D.GridIndex false 0 (2 ^ D.e) ≃ Fin n`. Assume `υ` has trivial tame part at the chosen
-auxiliary places (`hυ`). For any characters `T w`, prime `p`, normed field `F` over `ℚ_[p]`,
-embedding `j : ℂ →+* F`, scalar `c : ℂ`, `m`-fold twist `ξ`, and `s ∈ G₀`: if the scaled
-lower-chain lift `c • lowerChain ξ z` has Weyl gauge at most `1` at every finite adelic point `g`,
-then so does `c • lowerChain ξ (goodProjTranslate s z)`. -/
+`eqv : D.GridIndex false 0 (2 ^ D.e) ≃ Fin n`. Assume `υ` has weight `e_υ` and trivial tame part, so
+is unramified at every finite place (`hυ`). For any characters `T w`, prime `p`, normed field `F`
+over `ℚ_[p]`, embedding `j : ℂ →+* F`, scalar `c : ℂ`, `m`-fold twist `ξ`, and `s ∈ G₀`: if the
+scaled lower-chain lift `c • lowerChain ξ z` has Weyl gauge at most `1` at every finite adelic point
+`g`, then so does `c • lowerChain ξ (goodProjTranslate s z)`. -/
 theorem weylGauge_lowerChain_goodProjTranslate_le_one
     {n : ℕ} (eqv : D.GridIndex false 0 (2 ^ D.e) ≃ Fin n)
     (μ : InfinitePlace E → YoungDiagram) [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]
@@ -305,11 +232,12 @@ theorem weylGauge_lowerChain_goodProjTranslate_le_one
     exact h_int (g * (γ (t * s)).val)
 
 /-- **Archimedean class-sum bound for `goodProjTranslate` on `lowerChain`.** Assume each `T w` is
-injective on the relevant roots of unity (`hT`) and `υ` has trivial tame part at the chosen
-auxiliary places (`hυ`). At the trivial twist, for any `σ : ℂ ≃+* ℂ` and `σ`-semilinear map `c : W'
-→ₛₗ[σ.toRingHom] E'` into a complex seminormed space `E'`, if `‖c ((lowerChain 1 z) g)‖ ^ 2 ≤ exp
-B` for every finite adelic point `g`, then the class sum over `Γ(Y_m) \ G_f(Y_m) / J_1` of `‖c
-((lowerChain 1 (goodProjTranslate s z)) g)‖ ^ 2` is at most `exp (x ^ 99 + B)`. -/
+injective on the relevant roots of unity (`hT`) and `υ` has weight `e_υ` and trivial tame part, so
+is unramified at every finite place (`hυ`). At the trivial twist, for any `σ : ℂ ≃+* ℂ` and
+`σ`-semilinear map `c : W' →ₛₗ[σ.toRingHom] E'` into a complex seminormed space `E'`, if
+`‖c ((lowerChain 1 z) g)‖ ^ 2 ≤ exp B` for every finite adelic point `g`, then the class sum over
+`Γ(Y_m) \ G_f(Y_m) / J_1` of `‖c ((lowerChain 1 (goodProjTranslate s z)) g)‖ ^ 2` is at most
+`exp (x ^ 99 + B)`. -/
 theorem doubleCosetClassSum_norm_sq_lowerChain_goodProjTranslate_le
     {π : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))) W'}
     (hπ : ∀ w : W',
@@ -355,7 +283,8 @@ theorem doubleCosetClassSum_norm_sq_lowerChain_goodProjTranslate_le
       Real.exp ((x : ℝ) ^ 99 + B) := by
   obtain ⟨hfin_std, hclass_std⟩ :=
     D.finite_and_natCard_doubleCosetQuotient_standard_le_exp_of_principalUnitaryLevel_le
-      D.card_gridIndex_two_pow_le
+      ((Fintype.card_congr (D.lowerChainGridEquiv (2 ^ D.e))).symm.trans_le
+        ((D.card_lowerChainIndex_le le_rfl).trans (Nat.le_mul_of_pos_left _ zero_lt_two)))
       (D.principalUnitaryLevel_le_chainLevel_one (D.lowerChainBlockNumber (2 ^ D.e)))
   rw [D.finiteRationalPoints_gridSpace_eq_standard_of_le W (Nat.sub_le _ _)]
   let : Fintype (∀ w : D.auxiliaryPrimePlaces,
@@ -370,7 +299,8 @@ theorem doubleCosetClassSum_norm_sq_lowerChain_goodProjTranslate_le
         GL (Fin (3 ^ D.e')) (ResidueField (w.val.adicCompletionIntegers E))) :=
     Equiv.piCongrRight fun _ ↦ (GeneralLinearGroup.reindex _ e₀).toEquiv
   obtain ⟨γ, -, -, hγ⟩ :=
-    exists_lowerChainValue_principalRep_apply h₄ h₇ W T_types hπ hu hi hv hμ he hυ 1 hχ θ hθ
+    exists_lowerChain_principalRep_apply h₄ h₇ W T_types hπ hu hi hv hμ he hυ 1 hχ θ hθ
+  simp only [← lowerChainValue_apply] at hγ hB ⊢
   simp only [coe_goodProjTranslate_apply, Nat.card_eq_fintype_card, Nat.cast_smul_eq_nsmul]
   exact D.doubleCosetClassSum_norm_sq_lift_card_nsmul_asAlgebraHom_apply_le
     (fun w : D.auxiliaryPrimePlaces ↦ ResidueField (w.val.adicCompletionIntegers E))
