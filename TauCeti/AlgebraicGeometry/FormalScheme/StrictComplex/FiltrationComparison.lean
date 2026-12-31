@@ -87,8 +87,8 @@ theorem map_homologyClass_strictK0CodimFiltration [X.IsRegular] [X.HasResolution
   refine (map_homologyClass_strictK0CodimFiltration_le hd.dim_le i).antisymm
     (cohSupportedK0DimFiltration_le_iff.mpr fun 𝒦 h hft hi F hF ↦ ?_)
   obtain ⟨E, f, hE, hf⟩ := exists_strictComplexes_quasiIso_single hd.dim_lt_top hF
-  refine ⟨.of ⟨E, strictComplexes_anti h E hE⟩, of_mem_strictK0CodimFiltration h
-    ((toNat_sub_le_subschemeCodim_iff hd i).mpr hi) _ hE, ?_⟩
+  refine ⟨.of ⟨E, strictComplexes_anti h E hE⟩, strictK0CodimFiltration_le_iff.mp le_rfl 𝒦 h hft
+    ((toNat_sub_le_subschemeCodim_iff hd i).mpr hi) E hE, ?_⟩
   simpa using homologyClass_of_quasiIso_single (strictComplexes_anti h E hE)
     (cohSupported_anti h F hF) f
 

@@ -469,13 +469,8 @@ private theorem exists_hasSurjectiveCharts (𝒥 : X.IdealSheafData) (x : X) :
       (ringKrullDim_quotient_stalkIdeal_ker i z)
   have hU (z : ofSpf (A ⧸ 𝔞)) : (i ≫ j).hom.base z ∈ U := hbase z ▸ hjU (i.hom.base z)
   refine ⟨_, i ≫ j, U ⊓ ⟨_, hjo.isOpen_range⟩, ⟨hxU, hx⟩,
-    ⟨fun z ↦ ⟨A, _, _, _, _, A ⧸ 𝔞, _, _, _, _, Ideal.Quotient.mk 𝔞,
-      (QuotientRing.isOpenQuotientMap_mk 𝔞).continuous, 𝟙 _, j, Ideal.Quotient.mk_surjective, ?_,
-      hj, by simp [i], z,
-      by rw [InducedCategory.id_hom, LocallyRingedSpace.id_toHom, PresheafedSpace.id_base,
-        TopCat.id_app]⟩⟩, ?_, ?_, fun z ↦ ?_, fun z hz ↦ ?_⟩
-  · rw [forgetToLocallyRingedSpace.map_id]
-    infer_instance
+    (HasSurjectiveCharts.ofSpfMap_of_surjective _ Ideal.Quotient.mk_surjective)
+      |>.comp_of_isOpenImmersion j, ?_, ?_, fun z ↦ ?_, fun z hz ↦ ?_⟩
   · rw [InducedCategory.comp_hom, LocallyRingedSpace.comp_base, TopCat.coe_comp]
     exact hjo.isInducing.comp
       (LocallyRingedSpace.IsClosedImmersion.isClosedEmbedding i.hom).isInducing
@@ -496,6 +491,23 @@ private theorem exists_hasSurjectiveCharts (𝒥 : X.IdealSheafData) (x : X) :
 
 variable {x y : X}
 
+/-- A specialisation `x ⤳ y` between points of `V(𝒥)` lifts to a formal scheme `Z ⟶ X` with
+surjective charts, whose local ring at the lift of `x` has at least the dimension of that of `V(𝒥)`
+at `x`, and whose local ring at the lift of `y` has the dimension of that of `V(𝒥)` at `y`. -/
+private theorem exists_hasSurjectiveCharts_of_specializes (h : x ⤳ y)
+    (hx : 𝒥.stalkIdeal (R := X.sheaf) x ≠ ⊤) :
+    ∃ (Z : FormalScheme.{u}) (f : Z ⟶ X) (z w : Z), HasSurjectiveCharts f ∧ z ⤳ w ∧
+      f.hom.base z = x ∧ f.hom.base w = y ∧
+      ringKrullDim (X.presheaf.stalk x ⧸ 𝒥.stalkIdeal (R := X.sheaf) x) ≤
+        ringKrullDim (Z.presheaf.stalk z) ∧
+      ringKrullDim (X.presheaf.stalk y ⧸ 𝒥.stalkIdeal (R := X.sheaf) y) =
+        ringKrullDim (Z.presheaf.stalk w) := by
+  have hy := h.mem_closed (isClosed_setOf_stalkIdeal_ne_top (R := X.sheaf) (N := 𝒥)) hx
+  obtain ⟨Z, f, U, hyU, hf, hind, hr, hd, hd'⟩ := 𝒥.exists_hasSurjectiveCharts y
+  obtain ⟨z, rfl⟩ := hr x (h.mem_open U.isOpen hyU) hx
+  obtain ⟨w, rfl⟩ := hr y hyU hy
+  exact ⟨Z, f, z, w, hf, hind.specializes_iff.mp h, rfl, rfl, hd z, (hd w).antisymm (hd' w rfl)⟩
+
 /-- On a locally noetherian formal scheme, the dimension of the local rings of `V(𝒥)` does not
 decrease under specialisation. -/
 theorem ringKrullDim_quotient_stalkIdeal_le_of_specializes (h : x ⤳ y) :
@@ -503,13 +515,9 @@ theorem ringKrullDim_quotient_stalkIdeal_le_of_specializes (h : x ⤳ y) :
       ringKrullDim (X.presheaf.stalk y ⧸ 𝒥.stalkIdeal (R := X.sheaf) y) := by
   by_cases hx : 𝒥.stalkIdeal (R := X.sheaf) x = ⊤
   · exact (ringKrullDim_quotient_stalkIdeal_eq_bot_iff.mpr hx).trans_le bot_le
-  have hy := h.mem_closed (isClosed_setOf_stalkIdeal_ne_top (R := X.sheaf) (N := 𝒥)) hx
-  obtain ⟨Z, f, U, hyU, hf, hind, hr, hd, hd'⟩ := 𝒥.exists_hasSurjectiveCharts y
-  obtain ⟨z, rfl⟩ := hr x (h.mem_open U.isOpen hyU) hx
-  obtain ⟨w, rfl⟩ := hr y hyU hy
+  obtain ⟨Z, f, z, w, hf, hzw, -, -, hd, hd'⟩ := exists_hasSurjectiveCharts_of_specializes h hx
   have := hf.isLocallyNoetherian
-  exact (hd z).trans ((ringKrullDim_stalk_le_of_specializes (hind.specializes_iff.mp h)).trans
-    (hd' w rfl))
+  exact (hd.trans (ringKrullDim_stalk_le_of_specializes hzw)).trans_eq hd'.symm
 
 /-- On a locally noetherian formal scheme, the local codimension of `V(𝒥)` does not increase under
 specialisation to a point where `X` is Cohen–Macaulay. -/
@@ -517,12 +525,9 @@ theorem subschemeLocalCodim_le_of_specializes (h : x ⤳ y)
     (hx : 𝒥.stalkIdeal (R := X.sheaf) x ≠ ⊤) [Ring.IsCohenMacaulay (X.presheaf.stalk y)] :
     𝒥.subschemeLocalCodim y ≤ 𝒥.subschemeLocalCodim x := by
   have hy := h.mem_closed (isClosed_setOf_stalkIdeal_ne_top (R := X.sheaf) (N := 𝒥)) hx
-  obtain ⟨Z, f, U, hyU, hf, hind, hr, hd, hd'⟩ := 𝒥.exists_hasSurjectiveCharts y
-  obtain ⟨z, rfl⟩ := hr x (h.mem_open U.isOpen hyU) hx
-  obtain ⟨w, rfl⟩ := hr y hyU hy
-  rw [subschemeLocalCodim_eq_localCodim hy ((hd w).antisymm (hd' w rfl))]
-  exact (hf.localCodim_le_of_specializes (hind.specializes_iff.mp h)).trans
-    (localCodim_le_subschemeLocalCodim hx (hd z))
+  obtain ⟨Z, f, z, w, hf, hzw, rfl, rfl, hd, hd'⟩ := exists_hasSurjectiveCharts_of_specializes h hx
+  rw [subschemeLocalCodim_eq_localCodim hy hd']
+  exact (hf.localCodim_le_of_specializes hzw).trans (localCodim_le_subschemeLocalCodim hx hd)
 
 end Charts
 

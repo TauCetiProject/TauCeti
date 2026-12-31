@@ -41,6 +41,8 @@ property, also when `i > d`.
 ## Main results
 
 * `strictK0CodimFiltration_antitone`: the filtration is descending.
+* `of_mem_strictK0CodimFiltration`: if `𝒥` is of finite type, a strict complex with support in
+  codimension at least `r` has its class in `Fʳ K₀^Y(X)`.
 * `strictK0CodimFiltration_eq_top`: if `𝒥` is of finite type, `Fʳ K₀^Y(X)` is the whole group if
   `Y` has codimension at least `r`, in particular for `r ≤ 0`
   (`strictK0CodimFiltration_eq_top_of_nonpos`).
@@ -98,23 +100,30 @@ theorem strictK0CodimFiltration_le_iff {r : ℤ} {H : AddSubgroup (StrictK0 𝒥
   rintro H' _ ⟨E, ⟨𝒦, h, hft, hr, hE⟩, rfl⟩
   exact H' 𝒦 h hft hr E.obj hE
 
-/-- The class of a strict complex with support in a closed formal subscheme `V(𝒦) ⊆ Y` of
-codimension at least `r` lies in `Fʳ K₀^Y(X)`. -/
-theorem of_mem_strictK0CodimFiltration [𝒦.toSheafOfModules.IsFiniteType] (h : 𝒥 ≤ 𝒦) {r : ℤ}
-    (hr : (r.toNat : ℕ∞) ≤ 𝒦.subschemeCodim) (E : 𝒥.strictComplexes.FullSubcategory)
-    (hE : 𝒦.strictComplexes E.obj) : .of E ∈ strictK0CodimFiltration 𝒥 r :=
-  strictK0CodimFiltration_le_iff.mp le_rfl 𝒦 h ‹_› hr E.obj hE
+/-- **Complexes with small support.** If `𝒥` and `𝒦` are of finite type, the class of a strict
+complex with support in `Y` lies in `Fʳ K₀^Y(X)` if the complex also has support in the closed
+formal subscheme `V(𝒦)` of `X`, of codimension at least `r`. It is not required that `V(𝒦)` be
+contained in `Y`. -/
+theorem of_mem_strictK0CodimFiltration [𝒥.toSheafOfModules.IsFiniteType]
+    [𝒦.toSheafOfModules.IsFiniteType] {r : ℤ} (hr : (r.toNat : ℕ∞) ≤ 𝒦.subschemeCodim)
+    (E : 𝒥.strictComplexes.FullSubcategory) (hE : 𝒦.strictComplexes E.obj) :
+    .of E ∈ strictK0CodimFiltration 𝒥 r :=
+  have ⟨hb, hf, h𝒥⟩ := strictComplexes_iff.mp E.property
+  strictK0CodimFiltration_le_iff.mp le_rfl (𝒦 ⊔ 𝒥) le_sup_right inferInstance
+    (hr.trans (subschemeCodim_mono le_sup_left)) E.obj (strictComplexes_iff.mpr
+      ⟨hb, hf, fun n ↦ formallySupported_sup.ge _ ⟨(strictComplexes_iff.mp hE).2.2 n, h𝒥 n⟩⟩)
 
 /-- The classes with support in a closed formal subscheme `V(𝒦) ⊆ Y` of codimension at least `r`
 lie in `Fʳ K₀^Y(X)`. -/
 theorem range_strictK0Enlarge_le_strictK0CodimFiltration
-    [EssentiallySmall.{w'} 𝒦.strictComplexes.FullSubcategory] [𝒦.toSheafOfModules.IsFiniteType]
+    [EssentiallySmall.{w'} 𝒦.strictComplexes.FullSubcategory]
+    [h𝒦 : 𝒦.toSheafOfModules.IsFiniteType]
     (h : 𝒥 ≤ 𝒦) {r : ℤ} (hr : (r.toNat : ℕ∞) ≤ 𝒦.subschemeCodim) :
     (strictK0Enlarge h).range ≤ strictK0CodimFiltration 𝒥 r := by
   rintro _ ⟨x, rfl⟩
   obtain ⟨E, rfl⟩ := QuasiIsoK0.of_surjective x
   rw [strictK0Enlarge_of]
-  exact of_mem_strictK0CodimFiltration h hr _ E.property
+  exact strictK0CodimFiltration_le_iff.mp le_rfl 𝒦 h h𝒦 hr E.obj E.property
 
 /-- **The codimension filtration as a sum of images.** The subgroup `Fʳ K₀^Y(X)` is the sum of the
 images of `K₀^Z(X) →+ K₀^Y(X)` over the closed formal subschemes `Z ⊆ Y` with codimension at least
@@ -157,8 +166,8 @@ theorem mem_strictK0CodimFiltration_iff [𝒥.toSheafOfModules.IsFiniteType]
     x ∈ strictK0CodimFiltration 𝒥 r ↔ ∃ E : 𝒥.strictComplexes.FullSubcategory,
       (∃ 𝒦 : X.IdealSheafData, 𝒥 ≤ 𝒦 ∧ 𝒦.toSheafOfModules.IsFiniteType ∧
         (r.toNat : ℕ∞) ≤ 𝒦.subschemeCodim ∧ 𝒦.strictComplexes E.obj) ∧ .of E = x := by
-  refine ⟨fun hx ↦ ?_, fun ⟨E, ⟨𝒦, h, _, hr, hE⟩, hx⟩ ↦
-    hx ▸ of_mem_strictK0CodimFiltration h hr E hE⟩
+  refine ⟨fun hx ↦ ?_, fun ⟨E, ⟨𝒦, _, _, hr, hE⟩, hx⟩ ↦
+    hx ▸ of_mem_strictK0CodimFiltration hr E hE⟩
   obtain ⟨𝒦, h, hft, hr, y, rfl⟩ :=
     mem_strictK0CodimFiltration_iff_exists_mem_range.{w, u + 1}.mp hx
   obtain ⟨E, rfl⟩ := QuasiIsoK0.of_surjective y
@@ -168,8 +177,8 @@ theorem mem_strictK0CodimFiltration_iff [𝒥.toSheafOfModules.IsFiniteType]
 theorem strictK0CodimFiltration_antitone (𝒥 : X.IdealSheafData)
     [EssentiallySmall.{w} 𝒥.strictComplexes.FullSubcategory] :
     Antitone (strictK0CodimFiltration 𝒥) := fun _ _ hrs ↦
-  strictK0CodimFiltration_le_iff.mpr fun _ h _ hs _ hE ↦ of_mem_strictK0CodimFiltration h
-    ((Nat.cast_le.mpr (Int.toNat_le_toNat hrs)).trans hs) _ hE
+  strictK0CodimFiltration_le_iff.mpr fun 𝒦 h hft hs ↦ strictK0CodimFiltration_le_iff.mp le_rfl 𝒦 h
+    hft ((Nat.cast_le.mpr (Int.toNat_le_toNat hrs)).trans hs)
 
 /-- If `𝒥` is of finite type, `Fʳ K₀^Y(X)` is the whole group `K₀^Y(X)` if `Y` has codimension at
 least `r`. -/
@@ -177,7 +186,7 @@ theorem strictK0CodimFiltration_eq_top [𝒥.toSheafOfModules.IsFiniteType] {r :
     (hr : (r.toNat : ℕ∞) ≤ 𝒥.subschemeCodim) : strictK0CodimFiltration 𝒥 r = ⊤ :=
   top_le_iff.mp fun x _ ↦
     have ⟨E, hE⟩ := QuasiIsoK0.of_surjective x
-    hE ▸ of_mem_strictK0CodimFiltration le_rfl hr E E.property
+    hE ▸ of_mem_strictK0CodimFiltration hr E E.property
 
 /-- If `𝒥` is of finite type, `F⁰ K₀^Y(X)` is the whole group `K₀^Y(X)`, and so are the steps of
 negative index. -/
@@ -204,9 +213,9 @@ both sides. -/
 theorem map_strictK0Enlarge_strictK0CodimFiltration_le (h : 𝒦 ≤ 𝒥) (r : ℤ) :
     (strictK0CodimFiltration 𝒥 r).map (strictK0Enlarge h) ≤ strictK0CodimFiltration 𝒦 r := by
   refine AddSubgroup.map_le_iff_le_comap.mpr
-    (strictK0CodimFiltration_le_iff.mpr fun ℒ hℒ _ hr E hE ↦ ?_)
+    (strictK0CodimFiltration_le_iff.mpr fun ℒ hℒ hft hr E hE ↦ ?_)
   rw [AddSubgroup.mem_comap, strictK0Enlarge_of]
-  exact of_mem_strictK0CodimFiltration (h.trans hℒ) hr _ hE
+  exact strictK0CodimFiltration_le_iff.mp le_rfl ℒ (h.trans hℒ) hft hr E hE
 
 /-! ### The graded pieces -/
 
