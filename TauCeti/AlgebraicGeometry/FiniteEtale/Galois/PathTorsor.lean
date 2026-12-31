@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
 public import TauCeti.CategoryTheory.Category.Basic
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Functoriality
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Functoriality.Path
 public import TauCeti.CategoryTheory.Galois.IsoTopology
 public import TauCeti.GroupTheory.GroupExtension.NonabelianH1
 public import TauCeti.GroupTheory.GroupExtension.Of.Surjective
@@ -24,8 +24,10 @@ and the fundamental group `π₁(S, y)` is the absolute Galois group of `k`.
 An **arithmetic path** from `b` to `a` (`TauCeti.FiniteEtaleScheme.ArithmeticPath`) is an étale
 path `γ : fiber (y ≫ b) ≅ fiber (y ≫ a)` in `T` whose image in `S` (`mapFiberIso`) is the constant
 path at `y`. Equivalently, on a finite étale cover pulled back from `S`, `γ` is the identity once
-the fibres at `y ≫ b` and `y ≫ a` are both identified with the fibre at `y`. For a geometrically
-connected `k`-scheme these are the étale paths of `X ×_k k^s`.
+the fibres at `y ≫ b` and `y ≫ a` are both identified with the fibre at `y`. For a quasi-compact,
+quasi-separated, geometrically connected `k`-scheme `X`, the arithmetic exact sequence (Stacks,
+tag 0BTX) identifies these with the étale paths of `X ×_k k^s`; this identification is not proved
+here.
 
 Write `s_b = mapAutFiber b` and `s_a = mapAutFiber a` for the sections of
 `π₁(T, y ≫ b) → π₁(S, y)` and `π₁(T, y ≫ a) → π₁(S, y)` given by `b` and `a`, and `N_b` for the
@@ -41,7 +43,8 @@ Its class in continuous nonabelian `H¹(π₁(S, y), N_b)` (`TauCeti.NonabelianH
 path class of `a` relative to `b` of nonabelian Chabauty. It is computed by **transport**: an
 arithmetic path `γ` moves the section `s_a` to the section
 `t_γ(σ) = γ⁻¹ ∘ s_a(σ) ∘ γ` of `π₁(T, y ≫ b) → π₁(S, y)`
-(`TauCeti.FiniteEtaleScheme.ArithmeticPath.transport`), and the cocycle of the point `γ` is the
+(`TauCeti.FiniteEtaleScheme.ArithmeticPath.transport`, the section `mapAutFiberSection` of `a`
+along `γ⁻¹`), and the cocycle of the point `γ` is the
 difference cocycle `σ ↦ t_γ(σ) s_b(σ)⁻¹` of `t_γ` relative to `s_b`
 (`TauCeti.FiniteEtaleScheme.ArithmeticPath.ofPoint_eq_toCocycleOf`). Hence the class of the
 torsor is the class of `t_γ` in the classification of sections by `H¹`
@@ -63,14 +66,24 @@ conjugate to `s_b` by an element of `N_b`
 
 ## Main results
 
-* `TauCeti.FiniteEtaleScheme.ArithmeticPath.instNonempty`: arithmetic paths exist when `T` is
-  connected.
+* `TauCeti.FiniteEtaleScheme.ArithmeticPath.nonempty_iff`: arithmetic paths from `b` to `a` exist
+  exactly when étale paths from `y ≫ b` to `y ≫ a` do, and
+  `TauCeti.FiniteEtaleScheme.ArithmeticPath.instNonempty`: they exist when `T` is connected.
+* `TauCeti.FiniteEtaleScheme.ArithmeticPath.isClosedEmbedding_iso`: the arithmetic paths form a
+  closed subspace of the étale paths; they are compact, Hausdorff and totally disconnected, and so
+  is the geometric kernel (`TauCeti.FiniteEtaleScheme.isClosed_geometricKernel`).
 * `TauCeti.FiniteEtaleScheme.ArithmeticPath.instIsSemilinearTorsor`: the arithmetic paths form a
   topological `N_b`-torsor with a continuous semilinear action of `π₁(S, y)`.
 * `TauCeti.FiniteEtaleScheme.ArithmeticPath.smul_eq_self_iff`: `σ` fixes `γ` exactly when `γ`
   carries `s_b(σ)` to `s_a(σ)`.
+* `TauCeti.FiniteEtaleScheme.ArithmeticPath.transport_eq_mapAutFiberSection`: the transported
+  section is a section `mapAutFiberSection`.
 * `TauCeti.FiniteEtaleScheme.ArithmeticPath.transport_op_smul`: changing the path by `n ∈ N_b`
-  conjugates the transported section by `n`.
+  conjugates the transported section by `n`, and
+  `TauCeti.FiniteEtaleScheme.ArithmeticPath.isConj_transport`: the transported sections along any
+  two arithmetic paths are `N_b`-conjugate.
+* `TauCeti.FiniteEtaleScheme.ArithmeticPath.coe_ofPoint_apply`: the cocycle of an arithmetic path
+  `γ` is `σ ↦ t_γ(σ) s_b(σ)⁻¹`.
 * `TauCeti.FiniteEtaleScheme.ArithmeticPath.ofTorsor_eq_continuousNonabelianH1Equiv_mk`: the class
   of the torsor is the class of any transported section.
 * `TauCeti.FiniteEtaleScheme.ArithmeticPath.exists_forall_smul_eq_iff_isConj`: a fixed arithmetic
@@ -99,14 +112,6 @@ section Section
 
 variable (f : T ⟶ S) {b : S ⟶ T} (hb : b ≫ f = 𝟙 S) (y : Spec (.of Ω) ⟶ S)
 
-/-- The homomorphism of fundamental groups induced by a section `b` of `f` is a section of the
-homomorphism induced by `f`. -/
-@[simp]
-theorem mapAutFiber_mapAutFiber_of_comp_eq_id (σ : Aut (fiber y)) :
-    mapAutFiber f (Category.comp_comp_eq_of_comp_eq_id y hb) (mapAutFiber b rfl σ) = σ := by
-  rw [mapAutFiber_mapAutFiber hb rfl _ (Category.comp_id y), mapAutFiber_id]
-  simp
-
 /-- The **geometric kernel** `N_b`: the kernel of the homomorphism `π₁(T, y ≫ b) → π₁(S, y)`
 induced by `f`, at the image `y ≫ b` of `y` under a section `b` of `f`. -/
 def geometricKernel : Subgroup (Aut (fiber (y ≫ b))) :=
@@ -117,6 +122,15 @@ variable {f hb y} in
 theorem mem_geometricKernel_iff {σ : Aut (fiber (y ≫ b))} :
     σ ∈ geometricKernel f hb y ↔ mapAutFiber f (Category.comp_comp_eq_of_comp_eq_id y hb) σ = 1 :=
   Iff.rfl
+
+/-- The geometric kernel is closed. -/
+theorem isClosed_geometricKernel :
+    IsClosed (geometricKernel f hb y : Set (Aut (fiber (y ≫ b)))) := by
+  rw [geometricKernel, MonoidHom.coe_ker]
+  exact isClosed_singleton.preimage (mapAutFiber f _).continuous
+
+instance : CompactSpace (geometricKernel f hb y) :=
+  isCompact_iff_compactSpace.1 (isClosed_geometricKernel f hb y).isCompact
 
 instance : (geometricKernel f hb y).Normal :=
   MonoidHom.normal_ker (mapAutFiber f (Category.comp_comp_eq_of_comp_eq_id y hb)).toMonoidHom
@@ -146,7 +160,7 @@ def sectionExtension :
     GroupExtension (geometricKernel f hb y) (Aut (fiber (y ≫ b))) (Aut (fiber y)) :=
   GroupExtension.ofSurjective
     (f := (mapAutFiber f (Category.comp_comp_eq_of_comp_eq_id y hb)).toMonoidHom)
-    fun σ ↦ ⟨mapAutFiber b rfl σ, mapAutFiber_mapAutFiber_of_comp_eq_id f hb y σ⟩
+    fun σ ↦ ⟨mapAutFiber b rfl σ, mapAutFiber_mapAutFiber_of_comp_eq_id hb rfl _ σ⟩
 
 /-- The inclusion of `sectionExtension f hb y` is the inclusion of the geometric kernel. -/
 @[simp]
@@ -171,7 +185,7 @@ def sectionSplitting : (sectionExtension f hb y).Splitting where
   toMonoidHom := (mapAutFiber b rfl).toMonoidHom
   rightInverse_rightHom σ := by
     rw [sectionExtension_rightHom]
-    exact mapAutFiber_mapAutFiber_of_comp_eq_id f hb y σ
+    exact mapAutFiber_mapAutFiber_of_comp_eq_id hb rfl _ σ
 
 @[simp]
 theorem sectionSplitting_apply (σ : Aut (fiber y)) :
@@ -184,7 +198,7 @@ theorem continuous_sectionSplitting : Continuous (sectionSplitting f hb y) :=
 
 /-- The action of `π₁(S, y)` on `N_b` is conjugation through the splitting `s_b`, as required by
 the classification of splittings by `H¹`. -/
-theorem smul_eq_conjAct (σ : Aut (fiber y)) (n : geometricKernel f hb y) :
+theorem smul_geometricKernel_eq_conjAct (σ : Aut (fiber y)) (n : geometricKernel f hb y) :
     σ • n = (sectionExtension f hb y).conjAct (sectionSplitting f hb y σ) n :=
   (sectionExtension f hb y).inl_injective <| by
     rw [GroupExtension.inl_conjAct_comm, sectionExtension_inl, sectionExtension_inl,
@@ -284,16 +298,23 @@ instance [Nonempty (ArithmeticPath f ha hb y)] :
   sdiv_smul' γ δ := ArithmeticPath.ext <| by simp
   smul_sdiv' n γ := unop_injective <| Subtype.ext <| Aut.ext <| by simp
 
-/-- **Arithmetic paths exist when `T` is connected**: correct any étale path from `y ≫ b` to
-`y ≫ a` by the image under `b` of the inverse of its image in `S`. -/
-instance instNonempty [PreconnectedSpace T] : Nonempty (ArithmeticPath f ha hb y) := by
-  obtain ⟨γ⟩ := nonempty_fiber_iso (y ≫ b) (y ≫ a)
+/-- **Arithmetic paths from `b` to `a` exist exactly when étale paths from `y ≫ b` to `y ≫ a`
+do.** -/
+theorem nonempty_iff :
+    Nonempty (ArithmeticPath f ha hb y) ↔ Nonempty (fiber (y ≫ b) ≅ fiber (y ≫ a)) := by
+  refine ⟨fun ⟨γ⟩ ↦ ⟨γ.iso⟩, fun ⟨γ⟩ ↦ ?_⟩
+  -- Correct `γ` by the image under `b` of the inverse of its image in `S`.
   let τ : Aut (fiber y) := .of (mapFiberIso f (Category.comp_comp_eq_of_comp_eq_id y hb)
     (Category.comp_comp_eq_of_comp_eq_id y ha) γ)
   refine ⟨⟨(mapAutFiber b rfl τ⁻¹).asIso ≪≫ γ, ?_⟩⟩
   rw [mapFiberIso_trans f _ (Category.comp_comp_eq_of_comp_eq_id y hb), ← mapAutFiber_apply_asIso,
-    mapAutFiber_mapAutFiber_of_comp_eq_id f hb]
+    mapAutFiber_mapAutFiber_of_comp_eq_id hb rfl]
   exact Iso.symm_self_id _
+
+/-- **Arithmetic paths exist when `T` is connected**: any two sections `a`, `b` of `f` are joined
+by an étale path in `T` whose image in `S` is the constant path at `y`. -/
+instance instNonempty [PreconnectedSpace T] : Nonempty (ArithmeticPath f ha hb y) :=
+  nonempty_iff.2 (nonempty_fiber_iso _ _)
 
 /-! ### Topology -/
 
@@ -310,16 +331,57 @@ theorem isInducing_iso : Topology.IsInducing (iso : ArithmeticPath f ha hb y →
 theorem continuous_iso : Continuous (iso : ArithmeticPath f ha hb y → _) :=
   isInducing_iso.continuous
 
+/-- The topology of arithmetic paths is that of a subspace of the étale paths. -/
+theorem isEmbedding_iso : Topology.IsEmbedding (iso : ArithmeticPath f ha hb y → _) :=
+  ⟨isInducing_iso, fun _ _ ↦ ArithmeticPath.ext⟩
+
+instance : T2Space (ArithmeticPath f ha hb y) :=
+  T2Space.of_injective_continuous (fun _ _ ↦ ArithmeticPath.ext) continuous_iso
+
+instance : TotallyDisconnectedSpace (ArithmeticPath f ha hb y) :=
+  isEmbedding_iso.isTotallyDisconnected_range.mp
+    (isTotallyDisconnected_of_totallyDisconnectedSpace _)
+
+/-- The inverse of an arithmetic path depends continuously on it. -/
+@[fun_prop]
+theorem continuous_symm :
+    Continuous (symm : ArithmeticPath f ha hb y → ArithmeticPath f hb ha y) :=
+  isInducing_iso.continuous_iff.2 <| continuous_iso.isoSymm.congr fun γ ↦ (symm_iso γ).symm
+
+/-- The composite of two arithmetic paths depends continuously on them. -/
+theorem continuous_trans {c : S ⟶ T} {hc : c ≫ f = 𝟙 S} :
+    Continuous fun p : ArithmeticPath f ha hb y × ArithmeticPath f hc ha y ↦ p.1.trans p.2 :=
+  isInducing_iso.continuous_iff.2 <| ((continuous_iso.comp continuous_fst).isoTrans
+    (continuous_iso.comp continuous_snd)).congr fun p ↦ (trans_iso p.1 p.2).symm
+
 instance : ContinuousSMul (geometricKernel f hb y)ᵐᵒᵖ (ArithmeticPath f ha hb y) where
   continuous_smul := isInducing_iso.continuous_iff.2 <|
-    (continuous_asIso.comp (continuous_subtypeVal.comp
-      (continuous_unop.comp continuous_fst))).isoTrans (continuous_iso.comp continuous_snd)
+    ((continuous_autAsIso.comp (continuous_subtypeVal.comp
+      (continuous_unop.comp continuous_fst))).isoTrans (continuous_iso.comp continuous_snd)).congr
+        fun p ↦ (iso_op_smul p.1 p.2).symm
 
 instance [Nonempty (ArithmeticPath f ha hb y)] :
     IsTopologicalTorsor (ArithmeticPath f ha hb y) where
-  continuous_sdiv := continuous_op.comp <| Continuous.subtype_mk
-    (continuous_of.comp ((continuous_iso.comp continuous_fst).isoTrans
-      (continuous_iso.comp continuous_snd).isoSymm)) _
+  continuous_sdiv := by
+    have h : Continuous fun p : ArithmeticPath f ha hb y × ArithmeticPath f ha hb y ↦
+        ((p.1 /ₛ p.2).unop : Aut (fiber (y ≫ b))) :=
+      (continuous_autOf.comp ((continuous_iso.comp continuous_fst).isoTrans
+        (continuous_iso.comp continuous_snd).isoSymm)).congr fun p ↦ (coe_unop_sdiv p.1 p.2).symm
+    exact continuous_op.comp (Topology.IsInducing.subtypeVal.continuous_iff.2 h)
+
+/-- The space of arithmetic paths is compact. -/
+instance : CompactSpace (ArithmeticPath f ha hb y) := by
+  rcases isEmpty_or_nonempty (ArithmeticPath f ha hb y) with h | h
+  · infer_instance
+  · -- The arithmetic paths are the orbit of any one `γ` under the compact group `N_b`.
+    obtain ⟨γ⟩ := id h
+    exact Function.Surjective.compactSpace (f := fun n : (geometricKernel f hb y)ᵐᵒᵖ ↦ n • γ)
+      (continuous_id.smul continuous_const) fun δ ↦ ⟨δ /ₛ γ, sdiv_smul δ γ⟩
+
+/-- The arithmetic paths form a closed subspace of the étale paths. -/
+theorem isClosedEmbedding_iso :
+    Topology.IsClosedEmbedding (iso : ArithmeticPath f ha hb y → _) :=
+  continuous_iso.isClosedEmbedding fun _ _ ↦ ArithmeticPath.ext
 
 /-! ### The action of the fundamental group of `S` -/
 
@@ -332,7 +394,8 @@ instance : SMul (Aut (fiber y)) (ArithmeticPath f ha hb y) where
         rw [mapFiberIso_trans f _ (Category.comp_comp_eq_of_comp_eq_id y hb),
           mapFiberIso_trans f _ (Category.comp_comp_eq_of_comp_eq_id y ha),
           ← mapAutFiber_apply_asIso, ← mapAutFiber_apply_asIso, γ.mapFiberIso_iso, map_inv,
-          mapAutFiber_mapAutFiber_of_comp_eq_id f hb, mapAutFiber_mapAutFiber_of_comp_eq_id f ha]
+          mapAutFiber_mapAutFiber_of_comp_eq_id hb rfl,
+          mapAutFiber_mapAutFiber_of_comp_eq_id ha rfl]
         simp }
 
 @[simp]
@@ -346,9 +409,39 @@ instance : MulAction (Aut (fiber y)) (ArithmeticPath f ha hb y) where
 
 instance : ContinuousSMul (Aut (fiber y)) (ArithmeticPath f ha hb y) where
   continuous_smul := isInducing_iso.continuous_iff.2 <|
-    (continuous_asIso.comp ((mapAutFiber b rfl).continuous.comp continuous_fst).inv).isoTrans
+    ((continuous_autAsIso.comp ((mapAutFiber b rfl).continuous.comp continuous_fst).inv).isoTrans
       ((continuous_iso.comp continuous_snd).isoTrans
-        (continuous_asIso.comp ((mapAutFiber a rfl).continuous.comp continuous_fst)))
+        (continuous_autAsIso.comp ((mapAutFiber a rfl).continuous.comp continuous_fst)))).congr
+          fun p ↦ (iso_smul p.1 p.2).symm
+
+/-- `π₁(S, y)` fixes the constant arithmetic path. -/
+@[simp]
+theorem smul_refl (σ : Aut (fiber y)) : σ • refl f hb y = refl f hb y :=
+  ArithmeticPath.ext <| by
+    ext1
+    simp [Aut.inv_asIso]
+
+/-- The action of `π₁(S, y)` commutes with inversion of arithmetic paths. -/
+theorem smul_symm (σ : Aut (fiber y)) (γ : ArithmeticPath f ha hb y) :
+    σ • γ.symm = (σ • γ).symm :=
+  ArithmeticPath.ext <| by
+    ext1
+    simp [Aut.inv_asIso]
+
+/-- The action of `π₁(S, y)` commutes with composition of arithmetic paths. -/
+theorem smul_trans {c : S ⟶ T} {hc : c ≫ f = 𝟙 S} (σ : Aut (fiber y))
+    (γ : ArithmeticPath f ha hb y) (δ : ArithmeticPath f hc ha y) :
+    σ • γ.trans δ = (σ • γ).trans (σ • δ) :=
+  ArithmeticPath.ext <| by
+    ext1
+    simp [Aut.inv_asIso]
+
+/-- The action of `N_b` on the first path of a composite is its action on the composite. -/
+@[simp]
+theorem op_smul_trans {c : S ⟶ T} {hc : c ≫ f = 𝟙 S} (n : (geometricKernel f hb y)ᵐᵒᵖ)
+    (γ : ArithmeticPath f ha hb y) (δ : ArithmeticPath f hc ha y) :
+    (n • γ).trans δ = n • γ.trans δ :=
+  ArithmeticPath.ext <| by simp
 
 /-- **The action of `π₁(S, y)` on arithmetic paths is semilinear** for its action on the
 geometric kernel by conjugation through `s_b`. -/
@@ -372,41 +465,68 @@ theorem smul_eq_self_iff {σ : Aut (fiber y)} {γ : ArithmeticPath f ha hb y} :
 /-! ### Transport of sections -/
 
 /-- The **transport** of the section `s_a` along an arithmetic path `γ` from `b` to `a`:
-the splitting `σ ↦ γ⁻¹ ∘ s_a(σ) ∘ γ` of `π₁(T, y ≫ b) → π₁(S, y)`. -/
+the splitting `σ ↦ γ⁻¹ ∘ s_a(σ) ∘ γ` of `π₁(T, y ≫ b) → π₁(S, y)`, that is, the homomorphism
+`mapAutFiberPath a rfl γ⁻¹`. -/
 def transport (γ : ArithmeticPath f ha hb y) :
     (sectionExtension f hb y).Splitting where
-  toMonoidHom := γ.iso.symm.conjAut.toMonoidHom.comp (mapAutFiber a rfl).toMonoidHom
+  toMonoidHom := (mapAutFiberPath a rfl γ.iso.symm).toMonoidHom
   rightInverse_rightHom σ := by
-    have h := mapAutFiber_conjAut f (Category.comp_comp_eq_of_comp_eq_id y ha)
-      (Category.comp_comp_eq_of_comp_eq_id y hb) γ.iso.symm (mapAutFiber a rfl σ)
-    rw [mapFiberIso_symm, γ.mapFiberIso_iso, mapAutFiber_mapAutFiber_of_comp_eq_id f ha] at h
     rw [sectionExtension_rightHom]
-    refine h.trans ?_
+    refine (mapAutFiber_mapAutFiberPath a rfl ha (Category.comp_comp_eq_of_comp_eq_id y ha)
+      (Category.comp_comp_eq_of_comp_eq_id y hb) (Category.comp_id y) γ.iso.symm σ).trans ?_
+    rw [mapFiberIso_symm, γ.mapFiberIso_iso, mapAutFiber_id]
     ext1
     simp [Iso.conjAut_apply]
 
+/-- The transported section is the homomorphism `mapAutFiberPath a rfl γ⁻¹`. -/
+theorem coe_transport (γ : ArithmeticPath f ha hb y) :
+    ⇑γ.transport = mapAutFiberPath a rfl γ.iso.symm :=
+  (rfl)
+
 theorem transport_apply (γ : ArithmeticPath f ha hb y) (σ : Aut (fiber y)) :
     γ.transport σ = γ.iso.symm.conjAut (mapAutFiber a rfl σ) :=
-  (rfl)
+  mapAutFiberPath_apply a rfl γ.iso.symm σ
+
+/-- The transported section is the section `mapAutFiberSection` of `f` given by `a` and the
+étale path `γ⁻¹`, whose image in `S` is the constant path. -/
+theorem transport_eq_mapAutFiberSection (γ : ArithmeticPath f ha hb y) (σ : Aut (fiber y)) :
+    γ.transport σ = mapAutFiberSection f a rfl (Category.comp_comp_eq_of_comp_eq_id y ha)
+      (Category.comp_comp_eq_of_comp_eq_id y hb) γ.iso.symm σ := by
+  have hσ : (mapFiberIso f (Category.comp_comp_eq_of_comp_eq_id y ha)
+      (Category.comp_comp_eq_of_comp_eq_id y hb) γ.iso.symm).symm.conjAut σ = σ := by
+    rw [mapFiberIso_symm, γ.mapFiberIso_iso]
+    ext1
+    simp [Iso.conjAut_apply]
+  rw [transport_apply, mapAutFiberSection_apply, hσ]
 
 /-- The transported section is continuous. -/
 theorem continuous_transport (γ : ArithmeticPath f ha hb y) : Continuous γ.transport :=
-  γ.iso.symm.continuous_conjAut.comp (mapAutFiber a rfl).continuous
+  (mapAutFiberPath a rfl γ.iso.symm).continuous
 
 /-- Transport along the constant path is the section `s_b`. -/
 @[simp]
-theorem transport_refl : (refl f hb y).transport = sectionSplitting f hb y := by
-  refine DFunLike.ext _ _ fun σ ↦ ?_
-  rw [transport_apply, sectionSplitting_apply, refl_iso, Iso.refl_symm]
-  ext1
-  simp [Iso.conjAut_apply]
+theorem transport_refl : (refl f hb y).transport = sectionSplitting f hb y :=
+  DFunLike.coe_injective <| by
+    rw [coe_transport, refl_iso, Iso.refl_symm, mapAutFiberPath_refl]
+    rfl
 
 /-- **Changing the arithmetic path by `n ∈ N_b` conjugates the transported section by `n`.** -/
 theorem transport_op_smul (n : geometricKernel f hb y) (γ : ArithmeticPath f ha hb y)
     (σ : Aut (fiber y)) :
     (op n • γ).transport σ = (n : Aut (fiber (y ≫ b)))⁻¹ * γ.transport σ * n := by
-  ext1
-  simp [transport_apply, Iso.conjAut_apply]
+  have h : (Aut.of (γ.iso.symm.symm ≪≫ (op n • γ).iso.symm) : Aut (fiber (y ≫ b))) =
+      (n : Aut (fiber (y ≫ b)))⁻¹ := by
+    ext1
+    simp [Aut.inv_asIso]
+  rw [coe_transport, coe_transport, mapAutFiberPath_eq_conj a rfl γ.iso.symm, h, inv_inv]
+
+/-- **The transported sections along any two arithmetic paths are `N_b`-conjugate.** -/
+theorem isConj_transport (γ γ' : ArithmeticPath f ha hb y) :
+    (sectionExtension f hb y).IsConj γ.transport γ'.transport := by
+  have : Nonempty (ArithmeticPath f ha hb y) := ⟨γ⟩
+  refine ⟨(γ /ₛ γ').unop⁻¹, funext fun σ ↦ ?_⟩
+  conv_lhs => rw [← sdiv_smul γ γ', ← op_unop (γ /ₛ γ')]
+  rw [transport_op_smul, sectionExtension_inl, InvMemClass.coe_inv, inv_inv]
 
 /-- **Transport along a composite is iterated transport.** -/
 theorem transport_trans {c : S ⟶ T} {hc : c ≫ f = 𝟙 S} (γ : ArithmeticPath f ha hb y)
@@ -433,21 +553,26 @@ theorem continuous_sectionDiff_transport (γ : ArithmeticPath f ha hb y) :
   (GroupExtension.Splitting.continuous_sectionDiff_iff (isInducing_sectionExtension_inl f hb y)
     (continuous_sectionSplitting f hb y)).2 γ.continuous_transport
 
+/-- The value at `σ` of the cocycle of an arithmetic path `γ` is `t_γ(σ) s_b(σ)⁻¹`. -/
+theorem coe_ofPoint_apply [Nonempty (ArithmeticPath f ha hb y)] (γ : ArithmeticPath f ha hb y)
+    (σ : Aut (fiber y)) :
+    (NonabelianH1.Cocycle.ofPoint (Aut (fiber y)) γ σ : Aut (fiber (y ≫ b))) =
+      γ.transport σ * (mapAutFiber b rfl σ)⁻¹ := by
+  rw [NonabelianH1.Cocycle.ofPoint_apply, coe_unop_sdiv]
+  ext1
+  simp [transport_apply, Iso.conjAut_apply]
+
 /-- **The cocycle of an arithmetic path `γ` is the difference cocycle** `σ ↦ t_γ(σ) s_b(σ)⁻¹` of
 the transported section `t_γ` relative to `s_b`. -/
 theorem ofPoint_eq_toCocycleOf [Nonempty (ArithmeticPath f ha hb y)]
     (γ : ArithmeticPath f ha hb y) :
     NonabelianH1.Cocycle.ofPoint (Aut (fiber y)) γ =
-      (sectionSplitting f hb y).toCocycleOf (smul_eq_conjAct f hb y) γ.transport
+      (sectionSplitting f hb y).toCocycleOf (smul_geometricKernel_eq_conjAct f hb y) γ.transport
         γ.continuous_sectionDiff_transport := by
   ext σ : 1
-  have hc := GroupExtension.Splitting.inl_toCocycleOf (sectionSplitting f hb y)
-    (smul_eq_conjAct f hb y) γ.transport γ.continuous_sectionDiff_transport σ
-  rw [sectionExtension_inl] at hc
-  rw [NonabelianH1.Cocycle.ofPoint_apply_eq_iff, ArithmeticPath.ext_iff, iso_smul, iso_op_smul,
-    unop_op, hc, Aut.mul_asIso, transport_apply, Iso.conjAut_apply, sectionSplitting_apply]
-  ext1
-  simp
+  refine (sectionExtension f hb y).inl_injective ?_
+  rw [GroupExtension.Splitting.inl_toCocycleOf, sectionExtension_inl, coe_ofPoint_apply,
+    sectionSplitting_apply]
 
 /-- **The class of the torsor of arithmetic paths is the class of a transported section** under the
 classification of splittings of `π₁(T, y ≫ b) → π₁(S, y)` by `H¹(π₁(S, y), N_b)`, relative to
@@ -455,7 +580,7 @@ classification of splittings of `π₁(T, y ≫ b) → π₁(S, y)` by `H¹(π�
 theorem ofTorsor_eq_continuousNonabelianH1Equiv_mk [Nonempty (ArithmeticPath f ha hb y)]
     (γ : ArithmeticPath f ha hb y) :
     NonabelianH1.ofTorsor (Aut (fiber y)) (ArithmeticPath f ha hb y) =
-      (sectionSplitting f hb y).continuousNonabelianH1Equiv (smul_eq_conjAct f hb y)
+      (sectionSplitting f hb y).continuousNonabelianH1Equiv (smul_geometricKernel_eq_conjAct f hb y)
         (isInducing_sectionExtension_inl f hb y) (continuous_sectionSplitting f hb y)
         (GroupExtension.ContinuousConjClasses.mk γ.transport γ.continuous_transport) := by
   rw [NonabelianH1.ofTorsor_eq_mk γ, ofPoint_eq_toCocycleOf,
