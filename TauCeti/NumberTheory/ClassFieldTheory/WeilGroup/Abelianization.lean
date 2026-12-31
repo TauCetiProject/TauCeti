@@ -96,15 +96,13 @@ theorem weilToAbsoluteAbelianization_mk (w : WeilGroup K) :
 /-- The Weil degree descended to the topological abelianization of `W_K`. -/
 def weilDegreeAbelianization :
     TopologicalAbelianization (WeilGroup K) →ₜ* Multiplicative ℤ :=
-  TopologicalAbelianization.lift
-    { toMonoidHom := weilDegree K
-      continuous_toFun := continuous_weilDegree K }
+  TopologicalAbelianization.lift (continuousWeilDegree K)
 
 /-- The abelianized Weil degree agrees with the degree on representatives. -/
 @[simp]
 theorem weilDegreeAbelianization_mk (w : WeilGroup K) :
-    weilDegreeAbelianization K (w : TopologicalAbelianization (WeilGroup K)) = weilDegree K w :=
-  TopologicalAbelianization.lift_mk _ _
+    weilDegreeAbelianization K (w : TopologicalAbelianization (WeilGroup K)) = weilDegree K w := by
+  rw [weilDegreeAbelianization, TopologicalAbelianization.lift_mk, continuousWeilDegree_apply]
 
 /-- **Compatibility of degree and the unramified coordinate.**  The square formed by
 `W_K^{ab} → G_K^{ab}`, the abelianized Weil degree, and `ℤ → ℤ̂` commutes. -/

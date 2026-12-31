@@ -419,6 +419,13 @@ theorem frobenius_pow_coe (n : ℕ) (x : Unramified E) :
     (frobenius E ^ n) (x : Breve E) = ((unramifiedFrobenius E ^ n) x : Breve E) := by
   rw [frobenius_eq_galAction, ← map_pow, galAction_coe]
 
+/-- The `n`-th power of Frobenius on `Breve E`, for an integer `n`, extends the `n`-th power of the
+arithmetic Frobenius of `E^{ur}`. -/
+@[simp]
+theorem frobenius_zpow_coe (x : Unramified E) (n : ℤ) :
+    (frobenius E ^ n) (x : Breve E) = ((unramifiedFrobenius E ^ n) x : Breve E) := by
+  rw [frobenius_eq_galAction, ← map_zpow, galAction_coe]
+
 /-- **The fixed field of `σ^n` (`n ≠ 0`) on `Breve E` is the unramified extension `E_n` of degree
 `n`.** -/
 theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
