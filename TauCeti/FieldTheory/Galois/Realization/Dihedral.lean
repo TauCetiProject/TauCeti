@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.Normal.Defs
 public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.FieldTheory.Galois.Realization
 public import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
+public import TauCeti.NumberTheory.NumberField.ComplexConjugation.IntermediateField
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.Normal.Basic
 import TauCeti.FieldTheory.GaloisGroups.Quartic.Examples
@@ -67,6 +68,10 @@ namespace TauCeti
 def fourthRootTwo : ℝ :=
   2 ^ (4⁻¹ : ℝ)
 
+/-- The definition of `TauCeti.fourthRootTwo`. -/
+theorem fourthRootTwo_def : fourthRootTwo = 2 ^ (4⁻¹ : ℝ) :=
+  (rfl)
+
 /-- The fourth root of `2` is positive. -/
 theorem fourthRootTwo_pos : 0 < fourthRootTwo := by
   unfold fourthRootTwo
@@ -88,6 +93,10 @@ namespace FourthRootTwo
 /-- The field `ℚ(2^{1/4}, i)` inside `ℂ`, the splitting field of `Y⁴ - 2` over `ℚ`. -/
 def field : IntermediateField ℚ ℂ :=
   ℚ⟮(fourthRootTwo : ℂ), I⟯
+
+/-- The definition of `TauCeti.FourthRootTwo.field`. -/
+theorem field_def : field = ℚ⟮(fourthRootTwo : ℂ), I⟯ :=
+  (rfl)
 
 /-- The real fourth root `2^{1/4}` of `2`, as an element of `ℚ(2^{1/4}, i)`. -/
 def root : field :=
@@ -136,7 +145,7 @@ theorem minpoly_root : minpoly ℚ root = X ^ 4 - 2 :=
   (minpoly.eq_of_irreducible_of_monic irreducible_X_pow_four_sub_two
     (by simp [map_ofNat]) (by monicity!)).symm
 
-/-- The roots of `Y⁴ - 2` in `ℂ` are `±2^{1/4}` and `±i 2^{1/4}`. -/
+/-- Every root of `Y⁴ - 2` in `ℂ` is one of `±2^{1/4}`, `±i 2^{1/4}`. -/
 theorem eq_or_eq_of_pow_four_eq_two {z : ℂ} (hz : z ^ 4 = 2) :
     z = fourthRootTwo ∨ z = -fourthRootTwo ∨ z = I * fourthRootTwo ∨
       z = -(I * fourthRootTwo) := by
@@ -199,20 +208,33 @@ theorem natCard_algEquiv : Nat.card (field ≃ₐ[ℚ] field) = 8 := by
 theorem algEquiv_ext {σ τ : field ≃ₐ[ℚ] field} (h₁ : σ root = τ root)
     (h₂ : σ imagUnit = τ imagUnit) : σ = τ :=
   AlgEquiv.coe_toAlgHom_injective <|
-    algHom_ext_of_eq_adjoin (F := ℚ) (S := field) (hS := rfl) <| by
+    algHom_ext_of_eq_adjoin ℚ field_def <| by
       rintro x (rfl | rfl)
-      exacts [h₁, h₂]
+      -- Identify each generator, as an element of `field`, with `root` or `imagUnit`.
+      · simp only [AlgEquiv.coe_toAlgHom]
+        convert h₁ using 2 <;> exact Subtype.ext coe_root.symm
+      · simp only [AlgEquiv.coe_toAlgHom]
+        convert h₂ using 2 <;> exact Subtype.ext coe_imagUnit.symm
 
 /-! ### Complex conjugation -/
 
+/-- `ℚ(2^{1/4}, i)` is stable under complex conjugation, being normal over `ℚ`. -/
+theorem map_conjAe_field : field.map (conjAe.restrictScalars ℚ : ℂ →ₐ[ℚ] ℂ) = field :=
+  (field.fieldRange_val ▸ AlgHom.map_fieldRange field.val _).trans
+    (AlgHom.fieldRange_of_normal _)
+
 /-- Complex conjugation, restricted to the normal extension `ℚ(2^{1/4}, i)` of `ℚ`. -/
 def complexConj : field ≃ₐ[ℚ] field :=
-  AlgEquiv.restrictNormal (conjAe.restrictScalars ℚ) field
+  field.restrictConj map_conjAe_field
+
+/-- `TauCeti.FourthRootTwo.complexConj` is `IntermediateField.restrictConj` for this field. -/
+theorem complexConj_def : complexConj = field.restrictConj map_conjAe_field :=
+  (rfl)
 
 /-- `TauCeti.FourthRootTwo.complexConj` is complex conjugation. -/
 @[simp]
 theorem coe_complexConj_apply (x : field) : (complexConj x : ℂ) = starRingEnd ℂ x :=
-  AlgEquiv.restrictNormal_commutes (conjAe.restrictScalars ℚ) field x
+  field.coe_restrictConj_apply map_conjAe_field x
 
 /-- Complex conjugation fixes the real number `2^{1/4}`. -/
 @[simp]
@@ -225,6 +247,7 @@ theorem complexConj_imagUnit : complexConj imagUnit = -imagUnit :=
   Subtype.ext <| by simp
 
 /-- Complex conjugation is an involution. -/
+@[simp]
 theorem complexConj_mul_complexConj : complexConj * complexConj = 1 :=
   algEquiv_ext (by simp) (by simp)
 
@@ -255,19 +278,21 @@ theorem rotation_imagUnit : rotation imagUnit = imagUnit :=
   exists_rotation.choose_spec.2
 
 /-- Every power of the rotation fixes `i`. -/
+@[simp]
 theorem rotation_pow_imagUnit (n : ℕ) : (rotation ^ n) imagUnit = imagUnit := by
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ', AlgEquiv.mul_apply, ih, rotation_imagUnit]
 
 /-- The `n`-th power of the rotation sends `2^{1/4}` to `iⁿ 2^{1/4}`. -/
+@[simp]
 theorem rotation_pow_root (n : ℕ) : (rotation ^ n) root = imagUnit ^ n * root := by
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ', AlgEquiv.mul_apply, ih, map_mul, map_pow, rotation_imagUnit,
       rotation_root, pow_succ]; ring
 
-/-- The rotation has order `4`: `r² (2^{1/4}) = -2^{1/4}` and `r⁴ = 1`. -/
+/-- The rotation has order `4`. -/
 theorem orderOf_rotation : orderOf rotation = 4 := by
   have h := orderOf_eq_prime_pow (p := 2) (n := 1) (x := rotation) (fun h ↦ root_ne_zero ?_) ?_
   · simpa using h
@@ -275,7 +300,7 @@ theorem orderOf_rotation : orderOf rotation = 4 := by
     simp only [pow_one, rotation_pow_root, imagUnit_sq, AlgEquiv.one_apply, neg_one_mul,
       CharZero.neg_eq_self_iff] at h'
     exact h'
-  · exact algEquiv_ext (by simp [rotation_pow_root]) (by simp [rotation_pow_imagUnit])
+  · exact algEquiv_ext (by simp) (by simp)
 
 /-- The product `s r` of complex conjugation and the rotation is an involution. -/
 theorem complexConj_mul_rotation_mul_self :
