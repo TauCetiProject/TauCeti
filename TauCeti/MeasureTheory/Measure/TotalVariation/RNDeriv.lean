@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 public import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
-import TauCeti.MeasureTheory.Integral.Lebesgue.Sub
 import TauCeti.MeasureTheory.Integral.Scheffe
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
@@ -138,69 +137,6 @@ theorem tvDist_eq_integral_abs_rnDeriv_sub_rnDeriv [IsFiniteMeasure P] [IsFinite
     Measure.variation_real_univ_withDensityᵥ (hpi.sub hqi)]
   simp only [Pi.sub_apply, Real.norm_eq_abs, p, q]
 
-/-- On a measurable event equal almost everywhere to `{g < f}`, the measure with density `f` exceeds
-the measure with density `g` by exactly the integral of the truncated difference `f - g`. -/
-private theorem withDensity_apply_eq_lintegral_sub_add {f g : α → ℝ≥0∞} (hf : Measurable f)
-    (hg : Measurable g) {A : Set α} (hA : MeasurableSet A) (hAt : A =ᵐ[μ] {x | g x < f x}) :
-    μ.withDensity f A = ∫⁻ x, f x - g x ∂μ + μ.withDensity g A := by
-  rw [withDensity_apply f hA, withDensity_apply g hA, setLIntegral_congr hAt,
-    setLIntegral_congr hAt, lintegral_tsub_add_setLIntegral_setOf_lt hf hg]
-
-/-- The largest excess over measurable events of a measure with density `f` relative to `μ` and
-singular part `ρ` over a finite measure with density `g`: the singular part counts in full, and the
-rest is the integral of the truncated difference `f - g`. -/
-theorem iSup_withDensity_add_sub_withDensity {f g : α → ℝ≥0∞} (hf : Measurable f)
-    (hg : Measurable g) (hg_fin : ∫⁻ x, g x ∂μ ≠ ∞) {ρ : Measure α} (hρ : ρ ⟂ₘ μ) :
-    (⨆ (A : Set α) (_ : MeasurableSet A), (μ.withDensity f + ρ) A - μ.withDensity g A) =
-      ∫⁻ x, f x - g x ∂μ + ρ univ := by
-  refine le_antisymm (iSup₂_le fun A _ ↦ ?_) ?_
-  · exact add_tsub_le_tsub_add.trans
-      (add_le_add (withDensity_apply_sub_le_lintegral hg.aemeasurable A)
-        (measure_mono (subset_univ A)))
-  · -- The supremum is attained at the union of `{g < f}` with a set carrying `ρ`.
-    set t := {x | g x < f x}
-    have hm : MeasurableSet (t ∪ hρ.nullSetᶜ) :=
-      (measurableSet_lt hg hf).union hρ.measurableSet_nullSet.compl
-    have hA : (t ∪ hρ.nullSetᶜ : Set α) =ᵐ[μ] t :=
-      union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.2 hρ.measure_compl_nullSet)
-    have hρA : ρ (t ∪ hρ.nullSetᶜ) = ρ univ := by
-      refine measure_congr (ae_eq_univ.2 (measure_mono_null ?_ hρ.measure_nullSet))
-      rw [compl_union, compl_compl]
-      exact inter_subset_right
-    refine le_iSup₂_of_le (t ∪ hρ.nullSetᶜ) hm ?_
-    have hfin : μ.withDensity g (t ∪ hρ.nullSetᶜ) ≠ ∞ := by
-      rw [withDensity_apply g hm]
-      exact ne_top_of_le_ne_top hg_fin (setLIntegral_le_lintegral _ _)
-    rw [_root_.add_apply, hρA, withDensity_apply_eq_lintegral_sub_add hf hg hm hA,
-      add_right_comm, ENNReal.add_sub_cancel_right hfin]
-
-/-- The largest excess over measurable events of a finite measure with density `g` relative to `μ`
-over a measure with density `f` and singular part `ρ`: the singular part does not contribute, and
-the excess is the integral of the truncated difference `g - f`. -/
-theorem iSup_withDensity_sub_withDensity_add {f g : α → ℝ≥0∞} (hf : Measurable f)
-    (hg : Measurable g) (hg_fin : ∫⁻ x, g x ∂μ ≠ ∞) {ρ : Measure α} (hρ : ρ ⟂ₘ μ) :
-    (⨆ (A : Set α) (_ : MeasurableSet A), μ.withDensity g A - (μ.withDensity f + ρ) A) =
-      ∫⁻ x, g x - f x ∂μ := by
-  refine le_antisymm (iSup₂_le fun A _ ↦ ?_) ?_
-  · -- Discarding `ρ` increases the excess, which leaves the case of two densities.
-    exact (tsub_le_tsub_left le_self_add _).trans
-      (withDensity_apply_sub_le_lintegral hf.aemeasurable A)
-  · -- The supremum is attained on `{f < g}`, outside a set carrying `ρ`.
-    set t := {x | f x < g x}
-    have hm : MeasurableSet (t ∩ hρ.nullSet) :=
-      (measurableSet_lt hf hg).inter hρ.measurableSet_nullSet
-    have hA : (t ∩ hρ.nullSet : Set α) =ᵐ[μ] t :=
-      inter_ae_eq_left_of_ae_eq_univ (ae_eq_univ.2 hρ.measure_compl_nullSet)
-    have hρA : ρ (t ∩ hρ.nullSet) = 0 := measure_mono_null inter_subset_right hρ.measure_nullSet
-    have hfin : μ.withDensity f (t ∩ hρ.nullSet) ≠ ∞ := by
-      rw [withDensity_apply f hm]
-      have hle : ∀ x ∈ t ∩ hρ.nullSet, f x ≤ g x := fun _ hx ↦ le_of_lt hx.1
-      exact ne_top_of_le_ne_top hg_fin
-        ((setLIntegral_mono hg hle).trans (setLIntegral_le_lintegral _ _))
-    refine le_iSup₂_of_le (t ∩ hρ.nullSet) hm ?_
-    rw [_root_.add_apply, hρA, add_zero, withDensity_apply_eq_lintegral_sub_add hg hf hm hA,
-      ENNReal.add_sub_cancel_right hfin]
-
 /-- The largest excess `P A - Q A` over measurable events is the integral `∫⁻ (dP/dμ - dQ/dμ) dμ`
 of the truncated difference of the densities, for every dominating measure `μ` with respect to
 which both have Lebesgue decompositions (automatic for σ-finite `μ` and `P`). The measure `P` need
@@ -210,33 +146,52 @@ theorem iSup_measure_sub_eq_lintegral_rnDeriv_sub [IsFiniteMeasure Q]
     (⨆ (A : Set α) (_ : MeasurableSet A), P A - Q A) =
       ∫⁻ x, P.rnDeriv μ x - Q.rnDeriv μ x ∂μ := by
   have h := iSup_withDensity_add_sub_withDensity (P.measurable_rnDeriv μ) (Q.measurable_rnDeriv μ)
-    (Measure.lintegral_rnDeriv_lt_top Q μ).ne (Measure.MutuallySingular.zero_left (μ := μ))
+    (ne_top_of_le_ne_top (Measure.lintegral_rnDeriv_lt_top Q μ).ne (setLIntegral_le_lintegral _ _))
+    (Measure.MutuallySingular.zero_left (μ := μ))
   simpa only [add_zero, Measure.withDensity_rnDeriv_eq _ _ hP,
     Measure.withDensity_rnDeriv_eq _ _ hQ, FunLike.coe_zero, Pi.zero_apply] using h
 
 /-- **The hockey-stick divergence.** The largest value of `P A - b * Q A` over measurable events is
 `∫⁻ (dP/dQ - b) dQ`, with truncated subtraction, plus the mass of the part of `P` singular to `Q`.
-For `b = 1` it is the largest excess of `P` over `Q`. -/
+The weight `b` may be infinite. For `b = 1` it is the largest excess of `P` over `Q`. -/
 theorem iSup_measure_sub_mul_eq_lintegral_rnDeriv_sub_add [IsFiniteMeasure Q]
-    [P.HaveLebesgueDecomposition Q] {b : ℝ≥0∞} (hb : b ≠ ∞) :
+    [P.HaveLebesgueDecomposition Q] (b : ℝ≥0∞) :
     (⨆ (A : Set α) (_ : MeasurableSet A), P A - b * Q A) =
       ∫⁻ x, P.rnDeriv Q x - b ∂Q + P.singularPart Q univ := by
+  have hb : ∫⁻ _ in {x | b < P.rnDeriv Q x}, b ∂Q ≠ ∞ := by
+    obtain rfl | hb := eq_or_ne b ∞
+    · simp
+    · exact (lintegral_const_lt_top hb).ne
   have h := iSup_withDensity_add_sub_withDensity (P.measurable_rnDeriv Q)
-    (measurable_const (a := b)) (lintegral_const_lt_top (μ := Q) hb).ne
-    (P.mutuallySingular_singularPart Q)
+    (measurable_const (a := b)) hb (P.mutuallySingular_singularPart Q)
   simpa only [P.rnDeriv_add_singularPart Q, withDensity_const, _root_.smul_apply, smul_eq_mul]
     using h
 
 /-- The largest value of `b * Q A - P A` over measurable events is `∫⁻ (b - dP/dQ) dQ`, with
-truncated subtraction. The part of `P` singular to `Q` does not contribute. -/
+truncated subtraction. The part of `P` singular to `Q` does not contribute, and the weight `b` may
+be infinite. -/
 theorem iSup_mul_measure_sub_eq_lintegral_sub_rnDeriv [IsFiniteMeasure Q]
-    [P.HaveLebesgueDecomposition Q] {b : ℝ≥0∞} (hb : b ≠ ∞) :
+    [P.HaveLebesgueDecomposition Q] (b : ℝ≥0∞) :
     (⨆ (A : Set α) (_ : MeasurableSet A), b * Q A - P A) = ∫⁻ x, b - P.rnDeriv Q x ∂Q := by
-  have h := iSup_withDensity_sub_withDensity_add (P.measurable_rnDeriv Q)
-    (measurable_const (a := b)) (lintegral_const_lt_top (μ := Q) hb).ne
-    (P.mutuallySingular_singularPart Q)
-  simpa only [P.rnDeriv_add_singularPart Q, withDensity_const, _root_.smul_apply, smul_eq_mul]
-    using h
+  have key {c : ℝ≥0∞} (hc : c ≠ ∞) :
+      (⨆ (A : Set α) (_ : MeasurableSet A), c * Q A - P A) = ∫⁻ x, c - P.rnDeriv Q x ∂Q := by
+    have hfin : ∫⁻ x in {x | P.rnDeriv Q x < c}, P.rnDeriv Q x ∂Q ≠ ∞ :=
+      ne_top_of_le_ne_top (lintegral_const_lt_top hc).ne
+        (setLIntegral_mono measurable_const fun _ hx ↦ le_of_lt hx)
+    have h := iSup_withDensity_sub_withDensity_add (P.measurable_rnDeriv Q)
+      (measurable_const (a := c)) hfin (P.mutuallySingular_singularPart Q)
+    simpa only [P.rnDeriv_add_singularPart Q, withDensity_const, _root_.smul_apply, smul_eq_mul]
+      using h
+  obtain rfl | hb := eq_or_ne b ∞
+  · -- Both sides are the suprema of their values at the natural numbers.
+    simp_rw [← ENNReal.iSup_natCast, ENNReal.iSup_mul, ENNReal.iSup_sub]
+    rw [lintegral_iSup (f := fun (n : ℕ) x ↦ (n : ℝ≥0∞) - P.rnDeriv Q x)
+      (fun _ ↦ measurable_const.sub (P.measurable_rnDeriv Q))
+      fun _ _ hmn _ ↦ tsub_le_tsub_right (Nat.mono_cast hmn) _]
+    simp_rw [← key (ENNReal.natCast_ne_top _)]
+    rw [iSup_comm]
+    exact iSup_congr fun _ ↦ iSup_comm
+  · exact key hb
 
 /-- **Scheffé's identity in `ℝ≥0∞`.** For any two measures dominated by `μ`, with Lebesgue
 decompositions with respect to it, the total variation distance plus twice the overlap

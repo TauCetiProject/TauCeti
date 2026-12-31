@@ -77,6 +77,6 @@ theorem tvDist_eq_iSup_integral_sub_integral :
     tvDist μ ν = ⨆ g : {g : α → ℝ // Measurable g ∧ ∀ x, |g x| ≤ 1},
       (∫ x, g.val x ∂μ - ∫ x, g.val x ∂ν) := by
   rw [← (isGreatest_integral_sub_integral_tvDist μ ν).csSup_eq, sSup_image']
-  rfl
+  exact (Equiv.subtypeEquivRight fun _ ↦ Set.mem_ofPred).iSup_congr fun _ ↦ rfl
 
 end MeasureTheory
