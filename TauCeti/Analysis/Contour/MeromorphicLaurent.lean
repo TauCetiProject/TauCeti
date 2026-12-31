@@ -50,6 +50,8 @@ generalized residue theorem be discharged at simple poles by flatness of order o
 * `Contour.laurent_coeff_unique`, `Contour.laurent_coeff_eq_meromorphicPolarCoeffAt` —
   uniqueness of finite principal-part expansions: any Laurent witness of `f` at `s` has the
   canonical coefficients, compared through zero-padding.
+* `Contour.meromorphicPolarCoeffAt_eq_meromorphicTrailingCoeffAt` — at a pole of order `m + 1` the
+  coefficient of `(z - s)^(-(m + 1))` is the meromorphic trailing coefficient.
 
 ## Provenance
 
@@ -493,6 +495,20 @@ theorem laurent_coeff_eq_meromorphicPolarCoeffAt {f : ℂ → ℂ} {s : ℂ}
   filter_upwards [h_eq, eventuallyEq_meromorphicAnalyticPartAt_add_meromorphicPolarPartAt
     hMero] with z hz hz'
   rw [← hz, hz', meromorphicPolarPartAt_eq_sum]
+
+/-- **The top Laurent coefficient at a pole of order `m + 1`** is the meromorphic trailing
+coefficient; in particular it is not zero. -/
+theorem meromorphicPolarCoeffAt_eq_meromorphicTrailingCoeffAt {f : ℂ → ℂ} {s : ℂ}
+    (hMero : MeromorphicAt f s) {m : ℕ}
+    (hord : meromorphicOrderAt f s = (-(↑(m + 1) : ℤ) : WithTop ℤ)) :
+    meromorphicPolarCoeffAt hMero ⟨m, by simp [meromorphicPolarOrderAt_eq_of_order_eq hord]⟩ =
+      meromorphicTrailingCoeffAt f s := by
+  have hm : m < meromorphicPolarOrderAt f s := by
+    simp [meromorphicPolarOrderAt_eq_of_order_eq hord]
+  obtain ⟨c, g, hg, heq, hc⟩ := exists_laurent_data_of_meromorphicOrderAt_eq_neg_succ hord
+  have h := laurent_coeff_eq_meromorphicPolarCoeffAt hMero hg.continuousAt heq m
+  rw [dite_eq_left m.lt_succ_self, dite_eq_left hm] at h
+  exact h.symm.trans hc
 
 end TauCeti.Contour
 
