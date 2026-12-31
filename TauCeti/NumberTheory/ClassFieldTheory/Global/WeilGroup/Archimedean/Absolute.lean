@@ -17,10 +17,10 @@ of the relative Weil groups `W_{L/K}`. This file constructs the local Weil map a
 depends on a complex embedding `τ` of `Kˢ` above `v`.
 
 * If `v` is complex, the Weil group of `K_v` is `W_ℂ = ℂˣ`. The local Weil map is determined by its
-  composites with `W_K → W_{L/K}`, which are the homomorphisms `ℂˣ → C_L` of the restrictions of `τ`
-  to `L`.
+  composites with `W_K → W_{L/K}`, which are `z ↦ z⁻¹` followed by the homomorphisms `ℂˣ → C_L` of
+  the restrictions of `τ` to `L`.
 * If `v` is real, the Weil group of `K_v` is `W_ℝ`, which contains `ℂˣ` with index `2`. The local
-  Weil map extends the homomorphism `ℂˣ → W_K` of `τ`, and lies over the homomorphism
+  Weil map extends the map `W_ℂ → W_K` of `τ`, and lies over the homomorphism
   `Gal(ℂ/ℝ) → Gal(Kˢ/K)` given by `τ`. It is unique up to conjugation by an element of the kernel
   of `W_K → Gal(Kˢ/K)`.
 
@@ -30,6 +30,10 @@ algebraically closed and has no real embedding.
 
 Conjugation by an element of `W_K` with image `σ` in `Gal(Kˢ/K)` takes the local Weil maps of `τ` to
 those of `τ ∘ σ⁻¹`, up to conjugation by an element of the kernel in the real case.
+
+The inverses are those of the arithmetic local Artin maps of `ℂ` and `ℝ`: the maps
+`W_{L/K} → C_K` belong to the arithmetic normalization of reciprocity, and `W_ℂ = ℂˣ` and
+`W_ℝ^ab ≅ ℝˣ` to the geometric one.
 
 ## Main definitions
 
@@ -99,8 +103,8 @@ private theorem exists_globalComplexWeilMap (τ : SeparableClosure K →+* ℂ) 
   rw [hc, inl_mul_relativeComplexWeilMap_mul_inv]
 
 /-- **The local Weil map `W_ℂ → W_K` of a complex embedding** `τ` of `Kˢ`. For every finite Galois
-extension `L/K` with an embedding `ι : L → Kˢ` its composite with `W_K → W_{L/K}` is the
-homomorphism `ℂˣ → C_L` of the embedding `τ ∘ ι`
+extension `L/K` with an embedding `ι : L → Kˢ` its composite with `W_K → W_{L/K}` is the local
+Weil map `relativeComplexWeilMap` of the embedding `τ ∘ ι`
 (`AlgHom.globalWeilToRelative_globalComplexWeilMap`), and this determines it
 (`eq_globalComplexWeilMap_iff`). If the place of `K` below that of `τ` is real, it extends to `W_ℝ`
 (`globalRealWeilMap`). -/
@@ -121,8 +125,8 @@ theorem _root_.AlgHom.globalWeilToRelative_globalComplexWeilMap {L : Type} [Fiel
     ← AlgHom.comp_toRingHom, hi, inl_mul_relativeComplexWeilMap_mul_inv]
 
 /-- **Uniqueness of the local Weil map of a complex embedding**: the image of `z` in `W_K` is the
-only element whose image in `W_{L/K}` is the image of `z` under the homomorphism `ℂˣ → C_L` of `τ`,
-for all finite Galois extensions `L/K` in `Kˢ`. -/
+only element whose image in `W_{L/K}` is the image of `z` under the local Weil map of the
+restriction of `τ` to `L`, for all finite Galois extensions `L/K` in `Kˢ`. -/
 theorem eq_globalComplexWeilMap_iff {τ : SeparableClosure K →+* ℂ} {z : WeilGroupComplex}
     {w : GlobalWeilGroup K} :
     w = globalComplexWeilMap τ z ↔
@@ -189,12 +193,13 @@ theorem globalComplexWeilMap_injective (τ : SeparableClosure K →+* ℂ) :
     AlgHom.globalWeilToRelative_globalComplexWeilMap]
 
 /-- **Reciprocity at a complex embedding**: for every finite Galois extension `L/K` the composite
-`W_ℂ → W_K → W_{L/K} → C_K` is the homomorphism `ℂˣ → C_K` of the restriction of `τ` to `K`. -/
+`W_ℂ → W_K → W_{L/K} → C_K` is `z ↦ z⁻¹`, the inverse of the arithmetic local Artin map of `ℂ`,
+followed by the homomorphism `ℂˣ → C_K` of the restriction of `τ` to `K`. -/
 theorem _root_.AlgHom.relativeGlobalWeilToIdeleClass_globalWeilToRelative_globalComplexWeilMap
     {L : Type} [Field L] [NumberField L] [Algebra K L] [IsGalois K L]
     (ι : L →ₐ[K] SeparableClosure K) (τ : SeparableClosure K →+* ℂ) (z : WeilGroupComplex) :
     relativeGlobalWeilToIdeleClass K L (ι.globalWeilToRelative (globalComplexWeilMap τ z)) =
-      complexIdeleClassMap (τ.comp (algebraMap K (SeparableClosure K))) z := by
+      complexIdeleClassMap (τ.comp (algebraMap K (SeparableClosure K))) z⁻¹ := by
   rw [AlgHom.globalWeilToRelative_globalComplexWeilMap,
     relativeGlobalWeilToIdeleClass_relativeComplexWeilMap, RingHom.comp_assoc,
     AlgHom.comp_algebraMap]
@@ -377,14 +382,15 @@ theorem exists_globalRealWeilMap_eq_conj {τ' : SeparableClosure K →+* ℂ}
     _ = w * u * globalRealWeilMap hτ x * (w * u)⁻¹ := by rw [← hφ, h]; group
 
 /-- **Reciprocity at a real place** `v` of `K`: for every finite Galois extension `L/K` the
-composite `W_ℝ → W_K → W_{L/K} → C_K` is the norm `W_ℝ → ℝˣ`, which induces the isomorphism of the
-abelianization of `W_ℝ` with `ℝˣ`, followed by the inclusion of `ℝˣ` in `C_K` at `v`. -/
+composite `W_ℝ → W_K → W_{L/K} → C_K` is the inverse of the norm `W_ℝ → ℝˣ`, which induces the
+inverse of the arithmetic local Artin map of `ℝ`, followed by the inclusion of `ℝˣ` in `C_K` at
+`v`. -/
 theorem _root_.AlgHom.relativeGlobalWeilToIdeleClass_globalWeilToRelative_globalRealWeilMap
     {L : Type} [Field L] [NumberField L] [Algebra K L] [IsGalois K L]
     (ι : L →ₐ[K] SeparableClosure K) (x : WeilGroupReal) :
     relativeGlobalWeilToIdeleClass K L (ι.globalWeilToRelative (globalRealWeilMap hτ x)) =
       realIdeleClassMap (mk (τ.comp (algebraMap K (SeparableClosure K))))
-        (WeilGroupReal.norm x) := by
+        (WeilGroupReal.norm x)⁻¹ := by
   obtain ⟨c, hc⟩ := ι.exists_globalWeilToRelative_globalRealWeilMap_eq_conj hτ
   rw [hc, map_mul, map_mul, map_inv, mul_inv_cancel_comm (G := IdeleClassGroup (𝓞 K) K),
     relativeGlobalWeilToIdeleClass_relativeRealWeilMap, RingHom.comp_assoc, AlgHom.comp_algebraMap]
