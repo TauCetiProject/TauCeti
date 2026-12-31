@@ -503,6 +503,26 @@ theorem coe_presentationLimitRingEquivOfIso_symm
       presentationLimitHomRingHom P' Bplus hBplus hP' P Aplus hAplus hP e.inv :=
   (rfl)
 
+/-- `presentationLimitRingEquivOfIso` acts on elements by the global-sections pullback along
+`e.hom`. -/
+@[simp]
+theorem presentationLimitRingEquivOfIso_apply
+    (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅
+      presentationLimitPreAdicSpace P Aplus hAplus hP) (a : A) :
+    presentationLimitRingEquivOfIso P Aplus hAplus hP P' Bplus hBplus hP' e a =
+      presentationLimitHomRingHom P Aplus hAplus hP P' Bplus hBplus hP' e.hom a :=
+  (rfl)
+
+/-- The inverse of `presentationLimitRingEquivOfIso` acts on elements by the global-sections
+pullback along `e.inv`. -/
+@[simp]
+theorem presentationLimitRingEquivOfIso_symm_apply
+    (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅
+      presentationLimitPreAdicSpace P Aplus hAplus hP) (b : B) :
+    (presentationLimitRingEquivOfIso P Aplus hAplus hP P' Bplus hBplus hP' e).symm b =
+      presentationLimitHomRingHom P' Bplus hBplus hP' P Aplus hAplus hP e.inv b :=
+  (rfl)
+
 /-- The ring isomorphism induced by an isomorphism of spectra is continuous. -/
 theorem continuous_presentationLimitRingEquivOfIso
     (e : presentationLimitPreAdicSpace P' Bplus hBplus hP' ≅

@@ -52,6 +52,9 @@ topology.
   `TauCeti.PerfectoidSpace.isAffinoidPerfectoid_le_isAffinoid`,
   `TauCeti.PerfectoidSpace.isAffinoidPerfectoid_le_isAdic`: affinoid perfectoid spaces are
   Tate affinoid adic spaces.
+* `TauCeti.PreAdicSpace.affinoidPerfectoidOpens_subset_tateAffinoidOpens`,
+  `TauCeti.PreAdicSpace.affinoidPerfectoidOpens_subset_affinoidOpens`: affinoid perfectoid opens
+  are Tate affinoid opens, hence affinoid opens.
 * `TauCeti.PerfectoidSpace.isAffinoidPerfectoid.analyticPoints_eq_univ`: every point of an
   affinoid perfectoid space is analytic.
 * `TauCeti.PerfectoidSpace.isPerfectoidTateRing_of_isAffinoidPerfectoid`: if the spectrum of a
@@ -250,3 +253,23 @@ theorem isAffinoidPerfectoid.isBasis_affinoidPerfectoidOpens [Fact p.Prime]
     _ fun hT ↦ spaBasicOpen_mem_affinoidPerfectoidOpens p S P hP hT)
 
 end TauCeti.PerfectoidSpace
+
+namespace TauCeti.PreAdicSpace
+
+universe u
+
+variable (p : ℕ) {X : PreAdicSpace.{u}}
+
+/-- Affinoid perfectoid opens are Tate affinoid opens. -/
+theorem affinoidPerfectoidOpens_subset_tateAffinoidOpens :
+    X.affinoidPerfectoidOpens p ⊆ X.tateAffinoidOpens :=
+  fun _ hU ↦ (mem_propOpens_iff _).mpr
+    (PerfectoidSpace.isAffinoidPerfectoid_le_isTateAffinoid p _ ((mem_propOpens_iff _).mp hU))
+
+/-- Affinoid perfectoid opens are affinoid opens. -/
+theorem affinoidPerfectoidOpens_subset_affinoidOpens :
+    X.affinoidPerfectoidOpens p ⊆ X.affinoidOpens :=
+  (affinoidPerfectoidOpens_subset_tateAffinoidOpens p).trans
+    tateAffinoidOpens_subset_affinoidOpens
+
+end TauCeti.PreAdicSpace

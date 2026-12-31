@@ -107,8 +107,7 @@ theorem isPerfectoidSpace_iff_isSheafy_of_isEmpty (X : PreAdicSpace.{u}) [IsEmpt
 theorem isPerfectoidSpace_le_isAdic : isPerfectoidSpace.{u} p ≤ isAdic := fun _ hX ↦
   PreAdicSpace.isAdic_iff.mpr ⟨hX.isSheafy, fun x ↦
     let ⟨U, hU, hxU⟩ := hX.exists_mem_affinoidPerfectoidOpens x
-    ⟨U, (mem_propOpens_iff _).mpr
-      (isAffinoidPerfectoid_le_isAffinoid p _ ((mem_propOpens_iff _).mp hU)), hxU⟩⟩
+    ⟨U, affinoidPerfectoidOpens_subset_affinoidOpens p hU, hxU⟩⟩
 
 variable {p} in
 /-- **Every point of a perfectoid space is analytic**, as every point of an affinoid perfectoid
@@ -118,8 +117,8 @@ theorem isPerfectoidSpace.analyticPoints_eq_univ {X : PreAdicSpace.{u}}
     (hX : isPerfectoidSpace p X) : X.analyticPoints = Set.univ := by
   refine Set.eq_univ_of_forall fun x ↦ ?_
   obtain ⟨U, hU, hxU⟩ := hX.exists_mem_affinoidPerfectoidOpens x
-  exact subset_analyticPoints_of_mem_tateAffinoidOpens ((mem_propOpens_iff _).mpr
-    (isAffinoidPerfectoid_le_isTateAffinoid p _ ((mem_propOpens_iff _).mp hU))) hxU
+  exact subset_analyticPoints_of_mem_tateAffinoidOpens
+    (affinoidPerfectoidOpens_subset_tateAffinoidOpens p hU) hxU
 
 variable [Fact p.Prime]
 
