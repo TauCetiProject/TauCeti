@@ -26,25 +26,30 @@ condition on `a` alone, stronger than bounded `a`-power torsion of `R`.
 
 ## Main definitions
 
-* `Module.HasBoundedPowTorsion M a`: a power of `a` kills the `a`-power torsion of `M`.
+* `TauCeti.Module.HasBoundedPowTorsion M a`: a power of `a` kills the `a`-power torsion of `M`.
 
 ## Main results
 
-* `Module.hasBoundedPowTorsion_iff_torsion'_le`: the condition in terms of torsion submodules.
-* `Module.HasBoundedPowTorsion.of_isNoetherian`: noetherian modules have bounded power torsion.
-* `Module.HasBoundedPowTorsion.of_forall_eq_zero`: bounded power torsion passes to a module that
-  embeds in a finite product of modules having it, and
-  `Module.hasBoundedPowTorsion_pi_iff` is the case of the product itself.
-* `Module.HasBoundedPowTorsion.tensorProduct`: bounded power torsion passes to `M ⊗[R] N` for `N`
-  flat, and `Module.HasBoundedPowTorsion.of_flat` from `R` to every flat module.
-* `Module.hasBoundedPowTorsion_algebraMap_iff`: independence of the base ring, and
-  `Module.hasBoundedPowTorsion_natCast_iff` for natural numbers.
-* `Module.not_hasBoundedPowTorsion_pi_zmod`: `∏ n, ℤ/pⁿ` does not have bounded `p`-power torsion.
+* `TauCeti.Module.hasBoundedPowTorsion_iff_torsion'_le`: the condition in terms of torsion
+  submodules.
+* `TauCeti.Module.HasBoundedPowTorsion.of_isNoetherian`: noetherian modules have bounded power
+  torsion.
+* `TauCeti.Module.HasBoundedPowTorsion.of_forall_eq_zero`: bounded power torsion passes to a module
+  that embeds in a finite product of modules having it, and
+  `TauCeti.Module.hasBoundedPowTorsion_pi_iff` is the case of the product itself.
+* `TauCeti.Module.HasBoundedPowTorsion.tensorProduct`: bounded power torsion passes to `M ⊗[R] N`
+  for `N` flat, and `TauCeti.Module.HasBoundedPowTorsion.of_flat` from `R` to every flat module.
+* `TauCeti.Module.hasBoundedPowTorsion_algebraMap_iff`: independence of the base ring, and
+  `TauCeti.Module.hasBoundedPowTorsion_natCast_iff` for natural numbers.
+* `TauCeti.Module.not_hasBoundedPowTorsion_pi_zmod`: `∏ n, ℤ/pⁿ` does not have bounded `p`-power
+  torsion.
 -/
 
 public section
 
 open scoped TensorProduct
+
+namespace TauCeti
 
 namespace Module
 
@@ -60,7 +65,7 @@ def HasBoundedPowTorsion (a : R) : Prop :=
 
 variable {a : R}
 
-/-- The defining condition of `Module.HasBoundedPowTorsion`. -/
+/-- The defining condition of `TauCeti.Module.HasBoundedPowTorsion`. -/
 theorem hasBoundedPowTorsion_iff :
     HasBoundedPowTorsion M a ↔ ∃ n : ℕ, ∀ (x : M) (k : ℕ), a ^ k • x = 0 → a ^ n • x = 0 :=
   Iff.rfl
@@ -151,7 +156,7 @@ theorem hasBoundedPowTorsion_iff_torsion'_le :
 theorem HasBoundedPowTorsion.of_isNoetherian [IsNoetherian R M] (a : R) :
     HasBoundedPowTorsion M a := by
   -- The submodules of elements killed by `a ^ k` form an increasing sequence, which is stationary.
-  let chain : ℕ →o Submodule R M := ⟨_, TauCeti.Submodule.monotone_torsionBy_pow R M a⟩
+  let chain : ℕ →o Submodule R M := ⟨_, Submodule.monotone_torsionBy_pow R M a⟩
   obtain ⟨n, hn⟩ := monotone_stabilizes_iff_noetherian.mpr ‹_› chain
   refine ⟨n, fun x k hx ↦ (Submodule.mem_torsionBy_iff (a ^ n) x).mp ?_⟩
   have hk : x ∈ chain (max n k) :=
@@ -166,7 +171,7 @@ variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGrou
   {a : R}
 
 /-- **Bounded power torsion passes to the tensor product with a flat module.** -/
-theorem HasBoundedPowTorsion.tensorProduct (h : HasBoundedPowTorsion M a) [Flat R N] :
+theorem HasBoundedPowTorsion.tensorProduct (h : HasBoundedPowTorsion M a) [Module.Flat R N] :
     HasBoundedPowTorsion (M ⊗[R] N) a := by
   obtain ⟨n, hn⟩ := h
   refine ⟨n, fun x k hx ↦ ?_⟩
@@ -176,7 +181,7 @@ theorem HasBoundedPowTorsion.tensorProduct (h : HasBoundedPowTorsion M a) [Flat 
   have hexact : Function.Exact (Submodule.torsionBy R M (a ^ k)).subtype
       (LinearMap.lsmul R M (a ^ k)) := by
     rw [LinearMap.exact_iff, Submodule.range_subtype, Submodule.torsionBy_eq_ker_lsmul]
-  obtain ⟨y, rfl⟩ := (Flat.rTensor_exact N hexact x).mp <| by
+  obtain ⟨y, rfl⟩ := (Module.Flat.rTensor_exact N hexact x).mp <| by
     rw [hsmul, LinearMap.smul_apply, LinearMap.id_apply, hx]
   clear hx
   induction y with
@@ -186,14 +191,13 @@ theorem HasBoundedPowTorsion.tensorProduct (h : HasBoundedPowTorsion M a) [Flat 
       hn _ k ((Submodule.mem_torsionBy_iff _ _).mp m.property), TensorProduct.zero_tmul]
 
 /-- If `R` has bounded `a`-power torsion, then so has every flat `R`-module. -/
-theorem HasBoundedPowTorsion.of_flat (h : HasBoundedPowTorsion R a) [Flat R N] :
+theorem HasBoundedPowTorsion.of_flat (h : HasBoundedPowTorsion R a) [Module.Flat R N] :
     HasBoundedPowTorsion N a :=
   (TensorProduct.lid R N).hasBoundedPowTorsion_iff.mp h.tensorProduct
 
 end Flat
 
-/-- Bounded power torsion does not pass to infinite products: for `1 < p`, every `ℤ/pⁿ` is killed
-by a power of `p`, but `∏ n, ℤ/pⁿ` does not have bounded `p`-power torsion. -/
+/-- For `1 < p`, the infinite product `∏ n, ℤ/pⁿ` does not have bounded `p`-power torsion. -/
 theorem not_hasBoundedPowTorsion_pi_zmod {p : ℕ} (hp : 1 < p) :
     ¬ HasBoundedPowTorsion (∀ n : ℕ, ZMod (p ^ n)) p := by
   classical
@@ -205,3 +209,5 @@ theorem not_hasBoundedPowTorsion_pi_zmod {p : ℕ} (hp : 1 < p) :
   · rw [← Pi.single_smul, nsmul_one, ZMod.natCast_self, Pi.single_zero]
 
 end Module
+
+end TauCeti

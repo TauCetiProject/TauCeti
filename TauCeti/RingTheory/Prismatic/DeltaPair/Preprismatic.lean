@@ -129,14 +129,15 @@ private theorem map_delta_mem_of_map_eq_span (hI : I ≤ RingHom.ker f) {g d x :
     obtain ⟨_, ⟨k, rfl⟩, hk⟩ :=
       (IsLocalization.algebraMap_mem_map_algebraMap_iff (Submonoid.powers g) _ _ _).mp
         (hgd ▸ mem_span_singleton_self (algebraMap A (Localization.Away g) d))
-    exact (hu k).mul_right_eq_zero.mp ((map_mul f _ _).symm.trans (hI hk))
+    exact (hu k).mul_right_eq_zero.mp ((map_mul f _ _).symm.trans (RingHom.mem_ker.mp (hI hk)))
   have hxd : algebraMap A (Localization.Away g) x ∈
       (span {d}).map (algebraMap A (Localization.Away g)) := by
     rw [map_span, Set.image_singleton, ← hgd]
     exact mem_map_of_mem _ hx
   obtain ⟨_, ⟨k, rfl⟩, hk⟩ :=
     (IsLocalization.algebraMap_mem_map_algebraMap_iff (Submonoid.powers g) _ _ _).mp hxd
-  exact (unit_mul_mem_iff_mem _ ((hu k).pow p)).mp (pow_mul_map_delta_mem hd (hI hx) hk)
+  exact (unit_mul_mem_iff_mem _ ((hu k).pow p)).mp
+    (pow_mul_map_delta_mem hd (RingHom.mem_ker.mp (hI hx)) hk)
 
 /-- If `p` and `f(δ(I))` generate the unit ideal of `R`, then `δ(d)` is invertible in the
 `p`-completion of `R_g` for every `d` generating `I A_g`. -/
@@ -194,7 +195,7 @@ theorem isPreprismaticIdeal_span_singleton_iff {d : A} : IsPreprismaticIdeal p f
   rintro _ (rfl | ⟨x, hx, rfl⟩)
   · exact subset_span (Set.mem_insert _ _)
   have hx₀ : f x = 0 :=
-    (span_singleton_le_iff_mem _).mpr (RingHom.mem_ker.mpr hd) hx
+    RingHom.mem_ker.mp ((span_singleton_le_iff_mem _).mpr (RingHom.mem_ker.mpr hd) hx)
   simpa using pow_mul_map_delta_mem (p := p) (g := 1) hd hx₀ (by rwa [one_mul])
 
 namespace IsPreprismaticIdeal
@@ -287,8 +288,7 @@ theorem isPreprismaticIdeal_mk_iff_exists_prism
   · rintro ⟨P, rfl⟩
     exact P.isPreprismaticIdeal mk_ker.ge
 
-/-- The `δ`-pair `(ℤ_p, ℤ/pⁿ)` has a pre-prismatic ideal exactly when `n ≤ 1`. For `n ≤ 1` the
-ideal `(p)` is one. -/
+/-- The `δ`-pair `(ℤ_p, ℤ/pⁿ)` has a pre-prismatic ideal exactly when `n ≤ 1`. -/
 theorem exists_isPreprismaticIdeal_toZModPow_iff {n : ℕ} :
     (∃ I, IsPreprismaticIdeal p (PadicInt.toZModPow (p := p) n) I) ↔ n ≤ 1 := by
   refine ⟨fun ⟨I, hI⟩ ↦ ?_, fun hn ↦ ⟨_, Prism.padicInt.isPreprismaticIdeal ?_⟩⟩

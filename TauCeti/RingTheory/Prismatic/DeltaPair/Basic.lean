@@ -346,8 +346,9 @@ theorem freeHomEquiv_comp {S T : Type u} (f : free p S T ⟶ X) (g : X ⟶ Y) :
   -- both sides evaluate the composite ring maps at the generators
   (rfl)
 
-/-- Free `δ`-pairs are bounded: both entries are `p`-torsion free. -/
+/-- Free `δ`-pairs are bounded. -/
 theorem isBounded_free (S T : Type u) : isBounded p (free p S T) := by
+  -- `p` is a nonzerodivisor on the free `δ`-ring, over which the polynomial ring is flat
   have h : Module.HasBoundedPowTorsion (FreeDeltaRing p S) (p : FreeDeltaRing p S) :=
     .of_isSMulRegular (isRegular_iff_ne_zero.mpr (NeZero.ne _)).left.isSMulRegular
   refine isBounded_iff.mpr ⟨h, ?_⟩

@@ -51,7 +51,7 @@ theorem isAdicComplete_ideal : IsAdicComplete P.ideal B :=
   (P.isDerivedComplete.of_le le_sup_right).isAdicComplete_of_projective P.fg_ideal
 
 /-- A prism `(B, J)` is bounded exactly when `B ⧸ J` has bounded `p`-power torsion in the sense of
-`Module.HasBoundedPowTorsion`. -/
+`TauCeti.Module.HasBoundedPowTorsion`. -/
 theorem isBounded_iff_module_hasBoundedPowTorsion :
     P.IsBounded ↔ Module.HasBoundedPowTorsion (B ⧸ P.ideal) (p : B ⧸ P.ideal) := by
   simp only [P.isBounded_iff, Module.hasBoundedPowTorsion_iff, forall_exists_index, smul_eq_mul]

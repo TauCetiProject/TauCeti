@@ -97,7 +97,7 @@ variable {R : Type u} [CommRing R]
 `N` the `f`-power torsion of `N` is killed by a single power of `f`: there is `c` such that
 `f ^ k • y = 0` for some `k` implies `f ^ c • y = 0`. Every element of a noetherian ring has
 this property; it implies the Artin–Rees property of `(f)`. The condition on a
-single module is `Module.HasBoundedPowTorsion`. -/
+single module is `TauCeti.Module.HasBoundedPowTorsion`. -/
 def HasBoundedPowTorsion (f : R) : Prop :=
   ∀ (N : Type u) [AddCommGroup N] [Module R N] [Module.Finite R N],
     ∃ c : ℕ, ∀ (y : N) (k : ℕ), f ^ k • y = 0 → f ^ c • y = 0
@@ -110,7 +110,7 @@ theorem hasBoundedPowTorsion_iff (f : R) :
   Iff.rfl
 
 /-- `f` has bounded power torsion exactly when every finitely generated `R`-module has bounded
-`f`-power torsion in the sense of `Module.HasBoundedPowTorsion`. -/
+`f`-power torsion in the sense of `TauCeti.Module.HasBoundedPowTorsion`. -/
 theorem hasBoundedPowTorsion_iff_forall_module {f : R} :
     HasBoundedPowTorsion f ↔ ∀ (N : Type u) [AddCommGroup N] [Module R N] [Module.Finite R N],
       Module.HasBoundedPowTorsion N f := by
