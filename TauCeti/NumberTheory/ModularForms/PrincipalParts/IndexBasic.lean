@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.PrincipalParts.Basic
 public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.Algebra.Module.LinearMap.DivisionRing
 public import Mathlib.Algebra.Module.LinearMap.Index
 
 /-!
@@ -325,15 +326,6 @@ theorem index_gaugePrincipalMap_add_single [FiniteDimensional ℂ (LinearMap.ker
     finrank_span_singleton (by simp)]
   ring
 
-/-- A kernel element `H` of `P_η` with `a_H(1) ≠ 0` makes the coefficient map onto `ℂ`
-surjective. -/
-private theorem gaugeCoeff_domRestrict_surjective {H : vectorWeakForms k ρ}
-    (hH : H ∈ LinearMap.ker P₀) (h₁ : gaugeCoeff η H j 1 ≠ 0) : Surjective f₁ := by
-  intro t
-  refine ⟨(t / gaugeCoeff η H j 1) • ⟨H, hH⟩, ?_⟩
-  rw [map_smul, LinearMap.domRestrict_apply, gaugeCoeffLinearMap_apply, smul_eq_mul,
-    div_mul_cancel₀ _ h₁]
-
 /-- **Surjectivity after raising one entry.** `P_(η + e_j)` is surjective exactly when `P_η` is
 surjective and some `H ∈ ker P_η` has a nonzero coefficient `a_H(1)` in row `j`. -/
 theorem gaugePrincipalMap_add_single_surjective_iff :
@@ -351,8 +343,9 @@ theorem gaugePrincipalMap_add_single_surjective_iff :
       · rw [← gaugePrincipalMap_add_single_apply_self_zero hη j, hH]
         simp
   · rintro ⟨h, H, hH, h₁⟩ p
-    have hf₂ (t : ℂ) : f₂ t = 0 :=
-      (exact_gaugeCoeff_mkQ hη j t).2 (gaugeCoeff_domRestrict_surjective hη j hH h₁ t)
+    have hf₁ : Surjective f₁ :=
+      LinearMap.surjective_iff_ne_zero.2 fun h ↦ h₁ (by simpa using LinearMap.congr_fun h ⟨H, hH⟩)
+    have hf₂ (t : ℂ) : f₂ t = 0 := (exact_gaugeCoeff_mkQ hη j t).2 (hf₁ t)
     obtain ⟨t, ht⟩ := (exact_mkQ_gaugeCokernelLower hη j (Submodule.Quotient.mk p)).1 (by
       obtain ⟨F, hF⟩ := h (lowerPoleOrder j p)
       rw [gaugeCokernelLower_mk, Submodule.Quotient.mk_eq_zero]
@@ -366,8 +359,10 @@ theorem finrank_ker_gaugePrincipalMap_add_single_add_one
     [FiniteDimensional ℂ (LinearMap.ker P₀)] {H : vectorWeakForms k ρ}
     (hH : H ∈ LinearMap.ker P₀) (h₁ : gaugeCoeff η H j 1 ≠ 0) :
     finrank ℂ (LinearMap.ker P₁) + 1 = finrank ℂ (LinearMap.ker P₀) := by
+  have hf₁ : Surjective f₁ :=
+    LinearMap.surjective_iff_ne_zero.2 fun h ↦ h₁ (by simpa using LinearMap.congr_fun h ⟨H, hH⟩)
   have h := LinearMap.finrank_range_add_finrank_ker (V := LinearMap.ker P₀) f₁
-  rw [LinearMap.range_eq_top.2 (gaugeCoeff_domRestrict_surjective hη j hH h₁), finrank_top,
+  rw [LinearMap.range_eq_top.2 hf₁, finrank_top,
     Module.finrank_self, (exact_inclusion_gaugeCoeff hη j).linearMap_ker_eq,
     LinearMap.finrank_range_of_inj (Submodule.inclusion_injective _)] at h
   omega
