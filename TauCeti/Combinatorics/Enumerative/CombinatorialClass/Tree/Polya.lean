@@ -101,8 +101,8 @@ private theorem Realizes.unique {t u : rootedTrees.Carrier} {V W : Type}
 private theorem Realizes.card {t : rootedTrees.Carrier} {V : Type}
     {G : SimpleGraph V} {r : V} (ht : Realizes t G r) : rootedTrees.size t = Nat.card V := by
   obtain ⟨φ, _⟩ := ht
-  rw [size_rootedTrees]
-  simpa using (Nat.card_congr φ.toEquiv).symm
+  have h : Nat.card V = t.1 := by simpa using Nat.card_congr φ.toEquiv
+  exact h.symm
 
 private theorem Realizes.trans {t : rootedTrees.Carrier} {V W : Type}
     {G : SimpleGraph V} {H : SimpleGraph W} {r : V} {s : W}
@@ -267,18 +267,18 @@ private theorem cone_isTree [Finite ι] [∀ i, Finite (V i)]
   have hF : ∀ e ∈ (cone G r).edgeSet, e ∈ Set.range F := by
     intro e
     refine Sym2.ind (fun x y h => ?_) e
-      rcases x with _ | x <;> rcases y with _ | y
-      · exact h.elim
-      · rcases y with ⟨i, v⟩
-        have hv : v = r i := h
-        subst hv
-        exact ⟨.inr i, rfl⟩
-      · rcases x with ⟨i, v⟩
-        have hv : v = r i := h
-        subst hv
-        exact ⟨.inr i, Sym2.eq_swap⟩
-      · obtain ⟨i, a, b, rfl, rfl, hab⟩ := h
-        exact ⟨.inl ⟨i, ⟨s(a, b), hab⟩⟩, rfl⟩
+    rcases x with _ | x <;> rcases y with _ | y
+    · exact False.elim h
+    · rcases y with ⟨i, v⟩
+      have hv : v = r i := h
+      subst hv
+      exact ⟨.inr i, rfl⟩
+    · rcases x with ⟨i, v⟩
+      have hv : v = r i := h
+      subst hv
+      exact ⟨.inr i, Sym2.eq_swap⟩
+    · obtain ⟨i, a, b, rfl, rfl, hab⟩ := h
+      exact ⟨.inl ⟨i, ⟨s(a, b), hab⟩⟩, rfl⟩
   have hcard : Nat.card (cone G r).edgeSet ≤
       Nat.card ((Σ i, (G i).edgeSet) ⊕ ι) := by
     let f := fun x : (cone G r).edgeSet ↦ (hF x.val x.property).choose
@@ -340,7 +340,7 @@ private theorem childrenOf_cone {n : ℕ} (p : RT n) {ι : Type} [Finite ι] {V 
       | nil =>
         intro x y hx hy
         exact congrArg Sigma.fst (hinj (hx.trans hy.symm))
-      | @cons u v w huv rest ih =>
+      | @cons u v w huv _rest ih =>
         intro x y hx hy
         obtain ⟨z, hz⟩ := hsurj v
         have hxz : (sigmaGraph G).Adj x z := (hadj x z).1 (by simpa [hx, hz] using huv)
