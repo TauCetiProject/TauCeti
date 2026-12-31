@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
+public import Mathlib.LinearAlgebra.ExteriorPower.WedgePairing
 public import Mathlib.LinearAlgebra.BilinearForm.Hom
 public import Mathlib.RingTheory.Finiteness.Projective
 public import TauCeti.LinearAlgebra.ExteriorPower.Localization
@@ -14,6 +15,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Logic.Function.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Squares
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -51,8 +53,10 @@ wedges of basis vectors are such pairings.
 * `exteriorPower.pairingDualEquiv`: the resulting isomorphism `⋀ⁿ (M^*) ≃ₗ[R] (⋀ⁿ M)^*`.
 * `IsBaseChange.exteriorPowerDualEquiv`: the isomorphism `⋀ⁿ (N^*) ≃ₗ[S] (⋀ⁿ M →ₗ[R] S)` for an
   extension of scalars `N` of `M` to `S`.
-* `exteriorPower.toDualAlternatingEquiv`: two-forms are equivalent to alternating forms on the
-  dual of a finite projective module.
+* `exteriorPower.toDualAlternatingEquiv`: `⋀ⁿ M` is equivalent to the alternating forms of degree
+  `n` on the dual of a finite projective module `M`.
+* `exteriorPower.pairingDual_ιMulti_append_wedge_map`: the pairing of a wedge product with
+  functionals of which the last ones vanish on the first factor is a product of pairings.
 * `exteriorPower.pairingDual_zero`, `exteriorPower.pairingDual_one`: the pairing in degrees zero
   and one.
 * `exteriorPower.tensor_eq_zero_of_forall_tensorComponent_pairingDual_ιMulti`: for projective
@@ -158,20 +162,63 @@ theorem toLinearMap_pairingDualEquiv [Module.Finite R M] [Module.Projective R M]
     (pairingDualEquiv R M n).toLinearMap = pairingDual R M n :=
   (rfl)
 
-/-- An exterior two-form on a finite projective module is equivalent to an alternating form
-on its dual. -/
-def toDualAlternatingEquiv [Module.Finite R M] [Module.Projective R M] :
-    (⋀[R]^2 M) ≃ₗ[R] (Module.Dual R M) [⋀^Fin 2]→ₗ[R] R :=
-  (Module.evalEquiv R (⋀[R]^2 M)).trans
-    ((pairingDualEquiv R M 2).dualMap.trans alternatingMapLinearEquiv.symm)
+/-- The `n`-th exterior power of a finite projective module is equivalent to the module of
+alternating forms of degree `n` on its dual: `ω` corresponds to
+`(φ₁, …, φₙ) ↦ ⟨φ₁ ∧ ⋯ ∧ φₙ, ω⟩`, so `v₁ ∧ ⋯ ∧ vₙ` corresponds to
+`(φ₁, …, φₙ) ↦ det (φⱼ vᵢ)`. -/
+def toDualAlternatingEquiv [Module.Finite R M] [Module.Projective R M] {n : ℕ} :
+    (⋀[R]^n M) ≃ₗ[R] (Module.Dual R M) [⋀^Fin n]→ₗ[R] R :=
+  (Module.evalEquiv R (⋀[R]^n M)).trans
+    ((pairingDualEquiv R M n).dualMap.trans alternatingMapLinearEquiv.symm)
+
+/-- The value on `n` dual vectors of the alternating form corresponding to an element of the
+`n`-th exterior power is the pairing with the wedge product of these dual vectors. -/
+theorem toDualAlternatingEquiv_apply_eq_pairingDual [Module.Finite R M] [Module.Projective R M]
+    {n : ℕ} (ω : ⋀[R]^n M) (φ : Fin n → Module.Dual R M) :
+    toDualAlternatingEquiv ω φ = pairingDual R M n (ιMulti R n φ) ω := by
+  simp [toDualAlternatingEquiv, LinearEquiv.dualMap_apply, pairingDualEquiv]
+
+/-- The alternating form corresponding to `v₁ ∧ ⋯ ∧ vₙ` is `(φ₁, …, φₙ) ↦ det (φⱼ vᵢ)`. -/
+@[simp]
+theorem toDualAlternatingEquiv_ιMulti_apply [Module.Finite R M] [Module.Projective R M] {n : ℕ}
+    (v : Fin n → M) (φ : Fin n → Module.Dual R M) :
+    toDualAlternatingEquiv (ιMulti R n v) φ = (Matrix.of fun i j ↦ φ j (v i)).det := by
+  rw [toDualAlternatingEquiv_apply_eq_pairingDual, pairingDual_ιMulti_ιMulti]
 
 /-- Evaluating the alternating form corresponding to a bivector on two dual vectors. -/
 @[simp] theorem toDualAlternatingEquiv_apply [Module.Finite R M] [Module.Projective R M]
     (ω : ⋀[R]^2 M) (v : Fin 2 → Module.Dual R M) :
     toDualAlternatingEquiv ω v = toDualBilin ω (v 0) (v 1) := by
   have hv : v = ![v 0, v 1] := by ext i; fin_cases i <;> rfl
-  rw [hv]
-  simp [toDualAlternatingEquiv, toDualBilin_apply, LinearEquiv.dualMap_apply, pairingDualEquiv]
+  rw [toDualAlternatingEquiv_apply_eq_pairingDual, toDualBilin_apply, ← hv]
+
+/-- **The pairing of a wedge product with adapted functionals.** Let `f : N → M` be linear, and let
+the functionals `ψ j` on `M` vanish on the image of `f`. For `x` in the image of `⋀ᵏ N` and any `y`,
+the pairing of `x ∧ y` with `φ₁ ∧ ⋯ ∧ φₖ ∧ ψ₁ ∧ ⋯ ∧ ψₗ` is the product of the pairings of `x` with
+`φ₁ ∧ ⋯ ∧ φₖ` and of `y` with `ψ₁ ∧ ⋯ ∧ ψₗ`. -/
+theorem pairingDual_ιMulti_append_wedge_map {k l : ℕ} (f : N →ₗ[R] M) (φ : Fin k → Dual R M)
+    (ψ : Fin l → Dual R M) (h : ∀ j, ψ j ∘ₗ f = 0) (x : ⋀[R]^k N) (y : ⋀[R]^l M) :
+    pairingDual R M (k + l) (ιMulti R (k + l) (Fin.append φ ψ)) (wedge R M k l (map k f x) y) =
+      pairingDual R M k (ιMulti R k φ) (map k f x) * pairingDual R M l (ιMulti R l ψ) y := by
+  -- Both sides are bilinear in `x` and `y`, so these may be wedge products of vectors.
+  let L : ⋀[R]^k N →ₗ[R] ⋀[R]^l M →ₗ[R] R :=
+    ((wedge R M k l).compr₂ (pairingDual R M (k + l) (ιMulti R (k + l) (Fin.append φ ψ)))) ∘ₗ
+      map k f
+  let L' : ⋀[R]^k N →ₗ[R] ⋀[R]^l M →ₗ[R] R :=
+    (LinearMap.mul R R).compl₁₂ (pairingDual R M k (ιMulti R k φ) ∘ₗ map k f)
+      (pairingDual R M l (ιMulti R l ψ))
+  suffices L = L' from LinearMap.congr_fun₂ this x y
+  refine linearMap_ext (AlternatingMap.ext fun u ↦ linearMap_ext (AlternatingMap.ext fun v ↦ ?_))
+  have h0 (i : Fin k) (j : Fin l) : ψ j (f (u i)) = 0 := LinearMap.congr_fun (h j) (u i)
+  -- The matrix of the values of the functionals is block triangular.
+  have hM : (Matrix.of fun i j ↦ Fin.append φ ψ j (Fin.append (f ∘ u) v i)).reindex
+      finSumFinEquiv.symm finSumFinEquiv.symm =
+        Matrix.fromBlocks (Matrix.of fun i j ↦ φ j (f (u i))) 0
+          (Matrix.of fun i j ↦ φ j (v i)) (Matrix.of fun i j ↦ ψ j (v i)) := by
+    ext (i | i) (j | j) <;> simp [h0]
+  have hd := congrArg Matrix.det hM
+  rw [Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₁₂] at hd
+  simpa [L, L', pairingDual_ιMulti_ιMulti, Function.comp_def] using hd
 
 /-- The inverse equivalence recovers the bilinear pairing on the two given covectors. -/
 @[simp] theorem toDualBilin_toDualAlternatingEquiv_symm [Module.Finite R M] [Module.Projective R M]

@@ -1,0 +1,168 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace
+public import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
+
+/-!
+# The cotangent space of an abelian variety and its exterior powers
+
+Let `A` be an abelian variety over a field `K`. Its cotangent space at zero is the `K`-vector space
+`𝔪₀ / 𝔪₀²`, and its tangent space `T₀A` is the dual space (`AbelianVariety.tangentSpaceEquivDual`).
+This file defines the pullback of cotangent vectors along a homomorphism, and identifies the
+exterior powers of the cotangent space with spaces of alternating forms on `T₀A`:
+
+`⋀ⁿ (𝔪₀ / 𝔪₀²) ≃ {alternating n-forms on T₀A}`, `ω₁ ∧ ⋯ ∧ ωₙ ↦ ((v₁, …, vₙ) ↦ det ⟨vⱼ, ωᵢ⟩)`.
+
+In degree `n = dim A`, these are the invariant volume forms of `A`.
+
+## Main definitions
+
+* `AbelianVariety.CotangentSpace`: the cotangent space at zero.
+* `AbelianVariety.cotangentSpaceMap`: the pullback of cotangent vectors along a homomorphism.
+* `AbelianVariety.exteriorPowerCotangentEquiv`: elements of the exterior powers of the cotangent
+  space as alternating forms on the tangent space.
+
+## Main results
+
+* `AbelianVariety.finrank_cotangentSpace`: tangent and cotangent spaces have the same dimension.
+* `AbelianVariety.exteriorPowerCotangentEquiv_map`: pulling back along a homomorphism corresponds
+  to composing the alternating form with the tangent map.
+-/
+
+public section
+
+universe u
+
+open CategoryTheory AlgebraicGeometry Module exteriorPower
+
+namespace TauCeti.AlgebraicGeometry.AbelianVariety
+
+variable {K : Type u} [Field K]
+
+noncomputable section
+
+/-- The cotangent space of an abelian variety `A` over `K` at zero, the `K`-vector space
+`𝔪₀ / 𝔪₀²` for the local ring of `A` at its zero point. -/
+abbrev CotangentSpace (A : AbelianVariety K) : Type u :=
+  ZariskiCotangentSpace A.toScheme A.zeroPoint
+
+/-- The cotangent space of an abelian variety is finite-dimensional. -/
+instance finiteDimensional_cotangentSpace (A : AbelianVariety K) :
+    FiniteDimensional K A.CotangentSpace :=
+  (Module.finite_dual_iff K).1 A.tangentSpaceEquivDual.finiteDimensional
+
+/-- The cotangent space has the same dimension as the tangent space. -/
+theorem finrank_cotangentSpace (A : AbelianVariety K) :
+    finrank K A.CotangentSpace = finrank K A.TangentSpace := by
+  rw [A.tangentSpaceEquivDual.finrank_eq, Subspace.dual_finrank_eq]
+
+variable {A B C : AbelianVariety K}
+
+/-- The pullback of cotangent vectors at zero along a homomorphism of abelian varieties. -/
+def cotangentSpaceMap (f : A ⟶ B) : B.CotangentSpace →ₗ[K] A.CotangentSpace :=
+  ((Hom.toSchemeHom f).stalkAlgHom K (toSchemeHom_zeroPoint f)).cotangentSpaceMap
+
+/-- The tangent map is dual to the pullback of cotangent vectors. -/
+-- Not `@[simp]`: `tangentSpaceEquivDual_apply` already simplifies the left-hand side.
+theorem tangentSpaceEquivDual_tangentSpaceMap_apply (f : A ⟶ B) (v : A.TangentSpace)
+    (m : B.CotangentSpace) :
+    B.tangentSpaceEquivDual (tangentSpaceMap f v) m =
+      A.tangentSpaceEquivDual v (cotangentSpaceMap f m) := by
+  rw [tangentSpaceEquivDual_tangentSpaceMap, Scheme.Hom.tangentMap_eq_dualMap,
+    LinearMap.dualMap_apply, cotangentSpaceMap]
+
+/-- Cotangent vectors are determined by their pairings with tangent vectors. -/
+theorem cotangentSpace_ext {m m' : A.CotangentSpace}
+    (h : ∀ v, A.tangentSpaceEquivDual v m = A.tangentSpaceEquivDual v m') : m = m' :=
+  sub_eq_zero.1 <| (Module.forall_dual_apply_eq_zero_iff K (m - m')).1 fun φ ↦ by
+    simpa [sub_eq_zero] using h (A.tangentSpaceEquivDual.symm φ)
+
+@[simp]
+theorem cotangentSpaceMap_id (A : AbelianVariety K) :
+    cotangentSpaceMap (𝟙 A) = LinearMap.id :=
+  LinearMap.ext fun m ↦ cotangentSpace_ext fun v ↦ by
+    rw [← tangentSpaceEquivDual_tangentSpaceMap_apply, tangentSpaceMap_id, LinearMap.id_apply,
+      LinearMap.id_apply]
+
+@[simp]
+theorem cotangentSpaceMap_comp (f : A ⟶ B) (g : B ⟶ C) :
+    cotangentSpaceMap (f ≫ g) = cotangentSpaceMap f ∘ₗ cotangentSpaceMap g :=
+  LinearMap.ext fun m ↦ cotangentSpace_ext fun v ↦ by
+    rw [← tangentSpaceEquivDual_tangentSpaceMap_apply, tangentSpaceMap_comp_apply,
+      LinearMap.comp_apply, tangentSpaceEquivDual_tangentSpaceMap_apply,
+      tangentSpaceEquivDual_tangentSpaceMap_apply]
+
+/-! ### Exterior powers of the cotangent space as alternating forms -/
+
+variable (A) in
+/-- **Exterior powers of the cotangent space are alternating forms on the tangent space**:
+`ω₁ ∧ ⋯ ∧ ωₙ` corresponds to the form `(v₁, …, vₙ) ↦ det ⟨vⱼ, ωᵢ⟩`
+(`exteriorPowerCotangentEquiv_ιMulti_apply`). -/
+def exteriorPowerCotangentEquiv (n : ℕ) :
+    ⋀[K]^n A.CotangentSpace ≃ₗ[K] A.TangentSpace [⋀^Fin n]→ₗ[K] K :=
+  toDualAlternatingEquiv.trans
+    (AlternatingMap.domLCongr K K (Fin n) K A.tangentSpaceEquivDual.symm)
+
+/-- The value of the alternating form of an element of the exterior power is its pairing with the
+wedge product of the tangent vectors, regarded as functionals. -/
+theorem exteriorPowerCotangentEquiv_apply {n : ℕ} (ω : ⋀[K]^n A.CotangentSpace)
+    (v : Fin n → A.TangentSpace) :
+    A.exteriorPowerCotangentEquiv n ω v =
+      pairingDual K A.CotangentSpace n (ιMulti K n (A.tangentSpaceEquivDual ∘ v)) ω :=
+  toDualAlternatingEquiv_apply_eq_pairingDual ω (A.tangentSpaceEquivDual ∘ v)
+
+/-- The alternating form of `ω₁ ∧ ⋯ ∧ ωₙ` is `(v₁, …, vₙ) ↦ det ⟨vⱼ, ωᵢ⟩`. -/
+@[simp]
+theorem exteriorPowerCotangentEquiv_ιMulti_apply {n : ℕ} (ω : Fin n → A.CotangentSpace)
+    (v : Fin n → A.TangentSpace) :
+    A.exteriorPowerCotangentEquiv n (ιMulti K n ω) v =
+      (Matrix.of fun i j ↦ A.tangentSpaceEquivDual (v j) (ω i)).det := by
+  rw [exteriorPowerCotangentEquiv_apply, pairingDual_ιMulti_ιMulti]
+  rfl
+
+/-- **Pullback of alternating forms.** The pullback along a homomorphism `f` of an element of an
+exterior power of the cotangent space corresponds to the composite of its alternating form with the
+tangent map of `f`. -/
+theorem exteriorPowerCotangentEquiv_map (f : A ⟶ B) {n : ℕ} (ω : ⋀[K]^n B.CotangentSpace) :
+    A.exteriorPowerCotangentEquiv n (map n (cotangentSpaceMap f) ω) =
+      (B.exteriorPowerCotangentEquiv n ω).compLinearMap (tangentSpaceMap f) := by
+  ext v
+  have h : B.tangentSpaceEquivDual ∘ tangentSpaceMap f ∘ v =
+      (cotangentSpaceMap f).dualMap ∘ A.tangentSpaceEquivDual ∘ v :=
+    funext fun i ↦ LinearMap.ext fun m ↦ tangentSpaceEquivDual_tangentSpaceMap_apply f (v i) m
+  have hp := LinearMap.congr_fun₂ (pairingDual_comp_map_dualMap n (cotangentSpaceMap f))
+    (ιMulti K n (A.tangentSpaceEquivDual ∘ v)) ω
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.dualMap_apply, map_apply_ιMulti,
+    ← h] at hp
+  rw [exteriorPowerCotangentEquiv_apply, AlternatingMap.compLinearMap_apply, ← hp]
+  exact (exteriorPowerCotangentEquiv_apply ω (tangentSpaceMap f ∘ v)).symm
+
+/-- **The alternating form of a wedge product with a pullback.** Let `f : A ⟶ B` be a homomorphism
+and let the tangent vectors `w j` at zero of `A` have image zero in the tangent space of `B`. For
+`x` pulled back along `f`, the form of `x ∧ y` takes on the vectors `v i` followed by the `w j` the
+product of the values of the form of `x` on the `v i` and of the form of `y` on the `w j`. -/
+theorem exteriorPowerCotangentEquiv_wedge_map_append (f : A ⟶ B) {k l : ℕ}
+    (x : ⋀[K]^k B.CotangentSpace) (y : ⋀[K]^l A.CotangentSpace) (v : Fin k → A.TangentSpace)
+    (w : Fin l → A.TangentSpace) (hw : ∀ j, tangentSpaceMap f (w j) = 0) :
+    A.exteriorPowerCotangentEquiv (k + l)
+        (wedge K A.CotangentSpace k l (map k (cotangentSpaceMap f) x) y) (Fin.append v w) =
+      A.exteriorPowerCotangentEquiv k (map k (cotangentSpaceMap f) x) v *
+        A.exteriorPowerCotangentEquiv l y w := by
+  have ha : A.tangentSpaceEquivDual ∘ Fin.append v w =
+      Fin.append (A.tangentSpaceEquivDual ∘ v) (A.tangentSpaceEquivDual ∘ w) := by
+    ext i : 1
+    induction i using Fin.addCases <;> simp
+  rw [exteriorPowerCotangentEquiv_apply, exteriorPowerCotangentEquiv_apply,
+    exteriorPowerCotangentEquiv_apply, ha]
+  refine pairingDual_ιMulti_append_wedge_map _ _ _ (fun j ↦ LinearMap.ext fun m ↦ ?_) x y
+  rw [LinearMap.comp_apply, Function.comp_apply, ← tangentSpaceEquivDual_tangentSpaceMap_apply,
+    hw, map_zero, LinearMap.zero_apply]
+
+end
+
+end TauCeti.AlgebraicGeometry.AbelianVariety

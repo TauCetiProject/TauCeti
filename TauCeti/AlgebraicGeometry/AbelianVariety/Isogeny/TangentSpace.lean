@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Image
+import TauCeti.AlgebraicGeometry.AbelianVariety.End.TangentSpace
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Dimension
 
 /-!
@@ -31,6 +34,8 @@ instead on an ample line bundle and the theorem of the cube (`AbelianVariety.isI
   differential at the identity is finite.
 * `AbelianVariety.isIsogeny_of_injective_tangentSpaceMap`: such a homomorphism is an isogeny if
   the target has dimension at most that of the source.
+* `AbelianVariety.IsIsogeny.bijective_tangentSpaceMap`: the differential of an isogeny whose degree
+  is invertible in `K` is bijective.
 
 ## References
 
@@ -74,5 +79,22 @@ theorem isIsogeny_of_injective_tangentSpaceMap (f : A ⟶ B)
     (hf : Function.Injective (tangentSpaceMap f)) (hdim : B.dim ≤ A.dim) : IsIsogeny f := by
   have := isFinite_of_injective_tangentSpaceMap f hf
   exact isIsogeny_of_isFinite f hdim
+
+/-- **The differential of an isogeny of invertible degree is bijective.** An isogeny `f` has a
+quasi-inverse `g` for which `f ≫ g` and `g ≫ f` are multiplication by `deg f`, so the differentials
+of `f` and `g` are inverse to each other up to the scalar `deg f`. -/
+theorem IsIsogeny.bijective_tangentSpaceMap {f : A ⟶ B} (hf : IsIsogeny f)
+    (hd : (deg f : K) ≠ 0) : Function.Bijective (tangentSpaceMap f) := by
+  obtain ⟨g, h₁, h₂⟩ := hf.exists_comp_eq_mulBy_deg
+  have h₁' (v : A.TangentSpace) : tangentSpaceMap g (tangentSpaceMap f v) = (deg f : K) • v := by
+    rw [← tangentSpaceMap_comp_apply, h₁, tangentSpaceMap_mulBy_apply, natCast_zsmul,
+      Nat.cast_smul_eq_nsmul]
+  have h₂' (v : B.TangentSpace) : tangentSpaceMap f (tangentSpaceMap g v) = (deg f : K) • v := by
+    rw [← tangentSpaceMap_comp_apply, h₂, tangentSpaceMap_mulBy_apply, natCast_zsmul,
+      Nat.cast_smul_eq_nsmul]
+  refine ⟨(injective_iff_map_eq_zero _).2 fun v hv ↦ ?_, fun v ↦
+    ⟨(deg f : K)⁻¹ • tangentSpaceMap g v, ?_⟩⟩
+  · rw [← smul_eq_zero_iff_right hd, ← h₁', hv, map_zero]
+  · rw [map_smul, h₂', inv_smul_smul₀ hd]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

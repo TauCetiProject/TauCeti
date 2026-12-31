@@ -1,0 +1,256 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.Defs
+public import TauCeti.Algebra.Module.ZLattice.TopForm
+public import TauCeti.AlgebraicGeometry.AbelianVariety.CotangentSpace
+public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.Tangent.Space
+import TauCeti.Algebra.Module.ZLattice.PeriodMatrix
+
+/-!
+# The Faltings metric of a complex abelian scheme
+
+Let `A` be an abelian scheme over `Spec ℂ` of relative dimension `g`, with cotangent space
+`ω = 𝔪₀ / 𝔪₀²` at zero. An element `α` of the line `⋀ᵍ ω` is an alternating form of degree `g` on
+the tangent space `T₀A`, that is an invariant holomorphic `g`-form on the complex torus
+`A(ℂ) = T₀A / Λ`. The Faltings metric is the hermitian metric on this line with
+
+`‖α‖² = 2⁻ᵍ |(α ∧ conj α)(λ₁, …, λ₂g)|`
+
+for a `ℤ`-basis `λ` of the period lattice `Λ`; the absolute value is the volume of `A(ℂ)` for the
+invariant form `α ∧ conj α` of top degree. It is defined here through the covolume of `Λ`: in the
+coordinates of a `ℂ`-basis `b` of `T₀A`, for Lebesgue measure on `ℂᵍ`,
+
+`⟨α, β⟩ = conj (α(b)) β(b) covol(Λ)`.
+
+The definition uses the chosen uniformisation of `A`, and the same formula holds for every
+uniformisation `e : V → A(ℂ)`. It is given in every degree `n`, and it is the zero form unless `n`
+is the relative dimension of `A`.
+
+## Main definitions
+
+The names are in the namespace `TauCeti.AlgebraicGeometry.AbelianScheme`.
+
+* `uniformizationFormEquiv`: elements of `⋀ⁿ ω` as alternating forms on a uniformising space.
+* `faltingsForm`: the hermitian form of the Faltings metric on `⋀ⁿ ω`.
+* `faltingsCore`: the resulting inner product structure on `⋀ᵍ ω`.
+
+## Main results
+
+* `faltingsForm_eq_topFormInner`: the formula for every uniformisation.
+* `faltingsForm_self_pos`: the hermitian form is positive definite.
+* `faltingsForm_self_eq_norm_wedgeConj`: `‖α‖² = 2⁻ᵍ |(α ∧ conj α)(λ₁, …, λ₂g)|`.
+* `faltingsForm_self_eq_abs_det`, `faltingsForm_self_eq_abs_det_im`: the metric in terms of a period
+  matrix, `‖α‖² = |α(b)|² |det (Im τ)|` for a period lattice with the `ℤ`-basis `(b, bτ)`.
+
+## References
+
+* G. Faltings, C.-L. Chai, *Degeneration of Abelian Varieties*, Chapter V, Definition 4.1.
+* P. Deligne, Séminaire Bourbaki, exposé 616, § 1.2.
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry Module exteriorPower ZLattice Matrix
+open scoped ComplexConjugate
+
+namespace TauCeti.AlgebraicGeometry.AbelianScheme
+
+open TauCeti.SchemePointTopology
+
+variable {A : AbelianScheme (Spec (.of ℂ))}
+
+/-! ### Forms on a uniformising space -/
+
+section Uniformization
+
+variable {V V' : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup V']
+  [NormedSpace ℂ V'] {e : V →+ Additive (Points (R := ℂ) A.toOver.hom)}
+  {e' : V' →+ Additive (Points (R := ℂ) A.toOver.hom)}
+
+/-- For a uniformisation `e : V → A(ℂ)`, elements of the `n`-th exterior power of the cotangent
+space of `A` at zero correspond to alternating `ℂ`-multilinear forms of degree `n` on `V`, through
+the isomorphism of `V` with the tangent space. -/
+noncomputable def uniformizationFormEquiv (h : IsUniformization e) (n : ℕ) :
+    ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace ≃ₗ[ℂ] V [⋀^Fin n]→ₗ[ℂ] ℂ :=
+  (A.toAbelianVariety.exteriorPowerCotangentEquiv n).trans
+    (AlternatingMap.domLCongr ℂ ℂ (Fin n) ℂ (toAbelianVarietyTangentSpaceEquiv h).symm)
+
+/-- The form on `V` is the form on the tangent space, composed with the isomorphism of `V` with the
+tangent space. -/
+theorem uniformizationFormEquiv_eq_compLinearMap (h : IsUniformization e) {n : ℕ}
+    (α : ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace) :
+    uniformizationFormEquiv h n α =
+      (A.toAbelianVariety.exteriorPowerCotangentEquiv n α).compLinearMap
+        (toAbelianVarietyTangentSpaceEquiv h).toLinearMap :=
+  (rfl)
+
+@[simp]
+theorem uniformizationFormEquiv_apply (h : IsUniformization e) {n : ℕ}
+    (α : ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace) (v : Fin n → V) :
+    uniformizationFormEquiv h n α v = A.toAbelianVariety.exteriorPowerCotangentEquiv n α
+      fun i ↦ toAbelianVarietyTangentSpaceEquiv h (v i) :=
+  (rfl)
+
+end Uniformization
+
+/-! ### The hermitian form -/
+
+variable (A) in
+/-- **The Faltings metric** of a complex abelian scheme `A`, as a hermitian form on the `n`-th
+exterior power of its cotangent space at zero: the hermitian form `ZLattice.topFormInner` of the
+period lattice on the alternating forms of degree `n`. For `n` the relative dimension of `A` it is
+positive definite (`faltingsForm_self_pos`), and `⟨α, α⟩ = 2⁻ⁿ |(α ∧ conj α)(λ₁, …, λ₂ₙ)|` for a
+`ℤ`-basis `λ` of the period lattice (`faltingsForm_self_eq_norm_wedgeConj`). In all other degrees it
+is zero. -/
+noncomputable def faltingsForm (n : ℕ) :
+    ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace →ₗ⋆[ℂ]
+      ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace →ₗ[ℂ] ℂ :=
+  ((topFormInner (Fin n) A.periodLattice).compl₂
+      (uniformizationFormEquiv A.isUniformization_uniformization n).toLinearMap).comp
+    (uniformizationFormEquiv A.isUniformization_uniformization n).toLinearMap
+
+/-- The Faltings metric is the hermitian form of the period lattice of the chosen uniformisation. -/
+theorem faltingsForm_def {n : ℕ} (α β : ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace) :
+    A.faltingsForm n α β = topFormInner (Fin n) A.periodLattice
+      (uniformizationFormEquiv A.isUniformization_uniformization n α)
+      (uniformizationFormEquiv A.isUniformization_uniformization n β) :=
+  (rfl)
+
+/-- **The Faltings metric through any uniformisation**: for a uniformisation `e : V → A(ℂ)`, the
+Faltings metric is the hermitian form of the lattice `ker e` in `V`. -/
+theorem faltingsForm_eq_topFormInner {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {e : V →+ Additive (Points (R := ℂ) A.toOver.hom)} (h : IsUniformization e) {n : ℕ}
+    (α β : ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace) :
+    A.faltingsForm n α β = topFormInner (Fin n) e.ker.toIntSubmodule
+      (uniformizationFormEquiv h n α) (uniformizationFormEquiv h n β) := by
+  have := h.discreteTopology_ker
+  have := h.isZLattice_toIntSubmodule_ker
+  obtain ⟨F, hF⟩ := A.isUniformization_uniformization.exists_linearEquiv h
+  have hα (γ : ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace) : uniformizationFormEquiv h n γ =
+      (uniformizationFormEquiv A.isUniformization_uniformization n γ).compLinearMap
+        F.toLinearMap := by
+    ext v
+    simp only [uniformizationFormEquiv_apply, AlternatingMap.compLinearMap_apply]
+    exact congrArg _ (funext fun i ↦ (toAbelianVarietyTangentSpaceEquiv_apply_of_eq
+      A.isUniformization_uniformization h (F := F.toLinearMap) hF (v i)).symm)
+  have hΛ : e.ker.toIntSubmodule =
+      A.periodLattice.comap (F.toLinearMap.restrictScalars ℤ) := by
+    ext v
+    have hv : v ∈ e.ker ↔ F v ∈ A.periodLattice := by
+      rw [AddMonoidHom.mem_ker, mem_periodLattice_iff, hF]
+    exact hv
+  rw [faltingsForm_def, hα, hα, topFormInner_compLinearMap_of_eq F hΛ]
+
+/-- **The Faltings metric is hermitian.** -/
+theorem isSymm_faltingsForm (n : ℕ) : (A.faltingsForm n).IsSymm :=
+  ⟨fun _ _ ↦ (isSymm_topFormInner A.periodLattice).eq _ _⟩
+
+/-- **The Faltings metric is positive definite** on `⋀ⁿ ω`, for `n` the relative dimension. -/
+theorem faltingsForm_self_pos {n : ℕ} (hn : A.relativeDimension (IsLocalRing.closedPoint ℂ) = n)
+    {α : ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace} (hα : α ≠ 0) :
+    0 < (A.faltingsForm n α α).re := by
+  subst hn
+  rw [faltingsForm_def]
+  exact topFormInner_self_pos _ (Pi.basisFun ℂ _) (by simpa using hα)
+
+/-- In degrees other than the relative dimension, the Faltings form is zero. -/
+theorem faltingsForm_eq_zero {n : ℕ}
+    (hn : A.relativeDimension (IsLocalRing.closedPoint ℂ) ≠ n) : A.faltingsForm n = 0 := by
+  refine LinearMap.ext₂ fun α β ↦ ?_
+  rw [faltingsForm_def, topFormInner_of_isEmpty _ ⟨fun b ↦ hn ?_⟩]
+  · rfl
+  · simpa using finrank_eq_card_basis b
+
+variable (A) in
+/-- **The inner product of the Faltings metric** on the top exterior power of the cotangent space at
+zero. -/
+@[expose, reducible]
+noncomputable def faltingsCore :
+    InnerProductSpace.Core ℂ (⋀[ℂ]^(A.relativeDimension (IsLocalRing.closedPoint ℂ))
+      A.toAbelianVariety.CotangentSpace) where
+  inner α β := A.faltingsForm _ α β
+  conj_inner_symm α β := (isSymm_faltingsForm _).eq β α
+  re_inner_nonneg α := by
+    rcases eq_or_ne α 0 with rfl | hα
+    · simp
+    · exact (faltingsForm_self_pos rfl hα).le
+  add_left α β γ := by simp
+  smul_left α β c := by simp
+  definite α hα := by
+    by_contra h
+    exact (faltingsForm_self_pos rfl h).ne' (by simp [hα])
+
+/-! ### Period matrices -/
+
+/-- **The Faltings metric in a basis of the tangent space.** For a `ℂ`-basis `b` of `T₀A` and a
+`ℤ`-basis `l` of the period lattice whose vectors have coordinates `x k + i y k` in `b`, one has
+`⟨α, α⟩ = |α(b)|² |det (x, y)|`. -/
+theorem faltingsForm_self_eq_abs_det {n : ℕ} (b : Basis (Fin n) ℂ A.toAbelianVariety.TangentSpace)
+    (l : Basis (Fin n ⊕ Fin n) ℤ A.tangentPeriodLattice)
+    (α : ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace) :
+    A.faltingsForm n α α = ((Complex.normSq (A.toAbelianVariety.exteriorPowerCotangentEquiv n α b) *
+      |(fromRows (of fun i k ↦ (b.repr (l k : A.toAbelianVariety.TangentSpace) i).re)
+        (of fun i k ↦ (b.repr (l k : A.toAbelianVariety.TangentSpace) i).im)).det| : ℝ) : ℂ) := by
+  let T := toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization
+  have hl (k : Fin n ⊕ Fin n) : T (A.periodLatticeEquiv.symm (l k) : A.periodLattice) = l k := by
+    rw [← coe_periodLatticeEquiv_apply, LinearEquiv.apply_symm_apply]
+  have hb : (fun i ↦ T (b.map T.symm i)) = b := funext fun i ↦ by simp
+  rw [faltingsForm_def, topFormInner_self A.periodLattice (b.map T.symm),
+    basisCovolume_eq_abs_det _ _ (l.map A.periodLatticeEquiv.symm), uniformizationFormEquiv_apply,
+    hb]
+  simp only [Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm, Basis.map_apply, hl]
+
+/-- **The Faltings metric of a normalised period matrix.** Let `b` be a `ℂ`-basis of `T₀A` and `τ` a
+complex matrix, such that the vectors `b j` and `∑ i, τ i j • b i` are a `ℤ`-basis of the period
+lattice. Then `⟨α, α⟩ = |α(b)|² |det (Im τ)|`. -/
+theorem faltingsForm_self_eq_abs_det_im {n : ℕ}
+    (b : Basis (Fin n) ℂ A.toAbelianVariety.TangentSpace)
+    (l : Basis (Fin n ⊕ Fin n) ℤ A.tangentPeriodLattice) (τ : Matrix (Fin n) (Fin n) ℂ)
+    (h₁ : ∀ j, (l (.inl j) : A.toAbelianVariety.TangentSpace) = b j)
+    (h₂ : ∀ j, (l (.inr j) : A.toAbelianVariety.TangentSpace) = ∑ i, τ i j • b i)
+    (α : ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace) :
+    A.faltingsForm n α α = ((Complex.normSq (A.toAbelianVariety.exteriorPowerCotangentEquiv n α b) *
+      |(τ.map Complex.im).det| : ℝ) : ℂ) := by
+  have h (i : Fin n) (k : Fin n ⊕ Fin n) :
+      b.repr (l k : A.toAbelianVariety.TangentSpace) i = fromCols 1 τ i k := by
+    rcases k with j | j
+    · simp [h₁, Finsupp.single_apply, Matrix.one_apply]
+    · rw [h₂, b.repr_sum_self]
+      rfl
+  rw [faltingsForm_self_eq_abs_det b l, ← det_fromRows_re_im_fromCols_one]
+  simp only [h]
+  rfl
+
+/-- **The Faltings metric and `α ∧ conj α`**: for a `ℤ`-basis `l` of the period lattice in the
+tangent space, `⟨α, α⟩ = 2⁻ⁿ |(α ∧ conj α)(l)|`. The number `|(α ∧ conj α)(l)|` is the volume of
+`A(ℂ) = T₀A / Λ` for the invariant form `α ∧ conj α`. -/
+theorem faltingsForm_self_eq_norm_wedgeConj {n : ℕ}
+    (l : Basis (Fin n ⊕ Fin n) ℤ A.tangentPeriodLattice)
+    (α : ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace) :
+    A.faltingsForm n α α = (((2 : ℝ) ^ n)⁻¹ *
+      ‖(A.toAbelianVariety.exteriorPowerCotangentEquiv n α).wedgeConj
+        (A.toAbelianVariety.exteriorPowerCotangentEquiv n α)
+          fun k ↦ (l k : A.toAbelianVariety.TangentSpace)‖ : ℝ) := by
+  let T := toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization
+  let l' := l.map A.periodLatticeEquiv.symm
+  have hn : A.relativeDimension (IsLocalRing.closedPoint ℂ) = n := by
+    have h := finrank_eq_card_basis l
+    rw [finrank_tangentPeriodLattice, Fintype.card_sum, Fintype.card_fin] at h
+    omega
+  have hl : (fun k ↦ (l k : A.toAbelianVariety.TangentSpace)) =
+      T.toLinearMap ∘ fun k ↦ ((l' k : A.periodLattice) :
+        Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ) := by
+    funext k
+    refine Eq.trans ?_ (coe_periodLatticeEquiv_apply (l' k))
+    rw [Basis.map_apply, LinearEquiv.apply_symm_apply]
+  rw [faltingsForm_def, topFormInner_self_eq_norm_wedgeConj A.periodLattice
+    ((Pi.basisFun ℂ _).reindex (finCongr hn)) l', Fintype.card_fin, hl,
+    ← AlternatingMap.wedgeConj_compLinearMap]
+  rfl
+
+end TauCeti.AlgebraicGeometry.AbelianScheme
