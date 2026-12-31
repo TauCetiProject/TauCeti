@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.RademacherProjection
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
-public import TauCeti.Probability.Distributions.Rademacher.Moment
 public import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual

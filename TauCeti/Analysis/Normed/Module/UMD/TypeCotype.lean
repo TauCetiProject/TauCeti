@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Normed.Module.UMD.Randomized.TypeCotype
 import TauCeti.Analysis.Normed.Module.UMD.NonUMD
 import TauCeti.Analysis.Normed.Module.UMD.ChangeExponent.Basic
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
-import TauCeti.Analysis.Normed.Module.RademacherSum.DualCotype
+import TauCeti.Analysis.Normed.Module.RademacherSum.Dual.Cotype
 import TauCeti.Analysis.Normed.Module.RademacherSum.FiniteTest
 import TauCeti.Analysis.Normed.Module.RademacherSum.L1
 import TauCeti.Data.ENNReal.Holder

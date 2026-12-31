@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Symmetrization
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
 public import TauCeti.Probability.Martingale.TypeCotype.OnCover
-import TauCeti.Analysis.Normed.Module.RademacherSum.DualCotype
+import TauCeti.Analysis.Normed.Module.RademacherSum.Dual.Cotype
 import TauCeti.Probability.Distributions.Rademacher.Moment
 
 /-!

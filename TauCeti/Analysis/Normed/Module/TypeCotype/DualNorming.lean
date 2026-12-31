@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.CoefficientLaw
-import TauCeti.Analysis.Normed.Module.RademacherSum.DualNorming
+import TauCeti.Analysis.Normed.Module.RademacherSum.Dual.Norming
 import TauCeti.Analysis.Normed.Module.TypeCotype.RademacherProjection
 import TauCeti.Probability.Process.JohnNirenberg.UnitSum
 import TauCeti.Probability.RandomSums.Norm.Realification
