@@ -21,6 +21,7 @@ import TauCeti.Analysis.Complex.Conformal.LocalFrontier
 import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Converse
 import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Formula
 import TauCeti.Analysis.Normed.Field.Inversion
+import TauCeti.Topology.Frontier
 
 /-!
 # The Schwarz--Christoffel theorem for polygonal domains with several ends
@@ -141,31 +142,26 @@ private theorem exists_inverted_coordinate_of_polygonal_ends {ι : Type*} [Finit
       ⟨by nlinarith [Real.pi_pos, (he i).1], by nlinarith [Real.pi_pos, (he i).2]⟩
   have hqU {w : ℂ} (hw : w ∈ frontier U) : (w - q)⁻¹ ≠ 0 :=
     inv_ne_zero (sub_ne_zero.mpr fun h => hq (h ▸ frontier_subset_closure hw))
-  -- a frontier point `w` which is not a vertex: otherwise the complement of the finitely many
-  -- vertices, which is connected, would lie in `U`, and so would `q`
+  -- a frontier point `w` which is not a vertex: otherwise `frontier U` would be finite, and its
+  -- complement, which is connected and meets both `U` and `Uᶜ`, would meet `frontier U`
   obtain ⟨w, hw, hwv⟩ : ∃ w ∈ frontier U, ∀ i, w ≠ v i := by
     by_contra! h
-    obtain ⟨u, hu, hun⟩ := not_subset.mp fun h' => hUb ((finite_range v).isBounded.subset h')
-    have hsub : (range v)ᶜ ⊆ U :=
-      ((finite_range v).countable.isConnected_compl_of_one_lt_rank
-        (by simp [Complex.rank_real_complex])).isPreconnected.subset_of_closure_inter_subset hUo
-        ⟨u, hun, hu⟩ fun z ⟨hz, hzv⟩ => by_contra fun hzU => hzv <| by
-          obtain ⟨i, hi⟩ := h z ⟨hz, by rwa [hUo.interior_eq]⟩
-          exact ⟨i, hi.symm⟩
-    exact hq (subset_closure (hsub fun ⟨i, hi⟩ => hq (hi ▸ frontier_subset_closure (hvU i))))
+    have hfin := (finite_range v).subset fun z hz => (h z hz).imp fun _ => Eq.symm
+    obtain ⟨u, hu⟩ := nonempty_of_not_isBounded hUb
+    exact ((hfin.countable.isConnected_compl_of_one_lt_rank (by simp)).isPreconnected
+      |>.inter_frontier_nonempty ⟨u, fun h' => h'.2 (hUo.interior_eq.symm ▸ hu), hu⟩
+        ⟨q, fun h' => hq h'.1, fun h' => hq (subset_closure h')⟩).ne_empty (compl_inter_self _)
   -- a Riemann map `f` sending infinity to `w`, with inverted coordinate `g = (f - q)⁻¹`
   have hU (w : ℂ) (hw : w ∈ frontier U) : IsPreconnectedApproachAt U w := by
-    by_cases hv : ∃ i, w = v i
-    · obtain ⟨i, rfl⟩ := hv
-      obtain ⟨ρ, hρ, b, _, hU⟩ := hcorner i
+    rcases em (∃ i, w = v i) with ⟨i, rfl⟩ | hv
+    · obtain ⟨ρ, hρ, b, _, hU⟩ := hcorner i
       exact isPreconnectedApproachAt_of_forall_mem_iff_abs_arg_lt hρ hU
     · obtain ⟨ρ, hρ, p, b, -, hU⟩ := hside w hw fun i hi => hv ⟨i, hi⟩
       exact isPreconnectedApproachAt_of_forall_mem_iff_im_div_pos hρ hU
   obtain ⟨f, g, -, hfU, hgc, hgd, hgf, hgne, -, hgr, hginf, hgi, hwg⟩ :=
     exists_bijOn_upperHalfPlaneSet_tendsto_of_isPreconnectedApproachAt hUo hUs hq hUb hU hw
-  have hgU : (fun z => q + (g z)⁻¹) '' upperHalfPlaneSet = U := by
-    rw [← hfU.image_eq]
-    exact image_congr fun z hz => by simp [hgf hz]
+  have hgU : (fun z => q + (g z)⁻¹) '' upperHalfPlaneSet = U :=
+    (image_congr fun z hz => by simp [hgf hz]).trans hfU.image_eq
   -- the real boundary values of `g` are the inverses of `w - q` for frontier points `w`
   have hgr' : insert (w - q)⁻¹ (g '' {z : ℂ | z.im = 0}) =
       insert 0 ((fun z : ℂ => (z - q)⁻¹) '' frontier U) := by
@@ -173,15 +169,13 @@ private theorem exists_inverted_coordinate_of_polygonal_ends {ι : Type*} [Finit
   have hfront {z : ℂ} (hz : z.im = 0) (hgz : g z ≠ 0) : q + (g z)⁻¹ ∈ frontier U := by
     obtain ⟨w', hw', hwg'⟩ := ((hgr' ▸ mem_insert_of_mem _ ⟨z, hz, rfl⟩ :
       g z ∈ insert 0 ((fun z : ℂ => (z - q)⁻¹) '' frontier U))).resolve_left hgz
-    rw [← hwg']
-    simpa using hw'
+    simpa [← hwg'] using hw'
   -- the prevertices of the vertices
   have hpre (i : ι) : ∃ a : ℝ, g a = (v i - q)⁻¹ := by
     have hmem : (v i - q)⁻¹ ∈ insert (w - q)⁻¹ (g '' {z : ℂ | z.im = 0}) :=
       hgr' ▸ mem_insert_of_mem _ ⟨v i, hvU i, rfl⟩
     obtain ⟨z, hz, hgz⟩ := hmem.resolve_left fun h => hwv i (sub_left_inj.mp (inv_injective h)).symm
-    refine ⟨z.re, hgz ▸ congrArg g (Complex.ext (by simp) ?_)⟩
-    simp [show z.im = 0 from hz]
+    exact ⟨z.re, hgz ▸ congrArg g (Complex.ext (by simp) (by simp [show z.im = 0 from hz]))⟩
   choose a ha using hpre
   refine ⟨g, a, hgc, hgd, hgne, hgi, hgU, fun x hx => hfront (by simp) hx,
     ⟨_, hqU hw, hginf⟩, ?_, fun i j h => hv (sub_left_injective (inv_injective
