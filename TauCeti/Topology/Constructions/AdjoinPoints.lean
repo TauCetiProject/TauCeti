@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.ChartedSpace
 public import Mathlib.Topology.Instances.Real.Lemmas
+public import TauCeti.Topology.Sequences
 
 /-!
 # Adjoining limit points to a space
@@ -30,7 +31,9 @@ that it contains the interiors of its members, then
 * the space is Hausdorff if `M` is, the filters are pairwise disjoint and each of them is disjoint
   from the neighbourhood filters of `M` (`TauCeti.AdjoinPoints.t2Space`);
 * the space is compact if there are finitely many new points and removing from `M` an open member of
-  each `N i` always leaves a compact set (`TauCeti.AdjoinPoints.compactSpace`);
+  each `N i` always leaves a compact set (`TauCeti.AdjoinPoints.compactSpace`). For
+  pseudometrizable `M` this holds if every sequence in `M` has a subsequence that converges in `M`
+  or along one of the `N i` (`TauCeti.AdjoinPoints.compactSpace_of_forall_exists_subseq`);
 * if the space is Hausdorff and `N i` is the filter of the sets containing the end of an injective
   continuous ray `(a, ∞) → M`, the `i`-th new point has a neighbourhood homeomorphic to `[0, 1)`,
   with the new point at `0` (`TauCeti.AdjoinPoints.exists_homeomorph_Ico_of_map_atTop_eq`).
@@ -186,6 +189,16 @@ theorem compactSpace [Finite ι]
     · obtain ⟨j, hj, hmj⟩ := mem_iUnion₂.1 (ht (mem_image_of_mem of (by simpa using hm)))
       exact mem_biUnion (by simp [Finset.mem_coe.1 hj]) hmj
   · exact mem_biUnion (by simp) (hk i)
+
+/-- **Sequential criterion for compactness.** The space is compact if `M` is pseudometrizable, there
+are finitely many new points, and every sequence in `M` has a subsequence that converges in `M` or
+along one of the filters `N i`. -/
+theorem compactSpace_of_forall_exists_subseq [TopologicalSpace.PseudoMetrizableSpace M] [Finite ι]
+    (hseq : ∀ w : ℕ → M, ∃ φ : ℕ → ℕ, StrictMono φ ∧
+      ((∃ m, Tendsto (w ∘ φ) atTop (𝓝 m)) ∨ ∃ i, Tendsto (w ∘ φ) atTop (N i))) :
+    CompactSpace (AdjoinPoints N) :=
+  compactSpace fun U hUo hU ↦ isCompact_compl_of_forall_exists_subseq hseq (isOpen_iUnion hUo)
+    fun i ↦ mem_of_superset (hU i) (subset_iUnion U i)
 
 /-- A local model of `M` at `m` is one of the larger space. -/
 theorem exists_nhds_homeomorph_of_chartedSpace {E : Type*} [TopologicalSpace E] [ChartedSpace E M]
