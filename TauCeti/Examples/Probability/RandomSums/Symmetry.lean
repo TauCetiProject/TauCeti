@@ -60,7 +60,7 @@ private theorem _root_.ProbabilityTheory.IndepFun.not_identDistrib_mul_of_hasLaw
 /-- The unit multiplier vector `(rs, 1)` is independent of every single coordinate of
 the independent sign vector `(r, s)`, yet changes its joint law. In particular it is
 not independent of the full vector. -/
-theorem _root_.ProbabilityTheory.IndepFun.randomization_counterexample
+theorem _root_.ProbabilityTheory.IndepFun.randomize_joint_counterexample_of_hasLaw_rademacherMeasure
     (h : IndepFun r s P)
     (hr : HasLaw r rademacherMeasure P) (hs : HasLaw s rademacherMeasure P) :
     let X : Fin 2 → Ω → ℝ := ![r, s]
@@ -131,7 +131,8 @@ open Complex in
 /-- The two sign-symmetric summands are independent, and both complex multipliers
 have modulus one. At threshold `3 / 2` even an arbitrary factor on the original
 tail probability fails to bound the rotated tail. -/
-theorem _root_.ProbabilityTheory.IndepFun.tail_contraction_counterexample
+theorem
+    _root_.ProbabilityTheory.IndepFun.tail_contraction_counterexample_of_hasLaw_rademacherMeasure
     (h : IndepFun r s P)
     (hr : HasLaw r rademacherMeasure P) (hs : HasLaw s rademacherMeasure P) :
     let Z : Fin 2 → Ω → ℂ × ℂ :=

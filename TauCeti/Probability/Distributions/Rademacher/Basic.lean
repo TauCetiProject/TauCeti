@@ -348,19 +348,13 @@ theorem _root_.ProbabilityTheory.IndepFun.indepFun_mul_of_hasLaw_rademacherMeasu
     (hr : HasLaw r rademacherMeasure P) (hs : HasLaw s rademacherMeasure P) :
     IndepFun (fun ω ↦ r ω * s ω) r P ∧ IndepFun (fun ω ↦ r ω * s ω) s P := by
   have := hr.isProbabilityMeasure
-  have aux {x y : Ω → ℝ} (hi : IndepFun x y P) (hx : HasLaw x rademacherMeasure P)
-      (hy : HasLaw y rademacherMeasure P) : IndepFun (fun ω ↦ x ω * y ω) x P := by
-    apply IndepFun.symm
-    apply indepFun_of_identDistrib_pair hi
-    apply IdentDistrib.symm
-    refine hi.identDistrib_prodMk_of_map_eq hx.aemeasurable hy.aemeasurable
-      (T := (· * ·)) measurable_mul ?_
-    rw [hx.map_eq, hy.map_eq]
-    filter_upwards [ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure Measure.map_id'] with a ha
-    rcases ha with rfl | rfl
-    · simp
-    · simpa only [neg_one_mul] using rademacherMeasure_map_neg
-  exact ⟨aux h hr hs, by simpa only [mul_comm] using aux h.symm hs hr⟩
+  have hrneg : (P.map r).IsNegInvariant := by rw [hr.map_eq]; infer_instance
+  have hsneg : (P.map s).IsNegInvariant := by rw [hs.map_eq]; infer_instance
+  exact ⟨h.indepFun_mul_left_of_ae_eq_one_or_eq_neg_one hr.aemeasurable
+      (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hr.map_eq) hs.aemeasurable,
+    by simpa only [mul_comm] using
+      h.symm.indepFun_mul_left_of_ae_eq_one_or_eq_neg_one hs.aemeasurable
+        (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hs.map_eq) hr.aemeasurable⟩
 
 /-- The coordinates of `ε` have Rademacher law, and every subfamily of at most `m`
 coordinates is mutually independent under `μ`. -/
