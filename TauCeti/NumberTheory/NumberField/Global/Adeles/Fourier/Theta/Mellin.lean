@@ -247,7 +247,7 @@ private theorem setIntegral_lt_one_comp_inv (F : IdeleClassGroup (𝓞 K) K → 
     (MeasurableEquiv.inv (IdeleClassGroup (𝓞 K) K)).measurableEmbedding]
   -- the two sets differ by the null set of norm-one classes
   refine setIntegral_congr_set ?_
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 ν.measure_normOne] with c hc
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 ν.measure_ideleClassGroupNormOne] with c hc
   have hc1 : (1 : ℝ) ≠ ((ideleClassNorm c : ℝ≥0) : ℝ) := fun h ↦
     hc (IdeleClassGroup.mem_normOne_iff.2 (Units.ext (NNReal.coe_injective h.symm)))
   exact ⟨fun h ↦ le_of_lt h, fun h ↦ lt_of_le_of_ne h hc1⟩
@@ -286,8 +286,8 @@ theorem integral_mul_adelePiTheta (hf : f ∈ adelePiSchwartzBruhat K ι) {χ : 
   congr 1
   simp only [hG]
   rw [integral_add i3 (by exact i2.sub i1), integral_sub i2 i1, integral_const_mul,
-    integral_const_mul, setIntegral_lt_one_comp_inv, hUc, setIntegral_ideleClassNorm_lt_one ν h1,
-    setIntegral_ideleClassNorm_lt_one ν h2]
+    integral_const_mul, setIntegral_lt_one_comp_inv, hUc, setIntegral_setOf_ideleClassNorm_lt_one ν h1,
+    setIntegral_setOf_ideleClassNorm_lt_one ν h2]
   -- the integral of `G` over `‖c‖ ≥ 1` is the tail for `𝓕 f` by definition
   rfl
 
@@ -335,11 +335,11 @@ theorem differentiableAt_adelePiThetaMellin (hf : f ∈ adelePiSchwartzBruhat K 
     {χ : HeckeCharacter K} {s : ℂ} (h0 : χ * normPow K s ≠ 1)
     (h1 : χ * normPow K (s - Fintype.card ι) ≠ 1) :
     DifferentiableAt ℂ (fun s ↦ adelePiThetaMellin ν f (χ * normPow K s)) s := by
-  have h := ((differentiable_adelePiThetaMellin_sub ν hf χ) s).add
-    ((((differentiableAt_polarTerm_mul_normPow ν h1).comp s
-      (differentiableAt_id.sub_const _)).const_mul (adelePiFourier K ι f 0)).sub
+  have h := ((differentiable_adelePiThetaMellin_sub ν hf χ) s).fun_add
+    ((((differentiableAt_polarTerm_mul_normPow ν h1).fun_comp' s
+      (f := fun s ↦ s - Fintype.card ι) (by fun_prop)).const_mul (adelePiFourier K ι f 0)).fun_sub
       ((differentiableAt_polarTerm_mul_normPow ν h0).const_mul (f 0)))
-  exact h.congr_of_eventuallyEq (.of_forall fun s ↦ (sub_add_cancel _ _).symm)
+  simpa only [sub_add_cancel] using h
 
 /-! ### Symmetries -/
 
@@ -377,8 +377,7 @@ private theorem adelePiThetaMellin_comp_smul_of_lt (hf : f ∈ adelePiSchwartzBr
     (z : IdeleGroup (𝓞 K) K) {χ : HeckeCharacter K} (hχ : Fintype.card ι < χ.shift) :
     adelePiThetaMellin ν (fun x ↦ f (z • x)) χ =
       (χ (z : IdeleClassGroup (𝓞 K) K) : ℂ)⁻¹ * adelePiThetaMellin ν f χ := by
-  have hz : (fun x ↦ f (z • x)) ∈ adelePiSchwartzBruhat K ι :=
-    comp_linearEquiv_mem_adelePiSchwartzBruhat (LinearEquiv.smulOfUnit z) hf
+  have hz := comp_smul_mem_adelePiSchwartzBruhat z hf
   rw [← integral_mul_adelePiTheta ν hz hχ, ← integral_mul_adelePiTheta ν hf hχ,
     ← integral_mul_left_eq_self (fun c ↦ (χ c : ℂ) * adelePiTheta K f c)
       (z : IdeleClassGroup (𝓞 K) K), ← integral_const_mul]
@@ -391,8 +390,7 @@ theorem adelePiThetaMellin_comp_smul (hf : f ∈ adelePiSchwartzBruhat K ι)
     (h1 : χ * normPow K (-Fintype.card ι) ≠ 1) :
     adelePiThetaMellin ν (fun x ↦ f (z • x)) χ =
       (χ (z : IdeleClassGroup (𝓞 K) K) : ℂ)⁻¹ * adelePiThetaMellin ν f χ := by
-  have hz : (fun x ↦ f (z • x)) ∈ adelePiSchwartzBruhat K ι :=
-    comp_linearEquiv_mem_adelePiSchwartzBruhat (LinearEquiv.smulOfUnit z) hf
+  have hz := comp_smul_mem_adelePiSchwartzBruhat z hf
   -- both sides are meromorphic along `χ ‖·‖ ^ s`, and agree for large `Re s`
   have hv : Differentiable ℂ fun s ↦ (((χ * normPow K s) z : ℂˣ) : ℂ)⁻¹ := by
     have hz0 : (((ideleClassNorm (z : IdeleClassGroup (𝓞 K) K) : ℝ≥0) : ℝ) : ℂ) ≠ 0 :=

@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Distribution.SchwartzSpace.Prod
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
@@ -76,8 +77,9 @@ transform `mixedPiFourier` of `(ℝ^{r₁} × ℂ^{r₂})^ι` for the trace pair
   into `S(𝔸_K^ι)` along `𝔸_K`-linear maps `𝔸_K^ι → 𝔸_K^κ` with a linear left inverse, in particular
   along `𝔸_K`-linear isomorphisms.
 * `TauCeti.GlobalNumberFields.comp_vecMul_mem_adelePiSchwartzBruhat`,
+  `TauCeti.GlobalNumberFields.comp_smul_mem_adelePiSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.comp_smul_row_mem_adeleSchwartzBruhat`: right multiplication by
-  `g ∈ GL_ι(𝔸_K)` preserves `S(𝔸_K^ι)`, and restriction to the line through a row of `g` lands in
+  `g ∈ GL_ι(𝔸_K)` and scaling by an idele preserve `S(𝔸_K^ι)`, and restriction to the line through a row of `g` lands in
   `S(𝔸_K)`.
 * `TauCeti.GlobalNumberFields.comp_eval_mem_adelePiSchwartzBruhat_iff`,
   `TauCeti.GlobalNumberFields.adelePiFourier_comp_eval`: for a single coordinate, `S(𝔸_K^ι)` and
@@ -476,6 +478,12 @@ theorem comp_vecMul_mem_adelePiSchwartzBruhat [DecidableEq ι] (g : GL ι 𝔸[K
   ext x
   refine congrArg f (funext fun j ↦ ?_)
   rw [Matrix.toLinearEquivRight'OfInv_apply, Matrix.toLinearMapRight'_apply]
+
+/-- `S(𝔸_K^ι)` is stable under scaling by an idele. -/
+theorem comp_smul_mem_adelePiSchwartzBruhat (a : IdeleGroup (𝓞 K) K) {f : (ι → 𝔸[K]) → ℂ}
+    (hf : f ∈ adelePiSchwartzBruhat K ι) : (fun x ↦ f (a • x)) ∈ adelePiSchwartzBruhat K ι := by
+  simpa only [Function.comp_def, LinearEquiv.smulOfUnit_apply, Units.smul_def] using
+    comp_linearEquiv_mem_adelePiSchwartzBruhat (LinearEquiv.smulOfUnit a) hf
 
 /-! ### The transform on `𝔸_K^ι` -/
 

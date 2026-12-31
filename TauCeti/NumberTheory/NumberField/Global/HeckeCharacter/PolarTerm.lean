@@ -20,7 +20,7 @@ with `|χ (c)| = ‖c‖ ^ σ`. For `σ > 0` the integral `∫_{‖c‖ < 1} χ 
 absolutely (`integrableOn_setOf_ideleClassNorm_lt_one`). It vanishes if `χ` is nontrivial on the
 norm-one classes. Otherwise `χ = ‖·‖ ^ w` for a unique complex number `w`, and the integral is
 `κ / w`, where `κ` is the volume `ν.ideleClassNormOneVolume` of the norm-one classes. Both cases are
-contained in `setIntegral_ideleClassNorm_lt_one`.
+contained in `setIntegral_setOf_ideleClassNorm_lt_one`.
 
 The value `κ / w` or `0` makes sense for every `χ`, and is called the polar term of `χ`
 (`HeckeCharacter.polarTerm`). It continues the integral meromorphically along each family
@@ -35,7 +35,7 @@ of the global zeta integrals of Tate's thesis and of Eisenstein series.
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.polarTerm_normPow`,
   `TauCeti.GlobalNumberFields.HeckeCharacter.polarTerm_eq_zero`: the two cases.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.setIntegral_ideleClassNorm_lt_one`: for positive
+* `TauCeti.GlobalNumberFields.HeckeCharacter.setIntegral_setOf_ideleClassNorm_lt_one`: for positive
   shift the polar term is the integral over `‖c‖ < 1`.
 
 ## References
@@ -141,7 +141,7 @@ theorem integrableOn_setOf_ideleClassNorm_lt_one {χ : HeckeCharacter K} (hχ : 
 /-- **The integral of a Hecke character of positive shift over the classes of norm less than one**
 is its polar term: `κ / w` for `χ = ‖·‖ ^ w`, and `0` if `χ` is nontrivial on the norm-one
 classes. -/
-theorem setIntegral_ideleClassNorm_lt_one {χ : HeckeCharacter K} (hχ : 0 < χ.shift) :
+theorem setIntegral_setOf_ideleClassNorm_lt_one {χ : HeckeCharacter K} (hχ : 0 < χ.shift) :
     ∫ c in {c | ((ideleClassNorm c : ℝ≥0) : ℝ) < 1}, (χ c : ℂ) ∂ν = polarTerm ν χ := by
   have hU : MeasurableSet {c : IdeleClassGroup (𝓞 K) K | ((ideleClassNorm c : ℝ≥0) : ℝ) < 1} :=
     measurableSet_lt continuous_coe_ideleClassNorm.measurable measurable_const

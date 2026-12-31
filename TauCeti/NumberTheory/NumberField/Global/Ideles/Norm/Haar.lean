@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Compact.Haar
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
 import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.MeasureTheory.Measure.Haar.Quotient
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
@@ -262,37 +263,33 @@ theorem _root_.MeasureTheory.Measure.map_log_ideleClassNorm
     (ν : Measure (IdeleClassGroup (𝓞 K) K)) [ν.IsHaarMeasure] :
     ν.map (fun c ↦ Real.log ((ideleClassNorm c : ℝ≥0) : ℝ)) =
       ENNReal.ofReal ν.ideleClassNormOneVolume • volume := by
-  set L : IdeleClassGroup (𝓞 K) K → ℝ := fun c ↦ Real.log ((ideleClassNorm c : ℝ≥0) : ℝ) with hL
-  have hc : Continuous L := continuous_log_ideleClassNorm
-  have hmul (c d) : L (c * d) = L c + L d := by
-    simp only [hL, map_mul, Units.val_mul, NNReal.coe_mul]
-    exact Real.log_mul (coe_ideleClassNorm_pos c).ne' (coe_ideleClassNorm_pos d).ne'
-  have hpre (a b : ℝ) : IsCompact (L ⁻¹' Set.Icc a b) := by
-    convert isCompact_setOf_ideleClassNorm_mem_Icc (K := K) (Real.exp_pos a) (Real.exp b) using 1
+  set N : IdeleClassGroup (𝓞 K) K → ℝ := fun c ↦ ((ideleClassNorm c : ℝ≥0) : ℝ)
+  have hN : Measurable N := continuous_coe_ideleClassNorm.measurable
+  have hfin : ν (N ⁻¹' Set.Icc 1 (Real.exp 1)) ≠ ∞ :=
+    (isCompact_setOf_ideleClassNorm_mem_Icc one_pos (Real.exp 1)).measure_lt_top.ne
+  -- the image of `ν` under the norm is a multiple of `dt / t`
+  have h : ν.map N = ν (N ⁻¹' Set.Icc 1 (Real.exp 1)) • multHaar := by
+    rw [← map_apply hN measurableSet_Icc]
+    refine eq_smul_multHaar ?_ (fun t ht ↦ ?_) (by rwa [map_apply hN measurableSet_Icc])
+    · rw [map_apply hN measurableSet_Iic, Set.preimage_eq_empty, measure_empty]
+      exact Set.disjoint_left.2 fun _ ht ⟨c, hc⟩ ↦
+        (coe_ideleClassNorm_pos c).not_ge (hc.trans_le ht)
+    · obtain ⟨c, hc⟩ := ideleClassNorm_surjective (K := K)
+        (Units.mk0 t.toNNReal (Real.toNNReal_pos.2 ht).ne')
+      have hcomp : (t * ·) ∘ N = N ∘ (c * ·) := by
+        ext d
+        simp [N, hc, ht.le]
+      rw [map_map (measurable_const_mul t) hN, hcomp, ← map_map hN (measurable_const_mul c),
+        map_mul_left_eq_self]
+  have hpre : N ⁻¹' Set.Icc 1 (Real.exp 1) = {c | Real.log (N c) ∈ Set.Icc 0 1} := by
     ext c
-    simp [hL, Real.le_log_iff_exp_le, Real.log_le_iff_le_exp]
-  have : IsFiniteMeasureOnCompacts (ν.map L) := ⟨fun S hS ↦ by
-    obtain ⟨a, b, hab⟩ := bddBelow_bddAbove_iff_subset_Icc.1 ⟨hS.bddBelow, hS.bddAbove⟩
-    refine (measure_mono hab).trans_lt ?_
-    rw [map_apply hc.measurable measurableSet_Icc]
-    exact (hpre a b).measure_lt_top⟩
-  have : IsAddLeftInvariant (ν.map L) := ⟨fun x ↦ by
-    obtain ⟨c, hcx⟩ := ideleClassNorm_surjective (K := K)
-      (Units.mk0 (Real.exp x).toNNReal (Real.toNNReal_pos.2 (Real.exp_pos x)).ne')
-    have hx : L c = x := by
-      simp only [hL, hcx, Units.val_mk0, Real.coe_toNNReal _ (Real.exp_pos x).le, Real.log_exp]
-    rw [map_map (measurable_const_add x) hc.measurable]
-    have : (x + ·) ∘ L = L ∘ (c * ·) := by ext d; simp [hmul, hx]
-    rw [this, ← map_map hc.measurable (measurable_const_mul c), map_mul_left_eq_self]⟩
-  have h := isAddLeftInvariant_eq_smul (ν.map L) volume
-  rw [h]
-  have h1 := congrArg (fun μ : Measure ℝ ↦ μ (Set.Icc 0 1)) h
-  simp only [map_apply hc.measurable measurableSet_Icc, smul_apply, Real.volume_Icc, sub_zero,
-    ENNReal.ofReal_one, ENNReal.smul_def, smul_eq_mul, mul_one] at h1
-  have h2 : ENNReal.ofReal ν.ideleClassNormOneVolume = ν (L ⁻¹' Set.Icc 0 1) := by
-    rw [ideleClassNormOneVolume_def]
-    exact ofReal_measureReal (hpre 0 1).measure_lt_top.ne
-  rw [h2, h1, Measure.coe_nnreal_smul]
+    have hc : 0 < N c := coe_ideleClassNorm_pos c
+    simp [Real.log_nonneg_iff hc, Real.log_le_iff_le_exp hc]
+  rw [hpre] at h hfin
+  rw [ideleClassNormOneVolume_def, ofReal_measureReal hfin, ← Function.comp_def Real.log,
+    ← map_map Real.measurable_log hN, h, Measure.map_smul _ Real.measurable_log.aemeasurable,
+    ← map_volume_exp, map_map Real.measurable_log Real.measurable_exp,
+    Real.log_comp_exp, map_id]
 
 /-- The volume of the norm-one idele classes is positive. -/
 theorem _root_.MeasureTheory.Measure.ideleClassNormOneVolume_pos
@@ -306,7 +303,7 @@ theorem _root_.MeasureTheory.Measure.ideleClassNormOneVolume_pos
 
 /-- The norm-one idele classes are a null set of the idele class group. -/
 @[simp]
-theorem _root_.MeasureTheory.Measure.measure_normOne (ν : Measure (IdeleClassGroup (𝓞 K) K))
+theorem _root_.MeasureTheory.Measure.measure_ideleClassGroupNormOne (ν : Measure (IdeleClassGroup (𝓞 K) K))
     [ν.IsHaarMeasure] : ν (normOne K) = 0 := by
   have h := congrArg (fun μ : Measure ℝ ↦ μ {0}) (ν.map_log_ideleClassNorm)
   simp only [map_apply continuous_log_ideleClassNorm.measurable (measurableSet_singleton _),

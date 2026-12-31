@@ -296,9 +296,7 @@ theorem tsum_comp_smul_algebraMap {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈ ade
     ∑' ξ : ι → K, f (a • fun i ↦ algebraMap K 𝔸[K] (ξ i)) =
       ((((ideleNorm a : ℝ≥0) : ℝ) : ℂ) ^ Fintype.card ι)⁻¹ *
         ∑' ξ : ι → K, adelePiFourier K ι f (a⁻¹ • fun i ↦ algebraMap K 𝔸[K] (ξ i)) := by
-  have ha : (fun x ↦ f (a • x)) ∈ adelePiSchwartzBruhat K ι :=
-    comp_linearEquiv_mem_adelePiSchwartzBruhat (LinearEquiv.smulOfUnit a) hf
-  rw [← tsum_adelePiFourier_algebraMap ha, ← tsum_mul_left]
+  rw [← tsum_adelePiFourier_algebraMap (comp_smul_mem_adelePiSchwartzBruhat a hf), ← tsum_mul_left]
   simp only [adelePiFourier_comp_smul, Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_pow]
 
 /-- **The Riemann–Roch theorem for theta functions on `𝔸_K^ι`.** For `f ∈ S(𝔸^ι)`, its self-dual
