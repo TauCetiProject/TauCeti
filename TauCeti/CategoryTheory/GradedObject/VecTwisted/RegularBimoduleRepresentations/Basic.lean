@@ -18,7 +18,11 @@ public import TauCeti.RepresentationTheory.FDRep.TensorProduct
 For a finite group `G` and a field `k`, let `A = k[G]` be the regular algebra object in the
 trivially twisted category `VecTwisted k G 1`. This file constructs `A`, its homogeneous basis,
 and the internal `A`-`A` bimodule reconstructed from a finite-dimensional representation of `G`.
-The neutral-component equivalence and its monoidal comparison are built in the parent module.
+The other modules of this directory build on it: the neutral-component equivalence between
+`A`-`A` bimodules and finite-dimensional representations (`Equivalence`), its strong monoidal
+comparison for the native relative tensor product (`Monoidal`), the one-sided regular-module
+equivalences (`OneSided`), and the DSPS comparison and the characteristic-two example
+(`Applications`).
 
 No semisimplicity assumption is used, so the construction also applies when the characteristic
 divides the order of `G`.
@@ -168,16 +172,18 @@ theorem regularRegularTensor_hom_ext {Y Z : VecTwisted k G 1}
     (f.hom n).hom.comp (((tmul ((regularAlgebra k G).X ⊗ (regularAlgebra k G).X) Y hpl).flip z).comp
       ((tmul (regularAlgebra k G).X (regularAlgebra k G).X hij).flip y))
   let fx' : (regularAlgebra k G).X.obj i →ₗ[k] Z.obj n :=
-    (f'.hom n).hom.comp (((tmul ((regularAlgebra k G).X ⊗ (regularAlgebra k G).X) Y hpl).flip z).comp
-      ((tmul (regularAlgebra k G).X (regularAlgebra k G).X hij).flip y))
+    (f'.hom n).hom.comp
+      (((tmul ((regularAlgebra k G).X ⊗ (regularAlgebra k G).X) Y hpl).flip z).comp
+        ((tmul (regularAlgebra k G).X (regularAlgebra k G).X hij).flip y))
   change fx x = fx' x
   apply LinearMap.congr_fun (regularLinearMap_ext k G i ?_) x
   let fy : (regularAlgebra k G).X.obj j →ₗ[k] Z.obj n :=
     (f.hom n).hom.comp (((tmul ((regularAlgebra k G).X ⊗ (regularAlgebra k G).X) Y hpl).flip z).comp
       (tmul (regularAlgebra k G).X (regularAlgebra k G).X hij (regularBasis k G i)))
   let fy' : (regularAlgebra k G).X.obj j →ₗ[k] Z.obj n :=
-    (f'.hom n).hom.comp (((tmul ((regularAlgebra k G).X ⊗ (regularAlgebra k G).X) Y hpl).flip z).comp
-      (tmul (regularAlgebra k G).X (regularAlgebra k G).X hij (regularBasis k G i)))
+    (f'.hom n).hom.comp
+      (((tmul ((regularAlgebra k G).X ⊗ (regularAlgebra k G).X) Y hpl).flip z).comp
+        (tmul (regularAlgebra k G).X (regularAlgebra k G).X hij (regularBasis k G i)))
   change fy y = fy' y
   apply LinearMap.congr_fun (regularLinearMap_ext k G j ?_) y
   exact h i j l p n hij hpl z
@@ -247,8 +253,9 @@ theorem regularTensorRegular_hom_ext {Y Z : VecTwisted k G 1}
     (f.hom n).hom.comp (((tmul ((regularAlgebra k G).X ⊗ Y) (regularAlgebra k G).X hpl).flip z).comp
       ((tmul (regularAlgebra k G).X Y hij).flip y))
   let fx' : (regularAlgebra k G).X.obj i →ₗ[k] Z.obj n :=
-    (f'.hom n).hom.comp (((tmul ((regularAlgebra k G).X ⊗ Y) (regularAlgebra k G).X hpl).flip z).comp
-      ((tmul (regularAlgebra k G).X Y hij).flip y))
+    (f'.hom n).hom.comp
+      (((tmul ((regularAlgebra k G).X ⊗ Y) (regularAlgebra k G).X hpl).flip z).comp
+        ((tmul (regularAlgebra k G).X Y hij).flip y))
   change fx x = fx' x
   apply LinearMap.congr_fun (regularLinearMap_ext k G i ?_) x
   let fz : (regularAlgebra k G).X.obj l →ₗ[k] Z.obj n :=
@@ -501,7 +508,7 @@ lemma representationActLeft_natural {U V : FDRep k G} (f : U ⟶ V) :
       (regularAlgebra k G).X ◁ representationObjectMap f ≫ representationActLeft V := by
   refine tensor_hom_ext fun i j n hij x u ↦ ?_
   simp only [ObjectProperty.FullSubcategory.comp_hom, TwistedGradedObject.comp_apply,
-    ModuleCat.hom_comp, LinearMap.comp_apply, representationObjectMap_hom]
+      ModuleCat.hom_comp, LinearMap.comp_apply, representationObjectMap_hom]
   rewrite (config := { transparency := .reducible })
     [representationActLeft_hom_tmul, whiskerLeft_hom_tmul,
       representationActLeft_hom_tmul]
@@ -516,7 +523,7 @@ lemma representationActRight_natural {U V : FDRep k G} (f : U ⟶ V) :
       representationObjectMap f ▷ (regularAlgebra k G).X ≫ representationActRight V := by
   refine tensor_hom_ext fun i j n hij u x ↦ ?_
   simp only [ObjectProperty.FullSubcategory.comp_hom, TwistedGradedObject.comp_apply,
-    ModuleCat.hom_comp, LinearMap.comp_apply]
+      ModuleCat.hom_comp, LinearMap.comp_apply]
   rewrite (config := { transparency := .reducible })
     [representationActRight_hom_tmul, whiskerRight_hom_tmul,
       representationActRight_hom_tmul]
@@ -550,7 +557,9 @@ lemma representationActLeft_assoc_rhs_basis (U : FDRep k G) (i j l : Additive G)
   have ha := associator_hom_hom_tmul (regularAlgebra k G).X (regularAlgebra k G).X
     (representationObject U) rfl rfl rfl (add_assoc i j l).symm
       (regularBasis k G i) (regularBasis k G j) u
-  simp at ha
+  simp only [representationObject_obj, ModuleCat.of_coe, FGModuleCat.obj_carrier,
+      ObjectProperty.tensorObj_obj, regularAlgebra_obj, ObjectProperty.homMk_hom,
+      ObjectProperty.associator_def, ObjectProperty.isoMk_hom, AddMonoidHom.id_apply] at ha
   rewrite (config := { transparency := .default }) [ha]
   rewrite (config := { transparency := .default }) [map_smul, one_smul]
   have hw := whiskerLeft_hom_tmul (regularAlgebra k G).X (representationActLeft U)
@@ -602,7 +611,9 @@ lemma representationActRight_assoc_rhs_basis (U : FDRep k G) (i j l : Additive G
   have ha := associator_inv_hom_tmul (representationObject U) (regularAlgebra k G).X
     (regularAlgebra k G).X rfl (add_assoc i j l) rfl rfl u
       (regularBasis k G j) (regularBasis k G l)
-  simp at ha
+  simp only [representationObject_obj, ModuleCat.of_coe, FGModuleCat.obj_carrier,
+      ObjectProperty.tensorObj_obj, regularAlgebra_obj, ObjectProperty.homMk_hom,
+      ObjectProperty.associator_def, ObjectProperty.isoMk_inv, AddMonoidHom.id_apply] at ha
   rewrite (config := { transparency := .default }) [ha]
   rewrite (config := { transparency := .default }) [map_smul, one_smul]
   have hw := whiskerRight_hom_tmul (representationActRight U) (regularAlgebra k G).X
@@ -662,7 +673,9 @@ lemma representationAct_middle_assoc_rhs_basis (U : FDRep k G) (i j l : Additive
   have ha := associator_hom_hom_tmul (regularAlgebra k G).X (representationObject U)
     (regularAlgebra k G).X rfl rfl rfl (add_assoc i j l).symm
       (regularBasis k G i) u (regularBasis k G l)
-  simp at ha
+  simp only [representationObject_obj, ModuleCat.of_coe, FGModuleCat.obj_carrier,
+      ObjectProperty.tensorObj_obj, regularAlgebra_obj, ObjectProperty.homMk_hom,
+      ObjectProperty.associator_def, ObjectProperty.isoMk_hom, AddMonoidHom.id_apply] at ha
   rewrite (config := { transparency := .default }) [ha]
   rewrite (config := { transparency := .default }) [map_smul, one_smul]
   have hw := whiskerLeft_hom_tmul (regularAlgebra k G).X (representationActRight U)

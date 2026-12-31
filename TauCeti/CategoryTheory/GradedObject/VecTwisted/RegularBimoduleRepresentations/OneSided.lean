@@ -156,7 +156,7 @@ lemma leftModTranslation_trans {g h i p q n : Additive G}
   have ha := associator_hom_hom_tmul (regularAlgebra k G).X
     (regularAlgebra k G).X M.X rfl hpi rfl hgq
       (regularBasis k G g) (regularBasis k G h) x
-  simp at ha
+  simp only [ObjectProperty.tensorObj_obj, regularAlgebra_obj, AddMonoidHom.id_apply] at ha
   rewrite (config := { transparency := .default }) [ha, map_smul, one_smul] at hp
   have hw := whiskerLeft_hom_tmul (regularAlgebra k G).X M.mod.smul hgq
     (regularBasis k G g)
@@ -313,8 +313,8 @@ def leftModReconstructionNatIso :
       𝟭 (Mod (VecTwisted k G 1) (regularAlgebra k G).X) :=
   NatIso.ofComponents leftModReconstructionIso fun {X Y} f ↦ by
     apply Mod.hom_ext
-    simp only [Functor.comp_map, Functor.id_map, leftModReconstructionIso,
-      Mod.comp_hom', Mod.mkIso_hom_hom, leftRegularModuleToVector_map]
+    simp only [Functor.comp_map, Functor.id_map, leftModReconstructionIso, Mod.comp_hom',
+        Mod.mkIso_hom_hom, leftRegularModuleToVector_map]
     refine ObjectProperty.hom_ext _ (CategoryTheory.GradedObject.hom_ext _ _ fun g ↦
       ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))
     change X.X.obj 0 at x
@@ -470,7 +470,8 @@ lemma rightBimodTranslation_trans {i g h p q n : Additive G}
   have ha := associator_inv_hom_tmul P.X (regularAlgebra k G).X
     (regularAlgebra k G).X rfl hph rfl hiq x
       (regularBasis k G g) (regularBasis k G h)
-  simp at ha
+  simp only [ObjectProperty.tensorObj_obj, regularAlgebra_obj, ObjectProperty.associator_def,
+      ObjectProperty.isoMk_inv, ObjectProperty.homMk_hom, AddMonoidHom.id_apply] at ha
   rewrite (config := { transparency := .default }) [ha, map_smul, one_smul] at hp
   have hw := whiskerRight_hom_tmul P.actRight (regularAlgebra k G).X hph
     (tmul P.X (regularAlgebra k G).X rfl x (regularBasis k G g))
@@ -644,8 +645,8 @@ def rightBimodReconstructionNatIso :
       𝟭 (Bimod (Mon.mk (𝟙_ (VecTwisted k G 1))) (regularAlgebra k G)) :=
   NatIso.ofComponents rightBimodReconstructionIso fun {X Y} f ↦ by
     apply Bimod.hom_ext
-    simp only [Functor.comp_map, Functor.id_map, rightBimodReconstructionIso,
-      Bimod.comp_hom', Bimod.isoOfIso_hom_hom, rightRegularBimoduleToVector_map]
+    simp only [Functor.comp_map, Functor.id_map, rightBimodReconstructionIso, Bimod.comp_hom',
+        Bimod.isoOfIso_hom_hom, rightRegularBimoduleToVector_map]
     refine ObjectProperty.hom_ext _ (CategoryTheory.GradedObject.hom_ext _ _ fun g ↦
       ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))
     change X.X.obj 0 at x

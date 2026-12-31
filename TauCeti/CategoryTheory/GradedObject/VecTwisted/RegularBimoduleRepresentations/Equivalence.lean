@@ -111,7 +111,7 @@ lemma leftTranslation_trans {g h i p q n : Additive G}
   have ha := associator_hom_hom_tmul (regularAlgebra k G).X
     (regularAlgebra k G).X P.X rfl hpi rfl hgq
       (regularBasis k G g) (regularBasis k G h) x
-  simp at ha
+  simp only [ObjectProperty.tensorObj_obj, regularAlgebra_obj, AddMonoidHom.id_apply] at ha
   rewrite (config := { transparency := .default }) [ha, map_smul, one_smul] at hp
   have hw := whiskerLeft_hom_tmul (regularAlgebra k G).X P.actLeft hgq
     (regularBasis k G g)
@@ -160,7 +160,7 @@ lemma leftTranslation_rightTranslation {g i h p q n : Additive G}
   have ha := associator_hom_hom_tmul (regularAlgebra k G).X P.X
     (regularAlgebra k G).X rfl hph rfl hgq
       (regularBasis k G g) x (regularBasis k G h)
-  simp at ha
+  simp only [ObjectProperty.tensorObj_obj, regularAlgebra_obj, AddMonoidHom.id_apply] at ha
   rewrite (config := { transparency := .default }) [ha, map_smul, one_smul] at hp
   have hwl := whiskerLeft_hom_tmul (regularAlgebra k G).X P.actRight hgq
     (regularBasis k G g)
@@ -190,7 +190,7 @@ lemma rightTranslation_trans {i g h p q n : Additive G}
   have ha := associator_inv_hom_tmul P.X (regularAlgebra k G).X
     (regularAlgebra k G).X rfl hph rfl hiq x
       (regularBasis k G g) (regularBasis k G h)
-  simp at ha
+  simp only [ObjectProperty.tensorObj_obj, regularAlgebra_obj, AddMonoidHom.id_apply] at ha
   rewrite (config := { transparency := .default }) [ha, map_smul, one_smul] at hp
   have hw := whiskerRight_hom_tmul P.actRight (regularAlgebra k G).X hph
     (tmul P.X (regularAlgebra k G).X rfl x (regularBasis k G g))

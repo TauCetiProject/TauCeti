@@ -170,7 +170,9 @@ lemma representationTensorMap_balanced_rhs_basis (U V : FDRep k G)
   have ha := associator_hom_hom_tmul (representationObject U)
     (regularAlgebra k G).X (representationObject V) rfl rfl rfl
       (add_assoc i j l).symm u (regularBasis k G j) v
-  simp at ha
+  simp only [representationObject_obj, ModuleCat.of_coe, ObjectProperty.tensorObj_obj,
+      regularAlgebra_obj, ObjectProperty.associator_def, ObjectProperty.isoMk_hom,
+      ObjectProperty.homMk_hom, FGModuleCat.obj_carrier, AddMonoidHom.id_apply] at ha
   rewrite (config := { transparency := .default }) [ha, map_smul, one_smul]
   have hw := whiskerLeft_hom_tmul (representationObject U)
     (representationBimodule V).actLeft (i := i) (j := j + l)
@@ -223,7 +225,9 @@ lemma representationTensorMap_left_act_lhs_basis (U V : FDRep k G)
   have ha := associator_inv_hom_tmul (regularAlgebra k G).X
     (representationObject U) (representationObject V) rfl (add_assoc i j l) rfl rfl
       (regularBasis k G i) u v
-  simp at ha
+  simp only [representationObject_obj, ModuleCat.of_coe, ObjectProperty.tensorObj_obj,
+      regularAlgebra_obj, ObjectProperty.associator_def, ObjectProperty.isoMk_inv,
+      ObjectProperty.homMk_hom, AddMonoidHom.id_apply, FGModuleCat.obj_carrier] at ha
   rewrite (config := { transparency := .default }) [ha, map_smul, one_smul]
   have hw := whiskerRight_hom_tmul (representationBimodule U).actLeft
     (representationObject V) (i := i + j) (j := l) (n := i + (j + l))
@@ -298,7 +302,9 @@ lemma representationTensorMap_right_act_lhs_basis (U V : FDRep k G)
   have ha := associator_hom_hom_tmul (representationObject U) (representationObject V)
     (regularAlgebra k G).X rfl rfl rfl (add_assoc i j l).symm
       u v (regularBasis k G l)
-  simp at ha
+  simp only [representationObject_obj, ModuleCat.of_coe, ObjectProperty.tensorObj_obj,
+      regularAlgebra_obj, ObjectProperty.associator_def, ObjectProperty.isoMk_hom,
+      ObjectProperty.homMk_hom, AddMonoidHom.id_apply, FGModuleCat.obj_carrier] at ha
   rewrite (config := { transparency := .default }) [ha, map_smul, one_smul]
   have hw := whiskerLeft_hom_tmul (representationObject U)
     (representationBimodule V).actRight (i := i) (j := j + l)
@@ -456,7 +462,8 @@ lemma tensorπ_tmul_eq_zero_left (U V : FDRep k G) (g h n : Additive G)
   have ha := associator_hom_hom_tmul (representationBimodule U).X
     (regularAlgebra k G).X (representationBimodule V).X (zero_add g) hgh hgh
       (zero_add n) u (regularBasis k G g) v
-  simp at ha
+  simp only [representationBimodule_X, ObjectProperty.tensorObj_obj, representationObject_obj,
+      ModuleCat.of_coe, FGModuleCat.obj_carrier] at ha
   have hwl := whiskerLeft_hom_tmul (representationBimodule U).X
     (representationBimodule V).actLeft (zero_add n) u
       (tmul (regularAlgebra k G).X (representationBimodule V).X hgh
@@ -806,8 +813,8 @@ lemma representationTensorComparison_natural {U U' V V' : FDRep k G}
     [tensorπ_representationTensorComparison_hom]
   rewrite (config := { transparency := .default })
     [tensorπ_representationTensorComparison_hom_assoc]
-  simp only [representationBimoduleMap_hom, representationBimodule,
-    ← MonoidalCategory.tensorHom_def]
+  simp only [representationBimoduleMap_hom, representationBimodule, ← MonoidalCategory.tensorHom_def
+      ]
   rw [← Category.assoc, ← MonoidalCategory.tensorHom_def]
   exact representationTensorMap_natural f g
 
@@ -848,7 +855,9 @@ lemma representationTensor_associativity (U V W : FDRep k G) :
   have ha := associator_hom_hom_tmul (representationObject U)
     (representationObject V) (representationObject W) rfl rfl rfl
       (add_assoc i j l).symm u v w
-  simp at ha
+  simp only [representationObject_obj, ModuleCat.of_coe, ObjectProperty.tensorObj_obj,
+      ObjectProperty.associator_def, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom,
+      FGModuleCat.obj_carrier, GradedObject.TwistingCocycle.one_ω, Units.val_one, one_smul] at ha
   have hwr := whiskerLeft_hom_tmul (representationObject U)
     (representationTensorMap V W) (add_assoc i j l).symm u
       (tmul (representationObject V) (representationObject W) rfl v w)
