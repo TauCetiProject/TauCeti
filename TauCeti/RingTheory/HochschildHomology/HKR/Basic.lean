@@ -26,7 +26,8 @@ comparing it with the differential forms `Ωⁿ = ⋀[R]^n Ω[R⁄k]`, with no h
 
 They satisfy `πₙ ∘ εₙ = n!`, and in degrees zero and one they are inverse isomorphisms, so that
 `HH₁(R, R) ≃ Ω[R⁄k]` for every commutative algebra. The Hochschild–Kostant–Rosenberg theorem says
-that `εₙ` is an isomorphism in every degree when `R` is smooth.
+that `εₙ` is an isomorphism in every degree when `R` is smooth
+(`TauCeti.formsToHochschildCommHomology_bijective`).
 
 `TauCeti.normalizedHochschildChains.hkrAntisymmetrization` and
 `TauCeti.normalizedHochschildChains.hkrHomologyProjection` are the corresponding maps on the
@@ -355,20 +356,6 @@ theorem hochschildChainsToForms_hochschildChainsMap {n : ℕ} (x : hochschildCha
     DeRham.pullback_ιMulti, comp_def, KaehlerDifferential.mapSemilinear_D,
     AlgHom.toLinearMap_apply, RingHom.coe_coe]
 
-variable (k R) in
-/-- The identification of the Hochschild homology of `R` as an `R`-module with that over `k`, as an
-additive map. The source of `hochschildCommHomologyRestrictScalarsIso` is a restriction of scalars,
-whose carrier is that of `hochschildCommHomology k R R n` only by unfolding; `toBase` is additive on
-the unrestricted carrier, so that `map_add` rewrites sums of classes. -/
-private noncomputable def toBase (n : ℕ) :
-    hochschildCommHomology k R R n →+ hochschildHomology k R R n :=
-  (hochschildCommHomologyRestrictScalarsIso k R R n).hom.hom.toAddMonoidHom
-
-/-- The additive map `toBase` is `hochschildCommHomologyRestrictScalarsIso`, on elements. -/
-private theorem toBase_apply {n : ℕ} (x : hochschildCommHomology k R R n) :
-    toBase k R n x = (hochschildCommHomologyRestrictScalarsIso k R R n).hom x :=
-  rfl
-
 /-- **Naturality of the antisymmetrization map**: the map induced by `φ` on Hochschild homology
 sends `εₙ ω` to `εₙ (φ^* ω)`. The map induced by `φ` is defined on Hochschild homology over `k`, so
 both sides are read there through `TauCeti.hochschildCommHomologyRestrictScalarsIso`. -/
@@ -378,13 +365,12 @@ theorem hochschildHomologyMap_formsToHochschildCommHomology {n : ℕ} (ω : ⋀[
           (formsToHochschildCommHomology k R n ω)) =
       (hochschildCommHomologyRestrictScalarsIso k S S n).hom
         (formsToHochschildCommHomology k S n (DeRham.pullback φ n ω)) := by
-  rw [← toBase_apply, ← toBase_apply]
   induction ω using DeRham.induction_elementary with
-  | add ω η hω hη => simp only [map_add, hω, hη]
+  | add ω η hω hη =>
+    simp only [map_add, hochschildCommHomologyRestrictScalarsIso_hom_add, hω, hη]
   | elem r₀ a =>
     rw [DeRham.pullback_elementary, DeRham.elementary_def, DeRham.elementary_def,
-      formsToHochschildCommHomology_smul_ιMulti, formsToHochschildCommHomology_smul_ιMulti,
-      toBase_apply, toBase_apply]
+      formsToHochschildCommHomology_smul_ιMulti, formsToHochschildCommHomology_smul_ιMulti]
     refine hochschildHomologyMap_hochschildCommHomologyRestrictScalarsIso_homologyπ φ _ _ _ _ _ ?_
     rw [iCycles_hochschildCommAntisymmetrizedCycle, iCycles_hochschildCommAntisymmetrizedCycle]
     exact (hochschildChainsMap_antisymmetrizedHochschildChain φ φ.toLinearMap r₀ a).symm
