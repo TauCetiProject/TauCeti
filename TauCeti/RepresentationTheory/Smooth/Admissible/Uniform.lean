@@ -8,23 +8,19 @@ module
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.DoubleCoset
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
-import TauCeti.RepresentationTheory.Irreducible.FiniteIndex
-import TauCeti.RepresentationTheory.Smooth.CentralCharacter
+import TauCeti.Algebra.Algebra.Subalgebra.MulAdjoin
 import TauCeti.RepresentationTheory.Smooth.Hecke.Corner
 import TauCeti.RingTheory.SimpleModule.DimensionBound
-import TauCeti.RepresentationTheory.Smooth.Schur
-import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
 # Uniform admissibility
 
-Let `G` be a topological group and `K` a compact open subgroup. *Uniform admissibility* bounds the
-dimension of the space `V^K` of `K`-invariants by a constant that depends on `G` and `K` only, for
-all irreducible admissible representations `V` of `G` over an algebraically closed field `k`. For
-complex representations of a reductive group over a nonarchimedean local field this is a theorem of
-Bernstein. This file contains the part of its proof that concerns an arbitrary group, and a direct
-proof for groups that are compact modulo their centre and whose open subgroups have countable index,
-over an uncountable field `k`.
+Let `G` be a topological group, `K` a compact open subgroup and `k` an algebraically closed field.
+*Uniform admissibility* bounds the dimension of the space `V^K` of `K`-invariants, for all
+irreducible admissible representations `V` of `G` over `k`, by a constant that depends on `G`, `K`
+and `k`, but not on `V`. For complex representations of a reductive group over a nonarchimedean
+local field this is a theorem of Bernstein. This file contains the part of its proof that concerns
+an arbitrary group.
 
 **From the Hecke algebra to the bound.** Suppose that the Hecke algebra `H` of `(G, K)` is a finite
 sum `∑ uᵢ C vⱼ`, with `a` elements `uᵢ`, `b` elements `vⱼ`, and `C` a commutative subalgebra
@@ -36,13 +32,8 @@ for `K` a congruence subgroup in good position. For any other `K` one passes to 
 `K'` of this kind, as `V^K ⊆ V^K'`. Admissibility is used only to know that `V^K'` is
 finite-dimensional.
 
-**Groups that are compact modulo the centre.** Suppose that `G ⧸ Z(G)` is compact, that every open
-subgroup of `G` has countable index, and that the algebraically closed field `k` is uncountable. The
-last two hypotheses give Schur's lemma, so the centre acts by scalars on an irreducible smooth
-representation `V`. A nonzero vector `v` of `V` fixed by an open subgroup `K` then spans a line
-stable under `K Z(G)`, which has finite index in `G` because `G ⧸ Z(G)` is compact. So
-`dim V ≤ [G : K Z(G)]`, and no admissibility is assumed. This applies to the complex representations
-of the unit groups of division algebras over nonarchimedean local fields.
+Groups that are compact modulo their centre have a direct proof, which is in
+`TauCeti.RepresentationTheory.Smooth.CentralCharacter.CompactQuotient`.
 
 ## Main results
 
@@ -50,19 +41,9 @@ of the unit groups of division algebras over nonarchimedean local fields.
   `TauCeti.HeckeAlgebraLevel.finrank_invariants_sq_le_of_heckeRing`: the bound for a
   finite-dimensional `V^K` from a decomposition of the Hecke algebra of level `K`, respectively of
   the double-coset Hecke ring, if the pro-order of `K` is invertible in `k`.
-* `TauCeti.HeckeAlgebraLevel.forall_rank_invariants_le_iff`: if the pro-order of `K` is invertible
-  in `k`, a bound for the `V^K` of all irreducible smooth `V` is the same as a bound for all simple
-  `H`-modules.
-* `Representation.exists_forall_finrank_invariants_le`: uniform admissibility for a group with
-  arbitrarily small compact open subgroups of pro-order invertible in `k` whose Hecke algebras have
-  such decompositions.
-* `Representation.IsIrreducible.rank_le_index_sup_center`,
-  `Representation.IsIrreducible.rank_invariants_le_index_sup_center`: the bounds
-  `dim V ≤ [G : K Z(G)]`, if `V^K ≠ 0`, and `dim V^K ≤ [G : K Z(G)]` for a group that is compact
-  modulo its centre and whose open subgroups have countable index, over an uncountable algebraically
-  closed field.
-* `Representation.IsIrreducible.finiteDimensional_of_compactSpace_quotient_center`: the irreducible
-  smooth representations of such a group over such a field are finite-dimensional.
+* `Representation.exists_forall_finrank_invariants_le`: uniform admissibility at a level `K` that
+  contains a compact open subgroup of pro-order invertible in `k` whose Hecke algebra has such a
+  decomposition.
 
 ## References
 
@@ -78,7 +59,7 @@ open Representation
 open Module (finrank finrank_zero_of_subsingleton)
 open scoped HeckeCosetModule
 
-universe u v w
+universe w
 
 namespace TauCeti.HeckeAlgebraLevel
 
@@ -132,28 +113,6 @@ theorem finrank_invariants_sq_le_of_heckeRing [IsHeckeTriple (⊤ : Submonoid G)
 
 end Bound
 
-/-- **Bounds for invariants and for simple Hecke modules.** Let `K` be a compact open subgroup of
-pro-order invertible in the field `k`. A cardinal bounds the dimension of `V^K` for all irreducible
-smooth representations `V` of `G` exactly when it bounds the dimension of all simple right modules
-over the Hecke algebra `H(G, K; k)`. -/
-theorem forall_rank_invariants_le_iff {k : Type u} [Field k] {G : Type v} [Group G]
-    [TopologicalSpace G] [SeparatelyContinuousMul G] {K : Subgroup G}
-    [FiniteStabilizerOrbits G (G ⧸ K)] [CompactSpace K] (hKo : IsOpen (K : Set G))
-    (hK : HasUnitProOrder k K) (C : Cardinal.{max u v w}) :
-    (∀ (V : Type (max u v w)) [AddCommGroup V] [Module k V] (ρ : Representation k G V)
-      [IsSmooth ρ] [ρ.IsIrreducible], Module.rank k (invariants (ρ.comp K.subtype)) ≤ C) ↔
-    ∀ (M : Type (max u v w)) [AddCommGroup M] [Module k M] [Module (HeckeAlgebraLevel G K k)ᵐᵒᵖ M]
-      [IsScalarTower k (HeckeAlgebraLevel G K k)ᵐᵒᵖ M]
-      [IsSimpleModule (HeckeAlgebraLevel G K k)ᵐᵒᵖ M], Module.rank k M ≤ C := by
-  refine ⟨fun h M _ _ _ _ _ ↦ ?_, fun h V _ _ ρ _ _ ↦ ?_⟩
-  · obtain ⟨W, _, _, σ, _, _, ⟨e⟩⟩ :=
-      exists_isIrreducible_invariants_equiv.{u, v, max u v w} hKo hK M
-    exact (e.restrictScalars k).rank_eq ▸ h W σ
-  · rcases subsingleton_or_nontrivial (invariants (ρ.comp K.subtype)) with hV | hV
-    · simp [rank_subsingleton']
-    · have := isSimpleModule_invariants hKo hK (ρ := ρ)
-      exact h _
-
 end TauCeti.HeckeAlgebraLevel
 
 namespace Representation
@@ -164,29 +123,28 @@ section Uniform
 
 variable {k G : Type*} [Field k] [IsAlgClosed k] [Group G] [TopologicalSpace G]
 
-/-- **Uniform admissibility.** Let `k` be an algebraically closed field. Suppose that every
-neighbourhood of `1` in `G` contains a compact open subgroup `K'` of pro-order invertible in `k`
-whose Hecke ring over `k` is a finite sum `∑ uᵢ C vⱼ`, with `C` a commutative subalgebra generated
-by finitely many elements. Then for every open subgroup `K` there is a constant that bounds the
-dimension of `V^K` for all irreducible admissible representations `V` of `G` over `k`. -/
-theorem exists_forall_finrank_invariants_le [SeparatelyContinuousMul G]
-    (hG : ∀ s ∈ nhds (1 : G), ∃ K' : Subgroup G, (K' : Set G) ⊆ s ∧ IsOpen (K' : Set G) ∧
-      IsCompact (K' : Set G) ∧ HasUnitProOrder k K' ∧
+/-- **Uniform admissibility.** Let `k` be an algebraically closed field and `K` a subgroup of `G`.
+Suppose that `K` contains a compact open subgroup `K'` of `G` of pro-order invertible in `k` whose
+Hecke ring over `k` is a finite sum `∑ uᵢ C vⱼ`, with `C` a commutative subalgebra generated by
+finitely many elements. Then there is a constant that bounds the dimension of `V^K` for all
+irreducible admissible representations `V` of `G` over `k`. If such `K'` exist in every
+neighbourhood of `1`, this applies to every open subgroup `K`. -/
+theorem exists_forall_finrank_invariants_le [SeparatelyContinuousMul G] {K : Subgroup G}
+    (hK : ∃ K' ≤ K, IsOpen (K' : Set G) ∧ IsCompact (K' : Set G) ∧ HasUnitProOrder k K' ∧
       ∃ _ : IsHeckeTriple (⊤ : Submonoid G) K' K', ∃ u c v : Set (𝕋 (⊤ : Submonoid G) K' k),
         u.Finite ∧ c.Finite ∧ v.Finite ∧ c.Pairwise Commute ∧
-        Submodule.span k u * Subalgebra.toSubmodule (Algebra.adjoin k c) * Submodule.span k v = ⊤)
-    (K : OpenSubgroup G) :
+        Submodule.span k u * Subalgebra.toSubmodule (Algebra.adjoin k c) *
+          Submodule.span k v = ⊤) :
     ∃ C : ℕ, ∀ (V : Type w) [AddCommGroup V] [Module k V] (ρ : Representation k G V)
-      [IsAdmissible ρ] [ρ.IsIrreducible],
-      finrank k (invariants (ρ.comp (K : Subgroup G).subtype)) ≤ C := by
-  obtain ⟨K', hK'K, hK'o, hK'c, hK', _, u, c, v, hu, hc, hv, hcomm, h⟩ := hG K K.mem_nhds_one
+      [IsAdmissible ρ] [ρ.IsIrreducible], finrank k (invariants (ρ.comp K.subtype)) ≤ C := by
+  obtain ⟨K', hK'K, hK'o, hK'c, hK', _, u, c, v, hu, hc, hv, hcomm, h⟩ := hK
   have := hu.to_subtype
   have := hc.to_subtype
   have := hv.to_subtype
   have : CompactSpace K' := isCompact_iff_compactSpace.1 hK'c
   refine ⟨(Nat.card u * Nat.card v) ^ 2 ^ Nat.card c, fun V _ _ ρ _ _ ↦ ?_⟩
   have := IsAdmissible.finite_invariants (ρ := ρ) ⟨K', hK'o⟩ hK'c
-  calc finrank k (invariants (ρ.comp (K : Subgroup G).subtype))
+  calc finrank k (invariants (ρ.comp K.subtype))
       ≤ finrank k (invariants (ρ.comp K'.subtype)) :=
         Submodule.finrank_mono (invariants_comp_subtype_antitone hK'K)
     _ ≤ finrank k (invariants (ρ.comp K'.subtype)) ^ 2 := Nat.le_self_pow two_ne_zero _
@@ -196,62 +154,5 @@ theorem exists_forall_finrank_invariants_le [SeparatelyContinuousMul G]
         (by simpa only [Subtype.range_coe] using h)
 
 end Uniform
-
-section CompactModCenter
-
-variable {k G V : Type*} [Field k] [IsAlgClosed k] [Uncountable k] [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [CompactSpace (G ⧸ Subgroup.center G)] [AddCommGroup V] [Module k V]
-  {ρ : Representation k G V}
-
-/-- **Irreducible representations of a group that is compact modulo its centre.** Let `G ⧸ Z(G)` be
-compact, let every open subgroup of `G` have countable index, and let `k` be an uncountable
-algebraically closed field. If an irreducible representation of `G` over `k` has a nonzero vector
-fixed by the open subgroup `K`, then its dimension is at most the index of `K Z(G)`. -/
-theorem IsIrreducible.rank_le_index_sup_center (hρ : ρ.IsIrreducible)
-    (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U)) (K : OpenSubgroup G)
-    (hK : invariants (ρ.comp (K : Subgroup G).subtype) ≠ ⊥) :
-    Module.rank k V ≤ ((K : Subgroup G) ⊔ Subgroup.center G).index := by
-  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hK
-  have := hρ.isSmooth_of_invariants_ne_bot K.isOpen hK
-  -- `G ⧸ K Z(G)` is compact and discrete
-  have := Subgroup.compactSpace_quotient_of_le
-    (le_sup_right : Subgroup.center G ≤ (K : Subgroup G) ⊔ Subgroup.center G)
-  have := QuotientGroup.discreteTopology (Subgroup.isOpen_mono
-    (le_sup_left : (K : Subgroup G) ≤ (K : Subgroup G) ⊔ Subgroup.center G) K.isOpen)
-  have : Finite (G ⧸ ((K : Subgroup G) ⊔ Subgroup.center G)) := finite_of_compact_of_discrete
-  have := Subgroup.finiteIndex_of_finite_quotient (H := (K : Subgroup G) ⊔ Subgroup.center G)
-  refine hρ.rank_le_index_of_forall_apply_mem_span _ hv0 fun g hg ↦ ?_
-  obtain ⟨x, hx, z, hz, rfl⟩ := Subgroup.mem_sup_of_normal_right.1 hg
-  obtain ⟨ω, ⟨-, hω⟩, -⟩ := IsIrreducible.existsUnique_centralCharacter_of_isSmooth (ρ := ρ) hG
-  have hxv : ρ x v = v := mem_stabilizer.1 (mem_invariants_comp_subtype_iff.1 hv hx)
-  rw [map_mul, mul_apply_eq_comp, hω ⟨z, hz⟩ v, Units.smul_def, map_smul, hxv]
-  exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self v)
-
-/-- **Uniform admissibility for a group that is compact modulo its centre.** Let `G ⧸ Z(G)` be
-compact, let every open subgroup of `G` have countable index, and let `k` be an uncountable
-algebraically closed field. For every open subgroup `K` and every irreducible representation `V` of
-`G` over `k`, the dimension of `V^K` is at most the index of `K Z(G)`. -/
-theorem IsIrreducible.rank_invariants_le_index_sup_center (hρ : ρ.IsIrreducible)
-    (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U)) (K : OpenSubgroup G) :
-    Module.rank k (invariants (ρ.comp (K : Subgroup G).subtype)) ≤
-      ((K : Subgroup G) ⊔ Subgroup.center G).index := by
-  by_cases hK : invariants (ρ.comp (K : Subgroup G).subtype) = ⊥
-  · rw [hK, rank_bot]
-    exact zero_le
-  · exact (Submodule.rank_le _).trans (hρ.rank_le_index_sup_center hG K hK)
-
-/-- **Irreducible smooth representations of a group that is compact modulo its centre are
-finite-dimensional**, over an uncountable algebraically closed field, if every open subgroup has
-countable index. -/
-theorem IsIrreducible.finiteDimensional_of_compactSpace_quotient_center [IsSmooth ρ]
-    (hρ : ρ.IsIrreducible) (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U)) :
-    FiniteDimensional k V := by
-  have := hρ.nontrivial
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  refine Module.rank_lt_aleph0_iff.1 <| (hρ.rank_le_index_sup_center hG
-    ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩ ?_).trans_lt Cardinal.natCast_lt_aleph0
-  exact (Submodule.ne_bot_iff _).2 ⟨v, mem_invariants_comp_subtype_iff.2 le_rfl, hv⟩
-
-end CompactModCenter
 
 end Representation

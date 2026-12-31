@@ -31,14 +31,8 @@ endomorphism is a scalar. The algebraic input is that a division algebra of dime
 Schur's lemma in this form applies to the infinite-dimensional irreducible smooth
 representations of the Heisenberg group, where it shows that the centre acts by a character.
 
-An irreducible representation is smooth as soon as an open subgroup fixes a nonzero vector, because
-the smooth vectors form a subrepresentation.
-
 ## Main results
 
-* `Representation.IsIrreducible.isSmooth_of_isOpen_stabilizer`,
-  `Representation.IsIrreducible.isSmooth_of_invariants_ne_bot`: an irreducible representation is
-  smooth if one nonzero vector has an open stabilizer, or is fixed by an open subgroup.
 * `Representation.IsIrreducible.rank_le_aleph0_of_isSmooth`: an irreducible smooth
   representation of a group whose open subgroups have countable index has countable dimension.
 * `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isSmooth`: Schur's lemma,
@@ -63,23 +57,6 @@ namespace Representation
 
 variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [AddCommGroup V] [Module k V]
   {ρ : Representation k G V}
-
-/-- An irreducible representation is smooth as soon as one nonzero vector has an open stabilizer,
-because the smooth vectors form a subrepresentation. -/
-theorem IsIrreducible.isSmooth_of_isOpen_stabilizer [SeparatelyContinuousMul G]
-    (hρ : ρ.IsIrreducible) {v : V} (hv : v ≠ 0) (h : IsOpen (ρ.stabilizer v : Set G)) :
-    ρ.IsSmooth := by
-  refine smoothVectors_eq_top_iff.1 <| (hρ.eq_bot_or_eq_top _).resolve_left fun hbot ↦ hv ?_
-  rw [← Subrepresentation.mem_bot (ρ := ρ), ← hbot]
-  exact mem_smoothVectors_iff.2 h
-
-/-- An irreducible representation with a nonzero vector fixed by an open subgroup is smooth. -/
-theorem IsIrreducible.isSmooth_of_invariants_ne_bot [SeparatelyContinuousMul G]
-    (hρ : ρ.IsIrreducible) {K : Subgroup G} (hK : IsOpen (K : Set G))
-    (h : invariants (ρ.comp K.subtype) ≠ ⊥) : ρ.IsSmooth := by
-  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
-  exact hρ.isSmooth_of_isOpen_stabilizer hv0
-    (Subgroup.isOpen_mono (mem_invariants_comp_subtype_iff.1 hv) hK)
 
 /-- **An irreducible smooth representation has countable dimension** when every open subgroup of
 `G` has countable index. -/
