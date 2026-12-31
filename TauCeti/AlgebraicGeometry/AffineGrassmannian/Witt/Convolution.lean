@@ -87,6 +87,8 @@ noncomputable def wittConsStandard :
     (standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n)) Λ
   naturality S T f := by
     refine ConcreteCategory.hom_ext _ _ fun Λ ↦ funext fun i ↦ ?_
+    -- The values of `FunctorToTypes.pi` are tuples, and Lean unfolds this, `↾` and `Fin.cons`
+    -- definitionally. Rewriting is not possible, since `Fin.cons` is applied to such a value.
     cases i using Fin.cases with
     | zero =>
       exact (awayNatCastBaseChange_standard
@@ -301,10 +303,14 @@ private theorem exists_map_eq_of_mem_fiber_wittConvolutionMap (hμ : ∀ i, Anti
 
 /-- **The convolution map is stratified semismall.** Let the bounds `μ i` be antitone, and let `Λ`
 be a lattice over a perfect field `K` in relative position `l` to the standard lattice. Then the
-fibre of the convolution map over `Λ` satisfies `2 · dim (fibre) ≤ ⟨2ρ, ∑ i, μ i - l⟩`.
+fibre of the convolution map over `Λ` satisfies `2 · dim (fibre) ≤ ⟨2ρ, ∑ i, μ i - l⟩`, where the
+right-hand side is replaced by `0` if it is negative.
 
-The vector `l` is only determined up to its order. The bound is best for antitone `l`, for which
-`⟨2ρ, l⟩` is largest. If `l` is not majorized by `∑ i, μ i`, the fibre is empty. -/
+This loses nothing: by
+`TauCeti.AffineGrassmannian.hasWittRelativePositionLE_standard_wittConvolutionMap`, the fibre is
+empty unless `l` is majorized by `∑ i, μ i`, and then `⟨2ρ, ∑ i, μ i - l⟩` is not negative. The
+vector `l` is only determined up to its order. The bound is best for antitone `l`, for which
+`⟨2ρ, l⟩` is largest. -/
 theorem two_mul_dimension_fiber_wittConvolutionMap_le (hμ : ∀ i, Antitone (μ i)) {l : Fin n → ℤ}
     {Λ : (perfectAlgebraWittLatticeFunctor.{u, w} p n k).obj ⟨.of k K, hK⟩}
     (hΛ : HasWittRelativePosition l (standard (𝕎 K) (Localization.Away (p : 𝕎 K)) (Fin n)) Λ) :

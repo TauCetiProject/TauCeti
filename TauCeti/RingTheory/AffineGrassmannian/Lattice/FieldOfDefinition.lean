@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.WittVector.Units
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.Algebra.Algebra.IsUnit
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
 import TauCeti.LinearAlgebra.Matrix.Echelon.KernelBasis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
@@ -39,17 +40,18 @@ of the convolution map of the Witt vector affine Grassmannian of `GL_n`.
 
 The chain is constructed from its end `Λ_d` backwards, one step at a time, and each step is refined
 to steps whose bound has values in `{m, m + 1}` for some `m`. So let `Λ'` be a lattice over `W(E)`
-in relative position `l` to `Λ₀`, for antitone `l`, and let `Λ` be a lattice over `W(M)` whose
-position to `Λ'` has values in `{m, m + 1}`. Such lattices `Λ` correspond to subspaces of `Mⁿ`, and
-the reduced echelon form of the subspace gives a set `P` of pivots and coordinates `c i j ∈ M` for
-`i ∈ P`, `j ∉ P` and `i < j`. In terms of `Λ₀`, the lattice `Λ` is
+such that `Λ₀` and `Λ'` (in this order) are in relative position `l`, for antitone `l`, and let `Λ`
+be a lattice over `W(M)` such that the relative position of `Λ` and `Λ'` (in this order) has values
+in `{m, m + 1}`. Such lattices `Λ` correspond to subspaces of `Mⁿ`, and the reduced echelon form of
+the subspace gives a set `P` of pivots and coordinates `c i j ∈ M` for `i ∈ P`, `j ∉ P` and
+`i < j`. In terms of `Λ₀`, the lattice `Λ` is
 `g · u · diag(p ^ (l - b)) W(M)ⁿ`, for a matrix `g` over `W(E)[1/p]`, the vector `b` with entries
 `m` on `P` and `m + 1` outside `P`, and a unipotent matrix `u` with the entries
 `p ^ (l i - l j) [c i j]`, which are integral because `l` is antitone. So `Λ` is defined over every
-field containing `E` and the `c i j`, and it has relative position `l - b` to `Λ₀`. The number `N`
-of the pairs `(i, j)` satisfies `2 N = #P · #Pᶜ - ⟨2ρ, b⟩`, so the defect `2 N` is exactly accounted
-for by the relative position to `Λ₀`. In the end, `E` is the smallest perfect field containing `K`
-and all the coordinates.
+field containing `E` and the `c i j`, and `Λ₀` and `Λ` are in relative position `l - b`. The
+number `N` of the pairs `(i, j)` satisfies `2 N = #P · #Pᶜ - ⟨2ρ, b⟩`, so the defect `2 N` is
+exactly accounted for by the relative position of `Λ₀` and `Λ`. In the end, `E` is a perfect field
+which contains all the coordinates and has at most their number as transcendence degree over `K`.
 
 ## References
 
@@ -187,8 +189,9 @@ private theorem exists_map_smul_diagonal_eq
   · simp [hi, show IsFreeColumn (List.ofFn H) i by simpa [P] using hi]
 
 /-- **The normal form of a minuscule step.** Let `G diag(p ^ l) W(M)ⁿ` be a lattice, for antitone
-`l`, and let `Λ` be a lattice whose relative position to it has values in `{m, m + 1}`. Let `P` be
-the set of pivots and `b` the vector with entries `m` on `P` and `m + 1` outside `P`. Then `Λ` is
+`l`, and let `Λ` be a lattice such that the relative position of `Λ` and the first lattice (in this
+order) has values in `{m, m + 1}`. Let `P` be the set of pivots and `b` the vector with entries `m`
+on `P` and `m + 1` outside `P`. Then `b` is this relative position up to order, and `Λ` is
 `G u diag(p ^ (l - b)) W(M)ⁿ` for a unipotent matrix `u` with entries `p ^ (l i - l j) [c i j]`. -/
 private theorem exists_eq_smul_diagonal_of_hasRelativePosition
     {hM : IsUnit (algebraMap (𝕎 M) (Localization.Away (p : 𝕎 M)) p)}
@@ -256,10 +259,11 @@ section Descent
 
 /-- **The field of definition of a minuscule step.** Let `Λ₀` and `Λ'` be lattices over a field `E`,
 in relative position `l` for antitone `l`, and let `Λ` be a lattice over a perfect extension field
-`M` whose relative position to `Λ'` has values in `{m, m + 1}`. Then there is a set `P` such that
-`Λ` has relative position `m` on `P` and `m + 1` outside `P` to `Λ'`, and `Λ` is defined over all
-fields containing `E` and certain elements of `M`, at most one for each pair `i < j` with `i ∈ P`
-and `j ∉ P`. Its relative position to `Λ₀` is `l` minus the relative position to `Λ'`. -/
+`M` such that the relative position of `Λ` and `Λ'` (in this order) has values in `{m, m + 1}`. Then
+there is a set `P` such that `Λ` and `Λ'` are in relative position `b`, for the vector `b` with
+entries `m` on `P` and `m + 1` outside `P`, and `Λ` is defined over all fields containing `E` and
+certain elements of `M`, at most one for each pair `i < j` with `i ∈ P` and `j ∉ P`. The relative
+position of `Λ₀` and `Λ` is `l - b`. -/
 private theorem exists_finset_of_hasRelativePosition {E M : Type*} [Field E] [Field M]
     [CharP M p] [PerfectRing M p]
     {hE : IsUnit (algebraMap (𝕎 E) (Localization.Away (p : 𝕎 E)) p)}
@@ -331,8 +335,8 @@ section Chain
 
 variable {K M : Type*} [Field K] [Field M] [CharP M p] [PerfectRing M p] [Algebra K M]
 
-/-- The lattice `Λ` over `W(M)` comes from a lattice in relative position `l` to `Λ₀` over every
-field between `K` and `M` which contains `s`. -/
+/-- The lattice `Λ` over `W(M)` comes from a lattice `Λ₁` over every field between `K` and `M`
+which contains `s`, such that `Λ₀` and `Λ₁` (in this order) are in relative position `l`. -/
 private def IsDefinedOverAdjoin (s : Finset M) (l : Fin n → ℤ)
     (Λ₀ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
       (Fin n → Localization.Away (p : 𝕎 K)))
@@ -347,8 +351,8 @@ private def IsDefinedOverAdjoin (s : Finset M) (l : Fin n → ℤ)
 
 /-- **A step with values in `{m, m + 1}`.** If the relative position of `Λ` and `Λ'` is at most `μ`
 and `Λ'` is defined over the fields containing `s`, then `Λ` is defined over the fields containing a
-larger set `s'`, and the growth of `s` is bounded by the change of the relative position to
-`Λ₀`. -/
+larger set `s'`, and the growth of `s` is bounded by the change of the relative position of `Λ₀` and
+these lattices. -/
 private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE_of_forall_eq_or_eq
     {Λ₀ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
       (Fin n → Localization.Away (p : 𝕎 K))} {μ : Fin n → ℤ} (hμ : Antitone μ) {m : ℤ}
@@ -380,9 +384,14 @@ private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE_of_forall_eq
       AlgHom.comp_algebraMap] at h₂
   · have h₁ := twoRhoPairing_ite_mem P m (m + 1)
     have h₂ := twoRhoPairing_eq_card_mul_card_compl hμ hm
-    rw [card_compl, card_filter_eq_of_sum_ite_eq hm
-      ((hP.hasRelativePositionLE_iff_majorizes (WittVector.irreducible p)).1 h).sum,
-      ← card_compl] at h₂
+    -- The vectors `μ` and `b` have the same sum, so they take the value `m` equally often.
+    have hcard : #{i | μ i = m} = #P := by
+      have hsum := ((hP.hasRelativePositionLE_iff_majorizes (WittVector.irreducible p)).1 h).sum
+      have hμm (i) : μ i = if μ i = m then m else m + 1 := by have := hm i; split_ifs <;> omega
+      rw [sum_congr rfl fun i _ ↦ hμm i, sum_ite_eq_card_nsmul_add,
+        sum_ite_eq_card_nsmul_add] at hsum
+      simpa using hsum.symm
+    rw [card_compl, hcard, ← card_compl] at h₂
     rw [sub_add_cancel_left, smul_eq_mul, mul_neg_one] at h₁
     have h₃ := (Dominates.of_comp_perm (Tuple.antitone_sortDesc (l - b)) (.refl _)).twoRhoPairing_le
     have h₄ := card_union_le s t
@@ -392,7 +401,8 @@ private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE_of_forall_eq
 
 /-- **One step of a chain.** If the relative position of `Λ` and `Λ'` is at most `μ` and `Λ'` is
 defined over the fields containing `s`, then `Λ` is defined over the fields containing a larger set
-`s'`, and the growth of `s` is bounded by the change of the relative position to `Λ₀`. -/
+`s'`, and the growth of `s` is bounded by the change of the relative position of `Λ₀` and these
+lattices. -/
 private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE
     {Λ₀ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
       (Fin n → Localization.Away (p : 𝕎 K))} {μ : Fin n → ℤ} (hμ : Antitone μ) :
@@ -416,9 +426,9 @@ private theorem IsDefinedOverAdjoin.exists_of_hasRelativePositionLE
     rw [twoRhoPairing_add]
     linarith
 
-/-- A chain whose last lattice comes from a lattice over `K` in relative position `l` to `Λ₀` is
-defined over the fields containing a finite set `s`, whose size is bounded in terms of the bounds of
-the steps and the relative positions of the ends of the chain to `Λ₀`. -/
+/-- A chain whose last lattice comes from a lattice `Λ'` over `K`, with `Λ₀` and `Λ'` in
+relative position `l`, is defined over the fields containing a finite set `s`, whose size is bounded
+in terms of the bounds of the steps and the relative positions of `Λ₀` and the ends of the chain. -/
 private theorem exists_forall_isDefinedOverAdjoin_of_chain
     {Λ₀ Λ' : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
       (Fin n → Localization.Away (p : 𝕎 K))} {d : ℕ} {μ : Fin d → Fin n → ℤ}
@@ -473,10 +483,13 @@ theorem exists_intermediateField_forall_awayNatCastBaseChange_eq_of_chain
           (Fin n → Localization.Away (p : 𝕎 E)),
         Λ₁.awayNatCastBaseChange (WittVector.map (algebraMap E M)) = Λ j := by
   obtain ⟨s, l', -, hs, hle⟩ := exists_forall_isDefinedOverAdjoin_of_chain hμ hl h hΛ
-  obtain ⟨E, hsE, hE, htr, -⟩ := exists_perfectRing_trdeg_eq_trdeg_adjoin (F := K) p (s : Set M)
-  refine ⟨E, hE, ⟨#s, htr.trans_le (by simpa using trdeg_adjoin_le (F := K) (s : Set M)), ?_⟩,
+  obtain ⟨E, hE', hE, htr⟩ := exists_perfectRing_lift_trdeg_le (F := K) (K := K)
+    (L := IntermediateField.adjoin K (s : Set M)) (E := M) p
+  have hsE : (s : Set M) ⊆ E := fun x hx ↦ hE' ⟨x, IntermediateField.subset_adjoin _ _ hx⟩
+  refine ⟨E, hE, ⟨#s, (Cardinal.lift_le.1 htr).trans
+    (by simpa using trdeg_adjoin_le (F := K) (s : Set M)), ?_⟩,
     fun j ↦ (hs j E hsE).imp fun _ h ↦ h.1⟩
-  -- The first lattice is `Λ₀`, so its relative position to `Λ₀` is zero.
+  -- The first lattice is `Λ₀`, so the relative position is zero.
   obtain ⟨Λ₁, h₁, h₂⟩ := hs 0 E hsE
   have h₃ := h₂.awayNatCastBaseChange (WittVector.map (algebraMap E M))
     (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 M))
