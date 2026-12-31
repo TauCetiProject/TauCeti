@@ -138,8 +138,8 @@ variable {k : Type w} [DivisionRing k]
 /-- **Transfer is injective on homology with division-ring coefficients** when every fibre of the
 covering has `d` points and `d` is nonzero in the division ring `k`: projection after transfer is
 multiplication by the unit `(d : k)`. Finiteness of the fibres is derived from `d ≠ 0`, and no
-connectedness, regularity or deck action is assumed. This is the injectivity half of
-Hatcher, *Algebraic Topology*, Section 3.G. -/
+connectedness, regularity or deck action is assumed. It follows from the degree formula
+`p_* ∘ transfer = d` of Hatcher, *Algebraic Topology*, Section 3.G, p. 321. -/
 theorem injective_homologyMap_singularTransfer (hp : IsCoveringMap p) {d : ℕ}
     (hd : ∀ b, Nat.card ↥(p ⁻¹' {b}) = d) (hdne : (d : k) ≠ 0) (n : ℕ) :
     Function.Injective (HomologicalComplex.homologyMap (hp.singularTransfer

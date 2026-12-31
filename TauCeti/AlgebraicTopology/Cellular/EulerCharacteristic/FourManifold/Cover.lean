@@ -11,13 +11,14 @@ public import TauCeti.AlgebraicTopology.Singular.Transfer.BettiNumber
 public import TauCeti.Topology.Covering.Proper
 
 /-!
-# The middle Betti number of a finite cover of closed four-manifolds
+# Betti numbers of a finite cover of closed four-manifolds
 
 Let `p : X → Y` be a covering map all of whose fibres have `d` points, between connected closed
 four-manifolds with fundamental classes over a field `k`, with base of finite CW type.
 Euler multiplicativity
 `χ(X) = d * χ(Y)` and the formula `χ = 2 - 2 * b₁ + b₂` give the integral identity
-`b₂(X) - 2 * b₁(X) = d * (b₂(Y) - 2 * b₁(Y)) + 2 * (d - 1)` (`IsCoveringMap.middleBetti_eq`).
+`b₂(X) - 2 * b₁(X) = d * (b₂(Y) - 2 * b₁(Y)) + 2 * (d - 1)`
+(`IsCoveringMap.bettiNumber_two_sub_two_mul_bettiNumber_one_eq`).
 Compactness and Hausdorffness of `X`, finiteness of the fibres, surjectivity of `p`, connectedness
 and the charts of `Y` are all derived.
 
@@ -25,10 +26,9 @@ When `d` is nonzero in `k` and `H₁(X; k)` is finite-dimensional, the homologic
 injective, so vanishing first Betti number descends (`IsCoveringMap.bettiNumber_eq_zero`). With
 two sheets and `2 ≠ 0` in `k`, source Euler
 characteristic 24 and source first Betti number zero, the base has second Betti number 10
-(`IsCoveringMap.bettiNumber_two_eq_ten_of_doubleCover`). No deck action or regularity is assumed.
-
-The explicit Enriques model and its source invariants, and the integral lattice parity,
-unimodularity and signature, remain independent inputs.
+(`IsCoveringMap.bettiNumber_two_eq_ten_of_eulerChar_eq_twentyFour`). No deck action or regularity
+is assumed. These are the values for the K3 double cover of a complex Enriques surface, so the
+theorem gives `b₂ = 10` for the Enriques surface.
 
 ## References
 
@@ -51,14 +51,14 @@ variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] [T2Space Y] [F
   {k : Type u} [Field k] {p : X → Y}
   {μY : ((TopCat.toSSet.obj (TopCat.of Y)).homology (ModuleCat.of k k) 4 : ModuleCat k)}
 
-/-- **The middle Betti comparison for a finite cover of closed four-manifolds.** Let `X` be a
+/-- **Comparison of `b₂ - 2 * b₁` for a finite cover of closed four-manifolds.** Let `X` be a
 connected four-manifold with a fundamental class over a field `k`, let `Y` be a Hausdorff space
 of finite CW type with a fundamental class over `k`, and let `p : X → Y` be a covering map all of
 whose fibres have `d` points. Then
 `b₂(X) - 2 * b₁(X) = d * (b₂(Y) - 2 * b₁(Y)) + 2 * (d - 1)` in the integers. The charts of `Y`
 are pushed forward from `X` along `p`, and no condition on the characteristic of `k` is needed. -/
-theorem middleBetti_eq {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [ChartedSpace E X]
-    [ConnectedSpace X]
+theorem bettiNumber_two_sub_two_mul_bettiNumber_one_eq {E : Type u} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [ChartedSpace E X] [ConnectedSpace X]
     {μX : ((TopCat.toSSet.obj (TopCat.of X)).homology (ModuleCat.of k k) 4 : ModuleCat k)}
     (hp : IsCoveringMap p) {d : ℕ} (hd : ∀ y, Nat.card ↥(p ⁻¹' {y}) = d)
     (hX : IsFundamentalClass μX) (hY : IsFundamentalClass μY) (hE : finrank ℝ E = 4) :
@@ -88,16 +88,16 @@ theorem middleBetti_eq {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [
 base second Betti number 10.** Let `Y` be a connected Hausdorff four-manifold of finite CW type
 with a fundamental class over a field `k` of characteristic different from 2, and let
 `p : X → Y` be a covering map all of whose fibres have two points. If `χ(X) = 24` and
-`b₁(X; k) = 0`, then `b₁(Y; k) = 0` and `b₂(Y; k) = 10`. The source values are hypotheses, not
-an implicit claim to have constructed the Enriques model. -/
-theorem bettiNumber_two_eq_ten_of_doubleCover {F : Type u} [NormedAddCommGroup F]
+`b₁(X; k) = 0`, then `b₂(Y; k) = 10`; the vanishing `b₁(Y; k) = 0` used on the way is
+`IsCoveringMap.bettiNumber_eq_zero`. -/
+theorem bettiNumber_two_eq_ten_of_eulerChar_eq_twentyFour {F : Type u} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [ChartedSpace F Y] [ConnectedSpace Y] (hp : IsCoveringMap p)
     (hd : ∀ y, Nat.card ↥(p ⁻¹' {y}) = 2) (h2 : (2 : k) ≠ 0)
     (hY : IsFundamentalClass μY) (hF : finrank ℝ F = 4)
     (hχX : letI := hp.finiteCWType (fun y ↦ Nat.finite_of_card_ne_zero
       (by rw [hd y]; decide)); eulerChar X = 24)
     (h₁X : bettiNumber k X 1 = 0) :
-    bettiNumber k Y 1 = 0 ∧ bettiNumber k Y 2 = 10 := by
+    bettiNumber k Y 2 = 10 := by
   have hfin (y : Y) : Finite ↥(p ⁻¹' {y}) :=
     Nat.finite_of_card_ne_zero (by rw [hd y]; decide)
   have := hp.finiteCWType hfin
@@ -105,6 +105,6 @@ theorem bettiNumber_two_eq_ten_of_doubleCover {F : Type u} [NormedAddCommGroup F
   have h₁Y := hp.bettiNumber_eq_zero hd (by rwa [Nat.cast_ofNat]) h₁X
   have hχ := eulerChar_eq_mul_of_isCoveringMap hp hfin hd
   rw [hχX, hY.eulerChar_eq_two_sub_two_mul_bettiNumber_one_add_bettiNumber_two hF, h₁Y] at hχ
-  exact ⟨h₁Y, by omega⟩
+  omega
 
 end IsCoveringMap
