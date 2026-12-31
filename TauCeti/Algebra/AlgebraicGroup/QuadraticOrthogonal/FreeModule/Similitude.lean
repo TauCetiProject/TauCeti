@@ -449,7 +449,7 @@ theorem congr_refl : congr (.refl q) = Iso.refl (coordinateHopfAlgebra q) :=
       have h := similitudeGroupCongr_pointsMulEquiv_comp_congr_hom (.refl q) A p
       rw [QuadraticMap.IsometryEquiv.scalarExtension_refl,
         QuadraticMap.IsometryEquiv.similitudeGroupCongr_refl, MulEquiv.refl_apply] at h
-      exact h
+      rw [h, Iso.refl_hom, _root_.CommHopfAlgCat.hom_id, AlgHom.comp_id, toConv_ofConv]
 
 /-- Transport respects composition of isometries. -/
 @[simp]

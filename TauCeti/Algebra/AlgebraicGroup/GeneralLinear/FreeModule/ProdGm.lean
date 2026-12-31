@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FreeModule.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.CoordinateBaseChange
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Product
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.Algebra.Group.Prod
@@ -161,33 +162,16 @@ theorem includeRight_comp_tensorProductIsoCoordinateHopfAlgebra_hom :
   Category.comp_id _
 
 variable (R V) in
-/-- The algebra map out of the tensor product of the coordinate algebras of the factors induced by
-`inl` and `inr` is bijective: it is the identity. -/
-private theorem bijective_lift_inl_inr :
-    Function.Bijective (Algebra.TensorProduct.lift (inl R V).hom.toAlgHom (inr R V).hom.toAlgHom
-      fun _ _ ↦ .all _ _) := by
-  have h₁ : (inl R V).hom.toAlgHom = Algebra.TensorProduct.includeLeft :=
-    Bialgebra.TensorProduct.includeLeft_toAlgHom
-  have h₂ : (inr R V).hom.toAlgHom = Algebra.TensorProduct.includeRight :=
-    Bialgebra.TensorProduct.includeRight_toAlgHom
-  simp only [h₁, h₂]
-  exact (congrArg (fun f : _ →ₐ[R] _ ↦ Function.Bijective f)
-    Algebra.TensorProduct.lift_includeLeft_includeRight).mpr Function.bijective_id
-
-variable (R V) in
 /-- **The universal property of `GL(V) × 𝔾_m`**: with its projections to `GL(V)` and `𝔾_m`, it is
 their product in the category of group schemes over `Spec R`. -/
 noncomputable def isLimitGroupSchemeFan :
     IsLimit (BinaryFan.mk
       ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (inl R V).op)
       ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (inr R V).op)) :=
-  have := isIso_lift_hopfSpec_map (inl R V) (inr R V) (bijective_lift_inl_inr R V)
-  (CartesianMonoidalCategory.tensorProductIsBinaryProduct _ _).ofIsoLimit
-    (BinaryFan.ext (asIso (CartesianMonoidalCategory.lift
-      ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (inl R V).op)
-      ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (inr R V).op)))
-      (CartesianMonoidalCategory.lift_fst _ _).symm
-      (CartesianMonoidalCategory.lift_snd _ _).symm).symm
+  -- `coordinateHopfAlgebra R V` is by definition the tensor product of the coordinate algebras of
+  -- the factors, and `inl` and `inr` are its two inclusions.
+  CommHopfAlgCat.isLimitHopfSpecTensorProductFan (FreeModule.coordinateHopfAlgebra R V)
+    (.of R R[T;T⁻¹])
 
 variable (R V) in
 /-- **The points of `GL(V) × 𝔾_m`** over a commutative `R`-algebra `A` are the pairs of an
@@ -273,26 +257,20 @@ noncomputable def isoOfBasis :
 theorem inl_comp_isoOfBasis_hom :
     ConstantFormSimilitude.inl R n ≫ (isoOfBasis b).hom =
       (FreeModule.isoOfBasis b).hom ≫ inl R V := by
-  rw [← ConstantFormSimilitude.includeLeft_comp_tensorProductIsoAmbient_hom,
-    ← includeLeft_comp_tensorProductIsoCoordinateHopfAlgebra_hom, isoOfBasis, Iso.trans_hom,
-    Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc, ← Category.assoc,
-    ← Category.assoc]
-  congr 1
-  apply CommHopfAlgCat.hom_ext
-  rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.tensorProductCongr_hom_hom]
-  exact Bialgebra.TensorProduct.map_comp_includeLeft _ _
+  simp only [isoOfBasis, ← ConstantFormSimilitude.includeLeft_comp_tensorProductIsoAmbient_hom,
+    ← includeLeft_comp_tensorProductIsoCoordinateHopfAlgebra_hom,
+    Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc,
+    CommHopfAlgCat.includeLeft_comp_tensorProductCongr_hom_assoc]
 
 /-- The comparison with `GLₙ × 𝔾_m` is compatible with the projections to `𝔾_m`. -/
 @[reassoc (attr := simp)]
 theorem inr_comp_isoOfBasis_hom :
     ConstantFormSimilitude.inr R n ≫ (isoOfBasis b).hom = inr R V := by
-  rw [← ConstantFormSimilitude.includeRight_comp_tensorProductIsoAmbient_hom,
-    ← includeRight_comp_tensorProductIsoCoordinateHopfAlgebra_hom, isoOfBasis, Iso.trans_hom,
-    Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc, ← Category.assoc]
-  congr 1
-  apply CommHopfAlgCat.hom_ext
-  rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.tensorProductCongr_hom_hom]
-  exact Bialgebra.TensorProduct.map_comp_includeRight _ _
+  simp only [isoOfBasis, ← ConstantFormSimilitude.includeRight_comp_tensorProductIsoAmbient_hom,
+    ← includeRight_comp_tensorProductIsoCoordinateHopfAlgebra_hom,
+    Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc,
+    CommHopfAlgCat.includeRight_comp_tensorProductCongr_hom_assoc, Iso.refl_hom,
+    Category.id_comp]
 
 /-- **The comparison with `GLₙ × 𝔾_m` preserves the action on `A ⊗[R] V` and the unit.** -/
 @[simp]
@@ -380,25 +358,17 @@ theorem congr_symm : (congr e).symm = congr e.symm := by
 @[reassoc (attr := simp)]
 theorem inl_comp_congr_hom :
     inl R V ≫ (congr e).hom = (FreeModule.congr e).hom ≫ inl R V' := by
-  rw [← includeLeft_comp_tensorProductIsoCoordinateHopfAlgebra_hom,
-    ← includeLeft_comp_tensorProductIsoCoordinateHopfAlgebra_hom, congr, Iso.trans_hom,
-    Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc, ← Category.assoc,
-    ← Category.assoc]
-  congr 1
-  apply CommHopfAlgCat.hom_ext
-  rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.tensorProductCongr_hom_hom]
-  exact Bialgebra.TensorProduct.map_comp_includeLeft _ _
+  simp only [congr, ← includeLeft_comp_tensorProductIsoCoordinateHopfAlgebra_hom,
+    Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc,
+    CommHopfAlgCat.includeLeft_comp_tensorProductCongr_hom_assoc]
 
 /-- Transport along a linear equivalence is compatible with the projections to `𝔾_m`. -/
 @[reassoc (attr := simp)]
 theorem inr_comp_congr_hom : inr R V ≫ (congr e).hom = inr R V' := by
-  rw [← includeRight_comp_tensorProductIsoCoordinateHopfAlgebra_hom,
-    ← includeRight_comp_tensorProductIsoCoordinateHopfAlgebra_hom, congr, Iso.trans_hom,
-    Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc, ← Category.assoc]
-  congr 1
-  apply CommHopfAlgCat.hom_ext
-  rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.tensorProductCongr_hom_hom]
-  exact Bialgebra.TensorProduct.map_comp_includeRight _ _
+  simp only [congr, ← includeRight_comp_tensorProductIsoCoordinateHopfAlgebra_hom,
+    Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc,
+    CommHopfAlgCat.includeRight_comp_tensorProductCongr_hom_assoc, Iso.refl_hom,
+    Category.id_comp]
 
 /-- **Transport along a linear equivalence is conjugation on points**: a point `(g, c)` of
 `GL(V') × 𝔾_m` is `(e g₀ e⁻¹, c₀)` for the point `(g₀, c₀)` of `GL(V) × 𝔾_m` that it induces. -/
@@ -541,17 +511,12 @@ noncomputable def baseChangeIso :
 theorem baseChangeMap_inl_comp_baseChangeIso_hom :
     CommHopfAlgCat.baseChangeMap (K := K) (inl R V) ≫ (baseChangeIso.{u, v, t} R V K).hom =
       (FreeModule.baseChangeIso.{u, v, t} R V K).hom ≫ inl K (K ⊗[R] V) := by
-  rw [← includeLeft_comp_tensorProductIsoCoordinateHopfAlgebra_hom,
-    ← includeLeft_comp_tensorProductIsoCoordinateHopfAlgebra_hom, baseChangeIso]
-  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, ← Category.assoc,
+  simp only [baseChangeIso, ← includeLeft_comp_tensorProductIsoCoordinateHopfAlgebra_hom,
+    Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, ← Category.assoc,
     ← CommHopfAlgCat.baseChangeMap_comp]
   simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
   rw [CommHopfAlgCat.baseChangeMap_includeLeft_comp_baseChangeTensorProductIso_hom_assoc,
-    ← Category.assoc, ← Category.assoc]
-  congr 1
-  apply CommHopfAlgCat.hom_ext
-  rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.tensorProductCongr_hom_hom]
-  exact Bialgebra.TensorProduct.map_comp_includeLeft _ _
+    CommHopfAlgCat.includeLeft_comp_tensorProductCongr_hom_assoc]
 
 /-- Base change of `GL(V) × 𝔾_m` is compatible with the projections to `𝔾_m`. -/
 @[reassoc (attr := simp)]
@@ -559,17 +524,12 @@ theorem baseChangeMap_inr_comp_baseChangeIso_hom :
     CommHopfAlgCat.baseChangeMap (K := K) (inr R V) ≫ (baseChangeIso.{u, v, t} R V K).hom =
       (MultiplicativeGroup.coordinateHopfAlgebraBaseChangeIso.{u, t} R K).hom ≫
         inr K (K ⊗[R] V) := by
-  rw [← includeRight_comp_tensorProductIsoCoordinateHopfAlgebra_hom,
-    ← includeRight_comp_tensorProductIsoCoordinateHopfAlgebra_hom, baseChangeIso]
-  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, ← Category.assoc,
+  simp only [baseChangeIso, ← includeRight_comp_tensorProductIsoCoordinateHopfAlgebra_hom,
+    Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, ← Category.assoc,
     ← CommHopfAlgCat.baseChangeMap_comp]
   simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
   rw [CommHopfAlgCat.baseChangeMap_includeRight_comp_baseChangeTensorProductIso_hom_assoc,
-    ← Category.assoc, ← Category.assoc]
-  congr 1
-  apply CommHopfAlgCat.hom_ext
-  rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.tensorProductCongr_hom_hom]
-  exact Bialgebra.TensorProduct.map_comp_includeRight _ _
+    CommHopfAlgCat.includeRight_comp_tensorProductCongr_hom_assoc]
 
 /-- **The base-change isomorphism preserves the action on `A ⊗[K] (K ⊗[R] V)` and the unit.** -/
 @[simp]
