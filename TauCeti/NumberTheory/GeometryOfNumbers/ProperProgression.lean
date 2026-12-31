@@ -105,14 +105,12 @@ theorem exists_linearIndependent_symmetricGAP_subset [DecidableEq E] {ι : Type*
       μ.real K ≤ (2 * Fintype.card ι) ^ Fintype.card ι * covolume L μ *
         ∏ i, (2 * N i + 1 : ℝ) := by
   let e : ι ≃ Fin (finrank ℝ E) := Fintype.equivFinOfCardEq hι
-  have h₀ : (0 : E) ∈ K := by
-    obtain ⟨x, hx⟩ := K.nonempty
-    simpa using K.convex.midpoint_mem hx (hKs x hx)
   rcases (interior (K : Set E)).eq_empty_or_nonempty with hK | hK
   · -- A body with empty interior is null, so the progression `{0}` suffices.
     obtain ⟨a, ha, haL⟩ := exists_linearIndependent_gauge_eq_successiveMin L
       (K := ConvexBody.closedUnitBall E) (by simp [interior_closedBall])
-    refine ⟨a ∘ e, 0, ha.comp e e.injective, fun i ↦ (haL _).1, by simpa using h₀, ?_⟩
+    refine ⟨a ∘ e, 0, ha.comp e e.injective, fun i ↦ (haL _).1,
+      by simpa using K.zero_mem_of_symmetric hKs, ?_⟩
     rw [measureReal_def, ← measure_interior_of_null_frontier (K.convex.addHaar_frontier μ), hK]
     simp only [measure_empty, ENNReal.toReal_zero]
     have := covolume_nonneg L μ
@@ -177,9 +175,7 @@ theorem exists_isProperGAP_map_mem_image {ι : Type*} [Fintype ι] [DecidableEq 
     refine (isProperGAP_iff _ _).2 fun n hn m hm _ ↦ funext fun i ↦ ?_
     rw [abs_nonpos_iff.1 (hn i), abs_nonpos_iff.1 (hm i)]
   rcases eq_or_ne φ.ker.index 0 with hindex | hindex
-  · obtain ⟨x, hx⟩ := K.nonempty
-    have h₀ : (0 : E) ∈ K := by simpa using K.convex.midpoint_mem hx (hKs x hx)
-    refine ⟨0, 0, hproper₀ 0, fun x hx ↦ ⟨0, h₀, ?_⟩, ?_⟩
+  · refine ⟨0, 0, hproper₀ 0, fun x hx ↦ ⟨0, K.zero_mem_of_symmetric hKs, ?_⟩, ?_⟩
     · rw [symmetricGAP_zero, Finset.coe_singleton, Set.add_singleton] at hx
       simpa [eq_comm] using hx
     · rw [hindex, Nat.cast_zero, mul_zero]

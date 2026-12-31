@@ -133,8 +133,7 @@ theorem AddMonoidHom.exists_isProperGAP_forall_norm_le (φ : G →+ UnitAddTorus
     rw [abs_one]
     exact (hK hy i).trans (hr i).le
   · have hvol : volume.real (K : Set (ι → ℝ)) = ∏ i, 2 * r i := by
-      rw [measureReal_def, show (K : Set (ι → ℝ)) = Set.Icc (-r) r from rfl,
-        Real.volume_Icc_pi_toReal (neg_le_self hr₀)]
+      rw [measureReal_def, ConvexBody.coe_mk, Real.volume_Icc_pi_toReal (neg_le_self hr₀)]
       simp [two_mul]
     rw [hvol, hcov, mul_one] at hcard
     exact prod_div_card_mul_le hcard
