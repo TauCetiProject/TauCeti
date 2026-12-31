@@ -73,13 +73,18 @@ variable {R : Type u} {M : Type v} {N : Type w} [CommRing R] [Invertible (2 : R)
 
 /-! ### Vectors orthogonal to the flag -/
 
+/-- As `polar Q = 2 • B`, orthogonality for `polar Q` is orthogonality for `B`. -/
+private theorem polar_eq_zero_iff_associated {x y : M} :
+    polar Q x y = 0 ↔ associated Q x y = 0 := by
+  rw [polar_eq_two_nsmul_associated, nsmul_eq_mul, Nat.cast_ofNat,
+    (isUnit_of_invertible (2 : R)).mul_right_eq_zero]
+
 /-- The dual vector `e₋ᵢ` is orthogonal to `⟨e₁, …, e_{i-1}⟩`, the `i`-th subspace of the flag
 (counting `i : Fin ℓ` from `0`). -/
 theorem associated_f_eq_zero_of_mem_spanFlag {i : Fin ℓ} {x : M} (hx : x ∈ spanFlag R D.e i) :
     associated Q x (D.f i) = 0 := by
-  have hle : spanFlag R D.e i ≤ LinearMap.ker ((associated Q).flip (D.f i)) :=
-    spanFlag_le_iff.mpr fun k hk ↦ by simp [Fin.ne_of_lt (Fin.lt_def.mpr hk)]
-  simpa using hle hx
+  refine polar_eq_zero_iff_associated.mp (polar_eq_zero_of_mem_spanFlag (fun k hk ↦ ?_) hx)
+  simp [polar_eq_zero_iff_associated, Fin.ne_of_lt (Fin.lt_def.mpr hk)]
 
 /-! ### The Bessel unipotent subgroup -/
 
@@ -87,17 +92,18 @@ theorem associated_f_eq_zero_of_mem_spanFlag {i : Fin ℓ} {x : M} (hx : x ∈ s
 flag of the `eᵢ`: the special orthogonal transformations `n` with `n eᵢ - eᵢ ∈ ⟨e₁, …, e_{i-1}⟩` for
 every `i`, and `n v - v ∈ X = ⟨e₁, …, e_ℓ⟩` for every `v` orthogonal to all of the `eᵢ`
 (`mem_besselUnipotent_iff`). These conditions say that `n` acts trivially on the successive
-quotients of the flag `0 ⊂ ⟨e₁⟩ ⊂ ⋯ ⊂ X` and on `X^⊥ / X`; they describe the unipotent radical of
-the stabilizer of the flag. -/
+quotients of the flag `0 ⊂ ⟨e₁⟩ ⊂ ⋯ ⊂ X` and on `X^⊥ / X`. The group `N_ℓ` is a normal subgroup of
+the stabilizer of the flag, with the Levi subgroup of the datum as a complement
+(`QuadraticMap.IsHyperbolicFamily.isLocalComplement_flagUnipotent_leviSubgroup`). For a
+finite-dimensional nondegenerate quadratic space over a field of characteristic not two, it is the
+unipotent radical of that stabilizer. -/
 abbrev besselUnipotent : Subgroup (specialOrthogonalGroup Q) :=
   flagUnipotent Q D.e
 
 theorem mem_besselUnipotent_iff {n : specialOrthogonalGroup Q} :
     n ∈ D.besselUnipotent ↔ (∀ i : Fin ℓ, (n : M ≃ₗ[R] M) (D.e i) - D.e i ∈ spanFlag R D.e i) ∧
       ∀ v, (∀ i, associated Q (D.e i) v = 0) → (n : M ≃ₗ[R] M) v - v ∈ spanFlag R D.e ℓ := by
-  have h2 (x : R) : 2 • x = 0 ↔ x = 0 := by
-    rw [nsmul_eq_mul, Nat.cast_ofNat, (isUnit_of_invertible (2 : R)).mul_right_eq_zero]
-  simp only [mem_flagUnipotent_iff, polar_eq_two_nsmul_associated, h2]
+  simp only [mem_flagUnipotent_iff, polar_eq_zero_iff_associated]
 
 /-! ### The Bessel character -/
 

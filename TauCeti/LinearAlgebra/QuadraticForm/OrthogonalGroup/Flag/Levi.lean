@@ -17,6 +17,12 @@ subgroup* consists of the special orthogonal transformations mapping every line 
 line `⟨fᵢ⟩` into itself. Such a transformation scales `eᵢ` by a unit `tᵢ` and `fᵢ` by `tᵢ⁻¹`. For a
 finite family `e₁, …, e_r` the Levi subgroup stabilizes the flag `⟨e₁⟩ ⊂ ⋯ ⊂ ⟨e₁, …, e_r⟩`.
 
+The name comes from finite-dimensional nondegenerate quadratic spaces over a field of
+characteristic not two, where this is the group of rational points of a Levi subgroup of the
+parabolic subgroup stabilizing the flag. In general it is a complement of the unipotent subgroup of
+the flag in the flag stabilizer; see
+`TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Flag.Decomposition`.
+
 ## Main definitions
 
 * `QuadraticMap.IsHyperbolicFamily.leviSubgroup`: the Levi subgroup.
@@ -67,8 +73,10 @@ private theorem apply_right_eq_smul (hf : g (f i) ∈ R ∙ f i) :
 preserves `B(eᵢ, fᵢ) = 1`. -/
 private theorem polar_apply_left_mul_polar_apply_right (hg : g ∈ orthogonalGroup Q)
     (he : g (e i) ∈ R ∙ e i) : polar Q (f i) (g (e i)) * polar Q (e i) (g (f i)) = 1 := by
-  rw [← smul_eq_mul, ← polar_smul_left, ← h.apply_left_eq_smul he,
-    polar_apply_of_mem_orthogonalGroup hg, h.polar_left_right]
+  calc polar Q (f i) (g (e i)) * polar Q (e i) (g (f i))
+      = polar Q (polar Q (f i) (g (e i)) • e i) (g (f i)) := by rw [polar_smul_left, smul_eq_mul]
+    _ = polar Q (g (e i)) (g (f i)) := by rw [← h.apply_left_eq_smul he]
+    _ = 1 := by rw [polar_apply_of_mem_orthogonalGroup hg, h.polar_left_right]
 
 omit h in
 /-- If a linear automorphism `g` maps `u` into the line `⟨u⟩` and `B(u, u') = 1`, then `g⁻¹` maps
@@ -77,9 +85,12 @@ private theorem symm_apply_mem_span_singleton {u u' : M} (hu : g u ∈ R ∙ u)
     (huu' : polar Q u u' = 1) : g.symm u ∈ R ∙ u := by
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hu
   have hz : a • g.symm u = u := by rw [← map_smul, ha, g.symm_apply_apply]
+  have ha1 : polar Q (g.symm u) u' * a = 1 := by
+    simpa [polar_smul_left, huu', mul_comm] using congrArg (polar Q · u') hz
   refine Submodule.mem_span_singleton.mpr ⟨polar Q (g.symm u) u', ?_⟩
-  nth_rw 2 [← hz]
-  rw [smul_smul, mul_comm, ← smul_eq_mul, ← polar_smul_left, hz, huu', one_smul]
+  calc polar Q (g.symm u) u' • u
+      = polar Q (g.symm u) u' • a • g.symm u := congrArg _ hz.symm
+    _ = g.symm u := by rw [smul_smul, ha1, one_smul]
 
 end Lines
 
@@ -93,8 +104,7 @@ noncomputable def leviSubgroup : Subgroup (specialOrthogonalGroup Q) where
   mul_mem' {g g'} hg hg' i := by
     obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp (hg' i).1
     obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp (hg' i).2
-    rw [Subgroup.coe_mul, mul_apply_eq_comp, mul_apply_eq_comp, ← ha, ← hb,
-      map_smul, map_smul]
+    simp only [Subgroup.coe_mul, mul_apply_eq_comp, ← ha, ← hb, map_smul]
     exact ⟨Submodule.smul_mem _ _ (hg i).1, Submodule.smul_mem _ _ (hg i).2⟩
   one_mem' i := by simp [Submodule.mem_span_singleton_self]
   inv_mem' {g} hg i := by
@@ -160,11 +170,9 @@ theorem apply_right_eq_leviUnits_inv_smul (g : h.leviSubgroup) (i : ι) :
 /-- The vector `fᵢ` is orthogonal to `⟨e₁, …, e_{i-1}⟩`, the `i`-th subspace of the flag of the `eᵢ`
 (counting `i : Fin r` from `0`). -/
 theorem polar_right_eq_zero_of_mem_spanFlag {r : ℕ} {e f : Fin r → M} (h : IsHyperbolicFamily Q e f)
-    {i : Fin r} {y : M} (hy : y ∈ spanFlag R e i) : polar Q y (f i) = 0 := by
-  have hle : spanFlag R e i ≤ LinearMap.ker (Q.polarBilin.flip (f i)) :=
-    spanFlag_le_iff.mpr fun k hk ↦ by
-      simpa using h.polar_left_right_of_ne (Fin.ne_of_lt (Fin.lt_def.mpr hk))
-  simpa using hle hy
+    {i : Fin r} {y : M} (hy : y ∈ spanFlag R e i) : polar Q y (f i) = 0 :=
+  polar_eq_zero_of_mem_spanFlag
+    (fun _ hk ↦ h.polar_left_right_of_ne (Fin.ne_of_lt (Fin.lt_def.mpr hk))) hy
 
 /-- The Levi subgroup stabilizes the flag of the `eᵢ`. -/
 theorem leviSubgroup_le_flagStabilizer {r : ℕ} {e f : Fin r → M} (h : IsHyperbolicFamily Q e f) :

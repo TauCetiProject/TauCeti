@@ -112,7 +112,12 @@ theorem polar_apply_of_apply_mem_span_singleton (hg : g ∈ orthogonalGroup Q) {
   have h (x : M) : a * QuadraticMap.polar Q u (g x) = QuadraticMap.polar Q u x := by
     rw [← polar_apply_of_mem_orthogonalGroup hg u x, ← ha, QuadraticMap.polar_smul_left,
       smul_eq_mul]
-  rw [← h v, mul_left_comm, ← mul_assoc, h u', huu', one_mul]
+  calc QuadraticMap.polar Q u (g v)
+      = a * QuadraticMap.polar Q u (g u') * QuadraticMap.polar Q u (g v) := by
+        rw [h u', huu', one_mul]
+    _ = QuadraticMap.polar Q u (g u') * (a * QuadraticMap.polar Q u (g v)) := by
+        rw [mul_comm a, mul_assoc]
+    _ = QuadraticMap.polar Q u (g u') * QuadraticMap.polar Q u v := by rw [h v]
 
 end PolarOrthogonal
 

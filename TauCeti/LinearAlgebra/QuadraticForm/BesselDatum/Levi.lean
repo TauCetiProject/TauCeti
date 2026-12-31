@@ -18,16 +18,18 @@ vectors `e₁, …, e_ℓ`, dual vectors `e₋₁, …, e₋ℓ` and middle spac
 `V_ℓ = ⟨e₋ℓ, …, e₋₁, e₁, …, e_ℓ⟩^⊥`. Forgetting the anisotropic vector `w`, the datum still
 determines
 
-* the stabilizer in `SO(V)` of the isotropic flag `⟨e₁⟩ ⊂ ⟨e₁, e₂⟩ ⊂ ⋯ ⊂ ⟨e₁, …, e_ℓ⟩`, the
-  complete-flag parabolic subgroup, whose unipotent radical carries the Bessel character;
-* inside it, the Levi subgroup `GL₁^ℓ × SO(V_ℓ)` of the transformations mapping every line `⟨eᵢ⟩`
-  and every line `⟨e₋ᵢ⟩` into itself.
+* the stabilizer in `SO(V)` of the isotropic flag `⟨e₁⟩ ⊂ ⟨e₁, e₂⟩ ⊂ ⋯ ⊂ ⟨e₁, …, e_ℓ⟩`, whose normal
+  subgroup `N_ℓ` (`TauCeti.OrthogonalBesselDatum.besselUnipotent`) carries the Bessel character;
+* inside it, the Levi subgroup of the transformations mapping every line `⟨eᵢ⟩` and every line
+  `⟨e₋ᵢ⟩` into itself, which is a complement of `N_ℓ`.
 
-The factor `GL₁^ℓ` is the split torus `t ↦ diag(t₁, …, t_ℓ, t_ℓ⁻¹, …, t₁⁻¹)`, acting on `eᵢ` by
-`tᵢ`, on `e₋ᵢ` by `tᵢ⁻¹` and trivially on `V_ℓ`; it is the torus of the hyperbolic family
-`(eᵢ, ⅟2 • e₋ᵢ)`. The factor `SO(V_ℓ)` acts by extension by the identity of the span of the
-`e±ᵢ`. Over a field, in finite dimension, the two factors commute and together make up the Levi
-subgroup.
+For a finite-dimensional nondegenerate quadratic space over a field of characteristic not two, the
+flag stabilizer is a parabolic subgroup, with unipotent radical `N_ℓ` and this Levi subgroup.
+
+Over a field, in finite dimension, the Levi subgroup is `GL₁^ℓ × SO(V_ℓ)`. The factor `GL₁^ℓ` is the
+split torus `t ↦ diag(t₁, …, t_ℓ, t_ℓ⁻¹, …, t₁⁻¹)`, acting on `eᵢ` by `tᵢ`, on `e₋ᵢ` by `tᵢ⁻¹` and
+trivially on `V_ℓ`; it is the torus of the hyperbolic family `(eᵢ, ⅟2 • e₋ᵢ)`. The factor `SO(V_ℓ)`
+acts by extension by the identity of the span of the `e±ᵢ`.
 
 The flag stabilizer and the Levi subgroup are those of the hyperbolic family `(eᵢ, ⅟2 • e₋ᵢ)`
 (`TauCeti.OrthogonalBesselDatum.isHyperbolicFamily`), so the results on hyperbolic families apply
@@ -100,16 +102,17 @@ theorem isHyperbolicFamily : IsHyperbolicFamily Q D.e fun i ↦ (⅟2 : R) • D
     simp [polar_eq_two_nsmul_associated]
 
 /-- The stabilizer in `SO(Q)` of the isotropic flag `⟨e₁⟩ ⊂ ⟨e₁, e₂⟩ ⊂ ⋯ ⊂ ⟨e₁, …, e_ℓ⟩` of a
-Bessel datum: the complete-flag parabolic subgroup. -/
+Bessel datum. For a finite-dimensional nondegenerate quadratic space over a field of characteristic
+not two, it is a parabolic subgroup. -/
 noncomputable abbrev flagStabilizer : Subgroup (specialOrthogonalGroup Q) :=
   QuadraticMap.flagStabilizer Q D.e
 
-/-- The *Levi subgroup* `GL₁^ℓ × SO(V_ℓ)` of the flag stabilizer of a Bessel datum, which is that of
-the hyperbolic family `(eᵢ, ⅟2 • e₋ᵢ)`: the special orthogonal transformations mapping every line
+/-- The *Levi subgroup* of the flag stabilizer of a Bessel datum, which is that of the hyperbolic
+family `(eᵢ, ⅟2 • e₋ᵢ)`: the special orthogonal transformations mapping every line
 `⟨eᵢ⟩` and every line `⟨e₋ᵢ⟩` into itself (`mem_leviSubgroup_iff`). Such a transformation scales
 `eᵢ` by a unit `tᵢ` and `e₋ᵢ` by `tᵢ⁻¹` (`IsHyperbolicFamily.apply_left_eq_leviUnits_smul`,
-`apply_f_eq_leviUnits_inv_smul`), and over a field, in finite dimension, it is the product of a
-torus element and an element of `SO(V_ℓ)` (`leviSubgroupEquiv`). -/
+`apply_f_eq_leviUnits_inv_smul`). Over a field, in finite dimension, the Levi subgroup is
+`GL₁^ℓ × SO(V_ℓ)` (`leviSubgroupEquiv`). -/
 noncomputable abbrev leviSubgroup : Subgroup (specialOrthogonalGroup Q) :=
   D.isHyperbolicFamily.leviSubgroup
 

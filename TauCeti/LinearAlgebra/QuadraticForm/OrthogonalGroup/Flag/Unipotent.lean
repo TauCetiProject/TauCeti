@@ -25,6 +25,11 @@ needed for this. When they are the first halves of mutually orthogonal hyperboli
 is isotropic and the second subgroup has a complement in the first, the Levi subgroup; see
 `TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Flag.Decomposition`.
 
+The names come from the classical case. For an isotropic flag with linearly independent `xᵢ` in a
+finite-dimensional nondegenerate quadratic space over a field of characteristic not two, the two
+subgroups are the groups of rational points of a parabolic subgroup and of its unipotent radical.
+In general only the algebraic statement above is claimed.
+
 ## Main definitions
 
 * `QuadraticMap.flagStabilizer`: the stabilizer of the flag in `SO(Q)`.
@@ -85,11 +90,13 @@ theorem apply_mem_spanFlag_of_mem_flagStabilizer {g : specialOrthogonalGroup Q}
 
 /-! ### The unipotent subgroup -/
 
-/-- A vector orthogonal to every `xᵢ` is orthogonal to the whole flag. -/
-theorem polar_eq_zero_of_mem_spanFlag {v : M} (hv : ∀ i, polar Q (x i) v = 0) {j : ℕ} {y : M}
-    (hy : y ∈ spanFlag R x j) : polar Q y v = 0 := by
+/-- A vector orthogonal to the first `j` of the `xᵢ` is orthogonal to the `j`-th subspace of the
+flag. -/
+theorem polar_eq_zero_of_mem_spanFlag {v : M} {j : ℕ}
+    (hv : ∀ i : Fin r, (i : ℕ) < j → polar Q (x i) v = 0) {y : M} (hy : y ∈ spanFlag R x j) :
+    polar Q y v = 0 := by
   have hle : spanFlag R x j ≤ LinearMap.ker (Q.polarBilin.flip v) :=
-    spanFlag_le_iff.mpr fun i _ ↦ by simpa using hv i
+    spanFlag_le_iff.mpr fun i hi ↦ by simpa using hv i hi
   simpa using hle hy
 
 /-- The *unipotent subgroup* of the flag spanned by `x₁, …, x_r`: the special orthogonal
@@ -172,7 +179,7 @@ theorem mul_mul_inv_mem_flagUnipotent {g n : specialOrthogonalGroup Q}
     -- `G⁻¹ v` is orthogonal to `xᵢ`, since `G xᵢ` lies in `X` and `v` is orthogonal to `X`.
     rw [← polar_apply_of_mem_orthogonalGroup
       (specialOrthogonalGroup_le_orthogonalGroup Q g.prop), LinearEquiv.apply_symm_apply]
-    exact polar_eq_zero_of_mem_spanFlag hv (hG (apply_mem_spanFlag (j := r) i.isLt))
+    exact polar_eq_zero_of_mem_spanFlag (fun i _ ↦ hv i) (hG (apply_mem_spanFlag (j := r) i.isLt))
 
 /-- The unipotent subgroup is normal in the flag stabilizer. -/
 instance normal_flagUnipotent_subgroupOf :

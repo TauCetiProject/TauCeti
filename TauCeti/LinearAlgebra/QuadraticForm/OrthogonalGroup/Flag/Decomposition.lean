@@ -28,9 +28,12 @@ kernel `N` (`Subgroup.IsLocalComplement.rightProjection`) and the isomorphism `N
 
 The ring is arbitrary, and neither finiteness of the module nor regularity of `Q` is needed. The
 orthogonal complement of the `eᵢ` and `fᵢ` may be zero, so the maximal flags of split forms are
-included. An orthogonal Bessel datum is a hyperbolic family with an anisotropic vector orthogonal
-to it, and `TauCeti.OrthogonalBesselDatum.isHyperbolicFamily` gives the decomposition of the flag
-stabilizer of the datum.
+included. Over a field of characteristic not two, for a finite-dimensional nondegenerate `Q`, the
+groups `P`, `N` and `L` are the groups of rational points of a parabolic subgroup, of its unipotent
+radical and of a Levi subgroup; in general, "Levi decomposition" means just the statement above,
+that `N` is normal in `P` with complement `L`. An orthogonal Bessel datum is a hyperbolic family
+with an anisotropic vector orthogonal to it, and `TauCeti.OrthogonalBesselDatum.isHyperbolicFamily`
+gives the decomposition of the flag stabilizer of the datum.
 
 The factorization is found by moving `g f₁, …, g f_r` back to the lines `⟨f₁⟩, …, ⟨f_r⟩` one at a
 time by Eichler transvections `E_{eᵢ, x}` in `N`. These have determinant one on any module, so the
@@ -90,16 +93,15 @@ private theorem disjoint_flagUnipotent_leviSubgroup :
     ext
     have hi := h.polar_right_eq_zero_of_mem_spanFlag (hNe i)
     rw [polar_sub_left, h.polar_left_right, sub_eq_zero] at hi
-    rw [coe_leviUnits_apply, polar_comm, hi, Pi.one_apply, Units.val_one]
+    simpa only [coe_leviUnits_apply, polar_comm Q (f i), Pi.one_apply, Units.val_one] using hi
   have hf (i : Fin r) : (g : M ≃ₗ[R] M) (f i) = f i := by
     simpa [ht] using h.apply_right_eq_leviUnits_inv_smul ⟨g, hL⟩ i
   -- For `v` orthogonal to the `eᵢ`, `g v - v` lies in `X` and is orthogonal to every `fᵢ`.
   have hX {v : M} (hv : ∀ i, polar Q (e i) v = 0) : (g : M ≃ₗ[R] M) v = v := by
     obtain ⟨c, -, hc⟩ := mem_spanFlag_iff.mp (hNv v hv)
     have hc0 (k : Fin r) : c k = 0 := by
-      have hOk := hO (f k) v
-      rw [hf k] at hOk
-      rw [← h.polar_right_sum_smul_left c k, hc, polar_sub_right, hOk, sub_self]
+      rw [← h.polar_right_sum_smul_left c k, hc, polar_sub_right, sub_eq_zero]
+      simpa only [hf k] using hO (f k) v
     rw [← sub_eq_zero, ← hc]
     simp [hc0]
   -- Every vector is the sum of such a `v` and a combination of the `fᵢ`.
@@ -142,9 +144,13 @@ private theorem apply_left_mem_of_forall_lt {g : specialOrthogonalGroup Q}
   -- The coefficient of `g eᵢ` on `eₖ` is its pairing with `fₖ`, which vanishes for `k < i`.
   have hck (k : Fin r) (hk : k ≠ i) : c k = 0 := by
     rcases lt_or_gt_of_ne hk with hk | hk
-    · rw [← h.polar_right_sum_smul_left c k, hce, polar_apply_of_apply_mem_span_singleton
-        (specialOrthogonalGroup_le_orthogonalGroup Q g.property) (hgk k hk)
-        ((polar_comm _ _ _).trans (h.polar_left_right k)), h.polar_right_left_of_ne hk.ne, mul_zero]
+    · calc c k = polar Q (f k) ((g : M ≃ₗ[R] M) (e i)) := by
+            rw [← hce, h.polar_right_sum_smul_left]
+        _ = polar Q (f k) ((g : M ≃ₗ[R] M) (e k)) * polar Q (f k) (e i) :=
+            polar_apply_of_apply_mem_span_singleton
+              (specialOrthogonalGroup_le_orthogonalGroup Q g.property) (hgk k hk)
+              ((polar_comm _ _ _).trans (h.polar_left_right k)) _
+        _ = 0 := by rw [h.polar_right_left_of_ne hk.ne, mul_zero]
     · exact hc k hk
   rw [← hce, Finset.sum_eq_single i (fun k _ hk ↦ by rw [hck k hk, zero_smul]) (by simp)]
   exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
@@ -161,24 +167,29 @@ private theorem exists_inv_mul_apply_right_mem {g : specialOrthogonalGroup Q}
     h.apply_left_mem_of_forall_lt hg k fun l hl ↦ hgk l (hl.trans_le hk)
   obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp (hge i le_rfl)
   -- `g fᵢ` pairs with `eᵢ` to `t⁻¹`, so `y = t • g fᵢ` satisfies the previous lemma.
-  have hts : t * polar Q (e i) ((g : M ≃ₗ[R] M) (f i)) = 1 := by
-    rw [← smul_eq_mul, ← polar_smul_left, ht, polar_apply_of_mem_orthogonalGroup hO,
-      h.polar_left_right]
+  have hts : polar Q (e i) ((g : M ≃ₗ[R] M) (f i)) * t = 1 := by
+    simpa only [← ht, polar_smul_left, smul_eq_mul, h.polar_left_right, mul_comm t] using
+      polar_apply_of_mem_orthogonalGroup hO (e i) (f i)
   obtain ⟨n, hn, hnf, hnk⟩ := h.exists_mem_flagUnipotent_apply_right_eq i
     (y := t • (g : M ≃ₗ[R] M) (f i))
     (by rw [QuadraticMap.map_smul, map_app_of_mem_orthogonalGroup hO, h.right_isotropic,
       smul_zero])
-    (by rw [polar_smul_right, smul_eq_mul, hts]) fun k hk ↦ by
-      rw [polar_smul_right, polar_smul_right,
-        polar_apply_of_apply_mem_span_singleton hO (hge k hk.le) (h.polar_left_right k),
-        polar_apply_of_apply_mem_span_singleton hO (hgk k hk)
-          ((polar_comm _ _ _).trans (h.polar_left_right k)),
-        h.polar_left_right_of_ne hk.ne, h.polar_right_right hk.ne]
-      simp
+    (by rw [polar_smul_right, smul_eq_mul, mul_comm, hts]) fun k hk ↦ by
+      have hek : polar Q (e k) ((g : M ≃ₗ[R] M) (f i)) = 0 := by
+        rw [polar_apply_of_apply_mem_span_singleton hO (hge k hk.le) (h.polar_left_right k),
+          h.polar_left_right_of_ne hk.ne, mul_zero]
+      have hfk : polar Q (f k) ((g : M ≃ₗ[R] M) (f i)) = 0 := by
+        rw [polar_apply_of_apply_mem_span_singleton hO (hgk k hk)
+          ((polar_comm _ _ _).trans (h.polar_left_right k)), h.polar_right_right hk.ne, mul_zero]
+      simp [polar_smul_right, hek, hfk]
   refine ⟨n, hn, Submodule.mem_span_singleton.mpr
     ⟨polar Q (e i) ((g : M ≃ₗ[R] M) (f i)), ?_⟩, hnk⟩
-  rw [Subgroup.coe_mul, Subgroup.coe_inv, mul_apply_eq_comp, LinearEquiv.coe_inv,
-    LinearEquiv.eq_symm_apply, map_smul, hnf, smul_smul, mul_comm, hts, one_smul]
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_apply_eq_comp, LinearEquiv.coe_inv]
+  refine (LinearEquiv.eq_symm_apply _).mpr ?_
+  calc (n : M ≃ₗ[R] M) (polar Q (e i) ((g : M ≃ₗ[R] M) (f i)) • f i)
+      = polar Q (e i) ((g : M ≃ₗ[R] M) (f i)) • t • (g : M ≃ₗ[R] M) (f i) := by
+        rw [map_smul, hnf]
+    _ = (g : M ≃ₗ[R] M) (f i) := by rw [smul_smul, hts, one_smul]
 
 /-- Every element of the flag stabilizer is a product `n m` with `n ∈ N` and `m` in the Levi
 subgroup. -/
@@ -200,10 +211,14 @@ private theorem exists_inv_mul_mem_leviSubgroup {g : specialOrthogonalGroup Q}
         rw [mul_inv_rev, mul_assoc]
         rcases (Nat.lt_succ_iff.mp hk).eq_or_lt with hkj | hkj
         · rwa [show k = ⟨j, hj⟩ from Fin.ext hkj]
-        · obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp (hnk k hkj)
-          rw [Subgroup.coe_mul, mul_apply_eq_comp, ← hb, map_smul, Subgroup.coe_inv,
-            LinearEquiv.coe_inv, (LinearEquiv.symm_apply_eq _).mpr (hnk' k hkj).symm]
-          exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
+        · -- `n'⁻¹` fixes `fₖ`, so it maps the line `⟨fₖ⟩` into itself.
+          have hfix : (n' : M ≃ₗ[R] M).symm (f k) = f k :=
+            (LinearEquiv.symm_apply_eq _).mpr (hnk' k hkj).symm
+          have hle : R ∙ f k ≤ (R ∙ f k).comap (n' : M ≃ₗ[R] M).symm.toLinearMap :=
+            (Submodule.span_singleton_le_iff_mem _ _).mpr
+              (by simp [hfix, Submodule.mem_span_singleton_self])
+          simpa only [Subgroup.coe_mul, Subgroup.coe_inv, mul_apply_eq_comp, LinearEquiv.coe_inv,
+            Submodule.mem_comap, LinearEquiv.coe_toLinearMap] using hle (hnk k hkj)
       · exact ⟨n, hn, fun k _ ↦ hnk k (k.isLt.trans_le (not_lt.mp hj))⟩
   obtain ⟨n, hn, hnk⟩ := key r
   exact ⟨n, hn, h.mem_leviSubgroup_iff.mpr fun k ↦
@@ -240,15 +255,16 @@ private theorem leftProjection_apply_rightProjection_apply (p : flagStabilizer Q
 theorem coe_leviUnits_rightProjection (p : flagStabilizer Q e) (i : Fin r) :
     (h.leviUnits (h.isLocalComplement_flagUnipotent_leviSubgroup.rightProjection p) i : R) =
       polar Q (f i) (((p : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (e i)) := by
-  set m := h.isLocalComplement_flagUnipotent_leviSubgroup.rightProjection p with hm
-  -- The factor of `p` in `N` moves `m eᵢ` only within `⟨e₁, …, e_{i-1}⟩`, orthogonal to `fᵢ`.
+  -- With `m` the projection of `p`, the factor of `p` in `N` moves `m eᵢ` only within
+  -- `⟨e₁, …, e_{i-1}⟩`, orthogonal to `fᵢ`.
   have hmem := h.polar_right_eq_zero_of_mem_spanFlag
     (apply_sub_mem_spanFlag_of_mem_flagUnipotent
       (h.isLocalComplement_flagUnipotent_leviSubgroup.leftProjection p).property
-      (apply_mem_spanFlag_of_mem_flagStabilizer (h.leviSubgroup_le_flagStabilizer m.property)
+      (apply_mem_spanFlag_of_mem_flagStabilizer (h.leviSubgroup_le_flagStabilizer
+        (h.isLocalComplement_flagUnipotent_leviSubgroup.rightProjection p).property)
         (apply_mem_spanFlag (Nat.lt_succ_self i))))
-  rw [hm, leftProjection_apply_rightProjection_apply, ← hm, polar_sub_left, sub_eq_zero] at hmem
-  rw [coe_leviUnits_apply, polar_comm, ← hmem, polar_comm]
+  rw [leftProjection_apply_rightProjection_apply, polar_sub_left, sub_eq_zero] at hmem
+  simpa only [coe_leviUnits_apply, polar_comm Q (f i)] using hmem.symm
 
 /-- The projection of `p` to the Levi subgroup along `N` acts on the vectors orthogonal to every
 `eᵢ` as `p` does, modulo the span of the `eᵢ`. -/
