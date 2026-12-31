@@ -16,7 +16,6 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 import TauCeti.MeasureTheory.Group.QuotientGroup
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
-import TauCeti.RingTheory.IntegralOrder.AtkinLehner
 
 /-!
 # The extended Iwahori subgroup of `GL₂` of a local field

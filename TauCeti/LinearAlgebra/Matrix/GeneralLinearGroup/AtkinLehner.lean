@@ -8,6 +8,8 @@ module
 -- `Matrix.GeneralLinearGroup.innerAut` occurs in `innerAut_atkinLehnerUnitGL_apply`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 public import Mathlib.LinearAlgebra.Matrix.Notation
+-- The Iwahori subgroup occurs in the statement that `w_ϖ` normalizes it.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 -- Non-public: `fin_cases` and `Matrix.det_fin_two` are used only in proofs.
 import Mathlib.Tactic.FinCases
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
@@ -52,6 +54,8 @@ attached to an integer matrix of a prescribed shape.
   formula.
 * `TauCeti.det_coe_atkinLehnerUnitGL`, `TauCeti.det_atkinLehnerUnitGL`: the determinant of `w_u` is
   `-u`, as an element of `K` and as a unit.
+* `TauCeti.atkinLehnerUnitGL_mem_normalizer_map_iwahori`: over a local ring with maximal ideal
+  `(ϖ)`, `w_ϖ` normalizes the Iwahori subgroup of `GL₂`.
 
 ## References
 
@@ -138,5 +142,39 @@ theorem det_coe_atkinLehnerUnitGL {K : Type*} [CommRing K] (u : Kˣ) :
 theorem det_atkinLehnerUnitGL {K : Type*} [CommRing K] (u : Kˣ) :
     GeneralLinearGroup.det (atkinLehnerUnitGL u) = -u :=
   Units.ext (det_coe_atkinLehnerUnitGL u)
+
+/-- **The Atkin–Lehner element of a generator of the maximal ideal normalizes the Iwahori
+subgroup.** For a local ring `R` with maximal ideal `(ϖ)` and a commutative `R`-algebra `K` in which
+`ϖ` is a unit, `w_ϖ⁻¹ (a b; ϖ c d) w_ϖ = (d c; ϖ b a)`. -/
+theorem atkinLehnerUnitGL_mem_normalizer_map_iwahori {R K : Type*} [CommRing R] [IsLocalRing R]
+    [CommRing K] [Algebra R K] {ϖ : R} (hϖ : IsLocalRing.maximalIdeal R = Ideal.span {ϖ}) {u : Kˣ}
+    (hu : (u : K) = algebraMap R K ϖ) :
+    atkinLehnerUnitGL u ∈ Subgroup.normalizer
+      ((iwahori (Fin 2) R).map (GeneralLinearGroup.map (algebraMap R K)) :
+        Set (GL (Fin 2) K)) := by
+  have key {x : GL (Fin 2) K}
+      (hx : x ∈ (iwahori (Fin 2) R).map (GeneralLinearGroup.map (algebraMap R K))) :
+      (atkinLehnerUnitGL u)⁻¹ * x * atkinLehnerUnitGL u ∈
+        (iwahori (Fin 2) R).map (GeneralLinearGroup.map (algebraMap R K)) := by
+    obtain ⟨g, hg, rfl⟩ := hx
+    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1
+      (hϖ ▸ mem_upperTriangularCongruenceSubgroup_iff.1 hg Fin.zero_lt_one)
+    have hdet : IsUnit (!![g 1 1, c; ϖ * g 0 1, g 0 0]).det := by
+      convert (GeneralLinearGroup.det g).isUnit using 1
+      rw [GeneralLinearGroup.val_det_apply, det_fin_two_of, det_fin_two, ← hc]
+      ring
+    refine ⟨GeneralLinearGroup.mk'' _ hdet, mem_upperTriangularCongruenceSubgroup_iff.2 ?_,
+      Units.ext ?_⟩
+    · simp [Fin.forall_fin_two, hϖ, Ideal.mul_mem_right]
+    · rw [Units.val_mul, Units.val_mul, inv_mul_mul_atkinLehnerUnitGL]
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [← hc, ← hu, mul_comm _ (u : K)]
+  refine Subgroup.mem_normalizer_iff''.2 fun x ↦ ⟨key, fun hx ↦ ?_⟩
+  -- Conjugating twice by `w_ϖ` changes nothing, as `w_ϖ²` is central.
+  convert key hx using 1
+  have h := Subgroup.mem_center_iff.1 (atkinLehnerUnitGL_mul_self_mem_center u) x
+  calc x = (atkinLehnerUnitGL u * atkinLehnerUnitGL u)⁻¹ *
+        (x * (atkinLehnerUnitGL u * atkinLehnerUnitGL u)) := by rw [h, inv_mul_cancel_left]
+    _ = _ := by group
 
 end TauCeti
