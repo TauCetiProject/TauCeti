@@ -71,6 +71,10 @@ signatures, with `μ(σ) = 0`, are `(1; ∅)` and four signatures of quotient ge
 * `TauCeti.Signature.two_le_genusOfOrder_iff`, `TauCeti.Signature.one_lt_genusOfOrder_iff`: the
   genus is at least `2` exactly when `2 ≤ n μ(σ)`, and for a positive order it exceeds `1`
   exactly when the signature is hyperbolic.
+* `TauCeti.Signature.h_le_genusOfOrder`: the quotient genus is at most the genus.
+* `TauCeti.Signature.r_le_four_mul_genusOfOrder_sub_one_div_sub_add`,
+  `TauCeti.Signature.r_le_two_mul_genusOfOrder_add_two_sub_four_mul_h`: the bounds on the number
+  of branch points.
 * `TauCeti.Signature.one_div_forty_two_le_mu`, `TauCeti.Signature.mu_eq_one_div_forty_two_iff`:
   a hyperbolic signature has `μ(σ) ≥ 1/42`, with equality only for `(0; 2, 3, 7)`. These are read
   off the orbifold deficit estimates `TauCeti.one_div_forty_two_le_hyperbolic_deficit` and
@@ -518,6 +522,41 @@ theorem one_lt_genusOfOrder_iff {n : ℕ} (hn : 0 < n) :
   have hn : (0 : ℚ) < n := by exact_mod_cast hn
   rw [genusOfOrder_def, isHyperbolic_iff, lt_add_iff_pos_right, div_pos_iff_of_pos_right two_pos,
     mul_pos_iff_of_pos_left hn]
+
+variable {σ}
+
+/-- The quotient genus is at most the genus: for a positive group order `n` and `μ(σ) ≥ 0`,
+`h ≤ 1 + n μ(σ)/2`, since `μ(σ) ≥ 2h - 2`. -/
+theorem h_le_genusOfOrder {n : ℕ} (hμ : 0 ≤ σ.mu) (hn : 0 < n) :
+    (σ.h : ℚ) ≤ σ.genusOfOrder n := by
+  have hn : (1 : ℚ) ≤ n := by exact_mod_cast hn
+  have := mul_nonneg (sub_nonneg.2 hn) hμ
+  have := σ.le_mu
+  have : (0 : ℚ) ≤ σ.r := Nat.cast_nonneg _
+  rw [genusOfOrder_def]
+  linarith
+
+/-- The number of branch points of an action of a group of order `n > 0` in genus `g` satisfies
+`r ≤ 4 (g - 1)/n - 4h + 4`: each period contributes at least `1/2` to `μ(σ) = 2 (g - 1)/n`. -/
+theorem r_le_four_mul_genusOfOrder_sub_one_div_sub_add {n : ℕ} (hn : 0 < n) :
+    (σ.r : ℚ) ≤ 4 * (σ.genusOfOrder n - 1) / n - 4 * σ.h + 4 := by
+  have hn : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
+  have h : 4 * (σ.genusOfOrder n - 1) / n = 2 * σ.mu := by
+    rw [div_eq_iff hn]
+    linarith [σ.two_mul_genusOfOrder_sub_two n]
+  have := σ.le_mu
+  rw [h]
+  linarith
+
+/-- For a group of order `n ≥ 2` and `μ(σ) ≥ 0`, the number of branch points satisfies
+`r ≤ 2g + 2 - 4h`. -/
+theorem r_le_two_mul_genusOfOrder_add_two_sub_four_mul_h {n : ℕ} (hμ : 0 ≤ σ.mu) (hn : 2 ≤ n) :
+    (σ.r : ℚ) ≤ 2 * σ.genusOfOrder n + 2 - 4 * σ.h := by
+  have hn : (2 : ℚ) ≤ n := by exact_mod_cast hn
+  have := mul_nonneg (sub_nonneg.2 hn) hμ
+  have := σ.le_mu
+  rw [genusOfOrder_def]
+  linarith
 
 /-! ### Examples -/
 

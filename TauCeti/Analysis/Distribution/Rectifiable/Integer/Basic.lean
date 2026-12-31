@@ -49,10 +49,7 @@ of a real multiplicity, this multiplicity is integer-valued almost everywhere on
 The basic examples are carried by affine planes. An integer multiplicity vanishing off an affine
 plane `x₀ + span e` of an orthonormal family `e`, with the constant frame `e`, gives an
 integer-rectifiable current (`Distribution.isIntegerRectifiable_frameCurrent_of_sub_mem_span`): the
-plane is the approximate tangent plane at each point of the support. For example the integration
-current `[[Ω]]` of the open set in top degree is integer-rectifiable
-(`Distribution.isIntegerRectifiable_integrationCurrent`), with multiplicity one and a constant
-orthonormal frame.
+plane is the approximate tangent plane at each point of the support.
 
 ## Main declarations
 
@@ -62,7 +59,6 @@ orthonormal frame.
   integer-rectifiable current is integer-valued almost everywhere.
 * `Distribution.isIntegerRectifiable_frameCurrent_of_sub_mem_span`: currents carried by an affine
   plane with a constant frame.
-* `Distribution.isIntegerRectifiable_integrationCurrent`: the integration current of an open set.
 
 ## References
 
@@ -313,25 +309,6 @@ theorem isIntegerRectifiable_frameCurrent_of_sub_mem_span {θ : V → ℤ} {e : 
     rw [hP] at h
     exact h.mono fun x hx ↦ ⟨x - x₀, hθe x hx, sub_add_cancel x x₀⟩
   · simpa using P.sub_mem (hθe z hz) (hθe x hx)
-
-/-- **The integration current of an open set is integer-rectifiable.** In top degree `m`, for an
-orthonormal basis `b`, the integration current `[[Ω]]` for the orientation of `b` is the frame
-current of the multiplicity one and the constant frame `b`; the approximate tangent plane is the
-whole space. -/
-theorem isIntegerRectifiable_integrationCurrent {m : ℕ} (b : OrthonormalBasis (Fin m) ℝ V) :
-    IsIntegerRectifiable
-      (b.toBasis.orientation.integrationCurrent Ω : 𝓓^{n}(Ω, V [⋀^Fin m]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
-  have hθ : LocallyIntegrableOn (fun _ : V ↦ ((1 : ℤ) : ℝ)) Ω μHE[m] := by
-    rw [← (by simpa using finrank_eq_card_basis b.toBasis : finrank ℝ V = m),
-      InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
-    exact (locallyIntegrable_const _).locallyIntegrableOn _
-  -- The plane spanned by `b` is the whole space.
-  have h := isIntegerRectifiable_frameCurrent_of_sub_mem_span (n := n) b.orthonormal 0
-    measurable_const hθ fun x _ ↦ by
-      rw [← b.coe_toBasis, b.toBasis.span_eq]
-      exact Submodule.mem_top
-  rw [b.integrationCurrent_eq_frameCurrent]
-  simpa [Pi.one_def] using h
 
 end Distribution
 

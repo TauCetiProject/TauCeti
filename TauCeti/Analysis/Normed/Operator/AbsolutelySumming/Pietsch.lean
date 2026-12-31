@@ -9,15 +9,14 @@ public import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.Basic
 public import TauCeti.Analysis.Normed.Module.WeakDual.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Regular
-import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
-import TauCeti.Algebra.Order.Module.Field
 import TauCeti.Analysis.Normed.Module.RCLike.Rpow
 import TauCeti.Analysis.Normed.Module.WeakDual.Integral
+import TauCeti.Analysis.Normed.Order.ContinuousMap.Separation
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
-import TauCeti.Topology.ContinuousMap.Compact
 import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
@@ -33,8 +32,9 @@ For `C ≥ 0` the dominated estimate gives the bound on `πₚ(T)` by integratin
 inequality `∑ᵢ |f (xᵢ)|ᵖ ≤ (weak p-norm of x)ᵖ` against `ν`. Conversely, the functions
 `f ↦ ∑ᵢ (‖T xᵢ‖ᵖ - Cᵖ |f (xᵢ)|ᵖ)` then form a convex cone in `C(B, ℝ)` that the summing inequality
 keeps disjoint from the open cone of functions bounded below by a positive constant. A
-Hahn–Banach separation of these two cones produces a positive linear functional on `C(B, ℝ)`,
-and the Riesz–Markov–Kakutani theorem represents it, after normalization, by the measure `ν`.
+Hahn–Banach separation of these two cones (`TauCeti.exists_linearMap_forall_apply_nonpos`)
+produces a positive linear functional on `C(B, ℝ)` with value `1` at the constant `1`, and the
+Riesz–Markov–Kakutani theorem represents it by the measure `ν`.
 
 The measurable structure on `B` is the subtype structure of a Borel structure on the weak dual,
 so `ν` is a Borel measure for the weak-star topology.
@@ -117,15 +117,15 @@ theorem summingENorm_le_ofReal_of_norm_le_integral [MeasurableSpace (WeakDual �
         gcongr with i
         exact (Real.le_mul_rpow_one_div_iff (norm_nonneg _) hC
           (integral_nonneg fun _ ↦ by positivity) hq).1 (hT _)
-      _ = C ^ p.toReal * ∫ f, ∑ i, ‖(f : WeakDual 𝕜 E) (x i)‖ ^ p.toReal ∂ν := by
-        rw [integral_finsetSum _ fun i _ ↦ hint (x i), Finset.mul_sum]
-      _ ≤ C ^ p.toReal * ∫ _, W ^ p.toReal ∂ν :=
-        mul_le_mul_of_nonneg_left (integral_mono (integrable_finsetSum _ fun i _ ↦ hint (x i))
-          (integrable_const _) fun f ↦ (sum_norm_eval_rpow_le_weakLpNorm p hp x _).trans <|
-            Real.rpow_le_rpow (mul_nonneg hW (norm_nonneg _))
-              (mul_le_of_le_one_right hW (norm_le_one_of_mem_dualBall f)) hq.le)
-          (by positivity)
-      _ = (C * W) ^ p.toReal := by simp [Real.mul_rpow hC hW]
+      _ ≤ C ^ p.toReal * W ^ p.toReal := by
+        rw [← Finset.mul_sum]
+        gcongr
+        simpa using sum_integral_le_mul_measureReal_univ_of_ae_sum_le (C := W ^ p.toReal)
+          (fun i _ ↦ hint (x i)) <| ae_of_all _ fun f ↦
+            (sum_norm_eval_rpow_le_weakLpNorm p hp x _).trans <|
+              Real.rpow_le_rpow (mul_nonneg hW (norm_nonneg _))
+                (mul_le_of_le_one_right hW (norm_le_one_of_mem_dualBall f)) hq.le
+      _ = (C * W) ^ p.toReal := (Real.mul_rpow hC hW).symm
   rw [PiLp.norm_eq_sum hq, one_div, Real.rpow_inv_le_iff_of_pos
     (Finset.sum_nonneg fun _ _ ↦ by positivity) (by positivity) hq]
   simpa using hsum
@@ -142,20 +142,19 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
 /-- The summing inequality rules out a nonnegative combination of the functions
 `f ↦ ‖T x‖ ^ p - C ^ p * ‖f x‖ ^ p` that is bounded below on the dual ball by some `δ > 0`. -/
 private theorem exists_sum_lt_of_summingENorm_le (hp : p ≠ ∞) {T : E →L[𝕜] F} {C : ℝ}
-    (hC : 0 ≤ C) (hT : T.summingENorm p ≤ ENNReal.ofReal C) (w : E →₀ ℝ) (hw : ∀ x, 0 ≤ w x)
-    {δ : ℝ} (hδ : 0 < δ) :
-    ∃ f : dualBall 𝕜 E, ∑ x ∈ w.support,
+    (hC : 0 ≤ C) (hT : T.summingENorm p ≤ ENNReal.ofReal C) (s : Finset E) (w : E → ℝ)
+    (hw : ∀ x ∈ s, 0 ≤ w x) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ f : dualBall 𝕜 E, ∑ x ∈ s,
       w x * (‖T x‖ ^ p.toReal - C ^ p.toReal * ‖(f : WeakDual 𝕜 E) x‖ ^ p.toReal) < δ := by
   have hq : 0 < p.toReal := (ENNReal.toReal_pos_iff_ne_top p).2 hp
   by_contra! hge
-  set s := w.support
   -- Rescale the points so that `p`-th powers of norms pick up the weights.
   let y : s → E := fun x ↦ ((w x ^ p.toReal⁻¹ : ℝ) : 𝕜) • (x : E)
   set A := ∑ x ∈ s, w x * ‖T x‖ ^ p.toReal
   have hA : ‖WithLp.toLp p (fun i ↦ T (y i))‖ = A ^ (1 / p.toReal) := by
     rw [PiLp.norm_eq_sum hq]
     have hy (x : s) : ‖T (y x)‖ ^ p.toReal = w x * ‖T x‖ ^ p.toReal :=
-      by rw [map_smul, norm_ofReal_rpow_inv_smul_rpow (hw x) hq.ne']
+      by rw [map_smul, norm_ofReal_rpow_inv_smul_rpow (hw x x.property) hq.ne']
     rw [Finset.sum_congr rfl fun x _ ↦ hy x,
       Finset.sum_coe_sort s fun x ↦ w x * ‖T x‖ ^ p.toReal]
   have hge' (f : dualBall 𝕜 E) :
@@ -167,7 +166,7 @@ private theorem exists_sum_lt_of_summingENorm_le (hp : p ≠ ∞) {T : E →L[�
   have hAδ : 0 ≤ A - δ := by
     refine le_trans ?_ (hge' ⟨0, by simp⟩)
     exact mul_nonneg (by positivity)
-      (Finset.sum_nonneg fun x _ ↦ mul_nonneg (hw x) (by positivity))
+      (Finset.sum_nonneg fun x hx ↦ mul_nonneg (hw x hx) (by positivity))
   -- The weak norm of `C • y` is at most `(A - δ) ^ (1 / p)`.
   have hweak : weakLpNorm (𝕜 := 𝕜) p ((C : 𝕜) • y) ≤ (A - δ) ^ (1 / p.toReal) := by
     rw [weakLpNorm_le_iff_unitBall]
@@ -182,7 +181,7 @@ private theorem exists_sum_lt_of_summingENorm_le (hp : p ≠ ∞) {T : E →L[�
         simp only [Pi.smul_apply, map_smul, norm_smul, RCLike.norm_ofReal,
           abs_of_nonneg hC]
         rw [Real.mul_rpow hC (norm_nonneg _), map_smul,
-          norm_ofReal_rpow_inv_smul_rpow (hw x) hq.ne']
+          norm_ofReal_rpow_inv_smul_rpow (hw x x.property) hq.ne']
       _ = C ^ p.toReal * ∑ x ∈ s, w x * ‖g x‖ ^ p.toReal := by
         rw [← Finset.mul_sum, Finset.sum_coe_sort s fun x ↦ w x * ‖g x‖ ^ p.toReal]
       _ ≤ A - δ := h
@@ -198,42 +197,6 @@ private theorem exists_sum_lt_of_summingENorm_le (hp : p ≠ ∞) {T : E →L[�
       _ ≤ (A - δ) ^ (1 / p.toReal) := hweak
   rw [Real.rpow_le_rpow_iff (hAδ.trans (by linarith)) hAδ (by positivity)] at hsum
   linarith
-
-/-- A Hahn–Banach separation in `C(B, ℝ)` gives a continuous linear functional `L` on the
-continuous functions on the dual ball that is negative on the constant `1`, nonpositive on
-nonnegative functions, and satisfies `‖T x‖ ^ p * L 1 ≥ C ^ p * L (f ↦ ‖f x‖ ^ p)`. -/
-private theorem exists_separating_functional (hp : p ≠ ∞) {T : E →L[𝕜] F} {C : ℝ} (hC : 0 ≤ C)
-    (hT : T.summingENorm p ≤ ENNReal.ofReal C) :
-    ∃ L : StrongDual ℝ C(dualBall 𝕜 E, ℝ), L 1 < 0 ∧ (∀ h, 0 ≤ h → L h ≤ 0) ∧
-      ∀ x : E, C ^ p.toReal * L (WeakDual.evalRpow 1 p x) ≤ ‖T x‖ ^ p.toReal * L 1 := by
-  let g : E → C(dualBall 𝕜 E, ℝ) := fun x ↦
-    ‖T x‖ ^ p.toReal • 1 - C ^ p.toReal • WeakDual.evalRpow 1 p x
-  let Φ : (E →₀ ℝ) →ₗ[ℝ] C(dualBall 𝕜 E, ℝ) := Finsupp.linearCombination ℝ g
-  have hΦ (w : E →₀ ℝ) (f : dualBall 𝕜 E) : Φ w f = ∑ x ∈ w.support,
-      w x * (‖T x‖ ^ p.toReal - C ^ p.toReal * ‖(f : WeakDual 𝕜 E) x‖ ^ p.toReal) := by
-    simp only [Φ, g, Finsupp.linearCombination_apply, Finsupp.sum, FunLike.coe_sum,
-      FunLike.coe_smul, FunLike.coe_sub, FunLike.coe_one, Finset.sum_apply,
-      Pi.smul_apply, Pi.sub_apply, Pi.one_apply, smul_eq_mul, mul_one, WeakDual.evalRpow_apply]
-  -- The convex cone of nonnegative combinations of the `g x`.
-  let Q : Set C(dualBall 𝕜 E, ℝ) := Φ '' Set.Ici 0
-  -- `Q` misses the open convex cone of functions bounded below by a positive constant.
-  have hdisj : Disjoint {h : C(dualBall 𝕜 E, ℝ) | ∃ δ > 0, ∀ f, δ ≤ h f} Q := by
-    rw [Set.disjoint_left]
-    rintro h ⟨δ, hδ, hhδ⟩ ⟨w, hw, rfl⟩
-    obtain ⟨f, hf⟩ := exists_sum_lt_of_summingENorm_le hp hC hT w (Finsupp.le_def.1 hw) hδ
-    exact (hhδ f).not_gt (hΦ w f ▸ hf)
-  obtain ⟨L, u, hLP, hLQ⟩ := geometric_hahn_banach_open ContinuousMap.convex_uniformlyPositive
-    ContinuousMap.isOpen_uniformlyPositive ((convex_Ici 0).linear_image Φ) hdisj
-  have hu : u ≤ 0 := (hLQ 0 ⟨0, Set.self_mem_Ici, map_zero Φ⟩).trans_eq (map_zero L)
-  refine ⟨L, (hLP 1 ⟨1, one_pos, fun _ ↦ le_rfl⟩).trans_le hu,
-    fun h hh ↦ L.toLinearMap.apply_nonpos_of_forall_uniformlyPositive_lt hLP hh, fun x ↦ ?_⟩
-  -- `L` is bounded below on the cone `Q`, so it is nonnegative on each generator `g x`.
-  have hgx := LinearMap.apply_nonneg_of_forall_le (L.toLinearMap ∘ₗ Φ)
-    (fun w hw ↦ hLQ _ ⟨w, hw, rfl⟩) (w := Finsupp.single x 1)
-    (Finsupp.single_nonneg.2 zero_le_one)
-  simpa only [Φ, g, LinearMap.coe_comp, coe_coe, Function.comp_apply,
-    Finsupp.linearCombination_single, one_smul, map_sub, map_smul, smul_eq_mul,
-    sub_nonneg] using hgx
 
 /-- **Pietsch domination**, the main direction: if `πₚ(T) ≤ max C 0` with `1 ≤ p < ∞`, there is a
 regular Borel probability measure `ν` on the weak-star compact dual unit ball such that
@@ -264,16 +227,23 @@ theorem exists_isProbabilityMeasure_of_summingENorm_le_ofReal [MeasurableSpace (
         Real.zero_rpow hq.ne']
     rw [hd, Real.zero_rpow (by positivity), mul_zero]
     simpa [hT0] using T.le_opNorm x
-  obtain ⟨L, hL1, hLpos, hLx⟩ := exists_separating_functional hp hC hT
-  -- `-L` is a positive functional, and `(-L) h / (-L) 1 = L h / L 1`.
-  obtain ⟨ν, hν, hreg, hνL⟩ := (-L.toLinearMap).exists_isProbabilityMeasure_integral_eq_div
-    (neg_pos.2 hL1) fun h hh ↦ neg_nonneg.2 (hLpos h hh)
+  -- By the summing inequality, the functions `f ↦ ‖T x‖ ^ p - C ^ p * ‖f x‖ ^ p` generate a cone
+  -- that a Hahn–Banach separation keeps apart from the uniformly positive functions.
+  let g : E → C(dualBall 𝕜 E, ℝ) := fun x ↦
+    ‖T x‖ ^ p.toReal • 1 - C ^ p.toReal • WeakDual.evalRpow 1 p x
+  obtain ⟨Λ, hΛ1, hΛpos, hΛg⟩ := exists_linearMap_forall_apply_nonpos g fun s w hw δ hδ ↦ by
+    obtain ⟨f, hf⟩ := exists_sum_lt_of_summingENorm_le hp hC hT s w hw hδ
+    exact ⟨f, by simpa [g, WeakDual.evalRpow_apply] using hf⟩
+  obtain ⟨ν, hν, hreg, hνΛ⟩ :=
+    Λ.exists_isProbabilityMeasure_integral_eq_div (hΛ1 ▸ one_pos) hΛpos
   refine ⟨ν, hν, hreg, fun x ↦ ?_⟩
-  have hI : ∫ f, ‖(f : WeakDual 𝕜 E) x‖ ^ p.toReal ∂ν = L (WeakDual.evalRpow 1 p x) / L 1 := by
-    simpa [neg_div_neg_eq] using hνL (WeakDual.evalRpow 1 p x)
+  have hI : ∫ f, ‖(f : WeakDual 𝕜 E) x‖ ^ p.toReal ∂ν = Λ (WeakDual.evalRpow 1 p x) := by
+    simpa [hΛ1] using hνΛ (WeakDual.evalRpow 1 p x)
+  have hx := hΛg x
+  simp only [g, map_sub, map_smul, hΛ1, smul_eq_mul, mul_one, sub_nonpos] at hx
   rw [Real.le_mul_rpow_one_div_iff (norm_nonneg _) hC (integral_nonneg fun _ ↦ by positivity) hq,
-    hI, mul_div_assoc', le_div_iff_of_neg hL1]
-  exact hLx x
+    hI]
+  exact hx
 
 /-- An absolutely `p`-summing operator, `1 ≤ p < ∞`, is dominated by a regular Borel probability
 measure on the dual unit ball with the constant `πₚ(T)`. -/

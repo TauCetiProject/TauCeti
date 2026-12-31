@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Bialgebra.ProductIdeal
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Quotient
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Limit
 import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
 import TauCeti.Algebra.Category.Ring.Epi
@@ -54,7 +54,8 @@ the dynamic Levi subgroup. The product with three factors has the coordinate mor
 compares it with the product with two factors
 (`BialgHom.tripleBigCellAlgEquiv_parabolicBigCellCoordinateMap`). A point factors through it exactly
 when it is a product of points of the three subgroups in that order
-(`BialgHom.exists_comp_tripleBigCellCoordinateMap_eq_iff`).
+(`BialgHom.exists_comp_tripleBigCellCoordinateMap_eq_iff`), and the three factors are unique
+(`TauCeti.Cocharacter.eq_of_unipotent_mul_levi_mul_unipotent_eq`).
 
 For formally smooth groups over any base ring all three multiplication maps are formally étale; see
 `TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FormallyEtale`. For smooth groups over any base
@@ -367,11 +368,8 @@ theorem mulTensor_tripleBigCellCoordinateMap (μ₁ : ConvolutionDual R
   rw [← AlgHom.toLinearMap_apply, tripleBigCellCoordinateMap_toLinearMap]
   rw [← LinearMap.comp_apply, he, hi]
   rw [toConv_ofConv]
-  have hq (I : Ideal H) [(I.restrictScalars R).IsCoideal] :
-      (Bialgebra.Quotient.mkBialgHom I).toLinearMap = (Ideal.Quotient.mkₐ R I).toLinearMap :=
-    (BialgHom.toAlgHom_toLinearMap _).symm.trans
-      (congrArg AlgHom.toLinearMap (Bialgebra.Quotient.mkBialgHom_toAlgHom I))
-  rw [hq, hq, hq]
+  simp only [CoalgHom.toLinearMap_eq_ofClass,
+    Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap]
 
 /-- The identity of the product maps to the identity of the group under big-cell multiplication. -/
 @[simp]

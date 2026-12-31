@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.Distribution.Mass.Basic
-public import TauCeti.Analysis.Distribution.TestFunction.IntegrationCurrent
 public import TauCeti.Analysis.InnerProductSpace.Comass
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
@@ -65,8 +64,6 @@ The local mass of the current on a set `U` is at most `∫_U |θ| dμHE[k]`
   the form over the set.
 * `Distribution.frameCurrent_eq_of_ae`: data with almost everywhere equal pairings have the same
   current.
-* `OrthonormalBasis.integrationCurrent_eq_frameCurrent`: the integration current of an open set is
-  a frame current of multiplicity one.
 * `Distribution.ae_frameDensity_eq_of_frameCurrent_eq`,
   `Distribution.ae_frameDensity_eq_of_comp_monoCLM_eq`: a current determines its field of
   `k`-vectors almost everywhere, also on the overlap of two open sets on which it is represented.
@@ -279,23 +276,6 @@ theorem frameCurrent_eq_of_ae {θ θ' : V → ℝ} {τ τ' : V → Fin k → V}
   simpa using frameCurrent_eq_add_of_ae hθ hτ hτo hθ' hτ' hτo' (θ₂ := 0) (τ₂ := τ')
     locallyIntegrableOn_zero hτ' (fun _ h ↦ absurd rfl h)
     (h.mono fun x hx hxΩ ω ↦ by simp [hx hxΩ ω])
-
-/-- In top degree the integration current `[[Ω]]`, for the orientation of an orthonormal basis `b`,
-is the frame current of the multiplicity one and the constant frame `b`. -/
-theorem _root_.OrthonormalBasis.integrationCurrent_eq_frameCurrent
-    (b : OrthonormalBasis (Fin k) ℝ V) :
-    (b.toBasis.orientation.integrationCurrent Ω : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
-      frameCurrent 1 fun _ ↦ b := by
-  have hμ : (μHE[k] : Measure V) = volume := by
-    rw [← (by simpa using Module.finrank_eq_card_basis b.toBasis : Module.finrank ℝ V = k)]
-    exact InnerProductSpace.euclideanHausdorffMeasure_eq_volume
-  have h1 : LocallyIntegrableOn (1 : V → ℝ) Ω μHE[k] := by
-    rw [hμ]
-    exact (locallyIntegrable_const 1).locallyIntegrableOn _
-  ext ω
-  rw [frameCurrent_apply h1 measurable_const (fun _ _ ↦ b.orthonormal),
-    Orientation.integrationCurrent_apply_eq_integral_volume _ b rfl, hμ]
-  simp
 
 /-- **The data of a frame current are determined by the current.** If the frame currents of two
 locally integrable multiplicities with measurable orthonormal frames agree on `Ω`, the fields of

@@ -72,6 +72,10 @@ exactly when its inverse is, and, for `r ≠ 0` and `0 ≤ q`, exactly when its 
   mixedness relative to `q`.
 * `TauCeti.sum_weightMultiset_eq_map_aroots_prod_charpoly`: the weights of finitely many
   endomorphisms together, from the product of their characteristic polynomials.
+* `TauCeti.isMixed_iff_iSup_weightPart_eq_top`: an endomorphism is mixed exactly when its weight
+  parts span.
+* `TauCeti.IsMixed.le_iSup_inf_weightPart`: a stable subspace is the sum of its intersections with
+  the weight parts.
 * `TauCeti.IsMixed.subquotient_map`: mixedness passes to subquotients.
 * `TauCeti.isMixed_iff_forall_isMixed_gradedPiece_map`,
   `TauCeti.weightMultiset_eq_sum_weightMultiset_gradedPiece_map`: finite filtrations; and
@@ -195,6 +199,19 @@ mixed. -/
 theorem IsMixed.of_injective (h : IsMixed q F) {i : V₁ →ₗ[K] V} (hi : Function.Injective i)
     (hF : F ∘ₗ i = i ∘ₗ F₁) : IsMixed q F₁ :=
   h.of_charpoly_dvd (LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp F₁ F i hi hF.symm)
+
+/-- An endomorphism is mixed exactly when its weight parts span the whole space. -/
+theorem isMixed_iff_iSup_weightPart_eq_top : IsMixed q F ↔ ⨆ n, weightPart q n F = ⊤ := by
+  rw [IsMixed]
+  simpa using (biSup_weightPart_eq_top_iff (q := q) (F := F) (s := Set.univ)).symm
+
+/-- A subspace stable under a mixed endomorphism `F` is the sum of its intersections with the weight
+parts of `F`. -/
+theorem IsMixed.le_iSup_inf_weightPart (h : IsMixed q F) {U : Submodule K V}
+    (hU : U ≤ U.comap F) : U ≤ ⨆ n, U ⊓ weightPart q n F := by
+  have h' := inf_biSup_weightPart (q := q) hU Set.univ
+  simp only [Set.mem_univ, iSup_pos, isMixed_iff_iSup_weightPart_eq_top.1 h, inf_top_eq] at h'
+  exact h'.le
 
 /-- If a surjective linear map `π` carries a mixed endomorphism `F` onto `F₂`, then `F₂` is
 mixed. -/

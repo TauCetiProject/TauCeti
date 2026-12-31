@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Order.ProjIcc
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Topology.UniformSpace.UniformApproximation
+import Mathlib.Topology.UnitInterval
 
 /-!
 # Continuous extension from a closed interval
 
 A closed interval `[a, b]` with `a ≤ b` is a retract of the whole space: clamp each point to it
-with `Set.projIcc`.
+with `Set.projIcc`. On the real line, `TauCeti.clipUnit` is the continuous, `1`-Lipschitz
+projection onto `[-1, 1]`.
 
 A function continuous on a closed interval `[a, b]` of a linear order, with a topology in which
 the order relation is closed, agrees on `[a, b]` with a continuous function on the whole space:
@@ -101,6 +104,38 @@ theorem _root_.TendstoLocallyUniformly.tendsto_apply_of_projIcc {ι Y : Type*} [
     Tendsto (fun i ↦ x i (u i)) l (𝓝 (f s)) := by
   refine (h.tendsto_comp hf hus).congr' (hu.mono fun i hi ↦ ?_)
   simp only [projIcc_of_mem (hab i) hi]
+
+/-! ### Clipping to `[-1, 1]` -/
+
+/-- **Clipping** to `[-1, 1]`: `clipUnit t = max (-1) (min 1 t)`. -/
+noncomputable def clipUnit (t : ℝ) : ℝ := max (-1) (min 1 t)
+
+/-- The defining formula of `clipUnit`. -/
+theorem clipUnit_def (t : ℝ) : clipUnit t = max (-1) (min 1 t) := (rfl)
+
+/-- Clipping is the projection `Set.projIcc` to `[-1, 1]`, followed by the inclusion. -/
+theorem clipUnit_eq_projIcc (t : ℝ) : clipUnit t = projIcc (-1 : ℝ) 1 (by norm_num) t := by
+  rw [clipUnit_def, coe_projIcc]
+
+/-- Clipping takes values in `[-1, 1]`. -/
+theorem clipUnit_mem_Icc (t : ℝ) : clipUnit t ∈ Icc (-1 : ℝ) 1 := by
+  rw [clipUnit_eq_projIcc]
+  exact Subtype.coe_prop _
+
+/-- Clipping fixes the points of `[-1, 1]`. -/
+@[simp]
+theorem clipUnit_of_mem {t : ℝ} (ht : t ∈ Icc (-1 : ℝ) 1) : clipUnit t = t := by
+  rw [clipUnit_eq_projIcc, projIcc_of_mem _ ht]
+
+/-- Clipping is continuous. -/
+@[fun_prop]
+theorem continuous_clipUnit : Continuous clipUnit := by
+  simp only [funext clipUnit_eq_projIcc]
+  fun_prop
+
+/-- Clipping is `1`-Lipschitz: `|clipUnit s - clipUnit t| ≤ |s - t|`. -/
+theorem abs_clipUnit_sub_clipUnit_le (s t : ℝ) : |clipUnit s - clipUnit t| ≤ |s - t| := by
+  simpa only [clipUnit_eq_projIcc] using abs_projIcc_sub_projIcc (by norm_num : (-1 : ℝ) ≤ 1)
 
 end TauCeti
 

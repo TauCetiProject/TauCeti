@@ -119,6 +119,9 @@ inequality on the cross term.
 * `RingHom.star_dotProduct_map_mulVec_eq_zero_of_mem_span`: if the pairing of `J` vanishes on
   `s × t`, the pairing of `J.map f` vanishes on the spans of their images under a ring
   homomorphism `f` commuting with `star`.
+* `RingHom.map_star_dotProduct_map_rat_mulVec`: a ring homomorphism `σ : R →+* S` carries the
+  sesquilinear pairing of a rational matrix `Q` to the pairing on the `(star ∘ σ ∘ star)`-twist
+  and `σ`-twist.
 * `TauCeti.exists_dotProduct_self_eq_one_dotProduct_eq_zero`: over a field in which `2 ≠ 0`,
   every unit vector in a space of dimension at least two has an orthogonal unit vector.
 * `Matrix.abs_dotProduct_le_mul_dotProduct_self_of_dotProduct_self_le`: over a strictly linearly
@@ -755,3 +758,22 @@ theorem IsHermitian.star_sumElim_dotProduct_mulVec_of_apply_eq_one_apply {R κ�
         simp [fromBlocks_mulVec, Function.star_sumElim, sumElim_dotProduct_sumElim]
 
 end Matrix
+
+namespace RingHom
+
+/-- A ring homomorphism `σ : R →+* S` between commutative `ℚ`-algebras with star carries the
+sesquilinear pairing `star u ⬝ᵥ (Q.map (algebraMap ℚ R) *ᵥ v)` of a rational matrix `Q` to the
+pairing of `Q.map (algebraMap ℚ S)` on the `(star ∘ σ ∘ star)`-twist of `u` and the `σ`-twist
+of `v`. -/
+theorem map_star_dotProduct_map_rat_mulVec {m n R S : Type*} [Fintype m] [Fintype n]
+    [CommSemiring R] [StarRing R] [Algebra ℚ R] [CommSemiring S] [StarRing S] [Algebra ℚ S]
+    (σ : R →+* S) (Q : Matrix m n ℚ) (u : m → R) (v : n → R) :
+    σ (star u ⬝ᵥ (Q.map (algebraMap ℚ R) *ᵥ v)) =
+      star (((starRingEnd S).comp σ).comp (starRingEnd R) ∘ u) ⬝ᵥ
+        (Q.map (algebraMap ℚ S) *ᵥ (σ ∘ v)) := by
+  rw [σ.map_dotProduct_mulVec, Matrix.map_map]
+  congr 1
+  · ext i; simp [starRingEnd_apply]
+  · congr 1; ext i j; exact σ.map_rat_algebraMap (Q i j)
+
+end RingHom

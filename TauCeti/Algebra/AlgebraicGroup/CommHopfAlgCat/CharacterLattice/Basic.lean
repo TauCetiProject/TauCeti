@@ -53,6 +53,8 @@ and pure tensors.
 * `TauCeti.CommHopfAlgCat.forall_absoluteGaloisGroup_smul_eq_iff`: a geometric character is fixed
   by the absolute Galois group exactly when it is fixed by every `k`-automorphism of the algebraic
   closure.
+* `TauCeti.CommHopfAlgCat.toMulAut_absoluteGaloisGroup`: an absolute Galois automorphism acts on
+  geometric characters as the underlying automorphism of the algebraic closure.
 
 ## References
 
@@ -210,5 +212,18 @@ theorem forall_absoluteGaloisGroup_smul_eq_iff {A : Type*} [Semiring A] [Bialgeb
   · rw [← AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, h]
   · rw [← Field.absoluteGaloisGroup.toAlgEquiv.symm_apply_apply τ,
       AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, h]
+
+/-- On characters over the algebraic closure, an absolute Galois automorphism acts as the underlying
+automorphism of the algebraic closure. -/
+theorem toMulAut_absoluteGaloisGroup {A : Type*} [Semiring A] [Bialgebra k A]
+    (σ : Field.absoluteGaloisGroup k) :
+    MulDistribMulAction.toMulAut (Field.absoluteGaloisGroup k)
+        (GroupLike (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] A)) σ =
+      MulDistribMulAction.toMulAut (AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k) _
+        (Field.absoluteGaloisGroup.toAlgEquiv σ) := by
+  ext1 χ
+  rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulAut_apply,
+    MulDistribMulAction.toMulEquiv_apply, MulDistribMulAction.toMulEquiv_apply,
+    ← AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike, MulEquiv.symm_apply_apply]
 
 end TauCeti.CommHopfAlgCat
