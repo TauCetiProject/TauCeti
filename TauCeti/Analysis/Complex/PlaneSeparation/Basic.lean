@@ -30,7 +30,8 @@ set `K` **exactly when** the *Borsuk map* `z ↦ (z - a) / (z - b)` admits a con
 as soon as the two points are joined inside `Kᶜ` (`TauCeti.hasContinuousLogOn_sub_div_sub`). This
 file proves the converse, `TauCeti.mem_connectedComponentIn_of_hasContinuousLogOn`, and reads the
 resulting equivalence off as **Janiszewski's theorem**: two bounded closed sets whose intersection
-is preconnected, neither of which separates `a` from `b`, have a union that does not separate them either.
+is preconnected, neither of which separates `a` from `b`, have a union that does not separate them
+either.
 
 ## The argument
 
