@@ -148,7 +148,7 @@ private theorem nontrivialAdjointWeights_taggedTorusRestriction :
   ext χ
   obtain ⟨χ, rfl⟩ := D.characterTag.surjective χ
   have hχ := D.torus.mem_absoluteRoots_iff D.isTorus (χ := .ofMul χ)
-  rw [toMul_ofMul] at hχ
+  rw [toMul_ofMul, ← torusRestriction_def] at hχ
   rw [(BialgHom.isConjugationEquiv_domCongr _ _).apply_mem_nontrivialAdjointWeights_iff, ← hχ,
     D.mem_absoluteRoots_iff]
   refine exists_congr fun i ↦ ?_
@@ -171,6 +171,7 @@ theorem characterMulEquiv_mem_absoluteWeylGroup_iff {f : D.rootDatum.Aut} :
           BialgHom.weylGroup D.taggedTorusRestriction hsurj' := by
     rw [toMulAut_autCongr_characterDatumEquiv, D.torus.absoluteWeylGroup_def,
       (BialgHom.isConjugationEquiv_domCongr _ _).symm_trans_trans_mem_weylGroup_iff hsurj hsurj']
+    simp only [torusRestriction_def]
   have hrefl (i : ι) : MulDistribMulAction.toMulAut D.characterDatum.Aut _
       (Equiv.reflection D.characterDatum i) ∈
         BialgHom.weylGroup D.taggedTorusRestriction hsurj' := by

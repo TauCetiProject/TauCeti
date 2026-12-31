@@ -106,6 +106,7 @@ theorem IsConjugation.map_cocharacterClass {f : D.rootDatum.Equiv D'.rootDatum}
   obtain ⟨y, rfl⟩ := f.coweightEquiv.surjective y
   obtain ⟨g, hg⟩ := (HopfIdeal.isCharacterConjugation_iff.mp
     (isConjugation_iff.mp hf)).exists_conjCocharacter_cocharacter_eq
+  rw [← D.torusRestriction_def, ← D'.torusRestriction_def] at hg
   rw [LinearEquiv.symm_apply_apply, cocharacterClass_def, cocharacterClass_def,
     CocharacterClass.map_ofHom, eq_comm,
     CocharacterClass.ofHom_eq_ofHom_iff_exists_conjCocharacter_eq]
@@ -151,6 +152,7 @@ theorem cocharacterClass_eq_iff {y y' : Y} :
       (H := FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H)
       D.isMaximalTorus_kerOfSurjective_torusRestriction).mp h
     -- The element `w` of the Weyl group of the torus comes from the Weyl group of the root datum.
+    simp only [torusRestriction_def] at hw
     rw [← D.torus.absoluteWeylGroup_def D.isTorus,
       ← HopfIdeal.isCharacterConjugation_self_iff] at hw
     obtain ⟨f, rfl⟩ := exists_characterMulEquiv_weightEquiv_eq hw
@@ -197,7 +199,8 @@ theorem smul_cocharacterClass (σ : Field.absoluteGaloisGroup k) (y : Y) :
   rw [characterMulEquiv_torusGaloisAction, CommHopfAlgCat.toMulAut_absoluteGaloisGroup,
     map_inv] at hσ
   rw [CocharacterClass.scalarConjCocharacter_hom, CommHopfAlgCat.hom_ofHom,
-    CommHopfAlgCat.hom_ofHom, BialgHom.scalarConjCocharacter_cocharacter_characterRestriction, hσ]
+    CommHopfAlgCat.hom_ofHom, torusRestriction_def,
+    BialgHom.scalarConjCocharacter_cocharacter_characterRestriction, hσ]
   simp only [dualGaloisAction_apply, Equiv.autFlip_smul_coweight, map_inv, Equiv.coweightEquiv_inv,
     LinearEquiv.coe_inv]
 

@@ -193,13 +193,29 @@ noncomputable def torusObj : TorusCommHopfAlgCat k :=
 /-- **The restriction to the torus** over the algebraic closure, with values in the group algebra of
 its characters: the coordinate map of the closed immersion `T → G` over the algebraic closure, where
 `T` is the diagonalizable group with this character group. -/
-noncomputable abbrev torusRestriction :=
+noncomputable def torusRestriction :
+    AlgebraicClosure k ⊗[k] H.obj →ₐc[AlgebraicClosure k] MonoidAlgebra (AlgebraicClosure k)
+      (CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus)) :=
   (CommHopfAlgCat.mkQuotient H.obj D.torus).hom.characterRestriction
     (D.isTorus.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top
+
+/-- The restriction to the torus in terms of `BialgHom.characterRestriction`. -/
+theorem torusRestriction_def :
+    D.torusRestriction = (CommHopfAlgCat.mkQuotient H.obj D.torus).hom.characterRestriction
+      (D.isTorus.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top :=
+  (rfl)
 
 /-- The restriction to the torus is surjective. -/
 theorem torusRestriction_surjective : Function.Surjective D.torusRestriction :=
   BialgHom.characterRestriction_surjective _ (CommHopfAlgCat.mkQuotient_surjective H.obj D.torus)
+
+/-- A function restricts to zero on the torus exactly when it belongs to the base change of the
+ideal of the torus. -/
+@[simp]
+theorem torusRestriction_eq_zero_iff {x : AlgebraicClosure k ⊗[k] H.obj} :
+    D.torusRestriction x = 0 ↔
+      x ∈ CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) D.torus := by
+  rw [torusRestriction_def, BialgHom.characterRestriction_mkQuotient_eq_zero_iff]
 
 /-- The kernel of the restriction to the torus is a maximal torus over the algebraic closure. -/
 theorem isMaximalTorus_kerOfSurjective_torusRestriction :
@@ -212,7 +228,7 @@ theorem isMaximalTorus_kerOfSurjective_torusRestriction :
   convert D.isMaximalTorus_baseChange
   ext x
   rw [HopfIdeal.mem_kerOfSurjective]
-  exact BialgHom.characterRestriction_mkQuotient_eq_zero_iff _
+  exact D.torusRestriction_eq_zero_iff
 
 include D in
 /-- The weight lattice of an absolute root datum is free: it is the character lattice of a torus. -/
@@ -323,6 +339,8 @@ theorem toAdd_intDualMulEquiv_cocharacterHom (y : Y) :
         D.torusObj.toMultiplicativeTypeCommHopfAlgCat (D.cocharacterEquiv y) := by
   refine LinearMap.ext fun χ ↦ ?_
   obtain ⟨x, rfl⟩ := D.characterEquiv.surjective χ
+  -- The evaluation lemma is about the characters of `D.torusObj`. They are the characters of the
+  -- quotient by `D.torus` only after unfolding `torusObj`, so the lemma cannot be used by `rw`.
   refine Eq.trans ?_ (D.cocharacterLatticeLinearEquivDual_cocharacterEquiv x y).symm
   rw [← ofMul_toMul (D.characterEquiv x), MonoidHom.toAdd_intDualMulEquiv_apply_ofMul,
     cocharacterHom_apply, toAdd_ofAdd]

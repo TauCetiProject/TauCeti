@@ -164,8 +164,9 @@ theorem Equiv.weightEquiv_dominantRepresentative {ι₂ M₂ N₂ : Type*} [Fini
 representative dominant for `b.map g`. This is
 `RootPairing.Equiv.weightEquiv_dominantRepresentative` for the action of the automorphism group. -/
 theorem dominantRepresentative_map_smul (g : P.Aut) (x : M) :
-    P.dominantRepresentative (b.map g) (g • x) = g • P.dominantRepresentative b x :=
-  (Equiv.weightEquiv_dominantRepresentative g b x).symm
+    P.dominantRepresentative (b.map g) (g • x) = g • P.dominantRepresentative b x := by
+  rw [← Equiv.weightHom_apply_eq_smul, ← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply,
+    Equiv.weightEquiv_dominantRepresentative]
 
 /-- **Equivariance**: an automorphism preserving the base commutes with taking the dominant
 representative. -/
