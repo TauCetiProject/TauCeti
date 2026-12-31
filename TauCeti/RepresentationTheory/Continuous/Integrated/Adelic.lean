@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.TestFunction.Adelic.Idempotent
+public import TauCeti.Geometry.Lie.TestFunction.Adelic.Involution
 public import TauCeti.Geometry.Lie.TestFunction.Adelic.Topology
 public import TauCeti.RepresentationTheory.Continuous.Integrated.Lie.Basic
 public import TauCeti.RepresentationTheory.Continuous.Integrated.LocallyConstant
@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector
 public import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.RepresentationTheory.Continuous.Integrated.Garding
 import TauCeti.RepresentationTheory.Continuous.Integrated.Lie.FixedSupport
 import TauCeti.RepresentationTheory.Continuous.Invariants
@@ -28,16 +29,21 @@ finite on compact sets. An adelic test function `F` in `C_c^∞(G) ⊗ C_c^∞(G
 
 `π(F) v = ∫ p, F p • π p v ∂(μ × m)`.
 
-On a pure tensor it is the composition of the two commuting operators given by the archimedean and
-the finite variable, `π(a ⊗ f) = π(a) ∘ π(f)`. The map `F ↦ π(F)` is continuous for the LF topology
-on the test functions and the operator norm, and for left-invariant measures it turns convolution
-into composition. The normalized indicator `e_J` of a compact open subgroup `J` of `Gf` is not an
-adelic test function if `G` has positive dimension, but `e_J * F` and `F * e_J` are, and they act
-by `π(e_J) ∘ π(F)` and `π(F) ∘ π(e_J)`, where `π(e_J)` is the projection onto the `J`-fixed
-vectors.
+Suppose first that `μ` and `m` are s-finite. On a pure tensor `π(F)` is the composition of the two
+commuting operators given by the archimedean and the finite variable, `π(a ⊗ f) = π(a) ∘ π(f)`. The
+map `F ↦ π(F)` is continuous for the LF topology on the test functions and the operator norm. If
+both measures are left invariant and `Gf` is Hausdorff, it turns convolution into composition. The
+normalized indicator `e_J` of a compact open subgroup `J` of `Gf` is not an adelic test function if
+`G` has positive dimension, but `e_J * F` and `F * e_J` are. If `m` is left invariant and `Gf` is
+Hausdorff, they act by `π(e_J) ∘ π(F)` and `π(F) ∘ π(e_J)`, where `π(e_J)` is the projection onto
+the `J`-fixed vectors. The vector `π(F) v` is smooth for `G` if `μ` is left invariant and `G` is
+Hausdorff and locally compact. If `G` is finite dimensional, `Gf` is locally profinite, `m` is a
+Haar measure and `μ` is positive on nonempty open sets, then every `v` is a limit of vectors
+`π(F) v`.
 
-The vectors `π(F) v` are smooth for `G` and fixed by an open subgroup of `Gf`. They approximate
-`v`, so the vectors with these two properties are dense.
+Without the assumption that the measures are s-finite, `π(F) v` is fixed by an open subgroup of `Gf`
+if `m` is left invariant. If `G` is finite dimensional and Hausdorff and `Gf` is locally profinite,
+then the vectors that are smooth for `G` and fixed by some compact open subgroup of `Gf` are dense.
 
 ## Main definitions
 
@@ -46,21 +52,31 @@ The vectors `π(F) v` are smooth for `G` and fixed by an open subgroup of `Gf`. 
 
 ## Main results
 
+The measures are s-finite, except in the statements on the adjoint and on invariants under
+subgroups of `Gf`, and in the density theorem, which mentions no measure.
+
 * `ContRepresentation.adelicIntegratedOperator_tmul`: `π(a ⊗ f) = π(a) ∘ π(f)`.
 * `ContRepresentation.continuous_adelicIntegratedOperator`: `F ↦ π(F)` is continuous.
-* `ContRepresentation.adelicIntegratedOperator_convolution`: `π(F * F') = π(F) ∘ π(F')`.
+* `ContRepresentation.adelicIntegratedOperator_convolution`: `π(F * F') = π(F) ∘ π(F')` for
+  left-invariant measures and `Gf` Hausdorff.
 * `ContRepresentation.adelicIntegratedOperator_finiteConvolutionLeft`,
   `ContRepresentation.adelicIntegratedOperator_finiteConvolutionRight`: `π(k * F) = π(k) ∘ π(F)`
-  and `π(F * k) = π(F) ∘ π(k)` for a test function `k` on `Gf`, for instance `k = e_J`.
+  and `π(F * k) = π(F) ∘ π(k)` for a test function `k` on `Gf`, for instance `k = e_J`, if `m` is
+  left invariant and `Gf` is Hausdorff.
 * `ContRepresentation.IsUnitary.adjoint_adelicIntegratedOperator`: `π(F)† = π(F^*)` for a unitary
   representation and inversion-invariant measures.
-* `ContRepresentation.isLieSmoothVector_adelicIntegratedOperator`,
-  `ContRepresentation.exists_openSubgroup_adelicIntegratedOperator_mem_invariants`: `π(F) v` is
-  smooth for `G` and fixed by an open subgroup of `Gf` that depends only on `F`.
+* `ContRepresentation.isLieSmoothVector_adelicIntegratedOperator`: `π(F) v` is smooth for `G` if `μ`
+  is left invariant and `G` is Hausdorff and locally compact.
+* `ContRepresentation.adelicIntegratedOperator_mem_invariants`: `π(F) v` is fixed by a subgroup `J`
+  of `Gf` if `m` is left invariant and `F` is invariant under left translation by `J`. By
+  `ContRepresentation.exists_openSubgroup_adelicIntegratedOperator_mem_invariants` some open
+  subgroup that depends only on `F` fixes every `π(F) v`.
 * `ContRepresentation.mem_closure_range_adelicIntegratedOperator`: `v` is a limit of vectors
-  `π(F) v`.
+  `π(F) v` if `G` is finite dimensional, `Gf` is locally profinite, `m` is a Haar measure and `μ` is
+  positive on nonempty open sets.
 * `ContRepresentation.dense_setOf_isLieSmoothVector_and_exists_mem_invariants`: the vectors that are
-  smooth for `G` and fixed by a compact open subgroup of `Gf` are dense.
+  smooth for `G` and fixed by a compact open subgroup of `Gf` are dense if `G` is finite dimensional
+  and Hausdorff and `Gf` is locally profinite.
 
 ## References
 
@@ -117,11 +133,26 @@ theorem norm_adelicIntegratedOperator_le (F : AdelicTestFunction I G Gf) {K : Se
 
 /-! ### Pure tensors and continuity -/
 
+omit [MeasurableSpace Gf] [OpensMeasurableSpace Gf] [SecondCountableTopologyEither G Gf] in
+/-- The operators `π (1, h)` commute with the integrated operators of the archimedean variable. -/
+private theorem comp_lieIntegratedOperator_restrict_inl (h : Gf) (a : LieTestFunction I G) :
+    π (1, h) ∘L lieIntegratedOperator (π.restrict (.inl G Gf))
+        (continuous_restrict_apply hπ (.prodMk_left 1)) μ a =
+      lieIntegratedOperator (π.restrict (.inl G Gf))
+        (continuous_restrict_apply hπ (.prodMk_left 1)) μ a ∘L π (1, h) := by
+  let T : π.restrict (.inl G Gf) →ⁱL π.restrict (.inl G Gf) :=
+    ⟨π (1, h), fun g ↦ ContinuousLinearMap.ext fun v ↦ by
+      simp only [ContinuousLinearMap.comp_apply, restrict_apply, MonoidHom.inl_apply,
+        ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, one_mul, mul_one]⟩
+  simpa only [lieIntegratedOperator_eq_integratedOperatorCc] using
+    T.comp_integratedOperatorCc μ _ _ (LieTestFunction.toCompactlySupportedContinuousMap I G a)
+
 section SFinite
 
 variable [SFinite μ] [SFinite m]
 
 /-- **A pure tensor acts by the composition of the two operators**: `π(a ⊗ f) = π(a) ∘ π(f)`. -/
+@[simp]
 theorem adelicIntegratedOperator_tmul (a : LieTestFunction I G) (f : compactlySupported ℂ Gf ℂ) :
     adelicIntegratedOperator π hπ μ m (a ⊗ₜ[ℂ] f) =
       lieIntegratedOperator (π.restrict (.inl G Gf))
@@ -151,20 +182,14 @@ theorem adelicIntegratedOperator_tmul' (a : LieTestFunction I G)
           (continuous_restrict_apply hπ (.prodMk_right 1)) m f ∘L
         lieIntegratedOperator (π.restrict (.inl G Gf))
           (continuous_restrict_apply hπ (.prodMk_left 1)) μ a := by
-  ext v
-  have hint := integrable_compactlySupported_smul π hπ (μ.prod m)
-    (AdelicTestFunction.toCompactlySupportedContinuousMap I G Gf (a ⊗ₜ[ℂ] f)) v
-  simp only [coe_toCompactlySupportedContinuousMap] at hint
-  rw [adelicIntegratedOperator_apply, integral_prod_symm _ hint, ContinuousLinearMap.comp_apply,
-    locallyConstantIntegratedOperator_apply]
-  congr 1 with h
-  rw [lieIntegratedOperator_apply, ← ContinuousLinearMap.integral_comp_comm _
-    (integrable_lieTestFunction_smul (π.restrict (.inl G Gf))
-      (continuous_restrict_apply hπ (.prodMk_left 1)) μ a v),
-    ← integral_smul]
-  refine integral_congr_ae (.of_forall fun g ↦ ?_)
-  have hπ' : π (g, h) v = π (1, h) (π (g, 1) v) := by rw [← mul_apply_eq_comp, ← map_mul]; simp
-  simp [mul_smul, hπ', smul_comm (a _)]
+  let T : π.restrict (.inr G Gf) →ⁱL π.restrict (.inr G Gf) :=
+    ⟨lieIntegratedOperator (π.restrict (.inl G Gf))
+      (continuous_restrict_apply hπ (.prodMk_left 1)) μ a,
+      fun h ↦ (comp_lieIntegratedOperator_restrict_inl π hπ μ h a).symm⟩
+  rw [adelicIntegratedOperator_tmul]
+  simpa only [locallyConstantIntegratedOperator_eq_integratedOperatorCc] using
+    T.comp_integratedOperatorCc m _ _
+      (compactlySupported.toCompactlySupportedContinuousMap ℂ Gf ℂ f)
 
 /-- **The integrated action is continuous**: `F ↦ π(F)` is continuous from the adelic test functions
 with their LF topology to the bounded operators with the norm topology. -/
@@ -252,20 +277,32 @@ theorem isLieSmoothVector_adelicIntegratedOperator [LieGroup I ∞ G] [T2Space G
     rw [map_add]
     exact add_mem h h'
 
-/-- **Smoothing in the finite variable.** For left-invariant measures, some open subgroup of `Gf`
-that depends only on `F` fixes every vector `π(F) v`. -/
+/-- If `m` is left invariant and `F` is invariant under left translation of the finite variable by a
+subgroup `J` of `Gf`, then `J` fixes every vector `π(F) v`. -/
+theorem adelicIntegratedOperator_mem_invariants [MeasurableMul Gf] [m.IsMulLeftInvariant]
+    {J : Subgroup Gf} {F : AdelicTestFunction I G Gf}
+    (hF : ∀ u ∈ J, ∀ g h, toFunction I G Gf F (g, u * h) = toFunction I G Gf F (g, h)) (v : V) :
+    adelicIntegratedOperator π hπ μ m F v ∈
+      ((π.restrict (.inr G Gf)).restrict J.subtype).invariants := by
+  refine mem_invariants_restrict.2 fun u hu ↦ ?_
+  have hu' : MeasurePreserving ((1, u) * · : G × Gf → G × Gf) (μ.prod m) (μ.prod m) := by
+    simpa [Prod.map_def, Prod.mul_def] using
+      (MeasurePreserving.id μ).prodMap_of_sfinite_imp (measurePreserving_mul_left m u) id
+  rw [adelicIntegratedOperator_eq_integratedOperatorCc]
+  exact apply_integratedOperatorCc_eq_self π hπ (μ.prod m) hu'
+    (fun p ↦ by simpa [Prod.mul_def] using hF u hu p.1 p.2) v
+
+/-- **Smoothing in the finite variable.** For a left-invariant measure `m`, some open subgroup of
+`Gf` that depends only on `F` fixes every vector `π(F) v`. -/
 theorem exists_openSubgroup_adelicIntegratedOperator_mem_invariants [IsTopologicalGroup Gf]
-    [MeasurableMul G] [MeasurableMul Gf] [SFinite m] [μ.IsMulLeftInvariant]
-    [m.IsMulLeftInvariant] (F : AdelicTestFunction I G Gf) :
+    [MeasurableMul Gf] [m.IsMulLeftInvariant] (F : AdelicTestFunction I G Gf) :
     ∃ J : OpenSubgroup Gf, ∀ v, adelicIntegratedOperator π hπ μ m F v ∈
       ((π.restrict (.inr G Gf)).restrict (J : Subgroup Gf).subtype).invariants := by
   obtain ⟨J, hJ⟩ := exists_openSubgroup_forall_toFunction_eq F
-  refine ⟨J, fun v ↦ mem_invariants_restrict.2 fun u hu ↦ ?_⟩
-  rw [adelicIntegratedOperator_eq_integratedOperatorCc]
-  exact apply_integratedOperatorCc_eq_self π hπ (μ.prod m) (h := (1, u))
-    (fun p ↦ by simpa [Prod.mul_def] using (hJ u hu p.1 p.2).1) v
+  exact ⟨J, adelicIntegratedOperator_mem_invariants π hπ μ m fun u hu g h ↦ (hJ u hu g h).1⟩
 
-/-- **Approximation by test functions.** For Haar measures and `Gf` locally profinite, every vector
+/-- **Approximation by test functions.** If `G` is finite dimensional, `Gf` is locally profinite,
+`m` is a Haar measure and `μ` is positive on nonempty open sets, both s-finite, then every vector
 `v` is a limit of vectors `π(F) v`. -/
 theorem mem_closure_range_adelicIntegratedOperator [FiniteDimensional ℝ E] [LieGroup I ∞ G]
     {Gf : Type*} [TopologicalSpace Gf] [Group Gf] [NonarchimedeanGroup Gf]
@@ -292,8 +329,9 @@ theorem mem_closure_range_adelicIntegratedOperator [FiniteDimensional ℝ E] [Li
   exact (dist_triangle _ _ _).trans_lt ((add_lt_add hU h).trans_eq (add_halves ε))
 
 omit [MeasurableSpace G] [OpensMeasurableSpace G] in
-/-- **Smooth vectors of finite level are dense**: if `Gf` is locally profinite, the vectors that are
-smooth for `G` and fixed by some compact open subgroup of `Gf` are dense. -/
+/-- **Smooth vectors of finite level are dense**: if `G` is finite dimensional and Hausdorff and
+`Gf` is locally profinite, the vectors that are smooth for `G` and fixed by some compact open
+subgroup of `Gf` are dense. -/
 theorem dense_setOf_isLieSmoothVector_and_exists_mem_invariants [FiniteDimensional ℝ E]
     [LieGroup I ∞ G] [T2Space G] {Gf : Type*} [TopologicalSpace Gf] [Group Gf]
     [NonarchimedeanGroup Gf] [WeaklyLocallyCompactSpace Gf] (π : ContRepresentation ℂ (G × Gf) V)
@@ -313,12 +351,8 @@ theorem dense_setOf_isLieSmoothVector_and_exists_mem_invariants [FiniteDimension
     (.of_forall fun U ↦ ⟨isLieSmoothVector_lieIntegratedOperator _ hinl _ _ v, J, hJ, ?_⟩)
   rw [mem_invariants_restrict] at hv ⊢
   intro u hu
-  rw [lieIntegratedOperator_apply, ← ContinuousLinearMap.integral_comp_comm _
-    (integrable_lieTestFunction_smul _ hinl _ _ v)]
-  refine integral_congr_ae (.of_forall fun g ↦ ?_)
-  have hcomm : π (1, u) (π (g, 1) v) = π (g, 1) (π (1, u) v) := by
-    simp only [← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, one_mul, mul_one]
   have hu' : π (1, u) v = v := by simpa using hv u hu
-  simp [hcomm, hu']
+  simpa [hu'] using congr($(comp_lieIntegratedOperator_restrict_inl π hπ Measure.haar u
+    (LieTestFunction.smoothApproximateIdentity I Measure.haar U)) v)
 
 end ContRepresentation

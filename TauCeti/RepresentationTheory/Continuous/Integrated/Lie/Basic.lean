@@ -67,8 +67,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 include hπ in
 /-- The integrand `y ↦ a y • π y v` of the integrated operator is integrable. -/
 theorem integrable_lieTestFunction_smul (a : LieTestFunction I G) (v : V) :
-    Integrable (fun y ↦ a y • π y v) μ :=
-  (a.continuous.smul (hπ v)).integrable_of_hasCompactSupport a.hasCompactSupport.smul_right
+    Integrable (fun y ↦ a y • π y v) μ := by
+  simpa using integrable_compactlySupported_smul π hπ μ
+    (LieTestFunction.toCompactlySupportedContinuousMap I G a) v
 
 variable [CompleteSpace V]
 
@@ -112,7 +113,7 @@ variable [LieGroup I ∞ G] [MeasurableMul G] [μ.IsMulLeftInvariant]
 theorem apply_lieIntegratedOperator (g : G) (a : LieTestFunction I G) (v : V) :
     π g (lieIntegratedOperator π hπ μ a v) =
       lieIntegratedOperator π hπ μ (LieTestFunction.leftTranslate g a) v := by
-  have h := comp_integratedOperatorCc π hπ μ g
+  have h := comp_integratedOperatorCc π hπ μ (measurePreserving_mul_left μ g)
     (f := LieTestFunction.toCompactlySupportedContinuousMap I G a)
     (f' := LieTestFunction.toCompactlySupportedContinuousMap I G
       (LieTestFunction.leftTranslate g a))

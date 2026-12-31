@@ -23,10 +23,10 @@ continuous function `f` with compact support acts on `V` by the **integrated ope
 `π(f) v = ∫ g, f g • π g v ∂μ`,
 
 a bounded operator, linear in `f`. The representation need not be bounded: by the Banach–Steinhaus
-theorem the operators `π g` are uniformly bounded for `g` in the support of `f`. If `G` is a group
-and `μ` is left invariant, then `f ↦ π(f)` turns convolution into composition, and if moreover `π`
-is unitary and `μ` is inversion invariant, then `π(f)` has the adjoint `π(f^*)` with
-`f^* g = conj (f g⁻¹)`.
+theorem the operators `π g` are uniformly bounded for `g` in the support of `f`. If `G` is a
+topological group and `μ` is left invariant, then `f ↦ π(f)` turns convolution into composition. If
+`π` is a unitary representation of a group and `μ` is inversion invariant, then `π(f)` has the
+adjoint `π(f^*)` with `f^* g = conj (f g⁻¹)`.
 
 For integrable functions and uniformly bounded representations of additive monoids the analogous
 operator is `ContRepresentation.integratedOperatorL1`.
@@ -42,11 +42,14 @@ operator is `ContRepresentation.integratedOperatorL1`.
 * `ContRepresentation.norm_integratedOperatorCc_le`: `‖π(f)‖ ≤ C * ∫ ‖f‖ dμ` when `‖π g‖ ≤ C` on
   the support of `f`.
 * `ContRepresentation.comp_integratedOperatorCc`, `ContRepresentation.integratedOperatorCc_comp`:
-  `π h ∘ π(f)` and `π(f) ∘ π h` are the operators of translates of `f`.
-* `ContRepresentation.apply_integratedOperatorCc_eq_self`: `π h` fixes `π(f) v` if `f` is invariant
-  under left translation by `h`.
-* `ContRepresentation.integratedOperatorCc_eq_comp_of_mconvolution`: `π(f ⋆ f') = π(f) ∘ π(f')`.
-* `ContRepresentation.IsUnitary.adjoint_integratedOperatorCc`: `π(f)† = π(f^*)`.
+  `π h ∘ π(f)` is the operator of a left translate of `f` if left translation by `h` preserves `μ`,
+  and `π(f) ∘ π h` is that of a right translate if right translation by `h` preserves `μ`.
+* `ContRepresentation.apply_integratedOperatorCc_eq_self`: `π h` fixes `π(f) v` if left translation
+  by `h` preserves both `f` and `μ`.
+* `ContRepresentation.integratedOperatorCc_eq_comp_of_mconvolution`: `π(f ⋆ f') = π(f) ∘ π(f')` for
+  a topological group and a left-invariant measure.
+* `ContRepresentation.IsUnitary.adjoint_integratedOperatorCc`: `π(f)† = π(f^*)` for a unitary
+  representation and an inversion-invariant measure.
 * `ContIntertwiningMap.comp_integratedOperatorCc`: intertwining maps commute with the operators.
 
 ## References
@@ -141,34 +144,38 @@ variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [Measur
   [CompleteSpace V] (π : ContRepresentation 𝕜 G V) (hπ : ∀ v, Continuous fun g ↦ π g v)
   (μ : Measure G) [IsFiniteMeasureOnCompacts μ]
 
-/-- **Left translation.** For a left-invariant measure, `π h ∘ π(f) = π(f')`, where
-`f' g = f (h⁻¹ * g)`. -/
-theorem comp_integratedOperatorCc [MeasurableMul G] [μ.IsMulLeftInvariant] (h : G)
+/-- **Left translation.** If left translation by `h` preserves `μ`, for instance if `μ` is left
+invariant, then `π h ∘ π(f) = π(f')`, where `f' g = f (h⁻¹ * g)`. -/
+theorem comp_integratedOperatorCc {h : G} (hμ : MeasurePreserving (h * ·) μ μ)
     {f f' : C_c(G, 𝕜)} (hf' : ∀ g, f' g = f (h⁻¹ * g)) :
     π h ∘L integratedOperatorCc π hπ μ f = integratedOperatorCc π hπ μ f' := by
   ext v
   rw [ContinuousLinearMap.comp_apply, integratedOperatorCc_apply, integratedOperatorCc_apply,
-    ← (π h : V →L[𝕜] V).integral_comp_comm (integrable_compactlySupported_smul π hπ μ f v),
-    ← integral_mul_left_eq_self _ h⁻¹]
-  simp [hf', ← mul_apply_eq_comp, ← map_mul]
+    ← (π h : V →L[𝕜] V).integral_comp_comm (integrable_compactlySupported_smul π hπ μ f v)]
+  conv_rhs => rw [← hμ.map_eq]
+  rw [integral_map hμ.aemeasurable
+    (hμ.map_eq.symm ▸ (integrable_compactlySupported_smul π hπ μ f' v).aestronglyMeasurable)]
+  simp [hf', mul_apply_eq_comp]
 
-/-- For a left-invariant measure, if `f` is invariant under left translation by `h`, then `π h`
-fixes every vector `π(f) v`. -/
-theorem apply_integratedOperatorCc_eq_self [MeasurableMul G] [μ.IsMulLeftInvariant] {h : G}
+/-- If left translation by `h` preserves both `μ` and `f`, then `π h` fixes every vector
+`π(f) v`. -/
+theorem apply_integratedOperatorCc_eq_self {h : G} (hμ : MeasurePreserving (h * ·) μ μ)
     {f : C_c(G, 𝕜)} (hf : ∀ g, f (h * g) = f g) (v : V) :
     π h (integratedOperatorCc π hπ μ f v) = integratedOperatorCc π hπ μ f v := by
   have hf' (g : G) : f g = f (h⁻¹ * g) := by rw [← hf (h⁻¹ * g), mul_inv_cancel_left]
-  rw [← ContinuousLinearMap.comp_apply, comp_integratedOperatorCc π hπ μ h hf']
+  rw [← ContinuousLinearMap.comp_apply, comp_integratedOperatorCc π hπ μ hμ hf']
 
-/-- **Right translation.** For a right-invariant measure, `π(f) ∘ π h = π(f')`, where
-`f' g = f (g * h⁻¹)`. -/
-theorem integratedOperatorCc_comp [MeasurableMul G] [μ.IsMulRightInvariant] (h : G)
+/-- **Right translation.** If right translation by `h` preserves `μ`, for instance if `μ` is right
+invariant, then `π(f) ∘ π h = π(f')`, where `f' g = f (g * h⁻¹)`. -/
+theorem integratedOperatorCc_comp {h : G} (hμ : MeasurePreserving (· * h) μ μ)
     {f f' : C_c(G, 𝕜)} (hf' : ∀ g, f' g = f (g * h⁻¹)) :
     integratedOperatorCc π hπ μ f ∘L π h = integratedOperatorCc π hπ μ f' := by
   ext v
-  rw [ContinuousLinearMap.comp_apply, integratedOperatorCc_apply, integratedOperatorCc_apply,
-    ← integral_mul_right_eq_self _ h⁻¹]
-  simp [hf', ← mul_apply_eq_comp, ← map_mul]
+  rw [ContinuousLinearMap.comp_apply, integratedOperatorCc_apply, integratedOperatorCc_apply]
+  conv_rhs => rw [← hμ.map_eq]
+  rw [integral_map hμ.aemeasurable
+    (hμ.map_eq.symm ▸ (integrable_compactlySupported_smul π hπ μ f' v).aestronglyMeasurable)]
+  simp [hf', mul_apply_eq_comp]
 
 /-- **Convolution acts by composition.** If `f` is the convolution `f₁ ⋆ₘ[μ] f₂` for a
 left-invariant measure `μ`, then `π(f) = π(f₁) ∘ π(f₂)`. -/

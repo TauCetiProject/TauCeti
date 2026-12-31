@@ -210,6 +210,12 @@ theorem coe_toCompactlySupportedContinuousMap (F : AdelicTestFunction I G Gf) :
     ⇑(toCompactlySupportedContinuousMap I G Gf F) = toFunction I G Gf F :=
   (rfl)
 
+/-- An adelic test function is determined by the compactly supported continuous function it
+defines. -/
+theorem toCompactlySupportedContinuousMap_injective [T2Space Gf] :
+    Injective (toCompactlySupportedContinuousMap I G Gf) :=
+  fun _ _ h ↦ ext fun p ↦ by simpa using congr($h p)
+
 end CompactlySupportedContinuousMap
 
 section Level

@@ -22,14 +22,14 @@ Let `π` be a strongly continuous representation of a topological group `G` on a
 and `m` a measure on `G` that is finite on compact sets. A locally constant function `f` with
 compact support acts on `V` by `π(f) v = ∫ g, f g • π g v ∂m`. The representation need not be
 smooth, that is, the stabilizers of vectors need not be open; if it is, then `π(f)` is the operator
-`TauCeti.HaarMeasureWithValues.integratedAction` of the Hecke algebra, by
-`TauCeti.HaarMeasureWithValues.integratedAction_ofMeasureRCLike_apply`. The main case is that of a
-locally profinite group `G`.
+`TauCeti.HaarMeasureWithValues.integratedAction` of the Hecke algebra for `G` Hausdorff and `m` left
+invariant, by `TauCeti.HaarMeasureWithValues.integratedAction_ofMeasureRCLike_apply`.
 
 If `m` is left invariant and `J` is a compact open subgroup of nonzero volume, then the normalized
 indicator `e_J = m(J)⁻¹ 1_J` acts by a projection of `V` onto the space `V^J` of `J`-fixed vectors.
-As `J` shrinks to the identity these projections tend strongly to the identity of `V`, so the
-vectors fixed by some compact open subgroup are dense.
+If `G` is locally profinite and `m` is a Haar measure, then `π(e_J) v` is arbitrarily close to a
+given vector `v` for some `J`. Hence, for `G` locally profinite, the vectors fixed by some compact
+open subgroup are dense.
 
 ## Main definitions
 
@@ -38,16 +38,19 @@ vectors fixed by some compact open subgroup are dense.
 
 ## Main results
 
-* `ContRepresentation.locallyConstantIntegratedOperator_convolution`: `π(f ⋆ f') = π(f) ∘ π(f')`.
+* `ContRepresentation.locallyConstantIntegratedOperator_convolution`: `π(f ⋆ f') = π(f) ∘ π(f')`
+  for `G` Hausdorff and `m` left invariant.
 * `ContRepresentation.isProj_locallyConstantIntegratedOperator_normalizedIndicator`: `π(e_J)` is a
-  projection onto `V^J`.
-* `ContRepresentation.IsUnitary.adjoint_locallyConstantIntegratedOperator`: `π(f)† = π(f^*)`.
+  projection onto `V^J`, for `m` left invariant and `m(J)` nonzero.
+* `ContRepresentation.IsUnitary.adjoint_locallyConstantIntegratedOperator`: `π(f)† = π(f^*)` for
+  unitary `π` and inversion-invariant `m`.
 * `ContRepresentation.IsUnitary.locallyConstantIntegratedOperator_normalizedIndicator`:
-  for unitary `π`, the projection `π(e_J)` is orthogonal.
+  for unitary `π` and left-invariant `m`, the projection `π(e_J)` is orthogonal.
 * `ContRepresentation.exists_norm_locallyConstantIntegratedOperator_normalizedIndicator_sub_lt`:
-  `π(e_J) v` is as close to `v` as we like for some `J`.
+  for `G` locally profinite and `m` a Haar measure, `π(e_J) v` is as close to `v` as we like for
+  some `J`.
 * `ContRepresentation.dense_setOf_exists_isCompact_mem_invariants_restrict`: the vectors fixed by
-  some compact open subgroup are dense.
+  some compact open subgroup are dense if `G` is locally profinite.
 
 ## References
 
@@ -88,6 +91,16 @@ theorem locallyConstantIntegratedOperator_apply (f : compactlySupported 𝕜 G �
     locallyConstantIntegratedOperator π hπ m f v =
       ∫ g, (f : LocallyConstant G 𝕜) g • π g v ∂m := by
   simp [locallyConstantIntegratedOperator_eq_integratedOperatorCc, integratedOperatorCc_apply]
+
+/-- `‖π(f)‖ ≤ C * ∫ ‖f‖ dm` when `‖π g‖ ≤ C` on a set containing the support of `f`. -/
+theorem norm_locallyConstantIntegratedOperator_le (f : compactlySupported 𝕜 G 𝕜) {K : Set G}
+    (hK : tsupport (f : LocallyConstant G 𝕜) ⊆ K) {C : ℝ}
+    (hC : ∀ g ∈ K, ‖(π g : V →L[𝕜] V)‖ ≤ C) :
+    ‖locallyConstantIntegratedOperator π hπ m f‖ ≤
+      C * ∫ g, ‖(f : LocallyConstant G 𝕜) g‖ ∂m := by
+  simpa [locallyConstantIntegratedOperator_eq_integratedOperatorCc] using
+    norm_integratedOperatorCc_le π hπ m
+      (compactlySupported.toCompactlySupportedContinuousMap 𝕜 G 𝕜 f) (by simpa using hK) hC
 
 end Basic
 
@@ -133,14 +146,15 @@ theorem isProj_locallyConstantIntegratedOperator_normalizedIndicator :
         (HeckeAlgebra.normalizedIndicator _ J hJ h).toCompactlySupported) where
   map_mem v := by
     simp only [mem_invariants_restrict, locallyConstantIntegratedOperator_eq_integratedOperatorCc]
-    exact fun u hu ↦ apply_integratedOperatorCc_eq_self π hπ m (fun g ↦ by
-      simpa using HeckeAlgebra.normalizedIndicator_apply_mul_left h hu g) v
+    exact fun u hu ↦ apply_integratedOperatorCc_eq_self π hπ m
+      (measurePreserving_mul_left m u) (fun g ↦ by
+        simpa using HeckeAlgebra.normalizedIndicator_apply_mul_left h hu g) v
   map_id v hv := by
     rw [mem_invariants_restrict] at hv
     rw [locallyConstantIntegratedOperator_normalizedIndicator_apply,
       setAverage_congr_fun J.isOpen.measurableSet (.of_forall hv)]
-    exact setAverage_const (HaarMeasureWithValues.measure_ne_zero_of_isUnit_ofMeasureRCLike h)
-      hJ.measure_lt_top.ne v
+    exact setAverage_const (J.coe_toCompactOpens hJ ▸
+      HaarMeasureWithValues.measure_ne_zero_of_isUnit_ofMeasureRCLike h) hJ.measure_lt_top.ne v
 
 /-- If `J` moves `v` by at most `ε`, then so does the projection `π(e_J)`. -/
 theorem norm_locallyConstantIntegratedOperator_normalizedIndicator_sub_le {v : V} {ε : ℝ}
@@ -149,7 +163,8 @@ theorem norm_locallyConstantIntegratedOperator_normalizedIndicator_sub_le {v : V
       (HeckeAlgebra.normalizedIndicator _ J hJ h).toCompactlySupported v - v‖ ≤ ε := by
   rw [locallyConstantIntegratedOperator_normalizedIndicator_apply, ← mem_closedBall_iff_norm]
   exact (convex_closedBall v ε).set_average_mem Metric.isClosed_closedBall
-    (HaarMeasureWithValues.measure_ne_zero_of_isUnit_ofMeasureRCLike h) hJ.measure_lt_top.ne
+    (J.coe_toCompactOpens hJ ▸
+      HaarMeasureWithValues.measure_ne_zero_of_isUnit_ofMeasureRCLike h) hJ.measure_lt_top.ne
     (ae_restrict_of_forall_mem J.isOpen.measurableSet fun g hg ↦
       mem_closedBall_iff_norm.2 (hε g hg))
     ((hπ v).continuousOn.integrableOn_compact' hJ J.isOpen.measurableSet)
@@ -195,15 +210,16 @@ end Nonarchimedean
 
 section Unitary
 
-variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [MeasurableSpace G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [NormedSpace ℝ V]
-  [CompleteSpace V] {π : ContRepresentation 𝕜 G V}
+variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [MeasurableSpace G]
+  [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [NormedSpace ℝ V] [CompleteSpace V]
+  {π : ContRepresentation 𝕜 G V}
 
 /-- **The adjoint of an integrated operator.** For a unitary representation and an
 inversion-invariant measure, `π(f)† = π(f^*)` with `f^* g = conj (f g⁻¹)`. -/
-theorem IsUnitary.adjoint_locallyConstantIntegratedOperator [OpensMeasurableSpace G]
-    [MeasurableInv G] (hu : IsUnitary π) (hπ : ∀ v, Continuous fun g ↦ π g v) (m : Measure G)
-    [IsFiniteMeasureOnCompacts m] [m.IsInvInvariant] (f : compactlySupported 𝕜 G 𝕜) :
+theorem IsUnitary.adjoint_locallyConstantIntegratedOperator [ContinuousInv G]
+    [OpensMeasurableSpace G] [MeasurableInv G] (hu : IsUnitary π)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (m : Measure G) [IsFiniteMeasureOnCompacts m]
+    [m.IsInvInvariant] (f : compactlySupported 𝕜 G 𝕜) :
     ContinuousLinearMap.adjoint (locallyConstantIntegratedOperator π hπ m f) =
       locallyConstantIntegratedOperator π hπ m (compactlySupported.involution 𝕜 G f) := by
   simp only [locallyConstantIntegratedOperator_eq_integratedOperatorCc]
@@ -212,8 +228,9 @@ theorem IsUnitary.adjoint_locallyConstantIntegratedOperator [OpensMeasurableSpac
 /-- In a unitary representation, the normalized indicator of a compact open subgroup `J` acts by the
 orthogonal projection onto the `J`-fixed vectors. -/
 theorem IsUnitary.locallyConstantIntegratedOperator_normalizedIndicator
-    [BorelSpace G] (hu : IsUnitary π) (hπ : ∀ v, Continuous fun g ↦ π g v) (m : Measure G)
-    [IsFiniteMeasureOnCompacts m] [m.IsMulLeftInvariant] {J : OpenSubgroup G}
+    [IsTopologicalGroup G] [BorelSpace G] (hu : IsUnitary π)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (m : Measure G) [IsFiniteMeasureOnCompacts m]
+    [m.IsMulLeftInvariant] {J : OpenSubgroup G}
     {hJ : IsCompact (J : Set G)}
     (h : IsUnit (HaarMeasureWithValues.ofMeasureRCLike 𝕜 m (J.toCompactOpens hJ)))
     [(π.restrict (J : Subgroup G).subtype).invariants.HasOrthogonalProjection] :
@@ -231,8 +248,8 @@ theorem IsUnitary.locallyConstantIntegratedOperator_normalizedIndicator
     inner_smul_right_eq_smul,
     ← integral_inner ((hπ v).continuousOn.integrableOn_compact' hJ J.isOpen.measurableSet),
     setIntegral_congr_fun J.isOpen.measurableSet hinner, ← setAverage_eq,
-    setAverage_const (HaarMeasureWithValues.measure_ne_zero_of_isUnit_ofMeasureRCLike h)
-      hJ.measure_lt_top.ne]
+    setAverage_const (J.coe_toCompactOpens hJ ▸
+      HaarMeasureWithValues.measure_ne_zero_of_isUnit_ofMeasureRCLike h) hJ.measure_lt_top.ne]
 
 end Unitary
 
