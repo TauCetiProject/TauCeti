@@ -121,8 +121,8 @@ private theorem single_mem_of_single_self_sub_single_self_mem [CommRing R]
   rw [diagonal_apply_eq, diagonal_apply_eq] at hpq
   exact single_mem_of_diagonal_mem I hmem hpq c
 
-/-- The off-diagonal case of `TauCeti.slIdeal_le_of_single_mem`: if `2` is invertible, a Lie ideal of
-`gl n R` containing `Eₐb` for some `a ≠ b` contains every trace-zero matrix. -/
+/-- The off-diagonal case of `TauCeti.slIdeal_le_of_single_mem`: if `2` is invertible, a Lie ideal
+of `gl n R` containing `Eₐb` for some `a ≠ b` contains every trace-zero matrix. -/
 private theorem slIdeal_le_of_single_mem_of_ne [CommRing R] (I : LieIdeal R (Matrix n n R))
     (htwo : IsUnit (2 : R)) {a b : n} (hab : a ≠ b) (hmem : single a b (1 : R) ∈ I) :
     slIdeal R n ≤ I := by
