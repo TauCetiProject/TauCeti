@@ -27,6 +27,7 @@ It is the iso-inserter of two morphisms `M^{k + 1} ⟶ ∏ j, R j`, so it is a s
 * `TauCeti.Stack.isoChain.mk`: the chain given by objects and isomorphisms.
 * `TauCeti.Stack.isoChain.exists_map_proj_eq_iff`: which families of morphisms come from a morphism
   of chains.
+* `TauCeti.Stack.isoChain.stepIso_map_obj_hom`: the isomorphisms of the pullback of a chain.
 * `TauCeti.Stack.isoChain.lift`: the morphism into the pseudofunctor of chains given by morphisms
   `a j : K ⟶ M` and `e j : a j ≫ r j ≅ a (j + 1) ≫ r j`.
 * `TauCeti.Stack.isoChain.map`: the morphism between two pseudofunctors of chains given by morphisms
@@ -165,6 +166,85 @@ lemma stepIso_hom_naturality {x y : (isoChain.{u', v'} r).obj X} (f : x ⟶ y) (
       (stepIso x j).hom ≫
         ((r j).app X).toFunctor.map (((proj.{u', v'} r j.succ).app X).toFunctor.map f) :=
   (exists_map_proj_eq_iff _).mp ⟨f, fun _ ↦ rfl⟩ j
+
+section Pullback
+
+variable {Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (x : (isoChain.{u', v'} r).obj X)
+
+/-- The `j`-th object of the pullback of a chain along `f` is the pullback of its `j`-th object. -/
+@[simp]
+lemma proj_app_obj_map_obj (j : Fin (k + 1)) :
+    ((proj.{u', v'} r j).app Y).toFunctor.obj (((isoChain.{u', v'} r).map f).toFunctor.obj x) =
+      (M.map f).toFunctor.obj (((proj.{u', v'} r j).app X).toFunctor.obj x) := (rfl)
+
+/-- The naturality isomorphisms of the projections of the pseudofunctor of chains are identities. -/
+@[simp]
+lemma proj_naturality_hom_toNatTrans_app (j : Fin (k + 1)) :
+    ((proj.{u', v'} r j).naturality f).hom.toNatTrans.app x = 𝟙 _ := by
+  let π := isoInserter.forget.{u', v'} (F := pi.{0} fun _ : Fin (k + 1) ↦ M) (H := pi.{0} R)
+    (pi.lift.{0} fun j ↦ pi.π _ j.castSucc ≫ r j) (pi.lift.{0} fun j ↦ pi.π _ j.succ ≫ r j)
+  let ρ := pi.π.{0} (fun _ : Fin (k + 1) ↦ M) j
+  -- `proj r j` is by definition `π ≫ ρ`, and the naturality isomorphisms of `π` are identities by
+  -- definition. The sources and targets of these identities agree only by unfolding, so the lemmas
+  -- are composed as terms.
+  have hπ : (π.naturality f).hom.toNatTrans.app x = 𝟙 _ := rfl
+  exact (Pseudofunctor.StrongTrans.comp_naturality_hom_app π ρ f x).trans <|
+    (congrArg₂ (· ≫ ·) ((congrArg (ρ.app Y).toFunctor.map hπ).trans
+      ((ρ.app Y).toFunctor.map_id _)) (pi.π_naturality_hom_app _ j f _)).trans
+        (Category.id_comp _)
+
+/-- The inverses of the naturality isomorphisms of the projections of the pseudofunctor of chains
+are identities. -/
+@[simp]
+lemma proj_naturality_inv_toNatTrans_app (j : Fin (k + 1)) :
+    ((proj.{u', v'} r j).naturality f).inv.toNatTrans.app x = 𝟙 _ :=
+  let e := (Cat.Hom.toNatIso ((proj.{u', v'} r j).naturality f)).app x
+  -- The source and target of `e` agree by `proj_app_obj_map_obj`, which holds by definition.
+  (Category.id_comp _).symm.trans
+    ((congrArg (· ≫ e.inv) (proj_naturality_hom_toNatTrans_app f x j).symm).trans e.hom_inv_id)
+
+-- This is not a `simp` lemma: `simp` rewrites the structure isomorphisms of chains only through
+-- `stepIso`, and the pullback functor of `isoChain r` is not in simp normal form.
+/-- The isomorphisms of the pullback of a chain along `f` are the pullbacks of its isomorphisms, up
+to the naturality isomorphisms of the `r j`. -/
+lemma stepIso_map_obj_hom (j : Fin k) :
+    (stepIso (((isoChain.{u', v'} r).map f).toFunctor.obj x) j).hom =
+      ((r j).naturality f).hom.toNatTrans.app
+          (((proj.{u', v'} r j.castSucc).app X).toFunctor.obj x) ≫
+        ((R j).map f).toFunctor.map (stepIso x j).hom ≫
+        ((r j).naturality f).inv.toNatTrans.app
+          (((proj.{u', v'} r j.succ).app X).toFunctor.obj x) := by
+  have key (i : Fin (k + 1)) :
+      ((proj.{u', v'} r i ≫ r j).naturality f).hom.toNatTrans.app x =
+        ((r j).naturality f).hom.toNatTrans.app (((proj.{u', v'} r i).app X).toFunctor.obj x) :=
+    (Pseudofunctor.StrongTrans.comp_naturality_hom_app _ (r j) f x).trans <|
+      (congrArg (· ≫ _) ((congrArg ((r j).app Y).toFunctor.map
+        (proj_naturality_hom_toNatTrans_app f x i)).trans
+          (((r j).app Y).toFunctor.map_id _))).trans (Category.id_comp _)
+  have h := congrArg (fun m ↦ m.toNatTrans.app x) ((isoChain.step.{u', v'} r j).hom.as.naturality f)
+  simp only [Cat.Hom₂.comp_app, Cat.whiskerLeft_app, Cat.whiskerRight_app,
+    step_hom_as_app_toNatTrans_app, key] at h
+  refine (Iso.eq_comp_inv ((Cat.Hom.toNatIso ((r j).naturality f)).app _)).mpr ?_ |>.trans
+    (Category.assoc _ _ _)
+  -- The morphisms of `Cat.Hom.toNatIso` are the `toNatTrans` in `h` by definition.
+  exact h
+
+/-- The inverses of the isomorphisms of the pullback of a chain, as in `stepIso_map_obj_hom`. -/
+lemma stepIso_map_obj_inv (j : Fin k) :
+    (stepIso (((isoChain.{u', v'} r).map f).toFunctor.obj x) j).inv =
+      ((r j).naturality f).hom.toNatTrans.app (((proj.{u', v'} r j.succ).app X).toFunctor.obj x) ≫
+        ((R j).map f).toFunctor.map (stepIso x j).inv ≫
+        ((r j).naturality f).inv.toNatTrans.app
+          (((proj.{u', v'} r j.castSucc).app X).toFunctor.obj x) :=
+  -- As in `stepIso_map_obj_hom`, the sources and targets agree by `proj_app_obj_map_obj`, which
+  -- holds by definition, and the morphisms of `e i` are those of the statement by definition.
+  let e (i : Fin (k + 1)) := (Cat.Hom.toNatIso ((r j).naturality f)).app
+    (((proj.{u', v'} r i).app X).toFunctor.obj x)
+  (congrArg Iso.inv (Iso.ext
+    (β := e j.castSucc ≪≫ ((R j).map f).toFunctor.mapIso (stepIso x j) ≪≫ (e j.succ).symm)
+    (stepIso_map_obj_hom f x j))).trans (Category.assoc _ _ _)
+
+end Pullback
 
 /-- A chain of length zero is a single object of `M`. -/
 instance isEquivalence_proj_app

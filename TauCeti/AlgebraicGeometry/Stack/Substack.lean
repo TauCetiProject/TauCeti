@@ -586,18 +586,16 @@ variable (f : Y.Hom X) (Z : Substack X)
 /-- The *inverse image* of a substack `Z` of `X` under `f : Y ⟶ X`: the substack of the objects of
 `Y` whose image under `f` belongs to `Z`. -/
 def comap : Substack Y where
-  prop S := (Z.prop S).inverseImage (f.app S).toFunctor
-  isClosedUnderMapObj := ⟨fun {_ _ y} hy g ↦
-    (Z.prop _).prop_of_iso (f.naturalityObjIso g y).symm (Z.map_obj hy g)⟩
-  isClosedUnderIsomorphisms := ⟨fun _ ↦ inferInstance⟩
-  isLocal := ⟨fun {_ y _} hR h ↦ Z.isLocal.prop_of_covering hR fun _ g hg ↦
-    (Z.prop _).prop_of_iso (f.naturalityObjIso g.op.toLoc y) (h g hg)⟩
+  toObjectProperty := Z.toObjectProperty.inverseImage f
+  isClosedUnderMapObj := inferInstance
+  isClosedUnderIsomorphisms := inferInstance
+  isLocal := inferInstance
 
 /-- An object belongs to the inverse image of `Z` when its image belongs to `Z`. -/
 @[simp]
 lemma comap_prop_iff {S : LocallyDiscrete Scheme.{u}ᵒᵖ} (y : Y.toSchPseudofunctor.obj S) :
     (Z.comap f).prop S y ↔ Z.prop S ((f.app S).toFunctor.obj y) :=
-  Iff.rfl
+  Z.toObjectProperty.inverseImage_prop_iff f y
 
 section OfMono
 
@@ -631,21 +629,24 @@ end OfMono
 /-- The inverse image of the largest substack is the largest substack. -/
 @[simp]
 lemma comap_top : (⊤ : Substack X).comap f = ⊤ :=
-  Substack.ext fun _ _ ↦ Iff.rfl
+  Substack.ext fun _ _ ↦ iff_of_true ((comap_prop_iff _ _ _).2 (top_prop _)) (top_prop _)
 
 /-- Taking inverse images preserves inclusions. -/
 lemma comap_mono : Monotone (comap f) := fun _ _ h ↦
-  le_iff.2 fun _ _ hy ↦ le_iff.1 h _ hy
+  le_iff.2 fun _ _ hy ↦ (comap_prop_iff _ _ _).2 (le_iff.1 h _ ((comap_prop_iff _ _ _).1 hy))
 
 /-- The inverse image under the identity is the substack itself. -/
 @[simp]
 lemma comap_id : Z.comap (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor) = Z :=
-  Substack.ext fun _ _ ↦ Iff.rfl
+  -- The components of the identity transformation are identity functors by definition.
+  Substack.ext fun _ _ ↦ comap_prop_iff _ _ _
 
 /-- The inverse image under a composite is the iterated inverse image. -/
 lemma comap_comp (g : Y'.Hom Y) :
     Z.comap (Pseudofunctor.StrongTrans.vcomp g f) = (Z.comap f).comap g :=
-  Substack.ext fun _ _ ↦ Iff.rfl
+  -- The components of `vcomp g f` are the composites of those of `g` and `f` by definition.
+  Substack.ext fun _ _ ↦ (comap_prop_iff _ _ _).trans
+    ((comap_prop_iff _ _ _).trans (comap_prop_iff _ _ _)).symm
 
 /-- The largest substack of `X` whose inverse image lies in `W`. An object belongs if every
 lift to `Y` after any change of base belongs to `W`. -/
@@ -712,9 +713,10 @@ theorem range_twoFiberProduct_fst :
     range (Y := StackInGroupoids.twoFiberProduct f Z.ι) (Stack.twoFiberProduct.fst.{u + 1, u} f Z.ι)
       (StackInGroupoids.twoFiberProduct.isFiberwiseFullyFaithful_fst f Z.ι
         Z.isFiberwiseFullyFaithful_ι) = Z.comap f :=
-  Substack.ext fun _ y ↦ (range_prop_iff _ _ y).trans ⟨fun ⟨w, ⟨e⟩⟩ ↦ (Z.prop _).prop_of_iso
-      (w.iso.symm ≪≫ (f.app _).toFunctor.mapIso e) w.snd.property,
-    fun h ↦ ⟨⟨y, ⟨_, h⟩, Iso.refl _⟩, ⟨Iso.refl _⟩⟩⟩
+  Substack.ext fun _ y ↦ (range_prop_iff _ _ y).trans ⟨fun ⟨w, ⟨e⟩⟩ ↦
+      (comap_prop_iff f Z y).2 <| (Z.prop _).prop_of_iso
+        (w.iso.symm ≪≫ (f.app _).toFunctor.mapIso e) w.snd.property,
+    fun h ↦ ⟨⟨y, ⟨_, (comap_prop_iff f Z y).1 h⟩, Iso.refl _⟩, ⟨Iso.refl _⟩⟩⟩
 
 variable {Z}
 

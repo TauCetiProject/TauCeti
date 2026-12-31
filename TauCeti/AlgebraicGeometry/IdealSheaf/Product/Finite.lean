@@ -15,6 +15,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 
 A product of ideal sheaves cutting out finite subschemes again cuts out a finite subscheme
 when the product subscheme is locally of finite type over the base.
+In particular this holds for powers (`TauCeti.isFinite_pow_subschemeι_comp`).
 -/
 
 public section
@@ -86,5 +87,14 @@ theorem isFinite_prod_subschemeι_comp {X S : Scheme.{u}} {f : X ⟶ S}
     have := hfin a (Finset.mem_insert_self a s)
     have := ih fun i hi ↦ hfin i (Finset.mem_insert_of_mem hi)
     exact (I a).isFinite_mul_subschemeι_comp (∏ i ∈ s, I i)
+
+/-- If the closed subscheme of `I` is finite over `S`, then so is that of `I ^ n`, if it is locally
+of finite type over `S`. -/
+theorem isFinite_pow_subschemeι_comp {X S : Scheme.{u}} {f : X ⟶ S} {I : X.IdealSheafData} (n : ℕ)
+    [hft : LocallyOfFiniteType ((I ^ n).subschemeι ≫ f)] (hfin : IsFinite (I.subschemeι ≫ f)) :
+    IsFinite ((I ^ n).subschemeι ≫ f) := by
+  have h := isFinite_prod_subschemeι_comp (Finset.range n) (I := fun _ ↦ I) (f := f)
+    (hft := by rwa [Finset.prod_const, Finset.card_range]) fun _ _ ↦ hfin
+  rwa [Finset.prod_const, Finset.card_range] at h
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Equalizers
+public import Mathlib.CategoryTheory.Limits.Shapes.RegularMono
 
 /-!
 # Faithfulness of conservative functors
@@ -23,11 +24,16 @@ The equalizer criterion generalizes Mathlib's
 `Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly`. Only pairs identified by every
 functor need an equalizer preserved by the family. The coequalizer criterion is its dual.
 
+A jointly faithful family detects whether a morphism factors through a regular monomorphism.
+
 ## Main results
 
 * `CategoryTheory.JointlyFaithful.of_hasCoequalizer_of_map_eq`: the joint coequalizer criterion.
 
 * `CategoryTheory.JointlyFaithful.of_hasEqualizer_of_map_eq`: the joint equalizer criterion.
+
+* `CategoryTheory.JointlyFaithful.exists_comp_eq_iff`: factorizations through a regular
+  monomorphism can be tested after applying a jointly faithful family.
 
 * `CategoryTheory.Functor.faithful_of_hasEqualizer_of_map_eq`: the equalizer criterion.
 * `CategoryTheory.Functor.faithful_of_hasCoequalizer_of_map_eq`: the coequalizer criterion.
@@ -96,6 +102,21 @@ theorem of_hasCoequalizer_of_map_eq
   intro X Y f g hfg
   obtain ⟨_, hp⟩ := h f g hfg
   exact eq_of_hasCoequalizer_of_map_eq F hF hp hfg
+
+/-- Let `u : N ⟶ P` be a regular monomorphism, for instance a monomorphism in an abelian category. A
+morphism `b : A ⟶ P` factors through `u` if and only if its image under every functor `F i` of a
+jointly faithful family factors through the image of `u`. The factorizations through the
+`(F i).map u` need not be compatible with each other, and `(F i).map u` need not be a
+monomorphism. -/
+theorem exists_comp_eq_iff {F : ∀ i, C ⥤ D i} (hF : JointlyFaithful F) {A N P : C} (u : N ⟶ P)
+    [IsRegularMono u] (b : A ⟶ P) :
+    (∃ a, a ≫ u = b) ↔ ∀ i, ∃ a, a ≫ (F i).map u = (F i).map b := by
+  refine ⟨fun ⟨a, h⟩ i ↦ ⟨(F i).map a, by rw [← Functor.map_comp, h]⟩, fun h ↦ ?_⟩
+  -- It suffices that `b` equalizes the two morphisms whose equalizer is `u`.
+  refine ⟨IsRegularMono.lift u b (hF.map_injective fun i ↦ ?_), IsRegularMono.fac u b _⟩
+  obtain ⟨a, ha⟩ := h i
+  rw [Functor.map_comp, Functor.map_comp, ← ha, Category.assoc, Category.assoc,
+    ← Functor.map_comp, ← Functor.map_comp, IsRegularMono.w]
 
 end CategoryTheory.JointlyFaithful
 
