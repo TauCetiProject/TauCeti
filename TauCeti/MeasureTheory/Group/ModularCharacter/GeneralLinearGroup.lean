@@ -16,23 +16,28 @@ import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.Topology.Algebra.Group.Conjugacy
 
 /-!
-# The general linear group and its upper-unitriangular subgroup are unimodular
+# The general linear group, its quotients and its upper-unitriangular subgroup are unimodular
 
-Let `K` be a locally compact Hausdorff field. The modular characters of `GLₙ(K)` and of its subgroup
-`N` of upper-unitriangular matrices are trivial. Consequently, if `K` is moreover
+Let `K` be a locally compact Hausdorff field. The modular characters of `GLₙ(K)`, of its quotient by
+any normal subgroup, such as the centre, and of its subgroup `N` of upper-unitriangular matrices are
+trivial. Consequently, if `K` is moreover
 second countable, as every local field is, and `GLₙ(K)` carries its Borel measurable structure,
 there is a nonzero measure on `N \ GLₙ(K)` that is finite on compact sets and invariant under right
 translation by `GLₙ(K)`. It is unique up to scaling by `Subgroup.exists_eq_smul_quotientMeasure`.
 
 The modular character of `GLₙ(K)` is trivial on commutators, hence on matrices of determinant one if
 `K` has more than two elements, and on the centre; and `gⁿ` is the product of a scalar matrix and a
-matrix of determinant one. That of `N` is invariant under conjugation by diagonal matrices, which
-rescales the transvections generating `N`. The proofs use this for infinite `K`: for a finite field
-both groups are finite.
+matrix of determinant one (`Matrix.GeneralLinearGroup.eq_one_of_forall_scalar`). The same argument
+applies to the quotients of `GLₙ(K)`, in which the images of the scalar matrices are central. The
+modular character of `N` is invariant under conjugation by diagonal matrices, which rescales the
+transvections generating `N`. The proofs use this for infinite `K`: for a finite field all these
+groups are finite.
 
 ## Main results
 
 * `Matrix.GeneralLinearGroup.modularCharacter_eq_one`: `GLₙ(K)` is unimodular.
+* `Matrix.GeneralLinearGroup.modularCharacter_quotient_eq_one`: so is its quotient by any normal
+  subgroup.
 * `TauCeti.UpperUnitriangularGroup.modularCharacter_eq_one`: so is `N`.
 * `TauCeti.UpperUnitriangularGroup.exists_smulInvariantMeasure`: the invariant measure on
   `N \ GLₙ(K)`.
@@ -53,27 +58,19 @@ variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [Local
 
 /-- **The general linear group over a locally compact field is unimodular.** -/
 theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] :
-    (modularCharacter : GL ι K →* ℝ≥0) = 1 := by
-  ext g : 1
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · rw [Subsingleton.elim g 1, map_one, map_one]
-  rcases finite_or_infinite K with hK | hK
-  · exact TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (K := ⊤) (Set.toFinite _).isCompact
-      (Subgroup.mem_top g)
-  · classical
-    obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset K)
-    obtain ⟨ha₀, ha₁⟩ : a ≠ 0 ∧ a ≠ 1 := by simpa using ha
-    have hpow : modularCharacter g ^ Fintype.card ι = 1 := by
-      let z : GL ι K := GeneralLinearGroup.scalar ι (GeneralLinearGroup.det g)
-      have hz : modularCharacter z = 1 :=
-        TauCeti.modularCharacter_eq_one_of_mem_center (TauCeti.scalar_mem_center _)
-      have hmem : g ^ Fintype.card ι * z⁻¹ ∈ commutator (GL ι K) := by
-        rw [commutator_eq_ker_det ha₀ ha₁, MonoidHom.mem_ker]
-        simp [z]
-      have h := Group.Abelianization.commutator_le_ker
-        (modularCharacter : GL ι K →* ℝ≥0).toHomUnits hmem
-      simpa [hz] using congrArg Units.val (MonoidHom.mem_ker.1 h)
-    exact (pow_eq_one_iff_of_nonneg zero_le Fintype.card_ne_zero).1 hpow
+    (modularCharacter : GL ι K →* ℝ≥0) = 1 :=
+  eq_one_of_forall_scalar fun a ↦
+    TauCeti.modularCharacter_eq_one_of_mem_center (TauCeti.scalar_mem_center a)
+
+/-- **The quotient of the general linear group over a locally compact field by any normal subgroup
+is unimodular.** -/
+theorem Matrix.GeneralLinearGroup.modularCharacter_quotient_eq_one {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (N : Subgroup (GL ι K)) [N.Normal] :
+    (modularCharacter : GL ι K ⧸ N →* ℝ≥0) = 1 :=
+  QuotientGroup.monoidHom_ext _ <| eq_one_of_forall_scalar fun a ↦
+    TauCeti.modularCharacter_eq_one_of_mem_center <|
+      Subgroup.map_center_le_center (QuotientGroup.mk'_surjective N)
+        (Subgroup.mem_map_of_mem _ (TauCeti.scalar_mem_center a))
 
 namespace TauCeti.UpperUnitriangularGroup
 

@@ -35,6 +35,8 @@ Compactness enters only through Frostman's lemma.
 
 ## Main results
 
+* `TauCeti.capacity_eq_zero_of_hausdorffMeasure_ne_top`: for `s > 0`, a set of finite
+  `s`-dimensional Hausdorff measure has zero `s`-capacity.
 * `TauCeti.le_dimH_of_capacity_ne_zero`: a set of nonzero `s`-capacity has dimension at least `s`.
 * `TauCeti.capacity_ne_zero_of_lt_dimH`: a compact set has nonzero `t`-capacity for every
   `t < dimH K`; so has a σ-compact set (`IsSigmaCompact.capacity_ne_zero_of_lt_dimH`).
@@ -60,6 +62,18 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
+/-- For `s > 0`, a set of finite `s`-dimensional Hausdorff measure in a metric space with its Borel
+σ-algebra has zero `s`-capacity. No measurability of `A` is assumed. -/
+theorem capacity_eq_zero_of_hausdorffMeasure_ne_top {X : Type*} [EMetricSpace X]
+    [MeasurableSpace X] [BorelSpace X] {s : ℝ} {A : Set X} (hs : 0 < s) (hA : μH[s] A ≠ ∞) :
+    capacity s A = 0 := by
+  refine capacity_eq_zero_iff.2 fun μ _ hμA => of_not_not fun hE => hA ?_
+  -- `μ` is a probability measure giving `Aᶜ` measure zero, so it charges `A`
+  have hμ : μ A ≠ 0 := by
+    rw [measure_of_measure_compl_eq_zero hμA, measure_univ]
+    exact one_ne_zero
+  exact hausdorffMeasure_eq_top_of_energy_ne_top hμ hs (by rwa [← energy_def])
+
 /-- A set of nonzero `s`-capacity in a metric space with its Borel σ-algebra has Hausdorff
 dimension at least `s`. For `s ≤ 0` this is trivial; for `s > 0` it is the energy criterion. No
 measurability of `A` is assumed. -/
@@ -67,11 +81,9 @@ theorem le_dimH_of_capacity_ne_zero {X : Type*} [EMetricSpace X] [MeasurableSpac
     [BorelSpace X] {s : ℝ} {A : Set X} (h : capacity s A ≠ 0) : ENNReal.ofReal s ≤ dimH A := by
   rcases le_or_gt s 0 with hs | hs
   · simp [ENNReal.ofReal_of_nonpos hs]
-  obtain ⟨μ, hμ, hμA, hμE⟩ := capacity_ne_zero_iff.1 h
-  -- `μ` is a probability measure giving `Aᶜ` measure zero, so it charges `A`
-  have hA : μ A ≠ 0 := fun h0 => by
-    simpa [h0, hμA] using measure_univ_le_add_compl (μ := μ) A
-  exact le_dimH_of_energy_ne_top hA hs (by rw [← energy_def]; exact hμE.ne)
+  refine le_dimH_of_hausdorffMeasure_eq_top ?_
+  rw [Real.coe_toNNReal _ hs.le]
+  exact of_not_not fun hA => h (capacity_eq_zero_of_hausdorffMeasure_ne_top hs hA)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {K : Set E}

@@ -147,14 +147,13 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul
                 (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
               t, endLiftBandChart.endGluingDetLineEquiv hQ' hA₁ hA₂ h' t =
                 c • endLiftBandChart.endGluingDetLineEquiv hQ hA₁ hA₂ h t := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
   have hb : endBandCoord = fun z ↦ ((endLiftCoord z).1, Int.fract (endLiftCoord z).2) :=
     funext endBandCoord_apply
   have h :=
     endLiftBandChart.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul
       continuous_cylindricalWeight.measurable contDiff_endLiftBandChart_chart
       (fun K _ hK ↦ exists_forall_le_fst_endLiftBandChart_chart_notMem K hK)
-      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
+      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
       (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (by linarith)) hM hN
       (by simpa only [endLiftBandChart_chart] using hMG) hNG
@@ -255,14 +254,13 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabi
                 (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂'))
               t, endLiftBandChart.endGluingDetLineEquiv hQ' hA₁' hA₂' h' t =
                 c • endLiftBandChart.endGluingDetLineEquiv hQ hA₁ hA₂ h t := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
   have hb : endBandCoord = fun z ↦ ((endLiftCoord z).1, Int.fract (endLiftCoord z).2) :=
     funext endBandCoord_apply
   have h :=
     endLiftBandChart.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabilizers
       continuous_cylindricalWeight.measurable contDiff_endLiftBandChart_chart
       (fun K _ hK ↦ exists_forall_le_fst_endLiftBandChart_chart_notMem K hK)
-      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
+      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
       (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (by linarith)) hM hN
       (by simpa only [endLiftBandChart_chart] using hMG) hNG

@@ -14,9 +14,10 @@ import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMap.Morph
 # Examples: degrees of composites of rational maps of projective spaces
 
 * The power map `[x_0 ^ a : ⋯ : x_d ^ a]` of `ℙ^d`, for `a ≥ 1` and `d ≥ 1`, is dominant, defined
-  everywhere and of degree `a`, and its `n`-th iterate has degree `a ^ n`.
+  everywhere and of degree `a`, and its `n`-th iterate is defined everywhere and has degree `a ^ n`.
 * Following the squaring map of `ℙ²` by the Cremona map `σ` gives a map of degree `4 = 2 * 2`.
-* The square of `σ` has degree `1`, not `4`. In particular `σ` is not a morphism.
+* The square of `σ` has degree `1`, not `4`. In particular `σ` is not a morphism, although its
+  square is defined everywhere.
 * Dominance is needed to compose: the forms of `σ` vanish identically at the constant forms
   `(0, 0, 1)`.
 -/
@@ -86,6 +87,13 @@ example {a : ℕ} (ha : 0 < a) (n : ℕ) :
   simp only [RationalMap.formsDegree_iterate_of_domain_eq_top _ (domain_powerMap I k ha),
     formsDegree_powerMap]
 
+/-- The iterates of the power map are defined everywhere. -/
+example {a : ℕ} (ha : 0 < a) (n : ℕ) :
+    have := isDominant_powerMap I k ha
+    ((powerMap I k a).iterate n).domain = ⊤ :=
+  have := isDominant_powerMap I k ha
+  RationalMap.domain_iterate_eq_top (domain_powerMap I k ha) n
+
 section Cremona
 
 variable (K : Type) [Field K]
@@ -118,6 +126,12 @@ example : (cremona K).domain ≠ ⊤ := fun h ↦ by
   rw [RationalMap.iterate_succ, RationalMap.iterate_one,
     rationalMapOfForms_cremonaForm_comp_self, RationalMap.formsDegree_id] at h2
   simp at h2
+
+/-- The square of the Cremona map of the plane is defined everywhere, although the Cremona map is
+not. -/
+example : ((cremona K).iterate 2).domain = ⊤ := by
+  rw [RationalMap.iterate_succ, RationalMap.iterate_one,
+    rationalMapOfForms_cremonaForm_comp_self, Scheme.Hom.domain_toRationalMap]
 
 /-- The forms of the Cremona map of the plane vanish identically at the constant forms
 `(0, 0, 1)`, so the constant map to the point `[0 : 0 : 1]` cannot be followed by it. -/

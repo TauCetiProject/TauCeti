@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.IntegralOrder.LeftOrder
 
-import TauCeti.LinearAlgebra.End.Restrict
 import TauCeti.RingTheory.Ideal.Extended
 
 /-!
@@ -105,15 +104,11 @@ theorem FG.isIntegral_of_mem_multiplierRing {M : Submodule R B} (hM : M.FG) (h1 
   -- The left order `O_l(M)`, which is `B₀` as an `R`-subalgebra, acts on `M` by left
   -- multiplication. By Cayley–Hamilton (Mathlib's instance `Module.End.isIntegral`),
   -- `Module.End R M` is integral over `R`.
-  let φ : M.leftOrder →ₐ[R] Module.End R M :=
-    ((Algebra.lmul R B).comp M.leftOrder.val).restrictEnd M fun x m hm ↦ by
-      rw [AlgHom.comp_apply, Subalgebra.coe_val, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
-      exact mem_leftOrder_iff.mp x.property m hm
+  let φ : M.leftOrder →ₐ[R] Module.End R M := Algebra.lsmul R R M
   -- The action is faithful, since evaluating at `1 ∈ M` recovers the multiplier.
   have hφ : Function.Injective φ := fun x y hxy ↦ by
     have h := congr_arg Subtype.val (LinearMap.congr_fun hxy ⟨1, h1⟩)
-    simp only [φ, AlgHom.coe_restrictEnd_apply, AlgHom.comp_apply, Subalgebra.coe_val,
-      Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', mul_one] at h
+    simp only [φ, Algebra.lsmul_coe, coe_leftOrder_smul, mul_one] at h
     exact Subtype.ext h
   have hbO : b ∈ M.leftOrder := by rwa [← Subalgebra.mem_toSubring, toSubring_leftOrder]
   have h : IsIntegral R (⟨b, hbO⟩ : M.leftOrder) :=

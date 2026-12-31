@@ -39,6 +39,8 @@ is the first step towards comparing the ordinals of a ground model with those of
 * `ZFSet.realize_*`: their satisfaction in the universe of sets.
 * `ZFSet.IsTransitive.realize_*`: absoluteness of all nine formulas for a transitive set.
 * `ZFClass.IsTransitive.realize_*`: absoluteness of all nine formulas for a transitive class.
+* `ZFClass.IsTransitive.isOrdinal_apply_iff`: a map between transitive classes preserving and
+  reflecting `isOrdinalFormula` preserves and reflects being a von Neumann ordinal.
 
 ## References
 
@@ -447,5 +449,17 @@ theorem IsTransitive.realize_omegaFormula (hC : C.IsTransitive) (v : Fin 1 → C
     set.omegaFormula.Realize v ↔ (v 0 : ZFSet.{u}) = ZFSet.omega := by
   rw [← hC.formula_realize_val_comp set.isDeltaZero_omegaFormula, ZFSet.realize_omegaFormula]
   rfl
+
+/-- A map between transitive classes that preserves and reflects `isOrdinalFormula` preserves
+and reflects being a von Neumann ordinal. -/
+theorem IsTransitive.isOrdinal_apply_iff (hC : C.IsTransitive) {D : ZFClass.{u}}
+    (hD : D.IsTransitive) {g : C → D}
+    (hg : ∀ x : C, set.isOrdinalFormula.Realize (g ∘ ![x]) ↔ set.isOrdinalFormula.Realize ![x])
+    (x : C) : (g x : ZFSet.{u}).IsOrdinal ↔ (x : ZFSet.{u}).IsOrdinal := by
+  have hcomp : g ∘ ![x] = ![g x] := (FinVec.map_eq g ![x]).symm
+  have h : set.isOrdinalFormula.Realize ![g x] ↔ set.isOrdinalFormula.Realize ![x] :=
+    hcomp ▸ hg x
+  simpa only [Matrix.cons_val_zero] using
+    (hD.realize_isOrdinalFormula ![g x]).symm.trans (h.trans (hC.realize_isOrdinalFormula ![x]))
 
 end ZFClass

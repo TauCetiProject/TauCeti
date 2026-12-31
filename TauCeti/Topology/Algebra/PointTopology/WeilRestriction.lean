@@ -36,7 +36,7 @@ Weil restriction. No basis, Hausdorff assumption, or field hypothesis is needed.
 
 ## References
 
-* B. Conrad, *Weil and Grothendieck approaches to adelic points*, Exercise 2.4, p. 3.
+* B. Conrad, *Weil and Grothendieck approaches to adelic points*, Example 2.4.
 -/
 
 public noncomputable section

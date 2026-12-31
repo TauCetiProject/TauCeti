@@ -444,6 +444,17 @@ section NonnegDomain
 variable {H} {x y : H.Generator} {D : Region → ℤ}
 
 variable (H) in
+/-- Four times the point measure of a domain is an integer of the parity of the boundary of the
+`α`-part of its boundary there. -/
+theorem exists_four_mul_pointMeasure_eq (D : Region → ℤ) (p : Point) :
+    ∃ m : ℤ, 4 * H.pointMeasure D p =
+      ((H.alphaArcBoundary (H.alphaBoundary D) p + 2 * m : ℤ) : ℚ) := by
+  refine ⟨D (H.alphaRight (H.alphaNext.symm p)) + D (H.alphaLeft p), ?_⟩
+  rw [pointMeasure_apply, alphaArcBoundary_apply, alphaBoundary_apply, alphaBoundary_apply]
+  push_cast
+  ring
+
+variable (H) in
 /-- At an intersection point, the boundary of the `α`-part of a nonnegative domain is bounded by
 the sum of the multiplicities at the four corners there, that is, by four times the point
 measure. -/
@@ -748,6 +759,65 @@ theorem IsDomainBetween.pointMeasure_point_eq_zero_of_maslovIndex_le (χ : Regio
   rw [← hi] at h
   simp only [↓reduceIte] at h
   linarith
+
+omit [DecidableEq Point] in
+/-- **Counted domains moving one point.** Let `D` be a nonnegative domain from `x` to `y` of
+nonnegative Euler measure and Maslov index at most one, where `x` and `y` differ only on the
+`α`-curve `a`. Then `D` has point measure zero at the common points of `x` and `y`, and point
+measure `1 / 4` at one of the two points on `a`: it has a convex corner there
+(`TauCeti.HeegaardRegionSystem.IsDomainBetween.pointMeasure_point_left_eq_inv_four_iff`). -/
+theorem IsDomainBetween.pointMeasure_eq_of_maslovIndex_le_one (χ : Region → ℤ)
+    (hD : H.IsDomainBetween x y D) (hD0 : 0 ≤ D) (he : 0 ≤ H.eulerMeasure χ D)
+    (hμ : H.maslovIndex χ x y D ≤ 1) {a : Fin n} (ha : H.point x a ≠ H.point y a)
+    (hxy : ∀ i, i ≠ a → H.point x i = H.point y i) :
+    (∀ i, i ≠ a → H.pointMeasure D (H.point x i) = 0) ∧
+      (H.pointMeasure D (H.point x a) = 4⁻¹ ∨ H.pointMeasure D (H.point y a) = 4⁻¹) := by
+  classical
+  have hsum (g : H.Generator) : H.generatorPointMeasure g D = H.pointMeasure D (H.point g a) +
+      ∑ i ∈ univ.erase a, H.pointMeasure D (H.point g i) := by
+    rw [generatorPointMeasure_apply]
+    exact (add_sum_erase _ _ (mem_univ a)).symm
+  have hrest : ∑ i ∈ univ.erase a, H.pointMeasure D (H.point y i) =
+      ∑ i ∈ univ.erase a, H.pointMeasure D (H.point x i) :=
+    sum_congr rfl fun i hi => by rw [hxy i (ne_of_mem_erase hi)]
+  rw [maslovIndex_apply, hsum x, hsum y, hrest] at hμ
+  have hxa := hD.inv_four_le_pointMeasure_point_left hD0 ha
+  have hya := hD.inv_four_le_pointMeasure_point_right hD0 ha
+  have hzero (i : Fin n) (hi : i ≠ a) : H.pointMeasure D (H.point x i) = 0 := by
+    -- The four quadrants there have even total multiplicity, which is less than two.
+    have hle : H.pointMeasure D (H.point x i) ≤
+        ∑ i ∈ univ.erase a, H.pointMeasure D (H.point x i) :=
+      single_le_sum (fun i _ => H.pointMeasure_nonneg hD0 _) (mem_erase.mpr ⟨hi, mem_univ i⟩)
+    have h₀ := H.pointMeasure_nonneg hD0 (H.point x i)
+    obtain ⟨m, hm⟩ := H.exists_four_mul_pointMeasure_eq D (H.point x i)
+    have hc : H.alphaArcBoundary (H.alphaBoundary D) (H.point x i) = 0 := by
+      rw [(isDomainBetween_iff.mp hD).1, Pi.sub_apply, H.generatorChain_point, hxy i hi,
+        H.generatorChain_point, sub_self]
+    rw [hc, zero_add] at hm
+    have h₁ : ((2 * m : ℤ) : ℚ) < 2 := by linarith
+    have h₂ : (0 : ℚ) ≤ ((2 * m : ℤ) : ℚ) := by linarith
+    norm_cast at h₁ h₂
+    obtain rfl : m = 0 := by omega
+    simpa using hm
+  refine ⟨hzero, ?_⟩
+  rw [sum_eq_zero fun i hi => hzero i (ne_of_mem_erase hi)] at hμ
+  obtain ⟨m, hm⟩ := H.exists_four_mul_pointMeasure_eq D (H.point x a)
+  obtain ⟨m', hm'⟩ := H.exists_four_mul_pointMeasure_eq D (H.point y a)
+  rw [hD.alphaArcBoundary_alphaBoundary_point_left ha] at hm
+  rw [hD.alphaArcBoundary_alphaBoundary_point_right ha] at hm'
+  have h₁ : ((-1 + 2 * m + (1 + 2 * m') : ℤ) : ℚ) ≤ 4 := by
+    rw [Int.cast_add, ← hm, ← hm']
+    linarith
+  have h₂ : (1 : ℚ) ≤ ((-1 + 2 * m : ℤ) : ℚ) := by linarith
+  have h₃ : (1 : ℚ) ≤ ((1 + 2 * m' : ℤ) : ℚ) := by linarith
+  norm_cast at h₁ h₂ h₃
+  obtain rfl | rfl : m = 1 ∨ m' = 0 := by omega
+  · left
+    rw [show (-1 + 2 * 1 : ℤ) = 1 from rfl, Int.cast_one] at hm
+    linarith
+  · right
+    rw [mul_zero, add_zero, Int.cast_one] at hm'
+    linarith
 
 end NonnegDomain
 

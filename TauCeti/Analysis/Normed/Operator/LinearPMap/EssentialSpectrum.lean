@@ -35,7 +35,9 @@ a Hilbert space the essential spectrum is the set of `z` for which `z I - A` is 
   `LinearPMap.disjoint_discreteSpectrum_essentialSpectrum`: the two parts partition the spectrum.
 * `LinearPMap.essentialSpectrum_eq_spectrum_of_preperfect`: if the spectrum has no isolated
   points, the essential spectrum is the whole spectrum.
-* `LinearPMap.isClosed_essentialSpectrum`: the essential spectrum is closed.
+* `LinearPMap.isClosed_essentialSpectrum`: the essential spectrum is closed when the geometric
+  series of every continuous endomorphism of `E` of norm less than one is summable, for instance
+  when `E` is complete.
 * `LinearPMap.discreteSpectrum_conj` and `LinearPMap.essentialSpectrum_conj`: invariance under
   conjugation by a continuous linear equivalence, in particular by a unitary.
 
@@ -133,8 +135,9 @@ theorem essentialSpectrum_eq_spectrum_of_preperfect (h : Preperfect A.spectrum) 
     A.essentialSpectrum = A.spectrum := by
   rw [essentialSpectrum, discreteSpectrum_eq_empty_of_preperfect h, sdiff_empty]
 
-/-- **The essential spectrum is closed**, since the points removed from the spectrum are
-isolated in it. -/
+/-- **The essential spectrum is closed** when the geometric series of every continuous endomorphism
+of `E` of norm less than one is summable, for instance when `E` is complete: the spectrum is then
+closed, and the points removed from it are isolated in it. -/
 theorem isClosed_essentialSpectrum [HasSummableGeomSeries (E →L[𝕜] E)] (A : E →ₗ.[𝕜] E) :
     _root_.IsClosed A.essentialSpectrum := by
   refine isClosed_iff_accPt.2 fun z hz ↦ ?_
