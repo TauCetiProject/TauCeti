@@ -26,6 +26,8 @@ form in which boundary charts of domains are modelled on `WithLp 2 (ℝ × E)`.
   basis vector.
 * `EuclideanSpace.snocLinearIsometryEquiv_symm_apply_fst`,
   `EuclideanSpace.snocLinearIsometryEquiv_symm_apply_snd`: the two components of its inverse.
+* `LinearIsometryEquiv.normalCoordinates`: split off the last coordinate and express the
+  remaining coordinates in a given normed space.
 -/
 
 public section
@@ -98,3 +100,35 @@ theorem snocLinearIsometryEquiv_symm_apply_snd (z : EuclideanSpace 𝕜 (Fin (n 
   (rfl)
 
 end EuclideanSpace
+
+namespace LinearIsometryEquiv
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {n : ℕ}
+  (b : E ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 (Fin n))
+
+/-- Split off the last coordinate as the normal direction and use `b.symm` to read the
+first `n` coordinates as a tangential vector in `E`. -/
+def normalCoordinates : EuclideanSpace 𝕜 (Fin (n + 1)) ≃ₗᵢ[𝕜] WithLp 2 (𝕜 × E) :=
+  (EuclideanSpace.snocLinearIsometryEquiv n).symm.trans (withLpProdCongr 2 (.refl 𝕜 𝕜) b.symm)
+
+@[simp]
+theorem normalCoordinates_apply_fst (z : EuclideanSpace 𝕜 (Fin (n + 1))) :
+    (b.normalCoordinates z).fst = z (Fin.last n) :=
+  (rfl)
+
+@[simp]
+theorem normalCoordinates_apply_snd (z : EuclideanSpace 𝕜 (Fin (n + 1))) :
+    (b.normalCoordinates z).snd = b.symm (WithLp.toLp 2 fun i => z i.castSucc) :=
+  (rfl)
+
+@[simp]
+theorem normalCoordinates_symm_apply_last (w : WithLp 2 (𝕜 × E)) :
+    b.normalCoordinates.symm w (Fin.last n) = w.fst := by
+  rw [← b.normalCoordinates_apply_fst, apply_symm_apply]
+
+@[simp]
+theorem normalCoordinates_symm_apply_castSucc (w : WithLp 2 (𝕜 × E)) (i : Fin n) :
+    b.normalCoordinates.symm w i.castSucc = b w.snd i := by
+  simp [normalCoordinates, withLpProdCongr_symm_apply]
+
+end LinearIsometryEquiv

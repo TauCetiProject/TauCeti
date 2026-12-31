@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
@@ -39,11 +38,12 @@ finitely generated representation is a quotient of a finite sum of such inductio
 
 ## Main results
 
-The first three are in the namespace `TauCeti.ConstantGroup.IsSplitExtension`, and the last one is
+The first four are in the namespace `TauCeti.ConstantGroup.IsSplitExtension`, and the last one is
 in the namespace `TauCeti.ConstantGroup`.
 
 * `nonempty_retract_biproduct`: a representation with a free orbit basis is a retract of a sum of
   representations in which the orbits of vectors of its weights are split off freely.
+* `exists_tensorPowRetractHull_surjective`: covers by retracts of sums of tensor powers of `U`.
 * `exists_isLeftResolution_tensorPowRetractHull`: the criterion for generation above.
 * `exists_forall_exists_isLeftResolution_tensorPowRetractHull`: the existence of `U`.
 * `exists_forall_exists_isLeftResolution_tensorPowRetractHull_semidirectProduct`: the existence of
@@ -165,6 +165,27 @@ theorem exists_forall_isFreeOrbitBasis_exists_surjective (V : FGComoduleCat.{u, 
 
 end Cover
 
+section OrbitRepresentation
+
+variable {R : Type u} [CommSemiring R] {C : Type v} [CommSemiring C] [HopfAlgebra R C] {G : Type w}
+  [CommMonoid G] {Γ : Type*} [Group Γ] [Finite Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G}
+  {s : Γ →* WithConv (C →ₐ[R] R)} (h : IsSplitExtension f s (.ofMulAction R Γ G))
+
+include h in
+/-- For every finite family `wt` of weights there is a finitely generated representation on a
+projective module with a free orbit basis with weights `wt`, namely `orbitComodule`. -/
+private theorem exists_isProjective_isFreeOrbitBasis {n : ℕ} (wt : Fin n → G) :
+    ∃ E : FGComoduleCat.{u, v, u} R C, isProjective R C E ∧
+      ∃ b : Module.Basis (Fin n × Γ) R E, IsFreeOrbitBasis f s b wt := by
+  let b := orbitBasis R (Fin n) Γ
+  let := h.orbitComodule b wt
+  -- The carrier of `of M` is by definition `M`, so `b` is a basis of it.
+  let E : FGComoduleCat.{u, v, u} R C := of (Fin n × Fin (Nat.card Γ) → R)
+  let b' : Module.Basis (Fin n × Γ) R E := b
+  exact ⟨E, (isProjective_iff E).mpr (.of_basis b'), b', h.isFreeOrbitBasis_orbitComodule b wt⟩
+
+end OrbitRepresentation
+
 section Retract
 
 variable {R : Type u} [CommRing R] {C : Type v} [CommRing C] [HopfAlgebra R C] {G : Type w}
@@ -218,6 +239,39 @@ variable {R : Type u} [CommRing R] {C : Type v} [CommRing C] [HopfAlgebra R C] {
   {s : Γ →* WithConv (C →ₐ[R] R)} (h : IsSplitExtension f s (.ofMulAction R Γ G))
 
 include h in
+/-- **Covers by sums of tensor powers.** Let `U` be a finitely generated representation of `L`, such
+that the weights which split off `U` generate `G` as a monoid, and such that the `Γ`-orbit of one
+weight vector is split off `U` freely. Then every finitely generated representation `X` is a
+quotient of a representation on a finite projective module which is a retract of a finite sum of
+tensor powers of `U` and has only weights which occur in `X`. -/
+theorem exists_tensorPowRetractHull_surjective (U : FGComoduleCat.{u, v, u} R C) {S : Set G}
+    (hS : ∀ g ∈ S, HasSplitWeight R G ((corestrict f.toCoalgHom).obj U) g)
+    (hS' : Submonoid.closure S = ⊤) {g₀ : G} (hg₀ : HasSplitOrbitWeight f s U g₀)
+    (X : FGComoduleCat.{u, v, u} R C) :
+    ∃ E : FGComoduleCat.{u, v, u} R C, isProjective R C E ∧ tensorPowRetractHull U E ∧
+      HasWeightsIn R G ((corestrict f.toCoalgHom).obj E)
+        {g | weightSpace R G ((corestrict f.toCoalgHom).obj X) g ≠ ⊥} ∧
+      ∃ p : E ⟶ X, Function.Surjective p := by
+  obtain ⟨n, wt, hwt, hcover⟩ := h.exists_forall_isFreeOrbitBasis_exists_surjective X
+  obtain ⟨E, hE, b, hb⟩ := h.exists_isProjective_isFreeOrbitBasis wt
+  choose a ha using fun i ↦ exists_hasSplitOrbitWeight_tensorPow hS hg₀ (g := g₀⁻¹ * wt i)
+    (hS' ▸ Submonoid.mem_top _)
+  simp only [mul_inv_cancel_left] at ha
+  have : Module.Projective R E := (isProjective_iff E).mp hE
+  refine ⟨E, hE,
+    (tensorPowRetractHull_iff U E).mpr ⟨Fin n, inferInstance, a,
+      h.nonempty_retract_biproduct hb _ ha⟩, ?_, hcover E b hb⟩
+  -- The carrier of `(corestrict f.toCoalgHom).obj E` is by definition that of `E`, so that `b` is a
+  -- basis of it.
+  refine Module.Basis.hasWeightsIn (V := (corestrict f.toCoalgHom).obj E) b
+    (fun q ↦ (DiagonalizableGroup.weightSpace_eq_weightSpace_corestrict_obj E _ _).le
+      (h.basis_mem_weightSpace hb q)) fun q ↦ ?_
+  have hq := hwt q.1
+  rw [Set.mem_ofPred_eq]
+  rw [← DiagonalizableGroup.weightSpace_eq_weightSpace_corestrict_obj] at hq ⊢
+  exact h.weightSpace_smul_ne_bot q.2 hq
+
+include h in
 /-- **A criterion for tensor generation.** Let `U` be a finitely generated representation of `L`,
 such that the weights which split off `U` generate `G` as a monoid, and such that the `Γ`-orbit of
 one weight vector is split off `U` freely. Then every representation `V` on a finite projective
@@ -241,30 +295,35 @@ theorem exists_isLeftResolution_tensorPowRetractHull (U : FGComoduleCat.{u, v, u
     (fun X hX ↦ ⟨hX.1, hX.2.2⟩) (fun X _ hXT ↦ ?_) V hV
     (hasWeightsIn_setOf_weightSpace_ne_bot R G _)).imp
       fun K ↦ Exists.imp fun ε hK ↦ ⟨hK.1, fun n ↦ (hK.2 n).2⟩
-  obtain ⟨n, wt, hwt, hcover⟩ := h.exists_forall_isFreeOrbitBasis_exists_surjective X
-  let b := orbitBasis R (Fin n) Γ
-  let := h.orbitComodule b wt
-  have hb : IsFreeOrbitBasis f s b wt := h.isFreeOrbitBasis_orbitComodule b wt
-  let E : FGComoduleCat.{u, v, u} R C := of (Fin n × Fin (Nat.card Γ) → R)
-  obtain ⟨p, hp⟩ := hcover E b hb
-  choose a ha using fun i ↦ exists_hasSplitOrbitWeight_tensorPow hS hg₀ (g := g₀⁻¹ * wt i)
-    (hS' ▸ Submonoid.mem_top _)
-  simp only [mul_inv_cancel_left] at ha
-  have hE : Module.Projective R E :=
-    inferInstanceAs (Module.Projective R (Fin n × Fin (Nat.card Γ) → R))
-  refine ⟨E, ⟨(isProjective_iff E).mpr hE,
-    (tensorPowRetractHull_iff U E).mpr ⟨Fin n, inferInstance, a,
-      h.nonempty_retract_biproduct hb _ ha⟩, ?_⟩, p, hp⟩
-  -- The carrier of `(corestrict f.toCoalgHom).obj E` is by definition that of `E`, so that `b` is a
-  -- basis of it.
-  refine Module.Basis.hasWeightsIn (V := (corestrict f.toCoalgHom).obj E) b
-    (fun q ↦ (DiagonalizableGroup.weightSpace_eq_weightSpace_corestrict_obj E _ _).le
-      (h.basis_mem_weightSpace hb q)) fun q ↦ ?_
-  have hq := hasWeightsIn_iff_subset.mp hXT (hwt q.1)
-  rw [Set.mem_ofPred_eq, ← DiagonalizableGroup.weightSpace_eq_weightSpace_corestrict_obj] at hq ⊢
-  exact h.weightSpace_smul_ne_bot q.2 hq
+  obtain ⟨E, hE, hUE, hEX, p, hp⟩ := h.exists_tensorPowRetractHull_surjective U hS hS' hg₀ X
+  exact ⟨E, ⟨hE, hUE, hEX.mono (hasWeightsIn_iff_subset.mp hXT)⟩, p, hp⟩
 
 end Resolution
+
+section Generator
+
+variable {R : Type u} [CommSemiring R] {C : Type v} [CommSemiring C] [HopfAlgebra R C] {G : Type w}
+  [CommMonoid G] {Γ : Type*} [Group Γ] [Finite Γ] [MulAction Γ G] {f : C →ₐc[R] MonoidAlgebra R G}
+  {s : Γ →* WithConv (C →ₐ[R] R)} (h : IsSplitExtension f s (.ofMulAction R Γ G))
+
+include h
+
+/-- If `G` is finitely generated, then there is a representation `U` on a finite projective module
+and a finite nonempty family of weights which generates `G` as a monoid, such that for each of
+these weights the `Γ`-orbit of some weight vector is split off `U` freely. -/
+theorem exists_isProjective_forall_hasSplitOrbitWeight [IsMulFG G] :
+    ∃ U : FGComoduleCat.{u, v, u} R C, isProjective R C U ∧ ∃ (n : ℕ) (wt : Fin (n + 1) → G),
+      Submonoid.closure (Set.range wt) = ⊤ ∧ ∀ i, HasSplitOrbitWeight f s U (wt i) := by
+  obtain ⟨S, hS, hwt⟩ := Monoid.exists_finite_of_isMulFG G
+  obtain ⟨n, wt₀, -, rfl⟩ := hS.fin_param
+  -- Adjoining the weight `1` makes the family of weights nonempty.
+  let wt : Fin (n + 1) → G := Fin.cons 1 wt₀
+  have hwt' : Submonoid.closure (Set.range wt) = ⊤ :=
+    top_unique (hwt ▸ Submonoid.closure_mono (Set.range_subset_iff.mpr fun i ↦ ⟨i.succ, rfl⟩))
+  obtain ⟨U, hU, b, hb⟩ := h.exists_isProjective_isFreeOrbitBasis wt
+  exact ⟨U, hU, n, wt, hwt', hb.hasSplitOrbitWeight⟩
+
+end Generator
 
 section Existence
 
@@ -288,27 +347,16 @@ theorem exists_forall_exists_isLeftResolution_tensorPowRetractHull [IsMulFG G] :
             HasWeightsIn A G ((corestrict (f.monoidAlgebraBaseChange A).toCoalgHom).obj (K.X n))
               {g | weightSpace A G
                 ((corestrict (f.monoidAlgebraBaseChange A).toCoalgHom).obj V) g ≠ ⊥} := by
-  obtain ⟨S, hS, hwt⟩ := Monoid.exists_finite_of_isMulFG G
-  obtain ⟨n, wt₀, -, rfl⟩ := hS.fin_param
-  -- Adjoining the weight `1` makes the family of weights nonempty.
-  let wt : Fin (n + 1) → G := Fin.cons 1 wt₀
-  have hwt' : Submonoid.closure (Set.range wt) = ⊤ :=
-    top_unique (hwt ▸ Submonoid.closure_mono (Set.range_subset_iff.mpr fun i ↦ ⟨i.succ, rfl⟩))
-  let b := orbitBasis R (Fin (n + 1)) Γ
-  let := h.orbitComodule b wt
-  have hb : IsFreeOrbitBasis f s b wt := h.isFreeOrbitBasis_orbitComodule b wt
-  let U : FGComoduleCat.{u, v, u} R C := of (Fin (n + 1) × Fin (Nat.card Γ) → R)
-  have hU₀ : Module.Projective R U :=
-    inferInstanceAs (Module.Projective R (Fin (n + 1) × Fin (Nat.card Γ) → R))
-  refine ⟨U, (isProjective_iff U).mpr hU₀, fun A _ _ V hV ↦ ?_⟩
-  have hU (i : Fin (n + 1)) : HasSplitOrbitWeight (f.monoidAlgebraBaseChange A)
+  obtain ⟨U, hU, n, wt, hwt, hUwt⟩ := h.exists_isProjective_forall_hasSplitOrbitWeight
+  refine ⟨U, hU, fun A _ _ V hV ↦ ?_⟩
+  have hU' (i : Fin (n + 1)) : HasSplitOrbitWeight (f.monoidAlgebraBaseChange A)
       ((AlgHom.pointsBaseChange A).comp s) ((FGComoduleCat.baseChange R C A).obj U) (wt i) :=
     -- The object `(FGComoduleCat.baseChange R C A).obj U` is by definition `A ⊗[R] U` with the
     -- comodule structure `Comodule.baseChange A`.
-    (hb.hasSplitOrbitWeight i).monoidAlgebraBaseChange A
+    (hUwt i).monoidAlgebraBaseChange A
   exact (h.monoidAlgebraBaseChange A).exists_isLeftResolution_tensorPowRetractHull
     ((FGComoduleCat.baseChange R C A).obj U) (S := Set.range wt)
-    (Set.forall_mem_range.mpr fun i ↦ (hU i).hasSplitWeight_corestrict_obj) hwt' (hU 0) V hV
+    (Set.forall_mem_range.mpr fun i ↦ (hU' i).hasSplitWeight_corestrict_obj) hwt (hU' 0) V hV
 
 end Existence
 
@@ -336,14 +384,8 @@ theorem exists_forall_exists_isLeftResolution_tensorPowRetractHull_semidirectPro
             HasWeightsIn A G ((corestrict (f.monoidAlgebraBaseChange A).toCoalgHom).obj (K.X n))
               {g | weightSpace A G
                 ((corestrict (f.monoidAlgebraBaseChange A).toCoalgHom).obj V) g ≠ ⊥} :=
-  have h : IsSplitExtension (action (DiagonalizableGroup.monoidAlgebraAut R Γ G)).coordinateInl.hom
-      ((semidirectPoint _ R).comp SemidirectProduct.inr) (.ofMulAction R Γ G) :=
-    isSplitExtension_semidirectProduct _ _ fun γ x ↦ by
-      induction x using MonoidAlgebra.induction_linear with
-      | zero => simp
-      | add x y hx hy => rw [map_add, map_add, hx, hy]
-      | single g r => simp
-  h.exists_forall_exists_isLeftResolution_tensorPowRetractHull
+  (isSplitExtension_semidirectProduct_monoidAlgebraAut R Γ
+    G).exists_forall_exists_isLeftResolution_tensorPowRetractHull
 
 end SemidirectProduct
 

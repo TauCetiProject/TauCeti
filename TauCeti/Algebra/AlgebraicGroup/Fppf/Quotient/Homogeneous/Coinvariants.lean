@@ -28,7 +28,7 @@ second lets every point of `Spec B` lift to `G` after an fppf extension of its v
 
 Both conditions hold when `G` is a geometrically reduced affine group of finite type over a field
 and `N` is linearly reductive. Then `G/N` is represented by the affine scheme `Spec B`, where
-`B` is a finitely generated algebra by the Hilbert--Nagata theorem. The subgroup `N` need not be
+`B` is a finitely generated algebra by Nagata's theorem. The subgroup `N` need not be
 normal, smooth, or connected, and the field is arbitrary. In characteristic zero reductive groups
 are linearly reductive, so the quotient of any affine group of finite type by a reductive closed
 subgroup is affine: this is the affine direction of Matsushima's criterion. More generally, in
@@ -233,7 +233,7 @@ theorem isIso_fppfHomogeneousQuotientToCoinvariantsPoints_of_isLinearlyReductive
   I.isIso_fppfHomogeneousQuotientToCoinvariantsPoints
     (toIdeal_eq_span_coinvariants_counit_eq_zero_of_isLinearlyReductive I hlr)
     (faithfullyFlat_coinvariants_of_isLinearlyReductive I hlr)
-    (I.finitePresentation_coinvariants_of_isLinearlyReductive hlr)
+    (I.finitePresentation_coinvariants_of_isGeometricallyReductive hlr.isGeometricallyReductive)
 
 /-- **The homogeneous quotient by a linearly reductive subgroup is affine.** Let `G` be a
 geometrically reduced affine group of finite type over a field and `N` a linearly reductive

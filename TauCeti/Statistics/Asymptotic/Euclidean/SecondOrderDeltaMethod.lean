@@ -41,7 +41,7 @@ true mean, such as `n Mₙ²` at mean `0`, whose limit is a multiple of a chi-sq
 ## References
 
 * A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998, Theorem 3.1
-  and Section 3.4.
+  and Section 3.3.
 -/
 
 public section

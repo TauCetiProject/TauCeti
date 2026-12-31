@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.Height.FamilyWithCentralizers.Logarithms
 public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 
-import TauCeti.Algebra.Group.Commute.Units
+import TauCeti.Algebra.Group.Action.MulDistribMulAction
 import TauCeti.Analysis.Normed.Algebra.Basic
 
 /-!
@@ -94,7 +94,6 @@ theorem exists_short_vector_commuting_with_short_vectors [Fintype ι] (g : G) (y
     rw [Representation.transport_apply, MonoidHom.comp_apply] at he
     exact he)
   rw [← hv'] at h
-  simp only [Units.conjLinear_apply] at h
-  exact (ρ g).commute_conj_iff.mp h
+  simpa only [Units.conjLinear_eq_smul, TauCeti.commute_smul_smul_iff] using h
 
 end MonoidHom

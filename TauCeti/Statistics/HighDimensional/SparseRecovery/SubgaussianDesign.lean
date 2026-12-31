@@ -32,6 +32,8 @@ the `∑_{i ≤ s} C(p, i) ≤ (e p / s)^s` such sets.
 * `TauCeti.rip_of_subgaussian`: the restricted isometry property of `n^{-1/2} X` of order `s`
   with constant `δ ∈ (0, 1)`, with probability at least `1 - 2 exp (-c δ² n)`, once
   `C δ⁻² s log (e p / s) ≤ n` and `s ≤ p`.
+* `TauCeti.rip_mul_of_subgaussian`: the same at order `a s`, for a fixed factor `a` and a fixed
+  `δ > 0`, once `C s log (e p / s) ≤ n` and `s ≤ p`; `a s` may exceed `p`.
 * `TauCeti.basisPursuit_of_subgaussian`: with probability at least `1 - 2 exp (-c n)`, every
   vector supported on a set of at most `s` coordinates is the unique basis pursuit solution for
   its measurements, once `C s log (e p / s) ≤ n` and `s ≤ p`.
@@ -217,6 +219,47 @@ theorem rip_of_subgaussian (K : ℝ≥0) :
         rw [sub_eq_add_neg L, exp_add]; ring
     _ = _ := by rw [hpow]
 
+/-- **Restricted isometry of sub-Gaussian designs at a multiple of the sparsity.** For `δ > 0` and
+a factor `a` there are constants `C, c > 0`, depending only on `K`, `a` and `δ`, such that, if the
+design `X` has independent entries, each sub-Gaussian with variance proxy `K²` and of second moment
+`1`, `s ≤ p` and `C s log (e p / s) ≤ n`, then `n^{-1/2} X` has the restricted isometry property of
+order `a s` with constant `δ` with probability at least `1 - 2 exp (-c n)`. The order `a s` may
+exceed `p`. -/
+theorem rip_mul_of_subgaussian (K : ℝ≥0) (a : ℕ) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C c : ℝ, 0 < C ∧ 0 < c ∧
+      ∀ {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) (n p s : ℕ)
+        (X : Ω → Matrix (Fin n) (Fin p) ℝ),
+        iIndepFun (fun ij : Fin n × Fin p ↦ fun ω ↦ X ω ij.1 ij.2) μ →
+        (∀ i j, HasSubgaussianMGF (fun ω ↦ X ω i j) (K ^ 2) μ) →
+        (∀ i j, ∫ ω, X ω i j ^ 2 ∂μ = 1) →
+        s ≤ p → C * s * log (exp 1 * p / s) ≤ n →
+        1 - 2 * exp (-c * n) ≤ μ.real {ω | HasRIP ((√(n : ℝ))⁻¹ • X ω) (a * s) δ} := by
+  obtain ⟨C, c, hC, hc, hrip⟩ := rip_of_subgaussian K
+  -- The constant `δ` may be decreased below `1`.
+  obtain ⟨δ', hδ', hδ1, hδδ⟩ : ∃ δ' : ℝ, 0 < δ' ∧ δ' < 1 ∧ δ' ≤ δ :=
+    ⟨min δ (1 / 2), by positivity, (min_le_right _ _).trans_lt (by norm_num), min_le_left _ _⟩
+  refine ⟨C / δ' ^ 2 * (a + 1), c * δ' ^ 2, by positivity, by positivity, ?_⟩
+  intro Ω _ μ n p s X hindep hsub hvar hsp hn
+  have : IsProbabilityMeasure μ := hindep.isProbabilityMeasure
+  -- Apply `rip_of_subgaussian` at order `r = min (a s) p`; at order `p` every vector is sparse,
+  -- so this is the restricted isometry property of order `a s`.
+  have hlog := log_exp_one_mul_div_nonneg hsp
+  have hrn : C / δ' ^ 2 * (min (a * s) p : ℕ) * log (exp 1 * p / (min (a * s) p : ℕ)) ≤ n := by
+    refine le_trans ?_ hn
+    calc C / δ' ^ 2 * (min (a * s) p : ℕ) * log (exp 1 * p / (min (a * s) p : ℕ))
+        = C / δ' ^ 2 * ((min (a * s) p : ℕ) * log (exp 1 * p / (min (a * s) p : ℕ))) :=
+          mul_assoc _ _ _
+      _ ≤ C / δ' ^ 2 * (a * (s * log (exp 1 * p / s))) :=
+          mul_le_mul_of_nonneg_left (min_mul_log_exp_one_mul_div_le hsp) (by positivity)
+      _ ≤ C / δ' ^ 2 * ((a + 1) * (s * log (exp 1 * p / s))) := by gcongr; linarith
+      _ = C / δ' ^ 2 * (a + 1) * s * log (exp 1 * p / s) := by ring
+  rw [← neg_mul]
+  refine (hrip μ n p _ X δ' hindep hsub hvar hδ' hδ1 (min_le_right _ _) hrn).trans
+    (measureReal_mono (fun ω hω ↦ ?_) (measure_ne_top _ _))
+  have hω' : HasRIP ((√(n : ℝ))⁻¹ • X ω) (min (a * s) (Fintype.card (Fin p))) δ' := by
+    rwa [Fintype.card_fin]
+  exact (hasRIP_min_card_iff.1 hω').mono le_rfl hδδ
+
 /-- **Exact recovery from sub-Gaussian designs.** There are constants `C, c > 0` depending only
 on `K` such that, if the design `X` has independent entries, each sub-Gaussian with variance
 proxy `K²` and of second moment `1`, `s ≤ p` and `C s log (e p / s) ≤ n`, then with probability
@@ -233,41 +276,14 @@ theorem basisPursuit_of_subgaussian (K : ℝ≥0) :
         1 - 2 * exp (-c * n) ≤ μ.real {ω | ∀ S : Finset (Fin p), S.card ≤ s →
           ∀ β : EuclideanSpace ℝ (Fin p), (∀ j ∉ S, β j = 0) →
             ∀ b, IsBasisPursuitSolution (X ω) (toEuclideanLin (X ω) β) b ↔ b = β} := by
-  obtain ⟨C, c, hC, hc, hrip⟩ := rip_of_subgaussian K
-  refine ⟨32 * C, c / 16, by positivity, by positivity, ?_⟩
-  intro Ω _ μ n p s X hindep hsub hvar hsp hn
+  -- Restricted isometry of order `2s` with constant `1/4` gives the restricted nullspace property.
+  obtain ⟨C, c, hC, hc, hrip⟩ :=
+    rip_mul_of_subgaussian K 2 (δ := 1 / 4) (by norm_num)
+  refine ⟨C, c, hC, hc, fun μ n p s X hindep hsub hvar hsp hn ↦ ?_⟩
   have : IsProbabilityMeasure μ := hindep.isProbabilityMeasure
-  -- Apply `rip_of_subgaussian` at order `r = min (2s) p` with `δ = 1/4`; at order `p` every
-  -- vector is sparse, so this is the restricted isometry property of order `2s`.
-  set r := min (2 * s) p with hr_def
-  have hrp : r ≤ p := min_le_right _ _
-  have hrn : C / (1 / 4) ^ 2 * r * log (exp 1 * p / r) ≤ n := by
-    refine le_trans ?_ hn
-    rcases Nat.eq_zero_or_pos s with rfl | hs
-    · simp [hr_def]
-    have hs' : (0 : ℝ) < s := by exact_mod_cast hs
-    have hsr : (s : ℝ) ≤ r := by exact_mod_cast le_min (by omega) hsp
-    have hr2s : (r : ℝ) ≤ 2 * s := by exact_mod_cast min_le_left (2 * s) p
-    have hrp' : (r : ℝ) ≤ p := by exact_mod_cast hrp
-    have hr0 : (0 : ℝ) < r := hs'.trans_le hsr
-    have hlog : 0 ≤ log (exp 1 * p / r) :=
-      zero_le_one.trans (one_le_log_exp_one_mul_div hr0 hrp')
-    have hp : (0 : ℝ) < p := hr0.trans_le hrp'
-    have hmono : log (exp 1 * p / r) ≤ log (exp 1 * p / s) :=
-      log_le_log (div_pos (by positivity) hr0)
-        (div_le_div_of_nonneg_left (by positivity) hs' hsr)
-    calc C / (1 / 4) ^ 2 * r * log (exp 1 * p / r) = 16 * C * (r * log (exp 1 * p / r)) := by
-          ring
-      _ ≤ 16 * C * (2 * s * log (exp 1 * p / s)) := by gcongr
-      _ = 32 * C * s * log (exp 1 * p / s) := by ring
-  have hR := hrip μ n p r X (1 / 4) hindep hsub hvar (by norm_num) (by norm_num) hrp hrn
-  refine le_trans (le_of_eq ?_) (hR.trans (measureReal_mono (fun ω hω ↦ ?_) (measure_ne_top _ _)))
-  · ring_nf
-  have h2s : HasRIP ((√(n : ℝ))⁻¹ • X ω) (2 * s) (1 / 4) :=
-    (hasRIP_def _ _ _).2 fun x hx ↦ (hasRIP_def _ _ _).1 hω x
-      (le_min hx (hammingNorm_le_card_fintype.trans_eq (Fintype.card_fin p)))
-  intro S hS β hβ b
+  refine (hrip μ n p s X hindep hsub hvar hsp hn).trans
+    (measureReal_mono (fun ω hω S hS β hβ b ↦ ?_) (measure_ne_top _ _))
   exact (hasRestrictedNullspace_iff_basisPursuit (X ω) S).1
-    (hasRestrictedNullspace_of_rip (X ω) (by norm_num) h2s S hS) β hβ b
+    (hasRestrictedNullspace_of_rip (X ω) (by norm_num) hω S hS) β hβ b
 
 end TauCeti

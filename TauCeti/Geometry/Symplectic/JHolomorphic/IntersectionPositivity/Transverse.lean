@@ -1,0 +1,247 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IntersectionIndex
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Homological
+public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
+public import TauCeti.Geometry.Symplectic.Manifold.Orientation
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Smooth
+import TauCeti.Analysis.Calculus.FDeriv.Prod.Difference
+import TauCeti.Geometry.Manifold.Complex.CoordinateDisc
+import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
+import TauCeti.Geometry.Manifold.Degree.Homological
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.MFDeriv.ModelProd
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.EulerClass
+import TauCeti.Geometry.Symplectic.Manifold.Orientation.PreferredChart
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod.Bijective
+
+/-!
+# Transverse intersections of pseudoholomorphic curves have index one
+
+Let `X` be a four-manifold with an almost complex structure `J`, oriented by `J`, and let
+`f : S₁ → X` and `g : S₂ → X` be continuous maps from Riemann surfaces with `f a = g b`. If `f` is
+`J`-holomorphic at `a`, `g` is `J`-holomorphic at `b`, and the two tangent planes `df(T_a S₁)` and
+`dg(T_b S₂)` together span the tangent space of `X`, then the intersection index
+(`TauCeti.HomologicalOrientation.intersectionIndex`) of `f` and `g` at `(a, b)` is `1`
+(`TauCeti.intersectionIndex_eq_one_of_range_mfderiv_sup_eq_top`). The two maps need only be
+differentiable at the one point. With `g = f` and `a ≠ b` this computes the index of a transverse
+double point of one curve.
+
+**The proof.** Read the maps in coordinate discs `ℂ → S₁` and `ℂ → S₂` about `a` and `b` and in a
+chart of `X` at `f a`, where the structure `J` at that point becomes a constant structure `K` on the
+model space `E`. The two curves become maps `A, B : ℂ → E` with derivatives at `0` complex linear
+for `K`, and the index is the local index at `0` of `(z, w) ↦ A z - B w`. The derivative
+`(z, w) ↦ A' z - B' w` of this map is complex linear, and by transversality it is an isomorphism, so
+it preserves the complex orientations.
+
+## Main results
+
+* `TauCeti.intersectionIndex_eq_one_of_range_mfderiv_sup_eq_top`: a transverse intersection of two
+  pseudoholomorphic curves in dimension four has intersection index `1`.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS
+  Colloquium Publications 52, 2012, Section 2.6 and Appendix E.
+-/
+
+public section
+
+noncomputable section
+
+open Filter Module Set Topology TopologicalSpace
+open scoped Manifold ContDiff TauCeti.ComplexManifold
+
+namespace TauCeti
+
+open SmoothAlmostComplexStructure TauCeti.Manifold
+
+section Model
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- The product of the complex orientation of `ℂ` and the constant orientation given by
+multiplication by `i` induces the product of the canonical homological orientations. -/
+private theorem toHomologicalOrientation_prod_model_ofComplexModule :
+    (((ofComplexManifold ℂ ℂ).orientation Complex.finrank_real_complex).prod
+      (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ))
+        ((AlmostComplexStructure.ofComplexModule ℂ).orientation Complex.finrank_real_complex)
+          (by simp))).toHomologicalOrientation (n := 3) (by simp) =
+      (complexHomologicalOrientation ℂ).prod Complex.finrank_real_complex
+        (complexHomologicalOrientation ℂ) := by
+  have h : Manifold.Orientation.model (I := 𝓘(ℝ, ℂ))
+      ((AlmostComplexStructure.ofComplexModule ℂ).orientation Complex.finrank_real_complex)
+        (by simp) = (ofComplexManifold ℂ ℂ).orientation Complex.finrank_real_complex := by
+    ext x
+    rw [orientationAt_orientation, Manifold.Orientation.orientationAt_model,
+      ofComplexManifold_self_eq_constSmooth,
+      AlmostComplexStructure.constSmooth_almostComplexStructureAt]
+    -- The two sides differ only in reading `ℂ` as its own tangent space at `x`.
+    rfl
+  rw [h, Manifold.Orientation.toHomologicalOrientation_prod Complex.finrank_real_complex
+    Complex.finrank_real_complex, toHomologicalOrientation_orientation_ofComplexManifold]
+
+/-- **The difference of two transverse complex discs has local index one.** Let `A, B : ℂ → E` be
+continuous maps into a real four-dimensional space with a complex structure `K`, differentiable at
+`0` with complex linear derivatives whose ranges span `E`. Then `(z, w) ↦ A z - B w` has local index
+`1` at the origin, for the complex orientations. -/
+private theorem localIndex_sub_eq_one (hE : finrank ℝ E = 4) (K : AlmostComplexStructure E)
+    {A B : C(ℂ, E)} (hA : IsPseudoholomorphicAt (ofComplexManifold ℂ ℂ) K.constSmooth A 0)
+    (hB : IsPseudoholomorphicAt (ofComplexManifold ℂ ℂ) K.constSmooth B 0)
+    (h : (fderiv ℝ A 0).range ⊔ (fderiv ℝ B 0).range = ⊤) :
+    ((complexHomologicalOrientation ℂ).prod Complex.finrank_real_complex
+      (complexHomologicalOrientation ℂ)).localIndex
+        ((K.constSmooth.orientation hE).toHomologicalOrientation hE)
+        (A.comp .fst - B.comp .snd) 0 = 1 := by
+  let D : C(ℂ × ℂ, E) := A.comp .fst - B.comp .snd
+  have hDapp (z w : ℂ) : D (z, w) = A z - B w := by simp [D]
+  -- The derivatives `A'` and `B'` of the two discs are complex linear.
+  rw [ofComplexManifold_self_eq_constSmooth, isPseudoholomorphicAt_constSmooth_iff,
+    isConstStructureJHolomorphicAt_iff] at hA hB
+  obtain ⟨A', hA', hAK⟩ := hA
+  obtain ⟨B', hB', hBK⟩ := hB
+  rw [hA'.fderiv, hB'.fderiv] at h
+  have hD : HasFDerivAt D (A'.coprod (-B')) ((0 : ℂ), (0 : ℂ)) :=
+    (HasFDerivAt.comp_fst_sub_comp_snd (q := ((0 : ℂ), (0 : ℂ))) hA' hB').congr_of_eventuallyEq
+      (.of_forall fun p ↦ hDapp p.1 p.2)
+  have hD₁ : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, E) (fun z ↦ D (z, 0)) 0 = A' := by
+    simp only [mfderiv_eq_fderiv, hDapp]
+    exact (hA'.sub_const (B 0)).fderiv
+  have hD₂ : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, E) (fun z ↦ D (0, z)) 0 = -B' := by
+    simp only [mfderiv_eq_fderiv, hDapp]
+    exact (hB'.const_sub (A 0)).fderiv
+  -- By transversality the derivative of the difference is injective.
+  have hinj : Function.Injective (A'.coprod (-B')) :=
+    (ContinuousLinearMap.injective_coprod_neg_iff _ _).2
+      (ContinuousLinearMap.injective_coprod_of_range_sup_eq_top (by simp [hE]) h)
+  have ho := (ofComplexManifold ℂ ℂ).isOrientationPreservingAt_prod_model_orientation
+    Complex.finrank_real_complex (AlmostComplexStructure.ofComplexModule ℂ)
+    Complex.finrank_real_complex (J₂ := K.constSmooth) (show finrank ℝ E = 2 + 2 from hE) (τ := D)
+    (x := 0) (v := 0) (fun w ↦ ?_) (fun ν ↦ ⟨0, ?_⟩) ?_
+  · rw [← toHomologicalOrientation_prod_model_ofComplexModule]
+    exact (Manifold.Orientation.localIndex_toHomologicalOrientation _ hE _ _ D
+      ho.isInvertible_mfderiv).trans
+        (Manifold.Orientation.orientationSign_of_isOrientationPreservingAt ho)
+  · -- Tangent vectors of `ℂ` and of `E` are elements of `ℂ` and `E` by definition.
+    have hw (v : ℂ) : A' (Complex.I • v) = K (A' v) := by
+      rw [← AlmostComplexStructure.ofComplexModule_apply (V := ℂ)]
+      exact (isComplexLinearMap_iff_apply _ _ _).1 hAK v
+    simp only [hD₁, ofComplexManifold_apply_tangentSpace]
+    exact (hw w).trans (K.constSmooth_apply _ _).symm
+  · -- Tangent vectors of `ℂ` and of `E` are elements of `ℂ` and `E` by definition.
+    have hν (v : ℂ) : K (-B' v) = -B' (AlmostComplexStructure.ofComplexModule ℂ v) := by
+      rw [map_neg, neg_inj]
+      exact ((isComplexLinearMap_iff_apply _ _ _).1 hBK v).symm
+    rw [hD₂, map_zero, eq_comm, sub_eq_zero]
+    exact (K.constSmooth_apply _ _).trans (hν ν)
+  · rw [mfderiv_modelProd_eq_fderiv, hD.fderiv]
+    exact hinj
+
+end Model
+
+section Index
+
+variable {E X : Type} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace X] [T2Space X] [ChartedSpace H X] [ChartedSpace E X] [IsManifold I ∞ X]
+  {J : SmoothAlmostComplexStructure I X}
+  {S₁ S₂ : Type} [TopologicalSpace S₁] [T2Space S₁] [ChartedSpace ℂ S₁] [IsManifold 𝓘(ℂ) ∞ S₁]
+  [TopologicalSpace S₂] [T2Space S₂] [ChartedSpace ℂ S₂] [IsManifold 𝓘(ℂ) ∞ S₂]
+  [ChartedSpace (ℂ × ℂ) (S₁ × S₂)]
+
+omit [T2Space X] [ChartedSpace E X] [IsManifold I ∞ X] [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- Reading a map from a surface in a coordinate disc `ψ` and in a chart of the target whose
+derivative is the identity does not change the range of its derivative. -/
+private theorem range_fderiv_comp_disc {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
+    {u : S → X} {ψ : ℂ → S} {Φ : X → E}
+    (hΦ : HasMFDerivAt I 𝓘(ℝ, E) Φ (u (ψ 0)) (ContinuousLinearMap.id ℝ E))
+    (hu : MDifferentiableAt 𝓘(ℝ, ℂ) I u (ψ 0)) (hψ : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ψ 0)
+    (hi : Function.Injective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ψ 0)) :
+    (fderiv ℝ (Φ ∘ u ∘ ψ) 0).range = ((mfderiv 𝓘(ℝ, ℂ) I u (ψ 0)).range : Submodule ℝ E) := by
+  -- By definition the tangent spaces of `ℂ` and `S` are `ℂ`, and those of `X` and `E` are `E`. So
+  -- the derivatives of `u` and `ψ` are maps `u'` and `ψ'` of these spaces, to which
+  -- `ContinuousLinearMap.id_comp` and the lemmas on ranges apply.
+  let u' : ℂ →L[ℝ] E := mfderiv 𝓘(ℝ, ℂ) I u (ψ 0)
+  let ψ' : ℂ →L[ℝ] ℂ := mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ψ 0
+  have h : HasFDerivAt (Φ ∘ u ∘ ψ) (u' ∘L ψ') 0 :=
+    ((HasMFDerivAt.comp (I' := I) (g := Φ) (0 : ℂ) hΦ
+      (hu.hasMFDerivAt.comp (0 : ℂ) hψ.hasMFDerivAt)).congr_mfderiv
+        (ContinuousLinearMap.id_comp (u' ∘L ψ'))).hasFDerivAt
+  have hs : Function.Surjective ψ' :=
+    (LinearMap.injective_iff_surjective (f := ψ'.toLinearMap)).1 hi
+  rw [h.fderiv]
+  exact LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 hs)
+
+/-- **A transverse intersection of pseudoholomorphic curves has index one.** Let `X` be a
+four-manifold with an almost complex structure `J`, and let `f` and `g` be continuous maps from
+Riemann surfaces to `X` with `f a = g b`. Suppose that `f` is `J`-holomorphic at `a` and `g` at `b`,
+and that the ranges of the two derivatives together span the tangent space of `X`. Then the
+intersection index of `f` and `g` at `(a, b)`, for the complex orientations, is `1`. -/
+theorem intersectionIndex_eq_one_of_range_mfderiv_sup_eq_top (hE : finrank ℝ E = 4) {f : C(S₁, X)}
+    {g : C(S₂, X)} {a : S₁} {b : S₂} (hab : f a = g b)
+    (hf : IsPseudoholomorphicAt (ofComplexManifold ℂ S₁) J f a)
+    (hg : IsPseudoholomorphicAt (ofComplexManifold ℂ S₂) J g b)
+    (h : ((mfderiv 𝓘(ℝ, ℂ) I f a).range : Submodule ℝ E) ⊔ (mfderiv 𝓘(ℝ, ℂ) I g b).range = ⊤) :
+    ((complexHomologicalOrientation S₁).prod Complex.finrank_real_complex
+      (complexHomologicalOrientation S₂)).intersectionIndex
+        ((J.orientation hE).toHomologicalOrientation hE) (f.comp .fst) (g.comp .snd) (a, b) =
+      1 := by
+  have : IsManifold 𝓘(ℝ, ℂ) ∞ S₁ := .restrictScalars ℝ (𝕜' := ℂ) inferInstance
+  have : IsManifold 𝓘(ℝ, ℂ) ∞ S₂ := .restrictScalars ℝ (𝕜' := ℂ) inferInstance
+  obtain ⟨ψ₁, hψ₁, rfl, -, hJψ₁, hi₁⟩ :=
+    exists_isOpenEmbedding_isPseudoholomorphicAt_zero a univ_mem
+  obtain ⟨ψ₂, hψ₂, rfl, -, hJψ₂, hi₂⟩ :=
+    exists_isOpenEmbedding_isPseudoholomorphicAt_zero b univ_mem
+  let K : AlmostComplexStructure E := J.almostComplexStructureAt (f (ψ₁ 0))
+  -- The preferred chart of `X` at `f a`, cut off away from that point.
+  obtain ⟨F, hΦ⟩ := exists_contMDiffMap_eventuallyEq_extChartAt (I := I) (f (ψ₁ 0))
+  let Φ : C(X, E) := ⟨F, F.contMDiff.continuous⟩
+  have hdΦ : HasMFDerivAt I 𝓘(ℝ, E) Φ (f (ψ₁ 0)) (ContinuousLinearMap.id ℝ E) :=
+    (hasMFDerivAt_extChartAt_self _).congr_of_eventuallyEq hΦ
+  have hJΦ : IsPseudoholomorphicAt J K.constSmooth Φ (f (ψ₁ 0)) :=
+    isPseudoholomorphicAt_of_eventuallyEq_extChartAt hΦ
+  have hdΦ₂ : HasMFDerivAt I 𝓘(ℝ, E) Φ (g (ψ₂ 0)) (ContinuousLinearMap.id ℝ E) := hab ▸ hdΦ
+  have hJΦ₂ : IsPseudoholomorphicAt J K.constSmooth Φ (g (ψ₂ 0)) := hab ▸ hJΦ
+  -- The two curves, read in the discs and in the chart of `X`. The coercion to functions of a
+  -- composite of `ContinuousMap`s is the composite of the coercions, by definition.
+  have hA : IsPseudoholomorphicAt (ofComplexManifold ℂ ℂ) K.constSmooth (Φ.comp (f.comp ψ₁)) 0 :=
+    IsPseudoholomorphicAt.comp (v := Φ) (u := f ∘ ψ₁) hJΦ (hf.comp hJψ₁)
+  have hB : IsPseudoholomorphicAt (ofComplexManifold ℂ ℂ) K.constSmooth (Φ.comp (g.comp ψ₂)) 0 :=
+    IsPseudoholomorphicAt.comp (v := Φ) (u := g ∘ ψ₂) hJΦ₂ (hg.comp hJψ₂)
+  have hspan : (fderiv ℝ (Φ.comp (f.comp ψ₁)) 0).range ⊔
+      (fderiv ℝ (Φ.comp (g.comp ψ₂)) 0).range = ⊤ :=
+    (congrArg₂ _ (range_fderiv_comp_disc hdΦ hf.mdifferentiableAt hJψ₁.mdifferentiableAt hi₁)
+      (range_fderiv_comp_disc hdΦ₂ hg.mdifferentiableAt hJψ₂.mdifferentiableAt hi₂)).trans h
+  -- The index does not change when the curves are read in the discs.
+  have hdisc := ((complexHomologicalOrientation S₁).prod Complex.finrank_real_complex
+    (complexHomologicalOrientation S₂)).intersectionIndex_comap
+    ((J.orientation hE).toHomologicalOrientation hE) hE (hψ₁.prodMap hψ₂) .id
+    (f := f.comp .fst) (g := g.comp .snd) (f' := (f.comp ψ₁).comp .fst)
+    (g' := (g.comp ψ₂).comp .snd) (w := (0, 0)) (.of_forall (by simp)) (.of_forall (by simp))
+  rw [HomologicalOrientation.comap_id, HomologicalOrientation.comap_prodMap_prod hψ₁ hψ₂,
+    comap_complexHomologicalOrientation_of_isPseudoholomorphicAt hψ₁ hJψ₁ hi₁,
+    comap_complexHomologicalOrientation_of_isPseudoholomorphicAt hψ₂ hJψ₂ hi₂,
+    Prod.map_apply] at hdisc
+  -- In the chart of `X` it is the local index of the difference of the two discs.
+  let φ : OpenPartialHomeomorph X E := (chartAt H (f (ψ₁ 0))).transHomeomorph I.toHomeomorph
+  have hf₀ : (f.comp ψ₁).comp .fst ((0 : ℂ), (0 : ℂ)) = f (ψ₁ 0) := by simp
+  have hchart := ((complexHomologicalOrientation ℂ).prod Complex.finrank_real_complex
+    (complexHomologicalOrientation ℂ)).intersectionIndex_eq_localIndex_comp_sub
+    ((J.orientation hE).toHomologicalOrientation hE) (f := (f.comp ψ₁).comp .fst)
+    (g := (g.comp ψ₂).comp .snd) (p := (0, 0)) hE
+    ((K.constSmooth.orientation hE).toHomologicalOrientation hE) (φ := φ) (Φ := Φ)
+    (by rw [hf₀]; simp [φ]) (by rw [hf₀]; exact hΦ.trans (.of_eq (by ext; simp [φ])))
+    (by rw [hf₀]; exact localIndex_orientation_eq_one_of_eventuallyEq_extChartAt hE hΦ)
+    (by simpa using hab)
+  rw [← hdisc, hchart, ← ContinuousMap.comp_assoc Φ, ← ContinuousMap.comp_assoc Φ,
+    Prod.mk_zero_zero]
+  exact localIndex_sub_eq_one hE K hA hB hspan
+
+end Index
+
+end TauCeti

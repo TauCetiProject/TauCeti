@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Quotient
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Bialgebra.Hom.Descend
 
 /-!
@@ -33,6 +34,7 @@ of a `TauCeti.HopfIdeal`, use `Bialgebra.Quotient.liftBialgHom I.toIdeal` direct
 
 ## Main results
 
+* `Bialgebra.Quotient.ker_mkBialgHom`: the kernel of the quotient morphism `H → H ⧸ J` is `J`.
 * `Bialgebra.Quotient.liftBialgHom_injective`: the induced morphism is injective when `J` contains
   the kernel of `f`.
 
@@ -58,6 +60,14 @@ variable [(J.restrictScalars R).IsCoideal]
 theorem mkBialgHom_toAlgHom :
     (mkBialgHom (R := R) J).toAlgHom = Ideal.Quotient.mkₐ R J := rfl
 
+/-- The linear map underlying the quotient bialgebra morphism is the quotient map. -/
+@[simp]
+theorem mkBialgHom_toCoalgHom_toLinearMap :
+    ((mkBialgHom (R := R) J).toCoalgHom : H →ₗ[R] H ⧸ J) =
+      (Ideal.Quotient.mkₐ R J).toLinearMap := by
+  rw [← CoalgHom.toLinearMap_eq_ofClass, BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
+    mkBialgHom_toAlgHom]
+
 /-- The quotient bialgebra morphism is surjective. -/
 theorem mkBialgHom_surjective : Function.Surjective (mkBialgHom (R := R) J) := by
   intro q
@@ -69,6 +79,12 @@ theorem ker_mkBialgHom_toLinearMap :
     LinearMap.ker ((mkBialgHom (R := R) J).toCoalgHom : H →ₗ[R] H ⧸ J) = J.restrictScalars R := by
   ext x
   simp [Ideal.Quotient.eq_zero_iff_mem]
+
+/-- The kernel of the ring homomorphism underlying the quotient bialgebra morphism by `J` is `J`. -/
+@[simp]
+theorem ker_mkBialgHom : RingHom.ker (mkBialgHom (R := R) J : H →+* H ⧸ J) = J := by
+  ext x
+  simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem]
 
 /-- The ring homomorphism underlying the quotient bialgebra morphism is surjective. -/
 instance instRingHomSurjectiveMkBialgHom :

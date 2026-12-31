@@ -249,38 +249,24 @@ theorem exists_mem_smul_eq_of_adj_stdLattice {S : Subgroup SL(2, O)}
   obtain ⟨h, hh⟩ := exists_specialLinearGroup_smul_eq_of_ne_zero (by simp) hv0 hw0
   obtain ⟨g, hg, rfl⟩ := Subgroup.mem_map.1 (hS ▸ Subgroup.mem_top h)
   refine ⟨g, hg, ?_⟩
-  -- Translate the representative `M` of `y` by `g`, which fixes the standard lattice `L`.
   set L := stdLattice O K (Fin 2)
   set g' := SpecialLinearGroup.toLin' (SpecialLinearGroup.map (algebraMap O K) g)
-  have hL : g' • (L : Submodule O (Fin 2 → K)) = L := by
-    rw [← fullLattices.val_linearEquiv_smul, toLin'_smul_stdLattice_eq_iff.2 ⟨g, rfl⟩]
-  obtain ⟨M, hM⟩ : ∃ M : fullLattices O K (Fin 2 → K),
-      (M : Submodule O (Fin 2 → K)) = neighborEquiv L ⟨y, hy⟩ :=
-    ⟨⟨_, mem_fullLattices.2 (Submodule.IsFullLattice.of_maximalIdeal_smul_le K
-      (neighborEquiv L ⟨y, hy⟩).property.1.le (neighborEquiv L ⟨y, hy⟩).property.2.le)⟩, rfl⟩
-  have hMy : mk M = y := (congrArg mk (Subtype.ext hM)).trans (mk_neighborEquiv_apply L ⟨y, hy⟩)
-  have h₁ : maximalIdeal O • (L : Submodule O (Fin 2 → K)) < (g' • M : fullLattices O K _) := by
-    rw [fullLattices.val_linearEquiv_smul, ← hL, Submodule.ideal_smul_pointwise_smul,
-      Submodule.pointwise_smul_lt_pointwise_smul_iff, hM]
-    exact (neighborEquiv L ⟨y, hy⟩).property.1
-  have h₂ : ((g' • M : fullLattices O K _) : Submodule O (Fin 2 → K)) < L := by
-    rw [fullLattices.val_linearEquiv_smul, ← hL, Submodule.pointwise_smul_lt_pointwise_smul_iff, hM]
-    exact (neighborEquiv L ⟨y, hy⟩).property.2
-  rw [← hMy, smul_mk]
-  -- Both `g M` and the representative of `z` contain the vector `w`.
+  have hgL : g' • L = L := toLin'_smul_stdLattice_eq_iff.2 ⟨g, rfl⟩
+  let y' : (graph O K (Fin 2 → K)).neighborSet (mk L) := ⟨g' • y, by
+    simpa only [SimpleGraph.mem_neighborSet, smul_mk, hgL] using (graph_adj_smul_iff g').2 hy⟩
+  -- The representatives of the translated neighbour and of `z` both contain `w`.
   refine congrArg Subtype.val (eq_of_mem_neighborEquiv (by simp)
     (mt algebraMap_comp_mem_maximalIdeal_smul_stdLattice.1 hw0)
-    (y := ⟨mk (g' • M), graph_adj_mk_of_lt h₁ h₂⟩) (z := ⟨z, hz⟩) ?_ hw)
-  rw [coe_neighborEquiv_mk h₁ h₂]
-  have hgv : algebraMap O K ∘ (g • v) ∈ ((g' • M : fullLattices O K _) : Submodule O _) := by
-    rw [← SpecialLinearGroup.toLin'_map_comp, fullLattices.val_linearEquiv_smul, hM]
-    exact Submodule.smul_mem_pointwise_smul _ g' _ hv
+    (y := y') (z := ⟨z, hz⟩) ?_ hw)
+  have hgv : algebraMap O K ∘ (g • v) ∈ (neighborEquiv L y' : Submodule O _) := by
+    rw [← SpecialLinearGroup.toLin'_map_comp, g'.coe_neighborEquiv_smul hgL ⟨y, hy⟩ y' rfl]
+    exact Submodule.mem_map_of_mem hv
   have hdiff : algebraMap O K ∘ (w - g • v) ∈ maximalIdeal O • (L : Submodule O (Fin 2 → K)) := by
     refine algebraMap_comp_mem_maximalIdeal_smul_stdLattice.2 (funext fun i => ?_)
     have hi : residue O ((g • v) i) = residue O (w i) :=
       ((residue O).map_mulVec (g : Matrix (Fin 2) (Fin 2) O) v i).trans (congrFun hh i)
     simp [hi]
-  convert add_mem hgv (h₁.le hdiff) using 1
+  convert add_mem hgv ((neighborEquiv L y').property.1.le hdiff) using 1
   exact funext fun i => by simp
 
 end SpecialLinear
