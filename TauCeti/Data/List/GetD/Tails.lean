@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.GetD
+import Mathlib.Data.List.TakeDrop
 
 /-!
 # Reading an entry of a list as the head of one of its tails
@@ -20,8 +21,8 @@ entry `16` times, both unfold `List.tail` `253` times. If `i` is not yet a numer
 `l.getDTails (p / 16) d`, every reading computes the last of its tails again; `Nat.force` turns `i`
 into a numeral.
 
-The recursion of the kernel is as deep as `i`: it reads the last entry of a list of `3000` entries,
-but not of one of `10000`.
+The recursion of the kernel can be as deep as `i`, because the evaluation of a tail begins with the
+evaluation of the tail before it.
 
 Lean has a data type for readings by the kernel, the decision tree `Lean.RArray`. Its function
 `Lean.RArray.ofFn` does not reduce in the kernel, so it would need another function that builds the
@@ -41,18 +42,11 @@ the head of `l` is removed `i` times: `List.getD` in a form for evaluation by th
 importing modules. -/
 @[expose]
 def getDTails (l : List α) (i : ℕ) (d : α) : α :=
-  headD (Nat.rec (motive := fun _ ↦ List α) l (fun _ t ↦ t.tail) i) d
-
-/-- The list that is left when the head is removed `i` times is `l.drop i`. -/
-private theorem rec_tail_eq_drop (l : List α) (i : ℕ) :
-    Nat.rec (motive := fun _ ↦ List α) l (fun _ t ↦ t.tail) i = l.drop i := by
-  induction i with
-  | zero => rfl
-  | succ i ih => simp only [ih, tail_drop]
+  headD (Nat.iterate tail i l) d
 
 /-- `List.getDTails` is `List.getD`. -/
 @[simp]
 theorem getDTails_eq_getD (l : List α) (i : ℕ) (d : α) : l.getDTails i d = l.getD i d := by
-  rw [getDTails, rec_tail_eq_drop, headD_eq_head?_getD, head?_drop, getD_eq_getElem?_getD]
+  rw [getDTails, tail_iterate, headD_eq_head?_getD, head?_drop, getD_eq_getElem?_getD]
 
 end List

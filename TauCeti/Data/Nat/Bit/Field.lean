@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.Group.Unbundled.Int
 public import Mathlib.Data.Nat.Bitwise
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Data.Nat.Digits
 
 /-!
 # Fixed-width bit fields of a natural number
@@ -38,6 +39,8 @@ what makes the fields usable as a mutable array inside a computation checked by 
 * `Nat.bitField_setBitField`: reading after writing returns the written value at the written
   index, and the old contents everywhere else.
 * `Nat.bitField_lt`: a field of width `w` is less than `2 ^ w`.
+* `Nat.testBit_sub_eq_false_of_forall_add_lt`: if moving the bits of a number up by `d` keeps each
+  of them in its field, then no bit arrives in a field from a lower one.
 * `Nat.abs_bitField_sub_le`: a field of width `w` holding a signed integer plus an offset `c`
   with `2 ^ w ≤ 2 * c` gives an integer of absolute value at most `c`.
 * `Nat.bitField_or`, `Nat.bitField_and`: a field of a bitwise disjunction or conjunction is the
@@ -93,6 +96,25 @@ theorem bitField_zero (w i : ℕ) : bitField w 0 i = 0 := by
 theorem testBit_bitField (w M i k : ℕ) :
     (bitField w M i).testBit k = (decide (k < w) && M.testBit (w * i + k)) := by
   rw [bitField, testBit_mod_two_pow, testBit_div_two_pow, add_comm k]
+
+/-- **A shift that stays in the fields brings nothing in from below.** If every bit set in `M`
+stays in its field of width `w` when it is moved up by `d` positions, then a position less than `d`
+above the start of a field receives no bit: the bit of `M` at the distance `d` below it, which lies
+in a lower field, is not set. -/
+theorem testBit_sub_eq_false_of_forall_add_lt {w M d i k : ℕ}
+    (h : ∀ j l, l < w → M.testBit (w * j + l) = true → l + d < w)
+    (hkd : k < d) (hd : d ≤ w * i + k) : M.testBit (w * i + k - d) = false := by
+  by_contra hb
+  rw [Bool.not_eq_false, ← Nat.div_add_mod (w * i + k - d) w] at hb
+  have hw : 0 < w := Nat.pos_of_ne_zero fun h ↦ by
+    rw [h, Nat.zero_mul] at hd
+    omega
+  have hlt := h _ _ (Nat.mod_lt _ hw) hb
+  have hdm := Nat.div_add_mod (w * i + k - d) w
+  -- the position and the one at the distance `d` below it would have the same digit in base `w`
+  have := (eq_and_eq_of_add_mul_eq (y := i) (y' := (w * i + k - d) / w)
+    (by omega : k < w) hlt (by omega)).1
+  omega
 
 /-- Field `i + 1` of `M` is field `i` of `M / 2 ^ w`: dividing by `2 ^ w` drops the lowest
 field. -/

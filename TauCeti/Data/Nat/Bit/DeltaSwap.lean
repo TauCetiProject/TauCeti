@@ -156,36 +156,13 @@ theorem testBit_deltaSwaps_of_two_pow {l : List (ℕ × ℕ)} {σ : ℕ → ℕ}
 
 /-! ### Networks applied to many fields at once -/
 
-/-- If every bit of the mask `m` has its partner at the distance `d` in the same field of width `w`,
-then the bit at the distance `d` below a position is not in `m` when it lies in a lower field. -/
-private theorem testBit_sub_eq_false_of_lt {w m d i k : ℕ}
-    (hm : ∀ {j k : ℕ}, k < w → m.testBit (w * j + k) = true → k + d < w)
-    (hkd : k < d) (hdi : d ≤ w * i + k) : m.testBit (w * i + k - d) = false := by
-  by_contra hb
-  rw [Bool.not_eq_false, ← Nat.div_add_mod (w * i + k - d) w] at hb
-  have hw : 0 < w := Nat.pos_of_ne_zero fun h ↦ by
-    rw [h, Nat.zero_mul] at hdi
-    omega
-  have hlt := hm (Nat.mod_lt _ hw) hb
-  have hk : k < w := by omega
-  have hdm := Nat.div_add_mod (w * i + k - d) w
-  -- the position and its partner have the same quotient by `w`
-  have hdiv : (w * i + k) / w = (w * i + k - d) / w := by
-    rw [show w * i + k = (w * i + k - d) % w + d + w * ((w * i + k - d) / w) by omega,
-      Nat.add_mul_div_left _ _ hw, Nat.div_eq_of_lt hlt, zero_add]
-    congr 1
-    omega
-  rw [Nat.mul_add_div hw, Nat.div_eq_of_lt hk, add_zero] at hdiv
-  rw [← hdiv] at hdm
-  omega
-
 /-- **A delta swap acts on each field of width `w`** as the delta swap whose mask is this field of
 the mask, if no pair of bits that it exchanges reaches beyond a field: `v <<< d < 2 ^ w` for every
 field `v` of the mask. -/
 theorem bitField_deltaSwap {w m d : ℕ} (h : ∀ j, bitField w m j <<< d < 2 ^ w) (x i : ℕ) :
     bitField w (deltaSwap m d x) i = deltaSwap (bitField w m i) d (bitField w x i) := by
   -- the partner of a bit of the mask lies in the same field
-  have hm {j k : ℕ} (hk : k < w) (hb : m.testBit (w * j + k) = true) : k + d < w := by
+  have hm (j k : ℕ) (hk : k < w) (hb : m.testBit (w * j + k) = true) : k + d < w := by
     by_contra hd
     have := testBit_lt_two_pow ((h j).trans_le (Nat.pow_le_pow_right Nat.two_pos (not_lt.mp hd)))
     simp [testBit_bitField, hk, hb] at this
@@ -199,7 +176,7 @@ theorem bitField_deltaSwap {w m d : ℕ} (h : ∀ j, bitField w m j <<< d < 2 ^ 
       cases hb : m.testBit (w * i + k) with
       | false => simp
       | true =>
-        have := hm hk hb
+        have := hm _ _ hk hb
         rw [decide_eq_true (by omega : d + k < w), Bool.true_and, Nat.add_left_comm]
     by_cases hd : d ≤ k
     · have e : w * i + k - d = w * i + (k - d) := by omega
@@ -209,20 +186,22 @@ theorem bitField_deltaSwap {w m d : ℕ} (h : ∀ j, bitField w m j <<< d < 2 ^ 
       simp [hk, hd, h2, h3, e, e', h1]
     · -- the position `w * i + k - d` lies in a lower field, where its partner lies too
       by_cases hdi : d ≤ w * i + k
-      · simp [hk, hd, h1, testBit_sub_eq_false_of_lt hm (not_le.mp hd) hdi]
+      · simp [hk, hd, h1, testBit_sub_eq_false_of_forall_add_lt hm (not_le.mp hd) hdi]
       · simp [hk, hd, h1, hdi]
   · have h2 : d ≤ k → (decide (k - d < w) && m.testBit (w * i + (k - d))) = false := fun hd ↦ by
       by_contra hb
       rw [Bool.not_eq_false, Bool.and_eq_true, decide_eq_true_eq] at hb
-      have := hm hb.1 hb.2
+      have := hm _ _ hb.1 hb.2
       omega
     by_cases hd : d ≤ k
     · simp [hk, h2 hd]
     · simp [hk, hd]
 
 /-- The delta swaps of the list `l` with their masks repeated in `r` fields of width `w`: a mask is
-multiplied by the number whose `r` fields are `1`. Applied to a number with `r` fields, they apply
-`l` to each field (`Nat.bitField_deltaSwaps_repeatDeltaSwaps`). -/
+multiplied by the number whose `r` fields are `1`. If no delta swap of `l` reaches beyond a field,
+that is, if `m <<< d < 2 ^ w` for every `(m, d) ∈ l`, they apply `l` to each of the first `r` fields
+of a number (`Nat.bitField_deltaSwaps_repeatDeltaSwaps`). Without this bound they can move bits from
+one field to another. -/
 @[expose]
 def repeatDeltaSwaps (w r : ℕ) (l : List (ℕ × ℕ)) : List (ℕ × ℕ) :=
   l.map fun p ↦ (Nat.mul (packRow w (fun _ ↦ 1) r) p.1, p.2)
@@ -245,6 +224,7 @@ theorem length_repeatDeltaSwaps (w r : ℕ) (l : List (ℕ × ℕ)) :
 /-- **A network applied to many fields at once.** If no delta swap of `l` exchanges bits beyond the
 first `w`, that is, if `m <<< d < 2 ^ w` for each mask `m` and its distance `d`, then the delta
 swaps `Nat.repeatDeltaSwaps w r l` apply `l` to each of the first `r` fields of width `w`. -/
+@[simp]
 theorem bitField_deltaSwaps_repeatDeltaSwaps {w r i : ℕ} {l : List (ℕ × ℕ)}
     (hl : ∀ p ∈ l, p.1 <<< p.2 < 2 ^ w) (hi : i < r) (x : ℕ) :
     bitField w (deltaSwaps (repeatDeltaSwaps w r l) x) i = deltaSwaps l (bitField w x i) := by

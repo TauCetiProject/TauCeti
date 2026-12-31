@@ -27,6 +27,8 @@ of them at once.
 
 * `TauCeti.bitRowBlocksCheck`, `TauCeti.testBit_bitRow_apply_apply_of_bitRowBlocksCheck`: a
   permutation preserves the relation when this check holds.
+* `TauCeti.bitRowBlocksCheck_eq_true_iff`, `TauCeti.bitRowBlockCheck_eq_true_iff`: the bounds and
+  the equations between packed numbers that the check consists of.
 * `TauCeti.bitRowBlocksWalk`, `TauCeti.bitRowBlocksWalkRow`: the rows of the points of an orbit,
   computed by the kernel from the row of one point.
 
@@ -57,13 +59,19 @@ variable {n : ℕ} {row : ℕ → ℕ} {g : Equiv.Perm (Fin n)}
 
 /-! ### The check -/
 
-/-- The check, for a block of `r * m` points, that the composition `l` of delta swaps sends the
-value of `f` at every point `x` to the value of `f` at the image of `x` under the permutation `g`
-(`TauCeti.deltaSwaps_apply_of_bitRowBlockCheck`). The values are masks of at most `w` bits. The
-masks of the block `c`, that is, of the points `r * m * c + j` for `j < r * m`, become the fields of
-one number, and the delta swaps act on all of them at once (`Nat.repeatDeltaSwaps`). Numbers from
-`n` on stand for the points that they are congruent to modulo `n`. The body is exposed so that the
-kernel can evaluate the check in importing modules. -/
+/-- The check, for the block `c` of `r * m` points, of one equation between packed numbers
+(`TauCeti.bitRowBlockCheck_eq_true_iff`). The values of `f` at the points `r * m * c + j`, for
+`j < r * m`, become the fields of width `w` of one number, and the delta swaps of `l`, with their
+masks repeated in every field (`Nat.repeatDeltaSwaps`), are applied to it. The result has to be the
+number whose fields are the values of `f` at the images of these points under the permutation `g`.
+Numbers from `n` on stand for the points that they are congruent to modulo `n`.
+
+The equation says that `l` sends the value of `f` at every point `x` of the block to its value at
+`g x` (`TauCeti.deltaSwaps_apply_of_bitRowBlockCheck`) under three conditions, which this check does
+not include: the block is not empty, that is, `0 < r * m`; the values of `f` are below `2 ^ w`; and
+`p <<< d < 2 ^ w` for every mask `p` and its distance `d` in `l`. The check
+`TauCeti.bitRowBlocksCheck` of all the blocks includes the first and the third. The body is exposed
+so that the kernel can evaluate the check in importing modules. -/
 @[expose] def bitRowBlockCheck [NeZero n] (f : ℕ → ℕ) (w r m : ℕ) (l : List (ℕ × ℕ))
     (g : Equiv.Perm (Fin n)) (c : ℕ) : Bool :=
   Nat.force (Nat.mul (Nat.mul r m) c) fun o ↦
@@ -72,19 +80,29 @@ kernel can evaluate the check in importing modules. -/
         (Nat.packRows w r m fun j ↦ f (Fin.ofNat n (Nat.add o j) : Fin n)))
       (Nat.packRows w r m fun j ↦ f (g (Fin.ofNat n (Nat.add o j)) : Fin n))
 
-/-- **What the check of a block says.** If the check `TauCeti.bitRowBlockCheck` holds for the block
-of the point `x`, then the delta swaps send the value of `f` at `x` to its value at the image of
-`x`. -/
+/-- The check of a block is the equation between the two packed numbers. -/
+theorem bitRowBlockCheck_eq_true_iff [NeZero n] {f : ℕ → ℕ} {w r m : ℕ} {l : List (ℕ × ℕ)}
+    {c : ℕ} :
+    bitRowBlockCheck f w r m l g c = true ↔
+      Nat.deltaSwaps (Nat.repeatDeltaSwaps w (r * m) l)
+          (Nat.packRows w r m fun j ↦ f (Fin.ofNat n (r * m * c + j) : Fin n)) =
+        Nat.packRows w r m fun j ↦ f (g (Fin.ofNat n (r * m * c + j)) : Fin n) := by
+  rw [bitRowBlockCheck, Nat.force_eq, Nat.beq_eq]
+  simp only [Nat.mul_eq, Nat.add_eq]
+
+/-- **What the check of a block says.** Let the blocks be not empty, `0 < r * m`, let the values of
+`f` at the points be below `2 ^ w`, and let `p.1 <<< p.2 < 2 ^ w` for every mask `p.1` and its
+distance `p.2` in `l`, so that no delta swap reaches beyond a field. If then the check
+`TauCeti.bitRowBlockCheck`, which does not include these conditions, holds for the block of the
+point `x`, the delta swaps send the value of `f` at `x` to its value at the image of `x`. -/
 theorem deltaSwaps_apply_of_bitRowBlockCheck [NeZero n] {w r m : ℕ} (hrm : 0 < r * m)
     {f : ℕ → ℕ} (hf : ∀ x : Fin n, f x < 2 ^ w) {l : List (ℕ × ℕ)}
     (hl : ∀ p ∈ l, p.1 <<< p.2 < 2 ^ w) (x : Fin n)
     (h : bitRowBlockCheck f w r m l g (x / (r * m)) = true) :
     Nat.deltaSwaps l (f x) = f (g x) := by
   have hj : (x : ℕ) % (r * m) < r * m := Nat.mod_lt _ hrm
-  rw [bitRowBlockCheck, Nat.force_eq, Nat.beq_eq] at h
   -- compare the field of `x` on the two sides
-  have h' := congrArg (Nat.bitField w · (x % (r * m))) h
-  simp only [Nat.mul_eq, Nat.add_eq] at h'
+  have h' := congrArg (Nat.bitField w · (x % (r * m))) (bitRowBlockCheck_eq_true_iff.mp h)
   rw [Nat.bitField_deltaSwaps_repeatDeltaSwaps hl hj,
     Nat.bitField_packRows (fun _ _ ↦ hf _) hj, Nat.bitField_packRows (fun _ _ ↦ hf _) hj] at h'
   simpa only [Nat.div_add_mod, Fin.ofNat_val_eq_self] using h'
@@ -102,6 +120,16 @@ importing modules. -/
     (List.range (n / (r * m) + 1)).all fun c ↦
       bitRowBlockCheck (fun x ↦ Nat.shiftLeft 1 x) w r m l g c && bitRowBlockCheck row w r m l g c
 
+/-- The check holds when its parameters satisfy the bounds, and the check of each block
+(`TauCeti.bitRowBlockCheck`) holds for the bits of the points and for the rows. -/
+theorem bitRowBlocksCheck_eq_true_iff [NeZero n] {w r m : ℕ} {l : List (ℕ × ℕ)} :
+    bitRowBlocksCheck row w r m l g = true ↔
+      0 < r * m ∧ n ≤ w ∧ (∀ p ∈ l, p.1 <<< p.2 < 2 ^ w) ∧
+        ∀ c ≤ n / (r * m), bitRowBlockCheck (fun x ↦ 2 ^ x) w r m l g c = true ∧
+          bitRowBlockCheck row w r m l g c = true := by
+  simp only [bitRowBlocksCheck, Bool.and_eq_true, List.all_eq_true, Nat.ble_eq, Nat.blt_eq,
+    Nat.shiftLeft_eq', Nat.one_shiftLeft, List.mem_range, Nat.lt_succ_iff, and_assoc]
+
 /-- **A permutation preserves a relation kept as bit masks** of `n` bits when the check
 `TauCeti.bitRowBlocksCheck` holds: the form of `TauCeti.testBit_bitRow_apply_apply_of_deltaSwaps`
 that the kernel evaluates on blocks of rows. -/
@@ -109,20 +137,14 @@ theorem testBit_bitRow_apply_apply_of_bitRowBlocksCheck [NeZero n] {w r m : ℕ}
     {l : List (ℕ × ℕ)} (hrow : ∀ x : Fin n, row x < 2 ^ n)
     (h : bitRowBlocksCheck row w r m l g = true) (x y : Fin n) :
     (row (g x)).testBit (g y) = (row x).testBit y := by
-  simp only [bitRowBlocksCheck, Bool.and_eq_true, List.all_eq_true, Nat.ble_eq, Nat.blt_eq,
-    Nat.shiftLeft_eq'] at h
-  obtain ⟨⟨⟨hrm, hn⟩, hl⟩, h⟩ := h
-  have hx (x : Fin n) := h (x / (r * m))
-    (List.mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_div_right x.isLt.le)))
+  obtain ⟨hrm, hn, hl, h⟩ := bitRowBlocksCheck_eq_true_iff.mp h
+  have hx (x : Fin n) := h (x / (r * m)) (Nat.div_le_div_right x.isLt.le)
   have hw : 2 ^ n ≤ 2 ^ w := Nat.pow_le_pow_right Nat.two_pos hn
-  refine testBit_bitRow_apply_apply_of_deltaSwaps hrow (fun x ↦ ?_)
+  exact testBit_bitRow_apply_apply_of_deltaSwaps hrow
+    (fun x ↦ deltaSwaps_apply_of_bitRowBlockCheck hrm (f := fun x ↦ 2 ^ x)
+      (fun x ↦ (Nat.pow_lt_pow_right Nat.one_lt_two x.isLt).trans_le hw) hl x (hx x).1)
     (fun x ↦ deltaSwaps_apply_of_bitRowBlockCheck hrm (fun x ↦ (hrow x).trans_le hw) hl x
       (hx x).2) x y
-  simpa only [Nat.shiftLeft_eq', Nat.one_shiftLeft] using
-    deltaSwaps_apply_of_bitRowBlockCheck hrm (f := fun x ↦ Nat.shiftLeft 1 x)
-      (fun x ↦ by
-        rw [Nat.shiftLeft_eq', Nat.one_shiftLeft]
-        exact (Nat.pow_lt_pow_right Nat.one_lt_two x.isLt).trans_le hw) hl x (hx x).1
 
 /-! ### Rows computed by a walk -/
 

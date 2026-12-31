@@ -61,6 +61,7 @@ theorem bitField_packRow {w r : ℕ} {f : ℕ → ℕ} (hf : ∀ j < r, f j < 2 
 
 /-- **A number repeated in many fields.** For `m < 2 ^ w`, the number `m` times the number whose
 first `r` fields of width `w` are `1` has `m` in its first `r` fields, and `0` in the others. -/
+@[simp]
 theorem bitField_packRow_one_mul {w m : ℕ} (hm : m < 2 ^ w) (r j : ℕ) :
     bitField w (packRow w (fun _ ↦ 1) r * m) j = if j < r then m else 0 := by
   obtain rfl | hw := eq_or_ne w 0
