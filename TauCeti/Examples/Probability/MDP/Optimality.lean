@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MDP.Occupancy
 public import TauCeti.Probability.MDP.QFunction
+import TauCeti.Algebra.Field.Basic
 
 /-!
 # Checks for optimal policies, Q-functions and the performance difference
@@ -86,14 +87,11 @@ example (hγ : γ < 1) (π : ℕ → Bool) :
 the action `false`. -/
 theorem optimalQ_eq (hr : ∀ s a, M.reward s a = if a then 1 else 0) (hγ : γ < 1) (s : S)
     (a : Bool) : M.optimalQ γ (s, a) = if a then 1 / (1 - (γ : ℝ)) else γ / (1 - γ) := by
-  have hγ' : (1 : ℝ) - γ ≠ 0 := (sub_pos.2 (NNReal.coe_lt_one.2 hγ)).ne'
   rw [M.optimalQ_apply hγ, optimalValue_eq hr hγ, hr, FunLike.coe_smul, FunLike.coe_one,
     expect_smul, expect_one]
   cases a
   · simp [div_eq_mul_inv]
-  · simp only [ite_true]
-    field_simp
-    ring
+  · simpa using add_mul_div_one_sub (NNReal.coe_lt_one.2 hγ).ne 1
 
 /-- For `γ < 1` the optimal Q-function differs by `1` between the two actions. -/
 example (hr : ∀ s a, M.reward s a = if a then 1 else 0) (hγ : γ < 1) (s : S) :
@@ -197,10 +195,8 @@ end General
 `γ < 1`. -/
 example {A : Type*} [Finite A] [Nonempty A] (M : MDP Unit A) {c : ℝ} (hc : ∀ s a, M.reward s a = c)
     {γ : ℝ≥0} (hγ : γ < 1) (a : A) : M.optimalQ γ ((), a) = c / (1 - γ) := by
-  have hγ' : (1 : ℝ) - γ ≠ 0 := (sub_pos.2 (NNReal.coe_lt_one.2 hγ)).ne'
   rw [M.optimalQ_apply hγ, M.optimalValue_eq_smul_one hγ (c := c) fun s ↦ by simp [hc],
     hc, FunLike.coe_smul, FunLike.coe_one, expect_smul, expect_one]
-  field_simp
-  ring
+  simpa using add_mul_div_one_sub (NNReal.coe_lt_one.2 hγ).ne c
 
 end TauCeti.Examples.MDPOptimality

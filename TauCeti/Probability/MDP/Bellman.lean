@@ -9,6 +9,7 @@ public import TauCeti.Probability.MDP.Basic
 public import TauCeti.Probability.ProbabilityMassFunction.Finite
 public import Mathlib.Order.ConditionallyCompleteLattice.Finset
 public import Mathlib.Topology.MetricSpace.Contracting
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
@@ -78,13 +79,6 @@ open MeasureTheory Filter Topology
 open scoped ENNReal NNReal
 
 namespace TauCeti.MDP
-
-/-- The constant `c / (1 - γ)` solves the one-step equation `v = c + γ v`. -/
-private theorem add_mul_div_one_sub {γ : ℝ≥0} (hγ : γ < 1) (c : ℝ) :
-    c + γ * (c / (1 - γ)) = c / (1 - γ) := by
-  have hγ' : (1 : ℝ) - γ ≠ 0 := (sub_pos.2 (NNReal.coe_lt_one.2 hγ)).ne'
-  field_simp
-  ring
 
 section Optimality
 
@@ -270,7 +264,7 @@ theorem optimalValue_eq_smul_one (hγ : γ < 1) {c : ℝ} (hc : ∀ s, ⨆ a, M.
   have h := M.bellman_add_smul_one γ 0 (c / (1 - γ))
   rw [zero_add] at h
   rw [h, lp.infty_coeFn_add_smul_one]
-  simpa [bellman_apply, hc] using add_mul_div_one_sub hγ c
+  simpa [bellman_apply, hc] using add_mul_div_one_sub (NNReal.coe_lt_one.2 hγ).ne c
 
 /-- For `γ < 1` the optimal value is bounded by `rewardBound / (1 - γ)`. -/
 theorem norm_optimalValue_le [Nonempty S] (hγ : γ < 1) :
@@ -419,7 +413,7 @@ theorem value_eq_smul_one (hγ : γ < 1) {π : S → PMF A} {c : ℝ}
   have h := M.bellmanEval_add_smul_one γ π 0 (c / (1 - γ))
   rw [zero_add] at h
   rw [h, lp.infty_coeFn_add_smul_one]
-  simpa [hc] using add_mul_div_one_sub hγ c
+  simpa [hc] using add_mul_div_one_sub (NNReal.coe_lt_one.2 hγ).ne c
 
 omit [Nonempty A] in
 /-- For `γ < 1` the value of every policy is bounded by `rewardBound / (1 - γ)`. -/
