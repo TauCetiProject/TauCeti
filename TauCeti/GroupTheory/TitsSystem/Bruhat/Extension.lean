@@ -80,7 +80,8 @@ theorem mem_doubleCoset_iff_inv_mul_mem_of_mem_mul_normalizer
 
 /-- Normality of the intersection in the larger normalizer follows from Bruhat
 uniqueness as soon as the cosets meeting `N` admit normalizing lifts. -/
-theorem normal_intersection_of_subset_mul_normalizer (hle : N.subgroupOf H ≤ T.subgroupN)
+theorem normal_map_subgroupB_subgroupOf_of_subset_mul_normalizer
+    (hle : N.subgroupOf H ≤ T.subgroupN)
     (hN : (N : Set G) ⊆ (H : Set G) * (D : Set G)) :
     ((B).subgroupOf N).Normal := by
   constructor
