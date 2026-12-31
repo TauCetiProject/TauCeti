@@ -11,9 +11,9 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.Convolution
 import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.SpecialFunctions.Integrability.Inv
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -495,6 +495,32 @@ theorem HasHilbertTransformAt.continuousLinearMap_comp (h : HasHilbertTransformA
   exact (hilbertTruncated_continuousLinearMap_comp A hfε).symm
 
 end ContinuousLinearMap
+
+/-! ### Integrability and convergence on truncation sets -/
+
+/-- The integrals of an integrable function over the Hilbert truncation sets tend to its
+integral over the line. -/
+theorem _root_.MeasureTheory.Integrable.tendsto_integral_hilbertTruncation
+    (hf : Integrable f) (x : ℝ) :
+    Tendsto (fun ε ↦ ∫ y in {y : ℝ | ε < |x - y|}, f y) (𝓝[>] 0) (𝓝 (∫ y, f y)) := by
+  have hlim := (integrableOn_univ.mpr hf).tendsto_integral_sdiff_closedBall_nhdsGT
+    (measure_singleton x)
+  have hset (ε : ℝ) : univ \ Metric.closedBall x ε = {y : ℝ | ε < |x - y|} := by
+    ext y
+    simp [Real.dist_eq, abs_sub_comm y x]
+  simp only [hset, setIntegral_univ] at hlim
+  exact hlim
+
+/-- The Hilbert kernel preserves integrability on a positive truncation set. -/
+theorem _root_.MeasureTheory.IntegrableOn.inv_sub_smul_of_pos {ε : ℝ}
+    (hf : IntegrableOn f {y : ℝ | ε < |x - y|}) (hε : 0 < ε) :
+    IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} := by
+  have hS : MeasurableSet {y : ℝ | ε < |x - y|} := measurableSet_lt measurable_const (by fun_prop)
+  -- On the truncation set the kernel `(x - y)⁻¹` is bounded by `ε⁻¹`.
+  exact hf.bdd_smul ε⁻¹ (by fun_prop : Measurable fun y : ℝ ↦ (x - y)⁻¹).aestronglyMeasurable
+      (ae_restrict_of_forall_mem hS fun y (hy : ε < |x - y|) ↦ by
+        rw [norm_inv, Real.norm_eq_abs]
+        exact inv_anti₀ hε hy.le)
 
 /-! ### Absolute convergence of the truncations on `Lᵖ` -/
 
