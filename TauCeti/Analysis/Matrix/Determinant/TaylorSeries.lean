@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Analytic.TaylorSeries
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
-import TauCeti.RingTheory.PowerSeries.Determinant
+import TauCeti.RingTheory.PowerSeries.Matrix.Determinant
 
 /-!
 # Taylor expansion of a determinant

@@ -9,7 +9,6 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Finset.Max
-import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # The smallest sum of a natural-valued map with small fibres
