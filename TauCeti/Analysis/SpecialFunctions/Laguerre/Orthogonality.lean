@@ -49,6 +49,8 @@ coefficient of `Xⁿ` is `(-1)ⁿ / n!`, this is the norm `Γ(n + α + 1) / n!`.
   `∫ Lₘ^{(α)} Lₙ^{(α)} = if m = n then Γ(n + α + 1) / n! else 0`.
 * `Polynomial.integral_id_mul_laguerre_mul_laguerre_laguerreMeasure`: the first moment
   `∫ x (Lₙ^{(α)})² = (2n + α + 1) Γ(n + α + 1) / n!`.
+* `Polynomial.integral_exp_mul_mul_laguerre_laguerreMeasure`: for `r < 1`,
+  `∫ e^{r x} Lₙ^{(α)} = Γ(n + α + 1) / n! * (-r)ⁿ / (1 - r) ^ (n + α + 1)`.
 
 ## References
 
@@ -60,7 +62,7 @@ coefficient of `Xⁿ` is `(-1)ⁿ / n!`, this is the norm `Γ(n + α + 1) / n!`.
 
 public section
 
-open MeasureTheory Real
+open MeasureTheory Real Set
 
 namespace Polynomial
 
@@ -224,5 +226,52 @@ theorem integral_id_mul_laguerre_mul_laguerre_laguerreMeasure (hα : -1 < α) (n
   have harg : (n : ℝ) + 1 + α + 1 = n + (α + 1) + 1 := by ring
   rw [harg]
   ring
+
+/-- **Exponential integrals of the Laguerre polynomials.** For real `α > -1` and `r < 1`,
+`∫ e^{r x} Lₙ^{(α)}(x) x ^ α e^{-x} dx = Γ(n + α + 1) / n! * (-r)ⁿ / (1 - r) ^ (n + α + 1)` over
+`(0, ∞)`. With `s = 1 - r` this is the Laplace transform of `x ^ α Lₙ^{(α)}(x)` at `s > 0`. -/
+theorem integral_exp_mul_mul_laguerre_laguerreMeasure (hα : -1 < α) {r : ℝ} (hr : r < 1) (n : ℕ) :
+    ∫ x, exp (r * x) * (laguerre α n).eval x ∂laguerreMeasure α =
+      Gamma (n + α + 1) / n.factorial * ((-r) ^ n / (1 - r) ^ (n + α + 1)) := by
+  have hs : 0 < 1 - r := sub_pos.2 hr
+  have hk (k : ℕ) : -1 < (k : ℝ) + α := by linarith [k.cast_nonneg (α := ℝ)]
+  have hweight (k : ℕ) : EqOn (fun x : ℝ ↦ (x ^ α * exp (-x)) • (exp (r * x) * x ^ k))
+      (fun x ↦ x ^ ((k : ℝ) + α) * exp (-(1 - r) * x ^ (1 : ℝ))) (Ioi 0) := fun x hx ↦ by
+    rw [mem_Ioi] at hx
+    have hexp : exp (-(1 - r) * x) = exp (-x) * exp (r * x) := by rw [← exp_add]; ring_nf
+    simp only [smul_eq_mul, rpow_one, rpow_add hx, rpow_natCast, hexp]
+    ring
+  have hint (k : ℕ) : Integrable (fun x : ℝ ↦ exp (r * x) * x ^ k) (laguerreMeasure α) :=
+    integrable_laguerreMeasure_iff.2 <| (integrableOn_congr_fun (hweight k) measurableSet_Ioi).2 <|
+      integrableOn_rpow_mul_exp_neg_mul_rpow (hk k) one_pos hs
+  have hval (k : ℕ) : ∫ x, exp (r * x) * x ^ k ∂laguerreMeasure α =
+      (1 - r)⁻¹ ^ (α + 1) * ((1 - r)⁻¹ ^ k * Gamma ((0 + k : ℕ) + α + 1)) := by
+    rw [integral_laguerreMeasure, setIntegral_congr_fun measurableSet_Ioi (hweight k)]
+    have h := integral_rpow_mul_exp_neg_mul_Ioi (a := k + α + 1) (by linarith [hk k]) hs
+    simp only [add_sub_cancel_right] at h
+    simp only [rpow_one, neg_mul, h, one_div, zero_add]
+    rw [← mul_assoc, ← rpow_natCast, ← rpow_add (inv_pos.2 hs)]
+    ring_nf
+  calc ∫ x, exp (r * x) * (laguerre α n).eval x ∂laguerreMeasure α
+      = ∑ k ∈ Finset.range (n + 1), (laguerre α n).coeff k *
+          ∫ x, exp (r * x) * x ^ k ∂laguerreMeasure α := by
+        simp only [eval_eq_sum_range' (Nat.lt_succ_of_le (natDegree_laguerre_le α n)),
+          Finset.mul_sum, mul_left_comm (exp _)]
+        rw [integral_finsetSum _ fun k _ ↦ (hint k).const_mul _]
+        simp only [integral_const_mul]
+    _ = Gamma (n + α + 1) / n.factorial * (1 - r)⁻¹ ^ (α + 1) *
+          ((-1) ^ n * ∑ k ∈ Finset.range (n + 1),
+            (1 - r)⁻¹ ^ k * (-1) ^ (n - k) * n.choose k) := by
+        rw [Finset.mul_sum, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun k hkn ↦ ?_
+        rw [hval, mul_left_comm, mul_left_comm _ (_ ^ k),
+          coeff_laguerre_mul_Gamma hα 0 (Nat.lt_succ_iff.1 (Finset.mem_range.1 hkn))]
+        simp
+        ring
+    _ = Gamma (n + α + 1) / n.factorial * ((-r) ^ n / (1 - r) ^ (n + α + 1)) := by
+        rw [← add_pow, ← mul_pow, add_assoc, rpow_add hs, rpow_natCast, inv_rpow hs.le]
+        have h : -1 * ((1 - r)⁻¹ + -1) = -r / (1 - r) := by field_simp; ring
+        rw [h, div_pow]
+        field_simp
 
 end Polynomial

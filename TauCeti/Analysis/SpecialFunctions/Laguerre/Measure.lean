@@ -42,8 +42,9 @@ The measure is sigma-finite for every `α`.
 
 * `Polynomial.sqrt_laguerreWeight`: the square root of the weight used in the Laguerre functions.
 * `Polynomial.laguerreMeasure_eq_smul_gammaMeasure`: the comparison with the Gamma law.
-* `Polynomial.integral_laguerreMeasure`: integration against the Laguerre measure as a weighted
-  integral over `Set.Ioi 0`.
+* `Polynomial.integral_laguerreMeasure`, `Polynomial.setIntegral_laguerreMeasure`: integration
+  against the Laguerre measure, over `ℝ` or over a set `S`, as a weighted integral over `Set.Ioi 0`
+  or `S ∩ Set.Ioi 0`.
 * `Polynomial.integral_smul_laguerreMeasure`: multiplying by `x` raises `α` by one.
 * `Polynomial.integral_rpow_laguerreMeasure`: the moments `∫ x ^ s = Γ(s + α + 1)`.
 * `Polynomial.laguerreMeasure_univ`: the total mass is `Γ(α + 1)`.
@@ -114,6 +115,15 @@ theorem integral_laguerreMeasure (f : ℝ → E) :
     ∫ x, f x ∂laguerreMeasure α = ∫ x in Ioi 0, (x ^ α * exp (-x)) • f x :=
   TauCeti.MeasureTheory.integral_withDensity_ofReal (aemeasurable_laguerreWeight α)
     ((ae_pos_laguerreWeight α).mono fun _ hx => hx.le) f
+
+/-- Integration against the Laguerre measure over any set `S`, measurable or not, is integration
+over `S ∩ (0, ∞)` against the weight `x ^ α * exp (-x)`. -/
+theorem setIntegral_laguerreMeasure (S : Set ℝ) (f : ℝ → E) :
+    ∫ x in S, f x ∂laguerreMeasure α = ∫ x in S ∩ Ioi 0, (x ^ α * exp (-x)) • f x := by
+  rw [laguerreMeasure_def, restrict_withDensity', Measure.restrict_restrict' measurableSet_Ioi]
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop)
+    (ae_mono (Measure.restrict_mono_set _ inter_subset_right)
+      ((ae_pos_laguerreWeight α).mono fun _ hx => hx.le)) f
 
 /-- A function is integrable against the Laguerre measure iff its product with the weight
 `x ^ α * exp (-x)` is integrable on `(0, ∞)`. -/

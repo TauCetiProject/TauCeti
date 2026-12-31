@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Polynomial.LebesgueConstant
 import TauCeti.Analysis.Calculus.HermiteInterpolation
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.LinearAlgebra.Lagrange.Newton
 
 /-!
 # The Lagrange interpolation error
@@ -28,9 +29,16 @@ If the `#s`-th derivative vanishes on an interval, the error formula says that t
 is equal to its interpolant there. If moreover the nodes and the values at the nodes lie in a
 subfield of `ℝ`, for instance `ℚ`, it is a polynomial with coefficients in that subfield.
 
+If the derivatives of orders `0, …, #s` are nonnegative, the error formula and Newton's
+interpolation formula show that beyond all the nodes the interpolant lies between `0` and the
+function.
+
 ## Main results
 
 * `TauCeti.exists_sub_eval_interpolate_eq`: the interpolation error for distinct nodes.
+* `TauCeti.eval_interpolate_mem_Icc_of_iteratedDerivWithin_nonneg`: if the derivatives of `f` of
+  orders at most `#s` are nonnegative, its interpolant lies between `0` and `f` to the right of the
+  nodes.
 * `ContDiffOn.abs_sub_eval_le_of_nodal_error_le`: a uniform bound on a cell for interpolation
   with inexact nodal values.
 * `ContDiffOn.eq_eval_interpolate_of_iteratedDeriv_eq_zero`: a function whose `#s`-th derivative
@@ -73,6 +81,48 @@ theorem exists_sub_eval_interpolate_eq {ι : Type*} [DecidableEq ι] {s : Finset
   obtain ⟨ξ, hξ, herr⟩ := exists_sub_eval_eq_hermite hv (fun _ ↦ 1) hvab
     (by simpa only [hcard] using hf) (by simpa only [hcard] using hdegree) hfit hx
   exact ⟨ξ, hξ, by simpa only [hcard, pow_one, eval_nodal] using herr⟩
+
+/-- **Interpolants of functions with nonnegative derivatives.** Let `f` be `s.card` times
+continuously differentiable on `Icc a b`, with nonnegative derivatives of orders `0, …, s.card`
+within `Icc a b`. At a point `x ∈ Icc a b` to the right of all the nodes `v i`, `i ∈ s`, which are
+distinct points of `Icc a x`, the Lagrange interpolant of `f` lies between `0` and `f x`. -/
+theorem eval_interpolate_mem_Icc_of_iteratedDerivWithin_nonneg {ι : Type*} [DecidableEq ι]
+    {s : Finset ι} {v : ι → ℝ} {a b : ℝ} {f : ℝ → ℝ} (hf : ContDiffOn ℝ s.card f (Icc a b))
+    (hf0 : ∀ k ≤ s.card, ∀ t ∈ Icc a b, 0 ≤ iteratedDerivWithin k f (Icc a b) t)
+    (hv : InjOn v s) {x : ℝ} (hx : x ∈ Icc a b) (hvx : ∀ i ∈ s, v i ∈ Icc a x) :
+    (interpolate s v (f ∘ v)).eval x ∈ Icc 0 (f x) := by
+  induction s using Finset.induction_on_max_value v generalizing x with
+  | empty => simpa using hf0 0 le_rfl x hx
+  | insert i s hi hmax ih =>
+    refine ⟨?_, ?_⟩
+    · -- By Newton's formula the new interpolant is `p + c ∏ j ∈ s, (X - v j)`, with `p` the
+      -- interpolant at the other nodes; `c ≥ 0`, since `p` is at most `f` at the new node `v i`.
+      have hcard : s.card ≤ (insert i s).card := Finset.card_le_card (Finset.subset_insert i s)
+      have hsub : (s : Set ι) ⊆ (insert i s : Finset ι) := by simp
+      have hvi := hvx i (Finset.mem_insert_self i s)
+      have hp {y : ℝ} := ih (hf.of_le (by exact_mod_cast hcard))
+        (fun k hk ↦ hf0 k (hk.trans hcard)) (hv.mono hsub) (x := y)
+      have hnewton := interpolate_sub_C_coeff_mul_nodal_erase (f ∘ v) hv
+        (Finset.mem_insert_self i s)
+      rw [Finset.erase_insert hi, sub_eq_iff_eq_add] at hnewton
+      set c := (interpolate (insert i s) v (f ∘ v)).coeff ((insert i s).card - 1)
+      have hc : 0 ≤ c := by
+        have hlt : ∀ j ∈ s, v j < v i := fun j hj ↦ (hmax j hj).lt_of_ne fun h ↦
+          hi (hv (Finset.mem_insert_of_mem hj) (Finset.mem_insert_self i s) h ▸ hj)
+        have hnode := eval_interpolate_at_node (f ∘ v) hv (Finset.mem_insert_self i s)
+        rw [hnewton, eval_add, eval_mul, eval_C, Function.comp_apply] at hnode
+        have hle := (hp ⟨hvi.1, hvi.2.trans hx.2⟩ fun j hj ↦
+          ⟨(hvx j (Finset.mem_insert_of_mem hj)).1, hmax j hj⟩).2
+        exact nonneg_of_mul_nonneg_left (by linarith) (eval_nodal_pos_of_forall_lt hlt)
+      rw [hnewton, eval_add, eval_mul, eval_C]
+      exact add_nonneg (hp hx fun j hj ↦ hvx j (Finset.mem_insert_of_mem hj)).1
+        (mul_nonneg hc (eval_nodal_nonneg_of_forall_le fun j hj ↦
+          (hvx j (Finset.mem_insert_of_mem hj)).2))
+    · obtain ⟨ξ, hξ, herr⟩ := exists_sub_eval_interpolate_eq hf hv
+        (fun j hj ↦ ⟨(hvx j hj).1, (hvx j hj).2.trans hx.2⟩) hx
+      rw [← sub_nonneg, herr]
+      exact mul_nonneg (div_nonneg (hf0 _ le_rfl ξ hξ) (Nat.cast_nonneg _))
+        (eval_nodal_nonneg_of_forall_le fun j hj ↦ (hvx j hj).2)
 
 /-- **A vanishing derivative forces a polynomial.** If the `#s`-th derivative of a function `f`,
 `#s` times continuously differentiable on an interval `U` (possibly unbounded), vanishes on
