@@ -12,6 +12,7 @@ import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
+import TauCeti.MeasureTheory.Integral.Rectangle
 
 /-!
 # Stationary Floer cylinders in a manifold
@@ -79,6 +80,8 @@ completion, compactness or transversality is asserted.
   energy exactly when it is stationary.
 * `SmoothTwoForm.IsNondegenerate.apply_eq_apply_boundary_of_setLIntegral_eq_zero`: a solution of
   zero energy over a half-strip `(-∞, b] × [0, 1]` is stationary there.
+* `SmoothTwoForm.IsNondegenerate.apply_eq_of_setIntegral_floerEnergyDensity_eq_zero`: a solution
+  of zero energy over a rectangle `[a, b] × [0, 1]` does not depend on `s` there.
 * `SmoothTwoForm.lintegral_floerEnergyDensity_eq_zero_of_periodic`: a finite-energy map invariant
   under a nontrivial translation has zero energy.
 * `SmoothTwoForm.IsNondegenerate.eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_periodic`:
@@ -350,6 +353,43 @@ theorem IsNondegenerate.apply_eq_apply_boundary_of_setLIntegral_eq_zero
   have hr' := Manifold.hasMFDerivAt_apply_fst ((hu (r, t)).mdifferentiableAt one_ne_zero)
   rw [← stdComplexLineReal_eq,
     (hω.floerEnergyDensity_cylindrical_eq_zero_iff (hJ _ hz) (hfloer _ hz)).1 (h0 hz),
+    ContinuousLinearMap.smulRight_zero] at hr'
+  exact hr'.hasMFDerivWithinAt
+
+/-- **A Floer cylinder does not move where its energy vanishes.** Let `ω` be a nondegenerate
+two-form, `H` a jointly `C¹` Hamiltonian and `u` a `C¹` map solving the Floer equation
+`∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on the rectangle `[a, b] × [0, 1]` for almost complex
+structures `J z` along `u` tamed by `ω` there. If the energy of `u` over the rectangle vanishes,
+then `u (s, t)` does not depend on `s ∈ [a, b]`, for `t ∈ [0, 1]`. -/
+theorem IsNondegenerate.apply_eq_of_setIntegral_floerEnergyDensity_eq_zero
+    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) {a b : ℝ}
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Icc a b ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ Icc a b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0)
+    (hE : ∫ z in Icc a b ×ˢ Icc 0 1,
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z = 0)
+    {s s' t : ℝ} (hs : s ∈ Icc a b) (hs' : s' ∈ Icc a b) (ht : t ∈ Icc (0 : ℝ) 1) :
+    u (s, t) = u (s', t) := by
+  rcases le_or_gt b a with hba | hab
+  · rw [le_antisymm (hs.2.trans (hba.trans hs'.1)) (hs'.2.trans (hba.trans hs.1))]
+  -- The continuous nonnegative energy density vanishes on the rectangle.
+  have hρ0 : EqOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u) 0
+      (Icc a b ×ˢ Icc 0 1) :=
+    eqOn_zero_of_setIntegral_rect_eq_zero hab zero_lt_one
+      (hω.continuous_floerEnergyDensity_zero_left (Floer.contMDiff_uncurry_comp_snd hH)
+        hu).continuousOn
+      (fun z hz ↦ hω.floerEnergyDensity_zero_left_nonneg (hJ z hz) (hfloer z hz)) hE
+  -- Hence `∂_s u` vanishes there, and each curve `r ↦ u (r, t)` is constant on `[a, b]`.
+  refine isPreconnected_Icc.apply_eq_of_hasMFDerivWithinAt_zero (I := I) (γ := fun r ↦ u (r, t))
+    isOpen_univ (hu.continuous.comp (by fun_prop)).continuousOn (fun r hr _ ↦ ?_) hs'
+    (mem_univ _) hs
+  have hz : ((r, t) : ℝ × ℝ) ∈ Icc a b ×ˢ Icc (0 : ℝ) 1 := ⟨hr, ht⟩
+  have hr' := Manifold.hasMFDerivAt_apply_fst ((hu (r, t)).mdifferentiableAt one_ne_zero)
+  rw [← stdComplexLineReal_eq,
+    (hω.floerEnergyDensity_cylindrical_eq_zero_iff (hJ _ hz) (hfloer _ hz)).1 (hρ0 hz),
     ContinuousLinearMap.smulRight_zero] at hr'
   exact hr'.hasMFDerivWithinAt
 
