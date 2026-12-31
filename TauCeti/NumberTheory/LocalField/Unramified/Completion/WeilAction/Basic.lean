@@ -11,7 +11,9 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Completion.SeparableClo
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Compositum
 import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
 import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
 # The action of the Weil group on the separable closure of the completed unramified extension
@@ -135,25 +137,21 @@ variable (E) in
 through its identification with the inertia group of `E`. -/
 def absoluteGaloisGroupBreveEquivKer :
     AbsoluteGaloisGroup (Breve E) ≃ₜ* (weilDegree E).ker :=
-  .ofBijectiveOfCompact
-    (((inertiaToWeil E).comp (absoluteGaloisGroupBreveEquiv E).toMonoidHom).codRestrict _
-      fun _ ↦ weilDegree_inertiaToWeil _)
-    (((isOpenEmbedding_inertiaToWeil E).continuous.comp
-      (absoluteGaloisGroupBreveEquiv E).continuous).subtype_mk _)
-    ⟨fun _ _ h ↦ (absoluteGaloisGroupBreveEquiv E).injective <|
-        (isOpenEmbedding_inertiaToWeil E).injective (congrArg Subtype.val h),
-      fun ⟨w, hw⟩ ↦ by
-        rw [ker_weilDegree, ← range_inertiaToWeil] at hw
-        obtain ⟨v, rfl⟩ := hw
-        exact ((absoluteGaloisGroupBreveEquiv E).surjective v).imp fun _ hg ↦
-          Subtype.ext (congrArg (inertiaToWeil E) hg)⟩
+  let f : inertiaSubgroup E →ₜ* WeilGroup E :=
+    ⟨inertiaToWeil E, (isOpenEmbedding_inertiaToWeil E).continuous⟩
+  (absoluteGaloisGroupBreveEquiv E).trans <|
+    (f.equivRangeOfIsEmbedding (isOpenEmbedding_inertiaToWeil E).isEmbedding).trans <|
+      (ContinuousMulEquiv.refl _).ofSubgroups _ _ <| by
+        rw [ker_weilDegree, ← range_inertiaToWeil]
+        exact (congrArg (Subgroup.map · _) ContinuousMulEquiv.toMonoidHom_refl).trans
+          (Subgroup.map_id _)
 
 /-- The element of the Weil group that corresponds to `g` is the image of an inertia element. -/
 @[simp]
 theorem coe_absoluteGaloisGroupBreveEquivKer (g : AbsoluteGaloisGroup (Breve E)) :
     (absoluteGaloisGroupBreveEquivKer E g : WeilGroup E) =
       inertiaToWeil E (absoluteGaloisGroupBreveEquiv E g) := by
-  simp [absoluteGaloisGroupBreveEquivKer, ContinuousMulEquiv.coe_ofBijectiveOfCompact]
+  simp [absoluteGaloisGroupBreveEquivKer, ContinuousMulEquiv.coe_ofSubgroups_apply]
 
 /-- **Inertia acts as the absolute Galois group of `Breve E`.** -/
 @[simp]

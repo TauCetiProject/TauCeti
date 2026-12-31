@@ -13,7 +13,8 @@ import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.Analysis.Normed.Field.Dense
 import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-import TauCeti.Topology.Algebra.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -144,16 +145,13 @@ variable (E) in
 /-- **The absolute Galois group of `Breve E` is the inertia group of `E`**, through restriction
 along the embedding `separableClosureMap E`. -/
 def absoluteGaloisGroupBreveEquiv : AbsoluteGaloisGroup (Breve E) ≃ₜ* inertiaSubgroup E :=
-  let e := absoluteGaloisGroupRestrictEquiv E
   let f := absoluteGaloisGroupMap (separableClosureMap E)
-  .ofBijectiveOfCompact
-    ((e.symm.toMonoidHom.comp (f : _ →* _)).codRestrict (inertiaSubgroup E) fun g ↦
-      absoluteGaloisGroupRestrictEquiv_mem_range_iff.1 ⟨g, (e.apply_symm_apply (f g)).symm⟩)
-    ((e.symm.continuous.comp f.continuous).subtype_mk _)
-    ⟨fun _ _ h ↦ (separableClosureMap E).absoluteGaloisGroupMap_injective_of_adjoin_range_eq_top
-        (adjoin_range_separableClosureMap E) (e.symm.injective (congrArg Subtype.val h)),
-      fun σ ↦ (absoluteGaloisGroupRestrictEquiv_mem_range_iff.2 σ.property).imp fun _ hg ↦
-        Subtype.ext ((congrArg e.symm hg).trans (e.symm_apply_apply σ))⟩
+  (f.equivRangeOfIsEmbedding (f.continuous.isClosedEmbedding <|
+    (separableClosureMap E).absoluteGaloisGroupMap_injective_of_adjoin_range_eq_top
+      (adjoin_range_separableClosureMap E)).isEmbedding).trans <|
+    (absoluteGaloisGroupRestrictEquiv E).symm.ofSubgroups _ _ <| by
+      ext σ
+      exact Subgroup.mem_map_equiv.trans absoluteGaloisGroupRestrictEquiv_mem_range_iff
 
 /-- The inertia element that corresponds to `g` acts on `Eˢ` as the restriction of `g`. -/
 @[simp]
@@ -161,6 +159,6 @@ theorem absoluteGaloisGroupRestrictEquiv_absoluteGaloisGroupBreveEquiv
     (g : AbsoluteGaloisGroup (Breve E)) :
     absoluteGaloisGroupRestrictEquiv E (absoluteGaloisGroupBreveEquiv E g) =
       absoluteGaloisGroupMap (separableClosureMap E) g := by
-  simp [absoluteGaloisGroupBreveEquiv, ContinuousMulEquiv.coe_ofBijectiveOfCompact]
+  simp [absoluteGaloisGroupBreveEquiv]
 
 end TauCeti.MaxUnramifiedCompletion

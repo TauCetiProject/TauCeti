@@ -422,7 +422,7 @@ theorem frobenius_pow_coe (n : ℕ) (x : Unramified E) :
 /-- The `n`-th power of Frobenius on `Breve E`, for an integer `n`, extends the `n`-th power of the
 arithmetic Frobenius of `E^{ur}`. -/
 @[simp]
-theorem frobenius_zpow_coe (n : ℤ) (x : Unramified E) :
+theorem frobenius_zpow_coe (x : Unramified E) (n : ℤ) :
     (frobenius E ^ n) (x : Breve E) = ((unramifiedFrobenius E ^ n) x : Breve E) := by
   rw [frobenius_eq_galAction, ← map_zpow, galAction_coe]
 
