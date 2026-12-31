@@ -97,6 +97,13 @@ theorem frameDerivWord_map {ι' : Type*} (V : ι → Π x : M, TangentSpace I x)
     rw [List.map_cons, frameDerivWord_cons, frameDerivWord_cons, ih, frameDeriv_apply,
       frameDeriv_apply]
 
+/-- The derivative of a `C^n` function along a `C^m` vector field is `C^m` when `m + 1 ≤ n`. -/
+theorem _root_.ContMDiff.frameDeriv_of_add_one_le [IsManifold I 1 M] {m n : WithTop ℕ∞}
+    {f : M → F} (hf : ContMDiff I 𝓘(𝕜, F) n f) {V : ι → Π x : M, TangentSpace I x} {j : ι}
+    (hV : ContMDiff I I.tangent m (fun x ↦ (V j x : TangentBundle I M))) (hmn : m + 1 ≤ n) :
+    ContMDiff I 𝓘(𝕜, F) m (TauCeti.frameDeriv I V j f) :=
+  (hf.contMDiff_mvfderiv_apply hmn).comp hV
+
 variable [IsManifold I ∞ M]
 
 /-- The derivative of a smooth function along a smooth vector field is smooth. -/
@@ -104,14 +111,7 @@ theorem _root_.ContMDiff.frameDeriv {V : ι → Π x : M, TangentSpace I x}
     (hV : ∀ j, ContMDiff I I.tangent ∞ (fun x ↦ (V j x : TangentBundle I M))) (j : ι)
     {f : M → F} (hf : ContMDiff I 𝓘(𝕜, F) ∞ f) :
     ContMDiff I 𝓘(𝕜, F) ∞ (TauCeti.frameDeriv I V j f) :=
-  (hf.contMDiff_mvfderiv_apply (by simp)).comp (hV j)
-
-/-- The derivative of a `C^n` function along a `C^m` vector field is `C^m` when `m + 1 ≤ n`. -/
-theorem _root_.ContMDiff.frameDeriv_of_add_one_le {m n : WithTop ℕ∞}
-    {f : M → F} (hf : ContMDiff I 𝓘(𝕜, F) n f) {V : ι → Π x : M, TangentSpace I x} {j : ι}
-    (hV : ContMDiff I I.tangent m (fun x ↦ (V j x : TangentBundle I M))) (hmn : m + 1 ≤ n) :
-    ContMDiff I 𝓘(𝕜, F) m (TauCeti.frameDeriv I V j f) :=
-  (hf.contMDiff_mvfderiv_apply hmn).comp hV
+  hf.frameDeriv_of_add_one_le (hV j) (by simp)
 
 /-- Iterated derivatives of a smooth function along smooth vector fields are smooth. -/
 theorem _root_.ContMDiff.frameDerivWord {V : ι → Π x : M, TangentSpace I x}
