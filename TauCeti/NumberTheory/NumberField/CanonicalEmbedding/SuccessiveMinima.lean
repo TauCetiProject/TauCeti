@@ -81,8 +81,7 @@ holds for any compact convex neighbourhood `B` of `0` balanced at every infinite
   minimum is attained.
 * `Submodule.successiveMinimum_pos`, `Submodule.monotoneOn_successiveMinimum`,
   `Submodule.successiveMinimum_antitone_body`, `Submodule.successiveMinimum_antitone_lattice`:
-  positivity for compact absorbent sets `B`, and monotonicity properties for absorbent ones. The
-  set `B` need not be convex.
+  positivity and monotonicity properties below `#ι`.
 * `Submodule.exists_linearIndependent_mem_smul_successiveMinimum`: there are `#ι` vectors of
   `Λ`, independent over `K`, the `l`-th of them with image in `μ l • B`.
 * `Submodule.successiveMin_mixedImage_le`,
@@ -201,42 +200,20 @@ theorem successiveMinimum_of_card_le [Fintype ι] (Λ : Submodule (𝓞 K) (ι �
   rw [Fintype.card_fin, Module.finrank_fintype_fun_eq_card] at this
   omega
 
-/-- An absorbent set `B` has a positive dilate containing the images of a given finite family. -/
-private theorem exists_pos_forall_mem_smul {B : Set (ι → mixedSpace K)} (hB : Absorbent ℝ B)
-    (x : Fin (l + 1) → ι → K) :
-    ∃ t : ℝ, 0 < t ∧ ∀ k, (fun j ↦ mixedEmbedding K (x k j)) ∈ t • B := by
-  obtain ⟨t, ht, h⟩ :=
-    (hB.absorbs_finite (Set.finite_range fun k j ↦ mixedEmbedding K (x k j))).exists_pos
-  exact ⟨t, ht, fun k ↦ h t (Real.norm_of_nonneg ht.le).ge ⟨k, rfl⟩⟩
-
-/-- **Enlarging the body decreases the successive minima over `K`.** If `B ⊆ B'` and `B` is
-absorbent, then every successive minimum with respect to `B'` is at most the corresponding minimum
-with respect to `B`. No hypothesis on `Λ` is needed. -/
-theorem successiveMinimum_antitone_body (Λ : Submodule (𝓞 K) (ι → K))
-    {B B' : Set (ι → mixedSpace K)} (hB : Absorbent ℝ B) (hBB' : B ⊆ B') (l : ℕ) :
-    successiveMinimum Λ B' l ≤ successiveMinimum Λ B l := by
-  by_cases h : ∃ x : Fin (l + 1) → ι → K, LinearIndependent K x ∧ ∀ k, x k ∈ Λ
-  · obtain ⟨x, hx, hxΛ⟩ := h
-    obtain ⟨t, ht, hxB⟩ := exists_pos_forall_mem_smul hB x
-    exact csInf_le_csInf ⟨0, fun _ hs ↦ hs.1.le⟩ ⟨t, ht, x, hx, fun k ↦ ⟨hxΛ k, hxB k⟩⟩
-      fun s ⟨hs, y, hy, hyB⟩ ↦ ⟨hs, y, hy, fun k ↦ ⟨(hyB k).1, Set.smul_set_mono hBB' (hyB k).2⟩⟩
-  · -- Without `l + 1` independent vectors in `Λ`, both minima are `0`.
-    refine le_of_eq_of_le ?_ (successiveMinimum_nonneg Λ B l)
-    rw [successiveMinimum_def, ← Real.sInf_empty]
-    congr 1
-    exact Set.eq_empty_of_forall_notMem fun t ⟨_, x, hx, hxB⟩ ↦ h ⟨x, hx, fun k ↦ (hxB k).1⟩
-
 variable [NumberField K] [Fintype ι]
 
 omit [Fintype ι] in
-/-- **Bounded gauge sublevels of `Λ` are finite.** If the mixed image of `Λ` is discrete and `B` is
-compact and absorbent, only finitely many vectors of `Λ` have a mixed embedding of gauge at most `r`
-with respect to `B`. The set `B` need not be convex. -/
-theorem finite_setOf_gauge_le (Λ : Submodule (𝓞 K) (ι → K))
-    [DiscreteTopology Λ.mixedImage] {B : Set (ι → mixedSpace K)} (hB : IsCompact B)
-    (hBa : Absorbent ℝ B) (r : ℝ) :
-    {x : ι → K | x ∈ Λ ∧ gauge B (fun j ↦ mixedEmbedding K (x j)) ≤ r}.Finite := by
-  refine ((ZLattice.finite_setOf_gauge_le Λ.mixedImage hB hBa r).preimage
+/-- **Bounded gauge sublevels of `Λ` are finite.** If the mixed image of `Λ` is discrete and `0`
+lies in the interior of `B`, only finitely many vectors of `Λ` have a mixed embedding of gauge at
+most `r` with respect to `B`. -/
+theorem finite_setOf_gauge_le [Finite ι] (Λ : Submodule (𝓞 K) (ι → K))
+    [DiscreteTopology Λ.mixedImage]
+    {B : ConvexBody (ι → mixedSpace K)} (hB : 0 ∈ interior (B : Set (ι → mixedSpace K))) (r : ℝ) :
+    {x : ι → K | x ∈ Λ ∧
+      gauge (B : Set (ι → mixedSpace K)) (fun j ↦ mixedEmbedding K (x j)) ≤ r}.Finite := by
+  classical
+  cases nonempty_fintype ι
+  refine ((ZLattice.finite_setOf_gauge_le Λ.mixedImage hB r).preimage
     (f := fun x j ↦ mixedEmbedding K (x j)) ?_).subset ?_
   · exact fun x _ y _ h ↦ funext fun j ↦ mixedEmbedding_injective K (congrFun h j)
   · rintro x ⟨hx, hr⟩
@@ -245,48 +222,61 @@ theorem finite_setOf_gauge_le (Λ : Submodule (𝓞 K) (ι → K))
 section Lattice
 
 open scoped Classical in
-/-- Below `#ι`, the dilates of an absorbent set `B` contain the images of `l + 1` vectors of `Λ`
-independent over `K`: a full lattice `Λ.mixedImage` forces `Λ` to span `ι → K`, and `B` absorbs any
-finite family. -/
-private theorem exists_mem_smul [DiscreteTopology Λ.mixedImage] [IsZLattice ℝ Λ.mixedImage]
-    {B : Set (ι → mixedSpace K)} (hB : Absorbent ℝ B) (hl : l < Fintype.card ι) :
+/-- Below `#ι`, the dilates of `B` contain the images of `l + 1` vectors of `Λ` independent
+over `K`: a full lattice `Λ.mixedImage` forces `Λ` to span `ι → K`, and `B` absorbs any finite
+family. -/
+private theorem exists_mem_smul [DiscreteTopology Λ.mixedImage]
+    [IsZLattice ℝ Λ.mixedImage] {B : ConvexBody (ι → mixedSpace K)}
+    (hB : 0 ∈ interior (B : Set (ι → mixedSpace K)))
+    (hl : l < Fintype.card ι) :
     ∃ t : ℝ, 0 < t ∧ ∃ x : Fin (l + 1) → ι → K, LinearIndependent K x ∧
-      ∀ k, x k ∈ Λ ∧ (fun j ↦ mixedEmbedding K (x k j)) ∈ t • B := by
+      ∀ k, x k ∈ Λ ∧ (fun j ↦ mixedEmbedding K (x k j)) ∈ t • (B : Set (ι → mixedSpace K)) := by
   have hspan : Submodule.span K (Λ : Set (ι → K)) = ⊤ :=
     Submodule.span_real_mixedImage_eq_top_iff.1 IsZLattice.span_top
   obtain ⟨x, hx, hxΛ⟩ : ∃ x : Fin (l + 1) → ι → K, LinearIndependent K x ∧ ∀ k, x k ∈ Λ := by
     refine Submodule.le_finrank_span_iff_exists_linearIndependent.1 ?_
     rw [hspan, finrank_top, Module.finrank_fintype_fun_eq_card]
     exact hl
-  obtain ⟨t, ht, hxB⟩ := exists_pos_forall_mem_smul hB x
-  exact ⟨t, ht, x, hx, fun k ↦ ⟨hxΛ k, hxB k⟩⟩
+  set g := fun k ↦ gauge (B : Set (ι → mixedSpace K)) (fun j ↦ mixedEmbedding K (x k j))
+  have hg : ∀ k, g k ≤ ∑ k, g k := fun k ↦
+    Finset.single_le_sum (f := g) (fun k _ ↦ gauge_nonneg _) (Finset.mem_univ k)
+  have ht : 0 < 1 + ∑ k, g k := by
+    have := Finset.sum_nonneg fun k (_ : k ∈ Finset.univ) ↦ gauge_nonneg (s := (B : Set _))
+      (fun j ↦ mixedEmbedding K (x k j))
+    linarith
+  refine ⟨1 + ∑ k, g k, ht, x, hx, fun k ↦ ⟨hxΛ k, ?_⟩⟩
+  rw [← ConvexBody.gauge_le_iff_mem_smul hB ht]
+  linarith [hg k]
 
 open scoped Classical in
 /-- **Each successive minimum over `K` is attained.** Among the finitely many independent
 families of vectors of `Λ` with image of gauge at most `μ l + 1`, one of least largest gauge has
 largest gauge at most `μ l`. -/
 private theorem exists_gauge_le_successiveMinimum
-    [DiscreteTopology Λ.mixedImage] [IsZLattice ℝ Λ.mixedImage] {B : Set (ι → mixedSpace K)}
-    (hB : IsCompact B) (hBa : Absorbent ℝ B) (hl : l < Fintype.card ι) :
+    [DiscreteTopology Λ.mixedImage]
+    [IsZLattice ℝ Λ.mixedImage] {B : ConvexBody (ι → mixedSpace K)}
+    (hB : 0 ∈ interior (B : Set (ι → mixedSpace K))) (hl : l < Fintype.card ι) :
     ∃ x : Fin (l + 1) → ι → K, LinearIndependent K x ∧ ∀ k, x k ∈ Λ ∧
-      gauge B (fun j ↦ mixedEmbedding K (x k j)) ≤ successiveMinimum Λ B l := by
+      gauge (B : Set (ι → mixedSpace K)) (fun j ↦ mixedEmbedding K (x k j)) ≤
+        successiveMinimum Λ B l := by
   set m := successiveMinimum Λ B l
   set S := {t : ℝ | 0 < t ∧ ∃ x : Fin (l + 1) → ι → K, LinearIndependent K x ∧
-    ∀ k, x k ∈ Λ ∧ (fun j ↦ mixedEmbedding K (x k j)) ∈ t • B}
+    ∀ k, x k ∈ Λ ∧ (fun j ↦ mixedEmbedding K (x k j)) ∈ t • (B : Set (ι → mixedSpace K))}
   have hm : m = sInf S := successiveMinimum_def Λ B l
-  have hS : S.Nonempty := exists_mem_smul (Λ := Λ) hBa hl
-  set G := fun y : ι → K ↦ gauge B (fun j ↦ mixedEmbedding K (y j))
+  have hS : S.Nonempty := exists_mem_smul (Λ := Λ) hB hl
+  set G := fun y : ι → K ↦ gauge (B : Set (ι → mixedSpace K)) (fun j ↦ mixedEmbedding K (y j))
   -- The candidate families, made of vectors of gauge at most `m + 1`, are finitely many.
   set P : Set (Fin (l + 1) → ι → K) :=
     {x | (∀ k, x k ∈ Λ ∧ G (x k) ≤ m + 1) ∧ LinearIndependent K x}
   have hP : P.Finite :=
-    (Set.Finite.pi fun _ ↦ finite_setOf_gauge_le Λ hB hBa (m + 1)).subset fun x hx ↦
+    (Set.Finite.pi fun _ ↦ finite_setOf_gauge_le Λ hB (m + 1)).subset fun x hx ↦
       Set.mem_univ_pi.2 hx.1
   set g : (Fin (l + 1) → ι → K) → ℝ := fun x ↦ Finset.univ.sup' Finset.univ_nonempty (G ∘ x)
   -- An admissible dilation `t ≤ m + 1` yields a candidate family of largest gauge at most `t`.
   have key : ∀ t ∈ S, t ≤ m + 1 → ∃ y ∈ P, g y ≤ t := by
     rintro t ⟨ht, y, hy, hyB⟩ htm
-    have hle : ∀ k, G (y k) ≤ t := fun k ↦ gauge_le_of_mem ht.le (hyB k).2
+    have hle : ∀ k, G (y k) ≤ t := fun k ↦
+      (ConvexBody.gauge_le_iff_mem_smul hB ht).2 (hyB k).2
     exact ⟨y, ⟨fun k ↦ ⟨(hyB k).1, (hle k).trans htm⟩, hy⟩, Finset.sup'_le _ _ fun k _ ↦ hle k⟩
   obtain ⟨t₀, ht₀S, ht₀⟩ := exists_lt_of_csInf_lt hS (hm ▸ lt_add_one m)
   obtain ⟨y₀, hy₀P, -⟩ := key t₀ ht₀S ht₀.le
@@ -300,14 +290,13 @@ private theorem exists_gauge_le_successiveMinimum
     (Finset.le_sup' (G ∘ x) (Finset.mem_univ k)).trans hgx⟩⟩
 
 open scoped Classical in
-/-- Below `#ι` the successive minima over `K` with respect to a compact absorbent set are positive.
-The set need not be convex. -/
-theorem successiveMinimum_pos [DiscreteTopology Λ.mixedImage] [IsZLattice ℝ Λ.mixedImage]
-    {B : Set (ι → mixedSpace K)} (hB : IsCompact B) (hBa : Absorbent ℝ B)
+/-- Below `#ι` the successive minima over `K` are positive. -/
+theorem successiveMinimum_pos [DiscreteTopology Λ.mixedImage]
+    [IsZLattice ℝ Λ.mixedImage] {B : ConvexBody (ι → mixedSpace K)}
+    (hB : 0 ∈ interior (B : Set (ι → mixedSpace K)))
     (hl : l < Fintype.card ι) : 0 < successiveMinimum Λ B l := by
-  obtain ⟨x, hx, hxB⟩ := exists_gauge_le_successiveMinimum (Λ := Λ) hB hBa hl
-  refine lt_of_lt_of_le ((gauge_pos hBa ((NormedSpace.isVonNBounded_iff ℝ).2 hB.isBounded)).2
-    fun h ↦ hx.ne_zero 0 ?_) (hxB 0).2
+  obtain ⟨x, hx, hxB⟩ := exists_gauge_le_successiveMinimum (Λ := Λ) hB hl
+  refine lt_of_lt_of_le ((ConvexBody.gauge_pos_iff hB).2 fun h ↦ hx.ne_zero 0 ?_) (hxB 0).2
   exact funext fun j ↦ (map_eq_zero_iff _ (mixedEmbedding_injective K)).1 (congrFun h j)
 
 open scoped Classical in
@@ -322,34 +311,49 @@ theorem successiveMinimum_le_iff [DiscreteTopology Λ.mixedImage]
       ∀ k, x k ∈ Λ ∧ (fun j ↦ mixedEmbedding K (x k j)) ∈ t • (B : Set (ι → mixedSpace K)) := by
   refine ⟨fun h ↦ ?_, fun ⟨x, hx, hxB⟩ ↦
     successiveMinimum_le ht hx (fun k ↦ (hxB k).1) fun k ↦ (hxB k).2⟩
-  obtain ⟨x, hx, hxB⟩ := exists_gauge_le_successiveMinimum (Λ := Λ) B.isCompact
-    (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hB)) hl
+  obtain ⟨x, hx, hxB⟩ := exists_gauge_le_successiveMinimum (Λ := Λ) hB hl
   exact ⟨x, hx, fun k ↦
     ⟨(hxB k).1, (ConvexBody.gauge_le_iff_mem_smul hB ht).1 ((hxB k).2.trans h)⟩⟩
 
 open scoped Classical in
-/-- The successive minima over `K` with respect to an absorbent set are nondecreasing below `#ι`.
-They are not monotone on all of `ℕ`, since they vanish from `#ι` on
-(`Submodule.successiveMinimum_of_card_le`). -/
-theorem monotoneOn_successiveMinimum [DiscreteTopology Λ.mixedImage] [IsZLattice ℝ Λ.mixedImage]
-    {B : Set (ι → mixedSpace K)} (hB : Absorbent ℝ B) :
+/-- The successive minima over `K` are nondecreasing below `#ι`. They are not monotone on all of
+`ℕ`, since they vanish from `#ι` on (`Submodule.successiveMinimum_of_card_le`). -/
+theorem monotoneOn_successiveMinimum [DiscreteTopology Λ.mixedImage]
+    [IsZLattice ℝ Λ.mixedImage] {B : ConvexBody (ι → mixedSpace K)}
+    (hB : 0 ∈ interior (B : Set (ι → mixedSpace K))) :
     MonotoneOn (successiveMinimum Λ B) (Set.Iio (Fintype.card ι)) := by
   intro i _ j hj hij
+  have hpos := successiveMinimum_pos (Λ := Λ) hB hj
+  obtain ⟨x, hx, hxB⟩ := (successiveMinimum_le_iff (Λ := Λ) hB hj hpos).1 le_rfl
   have hle : i + 1 ≤ j + 1 := by omega
-  exact csInf_le_csInf ⟨0, fun _ ht ↦ ht.1.le⟩ (exists_mem_smul hB hj) fun t ⟨ht, x, hx, hxB⟩ ↦
-    ⟨ht, x ∘ Fin.castLE hle, hx.comp _ (Fin.castLE_injective hle), fun k ↦ hxB _⟩
+  exact successiveMinimum_le hpos (hx.comp _ (Fin.castLE_injective hle)) (fun k ↦ (hxB _).1)
+    fun k ↦ (hxB _).2
 
 open scoped Classical in
-/-- **Enlarging the `𝓞 K`-submodule decreases the successive minima over `K`** with respect to an
-absorbent set. -/
+/-- **Enlarging the body decreases the successive minima over `K`.** -/
+theorem successiveMinimum_antitone_body (Λ : Submodule (𝓞 K) (ι → K))
+    [DiscreteTopology Λ.mixedImage] [IsZLattice ℝ Λ.mixedImage]
+    {B : ConvexBody (ι → mixedSpace K)}
+    (hB : 0 ∈ interior (B : Set (ι → mixedSpace K)))
+    {B' : Set (ι → mixedSpace K)} (hBB' : (B : Set (ι → mixedSpace K)) ⊆ B')
+    (hl : l < Fintype.card ι) :
+    successiveMinimum Λ B' l ≤ successiveMinimum Λ B l := by
+  have hpos := successiveMinimum_pos (Λ := Λ) hB hl
+  obtain ⟨x, hx, hxB⟩ := (successiveMinimum_le_iff (Λ := Λ) hB hl hpos).1 le_rfl
+  exact successiveMinimum_le hpos hx (fun k ↦ (hxB k).1)
+    fun k ↦ Set.smul_set_mono hBB' (hxB k).2
+
+open scoped Classical in
+/-- **Enlarging the `𝓞 K`-submodule decreases the successive minima over `K`.** -/
 theorem successiveMinimum_antitone_lattice (Λ : Submodule (𝓞 K) (ι → K))
-    [DiscreteTopology Λ.mixedImage] [IsZLattice ℝ Λ.mixedImage] {B : Set (ι → mixedSpace K)}
-    (hB : Absorbent ℝ B) {Λ' : Submodule (𝓞 K) (ι → K)} (hΛ : Λ ≤ Λ') (l : ℕ) :
+    [DiscreteTopology Λ.mixedImage] [IsZLattice ℝ Λ.mixedImage]
+    {B : ConvexBody (ι → mixedSpace K)}
+    (hB : 0 ∈ interior (B : Set (ι → mixedSpace K)))
+    {Λ' : Submodule (𝓞 K) (ι → K)} (hΛ : Λ ≤ Λ') (hl : l < Fintype.card ι) :
     successiveMinimum Λ' B l ≤ successiveMinimum Λ B l := by
-  rcases lt_or_ge l (Fintype.card ι) with hl | hl
-  · exact csInf_le_csInf ⟨0, fun _ ht ↦ ht.1.le⟩ (exists_mem_smul hB hl)
-      fun t ⟨ht, x, hx, hxB⟩ ↦ ⟨ht, x, hx, fun k ↦ ⟨hΛ (hxB k).1, (hxB k).2⟩⟩
-  · simp [hl]
+  have hpos := successiveMinimum_pos (Λ := Λ) hB hl
+  obtain ⟨x, hx, hxB⟩ := (successiveMinimum_le_iff (Λ := Λ) hB hl hpos).1 le_rfl
+  exact successiveMinimum_le hpos hx (fun k ↦ hΛ (hxB k).1) fun k ↦ (hxB k).2
 
 open scoped Classical in
 /-- **The successive minima over `K` are attained by one family**: there are `#ι` vectors of `Λ`,
@@ -364,14 +368,13 @@ theorem exists_linearIndependent_mem_smul_successiveMinimum
   suffices H : ∀ n ≤ Fintype.card ι, ∃ x : Fin n → ι → K, LinearIndependent K x ∧ ∀ l : Fin n,
       x l ∈ Λ ∧ (fun j ↦ mixedEmbedding K (x l j)) ∈
         successiveMinimum Λ B l • (B : Set (ι → mixedSpace K)) from H _ le_rfl
-  have hBa := absorbent_nhds_zero (𝕜 := ℝ) (mem_interior_iff_mem_nhds.1 hB)
   intro n hn
   induction n with
   | zero => exact ⟨Fin.elim0, linearIndependent_empty_type, fun l ↦ l.elim0⟩
   | succ n ih =>
     obtain ⟨x, hx, hxB⟩ := ih (by omega)
     obtain ⟨y, hy, hyB⟩ :=
-      (successiveMinimum_le_iff (Λ := Λ) hB hn (successiveMinimum_pos B.isCompact hBa hn)).1 le_rfl
+      (successiveMinimum_le_iff (Λ := Λ) hB hn (successiveMinimum_pos hB hn)).1 le_rfl
     -- Of the `n + 1` independent vectors `y`, one lies outside the span of the `n` vectors `x`.
     obtain ⟨j, hj⟩ : ∃ j, y j ∉ Submodule.span K (Set.range x) := by
       by_contra! h
@@ -396,8 +399,7 @@ theorem successiveMin_mixedImage_le [DiscreteTopology Λ.mixedImage]
     rw [mixedEmbedding.finrank_pi]
     nlinarith [Module.finrank_pos (R := ℚ) (M := K)]
   obtain ⟨x, hx, hxB⟩ :=
-    (successiveMinimum_le_iff (Λ := Λ) hB hl (successiveMinimum_pos B.isCompact
-      (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hB)) hl)).1 le_rfl
+    (successiveMinimum_le_iff (Λ := Λ) hB hl (successiveMinimum_pos hB hl)).1 le_rfl
   -- Vectors independent over `K` have mixed embeddings independent over `ℝ`.
   rw [ZLattice.successiveMinNat_of_lt _ _ hl']
   exact ZLattice.successiveMin_le (successiveMinimum_nonneg Λ B l)
@@ -467,8 +469,7 @@ theorem successiveMin_mixedImage_le_mul (Λ : Submodule (𝓞 K) (ι → K))
     (hl : l < Fintype.card ι) :
     ZLattice.successiveMinNat Λ.mixedImage B (finrank ℚ K * (l + 1) - 1) ≤
       integralBasisHouse K * successiveMinimum Λ B l := by
-  have ht := successiveMinimum_pos (Λ := Λ) B.isCompact
-    (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hB)) hl
+  have ht := successiveMinimum_pos (Λ := Λ) hB hl
   obtain ⟨v, hv, hvΛB⟩ := (successiveMinimum_le_iff (Λ := Λ) hB hl ht).1 le_rfl
   set cK := integralBasisHouse K
   have hcK : 0 < cK := integralBasisHouse_pos
@@ -565,8 +566,7 @@ theorem span_setOf_mem_eq_span_image [DiscreteTopology Λ.mixedImage]
     have hμ := (successiveMinimum_le_iff_lt_finrank_span hB l.isLt ht).2 hl
     exact subset_span ⟨hxΛ l, (ConvexBody.gauge_le_iff_mem_smul hB ht).1
       (((ConvexBody.gauge_le_iff_mem_smul hB
-        (successiveMinimum_pos B.isCompact
-          (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hB)) l.isLt)).2 (hxB l)).trans hμ)⟩
+        (successiveMinimum_pos hB l.isLt)).2 (hxB l)).trans hμ)⟩
   have hr : finrank K U ≤ Fintype.card ι :=
     U.finrank_le.trans_eq (Module.finrank_fintype_fun_eq_card K)
   have hdim : finrank K (span K (x '' {l | l.val < finrank K U})) = finrank K U := by
@@ -582,8 +582,7 @@ example [DiscreteTopology Λ.mixedImage] [IsZLattice ℝ Λ.mixedImage]
     (hB : 0 ∈ interior (B : Set (ι → mixedSpace K))) (hl : l < Fintype.card ι) :
     l < finrank K (span K {x | x ∈ Λ ∧ (fun j ↦ mixedEmbedding K (x j)) ∈
       successiveMinimum Λ B l • (B : Set (ι → mixedSpace K))}) :=
-  (successiveMinimum_le_iff_lt_finrank_span hB hl (successiveMinimum_pos B.isCompact
-    (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hB)) hl)).1 le_rfl
+  (successiveMinimum_le_iff_lt_finrank_span hB hl (successiveMinimum_pos hB hl)).1 le_rfl
 
 end Lattice
 

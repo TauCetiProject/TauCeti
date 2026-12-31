@@ -297,22 +297,22 @@ two has a shortest pair. -/
 theorem exists_isShortestPair (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
     (hE : 1 < finrank ℝ E) : ∃ v w, IsShortestPair L v w := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
-  have hK := isCompact_closedBall (0 : E) 1
-  have hKa : Absorbent ℝ (closedBall (0 : E) 1) :=
-    absorbent_nhds_zero (closedBall_mem_nhds 0 one_pos)
+  have hK0 := ConvexBody.zero_mem_interior_closedUnitBall (E := E)
+  have hgauge (x : E) : gauge (ConvexBody.closedUnitBall E : Set E) x = ‖x‖ := by
+    rw [ConvexBody.coe_closedUnitBall, gauge_closedBall zero_le_one, div_one]
   -- A shortest vector off the zero subspace, then a shortest vector off its line.
-  obtain ⟨v, hvL, hv0, hv⟩ := exists_mem_notMem_forall_gauge_le L hK hKa (V := ⊥) (by
+  obtain ⟨v, hvL, hv0, hv⟩ := exists_mem_notMem_forall_gauge_le L hK0 (V := ⊥) (by
     intro h
     have := congrArg (fun V : Submodule ℝ E ↦ finrank ℝ V) h
     simp only [finrank_bot, finrank_top] at this
     omega)
   rw [mem_bot] at hv0
-  obtain ⟨w, hwL, hwv, hw⟩ := exists_mem_notMem_forall_gauge_le L hK hKa (V := ℝ ∙ v) (by
+  obtain ⟨w, hwL, hwv, hw⟩ := exists_mem_notMem_forall_gauge_le L hK0 (V := ℝ ∙ v) (by
     intro h
     have := finrank_span_singleton (K := ℝ) hv0
     rw [h, finrank_top] at this
     omega)
-  simp only [gauge_closedBall zero_le_one, div_one, mem_bot] at hv hw
+  simp only [hgauge, mem_bot] at hv hw
   exact ⟨v, w, ⟨hvL, hv0, hv, hwL, hwv, hw⟩⟩
 
 /-- **The ties are finite.** A discrete lattice in a finite-dimensional real normed space has

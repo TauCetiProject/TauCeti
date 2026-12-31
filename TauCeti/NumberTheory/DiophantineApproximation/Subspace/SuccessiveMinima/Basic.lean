@@ -59,8 +59,7 @@ theorem successiveMinimum_approx_pos {S₀ : Finset (FinitePlace K)}
   let _ := discreteTopology_mixedImage_approxModule hLFin c Q
   let _ := isZLattice_mixedImage_approxModule hLFin c hQ.ne'
   obtain ⟨B, hcoe, hB⟩ := exists_convexBody_eq_approxBody hLInf c hQ
-  simpa only [hcoe] using (approxModule S₀ L c Q).successiveMinimum_pos B.isCompact
-    (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hB)) hl
+  simpa only [hcoe] using (approxModule S₀ L c Q).successiveMinimum_pos hB hl
 
 /-- Below `#ι`, the successive minima over `K` of an approximation domain of positive level are
 nondecreasing. -/
@@ -74,7 +73,6 @@ theorem monotoneOn_successiveMinimum_approx {S₀ : Finset (FinitePlace K)}
   let _ := discreteTopology_mixedImage_approxModule hLfin c Q
   let _ := isZLattice_mixedImage_approxModule hLfin c hQ.ne'
   obtain ⟨B, hcoe, hB⟩ := exists_convexBody_eq_approxBody hLinf c hQ
-  simpa only [hcoe] using (approxModule S₀ L c Q).monotoneOn_successiveMinimum
-    (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hB))
+  simpa only [hcoe] using (approxModule S₀ L c Q).monotoneOn_successiveMinimum hB
 
 end TauCeti.NumberField
