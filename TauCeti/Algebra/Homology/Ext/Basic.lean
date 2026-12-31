@@ -68,7 +68,9 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   sequence `S` is bijective when `Extⁿ⁺¹(P, S.X₂)` and `Extⁿ⁺²(P, S.X₂)` vanish
   (`CategoryTheory.ShortComplex.ShortExact.extClass_postcomp_bijective`), in particular when
   `S.X₂` is injective
-  (`CategoryTheory.ShortComplex.ShortExact.extClass_postcomp_bijective_of_injective`);
+  (`CategoryTheory.ShortComplex.ShortExact.extClass_postcomp_bijective_of_injective`), and the
+  contravariant duals (`CategoryTheory.ShortComplex.ShortExact.extClass_precomp_bijective`,
+  `CategoryTheory.ShortComplex.ShortExact.extClass_precomp_bijective_of_projective`);
 * in degree one, the connecting map kills the class of `a : X ⟶ S.X₃` exactly when `a` lifts
   along `S.g` (`CategoryTheory.ShortComplex.ShortExact.mk₀_comp_extClass_eq_zero_iff`), dually
   pushing `hS.extClass` forward along `a : S.X₁ ⟶ Y` vanishes exactly when `a` extends along `S.f`
@@ -568,6 +570,27 @@ theorem extClass_postcomp_bijective_of_injective [Injective S.X₂] (P : C) {n m
   subst h
   exact hS.extClass_postcomp_bijective P rfl (Ext.subsingleton_of_injective P S.X₂ n)
     (Ext.subsingleton_of_injective P S.X₂ (n + 1))
+
+/-- **Contravariant dimension shifting.** If `0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` is short exact and
+`Extⁿ⁺¹(S.X₂, Y)` and `Extⁿ⁺²(S.X₂, Y)` vanish, then the connecting map
+`Extⁿ⁺¹(S.X₁, Y) ⟶ Extⁿ⁺²(S.X₃, Y)` is bijective. -/
+theorem extClass_precomp_bijective (Y : C) {n m : ℕ} (h : 1 + (n + 1) = m)
+    (h₁ : Subsingleton (Ext.{w} S.X₂ Y (n + 1))) (h₂ : Subsingleton (Ext.{w} S.X₂ Y m)) :
+    Function.Bijective (hS.extClass.precomp Y h) := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun x ↦ ?_⟩
+  · obtain ⟨z, rfl⟩ := Ext.contravariant_sequence_exact₁ hS Y x h hx
+    rw [Subsingleton.elim z 0, Ext.comp_zero]
+  · exact Ext.contravariant_sequence_exact₃ hS Y x (Subsingleton.elim _ _) h
+
+/-- **Contravariant dimension shifting along a projective middle term.** If
+`0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` is short exact and `S.X₂` is projective, the connecting map
+`Extⁿ⁺¹(S.X₁, Y) ⟶ Extⁿ⁺²(S.X₃, Y)` is bijective. -/
+theorem extClass_precomp_bijective_of_projective [Projective S.X₂] (Y : C) {n m : ℕ}
+    (h : 1 + (n + 1) = m) : Function.Bijective (hS.extClass.precomp Y h) := by
+  subst h
+  exact hS.extClass_precomp_bijective Y rfl
+    (subsingleton_of_forall_eq 0 fun _ ↦ Ext.eq_zero_of_projective _)
+    (subsingleton_of_forall_eq 0 fun _ ↦ Ext.eq_zero_of_projective _)
 
 /-- **Degree-one classes into the kernel of a short exact sequence.** If
 `0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` is short exact and `Ext¹(X, S.X₂) = 0`, for instance when `S.X₂` is

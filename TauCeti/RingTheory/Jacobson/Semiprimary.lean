@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Jacobson.Semiprimary
 public import TauCeti.RingTheory.Jacobson.Module.Filtration
 public import TauCeti.RingTheory.Jacobson.Semilocal
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # The radical quotient of a module
@@ -43,6 +44,8 @@ of a module be read off from the finite sets of maps into simple modules.
   filtration is given by powers of the ring Jacobson radical.
 * `TauCeti.IsSimpleModule.finite_of_finite_quotient_jacobson`: a simple module over a ring with
   finite radical quotient is finite.
+* `RingHom.isSemiprimaryRing_of_surjective` and `TwoSidedIdeal.Quotient.isSemiprimaryRing`:
+  surjective images and quotients by two-sided ideals preserve semiprimarity.
 -/
 
 public section
@@ -112,5 +115,26 @@ theorem IsSimpleModule.finite_of_finite_quotient_jacobson [Finite (R ⧸ Ring.ja
   refine Finite.of_surjective ((Ring.jacobson R).liftQ _ hle) fun y ↦ ?_
   obtain ⟨x, rfl⟩ := IsSimpleModule.toSpanSingleton_surjective R hs y
   exact ⟨Submodule.Quotient.mk x, Submodule.liftQ_apply _ _ _⟩
+
+/-- **A surjective image of a semiprimary ring is semiprimary.** Its radical quotient is a quotient
+of the semisimple radical quotient of the source, and its Jacobson radical is the image of the
+nilpotent radical of the source. -/
+theorem _root_.RingHom.isSemiprimaryRing_of_surjective {S : Type*} [Ring S] [IsSemiprimaryRing R]
+    (f : R →+* S) (hf : Function.Surjective f) : IsSemiprimaryRing S where
+  isSemisimpleRing := (f.isSemilocalRing_of_surjective hf).isSemisimpleRing
+  isNilpotent := by
+    obtain ⟨n, hn⟩ := IsSemiprimaryRing.isNilpotent (R := R)
+    refine ⟨n, ?_⟩
+    rw [Submodule.zero_eq_bot, ← le_bot_iff, ← f.map_jacobson_of_surjective hf]
+    refine (Ideal.pow_map_le_map_pow_of_surjective hf (Ring.jacobson R) n).trans ?_
+    rw [hn, Submodule.zero_eq_bot, Ideal.map_bot]
+
+open TwoSidedIdeal in
+/-- A quotient of a semiprimary ring by a two-sided ideal is semiprimary. -/
+instance _root_.TwoSidedIdeal.Quotient.isSemiprimaryRing [IsSemiprimaryRing R]
+    (I : TwoSidedIdeal R) : IsSemiprimaryRing (R ⧸ I) :=
+  (Quotient.mkRingHom I).isSemiprimaryRing_of_surjective (by
+    rw [Quotient.coe_mkRingHom]
+    exact TwoSidedIdeal.Quotient.mk_surjective I)
 
 end TauCeti
