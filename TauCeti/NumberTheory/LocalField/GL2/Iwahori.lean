@@ -11,13 +11,12 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MkOfDetNeZero
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
 /-!
 # The Iwahori subgroup of `GL₂` of a local field
@@ -37,8 +36,6 @@ rests on.
 ## Main results
 
 * `TauCeti.mem_map_iwahori_fin_two_iff`: membership in `I` through the valuations of the entries.
-* `TauCeti.isOpen_map_iwahori_integer`, `TauCeti.isCompact_map_iwahori_integer`: `I` is open and
-  compact in `GL_m(F)`, for every finite linear order `m`.
 * `TauCeti.atkinLehnerUnitGL_mul_mul_inv_mem_map_iwahori_iff`: `w` normalizes `I`.
 * `TauCeti.mem_map_iwahori_or_mem_doubleCoset`: `K = I ∪ I s I`.
 * `TauCeti.exists_eq_mul_diagonal_conj_mem_map_iwahori`: every element of `I` is a product `a b`
@@ -65,20 +62,6 @@ section Diagonal
 
 variable {F : Type*} [Field F]
 
-/-- The inverse of `diag(t, 1)`. -/
-private theorem diagonal_inv (t : Fˣ) :
-    (GeneralLinearGroup.diagonal ![t, 1])⁻¹ = GeneralLinearGroup.diagonal ![t⁻¹, 1] := by
-  rw [← map_inv]
-  congr 1
-  ext i; fin_cases i <;> simp
-
-/-- The powers of `diag(t, 1)`. -/
-private theorem diagonal_pow (t : Fˣ) (n : ℕ) :
-    GeneralLinearGroup.diagonal ![t, 1] ^ n = GeneralLinearGroup.diagonal ![t ^ n, 1] := by
-  rw [← map_pow]
-  congr 1
-  ext i; fin_cases i <;> simp
-
 /-- Every integral power of `diag(ϖ, 1)` is `wⁱ diag(ϖ, 1)ⁿ wʲ` with `n ≥ 0`, for the Atkin–Lehner
 element `w`: the negative powers are obtained from `w diag(ϖ, 1)ⁿ w⁻¹ = diag(1, ϖⁿ)`. -/
 private theorem diagonal_zpow_eq (ϖ : Fˣ) (m : ℤ) : ∃ (i j : ℤ) (n : ℕ),
@@ -89,7 +72,7 @@ private theorem diagonal_zpow_eq (ϖ : Fˣ) (m : ℤ) : ∃ (i j : ℤ) (n : ℕ
   · refine ⟨-(2 * n) + 1, -1, n, ?_⟩
     have h1 := diagonal_zpow_eq_atkinLehnerUnitGL_zpow_mul ϖ 0 n
     have h2 := atkinLehnerUnitGL_mul_diagonal_mul_inv ϖ ![ϖ ^ n, 1]
-    rw [← diagonal_pow] at h2
+    rw [← diagonal_pow_fin_two] at h2
     simp only [zpow_zero, zero_sub, zpow_natCast, cons_val_zero, cons_val_one] at h1 h2
     rw [_root_.zpow_add, zpow_one, _root_.zpow_neg_one, mul_assoc _ _ (_ ^ n), mul_assoc, h2, h1,
       _root_.zpow_neg _ (2 * _), inv_mul_cancel_left]
@@ -126,17 +109,6 @@ theorem mem_map_iwahori_fin_two_iff {g : GL (Fin 2) F} :
     refine ⟨⟨⟨h00.le, h01⟩, h10.le, h11.le⟩, by simp [h10], ?_⟩
     rw [(valuation F).map_sub_eq_of_lt_left h1, map_mul, h00, h11, one_mul]
 
-/-- A diagonal matrix lies in the Iwahori subgroup of `GL₂` if and only if its entries are units. -/
-theorem diagonal_mem_map_iwahori_fin_two_iff {d : Fin 2 → Fˣ} :
-    GeneralLinearGroup.diagonal d ∈ 𝓘 ↔ ∀ i, valuation F (d i : F) = 1 := by
-  rw [mem_map_iwahori_fin_two_iff]
-  simp [Fin.forall_fin_two]
-
-/-- The Iwahori subgroup is contained in `GL_n(𝒪[F])`. -/
-theorem map_iwahori_le_integralGL {n : Type*} [Fintype n] [LinearOrder n] :
-    (iwahori n 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) ≤ integralGL 𝒪[F] F n :=
-  Subgroup.map_le_range _ _
-
 /-- **The Bruhat decomposition of `GL₂(𝒪[F])` modulo the Iwahori subgroup**: `K = I ∪ I s I`, for
 the permutation matrix `s = (0 1; 1 0)`. -/
 theorem mem_map_iwahori_or_mem_doubleCoset {k : GL (Fin 2) F} (hk : k ∈ integralGL 𝒪[F] F (Fin 2)) :
@@ -171,12 +143,12 @@ theorem diagonal_mul_mul_inv_mem_map_iwahori_fin_two_iff {t : Fˣ} {g : GL (Fin 
     GeneralLinearGroup.diagonal ![t, 1] * g * (GeneralLinearGroup.diagonal ![t, 1])⁻¹ ∈ 𝓘 ↔
       valuation F (g 0 0) = 1 ∧ valuation F (t * g 0 1) ≤ 1 ∧ valuation F (g 1 0 / t) < 1 ∧
       valuation F (g 1 1) = 1 := by
-  rw [mem_map_iwahori_fin_two_iff, diagonal_inv]
+  rw [mem_map_iwahori_fin_two_iff, inv_diagonal_fin_two]
   simp [Matrix.mul_apply, div_eq_mul_inv, mul_right_comm]
 
-/-- **The Iwahori factorization along `diag(t, 1)`**, for `t` integral: every `c ∈ I` is `a b` with
-`a` upper triangular and `b` lower triangular, so that `diag(t, 1) a diag(t, 1)⁻¹` and `diag(t, 1)⁻ⁿ
-b diag(t, 1)ⁿ` lie in `I`. -/
+/-- **The Iwahori factorization along `diag(t, 1)`**, for `t` integral: every `c ∈ I` is a
+product `a b` such that `diag(t, 1) a diag(t, 1)⁻¹` and all `diag(t, 1)⁻ⁿ b diag(t, 1)ⁿ` lie in
+`I`. -/
 theorem exists_eq_mul_diagonal_conj_mem_map_iwahori {t : Fˣ} (ht : valuation F t ≤ 1)
     {c : GL (Fin 2) F} (hc : c ∈ 𝓘) :
     ∃ a b, c = a * b ∧
@@ -198,46 +170,15 @@ theorem exists_eq_mul_diagonal_conj_mem_map_iwahori {t : Fˣ} (ht : valuation F 
   · rw [diagonal_mul_mul_inv_mem_map_iwahori_fin_two_iff]
     simpa [GeneralLinearGroup.mkOfDetNeZero, hdet, h11] using
       (mul_le_of_le_one_left' ht).trans h01
-  · rw [← inv_inv (GeneralLinearGroup.diagonal ![t, 1] ^ n), inv_inv (_ ^ n)⁻¹, diagonal_pow,
-      diagonal_inv, diagonal_mul_mul_inv_mem_map_iwahori_fin_two_iff]
+  · rw [← inv_inv (GeneralLinearGroup.diagonal ![t, 1] ^ n), inv_inv (_ ^ n)⁻¹,
+      diagonal_pow_fin_two, inv_diagonal_fin_two,
+      diagonal_mul_mul_inv_mem_map_iwahori_fin_two_iff]
     simpa [GeneralLinearGroup.mkOfDetNeZero, h11] using
       mul_lt_one_of_lt_of_le h10 (pow_le_one₀ zero_le ht)
 
 section LocalField
 
 variable [TopologicalSpace F] [IsNonarchimedeanLocalField F]
-
-section Topology
-
-variable (F) (m : Type*) [Fintype m] [LinearOrder m]
-
-/-- The Iwahori subgroup of `GL_m(F)` is open. -/
-theorem isOpen_map_iwahori_integer :
-    IsOpen ((iwahori m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) :
-      Set (GL m F)) := by
-  -- For the uniform structure of `F` as a topological group, `Valued.v` is by definition the
-  -- canonical valuation of `F`, and its valuation subring has the elements of `𝒪[F]`.
-  let := IsTopologicalAddGroup.rightUniformSpace F
-  have := isUniformAddGroup_of_addCommGroup (G := F)
-  exact isOpen_map_iwahori (K := F) (m := m)
-
-/-- The Iwahori subgroup of `GL_m(F)` is compact. -/
-theorem isCompact_map_iwahori_integer :
-    IsCompact ((iwahori m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) :
-      Set (GL m F)) := by
-  -- See `TauCeti.isOpen_map_iwahori_integer` for the uniform structure.
-  let := IsTopologicalAddGroup.rightUniformSpace F
-  have := isUniformAddGroup_of_addCommGroup (G := F)
-  have : CompactSpace (Valued.v (R := F)).valuationSubring :=
-    inferInstanceAs (CompactSpace 𝒪[F])
-  exact isCompact_map_iwahori (K := F) (m := m)
-
-/-- The Iwahori subgroup of `GL_m(F)` is a compact space. -/
-instance compactSpace_map_iwahori_integer :
-    CompactSpace ((iwahori m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) :=
-  isCompact_iff_compactSpace.1 (isCompact_map_iwahori_integer F m)
-
-end Topology
 
 variable {ϖ : Fˣ}
 
@@ -271,29 +212,21 @@ theorem exists_eq_mul_atkinLehnerUnitGL_zpow_mul_mem_map_iwahori (hϖ : IsUnifor
     (g : GL (Fin 2) F) :
     ∃ x ∈ 𝓘, ∃ y ∈ 𝓘, ∃ (i j : ℤ) (n : ℕ), g = x * (atkinLehnerUnitGL ϖ ^ i *
       GeneralLinearGroup.diagonal ![ϖ, 1] ^ n * atkinLehnerUnitGL ϖ ^ j) * y := by
-  have hle : (iwahoriOne (Fin 2) (valuation F).valuationSubring).map
-      (GeneralLinearGroup.map (algebraMap _ F)) ≤ 𝓘 := by
-    rw [(valuation F).map_iwahori_integer_eq]
-    exact Subgroup.map_mono iwahoriOne_le_iwahori
-  obtain ⟨x, hx, d, σ, y, hy, rfl⟩ :=
-    exists_eq_mul_diagGL_mul_permutationGL_mul_mem_map_iwahoriOne (valuation F).valuationSubring g
-  let e (i) : ℤ := (normalizedValuation F (d i)).toAdd
-  have hd : GeneralLinearGroup.diagonal d =
-      GeneralLinearGroup.diagonal (fun i ↦ d i * (ϖ ^ e i)⁻¹) *
-        GeneralLinearGroup.diagonal ![ϖ ^ e 0, ϖ ^ e 1] := by
-    rw [← map_mul]
-    congr 1
-    ext i; fin_cases i <;> simp
-  have hd' : GeneralLinearGroup.diagonal (fun i ↦ d i * (ϖ ^ e i)⁻¹) ∈ 𝓘 :=
-    diagonal_mem_map_iwahori_fin_two_iff.2 fun i ↦ by
-      have : uniformizer F ^ e i ≠ 0 := zpow_ne_zero _ uniformizer_ne_zero
-      simp [valuation_eq_uniformizer_zpow, hϖ.valuation_eq, e, this]
-  refine ⟨_, mul_mem (hle hx) hd', y, hle hy, ?_⟩
+  obtain ⟨π, hπ, hπϖ⟩ := (isUniformizer_iff_exists_irreducible F ϖ).1 hϖ
+  obtain ⟨m, hm⟩ := GeneralLinear.exists_mem_doubleCoset_iwahoriWeylLift hπ hπϖ.symm g
+  obtain ⟨x, hx, y, hy, rfl⟩ := DoubleCoset.mem_doubleCoset.1 hm
+  refine ⟨x, hx, y, hy, ?_⟩
+  rw [GeneralLinear.iwahoriWeylLift_apply]
+  generalize m.right = σ
+  obtain ⟨e, he⟩ : ∃ e : Fin 2 → ℤ, ∀ i, -(m.left i).toAdd = e i := ⟨_, fun _ ↦ rfl⟩
+  have he' : (fun i ↦ ϖ ^ (-(m.left i).toAdd)) = ![ϖ ^ e 0, ϖ ^ e 1] :=
+    funext (Fin.forall_fin_two.2 ⟨by simp [he], by simp [he]⟩)
+  rw [he']
   suffices H : ∃ (i j : ℤ) (n : ℕ),
       GeneralLinearGroup.diagonal ![ϖ ^ e 0, ϖ ^ e 1] * permutationGL σ = atkinLehnerUnitGL ϖ ^ i *
         GeneralLinearGroup.diagonal ![ϖ, 1] ^ n * atkinLehnerUnitGL ϖ ^ j by
     obtain ⟨i, j, n, h⟩ := H
-    exact ⟨i, j, n, by rw [hd, ← h]; group⟩
+    exact ⟨i, j, n, by rw [h]⟩
   rw [diagonal_zpow_eq_atkinLehnerUnitGL_zpow_mul]
   have hσ : σ = 1 ∨ σ = Equiv.swap 0 1 := by revert σ; decide
   rcases hσ with rfl | rfl

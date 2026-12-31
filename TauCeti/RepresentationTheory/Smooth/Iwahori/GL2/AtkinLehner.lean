@@ -45,9 +45,9 @@ of `V^I` stable under `w`, `w⁻¹` and `e_K` is all of `V^I`. There are two cas
 * `Representation.IsIrreducible.eq_invariants_iwahori_of_forall_mem`: a nonzero subspace of `V^I`
   stable under `w`, `w⁻¹` and `e_K` is `V^I`.
 * `Representation.IsIrreducible.invariants_iwahori_eq_sup`: `V^I = V^K + w V^K` if `V^K ≠ 0`.
-* `Representation.IsIrreducible.finrank_eigenspace_neg_one_eq_finrank_spherical`: if `V^K ≠ 0`, `ϖ`
-  acts trivially and `ρ` is not trivial, the `-1`-eigenspace of `w` on `V^I` has the dimension of
-  `V^K`.
+* `finrank_eigenspace_neg_one_inf_invariants_iwahori_eq_finrank_spherical`, in the namespace
+  `Representation.IsIrreducible`: if `V^K ≠ 0`, `ϖ` acts trivially and `ρ` is not trivial, the
+  `-1`-eigenspace of `w` on `V^I` has the dimension of `V^K`.
 * `Representation.IsIrreducible.invariants_iwahori_eq_span_singleton`: if `V^K = 0`, every nonzero
   eigenvector of `w` in `V^I` spans `V^I`.
 * `Representation.IsIrreducible.finrank_invariants_iwahori_le_two`: `V^I` has dimension at most two.
@@ -156,6 +156,40 @@ private theorem relIndex_sub_one_smul_uOperator_swap (hI : HasUnitProOrder k �
   rw [sub_smul, one_smul, Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul,
     sub_eq_sub_iff_add_eq_add, h, add_comm]
 
+/-- A space of Iwahori-fixed vectors containing `v` and `e_K v` contains `U_s v`. -/
+private theorem uOperator_swap_mem_of_smoothAverage_mem (hI : HasUnitProOrder k 𝓘)
+    (hK : HasUnitProOrder k 𝓚) {N : Submodule k V} (hN : N ≤ invariants (ρ.comp (𝓘).subtype))
+    {v : V} (hv : v ∈ N) (hKv : smoothAverage (ρ.comp (𝓚).subtype) hK v ∈ N) :
+    ρ.uOperator 𝓘 hI (permutationGL (Equiv.swap 0 1)) v ∈ N := by
+  refine (N.smul_mem_iff (relIndex_sub_one_ne_zero (k := k) (F := F))).1 ?_
+  rw [relIndex_sub_one_smul_uOperator_swap hI hK (hN hv)]
+  exact N.sub_mem (N.smul_mem _ hKv) hv
+
+/-- If there is no nonzero `GL₂(𝒪[F])`-fixed vector, the line spanned by an Iwahori-fixed
+eigenvector of the Atkin–Lehner element is stable under every operator `U_g`. -/
+private theorem uOperator_mem_span_singleton (hϖ : IsUniformizer F ϖ) (hI : HasUnitProOrder k 𝓘)
+    (h : invariants (ρ.comp (𝓚).subtype) = ⊥) {ε : k} {v : V}
+    (hv : v ∈ invariants (ρ.comp (𝓘).subtype)) (hw : ρ (atkinLehnerUnitGL ϖ) v = ε • v)
+    (g : GL (Fin 2) F) {x : V} (hx : x ∈ k ∙ v) : ρ.uOperator 𝓘 hI g x ∈ k ∙ v := by
+  have hK : HasUnitProOrder k 𝓚 := hasUnitProOrder_of_algebra ℚ
+  have hle : k ∙ v ≤ invariants (ρ.comp (𝓘).subtype) :=
+    (Submodule.span_singleton_le_iff_mem _ _).2 hv
+  have hspan {f : V →ₗ[k] V} {a : k} (hf : f v = a • v) : ∀ x ∈ k ∙ v, f x ∈ k ∙ v := fun x hx ↦ by
+    obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.1 hx
+    rw [map_smul, hf]
+    exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self v))
+  have hw' : ρ (atkinLehnerUnitGL ϖ)⁻¹ v = ε⁻¹ • v := by
+    rcases eq_or_ne ε 0 with rfl | hε
+    · have h0 : v = 0 := (ρ.apply_bijective _).injective (by rw [hw, zero_smul, map_zero])
+      rw [h0, map_zero, smul_zero]
+    · rw [ρ.inv_apply_eq_iff, map_smul, hw, inv_smul_smul₀ hε]
+  refine uOperator_mem_of_atkinLehnerUnitGL_mem hϖ hI hle (hspan hw) (hspan hw')
+    (fun x hx ↦ uOperator_swap_mem_of_smoothAverage_mem hI hK hle hx ?_) g hx
+  have h0 := smoothAverage_apply_mem_invariants (ρ.comp (𝓚).subtype) hK x
+  rw [h, Submodule.mem_bot] at h0
+  rw [h0]
+  exact zero_mem _
+
 /-- **The Iwahori-fixed vectors are determined by `w` and `e_K`.** Let `ρ` be an irreducible smooth
 representation of `GL₂(F)`. A nonzero space of Iwahori-fixed vectors stable under the Atkin–Lehner
 element `w`, its inverse, and the averaging projector `e_K` of `K = GL₂(𝒪[F])` contains all
@@ -168,37 +202,8 @@ theorem IsIrreducible.eq_invariants_iwahori_of_forall_mem [ρ.IsIrreducible]
     N = invariants (ρ.comp (𝓘).subtype) := by
   have hI : HasUnitProOrder k 𝓘 := hasUnitProOrder_of_algebra ℚ
   refine IsIrreducible.eq_invariants_of_forall_uOperator_mem (hC := hI) hN0 hN fun g x hx ↦
-    uOperator_mem_of_atkinLehnerUnitGL_mem hϖ hI hN hw hw' (fun v hv ↦ ?_) g hx
-  refine (N.smul_mem_iff (relIndex_sub_one_ne_zero (k := k) (F := F))).1 ?_
-  rw [relIndex_sub_one_smul_uOperator_swap hI hK (hN hv)]
-  exact N.sub_mem (N.smul_mem _ (hKN v hv)) hv
-
-omit [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] [IsSmooth ρ]
-  [CharZero k] in
-/-- An eigenvector of `w` with eigenvalue `ε` is an eigenvector of `w⁻¹` with eigenvalue `ε⁻¹`. -/
-private theorem atkinLehnerUnitGL_inv_apply_eq_smul {ε : k} {v : V}
-    (hw : ρ (atkinLehnerUnitGL ϖ) v = ε • v) : ρ (atkinLehnerUnitGL ϖ)⁻¹ v = ε⁻¹ • v := by
-  have h (x : V) : ρ (atkinLehnerUnitGL ϖ)⁻¹ (ρ (atkinLehnerUnitGL ϖ) x) = x := by
-    rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
-  have h1 := h v
-  rw [hw, map_smul] at h1
-  rcases eq_or_ne ε 0 with rfl | hε
-  · rw [← h1, zero_smul, map_zero, smul_zero]
-  · rwa [eq_inv_smul_iff₀ hε]
-
-omit [IsSmooth ρ] [CharZero k] in
-/-- The Atkin–Lehner element of a uniformizer preserves the Iwahori-fixed vectors. -/
-theorem atkinLehnerUnitGL_apply_mem_invariants_iwahori (hϖ : IsUniformizer F ϖ) {v : V}
-    (hv : v ∈ invariants (ρ.comp (𝓘).subtype)) :
-    ρ (atkinLehnerUnitGL ϖ) v ∈ invariants (ρ.comp (𝓘).subtype) := by
-  rintro ⟨c, hc⟩
-  have hc' := (Subgroup.mem_normalizer_iff''.1
-    (atkinLehnerUnitGL_mem_normalizer_map_iwahori hϖ) c).1 hc
-  have h : c * atkinLehnerUnitGL ϖ =
-      atkinLehnerUnitGL ϖ * ((atkinLehnerUnitGL ϖ)⁻¹ * c * atkinLehnerUnitGL ϖ) := by group
-  rw [MonoidHom.comp_apply, Subgroup.subtype_apply, ← mul_apply_eq_comp, ← map_mul, h, map_mul,
-    mul_apply_eq_comp]
-  exact congrArg _ (hv ⟨_, hc'⟩)
+    uOperator_mem_of_atkinLehnerUnitGL_mem hϖ hI hN hw hw' (fun v hv ↦
+      uOperator_swap_mem_of_smoothAverage_mem hI hK hN hv (hKN v hv)) g hx
 
 omit [IsSmooth ρ] [CharZero k] in
 /-- Vectors fixed by `GL₂(𝒪[F])` are fixed by the Iwahori subgroup. -/
@@ -219,11 +224,9 @@ theorem IsIrreducible.invariants_iwahori_eq_sup [ρ.IsIrreducible] (hϖ : IsUnif
   have hK : HasUnitProOrder k 𝓚 := hasUnitProOrder_of_algebra ℚ
   -- `w² = ϖ` is central, so it preserves the spherical vectors.
   have hz {u : Fˣ} {v : V} (hv : v ∈ invariants (ρ.comp (𝓚).subtype)) :
-      ρ (GeneralLinearGroup.scalar (Fin 2) u) v ∈ invariants (ρ.comp (𝓚).subtype) := fun c ↦ by
-    rw [MonoidHom.comp_apply, Subgroup.subtype_apply, ← mul_apply_eq_comp, ← map_mul,
-      Subgroup.mem_center_iff.1 (GeneralLinearGroup.center_eq_range_scalar.ge ⟨u, rfl⟩) c.val,
-      map_mul, mul_apply_eq_comp]
-    exact congrArg _ (hv c)
+      ρ (GeneralLinearGroup.scalar (Fin 2) u) v ∈ invariants (ρ.comp (𝓚).subtype) :=
+    apply_mem_invariants_of_mem_normalizer (Subgroup.center_le_normalizer _
+      (GeneralLinearGroup.center_eq_range_scalar.ge ⟨u, rfl⟩)) hv
   have hw' (v : V) : ρ (atkinLehnerUnitGL ϖ)⁻¹ v =
       ρ (atkinLehnerUnitGL ϖ) (ρ (GeneralLinearGroup.scalar (Fin 2) ϖ⁻¹) v) := by
     have h : (atkinLehnerUnitGL ϖ)⁻¹ =
@@ -236,7 +239,7 @@ theorem IsIrreducible.invariants_iwahori_eq_sup [ρ.IsIrreducible] (hϖ : IsUnif
     (fun v hv ↦ ?_) (fun v hv ↦ ?_) fun v _ ↦
       Submodule.mem_sup_left (smoothAverage_apply_mem_invariants _ hK v)).symm
   · rintro _ ⟨v, hv, rfl⟩
-    exact atkinLehnerUnitGL_apply_mem_invariants_iwahori hϖ
+    exact apply_mem_invariants_of_mem_normalizer (atkinLehnerUnitGL_mem_normalizer_map_iwahori hϖ)
       (invariants_integralGL_le_invariants_iwahori hv)
   · obtain ⟨x, hx, _, ⟨y, hy, rfl⟩, rfl⟩ := Submodule.mem_sup.1 hv
     rw [LinearMap.map_add, ← mul_apply_eq_comp, ← map_mul, atkinLehnerUnitGL_mul_self_eq_scalar,
@@ -253,8 +256,8 @@ be an irreducible representation of `GL₂(F)`, not trivial, on which `ϖ` acts 
 which has a nonzero `GL₂(𝒪[F])`-fixed vector. On its Iwahori-fixed vectors, the `-1`-eigenspace of
 the Atkin–Lehner element `w` is the isomorphic image of the `GL₂(𝒪[F])`-fixed vectors under `v ↦ v -
 w v`, so the two have the same dimension. -/
-theorem IsIrreducible.finrank_eigenspace_neg_one_eq_finrank_spherical [ρ.IsIrreducible]
-    (hϖ : IsUniformizer F ϖ) (hρ : ρ (GeneralLinearGroup.scalar (Fin 2) ϖ) = 1)
+theorem IsIrreducible.finrank_eigenspace_neg_one_inf_invariants_iwahori_eq_finrank_spherical
+    [ρ.IsIrreducible] (hϖ : IsUniformizer F ϖ) (hρ : ρ (GeneralLinearGroup.scalar (Fin 2) ϖ) = 1)
     (h : invariants (ρ.comp (𝓚).subtype) ≠ ⊥) (hnt : ¬ ρ.IsTrivial) :
     Module.finrank k ↥(Module.End.eigenspace (ρ (atkinLehnerUnitGL ϖ)) (-1) ⊓
       invariants (ρ.comp (𝓘).subtype)) =
@@ -286,7 +289,8 @@ theorem IsIrreducible.finrank_eigenspace_neg_one_eq_finrank_spherical [ρ.IsIrre
   · rintro _ ⟨⟨v, hv⟩, rfl⟩
     have hvI := invariants_integralGL_le_invariants_iwahori hv
     refine ⟨Module.End.mem_eigenspace_iff.2 ?_,
-      sub_mem hvI (atkinLehnerUnitGL_apply_mem_invariants_iwahori hϖ hvI)⟩
+      sub_mem hvI (apply_mem_invariants_of_mem_normalizer
+        (atkinLehnerUnitGL_mem_normalizer_map_iwahori hϖ) hvI)⟩
     rw [hφ, map_sub, atkinLehnerUnitGL_apply_apply hρ, neg_one_smul, neg_sub]
 
 omit [IsSmooth ρ] in
@@ -300,17 +304,9 @@ theorem IsIrreducible.invariants_iwahori_eq_span_singleton [ρ.IsIrreducible]
     (hw : ρ (atkinLehnerUnitGL ϖ) v = ε • v) : invariants (ρ.comp (𝓘).subtype) = k ∙ v := by
   have := IsIrreducible.isSmooth_of_invariants_ne_bot (isOpen_map_iwahori_integer F (Fin 2))
     ((Submodule.ne_bot_iff _).2 ⟨v, hv, hv0⟩)
-  have hK : HasUnitProOrder k 𝓚 := hasUnitProOrder_of_algebra ℚ
-  have hspan {f : V →ₗ[k] V} {a : k} (hf : f v = a • v) : ∀ x ∈ k ∙ v, f x ∈ k ∙ v := fun x hx ↦ by
-    obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.1 hx
-    rw [map_smul, hf]
-    exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self v))
-  refine (IsIrreducible.eq_invariants_iwahori_of_forall_mem hϖ hK (by simpa) (by simpa using hv)
-    (hspan hw) (hspan (atkinLehnerUnitGL_inv_apply_eq_smul hw)) fun x _ ↦ ?_).symm
-  have := smoothAverage_apply_mem_invariants (ρ.comp (𝓚).subtype) hK x
-  rw [h, Submodule.mem_bot] at this
-  rw [this]
-  exact zero_mem _
+  have hI : HasUnitProOrder k 𝓘 := hasUnitProOrder_of_algebra ℚ
+  exact (IsIrreducible.eq_invariants_of_forall_uOperator_mem (hC := hI) (by simpa)
+    (by simpa using hv) fun g _ hx ↦ uOperator_mem_span_singleton hϖ hI h hv hw g hx).symm
 
 omit [IsSmooth ρ] in
 /-- **The Iwahori-fixed vectors have dimension at most two**, for an irreducible representation of
@@ -329,12 +325,12 @@ theorem IsIrreducible.finrank_invariants_iwahori_le_two [IsAlgClosed k] [ρ.IsIr
     exact Nat.zero_le 2
   by_cases h : invariants (ρ.comp (𝓚).subtype) = ⊥
   · have := (Submodule.nontrivial_iff_ne_bot).2 hI
-    obtain ⟨ε, hε⟩ := Module.End.exists_eigenvalue ((ρ (atkinLehnerUnitGL ϖ)).restrict
-      fun _ hv ↦ atkinLehnerUnitGL_apply_mem_invariants_iwahori hϖ hv)
+    obtain ⟨ε, hε⟩ := Module.End.exists_eigenvalue
+      (ρ.invariantsNormalizer (atkinLehnerUnitGL_mem_normalizer_map_iwahori hϖ))
     obtain ⟨v, hv⟩ := hε.exists_hasEigenvector
     have hv0 : (v : V) ≠ 0 := fun h0 ↦ hv.2 (Subtype.ext h0)
     rw [IsIrreducible.invariants_iwahori_eq_span_singleton hϖ h hv0 v.property
-      (congrArg Subtype.val hv.apply_eq_smul), finrank_span_singleton hv0]
+      (by simpa using congrArg Subtype.val hv.apply_eq_smul), finrank_span_singleton hv0]
     exact one_le_two
   · have := IsIrreducible.isSmooth_of_invariants_ne_bot (isOpen_map_iwahori_integer F (Fin 2)) hI
     have h1 := ρ.finrank_spherical_le_one
@@ -361,28 +357,14 @@ theorem IsIrreducible.nonempty_equiv_of_invariants_integralGL_eq_bot {W : Type*}
   have := IsIrreducible.isSmooth_of_invariants_ne_bot (isOpen_map_iwahori_integer F (Fin 2))
     ((Submodule.ne_bot_iff _).2 ⟨y, hy, hy0⟩)
   have hI : HasUnitProOrder k 𝓘 := hasUnitProOrder_of_algebra ℚ
-  have hK : HasUnitProOrder k 𝓚 := hasUnitProOrder_of_algebra ℚ
   have hxy : (x, y) ∈ invariants ((ρ.prod σ).comp (𝓘).subtype) := fun c ↦
     Prod.ext (hx c) (hy c)
-  have hle : k ∙ (x, y) ≤ invariants ((ρ.prod σ).comp (𝓘).subtype) := by simpa using hxy
   have hw : (ρ.prod σ) (atkinLehnerUnitGL ϖ) (x, y) = ε • (x, y) := Prod.ext hwx hwy
   have hKbot : invariants ((ρ.prod σ).comp (𝓚).subtype) = ⊥ := by
     refine (Submodule.eq_bot_iff _).2 fun z hz ↦ Prod.ext ?_ ?_
     · exact (Submodule.eq_bot_iff _).1 hρK _ fun c ↦ congrArg Prod.fst (hz c)
     · exact (Submodule.eq_bot_iff _).1 hσK _ fun c ↦ congrArg Prod.snd (hz c)
   refine IsIrreducible.nonempty_equiv_of_forall_uOperator_mem_span (hC := hI) hx0 hy0 hx hy
-    fun g ↦ uOperator_mem_of_atkinLehnerUnitGL_mem hϖ hI hle (fun v hv ↦ ?_) (fun v hv ↦ ?_)
-      (fun v hv ↦ ?_) g (Submodule.mem_span_singleton_self _)
-  · obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hv
-    rw [map_smul, hw]
-    exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
-  · obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hv
-    rw [map_smul, atkinLehnerUnitGL_inv_apply_eq_smul hw]
-    exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
-  · refine (Submodule.smul_mem_iff _ (relIndex_sub_one_ne_zero (k := k) (F := F))).1 ?_
-    have h0 := smoothAverage_apply_mem_invariants ((ρ.prod σ).comp (𝓚).subtype) hK v
-    rw [hKbot, Submodule.mem_bot] at h0
-    rw [relIndex_sub_one_smul_uOperator_swap hI hK (hle hv), h0, smul_zero, zero_sub]
-    exact neg_mem hv
+    fun g ↦ uOperator_mem_span_singleton hϖ hI hKbot hxy hw g (Submodule.mem_span_singleton_self _)
 
 end Representation

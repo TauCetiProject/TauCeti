@@ -49,8 +49,6 @@ half-spaces (Schneider–Stuhler; Colmez–Dospinescu–Nizioł, *Cohomology of 
   reflections, constant functions are relations.
 * `TauCeti.TitsSystem.steinbergRelations_compl_singleton`: when a single simple reflection is
   missing from `J`, the relations are exactly the constant functions, so `Sp_J(M) = LC(X_J, M) / M`.
-* `TauCeti.TitsSystem.generalizedSteinberg_apply_of_mem_center`: central elements of `G` lying in
-  `B` act trivially on `Sp_J(M)`.
 * `TauCeti.TitsSystem.isSmooth_generalizedSteinberg`: when `G ⧸ B` is compact, `Sp_J(M)` is a
   smooth representation.
 
@@ -180,19 +178,6 @@ theorem generalizedSteinberg_apply_mk (J : Set T.simple) (g : G)
     T.generalizedSteinberg R M J g (Submodule.Quotient.mk f) =
       Submodule.Quotient.mk (locallyConstantRep R G _ M g f) :=
   (rfl)
-
-/-- A central element of `G` lying in `B` fixes every point of `G ⧸ P_J`, hence acts trivially on
-`Sp_J(M)`. -/
-theorem generalizedSteinberg_apply_of_mem_center (J : Set T.simple) {z : G}
-    (hz : z ∈ Subgroup.center G) (hzB : z ∈ T.subgroupB) : T.generalizedSteinberg R M J z = 1 := by
-  refine Submodule.linearMap_qext _ (LinearMap.ext fun f ↦ ?_)
-  refine congrArg Submodule.Quotient.mk (LocallyConstant.ext fun x ↦ ?_)
-  induction x using QuotientGroup.induction_on with
-  | H g =>
-    rw [locallyConstantRep_apply, MulAction.Quotient.smul_mk, smul_eq_mul,
-      ← Subgroup.mem_center_iff.1 (inv_mem hz) g]
-    refine congrArg f (QuotientGroup.eq.2 ?_)
-    simpa using T.subgroupB_le_standardParabolic J hzB
 
 section Map
 

@@ -77,6 +77,12 @@ Hecke operators `[C g C]`). Then:
   groups* (unpublished notes, 1995).
 * M. Tadić, *Classification of unitary representations in irreducible representations of general
   linear group (non-Archimedean case)*, Ann. Sci. École Norm. Sup. **19** (1986), 335–382.
+* J. Bernstein, *Representations of p-adic groups*, Harvard lectures 1992, written by
+  K. Rumelhart, Chapter I, §4.2, Lemma 7, p. 19. This and the next reference are for
+  `Representation.IsIrreducible.apply_eq_zero_of_forall_mem_invariants` and
+  `Representation.IsIrreducible.nonempty_equiv_of_forall_mem_invariants`.
+* C. J. Bushnell and G. Henniart, *The Local Langlands Conjecture for GL(2)*, Grundlehren der
+  mathematischen Wissenschaften 335, Springer, 2006, §4.3, Proposition and Corollary, pp. 38–39.
 -/
 
 public section

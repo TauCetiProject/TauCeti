@@ -169,11 +169,8 @@ theorem uOperator_smoothAverage_apply {t : G} (ht : ∀ c ∈ C, t * c * t⁻¹ 
 theorem uOperator_mul_left_apply_of_mem_normalizer {n : G}
     (hn : n ∈ Subgroup.normalizer (C : Set G)) (g : G) (v : V) :
     ρ.uOperator C hC (n * g) v = ρ n (ρ.uOperator C hC g v) := by
-  have h : ρ.uOperator C hC (n * g) v = ρ.uOperator C hC n (ρ g v) := by
-    rw [uOperator_apply, uOperator_apply, map_mul, mul_apply_eq_comp]
-  rw [h, ← uOperator_smoothAverage_apply ρ C hC (fun c ↦ (Subgroup.mem_normalizer_iff.1 hn c).1),
-    uOperator_apply_of_forall_mem ρ C hC (fun c ↦ (Subgroup.mem_normalizer_iff''.1 hn c).1)
-      (smoothAverage_apply_mem_invariants _ hC _), ← uOperator_apply]
+  rw [uOperator_apply, uOperator_apply, map_mul, mul_apply_eq_comp,
+    smoothAverage_apply_comm_of_mem_normalizer ρ C hC hn]
 
 /-- On `V^C`, `U_c` is the identity for every `c ∈ C`. -/
 theorem uOperator_apply_of_mem {c : G} (hc : c ∈ C) {v : V}
