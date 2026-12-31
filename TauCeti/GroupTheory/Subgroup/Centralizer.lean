@@ -44,6 +44,8 @@ centralizes `N ⊓ C_G(s)` or centralizes none of its nontrivial elements.
 
 ## Main results
 
+* `MonoidHom.inf_centralizer_range_le_center`: if `π ∘ ψ` is surjective, an element that commutes
+  with the kernel of `π` and with the values of `ψ` is central.
 * `Subgroup.centralizer_eq_center_of_closure_eq_top`: the centralizer of a generating set is the
   centre.
 * `Subgroup.comap_centralizer_image_of_injective`: `f⁻¹(C_{G'}(f(s))) = C_G(s)` for injective `f`.
@@ -107,6 +109,23 @@ theorem centralizerMap_apply_coe (f : G →* G') {s : Set G} {t : Set G'} (h : t
 theorem centralizerMap_injective {f : G →* G'} (hf : Function.Injective f) {s : Set G}
     {t : Set G'} (h : t ⊆ f '' s) : Function.Injective (f.centralizerMap h) :=
   fun _ _ hc => Subtype.ext (hf (congrArg Subtype.val hc))
+
+/-- If the composite of `ψ` with `π` is surjective, an element that commutes with the kernel of `π`
+and with the values of `ψ` is central. -/
+@[to_additive /-- If the composite of `ψ` with `π` is surjective, an element that commutes with the
+kernel of `π` and with the values of `ψ` is central. -/]
+theorem inf_centralizer_range_le_center {D L W : Type*} [MulOne D] [Group L]
+    [MulOneClass W] (ψ : D →* L) (π : L →* W) {A : Subgroup L} (hA : A ≤ centralizer π.ker)
+    (hπψ : Function.Surjective (π.comp ψ)) :
+    A ⊓ centralizer (Set.range ψ) ≤ center L := by
+  rintro a ⟨haA, haψ⟩
+  refine mem_center_iff.mpr fun l ↦ ?_
+  obtain ⟨d, hd⟩ := hπψ (π l)
+  have hl : (ψ d)⁻¹ * l ∈ π.ker := by
+    rw [mem_ker, map_mul, ← hd, coe_comp, Function.comp_apply, ← map_mul, inv_mul_cancel, map_one]
+  have h := mem_centralizer_iff.mp (hA haA) _ hl
+  rw [← mul_inv_cancel_left (ψ d) l, mul_assoc, h, ← mul_assoc,
+    mem_centralizer_iff.mp haψ _ ⟨d, rfl⟩, mul_assoc]
 
 end MonoidHom
 

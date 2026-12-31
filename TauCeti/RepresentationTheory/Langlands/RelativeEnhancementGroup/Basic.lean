@@ -251,24 +251,7 @@ end Defs
 
 section Center
 
-variable (ψ : D →* L) (π : L →* W)
-
-omit [TopologicalSpace L] [IsTopologicalGroup L] in
-/-- If the composite of `ψ` with `π` is surjective, an element that is central in the kernel of `π`
-and commutes with the values of `ψ` is central in `L`. -/
-theorem inf_centralizer_range_le_center {A : Subgroup L} (hA : A ≤ Subgroup.centralizer π.ker)
-    (hπψ : Function.Surjective (π.comp ψ)) :
-    A ⊓ Subgroup.centralizer (Set.range ψ) ≤ Subgroup.center L := by
-  rintro a ⟨haA, haψ⟩
-  refine Subgroup.mem_center_iff.mpr fun l ↦ ?_
-  obtain ⟨d, hd⟩ := hπψ (π l)
-  have hl : (ψ d)⁻¹ * l ∈ π.ker := by
-    rw [mem_ker, map_mul, map_inv, ← hd, coe_comp, Function.comp_apply, inv_mul_cancel]
-  have h := Subgroup.mem_centralizer_iff.mp (hA haA) _ hl
-  rw [← mul_inv_cancel_left (ψ d) l, mul_assoc, h, ← mul_assoc,
-    Subgroup.mem_centralizer_iff.mp haψ _ ⟨d, rfl⟩, mul_assoc]
-
-variable (A N : Subgroup L) [A.Normal] [N.Normal]
+variable (ψ : D →* L) (π : L →* W) (A N : Subgroup L) [A.Normal] [N.Normal]
 
 /-- Suppose that the kernel of `π` is the product of `N` and of a subgroup `A` that commutes with
 `N`, with finite intersection. If the elements of `A` that commute with the values of `ψ` are
@@ -361,24 +344,16 @@ theorem map_centralizerConj_relativeEnhancementKernel (x : L)
     (h : (MulAut.conj x).toMonoidHom.comp ψ = ψ') :
     (ψ.relativeEnhancementKernel π N).map (centralizerConj π x h).toMulEquiv.toMonoidHom =
       ψ'.relativeEnhancementKernel π N := by
-  have key {φ φ' : D →* L} (y : L) (h : (MulAut.conj y).toMonoidHom.comp φ = φ')
-      {z : ↥(Subgroup.centralizer (Set.range φ) ⊓ π.ker)}
-      (hz : z ∈ φ.relativeEnhancementKernel π N) :
-      centralizerConj π y h z ∈ φ'.relativeEnhancementKernel π N := by
-    rw [mem_relativeEnhancementKernel_iff] at hz ⊢
-    rw [coe_centralizerConj_apply]
-    refine Subgroup.mem_ambientConnectedComponentOfOne_of_continuous
-      (f := fun u : (Subgroup.centralizer (Set.range φ) ⊓ π.ker ⊓
-        N).ambientConnectedComponentOfOne ↦ y * u * y⁻¹) (by fun_prop) (fun u ↦ ?_)
-      (x₀ := 1) (by simp) ⟨z, hz⟩
-    have hu := Subgroup.mem_inf.mp (Subgroup.ambientConnectedComponentOfOne_le _ u.property)
-    refine Subgroup.mem_inf.mpr ⟨?_, ‹N.Normal›.conj_mem _ hu.2 y⟩
-    simpa using (centralizerConj π y h ⟨u, hu.1⟩).property
-  refine Subgroup.map_equiv_eq_of_forall_mem_iff (centralizerConj π x h).toMulEquiv fun z ↦
-    ⟨fun hz ↦ ?_, key x h⟩
-  have hz' := key x⁻¹ (φ' := ψ) (by rw [← h]; ext; simp [mul_assoc]) hz
-  rw [← centralizerConj_symm π x h] at hz'
-  exact (centralizerConj π x h).symm_apply_apply z ▸ hz'
+  have hK (y : L) : y ∈ Subgroup.centralizer (Set.range ψ') ⊓ π.ker ⊓ N ↔
+      x⁻¹ * y * x ∈ Subgroup.centralizer (Set.range ψ) ⊓ π.ker ⊓ N := by
+    have hN : y ∈ N ↔ x⁻¹ * y * x ∈ N := by rw [‹N.Normal›.mem_comm_iff, mul_inv_cancel_left]
+    refine and_congr ⟨fun hy ↦ ?_, fun hy ↦ ?_⟩ hN
+    · simpa using ((centralizerConj π x h).symm ⟨y, hy⟩).property
+    · simpa [mul_assoc] using (centralizerConj π x h ⟨_, hy⟩).property
+  refine Subgroup.map_equiv_eq_of_forall_mem_iff (centralizerConj π x h).toMulEquiv fun z ↦ ?_
+  rw [mem_relativeEnhancementKernel_iff, mem_relativeEnhancementKernel_iff]
+  refine (Subgroup.mem_ambientConnectedComponentOfOne_conj_iff hK).trans ?_
+  simp [mul_assoc]
 
 /-- If `ψ'` is the conjugate of `ψ` by `x`, conjugation by `x` as an isomorphism from
 `S_ψ / (S_ψ ∩ N)°` to `S_ψ' / (S_ψ' ∩ N)°`. -/
@@ -415,6 +390,13 @@ theorem relativeEnhancementGroupConj_self
   | H z =>
     rw [relativeEnhancementGroupConj_mk, centralizerConj_self, TauCeti.ContinuousAut.conj_apply,
       MulAut.conj_apply, QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv]
+
+/-- Conjugation by `1` is the identity of `S_ψ / (S_ψ ∩ N)°`. -/
+@[simp]
+theorem relativeEnhancementGroupConj_one (h : (MulAut.conj (1 : L)).toMonoidHom.comp ψ = ψ) :
+    relativeEnhancementGroupConj π N 1 h = MulEquiv.refl (ψ.RelativeEnhancementGroup π N) :=
+  (relativeEnhancementGroupConj_self π N 1 h).trans
+    (by rw [QuotientGroup.mk_one, map_one, MulAut.one_def])
 
 /-- Conjugation by `x` and then by `y` is conjugation by `y * x` on the groups
 `S_ψ / (S_ψ ∩ N)°`. -/
