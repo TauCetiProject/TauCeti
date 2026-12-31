@@ -82,7 +82,8 @@ namespace IsMaximalAbelianSymmetric
 variable (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
 include h𝔞
 
-/-- The exponential of an element of `𝔞` lies in `N_G(𝔞)`. -/
+/-- The exponential of an element of `𝔞` stabilizes `𝔞` under conjugation, since it commutes with
+every element of `𝔞`. -/
 theorem expUnit_mem_conjStabilizer {H : Matrix m m ℝ} (hH : H ∈ 𝔞) :
     TauCeti.expUnit H ∈ 𝔞.conjStabilizer :=
   Submodule.mem_conjStabilizer_of_forall_commute fun H' hH' ↦ by
