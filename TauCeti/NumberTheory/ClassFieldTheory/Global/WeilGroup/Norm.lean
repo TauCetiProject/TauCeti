@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Transition
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 import TauCeti.Analysis.SpecialFunctions.Complex.CpowCharacter
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Splitting
+import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Instances.NNReal
 
 /-!
-# The norm of the relative global Weil group
+# The norm of the global Weil group
 
 Let `L/K` be a finite Galois extension of number fields. The idele norm of `L` is invariant under
 `Gal(L/K)`, and positive real numbers have unique positive `n`-th roots, so there is exactly one
@@ -31,12 +33,17 @@ The exponent `-1` agrees with the norm `weilAbsNorm` of the Weil group of a loca
 Frobenius elements. In the geometric normalization `c ∈ C_K` corresponds to elements `w` with
 `V(w) = c⁻¹`, and for these `‖w‖ = |c|`.
 
+The transition maps preserve the norm, so the norms of the groups `W_{L/K}` define a norm on the
+global Weil group `W_K`. All these norms are proper maps: the elements of norm one form a compact
+group.
+
 ## Main definitions
 
 All in the namespace `TauCeti.ClassFieldTheory`:
 
 * `relativeGlobalWeilAbsNorm K L`: the norm `‖·‖ : W_{L/K} →* ℝ>0`.
 * `relativeGlobalWeilNormPow K L s`: the norm quasicharacter `‖·‖ ^ s : W_{L/K} →ₜ* ℂˣ`.
+* `globalWeilAbsNorm K`, `globalWeilNormPow K s`: the norm and the norm quasicharacters of `W_K`.
 
 ## Main results
 
@@ -51,7 +58,12 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 * `relativeGlobalWeilAbsNorm_relativeGlobalWeilTransition`,
   `relativeGlobalWeilNormPow_relativeGlobalWeilTransition`: in particular the transition maps
   between the relative Weil groups of `K` preserve the norm and the norm quasicharacters.
-* `finite_range_relativeGlobalWeilNormPow_iff`: `‖·‖ ^ s` has finite image only for `s = 0`.
+* `finite_range_relativeGlobalWeilNormPow_iff`, `finite_range_globalWeilNormPow_iff`: `‖·‖ ^ s` has
+  finite image only for `s = 0`.
+* `AlgHom.relativeGlobalWeilAbsNorm_globalWeilToRelative`: the norm of `w ∈ W_K` is the norm of its
+  image in each `W_{L/K}`.
+* `isProperMap_relativeGlobalWeilAbsNorm`, `isProperMap_globalWeilAbsNorm`: the norms are proper
+  maps.
 
 ## References
 
@@ -170,6 +182,16 @@ theorem coe_relativeGlobalWeilAbsNorm_inl_ofAdicCompletion (u : HeightOneSpectru
   coe_relativeGlobalWeilAbsNorm_of_eq_inv u hϖ (relativeGlobalWeilAbsNorm_inl _)
 
 variable (K L) in
+/-- **The norm `W_{L/K} → ℝ>0` is a proper map.** In particular its kernel is compact. -/
+theorem isProperMap_relativeGlobalWeilAbsNorm : IsProperMap (relativeGlobalWeilAbsNorm K L) := by
+  have := (relativeGlobalWeilExtension K L).finiteIndex_range_inl
+  refine MonoidHom.isProperMap_of_comp_of_finiteIndex
+    (isOpenEmbedding_inl_relativeGlobalWeilExtension K L).continuous
+    (continuous_relativeGlobalWeilAbsNorm K L) ?_
+  convert (Homeomorph.inv ℝ≥0ˣ).isProperMap.comp (isProperMap_ideleClassNorm (K := L)) using 1
+  exact funext relativeGlobalWeilAbsNorm_inl
+
+variable (K L) in
 /-- The norm of the relative global Weil group is surjective, already on `C_L`. -/
 theorem relativeGlobalWeilAbsNorm_surjective :
     Function.Surjective (relativeGlobalWeilAbsNorm K L) := fun t ↦
@@ -198,6 +220,17 @@ theorem relativeGlobalWeilAbsNorm_relativeGlobalWeilTransition {M : Type} [Field
   DFunLike.congr_fun (relativeGlobalWeilAbsNorm_comp_eq (K := K) (L := L)
     (φ := (relativeGlobalWeilTransition K L M : RelativeGlobalWeilGroup K M →* _))
     (relativeGlobalWeilTransition_inl K L M)) w
+
+/-- **The transition maps along embeddings** `L → M` **preserve the norm.** -/
+@[simp]
+theorem _root_.AlgHom.relativeGlobalWeilAbsNorm_relativeGlobalWeilTransition {M : Type} [Field M]
+    [NumberField M] [Algebra K M] [IsGalois K M] (j : L →ₐ[K] M) (w : RelativeGlobalWeilGroup K M) :
+    relativeGlobalWeilAbsNorm K L (j.relativeGlobalWeilTransition w) =
+      relativeGlobalWeilAbsNorm K M w :=
+  letI := j.toRingHom.toAlgebra
+  DFunLike.congr_fun (relativeGlobalWeilAbsNorm_comp_eq (K := K) (L := L)
+    (φ := (j.relativeGlobalWeilTransition : RelativeGlobalWeilGroup K M →* _))
+    j.relativeGlobalWeilTransition_inl) w
 
 /-! ### The norm quasicharacters -/
 
@@ -267,6 +300,15 @@ theorem relativeGlobalWeilNormPow_relativeGlobalWeilTransition {M : Type} [Field
       relativeGlobalWeilNormPow K M s w :=
   Units.ext <| by simp
 
+/-- **The transition maps along embeddings** `L → M` **preserve the norm quasicharacters.** -/
+@[simp]
+theorem _root_.AlgHom.relativeGlobalWeilNormPow_relativeGlobalWeilTransition {M : Type} [Field M]
+    [NumberField M] [Algebra K M] [IsGalois K M] (j : L →ₐ[K] M) (s : ℂ)
+    (w : RelativeGlobalWeilGroup K M) :
+    relativeGlobalWeilNormPow K L s (j.relativeGlobalWeilTransition w) =
+      relativeGlobalWeilNormPow K M s w :=
+  Units.ext <| by simp
+
 variable (K L) in
 /-- The norm quasicharacter with exponent `0` is trivial. -/
 @[simp]
@@ -293,5 +335,97 @@ theorem relativeGlobalWeilNormPow_neg (s : ℂ) :
 theorem finite_range_relativeGlobalWeilNormPow_iff {s : ℂ} :
     (Set.range (relativeGlobalWeilNormPow K L s)).Finite ↔ s = 0 :=
   MonoidHom.finite_range_cpowCharacter_iff _ _ (relativeGlobalWeilAbsNorm_surjective K L)
+
+/-! ### The norm of the global Weil group -/
+
+variable (K) in
+/-- **The norm of the global Weil group**, the homomorphism `‖·‖ : W_K → ℝ>0` that is the norm of
+`W_{L/K}` on the image of `w` there, for every finite Galois extension `L/K`
+(`AlgHom.relativeGlobalWeilAbsNorm_globalWeilToRelative`). -/
+def globalWeilAbsNorm : GlobalWeilGroup K →* ℝ≥0ˣ :=
+  (relativeGlobalWeilAbsNorm K K).comp
+    ((Algebra.ofId K (SeparableClosure K)).globalWeilToRelative :
+      GlobalWeilGroup K →* RelativeGlobalWeilGroup K K)
+
+/-- **The maps `W_K → W_{L/K}` preserve the norm.** -/
+@[simp]
+theorem _root_.AlgHom.relativeGlobalWeilAbsNorm_globalWeilToRelative
+    (ι : L →ₐ[K] SeparableClosure K) (w : GlobalWeilGroup K) :
+    relativeGlobalWeilAbsNorm K L (ι.globalWeilToRelative w) = globalWeilAbsNorm K w := by
+  have h := ι.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj (Algebra.ofId K L)
+  obtain ⟨c, hc⟩ := h
+  have hι : ι.comp (Algebra.ofId K L) = Algebra.ofId K (SeparableClosure K) := Subsingleton.elim _ _
+  -- The norm has commutative values, so it does not see the conjugation.
+  rw [← AlgHom.relativeGlobalWeilAbsNorm_relativeGlobalWeilTransition (Algebra.ofId K L), hc,
+    map_mul, map_mul, map_inv, mul_inv_cancel_comm, hι, globalWeilAbsNorm, MonoidHom.comp_apply,
+    MonoidHom.coe_ofClass]
+
+variable (K) in
+/-- **The norm `W_K → ℝ>0` is a proper map.** In particular its kernel is compact. -/
+theorem isProperMap_globalWeilAbsNorm : IsProperMap (globalWeilAbsNorm K) :=
+  (isProperMap_relativeGlobalWeilAbsNorm K K).comp (AlgHom.isProperMap_globalWeilToRelative _)
+
+variable (K) in
+/-- The norm of the global Weil group is continuous. -/
+@[fun_prop]
+theorem continuous_globalWeilAbsNorm : Continuous (globalWeilAbsNorm K) :=
+  (isProperMap_globalWeilAbsNorm K).continuous
+
+variable (K) in
+/-- The norm of the global Weil group is an open quotient map; in particular it is surjective. -/
+theorem isOpenQuotientMap_globalWeilAbsNorm : IsOpenQuotientMap (globalWeilAbsNorm K) :=
+  MonoidHom.isOpenQuotientMap_of_isQuotientMap <|
+    (isProperMap_globalWeilAbsNorm K).isClosedMap.isQuotientMap (continuous_globalWeilAbsNorm K) <|
+      (relativeGlobalWeilAbsNorm_surjective K K).comp
+        (AlgHom.isOpenQuotientMap_globalWeilToRelative _).surjective
+
+variable (K) in
+/-- **The norm quasicharacter** `w ↦ ‖w‖ ^ s` of the global Weil group, for a complex exponent
+`s`. -/
+def globalWeilNormPow (s : ℂ) : GlobalWeilGroup K →ₜ* ℂˣ :=
+  (globalWeilAbsNorm K).cpowCharacter (continuous_globalWeilAbsNorm K) s
+
+/-- The value of the norm quasicharacter with exponent `s` at `w` is `‖w‖ ^ s`. -/
+@[simp]
+theorem coe_globalWeilNormPow_apply (s : ℂ) (w : GlobalWeilGroup K) :
+    (globalWeilNormPow K s w : ℂ) = (((globalWeilAbsNorm K w : ℝ≥0) : ℝ) : ℂ) ^ s :=
+  MonoidHom.coe_cpowCharacter_apply _ _ s _
+
+/-- The absolute value of `‖w‖ ^ s` is `‖w‖ ^ Re s`. -/
+theorem norm_coe_globalWeilNormPow_apply (s : ℂ) (w : GlobalWeilGroup K) :
+    ‖(globalWeilNormPow K s w : ℂ)‖ = ((globalWeilAbsNorm K w : ℝ≥0) : ℝ) ^ s.re :=
+  MonoidHom.norm_coe_cpowCharacter_apply _ _ s _
+
+/-- **The maps `W_K → W_{L/K}` preserve the norm quasicharacters.** -/
+@[simp]
+theorem _root_.AlgHom.relativeGlobalWeilNormPow_globalWeilToRelative
+    (ι : L →ₐ[K] SeparableClosure K) (s : ℂ) (w : GlobalWeilGroup K) :
+    relativeGlobalWeilNormPow K L s (ι.globalWeilToRelative w) = globalWeilNormPow K s w :=
+  Units.ext <| by simp
+
+variable (K) in
+/-- The norm quasicharacter with exponent `0` is trivial. -/
+@[simp]
+theorem globalWeilNormPow_zero : globalWeilNormPow K 0 = 1 :=
+  MonoidHom.cpowCharacter_zero _ _
+
+variable (K) in
+/-- Norm quasicharacters multiply by adding exponents. -/
+@[simp]
+theorem globalWeilNormPow_add (s t : ℂ) :
+    globalWeilNormPow K (s + t) = globalWeilNormPow K s * globalWeilNormPow K t :=
+  MonoidHom.cpowCharacter_add _ _ s t
+
+variable (K) in
+/-- The norm quasicharacter with the negated exponent is the inverse. -/
+@[simp]
+theorem globalWeilNormPow_neg (s : ℂ) : globalWeilNormPow K (-s) = (globalWeilNormPow K s)⁻¹ :=
+  MonoidHom.cpowCharacter_neg _ _ s
+
+/-- **The norm quasicharacters of `W_K` do not have finite image**: `‖·‖ ^ s` has finite image only
+for `s = 0`, when it is trivial. -/
+theorem finite_range_globalWeilNormPow_iff {s : ℂ} :
+    (Set.range (globalWeilNormPow K s)).Finite ↔ s = 0 :=
+  MonoidHom.finite_range_cpowCharacter_iff _ _ (isOpenQuotientMap_globalWeilAbsNorm K).surjective
 
 end TauCeti.ClassFieldTheory
