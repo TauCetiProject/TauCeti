@@ -130,8 +130,8 @@ theorem mem_isometryGroup_iff {e : M ≃ₗ[R] M} :
 
 variable {B} in
 /-- The inverse of an isometry is adjoint to the isometry with respect to `B`. -/
-theorem apply_symm_apply_of_mem_isometryGroup {g : M ≃ₗ[R] M} (hg : g ∈ B.isometryGroup)
-    (x y : M) : B (g.symm x) y = B x (g y) := by
+theorem apply_symm_left_eq_apply_right_of_mem_isometryGroup {g : M ≃ₗ[R] M}
+    (hg : g ∈ B.isometryGroup) (x y : M) : B (g.symm x) y = B x (g y) := by
   rw [← mem_isometryGroup_iff.mp hg (g.symm x) y, g.apply_symm_apply]
 
 /-- The isometry group acts on vectors by the underlying linear equivalence. -/

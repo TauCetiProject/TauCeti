@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.BilinearForm.Enriques.PositiveIsometryGroup
 public import TauCeti.LinearAlgebra.BilinearForm.Enriques.T237
 import TauCeti.Algebra.Order.BigOperators.NoetherInequality
 import TauCeti.LinearAlgebra.BilinearForm.ReflectionReduction
-import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
 /-!
 # The positive orthogonal group of the Enriques lattice
@@ -95,34 +94,28 @@ theorem t237Action_injective : Function.Injective s.t237Action := by
     (algebraMap ℤ ℝ).injective_int algebraMap_integralGramMatrix_t237Diagram s.t237Basis
   exact LinearMap.ext fun x ↦ by rw [← t237Action_apply, ← t237Action_apply, h]
 
+private theorem restrict_t237Basis_apply (i j : Fin 10) :
+    (B.restrict s.lattice) (s.t237Basis i) (s.t237Basis j) =
+      -t237Diagram.integralGramMatrix i j := by
+  simp [apply_t237Root_t237Root, integralGramMatrix_t237Diagram]
+
 /-- The generator at node `i` acts by reflection in the corresponding root. -/
 theorem t237Action_simple_apply (i : Fin 10) (x : s.lattice) :
     s.t237Action (t237Diagram.simple i) x =
       x + B x (s.t237Root i) • s.t237Root i := by
-  let f := (B.restrict s.lattice).flip (s.t237Root i)
-  suffices (s.t237Action (t237Diagram.simple i)).toLinearMap =
-      LinearMap.id + f.smulRight (s.t237Root i) from by
-    simpa [f] using LinearMap.congr_fun this x
-  refine s.t237Basis.ext fun j ↦ ?_
-  rw [LinearEquiv.coe_toLinearMap, t237Action_apply, ← CoxeterMatrix.toCoxeterSystem_simple,
-    CoxeterSystem.reflectionRepresentationOfBasis_simple_basis,
-    ← (t237Diagram.isSymm_integralGramMatrix).apply i j, integralGramMatrix_t237Diagram]
-  simp [f, apply_t237Root_t237Root, sub_eq_add_neg]
+  rw [t237Action_apply, ← CoxeterMatrix.toCoxeterSystem_simple,
+    CoxeterSystem.reflectionRepresentationOfBasis_simple_apply_of_gram_eq_neg _ _ _ _
+      s.restrict_t237Basis_apply]
+  simp
 
 /-- Every element preserves the intersection form on the lattice. -/
 @[simp]
 theorem apply_t237Action_t237Action (w : t237Diagram.Group) (x y : s.lattice) :
     B (s.t237Action w x) (s.t237Action w y) = B x y := by
-  have he : B.restrict s.lattice = -Matrix.toBilin s.t237Basis t237Diagram.integralGramMatrix := by
-    refine LinearMap.BilinForm.ext_basis s.t237Basis fun i j ↦ ?_
-    simp only [LinearMap.neg_apply, Matrix.toBilin_apply_basis]
-    simp [apply_t237Root_t237Root, integralGramMatrix_t237Diagram]
-  have hf (u v : s.lattice) :
-      B u v = -Matrix.toBilin s.t237Basis t237Diagram.integralGramMatrix u v := by
-    simpa using LinearMap.congr_fun₂ he u v
-  rw [hf, hf x y, t237Action_apply, t237Action_apply, neg_inj]
-  exact t237Diagram.toCoxeterSystem.toBilin_reflectionRepresentationOfBasis
-    (algebraMap ℤ ℝ).injective_int algebraMap_integralGramMatrix_t237Diagram s.t237Basis w x y
+  rw [t237Action_apply, t237Action_apply]
+  simpa using t237Diagram.toCoxeterSystem.apply_reflectionRepresentationOfBasis_of_gram_eq_neg
+    (algebraMap ℤ ℝ).injective_int algebraMap_integralGramMatrix_t237Diagram s.t237Basis
+    s.restrict_t237Basis_apply w x y
 
 /-! ### The chain subgroup -/
 
@@ -161,7 +154,7 @@ theorem exists_t237Action_perm (σ : Equiv.Perm (Fin 10)) :
 /-! ### Orientation of the positive cone -/
 
 /-- The simple reflections, hence all products of them, preserve orientation of the cone. -/
-@[simp]
+@[simp high]
 theorem t237Action_mem_positiveIsometryGroup (w : t237Diagram.Group) :
     s.t237Action w ∈ s.positiveIsometryGroup := by
   induction w using t237Diagram.toCoxeterSystem.simple_induction with
@@ -169,7 +162,7 @@ theorem t237Action_mem_positiveIsometryGroup (w : t237Diagram.Group) :
   | mul v w hv hw => rw [map_mul]; exact mul_mem hv hw
   | simple i =>
     rw [CoxeterMatrix.toCoxeterSystem_simple, mem_positiveIsometryGroup_iff]
-    refine ⟨mem_isometryGroup_iff.mpr (s.apply_t237Action_t237Action _), ?_⟩
+    refine ⟨by simp, ?_⟩
     cases i using Fin.cases <;> norm_num [t237Action_simple_apply]
 
 /-! ### The stabilizer of δ -/
@@ -189,40 +182,44 @@ theorem mem_range_t237Action_of_apply_latticeDelta_eq
 
 variable (s)
 
+private theorem t237Action_simple_eq_reflection (i : Fin 10)
+    (hi : IsReflective (B.restrict s.lattice) (s.t237Root i)) :
+    s.t237Action (t237Diagram.simple i) =
+      Module.reflection (IsReflective.coroot_apply_self _ hi) := by
+  refine LinearEquiv.ext fun y ↦ ?_
+  have hc := IsReflective.apply_self_mul_coroot_apply _ hi (y := y)
+  rw [s.isSymm_restrict_lattice.eq (s.t237Root i) y] at hc
+  simp only [restrict_apply, domRestrict_apply, apply_t237Root_self] at hc
+  have he : IsReflective.coroot (B.restrict s.lattice) hi y = -B y (s.t237Root i) := by omega
+  rw [t237Action_simple_apply, Module.reflection_apply, he, neg_smul, sub_neg_eq_add]
+
+private theorem reflectionSubgroup_range_t237Root_le_range_t237Action :
+    (B.restrict s.lattice).reflectionSubgroup (Set.range s.t237Root) ≤ s.t237Action.range := by
+  apply reflectionSubgroup_le_iff.mpr
+  rintro _ ⟨i, rfl⟩ hi
+  exact ⟨t237Diagram.simple i, s.t237Action_simple_eq_reflection i hi⟩
+
 /-- Every vector of nonnegative square and positive height has a representative in
 the closed T237 chamber. -/
 theorem exists_t237Action_forall_apply_nonneg (x : s.lattice) (hx : 0 ≤ B x x)
     (hd : 0 < B x s.δ) : ∃ w, ∀ i, 0 ≤ B (s.t237Action w x) (s.t237Root i) := by
   obtain ⟨ρ, hρ, hδ, hr⟩ := s.exists_apply_t237Root_eq_one
   have hB := s.isSymm_restrict_lattice
-  have hneg (y : s.lattice) (hy : (B.restrict s.lattice) y s.latticeDelta = 0) :
-      (B.restrict s.lattice) y y ≤ 0 :=
-    s.apply_self_nonpos_of_apply_δ_eq_zero y.property (by simpa using hy)
+  have hneg := s.apply_self_nonpos_of_apply_latticeDelta_eq_zero
+  have hxx : 0 ≤ (B.restrict s.lattice) x x := by simpa using hx
   have hpos : 0 < (B.restrict s.lattice) ρ ρ := by simp [hρ]
-  have hxρ := apply_pos_of_apply_self_pos hB (by simp : 0 < (B.restrict s.lattice)
-    s.latticeDelta s.latticeDelta) hneg (x := x) hx hpos (by simpa using hd) (by simp [hδ])
+  have hxρ := apply_pos_of_apply_self_pos hB hneg hxx hpos (by simpa using hd) (by simp [hδ])
   have hΦ : ∀ r ∈ Set.range s.t237Root, IsReflective (B.restrict s.lattice) r ∧
       (B.restrict s.lattice) r r < 0 ∧ 0 < (B.restrict s.lattice) r ρ := by
     rintro _ ⟨i, rfl⟩
-    have hrr : (B.restrict s.lattice) (s.t237Root i) (s.t237Root i) = -2 :=
-      s.apply_t237Root_self i
+    have hrr : (B.restrict s.lattice) (s.t237Root i) (s.t237Root i) = -2 := by simp
     refine ⟨IsReflective.of_dvd_two _ (by rw [hrr]; decide), by rw [hrr]; decide, ?_⟩
     rw [hB.eq]
-    exact zero_lt_one.trans_eq (hr i).symm
+    simp [hr]
   obtain ⟨g, hg, hch, _⟩ := exists_mem_reflectionSubgroup_forall_apply_nonneg hB hpos
-    (fun _ ↦ apply_self_nonpos_of_apply_eq_zero hB hneg hpos) hΦ hx hxρ
-  have hle : (B.restrict s.lattice).reflectionSubgroup (Set.range s.t237Root) ≤
-      s.t237Action.range := by
-    apply reflectionSubgroup_le_iff.mpr
-    rintro _ ⟨i, rfl⟩ hi
-    refine ⟨t237Diagram.simple i, LinearEquiv.ext fun y ↦ ?_⟩
-    have hc := IsReflective.apply_self_mul_coroot_apply _ hi (y := y)
-    rw [hB.eq (s.t237Root i) y] at hc
-    simp only [restrict_apply, domRestrict_apply, apply_t237Root_self] at hc
-    have he : IsReflective.coroot (B.restrict s.lattice) hi y = -B y (s.t237Root i) := by omega
-    rw [t237Action_simple_apply, Module.reflection_apply, he, neg_smul, sub_neg_eq_add]
-  obtain ⟨w, rfl⟩ := hle hg
-  exact ⟨w, fun i ↦ hch _ ⟨i, rfl⟩⟩
+    (fun _ ↦ apply_self_nonpos_of_apply_eq_zero hB hneg hpos) hΦ hxx hxρ
+  obtain ⟨w, rfl⟩ := s.reflectionSubgroup_range_t237Root_le_range_t237Action hg
+  exact ⟨w, fun i ↦ by simpa using hch _ ⟨i, rfl⟩⟩
 
 variable {s}
 

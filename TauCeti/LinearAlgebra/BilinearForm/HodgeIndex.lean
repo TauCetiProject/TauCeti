@@ -38,8 +38,8 @@ theorem:
 * when `B h h > 0`, two vectors of nonnegative square that pair nonnegatively with `h` pair
   nonnegatively with each other (`LinearMap.BilinForm.apply_nonneg_of_apply_self_nonneg`): the
   closure of the component of the positive cone containing `h` pairs nonnegatively with itself.
-  If both pair positively with `h` and one has positive square, their pairing is positive
-  (`LinearMap.BilinForm.apply_pos_of_apply_self_pos`).
+  If one pairs positively with `h` and the other has positive square, their pairing is positive
+  even without assuming `B h h > 0` (`LinearMap.BilinForm.apply_pos_of_apply_self_pos`).
 
 Nothing here assumes that `B` is nondegenerate or that `M` is finite free: the intersection form on
 a Picard group is degenerate in general and the Picard group may have torsion. For a nondegenerate
@@ -193,14 +193,16 @@ theorem apply_nonneg_of_apply_self_nonneg (hB : B.IsSymm) {h : M} (hh : 0 < B h 
   exact nonneg_of_mul_nonneg_right (by linarith) hh
 
 /-- A vector of nonnegative square and positive height pairs strictly positively
-with every vector of positive square and positive height. -/
-theorem apply_pos_of_apply_self_pos {h : M} (hB : B.IsSymm) (hh : 0 < B h h)
+with every vector of positive square and nonnegative height. -/
+theorem apply_pos_of_apply_self_pos {h : M} (hB : B.IsSymm)
     (hneg : ∀ d, B d h = 0 → B d d ≤ 0) {x y : M} (hx : 0 ≤ B x x) (hy : 0 < B y y)
-    (hxh : 0 < B x h) (hyh : 0 < B y h) : 0 < B x y := by
-  have hneg' := fun d ↦ apply_self_nonpos_of_apply_eq_zero hB hneg hy (d := d)
-  refine lt_of_le_of_ne (apply_nonneg_of_apply_self_nonneg hB hh hneg hx hy.le hxh.le hyh.le) ?_
-  intro he
-  exact hxh.ne' (apply_eq_zero_of_apply_self_eq_zero hB hy.ne' hneg' he.symm
-    (le_antisymm (hneg' x he.symm) hx) h)
+    (hxh : 0 < B x h) (hyh : 0 ≤ B y h) : 0 < B x y := by
+  -- If the pairing were nonpositive, this vector in the hyperplane would have positive square.
+  by_contra! hxy
+  have hd := hneg (B x h • y - B y h • x) (by simp [mul_comm])
+  simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
+    hB.eq y x] at hd
+  linarith only [hd, mul_pos (mul_pos hxh hxh) hy, mul_nonneg (mul_self_nonneg (B y h)) hx,
+    mul_nonpos_of_nonneg_of_nonpos (mul_nonneg hxh.le hyh) hxy]
 
 end LinearMap.BilinForm

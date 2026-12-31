@@ -24,17 +24,17 @@ namespace LinearMap.BilinForm
 variable {R M : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
   [Module R M] {B : LinearMap.BilinForm R M} {h : M} {g : M ≃ₗ[R] M}
 
-/-- An isometry sending `h` to positive height preserves positive height on all
+/-- An isometry sending `h` to nonnegative height preserves positive height on all
 vectors of nonnegative square. -/
 theorem apply_pos_of_mem_isometryGroup (hB : B.IsSymm) (hh : 0 < B h h)
-    (hneg : ∀ d, B d h = 0 → B d d ≤ 0) (hg : g ∈ B.isometryGroup) (hp : 0 < B (g h) h)
+    (hneg : ∀ d, B d h = 0 → B d d ≤ 0) (hg : g ∈ B.isometryGroup) (hp : 0 ≤ B (g h) h)
     {x : M} (hx : 0 ≤ B x x) (hxh : 0 < B x h) : 0 < B (g x) h := by
   have hy : 0 < B (g.symm h) (g.symm h) := by
     rwa [← mem_isometryGroup_iff.mp hg, g.apply_symm_apply]
-  have hyh : 0 < B (g.symm h) h := by
-    rwa [apply_symm_apply_of_mem_isometryGroup hg, hB.eq]
+  have hyh : 0 ≤ B (g.symm h) h := by
+    rwa [apply_symm_left_eq_apply_right_of_mem_isometryGroup hg, hB.eq]
   rw [← g.apply_symm_apply h, mem_isometryGroup_iff.mp hg]
-  exact apply_pos_of_apply_self_pos hB hh hneg hx hy hxh hyh
+  exact apply_pos_of_apply_self_pos hB hneg hx hy hxh hyh
 
 /-- The subgroup of isometries preserving the positive half-cone determined by `h`. -/
 def positiveIsometryGroup (B : LinearMap.BilinForm R M) (h : M) (hB : B.IsSymm)
@@ -43,14 +43,15 @@ def positiveIsometryGroup (B : LinearMap.BilinForm R M) (h : M) (hB : B.IsSymm)
   one_mem' := ⟨one_mem _, hh⟩
   mul_mem' := by
     rintro g f ⟨hg, hp⟩ ⟨hf, hq⟩
-    exact ⟨mul_mem hg hf, apply_pos_of_mem_isometryGroup hB hh hneg hg hp (x := f h)
+    exact ⟨mul_mem hg hf, apply_pos_of_mem_isometryGroup hB hh hneg hg hp.le (x := f h)
       (by rw [mem_isometryGroup_iff.mp hf]; exact hh.le) hq⟩
   inv_mem' := by
     rintro g ⟨hg, hp⟩
     refine ⟨inv_mem hg, ?_⟩
-    rwa [LinearEquiv.coe_inv, apply_symm_apply_of_mem_isometryGroup hg, hB.eq]
+    rwa [LinearEquiv.coe_inv, apply_symm_left_eq_apply_right_of_mem_isometryGroup hg, hB.eq]
 
 /-- Membership is determined by preservation of the form and the height of the image of `h`. -/
+@[simp]
 theorem mem_positiveIsometryGroup_iff (hB : B.IsSymm) (hh : 0 < B h h)
     (hneg : ∀ d, B d h = 0 → B d d ≤ 0) :
     g ∈ B.positiveIsometryGroup h hB hh hneg ↔ g ∈ B.isometryGroup ∧ 0 < B (g h) h := Iff.rfl

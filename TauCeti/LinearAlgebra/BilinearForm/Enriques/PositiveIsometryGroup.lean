@@ -31,11 +31,10 @@ variable {M : Type*} [AddCommGroup M] {B : LinearMap.BilinForm ℤ M} (s : Isotr
 /-- The integral orthogonal group preserving the positive cone component of `δ`. -/
 def positiveIsometryGroup : Subgroup (s.lattice ≃ₗ[ℤ] s.lattice) :=
   (B.restrict s.lattice).positiveIsometryGroup s.latticeDelta s.isSymm_restrict_lattice
-    (by simp) (by
-      intro y hy
-      exact s.apply_self_nonpos_of_apply_δ_eq_zero y.property (by simpa using hy))
+    (by simp) s.apply_self_nonpos_of_apply_latticeDelta_eq_zero
 
 /-- Membership is tested on the form and the height of the image of `δ`. -/
+@[simp]
 theorem mem_positiveIsometryGroup_iff {g : s.lattice ≃ₗ[ℤ] s.lattice} :
     g ∈ s.positiveIsometryGroup ↔
       g ∈ (B.restrict s.lattice).isometryGroup ∧ 0 < B (g s.latticeDelta) s.δ := by
@@ -49,7 +48,8 @@ variable {s} {g : s.lattice ≃ₗ[ℤ] s.lattice}
 theorem exists_perm_of_apply_latticeDelta_eq (hg : g ∈ (B.restrict s.lattice).isometryGroup)
     (hd : g s.latticeDelta = s.latticeDelta) :
     ∃ σ : Equiv.Perm (Fin 10), ∀ i, g (s.latticeF i) = s.latticeF (σ i) := by
-  have he (x y : s.lattice) : B (g x) (g y) = B x y := mem_isometryGroup_iff.mp hg x y
+  have he (x y : s.lattice) : B (g x) (g y) = B x y := by
+    simpa using mem_isometryGroup_iff.mp hg x y
   have h (i : Fin 10) : ∃ j, g (s.latticeF i) = s.latticeF j := by
     have h3 : B (g (s.latticeF i)) s.δ = 3 := by
       simpa [hd] using he (s.latticeF i) s.latticeDelta
@@ -73,12 +73,13 @@ theorem three_le_apply_latticeDelta_f (hg : g ∈ s.positiveIsometryGroup) (i : 
   have hpos : 0 < B (g⁻¹ (s.latticeF i)) s.δ := by
     simpa using apply_pos_of_mem_isometryGroup s.isSymm_restrict_lattice
       (h := s.latticeDelta) (by simp)
-      (fun y hy ↦ s.apply_self_nonpos_of_apply_δ_eq_zero y.property (by simpa using hy))
-      hi (by simpa using hp) (x := s.latticeF i) (by simp) (by simp)
-  have h := s.three_le_apply_δ (g⁻¹ (s.latticeF i)).property h0 hpos
+      s.apply_self_nonpos_of_apply_latticeDelta_eq_zero hi (by simpa using hp.le)
+      (x := s.latticeF i) (by simp) (by simp)
+  have h := s.three_le_apply_δ (g⁻¹ (s.latticeF i)).property h0.ge hpos
   have he : B (g s.latticeDelta) (s.f i) = B (g⁻¹ (s.latticeF i)) s.δ := by
     have hg' := (s.mem_positiveIsometryGroup_iff.mp hg).1
-    simpa using ((apply_symm_apply_of_mem_isometryGroup hg' (s.latticeF i) s.latticeDelta).trans
+    simpa using ((apply_symm_left_eq_apply_right_of_mem_isometryGroup hg'
+      (s.latticeF i) s.latticeDelta).trans
       (s.isSymm_restrict_lattice.eq _ _)).symm
   rwa [he]
 

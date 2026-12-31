@@ -96,6 +96,12 @@ theorem apply_self_nonpos_of_apply_δ_eq_zero {x : M} (hx : x ∈ s.lattice) (h 
   rw [s.apply_eq_mul_sub_sum hx, h, zero_mul, sub_nonpos]
   exact Finset.sum_nonneg fun _ _ ↦ mul_self_nonneg _
 
+/-- The restricted form is nonpositive on the orthogonal complement of `latticeDelta`. -/
+theorem apply_self_nonpos_of_apply_latticeDelta_eq_zero (y : s.lattice)
+    (hy : (B.restrict s.lattice) y s.latticeDelta = 0) : (B.restrict s.lattice) y y ≤ 0 := by
+  simp only [restrict_apply, domRestrict_apply, coe_latticeDelta] at hy ⊢
+  exact s.apply_self_nonpos_of_apply_δ_eq_zero y.property hy
+
 /-- The only isotropic vector orthogonal to `δ` in the sequence lattice is zero. -/
 theorem eq_zero_of_apply_δ_eq_zero {x : M} (hx : x ∈ s.lattice) (h : B x s.δ = 0)
     (hxx : B x x = 0) : x = 0 := by
@@ -108,13 +114,14 @@ theorem eq_zero_of_apply_δ_eq_zero {x : M} (hx : x ∈ s.lattice) (h : B x s.δ
   rw [s.eq_smul_δ_sub_sum hx]
   simp [h, hd]
 
-/-- An isotropic lattice vector of positive height has height at least three. -/
-theorem three_le_apply_δ {x : M} (hx : x ∈ s.lattice) (hxx : B x x = 0)
+/-- A lattice vector of nonnegative square and positive height has height at least three. -/
+theorem three_le_apply_δ {x : M} (hx : x ∈ s.lattice) (hxx : 0 ≤ B x x)
     (h : 0 < B x s.δ) : 3 ≤ B x s.δ := by
   have hle : ∑ i, B x (s.f i) ≤ ∑ i, B x (s.f i) * B x (s.f i) :=
     Finset.sum_le_sum fun _ _ ↦ by rw [← sq]; exact Int.le_self_sq _
-  rw [sum_apply_f, ← sub_eq_zero.mp ((s.apply_eq_mul_sub_sum hx x).symm.trans hxx)] at hle
-  exact le_of_mul_le_mul_right hle h
+  rw [sum_apply_f] at hle
+  rw [s.apply_eq_mul_sub_sum hx] at hxx
+  exact le_of_mul_le_mul_right (hle.trans (sub_nonneg.mp hxx)) h
 
 /-- The ten vectors of the sequence are exactly the isotropic vectors of height three. -/
 theorem mem_range_f_iff {x : M} (hx : x ∈ s.lattice) :
@@ -128,8 +135,8 @@ theorem mem_range_f_iff {x : M} (hx : x ∈ s.lattice) :
     have hle : ∑ _i : Fin 10, (1 : ℤ) ≤ ∑ i, B x (s.f i) * B x (s.f i) :=
       Finset.sum_le_sum fun i _ ↦ Int.add_one_le_of_lt (mul_self_pos.mpr (hn i))
     simp [hs] at hle
-  have hi' : B (s.f i) x = 0 :=
-    (s.isSymm_restrict_lattice.eq (s.latticeF i) ⟨x, hx⟩).trans hi
+  have hi' : B (s.f i) x = 0 := by
+    simpa [hi] using s.isSymm_restrict_lattice.eq (s.latticeF i) ⟨x, hx⟩
   refine ⟨i, sub_eq_zero.mp (s.eq_zero_of_apply_δ_eq_zero (sub_mem (s.f_mem_lattice i) hx)
     (by simp [h]) ?_)⟩
   simp [hi, hi', hxx]
