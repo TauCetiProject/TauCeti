@@ -198,6 +198,9 @@ private theorem ncoeff_couplingState_couplingState (hj : IsAffineCurrentMap Ψ b
       (((𝒜).field (couplingState j t))[[1]]) (couplingState j u) =
         -(γ (b • Ψ.baseChange O t u) ⊗ₜ[R] B.vacuum) ∧
       ∀ n : ℤ, 2 ≤ n → (((𝒜).field (couplingState j t))[[n]]) (couplingState j u) = 0 := by
+  -- The additivity of the bracket is stated below as `h` in each variable: over a polynomial ring,
+  -- `simp` and `rw` do not identify the addition of the tensor product with that of the Lie ring,
+  -- which they have yet to infer, so they cannot use `add_lie` and `lie_add` directly.
   induction t with
   | add t t' ht ht' =>
     refine ⟨?_, ?_, fun n hn ↦ ?_⟩

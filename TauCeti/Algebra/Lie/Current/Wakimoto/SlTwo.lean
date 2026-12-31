@@ -364,14 +364,6 @@ private theorem mul_apply_slFinTwoBasis
   simpa only [LinearMap.smul_apply, LinearMap.neg_apply, smul_eq_mul,
     TauCeti.traceForm_slFinTwoBasis] using h
 
-omit [HasUniqueDiv R] in
-/-- The coordinates of a one-form are linear over the scalars, in the form `simp` needs to reduce
-an identity of one-forms on the line to an identity of polynomials. -/
-private theorem repr_smul (r : R) (ω : Ω[MvPolynomial Unit R⁄R]) :
-    (KaehlerDifferential.mvPolynomialBasis R Unit).repr (r • ω) =
-      (C r : MvPolynomial Unit R) • (KaehlerDifferential.mvPolynomialBasis R Unit).repr ω := by
-  rw [← map_smul, ← algebraMap_eq, algebraMap_smul]
-
 /-- **The Wakimoto currents of `sl₂` satisfy the affine operator product expansion** at level `k`,
 for any form `Φ` and central value `a` with `a • Φ = -k tr`: with `κ(x, y) = k tr(x y)`,
 `J^x(z) J^y(w) ∼ κ(x, y) / (z - w)² + J^{[x, y]}(w) / (z - w)`. -/
@@ -390,6 +382,10 @@ theorem isAffineCurrentMap_slTwoWakimotoCurrent
   have hfh : ⁅slFinTwoBasis R 1, slFinTwoBasis R 2⁆ = (2 : R) • slFinTwoBasis R 1 := by
     rw [← lie_skew, lie_slFinTwoBasis_two_one, neg_neg]
   have h2 : (C 2 : MvPolynomial Unit R) = 2 := map_ofNat C 2
+  -- `simp` cannot use `zero_lie` itself: over a polynomial ring it does not identify the zero
+  -- of the tensor product with the zero of the Lie ring, which it has yet to infer.
+  have h0 (t : MvPolynomial Unit R ⊗[R] R) : ⁅(0 : MvPolynomial Unit R ⊗[R] R), t⁆ = 0 :=
+    zero_lie t
   rw [slTwoWakimotoAlgebra_def]
   refine IsAffineCurrentMap.of_basis (slFinTwoBasis R) hs
     (fun i j hij ↦ ?_) (fun i j _ ↦ ?_) (fun i j _ n hn ↦ ?_)
@@ -403,9 +399,8 @@ theorem isAffineCurrentMap_slTwoWakimotoCurrent
     all_goals refine Prod.ext (Prod.ext (MvPolynomial.derivation_ext fun _ ↦ ?_)
       ((KaehlerDifferential.mvPolynomialBasis R Unit).ext_elem fun _ ↦ ?_)) ?_
     all_goals simp [Derivation.commutator_apply, Derivation.doubleContractionForm_eq_sum, pderiv_X,
-      Derivation.kaehlerLieDeriv_D, Algebra.smul_def, repr_smul, h2, TensorProduct.smul_tmul',
-      TensorProduct.neg_tmul,
-      zero_lie (L := MvPolynomial Unit R ⊗[R] R) (M := MvPolynomial Unit R ⊗[R] R)]
+      Derivation.kaehlerLieDeriv_D, Algebra.smul_def, h2, TensorProduct.smul_tmul',
+      TensorProduct.neg_tmul, h0, LinearMapClass.map_smul_of_tower (S := MvPolynomial Unit R)]
     all_goals ring
   · simp only [slTwoWakimotoCurrent_eq_wakimotoState]
     rw [mul_apply_slFinTwoBasis hk, ncoeff_one_field_wakimotoState_eq_smul_vacuum hj]
