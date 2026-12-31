@@ -9,7 +9,9 @@ public import TauCeti.RingTheory.Grassmannian.Basic
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.Quotient.Exact
 import TauCeti.RingTheory.FittingIdeal.ExteriorPower
 import TauCeti.RingTheory.Spectrum.Prime.Rank.Exact
 
@@ -53,19 +55,6 @@ public section
 universe u v
 
 open LinearMap
-
-namespace Submodule
-
-variable {R M P : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup P] [Module R P]
-  {f : M →ₗ[R] P} {N : Submodule R P}
-
-/-- For `N ≤ range f`, the sequence `M ⧸ f⁻¹(N) → P ⧸ N → P ⧸ range f` is exact. Its first map is
-injective and its second map is surjective. -/
-theorem exact_mapQ_comap_factor (h : N ≤ range f) :
-    Function.Exact ((N.comap f).mapQ N f le_rfl) (factor h) := by
-  rw [LinearMap.exact_iff, factor, ker_mapQ, range_mapQ, comap_id]
-
-end Submodule
 
 namespace Module.Grassmannian
 
@@ -191,9 +180,10 @@ theorem exteriorPower_map_mapQ_eq_zero_iff {f : Module.End R M} [Module.Finite R
     have hg : g = (N.toSubmodule.comap f).mapQ N.toSubmodule f le_rfl ∘ₗ Submodule.factor hN := by
       ext x
       simp [g]
-    have hz : exteriorPower.map (n + 1) (Submodule.factor hN) = 0 :=
-      exteriorPower.map_eq_zero_of_rankAtStalk_lt
-        (fun p ↦ (N'.rankAtStalk_eq p).trans_lt n.lt_add_one) _
-    rw [hg, exteriorPower.map_comp, hz, comp_zero]
+    have : Subsingleton (⋀[R]^(n + 1) (M ⧸ N.toSubmodule.comap f)) :=
+      exteriorPower.subsingleton_of_rankAtStalk_lt fun p ↦
+        (N'.rankAtStalk_eq p).trans_lt n.lt_add_one
+    rw [hg, exteriorPower.map_comp, Subsingleton.elim (exteriorPower.map _ (Submodule.factor hN)) 0,
+      comp_zero]
 
 end Module.Grassmannian

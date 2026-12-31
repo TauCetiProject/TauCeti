@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Pair
+public import TauCeti.LinearAlgebra.LinearMap.Range
 public import TauCeti.RingTheory.Grassmannian.Comap
 public import TauCeti.RingTheory.Grassmannian.DeterminantLocus
 
 import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.Quotient.Exact
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Grassmannian.Range
 
@@ -70,14 +72,6 @@ variable {R : Type*} {O : Type*} [CommRing R] [CommRing O] [Algebra R O] [Algebr
 
 section Coker
 
-omit [IsScalarTower R O R] [Module.Finite O P] [Module.Projective O P] [Algebra O R] in
-/-- The image of `u` on `P` is stable under every `O`-linear endomorphism of `P`. -/
-theorem range_lsmul_le_comap (u : O) (T : Module.End O P) :
-    range (Algebra.lsmul R R P u) ≤
-      (range (Algebra.lsmul R R P u)).comap (T.restrictScalars R) := by
-  rintro _ ⟨x, rfl⟩
-  exact ⟨T x, by simp⟩
-
 /-- The determinant polynomial over `R` of the endomorphisms which a family of `O`-linear
 endomorphisms of `P` induces on the quotient `P ⧸ u P`, for an Eisenstein pair `(u, v)`. -/
 noncomputable def cokerDetPoly {κ : Type*} [Fintype κ] (φ : κ → Module.End O P) :
@@ -85,7 +79,8 @@ noncomputable def cokerDetPoly {κ : Type*} [Fintype κ] (φ : κ → Module.End
   have := h.finite_quotient_range_lsmul P
   have := h.projective_quotient_range_lsmul P
   projectiveDetPoly fun k ↦ (range (Algebra.lsmul R R P u)).mapQ (range (Algebra.lsmul R R P u))
-    ((φ k).restrictScalars R) (range_lsmul_le_comap u (φ k))
+    ((φ k).restrictScalars R)
+    (range_le_comap_range_of_comp_eq (f := (φ k).restrictScalars R) (by ext; simp))
 
 omit [IsScalarTower R O R] in
 /-- `TauCeti.IsEisensteinPair.cokerDetPoly` is the determinant polynomial on `P ⧸ u P`, for any
@@ -95,7 +90,8 @@ theorem cokerDetPoly_eq [Module.Finite R (P ⧸ range (Algebra.lsmul R R P u))]
     (φ : κ → Module.End O P) :
     h.cokerDetPoly φ = projectiveDetPoly fun k ↦
       (range (Algebra.lsmul R R P u)).mapQ (range (Algebra.lsmul R R P u))
-        ((φ k).restrictScalars R) (range_lsmul_le_comap u (φ k)) :=
+        ((φ k).restrictScalars R)
+        (range_le_comap_range_of_comp_eq (f := (φ k).restrictScalars R) (by ext; simp)) :=
   (rfl)
 
 omit [IsScalarTower R O R] in
@@ -118,13 +114,13 @@ end Coker
 
 section Points
 
-variable {A : Type*} [CommRing A] [Algebra R A] [Algebra O A] [IsScalarTower R O A]
-  [IsScalarTower O R A]
+variable {A : Type*} [CommRing A] [Algebra R A] [Algebra O A] [IsScalarTower O R A]
 
 /-- The map `K ↦ u • π⁻¹(K)`, for `π : A ⊗[R] P → A ⊗[O] P` the projection, from the submodules of
 `A ⊗[O] P` with projective quotient of rank `n` to those of `A ⊗[R] P` with projective quotient of
 rank `n + r`, where `r` is the rank of `P ⧸ u P` over `R`. -/
 noncomputable def grassmannianMap (K : G(n, A ⊗[O] P; A)) : G(n + r, A ⊗[R] P; A) :=
+  have : IsScalarTower R O A := .of_algebraMap_section
   have := h.finite_quotient_range_baseChange P A
   have := h.projective_quotient_range_baseChange P A
   (K.comap (mapOfCompatibleSMul O R A A P) (mapOfCompatibleSMul_surjective O R A A P)).mapOfKerLe
@@ -133,13 +129,14 @@ noncomputable def grassmannianMap (K : G(n, A ⊗[O] P; A)) : G(n + r, A ⊗[R] 
       K.ker_le_comap _ _)
 
 /-- The submodule underlying `TauCeti.IsEisensteinPair.grassmannianMap` is `u • π⁻¹(K)`. -/
-theorem toSubmodule_grassmannianMap (K : G(n, A ⊗[O] P; A)) :
+@[simp]
+theorem toSubmodule_grassmannianMap [IsScalarTower R O A] (K : G(n, A ⊗[O] P; A)) :
     (h.grassmannianMap hr K).toSubmodule = (K.toSubmodule.comap (mapOfCompatibleSMul O R A A P)).map
       ((Algebra.lsmul R R P u).baseChange A) := by
   simp [grassmannianMap]
 
 /-- The preimage of `u • π⁻¹(K)` under multiplication by `u` is `π⁻¹(K)`. -/
-theorem comap_toSubmodule_grassmannianMap (K : G(n, A ⊗[O] P; A)) :
+theorem comap_toSubmodule_grassmannianMap [IsScalarTower R O A] (K : G(n, A ⊗[O] P; A)) :
     (h.grassmannianMap hr K).toSubmodule.comap ((Algebra.lsmul R R P u).baseChange A) =
       K.toSubmodule.comap (mapOfCompatibleSMul O R A A P) := by
   rw [toSubmodule_grassmannianMap, Submodule.comap_map_eq, sup_eq_left]
@@ -149,6 +146,7 @@ theorem comap_toSubmodule_grassmannianMap (K : G(n, A ⊗[O] P; A)) :
 /-- The map `K ↦ u • π⁻¹(K)` is injective. -/
 theorem grassmannianMap_injective :
     Function.Injective (h.grassmannianMap hr : G(n, A ⊗[O] P; A) → G(n + r, A ⊗[R] P; A)) := by
+  have : IsScalarTower R O A := .of_algebraMap_section
   intro K K' hK
   refine Module.Grassmannian.ext
     (Submodule.comap_injective_of_surjective (mapOfCompatibleSMul_surjective O R A A P) ?_)
@@ -160,6 +158,7 @@ theorem exists_grassmannianMap_eq_iff (N : G(n + r, A ⊗[R] P; A)) :
     (∃ K, h.grassmannianMap hr K = N) ↔
       range ((Algebra.lsmul R R P (u * v)).baseChange A) ≤ N.toSubmodule ∧
         N.toSubmodule ≤ range ((Algebra.lsmul R R P u).baseChange A) := by
+  have : IsScalarTower R O A := .of_algebraMap_section
   have huv : (Algebra.lsmul R R P (u * v)).baseChange A =
       (Algebra.lsmul R R P u).baseChange A ∘ₗ (Algebra.lsmul R R P v).baseChange A := by
     rw [map_mul, Module.End.mul_eq_comp, baseChange_comp]
@@ -185,6 +184,7 @@ theorem grassmannianMap_mem_invtSubmodule_iff (T : Module.End O P) (K : G(n, A �
     (h.grassmannianMap hr K).toSubmodule ∈
         Module.End.invtSubmodule ((T.restrictScalars R).baseChange A) ↔
       K.toSubmodule ∈ Module.End.invtSubmodule (T.baseChange A) := by
+  have : IsScalarTower R O A := .of_algebraMap_section
   have hπ := mapOfCompatibleSMul_surjective O R A A P
   have hπT : mapOfCompatibleSMul O R A A P ∘ₗ (T.restrictScalars R).baseChange A =
       T.baseChange A ∘ₗ mapOfCompatibleSMul O R A A P := by ext; simp
@@ -205,6 +205,7 @@ theorem quotientDetPoly_grassmannianMap {κ : Type*} [Fintype κ] (φ : κ → M
     quotientDetPoly (h.grassmannianMap hr K) (fun k ↦ (φ k).restrictScalars R)
         (fun k ↦ (h.grassmannianMap_mem_invtSubmodule_iff hr (φ k) K).2 (hK k)) =
       quotientDetPoly K φ hK * MvPolynomial.map (algebraMap R A) (h.cokerDetPoly φ) := by
+  have : IsScalarTower R O A := .of_algebraMap_section
   set N := h.grassmannianMap hr K
   set U := (Algebra.lsmul R R P u).baseChange A
   have hN : N.toSubmodule ≤ range U := ((h.exists_grassmannianMap_eq_iff hr N).1 ⟨K, rfl⟩).2
@@ -253,26 +254,27 @@ end Points
 
 section Map
 
-variable {A B : Type w} [CommRing A] [Algebra R A] [Algebra O A] [IsScalarTower R O A]
-  [IsScalarTower O R A] [CommRing B] [Algebra R B] [Algebra O B] [IsScalarTower R O B]
-  [IsScalarTower O R B]
+variable {A B : Type w} [CommRing A] [Algebra R A] [Algebra O A] [IsScalarTower O R A]
+  [CommRing B] [Algebra R B] [Algebra O B] [IsScalarTower O R B]
 
 /-- The map `K ↦ u • π⁻¹(K)` commutes with base change along a homomorphism `A → B`. -/
-theorem map_grassmannianMap (f : A →ₐ[O] B) (K : G(n, A ⊗[O] P; A)) :
-    map (f.restrictScalars R) (h.grassmannianMap hr K) = h.grassmannianMap hr (map f K) := by
+theorem map_grassmannianMap (f : A →ₐ[R] B) (K : G(n, A ⊗[O] P; A)) :
+    map f (h.grassmannianMap hr K) = h.grassmannianMap hr (map (f.restrictScalars O) K) := by
+  have : IsScalarTower R O A := .of_algebraMap_section
+  have : IsScalarTower R O B := .of_algebraMap_section
   refine eq_of_le ?_
   rw [map_toSubmodule_eq_span, Submodule.span_le, toSubmodule_grassmannianMap,
     toSubmodule_grassmannianMap]
   rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-  refine ⟨(f.restrictScalars R).toLinearMap.rTensor P x, ?_, ?_⟩
+  refine ⟨f.toLinearMap.rTensor P x, ?_, ?_⟩
   · have hc (x : A ⊗[R] P) : mapOfCompatibleSMul O R B B P
-        ((f.restrictScalars R).toLinearMap.rTensor P x) =
-          f.toLinearMap.rTensor P (mapOfCompatibleSMul O R A A P x) := by
+        (f.toLinearMap.rTensor P x) =
+          (f.restrictScalars O).toLinearMap.rTensor P (mapOfCompatibleSMul O R A A P x) := by
       induction x with
       | tmul a p => simp
       | add x y hx hy => simp only [map_add, hx, hy]
     rw [SetLike.mem_coe, Submodule.mem_comap, hc]
-    exact rTensor_mem_map f hx
+    exact rTensor_mem_map (f.restrictScalars O) hx
   · clear hx
     induction x with
     | tmul a p => simp

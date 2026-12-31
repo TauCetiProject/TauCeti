@@ -9,8 +9,7 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Pair
 
-import Mathlib.Algebra.Divisibility.Prod
-import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.AdjoinRoot.QuotientSpan
 
 /-!
 # Eisenstein pairs from factorizations of polynomials
@@ -54,54 +53,6 @@ namespace TauCeti
 
 variable {R ι : Type*} [CommRing R] [Finite ι] [DecidableEq ι] {i₀ : ι}
 
-omit [Finite ι] [DecidableEq ι] in
-/-- Every element of a product of rings `R[X] ⧸ (p i)` is the class of a family of polynomials. -/
-private theorem exists_mk_eq {p : ι → R[X]} (y : ∀ i, AdjoinRoot (p i)) :
-    ∃ f : ι → R[X], (fun i ↦ AdjoinRoot.mk (p i) (f i)) = y := by
-  choose f hf using fun i ↦ AdjoinRoot.mk_surjective (y i)
-  exact ⟨f, funext hf⟩
-
-omit [Finite ι] [DecidableEq ι] in
-/-- For divisors `q i` of `p i`, the class of a family `f` of polynomials in the product of the
-rings `R[X] ⧸ (p i)` is a multiple of the class of `q` if and only if `q i` divides `f i` for all
-`i`. -/
-private theorem mk_mem_span_mk_iff {p q : ι → R[X]} (hq : ∀ i, q i ∣ p i) (f : ι → R[X]) :
-    (fun i ↦ AdjoinRoot.mk (p i) (f i)) ∈ Ideal.span {fun i ↦ AdjoinRoot.mk (p i) (q i)} ↔
-      ∀ i, q i ∣ f i := by
-  rw [Ideal.mem_span_singleton, pi_dvd_iff]
-  refine forall_congr' fun i ↦ ⟨fun ⟨z, hz⟩ ↦ ?_, map_dvd _⟩
-  obtain ⟨z, rfl⟩ := AdjoinRoot.mk_surjective z
-  rw [← map_mul, AdjoinRoot.mk_eq_mk] at hz
-  exact (dvd_sub_left (dvd_mul_right _ _)).1 ((hq i).trans hz)
-
-/-- The quotient by the kernel of a surjective algebra homomorphism is linearly equivalent to its
-codomain. The kernel is given by its elements, so that the ideal need not be unfolded. -/
-private theorem nonempty_quotient_equiv {S T : Type*} [CommRing S] [Algebra R S] [CommRing T]
-    [Algebra R T] {φ : S →ₐ[R] T} (hφ : Function.Surjective φ) {I : Ideal S}
-    (hI : ∀ y, y ∈ I ↔ φ y = 0) : Nonempty ((S ⧸ I) ≃ₗ[R] T) := by
-  obtain rfl : I = RingHom.ker φ.toRingHom := Ideal.ext hI
-  exact ⟨(Ideal.quotientKerAlgEquivOfSurjective hφ).toLinearEquiv⟩
-
-omit [Finite ι] [DecidableEq ι] in
-/-- For divisors `a i` of `p i`, the quotient of the product of the rings `R[X] ⧸ (p i)` by the
-class of `a` is the product of the rings `R[X] ⧸ (a i)`. -/
-private theorem nonempty_quotient_span_mk_equiv {p a : ι → R[X]} (ha : ∀ i, a i ∣ p i) :
-    Nonempty (((∀ i, AdjoinRoot (p i)) ⧸ Ideal.span {fun i ↦ AdjoinRoot.mk (p i) (a i)}) ≃ₗ[R]
-      ∀ i, AdjoinRoot (a i)) := by
-  let φ : (∀ i, AdjoinRoot (p i)) →ₐ[R] ∀ i, AdjoinRoot (a i) :=
-    AlgHom.pi fun i ↦ (AdjoinRoot.algHomOfDvd R (p i) (a i) (ha i)).comp (Pi.evalAlgHom R _ i)
-  have hφ (f : ι → R[X]) :
-      φ (fun i ↦ AdjoinRoot.mk (p i) (f i)) = fun i ↦ AdjoinRoot.mk (a i) (f i) := by
-    ext i
-    simp [φ]
-  have hs : Function.Surjective φ := fun y ↦ by
-    obtain ⟨f, rfl⟩ := exists_mk_eq y
-    exact ⟨_, hφ f⟩
-  refine nonempty_quotient_equiv hs fun y ↦ ?_
-  obtain ⟨f, rfl⟩ := exists_mk_eq y
-  rw [mk_mem_span_mk_iff ha, hφ, funext_iff]
-  exact forall_congr' fun i ↦ AdjoinRoot.mk_eq_zero.symm
-
 omit [DecidableEq ι] in
 /-- **The Eisenstein pair of a family of factorizations.** Let `p i = q i * a i * c i` be
 polynomials over `R` with all `a i` monic, `q i₀ = X - x` and `q i = 1` for `i ≠ i₀`. If the product
@@ -118,14 +69,22 @@ theorem isEisensteinPair_adjoinRoot {x : R} {p q a c : ι → R[X]}
   have hap (i : ι) : a i ∣ p i := ⟨q i * c i, by rw [hp]; ring⟩
   have (i : ι) : Module.Finite R (AdjoinRoot (a i)) := (ha i).finite_adjoinRoot
   have (i : ι) : Module.Free R (AdjoinRoot (a i)) := (ha i).free_adjoinRoot
-  obtain ⟨e⟩ := nonempty_quotient_span_mk_equiv hap
+  let e := (AdjoinRoot.quotientSpanPiAlgEquiv R hap).toLinearEquiv
+  have hmem (f : ι → R[X]) : (fun i ↦ AdjoinRoot.mk (p i) (f i)) ∈
+      Ideal.span {fun i ↦ AdjoinRoot.mk (p i) (q i)} ↔ ∀ i, q i ∣ f i := by
+    rw [← Ideal.pi_span, Ideal.mem_pi]
+    exact forall_congr' fun i ↦ AdjoinRoot.mk_mem_span_mk_iff (hqp i)
+  -- every element of the product is the class of a family of polynomials
+  have hmk (y : ∀ i, AdjoinRoot (p i)) :
+      ∃ f : ι → R[X], (fun i ↦ AdjoinRoot.mk (p i) (f i)) = y :=
+    Function.Surjective.piMap (fun _ ↦ AdjoinRoot.mk_surjective) y
   refine ⟨?_, fun {y} hy ↦ ?_, .equiv e.symm, .of_equiv e.symm⟩ <;>
-    [ext y; skip] <;> obtain ⟨f, rfl⟩ := exists_mk_eq y
-  · rw [RingHom.mem_ker, heval, mk_mem_span_mk_iff hqp]
+    [ext y; skip] <;> obtain ⟨f, rfl⟩ := hmk y
+  · rw [RingHom.mem_ker, heval, hmem]
     refine ⟨fun hf i ↦ ?_, fun hf ↦ dvd_iff_isRoot.1 (hq₀ ▸ hf i₀)⟩
     obtain rfl | hi := eq_or_ne i i₀
     exacts [hq₀ ▸ dvd_iff_isRoot.2 hf, hq i hi ▸ one_dvd _]
-  · refine (mk_mem_span_mk_iff hqp f).2 fun i ↦ ?_
+  · refine (hmem f).2 fun i ↦ ?_
     have hi : AdjoinRoot.mk (p i) (a i * f i) = 0 := by simpa using congr_fun hy i
     obtain ⟨w, hw⟩ := AdjoinRoot.mk_eq_zero.1 hi
     exact ⟨c i * w, (ha i).isRegular.left (by linear_combination hw + w * hp i)⟩

@@ -13,6 +13,9 @@ public import TauCeti.LinearAlgebra.Exact
 For an injection `f : M → N` with projective cokernel and a submodule `S` of `M`, this file
 provides an abstract linear isomorphism `N / f(S) ≃ (M / S) × (N / f(M))`.
 This permits finite projectivity and constant ranks to be transported along injections.
+
+For any `f : M → P` and a submodule `N` of `f(M)`, the sequence `M / f⁻¹(N) → P / N → P / f(M)` is
+exact (`Submodule.exact_mapQ_comap_factor`).
 -/
 
 public section
@@ -35,5 +38,13 @@ theorem nonempty_quotient_map_equiv_prod (f : M →ₗ[R] N) (hf : Function.Inje
   let e₂ : (M ⧸ LinearMap.range p.subtype) ≃ₗ[R] M ⧸ p :=
     quotEquivOfEq _ _ (range_subtype p)
   exact ⟨e₁.trans (e.trans (e₂.prodCongr (LinearEquiv.refl _ _)))⟩
+
+open LinearMap in
+/-- For `N ≤ range f`, the sequence `M ⧸ f⁻¹(N) → P ⧸ N → P ⧸ range f` is exact. Its first map is
+injective and its second map is surjective. -/
+theorem exact_mapQ_comap_factor {R M P : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [AddCommGroup P] [Module R P] {f : M →ₗ[R] P} {N : Submodule R P} (h : N ≤ range f) :
+    Function.Exact ((N.comap f).mapQ N f le_rfl) (factor h) := by
+  rw [LinearMap.exact_iff, factor, ker_mapQ, range_mapQ, comap_id]
 
 end Submodule

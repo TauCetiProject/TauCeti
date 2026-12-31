@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.Drinfeld.Regular
-public import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Pair
+public import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Grassmannian
 public import TauCeti.AlgebraicGeometry.LocalModel.Naive.BaseChange
 
-import TauCeti.AlgebraicGeometry.LocalModel.Eisenstein.Grassmannian
 import TauCeti.RingTheory.Grassmannian.Range
 
 /-!
@@ -30,8 +29,11 @@ The main result is that the Eisenstein points are the points of the base change 
 Drinfeld local model of `D` (`TauCeti.AlgebraicGeometry.drinfeldDatum`). A point `K` of the latter,
 a submodule of `A ⊗[O] D`, corresponds to `N = u • K'`, where `K'` is the preimage of `K` in
 `A ⊗[R] D`. We therefore define the Eisenstein model as this base change, and prove that it
-represents the Eisenstein points. Flatness, reducedness of the geometric fibres, smoothness where
-`π` is invertible and normality follow from the same properties of the Drinfeld local model.
+represents the Eisenstein points. If `O' / O` is a finite étale torsor under a cyclic group of order
+`n` with generator `σ` and the family `b` in the determinant condition spans `O'` over `O`, then
+flatness, reducedness of the geometric fibres, smoothness where `π` is invertible and, over a
+discrete valuation ring in which the image of `π` is not zero, normality follow from the same
+properties of the Drinfeld local model.
 
 ## The conditions of Rapoport and Zink
 
@@ -64,9 +66,10 @@ and has `1` in the `R`-span of its image in `D`. The prescribed polynomial is th
 * `TauCeti.AlgebraicGeometry.map_eisensteinPoint` and
   `TauCeti.AlgebraicGeometry.eisensteinHomEquiv_apply_of_comp`: naturality of the two bijections.
 * `TauCeti.AlgebraicGeometry.flat_eisensteinModel_hom`: if `O' / O` is a finite étale torsor under a
-  cyclic group of order `n` with generator `σ`, then the Eisenstein model is flat over `R`.
+  cyclic group of order `n` with generator `σ` and `b` spans `O'` over `O`, then the Eisenstein
+  model is flat over `R`.
 * `TauCeti.AlgebraicGeometry.geometricallyReduced_eisensteinModel_hom`,
-  `TauCeti.AlgebraicGeometry.smooth_pullback_snd_eisensteinModel_hom`: under the same assumption,
+  `TauCeti.AlgebraicGeometry.smooth_pullback_snd_eisensteinModel_hom`: under the same assumptions,
   its geometric fibres are reduced, and it is smooth where `π` is invertible.
 * `TauCeti.AlgebraicGeometry.isNormalScheme_eisensteinModel_left`: it is moreover normal if `R` is a
   discrete valuation ring in which the image of `π` is not zero.
@@ -103,6 +106,14 @@ noncomputable def eisensteinDetPoly : MvPolynomial κ R :=
   have := h.moduleProjective
   hE.cokerDetPoly (fun k ↦ mulLeft O (h.ι (b k))) *
     MvPolynomial.map (algebraMap O R) (projectiveDetPoly fun k ↦ mulLeft O (b k))
+
+omit [IsScalarTower R O R] in
+/-- `TauCeti.AlgebraicGeometry.eisensteinDetPoly` is the product of the determinant polynomial of
+`b` on `D ⧸ u D` and the one on `O'`, for any proofs that `D` is finite projective over `O`. -/
+theorem eisensteinDetPoly_def [Module.Finite O D] [Module.Projective O D] :
+    eisensteinDetPoly hE h b = hE.cokerDetPoly (fun k ↦ mulLeft O (h.ι (b k))) *
+      MvPolynomial.map (algebraMap O R) (projectiveDetPoly fun k ↦ mulLeft O (b k)) :=
+  (rfl)
 
 variable {A : Type u} [CommRing A] [Algebra R A] {r : ℕ}
 
@@ -143,20 +154,11 @@ section Points
 variable [Algebra O A] [IsScalarTower O R A]
   (hr : ∀ p, Module.rankAtStalk (R := R) (D ⧸ range (Algebra.lsmul R R D u)) p = r)
 
-omit [Module.Finite O O'] [Module.Projective O O'] in
-variable (R O A) in
-/-- If `R → O → R` is the identity and `O` acts on the `R`-algebra `A` through `R`, then the action
-of `R` on `A` is the one through `O`. -/
-private theorem isScalarTower_of_section : IsScalarTower R O A := .of_algebraMap_eq fun x ↦ by
-  rw [IsScalarTower.algebraMap_apply O R A, ← IsScalarTower.algebraMap_apply R O R,
-    Algebra.algebraMap_self_apply]
-
 /-- The submodule `u • K'` of `A ⊗[R] D` attached to a submodule `K` of `A ⊗[O] D`, where `K'` is
 the preimage of `K` under the projection `A ⊗[R] D → A ⊗[O] D`. -/
 noncomputable def eisensteinPoint (K : G(n, A ⊗[O] D; A)) : G(n + r, A ⊗[R] D; A) :=
   have := h.moduleFinite
   have := h.moduleProjective
-  have := isScalarTower_of_section R O A
   hE.grassmannianMap hr K
 
 /-- The submodule attached to `K` is an Eisenstein point if and only if `K` is a point of the
@@ -168,7 +170,6 @@ theorem isEisensteinPoint_eisensteinPoint_iff (hb : Algebra.adjoin O (Set.range 
       (drinfeldDatum h b).IsPoint fun _ ↦ K := by
   have := h.moduleFinite
   have := h.moduleProjective
-  have := isScalarTower_of_section R O A
   have := hE.finite_quotient_range_baseChange D A
   have := hE.projective_quotient_range_baseChange D A
   have hmul (d : D) : (mulLeft O d).restrictScalars R = mulLeft R d := by ext; simp
@@ -191,7 +192,7 @@ theorem isEisensteinPoint_eisensteinPoint_iff (hb : Algebra.adjoin O (Set.range 
         MvPolynomial.map (algebraMap O A) (projectiveDetPoly fun k ↦ mulLeft O (b k)) := by
     have := hE.quotientDetPoly_grassmannianMap hr (fun k ↦ mulLeft O (h.ι (b k))) K hK
     simp only [hmul] at this
-    rw [eisensteinDetPoly, map_mul, MvPolynomial.map_map, ← IsScalarTower.algebraMap_eq,
+    rw [eisensteinDetPoly_def, map_mul, MvPolynomial.map_map, ← IsScalarTower.algebraMap_eq,
       mul_comm (MvPolynomial.map _ (hE.cokerDetPoly _))]
     exact (Eq.congr_left this).trans (mul_cancel_right_mem_nonZeroDivisors hreg)
   rw [isPoint_drinfeldDatum_iff h hb]
@@ -208,7 +209,6 @@ theorem exists_eisensteinPoint_eq {N : G(n + r, A ⊗[R] D; A)} (hN : IsEisenste
     ∃ K, eisensteinPoint hE h hr K = N := by
   have := h.moduleFinite
   have := h.moduleProjective
-  have := isScalarTower_of_section R O A
   have := hE.finite_quotient_range_baseChange D A
   have := hE.projective_quotient_range_baseChange D A
   exact (hE.exists_grassmannianMap_eq_iff hr N).2 ⟨hN.range_le,
@@ -220,10 +220,10 @@ theorem eisensteinPoint_injective :
     Function.Injective (eisensteinPoint hE h hr : G(n, A ⊗[O] D; A) → G(n + r, A ⊗[R] D; A)) :=
   have := h.moduleFinite
   have := h.moduleProjective
-  have := isScalarTower_of_section R O A
   hE.grassmannianMap_injective hr
 
 /-- The submodule underlying `TauCeti.AlgebraicGeometry.eisensteinPoint`. -/
+@[simp]
 theorem toSubmodule_eisensteinPoint [IsScalarTower R O A] (K : G(n, A ⊗[O] D; A)) :
     (eisensteinPoint hE h hr K).toSubmodule =
       (K.toSubmodule.comap (TensorProduct.mapOfCompatibleSMul O R A A D)).map
@@ -235,15 +235,12 @@ theorem toSubmodule_eisensteinPoint [IsScalarTower R O A] (K : G(n, A ⊗[O] D; 
 /-- The construction `TauCeti.AlgebraicGeometry.eisensteinPoint` commutes with base change along a
 homomorphism `A → B`. -/
 theorem map_eisensteinPoint {B : Type u} [CommRing B] [Algebra R B] [Algebra O B]
-    [IsScalarTower O R B] (f : A →ₐ[O] B) (g : A →ₐ[R] B) (hfg : (f : A →+* B) = g)
-    (K : G(n, A ⊗[O] D; A)) :
-    map g (eisensteinPoint hE h hr K) = eisensteinPoint hE h hr (map f K) := by
+    [IsScalarTower O R B] (f : A →ₐ[R] B) (K : G(n, A ⊗[O] D; A)) :
+    map f (eisensteinPoint hE h hr K) =
+      eisensteinPoint hE h hr (map (f.restrictScalars O) K) :=
   have := h.moduleFinite
   have := h.moduleProjective
-  have := isScalarTower_of_section R O A
-  have := isScalarTower_of_section R O B
-  obtain rfl : g = f.restrictScalars R := AlgHom.ext fun x ↦ (DFunLike.congr_fun hfg x).symm
-  exact hE.map_grassmannianMap hr f K
+  hE.map_grassmannianMap hr f K
 
 /-- **The points of the Drinfeld local model are the Eisenstein points.** The bijection sends a
 submodule `K` of `A ⊗[O] D` to `u` times its preimage in `A ⊗[R] D`. -/
@@ -331,7 +328,7 @@ theorem eisensteinHomEquiv_apply_of_comp {B : Type u} [CommRing B] [Algebra R B]
   have : IsScalarTower O R B := IsScalarTower.restrictScalars O R B
   rw [eisensteinHomEquiv_apply_val, eisensteinHomEquiv_apply_val,
     NaiveModelDatum.homEquiv_apply_of_comp f g g' hg, baseChangeEquiv_map,
-    map_eisensteinPoint hE h hr (f.restrictScalars O) f rfl]
+    map_eisensteinPoint]
 
 end Model
 
@@ -371,19 +368,24 @@ variable {G : Type*} [Group G] [Finite G] [MulSemiringAction G O'] [SMulCommClas
 include hg hn hb
 
 /-- **The Eisenstein model is flat over `R`** if `O' / O` is a finite étale torsor under a cyclic
-group of order `n` whose generator `g` gives the endomorphism `σ` of the presentation of `D`. -/
+group of order `n` whose generator `g` gives the endomorphism `σ` of the presentation of `D`, and
+the family `b` spans `O'` as an `O`-module. -/
 theorem flat_eisensteinModel_hom : Flat (eisensteinModel R h b).hom :=
   MorphismProperty.of_isPullback ((drinfeldDatum h b).isPullback_baseChangeHom R)
     (flat_drinfeldDatum_scheme_hom hg hn h hb)
 
-/-- The Eisenstein model has reduced geometric fibres over `R`. -/
+/-- The Eisenstein model has reduced geometric fibres over `R` if `O' / O` is a finite étale torsor
+under a cyclic group of order `n` with generator `g`, which gives the endomorphism `σ` of the
+presentation of `D`, and the family `b` spans `O'` as an `O`-module. -/
 theorem geometricallyReduced_eisensteinModel_hom :
     GeometricallyReduced (eisensteinModel R h b).hom :=
   MorphismProperty.of_isPullback ((drinfeldDatum h b).isPullback_baseChangeHom R)
     (geometricallyReduced_drinfeldDatum_scheme_hom hg hn h hb)
 
 /-- The Eisenstein model is smooth where `π` is invertible: its base change to an `R`-algebra `K` in
-which `π` is a unit is smooth over `K`. -/
+which `π` is a unit is smooth over `K`. Here `O' / O` is a finite étale torsor under a cyclic group
+of order `n` with generator `g`, which gives the endomorphism `σ` of the presentation of `D`, and
+the family `b` spans `O'` as an `O`-module. -/
 theorem smooth_pullback_snd_eisensteinModel_hom {K : Type u} [CommRing K] [Algebra R K]
     (hπ : IsUnit (algebraMap R K (algebraMap O R π))) :
     Smooth (pullback.snd (eisensteinModel R h b).hom (Spec.algebraMap R K)) := by
@@ -395,7 +397,9 @@ theorem smooth_pullback_snd_eisensteinModel_hom {K : Type u} [CommRing K] [Algeb
   infer_instance
 
 /-- The base change of the Eisenstein model to a discrete valuation ring over `R` in which the image
-of `π` is not zero is normal. -/
+of `π` is not zero is normal, if `O' / O` is a finite étale torsor under a cyclic group of order `n`
+with generator `g`, which gives the endomorphism `σ` of the presentation of `D`, and the family `b`
+spans `O'` as an `O`-module. -/
 theorem isNormalScheme_pullback_eisensteinModel_hom
     (S : Type u) [CommRing S] [IsDomain S] [IsDiscreteValuationRing S] [Algebra R S]
     (hπ : algebraMap R S (algebraMap O R π) ≠ 0) :
@@ -407,7 +411,9 @@ theorem isNormalScheme_pullback_eisensteinModel_hom
   exact .of_isOpenImmersion (isPullback_fst_baseChangeHom R h b S).isoPullback.hom
 
 /-- The Eisenstein model over a discrete valuation ring `R` in which the image of `π` is not zero is
-normal. -/
+normal, if `O' / O` is a finite étale torsor under a cyclic group of order `n` with generator `g`,
+which gives the endomorphism `σ` of the presentation of `D`, and the family `b` spans `O'` as an
+`O`-module. -/
 theorem isNormalScheme_eisensteinModel_left [IsDomain R] [IsDiscreteValuationRing R]
     (hπ : algebraMap O R π ≠ 0) : IsNormalScheme (eisensteinModel R h b).left := by
   have := isNormalScheme_pullback_drinfeldDatum_scheme_hom hg hn h hb R hπ

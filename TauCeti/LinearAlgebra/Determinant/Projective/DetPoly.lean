@@ -200,9 +200,10 @@ theorem projectiveDetPoly_eq_mul_of_exact {M' M'' : Type*} [AddCommGroup M'] [Mo
     simp [← comp_apply p (φ _), hφ'']
 
 /-- If a combination `∑ k, u k • φ k` of the family is the identity, then its determinant polynomial
-is a nonzerodivisor. After the substitution `X k ↦ X k T + u k` its constant term in `T` is `1`. -/
+is a nonzerodivisor. -/
 theorem projectiveDetPoly_mem_nonZeroDivisors {φ : κ → Module.End R M} {u : κ → R}
     (hu : ∑ k, u k • φ k = 1) : projectiveDetPoly φ ∈ nonZeroDivisors (MvPolynomial κ R) := by
+  -- after the substitution `θ : X k ↦ X k T + u k` the constant term in `T` is `1`
   let θ : MvPolynomial κ R →ₐ[R] Polynomial (MvPolynomial κ R) :=
     aeval fun k ↦ Polynomial.C (X k) * Polynomial.X + Polynomial.C (C (u k))
   -- `θ` is injective: put `T = 1` and undo the translation by `u`

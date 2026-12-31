@@ -233,22 +233,9 @@ theorem minorsIdeal_range_eq_bot_iff_exteriorPower_map_eq_zero {R P M : Type*}
     simpa [hx] using congr(exteriorPower.pairingDual R M p (exteriorPower.ιMulti R p g)
       ($h (exteriorPower.ιMulti R p x)))
 
-/-- The `k`-th exterior power of a linear map into a finite projective module whose rank is less
-than `k` at every prime is zero. -/
-theorem _root_.exteriorPower.map_eq_zero_of_rankAtStalk_lt {R P M : Type*} [CommRing R]
-    [AddCommGroup P] [Module R P] [AddCommGroup M] [Module R M] [Module.Finite R M]
-    [Projective R M] {k : ℕ} (hM : ∀ p, rankAtStalk (R := R) M p < k) (f : P →ₗ[R] M) :
-    exteriorPower.map k f = 0 := by
-  rw [← minorsIdeal_range_eq_bot_iff_exteriorPower_map_eq_zero, ← le_bot_iff,
-    ← minorsIdeal_top_eq_bot_iff_forall_rankAtStalk_lt.2 hM]
-  exact minorsIdeal_mono le_top _
-
 /-- **The rank of a cokernel.** Let `f : P → M` be a map into a finite projective module of constant
 rank `n + r` with `⋀ⁿ⁺¹f = 0`. Then every surjection from a finite projective module `Q` of constant
-rank `r` onto the cokernel of `f` is injective, so the cokernel is projective of rank `r`.
-
-The hypothesis gives `Fitt_{r-1} = 0` for the cokernel. Computed from `Q`, this Fitting ideal is the
-ideal of coordinates of the kernel of the surjection. -/
+rank `r` onto the cokernel of `f` is injective, so the cokernel is projective of rank `r`. -/
 theorem injective_of_exteriorPower_map_eq_zero {R P M Q : Type*} [CommRing R] [AddCommGroup P]
     [Module R P] [AddCommGroup M] [Module R M] [Module.Finite R M] [Projective R M]
     [AddCommGroup Q] [Module R Q] [Module.Finite R Q] [Projective R Q] {n r : ℕ}
@@ -258,6 +245,8 @@ theorem injective_of_exteriorPower_map_eq_zero {R P M Q : Type*} [CommRing R] [A
   obtain _ | r := r
   · have : Subsingleton Q := rankAtStalk_eq_zero_iff_subsingleton.1 (funext hQ)
     exact Function.injective_of_subsingleton q
+  -- `hf` says that `Fitt_r` of the cokernel is zero. Computed from `Q`, of rank `r + 1`, this
+  -- Fitting ideal is the ideal of coordinates of `ker q`.
   rw [← ker_eq_bot, ← minorsIdeal_one_eq_bot_iff (Module.eval_apply_injective R),
     show 1 = r + 1 - r by omega,
     ← TauCeti.fittingIdeal_eq_minorsIdeal_ker_of_rankAtStalk_eq hQ hq,

@@ -18,6 +18,10 @@ modulo `I` reduces the whole tensor product: `M ⊗[R] (N ⧸ I • N) ≃ (M �
 Mathlib's `QuotSMulTop.tensorQuotSMulTopEquivQuotSMulTop`, and for `N = R` it is
 `TensorProduct.tensorQuotEquivQuotSMul`. The isomorphism is compatible with the projections
 `N ⧸ I • N → N ⧸ J • N` for `I ≤ J`, so it identifies the `I`-adic towers of reductions.
+
+For a module `P` over an `R`-algebra `O` and `u : O`, the image of the `R`-linear map
+`Algebra.lsmul R R P u` is `(u) • P`, and `(O ⧸ (u)) ⊗[O] P` is the quotient of `P` by it, as an
+`R`-module (`TensorProduct.quotSpanTensorEquivQuotRangeLsmul`).
 -/
 
 public section
@@ -68,3 +72,44 @@ theorem factor_tensorQuotSMulTopEquiv {J : Ideal R} (h : I ≤ J)
   | add s t hs ht => simp only [map_add, hs, ht]
 
 end TensorProduct
+
+section RangeLsmul
+
+variable (R : Type*) {O P : Type*} [CommRing R] [CommRing O] [Algebra R O]
+  [AddCommGroup P] [Module R P] [Module O P] [IsScalarTower R O P]
+
+/-- For a module `P` over an `R`-algebra `O`, the image of multiplication by `u : O` on `P`, as an
+`R`-linear map, is the submodule `(u) • P`. -/
+theorem LinearMap.range_lsmul_eq_restrictScalars_span_smul_top (u : O) :
+    range (Algebra.lsmul R R P u) =
+      (Ideal.span {u} • (⊤ : Submodule O P)).restrictScalars R := by
+  ext x
+  simp [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists]
+
+variable (P) in
+/-- For a module `P` over an `R`-algebra `O` and `u : O`, the extension of scalars of `P` to
+`O ⧸ (u)` is the quotient of `P` by the image of multiplication by `u`, as an `R`-module. -/
+noncomputable def TensorProduct.quotSpanTensorEquivQuotRangeLsmul (u : O) :
+    ((O ⧸ Ideal.span {u}) ⊗[O] P) ≃ₗ[R] P ⧸ LinearMap.range (Algebra.lsmul R R P u) :=
+  ((quotTensorEquivQuotSMul P (Ideal.span {u})).restrictScalars R).trans <|
+    (Submodule.Quotient.restrictScalarsEquiv R _).symm.trans <|
+      Submodule.quotEquivOfEq _ _
+        (LinearMap.range_lsmul_eq_restrictScalars_span_smul_top R u).symm
+
+/-- `TensorProduct.quotSpanTensorEquivQuotRangeLsmul` sends the class of `a` tensored with `x` to
+the class of `a • x`. -/
+@[simp]
+theorem TensorProduct.quotSpanTensorEquivQuotRangeLsmul_mk_tmul (u a : O) (x : P) :
+    quotSpanTensorEquivQuotRangeLsmul R P u (Ideal.Quotient.mk _ a ⊗ₜ x) =
+      Submodule.Quotient.mk (a • x) := by
+  simp [quotSpanTensorEquivQuotRangeLsmul, -Submodule.Quotient.mk_smul]
+
+/-- The inverse of `TensorProduct.quotSpanTensorEquivQuotRangeLsmul` sends the class of `x` to
+`1 ⊗ x`. -/
+@[simp]
+theorem TensorProduct.quotSpanTensorEquivQuotRangeLsmul_symm_mk (u : O) (x : P) :
+    (quotSpanTensorEquivQuotRangeLsmul R P u).symm (Submodule.Quotient.mk x) = 1 ⊗ₜ x := by
+  rw [LinearEquiv.symm_apply_eq, ← map_one (Ideal.Quotient.mk _),
+    quotSpanTensorEquivQuotRangeLsmul_mk_tmul, one_smul]
+
+end RangeLsmul
