@@ -81,8 +81,6 @@ end Surface
 `((√2 a + b)²) = 2 √2` and `((a + b)²) = 2`. -/
 example {X C C' : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
     [C.Over (Spec (.of k))] [C'.Over (Spec (.of k))] {f : X ⟶ C} {g : X ⟶ C'}
-    [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial C').obj 0)]
-    [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial C').obj 1)]
     (h : IsPullback f g (C ↘ Spec (.of k)) (C' ↘ Spec (.of k))) [g.IsOver (Spec (.of k))]
     (hX : topologicalKrullDim X ≤ 2) (hC : topologicalKrullDim C ≤ 1)
     (hC' : topologicalKrullDim C' ≤ 1)

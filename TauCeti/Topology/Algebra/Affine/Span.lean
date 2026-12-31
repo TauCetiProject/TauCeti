@@ -25,6 +25,9 @@ finite dimension. It extends Mathlib's `IsOpen.affineSpan_eq_top`, which is stat
 real normed spaces. In a real normed space, Mathlib's `affineSpan_eq_top_of_nonempty_interior` needs
 only that the convex hull of the set has nonempty interior.
 
+Hence a proper affine subspace has empty interior and dense complement. The subspace need not be
+closed.
+
 ## Main results
 
 * `TauCeti.closure_subset_affineSpan`: `closure s ⊆ affineSpan 𝕜 s` when `vectorSpan 𝕜 s` is
@@ -35,6 +38,8 @@ only that the convex hull of the set has nonempty interior.
   interior.
 * `TauCeti.finrank_vectorSpan_of_interior_nonempty`: a set with nonempty interior has the dimension
   of the whole space.
+* `AffineSubspace.interior_eq_empty_of_ne_top`, `AffineSubspace.dense_compl_of_ne_top`: a proper
+  affine subspace has empty interior and dense complement.
 -/
 
 public section
@@ -94,3 +99,27 @@ theorem finrank_vectorSpan_of_interior_nonempty (hs : (interior s).Nonempty) :
 end Interior
 
 end TauCeti
+
+namespace AffineSubspace
+
+section Interior
+
+variable {𝕜 V P : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup V] [TopologicalSpace V]
+  [Module 𝕜 V] [ContinuousSMul 𝕜 V] [TopologicalSpace P] [AddTorsor V P]
+  [IsTopologicalAddTorsor P]
+
+/-- A proper affine subspace of a topological affine space has empty interior, even without a
+finite-dimensionality assumption. -/
+theorem interior_eq_empty_of_ne_top (S : AffineSubspace 𝕜 P) (hS : S ≠ ⊤) :
+    interior (S : Set P) = ∅ := by
+  by_contra! h
+  exact hS (S.affineSpan_coe.symm.trans (TauCeti.affineSpan_eq_top_of_interior_nonempty 𝕜 h))
+
+/-- The complement of a proper affine subspace of a topological affine space is dense. The subspace
+need not be closed. -/
+theorem dense_compl_of_ne_top (S : AffineSubspace 𝕜 P) (hS : S ≠ ⊤) : Dense (S : Set P)ᶜ :=
+  interior_eq_empty_iff_dense_compl.1 (S.interior_eq_empty_of_ne_top hS)
+
+end Interior
+
+end AffineSubspace

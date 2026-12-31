@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
+public import TauCeti.AlgebraicGeometry.Sites.Etale.DirectImage.MultiplicativeGroup
 public import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstant.Basic
 public import TauCeti.AlgebraicGeometry.Sites.Etale.MultiplicativeGroup
 public import TauCeti.RingTheory.RootsOfUnity.ZMod
@@ -57,7 +58,8 @@ value `ℤ/n` (`AlgebraicGeometry.Scheme.isLocallyConstantIn_muEtale`).
 * `CommRingCat.exists_etale_specMap_isRoot_cyclotomic`: when `n` is invertible in `R`, some étale
   surjection `Spec B ⟶ Spec R` has `Φ_n` acquiring a root in `B`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackMuEtaleIso`: `μ_n` is stable under inverse
-  image along étale morphisms.
+  image along étale morphisms; by `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackMuEtaleIso_hom`
+  this isomorphism is the comparison map `j⁻¹ μ_n ⟶ μ_n` defined for every morphism.
 * `AlgebraicGeometry.Scheme.zmodToMuEtale`: the map `ℤ/n ⟶ μ_n`, `c ↦ ζ ^ c`, attached to an
   `n`-th root of unity `ζ`.
 * `AlgebraicGeometry.Scheme.constantSheafZModIsoMuEtale`: for a root `ζ` of `Φ_n`, this map is an
@@ -177,6 +179,32 @@ lemma Hom.smallEtalePullbackMuEtaleIso_inv_hom_app (j : X ⟶ Y) [Etale j] (n : 
       ((j.smallEtalePullbackIsoMapPushforward AddCommGrpCat.{u}).inv.app (muEtale Y n)).hom.app
         (op W) :=
   Category.id_comp _
+
+/-- For an étale morphism `j`, the isomorphism `Hom.smallEtalePullbackMuEtaleIso` is the comparison
+map `j⁻¹ μ_n ⟶ μ_n` of `Hom.smallEtalePullbackToMuEtale`, which is defined for every morphism of
+schemes. In particular, that comparison map is invertible for étale `j`. -/
+lemma Hom.smallEtalePullbackMuEtaleIso_hom (j : X ⟶ Y) [Etale j] (n : ℕ) :
+    (j.smallEtalePullbackMuEtaleIso n).hom = j.smallEtalePullbackToMuEtale n := by
+  -- Compare the composites with `μ_n ⟶ 𝔾_m`, transposed along `j⁻¹ ⊣ j_*`.
+  apply muEtale_hom_ext
+  apply (j.smallEtaleAdjunction AddCommGrpCat.{u}).homEquiv _ _ |>.injective
+  simp only [Adjunction.homEquiv_unit, Hom.smallEtalePullbackToMuEtale_comp_muToGmEtale,
+    Functor.map_comp, Adjunction.unit_naturality_assoc,
+    Hom.unit_app_comp_map_smallEtalePullbackToGmEtale, Hom.smallEtalePullbackMuEtaleIso,
+    Iso.trans_hom, Iso.app_hom, Hom.smallEtalePullbackIsoMapPushforward, Category.assoc]
+  rw [Adjunction.unit_sheafPullbackIso_hom_app_assoc]
+  ext ⟨V⟩ ζ
+  -- On sections over `V`, the unit of precomposition with `j.smallEtaleMap` restricts along the
+  -- counit `V ×_Y X ⟶ V`, and the identification of `μ_n` on both sides has identity components.
+  change (muToGmEtale X n).hom.app (op (j.smallEtaleBaseChange.obj V))
+      ((muEtale Y n).obj.map (j.smallEtaleMapBaseChangeAdj.counit.app V).op ζ) =
+    j.gmEtaleRestrict.hom.app (op V) ((muToGmEtale Y n).hom.app (op V) ζ)
+  refine (muToGmEtale_app_apply X n _ _).trans (Eq.trans ?_ ((congrArg _
+    (muToGmEtale_app_apply Y n V ζ)).trans (Hom.gmEtaleRestrict_app_apply j V _)).symm)
+  simp only [muEtale_map_apply Y n (j.smallEtaleMapBaseChangeAdj.counit.app V) ζ]
+  rw [Hom.smallEtaleMapBaseChangeAdj_counit_app_left]
+  -- The restriction of a root of unity is, as a unit, its image under `Units.map`.
+  exact congrArg Additive.ofMul (Units.ext (restrictRootsOfUnity_coe_apply _ _))
 
 end Pullback
 

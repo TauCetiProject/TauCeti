@@ -5,16 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+public import Mathlib.RingTheory.Jacobson.Ideal
 public import TauCeti.Algebra.Algebra.Epi
 public import TauCeti.RingTheory.Localization.DenIdeal
 import Mathlib.LinearAlgebra.TensorProduct.Vanishing
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Descent
 import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.LocalProperties.Submodule
+import TauCeti.RingTheory.Flat.Jacobson
 
 /-!
 # Flat epimorphisms of commutative rings
@@ -36,6 +39,14 @@ the same field of fractions as `R` (`Algebra.IsEpi.isFractionRing_of_flat`). If 
 ring, one whose localizations at prime ideals are integrally closed domains, then every element of
 `S` that is integral over `R` comes from `R` (`Algebra.IsEpi.mem_range_algebraMap_of_isIntegral`).
 In particular this holds for an integrally closed domain `R`.
+
+A faithfully flat epimorphism is an isomorphism
+(`Algebra.IsEpi.bijective_algebraMap_of_faithfullyFlat`). It follows that homomorphisms out of a
+flat epimorphic extension `S` lift along ideals in the Jacobson radical: if `A` is an `R`-algebra
+and the ideal `I` lies in every maximal ideal of `A`, then every `R`-algebra homomorphism
+`S → A ⧸ I` lifts to `A` (`Algebra.IsEpi.exists_mkₐ_comp_eq_of_le_jacobson`). For an open immersion
+`Spec S → Spec R` this says that a morphism `Spec A → Spec R` lands in the open subscheme as soon as
+its restriction to `Spec (A ⧸ I)` does.
 
 ## References
 
@@ -122,6 +133,39 @@ theorem isPrincipalIdealRing_of_flat [IsPrincipalIdealRing R] : IsPrincipalIdeal
   principal I := by
     rw [← map_comap_eq R I]
     exact (IsPrincipalIdealRing.principal _).map_ringHom _
+
+/-- A faithfully flat epimorphism of commutative rings is an isomorphism. -/
+theorem bijective_algebraMap_of_faithfullyFlat (R S : Type*) [CommRing R] [CommRing S]
+    [Algebra R S] [Module.FaithfullyFlat R S] [Algebra.IsEpi R S] :
+    Function.Bijective (algebraMap R S) := by
+  -- Bijectivity may be checked after base change to `S`, where the bijective multiplication map
+  -- `S ⊗ S → S` is a left inverse.
+  refine Module.FaithfullyFlat.bijective_of_tensorProduct (S := S) ?_
+  have h : Function.Bijective (Algebra.TensorProduct.lmul' R (S := S)) :=
+    ⟨injective_lift_mul, fun s ↦ ⟨s ⊗ₜ 1, by simp⟩⟩
+  refine (Function.Bijective.of_comp_iff' h _).mp ?_
+  convert Function.bijective_id
+  ext s
+  simp
+
+/-- **Homomorphisms out of a flat epimorphic extension lift along ideals in the Jacobson radical.**
+Let `S` be a flat epimorphic extension of `R`, let `A` be an `R`-algebra and let `I` be an ideal
+contained in every maximal ideal of `A`. Every `R`-algebra homomorphism `S → A ⧸ I` lifts to `A`.
+The lift is unique by `Algebra.IsEpi.ringHom_ext`. -/
+theorem exists_mkₐ_comp_eq_of_le_jacobson {A : Type*} [CommRing A] [Algebra R A] {I : Ideal A}
+    (hI : I ≤ Ideal.jacobson ⊥) (f : S →ₐ[R] A ⧸ I) :
+    ∃ g : S →ₐ[R] A, (Ideal.Quotient.mkₐ R I).comp g = f := by
+  -- The base change `A → A ⊗ S` is a flat epimorphism. It is faithfully flat, because `f` induces a
+  -- homomorphism `A ⊗ S → A ⧸ I` of `A`-algebras. So it is an isomorphism.
+  have : Module.FaithfullyFlat A (A ⊗[R] S) :=
+    .of_le_jacobson_of_algHom (hI.trans_eq Ideal.jacobson_bot)
+      (Algebra.TensorProduct.lift (Ideal.Quotient.mkₐ A I) f fun _ _ ↦ .all _ _)
+  let e := AlgEquiv.ofBijective (Algebra.ofId A (A ⊗[R] S))
+    (bijective_algebraMap_of_faithfullyFlat A (A ⊗[R] S))
+  refine ⟨(e.symm.toAlgHom.restrictScalars R).comp Algebra.TensorProduct.includeRight,
+    AlgHom.toRingHom_injective (ringHom_ext (R := R) ?_)⟩
+  ext r
+  simp
 
 section IsDomain
 
