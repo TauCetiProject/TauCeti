@@ -10,8 +10,6 @@ public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Algebra
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Fundamental
 import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.SkewSchur
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
-import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Ribbon
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
 
 /-!
 # Gessel's expansion of the Schur functions
@@ -117,18 +115,6 @@ theorem fundamentalBasis_repr_toQuasisymmetricFunction_of_stableSchur_shapeParti
   simp [stableSymmetricToQuasisymmetric_stableSchur_shapePartition,
     ← stableFundamentalQuasisymmetricBasis_apply, Finsupp.single_apply, Finset.sum_boole,
     eq_comm (a := α)]
-
-open Classical in
-/-- **The Hall inner product `⟨s_λ, r_α⟩` counts standard tableaux by descent composition**: for a
-partition `λ` of `n` and a composition `α` of `n`, it is the number of standard Young tableaux of
-shape `λ` whose descent composition is `α`. -/
-theorem hallInner_of_stableSchur_ribbonSchur {n : ℕ} (μ : n.Partition) (α : Composition n) :
-    hallInner R (of _ n (stableSchur R μ)) (ribbonSchur R α) =
-      (#{T : StandardYoungTableau (YoungDiagram.ofPartition μ) |
-          Composition.ofDescentSet n T.descents = α} : R) := by
-  rw [← fundamentalBasis_repr_toQuasisymmetricFunction,
-    Nat.Partition.toQuasisymmetricFunction_of_stableSchur]
-  simp [Finsupp.single_apply, sum_boole, eq_comm]
 
 end SymmetricFunction
 

@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Fundamental
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Ribbon
 import TauCeti.RingTheory.NoncommSymmetricFunction.Pairing
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InverseDescent
+import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Schur
 
 /-!
 # The fundamental coordinates of a symmetric function are ribbon coefficients
@@ -134,6 +135,18 @@ theorem toQuasisymmetricFunction_ribbonSchur {n : ℕ} (α : Composition n) :
   by_cases hα : Composition.ofDescentSet n (descentSet ⇑(Equiv.symm σ)) = α
   · simp only [hα, and_true, ite_smul, one_smul, zero_smul, sum_ite_eq, mem_univ, ↓reduceIte]
   · simp [hα]
+
+open Classical in
+/-- **The Hall inner product `⟨s_λ, r_α⟩` counts standard tableaux by descent composition**: for a
+partition `λ` of `n` and a composition `α` of `n`, it is the number of standard Young tableaux of
+shape `λ` whose descent composition is `α`. -/
+theorem hallInner_of_stableSchur_ribbonSchur {n : ℕ} (μ : n.Partition) (α : Composition n) :
+    hallInner R (of _ n (stableSchur R μ)) (ribbonSchur R α) =
+      (#{T : StandardYoungTableau (YoungDiagram.ofPartition μ) |
+          Composition.ofDescentSet n T.descents = α} : R) := by
+  rw [← fundamentalBasis_repr_toQuasisymmetricFunction,
+    Nat.Partition.toQuasisymmetricFunction_of_stableSchur]
+  simp [Finsupp.single_apply, sum_boole, eq_comm]
 
 end SymmetricFunction
 
