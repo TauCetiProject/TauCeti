@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import Mathlib.RingTheory.RamificationInertia.Basic
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.Analysis.Normed.Ring.WithAbs
+import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # Ramification vocabulary for finite places
@@ -170,8 +172,8 @@ theorem liesOver_val_iff_localDegree_eq_one (w : FinitePlace F) (v : FinitePlace
 /-- A finite place has local degree one over its own field. -/
 @[simp]
 theorem localDegree_self (w : FinitePlace K) : w.localDegree K = 1 := by
-  have : w.LiesOver w := ⟨rfl⟩
-  exact (w.liesOver_val_iff_localDegree_eq_one w).mp ⟨rfl⟩
+  have : w.LiesOver w := ⟨(Ideal.under_self _).symm⟩
+  exact (w.liesOver_val_iff_localDegree_eq_one w).mp ⟨AbsoluteValue.under_self _⟩
 
 open scoped Classical in
 attribute [local instance] Fintype.ofFinite in
