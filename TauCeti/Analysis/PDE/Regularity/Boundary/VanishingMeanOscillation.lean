@@ -275,13 +275,13 @@ theorem exists_extendByZero_cutoff_of_inter_ball_subset {Ω H : Opens E} {y₀ :
       (∀ᵐ x, W1p.value w x = (Ω : Set E).indicator (fun y => ζ y * W1p.value u y) x) ∧
       ∀ᵐ x, W1p.gradient w x = ((Ω : Set E) ∩ ball y₀ t).indicator
         (fun y => ζ y • W1p.gradient u y + W1p.value u y • ∇ ζ y) x := by
-  obtain ⟨M, hM, hζM, hgradM⟩ := (hζ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hζc
+  obtain ⟨M, -, hζM, hgradM⟩ := (hζ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hζc
   obtain ⟨v, hv⟩ := hu0 ζ hζ hζc (hts.trans (ball_subset_ball ht))
   have hcs : (v : W1p volume Ω 2) =
-      W1p.contDiffSMul (mu := (volume : Measure E)) (Omega := Ω) (p := 2) ζ hζ hM
+      W1p.contDiffSMul (mu := (volume : Measure E)) (Omega := Ω) (p := 2) ζ hζ
         (fun x _ => hζM x) (fun x _ => hgradM x) u := by
     refine W1p.ext_value (Lp.ext ?_)
-    filter_upwards [hv, W1p.value_contDiffSMul_ae (Omega := Ω) hζ hM (fun x _ => hζM x)
+    filter_upwards [hv, W1p.value_contDiffSMul_ae (Omega := Ω) hζ (fun x _ => hζM x)
       (fun x _ => hgradM x) u] with x h1 h2
     rw [h1, h2, smul_eq_mul]
   have hval := W1p0.value_extendByZeroL_ae (p := 2) (le_top : Ω ≤ ⊤) v
@@ -303,7 +303,7 @@ theorem exists_extendByZero_cutoff_of_inter_ball_subset {Ω H : Opens E} {y₀ :
     · rw [indicator_of_mem hxΩ, indicator_of_mem hxΩ, h2 hxΩ]
     · rw [indicator_of_notMem hxΩ, indicator_of_notMem hxΩ]
   · have hgcs := (ae_restrict_iff' hΩm).1
-      (W1p.gradient_contDiffSMul_ae (Omega := Ω) hζ hM (fun x _ => hζM x) (fun x _ => hgradM x) u)
+      (W1p.gradient_contDiffSMul_ae (Omega := Ω) hζ (fun x _ => hζM x) (fun x _ => hgradM x) u)
     filter_upwards [hgrad, hgcs] with x h1 h2
     rw [h1]
     by_cases hxV : x ∈ (Ω : Set E) ∩ ball y₀ t

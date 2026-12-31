@@ -26,6 +26,9 @@ The opaque factors can be used with the standard scalar-extension API through
 `conjugateTensorProductAlgEquiv`. The semilinear equivalence `conjugateMapRingEquiv`
 transports the entire factor along a scalar automorphism. Its compatibility with the
 splitting is `map_comp_baseChangeSplittingAlgEquiv_symm_comp_singleAlgHom`.
+
+A map from the base change is determined by its values at the images of the universal point under
+the maps `B →ₐ[K] Ω` (`algHom_ext_of_map_universalPoint`).
 -/
 
 public section
@@ -204,6 +207,54 @@ theorem conjugateMapRingEquiv_algebraMap (σ : Ω ≃ₐ[K] Ω) (τ : B →ₐ[K
   conjugateMap_algebraMap C σ.toAlgHom τ _ (AlgEquiv.smul_algHom_def σ τ).symm ω
 
 end Conjugate
+
+section UniversalPoint
+
+variable {K B Ω C : Type*} [CommRing K] [CommRing B] [Algebra K B] [Module.Finite K B]
+  [Module.Projective K B] [CommRing Ω] [Algebra K Ω] [CommRing C] [Algebra B C]
+  {T : Type*} [CommRing T] [Algebra K T] [Algebra Ω T] [IsScalarTower K Ω T]
+
+/-- The component at `φ : B →ₐ[K] Ω` of the map `C → B ⊗[K] T` attached to a point `f` of the Weil
+restriction over an `Ω`-algebra `T` is the value of `f`, extended to `Ω`, at the image of the
+universal point under `φ`. -/
+theorem productMap_homEquiv_apply (φ : B →ₐ[K] Ω) (f : WeilRestriction K B C →ₐ[K] T) (c : C) :
+    productMap ((IsScalarTower.toAlgHom K Ω T).comp φ) (AlgHom.id K T) (homEquiv K B C T f c) =
+      AlgHom.liftEquiv K Ω _ T f
+        (Algebra.TensorProduct.map φ (AlgHom.id K _) (universalPoint K B C c)) := by
+  have h : (productMap ((IsScalarTower.toAlgHom K Ω T).comp φ) (AlgHom.id K T)).comp
+        (lTensor B f) =
+      ((AlgHom.liftEquiv K Ω _ T f).restrictScalars K).comp
+        (Algebra.TensorProduct.map φ (AlgHom.id K _)) :=
+    Algebra.TensorProduct.ext' fun b w ↦ by simp [Algebra.smul_def]
+  rw [homEquiv_apply, AlgHom.comp_apply]
+  exact DFunLike.congr_fun h _
+
+end UniversalPoint
+
+section Ext
+
+variable {K B Ω C : Type*} [CommRing K] [CommRing B] [Algebra K B] [Module.Finite K B]
+  [Module.Projective K B] [Field Ω] [Algebra K Ω] [Algebra.IsFiniteSplit Ω (Ω ⊗[K] B)]
+  [CommRing C] [Algebra B C] {T : Type*} [CommRing T] [Algebra Ω T]
+
+/-- **A map from the base change of a Weil restriction is determined by the conjugates of the
+universal point.** Let `Ω` be a field that splits `B` over `K`. Two maps of `Ω`-algebras from
+`Ω ⊗[K] WeilRestriction K B C` are equal if they agree at the images of the universal point under
+all maps `φ : B →ₐ[K] Ω`. -/
+theorem algHom_ext_of_map_universalPoint {f g : Ω ⊗[K] WeilRestriction K B C →ₐ[Ω] T}
+    (h : ∀ (φ : B →ₐ[K] Ω) (c : C),
+      f (Algebra.TensorProduct.map φ (AlgHom.id K _) (universalPoint K B C c)) =
+        g (Algebra.TensorProduct.map φ (AlgHom.id K _) (universalPoint K B C c))) : f = g := by
+  let _ : Algebra K T := Algebra.compHom T (algebraMap K Ω)
+  have : IsScalarTower K Ω T := .of_algebraMap_eq' rfl
+  refine (AlgHom.liftEquiv K Ω _ T).symm.injective <| (homEquiv K B C T).injective <|
+    (algHomTensorProductEquivPi K Ω B C T).injective <| funext fun φ ↦ Subtype.ext <|
+      RingHom.ext fun c ↦ ?_
+  rw [algHomTensorProductEquivPi_apply, algHomTensorProductEquivPi_apply,
+    productMap_homEquiv_apply, productMap_homEquiv_apply, Equiv.apply_symm_apply,
+    Equiv.apply_symm_apply, h]
+
+end Ext
 
 variable (K B Ω C : Type*) [Field K] [CommRing B] [Algebra K B]
   [Field Ω] [Algebra K Ω] [CommRing C] [Algebra B C]

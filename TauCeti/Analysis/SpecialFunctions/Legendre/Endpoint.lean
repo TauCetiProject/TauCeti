@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Legendre.FirstKind
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Legendre.Branch
-import TauCeti.Analysis.SpecialFunctions.Legendre.IntegerOrder
+import TauCeti.Analysis.SpecialFunctions.Legendre.IntegerOrder.Basic
 
 /-!
 # Legendre functions of the first kind at the singular point `1`

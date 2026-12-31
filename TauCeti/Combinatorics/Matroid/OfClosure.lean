@@ -38,8 +38,8 @@ of a geometric lattice.
 
 ## References
 
-* J. G. Oxley, *Matroid Theory*, 2nd ed., Oxford University Press, 2011, §1.4, Theorem 1.4.4, for
-  finite ground sets.
+* J. G. Oxley, *Matroid Theory*, 2nd ed., Oxford University Press, 2011, §1.4, Theorem 1.4.5,
+  p. 27, for finite ground sets.
 -/
 
 public section

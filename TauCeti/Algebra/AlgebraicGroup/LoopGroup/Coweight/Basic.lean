@@ -45,6 +45,8 @@ groups and split tori. Here `R⸨t⸩` carries its coefficientwise `k`-algebra s
 
 * `TauCeti.Cocharacter.mapValue_loopPoint` and `TauCeti.Cocharacter.loopGroup_map_loopPoint`:
   naturality in `R`.
+* `TauCeti.Cocharacter.extendLoop_loopPoint`: the extension of the loop `t^λ` over `k` to `R` is
+  `t^λ` over `R`.
 * `TauCeti.Cocharacter.polynomialLoopToLoop_app_genericPoint`: `t^λ` is the polynomial loop
   `λ(t)`.
 * `TauCeti.Cocharacter.mapDomain_loopPoint`: functoriality in the group.
@@ -104,6 +106,13 @@ theorem mapValue_loopPoint (f : R →ₐ[k] S) (l : H →ₐc[k] k[T;T⁻¹]) :
   exact Units.ext (by simp)
 
 variable (R)
+
+/-- For the loop `t^λ` over `k` of a cocharacter `λ`, the extension to `R` is the loop `t^λ`
+over `R`. -/
+@[simp]
+theorem extendLoop_loopPoint (l : H →ₐc[k] k[T;T⁻¹]) :
+    HopfAlgebra.extendLoop R (loopPoint k l) = loopPoint R l :=
+  (HopfAlgebra.extendLoop_apply R _).trans (mapValue_loopPoint _ l)
 
 /-- **`t^λ` is a polynomial loop.** Viewing the coefficients of the point `λ(t)` of
 `G(R[t, t⁻¹])`, the generic point of the cocharacter, as Laurent series gives `t^λ`. -/

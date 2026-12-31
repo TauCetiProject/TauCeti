@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 import TauCeti.RingTheory.Flat.QuotSMulTop
-import TauCeti.RingTheory.Flat.QuotientRegular
+import TauCeti.RingTheory.Flat.Quotient.Regular
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.BaseChange
 import TauCeti.RingTheory.Flat.Localization

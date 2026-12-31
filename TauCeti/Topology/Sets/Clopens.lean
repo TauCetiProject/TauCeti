@@ -12,7 +12,7 @@ public import Mathlib.Topology.Sets.Closeds
 /-!
 # Clopen subsets: membership, compactness and preimages
 
-This file describes membership in the complement of a clopen subset and in the open subset
+This file describes membership in the Boolean combinations of clopen subsets and in the open subset
 underlying a clopen subset, supplies the compact-space instance on a clopen subset of a compact
 space and defines the pullback `TopologicalSpace.Clopens.comap` of a clopen subset along a
 continuous map. Bijective pullback preserves and reflects connectedness.
@@ -40,6 +40,28 @@ theorem mem_compl_iff {X : Type*} [TopologicalSpace X] {s : Clopens X} {x : X} :
 theorem mem_compl_toOpens_iff {X : Type*} [TopologicalSpace X] {s : Clopens X} {x : X} :
     x ∈ sᶜ.toOpens ↔ x ∉ s :=
   mem_toOpens_iff.trans mem_compl_iff
+
+/-- Every point lies in the clopen subset `⊤`. -/
+@[simp]
+theorem mem_top {X : Type*} [TopologicalSpace X] (x : X) : x ∈ (⊤ : Clopens X) :=
+  Set.mem_univ x
+
+/-- No point lies in the clopen subset `⊥`. -/
+@[simp]
+theorem mem_bot {X : Type*} [TopologicalSpace X] {x : X} : x ∈ (⊥ : Clopens X) ↔ False :=
+  Iff.rfl
+
+/-- Membership in the intersection of two clopen subsets. -/
+@[simp]
+theorem mem_inf {X : Type*} [TopologicalSpace X] {s t : Clopens X} {x : X} :
+    x ∈ s ⊓ t ↔ x ∈ s ∧ x ∈ t :=
+  Iff.rfl
+
+/-- Membership in the union of two clopen subsets. -/
+@[simp]
+theorem mem_sup {X : Type*} [TopologicalSpace X] {s t : Clopens X} {x : X} :
+    x ∈ s ⊔ t ↔ x ∈ s ∨ x ∈ t :=
+  Iff.rfl
 
 /-- A clopen subset of a compact space is compact. -/
 instance instCompactSpace [TopologicalSpace X] [CompactSpace X] (s : Clopens X) : CompactSpace s :=
