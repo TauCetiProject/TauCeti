@@ -58,9 +58,9 @@ automatically stable
 
 * `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_truncate_sub_div`,
   `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_variance_truncate_div_sq`: the two limits above.
-* `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_truncate_div`: `n` times the first
-  moment truncated at `c * |a n|`, minus `b n`, divided by `a n` converges to `c` times the
-  drift of the `c⁻¹`-scaled Lévy triplet.
+* `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_truncate_const_mul_sub_div`: `n`
+  times the first moment truncated at `c * |a n|`, minus `b n`, divided by `a n` converges to `c`
+  times the drift of the `c⁻¹`-scaled Lévy triplet.
 * `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_integral_truncate_div_sq`: `n` times the
   truncated second moment at `c * |B n|` and divided by `B n²` converges to the Gaussian
   variance plus the second moment of the Lévy measure over `[-c, c]`.
@@ -284,13 +284,10 @@ private theorem rescaled_stable_limit {Ω : Type*} [MeasurableSpace Ω] {P : Mea
     · simp only [Function.comp_def, id_eq, νc, Measure.map_id]
   exact ⟨hνc, hTc, hconv_c⟩
 
-/-- **Truncated first moment.** Let `X 0, X 1, …` be independent identically distributed real
-random variables whose centered sums `(∑ i < n, X i - b n) / a n` converge in distribution to a
-stable law `ν` with Lévy triplet `T`. Then for `c > 0`, `n` times the integral of
-`Real.truncate (c * |a n|) (X 0)`, minus `b n`, divided by `a n`, converges to `c` times the drift
-of the image of `T` under `x ↦ c⁻¹ x`. -/
-theorem tendsto_natCast_mul_integral_truncate_div {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
+/-- **Truncated first moment:** `(n ∫ truncate (c * |a n|) X 0 - b n) / a n → c * drift`. -/
+theorem tendsto_natCast_mul_integral_truncate_const_mul_sub_div {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
+    (hindep : iIndepFun X P)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {ν : Measure ℝ} [IsProbabilityMeasure ν]
     {T : LevyTriplet} (hν : IsStableLaw ν) (hT : HasLevyTriplet ν T) {a b : ℕ → ℝ}
     (hconv : TendstoInDistribution
@@ -306,10 +303,7 @@ theorem tendsto_natCast_mul_integral_truncate_div {Ω : Type*} [MeasurableSpace 
   filter_upwards with n
   rw [abs_mul, abs_of_pos hc, ← mul_div_assoc, mul_div_mul_left _ _ hc.ne']
 
-/-- **Second truncated moment.** Under stable convergence of the normalized sums
-`(∑ i < n, X i) / B n` to a stable law `ν` with Lévy triplet `T`, `n` times the truncated second
-moment `E[(Real.truncate (c * |B n|) (X 0) / B n) ^ 2]` converges to the Gaussian variance plus
-the integral of `r ^ 2` over `[-c, c]` against the Lévy measure of `T`. -/
+/-- **Second truncated moment:** `n ∫ (truncate (c * |B n|) X 0 / B n)² → σ² + ∫_{[-c, c]} r²`. -/
 theorem tendsto_natCast_mul_integral_truncate_div_sq {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {ν : Measure ℝ} [IsProbabilityMeasure ν]
@@ -328,7 +322,7 @@ theorem tendsto_natCast_mul_integral_truncate_div_sq {Ω : Type*} [MeasurableSpa
   have hmean0 : Tendsto (fun n : ℕ => (n * ∫ ω, Real.truncate (c * |B n|) (X 0 ω) ∂P) / B n)
       atTop (𝓝 (c * Tc.drift)) := by
     simpa only [sub_zero, Tc] using
-      tendsto_natCast_mul_integral_truncate_div (a := B) (b := fun _ : ℕ => (0 : ℝ))
+      tendsto_natCast_mul_integral_truncate_const_mul_sub_div (a := B) (b := fun _ : ℕ => (0 : ℝ))
         hindep hident hν hT (by simpa only [sub_zero] using hconv) hc
   have hmean : Tendsto
       (fun n : ℕ => (n * ∫ ω, Real.truncate (c * |B n|) (X 0 ω) ∂P) / (c * B n))
@@ -379,7 +373,8 @@ theorem tendsto_natCast_mul_integral_truncate_div_sq {Ω : Type*} [MeasurableSpa
       (fun n : ℕ => c ^ 2 * (n * Var[fun ω => Real.truncate (c * |B n|) (X 0 ω); P] /
         (c * B n) ^ 2 + ((n * ∫ ω, Real.truncate (c * |B n|) (X 0 ω) ∂P) / (c * B n)) ^ 2 / n))
       atTop (𝓝 ((T.gaussVar : ℝ) + ∫ r in Icc (-c) c, r ^ 2 ∂T.levyMeasure)) := by
-    rw [← hcTc]; exact hlim0
+    rw [← hcTc]
+    exact hlim0
   -- Expand the variance and the scaled second moment algebraically.
   refine hlim.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with n hn
@@ -403,11 +398,7 @@ theorem tendsto_natCast_mul_integral_truncate_div_sq {Ω : Type*} [MeasurableSpa
   · field_simp [hBn, hnR.ne', hc.ne']
     ring
 
-/-- **Centering at the truncated means.** Let `X 0, X 1, …` be independent identically distributed
-real random variables with sums `S n`. If `(S n - b n) / a n` converges in distribution to a stable
-law `ν` with triplet `T`, for some centering constants `b n`, then
-`(S n - n E[X 0; |X 0| ≤ |a n|]) / a n` converges in distribution, with the same norming constants,
-to `ν` translated by minus the drift of `T`. Every index is allowed, index one included. -/
+/-- **Centering at the truncated means:** `(S n - n E[X 0; |X| ≤ |a n|]) / a n → ν` shifted. -/
 theorem tendstoInDistribution_sum_range_sub_mul_integral_truncate_div (hindep : iIndepFun X P)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hν : IsStableLaw ν) (hT : HasLevyTriplet ν T)
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
@@ -419,12 +410,7 @@ theorem tendstoInDistribution_sum_range_sub_mul_integral_truncate_div (hindep : 
     hident hT (hν.levyMeasure_setOf_abs_eq hT 1) hconv
     (hindep.tendsto_centering_div_natCast_mul_norming hident hν.not_isDegenerate hconv)
 
-/-- **The possible centering constants.** Let `X 0, X 1, …` be independent identically distributed
-real random variables with sums `S n`, and suppose that `(S n - b n) / a n` converges in
-distribution to a stable law. For other centering constants `b' n` and the same `a n`,
-`(S n - b' n) / a n` converges in distribution to a probability law exactly when
-`(n E[X 0; |X 0| ≤ |a n|] - b' n) / a n` converges in `ℝ`. For `b' n = 0` this decides
-whether the sums need centering at all. -/
+/-- **Possible centering constants:** `(S n - b' n) / a n` converges iff truncated means do. -/
 theorem exists_tendstoInDistribution_iff_exists_tendsto_integral_truncate {b' : ℕ → ℝ}
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hν : IsStableLaw ν)
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id

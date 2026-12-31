@@ -10,18 +10,15 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 /-!
 # Integrability of the exponential remainder
 
-For a finite measure `P` and an integrable real variable `X` bounded below by any constant `b`
-almost surely, `z ↦ expNegRemainder z X` is integrable for every `0 ≤ z`. This makes expectations
-of `expNegRemainder y (X / B)` well defined for bounded-below variables, as they appear in the
-Laplace expansion of normalized sums.
+For a finite measure `P` and an integrable `X` almost surely bounded below, `y ≥ 0` gives
+integrability of `ω ↦ expNegRemainder y (X ω)`.
 -/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory Filter Set Topology
 open scoped NNReal ENNReal Topology
 namespace MeasureTheory
-/-- The exponential remainder composed with an integrable random variable bounded below by `b` is
-integrable, provided `P` is finite and `0 ≤ y`. -/
+/-- For finite `P`, integrable `X ≥ b`, and `0 ≤ y`, `ω ↦ expNegRemainder y (X ω)` is integrable. -/
 theorem Integrable.expNegRemainder_comp {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsFiniteMeasure P] {X : Ω → ℝ} (hXint : Integrable X P) {b : ℝ}
     (hlower : ∀ᵐ ω ∂P, b ≤ X ω) {y : ℝ} (hy : 0 ≤ y) :

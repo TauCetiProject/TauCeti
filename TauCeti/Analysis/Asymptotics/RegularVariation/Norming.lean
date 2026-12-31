@@ -39,8 +39,8 @@ proves that normings exist, tend to `∞`, and are regularly varying with index 
   `a n > 0` for every `n ≥ 1`, if `β + 1 > -1/ρ`, the sum of `n ^ β / a n` over `1 ≤ n ≤ 1 / U y` is
   at most of order `(1 / U y) ^ (β + 1) / y`, for `y > 0`.
 * `TauCeti.exists_tendsto_atTop_tendsto_mul_nhds_one`: a sequence `B → ∞` with consecutive ratio
-  `B (n + 1) / B n → 1` can be inverted along any `u j → 0`; `B` need not be a norming of some
-  regularly varying `U`.
+  `B (n + 1) / B n → 1` can be inverted along any `u j → 0⁺` (`u j` tends to `0` through positive
+  values); `B` need not be a norming of some regularly varying `U`.
 
 ## References
 
@@ -308,8 +308,7 @@ theorem IsRegularlyVarying.exists_forall_sum_Icc_natFloor_inv_rpow_div_le
         exact Nat.floor_le (by positivity)
     _ = _ := by ring
 
-/-- If `B → ∞` and `B (n + 1) / B n → 1`, then for every sequence `u j → 0` along a filter `l`
-there are indices `nidx j → ∞` along `l` with `B (nidx j) * u j → 1`. -/
+/-- If `B → ∞`, `B (n + 1) / B n → 1`, and `u j → 0⁺`, then `B (nidx j) * u j → 1` along `l`. -/
 theorem exists_tendsto_atTop_tendsto_mul_nhds_one {ι : Type*} {l : Filter ι} {B : ℕ → ℝ}
     (hBtop : Tendsto B atTop atTop)
     (hBratio : Tendsto (fun n : ℕ => B (n + 1) / B n) atTop (𝓝 1)) {u : ι → ℝ}

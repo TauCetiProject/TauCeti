@@ -9,11 +9,8 @@ public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 /-!
 # The second-order exponential remainder
 
-For real `y` and `r`, `expNegRemainder y r = exp (-y r) - 1 + y r` is the second-order Taylor
-remainder of the exponential, whose integral against the spectrally positive stable Lévy measure
-is `y ^ α` and whose expectation gives the generating-function defect expansion. We record its
-defining equation, nonnegativity, monotonicity in `y` on `[0, ∞)`, linear bound on `y r ≥ 0`, and
-quadratic bound when `|y r| ≤ 1`.
+For real `y, r`, `expNegRemainder y r = exp (-y r) - 1 + y r`; we record its defining equation,
+nonnegativity, monotonicity in `y`, and linear and quadratic bounds.
 -/
 public section
 noncomputable section

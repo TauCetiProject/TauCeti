@@ -10,10 +10,8 @@ public import TauCeti.Data.Real.Truncation
 /-!
 # Behaviour of the Laplace exponent at zero
 
-Let `T = (b, σ², ν)` be a Lévy–Khintchine triplet with `ν` carried by `[0, ∞)` and integrable
-`x` over `(1, ∞)`. As `y ↓ 0`, `ψ_T(y) / y → -(b + ∫_{(1, ∞)} x ν(dx))`, by dominated
-convergence for the Laplace integrand. The same integrand relates the exponential remainder and
-gives `∫ expNegRemainder y x ν(dx) = ψ_T(y) + (b + ∫_{(1, ∞)} x ν(dx)) y - σ² y² / 2`.
+For `ν` carried by `[0, ∞)` with integrable `x` over `(1, ∞)`, `ψ_T(y) / y` tends to
+`-(b + ∫_{(1, ∞)} x ν(dx))`; the exponential-remainder integral is expressed through `ψ_T`.
 -/
 public section
 noncomputable section
@@ -22,8 +20,7 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-/-- For `r ≥ 0` and `0 < y < 1`, the Laplace integrand divided by `y` is dominated by `min 1 r²`
-on `r ≤ 1` and by `r` on `r > 1`. -/
+/-- For `r ≥ 0`, `0 < y < 1`, `|levyLaplaceIntegrand y r / y| ≤ min 1 r² + r 1_{r > 1}`. -/
 private theorem abs_levyLaplaceIntegrand_div_le_of_nonneg {r y : ℝ} (hr : 0 ≤ r) (hy0 : 0 < y)
     (hy1 : y < 1) :
     |levyLaplaceIntegrand y r / y| ≤
@@ -93,8 +90,7 @@ private theorem tendsto_levyLaplaceIntegrand_div_of_nonneg {r : ℝ} (hr : 0 ≤
   have hy0 : 0 < y := hypos
   rw [levyLaplaceIntegrand_def]
   field_simp [hy0.ne']
-/-- If `ν` is supported on `[0, ∞)` and integrable on `(1, ∞)`, then `ψ_T(y) / y` tends to minus
-the drift minus the tail first moment. -/
+/-- For `ν` on `[0, ∞)` with `∫_{>1} x < ∞`, `ψ_T(y) / y → -(b + ∫_{>1} x dν)`. -/
 theorem tendsto_tripletLogLaplace_div (T : LevyTriplet)
     (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
     (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) :
@@ -167,8 +163,7 @@ theorem tendsto_tripletLogLaplace_div (T : LevyTriplet)
 
 namespace LevyTriplet
 
-/-- On `[0, ∞)`, the exponential remainder equals the Laplace integrand plus `y r 1_{r > 1}` for
-almost every `r`. -/
+/-- On `[0, ∞)`, `expNegRemainder y r = levyLaplaceIntegrand y r + y r 1_{r > 1}` a.e. -/
 theorem expNegRemainder_ae_eq_levyLaplaceIntegrand_add (T : LevyTriplet)
     (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r) (y : ℝ) :
     (fun r : ℝ => expNegRemainder y r) =ᵐ[T.levyMeasure]
@@ -184,8 +179,7 @@ theorem expNegRemainder_ae_eq_levyLaplaceIntegrand_add (T : LevyTriplet)
   rw [expNegRemainder_def, levyLaplaceIntegrand_def, hy]
   ring
 
-/-- The exponential remainder is integrable against a `[0, ∞)`-supported Lévy measure with
-integrable tail on `(1, ∞)`, for `y ≥ 0`. -/
+/-- For `y ≥ 0`, the exponential remainder is integrable for `ν` on `[0, ∞)` with `∫_{>1} x < ∞`. -/
 theorem integrable_expNegRemainder (T : LevyTriplet)
     (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
     (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure)
@@ -198,9 +192,7 @@ theorem integrable_expNegRemainder (T : LevyTriplet)
   exact (hLK.add (hI.const_mul y)).congr
     (LevyTriplet.expNegRemainder_ae_eq_levyLaplaceIntegrand_add T hν y).symm
 
-/-- If `T` has Lévy measure carried by `[0, ∞)` integrable against `x` on `(1, ∞)`, then for
-`y ≥ 0` the integral of the exponential remainder is
-`ψ_T(y) + (b + ∫_{(1, ∞)} x dν) y - σ² y² / 2`. -/
+/-- For `y ≥ 0`, `∫ expNegRemainder y dν = ψ_T(y) + (b + ∫_{>1} x dν) y - σ² y² / 2`. -/
 theorem integral_expNegRemainder_eq (T : LevyTriplet)
     (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
     (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure)

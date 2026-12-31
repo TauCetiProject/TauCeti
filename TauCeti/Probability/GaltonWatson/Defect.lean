@@ -13,13 +13,8 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 /-!
 # The generating-function defect
 
-For a measure `ν` on `ℕ` with generating function `f = pgf id ν`, the defect at `1 - u` is
-`D u = f (1 - u) - (1 - u)`. This module gives its continuity, convexity, monotonicity under
-`ν.offspringMean ≤ 1`, positivity away from the point mass at `1`, Laplace representation for
-critical laws, monotonicity of `D u / u`, and recurrence for the iterates of `f` at `0`.
-
-The survival probabilities `s k = 1 - f^[k] 0` satisfy `s k - s (k + 1) = D (s k)`, so the
-behaviour of `D` near `0` determines the decay rate of survival.
+For an offspring law, `D u = f (1 - u) - (1 - u)` is continuous, convex, monotone under
+`ν.offspringMean ≤ 1`, positive away from `δ₁`, and has the Laplace and iterate expansions below.
 -/
 public section
 noncomputable section
@@ -27,8 +22,7 @@ open MeasureTheory ProbabilityTheory Filter Set Topology
 open TauCeti TauCeti.Probability
 open scoped NNReal ENNReal Topology BoundedContinuousFunction
 namespace MeasureTheory.Measure
-/-- The defect `D u = f (1 - u) - (1 - u)` of the offspring generating function `f = pgf id ν`
-at `1 - u`. -/
+/-- The defect `D u = f (1 - u) - (1 - u)` of the offspring generating function `f = pgf id ν`. -/
 def pgfDefect (ν : Measure ℕ) (u : ℝ) : ℝ :=
   pgf id ν (1 - u) - (1 - u)
 /-- The defining equation of the generating-function defect. -/
@@ -89,8 +83,7 @@ theorem monotoneOn_pgfDefect (ν : Measure ℕ) [IsProbabilityMeasure ν]
       simpa only [pgfDefect_zero] using pgfDefect_nonneg ν hmean hv
     · exact (convexOn_pgfDefect ν).le_right_of_left_le'' (show (0 : ℝ) ∈ Icc (0 : ℝ) 1 by norm_num)
         hv hu0 hlt.le (by simpa only [pgfDefect_zero] using pgfDefect_nonneg ν hmean hu)
-/-- For an offspring law of mean at most one other than the point mass at `1`, the defect is
-positive on `(0, 1]`. -/
+/-- For mean at most one and `ν ≠ δ₁`, the defect is positive on `(0, 1]`. -/
 theorem pgfDefect_pos (ν : Measure ℕ) [IsProbabilityMeasure ν] (hmean : ν.offspringMean ≤ 1)
     (h1 : ν {1} ≠ 1) {u : ℝ} (hu : u ∈ Ioc (0 : ℝ) 1) : 0 < pgfDefect ν u := by
   have hs0 : 0 ≤ 1 - u := by linarith [hu.2]
@@ -103,8 +96,7 @@ theorem pgfDefect_pos (ν : Measure ℕ) [IsProbabilityMeasure ν] (hmean : ν.o
     have hext : ν.extinctionProb = 1 :=
       Measure.extinctionProb_eq_one_iff.2 ⟨hmean, h1⟩
     rw [hext] at hfix; linarith
-/-- For a critical offspring law and `0 < u < 1`,
-`D u = (1 - u) ∫ k, expNegRemainder (-log (1 - u)) (k - 1) dν(k)`. -/
+/-- For critical `ν` and `0 < u < 1`, `D u = (1 - u) ∫ expNegRemainder (-log (1 - u)) (k - 1)`. -/
 theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
     (hcrit : ν.offspringMean = 1) {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
     pgfDefect ν u = (1 - u) * ∫ k : ℕ, expNegRemainder (-Real.log (1 - u)) ((k : ℝ) - 1) ∂ν := by
@@ -144,7 +136,7 @@ theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
     unfold pgfDefect
     calc pgf id ν (1 - u) - (1 - u)
         = Real.exp (-t) * (Real.exp t * pgf id ν (1 - u)) - (1 - u) := by
-            rw [← mul_assoc, ← Real.exp_add]; ring_nf; simp
+            rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
       _ = Real.exp (-t) * (∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν) - Real.exp (-t) := by
             rw [hmgf_exp, ← htu]
       _ = (1 - u) * (∫ k : ℕ, Real.exp ((-t) * ((k : ℝ) - 1)) ∂ν - 1) := by
@@ -163,8 +155,7 @@ theorem pgfDefect_eq_mul_integral (ν : Measure ℕ) [IsProbabilityMeasure ν]
   congr 1
   simp only [expNegRemainder_def]
   rw [hleft, hright]
-/-- For an offspring law of mean at most one, the quotient `D u / u` is nondecreasing on
-`[0, 1]`. -/
+/-- For mean at most one, the quotient `D u / u` is nondecreasing on `[0, 1]`. -/
 theorem monotoneOn_pgfDefect_div (ν : Measure ℕ) [IsProbabilityMeasure ν]
     (hmean : ν.offspringMean ≤ 1) :
     MonotoneOn (fun u : ℝ => ν.pgfDefect u / u) (Icc (0 : ℝ) 1) := by

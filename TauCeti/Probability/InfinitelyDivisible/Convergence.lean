@@ -384,7 +384,7 @@ theorem truncVar_nonneg : 0 ≤ T.truncVar :=
   add_nonneg T.gaussVar.coe_nonneg (setIntegral_nonneg measurableSet_Icc fun x _ ↦ sq_nonneg x)
 
 /-- For any Lévy triplet `T`, the truncated variance of the affine image by `x ↦ a x + d` is
-`a ^ 2` times the Gaussian variance plus the second moment over `[-|a|⁻¹, |a|⁻¹]`. -/
+`a ^ 2 * (σ² + ∫_{[-|a|⁻¹, |a|⁻¹]} r ^ 2 dν)`, where `σ²` is the Gaussian variance. -/
 theorem mapAffine_truncVar {a : ℝ} (ha : a ≠ 0) (d : ℝ) :
     (T.mapAffine ha d).truncVar =
       a ^ 2 * (T.gaussVar + ∫ r in Icc (-|a|⁻¹) |a|⁻¹, r ^ 2 ∂T.levyMeasure) := by

@@ -18,9 +18,7 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
-public import TauCeti.Probability.Distributions.Stable.Basic
-public import TauCeti.Probability.Distributions.Stable.Classification
-public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
+import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Independence.CharacteristicFunction
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.Independence.Integration
@@ -252,7 +250,7 @@ end TauCeti
 
 namespace ProbabilityTheory.iIndepFun
 
-open TauCeti TauCeti.Probability
+open TauCeti
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
   {a b : ℕ → ℝ} {ν : Measure ℝ} [IsProbabilityMeasure ν] {α q : ℝ}
@@ -456,42 +454,43 @@ theorem one_le_index_of_integrable (hindep : iIndepFun X P)
       hint hν.not_isDegenerate hconv).abs.congr fun n ↦ ?_)
   simp [Real.rpow_neg_one, div_eq_mul_inv]
 
-/-- If the uncentered normalized sums `(∑ i < n, X i) / B n` converge in distribution to a stable
-law `ν` with index `α > 1` along an eventually positive norming `B`, then `B` tends to infinity,
-the summand `X 0` is integrable, and its mean vanishes. -/
-theorem tendsto_norming_atTop_and_integrable_and_integral_eq_zero_of_tendstoInDistribution
+/-- Stable convergence of uncentered sums with `α > 1` makes the summand `X 0` integrable. -/
+theorem integrable_of_tendstoInDistribution
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
     (hν : IsStableLawWithIndex α ν) (hα : 1 < α) {B : ℕ → ℝ}
-    (hB : ∀ᶠ n : ℕ in atTop, 0 < B n)
     (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
       (fun _ : ℕ => P) ν) :
-    Tendsto B atTop atTop ∧ Integrable (X 0) P ∧ ∫ ω, X 0 ω ∂P = 0 := by
+    Integrable (X 0) P := by
   have hconv0 : TendstoInDistribution
       (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id (fun _ : ℕ => P) ν := by
     simpa only [sub_zero] using hconv
-  have hBtop : Tendsto B atTop atTop :=
-    hindep.tendsto_norming_atTop (b := fun _ : ℕ => (0 : ℝ)) hident hB hν.not_isDegenerate hconv0
-  have hX0int : Integrable (X 0) P := by
-    have h := hindep.memLp_of_tendstoInDistribution (a := B) (b := fun _ : ℕ => (0 : ℝ)) hident
-      hν hconv0 (q := (1 : ℝ)) hα 0
-    exact memLp_one_iff_integrable.mp (by simpa using h)
-  have hmean : ∫ ω, X 0 ω ∂P = 0 := by
-    have hcent := Pairwise.tendsto_centering_div_natCast_of_integrable (a := B)
-      (b := fun _ : ℕ => (0 : ℝ)) (fun _ _ hij => hindep.indepFun hij) hident hX0int
-      hν.not_isDegenerate hconv0
-    have hzero : Tendsto (fun n : ℕ => (0 : ℝ) / n) atTop (𝓝 0) := by simp
-    exact tendsto_nhds_unique hcent hzero
-  exact ⟨hBtop, hX0int, hmean⟩
+  have h := hindep.memLp_of_tendstoInDistribution (a := B) (b := fun _ : ℕ => (0 : ℝ)) hident
+    hν hconv0 (q := (1 : ℝ)) hα 0
+  exact memLp_one_iff_integrable.mp (by simpa using h)
 
+/-- Stable convergence of uncentered sums with `α > 1` makes the summand `X 0` have zero mean. -/
+theorem integral_eq_zero_of_tendstoInDistribution
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hν : IsStableLawWithIndex α ν) (hα : 1 < α) {B : ℕ → ℝ}
+    (hconv : TendstoInDistribution (fun n ω => (∑ i ∈ Finset.range n, X i ω) / B n) atTop id
+      (fun _ : ℕ => P) ν) :
+    ∫ ω, X 0 ω ∂P = 0 := by
+  have hconv0 : TendstoInDistribution
+      (fun n ω => (∑ i ∈ Finset.range n, X i ω - (0 : ℝ)) / B n) atTop id (fun _ : ℕ => P) ν := by
+    simpa only [sub_zero] using hconv
+  have hX0int := hindep.integrable_of_tendstoInDistribution hident hν hα hconv
+  have hcent := Pairwise.tendsto_centering_div_natCast_of_integrable (a := B)
+    (b := fun _ : ℕ => (0 : ℝ)) (fun _ _ hij => hindep.indepFun hij) hident hX0int
+    hν.not_isDegenerate hconv0
+  have hzero : Tendsto (fun n : ℕ => (0 : ℝ) / n) atTop (𝓝 0) := by simp
+  exact tendsto_nhds_unique hcent hzero
 end ProbabilityTheory.iIndepFun
 
 namespace TauCeti
 
 variable {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {α q : ℝ}
 
-/-- **Moments in a stable domain of attraction, for laws.** A law in the domain of attraction of a
-stable law with index `α` has a finite absolute moment of every order `q < α`. For `q ≤ 0` the
-statement has no content. -/
+/-- **Moments in a stable domain of attraction, for laws:** `MemLp id q` for `q < α`. -/
 theorem IsInDomainOfAttraction.memLp_id (h : IsInDomainOfAttraction μ ν)
     (hν : IsStableLawWithIndex α ν) (hq : q < α) : MemLp id (.ofReal q) μ := by
   obtain ⟨a, b, -, hconv⟩ := isInDomainOfAttraction_iff.1 h
@@ -501,11 +500,7 @@ theorem IsInDomainOfAttraction.memLp_id (h : IsInDomainOfAttraction μ ν)
   exact hiid.iIndepFun.memLp_of_tendstoInDistribution (fun i ↦ hiid.identDistrib i 0) hν
     ((hiid.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff hiid.hasLaw).1 hconv) hq 0
 
-/-- **Centering at the mean, for laws.** If `μ` lies in the domain of attraction of a stable law `ν`
-with index `α > 1`, then there are norming constants `a n > 0` such that `(S n - n m) / a n`
-converges in distribution to `ν` translated by minus its mean, where `S n` is the sum of `n`
-independent draws from `μ` and `m` is the mean of `μ`. If `m = 0`, then `S n / a n` converges
-without centering. -/
+/-- **Centering at the mean, for laws:** for `α > 1`, `(S n - n m) / a n → ν` centered. -/
 theorem IsInDomainOfAttraction.exists_tendstoInDistribution_sub_mul_integral
     (h : IsInDomainOfAttraction μ ν) (hν : IsStableLawWithIndex α ν) (hα : 1 < α) :
     ∃ a : ℕ → ℝ, (∀ n, 0 < a n) ∧

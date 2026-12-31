@@ -142,6 +142,42 @@ theorem abs_indicator_one_sub_le_indicator_sdiff {α : Type*} {s K U : Set α} {
   · have hxs : x ∉ s := fun h ↦ hxU (hsU h)
     simp [hxs, hxU, hφU hxU]
 
+
+/-- A compactly supported plateau in `[0, 1]`, zero for `|r| < δ / 2` and `1` on `δ ≤ |r| ≤ M`. -/
+theorem exists_continuous_compactSupport_eq_one_of_abs_between {δ M : ℝ} (hδ : 0 < δ) :
+    ∃ χ : C(ℝ, ℝ), HasCompactSupport (χ : ℝ → ℝ) ∧
+      (∀ r, 0 ≤ χ r ∧ χ r ≤ 1) ∧
+      (∀ r, |r| < δ / 2 → χ r = 0) ∧
+      (∀ r, δ ≤ |r| → |r| ≤ M → χ r = 1) := by
+  let s : Set ℝ := Icc (-M) (-δ) ∪ Icc δ M
+  let t : Set ℝ := Icc (-(δ / 2)) (δ / 2)
+  have hs : IsCompact s := isCompact_Icc.union isCompact_Icc
+  have ht : IsClosed t := isClosed_Icc
+  have hdisj : Disjoint s t := by
+    refine Set.disjoint_left.mpr fun r hr hrt => ?_
+    simp only [s, t, Set.mem_union, Set.mem_Icc] at hr hrt
+    rcases hr with ⟨hr1, hr2⟩ | ⟨hr1, hr2⟩
+    · linarith [hr1, hr2, hrt.1, hrt.2, hδ]
+    · linarith [hr1, hr2, hrt.1, hrt.2, hδ]
+  obtain ⟨χ, h1, h0, hcs, h01⟩ :=
+    exists_continuous_one_zero_of_isCompact (X := ℝ) hs ht hdisj
+  refine ⟨χ, hcs, fun r => ?_, fun r hr => ?_, fun r hδr hrM => ?_⟩
+  · simpa using h01 r
+  · apply h0
+    exact abs_le.mp hr.le
+  · apply h1
+    rcases le_or_gt 0 r with hr0 | hrneg
+    · right
+      have habs : |r| = r := abs_of_nonneg hr0
+      have hδr' : δ ≤ r := by rwa [habs] at hδr
+      have hrM' : r ≤ M := by rwa [habs] at hrM
+      exact ⟨hδr', hrM'⟩
+    · left
+      have habs : |r| = -r := abs_of_neg hrneg
+      have hδr' : δ ≤ -r := by rwa [habs] at hδr
+      have hrM' : -r ≤ M := by rwa [habs] at hrM
+      exact ⟨by linarith [hrM'], by linarith [hδr']⟩
+
 /-- An Urysohn function at `x`: `‖g‖ ≤ 1`, `g x = 1`, and `g` vanishes off the open set `U ∋ x`. -/
 theorem exists_bump_of_isOpen {X 𝕜 : Type*} [TopologicalSpace X] [CompletelyRegularSpace X]
     [RCLike 𝕜] {U : Set X} (hU : IsOpen U) {x : X} (hx : x ∈ U) :

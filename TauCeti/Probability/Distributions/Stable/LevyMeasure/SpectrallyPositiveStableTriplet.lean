@@ -16,11 +16,8 @@ public import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 /-!
 # Triplet calculations for the spectrally positive stable law
 
-The Lévy–Khintchine triplet of `S₀(α, 1, s_α, m_α)`, its Lévy measure, Laplace exponent,
-truncated moments and affine scalings. These identities identify the limits of truncated moments
-and Laplace integrals of normalized sums: the stable Lévy measure is supported on `[0, ∞)`,
-integrates `x` over `(1, ∞)`, has drift minus its first moment over `(1, ∞)`, and the integral of
-`expNegRemainder y` against it equals `y ^ α`.
+The triplet of `S₀(α, 1, s_α, m_α)`, its Lévy measure, Laplace exponent, truncated moments and
+affine scalings.
 -/
 public section
 noncomputable section
@@ -36,8 +33,7 @@ theorem spectrallyPositiveStableTriplet_def {α : ℝ} (hα : α ∈ Ioo 1 2) :
     spectrallyPositiveStableTriplet α hα =
       (stableLevyTriplet α 1).mapAffine
         (ne_of_gt (NNReal.coe_pos.2 (stableScale_pos ⟨hα.1, hα.2.le⟩))) (stableLocation α) := (rfl)
-/-- The spectrally positive stable probability law `S₀(α, 1, s_α, m_α)` has Lévy–Khintchine
-triplet `spectrallyPositiveStableTriplet α hα`. -/
+/-- `S₀(α, 1, s_α, m_α)` has Lévy–Khintchine triplet `spectrallyPositiveStableTriplet α hα`. -/
 theorem hasLevyTriplet_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ Ioo 1 2) :
     HasLevyTriplet (stableMeasure α 1 (stableScale α) (stableLocation α))
       (spectrallyPositiveStableTriplet α hα) := by
@@ -45,12 +41,11 @@ theorem hasLevyTriplet_spectrallyPositiveStableTriplet {α : ℝ} (hα : α ∈ 
   exact hasLevyTriplet_stableMeasure ⟨by linarith [hα.1], hα.2⟩ (by simp)
     (stableScale_pos ⟨hα.1, hα.2.le⟩).ne' (stableLocation α)
 /-- The spectrally positive stable law `S₀(α, 1, s_α, m_α)` has stable index `α`. -/
-theorem isStableLawWithIndex_stableMeasure_stableScale {α : ℝ} (hα : α ∈ Ioo 1 2) :
+theorem isStableLawWithIndex_stableMeasure_stableScale {α : ℝ} (hα : α ∈ Ioc 1 2) :
     IsStableLawWithIndex α (stableMeasure α 1 (stableScale α) (stableLocation α)) := by
-  have hα0 : α ∈ Ioo (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
-  have hαIoc : α ∈ Ioc (1 : ℝ) 2 := ⟨hα.1, hα.2.le⟩
-  exact isStableLawWithIndex_stableMeasure (Ioo_subset_Ioc_self hα0) (by simp)
-    (stableScale_pos hαIoc) (stableLocation α)
+  have hα0 : α ∈ Ioc (0 : ℝ) 2 := ⟨by linarith [hα.1], hα.2⟩
+  exact isStableLawWithIndex_stableMeasure hα0 (by simp)
+    (stableScale_pos hα) (stableLocation α)
 /-- The Lévy measure is `s_α ^ α` times `stableLevyMeasure α 1`. -/
 @[simp]
 theorem spectrallyPositiveStableTriplet_levyMeasure {α : ℝ} (hα : α ∈ Ioo 1 2) :
@@ -65,7 +60,8 @@ theorem ae_nonneg_levyMeasure_spectrallyPositiveStableTriplet {α : ℝ} (hα : 
   rw [hT.levyMeasure_of_stableMeasure]
   have hsupp : ∀ᵐ r ∂stableLevyMeasure α 1, 0 ≤ r := by
     filter_upwards [ae_mul_nonpos_stableLevyMeasure (α := α) (β := 1) (t := -1) (by simp) (by
-      norm_num)] with r hr; linarith
+      norm_num)] with r hr
+    linarith
   refine (Measure.ae_ennreal_smul_measure_iff ?_).2 hsupp
   have hpos : 0 < (stableScale α : ℝ) ^ α :=
     Real.rpow_pos_of_pos (coe_stableScale_pos hα1) α
@@ -121,9 +117,7 @@ theorem spectrallyPositiveStableTriplet_drift_eq {α : ℝ} (hα : α ∈ Ioo 1 
       Real.rpow_one]
   have heq := tendsto_nhds_unique hpow hrel
   linarith
-/-- For `c > 0`, `c` times the drift of the image of `spectrallyPositiveStableTriplet α hα` under
-`x ↦ c⁻¹ x` equals minus the integral of `r` over `(c, ∞)` against the Lévy measure of the
-unscaled triplet. -/
+/-- For `c > 0`, `c` times the `c⁻¹`-scaled drift is minus `∫ r in Ioi c` against `levyMeasure`. -/
 theorem mul_mapAffine_drift_spectrallyPositiveStableTriplet {α c : ℝ} (hα : α ∈ Ioo 1 2)
     (hc : 0 < c) :
     c * ((spectrallyPositiveStableTriplet α hα).mapAffine

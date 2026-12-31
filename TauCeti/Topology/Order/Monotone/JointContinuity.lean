@@ -27,8 +27,9 @@ pointwise everywhere, then `t` need not be a limit from both sides: it may be an
 * `TauCeti.tendsto_uncurry_nhds_prod_of_monotoneOn`,
   `TauCeti.tendsto_uncurry_nhds_prod_of_antitoneOn`: pointwise convergence of monotone functions to
   a function continuous at `t` is continuous convergence at `t`.
-* `TauCeti.tendsto_comp_nhds_of_monotoneOn`: composing continuous convergence with a convergent
-  moving point gives a moving-point limit.
+* `TauCeti.tendsto_comp_nhds_of_monotoneOn`, `TauCeti.tendsto_comp_nhds_of_antitoneOn`:
+  composing continuous convergence with a convergent moving point gives a moving-point limit,
+  assuming convergence on a neighbourhood of the moving point.
 * `Filter.Eventually.tendsto_prod_nhds_of_monotone`,
   `Filter.Eventually.tendsto_prod_nhds_of_antitone`: the same for functions converging at every
   point, without a condition on `t`.
@@ -139,17 +140,32 @@ theorem continuousAt_uncurry_of_antitoneOn (hI : I ∈ 𝓝 t)
   exact tendsto_uncurry_nhds_prod_of_antitoneOn hI hanti ht hlt hgt
 
 /-- **Moving-point limit of eventually monotone functions.** Let `F · y` be monotone on
-`I ∈ 𝓝 t` eventually along `l'`, let `F s y → g s` along `l'` for `s` arbitrarily near `t` on
-each side, and let `g` be continuous at `t`. If `x j → t` along `l` and `nidx j` tends to `l'`,
-then `F (x j) (nidx j) → g t` along `l`. -/
+`I ∈ 𝓝 t` eventually along `l'`, let `F s y → g s` along `l'` for `s` eventually near `t`, and let
+`g` be continuous at `t`. If `x j → t` along `l` and `nidx j` tends to `l'`, then
+`F (x j) (nidx j) → g t` along `l`. -/
 theorem tendsto_comp_nhds_of_monotoneOn {ι κ : Type*} {l : Filter ι} {l' : Filter κ}
     {F : α → κ → β} {g : α → β} {x : ι → α} {nidx : ι → κ}
+    [NeBot (𝓝[<] t)] [NeBot (𝓝[>] t)]
     (hI : I ∈ 𝓝 t) (hmono : ∀ᶠ y in l', MonotoneOn (F · y) I) (hg : ContinuousAt g t)
-    (hlt : ∃ᶠ s in 𝓝[<] t, Tendsto (F s) l' (𝓝 (g s)))
-    (hgt : ∃ᶠ s in 𝓝[>] t, Tendsto (F s) l' (𝓝 (g s)))
+    (hpoint : ∀ᶠ s in 𝓝 t, Tendsto (F s) l' (𝓝 (g s)))
     (hx : Tendsto x l (𝓝 t)) (hn : Tendsto nidx l l') :
-    Tendsto (fun j => F (x j) (nidx j)) l (𝓝 (g t)) := by
-  exact ((tendsto_uncurry_nhds_prod_of_monotoneOn hI hmono hg hlt hgt).comp
-    (hx.prodMk hn)).congr fun j => rfl
+    Tendsto (fun j => F (x j) (nidx j)) l (𝓝 (g t)) :=
+  ((tendsto_uncurry_nhds_prod_of_monotoneOn hI hmono hg
+    (hpoint.filter_mono nhdsWithin_le_nhds).frequently
+    (hpoint.filter_mono nhdsWithin_le_nhds).frequently).comp
+      (hx.prodMk hn)).congr fun _ => rfl
+
+/-- **Moving-point limit of eventually antitone functions.** Dual of the monotone version. -/
+theorem tendsto_comp_nhds_of_antitoneOn {ι κ : Type*} {l : Filter ι} {l' : Filter κ}
+    {F : α → κ → β} {g : α → β} {x : ι → α} {nidx : ι → κ}
+    [NeBot (𝓝[<] t)] [NeBot (𝓝[>] t)]
+    (hI : I ∈ 𝓝 t) (hanti : ∀ᶠ y in l', AntitoneOn (F · y) I) (hg : ContinuousAt g t)
+    (hpoint : ∀ᶠ s in 𝓝 t, Tendsto (F s) l' (𝓝 (g s)))
+    (hx : Tendsto x l (𝓝 t)) (hn : Tendsto nidx l l') :
+    Tendsto (fun j => F (x j) (nidx j)) l (𝓝 (g t)) :=
+  ((tendsto_uncurry_nhds_prod_of_antitoneOn hI hanti hg
+    (hpoint.filter_mono nhdsWithin_le_nhds).frequently
+    (hpoint.filter_mono nhdsWithin_le_nhds).frequently).comp
+      (hx.prodMk hn)).congr fun _ => rfl
 
 end TauCeti

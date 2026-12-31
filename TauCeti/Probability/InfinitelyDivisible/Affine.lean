@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.InfinitelyDivisible.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
-public import TauCeti.Data.Real.Truncation
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.InfinitelyDivisible.Existence
 import TauCeti.Probability.InfinitelyDivisible.Uniqueness
@@ -166,8 +165,8 @@ theorem mapAffine_drift : (T.mapAffine ha d).drift = a * T.drift + d +
   (rfl)
 
 /-- For a triplet carried by `[0, ∞)` with integrable tail on `(1, ∞)`, the drift of the affine
-image by `x ↦ a x + d` is `a` times the drift plus the tail moments over `(1, ∞)` and
-`(|a|⁻¹, ∞)` added to `d`. -/
+image by `x ↦ a x + d` is
+`a * (T.drift + ∫_{(1, ∞)} r dν - ∫_{(|a|⁻¹, ∞)} r dν) + d`. -/
 theorem mapAffine_drift_eq_tail (hν : ∀ᵐ r ∂T.levyMeasure, 0 ≤ r)
     (hint : IntegrableOn (fun r : ℝ => r) (Ioi (1 : ℝ)) T.levyMeasure) :
     (T.mapAffine ha d).drift =
