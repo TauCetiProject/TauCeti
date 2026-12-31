@@ -12,7 +12,6 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 import TauCeti.Algebra.AlgebraicGroup.InvariantWord.GenericTuple
 import TauCeti.GroupTheory.Finiteness
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
-import TauCeti.RingTheory.TensorProduct.LiftEquiv
 import TauCeti.Topology.DenseRange
 import TauCeti.Topology.LocallyConstant.Basic
 

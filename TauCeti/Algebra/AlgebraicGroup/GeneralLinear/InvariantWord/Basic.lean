@@ -108,6 +108,7 @@ theorem evalInvariantWord_ι (q : Γ →* Q) (ρ : Γ →* GL (Fin n) A) (γ : F
     evalInvariantWord O q ρ (ι _ _ _ q γ f) =
       f.val (.of O A) fun i ↦ ⟨(pointsMulEquiv n).symm (ρ (γ i)), q (γ i)⟩ := by
   simp_rw [← toPoints_apply]
+  rw [evalInvariantWord_eq_evalOfMonoidHom]
   exact evalOfMonoidHom_ι (toPoints O ρ) γ f
 
 /-- The excursion family of the evaluation at `ρ` is the excursion family of `ρ`, as a crossed

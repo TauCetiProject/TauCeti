@@ -94,20 +94,22 @@ noncomputable abbrev algebraTensorProductRat : Algebra (k ⊗[ℤ] ℚ) B :=
   let _ : Ring B := Algebra.semiringToRing k
   let f : k ⊗[ℤ] ℚ →ₐ[k] B := Algebra.TensorProduct.lift (Algebra.ofId k B)
     (algebraMap ℚ B).toIntAlgHom fun r _ ↦ Algebra.commutes r _
-  f.toRingHom.toAlgebra' fun x b ↦ show Commute (f x) b by
+  have hf (x : k ⊗[ℤ] ℚ) (b : B) : Commute (f x) b := by
     induction x with
     | add x y hx hy => exact map_add f x y ▸ hx.add_left hy
     | tmul r s =>
       rw [show f (r ⊗ₜ s) = algebraMap k B r * algebraMap ℚ B s from
         Algebra.TensorProduct.lift_tmul ..]
       exact (Algebra.commute_algebraMap_left r b).mul_left (Algebra.commute_algebraMap_left s b)
+  (f : k ⊗[ℤ] ℚ →+* B).toAlgebra' fun x b ↦ by rw [RingHom.coe_coe, (hf x b).eq]
 
 /-- The structure map of `TauCeti.algebraTensorProductRat` on pure tensors. -/
 theorem algebraMap_algebraTensorProductRat_tmul (r : k) (s : ℚ) :
     letI := algebraTensorProductRat k B
     algebraMap (k ⊗[ℤ] ℚ) B (r ⊗ₜ s) = algebraMap k B r * algebraMap ℚ B s :=
   let _ : Ring B := Algebra.semiringToRing k
-  Algebra.TensorProduct.lift_tmul ..
+  Algebra.TensorProduct.lift_tmul (Algebra.ofId k B) (algebraMap ℚ B).toIntAlgHom
+    (fun r _ ↦ Algebra.commutes r _) r s
 
 /-- The structure of `TauCeti.algebraTensorProductRat` extends the one over `k`. -/
 theorem isScalarTower_algebraTensorProductRat :

@@ -158,10 +158,7 @@ variable [IsTopologicalRing R] [DiscreteTopology Q]
 theorem toGL_smul (g : WithConv (coordinateHopfAlgebra R d →ₐ[R] A))
     (φ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A) :
     (g • φ).toGL = (MulAut.conj (pointsMulEquiv d g) : GL (Fin d) A →* GL (Fin d) A).comp φ.toGL :=
-  MonoidHom.ext fun γ ↦ by
-    rw [toGL_apply, smul_apply, pointsAction_one, _root_.one_apply, MulAut.one_apply,
-      _root_.map_mul, _root_.map_mul, map_inv, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
-      MulAut.conj_apply, toGL_apply]
+  MonoidHom.ext fun γ ↦ by simp [smul_apply, pointsAction_one]
 
 /-- Two L-parameters for `GL_d` with trivial action are gauge equivalent if and only if their
 homomorphisms are conjugate. -/
