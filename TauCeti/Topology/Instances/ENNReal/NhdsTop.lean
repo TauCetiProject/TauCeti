@@ -11,10 +11,12 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 # Finite values tending to `∞` in `ℝ≥0∞`
 
 The filter `𝓝[<] ∞` on `ℝ≥0∞` describes finite values that tend to `∞`. It is the image of
-`atTop` on `ℝ`, which transfers limits at infinity of real functions to `ℝ≥0∞`.
+`atTop` on `ℝ` under `ENNReal.ofReal`, and `atTop` is its preimage. This transfers limits at
+infinity of real functions to `ℝ≥0∞`.
 
 ## Main results
 
+* `ENNReal.comap_ofReal_nhdsLT_top`: `comap ENNReal.ofReal (𝓝[<] ∞) = atTop`.
 * `ENNReal.map_ofReal_atTop`: `map ENNReal.ofReal atTop = 𝓝[<] ∞`.
 * `ENNReal.tendsto_const_div_nhdsLT_top`: `a / z` tends to `0` as `z → ∞`, for `a ≠ ∞`.
 * `ENNReal.tendsto_sub_div_self_nhdsLT_top`: `(z - a) / z` tends to `1` as `z → ∞`, for `a ≠ ∞`.
@@ -35,18 +37,25 @@ open scoped ENNReal Topology
 
 namespace ENNReal
 
-instance nhdsLT_top_neBot : (𝓝[<] (∞ : ℝ≥0∞)).NeBot :=
-  nhdsLT_neBot_of_exists_lt ⟨0, zero_lt_top⟩
+/-- With this instance, Mathlib's `ENNReal.nhdsLT_neBot` shows that `𝓝[<] ∞` is nontrivial. -/
+instance neZero_top : NeZero (∞ : ℝ≥0∞) := ⟨top_ne_zero⟩
+
+/-- A real `x` tends to `+∞` if and only if `ENNReal.ofReal x` tends to `∞` through finite values:
+the filter `atTop` on `ℝ` is the preimage of `𝓝[<] ∞` under `ENNReal.ofReal`. -/
+theorem comap_ofReal_nhdsLT_top : comap ENNReal.ofReal (𝓝[<] ∞) = atTop := by
+  refine le_antisymm (fun t ht ↦ ?_) (tendsto_iff_comap.1 (tendsto_nhdsWithin_iff.2
+    ⟨tendsto_ofReal_atTop, .of_forall fun _ ↦ ofReal_lt_top⟩))
+  obtain ⟨c, hc⟩ := mem_atTop_sets.1 ht
+  refine ⟨Ioi (ENNReal.ofReal (max c 0)), mem_nhdsWithin_of_mem_nhds
+    (Ioi_mem_nhds ofReal_lt_top), fun x hx ↦ hc x ?_⟩
+  have hx' : max c 0 < x := (ofReal_lt_ofReal_iff_of_nonneg (le_max_right _ _)).1 hx
+  exact (le_max_left _ _).trans hx'.le
 
 /-- The filter `𝓝[<] ∞` of left neighbourhoods of `∞` in `ℝ≥0∞` is the image under `ENNReal.ofReal`
 of the filter `atTop` on `ℝ`. -/
 theorem map_ofReal_atTop : map ENNReal.ofReal atTop = 𝓝[<] ∞ := by
-  refine le_antisymm (tendsto_nhdsWithin_iff.2
-    ⟨tendsto_ofReal_atTop, .of_forall fun _ ↦ ofReal_lt_top⟩) fun s hs ↦ ?_
-  obtain ⟨a, ha⟩ := mem_atTop_sets.1 (mem_map.1 hs)
-  filter_upwards [Ioo_mem_nhdsLT (ofReal_lt_top (r := a))] with y hy
-  simpa [ofReal_toReal hy.2.ne] using
-    ha y.toReal ((ofReal_le_iff_le_toReal hy.2.ne).1 hy.1.le)
+  rw [← comap_ofReal_nhdsLT_top, map_comap_of_mem]
+  exact mem_of_superset self_mem_nhdsWithin fun y hy ↦ ⟨y.toReal, ofReal_toReal (ne_of_lt hy)⟩
 
 /-- For `a ≠ ∞`, `a / z` tends to `0` as `z → ∞` through finite values. -/
 theorem tendsto_const_div_nhdsLT_top {a : ℝ≥0∞} (ha : a ≠ ∞) :
