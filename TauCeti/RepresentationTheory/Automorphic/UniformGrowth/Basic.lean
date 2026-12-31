@@ -283,6 +283,10 @@ theorem mem_uniformModerateGrowth_iff_mem_iSup {f : adelicSmoothFunctions I G D}
     f ∈ uniformModerateGrowth I H Γ ↔ f ∈ leftInvariant I Γ ∧ f ∈ ⨆ N : ℝ, uniformGrowth I H N :=
   Iff.rfl
 
+theorem uniformModerateGrowth_le_leftInvariant :
+    uniformModerateGrowth I H Γ ≤ leftInvariant I Γ :=
+  inf_le_left
+
 /-- For a height at least one, a function has uniform moderate growth if and only if one exponent
 bounds all its derivatives. -/
 theorem mem_uniformModerateGrowth (hH : ∀ x, 1 ≤ H x) {f : adelicSmoothFunctions I G D} :
