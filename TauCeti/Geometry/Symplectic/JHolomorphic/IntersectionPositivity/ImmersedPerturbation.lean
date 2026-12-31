@@ -257,7 +257,7 @@ private theorem exists_mem_forall_fderiv_ne_zero [FiniteDimensional ℝ V]
 
 /-- If `u` is critical at `a`, some arbitrarily small perturbation passes a second time through
 `u a`, at a point arbitrarily close to `a`. -/
-private theorem exists_apply_eq_centre [FiniteDimensional ℝ V]
+private theorem exists_apply_eq_center [FiniteDimensional ℝ V]
     (h : IsInjectivePerturbation ℓ J u a r c Φ Ω)
     (hc : 0 < c) (hu : fderiv ℝ u a = 0) (hR : 0 < R) (hRr : R ≤ r) {δ : ℝ} (hδ : 0 < δ)
     (hδr : δ < r) : ∃ z ∈ ball a R, z ≠ a ∧ ∃ v ∈ ball (0 : V) δ, Φ v z = u a := by
@@ -348,7 +348,7 @@ private theorem exists_isOpen_forall_exists_apply_eq (h : IsInjectivePerturbatio
   -- A perturbation `v₀` through `u a` at `a` and at `z₀ ≠ a`, with double points close to `a`.
   obtain ⟨δ, hδ, hδN⟩ := Metric.mem_nhds_iff.1 (Filter.inter_mem (Filter.inter_mem hN
     (ball_mem_nhds 0 hr)) (h.eventually_mem_of_apply_eq hr hRr (half_pos hR)))
-  obtain ⟨z₀, hz₀, hz₀a, v₀, hv₀, hv₀z⟩ := h.exists_apply_eq_centre hc hu hR hRr.le
+  obtain ⟨z₀, hz₀, hz₀a, v₀, hv₀, hv₀z⟩ := h.exists_apply_eq_center hc hu hR hRr.le
     (δ := min δ (r / 2)) (by positivity) ((min_le_right _ _).trans_lt (half_lt_self hr))
   replace hv₀ : v₀ ∈ ball 0 δ := ball_subset_ball (min_le_left _ _) hv₀
   obtain ⟨⟨-, hv₀r⟩, hv₀D⟩ := hδN hv₀
@@ -356,7 +356,7 @@ private theorem exists_isOpen_forall_exists_apply_eq (h : IsInjectivePerturbatio
     rintro rfl
     exact hz₀a (h.injOn (hRsub hz₀) (mem_ball_self hr) (by rw [← h.zero_apply z₀, hv₀z]))
   have hjet : fderiv ℝ (Φ v₀) a ≠ 0 := fun h0 ↦ hv₀0 (by
-    simpa [h0, hu] using (h.jet v₀ hv₀r).symm)
+    simpa [h0, hu] using (h.fderiv_center_one v₀ hv₀r).symm)
   -- This double point is isolated, so it persists.
   have hiso : ∀ᶠ q in 𝓝[≠] (a, z₀), Φ v₀ q.1 ≠ Φ v₀ q.2 := by
     refine eventually_apply_fst_ne_apply_snd_of_isCompact (J := J) (K := closedBall a (R / 2))
@@ -371,7 +371,7 @@ private theorem exists_isOpen_forall_exists_apply_eq (h : IsInjectivePerturbatio
     exact prod_mono ball_subset_closedBall ball_subset_closedBall
       (hv₀D q (offDiag_mono ball_subset_closedBall hq) hq')
   have hO := h.eventually_exists_apply_eq hV hRr.le hv₀r (q₀ := (a, z₀))
-    ⟨mem_ball_self hR, hz₀, hz₀a.symm⟩ ((h.apply_centre v₀ hv₀r).trans hv₀z.symm) hiso
+    ⟨mem_ball_self hR, hz₀, hz₀a.symm⟩ ((h.apply_center v₀ hv₀r).trans hv₀z.symm) hiso
   refine ⟨interior {v | ∃ q ∈ (ball a R).offDiag, Φ v q.1 = Φ v q.2} ∩ ball 0 δ,
     fun v hv ↦ (hδN hv.2).1.1, isOpen_interior.inter isOpen_ball,
     ⟨v₀, mem_interior_iff_mem_nhds.2 hO, hv₀⟩, fun v hv ↦ ?_⟩
@@ -432,7 +432,7 @@ theorem exists_immersed_perturbation_of_cauchyRiemann (hV : 2 < finrank ℝ V) {
   have himm' (z) (hz : z ∈ ball a r) : Injective (fderiv ℝ (Φ v) z) :=
     h.injective_fderiv hvr hz (himm z hz)
   have hsm := h.contDiffOn_apply hvr
-  refine ⟨Φ v, hsm, h.apply_centre v hvr, h.cauchyRiemann v hvr, himm', hvu, fun q hq hq' ↦ ?_, ?_,
+  refine ⟨Φ v, hsm, h.apply_center v hvr, h.cauchyRiemann v hvr, himm', hvu, fun q hq hq' ↦ ?_, ?_,
     fun h₁ h₂ ↦ hOD h₁ h₂ v hvO⟩
   · exact prod_mono (ball_subset_ball (min_le_left _ _)) (ball_subset_ball (min_le_left _ _))
       (hvD q hq hq')

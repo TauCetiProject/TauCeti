@@ -221,14 +221,15 @@ private theorem localIndex_perturbedDiff_eq_one {n : ℕ} (hn : finrank ℝ (ℂ
   by_cases hqab : q = (a, b)
   · subst hqab
     -- Both discs pass through the point where `J` is `i`.
-    have hab : u₁ a = u₂ b := by rwa [h₁.apply_centre _ hv'.1, h₂.apply_centre _ hv'.2] at heq
-    rw [h₁.apply_centre _ hv'.1, hJ₁] at hCR₁
-    rw [h₂.apply_centre _ hv'.2, ← hab, hJ₁] at hCR₂
+    have hab : u₁ a = u₂ b := by rwa [h₁.apply_center _ hv'.1, h₂.apply_center _ hv'.2] at heq
+    rw [h₁.apply_center _ hv'.1, hJ₁] at hCR₁
+    rw [h₂.apply_center _ hv'.2, ← hab, hJ₁] at hCR₂
     refine (LinearMap.injective_coprod_neg_iff _ _).2
       ((LinearMap.injective_coprod_iff_linearIndependent_apply_one
         (ψ₁ := (fderiv ℝ (Φ₁ v.1) a : ℂ →ₗ[ℝ] ℂ × ℂ)) (ψ₂ := (fderiv ℝ (Φ₂ v.2) b : ℂ →ₗ[ℝ] ℂ × ℂ))
         hCR₁ hCR₂).2 ?_)
-    simpa only [ContinuousLinearMap.coe_coe, h₁.jet _ hv'.1, h₂.jet _ hv'.2] using hind
+    simpa only [ContinuousLinearMap.coe_coe, h₁.fderiv_center_one _ hv'.1,
+      h₂.fderiv_center_one _ hv'.2] using hind
   · have hs := isRegularParameterOn_iff.1 hreg q (hqU hqab) hq0
     have he : (fderiv ℝ (perturbedDiff Φ₁ Φ₂) (q, v)).comp (.inl ℝ (ℂ × ℂ) ((ℂ × ℂ) × ℂ × ℂ)) =
         (fderiv ℝ (Φ₁ v.1) q.1).coprod (-fderiv ℝ (Φ₂ v.2) q.2) :=
@@ -293,8 +294,8 @@ private theorem exists_perturbation_localIndex_eq_one {n : ℕ} (hn : finrank �
   have hvδ' := hvδ
   rw [← Prod.mk_zero_zero, ← ball_prod_same] at hv' hvδ'
   refine ⟨g, fun q hq ↦ by rw [hg' q hq]; exact hvβ q hq, ?_, fun q hq hgq ↦ ?_⟩
-  · rw [hg' _ (mem_closedBall_self hs.le), perturbedDiff, h₁.apply_centre _ hv'.1,
-      h₂.apply_centre _ hv'.2, hab, sub_self]
+  · rw [hg' _ (mem_closedBall_self hs.le), perturbedDiff, h₁.apply_center _ hv'.1,
+      h₂.apply_center _ hv'.2, hab, sub_self]
   · have hqr := hKr (ball_subset_closedBall hq)
     have hq₁ : q.1 ∈ ball a s := by
       rw [← ball_prod_same] at hq

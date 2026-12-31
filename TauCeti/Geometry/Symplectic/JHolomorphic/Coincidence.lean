@@ -340,7 +340,7 @@ theorem eventually_apply_fst_ne_apply_snd_of_isCompact [FiniteDimensional ℝ V]
     eventually_mem_image_snd_derivedSet hU hΩ hq.2.1 hu hJ huΩ hsq hCR hq0 hU hq.2.2.1
       (hu.of_le (by norm_num)) hCR hW hq.2 (hcoin hq.1) hq.1
   have hDF : Prod.snd '' (derivedSet S ∩ U.offDiag) ⊆ F := by
-    refine hF.countable.subset_of_forall_mem_nhds_of_forall_mem_closure (by simp) hF.isClosed hK
+    refine hF.countable.subset_of_forall_mem_nhds_of_forall_mem_closure (by simp) hK
       (image_subset_iff.2 fun q hq ↦ (hDK hq.1).2) ?_ fun ζ hζ hζF ↦ ?_
     · -- Off `F` the partner of a double point is not critical.
       rintro _ ⟨q, hq, rfl⟩ hqF

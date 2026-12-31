@@ -46,7 +46,7 @@ form of Mathlib's `isPathConnected_compl_of_one_lt_codim`.
 
 In a real normed space of dimension greater than one the complement of a countable set `F` is
 connected and dense, and it is not contained in a compact set. So a subset of a compact set which is
-open and closed at every point outside a closed countable set `F` is contained in `F`
+open and closed at every point outside a countable set `F` is contained in `F`
 (`Set.Countable.subset_of_forall_mem_nhds_of_forall_mem_closure`). This is an identity principle for
 sets, used to show that a set of bad points which propagates away from finitely many exceptional
 points is contained in the exceptional ones.
@@ -74,8 +74,8 @@ points is contained in the exceptional ones.
 * `AffineSubspace.isPathConnected_compl_of_one_lt_codim`: the complement of an affine subspace of
   codimension at least two in a real topological affine space is path-connected.
 * `Set.Countable.subset_of_forall_mem_nhds_of_forall_mem_closure`: in a real normed space of
-  dimension greater than one, a subset of a compact set which is open and closed off a closed
-  countable set `F` is contained in `F`.
+  dimension greater than one, a subset of a compact set which is open and closed off a countable
+  set `F` is contained in `F`.
 * `TauCeti.instConnectedSpaceNonZero`: the nonzero vectors of a nontrivial complex normed space are
   connected, since as a real vector space it has dimension at least two.
 -/
@@ -304,27 +304,27 @@ theorem isPreconnected_setOf_le_norm_sub_le (hdim : 1 < Module.rank ℝ E)
 
 end Annulus
 
-/-- In a real normed space of dimension greater than one, let `F` be a closed countable set and `D`
-a subset of a compact set. If `D` is open and closed off `F`, that is, `D` is a neighbourhood of
+/-- In a real normed space of dimension greater than one, let `F` be a countable set and `D` a
+subset of a compact set. If `D` is open and closed off `F`, that is, `D` is a neighbourhood of
 each of its points outside `F` and contains each point of its closure outside `F`, then
 `D ⊆ F`. -/
 theorem _root_.Set.Countable.subset_of_forall_mem_nhds_of_forall_mem_closure {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] (hE : 1 < Module.rank ℝ E) {D F K : Set E}
-    (hF : F.Countable) (hFc : IsClosed F) (hK : IsCompact K) (hDK : D ⊆ K)
+    (hF : F.Countable) (hK : IsCompact K) (hDK : D ⊆ K)
     (hopen : ∀ x ∈ D, x ∉ F → D ∈ 𝓝 x) (hclosed : ∀ x ∈ closure D, x ∉ F → x ∈ D) : D ⊆ F := by
   by_contra h
   obtain ⟨x₀, h₀, h₀F⟩ := not_subset.1 h
   have : Nontrivial E := rank_pos_iff_nontrivial.1 (zero_lt_one.trans hE)
   have : NoncompactSpace E := NormedSpace.noncompactSpace ℝ E
-  -- The complement of `F` is connected, so it lies in `D`, and hence in `K`.
-  have hsub : Fᶜ ⊆ D \ F :=
+  -- The complement of `F` is connected, so it lies in the interior of `D`, and hence in `K`.
+  have hsub : Fᶜ ⊆ interior D :=
     (hF.isConnected_compl_of_one_lt_rank hE).isPreconnected.subset_of_closure_inter_subset
-      (isOpen_iff_mem_nhds.2 fun x hx ↦ Filter.inter_mem (hopen x hx.1 hx.2)
-        (hFc.isOpen_compl.mem_nhds hx.2))
-      ⟨x₀, h₀F, h₀, h₀F⟩ fun x hx ↦ ⟨hclosed x (closure_mono sdiff_subset hx.1) hx.2, hx.2⟩
+      isOpen_interior ⟨x₀, h₀F, mem_interior_iff_mem_nhds.2 (hopen x₀ h₀ h₀F)⟩ fun x hx ↦
+      mem_interior_iff_mem_nhds.2
+        (hopen x (hclosed x (closure_mono interior_subset hx.1) hx.2) hx.2)
   -- As it is dense, `K` is the whole space.
   refine noncompact_univ E ?_
-  rwa [← ((hF.dense_compl ℝ).mono fun x hx ↦ hDK (hsub hx).1).closure_eq,
+  rwa [← ((hF.dense_compl ℝ).mono fun x hx ↦ hDK (interior_subset (hsub hx))).closure_eq,
     hK.isClosed.closure_eq]
 
 /-- The nonzero vectors of a nontrivial complex normed space are connected: as a real vector space

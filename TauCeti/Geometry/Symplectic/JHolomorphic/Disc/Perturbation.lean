@@ -631,9 +631,9 @@ structure IsCauchyRiemannPerturbation {V : Type*} [NormedAddCommGroup V] [Normed
   /-- The parameter `0` gives the disc `u`. -/
   zero_apply : ∀ z, Φ 0 z = u z
   /-- All the discs have the same centre. -/
-  apply_centre : ∀ v ∈ ball (0 : V) r, Φ v a = u a
+  apply_center : ∀ v ∈ ball (0 : V) r, Φ v a = u a
   /-- The parameter is the change of the first jet at the centre. -/
-  jet : ∀ v ∈ ball (0 : V) r, fderiv ℝ (Φ v) a 1 = fderiv ℝ u a 1 + v
+  fderiv_center_one : ∀ v ∈ ball (0 : V) r, fderiv ℝ (Φ v) a 1 = fderiv ℝ u a 1 + v
   /-- The perturbed discs are `J`-holomorphic. -/
   cauchyRiemann : ∀ v ∈ ball (0 : V) r, ∀ z ∈ ball a r,
     fderiv ℝ (Φ v) z 1 + J (Φ v z) (fderiv ℝ (Φ v) z I) = 0
@@ -688,8 +688,8 @@ theorem mono (h : IsCauchyRiemannPerturbation J u a r c Φ) {r' : ℝ} (hr : r' 
     IsCauchyRiemannPerturbation J u a r' c Φ := by
   have hV : ball (0 : V) r' ⊆ ball 0 r := ball_subset_ball hr
   have hC : ball a r' ⊆ ball a r := ball_subset_ball hr
-  exact ⟨h.contDiffOn.mono (prod_mono hV hC), h.zero_apply, fun v hv ↦ h.apply_centre v (hV hv),
-    fun v hv ↦ h.jet v (hV hv), fun v hv z hz ↦ h.cauchyRiemann v (hV hv) z (hC hz),
+  exact ⟨h.contDiffOn.mono (prod_mono hV hC), h.zero_apply, fun v hv ↦ h.apply_center v (hV hv),
+    fun v hv ↦ h.fderiv_center_one v (hV hv), fun v hv z hz ↦ h.cauchyRiemann v (hV hv) z (hC hz),
     fun v hv v' hv' z hz ↦ h.le_norm_sub v (hV hv) v' (hV hv') z (hC hz),
     fun v hv v' hv' z hz ↦ h.le_norm_fderiv_sub v (hV hv) v' (hV hv') z (hC hz)⟩
 
