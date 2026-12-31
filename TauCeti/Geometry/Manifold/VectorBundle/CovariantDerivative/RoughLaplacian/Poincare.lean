@@ -40,6 +40,9 @@ has compact resolvent
 * `CovariantDerivative.IsMetricCompatible.exists_linearMap_parallel_integral_norm_sub_sq_le`: the
   same inequality for a linear map from sections to parallel sections, which is moreover bounded in
   the supremum norm.
+* `CovariantDerivative.apply_eq_zero_of_integral_hilbertSchmidtInner_eq_zero`: if a one-form is
+  orthogonal to `∇σ` and close to it, relative to `|∇σ|` and a section `τ` with
+  `∫ |τ|² ≤ C ∫ |∇σ|²`, then `∇σ = 0`.
 * `CovariantDerivative.IsMetricCompatible.apply_eq_zero_of_forall_norm_sub_le`: if a coclosed
   one-form is close to `∇σ`, relative to `|∇σ|` and the distance of `σ` from a parallel section,
   then `∇σ = 0`.
@@ -216,6 +219,54 @@ private theorem sub_le_hilbertSchmidtInner_of_norm_sub_le {σ τ : Cₛ^∞⟮I�
       n * ε / 2 * (‖τ x‖ ^ 2 + 3 * cov.innerCovariantDerivative σ σ x) := by gcongr
   linarith
 
+omit [T2Space M] [FiniteDimensional ℝ F]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)] in
+/-- **A one-form orthogonal to `∇σ` and close to it forces `σ` to be parallel.** Let `∇` be a smooth
+connection on a Riemannian bundle over a closed manifold of dimension `n`, let `σ` and `τ` be smooth
+sections with `∫ |τ|² dV ≤ C ∫ |∇σ|² dV`, and let `α` be a smooth one-form with
+`∫ ⟪α, ∇σ⟫ dV = 0`. If `|α - ∇σ| ≤ ε (|τ| + |∇σ|)` at every point, with `n ε (C + 3) < 2`, then
+`∇σ = 0`. -/
+theorem apply_eq_zero_of_integral_hilbertSchmidtInner_eq_zero {σ τ : Cₛ^∞⟮I₀; F, V⟯}
+    {α : Cₛ^∞⟮I₀; CoordinateSpace n →L[ℝ] F, fun x : M ↦ TangentSpace I₀ x →L[ℝ] V x⟯} {C ε : ℝ}
+    (hC : ∫ x, ‖τ x‖ ^ 2 ∂riemannianVolume I₀ M ≤
+      C * ∫ x, cov.innerCovariantDerivative σ σ x ∂riemannianVolume I₀ M)
+    (hα : ∫ x, (α x).hilbertSchmidtInner (cov σ x) ∂riemannianVolume I₀ M = 0) (hε₀ : 0 ≤ ε)
+    (hε : n * ε * (C + 3) < 2)
+    (h : ∀ x, ‖α x - cov σ x‖ ≤ ε * (‖τ x‖ + ‖cov σ x‖)) : cov σ = 0 := by
+  have hE₀ := cov.innerCovariantDerivative_self_nonneg σ
+  -- The estimate at a point.
+  have hpt := sub_le_hilbertSchmidtInner_of_norm_sub_le hε₀ h
+  -- Integrate it, using that `α` is orthogonal to `∇σ`.
+  have hEc := (cov.contMDiff_innerCovariantDerivative σ.contMDiff σ.contMDiff).continuous
+  have hEi : Integrable (cov.innerCovariantDerivative σ σ) (riemannianVolume I₀ M) :=
+    hEc.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hNi : Integrable (fun x ↦ ‖τ x‖ ^ 2) (riemannianVolume I₀ M) :=
+    (τ.contMDiff.continuous.norm_bundle.pow 2).integrable_of_hasCompactSupport
+      (.of_compactSpace _)
+  have hαi : Integrable (fun x ↦ (α x).hilbertSchmidtInner (cov σ x)) (riemannianVolume I₀ M) :=
+    (α.contMDiff.hilbertSchmidtInner_bundle
+      (cov.contMDiff_covariantDerivative σ.contMDiff)).continuous.integrable_of_hasCompactSupport
+        (.of_compactSpace _)
+  have hmono := integral_mono (hEi.sub ((hNi.add (hEi.const_mul 3)).const_mul (n * ε / 2))) hαi hpt
+  have hsum : ∫ x, (cov.innerCovariantDerivative σ σ x -
+      n * ε / 2 * (‖τ x‖ ^ 2 + 3 * cov.innerCovariantDerivative σ σ x))
+        ∂riemannianVolume I₀ M = ∫ x, cov.innerCovariantDerivative σ σ x ∂riemannianVolume I₀ M -
+      n * ε / 2 * (∫ x, ‖τ x‖ ^ 2 ∂riemannianVolume I₀ M +
+        3 * ∫ x, cov.innerCovariantDerivative σ σ x ∂riemannianVolume I₀ M) := by
+    have hi : Integrable (fun x ↦ n * ε / 2 * (‖τ x‖ ^ 2 +
+        3 * cov.innerCovariantDerivative σ σ x)) (riemannianVolume I₀ M) :=
+      (hNi.add (hEi.const_mul 3)).const_mul _
+    rw [integral_sub hEi hi, integral_const_mul, integral_add hNi (hEi.const_mul 3),
+      integral_const_mul]
+  replace hmono := hsum.symm.trans_le (hmono.trans_eq hα)
+  have hD₀ := cov.integral_innerCovariantDerivative_self_nonneg (riemannianVolume I₀ M) σ
+  set D := ∫ x, cov.innerCovariantDerivative σ σ x ∂riemannianVolume I₀ M
+  have hD : D = 0 := by
+    have h₁ := mul_le_mul_of_nonneg_left hC (by positivity : 0 ≤ n * ε / 2)
+    nlinarith
+  exact funext fun x ↦ (cov.innerCovariantDerivative_self_eq_zero_iff σ x).1 <| congrFun
+    ((hEc.ae_eq_iff_eq _ continuous_zero).1 ((integral_eq_zero_iff_of_nonneg hE₀ hEi).1 hD)) x
+
 /-- **A coclosed one-form close to `∇σ` forces `σ` to be parallel.** Let `∇` be a smooth metric
 connection on a bundle over a closed manifold of dimension `n`, let `σ` and `ρ` be smooth sections
 with `∫ |σ - ρ|² dV ≤ C ∫ |∇σ|² dV`, and let `α` be a smooth one-form with `∇*α = 0`. If
@@ -227,44 +278,9 @@ theorem IsMetricCompatible.apply_eq_zero_of_forall_norm_sub_le (hcov : cov.IsMet
       C * ∫ x, cov.innerCovariantDerivative σ σ x ∂riemannianVolume I₀ M)
     (hα : cov.smoothFormalAdjoint (leviCivitaConnection I₀ M) α = 0) (hε₀ : 0 ≤ ε)
     (hε : n * ε * (C + 3) < 2)
-    (h : ∀ x, ‖α x - cov σ x‖ ≤ ε * (‖(σ - ρ) x‖ + ‖cov σ x‖)) : cov σ = 0 := by
-  have hE₀ := cov.innerCovariantDerivative_self_nonneg σ
-  -- The estimate at a point.
-  have hpt := sub_le_hilbertSchmidtInner_of_norm_sub_le hε₀ h
-  -- Integrate it, using that `α` is orthogonal to `∇σ`.
-  have hint := hcov.integral_inner_formalAdjoint α.contMDiff σ.contMDiff
-    isClosed_closure.isCompact
-  have hα₀ x : cov.formalAdjoint (leviCivitaConnection I₀ M) α x = 0 := by
-    rw [← smoothFormalAdjoint_apply, hα, ContMDiffSection.coe_zero, Pi.zero_apply]
-  simp only [hα₀, inner_zero_left, integral_zero] at hint
-  have hEc := (cov.contMDiff_innerCovariantDerivative σ.contMDiff σ.contMDiff).continuous
-  have hEi : Integrable (cov.innerCovariantDerivative σ σ) (riemannianVolume I₀ M) :=
-    hEc.integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hNi : Integrable (fun x ↦ ‖(σ - ρ) x‖ ^ 2) (riemannianVolume I₀ M) :=
-    ((σ - ρ).contMDiff.continuous.norm_bundle.pow 2).integrable_of_hasCompactSupport
-      (.of_compactSpace _)
-  have hαi : Integrable (fun x ↦ (α x).hilbertSchmidtInner (cov σ x)) (riemannianVolume I₀ M) :=
-    (α.contMDiff.hilbertSchmidtInner_bundle
-      (cov.contMDiff_covariantDerivative σ.contMDiff)).continuous.integrable_of_hasCompactSupport
-        (.of_compactSpace _)
-  have hmono := integral_mono (hEi.sub ((hNi.add (hEi.const_mul 3)).const_mul (n * ε / 2))) hαi hpt
-  have hsum : ∫ x, (cov.innerCovariantDerivative σ σ x -
-      n * ε / 2 * (‖(σ - ρ) x‖ ^ 2 + 3 * cov.innerCovariantDerivative σ σ x))
-        ∂riemannianVolume I₀ M = ∫ x, cov.innerCovariantDerivative σ σ x ∂riemannianVolume I₀ M -
-      n * ε / 2 * (∫ x, ‖(σ - ρ) x‖ ^ 2 ∂riemannianVolume I₀ M +
-        3 * ∫ x, cov.innerCovariantDerivative σ σ x ∂riemannianVolume I₀ M) := by
-    have hi : Integrable (fun x ↦ n * ε / 2 * (‖(σ - ρ) x‖ ^ 2 +
-        3 * cov.innerCovariantDerivative σ σ x)) (riemannianVolume I₀ M) :=
-      (hNi.add (hEi.const_mul 3)).const_mul _
-    rw [integral_sub hEi hi, integral_const_mul, integral_add hNi (hEi.const_mul 3),
-      integral_const_mul]
-  replace hmono := hsum.symm.trans_le (hmono.trans_eq hint.symm)
-  have hD₀ := cov.integral_innerCovariantDerivative_self_nonneg (riemannianVolume I₀ M) σ
-  set D := ∫ x, cov.innerCovariantDerivative σ σ x ∂riemannianVolume I₀ M
-  have hD : D = 0 := by
-    have h₁ := mul_le_mul_of_nonneg_left hC (by positivity : 0 ≤ n * ε / 2)
-    nlinarith
-  exact funext fun x ↦ (cov.innerCovariantDerivative_self_eq_zero_iff σ x).1 <| congrFun
-    ((hEc.ae_eq_iff_eq _ continuous_zero).1 ((integral_eq_zero_iff_of_nonneg hE₀ hEi).1 hD)) x
+    (h : ∀ x, ‖α x - cov σ x‖ ≤ ε * (‖(σ - ρ) x‖ + ‖cov σ x‖)) : cov σ = 0 :=
+  cov.apply_eq_zero_of_integral_hilbertSchmidtInner_eq_zero hC
+    (hcov.integral_hilbertSchmidtInner_eq_zero_of_smoothFormalAdjoint_eq_zero hα σ
+      (.inr σ.isClosed_tsupport.isCompact)) hε₀ hε h
 
 end CovariantDerivative

@@ -29,6 +29,7 @@ of the product is `∞` together with one of the summands.
 
 * `TauCeti.renyiDiv_prod`: additivity over binary products.
 * `TauCeti.renyiDiv_pi`: additivity over finite products, for dependent products.
+* `TauCeti.renyiDiv_pi_const`: the divergence of the laws of independent observations.
 
 ## References
 
@@ -85,5 +86,14 @@ theorem renyiDiv_pi {ι : Type u} [Fintype ι] {X : ι → Type v} [∀ i, Measu
         (Finset.prod_coe_sort s fun i ↦ hellingerIntegral α (P i) (Q i))
     rw [Finset.sum_insert ha, ← ih _ _ hs]
     exact renyiDiv_eq_add_of_hellingerIntegral_eq_mul (by rw [h, Finset.prod_insert ha, hs])
+
+/-- The Rényi divergence of the laws of independent observations indexed by a finite type `ι`, with
+common laws `P` and `Q`, is the number of observations times the divergence of `P` from `Q`, for
+every real order `α`. -/
+theorem renyiDiv_pi_const (ι : Type*) [Fintype ι] (α : ℝ) (P Q : Measure X)
+    [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :
+    renyiDiv α (Measure.pi fun _ : ι ↦ P) (Measure.pi fun _ : ι ↦ Q) =
+      Fintype.card ι * renyiDiv α P Q := by
+  simp [renyiDiv_pi]
 
 end TauCeti
