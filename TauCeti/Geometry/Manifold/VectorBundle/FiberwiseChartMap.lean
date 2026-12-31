@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.VectorBundle.Pullback
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import Mathlib.Topology.Homotopy.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.GraphTube
 import TauCeti.Data.Bundle.PartialEquiv
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.VariableBase
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.GraphTube
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
 import TauCeti.Geometry.Manifold.SmoothApprox.Graph
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
@@ -51,8 +51,6 @@ bundle.
 * `TauCeti.mem_fiberwiseChartMaps_pullback_self`,
   `TauCeti.exists_contMDiff_homotopic_mem_fiberwiseChartMaps_pullback`: a smooth map `u` lies in the
   set of `u^* TN`, and every continuous map lies in the set of `u^* TN` for some smooth `u`.
-* `TauCeti.exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target`: on a Riemannian target the
-  fibrewise charts can be taken to be exponential maps.
 * `TauCeti.mem_fiberwiseChartMaps_iff_exists_equiv`: a smooth map `u` lies in the set of `V`
   exactly when `V` is isomorphic to `u^* TN`.
 * `TauCeti.fiberwiseChartMaps_eq_of_mem`: two bundles whose sets have a common element have the same
@@ -132,10 +130,10 @@ section Pullback
 variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [FiniteDimensional ℝ F]
   [ContMDiffVectorBundle ∞ F V I] [IsManifold J ∞ N]
 
-/-- **A fibrewise chart around a smooth map identifies the bundles.** Let `Φ` be a smooth fibrewise
-chart defined on `V` whose target contains the graph of a smooth map `u : M → N`. Its derivative
-along the fibres, at the section of `V` corresponding to `u`, is an isomorphism of smooth vector
-bundles from `V` to `u^* TN`. -/
+/-- **A fibrewise chart around a smooth map identifies the bundles.** If the target of a smooth
+fibrewise chart `Φ` defined on `V` contains the graph of a smooth map `u : M → N`, then `V` and
+`u^* TN` are isomorphic smooth vector bundles. The isomorphism is constructed in the proof from the
+derivative of `Φ` along the fibres; the statement asserts only that one exists. -/
 theorem exists_equiv_pullback_tangentSpace
     {Φ : PartialDiffeomorph (I.prod 𝓘(ℝ, F)) (I.prod J) (TotalSpace F V) (M × N) ∞}
     (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) {u : C(M, N)} (hu : ContMDiff I J ∞ u)
@@ -211,38 +209,6 @@ section Cover
 variable [FiniteDimensional ℝ E] [T2Space M] [CompactSpace M] [IsManifold I ∞ M]
   [FiniteDimensional ℝ E'] [J.Boundaryless] [IsManifold J ∞ N] [T2Space N]
 
-section Riemannian
-
-variable [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsContMDiffRiemannianBundle J ∞ E' (fun y : N ↦ TangentSpace J y)]
-
-variable (I J) in
-/-- **The exponential charts cover.** Let `f` be a continuous map from a compact manifold to a
-Riemannian manifold without boundary. There are a smooth map `u` homotopic to `f` and a radius `r`
-such that the tangent balls of radius `r` at the points of a neighbourhood `U` of `u(M)` are normal
-domains, and `f x` lies in the image of the ball of radius `r` under `exp_{u x}` for all `x`. -/
-theorem exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target (f : C(M, N)) :
-    ∃ (u : C(M, N)) (hu : ContMDiff I J ∞ u) (U : Set N) (hU : IsOpen U) (r : ℝ)
-      (hr : ∀ q ∈ U, Manifold.IsNormalDomain J N q (Metric.ball 0 r)),
-      f.Homotopic u ∧ (∀ x, u x ∈ U) ∧
-        ∀ x, (x, f x) ∈ (Manifold.riemannianExpGraphTube hu hU hr).target := by
-  obtain ⟨r, hr₀, U, hU, hfU, hr⟩ := (isCompact_range
-    f.continuous).exists_pos_exists_isOpen_superset_forall_isNormalDomain_ball (I := J)
-  -- The pairs `(x, y)` with `y ∈ U` and `f x ∈ exp_y (B(0, r))`.
-  have hW : IsOpen {p : M × N | p.2 ∈ U ∧ f p.1 ∈ Manifold.riemannianExp J N p.2 ''
-      Metric.ball 0 r} :=
-    (Manifold.isOpen_setOf_mem_riemannianExp_image_ball hU (fun q hq ↦ (hr q hq).subset_expDomain)
-      fun q hq ↦ (hr q hq).isLocalDiffeomorphOn).preimage
-        (f := fun p : M × N ↦ (p.2, f p.1)) (by fun_prop)
-  obtain ⟨u, hu, K, hK⟩ := f.exists_contMDiff_homotopy_forall_prodMk_mem I J ⊤ hW fun x ↦
-    ⟨hfU (mem_range_self x), 0, Metric.mem_ball_self hr₀, Manifold.riemannianExp_zero _⟩
-  have huK (x : M) : u x ∈ U ∧ f x ∈ Manifold.riemannianExp J N (u x) '' Metric.ball 0 r :=
-    K.apply_one x ▸ hK 1 x
-  exact ⟨u, hu, U, hU, r, hr, ⟨K⟩, fun x ↦ (huK x).1, fun x ↦
-    (Manifold.mem_riemannianExpGraphTube_target hr hu hU).2 (huK x)⟩
-
-end Riemannian
-
 variable [SigmaCompactSpace N]
 
 variable (I J) in
@@ -258,7 +224,7 @@ theorem exists_contMDiff_homotopic_mem_fiberwiseChartMaps_pullback (f : C(M, N))
   have : IsContMDiffRiemannianBundle J ∞ E' (fun y : N ↦ TangentSpace J y) :=
     Bundle.instIsContMDiffRiemannianBundle m
   obtain ⟨u, hu, U, hU, r, hr, hfu, -, h⟩ :=
-    exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target I J f
+    Manifold.exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target I J f
   exact ⟨u, hu, hfu, _, fun z _ ↦ by rw [Manifold.riemannianExpGraphTube_apply], h⟩
 
 omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in

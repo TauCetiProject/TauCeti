@@ -19,18 +19,17 @@ on `N`, the exponential chart `ξ ↦ (x ↦ exp_{u x} (ξ x))` belongs to its a
 
 This file shows that these manifolds together describe all the `W^{1,p}` maps from `M` to `N`. Every
 `W^{1,p}` map is an element of the manifold of `u^* TN` for a smooth map `u` homotopic to it, and in
-fact lies in the image of the exponential chart at `u`. Two of the manifolds with a common element
-have the same elements and the same structure of Banach manifold. An element of a manifold can be
-replaced by any homotopic `W^{1,p}` map. So the set of all `W^{1,p}` maps from `M` to `N` is the
-disjoint union of the manifolds for the bundles `u^* TN`, each of which is a union of homotopy
-classes.
+fact lies in the image of an exponential chart at `u`
+(`TauCeti.SobolevSection.exists_contMDiff_homotopic_mem_expChart_target`). Two of the manifolds with
+a common element have the same elements and the same structure of Banach manifold. An element of a
+manifold can be replaced by any homotopic `W^{1,p}` map. So the set of all `W^{1,p}` maps from `M`
+to `N` is the disjoint union of the manifolds for the bundles `u^* TN`, each of which is a union of
+homotopy classes.
 
 ## Main results
 
 * `TauCeti.SobolevMapSpace.exists_mem_atlas_symm_eq_expChart`: the exponential chart at `u` is the
   inverse of a chart of the manifold for `u^* TN`.
-* `TauCeti.SobolevSection.exists_contMDiff_homotopic_mem_expChart_target`: the exponential charts at
-  smooth maps cover all the `W^{1,p}` maps.
 * `TauCeti.SobolevMapSpace.exists_contMDiff_homotopic_forall_exists_coe_eq`: the manifolds for the
   bundles `u^* TN` cover all the `W^{1,p}` maps.
 * `TauCeti.SobolevMapSpace.exists_coe_eq_of_contMDiff`: a smooth map `u` is an element of the
@@ -104,24 +103,6 @@ theorem SobolevMapSpace.exists_mem_atlas_symm_eq_expChart {u : C(M, N)}
   · rw [htarget, expChart_eq_mapChart, chart_target, mapChart_source]
   · rw [← OpenPartialHomeomorph.coe_toPartialEquiv_symm, h₁, expChart_eq_mapChart]
     exact coe_chart_symm hproj (htarget ▸ hξ)
-
-/-- **The exponential charts cover.** Let `p` be above the dimension of the closed manifold `M`.
-Every `W^{1,p}` map `f : M → N` is homotopic to a smooth map `u` such that `f` lies in the image of
-an exponential chart at `u`. -/
-theorem SobolevSection.exists_contMDiff_homotopic_mem_expChart_target [T2Space M] [CompactSpace M]
-    (hp : (finrank ℝ E : ℝ≥0∞) < p) {f : C(M, N)} (hf : IsSobolevMap 𝓘(ℝ, E) J p f) :
-    ∃ (u : C(M, N)) (hu : ContMDiff 𝓘(ℝ, E) J ∞ u) (U : Set N) (hU : IsOpen U) (r : ℝ)
-      (hr : ∀ q ∈ U, Manifold.IsNormalDomain J N q (Metric.ball 0 r)),
-      f.Homotopic u ∧ (∀ x, u x ∈ U) ∧
-        ∀ A : FiniteBundleAtlas E M E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)),
-          ⇑f ∈ (expChart (A := A) hu (.of_finrank_lt hp) hU hr).target := by
-  obtain ⟨u, hu, U, hU, r, hr, hfu, huU, h⟩ :=
-    exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target 𝓘(ℝ, E) J f
-  refine ⟨u, hu, U, hU, r, hr, hfu, huU, fun A ↦ ?_⟩
-  have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) 𝓘(ℝ, E) :=
-    Bundle.Pullback.contMDiffVectorBundle hu
-  rw [expChart_eq_mapChart, mapChart_target]
-  exact ⟨hf, h⟩
 
 end Exponential
 

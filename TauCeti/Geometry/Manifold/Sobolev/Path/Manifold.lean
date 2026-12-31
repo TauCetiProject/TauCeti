@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.Sobolev.Path.Chart
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import TauCeti.Geometry.Manifold.ChartedSpace.Core
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
@@ -126,15 +127,8 @@ theorem mem_atlas_iff
     {e : OpenPartialHomeomorph (SobolevPathSpace J hp x y) (SobolevPath p E)} :
     e ∈ atlas (SobolevPath p E) (SobolevPathSpace J hp x y) ↔
       ∃ (Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)) (h : IsPathTube J x y Θ),
-        e.toPartialEquiv = h.sobolevChart hp := by
-  -- `ChartedSpaceCore.toChartedSpace` has no lemma describing its atlas, so unfold it.
-  change e ∈ ⋃ (e' : _) (he : e' ∈ (chartedSpaceCore J hp x y).atlas), {_} ↔ _
-  simp only [mem_iUnion, mem_singleton_iff]
-  constructor
-  · rintro ⟨_, ⟨Θ, h, rfl⟩, rfl⟩
-    exact ⟨Θ, h, rfl⟩
-  · rintro ⟨Θ, h, he⟩
-    exact ⟨_, ⟨Θ, h, rfl⟩, OpenPartialHomeomorph.toPartialEquiv_injective he⟩
+        e.toPartialEquiv = h.sobolevChart hp :=
+  (chartedSpaceCore J hp x y).mem_atlas_iff
 
 /-- The preferred chart at a path is the chart of its preferred tube. -/
 theorem toPartialEquiv_chartAt (β : SobolevPathSpace J hp x y) :
@@ -152,10 +146,8 @@ theorem _root_.TauCeti.IsPathTube.exists_mem_atlas_toPartialEquiv_eq
 /-- The domain of the chart of every tube from `x` to `y` is open. -/
 theorem _root_.TauCeti.IsPathTube.isOpen_sobolevChart_source
     {Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × N)} (h : IsPathTube J x y Θ) :
-    IsOpen (h.sobolevChart hp).source := by
-  obtain ⟨e, -, he⟩ := h.exists_mem_atlas_toPartialEquiv_eq (hp := hp)
-  rw [← he]
-  exact e.open_source
+    IsOpen (h.sobolevChart hp).source :=
+  (chartedSpaceCore J hp x y).open_source' ⟨Θ, h, rfl⟩
 
 /-- **The space of Sobolev paths from `x` to `y` is a smooth Banach manifold.** -/
 instance instIsManifold :

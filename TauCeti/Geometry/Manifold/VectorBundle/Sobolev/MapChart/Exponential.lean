@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.GraphTube
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.MapChart.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
@@ -60,6 +61,8 @@ neighbourhood of `u(M)`
 * `TauCeti.SobolevSection.exists_bijOn_riemannianExp_toSection`: for some radius `r > 0`, the map
   `ξ ↦ (x ↦ exp_{u x} (ξ x))` is a bijection from the sections of pointwise norm less than `r` onto
   the Sobolev maps with graph in an open neighbourhood of the graph of `u`.
+* `TauCeti.SobolevSection.exists_contMDiff_homotopic_mem_expChart_target`: the exponential charts at
+  smooth maps cover all the `W^{1,p}` maps, for `p` above the dimension of `M`.
 
 ## References
 
@@ -299,6 +302,25 @@ theorem tendsto_nhds_of_eventually_coe_eq_expChart [T2Space M] (huU : ∀ x, u x
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
   exact tendsto_nhds_of_eventually_coe_eq_mapChart h _ _ (zero_mem_expChart_source hu h hU hr huU)
     hξ (expChart_zero hu h hU hr).symm hv
+
+/-- **The exponential charts cover.** Let `p` be above the dimension of the closed manifold `M`.
+Every `W^{1,p}` map `f : M → N` is homotopic to a smooth map `u` such that `f` lies in the image of
+an exponential chart at `u`. -/
+theorem exists_contMDiff_homotopic_mem_expChart_target [IsManifold 𝓘(ℝ, E) ∞ M]
+    [T2Space M] [CompactSpace M]
+    (hp : (finrank ℝ E : ℝ≥0∞) < p) {f : C(M, N)} (hf : IsSobolevMap 𝓘(ℝ, E) J p f) :
+    ∃ (u : C(M, N)) (hu : ContMDiff 𝓘(ℝ, E) J ∞ u) (U : Set N) (hU : IsOpen U) (r : ℝ)
+      (hr : ∀ q ∈ U, Manifold.IsNormalDomain J N q (Metric.ball 0 r)),
+      f.Homotopic u ∧ (∀ x, u x ∈ U) ∧
+        ∀ A : FiniteBundleAtlas E M E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)),
+          ⇑f ∈ (expChart (A := A) hu (.of_finrank_lt hp) hU hr).target := by
+  obtain ⟨u, hu, U, hU, r, hr, hfu, huU, h⟩ :=
+    Manifold.exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target 𝓘(ℝ, E) J f
+  refine ⟨u, hu, U, hU, r, hr, hfu, huU, fun A ↦ ?_⟩
+  have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) 𝓘(ℝ, E) :=
+    Bundle.Pullback.contMDiffVectorBundle hu
+  rw [expChart_eq_mapChart, mapChart_target]
+  exact ⟨hf, h⟩
 
 section Transition
 
