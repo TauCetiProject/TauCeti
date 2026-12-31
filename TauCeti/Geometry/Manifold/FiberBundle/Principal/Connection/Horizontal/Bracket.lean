@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizon
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature
 public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Curvature
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Flat
 
 /-!
 # Brackets of horizontal lifts and the curvature of a principal connection
@@ -26,17 +27,19 @@ proves the **horizontal-field identity**
 (`TauCeti.PrincipalBundle.IsConnectionForm.mlieBracket_horizontalLiftField`): the curvature measures
 the failure of the horizontal lift to preserve brackets, and the defect is vertical.
 
-**The vertical part of a bracket.** If `V` and `W` are vector fields on the total space,
-differentiable at `x` and horizontal near `x`, the invariant formula for the exterior derivative
-gives `A ([V, W] x) = -dA (V x, W x)`, and on horizontal vectors `F_A` is `dA`; so
-`A ([V, W] x) = -F_A (V x, W x)`
-(`TauCeti.PrincipalBundle.apply_mlieBracket_eq_neg_gaugeCurvature`). This only uses that `A`
-vanishes on `V` and `W`, so it holds for any bracket `β` defining the curvature.
+**The vertical part of a bracket.** If `A` is a smooth `𝔨`-valued one-form on any manifold, and
+`V` and `W` are vector fields differentiable at `x` on which `A` vanishes near `x`, the invariant
+formula for the exterior derivative gives `A ([V, W] x) = -dA (V x, W x)`, and on `ker A` the
+curvature `F_A` is `dA`; so `A ([V, W] x) = -F_A (V x, W x)`
+(`TauCeti.apply_mlieBracket_eq_neg_gaugeCurvature`). This only uses that `A` vanishes on `V` and
+`W`, so it holds for any bracket `β` defining the curvature. For a connection form, this applies to
+fields that are horizontal near `x`.
 
 **The vertical part of a vector.** For a connection form, the vertical part of a tangent vector
 `v` along `ker A` is the fundamental vector `(A v)♯`, that is, `v = h (dπ v) + (A v)♯` for the
 horizontal lift `h` (`IsConnectionForm.rightFundamentalVectorField_apply_eq_sub_horizontalLift`,
-in the namespace `TauCeti.PrincipalBundle`).
+in the namespace `TauCeti.PrincipalBundle`, proved in
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Basic`).
 
 **The two curvatures.** The curvature of the Ehresmann connection `ker A`
 (`TauCeti.IsEhresmannConnection.curvature`) takes values in the vertical spaces, and is
@@ -47,18 +50,18 @@ minus the fundamental vector of the curvature form on horizontal lifts,
 
 (`TauCeti.PrincipalBundle.IsConnectionForm.coe_curvature_isEhresmannConnection`). Since `F_A` is
 horizontal and `ξ ↦ ξ♯ x` is injective, the two curvatures vanish at the same points
-(`IsConnectionForm.curvature_isEhresmannConnection_eq_zero_iff_gaugeCurvature_val_eq_zero` and
-`IsConnectionForm.curvature_isEhresmannConnection_eq_zero_iff_gaugeCurvature_eq_zero`). The
+(`IsConnectionForm.curvature_isEhresmannConnection_eq_zero_iff_gaugeCurvature_val_eq_zero`). The
+global version
+(`IsConnectionForm.curvature_isEhresmannConnection_eq_zero_iff_gaugeCurvature_eq_zero`) chains the
+two existing characterisations of flatness by involutivity of `ker A`. The
 horizontal-field identity is the Ehresmann-level formula `K (X, Y) = [X^h, Y^h] - [X, Y]^h`
 (`TauCeti.IsEhresmannConnection.coe_curvature_eq_mlieBracket_horizontalLiftField_sub`) read
 through this comparison.
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.apply_mlieBracket_eq_neg_gaugeCurvature`: `A ([V, W]) = -F_A (V, W)`
-  for vector fields horizontal near a point.
-* `IsConnectionForm.rightFundamentalVectorField_apply_eq_sub_horizontalLift`:
-  `(A v)♯ = v - h (dπ v)`.
+* `TauCeti.apply_mlieBracket_eq_neg_gaugeCurvature`: `A ([V, W]) = -F_A (V, W)` for vector fields
+  in the kernel of a one-form `A` near a point.
 * `TauCeti.PrincipalBundle.IsConnectionForm.coe_curvature_isEhresmannConnection`: the curvature of
   the Ehresmann connection `ker A` is `K_x (u, v) = -(F_A (h u, h v))♯`.
 * `IsConnectionForm.curvature_isEhresmannConnection_eq_zero_iff_gaugeCurvature_eq_zero`: the
@@ -69,7 +72,9 @@ through this comparison.
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
-  Chapter II, §5, Corollary 5.3 (`Ω (X, Y) = -ω ([X, Y])` for horizontal vector fields).
+  Chapter II, §5, Corollary 5.3 (`ω ([X, Y]) = -2 Ω (X, Y)` for horizontal vector fields; the
+  factor `2` comes from the convention `dω (X, Y) = ½ (X ω (Y) - Y ω (X) - ω ([X, Y]))` of
+  Ch. I, Prop. 3.11, so with the convention used here the identity reads `A [V, W] = -F_A (V, W)`).
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
   §11.2 and the proof of Theorem 11.2, p. 101 (the curvature of a principal connection as the
   vertical part of the bracket of horizontal fields).
@@ -83,7 +88,31 @@ open Bundle Filter Manifold VectorField
 open scoped ContDiff Manifold Topology
 open TauCeti.ManifoldTotalSpace (proj)
 
-namespace TauCeti.PrincipalBundle
+namespace TauCeti
+
+section General
+
+variable {E H M 𝔨 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I 2 M] [NormedAddCommGroup 𝔨] [NormedSpace ℝ 𝔨] (β : 𝔨 →L[ℝ] 𝔨 →L[ℝ] 𝔨)
+
+/-- **The value of a one-form on a bracket of fields in its kernel is minus the curvature.** If the
+vector fields `V` and `W` are differentiable at `x` and the `𝔨`-valued one-form `A` vanishes on
+them near `x`, then `A ([V, W] x) = -F_A (V x, W x)`, for the curvature `F_A` defined with any
+bracket `β`. -/
+theorem apply_mlieBracket_eq_neg_gaugeCurvature {A : SmoothForm I M 𝔨 1}
+    {V W : Π y : M, TangentSpace I y} {x : M}
+    (hV : MDifferentiableAt I I.tangent (fun y ↦ (V y : TangentBundle I M)) x)
+    (hW : MDifferentiableAt I I.tangent (fun y ↦ (W y : TangentBundle I M)) x)
+    (hVA : ∀ᶠ y in 𝓝 x, A.val y ![V y] = 0) (hWA : ∀ᶠ y in 𝓝 x, A.val y ![W y] = 0) :
+    A.val x ![mlieBracket I V W x] = -(gaugeCurvature β A).val x ![V x, W x] := by
+  rw [gaugeCurvature_val_eq_mextDeriv_of_apply_eq_zero β A hVA.self_of_nhds]
+  exact RoughForm.apply_mlieBracket_eq_neg_mextDeriv_of_eventually_eq_zero (A.mdifferentiableAt x)
+    hV hW hVA hWA
+
+end General
+
+namespace PrincipalBundle
 
 variable {B G : Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
@@ -97,39 +126,10 @@ variable {B G : Type*}
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (β : EG →L[ℝ] EG →L[ℝ] EG)
 
-/-- **The connection value of a bracket of horizontal fields is minus the curvature.** If the
-vector fields `V` and `W` on the total space are differentiable at `x` and horizontal for `A` near
-`x`, then `A ([V, W] x) = -F_A (V x, W x)`, for the curvature `F_A` defined with any bracket `β`. -/
-theorem apply_mlieBracket_eq_neg_gaugeCurvature {V W : Π y : ManifoldTotalSpace G P,
-      TangentSpace (IB.prod IG) y} {x : ManifoldTotalSpace G P}
-    (hV : MDifferentiableAt (IB.prod IG) (IB.prod IG).tangent
-      (fun y ↦ (V y : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P))) x)
-    (hW : MDifferentiableAt (IB.prod IG) (IB.prod IG).tangent
-      (fun y ↦ (W y : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P))) x)
-    (hVA : ∀ᶠ y in 𝓝 x, V y ∈ horizontalDistribution A y)
-    (hWA : ∀ᶠ y in 𝓝 x, W y ∈ horizontalDistribution A y) :
-    A.val x ![mlieBracket (IB.prod IG) V W x] = -(gaugeCurvature β A).val x ![V x, W x] := by
-  rw [gaugeCurvature_val_eq_mextDeriv_of_apply_eq_zero β A
-    (mem_horizontalDistribution.1 hVA.self_of_nhds)]
-  exact RoughForm.apply_mlieBracket_eq_neg_mextDeriv_of_eventually_eq_zero (A.mdifferentiableAt x)
-    hV hW (hVA.mono fun _ ↦ mem_horizontalDistribution.1)
-    (hWA.mono fun _ ↦ mem_horizontalDistribution.1)
-
 namespace IsConnectionForm
 
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [FiniteDimensional ℝ EB]
   [FiniteDimensional ℝ EG]
-
-/-- **The vertical part of a tangent vector is the fundamental vector of its connection value.** For
-a connection form `A` and the horizontal lift `h` of its Ehresmann connection `ker A`, every
-tangent vector `v` at `x` satisfies `(A v)♯ = v - h (dπ v)`. -/
-theorem rightFundamentalVectorField_apply_eq_sub_horizontalLift (hA : IsConnectionForm A)
-    (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x) :
-    rightFundamentalVectorField (I := IG) (G := G) (IB.prod IG) (A.val x ![v]) x =
-      v - hA.isEhresmannConnection.horizontalLift x
-        (mfderiv (IB.prod IG) IB (proj G P) x v) := by
-  have h := hA.isEhresmannConnection.rightFundamentalVectorField_connectionForm_apply x v
-  rwa [hA.connectionForm_isEhresmannConnection] at h
 
 /-- **The curvature of the Ehresmann connection of a connection form.** For a connection form `A`,
 the curvature at `x` of the Ehresmann connection `ker A` on two tangent vectors `u` and `v` of the
@@ -166,7 +166,9 @@ theorem coe_curvature_isEhresmannConnection (hA : IsConnectionForm A)
   have hK := hD.coe_curvature_mfderiv_apply (n := ∞) (by simp) hVd hWd hVA hWA
   rw [hVx, hWx, hD.mfderiv_horizontalLift, hD.mfderiv_horizontalLift, hD.projection_ker_apply,
     ← hA.rightFundamentalVectorField_apply_eq_sub_horizontalLift,
-    apply_mlieBracket_eq_neg_gaugeCurvature β hVd hWd hVA hWA, hVx, hWx] at hK
+    apply_mlieBracket_eq_neg_gaugeCurvature β hVd hWd
+      (hVA.mono fun _ ↦ mem_horizontalDistribution.1)
+      (hWA.mono fun _ ↦ mem_horizontalDistribution.1), hVx, hWx] at hK
   exact hK.trans (congrFun (rightFundamentalVectorField_neg _) x)
 
 /-- **The horizontal-field identity.** For a connection form `A` with curvature `F_A`, and vector
@@ -235,14 +237,17 @@ theorem curvature_isEhresmannConnection_eq_zero_iff_gaugeCurvature_val_eq_zero
 
 /-- **The Ehresmann connection of a connection form is flat exactly when the connection is.** For a
 connection form `A`, the curvature of the Ehresmann connection `ker A` vanishes exactly when the
-curvature form `F_A` does. -/
+curvature form `F_A` does. Both are equivalent to involutivity of `ker A`
+(`TauCeti.IsEhresmannConnection.isInvolutiveDistribution_iff_curvature_eq_zero` and
+`TauCeti.PrincipalBundle.IsConnectionForm.isInvolutiveDistribution_horizontalDistribution_iff`). -/
 theorem curvature_isEhresmannConnection_eq_zero_iff_gaugeCurvature_eq_zero
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A) :
-    hA.isEhresmannConnection.curvature = 0 ↔ gaugeCurvature β A = 0 := by
-  rw [funext_iff, Subtype.ext_iff, funext_iff]
-  exact forall_congr'
-    (hA.curvature_isEhresmannConnection_eq_zero_iff_gaugeCurvature_val_eq_zero β hβ)
+    hA.isEhresmannConnection.curvature = 0 ↔ gaugeCurvature β A = 0 :=
+  (hA.isEhresmannConnection.isInvolutiveDistribution_iff_curvature_eq_zero (by simp)).symm.trans
+    (hA.isInvolutiveDistribution_horizontalDistribution_iff hβ)
 
 end IsConnectionForm
 
-end TauCeti.PrincipalBundle
+end PrincipalBundle
+
+end TauCeti
