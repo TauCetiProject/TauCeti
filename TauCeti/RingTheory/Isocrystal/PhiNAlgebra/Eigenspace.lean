@@ -65,10 +65,13 @@ variable {E L : Type*} [CommRing E] [CommRing L] [Algebra E L] {σ : L ≃ₐ[E]
 noncomputable def tensorFrobenius : S ⊗[L] M →ₛₗ[(σ : L →+* L)] S ⊗[L] M :=
   TensorProduct.map P.semilinearFrobenius Φ
 
+theorem tensorFrobenius_def :
+    P.tensorFrobenius Φ = TensorProduct.map P.semilinearFrobenius Φ := (rfl)
+
 @[simp]
 theorem tensorFrobenius_tmul (s : S) (m : M) :
     P.tensorFrobenius Φ (s ⊗ₜ m) = P.frobenius s ⊗ₜ Φ m := by
-  simp [tensorFrobenius]
+  simp [tensorFrobenius_def]
 
 /-- The diagonal monodromy `N_S ⊗ 1 + 1 ⊗ N_M` on `S ⊗[L] M`. -/
 noncomputable def tensorMonodromy : Module.End L (S ⊗[L] M) :=
@@ -79,7 +82,8 @@ theorem tensorMonodromy_def :
 
 @[simp]
 theorem tensorMonodromy_tmul (s : S) (m : M) :
-    P.tensorMonodromy N (s ⊗ₜ m) = P.monodromy s ⊗ₜ m + s ⊗ₜ N m := (rfl)
+    P.tensorMonodromy N (s ⊗ₜ m) = P.monodromy s ⊗ₜ m + s ⊗ₜ N m := by
+  simp [tensorMonodromy_def]
 
 /-- The diagonal Frobenius is semilinear over the Frobenius of `S`. -/
 theorem tensorFrobenius_smul (s : S) (x : S ⊗[L] M) :
@@ -102,7 +106,7 @@ theorem tensorMonodromy_smul (s : S) (x : S ⊗[L] M) :
 
 /-- If the monodromies of `S` and of `M` are both zero, so is the diagonal one. -/
 @[simp]
-theorem tensorMonodromy_ofFrobenius_zero (φ₀ : S →+* S)
+theorem tensorMonodromy_ofFrobenius_zero {φ₀ : S →+* S}
     (hφ₀ : ∀ a : L, φ₀ (algebraMap L S a) = algebraMap L S (σ a)) :
     (ofFrobenius c φ₀ hφ₀).tensorMonodromy (0 : Module.End L M) = 0 := by
   simp [tensorMonodromy_def]

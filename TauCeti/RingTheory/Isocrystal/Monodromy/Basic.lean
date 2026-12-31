@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.RingTheory.WittVector.Isocrystal
 import TauCeti.LinearAlgebra.Charpoly.Projective
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.WittVector.FractionRing
 
@@ -42,8 +43,8 @@ nilpotent.
   with `k ≥ 1` forces `a = 0`, then `N.charpoly = X ^ dim V` and `N ^ dim V = 0`.
 * `TauCeti.pow_finrank_eq_zero_of_frobenius_monodromy_of_valuation`: the same conclusion over a
   field when `σ` preserves a valuation `v` with `v c ≠ 1`.
-* `TauCeti.pow_finrank_eq_zero_of_frobenius_monodromy_of_isAlgebraic`: the same conclusion over an
-  algebraic extension `L / E` when `σ` is an `E`-automorphism and `c ∈ E` is not a root of unity.
+* `TauCeti.pow_finrank_eq_zero_of_frobenius_monodromy_of_isAlgebraic`: the same conclusion over a
+  domain `L` algebraic over `E` when `σ` is an `E`-automorphism and `c ∈ E` is not a root of unity.
 * `TauCeti.pow_finrank_eq_zero_of_isocrystal_monodromy`: on a finite-dimensional isocrystal over
   the fraction field `K(p, k)` of `W(k)` in the sense of Mathlib's `WittVector.Isocrystal`, every
   linear `N` with `N Φ = p Φ N` satisfies `N ^ dim V = 0`. The input over `K(p, k)` is
@@ -57,7 +58,7 @@ nilpotent.
 
 public section
 
-open Module Polynomial
+open Module Module.End Polynomial
 
 namespace TauCeti
 
@@ -134,35 +135,34 @@ end Valuation
 
 section Algebraic
 
-variable {E L V : Type*} [CommRing E] [Field L] [Algebra E L] [FaithfulSMul E L]
-  [Algebra.IsAlgebraic E L] [AddCommGroup V] [Module L V] [FiniteDimensional L V]
+variable {E L V : Type*} [CommRing E] [CommRing L] [IsDomain L] [Algebra E L]
+  [FaithfulSMul E L] [Algebra.IsAlgebraic E L] [AddCommGroup V] [Module L V] [Module.Free L V]
+  [Module.Finite L V]
   {σ : L ≃ₐ[E] L} {σ' : L →+* L} [RingHomInvPair (σ : L →+* L) σ']
   [RingHomInvPair σ' (σ : L →+* L)] {φ : V ≃ₛₗ[(σ : L →+* L)] V} {N : Module.End L V} {e : E}
 
-/-- **Nilpotence of monodromy** over an algebraic extension. Let `L / E` be algebraic, let `φ` be an
-automorphism of a finite-dimensional `L`-vector space `V`, semilinear over an `E`-automorphism of
-`L`, and let `N` be an endomorphism with `N φ = e φ N`, where `e ∈ E` is not a root of unity. Then
-`N ^ dim V = 0`. This applies to the maximal unramified extension of `ℚ_p`, with `e = p`. -/
+/-- **Nilpotence of monodromy** over an algebraic extension. Let `L` be a domain algebraic over a
+subring `E`, let `φ` be an automorphism of a finite free `L`-module `V`, semilinear over an
+`E`-automorphism of `L`, and let `N` be an endomorphism with `N φ = e φ N`, where `e ∈ E` is not a
+root of unity. Then `N ^ dim V = 0`. This applies to the maximal unramified extension of `ℚ_p`, with
+`e = p`. -/
 theorem pow_finrank_eq_zero_of_frobenius_monodromy_of_isAlgebraic (he : ¬IsOfFinOrder e)
     (hN : ∀ x, N (φ x) = algebraMap E L e • φ (N x)) : N ^ finrank L V = 0 :=
   pow_finrank_eq_zero_of_frobenius_monodromy hN fun a k hk ha ↦ by
     by_contra ha0
-    -- `a` is fixed by some power `σ ^ n`, so iterating the equation gives `a e ^ (k n) = a`.
+    -- `σ⁻¹ a = e ^ k a`, and `a` is fixed by some power `σ⁻¹ ^ n`, so `e ^ (k n) a = a`.
     obtain ⟨n, hn, hfix⟩ := (Algebra.IsAlgebraic.isAlgebraic (R := E) a)
-      |>.exists_pow_apply_eq_self_of_algEquiv σ
-    have hiter (i : ℕ) : (σ ^ i) a * algebraMap E L e ^ (k * i) = a := by
-      induction i with
-      | zero => simp
-      | succ i ih =>
-        have h := congrArg (σ ^ i) ha
-        rw [map_mul, map_pow, AlgEquiv.commutes] at h
-        rw [pow_succ, AlgEquiv.mul_apply, Nat.mul_succ, add_comm, pow_add, ← mul_assoc]
-        exact (congrArg (· * _) h).trans ih
-    have h := hiter n
-    rw [hfix, ← map_pow] at h
+      |>.exists_pow_apply_eq_self_of_algEquiv σ.symm
+    have hsymm : σ.symm.toLinearMap a = e ^ k • a := by
+      rw [AlgEquiv.toLinearMap_apply, AlgEquiv.symm_apply_eq, map_smul, Algebra.smul_def, map_pow,
+        mul_comm]
+      exact ha.symm
+    have h := pow_apply_of_eq_smul hsymm n
+    rw [← AlgEquiv.pow_toLinearMap, AlgEquiv.toLinearMap_apply, hfix, ← pow_mul,
+      Algebra.smul_def] at h
     refine he (isOfFinOrder_iff_pow_eq_one.2 ⟨k * n, by positivity, ?_⟩)
     exact FaithfulSMul.algebraMap_injective E L <| by
-      rw [map_one, mul_left_cancel₀ ha0 (h.trans (mul_one a).symm)]
+      rw [map_one, mul_right_cancel₀ ha0 (h.symm.trans (one_mul a).symm)]
 
 end Algebraic
 

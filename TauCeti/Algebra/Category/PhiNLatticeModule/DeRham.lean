@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Tower
 public import TauCeti.NumberTheory.LocalField.Unramified.Maximal
 public import TauCeti.RingTheory.Perfectoid.BDeRham.AlgebraicClosure
 public import TauCeti.RingTheory.Perfectoid.BDeRham.PadicComplex
+import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 
 /-!
 # Filtered `(φ, N)`-modules over `ℂ_p`
@@ -94,10 +95,8 @@ variable {p}
 
 /-- **The monodromy of a filtered `(φ, N)`-module over `ℂ_p` is nilpotent.** -/
 theorem isNilpotent_monodromy (M : DeRhamPhiNModule.{u} p) : IsNilpotent M.monodromy :=
-  PhiNLatticeModule.isNilpotent_monodromy (e := (p : ℚ_[p])) (fun h ↦ by
-    obtain ⟨n, hn, hp⟩ := isOfFinOrder_iff_pow_eq_one.1 h
-    exact (Nat.one_lt_pow hn.ne' (Fact.out : p.Prime).one_lt).ne' (mod_cast hp))
-    (map_natCast _ p) M
+  PhiNLatticeModule.isNilpotent_monodromy (e := (p : ℚ_[p]))
+    (mt isOfFinOrder_natCast_iff.1 (Fact.out : p.Prime).ne_one) (map_natCast _ p) M
 
 variable {K : IntermediateField ℚ_[p] (PadicAlgCl p)} {D D' : Type*} [AddCommGroup D]
   [Module K D] [AddCommGroup D'] [Module K D']

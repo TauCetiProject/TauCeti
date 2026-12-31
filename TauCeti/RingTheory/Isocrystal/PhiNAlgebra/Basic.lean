@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Derivation
-public import Mathlib.RingTheory.Derivation.Basic
 
 /-!
 # `(φ, N)`-algebras
@@ -88,6 +87,7 @@ section FixedSubalgebra
 variable [Algebra E S] [IsScalarTower E L S]
 
 /-- The Frobenius fixes the coefficients `E`, as `σ` does. -/
+@[simp]
 theorem frobenius_algebraMap_coeff (e : E) : P.frobenius (algebraMap E S e) = algebraMap E S e := by
   rw [IsScalarTower.algebraMap_apply E L S, frobenius_algebraMap, AlgEquiv.commutes]
 
@@ -110,10 +110,10 @@ end FixedSubalgebra
 
 section Constructions
 
-variable {S₀ : Type*} [CommRing S₀] [Algebra L S₀] (φ₀ : S₀ →+* S₀)
+variable {S₀ : Type*} [CommRing S₀] [Algebra L S₀] {φ₀ : S₀ →+* S₀}
   (hφ₀ : ∀ a : L, φ₀ (algebraMap L S₀ a) = algebraMap L S₀ (σ a))
 
-variable (c) in
+variable (c φ₀) in
 /-- An `L`-algebra with a `σ`-semilinear endomorphism, as a `(φ, N)`-algebra with zero monodromy.
 The ring of crystalline periods is one. -/
 def ofFrobenius : PhiNAlgebra σ c S₀ where
@@ -128,7 +128,7 @@ theorem ofFrobenius_frobenius : (ofFrobenius c φ₀ hφ₀).frobenius = φ₀ :
 @[simp]
 theorem ofFrobenius_monodromy : (ofFrobenius c φ₀ hφ₀).monodromy = 0 := (rfl)
 
-variable (c) in
+variable (c φ₀) in
 /-- **Adjoining a logarithm.** For an `L`-algebra `S₀` with a `σ`-semilinear endomorphism `φ₀`, the
 polynomial ring `S₀[X]` is a `(φ, N)`-algebra with `φ` extending `φ₀` by `φ(X) = c X`, and
 `N = -d/dX`. This is Fontaine's presentation `B_st = B_cris[u]`, with `c = p`. -/

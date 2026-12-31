@@ -23,10 +23,12 @@ filtered `(φ, N)`-modules over `C`, whose value is the space of global sections
 on the Fargues–Fontaine curve attached to `M`. Here `S` is any `(φ, N)`-algebra with a map to
 `B`; the ring `B_st` itself is not constructed in this file.
 
-When the lattice is stable under the monodromy, as is the standard lattice `B_dR⁺ ⊗ M`
-(`TauCeti.baseChange_mem_standardLattice`), the horizontal lift `exp(u N)` identifies `V(M)` with
-the semistable sections of the module obtained from `M` by setting the monodromy to zero: up to
-isomorphism, `V_st(M)` then depends only on the underlying isocrystal and the lattice.
+Suppose that `S`, `A` and `B` are `ℚ`-algebras, that the monodromy `N` of `M` is nilpotent, and that
+`u ∈ S` satisfies `N u = -1` and `φ u = c u` and has image in `B` coming from `A`, as for the
+logarithm `u ∈ B_st`. When the lattice is stable under the monodromy, as is the standard lattice
+`B_dR⁺ ⊗ M` (`LinearMap.baseChange_mem_standardLattice`), the horizontal lift `exp(u N)` identifies
+`V(M)` with the semistable sections of the module obtained from `M` by setting the monodromy to
+zero: up to isomorphism, `V_st(M)` then depends only on the underlying isocrystal and the lattice.
 
 The nilpotence of the monodromy, which the horizontal lift requires, is automatic for filtered
 `(φ, N)`-modules over `ℂ_p` (`TauCeti.DeRhamPhiNModule.isNilpotent_monodromy`), and more generally
@@ -88,27 +90,26 @@ theorem mem_semistableSections_iff {M : PhiNLatticeModule.{u} σ c A B} {x : S �
 /-- The map of semistable sections induced by a morphism. -/
 noncomputable def semistableSectionsMap {M M' : PhiNLatticeModule.{u} σ c A B} (f : M ⟶ M') :
     semistableSections P ι M →ₗ[E] semistableSections P ι M' :=
-  ((f.hom.baseChange S).restrictScalars E).restrict fun _ ↦
-    P.baseChange_mem_latticeSections ι f.hom_frobenius f.hom_monodromy
-      fun _ ↦ f.baseChange_mem_lattice
+  P.latticeSectionsMap E ι 1 f.hom f.hom_frobenius f.hom_monodromy fun _ ↦ f.baseChange_mem_lattice
 
 @[simp]
 theorem coe_semistableSectionsMap_apply {M M' : PhiNLatticeModule.{u} σ c A B} (f : M ⟶ M')
     (x : semistableSections P ι M) :
-    (semistableSectionsMap P ι f x : S ⊗[L] M') = f.hom.baseChange S x := (rfl)
+    (semistableSectionsMap P ι f x : S ⊗[L] M') = f.hom.baseChange S x :=
+  P.coe_latticeSectionsMap_apply ι f.hom_frobenius f.hom_monodromy
+    (fun _ ↦ f.baseChange_mem_lattice) x
 
 @[simp]
 theorem semistableSectionsMap_id (M : PhiNLatticeModule.{u} σ c A B) :
-    semistableSectionsMap P ι (𝟙 M) = LinearMap.id := by
-  ext x
-  simp
+    semistableSectionsMap P ι (𝟙 M) = LinearMap.id :=
+  P.latticeSectionsMap_id ι
 
 @[simp]
 theorem semistableSectionsMap_comp {M M' M'' : PhiNLatticeModule.{u} σ c A B} (f : M ⟶ M')
     (g : M' ⟶ M'') : semistableSectionsMap P ι (f ≫ g) =
-      semistableSectionsMap P ι g ∘ₗ semistableSectionsMap P ι f := by
-  ext x
-  simp [LinearMap.baseChange_comp]
+      semistableSectionsMap P ι g ∘ₗ semistableSectionsMap P ι f :=
+  P.latticeSectionsMap_comp ι f.hom_frobenius f.hom_monodromy g.hom_frobenius g.hom_monodromy
+    (fun _ ↦ f.baseChange_mem_lattice) fun _ ↦ g.baseChange_mem_lattice
 
 /-- **The functor `V_st`**: semistable sections as a functor from `(φ, N)`-modules with a lattice to
 `E`-modules. Its body is exposed so that its objects are the semistable sections by definition. -/
@@ -125,10 +126,10 @@ section HorizontalLift
 
 variable [Algebra ℚ A] [Algebra ℚ B] [Algebra ℚ S] {u : S} {ℓ : A}
 
-/-- **Removal of the monodromy.** Let `M` have nilpotent monodromy `N` and a lattice stable under
-`N`, and let `u ∈ S` satisfy `N u = -1`, `φ u = c u` and `ι u ∈ A`. Then `exp(u N)` is an
-isomorphism from the semistable sections of `M` with its monodromy replaced by zero to those of
-`M`. -/
+/-- **Removal of the monodromy.** Let `S`, `A` and `B` be `ℚ`-algebras, let `M` have nilpotent
+monodromy `N` and a lattice stable under `N`, and let `u ∈ S` satisfy `N u = -1`, `φ u = c u` and
+`ι u ∈ A`. Then `exp(u N)` is an isomorphism from the semistable sections of `M` with its monodromy
+replaced by zero to those of `M`. -/
 noncomputable def semistableSectionsEquiv (M : PhiNLatticeModule.{u} σ c A B)
     (hM : IsNilpotent M.monodromy) (hΛ : ∀ y ∈ M.lattice, M.monodromy.baseChange B y ∈ M.lattice)
     (hu : P.monodromy u = -1) (hu' : P.frobenius u = c • u) (hℓ : ι u = algebraMap A B ℓ) :
@@ -144,6 +145,16 @@ theorem coe_semistableSectionsEquiv_apply (M : PhiNLatticeModule.{u} σ c A B)
       PhiNAlgebra.horizontalLift u hM.exists_pow_apply_eq_zero x :=
   P.coe_latticeSectionsEquiv_apply ι _ hu hu' hℓ M.monodromy_frobenius hΛ x
 
+/-- The inverse of `semistableSectionsEquiv` is `exp(-u N)`. -/
+@[simp]
+theorem coe_semistableSectionsEquiv_symm_apply (M : PhiNLatticeModule.{u} σ c A B)
+    (hM : IsNilpotent M.monodromy) (hΛ : ∀ y ∈ M.lattice, M.monodromy.baseChange B y ∈ M.lattice)
+    (hu : P.monodromy u = -1) (hu' : P.frobenius u = c • u) (hℓ : ι u = algebraMap A B ℓ)
+    (x : semistableSections P ι M) :
+    ((semistableSectionsEquiv P ι M hM hΛ hu hu' hℓ).symm x : S ⊗[L] M) =
+      PhiNAlgebra.horizontalLift (-u) hM.exists_pow_apply_eq_zero x :=
+  P.coe_latticeSectionsEquiv_symm_apply ι _ hu hu' hℓ M.monodromy_frobenius hΛ x
+
 end HorizontalLift
 
 /-! ### The unit isocrystal -/
@@ -157,8 +168,10 @@ theorem tmul_one_mem_semistableSections_trivialLine_iff {L : Type u} [Field L] [
     (P : PhiNAlgebra σ c S) (ι : S →ₐ[L] B) (b : Bˣ) {s : S} :
     s ⊗ₜ[L] (1 : L) ∈ semistableSections P ι (trivialLine σ c A b) ↔
       s ∈ P.fixedSubalgebra E ∧ ∃ a : A, a • (b : B) = ι s := by
-  have hS : Function.Injective fun r : S ↦ r ⊗ₜ[L] (1 : L) := (TensorProduct.rid L S).symm.injective
-  have hB : Function.Injective fun r : B ↦ r ⊗ₜ[L] (1 : L) := (TensorProduct.rid L B).symm.injective
+  have hS : Function.Injective fun r : S ↦ r ⊗ₜ[L] (1 : L) := fun r r' h ↦ by
+    simpa using congrArg (TensorProduct.rid L S) h
+  have hB : Function.Injective fun r : B ↦ r ⊗ₜ[L] (1 : L) := fun r r' h ↦ by
+    simpa using congrArg (TensorProduct.rid L B) h
   rw [mem_semistableSections_iff, PhiNAlgebra.mem_fixedSubalgebra_iff, lattice_trivialLine,
     Submodule.mem_span_singleton, and_assoc]
   refine and_congr ?_ (and_congr ?_ (exists_congr fun a ↦ ?_))

@@ -41,7 +41,7 @@ this reduction.
   for `d` in any set spanning `D`.
 * `TauCeti.standardLattice_eq_span_baseChange`: the standard lattice is spanned by the base change
   of any basis of `D`.
-* `TauCeti.baseChange_mem_standardLattice`: linear maps carry standard lattices into standard
+* `LinearMap.baseChange_mem_standardLattice`: linear maps carry standard lattices into standard
   lattices.
 * `TauCeti.smul_mem_standardLattice`: it is stable under a monoid acting compatibly on `A` and `B`
   and trivially on the image of `L`.
@@ -93,7 +93,7 @@ variable {L A B} in
 /-- The scalar extension of a linear map `D → D'` carries the standard lattice of `B ⊗[L] D` into
 that of `B ⊗[L] D'`. In particular the standard lattice is stable under the scalar extension of
 every endomorphism of `D`. -/
-theorem baseChange_mem_standardLattice {D' : Type*} [AddCommGroup D'] [Module L D']
+theorem _root_.LinearMap.baseChange_mem_standardLattice {D' : Type*} [AddCommGroup D'] [Module L D']
     (f : D →ₗ[L] D') {y : B ⊗[L] D} (hy : y ∈ standardLattice L A B D) :
     f.baseChange B y ∈ standardLattice L A B D' := by
   have h : standardLattice L A B D ≤

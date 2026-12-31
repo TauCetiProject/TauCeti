@@ -7,14 +7,16 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.End.Exp
+public import TauCeti.LinearAlgebra.End.TensorProduct
 public import TauCeti.RingTheory.Isocrystal.PhiNAlgebra.Eigenspace
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Removing the monodromy with `exp(u N)`
 
-Let `S` be a `(φ, N)`-algebra over `(L, σ, c)` with an element `u` such that `N u = -1` and
-`φ u = c u`, such as the logarithm `u` in `B_st = B_cris[u]`, for `c = p`. Let `M` be an
-`L`-module with a semilinear Frobenius `φ_M` and a locally nilpotent monodromy `N_M`, with
+Let `S` be a `(φ, N)`-algebra over `(L, σ, c)` which is also a `ℚ`-algebra, with an element `u` such
+that `N u = -1` and `φ u = c u`, such as the logarithm `u` in `B_st = B_cris[u]`, for `c = p`. Let
+`M` be an `L`-module with a semilinear Frobenius `φ_M` and a locally nilpotent monodromy `N_M`, with
 `N_M φ_M = c φ_M N_M`. The `S`-linear automorphism
 
 `exp(u N_M) : S ⊗[L] M → S ⊗[L] M`, `s ⊗ m ↦ ∑ᵢ (uⁱ s / i!) ⊗ N_Mⁱ m`,
@@ -47,7 +49,7 @@ periods it is `(B_cris ⊗ M)^{φ = 1} ≃ (B_st ⊗ M)^{N = 0, φ = 1}`.
 * `TauCeti.PhiNAlgebra.horizontalLift_mem_horizontalEigenspace_iff`: `exp(u N)` identifies the
   horizontal eigenspaces.
 * `TauCeti.PhiNAlgebra.horizontalLift_symm`: the inverse of `exp(u N)` is `exp(-u N)`.
-* `TauCeti.PhiNAlgebra.rTensor_horizontalLift`: `exp(u N)` is natural in `(S, u)`.
+* `AlgHom.rTensor_horizontalLift`: `exp(u N)` is natural in `(S, u)`.
 
 ## References
 
@@ -71,32 +73,24 @@ section Lift
 variable {S S' : Type*} [CommRing S] [Algebra L S] [Algebra ℚ S] [CommRing S'] [Algebra L S']
   [Algebra ℚ S'] {M : Type*} [AddCommGroup M] [Module L M] {N : Module.End L M}
 
-omit [Algebra ℚ S] in
-private theorem exists_pow_smul_baseChange_apply_eq_zero (u : S)
-    (hN : ∀ m, ∃ n, (N ^ n) m = 0) (x : S ⊗[L] M) :
-    ∃ n, ((u • N.baseChange S) ^ n) x = 0 := by
-  induction x with
-  | tmul s m =>
-    exact (hN m).imp fun n hn ↦ pow_smul_apply_eq_zero
-      (by rw [← LinearMap.baseChange_pow, LinearMap.baseChange_tmul, hn, tmul_zero]) u
-  | add x y hx hy =>
-    obtain ⟨n, hn⟩ := hx
-    obtain ⟨m, hm⟩ := hy
-    exact ⟨max n m, by rw [map_add, pow_map_zero_of_le (le_max_left n m) hn,
-      pow_map_zero_of_le (le_max_right n m) hm, add_zero]⟩
-
 /-- **The horizontal lift** `exp(u N)`: the `S`-linear automorphism
-`s ⊗ m ↦ ∑ᵢ (uⁱ s / i!) ⊗ Nⁱ m` of `S ⊗[L] M`, for a locally nilpotent endomorphism `N` of `M` and
-`u ∈ S`. -/
+`s ⊗ m ↦ ∑ᵢ (uⁱ s / i!) ⊗ Nⁱ m` of `S ⊗[L] M`, for a `ℚ`-algebra `S`, an element `u ∈ S` and a
+locally nilpotent endomorphism `N` of `M`. -/
 noncomputable def horizontalLift (u : S) (hN : ∀ m, ∃ n, (N ^ n) m = 0) :
     S ⊗[L] M ≃ₗ[S] S ⊗[L] M :=
-  locallyNilpotentExp (u • N.baseChange S) (exists_pow_smul_baseChange_apply_eq_zero u hN)
+  locallyNilpotentExp (u • N.baseChange S)
+    (exists_pow_smul_apply_eq_zero (exists_pow_baseChange_apply_eq_zero hN) u)
+
+/-- The horizontal lift is the exponential of the locally nilpotent endomorphism `u N`. -/
+theorem horizontalLift_def (u : S) (hN : ∀ m, ∃ n, (N ^ n) m = 0) :
+    horizontalLift u hN = locallyNilpotentExp (u • N.baseChange S)
+      (exists_pow_smul_apply_eq_zero (exists_pow_baseChange_apply_eq_zero hN) u) := (rfl)
 
 /-- The inverse of the horizontal lift `exp(u N)` is `exp(-u N)`. -/
 @[simp]
 theorem horizontalLift_symm (u : S) (hN : ∀ m, ∃ n, (N ^ n) m = 0) :
     (horizontalLift u hN : S ⊗[L] M ≃ₗ[S] S ⊗[L] M).symm = horizontalLift (-u) hN := by
-  rw [horizontalLift, horizontalLift, locallyNilpotentExp_symm]
+  rw [horizontalLift_def, horizontalLift_def, locallyNilpotentExp_symm]
   exact locallyNilpotentExp_congr _ _ _ (neg_smul u (N.baseChange S)).symm
 
 /-- The horizontal lift on a pure tensor `s ⊗ m`, as a sum up to an exponent `k` with
@@ -108,7 +102,8 @@ theorem horizontalLift_tmul (u : S) (hN : ∀ m, ∃ n, (N ^ n) m = 0) (s : S) {
   have hpow (i : ℕ) : ((u • N.baseChange S) ^ i) (s ⊗ₜ m) = (u ^ i * s) ⊗ₜ (N ^ i) m := by
     rw [smul_pow, ← LinearMap.baseChange_pow, LinearMap.smul_apply, LinearMap.baseChange_tmul,
       smul_tmul', smul_eq_mul]
-  rw [horizontalLift, locallyNilpotentExp_apply_eq_sum _ _ (k := k) (by rw [hpow, hk, tmul_zero])]
+  rw [horizontalLift_def,
+    locallyNilpotentExp_apply_eq_sum _ _ (k := k) (by rw [hpow, hk, tmul_zero])]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [hpow, smul_tmul']
 
 /-- If `N (N m) = 0`, then the horizontal lift of `m` is `1 ⊗ m + u ⊗ N m`. -/
@@ -118,14 +113,13 @@ theorem horizontalLift_one_tmul_of_apply_apply_eq_zero (u : S) (hN : ∀ m, ∃ 
   simp [Finset.sum_range_succ]
 
 /-- The horizontal lift is natural in the algebra `S` with its element `u`. -/
-theorem rTensor_horizontalLift (f : S →ₐ[L] S') (u : S) (hN : ∀ m, ∃ n, (N ^ n) m = 0)
+theorem _root_.AlgHom.rTensor_horizontalLift (f : S →ₐ[L] S') (u : S) (hN : ∀ m, ∃ n, (N ^ n) m = 0)
     (x : S ⊗[L] M) :
     f.toLinearMap.rTensor M (horizontalLift u hN x) =
       horizontalLift (f u) hN (f.toLinearMap.rTensor M x) :=
   map_locallyNilpotentExp _ _ _ (f.toLinearMap.rTensor M) (fun x ↦ by
-    induction x with
-    | tmul s m => simp [smul_tmul']
-    | add x y hx hy => simp only [map_add, hx, hy]) x
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, AlgHom.rTensor_toLinearMap_apply_smul,
+      LinearMap.rTensor_baseChange]) x
 
 /-- The horizontal lift for `u` in a `ℚ`-algebra `A` preserves every `A`-submodule which is stable
 under `N`. -/
@@ -154,9 +148,8 @@ theorem tensorMonodromy_horizontalLift (hu : P.monodromy u = -1) (x : S ⊗[L] M
       horizontalLift u hN (P.tensorMonodromy 0 x) := by
   let T : Module.End L (S ⊗[L] M) := (u • N.baseChange S).restrictScalars L
   have hT (y : S ⊗[L] M) : ∃ n, (T ^ n) y = 0 :=
-    (exists_pow_smul_baseChange_apply_eq_zero u hN y).imp fun n hn ↦ by
-      rw [pow_apply_eq_iterate] at hn ⊢
-      exact hn
+    (exists_pow_smul_apply_eq_zero (exists_pow_baseChange_apply_eq_zero hN) u y).imp fun n hn ↦ by
+      rwa [← Module.End.restrictScalars_pow, LinearMap.restrictScalars_apply]
   have hlift (y : S ⊗[L] M) : horizontalLift u hN y = locallyNilpotentExp T hT y :=
     map_locallyNilpotentExp _ _ hT (AddMonoidHom.id _) (fun _ ↦ rfl) y
   -- The commutator of `u N_M` with `N_S ⊗ 1` is `1 ⊗ N_M`, which commutes with `u N_M`.
@@ -200,10 +193,8 @@ theorem horizontalLift_mem_horizontalEigenspace_iff (hu : P.monodromy u = -1)
     (hu' : P.frobenius u = c • u) (hΦ : ∀ m, N (Φ m) = c • Φ (N m)) {a : L} {x : S ⊗[L] M} :
     horizontalLift u hN x ∈ P.horizontalEigenspace E Φ N a ↔
       x ∈ P.horizontalEigenspace E Φ 0 a := by
-  rw [mem_horizontalEigenspace_iff, mem_horizontalEigenspace_iff,
-    P.tensorMonodromy_horizontalLift hN hu, P.tensorFrobenius_horizontalLift hN hu' hΦ,
-    ← algebraMap_smul S a (horizontalLift u hN x), ← map_smul, algebraMap_smul,
-    LinearEquiv.map_eq_zero_iff, EmbeddingLike.apply_eq_iff_eq]
+  simp [P.tensorMonodromy_horizontalLift hN hu, P.tensorFrobenius_horizontalLift hN hu' hΦ,
+    ← LinearMapClass.map_smul_of_tower (horizontalLift u hN) a x]
 
 variable (E) in
 /-- The horizontal lift `exp(u N_M)` as an isomorphism from the horizontal eigenspace for the zero
@@ -223,6 +214,16 @@ theorem coe_horizontalEigenspaceEquiv_apply (hu : P.monodromy u = -1)
     (x : P.horizontalEigenspace E Φ 0 a) :
     (P.horizontalEigenspaceEquiv E hN hu hu' hΦ a x : S ⊗[L] M) = horizontalLift u hN x := (rfl)
 
+/-- The inverse of `horizontalEigenspaceEquiv` is `exp(-u N_M)`. -/
+@[simp]
+theorem coe_horizontalEigenspaceEquiv_symm_apply (hu : P.monodromy u = -1)
+    (hu' : P.frobenius u = c • u) (hΦ : ∀ m, N (Φ m) = c • Φ (N m)) {a : L}
+    (x : P.horizontalEigenspace E Φ N a) :
+    ((P.horizontalEigenspaceEquiv E hN hu hu' hΦ a).symm x : S ⊗[L] M) =
+      horizontalLift (-u) hN x := by
+  obtain ⟨y, rfl⟩ := (P.horizontalEigenspaceEquiv E hN hu hu' hΦ a).surjective x
+  simp [← horizontalLift_symm]
+
 end Operators
 
 /-! ### Descent to the kernel of the monodromy of `S` -/
@@ -236,9 +237,10 @@ variable {E : Type*} [CommRing E] [Algebra E L] {σ : L ≃ₐ[E] L} {c : L} {S�
   {M : Type*} [AddCommGroup M] [Module L M] [Module.Flat L M] {Φ : M →ₛₗ[(σ : L →+* L)] M}
   {N : Module.End L M}
 
-/-- Let `S₀ → S` be an injective map commuting with the Frobenii, with values in the kernel of the
-monodromy. Then a vector of `S₀ ⊗[L] M` is a Frobenius eigenvector exactly when its image in
-`S ⊗[L] M` lies in the horizontal eigenspace for the zero monodromy on `M`. -/
+/-- Let `M` be flat over `L`, and let `S₀ → S` be an injective map commuting with the Frobenii, with
+values in the kernel of the monodromy. Then a vector of `S₀ ⊗[L] M` is a Frobenius eigenvector
+exactly when its image in `S ⊗[L] M` lies in the horizontal eigenspace for the zero monodromy on
+`M`. -/
 theorem rTensor_mem_horizontalEigenspace_iff (hj : Function.Injective j)
     (hjφ : ∀ s, j (φ₀ s) = P.frobenius (j s)) (hjN : ∀ s, P.monodromy (j s) = 0) {a : L}
     {y : S₀ ⊗[L] M} :
@@ -262,10 +264,10 @@ theorem rTensor_mem_horizontalEigenspace_iff (hj : Function.Injective j)
 variable [Algebra ℚ S] {u : S}
 
 variable (E) in
-/-- **Horizontal eigenspaces over the kernel of the monodromy.** Let `S₀` be the kernel of the
-monodromy of `S`, with its Frobenius, and let `u ∈ S` satisfy `N u = -1` and `φ u = c u`. For a
-locally nilpotent `N_M` with `N_M φ_M = c φ_M N_M`, the map `y ↦ exp(u N_M) y` is an isomorphism of
-`E`-modules
+/-- **Horizontal eigenspaces over the kernel of the monodromy.** Let `S` be a `ℚ`-algebra, let `S₀`
+be the kernel of its monodromy, with its Frobenius, and let `u ∈ S` satisfy `N u = -1` and
+`φ u = c u`. For `M` flat over `L` and a locally nilpotent `N_M` with `N_M φ_M = c φ_M N_M`, the map
+`y ↦ exp(u N_M) y` is an isomorphism of `E`-modules
 
 `(S₀ ⊗[L] M)^{φ = a} ≃ (S ⊗[L] M)^{N = 0, φ = a}`.
 
@@ -302,6 +304,20 @@ theorem coe_horizontalEigenspaceEquivOfKer_apply (hj : Function.Injective j)
     (P.horizontalEigenspaceEquivOfKer E hφ₀ hj hjφ hjN hN hu hu' hΦ a y : S ⊗[L] M) =
       horizontalLift u hN (j.toLinearMap.rTensor M y) := (rfl)
 
+/-- The inverse of `horizontalEigenspaceEquivOfKer`, followed by the inclusion of `S₀ ⊗[L] M` in
+`S ⊗[L] M`, is `exp(-u N_M)`. -/
+@[simp]
+theorem rTensor_coe_horizontalEigenspaceEquivOfKer_symm_apply (hj : Function.Injective j)
+    (hjφ : ∀ s, j (φ₀ s) = P.frobenius (j s))
+    (hjN : ∀ s, P.monodromy s = 0 ↔ ∃ s₀, j s₀ = s) (hN : ∀ m, ∃ n, (N ^ n) m = 0)
+    (hu : P.monodromy u = -1) (hu' : P.frobenius u = c • u)
+    (hΦ : ∀ m, N (Φ m) = c • Φ (N m)) {a : L} (x : P.horizontalEigenspace E Φ N a) :
+    j.toLinearMap.rTensor M
+        ((P.horizontalEigenspaceEquivOfKer E hφ₀ hj hjφ hjN hN hu hu' hΦ a).symm x) =
+      horizontalLift (-u) hN x := by
+  obtain ⟨y, rfl⟩ := (P.horizontalEigenspaceEquivOfKer E hφ₀ hj hjφ hjN hN hu hu' hΦ a).surjective x
+  simp [← horizontalLift_symm]
+
 end Kernel
 
 /-! ### The case of an adjoined logarithm -/
@@ -316,8 +332,9 @@ variable {E : Type*} [CommRing E] [Algebra E L] {σ : L ≃ₐ[E] L} {c : L} {S�
 
 open Polynomial in
 variable (E) in
-/-- **Untwisting over `S₀[X]`.** For `S₀[X]` with `φ(X) = c X` and `N = -d/dX`, and a locally
-nilpotent `N_M` with `N_M φ_M = c φ_M N_M`, the map `y ↦ exp(X N_M) y` is an isomorphism
+/-- **Untwisting over `S₀[X]`.** For a `ℚ`-algebra `S₀`, the ring `S₀[X]` with `φ(X) = c X` and
+`N = -d/dX`, a module `M` flat over `L`, and a locally nilpotent `N_M` with `N_M φ_M = c φ_M N_M`,
+the map `y ↦ exp(X N_M) y` is an isomorphism
 `(S₀ ⊗[L] M)^{φ = a} ≃ (S₀[X] ⊗[L] M)^{N = 0, φ = a}`. For `S₀ = B_cris` it is
 `(B_cris ⊗ M)^{φ = a} ≃ (B_st ⊗ M)^{N = 0, φ = a}`. -/
 noncomputable def adjoinLogEigenspaceEquiv (hN : ∀ m, ∃ n, (N ^ n) m = 0)
@@ -326,9 +343,8 @@ noncomputable def adjoinLogEigenspaceEquiv (hN : ∀ m, ∃ n, (N ^ n) m = 0)
       (adjoinLog c φ₀ hφ₀).horizontalEigenspace E Φ N a :=
   have : HasUniqueDiv S₀ := .of_module_rat S₀
   (adjoinLog c φ₀ hφ₀).horizontalEigenspaceEquivOfKer E hφ₀ (j := CAlgHom) (u := X)
-    C_injective (fun s ↦ (adjoinLog_frobenius_C φ₀ hφ₀ s).symm)
-    (fun _ ↦ adjoinLog_monodromy_eq_zero_iff φ₀ hφ₀) hN (by simp) (adjoinLog_frobenius_X φ₀ hφ₀)
-    hΦ a
+    C_injective (fun s ↦ (adjoinLog_frobenius_C hφ₀ s).symm)
+    (fun _ ↦ adjoinLog_monodromy_eq_zero_iff hφ₀) hN (by simp) (adjoinLog_frobenius_X hφ₀) hΦ a
 
 open Polynomial in
 @[simp]
@@ -338,6 +354,18 @@ theorem coe_adjoinLogEigenspaceEquiv_apply (hN : ∀ m, ∃ n, (N ^ n) m = 0)
     (adjoinLogEigenspaceEquiv E hφ₀ hN hΦ a y : S₀[X] ⊗[L] M) =
       horizontalLift X hN ((CAlgHom : S₀ →ₐ[L] S₀[X]).toLinearMap.rTensor M y) :=
   (rfl)
+
+open Polynomial in
+/-- The inverse of `adjoinLogEigenspaceEquiv`, followed by the inclusion of `S₀ ⊗[L] M` in
+`S₀[X] ⊗[L] M`, is `exp(-X N_M)`. -/
+@[simp]
+theorem rTensor_coe_adjoinLogEigenspaceEquiv_symm_apply (hN : ∀ m, ∃ n, (N ^ n) m = 0)
+    (hΦ : ∀ m, N (Φ m) = c • Φ (N m)) {a : L}
+    (x : (adjoinLog c φ₀ hφ₀).horizontalEigenspace E Φ N a) :
+    (CAlgHom : S₀ →ₐ[L] S₀[X]).toLinearMap.rTensor M
+        ((adjoinLogEigenspaceEquiv E hφ₀ hN hΦ a).symm x) = horizontalLift (-X) hN x := by
+  obtain ⟨y, rfl⟩ := (adjoinLogEigenspaceEquiv E hφ₀ hN hΦ a).surjective x
+  simp [← horizontalLift_symm]
 
 end AdjoinLog
 
