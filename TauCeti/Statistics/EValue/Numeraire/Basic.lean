@@ -66,8 +66,8 @@ the functions are assumed to be `P`-almost everywhere measurable.
 * `TauCeti.isNumeraireFor_one_iff`: when the constant `1` is a numeraire.
 * `MeasureTheory.Measure.maxEVarUtility_log_eq_zero_of_mem`: the maximal expected logarithm is `0`
   if the alternative is a probability measure of the null, whose measures have mass at most `1`.
-* `TauCeti.isNumeraire_rnDeriv`: for one law `Q` and a probability measure `P ≪ Q`, the likelihood
-  ratio `dP/dQ` is a numeraire.
+* `MeasureTheory.Measure.AbsolutelyContinuous.isNumeraire_rnDeriv`: for one law `Q` and a
+  probability measure `P ≪ Q`, the likelihood ratio `dP/dQ` is a numeraire.
 
 ## References
 
@@ -431,7 +431,7 @@ theorem isNumeraireFor_log_iff [IsFiniteMeasure P] (h𝓔 : ∀ ⦃Y⦄, Y ∈ �
     IsNumeraireFor .log X 𝓔 P ↔
       X ∈ 𝓔 ∧ ∀ ⦃Y⦄, Y ∈ 𝓔 → ∫⁻ ω, Y ω / X ω ∂P ≤ P {ω | X ω ≠ 0 ∧ X ω ≠ ∞} := by
   rw [isNumeraireFor_log_iff_lintegral_div_self h𝓔]
-  exact and_congr_right fun hX ↦ by rw [lintegral_div_self (h𝓔 hX)]
+  exact and_congr_right fun hX ↦ by rw [(h𝓔 hX).lintegral_div_self]
 
 /-- The ratio of an element of `𝓔` to a numeraire for the logarithm has a nonpositive expected
 logarithm: `∫ log (Y / X) dP ≤ 0`. The measure `P` is arbitrary, and the functions need not be
@@ -484,8 +484,9 @@ theorem _root_.MeasureTheory.Measure.maxEVarUtility_log_eq_zero_of_mem [IsProbab
 /-- **The numeraire for one law**: if the probability measure `P` is absolutely continuous with
 respect to `Q` and has a Lebesgue decomposition with respect to it, for example if `Q` is σ-finite,
 the likelihood ratio `dP/dQ` is a numeraire e-variable for `{Q}`. -/
-theorem isNumeraire_rnDeriv [IsProbabilityMeasure P] [P.HaveLebesgueDecomposition Q]
-    (hPQ : P ≪ Q) : IsNumeraire (P.rnDeriv Q) {Q} P := by
+theorem _root_.MeasureTheory.Measure.AbsolutelyContinuous.isNumeraire_rnDeriv
+    [IsProbabilityMeasure P] [P.HaveLebesgueDecomposition Q] (hPQ : P ≪ Q) :
+    IsNumeraire (P.rnDeriv Q) {Q} P := by
   have hmeas := Measure.measurable_rnDeriv P Q
   refine isNumeraire_iff.2 ⟨isEVar_singleton_iff.2 ⟨hmeas, ?_⟩, fun Y hY ↦ ?_⟩
   · rw [Measure.lintegral_rnDeriv hPQ, measure_univ]
