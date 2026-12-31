@@ -173,12 +173,18 @@ theorem isLocallySurjective_mumfordPicardZeroMap_iff (J : GrothendieckTopology (
         ∃ R ∈ J T, ∀ ⦃U : Over S⦄ (g : U ⟶ T), R g →
           ∃ a : U ⟶ G, mumfordPicardZeroHom hc U a =
             (rigidifiedPicardZeroFunctor G).map g.op s := by
-  refine ⟨fun h T s ↦ ⟨_, h.imageSieve_mem (U := T) s, fun U g ⟨a, ha⟩ ↦
-    ⟨a.down, (mumfordPicardZeroHom_apply hc _).trans ha⟩⟩, fun h ↦ ⟨fun {T} s ↦ ?_⟩⟩
-  obtain ⟨R, hR, hs⟩ := h s
-  refine J.superset_covering (fun U g hg ↦ ?_) hR
-  obtain ⟨a, ha⟩ := hs g hg
-  exact ⟨⟨a⟩, (mumfordPicardZeroHom_apply hc a).symm.trans ha⟩
+  -- the image sieve of `s` consists of the `g` along which `s` becomes a value of the Mumford
+  -- homomorphism
+  have hs {T U : Over S} (s : (rigidifiedPicardZeroFunctor G).obj (op T)) (g : U ⟶ T) :
+      Presheaf.imageSieve (mumfordPicardZeroMap hc) s g ↔
+        ∃ a : U ⟶ G, mumfordPicardZeroHom hc U a = (rigidifiedPicardZeroFunctor G).map g.op s := by
+    simp only [Presheaf.imageSieve_apply, mumfordPicardZeroHom_apply, Functor.comp_map,
+      ConcreteCategory.hom_ofHom, TypeCat.Fun.coe_mk]
+    -- the points of `uliftYoneda.obj G` are by definition the lifts `⟨a⟩` of points `a` of `G`
+    exact ULift.exists
+  refine ⟨fun h T s ↦ ⟨_, h.imageSieve_mem s, fun U g ↦ (hs s g).mp⟩, fun h ↦ ⟨fun {T} s ↦ ?_⟩⟩
+  obtain ⟨R, hR, hRs⟩ := h s
+  exact J.superset_covering (fun U g hg ↦ (hs s g).mpr (hRs g hg)) hR
 
 end
 

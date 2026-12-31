@@ -103,6 +103,7 @@ theorem mem_rigidifiedPicardZeroSubgroup_of_jointlySurjective {T : Over S}
     ((mem_rigidifiedPicardZeroSubgroup_iff G).mp (ha i) _ _)
   rw [hb] at h
   -- so the Mumford class on the fibre over `t` becomes trivial over the field of definition of `z'`
+  -- (the unit section of that fibre is by definition the base change of the unit section of `G`)
   refine (mem_rigidifiedPicardZeroSubgroup_mk_iff G _ _).mpr ?_
   refine (mumfordClass_mk_pullback_snd_eq_one_iff_of_hasTrivialRigidifiedAutomorphisms
     (G := Over.mk (pullback.fst (t ≫ T.hom) G.hom)) (hRigid Ω t) b).mp ?_
@@ -110,6 +111,37 @@ theorem mem_rigidifiedPicardZeroSubgroup_of_jointlySurjective {T : Over S}
   refine (mumfordClass_pullback_fiberToBaseChange_eq_one_iff_pullback_snd (t ≫ T.hom) b _).mp ?_
   exact (mumfordClass_fiber_pullback_eq_one_iff G
     (Over.homMk t : Over.mk (t ≫ T.hom) ⟶ T) b a).mpr h
+
+/-! By definition, `rigidifiedPicardFunctor _ _ _ ⋙ forget CommGrpCat` has the same sections and
+restriction maps as the rigidified Picard functor, and its sections over `T` are the rigidified
+classes on `G_T`. The next two lemmas use this to describe the range of `Pic⁰` in this presheaf of
+types in terms of rigidified classes, and so does the proof of the sheaf criterion. -/
+
+/-- A rigidified class on `G_T` is a section of the range of the inclusion of `Pic⁰`, as a morphism
+of presheaves of types, exactly when it is translation-invariant. -/
+private lemma mem_range_rigidifiedPicardZeroFunctorι_iff {T : (Over S)ᵒᵖ}
+    (c : RigidifiedLineBundleClass
+      (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T.unop)) :
+    c ∈ (Subfunctor.range
+        (Functor.whiskerRight (rigidifiedPicardZeroFunctorι G) (forget CommGrpCat))).obj T ↔
+      c ∈ rigidifiedPicardZeroSubgroup G T.unop :=
+  ⟨fun ⟨d, hd⟩ ↦ hd ▸ rigidifiedPicardZeroFunctorι_app_mem G d,
+    fun hc ↦ ⟨rigidifiedPicardZeroFunctor.mk G c hc, rigidifiedPicardZeroFunctorι_app_mk G c hc⟩⟩
+
+/-- The sieve along which a rigidified class on `G_T` restricts to a section of the range of `Pic⁰`
+consists of the morphisms along which its pullback is translation-invariant. -/
+private lemma sieveOfSection_range_rigidifiedPicardZeroFunctorι_iff {T : (Over S)ᵒᵖ}
+    (c : RigidifiedLineBundleClass
+      (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T.unop))
+    {W : Over S} (g : W ⟶ T.unop) :
+    (Subfunctor.range (Functor.whiskerRight (rigidifiedPicardZeroFunctorι G)
+        (forget CommGrpCat))).sieveOfSection c g ↔
+      RigidifiedLineBundleClass.pullback
+          (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ g) c ∈
+        rigidifiedPicardZeroSubgroup G W := by
+  rw [← rigidifiedPicardFunctor_map_apply _ _ _ g.op]
+  exact (Subfunctor.sieveOfSection_apply _ _ _ _).to_iff.trans
+    (mem_range_rigidifiedPicardZeroFunctorι_iff G _)
 
 /-- Suppose that rigidified line bundles on the geometric fibres of `G` have no nontrivial
 automorphisms. For any topology on the schemes over `S`, `Pic⁰` is a sheaf if the rigidified Picard
@@ -130,28 +162,33 @@ theorem isSheaf_rigidifiedPicardZeroFunctor_of_isSheaf_rigidifiedPicardFunctor
   -- identify `Pic⁰` with the range of its inclusion
   refine (Presheaf.isSheaf_of_iso_iff (asIso (Subfunctor.toRange i))).mpr ?_
   rw [isSheaf_iff_isSheaf_of_type] at h ⊢
-  refine (Subfunctor.isSheaf_iff _ h).mpr fun T c hc ↦ ?_
-  suffices hmem : c ∈ rigidifiedPicardZeroSubgroup G T.unop from
-    ⟨rigidifiedPicardZeroFunctor.mk G c hmem, rigidifiedPicardZeroFunctorι_app_mk G c hmem⟩
+  refine (Subfunctor.isSheaf_iff _ h).mpr fun T
+    (c : RigidifiedLineBundleClass
+      (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T.unop)) hc ↦
+    (mem_range_rigidifiedPicardZeroFunctorι_iff G c).mpr ?_
   refine (mem_rigidifiedPicardZeroSubgroup_iff_forall_pullback_mem G).mpr fun Ω _ _ t ↦ ?_
   let t' : Over.mk (t ≫ T.unop.hom) ⟶ T.unop := Over.homMk t
   by_cases hW : ∃ (W : Over S) (g : W ⟶ Over.mk (t ≫ T.unop.hom)),
       ((Subfunctor.range i).sieveOfSection c).pullback t' g ∧ Nonempty W.left
-  · -- a nonempty scheme over `Spec Ω` surjects onto it
-    obtain ⟨W, g, ⟨d, hd⟩, ⟨w⟩⟩ := hW
+  · -- a nonempty scheme over `Spec Ω` surjects onto it, because `Spec Ω` has only one point
+    obtain ⟨W, g, hg, ⟨w⟩⟩ := hW
+    have : Subsingleton (Over.mk (t ≫ T.unop.hom)).left :=
+      inferInstanceAs (Subsingleton (Spec (.of Ω)))
     refine mem_rigidifiedPicardZeroSubgroup_of_jointlySurjective G (fun Ω _ _ t ↦ hRigid Ω _)
-      (fun _ : Unit ↦ g) (fun x ↦ ⟨(), w, Subsingleton.elim (α := PrimeSpectrum Ω) _ _⟩) fun _ ↦ ?_
-    rw [op_comp, Functor.map_comp_apply] at hd
-    have hd' := hd.trans ((rigidifiedPicardFunctor_map_apply _ _ _ _ _).trans
-      (congrArg _ (rigidifiedPicardFunctor_map_apply _ _ _ _ _)))
-    exact hd' ▸ rigidifiedPicardZeroFunctorι_app_mem G d
+      (fun _ : Unit ↦ g) (fun x ↦ ⟨(), w, Subsingleton.elim _ _⟩) fun _ ↦ ?_
+    rw [RigidifiedLineBundleClass.pullback_comp (baseChangeMap_comp G.hom g t').symm
+      (Over.comp_left g t').symm]
+    exact (sieveOfSection_range_rigidifiedPicardZeroFunctorι_iff G c _).mp hg
   · -- if all members of the sieve over `Spec Ω` are empty, the class is trivial on each of them
     push Not at hW
     convert (rigidifiedPicardZeroSubgroup G (Over.mk (t ≫ T.unop.hom))).one_mem
+    -- the sections of `rigidifiedPicardFunctor _ _ _ ⋙ forget CommGrpCat`, which is separated by
+    -- `h`, are by definition the rigidified classes
     refine (h.isSeparated _ (J.pullback_stable t' hc)).ext fun W g hg ↦ ?_
     have : IsEmpty W.left := not_nonempty_iff.mp (by simpa using hW W g hg)
     have : IsEmpty (pullback W.hom G.hom : Scheme.{u}) :=
       Function.isEmpty (pullback.fst W.hom G.hom)
+    -- both sides are rigidified classes on the empty scheme `G_W`
     exact RigidifiedLineBundleClass.toLineBundleClass_injective_of_comp_eq_id
       (baseChangeSection_fst G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) W)
       (Subsingleton.elim _ _)
