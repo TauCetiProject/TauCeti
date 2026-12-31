@@ -50,8 +50,8 @@ process in law with the same finite-dimensional laws, whose paths are not right-
   gives a Lévy process in law.
 * `TauCeti.IsLevyProcessInLaw.affine`, `TauCeti.IsLevyProcess.affine`: `t ↦ b t + c X t` is again
   a Lévy process (in law).
-* `TauCeti.IsLevyProcessInLaw.comp_mul_left`: `t ↦ X (c t)` is again a Lévy process in law, for
-  `c ≥ 0`.
+* `TauCeti.IsLevyProcessInLaw.comp_mul_left`, `TauCeti.IsLevyProcess.comp_mul_left`:
+  `t ↦ X (c t)` is again a Lévy process (in law), for `c ≥ 0`.
 * `TauCeti.IsLevyProcessInLaw.add`, `TauCeti.IsLevyProcess.add`: the sum of two Lévy processes
   (in law) with independent paths is again one.
 * `TauCeti.IsLevyProcessInLaw.shift`, `TauCeti.IsLevyProcess.shift`: restarted at a fixed time
@@ -292,6 +292,17 @@ theorem IsLevyProcess.shift (hX : IsLevyProcess X P) (s : ℝ≥0) :
   toIsLevyProcessInLaw := hX.toIsLevyProcessInLaw.shift s
   ae_isCadlag := hX.ae_isCadlag.mono fun _ h ↦
     (h.comp_strictMono (add_right_strictMono (a := s)) (continuous_const_add s)).sub .const
+
+/-- **Linear changes of time.** If `X` is a Lévy process, so is `t ↦ X (c t)`, for every
+`c ≥ 0`. -/
+theorem IsLevyProcess.comp_mul_left (hX : IsLevyProcess X P) (c : ℝ≥0) :
+    IsLevyProcess (fun t ω ↦ X (c * t) ω) P where
+  toIsLevyProcessInLaw := hX.toIsLevyProcessInLaw.comp_mul_left c
+  ae_isCadlag := by
+    rcases eq_zero_or_pos c with rfl | hc
+    · simp
+    · exact hX.ae_isCadlag.mono fun _ h ↦
+        h.comp_strictMono (strictMono_mul_left_of_pos hc) (continuous_const_mul c)
 
 /-- **The zero process.** Under a probability measure, the zero process is a Lévy process. -/
 theorem IsLevyProcess.zero [IsProbabilityMeasure P] : IsLevyProcess (0 : ℝ≥0 → Ω → ℝ) P where

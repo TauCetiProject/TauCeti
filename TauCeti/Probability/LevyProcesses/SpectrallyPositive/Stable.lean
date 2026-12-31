@@ -143,7 +143,8 @@ theorem map_eq_stableMeasure (hα : α ∈ Ioc 1 2) (t : ℝ≥0) :
       mul_div_cancel_right₀ _ (coe_stableScale_pos hα).ne',
       Real.rpow_inv_rpow t.coe_nonneg (zero_lt_one.trans hα.1).ne']
   rw [hX.logLaplace_map t (le_of_lt hs), logLaplace_def,
-    cgf_id_stableMeasure_one_skew hα _ _ (le_of_lt hs), hscale, hS1, mul_zero, sub_zero]
+    cgf_id_stableMeasure_one_skew hα _ _ (le_of_lt hs), hscale]
+  simp [hS1]
 
 /-- **The density at time `t`.** For `1 < α ≤ 2` and `t > 0`, `X t` has the density
 `p_t(y) = t ^ (-1 / α) p_1(t ^ (-1 / α) y)`, where `p_1` is the density of `S₀(α, 1, s_α, m_α)`. -/
@@ -182,8 +183,8 @@ theorem map_scale {c : ℝ≥0} (hc : 0 < c) :
   · have hbs := hX.logLaplace_map c (mul_nonneg hb hs.le)
     rw [logLaplace_eq_log_mgf, mgf_id_map (hL.aemeasurable _)] at hbs
     rw [logLaplace_eq_log_mgf, mgf_id_map hmeas, mgf_const_mul, mul_one, ← neg_mul_eq_mul_neg, hbs,
-      hX.logLaplace_eq s hs.le, Real.mul_rpow hb hs.le, hbα, ← mul_assoc,
-      mul_inv_cancel₀ (NNReal.coe_pos.2 hc).ne', one_mul]
+      hX.logLaplace_eq s hs.le, Real.mul_rpow hb hs.le, hbα]
+    field_simp [(NNReal.coe_pos.2 hc).ne']
 
 end IsStableSpectrallyPositive
 
@@ -207,7 +208,8 @@ theorem isStableSpectrallyPositive_iff (hα : α ∈ Ioc 1 2) (hX : IsLevyProces
     rintro ⟨hσ, hint, -⟩
     -- For `α > 1` the small jumps are not summable, so `X` is not a subordinator.
     refine not_lt.2 hα.1.le ((hT'.gaussVar_eq_zero_and_lintegral_lt_top_iff_of_stableMeasure
-      (stableScale_pos hα).ne').1 ⟨hσ, lt_of_eq_of_lt (lintegral_congr_ae ?_) hint.2⟩)
+      (stableScale_pos hα).ne').1
+      ⟨hσ, lt_of_eq_of_lt (lintegral_congr_ae ?_) ((hasFiniteIntegral_def _ _).1 hint.2)⟩)
     filter_upwards [hν] with x hx
     rw [abs_of_nonneg hx, Real.eNorm_of_nonneg (le_min zero_le_one hx)]
   · rw [h, logLaplace_def, cgf_id_stableMeasure_stableScale hα hs]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
+import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Moments.Determinacy
 import TauCeti.Probability.Moments.Tilted.Basic
 
@@ -59,13 +60,12 @@ theorem Measure.ext_of_mgf_of_mem_interior {μ ν : Measure ℝ} [NeZero μ] {c 
       filter_upwards [hs.eventually h] with s hs
       rw [mgf_tilted_mul, mgf_tilted_mul, hs, hK]
   -- The two tilts weight `μ` and `ν` by the same positive density; undo the weighting.
-  set g : ℝ → ENNReal := fun x ↦ ENNReal.ofReal (Real.exp (c * id x) / mgf id μ c)
-  have hg : Measurable g := by fun_prop
-  have hg0 : ∀ x, g x ≠ 0 := fun x ↦ by simpa [g] using div_pos (Real.exp_pos _) hKpos
-  have hgtop : ∀ x, g x ≠ ⊤ := fun _ ↦ ENNReal.ofReal_ne_top
-  have hμg : μ.tilted (c * id ·) = μ.withDensity g := by rw [Measure.tilted, ← mgf]
-  have hνg : ν.tilted (c * id ·) = ν.withDensity g := by rw [Measure.tilted, ← mgf, ← hK]
-  rw [← withDensity_inv_same hg (.of_forall hg0) (.of_forall hgtop) (μ := μ),
-    ← withDensity_inv_same hg (.of_forall hg0) (.of_forall hgtop) (μ := ν), ← hμg, ← hνg, htilt]
+  calc μ = (μ.tilted (c * id ·)).withDensity
+        (fun x ↦ ENNReal.ofReal (Real.exp (-(c * id x)) * ∫ y, Real.exp (c * id y) ∂μ)) :=
+        (Measure.withDensity_tilted_exp_neg hμ).symm
+    _ = (ν.tilted (c * id ·)).withDensity
+        (fun x ↦ ENNReal.ofReal (Real.exp (-(c * id x)) * ∫ y, Real.exp (c * id y) ∂ν)) := by
+        rw [htilt, show ∫ y, Real.exp (c * id y) ∂μ = ∫ y, Real.exp (c * id y) ∂ν from hK]
+    _ = ν := Measure.withDensity_tilted_exp_neg hν
 
 end TauCeti
