@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 public import TauCeti.LinearAlgebra.Exact
 import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
@@ -45,6 +46,9 @@ varies the coefficients.
   `Scheme.Modules.finite_cohomology_X₃`: in the long exact sequence, a cohomology group is
   finitely generated when the preceding group is finitely generated and the following group
   is Noetherian;
+* `Scheme.Modules.cohomologyMap_comp_surjective` and
+  `Scheme.Modules.cohomologyMap_surjective_of_kernel_of_cokernel`: a morphism is surjective on `Hⁿ`
+  if its kernel has no cohomology in degree `n + 1` and its cokernel has none in degree `n`;
 * `Scheme.Modules.finite_cohomology_zero_of_mono` and
   `Scheme.Modules.finite_cohomology_of_kernel_cokernel`:
   over a Noetherian base, finiteness transfers along a monomorphism in degree zero and along a
@@ -252,6 +256,28 @@ theorem sections_surjective (h₁ : Subsingleton (Cohomology S.X₁ 1)) :
   rw [← cohomologyZeroEquiv_cohomologyMap, hx, AddEquiv.apply_symm_apply]
 
 end ShortExact
+
+/-- Let `0 ⟶ K ⟶ M ⟶ P ⟶ 0` and `0 ⟶ P ⟶ N ⟶ C ⟶ 0` be short exact sequences with
+`Hⁿ⁺¹(X, K) = 0` and `Hⁿ(X, C) = 0`. Then the composite `M ⟶ P ⟶ N` is surjective on `Hⁿ`. -/
+theorem cohomologyMap_comp_surjective {K M P N C : X.Modules} {i : K ⟶ M} {p : M ⟶ P} {j : P ⟶ N}
+    {c : N ⟶ C} {wK : i ≫ p = 0} {wC : j ≫ c = 0} (hK : (ShortComplex.mk i p wK).ShortExact)
+    (hC : (ShortComplex.mk j c wC).ShortExact) (n : ℕ) (hKn : Subsingleton (Cohomology K (n + 1)))
+    (hCn : Subsingleton (Cohomology C n)) : Function.Surjective (cohomologyMap (p ≫ j) n) := by
+  intro y
+  obtain ⟨z, rfl⟩ := (exact_cohomologyMap_cohomologyMap hC n y).mp (hCn.elim _ _)
+  obtain ⟨x, rfl⟩ := cohomologyMap_surjective hK n (n + 1) rfl hKn z
+  have h := (cohomologyFunctor X n).map_comp_apply p j x
+  simp only [cohomologyFunctor_map] at h
+  exact ⟨x, h⟩
+
+/-- A morphism of sheaves of modules whose kernel has no cohomology in degree `n + 1` and whose
+cokernel has no cohomology in degree `n` is surjective on `Hⁿ`. -/
+theorem cohomologyMap_surjective_of_kernel_of_cokernel {M N : X.Modules} (f : M ⟶ N) (n : ℕ)
+    (hK : Subsingleton (Cohomology (kernel f) (n + 1)))
+    (hC : Subsingleton (Cohomology (cokernel f) n)) : Function.Surjective (cohomologyMap f n) := by
+  have h := cohomologyMap_comp_surjective (ShortComplex.exact_kernel f).shortExact_factorThruImage
+    (ShortComplex.shortExact_image_ι_cokernel_π f) n hK hC
+  rwa [image.fac] at h
 
 /-- If `M₁ ⟶ M₂ ⟶ M₃` is exact, its first map is a monomorphism and every global section of `M₃`
 lifts to a global section of `M₂`, then `H¹(X, M₁) →+ H¹(X, M₂)` is injective. -/

@@ -31,6 +31,8 @@ is integrable, so a Kähler metric makes its fundamental form a Kähler form on 
 for some Kähler form `ω`, which is then its fundamental form
 (`TauCeti.isKahlerMetric_iff_exists_isKahler`). A finite-dimensional complex inner product space,
 such as flat `ℂⁿ`, with the metric `Re ⟪·, ·⟫`, is Kähler (`TauCeti.isKahlerMetric_of_inner_eq`).
+On a manifold of complex dimension at most one every two-form is closed, so every Hermitian metric
+is Kähler (`TauCeti.isKahlerMetric_iff_of_finrank_le_one`).
 
 ## Main definitions
 
@@ -57,6 +59,8 @@ such as flat `ℂⁿ`, with the metric `Re ⟪·, ·⟫`, is Kähler (`TauCeti.i
   `TauCeti.SmoothTwoForm.IsKahler` on two-forms.
 * `TauCeti.isKahlerMetric_of_inner_eq`: the flat metric of a complex inner product space, such
   as `ℂⁿ`, is Kähler.
+* `TauCeti.isKahlerMetric_iff_of_finrank_le_one`: on a complex curve every Hermitian metric is
+  Kähler.
 
 ## References
 
@@ -90,16 +94,30 @@ def fundamentalForm
     rw [ofComplexManifold_apply_tangentSpace, ofComplexManifold_apply_tangentSpace]
     exact hg x u w
 
-variable (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x))
-  (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
+omit [FiniteDimensional ℂ E] in
+/-- At a point, a metric is invariant under the almost complex structure of the manifold exactly
+when it is invariant under multiplication by `i`. -/
+theorem forall_inner_ofComplexManifold_iff_forall_inner_I_smul {n : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) n E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)) (x : M) :
+    (∀ v w : TangentSpace 𝓘(ℝ, E) x,
+      g.inner x (ofComplexManifold E M x v) (ofComplexManifold E M x w) = g.inner x v w) ↔
+      ∀ v w : E, g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w := by
+  simp only [ofComplexManifold_apply_tangentSpace]
+  -- The two sides differ only in the type of `v` and `w`, and `TangentSpace` is the model space
+  -- by definition.
+  rfl
 
 omit [FiniteDimensional ℂ E] in
-include hg in
 /-- A Hermitian metric is invariant under the almost complex structure of the manifold. -/
-theorem inner_ofComplexManifold_apply (x : M) (v w : TangentSpace 𝓘(ℝ, E) x) :
-    g.inner x (ofComplexManifold E M x v) (ofComplexManifold E M x w) = g.inner x v w := by
-  rw [ofComplexManifold_apply_tangentSpace, ofComplexManifold_apply_tangentSpace]
-  exact hg x v w
+theorem inner_ofComplexManifold_apply {n : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) n E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x))
+    (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w) (x : M)
+    (v w : TangentSpace 𝓘(ℝ, E) x) :
+    g.inner x (ofComplexManifold E M x v) (ofComplexManifold E M x w) = g.inner x v w :=
+  (g.forall_inner_ofComplexManifold_iff_forall_inner_I_smul x).2 (hg x) v w
+
+variable (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x))
+  (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
 
 /-- The fundamental form of a Hermitian metric `g` is the Kähler two-form of the almost complex
 structure of the manifold, once `g` is installed as the Riemannian bundle structure. -/
@@ -246,11 +264,19 @@ theorem isKahlerMetric_iff_exists_isKahler :
   have hJ (x : M) (v w : TangentSpace 𝓘(ℝ, E) x) :
       g.inner x (ofComplexManifold E M x v) (ofComplexManifold E M x w) = g.inner x v w :=
     inner_apply_apply_of_inner_eq (J := ofComplexManifold E M) hgσ x v w
-  have hg (x : M) (v w : E) :
-      g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w := by
-    simpa only [ofComplexManifold_apply (E := E)] using hJ x v w
+  have hg (x : M) : ∀ v w : E, g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w :=
+    (g.forall_inner_ofComplexManifold_iff_forall_inner_I_smul x).1 (hJ x)
   -- The fundamental form of `g` is `σ`, hence closed.
   exact ⟨hg, g.fundamentalForm_eq_of_inner_eq hg hgσ ▸ hσ.isClosed⟩
+
+/-- **Hermitian metrics on complex curves are Kähler.** On a complex manifold of complex dimension
+at most one, a metric is Kähler exactly when it is Hermitian: the fundamental form is a two-form
+on a manifold of real dimension at most two, so it is closed. -/
+theorem isKahlerMetric_iff_of_finrank_le_one (hE : finrank ℂ E ≤ 1) :
+    IsKahlerMetric g ↔
+      ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w :=
+  ⟨IsKahlerMetric.inner_I_smul, fun hg ↦ ⟨hg, SmoothForm.isClosed_of_finrank_le
+    (by rw [finrank_real_of_complex]; omega) _⟩⟩
 
 section Flat
 
