@@ -8,13 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Langlands.DeterminantSatake
 public import TauCeti.RepresentationTheory.Langlands.LHom.WeakLift
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.Newform
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
-import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
-import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
-import TauCeti.RepresentationTheory.Langlands.NewformSatake
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
-import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Weak lifts along scalar L-homomorphisms
@@ -42,9 +36,6 @@ of newforms over `ℚ` are treated here.
 
 * `TauCeti.Langlands.LHom.IsWeakLift.eventually_exists_hasSatakeParameterAt_scalar`: weak lifts
   along `φ` have scalar Satake parameters at almost all places with a Frobenius element.
-* `TauCeti.Langlands.not_eventually_exists_hasSatakeParameterAt_finiteRepresentation_scalar` and
-  `TauCeti.Langlands.not_hasSatakeParameterAt_detRepresentation_scalar`: the parameters of `π_f` and
-  of `μ ∘ det`.
 * `HeckeRing.GL2.Newform.not_isWeakLift_finiteRepresentation` and
   `TauCeti.GlobalNumberFields.HeckeCharacter.not_isWeakLift_detRepresentation`: the consequences
   for weak lifts.
@@ -53,11 +44,10 @@ of newforms over `ℚ` are treated here.
 
 A scalar Satake parameter `c` of `π_f` at `p` has `|c| = 1`, because its determinant is `χ(p)`. So
 the normalised eigenvalue `λ(p) = 2 c` has `|λ(p)|² = 4`, but on average over the primes `|λ(p)|²`
-is at most `1`
-(`TauCeti.Langlands.not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_pair_self`). The
+is at most `1` (`HeckeRing.GL2.Newform.not_eventually_exists_hasSatakeParameterAt_scalar`). The
 parameter of `μ ∘ det` has the eigenvalues `μ(ϖ_v) q_v ^ ((m - 1) / 2 - j)`, which are not all
-equal. This holds at every place, whereas a scalar parameter of `π_f` is excluded only at infinitely
-many primes.
+equal (`TauCeti.Langlands.not_hasSatakeParameterAt_detRepresentation_scalar`). This holds at every
+place, whereas a scalar parameter of `π_f` is excluded only at infinitely many primes.
 
 ## References
 
@@ -68,8 +58,8 @@ many primes.
 
 public section
 
-open CategoryTheory Filter HeckeRing.GL2 HeckeRing.GLn IsDedekindDomain Matrix NumberField
-  Rat.HeightOneSpectrum TauCeti.GlobalNumberFields
+open CategoryTheory Filter HeckeRing.GL2 IsDedekindDomain Matrix NumberField
+  TauCeti.GlobalNumberFields
 open TauCeti.GeneralLinear (coordinateHopfAlgebra)
 
 namespace TauCeti.Langlands
@@ -94,22 +84,6 @@ section Newform
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
 
-/-- **The Satake parameters of `π_f` are not almost always scalar**: for a newform `f`, there are
-infinitely many primes at which `π_f` has no scalar Satake parameter. -/
-theorem not_eventually_exists_hasSatakeParameterAt_finiteRepresentation_scalar (f : Newform N k) :
-    ¬ ∀ᶠ v : HeightOneSpectrum ℤ in cofinite, ∃ c : ℂˣ,
-      f.finiteRepresentation.HasSatakeParameterAt v (GeneralLinearGroup.scalar (Fin 2) c) := by
-  intro h
-  let e : HeightOneSpectrum (𝓞 ℚ) ≃ HeightOneSpectrum ℤ := primesEquiv.trans primesEquiv.symm
-  refine not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_pair_self f ?_
-  filter_upwards [e.injective.tendsto_cofinite.eventually h,
-    eventually_coprime_absNorm_asIdeal (NeZero.ne N)] with v ⟨c, hc⟩ hvN
-  have he : e v = primePlace (prime_absNorm_asIdeal v) :=
-    congrArg primesEquiv.symm (Subtype.ext (absNorm_asIdeal v).symm)
-  rw [he] at hc
-  refine ⟨c, (f.roots_charpoly_of_hasSatakeParameterAt _ hvN hc).symm.trans ?_⟩
-  simp [roots_charpoly_diagonal]
-
 /-- **The representation of a newform is not a weak lift along the scalars.** Let `φ` be an
 L-homomorphism from `ᴸGL_n` to `ᴸGL₂` whose matrix part is scalar. For no representation `π` of
 `GL_n(𝔸ᶠ)` over `ℚ` is the representation `π_f` of a newform `f` a weak lift of `π` along `φ`,
@@ -122,7 +96,7 @@ theorem _root_.HeckeRing.GL2.Newform.not_isWeakLift_finiteRepresentation (f : Ne
     {V : Type*} [AddCommGroup V] [Module ℂ V]
     (π : Representation ℂ (GL (Fin n) (FiniteAdeleRing ℤ ℚ)) V) :
     ¬ φ.IsWeakLift Φ π f.finiteRepresentation := fun h ↦
-  not_eventually_exists_hasSatakeParameterAt_finiteRepresentation_scalar f
+  f.not_eventually_exists_hasSatakeParameterAt_scalar
     (hΦ.mp (h.eventually_exists_hasSatakeParameterAt_scalar hφ))
 
 end Newform
@@ -130,28 +104,6 @@ end Newform
 section Determinant
 
 variable {K : Type} [Field K] [NumberField K] {m : ℕ}
-
-/-- For `m ≥ 1` the representation `μ ∘ det` of `GL_{m + 1}(𝔸ᶠ)` has a scalar Satake parameter at no
-place. -/
-theorem not_hasSatakeParameterAt_detRepresentation_scalar (hm : m ≠ 0) (μ : HeckeCharacter K)
-    (v : HeightOneSpectrum (𝓞 K)) (c : ℂˣ) :
-    ¬ (μ.detRepresentation (Fin (m + 1))).HasSatakeParameterAt v
-      (GeneralLinearGroup.scalar (Fin (m + 1)) c) := by
-  intro h
-  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
-    (v.adicCompletionIntegers K) (v.adicCompletion K)
-  obtain ⟨-, θ, hθ, hP⟩ := (Representation.hasSatakeParameter_iff hϖ hπ).1
-    (Representation.hasSatakeParameterAt_iff.1 h)
-  rw [v.natCard_residueField_adicCompletionIntegers_eq_absNorm, Nat.add_sub_cancel] at hP
-  refine heckeSatake_singleton_ne_replicate hm v μ c
-    ((glnHeckePolynomial_detRepresentation_eq_prod_iff hθ hϖ hπ).1 (hP.trans ?_)).symm
-  have hsmul : (√(Ideal.absNorm v.asIdeal : ℝ) : ℂ) ^ m •
-      (GeneralLinearGroup.scalar (Fin (m + 1)) c).val =
-        diagonal fun _ ↦ (√(Ideal.absNorm v.asIdeal : ℝ) : ℂ) ^ m * c := by
-    ext i j
-    simp [diagonal_apply]
-  rw [hsmul, charpoly_diagonal]
-  simp [Multiset.map_replicate, Multiset.prod_replicate, pow_succ']
 
 /-- **`μ ∘ det` is not a weak lift along the scalars.** Let `m ≥ 1` and let `φ` be an L-homomorphism
 from `ᴸGL_n` to `ᴸGL_{m + 1}` whose matrix part is scalar. For no representation `π` of `GL_n(𝔸ᶠ)`

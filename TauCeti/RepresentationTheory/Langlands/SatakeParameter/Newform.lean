@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
+import TauCeti.RepresentationTheory.Langlands.NewformSatake
 import TauCeti.RepresentationTheory.Langlands.SatakeParameter.Cyclic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
@@ -43,6 +44,8 @@ character on all vectors of `π_f` fixed by `GL₂(ℤ_p)`
   `HeckeRing.GL2.Newform.exists_hasSatakeParameterAt_finiteRepresentation`: the case of a newform.
 * `HeckeRing.GL2.Newform.roots_charpoly_of_hasSatakeParameterAt`: the eigenvalues of any Satake
   parameter of `π_f` at `p ∤ N`.
+* `HeckeRing.GL2.Newform.not_eventually_exists_hasSatakeParameterAt_scalar`: there are infinitely
+  many primes at which `π_f` has no scalar Satake parameter.
 
 ## References
 
@@ -51,7 +54,7 @@ character on all vectors of `π_f` fixed by `GL₂(ℤ_p)`
 
 public section
 
-open HeckeRing.GLn IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix NumberField
+open Filter HeckeRing.GLn IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix NumberField
   Rat.HeightOneSpectrum TauCeti TauCeti.AdelicGL2
 
 namespace HeckeRing.GL2
@@ -158,6 +161,23 @@ theorem roots_charpoly_of_hasSatakeParameterAt (f : Newform N k) (hp : p.Prime)
   rw [charpoly_eq_of_isConj hconj, GeneralLinearGroup.coe_diagonal_apply, roots_charpoly_diagonal,
     hz]
   simp [Fin.univ_succ]
+
+/-- **The Satake parameters of `π_f` are not almost always scalar**: for a newform `f`, there are
+infinitely many primes at which `π_f` has no scalar Satake parameter. -/
+theorem not_eventually_exists_hasSatakeParameterAt_scalar (f : Newform N k) :
+    ¬ ∀ᶠ v : HeightOneSpectrum ℤ in cofinite, ∃ c : ℂˣ,
+      f.finiteRepresentation.HasSatakeParameterAt v (GeneralLinearGroup.scalar (Fin 2) c) := by
+  intro h
+  let e : HeightOneSpectrum (𝓞 ℚ) ≃ HeightOneSpectrum ℤ := primesEquiv.trans primesEquiv.symm
+  refine
+    Langlands.not_eventually_exists_map_unitaryEigenvalue_satakeParameters_eq_pair_self f ?_
+  filter_upwards [e.injective.tendsto_cofinite.eventually h,
+    eventually_coprime_absNorm_asIdeal (NeZero.ne N)] with v ⟨c, hc⟩ hvN
+  have he : e v = primePlace (prime_absNorm_asIdeal v) :=
+    congrArg primesEquiv.symm (Subtype.ext (absNorm_asIdeal v).symm)
+  rw [he] at hc
+  refine ⟨c, (f.roots_charpoly_of_hasSatakeParameterAt _ hvN hc).symm.trans ?_⟩
+  simp [roots_charpoly_diagonal]
 
 end Newform
 
