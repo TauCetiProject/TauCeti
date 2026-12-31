@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.OrbitCutoff.ModularCharacter
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Scaling
+import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -315,7 +316,6 @@ theorem map_normalizerOrbitRelQuotientEquiv_eq_smul
       ((modularCharacter (t : G))⁻¹ * mulEquivHaarChar (H.normalizerConj t)) • ρ := by
   have : IsClosed (H : Set G) := H.isClosed_of_weaklyLocallyCompactSpace
   let ν : Measure H := (haar : Measure H).inv
-  have hν : ν = (haar : Measure H).map Inv.inv := Measure.inv_def _
   have : ν.IsMulRightInvariant := inferInstance
   have : IsFiniteMeasureOnCompacts ν := inferInstance
   have : ν.IsOpenPosMeasure := inferInstance
@@ -323,17 +323,10 @@ theorem map_normalizerOrbitRelQuotientEquiv_eq_smul
   let c : ℝ≥0∞ := mulEquivHaarChar σ
   have hc : c ≠ 0 := by simpa [c] using (mulEquivHaarChar_pos σ).ne'
   -- Conjugation by `t` carries `ν` to `c⁻¹ • ν`.
-  have hσ : MeasurePreserving σ ν (c⁻¹ • ν) := by
-    refine ⟨σ.continuous.measurable, ?_⟩
-    have h : ν = c • ν.map σ := by
-      have hcomm : ν.map σ = ((haar : Measure H).map σ).map Inv.inv := by
-        rw [hν, Measure.map_map (by fun_prop) (by fun_prop),
-          Measure.map_map (by fun_prop) (by fun_prop)]
-        simp [Function.comp_def]
-      rw [hcomm, ← Measure.map_smul _ measurable_inv.aemeasurable, ← ENNReal.smul_def,
-        mulEquivHaarChar_smul_map, ← hν]
-    conv_rhs => rw [h]
-    rw [smul_smul, ENNReal.inv_mul_cancel hc ENNReal.coe_ne_top, one_smul]
+  have hσ : MeasurePreserving σ ν (c⁻¹ • ν) := ⟨σ.continuous.measurable, by
+    have h : c • ν.map σ = ν := mulEquivHaarChar_smul_map_inv haar σ
+    conv_rhs => rw [← h]
+    rw [smul_smul, ENNReal.inv_mul_cancel hc ENNReal.coe_ne_top, one_smul]⟩
   have : HasOrbitCutoff (c⁻¹ • ν) G :=
     ((isOrbitCutoff_orbitCutoff ν).inv_smul (ENNReal.isUnit_iff.2
       ⟨ENNReal.inv_ne_zero.2 ENNReal.coe_ne_top, ENNReal.inv_ne_top.2 hc⟩).unit).hasOrbitCutoff

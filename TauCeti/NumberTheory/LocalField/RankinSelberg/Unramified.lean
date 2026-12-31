@@ -213,10 +213,10 @@ private theorem integrable_and_equalRankIntegral_eq [MeasurableSpace (GL (Fin (n
 
 variable [MeasurableSpace (GL (Fin (n + 1)) F)] [BorelSpace (GL (Fin (n + 1)) F)]
 
-/-- **Convergence of the unramified integral for `m = n`.** For unramified Whittaker functions `W`
-and `W'` with parameters `z` and `z'`, the characteristic function of `𝒪ⁿ⁺¹` and an invariant
-measure that is finite on compact sets, the integral converges absolutely if
-`|zᵢ z'ⱼ q ^ (-s)| < 1` for all `i` and `j`. -/
+/-- **Convergence of the unramified integral for `m = n`.** Let `ψ` be nontrivial on `π⁻¹ 𝒪`, and
+let `W` and `W'` be unramified Whittaker functions for `ψ` and `ψ⁻¹` with parameters `z` and `z'`.
+For the characteristic function of `𝒪ⁿ⁺¹` and an invariant measure that is finite on compact sets,
+the integral converges absolutely if `|zᵢ z'ⱼ q ^ (-s)| < 1` for all `i` and `j`. -/
 theorem integrable_equalRankIntegrand_of_isUnramifiedWhittakerFunction (hπ : IsUniformizer F π)
     (ρ : Measure (UpperUnitriangularQuotient (Fin (n + 1)) F)) [IsFiniteMeasureOnCompacts ρ]
     [SMulInvariantMeasure (GL (Fin (n + 1)) F)ᵐᵒᵖ (UpperUnitriangularQuotient (Fin (n + 1)) F) ρ]
@@ -226,11 +226,12 @@ theorem integrable_equalRankIntegrand_of_isUnramifiedWhittakerFunction (hπ : Is
     Integrable (fun q ↦ equalRankIntegrand W W' ({v | ∀ i, v i ∈ 𝒪[F]}.indicator 1) s q.out) ρ :=
   (integrable_and_equalRankIntegral_eq hπ ρ hψ hW hW' hs).1 inferInstance
 
-/-- **The unramified Rankin–Selberg integral for `m = n`.** For unramified Whittaker functions `W`
-and `W'` with parameters `z` and `z'`, and the characteristic function of `𝒪ⁿ⁺¹`, the integral is
-`∏_{i, j} (1 - zᵢ z'ⱼ q ^ (-s))⁻¹`, the unramified `L`-factor for the parameters `z` and `z'`, times
-`W(1) W'(1)` and the measure of `N K` for `K = GLₙ₊₁(𝒪)`, if `|zᵢ z'ⱼ q ^ (-s)| < 1` for all `i` and
-`j`. For an invariant measure that is not finite on compact sets both sides are zero. -/
+/-- **The unramified Rankin–Selberg integral for `m = n`.** Let `ψ` be nontrivial on `π⁻¹ 𝒪`, and
+let `W` and `W'` be unramified Whittaker functions for `ψ` and `ψ⁻¹` with parameters `z` and `z'`.
+For the characteristic function of `𝒪ⁿ⁺¹`, the integral is `∏_{i, j} (1 - zᵢ z'ⱼ q ^ (-s))⁻¹`, the
+unramified `L`-factor for the parameters `z` and `z'`, times `W(1) W'(1)` and the measure of `N K`
+for `K = GLₙ₊₁(𝒪)`, if `|zᵢ z'ⱼ q ^ (-s)| < 1` for all `i` and `j`. For an invariant measure that is
+not finite on compact sets both sides are zero. -/
 theorem equalRankIntegral_eq_mul_prod_of_isUnramifiedWhittakerFunction (hπ : IsUniformizer F π)
     (ρ : Measure (UpperUnitriangularQuotient (Fin (n + 1)) F))
     [SMulInvariantMeasure (GL (Fin (n + 1)) F)ᵐᵒᵖ (UpperUnitriangularQuotient (Fin (n + 1)) F) ρ]
@@ -328,9 +329,11 @@ private theorem integrable_and_integral_unequalRankIntegrand_eq
 
 variable [MeasurableSpace (GL (Fin (m + 1)) F)] [BorelSpace (GL (Fin (m + 1)) F)]
 
-/-- **Convergence of the unramified integral for `m < n` and `j = 0`.** The matrix variable `x` of
-the integrand has no rows, so it is `0`. For an invariant measure that is finite on compact sets,
-the integral converges absolutely if `|zᵢ z'ⱼ q ^ (-s)| < 1` for all `i` and `j`. -/
+/-- **Convergence of the unramified integral for `m < n` and `j = 0`.** Let `ψ` be nontrivial on
+`π⁻¹ 𝒪`, and let `W` on `GLₙ₊₁` and `W'` on `GLₘ₊₁` be unramified Whittaker functions for `ψ` and
+`ψ⁻¹` with parameters `z` and `z'`. The matrix variable `x` of the integrand has no rows, so it is
+`0`. For an invariant measure that is finite on compact sets, the integral converges absolutely if
+`|zᵢ z'ⱼ q ^ (-s)| < 1` for all `i` and `j`. -/
 theorem integrable_unequalRankIntegrand_of_isUnramifiedWhittakerFunction
     (hπ : IsUniformizer F π) (h : m + 1 + 0 < n + 1)
     (ρ : Measure (UpperUnitriangularQuotient (Fin (m + 1)) F)) [IsFiniteMeasureOnCompacts ρ]
@@ -341,11 +344,11 @@ theorem integrable_unequalRankIntegrand_of_isUnramifiedWhittakerFunction
     Integrable (fun q ↦ unequalRankIntegrand h W W' s q.out 0) ρ :=
   (integrable_and_integral_unequalRankIntegrand_eq hπ h ρ hψ hW hW' hs).1 inferInstance
 
-/-- **The unramified Rankin–Selberg integral for `m < n` and `j = 0`.** For unramified Whittaker
-functions `W` on `GLₙ₊₁` and `W'` on `GLₘ₊₁` with parameters `z` and `z'`, the integral is
-`∏_{i, j} (1 - zᵢ z'ⱼ q ^ (-s))⁻¹`, the unramified `L`-factor for the parameters `z` and `z'`, times
-`W(1) W'(1)`, the measure of `N K` for `K = GLₘ₊₁(𝒪)` and the mass of the space of `0 × (m + 1)`
-matrices, which is a point, if
+/-- **The unramified Rankin–Selberg integral for `m < n` and `j = 0`.** Let `ψ` be nontrivial on
+`π⁻¹ 𝒪`, and let `W` on `GLₙ₊₁` and `W'` on `GLₘ₊₁` be unramified Whittaker functions for `ψ` and
+`ψ⁻¹` with parameters `z` and `z'`. The integral is `∏_{i, j} (1 - zᵢ z'ⱼ q ^ (-s))⁻¹`, the
+unramified `L`-factor for the parameters `z` and `z'`, times `W(1) W'(1)`, the measure of `N K` for
+`K = GLₘ₊₁(𝒪)` and the mass of the space of `0 × (m + 1)` matrices, which is a point, if
 `|zᵢ z'ⱼ q ^ (-s)| < 1` for all `i` and `j`. If the measure on `N \ GLₘ₊₁(F)` is not finite on
 compact sets, then both sides are zero. -/
 theorem unequalRankIntegral_eq_mul_prod_of_isUnramifiedWhittakerFunction

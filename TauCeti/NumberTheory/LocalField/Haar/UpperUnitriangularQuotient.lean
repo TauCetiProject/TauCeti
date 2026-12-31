@@ -18,6 +18,7 @@ import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Transitive
 import TauCeti.Analysis.SpecificLimits.BilateralGeometric
 import TauCeti.Data.Int.Sign
 import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
 import TauCeti.NumberTheory.HeckeRing.GLn.UnitriangularCosets
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
@@ -214,18 +215,10 @@ by the measures of the cells, converges. -/
 theorem integrable_iff_summable_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π)
     (ρ : Measure (UpperUnitriangularQuotient m F)) [IsFiniteMeasureOnCompacts ρ]
     (hf : ∀ a, ∀ q ∈ iwasawaCell π a, f q = c a) :
-    Integrable f ρ ↔ Summable fun a ↦ ρ.real (iwasawaCell π a) * ‖c a‖ := by
-  have hmeas (a : m → ℤ) := (isCompact_iwasawaCell (F := F) π a).measurableSet
-  have hon (a : m → ℤ) : IntegrableOn f (iwasawaCell π a) ρ :=
-    (integrableOn_const (isCompact_iwasawaCell π a).measure_lt_top.ne).congr_fun
-      (fun q hq ↦ (hf a q hq).symm) (hmeas a)
-  have hint (a : m → ℤ) : ∫ q in iwasawaCell π a, ‖f q‖ ∂ρ = ρ.real (iwasawaCell π a) * ‖c a‖ := by
-    rw [setIntegral_congr_fun (g := fun _ ↦ ‖c a‖) (hmeas a)
-      fun q hq ↦ congrArg norm (hf a q hq), setIntegral_const, smul_eq_mul]
-  rw [← integrableOn_univ, ← iUnion_iwasawaCell hπ]
-  simp only [← hint]
-  exact ⟨fun h ↦ (hasSum_integral_iUnion hmeas (pairwise_disjoint_iwasawaCell hπ) h.norm).summable,
-    integrableOn_iUnion_of_summable_integral_norm hon⟩
+    Integrable f ρ ↔ Summable fun a ↦ ρ.real (iwasawaCell π a) * ‖c a‖ :=
+  integrable_iff_summable_of_forall_mem_eq
+    (fun a ↦ (isCompact_iwasawaCell π a).measurableSet) (pairwise_disjoint_iwasawaCell hπ)
+    (iUnion_iwasawaCell hπ) (fun a ↦ (isCompact_iwasawaCell π a).measure_lt_top.ne) hf
 
 /-- **Integration over the Iwasawa decomposition.** The integral over `N \ GL_m(F)` of an integrable
 function that is constant on the cells, with value `c a` on that of `a`, is the sum of the `c a`,
@@ -234,13 +227,9 @@ theorem hasSum_integral_iwasawaCell [NormedSpace ℝ E] [CompleteSpace E] {π : 
     (hπ : IsUniformizer F π)
     (ρ : Measure (UpperUnitriangularQuotient m F))
     (hf : ∀ a, ∀ q ∈ iwasawaCell π a, f q = c a) (hi : Integrable f ρ) :
-    HasSum (fun a ↦ ρ.real (iwasawaCell π a) • c a) (∫ q, f q ∂ρ) := by
-  have hmeas (a : m → ℤ) := (isCompact_iwasawaCell (F := F) π a).measurableSet
-  have h := hasSum_integral_iUnion hmeas (pairwise_disjoint_iwasawaCell hπ)
-    (hi.integrableOn (μ := ρ))
-  rw [iUnion_iwasawaCell hπ, setIntegral_univ] at h
-  refine h.congr_fun fun a ↦ ?_
-  rw [setIntegral_congr_fun (hmeas a) (hf a), setIntegral_const]
+    HasSum (fun a ↦ ρ.real (iwasawaCell π a) • c a) (∫ q, f q ∂ρ) :=
+  hasSum_integral_of_forall_mem_eq (fun a ↦ (isCompact_iwasawaCell π a).measurableSet)
+    (pairwise_disjoint_iwasawaCell hπ) (iUnion_iwasawaCell hπ) hf hi
 
 end Measure
 

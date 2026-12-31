@@ -302,11 +302,13 @@ theorem isUnramifiedWhittakerFunction_whittakerMap (hπ : IsUniformizer F π) {�
     rw [h, Units.val_mul, Units.val_zpow_eq_zpow_val s, hs, mul_assoc (_ ^ _),
       whittakerMap_apply_apply, map_one, one_apply_eq_self]
 
-/-- The Whittaker function `g ↦ ℓ (ρ g v)` of a spherical vector `v` with Satake parameters `z`, for
-a Whittaker functional `ℓ` for `φ ∘ ψ⁻¹`, is an unramified Whittaker function for the inverse of
-`φ ∘ ψ` as a character with values in `ℂ`. Here `ψ` has values in a commutative monoid `M` with a
-homomorphism `φ` to `ℂˣ`, as in `TauCeti.isWhittakerFunction_inv_whittakerMap`. This is the form of
-the second function in a Rankin–Selberg integral. -/
+/-- If `φ ∘ ψ` is trivial on `𝒪` and not on `π⁻¹ 𝒪`, then the Whittaker function `g ↦ ℓ (ρ g v)` of
+a spherical vector `v` with Satake parameters `z`, for a Whittaker functional `ℓ` for `φ ∘ ψ⁻¹`, is
+an unramified Whittaker function with parameters `z` for the inverse of `φ ∘ ψ` as a character with
+values in `ℂ`. As in `TauCeti.isUnramifiedWhittakerFunction_whittakerMap`, the Satake parameters are
+given by the eigenvalues of the Hecke operators on `v`. Here `ψ` has values in a commutative monoid
+`M` with a homomorphism `φ` to `ℂˣ`, as in `TauCeti.isWhittakerFunction_inv_whittakerMap`. This is
+the form of the second function in a Rankin–Selberg integral. -/
 theorem isUnramifiedWhittakerFunction_inv_whittakerMap (hπ : IsUniformizer F π) {M : Type*}
     [CommMonoid M] {φ : M →* ℂˣ} {ψ : AddChar F M} (hψ : ∀ x ∈ 𝒪[F], φ (ψ x) = 1)
     (hψ' : ∃ x ∈ 𝒪[F], φ (ψ ((π : F)⁻¹ * x)) ≠ 1)
