@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Syntax.Semantics
+public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
 import TauCeti.ModelTheory.Semantics
 import TauCeti.Data.Fin.VecNotation
 import Mathlib.Data.Fin.Tuple.Reflection
@@ -610,3 +611,29 @@ end RealizeSimp
 end L2
 
 end TauCeti.SecondOrderArithmetic
+
+namespace FirstOrder.Language.Term
+
+open TauCeti.SecondOrderArithmetic
+
+/-- In an ordered arithmetic structure with monotone addition and multiplication, increasing
+the values of the variables can only increase the value of an `L₂` term. -/
+theorem monotone_realize_l2 {α N : Type*} [Preorder N] [Zero N] [One N] [Add N] [Mul N]
+    [AddLeftMono N] [AddRightMono N] [MulLeftMono N] [MulRightMono N] [L2.CompatibleArith N]
+    (t : L2.Term α) : Monotone (fun v : α → N => t.realize v) := by
+  intro v w hv
+  induction t with
+  | var x => exact hv x
+  | func f ts ih =>
+    simp only [realize_func]
+    cases f with
+    | zero => simp only [L2.CompatibleArith.funMap_zero, le_refl]
+    | one => simp only [L2.CompatibleArith.funMap_one, le_refl]
+    | add =>
+      rw [L2.CompatibleArith.funMap_add, L2.CompatibleArith.funMap_add]
+      exact add_le_add (ih 0) (ih 1)
+    | mul =>
+      rw [L2.CompatibleArith.funMap_mul, L2.CompatibleArith.funMap_mul]
+      exact mul_le_mul' (ih 0) (ih 1)
+
+end FirstOrder.Language.Term
