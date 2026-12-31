@@ -135,8 +135,7 @@ theorem renewalMeasure_map_cast_sibuyaMeasure_real_singleton_eq_Gamma (hα0 : 0 
     ((sibuyaMeasure α).map ((↑) : ℕ → ℝ≥0)).renewalMeasure.real {(n : ℝ≥0)} =
       Real.Gamma (α + n) / (n.factorial * Real.Gamma α) := by
   rw [renewalMeasure_map_cast_sibuyaMeasure_real_singleton hα0 hα1,
-    Real.multichoose_eq_Gamma_add_natCast_div
-      fun m ↦ ((neg_nonpos.2 m.cast_nonneg).trans_lt hα0).ne']
+    Real.multichoose_eq_Gamma_add_natCast_div (Real.ne_neg_natCast_of_pos hα0)]
 
 /-- The renewal function of the Sibuya gap law on `ℝ≥0`:
 `U([0, x]) = Ring.multichoose (1 + α) ⌊x⌋₊`. -/
@@ -154,8 +153,7 @@ theorem renewalMeasure_map_cast_sibuyaMeasure_real_Iic_eq_Gamma (hα0 : 0 < α) 
     ((sibuyaMeasure α).map ((↑) : ℕ → ℝ≥0)).renewalMeasure.real (Iic (n : ℝ≥0)) =
       Real.Gamma (1 + α + n) / (n.factorial * Real.Gamma (1 + α)) := by
   rw [renewalMeasure_map_cast_sibuyaMeasure_real_Iic hα0 hα1, Nat.floor_natCast,
-    Real.multichoose_eq_Gamma_add_natCast_div
-      fun m ↦ ((neg_nonpos.2 m.cast_nonneg).trans_lt (by positivity)).ne']
+    Real.multichoose_eq_Gamma_add_natCast_div (Real.ne_neg_natCast_of_pos (by positivity))]
 
 /-- The greatest lattice span of the Sibuya gap law is `1`: the law is carried by `ℕ` and charges
 `1`. -/

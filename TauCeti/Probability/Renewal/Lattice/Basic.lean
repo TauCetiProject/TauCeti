@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.NumberTheory.FrobeniusNumber
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Topology.Algebra.Order.Archimedean
+import TauCeti.MeasureTheory.Measure.Multiples
 
 /-!
 # Lattice laws on the half-line and their maximal span
@@ -147,8 +148,7 @@ theorem IsLatticeSpan.of_absolutelyContinuous (h : μ.IsLatticeSpan a) {ν : Mea
 /-- The image of a measure on `ℕ` under `k ↦ k a`, for `a > 0`, has span `a`. -/
 theorem isLatticeSpan_map_natCast_mul (ν : Measure ℕ) (ha : 0 < a) :
     (ν.map fun k : ℕ ↦ (k : ℝ≥0) * a).IsLatticeSpan a :=
-  ⟨ha, (ae_map_iff (measurable_of_countable _).aemeasurable (countable_range _).measurableSet).2
-    (.of_forall mem_range_self)⟩
+  ⟨ha, ae_map_mem_range (countable_range _).measurableSet (measurable_of_countable _).aemeasurable⟩
 
 /-- Conditioning on any event preserves a lattice span, including for null events. -/
 theorem IsLatticeSpan.cond (h : μ.IsLatticeSpan a) (s : Set ℝ≥0) :
@@ -369,10 +369,11 @@ theorem IsLatticeSpan.isGreatest_of_measure_singleton_pos (ha : μ.IsLatticeSpan
 theorem isGreatest_setOf_isLatticeSpan_map_natCast_mul {ν : Measure ℕ} (hν : 0 < ν {1})
     (ha : 0 < a) : IsGreatest {b | (ν.map fun k : ℕ ↦ (k : ℝ≥0) * a).IsLatticeSpan b} a := by
   refine (isLatticeSpan_map_natCast_mul ν ha).isGreatest_of_measure_singleton_pos ?_
-  have hpre : (fun k : ℕ ↦ (k : ℝ≥0) * a) ⁻¹' {a} = {1} := by
-    ext k
-    simp [ha.ne']
-  rwa [map_apply (measurable_of_countable _) (measurableSet_singleton _), hpre]
+  have h : ν.map (fun k : ℕ ↦ k • a) {1 • a} = ν {1} :=
+    map_multiplesHom_apply_singleton_nsmul ν (measurableSet_singleton _)
+      fun m hm ↦ by simpa [ha.ne'] using hm
+  simp only [nsmul_eq_mul, Nat.cast_one, one_mul] at h
+  rwa [h]
 
 /-- If `g` is the greatest span of `μ`, the spans of `μ` are exactly the numbers `b` with
 `g = k * b` for a positive integer `k`. -/

@@ -124,7 +124,7 @@ theorem negativeBinomialWeightReal_eq_coeff (hr : 0 ≤ r) (k : ℕ) :
   rcases hr.eq_or_lt with rfl | hr
   · cases k <;> simp [negativeBinomialWeightReal]
   · rw [negativeBinomialWeightReal_eq_gamma hr.ne' k, add_comm (k : ℝ),
-      multichoose_eq_Gamma_add_natCast_div fun m ↦ ((neg_nonpos.2 m.cast_nonneg).trans_lt hr).ne']
+      multichoose_eq_Gamma_add_natCast_div (ne_neg_natCast_of_pos hr)]
 
 /-- At success probability one, the negative-binomial law is concentrated at zero. -/
 @[simp]

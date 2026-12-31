@@ -212,7 +212,7 @@ theorem sibuyaMeasure_real_Ioi_eq_Gamma (hα0 : 0 < α) (hα1 : α < 1) (k : ℕ
     (sibuyaMeasure α).real (Ioi k) =
       Real.Gamma (1 - α + k) / (k.factorial * Real.Gamma (1 - α)) := by
   rw [sibuyaMeasure_real_Ioi hα0 hα1.le, Real.multichoose_eq_Gamma_add_natCast_div
-    fun m ↦ ((neg_nonpos.2 m.cast_nonneg).trans_lt (sub_pos.2 hα1)).ne']
+    (Real.ne_neg_natCast_of_pos (sub_pos.2 hα1))]
 
 /-! ### Probability-generating function -/
 

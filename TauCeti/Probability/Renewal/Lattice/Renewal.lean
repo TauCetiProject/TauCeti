@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 public import TauCeti.Probability.Renewal.Lattice.Basic
 public import TauCeti.Probability.Renewal.Measure
 public import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
+import TauCeti.MeasureTheory.Measure.Multiples
 
 /-!
 # Lattice renewal measures and their increments
@@ -87,11 +88,10 @@ theorem renewalMeasure_map_natCast_mul (ν : Measure ℕ) (a : ℝ≥0) :
 the measure at `n`. -/
 theorem renewalMeasure_map_natCast_mul_singleton (ν : Measure ℕ) (ha : 0 < a) (n : ℕ) :
     (ν.map fun k : ℕ ↦ (k : ℝ≥0) * a).renewalMeasure {(n : ℝ≥0) * a} = ν.renewalMeasure {n} := by
-  rw [renewalMeasure_map_natCast_mul, map_apply (measurable_of_countable _)
-    (measurableSet_singleton _)]
-  congr 1
-  ext k
-  simp [ha.ne']
+  have h : ν.renewalMeasure.map (fun k : ℕ ↦ k • a) {n • a} = ν.renewalMeasure {n} :=
+    map_multiplesHom_apply_singleton_nsmul ν.renewalMeasure (measurableSet_singleton _)
+      fun m hm ↦ by simpa [ha.ne'] using hm
+  simpa only [renewalMeasure_map_natCast_mul, nsmul_eq_mul] using h
 
 /-- The image of a measure on `ℕ` under `k ↦ k a`, for `a > 0`, gives `[0, x]` the renewal mass of
 the integers up to `⌊x / a⌋₊`. -/
