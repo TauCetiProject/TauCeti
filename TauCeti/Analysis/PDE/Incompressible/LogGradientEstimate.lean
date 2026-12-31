@@ -43,6 +43,9 @@ implies the more common form
 
 `‖∇u‖_∞ ≤ C (1 + ‖Ω‖₂ + ‖Ω‖_∞ (1 + log⁺ ‖u‖_{Hˢ}))`.
 
+Both forms also hold with `‖Ω‖₂` replaced by `‖u‖₂`, which does not increase along the Euler and
+Navier–Stokes equations.
+
 Used with an energy estimate `d/dt ‖u‖_{Hˢ} ≤ C ‖∇u‖_∞ ‖u‖_{Hˢ}` for the Euler or Navier–Stokes
 equations, this bounds `‖u‖_{Hˢ}` in terms of the time integral of `‖Ω‖_∞`, which is how Beale,
 Kato and Majda show that the integral is infinite when a smooth solution breaks down.
@@ -59,7 +62,8 @@ Let `J^r` be the Bessel potential of order `r`, let `f = ∂_v uⱼ`, and let `�
 `f = J^{-2n} f - (2π)⁻² ∑_{i < n} ∑ₖ J^{-2(i+1)} ∂ₖ ∂_v Ωⱼₖ`.
 
 * *Low frequencies.* For `2n > d / 2`, the operator `J^{-2n}` maps `L²` to `L^∞`, so the first term
-  is bounded by `‖∇u‖₂`. The gradient energy identity bounds this by `‖Ω‖₂`.
+  is bounded by `‖∇u‖₂`. The gradient energy identity bounds this by `‖Ω‖₂`. For `2n > d / 2 + 1`,
+  the operator `J^{-2n} ∂_v` maps `L²` to `L^∞`, so the first term is also bounded by `‖u‖₂`.
 * *High frequencies.* The operators `J^{-2(i+1)} ∂ₖ ∂_v` have order at most `0`, so they map `L^∞`
   to `B^0_{∞,∞}`. This bounds the `B^0_{∞,∞}` norm of `f - J^{-2n} f` by `‖Ω‖_∞`. Its
   `B^σ_{∞,∞}` norm, for `σ = s - 1 - d / 2 > 0`, is bounded by `‖u‖_{Hˢ}`. The `L^∞` bound then
@@ -77,6 +81,10 @@ The argument uses neither the singular symbol `ξₖ ξₗ / ‖ξ‖²` nor a c
 * `TauCeti.exists_lpNorm_weakFDeriv_top_le_one_add_posLog`: the form with `log⁺ ‖u‖_{Hˢ}`.
 * `TauCeti.exists_norm_fderiv_le_one_add_posLog`: that form at every point, for a `C¹` field and its
   `TauCeti.vorticity`.
+* `TauCeti.exists_lpNorm_weakFDeriv_top_le_norm_add_mul_posLog`: the estimate with `‖u‖₂` in place
+  of `‖Ω‖₂`.
+* `TauCeti.exists_lpNorm_fderiv_top_le_one_add_lpNorm_add_mul_posLog`: the form with `‖u‖₂` and
+  `log⁺ ‖u‖_{Hˢ}`, for a `C¹` field and its `TauCeti.vorticity`.
 
 ## References
 
@@ -169,6 +177,66 @@ private theorem laplacian_lineDerivOp_eq_sum (b : OrthonormalBasis ι ℝ E) {T 
   rw [sub_eq_add_neg (∂_{b k} (T j)), lineDerivOp_add, lineDerivOp_neg, ← sub_eq_add_neg,
     lineDerivOp_comm _ v, lineDerivOp_comm _ v]
 
+/-- **The low frequencies, measured by the field itself.** For `δ > d (1/p - 1/q) + 1` in dimension
+`d`, the operator `J^{-δ} ∂_v` is bounded from `Lᵖ` to `L^q`. -/
+private theorem exists_besselPotential_neg_lineDerivOp_eq_and_norm_le (p r : ℝ≥0∞) [Fact (1 ≤ p)]
+    [Fact (1 ≤ r)] (hpr : p ≤ r) (v : E) {δ : ℝ}
+    (hδ : Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹) + 1 < δ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ f : Lp F p (volume : Measure E), ∃ g : Lp F r (volume : Measure E),
+      besselPotential E F (-δ) (∂_{v} (f : 𝓢'(E, F))) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
+  -- The composite `Lᵖ → B^0_{p,∞} → B^{-1}_{p,∞} → B^{δ-1}_{p,∞} → B^{δ-1-d(1/p-1/r)}_{r,∞} → L^r`.
+  let φ : ContDiffBump (0 : E) := default
+  let S : Lp F p (volume : Measure E) →L[ℂ] Lp F r (volume : Measure E) :=
+    BesovSpace.toLpCLM F φ r ∞ (by linarith) ∘L
+      BesovSpace.inclusionOfExponentLE F φ ∞ hpr ∘L
+      (BesovSpace.besselPotentialEquiv F φ p ∞ (-δ)
+        (by ring : δ - 1 = -1 - -δ)).toContinuousLinearMap ∘L
+      BesovSpace.lineDerivCLM F φ p ∞ (by norm_num : (-1 : ℝ) = 0 - 1) v ∘L
+      BesovSpace.ofLpCLM F φ p
+  refine ⟨‖S‖, norm_nonneg _, fun f ↦ ⟨S f, ?_, S.le_opNorm f⟩⟩
+  simp only [S, ContinuousLinearMap.comp_apply, BesovSpace.coe_toLpCLM,
+    BesovSpace.toDistr_inclusionOfExponentLE, ContinuousLinearEquiv.coe_coe,
+    BesovSpace.toDistr_besselPotentialEquiv, BesovSpace.toDistr_lineDerivCLM,
+    BesovSpace.toDistr_ofLpCLM]
+
+/-- **The estimate with the low frequencies left open.** Let `s > d / p + 1` and let `T` and `a` be
+as in `TauCeti.exists_lineDerivOp_toDistr_eq_and_norm_le_mul_posLog`. For every `n`, if the low
+frequencies `J^{-2n} ∂_v Tⱼ` form an `L^∞` function `h₂`, then `∂_v Tⱼ` is an `L^∞` function `h`
+with `‖h‖ ≤ ‖h₂‖ + C A (1 + log⁺ (‖Tⱼ‖ / A))`, where `A = ∑ₖ ‖aₖ‖_∞`. -/
+private theorem exists_lineDerivOp_toDistr_eq_and_norm_le_add_mul_posLog
+    (φ : ContDiffBump (0 : E)) (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    (b : OrthonormalBasis ι ℝ E) {s : ℝ} (hs : Module.finrank ℝ E * p.toReal⁻¹ + 1 < s) (v : E)
+    (n : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ T : ι → BesovSpace F φ s p q, ∑ i, ∂_{b i} (T i).toDistr = 0 →
+      ∀ (j : ι) (a : ι → Lp F ∞ (volume : Measure E)),
+      (∀ k, ∂_{b k} (T j).toDistr - ∂_{b j} (T k).toDistr = a k) →
+      ∀ h₂ : Lp F ∞ (volume : Measure E),
+        besselPotential E F (-(2 * n)) (∂_{v} (T j).toDistr) = h₂ →
+      ∃ h : Lp F ∞ (volume : Measure E), ∂_{v} (T j).toDistr = h ∧
+        ‖h‖ ≤ ‖h₂‖ + C * ((∑ k, ‖a k‖) * (1 + log⁺ (‖T j‖ / ∑ k, ‖a k‖))) := by
+  obtain ⟨K₁, hK₁, hhigh⟩ :=
+    exists_toDistr_eq_sub_besselPotential_and_norm_le (F := F) φ ∞ b v n
+  obtain ⟨σ, hσ, K₃, hK₃, hstrong⟩ :=
+    exists_toDistr_eq_lineDerivOp_sub_and_norm_le (F := F) φ p q hs v n
+  set K : ℝ := K₁ + K₃ + 1
+  set c : ℝ := BesovSpace.logInterpolationConst σ
+  have hc : 0 ≤ c := BesovSpace.logInterpolationConst_nonneg hσ
+  refine ⟨c * K, by positivity, fun T hT j a ha h₂ hh₂ ↦ ?_⟩
+  set A : ℝ := ∑ k, ‖a k‖
+  -- The high frequencies `∂_v Tⱼ - J^{-2n} ∂_v Tⱼ`, as elements `w₀` of `B^0_{∞,∞}` and `w₁` of
+  -- `B^σ_{∞,q}`.
+  obtain ⟨w₀, hw₀, hw₀A⟩ := hhigh (∂_{v} (T j).toDistr) a <| by
+    simp_rw [laplacian_lineDerivOp_eq_sum b hT v j, ha]
+  obtain ⟨w₁, hw₁, hw₁T⟩ := hstrong (T j)
+  refine ⟨BesovSpace.toLpCLM F φ ∞ q hσ w₁ + h₂, ?_, ?_⟩
+  · rw [Lp.toTemperedDistribution_add, BesovSpace.coe_toLpCLM, hw₁, ← hh₂, sub_add_cancel]
+  have hh₁ : ‖BesovSpace.toLpCLM F φ ∞ q hσ w₁‖ ≤ c * (K * (A * (1 + log⁺ (‖T j‖ / A)))) :=
+    BesovSpace.norm_toLpCLM_apply_le_mul_posLog_of_le hσ (hw₁.trans hw₀.symm) (by positivity)
+      (hw₁T.trans (by gcongr; linarith)) (hw₀A.trans (by gcongr; linarith))
+  calc _ ≤ c * (K * (A * (1 + log⁺ (‖T j‖ / A)))) + ‖h₂‖ :=
+        (norm_add_le _ _).trans (add_le_add_left hh₁ _)
+    _ = ‖h₂‖ + c * K * (A * (1 + log⁺ (‖T j‖ / A))) := by ring
+
 /-- **The logarithmic estimate for a divergence-free family.** Let `s > d / p + 1`, where `d` is the
 dimension of `E`, and let the components `Tᵢ ∈ B^s_{p,q}` of a field in an orthonormal basis `b`
 satisfy `∑ᵢ ∂_{bᵢ} Tᵢ = 0`. Suppose that `∂_{bₖ} Tⱼ - ∂_{bⱼ} Tₖ` is a function `aₖ ∈ L^∞` for every
@@ -185,37 +253,20 @@ theorem exists_lineDerivOp_toDistr_eq_and_norm_le_mul_posLog (φ : ContDiffBump 
       ∃ h : Lp F ∞ (volume : Measure E), ∂_{v} (T j).toDistr = h ∧
         ‖h‖ ≤ C * (‖g‖ + (∑ k, ‖a k‖) * (1 + log⁺ (‖T j‖ / ∑ k, ‖a k‖))) := by
   obtain ⟨n, hn⟩ := exists_nat_gt (Module.finrank ℝ E * p.toReal⁻¹)
-  obtain ⟨K₁, hK₁, hhigh⟩ :=
-    exists_toDistr_eq_sub_besselPotential_and_norm_le (F := F) φ ∞ b v n
+  obtain ⟨C, hC, hcore⟩ := exists_lineDerivOp_toDistr_eq_and_norm_le_add_mul_posLog
+    (F := F) φ p q b hs v n
+  -- The low frequencies `J^{-2n} ∂_v Tⱼ = J^{-2n} g`, with `J^{-2n} : Lᵖ → L^∞`.
   obtain ⟨K₂, hK₂, hlow⟩ := exists_besselPotential_neg_eq_and_norm_le_of_lt (E := E) F
     (le_top : p ≤ ∞) (δ := 2 * n) <| by
       rw [ENNReal.toReal_top, inv_zero, sub_zero]
       linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-  obtain ⟨σ, hσ, K₃, hK₃, hstrong⟩ :=
-    exists_toDistr_eq_lineDerivOp_sub_and_norm_le (F := F) φ p q hs v n
-  set K : ℝ := K₁ + K₃ + 1
-  set c : ℝ := BesovSpace.logInterpolationConst σ
-  have hc : 0 ≤ c := BesovSpace.logInterpolationConst_nonneg hσ
-  refine ⟨c * K + K₂, by positivity, fun T hT j a ha g hg ↦ ?_⟩
-  set A : ℝ := ∑ k, ‖a k‖
-  -- The high frequencies `∂_v Tⱼ - J^{-2n} ∂_v Tⱼ`, as elements `w₀` of `B^0_{∞,∞}` and `w₁` of
-  -- `B^σ_{∞,q}`, and the low frequencies `h₂ = J^{-2n} ∂_v Tⱼ`.
-  obtain ⟨w₀, hw₀, hw₀A⟩ := hhigh (∂_{v} (T j).toDistr) a <| by
-    simp_rw [laplacian_lineDerivOp_eq_sum b hT v j, ha]
-  obtain ⟨w₁, hw₁, hw₁T⟩ := hstrong (T j)
+  refine ⟨C + K₂, by positivity, fun T hT j a ha g hg ↦ ?_⟩
   obtain ⟨h₂, hh₂, hh₂g⟩ := hlow g
-  refine ⟨BesovSpace.toLpCLM F φ ∞ q hσ w₁ + h₂, ?_, ?_⟩
-  · rw [Lp.toTemperedDistribution_add, BesovSpace.coe_toLpCLM, hw₁, ← hh₂, ← hg, sub_add_cancel]
-  have hh₁ : ‖BesovSpace.toLpCLM F φ ∞ q hσ w₁‖ ≤ c * (K * (A * (1 + log⁺ (‖T j‖ / A)))) :=
-    BesovSpace.norm_toLpCLM_apply_le_mul_posLog_of_le hσ (hw₁.trans hw₀.symm) (by positivity)
-      (hw₁T.trans (by gcongr; linarith)) (hw₀A.trans (by gcongr; linarith))
-  have hX : 0 ≤ A * (1 + log⁺ (‖T j‖ / A)) :=
+  obtain ⟨h, hh, hhn⟩ := hcore T hT j a ha h₂ (by rw [hg]; exact hh₂)
+  refine ⟨h, hh, hhn.trans ?_⟩
+  have hX : 0 ≤ (∑ k, ‖a k‖) * (1 + log⁺ (‖T j‖ / ∑ k, ‖a k‖)) :=
     mul_nonneg (by positivity) (add_nonneg zero_le_one Real.posLog_nonneg)
-  have hcK : 0 ≤ c * K := by positivity
-  calc _ ≤ c * (K * (A * (1 + log⁺ (‖T j‖ / A)))) + K₂ * ‖g‖ :=
-        (norm_add_le _ _).trans (add_le_add hh₁ hh₂g)
-    _ ≤ (c * K + K₂) * (‖g‖ + A * (1 + log⁺ (‖T j‖ / A))) := by
-      nlinarith [mul_nonneg hcK (norm_nonneg g), mul_nonneg hK₂ hX]
+  nlinarith [mul_nonneg hC (norm_nonneg g), mul_nonneg hK₂ hX]
 
 section RealField
 
@@ -354,7 +405,59 @@ private theorem memLp_two_and_memLp_top {s : ℝ} (hs : (Module.finrank ℝ E : 
       (le_top : (2 : ℝ≥0∞) ≤ ∞) (by simpa [div_eq_mul_inv] using hs : _ < s) (b l)
     exact (hC (T j)).imp fun _ h ↦ h.1
 
-/-- The logarithmic estimate for one entry of the derivative. -/
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The complex-valued component along a unit vector has norm at most `1`. -/
+private theorem norm_componentL_le {e : E} (he : ‖e‖ = 1) : ‖componentL e‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by
+    rw [componentL_apply, Complex.norm_real, one_mul]
+    simpa [he] using norm_inner_le_norm (𝕜 := ℝ) e x
+
+/-- The low frequencies `J^{-2n} ∂_l uⱼ` of an entry of the derivative of a solenoidal field `u`,
+for `2n > d / 2 + 1`, are an `L^∞` function bounded both by `‖Ω‖₂` and by `‖u‖₂`. -/
+private theorem exists_besselPotential_lineDerivOp_compLp_componentL_eq_and_norm_le
+    (b : OrthonormalBasis ι ℝ E) (l : ι) {n : ℕ} (hn : (Module.finrank ℝ E : ℝ) / 2 + 1 < n) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ {u : Lp E 2 (volume : Measure E)} {U : E → E →L[ℝ] E},
+      IsSolenoidalOn volume ⊤ u → HasWeakFDerivOn volume ⊤ u U → MemLp U 2 volume →
+      ∀ j, ∃ h : Lp ℂ ∞ (volume : Measure E),
+        besselPotential E ℂ (-(2 * n)) (∂_{b l} ((componentL (b j)).compLp u : 𝓢'(E, ℂ))) = h ∧
+        ‖h‖ ≤ K * min (lpNorm (fun x ↦ U x - adjoint (U x)) 2 volume) ‖u‖ := by
+  -- `J^{-2n}` of `∂_l uⱼ ∈ L²`, and `J^{-2n} ∂_l` of `uⱼ ∈ L²`.
+  obtain ⟨K₂, hK₂, hlow₂⟩ := exists_besselPotential_neg_eq_and_norm_le_of_lt (E := E) ℂ
+    (le_top : (2 : ℝ≥0∞) ≤ ∞) (δ := 2 * n) <| by
+      simp only [ENNReal.toReal_ofNat, ENNReal.toReal_top, inv_zero, sub_zero]
+      linarith [(Nat.cast_nonneg (Module.finrank ℝ E) : (0 : ℝ) ≤ Module.finrank ℝ E)]
+  obtain ⟨K₃, hK₃, hlow₃⟩ := exists_besselPotential_neg_lineDerivOp_eq_and_norm_le (E := E)
+    (F := ℂ) 2 ∞ le_top (b l) (δ := 2 * n) <| by
+      simp only [ENNReal.toReal_ofNat, ENNReal.toReal_top, inv_zero, sub_zero]
+      linarith [(Nat.cast_nonneg (Module.finrank ℝ E) : (0 : ℝ) ≤ Module.finrank ℝ E)]
+  set c : ℝ := √(Module.finrank ℝ E / 2)
+  have hc : 0 ≤ c := Real.sqrt_nonneg _
+  refine ⟨K₂ * c + K₃, by positivity, fun {u U} hdiv hU hU₂ j ↦ ?_⟩
+  have hg := hU.lineDerivOp_toTemperedDistribution_compLp_eq hU₂ (componentL (b j)) (b l)
+  rw [← entryL.eq_1] at hg
+  obtain ⟨h₂, hh₂, hh₂g⟩ := hlow₂ ((entryL (b j) (b l)).compLp (hU₂.toLp U))
+  obtain ⟨h₃, hh₃, hh₃u⟩ := hlow₃ ((componentL (b j)).compLp u)
+  have h₂₃ : h₂ = h₃ := Lp.toTemperedDistribution_injective <| by
+    dsimp only
+    rw [← hh₂, ← hh₃, hg]
+  refine ⟨h₂, by rw [hg]; exact hh₂, ?_⟩
+  -- The bound by `‖Ω‖₂` goes through `‖∇u‖₂ ≤ c ‖Ω‖₂`.
+  have hgn : ‖(entryL (b j) (b l)).compLp (hU₂.toLp U)‖ ≤
+      c * lpNorm (fun x ↦ U x - adjoint (U x)) 2 volume := by
+    refine le_trans ?_ (hdiv.lpNorm_two_le_mul_lpNorm_sub_adjoint hU (Lp.memLp u) hU₂)
+    exact norm_compLp_entryL_le hU₂ (b.norm_eq_one j) (b.norm_eq_one l)
+  have hun : ‖(componentL (b j)).compLp u‖ ≤ ‖u‖ :=
+    ((componentL (b j)).norm_compLp_le u).trans
+      (mul_le_of_le_one_left (norm_nonneg u) (norm_componentL_le (b.norm_eq_one j)))
+  have hW₂ : 0 ≤ lpNorm (fun x ↦ U x - adjoint (U x)) 2 volume := lpNorm_nonneg
+  rw [mul_min_of_nonneg _ _ (by positivity)]
+  refine le_min ?_ ?_
+  · nlinarith [mul_le_mul_of_nonneg_left hgn hK₂, mul_nonneg hK₃ hW₂]
+  · rw [h₂₃]
+    nlinarith [mul_le_mul_of_nonneg_left hun hK₃, mul_nonneg (mul_nonneg hK₂ hc) (norm_nonneg u)]
+
+/-- The logarithmic estimate for one entry of the derivative. The low frequencies are bounded both
+by `‖Ω‖₂` and by `‖u‖₂`. -/
 private theorem exists_lineDerivOp_compLp_componentL_eq_and_norm_le {s : ℝ}
     (hs : (Module.finrank ℝ E : ℝ) / 2 + 1 < s) (b : OrthonormalBasis ι ℝ E) (l : ι) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {u : Lp E 2 (volume : Measure E)} {U : E → E →L[ℝ] E}
@@ -364,32 +467,30 @@ private theorem exists_lineDerivOp_compLp_componentL_eq_and_norm_le {s : ℝ}
       IsSolenoidalOn volume ⊤ u → HasWeakFDerivOn volume ⊤ u U →
       ∀ j, ∃ h : Lp ℂ ∞ (volume : Measure E),
         ∂_{b l} ((componentL (b j)).compLp u : 𝓢'(E, ℂ)) = h ∧
-        ‖h‖ ≤ C * (lpNorm (fun x ↦ U x - adjoint (U x)) 2 volume +
+        ‖h‖ ≤ C * (min (lpNorm (fun x ↦ U x - adjoint (U x)) 2 volume) ‖u‖ +
           lpNorm (fun x ↦ U x - adjoint (U x)) ∞ volume *
             (1 + log⁺ (‖w‖ / lpNorm (fun x ↦ U x - adjoint (U x)) ∞ volume))) := by
   let φ : ContDiffBump (0 : E) := default
-  obtain ⟨C, hC₀, hC⟩ := exists_lineDerivOp_toDistr_eq_and_norm_le_mul_posLog (F := ℂ) φ 2 ∞ b
-    (by simpa [div_eq_mul_inv] using hs) (b l)
+  obtain ⟨n, hn⟩ := exists_nat_gt ((Module.finrank ℝ E : ℝ) / 2 + 1)
+  obtain ⟨C, hC₀, hC⟩ := exists_lineDerivOp_toDistr_eq_and_norm_le_add_mul_posLog (F := ℂ) φ 2 ∞ b
+    (by simpa [div_eq_mul_inv] using hs) (b l) n
+  obtain ⟨L, hL₀, hlow⟩ :=
+    exists_besselPotential_lineDerivOp_compLp_componentL_eq_and_norm_le b l hn
   obtain ⟨K, hK₀, hK⟩ := exists_toDistr_eq_compLp_componentL_and_norm_le φ s
-  set c : ℝ := √(Module.finrank ℝ E / 2)
-  have hc : 0 ≤ c := Real.sqrt_nonneg _
   set D : ℝ := Fintype.card ι + K + 1
   have hD : 0 < D := by positivity
-  refine ⟨C * (c + D), by positivity, fun {u U w} hw hdiv hU j ↦ ?_⟩
+  refine ⟨C * D + L, by positivity, fun {u U w} hw hdiv hU j ↦ ?_⟩
   obtain ⟨hU₂, hUtop⟩ := memLp_two_and_memLp_top hs hw hU
   choose T hT hTn using fun j ↦ hK hw (b j) (b.norm_eq_one j)
   choose a ha haW using fun k ↦ exists_lineDerivOp_sub_eq_and_norm_le hU hUtop b j k
   set W₂ : ℝ := lpNorm (fun x ↦ U x - adjoint (U x)) 2 volume
   set W : ℝ := lpNorm (fun x ↦ U x - adjoint (U x)) ∞ volume
-  have hg := hU.lineDerivOp_toTemperedDistribution_compLp_eq hU₂ (componentL (b j)) (b l)
-  rw [← entryL.eq_1] at hg
+  obtain ⟨h₂, hh₂, hlowb⟩ := hlow hdiv hU hU₂ j
   obtain ⟨h, hh, hhn⟩ := hC T
     (by simpa only [hT] using sum_lineDerivOp_compLp_componentL hdiv hU hU₂ b) j a
-    (fun k ↦ by simpa only [hT] using ha k) _ ((congrArg _ (hT j)).trans hg)
+    (fun k ↦ by simpa only [hT] using ha k) h₂ (by rw [hT j]; exact hh₂)
   refine ⟨h, by rw [← hT, hh], hhn.trans ?_⟩
-  have hgn : ‖(entryL (b j) (b l)).compLp (hU₂.toLp U)‖ ≤ c * W₂ := by
-    refine le_trans ?_ (hdiv.lpNorm_two_le_mul_lpNorm_sub_adjoint hU (Lp.memLp u) hU₂)
-    exact norm_compLp_entryL_le hU₂ (b.norm_eq_one j) (b.norm_eq_one l)
+  -- The high frequencies, through `A ≤ D W` and `‖Tⱼ‖ ≤ D ‖w‖`.
   have hA : ∑ k, ‖a k‖ ≤ D * W := calc
     ∑ k, ‖a k‖ ≤ ∑ _k : ι, W := Finset.sum_le_sum fun k _ ↦ haW k
     _ = Fintype.card ι * W := by simp
@@ -402,19 +503,15 @@ private theorem exists_lineDerivOp_compLp_componentL_eq_and_norm_le {s : ℝ}
     linarith [(Fintype.card ι).cast_nonneg (α := ℝ)]
   have hlog := Real.mul_one_add_posLog_div_mono (by positivity) hA (norm_nonneg (T j)) hTD
   rw [mul_div_mul_left _ _ hD.ne', mul_assoc] at hlog
-  have hW₂ : 0 ≤ W₂ := lpNorm_nonneg
+  have hm : 0 ≤ min W₂ ‖u‖ := le_min lpNorm_nonneg (norm_nonneg u)
   have hX : 0 ≤ W * (1 + log⁺ (‖w‖ / W)) :=
     mul_nonneg lpNorm_nonneg (add_nonneg zero_le_one Real.posLog_nonneg)
-  rw [mul_assoc]
-  gcongr
-  nlinarith [mul_nonneg hD.le hW₂, mul_nonneg hc hX]
+  nlinarith [mul_le_mul_of_nonneg_left hlog hC₀, mul_nonneg (mul_nonneg hC₀ hD.le) hm,
+    mul_nonneg hL₀ hX]
 
-/-- **The logarithmic estimate of Beale, Kato and Majda.** Let `s > d / 2 + 1`, where `d` is the
-dimension of `E`. There is a constant `C` such that the following holds for every solenoidal
-`u ∈ L²(E; E)` whose complexification is `w ∈ Hˢ`. If `U` is the weak derivative of `u` and
-`Ω = U - U†`, then `U ∈ L² ∩ L^∞` and
-`‖U‖_∞ ≤ C (‖Ω‖₂ + ‖Ω‖_∞ (1 + log⁺ (‖w‖_{Hˢ} / ‖Ω‖_∞)))`. -/
-theorem exists_lpNorm_weakFDeriv_top_le_mul_posLog {s : ℝ}
+/-- The logarithmic estimate with the low frequencies bounded by the smaller of `‖Ω‖₂` and
+`‖u‖₂`. -/
+private theorem exists_lpNorm_weakFDeriv_top_le_min_add_mul_posLog {s : ℝ}
     (hs : (Module.finrank ℝ E : ℝ) / 2 + 1 < s) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {u : Lp E 2 (volume : Measure E)} {U : E → E →L[ℝ] E}
       {w : H^{s}(E, WithLp 2 (Complexification E))},
@@ -422,7 +519,7 @@ theorem exists_lpNorm_weakFDeriv_top_le_mul_posLog {s : ℝ}
         ((WithLp.complexificationOfRealₗᵢ E).toContinuousLinearMap.compLp u : Lp _ 2 volume) →
       IsSolenoidalOn volume ⊤ u → HasWeakFDerivOn volume ⊤ u U →
       MemLp U 2 volume ∧ MemLp U ∞ volume ∧
-        lpNorm U ∞ volume ≤ C * (lpNorm (fun x ↦ U x - adjoint (U x)) 2 volume +
+        lpNorm U ∞ volume ≤ C * (min (lpNorm (fun x ↦ U x - adjoint (U x)) 2 volume) ‖u‖ +
           lpNorm (fun x ↦ U x - adjoint (U x)) ∞ volume *
             (1 + log⁺ (‖w‖ / lpNorm (fun x ↦ U x - adjoint (U x)) ∞ volume))) := by
   set b := stdOrthonormalBasis ℝ E
@@ -448,6 +545,47 @@ theorem exists_lpNorm_weakFDeriv_top_le_mul_posLog {s : ℝ}
   rw [← Complex.norm_real, ← componentL_apply, ← hx₁]
   exact (hx₂ l j).trans (hhn l j)
 
+/-- **The logarithmic estimate of Beale, Kato and Majda.** Let `s > d / 2 + 1`, where `d` is the
+dimension of `E`. There is a constant `C` such that the following holds for every solenoidal
+`u ∈ L²(E; E)` whose complexification is `w ∈ Hˢ`. If `U` is the weak derivative of `u` and
+`Ω = U - U†`, then `U ∈ L² ∩ L^∞` and
+`‖U‖_∞ ≤ C (‖Ω‖₂ + ‖Ω‖_∞ (1 + log⁺ (‖w‖_{Hˢ} / ‖Ω‖_∞)))`. -/
+theorem exists_lpNorm_weakFDeriv_top_le_mul_posLog {s : ℝ}
+    (hs : (Module.finrank ℝ E : ℝ) / 2 + 1 < s) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {u : Lp E 2 (volume : Measure E)} {U : E → E →L[ℝ] E}
+      {w : H^{s}(E, WithLp 2 (Complexification E))},
+      w.toDistr =
+        ((WithLp.complexificationOfRealₗᵢ E).toContinuousLinearMap.compLp u : Lp _ 2 volume) →
+      IsSolenoidalOn volume ⊤ u → HasWeakFDerivOn volume ⊤ u U →
+      MemLp U 2 volume ∧ MemLp U ∞ volume ∧
+        lpNorm U ∞ volume ≤ C * (lpNorm (fun x ↦ U x - adjoint (U x)) 2 volume +
+          lpNorm (fun x ↦ U x - adjoint (U x)) ∞ volume *
+            (1 + log⁺ (‖w‖ / lpNorm (fun x ↦ U x - adjoint (U x)) ∞ volume))) := by
+  obtain ⟨C, hC₀, hC⟩ := exists_lpNorm_weakFDeriv_top_le_min_add_mul_posLog hs
+  refine ⟨C, hC₀, fun {u U w} hw hdiv hU ↦ ?_⟩
+  obtain ⟨hU₂, hUtop, hle⟩ := hC hw hdiv hU
+  exact ⟨hU₂, hUtop, hle.trans (by gcongr; exact min_le_left _ _)⟩
+
+/-- **The logarithmic estimate of Beale, Kato and Majda, with the low frequencies measured by the
+field.** Let `s > d / 2 + 1`, where `d` is the dimension of `E`. There is a constant `C` such that
+every solenoidal `u ∈ L²(E; E)` whose complexification is `w ∈ Hˢ`, with weak derivative `U` and
+`Ω = U - U†`, satisfies `‖U‖_∞ ≤ C (‖u‖₂ + ‖Ω‖_∞ (1 + log⁺ (‖w‖_{Hˢ} / ‖Ω‖_∞)))`.
+
+Unlike `‖Ω‖₂`, the norm `‖u‖₂` does not increase along the Euler and Navier–Stokes equations, which
+is what the Beale–Kato–Majda criterion uses. -/
+theorem exists_lpNorm_weakFDeriv_top_le_norm_add_mul_posLog {s : ℝ}
+    (hs : (Module.finrank ℝ E : ℝ) / 2 + 1 < s) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {u : Lp E 2 (volume : Measure E)} {U : E → E →L[ℝ] E}
+      {w : H^{s}(E, WithLp 2 (Complexification E))},
+      w.toDistr =
+        ((WithLp.complexificationOfRealₗᵢ E).toContinuousLinearMap.compLp u : Lp _ 2 volume) →
+      IsSolenoidalOn volume ⊤ u → HasWeakFDerivOn volume ⊤ u U →
+      lpNorm U ∞ volume ≤ C * (‖u‖ + lpNorm (fun x ↦ U x - adjoint (U x)) ∞ volume *
+        (1 + log⁺ (‖w‖ / lpNorm (fun x ↦ U x - adjoint (U x)) ∞ volume))) := by
+  obtain ⟨C, hC₀, hC⟩ := exists_lpNorm_weakFDeriv_top_le_min_add_mul_posLog hs
+  exact ⟨C, hC₀, fun {u U w} hw hdiv hU ↦
+    (hC hw hdiv hU).2.2.trans (by gcongr; exact min_le_right _ _)⟩
+
 /-- **The logarithmic estimate of Beale, Kato and Majda**, with only the `Hˢ` norm in the
 logarithm: `‖U‖_∞ ≤ C (1 + ‖Ω‖₂ + ‖Ω‖_∞ (1 + log⁺ ‖w‖_{Hˢ}))`, under the hypotheses of
 `TauCeti.exists_lpNorm_weakFDeriv_top_le_mul_posLog`. The norms on the right are finite, because
@@ -467,6 +605,15 @@ theorem exists_lpNorm_weakFDeriv_top_le_one_add_posLog {s : ℝ}
   linarith [Real.mul_one_add_posLog_div_le_one_add
     (x := lpNorm (fun x ↦ U x - adjoint (U x)) ∞ volume) lpNorm_nonneg ‖w‖]
 
+/-- A divergence-free `C¹` field in `L²` is solenoidal, with weak derivative its derivative. -/
+private theorem hasWeakFDerivOn_and_isSolenoidalOn_toLp {u : E → E} (hu₂ : MemLp u 2 volume)
+    (hu : ContDiff ℝ 1 u) (hdiv : ∀ x, LinearMap.trace ℝ E (fderiv ℝ u x) = 0) :
+    HasWeakFDerivOn volume ⊤ (hu₂.toLp u) (fderiv ℝ u) ∧ IsSolenoidalOn volume ⊤ (hu₂.toLp u) := by
+  have hae : u =ᵐ[volume.restrict ((⊤ : TopologicalSpace.Opens E) : Set E)] hu₂.toLp u :=
+    ae_restrict_of_ae hu₂.coeFn_toLp.symm
+  exact ⟨hu.contDiffOn.hasWeakFDerivOn_fderiv.congr_ae hae,
+    (hu.contDiffOn.isSolenoidalOn_iff.2 fun x _ ↦ hdiv x).congr_ae hae⟩
+
 /-- **The logarithmic estimate of Beale, Kato and Majda for `C¹` fields.** Let `s > d / 2 + 1`,
 where `d` is the dimension of `E`. There is a constant `C` such that every divergence-free `C¹`
 field `u ∈ L²(E; E)` with vorticity `Ω` whose complexification is `w ∈ Hˢ` satisfies
@@ -482,12 +629,7 @@ theorem exists_norm_fderiv_le_one_add_posLog {s : ℝ}
         lpNorm (vorticity u) ∞ volume * (1 + log⁺ ‖w‖)) := by
   obtain ⟨C, hC₀, hC⟩ := exists_lpNorm_weakFDeriv_top_le_one_add_posLog hs
   refine ⟨C, hC₀, fun {u} hu₂ {w} hw hu hdiv ↦ ?_⟩
-  have hae : u =ᵐ[volume.restrict ((⊤ : TopologicalSpace.Opens E) : Set E)] hu₂.toLp u :=
-    ae_restrict_of_ae hu₂.coeFn_toLp.symm
-  have hU : HasWeakFDerivOn volume ⊤ (hu₂.toLp u) (fderiv ℝ u) :=
-    hu.contDiffOn.hasWeakFDerivOn_fderiv.congr_ae hae
-  have hsol : IsSolenoidalOn volume ⊤ (hu₂.toLp u) :=
-    (hu.contDiffOn.isSolenoidalOn_iff.2 fun x _ ↦ hdiv x).congr_ae hae
+  obtain ⟨hU, hsol⟩ := hasWeakFDerivOn_and_isSolenoidalOn_toLp hu₂ hu hdiv
   have hbound := hC hw hsol hU
   simp_rw [← vorticity_eq_fderiv_sub_adjoint] at hbound
   intro x
@@ -495,6 +637,29 @@ theorem exists_norm_fderiv_le_one_add_posLog {s : ℝ}
   refine (Continuous.ae_le_iff_le volume (hu.continuous_fderiv one_ne_zero).norm
     continuous_const).1 ?_ x
   exact ae_le_lpNorm_exponent_top (memLp_two_and_memLp_top hs hw hU).2
+
+/-- **The logarithmic estimate of Beale, Kato and Majda for `C¹` fields, with the low frequencies
+measured by the field.** Let `s > d / 2 + 1`, where `d` is the dimension of `E`. There is a
+constant `C` such that every divergence-free `C¹` field `u ∈ L²(E; E)` with vorticity `Ω` whose
+complexification is `w ∈ Hˢ` satisfies `‖∇u‖_∞ ≤ C (1 + ‖u‖₂ + ‖Ω‖_∞ (1 + log⁺ ‖w‖_{Hˢ}))`. -/
+theorem exists_lpNorm_fderiv_top_le_one_add_lpNorm_add_mul_posLog {s : ℝ}
+    (hs : (Module.finrank ℝ E : ℝ) / 2 + 1 < s) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {u : E → E} (hu₂ : MemLp u 2 volume)
+      {w : H^{s}(E, WithLp 2 (Complexification E))},
+      w.toDistr = ((WithLp.complexificationOfRealₗᵢ E).toContinuousLinearMap.compLp
+        (hu₂.toLp u) : Lp _ 2 volume) →
+      ContDiff ℝ 1 u → (∀ x, LinearMap.trace ℝ E (fderiv ℝ u x) = 0) →
+      lpNorm (fderiv ℝ u) ∞ volume ≤ C * (1 + lpNorm u 2 volume +
+        lpNorm (vorticity u) ∞ volume * (1 + log⁺ ‖w‖)) := by
+  obtain ⟨C, hC₀, hC⟩ := exists_lpNorm_weakFDeriv_top_le_norm_add_mul_posLog hs
+  refine ⟨C, hC₀, fun {u} hu₂ {w} hw hu hdiv ↦ ?_⟩
+  obtain ⟨hU, hsol⟩ := hasWeakFDerivOn_and_isSolenoidalOn_toLp hu₂ hu hdiv
+  have hbound := hC hw hsol hU
+  simp_rw [← vorticity_eq_fderiv_sub_adjoint] at hbound
+  rw [Lp.norm_toLp, toReal_eLpNorm] at hbound
+  refine hbound.trans (mul_le_mul_of_nonneg_left ?_ hC₀)
+  linarith [Real.mul_one_add_posLog_div_le_one_add (x := lpNorm (vorticity u) ∞ volume)
+    lpNorm_nonneg ‖w‖]
 
 end RealField
 

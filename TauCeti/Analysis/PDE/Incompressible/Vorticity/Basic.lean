@@ -136,6 +136,17 @@ theorem vorticity_add {u v : E → E} {x : E} (hu : DifferentiableAt ℝ u x)
     (hv : DifferentiableAt ℝ v x) : vorticity (u + v) x = vorticity u x + vorticity v x := by
   simp only [vorticity_def, fderiv_add hu hv, map_add, AddSubgroup.coe_add, smul_add]
 
+/-- The vorticity is subtractive in velocity fields differentiable at the point. -/
+theorem vorticity_sub {u v : E → E} {x : E} (hu : DifferentiableAt ℝ u x)
+    (hv : DifferentiableAt ℝ v x) : vorticity (u - v) x = vorticity u x - vorticity v x := by
+  simp only [vorticity_def, fderiv_sub hu hv, map_sub, AddSubgroup.coe_sub, smul_sub]
+
+/-- The vorticity is at most twice the gradient: `‖Ω(x)‖ ≤ 2 ‖∇u(x)‖`. -/
+theorem norm_vorticity_le (u : E → E) (x : E) : ‖vorticity u x‖ ≤ 2 * ‖fderiv ℝ u x‖ := by
+  rw [vorticity_eq_fderiv_sub_adjoint]
+  refine (norm_sub_le _ _).trans ?_
+  rw [LinearIsometryEquiv.norm_map, two_mul]
+
 /-- The vorticity commutes with real scalar multiplication of the velocity field. -/
 @[simp]
 theorem vorticity_const_smul (c : ℝ) (u : E → E) (x : E) :
