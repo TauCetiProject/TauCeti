@@ -22,6 +22,9 @@ characterization gives the regularity condition of Chenevier–Taïbi, §1.2 and
 `TauCeti.ModularForm.ClassicalWeightVector.isRegular_iff_lt_of_two_mul_add_one_lt` restates it
 through the coordinates before the middle, which determine the vector.
 `TauCeti.ModularForm.ClassicalWeightVector.IsIntegral` says that all weights are integers.
+`TauCeti.ModularForm.ClassicalWeightVector.doubledWeights` is the multiset of doubled
+coordinates, which determines the vector; a regular vector has at most two zero coordinates, and
+at most one unless its length is divisible by four.
 -/
 
 public section
@@ -256,6 +259,78 @@ theorem not_isIntegral_iff (hm : 0 < m) (w : ClassicalWeightVector m) :
   refine ⟨fun ⟨k, hk⟩ k' => ?_, fun h => ⟨⟨0, hm⟩, h _⟩⟩
   rw [Int.odd_iff] at hk ⊢
   rw [← w.doubledCoords_emod_two k k', hk]
+
+/-! ### The multiset of doubled weights -/
+
+/-- The doubled coordinates of a weight vector, forgetting their order. A weight vector is
+determined by this multiset (`doubledWeights_injective`). -/
+def doubledWeights (w : ClassicalWeightVector m) : Multiset ℤ :=
+  Finset.univ.val.map w.doubledCoords
+
+/-- The multiset of doubled weights is the image of the doubled coordinates. -/
+theorem doubledWeights_def (w : ClassicalWeightVector m) :
+    w.doubledWeights = Finset.univ.val.map w.doubledCoords := by
+  rw [doubledWeights]
+
+/-- A weight vector in `W_m` has `m` doubled weights, counted with multiplicity. -/
+@[simp]
+theorem card_doubledWeights (w : ClassicalWeightVector m) : w.doubledWeights.card = m := by
+  simp [doubledWeights]
+
+/-- `k` is a doubled weight exactly when it is a doubled coordinate. -/
+@[simp]
+theorem mem_doubledWeights {w : ClassicalWeightVector m} {k : ℤ} :
+    k ∈ w.doubledWeights ↔ ∃ i, w.doubledCoords i = k := by
+  simp [doubledWeights]
+
+/-- The multiplicity of a doubled weight is the number of coordinates taking that value. -/
+theorem count_doubledWeights (w : ClassicalWeightVector m) (k : ℤ) :
+    w.doubledWeights.count k = (Finset.univ.filter fun i ↦ w.doubledCoords i = k).card := by
+  rw [doubledWeights, Multiset.count_map, Finset.card_def, Finset.filter_val]
+  simp_rw [eq_comm]
+
+/-- A weight vector is determined by its multiset of doubled weights: the coordinates are that
+multiset sorted in decreasing order. -/
+theorem doubledWeights_injective :
+    Function.Injective (doubledWeights : ClassicalWeightVector m → Multiset ℤ) := by
+  intro v w h
+  rw [doubledWeights, doubledWeights, Fin.univ_val_map, Fin.univ_val_map, Multiset.coe_eq_coe] at h
+  exact doubledCoords_injective <| List.ofFn_injective <|
+    h.eq_of_pairwise' (r := (· ≥ ·)) v.toDominantWeight.antitone.sortedGE_ofFn.pairwise
+      w.toDominantWeight.antitone.sortedGE_ofFn.pairwise
+
+/-- Two distinct zero coordinates of a regular weight vector are the two central ones. -/
+private theorem IsRegular.val_eq_of_doubledCoords_eq_zero {w : ClassicalWeightVector m}
+    (h : w.IsRegular) {i j : Fin m} (hij : i ≠ j) (hi : w.doubledCoords i = 0)
+    (hj : w.doubledCoords j = 0) : 4 ∣ m ∧ ((i : ℕ) + 1 = m / 2 ∨ (i : ℕ) = m / 2) := by
+  rw [isRegular_iff_no_repeated_coordinates_except_central_zero] at h
+  rcases lt_or_gt_of_ne hij with hlt | hlt
+  · obtain ⟨h4, hi', -⟩ := h hlt (hi.trans hj.symm)
+    exact ⟨h4, .inl hi'⟩
+  · obtain ⟨h4, -, hi', -⟩ := h hlt (hj.trans hi.symm)
+    exact ⟨h4, .inr hi'⟩
+
+/-- A regular weight vector has at most two zero coordinates. -/
+theorem IsRegular.count_zero_doubledWeights_le_two {w : ClassicalWeightVector m}
+    (h : w.IsRegular) : w.doubledWeights.count 0 ≤ 2 := by
+  rw [count_doubledWeights]
+  by_contra hc
+  obtain ⟨a, ha, b, hb, c, hc, hab, hac, hbc⟩ := Finset.two_lt_card.1 (not_le.1 hc)
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha hb hc
+  have h1 := (h.val_eq_of_doubledCoords_eq_zero hab ha hb).2
+  have h2 := (h.val_eq_of_doubledCoords_eq_zero hab.symm hb ha).2
+  have h3 := (h.val_eq_of_doubledCoords_eq_zero hac.symm hc ha).2
+  rw [Ne, Fin.ext_iff] at hab hac hbc
+  omega
+
+/-- Unless `4 ∣ m`, a regular weight vector has at most one zero coordinate. -/
+theorem IsRegular.count_zero_doubledWeights_le_one {w : ClassicalWeightVector m}
+    (h : w.IsRegular) (hm : ¬ 4 ∣ m) : w.doubledWeights.count 0 ≤ 1 := by
+  rw [count_doubledWeights, Finset.card_le_one]
+  intro a ha b hb
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
+  by_contra hab
+  exact hm (h.val_eq_of_doubledCoords_eq_zero hab ha hb).1
 
 end ClassicalWeightVector
 

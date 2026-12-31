@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.RepresentationRing
 
 /-!
-# Dimension, determinant, Γ- and ε-factors on the real Weil representation ring
+# Dimension, weights, determinant, Γ- and ε-factors on the real Weil representation ring
 
 This file defines the invariants of the real Weil representation ring `K∞`
 (`TauCeti.ClassFieldTheory.RealWeilRepRing`) that are attached to the archimedean Langlands
@@ -18,6 +18,8 @@ parameter of an algebraic automorphic representation, and from which the archime
 its `L`-functions are made:
 
 * the dimension, with `dim 1 = dim e = 1` and `dim I_w = 2`, a ring homomorphism to `ℤ`;
+* the doubled weights, the multiset of twice the weights of a genuine representation: `0` for `1`
+  and `e`, and `± w` for `I_w`; they are additive, and their number is the dimension;
 * the determinant, with `det 1 = 1`, `det e = e` and `det I_w = e ^ (|w| + 1)`, sending sums to
   products; its values are the one-dimensional classes `1` and `e`;
 * the Γ-factor `Γ(s, -)`, extended multiplicatively along sums from `Γ(s, 1) = Γ_ℝ(s)`,
@@ -36,6 +38,9 @@ the duplication formula `Complex.Gammaℝ_mul_Gammaℝ_add_one`, and `ε(1 + e) 
 ## Main definitions
 
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.dim`: the dimension `K∞ →+* ℤ`.
+* `TauCeti.ClassFieldTheory.RealWeilRepRing.doubledWeights`: the doubled weights.
+* `TauCeti.ClassFieldTheory.RealWeilRepRing.IsNegOneScalar`: `-1 ∈ ℂˣ` acts by a scalar, that is,
+  all doubled weights have the same parity.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.det`: the determinant, an additive character of
   `K∞` with values in `K∞`.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.gammaFactor`: the Γ-factor `Γ(s, x)`.
@@ -44,8 +49,12 @@ the duplication formula `Complex.Gammaℝ_mul_Gammaℝ_add_one`, and `ε(1 + e) 
 
 ## Main results
 
+* `TauCeti.ClassFieldTheory.RealWeilRepRing.doubledWeights_add`: the doubled weights are additive
+  on genuine representations.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.det_eq_one_or_eq_sign`: every determinant is `1` or
   `e`.
+* `TauCeti.ClassFieldTheory.RealWeilRepRing.det_eq_one_iff`: the determinant is trivial exactly
+  when `8` divides `3 dim x - tr(-1) - 2 tr(j)`, in terms of the character.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.gammaFactor_ind`: `Γ(s, I_w) = Γ_ℂ(s + |w| / 2)` for
   every integer `w`, including `w = 0`.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.gammaFactor_add`: `Γ(s, x + y) = Γ(s, x) Γ(s, y)`
@@ -85,6 +94,140 @@ theorem dim_sign : dim sign = 1 := by
 @[simp]
 theorem dim_ind (w : ℤ) : dim (ind w) = 2 := by
   simp [dim_apply, one_add_one_eq_two]
+
+/-! ### Weights -/
+
+/-- The doubled weights of a genuine representation, with multiplicities: each exponent `k` of
+`T` in the restriction of its character to the circle, counted as often as its coefficient. The
+monomial `T ^ k` is the character `z ↦ (z / |z|) ^ k` of `ℂˣ`, of weight `k / 2`, so `1` and `e`
+have the doubled weight `0` and `I_w` has the doubled weights `w` and `-w`. The doubled weights
+are additive on genuine representations (`doubledWeights_add`); for a virtual class only the
+positive coefficients are counted. -/
+def doubledWeights (x : RealWeilRepRing) : Multiset ℤ :=
+  Finsupp.toMultiset ((character x).1.coeff.mapRange Int.toNat Int.toNat_zero)
+
+/-- The multiplicity of a doubled weight is the positive part of the corresponding coefficient of
+the character. -/
+theorem count_doubledWeights (x : RealWeilRepRing) (k : ℤ) :
+    (doubledWeights x).count k = ((character x).1.coeff k).toNat := by
+  simp [doubledWeights, Finsupp.count_toMultiset]
+
+/-- `k` is a doubled weight exactly when the coefficient of `T ^ k` in the character is
+positive. -/
+theorem mem_doubledWeights {x : RealWeilRepRing} {k : ℤ} :
+    k ∈ doubledWeights x ↔ 0 < (character x).1.coeff k := by
+  rw [← Multiset.count_pos, count_doubledWeights]
+  omega
+
+/-- The coefficients of `T ^ k` and `T ^ (-k)` in a character agree. -/
+private theorem coeff_character_fst_neg (x : RealWeilRepRing) (k : ℤ) :
+    (character x).1.coeff (-k) = (character x).1.coeff k := by
+  rw [← invert_apply, invert_character_fst]
+
+/-- The character of a genuine representation has nonnegative coefficients on the circle. -/
+theorem coeff_character_fst_nonneg {x : RealWeilRepRing} (hx : x ∈ effectiveCone) (k : ℤ) :
+    0 ≤ (character x).1.coeff k := by
+  rw [mem_effectiveCone_iff] at hx
+  rcases eq_or_ne k 0 with rfl | hk
+  · have h1 := basis_repr_one x ▸ hx .one
+    have h2 := basis_repr_sign x ▸ hx .sign
+    omega
+  · have h := hx (.ind k.natAbs.toPNat')
+    rw [basis_repr_ind, PNat.toPNat'_coe (Int.natAbs_pos.2 hk), Int.natCast_natAbs] at h
+    rcases abs_choice k with hk' | hk' <;> rw [hk'] at h
+    · exact h
+    · rwa [coeff_character_fst_neg] at h
+
+/-- On a genuine representation, the multiplicity of a doubled weight is the corresponding
+coefficient of the character. -/
+theorem count_doubledWeights_of_mem_effectiveCone {x : RealWeilRepRing} (hx : x ∈ effectiveCone)
+    (k : ℤ) : ((doubledWeights x).count k : ℤ) = (character x).1.coeff k := by
+  rw [count_doubledWeights, Int.toNat_of_nonneg (coeff_character_fst_nonneg hx k)]
+
+/-- Genuine representations with the same doubled weights have the same character on the
+circle. -/
+theorem character_fst_eq_of_doubledWeights_eq {x y : RealWeilRepRing} (hx : x ∈ effectiveCone)
+    (hy : y ∈ effectiveCone) (h : doubledWeights x = doubledWeights y) :
+    (character x).1 = (character y).1 :=
+  LaurentPolynomial.ext fun k ↦ by
+    rw [← count_doubledWeights_of_mem_effectiveCone hx,
+      ← count_doubledWeights_of_mem_effectiveCone hy, h]
+
+/-- The doubled weights are additive on genuine representations. -/
+theorem doubledWeights_add {x y : RealWeilRepRing} (hx : x ∈ effectiveCone)
+    (hy : y ∈ effectiveCone) : doubledWeights (x + y) = doubledWeights x + doubledWeights y := by
+  ext k
+  simp only [Multiset.count_add, count_doubledWeights, map_add, Prod.fst_add,
+    AddMonoidAlgebra.coeff_add, add_apply]
+  exact Int.toNat_add (coeff_character_fst_nonneg hx k) (coeff_character_fst_nonneg hy k)
+
+/-- The doubled weights are symmetric under negation. -/
+@[simp]
+theorem map_neg_doubledWeights (x : RealWeilRepRing) :
+    (doubledWeights x).map Neg.neg = doubledWeights x := by
+  ext k
+  rw [← neg_neg k, Multiset.count_map_eq_count' _ _ neg_injective, count_doubledWeights,
+    count_doubledWeights, coeff_character_fst_neg, neg_neg]
+
+/-- The zero class has no doubled weights. -/
+@[simp]
+theorem doubledWeights_zero : doubledWeights 0 = 0 := by
+  ext k
+  simp [count_doubledWeights]
+
+/-- The doubled weights of a multiple are the corresponding multiple of the doubled weights. -/
+theorem doubledWeights_nsmul (x : RealWeilRepRing) (n : ℕ) :
+    doubledWeights (n • x) = n • doubledWeights x := by
+  ext k
+  rw [Multiset.count_nsmul, count_doubledWeights, count_doubledWeights, map_nsmul, Prod.smul_fst,
+    AddMonoidAlgebra.coeff_smul, smul_apply, nsmul_eq_mul]
+  rcases le_or_gt 0 ((character x).1.coeff k) with h | h
+  · obtain ⟨c, hc⟩ := Int.eq_ofNat_of_zero_le h
+    rw [hc, ← Nat.cast_mul, Int.toNat_natCast, Int.toNat_natCast]
+  · rw [Int.toNat_eq_zero.2 (mul_nonpos_of_nonneg_of_nonpos (Int.natCast_nonneg n) h.le),
+      Int.toNat_eq_zero.2 h.le, mul_zero]
+
+/-- The trivial character has the single doubled weight `0`. -/
+@[simp]
+theorem doubledWeights_one : doubledWeights 1 = {0} := by
+  ext k
+  simp [count_doubledWeights, Multiset.count_singleton, ← T_zero, T_apply]
+  split_ifs <;> rfl
+
+/-- The sign character has the single doubled weight `0`. -/
+@[simp]
+theorem doubledWeights_sign : doubledWeights sign = {0} := by
+  ext k
+  simp [count_doubledWeights, Multiset.count_singleton, ← T_zero, T_apply]
+  split_ifs <;> rfl
+
+/-- `I_w` has the doubled weights `w` and `-w`; for `w = 0` this is `0` twice. -/
+@[simp]
+theorem doubledWeights_ind (w : ℤ) : doubledWeights (ind w) = {w, -w} := by
+  ext k
+  simp only [count_doubledWeights, character_ind, AddMonoidAlgebra.coeff_add, add_apply,
+    T_apply, Multiset.insert_eq_cons, Multiset.count_cons, Multiset.count_singleton]
+  split_ifs <;> omega
+
+/-- The number of doubled weights of a genuine representation, counted with multiplicity, is its
+dimension. -/
+theorem card_doubledWeights {x : RealWeilRepRing} (hx : x ∈ effectiveCone) :
+    ((doubledWeights x).card : ℤ) = dim x := by
+  rw [doubledWeights, Finsupp.card_toMultiset, Finsupp.sum_mapRange_index (fun _ ↦ rfl),
+    Nat.cast_finsupp_sum, dim_apply, ← Algebra.algebraMap_self, eval₂_eq_smeval, smeval_eq_sum]
+  refine Finsupp.sum_congr fun k _ ↦ ?_
+  simp [Int.toNat_of_nonneg (coeff_character_fst_nonneg hx k)]
+
+/-- `-1 ∈ ℂˣ ⊂ W_ℝ` acts by a scalar. It acts by `(-1) ^ k` on the line of doubled weight `k`, so
+this says that all doubled weights have the same parity: the weights lie all in `ℤ` or all in
+`½ + ℤ`. -/
+def IsNegOneScalar (x : RealWeilRepRing) : Prop :=
+  ∀ k ∈ doubledWeights x, ∀ l ∈ doubledWeights x, k ≡ l [ZMOD 2]
+
+/-- `-1` acts by a scalar exactly when all doubled weights have the same parity. -/
+theorem isNegOneScalar_iff {x : RealWeilRepRing} :
+    x.IsNegOneScalar ↔ ∀ k ∈ doubledWeights x, ∀ l ∈ doubledWeights x, k ≡ l [ZMOD 2] :=
+  Iff.rfl
 
 /-! ### Determinant -/
 
@@ -180,6 +323,50 @@ theorem det_neg (x : RealWeilRepRing) : det (-x) = det x := by
 theorem det_eq_one_or_eq_sign (x : RealWeilRepRing) : det x = 1 ∨ det x = sign := by
   rw [det_apply, zpow_eq_zpow_emod _ signUnit_zpow_two]
   rcases Int.emod_two_eq_zero_or_one (exponent x) with h | h <;> simp [h, val_signUnit]
+
+/-- The congruence behind `det_eq_one_iff`: `4 k(x) ≡ 3 dim x - tr(-1) - 2 tr(j) mod 8`, checked on
+the basis, where `tr(-1)` and `tr(j)` are the values of the character at `-1 ∈ ℂˣ` and at `j`. -/
+private theorem eight_dvd_four_mul_exponent_sub (x : RealWeilRepRing) :
+    (8 : ℤ) ∣ 4 * exponent x - (3 * dim x - eval₂ (RingHom.id ℤ) (-1) (character x).1 -
+      2 * (character x).2) := by
+  let L : RealWeilRepRing →+ ZMod 8 := AddMonoidHom.mk' (fun x ↦
+    ((4 * exponent x - (3 * dim x - eval₂ (RingHom.id ℤ) (-1) (character x).1 -
+      2 * (character x).2) : ℤ) : ZMod 8)) fun x y ↦ by
+    simp only [map_add, Prod.fst_add, Prod.snd_add]
+    push_cast
+    ring
+  have hL : L.toIntLinearMap = 0 := basis.ext fun i ↦ by
+    simp only [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.mk'_apply, LinearMap.zero_apply, L]
+    rw [ZMod.intCast_zmod_eq_zero_iff_dvd]
+    rcases i with _ | _ | w
+    · simp [exponent_one]
+    · simp [exponent_sign, dim_sign]
+    · have h (n : ℤ) : (((-1 : ℤˣ) ^ n : ℤˣ) : ℤ) = (-1) ^ n.natAbs := by
+        obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n <;> simp
+      simp only [basis_ind, exponent_ind, dim_ind, character_ind, map_add, eval₂_T, h,
+        Int.natAbs_neg, Int.natAbs_natCast]
+      rcases Nat.even_or_odd (w : ℕ) with hw | hw
+      · rw [hw.neg_one_pow]
+        obtain ⟨r, hr⟩ := hw
+        omega
+      · rw [hw.neg_one_pow]
+        obtain ⟨r, hr⟩ := hw
+        omega
+  have := LinearMap.congr_fun hL x
+  simp only [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.mk'_apply, LinearMap.zero_apply,
+    L] at this
+  exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ 8).1 this
+
+/-- `det x = 1` exactly when `8` divides `3 dim x - tr(-1) - 2 tr(j)`, where `tr(-1)` is the value
+of the character at `-1 ∈ ℂˣ` (its value at `T = -1` on the circle) and `tr(j)` its value at `j`.
+For a genuine representation on which `-1` acts trivially, `j` acts by an involution, and this
+says that its `-1`-eigenspace has even dimension. -/
+theorem det_eq_one_iff (x : RealWeilRepRing) :
+    det x = 1 ↔
+      (8 : ℤ) ∣ 3 * dim x - eval₂ (RingHom.id ℤ) (-1) (character x).1 - 2 * (character x).2 := by
+  rw [det_apply, Units.val_eq_one, signUnit_zpow_eq_one_iff, Int.even_iff]
+  have := eight_dvd_four_mul_exponent_sub x
+  omega
 
 /-! ### The Γ-factor -/
 
