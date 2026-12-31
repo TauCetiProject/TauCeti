@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+public import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.Subgroup.NormalizedJoin
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
@@ -59,15 +60,15 @@ variable (n R A) in
 /-- The subgroup `Z(A) GLₙ(R)` of `GLₙ(A)`, of the products of an invertible scalar matrix over `A`
 and an invertible matrix over `R`. -/
 def centerMulRange : Subgroup (GL n A) :=
-  Subgroup.center (GL n A) ⊔ (map (n := n) (algebraMap R A)).range
+  (map (n := n) (algebraMap R A)).range.withCenter
 
 theorem centerMulRange_def : centerMulRange n R A =
-    Subgroup.center (GL n A) ⊔ (map (n := n) (algebraMap R A)).range :=
+    (map (n := n) (algebraMap R A)).range.withCenter :=
   (rfl)
 
 /-- The centre of `GLₙ(A)` is contained in `Z(A) GLₙ(R)`. -/
 theorem center_le_centerMulRange : Subgroup.center (GL n A) ≤ centerMulRange n R A :=
-  le_sup_left
+  Subgroup.center_le_withCenter _
 
 /-- Invertible scalar matrices over `A` lie in `Z(A) GLₙ(R)`. -/
 @[simp]
@@ -77,7 +78,7 @@ theorem scalar_mem_centerMulRange (u : Aˣ) : scalar n u ∈ centerMulRange n R 
 /-- Invertible matrices over `R` lie in `Z(A) GLₙ(R)`. -/
 @[simp]
 theorem map_mem_centerMulRange (γ : GL n R) : map (algebraMap R A) γ ∈ centerMulRange n R A :=
-  Subgroup.mem_sup_right ⟨γ, rfl⟩
+  Subgroup.le_withCenter _ ⟨γ, rfl⟩
 
 /-- The elements of `Z(A) GLₙ(R)` are the products of an invertible scalar matrix over `A` and an
 invertible matrix over `R`. -/
@@ -86,9 +87,9 @@ theorem mem_centerMulRange_iff_exists {g : GL n A} :
       ∃ (u : Aˣ) (γ : GL n R), scalar n u * map (algebraMap R A) γ = g := by
   constructor
   · intro hg
-    obtain ⟨z, hz, _, ⟨γ, rfl⟩, rfl⟩ := Subgroup.mem_sup_of_normal_left.1 hg
+    obtain ⟨_, ⟨γ, rfl⟩, z, hz, rfl⟩ := Subgroup.mem_withCenter_iff.1 hg
     obtain ⟨u, rfl⟩ := center_eq_range_scalar.le hz
-    exact ⟨u, γ, rfl⟩
+    exact ⟨u, γ, (Subgroup.mem_center_iff.1 hz _).symm⟩
   · rintro ⟨u, γ, rfl⟩
     exact mul_mem (scalar_mem_centerMulRange u) (map_mem_centerMulRange γ)
 
@@ -97,10 +98,12 @@ theorem mem_centerMulRange_iff_exists {g : GL n A} :
 theorem centerMulRange_hom_ext {M : Type*} [Monoid M] {φ ψ : centerMulRange n R A →* M}
     (hz : ∀ u : Aˣ, φ ⟨_, scalar_mem_centerMulRange u⟩ = ψ ⟨_, scalar_mem_centerMulRange u⟩)
     (hγ : ∀ γ : GL n R, φ ⟨_, map_mem_centerMulRange γ⟩ = ψ ⟨_, map_mem_centerMulRange γ⟩) :
-    φ = ψ :=
-  Subgroup.sup_hom_ext _ _
-    (fun ⟨_, h⟩ ↦ by obtain ⟨u, rfl⟩ := center_eq_range_scalar.le h; exact hz u)
-    fun ⟨_, γ, h⟩ ↦ by subst h; exact hγ γ
+    φ = ψ := by
+  ext ⟨g, hg⟩
+  obtain ⟨u, γ, rfl⟩ := mem_centerMulRange_iff_exists.1 hg
+  have h : (⟨_, hg⟩ : centerMulRange n R A) =
+      ⟨_, scalar_mem_centerMulRange u⟩ * ⟨_, map_mem_centerMulRange γ⟩ := Subtype.ext rfl
+  rw [h, map_mul, map_mul, hz, hγ]
 
 section Character
 
@@ -112,22 +115,17 @@ the units of `R`. This is the homomorphism `z γ ↦ ω z` on the group of produ
 noncomputable def centerMulRangeCharacter (ω : Aˣ →* D)
     (hω : ∀ x : Rˣ, ω (Units.map (algebraMap R A) x) = 1) :
     centerMulRange n R A →* D :=
-  Subgroup.liftSupOfRightLeNormalizer _ _ Subgroup.le_normalizer_of_normal
-    (ω.comp (scalarEquivCenter n A).symm.toMonoidHom) 1
-    (fun γ ↦ by
-      have h (z : Subgroup.center (GL n A)) :
-          (Subgroup.normalizerMonoidHom _ (Subgroup.inclusion Subgroup.le_normalizer_of_normal γ))
-            z = z := Subtype.ext <| by
-        simp [Subgroup.mem_center_iff.1 z.property γ]
-      ext z
-      simp [h])
-    (fun ⟨g, ⟨hg, γ, hγ⟩⟩ ↦ by
+  (Subgroup.liftSupOfRightLeNormalizer (map (n := n) (algebraMap R A)).range
+    (Subgroup.center (GL n A)) (Subgroup.center_le_normalizer _) 1
+    (ω.comp (scalarEquivCenter n A).symm.toMonoidHom) (fun _ ↦ by ext; simp)
+    (fun ⟨g, ⟨⟨γ, hγ⟩, hg⟩⟩ ↦ by
       obtain ⟨u, rfl⟩ := center_eq_range_scalar.le hg
       rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
         scalarEquivCenter_symm_scalar, one_apply]
       obtain ⟨x, rfl⟩ := (scalar_mem_range_map_iff_of_injective
         (FaithfulSMul.algebraMap_injective R A)).1 ⟨γ, hγ⟩
-      exact hω x)
+      exact (hω x).symm)).comp
+    (MulEquiv.subgroupCongr (centerMulRange_def.trans (Subgroup.withCenter_def _))).toMonoidHom
 
 /-- The value of the character `z γ ↦ ω z`. -/
 @[simp]
@@ -136,10 +134,11 @@ theorem centerMulRangeCharacter_scalar_mul_map (ω : Aˣ →* D)
     (h : scalar n u * map (algebraMap R A) γ ∈ centerMulRange n R A) :
     centerMulRangeCharacter ω hω ⟨_, h⟩ = ω u := by
   have hu : scalar n u ∈ Subgroup.center (GL n A) := TauCeti.scalar_mem_center u
-  rw [centerMulRangeCharacter]
-  refine (Subgroup.liftSupOfRightLeNormalizer_mul _ _ _ _ _ _ _ ⟨_, hu⟩
-    (⟨_, γ, rfl⟩ : (map (n := n) (algebraMap R A)).range)).trans ?_
-  rw [one_apply, mul_one, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+  rw [centerMulRangeCharacter, MonoidHom.comp_apply]
+  refine (congrArg _ (Subtype.ext (Subgroup.mem_center_iff.1 hu _).symm)).trans
+    ((Subgroup.liftSupOfRightLeNormalizer_mul _ _ _ _ _ _ _
+      (⟨_, γ, rfl⟩ : (map (n := n) (algebraMap R A)).range) ⟨_, hu⟩).trans ?_)
+  rw [one_apply, one_mul, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     scalarEquivCenter_symm_scalar]
 
 /-- The character `z γ ↦ ω z` restricts to `ω` on scalar matrices. -/

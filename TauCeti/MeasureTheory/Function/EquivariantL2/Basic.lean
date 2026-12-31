@@ -13,7 +13,6 @@ import Mathlib.Analysis.Normed.Group.Completeness
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
-import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Variation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
@@ -47,8 +46,9 @@ A function on `H \ X` attached to an invariant function `F` on `X` is written `q
 * `TauCeti.EquivariantL2 ω ρ E`: the inner product space `L²(H \ X, ω; ρ)` of functions with values
   in `E`.
 * `TauCeti.IsEquivariantL2.toEquivariantL2`: the class of a function.
-* `TauCeti.EquivariantL2.liftIsometry`: a norm preserving linear map defined on functions induces a
-  linear isometry on the space.
+* `TauCeti.EquivariantL2.liftCLM`, `TauCeti.EquivariantL2.liftIsometry`: a bounded, respectively
+  norm preserving, linear map defined on functions induces a continuous linear map, respectively a
+  linear isometry, on the space.
 
 ## Main results
 
@@ -408,11 +408,43 @@ instance instCompleteSpace [CompleteSpace E] : CompleteSpace (EquivariantL2 ω �
   exact eLpNorm_mono_ae (hsum.sub hg).memLp_norm.aestronglyMeasurable
     (hle.mono fun q hq ↦ by simpa only [norm_norm, Pi.sub_apply] using hq n)
 
-/-! ### Isometries defined on functions -/
+/-! ### Linear maps defined on functions -/
 
 section Lift
 
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+
+/-- **Bounded linear maps out of `L²(H \ X, ω; ρ)`**: a linear map `T` to a normed space, defined on
+the functions that represent the elements of the space, which is bounded by `C` times the norm
+induces a continuous linear map on the space. -/
+def liftCLM (T : ∀ f : X → E, IsEquivariantL2 ω ρ f → W)
+    (map_add : ∀ f g (hf : IsEquivariantL2 ω ρ f) (hg : IsEquivariantL2 ω ρ g),
+      T (f + g) (hf.add hg) = T f hf + T g hg)
+    (map_smul : ∀ (c : 𝕜) f (hf : IsEquivariantL2 ω ρ f),
+      T (c • f) (hf.const_smul c) = c • T f hf)
+    (C : ℝ) (norm_le : ∀ f (hf : IsEquivariantL2 ω ρ f), ‖T f hf‖ ≤ C * ‖hf.toEquivariantL2‖) :
+    EquivariantL2 ω ρ E →L[𝕜] W :=
+  let T₀ : PreEquivariantL2 ω ρ E →L[𝕜] W :=
+    LinearMap.mkContinuous
+      { toFun f := T f.val f.property
+        map_add' f g := map_add f.val g.val f.property g.property
+        map_smul' c f := map_smul c f.val f.property }
+      C fun f ↦ norm_le f.val f.property
+  SeparationQuotient.liftCLM T₀ fun _ _ h ↦ (h.map T₀.continuous).eq
+
+@[simp]
+theorem liftCLM_toEquivariantL2 (T : ∀ f : X → E, IsEquivariantL2 ω ρ f → W) (map_add)
+    (map_smul) (C : ℝ) (norm_le) (hf : IsEquivariantL2 ω ρ f) :
+    liftCLM (𝕜 := 𝕜) T map_add map_smul C norm_le hf.toEquivariantL2 = T f hf := by
+  rw [liftCLM, IsEquivariantL2.toEquivariantL2]
+  exact SeparationQuotient.liftCLM_mk _ _ _
+
+/-- The operator norm of the map induced by `T` is at most a nonnegative bound for `T`. -/
+theorem norm_liftCLM_le (T : ∀ f : X → E, IsEquivariantL2 ω ρ f → W) (map_add) (map_smul)
+    {C : ℝ} (hC : 0 ≤ C) (norm_le) : ‖liftCLM (𝕜 := 𝕜) T map_add map_smul C norm_le‖ ≤ C :=
+  ContinuousLinearMap.opNorm_le_bound _ hC fun u ↦ by
+    induction u using induction_on with
+    | h f hf => simpa only [liftCLM_toEquivariantL2] using norm_le f hf
 
 /-- **Isometries out of `L²(H \ X, ω; ρ)`**: a linear map `T` to a normed space, defined on the
 functions that represent the elements of the space, which preserves the norm induces a linear
@@ -423,20 +455,17 @@ def liftIsometry (T : ∀ f : X → E, IsEquivariantL2 ω ρ f → W)
     (map_smul : ∀ (c : 𝕜) f (hf : IsEquivariantL2 ω ρ f),
       T (c • f) (hf.const_smul c) = c • T f hf)
     (norm_map : ∀ f (hf : IsEquivariantL2 ω ρ f), ‖T f hf‖ = ‖hf.toEquivariantL2‖) :
-    EquivariantL2 ω ρ E →ₗᵢ[𝕜] W :=
-  let T₀ : PreEquivariantL2 ω ρ E →ₗᵢ[𝕜] W :=
-    { toFun f := T f.val f.property
-      map_add' f g := map_add f.val g.val f.property g.property
-      map_smul' c f := map_smul c f.val f.property
-      norm_map' f := norm_map f.val f.property }
-  SeparationQuotient.liftₗᵢ T₀
+    EquivariantL2 ω ρ E →ₗᵢ[𝕜] W where
+  toLinearMap := liftCLM T map_add map_smul 1 fun f hf ↦ by rw [norm_map, one_mul]
+  norm_map' u := by
+    induction u using induction_on with
+    | h f hf => rw [ContinuousLinearMap.coe_coe, liftCLM_toEquivariantL2, norm_map]
 
 @[simp]
 theorem liftIsometry_toEquivariantL2 (T : ∀ f : X → E, IsEquivariantL2 ω ρ f → W) (map_add)
     (map_smul) (norm_map) (hf : IsEquivariantL2 ω ρ f) :
-    liftIsometry (𝕜 := 𝕜) T map_add map_smul norm_map hf.toEquivariantL2 = T f hf := by
-  rw [liftIsometry, IsEquivariantL2.toEquivariantL2]
-  exact SeparationQuotient.liftₗᵢ_mk _ _
+    liftIsometry (𝕜 := 𝕜) T map_add map_smul norm_map hf.toEquivariantL2 = T f hf :=
+  liftCLM_toEquivariantL2 T map_add map_smul 1 (fun f hf ↦ by rw [norm_map, one_mul]) hf
 
 end Lift
 
