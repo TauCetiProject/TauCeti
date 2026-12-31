@@ -9,13 +9,11 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Trivial
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
-public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.CubePairing
 import TauCeti.AlgebraicGeometry.AbelianVariety.Image
 import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.BaseChange
-import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
-import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
@@ -35,8 +33,6 @@ not vanish at `f`.
 
 ## Main results
 
-* `AbelianVariety.homPairing`: the bimultiplicative pairing `⟨g, f⟩_L` on `Hom(A, B)`, with
-  `AbelianVariety.pairing_toOverHom_self` identifying `⟨f, f⟩_L` with `f^* (L ⊗ [-1]^* L)`.
 * `AbelianVariety.not_numericallyTrivial_pullback_toSchemeHom`: the pullback of an ample class
   along a nonzero homomorphism is not numerically trivial.
 * `AbelianVariety.injective_dual_eval_hom`: additive functionals separate the points of
@@ -60,32 +56,6 @@ open scoped CategoryTheory.MonObj Hom
 universe u
 
 variable {K : Type u} [Field K] {A B : AbelianVariety K}
-
-/-- The **cube pairing on homomorphisms**: for a class `c` on `B` and homomorphisms
-`x, y : A ⟶ B`, the class `⟨x, y⟩_c = (x + y)^* c ⊗ (x^* c)⁻¹ ⊗ (y^* c)⁻¹` on `A`. By the theorem of
-the cube it is bimultiplicative, that is, biadditive in the additively written group
-`Hom(A, B)`. -/
-noncomputable def homPairing (c : LineBundleClass B.toScheme) :
-    (A ⟶ B) →* (A ⟶ B) →* LineBundleClass A.toScheme :=
-  ((pairingHom (cubeClass_eq_one c) A.toOver).compl₂
-    (MonoidHom.mk' Hom.toOverHom Hom.toOverHom_mul)).comp
-      (MonoidHom.mk' Hom.toOverHom Hom.toOverHom_mul)
-
-@[simp]
-theorem homPairing_apply (c : LineBundleClass B.toScheme) (x y : A ⟶ B) :
-    homPairing c x y = pairing c (Hom.toOverHom x) (Hom.toOverHom y) := by
-  simp only [homPairing, MonoidHom.comp_apply, MonoidHom.compl₂_apply, MonoidHom.mk'_apply,
-    pairingHom_apply]
-
-/-- For a class `c` on `B` and a homomorphism `f : A ⟶ B`, the cube pairing of `f` with itself,
-`⟨f, f⟩_c = (f + f)^* c ⊗ (f^* c)⁻²`, is the pullback of `c ⊗ [-1]^* c` along `f`. -/
-theorem pairing_toOverHom_self (c : LineBundleClass B.toScheme) (f : A ⟶ B) :
-    pairing c (Hom.toOverHom f) (Hom.toOverHom f) =
-      pullback (Hom.toSchemeHom f) (c * pullback ι[B.toOver].left c) := by
-  have h1 : pullback (1 : A.toOver ⟶ B.toOver).left c = 1 :=
-    pullback_one_point (Subsingleton.elim (α := LineBundleClass (Spec (.of K))) _ _)
-  rw [pairing_self_of_cubeClass_eq_one (cubeClass_eq_one _), h1, div_one, div_one,
-    pullback_inv_point, pullback_mul]
 
 /-- The pullback of an ample class along a nonzero homomorphism of abelian varieties is not
 numerically trivial. The zero homomorphism is written as `1`. -/

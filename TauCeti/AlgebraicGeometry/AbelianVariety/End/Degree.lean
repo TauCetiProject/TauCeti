@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Pullback
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.ProjectionFormula
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
 import TauCeti.AlgebraicGeometry.AbelianVariety.PullbackMulBy
@@ -144,20 +145,10 @@ theorem deg_mulBy_mul_eulerIntersectionNumber (A : AbelianVariety K) {g : ℕ} (
   have hX : topologicalKrullDim A.toScheme ≤ Fintype.card (Fin g) := by
     rw [Fintype.card_fin, ← A.dim_def, hg]
   dsimp only
-  rcases eq_or_ne n 0 with rfl | hn
-  · rw [mulBy_zero, deg_one]
-    rcases eq_or_ne g 0 with rfl | hg0
-    · simp [hg]
-    · simp [hg, hg0]
-  -- `[n]` is a finite flat endomorphism of degree `deg [n]` with `[n]^* c = c^{n²}`.
-  have hf := isIsogeny_mulBy A hn
-  have : IsFinite (Hom.toSchemeHom (mulBy A n)) := hf.isFinite
-  have : Flat (Hom.toSchemeHom (mulBy A n)) := hf.flat
-  have : (Hom.toSchemeHom (mulBy A n)).IsOver (Spec (.of K)) := ⟨(Hom.toOverHom (mulBy A n)).w⟩
-  have hp := eulerIntersectionNumber_pullback_eq_finrank_mul K hX (Hom.toSchemeHom (mulBy A n))
-    (fun _ ↦ c) A.zeroPoint
-  rw [← deg_eq_finrank hf, pullback_toSchemeHom_mulBy_of_symmetric A hc,
-    eulerIntersectionNumber_zpow K hX] at hp
-  rw [← hp, Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← pow_mul, mul_comm 2]
+  -- The projection formula for `[n]`, together with `[n]^* c = c^{n²}`.
+  have hp := deg_mul_eulerIntersectionNumber hX hX (mulBy A n) fun _ : Fin g ↦ c
+  dsimp only at hp
+  rw [hp, pullback_toSchemeHom_mulBy_of_symmetric A hc, eulerIntersectionNumber_zpow K hX,
+    Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← pow_mul, mul_comm 2]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
