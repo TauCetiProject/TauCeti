@@ -21,9 +21,10 @@ file proves that `(S T) U = S (T U)` (`TauCeti.BundleDistribution.product_assoc`
 point `x` the only way to write `ξ + η + ζ = 0`, with each of `ξ`, `η`, `ζ` either `0` or a covector
 at `x` of the wave front set of `S`, `T`, `U`, is `ξ = η = ζ = 0`.
 
-The condition is stated for finite families of distributional sections of a vector bundle. For two
-of them it is Hörmander's condition (`TauCeti.BundleDistribution.noZeroSumCovectors_pair_iff`). For
-three scalar distributions it implies that all the products in the associative law are defined, and
+The condition is stated for finite families of sets of covectors, and applied to the wave front sets
+of distributional sections, possibly of different vector bundles. For two distributional sections it
+is Hörmander's condition (`TauCeti.BundleDistribution.noZeroSumCovectors_pair_iff`). For three
+scalar distributions it implies that all the products in the associative law are defined, and
 it is stronger than Hörmander's condition for each of these products, which does not suffice (see
 `Distribution.product_assoc` for an example on the line).
 
@@ -35,7 +36,7 @@ injective, so the readings of `S`, `T` and `U` have no covectors with zero sum e
 ## Main declarations
 
 * `TauCeti.BundleDistribution.NoZeroSumCovectors`: the joint wave front condition for a finite
-  family.
+  family of sets of covectors.
 * `TauCeti.BundleDistribution.NoZeroSumCovectors.product_left`,
   `TauCeti.BundleDistribution.NoZeroSumCovectors.product_right`: under the joint condition for `S`,
   `T`, `U`, the products `(S T) U` and `S (T U)` are defined.
@@ -58,88 +59,113 @@ open scoped Manifold ContDiff Distributions
 
 namespace TauCeti.BundleDistribution
 
-variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I ∞ M]
+variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 /-! ### The joint wave front condition -/
 
+section Covectors
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] {Γ Γ' : ι → Set (CotangentBundle I M)}
+
+/-- The finitely many sets of covectors `Γ i` on `M` have **no covectors with zero sum** if at every
+point `x` the only way to write `0 = ∑ i, ξ i`, with each `ξ i` either `0` or a covector of `Γ i`
+at `x`, is `ξ = 0`. Applied to the wave front sets of distributional sections, possibly of different
+bundles, this is the joint wave front condition for their product; for two distributional sections
+it is Hörmander's condition (`TauCeti.BundleDistribution.noZeroSumCovectors_pair_iff`). This is the
+manifold version of `Distribution.NoZeroSumCovectors`. -/
+def NoZeroSumCovectors (Γ : ι → Set (CotangentBundle I M)) : Prop :=
+  ∀ (x : M) (ξ : ι → TangentSpace I x →L[ℝ] ℝ),
+    (∀ i, ξ i = 0 ∨ TotalSpace.mk x (ξ i) ∈ Γ i) → ∑ i, ξ i = 0 → ξ = 0
+
+/-- Unfolding `TauCeti.BundleDistribution.NoZeroSumCovectors`. -/
+theorem noZeroSumCovectors_iff : NoZeroSumCovectors Γ ↔
+    ∀ (x : M) (ξ : ι → TangentSpace I x →L[ℝ] ℝ),
+      (∀ i, ξ i = 0 ∨ TotalSpace.mk x (ξ i) ∈ Γ i) → ∑ i, ξ i = 0 → ξ = 0 :=
+  Iff.rfl
+
+/-- The joint condition persists when the sets of covectors shrink. -/
+theorem NoZeroSumCovectors.mono (h : NoZeroSumCovectors Γ) (hΓ : ∀ i, Γ' i ⊆ Γ i) :
+    NoZeroSumCovectors Γ' :=
+  fun x ξ hξ ↦ h x ξ fun i ↦ (hξ i).imp_right fun hi ↦ hΓ i hi
+
+/-- The joint condition passes to subfamilies, and does not depend on the order of the sets of
+covectors. -/
+theorem NoZeroSumCovectors.comp_injective (h : NoZeroSumCovectors Γ) {f : κ → ι}
+    (hf : Function.Injective f) : NoZeroSumCovectors (Γ ∘ f) := fun x ↦
+  forall_eq_zero_of_sum_eq_zero_comp (p := fun i ξ ↦ TotalSpace.mk x ξ ∈ Γ i) (h x) hf
+
+end Covectors
+
+variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
+
 section Condition
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+variable {ι : Type*} [Fintype ι] {Γ : ι → Set (CotangentBundle I M)}
+variable {F F' F'' : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  [NormedAddCommGroup F''] [NormedSpace ℝ F''] [FiniteDimensional ℝ F'']
   {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
   [ContMDiffVectorBundle ∞ F V I]
-  {ι κ : Type*} [Fintype ι] [Fintype κ] {S : ι → BundleDistribution I M F V 𝕜}
+  {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+  [ContMDiffVectorBundle ∞ F' W I]
+  {X : M → Type*} [∀ x, AddCommGroup (X x)] [∀ x, Module ℝ (X x)] [∀ x, TopologicalSpace (X x)]
+  [TopologicalSpace (TotalSpace F'' X)] [FiberBundle F'' X] [VectorBundle ℝ F'' X]
+  [ContMDiffVectorBundle ∞ F'' X I]
+  {𝕜' 𝕜'' : Type} [NormedField 𝕜'] [NormedAlgebra ℝ 𝕜'] [NormedAlgebra 𝕜' ℂ]
+  [IsScalarTower ℝ 𝕜' ℂ] [NormedField 𝕜''] [NormedAlgebra ℝ 𝕜''] [NormedAlgebra 𝕜'' ℂ]
+  [IsScalarTower ℝ 𝕜'' ℂ]
+  {S : BundleDistribution I M F V 𝕜} {T : BundleDistribution I M F' W 𝕜'}
+  {U : BundleDistribution I M F'' X 𝕜''}
 
-/-- The finitely many distributional sections `S i` have **no covectors with zero sum** if at every
-point `x` the only way to write `0 = ∑ i, ξ i`, with each `ξ i` either `0` or a covector of the wave
-front set of `S i` at `x`, is `ξ = 0`. For two distributional sections this is Hörmander's condition
-(`TauCeti.BundleDistribution.noZeroSumCovectors_pair_iff`). This is the manifold version of
-`Distribution.NoZeroSumCovectors`. -/
-def NoZeroSumCovectors (S : ι → BundleDistribution I M F V 𝕜) : Prop :=
-  ∀ (x : M) (ξ : ι → TangentSpace I x →L[ℝ] ℝ),
-    (∀ i, ξ i = 0 ∨ TotalSpace.mk x (ξ i) ∈ BundleTest.waveFrontSet I (S i)) →
-      ∑ i, ξ i = 0 → ξ = 0
-
-/-- Unfolding `TauCeti.BundleDistribution.NoZeroSumCovectors`. -/
-theorem noZeroSumCovectors_iff : NoZeroSumCovectors S ↔
-    ∀ (x : M) (ξ : ι → TangentSpace I x →L[ℝ] ℝ),
-      (∀ i, ξ i = 0 ∨ TotalSpace.mk x (ξ i) ∈ BundleTest.waveFrontSet I (S i)) →
-        ∑ i, ξ i = 0 → ξ = 0 :=
-  Iff.rfl
-
-/-- The joint wave front condition passes to subfamilies, and does not depend on the order of the
-distributional sections. -/
-theorem NoZeroSumCovectors.comp_injective (h : NoZeroSumCovectors S) {f : κ → ι}
-    (hf : Function.Injective f) : NoZeroSumCovectors (S ∘ f) := fun x ↦
-  forall_eq_zero_of_sum_eq_zero_comp
-    (p := fun i ξ ↦ TotalSpace.mk x ξ ∈ BundleTest.waveFrontSet I (S i)) (h x) hf
-
-/-- For two distributional sections the joint condition is Hörmander's condition. -/
-theorem noZeroSumCovectors_pair_iff {S T : BundleDistribution I M F V 𝕜} :
-    NoZeroSumCovectors ![S, T] ↔ NoOppositeCovectors S T := by
+/-- For two distributional sections, of possibly different bundles, the joint condition on their
+wave front sets is Hörmander's condition. -/
+theorem noZeroSumCovectors_pair_iff :
+    NoZeroSumCovectors ![BundleTest.waveFrontSet I S, BundleTest.waveFrontSet I T] ↔
+      NoOppositeCovectors S T := by
   rw [noOppositeCovectors_iff]
   refine forall_congr' fun x ↦ (forall_eq_zero_of_sum_eq_zero_fin_two_iff
-    (p := fun i ξ ↦ TotalSpace.mk x ξ ∈ BundleTest.waveFrontSet I (![S, T] i))).trans <|
+    (p := fun i ξ ↦ TotalSpace.mk x ξ ∈
+      ![BundleTest.waveFrontSet I S, BundleTest.waveFrontSet I T] i)).trans <|
       forall_congr' fun ξ ↦
         ⟨fun h hS ↦ h (BundleTest.mem_waveFrontSet_iff.1 hS).1 hS, fun h _ hS ↦ h hS⟩
 
-/-- Under the joint condition any two of the distributional sections satisfy Hörmander's
-condition. -/
-theorem NoZeroSumCovectors.noOppositeCovectors (h : NoZeroSumCovectors S) {i j : ι}
-    (hij : i ≠ j) : NoOppositeCovectors (S i) (S j) := by
-  refine noZeroSumCovectors_pair_iff.1 ?_
-  convert h.comp_injective (f := ![i, j]) (by
-    simp [Function.Injective, Fin.forall_fin_two, hij, hij.symm]) using 1
-  ext k : 1
-  fin_cases k <;> rfl
-
-end Condition
-
-section Triple
-
-variable {S T U : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜}
+/-- Under the joint condition, two distributional sections whose wave front sets lie in two
+different members of the family satisfy Hörmander's condition. -/
+theorem NoZeroSumCovectors.noOppositeCovectors (h : NoZeroSumCovectors Γ) {i j : ι}
+    (hij : i ≠ j) (hS : BundleTest.waveFrontSet I S ⊆ Γ i)
+    (hT : BundleTest.waveFrontSet I T ⊆ Γ j) : NoOppositeCovectors S T := by
+  refine noZeroSumCovectors_pair_iff.1 <| (h.comp_injective (f := ![i, j]) (by
+    simp [Function.Injective, Fin.forall_fin_two, hij, hij.symm])).mono fun k ↦ ?_
+  fin_cases k
+  exacts [hS, hT]
 
 /-- If `S`, `T` and `U` have no covectors with zero sum, then the product `S T` is defined. -/
-theorem NoZeroSumCovectors.noOppositeCovectors_left (h : NoZeroSumCovectors ![S, T, U]) :
+theorem NoZeroSumCovectors.noOppositeCovectors_left
+    (h : NoZeroSumCovectors
+      ![BundleTest.waveFrontSet I S, BundleTest.waveFrontSet I T, BundleTest.waveFrontSet I U]) :
     NoOppositeCovectors S T :=
-  h.noOppositeCovectors (i := 0) (j := 1) (by decide)
+  h.noOppositeCovectors (i := 0) (j := 1) (by decide) subset_rfl subset_rfl
 
 /-- If `S`, `T` and `U` have no covectors with zero sum, then the product `T U` is defined. -/
-theorem NoZeroSumCovectors.noOppositeCovectors_right (h : NoZeroSumCovectors ![S, T, U]) :
+theorem NoZeroSumCovectors.noOppositeCovectors_right
+    (h : NoZeroSumCovectors
+      ![BundleTest.waveFrontSet I S, BundleTest.waveFrontSet I T, BundleTest.waveFrontSet I U]) :
     NoOppositeCovectors T U :=
-  h.noOppositeCovectors (i := 1) (j := 2) (by decide)
+  h.noOppositeCovectors (i := 1) (j := 2) (by decide) subset_rfl subset_rfl
 
-end Triple
+end Condition
 
 variable [I.Boundaryless]
 
 /-- **The joint wave front condition in charts.** If the scalar distributions `S i` have no
 covectors with zero sum, then neither do their readings in the preferred chart at any point. -/
 theorem NoZeroSumCovectors.chartReading {ι : Type*} [Fintype ι]
-    {S : ι → BundleDistribution I M ℝ (Trivial M ℝ) 𝕜} (h : NoZeroSumCovectors S) (α : M) :
+    {S : ι → BundleDistribution I M ℝ (Trivial M ℝ) 𝕜}
+    (h : NoZeroSumCovectors fun i ↦ BundleTest.waveFrontSet I (S i)) (α : M) :
     Distribution.NoZeroSumCovectors fun i ↦ (S i).chartReading α := by
   refine Distribution.noZeroSumCovectors_iff.2 fun z η hη hsum ↦ ?_
   by_contra hne
@@ -167,7 +193,9 @@ variable [MeasurableSpace E] [BorelSpace E] {S T U : BundleDistribution I M ℝ 
 
 /-- If `S`, `T` and `U` have no covectors with zero sum, then the product `S T` can be multiplied
 by `U`: the covectors of `WF(S T)` are sums of those of `WF(S)` and `WF(T)`. -/
-theorem NoZeroSumCovectors.product_left (h : NoZeroSumCovectors ![S, T, U]) :
+theorem NoZeroSumCovectors.product_left
+    (h : NoZeroSumCovectors
+      ![BundleTest.waveFrontSet I S, BundleTest.waveFrontSet I T, BundleTest.waveFrontSet I U]) :
     NoOppositeCovectors
       (S.product T h.noOppositeCovectors_left) U := by
   refine noOppositeCovectors_iff.2 fun x ζ hζ hU ↦ ?_
@@ -180,7 +208,9 @@ theorem NoZeroSumCovectors.product_left (h : NoZeroSumCovectors ![S, T, U]) :
 
 /-- If `S`, `T` and `U` have no covectors with zero sum, then `S` can be multiplied by the product
 `T U`. -/
-theorem NoZeroSumCovectors.product_right (h : NoZeroSumCovectors ![S, T, U]) :
+theorem NoZeroSumCovectors.product_right
+    (h : NoZeroSumCovectors
+      ![BundleTest.waveFrontSet I S, BundleTest.waveFrontSet I T, BundleTest.waveFrontSet I U]) :
     NoOppositeCovectors S
       (T.product U h.noOppositeCovectors_right) := by
   refine noOppositeCovectors_iff.2 fun x ζ hS hζ ↦ ?_
@@ -194,7 +224,9 @@ theorem NoZeroSumCovectors.product_right (h : NoZeroSumCovectors ![S, T, U]) :
 /-- **The product of scalar distributions on a manifold is associative.** If at every point `x` the
 only way to write `ξ + η + ζ = 0`, with each of `ξ`, `η`, `ζ` either `0` or a covector at `x` of the
 wave front set of `S`, `T`, `U`, is `ξ = η = ζ = 0`, then `(S T) U = S (T U)`. -/
-theorem product_assoc (h : NoZeroSumCovectors ![S, T, U]) :
+theorem product_assoc
+    (h : NoZeroSumCovectors
+      ![BundleTest.waveFrontSet I S, BundleTest.waveFrontSet I T, BundleTest.waveFrontSet I U]) :
     (S.product T h.noOppositeCovectors_left).product U
         h.product_left =
       S.product (T.product U h.noOppositeCovectors_right)
@@ -202,7 +234,8 @@ theorem product_assoc (h : NoZeroSumCovectors ![S, T, U]) :
   refine (eq_product_iff _).2 fun α ↦ ?_
   have hα : Distribution.NoZeroSumCovectors
       ![S.chartReading α, T.chartReading α, U.chartReading α] := by
-    convert h.chartReading α using 1
+    convert (h.mono (Γ' := fun i ↦ BundleTest.waveFrontSet I (![S, T, U] i)) fun i ↦ by
+      fin_cases i <;> exact subset_rfl).chartReading α using 1
     ext i : 1
     fin_cases i <;> rfl
   set c : ℝ := (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ)⁻¹
