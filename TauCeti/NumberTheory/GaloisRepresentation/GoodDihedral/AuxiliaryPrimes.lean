@@ -70,8 +70,9 @@ modulo `p`. These are the two conditions above.
   depend only on the conjugacy class of `c` and on the kernels of `ρ` and of its projectivisation.
 * `MonoidHom.auxiliaryPrimes_conj_comp`: conjugating `ρ` by a matrix does not change the auxiliary
   primes.
-* `MonoidHom.dvd_absNorm_add_one_of_mem_auxiliaryPrimes`: the norm `q` of an auxiliary prime
-  satisfies `p ∣ q + 1`.
+* `MonoidHom.dvd_absNorm_add_one_of_mem_auxiliaryPrimes`,
+  `MonoidHom.absNorm_not_dvd_of_mem_auxiliaryPrimes`: the norm `q` of an auxiliary prime satisfies
+  `p ∣ q + 1` and `q ∤ p`.
 * `MonoidHom.exists_pos_hasDirichletDensity_auxiliaryPrimes_of_mem_commutator`: the auxiliary
   primes have positive Dirichlet density under the commutator conditions on the projective image.
   This is the Chebotarev step of Khare and Wintenberger's Lemma 8.2; deriving the commutator
@@ -210,6 +211,13 @@ theorem dvd_absNorm_add_one_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrime
   rw [hmod] at h
   rw [mul_add, mul_one]
   omega
+
+/-- The norm `q` of an auxiliary prime does not divide `p`: from `q ∣ p` and `p ∣ q + 1` we would
+get `q ∣ q + 1`, hence `q ∣ 1`, but `q` is prime. -/
+theorem absNorm_not_dvd_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrimes p c) :
+    ¬Ideal.absNorm v.asIdeal ∣ p := fun h ↦
+  (Rat.HeightOneSpectrum.prime_absNorm_asIdeal v).ne_one (Nat.dvd_one.1
+    ((Nat.dvd_add_right (dvd_refl _)).1 (h.trans (dvd_absNorm_add_one_of_mem_auxiliaryPrimes hv))))
 
 /-- The norm `q` of an auxiliary prime satisfies `q = -1` in `ZMod p`. -/
 theorem natCast_absNorm_eq_neg_one_of_mem_auxiliaryPrimes (hv : v ∈ ρ.auxiliaryPrimes p c) :
