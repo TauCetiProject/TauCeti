@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+public import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.Algebra.Order.Field.InvOneAddPow
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
-import TauCeti.MeasureTheory.Function.Lp.Dilation
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
@@ -42,6 +43,9 @@ dilate is `x ↦ |c ^ n| • f (c • x)`.
   `SchwartzMap.integral_compSubConstCLM_abs_pow_finrank_smul_dilate`,
   `SchwartzMap.eLpNorm_compSubConstCLM_abs_pow_finrank_smul_dilate`: the support, the integral and
   the `Lᵖ` seminorms of its translates.
+* `SchwartzMap.inner_toLp_dilateLp`: the `L²` pairing of `φ` with the normalized dilation of
+  `f ∈ L²` by `r > 0` (`MeasureTheory.Measure.dilateLp`) is `r ^ (n / 2)` times the pairing of
+  the dilate `φ (r • ·)` with `f`.
 -/
 
 public section
@@ -292,5 +296,27 @@ theorem eLpNorm_compSubConstCLM_abs_pow_finrank_smul_dilate {E F : Type*} [Norme
       rw [he, eLpNorm_const_smul, Measure.eLpNorm_comp_add_smul μ f _ hc,
         Real.eNorm_eq_ofReal (abs_nonneg _)]
     _ = _ := by rw [← mul_assoc, ← ENNReal.ofReal_mul (abs_nonneg _), hscale]
+
+/-- **Pairing a test function with a normalized dilation.** For `r > 0`, the `L²` pairing of a
+Schwartz function `φ` with the normalized dilation `r ^ (-n / 2) • f (r⁻¹ • ·)` of `f ∈ L²`, where
+`n = dim E`, is `r ^ (n / 2)` times the pairing of the dilate `φ (r • ·)` with `f`. -/
+theorem inner_toLp_dilateLp {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F]
+    [InnerProductSpace ℂ F] {μ : Measure E} [μ.IsAddHaarMeasure] (φ : 𝓢(E, F)) {r : ℝ}
+    (hr : 0 < r) (f : Lp F 2 μ) :
+    inner ℂ (φ.toLp 2 μ) (Measure.dilateLp μ ℝ 2 r hr f) =
+      ((r ^ ((finrank ℝ E : ℝ) / 2) : ℝ) : ℂ) * inner ℂ ((φ.dilate hr.ne').toLp 2 μ) f := by
+  rw [← integral_inner_eq_inner_toLp, ← integral_inner_eq_inner_toLp,
+    integral_congr_ae (g := fun x ↦ ((r ^ (-((finrank ℝ E : ℝ) / 2)) : ℝ) : ℂ) *
+      inner ℂ (φ (r • r⁻¹ • x)) (f (r⁻¹ • x))) (by
+        filter_upwards [Measure.coeFn_dilateLp (𝕜 := ℝ) hr f] with x hx
+        rw [hx, ENNReal.toReal_ofNat, smul_inv_smul₀ hr.ne', ← Complex.coe_smul, inner_smul_right]),
+    integral_const_mul,
+    Measure.integral_comp_inv_smul_of_nonneg μ (fun y ↦ inner ℂ (φ (r • y)) (f y)) hr.le,
+    Complex.real_smul, ← mul_assoc, ← Complex.ofReal_mul, ← Real.rpow_natCast,
+    ← Real.rpow_add hr]
+  simp_rw [dilate_apply]
+  congr 3
+  ring
 
 end SchwartzMap

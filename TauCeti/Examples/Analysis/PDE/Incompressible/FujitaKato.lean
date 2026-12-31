@@ -16,8 +16,9 @@ theorems in `TauCeti.Analysis.PDE.Incompressible.MildSolution.FujitaKato` are in
 `u₀ ↦ λ u₀(λ ·)` when `E` has dimension three.
 
 On `L²(E; E)` with `d = finrank ℝ E`, the datum `λ u₀(λ ·)` is `λ ^ (1 - d/2)` times the normalized
-dilation of `u₀` by `λ⁻¹` (`TauCeti.ae_eq_rpow_smul_dilateLp`). Since normalized dilations scale
-`|·|_{\dot H^s}` by a power, `|λ u₀(λ ·)|_{\dot H^s} = λ ^ (s + 1 - d/2) |u₀|_{\dot H^s}`
+dilation of `u₀` by `λ⁻¹` (`MeasureTheory.Measure.coeFn_rpow_smul_dilateLp_inv`). Since normalized
+dilations scale `|·|_{\dot H^s}` by a power,
+`|λ u₀(λ ·)|_{\dot H^s} = λ ^ (s + 1 - d/2) |u₀|_{\dot H^s}`
 (`TauCeti.eHomogeneousSobolevNorm_rpow_smul_dilateLp`, in
 `TauCeti.Analysis.Sobolev.Homogeneous.Basic`). In dimension three:
 

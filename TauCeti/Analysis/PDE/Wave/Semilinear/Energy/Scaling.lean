@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.Wave.Semilinear.Energy.Basic
 public import TauCeti.Analysis.PDE.Wave.Semilinear.Energy.Solution
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
-import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation.Laplacian
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
+import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
@@ -34,8 +34,10 @@ dimension of `E`, these are `λ^{a - d/2} • D_{λ⁻¹} f` with `a = 2/(p-1)` 
 * `TauCeti.IsNLWSolution.rescale`: if `(u, v)` is an energy-class solution of
   `∂ₜ²u - Δu + m²u + μ|u|^{p-1}u = 0` on `[0, T)`, then `(u_λ, ∂ₜu_λ)` is an energy-class
   solution of the equation with mass `λm` on `[0, T/λ)`.
-* `TauCeti.NLW.eHomogeneousSobolevNorm_rpow_smul_dilateLp`: `‖∇f_λ‖₂ = λ^{1 - s_c} ‖∇f‖₂`, where
-  `s_c = d/2 - 2/(p-1)` is the critical regularity of the power `p`.
+* `TauCeti.NLW.eHomogeneousSobolevNorm_rpow_smul_dilateLp`: `‖∇f_λ‖₂ = λ^{1 - s_c} ‖∇f‖₂`, where,
+  for `p ≠ 1`, `s_c = d/2 - 2/(p-1)` is the critical regularity of the power `p`.
+* `TauCeti.NLW.eHomogeneousSobolevNorm_rpow_add_smul_dilateLp`: the scaling preserves the
+  seminorms of `\dot H^{s_c}` on positions and of `\dot H^{s_c - 1}` on velocities.
 * `TauCeti.NLW.energy_rpow_smul_dilateLp`: `E_{λm}(f_λ, g_λ) = λ^{4/(p-1) + 2 - d} E_m(f, g)`,
   that is, the energy is multiplied by `λ^{2(1 - s_c)}`.
 * `TauCeti.NLW.forall_energy_rpow_smul_dilateLp_eq_iff`: for data of nonzero energy, the energy is
@@ -49,6 +51,14 @@ time and `y = λx` in space. For the weak form of the equation, the pairing of a
 `φ` with `λ^b w(λ ·)` is `λ^{b - d}` times the pairing of `φ(λ⁻¹ ·)` with `w`, and
 `Δ(φ(λ⁻¹ ·)) = λ⁻² (Δφ)(λ⁻¹ ·)`; so the equation for `u_λ`, tested against `φ` at time `t`, is
 `λ^{2/(p-1) + 1 - d}` times the equation for `u`, tested against `φ(λ⁻¹ ·)` at time `λt`.
+
+The general laws used here are `MeasureTheory.Measure.coeFn_rpow_smul_dilateLp_inv` (the rescaled
+function as a multiple of a normalized dilation),
+`MeasureTheory.Lp.eHomogeneousSobolevNorm_ofReal_rpow_smul_dilateLp` (the scaling of the
+homogeneous seminorms), `SchwartzMap.inner_toLp_dilateLp` (the pairing of a test function with a
+normalized dilation) and `SchwartzMap.laplacian_dilate`. The complex, general-exponent scaling
+calculations are modelled on the scaling of Navier–Stokes data,
+`TauCeti.eHomogeneousSobolevNorm_rpow_smul_dilateLp`, which treats the real field `λ u₀(λ ·)`.
 
 ## References
 
@@ -80,37 +90,19 @@ section Pairing
 
 variable {l : ℝ}
 
-/-- `λ^{b - d/2} • D_{λ⁻¹} f` is the function `λ^b f(λ ·)`. -/
+/-- `λ^{b - d/2} • D_{λ⁻¹} f` is the function `λ^b f(λ ·)`, written with complex scalars. -/
 private theorem coeFn_smul_dilateLp (b : ℝ) (hl : 0 < l) (f : Lp ℂ 2 (volume : Measure E)) :
     ⇑(((l ^ (b - finrank ℝ E / 2) : ℝ) : ℂ) • Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) f)
       =ᵐ[volume] fun x ↦ ((l ^ b : ℝ) : ℂ) * f (l • x) := by
+  have h := Measure.coeFn_rpow_smul_dilateLp_inv (𝕜 := ℝ) (μ := volume) b hl f
+  rw [ENNReal.toReal_ofNat] at h
   filter_upwards [Lp.coeFn_smul (((l ^ (b - finrank ℝ E / 2) : ℝ) : ℂ))
       (Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) f),
-    Measure.coeFn_dilateLp (𝕜 := ℝ) (inv_pos.2 hl) f] with x h₁ h₂
-  rw [h₁, Pi.smul_apply, h₂, inv_inv, Complex.real_smul, smul_eq_mul, ← mul_assoc]
-  congr 1
-  rw [Real.inv_rpow hl.le, Real.rpow_neg hl.le, inv_inv, ENNReal.toReal_ofNat, ← Complex.ofReal_mul,
-    ← Real.rpow_add hl, sub_add_cancel]
-
-/-- Change of variables `y = λx` in the pairing of `φ` with `λ^b g(λ ·)`. -/
-private theorem integral_inner_ofReal_mul_comp_smul (φ g : E → ℂ) (b : ℝ) (hl : 0 < l) :
-    ∫ x, ⟪φ x, ((l ^ b : ℝ) : ℂ) * g (l • x)⟫_ℂ =
-      ((l ^ (b - finrank ℝ E) : ℝ) : ℂ) * ∫ y, ⟪φ (l⁻¹ • y), g y⟫_ℂ := by
-  have h := Measure.integral_comp_smul (volume : Measure E) (fun y ↦ ⟪φ (l⁻¹ • y), g y⟫_ℂ) l
-  simp only [inv_smul_smul₀ hl.ne'] at h
-  simp_rw [← smul_eq_mul (a := ((l ^ b : ℝ) : ℂ)), inner_smul_right]
-  rw [integral_const_mul, h, Complex.real_smul, ← mul_assoc]
-  congr 1
-  rw [abs_of_pos (inv_pos.2 (pow_pos hl _)), ← Real.rpow_natCast, ← Real.rpow_neg hl.le,
-    ← Complex.ofReal_mul, ← Real.rpow_add hl, sub_eq_add_neg]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- `Δ (φ(λ⁻¹ ·)) = λ⁻² (Δφ)(λ⁻¹ ·)`. -/
-private theorem laplacian_dilate_inv_apply (hl : 0 < l) (φ : 𝓢(E, ℂ)) (y : E) :
-    Δ (φ.dilate (inv_ne_zero hl.ne')) y = ((l⁻¹ ^ 2 : ℝ) : ℂ) * Δ φ (l⁻¹ • y) := by
-  rw [SchwartzMap.laplacian_apply, SchwartzMap.laplacian_apply, SchwartzMap.coe_dilate,
-    laplacian_comp_smul_right]
-  exact Complex.real_smul
+    Lp.coeFn_smul (l ^ (b - finrank ℝ E / 2)) (Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) f),
+    h] with x h₁ h₂ h₃
+  rw [h₂, Pi.smul_apply] at h₃
+  simp only [Complex.real_smul] at h₃
+  rw [h₁, Pi.smul_apply, smul_eq_mul, h₃]
 
 /-- The pairing of a Schwartz function `φ` with `λ^b f(λ ·)` is `λ^{b - d}` times the pairing of
 `φ(λ⁻¹ ·)` with `f`. -/
@@ -119,25 +111,10 @@ private theorem inner_toLp_smul_dilateLp (φ : 𝓢(E, ℂ)) (b : ℝ) (hl : 0 <
     ⟪φ.toLp 2, ((l ^ (b - finrank ℝ E / 2) : ℝ) : ℂ) •
         Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) f⟫_ℂ =
       ((l ^ (b - finrank ℝ E) : ℝ) : ℂ) * ⟪(φ.dilate (inv_ne_zero hl.ne')).toLp 2, f⟫_ℂ := by
-  rw [← SchwartzMap.integral_inner_eq_inner_toLp, ← SchwartzMap.integral_inner_eq_inner_toLp,
-    integral_congr_ae (by
-      filter_upwards [coeFn_smul_dilateLp b hl f] with x hx
-      rw [hx]), integral_inner_ofReal_mul_comp_smul _ _ _ hl]
-  simp_rw [SchwartzMap.dilate_apply]
-
-/-- The pairing of `(Δφ)(λ⁻¹ ·)` with `f` is `λ²` times that of `Δ(φ(λ⁻¹ ·))`. -/
-private theorem inner_toLp_dilate_inv_laplacian (φ : 𝓢(E, ℂ)) (hl : 0 < l)
-    (f : Lp ℂ 2 (volume : Measure E)) :
-    ⟪((Δ φ).dilate (inv_ne_zero hl.ne')).toLp 2, f⟫_ℂ =
-      ((l ^ 2 : ℝ) : ℂ) * ⟪(Δ (φ.dilate (inv_ne_zero hl.ne'))).toLp 2, f⟫_ℂ := by
-  rw [← SchwartzMap.integral_inner_eq_inner_toLp, ← SchwartzMap.integral_inner_eq_inner_toLp,
-    ← integral_const_mul]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  dsimp only
-  rw [laplacian_dilate_inv_apply hl φ y, SchwartzMap.dilate_apply]
-  simp only [RCLike.inner_apply', map_mul, Complex.conj_ofReal]
-  rw [← mul_assoc, ← mul_assoc, ← Complex.ofReal_mul, inv_pow, mul_inv_cancel₀ (by positivity),
-    Complex.ofReal_one, one_mul]
+  rw [inner_smul_right, SchwartzMap.inner_toLp_dilateLp φ (inv_pos.2 hl) f, ← mul_assoc,
+    ← Complex.ofReal_mul, Real.inv_rpow hl.le, ← Real.rpow_neg hl.le, ← Real.rpow_add hl]
+  congr 3
+  ring
 
 end Pairing
 
@@ -148,19 +125,32 @@ namespace NLW
 variable {μ m p l : ℝ}
 
 /-- **Scaling of the gradient norm.** The position `f_λ = λ^{2/(p-1)} f(λ ·)` has
-`‖∇f_λ‖₂ = λ^{1 - s_c} ‖∇f‖₂`, where `s_c = d/2 - 2/(p-1)` is the critical regularity of the power
-`p` and `d` the dimension of `E`. -/
+`‖∇f_λ‖₂ = λ^{1 - s_c} ‖∇f‖₂` with `s_c = d/2 - 2/(p-1)`, where `d` is the dimension of `E`. For
+`p ≠ 1`, `s_c` is the critical regularity of the power `p`; the identity holds for every real
+`p`. -/
 theorem eHomogeneousSobolevNorm_rpow_smul_dilateLp (p : ℝ) (hl : 0 < l)
     (f : Lp ℂ 2 (volume : Measure E)) :
     Lp.eHomogeneousSobolevNorm (((l ^ (2 / (p - 1) - finrank ℝ E / 2) : ℝ) : ℂ) •
         Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) f) 1 =
       ENNReal.ofReal (l ^ (1 - (finrank ℝ E / 2 - 2 / (p - 1)))) *
         Lp.eHomogeneousSobolevNorm f 1 := by
-  rw [Lp.eHomogeneousSobolevNorm_smul, Lp.eHomogeneousSobolevNorm_dilateLp, ← mul_assoc,
-    ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _), Complex.norm_real,
-    Real.norm_of_nonneg (by positivity), Real.inv_rpow hl.le, Real.rpow_neg hl.le, inv_inv,
-    ← Real.rpow_add hl]
-  ring_nf
+  rw [Lp.eHomogeneousSobolevNorm_ofReal_rpow_smul_dilateLp _ hl]
+  congr 3
+  ring
+
+/-- **Invariance of the critical data seminorms.** For every real `k`, the scaling
+`λ^{2/(p-1) + k} f(λ ·)` preserves the seminorm of `\dot H^{s_c - k}`, where
+`s_c = d/2 - 2/(p-1)` and `d` is the dimension of `E`. For `p ≠ 1`, `s_c` is the critical
+regularity of the power `p`, and the cases `k = 0` and `k = 1` say that the scaling `(f_λ, g_λ)` of
+the data preserves the seminorms of `\dot H^{s_c} × \dot H^{s_c - 1}`. -/
+theorem eHomogeneousSobolevNorm_rpow_add_smul_dilateLp (p k : ℝ) (hl : 0 < l)
+    (f : Lp ℂ 2 (volume : Measure E)) :
+    Lp.eHomogeneousSobolevNorm (((l ^ (2 / (p - 1) + k - finrank ℝ E / 2) : ℝ) : ℂ) •
+        Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) f) (finrank ℝ E / 2 - 2 / (p - 1) - k) =
+      Lp.eHomogeneousSobolevNorm f (finrank ℝ E / 2 - 2 / (p - 1) - k) := by
+  rw [Lp.eHomogeneousSobolevNorm_ofReal_rpow_smul_dilateLp _ hl,
+    show (finrank ℝ E : ℝ) / 2 - 2 / (p - 1) - k + (2 / (p - 1) + k) - finrank ℝ E / 2 = 0 by ring,
+    Real.rpow_zero, ENNReal.ofReal_one, one_mul]
 
 /-- **Scaling of the energy.** For `p ≠ 1` and `λ > 0`, scale the position and velocity by
 `f_λ = λ^{2/(p-1)} f(λ ·)` and `g_λ = λ^{2/(p-1)+1} g(λ ·)`. Then the energy with mass `λm` of
@@ -176,6 +166,8 @@ theorem energy_rpow_smul_dilateLp (μ m : ℝ) (hp : p ≠ 1) (hl : 0 < l)
           Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) g) =
       l ^ (4 / (p - 1) + 2 - finrank ℝ E) * energy μ m p f g := by
   have hp1 : p - 1 ≠ 0 := sub_ne_zero.2 hp
+  have hgrad := congrArg ENNReal.toReal (eHomogeneousSobolevNorm_rpow_smul_dilateLp p hl f)
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at hgrad
   set d : ℝ := (finrank ℝ E : ℝ)
   set c : ℝ := l ^ (4 / (p - 1) + 2 - d)
   -- Each of the four terms of the energy is multiplied by `c`.
@@ -184,11 +176,12 @@ theorem energy_rpow_smul_dilateLp (μ m : ℝ) (hp : p ≠ 1) (hl : 0 < l)
     congr 1
     field_simp
     ring
-  have h₂ : (l ^ (2 / (p - 1) - d / 2) * l ^ (1 : ℝ)) ^ 2 = c := by
-    rw [← Real.rpow_add hl, ← h₁]
+  have h₂ : (l ^ (1 - (d / 2 - 2 / (p - 1)))) ^ 2 = c := by
+    rw [← h₁]
     ring_nf
   have h₃ : l ^ 2 * (l ^ (2 / (p - 1) - d / 2)) ^ 2 = c := by
-    rw [← h₂, mul_pow, Real.rpow_one, mul_comm]
+    rw [← h₁, ← mul_pow, mul_comm, ← Real.rpow_add_one hl.ne']
+    ring_nf
   have h₄ : (l ^ (2 / (p - 1) - d / 2)) ^ (p + 1) * l⁻¹ ^ (-(d * (p - 1) / 2)) = c := by
     rw [← Real.rpow_mul hl.le, Real.inv_rpow hl.le, ← Real.rpow_neg hl.le, ← Real.rpow_add hl]
     congr 1
@@ -198,13 +191,6 @@ theorem energy_rpow_smul_dilateLp (μ m : ℝ) (hp : p ≠ 1) (hl : 0 < l)
       ‖((l ^ b : ℝ) : ℂ) • Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) h‖ = l ^ b * ‖h‖ := by
     rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (by positivity),
       LinearIsometryEquiv.norm_map]
-  have hgrad : (Lp.eHomogeneousSobolevNorm (((l ^ (2 / (p - 1) - d / 2) : ℝ) : ℂ) •
-      Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) f) 1).toReal =
-      l ^ (2 / (p - 1) - d / 2) * l ^ (1 : ℝ) * (Lp.eHomogeneousSobolevNorm f 1).toReal := by
-    rw [Lp.eHomogeneousSobolevNorm_smul, Lp.eHomogeneousSobolevNorm_dilateLp, ENNReal.toReal_mul,
-      ENNReal.toReal_mul, toReal_eNorm, ENNReal.toReal_ofReal (by positivity), Complex.norm_real,
-      Real.norm_of_nonneg (by positivity), Real.inv_rpow hl.le, Real.rpow_neg hl.le, inv_inv]
-    ring
   have hpot : potentialEnergy p (((l ^ (2 / (p - 1) - d / 2) : ℝ) : ℂ) •
       Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) f) = c * potentialEnergy p f := by
     rw [potentialEnergy_smul, potentialEnergy_dilateLp, Complex.norm_real,
@@ -247,11 +233,6 @@ end NLW
 
 variable {μ m p T l : ℝ} {u v : ℝ → Lp ℂ 2 (volume : Measure E)}
 
-/-- `t ↦ λt` maps `[0, T/λ)` into `[0, T)`. -/
-private theorem mapsTo_mul_Ico (hl : 0 < l) :
-    MapsTo (fun t ↦ l * t) (Ico 0 (T / l)) (Ico 0 T) := fun t ht ↦
-  ⟨mul_nonneg hl.le ht.1, by simpa [mul_comm] using (lt_div_iff₀ hl).1 ht.2⟩
-
 /-- The `L^q` space-time integral of `λ^a u(λt, λx)` over `[0, T') × E` is a constant multiple of
 that of `u` over `[0, λT') × E`. -/
 private theorem lintegral_Ico_lintegral_smul_dilateLp (a : ℝ) {q : ℝ} (hq : 0 ≤ q) (hl : 0 < l)
@@ -272,17 +253,9 @@ private theorem lintegral_Ico_lintegral_smul_dilateLp (a : ℝ) {q : ℝ} (hq : 
       Measure.lintegral_comp_smul volume (fun y ↦ ‖(u (l * t) : E → ℂ) y‖ₑ ^ q) hl.ne', mul_assoc]
   -- The change of variables `s = λt` in time.
   have ht : ∫⁻ t in Ico 0 T', F (l * t) = ENNReal.ofReal l⁻¹ * ∫⁻ s in Ico 0 (l * T'), F s := by
-    have hind (t : ℝ) : (Ico 0 T').indicator (fun t ↦ F (l * t)) t =
-        (Ico 0 (l * T')).indicator F (l • t) := by
-      have hmem : l • t ∈ Ico 0 (l * T') ↔ t ∈ Ico 0 T' := by
-        simp only [smul_eq_mul, mem_Ico, mul_nonneg_iff_of_pos_left hl, mul_lt_mul_iff_right₀ hl]
-      by_cases h : t ∈ Ico 0 T'
-      · rw [indicator_of_mem h, indicator_of_mem (hmem.2 h), smul_eq_mul]
-      · rw [indicator_of_notMem h, indicator_of_notMem (hmem.not.2 h)]
-    rw [← lintegral_indicator measurableSet_Ico, ← lintegral_indicator measurableSet_Ico]
-    simp_rw [hind]
-    rw [Measure.lintegral_comp_smul volume _ hl.ne', finrank_self, pow_one,
-      abs_of_pos (inv_pos.2 hl)]
+    simpa only [zero_add, smul_eq_mul, preimage_const_mul_Ico₀ _ _ hl, zero_div,
+      mul_div_cancel_left₀ _ hl.ne', finrank_self, pow_one, abs_of_pos (inv_pos.2 hl)] using
+      Measure.setLIntegral_comp_add_smul volume F 0 hl.ne' (Ico 0 (l * T'))
   simp_rw [hx]
   rw [lintegral_const_mul' _ _ (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hq eNorm_ne_top)
     ENNReal.ofReal_ne_top), ht]
@@ -310,11 +283,10 @@ private theorem hasDerivWithinAt_smul_dilateLp_comp_mul (b : ℝ) (hl : 0 < l) {
     ring_nf
   simp only [ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
     map_smul]
-  rw [hc, mul_smul, Complex.coe_smul l (D (v (l * t)))]
-  -- The two sides differ only in the instance path of the real scalar action on `L²`:
-  -- `Complex.coe_smul` produces the restriction of the complex one and the chain rule the real
-  -- structure of `L²`. They agree by definition.
-  rfl
+  rw [hc, mul_smul]
+  refine congrArg _ ?_
+  -- The chain rule produces the real scalar action of `l`; convert it to the complex one.
+  exact (RCLike.real_smul_eq_coe_smul (K := ℂ) l (D (v (l * t)))).symm
 
 /-- The lower-order terms of the weak form of the equation with mass `λm`, tested against `φ`, at
 `λ^{2/(p-1)} w(λ ·)`, are `λ^{2/(p-1) + 2 - d}` times those of the equation with mass `m`, tested
@@ -343,19 +315,25 @@ private theorem integrand_smul_dilateLp (μ m : ℝ) (hp : p ≠ 1) (hl : 0 < l)
         E → ℂ) x)⟫_ℂ =
       ((l ^ (a + 2 - finrank ℝ E) : ℝ) : ℂ) *
         ∫ x, ⟪φ.dilate (inv_ne_zero hl.ne') x, powerNonlinearity μ p ((w : E → ℂ) x)⟫_ℂ := by
+    -- The change of variables `y = λx`.
+    have h := Measure.integral_comp_smul (volume : Measure E)
+      (fun y ↦ ⟪φ (l⁻¹ • y), powerNonlinearity μ p ((w : E → ℂ) y)⟫_ℂ) l
+    simp only [inv_smul_smul₀ hl.ne'] at h
     rw [integral_congr_ae (by
       filter_upwards [coeFn_smul_dilateLp a hl w] with x hx
-      rw [hx, powerNonlinearity_ofReal_mul μ p (Real.rpow_pos_of_pos hl a),
-        ← Real.rpow_mul hl.le]), integral_inner_ofReal_mul_comp_smul _
-        (fun y ↦ powerNonlinearity μ p ((w : E → ℂ) y)) _ hl, hap]
+      rw [hx, powerNonlinearity_ofReal_mul μ p (Real.rpow_pos_of_pos hl a), ← Real.rpow_mul hl.le,
+        ← smul_eq_mul, inner_smul_right]), integral_const_mul, h, Complex.real_smul, ← mul_assoc,
+      abs_of_pos (inv_pos.2 (pow_pos hl _)), ← Real.rpow_natCast, ← Real.rpow_neg hl.le,
+      ← Complex.ofReal_mul, ← Real.rpow_add hl, ← sub_eq_add_neg, hap]
     simp_rw [SchwartzMap.dilate_apply]
   have hpow : l ^ (a + 2 - finrank ℝ E) = l ^ (a - finrank ℝ E) * l ^ 2 := by
     rw [← Real.rpow_natCast, ← Real.rpow_add hl]
     ring_nf
   rw [hN, inner_toLp_smul_dilateLp _ _ hl, inner_toLp_smul_dilateLp _ _ hl,
-    inner_toLp_dilate_inv_laplacian _ hl, hpow]
+    SchwartzMap.laplacian_dilate, SchwartzMap.toLp_smul, inner_smul_left_eq_smul, Complex.real_smul,
+    hpow]
   push_cast
-  ring
+  field_simp
 
 /-- **The scaling symmetry of semilinear wave equations.** Let `p ≠ 1` and `λ > 0`. If `(u, v)` is
 an energy-class solution of `∂ₜ²u - Δu + m²u + μ|u|^{p-1}u = 0` on `[0, T)`, then
@@ -371,7 +349,9 @@ theorem IsNLWSolution.rescale (hu : IsNLWSolution μ m p T u v) (hp : p ≠ 1) (
         Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) (u (l * t)))
       (fun t ↦ ((l ^ (2 / (p - 1) + 1 - finrank ℝ E / 2) : ℝ) : ℂ) •
         Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) (v (l * t))) := by
-  have hmaps : MapsTo (fun t ↦ l * t) (Ico 0 (T / l)) (Ico 0 T) := mapsTo_mul_Ico hl
+  have hmaps : MapsTo (fun t ↦ l * t) (Ico 0 (T / l)) (Ico 0 T) := by
+    simpa only [preimage_const_mul_Ico₀ _ _ hl, zero_div] using
+      mapsTo_preimage (fun t ↦ l * t) (Ico 0 T)
   have hcont : Continuous fun t : ℝ ↦ l * t := continuous_const.mul continuous_id
   refine ⟨fun t ht ↦ hasDerivWithinAt_smul_dilateLp_comp_mul _ hl hmaps
       (hu.hasDerivWithinAt (l * t) (hmaps ht)), ?_, fun t ht ↦ ?_, ?_, fun hd T' hT' ↦ ?_,
@@ -380,18 +360,10 @@ theorem IsNLWSolution.rescale (hu : IsNLWSolution μ m p T u v) (hp : p ≠ 1) (
       (g := fun t ↦ Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) (v (l * t))) continuousOn_const
       ((LinearIsometryEquiv.continuous _).comp_continuousOn
         (hu.continuousOn_velocity.comp hcont.continuousOn hmaps))
-  · rw [Lp.eHomogeneousSobolevNorm_smul, Lp.eHomogeneousSobolevNorm_dilateLp]
-    exact ENNReal.mul_ne_top eNorm_ne_top
-      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (hu.eHomogeneousSobolevNorm_ne_top _ (hmaps ht)))
+  · rw [NLW.eHomogeneousSobolevNorm_rpow_smul_dilateLp p hl]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (hu.eHomogeneousSobolevNorm_ne_top _ (hmaps ht))
   · -- The gradient norm at time `t` is a constant multiple of that of `u` at time `λt`.
-    have h (t : ℝ) : (Lp.eHomogeneousSobolevNorm (((l ^ (2 / (p - 1) - finrank ℝ E / 2) : ℝ) : ℂ) •
-        Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) (u (l * t))) 1).toReal =
-        (‖((l ^ (2 / (p - 1) - finrank ℝ E / 2) : ℝ) : ℂ)‖ₑ *
-          ENNReal.ofReal (l⁻¹ ^ (-1 : ℝ))).toReal *
-          (Lp.eHomogeneousSobolevNorm (u (l * t)) 1).toReal := by
-      rw [Lp.eHomogeneousSobolevNorm_smul, Lp.eHomogeneousSobolevNorm_dilateLp, ← mul_assoc,
-        ENNReal.toReal_mul]
-    simp_rw [h]
+    simp_rw [NLW.eHomogeneousSobolevNorm_rpow_smul_dilateLp p hl, ENNReal.toReal_mul]
     exact continuousOn_const.mul
       (hu.continuousOn_eHomogeneousSobolevNorm.comp hcont.continuousOn hmaps)
   · -- The space-time integrability, by the change of variables `(s, y) = (λt, λx)`.
