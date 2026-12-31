@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.FixedField
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import Mathlib.RingTheory.Adjoin.Polynomial.Transcendental
 import Mathlib.RingTheory.Valuation.IsTrivialOn
-import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure
+import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure.Basic
 import TauCeti.RingTheory.Valuation.PowSubPow
 
 /-!

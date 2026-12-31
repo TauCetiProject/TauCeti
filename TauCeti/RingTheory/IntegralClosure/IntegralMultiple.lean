@@ -50,9 +50,10 @@ theorem finite_of_forall_isIntegral_mul [CommRing F] [IsDomain F] [IsNoetherianR
       map_smul' c f := Subtype.ext (by simp [Algebra.smul_def, mul_left_comm]) }
   .of_injective φ fun f g hfg ↦ Subtype.ext (mul_left_cancel₀ ha (congrArg Subtype.val hfg))
 
-/-- A submodule `N` of a field `F` over a ring `A` with fraction field `K` spans `F` over `K` as
-soon as one nonzero `b` multiplies every element of `F` integral over `A` into `N`: multiplication
-by `b` carries the `K`-span of the integral elements, which is `F`, into the `K`-span of `N`. -/
+/-- Let `A` be a ring with fraction field `K`, and let `F` be a field algebraic over `K`. An
+`A`-submodule `N` of `F` spans `F` over `K` as soon as one nonzero `b` multiplies every element of
+`F` integral over `A` into `N`: multiplication by `b` carries the `K`-span of the integral elements,
+which is `F` because `F` is algebraic over `K`, into the `K`-span of `N`. -/
 theorem span_eq_top_of_forall_isIntegral_mul_mem {K : Type*} [Field F] [Field K] [Algebra A K]
     [IsFractionRing A K] [Algebra K F] [Algebra A F] [IsScalarTower A K F]
     [Algebra.IsAlgebraic K F] (N : Submodule A F) {b : F} (hb : b ≠ 0)

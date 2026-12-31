@@ -8,8 +8,9 @@ module
 public import TauCeti.FieldTheory.FunctionField.Divisor.ChartIdeal
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 public import TauCeti.FieldTheory.RatFunc.ReducedBasis
-import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure
-import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosureInfty
+import TauCeti.Algebra.Polynomial.Basis
+import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure.Basic
+import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure.Infty
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
 import TauCeti.FieldTheory.FunctionField.Place.Extension.RatFunc
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Japanese
@@ -400,8 +401,7 @@ private theorem exists_basis_X_pow_smul [IsScalarTower k k[X] F] :
       IsScalarTower.algebraMap_apply k[X] (RatFunc k) F,
       algebraMap_algebraMap_eq_aeval_algebraMap_X, aeval_monomial, map_one, one_mul]
   · -- the coordinates in the monomial basis are the coefficients
-    rw [Module.Basis.smulTower'_repr]
-    rfl
+    rw [Module.Basis.smulTower'_repr, basisMonomials_repr_apply]
 
 /-- The functions `x ^ j * v i` are linearly independent over `k`. -/
 theorem linearIndependent_X_pow_mul :
