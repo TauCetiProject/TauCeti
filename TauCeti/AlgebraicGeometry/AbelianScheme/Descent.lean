@@ -75,8 +75,11 @@ theorem exists_baseChangeFunctor_map_eq_iff {A B : AbelianScheme S} (p : S' ⟶ 
           pullback.condition.symm := by
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨g, rfl⟩
+    -- As a term, since `(baseChangeFunctor p).obj A` is `A.baseChange p` only by definition
+    -- (`baseChangeFunctor_obj`). The same holds for the other uses of this lemma below.
     exact (baseChangeHomOfComp_map ..).trans (baseChangeHomOfComp_map ..).symm
-  -- Read `f` as a morphism between pullbacks in the category of schemes over `S'`.
+  -- Read `f` as a morphism between pullbacks in the category of schemes over `S'`; by definition,
+  -- `(A.baseChange p).toOver` is `(Over.pullback p).obj A.toOver` (`baseChange_toOver`).
   let φ : (Over.pullback p).obj A.toOver ⟶ (Over.pullback p).obj B.toOver := toOverHom f
   have : IsMonHom φ := inferInstanceAs (IsMonHom (toOverHom f))
   have h' := congr((toOverHom $h).left ≫ B.baseChangeπ _)

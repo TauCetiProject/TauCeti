@@ -506,8 +506,11 @@ theorem baseChangeπ_def (A : AbelianScheme S) (q : S' ⟶ S) :
 
 /-- The total space of the base change of `A` along `q : S' ⟶ S` is the fibre product `A ×_S S'`. -/
 theorem isPullback_baseChangeπ (A : AbelianScheme S) (q : S' ⟶ S) :
-    IsPullback (A.baseChangeπ q) (A.baseChange q).toOver.hom A.toOver.hom q :=
-  IsPullback.of_hasPullback A.toOver.hom q
+    IsPullback (A.baseChangeπ q) (A.baseChange q).toOver.hom A.toOver.hom q := by
+  rw [baseChangeπ_def]
+  -- The structure morphism of `A.baseChange q` is by definition the second projection
+  -- (`baseChange_toOver`, `Over.pullback_obj_hom`); `rw` fails since its source would change too.
+  exact IsPullback.of_hasPullback A.toOver.hom q
 
 /-- A homomorphism into the base change of `A` is determined by its composite with the projection
 to `A`. -/
@@ -522,8 +525,9 @@ theorem hom_ext_baseChangeπ {D : AbelianScheme S'} {A : AbelianScheme S} {q : S
 @[reassoc]
 theorem baseChangeFunctor_map_left_baseChangeπ {A B : AbelianScheme S} (f : A ⟶ B) (q : S' ⟶ S) :
     (toOverHom ((baseChangeFunctor q).map f)).left ≫ B.baseChangeπ q =
-      A.baseChangeπ q ≫ (toOverHom f).left :=
-  (Over.isPullback_pullback_map_left q (toOverHom f)).w
+      A.baseChangeπ q ≫ (toOverHom f).left := by
+  rw [toOverHom_baseChangeFunctor_map, baseChangeπ_def, baseChangeπ_def]
+  exact (Over.isPullback_pullback_map_left q (toOverHom f)).w
 
 /-- For `r : S'' ⟶ S'` over `S`, the projection `A ×_S S'' ⟶ A ×_S S'`. The structure morphism
 `q' : S'' ⟶ S` is allowed to be any morphism equal to `r ≫ q`. -/
@@ -541,36 +545,42 @@ theorem baseChangeMap_def (A : AbelianScheme S) {q : S' ⟶ S} (r : S'' ⟶ S') 
 @[reassoc (attr := simp)]
 theorem baseChangeMap_baseChangeπ (A : AbelianScheme S) {q : S' ⟶ S} (r : S'' ⟶ S')
     {q' : S'' ⟶ S} (hq : r ≫ q = q') :
-    A.baseChangeMap r hq ≫ A.baseChangeπ q = A.baseChangeπ q' :=
-  pullback.mapSnd_fst _ _ _ _ _
+    A.baseChangeMap r hq ≫ A.baseChangeπ q = A.baseChangeπ q' := by
+  rw [baseChangeMap_def, baseChangeπ_def, baseChangeπ_def]
+  exact pullback.mapSnd_fst _ _ _ _ _
 
 /-- `AbelianScheme.baseChangeMap` lies over `r`. -/
 @[reassoc (attr := simp)]
 theorem baseChangeMap_hom (A : AbelianScheme S) {q : S' ⟶ S} (r : S'' ⟶ S')
     {q' : S'' ⟶ S} (hq : r ≫ q = q') :
-    A.baseChangeMap r hq ≫ (A.baseChange q).toOver.hom = (A.baseChange q').toOver.hom ≫ r :=
-  pullback.mapSnd_snd _ _ _ _ _
+    A.baseChangeMap r hq ≫ (A.baseChange q).toOver.hom = (A.baseChange q').toOver.hom ≫ r := by
+  rw [baseChangeMap_def]
+  exact pullback.mapSnd_snd _ _ _ _ _
 
 /-- The identity of `S'` gives the identity of `A ×_S S'`. -/
 @[simp]
 theorem baseChangeMap_id (A : AbelianScheme S) (q : S' ⟶ S) :
-    A.baseChangeMap (𝟙 S') (Category.id_comp q) = 𝟙 _ :=
-  pullback.mapSnd_id _ _
+    A.baseChangeMap (𝟙 S') (Category.id_comp q) = 𝟙 _ := by
+  rw [baseChangeMap_def]
+  exact pullback.mapSnd_id _ _
 
 /-- The projections `A ×_S S'' ⟶ A ×_S S'` are compatible with composition. -/
 @[reassoc (attr := simp)]
 theorem baseChangeMap_comp {W : Scheme.{u}} (A : AbelianScheme S) {q : S' ⟶ S} (r : S'' ⟶ S')
     {q' : S'' ⟶ S} (hq : r ≫ q = q') (t : W ⟶ S'') {q'' : W ⟶ S} (hq' : t ≫ q' = q'') :
     A.baseChangeMap t hq' ≫ A.baseChangeMap r hq =
-      A.baseChangeMap (t ≫ r) (by rw [Category.assoc, hq, hq']) :=
-  pullback.mapSnd_comp _ _ _ _ _ _ _ _
+      A.baseChangeMap (t ≫ r) (by rw [Category.assoc, hq, hq']) := by
+  rw [baseChangeMap_def, baseChangeMap_def, baseChangeMap_def]
+  exact pullback.mapSnd_comp _ _ _ _ _ _ _ _
 
 /-- `AbelianScheme.baseChangeMap` is the base change of `r` to `A ×_S S'`: the total space
 `A ×_S S''` is the fibre product of `A ×_S S'` and `S''` over `S'`. -/
 theorem isPullback_baseChangeMap (A : AbelianScheme S) {q : S' ⟶ S} (r : S'' ⟶ S')
     {q' : S'' ⟶ S} (hq : r ≫ q = q') :
-    IsPullback (A.baseChangeMap r hq) (A.baseChange q').toOver.hom (A.baseChange q).toOver.hom r :=
-  isPullback_mapSnd_snd r q hq A.toOver.hom
+    IsPullback (A.baseChangeMap r hq) (A.baseChange q').toOver.hom (A.baseChange q).toOver.hom
+      r := by
+  rw [baseChangeMap_def]
+  exact isPullback_mapSnd_snd r q hq A.toOver.hom
 
 /-- **The pullback of a homomorphism between base changes.** For abelian schemes `A` over `S` and
 `C` over `R`, morphisms `q : S' ⟶ S` and `g : S' ⟶ R`, and `r : S'' ⟶ S'`, a homomorphism
@@ -605,7 +615,7 @@ theorem baseChangeCompIsoOfEq_hom_left_baseChangeπ (A : AbelianScheme S) {q : S
     (r : S'' ⟶ S') {q' : S'' ⟶ S} (hq : r ≫ q = q') :
     (toOverHom (A.baseChangeCompIsoOfEq r hq).hom).left ≫ A.baseChangeπ q' =
       (A.baseChange q).baseChangeπ r ≫ A.baseChangeπ q := by
-  rw [toOverHom_baseChangeCompIsoOfEq_hom]
+  rw [toOverHom_baseChangeCompIsoOfEq_hom, baseChangeπ_def, baseChangeπ_def, baseChangeπ_def]
   exact Over.pullbackCompIsoOfEq_hom_app_left_fst hq A.toOver
 
 /-- The comparison of the direct with the iterated base change is the projection to `A ×_S S'` on
@@ -616,7 +626,8 @@ theorem baseChangeCompIsoOfEq_inv_left_baseChangeπ (A : AbelianScheme S) {q : S
     (toOverHom (A.baseChangeCompIsoOfEq r hq).inv).left ≫ (A.baseChange q).baseChangeπ r =
       A.baseChangeMap r hq := by
   apply (A.isPullback_baseChangeπ q).hom_ext
-  · rw [baseChangeMap_baseChangeπ, Category.assoc, toOverHom_baseChangeCompIsoOfEq_inv]
+  · rw [baseChangeMap_baseChangeπ, Category.assoc, toOverHom_baseChangeCompIsoOfEq_inv,
+      baseChangeπ_def, baseChangeπ_def, baseChangeπ_def]
     exact Over.pullbackCompIsoOfEq_inv_app_left_fst_fst hq A.toOver
   · rw [baseChangeMap_hom, Category.assoc, ((A.baseChange q).isPullback_baseChangeπ r).w]
     exact Over.w_assoc (toOverHom (A.baseChangeCompIsoOfEq r hq).inv) r
@@ -688,7 +699,9 @@ theorem baseChangeHomOfComp_eq_iff {A : AbelianScheme S} {C : AbelianScheme R} {
     {g' : S'' ⟶ R} (hq : r ≫ q = q') (hg : r ≫ g = g') :
     baseChangeHomOfComp f₁ r hq hg = baseChangeHomOfComp f₂ r hq hg ↔
       (baseChangeFunctor r).map f₁ = (baseChangeFunctor r).map f₂ := by
-  refine (cancel_epi (A.baseChangeCompIsoOfEq r hq).inv).trans ?_
+  rw [baseChangeHomOfComp_def, baseChangeHomOfComp_def, cancel_epi]
+  -- `rw [cancel_mono]` fails: the source is written `(A.baseChange q).baseChange r` on one side and
+  -- `(baseChangeFunctor r).obj (A.baseChange q)` on the other (`baseChangeFunctor_obj`).
   exact cancel_mono (C.baseChangeCompIsoOfEq r hg).hom
 
 /-- The pullback along `r` of the base change of `f : A ⟶ B` to `S'` is the base change of `f` to
@@ -699,6 +712,8 @@ theorem baseChangeHomOfComp_map {A B : AbelianScheme S} (f : A ⟶ B) (q : S' �
     baseChangeHomOfComp (A := A) (C := B) ((baseChangeFunctor q).map f) r hq hq =
       (baseChangeFunctor q').map f := by
   apply hom_ext_baseChangeπ
+  -- The lemmas are applied as terms: `rw` does not identify `(baseChangeFunctor q).obj A` with
+  -- `A.baseChange q`, to which it is equal by definition (`baseChangeFunctor_obj`).
   refine (baseChangeHomOfComp_left_baseChangeπ ..).trans ?_
   refine .trans ?_ (baseChangeFunctor_map_left_baseChangeπ f q').symm
   rw [← baseChangeMap_baseChangeπ_assoc A r hq]
@@ -708,8 +723,9 @@ theorem baseChangeHomOfComp_map {A B : AbelianScheme S} (f : A ⟶ B) (q : S' �
 @[simp]
 theorem baseChangeHomOfComp_id (A : AbelianScheme S) {q : S' ⟶ S} (r : S'' ⟶ S')
     {q' : S'' ⟶ S} (hq : r ≫ q = q') :
-    baseChangeHomOfComp (𝟙 (A.baseChange q)) r hq hq = 𝟙 (A.baseChange q') := by
-  exact congr(baseChangeHomOfComp $((baseChangeFunctor q).map_id A) r hq hq).symm.trans <|
+    baseChangeHomOfComp (𝟙 (A.baseChange q)) r hq hq = 𝟙 (A.baseChange q') :=
+  -- `(baseChangeFunctor q).obj A` is by definition `A.baseChange q` (`baseChangeFunctor_obj`).
+  congr(baseChangeHomOfComp $((baseChangeFunctor q).map_id A) r hq hq).symm.trans <|
     (baseChangeHomOfComp_map (𝟙 A) q r hq).trans ((baseChangeFunctor q').map_id A)
 
 /-- The inverse of `AbelianScheme.baseChangeIsoOfComp` pulls back the inverse homomorphism. -/

@@ -28,7 +28,7 @@ automorphisms of `L / K` act on the group `Hom(A_L, B_L)`: `σ` acts by the tran
 automorphisms `id × Spec σ` of the schemes `A_L = A ×_K Spec L` and `B_L`
 (`baseChangeGalois_comp_toSchemeHom`). Homomorphisms defined over `K` are fixed. This
 file proves the converse for normal extensions, and derives the descent of factorizations up to
-multiples from an algebraic extension.
+multiples from an arbitrary extension.
 
 * If `L / K` is normal, `Hom(A, B)` is the group of fixed points of `Hom(A_L, B_L)`
   (`exists_hom_baseChange_eq_iff`, `baseChangeEquivFixedPoints`). The extension may be infinite
@@ -42,10 +42,11 @@ multiples from an algebraic extension.
   `finiteIndex_ker_ofMulDistribMulAction_gal`), and every automorphism acts with finite order
   (`isOfFinOrder_ofMulDistribMulAction_gal`).
 * The sum of the conjugates of `f` is therefore defined over `K` when `L / K` is normal. It follows
-  that if a homomorphism `g : C ⟶ B` over `K` factors through `i : C ⟶ A` over an algebraic
-  extension, then a positive multiple of `g` factors through `i` over `K`
-  (`exists_comp_eq_pow_of_baseChange_comp_eq`). The group law on homomorphisms is written
-  multiplicatively.
+  that if a homomorphism `g : C ⟶ B` over `K` factors through `i : C ⟶ A` over some extension
+  `L / K`, then a positive multiple of `g` factors through `i` over `K`
+  (`exists_comp_eq_pow_of_baseChange_comp_eq`). The extension is arbitrary, because homomorphisms
+  over `L` are defined over the separable closure of `K` in `L`. The group law on homomorphisms is
+  written multiplicatively.
 
 All names are in the namespace `TauCeti.AlgebraicGeometry.AbelianVariety`. The action is available
 after `open scoped TauCeti.AlgebraicGeometry.AbelianVariety.Hom`, like the group law.
@@ -351,16 +352,21 @@ private theorem exists_comp_eq_pow_of_baseChange_comp_eq_of_normal [Normal K L]
     simpa using congrArg (σ • ·) hr
   simp [map_pow, hr₀, ht]
 
-/-- Let `L / K` be an algebraic extension, and `i : C ⟶ A` and `g : C ⟶ B` homomorphisms over `K`.
-If `g` factors through `i` over `L`, then a positive multiple of `g`, in this multiplicative
+/-- Let `L / K` be an arbitrary field extension, and `i : C ⟶ A` and `g : C ⟶ B` homomorphisms over
+`K`. If `g` factors through `i` over `L`, then a positive multiple of `g`, in this multiplicative
 notation a power `g ^ n` with `n ≠ 0`, factors through `i` over `K`. -/
-theorem exists_comp_eq_pow_of_baseChange_comp_eq [Algebra.IsAlgebraic K L] {i : C ⟶ A} {g : C ⟶ B}
+theorem exists_comp_eq_pow_of_baseChange_comp_eq {i : C ⟶ A} {g : C ⟶ B}
     {r : A.baseChange L ⟶ B.baseChange L} (hr : Hom.baseChange i L ≫ r = Hom.baseChange g L) :
     ∃ (r₀ : A ⟶ B) (n : ℕ), n ≠ 0 ∧ i ≫ r₀ = g ^ n := by
-  -- Transport `r` to the algebraic closure of `L`, which is normal over `K`.
-  let j : L →ₐ[K] AlgebraicClosure L := IsScalarTower.toAlgHom K L _
+  -- `r` is defined over the separable closure `F` of `K` in `L`.
+  let F := separableClosure K L
+  obtain ⟨r, rfl⟩ := (homMapField_val_separableClosure_bijective A B L).2 r
+  have hF : Hom.baseChange i F ≫ r = Hom.baseChange g F := homMapField_injective F.val <| by
+    rw [homMapField_comp, homMapField_baseChange, hr, homMapField_baseChange]
+  -- Transport `r` to the algebraic closure of `F`, which is normal over `K`.
+  let j : F →ₐ[K] AlgebraicClosure F := IsScalarTower.toAlgHom K F _
   exact exists_comp_eq_pow_of_baseChange_comp_eq_of_normal (r := homMapField j r) <| by
-    rw [← homMapField_baseChange j i, ← homMapField_comp, hr, homMapField_baseChange]
+    rw [← homMapField_baseChange j i, ← homMapField_comp, hF, homMapField_baseChange]
 
 end
 
