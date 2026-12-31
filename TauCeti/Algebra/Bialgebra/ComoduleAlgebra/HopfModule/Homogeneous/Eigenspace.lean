@@ -31,7 +31,7 @@ faithfully flat over the image of the orbit map, evaluation at `q` is an isomorp
 invariants of the stabilizer of `q` in the fibre of `N` at `q`. The file
 `TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Homogeneous.Open` gives conditions under which
 the idempotent `e` exists. It is automatically invariant if `H` is faithfully flat over the image of
-the orbit map (`AlgHom.mem_coinvariants_of_ker_eq_span`).
+the orbit map (`AlgHom.mem_coinvariants_of_ker_eq_span_of_faithfullyFlat`).
 
 For `N = M ⊗ W` with a representation `W` of `G`, this is the shape of the formula of Lafforgue and
 Zhu for the part of the cohomology of the stacks of shtukas over an elliptic Langlands parameter
@@ -156,14 +156,6 @@ variable {k H A N : Type*} [CommRing k] [CommRing H] [HopfAlgebra k H]
   (π : letI := Comodule.Corestrict (M := N) f.toCoalgHom; Comodule.Hom k B N V)
   (hπ : letI := Comodule.Corestrict (M := N) f.toCoalgHom; IsFiberProjection q π.toLinearMap)
 
-include hidem hI in
-omit [Module k N] [IsScalarTower k A N] [Comodule k H N] [IsRelativeHopfModule k H A N]
-  [Module A N] [AddCommGroup N] in
-private theorem mem_coinvariants_of_faithfullyFlat : e ∈ ComoduleAlgebra.coinvariants k H A :=
-  (orbitAlgHom H q).mem_coinvariants_of_ker_eq_span
-    ((orbitAlgHom H q).range.isPure_val_of_faithfullyFlat.rTensor_injective H)
-    (coact_orbitAlgHom q) hidem hI
-
 include hidem hI hfs hf hπ in
 /-- **Invariants supported on an open and closed orbit.** Let the orbit of `q` be the open and
 closed subscheme `e = 1`, for an idempotent `e`. Suppose that `H` is faithfully flat over
@@ -175,7 +167,8 @@ stabilizer in `V`. Unlike in
 orbit. -/
 theorem bijOn_fixedSubcomodule_and_smul_eq_of_isFiberProjection :
     Set.BijOn π {n | n ∈ fixedSubcomodule k H N ∧ e • n = n} (fixedSubcomodule k B V) := by
-  have he := mem_coinvariants_of_faithfullyFlat hidem hI
+  have he := (orbitAlgHom H q).mem_coinvariants_of_ker_eq_span_of_faithfullyFlat
+    (coact_orbitAlgHom q) hidem hI
   -- The part `P = e N` of `N` over the orbit is a relative Hopf module with the same fibre at `q`.
   let P : Submodule A N := e • ⊤
   have hP {n : N} : n ∈ P ↔ e • n = n := hidem.mem_smul_top_iff_smul_eq_self
@@ -226,7 +219,8 @@ character `a ↦ q a`, to the invariants of the stabilizer in `V`. -/
 noncomputable def maxGenCharSpaceFiberEquiv :
     (fixedAction k H A N).maxGenCharSpace (fun a ↦ q a) ≃ₗ[k] fixedSubcomodule k B V :=
   letI := Comodule.Corestrict (M := N) f.toCoalgHom
-  haveI he := mem_coinvariants_of_faithfullyFlat hidem hI
+  haveI he := (orbitAlgHom H q).mem_coinvariants_of_ker_eq_span_of_faithfullyFlat
+    (coact_orbitAlgHom q) hidem hI
   haveI h := bijOn_fixedSubcomodule_and_smul_eq_of_isFiberProjection hidem hI hfs hf π hπ
   haveI hmem (n : (fixedAction k H A N).maxGenCharSpace (fun a ↦ q a)) :=
     And.intro n.val.property ((mem_maxGenCharSpace_iff he hidem hI).mp n.property)

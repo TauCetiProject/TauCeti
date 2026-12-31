@@ -35,6 +35,8 @@ finitely presented or quasi-compact.
   on the source when the resulting morphism is locally of finite presentation.
 * `Algebra.Smooth.of_smooth_of_faithfullyFlat`: a finitely presented algebra is smooth if a
   faithfully flat algebra over it is smooth over the base.
+* `AlgHom.smooth_range_of_faithfullyFlat`: over a field, the range of an algebra map from an algebra
+  of finite type into a smooth algebra is smooth if the target is faithfully flat over it.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.of_comp_locallyQuasiFinite_flat_surjective`:
   smoothness of prescribed relative dimension descends along a locally quasi-finite flat
   surjection when the resulting morphism is locally of finite presentation.
@@ -101,8 +103,8 @@ theorem Smooth.of_comp_surjective {X' X S : Scheme.{u}} (u : X' ⟶ X) (f : X �
   exact Smooth.of_comp_surjective_of_field (K := S.residueField s)
     (pullback.snd u (pullback.fst f g)) (pullback.snd f g)
 
-/-- Smoothness descends along a faithfully flat ring homomorphism, for rings in one universe. This is
-`AlgebraicGeometry.Smooth.of_comp_surjective` for affine schemes. -/
+/-- Smoothness descends along a faithfully flat ring homomorphism, for rings in one universe. This
+is `AlgebraicGeometry.Smooth.of_comp_surjective` for affine schemes. -/
 private theorem smooth_of_smooth_comp_of_faithfullyFlat {R A B : Type u} [CommRing R] [CommRing A]
     [CommRing B] {f : R →+* A} {g : A →+* B} (hf : f.FinitePresentation) (hg : g.FaithfullyFlat)
     (hgf : (g.comp f).Smooth) : f.Smooth := by
@@ -143,6 +145,17 @@ theorem _root_.Algebra.Smooth.of_smooth_of_faithfullyFlat (R : Type u) (A : Type
   exact ((RingHom.Smooth.of_bijective ULift.ringEquiv.symm.bijective).comp
     (smooth_of_smooth_comp_of_faithfullyFlat hf hg h)).comp
       (.of_bijective ULift.ringEquiv.bijective)
+
+/-- **The range of an algebra map into a smooth algebra is smooth if the target is faithfully flat
+over it.** Here the source is of finite type over a field. -/
+theorem _root_.AlgHom.smooth_range_of_faithfullyFlat {k : Type u} {A : Type v} {B : Type w}
+    [Field k] [CommRing A] [CommRing B] [Algebra k A] [Algebra k B] [Algebra.FiniteType k A]
+    [Algebra.Smooth k B] (f : A →ₐ[k] B) [Module.FaithfullyFlat f.range B] :
+    Algebra.Smooth k f.range := by
+  have : Algebra.FiniteType k f.range := .of_surjective f.rangeRestrict f.rangeRestrict_surjective
+  have : Algebra.FinitePresentation k f.range :=
+    Algebra.FinitePresentation.of_finiteType.mp inferInstance
+  exact .of_smooth_of_faithfullyFlat k f.range B
 
 /-- A locally finitely presented morphism is smooth of relative dimension `d` if its composite
 with a flat surjective locally quasi-finite morphism is smooth of relative dimension `d`. -/

@@ -147,17 +147,13 @@ faithfully flat over the image of the orbit map `A → H` of a rational point, t
 smooth over `k`. If the orbit is closed, the hypothesis is
 `TauCeti.ComoduleAlgebra.faithfullyFlat_range_orbitAlgHom`, and the image is the coordinate ring of
 the orbit. -/
-theorem smooth_range_orbitAlgHom {k H A : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+theorem smooth_range_orbitAlgHom {k H A : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
     [CommRing A] [Algebra k A] [ComoduleAlgebra k H A] [Algebra.FiniteType k H]
     [Algebra.FiniteType k A] [Algebra.IsGeometricallyReduced k H] (q : A →ₐ[k] k)
     [Module.FaithfullyFlat (orbitAlgHom H q).range H] :
     Algebra.Smooth k (orbitAlgHom H q).range := by
-  let D := (orbitAlgHom H q).range
-  have : Algebra.FiniteType k D :=
-    .of_surjective (orbitAlgHom H q).rangeRestrict (orbitAlgHom H q).rangeRestrict_surjective
-  have : Algebra.FinitePresentation k D := Algebra.FinitePresentation.of_finiteType.mp inferInstance
   have : Algebra.Smooth k H := (smoothCommHopfAlgProperty_iff _).mp <|
     smoothCommHopfAlgProperty_of_geometricallyReduced k (.of k H) (.of_isGeometricallyReduced _)
-  exact .of_smooth_of_faithfullyFlat k D H
+  exact (orbitAlgHom H q).smooth_range_of_faithfullyFlat
 
 end TauCeti.ComoduleAlgebra

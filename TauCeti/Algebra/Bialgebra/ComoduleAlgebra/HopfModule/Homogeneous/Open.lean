@@ -133,9 +133,7 @@ theorem exists_mem_coinvariants_ker_orbitAlgHom_eq_span_iff [Module.Flat k H]
       (isIdempotentElem_ker_orbitAlgHom hmul)
     have hI' : RingHom.ker (orbitAlgHom H q : A →+* H) = Ideal.span {1 - (1 - f)} := by
       rwa [sub_sub_cancel]
-    have hinj := Module.Flat.rTensor_preserves_injective_linearMap (M := H)
-      (orbitAlgHom H q).range.val.toLinearMap Subtype.val_injective
-    exact ⟨1 - f, (orbitAlgHom H q).mem_coinvariants_of_ker_eq_span hinj (coact_orbitAlgHom q)
-      hf.one_sub hI', hf.one_sub, hI'⟩
+    exact ⟨1 - f, (orbitAlgHom H q).mem_coinvariants_of_ker_eq_span_of_faithfullyFlat
+      (coact_orbitAlgHom q) hf.one_sub hI', hf.one_sub, hI'⟩
 
 end TauCeti.ComoduleAlgebra
