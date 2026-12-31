@@ -19,6 +19,7 @@ import TauCeti.Geometry.Lie.TestFunction.Convolution.Deriv
 import TauCeti.Geometry.Lie.TestFunction.MeanValue
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
 
 /-!
 # Functions finite under `K` and the centre are convolutions
@@ -56,7 +57,9 @@ One `α` serves for all functions in a space `P` that is uniformly finite under 
 single ideal of finite codimension in `Z`
 (`TauCeti.adelicSmoothFunctions.exists_lieTestFunction_forall_mem_integral_mul_eq`). To see this,
 one applies the theorem to a single function on `G × S`, for a discrete group `S`, whose slices are
-the slices of all functions in `P`.
+the slices of all functions in `P`. If such functions have a common level and are uniformly bounded
+on compact sets, they are equicontinuous
+(`TauCeti.adelicSmoothFunctions.equicontinuous_of_integral_mul_eq`).
 
 ## References
 
@@ -71,7 +74,7 @@ public section
 
 open Function MeasureTheory Module Polynomial Set
 
-open scoped ContDiff LieGroup Manifold TensorProduct
+open scoped ContDiff LieGroup Manifold TensorProduct Topology
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
@@ -226,18 +229,6 @@ theorem exists_lieTestFunction_forall_integral_mul_inv_mul_eq
 
 /-! ### One test function for a whole space of functions -/
 
-omit [FiniteDimensional ℝ E] [Group G] [LieGroup I ∞ G] [Group D] [TopologicalSpace D]
-  [ContinuousConstSMul (ConjAct D) D] in
-/-- Over a discrete group `S`, any family of smooth functions on `G` indexed by `S` is a smooth
-function on `G × S`. -/
-private theorem exists_forall_slice_eq {S : Type*} [Group S] [TopologicalSpace S]
-    [DiscreteTopology S] (u : S → C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
-    ∃ F : adelicSmoothFunctions I G S, ∀ s, slice I G s F = u s := by
-  refine ⟨⟨fun p ↦ u p.2 p.1, mem_iff.2 ⟨⟨⊥, isOpen_discrete _⟩, mem_level_iff.2
-    ⟨fun s ↦ (u s).contMDiff, fun x ↦ bot_le⟩⟩⟩, fun s ↦ ?_⟩
-  ext x
-  simp
-
 /-- The uniform theorem for the values at `t s` of functions `φ s`, for `s` in a discrete group.
 These values make up a single function on `G × S`. -/
 private theorem exists_lieTestFunction_forall_integral_mul_eq_of_discrete
@@ -251,7 +242,8 @@ private theorem exists_lieTestFunction_forall_integral_mul_eq_of_discrete
     ∃ α : LieTestFunction I G, (∀ k ∈ C.fixedSubgroup, ∀ x, α (k * x * k⁻¹) = α x) ∧
       ∀ s x, ∫ y, α y * (φ s).val.val (x * y, t s) ∂μ = (φ s).val.val (x, t s) := by
   have : ContinuousConstSMul (ConjAct S) S := ⟨fun _ ↦ continuous_of_discreteTopology⟩
-  obtain ⟨F, hF⟩ := exists_forall_slice_eq fun s ↦ slice I G (t s) (φ s).val
+  let F := ofSlices fun s ↦ slice I G (t s) (φ s).val
+  have hF s : slice I G s F = slice I G (t s) (φ s).val := slice_ofSlices _ s
   have hFx x s : F.val (x, s) = (φ s).val.val (x, t s) := by
     rw [← slice_apply, hF, slice_apply]
   obtain ⟨n, k, hk⟩ := Representation.isUniformlyGFiniteOn_iff_exists_fin.1 hK
@@ -292,6 +284,38 @@ theorem exists_lieTestFunction_forall_mem_integral_mul_eq
   obtain ⟨α, hα, h⟩ := exists_lieTestFunction_forall_integral_mul_eq_of_discrete C μ hK h𝔞 hP
     (fun s : S ↦ s.1.toAdd) Prod.snd
   exact ⟨α, hα, fun f hf x t ↦ h (.ofAdd ⟨f, hf⟩, t) x⟩
+
+/-! ### Equicontinuity -/
+
+omit [ContinuousConstSMul (ConjAct D) D] in
+/-- **Functions reproduced by one test function are equicontinuous.** Suppose that the smooth
+functions `F i` of a common open level `J` satisfy `∫ α(y) F i (x y, t) dμ(y) = F i (x, t)` for one
+test function `α` on `G`, and that they are uniformly bounded on every compact set. Then they are
+equicontinuous. -/
+theorem equicontinuous_of_integral_mul_eq [ContinuousConstSMul D D] [MeasurableSpace G]
+    [BorelSpace G] {μ : Measure G} [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ]
+    [μ.InnerRegularCompactLTTop] {ι : Type*} {F : ι → adelicSmoothFunctions I G D}
+    {J : OpenSubgroup D} (hJ : ∀ i, (F i).val ∈ level I G J.toSubgroup) {α : LieTestFunction I G}
+    (hα : ∀ i x t, ∫ y, α y * (F i).val (x * y, t) ∂μ = (F i).val (x, t))
+    (hF : ∀ S : Set (G × D), IsCompact S → ∃ M : ℝ, ∀ i, ∀ x ∈ S, ‖(F i).val x‖ ≤ M) :
+    Equicontinuous fun i ↦ (F i).val := by
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
+  rintro ⟨a, t⟩
+  -- On the slice at `t` this is equicontinuity of the convolutions with `α`.
+  have h := equicontinuous_integral_smul_apply_mul (μ := μ) (F := fun i x ↦ (F i).val (x, t))
+    (α.continuous.integrable_of_hasCompactSupport α.hasCompactSupport) α.hasCompactSupport
+    (fun i ↦ (contMDiff_slice (F i) t).continuous.aestronglyMeasurable) (fun S hS ↦
+      (hF (S ×ˢ {t}) (hS.prod isCompact_singleton)).imp fun M hM i x hx ↦
+        hM i (x, t) (mk_mem_prod hx (mem_singleton t))) a
+  simp only [smul_eq_mul, hα] at h
+  -- The functions do not depend on the second variable in the neighbourhood `t J` of `t`.
+  have hJt : ∀ᶠ t' in 𝓝 t, t⁻¹ * t' ∈ J :=
+    (continuous_const_smul t⁻¹).continuousAt.eventually_mem (J.isOpen.mem_nhds (by simp))
+  refine fun U hU ↦ ((h U hU).prod_nhds hJt).mono fun ⟨x, t'⟩ ⟨hx, ht'⟩ i ↦ ?_
+  have ht : (F i).val (x, t') = (F i).val (x, t) := by
+    simpa using mem_rightTranslationStabilizer.1 ((mem_level_iff.1 (hJ i)).2 x ht') t
+  simpa only [ht] using hx i
 
 /-! ### Derivatives -/
 

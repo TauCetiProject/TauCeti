@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Automorphic.CentralTranslation
 public import TauCeti.RepresentationTheory.Automorphic.FixedType
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 import TauCeti.Analysis.Normed.Module.FiniteDimension.Equicontinuous
-import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
 import TauCeti.RepresentationTheory.Automorphic.ConvolutionIdentity
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
@@ -43,7 +42,8 @@ Let `P` be the space in question.
    a factor bounded independently of `f`.
 3. Let `Ω` be a compact set whose interior meets every orbit of `Γ A`. By step 2, bounds for `T f`
    on `Ω` give bounds on every compact set. By step 1 and the continuity of left translation in
-   `L¹(G)`, the functions `T f` bounded by `1` on `Ω` are equicontinuous.
+   `L¹(G)`, the functions `T f` bounded by `1` on `Ω` are equicontinuous
+   (`equicontinuous_of_integral_mul_eq`).
 4. So `P` is finite-dimensional by the theorem of Arzelà–Ascoli
    (`finiteDimensional_of_equicontinuousOn`).
 
@@ -102,6 +102,14 @@ private def translates (P : Submodule ℂ (adelicSmoothFunctions I G D)) (s : Fi
 omit [LieGroup I ∞ G] [FiniteDimensional ℝ E] in
 private theorem translates_apply (f : P) (x : G × D) (i : Fin n) :
     translates P s f x i = f.val.val (x.1 * s i, x.2) := rfl
+
+omit [FiniteDimensional ℝ E] in
+private theorem continuous_translates [ContinuousConstSMul D D] (f : P) :
+    Continuous (translates P s f) := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  refine continuous_pi fun i ↦ ?_
+  simp only [translates_apply]
+  exact (adelicSmoothFunctions.continuous f.val).comp (by fun_prop)
 
 omit [LieGroup I ∞ G] [FiniteDimensional ℝ E] in
 /-- Suppose that the right translates by elements of a central subgroup `A` of the functions in `P`
@@ -162,59 +170,6 @@ private theorem exists_forall_norm_translates_le [ContinuousConstSMul (G × D) (
     · simpa using (hM f ((δ : G × D) * y)).trans
         (mul_le_of_le_one_right hM₀ (hf _ (interior_subset hy)))
 
-/-- Suppose that the functions in a family `T` are reproduced by a test function `α` on `G`, are
-invariant under an open subgroup in the second variable, and are uniformly bounded on every compact
-set. Then they are equicontinuous. -/
-private theorem equicontinuousAt_of_integral_mul_eq [IsTopologicalGroup D] [MeasurableSpace G]
-    [BorelSpace G] {μ : Measure G} [μ.IsHaarMeasure] [μ.Regular] {α : LieTestFunction I G}
-    {ι : Type*} (T : ι → G × D → ℂ) (hc : ∀ i, Continuous (T i))
-    (hα : ∀ i x t, ∫ y, α y * T i (x * y, t) ∂μ = T i (x, t))
-    (hJ : ∀ i x t, ∀ u ∈ J, T i (x, t * u) = T i (x, t))
-    (hT : ∀ S : Set (G × D), IsCompact S → ∃ M : ℝ, ∀ i, ∀ x ∈ S, ‖T i x‖ ≤ M) (p : G × D) :
-    EquicontinuousAt T p := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : LocallyCompactSpace G := Manifold.locallyCompact_of_finiteDimensional I
-  obtain ⟨a, t⟩ := p
-  -- The functions `α (x⁻¹ y)`, for `x` in a compact neighbourhood `U` of `a`, are supported in one
-  -- compact set.
-  obtain ⟨U, hU, haU⟩ := exists_compact_mem_nhds a
-  obtain ⟨M, hM⟩ := hT ((U * tsupport α) ×ˢ {t})
-    ((hU.mul α.hasCompactSupport).prod isCompact_singleton)
-  have hsupp {x y : G} (hx : x ∈ U) (hy : y ∉ U * tsupport α) : α (x⁻¹ * y) = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h ↦ hy ⟨x, hx, _, h, by simp⟩
-  have hαx (x : G) : ⇑(α.leftTranslate x) = fun y ↦ α (x⁻¹ * y) := funext fun y ↦ by simp
-  have hcx (x : G) : Continuous fun y ↦ α (x⁻¹ * y) := hαx x ▸ (α.leftTranslate x).continuous
-  have hsx (x : G) : HasCompactSupport fun y ↦ α (x⁻¹ * y) :=
-    hαx x ▸ (α.leftTranslate x).hasCompactSupport
-  have hint (x : G) : Integrable (fun y ↦ α (x⁻¹ * y)) μ :=
-    (hcx x).integrable_of_hasCompactSupport (hsx x)
-  have hint' (i : ι) (x : G) : Integrable (fun y ↦ α (x⁻¹ * y) * T i (y, t)) μ :=
-    ((hcx x).mul ((hc i).comp (Continuous.prodMk_left t))).integrable_of_hasCompactSupport
-      (hsx x).mul_right
-  have hα' (i : ι) (x : G) : T i (x, t) = ∫ y, α (x⁻¹ * y) * T i (y, t) ∂μ := by
-    rw [← hα i x t, ← integral_mul_left_eq_self _ x⁻¹]
-    simp
-  -- The translates of `α` depend continuously on `x` in `L¹`.
-  have hL : Tendsto (fun x ↦ (∫ y, ‖α (x⁻¹ * y) - α (a⁻¹ * y)‖ ∂μ) * max M 0) (𝓝 a) (𝓝 0) := by
-    have h := (hint a).tendsto_integral_norm_comp_inv_mul_sub.comp
-      (show Tendsto (fun x ↦ x * a⁻¹) (𝓝 a) (𝓝 1) by
-        simpa using (continuous_mul_const a⁻¹).tendsto a)
-    simpa [Function.comp_def, mul_assoc] using h.mul_const (max M 0)
-  refine Metric.equicontinuousAt_iff_right.2 fun ε hε ↦ ?_
-  have hJt : ∀ᶠ t' in 𝓝 t, t⁻¹ * t' ∈ J :=
-    (continuous_const_mul t⁻¹).continuousAt.eventually_mem (J.isOpen.mem_nhds (by simp))
-  filter_upwards [((hL.eventually_lt_const hε).and haU).prod_nhds hJt]
-    with ⟨x, t'⟩ ⟨⟨hx, hxU⟩, ht'⟩ i
-  rw [show T i (x, t') = T i (x, t) by simpa using hJ i x t _ ht', dist_comm, dist_eq_norm, hα' i x,
-    hα' i a, ← integral_sub (hint' i x) (hint' i a)]
-  refine (norm_integral_le_of_norm_le (((hint x).sub (hint a)).norm.mul_const (max M 0))
-    (.of_forall fun y ↦ ?_)).trans_lt (by simpa only [Pi.sub_apply, integral_mul_const] using hx)
-  rw [← sub_mul, norm_mul]
-  by_cases hy : y ∈ U * tsupport α
-  · exact mul_le_mul_of_nonneg_left ((hM i (y, t) ⟨hy, rfl⟩).trans (le_max_left _ _))
-      (norm_nonneg _)
-  · simp [hsupp hxU hy, hsupp (mem_of_mem_nhds haU) hy]
-
 end Family
 
 variable [IsTopologicalGroup D] [LocallyCompactSpace D] (C : Lie.ReductiveCartanDatum I G)
@@ -256,9 +211,8 @@ theorem finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace {Γ : Subgroup
     (MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact (G := ↥(Γ ⊔ A.prod ⊥))).1 ‹_›
   obtain ⟨Ω, hΩ, hΩ₀Ω⟩ := exists_compact_superset hΩ₀
   have hcov x := (hcov₀ x).imp fun δ h ↦ hΩ₀Ω h
-  have hcont (f : P) : Continuous f.val.val := adelicSmoothFunctions.continuous f.val
-  refine finiteDimensional_of_equicontinuousOn hΩ T (fun f ↦ ?_) (fun f hf ↦ ?_) fun p _ ↦ ?_
-  · exact (continuous_pi fun i ↦ (hcont f).comp (by fun_prop)).continuousOn
+  refine finiteDimensional_of_equicontinuousOn hΩ T (fun f ↦ (continuous_translates f).continuousOn)
+    (fun f hf ↦ ?_) fun p _ ↦ ?_
   · -- A function whose translates vanish on `Ω` vanishes everywhere.
     refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
     obtain ⟨δ, hx⟩ := hcov x
@@ -269,20 +223,23 @@ theorem finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace {Γ : Subgroup
     have h := hc f f.property x
     simp only [← translates_apply] at h
     simpa [T] using h.trans (by simp [show translates P s f x = 0 from h0])
-  · let S := {f // ∀ x ∈ Ω, ‖T f x‖ ≤ 1}
-    have h := equicontinuousAt_of_integral_mul_eq (J := J) (μ := μ) (α := α)
-      (fun (j : S × Fin n) x ↦ T j.1 x j.2) (fun j ↦ (hcont j.1).comp (by fun_prop))
-      (fun j x t ↦ ?_) (fun j x t u hu ↦ ?_) (fun K hK ↦ ?_) p
-    · refine EquicontinuousAt.equicontinuousWithinAt (Metric.equicontinuousAt_iff_right.2
-        fun ε hε ↦ (Metric.equicontinuousAt_iff_right.1 h ε hε).mono fun x hx f ↦ ?_) Ω
-      exact (dist_pi_lt_iff hε).2 fun i ↦ hx (f, i)
-    · have hcomm y : x * y * s j.2 = x * s j.2 * y := by
-        rw [mul_assoc, mul_assoc, Subgroup.mem_center_iff.1 (hA (s j.2).property) y]
-      simpa only [T, translates_apply, hcomm] using hα _ j.1.val.property (x * s j.2) t
-    · simpa [T, translates_apply] using
-        apply_mul_mul_of_mem (hP j.1.val.property) (one_mem Γ) (x * s j.2) t hu
-    · obtain ⟨M, hM⟩ := exists_forall_norm_translates_le hcov hT hK
-      exact ⟨M, fun j x hx ↦ (norm_le_pi_norm _ j.2).trans (hM _ j.1.property x hx)⟩
+  · -- The components of the functions `T f` are right translates of functions in `P`.
+    let F (j : {f // ∀ x ∈ Ω, ‖T f x‖ ≤ 1} × Fin n) : adelicSmoothFunctions I G D :=
+      rightTranslate I G D (s j.2, 1) j.1.val.val
+    have hF j x : (F j).val x = T j.1 x j.2 := by simp [F, T, translates_apply]
+    have h : Equicontinuous fun j ↦ (F j).val := by
+      refine equicontinuous_of_integral_mul_eq (J := J) (μ := μ) (α := α) (fun j ↦ ?_)
+        (fun j x t ↦ ?_) fun K hK ↦ ?_
+      · simpa [F] using rightTranslate_mem_level
+          (mem_leftInvariantLevel_iff.1 (hP j.1.val.property)).2 ((s j.2 : G), 1)
+      · have hcomm y : x * y * s j.2 = x * s j.2 * y := by
+          rw [mul_assoc, mul_assoc, Subgroup.mem_center_iff.1 (hA (s j.2).property) y]
+        simpa [F, hcomm] using hα _ j.1.val.property (x * s j.2) t
+      · obtain ⟨M, hM⟩ := exists_forall_norm_translates_le hcov hT hK
+        exact ⟨M, fun j x hx ↦ hF j x ▸ (norm_le_pi_norm _ j.2).trans (hM _ j.1.property x hx)⟩
+    refine EquicontinuousAt.equicontinuousWithinAt (Metric.equicontinuousAt_iff_right.2
+      fun ε hε ↦ (Metric.equicontinuousAt_iff_right.1 (h p) ε hε).mono fun x hx f ↦ ?_) Ω
+    exact (dist_pi_lt_iff hε).2 fun i ↦ by simpa only [hF] using hx (f, i)
 
 include C in
 /-- **Finiteness of the space of automorphic forms of a fixed type, for a compact quotient.** Let

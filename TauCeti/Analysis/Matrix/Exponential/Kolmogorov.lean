@@ -123,8 +123,9 @@ theorem eq_exp_smul_mulVec_of_hasDerivWithinAt {Q : Matrix S S 𝔸} {v : ℝ �
     {t : ℝ} (ht : 0 ≤ t) : v t = exp (t • Q) *ᵥ v 0 := by
   -- Every column of the matrix function `P` is `v`.
   have h := eq_exp_smul_mul_of_hasDerivWithinAt (Q := Q) (P := fun s => .of fun i _ => v s i)
-    (fun t ht i _ => hv t ht i) ht
-  exact funext fun i => congrFun (congrFun h i) i
+    (fun t ht i _ => by simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using hv t ht i) ht
+  ext i
+  simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using congr($h i i)
 
 end Matrix
 
