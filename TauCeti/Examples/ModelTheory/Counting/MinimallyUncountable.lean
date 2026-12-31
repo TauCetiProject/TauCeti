@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Counting.EquivalenceRelation
 public import TauCeti.ModelTheory.Counting.MinimallyUncountable
+public import TauCeti.ModelTheory.RelationalConfiguration.UnaryPredicate
 public import TauCeti.ModelTheory.RelationalConfiguration.WellOrder
 public import TauCeti.SetTheory.Ordinal.Type
 
@@ -18,7 +19,9 @@ uncountably many isomorphism classes and every `L_{ω₁ω}` sentence cuts it in
 which meets only countably many classes. This file checks minimal uncountability on two classes
 of codes on a countably infinite carrier that meet uncountably many isomorphism classes, and
 checks scatteredness and concentration at back-and-forth levels only on the second of them, the
-models of `TauCeti.equivalenceRelationSentence`.
+models of `TauCeti.equivalenceRelationSentence`. It then checks, on a single isomorphism class,
+that the rank-based notion `TauCeti.MinimallyUnboundedOn` needs an isomorphism-invariant rank to
+agree with minimal uncountability.
 
 **Coded well-orders.** For a binary relation symbol `lt`, the first-order sentence
 `lastElementSentence lt` says that some element is not `lt`-below any element. A coded well-order
@@ -42,11 +45,24 @@ concentrated at back-and-forth levels (`TauCeti.ConcentratedAtBFLevels.bfScatter
 sentence is not minimally uncountable, since minimally uncountable sentences are thin
 (`TauCeti.MinimallyUncountable.isThinOnNatModels`).
 
+**One isomorphism class.** In the language `TauCeti.unaryPredicateLanguage` of one unary
+predicate, the sentence `infiniteCoinfiniteSentence` says that the predicate is infinite and
+coinfinite. Its models on `ℕ` form a single isomorphism class, that of the even numbers, with
+uncountably many codes. Every sentence contains this class or misses it, so a rank is minimally
+unbounded on it as soon as it is unbounded below `ω₁` there; and an uncountable set maps onto the
+countable ordinals. So some rank with values below `ω₁` is minimally unbounded on it
+(`exists_minimallyUnbounded_infiniteCoinfiniteSentence`), although the sentence is not minimally
+uncountable (`not_minimallyUncountable_infiniteCoinfiniteSentence`). No isolating rank is
+minimally unbounded on it (`not_minimallyUnbounded_infiniteCoinfiniteSentence_of_isIsolatingRank`),
+since isolating ranks are isomorphism invariant.
+
 ## Main definitions
 
 All declarations are in the namespace `TauCeti.MinimallyUncountableExamples`.
 
 * `lastElementSentence`: the sentence saying that some element is not `lt`-below any element.
+* `infiniteCoinfiniteSentence`: the sentence saying that a unary predicate is infinite and
+  coinfinite.
 
 ## Main results
 
@@ -58,6 +74,11 @@ All declarations are in the namespace `TauCeti.MinimallyUncountableExamples`.
   `not_concentratedAtBFLevels_modelsOf_equivalenceRelationSentence` and
   `not_minimallyUncountable_equivalenceRelationSentence`: the models on `ℕ` of the sentence of
   equivalence relations are not scattered, not concentrated, and not minimally uncountable.
+* `exists_minimallyUnbounded_infiniteCoinfiniteSentence`,
+  `not_minimallyUncountable_infiniteCoinfiniteSentence` and
+  `not_minimallyUnbounded_infiniteCoinfiniteSentence_of_isIsolatingRank`: a single isomorphism
+  class is minimally unbounded for some rank, but it is not minimally uncountable, and no isolating
+  rank is minimally unbounded on it.
 
 ## References
 
@@ -192,5 +213,87 @@ sentences are thin. -/
 theorem not_minimallyUncountable_equivalenceRelationSentence :
     ¬ MinimallyUncountable equivalenceRelationSentence :=
   fun h => not_isThinOnNatModels_equivalenceRelationSentence h.isThinOnNatModels
+
+/-! ### A minimally unbounded isomorphism class -/
+
+section InfiniteCoinfinite
+
+/-- The sentence, in the language `TauCeti.unaryPredicateLanguage` of one unary predicate, saying
+that infinitely many elements satisfy the predicate and infinitely many fail it. -/
+noncomputable def infiniteCoinfiniteSentence : unaryPredicateLanguage.Sentenceω :=
+  (unaryPredicateSymb.formula₁ (Term.var 0)).cardEq ⊤ ⊓
+    (unaryPredicateSymb.formula₁ (Term.var 0)).not.cardEq ⊤
+
+/-- A configuration models `infiniteCoinfiniteSentence` exactly when its predicate is infinite and
+coinfinite. -/
+theorem mem_modelsOf_infiniteCoinfiniteSentence {V : Type w}
+    {c : RelationalConfiguration unaryPredicateLanguage V} :
+    c ∈ modelsOf infiniteCoinfiniteSentence ↔
+      (codeSet unaryPredicateSymb c).Infinite ∧ (codeSet unaryPredicateSymb c)ᶜ.Infinite := by
+  simp [infiniteCoinfiniteSentence, modelsOf_inf, modelsOf_cardEq_formula₁,
+    modelsOf_cardEq_not_formula₁, encard_eq_top_iff]
+
+/-- The models on `ℕ` of `infiniteCoinfiniteSentence` meet at most one isomorphism class: in any
+two of them the predicate and its complement are countably infinite. -/
+theorem subsingleton_image_modelsOf_infiniteCoinfiniteSentence :
+    (Quotient.mk (isoSetoid unaryPredicateLanguage ℕ) ''
+      modelsOf infiniteCoinfiniteSentence).Subsingleton := by
+  rintro _ ⟨c, hc, rfl⟩ _ ⟨d, hd, rfl⟩
+  rw [mem_modelsOf_infiniteCoinfiniteSentence] at hc hd
+  exact Quotient.sound (isoSetoid_unaryPredicateLanguage_iff_encard.2
+    ⟨by rw [hc.1.encard_eq, hd.1.encard_eq], by rw [hc.2.encard_eq, hd.2.encard_eq]⟩)
+
+/-- Uncountably many configurations on `ℕ` model `infiniteCoinfiniteSentence`: those with a finite
+predicate or a finite complement are countably many, while the coding space is homeomorphic to
+Cantor space. -/
+theorem not_countable_modelsOf_infiniteCoinfiniteSentence :
+    ¬ (modelsOf (V := ℕ) infiniteCoinfiniteSentence).Countable := by
+  intro h
+  have hcofin : {c : RelationalConfiguration unaryPredicateLanguage ℕ |
+      (codeSet unaryPredicateSymb c)ᶜ.Finite}.Countable :=
+    Countable.ofPred_finite.preimage (compl_injective.comp codeSet_unaryPredicateSymb_injective)
+  have huniv : (univ : Set (RelationalConfiguration unaryPredicateLanguage ℕ)).Countable := by
+    refine ((h.union countable_setOf_finite_codeSet_unaryPredicateSymb).union hcofin).mono
+      fun c _ => ?_
+    by_cases h₁ : (codeSet unaryPredicateSymb c).Finite
+    · exact Or.inl (Or.inr h₁)
+    by_cases h₂ : (codeSet unaryPredicateSymb c)ᶜ.Finite
+    · exact Or.inr h₂
+    exact Or.inl (Or.inl (mem_modelsOf_infiniteCoinfiniteSentence.2 ⟨h₁, h₂⟩))
+  have := countable_univ_iff.1 huniv
+  have : Countable (ℕ → Bool) := unaryPredicateHomeomorph.symm.injective.countable
+  rw [← Cardinal.mk_le_aleph0_iff, Cardinal.mk_arrow] at this
+  exact Cardinal.aleph0_lt_continuum.not_ge (by simpa using this)
+
+/-- **A minimally unbounded isomorphism class.** Some rank with values below `ω₁` is minimally
+unbounded on the models on `ℕ` of `infiniteCoinfiniteSentence`, although they form a single
+isomorphism class: the rank is unbounded on this uncountable class, and every sentence contains the
+class or misses it. -/
+theorem exists_minimallyUnbounded_infiniteCoinfiniteSentence :
+    ∃ ρ : RelationalConfiguration unaryPredicateLanguage ℕ → Ordinal.{0},
+      (∀ c, ρ c < ω₁) ∧ MinimallyUnbounded ρ infiniteCoinfiniteSentence := by
+  simpa only [minimallyUnbounded_def] using exists_minimallyUnboundedOn_of_subsingleton
+    not_countable_modelsOf_infiniteCoinfiniteSentence
+    subsingleton_image_modelsOf_infiniteCoinfiniteSentence
+
+/-- `infiniteCoinfiniteSentence` is not minimally uncountable: its models on `ℕ` meet a single
+isomorphism class. -/
+theorem not_minimallyUncountable_infiniteCoinfiniteSentence :
+    ¬ MinimallyUncountable infiniteCoinfiniteSentence := fun h =>
+  (minimallyUncountable_def.1 h).not_countable_image
+    subsingleton_image_modelsOf_infiniteCoinfiniteSentence.countable
+
+/-- No isolating rank is minimally unbounded on the models on `ℕ` of `infiniteCoinfiniteSentence`.
+So the agreement of minimal unboundedness with minimal uncountability on scattered classes
+(`TauCeti.IsIsolatingRank.minimallyUncountableOn_iff_minimallyUnboundedOn`) needs the rank to be
+isomorphism invariant, which the rank of
+`exists_minimallyUnbounded_infiniteCoinfiniteSentence` is not. -/
+theorem not_minimallyUnbounded_infiniteCoinfiniteSentence_of_isIsolatingRank
+    {ρ : RelationalConfiguration unaryPredicateLanguage ℕ → Ordinal.{0}} (hρ : IsIsolatingRank ρ) :
+    ¬ MinimallyUnbounded ρ infiniteCoinfiniteSentence := fun h =>
+  (minimallyUnbounded_def.1 h).not_countable_image hρ.iso_invariant hρ.lt_omega_one
+    subsingleton_image_modelsOf_infiniteCoinfiniteSentence.countable
+
+end InfiniteCoinfinite
 
 end TauCeti.MinimallyUncountableExamples
