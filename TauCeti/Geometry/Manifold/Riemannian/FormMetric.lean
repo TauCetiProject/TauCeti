@@ -50,6 +50,8 @@ those fibres.
   is the `C^n` Riemannian metric `TauCeti.alternatingFormRiemannianMetric` on the bundle of forms.
 * `TauCeti.IsSmoothForm.exists_bound_norm_of_isCompact`: for a continuous metric, the comass of a
   continuous form is bounded on compact sets.
+* `TauCeti.SmoothForm.exists_forall_abs_apply_le`: on a compact manifold with a continuous metric, a
+  smooth two-form `ν` satisfies `|ν(u, w)| ≤ C |u| |w|`.
 * `TauCeti.RoughForm.norm_wedge_apply_le`: pointwise, the comass of `φ ∧ ψ` for a one-form `φ` is
   at most the product of the comasses.
 * `TauCeti.RoughForm.norm_cast_apply`: transporting a form along an equality of degrees does not
@@ -228,6 +230,14 @@ theorem IsSmoothForm.exists_bound_norm_of_isCompact
   exact ⟨C.toNNReal, fun x hx ↦ (α x).norm_le_sqrt_alternatingFormInner_self.trans <|
     (hC (Set.mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal C)⟩
 
+/-- A smooth two-form `ν` on a compact manifold with a continuous Riemannian metric is bounded:
+`|ν(u, w)| ≤ C |u| |w|`. -/
+theorem SmoothForm.exists_forall_abs_apply_le [CompactSpace M]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (ν : SmoothForm I M ℝ 2) :
+    ∃ C ≥ 0, ∀ x (u w : TangentSpace I x), |ν.val x ![u, w]| ≤ C * ‖u‖ * ‖w‖ := by
+  obtain ⟨C, hC⟩ := (ν.isSmoothForm.of_le bot_le).exists_bound_norm_of_isCompact isCompact_univ
+  refine ⟨C, C.coe_nonneg, fun x u w ↦ ?_⟩
+  simpa [Fin.prod_univ_two, mul_assoc] using (ν.val x).le_of_opNorm_le (hC x trivial) ![u, w]
 
 section ModelSpace
 

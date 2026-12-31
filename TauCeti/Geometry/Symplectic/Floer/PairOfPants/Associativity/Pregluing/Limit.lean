@@ -338,8 +338,6 @@ variable (ω : SymplecticForm V) (τ : ℝ) (hH : ∀ i, Periodic (H i) 1)
       associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I) z)
     (G'' z y) y)
   (hG'K : ∀ z y, ‖G'' z y‖ ≤ M) (hG'L : ∀ z, LipschitzWith P (G'' z))
-  (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-    (fun y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)) y)
   (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
     (fun y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y
       Complex.I)) y)
@@ -376,7 +374,7 @@ variable (ω : SymplecticForm V) (τ : ℝ) (hH : ∀ i, Periodic (H i) 1)
 
 include hH hHs hHout hHouts hW hJe hJeper hK hKW hJet hnd hndout hJeq hx hxper hxK hxp hxpper
   hxpK hy hyper hyK hu huF hv hvp hvF hκ₀ hux huy hvx hvxp huB hvB hp hpt hJ'c hG'c hJC hJ hJ'K
-  hJ'L hGd hG'K hG'L hKs hKt hR hw hwF hwK hAwxp hAwy hwu hdwu hwv hdwv
+  hJ'L hGd hG'K hG'L hKt hR hw hwF hwK hAwxp hAwy hwu hdwu hwv hdwv
 
 /-- **Members of the associativity family converging to a configuration broken at the output end
 are glued solutions.** Let `L > 2` and let the end data, the compact set `K`, the orbits `x`, `x₊`
@@ -570,7 +568,7 @@ theorem exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_pregl
       (hux.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _))
       (hvx.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _))
       (hvx.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _))
-      huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hGd hG'K hG'L hKs hKt hQ hR
+      huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hGd hG'K hG'L hKt hQ hR
       (fun k ↦ (hw k).of_le (by norm_num)) hwF hwj hwlim
 
 /-- **Members of the associativity family converging to a configuration broken at the output end
@@ -780,7 +778,7 @@ theorem exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_pregl
     exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_tendsto ω τ hH
       hHs hHout hHouts hW hJe hJeper hK hKW hJet hX hXout hnd hndout hJeq hx hxper hxK hxp hxpper
       hxpK hy hyper hyK hu huF hv hvp hvF hκ₀ hux huy hvx hvxp huB hvB hp hpt hJ'c hG'c hJC hJ
-      hJ'K hJ'L hGd hG'K hG'L hKs hKt hR hw hwF hwK hAwxp hAwy hwu hdwu hwv hdwv (by linarith)
+      hJ'K hJ'L hGd hG'K hG'L hKt hR hw hwF hwK hAwxp hAwy hwu hdwu hwv hdwv (by linarith)
       hJec.continuous hJ₁.continuousOn
       (ω.continuousOn_floerConformalZerothOrder hU.continuousOn hU.pos
         (ω.contDiffOn_uncurry_floerZerothOrder hU.isOpen hJ₁ (hK₂ 1) (hK₂ Complex.I)).continuousOn)

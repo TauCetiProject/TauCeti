@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Hom
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
 /-!
 # The root pairing on a lattice that contains the roots
@@ -28,6 +29,8 @@ datum.
 * `RootPairing.comapWeight`: the root pairing on `M'` and its dual.
 * `RootPairing.comapWeightHom`: the morphism to `P` given by `f`.
 * `RootPairing.comapWeightEquiv`: this morphism as an equivalence, if `f` is surjective.
+* `RootPairing.Hom.equivComapWeight`: a root pairing with a morphism to `P` that is injective on
+  weights is equivalent to the root pairing on its weights that `P` induces.
 
 ## Main results
 
@@ -124,12 +127,8 @@ theorem comapWeight_pairing (i j : ι) :
 noncomputable def comapWeightEquiv (hf' : Surjective f) : (P.comapWeight f hf root h).Equiv P where
   toHom := P.comapWeightHom f hf root h
   bijective_weightMap := ⟨hf, hf'⟩
-  bijective_coweightMap := by
-    have hf₂ : Bijective f := ⟨hf, hf'⟩
-    have hcoweight : (P.comapWeightHom f hf root h).coweightMap =
-        P.flip.toPerfPair.trans (LinearEquiv.ofBijective f hf₂).dualMap := by ext; simp
-    rw [hcoweight]
-    exact LinearEquiv.bijective _
+  bijective_coweightMap :=
+    (P.comapWeightHom f hf root h).bijective_weightMap_iff_coweightMap.mp ⟨hf, hf'⟩
 
 @[simp]
 theorem comapWeightEquiv_toHom (hf' : Surjective f) :
@@ -157,5 +156,53 @@ theorem comapWeight_pairingIn (S : Type*) [CommRing S] [Algebra S R] [P.IsValued
     (P.comapWeight f hf root h).pairingIn S i j = P.pairingIn S i j := by
   simpa only [comapWeightHom_indexEquiv, Equiv.refl_apply] using
     ((P.comapWeightHom f hf root h).pairingIn_indexEquiv S i j).symm
+
+/-! ### A root pairing with an injective morphism to `P` -/
+
+namespace Hom
+
+omit [Finite ι]
+
+variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+  [Finite ι₂] [IsReflexive R M] [HasUniqueDiv M] {P} {Q : RootPairing ι₂ R M₂ N₂}
+
+/-- A root pairing `P` with a morphism to `Q` that is injective on weights is the root pairing that
+`Q` induces on the weights of `P`. The equivalence is the identity on weights. -/
+noncomputable def equivComapWeight (f : P.Hom Q) (hf : Injective f.weightMap) :
+    P.Equiv (Q.comapWeight f.weightMap hf (P.root ∘ f.indexEquiv.symm)
+      (by simp [Hom.root_weightMap_apply])) :=
+  .ofWeightEquiv P _ (.refl R M) f.indexEquiv (by simp) fun i x ↦ by
+    simpa using f.coroot'_weightMap i x
+
+variable (f : P.Hom Q) (hf : Injective f.weightMap)
+
+@[simp]
+theorem equivComapWeight_weightMap : (f.equivComapWeight hf).weightMap = .id :=
+  Equiv.weightMap_ofWeightEquiv ..
+
+@[simp]
+theorem equivComapWeight_coweightMap :
+    (f.equivComapWeight hf).coweightMap = P.flip.toPerfPair.symm.toLinearMap :=
+  (Equiv.coweightMap_ofWeightEquiv ..).trans <| LinearMap.ext fun y ↦
+    congrArg P.flip.toPerfPair.symm (LinearMap.ext fun x ↦ by simp)
+
+@[simp]
+theorem equivComapWeight_indexEquiv : (f.equivComapWeight hf).indexEquiv = f.indexEquiv :=
+  Equiv.indexEquiv_ofWeightEquiv ..
+
+/-- A morphism `f` that is injective on weights factors through the root pairing that its target
+induces on the weights of its source. -/
+@[simp]
+theorem comapWeightHom_comp_equivComapWeight :
+    (Q.comapWeightHom f.weightMap hf _ (by simp [Hom.root_weightMap_apply])).comp
+      (f.equivComapWeight hf).toHom = f := by
+  ext y
+  · simp
+  · rw [← P.flip.toPerfPair.injective.eq_iff]
+    ext x
+    simpa using LinearMap.congr_fun (f.weight_coweight_transpose_apply P Q y) x
+  · simp
+
+end Hom
 
 end RootPairing

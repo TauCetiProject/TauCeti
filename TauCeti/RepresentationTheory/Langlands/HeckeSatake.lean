@@ -71,6 +71,12 @@ theorem mem_heckeSatake {v : HeightOneSpectrum (𝓞 K)} {s : Multiset (HeckeCha
       (μ (primeIdeleClass K v) : ℂ) * (Real.sqrt (Ideal.absNorm v.asIdeal) : ℂ) ^ k = z := by
   rw [heckeSatake_def, mem_evalIsobaricTwists]
 
+/-- The number of eigenvalues is the number of twists, at every finite place. -/
+@[simp]
+theorem card_heckeSatake (v : HeightOneSpectrum (𝓞 K)) (s : Multiset (HeckeCharacter K × ℕ)) :
+    (heckeSatake v s).card = (isobaricTwists s).card :=
+  card_evalIsobaricTwists _ _ s
+
 /-- The empty sum has empty spectrum. -/
 @[simp]
 theorem heckeSatake_zero (v : HeightOneSpectrum (𝓞 K)) :

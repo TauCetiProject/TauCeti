@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import TauCeti.NumberTheory.LocalField.RankinSelberg.Basic
 public import TauCeti.RepresentationTheory.Whittaker.Function
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.LinearEquiv
 
 /-!
@@ -27,8 +28,9 @@ This file defines it for arbitrary functions `W` and `W'`, a measure `ρ` on `N 
 measure `μ` on the `j × m` matrices, and proves the identities that come from the shape of the
 integrand. In the applications `μ` is an additive Haar measure and `ρ` is the invariant measure,
 which exists by `TauCeti.UpperUnitriangularGroup.exists_smulInvariantMeasure`. Absolute convergence
-on a half-plane is a hypothesis here: for the Whittaker functions of a representation it is a
-theorem about their growth.
+on a half-plane is a hypothesis here. Over a nonarchimedean local field, for the Whittaker functions
+of finitely generated admissible representations and `ψ ≠ 1`, it is the theorem
+`TauCeti.RankinSelberg.exists_forall_integrable_unequalRankIntegrand`.
 Except for the change of variables under `GLₘ`, the results hold over any locally compact
 commutative ring `F`.
 
@@ -39,7 +41,8 @@ commutative ring `F`.
 
 ## Main results
 
-* `TauCeti.RankinSelberg.unequalRankIntegrand_coe_mul`: the integrand is a function on `N \ GLₘ(F)`.
+* `TauCeti.RankinSelberg.unequalRankIntegrand_coe_mul`,
+  `TauCeti.RankinSelberg.unequalRankIntegrand_out_mk`: the integrand is a function on `N \ GLₘ(F)`.
 * `TauCeti.RankinSelberg.unequalRankIntegral_add_left`,
   `TauCeti.RankinSelberg.unequalRankIntegral_add_right`
   and the `const_smul` lemmas: additivity for absolutely convergent integrals, and homogeneity, in
@@ -111,6 +114,18 @@ theorem unequalRankIntegrand_coe_mul {m n : ℕ} (h : m + 1 + j < n + 1) {ψ : A
     unequalRankIntegrand h W W' s (u * g) x = unequalRankIntegrand h W W' s g x := by
   rw [unequalRankIntegrand_def, unequalRankIntegrand_def, ← stabilizeGL_mul_blockEmbedding,
     hW.mul_apply_mul hW', map_mul, absDet_coe_upperUnitriangularGroup, one_mul]
+
+/-- The integrand of the local integral for `m < n` takes the same value at `g` and at the
+representative of the coset `N g`. -/
+theorem unequalRankIntegrand_out_mk {m n : ℕ} (h : m + 1 + j < n + 1) {ψ : AddChar F ℂ}
+    {W : GL (Fin (n + 1)) F → ℂ} {W' : GL (Fin (m + 1)) F → ℂ} (hW : IsWhittakerFunction ψ W)
+    (hW' : IsWhittakerFunction ψ⁻¹ W') (s : ℂ) (g : GL (Fin (m + 1)) F)
+    (x : Matrix (Fin j) (Fin (m + 1)) F) :
+    unequalRankIntegrand h W W' s
+        (Quotient.mk _ g : UpperUnitriangularQuotient (Fin (m + 1)) F).out x =
+      unequalRankIntegrand h W W' s g x :=
+  QuotientGroup.apply_out_mk_rightRel (f := fun g ↦ unequalRankIntegrand h W W' s g x)
+    (fun u hu g ↦ unequalRankIntegrand_coe_mul h hW hW' s ⟨u, hu⟩ g x) g
 
 /-! ### The integral -/
 

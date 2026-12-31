@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.RingTheory.Affinoid.Polyradius
 import TauCeti.RingTheory.Affinoid.PowerBounded
 import TauCeti.RingTheory.Affinoid.Restricted
-import TauCeti.RingTheory.Flat.QuotientPow
+import TauCeti.RingTheory.Flat.Quotient.Pow
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Groebner
 
 /-!

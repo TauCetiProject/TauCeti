@@ -77,15 +77,14 @@ theorem character_one_comp_eq (hb : IsDecentPoint σ π b r l) (hσπ : (σ : L 
   -- Compare the values at the elements `f i` of a basis, which have weight `a i` for `l`.
   have key (i) : (character L 1).comp l (f i) =
       (scale L r).comp (newtonHom π.ne_zero hσπ h) (f i) := by
-    obtain ⟨hl, hΦ⟩ := hf i
+    obtain ⟨hl, hΦ, -⟩ := hf i
     rw [← weightSpace_character_comp _ l one_ne_zero, Comodule.baseChange_self] at hl
     have hl' := DiagonalizableGroup.map_eq_counit_smul_single_of_mem_weightSpace _ hl
     rw [BialgHom.toCoalgHom_apply] at hl'
     have hslope : f i ∈ (Comodule.semilinearEndOfPoint H (σ : L →ₐ[E] L) b).slopeSpace (π : L)
         (a i / r) := by
       refine LinearMap.mem_slopeSpace_of_iterate_eq hb.pos (mul_div_cancel₀ _ hr).symm ?_
-      rw [← hΦ, Comodule.coe_semilinearEndOfPoint]
-      simp only [LinearMap.coe_comp, Function.comp_def, ScalarAut.semilinearMap_apply]
+      rw [← hΦ, Comodule.coe_semilinearEndOfPoint_eq_smul]
     rw [hl', BialgHom.comp_apply, newtonHom_apply_of_mem _ _ _ hslope, scale_single]
     simp [div_mul_cancel₀ _ hr]
   have hlin := f.ext (f₁ := ((character L 1).comp l).toLinearMap)

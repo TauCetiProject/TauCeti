@@ -63,6 +63,8 @@ diffeomorphism of the model space read through it has explicit source and forwar
   for a boundaryless model to a partial diffeomorphism onto the model vector space.
 * `OpenPartialHomeomorph.centeredPartialDiffeomorph`: the same partial diffeomorphism, translated
   so that it sends a given point to `0`.
+* `TauCeti.centeredChartAt`: the preferred chart at `x` of a boundaryless manifold, translated so
+  that it sends `x` to `0`, as a partial diffeomorphism.
 * `OpenPartialHomeomorph.toPartialDiffeomorph`: any maximal-atlas chart as a partial
   diffeomorphism onto its target in the model space.
 * `TauCeti.extChartPartialDiffeomorph`: an extended chart restricted to the interior of its target,
@@ -254,6 +256,63 @@ theorem centeredPartialDiffeomorph_self (x : M) : e.centeredPartialDiffeomorph h
 end OpenPartialHomeomorph
 
 namespace TauCeti
+
+/-! ### The centred chart at a point -/
+
+section CenteredChart
+
+variable {𝕜 E H N : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [TopologicalSpace H] (J : ModelWithCorners 𝕜 E H) [J.Boundaryless] [TopologicalSpace N]
+  [ChartedSpace H N] (n : WithTop ℕ∞) [IsManifold J n N] (x : N)
+
+/-- The preferred chart at `x` of a `C^n` manifold, translated so that it sends `x` to `0`, as a
+`C^n` partial diffeomorphism. -/
+def centeredChartAt : PartialDiffeomorph J 𝓘(𝕜, E) N E n :=
+  (chartAt H x).centeredPartialDiffeomorph (IsManifold.chart_mem_maximalAtlas x) x
+
+/-- The centred chart at `x` has the source of the preferred chart at `x`. -/
+@[simp]
+theorem centeredChartAt_source : (centeredChartAt J n x).source = (chartAt H x).source :=
+  OpenPartialHomeomorph.centeredPartialDiffeomorph_source _ _ x
+
+/-- The target of the centred chart at `x` is the target of the extended chart at `x`, translated
+by the value of the extended chart at `x`. -/
+@[simp]
+theorem centeredChartAt_target :
+    (centeredChartAt J n x).target = (· + extChartAt J x x) ⁻¹' (extChartAt J x).target := by
+  rw [centeredChartAt, OpenPartialHomeomorph.centeredPartialDiffeomorph_target, extChartAt_target,
+    J.range_eq_univ, inter_univ]
+  rfl
+
+/-- The centred chart at `x` is the extended chart at `x` minus its value at `x`. -/
+@[simp]
+theorem centeredChartAt_apply (y : N) :
+    centeredChartAt J n x y = extChartAt J x y - extChartAt J x x :=
+  OpenPartialHomeomorph.centeredPartialDiffeomorph_apply _ _ x y
+
+/-- The inverse of the centred chart at `x` undoes the translation, then the extended chart. -/
+@[simp]
+theorem centeredChartAt_symm_apply (v : E) :
+    (centeredChartAt J n x).toPartialEquiv.symm v = (extChartAt J x).symm (v + extChartAt J x x) :=
+  OpenPartialHomeomorph.centeredPartialDiffeomorph_symm_apply _ _ x v
+
+/-- The point `x` lies in the domain of the centred chart at `x`. -/
+theorem mem_centeredChartAt_source : x ∈ (centeredChartAt J n x).source := by
+  simp
+
+/-- The centred chart at `x` sends `x` to `0`. -/
+theorem centeredChartAt_self : centeredChartAt J n x x = 0 :=
+  (chartAt H x).centeredPartialDiffeomorph_self _ x
+
+/-- The origin lies in the image of the centred chart at `x`. -/
+theorem zero_mem_centeredChartAt_target : (0 : E) ∈ (centeredChartAt J n x).target :=
+  centeredChartAt_self J n x ▸ (centeredChartAt J n x).map_source (mem_centeredChartAt_source J n x)
+
+/-- The inverse of the centred chart at `x` sends `0` to `x`. -/
+theorem centeredChartAt_symm_zero : (centeredChartAt J n x).symm 0 = x :=
+  (centeredChartAt_symm_apply J n x 0).trans (by rw [zero_add, extChartAt_to_inv])
+
+end CenteredChart
 
 section General
 

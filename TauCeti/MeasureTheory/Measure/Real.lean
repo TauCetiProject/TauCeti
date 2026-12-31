@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Real
+import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -60,6 +61,10 @@ at most the total mass divided by the size of the family.
   when its real total mass is nonzero, and `0` or infinite when it is `0`;
 * `MeasureTheory.hasSum_measureReal_singleton` — on a countable type with measurable singletons,
   the point masses of a finite measure sum to its total mass;
+* `TauCeti.map_volume_mul_add` — the image of Lebesgue measure under an invertible affine map;
+* `TauCeti.map_restrict_mul_add_prod_mul_add_le` — an invertible affine map of the plane acting on
+  each coordinate, which maps `S` into `T`, pushes Lebesgue measure on `S` forward to at most a
+  multiple of Lebesgue measure on `T`;
 * `TauCeti.volume_Ioc_inter_Ioo_of_le_of_le` — the portion of an interval inside a larger open
   interval keeps its full length;
 * `TauCeti.ae_measureReal_preimage_ne_zero` — for a finite measure, almost every point lies in a
@@ -442,6 +447,26 @@ theorem map_volume_mul_add {c : ℝ} (hc : c ≠ 0) (d : ℝ) :
   rw [hcomp, ← Measure.map_map (measurable_add_const d) (measurable_const_mul c),
     Real.map_volume_mul_left hc, Measure.map_smul, map_add_right_eq_self]
   exact (measurable_add_const d).aemeasurable
+
+/-- An invertible affine map `(s, t) ↦ (a s + b, c t + d)` of the plane which maps `S` into `T`
+pushes Lebesgue measure on `S` forward to at most `|a⁻¹| |c⁻¹|` times Lebesgue measure on `T`.
+The set `S` need not be measurable; for nonlinear maps see
+`MeasureTheory.map_restrict_le_smul_restrict_of_differentiableOn`. -/
+theorem map_restrict_mul_add_prod_mul_add_le {a c : ℝ} (ha : a ≠ 0) (hc : c ≠ 0) (b d : ℝ)
+    {S T : Set (ℝ × ℝ)} (hT : MeasurableSet T)
+    (hST : MapsTo (fun z : ℝ × ℝ ↦ (a * z.1 + b, c * z.2 + d)) S T) :
+    (volume.restrict S).map (fun z : ℝ × ℝ ↦ (a * z.1 + b, c * z.2 + d)) ≤
+      (ENNReal.ofReal |a⁻¹| * ENNReal.ofReal |c⁻¹|) • volume.restrict T := by
+  have hm : Measurable fun z : ℝ × ℝ ↦ (a * z.1 + b, c * z.2 + d) := by fun_prop
+  have hmap : (volume : Measure (ℝ × ℝ)).map (fun z : ℝ × ℝ ↦ (a * z.1 + b, c * z.2 + d)) =
+      (ENNReal.ofReal |a⁻¹| * ENNReal.ofReal |c⁻¹|) • volume := by
+    have h := Measure.map_prod_map (volume : Measure ℝ) (volume : Measure ℝ)
+      (f := fun s ↦ a * s + b) (g := fun t ↦ c * t + d) (by fun_prop) (by fun_prop)
+    rw [map_volume_mul_add ha, map_volume_mul_add hc, Measure.prod_smul_left,
+      Measure.prod_smul_right, smul_smul, ← Measure.volume_eq_prod] at h
+    exact h.symm
+  refine (Measure.map_mono (Measure.restrict_mono_set volume hST.subset_preimage) hm).trans ?_
+  rw [← Measure.restrict_map hm hT, hmap, Measure.restrict_smul]
 
 /-- For `c ≤ a` and `b ≤ d`, the part of `Ioc a b` lying in the open interval `Ioo c d` has the
 full length `b - a`: the two sets differ at most at the endpoint `d`. -/

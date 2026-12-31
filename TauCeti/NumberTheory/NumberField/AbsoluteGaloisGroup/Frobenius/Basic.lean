@@ -68,6 +68,8 @@ of `O`.
   a prime above a given prime of `𝓞 F` with finite residue ring and a Frobenius at that prime.
 * `TauCeti.GaloisRep.topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup`:
   `D_Q = cl⟨σ⟩ ⊔ I_Q` for a Frobenius `σ` at `Q`.
+* `TauCeti.GaloisRep.apply_mem_zpowers_of_mem_decompositionGroup`: a homomorphism out of `G_F`
+  with open kernel and trivial on `I_Q` sends `D_Q` into the powers of the image of a Frobenius.
 * `TauCeti.GaloisRep.exists_apply_eq_conj_of_inertiaGroup_le_ker`: a homomorphism out of `G_F` that
   is trivial on inertia above `v` takes conjugate values at the arithmetic Frobenius lifts above
   `v`.
@@ -168,6 +170,19 @@ theorem topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup
     {σ : Field.absoluteGaloisGroup F} (hσ : IsArithFrobAtIntegralPrime σ Q) :
     (Subgroup.zpowers σ).topologicalClosure ⊔ inertiaGroup F Q = decompositionGroup F Q :=
   Ideal.topologicalClosure_zpowers_sup_inertia_eq_stabilizer_of_isArithFrobAt Q hσ
+
+/-- **An unramified homomorphism with open kernel sends `D_Q` into the powers of a Frobenius.** Let
+`φ` be a homomorphism out of `G_F` with open kernel, trivial on the inertia group `I_Q` at a prime
+`Q` of `O`, and let `σ` be an arithmetic Frobenius at `Q`. Then `φ` sends every element of the
+decomposition group `D_Q` to an integer power of `φ σ`. -/
+theorem apply_mem_zpowers_of_mem_decompositionGroup {H : Type*} [Group H]
+    {φ : Field.absoluteGaloisGroup F →* H}
+    (hφ : IsOpen (φ.ker : Set (Field.absoluteGaloisGroup F)))
+    {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} [Q.IsPrime]
+    (hI : inertiaGroup F Q ≤ φ.ker) {σ : Field.absoluteGaloisGroup F}
+    (hσ : IsArithFrobAtIntegralPrime σ Q) {τ : Field.absoluteGaloisGroup F}
+    (hτ : τ ∈ decompositionGroup F Q) : φ τ ∈ Subgroup.zpowers (φ σ) :=
+  Ideal.apply_mem_zpowers_of_mem_stabilizer_of_isArithFrobAt hφ Q hI hσ hτ
 
 /-- **Frobenius lifts at an unramified place have conjugate images.** Let `Q` and `Q'` be primes of
 `O` above the finite place `v` and let `φ` be a homomorphism out of `G_F` that is trivial on the

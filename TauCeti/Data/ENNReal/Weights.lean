@@ -39,6 +39,8 @@ dominated away from `x₀` and lose at most `1 / M` each.
 * `ENNReal.toReal_sub_add_toReal_sub` -- the excesses of two finite values in both directions add
   up to their distance;
 * `ENNReal.toReal_add_toReal_eq_one` -- the real parts of two weights with sum one have sum one;
+* `ENNReal.forall_add_eq_one_iff` -- a property holds for all pairs of weights in `ℝ≥0∞` with sum
+  one if and only if it holds for all pairs of weights in `ℝ≥0` with sum one;
 * `ENNReal.sum_ofReal_div_eq_one` -- nonnegative reals divided by their positive sum form a weight
   vector;
 * `ENNReal.eq_of_convex_combination_eq` -- two values at most `m < ∞` with a convex combination
@@ -74,6 +76,16 @@ theorem _root_.ENNReal.toReal_add_toReal_eq_one {a b : ℝ≥0∞} (hab : a + b 
     a.toReal + b.toReal = 1 := by
   obtain ⟨ha, hb⟩ := ENNReal.add_ne_top.1 (hab ▸ ENNReal.one_ne_top)
   rw [← ENNReal.toReal_add ha hb, hab, ENNReal.toReal_one]
+
+/-- A property holds for all pairs of weights in `ℝ≥0∞` with sum `1` if and only if it holds for all
+pairs of weights in `ℝ≥0` with sum `1`, since two weights with sum `1` are finite. -/
+theorem _root_.ENNReal.forall_add_eq_one_iff {p : ℝ≥0∞ → ℝ≥0∞ → Prop} :
+    (∀ ⦃a b : ℝ≥0∞⦄, a + b = 1 → p a b) ↔ ∀ ⦃a b : ℝ≥0⦄, a + b = 1 → p a b := by
+  refine ⟨fun h a b hab ↦ h (by exact_mod_cast hab), fun h a b hab ↦ ?_⟩
+  obtain ⟨ha, hb⟩ := ENNReal.add_ne_top.1 (hab ▸ ENNReal.one_ne_top)
+  lift a to ℝ≥0 using ha
+  lift b to ℝ≥0 using hb
+  exact h (by exact_mod_cast hab)
 
 /-- Nonnegative reals with positive sum `c`, divided by `c`, form a weight vector: their masses add
 up to `1`. -/

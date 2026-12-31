@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.GroupTheory.Subgroup.Saturated
 
 import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
@@ -43,6 +44,8 @@ absolute value `√2` gives `t` the weight `1` relative to `2`. Both examples cl
 
 * `TauCeti.iotaWeight ι q α`: the `ι`-weight `2 log_q ‖ι α‖` of `α` relative to `q`.
 * `TauCeti.IsIotaPure ι q β α`: `α` is nonzero and has `ι`-weight `β` relative to `q`.
+* `TauCeti.iotaWeightHom ι q`: the `ι`-weight as a homomorphism from `Eˣ` to `ℝ`.
+* `TauCeti.iotaWeightZeroUnits ι q`: the subgroup of `Eˣ` of the units of `ι`-weight `0`.
 
 ## Main results
 
@@ -60,6 +63,8 @@ absolute value `√2` gives `t` the weight `1` relative to `2`. Both examples cl
   weight `2 * k` relative to `q`; `TauCeti.isIotaPure_of_sq_eq_zpow`: a square root of `q ^ k` has
   weight `k`.
 * `TauCeti.isIotaPure_zero_of_pow_eq_one`: roots of unity are `ι`-pure of weight `0`.
+* `TauCeti.powSaturated_iotaWeightZeroUnits`: a unit with a nonzero power of `ι`-weight `0` has
+  `ι`-weight `0`.
 
 ## References
 
@@ -240,6 +245,36 @@ theorem isIotaPure_pow_left_iff {r : ℕ} (hr : r ≠ 0) :
 theorem isIotaPure_comp_iff (τ : F →+* E) {α : F} :
     IsIotaPure (ι.comp τ) q β α ↔ IsIotaPure ι q β (τ α) := by
   rw [isIotaPure_iff, isIotaPure_iff, iotaWeight_comp, _root_.map_ne_zero]
+
+/-! ### The units of weight zero -/
+
+variable (ι) in
+/-- The `ι`-weight relative to `q`, as a homomorphism from the units of `E` to `ℝ`. -/
+noncomputable def iotaWeightHom (q : ℝ) : Additive Eˣ →+ ℝ :=
+  .mk' (fun z ↦ iotaWeight ι q (z.toMul : E)) fun z z' ↦ by
+    rw [toMul_add, Units.val_mul, iotaWeight_mul z.toMul.ne_zero z'.toMul.ne_zero]
+
+@[simp]
+theorem iotaWeightHom_apply (z : Additive Eˣ) :
+    iotaWeightHom ι q z = iotaWeight ι q (z.toMul : E) :=
+  (rfl)
+
+variable (ι) in
+/-- The subgroup of `Eˣ` of the units of `ι`-weight `0` relative to `q`. -/
+noncomputable def iotaWeightZeroUnits (q : ℝ) : Subgroup Eˣ :=
+  AddSubgroup.toSubgroup' (iotaWeightHom ι q).ker
+
+@[simp]
+theorem mem_iotaWeightZeroUnits_iff {z : Eˣ} :
+    z ∈ iotaWeightZeroUnits ι q ↔ IsIotaPure ι q 0 (z : E) := by
+  simp [iotaWeightZeroUnits, isIotaPure_iff]
+
+/-- The units of `ι`-weight `0` form a saturated subgroup: a unit with a nonzero power of `ι`-weight
+`0` has `ι`-weight `0`. -/
+theorem powSaturated_iotaWeightZeroUnits : (iotaWeightZeroUnits ι q).PowSaturated := by
+  intro n z hz
+  rw [iotaWeightZeroUnits, Subgroup.mem_toSubmonoid, AddSubgroup.mem_toSubgroup', ofMul_pow] at hz
+  exact (AddSubmonoid.ker_saturated _ hz).imp_right (AddSubgroup.mem_toSubgroup' _ z).mpr
 
 /-! ### Rational powers of `q` and roots of unity -/
 

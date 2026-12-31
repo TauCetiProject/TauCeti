@@ -14,7 +14,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Multiplication
 For open sets `U ≤ Ω` and a smooth bounded multiplier `ψ` with bounded gradient, assume
 `Ω ∩ tsupport ψ ⊆ U`. Multiplication by `ψ` followed by zero extension defines the bounded
 operator `TauCeti.W1p.localizeL : W^{1,p}(U) →L[ℝ] W^{1,p}(Ω)`. Its norm is at most `2 M`
-when both multiplier bounds are `M`, for every `1 ≤ p ≤ ∞`.
+when both multiplier bounds are `M` and `0 ≤ M`, for every `1 ≤ p ≤ ∞`.
 
 This localizes a function from a boundary-chart intersection to the original domain. The
 support condition avoids the artificial boundary of the chart, while allowing nonzero
@@ -56,18 +56,18 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {μ : Measure E} [μ.IsAddHaarMeasure] {U Ω : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {ψ : E → ℝ} {M : ℝ}
 
-private theorem localize_mem (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+private theorem localize_mem (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ U, |ψ x| ≤ M) (hgM : ∀ x ∈ U, ‖∇ ψ x‖ ≤ M)
     (hs : (Ω : Set E) ∩ tsupport ψ ⊆ U) (u : W1p μ U p) :
     Sobolev1JetLp.extendByZeroₗᵢ hU
-      (W1p.contDiffSMul ψ hψ hM hψM hgM u : Sobolev1JetLp μ U p) ∈
+      (W1p.contDiffSMul ψ hψ hψM hgM u : Sobolev1JetLp μ U p) ∈
       w1pSubmodule μ Ω p := by
-  let w := W1p.contDiffSMul ψ hψ hM hψM hgM u
+  let w := W1p.contDiffSMul ψ hψ hψM hgM u
   have hv : ∀ᵐ x ∂μ.restrict U, x ∉ tsupport ψ → W1p.value w x = 0 := by
-    filter_upwards [W1p.value_contDiffSMul_ae hψ hM hψM hgM u] with x hx hxs
+    filter_upwards [W1p.value_contDiffSMul_ae hψ hψM hgM u] with x hx hxs
     simp [w, hx, image_eq_zero_of_notMem_tsupport hxs]
   have hg : ∀ᵐ x ∂μ.restrict U, x ∉ tsupport ψ → innerSL ℝ (W1p.gradient w x) = 0 := by
-    filter_upwards [W1p.gradient_contDiffSMul_ae hψ hM hψM hgM u] with x hx hxs
+    filter_upwards [W1p.gradient_contDiffSMul_ae hψ hψM hgM u] with x hx hxs
     have hgrad : ∇ ψ x = 0 := by
       rw [gradient, fderiv_of_notMem_tsupport ℝ hxs, map_zero]
     simp [w, hx, image_eq_zero_of_notMem_tsupport hxs, hgrad]
@@ -89,82 +89,82 @@ private theorem localize_mem (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ) (hM : 0
 /-- Multiply a Sobolev function on `U` by a smooth cutoff, then extend it by zero to `Ω`.
 The relative support condition permits nonzero values on the physical boundary of `Ω`.
 The operator is bounded for every `1 ≤ p ≤ ∞`, including both endpoints. -/
-def W1p.localizeL (hU : U ≤ Ω) (ψ : E → ℝ) (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+def W1p.localizeL (hU : U ≤ Ω) (ψ : E → ℝ) (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ U, |ψ x| ≤ M) (hgM : ∀ x ∈ U, ‖∇ ψ x‖ ≤ M)
     (hs : (Ω : Set E) ∩ tsupport ψ ⊆ U) : W1p μ U p →L[ℝ] W1p μ Ω p :=
   ContinuousLinearMap.codRestrict
     ((Sobolev1JetLp.extendByZeroₗᵢ hU).toContinuousLinearMap.comp
-      ((w1pSubmodule μ U p).toSubmodule.subtypeL.comp (W1p.contDiffSMulL ψ hψ hM hψM hgM)))
+      ((w1pSubmodule μ U p).toSubmodule.subtypeL.comp (W1p.contDiffSMulL ψ hψ hψM hgM)))
     (w1pSubmodule μ Ω p).toSubmodule (by
       intro u
       simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
         W1p.contDiffSMulL_apply, LinearIsometry.coe_toContinuousLinearMap,
         ClosedSubmodule.mem_toSubmodule_iff] using
-        localize_mem (μ := μ) (p := p) hU hψ hM hψM hgM hs u)
+        localize_mem (μ := μ) (p := p) hU hψ hψM hgM hs u)
 
 /-- The ambient jet of a localized function is the zero extension of its cutoff product. -/
 @[simp]
-theorem W1p.coe_localizeL (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+theorem W1p.coe_localizeL (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ U, |ψ x| ≤ M) (hgM : ∀ x ∈ U, ‖∇ ψ x‖ ≤ M)
     (hs : (Ω : Set E) ∩ tsupport ψ ⊆ U) (u : W1p μ U p) :
-    (W1p.localizeL hU ψ hψ hM hψM hgM hs u : Sobolev1JetLp μ Ω p) =
+    (W1p.localizeL hU ψ hψ hψM hgM hs u : Sobolev1JetLp μ Ω p) =
       Sobolev1JetLp.extendByZeroₗᵢ hU
-        (W1p.contDiffSMul ψ hψ hM hψM hgM u : Sobolev1JetLp μ U p) := by
+        (W1p.contDiffSMul ψ hψ hψM hgM u : Sobolev1JetLp μ U p) := by
   simp [W1p.localizeL]
 
 /-- The value of a localized function is `ψ u` on `U` and zero outside `U`. -/
-theorem W1p.value_localizeL_ae (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+theorem W1p.value_localizeL_ae (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ U, |ψ x| ≤ M) (hgM : ∀ x ∈ U, ‖∇ ψ x‖ ≤ M)
     (hs : (Ω : Set E) ∩ tsupport ψ ⊆ U) (u : W1p μ U p) :
-    W1p.value (W1p.localizeL hU ψ hψ hM hψM hgM hs u) =ᵐ[μ.restrict Ω]
+    W1p.value (W1p.localizeL hU ψ hψ hψM hgM hs u) =ᵐ[μ.restrict Ω]
       (U : Set E).indicator (fun x => ψ x • W1p.value u x) := by
   rw [W1p.value_coe, W1p.coe_localizeL, Sobolev1JetLp.value_extendByZeroₗᵢ, ← W1p.value_coe]
   exact (coeFn_extendByZeroLpₗᵢ ℝ U.isOpen.nullMeasurableSet _ _).trans
     (ae_restrict_of_ae ((ae_eq_restrict_iff_indicator_ae_eq U.isOpen.measurableSet).1
-      (W1p.value_contDiffSMul_ae hψ hM hψM hgM u)))
+      (W1p.value_contDiffSMul_ae hψ hψM hgM u)))
 
 /-- The weak gradient of localization is the zero extension of `ψ ∇u + u ∇ψ`. -/
-theorem W1p.gradient_localizeL_ae (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+theorem W1p.gradient_localizeL_ae (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ U, |ψ x| ≤ M) (hgM : ∀ x ∈ U, ‖∇ ψ x‖ ≤ M)
     (hs : (Ω : Set E) ∩ tsupport ψ ⊆ U) (u : W1p μ U p) :
-    W1p.gradient (W1p.localizeL hU ψ hψ hM hψM hgM hs u) =ᵐ[μ.restrict Ω]
+    W1p.gradient (W1p.localizeL hU ψ hψ hψM hgM hs u) =ᵐ[μ.restrict Ω]
       (U : Set E).indicator (fun x => ψ x • W1p.gradient u x + W1p.value u x • ∇ ψ x) := by
   rw [W1p.gradient_coe, W1p.coe_localizeL, Sobolev1JetLp.gradient_extendByZeroₗᵢ,
     ← W1p.gradient_coe]
   exact (coeFn_extendByZeroLpₗᵢ ℝ U.isOpen.nullMeasurableSet _ _).trans
     (ae_restrict_of_ae ((ae_eq_restrict_iff_indicator_ae_eq U.isOpen.measurableSet).1
-      (W1p.gradient_contDiffSMul_ae hψ hM hψM hgM u)))
+      (W1p.gradient_contDiffSMul_ae hψ hψM hgM u)))
 
 /-- Localization has the same norm as the cutoff product on the source domain. -/
-theorem W1p.norm_localizeL (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+theorem W1p.norm_localizeL (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ U, |ψ x| ≤ M) (hgM : ∀ x ∈ U, ‖∇ ψ x‖ ≤ M)
     (hs : (Ω : Set E) ∩ tsupport ψ ⊆ U) (u : W1p μ U p) :
-    ‖W1p.localizeL hU ψ hψ hM hψM hgM hs u‖ = ‖W1p.contDiffSMul ψ hψ hM hψM hgM u‖ := by
+    ‖W1p.localizeL hU ψ hψ hψM hgM hs u‖ = ‖W1p.contDiffSMul ψ hψ hψM hgM u‖ := by
   rw [← Submodule.norm_coe, W1p.coe_localizeL, LinearIsometry.norm_map, Submodule.norm_coe]
 
 /-- The explicit cutoff bound `‖localizeL u‖ ≤ 2 M ‖u‖`. -/
-theorem W1p.norm_localizeL_le (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+theorem W1p.norm_localizeL_le (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ U, |ψ x| ≤ M) (hgM : ∀ x ∈ U, ‖∇ ψ x‖ ≤ M)
     (hs : (Ω : Set E) ∩ tsupport ψ ⊆ U) (u : W1p μ U p) :
-    ‖W1p.localizeL hU ψ hψ hM hψM hgM hs u‖ ≤ 2 * M * ‖u‖ := by
+    ‖W1p.localizeL hU ψ hψ hψM hgM hs u‖ ≤ 2 * M * ‖u‖ := by
   rw [W1p.norm_localizeL]
-  exact W1p.norm_contDiffSMul_le hψ hM hψM hgM u
+  exact W1p.norm_contDiffSMul_le hψ hψM hgM u
 
-/-- The localization operator has norm at most `2 M`. -/
+/-- The localization operator has norm at most `2 M` when `0 ≤ M`. -/
 theorem W1p.opNorm_localizeL_le (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
     (hψM : ∀ x ∈ U, |ψ x| ≤ M) (hgM : ∀ x ∈ U, ‖∇ ψ x‖ ≤ M)
     (hs : (Ω : Set E) ∩ tsupport ψ ⊆ U) :
-    ‖W1p.localizeL (μ := μ) (p := p) hU ψ hψ hM hψM hgM hs‖ ≤ 2 * M :=
+    ‖W1p.localizeL (μ := μ) (p := p) hU ψ hψ hψM hgM hs‖ ≤ 2 * M :=
   ContinuousLinearMap.opNorm_le_bound _ (by positivity)
-    (W1p.norm_localizeL_le hU hψ hM hψM hgM hs)
+    (W1p.norm_localizeL_le hU hψ hψM hgM hs)
 
 /-- Restricting localization back to the source domain recovers multiplication by the cutoff. -/
 @[simp]
-theorem W1p.restrictL_localizeL (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+theorem W1p.restrictL_localizeL (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ U, |ψ x| ≤ M) (hgM : ∀ x ∈ U, ‖∇ ψ x‖ ≤ M)
     (hs : (Ω : Set E) ∩ tsupport ψ ⊆ U) (u : W1p μ U p) :
-    W1p.restrictL hU (W1p.localizeL hU ψ hψ hM hψM hgM hs u) =
-      W1p.contDiffSMul ψ hψ hM hψM hgM u := by
+    W1p.restrictL hU (W1p.localizeL hU ψ hψ hψM hgM hs u) =
+      W1p.contDiffSMul ψ hψ hψM hgM u := by
   apply W1p.ext_value
   apply Lp.ext
   refine (W1p.value_restrictL_ae hU _).trans ?_
@@ -173,16 +173,16 @@ theorem W1p.restrictL_localizeL (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ) (hM 
 
 /-- Localizing the restriction of a Sobolev function equals its cutoff product on `Ω`. -/
 @[simp]
-theorem W1p.localizeL_restrictL (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+theorem W1p.localizeL_restrictL (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : (Ω : Set E) ∩ tsupport ψ ⊆ U) (u : W1p μ Ω p) :
-    W1p.localizeL hU ψ hψ hM (fun x hx => hψM x (hU hx))
+    W1p.localizeL hU ψ hψ (fun x hx => hψM x (hU hx))
       (fun x hx => hgM x (hU hx)) hs (W1p.restrictL hU u) =
-      W1p.contDiffSMul ψ hψ hM hψM hgM u := by
+      W1p.contDiffSMul ψ hψ hψM hgM u := by
   apply W1p.ext_value
   apply Lp.ext
-  filter_upwards [W1p.value_localizeL_ae hU hψ hM _ _ hs (W1p.restrictL hU u),
-    W1p.value_contDiffSMul_ae hψ hM hψM hgM u,
+  filter_upwards [W1p.value_localizeL_ae hU hψ _ _ hs (W1p.restrictL hU u),
+    W1p.value_contDiffSMul_ae hψ hψM hgM u,
     ((ae_restrict_iff' U.isOpen.measurableSet).1 (W1p.value_restrictL_ae hU u)).filter_mono
       (ae_mono Measure.restrict_le_self), ae_restrict_mem Ω.isOpen.measurableSet]
     with x hx hy hz hxΩ
@@ -195,16 +195,16 @@ theorem W1p.localizeL_restrictL (hU : U ≤ Ω) (hψ : ContDiff ℝ ∞ ψ) (hM 
 /-- Localizing a zero-boundary Sobolev function from `Ω` to `V` preserves zero boundary
 values when the two domains agree wherever the cutoff can be nonzero. -/
 theorem W1p.localizeL_restrictL_mem_w1p0Submodule {V : Opens E}
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hV : (V : Set E) ∩ tsupport ψ ⊆ Ω)
     (hΩ : (Ω : Set E) ∩ tsupport ψ ⊆ V) {u : W1p μ Ω p}
     (hu : u ∈ w1p0Submodule μ Ω p) :
-    W1p.localizeL (inf_le_right : Ω ⊓ V ≤ V) ψ hψ hM
+    W1p.localizeL (inf_le_right : Ω ⊓ V ≤ V) ψ hψ
       (fun x hx => hψM x hx.1) (fun x hx => hgM x hx.1)
       (fun _ hx => ⟨hV hx, hx.1⟩) (W1p.restrictL inf_le_left u) ∈
         w1p0Submodule μ V p := by
-  let T := (W1p.localizeL (μ := μ) (p := p) (inf_le_right : Ω ⊓ V ≤ V) ψ hψ hM
+  let T := (W1p.localizeL (μ := μ) (p := p) (inf_le_right : Ω ⊓ V ≤ V) ψ hψ
     (fun x hx => hψM x hx.1) (fun x hx => hgM x hx.1)
     (fun _ hx => ⟨hV hx, hx.1⟩)).comp (W1p.restrictL inf_le_left)
   refine w1p0Submodule_subset_of_isClosed
@@ -223,7 +223,7 @@ theorem W1p.localizeL_restrictL_mem_w1p0Submodule {V : Opens E}
     (W1p.value_restrictL_ae (p := p) (inf_le_left : Ω ⊓ V ≤ Ω)
       (W1p.ofTestFunctionₗ μ Ω p φ))
   have hφ := (ae_restrict_iff' Ω.isOpen.measurableSet).1 (testFunctionLp_apply_ae (mu := μ) p φ)
-  filter_upwards [W1p.value_localizeL_ae (μ := μ) (p := p) inf_le_right hψ hM
+  filter_upwards [W1p.value_localizeL_ae (μ := μ) (p := p) inf_le_right hψ
       (fun x hx => hψM x hx.1) (fun x hx => hgM x hx.1)
       (fun _ hx => ⟨hV hx, hx.1⟩) (W1p.restrictL inf_le_left (W1p.ofTestFunctionₗ μ Ω p φ)),
     ae_restrict_of_ae hrestrict, ae_restrict_of_ae hφ,
@@ -244,17 +244,17 @@ theorem W1p.restrictL_mem_w1p0Submodule_of_isCompact {V : Opens E} {K : Set E}
     (hK : IsCompact K) (hKV : K ⊆ V) {u : W1p μ Ω p}
     (hu : u ∈ w1p0Submodule μ Ω p) (hu0 : ∀ᵐ x ∂μ.restrict Ω, x ∉ K → W1p.value u x = 0) :
     W1p.restrictL (inf_le_left : Ω ⊓ V ≤ Ω) u ∈ w1p0Submodule μ (Ω ⊓ V) p := by
-  obtain ⟨ψ, M, hψ, -, hψ1, -, hψs, hM, hψM, hgM⟩ :=
+  obtain ⟨ψ, M, hψ, -, hψ1, -, hψs, -, hψM, hgM⟩ :=
     hK.exists_contDiff_cutoff_with_bounds V.isOpen hKV
   have hψK : ∀ x ∈ K, ψ x = 1 := fun x hx => interior_subset (hψ1 hx)
   -- Localizing `u` by `ψ`, which is one on `K`, changes nothing on `Ω ∩ V`.
-  have hmem := W1p.localizeL_restrictL_mem_w1p0Submodule (V := Ω ⊓ V) hψ hM
+  have hmem := W1p.localizeL_restrictL_mem_w1p0Submodule (V := Ω ⊓ V) hψ
     (fun x _ => hψM x) (fun x _ => hgM x) (fun _ hx => hx.1.1) (fun _ hx => ⟨hx.1, hψs hx.2⟩) hu
   convert hmem using 1
   refine W1p.ext_value (Lp.ext ?_)
   have hΩV : ((Ω ⊓ V : Opens E) : Set E) ⊆ (Ω ⊓ (Ω ⊓ V) : Opens E) := fun x hx => ⟨hx.1, hx⟩
   filter_upwards [W1p.value_restrictL_ae (inf_le_left : Ω ⊓ V ≤ Ω) u,
-    W1p.value_localizeL_ae (μ := μ) (p := p) (inf_le_right : Ω ⊓ (Ω ⊓ V) ≤ Ω ⊓ V) hψ hM
+    W1p.value_localizeL_ae (μ := μ) (p := p) (inf_le_right : Ω ⊓ (Ω ⊓ V) ≤ Ω ⊓ V) hψ
       (fun x _ => hψM x) (fun x _ => hgM x) (fun _ hx => ⟨hx.1.1, hx.1⟩)
       (W1p.restrictL (inf_le_left : Ω ⊓ (Ω ⊓ V) ≤ Ω) u),
     ae_restrict_of_ae_restrict_of_subset hΩV
@@ -295,15 +295,15 @@ theorem W1p.contDiffSMul_restrictL_mem_w1p0Submodule {W : Opens E}
       tsupport ψ ⊆ U → ∃ v : W1p0 μ Ω p,
         W1p.value (v : W1p μ Ω p) =ᵐ[μ.restrict Ω] fun x => ψ x * W1p.value u x)
     {ψ : E → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
-    (hψs : tsupport ψ ⊆ W) {N : ℝ} (hN : 0 ≤ N)
+    (hψs : tsupport ψ ⊆ W) {N : ℝ}
     (hψN : ∀ x, |ψ x| ≤ N) (hgradN : ∀ x, ‖∇ ψ x‖ ≤ N) :
-    W1p.contDiffSMul ψ hψ hN (fun x _ => hψN x) (fun x _ => hgradN x)
+    W1p.contDiffSMul ψ hψ (fun x _ => hψN x) (fun x _ => hgradN x)
       (W1p.restrictL (inf_le_left : Ω ⊓ W ≤ Ω) u) ∈ w1p0Submodule μ (Ω ⊓ W) p := by
   obtain ⟨v, hv⟩ := W1p.exists_w1p0_value_ae_eq_mul_restrictL hWU hu0 hψ hψc hψs
-  have heq : W1p.contDiffSMul ψ hψ hN (fun x _ => hψN x) (fun x _ => hgradN x)
+  have heq : W1p.contDiffSMul ψ hψ (fun x _ => hψN x) (fun x _ => hgradN x)
       (W1p.restrictL (inf_le_left : Ω ⊓ W ≤ Ω) u) = (v : W1p μ (Ω ⊓ W) p) := by
     refine W1p.ext_value (Lp.ext ?_)
-    filter_upwards [W1p.value_contDiffSMul_ae hψ hN (fun x _ => hψN x) (fun x _ => hgradN x)
+    filter_upwards [W1p.value_contDiffSMul_ae hψ (fun x _ => hψN x) (fun x _ => hgradN x)
       (W1p.restrictL (inf_le_left : Ω ⊓ W ≤ Ω) u), hv] with x h₁ h₂
     rw [h₁, h₂, smul_eq_mul]
   exact heq ▸ v.property
@@ -346,7 +346,7 @@ theorem W1p.exists_zeroBoundaryLocalization (hp : p ≠ (∞ : ℝ≥0∞)) {V :
     ∃ U : Opens E, μ U ≠ (∞ : ℝ≥0∞) ∧ V ⊆ U ∧
       ∃ T : W1p μ Ω p →L[ℝ] W1p0 μ U p,
         ∀ u, W1p.value (T u).val =ᵐ[μ.restrict V] W1p.value u := by
-  obtain ⟨ψ, M, hψ, -, hψ1, hψc, hψΩ, hM, hψM, hgM⟩ :=
+  obtain ⟨ψ, M, hψ, -, hψ1, hψc, hψΩ, -, hψM, hgM⟩ :=
     hVc.exists_contDiff_cutoff_with_bounds Ω.isOpen hVΩ
   obtain ⟨R, hR⟩ := (hVc.union hψc).isBounded.subset_ball (0 : E)
   let U : Opens E := Ω ⊓ ⟨ball 0 R, isOpen_ball⟩
@@ -354,13 +354,13 @@ theorem W1p.exists_zeroBoundaryLocalization (hp : p ≠ (∞ : ℝ≥0∞)) {V :
   have hVU : V ⊆ U := fun x hx ↦ ⟨hVΩ (subset_closure hx), hR (Or.inl (subset_closure hx))⟩
   let T : W1p μ Ω p →L[ℝ] W1p μ U p :=
     (W1p.restrictL inf_le_left).comp
-      (W1p.contDiffSMulL ψ hψ hM (fun x _ ↦ hψM x) (fun x _ ↦ hgM x))
+      (W1p.contDiffSMulL ψ hψ (fun x _ ↦ hψM x) (fun x _ ↦ hgM x))
   have hTval (u : W1p μ Ω p) :
       W1p.value (T u) =ᵐ[μ.restrict U] fun x ↦ ψ x * W1p.value u x := by
     filter_upwards [W1p.value_restrictL_ae (U := U) inf_le_left
-      (W1p.contDiffSMul ψ hψ hM (fun x _ ↦ hψM x) (fun x _ ↦ hgM x) u),
+      (W1p.contDiffSMul ψ hψ (fun x _ ↦ hψM x) (fun x _ ↦ hgM x) u),
       ae_restrict_of_ae_restrict_of_subset (show (U : Set E) ⊆ Ω from fun _ hx ↦ hx.1)
-        (W1p.value_contDiffSMul_ae hψ hM (fun x _ ↦ hψM x) (fun x _ ↦ hgM x) u)]
+        (W1p.value_contDiffSMul_ae hψ (fun x _ ↦ hψM x) (fun x _ ↦ hgM x) u)]
       with x h1 h2
     simpa only [T, ContinuousLinearMap.comp_apply, W1p.contDiffSMulL_apply, smul_eq_mul]
       using h1.trans h2

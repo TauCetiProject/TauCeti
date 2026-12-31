@@ -51,9 +51,12 @@ its finite Galois group (`TauCeti.AbsoluteRootData.galoisAction_factor`).
 * `TauCeti.AbsoluteRootData`: an absolute root datum of a reductive group.
 * `TauCeti.AbsoluteRootData.torusGaloisAction`: the Galois action on the absolute root datum of the
   torus.
-* `TauCeti.AbsoluteRootData.galoisAction`: the Galois action on the based root datum.
+* `TauCeti.AbsoluteRootData.galoisAction`: the Galois action on the based root datum, and
+  `TauCeti.AbsoluteRootData.basedGaloisAction`: the same action with values in the based
+  automorphisms.
 * `TauCeti.AbsoluteRootData.splittingAction`: the action of the Galois group of the splitting field
-  on the based root datum.
+  on the based root datum, and `TauCeti.AbsoluteRootData.basedSplittingAction`: the same action with
+  values in the based automorphisms.
 * `TauCeti.AbsoluteRootData.cocharacterEquiv`: the coweights are the cocharacters of the torus.
 * `TauCeti.AbsoluteRootData.characterMulEquiv`: the isomorphism between the characters of two tori
   attached to a linear equivalence of the weights.
@@ -71,6 +74,10 @@ its finite Galois group (`TauCeti.AbsoluteRootData.galoisAction_factor`).
   Borel subgroup over `k` containing the torus.
 * `TauCeti.AbsoluteRootData.galoisAction_factor`: the action factors through the Galois group of the
   splitting field.
+* `TauCeti.AbsoluteRootData.continuous_restrictSplittingField`: the restriction to the splitting
+  field is continuous for the Krull topology.
+* `TauCeti.AbsoluteRootData.restrictSplittingField_comp_surjective`: a homomorphism with dense range
+  to the absolute Galois group maps onto the Galois group of the splitting field.
 * `TauCeti.AbsoluteRootData.torusGaloisAction_eq_one_of_split_self`,
   `TauCeti.AbsoluteRootData.galoisAction_eq_one_of_split` and
   `TauCeti.AbsoluteRootData.splittingAction_eq_one_of_split`: the actions are trivial if the torus
@@ -140,9 +147,9 @@ namespace AbsoluteRootData
 
 attribute [instance] isReduced
 
-variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+variable {k : Type u} [Field k] {H H' : FiniteTypeCommHopfAlgCat.{u, u} k}
   {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X'] [AddCommGroup Y']
-  (D : AbsoluteRootData H ι X Y) (D' : AbsoluteRootData H ι' X' Y')
+  (D : AbsoluteRootData H ι X Y) (D' : AbsoluteRootData H' ι' X' Y')
 
 /-! ### The torus and its lattices -/
 
@@ -248,11 +255,11 @@ theorem characterEquiv_weightAction (σ : Field.absoluteGaloisGroup k) (x : X) :
     D.characterEquiv (D.weightAction σ x) = σ • D.characterEquiv x := by
   simp [weightAction]
 
-/-- A linear equivalence between the weights of two absolute root data, as an isomorphism between
-the characters of their tori. -/
+/-- A linear equivalence between the weights of two absolute root data, possibly of different
+groups, as an isomorphism between the characters of their tori. -/
 noncomputable def characterMulEquiv (g : X ≃ₗ[ℤ] X') :
     CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) ≃*
-      CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D'.torus) :=
+      CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H'.obj D'.torus) :=
   MulEquiv.toAdditive.symm (D.characterEquiv.symm.trans (g.trans D'.characterEquiv)).toAddEquiv
 
 /-- The isomorphism of characters attached to `g` sends the character of `x` to that of `g x`. -/
@@ -265,7 +272,7 @@ theorem characterMulEquiv_apply (g : X ≃ₗ[ℤ] X') (x : X) :
 to that of `g x`. -/
 theorem characterMulEquiv_eq_iff {g : X ≃ₗ[ℤ] X'}
     {u : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) ≃*
-      CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D'.torus)} :
+      CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H'.obj D'.torus)} :
     D.characterMulEquiv D' g = u ↔
       ∀ x, (D'.characterEquiv (g x)).toMul = u (D.characterEquiv x).toMul := by
   refine ⟨fun h x ↦ by rw [← h, characterMulEquiv_apply], fun h ↦ MulEquiv.ext fun χ ↦ ?_⟩
@@ -285,8 +292,9 @@ theorem characterMulEquiv_refl : D.characterMulEquiv D (.refl ℤ X) = .refl _ :
   (D.characterMulEquiv_eq_iff D).mpr fun x ↦ by simp
 
 /-- The isomorphism of characters attached to a composite is the composite. -/
-theorem characterMulEquiv_trans {ι'' X'' Y'' : Type*} [AddCommGroup X''] [AddCommGroup Y'']
-    (D'' : AbsoluteRootData H ι'' X'' Y'') (g : X ≃ₗ[ℤ] X') (g' : X' ≃ₗ[ℤ] X'') :
+theorem characterMulEquiv_trans {H'' : FiniteTypeCommHopfAlgCat.{u, u} k} {ι'' X'' Y'' : Type*}
+    [AddCommGroup X''] [AddCommGroup Y''] (D'' : AbsoluteRootData H'' ι'' X'' Y'')
+    (g : X ≃ₗ[ℤ] X') (g' : X' ≃ₗ[ℤ] X'') :
     D.characterMulEquiv D'' (g.trans g') =
       (D.characterMulEquiv D' g).trans (D'.characterMulEquiv D'' g') :=
   (D.characterMulEquiv_eq_iff D'').mpr fun x ↦ by simp
@@ -431,11 +439,22 @@ theorem torusGaloisAction_eq_one_of_split {K : Type u} [Field K] [Algebra k K]
 
 /-! ### The Galois action on the based root datum -/
 
-/-- **The Galois action on the based root datum**: the composite of the action on the root datum of
-the torus with the projection onto the automorphisms preserving the base, along the Weyl group. -/
-noncomputable def galoisAction : Field.absoluteGaloisGroup k →* D.rootDatum.Aut :=
+/-- The Galois action on the based root datum, with values in the based automorphisms: the composite
+of the action on the root datum of the torus with the projection onto the automorphisms preserving
+the base, along the Weyl group. -/
+noncomputable def basedGaloisAction : Field.absoluteGaloisGroup k →* D.base.basedAut :=
   have := D.finite_index
-  D.base.basedAut.subtype.comp (D.base.basedPart.comp D.torusGaloisAction)
+  D.base.basedPart.comp D.torusGaloisAction
+
+/-- **The Galois action on the based root datum**, with values in the automorphisms of the root
+datum. -/
+noncomputable def galoisAction : Field.absoluteGaloisGroup k →* D.rootDatum.Aut :=
+  D.base.basedAut.subtype.comp D.basedGaloisAction
+
+@[simp]
+theorem coe_basedGaloisAction_apply (σ : Field.absoluteGaloisGroup k) :
+    (D.basedGaloisAction σ : D.rootDatum.Aut) = D.galoisAction σ :=
+  (rfl)
 
 /-- The based action of `σ` is the based part of its action on the root datum of the torus. The
 instance argument is `TauCeti.AbsoluteRootData.finite_index`. -/
@@ -446,10 +465,8 @@ theorem galoisAction_apply [Finite ι] (σ : Field.absoluteGaloisGroup k) :
 
 /-- **The Galois action preserves the base.** -/
 theorem galoisAction_mem_basedAut (σ : Field.absoluteGaloisGroup k) :
-    D.galoisAction σ ∈ D.base.basedAut := by
-  have := D.finite_index
-  rw [galoisAction_apply]
-  exact SetLike.coe_mem _
+    D.galoisAction σ ∈ D.base.basedAut :=
+  D.coe_basedGaloisAction_apply σ ▸ SetLike.coe_mem _
 
 /-- **The based action of `σ` is the only automorphism preserving the base which agrees with the
 action on the characters of the torus up to the Weyl group.** -/
@@ -523,6 +540,14 @@ theorem restrictSplittingField_surjective : Function.Surjective D.restrictSplitt
   (AlgEquiv.restrictNormalHom_surjective (AlgebraicClosure k)).comp
     Field.absoluteGaloisGroup.toAlgEquiv.surjective
 
+/-- The restriction to the splitting field is continuous for the Krull topology. -/
+@[fun_prop]
+theorem continuous_restrictSplittingField : Continuous D.restrictSplittingField :=
+  -- By definition, the absolute Galois group carries the Krull topology of the automorphisms of the
+  -- algebraic closure, so `toAlgEquiv` is the identity map of one topological space.
+  have hid : Continuous (Field.absoluteGaloisGroup.toAlgEquiv (k := k)) := continuous_id
+  (InfiniteGalois.restrictNormalHom_continuous D.splittingField.toIntermediateField).comp hid
+
 /-- **The absolute Galois automorphisms fixing the splitting field act trivially** on the root datum
 of the torus. -/
 theorem ker_restrictSplittingField_le_ker_torusGaloisAction :
@@ -565,6 +590,48 @@ theorem splittingAction_mem_basedAut (τ : Gal(D.splittingField/k)) :
   rw [splittingAction_restrictSplittingField]
   exact D.galoisAction_mem_basedAut σ
 
+/-- **The action of the Galois group of the splitting field on the based root datum**, with values
+in the based automorphisms. -/
+noncomputable def basedSplittingAction : Gal(D.splittingField/k) →* D.base.basedAut :=
+  D.splittingAction.codRestrict _ D.splittingAction_mem_basedAut
+
+/-- Forgetting the base, the based action of the Galois group of the splitting field is
+`TauCeti.AbsoluteRootData.splittingAction`. -/
+@[simp]
+theorem coe_basedSplittingAction_apply (τ : Gal(D.splittingField/k)) :
+    (D.basedSplittingAction τ : D.rootDatum.Aut) = D.splittingAction τ :=
+  (rfl)
+
+/-- The Galois action with values in the based automorphisms factors through the Galois group of the
+splitting field. -/
+theorem basedGaloisAction_factor :
+    D.basedGaloisAction = D.basedSplittingAction.comp D.restrictSplittingField :=
+  MonoidHom.ext fun σ ↦ Subtype.ext <| by simp
+
+/-- The based action of the restriction of `σ` to the splitting field is the based action of `σ`. -/
+@[simp]
+theorem basedSplittingAction_restrictSplittingField (σ : Field.absoluteGaloisGroup k) :
+    D.basedSplittingAction (D.restrictSplittingField σ) = D.basedGaloisAction σ :=
+  (DFunLike.congr_fun D.basedGaloisAction_factor σ).symm
+
+/-- A homomorphism with dense range to the absolute Galois group, for example from a Weil group,
+maps onto the Galois group of the splitting field. -/
+theorem restrictSplittingField_comp_surjective {W : Type*} [Group W]
+    {f : W →* Field.absoluteGaloisGroup k} (hf : DenseRange f) :
+    Function.Surjective (D.restrictSplittingField.comp f) :=
+  denseRange_discrete.mp <| by
+    rw [MonoidHom.coe_comp]
+    exact D.restrictSplittingField_surjective.denseRange.comp hf D.continuous_restrictSplittingField
+
+/-- The Galois action has the same kernel if its values are taken in the based automorphisms. -/
+@[simp]
+theorem ker_basedGaloisAction : D.basedGaloisAction.ker = D.galoisAction.ker := by
+  rw [galoisAction, MonoidHom.ker_comp_of_injective _ _ D.base.basedAut.subtype_injective]
+
+/-- The Galois action with values in the based automorphisms has finite image. -/
+instance finite_range_basedGaloisAction : Finite D.basedGaloisAction.range :=
+  D.basedGaloisAction_factor ▸ MonoidHom.finite_range_comp _ _
+
 /-- The Galois action on the based root datum has finite image. -/
 instance finite_range_galoisAction : Finite D.galoisAction.range :=
   D.galoisAction_factor ▸ MonoidHom.finite_range_comp _ _
@@ -572,13 +639,8 @@ instance finite_range_galoisAction : Finite D.galoisAction.range :=
 /-- The Galois action on the based root datum has open kernel. -/
 theorem isOpen_ker_galoisAction :
     IsOpen (D.galoisAction.ker : Set (Field.absoluteGaloisGroup k)) := by
-  -- By definition, the absolute Galois group carries the Krull topology of the automorphisms of the
-  -- algebraic closure, so `toAlgEquiv` is the identity map of one topological space.
-  have hid : Continuous (Field.absoluteGaloisGroup.toAlgEquiv (k := k)) := continuous_id
-  have hcont : Continuous D.restrictSplittingField :=
-    (InfiniteGalois.restrictNormalHom_continuous D.splittingField.toIntermediateField).comp hid
   rw [D.galoisAction_factor, ← MonoidHom.comap_ker]
-  exact (isOpen_discrete _).preimage hcont
+  exact (isOpen_discrete _).preimage D.continuous_restrictSplittingField
 
 /-! ### The dual action -/
 
