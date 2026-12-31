@@ -7,38 +7,40 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.Hankel
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryGrowth
+import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 
 /-!
 # Hankel's expansions of `J_ν` and `Y_ν` for large argument
 
 Put `ω = z - νπ/2 - π/4` and let `a_k(ν)` be Hankel's coefficients `TauCeti.hankelCoeff ν k`.
-For every complex order `ν`, every `N` and every `δ > 0`, as `z → ∞` in `|arg z| ≤ π/2 - δ`,
+For every complex order `ν`, every `δ > 0` and all `r` and `s`, as `z → ∞` in `|arg z| ≤ π - δ`,
 
 ```text
-J_ν(z) = (2/(πz))^{1/2} (cos ω ∑_{k < (N+1)/2} (-1)ᵏ a_{2k}(ν) z^{-2k}
-            - sin ω ∑_{k < N/2} (-1)ᵏ a_{2k+1}(ν) z^{-2k-1}) + O(e^{|Im z|} |z|^{-N-1/2}),
-Y_ν(z) = (2/(πz))^{1/2} (sin ω ∑_{k < (N+1)/2} (-1)ᵏ a_{2k}(ν) z^{-2k}
-            + cos ω ∑_{k < N/2} (-1)ᵏ a_{2k+1}(ν) z^{-2k-1}) + O(e^{|Im z|} |z|^{-N-1/2})
+J_ν(z) = (2/(πz))^{1/2} (cos ω ∑_{k < r} (-1)ᵏ a_{2k}(ν) z^{-2k}
+            - sin ω ∑_{k < s} (-1)ᵏ a_{2k+1}(ν) z^{-2k-1}) + O(e^{|Im z|} |z|^{-N-1/2}),
+Y_ν(z) = (2/(πz))^{1/2} (sin ω ∑_{k < r} (-1)ᵏ a_{2k}(ν) z^{-2k}
+            + cos ω ∑_{k < s} (-1)ᵏ a_{2k+1}(ν) z^{-2k-1}) + O(e^{|Im z|} |z|^{-N-1/2})
 ```
 
-(DLMF 10.17.3 and 10.17.4). The two sums together hold the first `N` coefficients `a_0, …,
-a_{N-1}`, the even ones in the first sum and the odd ones in the second. The expansions follow
+(DLMF 10.17.3 and 10.17.4), where `N = min(2r, 2s + 1)` is the index of the first coefficient that
+one of the two sums omits. The expansions follow
 from those of the Hankel functions, `Complex.isBigO_hankelH1_sub_sum` and
 `Complex.isBigO_hankelH2_sub_sum`, by the connection formulas `J_ν = (H⁽¹⁾_ν + H⁽²⁾_ν)/2` and
 `Y_ν = (H⁽¹⁾_ν - H⁽²⁾_ν)/(2i)` (DLMF 10.4.4). The sector is the intersection of the sectors of
-the two Hankel expansions available here; DLMF states the expansions in `|ph z| ≤ π - δ`. The
-envelope `e^{|Im z|}` dominates both `|e^{iω}|` and `|e^{-iω}|` up to the constant factor
-`e^{π |Im ν|/2}`.
+the two Hankel expansions. The envelope `e^{|Im z|}` dominates both `|e^{iω}|` and `|e^{-iω}|` up
+to the constant factor `e^{π |Im ν|/2}`.
 
-On the positive axis the bound is `O(x^{-N-1/2})`, and `N = 1` gives the leading forms
+On the positive axis the two sums are taken with `r = (N+1)/2` and `s = N/2`, which hold the first
+`N` coefficients, the bound is `O(x^{-N-1/2})`, and `N = 1` gives the leading forms
 `J_ν(x) = (2/(πx))^{1/2} cos ω + O(x^{-3/2})` and `Y_ν(x) = (2/(πx))^{1/2} sin ω + O(x^{-3/2})`
 as `x → +∞` (DLMF 10.7.8).
 
 ## Main results
 
 * `Complex.isBigO_besselJ_sub_sum`, `Complex.isBigO_besselY_sub_sum`: the expansions in
-  `|arg z| ≤ π/2 - δ` (DLMF 10.17.3, 10.17.4).
+  `|arg z| ≤ π - δ` (DLMF 10.17.3, 10.17.4).
 * `Complex.isBigO_besselJ_ofReal_sub_sum`, `Complex.isBigO_besselY_ofReal_sub_sum`: the same on
   the positive axis, with the bounds as powers of `x`.
 * `Complex.isBigO_besselJ_ofReal_sub_cos`, `Complex.isBigO_besselY_ofReal_sub_sin`: the leading
@@ -119,62 +121,136 @@ private theorem besselY_sub_eq (ν z : ℂ) (N : ℕ) :
   field_simp
   linear_combination (-(1 : ℂ)) * hY
 
+/-! ### The further terms -/
+
+/-- Passing from the balanced truncation at `N = min(2r, 2s + 1)` to arbitrary orders `r` and `s`
+of the two sums: the further terms are of the order of the remainder when their multipliers `f`
+and `g` are `O(e^{|Im z|})`. -/
+private theorem isBigO_sub_prefactor_mul_add (ν : ℂ) {l : Filter ℂ} (hl : l ≤ cobounded ℂ)
+    {F f g : ℂ → ℂ} (hf : f =O[l] fun z ↦ Real.exp |z.im|)
+    (hg : g =O[l] fun z ↦ Real.exp |z.im|) (r s : ℕ)
+    (h : (fun z ↦ F z - (2 / (π * z)) ^ (1 / 2 : ℂ) *
+        (f z * ∑ k ∈ range ((min (2 * r) (2 * s + 1) + 1) / 2),
+            (-1) ^ k * hankelCoeff ν (2 * k) / z ^ (2 * k) +
+          g z * ∑ k ∈ range (min (2 * r) (2 * s + 1) / 2),
+            (-1) ^ k * hankelCoeff ν (2 * k + 1) / z ^ (2 * k + 1)))
+      =O[l] fun z ↦ Real.exp |z.im| * ‖z‖ ^ (-((min (2 * r) (2 * s + 1) : ℕ) : ℝ) - 1 / 2)) :
+    (fun z ↦ F z - (2 / (π * z)) ^ (1 / 2 : ℂ) *
+        (f z * ∑ k ∈ range r, (-1) ^ k * hankelCoeff ν (2 * k) / z ^ (2 * k) +
+          g z * ∑ k ∈ range s, (-1) ^ k * hankelCoeff ν (2 * k + 1) / z ^ (2 * k + 1)))
+      =O[l] fun z ↦ Real.exp |z.im| * ‖z‖ ^ (-((min (2 * r) (2 * s + 1) : ℕ) : ℝ) - 1 / 2) := by
+  set N := min (2 * r) (2 * s + 1) with _hN
+  have hr : (N + 1) / 2 ≤ r := by omega
+  have hs : N / 2 ≤ s := by omega
+  have hP : (fun z : ℂ ↦ (2 / (π * z)) ^ (1 / 2 : ℂ)) =O[l] fun z ↦ ‖z‖ ^ (-(1 / 2) : ℝ) :=
+    IsBigO.of_bound ((2 / π) ^ (1 / 2 : ℝ)) (Eventually.of_forall fun z ↦ by
+      rw [norm_two_div_pi_mul_cpow_one_half, Real.norm_of_nonneg (by positivity)])
+  have hS := (isBigO_sum_div_pow_cobounded (c := fun k ↦ (-1) ^ k * hankelCoeff ν (2 * k))
+    (e := fun k ↦ 2 * k) (t := Ico ((N + 1) / 2) r) (N := N)
+    fun k hk ↦ by have := (mem_Ico.1 hk).1; omega).mono hl
+  have hT := (isBigO_sum_div_pow_cobounded (c := fun k ↦ (-1) ^ k * hankelCoeff ν (2 * k + 1))
+    (e := fun k ↦ 2 * k + 1) (t := Ico (N / 2) s) (N := N)
+    fun k hk ↦ by have := (mem_Ico.1 hk).1; omega).mono hl
+  refine (h.sub ((hP.mul ((hf.mul hS).add (hg.mul hT))).congr' .rfl ?_)).congr_left fun z ↦ ?_
+  · filter_upwards [hl (eventually_ne_cobounded (0 : ℂ))] with z hz
+    rw [show -(N : ℝ) - 1 / 2 = -(1 / 2) + -(N : ℝ) by ring,
+      Real.rpow_add (norm_pos_iff.2 hz)]
+    ring
+  · rw [← sum_range_add_sum_Ico _ hr, ← sum_range_add_sum_Ico _ hs]
+    ring
+
 /-! ### The expansions in the sector -/
 
 /-- The two Hankel expansions, both bounded by the envelope `e^{|Im z|} |z|^{-N-1/2}` in
-`|arg z| ≤ π/2 - δ`. -/
+`|arg z| ≤ π - δ`. -/
 private theorem isBigO_hankelH1_hankelH2_sub_sum (ν : ℂ) {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
     ((fun z ↦ hankelH1 ν z - (2 / (π * z)) ^ (1 / 2 : ℂ) * cexp (I * (z - ν * π / 2 - π / 4)) *
         ∑ k ∈ range N, I ^ k * hankelCoeff ν k / z ^ k)
-      =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π / 2 - δ}]
+      =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}]
       fun z ↦ Real.exp |z.im| * ‖z‖ ^ (-(N : ℝ) - 1 / 2)) ∧
     ((fun z ↦ hankelH2 ν z - (2 / (π * z)) ^ (1 / 2 : ℂ) * cexp (-I * (z - ν * π / 2 - π / 4)) *
         ∑ k ∈ range N, (-I) ^ k * hankelCoeff ν k / z ^ k)
-      =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π / 2 - δ}]
+      =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}]
       fun z ↦ Real.exp |z.im| * ‖z‖ ^ (-(N : ℝ) - 1 / 2)) := by
   have hsub (s : ℂ) (z : ℂ) : s * (z - ν * π / 2 - π / 4) = s * (z - (ν * π / 2 + π / 4)) := by
     rw [sub_sub]
   refine ⟨((isBigO_hankelH1_sub_sum ν hδ N).mono (inf_le_inf_left _ (principal_mono.2 ?_))).trans
     ?_, ((isBigO_hankelH2_sub_sum ν hδ N).mono (inf_le_inf_left _ (principal_mono.2 ?_))).trans ?_⟩
-  · intro z (hz : |arg z| ≤ π / 2 - δ)
+  · intro z (hz : |arg z| ≤ π - δ)
     have := abs_le.1 hz
     exact ⟨by linarith, by linarith [Real.pi_pos]⟩
   · simpa only [hsub, I_im, abs_one, one_mul] using
       (isBigO_cexp_mul_sub (s := I) I_re _).norm_left.mul (isBigO_refl _ _)
-  · intro z (hz : |arg z| ≤ π / 2 - δ)
+  · intro z (hz : |arg z| ≤ π - δ)
     exact (abs_le.1 hz).2
   · simpa only [hsub, neg_im, I_im, abs_neg, abs_one, one_mul] using
       (isBigO_cexp_mul_sub (s := -I) (by simp) _).norm_left.mul (isBigO_refl _ _)
 
 /-- **Hankel's expansion of `J_ν`** (DLMF 10.17.3): for every complex order `ν`, every `δ > 0`
-and every `N`, as `z → ∞` in `|arg z| ≤ π/2 - δ`, with `ω = z - νπ/2 - π/4`,
-`J_ν(z) - (2/(πz))^{1/2} (cos ω ∑_{k < (N+1)/2} (-1)ᵏ a_{2k}(ν) z^{-2k}
-- sin ω ∑_{k < N/2} (-1)ᵏ a_{2k+1}(ν) z^{-2k-1}) = O(e^{|Im z|} |z|^{-N-1/2})`. -/
-theorem isBigO_besselJ_sub_sum (ν : ℂ) {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
+and all truncation orders `r` and `s` of the two sums, as `z → ∞` in `|arg z| ≤ π - δ`, with
+`ω = z - νπ/2 - π/4`,
+`J_ν(z) - (2/(πz))^{1/2} (cos ω ∑_{k < r} (-1)ᵏ a_{2k}(ν) z^{-2k}
+- sin ω ∑_{k < s} (-1)ᵏ a_{2k+1}(ν) z^{-2k-1}) = O(e^{|Im z|} |z|^{-min(2r, 2s+1)-1/2})`. -/
+theorem isBigO_besselJ_sub_sum (ν : ℂ) {δ : ℝ} (hδ : 0 < δ) (r s : ℕ) :
     (fun z ↦ besselJ ν z - (2 / (π * z)) ^ (1 / 2 : ℂ) *
         (cos (z - ν * π / 2 - π / 4) *
-            ∑ k ∈ range ((N + 1) / 2), (-1) ^ k * hankelCoeff ν (2 * k) / z ^ (2 * k) -
+            ∑ k ∈ range r, (-1) ^ k * hankelCoeff ν (2 * k) / z ^ (2 * k) -
           sin (z - ν * π / 2 - π / 4) *
-            ∑ k ∈ range (N / 2), (-1) ^ k * hankelCoeff ν (2 * k + 1) / z ^ (2 * k + 1)))
-      =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π / 2 - δ}]
-      fun z ↦ Real.exp |z.im| * ‖z‖ ^ (-(N : ℝ) - 1 / 2) := by
-  obtain ⟨h₁, h₂⟩ := isBigO_hankelH1_hankelH2_sub_sum ν hδ N
-  simpa only [besselJ_sub_eq] using (h₁.add h₂).const_mul_left 2⁻¹
+            ∑ k ∈ range s, (-1) ^ k * hankelCoeff ν (2 * k + 1) / z ^ (2 * k + 1)))
+      =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}]
+      fun z ↦ Real.exp |z.im| * ‖z‖ ^ (-((min (2 * r) (2 * s + 1) : ℕ) : ℝ) - 1 / 2) := by
+  obtain ⟨h₁, h₂⟩ := isBigO_hankelH1_hankelH2_sub_sum ν hδ (min (2 * r) (2 * s + 1))
+  have h : (fun z ↦ besselJ ν z - (2 / (π * z)) ^ (1 / 2 : ℂ) *
+      (cos (z - ν * π / 2 - π / 4) *
+          ∑ k ∈ range ((min (2 * r) (2 * s + 1) + 1) / 2),
+            (-1) ^ k * hankelCoeff ν (2 * k) / z ^ (2 * k) -
+        sin (z - ν * π / 2 - π / 4) *
+          ∑ k ∈ range (min (2 * r) (2 * s + 1) / 2),
+            (-1) ^ k * hankelCoeff ν (2 * k + 1) / z ^ (2 * k + 1)))
+      =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}]
+      fun z ↦ Real.exp |z.im| * ‖z‖ ^ (-((min (2 * r) (2 * s + 1) : ℕ) : ℝ) - 1 / 2) := by
+    simpa only [besselJ_sub_eq] using (h₁.add h₂).const_mul_left 2⁻¹
+  have hcos : (fun z ↦ cos (z - ν * π / 2 - π / 4))
+      =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}] fun z ↦ Real.exp |z.im| := by
+    simpa only [sub_sub] using isBigO_cos_sub (ν * π / 2 + π / 4)
+  have hsin : (fun z ↦ sin (z - ν * π / 2 - π / 4))
+      =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}] fun z ↦ Real.exp |z.im| := by
+    simpa only [sub_sub] using isBigO_sin_sub (ν * π / 2 + π / 4)
+  simpa only [neg_mul, ← sub_eq_add_neg] using
+    isBigO_sub_prefactor_mul_add ν inf_le_left hcos hsin.neg_left r s
+      (by simpa only [neg_mul, ← sub_eq_add_neg] using h)
 
 /-- **Hankel's expansion of `Y_ν`** (DLMF 10.17.4): for every complex order `ν`, every `δ > 0`
-and every `N`, as `z → ∞` in `|arg z| ≤ π/2 - δ`, with `ω = z - νπ/2 - π/4`,
-`Y_ν(z) - (2/(πz))^{1/2} (sin ω ∑_{k < (N+1)/2} (-1)ᵏ a_{2k}(ν) z^{-2k}
-+ cos ω ∑_{k < N/2} (-1)ᵏ a_{2k+1}(ν) z^{-2k-1}) = O(e^{|Im z|} |z|^{-N-1/2})`. -/
-theorem isBigO_besselY_sub_sum (ν : ℂ) {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
+and all truncation orders `r` and `s` of the two sums, as `z → ∞` in `|arg z| ≤ π - δ`, with
+`ω = z - νπ/2 - π/4`,
+`Y_ν(z) - (2/(πz))^{1/2} (sin ω ∑_{k < r} (-1)ᵏ a_{2k}(ν) z^{-2k}
++ cos ω ∑_{k < s} (-1)ᵏ a_{2k+1}(ν) z^{-2k-1}) = O(e^{|Im z|} |z|^{-min(2r, 2s+1)-1/2})`. -/
+theorem isBigO_besselY_sub_sum (ν : ℂ) {δ : ℝ} (hδ : 0 < δ) (r s : ℕ) :
     (fun z ↦ besselY ν z - (2 / (π * z)) ^ (1 / 2 : ℂ) *
         (sin (z - ν * π / 2 - π / 4) *
-            ∑ k ∈ range ((N + 1) / 2), (-1) ^ k * hankelCoeff ν (2 * k) / z ^ (2 * k) +
+            ∑ k ∈ range r, (-1) ^ k * hankelCoeff ν (2 * k) / z ^ (2 * k) +
           cos (z - ν * π / 2 - π / 4) *
-            ∑ k ∈ range (N / 2), (-1) ^ k * hankelCoeff ν (2 * k + 1) / z ^ (2 * k + 1)))
-      =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π / 2 - δ}]
-      fun z ↦ Real.exp |z.im| * ‖z‖ ^ (-(N : ℝ) - 1 / 2) := by
-  obtain ⟨h₁, h₂⟩ := isBigO_hankelH1_hankelH2_sub_sum ν hδ N
-  simpa only [besselY_sub_eq] using (h₁.sub h₂).const_mul_left (2 * I)⁻¹
+            ∑ k ∈ range s, (-1) ^ k * hankelCoeff ν (2 * k + 1) / z ^ (2 * k + 1)))
+      =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}]
+      fun z ↦ Real.exp |z.im| * ‖z‖ ^ (-((min (2 * r) (2 * s + 1) : ℕ) : ℝ) - 1 / 2) := by
+  obtain ⟨h₁, h₂⟩ := isBigO_hankelH1_hankelH2_sub_sum ν hδ (min (2 * r) (2 * s + 1))
+  have h : (fun z ↦ besselY ν z - (2 / (π * z)) ^ (1 / 2 : ℂ) *
+      (sin (z - ν * π / 2 - π / 4) *
+          ∑ k ∈ range ((min (2 * r) (2 * s + 1) + 1) / 2),
+            (-1) ^ k * hankelCoeff ν (2 * k) / z ^ (2 * k) +
+        cos (z - ν * π / 2 - π / 4) *
+          ∑ k ∈ range (min (2 * r) (2 * s + 1) / 2),
+            (-1) ^ k * hankelCoeff ν (2 * k + 1) / z ^ (2 * k + 1)))
+      =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}]
+      fun z ↦ Real.exp |z.im| * ‖z‖ ^ (-((min (2 * r) (2 * s + 1) : ℕ) : ℝ) - 1 / 2) := by
+    simpa only [besselY_sub_eq] using (h₁.sub h₂).const_mul_left (2 * I)⁻¹
+  have hcos : (fun z ↦ cos (z - ν * π / 2 - π / 4))
+      =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}] fun z ↦ Real.exp |z.im| := by
+    simpa only [sub_sub] using isBigO_cos_sub (ν * π / 2 + π / 4)
+  have hsin : (fun z ↦ sin (z - ν * π / 2 - π / 4))
+      =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}] fun z ↦ Real.exp |z.im| := by
+    simpa only [sub_sub] using isBigO_sin_sub (ν * π / 2 + π / 4)
+  exact isBigO_sub_prefactor_mul_add ν inf_le_left hsin hcos r s h
 
 /-! ### The positive real axis -/
 

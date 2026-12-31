@@ -39,6 +39,11 @@ isolated point into the triangle.
   relational structure, isomorphisms between finite substructures extend to automorphisms.
 * `FirstOrder.Language.IsUltrahomogeneous.quotientFixingSubgroupEquiv_smul`: the equivalence between
   cosets and embeddings is equivariant.
+* `FirstOrder.Language.isUltrahomogeneous_iff_forall_exists_mem_autGroup_eqOn`: conversely, a
+  relational structure in which isomorphisms between finite substructures extend to automorphisms is
+  ultrahomogeneous.
+* `FirstOrder.Language.isUltrahomogeneous_sum_iff`: expanding a relational structure by a language
+  without symbols does not change ultrahomogeneity.
 
 ## References
 
@@ -124,5 +129,41 @@ theorem quotientFixingSubgroupEquiv_smul (hM : L.IsUltrahomogeneous M) {s : Set 
       quotientFixingSubgroupEquiv_mk, mul_smul]
 
 end IsUltrahomogeneous
+
+/-- **Ultrahomogeneity by finite partial automorphisms.** A relational structure `M` is
+ultrahomogeneous if and only if every map that is injective on a finite set `s` and preserves and
+reflects the relations on `s` agrees on `s` with an automorphism of `M`. -/
+theorem isUltrahomogeneous_iff_forall_exists_mem_autGroup_eqOn [L.IsRelational] :
+    L.IsUltrahomogeneous M ↔ ∀ s : Set M, s.Finite → ∀ f : M → M, Set.InjOn f s →
+      (∀ {n} (R : L.Relations n) (x : Fin n → M), (∀ i, x i ∈ s) →
+        (RelMap R (f ∘ x) ↔ RelMap R x)) → ∃ σ ∈ L.autGroup M, Set.EqOn σ f s := by
+  refine ⟨fun hM s hs f hf hrel => hM.exists_mem_autGroup_eqOn hs hf hrel, fun h S hS f => ?_⟩
+  classical
+  -- extend `f` by the identity outside `S`
+  let F : M → M := fun x => if hx : x ∈ S then f ⟨x, hx⟩ else x
+  have hF (x : S) : F x = f x := by simp [F]
+  have := hS.finite
+  obtain ⟨σ, hσ, hσF⟩ := h S (Set.toFinite _) F
+    (fun x hx y hy hxy => by
+      simpa using f.injective ((hF ⟨x, hx⟩).symm.trans (hxy.trans (hF ⟨y, hy⟩))))
+    fun R x hx => by
+      have hFx : F ∘ x = f ∘ fun i => ⟨x i, hx i⟩ := funext fun i => hF ⟨x i, hx i⟩
+      rw [hFx, f.map_rel, ← S.subtype.map_rel]
+      simp only [Substructure.coe_subtype, Function.comp_def]
+  refine ⟨autGroupEquiv L M ⟨σ, hσ⟩, Embedding.ext fun x => ?_⟩
+  simpa [hF] using (hσF x.property).symm
+
+/-- Expanding a relational structure by a language without symbols, such as `Language.empty`, does
+not change ultrahomogeneity. -/
+theorem isUltrahomogeneous_sum_iff {L' : Language} [L'.Structure M] [L.IsRelational]
+    [L.IsAlgebraic] [L'.IsRelational] :
+    (L.sum L').IsUltrahomogeneous M ↔ L'.IsUltrahomogeneous M := by
+  simp only [isUltrahomogeneous_iff_forall_exists_mem_autGroup_eqOn, autGroup_sum, autGroup_eq_top,
+    top_inf_eq]
+  refine forall₄_congr fun s _ f _ => imp_congr_left ⟨fun h n R x hx => ?_, fun h n R x hx => ?_⟩
+  · simpa only [relMap_sumInr] using h (.inr R) x hx
+  · rcases R with R | R
+    · exact isEmptyElim R
+    · simpa only [relMap_sumInr] using h R x hx
 
 end FirstOrder.Language

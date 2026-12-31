@@ -22,6 +22,8 @@ This file proves the following facts about submodules and localized modules:
   exactly when `f x` does.
 * `Submodule.localized'_one`: the localization of the image of `A` in an algebra `B` is the image
   of the localized base ring `A'` in the localized algebra `B'`.
+* `Submodule.map_mem_span_image_iff`: the image of an element `m` in the localization lies in the
+  span of the image of a submodule exactly when a denominator multiple of `m` lies in the submodule.
 * `Submodule.isTorsion'_quotient_iff_localized'_eq_top`: a submodule spans after localization
   exactly when its quotient is torsion for the denominators.
 * `Submodule.isTorsion'_quotient_sup_iff`: the corresponding criterion for the sum of two
@@ -299,6 +301,14 @@ theorem map_mem_localized'_iff (N : Submodule R M) (p : Submonoid R)
     [IsLocalization p S] (f : M →ₗ[R] M') [IsLocalizedModule p f] (m : M) :
     f m ∈ N.localized' S p f ↔ ∃ t : p, (t : R) • m ∈ N := by
   rw [← IsLocalizedModule.mk'_one p f m, mk'_mem_localized'_iff S]
+
+/-- **Clearing denominators in a span.** The image of `m` in the localization `M'` is an `S`-linear
+combination of images of elements of `N` if and only if an element of `p` multiplies `m` into
+`N`. -/
+theorem map_mem_span_image_iff (N : Submodule R M) (p : Submonoid R)
+    [IsLocalization p S] (f : M →ₗ[R] M') [IsLocalizedModule p f] {m : M} :
+    f m ∈ span S (f '' N) ↔ ∃ t : p, (t : R) • m ∈ N := by
+  rw [← localized'_eq_span S p f, map_mem_localized'_iff]
 
 section Comap
 

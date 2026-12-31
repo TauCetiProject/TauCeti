@@ -164,6 +164,21 @@ theorem trace_transpose_mul_self_eq_zero_iff [Ring R] [LinearOrder R] [IsStrictO
     {A : Matrix m n R} : (Aᵀ * A).trace = 0 ↔ A = 0 := by
   rw [← vec_dotProduct_vec, dotProduct_self_eq_zero, vec_eq_zero_iff]
 
+/-- Scaling a matrix scales the sum of its squared entries by the square of the scalar. -/
+theorem sum_sum_smul_sq [CommSemiring R] (A : Matrix m n R) (r : R) :
+    ∑ i, ∑ j, (r • A) i j ^ 2 = r ^ 2 * ∑ i, ∑ j, A i j ^ 2 := by
+  simp only [Matrix.smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum]
+
+/-- The sum of the squared entries of a nonzero matrix is positive. -/
+theorem sum_sum_sq_pos [Semiring R] [LinearOrder R] [IsStrictOrderedRing R] [ExistsAddOfLE R]
+    (A : Matrix m n R) (hA : A ≠ 0) : 0 < ∑ i, ∑ j, A i j ^ 2 := by
+  obtain ⟨i, j, hij⟩ : ∃ i j, A i j ≠ 0 := by
+    by_contra! h
+    exact hA (Matrix.ext h)
+  exact Finset.sum_pos' (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
+    ⟨i, Finset.mem_univ _, Finset.sum_pos' (fun _ _ ↦ sq_nonneg _)
+      ⟨j, Finset.mem_univ _, sq_pos_of_ne_zero hij⟩⟩
+
 /-- Applying the congruence `A ↦ O A Oᵀ` to both arguments, for a matrix `O` with
 orthonormal columns, `Oᵀ * O = 1`, preserves the trace pairing. This applies to every
 orthogonal matrix, reflections included, through `Matrix.mem_orthogonalGroup_iff'`. -/
@@ -182,6 +197,14 @@ theorem trace_transpose_mul_mul_right_of_mul_transpose_eq_one [Fintype l] [Decid
     ((A * O)ᵀ * (B * O)).trace = (Aᵀ * B).trace := by
   rw [transpose_mul, Matrix.mul_assoc, trace_mul_comm, Matrix.mul_assoc, Matrix.mul_assoc, hO,
     Matrix.mul_one]
+
+/-- Right multiplication by a matrix with orthonormal rows preserves the sum of the
+squared entries. -/
+theorem sum_sum_sq_mul_of_mul_transpose_eq_one [Fintype l] [DecidableEq n] [CommSemiring R]
+    (A : Matrix m n R) {O : Matrix n l R} (hO : O * Oᵀ = 1) :
+    ∑ i, ∑ j, (A * O) i j ^ 2 = ∑ i, ∑ j, A i j ^ 2 := by
+  simp_rw [sq, ← trace_transpose_mul_eq_sum]
+  exact trace_transpose_mul_mul_right_of_mul_transpose_eq_one hO A A
 
 /-- **The Procrustes identity.** For a matrix `Q` with orthonormal rows, `Q * Qᵀ = 1`, in particular
 for an orthogonal matrix, the sum of the squared entries of `B - A Q` is the sum for `B` plus the

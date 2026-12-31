@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
 public import TauCeti.Analysis.Sobolev.GraphStep.Convergence
-import TauCeti.Algebra.Star.Unitary.Basic
-import TauCeti.Analysis.PDE.YangMills.LieAlgebraValued
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RetractionApproximation
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.RetractionApproximation
 import TauCeti.Geometry.Lie.Subgroup.Unitary.NearestPoint
+import TauCeti.Geometry.Lie.Subgroup.Unitary.TangentSpace
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.Topology.Sets.Opens
 
@@ -180,14 +179,9 @@ theorem MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieAlgebra (h : G.MemWkpLoc 1 p
   rw [hinv]
   refine G.matrixLieAlgebra.toSubmodule.isClosed_of_finiteDimensional.mem_of_tendsto hlim
     (.of_forall fun j => ?_)
-  obtain ⟨g', -, hgx⟩ := hG (a (b j)) x hxy
-  -- The smooth result is stated for the operator norm; `fderiv` depends only on the topology.
-  have hmem : fderiv ℝ (O' (a (b j))) x v * star (O' (a (b j)) x) ∈ G.matrixLieAlgebra := by
-    open scoped Matrix.Norms.Operator in
-    have h := TauCeti.rightMaurerCartan_mem_matrixLieAlgebra
-      (eventually_of_mem ((U y).isOpen.mem_nhds hxy) (hG (a (b j)))) v
-    rwa [TauCeti.rightMaurerCartan_apply, ← hgx, Unitary.ringInverse_coe, hgx] at h
-  rwa [hfx]
+  rw [hfx]
+  exact fderiv_apply_mul_star_mem_matrixLieAlgebra
+    (eventually_of_mem ((U y).isOpen.mem_nhds hxy) (hG (a (b j)))) v
 
 /-- **The left Maurer–Cartan form is `𝔤`-valued.** For `p ≥ d`, let `O ∈ G^{1,p}_loc(Ω)` have weak
 derivative `D`. For almost every `x ∈ Ω`, the matrices `(O x)⁻¹ (D x v)` lie in the Lie algebra of

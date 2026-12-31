@@ -34,6 +34,8 @@ Weber's equation and its oscillatory form.
 * `Complex.exp_pi_mul_I_div_four_eq_I_mul_exp_neg_pi_mul_I_div_four`:
   `exp (π i / 4) = i exp (-π i / 4)`;
 * `Complex.conj_exp_neg_pi_mul_I_div_four`: `conj (exp (-π i / 4)) = exp (π i / 4)`;
+* `TauCeti.sign_mul_I_sq`, `TauCeti.abs_sign_mul_pi_div_two`: for a sign `s = ±1`,
+  `(s i) ^ 2 = -1` and `|s π / 2| = π / 2`;
 * `TauCeti.exp_sign_mul_pi_div_two_mul_I`, `TauCeti.exp_sign_mul_pi_div_four_mul_I`: for a sign
   `s = ±1`, `exp (s (π / 2) i) = s i` and `exp (s (π / 4) i) = (1 + s i) / √2`;
 * `Complex.exp_two_pi_mul_I_div_three`, `Complex.exp_neg_two_pi_mul_I_div_three`:
@@ -308,6 +310,14 @@ end Complex
 namespace TauCeti
 
 open Complex
+
+/-- For a sign `s = ±1`, `(s i)² = −1`. -/
+theorem sign_mul_I_sq {s : ℂ} (hs : s = 1 ∨ s = -1) : (s * I) ^ 2 = -1 := by
+  rcases hs with rfl | rfl <;> simp
+
+/-- For a sign `s = ±1`, `|s π/2| = π/2`. -/
+theorem abs_sign_mul_pi_div_two {s : ℝ} (hs : s = 1 ∨ s = -1) : |s * π / 2| = π / 2 := by
+  rcases hs with rfl | rfl <;> norm_num [abs_div, abs_of_pos Real.pi_pos]
 
 /-- For a sign `s = ±1`, `e^{s(π/2)i} = s i`. -/
 theorem exp_sign_mul_pi_div_two_mul_I {s : ℝ} (hs : s = 1 ∨ s = -1) :

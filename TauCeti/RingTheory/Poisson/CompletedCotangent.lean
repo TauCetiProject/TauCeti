@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential.Basic
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential.Value
 public import TauCeti.RingTheory.Poisson.Cotangent
 
 /-!
@@ -49,6 +49,8 @@ which are dense, and extend by continuity.
 * `TauCeti.PoissonBracket.completedKoszulBracket_d_d`,
   `TauCeti.PoissonBracket.completedKoszulBracket_smul_right`: the bracket of exact differentials and
   the Leibniz rule.
+* `TauCeti.PoissonBracket.eval_completedSharp_eq_sum_residueProductPairing`: the value of `ρ♯ξ` at
+  a tuple of Laurent series, as a residue.
 * `TauCeti.PoissonBracket.completedSharp_completedKoszulBracket`,
   `TauCeti.PoissonBracket.completedKoszulBracket_leibniz_lie`: the anchor preserves brackets, and
   the Jacobi identity.
@@ -71,6 +73,7 @@ public section
 noncomputable section
 
 open Filter KaehlerDifferential Topology
+open scoped LaurentSeries
 open TauCeti.LaurentCoordinateAlgebra TauCeti.LaurentCoordinateAlgebra.CompletedDifferential
 
 namespace TauCeti.PoissonBracket
@@ -174,6 +177,28 @@ theorem completedSharp_d (f : 𝒜) :
       (continuous_apply ρ hρ g).neg fun i j ↦ by
         simp [sharpAt_d_coord, ← ρ.apply_skew (coord i j) g]
   simpa [completedSharp_apply, ρ.apply_skew] using Derivation.congr_fun h f
+
+/-- **The value of the Hamiltonian derivation `ρ♯ξ` as a residue.** Let `q` be a tuple of Laurent
+series and `f` a function, and let `u` be a tuple of Laurent series whose coefficients are the
+values `{q_(i,j), f}(q)`. Then `(ρ♯ξ)(f)(q) = ∑ i, Res(ξ(q)_i u_i dX)`. -/
+theorem eval_completedSharp_eq_sum_residueProductPairing [Fintype ι] {R : Type*} [CommRing R]
+    [Algebra k R] {q : ι → R⸨X⸩} (hq : ∃ N, IsPoleBound q N) {f : 𝒜} {u : ι → R⸨X⸩}
+    (hu : ∀ i j, eval q hq (ρ (coord i j) f) = (u i).coeff j) (ξ : Ω) :
+    eval q hq (ρ.completedSharp hρ ξ f) =
+      ∑ i, LaurentSeries.residueProductPairing R (valueAt q hq ξ i) (u i) := by
+  -- With the discrete topology on `R`, which is Hausdorff, evaluation at `q` is continuous.
+  let : TopologicalSpace R := ⊥
+  have : DiscreteTopology R := ⟨rfl⟩
+  let φ : Ω →ₛₗ[(eval (k := k) q hq : 𝒜 →+* R)] R :=
+    (eval (k := k) q hq : 𝒜 →+* R).toSemilinearMap.comp
+      ((FunLike.evalLinearMap 𝒜 (Derivation k 𝒜 𝒜) f).comp (ρ.completedSharp hρ))
+  have hφ (η) : φ η = eval q hq (ρ.completedSharp hρ η f) := by simp [φ]
+  rw [← hφ]
+  refine CompletedDifferential.apply_eq_sum_residueProductPairing hq ?_ (fun i j ↦ ?_) ξ
+  · simp only [funext hφ]
+    exact (LaurentCoordinateAlgebra.continuous_eval hq).comp
+      ((ρ.continuous_completedSharp_uncurry hρ).comp (.prodMk_left f))
+  · rw [hφ, completedSharp_d, hu]
 
 end Sharp
 

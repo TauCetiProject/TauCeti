@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-public import TauCeti.RingTheory.Flat.QuotientRegular
+public import TauCeti.RingTheory.Flat.Quotient.Regular
 import TauCeti.Algebra.Regular.SMul
 
 /-!
@@ -103,12 +103,9 @@ private theorem isSMulRegular_one_tmul_of_flat_appLE (I : X.IdealSheafData) (f :
     letI : Algebra Γ(S, W) Γ(X, U) := (f.appLE W U hUW).hom.toAlgebra
     IsSMulRegular (B ⊗[Γ(S, W)] Γ(X, U)) ((1 : B) ⊗ₜ[Γ(S, W)] a) := by
   let _ : Algebra Γ(S, W) Γ(X, U) := (f.appLE W U hUW).hom.toAlgebra
-  have hflat := I.flat_appLE_comp_ofHom_quotient_mk f hW U hUW
+  have hflat := I.flat_quotient_ideal f hW U hUW
   rw [hUa] at hflat
-  have : Module.Flat Γ(S, W) (Γ(X, U) ⧸ Ideal.span {a}) := by
-    rw [← RingHom.flat_algebraMap_iff, IsScalarTower.algebraMap_eq Γ(S, W) Γ(X, U),
-      Ideal.Quotient.algebraMap_eq]
-    exact hflat
+  have : Module.Flat Γ(S, W) (Γ(X, U) ⧸ Ideal.span {a}) := hflat
   exact Module.Flat.isSMulRegular_one_tmul_of_quotient_span_singleton (R := Γ(S, W)) ha B
 
 /-- **Relative effective Cartier divisors are stable under arbitrary base change.** If `I` is a

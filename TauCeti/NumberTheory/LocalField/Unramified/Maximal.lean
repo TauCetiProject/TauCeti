@@ -11,8 +11,11 @@ public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Group.Pow
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Data.Nat.GCD
+import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.GaloisGroups.Stabilizer
 import TauCeti.FieldTheory.Kummer.Extension
@@ -76,6 +79,10 @@ Frobenius corresponding to `1`.
   `TauCeti.eq_maximalUnramifiedFrobenius_iff`: Frobenius is the unique automorphism raising the
   roots of the polynomials `X^{q^f} − X` to the `q`-th power; its `n`-th power raises them to the
   `q^n`-th power (`TauCeti.maximalUnramifiedFrobenius_pow_apply_of_pow_natCard_pow_eq_self`).
+* `RingHom.apply_mem_maximalUnramifiedExtension`,
+  `TauCeti.maximalUnramifiedFrobenius_zpow_apply_ringHom`: an algebraic extension of a finite field
+  `k` embeds only into `K^{ur}`, and Frobenius acts on it as the `d`-th power of the Frobenius over
+  `k`, where `#k ^ d = q`.
 * `TauCeti.coe_maximalUnramifiedFrobenius_apply_of_mem`,
   `TauCeti.coe_maximalUnramifiedFrobenius_zpow_apply_of_mem`: it and its integral powers restrict
   to the arithmetic Frobenius of each `K_f` and its powers.
@@ -483,6 +490,70 @@ theorem maximalUnramifiedFrobenius_pow_apply_of_pow_natCard_pow_eq_self
     rw [pow_succ, AlgEquiv.mul_apply,
       maximalUnramifiedFrobenius_apply_of_pow_natCard_pow_eq_self hg hx, ih hxq, ← pow_mul,
       ← pow_succ']
+
+section Constants
+
+variable {K Ω} {k C : Type*} [Field k] [Fintype k] [Field C] [Algebra k C]
+  [Algebra.IsAlgebraic k C] {d : ℕ}
+
+/-- If the residue field of `K` has `(#k) ^ d` elements, every element algebraic over the finite
+field `k` is a root of some `X^{q^g} − X` with `g ≠ 0`, for `q` the cardinality of the residue
+field. -/
+private theorem exists_pow_natCard_residueField_pow_eq_self
+    (hd : Nat.card 𝓀[K] = Fintype.card k ^ d) (c : C) : ∃ g ≠ 0, c ^ Nat.card 𝓀[K] ^ g = c := by
+  have hc := (Algebra.IsAlgebraic.isAlgebraic (R := k) c).isIntegral
+  refine ⟨(minpoly k c).natDegree, (minpoly.natDegree_pos hc).ne', ?_⟩
+  rw [hd, ← pow_mul, mul_comm, pow_mul]
+  exact pow_pow_eq_self (FiniteField.pow_card_pow_natDegree_minpoly k hc) d
+
+omit [Fintype k] [IsSepClosed Ω] in
+variable (k) in
+/-- **Constants are unramified.** Every ring homomorphism from an algebraic extension `C` of a
+finite field `k` to an extension of `K` takes values in the maximal unramified extension. If there
+is such a homomorphism, `K` has the characteristic of `k`. -/
+theorem _root_.RingHom.apply_mem_maximalUnramifiedExtension [Finite k] (f : C →+* Ω) (c : C) :
+    f c ∈ maximalUnramifiedExtension K Ω := by
+  let := Fintype.ofFinite k
+  rcases eq_or_ne c 0 with rfl | hc
+  · rw [map_zero]
+    exact zero_mem _
+  obtain ⟨n, hp, hn⟩ := FiniteField.card k (ringChar k)
+  -- The residue characteristic of `K` is the characteristic `p` of `k`, since `p = 0` in `Ω`.
+  have hΩ : ((ringChar k : ℕ) : Ω) = 0 := by
+    rw [← map_natCast (f.comp (algebraMap k C)), CharP.cast_eq_zero, map_zero]
+  have hK : ((ringChar k : ℕ) : 𝒪[K]) = 0 :=
+    Subtype.val_injective ((algebraMap K Ω).injective (by simpa using hΩ))
+  have : CharP 𝓀[K] (ringChar k) :=
+    (IsLocalRing.charP_residueField_iff hp).2 (hK ▸ zero_mem _)
+  have hchar : ringChar 𝓀[K] = ringChar k := ringChar.eq _ _
+  have hint := (Algebra.IsAlgebraic.isAlgebraic (R := k) c).isIntegral
+  refine mem_maximalUnramifiedExtension_of_pow_eq_one
+    (n := Fintype.card k ^ (minpoly k c).natDegree - 1) ?_ ?_
+  · rw [hchar, hn, ← pow_mul]
+    exact hp.coprime_iff_not_dvd.1 (Nat.coprime_pow_sub_one hp.ne_zero
+      (mul_ne_zero n.ne_zero (minpoly.natDegree_pos hint).ne'))
+  · rw [← map_pow, pow_sub_one_eq_one_of_pow_eq_self hc
+      (FiniteField.pow_card_pow_natDegree_minpoly k hint), map_one]
+
+/-- **Frobenius on constants.** Let `C` be an algebraic extension of a finite field `k`, embedded in
+`K^{ur}`, and let the residue field of `K` have `(#k) ^ d` elements. The `n`-th power of the
+arithmetic Frobenius of `K^{ur}` acts on `C` as the `(d n)`-th power of the Frobenius of `C`
+over `k`. -/
+theorem maximalUnramifiedFrobenius_zpow_apply_ringHom (hd : Nat.card 𝓀[K] = Fintype.card k ^ d)
+    (f : C →+* maximalUnramifiedExtension K Ω) (n : ℤ) (c : C) :
+    (maximalUnramifiedFrobenius K Ω ^ n) (f c) =
+      f ((_root_.FiniteField.frobeniusAlgEquivOfAlgebraic k C ^ (d * n)) c) := by
+  rw [zpow_mul]
+  refine (apply_zpow_smul (f := f)
+    (a := _root_.FiniteField.frobeniusAlgEquivOfAlgebraic k C ^ (d : ℤ))
+    (b := maximalUnramifiedFrobenius K Ω) (fun x ↦ ?_) n c).symm
+  obtain ⟨g, hg, hx⟩ := exists_pow_natCard_residueField_pow_eq_self hd x
+  rw [AlgEquiv.smul_def, AlgEquiv.smul_def,
+    maximalUnramifiedFrobenius_apply_of_pow_natCard_pow_eq_self hg (by rw [← map_pow, hx]), hd,
+    ← map_pow, zpow_natCast, AlgEquiv.coe_pow,
+    _root_.FiniteField.coe_frobeniusAlgEquivOfAlgebraic_iterate]
+
+end Constants
 
 variable {K Ω} in
 /-- **Uniqueness of Frobenius on `K^{ur}`.** An automorphism of `K^{ur} / K` is the arithmetic

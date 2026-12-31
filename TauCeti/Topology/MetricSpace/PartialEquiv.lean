@@ -7,13 +7,19 @@ module
 
 public import Mathlib.Topology.MetricSpace.Basic
 public import Mathlib.Logic.Equiv.PartialEquiv
+import TauCeti.Topology.Separation.InvFunOn
 
 /-!
-# Ball control for radial partial equivalences
+# Partial equivalences on metric balls
 
 A partial equivalence preserving distance from distinguished centers maps every source
 closed ball in its domain into the corresponding target closed ball. If its target contains
 an open ball, its inverse lifts that ball into the corresponding source closed ball.
+
+`Set.InjOn.continuousOn_toPartialEquiv_ball_symm` gives a continuous inverse on the image of
+an open ball for a map into a Hausdorff space that is continuous on the corresponding compact
+closed ball and injective on the open ball, provided the images of the sphere and the open
+ball are disjoint.
 -/
 
 public section
@@ -47,3 +53,16 @@ theorem ball_subset_image_closedBall_of_dist_eq (Φ : PartialEquiv E X)
   exact (Metric.mem_ball.mp hy).le
 
 end PartialEquiv
+
+/-- A map into a Hausdorff space that is continuous on a compact closed ball and injective on
+the corresponding open ball has a continuous inverse on the image of the open ball if the images
+of the sphere and the open ball are disjoint. -/
+theorem Set.InjOn.continuousOn_toPartialEquiv_ball_symm {E X : Type*} [PseudoMetricSpace E]
+    [Nonempty E] [TopologicalSpace X] [T2Space X] {f : E → X} {a : E} {r : ℝ}
+    (hinj : InjOn f (ball a r)) (hf : ContinuousOn f (closedBall a r))
+    (hcompact : IsCompact (closedBall a r)) (hdisj : Disjoint (f '' sphere a r) (f '' ball a r)) :
+    ContinuousOn (hinj.toPartialEquiv f (ball a r)).symm
+      (hinj.toPartialEquiv f (ball a r)).target := by
+  rw [InjOn.toPartialEquiv, BijOn.toPartialEquiv_symm_apply, BijOn.toPartialEquiv_target]
+  exact hf.continuousOn_invFunOn_image_of_isCompact hcompact ball_subset_closedBall hinj
+    (by simpa only [closedBall_sdiff_ball] using hdisj)
