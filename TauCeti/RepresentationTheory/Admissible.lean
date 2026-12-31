@@ -38,6 +38,8 @@ for finitely generated invariants under compact open subgroups.
   `Representation.HasFiniteMultiplicities.of_injective`,
   `Representation.HasFiniteMultiplicities.directSum`: finite multiplicities pass to
   subrepresentations, along injective intertwining maps and to finite direct sums.
+* `Representation.hasFiniteMultiplicities_comp_iff_of_surjective`: finite multiplicities may be
+  tested after restriction along a surjective homomorphism.
 * `Representation.hasFiniteMultiplicities_of_finiteDimensional`: a finite-dimensional
   representation has finite multiplicities.
 * `Representation.HasFiniteMultiplicities.finite_intertwiningMap`,
@@ -181,6 +183,23 @@ theorem isField_intertwiningMap_self [Finite k] [ρ.IsIrreducible]
   exact MulEquiv.isField (Field.toIsField (Module.End k[G] ρ.asModule)) e.toMulEquiv
 
 end HasFiniteMultiplicities
+
+/-- Restriction along a surjective homomorphism does not change whether a representation has finite
+multiplicities. -/
+theorem hasFiniteMultiplicities_comp_iff_of_surjective {H : Type*} [Monoid H] {f : H →* G}
+    (hf : Function.Surjective f) :
+    HasFiniteMultiplicities (ρ.comp f) ↔ ρ.HasFiniteMultiplicities := by
+  let e (S : Subrepresentation ρ) :=
+    IntertwiningMap.resLinearEquivOfSurjective (ρ := S.toRepresentation) (σ := ρ) f hf
+  refine ⟨fun h S hS ↦ ?_, fun h U hU ↦ ?_⟩
+  · have : FiniteDimensional k (IntertwiningMap (S.toRepresentation.comp f) (ρ.comp f)) :=
+      h (S.res f) ((f.isIrreducible_comp_surjective_iff hf S.toRepresentation).2 hS)
+    exact (e S).symm.finiteDimensional
+  · obtain ⟨S, rfl⟩ : ∃ S : Subrepresentation ρ, S.res f = U :=
+      ⟨f.resSubrepresentationOrderIso ρ (hf.range_comp ρ).ge U,
+        Subrepresentation.toSubmodule_injective (by simp)⟩
+    have := h S ((f.isIrreducible_comp_surjective_iff hf S.toRepresentation).1 hU)
+    exact (e S).finiteDimensional
 
 /-- A finite-dimensional representation has finite multiplicities. -/
 theorem hasFiniteMultiplicities_of_finiteDimensional [FiniteDimensional k V] :
