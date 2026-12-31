@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NahmSeries.CoordinateRing
 /-!
 # The Nahm discriminant on field-valued tuples
 
-`TauCeti.nahmDiscriminantField` evaluates the discriminant of Garoufalidis, Scholze, Wheeler
+`Matrix.nahmDiscriminantField` evaluates the discriminant of Garoufalidis, Scholze, Wheeler
 and Zagier, *The Habiro ring of a number field*, arXiv:2412.04241v2, (36), using total
 integer powers. On units it agrees with `TauCeti.nahmDiscriminant`.
 
@@ -23,96 +23,80 @@ a zero coordinate forces the corresponding column of the cleared matrix to vanis
 
 public section
 
-open Matrix
-
-namespace TauCeti
+open Matrix TauCeti
 
 variable {ι κ K L : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
   [Field K] [Field L]
 
 /-- The Nahm discriminant on arbitrary field coordinates, with `0 ^ 0 = 1` and
 `0 ^ n = 0` for every nonzero integer `n`. -/
-noncomputable def nahmDiscriminantField (A : Matrix ι ι ℤ) (z : ι → K) : K :=
+noncomputable def Matrix.nahmDiscriminantField (A : Matrix ι ι ℤ) (z : ι → K) : K :=
   (∏ j, z j ^ (-A j j)) * (nahmClearedMatrix A 1 z).det
 
-theorem nahmDiscriminantField_def (A : Matrix ι ι ℤ) (z : ι → K) :
+theorem Matrix.nahmDiscriminantField_def (A : Matrix ι ι ℤ) (z : ι → K) :
+    nahmDiscriminantField A z = (∏ j, z j ^ (-A j j)) * (nahmClearedMatrix A 1 z).det :=
+  (rfl)
+
+/-- The diagonal-matrix formula for the field discriminant. -/
+theorem Matrix.nahmDiscriminantField_eq_mul_det_diagonal_one_sub_mul_add_diagonal
+    (A : Matrix ι ι ℤ) (z : ι → K) :
     nahmDiscriminantField A z = (∏ j, z j ^ (-A j j)) *
       (diagonal (fun i ↦ 1 - z i) * A.map ((↑) : ℤ → K) + diagonal z).det := by
-  simp [nahmDiscriminantField, nahmClearedMatrix_eq]
+  simp [nahmDiscriminantField_def, nahmClearedMatrix_eq]
 
 /-- The total formula extends the discriminant on units. -/
 @[simp]
-theorem nahmDiscriminantField_coe (A : Matrix ι ι ℤ) (z : ι → Kˣ) :
+theorem Matrix.nahmDiscriminantField_coe (A : Matrix ι ι ℤ) (z : ι → Kˣ) :
     nahmDiscriminantField A (fun i ↦ (z i : K)) = nahmDiscriminant A z := by
-  simp [nahmDiscriminantField, nahmDiscriminant_eq_mul_det_nahmClearedMatrix,
+  simp [nahmDiscriminantField_def, nahmDiscriminant_eq_mul_det_nahmClearedMatrix,
     Units.coe_prod, Units.val_zpow_eq_zpow_val]
 
 /-- Scalar extension commutes with the discriminant even at zero coordinates. -/
-theorem nahmDiscriminantField_map {F : Type*} [FunLike F K L] [RingHomClass F K L]
+theorem TauCeti.nahmDiscriminantField_map {F : Type*} [FunLike F K L] [RingHomClass F K L]
     (f : F) (A : Matrix ι ι ℤ) (z : ι → K) :
     nahmDiscriminantField A (f ∘ z) = f (nahmDiscriminantField A z) := by
-  simp [nahmDiscriminantField, map_prod, map_zpow₀, map_det_nahmClearedMatrix]
+  simp [nahmDiscriminantField_def, map_prod, map_zpow₀, map_det_nahmClearedMatrix]
 
 /-- Simultaneous reindexing preserves the discriminant. -/
 @[simp]
-theorem nahmDiscriminantField_reindex (e : ι ≃ κ) (A : Matrix ι ι ℤ) (z : ι → K) :
+theorem Equiv.nahmDiscriminantField_reindex (e : ι ≃ κ) (A : Matrix ι ι ℤ) (z : ι → K) :
     nahmDiscriminantField (A.submatrix e.symm e.symm) (z ∘ e.symm) =
       nahmDiscriminantField A z := by
   have h : nahmClearedMatrix (A.submatrix e.symm e.symm) 1 (z ∘ e.symm) =
       (nahmClearedMatrix A 1 z).submatrix e.symm e.symm := by
     ext i j
     simp [e.symm.injective.eq_iff]
-  unfold nahmDiscriminantField
-  rw [h, det_submatrix_equiv_self]
+  rw [nahmDiscriminantField_def, nahmDiscriminantField_def, h, det_submatrix_equiv_self]
   simp only [Function.comp_apply, submatrix_apply, e.symm.prod_comp (fun j ↦ z j ^ (-A j j))]
 
 @[simp]
-theorem nahmDiscriminantField_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℤ) (z : ι → K) :
+theorem Matrix.nahmDiscriminantField_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℤ) (z : ι → K) :
     nahmDiscriminantField A z = 1 := by
-  simp [nahmDiscriminantField]
+  simp [nahmDiscriminantField_def]
 
 /-- Rank one retains the total integer power at the origin. -/
-theorem nahmDiscriminantField_of_unique [Unique ι] (A : Matrix ι ι ℤ) (z : ι → K) :
+theorem Matrix.nahmDiscriminantField_of_unique [Unique ι] (A : Matrix ι ι ℤ) (z : ι → K) :
     nahmDiscriminantField A z = z default ^ (-A default default) *
       ((1 - z default) * (A default default : K) + z default) := by
-  simp [nahmDiscriminantField, det_unique]
+  simp [nahmDiscriminantField_def, det_unique]
 
 /-- Only coordinates with nonzero diagonal exponent must be nonzero for the monomial
 factor. The determinant condition uses the cleared matrix with denominator one. -/
-theorem nahmDiscriminantField_ne_zero_iff (A : Matrix ι ι ℤ) (z : ι → K) :
+theorem Matrix.nahmDiscriminantField_ne_zero_iff (A : Matrix ι ι ℤ) (z : ι → K) :
     nahmDiscriminantField A z ≠ 0 ↔
       (∀ i, z i = 0 → A i i = 0) ∧ (nahmClearedMatrix A 1 z).det ≠ 0 := by
-  simp [nahmDiscriminantField, Finset.prod_ne_zero_iff,
+  simp [nahmDiscriminantField_def, Finset.prod_ne_zero_iff,
     Ne, zpow_eq_zero_iff']
 
 /-- Away from coordinates equal to one, the discriminant factors through the Nahm Hessian. -/
-theorem nahmDiscriminantField_eq_mul_det_nahmHessian (A : Matrix ι ι ℤ) {z : ι → K}
+theorem Matrix.nahmDiscriminantField_eq_mul_det_nahmHessian (A : Matrix ι ι ℤ) {z : ι → K}
     (hz : ∀ i, z i ≠ 1) :
     nahmDiscriminantField A z = (∏ j, z j ^ (-A j j)) * (∏ i, (1 - z i)) *
       (nahmHessian (A.map ((↑) : ℤ → K)) z).det := by
-  rw [nahmDiscriminantField_def, det_diagonal_one_sub_mul_add_diagonal _ hz, mul_assoc]
+  rw [nahmDiscriminantField_eq_mul_det_diagonal_one_sub_mul_add_diagonal,
+    det_diagonal_one_sub_mul_add_diagonal _ hz, mul_assoc]
 
-/-- For equations with total integer powers and arbitrary coefficients, a nonsingular
-cleared matrix forces all coordinates to be nonzero. A zero coordinate kills every
-monomial in which it occurs, so the corresponding matrix column vanishes. -/
-theorem coord_ne_zero_of_det_nahmClearedMatrix_ne_zero {A : Matrix ι ι ℤ} {d : ℕ}
-    {z : ι → K} {c : ι → K} (he : ∀ i, 1 - z i ^ d = c i * ∏ j, z j ^ A i j)
-    (hd : (nahmClearedMatrix A d z).det ≠ 0) (j : ι) : z j ≠ 0 := by
-  intro hj
-  apply hd
-  apply det_eq_zero_of_column_eq_zero j
-  intro i
-  have h : (1 - z i ^ d) * (A i j : K) = 0 := by
-    by_cases ha : A i j = 0
-    · simp [ha]
-    · have hp : ∏ k, z k ^ A i k = 0 :=
-        Finset.prod_eq_zero (Finset.mem_univ j) ((zpow_eq_zero_iff ha).mpr hj)
-      rw [he, hp, mul_zero, zero_mul]
-  rw [nahmClearedMatrix_apply, h, zero_add]
-  split
-  · subst i
-    cases d <;> simp [hj]
-  · rfl
+namespace TauCeti
 
 /-- A field tuple gives a unique evaluation precisely when it satisfies the signed equations
 with total integer powers and has nonzero discriminant. -/
