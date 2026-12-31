@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Basic
 import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Conj
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
@@ -44,7 +45,7 @@ exponent.
 
 * `TauCeti.GlobalNumberFields.exists_hasRootBounds_comp_adelicGLToUnitsProd`: smooth functions of
   uniform moderate growth have root bounds.
-* `TauCeti.GlobalNumberFields.exists_norm_mul_mulHeight₁_pow_le_of_mem_uniformModerateGrowth`: their
+* `TauCeti.GlobalNumberFields.exists_norm_mul_mulHeight₁_pow_le_of_mem_uniformGrowth`: their
   decay in the height of a frequency along a conjugate of a root subgroup.
 
 ## References
@@ -71,9 +72,12 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι] [DecidableEq ι]
-  {R : Type*} [NormedRing R]
 
 /-! ### Separating the infinite places -/
+
+section Semiring
+
+variable {R : Type*} [Semiring R]
 
 /-- For a ring homomorphism `e` from the matrices over `K_∞` to `R`, the homomorphism
 `g ↦ (e(g_∞), g_f)` from `GLₙ(𝔸)` to `Rˣ × GLₙ(𝔸_f)`. -/
@@ -91,7 +95,9 @@ theorem adelicGLToUnitsProd_apply (e : Matrix ι ι (InfiniteAdeleRing K) →+* 
         GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing K) 𝔸ᶠ[K]) g) :=
   (rfl)
 
-theorem continuous_adelicGLToUnitsProd {e : Matrix ι ι (InfiniteAdeleRing K) →+* R}
+/-- The homomorphism `adelicGLToUnitsProd e` is continuous if `e` is. -/
+@[fun_prop]
+theorem continuous_adelicGLToUnitsProd [TopologicalSpace R] {e : Matrix ι ι (InfiniteAdeleRing K) →+* R}
     (he : Continuous e) :
     Continuous (adelicGLToUnitsProd e : GL ι 𝔸[K] → Rˣ × GL ι 𝔸ᶠ[K]) :=
   ((Continuous.units_map _ he).prodMap continuous_id).comp
@@ -112,7 +118,9 @@ private theorem adelicGLToUnitsProd_conj_transvectionUnit
   simp only [adelicGLToUnitsProd_apply, map_mul, map_inv, map_transvectionUnit, RingHom.coe_fst,
     RingHom.coe_snd, Prod.mk_mul_mk, Prod.inv_mk]
 
-variable [NormedAlgebra ℝ R]
+end Semiring
+
+variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R]
 
 omit [NumberField K] in
 /-- A continuous ring homomorphism from the matrices over `K_∞` to a normed real algebra is a
@@ -148,9 +156,8 @@ private theorem exists_map_conj_transvectionUnit_eq_expUnit [CompleteSpace R]
     vecMulVec (k.val.col a) (z • (k⁻¹).val.row b)
   have hX (z : InfiniteAdeleRing K) (i j : ι) (w : InfinitePlace K) :
       X z i j w = k.entriesAndInv (.inl (i, a)) w * (z w * k.entriesAndInv (.inr (b, j)) w) := by
-    rw [entriesAndInv_inl, entriesAndInv_inr]
-    -- products in `K_∞` are taken componentwise
-    rfl
+    simp only [X, entriesAndInv_inl, entriesAndInv_inr, vecMulVec_apply, col_apply, row_apply,
+      Pi.smul_apply, smul_eq_mul, InfiniteAdeleRing.mul_apply]
   have hXX : X y ^ 2 = 0 := by
     have h : (k⁻¹).val.row b ⬝ᵥ k.val.col a = 0 :=
       (mul_apply' ..).symm.trans ((congrFun₂ (Units.inv_mul k) b a).trans (one_apply_ne hab.symm))
@@ -170,8 +177,7 @@ private theorem exists_map_conj_transvectionUnit_eq_expUnit [CompleteSpace R]
       rw [← hL, ← hL, ← map_smul]
       congr 1
       funext i j w
-      refine (hX _ i j w).trans (Eq.trans ?_ (congrArg (s • ·) (hX _ i j w)).symm)
-      rw [hz, smul_mul_assoc, mul_smul_comm]
+      simp only [Pi.smul_apply, hX, hz, smul_mul_assoc, mul_smul_comm]
     have hsq : (s • e (X y)) ^ 2 = 0 := by rw [smul_pow, ← map_pow, hXX, map_zero, smul_zero]
     rw [expUnit_coe, NormedSpace.exp_eq_one_add_of_sq_eq_zero ℝ hsq, ← hXz, ← map_one e, ← map_add]
     refine congrArg e ?_
@@ -200,6 +206,13 @@ private theorem exists_adelicGLToUnitsProd_conj_transvectionUnit_eq [CompleteSpa
 
 /-! ### The three bounds -/
 
+/-- The components at the infinite places of a natural multiple of an adele. -/
+private theorem natCast_mul_fst_apply (j : ℕ) (t : 𝔸[K]) (w : InfinitePlace K) :
+    ((j : 𝔸[K]) * t).1 w = (j : ℝ) • t.1 w := by
+  have hj : ((j : 𝔸[K]).1 w : w.Completion) = j :=
+    map_natCast ((Pi.evalRingHom _ w).comp (RingHom.fst (InfiniteAdeleRing K) 𝔸ᶠ[K])) j
+  rw [Nat.cast_smul_eq_nsmul, nsmul_eq_mul, AdeleRing.fst_mul, InfiniteAdeleRing.mul_apply, hj]
+
 /-- **Iterated differences along root subgroups at the infinite places.** For a smooth function `f`
 of uniform growth of exponent `n`, with respect to a height that pulls back to a function of
 moderate growth on `GLₙ(𝔸)`. -/
@@ -216,7 +229,8 @@ private theorem exists_norm_sum_adelicGLToUnitsProd_le [FiniteDimensional ℝ R]
             f.val (adelicGLToUnitsProd e (g * (k * transvectionUnit hab t * k⁻¹) ^ j))‖ ≤
           C * r ^ N * dualAugmentedHeight k ^ A * dualAugmentedHeight g ^ (A₀ * n) := by
   obtain ⟨c, hc₀, hc⟩ := exists_adelicGLToUnitsProd_conj_transvectionUnit_eq he
-  obtain ⟨B, hB₀, hB⟩ := exists_dualAugmentedHeight_transvectionUnit_le K ι N
+  obtain ⟨B, hB₀, hB⟩ := exists_dualAugmentedHeight_transvectionUnit_le ι
+    (isCompact_closedAdeleBox K N)
   obtain ⟨C, hC, hD⟩ := adelicSmoothFunctions.exists_norm_derivedAction_pow_le
     (fun x ↦ zero_le_one.trans (h1 x)) N hf
   refine ⟨C * c ^ N * (C₀ * B ^ A₀) ^ n, 2 * N + 2 * (A₀ * n), by positivity,
@@ -234,9 +248,7 @@ private theorem exists_norm_sum_adelicGLToUnitsProd_le [FiniteDimensional ℝ R]
   have hval (j : ℕ) : adelicGLToUnitsProd e (g * (k * transvectionUnit hab t * k⁻¹) ^ j) =
       (x.1 * expUnit ((j : ℝ) • Y), x.2) := by
     rw [conj_pow, transvectionUnit_pow, hmul j]
-    · intro w
-      rw [← nsmul_eq_mul]
-      exact (Nat.cast_smul_eq_nsmul ℝ j (t.1 w)).symm
+    · exact natCast_mul_fst_apply j t
     · rw [Prod.snd_mul, ht2, mul_zero]
   simp only [hval]
   -- bound the iterated derivatives along `Y` at the points between `g` and `g k e_{ab}(N t) k⁻¹`
@@ -295,31 +307,33 @@ private theorem exists_apply_adelicGLToUnitsProd_mul_eq [CompleteSpace R]
 /-! ### Smooth functions of uniform moderate growth -/
 
 variable [FiniteDimensional ℝ R] {e : Matrix ι ι (InfiniteAdeleRing K) →+* R}
-  {H : Rˣ × GL ι 𝔸ᶠ[K] → ℝ} {Γ : Subgroup (Rˣ × GL ι 𝔸ᶠ[K])}
-  {f : adelicSmoothFunctions 𝓘(ℝ, R) Rˣ (GL ι 𝔸ᶠ[K])}
+  {H : Rˣ × GL ι 𝔸ᶠ[K] → ℝ}
+  {f : adelicSmoothFunctions 𝓘(ℝ, R) Rˣ (GL ι 𝔸ᶠ[K])} {n : ℝ}
 
 /-- **Smooth functions of uniform moderate growth have root bounds.** Let `e` be a continuous ring
 homomorphism from the matrices over `K_∞` to a finite-dimensional normed real algebra `R`, and let
 `H ≥ 1` be a height on `Rˣ × GLₙ(𝔸_f)` whose pullback to `GLₙ(𝔸)` has moderate growth. Then the
-pullback to `GLₙ(𝔸)` of every smooth function `f` of finite level and of uniform moderate growth
-with respect to `H` satisfies `HasRootBounds` for some exponent. -/
+pullback to `GLₙ(𝔸)` of every smooth function `f` of finite level, all of whose derivatives are
+`O(Hⁿ)` for one real `n`, satisfies `HasRootBounds` for some exponent. No invariance of `f` under a
+discrete subgroup is needed. -/
 theorem exists_hasRootBounds_comp_adelicGLToUnitsProd (he : Continuous e) (h1 : ∀ x, 1 ≤ H x)
     (hH : HasModerateGrowth dualAugmentedHeight fun g ↦ H (adelicGLToUnitsProd e g))
-    (hf : f ∈ adelicSmoothFunctions.uniformModerateGrowth 𝓘(ℝ, R) H Γ) :
+    (hf : f ∈ adelicSmoothFunctions.uniformGrowth 𝓘(ℝ, R) H n) :
     ∃ M, HasRootBounds (fun g ↦ f.val (adelicGLToUnitsProd e g)) M := by
-  obtain ⟨-, n, hn⟩ := (adelicSmoothFunctions.mem_uniformModerateGrowth_iff_nat h1).1 hf
+  obtain ⟨m, hnm⟩ := exists_nat_ge n
+  have hm := adelicSmoothFunctions.uniformGrowth_monotone h1 hnm hf
   obtain ⟨C₀, A₀, hC₀, hHnorm⟩ := hH.exists_nonneg_nat one_le_dualAugmentedHeight
   have hH' g := (Real.le_norm_self _).trans (hHnorm g)
   have h0 (x) : 0 ≤ H x := zero_le_one.trans (h1 x)
-  obtain ⟨C, hC, hCf⟩ := adelicSmoothFunctions.exists_norm_derivedAction_pow_le h0 0 hn
-  refine ⟨A₀ * n, ⟨C * C₀ ^ n, by positivity, fun g ↦ ?_⟩,
-    exists_norm_sum_adelicGLToUnitsProd_le he h1 hC₀ hH' hn,
+  obtain ⟨C, hC, hCf⟩ := adelicSmoothFunctions.exists_norm_derivedAction_pow_le h0 0 hm
+  refine ⟨A₀ * m, ⟨C * C₀ ^ m, by positivity, fun g ↦ ?_⟩,
+    exists_norm_sum_adelicGLToUnitsProd_le he h1 hC₀ hH' hm,
     exists_apply_adelicGLToUnitsProd_mul_eq e f⟩
   have h := hCf 0 (adelicGLToUnitsProd e g)
   rw [pow_zero, one_apply_eq_self, pow_zero, mul_one, Real.rpow_natCast] at h
   have := h0 (adelicGLToUnitsProd e g)
-  calc _ ≤ C * H (adelicGLToUnitsProd e g) ^ n := h
-    _ ≤ C * (C₀ * dualAugmentedHeight g ^ A₀) ^ n := by
+  calc _ ≤ C * H (adelicGLToUnitsProd e g) ^ m := h
+    _ ≤ C * (C₀ * dualAugmentedHeight g ^ A₀) ^ m := by
         gcongr
         exact hH' g
     _ = _ := by ring
@@ -330,10 +344,10 @@ trivial on `K`, and let `φ` be the pullback of `f` to `GLₙ(𝔸)`. There is a
 for every `N` there are `C` and `A` with `‖φ(g)‖ h(c)ᴺ ≤ C ‖k‖ᴬ ‖g‖ᴹ`, where `h(c)` is the relative
 height, for all `a ≠ b`, `c ∈ K` and `g, k ∈ GLₙ(𝔸)` such that `φ(g k e_{ab}(t) k⁻¹) = ψ(t c) φ(g)`
 for all `t`. -/
-theorem exists_norm_mul_mulHeight₁_pow_le_of_mem_uniformModerateGrowth (he : Continuous e)
+theorem exists_norm_mul_mulHeight₁_pow_le_of_mem_uniformGrowth (he : Continuous e)
     (h1 : ∀ x, 1 ≤ H x)
     (hH : HasModerateGrowth dualAugmentedHeight fun g ↦ H (adelicGLToUnitsProd e g))
-    (hf : f ∈ adelicSmoothFunctions.uniformModerateGrowth 𝓘(ℝ, R) H Γ) {ψ : AddChar 𝔸[K] Circle}
+    (hf : f ∈ adelicSmoothFunctions.uniformGrowth 𝓘(ℝ, R) H n) {ψ : AddChar 𝔸[K] Circle}
     (hψ : Continuous ψ) (hψ1 : ψ ≠ 1) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) :
     ∃ M : ℕ, ∀ N : ℕ, ∃ (C : ℝ) (A : ℕ), 0 ≤ C ∧
       ∀ (g k : GL ι 𝔸[K]) {a b : ι} (hab : a ≠ b) (c : K),

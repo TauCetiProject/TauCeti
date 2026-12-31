@@ -20,7 +20,7 @@ function `F` transforms under a conjugate of this root subgroup by a character o
 
 `F (g k e_{ab}(t) k⁻¹) = ψ(t c) F(g)` for all `t ∈ 𝔸`,
 
-where `ψ` is a nontrivial character of `𝔸 / K`. This file proves that `F(g)` is then small if `c` is
+where `ψ` is a nontrivial continuous character of `𝔸 / K`. This file proves that `F(g)` is then small if `c` is
 large: `‖F(g)‖ H(c)ᴺ` is at most a constant times `‖k‖ᴬ ‖g‖ᴹ`, for every `N`, with an exponent
 `M` of `‖g‖` that does not depend on `N`. Here `H(c)` is the relative height of `c` and `‖g‖` the
 dual-augmented height of an adelic matrix. This is the estimate behind the absolute convergence of
@@ -32,9 +32,10 @@ iterated differences along the root subgroups at the infinite places, and its in
 elements of the root subgroups at the finite places. It involves no derivatives, and so makes sense
 for functions, such as Whittaker coefficients, obtained from a smooth function by integration.
 
-The proof separates the places. At an infinite place `w` there is `t` of norm at most `|c|_w⁻¹` with
-`ψ(t c) = -1`, so the alternating `N`-th difference of `F` in the direction `t` is `2ᴺ F(g)`, and
-its bound gives the decay in `|c|_w`. At the finite places the invariance forces `ψ(t c) = 1` for
+The proof separates the places, and writes `ψ` as the standard character scaled by some `a₀ ∈ Kˣ`.
+At an infinite place `w` there is `t` of norm at most `|a₀ c|_w⁻¹` with `ψ(t c) = -1`, so the
+alternating `N`-th difference of `F` in the direction `t` is `2ᴺ F(g)`, and its bound gives the
+decay in `|a₀ c|_w`. At the finite places the invariance forces `ψ(t c) = 1` for
 all `t` in an ideal, which bounds the denominator of `c`.
 
 ## Main definitions

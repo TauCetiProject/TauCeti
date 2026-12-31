@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.Units.GeneralLinear
 public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
-import TauCeti.Algebra.Group.ForwardDiff.Basic
-import TauCeti.Analysis.Calculus.IteratedDeriv.ForwardDiff
 
 /-!
 # Right differentiation of smooth functions of finite level on `GLₙ(ℝ) × D`
@@ -29,10 +27,10 @@ A real matrix `X` acts by differentiation along `s ↦ x exp (s X)`.
 * `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mul_expUnit_smul_zero`: for the units of a normed
   algebra, the derived action of `X` differentiates along `s ↦ x exp (s X)`, at `s = 0`, and
   `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mul_expUnit_smul`: the same at every `s`.
+* `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mul_expUnit_smul_zero_lie_map_algebraMap`: the
+  bracket with a real matrix `X` differentiates along `s ↦ x exp (s X)`, at `s = 0`.
 * `TauCeti.adelicSmoothFunctions.norm_sum_choose_mul_apply_mul_expUnit_le`: iterated
   differences along `s ↦ x exp (s X)` are bounded by iterated derivatives.
-* `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mul_expUnit_smul_zero_lie_map_algebraMap`: the
-  same for the bracket with a real matrix.
 
 ## Implementation notes
 
@@ -93,20 +91,11 @@ theorem norm_sum_choose_mul_apply_mul_expUnit_le (X : R)
       (1 ⊗ₜ[ℝ] (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ))) ^ N) f).val (x * expUnit (s • X), t)‖ ≤ B) :
     ‖∑ j ∈ Finset.range (N + 1),
       (-1 : ℂ) ^ j * N.choose j * f.val (x * expUnit ((j : ℝ) • X), t)‖ ≤ B := by
-  let T := derivedAction 𝓘(ℝ, R) Rˣ D (1 ⊗ₜ[ℝ] (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ))
-  let h (i : ℕ) (s : ℝ) : ℂ := ((T ^ i) f).val (x * expUnit (s • X), t)
-  have hd (i s) : HasDerivAt (h i) (h (i + 1) s) s := by
-    simpa only [h, pow_succ', mul_apply_eq_comp] using
-      hasDerivAt_apply_mul_expUnit_smul X ((T ^ i) f) x t s
-  have hsum := neg_one_pow_mul_fwdDiff_iter_eq_alternating_sum N (h 0) (1 : ℝ) 0
-  simp only [zero_add, nsmul_eq_mul, mul_one] at hsum
-  have hle := norm_fwdDiff_iter_le_of_forall_hasDerivWithinAt (k := N) (x := 0)
-    (fun i _ s _ ↦ (hd i s).hasDerivWithinAt) zero_le_one (by simpa using hB)
-  rw [one_pow, one_mul] at hle
-  have h0 (s : ℝ) : f.val (x * expUnit (s • X), t) = h 0 s := by
-    simp only [h, pow_zero, one_apply_eq_self]
-  simp only [h0]
-  rwa [← hsum, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
+  -- The Lie algebra of `Rˣ` is definitionally `R`, with the same real scalar action.
+  have hexp (r : ℝ) : expUnit (r • X) = mulInvariantExp (I := 𝓘(ℝ, R)) (G := Rˣ)
+      (r • (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ)) := (mulInvariantExp_eq_expUnit (r • X)).symm
+  simp only [hexp] at hB ⊢
+  exact norm_sum_choose_mul_apply_mul_mulInvariantExp_le (I := 𝓘(ℝ, R)) (G := Rˣ) X f x t N hB
 
 end Units
 

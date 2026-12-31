@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.NumberTheory.Height.Local.GeneralLinear
 public import TauCeti.NumberTheory.Height.Adelic.Tuple
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 
@@ -46,7 +45,7 @@ norm of the empty matrix is `0`.
 * `Matrix.GeneralLinearGroup.norm_entriesAndInv_fst_le`: the entries of `g` and `g⁻¹` at an infinite
   place are at most the height of `g`.
 * `Matrix.GeneralLinearGroup.exists_dualAugmentedHeight_transvectionUnit_le`: elementary matrices
-  with parameter in a compact box of adeles have bounded height.
+  with parameter in a compact set of adeles have bounded height.
 
 ## References
 
@@ -57,7 +56,7 @@ norm of the empty matrix is `0`.
 public section
 
 open Function IsDedekindDomain NumberField TauCeti TauCeti.GlobalNumberFields
-open scoped NumberField.AdeleRing NNReal
+open scoped NumberField.AdeleRing
 
 namespace Matrix.GeneralLinearGroup
 
@@ -172,15 +171,14 @@ theorem norm_entriesAndInv_fst_le (g : GL ι 𝔸[K]) (s : (ι × ι) ⊕ (ι ×
   (norm_apply_le_euclideanLocalHeight (fun s ↦ (g.entriesAndInv s).1 w) s).trans
     (euclideanLocalHeight_le_adelicTupleHeight g.entriesAndInv w)
 
-variable (K ι) in
-/-- The elementary matrices with parameter in the closed box of radius `r` of adeles, which is
-compact, have bounded height. -/
-theorem exists_dualAugmentedHeight_transvectionUnit_le (r : ℝ≥0) :
-    ∃ B : ℝ, 0 ≤ B ∧ ∀ {a b : ι} (hab : a ≠ b), ∀ t ∈ closedAdeleBox K r,
+variable (ι) in
+/-- The elementary matrices with parameter in a compact set of adeles have bounded height. -/
+theorem exists_dualAugmentedHeight_transvectionUnit_le {S : Set 𝔸[K]} (hS : IsCompact S) :
+    ∃ B : ℝ, 0 ≤ B ∧ ∀ {a b : ι} (hab : a ≠ b), ∀ t ∈ S,
       dualAugmentedHeight (transvectionUnit hab t) ≤ B := by
-  have h (p : {p : ι × ι // p.1 ≠ p.2}) : ∃ B : ℝ, ∀ t ∈ closedAdeleBox K r,
+  have h (p : {p : ι × ι // p.1 ≠ p.2}) : ∃ B : ℝ, ∀ t ∈ S,
       dualAugmentedHeight (transvectionUnit p.property t) ≤ B := by
-    obtain ⟨B, hB⟩ := (isCompact_closedAdeleBox K r).bddAbove_image
+    obtain ⟨B, hB⟩ := hS.bddAbove_image
       (continuous_dualAugmentedHeight.comp (continuous_transvectionUnit p.property)).continuousOn
     exact ⟨B, fun t ht ↦ hB ⟨t, ht, rfl⟩⟩
   choose B hB using h

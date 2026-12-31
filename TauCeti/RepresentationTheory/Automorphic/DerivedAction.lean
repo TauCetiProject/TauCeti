@@ -17,6 +17,8 @@ public import TauCeti.Geometry.Lie.Tangent.ComplexDerivation
 public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
 public import TauCeti.RepresentationTheory.Automorphic.SmoothFunction
 public import TauCeti.RingTheory.Derivation.Lie
+import TauCeti.Algebra.Group.ForwardDiff.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.ForwardDiff
 import TauCeti.LinearAlgebra.End.Restrict
 
 /-!
@@ -42,6 +44,8 @@ the corresponding left-invariant vector fields (`slice_representation_pbwMonomia
 the enveloping algebra acts on constants through the augmentation (`representation_algebraMap`), and
 right translation by `y` intertwines the action with its twist by the adjoint action of the
 archimedean component of `y` (`rightTranslate_representation`, `representation_rightTranslate`).
+Iterated differences along `s ↦ x exp(s X)` are bounded by iterated derivatives
+(`norm_sum_choose_mul_apply_mul_mulInvariantExp_le`).
 
 ## References
 
@@ -276,6 +280,32 @@ theorem hasDerivAt_apply_mul_mulInvariantExp_smul (X : GroupLieAlgebra I G)
   rw [← sub_self s] at h
   refine (h.comp_sub_const s s).congr_of_eventuallyEq (.of_forall fun r ↦ ?_)
   simp only [mul_assoc, ← mulInvariantExp_add_smul, add_sub_cancel]
+
+/-- **Iterated differences along a one-parameter subgroup.** The alternating `N`-th difference of
+`s ↦ f (x exp(s X), t)` at the integers `0, …, N` is bounded by any bound for the `N`-th iterated
+derivative of `f` along `X` at the points `(x exp(s X), t)` with `0 ≤ s ≤ N`. -/
+theorem norm_sum_choose_mul_apply_mul_mulInvariantExp_le (X : GroupLieAlgebra I G)
+    (f : adelicSmoothFunctions I G D) (x : G) (t : D) (N : ℕ) {B : ℝ} :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    (∀ s ∈ Set.Icc (0 : ℝ) N, ‖((derivedAction I G D (1 ⊗ₜ[ℝ] X) ^ N) f).val
+      (x * mulInvariantExp (I := I) (G := G) (s • X), t)‖ ≤ B) →
+    ‖∑ j ∈ Finset.range (N + 1), (-1 : ℂ) ^ j * N.choose j *
+      f.val (x * mulInvariantExp (I := I) (G := G) ((j : ℝ) • X), t)‖ ≤ B := by
+  intro _ hB
+  let h (i : ℕ) (s : ℝ) : ℂ := ((derivedAction I G D (1 ⊗ₜ[ℝ] X) ^ i) f).val
+    (x * mulInvariantExp (I := I) (G := G) (s • X), t)
+  have hd (i s) : HasDerivAt (h i) (h (i + 1) s) s := by
+    simpa only [h, pow_succ', mul_apply_eq_comp] using
+      hasDerivAt_apply_mul_mulInvariantExp_smul X ((derivedAction I G D (1 ⊗ₜ[ℝ] X) ^ i) f) x t s
+  have hsum := neg_one_pow_mul_fwdDiff_iter_eq_alternating_sum N (h 0) (1 : ℝ) 0
+  simp only [zero_add, nsmul_eq_mul, mul_one] at hsum
+  have hle := norm_fwdDiff_iter_le_of_forall_hasDerivWithinAt (k := N) (x := 0)
+    (fun i _ s _ ↦ (hd i s).hasDerivWithinAt) zero_le_one (by simpa using hB)
+  rw [one_pow, one_mul] at hle
+  have h0 (s : ℝ) : f.val (x * mulInvariantExp (I := I) (G := G) (s • X), t) = h 0 s := by
+    simp only [h, pow_zero, one_apply_eq_self]
+  simp only [h0]
+  rwa [← hsum, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
 
 section Translation
 
