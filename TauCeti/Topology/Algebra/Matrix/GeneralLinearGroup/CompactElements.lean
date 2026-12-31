@@ -88,7 +88,7 @@ theorem mem_generatedByCompactSubgroups_leviSubgroup_iff_leviDiagBlock_mem {R : 
       have : IsEmpty {i // b i = a} := ⟨fun i ↦ h ⟨i, i.property⟩⟩
       exact ha (Subsingleton.elim _ _)
   rw [← (leviSubgroupContinuousMulEquiv R b).apply_mem_generatedByCompactSubgroups_iff,
-    mem_generatedByCompactSubgroups_pi_iff_of_finite hfin]
+    hfin.mem_generatedByCompactSubgroups_pi_iff]
   simp only [leviSubgroupContinuousMulEquiv_apply, leviSubgroupMulEquiv_apply]
 
 /-- Over a topological field, a block diagonal matrix lies in the subgroup of the Levi subgroup
