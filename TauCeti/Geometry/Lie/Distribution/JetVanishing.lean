@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basic
 public import TauCeti.Geometry.Lie.Distribution.EnvelopingAlgebra
 import Mathlib.Geometry.Manifold.Metrizable
-import Mathlib.RingTheory.Finiteness.Subalgebra
 import TauCeti.Analysis.Distribution.ComplexPairing
 import TauCeti.Analysis.Distribution.JetVanishing
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
@@ -30,11 +30,6 @@ enveloping algebra. So the condition on `f` becomes `(δ_x * u) f = 0` for `x �
 finite-dimensional space of elements of degree at most some `N`. For `K = {1}` the condition says
 that finitely many distributions kill `f`, so `T` is a combination of them: the distributions
 supported at the identity are exactly the image of the enveloping algebra.
-
-## Main definitions
-
-* `TauCeti.CompactlySupportedDistribution.orderLEOne`: the span of `δ_1` and of the derivatives at
-  the identity. Its powers describe the filtration of the enveloping algebra by degree.
 
 ## Main results
 
@@ -80,13 +75,18 @@ private def inChart (T : CompactlySupportedDistribution I M) (x : M) :
   ((T.ofConv ∘L extendChartCLM I x).restrictScalars ℝ) ∘L
     TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM
 
+private theorem inChart_apply (T : CompactlySupportedDistribution I M) (x : M)
+    (θ : 𝓓(extChartTargetOpens I x, ℝ)) : inChart T x θ =
+      T (extendChartCLM I x (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM θ)) :=
+  rfl
+
 private theorem complexPairing_inChart (T : CompactlySupportedDistribution I M) (x : M)
     (φ : 𝓓(extChartTargetOpens I x, ℂ)) :
     (inChart T x).complexPairing φ = T (extendChartCLM I x φ) := by
-  rw [complexPairing_apply]
+  rw [complexPairing_apply, inChart_apply, inChart_apply]
   conv_rhs =>
-    rw [← TestFunction.postcompCLM_re_add_I_smul_im φ, map_add, map_smul, map_add, map_smul]
-  rfl
+    rw [← TestFunction.postcompCLM_re_add_I_smul_im φ, map_add, map_smul, map_add, map_smul,
+      smul_eq_mul]
 
 /-- If `T` is supported on `K`, then its support in a chart consists of points of `K`. -/
 private theorem symm_mem_of_mem_dsupport_inChart {K : Set M} (hK : IsClosed K)
@@ -100,7 +100,7 @@ private theorem symm_mem_of_mem_dsupport_inChart {K : Set M} (hK : IsClosed K)
       hK.isOpen_compl) fun θ hθ ↦ ?_
   -- A test function supported in the chart image of `Kᶜ` extends to one supported in `Kᶜ`.
   let φ : 𝓓(extChartTargetOpens I x, ℂ) := TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM θ
-  change T (extendChartCLM I x φ) = 0
+  rw [inChart_apply]
   refine mem_supportedOn_iff.1 hT _ fun p hp ↦ ?_
   rw [coe_extendChartCLM, tsupport_extendByZero] at hp
   obtain ⟨q, hq, rfl⟩ := hp
@@ -208,7 +208,10 @@ private theorem iteratedFDerivWithin_eq_zero_of_mem_closure {K : Set M}
     ((hψ.eventually hnhds).and (extChartAt_source_mem_nhds' hzs))
   exact hq (hf _ hqt (by rwa [(extChartAt I x).left_inv hqs]))
 
-/-- **A compactly supported distribution kills the functions flat along its support.** -/
+/-- **A compactly supported distribution kills the functions flat along its support.** Let `T` be
+supported on a set `K`. There is an `N` such that `T f = 0` for every smooth function `f` whose
+derivatives of order at most `N` vanish at the points of `K` in every chart `extChartAt I x`. The
+set `K` need not be closed or compact. -/
 theorem exists_apply_eq_zero_of_iteratedFDerivWithin_eq_zero {K : Set M}
     {T : CompactlySupportedDistribution I M} (hT : T ∈ supportedOn K) :
     ∃ N : ℕ, ∀ f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯,
@@ -251,84 +254,17 @@ variable {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable (I G) in
-/-- The span of the point mass at the identity and of the derivatives at the identity: the
-distributions supported at `1` of order at most one. Its powers are the image of the filtration of
-the enveloping algebra by degree. -/
-def orderLEOne : Submodule ℂ (CompactlySupportedDistribution I G) :=
-  Submodule.span ℂ (insert 1 (range (ofLieAlgebra (I := I) (G := G))))
-
-variable (I G) in
-theorem orderLEOne_def :
-    orderLEOne I G = Submodule.span ℂ (insert 1 (range (ofLieAlgebra (I := I) (G := G)))) :=
-  (rfl)
-
-theorem one_mem_orderLEOne : 1 ∈ orderLEOne I G :=
-  Submodule.subset_span (mem_insert _ _)
-
-theorem ofLieAlgebra_mem_orderLEOne (X : GroupLieAlgebra I G) : ofLieAlgebra X ∈ orderLEOne I G :=
-  Submodule.subset_span (.inr ⟨X, rfl⟩)
-
-/-- The space `orderLEOne I G` is finite-dimensional, since the Lie algebra is. -/
-theorem fg_orderLEOne : (orderLEOne I G).FG := by
-  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  let b := Module.finBasis ℝ (GroupLieAlgebra I G)
-  refine Submodule.fg_def.2 ⟨insert 1 (range (ofLieAlgebra (I := I) (G := G) ∘ b)),
-    (finite_range _).insert 1, le_antisymm (Submodule.span_mono
-      (insert_subset_insert (range_comp_subset_range _ _))) (Submodule.span_le.2 ?_)⟩
-  rintro _ (rfl | ⟨X, rfl⟩)
-  · exact Submodule.subset_span (mem_insert _ _)
-  · rw [← b.sum_repr X, map_sum]
-    refine sum_mem fun i _ ↦ ?_
-    rw [map_smul, ← Complex.coe_smul]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span (.inr ⟨i, rfl⟩))
-
-/-- The powers of `orderLEOne I G` lie in the image of the enveloping algebra. -/
-theorem orderLEOne_pow_le_range (n : ℕ) :
-    orderLEOne I G ^ n ≤ Subalgebra.toSubmodule (ofEnvelopingAlgebra (I := I) (G := G)).range := by
-  let S := (ofEnvelopingAlgebra (I := I) (G := G)).range
-  have h : orderLEOne I G ≤ Subalgebra.toSubmodule S := by
-    refine Submodule.span_le.2 ?_
-    rintro _ (rfl | ⟨X, rfl⟩)
-    · exact one_mem S
-    · exact ⟨UniversalEnvelopingAlgebra.ι ℂ (1 ⊗ₜ X), by
-        rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ofEnvelopingAlgebra_ι_tmul, one_smul]⟩
-  induction n with
-  | zero => rw [pow_zero, Submodule.one_le]; exact one_mem S
-  | succ n ih =>
-    rw [pow_succ]
-    exact Submodule.mul_le.2 fun u hu v hv ↦ mul_mem (S := Subalgebra _ _) (ih hu) (h hv)
-
-/-- A point mass moves past the powers of `orderLEOne I G`, by the adjoint covariance of the
-derivatives at the identity. -/
-theorem span_delta_mul_orderLEOne_pow_le (g : G) (n : ℕ) :
-    Submodule.span ℂ {delta g} * orderLEOne I G ^ n ≤
-      orderLEOne I G ^ n * Submodule.span ℂ {delta g} := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have h : Submodule.span ℂ {delta g} * orderLEOne I G ≤
-        orderLEOne I G * Submodule.span ℂ {delta g} := by
-      rw [orderLEOne, Submodule.span_mul_span, Submodule.span_mul_span, Submodule.span_le]
-      rintro _ ⟨_, rfl, _, rfl | ⟨X, rfl⟩, rfl⟩
-      · exact Submodule.subset_span ⟨1, mem_insert _ _, _, rfl, by simp⟩
-      · exact Submodule.subset_span ⟨_, .inr ⟨_, rfl⟩, _, rfl, (delta_mul_ofLieAlgebra g X).symm⟩
-    calc _ = (Submodule.span ℂ {delta g} * orderLEOne I G ^ n) * orderLEOne I G := by
-          rw [pow_succ, mul_assoc]
-      _ ≤ orderLEOne I G ^ n * (Submodule.span ℂ {delta g} * orderLEOne I G) := by
-          rw [← mul_assoc]; exact mul_le_mul_left ih _
-      _ ≤ _ := by rw [pow_succ, mul_assoc]; exact mul_le_mul_right h _
-
 variable [I.Boundaryless]
 
 /-- **A distribution kills the functions whose invariant derivatives vanish along its support.** Let
 `T` be supported on `K`. There is an `N` such that `T f = 0` whenever
-`(δ_x * u) f = 0` for all `x ∈ K` and all `u` in the image of the elements of degree at most `N` of
-the enveloping algebra. -/
+`(δ_x * u) f = 0` for all `x ∈ K` and all elements `u` of the enveloping algebra of degree at most
+`N` in the PBW filtration. -/
 theorem exists_apply_eq_zero_of_convolutionOperator_eq_zero {K : Set G}
     {T : CompactlySupportedDistribution I G} (hT : T ∈ supportedOn K) :
     ∃ N : ℕ, ∀ f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯,
-      (∀ u ∈ orderLEOne I G ^ N, ∀ x ∈ K, convolutionOperator u f x = 0) → T f = 0 := by
+      (∀ u ∈ UniversalEnvelopingAlgebra.pbwFiltration ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) N, ∀ x ∈ K,
+        convolutionOperator (ofEnvelopingAlgebra u) f x = 0) → T f = 0 := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   obtain ⟨N, hN⟩ := exists_apply_eq_zero_of_iteratedFDerivWithin_eq_zero hT
   refine ⟨N, fun f hf ↦ hN f fun x z hz hzK i hi ↦ ?_⟩
@@ -336,20 +272,20 @@ theorem exists_apply_eq_zero_of_convolutionOperator_eq_zero {K : Set G}
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
   -- The invariant derivatives of `f` along words of length at most `N` vanish on `K`.
   have hw (w : List (Fin (Module.finrank ℝ (GroupLieAlgebra I G)))) :
-      ∃ u ∈ orderLEOne I G ^ w.length, ⇑(convolutionOperator u f) =
-        frameDerivWord I (fun j ↦ mulInvariantVectorField (b j)) w f := by
+      ∃ u ∈ UniversalEnvelopingAlgebra.pbwFiltration ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) w.length,
+        ⇑(convolutionOperator (ofEnvelopingAlgebra u) f) = frameDerivWord I
+          (fun j ↦ mulInvariantVectorField (b j)) w f := by
     induction w with
-    | nil =>
-      refine ⟨1, ?_, by simp⟩
-      rw [List.length_nil, pow_zero]
-      exact Submodule.one_le.1 le_rfl
+    | nil => exact ⟨1, UniversalEnvelopingAlgebra.one_mem_pbwFiltration _ _ _, by simp⟩
     | cons j w ih =>
       obtain ⟨u, hu, huf⟩ := ih
-      refine ⟨ofLieAlgebra (b j) * u, ?_, ?_⟩
-      · rw [List.length_cons, pow_succ']
-        exact Submodule.mul_mem_mul (ofLieAlgebra_mem_orderLEOne _) hu
-      · rw [map_mul, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply,
-          convolutionOperator_ofLieAlgebra, coe_smoothRightDeriv, huf, frameDerivWord_cons]
+      refine ⟨_root_.UniversalEnvelopingAlgebra.ι ℂ (1 ⊗ₜ b j) * u, ?_, ?_⟩
+      · rw [List.length_cons, add_comm]
+        exact UniversalEnvelopingAlgebra.mul_mem_pbwFiltration _ _
+          (UniversalEnvelopingAlgebra.ι_mem_pbwFiltration_one _ _ _) hu
+      · rw [map_mul, ofEnvelopingAlgebra_ι_tmul, one_smul, map_mul, ContinuousLinearMap.mul_def,
+          ContinuousLinearMap.comp_apply, convolutionOperator_ofLieAlgebra, coe_smoothRightDeriv,
+          huf, frameDerivWord_cons]
         ext g
         rw [frameDeriv_apply, frameDeriv_apply]
   obtain ⟨C, hC⟩ := (isLocalFrameOn_mulInvariantVectorField b)
@@ -358,20 +294,21 @@ theorem exists_apply_eq_zero_of_convolutionOperator_eq_zero {K : Set G}
   have := hC f f.contMDiff.contMDiffOn 0 (fun w hwi y hy ↦ ?_) z rfl
   · simpa using this
   · obtain ⟨u, hu, huf⟩ := hw w
-    have h1 : 1 ≤ orderLEOne I G := Submodule.one_le.2 one_mem_orderLEOne
-    rw [mem_singleton_iff.1 hy, ← huf, hf u (pow_le_pow_right₀ h1 (hwi.trans hi) hu) _ hzK,
-      norm_zero]
+    rw [mem_singleton_iff.1 hy, ← huf,
+      hf u (UniversalEnvelopingAlgebra.pbwFiltration_mono _ _ (hwi.trans hi) hu) _ hzK, norm_zero]
 
 /-- **The distributions supported at the identity are the image of the enveloping algebra.** -/
 theorem supportedOn_singleton_one :
     supportedOn {1} = Subalgebra.toSubmodule (ofEnvelopingAlgebra (I := I) (G := G)).range := by
   refine le_antisymm (fun T hT ↦ ?_) ?_
   · obtain ⟨N, hN⟩ := exists_apply_eq_zero_of_convolutionOperator_eq_zero hT
-    have hfg : (orderLEOne I G ^ N).FG := Submodule.FG.pow fg_orderLEOne N
-    refine orderLEOne_pow_le_range N (mem_of_forall_apply_eq_zero hfg fun f hf ↦
-      hN f fun u hu x hx ↦ ?_)
-    rw [mem_singleton_iff.1 hx, convolutionOperator_apply_one]
-    exact hf u hu
+    have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
+    obtain ⟨u, -, rfl⟩ := mem_of_forall_apply_eq_zero
+      ((UniversalEnvelopingAlgebra.fg_pbwFiltration ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) N).map
+        ofEnvelopingAlgebra.toLinearMap) fun f hf ↦ hN f fun u hu x hx ↦ by
+          rw [mem_singleton_iff.1 hx, convolutionOperator_apply_one]
+          exact hf _ (Submodule.mem_map_of_mem hu)
+    exact ⟨u, rfl⟩
   · rintro _ ⟨u, rfl⟩
     exact ofEnvelopingAlgebra_mem_supportedOn u
 

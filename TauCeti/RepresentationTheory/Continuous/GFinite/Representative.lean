@@ -27,10 +27,10 @@ which are finite-dimensional together.
 
 ## Main statements
 
-* `TauCeti.mem_representativeSubmodule_iff_finiteDimensional_comp_mulRight`: the representative
-  functions are those whose right translates span a finite-dimensional space.
-* `TauCeti.mem_representativeSubmodule_iff_finiteDimensional_comp_mulLeft`: the same for left
-  translates.
+* `TauCeti.mem_representativeSubmodule_iff_finiteDimensional_span_range_comp_mulRight`: the
+  representative functions are those whose right translates span a finite-dimensional space.
+* `TauCeti.mem_representativeSubmodule_iff_finiteDimensional_span_range_comp_mulLeft`: the same for
+  left translates.
 
 ## References
 
@@ -49,7 +49,7 @@ variable {𝕜 G : Type*} [RCLike 𝕜] [Monoid G] [TopologicalSpace G] [Separat
 
 /-- **The representative functions are the continuous functions whose right translates span a
 finite-dimensional space.** -/
-theorem mem_representativeSubmodule_iff_finiteDimensional_comp_mulRight {f : C(G, 𝕜)} :
+theorem mem_representativeSubmodule_iff_finiteDimensional_span_range_comp_mulRight {f : C(G, 𝕜)} :
     f ∈ representativeSubmodule 𝕜 G ↔ FiniteDimensional 𝕜
       (Submodule.span 𝕜 (Set.range fun g : G => f.comp (ContinuousMap.mulRight g))) := by
   refine ⟨finiteDimensional_span_range_comp_mulRight, fun hf ↦ ?_⟩
@@ -86,22 +86,21 @@ theorem mem_representativeSubmodule_iff_finiteDimensional_comp_mulRight {f : C(G
   -- `f g` is the value at `1` of `ρ g f`, which is a linear functional of `π g (T f)`.
   let ℓ : EuclideanSpace 𝕜 (Fin _) →ₗ[𝕜] 𝕜 :=
     (ContinuousMap.evalCLM 𝕜 (1 : G)).toLinearMap ∘ₗ W.toSubmodule.subtype ∘ₗ T.symm.toLinearMap
+  have hℓ (g : G) : f g = ℓ (π g (T ⟨f, hfW⟩)) := by simp [ℓ, hT, ρ]
   let w := (InnerProductSpace.toDual 𝕜 _).symm ℓ.toContinuousLinearMap
   have h : f = star (matrixCoeff π hπ (T ⟨f, hfW⟩) w) := by
     ext g
-    have := (InnerProductSpace.toDual_symm_apply (y := ℓ.toContinuousLinearMap)
-      (x := π g (T ⟨f, hfW⟩)))
-    simp [w, hT, ℓ, ρ]
+    simp [hℓ, w]
   rw [h]
   exact star_mem_representativeSubmodule (matrixCoeff_mem_representativeSubmodule π hπ _ _)
 
 /-- **The representative functions are the continuous functions whose left translates span a
 finite-dimensional space.** -/
-theorem mem_representativeSubmodule_iff_finiteDimensional_comp_mulLeft {f : C(G, 𝕜)} :
+theorem mem_representativeSubmodule_iff_finiteDimensional_span_range_comp_mulLeft {f : C(G, 𝕜)} :
     f ∈ representativeSubmodule 𝕜 G ↔ FiniteDimensional 𝕜
       (Submodule.span 𝕜 (Set.range fun g : G => f.comp (ContinuousMap.mulLeft g))) := by
   refine ⟨fun hf ↦ finiteDimensional_span_range_comp_mulLeft hf id, fun hf ↦ ?_⟩
-  rw [mem_representativeSubmodule_iff_finiteDimensional_comp_mulRight]
+  rw [mem_representativeSubmodule_iff_finiteDimensional_span_range_comp_mulRight]
   -- The left and the right translates are the rows and the columns of `(g, h) ↦ f (g * h)`.
   let c : C(G, 𝕜) →ₗ[𝕜] G → 𝕜 := FunLike.coeLinearMap 𝕜 C(G, 𝕜)
   have hc : Function.Injective c := DFunLike.coe_injective

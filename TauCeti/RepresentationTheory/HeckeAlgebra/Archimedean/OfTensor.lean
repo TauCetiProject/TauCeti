@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Archimedean.Basic
+import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Functoriality
 import TauCeti.Geometry.Lie.Distribution.JetVanishing
 import TauCeti.RepresentationTheory.Continuous.GFinite.Representative
 
@@ -109,7 +110,7 @@ theorem CompactlySupportedDistribution.exists_mul_haarDensity_eq_self
         map_add' S S' := by ext k; simp
         map_smul' c S := by ext k; simp }
     have hF : Φ T ∈ representativeSubmodule ℂ K := by
-      refine mem_representativeSubmodule_iff_finiteDimensional_comp_mulLeft.2 <|
+      refine mem_representativeSubmodule_iff_finiteDimensional_span_range_comp_mulLeft.2 <|
         Submodule.finiteDimensional_of_le (S₂ := V.map Φ) (Submodule.span_le.2 ?_)
       rintro _ ⟨k, rfl⟩
       exact ⟨_, Submodule.subset_span ⟨k, rfl⟩, by
@@ -143,12 +144,12 @@ theorem archimedeanHeckeAlgebra.exists_ofTensor_eq {T : CompactlySupportedDistri
   let A := Submodule.span ℂ (range fun k : K ↦ a.comp (ContinuousMap.mulLeft k))
   have hA : A.FG := (Submodule.fg_iff_finiteDimensional A).2
     (finiteDimensional_span_range_comp_mulLeft ha id)
-  let W := orderLEOne I G ^ N * A.map (haarDensity I K)
+  let W := (UniversalEnvelopingAlgebra.pbwFiltration ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) N).map
+    ofEnvelopingAlgebra.toLinearMap * A.map (haarDensity I K)
   have hW : W ≤ (LinearMap.range (archimedeanHeckeAlgebra.ofTensor I K)).map
       (archimedeanHeckeAlgebra I K).toSubmodule.subtype := by
     refine Submodule.mul_le.2 ?_
-    rintro u hu _ ⟨c, hc, rfl⟩
-    obtain ⟨v, rfl⟩ := orderLEOne_pow_le_range N hu
+    rintro _ ⟨v, -, rfl⟩ _ ⟨c, hc, rfl⟩
     have hc' : c ∈ representativeSubmodule ℂ K := by
       refine Submodule.span_le.2 ?_ hc
       rintro _ ⟨k, rfl⟩
@@ -157,26 +158,23 @@ theorem archimedeanHeckeAlgebra.exists_ofTensor_eq {T : CompactlySupportedDistri
           fun g ↦ a.comp (ContinuousMap.mulLeft (k * g)) := by
         ext
         simp [mul_assoc]
-      refine mem_representativeSubmodule_iff_finiteDimensional_comp_mulLeft.2 ?_
+      refine mem_representativeSubmodule_iff_finiteDimensional_span_range_comp_mulLeft.2 ?_
       rwa [h]
     exact ⟨_, ⟨v ⊗ₜ ⟨c, hc'⟩, rfl⟩, by simp⟩
   suffices h : T ∈ W by
     obtain ⟨_, ⟨z, rfl⟩, hz⟩ := hW h
     exact ⟨z, hz⟩
-  refine mem_of_forall_apply_eq_zero ((fg_orderLEOne.pow N).mul (hA.map _)) fun f hf ↦ ?_
+  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
+  refine mem_of_forall_apply_eq_zero (((UniversalEnvelopingAlgebra.fg_pbwFiltration _ _ N).map
+    _).mul (hA.map _)) fun f hf ↦ ?_
   rw [← haT, CompactlySupportedDistribution.mul_apply]
   refine hN _ fun u hu x hx ↦ ?_
   -- The value at `x ∈ K` is that of `δ_x * u * (a · dk)` at `f`, and this distribution lies in `W`.
-  have h : delta x * u * haarDensity I K a ∈ W := by
-    have h₁ : delta x * u ∈ orderLEOne I G ^ N * Submodule.span ℂ {delta x} :=
-      span_delta_mul_orderLEOne_pow_le x N
-        (Submodule.mul_mem_mul (Submodule.mem_span_singleton_self _) hu)
-    refine mul_le_mul_right (c := A.map (haarDensity I K)) ?_ _
-      (mul_assoc (orderLEOne I G ^ N) _ _ ▸ Submodule.mul_mem_mul h₁
-        (Submodule.mem_span_singleton_self (haarDensity I K a)))
-    rw [Submodule.span_mul_span, singleton_mul_singleton, Submodule.span_singleton_le_iff_mem,
-      delta_mul_haarDensity ⟨x, hx⟩]
-    exact Submodule.mem_map_of_mem (Submodule.subset_span ⟨_, rfl⟩)
+  have h : delta x * ofEnvelopingAlgebra u * haarDensity I K a ∈ W := by
+    rw [delta_mul_ofEnvelopingAlgebra, mul_assoc, delta_mul_haarDensity ⟨x, hx⟩]
+    exact Submodule.mul_mem_mul
+      (Submodule.mem_map_of_mem (UniversalEnvelopingAlgebra.map_mem_pbwFiltration ℂ _ hu))
+      (Submodule.mem_map_of_mem (Submodule.subset_span ⟨_, rfl⟩))
   simpa [mul_assoc, -convolutionOperator_apply_apply] using hf _ h
 
 variable (I K) in

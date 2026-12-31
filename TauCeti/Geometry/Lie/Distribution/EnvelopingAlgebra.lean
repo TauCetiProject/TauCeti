@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.UniversalEnveloping
 public import TauCeti.Algebra.Lie.BaseChange.Hom
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Distribution.Basic
 public import TauCeti.Geometry.Lie.InvariantVectorField.Smooth
@@ -40,6 +41,8 @@ left-invariant vector field of `X`, and conjugation by the point mass at `g` is 
 * `TauCeti.CompactlySupportedDistribution.convolutionOperator_ofLieAlgebra`: `X` acts on smooth
   functions by right differentiation.
 * `TauCeti.CompactlySupportedDistribution.delta_mul_ofLieAlgebra`: `δ_g * X = Ad(g) X * δ_g`.
+* `TauCeti.CompactlySupportedDistribution.delta_mul_ofEnvelopingAlgebra`: the same for elements of
+  the enveloping algebra.
 * `TauCeti.CompactlySupportedDistribution.ofEnvelopingAlgebra_mem_supportedOn`: the image of the
   enveloping algebra is supported at the identity.
 
@@ -171,6 +174,26 @@ theorem ofEnvelopingAlgebra_ι_tmul' (c : ℂ) (X : GroupLieAlgebra I G) :
       (TensorAlgebra.ι ℂ (c ⊗ₜ[ℝ] X))) : CompactlySupportedDistribution I G) =
       c • ofLieAlgebra X := by
   simpa using ofEnvelopingAlgebra_ι_tmul c X
+
+/-- **Adjoint covariance** on the enveloping algebra: `δ_g * u = Ad(g) u * δ_g`, where `Ad(g)` acts
+on `U(ℂ ⊗ 𝔤)` by functoriality. -/
+theorem delta_mul_ofEnvelopingAlgebra (g : G)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
+    (delta g * ofEnvelopingAlgebra u : CompactlySupportedDistribution I G) =
+      ofEnvelopingAlgebra (TauCeti.UniversalEnvelopingAlgebra.map ℂ
+        ((Lie.tangentAd (I := I) g).toLieHom.baseChange ℂ) u) * delta g := by
+  induction u using TauCeti.UniversalEnvelopingAlgebra.induction_ι with
+  | algebraMap c => simp only [AlgHom.commutes, Algebra.commutes]
+  | ι x =>
+    rw [TauCeti.UniversalEnvelopingAlgebra.map_ι]
+    induction x with
+    | tmul c X =>
+      rw [LieHom.baseChange_tmul, ofEnvelopingAlgebra_ι_tmul, ofEnvelopingAlgebra_ι_tmul,
+        mul_smul_comm, smul_mul_assoc, delta_mul_ofLieAlgebra, LieEquiv.coe_toLieHom,
+        Lie.tangentAd_apply]
+    | add x y hx hy => simp only [map_add, mul_add, add_mul, hx, hy]
+  | add u v hu hv => simp only [map_add, mul_add, add_mul, hu, hv]
+  | mul u v hu hv => rw [map_mul, map_mul, map_mul, ← mul_assoc, hu, mul_assoc, hv, mul_assoc]
 
 /-- A subalgebra of distributions which contains the derivatives at the identity contains the image
 of the enveloping algebra. -/

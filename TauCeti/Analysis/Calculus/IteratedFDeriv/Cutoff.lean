@@ -55,7 +55,7 @@ namespace TauCeti
 the closed unit balls about the points of `A`. Let `0 ≤ ε ≤ 1`, and let `χ` be a `C^r` function
 supported within distance `ε` of `A` whose derivatives of order `l ≤ r` are bounded by
 `ε⁻¹ ^ l * c`. Then the derivatives of `χ • u` of order `i ≤ r` are bounded by
-`2 ^ r * c * M * ε ^ (r + 1 - i)`. -/
+`2 ^ r * c * |M| * ε ^ (r + 1 - i)`. -/
 theorem norm_iteratedFDeriv_smul_le_of_flat_on {χ : E → ℝ} {u : E → F} {A : Set E} {r : ℕ}
     {ε c M : ℝ} (hε : 0 ≤ ε) (hε1 : ε ≤ 1) (hχ : ContDiff ℝ r χ)
     (hχs : ∀ z ∈ tsupport χ, ∃ y ∈ A, dist z y ≤ ε)

@@ -66,7 +66,7 @@ private theorem exists_forall_contDiff_cutoff_euclideanSpace (n : ℕ) :
     obtain ⟨s, hs⟩ := exists_finset_forall_latticeBump_sub_eq_zero
       (isBounded_ball (x := y₀) (r := 1))
     refine ⟨s.filter (· ∈ J), Filter.mem_of_superset (ball_mem_nhds y₀ one_pos) fun y hy ↦ ?_⟩
-    change ∑' j, _ = ∑ j ∈ s.filter (· ∈ J), _
+    simp only [θ, mem_ofPred_eq]
     rw [Finset.sum_filter, tsum_eq_sum (s := s) fun j hj ↦ by simp [indicator, hs y hy j hj]]
     simp [indicator]
   refine ⟨θ, contDiff_iff_contDiffAt.2 fun y ↦ ?_, fun y ↦ ⟨?_, ?_⟩, fun y hy ↦ ?_, fun y hy ↦ ?_,
@@ -103,17 +103,21 @@ private theorem exists_forall_continuousLinearEquiv_dist_le (E : Type*) [NormedA
           ‖(g : E →L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))‖ ≤ ε⁻¹ * C := by
   let e : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := toEuclidean
   let c : ℝ := (‖e.symm.toContinuousLinearMap‖ + 1) * r
-  refine ⟨c * ‖e.toContinuousLinearMap‖, by positivity, fun ε hε ↦
-    ⟨e.trans (.smulLeft (Units.mk0 (c / ε) (by positivity))), fun x y ↦ ?_, ?_⟩⟩
-  · change _ ≤ ε / r * dist ((c / ε) • e x) ((c / ε) • e y)
+  refine ⟨c * ‖e.toContinuousLinearMap‖, by positivity, fun ε hε ↦ ?_⟩
+  let g := e.trans (.smulLeft (Units.mk0 (c / ε) (by positivity)))
+  have hg (x : E) : g x = (c / ε) • e x := by
+    rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.smulLeft_apply_apply,
+      Units.smul_mk0]
+  refine ⟨g, fun x y ↦ ?_, ?_⟩
+  · rw [hg, hg]
     have h := e.symm.toContinuousLinearMap.le_opNorm (e (x - y))
     rw [ContinuousLinearEquiv.coe_coe, e.symm_apply_apply, ← dist_eq_norm] at h
     rw [dist_smul₀, Real.norm_of_nonneg (by positivity), dist_eq_norm (e x), ← map_sub]
     calc _ ≤ (‖e.symm.toContinuousLinearMap‖ + 1) * ‖e (x - y)‖ := h.trans (by gcongr; linarith)
       _ = _ := by simp only [c]; field_simp
   · refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y ↦ ?_
-    change ‖(c / ε) • e y‖ ≤ _
-    rw [norm_smul, Real.norm_of_nonneg (by positivity), div_eq_inv_mul]
+    rw [ContinuousLinearEquiv.coe_coe, hg, norm_smul, Real.norm_of_nonneg (by positivity),
+      div_eq_inv_mul]
     exact (mul_le_mul_of_nonneg_left (e.toContinuousLinearMap.le_opNorm y)
       (by positivity)).trans_eq (by ring)
 
