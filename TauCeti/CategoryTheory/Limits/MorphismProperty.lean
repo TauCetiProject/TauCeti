@@ -18,7 +18,8 @@ objects `Y` and `Z` of `Over X` is the fibre product `Y ×_X Z`, whose structure
 base change of `Z ⟶ X` along `Y ⟶ X` followed by `Y ⟶ X`, so it has `P` when both factors have.
 The terminal object is `X` itself. Hence the objects of `Over X` whose structure morphism has `P`
 are closed under finite products (`CategoryTheory.Over.isClosedUnderFiniteProducts_of_comp`, and
-`CategoryTheory.Over.isClosedUnderFiniteProducts` when `P` is stable under composition). For
+`CategoryTheory.Over.isClosedUnderFiniteProducts` when `P` is stable under composition). For a given
+product this is `CategoryTheory.MorphismProperty.pt_hom_mem_of_isLimit_fan`. For
 morphisms of schemes this says, for instance, that a finite product over `S` of proper `S`-schemes
 is proper. Composition is only needed for morphisms into `X`, which covers properties such as
 projectivity, stable under composition over a quasi-compact quasi-separated base.
@@ -76,5 +77,15 @@ theorem Over.isClosedUnderFiniteProducts_of_comp [HasFiniteProducts (Over X)]
 instance Over.isClosedUnderFiniteProducts [HasFiniteWidePullbacks T] [P.IsMultiplicative]
     [P.IsStableUnderBaseChange] : (P.overObj (X := X)).IsClosedUnderFiniteProducts :=
   Over.isClosedUnderFiniteProducts_of_comp P fun f g ↦ P.comp_mem f g
+
+/-- Let `P` be stable under base change and composition and contain the identities. If the structure
+morphisms of finitely many objects of `Over X` have `P`, so has that of their product, given by a
+limit fan. -/
+theorem MorphismProperty.pt_hom_mem_of_isLimit_fan [HasFiniteWidePullbacks T] [P.IsMultiplicative]
+    [P.IsStableUnderBaseChange] {ι : Type*} [Finite ι] {Y : ι → Over X} {c : Fan Y}
+    (hc : IsLimit c) (hY : ∀ i, P (Y i).hom) : P c.pt.hom :=
+  have := Over.ConstructProducts.over_finiteProducts_of_finiteWidePullbacks (B := X)
+  (P.overObj_iff _).mp <| (P.overObj (X := X)).prop_of_isLimit_fan hc fun i ↦
+    (P.overObj_iff _).mpr (hY i)
 
 end CategoryTheory

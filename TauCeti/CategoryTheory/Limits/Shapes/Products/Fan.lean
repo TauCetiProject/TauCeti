@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Pi.Basic
-public import Mathlib.Algebra.Group.Nat.Hom
-public import Mathlib.Basic.Finite.Defs
 public import Mathlib.CategoryTheory.Endomorphism
-public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryFan
-public import Mathlib.CategoryTheory.Limits.Shapes.Products
-import Mathlib.Algebra.BigOperators.Pi
+public import Mathlib.CategoryTheory.Limits.Constructions.Over.Products
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Endomorphisms of a product, and splitting off one factor
@@ -25,36 +22,19 @@ of the `X i`.
   `X i₀` and of a product of the other factors.
 
 Both are stated for given limit fans, so that no products need to be chosen, or to exist, in the
-category.
+category. If finite products exist, `CategoryTheory.Limits.Fan.IsLimit.induction_splitAt` proves
+statements about products of finite families by splitting off one factor at a time.
 
-A family of commuting endomorphisms, such as those coming from one endomorphism of each factor, is
-an action of the monoid of tuples of natural numbers. By
-`CategoryTheory.End.asHom_comp_eq_comp_asHom_of_mulSingle`, a morphism commutes with two such
-actions if it commutes with the endomorphisms of the family.
+For products in a category `Over B`, this describes the underlying objects:
+
+* `CategoryTheory.Over.isPullback_proj_lift_left`: the object underlying a product is the fibre
+  product over `B` of one factor and of a product of the others.
+* `CategoryTheory.Over.isIso_hom_of_isLimit_fan_of_isEmpty`: the product of the empty family is `B`.
 -/
 
 public section
 
 namespace CategoryTheory
-
-/-- A morphism which commutes with the generators of two actions of the monoid of tuples of natural
-numbers, for tuples indexed by a finite type, commutes with the actions of all tuples. -/
-theorem End.asHom_comp_eq_comp_asHom_of_mulSingle {C : Type*} [Category* C] {ι : Type*} [Finite ι]
-    [DecidableEq ι] {S T : C} (A : (ι → Multiplicative ℕ) →* End S)
-    (B : (ι → Multiplicative ℕ) →* End T) (v : S ⟶ T)
-    (h : ∀ i, (A (Pi.mulSingle i (.ofAdd 1))).asHom ≫ v =
-      v ≫ (B (Pi.mulSingle i (.ofAdd 1))).asHom) (n : ι → Multiplicative ℕ) :
-    (A n).asHom ≫ v = v ≫ (B n).asHom := by
-  induction n using Pi.mulSingle_induction with
-  | one => simp
-  | mul m n hm hn => simp only [map_mul, End.mul_asHom, Category.assoc, hm, reassoc_of% hn]
-  | mulSingle i m =>
-    obtain ⟨m, rfl⟩ := Multiplicative.ofAdd.surjective m
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      simp only [ofAdd_add, Pi.mulSingle_mul, map_mul, End.mul_asHom, Category.assoc, ih,
-        reassoc_of% h]
 
 namespace Limits.Fan.IsLimit
 
@@ -106,6 +86,47 @@ def splitAt [DecidableEq ι] (i₀ : ι) {c' : Fan fun i : {i // i ≠ i₀} ↦
         simp [h₁]
       · simp [h, ← h₂]
 
+/-- **Induction on the number of factors.** In a category with finite products, a property of
+products of finite families, given by limit fans, holds in general if it holds for the empty family
+and if it passes from a product of the factors `X i` with `i ≠ i₀` to a product of all `X i`. -/
+@[elab_as_elim]
+theorem induction_splitAt.{w} [HasFiniteProducts C]
+    {motive : ∀ {ι : Type w} {X : ι → C} {c : Fan X}, IsLimit c → Prop}
+    (empty : ∀ {ι : Type w} [IsEmpty ι] {X : ι → C} {c : Fan X} (hc : IsLimit c), motive hc)
+    (splitAt : ∀ {ι : Type w} [Finite ι] {X : ι → C} {c : Fan X} (hc : IsLimit c) (i₀ : ι)
+      {c' : Fan fun i : {i // i ≠ i₀} ↦ X i} (hc' : IsLimit c'), motive hc' → motive hc)
+    {ι : Type w} [Finite ι] {X : ι → C} {c : Fan X} (hc : IsLimit c) : motive hc := by
+  induction hn : Nat.card ι using Nat.strong_induction_on generalizing ι with
+  | ind n ih =>
+    subst hn
+    obtain _ | ⟨⟨i₀⟩⟩ := isEmpty_or_nonempty ι
+    · exact empty hc
+    · exact splitAt hc i₀ (productIsProduct _)
+        (ih _ (Finite.card_subtype_lt (x := i₀) (by simp)) (productIsProduct _) rfl)
+
 end Limits.Fan.IsLimit
+
+namespace Over
+
+open Limits
+
+variable {C : Type*} [Category* C] {B : C} {ι : Type*} {X : ι → Over B} {c : Fan X}
+
+/-- **Splitting off a factor of a product over `B`.** The object underlying a product of objects
+`X i` over `B` is the fibre product over `B` of the factor `X i₀` and of a product `c'` of the other
+factors. -/
+theorem isPullback_proj_lift_left (hc : IsLimit c) (i₀ : ι)
+    {c' : Fan fun i : {i // i ≠ i₀} ↦ X i} (hc' : IsLimit c') :
+    IsPullback (c.proj i₀).left (Fan.IsLimit.lift hc' fun i ↦ c.proj i).left (X i₀).hom
+      c'.pt.hom := by
+  classical exact isPullback_of_binaryFan_isLimit _ (Fan.IsLimit.splitAt hc i₀ hc')
+
+/-- The product of the empty family of objects over `B` is `B`. -/
+theorem isIso_hom_of_isLimit_fan_of_isEmpty [IsEmpty ι] (hc : IsLimit c) : IsIso c.pt.hom := by
+  let e := (isLimitEquivIsTerminalOfIsEmpty _ c hc).uniqueUpToIso mkIdTerminal
+  have he : e.hom.left = c.pt.hom := by simpa using Over.w e.hom
+  exact he ▸ inferInstance
+
+end Over
 
 end CategoryTheory

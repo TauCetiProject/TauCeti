@@ -18,6 +18,7 @@ import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
+import TauCeti.CategoryTheory.Limits.MorphismProperty
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -84,6 +85,8 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
   a geometrically connected scheme over `S` is geometrically connected over `S`.
 * `TauCeti.geometricallyConnected_comp_iff`: if `f` is universally closed and geometrically
   connected, then `f ≫ g` is geometrically connected if and only if `g` is.
+* `AlgebraicGeometry.GeometricallyConnected.of_isLimit_fan`: finite products of universally open,
+  geometrically connected schemes over a base are geometrically connected.
 * `AlgebraicGeometry.GeometricallyConnected.of_forall_isIso_appTop_pullback_snd`: a morphism
   whose base changes along points valued in algebraically closed fields are isomorphisms on global
   functions is geometrically connected.
@@ -325,6 +328,22 @@ theorem _root_.TauCeti.geometricallyConnected_comp_iff {X Y Z : Scheme.{u}} (f :
     connectedSpace_iff_univ]
   exact hq.isConnected_preimage_of_isClosed q.isConnected_preimage_singleton isClosed_univ
     isConnected_univ
+
+/-- **Finite products of geometrically connected schemes.** The product over `S` of finitely many
+schemes `X i` universally open and geometrically connected over `S`, for instance smooth and
+geometrically connected, is geometrically connected over `S`. -/
+theorem GeometricallyConnected.of_isLimit_fan {S : Scheme.{u}} {ι : Type*} [Finite ι]
+    {X : ι → Over S} {c : Fan X} (hc : IsLimit c) [∀ i, UniversallyOpen (X i).hom]
+    [∀ i, GeometricallyConnected (X i).hom] : GeometricallyConnected c.pt.hom := by
+  -- Geometric connectedness is stable under composition for universally open morphisms.
+  let P : MorphismProperty Scheme.{u} := @UniversallyOpen ⊓ @GeometricallyConnected
+  have : P.IsStableUnderBaseChange := .inf
+  have : P.IsMultiplicative :=
+    { id_mem Y := ⟨inferInstance, ⟨fun K _ y Z fst snd h ↦ by
+        have := h.isIso_snd_of_isIso
+        exact snd.homeomorph.connectedSpace_iff.mpr inferInstance⟩⟩
+      comp_mem f g := fun ⟨_, _⟩ ⟨_, _⟩ ↦ ⟨inferInstance, .comp f g⟩ }
+  exact (P.pt_hom_mem_of_isLimit_fan hc fun i ↦ ⟨inferInstance, inferInstance⟩).2
 
 /-- A morphism `f : X ⟶ S` is geometrically connected if, for every algebraically closed field `K`
 and every point `y : Spec K ⟶ S`, the base change `X ×_S Spec K ⟶ Spec K` is an isomorphism on

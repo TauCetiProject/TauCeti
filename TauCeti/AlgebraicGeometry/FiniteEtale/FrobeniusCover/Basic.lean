@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.NoncommPiCoprod
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant.Basic
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Pi
+public import TauCeti.CategoryTheory.Endomorphism
 import TauCeti.AlgebraicGeometry.Frobenius.Etale
 
 /-!
@@ -129,9 +130,15 @@ with partial Frobenius maps. -/
 def isoMk {T T' : FrobeniusCover ha hc} (e : T.cover ≅ T'.cover)
     (h : ∀ n, (T.act n).asHom ≫ e.hom.hom.left = e.hom.hom.left ≫ (T'.act n).asHom) : T ≅ T' where
   hom := ⟨e.hom, h⟩
-  inv := ⟨e.inv, fun n ↦ (CommSq.vert_inv
-    (g := ((finiteEtaleSchemeProperty _).ι ⋙ Over.forget _).mapIso e)
-    (h := ((finiteEtaleSchemeProperty _).ι ⋙ Over.forget _).mapIso e) ⟨h n⟩).w⟩
+  inv := ⟨e.inv, fun n ↦ by
+    have h₁ : e.hom.hom.left ≫ e.inv.hom.left = 𝟙 _ := by
+      rw [← Over.comp_left, ← ObjectProperty.FullSubcategory.comp_hom, e.hom_inv_id]
+      simp
+    have h₂ : e.inv.hom.left ≫ e.hom.hom.left = 𝟙 _ := by
+      rw [← Over.comp_left, ← ObjectProperty.FullSubcategory.comp_hom, e.inv_hom_id]
+      simp
+    rw [← Category.id_comp (T'.act n).asHom, ← h₂, Category.assoc, Category.assoc,
+      reassoc_of% (h n).symm, h₁, Category.comp_id]⟩
   hom_inv_id := hom_ext e.hom_inv_id
   inv_hom_id := hom_ext e.inv_hom_id
 
@@ -148,7 +155,10 @@ theorem isoMk_inv_hom {T T' : FrobeniusCover ha hc} (e : T.cover ≅ T'.cover)
   (rfl)
 
 instance : (forget ha hc).ReflectsIsomorphisms where
-  reflects f hf := (isoMk (@asIso _ _ _ _ f.hom hf) f.comm).isIso_hom
+  reflects f _ :=
+    -- `(forget ha hc).map f` is `f.hom` by definition, see `forget_map`.
+    have : IsIso f.hom := inferInstanceAs (IsIso ((forget ha hc).map f))
+    (isoMk (asIso f.hom) f.comm).isIso_hom
 
 /-- The constant tuple `m` acts on a cover by the `m`-th power of its `q`-power Frobenius. -/
 theorem act_const (T : FrobeniusCover ha hc) (m : Multiplicative ℕ) :

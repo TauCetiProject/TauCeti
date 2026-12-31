@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Products.Fan
-public import Mathlib.CategoryTheory.Limits.Constructions.Over.Products
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Clopen
 
@@ -36,7 +35,6 @@ elsewhere, and by the tuple which is `0` at `i₀` and `1` elsewhere.
 
 * `AlgebraicGeometry.Scheme.partialFrobeniusPi_naturality`: the actions are compatible with
   morphisms of products which lie over morphisms of the factors, also when factors are left out.
-* `AlgebraicGeometry.Scheme.isPullback_proj_lift_left`: the product with one factor split off.
 * `AlgebraicGeometry.Scheme.eq_empty_or_eq_univ_of_partialFrobeniusPi_preimage_eq_self`: an open and
   closed subset of a product of finitely many connected schemes is empty or everything if it is
   stable under all partial Frobenius maps.
@@ -70,8 +68,8 @@ noncomputable def partialFrobeniusPi : (ι → Multiplicative ℕ) →* End c.pt
 @[reassoc (attr := simp)]
 theorem partialFrobeniusPi_proj (n : ι → Multiplicative ℕ) (i : ι) :
     (partialFrobeniusPi ha hc n).asHom ≫ c.proj i =
-      c.proj i ≫ (End.of (qPowerFrobeniusOver k a ha (X i)) ^ (n i).toAdd).asHom :=
-  Fan.IsLimit.piEnd_apply_asHom_proj hc _ i
+      c.proj i ≫ (End.of (qPowerFrobeniusOver k a ha (X i)) ^ (n i).toAdd).asHom := by
+  simp [partialFrobeniusPi]
 
 /-- The constant tuple `m` acts on a product by the `m`-th power of its `q`-power Frobenius. -/
 theorem partialFrobeniusPi_const (m : Multiplicative ℕ) :
@@ -95,7 +93,9 @@ theorem partialFrobeniusPi_naturality {κ : Type*} {Y : κ → Over (Spec (.of k
     (hd : IsLimit d) {v : c.pt ⟶ d.pt} (s : κ → ι) (u : ∀ j, X (s j) ⟶ Y j)
     (hv : ∀ j, v ≫ d.proj j = c.proj (s j) ≫ u j) (n : ι → Multiplicative ℕ) :
     (partialFrobeniusPi ha hc n).asHom ≫ v = v ≫ (partialFrobeniusPi ha hd (n ∘ s)).asHom :=
-  Fan.IsLimit.piEnd_naturality hc hd s hv fun _ ↦ (comp_qPowerFrobeniusOver_pow ..).symm
+  Fan.IsLimit.hom_ext hd _ _ fun j ↦ by
+    rw [Category.assoc, Category.assoc, hv, partialFrobeniusPi_proj, partialFrobeniusPi_proj_assoc,
+      reassoc_of% hv, comp_qPowerFrobeniusOver_pow, Function.comp_apply]
 
 /-- The action of tuples on a product is compatible with the projection to the product of a family
 of factors `X (s j)`: a tuple `n` acts there by `n ∘ s`. -/
@@ -108,24 +108,14 @@ theorem partialFrobeniusPi_comp_lift {κ : Type*} (s : κ → ι) {c' : Fan fun 
 
 section SplitAt
 
-variable (i₀ : ι) {c' : Fan fun i : {i // i ≠ i₀} ↦ X i} (hc' : IsLimit c')
-
-include hc in
-/-- **Splitting off a factor.** The scheme underlying a product of schemes `X i` over `k` is the
-fibre product over `k` of the factor `X i₀` and of a product `c'` of the other factors. -/
-theorem isPullback_proj_lift_left :
-    IsPullback (c.proj i₀).left (Fan.IsLimit.lift hc' fun i ↦ c.proj i).left (X i₀).hom
-      c'.pt.hom := by
-  classical exact Over.isPullback_of_binaryFan_isLimit _ (Fan.IsLimit.splitAt hc i₀ hc')
-
-variable [DecidableEq ι]
+variable [DecidableEq ι] (i₀ : ι) {c' : Fan fun i : {i // i ≠ i₀} ↦ X i} (hc' : IsLimit c')
 
 /-- If the factor `X i₀` is split off from a product, the tuple which is `1` at `i₀` and `0`
 elsewhere acts by the partial Frobenius in the factor `X i₀`. -/
 theorem partialFrobeniusPi_mulSingle_ofAdd_one_left :
     (partialFrobeniusPi ha hc (Pi.mulSingle i₀ (.ofAdd 1))).asHom.left =
-      partialFrobenius (isPullback_proj_lift_left hc i₀ hc').flip ha := by
-  apply (isPullback_proj_lift_left hc i₀ hc').hom_ext
+      partialFrobenius (Over.isPullback_proj_lift_left hc i₀ hc').flip ha := by
+  apply (Over.isPullback_proj_lift_left hc i₀ hc').hom_ext
   · rw [partialFrobenius_snd, ← Over.comp_left, partialFrobeniusPi_proj]
     simp
   · rw [partialFrobenius_fst, ← Over.comp_left]
@@ -137,8 +127,8 @@ theorem partialFrobeniusPi_mulSingle_ofAdd_one_left :
 elsewhere acts by the partial Frobenius in the product of the other factors. -/
 theorem partialFrobeniusPi_update_one_left :
     (partialFrobeniusPi ha hc (Function.update (fun _ ↦ .ofAdd 1) i₀ 1)).asHom.left =
-      partialFrobenius (isPullback_proj_lift_left hc i₀ hc') ha := by
-  apply (isPullback_proj_lift_left hc i₀ hc').hom_ext
+      partialFrobenius (Over.isPullback_proj_lift_left hc i₀ hc') ha := by
+  apply (Over.isPullback_proj_lift_left hc i₀ hc').hom_ext
   · rw [partialFrobenius_fst, ← Over.comp_left, partialFrobeniusPi_proj]
     simp
   · rw [partialFrobenius_snd, ← Over.comp_left, ← qPowerFrobeniusOver_left, ← Over.comp_left]
@@ -155,17 +145,10 @@ theorem partialFrobeniusPi_mulSingle_comp_lift (i : {i // i ≠ i₀}) (m : Mult
       Fan.IsLimit.lift hc' (fun i ↦ c.proj i) ≫
         (partialFrobeniusPi ha hc' (Pi.mulSingle i m)).asHom := by
   have h : (Pi.mulSingle i.val m : ι → Multiplicative ℕ) ∘ Subtype.val = Pi.mulSingle i m :=
-    Function.update_comp_eq_of_injective _ Subtype.val_injective i m
+    funext fun j ↦ by simp [Pi.mulSingle_apply, Subtype.val_injective.eq_iff]
   rw [partialFrobeniusPi_comp_lift ha hc Subtype.val hc', h]
 
 end SplitAt
-
-include hc in
-/-- The product of the empty family of schemes over `k` is `Spec k`. -/
-theorem isIso_hom_of_isLimit_fan_of_isEmpty [IsEmpty ι] : IsIso c.pt.hom := by
-  let e := (isLimitEquivIsTerminalOfIsEmpty _ c hc).uniqueUpToIso Over.mkIdTerminal
-  have he : e.hom.left = c.pt.hom := by simpa using Over.w e.hom
-  exact he ▸ inferInstance
 
 /-- **The quotient of a product by its partial Frobenius maps is connected.** An open and closed
 subset of a product of finitely many connected schemes over a finite field is empty or everything
@@ -174,17 +157,15 @@ theorem eq_empty_or_eq_univ_of_partialFrobeniusPi_preimage_eq_self [Finite ι] [
     [∀ i, PreconnectedSpace (X i).left] {W : Set c.pt.left} (hW : IsClopen W)
     (hφ : ∀ i, (partialFrobeniusPi ha hc (Pi.mulSingle i (.ofAdd 1))).asHom.left ⁻¹' W = W) :
     W = ∅ ∨ W = Set.univ := by
-  induction hn : Nat.card ι using Nat.strong_induction_on generalizing ι with
-  | ind n ih =>
-    subst hn
-    obtain _ | ⟨⟨i₀⟩⟩ := isEmpty_or_nonempty ι
-    · have := isIso_hom_of_isLimit_fan_of_isEmpty hc
-      have : Subsingleton c.pt.left := c.pt.hom.homeomorph.subsingleton
-      exact W.eq_empty_or_nonempty.imp_right Subsingleton.eq_univ_of_nonempty
-    have := Over.ConstructProducts.over_finiteProducts_of_finiteWidePullbacks (B := Spec (.of k))
-    obtain ⟨c', ⟨hc'⟩⟩ : ∃ c' : Fan fun i : {i // i ≠ i₀} ↦ X i, Nonempty (IsLimit c') :=
-      ⟨_, ⟨productIsProduct _⟩⟩
-    have h := isPullback_proj_lift_left hc i₀ hc'
+  have := Over.ConstructProducts.over_finiteProducts_of_finiteWidePullbacks (B := Spec (.of k))
+  induction hc using Fan.IsLimit.induction_splitAt
+    generalizing ‹DecidableEq ι› ‹∀ i, PreconnectedSpace (X i).left› with
+  | @empty ι _ X c hc =>
+    have := Over.isIso_hom_of_isLimit_fan_of_isEmpty hc
+    have : Subsingleton c.pt.left := c.pt.hom.homeomorph.subsingleton
+    exact W.eq_empty_or_nonempty.imp_right Subsingleton.eq_univ_of_nonempty
+  | @splitAt ι _ X c hc i₀ c' hc' ih =>
+    have h := Over.isPullback_proj_lift_left hc i₀ hc'
     obtain hX | hX := isEmpty_or_nonempty (X i₀).left
     · exact .inl (Set.eq_empty_of_forall_notMem fun z _ ↦ hX.false ((c.proj i₀).left z))
     -- `W` is the preimage of an open and closed subset `W₀` of the product of the other factors.
@@ -192,12 +173,11 @@ theorem eq_empty_or_eq_univ_of_partialFrobeniusPi_preimage_eq_self [Finite ι] [
       ⟨hW, partialFrobeniusPi_mulSingle_ofAdd_one_left ha hc i₀ hc' ▸ hφ i₀⟩
     have : Surjective (Fan.IsLimit.lift hc' fun i ↦ c.proj i).left :=
       MorphismProperty.of_isPullback h inferInstance
-    refine (ih _ (Finite.card_subtype_lt (x := i₀) (by simp)) hc' hW₀
-      (fun i ↦ this.surj.preimage_injective ?_) rfl).imp ?_ ?_
+    refine (ih hW₀ fun i ↦ this.surj.preimage_injective ?_).imp ?_ ?_
     · refine Eq.trans ?_ (hφ i)
       ext z
-      exact iff_of_eq
-        congr(($(partialFrobeniusPi_mulSingle_comp_lift ha hc i₀ hc' i _).left z) ∈ W₀).symm
+      simp only [Set.mem_preimage, ← Scheme.Hom.comp_apply, ← Over.comp_left,
+        partialFrobeniusPi_mulSingle_comp_lift ha hc i₀ hc']
     · rintro rfl; simp
     · rintro rfl; simp
 

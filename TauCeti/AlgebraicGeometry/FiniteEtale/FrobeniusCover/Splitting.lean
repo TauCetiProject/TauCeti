@@ -13,10 +13,11 @@ import Mathlib.Algebra.Group.Pi.Lemmas
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
 import TauCeti.AlgebraicGeometry.FiniteEtale.NormalProduct
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Invariant
+import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Irreducible
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
+import TauCeti.CategoryTheory.Limits.MorphismProperty
 
 /-!
 # Drinfeld's lemma: covers of a product are quotients of external products
@@ -81,7 +82,7 @@ variable [Finite ι] [DecidableEq ι] (T : FrobeniusCover ha hc) (i₀ : ι)
 /-- If the factor `X i₀` is split off, a cover with partial Frobenius maps is equivariant for the
 partial Frobenius in the product of the other factors. -/
 private noncomputable def toEquivariantSplitAt :
-    Equivariant (Scheme.partialFrobenius (Scheme.isPullback_proj_lift_left hc i₀ hc') ha) where
+    Equivariant (Scheme.partialFrobenius (Over.isPullback_proj_lift_left hc i₀ hc') ha) where
   cover := T.cover
   act := (T.act (Function.update (fun _ ↦ .ofAdd 1) i₀ 1)).asHom
   isPullback := Scheme.partialFrobeniusPi_update_one_left ha hc i₀ hc' ▸ T.isPullback_act _
@@ -130,8 +131,11 @@ private theorem exists_act_of_isPullback [ConnectedSpace U.obj.left] :
         γ ≫ β = β ≫ (T.act (Function.ExtendByOne.hom _ Subtype.val n)).asHom := by
   let j : ({i // i ≠ i₀} → Multiplicative ℕ) →* (ι → Multiplicative ℕ) :=
     Function.ExtendByOne.hom _ Subtype.val
-  have hj₀ (n) : j n i₀ = 1 := Function.extend_apply' _ _ _ fun ⟨i, hi⟩ ↦ i.property hi
-  have hj (n) : j n ∘ Subtype.val = n := Function.extend_comp Subtype.val_injective _ _
+  have hj' (n) : j n = Function.extend Subtype.val n 1 :=
+    funext (Function.ExtendByOne.hom_apply _ _ n)
+  have hj₀ (n) : j n i₀ = 1 := by
+    rw [hj', Function.extend_apply' _ _ _ fun ⟨i, hi⟩ ↦ i.property hi, Pi.one_apply]
+  have hj (n) : j n ∘ Subtype.val = n := by rw [hj', Function.extend_comp Subtype.val_injective]
   have hj₁ : j (fun _ ↦ .ofAdd 1) = Function.update (fun _ ↦ .ofAdd 1) i₀ 1 := by
     ext i : 1
     obtain rfl | hi := eq_or_ne i i₀
@@ -166,7 +170,7 @@ include hβ₁ hβ₂ hβ in
 which splits a cover `T` with partial Frobenius maps over `U`. -/
 private theorem partialFrobenius_flip_comp : Scheme.partialFrobenius hS.flip ha ≫ β =
     β ≫ (T.act (Pi.mulSingle i₀ (.ofAdd 1))).asHom := by
-  have h := Scheme.isPullback_proj_lift_left hc i₀ hc'
+  have h := Over.isPullback_proj_lift_left hc i₀ hc'
   have hP : β ≫ T.cover.obj.hom ≫ (c.proj i₀).left = pr₁ ≫ U.obj.hom := hβ₁.w
   apply (toEquivariantSplitAt T i₀ hc').isPullback.hom_ext
   · -- After the partial Frobenius in the other factors, both sides are the `q`-power Frobenius.
@@ -222,9 +226,11 @@ private theorem act_mulSingle_comp_eq {θ : (externalProductPi ha hc U).cover.ob
           externalProductPi_act_mulSingle_proj_of_ne ha hc U hi.symm]
       · rw [Category.assoc, Category.assoc, hγ₂, hθ₂, reassoc_of% hθ₂, ← β'.comm]
         exact externalProductPi_act_mulSingle_comp_splitAt_assoc ha hc U i₀ hc' ⟨i, hi⟩ _ _
-    have h₂ : Function.ExtendByOne.hom _ Subtype.val (Pi.mulSingle ⟨i, hi⟩ (.ofAdd 1)) =
-        (Pi.mulSingle i (.ofAdd 1) : ι → Multiplicative ℕ) :=
-      Subtype.val_injective.extend_mulSingle (⟨i, hi⟩ : {i // i ≠ i₀}) _
+    have h₂ : Function.ExtendByOne.hom _ Subtype.val
+        (Pi.mulSingle (⟨i, hi⟩ : {i // i ≠ i₀}) (.ofAdd 1)) =
+          (Pi.mulSingle i (.ofAdd 1) : ι → Multiplicative ℕ) :=
+      (funext (Function.ExtendByOne.hom_apply _ _ _)).trans
+        (Subtype.val_injective.extend_mulSingle _ _)
     rw [reassoc_of% h₁, hγ, h₂, Category.assoc]
 
 include hβ hγ in
@@ -252,7 +258,7 @@ private theorem exists_mem_range_of_splitAt
     rw [hθ₁, reassoc_of% hb]
     exact hE.flip
   have hα : (θ ≫ β) ≫ T.cover.obj.hom = (externalProductPi ha hc U).cover.obj.hom := by
-    apply (Scheme.isPullback_proj_lift_left hc i₀ hc').hom_ext
+    apply (Over.isPullback_proj_lift_left hc i₀ hc').hom_ext
     · rw [Category.assoc, Category.assoc, hβ₁, reassoc_of% hθ₁, externalProductPiProj_hom]
     · rw [Category.assoc, Category.assoc, hβ₂, reassoc_of% hθ₂, hb, externalProductPiSplitAt_hom]
   obtain ⟨e', he'⟩ := hs
@@ -270,7 +276,7 @@ private theorem exists_mem_range_of_isEmpty [IsEmpty ι] (T : FrobeniusCover ha 
     (U : ∀ i, FiniteEtaleScheme (X i).left) (t : T.cover.obj.left) :
     ∃ β : externalProductPi ha hc U ⟶ T, t ∈ Set.range β.hom.hom.left := by
   classical
-  have := Scheme.isIso_hom_of_isLimit_fan_of_isEmpty hc
+  have := Over.isIso_hom_of_isLimit_fan_of_isEmpty hc
   let x := T.cover.obj.left.fromSpecResidueField t
   let s := T.cover.obj.hom ≫ c.pt.hom
   -- The Frobenius of `T` is trivial, so the point `x` of `T` is defined over `k`.
@@ -285,7 +291,7 @@ private theorem exists_mem_range_of_isEmpty [IsEmpty ι] (T : FrobeniusCover ha 
       rw [this, Scheme.qPowerFrobenius_naturality k (x ≫ s) s x, hT, Category.comp_id])
   let E := externalProductPi ha hc U
   have : IsIso (E.cover.obj.hom ≫ c.pt.hom) :=
-    Scheme.isIso_hom_of_isLimit_fan_of_isEmpty (isLimitExternalProductPiFan hc U)
+    Over.isIso_hom_of_isLimit_fan_of_isEmpty (isLimitExternalProductPiFan hc U)
   let β : E ⟶ T := homMk (ObjectProperty.homMk (Over.homMk (E.cover.obj.hom ≫ c.pt.hom ≫ v) (by
     rw [← cancel_mono c.pt.hom]
     simp only [Category.assoc]
@@ -309,18 +315,24 @@ theorem exists_isGalois_forall_exists_mem_range [Finite ι] [∀ i, Smooth (X i)
       ∀ t : T.cover.obj.left, ∃ β : externalProductPi ha hc U ⟶ T,
         t ∈ Set.range β.hom.hom.left := by
   classical
-  induction hn : Nat.card ι using Nat.strong_induction_on generalizing ι with
-  | ind n ih =>
-    subst hn
-    obtain _ | ⟨⟨i₀⟩⟩ := isEmpty_or_nonempty ι
-    · exact ⟨isEmptyElim, isEmptyElim, exists_mem_range_of_isEmpty T _⟩
-    have := Over.ConstructProducts.over_finiteProducts_of_finiteWidePullbacks (B := Spec (.of k))
-    obtain ⟨c', ⟨hc'⟩⟩ : ∃ c' : Fan fun i : {i // i ≠ i₀} ↦ X i, Nonempty (IsLimit c') :=
-      ⟨_, ⟨productIsProduct _⟩⟩
-    have h := Scheme.isPullback_proj_lift_left hc i₀ hc'
+  have := Over.ConstructProducts.over_finiteProducts_of_finiteWidePullbacks (B := Spec (.of k))
+  -- The motive is given explicitly, as the statement depends on the instance `Finite ι`.
+  refine Fan.IsLimit.induction_splitAt (motive := fun {ι X c} hc ↦
+    ∀ [Finite ι] [∀ i, Smooth (X i).hom] [∀ i, GeometricallyConnected (X i).hom]
+      [∀ i, ConnectedSpace (X i).left] (T : FrobeniusCover ha hc),
+      ∃ U : ∀ i, FiniteEtaleScheme (X i).left, (∀ i, PreGaloisCategory.IsGalois (U i)) ∧
+        ∀ t : T.cover.obj.left, ∃ β : externalProductPi ha hc U ⟶ T,
+          t ∈ Set.range β.hom.hom.left) ?_ ?_ hc T
+  · intro ι _ X c hc _ _ _ _ T
+    exact ⟨isEmptyElim, isEmptyElim, exists_mem_range_of_isEmpty T _⟩
+  · intro ι _ X c hc i₀ c' hc' ih _ _ _ _ T
+    have h := Over.isPullback_proj_lift_left hc i₀ hc'
     -- The product of the other factors is integral and normal, so that the case of two factors
     -- applies to the factor `X i₀` and this product.
-    obtain ⟨_, _⟩ := Smooth.smooth_and_geometricallyConnected_of_isLimit_fan hc'
+    have : MorphismProperty.IsMultiplicative @Smooth.{u} := { id_mem _ := inferInstance }
+    have : Smooth c'.pt.hom :=
+      MorphismProperty.pt_hom_mem_of_isLimit_fan @Smooth hc' fun _ ↦ inferInstance
+    have : GeometricallyConnected c'.pt.hom := .of_isLimit_fan hc'
     have : IsNormalScheme c'.pt.left := .of_smooth c'.pt.hom
     have : ConnectedSpace c'.pt.left :=
       GeometricallyConnected.connectedSpace_of_subsingleton (f := c'.pt.hom)
@@ -334,10 +346,10 @@ theorem exists_isGalois_forall_exists_mem_range [Finite ι] [∀ i, Smooth (X i)
     have : Surjective β := MorphismProperty.of_isPullback hβ₁.flip (surjective_hom U₀)
     obtain ⟨ν, hν, hν₁, hγ⟩ := exists_act_of_isPullback hc' hS hβ₂ hβ₁ hβ
     let T' : FrobeniusCover ha hc' := ⟨V, ν, hν, hν₁⟩
-    obtain ⟨U', hU', hT'⟩ := ih _ (Finite.card_subtype_lt (x := i₀) (by simp)) T' rfl
-    obtain ⟨U, hU⟩ :=
-      (Equiv.piSplitAt i₀ fun i ↦ FiniteEtaleScheme (X i).left).surjective (U₀, U')
-    obtain ⟨rfl, rfl⟩ := Prod.ext_iff.mp hU
+    obtain ⟨U', hU', hT'⟩ := ih T'
+    obtain ⟨U, rfl, rfl⟩ : ∃ U : ∀ i, FiniteEtaleScheme (X i).left,
+        U i₀ = U₀ ∧ (fun i : {i // i ≠ i₀} ↦ U i.val) = U' :=
+      ⟨(Equiv.piSplitAt i₀ _).symm (U₀, U'), by simp, funext fun i ↦ by simp [i.property]⟩
     refine ⟨U, fun i ↦ ?_, fun t ↦ ?_⟩
     · obtain rfl | hi := eq_or_ne i i₀
       exacts [hU₀, hU' ⟨i, hi⟩]
