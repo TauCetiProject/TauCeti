@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Probability.Process.LeftLimProcess
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.StochasticInterval
@@ -25,7 +26,11 @@ property (`ProbabilityTheory.isStable_forall_path`). Right continuity, the càdl
 continuity are such properties (`MeasureTheory.Filtration.isStable_isRightContinuous`,
 `MeasureTheory.Filtration.isStable_isCadlag`, `MeasureTheory.Filtration.isStable_continuous`).
 The strongly predictable processes with càdlàg paths also form a stable class
-(`MeasureTheory.Filtration.isStable_isStronglyPredictable_isCadlag`).
+(`MeasureTheory.Filtration.isStable_isStronglyPredictable_isCadlag`), and so do the processes
+almost surely bounded by a given random variable
+(`MeasureTheory.Filtration.isStable_ae_norm_le`) or by some constant
+(`MeasureTheory.Filtration.isStable_exists_ae_norm_le`), and those whose jumps are almost surely
+bounded by a given random variable (`MeasureTheory.Filtration.isStable_ae_norm_jump_le`).
 
 On a complete filtration, random times almost surely equal to `⊤` form a localizing sequence
 (`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`). Consequently a property of paths which
@@ -42,7 +47,8 @@ property holding almost surely in the localized form, no completeness is needed
 (`ProbabilityTheory.locally_ae_iff_ae`). In particular, on a complete filtration, having càdlàg
 paths locally and having almost surely càdlàg paths locally are equivalent
 (`ProbabilityTheory.locally_isCadlag_iff_locally_ae`). Without completeness, almost every path of a
-process which has locally càdlàg paths is càdlàg (`ProbabilityTheory.Locally.ae_isCadlag`), and for
+process which has locally càdlàg paths is càdlàg (`ProbabilityTheory.Locally.ae_isCadlag`), and
+likewise for right-continuous paths (`ProbabilityTheory.Locally.ae_isRightContinuous`), and for
 a process with càdlàg paths, adding the càdlàg property of all paths to a local property does not
 change it (`ProbabilityTheory.locally_and_isCadlag_iff`).
 
@@ -152,16 +158,26 @@ theorem locally_ae_bot_eq_zero_and_iff {p : (ι → Ω → E) → Prop} :
 
 variable [TopologicalSpace E]
 
+omit [OrderBot ι] [Zero E] in
+/-- Right continuity of a path at a time `i` only depends on the path up to some time `k`. -/
+private theorem exists_forall_eqOn_Iic_continuousWithinAt_Ioi (i : ι) :
+    ∃ k, ∀ f g : ι → E, EqOn f g (Iic k) → ContinuousWithinAt f (Ioi i) i →
+      ContinuousWithinAt g (Ioi i) i :=
+  (isBounded_le_nhds i).imp fun _ hk _ _ hfg hf ↦
+    have h := eventuallyEq_of_mem hk hfg.symm
+    hf.congr_of_eventuallyEq (nhdsWithin_le_nhds h) h.eq_of_nhds
+
+/-- Almost every path of a process which has locally right-continuous paths is right-continuous. -/
+theorem Locally.ae_isRightContinuous (hX : Locally (fun Y ↦ ∀ ω, IsRightContinuous (Y · ω)) 𝓕 X P) :
+    ∀ᵐ ω ∂P, IsRightContinuous (X · ω) :=
+  hX.ae exists_forall_eqOn_Iic_continuousWithinAt_Ioi
+
 /-- On a complete filtration, a process has locally right-continuous paths iff almost all its
 paths are right-continuous. -/
 theorem locally_isRightContinuous_iff [𝓕.IsComplete P] :
     Locally (fun Y ↦ ∀ ω, IsRightContinuous (Y · ω)) 𝓕 X P ↔
       ∀ᵐ ω ∂P, IsRightContinuous (X · ω) :=
-  locally_iff_ae (p := fun f i ↦ ContinuousWithinAt f (Ioi i) i)
-    (fun i ↦ (isBounded_le_nhds i).imp fun _ hk _ _ hfg hf ↦
-      have h := eventuallyEq_of_mem hk hfg.symm
-      hf.congr_of_eventuallyEq (nhdsWithin_le_nhds h) h.eq_of_nhds)
-    fun _ ↦ continuousWithinAt_const
+  locally_iff_ae exists_forall_eqOn_Iic_continuousWithinAt_Ioi fun _ ↦ continuousWithinAt_const
 
 /-- On a complete filtration, a process has locally continuous paths iff almost all its paths are
 continuous. -/
@@ -224,6 +240,40 @@ theorem isStable_continuous (𝓕 : Filtration ι mΩ) :
     IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ ω, Continuous (X · ω) :=
   isStable_forall_path continuous_const fun _ _ _ hf ↦
     hf.comp (continuous_id.min continuous_const)
+
+omit [TopologicalSpace ι] [OrderClosedTopology ι] in
+/-- The processes which are almost surely bounded in norm at all times by a random variable `ξ` form
+a stable class. No measurability of `ξ` is needed. -/
+theorem isStable_ae_norm_le {E : Type*} [SeminormedAddGroup E] (𝓕 : Filtration ι mΩ)
+    (P : Measure Ω) (ξ : Ω → ℝ) :
+    IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ᵐ ω ∂P, ∀ t, ‖X t ω‖ ≤ ξ ω :=
+  isStable_iff_stopIndicator.2 fun _ hX _ _ ↦ hX.mono fun ω hω t ↦ by
+    rw [stopIndicator_apply]
+    split_ifs
+    · exact hω _
+    · exact norm_zero.trans_le ((norm_nonneg _).trans (hω t))
+
+omit [TopologicalSpace ι] [OrderClosedTopology ι] in
+/-- The processes which are almost surely bounded in norm at all times by some constant form a
+stable class. -/
+theorem isStable_exists_ae_norm_le {E : Type*} [SeminormedAddGroup E] (𝓕 : Filtration ι mΩ)
+    (P : Measure Ω) :
+    IsStable 𝓕 fun X : ι → Ω → E ↦ ∃ C : ℝ, ∀ᵐ ω ∂P, ∀ t, ‖X t ω‖ ≤ C :=
+  fun X ⟨C, hC⟩ τ hτ ↦ ⟨C, 𝓕.isStable_ae_norm_le P (fun _ ↦ C) X hC τ hτ⟩
+
+omit [TopologicalSpace ι] [OrderClosedTopology ι] in
+/-- The processes whose jumps are almost surely bounded in norm by a random variable `ξ` form a
+stable class. The jump at a time `t` is measured from the value at the immediate predecessor of `t`
+if there is one. Otherwise it is measured from the left limit of the path if this limit exists, and
+it is zero if not. No measurability of `ξ` is needed. -/
+theorem isStable_ae_norm_jump_le {E : Type*} [NormedAddGroup E] (𝓕 : Filtration ι mΩ)
+    (P : Measure Ω) (ξ : Ω → ℝ) :
+    IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ᵐ ω ∂P, ∀ t, ‖X t ω - leftLimProcess X t ω‖ ≤ ξ ω :=
+  isStable_iff_stopIndicator.2 fun _ hX _ _ ↦ hX.mono fun ω hω t ↦ by
+    rw [stopIndicator_sub_leftLimProcess]
+    split_ifs
+    · exact hω t
+    · exact norm_zero.trans_le ((norm_nonneg _).trans (hω t))
 
 /-- The strongly predictable processes whose every path is càdlàg form a stable class. -/
 theorem isStable_isStronglyPredictable_isCadlag (𝓕 : Filtration ι mΩ) :

@@ -140,12 +140,11 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (q : Pun
           finrank ℝ
             (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod
               ι₂).ker := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
   simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
     (positiveEndBandChart q).exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le
       measurable_cylindricalWeight (contDiff_positiveEndBandChart_chart q)
       (fun _ ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q)
-      (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
+      (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
       (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) hM hN
       (by simpa only [positiveEndBandChart_chart] using hMG) hNG

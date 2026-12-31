@@ -113,8 +113,6 @@ private theorem integrableOn_reducedBoundary_smul_sub_smul
 private theorem setIntegral_reducedBoundary_testFunction_eq_zero (φ : 𝓓(⊤, ℝ)) (v w : F) :
     ∫ x in reducedBoundary volume ⊤ s, (⟪v, outerNormal volume ⊤ s x⟫ • fderiv ℝ φ x w -
       ⟪w, outerNormal volume ⊤ s x⟫ • fderiv ℝ φ x v) ∂μHE[finrank ℝ F - 1] = 0 := by
-  rcases Nat.lt_or_ge (finrank ℝ F) 2 with hn | hn
-  · simp only [inner_smul_apply_sub_inner_smul_apply_eq_zero (Nat.lt_succ_iff.1 hn), integral_zero]
   -- The reduced boundary is empty unless `s` has locally finite perimeter.
   by_cases hs : LocallyIntegrableOn (s.indicator (1 : F → ℝ)) (⊤ : Opens F) volume ∧
       ∀ K, IsCompact K → K ⊆ (⊤ : Opens F) →
@@ -124,7 +122,7 @@ private theorem setIntegral_reducedBoundary_testFunction_eq_zero (φ : 𝓓(⊤,
   have hφ : ContDiff ℝ 2 φ := φ.contDiff.of_le (by simp)
   have hc := φ.hasCompactSupport
   have hD : ContDiff ℝ 1 (fderiv ℝ φ) := hφ.fderiv_right (by norm_num)
-  have h := integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal hn hs.1 hs.2
+  have h := integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal hs.1 hs.2
     (φ := fun x ↦ fderiv ℝ φ x w • v - fderiv ℝ φ x v • w) (by fun_prop)
     (((hc.fderiv_apply ℝ w).smul_right).sub ((hc.fderiv_apply ℝ v).smul_right)) (subset_univ _)
   simp only [(hφ.contDiffAt.isSymmSndFDerivAt (by simp)).trace_fderiv_smul_sub_smul_eq_zero

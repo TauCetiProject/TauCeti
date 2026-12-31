@@ -56,7 +56,7 @@ coordinate of a boundary point, equals `ψ * f` almost everywhere on the part of
 that chart. -/
 theorem W1p.lipschitzChartTrace_comp_snd_ae_of_continuousOn (hp : p ≠ (∞ : ℝ≥0∞))
     (h : (Omega : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e phi a b)
-    (hpsi : ContDiff ℝ ∞ psi) (hM : 0 ≤ M)
+    (hpsi : ContDiff ℝ ∞ psi)
     (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M) (hgM : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ M)
     (hs : tsupport psi ⊆ e ⁻¹' normalCylinder a b) {u : W1p volume Omega p}
     {f : WithLp 2 (ℝ × E) → ℝ}
@@ -64,14 +64,14 @@ theorem W1p.lipschitzChartTrace_comp_snd_ae_of_continuousOn (hp : p ≠ (∞ : �
     (hu : W1p.value u =ᵐ[volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))] f) :
     ∀ᵐ x ∂(μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
         (frontier (Omega : Set (WithLp 2 (ℝ × E))) ∩ e ⁻¹' normalCylinder a b),
-      W1p.lipschitzChartTrace hp h psi hpsi hM hpsiM hgM hs u (e x).snd = psi x * f x := by
+      W1p.lipschitzChartTrace hp h psi hpsi hpsiM hgM hs u (e x).snd = psi x * f x := by
   let bad : Set E := {y |
-    W1p.lipschitzChartTrace hp h psi hpsi hM hpsiM hgM hs u y ≠
+    W1p.lipschitzChartTrace hp h psi hpsi hpsiM hgM hs u y ≠
       psi (e.symm (normalGraphEmbedding phi y)) * f (e.symm (normalGraphEmbedding phi y))}
   have hparameter : volume bad = 0 := by
     rw [← ae_iff]
     simpa only [bad, mem_ofPred_eq, not_not] using
-      W1p.lipschitzChartTrace_apply_ae_of_continuousOn hp h hpsi hM hpsiM hgM hs hf hu
+      W1p.lipschitzChartTrace_apply_ae_of_continuousOn hp h hpsi hpsiM hgM hs hf hu
   have hsurface :
       μHE[finrank ℝ E]
           ((fun y ↦ e.symm (normalGraphEmbedding phi y)) '' bad) = 0 :=

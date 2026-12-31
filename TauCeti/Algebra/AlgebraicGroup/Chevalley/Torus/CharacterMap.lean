@@ -35,7 +35,7 @@ The words `nᵢ(s)` and `hᵢ(s)` lie in the elementary subgroup `E(A)` generate
 subgroups, and so does every full-weight torus point. The computation is therefore carried out for
 a homomorphism defined only on `E(A)`, and specialized to homomorphisms defined on all points. The
 general form covers endomorphisms built from Steinberg's presentation of `E(A)`, such as the
-exceptional isogenies, which are not known to extend to all points; on the full-weight datum they
+exceptional isogenies, which are constructed on `E(A)`; on the full-weight datum they
 act on the torus `TauCeti.DynkinType.scElementaryTorusPoints` with values in `E(A)`.
 
 ## Main results
@@ -320,8 +320,8 @@ theorem isCharacterMap_scChevalleyDatum_of_rootSubgroupPoints
 simple root subgroups.** If an endomorphism of the elementary subgroup `E(A)` of `G_sc(t)` sends
 `x_{±αᵢ}(u)` to `x_{±α_{σ i}}(cᵢ^{±1} u ^ eᵢ)`, with `(-1) ^ eᵢ = -1`, then it pulls characters of
 the torus `TauCeti.DynkinType.scElementaryTorusPoints` back by any `φ` with
-`(φ χ) i = eᵢ χ (σ i)`. This applies to endomorphisms constructed from Steinberg's presentation of
-`E(A)`, which need not extend to all points of `G_sc(t)`. -/
+`(φ χ) i = eᵢ χ (σ i)`. This applies to endomorphisms constructed on `E(A)`, such as those built
+from Steinberg's presentation. -/
 theorem isCharacterMap_scElementaryTorusPoints_of_rootSubgroupPoints
     (F : (t.scChevalleyDatum ht).elementarySubgroup A →*
       (t.scChevalleyDatum ht).elementarySubgroup A)

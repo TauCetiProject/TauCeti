@@ -39,6 +39,8 @@ nondegenerate metric `g` of any signature keeps `g(γ', γ')` constant along its
 * `CovariantDerivative.isGeodesicOn_iff_chart`: **the geodesic equation in a chart**, the
   second-order equation `u'' + Γ (u', u') = 0` for the curve read in the extended chart at its
   current point.
+* `CovariantDerivative.IsGeodesicOn.derivWithin_derivWithin_extChartAt_comp`: the same equation in
+  one fixed chart along the curve.
 * `CovariantDerivative.isGeodesicOn_iff_of_isOpen`: on an open parameter set the equation is the
   unrestricted one; `CovariantDerivative.isGeodesicOn_univ_iff` is the all-time case.
 * `CovariantDerivative.isGeodesicOn_const`: constant curves are geodesics.
@@ -125,6 +127,22 @@ theorem isGeodesicOn_iff_chart (hs : UniqueDiffOn 𝕜 s) :
       (h.accelerationWithin_eq_zero r hr)
   · exact (accelerationWithin_eq_zero_iff cov γ (hc.mdifferentiableOn (by norm_num)) hr).mpr
       (hchart r hr)
+
+/-- **The geodesic equation in a fixed chart.** A geodesic `γ`, read in the extended chart at any
+point `x` whose tangent-bundle trivialization contains `γ t`, solves `u'' = -Γ (u', u')` at `t`,
+with `Γ` the Christoffel map of `cov` in that trivialization. -/
+theorem IsGeodesicOn.derivWithin_derivWithin_extChartAt_comp
+    [ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I] (h : cov.IsGeodesicOn γ s)
+    (ht : t ∈ s) {x : M} (hx : γ t ∈ (trivializationAt E (TangentSpace I) x).baseSet) :
+    derivWithin (derivWithin (extChartAt I x ∘ γ) s) s t =
+      -christoffelMap (Module.finBasis 𝕜 E)
+        (cov.isCovariantDerivativeOn (s := (trivializationAt E (TangentSpace I) x).baseSet)) (γ t)
+        (derivWithin (extChartAt I x ∘ γ) s t) (derivWithin (extChartAt I x ∘ γ) s t) := by
+  have hacc := accelerationWithin_eq_symmL cov γ h.uniqueDiffOn h.contMDiffOn ht hx
+  rw [h.accelerationWithin_eq_zero t ht] at hacc
+  have hsum := congrArg ((trivializationAt E (TangentSpace I) x).continuousLinearMapAt 𝕜 (γ t)) hacc
+  rw [Bundle.Trivialization.continuousLinearMapAt_symmL (R := 𝕜) _ hx, map_zero] at hsum
+  exact eq_neg_of_add_eq_zero_left hsum.symm
 
 /-- Being a geodesic on a parameter set depends only on the values of the curve on that set. -/
 theorem IsGeodesicOn.congr {γ' : 𝕜 → M} (h : cov.IsGeodesicOn γ s) (hγ : EqOn γ' γ s) :

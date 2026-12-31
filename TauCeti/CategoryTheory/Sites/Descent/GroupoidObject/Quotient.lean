@@ -109,6 +109,15 @@ images of the objects of the prestack of `G` under `unit`, as in `cellApp_arrowI
 lemma π_def : π J G = ofObjects G ≫ unit J G :=
   (rfl)
 
+/-- The projection `X ⟶ [X/R]` sends a section `x` of `X` to the image in the quotient stack of the
+object `x` of the prestack of `G`. -/
+lemma objApp_π {a : LocallyDiscrete Cᵒᵖ} (x : G.X.obj a.as) :
+    StrongTrans.objApp (π J G) x = ((unit J G).app a).toFunctor.obj ⟨x⟩ :=
+  -- By definition, `π` is `ofObjects G ≫ unit J G`, the value of a composite of strong
+  -- transformations at an object is the iterated value, and `ofObjects G` sends the section `x` to
+  -- the object `⟨x⟩` (`ofObjectsFunctor`).
+  (rfl)
+
 /-- Every object of the quotient stack comes locally from a section of `X`. -/
 instance isLocallyEssSurj_π : (π J G).IsLocallyEssSurj J :=
   have : (ofObjects.{max (w + 1) u v} G).IsLocallyEssSurj J :=

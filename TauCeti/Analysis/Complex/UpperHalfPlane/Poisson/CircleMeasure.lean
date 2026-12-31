@@ -14,6 +14,7 @@ import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 import TauCeti.Analysis.Complex.OpenMapping
 import TauCeti.Analysis.Complex.Pick.Nevanlinna
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Cayley
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.ExtendByZero
 
 /-!
 # The circle measure of a positive harmonic function on the upper half-plane
@@ -36,6 +37,9 @@ the harmonic functions gives weak convergence of the circle measures.
   imaginary part `β Im z + P[μ](z)`, as a Herglotz transform.
 * `TauCeti.IsPoissonFinite.tendsto_toCircle`: weak convergence of circle measures from pointwise
   convergence of the harmonic functions.
+* `TauCeti.IsPoissonFinite.tendsto_integral_of_tendsto_toCircle`: weak convergence of the circle
+  measures of `(βᵢ, μᵢ)` gives `∫ f dμᵢ → ∫ f dμ` for every continuous `f` with
+  `(1 + x²) f(x) → 0` at `±∞`.
 
 ## References
 
@@ -163,5 +167,32 @@ theorem IsPoissonFinite.tendsto_toCircle {ι : Type*} {l : Filter ι} {μs : ι 
   refine tendsto_finiteMeasure_of_re_herglotzTransform_tendsto fun w hw ↦ ?_
   obtain ⟨z, hz, rfl⟩ := bijOn_sub_I_div_add_I_upperHalfPlaneSet.surjOn hw
   simpa only [IsPoissonFinite.re_herglotzTransform_toCircle _ _ hz] using h z hz
+
+/-- **Convergence of integrals from weak convergence of the circle measures.** If the circle
+measures of `(βᵢ, μᵢ)` converge weakly to that of `(β, μ)`, then `∫ f dμᵢ → ∫ f dμ` for every
+continuous function `f` on the real line with `(1 + x²) f(x) → 0` at `±∞`. The atoms at `1` do not
+contribute, because `π (1 + x²) f(x)` extends to the circle by the value `0` at `1`. -/
+theorem IsPoissonFinite.tendsto_integral_of_tendsto_toCircle {𝕜 ι : Type*} [RCLike 𝕜]
+    {l : Filter ι} {μs : ι → Measure ℝ} {βs : ι → ℝ≥0} (hμs : ∀ i, IsPoissonFinite (μs i))
+    (hμ : IsPoissonFinite μ)
+    (h : Tendsto (fun i ↦ (hμs i).toCircle (βs i)) l (𝓝 (hμ.toCircle β)))
+    {f : ℝ → 𝕜} (hf : Continuous f)
+    (h0 : Tendsto (fun x : ℝ ↦ (1 + x ^ 2) • f x) (cocompact ℝ) (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ x, f x ∂μs i) l (𝓝 (∫ x, f x ∂μ)) := by
+  let g : ZeroAtInftyContinuousMap ℝ 𝕜 :=
+    ⟨⟨fun x ↦ (π * (1 + x ^ 2)) • f x, by fun_prop⟩, by
+      simpa only [mul_smul, smul_zero] using h0.const_smul π⟩
+  let G := g.extendZero isOpenEmbedding_boundaryCayley
+  have hG {ν : Measure ℝ} (hν : IsPoissonFinite ν) (γ : ℝ≥0) :
+      ∫ ζ, G ζ ∂(hν.toCircle γ : Measure Circle) = ∫ x, f x ∂ν := by
+    have h1 : G 1 = 0 := ZeroAtInftyContinuousMap.extendZero_apply_of_notMem_range _ _ (by simp)
+    rw [hν.integral_toCircle γ (map_continuous G), h1, smul_zero, add_zero]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    have hx : G (boundaryCayley x) = (π * (1 + x ^ 2)) • f x :=
+      ZeroAtInftyContinuousMap.extendZero_apply _ g x
+    beta_reduce
+    rw [hx, inv_smul_smul₀ (by positivity)]
+  simpa only [ZeroAtInftyContinuousMap.toBCF_apply, hG] using
+    (FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto 𝕜).1 h G.toBCF
 
 end TauCeti

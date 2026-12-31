@@ -42,7 +42,7 @@ coefficient and the second coordinate character pairs only with the first.
 
 ## References
 
-* J. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §3,
+* J. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §2,
   Proposition 5 and the proof of Theorem 3.
 -/
 

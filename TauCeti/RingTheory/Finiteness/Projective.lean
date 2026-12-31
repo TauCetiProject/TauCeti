@@ -7,7 +7,11 @@ module
 
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.RingTheory.Localization.Defs
+public import Mathlib.Algebra.Module.LocalizedModule.Basic
+public import Mathlib.RingTheory.Localization.Away.Basic
+import Mathlib.RingTheory.Flat.EquationalCriterion
+import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.LocalProperties.FinitePresentation
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Finite
@@ -24,6 +28,8 @@ generated if `M ⧸ N` is torsion, although `M ⧸ N` need not be finitely prese
 Likewise a projective `R`-submodule of a module over a localization `K` of `R` is finitely generated
 if its `K`-span is.
 
+For a module over a commutative ring, being finitely generated and projective is local.
+
 ## Main results
 
 * `Module.Finite.of_projective_of_forall_comp_eq_zero`: the criterion through functionals.
@@ -33,6 +39,8 @@ if its `K`-span is.
   finitely generated module with torsion quotient is finitely generated.
 * `Submodule.finite_of_projective_of_fg_span`: a projective `R`-submodule of a module over a
   localization `K` of `R` is finitely generated if its `K`-span is.
+* `Module.finite_and_projective_of_isLocalized_span`: a module is finitely generated and projective
+  if its localizations on a cover by principal opens are.
 -/
 
 public section
@@ -122,3 +130,20 @@ theorem Submodule.finite_of_projective_of_fg_span {R K V : Type*} [CommRing R] [
   refine Finset.sum_eq_zero fun y _ ↦ ?_
   have hy : φ y • σ x = 0 := by rw [← map_smul, hkill, map_zero]
   simpa [mul_comm] using DFunLike.congr_fun hy y
+
+/-- **Finitely generated projective modules are local.** Let the principal opens of `g ∈ s` cover
+`Spec R`. If each localization of `M` at such a `g` is finitely generated and projective, then `M`
+is finitely generated and projective. -/
+theorem Module.finite_and_projective_of_isLocalized_span {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] (s : Set R) (hs : Ideal.span s = ⊤) {Rₚ Mₚ : s → Type*}
+    [∀ g, CommRing (Rₚ g)] [∀ g, Algebra R (Rₚ g)] [∀ g : s, IsLocalization.Away g.val (Rₚ g)]
+    [∀ g, AddCommGroup (Mₚ g)] [∀ g, Module R (Mₚ g)] [∀ g, Module (Rₚ g) (Mₚ g)]
+    [∀ g, IsScalarTower R (Rₚ g) (Mₚ g)] (f : ∀ g, M →ₗ[R] Mₚ g)
+    [∀ g : s, IsLocalizedModule (.powers g.val) (f g)] [∀ g, Module.Finite (Rₚ g) (Mₚ g)]
+    [∀ g, Module.Projective (Rₚ g) (Mₚ g)] : Module.Finite R M ∧ Module.Projective R M := by
+  have : Module.FinitePresentation R M :=
+    .of_localizationSpan' s hs (Rₚ := Rₚ) f fun g ↦ Module.finitePresentation_of_projective _ _
+  have : Module.Flat R M := Module.flat_of_isLocalized_span R M s hs Mₚ f fun g ↦
+    have := IsLocalization.flat (Rₚ g) (.powers g.val)
+    .trans R (Rₚ g) _
+  exact ⟨inferInstance, Module.Flat.projective_of_finitePresentation⟩

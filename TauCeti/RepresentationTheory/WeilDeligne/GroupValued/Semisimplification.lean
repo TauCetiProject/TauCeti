@@ -162,16 +162,19 @@ theorem IsTempered.exists_isIotaPure_intCast_of_isConj [IsAlgClosed E] {ι : E �
     (hD : D.IsTempered ι) (hf : CommHopfAlgCat.IsIsogeny f) (hw : (n : ℤ) ∣ (deg w).toAdd)
     {x : WithConv (H₂ →ₐ[E] E)}
     (hconj : IsConj (Point.semisimplePart E H₁ E (BialgHom.mapDomain f.hom x))
-      (Point.semisimplePart E H₁ E (D.φ w))) {M : Type u} [AddCommGroup M] [Module E M]
+      (Point.semisimplePart E H₁ E (D.φ w))) {M : Type*} [AddCommGroup M] [Module E M]
     [Comodule E H₂ M] {α : E}
     (hα : End.HasEigenvalue (Comodule.basePointsRepresentation (H := H₂) M x) α) :
     ∃ i : ℤ, IsIotaPure ι ((q : ℝ) ^ n) i α := by
+  -- The eigenvalue also occurs on a representation in the universe of `E`.
+  obtain ⟨z, rfl⟩ := exists_eigenvalueSubgroup_eq_of_hasEigenvalue hα
+  obtain ⟨M', hα'⟩ := exists_hasEigenvalue_of_mem_eigenvalueSubgroup z.property
   obtain ⟨d, hd⟩ := hw
   obtain ⟨y, hy, m, hm, hpow⟩ := hf.exists_mapDomain_eq_and_isConj_semisimplePart_pow hconj
-  -- Some eigenvalue `β` of `y` has the same `m`-th power as `α`.
-  obtain ⟨β, hβ, hβy⟩ := exists_hasEigenvalue_pow_eq_of_isConj_semisimplePart_pow hm hpow hα
+  -- Some eigenvalue `β` of `y` has the same `m`-th power as `z`.
+  obtain ⟨β, hβ, hβy⟩ := exists_hasEigenvalue_pow_eq_of_isConj_semisimplePart_pow hm hpow hα'
   -- The powers of `y` lift the restriction of `φ` to the powers of `w`.
-  obtain ⟨i, hi⟩ := hD.exists_isIotaPure_intCast_of_isIsogeny hf (n := n) (M := M) (α := β)
+  obtain ⟨i, hi⟩ := hD.exists_isIotaPure_intCast_of_isIsogeny hf (n := n) (M := M') (α := β)
     (deg' := zpowersHom _ (.ofAdd d)) (φ' := zpowersHom _ y) (j := zpowersHom _ w)
     (fun k ↦ by simp [hd, mul_left_comm]) (fun k ↦ by simp [hy, -BialgHom.mapDomain_apply])
     (w := .ofAdd 1) (by simpa using hβy)
