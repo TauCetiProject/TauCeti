@@ -119,8 +119,8 @@ theorem exists_forall_toSubmodule_eq_weightFiltration [ρ.IsSemisimpleRepresenta
     obtain ⟨β, hβ⟩ := h τ hτ
     exact (hβ x 0 hτ0).ne_zero rfl
   refine ⟨fun r ↦ ⟨⨆ β ≤ r, (S β).toSubmodule, fun g _ hv ↦
-    LinearMap.mapsTo_biSup_of_mapsTo (Set.Iic r) (fun β _ hw ↦ (S β).apply_mem_toSubmodule g hw) hv⟩,
-    fun x r ↦ ?_⟩
+    LinearMap.mapsTo_biSup_of_mapsTo (Set.Iic r)
+      (fun β _ hw ↦ (S β).apply_mem_toSubmodule g hw) hv⟩, fun x r ↦ ?_⟩
   simp only [weightFiltration_iotaWeight_eq_biSup (h0 x), hS x]
 
 /-- Suppose that each irreducible subrepresentation of the semisimple representation `ρ` is

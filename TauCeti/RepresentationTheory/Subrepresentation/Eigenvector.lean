@@ -193,7 +193,7 @@ theorem hasEigenvalue_iff_exists_isIrreducible {ρ : Representation k G V}
       τ.toRepresentation.IsIrreducible ∧ End.HasEigenvalue (τ.toRepresentation g) α := by
   refine ⟨fun h ↦ ?_, fun ⟨τ, _, h⟩ ↦ ?_⟩
   · obtain ⟨v, hv⟩ := h.exists_hasEigenvector
-    -- Some maximal subrepresentation `C` does not contain `v`. Project onto a complement `τ` of `C`.
+    -- Some maximal subrepresentation `C` does not contain `v`. Project onto a complement of `C`.
     obtain ⟨C, hC, hvC⟩ : ∃ C : Subrepresentation ρ, IsCoatom C ∧ v ∉ C := by
       have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
       have hv0 : ρ.asModuleEquiv.symm v ∉ jacobson k[G] ρ.asModule := by

@@ -81,10 +81,9 @@ variable {k : Type u} [Field k] [IsAlgClosed k] {G X : Type*} {ι : k →+* ℂ}
 namespace TauCeti.GroupWeilDeligneParameter.IsTempered
 
 variable [Monoid G] {H₁ H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H₁]
-  {σ : G →* WithConv (H →ₐ[k] k)} {q : ℕ} {φ : G} {e : ℕ+} {M : Type u} [AddCommGroup M]
-  [Module k M] [Comodule k H M] [FiniteDimensional k M] {W : Type*} [Group W] [TopologicalSpace W]
-  {deg : W →* Multiplicative ℤ} {D : GroupWeilDeligneParameter k W H₁ deg (q ^ (e : ℕ))}
-  {f : H₁ ⟶ H} {w : W}
+  {σ : G →* WithConv (H →ₐ[k] k)} {q : ℕ} {φ : G} {e : ℕ+} {W : Type*} [Group W]
+  [TopologicalSpace W] {deg : W →* Multiplicative ℤ}
+  {D : GroupWeilDeligneParameter k W H₁ deg (q ^ (e : ℕ))} {f : H₁ ⟶ H} {w : W}
 
 /-- **A tempered place makes all `ι`-weights integral.** Let `σ` be a homomorphism from `G` to the
 points of an affine group `J`, and let `φ` be an element of `G` of degree `e`. Suppose that the
@@ -93,7 +92,8 @@ image of `σ φ` under an isogeny from `J` has, up to conjugation, the semisimpl
 such that each irreducible constituent of `M ∘ σ` is punctually `ι`-pure of some real weight `β` and
 has at `φ` eigenvalues of `ι`-weights in `β + ℤ`. Then on `M` the eigenvalues of every `σ (Φ x)`
 have integral `ι`-weights. -/
-theorem exists_isIotaPure_intCast_of_constituents (hD : D.IsTempered ι)
+theorem exists_isIotaPure_intCast_of_constituents {M : Type*} [AddCommGroup M] [Module k M]
+    [Comodule k H M] [FiniteDimensional k M] (hD : D.IsTempered ι)
     (hf : CommHopfAlgCat.IsIsogeny f)
     (hφ : IsConj (Point.semisimplePart k H₁ k (BialgHom.mapDomain f.hom (σ φ)))
       (Point.semisimplePart k H₁ k (D.φ w)))
@@ -114,7 +114,8 @@ theorem exists_isIotaPure_intCast_of_constituents (hD : D.IsTempered ι)
 `TauCeti.GroupWeilDeligneParameter.IsTempered.exists_isIotaPure_intCast_of_constituents`, let a
 conjugate of the semisimple part of `σ (Φ x)` have real part `ν` along a diagonalizable group `S`
 with a homomorphism to `J`. Then `2 ν(t)` is an integer for every weight `t` of `S` on `M`. -/
-theorem exists_two_mul_realPart_eq_intCast_of_constituents (hD : D.IsTempered ι)
+theorem exists_two_mul_realPart_eq_intCast_of_constituents {M : Type u} [AddCommGroup M]
+    [Module k M] [Comodule k H M] [FiniteDimensional k M] (hD : D.IsTempered ι)
     (hf : CommHopfAlgCat.IsIsogeny f)
     (hφ : IsConj (Point.semisimplePart k H₁ k (BialgHom.mapDomain f.hom (σ φ)))
       (Point.semisimplePart k H₁ k (D.φ w)))
